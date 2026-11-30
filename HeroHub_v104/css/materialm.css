@@ -1278,3 +1278,6 @@ html[data-theme="dark"] .sa-menu { border: 1px solid var(--m-border); }
 .sa-seg { padding: 4px; border-radius: var(--m-radius-md); background: var(--m-surface-2); margin-bottom: 20px; }
 .sa-dialog-fields .btn-primary { width: 100%; min-height: 44px; margin-top: 8px; }
 body.sa-dialog-open { overflow: hidden; }
+.sa-table-card .m-table-toolbar .btn-primary { width: auto; min-height: 44px; margin: 0 0 0 auto; }
+@media (max-width: 700px) { .sa-table-card .m-table-toolbar .btn-primary { width: 100%; margin: 0; } }
+@media (max-width: 420px) { :is(#assets, #truckinspect, #pw-dialog) .row2 .field-row:last-child { margin-bottom: 16px; } }
