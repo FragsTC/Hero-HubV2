@@ -1566,7 +1566,7 @@ function tcRenderMessages(){
   if(!msgs.length){
     box.dataset.tcRenderSig=renderSig;
     if(window.hhPaintChatList)window.hhPaintChatList();
-    box.innerHTML='<div class="tc-empty-state"><div class="tc-empty-icon">💬</div><div class="tc-empty-title">Welcome to Team Chat</div><div class="tc-empty-copy">Start the conversation with your team.</div></div>';
+    box.innerHTML='<div class="tc-empty-state"><div class="tc-empty-icon">'+(window.hhIcon?hhIcon('chat',40):'')+'</div><div class="tc-empty-title">Welcome to Team Chat</div><div class="tc-empty-copy">Start the conversation with your team.</div></div>';
     return;
   }
   var html='';

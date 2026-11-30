@@ -17,6 +17,9 @@
   };
 
   function applyIcons(){
+    // Placeholders in the page markup: <span class="m-ui-icon" data-icon="lock"></span>.
+    document.querySelectorAll('.m-ui-icon[data-icon]:empty').forEach(function(el){ el.innerHTML = icon(el.getAttribute('data-icon'), parseInt(el.getAttribute('data-size') || '24', 10)); });
+    document.querySelectorAll('.back-btn > svg:not(.hh-icon)').forEach(function(sv){ sv.outerHTML = icon('chevron-left', 20); });
     document.querySelectorAll('#hh-desktop-sidebar .hh-desktop-nav button').forEach(function(b){
       var go = b.getAttribute('data-go') || (b.getAttribute('data-desk-tab') === 'home' ? 'home' : '');
       var holder = b.querySelector('.hh-desktop-icon');

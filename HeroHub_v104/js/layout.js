@@ -136,6 +136,7 @@
               '<button type="button" role="menuitem" data-go="profiles"><span class="m-menu-ic">' + icon('users', 24) + '</span><span class="m-menu-item-text"><strong>Team directory</strong><span>Everyone\'s contact details</span></span></button>' +
               '<button type="button" role="menuitem" id="m-menu-theme"></button>' +
               '<button type="button" role="menuitem" class="m-menu-logout" id="m-menu-signout">Logout</button>' +
+              '<p class="m-menu-credit">Icons: Solar by 480 Design, CC BY 4.0</p>' +
             '</div></div>' +
         '</div>';
       document.body.appendChild(bar);

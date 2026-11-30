@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- HERO HUB BUILD VERSION: 8.2.0-materialm -->
+  <!-- HERO HUB BUILD VERSION: 8.3.0-materialm -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>Window Hero — Operations Hub</title>
@@ -38,15 +38,15 @@
 <link rel="apple-touch-startup-image" href="/assets/splash-2048x2732.png" media="(device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2)">
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-<script src="js/config.js?v=8.2.0-materialm" ></script>
-<script src="js/hub-db.js?v=8.2.0-materialm" ></script>
-<script src="js/icons.js?v=8.2.0-materialm"></script>
+<script src="js/config.js?v=8.3.0-materialm" ></script>
+<script src="js/hub-db.js?v=8.3.0-materialm" ></script>
+<script src="js/icons.js?v=8.3.0-materialm"></script>
 <!-- Updated preload script version for theme consistency -->
-<script src="js/preload.js?v=8.2.0-materialm" defer></script>
+<script src="js/preload.js?v=8.3.0-materialm" defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="css/materialm.css?v=8.2.0-materialm">
+<link rel="stylesheet" href="css/materialm.css?v=8.3.0-materialm">
 </head>
 <body>
 <script>
@@ -100,7 +100,7 @@ document.addEventListener("DOMContentLoaded",function(){
     </div>
     <!-- Forgot -->
     <div id="login-forgot" style="display:none">
-      <div style="margin-bottom:10px">🔒</div>
+      <div class="m-auth-icon"><span class="m-ui-icon" data-icon="lock"></span></div>
       <div style="margin-bottom:6px">Reset Your Password</div>
       <div style="margin-bottom:14px">Enter your work email. We'll send a link to set a new password.</div>
       <input id="forgot-email" type="email" inputmode="email" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="you@windowhero.com" aria-label="Email" onkeydown="if(event.key==='Enter')authSendReset()" style="width:100%;padding:12px 15px;box-sizing:border-box;margin-bottom:10px">
@@ -116,7 +116,7 @@ document.addEventListener("DOMContentLoaded",function(){
     </div>
     <!-- Force Password Change -->
     <div id="login-force-change" style="display:none">
-      <div style="text-align:center;margin-bottom:6px"><span>🔑</span></div>
+      <div class="m-auth-icon"><span class="m-ui-icon" data-icon="key-2"></span></div>
       <div style="margin-bottom:4px;text-align:center">Set Your Password</div>
       <div style="text-align:center;margin-bottom:18px">Choose a new password for Hero Hub.</div>
       <div style="margin-bottom:10px">
@@ -1274,10 +1274,9 @@ document.addEventListener("DOMContentLoaded",function(){
 <div id="tc-inputbar">
   <div id="tc-emoji-panel"></div>
   <div id="tc-my-avatar" class="tc-avatar" style="width:36px;height:36px;min-width:36px;flex-shrink:0;margin-bottom:1px"></div>
-  <button onclick="tcToggleEmojiPanel()" id="tc-emoji-btn" aria-label="Emoji">😊</button>
+  <button onclick="tcToggleEmojiPanel()" id="tc-emoji-btn" aria-label="Emoji"><span class="m-ui-icon" data-icon="mood-smile"></span></button>
   <textarea id="tc-input" rows="1" placeholder="Message..." onkeydown="tcKeyDown(event)" oninput="tcInputChange(this)" aria-label="Message"></textarea>
-  <button onclick="tcSend()" id="tc-send-btn" aria-label="Send">
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M22 2L11 13" stroke="var(--grey)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M22 2L15 22L11 13L2 9L22 2Z" stroke="var(--grey)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <button onclick="tcSend()" id="tc-send-btn" aria-label="Send"><span class="m-ui-icon" data-icon="send" data-size="22"></span>
   </button>
 </div><!-- end inputbar -->
 
@@ -1401,7 +1400,7 @@ document.addEventListener("DOMContentLoaded",function(){
 </div>
 
 <!-- Updated version identifier on app.js to ensure fresh load after theme background fixes -->
-<script src="js/app.js?v=8.2.0-materialm" defer></script>
+<script src="js/app.js?v=8.3.0-materialm" defer></script>
 
 
 <!-- ADMIN PANEL -->
@@ -1496,7 +1495,7 @@ document.addEventListener("DOMContentLoaded",function(){
     </div>
   </div>
 </div>
-<script src="js/auth.js?v=8.2.0-materialm" defer></script>
+<script src="js/auth.js?v=8.3.0-materialm" defer></script>
 
 <!-- ═══════════════════════════════════════════════════ -->
 <!-- TOOL: TIME OFF REQUESTS -->
@@ -1631,9 +1630,9 @@ document.addEventListener("DOMContentLoaded",function(){
 
 <div class="toast" id="toast"></div>
 
-<script type="module" src="js/timeoff.js?v=8.2.0-materialm"></script>
-<script src="js/ui.js?v=8.2.0-materialm" defer></script>
-<script src="js/layout.js?v=8.2.0-materialm" defer></script>
+<script type="module" src="js/timeoff.js?v=8.3.0-materialm"></script>
+<script src="js/ui.js?v=8.3.0-materialm" defer></script>
+<script src="js/layout.js?v=8.3.0-materialm" defer></script>
 
     </div>
   </div>
@@ -1800,14 +1799,14 @@ document.addEventListener("DOMContentLoaded",function(){
 
 
 <script>
-window.HERO_HUB_VERSION = '8.2.0-materialm';
+window.HERO_HUB_VERSION = '8.3.0-materialm';
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function(){
     var versionKey = 'heroHubActiveVersion';
     var currentVersion = window.HERO_HUB_VERSION;
     var previousVersion = localStorage.getItem(versionKey);
 
-    navigator.serviceWorker.register('/service-worker.js?v=8.2.0-materialm', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('/service-worker.js?v=8.3.0-materialm', { updateViaCache: 'none' })
       .then(function(reg){
         if (reg && typeof reg.update === 'function') { reg.update().catch(function(){}); }
         if (previousVersion && previousVersion !== currentVersion && navigator.serviceWorker.controller) {
@@ -1832,7 +1831,7 @@ if ('serviceWorker' in navigator) {
 
 <div id="faceid-setup-modal" class="faceid-setup-modal" style="display:none">
   <div class="faceid-setup-card">
-    <div class="faceid-setup-icon">🔒</div>
+    <div class="faceid-setup-icon"><span class="m-ui-icon" data-icon="lock"></span></div>
     <div class="faceid-setup-copy">
       <div class="faceid-setup-title">Enable Face ID?</div>
       <div class="faceid-setup-text">Sign in faster next time without typing your password.</div>
