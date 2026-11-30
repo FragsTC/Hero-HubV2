@@ -1,4 +1,5 @@
-// Hero Hub layout, after the MaterialM admin template: light/dark theme, the sidebar (wide screens), the top bar
+// Hero Hub layout, after the MaterialM admin template: light/dark theme, the sidebar (fixed on wide screens, a
+// slide-in drawer opened from the top bar's menu button on phones and tablets), the top bar
 // (theme, announcements, account menu), a breadcrumb on every tool screen, and a two-panel Team Chat (channels on
 // the left, the conversation on the right). All styling is in css/materialm.css.
 (function(){
@@ -36,12 +37,13 @@
     var side = document.getElementById('hh-desktop-sidebar');
     var wide = desktop() && signedIn();
     document.body.classList.toggle('hh-desktop-ui', wide);
-    if(!wide){ if(side) side.hidden = true; return; }
+    if(!signedIn()){ if(side){ side.hidden = true; closeDrawer(true); } return; }
     if(!side){
       side = document.createElement('aside'); side.id = 'hh-desktop-sidebar'; side.className = 'm-sidebar'; side.setAttribute('aria-label', 'Main menu');
-      var html = '<a class="m-brand" href="#"><img src="assets/hero-hub-sidebar-icon.jpeg" alt=""><span>Hero Hub</span></a><nav class="hh-desktop-nav">';
+      var html = '<div class="m-brand-row"><a class="m-brand" href="#"><img src="assets/hero-hub-sidebar-icon.jpeg" alt=""><span>Hero Hub</span></a>' +
+        '<button type="button" class="m-icon-btn m-drawer-close" id="m-drawer-close" aria-label="Close menu">' + icon('x', 22) + '</button></div><nav class="hh-desktop-nav">';
       NAV.forEach(function(group){
-        html += '<div class="hh-dock-section-label">' + group[0] + '</div>';
+        html += '<div class="m-nav-label">' + group[0] + '</div>';
         group[1].forEach(function(it){
           html += '<button type="button" data-desk-tab="' + it[0] + '" data-go="' + it[1] + '"><span class="hh-desktop-icon">' + icon(it[3], 20) + '</span><span>' + it[2] + '</span></button>';
         });
@@ -50,19 +52,58 @@
         '<button type="button" class="m-icon-btn" id="m-side-signout" aria-label="Sign out">' + icon('logout', 20) + '</button></div></div>';
       side.innerHTML = html;
       document.body.appendChild(side);
-      side.querySelector('.m-brand').onclick = function(e){ e.preventDefault(); goHome(); };
-      document.getElementById('m-side-signout').onclick = function(){ if(typeof authSignOut === 'function') authSignOut(); };
+      var back = document.createElement('div'); back.id = 'm-drawer-backdrop'; back.className = 'm-drawer-backdrop'; back.hidden = true;
+      back.onclick = function(){ closeDrawer(); };
+      document.body.appendChild(back);
+      side.querySelector('.m-brand').onclick = function(e){ e.preventDefault(); closeDrawer(true); goHome(); };
+      document.getElementById('m-drawer-close').onclick = function(){ closeDrawer(); };
+      document.getElementById('m-side-signout').onclick = function(){ closeDrawer(true); if(typeof authSignOut === 'function') authSignOut(); };
       side.querySelectorAll('button[data-go]').forEach(function(btn){
         btn.addEventListener('click', function(){
           var go = btn.getAttribute('data-go');
-          try{ localStorage.setItem('wh-hub-tab', btn.getAttribute('data-desk-tab') || 'home'); }catch(e){}
+          closeDrawer(true);
           if(go === 'home') goHome(); else if(typeof window.goTo === 'function') window.goTo(go);
         });
+      });
+      side.addEventListener('keydown', function(e){
+        if(e.key === 'Escape') closeDrawer();
+        if(e.key === 'Tab' && side.classList.contains('is-open')){
+          // Keep focus inside the open drawer.
+          var f = Array.prototype.filter.call(side.querySelectorAll('a, button'), function(el){ return el.offsetParent !== null; });
+          if(!f.length) return;
+          if(e.shiftKey && document.activeElement === f[0]){ e.preventDefault(); f[f.length - 1].focus(); }
+          else if(!e.shiftKey && document.activeElement === f[f.length - 1]){ e.preventDefault(); f[0].focus(); }
+        }
       });
       if(typeof hubApplyRoleTabs === 'function') try{ hubApplyRoleTabs(); }catch(e){}
     }
     side.hidden = false;
+    side.classList.toggle('m-drawer', !wide);
+    if(wide){ closeDrawer(true); side.inert = false; side.removeAttribute('aria-hidden'); }
+    else if(!side.classList.contains('is-open')){ side.inert = true; side.setAttribute('aria-hidden', 'true'); }
   }
+  // ---------- the drawer (phones and tablets) ----------
+  function openDrawer(){
+    var side = document.getElementById('hh-desktop-sidebar'), back = document.getElementById('m-drawer-backdrop'), btn = document.getElementById('m-menu-btn');
+    if(!side || desktop()) return;
+    side.inert = false; side.removeAttribute('aria-hidden');
+    back.hidden = false;
+    requestAnimationFrame(function(){ side.classList.add('is-open'); back.classList.add('is-open'); });
+    document.body.classList.add('m-drawer-open');
+    if(btn) btn.setAttribute('aria-expanded', 'true');
+    var first = side.querySelector('button[data-go].active') || side.querySelector('button[data-go]');
+    setTimeout(function(){ if(first) first.focus(); }, 60);
+  }
+  function closeDrawer(silent){
+    var side = document.getElementById('hh-desktop-sidebar'), back = document.getElementById('m-drawer-backdrop'), btn = document.getElementById('m-menu-btn');
+    if(!side || !side.classList.contains('is-open')){ document.body.classList.remove('m-drawer-open'); return; }
+    side.classList.remove('is-open');
+    if(back){ back.classList.remove('is-open'); setTimeout(function(){ if(!back.classList.contains('is-open')) back.hidden = true; }, 260); }
+    document.body.classList.remove('m-drawer-open');
+    if(!desktop()){ side.inert = true; side.setAttribute('aria-hidden', 'true'); }
+    if(btn){ btn.setAttribute('aria-expanded', 'false'); if(!silent) btn.focus(); }
+  }
+  window.hhOpenMenu = openDrawer; window.hhCloseMenu = closeDrawer;
   window.ensureDesktopShell = ensureDesktopShell;
   function goHome(){ if(typeof hubSwitchTab === 'function') hubSwitchTab('home'); else window.goTo('home'); }
 
@@ -73,6 +114,7 @@
     if(!bar){
       bar = document.createElement('header'); bar.id = 'm-topbar'; bar.className = 'm-topbar';
       bar.innerHTML =
+        '<button type="button" class="m-icon-btn m-menu-btn" id="m-menu-btn" aria-label="Open menu" aria-controls="hh-desktop-sidebar" aria-expanded="false">' + icon('menu-2', 24) + '</button>' +
         '<a class="m-topbar-brand" href="#" aria-label="Hero Hub home"><img src="assets/hero-hub-sidebar-icon.jpeg" alt=""><span>Hero Hub</span></a>' +
         '<div class="m-topbar-right">' +
           '<button type="button" class="m-icon-btn" id="m-theme-btn"></button>' +
@@ -87,6 +129,7 @@
         '</div>';
       document.body.appendChild(bar);
       bar.querySelector('.m-topbar-brand').onclick = function(e){ e.preventDefault(); goHome(); };
+      document.getElementById('m-menu-btn').onclick = function(){ var side = document.getElementById('hh-desktop-sidebar'); if(side && side.classList.contains('is-open')) closeDrawer(); else openDrawer(); };
       document.getElementById('m-theme-btn').onclick = window.hhToggleTheme;
       document.getElementById('m-menu-theme').onclick = function(){ closeMenu(); window.hhToggleTheme(); };
       document.getElementById('m-bell-top').onclick = function(){ window.goTo('announcements'); };
@@ -95,7 +138,7 @@
       var btn = document.getElementById('m-account-btn'), menu = document.getElementById('m-account-menu');
       btn.onclick = function(e){ e.stopPropagation(); var open = menu.hidden; menu.hidden = !open; btn.setAttribute('aria-expanded', open ? 'true' : 'false'); };
       document.addEventListener('click', function(e){ if(!menu.hidden && !menu.contains(e.target)) closeMenu(); });
-      document.addEventListener('keydown', function(e){ if(e.key === 'Escape') closeMenu(); });
+      document.addEventListener('keydown', function(e){ if(e.key === 'Escape'){ closeMenu(); closeDrawer(); } });
     }
     bar.hidden = false;
     document.body.classList.add('m-topbar-on');
@@ -202,6 +245,8 @@
       var sub = document.getElementById('m-chat-ch-sub'), on = document.getElementById('tc-online-count'); if(sub && on) sub.textContent = on.textContent.toLowerCase();
     }
   }
+
+  window.hhPaintChatList = function(){ try{ paintChatList(); }catch(e){} };
 
   // The sidebar highlights the screen that is showing, however it was opened.
   function markNav(){

@@ -19,37 +19,15 @@ function hhGetBgColor(){
 }
 
 
-// ── HUB 3.0 TABS ──
-function hubSwitchTab(tab){ if(typeof faceIdKillPersistentBanners==='function')faceIdKillPersistentBanners();
-  // Choose the background based on the current theme. When light mode is
-  // active, hhGetBgColor() returns an empty string to clear inline
-  // backgrounds so CSS variables apply.
-  var __hh_bg = hhGetBgColor();
-  document.documentElement.style.backgroundColor = __hh_bg;
-  document.body.style.backgroundColor = __hh_bg;
+// The dashboard. The phone dock and its Chat / Tools / Operations / Admin category screens are gone: every screen
+// is one tap away in the menu. Older buttons still call hubSwitchTab(tab) before goTo(screen); for 'home' it opens
+// the dashboard, for anything else it does nothing and goTo() does the navigating.
+function hubSwitchTab(tab){
+  if(tab && tab !== 'home') return;
   var home=document.getElementById('home');
   if(!home)return;
-
-  home.classList.remove('hub-tab-active-home','hub-tab-active-chat','hub-tab-active-tools','hub-tab-active-operations','hub-tab-active-admin');
-  home.classList.add('hub-tab-active-'+tab);
-
-  document.querySelectorAll('.hub-tab-panel').forEach(function(p){p.classList.remove('active');});
-  var panel=document.getElementById('hub-tab-'+tab);
-  if(panel)panel.classList.add('active');
-
-  document.querySelectorAll('#hub-bottom-tabs button').forEach(function(b){
-    b.classList.toggle('active',b.getAttribute('data-hub-tab')===tab);
-  });
-
-  try{localStorage.setItem('wh-hub-tab',tab);}catch(e){} if(typeof hubForceDockIcons==='function')hubForceDockIcons();
-
-  document.querySelectorAll('.screen').forEach(function(s){
-    s.classList.remove('active');
-    s.style.display='none';
-    s.style.backgroundColor = __hh_bg;
-  });
+  document.querySelectorAll('.screen').forEach(function(s){ s.classList.remove('active'); s.style.display='none'; });
   home.style.display='flex';
-  home.style.backgroundColor = __hh_bg;
   home.classList.add('active');
   window.scrollTo(0,0);
 }
@@ -58,49 +36,19 @@ function hubApplyRoleTabs(){
   var isAdmin=!!(user&&String(user.role||'').toLowerCase()==='admin');
   var tiles=(user&&user.tiles)||[];
 
-  // Which tiles live in each tab (home is filtered separately by authBuildHomeGrid)
-  var TAB_TILES={
-    chat:['teamchat','announcements'],
-    tools:['pwlog','pricing','heroclub','commercial','touchup'],
-    operations:['profiles','assets','truckinspect','timeoff','leaderboard'],
-    admin:['admin']
-  };
-
   // ── Admin sees everything ──
   if(isAdmin){
-    document.querySelectorAll('.hub-grid .tool-card').forEach(function(c){c.style.display='';});
-    document.querySelectorAll('.admin-tab-button,.admin-only-tab').forEach(function(el){el.style.display='';});
-    document.querySelectorAll('#hub-bottom-tabs button').forEach(function(b){b.style.display='';});
     var side=document.getElementById('hh-desktop-sidebar');
     if(side){
       side.querySelectorAll('button[data-go]').forEach(function(b){b.style.display='';});
-      side.querySelectorAll('.hh-dock-section-label').forEach(function(l){l.style.display='';});
+      side.querySelectorAll('.m-nav-label').forEach(function(l){l.style.display='';});
     }
     return;
   }
 
   // ── Non-admin: filter everything by tiles ──
 
-  // 1. Hide admin tab/panel
-  document.querySelectorAll('.admin-tab-button,.admin-only-tab').forEach(function(el){el.style.display='none';});
-
-  // 2. Filter tool cards in ALL hub grids (home + tools + operations + chat)
-  document.querySelectorAll('.hub-grid .tool-card').forEach(function(card){
-    var onclick=card.getAttribute('onclick')||'';
-    var match=onclick.match(/goTo\('(\w+)'\)/);
-    if(!match) return;
-    card.style.display=tiles.indexOf(match[1])>=0?'':'none';
-  });
-
-  // 3. Hide entire bottom-tab buttons if user has zero tiles in that tab
-  ['chat','tools','operations','admin'].forEach(function(tab){
-    var tabTiles=TAB_TILES[tab]||[];
-    var hasAny=tabTiles.some(function(t){return tiles.indexOf(t)>=0;});
-    var btn=document.querySelector('#hub-bottom-tabs button[data-hub-tab="'+tab+'"]');
-    if(btn) btn.style.display=hasAny?'':'none';
-  });
-
-  // 4. Desktop sidebar: hide buttons the user can't access
+  // The menu shows only the screens this person can open.
   var side=document.getElementById('hh-desktop-sidebar');
   if(side){
     side.querySelectorAll('button[data-go]').forEach(function(btn){
@@ -109,10 +57,10 @@ function hubApplyRoleTabs(){
       btn.style.display=tiles.indexOf(go)>=0?'':'none';
     });
     // Hide section labels if all their buttons are hidden
-    side.querySelectorAll('.hh-dock-section-label').forEach(function(label){
+    side.querySelectorAll('.m-nav-label').forEach(function(label){
       var next=label.nextElementSibling;
       var anyVisible=false;
-      while(next&&!next.classList.contains('hh-dock-section-label')&&!next.classList.contains('hh-desktop-sidebar-bottom')){
+      while(next&&!next.classList.contains('m-nav-label')&&!next.classList.contains('hh-desktop-sidebar-bottom')){
         if(next.tagName==='BUTTON'&&next.style.display!=='none') anyVisible=true;
         next=next.nextElementSibling;
       }
@@ -120,13 +68,8 @@ function hubApplyRoleTabs(){
     });
   }
 
-  // 5. If the active tab just got hidden, bounce to home
-  var active=document.querySelector('#hub-bottom-tabs button.active');
-  if(active&&active.style.display==='none'){
-    if(typeof hubSwitchTab==='function')hubSwitchTab('home');
-  }
 }
-document.addEventListener('DOMContentLoaded',function(){setTimeout(function(){if(typeof hubInitTabs==='function')hubInitTabs();},700);});
+
 
 // Extracted from original index.html inline script block.
 
@@ -230,9 +173,9 @@ function tuCalc(){
   document.getElementById('tu-r-admin').textContent=fmt(admin);
   document.getElementById('tu-r-gap').textContent=gap>0?fmt(gap):'$0 (full day)';
   const rec=document.getElementById('tu-rec');
-  if(total<75){rec.textContent='Low cost touch-up — send without hesitation.';rec.style.color='var(--green)';}
-  else if(total<150){rec.textContent='Moderate cost. Document root cause to prevent repeat.';rec.style.color='var(--amber)';}
-  else{rec.textContent='High cost. Consider whether a redo at a discount is better.';rec.style.color='var(--red)';}
+  if(total<75){rec.textContent='Low cost touch-up — send without hesitation.';rec.className='tu-rec is-good';}
+  else if(total<150){rec.textContent='Moderate cost. Document root cause to prevent repeat.';rec.className='tu-rec is-warn';}
+  else{rec.textContent='High cost. Consider whether a redo at a discount is better.';rec.className='tu-rec is-bad';}
 }
 function tuTrack(type){
   tuTracker[type]=(tuTracker[type]||0)+1;
@@ -307,7 +250,7 @@ async function pwRender(){
       var used=(p.start!=null&&p.end!=null)?(parseFloat(p.end)-parseFloat(p.start)).toFixed(1)+' hrs':null;
       var displayDate=p.date?new Date(p.date+'T12:00:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}):'';
       var typeLabel=p.type||'Entry';
-      var typePill=typeLabel==='Start'?'<span class="pill pill-green" style="font-size:10px">START</span>':'<span class="pill pill-amber" style="font-size:10px">END</span>';
+      var typePill=typeLabel==='Start'?'<span class="pill pill-green">Start</span>':'<span class="pill pill-amber">End</span>';
       var hoursVal=typeLabel==='Start'?(p.start!=null?p.start+'h start':'—'):(p.end!=null?p.end+'h end':'—');
       return '<div class="log-entry"><div><div class="log-truck">'+truck+' '+typePill+'</div>'
         +'<div class="log-meta">'+employee+(displayDate?' · '+displayDate:'')+'</div>'
@@ -1081,7 +1024,7 @@ function assetRenderLog(){
     });
   }
   if(!entries.length){el.innerHTML='<div class="empty-state">No asset entries found.</div>';return;}
-  el.innerHTML='<div style="font-size:11px;color:var(--green);font-weight:700;letter-spacing:.5px;text-transform:uppercase;margin:0 0 10px">● Live shared audit log</div>'+entries.map(function(p){
+  el.innerHTML='<div class="m-live-label">● Live shared audit log</div>'+entries.map(function(p){
     var tag=p.tag||'—';
     var displayDate=p.date?new Date(p.date+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'}):'';
     var meta=[p.employee,displayDate,p.asset,p.createdBy?('by '+p.createdBy):''].filter(Boolean).join(' · ');
@@ -1377,33 +1320,6 @@ document.addEventListener('click',function(e){
 
 // Hero Hub v76 - Mobile bottom navigation badges.
 // Uses values already loaded for dashboard cards; no additional Firebase reads.
-function hh76SetDockBadge(id,value){
-  var el=document.getElementById(id);
-  if(!el)return;
-  var n=Number(value)||0;
-  if(n>0){
-    el.textContent=n>99?'99+':String(n);
-    el.style.display='inline-flex';
-  }else{
-    el.style.display='none';
-  }
-}
-function hh76UpdateDockBadges(){
-  try{
-    var chat=0;
-    var chatBadge=document.getElementById('home-chat-badge');
-    if(chatBadge&&chatBadge.style.display!=='none')chat=parseInt(chatBadge.textContent,10)||0;
-    var alerts=parseInt((document.getElementById('hh-mobile-alerts')||{}).textContent||'0',10)||0;
-    var pto=parseInt((document.getElementById('hh-mobile-pto')||{}).textContent||'0',10)||0;
-    var assets=parseInt((document.getElementById('hh-mobile-assets-out')||{}).textContent||'0',10)||0;
-    var actions=parseInt((document.getElementById('home-action-count')||{}).textContent||'0',10)||0;
-    var equipment=parseInt((document.getElementById('home-equipment-count')||{}).textContent||'0',10)||0;
-    hh76SetDockBadge('dock-chat-badge',chat+alerts);
-    hh76SetDockBadge('dock-operations-badge',pto+assets+equipment);
-    hh76SetDockBadge('dock-admin-badge',actions);
-  }catch(e){}
-}
-
 function hubUpdateChatBadge(){
   var badge=document.getElementById('home-chat-badge');
   if(!badge||!window.tcMessages)return;
@@ -1422,9 +1338,8 @@ function hubUpdateChatBadge(){
   } else {
     badge.style.display='none';
   }
-  if(typeof hh76UpdateDockBadges==='function')hh76UpdateDockBadges();
 }
-setInterval(function(){hubUpdateChatBadge();if(typeof hh76UpdateDockBadges==='function')hh76UpdateDockBadges();},3000);
+setInterval(hubUpdateChatBadge,3000);
 
 // ── INIT ──
 tuCalc();
@@ -1662,6 +1577,7 @@ function tcRenderMessages(){
   var atBottom=box.scrollHeight-box.scrollTop-box.clientHeight<100;
   if(!msgs.length){
     box.dataset.tcRenderSig=renderSig;
+    if(window.hhPaintChatList)window.hhPaintChatList();
     box.innerHTML='<div class="tc-empty-state"><div class="tc-empty-icon">💬</div><div class="tc-empty-title">Welcome to Team Chat</div><div class="tc-empty-copy">Start the conversation with your team.</div></div>';
     return;
   }
@@ -1704,6 +1620,7 @@ function tcRenderMessages(){
     el.onclick=function(e){e.stopPropagation();window._tcOpenReactPicker(el.dataset.msgid,el);};
   });
   box.dataset.tcRenderSig=renderSig;
+  if(window.hhPaintChatList)window.hhPaintChatList();
 
   // Preserve user's scroll position during polling refreshes.
   // Only snap to bottom when the user was already near the bottom.
@@ -2365,7 +2282,6 @@ async function employeeDashboardLoad(){
       setText('m-wel-2',checkedOut);
       setText('hh-mobile-pto',pendingPto);
       setText('hh-mobile-alerts',hhMobileAlerts);
-      if(typeof hh76UpdateDockBadges==='function')hh76UpdateDockBadges();
     }catch(e){}
     var adminCard=document.getElementById('admin-summary-card');
     var dashUser = userForDash || (typeof hhStableCurrentUser==='function' ? hhStableCurrentUser() : null) || window.currentUser || window.authUser || (typeof authUser!=='undefined'?authUser:null);
@@ -2455,7 +2371,7 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(employeeDashb
 
 
 // Truck Inspection Module
-function truckSetStatus(txt,state){var el=document.getElementById('truck-sync-status');if(!el)return;var color=state==='error'?'var(--red)':state==='saving'?'var(--amber)':'var(--green)';el.innerHTML='<span class="hub-status-dot" style="background:'+color+';box-shadow:0 0 6px '+color+'"></span><span>'+assetHtml(txt)+'</span>';}
+function truckSetStatus(txt,state){var el=document.getElementById('truck-sync-status');if(!el)return;el.innerHTML='<span class="sync-dot'+(state==='error'?' offline':state==='saving'?' loading':'')+'"></span><span>'+assetHtml(txt)+'</span>';}
 function truckInit(){
   var emp=document.getElementById('ti-employee'); if(emp&&!emp.value)emp.value=assetCurrentUserName();
   var d=document.getElementById('ti-date'); if(d&&!d.value)d.value=assetToday();
@@ -2478,7 +2394,7 @@ async function truckSubmitInspection(){
 async function truckLoadInspections(){
   var el=document.getElementById('truck-inspection-list'); if(!el)return; el.innerHTML='Loading…';
   try{var data=await HubDB.getMap('hub_truck_inspections');var rows=Object.values(data).sort(function(a,b){return (b.ts||0)-(a.ts||0);}).slice(0,20);el.innerHTML=rows.length?rows.map(function(x){return '<div class="admin-mini-row"><strong>'+assetHtml(x.truck)+' · '+assetHtml(x.date)+'</strong><span>'+assetHtml(x.employee||'')+' · '+(x.checks||[]).length+'/7 checked'+(x.notes?' · '+assetHtml(x.notes):'')+'</span></div>';}).join(''):'<div class="empty-state" style="padding:16px">No inspections yet.</div>';truckSetStatus('Inspection log loaded','ok');}
-  catch(e){el.innerHTML='<div style="color:var(--red)">Could not load inspections.</div>';truckSetStatus('Inspection log disconnected','error');}
+  catch(e){el.innerHTML='<div class="m-error-text">Could not load inspections.</div>';truckSetStatus('Inspection log disconnected','error');}
 }
 
 
@@ -2517,9 +2433,8 @@ function hh50ShowHub(){
   }
   if(typeof hubGreeting==='function')hubGreeting();
   if(typeof hubApplyRoleTabs==='function')hubApplyRoleTabs();
-  if(typeof hubForceDockIcons==='function')hubForceDockIcons();
   if(typeof hubSwitchTab==='function'){
-    hubSwitchTab(localStorage.getItem('wh-hub-tab') || 'home');
+    hubSwitchTab('home');
   }else{
     var home=document.getElementById('home');
     if(home){
@@ -2544,19 +2459,6 @@ function hh50Boot(){
 document.addEventListener('DOMContentLoaded',function(){
   setTimeout(hh50Boot,80);
 });
-
-
-function hubForceDockIcons(){
-  var icons={home:'⌂',chat:'✉',tools:'✦',operations:'▣',admin:'⚙'};
-  Object.keys(icons).forEach(function(tab){
-    var btn=document.querySelector('#hub-bottom-tabs button[data-hub-tab="'+tab+'"]');
-    if(!btn)return;
-    var span=btn.querySelector('span');
-    if(!span){span=document.createElement('span');btn.insertBefore(span,btn.firstChild);}
-    span.className='dock-icon';
-    span.textContent=icons[tab];
-  });
-}
 
 
 // ── HERO HUB 5.0 TEAM CHAT LAYOUT ──

@@ -275,27 +275,26 @@ async function adminLoad(){
   var list = document.getElementById('admin-user-list');
   if(!list) return;
   if(!authUser || authUser.role !== 'admin'){ list.innerHTML = ''; return; }
-  list.innerHTML = '<div style="color:var(--text2);font-size:13px">Loading…</div>';
+  list.innerHTML = '<div class="m-muted">Loading…</div>';
   var rows;
   try{ rows = await HubDB.staff(); }
-  catch(e){ list.innerHTML = '<div style="color:var(--red);font-size:13px">Couldn’t load staff: ' + hhEsc(e.message) + '</div>'; return; }
-  if(!rows.length){ list.innerHTML = '<div style="color:var(--text2);font-size:13px">No staff yet.</div>'; return; }
+  catch(e){ list.innerHTML = '<div class="m-error-text">Couldn’t load staff: ' + hhEsc(e.message) + '</div>'; return; }
+  if(!rows.length){ list.innerHTML = '<div class="m-muted">No staff yet.</div>'; return; }
   rows.sort(function(a,b){ return (a.active === b.active) ? String(a.display_name).localeCompare(b.display_name) : (a.active ? 1 : -1); });
   list.innerHTML = rows.map(function(u){
     var me = u.user_id === authUser.uid;
-    var badge = u.active ? '' : '<span style="display:inline-block;background:var(--amber);color:#fff;font-size:10px;font-weight:700;border-radius:100px;padding:2px 8px;margin-left:6px;vertical-align:middle">OFF</span>';
-    return '<div class="admin-user-row" data-uid="' + hhEsc(u.user_id) + '" style="background:var(--off);border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin-bottom:8px">'
-      + '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">'
-      + '<div style="min-width:0"><div class="admin-user-name" style="font-weight:700;font-size:15px">' + hhEsc(u.display_name) + badge + (me ? ' <span style="font-size:11px;color:var(--text2)">(you)</span>' : '') + '</div>'
-      + '<div style="font-size:11px;color:var(--text2)">' + hhEsc(u.email) + '</div></div>'
-      + '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">'
-      + '<select class="admin-role-sel" aria-label="Role for ' + hhEsc(u.display_name) + '"' + (me ? ' disabled' : '') + ' style="background:var(--off);border:1px solid var(--border2);border-radius:6px;padding:5px 8px;font-size:12px;color:var(--text-primary);font-family:inherit">'
+    var badge = u.active ? '' : ' <span class="pill pill-amber">Off</span>';
+    return '<div class="admin-user-row" data-uid="' + hhEsc(u.user_id) + '">'
+      + '<div class="admin-user-main"><div class="admin-user-name">' + hhEsc(u.display_name) + badge + (me ? ' <span class="m-muted">(you)</span>' : '') + '</div>'
+      + '<div class="admin-user-email">' + hhEsc(u.email) + '</div></div>'
+      + '<div class="admin-user-actions">'
+      + '<select class="admin-role-sel" aria-label="Role for ' + hhEsc(u.display_name) + '"' + (me ? ' disabled' : '') + '>'
       + ['admin','manager','sales','field'].map(function(r){ return '<option value="' + r + '"' + (u.role === r ? ' selected' : '') + '>' + ROLE_LABELS[r] + '</option>'; }).join('')
       + '</select>'
-      + '<button class="admin-rename-btn" style="background:var(--off);border:1px solid var(--border2);border-radius:6px;color:var(--text-primary);font-size:11px;font-weight:700;padding:5px 10px;cursor:pointer;font-family:inherit">Rename</button>'
-      + '<button class="admin-reset-btn" data-email="' + hhEsc(u.email) + '" style="background:var(--amber);border:none;border-radius:6px;color:#fff;font-size:11px;font-weight:700;padding:5px 10px;cursor:pointer;font-family:inherit;white-space:nowrap">Send Reset</button>'
-      + (me ? '' : '<button class="admin-active-btn" data-active="' + (u.active ? '1' : '0') + '" style="background:' + (u.active ? 'var(--red)' : 'var(--green, #2e9e64)') + ';border:none;border-radius:6px;color:#fff;font-size:11px;font-weight:700;padding:5px 10px;cursor:pointer;font-family:inherit">' + (u.active ? 'Turn Off' : 'Turn On') + '</button>')
-      + '</div></div></div>';
+      + '<button class="admin-rename-btn btn-ghost">Rename</button>'
+      + '<button class="admin-reset-btn btn-ghost" data-email="' + hhEsc(u.email) + '">Send reset</button>'
+      + (me ? '' : '<button class="admin-active-btn ' + (u.active ? 'btn-deny' : 'btn-approve') + '" data-active="' + (u.active ? '1' : '0') + '">' + (u.active ? 'Turn off' : 'Turn on') + '</button>')
+      + '</div></div>';
   }).join('');
   list.querySelectorAll('.admin-user-row').forEach(function(row){
     var uid = row.dataset.uid;

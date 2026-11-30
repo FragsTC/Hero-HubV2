@@ -15,17 +15,12 @@
     profiles: 'users', leaderboard: 'trophy', heroclub: 'star', pricing: 'calculator', commercial: 'building-skyscraper',
     admin: 'settings', announcements: 'speakerphone', pwlog: 'clock-hour-4', touchup: 'brush'
   };
-  var TAB_ICONS = { home: 'home', chat: 'messages', tools: 'apps', operations: 'layout-grid', admin: 'settings' };
 
   function applyIcons(){
     document.querySelectorAll('#hh-desktop-sidebar .hh-desktop-nav button').forEach(function(b){
       var go = b.getAttribute('data-go') || (b.getAttribute('data-desk-tab') === 'home' ? 'home' : '');
       var holder = b.querySelector('.hh-desktop-icon');
       if(holder && SCREEN_ICONS[go] && !holder.querySelector('svg')) holder.innerHTML = icon(SCREEN_ICONS[go], 20);
-    });
-    document.querySelectorAll('#hub-bottom-tabs button[data-hub-tab]').forEach(function(b){
-      var holder = b.querySelector('.dock-icon'); var n = TAB_ICONS[b.getAttribute('data-hub-tab')];
-      if(holder && n && !holder.querySelector('svg')) holder.innerHTML = icon(n, 22);
     });
     // Dashboard shortcut tiles: emoji -> tinted line icon.
     var tones = ['is-primary', 'is-secondary', 'is-success', 'is-warning', 'is-error'];

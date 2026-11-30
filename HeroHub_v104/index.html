@@ -357,149 +357,7 @@ document.addEventListener("DOMContentLoaded",function(){
     
   </div>
 
-<section id="hub-tab-home" class="hub-tab-panel active"></section>
 
-<section id="hub-tab-chat" class="hub-tab-panel ">
-  <div class="hub-tab-head">
-    <div>
-      <div class="hub-tab-kicker">Hero Hub</div>
-      <h2>Chat</h2>
-    </div>
-  </div>
-  <div class="hub-grid hub-tab-grid">
-<div class="tool-card" style="position:relative" onclick="goTo('teamchat')">
-      <div id="home-chat-badge" class="tile-unread-badge" style="display:none">0</div>
-      <div style="position:absolute;top:8px;left:8px;display:flex;align-items:center;gap:4px">
-        <div style="width:6px;height:6px"></div>
-      </div>
-      <div class="tool-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-  <path d="M8 21h8"/>
-  <path d="M12 17v4"/>
-  <path d="M7 4h10v5a5 5 0 0 1-10 0V4Z"/>
-  <path d="M5 6H3v2a4 4 0 0 0 4 4"/>
-  <path d="M19 6h2v2a4 4 0 0 1-4 4"/>
-</svg></div>
-      <div class="tool-name">Team Chat</div>
-    </div>
-
-    <!-- Announcements -->
-<div class="tool-card" style="position:relative" onclick="goTo('announcements')">
-      <div id="home-ann-badge" class="tile-unread-badge" style="display:none">0</div>
-      <div class="tool-icon"><svg viewBox="0 0 24 24"><path d="M3 11v2a2 2 0 002 2h2l4 4v-4h3l7 4V5l-7 4H5a2 2 0 00-2 2z"/><path d="M14 9v6"/></svg></div>
-      <div class="tool-name">Announcements</div>
-    </div>
-  </div>
-</section>
-<section id="hub-tab-tools" class="hub-tab-panel ">
-  <div class="hub-tab-head">
-    <div>
-      <div class="hub-tab-kicker">Hero Hub</div>
-      <h2>Tools</h2>
-    </div>
-  </div>
-  <div class="hub-grid hub-tab-grid">
-<div class="tool-card" onclick="goTo('pwlog')">
-      <div class="tool-icon"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></div>
-      <div class="tool-name">PW Hours Log</div>
-    </div>
-
-    <!-- Pricing Calc -->
-<div class="tool-card" onclick="goTo('pricing')">
-      <div class="tool-icon"><svg viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg></div>
-      <div class="tool-name">Pricing Calculator</div>
-    </div>
-
-    <!-- Hero Club -->
-<div class="tool-card" onclick="goTo('heroclub')">
-      <div class="tool-icon"><svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></div>
-      <div class="tool-name">Hero Club</div>
-    </div>
-<div class="tool-card" onclick="goTo('commercial')">
-      <div class="tool-icon"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg></div>
-      <div class="tool-name">Commercial Quote</div>
-    </div>
-
-    <!-- Time Off -->
-<div class="tool-card" onclick="goTo('touchup')">
-      <div class="tool-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg></div>
-      <div class="tool-name">Touch-Up Calculator</div>
-    </div>
-
-    <!-- Truck Inspection -->
-  </div>
-</section>
-<section id="hub-tab-operations" class="hub-tab-panel ">
-  <div class="hub-tab-head">
-    <div>
-      <div class="hub-tab-kicker">Hero Hub</div>
-      <h2>Operations</h2>
-    </div>
-  </div>
-  <div class="hub-grid hub-tab-grid">
-<div class="tool-card" onclick="goTo('profiles')">
-      <div class="tool-icon"><svg viewBox="0 0 24 24"><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="7" r="4"/><path d="M17 11h4"/><path d="M19 9v4"/></svg></div>
-      <div class="tool-name">Employee Profiles</div>
-    </div>
-<div class="tool-card" onclick="goTo('assets')">
-      <div class="tool-icon"><svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/><line x1="12" y1="12" x2="12" y2="16"/><line x1="10" y1="14" x2="14" y2="14"/></svg></div>
-      <div class="tool-name">Asset Tracker</div>
-    </div>
-
-    <!-- Commercial Quote -->
-<div class="tool-card" onclick="goTo('truckinspect')">
-      <div class="tool-icon"><svg viewBox="0 0 24 24"><path d="M3 7h11v8H3z"/><path d="M14 10h4l3 3v2h-7z"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg></div>
-      <div class="tool-name">Truck Inspection</div>
-    </div>
-<div class="tool-card" onclick="goTo('timeoff')">
-      <div class="tool-icon"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01"/></svg></div>
-      <div class="tool-name">Time Off</div>
-    </div>
-
-    <!-- Touch-Up Calc -->
-<div class="tool-card" onclick="goTo('leaderboard')">
-  <div class="tool-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-  <path d="M8 21h8"/>
-  <path d="M12 17v4"/>
-  <path d="M7 4h10v5a5 5 0 0 1-10 0V4Z"/>
-  <path d="M5 6H3v2a4 4 0 0 0 4 4"/>
-  <path d="M19 6h2v2a4 4 0 0 1-4 4"/>
-</svg></div>
-  <div class="tool-name">Leaderboard</div>
-</div>
-  </div>
-</section>
-<section id="hub-tab-admin" class="hub-tab-panel admin-only-tab">
-  <div class="hub-tab-head">
-    <div>
-      <div class="hub-tab-kicker">Hero Hub</div>
-      <h2>Admin</h2>
-    </div>
-  </div>
-  <div class="hub-grid hub-tab-grid">
-<div class="tool-card" style="display:none" onclick="goTo('admin')">
-      <div class="tool-icon"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
-      <div class="tool-name">Admin</div>
-    </div>
-
-
-
-  </div>
-</div>
-
-
-<!-- ═══════════════════════════════════════════════════ -->
-<!-- TOOL: TOUCH-UP CALCULATOR -->
-<!-- ═══════════════════════════════════════════════════ -->
-  </div>
-</section>
-
-<nav id="hub-bottom-tabs" class="hub-bottom-tabs">
-  <button data-hub-tab="home" onclick="hubSwitchTab('home')" class="active"><span class="dock-icon">⌂</span><em>Home</em></button>
-  <button data-hub-tab="chat" onclick="hubSwitchTab('chat')"><span class="dock-icon">✉</span><span id="dock-chat-badge" class="dock-badge" style="display:none">0</span><em>Chat</em></button>
-  <button data-hub-tab="tools" onclick="hubSwitchTab('tools')"><span class="dock-icon">✦</span><em>Tools</em></button>
-  <button data-hub-tab="operations" onclick="hubSwitchTab('operations')"><span class="dock-icon">▣</span><span id="dock-operations-badge" class="dock-badge" style="display:none">0</span><em>Operations</em></button>
-  <button data-hub-tab="admin" onclick="hubSwitchTab('admin')" class="admin-tab-button"><span class="dock-icon">⚙</span><span id="dock-admin-badge" class="dock-badge" style="display:none">0</span><em>Admin</em></button>
-</nav>
 
 </div>
 
@@ -1826,7 +1684,7 @@ document.addEventListener("DOMContentLoaded",function(){
   <div class="tool-topbar">
     <button class="back-btn" onclick="goHome()"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></button>
     <span class="tool-topbar-name">Leaderboard</span>
-    <button onclick="lbAddEntry()" style="margin-left:auto;padding:6px 12px;cursor:pointer">+ Log</button>
+    <button class="btn-primary m-topbar-action" onclick="lbAddEntry()">+ Log entry</button>
   </div>
   <div class="tool-body">
     <!-- Period tabs -->

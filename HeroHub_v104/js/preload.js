@@ -127,10 +127,10 @@ async function lbSave(){
 async function lbRender(){
   var board=document.getElementById('lb-board');
   if(!board)return;
-  board.innerHTML='<div style="text-align:center;color:var(--text2);padding:20px;font-size:13px">Loading...</div>';
+  board.innerHTML='<div class="empty-state">Loading…</div>';
   try{
     var data=await HubDB.getMap('hub_leaderboard');
-    if(!Object.keys(data).length){board.innerHTML='<div style="text-align:center;color:var(--text2);padding:20px;font-size:13px">No entries yet. Tap + Log to add.</div>';return;}
+    if(!Object.keys(data).length){board.innerHTML='<div class="empty-state">No entries yet. Tap + Log to add.</div>';return;}
     var entries=Object.values(data);
     // Filter by period
     var now=Date.now();
@@ -150,45 +150,38 @@ async function lbRender(){
       var score=(s.jobs||0)*10+(s.revenue||0)/100+((s['5star']||0)+(s.star5||0))*5+(s.upsells||0)*3;
       return{name:n,stats:s,score:score};
     }).sort(function(a,b){return b.score-a.score;});
-    if(!ranked.length){board.innerHTML='<div style="text-align:center;color:var(--text2);padding:20px;font-size:13px">No entries for this period.</div>';return;}
+    if(!ranked.length){board.innerHTML='<div class="empty-state">No entries for this period.</div>';return;}
     var medals=['🥇','🥈','🥉'];
     var leaderboardHtml=ranked.map(function(p,i){
       var isMe=authUser&&authUser.username===p.name;
-      return '<div style="background:var(--white);border:1px solid '+(isMe?'var(--blue)':'var(--border)')+';border-radius:12px;padding:14px 16px;margin-bottom:8px;display:flex;align-items:center;gap:12px">'
-        +'<div style="font-size:24px;width:32px;text-align:center">'+(medals[i]||'#'+(i+1))+'</div>'
-        +'<div style="flex:1">'
-          +'<div style="font-weight:800;font-size:15px;color:#f8fbff;text-shadow:0 1px 2px rgba(0,0,0,.35)">'+(isMe?'<strong>'+lbEscape(p.name)+' (you)</strong>':lbEscape(p.name))+'</div>'
-          +'<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:5px">'
+      return '<div class="lb-row'+(isMe?' is-me':'')+'">'
+        +'<div class="lb-rank">'+(medals[i]||'#'+(i+1))+'</div>'
+        +'<div class="lb-main">'
+          +'<div class="lb-name">'+lbEscape(p.name)+(isMe?' (you)':'')+'</div>'
+          +'<div class="lb-stats">'
           +Object.entries(p.stats).filter(function(kv){return kv[1]>0;}).map(function(kv){
             var cat=CATEGORIES[kv[0]]||{emoji:'📊',label:kv[0]};
-            return '<span style="font-size:11px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.10);border-radius:100px;padding:2px 8px;color:var(--text-secondary)">'+cat.emoji+' '+(kv[0]==='revenue'?'$'+kv[1].toLocaleString():kv[1])+' '+lbEscape(cat.label)+'</span>';
+            return '<span class="pill">'+cat.emoji+' '+(kv[0]==='revenue'?'$'+kv[1].toLocaleString():kv[1])+' '+lbEscape(cat.label)+'</span>';
           }).join('')
           +'</div>'
         +'</div>'
-        +'<div style="font-size:22px;font-weight:900;color:#f8fbff;text-shadow:0 1px 2px rgba(0,0,0,.35);font-family:\'Barlow Condensed\',sans-serif">'+Math.round(p.score)+'<div style="font-size:9px;color:var(--text-secondary);font-weight:700;letter-spacing:1px">PTS</div></div>'
+        +'<div class="lb-score">'+Math.round(p.score)+'<span>pts</span></div>'
         +'</div>';
     }).join('');
     if(lbCanManage()){
       var recent=entries.slice().sort(function(a,b){return (b.ts||0)-(a.ts||0);}).slice(0,30);
-      leaderboardHtml+='<div style="margin-top:18px;background:var(--white);border:1px solid var(--border);border-radius:14px;padding:14px">'
-        +'<div style="display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:10px">'
-          +'<div style="font-size:12px;font-weight:900;text-transform:uppercase;letter-spacing:.08em;color:var(--text-secondary)">Manage Entries</div>'
-          +'<div style="font-size:11px;color:var(--text-secondary)">Showing '+recent.length+' recent</div>'
-        +'</div>'
+      leaderboardHtml+='<div class="card lb-manage">'
+        +'<div class="m-card-head"><div class="m-card-title">Manage entries</div><div class="m-card-sub">Showing '+recent.length+' recent</div></div>'
         +(recent.length?recent.map(function(e){
           var label=(e.employee||'Unknown')+' - '+lbEntryLabel(e)+' - '+(e.date||'No date');
-          return '<div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--border)">'
-            +'<div style="flex:1;min-width:0">'
-              +'<div style="font-size:13px;font-weight:800;color:#f8fbff;text-shadow:0 1px 2px rgba(0,0,0,.35);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+lbEscape(e.employee||'Unknown')+'</div>'
-              +'<div style="font-size:12px;color:var(--text-secondary);margin-top:2px">'+lbEscape(lbEntryLabel(e))+' · '+lbEscape(e.date||'No date')+'</div>'
-            +'</div>'
-            +'<button onclick="lbDeleteEntry('+lbAttrArg(e.id||'')+','+lbAttrArg(label)+')" style="background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.35);color:var(--red);border-radius:9px;padding:7px 10px;font-size:12px;font-weight:800;cursor:pointer">Remove</button>'
-          +'</div>';
-        }).join(''):'<div style="font-size:13px;color:var(--text-secondary);padding:10px 0">No entries to manage for this period.</div>')
+          return '<div class="lb-entry"><div class="lb-main"><div class="lb-name">'+lbEscape(e.employee||'Unknown')+'</div>'
+            +'<div class="m-muted">'+lbEscape(lbEntryLabel(e))+' · '+lbEscape(e.date||'No date')+'</div></div>'
+            +'<button class="btn-ghost is-danger" onclick="lbDeleteEntry('+lbAttrArg(e.id||'')+','+lbAttrArg(label)+')">Remove</button></div>';
+        }).join(''):'<div class="m-muted">No entries to manage for this period.</div>')
       +'</div>';
     }
     board.innerHTML=leaderboardHtml;
-  }catch(e){board.innerHTML='<div style="color:var(--red);padding:20px;font-size:13px">Error loading leaderboard.</div>';}
+  }catch(e){board.innerHTML='<div class="empty-state m-error-text">Error loading leaderboard.</div>';}
 }
 
 // ══════════════════════════════════════════
@@ -221,20 +214,19 @@ function annReceiptHtml(ann){
   var readNames=annReadNames(ann), ackNames=annAckNames(ann), expected=annExpectedUsers();
   var unread=expected.filter(function(n){return readNames.indexOf(n)<0;});
   var unacked=ann.requireAck?expected.filter(function(n){return ackNames.indexOf(n)<0;}):[];
-  return '<details style="margin-top:10px;background:var(--off);border:1px solid var(--border);border-radius:10px;padding:9px 11px">'
-    +'<summary style="font-size:12px;font-weight:800;color:var(--text-primary);cursor:pointer">Read receipts: '+readNames.length+'/'+expected.length+(ann.requireAck?' · Acknowledged: '+ackNames.length+'/'+expected.length:'')+'</summary>'
-    +'<div style="font-size:12px;color:var(--text2);line-height:1.5;margin-top:8px">'
-    +'<strong>Read:</strong> '+(readNames.length?annHtmlEscape(readNames.join(', ')):'None yet')+'<br>'
+  return '<details class="ann-receipts">'
+    +'<summary>Read receipts: '+readNames.length+'/'+expected.length+(ann.requireAck?' · Acknowledged: '+ackNames.length+'/'+expected.length:'')+'</summary>'
+    +'<div><strong>Read:</strong> '+(readNames.length?annHtmlEscape(readNames.join(', ')):'None yet')+'<br>'
     +'<strong>Unread:</strong> '+(unread.length?annHtmlEscape(unread.join(', ')):'None')
     +(ann.requireAck?'<br><strong>Not acknowledged:</strong> '+(unacked.length?annHtmlEscape(unacked.join(', ')):'None'):'')
     +'</div></details>';
 }
-function annMetaBadges(ann,color,bg){
-  var pieces=[];
-  pieces.push('<span style="font-size:10px;background:'+bg+';color:'+color+';border-radius:100px;padding:3px 8px;font-weight:800;text-transform:uppercase">'+annHtmlEscape(ann.priority||'normal')+'</span>');
-  if(ann.pinned)pieces.push('<span style="font-size:10px;background:#fff7ed;color:#c2410c;border-radius:100px;padding:3px 8px;font-weight:800;text-transform:uppercase">Pinned</span>');
-  if(ann.requireAck)pieces.push('<span style="font-size:10px;background:#fef3c7;color:#92400e;border-radius:100px;padding:3px 8px;font-weight:800;text-transform:uppercase">Ack Required</span>');
-  if(ann.expiresTs)pieces.push('<span style="font-size:10px;background:'+(annIsExpired(ann)?'#fee2e2':'#eef2ff')+';color:'+(annIsExpired(ann)?'#991b1b':'#3730a3')+';border-radius:100px;padding:3px 8px;font-weight:800;text-transform:uppercase">'+(annIsExpired(ann)?'Expired ':'Expires ')+new Date(ann.expiresTs).toLocaleDateString()+'</span>');
+function annMetaBadges(ann){
+  var pr=ann.priority||'normal';
+  var pieces=['<span class="pill '+(pr==='urgent'?'pill-red':pr==='important'?'pill-amber':'')+'">'+annHtmlEscape(pr)+'</span>'];
+  if(ann.pinned)pieces.push('<span class="pill pill-violet">Pinned</span>');
+  if(ann.requireAck)pieces.push('<span class="pill pill-amber">Ack required</span>');
+  if(ann.expiresTs)pieces.push('<span class="pill '+(annIsExpired(ann)?'pill-red':'')+'">'+(annIsExpired(ann)?'Expired ':'Expires ')+new Date(ann.expiresTs).toLocaleDateString()+'</span>');
   return pieces.join(' ');
 }
 
@@ -280,25 +272,21 @@ function annRender(){
   if(postForm)postForm.style.display=annIsAdmin()?'block':'none';
   if(!feed)return;
   var items=annVisibleItems();
-  if(!items.length){feed.innerHTML='<div style="text-align:center;color:var(--text2);padding:40px 20px;font-size:13px">No active announcements.</div>';return;}
-  var priorityColors={urgent:'#ef4444',important:'#f59e0b',normal:'var(--blue)'};
-  var priorityBg={urgent:'rgba(239,68,68,0.08)',important:'rgba(245,158,11,0.08)',normal:'rgba(91,155,213,0.06)'};
+  if(!items.length){feed.innerHTML='<div class="empty-state">No active announcements.</div>';return;}
   feed.innerHTML=items.map(function(ann){
-    var color=priorityColors[ann.priority]||'var(--blue)';
-    var bg=priorityBg[ann.priority]||'rgba(91,155,213,0.06)';
     var date=new Date(ann.ts||Date.now()).toLocaleDateString('en-US',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
     var isNew=(ann.ts||0)>annLastSeen;
     var key=annUserKey(annCurrentUser());
     var hasAck=!!(ann.acks&&ann.acks[key]);
-    return '<div style="background:var(--white);border:1px solid var(--border);border-left:4px solid '+color+';border-radius:12px;padding:16px;margin-bottom:10px;'+(isNew?'box-shadow:0 0 0 2px '+color+'33;':'')+'">'
-      +(isNew?'<span style="font-size:9px;font-weight:800;color:'+color+';letter-spacing:1px;text-transform:uppercase;margin-bottom:6px;display:block">NEW</span>':'')
-      +'<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:6px"><div style="font-weight:800;font-size:16px;color:var(--text-primary)">'+annHtmlEscape(ann.title)+'</div><div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end">'+annMetaBadges(ann,color,bg)+'</div></div>'
-      +'<div style="font-size:13px;color:var(--text2);margin-bottom:8px;line-height:1.5;white-space:pre-wrap">'+annHtmlEscape(ann.body)+'</div>'
-      +'<div style="font-size:11px;color:var(--text-secondary)">'+annHtmlEscape(ann.author||'Team')+' · '+date+'</div>'
-      +(ann.requireAck&&!hasAck?'<button onclick="annAcknowledge(\''+annHtmlEscape(ann.id)+'\')" class="btn-primary" style="margin-top:10px;padding:9px 12px;font-size:13px">I Have Read This</button>':(ann.requireAck?'<div style="margin-top:10px;font-size:12px;color:var(--green);font-weight:800">✓ Acknowledged</div>':''))
+    return '<article class="card ann-card is-'+annHtmlEscape(ann.priority||'normal')+(isNew?' is-new':'')+'">'
+      +(isNew?'<span class="ann-new">New</span>':'')
+      +'<div class="ann-head"><h3>'+annHtmlEscape(ann.title)+'</h3><div class="ann-badges">'+annMetaBadges(ann)+'</div></div>'
+      +'<div class="ann-body">'+annHtmlEscape(ann.body)+'</div>'
+      +'<div class="m-muted">'+annHtmlEscape(ann.author||'Team')+' · '+date+'</div>'
+      +(ann.requireAck&&!hasAck?'<button onclick="annAcknowledge(\''+annHtmlEscape(ann.id)+'\')" class="btn-primary ann-ack">I have read this</button>':(ann.requireAck?'<div class="ann-acked">✓ Acknowledged</div>':''))
       +annReceiptHtml(ann)
-      +(annIsAdmin()?'<div style="display:flex;gap:12px;margin-top:10px;flex-wrap:wrap"><button onclick="annTogglePin(\''+annHtmlEscape(ann.id)+'\')" style="background:none;border:none;color:var(--blue);font-size:11px;cursor:pointer;padding:0">'+(ann.pinned?'Unpin':'Pin')+'</button><button onclick="annDelete(\''+annHtmlEscape(ann.id)+'\')" style="background:none;border:none;color:var(--text2);font-size:11px;cursor:pointer;padding:0">Delete</button></div>':'')
-      +'</div>';
+      +(annIsAdmin()?'<div class="ann-admin"><button class="btn-ghost" onclick="annTogglePin(\''+annHtmlEscape(ann.id)+'\')">'+(ann.pinned?'Unpin':'Pin')+'</button><button class="btn-ghost is-danger" onclick="annDelete(\''+annHtmlEscape(ann.id)+'\')">Delete</button></div>':'')
+      +'</article>';
   }).join('');
 }
 
