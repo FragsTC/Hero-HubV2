@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- HERO HUB BUILD VERSION: 7.0.0-supabase -->
+  <!-- HERO HUB BUILD VERSION: 8.0.0-materialm -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>Window Hero — Operations Hub</title>
@@ -16,7 +16,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="WH Hub">
 <!-- Updated theme color to match light default background -->
-<meta name="theme-color" content="#f4f7fb">
+<meta name="theme-color" content="#f4f7fb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1a2537" media="(prefers-color-scheme: dark)">
 <link rel="apple-touch-icon" href="/assets/icon-192.png">
 <meta name="color-scheme" content="dark light">
 <meta name="supported-color-schemes" content="dark light">
@@ -37,18 +38,20 @@
 <link rel="apple-touch-startup-image" href="/assets/splash-2048x2732.png" media="(device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2)">
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-<script src="js/config.js?v=7.0.0-supabase" ></script>
-<script src="js/hub-db.js?v=7.0.0-supabase" ></script>
+<script src="js/config.js?v=8.0.0-materialm" ></script>
+<script src="js/hub-db.js?v=8.0.0-materialm" ></script>
+<script src="js/icons.js?v=8.0.0-materialm"></script>
 <!-- Updated preload script version for theme consistency -->
-<script src="js/preload.js?v=7.0.0-supabase" defer></script>
+<script src="js/preload.js?v=8.0.0-materialm" defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700;900&display=block" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700;900&display=block" rel="stylesheet"></noscript>
 <!-- Updated version identifiers on CSS files to ensure a fresh load after light-mode fixes -->
-<link rel="stylesheet" href="css/main.css?v=7.0.0-supabase">
-<link rel="stylesheet" href="css/section-2.css?v=7.0.0-supabase">
-<link rel="stylesheet" href="css/section-3.css?v=7.0.0-supabase">
+<link rel="stylesheet" href="css/main.css?v=8.0.0-materialm">
+<link rel="stylesheet" href="css/section-2.css?v=8.0.0-materialm">
+<link rel="stylesheet" href="css/section-3.css?v=8.0.0-materialm">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="css/theme.css?v=8.0.0-materialm">
 
 <style id="hh50-critical">
   /* Light by default (app defaults to light); dark only when data-theme=dark.
@@ -1983,7 +1986,7 @@ document.addEventListener("DOMContentLoaded",function(){
 </div>
 
 <!-- Updated version identifier on app.js to ensure fresh load after theme background fixes -->
-<script src="js/app.js?v=7.0.0-supabase" defer></script>
+<script src="js/app.js?v=8.0.0-materialm" defer></script>
 
 
 <!-- ADMIN PANEL -->
@@ -2078,7 +2081,7 @@ document.addEventListener("DOMContentLoaded",function(){
     </div>
   </div>
 </div>
-<script src="js/auth.js?v=7.0.0-supabase" defer></script>
+<script src="js/auth.js?v=8.0.0-materialm" defer></script>
 
 <!-- ═══════════════════════════════════════════════════ -->
 <!-- TOOL: TIME OFF REQUESTS -->
@@ -2207,7 +2210,9 @@ document.addEventListener("DOMContentLoaded",function(){
 
 <div class="toast" id="toast"></div>
 
-<script type="module" src="js/timeoff.js?v=7.0.0-supabase"></script>
+<script type="module" src="js/timeoff.js?v=8.0.0-materialm"></script>
+<script src="js/ui.js?v=8.0.0-materialm" defer></script>
+<script src="js/layout.js?v=8.0.0-materialm" defer></script>
 
     </div>
   </div>
@@ -2374,14 +2379,14 @@ document.addEventListener("DOMContentLoaded",function(){
 
 
 <script>
-window.HERO_HUB_VERSION = '7.0.0-supabase';
+window.HERO_HUB_VERSION = '8.0.0-materialm';
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function(){
     var versionKey = 'heroHubActiveVersion';
     var currentVersion = window.HERO_HUB_VERSION;
     var previousVersion = localStorage.getItem(versionKey);
 
-    navigator.serviceWorker.register('/service-worker.js?v=7.0.0-supabase', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('/service-worker.js?v=8.0.0-materialm', { updateViaCache: 'none' })
       .then(function(reg){
         if (reg && typeof reg.update === 'function') { reg.update().catch(function(){}); }
         if (previousVersion && previousVersion !== currentVersion && navigator.serviceWorker.controller) {
@@ -2502,7 +2507,7 @@ if ('serviceWorker' in navigator) {
       '</div>'+
       '<div class="hh-desktop-sidebar-bottom">'+
       '<div class="hh-desktop-status">Connected</div>'+
-      '<div class="hh-desktop-user"><div class="hh-desktop-avatar">TC</div><div><strong>Tim</strong><span>Administrator</span></div></div>'+
+      '<div class="hh-desktop-user"><div class="hh-desktop-avatar" id="hh-side-avatar"></div><div><strong id="hh-side-name"></strong><span id="hh-side-role"></span></div></div>'+
       '</div>';
     document.body.appendChild(side);
     side.querySelectorAll('button[data-desk-tab]').forEach(function(btn){

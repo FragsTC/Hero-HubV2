@@ -1695,7 +1695,7 @@ function tcRenderMessages(){
       var th=tcTheme(m.sender);
       if(!same)html+='<span style="font-size:11px;color:'+(__tcLight?'var(--text-primary)':th.border)+';font-weight:600;margin-bottom:3px;background:transparent">'+m.sender+'</span>';
       html+='<div style="position:relative;display:inline-block;max-width:100%;background:transparent">';
-      html+='<div class="tc-bubble" data-sender="'+m.sender+'" style="background:'+(__tcMeBg||th.bg)+';border:1.5px solid '+(mentioned?'rgba(251,191,36,.75)':(__tcBorder||th.border))+';border-radius:18px 18px 4px 18px;padding:10px 14px;font-size:15px;color:'+__tcMeText+';word-break:normal;overflow-wrap:break-word;white-space:pre-wrap;box-shadow:'+__tcShadow+';">'
+      html+='<div class="tc-bubble" data-me="1" data-sender="'+m.sender+'" style="background:'+(__tcMeBg||th.bg)+';border:1.5px solid '+(mentioned?'rgba(251,191,36,.75)':(__tcBorder||th.border))+';border-radius:18px 18px 4px 18px;padding:10px 14px;font-size:15px;color:'+__tcMeText+';word-break:normal;overflow-wrap:break-word;white-space:pre-wrap;box-shadow:'+__tcShadow+';">'
         +tcMentionHtml(m.text||'')+'</div>';
       if(rkeys.length){
         html+='<div style="position:absolute;bottom:-14px;left:4px;display:flex;gap:3px;z-index:2">';
