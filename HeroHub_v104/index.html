@@ -784,115 +784,160 @@ document.addEventListener("DOMContentLoaded",function(){
       <button class="toggle-btn" onclick="assetTab('consumables')">Consumables</button>
     </div>
 
-    <!-- CHECK OUT -->
-    <div id="asset-checkout">
-      <div class="form-section asset-rule-callout">
-        <strong>Check-out rule:</strong> Every tool or piece of equipment must be checked out before it leaves the shop, truck, or storage area. Add a photo when condition matters.
-      </div>
-      <div class="form-section">
-        <div class="section-label">Equipment Check-Out</div>
-        <div class="row2">
-          <div class="field-row">
-            <label class="field-label">Employee Name</label>
-            <input class="field-input" type="text" placeholder="First Last" id="a-emp-out">
+    <!-- CHECK OUT: the template's Add-Product layout (main cards on the left, status cards on the right) -->
+    <div id="asset-checkout" class="sa-addlayout">
+      <div class="sa-main">
+        <div class="form-section sa-card">
+          <h5 class="sa-card-title">Equipment Check-Out</h5>
+          <div class="row2">
+            <div class="field-row">
+              <label class="field-label" for="a-emp-out">Employee Name <span class="sa-req">*</span></label>
+              <input class="field-input" type="text" placeholder="First Last" id="a-emp-out">
+            </div>
+            <div class="field-row">
+              <label class="field-label" for="a-tag-out">Asset Tag # <span class="sa-req">*</span></label>
+              <input class="field-input" type="text" placeholder="PW-001" id="a-tag-out" list="sa-tag-options" autocomplete="off">
+            </div>
           </div>
           <div class="field-row">
-            <label class="field-label">Asset Tag #</label>
-            <input class="field-input" type="text" placeholder="PW-001" id="a-tag-out">
-          </div>
-        </div>
-        <div class="field-row">
-          <label class="field-label">Equipment Name</label>
-          <input class="field-input" type="text" placeholder='e.g. Honda Pressure Washer, 32ft Ladder' id="a-equip-out">
-        </div>
-        <div class="row2">
-          <div class="field-row">
-            <label class="field-label">Date Out</label>
-            <input class="field-input" type="date" id="a-date-out">
+            <label class="field-label" for="a-equip-out">Equipment Name <span class="sa-req">*</span></label>
+            <input class="field-input" type="text" placeholder='e.g. Honda Pressure Washer, 32ft Ladder' id="a-equip-out">
+            <p class="sa-help">Pick a tag from the list and the name fills in for you.</p>
           </div>
           <div class="field-row">
-            <label class="field-label">Condition Out</label>
-            <select class="field-input" id="a-cond-out">
-              <option value="Good">Good</option>
-              <option value="Fair">Fair</option>
-              <option value="Poor">Poor</option>
-              <option value="Needs Repair">Needs Repair</option>
-            </select>
+            <label class="field-label" for="a-notes-out">Notes</label>
+            <input class="field-input" type="text" placeholder="Truck, job, missing pieces, existing damage..." id="a-notes-out">
           </div>
         </div>
-        <div class="field-row">
-          <label class="field-label">Notes</label>
-          <input class="field-input" type="text" placeholder="Truck, job, missing pieces, existing damage..." id="a-notes-out">
-        </div>
-        <div class="field-row">
-          <label class="field-label">Photo / File Upload (optional)</label>
-          <input class="field-input" type="file" id="a-file-out" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx" multiple>
+        <div class="form-section sa-card">
+          <h5 class="sa-card-title">Media</h5>
+          <label class="sa-drop" for="a-file-out"><span data-sa-icon="paperclip" data-sa-icon-size="22"></span><span><strong>Add photos or files</strong><small>Optional. Images, PDF, Word or Excel.</small></span></label>
+          <input class="field-input sa-file" type="file" id="a-file-out" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx" multiple>
           <div class="asset-upload-progress" id="a-progress-out"></div>
         </div>
-        <button class="btn-primary" onclick="assetCheckOut()">Log Check-Out</button>
       </div>
+      <aside class="sa-side">
+        <div class="form-section sa-card">
+          <div class="sa-status-head"><h5 class="sa-card-title">Condition</h5><span class="sa-dot" data-sa-dot-for="a-cond-out"></span></div>
+          <select class="field-input" id="a-cond-out">
+            <option value="Good">Good</option>
+            <option value="Fair">Fair</option>
+            <option value="Poor">Poor</option>
+            <option value="Needs Repair">Needs Repair</option>
+          </select>
+          <p class="sa-help">Condition of the item as it leaves.</p>
+        </div>
+        <div class="form-section sa-card">
+          <h5 class="sa-card-title">Details</h5>
+          <div class="field-row">
+            <label class="field-label" for="a-date-out">Date Out</label>
+            <input class="field-input" type="date" id="a-date-out">
+          </div>
+        </div>
+        <div class="form-section sa-card sa-rule asset-rule-callout">
+          <strong>Check-out rule</strong>
+          <p>Every tool or piece of equipment must be checked out before it leaves the shop, truck, or storage area. Add a photo when condition matters.</p>
+        </div>
+        <button class="btn-primary sa-submit" onclick="assetCheckOut()">Log Check-Out</button>
+      </aside>
     </div>
 
     <!-- CHECK IN -->
-    <div id="asset-checkin" style="display:none">
-      <div class="form-section asset-rule-callout">
-        <strong>Check-in rule:</strong> End-of-day check-in is required. Damaged, missing, or poor-condition items need a note and photo.
-      </div>
-      <div class="form-section">
-        <div class="section-label">Equipment Check-In</div>
-        <div class="row2">
-          <div class="field-row">
-            <label class="field-label">Employee Name</label>
-            <input class="field-input" type="text" placeholder="First Last" id="a-emp-in">
+    <div id="asset-checkin" class="sa-addlayout" style="display:none">
+      <div class="sa-main">
+        <div class="form-section sa-card">
+          <h5 class="sa-card-title">Equipment Check-In</h5>
+          <div class="row2">
+            <div class="field-row">
+              <label class="field-label" for="a-emp-in">Employee Name</label>
+              <input class="field-input" type="text" placeholder="First Last" id="a-emp-in">
+            </div>
+            <div class="field-row">
+              <label class="field-label" for="a-tag-in">Asset Tag # <span class="sa-req">*</span></label>
+              <input class="field-input" type="text" placeholder="PW-001" id="a-tag-in" list="sa-tag-options" autocomplete="off">
+            </div>
           </div>
           <div class="field-row">
-            <label class="field-label">Asset Tag #</label>
-            <input class="field-input" type="text" placeholder="PW-001" id="a-tag-in">
-          </div>
-        </div>
-        <div class="row2">
-          <div class="field-row">
-            <label class="field-label">Date In</label>
-            <input class="field-input" type="date" id="a-date-in">
-          </div>
-          <div class="field-row">
-            <label class="field-label">Condition Returned</label>
-            <select class="field-input" id="a-cond-in">
-              <option value="Good">Good</option>
-              <option value="Fair">Fair</option>
-              <option value="Poor — Needs Repair">Poor — Needs Repair</option>
-              <option value="Damaged">Damaged</option>
-              <option value="Missing Parts">Missing Parts</option>
-            </select>
+            <label class="field-label" for="a-notes-in">Notes</label>
+            <input class="field-input" type="text" placeholder="Any damage, missing parts, repairs needed, or location returned?" id="a-notes-in">
+            <p class="sa-help">Damaged, missing, or poor-condition items need a note and a photo.</p>
           </div>
         </div>
-        <div class="field-row">
-          <label class="field-label">Notes</label>
-          <input class="field-input" type="text" placeholder="Any damage, missing parts, repairs needed, or location returned?" id="a-notes-in">
-        </div>
-        <div class="field-row">
-          <label class="field-label">Photo / File Upload (optional)</label>
-          <input class="field-input" type="file" id="a-file-in" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx" multiple>
+        <div class="form-section sa-card">
+          <h5 class="sa-card-title">Media</h5>
+          <label class="sa-drop" for="a-file-in"><span data-sa-icon="paperclip" data-sa-icon-size="22"></span><span><strong>Add photos or files</strong><small>Optional. Images, PDF, Word or Excel.</small></span></label>
+          <input class="field-input sa-file" type="file" id="a-file-in" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx" multiple>
           <div class="asset-upload-progress" id="a-progress-in"></div>
         </div>
-        <button class="btn-primary" onclick="assetCheckIn()">Log Check-In</button>
       </div>
+      <aside class="sa-side">
+        <div class="form-section sa-card">
+          <div class="sa-status-head"><h5 class="sa-card-title">Condition Returned</h5><span class="sa-dot" data-sa-dot-for="a-cond-in"></span></div>
+          <select class="field-input" id="a-cond-in">
+            <option value="Good">Good</option>
+            <option value="Fair">Fair</option>
+            <option value="Poor — Needs Repair">Poor — Needs Repair</option>
+            <option value="Damaged">Damaged</option>
+            <option value="Missing Parts">Missing Parts</option>
+          </select>
+          <p class="sa-help">Repair, damaged or missing marks the asset Needs Repair.</p>
+        </div>
+        <div class="form-section sa-card">
+          <h5 class="sa-card-title">Details</h5>
+          <div class="field-row">
+            <label class="field-label" for="a-date-in">Date In</label>
+            <input class="field-input" type="date" id="a-date-in">
+          </div>
+        </div>
+        <div class="form-section sa-card sa-rule asset-rule-callout">
+          <strong>Check-in rule</strong>
+          <p>End-of-day check-in is required. Damaged, missing, or poor-condition items need a note and photo.</p>
+        </div>
+        <button class="btn-primary sa-submit" onclick="assetCheckIn()">Log Check-In</button>
+      </aside>
     </div>
 
     <!-- ADD NEW ASSET -->
-    <div id="asset-add" style="display:none">
-      <div class="form-section asset-rule-callout">
-        <strong>Naming standard:</strong> Use tags like PW-001, DRONE-001, TRUCK-001, LADDER-001, WFP-001, SAFETY-001.
-      </div>
-      <div class="form-section">
-        <div class="section-label">Register New Asset</div>
-        <div class="row2">
+    <div id="asset-add" class="sa-addlayout" style="display:none">
+      <div class="sa-main">
+        <div class="form-section sa-card">
+          <h5 class="sa-card-title">General</h5>
           <div class="field-row">
-            <label class="field-label">Asset Tag #</label>
+            <label class="field-label" for="a-new-tag">Asset Tag # <span class="sa-req">*</span></label>
             <input class="field-input" type="text" placeholder="PW-001" id="a-new-tag">
+            <p class="sa-help">Use tags like PW-001, DRONE-001, TRUCK-001, LADDER-001, WFP-001, SAFETY-001.</p>
           </div>
           <div class="field-row">
-            <label class="field-label">Category</label>
+            <label class="field-label" for="a-new-name">Equipment Name / Description <span class="sa-req">*</span></label>
+            <input class="field-input" type="text" placeholder='e.g. Honda GX Pressure Washer' id="a-new-name">
+          </div>
+          <div class="field-row">
+            <label class="field-label" for="a-new-notes">Notes</label>
+            <input class="field-input" type="text" placeholder="Serial number, cost, truck assigned, storage location..." id="a-new-notes">
+          </div>
+        </div>
+        <div class="form-section sa-card">
+          <h5 class="sa-card-title">Media</h5>
+          <label class="sa-drop" for="a-file-new"><span data-sa-icon="paperclip" data-sa-icon-size="22"></span><span><strong>Add photos or files</strong><small>Manuals, receipts, SDS sheets or photos.</small></span></label>
+          <input class="field-input sa-file" type="file" id="a-file-new" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx" multiple>
+          <div class="asset-upload-progress" id="a-progress-new"></div>
+        </div>
+      </div>
+      <aside class="sa-side">
+        <div class="form-section sa-card">
+          <div class="sa-status-head"><h5 class="sa-card-title">Status</h5><span class="sa-dot" data-sa-dot-for="a-new-status"></span></div>
+          <select class="field-input" id="a-new-status">
+            <option value="Available">Available</option>
+            <option value="Checked Out">Checked Out</option>
+            <option value="Needs Repair">Needs Repair</option>
+            <option value="Retired">Retired</option>
+          </select>
+          <p class="sa-help">Set the starting status.</p>
+        </div>
+        <div class="form-section sa-card">
+          <h5 class="sa-card-title">Asset Details</h5>
+          <div class="field-row">
+            <label class="field-label" for="a-new-cat">Category</label>
             <select class="field-input" id="a-new-cat">
               <option value="Squeegee">Squeegee</option>
               <option value="Scrubber">Scrubber</option>
@@ -907,85 +952,53 @@ document.addEventListener("DOMContentLoaded",function(){
               <option value="Other">Other</option>
             </select>
           </div>
-        </div>
-        <div class="field-row">
-          <label class="field-label">Equipment Name / Description</label>
-          <input class="field-input" type="text" placeholder='e.g. Honda GX Pressure Washer' id="a-new-name">
-        </div>
-        <div class="row2">
           <div class="field-row">
-            <label class="field-label">Purchase Date</label>
-            <input class="field-input" type="date" id="a-new-date">
-          </div>
-          <div class="field-row">
-            <label class="field-label">Starting Status</label>
-            <select class="field-input" id="a-new-status">
-              <option value="Available">Available</option>
-              <option value="Checked Out">Checked Out</option>
+            <label class="field-label" for="a-new-cond">Condition</label>
+            <select class="field-input" id="a-new-cond">
+              <option value="New">New</option>
+              <option value="Good">Good</option>
+              <option value="Fair">Fair</option>
               <option value="Needs Repair">Needs Repair</option>
-              <option value="Retired">Retired</option>
             </select>
           </div>
+          <div class="field-row">
+            <label class="field-label" for="a-new-date">Purchase Date</label>
+            <input class="field-input" type="date" id="a-new-date">
+          </div>
         </div>
-        <div class="field-row">
-          <label class="field-label">Condition</label>
-          <select class="field-input" id="a-new-cond">
-            <option value="New">New</option>
-            <option value="Good">Good</option>
-            <option value="Fair">Fair</option>
-            <option value="Needs Repair">Needs Repair</option>
-          </select>
-        </div>
-        <div class="field-row">
-          <label class="field-label">Notes (optional)</label>
-          <input class="field-input" type="text" placeholder="Serial number, cost, truck assigned, storage location..." id="a-new-notes">
-        </div>
-        <div class="field-row">
-          <label class="field-label">Photo / File Upload (optional)</label>
-          <input class="field-input" type="file" id="a-file-new" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx" multiple>
-          <div class="asset-upload-progress" id="a-progress-new"></div>
-        </div>
-        <button class="btn-primary" onclick="assetAddNew()">Register Asset</button>
-      </div>
+        <button class="btn-primary sa-submit" onclick="assetAddNew()">Register Asset</button>
+      </aside>
     </div>
+    <datalist id="sa-tag-options"></datalist>
 
     <!-- MY TOOLS -->
     <div id="asset-my-tools" style="display:none">
-      <div class="form-section">
-        <div class="section-label">My Checked-Out Tools</div>
-        <div class="field-row">
-          <label class="field-label">Show tools for</label>
-          <input class="field-input" type="text" id="asset-my-name" placeholder="Employee name" oninput="assetRenderMyTools()">
+      <div class="form-section m-table-card sa-table-card">
+        <div class="m-table-toolbar">
+          <div class="sa-search"><span data-sa-icon="search" data-sa-icon-size="18"></span><input class="field-input" type="search" id="asset-my-name" placeholder="Employee name" aria-label="Show tools for" oninput="assetRenderMyTools()"></div>
+          <span class="sa-toolbar-note">Tools currently checked out to this name</span>
         </div>
         <div id="asset-my-tools-list"></div>
       </div>
     </div>
 
-    <!-- INVENTORY -->
+    <!-- INVENTORY: the template's eCommerce Product List -->
     <div id="asset-inventory" style="display:none">
-      <div class="form-section">
-        <div class="section-label">Inventory Search</div>
-        <div class="field-row">
-          <label class="field-label">Search asset, tag, employee, category, status</label>
-          <input class="field-input" id="asset-search" type="search" placeholder="Search assets..." oninput="assetRenderInventory()">
-        </div>
-        <div class="row2">
-          <div class="field-row">
-            <label class="field-label">Status</label>
-            <select class="field-input" id="asset-status-filter" onchange="assetRenderInventory()">
-              <option value="">All statuses</option>
-              <option value="Available">Available</option>
-              <option value="Checked Out">Checked Out</option>
-              <option value="Needs Repair">Needs Repair</option>
-              <option value="Retired">Retired</option>
-            </select>
-          </div>
-          <div class="field-row">
-            <label class="field-label">Category</label>
-            <select class="field-input" id="asset-category-filter" onchange="assetRenderInventory()">
-              <option value="">All categories</option>
-            </select>
-          </div>
+      <div id="asset-inventory-summary" class="sa-tiles"></div>
+      <div class="form-section m-table-card sa-table-card">
+        <div class="m-table-toolbar">
+          <div class="sa-search"><span data-sa-icon="search" data-sa-icon-size="18"></span><input class="field-input" id="asset-search" type="search" placeholder="Search assets" aria-label="Search asset, tag, employee, category, status" oninput="assetRenderInventory()"></div>
+          <select class="field-input" id="asset-status-filter" aria-label="Status" onchange="assetRenderInventory()">
+            <option value="">All statuses</option>
+            <option value="Available">Available</option>
+            <option value="Checked Out">Checked Out</option>
+            <option value="Needs Repair">Needs Repair</option>
+            <option value="Retired">Retired</option>
+          </select>
+          <select class="field-input" id="asset-category-filter" aria-label="Category" onchange="assetRenderInventory()">
+            <option value="">All categories</option>
+          </select>
+          <button class="btn-primary" onclick="assetTab('add')">Add Asset</button>
         </div>
         <div id="asset-assignment-panel" class="asset-assignment-panel" style="display:none">
           <div class="asset-assignment-head">
@@ -1014,13 +1027,21 @@ document.addEventListener("DOMContentLoaded",function(){
       </div>
     </div>
 
-    <!-- LOG -->
+    <!-- LOG: the template's data table with filters -->
     <div id="asset-log" style="display:none">
-      <div class="form-section">
-        <div class="section-label">Shared Audit Log</div>
-        <div class="field-row">
-          <label class="field-label">Search log</label>
-          <input class="field-input" id="asset-log-search" type="search" placeholder="Search tag, employee, notes, file name..." oninput="assetRenderLog()">
+      <div class="form-section m-table-card sa-table-card">
+        <div class="m-table-toolbar">
+          <div class="sa-search"><span data-sa-icon="search" data-sa-icon-size="18"></span><input class="field-input" id="asset-log-search" type="search" placeholder="Search log" aria-label="Search tag, employee, notes, file name" oninput="saLogPage=0;assetRenderLog()"></div>
+          <select class="field-input" id="asset-log-type" aria-label="Event type" onchange="saLogPage=0;assetRenderLog()">
+            <option value="">All events</option>
+            <option value="Check Out">Check Out</option>
+            <option value="Check In">Check In</option>
+            <option value="New Asset">New Asset</option>
+            <option value="Edit Asset">Edit Asset</option>
+            <option value="Maintenance">Maintenance</option>
+            <option value="Consumable">Consumable</option>
+          </select>
+          <span class="m-live sa-live">LIVE</span>
         </div>
         <div id="asset-log-list"></div>
       </div>

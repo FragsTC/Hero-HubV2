@@ -992,9 +992,10 @@ function assetRenderInventory(){
   var status=(document.getElementById('asset-status-filter')||{}).value||'';
   var cat=(document.getElementById('asset-category-filter')||{}).value||'';
   inv=inv.filter(function(i){return (!status||i.status===status)&&(!cat||i.category===cat)&&assetPassesSearch(i,needle);});
-  var counts=Object.values(assetBuildInventory()).reduce(function(acc,i){acc[i.status]=(acc[i.status]||0)+1;return acc;},{});
-  var summary='<div class="asset-summary-grid"><div><strong>'+Object.keys(assetBuildInventory()).length+'</strong><span>Total</span></div><div><strong>'+(counts['Available']||0)+'</strong><span>Available</span></div><div><strong>'+(counts['Checked Out']||0)+'</strong><span>Out</span></div><div><strong>'+(counts['Needs Repair']||0)+'</strong><span>Repair</span></div></div>';
-  el.innerHTML=summary+(inv.length?inv.map(assetInventoryCard).join(''):'<div class="empty-state">No matching assets.</div>');
+  saRenderInventorySummary();
+  saPopulateTags();
+  saUpdateDots();
+  el.innerHTML=inv.length?saAssetRows(inv):'<div class="m-empty"><strong>No matching assets</strong><span>Try another search or filter.</span></div>';
 }
 
 function assetRenderMyTools(){
@@ -1004,7 +1005,7 @@ function assetRenderMyTools(){
   if(input&&!input.value)input.value=assetCurrentUserName();
   var name=assetNormalize(input?input.value:assetCurrentUserName());
   var inv=Object.values(assetBuildInventory()).filter(function(i){return i.status==='Checked Out'&&(!name||assetNormalize(i.employee).indexOf(name)>=0||name.indexOf(assetNormalize(i.employee))>=0);});
-  el.innerHTML=inv.length?inv.map(assetInventoryCard).join(''):'<div class="empty-state">No tools currently checked out for this name.</div>';
+  el.innerHTML=inv.length?saAssetRows(inv):'<div class="m-empty"><strong>No tools checked out</strong><span>Nothing is currently checked out for this name.</span></div>';
 }
 
 function assetRenderLog(){
@@ -1012,20 +1013,29 @@ function assetRenderLog(){
   if(!el)return;
   var entries=assetEntriesNewest();
   var needle=assetNormalize((document.getElementById('asset-log-search')||{}).value);
+  var type=(document.getElementById('asset-log-type')||{}).value||'';
+  if(type)entries=entries.filter(function(p){return (p.type||'')===type;});
   if(needle){
     entries=entries.filter(function(p){
       var files=(p.files||[]).map(function(f){return f.name||'';}).join(' ');
       return [p.type,p.tag,p.asset,p.employee,p.category,p.condition,p.notes,p.createdBy,files].join(' ').toLowerCase().indexOf(needle)>=0;
     });
   }
-  if(!entries.length){el.innerHTML='<div class="empty-state">No asset entries found.</div>';return;}
-  el.innerHTML='<div class="m-live-label">● Live shared audit log</div><div class="m-table-wrap"><table class="m-table"><thead><tr><th>Asset</th><th>Employee</th><th>Date</th><th>Condition</th><th>Status</th></tr></thead><tbody>'+entries.map(function(p){
-    var displayDate=p.date?new Date(p.date+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'}):'—';
-    return '<tr><td><strong class="lb-name">'+assetHtml(p.tag||'—')+'</strong><div class="m-muted">'+assetHtml([p.asset,p.createdBy?('by '+p.createdBy):''].filter(Boolean).join(' · '))+'</div>'
-      +(p.notes?'<div class="m-muted">'+assetHtml(p.notes)+'</div>':'')+assetFileLinks(p.files)+'</td>'
-      +'<td>'+assetHtml(p.employee||'—')+'</td><td>'+displayDate+'</td><td>'+assetHtml(p.condition||'—')+'</td>'
-      +'<td><span class="pill '+assetStatusClass(p.status||p.type)+'">'+assetHtml(p.type||'Update')+'</span></td></tr>';
-  }).join('')+'</tbody></table></div>';
+  if(!entries.length){el.innerHTML='<div class="m-empty"><strong>No asset entries found</strong><span>Try another search or event type.</span></div>';return;}
+  var pages=Math.max(1,Math.ceil(entries.length/saLogPerPage)); if(saLogPage>=pages)saLogPage=pages-1;
+  var from=saLogPage*saLogPerPage, shown=entries.slice(from,from+saLogPerPage);
+  var tones={'Check Out':'warning','Check In':'success','New Asset':'primary','Edit Asset':'secondary','Maintenance':'secondary','Consumable':'primary'};
+  el.innerHTML='<div class="m-table-wrap"><table class="m-table sa-table"><thead><tr><th>Asset</th><th>Event</th><th>Employee</th><th>Date</th><th>Condition</th></tr></thead><tbody>'+shown.map(function(p){
+    var ic=saCatIcon(p.category);
+    return '<tr><td><div class="sa-prod is-sm"><span class="sa-avatar '+ic[1]+'">'+saIcon(ic[0],20)+'</span><div><strong>'+assetHtml(p.tag||'—')+'</strong><span>'+assetHtml([p.asset,p.createdBy?('by '+p.createdBy):''].filter(Boolean).join(' · '))+'</span>'
+      +(p.notes?'<span>'+assetHtml(p.notes)+'</span>':'')+assetFileLinks(p.files)+'</div></div></td>'
+      +'<td>'+saChip(p.type||'Update',p.status==='Needs Repair'?'error':(tones[p.type]||'primary'))+'</td>'
+      +'<td>'+assetHtml(p.employee||'—')+'</td><td class="sa-nowrap">'+assetHtml(saShortDate(p.date))+'</td><td>'+assetHtml(p.condition||'—')+'</td></tr>';
+  }).join('')+'</tbody></table></div>'
+  +'<div class="sa-pager"><label>Rows per page <select onchange="saLogPerPage=+this.value;saLogPage=0;assetRenderLog()">'+[10,25,50].map(function(n){return '<option'+(n===saLogPerPage?' selected':'')+'>'+n+'</option>';}).join('')+'</select></label>'
+  +'<span>'+(from+1)+'–'+(from+shown.length)+' of '+entries.length+'</span>'
+  +'<button type="button" class="m-icon-btn" aria-label="Previous page" '+(saLogPage<=0?'disabled':'')+' onclick="saLogPage--;assetRenderLog()">'+saIcon('chevron-left',18)+'</button>'
+  +'<button type="button" class="m-icon-btn" aria-label="Next page" '+(saLogPage>=pages-1?'disabled':'')+' onclick="saLogPage++;assetRenderLog()">'+saIcon('chevron-right',18)+'</button></div>';
 }
 
 function assetShowQr(tag){
@@ -1074,6 +1084,106 @@ async function assetSaveConsumable(){
   pwShowToast('✓ Consumable level saved','green');
   assetRenderAll();
 }
+
+// ── Screens A: Assets as the template's eCommerce Product List (avatar cell, status chip, row action menu) ──
+var saLogPage=0, saLogPerPage=10;
+function saIcon(n,s){return typeof window.hhIcon==='function'?window.hhIcon(n,s||20):'';}
+function saFillIcons(root){(root||document).querySelectorAll('[data-sa-icon]').forEach(function(el){if(el.querySelector('svg'))return;el.innerHTML=saIcon(el.getAttribute('data-sa-icon'),+(el.getAttribute('data-sa-icon-size')||20));});}
+function saCatIcon(cat){
+  cat=String(cat||'');
+  if(/truck|vehicle/i.test(cat))return ['truck','is-primary'];
+  if(/pressure|water|squeegee|scrubber/i.test(cat))return ['waterdrops','is-secondary'];
+  if(/safety/i.test(cat))return ['shield-check','is-success'];
+  if(/manual|document/i.test(cat))return ['document','is-warning'];
+  return ['tool','is-primary'];
+}
+function saTone(status){
+  if(status==='Checked Out'||status==='Check Out')return 'warning';
+  if(status==='Needs Repair'||status==='Retired'||status==='Needs Reorder')return 'error';
+  if(status==='Unknown')return 'primary';
+  return 'success';
+}
+function saChip(text,tone){return '<span class="sa-chip is-'+tone+'">'+assetHtml(text)+'</span>';}
+function saShortDate(d){return d?new Date(d+'T12:00:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}):'—';}
+function saAssetRows(items){
+  var mgr=assetCanManageAssignments();
+  return '<div class="m-table-wrap"><table class="m-table sa-table"><thead><tr><th>Asset</th><th>Assigned to</th><th>Updated</th><th>Condition</th><th>Status</th><th class="m-actions-col">Actions</th></tr></thead><tbody>'+items.map(function(item){
+    var ic=saCatIcon(item.category), tag=assetHtml(item.tag);
+    var hist=item.history.slice(-6).reverse().map(function(h){
+      return '<li><strong>'+assetHtml(h.type||'Update')+'</strong> <span>'+assetHtml(saShortDate(h.date))+(h.employee?' · '+assetHtml(h.employee):'')+(h.createdBy?' · by '+assetHtml(h.createdBy):'')+'</span></li>';
+    }).join('');
+    return '<tr class="sa-row" data-tag="'+tag+'"><td><div class="sa-prod"><span class="sa-avatar '+ic[1]+'">'+saIcon(ic[0],24)+'</span><div><strong>'+assetHtml(item.asset||'Unnamed Asset')+'</strong><span>'+tag+' · '+assetHtml(item.category||'Other')+'</span></div></div></td>'
+      +'<td>'+(item.employee?'<span class="sa-person"><span class="m-avatar">'+assetHtml(String(item.employee).trim().charAt(0).toUpperCase())+'</span>'+assetHtml(item.employee)+'</span>':'<span class="m-muted">—</span>')+'</td>'
+      +'<td class="sa-nowrap">'+assetHtml(saShortDate(item.lastDate))+'</td>'
+      +'<td>'+assetHtml(item.condition||'—')+'</td>'
+      +'<td>'+saChip(item.status||'Unknown',saTone(item.status))+'</td>'
+      +'<td class="m-actions-col"><button type="button" class="m-icon-btn sa-menu-btn" aria-label="Actions for '+tag+'" aria-haspopup="menu" onclick="saOpenRowMenu(event,&quot;'+tag+'&quot;,'+(mgr?1:0)+')">'+saIcon('menu-dots',20)+'</button></td></tr>'
+      +'<tr class="sa-detail" data-detail-for="'+tag+'" hidden><td colspan="6"><div class="sa-detail-grid"><div>'
+        +(item.notes?'<p class="m-muted">'+assetHtml(item.notes)+'</p>':'')+assetMaintenanceHtml(item)+assetFileLinks(item.files)+'</div>'
+        +'<div><div class="sa-detail-title">Assignment / audit history</div><ul class="sa-history">'+hist+'</ul></div></div></td></tr>';
+  }).join('')+'</tbody></table></div>';
+}
+function saCloseRowMenu(){var m=document.getElementById('sa-row-menu');if(m)m.hidden=true;}
+function saOpenRowMenu(ev,tag,mgr){
+  ev.stopPropagation();
+  var m=document.getElementById('sa-row-menu');
+  if(!m){m=document.createElement('div');m.id='sa-row-menu';m.className='sa-menu';m.setAttribute('role','menu');document.body.appendChild(m);
+    document.addEventListener('click',saCloseRowMenu);window.addEventListener('scroll',saCloseRowMenu,true);window.addEventListener('resize',saCloseRowMenu);}
+  var t=assetHtml(tag), items=[];
+  if(mgr){items.push(['pen-new','Edit asset','assetOpenEditPanel(&quot;'+t+'&quot;)']);items.push(['user-plus','Assign to employee','assetOpenAssignPanel(&quot;'+t+'&quot;)']);}
+  items.push(['history','History and files','saToggleDetail(&quot;'+t+'&quot;)']);
+  items.push(['qr-code','QR code','assetShowQr(&quot;'+t+'&quot;)']);
+  m.innerHTML=items.map(function(i){return '<button type="button" role="menuitem" onclick="saCloseRowMenu();'+i[2]+'">'+saIcon(i[0],18)+'<span>'+i[1]+'</span></button>';}).join('');
+  m.hidden=false;
+  var r=ev.currentTarget.getBoundingClientRect(), w=m.offsetWidth, h=m.offsetHeight;
+  var top=r.bottom+4; if(top+h>window.innerHeight-8)top=Math.max(8,r.top-h-4);
+  m.style.top=top+'px'; m.style.left=Math.max(8,Math.min(window.innerWidth-w-8,r.right-w))+'px';
+}
+function saToggleDetail(tag){
+  document.querySelectorAll('.sa-detail').forEach(function(row){if(row.getAttribute('data-detail-for')===tag)row.hidden=!row.hidden;});
+}
+function saRenderInventorySummary(){
+  var el=document.getElementById('asset-inventory-summary'); if(!el)return;
+  var all=Object.values(assetBuildInventory());
+  var counts=all.reduce(function(a,i){a[i.status]=(a[i.status]||0)+1;return a;},{});
+  var cur=(document.getElementById('asset-status-filter')||{}).value||'';
+  var tiles=[['','Total assets',all.length,'tool','primary'],['Available','Available',counts['Available']||0,'check','success'],['Checked Out','Checked out',counts['Checked Out']||0,'user','warning'],['Needs Repair','Needs repair',counts['Needs Repair']||0,'alert-triangle','error']];
+  el.innerHTML=tiles.map(function(t){return '<button type="button" class="sa-tile is-'+t[4]+(cur===t[0]?' is-active':'')+'" onclick="saFilterStatus(&quot;'+t[0]+'&quot;)"><span class="sa-tile-ic">'+saIcon(t[3],22)+'</span><span class="sa-tile-txt"><strong>'+t[2]+'</strong><span>'+t[1]+'</span></span></button>';}).join('');
+}
+function saFilterStatus(v){var s=document.getElementById('asset-status-filter');if(s){s.value=v;assetRenderInventory();}}
+function saPopulateTags(){
+  var dl=document.getElementById('sa-tag-options'); if(!dl)return;
+  dl.innerHTML=Object.values(assetBuildInventory()).sort(function(a,b){return a.tag.localeCompare(b.tag);}).map(function(i){return '<option value="'+assetHtml(i.tag)+'">'+assetHtml((i.asset||'')+(i.status?' · '+i.status:''))+'</option>';}).join('');
+}
+function saUpdateDots(){
+  document.querySelectorAll('[data-sa-dot-for]').forEach(function(dot){
+    var sel=document.getElementById(dot.getAttribute('data-sa-dot-for')); if(!sel)return;
+    var v=sel.value||'', tone=/repair|damaged|missing|poor|retired/i.test(v)?'error':/checked out|fair/i.test(v)?'warning':'success';
+    dot.className='sa-dot is-'+tone;
+  });
+}
+document.addEventListener('DOMContentLoaded',function(){
+  saFillIcons(document.getElementById('assets'));
+  ['a-cond-out','a-cond-in','a-new-status'].forEach(function(id){var el=document.getElementById(id);if(el)el.addEventListener('change',saUpdateDots);});
+  saUpdateDots();
+  var tagOut=document.getElementById('a-tag-out');
+  if(tagOut)tagOut.addEventListener('change',function(){
+    var item=assetBuildInventory()[tagOut.value.trim().toUpperCase()], eq=document.getElementById('a-equip-out');
+    if(item&&eq&&!eq.value)eq.value=item.asset||'';
+  });
+  // Opening Assets from the sidebar starts the live data, as the old home tile did.
+  var hook=setInterval(function(){
+    if(typeof window.goTo==='function'&&!window.goTo.__saScreens){
+      var prior=window.goTo;
+      window.goTo=function(id){var r=prior.apply(this,arguments);
+        if(id==='assets')setTimeout(function(){assetStartLive();assetPrefillUser();},60);
+        if(id==='pwlog'&&typeof pwRender==='function')setTimeout(pwRender,60);
+        return r;};
+      for(var k in prior)if(prior.hasOwnProperty(k))window.goTo[k]=prior[k];
+      window.goTo.__saScreens=true; clearInterval(hook);
+    }
+  },100);
+});
 
 // Start live sync automatically when Asset Tracker opens.
 document.addEventListener('DOMContentLoaded',function(){
