@@ -1,0 +1,915 @@
+// Extracted from original index.html inline script block.
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.8.1/firebase-app.js";
+import {
+  getFirestore, collection, addDoc, updateDoc, doc, setDoc,
+  onSnapshot, query, orderBy, serverTimestamp
+} from "https://www.gstatic.com/firebasejs/11.8.1/firebase-firestore.js";
+
+// ── CONFIG ──────────────────────────────────
+const MANAGER_EMAIL = (window.WH_CONFIG && window.WH_CONFIG.manager && window.WH_CONFIG.manager.email) || "";
+
+const firebaseConfig = (window.WH_CONFIG && window.WH_CONFIG.timeOffFirebase) || {};
+
+const fbApp = initializeApp(firebaseConfig);
+const db    = getFirestore(fbApp);
+
+// ── State ────────────────────────────────────
+let allRequests     = [];
+let ptoBalances     = {};
+const TEAM_MEMBERS   = ["Tim","Ryan","Sammy","James","Troy","Robert","Gus","Zach","Max"];
+const DEFAULT_ANNUAL_PTO_HOURS = 80;
+let selectedDates   = new Set(); // multiple dates
+let calYear, calMonth, currentEmployee = "", currentTab = "pending";
+const today = new Date();
+loadLocalPtoBalances();
+calYear  = today.getFullYear();
+calMonth = today.getMonth();
+
+// ── Firestore listener ───────────────────────
+const q = query(collection(db,"timeOffRequests"), orderBy("submitted","desc"));
+onSnapshot(q, snapshot => {
+  allRequests = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+  setSyncStatus(true);
+  renderBothCalendars();
+  renderMyRequests();
+  if (document.getElementById("view-manager").classList.contains("active")) renderManagerView();
+  if (typeof window.employeeDashboardLoad === "function") window.employeeDashboardLoad();
+  if (typeof window.hh54RenderManagerCommandCenter === "function") window.hh54RenderManagerCommandCenter();
+  if (document.getElementById("admin") && document.getElementById("admin").classList.contains("active") && typeof window.adminDashboardLoad === "function") window.adminDashboardLoad();
+}, err => { console.error(err); setSyncStatus(false); });
+
+onSnapshot(collection(db,"timeOffBalances"), snapshot => {
+  ptoBalances = {};
+  snapshot.docs.forEach(d => { ptoBalances[d.id] = { id: d.id, ...d.data() }; });
+  renderPtoBalances();
+  renderMyRequests();
+  if (document.getElementById("view-manager").classList.contains("active")) renderManagerView();
+  if (typeof window.hh54RenderManagerCommandCenter === "function") window.hh54RenderManagerCommandCenter();
+}, err => { console.warn("PTO balance sync unavailable", err); loadLocalPtoBalances(); renderPtoBalances(); });
+
+function setSyncStatus(online) {
+  const dot = document.getElementById("sync-dot");
+  const lbl = document.getElementById("sync-label");
+  dot.className = "sync-dot" + (online ? "" : " offline");
+  lbl.textContent = online ? "Live — synced across all devices" : "Offline — check your connection";
+}
+
+// ── Helpers ──────────────────────────────────
+function dateKey(y,m,d) {
+  return `${y}-${String(m+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
+}
+function fmtDate(dk) {
+  const [y,m,d] = dk.split("-").map(Number);
+  return new Date(y,m-1,d).toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"});
+}
+function fmtDateFull(dk) {
+  const [y,m,d] = dk.split("-").map(Number);
+  return new Date(y,m-1,d).toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric",year:"numeric"});
+}
+function escapeHtml(v) {
+  return String(v == null ? "" : v).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[ch]));
+}
+function employeeKey(name) {
+  return String(name||"").trim().toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"") || "unknown";
+}
+function requestDates(r) {
+  return Array.isArray(r.dates) ? r.dates : (r.date ? [r.date] : []);
+}
+function requestHours(r) {
+  const n = requestDates(r).length || 1;
+  return Number(r.hours || (n * 8));
+}
+function getAnnualHours(emp) {
+  const rec = ptoBalances[employeeKey(emp)] || {};
+  return Number(rec.annualHours || DEFAULT_ANNUAL_PTO_HOURS);
+}
+function getPtoBalance(emp) {
+  const annual = getAnnualHours(emp);
+  const employeeRequests = allRequests.filter(r => r.employee === emp);
+  const used = employeeRequests.filter(r => r.status === "approved").reduce((sum,r)=>sum+requestHours(r),0);
+  const pending = employeeRequests.filter(r => r.status === "pending").reduce((sum,r)=>sum+requestHours(r),0);
+  return { employee: emp, annual, used, pending, available: Math.max(0, annual - used - pending), remainingAfterApproved: Math.max(0, annual - used) };
+}
+function loadLocalPtoBalances() {
+  try {
+    const raw = localStorage.getItem("heroHubPtoBalances");
+    if (!raw) return;
+    const saved = JSON.parse(raw);
+    Object.keys(saved || {}).forEach(key => {
+      if (!ptoBalances[key]) ptoBalances[key] = saved[key];
+    });
+  } catch(e) { console.warn("Local PTO balance load skipped", e); }
+}
+function saveLocalPtoBalance(emp, annualHours) {
+  const key = employeeKey(emp);
+  const rec = { employee: emp, annualHours, localOnly: true, updatedAtLocal: new Date().toISOString() };
+  ptoBalances[key] = { ...(ptoBalances[key] || {}), ...rec };
+  try {
+    const raw = localStorage.getItem("heroHubPtoBalances");
+    const saved = raw ? JSON.parse(raw) : {};
+    saved[key] = rec;
+    localStorage.setItem("heroHubPtoBalances", JSON.stringify(saved));
+  } catch(e) { console.warn("Local PTO balance save skipped", e); }
+}
+function requestsForDate(dk, statuses) {
+  return allRequests.filter(r => requestDates(r).includes(dk) && (!statuses || statuses.includes(r.status)));
+}
+
+// ── Calendar ─────────────────────────────────
+function getDayStatuses(y,m) {
+  const map = {};
+  allRequests.forEach(r => {
+    const dates = requestDates(r);
+    dates.forEach(dk => {
+      const [ry,rm,rd] = dk.split("-").map(Number);
+      if (ry===y && rm===m+1) {
+        if (!map[rd]) map[rd] = [];
+        map[rd].push(r.status);
+      }
+    });
+  });
+  const result = {};
+  Object.keys(map).forEach(d => {
+    const s = map[d];
+    if (s.includes("approved"))     result[d] = "approved";
+    else if (s.includes("pending")) result[d] = "pending";
+    else                            result[d] = "denied";
+  });
+  return result;
+}
+
+function renderCalendar(gridId, labelId, selectable, managerView) {
+  const el  = document.getElementById(gridId);
+  const lbl = document.getElementById(labelId);
+  const MONTHS = ["January","February","March","April","May","June",
+                  "July","August","September","October","November","December"];
+  lbl.textContent = `${MONTHS[calMonth]} ${calYear}`;
+  el.innerHTML = "";
+  ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].forEach(d => {
+    const c = document.createElement("div"); c.className="cal-dow"; c.textContent=d; el.appendChild(c);
+  });
+  const firstDay    = new Date(calYear,calMonth,1).getDay();
+  const daysInMonth = new Date(calYear,calMonth+1,0).getDate();
+  const statuses    = getDayStatuses(calYear,calMonth);
+  const todayStart  = new Date(today.getFullYear(),today.getMonth(),today.getDate());
+
+  for (let i=0;i<firstDay;i++) {
+    const e=document.createElement("div"); e.className="cal-day empty"; el.appendChild(e);
+  }
+  for (let d=1;d<=daysInMonth;d++) {
+    const cell   = document.createElement("div"); cell.className="cal-day";
+    const dk     = dateKey(calYear,calMonth,d);
+    const isToday = (d===today.getDate()&&calMonth===today.getMonth()&&calYear===today.getFullYear());
+    const isPast  = new Date(calYear,calMonth,d) < todayStart;
+    const status  = statuses[d];
+
+    if (isToday && !status) cell.classList.add("today");
+    if (status==="approved") {
+      cell.classList.add("approved");
+      const dot=document.createElement("div"); dot.className="cal-dot"; cell.appendChild(dot);
+    } else if (status==="pending") {
+      cell.classList.add("pending");
+    }
+
+    if (managerView) {
+      const dayReqs = requestsForDate(dk, ["approved","pending"]);
+      if (dayReqs.length) {
+        cell.classList.add("selectable");
+        const count=document.createElement("small");
+        count.className="cal-count";
+        count.textContent=dayReqs.length;
+        cell.appendChild(count);
+      }
+      cell.onclick = () => renderTeamDayDetail(dk);
+    } else if (!managerView && status==="approved") {
+      cell.classList.add("blocked");
+    } else if (!isPast && selectable && status!=="approved") {
+      cell.classList.add("selectable");
+      cell.onclick = () => toggleDate(dk);
+    }
+
+    if (selectedDates.has(dk)) cell.classList.add("selected");
+
+    const num=document.createElement("span"); num.textContent=d;
+    cell.insertBefore(num,cell.firstChild);
+    el.appendChild(cell);
+  }
+}
+
+function renderBothCalendars() {
+  renderCalendar("cal-grid","cal-month-label",true,false);
+  if (document.getElementById("cal-grid-mgr"))
+    renderCalendar("cal-grid-mgr","cal-month-label-mgr",false,true);
+}
+
+window.clearSelection = function() {
+  selectedDates.clear();
+  renderBothCalendars();
+  renderChips();
+  checkSubmitEnabled();
+};
+
+window.changeMonth = function(dir) {
+  calMonth += dir;
+  if (calMonth>11){calMonth=0;calYear++;}
+  if (calMonth<0) {calMonth=11;calYear--;}
+  renderBothCalendars();
+};
+
+// ── Multi-select logic ───────────────────────
+function toggleDate(dk) {
+  if (allRequests.find(r => {
+    const dates = requestDates(r);
+    return dates.includes(dk) && r.status==="approved";
+  })) return;
+
+  if (selectedDates.has(dk)) {
+    selectedDates.delete(dk);
+  } else {
+    selectedDates.add(dk);
+  }
+  renderBothCalendars();
+  renderChips();
+  checkSubmitEnabled();
+}
+
+function renderChips() {
+  const container = document.getElementById("chips-container");
+  const countEl   = document.getElementById("selected-count");
+  const clearBtn  = document.getElementById("clear-btn");
+  if (!container) return;
+
+  const sorted = [...selectedDates].sort();
+
+  // Clear all children except chips-empty
+  Array.from(container.children).forEach(c => {
+    if (c.id !== "chips-empty") c.remove();
+  });
+
+  const emptyEl = document.getElementById("chips-empty");
+
+  if (sorted.length === 0) {
+    if (emptyEl) emptyEl.style.display = "";
+    if (countEl) countEl.textContent = "";
+    if (clearBtn) clearBtn.style.display = "none";
+    return;
+  }
+
+  if (emptyEl) emptyEl.style.display = "none";
+  if (countEl) countEl.textContent = `(${sorted.length} day${sorted.length>1?"s":""} selected)`;
+  if (clearBtn) clearBtn.style.display = "";
+
+  sorted.forEach(dk => {
+    const chip = document.createElement("div");
+    chip.className = "chip";
+    chip.style.cssText = "display:inline-flex;align-items:center;gap:5px;background:#0b1c35;color:#fff;font-size:12px;font-weight:500;padding:4px 10px;border-radius:20px;cursor:pointer;margin:2px";
+    chip.innerHTML = fmtDate(dk) + " ×";
+    chip.title = "Click to remove";
+    chip.onclick = () => { selectedDates.delete(dk); renderBothCalendars(); renderChips(); checkSubmitEnabled(); };
+    container.appendChild(chip);
+  });
+}
+
+
+function checkSubmitEnabled() {
+  const ok = currentEmployee && selectedDates.size > 0;
+  document.getElementById("submit-btn").disabled = !ok;
+  const n = selectedDates.size;
+  document.getElementById("submit-label").textContent =
+    n > 1 ? `Submit ${n} days` : "Submit request";
+}
+
+window.submitRequest = async function() {
+  if (!currentEmployee || selectedDates.size === 0) return;
+  const note  = document.getElementById("req-note").value.trim();
+  const dates = [...selectedDates].sort();
+
+  // Check for conflicts
+  for (const dk of dates) {
+    if (allRequests.find(r => {
+      const rdates = Array.isArray(r.dates) ? r.dates : (r.date ? [r.date] : []);
+      return rdates.includes(dk) && r.status==="approved";
+    })) { showToast(`${fmtDate(dk)} is already taken — remove it and try again`); return; }
+    if (allRequests.find(r => {
+      const rdates = Array.isArray(r.dates) ? r.dates : (r.date ? [r.date] : []);
+      return rdates.includes(dk) && r.employee===currentEmployee && r.status==="pending";
+    })) { showToast(`You already have a pending request for ${fmtDate(dk)}`); return; }
+  }
+
+  const btn = document.getElementById("submit-btn");
+  btn.disabled = true;
+  try {
+    await addDoc(collection(db,"timeOffRequests"), {
+      employee: currentEmployee,
+      dates,                      // array of date strings
+      date: dates[0],             // keep for backwards compat
+      hours: dates.length * 8,
+      note,
+      status: "pending",
+      submitted: serverTimestamp()
+    });
+    sendEmailNotification(currentEmployee, dates, note);
+    document.getElementById("req-note").value = "";
+    selectedDates.clear();
+    renderBothCalendars();
+    renderChips();
+    checkSubmitEnabled();
+    const plural = dates.length > 1 ? `${dates.length} days` : "1 day";
+    showToast(`Request for ${plural} submitted! Tim will review it shortly.`);
+  } catch(e) {
+    console.error(e); showToast("Error submitting — check your connection");
+    btn.disabled = false;
+  }
+};
+
+function sendEmailNotification(emp, dates, note) {
+  const dateList = dates.map(fmtDateFull).join("\n  • ");
+  const subject = encodeURIComponent(`Time Off Request: ${emp} — ${dates.length} day${dates.length>1?"s":""}`);
+  const body = encodeURIComponent(
+    `Hi Tim,\n\n${emp} has submitted a time off request.\n\n`+
+    `Dates requested:\n  • ${dateList}\n\n`+
+    `Reason: ${note||"(none provided)"}\n\n`+
+    `Log into the Hero Hub to approve or deny this request.\n\n— Window Hero Time Off System`
+  );
+  const a=document.createElement("a");
+  a.href=`mailto:${MANAGER_EMAIL}?subject=${subject}&body=${body}`; a.click();
+}
+
+function renderMyRequests() {
+  const el = document.getElementById("my-requests-list");
+  if (!currentEmployee) {
+    el.innerHTML='<div class="empty-state">Select your name above to see your requests</div>'; return;
+  }
+  const reqs = allRequests
+    .filter(r=>r.employee===currentEmployee)
+    .sort((a,b) => {
+      const ad = Array.isArray(a.dates) ? a.dates[0] : a.date;
+      const bd = Array.isArray(b.dates) ? b.dates[0] : b.date;
+      return bd.localeCompare(ad);
+    });
+  if (!reqs.length) { el.innerHTML='<div class="empty-state">No requests yet</div>'; return; }
+  el.innerHTML="";
+  reqs.forEach(r => {
+    const dates = requestDates(r);
+    const item=document.createElement("div"); item.className="req-item";
+    const chips = dates.map(dk=>`<span class="req-date-chip">${fmtDate(dk)}</span>`).join("");
+    item.innerHTML=`
+      <div class="req-item-left">
+        <div class="req-dates">${chips}</div>
+        ${r.note?`<div class="req-note">"${r.note}"</div>`:""}${r.managerNote?`<div class="req-note"><strong>Manager:</strong> ${r.managerNote}</div>`:""}
+      </div>
+      <span class="badge badge-${r.status}">${r.status.charAt(0).toUpperCase()+r.status.slice(1)}</span>`;
+    el.appendChild(item);
+  });
+}
+
+// ── Manager ──────────────────────────────────
+function renderManagerView() {
+  const pending  = allRequests.filter(r=>r.status==="pending");
+  const approved = allRequests.filter(r=>r.status==="approved");
+  document.getElementById("pending-badge").textContent = pending.length||"";
+  document.getElementById("stat-row").innerHTML=`
+    <div class="stat-card"><div class="stat-val">${pending.length}</div><div class="stat-label">Pending</div></div>
+    <div class="stat-card"><div class="stat-val">${approved.length}</div><div class="stat-label">Approved</div></div>
+    <div class="stat-card"><div class="stat-val">${allRequests.length}</div><div class="stat-label">Total</div></div>`;
+  renderManagerList();
+  renderCalendar("cal-grid-mgr","cal-month-label-mgr",false,true);
+}
+
+function renderManagerList() {
+  const el = document.getElementById("mgr-req-list");
+  let reqs = currentTab==="pending"
+    ? allRequests.filter(r=>r.status==="pending")
+    : allRequests;
+  reqs = [...reqs].sort((a,b) => {
+    const ad = Array.isArray(a.dates) ? a.dates[0] : a.date;
+    const bd = Array.isArray(b.dates) ? b.dates[0] : b.date;
+    return ad.localeCompare(bd);
+  });
+  if (!reqs.length) {
+    el.innerHTML=`<div class="empty-state">${currentTab==="pending"?"No pending requests 🎉":"No requests found"}</div>`; return;
+  }
+  el.innerHTML="";
+  reqs.forEach(r=>{
+    const dates = requestDates(r);
+    const item=document.createElement("div"); item.className="req-item";
+    const chips = dates.map(dk=>`<span class="req-date-chip">${fmtDate(dk)}</span>`).join("");
+    const actions=r.status==="pending"
+      ?`<div class="req-actions">
+          <button class="btn-approve" onclick="approveReq('${r.id}')"><i class="ti ti-check"></i> Approve</button>
+          <button class="btn-deny"    onclick="denyReq('${r.id}')"><i class="ti ti-x"></i> Deny</button>
+          <button class="btn-ghost" style="padding:6px 10px;font-size:12px" onclick="timeoffDecisionNote('${r.id}')">Note</button>
+        </div>`
+      :`<span class="badge badge-${r.status}">${r.status.charAt(0).toUpperCase()+r.status.slice(1)}</span>`;
+    item.innerHTML=`
+      <div class="req-item-left">
+        <div class="req-name">${r.employee}</div>
+        <div class="req-dates">${chips}</div>
+        ${r.note?`<div class="req-note">"${r.note}"</div>`:""}${r.managerNote?`<div class="req-note"><strong>Manager:</strong> ${r.managerNote}</div>`:""}
+      </div>${actions}`;
+    el.appendChild(item);
+  });
+}
+
+window.approveReq = async function(id) {
+  const req   = allRequests.find(r=>r.id===id);
+  if (!req) return;
+  const dates = Array.isArray(req.dates) ? req.dates : (req.date ? [req.date] : []);
+  for (const dk of dates) {
+    if (allRequests.find(r => {
+      const rd = Array.isArray(r.dates) ? r.dates : (r.date ? [r.date] : []);
+      return rd.includes(dk) && r.status==="approved" && r.id!==id;
+    })) { showToast(`${fmtDate(dk)} is already approved for someone else`); return; }
+  }
+  try {
+    var note=(window.timeoffDecisionNotes&&window.timeoffDecisionNotes[id])||'';
+    await updateDoc(doc(db,"timeOffRequests",id),{status:"approved",managerNote:note,decidedBy:(window.authUser&&authUser.username)||'Manager',decidedAt:serverTimestamp()});
+    // deny any other pending requests that overlap these dates
+    for (const other of allRequests.filter(r=>r.status==="pending"&&r.id!==id)) {
+      const od = Array.isArray(other.dates) ? other.dates : (other.date ? [other.date] : []);
+      if (od.some(dk=>dates.includes(dk))) {
+        await updateDoc(doc(db,"timeOffRequests",other.id),{status:"denied",managerNote:'Auto-denied because another request was approved for the same date.',decidedBy:(window.authUser&&authUser.username)||'Manager',decidedAt:serverTimestamp()});
+      }
+    }
+    showToast(`✓ Approved ${req.employee}'s request`);
+  } catch(e) { console.error(e); showToast("Error — check your connection"); }
+};
+
+window.denyReq = async function(id) {
+  try {
+    var note=(window.timeoffDecisionNotes&&window.timeoffDecisionNotes[id])||'';
+    await updateDoc(doc(db,"timeOffRequests",id),{status:"denied",managerNote:note,decidedBy:(window.authUser&&authUser.username)||'Manager',decidedAt:serverTimestamp()});
+    showToast("Request denied");
+  } catch(e) { console.error(e); showToast("Error — check your connection"); }
+};
+
+window.switchTab = function(tab) {
+  currentTab=tab;
+  document.getElementById("tab-pending").classList.toggle("active",tab==="pending");
+  document.getElementById("tab-all").classList.toggle("active",tab==="all");
+  renderManagerList();
+};
+
+// ── Views ────────────────────────────────────
+window.showManagerEntry = function() {
+  var role=(window.authUser&&window.authUser.role)||"";
+  if(String(role).toLowerCase()==="admin"){setView("view-manager"); renderManagerView(); return;}
+  setView("view-employee");
+  showToast("Manager access requires an admin account.");
+};
+window.checkPin = function() {
+  showToast("PIN access has been removed. Sign in with an admin account.");
+};
+window.showEmployee = function() { setView("view-employee"); };
+function setView(id) {
+  ["view-employee","view-manager"]
+    .forEach(v=>document.getElementById(v).classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+}
+
+// ── Toast ────────────────────────────────────
+function showToast(msg) {
+  const t=document.getElementById("toast");
+  t.textContent=msg; t.classList.add("show");
+  setTimeout(()=>t.classList.remove("show"),3500);
+}
+
+// Init
+renderBothCalendars();
+renderChips();
+
+
+// Expose lightweight stats for the Admin Dashboard without changing the time-off UI.
+window.whTimeOffStats = function(){
+  try{
+    var pending = allRequests.filter(function(r){return r.status === 'pending';}).length;
+    var approved = allRequests.filter(function(r){return r.status === 'approved';}).length;
+    var denied = allRequests.filter(function(r){return r.status === 'denied';}).length;
+    return {pending: pending, approved: approved, denied: denied, total: allRequests.length};
+  }catch(e){return {pending:'—', approved:'—', denied:'—', total:'—'};}
+};
+
+
+window.timeoffDecisionNotes = window.timeoffDecisionNotes || {};
+window.timeoffDecisionNote = function(id){
+  const current=(window.timeoffDecisionNotes&&window.timeoffDecisionNotes[id])||'';
+  const note=prompt('Manager note for this request:', current);
+  if(note!==null){window.timeoffDecisionNotes[id]=note; showToast('Note saved for next approve/deny action');}
+};
+window.whTimeOffRequests = function(){ return allRequests.slice(); };
+
+// Hero Hub 5.2 - PTO balances, decision comments, and team calendar
+window.onEmployeeChange = function() {
+  currentEmployee = document.getElementById("emp-select").value || "";
+  renderPtoBalances();
+  renderMyRequests();
+  checkSubmitEnabled();
+};
+
+function renderPtoBalances() {
+  const employeeCard = document.getElementById("pto-balance-card");
+  if (employeeCard) {
+    if (!currentEmployee) {
+      employeeCard.style.display = "none";
+    } else {
+      const b = getPtoBalance(currentEmployee);
+      employeeCard.style.display = "";
+      employeeCard.innerHTML = `
+        <div class="pto-balance-title">${escapeHtml(currentEmployee)} PTO Balance</div>
+        <div class="pto-balance-grid">
+          <div><strong>${b.annual}</strong><span>Annual hrs</span></div>
+          <div><strong>${b.used}</strong><span>Used</span></div>
+          <div><strong>${b.pending}</strong><span>Pending</span></div>
+          <div><strong>${b.available}</strong><span>Available</span></div>
+        </div>`;
+    }
+  }
+  const mgr = document.getElementById("manager-pto-balances");
+  if (mgr) {
+    const selected = TEAM_MEMBERS.includes(window.selectedPtoBalanceEmployee) ? window.selectedPtoBalanceEmployee : (TEAM_MEMBERS[0] || "");
+    window.selectedPtoBalanceEmployee = selected;
+    const b = getPtoBalance(selected);
+    const rec = ptoBalances[employeeKey(selected)] || {};
+    mgr.innerHTML = `
+      <div class="pto-balance-picker">
+        <label for="pto-balance-employee-select">Employee PTO balance</label>
+        <select id="pto-balance-employee-select" onchange="selectPtoBalanceEmployee(this.value)">
+          ${TEAM_MEMBERS.map(emp => `<option value="${escapeHtml(emp)}" ${emp === selected ? "selected" : ""}>${escapeHtml(emp)}</option>`).join("")}
+        </select>
+      </div>
+      <div class="pto-balance-row pto-balance-row-selected">
+        <div class="pto-person-block">
+          <strong>${escapeHtml(selected)}</strong>
+          ${rec.localOnly ? `<small>Saved on this device</small>` : `<small>PTO balance</small>`}
+        </div>
+        <div class="pto-available-block">
+          <strong>${b.available}</strong>
+          <span>Available</span>
+        </div>
+        <div class="pto-metrics">
+          <div><span>Annual</span><strong>${b.annual}</strong></div>
+          <div><span>Used</span><strong>${b.used}</strong></div>
+          <div><span>Pending</span><strong>${b.pending}</strong></div>
+        </div>
+        <button class="pto-edit-btn" onclick="setPtoBalance('${escapeHtml(selected)}')">Edit annual hours</button>
+      </div>`;
+  }
+}
+
+window.selectPtoBalanceEmployee = function(emp) {
+  window.selectedPtoBalanceEmployee = emp;
+  renderPtoBalances();
+};
+
+window.setPtoBalance = async function(emp) {
+  const current = getAnnualHours(emp);
+  const raw = prompt(`Annual PTO hours for ${emp}:`, String(current));
+  if (raw === null) return;
+  const annualHours = Number(raw);
+  if (!Number.isFinite(annualHours) || annualHours < 0) { showToast("Enter a valid PTO hour amount"); return; }
+  saveLocalPtoBalance(emp, annualHours);
+  renderPtoBalances();
+  try {
+    await setDoc(doc(db, "timeOffBalances", employeeKey(emp)), {
+      employee: emp,
+      annualHours,
+      updatedAt: serverTimestamp(),
+      updatedBy: (window.authUser && authUser.username) || "Manager"
+    }, { merge: true });
+    const key = employeeKey(emp);
+    if (ptoBalances[key]) delete ptoBalances[key].localOnly;
+    showToast(`Updated ${emp}'s PTO balance`);
+  } catch(e) {
+    console.warn("PTO balance cloud save unavailable; kept local fallback", e);
+    showToast(`Saved ${emp}'s PTO balance on this device`);
+  }
+};
+
+function renderTeamDayDetail(dk) {
+  const el = document.getElementById("team-day-detail");
+  if (!el) return;
+  const reqs = requestsForDate(dk, ["approved","pending"]).sort((a,b)=>String(a.employee).localeCompare(String(b.employee)));
+  if (!reqs.length) {
+    el.innerHTML = `<strong>${fmtDateFull(dk)}</strong><br><span>No approved or pending PTO.</span>`;
+    return;
+  }
+  el.innerHTML = `<strong>${fmtDateFull(dk)}</strong>` + reqs.map(r => {
+    const b = getPtoBalance(r.employee);
+    return `<div class="team-day-row">
+      <span><b>${escapeHtml(r.employee)}</b><small>${escapeHtml(r.note || "PTO")}</small></span>
+      <span class="badge badge-${r.status}">${r.status}</span>
+      <small>${requestHours(r)} hrs · ${b.available} available</small>
+    </div>`;
+  }).join("");
+}
+
+function managerDecisionComment(req, action) {
+  const saved = (window.timeoffDecisionNotes && window.timeoffDecisionNotes[req.id]) || req.managerNote || "";
+  const label = action === "approved" ? "Approval" : "Denial";
+  const note = prompt(`${label} comment for ${req.employee}:`, saved);
+  if (note === null) return null;
+  window.timeoffDecisionNotes[req.id] = note.trim();
+  return note.trim();
+}
+
+const originalApproveReq52 = window.approveReq;
+window.approveReq = async function(id) {
+  const req = allRequests.find(r=>r.id===id);
+  if (!req) return;
+  const note = managerDecisionComment(req, "approved");
+  if (note === null) return;
+  window.timeoffDecisionNotes[id] = note;
+  return originalApproveReq52(id);
+};
+
+const originalDenyReq52 = window.denyReq;
+window.denyReq = async function(id) {
+  const req = allRequests.find(r=>r.id===id);
+  if (!req) return;
+  const note = managerDecisionComment(req, "denied");
+  if (note === null) return;
+  window.timeoffDecisionNotes[id] = note;
+  return originalDenyReq52(id);
+};
+
+renderPtoBalances();
+
+// Hero Hub 5.3 - Operations Dashboard, Coverage Alerts, and Company Calendar
+const HH53_COMPANY_EVENT_KEY = "heroHubCompanyCalendarEvents";
+const HH53_DEFAULT_EVENTS = [];
+const HH53_REMOVED_SEEDED_EVENT_IDS = new Set(["new-years-day","independence-day","thanksgiving","christmas-day"]);
+function removeSeededHolidayEvents(events){
+  return (Array.isArray(events)?events:[]).filter(e=>!(e && (HH53_REMOVED_SEEDED_EVENT_IDS.has(e.id) || e.type === "holiday" && HH53_REMOVED_SEEDED_EVENT_IDS.has(String(e.id||"")))));
+}
+let companyEvents = loadCompanyEvents();
+
+function loadCompanyEvents(){
+  try{
+    const configured = window.WH_CONFIG && Array.isArray(window.WH_CONFIG.companyCalendarEvents) ? window.WH_CONFIG.companyCalendarEvents : null;
+    if(configured && configured.length) return removeSeededHolidayEvents(configured);
+    const raw = localStorage.getItem(HH53_COMPANY_EVENT_KEY);
+    if(raw){
+      const parsed = JSON.parse(raw);
+      if(Array.isArray(parsed)){
+        const cleaned = removeSeededHolidayEvents(parsed);
+        if(cleaned.length !== parsed.length){ localStorage.setItem(HH53_COMPANY_EVENT_KEY, JSON.stringify(cleaned)); }
+        return cleaned;
+      }
+    }
+  }catch(e){ console.warn("Company calendar load skipped", e); }
+  return HH53_DEFAULT_EVENTS.slice();
+}
+function saveCompanyEvents(){
+  try{ localStorage.setItem(HH53_COMPANY_EVENT_KEY, JSON.stringify(companyEvents)); }
+  catch(e){ console.warn("Company calendar save skipped", e); }
+}
+function todayKey(){ return dateKey(today.getFullYear(), today.getMonth(), today.getDate()); }
+function datePlusKey(days){
+  const d = new Date(today.getFullYear(), today.getMonth(), today.getDate()+days);
+  return dateKey(d.getFullYear(), d.getMonth(), d.getDate());
+}
+function eventTypeLabel(type){
+  const t=String(type||"event").toLowerCase();
+  return t.charAt(0).toUpperCase()+t.slice(1);
+}
+function eventsForDate(dk){
+  return companyEvents.filter(e=>e.date===dk);
+}
+function requestsBetween(startKey,endKey,statuses){
+  return allRequests.filter(r=>requestDates(r).some(dk=>dk>=startKey && dk<=endKey) && (!statuses || statuses.includes(r.status)));
+}
+function coverageForDates(dates, ignoreId){
+  const days = (dates||[]).map(dk=>{
+    const reqs = requestsForDate(dk,["approved","pending"]).filter(r=>r.id!==ignoreId);
+    const approved = reqs.filter(r=>r.status==="approved");
+    const pending = reqs.filter(r=>r.status==="pending");
+    const total = approved.length + pending.length;
+    const eventCount = eventsForDate(dk).length;
+    let risk = "low";
+    if(total >= 3 || (total >= 2 && eventCount)) risk = "high";
+    else if(total >= 2 || eventCount) risk = "medium";
+    return {dk, approved, pending, eventCount, total, risk};
+  });
+  const score = days.some(d=>d.risk==="high") ? "high" : days.some(d=>d.risk==="medium") ? "medium" : "low";
+  return {risk:score, days};
+}
+function coverageAlertHtml(req){
+  const cov = coverageForDates(requestDates(req), req.id);
+  if(cov.risk === "low") return `<div class="coverage-alert coverage-low"><strong>Coverage:</strong> Clear</div>`;
+  const detail = cov.days.filter(d=>d.risk!=="low").map(d=>{
+    const names = [...d.approved, ...d.pending].map(r=>`${r.employee} ${r.status}`).join(", ") || "company event";
+    return `${fmtDate(d.dk)}: ${names}`;
+  }).join(" • ");
+  return `<div class="coverage-alert coverage-${cov.risk}"><strong>${cov.risk==="high"?"High":"Medium"} coverage risk:</strong> ${escapeHtml(detail)}</div>`;
+}
+function offCountOn(dk){ return requestsForDate(dk,["approved"]).length; }
+function pendingCountOn(dk){ return requestsForDate(dk,["pending"]).length; }
+function countRiskDays(rangeDays){
+  let n=0;
+  for(let i=0;i<=rangeDays;i++){
+    const dk=datePlusKey(i);
+    const cov=coverageForDates([dk]);
+    if(cov.risk==="high") n++;
+  }
+  return n;
+}
+function renderOperationsDashboard(){
+  const el=document.getElementById("manager-ops-dashboard");
+  if(!el) return;
+  const start=todayKey();
+  const weekEnd=datePlusKey(7);
+  const twoWeek=datePlusKey(14);
+  const pending=allRequests.filter(r=>r.status==="pending").length;
+  const offToday=offCountOn(start);
+  const offThisWeek=requestsBetween(start,weekEnd,["approved"]).length;
+  const upcomingPto=requestsBetween(start,twoWeek,["approved","pending"]).length;
+  const riskDays=countRiskDays(14);
+  const upcomingEvents=companyEvents.filter(e=>e.date>=start).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,3);
+  el.innerHTML=`
+    <div class="ops-metric-grid">
+      <button class="ops-metric ${pending?"warn":""}" onclick="switchTab('pending')"><strong>${pending}</strong><span>Pending PTO</span></button>
+      <div class="ops-metric"><strong>${offToday}</strong><span>Off today</span></div>
+      <div class="ops-metric"><strong>${offThisWeek}</strong><span>Approved this week</span></div>
+      <div class="ops-metric"><strong>${upcomingPto}</strong><span>PTO next 14 days</span></div>
+      <div class="ops-metric ${riskDays?"risk":""}"><strong>${riskDays}</strong><span>Coverage risk days</span></div>
+    </div>
+    <div class="ops-next-events">
+      <div class="ops-subhead">Upcoming company calendar</div>
+      ${upcomingEvents.length ? upcomingEvents.map(e=>`<div class="ops-event-line"><span>${escapeHtml(fmtDate(e.date))}</span><strong>${escapeHtml(e.title)}</strong><small>${escapeHtml(eventTypeLabel(e.type))}</small></div>`).join("") : `<div class="empty-state">No upcoming company events.</div>`}
+    </div>`;
+}
+function renderCompanyCalendarPanel(){
+  const el=document.getElementById("company-calendar-panel");
+  if(!el) return;
+  const start=todayKey();
+  const events=[...companyEvents].sort((a,b)=>a.date.localeCompare(b.date));
+  const upcoming=events.filter(e=>e.date>=start).slice(0,8);
+  el.innerHTML=`
+    <div class="company-calendar-head">
+      <div><strong>Company events</strong><span>Training, safety meetings, and internal events.</span></div>
+      <button class="pto-edit-btn company-add-btn" onclick="addCompanyEvent()">Add event</button>
+    </div>
+    <div class="company-event-list">
+      ${(upcoming.length?upcoming:events.slice(-5)).map(e=>`<div class="company-event-row">
+        <div><strong>${escapeHtml(e.title)}</strong><span>${escapeHtml(fmtDateFull(e.date))}</span>${e.note?`<small>${escapeHtml(e.note)}</small>`:""}</div>
+        <span class="company-event-type">${escapeHtml(eventTypeLabel(e.type))}</span>
+      </div>`).join("") || `<div class="empty-state">No company events yet.</div>`}
+    </div>`;
+}
+window.addCompanyEvent = function(){
+  const title=prompt("Company calendar event title:", "Safety meeting");
+  if(title===null) return;
+  const cleanTitle=title.trim();
+  if(!cleanTitle){showToast("Event title is required");return;}
+  const date=prompt("Event date in YYYY-MM-DD format:", todayKey());
+  if(date===null) return;
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){showToast("Use YYYY-MM-DD date format");return;}
+  const type=(prompt("Event type:", "training") || "event").trim() || "event";
+  const note=(prompt("Optional note:", "") || "").trim();
+  companyEvents.push({id:`event-${Date.now()}`,title:cleanTitle,date,type,note});
+  saveCompanyEvents();
+  renderCompanyCalendarPanel();
+  renderOperationsDashboard();
+  renderBothCalendars();
+  showToast("Company event added");
+};
+
+const hh53OriginalRenderTeamDayDetail = renderTeamDayDetail;
+renderTeamDayDetail = function(dk){
+  const el=document.getElementById("team-day-detail");
+  if(!el) return;
+  const reqs=requestsForDate(dk,["approved","pending"]).sort((a,b)=>String(a.employee).localeCompare(String(b.employee)));
+  const evs=eventsForDate(dk);
+  if(!reqs.length && !evs.length){
+    el.innerHTML=`<strong>${fmtDateFull(dk)}</strong><br><span>No approved PTO, pending PTO, or company events.</span>`;
+    return;
+  }
+  el.innerHTML=`<strong>${fmtDateFull(dk)}</strong>`+
+    evs.map(e=>`<div class="team-day-row company-event-detail"><span><b>${escapeHtml(e.title)}</b><small>${escapeHtml(e.note || eventTypeLabel(e.type))}</small></span><span class="company-event-type">${escapeHtml(eventTypeLabel(e.type))}</span></div>`).join("")+
+    reqs.map(r=>{const b=getPtoBalance(r.employee);return `<div class="team-day-row"><span><b>${escapeHtml(r.employee)}</b><small>${escapeHtml(r.note || "PTO")}</small></span><span class="badge badge-${r.status}">${r.status}</span><small>${requestHours(r)} hrs · ${b.available} available</small></div>`;}).join("");
+};
+
+const hh53OriginalRenderCalendar = renderCalendar;
+renderCalendar = function(gridId,labelId,selectable,managerView){
+  hh53OriginalRenderCalendar(gridId,labelId,selectable,managerView);
+  if(!managerView) return;
+  const grid=document.getElementById(gridId);
+  if(!grid) return;
+  const cells=[...grid.querySelectorAll(".cal-day:not(.empty)")];
+  cells.forEach(cell=>{
+    const daySpan=cell.querySelector("span");
+    if(!daySpan) return;
+    const day=Number(daySpan.textContent);
+    const dk=dateKey(calYear,calMonth,day);
+    const evs=eventsForDate(dk);
+    if(evs.length){
+      cell.classList.add("event");
+      cell.classList.add("selectable");
+      if(!cell.querySelector(".cal-event-dot")){
+        const dot=document.createElement("div");
+        dot.className="cal-event-dot";
+        cell.appendChild(dot);
+      }
+      cell.onclick=()=>renderTeamDayDetail(dk);
+    }
+  });
+};
+
+const hh53OriginalRenderManagerList = renderManagerList;
+renderManagerList = function(){
+  hh53OriginalRenderManagerList();
+  const el=document.getElementById("mgr-req-list");
+  if(!el) return;
+  const items=[...el.querySelectorAll(".req-item")];
+  let reqs=currentTab==="pending" ? allRequests.filter(r=>r.status==="pending") : allRequests;
+  reqs=[...reqs].sort((a,b)=>{const ad=Array.isArray(a.dates)?a.dates[0]:a.date;const bd=Array.isArray(b.dates)?b.dates[0]:b.date;return ad.localeCompare(bd);});
+  items.forEach((item,idx)=>{
+    const req=reqs[idx];
+    if(!req || req.status!=="pending") return;
+    const left=item.querySelector(".req-item-left");
+    if(left && !left.querySelector(".coverage-alert")) left.insertAdjacentHTML("beforeend", coverageAlertHtml(req));
+  });
+};
+
+const hh53OriginalRenderManagerView = renderManagerView;
+renderManagerView = function(){
+  hh53OriginalRenderManagerView();
+  renderOperationsDashboard();
+  renderCompanyCalendarPanel();
+};
+
+const hh53ApproveWithCoverage = window.approveReq;
+window.approveReq = async function(id){
+  const req=allRequests.find(r=>r.id===id);
+  if(req){
+    const cov=coverageForDates(requestDates(req), id);
+    if(cov.risk!=="low"){
+      const msg=`${cov.risk==="high"?"High":"Medium"} coverage risk detected for this approval. Continue?`;
+      if(!confirm(msg)) return;
+    }
+  }
+  return hh53ApproveWithCoverage(id);
+};
+
+window.whTimeOffStats = function(){
+  try{
+    const pending = allRequests.filter(r=>r.status === 'pending').length;
+    const approved = allRequests.filter(r=>r.status === 'approved').length;
+    const denied = allRequests.filter(r=>r.status === 'denied').length;
+    const start=todayKey();
+    return {pending, approved, denied, total: allRequests.length, offToday: offCountOn(start), riskDaysNext14: countRiskDays(14), companyEvents: companyEvents.length};
+  }catch(e){return {pending:'—', approved:'—', denied:'—', total:'—'};}
+};
+
+renderOperationsDashboard();
+renderCompanyCalendarPanel();
+
+// Hero Hub 5.4 - Manager Home Command Center
+window.TEAM_MEMBERS = TEAM_MEMBERS;
+function hh54SetText(id, value){ const el=document.getElementById(id); if(el) el.textContent=value; }
+function hh54RequestLabel(r){
+  const first=(requestDates(r)[0]||'');
+  return `${escapeHtml(r.employee||'Employee')} · ${escapeHtml(fmtDate(first))}${requestDates(r).length>1?` +${requestDates(r).length-1} day${requestDates(r).length===2?'':'s'}`:''}`;
+}
+function hh54Item(title, meta, pill){
+  return `<div class="mcc-item"><div><strong>${escapeHtml(title)}</strong><small>${escapeHtml(meta||'')}</small></div>${pill?`<span class="mcc-pill">${escapeHtml(pill)}</span>`:''}</div>`;
+}
+window.hh54RenderManagerCommandCenter = function(){
+  const panel=document.getElementById('manager-command-center');
+  if(!panel) return;
+  const isAdmin=!!(window.authUser && window.authUser.role==='admin');
+  panel.style.display=isAdmin?'block':'none';
+  if(!isAdmin) return;
+  const start=todayKey();
+  const weekEnd=datePlusKey(7);
+  const pending=allRequests.filter(r=>r.status==='pending').length;
+  const offToday=offCountOn(start);
+  const upcomingWeek=requestsBetween(start,weekEnd,['approved','pending']).length;
+  const riskDays=countRiskDays(14);
+  hh54SetText('mcc-staffing-coverage', Math.max(0, TEAM_MEMBERS.length-offToday) + ' / ' + TEAM_MEMBERS.length);
+  hh54SetText('mcc-upcoming-pto', upcomingWeek);
+  hh54SetText('mcc-jobs-at-risk', riskDays);
+
+  const todayList=document.getElementById('mcc-today-list');
+  if(todayList){
+    const todayReqs=requestsForDate(start,['approved','pending']).sort((a,b)=>String(a.employee).localeCompare(String(b.employee)));
+    const todayEvents=eventsForDate(start);
+    const rows=[];
+    todayEvents.forEach(e=>rows.push(hh54Item(e.title, e.note || eventTypeLabel(e.type), eventTypeLabel(e.type))));
+    todayReqs.forEach(r=>rows.push(hh54Item(r.employee, `${r.status.toUpperCase()} · ${requestHours(r)} hrs`, r.status)));
+    todayList.innerHTML=rows.length?rows.join(''):'No PTO or company events today.';
+  }
+
+  const nextList=document.getElementById('mcc-next-list');
+  if(nextList){
+    const futureReqs=requestsBetween(start,datePlusKey(14),['approved','pending'])
+      .sort((a,b)=>String(requestDates(a)[0]||'').localeCompare(String(requestDates(b)[0]||''))).slice(0,4);
+    const futureEvents=companyEvents.filter(e=>e.date>=start).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,3);
+    const rows=[];
+    futureReqs.forEach(r=>rows.push(hh54Item(hh54RequestLabel(r), `${requestHours(r)} hrs · ${r.status}`, r.status)));
+    futureEvents.forEach(e=>rows.push(hh54Item(e.title, fmtDateFull(e.date), eventTypeLabel(e.type))));
+    nextList.innerHTML=rows.length?rows.join(''):'No upcoming PTO or events.';
+  }
+};
+window.hh54RenderManagerCommandCenter();
