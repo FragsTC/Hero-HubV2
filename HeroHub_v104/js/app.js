@@ -1347,7 +1347,7 @@ const today=new Date().toISOString().split('T')[0];
 let TC_NAMES=[];
 const TC_CHANNELS=[{id:'general',label:'General',icon:'💬'},{id:'jobs',label:'Jobs',icon:'🪟'},{id:'scheduling',label:'Scheduling',icon:'📅'},{id:'sales',label:'Sales',icon:'💰'},{id:'touchup',label:'Touch Up',icon:'🔧'},{id:'supplies',label:'Supplies',icon:'📦'},{id:'settings',label:'Settings',icon:'⚙️',isSettings:true}];
 const TC_EMOJIS=['👍','❤️','😂','🔥','✅','👀','💪','🙌'];
-const TC_COLORS=['#00A1FF','#8965E5','#00ceb6','#FFAE1F','#FF6692','#5D87FF','#49BEFF','#13A8B5'];
+const TC_COLORS=['#0074BA','#6A4BC4','#0B7A65','#9A5B00','#C9306A','#3F51B5','#00639F','#0E6E7A'];
 
 let tcUser='',tcChannel='general',tcMessages={},tcLastSeen={},tcOnline=[],tcPickerMsgId=null;
 let tcPollTimer=null,tcOnlineInterval=null;
