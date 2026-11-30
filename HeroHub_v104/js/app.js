@@ -14,42 +14,20 @@ function hhGetBgColor(){
   try{
     var root=document.documentElement;
     var mode=root&&root.getAttribute('data-theme');
-    return mode==='light'?'#f4f7fb':'#08090b';
-  }catch(e){return '#08090b';}
+    return '';
+  }catch(e){return '';}
 }
 
 
-// ── HUB 3.0 TABS ──
-function hubSwitchTab(tab){ if(typeof faceIdKillPersistentBanners==='function')faceIdKillPersistentBanners();
-  // Choose the background based on the current theme. When light mode is
-  // active, hhGetBgColor() returns an empty string to clear inline
-  // backgrounds so CSS variables apply.
-  var __hh_bg = hhGetBgColor();
-  document.documentElement.style.backgroundColor = __hh_bg;
-  document.body.style.backgroundColor = __hh_bg;
+// The dashboard. The phone dock and its Chat / Tools / Operations / Admin category screens are gone: every screen
+// is one tap away in the menu. Older buttons still call hubSwitchTab(tab) before goTo(screen); for 'home' it opens
+// the dashboard, for anything else it does nothing and goTo() does the navigating.
+function hubSwitchTab(tab){
+  if(tab && tab !== 'home') return;
   var home=document.getElementById('home');
   if(!home)return;
-
-  home.classList.remove('hub-tab-active-home','hub-tab-active-chat','hub-tab-active-tools','hub-tab-active-operations','hub-tab-active-admin');
-  home.classList.add('hub-tab-active-'+tab);
-
-  document.querySelectorAll('.hub-tab-panel').forEach(function(p){p.classList.remove('active');});
-  var panel=document.getElementById('hub-tab-'+tab);
-  if(panel)panel.classList.add('active');
-
-  document.querySelectorAll('#hub-bottom-tabs button').forEach(function(b){
-    b.classList.toggle('active',b.getAttribute('data-hub-tab')===tab);
-  });
-
-  try{localStorage.setItem('wh-hub-tab',tab);}catch(e){} if(typeof hubForceDockIcons==='function')hubForceDockIcons();
-
-  document.querySelectorAll('.screen').forEach(function(s){
-    s.classList.remove('active');
-    s.style.display='none';
-    s.style.backgroundColor = __hh_bg;
-  });
+  document.querySelectorAll('.screen').forEach(function(s){ s.classList.remove('active'); s.style.display='none'; });
   home.style.display='flex';
-  home.style.backgroundColor = __hh_bg;
   home.classList.add('active');
   window.scrollTo(0,0);
 }
@@ -58,49 +36,19 @@ function hubApplyRoleTabs(){
   var isAdmin=!!(user&&String(user.role||'').toLowerCase()==='admin');
   var tiles=(user&&user.tiles)||[];
 
-  // Which tiles live in each tab (home is filtered separately by authBuildHomeGrid)
-  var TAB_TILES={
-    chat:['teamchat','announcements'],
-    tools:['pwlog','pricing','heroclub','commercial','touchup'],
-    operations:['profiles','assets','truckinspect','timeoff','leaderboard'],
-    admin:['admin']
-  };
-
   // ── Admin sees everything ──
   if(isAdmin){
-    document.querySelectorAll('.hub-grid .tool-card').forEach(function(c){c.style.display='';});
-    document.querySelectorAll('.admin-tab-button,.admin-only-tab').forEach(function(el){el.style.display='';});
-    document.querySelectorAll('#hub-bottom-tabs button').forEach(function(b){b.style.display='';});
     var side=document.getElementById('hh-desktop-sidebar');
     if(side){
       side.querySelectorAll('button[data-go]').forEach(function(b){b.style.display='';});
-      side.querySelectorAll('.hh-dock-section-label').forEach(function(l){l.style.display='';});
+      side.querySelectorAll('.m-nav-label').forEach(function(l){l.style.display='';});
     }
     return;
   }
 
   // ── Non-admin: filter everything by tiles ──
 
-  // 1. Hide admin tab/panel
-  document.querySelectorAll('.admin-tab-button,.admin-only-tab').forEach(function(el){el.style.display='none';});
-
-  // 2. Filter tool cards in ALL hub grids (home + tools + operations + chat)
-  document.querySelectorAll('.hub-grid .tool-card').forEach(function(card){
-    var onclick=card.getAttribute('onclick')||'';
-    var match=onclick.match(/goTo\('(\w+)'\)/);
-    if(!match) return;
-    card.style.display=tiles.indexOf(match[1])>=0?'':'none';
-  });
-
-  // 3. Hide entire bottom-tab buttons if user has zero tiles in that tab
-  ['chat','tools','operations','admin'].forEach(function(tab){
-    var tabTiles=TAB_TILES[tab]||[];
-    var hasAny=tabTiles.some(function(t){return tiles.indexOf(t)>=0;});
-    var btn=document.querySelector('#hub-bottom-tabs button[data-hub-tab="'+tab+'"]');
-    if(btn) btn.style.display=hasAny?'':'none';
-  });
-
-  // 4. Desktop sidebar: hide buttons the user can't access
+  // The menu shows only the screens this person can open.
   var side=document.getElementById('hh-desktop-sidebar');
   if(side){
     side.querySelectorAll('button[data-go]').forEach(function(btn){
@@ -109,10 +57,10 @@ function hubApplyRoleTabs(){
       btn.style.display=tiles.indexOf(go)>=0?'':'none';
     });
     // Hide section labels if all their buttons are hidden
-    side.querySelectorAll('.hh-dock-section-label').forEach(function(label){
+    side.querySelectorAll('.m-nav-label').forEach(function(label){
       var next=label.nextElementSibling;
       var anyVisible=false;
-      while(next&&!next.classList.contains('hh-dock-section-label')&&!next.classList.contains('hh-desktop-sidebar-bottom')){
+      while(next&&!next.classList.contains('m-nav-label')&&!next.classList.contains('hh-desktop-sidebar-bottom')){
         if(next.tagName==='BUTTON'&&next.style.display!=='none') anyVisible=true;
         next=next.nextElementSibling;
       }
@@ -120,13 +68,8 @@ function hubApplyRoleTabs(){
     });
   }
 
-  // 5. If the active tab just got hidden, bounce to home
-  var active=document.querySelector('#hub-bottom-tabs button.active');
-  if(active&&active.style.display==='none'){
-    if(typeof hubSwitchTab==='function')hubSwitchTab('home');
-  }
 }
-document.addEventListener('DOMContentLoaded',function(){setTimeout(function(){if(typeof hubInitTabs==='function')hubInitTabs();},700);});
+
 
 // Extracted from original index.html inline script block.
 
@@ -191,7 +134,7 @@ function tuSetFull(v){
 function updateSliderFill(el){
   var min=parseFloat(el.min)||0, max=parseFloat(el.max)||100, val=parseFloat(el.value)||0;
   var pct=((val-min)/(max-min))*100;
-  el.style.background='linear-gradient(to right,var(--blue) 0%,var(--blue) '+pct+'%,#d1dbe8 '+pct+'%,#d1dbe8 100%)';
+  el.style.setProperty('--fill',pct+'%');
 }
 // Init all sliders on load
 function initSliders(){
@@ -230,9 +173,9 @@ function tuCalc(){
   document.getElementById('tu-r-admin').textContent=fmt(admin);
   document.getElementById('tu-r-gap').textContent=gap>0?fmt(gap):'$0 (full day)';
   const rec=document.getElementById('tu-rec');
-  if(total<75){rec.textContent='Low cost touch-up — send without hesitation.';rec.style.color='var(--green)';}
-  else if(total<150){rec.textContent='Moderate cost. Document root cause to prevent repeat.';rec.style.color='var(--amber)';}
-  else{rec.textContent='High cost. Consider whether a redo at a discount is better.';rec.style.color='var(--red)';}
+  if(total<75){rec.textContent='Low cost touch-up — send without hesitation.';rec.className='tu-rec is-good';}
+  else if(total<150){rec.textContent='Moderate cost. Document root cause to prevent repeat.';rec.className='tu-rec is-warn';}
+  else{rec.textContent='High cost. Consider whether a redo at a discount is better.';rec.className='tu-rec is-bad';}
 }
 function tuTrack(type){
   tuTracker[type]=(tuTracker[type]||0)+1;
@@ -250,12 +193,18 @@ function tuResetTracker(){
 // 5.7.12 production cleanup: legacy browser-side Notion/Anthropic integration
 // was removed. PW log data now stays on Firebase Realtime Database only.
 
+// 'start' / 'end' open the entry dialog on that form; 'log' closes it and refreshes the list.
 async function pwTab(tab){
-  ['start','end','log'].forEach(function(t){
+  var dlg=document.getElementById('pw-dialog');
+  if(tab==='log'){if(dlg)dlg.hidden=true;document.body.classList.remove('sa-dialog-open');pwRender();return;}
+  ['start','end'].forEach(function(t){
     document.getElementById('pw-tab-'+t).style.display=t===tab?'block':'none';
     document.getElementById('pw-tab-'+t+'-btn').classList.toggle('on',t===tab);
   });
-  if(tab==='log')pwRender();
+  var name=assetCurrentUserName(), today=assetToday();
+  ['pw-emp-start','pw-emp-end'].forEach(function(id){var el=document.getElementById(id);if(el&&!el.value&&name)el.value=name;});
+  ['pw-start-date','pw-end-date'].forEach(function(id){var el=document.getElementById(id);if(el&&!el.value)el.value=today;});
+  if(dlg){saFillIcons(dlg);dlg.hidden=false;document.body.classList.add('sa-dialog-open');}
 }
 
 function pwSaveStart(){
@@ -265,13 +214,14 @@ function pwSaveStart(){
   var date=document.getElementById('pw-start-date').value||new Date().toISOString().split('T')[0];
   var notes=document.getElementById('pw-start-notes').value.trim();
   if(!truck||!emp||isNaN(start)){alert('Please fill in Truck, Employee, and Starting Hours.');return;}
+  if(start<0){alert('Starting hours can\'t be negative. Check the engine hour meter.');return;}
   var btn=document.getElementById('pw-start-btn');
   btn.textContent='Saving…';btn.disabled=true;
   var entryId=Date.now()+'-'+Math.random().toString(36).slice(2);
   var entry={id:entryId,type:'Start',truck:truck,employee:emp,start:start,end:null,notes:notes,date:date,ts:Date.now()};
   HubDB.put('hub_pw_logs',entryId,entry).then(function(){
     ['pw-truck-start','pw-emp-start','pw-start-hours','pw-start-notes'].forEach(function(id){document.getElementById(id).value='';});
-    pwShowToast('✓ Starting hours logged','green');
+    pwShowToast('✓ Starting hours logged','green');pwTab('log');
   }).catch(function(){pwShowToast('Error saving','red');})
   .finally(function(){btn.textContent='Log Starting Hours';btn.disabled=false;});
 }
@@ -283,45 +233,77 @@ function pwSaveEnd(){
   var date=document.getElementById('pw-end-date').value||new Date().toISOString().split('T')[0];
   var notes=document.getElementById('pw-end-notes').value.trim();
   if(!truck||!emp||isNaN(end)){alert('Please fill in Truck, Employee, and Ending Hours.');return;}
+  if(end<0){alert('Ending hours can\'t be negative. Check the engine hour meter.');return;}
+  var lastStart=(pwEntriesCache||[]).filter(function(p){return p.type==='Start'&&p.truck===truck&&p.date===date;}).sort(function(a,b){return b.ts-a.ts;})[0];
+  if(lastStart&&end<parseFloat(lastStart.start)){alert('Ending hours ('+end+') are lower than this truck\'s starting hours today ('+lastStart.start+'). Check the reading.');return;}
   var btn=document.getElementById('pw-end-btn');
   btn.textContent='Saving…';btn.disabled=true;
   var entryId=Date.now()+'-'+Math.random().toString(36).slice(2);
   var entry={id:entryId,type:'End',truck:truck,employee:emp,start:null,end:end,notes:notes,date:date,ts:Date.now()};
   HubDB.put('hub_pw_logs',entryId,entry).then(function(){
     ['pw-truck-end','pw-emp-end','pw-end-hours','pw-end-notes'].forEach(function(id){document.getElementById(id).value='';});
-    pwShowToast('✓ Ending hours logged','green');
+    pwShowToast('✓ Ending hours logged','green');pwTab('log');
   }).catch(function(){pwShowToast('Error saving','red');})
   .finally(function(){btn.textContent='Log Ending Hours';btn.disabled=false;});
 }
 
+var pwEntriesCache=null, pwFilter='';
 async function pwRender(){
-  var el=document.getElementById('pw-entries');
-  el.innerHTML='<div class="empty-state">Loading…</div>';
+  var el=document.getElementById('pw-entries'); if(!el)return;
+  saFillIcons(document.getElementById('pwlog'));
+  if(!pwEntriesCache)el.innerHTML='<div class="m-empty">Loading…</div>';
   try{
     var val=await HubDB.getMap('hub_pw_logs');
-    if(!Object.keys(val).length){el.innerHTML='<div class="empty-state">No entries yet.</div>';return;}
-    var entries=Object.values(val).sort(function(a,b){return b.ts-a.ts;});
-    el.innerHTML=entries.map(function(p){
-      var truck=hhEsc(p.truck||'—');
-      var employee=hhEsc(p.employee||'—');
-      var used=(p.start!=null&&p.end!=null)?(parseFloat(p.end)-parseFloat(p.start)).toFixed(1)+' hrs':null;
-      var displayDate=p.date?new Date(p.date+'T12:00:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}):'';
-      var typeLabel=p.type||'Entry';
-      var typePill=typeLabel==='Start'?'<span class="pill pill-green" style="font-size:10px">START</span>':'<span class="pill pill-amber" style="font-size:10px">END</span>';
-      var hoursVal=typeLabel==='Start'?(p.start!=null?p.start+'h start':'—'):(p.end!=null?p.end+'h end':'—');
-      return '<div class="log-entry"><div><div class="log-truck">'+truck+' '+typePill+'</div>'
-        +'<div class="log-meta">'+employee+(displayDate?' · '+displayDate:'')+'</div>'
-        +(p.notes?'<div class="log-meta">'+hhEsc(p.notes)+'</div>':'')
-        +'</div><div class="log-hours"><div class="log-hours-val">'+hoursVal+'</div>'
-        +'<div class="log-hours-lbl">'+(used||'')+'</div></div></div>';
-    }).join('');
-  }catch(e){el.innerHTML='<div class="empty-state">Error loading entries.</div>';}
+    pwEntriesCache=Object.values(val).filter(Boolean).sort(function(a,b){return b.ts-a.ts;});
+    pwRenderList();
+  }catch(e){el.innerHTML='<div class="m-error-text">Error loading entries.</div>';}
+}
+// Hours used per truck and day: each End reading is paired with the Start before it, so two shifts on one day add
+// up, and a mistaken reading (lower than its Start) is skipped instead of wiping the day.
+function pwUsedMap(entries){
+  var open={}, used={};
+  entries.slice().sort(function(a,b){return a.ts-b.ts;}).forEach(function(p){
+    var k=(p.truck||'')+'|'+(p.date||'');
+    if(p.type==='Start'&&p.start!=null&&isFinite(parseFloat(p.start)))open[k]=parseFloat(p.start);
+    if(p.type==='End'&&p.end!=null&&open[k]!=null){
+      var e=parseFloat(p.end);
+      if(isFinite(e)&&e>=open[k]){used[k]=(used[k]||0)+(e-open[k]);delete open[k];}
+    }
+  });
+  return used;
+}
+function pwSetFilter(f){pwFilter=f;pwRenderList();}
+function pwRenderList(){
+  var el=document.getElementById('pw-entries'); if(!el||!pwEntriesCache)return;
+  var all=pwEntriesCache, used=pwUsedMap(all);
+  var now=new Date(), wk=new Date(now); wk.setHours(0,0,0,0); wk.setDate(wk.getDate()-((wk.getDay()+6)%7));
+  var wkKey=wk.getFullYear()+'-'+String(wk.getMonth()+1).padStart(2,'0')+'-'+String(wk.getDate()).padStart(2,'0'), monthKey=assetToday().slice(0,7);
+  var weekH=0, monthH=0; Object.keys(used).forEach(function(k){var d=k.split('|')[1]||'';if(d>=wkKey)weekH+=used[k];if(d.slice(0,7)===monthKey)monthH+=used[k];});
+  var starts=all.filter(function(p){return p.type==='Start';}).length;
+  var tiles=[['','Total',all.length+' entries',all.length?'All trucks':'','tag','primary'],['Start','Start of day',starts+' entries','Engine hours in','sun','success'],['End','End of day',(all.length-starts)+' entries','Engine hours out','moon','secondary'],['week','This week',weekH.toFixed(1)+' hrs',monthH.toFixed(1)+' hrs this month','clock-hour-4','warning']];
+  var sum=document.getElementById('pw-summary');
+  if(sum)sum.innerHTML=tiles.map(function(t){return '<button type="button" class="sa-inv-item'+(pwFilter===t[0]?' is-active':'')+'" onclick="pwSetFilter(&quot;'+t[0]+'&quot;)"><span class="sa-inv-av is-'+t[5]+'">'+saIcon(t[4],25)+'</span><span><strong>'+t[1]+'</strong><span>'+t[2]+'</span><b>'+t[3]+'</b></span></button>';}).join('');
+  var needle=assetNormalize((document.getElementById('pw-search')||{}).value);
+  var rows=all.filter(function(p){
+    if((pwFilter==='Start'||pwFilter==='End')&&p.type!==pwFilter)return false;
+    if(pwFilter==='week'&&!((p.date||'')>=wkKey))return false;
+    return !needle||[p.truck,p.employee,p.notes,p.date,p.type].join(' ').toLowerCase().indexOf(needle)>=0;
+  });
+  if(!rows.length){el.innerHTML='<div class="m-empty"><strong>No entries found</strong><span>'+(all.length?'Try another search or card.':'Log start-of-day hours to begin.')+'</span></div>';return;}
+  el.innerHTML='<div class="m-table-wrap"><table class="m-table sa-table"><thead><tr><th>Truck</th><th>Type</th><th>Employee</th><th>Date</th><th class="m-num">Hours</th><th class="m-num">Used</th></tr></thead><tbody>'+rows.map(function(p){
+    var isStart=(p.type||'')==='Start', k=(p.truck||'')+'|'+(p.date||'');
+    var hoursVal=isStart?(p.start!=null?p.start+' h':'—'):(p.end!=null?p.end+' h':'—');
+    var u=(p.start!=null&&p.end!=null)?(parseFloat(p.end)-parseFloat(p.start)):(!isStart&&used[k]!=null?used[k]:null);
+    return '<tr><td><div class="sa-prod is-sm"><span class="sa-avatar">'+saIcon('truck',20)+'</span><div><strong>'+hhEsc(p.truck||'—')+'</strong>'+(p.notes?'<span class="sa-trunc">'+hhEsc(p.notes)+'</span>':'')+'</div></div></td>'
+      +'<td>'+saChip(isStart?'Start':'End',isStart?'success':'secondary')+'</td>'
+      +'<td>'+hhEsc(p.employee||'—')+'</td><td class="sa-nowrap">'+saShortDate(p.date)+'</td><td class="m-num">'+hoursVal+'</td><td class="m-num">'+(u!=null?u.toFixed(1)+' hrs':'—')+'</td></tr>';
+  }).join('')+'</tbody></table></div>';
 }
 
 function pwShowToast(msg,color){
   var t=document.getElementById('pw-toast');
   if(!t){t=document.createElement('div');t.id='pw-toast';t.style.cssText='position:fixed;bottom:80px;left:50%;transform:translateX(-50%);padding:10px 20px;border-radius:8px;font-size:13px;font-weight:600;z-index:999;transition:opacity 0.3s';document.body.appendChild(t);}
-  t.textContent=msg;t.style.background=color==='green'?'#2e9e64':'#c84040';t.style.color='#fff';t.style.opacity='1';
+  t.textContent=msg;t.className='m-snack '+(color==='green'?'is-success':'is-error');t.style.opacity='1';
   setTimeout(function(){t.style.opacity='0';},3000);
 }
 
@@ -346,6 +328,20 @@ function pReset(){
   document.getElementById('p-phone').value='';
   document.getElementById('p-date').value='';
 }
+// Invoice-style line amounts beside each quantity (display only; the estimate total still comes from pCalc above).
+function sbPricingLines(){
+  var lines=0,sub=0;
+  document.querySelectorAll('#pricing-body .qty-input').forEach(function(el){
+    var amt=Math.max(0,parseFloat(el.value)||0)*(parseFloat(el.dataset.rate)||0);
+    if(amt>0){lines++;sub+=amt;}
+    var cell=document.querySelector('#pricing-body [data-line="'+el.id+'"]');
+    if(cell)cell.textContent='$'+amt.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+  });
+  var l=document.getElementById('p-lines'),s=document.getElementById('p-subtotal');
+  if(l)l.textContent=lines;
+  if(s)s.textContent='$'+sub.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+}
+document.addEventListener('input',function(e){if(e.target&&e.target.closest&&e.target.closest('#pricing-body .qty-input'))sbPricingLines();});
 
 // ═══════════════════════════
 // HERO CLUB (from sales tool)
@@ -1054,9 +1050,10 @@ function assetRenderInventory(){
   var status=(document.getElementById('asset-status-filter')||{}).value||'';
   var cat=(document.getElementById('asset-category-filter')||{}).value||'';
   inv=inv.filter(function(i){return (!status||i.status===status)&&(!cat||i.category===cat)&&assetPassesSearch(i,needle);});
-  var counts=Object.values(assetBuildInventory()).reduce(function(acc,i){acc[i.status]=(acc[i.status]||0)+1;return acc;},{});
-  var summary='<div class="asset-summary-grid"><div><strong>'+Object.keys(assetBuildInventory()).length+'</strong><span>Total</span></div><div><strong>'+(counts['Available']||0)+'</strong><span>Available</span></div><div><strong>'+(counts['Checked Out']||0)+'</strong><span>Out</span></div><div><strong>'+(counts['Needs Repair']||0)+'</strong><span>Repair</span></div></div>';
-  el.innerHTML=summary+(inv.length?inv.map(assetInventoryCard).join(''):'<div class="empty-state">No matching assets.</div>');
+  saRenderInventorySummary();
+  saPopulateTags();
+  saUpdateDots();
+  el.innerHTML=inv.length?saAssetRows(inv):'<div class="m-empty"><strong>No matching assets</strong><span>Try another search or filter.</span></div>';
 }
 
 function assetRenderMyTools(){
@@ -1066,7 +1063,7 @@ function assetRenderMyTools(){
   if(input&&!input.value)input.value=assetCurrentUserName();
   var name=assetNormalize(input?input.value:assetCurrentUserName());
   var inv=Object.values(assetBuildInventory()).filter(function(i){return i.status==='Checked Out'&&(!name||assetNormalize(i.employee).indexOf(name)>=0||name.indexOf(assetNormalize(i.employee))>=0);});
-  el.innerHTML=inv.length?inv.map(assetInventoryCard).join(''):'<div class="empty-state">No tools currently checked out for this name.</div>';
+  el.innerHTML=inv.length?saAssetRows(inv):'<div class="m-empty"><strong>No tools checked out</strong><span>Nothing is currently checked out for this name.</span></div>';
 }
 
 function assetRenderLog(){
@@ -1074,27 +1071,29 @@ function assetRenderLog(){
   if(!el)return;
   var entries=assetEntriesNewest();
   var needle=assetNormalize((document.getElementById('asset-log-search')||{}).value);
+  var type=(document.getElementById('asset-log-type')||{}).value||'';
+  if(type)entries=entries.filter(function(p){return (p.type||'')===type;});
   if(needle){
     entries=entries.filter(function(p){
       var files=(p.files||[]).map(function(f){return f.name||'';}).join(' ');
       return [p.type,p.tag,p.asset,p.employee,p.category,p.condition,p.notes,p.createdBy,files].join(' ').toLowerCase().indexOf(needle)>=0;
     });
   }
-  if(!entries.length){el.innerHTML='<div class="empty-state">No asset entries found.</div>';return;}
-  el.innerHTML='<div style="font-size:11px;color:var(--green);font-weight:700;letter-spacing:.5px;text-transform:uppercase;margin:0 0 10px">● Live shared audit log</div>'+entries.map(function(p){
-    var tag=p.tag||'—';
-    var displayDate=p.date?new Date(p.date+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'}):'';
-    var meta=[p.employee,displayDate,p.asset,p.createdBy?('by '+p.createdBy):''].filter(Boolean).join(' · ');
-    return '<div class="log-entry">'
-      +'<div><div class="log-truck">'+assetHtml(tag)+'</div>'
-      +'<div class="log-meta">'+assetHtml(meta)+'</div>'
-      +(p.notes?'<div class="log-meta">'+assetHtml(p.notes)+'</div>':'')
-      +assetFileLinks(p.files)
-      +'</div>'
-      +'<div style="text-align:right"><span class="pill '+assetStatusClass(p.status||p.type)+'">'+assetHtml(p.type||'Update')+'</span>'
-      +(p.condition?'<div class="log-hours-lbl" style="margin-top:4px">'+assetHtml(p.condition)+'</div>':'')
-      +'</div></div>';
-  }).join('');
+  if(!entries.length){el.innerHTML='<div class="m-empty"><strong>No asset entries found</strong><span>Try another search or event type.</span></div>';return;}
+  var pages=Math.max(1,Math.ceil(entries.length/saLogPerPage)); if(saLogPage>=pages)saLogPage=pages-1;
+  var from=saLogPage*saLogPerPage, shown=entries.slice(from,from+saLogPerPage);
+  var tones={'Check Out':'warning','Check In':'success','New Asset':'primary','Edit Asset':'secondary','Maintenance':'secondary','Consumable':'primary'};
+  el.innerHTML='<div class="m-table-wrap"><table class="m-table sa-table"><thead><tr><th>Asset</th><th>Event</th><th>Employee</th><th>Date</th><th>Condition</th></tr></thead><tbody>'+shown.map(function(p){
+    var ic=saCatIcon(p.category);
+    return '<tr><td><div class="sa-prod is-sm"><span class="sa-avatar '+ic[1]+'">'+saIcon(ic[0],20)+'</span><div><strong>'+assetHtml(p.tag||'—')+'</strong><span>'+assetHtml([p.asset,p.createdBy?('by '+p.createdBy):''].filter(Boolean).join(' · '))+'</span>'
+      +(p.notes?'<span>'+assetHtml(p.notes)+'</span>':'')+assetFileLinks(p.files)+'</div></div></td>'
+      +'<td>'+saChip(p.type||'Update',p.status==='Needs Repair'?'error':(tones[p.type]||'primary'))+'</td>'
+      +'<td>'+assetHtml(p.employee||'—')+'</td><td class="sa-nowrap">'+assetHtml(saShortDate(p.date))+'</td><td>'+assetHtml(p.condition||'—')+'</td></tr>';
+  }).join('')+'</tbody></table></div>'
+  +'<div class="sa-pager"><label>Rows per page <select onchange="saLogPerPage=+this.value;saLogPage=0;assetRenderLog()">'+[10,25,50].map(function(n){return '<option'+(n===saLogPerPage?' selected':'')+'>'+n+'</option>';}).join('')+'</select></label>'
+  +'<span>'+(from+1)+'–'+(from+shown.length)+' of '+entries.length+'</span>'
+  +'<button type="button" class="m-icon-btn" aria-label="Previous page" '+(saLogPage<=0?'disabled':'')+' onclick="saLogPage--;assetRenderLog()">'+saIcon('chevron-left',18)+'</button>'
+  +'<button type="button" class="m-icon-btn" aria-label="Next page" '+(saLogPage>=pages-1?'disabled':'')+' onclick="saLogPage++;assetRenderLog()">'+saIcon('chevron-right',18)+'</button></div>';
 }
 
 function assetShowQr(tag){
@@ -1144,6 +1143,106 @@ async function assetSaveConsumable(){
   assetRenderAll();
 }
 
+// ── Screens A: Assets as the template's eCommerce Product List (avatar cell, status chip, row action menu) ──
+var saLogPage=0, saLogPerPage=10;
+function saIcon(n,s){return typeof window.hhIcon==='function'?window.hhIcon(n,s||20):'';}
+function saFillIcons(root){(root||document).querySelectorAll('[data-sa-icon]').forEach(function(el){if(el.querySelector('svg'))return;el.innerHTML=saIcon(el.getAttribute('data-sa-icon'),+(el.getAttribute('data-sa-icon-size')||20));});}
+function saCatIcon(cat){
+  cat=String(cat||'');
+  if(/truck|vehicle/i.test(cat))return ['truck','is-primary'];
+  if(/pressure|water|squeegee|scrubber/i.test(cat))return ['waterdrops','is-secondary'];
+  if(/safety/i.test(cat))return ['shield-check','is-success'];
+  if(/manual|document/i.test(cat))return ['document','is-warning'];
+  return ['tool','is-primary'];
+}
+function saTone(status){
+  if(status==='Checked Out'||status==='Check Out')return 'warning';
+  if(status==='Needs Repair'||status==='Retired'||status==='Needs Reorder')return 'error';
+  if(status==='Unknown')return 'primary';
+  return 'success';
+}
+function saChip(text,tone){return '<span class="sa-chip is-'+tone+'">'+assetHtml(text)+'</span>';}
+function saShortDate(d){return d?new Date(d+'T12:00:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}):'—';}
+function saAssetRows(items){
+  var mgr=assetCanManageAssignments();
+  return '<div class="m-table-wrap"><table class="m-table sa-table"><thead><tr><th>Asset</th><th>Assigned to</th><th>Updated</th><th>Condition</th><th>Status</th><th class="m-actions-col">Actions</th></tr></thead><tbody>'+items.map(function(item){
+    var ic=saCatIcon(item.category), tag=assetHtml(item.tag);
+    var hist=item.history.slice(-6).reverse().map(function(h){
+      return '<li><strong>'+assetHtml(h.type||'Update')+'</strong> <span>'+assetHtml(saShortDate(h.date))+(h.employee?' · '+assetHtml(h.employee):'')+(h.createdBy?' · by '+assetHtml(h.createdBy):'')+'</span></li>';
+    }).join('');
+    return '<tr class="sa-row" data-tag="'+tag+'"><td><div class="sa-prod"><span class="sa-avatar '+ic[1]+'">'+saIcon(ic[0],24)+'</span><div><strong>'+assetHtml(item.asset||'Unnamed Asset')+'</strong><span>'+tag+' · '+assetHtml(item.category||'Other')+'</span></div></div></td>'
+      +'<td>'+(item.employee?'<span class="sa-person"><span class="m-avatar">'+assetHtml(String(item.employee).trim().charAt(0).toUpperCase())+'</span>'+assetHtml(item.employee)+'</span>':'<span class="m-muted">—</span>')+'</td>'
+      +'<td class="sa-nowrap">'+assetHtml(saShortDate(item.lastDate))+'</td>'
+      +'<td>'+assetHtml(item.condition||'—')+'</td>'
+      +'<td>'+saChip(item.status||'Unknown',saTone(item.status))+'</td>'
+      +'<td class="m-actions-col"><button type="button" class="m-icon-btn sa-menu-btn" aria-label="Actions for '+tag+'" aria-haspopup="menu" onclick="saOpenRowMenu(event,&quot;'+tag+'&quot;,'+(mgr?1:0)+')">'+saIcon('menu-dots',20)+'</button></td></tr>'
+      +'<tr class="sa-detail" data-detail-for="'+tag+'" hidden><td colspan="6"><div class="sa-detail-grid"><div>'
+        +(item.notes?'<p class="m-muted">'+assetHtml(item.notes)+'</p>':'')+assetMaintenanceHtml(item)+assetFileLinks(item.files)+'</div>'
+        +'<div><div class="sa-detail-title">Assignment / audit history</div><ul class="sa-history">'+hist+'</ul></div></div></td></tr>';
+  }).join('')+'</tbody></table></div>';
+}
+function saCloseRowMenu(){var m=document.getElementById('sa-row-menu');if(m)m.hidden=true;}
+function saOpenRowMenu(ev,tag,mgr){
+  ev.stopPropagation();
+  var m=document.getElementById('sa-row-menu');
+  if(!m){m=document.createElement('div');m.id='sa-row-menu';m.className='sa-menu';m.setAttribute('role','menu');document.body.appendChild(m);
+    document.addEventListener('click',saCloseRowMenu);window.addEventListener('scroll',saCloseRowMenu,true);window.addEventListener('resize',saCloseRowMenu);}
+  var t=assetHtml(tag), items=[];
+  if(mgr){items.push(['pen-new','Edit asset','assetOpenEditPanel(&quot;'+t+'&quot;)']);items.push(['user-plus','Assign to employee','assetOpenAssignPanel(&quot;'+t+'&quot;)']);}
+  items.push(['history','History and files','saToggleDetail(&quot;'+t+'&quot;)']);
+  items.push(['qr-code','QR code','assetShowQr(&quot;'+t+'&quot;)']);
+  m.innerHTML=items.map(function(i){return '<button type="button" role="menuitem" onclick="saCloseRowMenu();'+i[2]+'">'+saIcon(i[0],18)+'<span>'+i[1]+'</span></button>';}).join('');
+  m.hidden=false;
+  var r=ev.currentTarget.getBoundingClientRect(), w=m.offsetWidth, h=m.offsetHeight;
+  var top=r.bottom+4; if(top+h>window.innerHeight-8)top=Math.max(8,r.top-h-4);
+  m.style.top=top+'px'; m.style.left=Math.max(8,Math.min(window.innerWidth-w-8,r.right-w))+'px';
+}
+function saToggleDetail(tag){
+  document.querySelectorAll('.sa-detail').forEach(function(row){if(row.getAttribute('data-detail-for')===tag)row.hidden=!row.hidden;});
+}
+function saRenderInventorySummary(){
+  var el=document.getElementById('asset-inventory-summary'); if(!el)return;
+  var all=Object.values(assetBuildInventory());
+  var counts=all.reduce(function(a,i){a[i.status]=(a[i.status]||0)+1;return a;},{});
+  var cur=(document.getElementById('asset-status-filter')||{}).value||'';
+  var tiles=[['','Total assets',all.length,'tool','primary'],['Available','Available',counts['Available']||0,'check','success'],['Checked Out','Checked out',counts['Checked Out']||0,'user','warning'],['Needs Repair','Needs repair',counts['Needs Repair']||0,'alert-triangle','error']];
+  el.innerHTML=tiles.map(function(t){return '<button type="button" class="sa-tile is-'+t[4]+(cur===t[0]?' is-active':'')+'" onclick="saFilterStatus(&quot;'+t[0]+'&quot;)"><span class="sa-tile-ic">'+saIcon(t[3],22)+'</span><span class="sa-tile-txt"><strong>'+t[2]+'</strong><span>'+t[1]+'</span></span></button>';}).join('');
+}
+function saFilterStatus(v){var s=document.getElementById('asset-status-filter');if(s){s.value=v;assetRenderInventory();}}
+function saPopulateTags(){
+  var dl=document.getElementById('sa-tag-options'); if(!dl)return;
+  dl.innerHTML=Object.values(assetBuildInventory()).sort(function(a,b){return a.tag.localeCompare(b.tag);}).map(function(i){return '<option value="'+assetHtml(i.tag)+'">'+assetHtml((i.asset||'')+(i.status?' · '+i.status:''))+'</option>';}).join('');
+}
+function saUpdateDots(){
+  document.querySelectorAll('[data-sa-dot-for]').forEach(function(dot){
+    var sel=document.getElementById(dot.getAttribute('data-sa-dot-for')); if(!sel)return;
+    var v=sel.value||'', tone=/repair|damaged|missing|poor|retired/i.test(v)?'error':/checked out|fair/i.test(v)?'warning':'success';
+    dot.className='sa-dot is-'+tone;
+  });
+}
+document.addEventListener('DOMContentLoaded',function(){
+  saFillIcons(document.getElementById('assets'));
+  ['a-cond-out','a-cond-in','a-new-status'].forEach(function(id){var el=document.getElementById(id);if(el)el.addEventListener('change',saUpdateDots);});
+  saUpdateDots();
+  var tagOut=document.getElementById('a-tag-out');
+  if(tagOut)tagOut.addEventListener('change',function(){
+    var item=assetBuildInventory()[tagOut.value.trim().toUpperCase()], eq=document.getElementById('a-equip-out');
+    if(item&&eq&&!eq.value)eq.value=item.asset||'';
+  });
+  // Opening Assets from the sidebar starts the live data, as the old home tile did.
+  var hook=setInterval(function(){
+    if(typeof window.goTo==='function'&&!window.goTo.__saScreens){
+      var prior=window.goTo;
+      window.goTo=function(id){var r=prior.apply(this,arguments);
+        if(id==='assets')setTimeout(function(){assetStartLive();assetPrefillUser();},60);
+        if(id==='pwlog'&&typeof pwRender==='function')setTimeout(pwRender,60);
+        return r;};
+      for(var k in prior)if(prior.hasOwnProperty(k))window.goTo[k]=prior[k];
+      window.goTo.__saScreens=true; clearInterval(hook);
+    }
+  },100);
+});
+
 // Start live sync automatically when Asset Tracker opens.
 document.addEventListener('DOMContentLoaded',function(){
   assetPrefillUser();
@@ -1176,8 +1275,28 @@ function hh51FetchJsonCached(key,url,ttl){
   return hh51DashPending[key];
 }
 function hh51ResetDashCache(){hh51DashCache.annTs=0;hh51DashCache.inspectionsTs=0;hh51DashCache.assetLogTs=0;}
+// Admin Panel lists (Currently Checked Out, Needs Attention, Recent Asset Activity) follow hub_asset_events live.
+// One subscription at a time; it stops itself once the Admin Panel is no longer the open screen.
+var hhAdminAssetLive=null, hhAdminAssetTimer=null;
+function hhAdminScreenOpen(){var a=document.getElementById('admin');return !!(a&&a.classList.contains('active'));}
+function hhAdminStopAssetLive(){clearTimeout(hhAdminAssetTimer);if(hhAdminAssetLive){try{hhAdminAssetLive();}catch(e){}hhAdminAssetLive=null;}}
+function hhAdminStartAssetLive(){
+  if(hhAdminAssetLive||!window.HubDB||!window.authUser)return;
+  hhAdminAssetLive=HubDB.subscribe('hub_asset_events',function(){
+    clearTimeout(hhAdminAssetTimer);
+    hhAdminAssetTimer=setTimeout(function(){
+      if(!hhAdminScreenOpen()){hhAdminStopAssetLive();return;}
+      try{hh51DashCache.assetLogTs=0;}catch(e){}
+      // The Assets screen's own live stream (if running) already reloads the log and re-renders this panel.
+      if(typeof assetLiveStream!=='undefined'&&assetLiveStream)return;
+      assetRender();
+    },300);
+  });
+}
+try{window.hhAdminStopAssetLive=hhAdminStopAssetLive;}catch(e){}
 async function adminDashboardLoad(){
   if(!document.getElementById('admin-dashboard-section'))return;
+  if(hhAdminScreenOpen())hhAdminStartAssetLive();
   try{
     if(!assetLatestData){await assetRender();}
     var inventory=Object.values(assetBuildInventory());
@@ -1377,54 +1496,33 @@ document.addEventListener('click',function(e){
 
 // Hero Hub v76 - Mobile bottom navigation badges.
 // Uses values already loaded for dashboard cards; no additional Firebase reads.
-function hh76SetDockBadge(id,value){
-  var el=document.getElementById(id);
-  if(!el)return;
-  var n=Number(value)||0;
-  if(n>0){
-    el.textContent=n>99?'99+':String(n);
-    el.style.display='inline-flex';
-  }else{
-    el.style.display='none';
-  }
-}
-function hh76UpdateDockBadges(){
-  try{
-    var chat=0;
-    var chatBadge=document.getElementById('home-chat-badge');
-    if(chatBadge&&chatBadge.style.display!=='none')chat=parseInt(chatBadge.textContent,10)||0;
-    var alerts=parseInt((document.getElementById('hh-mobile-alerts')||{}).textContent||'0',10)||0;
-    var pto=parseInt((document.getElementById('hh-mobile-pto')||{}).textContent||'0',10)||0;
-    var assets=parseInt((document.getElementById('hh-mobile-assets-out')||{}).textContent||'0',10)||0;
-    var actions=parseInt((document.getElementById('home-action-count')||{}).textContent||'0',10)||0;
-    var equipment=parseInt((document.getElementById('home-equipment-count')||{}).textContent||'0',10)||0;
-    hh76SetDockBadge('dock-chat-badge',chat+alerts);
-    hh76SetDockBadge('dock-operations-badge',pto+assets+equipment);
-    hh76SetDockBadge('dock-admin-badge',actions);
-  }catch(e){}
-}
-
+// Unread Team Chat messages: a count on the menu's Team Chat item (and a dot on the phone menu button).
 function hubUpdateChatBadge(){
-  var badge=document.getElementById('home-chat-badge');
-  if(!badge||!window.tcMessages)return;
+  if(!window.tcMessages)return;
+  var me=(window.authUser&&window.authUser.username)||window.tcUser||'';
+  var root=document.getElementById('teamchat');
+  var onChat=!!(root&&root.classList.contains('active')&&document.visibilityState!=='hidden');
   var total=0;
-  var channels=window.TC_CHANNELS_REF||[];
-  channels.forEach(function(ch){
+  (window.TC_CHANNELS_REF||[]).forEach(function(ch){
     if(ch.isSettings)return;
+    if(onChat&&ch.id===window.tcCurrentChannel)return;
     var msgs=(window.tcMessages||{})[ch.id]||[];
     var last=(window.tcLastSeen||{})[ch.id]||0;
-    var user=window.tcUser||'';
-    total+=msgs.filter(function(m){return m.ts>last&&m.sender!==user;}).length;
+    total+=msgs.filter(function(m){return m.ts>last&&m.sender!==me&&!m.pending;}).length;
   });
-  if(total>0){
-    badge.textContent=total>99?'99+':total;
-    badge.style.display='flex';
-  } else {
-    badge.style.display='none';
-  }
-  if(typeof hh76UpdateDockBadges==='function')hh76UpdateDockBadges();
+  var label=total>99?'99+':String(total);
+  document.querySelectorAll('#hh-desktop-sidebar button[data-go="teamchat"]').forEach(function(btn){
+    var b=btn.querySelector('.m-nav-badge');
+    if(total&&!b){b=document.createElement('b');b.className='m-nav-badge';btn.appendChild(b);}
+    if(b){if(total)b.textContent=label;else b.remove();}
+    btn.setAttribute('aria-label','Team Chat'+(total?', '+total+' unread':''));
+  });
+  var mb=document.getElementById('m-menu-btn');
+  if(mb)mb.classList.toggle('has-unread',total>0);
+  var legacy=document.getElementById('home-chat-badge');
+  if(legacy){legacy.textContent=label;legacy.style.display=total?'flex':'none';}
 }
-setInterval(function(){hubUpdateChatBadge();if(typeof hh76UpdateDockBadges==='function')hh76UpdateDockBadges();},3000);
+setInterval(hubUpdateChatBadge,3000);
 
 // ── INIT ──
 tuCalc();
@@ -1444,15 +1542,24 @@ const today=new Date().toISOString().split('T')[0];
 let TC_NAMES=[];
 const TC_CHANNELS=[{id:'general',label:'General',icon:'💬'},{id:'jobs',label:'Jobs',icon:'🪟'},{id:'scheduling',label:'Scheduling',icon:'📅'},{id:'sales',label:'Sales',icon:'💰'},{id:'touchup',label:'Touch Up',icon:'🔧'},{id:'supplies',label:'Supplies',icon:'📦'},{id:'settings',label:'Settings',icon:'⚙️',isSettings:true}];
 const TC_EMOJIS=['👍','❤️','😂','🔥','✅','👀','💪','🙌'];
-const TC_COLORS=['#1e4a8a','#2e6dbf','#5b9bd5','#3a7dc9','#0d3b72','#1a5296','#4889c8','#2563a8','#0e6a5e','#7a3b8a'];
+const TC_COLORS=['#0074BA','#6A4BC4','#0B7A65','#9A5B00','#C9306A','#3F51B5','#00639F','#0E6E7A'];
 
 let tcUser='',tcChannel='general',tcMessages={},tcLastSeen={},tcOnline=[],tcPickerMsgId=null;
-let tcPollTimer=null,tcOnlineInterval=null;
+let tcPollTimer=null,tcOnlineInterval=null,tcDrafts={};
 // Expose for home badge
 window.tcMessages=tcMessages;
 window.tcLastSeen=tcLastSeen;
 window.TC_CHANNELS_REF=TC_CHANNELS;
+Object.defineProperty(window,'tcCurrentChannel',{get:function(){return tcChannel;},configurable:true});
 
+function tcEsc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+// Is the chat screen open and the page in front of the person? Only then do arriving messages count as read.
+function tcChatVisible(){var r=document.getElementById('teamchat');return !!(r&&r.classList.contains('active')&&document.visibilityState!=='hidden');}
+// Read markers survive a reload, per person, so the unread counts are real.
+function tcSeenKey(){return 'hh-chat-seen-'+(((window.authUser||{}).uid)||tcUser||'');}
+function tcSaveSeen(){try{localStorage.setItem(tcSeenKey(),JSON.stringify(tcLastSeen));}catch(e){}}
+function tcMarkRead(chId){if(!chId||chId==='settings')return;var msgs=tcMessages[chId]||[];var last=msgs.length?msgs[msgs.length-1].ts:0;tcLastSeen[chId]=Math.max(Date.now(),last);tcSaveSeen();}
+var tcNotified={};
 function tcColor(n){let h=0;for(var i=0;i<n.length;i++)h+=n.charCodeAt(i);return TC_COLORS[h%TC_COLORS.length];}
 function tcTheme(n){
   var key=String(n||'').trim().toLowerCase();
@@ -1508,12 +1615,12 @@ async function tcFetchChannel(chId){
   var merged=remoteMsgs.concat(localOnly).sort(function(a,b){return a.ts-b.ts;});
   tcMessages[chId]=merged;
   window.tcMessages=tcMessages;
-  if(chId===tcChannel){
-    var last=tcLastSeen[chId]||0;
-    remoteMsgs.filter(function(m){return m.ts>last&&m.sender!==tcUser&&m.text&&m.text.toLowerCase().indexOf('@'+tcUser.toLowerCase())>=0;})
-      .forEach(function(m){tcShowNotif(m.sender+' mentioned you in #'+chId,chId);});
-    tcRenderMessages();
-  }
+  var last=tcLastSeen[chId]||0;
+  var viewing=chId===tcChannel&&tcChatVisible();
+  remoteMsgs.filter(function(m){return m.ts>last&&!tcNotified[m.id]&&m.sender!==tcUser&&m.text&&m.text.toLowerCase().indexOf('@'+tcUser.toLowerCase())>=0;})
+    .forEach(function(m){tcNotified[m.id]=1;if(!viewing)tcShowNotif(m.sender+' mentioned you in #'+chId,chId,'Mention');});
+  if(viewing)tcMarkRead(chId);
+  if(chId===tcChannel)tcRenderMessages();
   tcRenderTabs();
   if(typeof hubUpdateChatBadge==='function')hubUpdateChatBadge();
 }
@@ -1539,6 +1646,7 @@ function tcStartPolling(){
     .on('broadcast',{event:'typing'},function(msg){
       var p=msg.payload||{};
       if(!p.name||p.name===tcUser)return;
+      if(p.channel&&p.channel!==tcChannel){delete tcTypingUsers[p.name];tcRenderTyping();return;}
       if(p.typing)tcTypingUsers[p.name]=Date.now();else delete tcTypingUsers[p.name];
       tcRenderTyping();
     })
@@ -1557,14 +1665,15 @@ function tcStopPolling(){
   if(tcPresenceChannel){try{tcPresenceChannel.untrack();}catch(e){}try{HubDB.client.removeChannel(tcPresenceChannel);}catch(e){}tcPresenceChannel=null;}
 }
 
-function tcShowNotif(text,chId){
+function tcShowNotif(text,chId,title){
   var tray=document.getElementById('tc-notif-tray');
   if(!tray)return;
   var div=document.createElement('div');
   div.className='tc-notif';
-  div.style.cssText='background:#0d2545;border:1px solid rgba(251,191,36,.4);border-radius:10px;padding:10px 14px;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.5)';
-  div.innerHTML='<div style="font-size:11px;color:#fbbf24;font-weight:700;margin-bottom:3px">🔔 Mention</div><div style="font-size:13px;color:#c8d8ea">'+text+'</div>';
-  div.onclick=function(){window._tcSetCh(chId);div.remove();};
+  var t=document.createElement('div');t.className='tc-notif-title';t.textContent=title||'Team Chat';
+  var b=document.createElement('div');b.className='tc-notif-body';b.textContent=text;
+  div.appendChild(t);div.appendChild(b);
+  div.onclick=function(){if(typeof window.goTo==='function'&&!tcChatVisible())window.goTo('teamchat');window._tcSetCh(chId);div.remove();};
   tray.appendChild(div);
   setTimeout(function(){div.remove();},5000);
 }
@@ -1581,7 +1690,7 @@ function tcRenderTabs(){
   TC_CHANNELS.forEach(function(ch){
     var msgs=tcMessages[ch.id]||[];
     var last=tcLastSeen[ch.id]||0;
-    var unread=ch.isSettings?0:(ch.id===tcChannel?0:msgs.filter(function(m){return m.ts>last&&m.sender!==tcUser;}).length);
+    var unread=ch.isSettings?0:((ch.id===tcChannel&&tcChatVisible())?0:msgs.filter(function(m){return m.ts>last&&m.sender!==tcUser;}).length);
     var d=document.createElement('div');
     d.className='tc-ch-opt'+(ch.id===tcChannel?' tc-opt-active':'');
     var badge=unread>0?'<span class="tc-tab-badge">'+unread+'</span>':'';
@@ -1608,8 +1717,14 @@ document.addEventListener('click',function(e){
   if(!e.target.closest('#tc-tabs'))tcCloseMenu();
 });
 window._tcSetCh=function(id){
+  var inpEl=document.getElementById('tc-input');
+  // Each channel keeps its own half-typed message, so a draft never goes to the wrong channel.
+  if(inpEl&&tcChannel!=='settings'){tcDrafts[tcChannel]=inpEl.value;}
+  if(tcChannel!==id&&tcChatVisible())tcMarkRead(tcChannel);
   tcChannel=id;
-  if(id!=='settings')tcLastSeen[id]=Date.now();
+  if(inpEl&&id!=='settings'){inpEl.value=tcDrafts[id]||'';if(window.tcInputChange)try{tcInputChange(inpEl);}catch(e){}}
+  tcTypingUsers={};tcRenderTyping();
+  if(id!=='settings'){tcMarkRead(id);tcQueueFetch(id);}
   tcRenderTabs();
   if(id==='settings'){
     tcRenderSettings();
@@ -1633,25 +1748,22 @@ function tcMentionHtml(text){
     .replace(/(@\w+)/g,function(m){
       var name=m.slice(1);
       var isMe=name.toLowerCase()===tcUser.toLowerCase();
-      return'<span style="color:'+(isMe?'#fbbf24':'#7ab3e0')+';font-weight:600;background:'+(isMe?'rgba(251,191,36,.15)':'rgba(91,155,213,.15)')+';border-radius:4px;padding:0 4px">'+m+'</span>';
+      return'<span class="tc-mention'+(isMe?' is-me':'')+'">'+m+'</span>';
     });
 }
 
+// "5 min ago", as the template's chat shows times.
+function tcAgo(ts){
+  var s=Math.max(0,Math.round((Date.now()-(ts||0))/1000));
+  if(s<60)return 'just now';
+  var m=Math.round(s/60); if(m<60)return m+(m===1?' minute':' minutes')+' ago';
+  var h=Math.round(m/60); if(h<24)return h+(h===1?' hour':' hours')+' ago';
+  var d=Math.round(h/24); return d+(d===1?' day':' days')+' ago';
+}
 function tcRenderMessages(){
   var msgs=tcMessages[tcChannel]||[];
   var box=document.getElementById('tc-messages');
   if(!box)return;
-  // Theme-aware values so chat renders correctly in light mode without
-  // fighting the large dark CSS layer. In light mode, bubbles get readable
-  // colors and the heavy dark shadows are softened.
-  var __tcLight = (document.documentElement.getAttribute('data-theme')||'light')==='light';
-  var __tcMeBg = __tcLight ? 'linear-gradient(135deg,#6b8ff5 0%,#5b9bd5 100%)' : null;
-  var __tcMeText = '#ffffff';
-  var __tcOtherBg = __tcLight ? '#ffffff' : null;
-  var __tcOtherText = __tcLight ? 'var(--text-primary)' : '#f4f5f8';
-  var __tcShadow = __tcLight ? '0 1px 2px rgba(11,28,53,.08),0 4px 14px rgba(11,28,53,.06)' : '0 0 0 1px rgba(255,255,255,.025),0 10px 28px rgba(0,0,0,.22)';
-  var __tcBorder = __tcLight ? 'rgba(11,28,53,.10)' : null;
-  var __tcTime = __tcLight ? 'var(--text-secondary)' : 'var(--text2)';
   // Make sure box is visible
   if(box.style.display==='none')box.style.display='block';
 
@@ -1659,7 +1771,7 @@ function tcRenderMessages(){
   // Polling fetches every few seconds. If messages have not changed, do not rebuild the DOM.
   // Theme is included so a light/dark switch always forces a fresh render
   // (otherwise stale dark-themed message DOM can persist after switching).
-  var renderSig=(__tcLight?'L|':'D|')+msgs.map(function(m){
+  var renderSig=msgs.map(function(m){
     var reactionSig='';
     if(m.reactions){
       reactionSig=Object.keys(m.reactions).sort().map(function(k){return k+':' + ((m.reactions[k]||[]).length);}).join(',');
@@ -1674,7 +1786,8 @@ function tcRenderMessages(){
   var atBottom=box.scrollHeight-box.scrollTop-box.clientHeight<100;
   if(!msgs.length){
     box.dataset.tcRenderSig=renderSig;
-    box.innerHTML='<div class="tc-empty-state"><div class="tc-empty-icon">💬</div><div class="tc-empty-title">Welcome to Team Chat</div><div class="tc-empty-copy">Start the conversation with your team.</div></div>';
+    if(window.hhPaintChatList)window.hhPaintChatList();
+    box.innerHTML='<div class="tc-empty-state"><div class="tc-empty-icon">'+(window.hhIcon?hhIcon('chat',32):'')+'</div><div class="tc-empty-title">No messages yet</div><div class="tc-empty-copy">Start the conversation with your team.</div></div>';
     return;
   }
   var html='';
@@ -1690,63 +1803,37 @@ function tcRenderMessages(){
     var mentioned=m.text&&m.text.toLowerCase().indexOf('@'+tcUser.toLowerCase())>=0;
     var reactions=m.reactions||{};
     var rkeys=Object.keys(reactions).filter(function(k){return (reactions[k]||[]).length>0;});
-    if(isMe){
-      html+='<div style="display:flex;flex-direction:column;align-items:flex-end;margin-top:'+(same?3:14)+'px;padding:0 8px 0 40px;background:transparent">';
-      var th=tcTheme(m.sender);
-      if(!same)html+='<span style="font-size:11px;color:'+(__tcLight?'var(--text-primary)':th.border)+';font-weight:600;margin-bottom:3px;background:transparent">'+m.sender+'</span>';
-      html+='<div style="position:relative;display:inline-block;max-width:100%;background:transparent">';
-      html+='<div class="tc-bubble" data-sender="'+m.sender+'" style="background:'+(__tcMeBg||th.bg)+';border:1.5px solid '+(mentioned?'rgba(251,191,36,.75)':(__tcBorder||th.border))+';border-radius:18px 18px 4px 18px;padding:10px 14px;font-size:15px;color:'+__tcMeText+';word-break:normal;overflow-wrap:break-word;white-space:pre-wrap;box-shadow:'+__tcShadow+';">'
-        +tcMentionHtml(m.text||'')+'</div>';
-      if(rkeys.length){
-        html+='<div style="position:absolute;bottom:-14px;left:4px;display:flex;gap:3px;z-index:2">';
-        rkeys.forEach(function(em){
-          var users=reactions[em]||[];
-          var iHave=users.indexOf(tcUser)>=0;
-          html+='<span class="tc-react-chip'+(iHave?' mine':'')+'" data-msgid="'+m.id+'" data-em="'+em+'" style="font-size:12px;padding:2px 6px">'+em+' <span style="font-size:10px;color:var(--text2);font-weight:600">'+users.length+'</span></span>';
-        });
-        html+='</div>';
-      }
-      html+='</div>';
-      html+='<div style="display:flex;align-items:center;gap:6px;margin-top:'+(rkeys.length?18:5)+'px;background:transparent">';
-      html+='<span class="tc-react-add" data-msgid="'+m.id+'" style="width:20px;height:20px;font-size:12px;line-height:20px;text-align:center">+</span>';
-      html+='<span style="font-size:10px;color:'+__tcTime+'">'+tcFmtTime(m.ts)+'</span>';
-      html+='</div>';
-      html+='</div>';
-    } else {
-      html+='<div style="display:flex;align-items:flex-start;gap:8px;margin-top:'+(same?3:14)+'px;padding:0 40px 0 4px;background:transparent">';
-      var th=tcTheme(m.sender);
-      html+='<div class="tc-avatar" data-sender="'+m.sender+'" style="width:32px;height:32px;font-size:11px;background:'+(same?'transparent':th.avatar)+';border:2px solid '+(same?'transparent':th.border)+';box-shadow:'+(same?'none':'0 0 0 4px '+(__tcLight?'rgba(11,28,53,.04)':th.bg))+';flex-shrink:0;margin-top:2px">'+(same?'':tcInit2(m.sender))+'</div>';
-      html+='<div style="flex:1;min-width:0;background:transparent">';
-      if(!same)html+='<span style="font-size:11px;color:'+(__tcLight?'var(--text-primary)':th.border)+';font-weight:600;display:block;margin-bottom:3px;background:transparent">'+m.sender+'</span>';
-      html+='<div style="position:relative;display:inline-block;max-width:100%;background:transparent">';
-      html+='<div class="tc-bubble" data-sender="'+m.sender+'" style="background:'+(mentioned?'rgba(251,191,36,.12)':(__tcOtherBg||th.bg))+';border:1.5px solid '+(mentioned?'rgba(251,191,36,.75)':(__tcBorder||th.border))+';border-radius:18px 18px 18px 4px;padding:10px 14px;font-size:15px;color:'+__tcOtherText+';box-shadow:'+__tcShadow+';word-break:normal;overflow-wrap:break-word;white-space:pre-wrap">'
-        +tcMentionHtml(m.text||'')+'</div>';
-      if(rkeys.length){
-        html+='<div style="position:absolute;bottom:-14px;right:4px;display:flex;gap:3px;z-index:2">';
-        rkeys.forEach(function(em){
-          var users=reactions[em]||[];
-          var iHave=users.indexOf(tcUser)>=0;
-          html+='<span class="tc-react-chip'+(iHave?' mine':'')+'" data-msgid="'+m.id+'" data-em="'+em+'" style="font-size:12px;padding:2px 6px">'+em+' <span style="font-size:10px;color:var(--text2);font-weight:600">'+users.length+'</span></span>';
-        });
-        html+='</div>';
-      }
-      html+='</div>';
-      html+='<div style="display:flex;align-items:center;gap:6px;margin-top:'+(rkeys.length?18:5)+'px;background:transparent">';
-      html+='<span class="tc-react-add" data-msgid="'+m.id+'" style="width:20px;height:20px;font-size:12px;line-height:20px;text-align:center">+</span>';
-      html+='<span style="font-size:10px;color:'+__tcTime+'">'+tcFmtTime(m.ts)+'</span>';
-      html+='</div>';
-      html+='</div></div>';
+    var chipsHtml='';
+    if(rkeys.length){
+      chipsHtml='<div class="tc-react-bar">';
+      rkeys.forEach(function(em){
+        var users=reactions[em]||[];
+        chipsHtml+='<span class="tc-react-chip'+(users.indexOf(tcUser)>=0?' mine':'')+'" data-msgid="'+tcEsc(m.id)+'" data-em="'+tcEsc(em)+'">'+tcEsc(em)+' <b>'+users.length+'</b></span>';
+      });
+      chipsHtml+='</div>';
     }
+    var ago=tcAgo(m.ts);
+    var caption='<small class="tc-sender">'+(isMe?'':tcEsc(m.sender)+', ')+ago+'</small>';
+    var actions='<div class="tc-meta"><span class="tc-react-add" data-msgid="'+tcEsc(m.id)+'" role="button" tabindex="0" aria-label="Add reaction">+</span><time>'+tcFmtTime(m.ts)+'</time></div>';
+    var bubble='<div class="tc-bubble'+(mentioned?' is-mention':'')+'"'+(isMe?' data-me="1"':'')+' data-sender="'+tcEsc(m.sender)+'">'+tcMentionHtml(m.text||'')+'</div>';
+    html+='<div class="tc-row'+(isMe?' is-me':'')+(same?' is-same':'')+'" data-msgid="'+tcEsc(m.id)+'">';
+    if(!isMe)html+='<div class="tc-avatar" data-sender="'+tcEsc(m.sender)+'" style="background:'+(same?'transparent':tcColor(m.sender||''))+'">'+(same?'':tcEsc(tcInit2(m.sender||'')))+'</div>';
+    html+='<div class="tc-col">'+(same?'':caption)+bubble+chipsHtml+actions+'</div></div>';
     prevSender=m.sender;prevTs=m.ts;
   });
   box.innerHTML=html;
   box.querySelectorAll('.tc-react-chip').forEach(function(el){
     el.onclick=function(e){e.stopPropagation();window._tcReact(el.dataset.msgid,el.dataset.em);};
   });
+  // Touch screens have no hover: tapping a bubble shows (or hides) its add-reaction button.
+  box.querySelectorAll('.tc-bubble').forEach(function(el){
+    el.onclick=function(){var row=el.closest('.tc-row');if(!row)return;var on=!row.classList.contains('show-react');box.querySelectorAll('.tc-row.show-react').forEach(function(r){r.classList.remove('show-react');});if(on)row.classList.add('show-react');};
+  });
   box.querySelectorAll('.tc-react-add').forEach(function(el){
     el.onclick=function(e){e.stopPropagation();window._tcOpenReactPicker(el.dataset.msgid,el);};
   });
   box.dataset.tcRenderSig=renderSig;
+  if(window.hhPaintChatList)window.hhPaintChatList();
 
   // Preserve user's scroll position during polling refreshes.
   // Only snap to bottom when the user was already near the bottom.
@@ -1907,7 +1994,7 @@ var tcTypingUsers={};
 
 function tcSetTyping(isTyping){
   if(!tcUser||!tcPresenceChannel)return;
-  try{tcPresenceChannel.send({type:'broadcast',event:'typing',payload:{name:tcUser,typing:!!isTyping}});}catch(e){}
+  try{tcPresenceChannel.send({type:'broadcast',event:'typing',payload:{name:tcUser,channel:tcChannel,typing:!!isTyping}});}catch(e){}
 }
 
 function tcRenderTyping(){
@@ -1924,6 +2011,8 @@ function tcRenderTyping(){
 }
 function tcFetchTyping(){tcRenderTyping();}
 
+var tcSendChain=Promise.resolve();
+// Messages are saved one after another, so a quick burst is stored in the order it was typed.
 window.tcSend=async function(){
   var inp=document.getElementById('tc-input');
   var text=(inp.value||'').trim();
@@ -1933,7 +2022,7 @@ window.tcSend=async function(){
   var mb=document.getElementById('tc-mention-box');
   if(mb)mb.style.display='none';
   var btn=document.getElementById('tc-send-btn');
-  if(btn){btn.style.background='var(--border)';btn.querySelectorAll('path').forEach(function(p){p.setAttribute('stroke','var(--grey)');});}
+  if(btn){btn.classList.remove('is-ready');btn.disabled=true;}
   var msgId=Date.now()+'-'+Math.random().toString(36).slice(2);
   var msg={id:msgId,sender:tcUser,text:text,ts:Date.now(),reactions:{},pending:true};
   // Add to local state immediately so it shows up right away
@@ -1947,13 +2036,16 @@ window.tcSend=async function(){
   if(inp&&inp.style.display==='none'){inp.style.display='-webkit-flex';inp.style.display='flex';}
   tcRenderMessages();
   var sentTo=tcChannel;
-  var res=await HubDB.client.from('hub_messages').insert({id:msgId,channel:sentTo,text:text.slice(0,4000)});
+  tcDrafts[sentTo]='';
+  var job=tcSendChain.then(function(){return HubDB.client.from('hub_messages').insert({id:msgId,channel:sentTo,text:text.slice(0,4000)});});
+  tcSendChain=job.catch(function(){});
+  var res;try{res=await job;}catch(err){res={error:err};}
   if(res.error){
     tcMessages[sentTo]=(tcMessages[sentTo]||[]).filter(function(m){return m.id!==msgId;});
     tcRenderMessages();
     inp=document.getElementById('tc-input');
     if(inp&&!inp.value)inp.value=text;
-    tcShowNotif('Message not sent: '+(res.error.message||'check your connection')+'. It is back in the box to try again.',sentTo);
+    tcShowNotif('Message not sent: '+(/row-level security/i.test(res.error.message||'')?'your account can\'t post right now. Ask a manager.':(res.error.message||'check your connection'))+'. It is back in the box to try again.',sentTo,'Not sent');
     return;
   }
   tcQueueFetch(sentTo);
@@ -1971,8 +2063,8 @@ window.tcInputChange=function(el){
   var btn=document.getElementById('tc-send-btn');
   var hasTxt=el.value.trim().length>0;
   if(btn){
-    btn.style.background=hasTxt?'var(--navy)':'var(--border)';
-    btn.querySelectorAll('path').forEach(function(p){p.setAttribute('stroke',hasTxt?'#fff':'var(--grey)');});
+    btn.classList.toggle('is-ready',hasTxt);
+    btn.disabled=!hasTxt;
   }
   var before=el.value.slice(0,el.selectionStart);
   var match=before.match(/@(\w*)$/);
@@ -1986,8 +2078,8 @@ window.tcInputChange=function(el){
       suggestions.forEach(function(n){
         var d=document.createElement('div');
         d.className='tc-mention-item';
-        d.innerHTML='<div class="tc-avatar" style="width:28px;height:28px;font-size:10px;background:'+tcColor(n)+'">'+tcInit2(n)+'</div>'
-          +'<span style="font-size:14px;font-weight:500;color:var(--text)">@'+n+'</span>';
+        d.innerHTML='<div class="tc-avatar is-sm" style="background:'+tcColor(n)+'">'+tcEsc(tcInit2(n))+'</div>'
+          +'<span>@'+tcEsc(n)+'</span>';
         d.onclick=function(){window._tcInsertMention(n);};
         mb.appendChild(d);
       });
@@ -1996,7 +2088,7 @@ window.tcInputChange=function(el){
   }
   if(mb)mb.style.display='none';
   // Typing indicator
-  if(tcUser){
+  if(tcUser&&hasTxt){
     tcSetTyping(true);
     clearTimeout(tcTypingTimer);
     tcTypingTimer=setTimeout(function(){tcSetTyping(false);},3000);
@@ -2032,7 +2124,7 @@ function tcRenderSettings(){
     TC_CHANNELS.filter(function(c){return!c.isSettings;}).forEach(function(ch){
       var d=document.createElement('div');
       d.style.cssText='display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border)';
-      d.innerHTML='<span style="font-size:18px">'+ch.icon+'</span><span style="font-size:14px;color:var(--text);font-weight:500">#'+ch.label+'</span>';
+      d.innerHTML='<span>'+ch.icon+'</span><span>#'+ch.label+'</span>';
       cl.appendChild(d);
     });
   }
@@ -2061,12 +2153,10 @@ function tcBuildLogin(){
 
 window._tcChipSel=function(n){
   document.querySelectorAll('[id^="tc-chip-"]').forEach(function(el){
-    el.style.background='var(--off)';
-    el.style.borderColor='var(--border2)';
-    el.style.color='var(--text2)';
+    el.classList.remove('is-on');
   });
   var el=document.getElementById('tc-chip-'+n);
-  if(el){el.style.background='var(--navy)';el.style.borderColor='var(--navy)';el.style.color='#fff';}
+  if(el){el.classList.add('is-on');}
   var ci=document.getElementById('tc-custom-input');
   if(ci)ci.style.display=n==='__custom__'?'block':'none';
   window._tcSelectedChip=n;
@@ -2081,7 +2171,9 @@ window.tcJoin=async function(){
   tcUser=name;
   try{localStorage.setItem('wh-chat-user',name);}catch(e){}
   try{TC_NAMES=(await HubDB.staff()).filter(function(x){return x.active;}).map(function(x){return x.display_name;});}catch(e){}
+  try{var saved=JSON.parse(localStorage.getItem(tcSeenKey())||'{}');Object.keys(saved).forEach(function(k){if(!tcLastSeen[k]||saved[k]>tcLastSeen[k])tcLastSeen[k]=saved[k];});}catch(e){}
   TC_CHANNELS.forEach(function(ch){if(!tcLastSeen[ch.id])tcLastSeen[ch.id]=Date.now();if(!tcMessages[ch.id])tcMessages[ch.id]=[];});
+  tcSaveSeen();
   tcStartPolling();
   await Promise.all(TC_CHANNELS.filter(function(ch){return !ch.isSettings;}).map(function(ch){return tcFetchChannel(ch.id);}));
   var login=document.getElementById('tc-login');
@@ -2103,16 +2195,14 @@ window.goTo=function(id){
     tcEl.style.display='flex';
     tcEl.style.height=window.innerHeight+'px';
     if(!tcUser||!tcDbChannel){tcJoin();}
-    else {tcRenderTabs();tcRenderMessages();}
-  } else {
-    tcStopPolling();
+    else {tcMarkRead(tcChannel);tcRenderTabs();tcRenderMessages();tcQueueFetch(tcChannel);}
   }
+  // Chat stays connected on other screens so new messages show as unread on the menu.
+  if(typeof hubUpdateChatBadge==='function')hubUpdateChatBadge();
 };
-var _origGoHome=goHome;
-window.goHome=function(){
-  _origGoHome();
-  tcStopPolling();
-};
+// Connect chat in the background as soon as someone signs in.
+window.hhChatBackground=function(){if(window.authUser&&(!tcUser||!tcDbChannel))tcJoin();};
+document.addEventListener('visibilitychange',function(){if(tcChatVisible()){tcMarkRead(tcChannel);tcRenderTabs();if(window.hhPaintChatList)window.hhPaintChatList();hubUpdateChatBadge();}});
 
 var _tcStyle=document.createElement('style');
 _tcStyle.textContent='#teamchat{display:none}#teamchat.active{display:flex!important}';
@@ -2255,15 +2345,38 @@ function hh23UpdateWeatherSnapshot(){
   hh23DashSet('hh-v23-weather-title',sum.length>32?sum.slice(0,32)+'…':sum);
 }
 
-function hh36WeatherIcon(code){
+function hh36WeatherIconName(code){
   code=Number(code);
-  if(code===0)return '☀';
-  if(code===1||code===2)return '🌤';
-  if(code===3||code===45||code===48)return '☁';
-  if((code>=51&&code<=67)||(code>=80&&code<=82))return '🌧';
-  if(code>=71&&code<=77)return '❄';
-  if(code>=95)return '⛈';
-  return '☁';
+  if(code===0)return 'w-clear';
+  if(code===1||code===2)return 'w-partly';
+  if(code===45||code===48)return 'w-fog';
+  if((code>=51&&code<=67)||(code>=80&&code<=82))return 'w-rain';
+  if((code>=71&&code<=77)||code===85||code===86)return 'w-snow';
+  if(code>=95)return 'w-storm';
+  return 'w-cloud';
+}
+// Weather icons are Solar SVGs (js/icons.js); returns markup, not text.
+function hh36WeatherIcon(code,size){
+  return (typeof window.hhIcon==='function')?window.hhIcon(hh36WeatherIconName(code),size||22):'';
+}
+// Clear or partly cloudy hours after dark show the moon instead of the sun.
+function hh36HourIcon(code,iso){
+  var h=new Date(iso).getHours(), n=Number(code);
+  if(window.hhIcon&&(h>=19||h<6)&&(n===0||n===1||n===2))return window.hhIcon('moon',20);
+  return hh36WeatherIcon(code,20);
+}
+function hh36Condition(code){
+  code=Number(code);
+  if(!isFinite(code))return 'Forecast';
+  if(code===0)return 'Clear';
+  if(code<=2)return 'Partly cloudy';
+  if(code===3)return 'Overcast';
+  if(code<=49)return 'Fog';
+  if(code<=59)return 'Drizzle';
+  if(code<=69)return 'Rain';
+  if(code<=79)return 'Snow';
+  if(code<=82)return 'Showers';
+  return 'Thunderstorms';
 }
 function hh36DayName(iso,idx){
   if(idx===0)return 'Today';
@@ -2289,10 +2402,8 @@ function hh36RenderForecast(payload){
   var temp=Math.round(Number(c.temperature_2m));
   var forecastLoc=hh36ForecastCityLabel(payload.locationLabel||'Durham, NC');
   hh23DashSet('hh-v36-forecast-location', forecastLoc);
-  hh23DashSet('hh-v36-forecast-source','Source: Open-Meteo live forecast. Uses the same location settings as Operations Weather: '+forecastLoc+'.');
-  hh23DashSet('hh-v36-forecast-temp', isFinite(temp)?temp+'°':'—°');
-  hh23DashSet('hh-v36-forecast-icon', hh36WeatherIcon(code));
-  hh23DashSet('hh-v36-forecast-condition', typeof wh541WeatherCode==='function'?wh541WeatherCode(code):'Live Forecast');
+  hh23DashSet('hh-v36-forecast-source','Source: Open-Meteo live forecast for '+forecastLoc+'. Tap any metric to see how Hero Hub calculated it.');
+  (function(el){if(el)el.innerHTML=hh36WeatherIcon(code,40);})(document.getElementById('hh-v36-forecast-icon'));
   var hi=daily.temperature_2m_max&&daily.temperature_2m_max.length?Math.round(Number(daily.temperature_2m_max[0])):NaN;
   var lo=daily.temperature_2m_min&&daily.temperature_2m_min.length?Math.round(Number(daily.temperature_2m_min[0])):NaN;
   hh23DashSet('hh-v36-forecast-range','H:'+(isFinite(hi)?hi:'—')+'° L:'+(isFinite(lo)?lo:'—')+'°');
@@ -2306,7 +2417,7 @@ function hh36RenderForecast(payload){
   if(hourlyEl){
     hourlyEl.innerHTML=(picks.length?picks:[0,1,2,3,4]).map(function(i){
       var tv=Math.round(Number(htemps[i]));
-      return '<div><b>'+hh23DashHtml(hh36HourLabel(hours[i]))+'</b><span>'+hh23DashHtml(hh36WeatherIcon(hcodes[i]||code))+'</span><strong>'+(isFinite(tv)?tv:'—')+'°</strong></div>';
+      return '<div><b>'+hh23DashHtml(hh36HourLabel(hours[i]))+'</b><span>'+hh36HourIcon(hcodes[i]!=null?hcodes[i]:code,hours[i])+'</span><strong>'+(isFinite(tv)?tv:'—')+'°</strong></div>';
     }).join('');
   }
   var days=daily.time||[], mins=daily.temperature_2m_min||[], maxs=daily.temperature_2m_max||[], dcodes=daily.weather_code||[];
@@ -2314,9 +2425,9 @@ function hh36RenderForecast(payload){
   if(dailyEl){
     dailyEl.innerHTML=(days.length?days.slice(0,5):[0,1,2,3,4]).map(function(day,idx){
       var mn=Math.round(Number(mins[idx])), mx=Math.round(Number(maxs[idx]));
-      var dayCode=dcodes[idx]||code;
-      var condition=(typeof wh541WeatherCode==='function'?wh541WeatherCode(dayCode):'Forecast');
-      return '<div class="hh-v38-day-card"><div class="hh-v38-day-main"><b>'+hh23DashHtml(hh36DayName(day,idx))+'</b><span>'+hh23DashHtml(hh36WeatherIcon(dayCode))+'</span><small>'+hh23DashHtml(condition)+'</small></div><div class="hh-v38-day-temps"><em>Low '+(isFinite(mn)?mn:'—')+'°</em><strong>High '+(isFinite(mx)?mx:'—')+'°</strong></div></div>';
+      var dayCode=(dcodes[idx]!=null?dcodes[idx]:code);
+      var condition=hh36Condition(dayCode);
+      return '<div class="hh-v38-day-card"><div class="hh-v38-day-main"><b>'+hh23DashHtml(hh36DayName(day,idx))+'</b><span>'+hh36WeatherIcon(dayCode,20)+'</span><small>'+hh23DashHtml(condition)+'</small></div><div class="hh-v38-day-temps"><em>Low '+(isFinite(mn)?mn:'—')+'°</em><strong>High '+(isFinite(mx)?mx:'—')+'°</strong></div></div>';
     }).join('');
   }
 }
@@ -2349,11 +2460,35 @@ function hh23RenderDashboardOps(ctx){
   var hf=document.getElementById('hh-v23-hero-feed');if(hf)hf.innerHTML=hero.length?hero.join(''):hh23DashItem('No recent activity','Announcements, recognition, and milestones will appear here','');
   var certs=hh23DashProfileCerts();
   var certCount=certs.filter(function(c){return c.days<=60;}).length;
-  hh23DashSet('hh-v23-kpi-pto',pendingPto);hh23DashSet('hh-v23-kpi-assets',needsRepair+inspectionNeedsReview);hh23DashSet('hh-v23-kpi-certs',certCount);
-  ['hh-v23-manager-kpis','hh-v23-cert-alerts'].forEach(function(id){var el=document.getElementById(id);if(el)el.style.display=isAdmin?'block':'none';});
+  hh23DashSet('hh-v23-kpi-certs',certCount);
+  var certCard=document.getElementById('hh-v23-cert-alerts');if(certCard)certCard.style.display=isAdmin?'block':'none';
   var cl=document.getElementById('hh-v23-cert-list');if(cl)cl.innerHTML=certs.length?certs.slice(0,5).map(function(c){return hh23DashItem(c.title,c.name+' · '+(c.days<0?Math.abs(c.days)+' days overdue':c.days+' days left')+' · '+c.date,c.days<0?'danger':'warn');}).join(''):hh23DashItem('No certification alerts','No expiring certifications found in employee profiles','good');
   hh23UpdateWeatherSnapshot();
 }
+// Manager overview is for managers and admins only (role from auth.js on <html data-role>). Returns whether it shows.
+function hhIsManagerRole(){
+  var role=String((document.documentElement.dataset&&document.documentElement.dataset.role)||(window.authUser&&window.authUser.role)||'').toLowerCase();
+  return role==='admin'||role==='manager';
+}
+function hhApplyManagerOverview(){
+  var show=hhIsManagerRole();
+  var card=document.getElementById('hh-manager-overview');
+  if(card){
+    card.style.display=show?'block':'none';
+  }
+  hhFillDashIcons();
+  return show;
+}
+// Dashboard markup marks its icons with data-hh-icon="name" (and optional data-hh-icon-size); fill them from hhIcon.
+function hhFillDashIcons(){
+  if(typeof window.hhIcon!=='function')return;
+  document.querySelectorAll('#home [data-hh-icon]').forEach(function(el){
+    if(el.querySelector('svg'))return;
+    var svg=window.hhIcon(el.getAttribute('data-hh-icon'),+(el.getAttribute('data-hh-icon-size')||20));
+    if(svg)el.innerHTML=svg;
+  });
+}
+try{window.hhFillDashIcons=hhFillDashIcons;window.hhIsManagerRole=hhIsManagerRole;window.hhApplyManagerOverview=hhApplyManagerOverview;}catch(e){}
 async function employeeDashboardLoad(){
   var now=Date.now();
   var todayKey=(typeof assetToday==='function')?assetToday():new Date().toISOString().split('T')[0];
@@ -2408,31 +2543,21 @@ async function employeeDashboardLoad(){
     // Hero Hub v74 mobile operations snapshot. Uses existing dashboard values only; no new Firebase reads.
     try{
       var hhMobileAlerts=(Number(urgent)||0)+(Number(ack)||0);
-      setText('hh-mobile-assets-out',checkedOut);
+      setText('m-wel-2',checkedOut);
       setText('hh-mobile-pto',pendingPto);
       setText('hh-mobile-alerts',hhMobileAlerts);
-      if(typeof hh76UpdateDockBadges==='function')hh76UpdateDockBadges();
     }catch(e){}
-    var adminCard=document.getElementById('admin-summary-card');
     var dashUser = userForDash || (typeof hhStableCurrentUser==='function' ? hhStableCurrentUser() : null) || window.currentUser || window.authUser || (typeof authUser!=='undefined'?authUser:null);
-    if(adminCard)adminCard.style.display=(dashUser&&String(dashUser.role||'').toLowerCase()==='admin')?'block':'none';
-
-    var mcc=document.getElementById('manager-command-center');
     var isAdmin=!!(dashUser&&String(dashUser.role||'').toLowerCase()==='admin');
-    if(mcc)mcc.style.display=isAdmin?'block':'none';
-    if(isAdmin){
-      var totalTeam=(window.TEAM_MEMBERS&&Array.isArray(window.TEAM_MEMBERS)?window.TEAM_MEMBERS.length:0);
-      var offToday=(tos&&typeof tos.offToday==='number')?tos.offToday:pendingPto;
-      var working=Math.max(0,totalTeam-offToday);
-      setText('mcc-staffing-coverage', totalTeam ? (working + ' / ' + totalTeam) : (working || '—'));
-      try{setText('hh-mobile-working', totalTeam ? (working + '/' + totalTeam) : (working || '—'));}catch(e){}
+    // Working today: one shared count (timeoff.js hhTeamToday) for the welcome card, the Team today ring and Manager overview.
+    if(typeof window.hhUpdateTeamToday==='function')window.hhUpdateTeamToday();
+    var isManagerView=hhApplyManagerOverview();
+    if(isManagerView){
       setText('mcc-unread-msgs', unread+ack);
-      var jobsAtRisk=(needsRepair>0?1:0)+(inspectionNeedsReview>0?1:0)+((window.hhLastOpsRiskScore||0)>=70?1:0);
-      setText('mcc-jobs-at-risk', jobsAtRisk);
+      setText('hh-mo-review-meta', inspectionNeedsReview>0?(inspectionNeedsReview+' inspection'+(inspectionNeedsReview===1?'':'s')+' to review'):'');
+      // Jobs at risk (high-risk coverage days) is filled in by hh54RenderManagerCommandCenter in timeoff.js.
       if(window.hh54RenderManagerCommandCenter)window.hh54RenderManagerCommandCenter();
       if(window.hh541LoadOperationsWeather)window.hh541LoadOperationsWeather(false);
-    } else {
-      try{setText('hh-mobile-working','—');}catch(e){}
     }
 
     var actions=[];
@@ -2446,11 +2571,9 @@ async function employeeDashboardLoad(){
     setText('hh-v34-action-count',actions.length);
     setText('hh-v34-action-meta',actions.length?actions.map(function(html){var m=String(html).match(/<strong>(.*?)<\/strong>/);return m?m[1]:'';}).filter(Boolean).slice(0,2).join(' · '):'No pending actions');
 
-    var managerActionCount=actions.length;
-    setText('home-action-count',managerActionCount);
-    setText('home-action-meta',managerActionCount>0?actions.map(function(html){var m=String(html).match(/<strong>(.*?)<\/strong>/);return m?m[1]:'';}).filter(Boolean).slice(0,2).join(' · '):'No manager actions');
-    setText('home-equipment-count',needsRepair);
-    setText('home-equipment-meta',needsRepair>0?(needsRepair+' asset'+(needsRepair===1?'':'s')+' marked needs repair'):'No equipment issues');
+    // Count on the Action Required card (was the Manager Action Center tile).
+    var ac=document.getElementById('home-action-count');
+    if(ac){ac.textContent=actions.length;ac.style.display=actions.length?'':'none';}
     var ms=hh572MilestoneSummary();
     setText('home-milestone-count',ms.count);
     setText('home-milestone-meta',ms.meta);
@@ -2466,7 +2589,7 @@ async function employeeDashboardLoad(){
     });
     soon.sort(function(a,b){return new Date(a.next)-new Date(b.next);});
     var ma=document.getElementById('maintenance-alerts');
-    if(ma)ma.innerHTML=soon.length?soon.slice(0,5).map(function(x){return item((x.overdue?'Overdue: ':'Due Soon: ')+x.tag,(x.asset?x.asset+' · ':'')+'Next service '+x.next,x.overdue?'danger':'warn');}).join(''):'🟢 No maintenance due';
+    if(ma)ma.innerHTML=soon.length?soon.slice(0,5).map(function(x){return item((x.overdue?'Overdue: ':'Due Soon: ')+x.tag,(x.asset?x.asset+' · ':'')+'Next service '+x.next,x.overdue?'danger':'warn');}).join(''):'<span class="m-ok-line">'+(window.hhIcon?hhIcon('check-circle',18):'')+'No maintenance due</span>';
     setText('hh-v34-maint-count',soon.length);
     setText('hh-v34-maint-meta',soon.length?soon.slice(0,2).map(function(x){return (x.overdue?'Overdue: ':'Due Soon: ')+(x.tag||'Asset');}).join(' · '):'No maintenance due');
 
@@ -2501,12 +2624,42 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(employeeDashb
 
 
 // Truck Inspection Module
-function truckSetStatus(txt,state){var el=document.getElementById('truck-sync-status');if(!el)return;var color=state==='error'?'var(--red)':state==='saving'?'var(--amber)':'var(--green)';el.innerHTML='<span class="hub-status-dot" style="background:'+color+';box-shadow:0 0 6px '+color+'"></span><span>'+assetHtml(txt)+'</span>';}
+function truckSetStatus(txt,state){var el=document.getElementById('truck-sync-status');if(!el)return;el.innerHTML='<span class="sync-dot'+(state==='error'?' offline':state==='saving'?' loading':'')+'"></span><span>'+assetHtml(txt)+'</span>';}
 function truckInit(){
   var emp=document.getElementById('ti-employee'); if(emp&&!emp.value)emp.value=assetCurrentUserName();
   var d=document.getElementById('ti-date'); if(d&&!d.value)d.value=assetToday();
+  saFillIcons(document.getElementById('truckinspect'));
+  truckStep(0);
   truckLoadInspections();
 }
+// Stepper: truckStep(1) next, truckStep(-1) back, truckStep(0) redraw; truckStep('go',n) jumps.
+var truckCurrentStep=1, truckRows=[], truckFilter='';
+function truckStep(delta,n){
+  var next=delta==='go'?n:truckCurrentStep+(delta||0);
+  if(delta===1&&truckCurrentStep===1){
+    var employee=(document.getElementById('ti-employee').value||'').trim(), truck=(document.getElementById('ti-truck').value||'').trim();
+    if(!employee||!truck){alert('Please enter employee and truck.');return;}
+  }
+  truckCurrentStep=Math.max(1,Math.min(3,next));
+  var root=document.getElementById('ti-stepper'); if(!root)return;
+  root.setAttribute('data-step',truckCurrentStep);
+  root.querySelectorAll('[data-pane]').forEach(function(p){p.hidden=+p.getAttribute('data-pane')!==truckCurrentStep;});
+  root.querySelectorAll('[data-step-item]').forEach(function(li){
+    var i=+li.getAttribute('data-step-item');
+    li.classList.toggle('is-current',i===truckCurrentStep); li.classList.toggle('is-done',i<truckCurrentStep);
+    li.querySelector('.sa-step-av').innerHTML=i<truckCurrentStep?'&#10003;':String(i);
+  });
+  document.getElementById('ti-prev').disabled=truckCurrentStep===1;
+  document.getElementById('ti-next').hidden=truckCurrentStep===3;
+  document.getElementById('ti-submit').hidden=truckCurrentStep!==3;
+  if(truckCurrentStep===3){
+    var n=document.querySelectorAll('.ti-check:checked').length, t=document.querySelectorAll('.ti-check').length;
+    var rv=document.getElementById('ti-review');
+    if(rv)rv.innerHTML='<div><span>Truck</span><strong>'+assetHtml(document.getElementById('ti-truck').value||'—')+'</strong></div><div><span>Employee</span><strong>'+assetHtml(document.getElementById('ti-employee').value||'—')+'</strong></div><div><span>Date</span><strong>'+assetHtml(document.getElementById('ti-date').value||assetToday())+'</strong></div><div><span>Checklist</span><strong>'+n+'/'+t+' checked</strong></div>';
+  }
+}
+function truckCheckAll(){var all=document.querySelectorAll('.ti-check'),on=Array.from(all).every(function(c){return c.checked;});all.forEach(function(c){c.checked=!on;});}
+function truckNewInspection(){truckStep('go',1);var el=document.getElementById('ti-stepper');if(el&&el.scrollIntoView)el.scrollIntoView({behavior:'smooth',block:'start'});}
 async function truckSubmitInspection(){
   var employee=(document.getElementById('ti-employee').value||'').trim();
   var truck=(document.getElementById('ti-truck').value||'').trim();
@@ -2514,17 +2667,45 @@ async function truckSubmitInspection(){
   var odo=(document.getElementById('ti-odo').value||'').trim();
   var notes=(document.getElementById('ti-notes').value||'').trim();
   var checks=Array.from(document.querySelectorAll('.ti-check')).filter(function(c){return c.checked;}).map(function(c){return c.value;});
-  if(!employee||!truck){alert('Please enter employee and truck.');return;}
+  if(!employee||!truck){alert('Please enter employee and truck.');truckStep('go',1);return;}
   var id=Date.now()+'-'+Math.random().toString(36).slice(2);
   var payload={id:id,employee:employee,truck:truck,date:date,odometer:odo,checks:checks,notes:notes,status:notes?'Needs Review':'Complete',ts:Date.now(),createdBy:assetCurrentUserName()};
+  var btn=document.getElementById('ti-submit'); if(btn){btn.disabled=true;btn.textContent='Saving…';}
   truckSetStatus('Saving inspection...','saving');
-  try{await HubDB.put('hub_truck_inspections',id,payload);hh51DashCache.inspectionsTs=0;document.querySelectorAll('.ti-check').forEach(function(c){c.checked=false;});document.getElementById('ti-notes').value='';document.getElementById('ti-odo').value='';pwShowToast('✓ Inspection submitted','green');truckSetStatus('Inspection saved','ok');truckLoadInspections();}
+  try{await HubDB.put('hub_truck_inspections',id,payload);hh51DashCache.inspectionsTs=0;document.querySelectorAll('.ti-check').forEach(function(c){c.checked=false;});document.getElementById('ti-notes').value='';document.getElementById('ti-odo').value='';pwShowToast('✓ Inspection submitted','green');truckSetStatus('Inspection saved','ok');truckStep('go',1);truckLoadInspections();}
   catch(e){truckSetStatus('Inspection save failed','error');alert('Could not save inspection: '+e.message);}
+  finally{if(btn){btn.disabled=false;btn.textContent='Submit Inspection';}}
 }
 async function truckLoadInspections(){
-  var el=document.getElementById('truck-inspection-list'); if(!el)return; el.innerHTML='Loading…';
-  try{var data=await HubDB.getMap('hub_truck_inspections');var rows=Object.values(data).sort(function(a,b){return (b.ts||0)-(a.ts||0);}).slice(0,20);el.innerHTML=rows.length?rows.map(function(x){return '<div class="admin-mini-row"><strong>'+assetHtml(x.truck)+' · '+assetHtml(x.date)+'</strong><span>'+assetHtml(x.employee||'')+' · '+(x.checks||[]).length+'/7 checked'+(x.notes?' · '+assetHtml(x.notes):'')+'</span></div>';}).join(''):'<div class="empty-state" style="padding:16px">No inspections yet.</div>';truckSetStatus('Inspection log loaded','ok');}
-  catch(e){el.innerHTML='<div style="color:var(--red)">Could not load inspections.</div>';truckSetStatus('Inspection log disconnected','error');}
+  var el=document.getElementById('truck-inspection-list'); if(!el)return; if(!truckRows.length)el.innerHTML='<div class="m-empty">Loading…</div>';
+  try{var data=await HubDB.getMap('hub_truck_inspections');truckRows=Object.values(data).sort(function(a,b){return (b.ts||0)-(a.ts||0);});truckRenderInspections();truckSetStatus('Inspection log loaded','ok');}
+  catch(e){el.innerHTML='<div class="m-error-text">Could not load inspections.</div>';truckSetStatus('Inspection log disconnected','error');}
+}
+function truckSetFilter(f){truckFilter=f;truckRenderInspections();}
+function truckRenderInspections(){
+  var el=document.getElementById('truck-inspection-list'); if(!el)return;
+  var today=assetToday(), all=truckRows;
+  var passed=all.filter(function(x){return x.status!=='Needs Review';}).length, review=all.length-passed, todayN=all.filter(function(x){return x.date===today;}).length;
+  var sum=document.getElementById('truck-summary');
+  if(sum)sum.innerHTML=[['','Total inspections',all.length,'clipboard-check','primary'],['passed','Passed',passed,'check','success'],['review','Needs review',review,'alert-triangle','warning'],['today','Today',todayN,'calendar-event','secondary']].map(function(t){
+    return '<button type="button" class="sa-tile is-'+t[4]+(truckFilter===t[0]?' is-active':'')+'" onclick="truckSetFilter(&quot;'+t[0]+'&quot;)"><span class="sa-tile-ic">'+saIcon(t[3],22)+'</span><span class="sa-tile-txt"><strong>'+t[2]+'</strong><span>'+t[1]+'</span></span></button>';
+  }).join('');
+  var needle=assetNormalize((document.getElementById('truck-search')||{}).value);
+  var rows=all.filter(function(x){
+    if(truckFilter==='passed'&&x.status==='Needs Review')return false;
+    if(truckFilter==='review'&&x.status!=='Needs Review')return false;
+    if(truckFilter==='today'&&x.date!==today)return false;
+    return !needle||[x.truck,x.employee,x.notes,x.date,x.status,x.odometer].join(' ').toLowerCase().indexOf(needle)>=0;
+  }).slice(0,50);
+  var total=document.querySelectorAll('.ti-check').length||7;
+  el.innerHTML=rows.length?'<div class="m-table-wrap"><table class="m-table sa-table"><thead><tr><th>Truck</th><th>Employee</th><th>Checklist</th><th>Status</th><th>Date</th></tr></thead><tbody>'+rows.map(function(x){
+    var n=(x.checks||[]).length, review=x.status==='Needs Review';
+    return '<tr><td><div class="sa-prod is-sm"><span class="sa-avatar">'+saIcon('truck',20)+'</span><div><strong>'+assetHtml(x.truck)+'</strong><span class="sa-trunc">'+assetHtml(x.notes||(x.odometer?'Odometer / hours: '+x.odometer:'No issues noted'))+'</span></div></div></td>'
+      +'<td><span class="sa-person"><span class="m-avatar">'+assetHtml(String(x.employee||'?').trim().charAt(0).toUpperCase())+'</span>'+assetHtml(x.employee||'—')+'</span></td>'
+      +'<td>'+saChip(n+'/'+total+' checked',n>=total?'success':'warning')+'</td>'
+      +'<td>'+saChip(review?'Needs Review':'Complete',review?'warning':'success')+'</td>'
+      +'<td class="sa-nowrap">'+assetHtml(saShortDate(x.date))+'</td></tr>';
+  }).join('')+'</tbody></table></div>':'<div class="m-empty"><strong>No inspections found</strong><span>'+(all.length?'Try another search or card.':'Submit the first inspection above.')+'</span></div>';
 }
 
 
@@ -2546,7 +2727,7 @@ function hh50ShowLogin(){
   });
   var login=document.getElementById('login');
   if(login){
-    login.style.display='block';
+    login.style.display='';
     login.classList.add('active');
   }
 }
@@ -2556,7 +2737,6 @@ function hh50ShowHub(){
   document.body.classList.remove('hub-needs-login');
   // Build desktop sidebar immediately now that auth is confirmed
   if(typeof ensureDesktopShell==='function') ensureDesktopShell();
-  if(typeof hhInjectThemeToggles==='function') setTimeout(hhInjectThemeToggles, 50);
   var login=document.getElementById('login');
   if(login){
     login.classList.remove('active');
@@ -2564,9 +2744,8 @@ function hh50ShowHub(){
   }
   if(typeof hubGreeting==='function')hubGreeting();
   if(typeof hubApplyRoleTabs==='function')hubApplyRoleTabs();
-  if(typeof hubForceDockIcons==='function')hubForceDockIcons();
   if(typeof hubSwitchTab==='function'){
-    hubSwitchTab(localStorage.getItem('wh-hub-tab') || 'home');
+    hubSwitchTab('home');
   }else{
     var home=document.getElementById('home');
     if(home){
@@ -2593,56 +2772,11 @@ document.addEventListener('DOMContentLoaded',function(){
 });
 
 
-function hubForceDockIcons(){
-  var icons={home:'⌂',chat:'✉',tools:'✦',operations:'▣',admin:'⚙'};
-  Object.keys(icons).forEach(function(tab){
-    var btn=document.querySelector('#hub-bottom-tabs button[data-hub-tab="'+tab+'"]');
-    if(!btn)return;
-    var span=btn.querySelector('span');
-    if(!span){span=document.createElement('span');btn.insertBefore(span,btn.firstChild);}
-    span.className='dock-icon';
-    span.textContent=icons[tab];
-  });
-}
-
-
 // ── HERO HUB 5.0 TEAM CHAT LAYOUT ──
 (function(){
   function applyTeamChatLayout(){
     var root=document.getElementById('teamchat');
     if(!root)return;
-    var box=document.getElementById('tc-messages');
-    if(box){
-      box.style.setProperty('padding-bottom','calc(230px + env(safe-area-inset-bottom, 0px))','important');
-      box.style.setProperty('overflow-y','auto','important');
-      box.style.setProperty('-webkit-overflow-scrolling','touch','important');
-      box.style.setProperty('scroll-behavior','auto','important');
-    }
-    var input=document.getElementById('tc-inputbar');
-    if(input){
-      // Position the chat composer within the content lane so it doesn't extend
-      // beneath the dock. Use CSS variables for the left and right margins.
-      input.style.setProperty('position','fixed','important');
-      input.style.setProperty('left','var(--hh-page-left)','important');
-      input.style.setProperty('right','var(--hh-page-right)','important');
-      input.style.setProperty('bottom','calc(104px + env(safe-area-inset-bottom, 0px))','important');
-      input.style.setProperty('z-index','1200','important');
-      // Compute a background based on the current theme. For light mode,
-      // hhGetBgColor() returns an empty string, so fall back to the off surface.
-      var __hh_bg = (typeof hhGetBgColor === 'function' ? hhGetBgColor() : '') || '';
-      var bg = __hh_bg || 'var(--off)';
-      input.style.setProperty('background', bg, 'important');
-      input.style.setProperty('background-color', bg, 'important');
-      // Determine border color from the theme attribute on <html>.
-      var mode = (document.documentElement && document.documentElement.getAttribute('data-theme')) || '';
-      if(mode === 'light'){
-        input.style.setProperty('border-top','1px solid var(--border)','important');
-      }else{
-        input.style.setProperty('border-top','1px solid rgba(255,255,255,.10)','important');
-      }
-      input.style.setProperty('padding','10px 16px','important');
-      input.style.setProperty('box-sizing','border-box','important');
-    }
     var user=(typeof hh50GetUser==='function'?hh50GetUser():null) || window.currentUser || window.authUser || (typeof authUser!=='undefined'?authUser:null);
     var name=(user&&(user.username||user.name))||localStorage.getItem('username')||localStorage.getItem('wh-chat-user')||'';
     if(name){
@@ -2724,6 +2858,7 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(faceIdKillPer
     if(code<=99)return 'Thunderstorms';
     return 'Live weather';
   }
+  try{window.wh541WeatherCode=wh541WeatherCode;}catch(e){} // the forecast rows name each day's weather too
   function wh541RiskScore(rain,wind,gust,code,temp){
     var storm=Number(code)>=95;
     var steadyRain=(Number(code)>=61&&Number(code)<=69)||Number(code)===80||Number(code)===81||Number(code)===82;
@@ -3069,8 +3204,21 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(faceIdKillPer
     var loc=(document.getElementById('emp-profile-location')||{}).value||'';
     document.querySelectorAll('.emp-admin-only').forEach(function(el){el.style.display=isAdmin()?'':'none';});
     var rows=(window.empProfileData||[]).filter(function(x){var blob=[x.name,x.role,x.location,x.phone,x.email,x.notes].join(' ').toLowerCase();var locOk=!loc||x.location===loc||x.location==='Both'||!x.location;return (!q||blob.indexOf(q)>-1)&&locOk;});
-    if(!rows.length){grid.innerHTML='<div class="emp-empty"><strong>No employee profiles found.</strong><br>Tap Add Employee to create your first profile.</div>';return;}
-    grid.innerHTML=rows.map(function(x){return '<div class="emp-card"><div class="emp-card-head"><div class="emp-avatar">'+esc(initials(x.name))+'</div><div><div class="emp-name">'+esc(x.name||'Unnamed')+'</div><div class="emp-role">'+esc(x.role||'Team Member')+'</div></div></div><div class="emp-badges"><span class="emp-badge">'+esc(x.location||'Location TBD')+'</span>'+(x.hireDate?'<span class="emp-badge">Hire: '+esc(x.hireDate)+'</span>':'')+'</div><div class="emp-info">'+(x.phone?'<div><strong>Phone:</strong> '+esc(x.phone)+'</div>':'')+(x.email?'<div><strong>Email:</strong> '+esc(x.email)+'</div>':'')+(x.emergencyName||x.emergencyPhone?'<div><strong>Emergency:</strong> '+esc([x.emergencyName,x.emergencyPhone].filter(Boolean).join(' · '))+'</div>':'')+(x.notes?'<div><strong>Notes:</strong> '+esc(x.notes)+'</div>':'<div><strong>Notes:</strong> No profile notes yet.</div>')+'</div>'+(isAdmin()?'<div class="emp-card-actions"><button class="btn-secondary" onclick="empProfileEdit(\''+esc(x.id)+'\')">Edit</button><button class="btn-secondary" onclick="empProfileDelete(\''+esc(x.id)+'\')">Delete</button></div>':'')+'</div>';}).join('');
+    if(!rows.length){grid.innerHTML='<div class="m-empty"><strong>No employee profiles yet</strong><span>'+(isAdmin()?'Choose Add Profile to create the first one.':'Profiles your manager adds will show here.')+'</span></div>';return;}
+    var roleTone=function(r){r=String(r||'').toLowerCase();return /manager|admin|owner/.test(r)?'pill-violet':/sales/.test(r)?'pill-amber':/field|tech/.test(r)?'pill-green':'';};
+    var admin=isAdmin(), ic=function(n){return window.hhIcon?window.hhIcon(n,18):'';};
+    grid.innerHTML='<table class="m-table"><thead><tr><th>Employee</th><th>Phone</th><th>Hire date</th><th>Location</th><th>Role</th>'+(admin?'<th class="m-actions-col">Actions</th>':'')+'</tr></thead><tbody>'+rows.map(function(x){
+      var extra=[];
+      if(x.emergencyName||x.emergencyPhone)extra.push('<div><strong>Emergency:</strong> '+esc([x.emergencyName,x.emergencyPhone].filter(Boolean).join(' · '))+'</div>');
+      if(x.birthday)extra.push('<div><strong>Birthday:</strong> '+esc(x.birthday)+'</div>');
+      extra.push('<div><strong>Notes:</strong> '+esc(x.notes||'No profile notes yet.')+'</div>');
+      return '<tr class="emp-row" tabindex="0" aria-expanded="false" onclick="this.classList.toggle(\'is-open\');this.setAttribute(\'aria-expanded\',this.classList.contains(\'is-open\'))" onkeydown="if(event.key===\'Enter\')this.click()">'
+        +'<td><div class="m-user-cell"><span class="m-avatar">'+esc(initials(x.name))+'</span><div><strong>'+esc(x.name||'Unnamed')+'</strong><span>'+esc(x.email||'No email')+'</span></div></div></td>'
+        +'<td>'+esc(x.phone||'—')+'</td><td>'+esc(x.hireDate||'—')+'</td><td>'+esc(x.location||'—')+'</td>'
+        +'<td><span class="pill '+roleTone(x.role)+'">'+esc(x.role||'Team member')+'</span></td>'
+        +(admin?'<td class="m-actions-col"><button class="m-icon-btn" aria-label="Edit '+esc(x.name)+'" onclick="event.stopPropagation();empProfileEdit(\''+esc(x.id)+'\')">'+ic('edit')+'</button><button class="m-icon-btn is-danger" aria-label="Delete '+esc(x.name)+'" onclick="event.stopPropagation();empProfileDelete(\''+esc(x.id)+'\')">'+ic('trash')+'</button></td>':'')
+        +'</tr><tr class="emp-detail"><td colspan="'+(admin?6:5)+'"><div class="emp-info">'+extra.join('')+'</div></td></tr>';
+    }).join('')+'</tbody></table>';
   };
   function empProfilePromoteModal(){var m=document.getElementById('emp-profile-editor-modal');if(m&&m.parentNode!==document.body){document.body.appendChild(m);}return m;}
   window.empProfileOpenEditor=function(){var m=empProfilePromoteModal();if(m)m.style.display='flex';document.body.classList.add('emp-profile-modal-open');var e=document.getElementById('emp-profile-editor');if(e)e.style.display='block';['id','name','role','hire','birthday','phone','email','emergency-name','emergency-phone','notes'].forEach(function(k){var el=document.getElementById('emp-profile-'+k);if(el)el.value='';});var loc=document.getElementById('emp-profile-loc');if(loc)loc.value='Cary';var hv=document.getElementById('emp-profile-home-visibility');if(hv)hv.value='show';setTimeout(function(){var n=document.getElementById('emp-profile-name');if(n)n.focus();},50);};
@@ -3113,10 +3261,7 @@ document.addEventListener('keydown',function empProfileEscapeClose(ev){if(ev.key
     if(active && active.id === 'login' && home){ active.classList.remove('active'); active.style.display='none'; home.classList.add('active'); home.style.display='flex'; }
     try { if(typeof hubGreeting === 'function') hubGreeting(); } catch(e) {}
     try { if(typeof hubApplyRoleTabs === 'function') hubApplyRoleTabs(); } catch(e) {}
-    try {
-      var mcc=document.getElementById('manager-command-center');
-      if(mcc){ mcc.style.display = String((u.role||'')).toLowerCase()==='admin' ? 'block' : 'none'; }
-    } catch(e) {}
+    try { if(typeof hhApplyManagerOverview === 'function') hhApplyManagerOverview(); } catch(e) {}
     try { if(typeof employeeDashboardLoad === 'function') employeeDashboardLoad(); } catch(e) {}
     try { if(typeof hh54RenderManagerCommandCenter === 'function') hh54RenderManagerCommandCenter(); } catch(e) {}
     try { if(typeof hh541LoadOperationsWeather === 'function') hh541LoadOperationsWeather(false); } catch(e) {}
@@ -3146,9 +3291,9 @@ document.addEventListener('keydown',function empProfileEscapeClose(ev){if(ev.key
   function isAuthed(){ return document.body.classList.contains('hub-authenticated') || !!getUser(); }
   function makeModal(id,title,text,primary,secondary,onPrimary,onSecondary){
     var old=document.getElementById(id); if(old) old.remove();
-    var wrap=document.createElement('div'); wrap.id=id; wrap.style.cssText='position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.58);display:flex;align-items:flex-end;justify-content:center;padding:18px 18px calc(24px + env(safe-area-inset-bottom));box-sizing:border-box';
-    var card=document.createElement('div'); card.style.cssText='width:100%;max-width:430px;background:#111318;border:1px solid rgba(255,255,255,.16);border-radius:24px;padding:22px;box-shadow:0 22px 60px rgba(0,0,0,.5);color:#f4f5f8;font-family:Barlow,system-ui,sans-serif';
-    card.innerHTML='<div style="font-family:\'Barlow Condensed\',Barlow,sans-serif;font-size:28px;font-weight:900;letter-spacing:.3px;margin-bottom:8px">'+title+'</div><div style="font-size:16px;line-height:1.35;color:var(--text-secondary);margin-bottom:18px">'+text+'</div><div style="display:flex;gap:10px"><button data-primary style="flex:1;border:0;border-radius:15px;padding:14px 12px;background:#818cf8;color:#fff;font-weight:800;font-size:16px;font-family:Barlow,sans-serif">'+primary+'</button><button data-secondary style="flex:1;border:1px solid rgba(255,255,255,.18);border-radius:15px;padding:14px 12px;background:#181b22;color:#d6d9e2;font-weight:800;font-size:16px;font-family:Barlow,sans-serif">'+secondary+'</button></div>';
+    var wrap=document.createElement('div'); wrap.id=id; wrap.className='m-modal';
+    var card=document.createElement('div'); card.className='m-modal-card'; card.setAttribute('role','dialog'); card.setAttribute('aria-modal','true');
+    card.innerHTML='<h3>'+title+'</h3><p>'+text+'</p><div class="form-btns"><button data-primary class="btn-primary">'+primary+'</button><button data-secondary class="btn-secondary">'+secondary+'</button></div>';
     wrap.appendChild(card); document.body.appendChild(wrap);
     card.querySelector('[data-primary]').onclick=function(){ if(onPrimary) onPrimary(wrap); };
     card.querySelector('[data-secondary]').onclick=function(){ if(onSecondary) onSecondary(wrap); else wrap.remove(); };
@@ -3232,8 +3377,21 @@ async function hhV18LoadRecognition(force){
 function hhV18RenderRecognition(data){
   var el=document.getElementById('hh-rec-list'); if(!el)return;
   var rows=Object.values(data||{}).filter(Boolean).sort(function(a,b){return (b.ts||0)-(a.ts||0);}).slice(0,8);
-  el.innerHTML=rows.length?rows.map(function(r){var d=r.date||'';return '<div class="hh-v18-recognition-card"><div><strong>'+hhV18Html(r.to||'Teammate')+'</strong><span>'+hhV18Html(r.reason||'Great job')+'</span><small>'+hhV18Html((r.from?'From '+r.from:'Hero Hub')+(d?' · '+d:''))+'</small></div><b>★</b></div>';}).join(''):'<div class="empty-state hh-v18-empty"><strong>No shout outs yet.</strong><span>Recognize a teammate for helping, leading, safety, or customer care.</span></div>';
+  // Each shout out as a post card (the template's profile PostItem): avatar, name and date, then the note.
+  var all=Object.values(data||{}).filter(Boolean);
+  var cnt=document.getElementById('hc-shout-count'); if(cnt)cnt.textContent=all.length.toLocaleString();
+  var init=function(n){return String(n||'?').trim().split(/\s+/).slice(0,2).map(function(x){return x[0]||'';}).join('').toUpperCase();};
+  el.innerHTML=rows.length?rows.map(function(r){var d=r.date||'';return '<article class="sb-hc-post"><div class="sb-hc-post-head"><span class="m-avatar">'+hhV18Html(init(r.to||'Teammate'))+'</span><div><strong>'+hhV18Html(r.to||'Teammate')+'</strong><small>'+hhV18Html((r.from?'From '+r.from:'Hero Hub')+(d?' · '+d:''))+'</small></div><span class="sb-hc-post-star" aria-hidden="true">'+(window.hhIcon?window.hhIcon('star',18):'★')+'</span></div><p>'+hhV18Html(r.reason||'Great job')+'</p></article>';}).join(''):'<div class="m-empty"><strong>No shout outs yet.</strong><span>Recognize a teammate for helping, leading, safety, or customer care.</span></div>';
   if(typeof hh79UpdateRecognitionWidget==='function')hh79UpdateRecognitionWidget(data);
+}
+// Hero Club tabs (profile-style): the sales tool, or the recognition feed.
+function sbHcTab(t){
+  ['plans','rec'].forEach(function(k){
+    var pane=document.getElementById('hc-tab-'+k), btn=document.getElementById('hc-tab-'+k+'-btn');
+    if(pane)pane.style.display=k===t?'':'none';
+    if(btn){btn.classList.toggle('on',k===t);btn.setAttribute('aria-selected',String(k===t));}
+  });
+  if(t==='rec')hhV18LoadRecognition(false);
 }
 async function hhV18SaveRecognition(){
   var to=((document.getElementById('hh-rec-to')||{}).value||'').trim();
@@ -3248,508 +3406,9 @@ async function hhV18SaveRecognition(){
 document.addEventListener('DOMContentLoaded',function(){setTimeout(function(){hhV18LoadRecognition(false);},1600);});
 
 
-/* Hero Hub v74 - mobile dashboard progressive disclosure */
-(function(){
-  if(window.hh74MobileDashboardInit)return;
-  window.hh74MobileDashboardInit=true;
-  function isMobile(){return window.matchMedia&&window.matchMedia('(max-width: 640px)').matches&&!document.body.classList.contains('hh-desktop-ui');}
-  function titleFor(el){
-    if(!el)return 'Section';
-    if(el.id==='manager-command-center')return 'Manager Command Center';
-    if(el.id==='ops-weather-card')return 'Operations Weather';
-    if(el.id==='hh-v36-weather-forecast-card')return 'Live Forecast';
-    if(el.id==='admin-summary-card')return 'Admin Summary';
-    var t=el.querySelector('.ed-section-title,.ow-label,.hh-v23-panel-head strong,.hh-v36-location');
-    return (t&&t.textContent?t.textContent.trim():'Dashboard Section')||'Dashboard Section';
-  }
-  function makeSection(el,key,defaultOpen){
-    if(!el||el.dataset.hh74Collapsible==='1')return;
-    el.dataset.hh74Collapsible='1';
-    var header=document.createElement('button');
-    header.type='button';
-    header.className='hh74-collapse-toggle';
-    header.setAttribute('aria-expanded','true');
-    header.innerHTML='<span class="hh92-acc-title">'+titleFor(el)+'</span><small class="hh92-acc-summary" data-hh92-summary="'+key+'">Loading snapshot…</small><b>⌄</b>';
-    el.parentNode.insertBefore(header,el);
-    function setOpen(open){
-      header.setAttribute('aria-expanded',open?'true':'false');
-      el.classList.toggle('hh74-collapsed',!open);
-      try{localStorage.setItem('hh74dash:'+key,open?'1':'0');}catch(e){}
-    }
-    var saved=null;try{saved=localStorage.getItem('hh74dash:'+key);}catch(e){}
-    setOpen(saved===null?defaultOpen:saved==='1');
-    header.addEventListener('click',function(){if(!isMobile())return;setOpen(header.getAttribute('aria-expanded')!=='true');});
-  }
-  function init(){
-    if(!isMobile())return;
-    makeSection(document.getElementById('manager-command-center'),'manager',true);
-    makeSection(document.getElementById('hh-v36-weather-forecast-card'),'forecast',true);
-    makeSection(document.getElementById('ops-weather-card'),'weather',false);
-    makeSection(document.getElementById('admin-summary-card'),'adminSummary',false);
-  }
-  document.addEventListener('DOMContentLoaded',function(){setTimeout(init,250);});
-  window.addEventListener('resize',function(){setTimeout(init,80);});
-  var old=window.employeeDashboardLoad;
-  if(typeof old==='function'){
-    window.employeeDashboardLoad=function(){var r=old.apply(this,arguments);setTimeout(init,250);return r;};
-  }
-})();
-
-
-/* Hero Hub v92 - command center dashboard summaries for mobile accordions */
-(function(){
-  if(window.hh92DashboardCommandCenterInit)return;
-  window.hh92DashboardCommandCenterInit=true;
-  function txt(id,fallback){var el=document.getElementById(id);return (el&&el.textContent&&el.textContent.trim())||fallback||'—';}
-  function setSummary(key,value){var el=document.querySelector('[data-hh92-summary="'+key+'"]');if(el)el.textContent=value;}
-  function update(){
-    setSummary('forecast', txt('hh-v36-forecast-temp','—')+' • '+txt('hh-v36-forecast-condition','Live forecast')+' • '+txt('hh-v36-forecast-range','H:— L:—'));
-    setSummary('weather', txt('ow-temp','—')+' • '+txt('ow-summary','Operations conditions')+' • Rain '+txt('ow-rain','—'));
-    setSummary('manager', txt('mcc-staffing-coverage','—')+' working • '+txt('mcc-jobs-at-risk','0')+' at risk • '+txt('mcc-unread-msgs','0')+' alerts');
-    setSummary('adminSummary', txt('ed-admin-pto','0')+' PTO • '+txt('ed-admin-repair','0')+' repairs • '+txt('ed-admin-inspections','0')+' inspections');
-  }
-  document.addEventListener('DOMContentLoaded',function(){setTimeout(update,700);setTimeout(update,1800);setTimeout(update,4000);});
-  setInterval(update,30000);
-  var old=window.employeeDashboardLoad;
-  if(typeof old==='function'){
-    window.employeeDashboardLoad=function(){var r=old.apply(this,arguments);setTimeout(update,450);setTimeout(update,1600);return r;};
-  }
-  try{window.hh92UpdateDashboardSummaries=update;}catch(e){}
-})();
-
-/* Hero Hub v77 - mobile floating quick action button */
-(function(){
-  if(window.hh77FabInit)return;
-  window.hh77FabInit=true;
-  function getUser(){
-    try{return (typeof hh50GetUser==='function'?hh50GetUser():null)||window.currentUser||window.authUser||(typeof authUser!=='undefined'?authUser:null)||null;}catch(e){return window.currentUser||window.authUser||null;}
-  }
-  function isAdmin(){
-    var u=getUser();
-    return !!(u&&String(u.role||'').toLowerCase()==='admin');
-  }
-  function canGo(id){
-    var u=getUser();
-    if(!u||String(u.role||'').toLowerCase()==='admin')return true;
-    var tiles=u.tiles||[];
-    return tiles.indexOf(id)>=0;
-  }
-  function nav(tab,id){
-    close();
-    if(tab&&typeof hubSwitchTab==='function')hubSwitchTab(tab);
-    if(id&&typeof goTo==='function')setTimeout(function(){goTo(id);},120);
-  }
-  function close(){
-    var wrap=document.getElementById('hh77-fab-wrap');
-    var btn=document.getElementById('hh77-fab-button');
-    if(wrap)wrap.classList.remove('open');
-    if(btn)btn.setAttribute('aria-expanded','false');
-  }
-  function toggle(){
-    var wrap=document.getElementById('hh77-fab-wrap');
-    var btn=document.getElementById('hh77-fab-button');
-    if(!wrap||!btn)return;
-    var open=!wrap.classList.contains('open');
-    wrap.classList.toggle('open',open);
-    btn.setAttribute('aria-expanded',open?'true':'false');
-    renderActions();
-  }
-  function action(icon,title,sub,tab,id,adminOnly){
-    if(adminOnly&&!isAdmin())return '';
-    if(id&&!canGo(id))return '';
-    return '<button type="button" class="hh77-fab-action" data-tab="'+tab+'" data-go="'+id+'"><em>'+icon+'</em><span><b>'+title+'</b><small>'+sub+'</small></span></button>';
-  }
-  function renderActions(){
-    var menu=document.getElementById('hh77-fab-menu');
-    if(!menu)return;
-    var html='<div class="hh77-fab-title">Quick Actions</div>'+
-      action('📅','Request PTO','Open time off request','operations','timeoff',false)+
-      action('💬','Team Chat','Message the team','chat','teamchat',false)+
-      action('🧰','Asset Check Out','Open assets tracker','operations','assets',false)+
-      action('🚚','Truck Inspection','Start inspection','operations','truckinspect',false)+
-      action('📣','Create Announcement','Post company update','chat','announcements',true)+
-      action('⚙️','Admin Panel','Manager controls','admin','admin',true);
-    menu.innerHTML=html;
-  }
-  function ensure(){
-    if(document.getElementById('hh77-fab-wrap')){renderActions();return;}
-    var wrap=document.createElement('div');
-    wrap.id='hh77-fab-wrap';
-    wrap.className='hh77-fab-wrap';
-    wrap.innerHTML='<div id="hh77-fab-menu" class="hh77-fab-menu" role="menu" aria-label="Quick actions"></div><button id="hh77-fab-button" class="hh77-fab" type="button" aria-label="Open quick actions" aria-expanded="false">+</button>';
-    document.body.appendChild(wrap);
-    renderActions();
-    var btn=document.getElementById('hh77-fab-button');
-    if(btn)btn.addEventListener('click',function(e){e.stopPropagation();toggle();});
-    wrap.addEventListener('click',function(e){
-      var a=e.target&&e.target.closest?e.target.closest('.hh77-fab-action'):null;
-      if(!a)return;
-      e.preventDefault();
-      nav(a.getAttribute('data-tab'),a.getAttribute('data-go'));
-    });
-  }
-  document.addEventListener('click',function(e){
-    var wrap=document.getElementById('hh77-fab-wrap');
-    if(wrap&&wrap.classList.contains('open')&&!(e.target&&e.target.closest&&e.target.closest('#hh77-fab-wrap')))close();
-  },true);
-  document.addEventListener('keydown',function(e){if(e.key==='Escape')close();});
-  document.addEventListener('DOMContentLoaded',function(){setTimeout(ensure,900);});
-  window.addEventListener('resize',function(){setTimeout(ensure,120);});
-  var oldHubApply=window.hubApplyRoleTabs;
-  if(typeof oldHubApply==='function'){
-    window.hubApplyRoleTabs=function(){var r=oldHubApply.apply(this,arguments);setTimeout(renderActions,80);return r;};
-  }
-  window.hh77RenderFabActions=renderActions;
-})();
-
-
-/* Hero Hub v79 - Mobile recognition spotlight + v80 glass/depth support
-   Uses existing Hero Recognition cache/data and existing activity data. No schema changes. */
-function hh79SetText(id,value){var el=document.getElementById(id);if(el)el.textContent=value;}
-function hh79UpdateRecognitionWidget(data){
-  var wrap=document.getElementById('hh-mobile-recognition-widget');
-  if(!wrap)return;
-  var esc=(typeof hhV18Html==='function')?hhV18Html:function(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});};
-  var rows=Object.values(data||hhV18RecognitionCache||{}).filter(Boolean).sort(function(a,b){return (b.ts||0)-(a.ts||0);});
-  var top=rows[0]||null;
-  if(top){
-    hh79SetText('hh79-recognition-name',top.to||'Teammate');
-    hh79SetText('hh79-recognition-note',top.reason||'Great job');
-    hh79SetText('hh79-recognition-meta',(top.from?'From '+top.from:'Hero Hub')+(top.date?' · '+top.date:''));
-    return;
-  }
-  try{
-    var activity=assetEntriesNewest().filter(function(e){return e.type==='Recognition'||e.type==='Hero Shout Out';})[0];
-    if(activity){
-      hh79SetText('hh79-recognition-name',activity.employee||activity.createdBy||'Team Hero');
-      hh79SetText('hh79-recognition-note',activity.notes||activity.status||'Great work');
-      hh79SetText('hh79-recognition-meta',activity.date||'Recent recognition');
-      return;
-    }
-  }catch(e){}
-  hh79SetText('hh79-recognition-name','Hero of the Week');
-  hh79SetText('hh79-recognition-note','Recognition and shout outs will appear here.');
-  hh79SetText('hh79-recognition-meta','Celebrate the team');
-}
-document.addEventListener('DOMContentLoaded',function(){setTimeout(function(){hh79UpdateRecognitionWidget(hhV18RecognitionCache||{});},2200);});
-
-/* Hero Hub v83 - make mobile quick-action button draggable */
-(function(){
-  if(window.hh83DraggableFabInit)return;
-  window.hh83DraggableFabInit=true;
-  var storageKey='heroHub.hh83.quickActionFabPosition.v93';
-  var suppressClick=false;
-  function isMobile(){return window.matchMedia&&window.matchMedia('(max-width: 720px)').matches&&!document.body.classList.contains('hh-desktop-ui');}
-  function clamp(value,min,max){return Math.max(min,Math.min(max,value));}
-  function bounds(){
-    var safeTop=64;
-    var safeBottom=154;
-    var size=56;
-    return {
-      minX:12,
-      maxX:Math.max(12,window.innerWidth-size-12),
-      minY:safeTop,
-      maxY:Math.max(safeTop,window.innerHeight-size-safeBottom)
-    };
-  }
-  function normalize(pos){
-    var b=bounds();
-    return {x:clamp(Number(pos&&pos.x)||b.maxX,b.minX,b.maxX),y:clamp(Number(pos&&pos.y)||b.maxY,b.minY,b.maxY)};
-  }
-  function readPosition(){
-    try{return normalize(JSON.parse(localStorage.getItem(storageKey)||'null'));}catch(e){return normalize(null);}
-  }
-  function savePosition(pos){
-    try{localStorage.setItem(storageKey,JSON.stringify(normalize(pos)));}catch(e){}
-  }
-  function applyPosition(pos){
-    var wrap=document.getElementById('hh77-fab-wrap');
-    if(!wrap||!isMobile())return;
-    var p=normalize(pos||readPosition());
-    wrap.classList.add('hh83-fab-custom');
-    wrap.style.setProperty('--hh83-fab-x',p.x+'px');
-    wrap.style.setProperty('--hh83-fab-y',p.y+'px');
-    updateMenuPlacement();
-  }
-  function currentPosition(){
-    var wrap=document.getElementById('hh77-fab-wrap');
-    if(!wrap)return readPosition();
-    var r=wrap.getBoundingClientRect();
-    return normalize({x:r.left,y:r.top});
-  }
-  function closeMenu(){
-    var wrap=document.getElementById('hh77-fab-wrap');
-    var btn=document.getElementById('hh77-fab-button');
-    if(wrap)wrap.classList.remove('open');
-    if(btn)btn.setAttribute('aria-expanded','false');
-  }
-  function updateMenuPlacement(){
-    var wrap=document.getElementById('hh77-fab-wrap');
-    if(!wrap||!isMobile())return;
-    var r=wrap.getBoundingClientRect();
-    wrap.classList.toggle('hh83-menu-below',r.top<330);
-    wrap.classList.toggle('hh83-menu-left',r.left<300);
-  }
-  function bind(){
-    var wrap=document.getElementById('hh77-fab-wrap');
-    var btn=document.getElementById('hh77-fab-button');
-    if(!wrap||!btn||wrap.dataset.hh83Draggable==='1')return;
-    wrap.dataset.hh83Draggable='1';
-    applyPosition(readPosition());
-    btn.addEventListener('click',function(e){
-      if(suppressClick){e.preventDefault();e.stopImmediatePropagation();return;}
-      setTimeout(updateMenuPlacement,0);
-    },true);
-    btn.addEventListener('pointerdown',function(e){
-      if(!isMobile()||e.button&&e.button!==0)return;
-      var startX=e.clientX;
-      var startY=e.clientY;
-      var origin=currentPosition();
-      var moved=false;
-      function move(ev){
-        var dx=ev.clientX-startX;
-        var dy=ev.clientY-startY;
-        if(!moved&&Math.hypot(dx,dy)<7)return;
-        moved=true;
-        closeMenu();
-        wrap.classList.add('hh83-fab-dragging');
-        applyPosition({x:origin.x+dx,y:origin.y+dy});
-        ev.preventDefault();
-      }
-      function up(ev){
-        document.removeEventListener('pointermove',move,true);
-        document.removeEventListener('pointerup',up,true);
-        document.removeEventListener('pointercancel',up,true);
-        wrap.classList.remove('hh83-fab-dragging');
-        if(moved){
-          savePosition(currentPosition());
-          suppressClick=true;
-          setTimeout(function(){suppressClick=false;},260);
-          ev.preventDefault();
-          ev.stopPropagation();
-        }
-      }
-      document.addEventListener('pointermove',move,true);
-      document.addEventListener('pointerup',up,true);
-      document.addEventListener('pointercancel',up,true);
-    },{passive:false});
-  }
-  function init(){
-    if(!isMobile())return;
-    bind();
-    applyPosition(readPosition());
-  }
-  document.addEventListener('DOMContentLoaded',function(){setTimeout(init,1050);});
-  window.addEventListener('resize',function(){setTimeout(init,120);});
-  window.addEventListener('orientationchange',function(){setTimeout(init,260);});
-  setTimeout(init,1400);
-})();
-
-/* Hero Hub v87 - performance-safe mobile polish hooks */
-(function(){
-  if(window.hh87SafePolishInit)return;
-  window.hh87SafePolishInit=true;
-  function isMobile(){return window.matchMedia&&window.matchMedia('(max-width: 720px)').matches&&!document.body.classList.contains('hh-desktop-ui');}
-  function setDockIcons(){
-    var icons={home:'⌂',chat:'✉',tools:'✦',operations:'▣',admin:'⚙'};
-    Object.keys(icons).forEach(function(tab){
-      var btn=document.querySelector('#hub-bottom-tabs button[data-hub-tab="'+tab+'"] .dock-icon');
-      if(btn)btn.textContent=icons[tab];
-    });
-  }
-  function classifyWeather(){
-    var card=document.querySelector('#home .ops-weather-card');
-    if(!card)return;
-    card.classList.remove('hh87-weather-sunny','hh87-weather-rain','hh87-weather-cloudy','hh87-weather-caution','hh87-weather-stop');
-    var status=(card.getAttribute('data-status')||'').toLowerCase();
-    var text=(card.textContent||'').toLowerCase();
-    if(status.indexOf('stop')>=0||text.indexOf('stop')>=0||text.indexOf('storm')>=0||text.indexOf('lightning')>=0){card.classList.add('hh87-weather-stop');return;}
-    if(status.indexOf('caution')>=0||text.indexOf('caution')>=0||text.indexOf('risk')>=0){card.classList.add('hh87-weather-caution');return;}
-    if(text.indexOf('rain')>=0||text.indexOf('drizzle')>=0||text.indexOf('shower')>=0){card.classList.add('hh87-weather-rain');return;}
-    if(text.indexOf('cloud')>=0||text.indexOf('overcast')>=0||text.indexOf('fog')>=0){card.classList.add('hh87-weather-cloudy');return;}
-    if(text.indexOf('sun')>=0||text.indexOf('clear')>=0){card.classList.add('hh87-weather-sunny');return;}
-    card.classList.add('hh87-weather-cloudy');
-  }
-  function getCount(id){
-    var el=document.getElementById(id);
-    if(!el||el.style.display==='none')return 0;
-    var n=parseInt((el.textContent||'0').replace(/[^0-9]/g,''),10);
-    return isNaN(n)?0:n;
-  }
-  function buildItems(){
-    var chat=getCount('dock-chat-badge');
-    var ops=getCount('dock-operations-badge');
-    var admin=getCount('dock-admin-badge');
-    var items=[];
-    if(chat)items.push({title:'Chat updates',body:chat+' unread chat or announcement item'+(chat===1?'':'s')+'.',tab:'chat'});
-    if(ops)items.push({title:'Operations items',body:ops+' PTO, asset, inspection, or equipment item'+(ops===1?'':'s')+' need attention.',tab:'operations'});
-    if(admin)items.push({title:'Admin actions',body:admin+' manager/admin item'+(admin===1?'':'s')+' need review.',tab:'admin'});
-    return items;
-  }
-  function updateNotificationBadge(){
-    var badge=document.getElementById('hh87-notification-badge');
-    if(!badge)return;
-    var count=buildItems().reduce(function(sum,item){var n=parseInt(item.body,10);return sum+(isNaN(n)?1:n);},0);
-    if(count>0){badge.textContent=count>99?'99+':String(count);badge.style.display='block';}
-    else{badge.textContent='0';badge.style.display='none';}
-  }
-  function renderNotifications(){
-    var list=document.getElementById('hh87-notification-list');
-    if(!list)return;
-    var items=buildItems();
-    if(!items.length){list.innerHTML='<div class="hh87-empty-state">No notifications<br><span>You\'re all caught up.</span></div>';return;}
-    list.innerHTML=items.map(function(item){return '<button type="button" class="hh87-notification-item" data-tab="'+item.tab+'"><b>'+item.title+'</b><span>'+item.body+'</span></button>';}).join('');
-  }
-  function openNotifications(open){
-    var center=document.getElementById('hh87-notification-center');
-    var btn=document.getElementById('hh87-notification-button');
-    if(!center)return;
-    center.classList.toggle('open',!!open);
-    if(btn)btn.setAttribute('aria-expanded',open?'true':'false');
-    if(open)renderNotifications();
-  }
-  function ensureNotifications(){
-    if(!isMobile())return;
-    var actions=document.querySelector('#employee-dashboard .ed-head-actions');
-    if(actions&&!document.getElementById('hh87-notification-button')){
-      var btn=document.createElement('button');
-      btn.id='hh87-notification-button';
-      btn.className='hh87-notification-button';
-      btn.type='button';
-      btn.setAttribute('aria-label','Open notifications');
-      btn.setAttribute('aria-expanded','false');
-      btn.innerHTML='🔔<span id="hh87-notification-badge" class="hh87-notification-badge">0</span>';
-      actions.insertBefore(btn,actions.firstChild);
-      btn.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();var c=document.getElementById('hh87-notification-center');openNotifications(!(c&&c.classList.contains('open')));});
-    }
-    if(!document.getElementById('hh87-notification-center')){
-      var center=document.createElement('div');
-      center.id='hh87-notification-center';
-      center.className='hh87-notification-center';
-      center.innerHTML='<div class="hh87-notification-backdrop" data-close="1"></div><div class="hh87-notification-sheet" role="dialog" aria-label="Notifications"><div class="hh87-notification-head"><div><span>Hero Hub</span><strong>Notifications</strong></div><button type="button" class="hh87-notification-close" data-close="1" aria-label="Close notifications">×</button></div><div id="hh87-notification-list" class="hh87-notification-list"></div></div>';
-      document.body.appendChild(center);
-      center.addEventListener('click',function(e){
-        if(e.target&&e.target.getAttribute('data-close')){openNotifications(false);return;}
-        var item=e.target&&e.target.closest?e.target.closest('.hh87-notification-item'):null;
-        if(item){openNotifications(false); if(typeof hubSwitchTab==='function')hubSwitchTab(item.getAttribute('data-tab'));}
-      });
-    }
-    updateNotificationBadge();
-  }
-  function refresh(){setDockIcons();classifyWeather();ensureNotifications();}
-  document.addEventListener('DOMContentLoaded',function(){setTimeout(refresh,900);setTimeout(refresh,2200);});
-  window.addEventListener('resize',function(){setTimeout(refresh,160);});
-  setInterval(function(){classifyWeather();updateNotificationBadge();},3500);
-  var oldBadges=window.hh76UpdateDockBadges;
-  if(typeof oldBadges==='function'){
-    window.hh76UpdateDockBadges=function(){var r=oldBadges.apply(this,arguments);setTimeout(updateNotificationBadge,20);return r;};
-  }
-})();
-
-/* Hero Hub v94 - premium dashboard system helpers */
-(function(){
-  if(window.hh94PremiumDesignInit)return;
-  window.hh94PremiumDesignInit=true;
-  function isMobile(){return window.matchMedia&&window.matchMedia('(max-width: 720px)').matches&&!document.body.classList.contains('hh-desktop-ui');}
-  function userRole(){
-    try{
-      var u=(typeof hh50GetUser==='function'?hh50GetUser():null)||window.currentUser||window.authUser||(typeof authUser!=='undefined'?authUser:null)||{};
-      return String(u.role||'employee').toLowerCase();
-    }catch(e){return 'employee';}
-  }
-  function insertLabel(beforeEl,id,text){
-    if(!beforeEl||document.getElementById(id))return;
-    var label=document.createElement('div');
-    label.id=id;
-    label.className='hh94-section-label';
-    label.textContent=text;
-    beforeEl.parentNode.insertBefore(label,beforeEl);
-  }
-  function enhanceEmpty(el,title,body){
-    if(!el||el.dataset.hh94Empty==='1')return;
-    var raw=(el.textContent||'').trim();
-    if(!raw||/No assigned assets|No recent activity|No certification alerts|No pending actions|No maintenance due|No PTO|No upcoming/i.test(raw)){
-      el.dataset.hh94Empty='1';
-      el.innerHTML='<div class="hh94-empty-state"><b>'+title+'</b><span>'+body+'</span></div>';
-    }
-  }
-  function apply(){
-    if(!isMobile())return;
-    var home=document.getElementById('home');
-    var dash=document.getElementById('employee-dashboard');
-    if(!home||!dash)return;
-    home.dataset.hh94Role=userRole();
-    insertLabel(document.getElementById('hh-mobile-ops-snapshot'),'hh94-label-ops','Operations');
-    insertLabel(document.querySelector('.hh-v18-quick-actions'),'hh94-label-command','Command Bar');
-    insertLabel(document.querySelector('.ed-grid'),'hh94-label-actions','Action Center');
-    insertLabel(document.querySelector('.hh-v36-weather-row'),'hh94-label-intel','Intelligence');
-    insertLabel(document.getElementById('hh-mobile-recognition-widget'),'hh94-label-engage','Engagement');
-    var firstSecondary=document.querySelector('.hh-v23-secondary-grid');
-    insertLabel(firstSecondary,'hh94-label-workspace','Workspace');
-    enhanceEmpty(document.getElementById('hh-v23-my-assets'),'No assets assigned','Equipment checked out to you will appear here.');
-    enhanceEmpty(document.getElementById('hh-v23-hero-feed'),'No recent activity','Announcements, recognition, and milestones will appear here.');
-    enhanceEmpty(document.getElementById('hh-v23-cert-list'),'No certification alerts','Expiring certifications from employee profiles will appear here.');
-    enhanceEmpty(document.getElementById('action-required'),'All clear','Pending acknowledgments, PTO requests, and urgent actions will appear here.');
-    enhanceEmpty(document.getElementById('maintenance-alerts'),'Maintenance clear','Asset maintenance and repair alerts will appear here.');
-    try{ if(window.hh92UpdateDashboardSummaries) window.hh92UpdateDashboardSummaries(); }catch(e){}
-  }
-  document.addEventListener('DOMContentLoaded',function(){setTimeout(apply,300);setTimeout(apply,1200);setTimeout(apply,3200);});
-  window.addEventListener('resize',function(){setTimeout(apply,120);});
-  var old=window.employeeDashboardLoad;
-  if(typeof old==='function'){
-    window.employeeDashboardLoad=function(){var r=old.apply(this,arguments);setTimeout(apply,450);setTimeout(apply,1700);return r;};
-  }
-})();
-
-/* Hero Hub v95 - wrap mobile accordions into one native surface */
-(function(){
-  if(window.hh95AccordionSurfaceInit)return;
-  window.hh95AccordionSurfaceInit=true;
-  function isMobile(){return window.matchMedia&&window.matchMedia('(max-width: 720px)').matches&&!document.body.classList.contains('hh-desktop-ui');}
-  var targets={
-    'ops-weather-card':true,
-    'manager-command-center':true,
-    'admin-summary-card':true,
-    'hh-v36-weather-forecast-card':true
-  };
-  function sync(shell, header, panel){
-    var open=header.getAttribute('aria-expanded')==='true' && !panel.classList.contains('hh74-collapsed');
-    shell.classList.toggle('hh95-expanded',open);
-    shell.classList.toggle('hh95-collapsed',!open);
-  }
-  function wrapOne(header){
-    if(!header||header.dataset.hh95Wrapped==='1')return;
-    var panel=header.nextElementSibling;
-    if(!panel||!targets[panel.id])return;
-    header.dataset.hh95Wrapped='1';
-    var shell=document.createElement('section');
-    shell.className='hh95-accordion-shell';
-    shell.setAttribute('data-hh95-panel',panel.id);
-    header.parentNode.insertBefore(shell,header);
-    shell.appendChild(header);
-    shell.appendChild(panel);
-    sync(shell,header,panel);
-    try{
-      var observer=new MutationObserver(function(){sync(shell,header,panel);});
-      observer.observe(header,{attributes:true,attributeFilter:['aria-expanded']});
-      observer.observe(panel,{attributes:true,attributeFilter:['class']});
-    }catch(e){}
-  }
-  function init(){
-    if(!isMobile())return;
-    Array.prototype.slice.call(document.querySelectorAll('#home .hh74-collapse-toggle')).forEach(wrapOne);
-  }
-  document.addEventListener('DOMContentLoaded',function(){setTimeout(init,450);setTimeout(init,1200);});
-  window.addEventListener('resize',function(){setTimeout(init,120);});
-  window.addEventListener('orientationchange',function(){setTimeout(init,260);});
-  var old=window.employeeDashboardLoad;
-  if(typeof old==='function'){
-    window.employeeDashboardLoad=function(){var r=old.apply(this,arguments);setTimeout(init,350);setTimeout(init,1000);return r;};
-  }
-})();
-
 // Called by auth.js once someone has signed in: start the parts of the hub that load shared data.
 window.hhAfterSignIn = function(){
+  setTimeout(function(){ if(window.hhChatBackground) try{ window.hhChatBackground(); }catch(e){} }, 800);
   try{ if(typeof annEnsureLive==='function') annEnsureLive(); }catch(e){}
   try{ if(typeof window.hhStartTimeOff==='function') window.hhStartTimeOff(); }catch(e){}
   try{ if(typeof window.empProfileLoad==='function') window.empProfileLoad(); }catch(e){}

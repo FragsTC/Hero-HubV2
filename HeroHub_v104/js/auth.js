@@ -124,7 +124,7 @@ function toggleSetupPass(){}
 function hhShowLoginScreen(){
   document.querySelectorAll('.screen').forEach(function(s){ s.classList.remove('active'); s.style.display='none'; });
   var login = document.getElementById('login');
-  if(login){ login.style.display='flex'; login.classList.add('active'); }
+  if(login){ login.style.display=''; login.classList.add('active'); }
   document.body.classList.add('hub-needs-login'); document.body.classList.remove('hub-authenticated');
 }
 
@@ -183,7 +183,8 @@ async function authSendReset(){
     msg.textContent = 'If that email has a Hero Hub login, a reset link is on its way. Open it on this device.';
   }catch(e){
     msg.style.color = 'var(--red)';
-    msg.textContent = hhFriendlyAuthError(e);
+    var f = hhFriendlyAuthError(e);
+    msg.textContent = /^Sign-in failed/.test(f) ? 'Couldn’t send the reset email. Check the address, or ask an admin to send one.' : f;
   }
   btn.disabled = false; btn.textContent = 'Email Me a Reset Link';
 }
@@ -215,7 +216,6 @@ function authEnterHub(){
   try{ document.body.classList.add('hub-authenticated'); document.body.classList.remove('hub-needs-login'); }catch(e){}
   setTimeout(function(){
     if(typeof ensureDesktopShell==='function') ensureDesktopShell();
-    if(typeof hhInjectThemeToggles==='function') setTimeout(hhInjectThemeToggles, 100);
     if(typeof hh50ShowHub==='function'){
       hh50ShowHub();
     }else if(typeof hh43ShowHub==='function'){
@@ -276,28 +276,30 @@ async function adminLoad(){
   var list = document.getElementById('admin-user-list');
   if(!list) return;
   if(!authUser || authUser.role !== 'admin'){ list.innerHTML = ''; return; }
-  list.innerHTML = '<div style="color:var(--text2);font-size:13px">Loading…</div>';
+  list.innerHTML = '<div class="m-muted">Loading…</div>';
   var rows;
   try{ rows = await HubDB.staff(); }
-  catch(e){ list.innerHTML = '<div style="color:var(--red);font-size:13px">Couldn’t load staff: ' + hhEsc(e.message) + '</div>'; return; }
-  if(!rows.length){ list.innerHTML = '<div style="color:var(--text2);font-size:13px">No staff yet.</div>'; return; }
+  catch(e){ list.innerHTML = '<div class="m-error-text">Couldn’t load staff: ' + hhEsc(e.message) + '</div>'; return; }
+  if(!rows.length){ list.innerHTML = '<div class="m-muted">No staff yet.</div>'; return; }
   rows.sort(function(a,b){ return (a.active === b.active) ? String(a.display_name).localeCompare(b.display_name) : (a.active ? 1 : -1); });
-  list.innerHTML = rows.map(function(u){
+  var ic = function(n){ return window.hhIcon ? window.hhIcon(n, 18) : ''; };
+  var initials = function(n){ return String(n || '?').trim().split(/\s+/).slice(0, 2).map(function(p){ return p[0] || ''; }).join('').toUpperCase(); };
+  var tone = { admin: 'is-error', manager: 'is-warning', sales: 'is-secondary', field: 'is-primary' };
+  // Crud table rows: avatar + name + email, role as a tonal chip (a select for everyone but yourself),
+  // an on/off switch, then edit and reset-password icons.
+  list.innerHTML = '<div class="m-table-wrap"><table class="m-table sb-crud-grid"><thead><tr><th>User</th><th>Role</th><th>Active</th><th class="m-actions-col">Actions</th></tr></thead><tbody>' + rows.map(function(u){
     var me = u.user_id === authUser.uid;
-    var badge = u.active ? '' : '<span style="display:inline-block;background:var(--amber);color:#fff;font-size:10px;font-weight:700;border-radius:100px;padding:2px 8px;margin-left:6px;vertical-align:middle">OFF</span>';
-    return '<div class="admin-user-row" data-uid="' + hhEsc(u.user_id) + '" style="background:var(--off);border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin-bottom:8px">'
-      + '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">'
-      + '<div style="min-width:0"><div class="admin-user-name" style="font-weight:700;font-size:15px">' + hhEsc(u.display_name) + badge + (me ? ' <span style="font-size:11px;color:var(--text2)">(you)</span>' : '') + '</div>'
-      + '<div style="font-size:11px;color:var(--text2)">' + hhEsc(u.email) + '</div></div>'
-      + '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">'
-      + '<select class="admin-role-sel" aria-label="Role for ' + hhEsc(u.display_name) + '"' + (me ? ' disabled' : '') + ' style="background:var(--off);border:1px solid var(--border2);border-radius:6px;padding:5px 8px;font-size:12px;color:var(--text-primary);font-family:inherit">'
+    return '<tr class="admin-user-row" data-uid="' + hhEsc(u.user_id) + '" data-search="' + hhEsc((u.display_name + ' ' + u.email + ' ' + (ROLE_LABELS[u.role] || u.role)).toLowerCase()) + '">'
+      + '<td><div class="m-user-cell"><span class="m-avatar sb-crud-avatar">' + hhEsc(initials(u.display_name)) + '</span><div><strong class="admin-user-name">' + hhEsc(u.display_name) + (me ? ' (you)' : '') + '</strong><span>' + hhEsc(u.email) + '</span></div></div></td>'
+      + '<td><span class="sb-role-chip ' + (tone[u.role] || 'is-primary') + '"><select class="admin-role-sel" aria-label="Role for ' + hhEsc(u.display_name) + '"' + (me ? ' disabled' : '') + '>'
       + ['admin','manager','sales','field'].map(function(r){ return '<option value="' + r + '"' + (u.role === r ? ' selected' : '') + '>' + ROLE_LABELS[r] + '</option>'; }).join('')
-      + '</select>'
-      + '<button class="admin-rename-btn" style="background:var(--off);border:1px solid var(--border2);border-radius:6px;color:var(--text-primary);font-size:11px;font-weight:700;padding:5px 10px;cursor:pointer;font-family:inherit">Rename</button>'
-      + '<button class="admin-reset-btn" data-email="' + hhEsc(u.email) + '" style="background:var(--amber);border:none;border-radius:6px;color:#fff;font-size:11px;font-weight:700;padding:5px 10px;cursor:pointer;font-family:inherit;white-space:nowrap">Send Reset</button>'
-      + (me ? '' : '<button class="admin-active-btn" data-active="' + (u.active ? '1' : '0') + '" style="background:' + (u.active ? 'var(--red)' : 'var(--green, #2e9e64)') + ';border:none;border-radius:6px;color:#fff;font-size:11px;font-weight:700;padding:5px 10px;cursor:pointer;font-family:inherit">' + (u.active ? 'Turn Off' : 'Turn On') + '</button>')
-      + '</div></div></div>';
-  }).join('');
+      + '</select></span></td>'
+      + '<td><button type="button" role="switch" aria-checked="' + (u.active ? 'true' : 'false') + '" aria-label="' + (u.active ? 'Turn off ' : 'Turn on ') + hhEsc(u.display_name) + '" class="sb-switch' + (me ? '' : ' admin-active-btn') + (u.active ? ' is-on' : '') + '" data-active="' + (u.active ? '1' : '0') + '"' + (me ? ' disabled title="You can’t turn yourself off"' : '') + '><span></span></button></td>'
+      + '<td class="m-actions-col"><button class="m-icon-btn admin-rename-btn" aria-label="Rename ' + hhEsc(u.display_name) + '" title="Rename">' + ic('pen-square') + '</button>'
+      + '<button class="m-icon-btn admin-reset-btn" data-email="' + hhEsc(u.email) + '" aria-label="Send password reset to ' + hhEsc(u.display_name) + '" title="Send password reset">' + ic('key') + '</button>'
+      + '</td></tr>';
+  }).join('') + '</tbody></table></div><div class="m-empty sb-crud-nomatch" style="display:none"><strong>No users match.</strong></div>';
+  if(typeof sbAdminFilter === 'function') sbAdminFilter();
   list.querySelectorAll('.admin-user-row').forEach(function(row){
     var uid = row.dataset.uid;
     var sel = row.querySelector('.admin-role-sel');
@@ -322,6 +324,18 @@ async function adminLoad(){
   });
 }
 
+// Crud table toolbar: search box and the Add User dialog.
+function sbAdminFilter(){
+  var q = ((document.getElementById('admin-user-search') || {}).value || '').trim().toLowerCase();
+  var shown = 0;
+  document.querySelectorAll('#admin-user-list .admin-user-row').forEach(function(r){ var ok = !q || (r.dataset.search || '').indexOf(q) >= 0; r.style.display = ok ? '' : 'none'; if(ok) shown++; });
+  var none = document.querySelector('#admin-user-list .sb-crud-nomatch'); if(none) none.style.display = shown ? 'none' : '';
+}
+function sbAdminDialog(open){
+  var d = document.getElementById('admin-add-dialog'); if(!d) return;
+  d.style.display = open ? 'block' : 'none';
+  if(open){ var n = document.getElementById('admin-new-user'); if(n) setTimeout(function(){ n.focus(); }, 50); }
+}
 async function adminUpdate(uid, fields){
   try{ await HubDB.updateStaff(uid, fields); }
   catch(e){ alert('Couldn’t save: ' + e.message); }

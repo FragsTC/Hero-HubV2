@@ -62,6 +62,8 @@ window.addEventListener('load',function(){
 
 // ══════════════════════════════════════════
 var lbPeriod='week';
+var lbSort='overall';
+function lbSortBy(c){lbSort=c;lbRender();}
 var CATEGORIES={jobs:{label:'Jobs',emoji:'🪟'},revenue:{label:'Revenue',emoji:'💰'},star5:{label:'5★ Reviews',emoji:'⭐'},'5star':{label:'5★ Reviews',emoji:'⭐'},upsells:{label:'Upsells',emoji:'📈'}};
 
 function lbCanManage(){var r=String((window.authUser&&authUser.role)||'').toLowerCase();return r==='admin'||r==='manager';}
@@ -127,10 +129,10 @@ async function lbSave(){
 async function lbRender(){
   var board=document.getElementById('lb-board');
   if(!board)return;
-  board.innerHTML='<div style="text-align:center;color:var(--text2);padding:20px;font-size:13px">Loading...</div>';
+  board.innerHTML='<div class="empty-state">Loading…</div>';
   try{
     var data=await HubDB.getMap('hub_leaderboard');
-    if(!Object.keys(data).length){board.innerHTML='<div style="text-align:center;color:var(--text2);padding:20px;font-size:13px">No entries yet. Tap + Log to add.</div>';return;}
+    if(!Object.keys(data).length){board.innerHTML='<div class="empty-state">No entries yet. Tap + Log to add.</div>';return;}
     var entries=Object.values(data);
     // Filter by period
     var now=Date.now();
@@ -150,45 +152,46 @@ async function lbRender(){
       var score=(s.jobs||0)*10+(s.revenue||0)/100+((s['5star']||0)+(s.star5||0))*5+(s.upsells||0)*3;
       return{name:n,stats:s,score:score};
     }).sort(function(a,b){return b.score-a.score;});
-    if(!ranked.length){board.innerHTML='<div style="text-align:center;color:var(--text2);padding:20px;font-size:13px">No entries for this period.</div>';return;}
-    var medals=['🥇','🥈','🥉'];
-    var leaderboardHtml=ranked.map(function(p,i){
+    if(!ranked.length){board.innerHTML='<div class="empty-state">No entries for this period.</div>';return;}
+    // Category view: "Overall" keeps the points ranking; a category re-orders the same rows by that metric.
+    var catVal=function(p,c){return c==='5star'?((p.stats['5star']||0)+(p.stats.star5||0)):(p.stats[c]||0);};
+    if(lbSort!=='overall'){ranked=ranked.slice().sort(function(a,b){return catVal(b,lbSort)-catVal(a,lbSort)||b.score-a.score;});}
+    var lbInit=function(n){return String(n||'?').trim().split(/\s+/).slice(0,2).map(function(x){return x[0]||'';}).join('').toUpperCase();};
+    var ic=function(n,sz){return window.hhIcon?window.hhIcon(n,sz||20):'';};
+    var periodLabel={week:'this week',month:'this month',all:'all time'}[lbPeriod]||'';
+    var fmtCat=function(p,c){var v=catVal(p,c);return c==='revenue'?lbMoney(v):Number(v).toLocaleString();};
+    var top=ranked[0];
+    var topRows=[['jobs','check-circle','primary','Jobs'],['revenue','dollar','secondary','Revenue'],['5star','star','warning','5★ Reviews'],['upsells','activity','success','Upsells']];
+    // Top performer, after the analytics Congratulation card
+    var leaderboardHtml='<div class="sb-lb-congrats"><div class="sb-lb-congrats-main"><h5>Congratulations '+lbEscape(top.name)+'</h5>'
+      +'<p>Top performer '+periodLabel+' with '+Math.round(top.score).toLocaleString()+' points</p>'
+      +'<div class="sb-lb-congrats-stats">'+topRows.map(function(r){return '<div class="sb-lb-stat"><span class="sb-pill-ic is-'+r[2]+'">'+ic(r[1],22)+'</span><div><b>'+fmtCat(top,r[0])+'</b><span>'+r[3]+'</span></div></div>';}).join('')+'</div></div>'
+      +'<div class="sb-lb-congrats-art" aria-hidden="true"><span class="sb-lb-ring">'+ic('trophy',64)+'</span><span class="sb-lb-initials">'+lbEscape(lbInit(top.name))+'</span></div></div>';
+    // Ranked table, after the eCommerce Top Performing table
+    var cats=[['overall','Overall'],['jobs','Jobs'],['revenue','Revenue'],['5star','5★ Reviews'],['upsells','Upsells']];
+    var rankChip=function(i){return '<span class="sb-rank-chip'+(i<3?' is-top'+(i+1):'')+'">'+(i===0?ic('medal',14):'')+'#'+(i+1)+'</span>';};
+    leaderboardHtml+='<div class="card m-table-card sb-lb-card"><div class="sb-lb-card-head"><div><div class="m-card-title">Top Performers</div><div class="m-card-sub">Ranked '+(lbSort==='overall'?'by points':'by '+lbEscape((cats.filter(function(c){return c[0]===lbSort;})[0]||[])[1]||lbSort))+', '+periodLabel+'</div></div>'
+      +'<div class="sb-tabs is-pills" role="tablist" aria-label="Category">'+cats.map(function(c){return '<button class="sb-tab'+(lbSort===c[0]?' on':'')+'" role="tab" aria-selected="'+(lbSort===c[0])+'" onclick="lbSortBy(\''+c[0]+'\')">'+c[1]+'</button>';}).join('')+'</div></div>'
+      +'<div class="m-table-wrap"><table class="m-table lb-table sb-lb-table"><thead><tr><th>Employee</th><th>Rank</th><th class="m-num">Jobs</th><th class="m-num">Revenue</th><th class="m-num">5★ Reviews</th><th class="m-num">Upsells</th><th class="m-num">Points</th></tr></thead><tbody>'+ranked.map(function(p,i){
       var isMe=authUser&&authUser.username===p.name;
-      return '<div style="background:var(--white);border:1px solid '+(isMe?'var(--blue)':'var(--border)')+';border-radius:12px;padding:14px 16px;margin-bottom:8px;display:flex;align-items:center;gap:12px">'
-        +'<div style="font-size:24px;width:32px;text-align:center">'+(medals[i]||'#'+(i+1))+'</div>'
-        +'<div style="flex:1">'
-          +'<div style="font-weight:800;font-size:15px;color:#f8fbff;text-shadow:0 1px 2px rgba(0,0,0,.35)">'+(isMe?'<strong>'+lbEscape(p.name)+' (you)</strong>':lbEscape(p.name))+'</div>'
-          +'<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:5px">'
-          +Object.entries(p.stats).filter(function(kv){return kv[1]>0;}).map(function(kv){
-            var cat=CATEGORIES[kv[0]]||{emoji:'📊',label:kv[0]};
-            return '<span style="font-size:11px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.10);border-radius:100px;padding:2px 8px;color:var(--text-secondary)">'+cat.emoji+' '+(kv[0]==='revenue'?'$'+kv[1].toLocaleString():kv[1])+' '+lbEscape(cat.label)+'</span>';
-          }).join('')
-          +'</div>'
-        +'</div>'
-        +'<div style="font-size:22px;font-weight:900;color:#f8fbff;text-shadow:0 1px 2px rgba(0,0,0,.35);font-family:\'Barlow Condensed\',sans-serif">'+Math.round(p.score)+'<div style="font-size:9px;color:var(--text-secondary);font-weight:700;letter-spacing:1px">PTS</div></div>'
-        +'</div>';
-    }).join('');
+      var cell=function(c){return '<td class="m-num'+(lbSort===c?' is-sorted':'')+'">'+fmtCat(p,c)+'</td>';};
+      return '<tr class="'+(isMe?'is-me':'')+'">'
+        +'<td><div class="m-user-cell"><span class="m-avatar sb-lb-avatar">'+lbEscape(lbInit(p.name))+'</span><div><strong>'+lbEscape(p.name)+'</strong><span>'+(isMe?'You':'Team member')+'</span></div></div></td>'
+        +'<td>'+rankChip(i)+'</td>'+cell('jobs')+cell('revenue')+cell('5star')+cell('upsells')
+        +'<td class="m-num lb-score">'+Math.round(p.score)+'</td></tr>';
+    }).join('')+'</tbody></table></div></div>';
     if(lbCanManage()){
       var recent=entries.slice().sort(function(a,b){return (b.ts||0)-(a.ts||0);}).slice(0,30);
-      leaderboardHtml+='<div style="margin-top:18px;background:var(--white);border:1px solid var(--border);border-radius:14px;padding:14px">'
-        +'<div style="display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:10px">'
-          +'<div style="font-size:12px;font-weight:900;text-transform:uppercase;letter-spacing:.08em;color:var(--text-secondary)">Manage Entries</div>'
-          +'<div style="font-size:11px;color:var(--text-secondary)">Showing '+recent.length+' recent</div>'
-        +'</div>'
-        +(recent.length?recent.map(function(e){
+      leaderboardHtml+='<div class="card m-table-card lb-manage"><div class="sb-lb-card-head"><div><div class="m-card-title">Manage entries</div><div class="m-card-sub">Showing '+recent.length+' recent</div></div></div>'
+        +(recent.length?'<div class="m-table-wrap"><table class="m-table"><thead><tr><th>Employee</th><th>Entry</th><th>Date</th><th class="m-actions-col">Actions</th></tr></thead><tbody>'+recent.map(function(e){
           var label=(e.employee||'Unknown')+' - '+lbEntryLabel(e)+' - '+(e.date||'No date');
-          return '<div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--border)">'
-            +'<div style="flex:1;min-width:0">'
-              +'<div style="font-size:13px;font-weight:800;color:#f8fbff;text-shadow:0 1px 2px rgba(0,0,0,.35);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+lbEscape(e.employee||'Unknown')+'</div>'
-              +'<div style="font-size:12px;color:var(--text-secondary);margin-top:2px">'+lbEscape(lbEntryLabel(e))+' · '+lbEscape(e.date||'No date')+'</div>'
-            +'</div>'
-            +'<button onclick="lbDeleteEntry('+lbAttrArg(e.id||'')+','+lbAttrArg(label)+')" style="background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.35);color:var(--red);border-radius:9px;padding:7px 10px;font-size:12px;font-weight:800;cursor:pointer">Remove</button>'
-          +'</div>';
-        }).join(''):'<div style="font-size:13px;color:var(--text-secondary);padding:10px 0">No entries to manage for this period.</div>')
+          return '<tr><td><strong class="lb-name">'+lbEscape(e.employee||'Unknown')+'</strong></td><td>'+lbEscape(lbEntryLabel(e))+'</td><td>'+lbEscape(e.date||'No date')+'</td>'
+            +'<td class="m-actions-col"><button class="m-icon-btn is-danger" aria-label="Remove '+lbEscape(label)+'" title="Remove" onclick="lbDeleteEntry('+lbAttrArg(e.id||'')+','+lbAttrArg(label)+')">'+(window.hhIcon?window.hhIcon('trash',18):'Remove')+'</button></td></tr>';
+        }).join('')+'</tbody></table></div>':'<div class="m-empty">No entries to manage for this period.</div>')
       +'</div>';
     }
     board.innerHTML=leaderboardHtml;
-  }catch(e){board.innerHTML='<div style="color:var(--red);padding:20px;font-size:13px">Error loading leaderboard.</div>';}
+  }catch(e){board.innerHTML='<div class="empty-state m-error-text">Error loading leaderboard.</div>';}
 }
 
 // ══════════════════════════════════════════
@@ -218,23 +221,25 @@ function annExpectedUsers(){
 }
 function annReceiptHtml(ann){
   if(!annIsAdmin())return '';
-  var readNames=annReadNames(ann), ackNames=annAckNames(ann), expected=annExpectedUsers();
+  // Whoever posted it has obviously seen it, so they aren't listed as unread.
+  var poster=String(ann.author||ann.createdBy||'').toLowerCase();
+  var readNames=annReadNames(ann), ackNames=annAckNames(ann), expected=annExpectedUsers().filter(function(n){return String(n).toLowerCase()!==poster;});
+  readNames=readNames.filter(function(n){return String(n).toLowerCase()!==poster;}); ackNames=ackNames.filter(function(n){return String(n).toLowerCase()!==poster;});
   var unread=expected.filter(function(n){return readNames.indexOf(n)<0;});
   var unacked=ann.requireAck?expected.filter(function(n){return ackNames.indexOf(n)<0;}):[];
-  return '<details style="margin-top:10px;background:var(--off);border:1px solid var(--border);border-radius:10px;padding:9px 11px">'
-    +'<summary style="font-size:12px;font-weight:800;color:var(--text-primary);cursor:pointer">Read receipts: '+readNames.length+'/'+expected.length+(ann.requireAck?' · Acknowledged: '+ackNames.length+'/'+expected.length:'')+'</summary>'
-    +'<div style="font-size:12px;color:var(--text2);line-height:1.5;margin-top:8px">'
-    +'<strong>Read:</strong> '+(readNames.length?annHtmlEscape(readNames.join(', ')):'None yet')+'<br>'
+  return '<details class="ann-receipts">'
+    +'<summary>Read receipts: '+readNames.length+'/'+expected.length+(ann.requireAck?' · Acknowledged: '+ackNames.length+'/'+expected.length:'')+'</summary>'
+    +'<div><strong>Read:</strong> '+(readNames.length?annHtmlEscape(readNames.join(', ')):'None yet')+'<br>'
     +'<strong>Unread:</strong> '+(unread.length?annHtmlEscape(unread.join(', ')):'None')
     +(ann.requireAck?'<br><strong>Not acknowledged:</strong> '+(unacked.length?annHtmlEscape(unacked.join(', ')):'None'):'')
     +'</div></details>';
 }
-function annMetaBadges(ann,color,bg){
-  var pieces=[];
-  pieces.push('<span style="font-size:10px;background:'+bg+';color:'+color+';border-radius:100px;padding:3px 8px;font-weight:800;text-transform:uppercase">'+annHtmlEscape(ann.priority||'normal')+'</span>');
-  if(ann.pinned)pieces.push('<span style="font-size:10px;background:#fff7ed;color:#c2410c;border-radius:100px;padding:3px 8px;font-weight:800;text-transform:uppercase">Pinned</span>');
-  if(ann.requireAck)pieces.push('<span style="font-size:10px;background:#fef3c7;color:#92400e;border-radius:100px;padding:3px 8px;font-weight:800;text-transform:uppercase">Ack Required</span>');
-  if(ann.expiresTs)pieces.push('<span style="font-size:10px;background:'+(annIsExpired(ann)?'#fee2e2':'#eef2ff')+';color:'+(annIsExpired(ann)?'#991b1b':'#3730a3')+';border-radius:100px;padding:3px 8px;font-weight:800;text-transform:uppercase">'+(annIsExpired(ann)?'Expired ':'Expires ')+new Date(ann.expiresTs).toLocaleDateString()+'</span>');
+function annMetaBadges(ann){
+  var pr=ann.priority||'normal';
+  var pieces=['<span class="pill '+(pr==='urgent'?'pill-red':pr==='important'?'pill-amber':'')+'">'+annHtmlEscape(pr)+'</span>'];
+  if(ann.pinned)pieces.push('<span class="pill pill-violet">Pinned</span>');
+  if(ann.requireAck)pieces.push('<span class="pill pill-amber">Ack required</span>');
+  if(ann.expiresTs)pieces.push('<span class="pill '+(annIsExpired(ann)?'pill-red':'')+'">'+(annIsExpired(ann)?'Expired ':'Expires ')+new Date(ann.expiresTs).toLocaleDateString()+'</span>');
   return pieces.join(' ');
 }
 
@@ -258,6 +263,8 @@ async function annLoadData(){
   });
   annRender();
   annUpdateBadge();
+  // Keep the dashboard's Urgent and Acknowledgments counts live too.
+  if(typeof window.employeeDashboardLoad==='function'){try{window.employeeDashboardLoad();}catch(e){}}
   annSetStatus('Live announcement sync active',true);
   if(previousLatest&&annItems.length&&annItems[0].ts>previousLatest&&!annIsViewing())annNotifyLocal(annItems[0]);
 }
@@ -280,26 +287,29 @@ function annRender(){
   if(postForm)postForm.style.display=annIsAdmin()?'block':'none';
   if(!feed)return;
   var items=annVisibleItems();
-  if(!items.length){feed.innerHTML='<div style="text-align:center;color:var(--text2);padding:40px 20px;font-size:13px">No active announcements.</div>';return;}
-  var priorityColors={urgent:'#ef4444',important:'#f59e0b',normal:'var(--blue)'};
-  var priorityBg={urgent:'rgba(239,68,68,0.08)',important:'rgba(245,158,11,0.08)',normal:'rgba(91,155,213,0.06)'};
-  feed.innerHTML=items.map(function(ann){
-    var color=priorityColors[ann.priority]||'var(--blue)';
-    var bg=priorityBg[ann.priority]||'rgba(91,155,213,0.06)';
-    var date=new Date(ann.ts||Date.now()).toLocaleDateString('en-US',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+  if(!items.length){feed.innerHTML='<div class="empty-state">No active announcements.</div>';return;}
+  // List and reading pane, after the MaterialM email app.
+  if(!items.some(function(a){return a.id===window.annSelectedId;}))window.annSelectedId=items[0].id;
+  var sel=items.filter(function(a){return a.id===window.annSelectedId;})[0];
+  var fmtDate=function(ts){return new Date(ts||Date.now()).toLocaleDateString('en-US',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});};
+  var key=annUserKey(annCurrentUser());
+  var list=items.map(function(ann){
     var isNew=(ann.ts||0)>annLastSeen;
-    var key=annUserKey(annCurrentUser());
-    var hasAck=!!(ann.acks&&ann.acks[key]);
-    return '<div style="background:var(--white);border:1px solid var(--border);border-left:4px solid '+color+';border-radius:12px;padding:16px;margin-bottom:10px;'+(isNew?'box-shadow:0 0 0 2px '+color+'33;':'')+'">'
-      +(isNew?'<span style="font-size:9px;font-weight:800;color:'+color+';letter-spacing:1px;text-transform:uppercase;margin-bottom:6px;display:block">NEW</span>':'')
-      +'<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:6px"><div style="font-weight:800;font-size:16px;color:var(--text-primary)">'+annHtmlEscape(ann.title)+'</div><div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end">'+annMetaBadges(ann,color,bg)+'</div></div>'
-      +'<div style="font-size:13px;color:var(--text2);margin-bottom:8px;line-height:1.5;white-space:pre-wrap">'+annHtmlEscape(ann.body)+'</div>'
-      +'<div style="font-size:11px;color:var(--text-secondary)">'+annHtmlEscape(ann.author||'Team')+' · '+date+'</div>'
-      +(ann.requireAck&&!hasAck?'<button onclick="annAcknowledge(\''+annHtmlEscape(ann.id)+'\')" class="btn-primary" style="margin-top:10px;padding:9px 12px;font-size:13px">I Have Read This</button>':(ann.requireAck?'<div style="margin-top:10px;font-size:12px;color:var(--green);font-weight:800">✓ Acknowledged</div>':''))
-      +annReceiptHtml(ann)
-      +(annIsAdmin()?'<div style="display:flex;gap:12px;margin-top:10px;flex-wrap:wrap"><button onclick="annTogglePin(\''+annHtmlEscape(ann.id)+'\')" style="background:none;border:none;color:var(--blue);font-size:11px;cursor:pointer;padding:0">'+(ann.pinned?'Unpin':'Pin')+'</button><button onclick="annDelete(\''+annHtmlEscape(ann.id)+'\')" style="background:none;border:none;color:var(--text2);font-size:11px;cursor:pointer;padding:0">Delete</button></div>':'')
-      +'</div>';
+    return '<li><button type="button" class="ann-item is-'+annHtmlEscape(ann.priority||'normal')+(ann.id===sel.id?' is-active':'')+(isNew?' is-new':'')+'" onclick="window.annSelectedId=\''+annHtmlEscape(ann.id)+'\';annRender();if(window.innerWidth<900){var p=document.querySelector(\'.ann-pane\');if(p)p.scrollIntoView({behavior:\'smooth\'});}">'
+      +'<span class="ann-item-top"><strong>'+annHtmlEscape(ann.author||'Team')+'</strong>'+annMetaBadges(ann)+'</span>'
+      +'<span class="ann-item-title">'+annHtmlEscape(ann.title)+'</span>'
+      +'<span class="ann-item-meta">'+(ann.pinned?(window.hhIcon?window.hhIcon('pin',14):'')+' ':'')+(isNew?'<b>New</b> · ':'')+fmtDate(ann.ts)+'</span></button></li>';
   }).join('');
+  var hasAck=!!(sel.acks&&sel.acks[key]);
+  var pane='<article class="ann-pane">'
+    +'<div class="ann-pane-head"><span class="m-avatar is-lg">'+annHtmlEscape(String(sel.author||'T').slice(0,2).toUpperCase())+'</span><div><strong>'+annHtmlEscape(sel.author||'Team')+'</strong><span>'+fmtDate(sel.ts)+'</span></div><div class="ann-badges">'+annMetaBadges(sel)+'</div></div>'
+    +'<h3>'+annHtmlEscape(sel.title)+'</h3>'
+    +'<div class="ann-body">'+annHtmlEscape(sel.body)+'</div>'
+    +(sel.requireAck&&!hasAck?'<button onclick="annAcknowledge(\''+annHtmlEscape(sel.id)+'\')" class="btn-primary ann-ack">I have read this</button>':(sel.requireAck?'<div class="ann-acked">✓ Acknowledged</div>':''))
+    +annReceiptHtml(sel)
+    +(annIsAdmin()?'<div class="ann-admin"><button class="btn-ghost" onclick="annTogglePin(\''+annHtmlEscape(sel.id)+'\')">'+(sel.pinned?'Unpin':'Pin to top')+'</button><button class="btn-ghost is-danger" onclick="annDelete(\''+annHtmlEscape(sel.id)+'\')">Delete</button></div>':'')
+    +'</article>';
+  feed.innerHTML='<div class="card ann-mail"><div class="ann-list-col"><div class="m-card-title">Announcements <span class="m-muted">('+items.length+')</span></div><ul class="ann-list">'+list+'</ul></div>'+pane+'</div>';
 }
 
 function annSaveReceipt(id,fields){

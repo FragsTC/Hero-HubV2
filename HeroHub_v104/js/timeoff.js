@@ -23,9 +23,11 @@ function afterRequestsChanged() {
   setSyncStatus(true);
   renderBothCalendars();
   renderMyRequests();
+  if (typeof renderPtoBalances === "function") renderPtoBalances();
   if (document.getElementById("view-manager").classList.contains("active")) renderManagerView();
   if (typeof window.employeeDashboardLoad === "function") window.employeeDashboardLoad();
   if (typeof window.hh54RenderManagerCommandCenter === "function") window.hh54RenderManagerCommandCenter();
+  if (typeof window.hhUpdateTeamToday === "function") window.hhUpdateTeamToday();
   if (document.getElementById("admin") && document.getElementById("admin").classList.contains("active") && typeof window.adminDashboardLoad === "function") window.adminDashboardLoad();
 }
 
@@ -46,6 +48,7 @@ async function loadTeam() {
     const staff = await DB.staff();
     const names = staff.filter(x => x.active).map(x => x.display_name).sort((a,b) => a.localeCompare(b));
     TEAM_MEMBERS.splice(0, TEAM_MEMBERS.length, ...names);
+    if (typeof window.hhUpdateTeamToday === "function") window.hhUpdateTeamToday();
   } catch(e) { console.warn("Hero Hub: staff list unavailable", e); }
   const sel = document.getElementById("emp-select");
   if (sel) {
@@ -196,9 +199,10 @@ function renderCalendar(gridId, labelId, selectable, managerView) {
     if (isToday && !status) cell.classList.add("today");
     if (status==="approved") {
       cell.classList.add("approved");
-      const dot=document.createElement("div"); dot.className="cal-dot"; cell.appendChild(dot);
+      if (!managerView) { const ev=document.createElement("span"); ev.className="cal-event is-approved"; ev.textContent="Off"; cell.appendChild(ev); }
     } else if (status==="pending") {
       cell.classList.add("pending");
+      if (!managerView) { const ev=document.createElement("span"); ev.className="cal-event is-pending"; ev.textContent="Pending"; cell.appendChild(ev); }
     }
 
     if (managerView) {
@@ -206,8 +210,8 @@ function renderCalendar(gridId, labelId, selectable, managerView) {
       if (dayReqs.length) {
         cell.classList.add("selectable");
         const count=document.createElement("small");
-        count.className="cal-count";
-        count.textContent=dayReqs.length;
+        count.className="cal-event"+(dayReqs.some(r=>r.status==="pending")?" is-pending":" is-approved");
+        count.textContent=dayReqs.length+" off";
         cell.appendChild(count);
       }
       cell.onclick = () => renderTeamDayDetail(dk);
@@ -292,7 +296,6 @@ function renderChips() {
   sorted.forEach(dk => {
     const chip = document.createElement("div");
     chip.className = "chip";
-    chip.style.cssText = "display:inline-flex;align-items:center;gap:5px;background:#0b1c35;color:#fff;font-size:12px;font-weight:500;padding:4px 10px;border-radius:20px;cursor:pointer;margin:2px";
     chip.innerHTML = fmtDate(dk) + " ×";
     chip.title = "Click to remove";
     chip.onclick = () => { selectedDates.delete(dk); renderBothCalendars(); renderChips(); checkSubmitEnabled(); };
@@ -316,10 +319,7 @@ window.submitRequest = async function() {
 
   // Check for conflicts
   for (const dk of dates) {
-    if (allRequests.find(r => {
-      const rdates = Array.isArray(r.dates) ? r.dates : (r.date ? [r.date] : []);
-      return rdates.includes(dk) && r.status==="approved";
-    })) { showToast(`${fmtDate(dk)} is already taken — remove it and try again`); return; }
+    // Several people can be off on the same day; the manager sees the coverage risk when approving.
     if (allRequests.find(r => {
       const rdates = Array.isArray(r.dates) ? r.dates : (r.date ? [r.date] : []);
       return rdates.includes(dk) && r.employee===currentEmployee && r.status==="pending";
@@ -453,22 +453,9 @@ window.approveReq = async function(id) {
   const req   = allRequests.find(r=>r.id===id);
   if (!req) return;
   const dates = Array.isArray(req.dates) ? req.dates : (req.date ? [req.date] : []);
-  for (const dk of dates) {
-    if (allRequests.find(r => {
-      const rd = Array.isArray(r.dates) ? r.dates : (r.date ? [r.date] : []);
-      return rd.includes(dk) && r.status==="approved" && r.id!==id;
-    })) { showToast(`${fmtDate(dk)} is already approved for someone else`); return; }
-  }
   try {
     var note=(window.timeoffDecisionNotes&&window.timeoffDecisionNotes[id])||'';
     await decide(id, "approved", note);
-    // deny any other pending requests that overlap these dates
-    for (const other of allRequests.filter(r=>r.status==="pending"&&r.id!==id)) {
-      const od = Array.isArray(other.dates) ? other.dates : (other.date ? [other.date] : []);
-      if (od.some(dk=>dates.includes(dk))) {
-        await decide(other.id, "denied", "Auto-denied because another request was approved for the same date.");
-      }
-    }
     await loadRequests();
     showToast(`✓ Approved ${req.employee}'s request`);
   } catch(e) { console.error(e); showToast("Error — check your connection"); }
@@ -923,19 +910,28 @@ function hh54RequestLabel(r){
 function hh54Item(title, meta, pill){
   return `<div class="mcc-item"><div><strong>${escapeHtml(title)}</strong><small>${escapeHtml(meta||'')}</small></div>${pill?`<span class="mcc-pill">${escapeHtml(pill)}</span>`:''}</div>`;
 }
+// Who is working today: active staff minus anyone with approved time off today. The one count used by the welcome
+// card, the Team today ring (ui.js) and Manager overview, so they always agree.
+window.hhTeamToday = function(){
+  const now=new Date();
+  const dk=dateKey(now.getFullYear(), now.getMonth(), now.getDate());
+  const off=new Set(requestsForDate(dk,['approved']).map(r=>r.employee));
+  const total=TEAM_MEMBERS.length;
+  const working=TEAM_MEMBERS.filter(n=>!off.has(n)).length;
+  return { ready: total>0, total, working, off: total-working };
+};
 window.hh54RenderManagerCommandCenter = function(){
-  const panel=document.getElementById('manager-command-center');
+  const panel=document.getElementById('hh-manager-overview');
   if(!panel) return;
-  const isAdmin=!!(window.authUser && ['admin','manager'].includes(window.authUser.role));
-  panel.style.display=isAdmin?'block':'none';
-  if(!isAdmin) return;
+  const show=typeof window.hhApplyManagerOverview==='function' ? window.hhApplyManagerOverview() : !!(window.authUser && ['admin','manager'].includes(window.authUser.role));
+  if(!show) return;
   const start=todayKey();
   const weekEnd=datePlusKey(7);
   const pending=allRequests.filter(r=>r.status==='pending').length;
-  const offToday=offCountOn(start);
   const upcomingWeek=requestsBetween(start,weekEnd,['approved','pending']).length;
   const riskDays=countRiskDays(14);
-  hh54SetText('mcc-staffing-coverage', Math.max(0, TEAM_MEMBERS.length-offToday) + ' / ' + TEAM_MEMBERS.length);
+  hh54SetText('ed-admin-pto', pending);
+  if (typeof window.hhUpdateTeamToday === "function") window.hhUpdateTeamToday();
   hh54SetText('mcc-upcoming-pto', upcomingWeek);
   hh54SetText('mcc-jobs-at-risk', riskDays);
 

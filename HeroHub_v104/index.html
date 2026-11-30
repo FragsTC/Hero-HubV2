@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- HERO HUB BUILD VERSION: 7.0.0-supabase -->
+  <!-- HERO HUB BUILD VERSION: 8.5.2-materialm -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>Window Hero — Operations Hub</title>
@@ -16,7 +16,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="WH Hub">
 <!-- Updated theme color to match light default background -->
-<meta name="theme-color" content="#f4f7fb">
+<meta name="theme-color" content="#f4f7fb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1a2537" media="(prefers-color-scheme: dark)">
 <link rel="apple-touch-icon" href="/assets/icon-192.png">
 <meta name="color-scheme" content="dark light">
 <meta name="supported-color-schemes" content="dark light">
@@ -37,420 +38,15 @@
 <link rel="apple-touch-startup-image" href="/assets/splash-2048x2732.png" media="(device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2)">
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-<script src="js/config.js?v=7.0.0-supabase" ></script>
-<script src="js/hub-db.js?v=7.0.0-supabase" ></script>
+<script src="js/config.js?v=8.5.2-materialm" ></script>
+<script src="js/hub-db.js?v=8.5.2-materialm" ></script>
+<script src="js/icons.js?v=8.5.2-materialm"></script>
 <!-- Updated preload script version for theme consistency -->
-<script src="js/preload.js?v=7.0.0-supabase" defer></script>
+<script src="js/preload.js?v=8.5.2-materialm" defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700;900&display=block" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700;900&display=block" rel="stylesheet"></noscript>
-<!-- Updated version identifiers on CSS files to ensure a fresh load after light-mode fixes -->
-<link rel="stylesheet" href="css/main.css?v=7.0.0-supabase">
-<link rel="stylesheet" href="css/section-2.css?v=7.0.0-supabase">
-<link rel="stylesheet" href="css/section-3.css?v=7.0.0-supabase">
-
-<style id="hh50-critical">
-  /* Light by default (app defaults to light); dark only when data-theme=dark.
-     Prevents a dark->light launch flash for light-mode users. */
-  html,body{background:#f4f7fb;color:#0b1c35;margin:0;min-height:100%;overflow-x:hidden;}
-  html[data-theme="dark"],html[data-theme="dark"] body{background:#08090b!important;color:#f4f5f8;}
-</style>
-
-<style id="hh-font-stability">
-  html.hh-fonts-loading body > *{visibility:hidden!important;}
-  html.hh-fonts-loading body::before{content:"";position:fixed;inset:0;background:#f4f7fb;z-index:2147483647;display:block;}
-  html[data-theme="dark"].hh-fonts-loading body::before{background:#08090b;}
-  html.hh-fonts-ready body{font-synthesis-weight:none;text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased;}
-</style>
-<script id="hh-font-stability-loader">
-(function(){
-  var root=document.documentElement;
-  root.classList.add('hh-fonts-loading');
-  var settled=false;
-  function ready(){
-    if(settled) return;
-    settled=true;
-    root.classList.remove('hh-fonts-loading');
-    root.classList.add('hh-fonts-ready');
-  }
-  function waitForFonts(){
-    if(!document.fonts || !document.fonts.load){ setTimeout(ready, 900); return; }
-    Promise.all([
-      document.fonts.load('400 16px Barlow'),
-      document.fonts.load('700 16px Barlow'),
-      document.fonts.load('700 24px Barlow Condensed'),
-      document.fonts.load('900 32px Barlow Condensed')
-    ]).then(function(){ return document.fonts.ready; }).then(ready).catch(function(){ setTimeout(ready, 900); });
-    setTimeout(ready, 2800);
-  }
-  if(document.readyState === 'loading'){
-    document.addEventListener('DOMContentLoaded', waitForFonts, {once:true});
-  }else{
-    waitForFonts();
-  }
-})();
-</script>
-
-
-<script>
-(function(){
-  try{
-    var saved = localStorage.getItem('hh-theme') || 'light';
-    if(saved !== 'dark') saved = 'light';
-    document.documentElement.setAttribute('data-theme', saved);
-    document.documentElement.style.colorScheme = saved;
-  }catch(e){
-    document.documentElement.setAttribute('data-theme','light');
-  }
-})();
-</script>
-
-<style id="hh-chat-light-critical">
-/* Critical light-mode chat fix, inlined so it loads with the (network-fresh)
-   HTML and cannot be served stale from a cached external stylesheet.
-   Targets the chat screen background and message area that were rendering
-   black in light mode. */
-html[data-theme="light"] body.linear-theme #teamchat,
-html[data-theme="light"] body.linear-theme #teamchat.screen.active,
-html[data-theme="light"] body.linear-theme #teamchat.teamchat-fixed-438,
-html[data-theme="light"] body.linear-theme #teamchat #tc-messages,
-html[data-theme="light"] body.linear-theme #tc-messages,
-html[data-theme="light"] body.linear-theme #teamchat .messages,
-html[data-theme="light"] body.linear-theme #teamchat .chat-messages{
-  background:#f4f7fb !important;
-  background-image:none !important;
-}
-/* The dark theme has a rule that hunts elements with inline light backgrounds
-   (background:#fff / white / #eef2f7) and repaints them #111216. In light mode
-   that must be reversed so those elements stay light. */
-html[data-theme="light"] body.linear-theme #teamchat [style*="background:#fff"],
-html[data-theme="light"] body.linear-theme #teamchat [style*="background: #fff"],
-html[data-theme="light"] body.linear-theme #teamchat [style*="background:white"],
-html[data-theme="light"] body.linear-theme #teamchat [style*="background: white"],
-html[data-theme="light"] body.linear-theme #teamchat [style*="background:#eef2f7"],
-html[data-theme="light"] body.linear-theme #teamchat [style*="background: #eef2f7"]{
-  background:#ffffff !important;
-  color:#0b1c35 !important;
-}
-/* Message row wrappers are transparent flex divs; force transparent so the
-   light message area shows through (defensive against any inherited paint). */
-html[data-theme="light"] body.linear-theme #teamchat #tc-messages > div{
-  background:transparent !important;
-  background-image:none !important;
-}
-/* Inner content wrappers inside each message row (the column next to the
-   avatar, the relative bubble wrapper, etc.) must also be transparent —
-   these deeper divs were the black bands. Bubbles are re-colored below so
-   they are not affected. */
-html[data-theme="light"] body.linear-theme #teamchat #tc-messages > div div:not(.tc-bubble):not(.tc-avatar):not(.tc-react-chip){
-  background:transparent !important;
-  background-image:none !important;
-}
-/* Date separator pill (JUN 6 / TODAY) -> light pill, dark text */
-html[data-theme="light"] body.linear-theme #teamchat .tc-date-separator span{
-  background:#e8eef5 !important;
-  color:#0b1c35 !important;
-  border:1px solid rgba(11,28,53,.12) !important;
-}
-/* Sender name labels had a dark highlight box; clear it */
-html[data-theme="light"] body.linear-theme #teamchat #tc-messages span[style*="font-size:11px"]{
-  background:transparent !important;
-  color:#0b1c35 !important;
-}
-/* Incoming bubble -> white card, dark text */
-html[data-theme="light"] body.linear-theme #teamchat #tc-messages > div[style*="align-items:flex-start"] .tc-bubble{
-  background:#ffffff !important; background-image:none !important;
-  color:#0b1c35 !important; border:1px solid rgba(11,28,53,.12) !important;
-}
-html[data-theme="light"] body.linear-theme #teamchat #tc-messages > div[style*="align-items:flex-start"] .tc-bubble *{ color:#0b1c35 !important; }
-/* Outgoing bubble -> brand blue, white text */
-html[data-theme="light"] body.linear-theme #teamchat #tc-messages > div[style*="align-items:flex-end"] .tc-bubble{
-  background:#5b9bd5 !important;
-  background-image:linear-gradient(135deg,#6b8ff5 0%,#5b9bd5 100%) !important;
-  color:#fff !important; border:1px solid transparent !important;
-}
-html[data-theme="light"] body.linear-theme #teamchat #tc-messages > div[style*="align-items:flex-end"] .tc-bubble *{ color:#fff !important; }
-/* Header + dropdown */
-html[data-theme="light"] body.linear-theme #teamchat .tool-topbar{
-  background:#ffffff !important; background-image:none !important;
-  border-bottom:1px solid rgba(11,28,53,.12) !important;
-}
-html[data-theme="light"] #teamchat .tool-topbar .tool-topbar-name,
-html[data-theme="light"] #teamchat .tool-topbar #tc-header-ch{ color:#0b1c35 !important; }
-html[data-theme="light"] body.linear-theme #tc-tabs,
-html[data-theme="light"] body.linear-theme #tc-ch-dropdown,
-html[data-theme="light"] body.linear-theme #tc-ch-menu{
-  background:#ffffff !important; border-color:rgba(11,28,53,.12) !important; color:#0b1c35 !important;
-}
-/* Composer bar */
-html[data-theme="light"] body.linear-theme #teamchat .tc-composer,
-html[data-theme="light"] body.linear-theme #teamchat .chat-input-bar,
-html[data-theme="light"] body.linear-theme #teamchat .message-input-bar,
-html[data-theme="light"] body.linear-theme #teamchat .teamchat-composer-fixed-438{
-  background:#ffffff !important; border-top:1px solid rgba(11,28,53,.12) !important;
-}
-/* Header online status + presence: transparent box, readable text */
-html[data-theme="light"] body.linear-theme #teamchat .tool-topbar #tc-online-count,
-html[data-theme="light"] body.linear-theme #teamchat .tool-topbar > div,
-html[data-theme="light"] body.linear-theme #teamchat .tool-topbar > div span{
-  background:transparent !important;
-  color:#4a6484 !important;
-}
-/* Timestamp + react-add row: transparent so no dark box behind the time text */
-html[data-theme="light"] body.linear-theme #teamchat #tc-messages span[style*="font-size:10px"]{
-  background:transparent !important;
-  color:#4a6484 !important;
-}
-html[data-theme="light"] body.linear-theme #teamchat #tc-messages .tc-react-add{
-  background:#e8eef5 !important;
-  color:#4a6484 !important;
-  border:1px solid rgba(11,28,53,.10) !important;
-}
-</style>
-
-<style id="hh-topbar-neutral-critical-v14">
-/* Critical desktop light-mode header fix: remove the detached gradient/fade
-   from clicked-through module pages before the external stylesheet finishes. */
-@media (min-width: 900px) {
-  html[data-theme="light"] body.linear-theme .screen.active:not(#login):not(#setup):not(#home),
-  html[data-theme="light"] body.linear-theme .tool-screen,
-  html[data-theme="light"] body.linear-theme #teamchat.screen.active,
-  html[data-theme="light"] body.linear-theme #timeoff.screen.active,
-  html[data-theme="light"] body.linear-theme #assets.screen.active,
-  html[data-theme="light"] body.linear-theme #announcements.screen.active,
-  html[data-theme="light"] body.linear-theme #admin.screen.active,
-  html[data-theme="light"] body.linear-theme #heroclub.screen.active,
-  html[data-theme="light"] body.linear-theme #truckinspect.screen.active,
-  html[data-theme="light"] body.linear-theme #pricing.screen.active,
-  html[data-theme="light"] body.linear-theme #touchup.screen.active,
-  html[data-theme="light"] body.linear-theme #commercial.screen.active,
-  html[data-theme="light"] body.linear-theme #pwlog.screen.active,
-  html[data-theme="light"] body.linear-theme #leaderboard.screen.active {
-    background: #F5F8FC !important;
-    background-image: none !important;
-  }
-
-  html[data-theme="light"] body.linear-theme .tool-topbar,
-  html[data-theme="light"] body.linear-theme #teamchat .tool-topbar,
-  html[data-theme="light"] body.linear-theme #dms .tool-topbar {
-    position: relative !important;
-    top: auto !important;
-    isolation: auto !important;
-    background: #F5F8FC !important;
-    background-image: none !important;
-    border-bottom: 1px solid rgba(15,23,42,.12) !important;
-    box-shadow: none !important;
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-    overflow: visible !important;
-  }
-
-  html[data-theme="light"] body.linear-theme .tool-topbar::before,
-  html[data-theme="light"] body.linear-theme .tool-topbar::after,
-  html[data-theme="light"] body.linear-theme #teamchat .tool-topbar::before,
-  html[data-theme="light"] body.linear-theme #teamchat .tool-topbar::after,
-  html[data-theme="light"] body.linear-theme #dms .tool-topbar::before,
-  html[data-theme="light"] body.linear-theme #dms .tool-topbar::after {
-    content: none !important;
-    display: none !important;
-    background: none !important;
-    background-image: none !important;
-    box-shadow: none !important;
-  }
-}
-</style>
-
-
-<style id="hh-back-button-theme-critical-v15">
-/* Critical theme-aligned back button fix. Kept inline so the old gray/black
-   button styling cannot flash before css/main.css is refreshed. */
-body.linear-theme button.back-btn,
-body.linear-theme .tool-topbar button.back-btn,
-body.hh-desktop-ui button.back-btn,
-body.hh-desktop-ui .tool-topbar button.back-btn{
-  appearance:none!important;
-  -webkit-appearance:none!important;
-  flex:0 0 48px!important;
-  width:48px!important;
-  height:48px!important;
-  min-width:48px!important;
-  min-height:48px!important;
-  max-width:48px!important;
-  max-height:48px!important;
-  margin:0!important;
-  padding:0!important;
-  border-radius:16px!important;
-  display:inline-grid!important;
-  place-items:center!important;
-  overflow:hidden!important;
-  background-image:none!important;
-  text-shadow:none!important;
-}
-body.linear-theme button.back-btn::before,
-body.linear-theme button.back-btn::after,
-body.hh-desktop-ui button.back-btn::before,
-body.hh-desktop-ui button.back-btn::after{
-  content:none!important;
-  display:none!important;
-}
-body.linear-theme button.back-btn svg,
-body.linear-theme .tool-topbar button.back-btn svg,
-body.hh-desktop-ui button.back-btn svg,
-body.hh-desktop-ui .tool-topbar button.back-btn svg{
-  width:22px!important;
-  height:22px!important;
-  display:block!important;
-  overflow:visible!important;
-  background:transparent!important;
-  background-image:none!important;
-  border:0!important;
-  box-shadow:none!important;
-  fill:none!important;
-  stroke:currentColor!important;
-  stroke-width:2.4!important;
-  stroke-linecap:round!important;
-  stroke-linejoin:round!important;
-}
-body.linear-theme button.back-btn svg *,
-body.linear-theme .tool-topbar button.back-btn svg *,
-body.hh-desktop-ui button.back-btn svg *,
-body.hh-desktop-ui .tool-topbar button.back-btn svg *{
-  background:transparent!important;
-  background-image:none!important;
-  box-shadow:none!important;
-  fill:none!important;
-  stroke:currentColor!important;
-  stroke-width:2.4!important;
-  stroke-linecap:round!important;
-  stroke-linejoin:round!important;
-}
-html[data-theme="light"] body.linear-theme button.back-btn,
-html[data-theme="light"] body.linear-theme .tool-topbar button.back-btn,
-html[data-theme="light"] body.hh-desktop-ui button.back-btn,
-html[data-theme="light"] body.hh-desktop-ui .tool-topbar button.back-btn{
-  color:#1E3A8A!important;
-  background:#FFFFFF!important;
-  border:1px solid rgba(30,58,138,.16)!important;
-  box-shadow:0 8px 18px rgba(15,23,42,.08), inset 0 1px 0 rgba(255,255,255,.92)!important;
-}
-html[data-theme="light"] body.linear-theme button.back-btn:hover,
-html[data-theme="light"] body.linear-theme .tool-topbar button.back-btn:hover,
-html[data-theme="light"] body.hh-desktop-ui button.back-btn:hover,
-html[data-theme="light"] body.hh-desktop-ui .tool-topbar button.back-btn:hover{
-  color:#1D4ED8!important;
-  background:#EEF4FF!important;
-  border-color:rgba(37,99,235,.28)!important;
-}
-html[data-theme="dark"] body.linear-theme button.back-btn,
-html[data-theme="dark"] body.linear-theme .tool-topbar button.back-btn,
-html[data-theme="dark"] body.hh-desktop-ui button.back-btn,
-html[data-theme="dark"] body.hh-desktop-ui .tool-topbar button.back-btn{
-  color:#8DA2FB!important;
-  background:#111216!important;
-  border:1px solid rgba(141,162,251,.22)!important;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.05), 0 10px 24px rgba(0,0,0,.22)!important;
-}
-html[data-theme="dark"] body.linear-theme button.back-btn:hover,
-html[data-theme="dark"] body.linear-theme .tool-topbar button.back-btn:hover,
-html[data-theme="dark"] body.hh-desktop-ui button.back-btn:hover,
-html[data-theme="dark"] body.hh-desktop-ui .tool-topbar button.back-btn:hover{
-  color:#C7D2FE!important;
-  background:#151823!important;
-  border-color:rgba(141,162,251,.36)!important;
-}
-</style>
-
-
-
-<style id="hh-teamchat-back-match-critical-v16">
-/* Critical Team Chat back-button match: removes the black inner SVG box
-   and makes Team Chat use the same back-button treatment as Time Off. */
-body.linear-theme #teamchat .tool-topbar button.back-btn,
-body.linear-theme #timeoff .tool-topbar button.back-btn,
-body.hh-desktop-ui #teamchat.screen.active .tool-topbar button.back-btn,
-body.hh-desktop-ui #timeoff.screen.active .tool-topbar button.back-btn{
-  appearance:none!important;
-  -webkit-appearance:none!important;
-  flex:0 0 48px!important;
-  width:48px!important;
-  height:48px!important;
-  min-width:48px!important;
-  min-height:48px!important;
-  max-width:48px!important;
-  max-height:48px!important;
-  margin:0!important;
-  padding:0!important;
-  border-radius:16px!important;
-  display:inline-grid!important;
-  place-items:center!important;
-  overflow:hidden!important;
-  background-image:none!important;
-  text-shadow:none!important;
-}
-html[data-theme="light"] body.linear-theme #teamchat .tool-topbar button.back-btn,
-html[data-theme="light"] body.linear-theme #timeoff .tool-topbar button.back-btn,
-html[data-theme="light"] body.hh-desktop-ui #teamchat.screen.active .tool-topbar button.back-btn,
-html[data-theme="light"] body.hh-desktop-ui #timeoff.screen.active .tool-topbar button.back-btn{
-  color:#9ABEF0!important;
-  background:#7E828D!important;
-  border:1px solid rgba(15,23,42,.10)!important;
-  box-shadow:0 10px 24px rgba(15,23,42,.12), inset 0 1px 0 rgba(255,255,255,.08)!important;
-}
-html[data-theme="dark"] body.linear-theme #teamchat .tool-topbar button.back-btn,
-html[data-theme="dark"] body.linear-theme #timeoff .tool-topbar button.back-btn,
-html[data-theme="dark"] body.hh-desktop-ui #teamchat.screen.active .tool-topbar button.back-btn,
-html[data-theme="dark"] body.hh-desktop-ui #timeoff.screen.active .tool-topbar button.back-btn{
-  color:#93C5FD!important;
-  background:#111216!important;
-  border:1px solid rgba(147,197,253,.22)!important;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.05), 0 10px 24px rgba(0,0,0,.24)!important;
-}
-body.linear-theme #teamchat .tool-topbar button.back-btn::before,
-body.linear-theme #teamchat .tool-topbar button.back-btn::after,
-body.hh-desktop-ui #teamchat.screen.active .tool-topbar button.back-btn::before,
-body.hh-desktop-ui #teamchat.screen.active .tool-topbar button.back-btn::after{
-  content:none!important;
-  display:none!important;
-  background:none!important;
-  background-image:none!important;
-  box-shadow:none!important;
-}
-body.linear-theme #teamchat .tool-topbar button.back-btn svg,
-body.linear-theme #teamchat .tool-topbar button.back-btn svg *,
-body.hh-desktop-ui #teamchat.screen.active .tool-topbar button.back-btn svg,
-body.hh-desktop-ui #teamchat.screen.active .tool-topbar button.back-btn svg *{
-  width:22px!important;
-  height:22px!important;
-  display:block!important;
-  overflow:visible!important;
-  background:transparent!important;
-  background-color:transparent!important;
-  background-image:none!important;
-  border:0!important;
-  box-shadow:none!important;
-  fill:none!important;
-  stroke:currentColor!important;
-  stroke-width:2.6!important;
-  stroke-linecap:round!important;
-  stroke-linejoin:round!important;
-}
-html[data-theme="light"] body.linear-theme #teamchat .tool-topbar button.back-btn svg,
-html[data-theme="light"] body.linear-theme #teamchat .tool-topbar button.back-btn svg *,
-html[data-theme="light"] body.hh-desktop-ui #teamchat.screen.active .tool-topbar button.back-btn svg,
-html[data-theme="light"] body.hh-desktop-ui #teamchat.screen.active .tool-topbar button.back-btn svg *{
-  color:#9ABEF0!important;
-  stroke:#9ABEF0!important;
-}
-html[data-theme="dark"] body.linear-theme #teamchat .tool-topbar button.back-btn svg,
-html[data-theme="dark"] body.linear-theme #teamchat .tool-topbar button.back-btn svg *,
-html[data-theme="dark"] body.hh-desktop-ui #teamchat.screen.active .tool-topbar button.back-btn svg,
-html[data-theme="dark"] body.hh-desktop-ui #teamchat.screen.active .tool-topbar button.back-btn svg *{
-  color:#93C5FD!important;
-  stroke:#93C5FD!important;
-}
-</style>
-
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="css/materialm.css?v=8.5.2-materialm">
 </head>
 <body>
 <script>
@@ -463,76 +59,82 @@ document.addEventListener("DOMContentLoaded",function(){
 </script>
 
 <!-- LOGIN SCREEN -->
-<div id="login" class="screen active" style="background:#08090b;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px">
-  <div style="width:100%;max-width:360px">
-    <div style="text-align:center;margin-bottom:28px">
-      <div class="login-icon-wrap" style="width:130px;height:130px;border-radius:28px;overflow:hidden;margin:0 auto 14px;box-shadow:0 8px 24px rgba(11,28,53,0.15)">
+<div id="login" class="screen active">
+  <div class="m-auth-art" aria-hidden="true">
+    <div class="m-auth-art-copy">
+      <h1>Welcome to Hero Hub</h1>
+      <p>Team chat, time off, assets, inspections and quoting for the Window Hero crew, in one place.</p>
+    </div>
+  </div>
+  <div class="m-auth-form">
+    <div class="m-auth-brand">
+      <div class="login-icon-wrap">
         <picture>
           <source srcset="assets/hero-hub.webp" type="image/webp">
           <img src="assets/hero-hub.png" alt="Hero Hub" decoding="async" fetchpriority="high" style="width:105%;height:105%;object-fit:cover;margin:-2.5%">
         </picture>
       </div>
-      <div style="font-family:'Barlow Condensed',sans-serif;font-size:28px;font-weight:900;letter-spacing:2px;color:var(--navy);text-transform:uppercase">Hero Hub</div>
-      <div style="font-size:10px;color:var(--grey);font-weight:700;letter-spacing:3px;text-transform:uppercase;margin-top:3px">Operations Command</div>
+      <div>Sign in</div>
+      <div>Hero Hub, Window Hero operations</div>
     </div>
     <!-- Login -->
-    <div id="login-form-wrap" style="background:#fff;border-radius:16px;padding:24px;box-shadow:0 2px 16px rgba(11,28,53,0.08);border:1px solid var(--border)">
-      <div style="margin-bottom:12px">
-        <label style="font-size:10px;color:var(--grey);font-weight:700;letter-spacing:2px;text-transform:uppercase;display:block;margin-bottom:5px" for="login-user">Email</label>
-        <input id="login-user" type="email" inputmode="email" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="you@windowhero.com" onkeydown="if(event.key==='Enter')authLogin()" style="width:100%;background:var(--off);border:1.5px solid var(--border2);border-radius:10px;padding:12px 15px;color:var(--navy);font-size:15px;outline:none;font-family:inherit;box-sizing:border-box">
+    <div id="login-form-wrap">
+      <div class="m-auth-field">
+        <label for="login-user">Email</label>
+        <input id="login-user" type="email" inputmode="email" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="you@windowhero.com" onkeydown="if(event.key==='Enter')authLogin()" style="width:100%;padding:12px 15px;box-sizing:border-box">
       </div>
       <div style="margin-bottom:6px">
-        <label style="font-size:10px;color:var(--grey);font-weight:700;letter-spacing:2px;text-transform:uppercase;display:block;margin-bottom:5px">Password</label>
+        <label style="display:block;margin-bottom:5px">Password</label>
         <div style="position:relative">
-          <input id="login-pass" type="password" autocomplete="current-password" placeholder="Your password" style="width:100%;background:var(--off);border:1.5px solid var(--border2);border-radius:10px;padding:12px 15px;color:var(--navy);font-size:15px;outline:none;font-family:inherit;box-sizing:border-box" onkeydown="if(event.key==='Enter')authLogin()">
-          <span onclick="toggleLoginPass()" style="position:absolute;right:13px;top:50%;transform:translateY(-50%);color:var(--grey);cursor:pointer;font-size:10px;font-weight:700;user-select:none;letter-spacing:1px">SHOW</span>
+          <input id="login-pass" type="password" autocomplete="current-password" placeholder="Your password" style="width:100%;padding:12px 15px;box-sizing:border-box" onkeydown="if(event.key==='Enter')authLogin()">
+          <span onclick="toggleLoginPass()" style="position:absolute;right:13px;top:50%;transform:translateY(-50%);cursor:pointer;user-select:none">SHOW</span>
         </div>
       </div>
-      <div id="login-error" style="font-size:12px;color:var(--red);margin-bottom:8px;min-height:16px;text-align:center"></div>
-      <button onclick="authLogin()" id="login-btn" style="width:100%;background:var(--navy);border:none;border-radius:10px;padding:13px;color:#fff;font-size:16px;font-weight:700;cursor:pointer;font-family:'Barlow Condensed',sans-serif;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:10px">Sign In</button>
-      <div style="text-align:center;display:flex;justify-content:center;gap:16px">
-        <span onclick="showForgot()" style="font-size:13px;color:var(--blue);cursor:pointer;font-weight:500">Forgot password?</span>
-        <span style="color:var(--border2)">·</span>
-        <span onclick="showSetup()" style="font-size:13px;color:var(--blue);cursor:pointer;font-weight:500">New here?</span>
+      <div id="login-error" style="margin-bottom:8px;min-height:16px;text-align:center"></div>
+      <button onclick="authLogin()" id="login-btn" style="width:100%;padding:13px;cursor:pointer;margin-bottom:10px">Sign In</button>
+      <div class="m-auth-links">
+        <span onclick="showForgot()" style="cursor:pointer">Forgot password?</span>
+        <span>·</span>
+        <span onclick="showSetup()" style="cursor:pointer">New here?</span>
       </div>
     </div>
     <!-- Forgot -->
-    <div id="login-forgot" style="display:none;text-align:center;background:#fff;border-radius:16px;padding:24px;box-shadow:0 2px 16px rgba(11,28,53,0.08);border:1px solid var(--border)">
-      <div style="font-size:36px;margin-bottom:10px">🔒</div>
-      <div style="font-family:'Barlow Condensed',sans-serif;font-size:22px;font-weight:800;color:var(--navy);margin-bottom:6px;text-transform:uppercase;letter-spacing:1px">Reset Your Password</div>
-      <div style="font-size:13px;color:var(--text2);line-height:1.6;margin-bottom:14px">Enter your work email. We'll send a link to set a new password.</div>
-      <input id="forgot-email" type="email" inputmode="email" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="you@windowhero.com" aria-label="Email" onkeydown="if(event.key==='Enter')authSendReset()" style="width:100%;background:var(--off);border:1.5px solid var(--border2);border-radius:10px;padding:12px 15px;color:var(--navy);font-size:15px;outline:none;font-family:inherit;box-sizing:border-box;margin-bottom:10px">
-      <div id="forgot-msg" role="status" style="font-size:12px;margin-bottom:10px;min-height:16px"></div>
-      <button id="forgot-btn" onclick="authSendReset()" style="width:100%;background:var(--navy);border:none;border-radius:10px;padding:13px;color:#fff;font-size:15px;font-weight:700;cursor:pointer;font-family:'Barlow Condensed',sans-serif;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:8px">Email Me a Reset Link</button>
-      <button onclick="showLogin()" style="width:100%;background:transparent;border:1.5px solid var(--border2);border-radius:10px;padding:11px;color:var(--text2);font-size:14px;cursor:pointer;font-family:inherit;font-weight:500">← Back to Sign In</button>
+    <div id="login-forgot" style="display:none">
+      <div class="m-auth-icon"><span class="m-ui-icon" data-icon="lock"></span></div>
+      <div style="margin-bottom:6px">Reset Your Password</div>
+      <div style="margin-bottom:14px">Enter your work email. We'll send a link to set a new password.</div>
+      <input id="forgot-email" type="email" inputmode="email" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="you@windowhero.com" aria-label="Email" onkeydown="if(event.key==='Enter')authSendReset()" style="width:100%;padding:12px 15px;box-sizing:border-box;margin-bottom:10px">
+      <div id="forgot-msg" role="status" style="margin-bottom:10px;min-height:16px"></div>
+      <button id="forgot-btn" onclick="authSendReset()" style="width:100%;padding:13px;cursor:pointer;margin-bottom:8px">Email Me a Reset Link</button>
+      <button onclick="showLogin()" style="width:100%;padding:11px;cursor:pointer">← Back to Sign In</button>
     </div>
     <!-- Setup -->
-    <div id="login-setup" style="display:none;background:#fff;border-radius:16px;padding:24px;box-shadow:0 2px 16px rgba(11,28,53,0.08);border:1px solid var(--border)">
-      <div style="font-family:'Barlow Condensed',sans-serif;font-size:22px;font-weight:800;color:var(--navy);margin-bottom:8px;text-transform:uppercase;text-align:center;letter-spacing:1px">New to Hero Hub?</div>
-      <div style="font-size:13px;color:var(--text2);text-align:center;line-height:1.6;margin-bottom:16px">An admin adds you from the Admin Panel and gives you a temporary password. Sign in with your work email, then use “Forgot password?” to choose your own.</div>
-      <button onclick="showLogin()" style="width:100%;background:transparent;border:1.5px solid var(--border2);border-radius:10px;padding:11px;color:var(--text2);font-size:14px;cursor:pointer;font-family:inherit;font-weight:500">← Back to Sign In</button>
+    <div id="login-setup" style="display:none">
+      <div style="margin-bottom:8px;text-align:center">New to Hero Hub?</div>
+      <div style="text-align:center;margin-bottom:16px">An admin adds you from the Admin Panel and gives you a temporary password. Sign in with your work email, then use “Forgot password?” to choose your own.</div>
+      <button onclick="showLogin()" style="width:100%;padding:11px;cursor:pointer">← Back to Sign In</button>
     </div>
     <!-- Force Password Change -->
-    <div id="login-force-change" style="display:none;background:#fff;border-radius:16px;padding:24px;box-shadow:0 2px 16px rgba(11,28,53,0.08);border:1px solid var(--border)">
-      <div style="text-align:center;margin-bottom:6px"><span style="font-size:36px">🔑</span></div>
-      <div style="font-family:'Barlow Condensed',sans-serif;font-size:22px;font-weight:800;color:var(--navy);margin-bottom:4px;text-transform:uppercase;text-align:center;letter-spacing:1px">Set Your Password</div>
-      <div style="font-size:12px;color:var(--text2);text-align:center;margin-bottom:18px;line-height:1.5">Choose a new password for Hero Hub.</div>
+    <div id="login-force-change" style="display:none">
+      <div class="m-auth-icon"><span class="m-ui-icon" data-icon="key-2"></span></div>
+      <div style="margin-bottom:4px;text-align:center">Set Your Password</div>
+      <div style="text-align:center;margin-bottom:18px">Choose a new password for Hero Hub.</div>
       <div style="margin-bottom:10px">
-        <label style="font-size:10px;color:var(--grey);font-weight:700;letter-spacing:2px;text-transform:uppercase;display:block;margin-bottom:5px">New Password</label>
+        <label style="display:block;margin-bottom:5px">New Password</label>
         <div style="position:relative">
-          <input id="force-change-pass" type="password" autocomplete="new-password" placeholder="At least 8 characters" style="width:100%;background:var(--off);border:1.5px solid var(--border2);border-radius:10px;padding:12px 15px;color:var(--navy);font-size:15px;outline:none;font-family:inherit;box-sizing:border-box">
-          <span onclick="var e=document.getElementById('force-change-pass');e.type=e.type==='password'?'text':'password'" style="position:absolute;right:13px;top:50%;transform:translateY(-50%);color:var(--grey);cursor:pointer;font-size:10px;font-weight:700;user-select:none;letter-spacing:1px">SHOW</span>
+          <input id="force-change-pass" type="password" autocomplete="new-password" placeholder="At least 8 characters" style="width:100%;padding:12px 15px;box-sizing:border-box">
+          <span onclick="var e=document.getElementById('force-change-pass');e.type=e.type==='password'?'text':'password'" style="position:absolute;right:13px;top:50%;transform:translateY(-50%);cursor:pointer;user-select:none">SHOW</span>
         </div>
       </div>
       <div style="margin-bottom:6px">
-        <label style="font-size:10px;color:var(--grey);font-weight:700;letter-spacing:2px;text-transform:uppercase;display:block;margin-bottom:5px">Confirm Password</label>
+        <label style="display:block;margin-bottom:5px">Confirm Password</label>
         <div style="position:relative">
-          <input id="force-change-confirm" type="password" autocomplete="new-password" placeholder="Re-enter password" style="width:100%;background:var(--off);border:1.5px solid var(--border2);border-radius:10px;padding:12px 15px;color:var(--navy);font-size:15px;outline:none;font-family:inherit;box-sizing:border-box" onkeydown="if(event.key==='Enter')authForceChangePassword()">
-          <span onclick="var e=document.getElementById('force-change-confirm');e.type=e.type==='password'?'text':'password'" style="position:absolute;right:13px;top:50%;transform:translateY(-50%);color:var(--grey);cursor:pointer;font-size:10px;font-weight:700;user-select:none;letter-spacing:1px">SHOW</span>
+          <input id="force-change-confirm" type="password" autocomplete="new-password" placeholder="Re-enter password" style="width:100%;padding:12px 15px;box-sizing:border-box" onkeydown="if(event.key==='Enter')authForceChangePassword()">
+          <span onclick="var e=document.getElementById('force-change-confirm');e.type=e.type==='password'?'text':'password'" style="position:absolute;right:13px;top:50%;transform:translateY(-50%);cursor:pointer;user-select:none">SHOW</span>
         </div>
       </div>
-      <div id="force-change-error" style="font-size:12px;color:var(--red);margin-bottom:8px;min-height:16px;text-align:center"></div>
-      <button onclick="authForceChangePassword()" id="force-change-btn" style="width:100%;background:var(--navy);border:none;border-radius:10px;padding:13px;color:#fff;font-size:16px;font-weight:700;cursor:pointer;font-family:'Barlow Condensed',sans-serif;letter-spacing:1.5px;text-transform:uppercase">Set Password & Continue</button>
+      <div id="force-change-error" style="margin-bottom:8px;min-height:16px;text-align:center"></div>
+      <button onclick="authForceChangePassword()" id="force-change-btn" style="width:100%;padding:13px;cursor:pointer">Set Password & Continue</button>
     </div>
   </div>
 </div>
@@ -543,26 +145,19 @@ document.addEventListener("DOMContentLoaded",function(){
 
 
 <div id="employee-dashboard" class="employee-dashboard">
-    <div class="ed-head">
+    <div class="ed-head m-welcome">
       <div>
         <div class="ed-kicker">Hero Hub</div>
         <div class="ed-title" id="ed-greeting">Good morning</div>
+        <div class="m-welcome-stats"><div><strong id="m-wel-1">—</strong><span>Working today</span></div><div><strong id="m-wel-2">—</strong><span>Tools out</span></div></div>
       </div>
+      <div class="m-welcome-art" aria-hidden="true"><img src="assets/hero-hub.png" alt=""></div>
       <div class="ed-head-actions"><button class="ed-refresh" onclick="hh51ResetDashCache();employeeDashboardLoad()">Refresh</button></div>
     </div>
 
-    <div id="hh-account-status-card" class="hh-account-card" aria-live="polite">
-      <div class="hh-account-main">
-        <div class="hh-account-kicker">Account</div>
-        <div class="hh-account-name" id="hh-account-name">Loading account…</div>
-        <div class="hh-account-meta" id="hh-account-meta">Checking authentication status</div>
-      </div>
-      <div class="hh-account-side">
-        <button class="hh-account-signout" onclick="authSignOut()">Sign Out</button>
-      </div>
-    </div>
+    
 
-    <div id="hh-account-provider" class="hh-auth-footer-status hh-auth-pill pending">Secure</div>
+    
 
     <div class="hh-v18-quick-actions hh75-action-cards" aria-label="Dashboard quick actions">
       <button class="hh75-action-card" onclick="hubSwitchTab('chat');setTimeout(function(){goTo('teamchat')},120)"><em aria-hidden="true">💬</em><span>Chat</span><b>Team Chat</b><small>Open team messages</small></button>
@@ -574,38 +169,11 @@ document.addEventListener("DOMContentLoaded",function(){
 
 
 
-    <section id="hh-mobile-ops-snapshot" class="hh-mobile-ops-snapshot" aria-label="Today's operations snapshot">
-      <div class="hh-mobile-ops-snapshot-head">
-        <span>Today's Operations</span>
-        <button type="button" onclick="hubSwitchTab('operations')">Open</button>
-      </div>
-      <div class="hh-mobile-ops-snapshot-grid">
-        <button type="button" onclick="hubSwitchTab('operations');setTimeout(function(){goTo('profiles')},120)"><b id="hh-mobile-working">—</b><span>Working</span></button>
-        <button type="button" onclick="hubSwitchTab('operations');setTimeout(function(){goTo('assets')},120)"><b id="hh-mobile-assets-out">0</b><span>Assets Out</span></button>
-        <button type="button" onclick="hubSwitchTab('operations');setTimeout(function(){goTo('timeoff')},120)"><b id="hh-mobile-pto">0</b><span>PTO</span></button>
-        <button type="button" onclick="hubSwitchTab('chat');setTimeout(function(){goTo('announcements')},120)"><b id="hh-mobile-alerts">0</b><span>Alerts</span></button>
-      </div>
-    </section>
+    
 
 
 
-    <section id="hh-mobile-recognition-widget" class="hh-mobile-recognition-widget" aria-label="Hero recognition spotlight">
-      <div class="hh79-recognition-head">
-        <div>
-          <span>Recognition</span>
-          <strong>Hero Spotlight</strong>
-        </div>
-        <button type="button" onclick="hubSwitchTab('operations');setTimeout(function(){goTo('leaderboard')},120)">Open</button>
-      </div>
-      <div class="hh79-recognition-body">
-        <div class="hh79-recognition-badge" aria-hidden="true">🏆</div>
-        <div>
-          <b id="hh79-recognition-name">Hero of the Week</b>
-          <p id="hh79-recognition-note">Recognition and shout outs will appear here.</p>
-          <small id="hh79-recognition-meta">Celebrate the team</small>
-        </div>
-      </div>
-    </section>
+    
 
     <div class="ed-grid">
       <button class="ed-card urgent" onclick="hubSwitchTab('chat');setTimeout(function(){goTo('announcements')},150)">
@@ -628,30 +196,82 @@ document.addEventListener("DOMContentLoaded",function(){
 
     <div class="hh-v35-alerts-row">
       <div class="ed-panel">
-        <div class="ed-section-title">Action Required</div>
+        <div class="ed-section-title hh-mo-titlecount">Action Required <span class="m-tag is-warning" id="home-action-count">0</span></div>
         <div id="action-required" class="ed-list">No pending actions</div>
       </div>
 
       <div class="ed-panel">
         <div class="ed-section-title">Maintenance Alerts</div>
-        <div id="maintenance-alerts" class="ed-list">🟢 No maintenance due</div>
+        <div id="maintenance-alerts" class="ed-list"><span class="m-ok-line">No maintenance due</span></div>
       </div>
     </div>
 
-    <div class="hh-v36-weather-row">
-      <section class="hh-v36-forecast-card" id="hh-v36-weather-forecast-card">
-        <button type="button" class="hh-weather-settings-btn hh-weather-settings-btn--forecast" aria-label="Weather location settings" title="Weather location settings" onclick="window.hh41OpenWeatherSettings&&window.hh41OpenWeatherSettings()">⚙</button>
-        <div class="hh-v36-forecast-top">
-          <div>
-            <div class="hh-v36-location" id="hh-v36-forecast-location">Durham</div>
-            <div class="hh-v36-current-temp" id="hh-v36-forecast-temp">—°</div>
-          </div>
-          <div class="hh-v36-current-condition">
-            <div class="hh-v36-weather-icon" id="hh-v36-forecast-icon">☁</div>
-            <strong id="hh-v36-forecast-condition">Loading</strong>
-            <span id="hh-v36-forecast-range">H:—° L:—°</span>
-          </div>
+    <!-- Manager overview: one card for managers and admins (replaces KPI Strip, Manager Command Center and Admin Summary). -->
+    <section id="hh-manager-overview" class="hh-mo-card" aria-labelledby="hh-mo-title" style="display:none">
+      <div class="hh-mo-head">
+        <div>
+          <span class="hh-mo-kicker">Managers &amp; admins</span>
+          <h3 id="hh-mo-title" class="hh-mo-title">Manager overview</h3>
+          <p class="hh-mo-sub">Staffing, PTO, equipment and people at a glance.</p>
         </div>
+        <button type="button" class="mcc-refresh" onclick="hh51ResetDashCache();employeeDashboardLoad();if(window.hh54RenderManagerCommandCenter)hh54RenderManagerCommandCenter();">Refresh</button>
+      </div>
+      <div class="hh-mo-grid">
+        <button type="button" class="hh-mo-tile is-primary" onclick="hubSwitchTab('operations');setTimeout(function(){goTo('timeoff')},120)"><span class="hh-mo-ic" data-hh-icon="users"></span><strong id="mcc-staffing-coverage">—</strong><span>Working today</span></button>
+        <button type="button" class="hh-mo-tile is-secondary" onclick="hubSwitchTab('operations');setTimeout(function(){goTo('timeoff')},120)"><span class="hh-mo-ic" data-hh-icon="calendar-event"></span><strong id="mcc-upcoming-pto">0</strong><span>PTO this week</span></button>
+        <button type="button" class="hh-mo-tile is-warning" onclick="hubSwitchTab('operations');setTimeout(function(){goTo('timeoff');if(typeof showManagerEntry==='function')showManagerEntry();},120)"><span class="hh-mo-ic" data-hh-icon="clock-hour-4"></span><strong id="ed-admin-pto">—</strong><span>Pending PTO</span></button>
+        <button type="button" class="hh-mo-tile is-primary" onclick="hubSwitchTab('operations');setTimeout(function(){goTo('assets')},120)"><span class="hh-mo-ic" data-hh-icon="tool"></span><strong id="ed-admin-checked">—</strong><span>Checked out</span></button>
+        <button type="button" class="hh-mo-tile is-error" onclick="hubSwitchTab('operations');setTimeout(function(){goTo('assets')},120)"><span class="hh-mo-ic" data-hh-icon="alert-triangle"></span><strong id="ed-admin-repair">—</strong><span>Needs repair</span><small id="hh-mo-review-meta"></small></button>
+        <button type="button" class="hh-mo-tile is-success" onclick="hubSwitchTab('operations');setTimeout(function(){goTo('truckinspect')},120)"><span class="hh-mo-ic" data-hh-icon="truck"></span><strong id="ed-admin-inspections">—</strong><span>Inspections today</span></button>
+        <button type="button" class="hh-mo-tile is-secondary" onclick="hubSwitchTab('chat');setTimeout(function(){goTo('announcements')},120)"><span class="hh-mo-ic" data-hh-icon="speakerphone"></span><strong id="mcc-unread-msgs">—</strong><span>Unread / acknowledgements</span></button>
+        <button type="button" class="hh-mo-tile is-error" onclick="hubSwitchTab('operations');setTimeout(function(){goTo('timeoff')},120)"><span class="hh-mo-ic" data-hh-icon="activity"></span><strong id="mcc-jobs-at-risk">0</strong><span>Jobs at risk</span><small>High-risk coverage days, next 14</small></button>
+        <button type="button" class="hh-mo-tile is-warning" onclick="hubSwitchTab('operations');setTimeout(function(){goTo('profiles')},120)"><span class="hh-mo-ic" data-hh-icon="key"></span><strong id="hh-v23-kpi-certs">0</strong><span>Certs expiring</span><small>Within 60 days</small></button>
+        <button type="button" class="hh-mo-tile is-success" onclick="hubSwitchTab('operations');setTimeout(function(){goTo('profiles')},120)"><span class="hh-mo-ic" data-hh-icon="star"></span><strong id="home-milestone-count">0</strong><span>Birthdays &amp; anniversaries</span><small id="home-milestone-meta">No milestones this week</small></button>
+      </div>
+      <div class="hh-mo-lists">
+        <div class="mcc-list-block">
+          <div class="mcc-list-title">Today</div>
+          <div id="mcc-today-list" class="mcc-list">No PTO or company events today.</div>
+        </div>
+        <div class="mcc-list-block">
+          <div class="mcc-list-title">Next up</div>
+          <div id="mcc-next-list" class="mcc-list">No upcoming PTO or events.</div>
+        </div>
+      </div>
+      <div class="mcc-actions">
+        <button type="button" onclick="hubSwitchTab('operations');setTimeout(function(){goTo('timeoff');if(typeof showManagerEntry==='function')showManagerEntry();},150)">Review PTO</button>
+        <button type="button" onclick="hubSwitchTab('operations');setTimeout(function(){goTo('timeoff')},150)">Team Calendar</button>
+        <button type="button" onclick="hubSwitchTab('operations');setTimeout(function(){goTo('timeoff');if(typeof addCompanyEvent==='function')addCompanyEvent();},150)">Add Event</button>
+      </div>
+    </section>
+
+    <!-- Weather: current conditions and the go/no-go call on top, hourly and 5-day forecast below. -->
+    <section id="ops-weather-card" class="ops-weather-card hh-wx-card" data-status="loading" aria-labelledby="hh-wx-title">
+      <div class="ow-head">
+        <div>
+          <h3 id="hh-wx-title" class="ow-label">Weather</h3>
+          <div class="hh-v36-location" id="hh-v36-forecast-location">Durham</div>
+        </div>
+        <div class="ow-actions"><button type="button" class="hh-weather-settings-btn" aria-label="Weather location settings" title="Weather location settings" onclick="window.hh41OpenWeatherSettings&&window.hh41OpenWeatherSettings()"><span data-hh-icon="settings" data-hh-icon-size="18" aria-hidden="true"></span></button><button type="button" class="ow-refresh" onclick="if(window.hh541LoadOperationsWeather)window.hh541LoadOperationsWeather(true);">Update</button></div>
+      </div>
+      <div class="ow-main">
+        <div class="hh-wx-now">
+          <div class="hh-v36-weather-icon" id="hh-v36-forecast-icon" aria-hidden="true"></div>
+          <div class="ow-temp"><span id="ow-temp">—</span><small id="ow-condition">Live conditions</small><small id="hh-v36-forecast-range">H:—° L:—°</small></div>
+        </div>
+        <div class="ow-status"><b id="ow-status">Checking…</b><small id="ow-summary">Loading live weather…</small><small id="ow-updated">Open-Meteo live data</small></div>
+      </div>
+      <div class="ow-metrics">
+        <button type="button" class="ow-metric" data-ow-explain="work" onclick="window.hh541ToggleWeatherExplain&&hh541ToggleWeatherExplain('work')"><b id="ow-work-metric">—</b><span>Good to work</span></button>
+        <button type="button" class="ow-metric" data-ow-explain="drone" onclick="window.hh541ToggleWeatherExplain&&hh541ToggleWeatherExplain('drone')"><b id="ow-drone">—</b><span>Drone flight</span></button>
+        <button type="button" class="ow-metric" data-ow-explain="risk" onclick="window.hh541ToggleWeatherExplain&&hh541ToggleWeatherExplain('risk')"><b id="ow-risk-score">—</b><span>Risk score</span></button>
+        <button type="button" class="ow-metric" data-ow-explain="rain" onclick="window.hh541ToggleWeatherExplain&&hh541ToggleWeatherExplain('rain')"><b id="ow-rain">—</b><span>Rain risk</span></button>
+        <button type="button" class="ow-metric" data-ow-explain="wind" onclick="window.hh541ToggleWeatherExplain&&hh541ToggleWeatherExplain('wind')"><b id="ow-wind">—</b><span>Wind</span></button>
+        <button type="button" class="ow-metric" data-ow-explain="condition" onclick="window.hh541ToggleWeatherExplain&&hh541ToggleWeatherExplain('condition')"><b id="ow-condition-metric">—</b><span>Cloud cover</span></button>
+      </div>
+      <div id="ow-explain-panel" class="ow-explain-panel" aria-live="polite" style="display:none"></div>
+      <div id="hh-v36-weather-forecast-card" class="hh-wx-forecast">
+        <div class="hh-wx-sub">Next hours</div>
         <div class="hh-v36-hourly" id="hh-v36-hourly-forecast">
           <div><b>—</b><span>—</span><strong>—°</strong></div>
           <div><b>—</b><span>—</span><strong>—°</strong></div>
@@ -659,50 +279,14 @@ document.addEventListener("DOMContentLoaded",function(){
           <div><b>—</b><span>—</span><strong>—°</strong></div>
           <div><b>—</b><span>—</span><strong>—°</strong></div>
         </div>
+        <div class="hh-wx-sub">5-day forecast</div>
         <div class="hh-v36-daily" id="hh-v36-daily-forecast">
-          <div><b>Today</b><span>☁</span><em>—°</em><i></i><strong>—°</strong></div>
-          <div><b>Tomorrow</b><span>☁</span><em>—°</em><i></i><strong>—°</strong></div>
+          <div><b>Today</b><span></span><em>—°</em><i></i><strong>—°</strong></div>
+          <div><b>Tomorrow</b><span></span><em>—°</em><i></i><strong>—°</strong></div>
         </div>
-        <p class="hh-v36-forecast-source" id="hh-v36-forecast-source">Source: Open-Meteo live forecast. Uses the same device location/fallback as Operations Weather.</p>
-      </section>
-
-      <div id="ops-weather-card" class="ops-weather-card" data-status="loading">
-        <div class="ow-head">
-          <div>
-            <div class="ow-label">Operations Weather</div>
-            <div id="ow-summary" class="ow-summary">Loading live weather…</div>
-          </div>
-          <div class="ow-actions"><button type="button" class="hh-weather-settings-btn" aria-label="Weather location settings" title="Weather location settings" onclick="window.hh41OpenWeatherSettings&&window.hh41OpenWeatherSettings()">⚙</button><button class="ow-refresh" onclick="if(window.hh541LoadOperationsWeather)window.hh541LoadOperationsWeather(true);">Update</button></div>
-        </div>
-        <div class="ow-main">
-          <div class="ow-temp"><span id="ow-temp">—</span><small id="ow-condition">Live conditions</small></div>
-          <div class="ow-status"><b id="ow-status">Checking…</b><small id="ow-updated">Open-Meteo live data</small></div>
-        </div>
-        <div class="ow-metrics">
-          <button type="button" class="ow-metric" data-ow-explain="condition" onclick="window.hh541ToggleWeatherExplain&&hh541ToggleWeatherExplain('condition')"><b id="ow-condition-metric">—</b><span>Overcast</span></button>
-          <button type="button" class="ow-metric" data-ow-explain="work" onclick="window.hh541ToggleWeatherExplain&&hh541ToggleWeatherExplain('work')"><b id="ow-work-metric">—</b><span>Good To Work</span></button>
-          <button type="button" class="ow-metric" data-ow-explain="risk" onclick="window.hh541ToggleWeatherExplain&&hh541ToggleWeatherExplain('risk')"><b id="ow-risk-score">—</b><span>Risk Score</span></button>
-          <button type="button" class="ow-metric" data-ow-explain="rain" onclick="window.hh541ToggleWeatherExplain&&hh541ToggleWeatherExplain('rain')"><b id="ow-rain">—</b><span>Rain Risk</span></button>
-          <button type="button" class="ow-metric" data-ow-explain="wind" onclick="window.hh541ToggleWeatherExplain&&hh541ToggleWeatherExplain('wind')"><b id="ow-wind">—</b><span>Wind</span></button>
-          <button type="button" class="ow-metric" data-ow-explain="drone" onclick="window.hh541ToggleWeatherExplain&&hh541ToggleWeatherExplain('drone')"><b id="ow-drone">—</b><span>Drone Flight</span></button>
-        </div>
-        <div id="ow-explain-panel" class="ow-explain-panel" aria-live="polite" style="display:none"></div>
-        <div class="ow-source">Source: Open-Meteo live forecast. Uses device location when allowed; defaults to Durham, NC. Tap any metric to see how Hero Hub calculated the recommendation.</div>
       </div>
-    </div>
-
-    <div class="hh-v23-dashboard-grid hh-v23-secondary-grid">
-      <section id="hh-v23-manager-kpis" class="hh-v23-panel hh-v23-manager-only" style="display:none">
-        <div class="hh-v23-panel-head">
-          <div><span>Manager View</span><strong>KPI Strip</strong></div>
-        </div>
-        <div class="hh-v23-kpi-strip">
-          <button onclick="hubSwitchTab('operations');setTimeout(function(){goTo('timeoff')},120)"><b id="hh-v23-kpi-pto">0</b><span>Pending PTO</span></button>
-          <button onclick="hubSwitchTab('operations');setTimeout(function(){goTo('assets')},120)"><b id="hh-v23-kpi-assets">0</b><span>Asset Issues</span></button>
-          <button onclick="hubSwitchTab('operations');setTimeout(function(){goTo('profiles')},120)"><b id="hh-v23-kpi-certs">0</b><span>Certs Expiring</span></button>
-        </div>
-      </section>
-    </div>
+      <p class="ow-source" id="hh-v36-forecast-source">Source: Open-Meteo live forecast. Uses device location when allowed; defaults to Durham, NC. Tap any metric to see how Hero Hub calculated it.</p>
+    </section>
 
     <div class="hh-v23-dashboard-grid hh-v23-secondary-grid">
       <section class="hh-v23-panel">
@@ -730,63 +314,6 @@ document.addEventListener("DOMContentLoaded",function(){
       <div id="hh-v23-cert-list" class="hh-v23-feed-list">No certification alerts</div>
     </section>
 
-    <div id="manager-command-center" class="ed-panel manager-command-center" style="display:none">
-      <div class="mcc-head">
-        <div>
-          <div class="ed-section-title">Manager Command Center</div>
-          <p>Today's staffing, PTO, coverage, and quick actions.</p>
-        </div>
-        <button class="mcc-refresh" onclick="employeeDashboardLoad();if(window.hh54RenderManagerCommandCenter)hh54RenderManagerCommandCenter();">Refresh</button>
-      </div>
-      <div class="mcc-grid mcc-grid-v53">
-        <div class="mcc-tile mcc-staffing-tile"><strong id="mcc-staffing-coverage">—</strong><span>Working Today</span></div>
-        <div class="mcc-tile"><strong id="mcc-upcoming-pto">0</strong><span>PTO This Week</span></div>
-        <div class="mcc-tile"><strong id="mcc-unread-msgs">—</strong><span>Unread / Acknowledgments</span></div>
-        <div class="mcc-tile mcc-jobs-risk-tile"><strong id="mcc-jobs-at-risk">0</strong><span>Jobs At Risk</span></div>
-      </div>
-
-
-      <div class="ops-home-grid ops-home-grid-v53" id="ops-home-grid">
-        <button class="ops-home-card ops-action-card" onclick="hubSwitchTab('operations');setTimeout(function(){goTo('timeoff')},150)">
-          <div class="ops-card-label">Manager Action Center</div>
-          <strong id="home-action-count">0</strong>
-          <span id="home-action-meta">No manager actions</span>
-        </button>
-        <button class="ops-home-card ops-equipment-card" onclick="hubSwitchTab('operations');setTimeout(function(){goTo('assets')},150)">
-          <div class="ops-card-label">Equipment Issues</div>
-          <strong id="home-equipment-count">0</strong>
-          <span id="home-equipment-meta">No equipment issues</span>
-        </button>
-        <button class="ops-home-card ops-milestone-card" onclick="hubSwitchTab('operations');setTimeout(function(){goTo('profiles')},150)">
-          <div class="ops-card-label">Birthdays & Anniversaries</div>
-          <strong id="home-milestone-count">0</strong>
-          <span id="home-milestone-meta">No milestones this week</span>
-        </button>
-      </div>
-      <div class="mcc-list-block">
-        <div class="mcc-list-title">Today</div>
-        <div id="mcc-today-list" class="mcc-list">No PTO or company events today.</div>
-      </div>
-      <div class="mcc-list-block">
-        <div class="mcc-list-title">Next up</div>
-        <div id="mcc-next-list" class="mcc-list">No upcoming PTO or events.</div>
-      </div>
-      <div class="mcc-actions">
-        <button onclick="hubSwitchTab('operations');setTimeout(function(){goTo('timeoff');if(typeof showManagerEntry==='function')showManagerEntry();},150)">Review PTO</button>
-        <button onclick="hubSwitchTab('operations');setTimeout(function(){goTo('timeoff')},150)">Team Calendar</button>
-        <button onclick="hubSwitchTab('operations');setTimeout(function(){goTo('timeoff');if(typeof addCompanyEvent==='function')addCompanyEvent();},150)">Add Event</button>
-      </div>
-    </div>
-
-    <div id="admin-summary-card" class="ed-panel ed-admin-summary" style="display:none">
-      <div class="ed-section-title">Admin Summary</div>
-      <div class="ed-mini-grid">
-        <div><strong id="ed-admin-checked">—</strong><span>Checked Out</span></div>
-        <div><strong id="ed-admin-repair">—</strong><span>Needs Repair</span></div>
-        <div><strong id="ed-admin-pto">—</strong><span>Pending PTO</span></div>
-        <div><strong id="ed-admin-inspections">—</strong><span>Inspections Today</span></div>
-      </div>
-    </div>
 
     
 
@@ -795,149 +322,7 @@ document.addEventListener("DOMContentLoaded",function(){
     
   </div>
 
-<section id="hub-tab-home" class="hub-tab-panel active"></section>
 
-<section id="hub-tab-chat" class="hub-tab-panel ">
-  <div class="hub-tab-head">
-    <div>
-      <div class="hub-tab-kicker">Hero Hub</div>
-      <h2>Chat</h2>
-    </div>
-  </div>
-  <div class="hub-grid hub-tab-grid">
-<div class="tool-card" style="--card-accent:#00c875;--icon-color:#00c875;position:relative" onclick="goTo('teamchat')">
-      <div id="home-chat-badge" class="tile-unread-badge" style="display:none">0</div>
-      <div style="position:absolute;top:8px;left:8px;display:flex;align-items:center;gap:4px">
-        <div style="width:6px;height:6px;background:#00c875;border-radius:50%;box-shadow:0 0 8px #00c875;animation:pulse 2s infinite"></div>
-      </div>
-      <div class="tool-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-  <path d="M8 21h8"/>
-  <path d="M12 17v4"/>
-  <path d="M7 4h10v5a5 5 0 0 1-10 0V4Z"/>
-  <path d="M5 6H3v2a4 4 0 0 0 4 4"/>
-  <path d="M19 6h2v2a4 4 0 0 1-4 4"/>
-</svg></div>
-      <div class="tool-name">Team Chat</div>
-    </div>
-
-    <!-- Announcements -->
-<div class="tool-card" style="--card-accent:#f97316;--icon-color:#f97316;position:relative" onclick="goTo('announcements')">
-      <div id="home-ann-badge" class="tile-unread-badge" style="display:none">0</div>
-      <div class="tool-icon"><svg viewBox="0 0 24 24"><path d="M3 11v2a2 2 0 002 2h2l4 4v-4h3l7 4V5l-7 4H5a2 2 0 00-2 2z"/><path d="M14 9v6"/></svg></div>
-      <div class="tool-name">Announcements</div>
-    </div>
-  </div>
-</section>
-<section id="hub-tab-tools" class="hub-tab-panel ">
-  <div class="hub-tab-head">
-    <div>
-      <div class="hub-tab-kicker">Hero Hub</div>
-      <h2>Tools</h2>
-    </div>
-  </div>
-  <div class="hub-grid hub-tab-grid">
-<div class="tool-card" style="--card-accent:#00c875;--icon-color:#00c875" onclick="goTo('pwlog')">
-      <div class="tool-icon"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></div>
-      <div class="tool-name">PW Hours Log</div>
-    </div>
-
-    <!-- Pricing Calc -->
-<div class="tool-card" style="--card-accent:#ffaa00;--icon-color:#ffaa00" onclick="goTo('pricing')">
-      <div class="tool-icon"><svg viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg></div>
-      <div class="tool-name">Pricing Calculator</div>
-    </div>
-
-    <!-- Hero Club -->
-<div class="tool-card" style="--card-accent:#5b9bd5;--icon-color:#5b9bd5" onclick="goTo('heroclub')">
-      <div class="tool-icon"><svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></div>
-      <div class="tool-name">Hero Club</div>
-    </div>
-<div class="tool-card" style="--card-accent:#38bdf8;--icon-color:#38bdf8" onclick="goTo('commercial')">
-      <div class="tool-icon"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg></div>
-      <div class="tool-name">Commercial Quote</div>
-    </div>
-
-    <!-- Time Off -->
-<div class="tool-card" style="--card-accent:#ff4d4d;--icon-color:#ff6b6b" onclick="goTo('touchup')">
-      <div class="tool-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg></div>
-      <div class="tool-name">Touch-Up Calculator</div>
-    </div>
-
-    <!-- Truck Inspection -->
-  </div>
-</section>
-<section id="hub-tab-operations" class="hub-tab-panel ">
-  <div class="hub-tab-head">
-    <div>
-      <div class="hub-tab-kicker">Hero Hub</div>
-      <h2>Operations</h2>
-    </div>
-  </div>
-  <div class="hub-grid hub-tab-grid">
-<div class="tool-card" style="--card-accent:#22c55e;--icon-color:#22c55e" onclick="goTo('profiles')">
-      <div class="tool-icon"><svg viewBox="0 0 24 24"><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="7" r="4"/><path d="M17 11h4"/><path d="M19 9v4"/></svg></div>
-      <div class="tool-name">Employee Profiles</div>
-    </div>
-<div class="tool-card" style="--card-accent:#a855f7;--icon-color:#a855f7" onclick="goTo('assets')">
-      <div class="tool-icon"><svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/><line x1="12" y1="12" x2="12" y2="16"/><line x1="10" y1="14" x2="14" y2="14"/></svg></div>
-      <div class="tool-name">Asset Tracker</div>
-    </div>
-
-    <!-- Commercial Quote -->
-<div class="tool-card" style="--card-accent:#14b8a6;--icon-color:#14b8a6" onclick="goTo('truckinspect')">
-      <div class="tool-icon"><svg viewBox="0 0 24 24"><path d="M3 7h11v8H3z"/><path d="M14 10h4l3 3v2h-7z"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg></div>
-      <div class="tool-name">Truck Inspection</div>
-    </div>
-<div class="tool-card" style="--card-accent:#f59e0b;--icon-color:#f59e0b" onclick="goTo('timeoff')">
-      <div class="tool-icon"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01"/></svg></div>
-      <div class="tool-name">Time Off</div>
-    </div>
-
-    <!-- Touch-Up Calc -->
-<div class="tool-card" onclick="goTo('leaderboard')" style="--card-accent:#5e6ad2">
-  <div class="tool-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-  <path d="M8 21h8"/>
-  <path d="M12 17v4"/>
-  <path d="M7 4h10v5a5 5 0 0 1-10 0V4Z"/>
-  <path d="M5 6H3v2a4 4 0 0 0 4 4"/>
-  <path d="M19 6h2v2a4 4 0 0 1-4 4"/>
-</svg></div>
-  <div class="tool-name">Leaderboard</div>
-</div>
-  </div>
-</section>
-<section id="hub-tab-admin" class="hub-tab-panel admin-only-tab">
-  <div class="hub-tab-head">
-    <div>
-      <div class="hub-tab-kicker">Hero Hub</div>
-      <h2>Admin</h2>
-    </div>
-  </div>
-  <div class="hub-grid hub-tab-grid">
-<div class="tool-card" style="--card-accent:#c84040;--icon-color:#c84040;display:none" onclick="goTo('admin')">
-      <div class="tool-icon"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
-      <div class="tool-name">Admin</div>
-    </div>
-
-
-
-  </div>
-</div>
-
-
-<!-- ═══════════════════════════════════════════════════ -->
-<!-- TOOL: TOUCH-UP CALCULATOR -->
-<!-- ═══════════════════════════════════════════════════ -->
-  </div>
-</section>
-
-<nav id="hub-bottom-tabs" class="hub-bottom-tabs">
-  <button data-hub-tab="home" onclick="hubSwitchTab('home')" class="active"><span class="dock-icon">⌂</span><em>Home</em></button>
-  <button data-hub-tab="chat" onclick="hubSwitchTab('chat')"><span class="dock-icon">✉</span><span id="dock-chat-badge" class="dock-badge" style="display:none">0</span><em>Chat</em></button>
-  <button data-hub-tab="tools" onclick="hubSwitchTab('tools')"><span class="dock-icon">✦</span><em>Tools</em></button>
-  <button data-hub-tab="operations" onclick="hubSwitchTab('operations')"><span class="dock-icon">▣</span><span id="dock-operations-badge" class="dock-badge" style="display:none">0</span><em>Operations</em></button>
-  <button data-hub-tab="admin" onclick="hubSwitchTab('admin')" class="admin-tab-button"><span class="dock-icon">⚙</span><span id="dock-admin-badge" class="dock-badge" style="display:none">0</span><em>Admin</em></button>
-</nav>
 
 </div>
 
@@ -947,75 +332,81 @@ document.addEventListener("DOMContentLoaded",function(){
     <span class="tool-topbar-name">Touch-Up Cost Calculator</span>
   </div>
   <div class="tool-body">
-    <div class="form-section">
-      <div class="section-label">Schedule Impact</div>
-      <div class="field-row">
-        <label class="field-label">Is the tech's day full?</label>
-        <div class="toggle-row" style="margin-bottom:0">
-          <button class="toggle-btn on" id="tu-full-yes" onclick="tuSetFull(true)">Full Day</button>
-          <button class="toggle-btn" id="tu-full-no" onclick="tuSetFull(false)">Partial Day</button>
+    <div class="sb-inv">
+      <h5 class="sb-inv-title">Touch-Up Visit Details</h5>
+      <p class="sb-inv-meta">What a return visit really costs once labor, driving, admin and lost revenue are counted.</p>
+      <div class="sb-inv-form sb-cols-3">
+        <div>
+          <div class="sb-form-head">Schedule Impact</div>
+          <div class="field-row">
+            <label class="field-label">Is the tech's day full?</label>
+            <div class="toggle-row" style="margin-bottom:0">
+              <button class="toggle-btn on" id="tu-full-yes" onclick="tuSetFull(true)">Full Day</button>
+              <button class="toggle-btn" id="tu-full-no" onclick="tuSetFull(false)">Partial Day</button>
+            </div>
+          </div>
+          <div id="tu-rev-wrap" style="display:none">
+            <div class="slider-wrap">
+              <div class="slider-header"><span class="field-label">Revenue/hr displaced</span><span class="slider-val" id="tu-rev-val">$200/hr</span></div>
+              <input type="range" min="100" max="350" step="10" value="200" id="tu-rev" aria-label="Revenue per hour displaced" oninput="tuCalc()">
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="sb-form-head">Visit Details</div>
+          <div class="slider-wrap">
+            <div class="slider-header"><span class="field-label">Total time (drive + work)</span><span class="slider-val" id="tu-time-val">1.5 hrs</span></div>
+            <input type="range" min="0.5" max="4" step="0.5" value="1.5" id="tu-time" aria-label="Total time" oninput="tuCalc()">
+          </div>
+          <div class="slider-wrap">
+            <div class="slider-header"><span class="field-label">Round trip miles</span><span class="slider-val" id="tu-miles-val">18 mi</span></div>
+            <input type="range" min="5" max="80" step="1" value="18" id="tu-miles" aria-label="Round trip miles" oninput="tuCalc()">
+          </div>
+          <div class="slider-wrap">
+            <div class="slider-header"><span class="field-label">Vehicle cost per mile</span><span class="slider-val" id="tu-mpm-val">$0.75/mi</span></div>
+            <input type="range" min="50" max="120" step="5" value="75" id="tu-mpm" aria-label="Vehicle cost per mile" oninput="tuCalc()">
+          </div>
+        </div>
+        <div>
+          <div class="sb-form-head">Labor &amp; Admin</div>
+          <div class="slider-wrap">
+            <div class="slider-header"><span class="field-label">Labor cost rate</span><span class="slider-val" id="tu-labor-val">18%</span></div>
+            <input type="range" min="14" max="30" step="1" value="18" id="tu-labor" aria-label="Labor cost rate" oninput="tuCalc()">
+          </div>
+          <div class="slider-wrap">
+            <div class="slider-header"><span class="field-label">Admin time</span><span class="slider-val" id="tu-admin-val">20 min</span></div>
+            <input type="range" min="5" max="60" step="5" value="20" id="tu-admin" aria-label="Admin time" oninput="tuCalc()">
+          </div>
         </div>
       </div>
-      <div id="tu-rev-wrap" style="display:none">
-        <div class="slider-wrap">
-          <div class="slider-header"><span class="field-label">Revenue/hr displaced</span><span class="slider-val" id="tu-rev-val">$200/hr</span></div>
-          <input type="range" min="100" max="350" step="10" value="200" id="tu-rev" oninput="tuCalc()">
+
+      <div class="sb-inv-summary" id="tu-result">
+        <div class="sb-inv-rec">
+          <div class="sb-form-head">Recommendation</div>
+          <div id="tu-rec">—</div>
+        </div>
+        <div class="sb-inv-sum-col">
+          <div class="sb-sum-row"><span>Labor cost:</span><b id="tu-r-labor">—</b></div>
+          <div class="sb-sum-row"><span>Vehicle cost:</span><b id="tu-r-vehicle">—</b></div>
+          <div class="sb-sum-row"><span>Admin cost:</span><b id="tu-r-admin">—</b></div>
+          <div class="sb-sum-row"><span>Revenue gap:</span><b id="tu-r-gap">—</b></div>
+          <div class="sb-sum-row is-total"><span>Total Touch-Up Cost:</span><b id="tu-total">$0</b></div>
         </div>
       </div>
     </div>
 
-    <div class="form-section">
-      <div class="section-label">Visit Details</div>
-      <div class="slider-wrap">
-        <div class="slider-header"><span class="field-label">Total time (drive + work)</span><span class="slider-val" id="tu-time-val">1.5 hrs</span></div>
-        <input type="range" min="0.5" max="4" step="0.5" value="1.5" id="tu-time" oninput="tuCalc()">
+    <div class="sb-inv">
+      <h5 class="sb-inv-title">Service Type Tracker</h5>
+      <p class="sb-inv-meta">Tap the service each time a touch-up is booked to see where they come from.</p>
+      <div class="sb-tracker-btns">
+        <button class="sb-tonal" onclick="tuTrack('Windows')">Windows</button>
+        <button class="sb-tonal" onclick="tuTrack('Screens')">Screens</button>
+        <button class="sb-tonal" onclick="tuTrack('Gutters')">Gutters</button>
+        <button class="sb-tonal" onclick="tuTrack('Soft Wash')">Soft Wash</button>
+        <button class="sb-btn-error sb-push-end" onclick="tuResetTracker()">Reset Tracker</button>
       </div>
-      <div class="slider-wrap">
-        <div class="slider-header"><span class="field-label">Round trip miles</span><span class="slider-val" id="tu-miles-val">18 mi</span></div>
-        <input type="range" min="5" max="80" step="1" value="18" id="tu-miles" oninput="tuCalc()">
-      </div>
-      <div class="slider-wrap">
-        <div class="slider-header"><span class="field-label">Vehicle cost per mile</span><span class="slider-val" id="tu-mpm-val">$0.75/mi</span></div>
-        <input type="range" min="50" max="120" step="5" value="75" id="tu-mpm" oninput="tuCalc()">
-      </div>
+      <div id="tu-tracker" class="sb-tracker"></div>
     </div>
-
-    <div class="form-section">
-      <div class="section-label">Labor & Admin</div>
-      <div class="slider-wrap">
-        <div class="slider-header"><span class="field-label">Labor cost rate</span><span class="slider-val" id="tu-labor-val">18%</span></div>
-        <input type="range" min="14" max="30" step="1" value="18" id="tu-labor" oninput="tuCalc()">
-      </div>
-      <div class="slider-wrap">
-        <div class="slider-header"><span class="field-label">Admin time</span><span class="slider-val" id="tu-admin-val">20 min</span></div>
-        <input type="range" min="5" max="60" step="5" value="20" id="tu-admin" oninput="tuCalc()">
-      </div>
-    </div>
-
-    <div class="result-card" id="tu-result">
-      <div class="result-label">Total Touch-Up Cost</div>
-      <div class="result-big" id="tu-total">$0</div>
-      <div style="margin-top:14px">
-        <div class="result-row"><span class="result-row-label">Labor cost</span><span class="result-row-val" id="tu-r-labor">—</span></div>
-        <div class="result-row"><span class="result-row-label">Vehicle cost</span><span class="result-row-val" id="tu-r-vehicle">—</span></div>
-        <div class="result-row"><span class="result-row-label">Admin cost</span><span class="result-row-val" id="tu-r-admin">—</span></div>
-        <div class="result-row"><span class="result-row-label">Revenue gap</span><span class="result-row-val" id="tu-r-gap">—</span></div>
-      </div>
-      <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">
-        <div class="result-label">Recommendation</div>
-        <div id="tu-rec" style="font-size:14px;color:var(--green);margin-top:4px">—</div>
-      </div>
-    </div>
-
-    <div class="section-label" style="margin-bottom:8px">Service Type Tracker</div>
-    <div class="toggle-row">
-      <button class="toggle-btn" onclick="tuTrack('Windows')">Windows</button>
-      <button class="toggle-btn" onclick="tuTrack('Screens')">Screens</button>
-      <button class="toggle-btn" onclick="tuTrack('Gutters')">Gutters</button>
-      <button class="toggle-btn" onclick="tuTrack('Soft Wash')">Soft Wash</button>
-    </div>
-    <div id="tu-tracker" style="margin-top:8px;min-height:30px"></div>
-    <button class="btn-secondary" style="width:100%;margin-top:8px" onclick="tuResetTracker()">Reset Tracker</button>
   </div>
 </div>
 
@@ -1029,98 +420,103 @@ document.addEventListener("DOMContentLoaded",function(){
     <span class="tool-topbar-name">Pressure Washing Hours Log</span>
   </div>
   <div class="tool-body">
-
-    <!-- Tab toggle -->
-    <div class="toggle-row" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:14px">
-      <button class="toggle-btn on" id="pw-tab-start-btn" onclick="pwTab('start')">Start of Day</button>
-      <button class="toggle-btn" id="pw-tab-end-btn" onclick="pwTab('end')">End of Day</button>
-      <button class="toggle-btn" id="pw-tab-log-btn" onclick="pwTab('log')">Log</button>
+    <!-- The template's Invoice list: summary items, search + action, then the table -->
+    <div class="form-section sa-card">
+      <div class="sa-inv-sum" id="pw-summary"></div>
+      <div class="sa-list-bar">
+        <div class="sa-search"><span data-sa-icon="search" data-sa-icon-size="18"></span><input class="field-input" type="search" id="pw-search" placeholder="Search entries" aria-label="Search truck, employee or notes" oninput="pwRenderList()"></div>
+        <div class="sa-list-bar-actions">
+          <button class="btn-secondary" type="button" onclick="pwTab('end')">Log End of Day</button>
+          <button class="btn-primary" type="button" onclick="pwTab('start')">Log Start of Day</button>
+        </div>
+      </div>
+      <div id="pw-entries"></div>
     </div>
 
-    <!-- START OF DAY -->
-    <div id="pw-tab-start">
-      <div class="form-section">
-        <div class="section-label">Log Starting Hours</div>
-        <div style="font-size:12px;color:var(--text2);margin-bottom:12px">Log the engine hours before you start your first job.</div>
-        <div class="row2">
-          <div class="field-row">
-            <label class="field-label">Truck #</label>
-            <select class="field-input" id="pw-truck-start">
-              <option value="">Select...</option>
-              <option>Truck 1</option>
-              <option>Truck 2</option>
-              <option>Truck 3</option>
-              <option>Truck 4</option>
-              <option>Truck 5</option>
-            </select>
+    <!-- Add entry: the template's dialog (title bar in primary, fields, Cancel / Save) -->
+    <div class="sa-dialog" id="pw-dialog" hidden onclick="if(event.target===this)pwTab('log')">
+      <div class="sa-dialog-card" role="dialog" aria-modal="true" aria-labelledby="pw-dialog-title">
+        <div class="sa-dialog-head"><h5 id="pw-dialog-title">New Hours Entry</h5><button type="button" class="m-icon-btn" aria-label="Close" onclick="pwTab('log')" data-sa-icon="x"></button></div>
+        <div class="sa-dialog-body">
+          <div class="toggle-row sa-seg">
+            <button class="toggle-btn on" id="pw-tab-start-btn" onclick="pwTab('start')">Start of Day</button>
+            <button class="toggle-btn" id="pw-tab-end-btn" onclick="pwTab('end')">End of Day</button>
           </div>
-          <div class="field-row">
-            <label class="field-label">Employee Name</label>
-            <input class="field-input" type="text" placeholder="First Last" id="pw-emp-start">
+        <div id="pw-tab-start">
+          <div class="sa-dialog-fields">
+            <div class="sa-help sa-dialog-lead">Log the engine hours before you start your first job.</div>
+            <div class="row2">
+              <div class="field-row">
+                <label class="field-label">Truck #</label>
+                <select class="field-input" id="pw-truck-start">
+                  <option value="">Select...</option>
+                  <option>Truck 1</option>
+                  <option>Truck 2</option>
+                  <option>Truck 3</option>
+                  <option>Truck 4</option>
+                  <option>Truck 5</option>
+                </select>
+              </div>
+              <div class="field-row">
+                <label class="field-label">Employee Name</label>
+                <input class="field-input" type="text" placeholder="First Last" id="pw-emp-start">
+              </div>
+            </div>
+            <div class="field-row">
+              <label class="field-label">Starting Hours</label>
+              <input class="field-input" type="number" placeholder="e.g. 342.5" id="pw-start-hours" step="0.1">
+            </div>
+            <div class="field-row">
+              <label class="field-label">Date</label>
+              <input class="field-input" type="date" id="pw-start-date">
+            </div>
+            <div class="field-row">
+              <label class="field-label">Notes (optional)</label>
+              <input class="field-input" type="text" placeholder="Any issues at start?" id="pw-start-notes">
+            </div>
+            <button class="btn-primary" id="pw-start-btn" onclick="pwSaveStart()">Log Starting Hours</button>
           </div>
         </div>
-        <div class="field-row">
-          <label class="field-label">Starting Hours</label>
-          <input class="field-input" type="number" placeholder="e.g. 342.5" id="pw-start-hours" step="0.1">
+
+        <!-- END OF DAY -->
+        <div id="pw-tab-end" style="display:none">
+          <div class="sa-dialog-fields">
+            <div class="sa-help sa-dialog-lead">Log the engine hours at the end of your day.</div>
+            <div class="row2">
+              <div class="field-row">
+                <label class="field-label">Truck #</label>
+                <select class="field-input" id="pw-truck-end">
+                  <option value="">Select...</option>
+                  <option>Truck 1</option>
+                  <option>Truck 2</option>
+                  <option>Truck 3</option>
+                  <option>Truck 4</option>
+                  <option>Truck 5</option>
+                </select>
+              </div>
+              <div class="field-row">
+                <label class="field-label">Employee Name</label>
+                <input class="field-input" type="text" placeholder="First Last" id="pw-emp-end">
+              </div>
+            </div>
+            <div class="field-row">
+              <label class="field-label">Ending Hours</label>
+              <input class="field-input" type="number" placeholder="e.g. 349.0" id="pw-end-hours" step="0.1">
+            </div>
+            <div class="field-row">
+              <label class="field-label">Date</label>
+              <input class="field-input" type="date" id="pw-end-date">
+            </div>
+            <div class="field-row">
+              <label class="field-label">Notes (optional)</label>
+              <input class="field-input" type="text" placeholder="Any issues at end?" id="pw-end-notes">
+            </div>
+            <button class="btn-primary" id="pw-end-btn" onclick="pwSaveEnd()">Log Ending Hours</button>
+          </div>
         </div>
-        <div class="field-row">
-          <label class="field-label">Date</label>
-          <input class="field-input" type="date" id="pw-start-date">
         </div>
-        <div class="field-row">
-          <label class="field-label">Notes (optional)</label>
-          <input class="field-input" type="text" placeholder="Any issues at start?" id="pw-start-notes">
-        </div>
-        <button class="btn-primary" id="pw-start-btn" onclick="pwSaveStart()">Log Starting Hours</button>
       </div>
     </div>
-
-    <!-- END OF DAY -->
-    <div id="pw-tab-end" style="display:none">
-      <div class="form-section">
-        <div class="section-label">Log Ending Hours</div>
-        <div style="font-size:12px;color:var(--text2);margin-bottom:12px">Log the engine hours at the end of your day.</div>
-        <div class="row2">
-          <div class="field-row">
-            <label class="field-label">Truck #</label>
-            <select class="field-input" id="pw-truck-end">
-              <option value="">Select...</option>
-              <option>Truck 1</option>
-              <option>Truck 2</option>
-              <option>Truck 3</option>
-              <option>Truck 4</option>
-              <option>Truck 5</option>
-            </select>
-          </div>
-          <div class="field-row">
-            <label class="field-label">Employee Name</label>
-            <input class="field-input" type="text" placeholder="First Last" id="pw-emp-end">
-          </div>
-        </div>
-        <div class="field-row">
-          <label class="field-label">Ending Hours</label>
-          <input class="field-input" type="number" placeholder="e.g. 349.0" id="pw-end-hours" step="0.1">
-        </div>
-        <div class="field-row">
-          <label class="field-label">Date</label>
-          <input class="field-input" type="date" id="pw-end-date">
-        </div>
-        <div class="field-row">
-          <label class="field-label">Notes (optional)</label>
-          <input class="field-input" type="text" placeholder="Any issues at end?" id="pw-end-notes">
-        </div>
-        <button class="btn-primary" id="pw-end-btn" onclick="pwSaveEnd()">Log Ending Hours</button>
-      </div>
-    </div>
-
-    <!-- LOG -->
-    <div id="pw-tab-log" style="display:none">
-      <div class="form-section">
-        <div class="section-label">Recent Entries <span style="font-size:11px;color:var(--text2);font-weight:400;font-family:'Barlow',sans-serif;text-transform:none;letter-spacing:0"></span></div>
-        <div id="pw-entries" style="margin:-16px"></div>
-      </div>
-    </div>
-
   </div>
 </div>
 
@@ -1134,60 +530,65 @@ document.addEventListener("DOMContentLoaded",function(){
     <span class="tool-topbar-name">Pricing Calculator</span>
   </div>
   <div class="tool-body" id="pricing-body">
-    <div class="form-section">
-      <div class="section-label">Customer Info</div>
-      <div class="field-row">
-        <label class="field-label">Customer Name</label>
-        <input class="field-input" type="text" placeholder="John Smith" id="p-name">
-      </div>
-      <div class="field-row">
-        <label class="field-label">Address</label>
-        <input class="field-input" type="text" placeholder="123 Main St, Durham, NC" id="p-address">
-      </div>
-      <div class="row2">
+    <div class="sb-inv">
+      <h5 class="sb-inv-title">Residential Estimate Details</h5>
+      <p class="sb-inv-meta">Enter a quantity for each service; the estimate updates as you type.</p>
+      <div class="sb-inv-form sb-cols-4">
         <div class="field-row">
-          <label class="field-label">Phone Number</label>
+          <label class="field-label" for="p-name">Customer Name</label>
+          <input class="field-input" type="text" placeholder="John Smith" id="p-name">
+        </div>
+        <div class="field-row">
+          <label class="field-label" for="p-address">Address</label>
+          <input class="field-input" type="text" placeholder="123 Main St, Durham, NC" id="p-address">
+        </div>
+        <div class="field-row">
+          <label class="field-label" for="p-phone">Phone Number</label>
           <input class="field-input" type="tel" placeholder="(919) 555-0100" id="p-phone">
         </div>
         <div class="field-row">
-          <label class="field-label">Date</label>
+          <label class="field-label" for="p-date">Date</label>
           <input class="field-input" type="date" id="p-date">
         </div>
       </div>
+
+      <div class="sb-inv-table-wrap">
+        <table class="m-table sb-inv-table" id="p-items">
+          <thead><tr><th>Item Name</th><th>Unit Price</th><th>Units</th><th class="sb-amt">Total Cost</th></tr></thead>
+          <tbody>
+            <tr class="sb-group"><td colspan="4">Window Cleaning</td></tr>
+            <tr><td class="service-name">Interior &amp; Exterior</td><td class="service-price">$15/win</td><td><input type="number" class="qty-input" id="p-intex" min="0" value="0" data-rate="15" aria-label="Interior and exterior windows" oninput="pCalc()"></td><td class="sb-amt" data-line="p-intex">$0.00</td></tr>
+            <tr><td class="service-name">Exterior Only</td><td class="service-price">$9/win</td><td><input type="number" class="qty-input" id="p-ext" min="0" value="0" data-rate="9" aria-label="Exterior only windows" oninput="pCalc()"></td><td class="sb-amt" data-line="p-ext">$0.00</td></tr>
+            <tr><td class="service-name">Skylight</td><td class="service-price">$15 ea</td><td><input type="number" class="qty-input" id="p-sky" min="0" value="0" data-rate="15" aria-label="Skylights" oninput="pCalc()"></td><td class="sb-amt" data-line="p-sky">$0.00</td></tr>
+            <tr><td class="service-name">Storm Window</td><td class="service-price">$85 ea</td><td><input type="number" class="qty-input" id="p-storm" min="0" value="0" data-rate="85" aria-label="Storm windows" oninput="pCalc()"></td><td class="sb-amt" data-line="p-storm">$0.00</td></tr>
+            <tr><td class="service-name">Gridded Windows</td><td class="service-price">$1.75/grid</td><td><input type="number" class="qty-input" id="p-grid" min="0" value="0" data-rate="1.75" aria-label="Grids" oninput="pCalc()"></td><td class="sb-amt" data-line="p-grid">$0.00</td></tr>
+            <tr><td class="service-name">Screen Detailing</td><td class="service-price">$8/screen</td><td><input type="number" class="qty-input" id="p-screen" min="0" value="0" data-rate="8" aria-label="Screens" oninput="pCalc()"></td><td class="sb-amt" data-line="p-screen">$0.00</td></tr>
+            <tr><td class="service-name">Sill Detailing</td><td class="service-price">$8/sill</td><td><input type="number" class="qty-input" id="p-sill" min="0" value="0" data-rate="8" aria-label="Sills" oninput="pCalc()"></td><td class="sb-amt" data-line="p-sill">$0.00</td></tr>
+            <tr><td class="service-name">Solar Panels</td><td class="service-price">$15/panel</td><td><input type="number" class="qty-input" id="p-solar" min="0" value="0" data-rate="15" aria-label="Solar panels" oninput="pCalc()"></td><td class="sb-amt" data-line="p-solar">$0.00</td></tr>
+            <tr><td class="service-name">Screened Porch</td><td class="service-price">$75 flat</td><td><input type="number" class="qty-input" id="p-porch" min="0" value="0" data-rate="75" aria-label="Screened porches" oninput="pCalc()"></td><td class="sb-amt" data-line="p-porch">$0.00</td></tr>
+            <tr class="sb-group"><td colspan="4">Gutter Services</td></tr>
+            <tr><td class="service-name">Gutter Cleaning</td><td class="service-price">$0.07/sqft</td><td><input type="number" class="qty-input" id="p-gutter" min="0" value="0" placeholder="sqft" data-rate="0.07" aria-label="Gutter cleaning square feet" oninput="pCalc()"></td><td class="sb-amt" data-line="p-gutter">$0.00</td></tr>
+            <tr><td class="service-name">Guard Brush-Off</td><td class="service-price">$0.045/sqft</td><td><input type="number" class="qty-input" id="p-guard" min="0" value="0" placeholder="sqft" data-rate="0.045" aria-label="Guard brush-off square feet" oninput="pCalc()"></td><td class="sb-amt" data-line="p-guard">$0.00</td></tr>
+            <tr class="sb-group"><td colspan="4">Exterior Cleaning</td></tr>
+            <tr><td class="service-name">House Washing</td><td class="service-price">$0.15/sqft</td><td><input type="number" class="qty-input" id="p-hw" min="0" value="0" placeholder="sqft" data-rate="0.15" aria-label="House washing square feet" oninput="pCalc()"></td><td class="sb-amt" data-line="p-hw">$0.00</td></tr>
+            <tr><td class="service-name">Pressure Washing</td><td class="service-price">$0.19/sqft</td><td><input type="number" class="qty-input" id="p-pw" min="0" value="0" placeholder="sqft" data-rate="0.19" aria-label="Pressure washing square feet" oninput="pCalc()"></td><td class="sb-amt" data-line="p-pw">$0.00</td></tr>
+            <tr><td class="service-name">Roof Washing</td><td class="service-price">$0.50/sqft</td><td><input type="number" class="qty-input" id="p-roof" min="0" value="0" placeholder="sqft" data-rate="0.50" aria-label="Roof washing square feet" oninput="pCalc()"></td><td class="sb-amt" data-line="p-roof">$0.00</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="sb-inv-summary">
+        <div class="sb-inv-sum-col">
+          <div class="sb-sum-row"><span>Line Items:</span><b id="p-lines">0</b></div>
+          <div class="sb-sum-row"><span>Sub Total:</span><b id="p-subtotal">$0.00</b></div>
+          <div class="sb-sum-row is-total"><span>Estimate Total:</span><b id="p-total">$0</b></div>
+        </div>
+      </div>
+      <div class="sb-inv-actions">
+        <button class="btn-primary" onclick="window.print()">Print Estimate</button>
+        <button class="sb-btn-error" onclick="pReset();sbPricingLines()">Reset</button>
+      </div>
     </div>
-
-    <div class="service-section">
-      <div class="service-section-hdr">Window Cleaning</div>
-      <div class="service-item"><span class="service-name">Interior & Exterior</span><span class="service-price">$15/win</span><input type="number" class="qty-input" id="p-intex" min="0" value="0" oninput="pCalc()"></div>
-      <div class="service-item"><span class="service-name">Exterior Only</span><span class="service-price">$9/win</span><input type="number" class="qty-input" id="p-ext" min="0" value="0" oninput="pCalc()"></div>
-      <div class="service-item"><span class="service-name">Skylight</span><span class="service-price">$15 ea</span><input type="number" class="qty-input" id="p-sky" min="0" value="0" oninput="pCalc()"></div>
-      <div class="service-item"><span class="service-name">Storm Window</span><span class="service-price">$85 ea</span><input type="number" class="qty-input" id="p-storm" min="0" value="0" oninput="pCalc()"></div>
-      <div class="service-item"><span class="service-name">Gridded Windows</span><span class="service-price">$1.75/grid</span><input type="number" class="qty-input" id="p-grid" min="0" value="0" oninput="pCalc()"></div>
-      <div class="service-item"><span class="service-name">Screen Detailing</span><span class="service-price">$8/screen</span><input type="number" class="qty-input" id="p-screen" min="0" value="0" oninput="pCalc()"></div>
-      <div class="service-item"><span class="service-name">Sill Detailing</span><span class="service-price">$8/sill</span><input type="number" class="qty-input" id="p-sill" min="0" value="0" oninput="pCalc()"></div>
-      <div class="service-item"><span class="service-name">Solar Panels</span><span class="service-price">$15/panel</span><input type="number" class="qty-input" id="p-solar" min="0" value="0" oninput="pCalc()"></div>
-      <div class="service-item"><span class="service-name">Screened Porch</span><span class="service-price">$75 flat</span><input type="number" class="qty-input" id="p-porch" min="0" value="0" oninput="pCalc()"></div>
-    </div>
-
-    <div class="service-section" style="margin-top:10px">
-      <div class="service-section-hdr">Gutter Services</div>
-      <div class="service-item"><span class="service-name">Gutter Cleaning</span><span class="service-price">$0.07/sqft</span><input type="number" class="qty-input" id="p-gutter" min="0" value="0" placeholder="sqft" oninput="pCalc()"></div>
-      <div class="service-item"><span class="service-name">Guard Brush-Off</span><span class="service-price">$0.045/sqft</span><input type="number" class="qty-input" id="p-guard" min="0" value="0" placeholder="sqft" oninput="pCalc()"></div>
-    </div>
-
-    <div class="service-section" style="margin-top:10px">
-      <div class="service-section-hdr">Exterior Cleaning</div>
-      <div class="service-item"><span class="service-name">House Washing</span><span class="service-price">$0.15/sqft</span><input type="number" class="qty-input" id="p-hw" min="0" value="0" placeholder="sqft" oninput="pCalc()"></div>
-      <div class="service-item"><span class="service-name">Pressure Washing</span><span class="service-price">$0.19/sqft</span><input type="number" class="qty-input" id="p-pw" min="0" value="0" placeholder="sqft" oninput="pCalc()"></div>
-      <div class="service-item"><span class="service-name">Roof Washing</span><span class="service-price">$0.50/sqft</span><input type="number" class="qty-input" id="p-roof" min="0" value="0" placeholder="sqft" oninput="pCalc()"></div>
-    </div>
-
-    <div style="height:80px"></div>
-  </div>
-
-  <div class="pricing-total-bar">
-    <div><div class="total-label">Estimate Total</div><div class="total-amount" id="p-total">$0</div></div>
-    <button class="btn-secondary" onclick="pReset()">Reset</button>
   </div>
 </div>
 
@@ -1201,7 +602,30 @@ document.addEventListener("DOMContentLoaded",function(){
     <span class="tool-topbar-name">Hero Club Sales Tool</span>
   </div>
   <div id="hc-inner">
-<div class="main">
+  <!-- Profile banner + tabs, after the template's User Profile page (ProfileBanner.vue) -->
+  <div class="sb-hc-banner">
+    <div class="sb-hc-cover" aria-hidden="true"></div>
+    <div class="sb-hc-banner-row">
+      <div class="sb-hc-stats">
+        <div><span class="sb-hc-stat-ic m-ui-icon" data-icon="medal" data-size="20"></span><b>3</b><span>Plan tiers</span></div>
+        <div><span class="sb-hc-stat-ic m-ui-icon" data-icon="check-circle" data-size="20"></span><b>Up to 22%</b><span>Plan savings</span></div>
+        <div><span class="sb-hc-stat-ic m-ui-icon" data-icon="star" data-size="20"></span><b id="hc-shout-count">—</b><span>Shout outs</span></div>
+      </div>
+      <div class="sb-hc-id">
+        <div class="sb-hc-avatar"><span class="m-ui-icon" data-icon="trophy" data-size="44"></span></div>
+        <h5>Hero Club</h5>
+        <span>Membership plans and team recognition</span>
+      </div>
+      <div class="sb-hc-actions">
+        <button class="btn-primary" onclick="sbHcTab('rec')">Send a Shout Out</button>
+      </div>
+    </div>
+    <div class="sb-hc-tabs" role="tablist" aria-label="Hero Club">
+      <button class="sb-hc-tab on" id="hc-tab-plans-btn" role="tab" aria-selected="true" onclick="sbHcTab('plans')"><span class="m-ui-icon" data-icon="calculator" data-size="18"></span>Sales Tool</button>
+      <button class="sb-hc-tab" id="hc-tab-rec-btn" role="tab" aria-selected="false" onclick="sbHcTab('rec')"><span class="m-ui-icon" data-icon="users" data-size="18"></span>Recognition</button>
+    </div>
+  </div>
+<div class="main" id="hc-tab-plans">
 
   <!-- STEP 1: Home Size -->
   <div id="step1">
@@ -1226,7 +650,7 @@ document.addEventListener("DOMContentLoaded",function(){
   </div>
 
   <!-- STEP 2: Plan Selection -->
-  <div id="step2" style="display:none;">
+  <div id="step2" style="display:none">
     <div class="step-header">
       <div class="step-label">Step 2</div>
       <div class="step-title">Choose a plan</div>
@@ -1235,7 +659,7 @@ document.addEventListener("DOMContentLoaded",function(){
     <div class="plan-grid" id="planGrid"></div>
 
     <!-- Custom home banner (3500+) -->
-    <div id="customBanner" class="custom-banner" style="display:none;">
+    <div id="customBanner" class="custom-banner" style="display:none">
       <div class="custom-banner-text">
         <div class="cbt-title">Custom Quote Required</div>
         <div class="cbt-sub">Homes over 3,500 sq ft are priced individually — use the calculator below to build their plan.</div>
@@ -1244,7 +668,7 @@ document.addEventListener("DOMContentLoaded",function(){
     </div>
 
     <!-- Custom Calculator -->
-    <div id="customCalc" class="custom-calc" style="display:none;">
+    <div id="customCalc" class="custom-calc" style="display:none">
       <div class="calc-title">Custom Plan Calculator</div>
       <div class="calc-grid">
         <div class="calc-field">
@@ -1264,7 +688,7 @@ document.addEventListener("DOMContentLoaded",function(){
           <input type="number" id="cc-hw" value="300" oninput="calcCustom()">
         </div>
       </div>
-      <div style="margin-bottom:8px; font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:0.08em; color:var(--gray-600);">Select Plan Tier</div>
+      <div style="margin-bottom:8px">Select Plan Tier</div>
       <div class="calc-plan-row">
         <button class="calc-plan-btn active-bronze" id="cpb-bronze" onclick="setCalcPlan('bronze')">Bronze · 10% off</button>
         <button class="calc-plan-btn" id="cpb-silver" onclick="setCalcPlan('silver')">Silver · 15% off</button>
@@ -1272,11 +696,11 @@ document.addEventListener("DOMContentLoaded",function(){
       </div>
 
       <!-- Tier details -->
-      <div id="calc-tier-detail" style="background:var(--off);border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin-bottom:12px;font-size:12px">
-        <div id="calc-tier-title" style="font-family:'Barlow Condensed',sans-serif;font-size:14px;font-weight:800;color:var(--navy);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px"></div>
-        <div id="calc-tier-visits" style="color:var(--text2);line-height:1.8"></div>
+      <div id="calc-tier-detail" style="padding:12px 14px;margin-bottom:12px">
+        <div id="calc-tier-title" style="margin-bottom:8px"></div>
+        <div id="calc-tier-visits"></div>
       </div>
-      <div style="font-size:11px;color:var(--text2);margin-bottom:8px;line-height:1.5">
+      <div style="margin-bottom:8px">
         Enter your <strong>per-visit price</strong> for each service. The calculator multiplies by the number of visits per year for the selected plan tier.
       </div>
       <div class="calc-results">
@@ -1311,7 +735,7 @@ document.addEventListener("DOMContentLoaded",function(){
       <div class="summary-top">
         <div>
           <div class="summary-plan-name" id="summaryPlanName">Gold <span class="tier-badge badge-gold">Hero Club</span></div>
-          <div style="font-size:13px; color:rgba(255,255,255,0.6); margin-top:6px;" id="summaryHomeSize"></div>
+          <div style="margin-top:6px" id="summaryHomeSize"></div>
         </div>
         <div class="summary-price-block">
           <div class="summary-monthly">Monthly payment</div>
@@ -1353,25 +777,34 @@ document.addEventListener("DOMContentLoaded",function(){
       <button class="btn-secondary" onclick="startOver()">Start Over</button>
     </div>
 
-    <div class="hh-v18-recognition-panel">
-      <div class="hh-v18-panel-head">
-        <div>
-          <div class="step-label">Team Culture</div>
-          <div class="step-title">Hero Recognition</div>
-        </div>
-        <button class="btn-secondary" onclick="hhV18LoadRecognition(true)">Refresh</button>
-      </div>
-      <div class="hh-v18-recognition-form">
-        <input class="field-input" id="hh-rec-to" type="text" placeholder="Recognize teammate">
-        <input class="field-input" id="hh-rec-reason" type="text" placeholder="What did they do?">
-        <button class="btn-primary" onclick="hhV18SaveRecognition()">Send Shout Out</button>
-      </div>
-      <div id="hh-rec-list" class="hh-v18-recognition-list"></div>
-    </div>
+
   </div>
 
 </div>
 
+  <!-- Recognition, after the profile's Introduction card (left) and AddPost + post listing (right) -->
+  <div id="hc-tab-rec" class="sb-hc-rec" style="display:none">
+    <div class="sb-hc-intro">
+      <h4>Hero Recognition</h4>
+      <p>Call out a teammate who helped out, led a crew, worked safely or looked after a customer. Shout outs show here and on the dashboard.</p>
+      <div class="sb-hc-intro-row"><span class="m-ui-icon" data-icon="users" data-size="20"></span><span>Anyone on the team can post</span></div>
+      <div class="sb-hc-intro-row"><span class="m-ui-icon" data-icon="star" data-size="20"></span><span>Newest eight shout outs are listed</span></div>
+      <div class="sb-hc-intro-row"><span class="m-ui-icon" data-icon="refresh" data-size="20"></span><button class="sb-link" onclick="hhV18LoadRecognition(true)">Refresh the feed</button></div>
+    </div>
+    <div class="sb-hc-feed">
+      <div class="sb-hc-compose">
+        <div class="row2">
+          <div class="field-row"><label class="field-label" for="hh-rec-to">Teammate</label><input class="field-input" id="hh-rec-to" type="text" placeholder="Recognize teammate"></div>
+          <div class="field-row"><label class="field-label" for="hh-rec-reason">What did they do?</label><input class="field-input" id="hh-rec-reason" type="text" placeholder="What did they do?"></div>
+        </div>
+        <div class="sb-hc-compose-actions">
+          <span class="sb-hc-compose-hint"><span class="sb-hc-dot m-ui-icon" data-icon="star" data-size="16"></span>Shout out</span>
+          <button class="btn-primary" onclick="hhV18SaveRecognition()">Send Shout Out</button>
+        </div>
+      </div>
+      <div id="hh-rec-list" class="sb-hc-posts"></div>
+    </div>
+  </div>
   </div>
 </div>
 
@@ -1399,115 +832,160 @@ document.addEventListener("DOMContentLoaded",function(){
       <button class="toggle-btn" onclick="assetTab('consumables')">Consumables</button>
     </div>
 
-    <!-- CHECK OUT -->
-    <div id="asset-checkout">
-      <div class="form-section asset-rule-callout">
-        <strong>Check-out rule:</strong> Every tool or piece of equipment must be checked out before it leaves the shop, truck, or storage area. Add a photo when condition matters.
-      </div>
-      <div class="form-section">
-        <div class="section-label">Equipment Check-Out</div>
-        <div class="row2">
-          <div class="field-row">
-            <label class="field-label">Employee Name</label>
-            <input class="field-input" type="text" placeholder="First Last" id="a-emp-out">
+    <!-- CHECK OUT: the template's Add-Product layout (main cards on the left, status cards on the right) -->
+    <div id="asset-checkout" class="sa-addlayout">
+      <div class="sa-main">
+        <div class="form-section sa-card">
+          <h5 class="sa-card-title">Equipment Check-Out</h5>
+          <div class="row2">
+            <div class="field-row">
+              <label class="field-label" for="a-emp-out">Employee Name <span class="sa-req">*</span></label>
+              <input class="field-input" type="text" placeholder="First Last" id="a-emp-out">
+            </div>
+            <div class="field-row">
+              <label class="field-label" for="a-tag-out">Asset Tag # <span class="sa-req">*</span></label>
+              <input class="field-input" type="text" placeholder="PW-001" id="a-tag-out" list="sa-tag-options" autocomplete="off">
+            </div>
           </div>
           <div class="field-row">
-            <label class="field-label">Asset Tag #</label>
-            <input class="field-input" type="text" placeholder="PW-001" id="a-tag-out" style="text-transform:uppercase">
-          </div>
-        </div>
-        <div class="field-row">
-          <label class="field-label">Equipment Name</label>
-          <input class="field-input" type="text" placeholder='e.g. Honda Pressure Washer, 32ft Ladder' id="a-equip-out">
-        </div>
-        <div class="row2">
-          <div class="field-row">
-            <label class="field-label">Date Out</label>
-            <input class="field-input" type="date" id="a-date-out">
+            <label class="field-label" for="a-equip-out">Equipment Name <span class="sa-req">*</span></label>
+            <input class="field-input" type="text" placeholder='e.g. Honda Pressure Washer, 32ft Ladder' id="a-equip-out">
+            <p class="sa-help">Pick a tag from the list and the name fills in for you.</p>
           </div>
           <div class="field-row">
-            <label class="field-label">Condition Out</label>
-            <select class="field-input" id="a-cond-out">
-              <option value="Good">Good</option>
-              <option value="Fair">Fair</option>
-              <option value="Poor">Poor</option>
-              <option value="Needs Repair">Needs Repair</option>
-            </select>
+            <label class="field-label" for="a-notes-out">Notes</label>
+            <input class="field-input" type="text" placeholder="Truck, job, missing pieces, existing damage..." id="a-notes-out">
           </div>
         </div>
-        <div class="field-row">
-          <label class="field-label">Notes</label>
-          <input class="field-input" type="text" placeholder="Truck, job, missing pieces, existing damage..." id="a-notes-out">
-        </div>
-        <div class="field-row">
-          <label class="field-label">Photo / File Upload (optional)</label>
-          <input class="field-input" type="file" id="a-file-out" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx" multiple>
+        <div class="form-section sa-card">
+          <h5 class="sa-card-title">Media</h5>
+          <label class="sa-drop" for="a-file-out"><span data-sa-icon="paperclip" data-sa-icon-size="22"></span><span><strong>Add photos or files</strong><small>Optional. Images, PDF, Word or Excel.</small></span></label>
+          <input class="field-input sa-file" type="file" id="a-file-out" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx" multiple>
           <div class="asset-upload-progress" id="a-progress-out"></div>
         </div>
-        <button class="btn-primary" onclick="assetCheckOut()">Log Check-Out</button>
       </div>
+      <aside class="sa-side">
+        <div class="form-section sa-card">
+          <div class="sa-status-head"><h5 class="sa-card-title">Condition</h5><span class="sa-dot" data-sa-dot-for="a-cond-out"></span></div>
+          <select class="field-input" id="a-cond-out">
+            <option value="Good">Good</option>
+            <option value="Fair">Fair</option>
+            <option value="Poor">Poor</option>
+            <option value="Needs Repair">Needs Repair</option>
+          </select>
+          <p class="sa-help">Condition of the item as it leaves.</p>
+        </div>
+        <div class="form-section sa-card">
+          <h5 class="sa-card-title">Details</h5>
+          <div class="field-row">
+            <label class="field-label" for="a-date-out">Date Out</label>
+            <input class="field-input" type="date" id="a-date-out">
+          </div>
+        </div>
+        <div class="form-section sa-card sa-rule asset-rule-callout">
+          <strong>Check-out rule</strong>
+          <p>Every tool or piece of equipment must be checked out before it leaves the shop, truck, or storage area. Add a photo when condition matters.</p>
+        </div>
+        <button class="btn-primary sa-submit" onclick="assetCheckOut()">Log Check-Out</button>
+      </aside>
     </div>
 
     <!-- CHECK IN -->
-    <div id="asset-checkin" style="display:none">
-      <div class="form-section asset-rule-callout">
-        <strong>Check-in rule:</strong> End-of-day check-in is required. Damaged, missing, or poor-condition items need a note and photo.
-      </div>
-      <div class="form-section">
-        <div class="section-label">Equipment Check-In</div>
-        <div class="row2">
-          <div class="field-row">
-            <label class="field-label">Employee Name</label>
-            <input class="field-input" type="text" placeholder="First Last" id="a-emp-in">
+    <div id="asset-checkin" class="sa-addlayout" style="display:none">
+      <div class="sa-main">
+        <div class="form-section sa-card">
+          <h5 class="sa-card-title">Equipment Check-In</h5>
+          <div class="row2">
+            <div class="field-row">
+              <label class="field-label" for="a-emp-in">Employee Name</label>
+              <input class="field-input" type="text" placeholder="First Last" id="a-emp-in">
+            </div>
+            <div class="field-row">
+              <label class="field-label" for="a-tag-in">Asset Tag # <span class="sa-req">*</span></label>
+              <input class="field-input" type="text" placeholder="PW-001" id="a-tag-in" list="sa-tag-options" autocomplete="off">
+            </div>
           </div>
           <div class="field-row">
-            <label class="field-label">Asset Tag #</label>
-            <input class="field-input" type="text" placeholder="PW-001" id="a-tag-in" style="text-transform:uppercase">
-          </div>
-        </div>
-        <div class="row2">
-          <div class="field-row">
-            <label class="field-label">Date In</label>
-            <input class="field-input" type="date" id="a-date-in">
-          </div>
-          <div class="field-row">
-            <label class="field-label">Condition Returned</label>
-            <select class="field-input" id="a-cond-in">
-              <option value="Good">Good</option>
-              <option value="Fair">Fair</option>
-              <option value="Poor — Needs Repair">Poor — Needs Repair</option>
-              <option value="Damaged">Damaged</option>
-              <option value="Missing Parts">Missing Parts</option>
-            </select>
+            <label class="field-label" for="a-notes-in">Notes</label>
+            <input class="field-input" type="text" placeholder="Any damage, missing parts, repairs needed, or location returned?" id="a-notes-in">
+            <p class="sa-help">Damaged, missing, or poor-condition items need a note and a photo.</p>
           </div>
         </div>
-        <div class="field-row">
-          <label class="field-label">Notes</label>
-          <input class="field-input" type="text" placeholder="Any damage, missing parts, repairs needed, or location returned?" id="a-notes-in">
-        </div>
-        <div class="field-row">
-          <label class="field-label">Photo / File Upload (optional)</label>
-          <input class="field-input" type="file" id="a-file-in" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx" multiple>
+        <div class="form-section sa-card">
+          <h5 class="sa-card-title">Media</h5>
+          <label class="sa-drop" for="a-file-in"><span data-sa-icon="paperclip" data-sa-icon-size="22"></span><span><strong>Add photos or files</strong><small>Optional. Images, PDF, Word or Excel.</small></span></label>
+          <input class="field-input sa-file" type="file" id="a-file-in" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx" multiple>
           <div class="asset-upload-progress" id="a-progress-in"></div>
         </div>
-        <button class="btn-primary" onclick="assetCheckIn()">Log Check-In</button>
       </div>
+      <aside class="sa-side">
+        <div class="form-section sa-card">
+          <div class="sa-status-head"><h5 class="sa-card-title">Condition Returned</h5><span class="sa-dot" data-sa-dot-for="a-cond-in"></span></div>
+          <select class="field-input" id="a-cond-in">
+            <option value="Good">Good</option>
+            <option value="Fair">Fair</option>
+            <option value="Poor — Needs Repair">Poor — Needs Repair</option>
+            <option value="Damaged">Damaged</option>
+            <option value="Missing Parts">Missing Parts</option>
+          </select>
+          <p class="sa-help">Repair, damaged or missing marks the asset Needs Repair.</p>
+        </div>
+        <div class="form-section sa-card">
+          <h5 class="sa-card-title">Details</h5>
+          <div class="field-row">
+            <label class="field-label" for="a-date-in">Date In</label>
+            <input class="field-input" type="date" id="a-date-in">
+          </div>
+        </div>
+        <div class="form-section sa-card sa-rule asset-rule-callout">
+          <strong>Check-in rule</strong>
+          <p>End-of-day check-in is required. Damaged, missing, or poor-condition items need a note and photo.</p>
+        </div>
+        <button class="btn-primary sa-submit" onclick="assetCheckIn()">Log Check-In</button>
+      </aside>
     </div>
 
     <!-- ADD NEW ASSET -->
-    <div id="asset-add" style="display:none">
-      <div class="form-section asset-rule-callout">
-        <strong>Naming standard:</strong> Use tags like PW-001, DRONE-001, TRUCK-001, LADDER-001, WFP-001, SAFETY-001.
-      </div>
-      <div class="form-section">
-        <div class="section-label">Register New Asset</div>
-        <div class="row2">
+    <div id="asset-add" class="sa-addlayout" style="display:none">
+      <div class="sa-main">
+        <div class="form-section sa-card">
+          <h5 class="sa-card-title">General</h5>
           <div class="field-row">
-            <label class="field-label">Asset Tag #</label>
-            <input class="field-input" type="text" placeholder="PW-001" id="a-new-tag" style="text-transform:uppercase">
+            <label class="field-label" for="a-new-tag">Asset Tag # <span class="sa-req">*</span></label>
+            <input class="field-input" type="text" placeholder="PW-001" id="a-new-tag">
+            <p class="sa-help">Use tags like PW-001, DRONE-001, TRUCK-001, LADDER-001, WFP-001, SAFETY-001.</p>
           </div>
           <div class="field-row">
-            <label class="field-label">Category</label>
+            <label class="field-label" for="a-new-name">Equipment Name / Description <span class="sa-req">*</span></label>
+            <input class="field-input" type="text" placeholder='e.g. Honda GX Pressure Washer' id="a-new-name">
+          </div>
+          <div class="field-row">
+            <label class="field-label" for="a-new-notes">Notes</label>
+            <input class="field-input" type="text" placeholder="Serial number, cost, truck assigned, storage location..." id="a-new-notes">
+          </div>
+        </div>
+        <div class="form-section sa-card">
+          <h5 class="sa-card-title">Media</h5>
+          <label class="sa-drop" for="a-file-new"><span data-sa-icon="paperclip" data-sa-icon-size="22"></span><span><strong>Add photos or files</strong><small>Manuals, receipts, SDS sheets or photos.</small></span></label>
+          <input class="field-input sa-file" type="file" id="a-file-new" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx" multiple>
+          <div class="asset-upload-progress" id="a-progress-new"></div>
+        </div>
+      </div>
+      <aside class="sa-side">
+        <div class="form-section sa-card">
+          <div class="sa-status-head"><h5 class="sa-card-title">Status</h5><span class="sa-dot" data-sa-dot-for="a-new-status"></span></div>
+          <select class="field-input" id="a-new-status">
+            <option value="Available">Available</option>
+            <option value="Checked Out">Checked Out</option>
+            <option value="Needs Repair">Needs Repair</option>
+            <option value="Retired">Retired</option>
+          </select>
+          <p class="sa-help">Set the starting status.</p>
+        </div>
+        <div class="form-section sa-card">
+          <h5 class="sa-card-title">Asset Details</h5>
+          <div class="field-row">
+            <label class="field-label" for="a-new-cat">Category</label>
             <select class="field-input" id="a-new-cat">
               <option value="Squeegee">Squeegee</option>
               <option value="Scrubber">Scrubber</option>
@@ -1522,85 +1000,53 @@ document.addEventListener("DOMContentLoaded",function(){
               <option value="Other">Other</option>
             </select>
           </div>
-        </div>
-        <div class="field-row">
-          <label class="field-label">Equipment Name / Description</label>
-          <input class="field-input" type="text" placeholder='e.g. Honda GX Pressure Washer' id="a-new-name">
-        </div>
-        <div class="row2">
           <div class="field-row">
-            <label class="field-label">Purchase Date</label>
-            <input class="field-input" type="date" id="a-new-date">
-          </div>
-          <div class="field-row">
-            <label class="field-label">Starting Status</label>
-            <select class="field-input" id="a-new-status">
-              <option value="Available">Available</option>
-              <option value="Checked Out">Checked Out</option>
+            <label class="field-label" for="a-new-cond">Condition</label>
+            <select class="field-input" id="a-new-cond">
+              <option value="New">New</option>
+              <option value="Good">Good</option>
+              <option value="Fair">Fair</option>
               <option value="Needs Repair">Needs Repair</option>
-              <option value="Retired">Retired</option>
             </select>
           </div>
+          <div class="field-row">
+            <label class="field-label" for="a-new-date">Purchase Date</label>
+            <input class="field-input" type="date" id="a-new-date">
+          </div>
         </div>
-        <div class="field-row">
-          <label class="field-label">Condition</label>
-          <select class="field-input" id="a-new-cond">
-            <option value="New">New</option>
-            <option value="Good">Good</option>
-            <option value="Fair">Fair</option>
-            <option value="Needs Repair">Needs Repair</option>
-          </select>
-        </div>
-        <div class="field-row">
-          <label class="field-label">Notes (optional)</label>
-          <input class="field-input" type="text" placeholder="Serial number, cost, truck assigned, storage location..." id="a-new-notes">
-        </div>
-        <div class="field-row">
-          <label class="field-label">Photo / File Upload (optional)</label>
-          <input class="field-input" type="file" id="a-file-new" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx" multiple>
-          <div class="asset-upload-progress" id="a-progress-new"></div>
-        </div>
-        <button class="btn-primary" onclick="assetAddNew()">Register Asset</button>
-      </div>
+        <button class="btn-primary sa-submit" onclick="assetAddNew()">Register Asset</button>
+      </aside>
     </div>
+    <datalist id="sa-tag-options"></datalist>
 
     <!-- MY TOOLS -->
     <div id="asset-my-tools" style="display:none">
-      <div class="form-section">
-        <div class="section-label">My Checked-Out Tools</div>
-        <div class="field-row">
-          <label class="field-label">Show tools for</label>
-          <input class="field-input" type="text" id="asset-my-name" placeholder="Employee name" oninput="assetRenderMyTools()">
+      <div class="form-section m-table-card sa-table-card">
+        <div class="m-table-toolbar">
+          <div class="sa-search"><span data-sa-icon="search" data-sa-icon-size="18"></span><input class="field-input" type="search" id="asset-my-name" placeholder="Employee name" aria-label="Show tools for" oninput="assetRenderMyTools()"></div>
+          <span class="sa-toolbar-note">Tools currently checked out to this name</span>
         </div>
         <div id="asset-my-tools-list"></div>
       </div>
     </div>
 
-    <!-- INVENTORY -->
+    <!-- INVENTORY: the template's eCommerce Product List -->
     <div id="asset-inventory" style="display:none">
-      <div class="form-section">
-        <div class="section-label">Inventory Search</div>
-        <div class="field-row">
-          <label class="field-label">Search asset, tag, employee, category, status</label>
-          <input class="field-input" id="asset-search" type="search" placeholder="Search assets..." oninput="assetRenderInventory()">
-        </div>
-        <div class="row2">
-          <div class="field-row">
-            <label class="field-label">Status</label>
-            <select class="field-input" id="asset-status-filter" onchange="assetRenderInventory()">
-              <option value="">All statuses</option>
-              <option value="Available">Available</option>
-              <option value="Checked Out">Checked Out</option>
-              <option value="Needs Repair">Needs Repair</option>
-              <option value="Retired">Retired</option>
-            </select>
-          </div>
-          <div class="field-row">
-            <label class="field-label">Category</label>
-            <select class="field-input" id="asset-category-filter" onchange="assetRenderInventory()">
-              <option value="">All categories</option>
-            </select>
-          </div>
+      <div id="asset-inventory-summary" class="sa-tiles"></div>
+      <div class="form-section m-table-card sa-table-card">
+        <div class="m-table-toolbar">
+          <div class="sa-search"><span data-sa-icon="search" data-sa-icon-size="18"></span><input class="field-input" id="asset-search" type="search" placeholder="Search assets" aria-label="Search asset, tag, employee, category, status" oninput="assetRenderInventory()"></div>
+          <select class="field-input" id="asset-status-filter" aria-label="Status" onchange="assetRenderInventory()">
+            <option value="">All statuses</option>
+            <option value="Available">Available</option>
+            <option value="Checked Out">Checked Out</option>
+            <option value="Needs Repair">Needs Repair</option>
+            <option value="Retired">Retired</option>
+          </select>
+          <select class="field-input" id="asset-category-filter" aria-label="Category" onchange="assetRenderInventory()">
+            <option value="">All categories</option>
+          </select>
+          <button class="btn-primary" onclick="assetTab('add')">Add Asset</button>
         </div>
         <div id="asset-assignment-panel" class="asset-assignment-panel" style="display:none">
           <div class="asset-assignment-head">
@@ -1629,13 +1075,21 @@ document.addEventListener("DOMContentLoaded",function(){
       </div>
     </div>
 
-    <!-- LOG -->
+    <!-- LOG: the template's data table with filters -->
     <div id="asset-log" style="display:none">
-      <div class="form-section">
-        <div class="section-label">Shared Audit Log</div>
-        <div class="field-row">
-          <label class="field-label">Search log</label>
-          <input class="field-input" id="asset-log-search" type="search" placeholder="Search tag, employee, notes, file name..." oninput="assetRenderLog()">
+      <div class="form-section m-table-card sa-table-card">
+        <div class="m-table-toolbar">
+          <div class="sa-search"><span data-sa-icon="search" data-sa-icon-size="18"></span><input class="field-input" id="asset-log-search" type="search" placeholder="Search log" aria-label="Search tag, employee, notes, file name" oninput="saLogPage=0;assetRenderLog()"></div>
+          <select class="field-input" id="asset-log-type" aria-label="Event type" onchange="saLogPage=0;assetRenderLog()">
+            <option value="">All events</option>
+            <option value="Check Out">Check Out</option>
+            <option value="Check In">Check In</option>
+            <option value="New Asset">New Asset</option>
+            <option value="Edit Asset">Edit Asset</option>
+            <option value="Maintenance">Maintenance</option>
+            <option value="Consumable">Consumable</option>
+          </select>
+          <span class="m-live sa-live">LIVE</span>
         </div>
         <div id="asset-log-list"></div>
       </div>
@@ -1666,7 +1120,7 @@ document.addEventListener("DOMContentLoaded",function(){
       <div class="form-section">
         <div class="section-label">Log Maintenance</div>
         <div class="row2">
-          <div class="field-row"><label class="field-label">Asset Tag #</label><input class="field-input" id="a-maint-tag" type="text" placeholder="PW-001" style="text-transform:uppercase"></div>
+          <div class="field-row"><label class="field-label">Asset Tag #</label><input class="field-input" id="a-maint-tag" type="text" placeholder="PW-001"></div>
           <div class="field-row"><label class="field-label">Service Date</label><input class="field-input" id="a-maint-date" type="date"></div>
         </div>
         <div class="row2">
@@ -1715,78 +1169,66 @@ document.addEventListener("DOMContentLoaded",function(){
     <span class="tool-topbar-name">Commercial Quote Builder</span>
   </div>
   <div class="tool-body">
-    <div class="form-section">
-      <div class="section-label">Property Details</div>
-      <div class="row2">
+    <div class="sb-inv">
+      <h5 class="sb-inv-title">Commercial Quote Details</h5>
+      <p class="sb-inv-meta">Property size, glass coverage and services set the estimated quote below.</p>
+      <div class="sb-inv-form sb-cols-4">
         <div class="field-row">
-          <label class="field-label">Property Name</label>
+          <label class="field-label" for="c-prop">Property Name</label>
           <input class="field-input" type="text" placeholder="Tri Properties" id="c-prop">
         </div>
         <div class="field-row">
-          <label class="field-label">Contact Name</label>
+          <label class="field-label" for="c-contact">Contact Name</label>
           <input class="field-input" type="text" placeholder="Blair Pessetto" id="c-contact">
         </div>
-      </div>
-      <div class="row2">
         <div class="field-row">
-          <label class="field-label">Building Floors</label>
+          <label class="field-label" for="c-floors">Building Floors</label>
           <input class="field-input" type="number" min="1" max="50" value="3" id="c-floors" oninput="cCalc()">
         </div>
         <div class="field-row">
-          <label class="field-label">Building Sqft (footprint)</label>
+          <label class="field-label" for="c-sqft">Building Sqft (footprint)</label>
           <input class="field-input" type="number" min="500" value="5000" placeholder="5000" id="c-sqft" oninput="cCalc()">
         </div>
       </div>
-    </div>
 
-    <div class="form-section">
-      <div class="section-label">Glass Coverage</div>
-      <div class="slider-wrap">
-        <div class="slider-header"><span class="field-label">Facade glass %</span><span class="slider-val" id="c-glass-val">40%</span></div>
-        <input type="range" min="5" max="100" step="5" value="40" id="c-glass" oninput="cCalc()">
-        <div class="glass-preview"><div class="glass-fill" id="c-glass-fill" style="width:40%"></div></div>
-        <div class="glass-label" id="c-glass-label">Typical Office</div>
-      </div>
-    </div>
-
-    <div class="form-section">
-      <div class="section-label">Services</div>
-      <div class="field-row">
-        <label class="field-label">Service Type</label>
-        <select class="field-input" id="c-svc" onchange="cCalc()">
-          <option value="ext">Exterior Only</option>
-          <option value="intex" selected>Interior + Exterior</option>
-          <option value="annual">Annual Program (2×/yr)</option>
-        </select>
-      </div>
-      <div class="field-row">
-        <label class="field-label">Add-ons</label>
-        <div style="display:flex;flex-direction:column;gap:8px;margin-top:4px">
-          <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text2)">
-            <input type="checkbox" id="c-screen" onchange="cCalc()"> Screen cleaning (+$2/screen est.)
-          </label>
-          <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text2)">
-            <input type="checkbox" id="c-pressure" onchange="cCalc()"> Entry pressure wash (+$0.19/sqft)
-          </label>
-          <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text2)">
-            <input type="checkbox" id="c-tracking" onchange="cCalc()"> Frequency discount (2+ visits/yr, −10%)
-          </label>
+      <div class="sb-inv-form sb-cols-2">
+        <div class="slider-wrap">
+          <div class="slider-header"><span class="field-label">Facade glass %</span><span class="slider-val" id="c-glass-val">40%</span></div>
+          <input type="range" min="5" max="100" step="5" value="40" id="c-glass" aria-label="Facade glass percent" oninput="cCalc()">
+          <div class="glass-preview"><div class="glass-fill" id="c-glass-fill" style="width:40%"></div></div>
+          <div class="glass-label" id="c-glass-label">Typical Office</div>
+        </div>
+        <div>
+          <div class="field-row">
+            <label class="field-label" for="c-svc">Service Type</label>
+            <select class="field-input" id="c-svc" onchange="cCalc()">
+              <option value="ext">Exterior Only</option>
+              <option value="intex" selected>Interior + Exterior</option>
+              <option value="annual">Annual Program (2×/yr)</option>
+            </select>
+          </div>
+          <div class="field-label">Add-ons</div>
+          <div class="sb-checks">
+            <label><input type="checkbox" id="c-screen" onchange="cCalc()"> Screen cleaning (+$2/screen est.)</label>
+            <label><input type="checkbox" id="c-pressure" onchange="cCalc()"> Entry pressure wash (+$0.19/sqft)</label>
+            <label><input type="checkbox" id="c-tracking" onchange="cCalc()"> Frequency discount (2+ visits/yr, −10%)</label>
+          </div>
         </div>
       </div>
-    </div>
 
-    <div class="result-card">
-      <div class="result-label">Estimated Quote</div>
-      <div class="result-big" id="c-total">$0</div>
-      <div style="margin-top:14px">
-        <div class="result-row"><span class="result-row-label">Est. windows</span><span class="result-row-val" id="c-r-wins">—</span></div>
-        <div class="result-row"><span class="result-row-label">Window cleaning</span><span class="result-row-val" id="c-r-win">—</span></div>
-        <div class="result-row"><span class="result-row-label">Add-ons</span><span class="result-row-val" id="c-r-add">—</span></div>
-        <div class="result-row" id="c-r-disc-row" style="display:none"><span class="result-row-label">Frequency discount</span><span class="result-row-val" style="color:var(--green)" id="c-r-disc">—</span></div>
+      <div class="sb-inv-summary">
+        <div class="sb-inv-sum-col">
+          <div class="sb-sum-row"><span>Est. windows:</span><b id="c-r-wins">—</b></div>
+          <div class="sb-sum-row"><span>Window cleaning:</span><b id="c-r-win">—</b></div>
+          <div class="sb-sum-row"><span>Add-ons:</span><b id="c-r-add">—</b></div>
+          <div class="sb-sum-row" id="c-r-disc-row" style="display:none"><span>Frequency discount:</span><b id="c-r-disc">—</b></div>
+          <div class="sb-sum-row is-total"><span>Estimated Quote:</span><b id="c-total">$0</b></div>
+        </div>
+      </div>
+      <div class="sb-inv-actions">
+        <button class="sb-btn-error" onclick="cReset()">Reset Quote</button>
       </div>
     </div>
-
-    <button class="btn-primary" onclick="cReset()">Reset Quote</button>
   </div>
 </div>
 
@@ -1794,15 +1236,15 @@ document.addEventListener("DOMContentLoaded",function(){
 <!-- ═══════════════════════════════════════════════════ -->
 <!-- TOOL: TEAM CHAT -->
 <!-- ═══════════════════════════════════════════════════ -->
-<div id="teamchat" class="screen tool-screen" style="background:var(--off);display:none;flex-direction:column;height:100%;min-height:-webkit-fill-available;overflow:hidden">
+<div id="teamchat" class="screen tool-screen" style="display:none">
 
 <!-- topbar -->
 <div class="tool-topbar" style="padding:10px 14px;gap:10px;flex-shrink:0">
   <button class="back-btn" onclick="goHome()"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></button>
   <span class="tool-topbar-name" id="tc-header-ch">Team Chat</span>
   <div style="margin-left:auto;display:flex;align-items:center;gap:5px">
-    <div style="width:6px;height:6px;background:#4ade80;border-radius:50%;box-shadow:0 0 5px #4ade80"></div>
-    <span id="tc-online-count" style="font-size:12px;color:#7a92b0">0 online</span>
+    <div style="width:6px;height:6px"></div>
+    <span id="tc-online-count">0 online</span>
   </div>
 </div>
 
@@ -1810,7 +1252,7 @@ document.addEventListener("DOMContentLoaded",function(){
 <div id="tc-tabs">
   <div id="tc-ch-dropdown" onclick="tcToggleMenu()">
     <span id="tc-dropdown-label">General</span>
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" id="tc-dropdown-arrow" style="transition:transform .2s;flex-shrink:0"><polyline points="6 9 12 15 18 9" stroke="var(--grey)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" id="tc-dropdown-arrow" style="flex-shrink:0"><polyline points="6 9 12 15 18 9" stroke="var(--grey)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
   </div>
   <div id="tc-ch-menu"></div>
 </div>
@@ -1819,58 +1261,57 @@ document.addEventListener("DOMContentLoaded",function(){
 <div id="tc-messages"></div>
 
 <!-- mention suggestions -->
-<div id="tc-mention-box" style="display:none;background:var(--white);border-top:1px solid var(--border);max-height:160px;overflow-y:auto;box-shadow:0 -2px 8px rgba(11,28,53,.08)"></div>
+<div id="tc-mention-box" style="display:none;max-height:160px;overflow-y:auto"></div>
 
 <!-- settings panel -->
-<div id="tc-settings-panel" style="display:none;flex:1;overflow-y:auto;padding:20px 16px;background:var(--off)">
-  <div style="background:var(--white);border:1px solid var(--border);border-radius:var(--radius);padding:20px;margin-bottom:14px;box-shadow:0 1px 4px rgba(11,28,53,.06)">
-    <div style="font-size:11px;color:var(--grey);font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:14px">Signed in as</div>
+<div id="tc-settings-panel" style="display:none;flex:1;overflow-y:auto;padding:20px 16px">
+  <div style="padding:20px;margin-bottom:14px">
+    <div style="margin-bottom:14px">Signed in as</div>
     <div style="display:flex;align-items:center;gap:12px;margin-bottom:18px">
-      <div id="tc-settings-avatar" class="tc-avatar" style="width:44px;height:44px;font-size:15px"></div>
+      <div id="tc-settings-avatar" class="tc-avatar" style="width:44px;height:44px"></div>
       <div>
-        <div id="tc-settings-name" style="font-size:17px;font-weight:700;color:var(--navy)"></div>
-        <div style="font-size:12px;color:var(--blue);margin-top:2px">Active member</div>
+        <div id="tc-settings-name"></div>
+        <div style="margin-top:2px">Active member</div>
       </div>
     </div>
-    <button onclick="tcChangeName()" style="width:100%;background:var(--blue);border:none;border-radius:9px;color:#fff;font-size:14px;font-weight:700;padding:12px;cursor:pointer;font-family:inherit;letter-spacing:.5px;text-transform:uppercase;font-family:'Barlow Condensed',sans-serif;transition:background .15s">Change Name</button>
+    <button onclick="tcChangeName()" style="width:100%;padding:12px;cursor:pointer">Change Name</button>
   </div>
-  <div style="background:var(--white);border:1px solid var(--border);border-radius:var(--radius);padding:20px;box-shadow:0 1px 4px rgba(11,28,53,.06)">
-    <div style="font-size:11px;color:var(--grey);font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:12px">Channels</div>
+  <div style="padding:20px">
+    <div style="margin-bottom:12px">Channels</div>
     <div id="tc-settings-ch-list"></div>
   </div>
 </div>
 
 <!-- input bar -->
-<div id="tc-typing-bar" style="display:none;padding:4px 16px 0;background:var(--white)">
-  <span style="font-size:11px;color:var(--grey);font-style:italic" id="tc-typing-text"></span>
+<div id="tc-typing-bar" style="display:none;padding:4px 16px 0">
+  <span id="tc-typing-text"></span>
   <span class="typing-dots" id="tc-typing-dots" style="display:inline-flex;align-items:center;gap:1px;margin-left:4px;vertical-align:middle"><span></span><span></span><span></span></span>
 </div>
-<div id="tc-inputbar" style="background:var(--white);border-top:1px solid var(--border);padding:10px 12px 14px;display:-webkit-box;display:-webkit-flex;display:flex;-webkit-box-align:end;-webkit-align-items:flex-end;align-items:flex-end;-webkit-box-orient:horizontal;-webkit-box-direction:normal;-webkit-flex-direction:row;flex-direction:row;gap:8px;flex-shrink:0;width:100%;box-sizing:border-box;position:relative">
+<div id="tc-inputbar">
   <div id="tc-emoji-panel"></div>
-  <div id="tc-my-avatar" class="tc-avatar" style="width:36px;height:36px;min-width:36px;font-size:12px;flex-shrink:0;margin-bottom:1px"></div>
-  <button onclick="tcToggleEmojiPanel()" id="tc-emoji-btn" style="width:36px;height:36px;min-width:36px;border-radius:50%;background:transparent;border:none;cursor:pointer;display:-webkit-flex;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:22px;padding:0;margin-bottom:1px">😊</button>
-  <textarea id="tc-input" rows="1" placeholder="Message..." onkeydown="tcKeyDown(event)" oninput="tcInputChange(this)" style="-webkit-flex:1;flex:1;min-width:0;background:var(--off);border:1.5px solid var(--border2);border-radius:22px;padding:10px 16px;color:var(--text);font-size:15px;resize:none;font-family:inherit;line-height:1.45;min-height:44px;max-height:120px;overflow-y:auto;display:block;box-sizing:border-box"></textarea>
-  <button onclick="tcSend()" id="tc-send-btn" style="width:44px;height:44px;min-width:44px;border-radius:50%;background:var(--surface);border:1.5px solid var(--border2);cursor:pointer;display:-webkit-box;display:-webkit-flex;display:flex;-webkit-box-align:center;-webkit-align-items:center;align-items:center;-webkit-box-pack:center;-webkit-justify-content:center;justify-content:center;flex-shrink:0;margin-bottom:0;transition:background .15s;box-sizing:border-box">
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M22 2L11 13" stroke="var(--grey)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M22 2L15 22L11 13L2 9L22 2Z" stroke="var(--grey)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <div id="tc-my-avatar" class="tc-avatar" style="width:36px;height:36px;min-width:36px;flex-shrink:0;margin-bottom:1px"></div>
+  <button onclick="tcToggleEmojiPanel()" id="tc-emoji-btn" aria-label="Emoji"><span class="m-ui-icon" data-icon="mood-smile"></span></button>
+  <textarea id="tc-input" rows="1" placeholder="Type a Message" onkeydown="tcKeyDown(event)" oninput="tcInputChange(this)" aria-label="Message"></textarea>
+  <button onclick="tcSend()" id="tc-send-btn" aria-label="Send" disabled><span class="m-ui-icon" data-icon="send" data-size="22"></span>
   </button>
 </div><!-- end inputbar -->
 
 <!-- login overlay -->
-<div id="tc-login" style="position:fixed;inset:0;background:var(--off);z-index:200;display:flex;align-items:center;justify-content:center;padding:24px">
-  <div style="background:var(--white);border:1px solid var(--border);border-radius:18px;padding:28px 22px;width:100%;max-width:380px;box-shadow:0 4px 20px rgba(11,28,53,.1)">
+<div id="tc-login" style="position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:24px">
+  <div style="padding:28px 22px;width:100%;max-width:380px">
     <div style="text-align:center;margin-bottom:22px">
-      <div style="width:48px;height:48px;background:var(--navy);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;margin:0 auto 10px"></div>
-      <div style="font-family:'Barlow Condensed',sans-serif;font-weight:900;font-size:20px;color:var(--navy);letter-spacing:.5px;text-transform:uppercase">Team Chat</div>
-      <div style="font-size:13px;color:var(--text2);margin-top:3px">Who are you?</div>
+      <div style="width:48px;height:48px;display:flex;align-items:center;justify-content:center;margin:0 auto 10px"></div>
+      <div>Team Chat</div>
+      <div style="margin-top:3px">Who are you?</div>
     </div>
     <div id="tc-name-chips" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px"></div>
-    <input id="tc-custom-input" placeholder="Enter your name..." style="display:none;width:100%;background:var(--off);border:1px solid var(--border2);border-radius:10px;padding:11px 14px;color:var(--text);font-size:15px;outline:none;margin-bottom:12px;font-family:inherit"/>
-    <button id="tc-join-btn" onclick="tcJoin()" style="width:100%;background:var(--navy);border:none;border-radius:10px;padding:13px;color:#fff;font-size:16px;font-weight:700;cursor:pointer;font-family:'Barlow Condensed',sans-serif;letter-spacing:1px;text-transform:uppercase">Join Chat</button>
+    <input id="tc-custom-input" placeholder="Enter your name..." style="display:none;width:100%;padding:11px 14px;margin-bottom:12px"/>
+    <button id="tc-join-btn" onclick="tcJoin()" style="width:100%;padding:13px;cursor:pointer">Join Chat</button>
   </div>
 </div>
 
 <!-- emoji picker -->
-<div id="tc-emoji-picker" style="display:none;position:fixed;background:#0d2545;border:1px solid rgba(91,155,213,.25);border-radius:14px;padding:10px 12px;gap:4px;z-index:300;box-shadow:0 8px 28px rgba(0,0,0,.6);flex-wrap:wrap;max-width:220px"></div>
+<div id="tc-emoji-picker" style="display:none;position:fixed;padding:10px 12px;gap:4px;z-index:300;flex-wrap:wrap;max-width:220px"></div>
 <!-- reaction picker -->
 <div id="tc-react-picker" class="tc-react-picker"></div>
 
@@ -1892,15 +1333,15 @@ document.addEventListener("DOMContentLoaded",function(){
 
     <div class="form-section">
       <div class="section-label">Production Configuration</div>
-      <p style="font-size:13px;color:var(--text2);margin-bottom:14px;line-height:1.5">External ServiceMinder, Notion, and Anthropic integrations are intentionally removed. Operational modules use Firebase only.</p>
+      <p style="margin-bottom:14px">External ServiceMinder, Notion, and Anthropic integrations are intentionally removed. Operational modules use Firebase only.</p>
       <button class="btn-primary" onclick="settingsTestToken()">Check Configuration</button>
-      <div id="settings-token-status" style="font-size:13px;font-weight:600;margin-top:10px;min-height:18px"></div>
+      <div id="settings-token-status" style="margin-top:10px;min-height:18px"></div>
     </div>
 
     <div class="form-section">
       <div class="section-label">Connected Databases</div>
-      <div class="result-row"><span class="result-row-label" style="color:var(--text)">PW Hours Log</span><span id="st-pw-status" class="pill pill-amber">Not checked</span></div>
-      <div class="result-row" style="border-bottom:none"><span class="result-row-label" style="color:var(--text)">Asset Events</span><span id="st-asset-status" class="pill pill-amber">Not tested</span></div>
+      <div class="result-row"><span class="result-row-label">PW Hours Log</span><span id="st-pw-status" class="pill pill-amber">Not checked</span></div>
+      <div class="result-row"><span class="result-row-label">Asset Events</span><span id="st-asset-status" class="pill pill-amber">Not tested</span></div>
     </div>
 
   </div>
@@ -1953,37 +1394,29 @@ document.addEventListener("DOMContentLoaded",function(){
       </div>
     </div>
   <div class="tool-body emp-profile-body">
-    <div class="profile-hero-card">
-      <div>
-        <div class="section-label">Team Directory</div>
-        <h2>Employee Profiles</h2>
-        <p>Central employee cards for field operations. Training and certifications stay separate.</p>
+    <div class="card m-table-card">
+      <div class="m-table-toolbar">
+        <input class="field-input m-search" id="emp-profile-search" type="search" placeholder="Search contacts" aria-label="Search employee profiles" oninput="empProfileRender()">
+        <select class="field-input" id="emp-profile-location" aria-label="Location" onchange="empProfileRender()">
+          <option value="">All locations</option>
+          <option value="Cary">Cary</option>
+          <option value="Durham">Durham</option>
+        </select>
+        <button class="btn-primary emp-admin-only" onclick="empProfileOpenEditor()">Add Profile</button>
       </div>
-      <button class="btn-primary emp-admin-only" onclick="empProfileOpenEditor()">Add Profile</button>
+      <div class="sync-bar compact" id="emp-profile-sync">
+        <div class="sync-dot loading" id="emp-profile-sync-dot"></div>
+        <span id="emp-profile-sync-label">Loading employee profiles...</span>
+      </div>
+      <div id="emp-profile-grid" class="m-table-wrap"></div>
     </div>
-
-    <div class="emp-profile-toolbar">
-      <input class="field-input" id="emp-profile-search" placeholder="Search name, role, location, phone..." oninput="empProfileRender()">
-      <select class="field-input" id="emp-profile-location" onchange="empProfileRender()">
-        <option value="">All locations</option>
-        <option value="Cary">Cary</option>
-        <option value="Durham">Durham</option>
-      </select>
-    </div>
-
-    <div class="sync-bar compact" id="emp-profile-sync">
-      <div class="sync-dot loading" id="emp-profile-sync-dot"></div>
-      <span id="emp-profile-sync-label">Loading employee profiles...</span>
-    </div>
-
-    <div id="emp-profile-grid" class="emp-profile-grid"></div>
 
 
   </div>
 </div>
 
 <!-- Updated version identifier on app.js to ensure fresh load after theme background fixes -->
-<script src="js/app.js?v=7.0.0-supabase" defer></script>
+<script src="js/app.js?v=8.5.2-materialm" defer></script>
 
 
 <!-- ADMIN PANEL -->
@@ -1999,7 +1432,7 @@ document.addEventListener("DOMContentLoaded",function(){
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px">
         <div>
           <div class="section-label" style="margin-bottom:4px">Hero Hub</div>
-          <div style="font-size:12px;color:var(--text2)">Live snapshot of assets, announcements and time off.</div>
+          <div>Live snapshot of assets, announcements and time off.</div>
         </div>
         <button class="btn-secondary" onclick="hh51ResetDashCache();adminDashboardLoad()" style="padding:8px 12px;white-space:nowrap">Refresh</button>
       </div>
@@ -2038,47 +1471,62 @@ document.addEventListener("DOMContentLoaded",function(){
     </div>
 
 
-    <!-- Users -->
-    <div class="form-section">
-      <div class="section-label">Users</div>
-      <div id="admin-user-list" style="margin-bottom:12px"></div>
+    <!-- Users, after the template's Crud Table (tables/datatables/Crudtable.vue) -->
+    <div class="sb-crud">
+      <h5 class="sb-crud-title">Users</h5>
+      <div class="sb-crud-table">
+        <div class="sb-crud-toolbar">
+          <span class="sb-crud-toolbar-title">Staff</span>
+          <span class="sb-crud-divider" aria-hidden="true"></span>
+          <input class="field-input sb-crud-search" id="admin-user-search" type="search" placeholder="Search users" aria-label="Search users" oninput="sbAdminFilter()">
+          <button class="btn-primary sb-crud-add" onclick="sbAdminDialog(true)">Add User</button>
+        </div>
+        <div id="admin-user-list"></div>
+      </div>
     </div>
 
-    <!-- Add user manually -->
-    <div class="form-section">
-      <div class="section-label">Add User Manually</div>
-      <div class="row2" style="margin-bottom:10px">
-        <div class="field-row">
-          <label class="field-label">Full Name <span style="color:var(--red)">*</span></label>
-          <input class="field-input" id="admin-new-user" autocomplete="name" placeholder="Employee full name">
+    <!-- Add user dialog (v-dialog, primary title bar) -->
+    <div id="admin-add-dialog" class="sb-dialog" style="display:none" onclick="if(event.target===this)sbAdminDialog(false)">
+      <div class="sb-dialog-card" role="dialog" aria-modal="true" aria-labelledby="admin-add-title">
+        <div class="sb-dialog-head"><span id="admin-add-title">Add User</span></div>
+        <div class="sb-dialog-body">
+          <div class="row2">
+            <div class="field-row">
+              <label class="field-label" for="admin-new-user">Full Name <span>*</span></label>
+              <input class="field-input" id="admin-new-user" autocomplete="name" placeholder="Employee full name">
+            </div>
+            <div class="field-row">
+              <label class="field-label" for="admin-new-email">Email <span>*</span></label>
+              <input class="field-input" id="admin-new-email" type="email" autocomplete="email" placeholder="employee@windowhero.com">
+            </div>
+          </div>
+          <div class="row2">
+            <div class="field-row">
+              <label class="field-label" for="admin-new-role">Role <span>*</span></label>
+              <select class="field-input" id="admin-new-role" onchange="adminApplyRolePreset()">
+                <option value="field">Field Tech</option>
+                <option value="sales">Sales</option>
+                <option value="manager">Manager</option>
+                <option value="admin">Admin</option>
+              </select>
+            </div>
+            <div class="field-row">
+              <label class="field-label" for="admin-new-pass">Temp Password <span>*</span></label>
+              <input class="field-input" id="admin-new-pass" type="text" autocomplete="new-password" placeholder="At least 8 characters">
+            </div>
+          </div>
+          <p class="sb-dialog-note">Their role decides what they see. They sign in with this email and temporary password, then choose their own with “Forgot password?”.</p>
+          <div id="admin-new-msg" role="status" class="sb-dialog-msg"></div>
         </div>
-        <div class="field-row">
-          <label class="field-label">Email <span style="color:var(--red)">*</span></label>
-          <input class="field-input" id="admin-new-email" type="email" autocomplete="email" placeholder="employee@windowhero.com">
+        <div class="sb-dialog-actions">
+          <button class="sb-btn-error" onclick="sbAdminDialog(false)">Cancel</button>
+          <button class="btn-primary" onclick="adminAddUser()">Create User</button>
         </div>
       </div>
-      <div class="row2" style="margin-bottom:10px">
-        <div class="field-row">
-          <label class="field-label">Role <span style="color:var(--red)">*</span></label>
-          <select class="field-input" id="admin-new-role" onchange="adminApplyRolePreset()">
-            <option value="field">Field Tech</option>
-            <option value="sales">Sales</option>
-            <option value="manager">Manager</option>
-            <option value="admin">Admin</option>
-          </select>
-        </div>
-        <div class="field-row">
-          <label class="field-label">Temp Password <span style="color:var(--red)">*</span></label>
-          <input class="field-input" id="admin-new-pass" type="text" autocomplete="new-password" placeholder="At least 8 characters">
-        </div>
-      </div>
-      <div style="font-size:12px;color:var(--text2);margin-bottom:10px">Their role decides what they see. They sign in with this email and temporary password, then choose their own with “Forgot password?”.</div>
-      <div id="admin-new-msg" role="status" style="font-size:12px;margin-bottom:10px;min-height:16px"></div>
-      <button class="btn-primary" onclick="adminAddUser()">Create User</button>
     </div>
   </div>
 </div>
-<script src="js/auth.js?v=7.0.0-supabase" defer></script>
+<script src="js/auth.js?v=8.5.2-materialm" defer></script>
 
 <!-- ═══════════════════════════════════════════════════ -->
 <!-- TOOL: TIME OFF REQUESTS -->
@@ -2088,7 +1536,7 @@ document.addEventListener("DOMContentLoaded",function(){
     <button class="back-btn" onclick="goHome()"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></button>
     <span class="tool-topbar-name">Time Off Requests</span>
   </div>
-  <div style="flex:1;overflow-y:auto;padding:16px">
+  <div class="tool-body">
     <div id="timeoff-app">
 
   
@@ -2101,7 +1549,9 @@ document.addEventListener("DOMContentLoaded",function(){
 
   <!-- EMPLOYEE VIEW -->
   <div id="view-employee" class="view active">
-    <div id="pto-balance-card" class="card pto-balance-card" style="display:none;"></div>
+    <div id="pto-balance-card" class="card pto-balance-card" style="display:none"></div>
+    <div class="pto-layout">
+    <div class="pto-cal-col">
     <p class="section-title">Schedule</p>
     <div class="card">
       <div class="cal-nav">
@@ -2111,12 +1561,14 @@ document.addEventListener("DOMContentLoaded",function(){
       </div>
       <div class="cal-grid" id="cal-grid"></div>
       <div class="cal-legend">
-        <div class="cal-legend-item"><div class="legend-dot" style="background:#93c5fd"></div>Approved off</div>
-        <div class="cal-legend-item"><div class="legend-dot" style="background:#fde68a"></div>Pending review</div>
-        <div class="cal-legend-item"><div class="legend-dot" style="background:#fca5a5"></div>Blocked</div>
+        <div class="cal-legend-item"><div class="legend-dot"></div>Approved off</div>
+        <div class="cal-legend-item"><div class="legend-dot"></div>Pending review</div>
+        <div class="cal-legend-item"><div class="legend-dot"></div>Blocked</div>
       </div>
     </div>
 
+    </div>
+    <div class="pto-form-col">
     <p class="section-title">Submit a request</p>
     <div class="card">
       <div class="form-row">
@@ -2139,7 +1591,7 @@ document.addEventListener("DOMContentLoaded",function(){
       <div class="selected-days-wrap">
         <span class="selected-days-label">
           Selected days
-          <span id="selected-count" style="color:var(--text-tertiary);font-weight:400;"></span>
+          <span id="selected-count"></span>
         </span>
         <div class="chips" id="chips-container">
           <span class="chips-empty" id="chips-empty">Tap days on the calendar above — select as many as you need</span>
@@ -2155,10 +1607,12 @@ document.addEventListener("DOMContentLoaded",function(){
           <i class="ti ti-send" aria-hidden="true"></i>
           <span id="submit-label">Submit request</span>
         </button>
-        <button class="btn-ghost" id="clear-btn" onclick="clearSelection()" style="display:none;">✕ Clear selection</button>
+        <button class="btn-ghost" id="clear-btn" onclick="clearSelection()" style="display:none">✕ Clear selection</button>
       </div>
     </div>
 
+    </div>
+    </div>
     <p class="section-title">My requests</p>
     <div id="my-requests-list" class="req-list">
       <div class="empty-state">Select your name above to see your requests</div>
@@ -2169,7 +1623,7 @@ document.addEventListener("DOMContentLoaded",function(){
   <div id="view-manager" class="view">
     <div class="mgr-topbar">
       <span class="mgr-topbar-title">Manager Dashboard</span>
-      <button class="mgr-btn" style="color:var(--text-secondary);border-color:var(--border);" onclick="showEmployee()">
+      <button class="mgr-btn" onclick="showEmployee()">
         <i class="ti ti-logout" aria-hidden="true"></i> Sign out
       </button>
     </div>
@@ -2179,7 +1633,7 @@ document.addEventListener("DOMContentLoaded",function(){
     <p class="section-title">PTO Balances</p>
     <div id="manager-pto-balances" class="card pto-manager-card"></div>
     <p class="section-title">Team Calendar</p>
-    <div class="card" style="margin-bottom:1.5rem;">
+    <div class="card" style="margin-bottom:1.5rem">
       <div class="cal-nav">
         <button class="cal-arrow" onclick="changeMonth(-1)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>
         <span class="cal-month" id="cal-month-label-mgr"></span>
@@ -2187,9 +1641,9 @@ document.addEventListener("DOMContentLoaded",function(){
       </div>
       <div class="cal-grid" id="cal-grid-mgr"></div>
       <div class="cal-legend">
-        <div class="cal-legend-item"><div class="legend-dot" style="background:#93c5fd"></div>Approved</div>
-        <div class="cal-legend-item"><div class="legend-dot" style="background:#fde68a"></div>Pending</div>
-        <div class="cal-legend-item"><div class="legend-dot" style="background:#c4b5fd"></div>Company event</div>
+        <div class="cal-legend-item"><div class="legend-dot"></div>Approved</div>
+        <div class="cal-legend-item"><div class="legend-dot"></div>Pending</div>
+        <div class="cal-legend-item"><div class="legend-dot"></div>Company event</div>
       </div>
       <div id="team-day-detail" class="team-day-detail">Tap a calendar day to see who is off, pending, or scheduled.</div>
     </div>
@@ -2198,7 +1652,7 @@ document.addEventListener("DOMContentLoaded",function(){
     <div class="tabs">
       <div class="tab active" id="tab-pending" onclick="switchTab('pending')">
         Pending
-        <span id="pending-badge" style="background:#fef3c7;color:#92400e;font-size:11px;padding:2px 8px;border-radius:20px;font-weight:600;"></span>
+        <span id="pending-badge" style="padding:2px 8px"></span>
       </div>
       <div class="tab" id="tab-all" onclick="switchTab('all')">All requests</div>
     </div>
@@ -2207,7 +1661,9 @@ document.addEventListener("DOMContentLoaded",function(){
 
 <div class="toast" id="toast"></div>
 
-<script type="module" src="js/timeoff.js?v=7.0.0-supabase"></script>
+<script type="module" src="js/timeoff.js?v=8.5.2-materialm"></script>
+<script src="js/ui.js?v=8.5.2-materialm" defer></script>
+<script src="js/layout.js?v=8.5.2-materialm" defer></script>
 
     </div>
   </div>
@@ -2225,34 +1681,62 @@ document.addEventListener("DOMContentLoaded",function(){
   </div>
   <div class="tool-body">
     <div class="asset-sync-bar" id="truck-sync-status"><span class="hub-status-dot"></span><span>Inspection log ready</span></div>
-    <div class="form-section">
-      <div class="section-label">Daily Vehicle / Equipment Inspection</div>
-      <div class="row2">
-        <div class="field-row"><label class="field-label">Employee</label><input class="field-input" id="ti-employee" placeholder="First name"></div>
-        <div class="field-row"><label class="field-label">Truck / Vehicle</label><input class="field-input" id="ti-truck" placeholder="Truck 1, Maverick, Van..."></div>
+
+    <!-- Inspection form: the template's Stepper (truck and driver, checklist, notes and submit) -->
+    <div class="form-section sa-card sa-stepper" id="ti-stepper" data-step="1">
+      <ol class="sa-steps" aria-label="Inspection steps">
+        <li class="sa-step is-current" data-step-item="1"><span class="sa-step-av">1</span><span class="sa-step-title">Truck &amp; driver</span></li>
+        <li class="sa-step-line" aria-hidden="true"></li>
+        <li class="sa-step" data-step-item="2"><span class="sa-step-av">2</span><span class="sa-step-title">Checklist</span></li>
+        <li class="sa-step-line" aria-hidden="true"></li>
+        <li class="sa-step" data-step-item="3"><span class="sa-step-av">3</span><span class="sa-step-title">Notes &amp; submit</span></li>
+      </ol>
+      <div class="sa-step-pane" data-pane="1">
+        <h5 class="sa-card-title">Daily Vehicle / Equipment Inspection</h5>
+        <div class="row2">
+          <div class="field-row"><label class="field-label" for="ti-employee">Employee <span class="sa-req">*</span></label><input class="field-input" id="ti-employee" placeholder="First name"></div>
+          <div class="field-row"><label class="field-label" for="ti-truck">Truck / Vehicle <span class="sa-req">*</span></label><input class="field-input" id="ti-truck" placeholder="Truck 1, Maverick, Van..."></div>
+        </div>
+        <div class="row2">
+          <div class="field-row"><label class="field-label" for="ti-date">Date</label><input class="field-input" type="date" id="ti-date"></div>
+          <div class="field-row"><label class="field-label" for="ti-odo">Odometer / Hours</label><input class="field-input" id="ti-odo" placeholder="optional"></div>
+        </div>
       </div>
-      <div class="row2">
-        <div class="field-row"><label class="field-label">Date</label><input class="field-input" type="date" id="ti-date"></div>
-        <div class="field-row"><label class="field-label">Odometer / Hours</label><input class="field-input" id="ti-odo" placeholder="optional"></div>
+      <div class="sa-step-pane" data-pane="2" hidden>
+        <div class="sa-pane-head"><h5 class="sa-card-title">Pre-trip checklist</h5><button type="button" class="btn-secondary sa-small-btn" onclick="truckCheckAll()">Check all</button></div>
+        <div class="truck-checklist sa-switch-list">
+          <label class="sa-switch-row"><span>Oil checked</span><input type="checkbox" class="ti-check" value="Oil checked" role="switch"></label>
+          <label class="sa-switch-row"><span>Tires inspected</span><input type="checkbox" class="ti-check" value="Tires inspected" role="switch"></label>
+          <label class="sa-switch-row"><span>Lights working</span><input type="checkbox" class="ti-check" value="Lights working" role="switch"></label>
+          <label class="sa-switch-row"><span>Water tank / hoses ready</span><input type="checkbox" class="ti-check" value="Water tank / hoses ready" role="switch"></label>
+          <label class="sa-switch-row"><span>Surface cleaner / reels ready</span><input type="checkbox" class="ti-check" value="Surface cleaner / reels ready" role="switch"></label>
+          <label class="sa-switch-row"><span>Fuel checked</span><input type="checkbox" class="ti-check" value="Fuel checked" role="switch"></label>
+          <label class="sa-switch-row"><span>Safety equipment present</span><input type="checkbox" class="ti-check" value="Safety equipment present" role="switch"></label>
+        </div>
       </div>
-      <div class="truck-checklist">
-        <label><input type="checkbox" class="ti-check" value="Oil checked"> Oil checked</label>
-        <label><input type="checkbox" class="ti-check" value="Tires inspected"> Tires inspected</label>
-        <label><input type="checkbox" class="ti-check" value="Lights working"> Lights working</label>
-        <label><input type="checkbox" class="ti-check" value="Water tank / hoses ready"> Water tank / hoses ready</label>
-        <label><input type="checkbox" class="ti-check" value="Surface cleaner / reels ready"> Surface cleaner / reels ready</label>
-        <label><input type="checkbox" class="ti-check" value="Fuel checked"> Fuel checked</label>
-        <label><input type="checkbox" class="ti-check" value="Safety equipment present"> Safety equipment present</label>
+      <div class="sa-step-pane" data-pane="3" hidden>
+        <h5 class="sa-card-title">Notes &amp; submit</h5>
+        <div class="field-row"><label class="field-label" for="ti-notes">Issues / Notes</label><textarea class="field-input" id="ti-notes" rows="3" placeholder="Anything damaged, missing, low, or unsafe?"></textarea><p class="sa-help">Any note marks the inspection Needs Review.</p></div>
+        <div class="sa-review" id="ti-review"></div>
       </div>
-      <div class="field-row"><label class="field-label">Issues / Notes</label><textarea class="field-input" id="ti-notes" rows="3" placeholder="Anything damaged, missing, low, or unsafe?"></textarea></div>
-      <button class="btn-primary" onclick="truckSubmitInspection()">Submit Inspection</button>
+      <div class="sa-step-actions">
+        <button type="button" class="btn-secondary" id="ti-prev" onclick="truckStep(-1)">Back</button>
+        <button type="button" class="btn-primary" id="ti-next" onclick="truckStep(1)">Next</button>
+        <button type="button" class="btn-primary" id="ti-submit" onclick="truckSubmitInspection()" hidden>Submit Inspection</button>
+      </div>
     </div>
-    <div class="form-section">
-      <div style="display:flex;justify-content:space-between;gap:10px;align-items:center">
-        <div class="section-label" style="margin-bottom:0">Recent Inspections</div>
-        <button class="btn-secondary" onclick="truckLoadInspections()" style="width:auto;margin:0">Refresh</button>
+
+    <!-- History: the template's Tickets app (colored summary cards, then search and table) -->
+    <div class="form-section sa-card">
+      <div class="sa-tiles sa-tiles-center" id="truck-summary"></div>
+      <div class="sa-list-bar">
+        <button class="btn-primary" type="button" onclick="truckNewInspection()">New Inspection</button>
+        <div class="sa-list-bar-right">
+          <button class="m-icon-btn" type="button" aria-label="Refresh inspections" onclick="truckLoadInspections()" data-sa-icon="refresh"></button>
+          <div class="sa-search"><span data-sa-icon="search" data-sa-icon-size="18"></span><input class="field-input" type="search" id="truck-search" placeholder="Search inspections" aria-label="Search inspections" oninput="truckRenderInspections()"></div>
+        </div>
       </div>
-      <div id="truck-inspection-list" class="admin-mini-list" style="margin-top:12px">Loading…</div>
+      <div id="truck-inspection-list">Loading…</div>
     </div>
   </div>
 </div>
@@ -2262,47 +1746,53 @@ document.addEventListener("DOMContentLoaded",function(){
   <div class="tool-topbar">
     <button class="back-btn" onclick="goHome()"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></button>
     <span class="tool-topbar-name">Leaderboard</span>
-    <button onclick="lbAddEntry()" style="margin-left:auto;background:var(--blue);border:none;border-radius:8px;color:#fff;font-size:12px;font-weight:700;padding:6px 12px;cursor:pointer;font-family:inherit">+ Log</button>
   </div>
   <div class="tool-body">
-    <!-- Period tabs -->
-    <div class="toggle-row" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:14px">
-      <button class="toggle-btn on" id="lb-tab-week-btn" onclick="lbTab('week')">This Week</button>
-      <button class="toggle-btn" id="lb-tab-month-btn" onclick="lbTab('month')">This Month</button>
-      <button class="toggle-btn" id="lb-tab-all-btn" onclick="lbTab('all')">All Time</button>
+    <!-- Period and category tabs, after the template's v-tabs -->
+    <div class="sb-lb-bar">
+      <div class="sb-tabs" role="tablist" aria-label="Period">
+        <button class="sb-tab on" id="lb-tab-week-btn" role="tab" onclick="lbTab('week')">This Week</button>
+        <button class="sb-tab" id="lb-tab-month-btn" role="tab" onclick="lbTab('month')">This Month</button>
+        <button class="sb-tab" id="lb-tab-all-btn" role="tab" onclick="lbTab('all')">All Time</button>
+      </div>
+      <button class="btn-primary sb-lb-add" onclick="lbAddEntry()">+ Log entry</button>
     </div>
-    <!-- Log entry form (hidden by default, shown above board) -->
-    <div id="lb-log-form" style="display:none;margin-bottom:14px">
-      <div class="form-section">
-        <div class="section-label">Log Activity</div>
-        <div class="row2">
-          <div class="field-row">
-            <label class="field-label">Employee</label>
-            <select class="field-input" id="lb-emp">
-              <option value="">Select...</option>
-            </select>
+    <!-- Log entry dialog (opened and closed by lbAddEntry / lbSave through its display style) -->
+    <div id="lb-log-form" class="sb-dialog" style="display:none" onclick="if(event.target===this)this.style.display='none'">
+      <div class="sb-dialog-card" role="dialog" aria-modal="true" aria-labelledby="lb-log-title">
+        <div class="sb-dialog-head"><span id="lb-log-title">Log Activity</span></div>
+        <div class="sb-dialog-body">
+          <div class="row2">
+            <div class="field-row">
+              <label class="field-label" for="lb-emp">Employee</label>
+              <select class="field-input" id="lb-emp">
+                <option value="">Select...</option>
+              </select>
+            </div>
+            <div class="field-row">
+              <label class="field-label" for="lb-cat">Category</label>
+              <select class="field-input" id="lb-cat">
+                <option value="jobs">Jobs Completed</option>
+                <option value="revenue">Revenue ($)</option>
+                <option value="5star">5-Star Reviews</option>
+                <option value="upsells">Upsells</option>
+              </select>
+            </div>
           </div>
-          <div class="field-row">
-            <label class="field-label">Category</label>
-            <select class="field-input" id="lb-cat">
-              <option value="jobs">Jobs Completed</option>
-              <option value="revenue">Revenue ($)</option>
-              <option value="5star">5-Star Reviews</option>
-              <option value="upsells">Upsells</option>
-            </select>
+          <div class="row2">
+            <div class="field-row">
+              <label class="field-label" for="lb-value">Value</label>
+              <input class="field-input" type="number" id="lb-value" placeholder="e.g. 3 jobs or 850 revenue">
+            </div>
+            <div class="field-row">
+              <label class="field-label" for="lb-date">Date</label>
+              <input class="field-input" type="date" id="lb-date">
+            </div>
           </div>
         </div>
-        <div class="field-row">
-          <label class="field-label">Value</label>
-          <input class="field-input" type="number" id="lb-value" placeholder="e.g. 3 jobs or 850 revenue">
-        </div>
-        <div class="field-row">
-          <label class="field-label">Date</label>
-          <input class="field-input" type="date" id="lb-date">
-        </div>
-        <div style="display:flex;gap:8px">
-          <button class="btn-primary" style="flex:1" onclick="lbSave()">Save Entry</button>
-          <button class="btn-secondary" onclick="document.getElementById('lb-log-form').style.display='none'">Cancel</button>
+        <div class="sb-dialog-actions">
+          <button class="sb-btn-error" onclick="document.getElementById('lb-log-form').style.display='none'">Cancel</button>
+          <button class="btn-primary" onclick="lbSave()">Save Entry</button>
         </div>
       </div>
     </div>
@@ -2345,8 +1835,8 @@ document.addEventListener("DOMContentLoaded",function(){
           </div>
           <div class="field-row">
             <label class="field-label">Options</label>
-            <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text2);padding:8px 0"><input type="checkbox" id="ann-pinned"> Pin to top</label>
-            <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text2);padding:4px 0"><input type="checkbox" id="ann-ack-required"> Require acknowledgment</label>
+            <label style="display:flex;align-items:center;gap:8px;padding:8px 0"><input type="checkbox" id="ann-pinned"> Pin to top</label>
+            <label style="display:flex;align-items:center;gap:8px;padding:4px 0"><input type="checkbox" id="ann-ack-required"> Require acknowledgment</label>
           </div>
         </div>
         <button class="btn-primary" onclick="annPost()">Post Announcement</button>
@@ -2356,11 +1846,11 @@ document.addEventListener("DOMContentLoaded",function(){
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
         <div>
           <div class="section-label" style="margin-bottom:4px">Announcement Status</div>
-          <div id="ann-sync-status" style="font-size:12px;color:var(--amber)">Connecting to live announcements...</div>
+          <div id="ann-sync-status">Connecting to live announcements...</div>
         </div>
         <button class="btn-secondary" onclick="annEnableNotifications()" style="width:auto;margin:0">Enable Notifications</button>
       </div>
-      <div style="font-size:11px;color:var(--text2);margin-top:8px;line-height:1.4">
+      <div style="margin-top:8px">
         Notifications work best when this site is installed to the iPhone Home Screen. In-browser alerts still show while the app is open.
       </div>
     </div>
@@ -2374,14 +1864,14 @@ document.addEventListener("DOMContentLoaded",function(){
 
 
 <script>
-window.HERO_HUB_VERSION = '7.0.0-supabase';
+window.HERO_HUB_VERSION = '8.5.2-materialm';
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function(){
     var versionKey = 'heroHubActiveVersion';
     var currentVersion = window.HERO_HUB_VERSION;
     var previousVersion = localStorage.getItem(versionKey);
 
-    navigator.serviceWorker.register('/service-worker.js?v=7.0.0-supabase', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('/service-worker.js?v=8.5.2-materialm', { updateViaCache: 'none' })
       .then(function(reg){
         if (reg && typeof reg.update === 'function') { reg.update().catch(function(){}); }
         if (previousVersion && previousVersion !== currentVersion && navigator.serviceWorker.controller) {
@@ -2406,7 +1896,7 @@ if ('serviceWorker' in navigator) {
 
 <div id="faceid-setup-modal" class="faceid-setup-modal" style="display:none">
   <div class="faceid-setup-card">
-    <div class="faceid-setup-icon">🔒</div>
+    <div class="faceid-setup-icon"><span class="m-ui-icon" data-icon="lock"></span></div>
     <div class="faceid-setup-copy">
       <div class="faceid-setup-title">Enable Face ID?</div>
       <div class="faceid-setup-text">Sign in faster next time without typing your password.</div>
@@ -2419,174 +1909,10 @@ if ('serviceWorker' in navigator) {
 </div>
 
 
-<script id="hh601-desktop-shell">
-(function(){
-  function icon(label){ return '<span class="hh-desktop-icon">'+label+'</span>'; }
-  function ensureDesktopShell(){
-    // Don't build the sidebar if user isn't authenticated yet
-    if(document.body.classList.contains('hub-needs-login') || !document.body.classList.contains('hub-authenticated')){
-      var existingSide=document.getElementById('hh-desktop-sidebar');
-      if(existingSide) existingSide.style.display='none';
-      return;
-    }
-    if(window.innerWidth < 1180){ document.body.classList.remove('hh-desktop-ui'); return; }
-    document.body.classList.add('hh-desktop-ui');
-    // Show sidebar if it was previously hidden
-    var existingSide2=document.getElementById('hh-desktop-sidebar');
-    if(existingSide2) existingSide2.style.display='';
-    try{
-      var actions=document.querySelector('.ed-head-actions');
-      if(actions && !document.getElementById('hh-desktop-quick-actions-wrap')){
-        var quickWrap=document.createElement('div');
-        quickWrap.id='hh-desktop-quick-actions-wrap';
-        quickWrap.className='hh-desktop-quick-actions-wrap';
-        quickWrap.innerHTML =
-          '<button id="hh-desktop-quick-actions-btn" class="hh-desktop-quick-actions-btn" type="button" aria-haspopup="menu" aria-expanded="false">Quick Actions ▾</button>'+
-          '<div id="hh-desktop-quick-actions-menu" class="hh-desktop-quick-actions-menu" role="menu" aria-label="Quick actions">'+
-            '<button type="button" role="menuitem" data-hh-quick="review-pto">Review PTO</button>'+
-            '<button type="button" role="menuitem" data-hh-quick="team-calendar">Team Calendar</button>'+
-            '<button type="button" role="menuitem" data-hh-quick="add-event">Add Event</button>'+
-          '</div>';
-        actions.appendChild(quickWrap);
-        var quickBtn=quickWrap.querySelector('#hh-desktop-quick-actions-btn');
-        var quickMenu=quickWrap.querySelector('#hh-desktop-quick-actions-menu');
-        function closeQuick(){ quickWrap.classList.remove('open'); quickBtn.setAttribute('aria-expanded','false'); }
-        function runQuick(action){
-          closeQuick();
-          if(action==='review-pto'){ hubSwitchTab('operations'); setTimeout(function(){ goTo('timeoff'); if(typeof showManagerEntry==='function') showManagerEntry(); },150); }
-          if(action==='team-calendar'){ hubSwitchTab('operations'); setTimeout(function(){ goTo('timeoff'); },150); }
-          if(action==='add-event'){ hubSwitchTab('operations'); setTimeout(function(){ goTo('timeoff'); if(typeof addCompanyEvent==='function') addCompanyEvent(); },150); }
-        }
-        quickBtn.addEventListener('click',function(ev){ ev.stopPropagation(); var isOpen=quickWrap.classList.toggle('open'); quickBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false'); });
-        quickMenu.addEventListener('click',function(ev){ var target=ev.target.closest('[data-hh-quick]'); if(target) runQuick(target.getAttribute('data-hh-quick')); });
-        document.addEventListener('click',function(ev){ if(!quickWrap.contains(ev.target)) closeQuick(); });
-        document.addEventListener('keydown',function(ev){ if(ev.key==='Escape') closeQuick(); });
-      }
-      if(actions && !document.getElementById('hh-desktop-signout')){
-        var sign=document.createElement('button');
-        sign.id='hh-desktop-signout';
-        sign.className='hh-desktop-signout';
-        sign.type='button';
-        sign.textContent='Sign Out';
-        sign.onclick=function(){ if(typeof authSignOut==='function') authSignOut(); };
-        actions.appendChild(sign);
-      }
-    }catch(e){}
-    if(document.getElementById('hh-desktop-sidebar')) return;
-    var side=document.createElement('aside');
-    side.id='hh-desktop-sidebar';
-    side.className='hh-desktop-sidebar';
-    side.innerHTML =
-      '<button class="hh-desktop-brand hh-desktop-brand-logo-only" type="button" data-desk-tab="home" data-go="home" aria-label="Hero Hub Dashboard"><img src="assets/hero-hub-sidebar-icon.jpeg" alt="Hero Hub"></button>'+
-      '<div class="hh-desktop-nav hh-desktop-nav-parity">'+
-        '<div class="hh-dock-section-label">Core</div>'+
-        '<button class="active" data-desk-tab="home">'+icon('⌂')+'<span>Dashboard</span></button>'+
-        '<button data-desk-tab="chat" data-go="teamchat">'+icon('▱')+'<span>Team Chat</span></button>'+
-        '<button data-desk-tab="operations" data-go="timeoff">'+icon('▣')+'<span>PTO</span></button>'+
-        '<div class="hh-dock-section-label">Operations</div>'+
-        '<button data-desk-tab="operations" data-go="assets">'+icon('▤')+'<span>Assets</span></button>'+
-        '<button data-desk-tab="operations" data-go="truckinspect">'+icon('▥')+'<span>Truck Inspection</span></button>'+
-        '<div class="hh-dock-section-label">Team</div>'+
-        '<button data-desk-tab="operations" data-go="profiles">'+icon('☺')+'<span>Employee Profiles</span></button>'+
-        '<button data-desk-tab="operations" data-go="leaderboard">'+icon('★')+'<span>Leaderboard</span></button>'+
-        '<div class="hh-dock-section-label">Sales & Growth</div>'+
-        '<button data-desk-tab="tools" data-go="heroclub">'+icon('☆')+'<span>Hero Club</span></button>'+
-        '<button data-desk-tab="tools" data-go="pricing">'+icon('$')+'<span>Pricing Calculator</span></button>'+
-        '<button data-desk-tab="tools" data-go="commercial">'+icon('◆')+'<span>Commercial Quote Builder</span></button>'+
-        '<div class="hh-dock-section-label">Administration</div>'+
-        '<button data-desk-tab="admin" data-go="admin">'+icon('▣')+'<span>Admin Panel</span></button>'+
-        '<button data-desk-tab="chat" data-go="announcements">'+icon('◉')+'<span>Announcements</span></button>'+
-        '<button data-desk-tab="tools" data-go="pwlog">'+icon('◷')+'<span>PW Hours Log</span></button>'+
-        '<div class="hh-dock-section-label">Utilities</div>'+
-        '<button data-desk-tab="tools" data-go="touchup">'+icon('⌘')+'<span>Touch Up Calculator</span></button>'+
-      '</div>'+
-      '<div class="hh-desktop-sidebar-bottom">'+
-      '<div class="hh-desktop-status">Connected</div>'+
-      '<div class="hh-desktop-user"><div class="hh-desktop-avatar">TC</div><div><strong>Tim</strong><span>Administrator</span></div></div>'+
-      '</div>';
-    document.body.appendChild(side);
-    side.querySelectorAll('button[data-desk-tab]').forEach(function(btn){
-      btn.addEventListener('click', function(){
-        side.querySelectorAll('button[data-desk-tab]').forEach(function(b){b.classList.remove('active')});
-        btn.classList.add('active');
-        var tab=btn.getAttribute('data-desk-tab');
-        var go=btn.getAttribute('data-go');
-        // Desktop dock direct navigation: avoid rendering the parent hub tab
-        // submenu before opening the requested module. The old flow called
-        // hubSwitchTab(tab) first, then delayed goTo(go), which created a
-        // visible flash of category tiles on every sidebar click.
-        if(go && typeof window.goTo==='function') {
-          try{localStorage.setItem('wh-hub-tab', tab || 'home');}catch(e){}
-          window.goTo(go);
-          if(go === 'weather'){
-            setTimeout(function(){
-              var w=document.getElementById('ops-weather-card');
-              if(w && w.scrollIntoView) w.scrollIntoView({behavior:'smooth', block:'center'});
-            }, 80);
-          }
-        } else if(typeof hubSwitchTab==='function') {
-          hubSwitchTab(tab);
-        }
-      });
-    });
-  }
-  document.addEventListener('DOMContentLoaded', ensureDesktopShell);
-  window.addEventListener('resize', ensureDesktopShell);
-  window.ensureDesktopShell = ensureDesktopShell;
-})();
-</script>
 
 
-<script>
-(function(){
-  function currentTheme(){
-    try{return localStorage.getItem('hh-theme') === 'light' ? 'light' : 'dark';}catch(e){return 'dark';}
-  }
-  function applyTheme(mode){
-    mode = mode === 'light' ? 'light' : 'dark';
-    document.documentElement.setAttribute('data-theme', mode);
-    document.documentElement.style.colorScheme = mode;
-    document.body && document.body.setAttribute('data-theme', mode);
-    try{localStorage.setItem('hh-theme', mode);}catch(e){}
-    document.querySelectorAll('[data-hh-theme-toggle]').forEach(function(btn){
-      btn.textContent = mode === 'light' ? 'Dark Mode' : 'Light Mode';
-      btn.setAttribute('aria-label', mode === 'light' ? 'Switch to dark mode' : 'Switch to light mode');
-    });
-  }
-  window.hhToggleTheme = function(){
-    applyTheme(currentTheme() === 'light' ? 'dark' : 'light');
-  };
-  window.hhApplyTheme = applyTheme;
-  function injectThemeToggles(){
-    var side = document.getElementById('hh-desktop-sidebar');
-    if(side && !side.querySelector('[data-hh-theme-toggle]')){
-      var bottom = side.querySelector('.hh-desktop-sidebar-bottom') || side;
-      var btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'hh-theme-toggle';
-      btn.setAttribute('data-hh-theme-toggle','true');
-      btn.onclick = window.hhToggleTheme;
-      bottom.insertBefore(btn, bottom.firstChild);
-      applyTheme(currentTheme());
-    }
-    var account = document.querySelector('.account-card,.hh-account-card,.dashboard-account-card,.ed-account-card');
-    if(account && !account.querySelector('[data-hh-theme-toggle]')){
-      var mbtn = document.createElement('button');
-      mbtn.type='button';
-      mbtn.className='hh-theme-toggle hh-theme-toggle-mobile';
-      mbtn.setAttribute('data-hh-theme-toggle','true');
-      mbtn.onclick=window.hhToggleTheme;
-      account.appendChild(mbtn);
-      applyTheme(currentTheme());
-    }
-  }
-  window.hhInjectThemeToggles = injectThemeToggles;
-  document.addEventListener('DOMContentLoaded', function(){
-    applyTheme(currentTheme());
-    setTimeout(injectThemeToggles, 350);
-  });
-})();
-</script>
+
+
 
 
   <div id="hh-weather-settings-modal" class="hh-weather-settings-modal" aria-hidden="true" style="display:none">
@@ -2595,7 +1921,7 @@ if ('serviceWorker' in navigator) {
       <button type="button" class="hh-weather-settings-close" aria-label="Close weather settings" onclick="window.hh41CloseWeatherSettings&&window.hh41CloseWeatherSettings()">×</button>
       <div class="hh-weather-settings-eyebrow">Weather Location</div>
       <h3 id="hh-weather-settings-title">Set forecast ZIP code</h3>
-      <p>Enter a ZIP code to use the same manual location for the Forecast card and Operations Weather card. Leave it blank and choose device location to return to live current-location weather.</p>
+      <p>Enter a ZIP code to use a manual location for the Weather card. Leave it blank and choose device location to return to live current-location weather.</p>
       <label for="hh-weather-zip-input">ZIP code</label>
       <input id="hh-weather-zip-input" class="hh-weather-zip-input" type="text" inputmode="numeric" autocomplete="postal-code" maxlength="10" placeholder="Example: 27701">
       <div id="hh-weather-settings-status" class="hh-weather-settings-status" aria-live="polite"></div>
@@ -2608,17 +1934,3 @@ if ('serviceWorker' in navigator) {
 
 </body>
 </html>
-
-<!-- HeroHub exact dock/name repair v3 -->
-
-<!-- HeroHub asset activity title legibility fix v5 -->
-
-<!-- HeroHub dark mode contrast repair v6 -->
-
-<!-- HeroHub dark greeting single-line repair v7 -->
-
-<!-- HeroHub desktop light UI text contrast repair v8 -->
-
-<!-- HeroHub desktop header and section title contrast repair v9 -->
-
-<!-- HeroHub desktop topbar gradient blend repair v10 -->

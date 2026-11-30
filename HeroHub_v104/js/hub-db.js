@@ -115,8 +115,13 @@
     return res.data;
   }
 
+  // Signing out always forgets this device's session, even if the server can't be reached (a shared phone must
+  // never stay signed in).
   async function signOut(){
-    try{ await client.auth.signOut(); }catch(e){}
+    var res = null;
+    try{ res = await client.auth.signOut(); }catch(e){ res = { error: e }; }
+    if(res && res.error){ try{ await client.auth.signOut({ scope: 'local' }); }catch(e){} }
+    try{ localStorage.removeItem('hero-hub-auth'); localStorage.removeItem('wh-employee-profiles'); }catch(e){}
   }
 
   async function sendPasswordReset(email){
