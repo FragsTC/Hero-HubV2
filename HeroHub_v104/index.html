@@ -1,9 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- HERO HUB BUILD VERSION: 6.1.73-v73-baseline-file-cleanup -->
-  <!-- HERO HUB BUILD VERSION: 6.1.0-desktop-ui-standardization -->
-<!-- HERO HUB BUILD VERSION: 6.0.9-desktop-layout-reset -->
+  <!-- HERO HUB BUILD VERSION: 7.0.0-supabase -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>Window Hero — Operations Hub</title>
@@ -38,23 +36,19 @@
 <link rel="apple-touch-startup-image" href="/assets/splash-1668x2388.png" media="(device-width: 834px) and (device-height: 1194px) and (-webkit-device-pixel-ratio: 2)">
 <link rel="apple-touch-startup-image" href="/assets/splash-2048x2732.png" media="(device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2)">
 
-<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-storage-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
-<script src="js/config.js?v=6.1.73-v73-baseline-file-cleanup" ></script>
-<script src="js/rest-auth-token.js?v=6.1.73-v73-baseline-file-cleanup" ></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<script src="js/config.js?v=7.0.0-supabase" ></script>
+<script src="js/hub-db.js?v=7.0.0-supabase" ></script>
 <!-- Updated preload script version for theme consistency -->
-<script src="js/preload.js?v=6.1.73-v73-baseline-file-cleanup" defer></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-messaging-compat.js"></script>
+<script src="js/preload.js?v=7.0.0-supabase" defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700;900&display=block" onload="this.onload=null;this.rel='stylesheet'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700;900&display=block" rel="stylesheet"></noscript>
 <!-- Updated version identifiers on CSS files to ensure a fresh load after light-mode fixes -->
-<link rel="stylesheet" href="css/main.css?v=6.1.104-v104-light-tool-icons">
-<link rel="stylesheet" href="css/section-2.css?v=6.1.73-v73-baseline-file-cleanup">
-<link rel="stylesheet" href="css/section-3.css?v=6.1.73-v73-baseline-file-cleanup">
+<link rel="stylesheet" href="css/main.css?v=7.0.0-supabase">
+<link rel="stylesheet" href="css/section-2.css?v=7.0.0-supabase">
+<link rel="stylesheet" href="css/section-3.css?v=7.0.0-supabase">
 
 <style id="hh50-critical">
   /* Light by default (app defaults to light); dark only when data-theme=dark.
@@ -484,9 +478,8 @@ document.addEventListener("DOMContentLoaded",function(){
     <!-- Login -->
     <div id="login-form-wrap" style="background:#fff;border-radius:16px;padding:24px;box-shadow:0 2px 16px rgba(11,28,53,0.08);border:1px solid var(--border)">
       <div style="margin-bottom:12px">
-        <label style="font-size:10px;color:var(--grey);font-weight:700;letter-spacing:2px;text-transform:uppercase;display:block;margin-bottom:5px">Email or Username</label>
-        <input id="login-user" type="text" autocomplete="username" placeholder="tim.cook@windowhero.com or Tim" style="width:100%;background:var(--off);border:1.5px solid var(--border2);border-radius:10px;padding:12px 15px;color:var(--navy);font-size:15px;outline:none;font-family:inherit;box-sizing:border-box">
-        <div style="font-size:11px;color:var(--grey);margin-top:4px">Firebase pilot: use email/password. Legacy users can still use Tim, Ryan, or Sammy.</div>
+        <label style="font-size:10px;color:var(--grey);font-weight:700;letter-spacing:2px;text-transform:uppercase;display:block;margin-bottom:5px" for="login-user">Email</label>
+        <input id="login-user" type="email" inputmode="email" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="you@windowhero.com" onkeydown="if(event.key==='Enter')authLogin()" style="width:100%;background:var(--off);border:1.5px solid var(--border2);border-radius:10px;padding:12px 15px;color:var(--navy);font-size:15px;outline:none;font-family:inherit;box-sizing:border-box">
       </div>
       <div style="margin-bottom:6px">
         <label style="font-size:10px;color:var(--grey);font-weight:700;letter-spacing:2px;text-transform:uppercase;display:block;margin-bottom:5px">Password</label>
@@ -497,10 +490,6 @@ document.addEventListener("DOMContentLoaded",function(){
       </div>
       <div id="login-error" style="font-size:12px;color:var(--red);margin-bottom:8px;min-height:16px;text-align:center"></div>
       <button onclick="authLogin()" id="login-btn" style="width:100%;background:var(--navy);border:none;border-radius:10px;padding:13px;color:#fff;font-size:16px;font-weight:700;cursor:pointer;font-family:'Barlow Condensed',sans-serif;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:10px">Sign In</button>
-      <button onclick="biometricLogin()" id="biometric-btn" style="display:none;width:100%;background:var(--off);border:1.5px solid var(--border2);border-radius:10px;padding:12px;color:var(--navy);font-size:15px;font-weight:700;cursor:pointer;font-family:'Barlow Condensed',sans-serif;letter-spacing:1px;text-transform:uppercase;margin-bottom:14px;display:flex;align-items:center;justify-content:center;gap:8px">
-        <span id="biometric-icon" style="font-size:20px">🔒</span>
-        <span id="biometric-label">Sign in with Face ID</span>
-      </button>
       <div style="text-align:center;display:flex;justify-content:center;gap:16px">
         <span onclick="showForgot()" style="font-size:13px;color:var(--blue);cursor:pointer;font-weight:500">Forgot password?</span>
         <span style="color:var(--border2)">·</span>
@@ -510,43 +499,28 @@ document.addEventListener("DOMContentLoaded",function(){
     <!-- Forgot -->
     <div id="login-forgot" style="display:none;text-align:center;background:#fff;border-radius:16px;padding:24px;box-shadow:0 2px 16px rgba(11,28,53,0.08);border:1px solid var(--border)">
       <div style="font-size:36px;margin-bottom:10px">🔒</div>
-      <div style="font-family:'Barlow Condensed',sans-serif;font-size:22px;font-weight:800;color:var(--navy);margin-bottom:6px;text-transform:uppercase;letter-spacing:1px">Need a Reset?</div>
-      <div style="font-size:13px;color:var(--text2);line-height:1.6;margin-bottom:18px">Text or call Tim and he'll reset your password from the admin panel.</div>
-      <a href="sms:+19195551234" id="forgot-sms" style="display:block;background:rgba(46,158,100,0.1);border:1.5px solid rgba(46,158,100,0.3);border-radius:10px;padding:12px;color:#2e9e64;font-size:15px;font-weight:700;text-decoration:none;margin-bottom:8px;font-family:'Barlow Condensed',sans-serif;letter-spacing:1px;text-transform:uppercase">📱 Text Tim</a>
+      <div style="font-family:'Barlow Condensed',sans-serif;font-size:22px;font-weight:800;color:var(--navy);margin-bottom:6px;text-transform:uppercase;letter-spacing:1px">Reset Your Password</div>
+      <div style="font-size:13px;color:var(--text2);line-height:1.6;margin-bottom:14px">Enter your work email. We'll send a link to set a new password.</div>
+      <input id="forgot-email" type="email" inputmode="email" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="you@windowhero.com" aria-label="Email" onkeydown="if(event.key==='Enter')authSendReset()" style="width:100%;background:var(--off);border:1.5px solid var(--border2);border-radius:10px;padding:12px 15px;color:var(--navy);font-size:15px;outline:none;font-family:inherit;box-sizing:border-box;margin-bottom:10px">
+      <div id="forgot-msg" role="status" style="font-size:12px;margin-bottom:10px;min-height:16px"></div>
+      <button id="forgot-btn" onclick="authSendReset()" style="width:100%;background:var(--navy);border:none;border-radius:10px;padding:13px;color:#fff;font-size:15px;font-weight:700;cursor:pointer;font-family:'Barlow Condensed',sans-serif;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:8px">Email Me a Reset Link</button>
       <button onclick="showLogin()" style="width:100%;background:transparent;border:1.5px solid var(--border2);border-radius:10px;padding:11px;color:var(--text2);font-size:14px;cursor:pointer;font-family:inherit;font-weight:500">← Back to Sign In</button>
     </div>
     <!-- Setup -->
     <div id="login-setup" style="display:none;background:#fff;border-radius:16px;padding:24px;box-shadow:0 2px 16px rgba(11,28,53,0.08);border:1px solid var(--border)">
-      <div style="font-family:'Barlow Condensed',sans-serif;font-size:22px;font-weight:800;color:var(--navy);margin-bottom:4px;text-transform:uppercase;text-align:center;letter-spacing:1px">Create Your Account</div>
-      <div style="font-size:12px;color:var(--text2);text-align:center;margin-bottom:18px">Enter the invite code provided by an admin</div>
-      <div style="margin-bottom:10px">
-        <label style="font-size:10px;color:var(--grey);font-weight:700;letter-spacing:2px;text-transform:uppercase;display:block;margin-bottom:5px">Invite Code</label>
-        <input id="setup-code" type="text" placeholder="Invite code" style="width:100%;background:var(--off);border:1.5px solid var(--border2);border-radius:10px;padding:12px 15px;color:var(--navy);font-size:15px;outline:none;font-family:inherit;box-sizing:border-box;text-transform:uppercase">
-      </div>
-      <div style="margin-bottom:10px">
-        <label style="font-size:10px;color:var(--grey);font-weight:700;letter-spacing:2px;text-transform:uppercase;display:block;margin-bottom:5px">Your Name</label>
-        <input id="setup-user" type="text" placeholder="First name or nickname" style="width:100%;background:var(--off);border:1.5px solid var(--border2);border-radius:10px;padding:12px 15px;color:var(--navy);font-size:15px;outline:none;font-family:inherit;box-sizing:border-box">
-      </div>
-      <div style="margin-bottom:6px">
-        <label style="font-size:10px;color:var(--grey);font-weight:700;letter-spacing:2px;text-transform:uppercase;display:block;margin-bottom:5px">Password</label>
-        <div style="position:relative">
-          <input id="setup-pass" type="password" placeholder="Min 6 characters" style="width:100%;background:var(--off);border:1.5px solid var(--border2);border-radius:10px;padding:12px 15px;color:var(--navy);font-size:15px;outline:none;font-family:inherit;box-sizing:border-box">
-          <span onclick="toggleSetupPass()" style="position:absolute;right:13px;top:50%;transform:translateY(-50%);color:var(--grey);cursor:pointer;font-size:10px;font-weight:700;user-select:none;letter-spacing:1px">SHOW</span>
-        </div>
-      </div>
-      <div id="setup-error" style="font-size:12px;color:var(--red);margin-bottom:8px;min-height:16px;text-align:center"></div>
-      <button onclick="authSetup()" style="width:100%;background:var(--navy);border:none;border-radius:10px;padding:13px;color:#fff;font-size:16px;font-weight:700;cursor:pointer;font-family:'Barlow Condensed',sans-serif;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:8px">Create Account</button>
-      <button onclick="showLogin()" style="width:100%;background:transparent;border:1.5px solid var(--border2);border-radius:10px;padding:11px;color:var(--text2);font-size:14px;cursor:pointer;font-family:inherit;font-weight:500">← Back</button>
+      <div style="font-family:'Barlow Condensed',sans-serif;font-size:22px;font-weight:800;color:var(--navy);margin-bottom:8px;text-transform:uppercase;text-align:center;letter-spacing:1px">New to Hero Hub?</div>
+      <div style="font-size:13px;color:var(--text2);text-align:center;line-height:1.6;margin-bottom:16px">An admin adds you from the Admin Panel and gives you a temporary password. Sign in with your work email, then use “Forgot password?” to choose your own.</div>
+      <button onclick="showLogin()" style="width:100%;background:transparent;border:1.5px solid var(--border2);border-radius:10px;padding:11px;color:var(--text2);font-size:14px;cursor:pointer;font-family:inherit;font-weight:500">← Back to Sign In</button>
     </div>
     <!-- Force Password Change -->
     <div id="login-force-change" style="display:none;background:#fff;border-radius:16px;padding:24px;box-shadow:0 2px 16px rgba(11,28,53,0.08);border:1px solid var(--border)">
       <div style="text-align:center;margin-bottom:6px"><span style="font-size:36px">🔑</span></div>
       <div style="font-family:'Barlow Condensed',sans-serif;font-size:22px;font-weight:800;color:var(--navy);margin-bottom:4px;text-transform:uppercase;text-align:center;letter-spacing:1px">Set Your Password</div>
-      <div style="font-size:12px;color:var(--text2);text-align:center;margin-bottom:18px;line-height:1.5">You're logged in with a temporary password.<br>Create a new one to continue.</div>
+      <div style="font-size:12px;color:var(--text2);text-align:center;margin-bottom:18px;line-height:1.5">Choose a new password for Hero Hub.</div>
       <div style="margin-bottom:10px">
         <label style="font-size:10px;color:var(--grey);font-weight:700;letter-spacing:2px;text-transform:uppercase;display:block;margin-bottom:5px">New Password</label>
         <div style="position:relative">
-          <input id="force-change-pass" type="password" autocomplete="new-password" placeholder="Min 6 characters" style="width:100%;background:var(--off);border:1.5px solid var(--border2);border-radius:10px;padding:12px 15px;color:var(--navy);font-size:15px;outline:none;font-family:inherit;box-sizing:border-box">
+          <input id="force-change-pass" type="password" autocomplete="new-password" placeholder="At least 8 characters" style="width:100%;background:var(--off);border:1.5px solid var(--border2);border-radius:10px;padding:12px 15px;color:var(--navy);font-size:15px;outline:none;font-family:inherit;box-sizing:border-box">
           <span onclick="var e=document.getElementById('force-change-pass');e.type=e.type==='password'?'text':'password'" style="position:absolute;right:13px;top:50%;transform:translateY(-50%);color:var(--grey);cursor:pointer;font-size:10px;font-weight:700;user-select:none;letter-spacing:1px">SHOW</span>
         </div>
       </div>
@@ -1142,7 +1116,7 @@ document.addEventListener("DOMContentLoaded",function(){
     <!-- LOG -->
     <div id="pw-tab-log" style="display:none">
       <div class="form-section">
-        <div class="section-label">Recent Entries <span style="font-size:11px;color:var(--text2);font-weight:400;font-family:'Barlow',sans-serif;text-transform:none;letter-spacing:0">(from Firebase)</span></div>
+        <div class="section-label">Recent Entries <span style="font-size:11px;color:var(--text2);font-weight:400;font-family:'Barlow',sans-serif;text-transform:none;letter-spacing:0"></span></div>
         <div id="pw-entries" style="margin:-16px"></div>
       </div>
     </div>
@@ -2009,7 +1983,7 @@ document.addEventListener("DOMContentLoaded",function(){
 </div>
 
 <!-- Updated version identifier on app.js to ensure fresh load after theme background fixes -->
-<script src="js/app.js?v=6.1.93-v94-premium-system" defer></script>
+<script src="js/app.js?v=7.0.0-supabase" defer></script>
 
 
 <!-- ADMIN PANEL -->
@@ -2025,7 +1999,7 @@ document.addEventListener("DOMContentLoaded",function(){
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px">
         <div>
           <div class="section-label" style="margin-bottom:4px">Hero Hub</div>
-          <div style="font-size:12px;color:var(--text2)">Live snapshot from Firebase and local app activity.</div>
+          <div style="font-size:12px;color:var(--text2)">Live snapshot of assets, announcements and time off.</div>
         </div>
         <button class="btn-secondary" onclick="hh51ResetDashCache();adminDashboardLoad()" style="padding:8px 12px;white-space:nowrap">Refresh</button>
       </div>
@@ -2063,15 +2037,6 @@ document.addEventListener("DOMContentLoaded",function(){
       </div>
     </div>
 
-    <!-- Invite code -->
-    <div class="form-section">
-      <div class="section-label">Invite Code</div>
-      <div style="font-size:13px;color:var(--text2);margin-bottom:10px">Give this code to new employees so they can create their account.</div>
-      <div style="display:flex;align-items:center;gap:10px">
-        <div id="admin-invite-code" style="flex:1;background:var(--off);border:1px solid var(--border2);border-radius:8px;padding:10px 14px;font-size:18px;font-weight:700;color:var(--navy);letter-spacing:3px;font-family:'Barlow Condensed',sans-serif"></div>
-        <button onclick="adminRegenCode()" style="background:var(--navy);border:none;border-radius:8px;color:#fff;font-size:12px;font-weight:700;padding:10px 12px;cursor:pointer;font-family:'Barlow Condensed',sans-serif;letter-spacing:0.5px;white-space:nowrap">New Code</button>
-      </div>
-    </div>
 
     <!-- Users -->
     <div class="form-section">
@@ -2100,24 +2065,20 @@ document.addEventListener("DOMContentLoaded",function(){
             <option value="sales">Sales</option>
             <option value="manager">Manager</option>
             <option value="admin">Admin</option>
-            <option value="custom">Custom</option>
           </select>
         </div>
         <div class="field-row">
           <label class="field-label">Temp Password <span style="color:var(--red)">*</span></label>
-          <input class="field-input" id="admin-new-pass" type="text" autocomplete="new-password" placeholder="Minimum 6 characters">
+          <input class="field-input" id="admin-new-pass" type="text" autocomplete="new-password" placeholder="At least 8 characters">
         </div>
       </div>
-      <div class="field-row" style="margin-bottom:12px">
-        <label class="field-label">Modules <span style="color:var(--red)">*</span></label>
-        <div id="admin-new-modules" style="display:flex;flex-wrap:wrap;gap:7px;background:var(--off);border:1px solid var(--border2);border-radius:12px;padding:10px"></div>
-        <div style="font-size:11px;color:var(--text2);margin-top:6px">Changing the role pre-selects modules. Edit modules manually to create custom access.</div>
-      </div>
+      <div style="font-size:12px;color:var(--text2);margin-bottom:10px">Their role decides what they see. They sign in with this email and temporary password, then choose their own with “Forgot password?”.</div>
+      <div id="admin-new-msg" role="status" style="font-size:12px;margin-bottom:10px;min-height:16px"></div>
       <button class="btn-primary" onclick="adminAddUser()">Create User</button>
     </div>
   </div>
 </div>
-<script src="js/auth.js?v=6.1.73-v73-baseline-file-cleanup" defer></script>
+<script src="js/auth.js?v=7.0.0-supabase" defer></script>
 
 <!-- ═══════════════════════════════════════════════════ -->
 <!-- TOOL: TIME OFF REQUESTS -->
@@ -2246,7 +2207,7 @@ document.addEventListener("DOMContentLoaded",function(){
 
 <div class="toast" id="toast"></div>
 
-<script type="module" src="js/firebase-module.js?v=6.1.73-v73-baseline-file-cleanup"></script>
+<script type="module" src="js/timeoff.js?v=7.0.0-supabase"></script>
 
     </div>
   </div>
@@ -2412,41 +2373,18 @@ document.addEventListener("DOMContentLoaded",function(){
 </div>
 
 <!-- ═══════════════════════════════════════════════════ -->
-<div id="dms" class="screen tool-screen" style="display:none;flex-direction:column;height:100vh;overflow:hidden">
-  <div class="tool-topbar">
-    <button class="back-btn" onclick="goHome()"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></button>
-    <span class="tool-topbar-name" id="dm-topbar-title">Direct Messages</span>
-  </div>
-  <!-- Conversation list -->
-  <div id="dm-list-view" style="flex:1;overflow-y:auto;padding:12px">
-    <div id="dm-conversations" style="display:flex;flex-direction:column;gap:8px"></div>
-    <div style="padding:16px 0;text-align:center">
-      <div style="font-size:12px;color:var(--text2);margin-bottom:10px">Start a new conversation</div>
-      <div id="dm-new-list" style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center"></div>
-    </div>
-  </div>
-  <!-- Chat view -->
-  <div id="dm-chat-view" style="display:none;flex:1;flex-direction:column;overflow:hidden">
-    <div id="dm-messages" style="flex:1;overflow-y:auto;padding:12px 14px;background:var(--off)"></div>
-    <div style="background:var(--white);border-top:1px solid var(--border);padding:10px 12px;display:-webkit-flex;display:flex;align-items:flex-end;gap:8px">
-      <textarea id="dm-input" rows="1" placeholder="Message..." onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();dmSend();}" oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,120)+'px'" style="flex:1;background:var(--off);border:1.5px solid var(--border2);border-radius:20px;padding:10px 14px;color:var(--text);font-size:15px;resize:none;font-family:inherit;min-height:42px;max-height:120px;outline:none"></textarea>
-      <button onclick="dmSend()" style="width:42px;height:42px;border-radius:50%;background:var(--navy);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M22 2L11 13" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M22 2L15 22L11 13L2 9L22 2Z" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      </button>
-    </div>
-  </div>
-</div>
+
 
 
 <script>
-window.HERO_HUB_VERSION = '6.1.104-v104-light-tool-icons';
+window.HERO_HUB_VERSION = '7.0.0-supabase';
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function(){
     var versionKey = 'heroHubActiveVersion';
     var currentVersion = window.HERO_HUB_VERSION;
     var previousVersion = localStorage.getItem(versionKey);
 
-    navigator.serviceWorker.register('/service-worker.js?v=6.1.104-v104-light-tool-icons', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('/service-worker.js?v=7.0.0-supabase', { updateViaCache: 'none' })
       .then(function(reg){
         if (reg && typeof reg.update === 'function') { reg.update().catch(function(){}); }
         if (previousVersion && previousVersion !== currentVersion && navigator.serviceWorker.controller) {
@@ -2566,7 +2504,7 @@ if ('serviceWorker' in navigator) {
         '<button data-desk-tab="tools" data-go="touchup">'+icon('⌘')+'<span>Touch Up Calculator</span></button>'+
       '</div>'+
       '<div class="hh-desktop-sidebar-bottom">'+
-      '<div class="hh-desktop-status">Firebase Connected</div>'+
+      '<div class="hh-desktop-status">Connected</div>'+
       '<div class="hh-desktop-user"><div class="hh-desktop-avatar">TC</div><div><strong>Tim</strong><span>Administrator</span></div></div>'+
       '</div>';
     document.body.appendChild(side);
