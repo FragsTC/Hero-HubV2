@@ -332,75 +332,81 @@ document.addEventListener("DOMContentLoaded",function(){
     <span class="tool-topbar-name">Touch-Up Cost Calculator</span>
   </div>
   <div class="tool-body">
-    <div class="form-section">
-      <div class="section-label">Schedule Impact</div>
-      <div class="field-row">
-        <label class="field-label">Is the tech's day full?</label>
-        <div class="toggle-row" style="margin-bottom:0">
-          <button class="toggle-btn on" id="tu-full-yes" onclick="tuSetFull(true)">Full Day</button>
-          <button class="toggle-btn" id="tu-full-no" onclick="tuSetFull(false)">Partial Day</button>
+    <div class="sb-inv">
+      <h5 class="sb-inv-title">Touch-Up Visit Details</h5>
+      <p class="sb-inv-meta">What a return visit really costs once labor, driving, admin and lost revenue are counted.</p>
+      <div class="sb-inv-form sb-cols-3">
+        <div>
+          <div class="sb-form-head">Schedule Impact</div>
+          <div class="field-row">
+            <label class="field-label">Is the tech's day full?</label>
+            <div class="toggle-row" style="margin-bottom:0">
+              <button class="toggle-btn on" id="tu-full-yes" onclick="tuSetFull(true)">Full Day</button>
+              <button class="toggle-btn" id="tu-full-no" onclick="tuSetFull(false)">Partial Day</button>
+            </div>
+          </div>
+          <div id="tu-rev-wrap" style="display:none">
+            <div class="slider-wrap">
+              <div class="slider-header"><span class="field-label">Revenue/hr displaced</span><span class="slider-val" id="tu-rev-val">$200/hr</span></div>
+              <input type="range" min="100" max="350" step="10" value="200" id="tu-rev" aria-label="Revenue per hour displaced" oninput="tuCalc()">
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="sb-form-head">Visit Details</div>
+          <div class="slider-wrap">
+            <div class="slider-header"><span class="field-label">Total time (drive + work)</span><span class="slider-val" id="tu-time-val">1.5 hrs</span></div>
+            <input type="range" min="0.5" max="4" step="0.5" value="1.5" id="tu-time" aria-label="Total time" oninput="tuCalc()">
+          </div>
+          <div class="slider-wrap">
+            <div class="slider-header"><span class="field-label">Round trip miles</span><span class="slider-val" id="tu-miles-val">18 mi</span></div>
+            <input type="range" min="5" max="80" step="1" value="18" id="tu-miles" aria-label="Round trip miles" oninput="tuCalc()">
+          </div>
+          <div class="slider-wrap">
+            <div class="slider-header"><span class="field-label">Vehicle cost per mile</span><span class="slider-val" id="tu-mpm-val">$0.75/mi</span></div>
+            <input type="range" min="50" max="120" step="5" value="75" id="tu-mpm" aria-label="Vehicle cost per mile" oninput="tuCalc()">
+          </div>
+        </div>
+        <div>
+          <div class="sb-form-head">Labor &amp; Admin</div>
+          <div class="slider-wrap">
+            <div class="slider-header"><span class="field-label">Labor cost rate</span><span class="slider-val" id="tu-labor-val">18%</span></div>
+            <input type="range" min="14" max="30" step="1" value="18" id="tu-labor" aria-label="Labor cost rate" oninput="tuCalc()">
+          </div>
+          <div class="slider-wrap">
+            <div class="slider-header"><span class="field-label">Admin time</span><span class="slider-val" id="tu-admin-val">20 min</span></div>
+            <input type="range" min="5" max="60" step="5" value="20" id="tu-admin" aria-label="Admin time" oninput="tuCalc()">
+          </div>
         </div>
       </div>
-      <div id="tu-rev-wrap" style="display:none">
-        <div class="slider-wrap">
-          <div class="slider-header"><span class="field-label">Revenue/hr displaced</span><span class="slider-val" id="tu-rev-val">$200/hr</span></div>
-          <input type="range" min="100" max="350" step="10" value="200" id="tu-rev" oninput="tuCalc()">
+
+      <div class="sb-inv-summary" id="tu-result">
+        <div class="sb-inv-rec">
+          <div class="sb-form-head">Recommendation</div>
+          <div id="tu-rec">—</div>
+        </div>
+        <div class="sb-inv-sum-col">
+          <div class="sb-sum-row"><span>Labor cost:</span><b id="tu-r-labor">—</b></div>
+          <div class="sb-sum-row"><span>Vehicle cost:</span><b id="tu-r-vehicle">—</b></div>
+          <div class="sb-sum-row"><span>Admin cost:</span><b id="tu-r-admin">—</b></div>
+          <div class="sb-sum-row"><span>Revenue gap:</span><b id="tu-r-gap">—</b></div>
+          <div class="sb-sum-row is-total"><span>Total Touch-Up Cost:</span><b id="tu-total">$0</b></div>
         </div>
       </div>
     </div>
 
-    <div class="form-section">
-      <div class="section-label">Visit Details</div>
-      <div class="slider-wrap">
-        <div class="slider-header"><span class="field-label">Total time (drive + work)</span><span class="slider-val" id="tu-time-val">1.5 hrs</span></div>
-        <input type="range" min="0.5" max="4" step="0.5" value="1.5" id="tu-time" oninput="tuCalc()">
+    <div class="sb-inv">
+      <h5 class="sb-inv-title">Service Type Tracker</h5>
+      <p class="sb-inv-meta">Tap the service each time a touch-up is booked to see where they come from.</p>
+      <div class="sb-tracker-btns">
+        <button class="sb-tonal" onclick="tuTrack('Windows')">Windows</button>
+        <button class="sb-tonal" onclick="tuTrack('Screens')">Screens</button>
+        <button class="sb-tonal" onclick="tuTrack('Gutters')">Gutters</button>
+        <button class="sb-tonal" onclick="tuTrack('Soft Wash')">Soft Wash</button>
+        <button class="sb-btn-error sb-push-end" onclick="tuResetTracker()">Reset Tracker</button>
       </div>
-      <div class="slider-wrap">
-        <div class="slider-header"><span class="field-label">Round trip miles</span><span class="slider-val" id="tu-miles-val">18 mi</span></div>
-        <input type="range" min="5" max="80" step="1" value="18" id="tu-miles" oninput="tuCalc()">
-      </div>
-      <div class="slider-wrap">
-        <div class="slider-header"><span class="field-label">Vehicle cost per mile</span><span class="slider-val" id="tu-mpm-val">$0.75/mi</span></div>
-        <input type="range" min="50" max="120" step="5" value="75" id="tu-mpm" oninput="tuCalc()">
-      </div>
+      <div id="tu-tracker" class="sb-tracker"></div>
     </div>
-
-    <div class="form-section">
-      <div class="section-label">Labor & Admin</div>
-      <div class="slider-wrap">
-        <div class="slider-header"><span class="field-label">Labor cost rate</span><span class="slider-val" id="tu-labor-val">18%</span></div>
-        <input type="range" min="14" max="30" step="1" value="18" id="tu-labor" oninput="tuCalc()">
-      </div>
-      <div class="slider-wrap">
-        <div class="slider-header"><span class="field-label">Admin time</span><span class="slider-val" id="tu-admin-val">20 min</span></div>
-        <input type="range" min="5" max="60" step="5" value="20" id="tu-admin" oninput="tuCalc()">
-      </div>
-    </div>
-
-    <div class="result-card" id="tu-result">
-      <div class="result-label">Total Touch-Up Cost</div>
-      <div class="result-big" id="tu-total">$0</div>
-      <div style="margin-top:14px">
-        <div class="result-row"><span class="result-row-label">Labor cost</span><span class="result-row-val" id="tu-r-labor">—</span></div>
-        <div class="result-row"><span class="result-row-label">Vehicle cost</span><span class="result-row-val" id="tu-r-vehicle">—</span></div>
-        <div class="result-row"><span class="result-row-label">Admin cost</span><span class="result-row-val" id="tu-r-admin">—</span></div>
-        <div class="result-row"><span class="result-row-label">Revenue gap</span><span class="result-row-val" id="tu-r-gap">—</span></div>
-      </div>
-      <div style="margin-top:12px;padding-top:12px">
-        <div class="result-label">Recommendation</div>
-        <div id="tu-rec" style="margin-top:4px">—</div>
-      </div>
-    </div>
-
-    <div class="section-label" style="margin-bottom:8px">Service Type Tracker</div>
-    <div class="toggle-row">
-      <button class="toggle-btn" onclick="tuTrack('Windows')">Windows</button>
-      <button class="toggle-btn" onclick="tuTrack('Screens')">Screens</button>
-      <button class="toggle-btn" onclick="tuTrack('Gutters')">Gutters</button>
-      <button class="toggle-btn" onclick="tuTrack('Soft Wash')">Soft Wash</button>
-    </div>
-    <div id="tu-tracker" style="margin-top:8px;min-height:30px"></div>
-    <button class="btn-secondary" style="width:100%;margin-top:8px" onclick="tuResetTracker()">Reset Tracker</button>
   </div>
 </div>
 
@@ -519,60 +525,65 @@ document.addEventListener("DOMContentLoaded",function(){
     <span class="tool-topbar-name">Pricing Calculator</span>
   </div>
   <div class="tool-body" id="pricing-body">
-    <div class="form-section">
-      <div class="section-label">Customer Info</div>
-      <div class="field-row">
-        <label class="field-label">Customer Name</label>
-        <input class="field-input" type="text" placeholder="John Smith" id="p-name">
-      </div>
-      <div class="field-row">
-        <label class="field-label">Address</label>
-        <input class="field-input" type="text" placeholder="123 Main St, Durham, NC" id="p-address">
-      </div>
-      <div class="row2">
+    <div class="sb-inv">
+      <h5 class="sb-inv-title">Residential Estimate Details</h5>
+      <p class="sb-inv-meta">Enter a quantity for each service; the estimate updates as you type.</p>
+      <div class="sb-inv-form sb-cols-4">
         <div class="field-row">
-          <label class="field-label">Phone Number</label>
+          <label class="field-label" for="p-name">Customer Name</label>
+          <input class="field-input" type="text" placeholder="John Smith" id="p-name">
+        </div>
+        <div class="field-row">
+          <label class="field-label" for="p-address">Address</label>
+          <input class="field-input" type="text" placeholder="123 Main St, Durham, NC" id="p-address">
+        </div>
+        <div class="field-row">
+          <label class="field-label" for="p-phone">Phone Number</label>
           <input class="field-input" type="tel" placeholder="(919) 555-0100" id="p-phone">
         </div>
         <div class="field-row">
-          <label class="field-label">Date</label>
+          <label class="field-label" for="p-date">Date</label>
           <input class="field-input" type="date" id="p-date">
         </div>
       </div>
+
+      <div class="sb-inv-table-wrap">
+        <table class="m-table sb-inv-table" id="p-items">
+          <thead><tr><th>Item Name</th><th>Unit Price</th><th>Units</th><th class="sb-amt">Total Cost</th></tr></thead>
+          <tbody>
+            <tr class="sb-group"><td colspan="4">Window Cleaning</td></tr>
+            <tr><td class="service-name">Interior &amp; Exterior</td><td class="service-price">$15/win</td><td><input type="number" class="qty-input" id="p-intex" min="0" value="0" data-rate="15" aria-label="Interior and exterior windows" oninput="pCalc()"></td><td class="sb-amt" data-line="p-intex">$0.00</td></tr>
+            <tr><td class="service-name">Exterior Only</td><td class="service-price">$9/win</td><td><input type="number" class="qty-input" id="p-ext" min="0" value="0" data-rate="9" aria-label="Exterior only windows" oninput="pCalc()"></td><td class="sb-amt" data-line="p-ext">$0.00</td></tr>
+            <tr><td class="service-name">Skylight</td><td class="service-price">$15 ea</td><td><input type="number" class="qty-input" id="p-sky" min="0" value="0" data-rate="15" aria-label="Skylights" oninput="pCalc()"></td><td class="sb-amt" data-line="p-sky">$0.00</td></tr>
+            <tr><td class="service-name">Storm Window</td><td class="service-price">$85 ea</td><td><input type="number" class="qty-input" id="p-storm" min="0" value="0" data-rate="85" aria-label="Storm windows" oninput="pCalc()"></td><td class="sb-amt" data-line="p-storm">$0.00</td></tr>
+            <tr><td class="service-name">Gridded Windows</td><td class="service-price">$1.75/grid</td><td><input type="number" class="qty-input" id="p-grid" min="0" value="0" data-rate="1.75" aria-label="Grids" oninput="pCalc()"></td><td class="sb-amt" data-line="p-grid">$0.00</td></tr>
+            <tr><td class="service-name">Screen Detailing</td><td class="service-price">$8/screen</td><td><input type="number" class="qty-input" id="p-screen" min="0" value="0" data-rate="8" aria-label="Screens" oninput="pCalc()"></td><td class="sb-amt" data-line="p-screen">$0.00</td></tr>
+            <tr><td class="service-name">Sill Detailing</td><td class="service-price">$8/sill</td><td><input type="number" class="qty-input" id="p-sill" min="0" value="0" data-rate="8" aria-label="Sills" oninput="pCalc()"></td><td class="sb-amt" data-line="p-sill">$0.00</td></tr>
+            <tr><td class="service-name">Solar Panels</td><td class="service-price">$15/panel</td><td><input type="number" class="qty-input" id="p-solar" min="0" value="0" data-rate="15" aria-label="Solar panels" oninput="pCalc()"></td><td class="sb-amt" data-line="p-solar">$0.00</td></tr>
+            <tr><td class="service-name">Screened Porch</td><td class="service-price">$75 flat</td><td><input type="number" class="qty-input" id="p-porch" min="0" value="0" data-rate="75" aria-label="Screened porches" oninput="pCalc()"></td><td class="sb-amt" data-line="p-porch">$0.00</td></tr>
+            <tr class="sb-group"><td colspan="4">Gutter Services</td></tr>
+            <tr><td class="service-name">Gutter Cleaning</td><td class="service-price">$0.07/sqft</td><td><input type="number" class="qty-input" id="p-gutter" min="0" value="0" placeholder="sqft" data-rate="0.07" aria-label="Gutter cleaning square feet" oninput="pCalc()"></td><td class="sb-amt" data-line="p-gutter">$0.00</td></tr>
+            <tr><td class="service-name">Guard Brush-Off</td><td class="service-price">$0.045/sqft</td><td><input type="number" class="qty-input" id="p-guard" min="0" value="0" placeholder="sqft" data-rate="0.045" aria-label="Guard brush-off square feet" oninput="pCalc()"></td><td class="sb-amt" data-line="p-guard">$0.00</td></tr>
+            <tr class="sb-group"><td colspan="4">Exterior Cleaning</td></tr>
+            <tr><td class="service-name">House Washing</td><td class="service-price">$0.15/sqft</td><td><input type="number" class="qty-input" id="p-hw" min="0" value="0" placeholder="sqft" data-rate="0.15" aria-label="House washing square feet" oninput="pCalc()"></td><td class="sb-amt" data-line="p-hw">$0.00</td></tr>
+            <tr><td class="service-name">Pressure Washing</td><td class="service-price">$0.19/sqft</td><td><input type="number" class="qty-input" id="p-pw" min="0" value="0" placeholder="sqft" data-rate="0.19" aria-label="Pressure washing square feet" oninput="pCalc()"></td><td class="sb-amt" data-line="p-pw">$0.00</td></tr>
+            <tr><td class="service-name">Roof Washing</td><td class="service-price">$0.50/sqft</td><td><input type="number" class="qty-input" id="p-roof" min="0" value="0" placeholder="sqft" data-rate="0.50" aria-label="Roof washing square feet" oninput="pCalc()"></td><td class="sb-amt" data-line="p-roof">$0.00</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="sb-inv-summary">
+        <div class="sb-inv-sum-col">
+          <div class="sb-sum-row"><span>Line Items:</span><b id="p-lines">0</b></div>
+          <div class="sb-sum-row"><span>Sub Total:</span><b id="p-subtotal">$0.00</b></div>
+          <div class="sb-sum-row is-total"><span>Estimate Total:</span><b id="p-total">$0</b></div>
+        </div>
+      </div>
+      <div class="sb-inv-actions">
+        <button class="btn-primary" onclick="window.print()">Print Estimate</button>
+        <button class="sb-btn-error" onclick="pReset();sbPricingLines()">Reset</button>
+      </div>
     </div>
-
-    <div class="service-section">
-      <div class="service-section-hdr">Window Cleaning</div>
-      <div class="service-item"><span class="service-name">Interior & Exterior</span><span class="service-price">$15/win</span><input type="number" class="qty-input" id="p-intex" min="0" value="0" oninput="pCalc()"></div>
-      <div class="service-item"><span class="service-name">Exterior Only</span><span class="service-price">$9/win</span><input type="number" class="qty-input" id="p-ext" min="0" value="0" oninput="pCalc()"></div>
-      <div class="service-item"><span class="service-name">Skylight</span><span class="service-price">$15 ea</span><input type="number" class="qty-input" id="p-sky" min="0" value="0" oninput="pCalc()"></div>
-      <div class="service-item"><span class="service-name">Storm Window</span><span class="service-price">$85 ea</span><input type="number" class="qty-input" id="p-storm" min="0" value="0" oninput="pCalc()"></div>
-      <div class="service-item"><span class="service-name">Gridded Windows</span><span class="service-price">$1.75/grid</span><input type="number" class="qty-input" id="p-grid" min="0" value="0" oninput="pCalc()"></div>
-      <div class="service-item"><span class="service-name">Screen Detailing</span><span class="service-price">$8/screen</span><input type="number" class="qty-input" id="p-screen" min="0" value="0" oninput="pCalc()"></div>
-      <div class="service-item"><span class="service-name">Sill Detailing</span><span class="service-price">$8/sill</span><input type="number" class="qty-input" id="p-sill" min="0" value="0" oninput="pCalc()"></div>
-      <div class="service-item"><span class="service-name">Solar Panels</span><span class="service-price">$15/panel</span><input type="number" class="qty-input" id="p-solar" min="0" value="0" oninput="pCalc()"></div>
-      <div class="service-item"><span class="service-name">Screened Porch</span><span class="service-price">$75 flat</span><input type="number" class="qty-input" id="p-porch" min="0" value="0" oninput="pCalc()"></div>
-    </div>
-
-    <div class="service-section" style="margin-top:10px">
-      <div class="service-section-hdr">Gutter Services</div>
-      <div class="service-item"><span class="service-name">Gutter Cleaning</span><span class="service-price">$0.07/sqft</span><input type="number" class="qty-input" id="p-gutter" min="0" value="0" placeholder="sqft" oninput="pCalc()"></div>
-      <div class="service-item"><span class="service-name">Guard Brush-Off</span><span class="service-price">$0.045/sqft</span><input type="number" class="qty-input" id="p-guard" min="0" value="0" placeholder="sqft" oninput="pCalc()"></div>
-    </div>
-
-    <div class="service-section" style="margin-top:10px">
-      <div class="service-section-hdr">Exterior Cleaning</div>
-      <div class="service-item"><span class="service-name">House Washing</span><span class="service-price">$0.15/sqft</span><input type="number" class="qty-input" id="p-hw" min="0" value="0" placeholder="sqft" oninput="pCalc()"></div>
-      <div class="service-item"><span class="service-name">Pressure Washing</span><span class="service-price">$0.19/sqft</span><input type="number" class="qty-input" id="p-pw" min="0" value="0" placeholder="sqft" oninput="pCalc()"></div>
-      <div class="service-item"><span class="service-name">Roof Washing</span><span class="service-price">$0.50/sqft</span><input type="number" class="qty-input" id="p-roof" min="0" value="0" placeholder="sqft" oninput="pCalc()"></div>
-    </div>
-
-    <div style="height:80px"></div>
-  </div>
-
-  <div class="pricing-total-bar">
-    <div><div class="total-label">Estimate Total</div><div class="total-amount" id="p-total">$0</div></div>
-    <button class="btn-secondary" onclick="pReset()">Reset</button>
   </div>
 </div>
 
@@ -1100,78 +1111,66 @@ document.addEventListener("DOMContentLoaded",function(){
     <span class="tool-topbar-name">Commercial Quote Builder</span>
   </div>
   <div class="tool-body">
-    <div class="form-section">
-      <div class="section-label">Property Details</div>
-      <div class="row2">
+    <div class="sb-inv">
+      <h5 class="sb-inv-title">Commercial Quote Details</h5>
+      <p class="sb-inv-meta">Property size, glass coverage and services set the estimated quote below.</p>
+      <div class="sb-inv-form sb-cols-4">
         <div class="field-row">
-          <label class="field-label">Property Name</label>
+          <label class="field-label" for="c-prop">Property Name</label>
           <input class="field-input" type="text" placeholder="Tri Properties" id="c-prop">
         </div>
         <div class="field-row">
-          <label class="field-label">Contact Name</label>
+          <label class="field-label" for="c-contact">Contact Name</label>
           <input class="field-input" type="text" placeholder="Blair Pessetto" id="c-contact">
         </div>
-      </div>
-      <div class="row2">
         <div class="field-row">
-          <label class="field-label">Building Floors</label>
+          <label class="field-label" for="c-floors">Building Floors</label>
           <input class="field-input" type="number" min="1" max="50" value="3" id="c-floors" oninput="cCalc()">
         </div>
         <div class="field-row">
-          <label class="field-label">Building Sqft (footprint)</label>
+          <label class="field-label" for="c-sqft">Building Sqft (footprint)</label>
           <input class="field-input" type="number" min="500" value="5000" placeholder="5000" id="c-sqft" oninput="cCalc()">
         </div>
       </div>
-    </div>
 
-    <div class="form-section">
-      <div class="section-label">Glass Coverage</div>
-      <div class="slider-wrap">
-        <div class="slider-header"><span class="field-label">Facade glass %</span><span class="slider-val" id="c-glass-val">40%</span></div>
-        <input type="range" min="5" max="100" step="5" value="40" id="c-glass" oninput="cCalc()">
-        <div class="glass-preview"><div class="glass-fill" id="c-glass-fill" style="width:40%"></div></div>
-        <div class="glass-label" id="c-glass-label">Typical Office</div>
-      </div>
-    </div>
-
-    <div class="form-section">
-      <div class="section-label">Services</div>
-      <div class="field-row">
-        <label class="field-label">Service Type</label>
-        <select class="field-input" id="c-svc" onchange="cCalc()">
-          <option value="ext">Exterior Only</option>
-          <option value="intex" selected>Interior + Exterior</option>
-          <option value="annual">Annual Program (2×/yr)</option>
-        </select>
-      </div>
-      <div class="field-row">
-        <label class="field-label">Add-ons</label>
-        <div style="display:flex;flex-direction:column;gap:8px;margin-top:4px">
-          <label style="display:flex;align-items:center;gap:8px">
-            <input type="checkbox" id="c-screen" onchange="cCalc()"> Screen cleaning (+$2/screen est.)
-          </label>
-          <label style="display:flex;align-items:center;gap:8px">
-            <input type="checkbox" id="c-pressure" onchange="cCalc()"> Entry pressure wash (+$0.19/sqft)
-          </label>
-          <label style="display:flex;align-items:center;gap:8px">
-            <input type="checkbox" id="c-tracking" onchange="cCalc()"> Frequency discount (2+ visits/yr, −10%)
-          </label>
+      <div class="sb-inv-form sb-cols-2">
+        <div class="slider-wrap">
+          <div class="slider-header"><span class="field-label">Facade glass %</span><span class="slider-val" id="c-glass-val">40%</span></div>
+          <input type="range" min="5" max="100" step="5" value="40" id="c-glass" aria-label="Facade glass percent" oninput="cCalc()">
+          <div class="glass-preview"><div class="glass-fill" id="c-glass-fill" style="width:40%"></div></div>
+          <div class="glass-label" id="c-glass-label">Typical Office</div>
+        </div>
+        <div>
+          <div class="field-row">
+            <label class="field-label" for="c-svc">Service Type</label>
+            <select class="field-input" id="c-svc" onchange="cCalc()">
+              <option value="ext">Exterior Only</option>
+              <option value="intex" selected>Interior + Exterior</option>
+              <option value="annual">Annual Program (2×/yr)</option>
+            </select>
+          </div>
+          <div class="field-label">Add-ons</div>
+          <div class="sb-checks">
+            <label><input type="checkbox" id="c-screen" onchange="cCalc()"> Screen cleaning (+$2/screen est.)</label>
+            <label><input type="checkbox" id="c-pressure" onchange="cCalc()"> Entry pressure wash (+$0.19/sqft)</label>
+            <label><input type="checkbox" id="c-tracking" onchange="cCalc()"> Frequency discount (2+ visits/yr, −10%)</label>
+          </div>
         </div>
       </div>
-    </div>
 
-    <div class="result-card">
-      <div class="result-label">Estimated Quote</div>
-      <div class="result-big" id="c-total">$0</div>
-      <div style="margin-top:14px">
-        <div class="result-row"><span class="result-row-label">Est. windows</span><span class="result-row-val" id="c-r-wins">—</span></div>
-        <div class="result-row"><span class="result-row-label">Window cleaning</span><span class="result-row-val" id="c-r-win">—</span></div>
-        <div class="result-row"><span class="result-row-label">Add-ons</span><span class="result-row-val" id="c-r-add">—</span></div>
-        <div class="result-row" id="c-r-disc-row" style="display:none"><span class="result-row-label">Frequency discount</span><span class="result-row-val" id="c-r-disc">—</span></div>
+      <div class="sb-inv-summary">
+        <div class="sb-inv-sum-col">
+          <div class="sb-sum-row"><span>Est. windows:</span><b id="c-r-wins">—</b></div>
+          <div class="sb-sum-row"><span>Window cleaning:</span><b id="c-r-win">—</b></div>
+          <div class="sb-sum-row"><span>Add-ons:</span><b id="c-r-add">—</b></div>
+          <div class="sb-sum-row" id="c-r-disc-row" style="display:none"><span>Frequency discount:</span><b id="c-r-disc">—</b></div>
+          <div class="sb-sum-row is-total"><span>Estimated Quote:</span><b id="c-total">$0</b></div>
+        </div>
+      </div>
+      <div class="sb-inv-actions">
+        <button class="sb-btn-error" onclick="cReset()">Reset Quote</button>
       </div>
     </div>
-
-    <button class="btn-primary" onclick="cReset()">Reset Quote</button>
   </div>
 </div>
 

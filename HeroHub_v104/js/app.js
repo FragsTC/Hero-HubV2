@@ -284,6 +284,20 @@ function pReset(){
   document.getElementById('p-phone').value='';
   document.getElementById('p-date').value='';
 }
+// Invoice-style line amounts beside each quantity (display only; the estimate total still comes from pCalc above).
+function sbPricingLines(){
+  var lines=0,sub=0;
+  document.querySelectorAll('#pricing-body .qty-input').forEach(function(el){
+    var amt=Math.max(0,parseFloat(el.value)||0)*(parseFloat(el.dataset.rate)||0);
+    if(amt>0){lines++;sub+=amt;}
+    var cell=document.querySelector('#pricing-body [data-line="'+el.id+'"]');
+    if(cell)cell.textContent='$'+amt.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+  });
+  var l=document.getElementById('p-lines'),s=document.getElementById('p-subtotal');
+  if(l)l.textContent=lines;
+  if(s)s.textContent='$'+sub.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+}
+document.addEventListener('input',function(e){if(e.target&&e.target.closest&&e.target.closest('#pricing-body .qty-input'))sbPricingLines();});
 
 // ═══════════════════════════
 // HERO CLUB (from sales tool)
