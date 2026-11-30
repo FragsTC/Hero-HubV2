@@ -57,6 +57,8 @@ function hh50PersistUser(user){
   window.currentUser = clean;
   window.authUser = clean;
   authUser = clean;
+  // The page's CSS hides manager-only panels by this, as a backstop to the JavaScript that hides them.
+  try { document.documentElement.dataset.role = clean.role; } catch(e) {}
   try { localStorage.setItem('heroHubUser', JSON.stringify(clean)); } catch(e) {}
   try { localStorage.setItem('wh-chat-user', clean.username); localStorage.setItem('username', clean.username); } catch(e) {}
   try { setTimeout(hh5715RenderAccountStatus, 0); } catch(e) {}
@@ -76,6 +78,7 @@ function hh50ClearUser(){
   window.currentUser = null;
   window.authUser = null;
   authUser = null;
+  try { delete document.documentElement.dataset.role; } catch(e) {}
 }
 
 function authPersistUser(){ return hh50PersistUser(authUser || window.authUser); }

@@ -493,9 +493,9 @@ window.switchTab = function(tab) {
 // ── Views ────────────────────────────────────
 window.showManagerEntry = function() {
   var role=(window.authUser&&window.authUser.role)||"";
-  if(String(role).toLowerCase()==="admin"){setView("view-manager"); renderManagerView(); return;}
+  if(["admin","manager"].includes(String(role).toLowerCase())){setView("view-manager"); renderManagerView(); return;}
   setView("view-employee");
-  showToast("Manager access requires an admin account.");
+  showToast("Manager review is for admins and managers.");
 };
 window.checkPin = function() {
   showToast("PIN access has been removed. Sign in with an admin account.");
@@ -926,7 +926,7 @@ function hh54Item(title, meta, pill){
 window.hh54RenderManagerCommandCenter = function(){
   const panel=document.getElementById('manager-command-center');
   if(!panel) return;
-  const isAdmin=!!(window.authUser && window.authUser.role==='admin');
+  const isAdmin=!!(window.authUser && ['admin','manager'].includes(window.authUser.role));
   panel.style.display=isAdmin?'block':'none';
   if(!isAdmin) return;
   const start=todayKey();

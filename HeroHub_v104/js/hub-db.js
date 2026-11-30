@@ -38,6 +38,8 @@
   // ---------- records ----------
   async function getMap(table, opts){
     opts = opts || {};
+    // Before anyone signs in there is nothing to read (the database would refuse), so don't ask.
+    if(!(await session())) return {};
     var q = client.from(table).select('id, data, created_by_name, created_at').order('created_at', { ascending: false });
     if(opts.limit) q = q.limit(opts.limit);
     var res = await q;

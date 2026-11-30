@@ -96,8 +96,15 @@ function lbTab(period){
 function lbAddEntry(){
   var form=document.getElementById('lb-log-form');
   if(form)form.style.display=form.style.display==='none'?'block':'none';
-  // Pre-fill logged-in user
-  if(authUser){var sel=document.getElementById('lb-emp');if(sel)sel.value=authUser.username;}
+  // The names are everyone on the staff list; pre-select whoever is signed in.
+  var sel=document.getElementById('lb-emp');
+  if(sel&&window.HubDB){
+    HubDB.staff().then(function(rows){
+      var names=rows.filter(function(x){return x.active;}).map(function(x){return x.display_name;});
+      sel.innerHTML='<option value="">Select...</option>'+names.map(function(n){return '<option>'+lbEscape(n)+'</option>';}).join('');
+      if(authUser&&names.indexOf(authUser.username)>=0)sel.value=authUser.username;
+    }).catch(function(){});
+  }
   var d=document.getElementById('lb-date');
   if(d&&!d.value)d.value=new Date().toISOString().split('T')[0];
 }
@@ -243,7 +250,7 @@ async function annLoadData(){
     if(r.read_at)ann.reads[key]={name:r.user_name,ts:Date.parse(r.read_at)};
     if(r.acked_at)ann.acks[key]={name:r.user_name,ts:Date.parse(r.acked_at)};
   });
-  if(!annKnownUsers.length){try{annKnownUsers=(await HubDB.staff()).filter(function(x){return x.active;}).map(function(x){return x.display_name;});}catch(e){}}
+  {try{annKnownUsers=(await HubDB.staff()).filter(function(x){return x.active;}).map(function(x){return x.display_name;});}catch(e){}}
   var previousLatest=annItems.length?annItems[0].ts:0;
   annItems=Object.values(data).map(function(a){a.reads=a.reads||{};a.acks=a.acks||{};return a;}).sort(function(a,b){
     if(!!b.pinned!==!!a.pinned)return b.pinned?1:-1;
@@ -341,6 +348,7 @@ async function annPost(){
     document.getElementById('ann-expires').value='';
     document.getElementById('ann-pinned').checked=false;
     document.getElementById('ann-ack-required').checked=false;
+    annLoadData().catch(function(){});
     if(window.pwShowToast)pwShowToast('✓ Announcement posted','green');
   }catch(e){alert('Could not post announcement: '+e.message);}
 }
@@ -349,19 +357,21 @@ async function annAcknowledge(id){
   var now=new Date().toISOString();
   try{
     await annSaveReceipt(id,{read_at:now,acked_at:now});
+    annLoadData().catch(function(){});
     if(window.pwShowToast)pwShowToast('✓ Acknowledged','green');
   }catch(e){alert('Could not acknowledge: '+e.message);}
 }
 
 async function annTogglePin(id){
   var ann=annItems.find(function(a){return a.id===id;}); if(!ann)return;
-  try{var rec=Object.assign({},ann);delete rec.reads;delete rec.acks;rec.pinned=!ann.pinned;await HubDB.patch('hub_announcements',id,rec);}catch(e){alert('Could not update pin: '+e.message);}
+  try{var rec=Object.assign({},ann);delete rec.reads;delete rec.acks;rec.pinned=!ann.pinned;await HubDB.patch('hub_announcements',id,rec);await annLoadData();}catch(e){alert('Could not update pin: '+e.message);}
 }
 
 async function annDelete(id){
   if(!confirm('Delete this announcement?'))return;
   try{
     await HubDB.remove('hub_announcements',id);
+    await annLoadData();
   }catch(e){alert('Could not delete: '+e.message);}
 }
 

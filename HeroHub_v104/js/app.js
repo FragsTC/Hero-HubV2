@@ -1168,6 +1168,8 @@ function hh51CacheFresh(ts,ttl){return ts&&(Date.now()-ts)<ttl;}
 // Reads a whole table at most once per `ttl` ms, for the dashboards. `url` is the table name.
 function hh51FetchJsonCached(key,url,ttl){
   var now=Date.now();
+  // Before sign-in there is nothing to read; don't remember that empty answer for after sign-in.
+  if(!window.authUser)return Promise.resolve({});
   if(hh51DashCache[key]&&hh51CacheFresh(hh51DashCache[key+'Ts'],ttl))return Promise.resolve(hh51DashCache[key]);
   if(hh51DashPending[key])return hh51DashPending[key];
   hh51DashPending[key]=HubDB.getMap(url).then(function(data){hh51DashCache[key]=data||{};hh51DashCache[key+'Ts']=Date.now();return hh51DashCache[key];}).catch(function(e){throw e;}).finally(function(){hh51DashPending[key]=null;});
@@ -2367,6 +2369,8 @@ async function employeeDashboardLoad(){
     var g=document.getElementById('ed-greeting');
     if(g)g.textContent='Good '+(new Date().getHours()<12?'morning':new Date().getHours()<17?'afternoon':'evening')+', '+name;
 
+    // The asset log normally loads when the Assets screen opens; the dashboard needs it too.
+    if(!assetLatestData||!Object.keys(assetLatestData).length){try{assetLatestData=await hh51FetchJsonCached('assetLog','hub_asset_events',30000);}catch(e){}}
     var inv=(typeof assetBuildInventory==='function')?Object.values(assetBuildInventory()):[];
     var mine=inv.filter(function(i){return norm(i.employee)===norm(name)&&i.status==='Checked Out';}).length;
     var checkedOut=inv.filter(function(i){return i.status==='Checked Out';}).length;
