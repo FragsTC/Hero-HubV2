@@ -1247,9 +1247,9 @@ html[data-theme="dark"] .sa-menu { border: 1px solid var(--m-border); }
 #truck-inspection-list .m-table-wrap { border-top: 1px solid var(--m-border); }
 @media (max-width: 600px) { #truck-inspection-list .m-table-wrap { margin: 0 -20px -20px; } }
 /* PW Hours Log: Invoice list summary items (56px avatar with a coloured ring, title, count, sub-figure) */
-.sa-inv-sum { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 8px; }
+.sa-inv-sum { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 24px; }
 @media (max-width: 1100px) { .sa-inv-sum { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 480px) { .sa-inv-sum { grid-template-columns: minmax(0, 1fr); gap: 4px; } }
+@media (max-width: 480px) { .sa-inv-sum { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .sa-inv-item { flex-direction: column; align-items: flex-start; gap: 8px; } .sa-inv-av { width: 40px; height: 40px; flex-basis: 40px; } }
 .sa-inv-item { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 20px; border-radius: var(--m-radius-lg); text-align: left; color: var(--m-text); transition: background .15s; }
 .sa-inv-item:hover, .sa-inv-item.is-active { background: var(--m-surface-2); }
 .sa-inv-item strong { display: block; font-size: 16px; font-weight: 600; }
