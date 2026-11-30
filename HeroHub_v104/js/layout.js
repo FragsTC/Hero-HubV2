@@ -522,7 +522,7 @@
 
   // ---------- wiring ----------
   function tick(){ ensureDesktopShell(); buildTopbar(); buildBreadcrumbs(); markNav(); if(me()){ paintStatCards(); buildChatList(); } }
-  window.hhLayoutTick = function(){ try{ tick(); if(window.hhFillDashIcons) window.hhFillDashIcons(); if(window.hhPlaceWidgets) window.hhPlaceWidgets(); }catch(e){} };
+  window.hhLayoutTick = function(){ try{ tick(); if(window.hhFillDashIcons) window.hhFillDashIcons(); if(window.hhPlaceWidgets) window.hhPlaceWidgets(); if(window.hhPrimeNumbers) window.hhPrimeNumbers(); }catch(e){} };
   var prior = window.hhAfterSignIn;
   window.hhAfterSignIn = function(){ if(prior) try{ prior(); }catch(e){} setTimeout(tick, 300); setTimeout(tick, 1500); };
   document.addEventListener('DOMContentLoaded', function(){ applyTheme(theme()); tick(); setTimeout(tick, 600); });
