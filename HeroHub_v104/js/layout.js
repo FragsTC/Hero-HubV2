@@ -40,19 +40,17 @@
     if(!signedIn()){ if(side){ side.hidden = true; closeDrawer(true); } return; }
     if(!side){
       side = document.createElement('aside'); side.id = 'hh-desktop-sidebar'; side.className = 'm-sidebar'; side.setAttribute('aria-label', 'Main menu');
-      // MaterialM's two-part sidebar: an icon rail (logo, one button per menu section, the signed-in person) and the menu panel.
-      var RAIL_ICONS = { Home: 'home', Apps: 'apps', Operations: 'tool', Team: 'users', Sales: 'calculator', Admin: 'settings' };
-      var html = '<div class="m-rail"><a class="m-rail-logo m-brand" href="#" aria-label="Hero Hub dashboard"><img src="assets/hero-hub-sidebar-icon.jpeg" alt=""></a><div class="m-rail-list">';
-      NAV.forEach(function(group, i){ html += '<button type="button" class="m-rail-btn' + (i ? '' : ' is-active') + '" data-rail="' + group[0] + '" aria-label="' + group[0] + ' menu" title="' + group[0] + '">' + icon(RAIL_ICONS[group[0]] || 'apps', 25) + '</button>'; });
-      html += '</div><div class="m-rail-user"><button type="button" class="m-account-btn" id="m-side-account" aria-label="Account"><span class="m-avatar" id="hh-side-avatar"></span></button></div></div>' +
-        '<div class="m-panel"><div class="m-panel-head"><button type="button" class="m-icon-btn m-drawer-close" id="m-drawer-close" aria-label="Close menu">' + icon('x', 22) + '</button></div><nav class="hh-desktop-nav">';
+      // MaterialM's single sidebar (the template's Default layout): logo, the menu by section, the signed-in person.
+      var html = '<div class="m-side-head"><a class="m-side-logo m-brand" href="#" aria-label="Hero Hub dashboard"><img src="assets/hero-hub-sidebar-icon.jpeg" alt=""><span class="m-side-name">Hero Hub</span></a>' +
+        '<button type="button" class="m-icon-btn m-drawer-close" id="m-drawer-close" aria-label="Close menu">' + icon('x', 22) + '</button></div><nav class="hh-desktop-nav">';
       NAV.forEach(function(group){
-        html += '<div class="m-nav-label" data-section="' + group[0] + '">' + group[0] + '</div>';
+        html += '<div class="m-nav-label" data-section="' + group[0] + '"><span>' + group[0] + '</span></div>';
         group[1].forEach(function(it){
-          html += '<button type="button" data-desk-tab="' + it[0] + '" data-go="' + it[1] + '"><span class="hh-desktop-icon">' + icon(it[3], 18) + '</span><span>' + it[2] + '</span></button>';
+          html += '<button type="button" data-desk-tab="' + it[0] + '" data-go="' + it[1] + '" title="' + it[2] + '"><span class="hh-desktop-icon">' + icon(it[3], 20) + '</span><span>' + it[2] + '</span></button>';
         });
       });
-      html += '</nav></div>';
+      html += '</nav><div class="m-side-foot"><button type="button" class="m-side-profile" id="m-side-account" aria-label="Account"><span class="m-avatar" id="hh-side-avatar"></span><span class="m-side-who"><strong id="hh-side-name"></strong><small id="hh-side-role"></small></span></button>' +
+        '<button type="button" class="m-icon-btn m-side-logout" id="m-side-logout" aria-label="Log out" title="Log out">' + icon('logout', 20) + '</button></div>';
       side.innerHTML = html;
       document.body.appendChild(side);
       var back = document.createElement('div'); back.id = 'm-drawer-backdrop'; back.className = 'm-drawer-backdrop'; back.hidden = true;
@@ -61,14 +59,7 @@
       side.querySelector('.m-brand').onclick = function(e){ e.preventDefault(); closeDrawer(true); goHome(); };
       document.getElementById('m-drawer-close').onclick = function(){ closeDrawer(); };
       document.getElementById('m-side-account').onclick = function(e){ e.stopPropagation(); closeDrawer(true); var b = document.getElementById('m-account-btn'); if(b) b.click(); };
-      side.querySelectorAll('.m-rail-btn').forEach(function(rb){
-        rb.onclick = function(){
-          if(desktop() && document.body.classList.contains('m-mini')) setMini(false);
-          side.querySelectorAll('.m-rail-btn').forEach(function(x){ x.classList.toggle('is-active', x === rb); });
-          var lab = side.querySelector('.m-nav-label[data-section="' + rb.getAttribute('data-rail') + '"]');
-          if(lab) lab.scrollIntoView({ block: 'start', behavior: 'smooth' });
-        };
-      });
+      document.getElementById('m-side-logout').onclick = function(){ closeDrawer(true); if(typeof authSignOut === 'function') authSignOut(); };
       side.querySelectorAll('button[data-go]').forEach(function(btn){
         btn.addEventListener('click', function(){
           var go = btn.getAttribute('data-go');
@@ -149,7 +140,7 @@
         '</div>';
       document.body.appendChild(bar);
       bar.querySelector('.m-topbar-brand').onclick = function(e){ e.preventDefault(); goHome(); };
-      // Wide screens: the menu button folds the menu panel away and leaves the icon rail (the template's mini sidebar).
+      // Wide screens: the menu button folds the sidebar to its icons (the template's mini sidebar).
       // Phones and tablets: it opens the drawer.
       document.getElementById('m-menu-btn').onclick = function(){
         if(desktop()){ setMini(!document.body.classList.contains('m-mini')); return; }

@@ -27,7 +27,7 @@
   --m-radius: 24px; --m-radius-lg: 16px; --m-radius-md: 12px; --m-radius-sm: 8px; --m-pill: 9999px;
   --m-shadow: 0 1px 4px 0 rgba(133, 146, 173, .2);              /* elevation-10 */
   --m-shadow-lift: rgba(145, 158, 171, .2) 0 0 2px 0, rgba(145, 158, 171, .12) 0 12px 24px -4px; /* elevation-3 */
-  --m-rail-w: 80px; --m-panel-w: 240px; --m-sidebar-w: 320px; --m-topbar-h: 70px;
+  --m-mini-w: 75px; --m-sidebar-w: 270px; --m-topbar-h: 70px;
   color-scheme: light;
 }
 html[data-theme="dark"] {
@@ -110,26 +110,24 @@ h1 { font-size: 36px; } h2 { font-size: 20px; } h3 { font-size: 18px; }
 .m-menu-logout:hover { background: var(--m-primary-dark); }
 
 /* sidebar: an 80px icon rail (logo, section icons, profile) beside a 240px menu panel */
-.m-sidebar { position: fixed; top: 0; bottom: 0; left: 0; width: var(--m-sidebar-w); z-index: 920; display: flex; }
-.m-rail { width: var(--m-rail-w); flex: 0 0 var(--m-rail-w); display: flex; flex-direction: column; align-items: center; background: var(--m-surface); border-right: 1px solid var(--m-border); }
-.m-rail-logo { padding: 28px 16px 24px; }
-.m-rail-logo img { width: 42px; height: 42px; border-radius: var(--m-radius-md); object-fit: cover; display: block; }
-.m-rail-list { flex: 1 1 auto; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; padding: 0 16px; }
-.m-rail-list .m-rail-btn { width: 48px; height: 48px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: var(--m-text); opacity: .62; transition: background .15s, color .15s, opacity .15s; }
-.m-rail-list .m-rail-btn:hover, .m-rail-list .m-rail-btn.is-active { background: var(--m-primary-light); color: var(--m-primary-text); opacity: 1; }
-.m-rail-list .m-rail-btn:nth-child(3), .m-rail-list .m-rail-btn:nth-child(5) { margin-bottom: 4px; box-shadow: 0 9px 0 -8px var(--m-border); }
-.m-rail-user { padding: 24px 16px; }
-.m-rail-user .m-account-btn { border: 1px dashed transparent; transition: border-color .3s; }
-.m-rail-user .m-account-btn:hover { border-color: var(--m-primary); }
-.m-panel { width: var(--m-panel-w); flex: 0 0 var(--m-panel-w); display: flex; flex-direction: column; background: var(--m-surface); box-shadow: 7px 7px 10px rgba(0, 0, 0, .03); }
-.m-panel-head { display: flex; align-items: center; justify-content: flex-end; height: 12px; }
+.m-sidebar { position: fixed; top: 0; bottom: 0; left: 0; width: var(--m-sidebar-w); z-index: 920; display: flex; flex-direction: column; background: var(--m-surface); border-right: 1px solid var(--m-border); box-shadow: 7px 7px 10px rgba(0, 0, 0, .03); overflow: hidden; }
+.m-side-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: var(--m-topbar-h); padding: 0 16px 0 24px; flex: 0 0 auto; }
+.m-side-logo { display: flex; align-items: center; gap: 12px; min-width: 0; color: var(--m-text); text-decoration: none; }
+.m-side-logo img { width: 40px; height: 40px; flex: 0 0 40px; border-radius: var(--m-radius-md); object-fit: cover; display: block; }
+.m-side-name { font-size: 18px; font-weight: 700; white-space: nowrap; }
+.m-side-foot { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; margin: 12px 16px 20px; padding: 12px 12px 12px 14px; border-radius: var(--m-radius-md); background: var(--m-primary-light); }
+.m-side-profile { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 12px; text-align: left; color: var(--m-text); }
+.m-side-who { min-width: 0; display: flex; flex-direction: column; }
+.m-side-who strong { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.m-side-who small { font-size: 12px; color: var(--m-text-2); white-space: nowrap; }
+.m-side-logout { flex: 0 0 auto; color: var(--m-primary-text); }
 .hh-desktop-nav { flex: 1 1 auto; overflow-y: auto; display: flex; flex-direction: column; padding: 4px 16px 16px; scrollbar-width: thin; }
 /* section caption: 14px semibold textPrimary (dark: textSecondary), 20px 0 12px, 24px above */
-.m-nav-label { padding: 20px 0 12px; margin-top: 24px; font-size: 14px; font-weight: 600; color: var(--m-text); text-transform: capitalize; }
+.m-nav-label { padding: 14px 0 8px 14px; margin-top: 8px; white-space: nowrap; font-size: 14px; font-weight: 600; color: var(--m-text); text-transform: capitalize; }
 .m-nav-label:first-child { margin-top: 0; }
 html[data-theme="dark"] .m-nav-label { color: var(--m-text-3); }
 /* menu item: 42px, 30px radius, 14px side padding, 13px icon gap, 15px text at 80% textPrimary */
-.hh-desktop-nav button { display: flex; align-items: center; gap: 13px; min-height: 42px; margin: 0 0 5px; padding: 0 14px; border-radius: 30px; color: var(--m-text); font-size: 15px; text-align: left; transition: background .15s, color .15s; }
+.hh-desktop-nav button { display: flex; align-items: center; gap: 13px; min-height: 42px; margin: 0 0 4px; padding: 0 14px; white-space: nowrap; border-radius: 30px; color: var(--m-text); font-size: 15px; text-align: left; transition: background .15s, color .15s; }
 .hh-desktop-nav button > span:last-child { opacity: .8; }
 .hh-desktop-nav button:hover, .hh-desktop-nav button:hover > span:last-child { color: var(--m-primary-text); opacity: 1; }
 .hh-desktop-nav button.active { background: var(--m-primary-light); color: var(--m-primary-text); }
@@ -937,22 +935,26 @@ body.hh-desktop-ui #hc-inner { padding: 0 0 32px; }
 .m-drawer-close, .m-menu-btn { display: none; }
 /* below 1200px the same two-part sidebar is a temporary drawer */
 .m-sidebar.m-drawer { max-width: 92vw; transform: translateX(-105%); visibility: hidden; transition: transform .26s cubic-bezier(.2, .8, .2, 1), visibility 0s linear .26s; z-index: 1100; }
-.m-sidebar.m-drawer .m-panel { min-width: 0; flex-shrink: 1; }
 .m-sidebar.m-drawer.is-open { transform: none; visibility: visible; transition: transform .26s cubic-bezier(.2, .8, .2, 1); }
-.m-sidebar.m-drawer .m-panel-head { height: 56px; padding: 8px 8px 0; }
 .m-sidebar.m-drawer .m-drawer-close { display: inline-flex; }
 .m-drawer-backdrop { position: fixed; inset: 0; z-index: 1050; background: rgba(17, 28, 45, .45); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); opacity: 0; transition: opacity .26s ease; }
 .m-drawer-backdrop.is-open { opacity: 1; }
 body.m-drawer-open { overflow: hidden; }
 body.m-topbar-on .m-menu-btn { display: inline-flex; }
-/* wide screens: the mini sidebar (menu panel folded to nothing, icon rail stays), remembered per device */
-.m-panel, body.hh-desktop-ui .m-topbar, body.hh-desktop-ui .screen { transition: width .2s cubic-bezier(.4, 0, .2, 1), flex-basis .2s cubic-bezier(.4, 0, .2, 1), left .2s cubic-bezier(.4, 0, .2, 1), margin-left .2s cubic-bezier(.4, 0, .2, 1); }
-body.hh-desktop-ui.m-mini { --m-sidebar-w: var(--m-rail-w); }
-body.hh-desktop-ui.m-mini .m-panel { width: 0; flex-basis: 0; overflow: hidden; box-shadow: none; }
-body.hh-desktop-ui.m-mini .m-sidebar { width: var(--m-rail-w); transition: width .2s cubic-bezier(.4, 0, .2, 1); }
-/* pointing at the rail opens the panel over the page, as the template's mini sidebar does on hover */
-body.hh-desktop-ui.m-mini .m-sidebar:hover, body.hh-desktop-ui.m-mini .m-sidebar:focus-within { width: var(--m-sidebar-w-full, 320px); }
-body.hh-desktop-ui.m-mini .m-sidebar:hover .m-panel, body.hh-desktop-ui.m-mini .m-sidebar:focus-within .m-panel { width: var(--m-panel-w); flex-basis: var(--m-panel-w); box-shadow: 7px 7px 10px rgba(0, 0, 0, .03), var(--m-shadow-lift); }
+/* wide screens: the mini sidebar (icons only, 75px, as the template's rail), remembered per device; hover opens it over the page */
+.m-sidebar, body.hh-desktop-ui .m-topbar, body.hh-desktop-ui .screen { transition: width .2s cubic-bezier(.4, 0, .2, 1), left .2s cubic-bezier(.4, 0, .2, 1), margin-left .2s cubic-bezier(.4, 0, .2, 1); }
+body.hh-desktop-ui.m-mini { --m-sidebar-w: var(--m-mini-w); }
+body.hh-desktop-ui.m-mini .m-sidebar:not(:hover):not(:focus-within) .m-side-head { padding: 0; justify-content: center; }
+body.hh-desktop-ui.m-mini .m-sidebar:not(:hover):not(:focus-within) .m-side-name,
+body.hh-desktop-ui.m-mini .m-sidebar:not(:hover):not(:focus-within) .hh-desktop-nav button > span:last-child,
+body.hh-desktop-ui.m-mini .m-sidebar:not(:hover):not(:focus-within) .m-side-who,
+body.hh-desktop-ui.m-mini .m-sidebar:not(:hover):not(:focus-within) .m-side-logout { display: none; }
+body.hh-desktop-ui.m-mini .m-sidebar:not(:hover):not(:focus-within) .m-nav-label { padding: 10px 0; text-align: center; }
+body.hh-desktop-ui.m-mini .m-sidebar:not(:hover):not(:focus-within) .m-nav-label span { display: block; height: 1px; margin: 0 14px; overflow: hidden; color: transparent; background: var(--m-border); }
+body.hh-desktop-ui.m-mini .m-sidebar:not(:hover):not(:focus-within) .hh-desktop-nav { padding: 4px 12px 16px; }
+body.hh-desktop-ui.m-mini .m-sidebar:not(:hover):not(:focus-within) .hh-desktop-nav button { justify-content: center; padding: 0; }
+body.hh-desktop-ui.m-mini .m-sidebar:not(:hover):not(:focus-within) .m-side-foot { margin: 12px 10px 20px; padding: 8px; justify-content: center; background: transparent; }
+body.hh-desktop-ui.m-mini .m-sidebar:hover, body.hh-desktop-ui.m-mini .m-sidebar:focus-within { width: 270px; box-shadow: var(--m-shadow-lift, 0 10px 30px rgba(0,0,0,.12)); }
 
 /* =========================================================== data tables (MaterialM basic table) */
 .m-table-card { padding: 0; overflow: hidden; }
@@ -1513,3 +1515,12 @@ html[data-theme="dark"] .sb-crud-divider { background: var(--m-text-3); opacity:
   .sb-crud-search { flex: 1 1 100%; order: 3; }
   .sb-crud-add { margin-left: auto; }
 }
+
+/* ---- single sidebar: compact enough that every link fits on a laptop screen without scrolling ---- */
+.m-nav-label[data-section="Home"] { display: none; }
+.hh-desktop-nav { padding: 0 16px 8px; }
+.m-nav-label { padding: 12px 0 4px 14px; margin-top: 0; font-size: 13px; }
+.hh-desktop-nav button { min-height: 38px; margin: 0 0 2px; font-size: 14px; }
+.m-side-foot { margin: 8px 16px 16px; padding: 8px 10px 8px 12px; }
+.m-side-foot .m-avatar { background: var(--m-surface); }
+@media (max-height: 760px) { .hh-desktop-nav button { min-height: 34px; } .m-nav-label { padding-top: 8px; } }
