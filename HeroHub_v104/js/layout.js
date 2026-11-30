@@ -56,7 +56,7 @@
   var NAV = [
     ['Home', [['home', 'home', 'Dashboard', 'home']]],
     ['Apps', [['chat', 'teamchat', 'Team Chat', 'messages'], ['operations', 'timeoff', 'Time Off', 'calendar-event'], ['chat', 'announcements', 'Announcements', 'speakerphone']]],
-    ['Operations', [['operations', 'assets', 'Assets', 'tool'], ['operations', 'truckinspect', 'Truck Inspection', 'truck'], ['tools', 'pwlog', 'PW Hours Log', 'clock-hour-4']]],
+    ['Operations', [['operations', 'myday', 'My Day', 'sunrise'], ['operations', 'assets', 'Assets', 'tool'], ['operations', 'truckinspect', 'Truck Inspection', 'truck'], ['tools', 'pwlog', 'PW Hours Log', 'clock-hour-4']]],
     ['Team', [['operations', 'profiles', 'Employee Profiles', 'users'], ['operations', 'leaderboard', 'Leaderboard', 'trophy']]],
     ['Sales', [['tools', 'heroclub', 'Hero Club', 'star'], ['tools', 'pricing', 'Pricing Calculator', 'calculator'], ['tools', 'commercial', 'Commercial Quote', 'building-skyscraper'], ['tools', 'touchup', 'Touch-Up Calculator', 'brush']]],
     ['Admin', [['admin', 'admin', 'Admin Panel', 'settings']]]
@@ -329,7 +329,7 @@
   }
   var SCREEN_WORDS = {
     home: 'home dashboard overview start', teamchat: 'chat messages channels talk', timeoff: 'vacation pto leave holiday days off',
-    announcements: 'news notices bell posts', assets: 'tools equipment inventory check out check in', truckinspect: 'truck vehicle inspection checklist',
+    myday: 'start end day morning shift truck checklist hours gear field', announcements: 'news notices bell posts', assets: 'tools equipment inventory check out check in', truckinspect: 'truck vehicle inspection checklist',
     pwlog: 'pressure washer hours log engine start end', profiles: 'employees team directory contacts people staff', leaderboard: 'ranking scores points top',
     heroclub: 'members club membership customers', pricing: 'price quote calculator estimate residential', commercial: 'commercial quote business building',
     touchup: 'touch up paint calculator', admin: 'admin settings staff users roles manage'
@@ -355,6 +355,10 @@
     var mgr = role() === 'admin' || role() === 'manager';
     if(canSee('timeoff')) items.push({ group: 'Actions', label: 'Request time off', icon: 'calendar-event', words: 'vacation pto leave holiday new request', run: function(){ window.goTo('timeoff'); } });
     if(canSee('assets')) items.push({ group: 'Actions', label: 'Check out a tool', icon: 'tool', words: 'borrow take equipment asset', run: function(){ window.goTo('assets'); if(typeof window.assetTab === 'function') afterNav(function(){ window.assetTab('check-out'); }); } });
+    if(canSee('myday')){
+      items.push({ group: 'Actions', label: 'Start my day', icon: 'sunrise', words: 'morning begin shift truck inspection checklist engine hours check out gear', run: function(){ if(typeof window.foOpenMyDay === 'function') window.foOpenMyDay('start'); } });
+      items.push({ group: 'Actions', label: 'End my day', icon: 'sunset', words: 'evening finish shift engine hours check in gear return', run: function(){ if(typeof window.foOpenMyDay === 'function') window.foOpenMyDay('end'); } });
+    }
     if(canSee('pwlog')) items.push({ group: 'Actions', label: 'Log start of day', icon: 'clock-hour-4', words: 'pressure washer hours engine morning pw', run: function(){ window.goTo('pwlog'); if(typeof window.pwTab === 'function') afterNav(function(){ window.pwTab('start'); }); } });
     if(canSee('truckinspect')) items.push({ group: 'Actions', label: 'New inspection', icon: 'truck', words: 'truck vehicle checklist inspect', run: function(){ window.goTo('truckinspect'); } });
     if(mgr && canSee('announcements')) items.push({ group: 'Actions', label: 'Post announcement', icon: 'speakerphone', words: 'new notice news broadcast write', run: function(){ window.goTo('announcements'); afterNav(function(){ var t = document.getElementById('ann-title'); if(t){ t.scrollIntoView({ block: 'center' }); t.focus(); } }, 250); } });

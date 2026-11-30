@@ -201,8 +201,8 @@ async function pwTab(tab){
     document.getElementById('pw-tab-'+t).style.display=t===tab?'block':'none';
     document.getElementById('pw-tab-'+t+'-btn').classList.toggle('on',t===tab);
   });
-  var name=assetCurrentUserName(), today=assetToday();
-  ['pw-emp-start','pw-emp-end'].forEach(function(id){var el=document.getElementById(id);if(el&&!el.value&&name)el.value=name;});
+  var today=assetToday();
+  fieldLockPersonInputs(['pw-emp-start','pw-emp-end']);
   ['pw-start-date','pw-end-date'].forEach(function(id){var el=document.getElementById(id);if(el&&!el.value)el.value=today;});
   if(dlg){saFillIcons(dlg);dlg.hidden=false;document.body.classList.add('sa-dialog-open');}
 }
@@ -218,9 +218,11 @@ function pwSaveStart(){
   var btn=document.getElementById('pw-start-btn');
   btn.textContent='Saving…';btn.disabled=true;
   var entryId=Date.now()+'-'+Math.random().toString(36).slice(2);
-  var entry={id:entryId,type:'Start',truck:truck,employee:emp,start:start,end:null,notes:notes,date:date,ts:Date.now()};
+  var who=fieldPerson(emp);
+  var entry={id:entryId,type:'Start',truck:truck,employee:who.employee,start:start,end:null,notes:notes,date:date,ts:Date.now()};
+  if(who.staff_id)entry.staff_id=who.staff_id;
   return HubDB.put('hub_pw_logs',entryId,entry).then(function(){
-    ['pw-truck-start','pw-emp-start','pw-start-hours','pw-start-notes'].forEach(function(id){document.getElementById(id).value='';});
+    ['pw-truck-start','pw-start-hours','pw-start-notes'].forEach(function(id){document.getElementById(id).value='';});
     pwShowToast('✓ Starting hours logged','green');pwTab('log');
   }).catch(function(){pwShowToast('Error saving','red');})
   .finally(function(){btn.textContent='Log Starting Hours';btn.disabled=false;});
@@ -239,9 +241,11 @@ function pwSaveEnd(){
   var btn=document.getElementById('pw-end-btn');
   btn.textContent='Saving…';btn.disabled=true;
   var entryId=Date.now()+'-'+Math.random().toString(36).slice(2);
-  var entry={id:entryId,type:'End',truck:truck,employee:emp,start:null,end:end,notes:notes,date:date,ts:Date.now()};
+  var who=fieldPerson(emp);
+  var entry={id:entryId,type:'End',truck:truck,employee:who.employee,start:null,end:end,notes:notes,date:date,ts:Date.now()};
+  if(who.staff_id)entry.staff_id=who.staff_id;
   return HubDB.put('hub_pw_logs',entryId,entry).then(function(){
-    ['pw-truck-end','pw-emp-end','pw-end-hours','pw-end-notes'].forEach(function(id){document.getElementById(id).value='';});
+    ['pw-truck-end','pw-end-hours','pw-end-notes'].forEach(function(id){document.getElementById(id).value='';});
     pwShowToast('✓ Ending hours logged','green');pwTab('log');
   }).catch(function(){pwShowToast('Error saving','red');})
   .finally(function(){btn.textContent='Log Ending Hours';btn.disabled=false;});
@@ -809,7 +813,10 @@ function assetBuildInventory(){
       item.status=e.status||((e.condition||'').match(/repair|damaged|missing/i)?'Needs Repair':'Available');
       item.employee='';
     }else if(e.type==='Maintenance'){
-      item.status=item.status==='Unknown'?'Available':item.status;
+      // A failed inspection or a damage report marks the item Needs Repair; a "back in service" entry clears it.
+      if(e.status==='Needs Repair')item.status='Needs Repair';
+      else if(e.backInService&&item.status==='Needs Repair')item.status='Available';
+      else item.status=item.status==='Unknown'?'Available':item.status;
     }else if(e.type==='Edit Asset'){
       if(e.status)item.status=e.status;
       if(e.employee)item.employee=e.employee;
@@ -2536,6 +2543,13 @@ async function employeeDashboardLoad(){
 
     var todaysInspections=inspections.filter(function(x){return x.date===todayKey;});
     var inspectionNeedsReview=inspections.filter(function(x){return x.status==='Needs Review';}).length;
+    var trucksOut=(typeof truckOutOfService==='function')?truckOutOfService(inspections):[];
+    var oosBox=document.getElementById('fo-oos-banner');
+    if(oosBox){
+      oosBox.hidden=!trucksOut.length;
+      oosBox.innerHTML=trucksOut.length?'<span class="fo-oos-ic">'+(window.hhIcon?hhIcon('alert-triangle',24):'')+'</span><div><strong>'+trucksOut.length+' truck'+(trucksOut.length===1?'':'s')+' out of service</strong><span>'+trucksOut.map(function(x){return esc(x.truck)+': '+esc((x.groundingFailed||x.failedItems||[]).join(', ')||'failed inspection');}).join(' · ')+'</span></div><button type="button" class="fo-oos-btn" onclick="goTo(\'truckinspect\');setTimeout(function(){truckSetFilter(\'oos\')},300)">Review</button>':'';
+    }
+    if(window.foRenderMyDayCard)try{window.foRenderMyDayCard();}catch(e){}
 
     setText('ed-urgent-ann',urgent);
     setText('ed-ack-needed',ack);
@@ -2562,12 +2576,14 @@ async function employeeDashboardLoad(){
     if(isManagerView){
       setText('mcc-unread-msgs', unread+ack);
       setText('hh-mo-review-meta', inspectionNeedsReview>0?(inspectionNeedsReview+' inspection'+(inspectionNeedsReview===1?'':'s')+' to review'):'');
+      setText('hh-mo-oos-meta', trucksOut.length?(trucksOut.length+' truck'+(trucksOut.length===1?'':'s')+' out of service'):'');
       // Jobs at risk (high-risk coverage days) is filled in by hh54RenderManagerCommandCenter in timeoff.js.
       if(window.hh54RenderManagerCommandCenter)window.hh54RenderManagerCommandCenter();
       if(window.hh541LoadOperationsWeather)window.hh541LoadOperationsWeather(false);
     }
 
     var actions=[];
+    if(trucksOut.length)actions.push(item('Truck Out of Service',trucksOut.map(function(x){return x.truck;}).join(', ')+' failed a must-pass check','danger'));
     if(ack>0)actions.push(item('Acknowledgments',ack+' announcement'+(ack===1?'':'s')+' pending','danger'));
     if(urgent>0)actions.push(item('Urgent Announcement',urgent+' urgent announcement'+(urgent===1?'':'s')+' active','danger'));
     if(needsRepair>0)actions.push(item('Assets Need Repair',needsRepair+' asset'+(needsRepair===1?'':'s')+' marked needs repair','warn'));
@@ -2602,7 +2618,7 @@ async function employeeDashboardLoad(){
 
     // Daily completion: show today's truck inspections.
     var dc=document.getElementById('daily-completion');
-    if(dc)dc.innerHTML=todaysInspections.length?todaysInspections.slice(0,6).map(function(x){return item(x.employee||'Employee', (x.truck||'Truck')+' · '+(x.status||'Complete'), x.status==='Needs Review'?'warn':'');}).join(''):'No inspections submitted today';
+    if(dc)dc.innerHTML=todaysInspections.length?todaysInspections.slice(0,6).map(function(x){return item(x.employee||'Employee', (x.truck||'Truck')+' · '+(x.status||'Complete'), x.status==='Out of Service'?'danger':x.status==='Needs Review'?'warn':'');}).join(''):'No inspections submitted today';
 
     // Recent activity: combine announcement, asset, and inspection activity.
     var recent=[];
@@ -2618,7 +2634,7 @@ async function employeeDashboardLoad(){
 
     // Section-level badge counts.
     showBadge('home-comm-badge',unread+ack);
-    showBadge('home-ops-badge',needsRepair+inspectionNeedsReview);
+    showBadge('home-ops-badge',needsRepair+inspectionNeedsReview+trucksOut.length);
     showBadge('home-tools-badge',0);
     showBadge('home-admin-badge',isAdmin?(pendingPto+needsRepair+inspectionNeedsReview):0);
     if(typeof hh23RenderDashboardOps==='function')hh23RenderDashboardOps({name:name,inventory:inv,pendingPto:pendingPto,needsRepair:needsRepair,inspectionNeedsReview:inspectionNeedsReview,ack:ack,urgent:urgent,isAdmin:isAdmin});
@@ -2632,9 +2648,124 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(employeeDashb
 
 
 // Truck Inspection Module
+// The 7 pre-trip checks. A "grounding" check covers something the truck must not be driven without (tires and
+// lights for the road, the safety kit for the crew), like an airline's minimum equipment list. The others can be put
+// right during the day. Any unchecked item marks the inspection Needs Review; a grounding one marks it Out of Service.
+var TRUCK_CHECKS=[
+  {label:'Oil checked',grounding:false},
+  {label:'Tires inspected',grounding:true},
+  {label:'Lights working',grounding:true},
+  {label:'Water tank / hoses ready',grounding:false},
+  {label:'Surface cleaner / reels ready',grounding:false},
+  {label:'Fuel checked',grounding:false},
+  {label:'Safety equipment present',grounding:true}
+];
+var TRUCK_DEFAULTS=['Truck 1','Truck 2','Truck 3','Truck 4','Truck 5'];
+function truckIsGrounding(label){return TRUCK_CHECKS.some(function(c){return c.grounding&&c.label===label;});}
+function truckInspectionOutcome(checked,notes){
+  checked=Array.isArray(checked)?checked:[];
+  var failed=TRUCK_CHECKS.filter(function(c){return checked.indexOf(c.label)<0;}).map(function(c){return c.label;});
+  var ground=failed.filter(truckIsGrounding);
+  return {checks:checked,failedItems:failed,groundingFailed:ground,grounded:ground.length>0,
+    status:ground.length?'Out of Service':(failed.length||String(notes||'').trim())?'Needs Review':'Complete'};
+}
+function truckTag(truck){return String(truck||'').trim().toUpperCase();}
+function truckOpenStatus(s){return s==='Needs Review'||s==='Out of Service';}
+// Trucks still out of service: the newest unresolved Out of Service inspection per truck.
+function truckOutOfService(rows){
+  var seen={}, out=[];
+  (rows||[]).slice().sort(function(a,b){return (b.ts||0)-(a.ts||0);}).forEach(function(x){
+    var k=truckTag(x.truck); if(!k||seen[k])return; if(x.status==='Out of Service'){seen[k]=1;out.push(x);}
+  });
+  return out;
+}
+
+// Who a field record is about. Field techs are always themselves; managers and admins may pick someone else from
+// the staff list (then that person's id goes with the record).
+var fieldStaffCache=null;
+async function fieldStaffList(){
+  if(fieldStaffCache)return fieldStaffCache;
+  try{fieldStaffCache=(await HubDB.staff()).filter(function(s){return s&&s.display_name&&s.active!==false;});}catch(e){fieldStaffCache=[];}
+  return fieldStaffCache;
+}
+function fieldMe(){return window.authUser||(typeof authUser!=='undefined'?authUser:null)||{};}
+function fieldPerson(name){
+  var me=fieldMe(), mine={employee:me.username||String(name||'').trim(),staff_id:me.uid||undefined};
+  if(!assetCanManageAssignments())return mine;
+  name=String(name||'').trim();
+  if(!name||assetNormalize(name)===assetNormalize(me.username))return mine;
+  var hit=(fieldStaffCache||[]).filter(function(s){return assetNormalize(s.display_name)===assetNormalize(name);})[0];
+  return hit?{employee:hit.display_name,staff_id:hit.user_id}:{employee:name,staff_id:undefined};
+}
+// Person fields on the field forms: locked to the signed-in person for techs, a staff picker for managers.
+function fieldLockPersonInputs(ids){
+  var me=fieldMe(), mgr=assetCanManageAssignments();
+  ids.forEach(function(id){
+    var el=document.getElementById(id); if(!el)return;
+    if(!mgr){if(me.username)el.value=me.username;el.readOnly=true;el.classList.add('fo-locked');el.title='Records are filed under your login';return;}
+    el.readOnly=false;el.classList.remove('fo-locked');el.setAttribute('list','fo-staff-options');
+    if(!el.value&&me.username)el.value=me.username;
+  });
+  if(mgr)fieldStaffList().then(function(rows){
+    var dl=document.getElementById('fo-staff-options');
+    if(!dl){dl=document.createElement('datalist');dl.id='fo-staff-options';document.body.appendChild(dl);}
+    dl.innerHTML=rows.map(function(s){return '<option value="'+assetHtml(s.display_name)+'"></option>';}).join('');
+  });
+}
+
+// Saves an inspection. Any failed item is also written to the asset log as a Maintenance entry for that truck (tag =
+// truck name), so the truck's history shows it; a grounding failure marks the truck Needs Repair there.
+async function truckSaveInspection(rec){
+  var out=truckInspectionOutcome(rec.checks,rec.notes);
+  var id=rec.id||HubDB.newId();
+  var payload=Object.assign({},rec,out,{id:id,ts:Date.now(),createdBy:assetCurrentUserName()});
+  if(payload.staff_id===undefined)delete payload.staff_id;
+  if(out.failedItems.length)payload.maintenanceEventId='insp-'+id;
+  await HubDB.put('hub_truck_inspections',id,payload);
+  if(out.failedItems.length){
+    try{
+      await assetSaveEntry({id:payload.maintenanceEventId,type:'Maintenance',status:out.grounded?'Needs Repair':'Available',tag:truckTag(rec.truck),asset:rec.truck,category:'Vehicle',
+        employee:payload.employee||'',condition:out.grounded?'Needs Repair':'Fair',
+        notes:(out.grounded?'Out of service after inspection. ':'Inspection follow-up. ')+'Failed: '+out.failedItems.join(', ')+(rec.notes?' — '+rec.notes:''),
+        date:rec.date||assetToday(),hours:rec.odometer||'',inspectionId:id,ts:Date.now()});
+    }catch(e){console.warn('Hero Hub: inspection saved, but the maintenance entry failed',e);}
+  }
+  if(typeof hh51DashCache!=='undefined'){hh51DashCache.inspectionsTs=0;hh51DashCache.assetLogTs=0;if(typeof hh51DashPending!=='undefined')hh51DashPending.inspections=null;}
+  return payload;
+}
+function truckOutcomeToast(saved){
+  if(saved.status==='Out of Service')hhToast(saved.truck+' is out of service: '+saved.groundingFailed.join(', ')+'. A manager has been flagged.','error');
+  else if(saved.status==='Needs Review')pwShowToast('Inspection saved. Needs review'+(saved.failedItems.length?': '+saved.failedItems.join(', '):''),'green');
+  else pwShowToast('✓ Inspection submitted','green');
+}
+
+// "All good": ticks every check, but only after the person confirms each grounding item one by one.
+function truckAllGood(selector,onDone){
+  var d=document.getElementById('fo-allgood-dialog');
+  if(!d){d=document.createElement('div');d.id='fo-allgood-dialog';d.className='sa-dialog fo-dialog';d.hidden=true;document.body.appendChild(d);
+    d.addEventListener('click',function(e){if(e.target===d)truckCloseDialog(d);});}
+  var ground=TRUCK_CHECKS.filter(function(c){return c.grounding;});
+  d.innerHTML='<div class="sa-dialog-card" role="dialog" aria-modal="true" aria-labelledby="fo-allgood-title"><div class="sa-dialog-head"><h5 id="fo-allgood-title">Everything checked?</h5><button type="button" class="m-icon-btn" aria-label="Close" data-fo-close>'+saIcon('x',22)+'</button></div>'
+    +'<div class="sa-dialog-body"><p class="sa-help sa-dialog-lead">These keep the truck off the road if they fail. Confirm you looked at each one.</p>'
+    +'<div class="fo-confirm-list">'+ground.map(function(c,i){return '<label class="fo-confirm-row"><input type="checkbox" class="fo-allgood-item" id="fo-ag-'+i+'"><span>I checked: <strong>'+assetHtml(c.label)+'</strong></span></label>';}).join('')+'</div>'
+    +'<div class="fo-dialog-actions"><button type="button" class="btn-secondary" data-fo-close>Cancel</button><button type="button" class="btn-primary" id="fo-allgood-ok" disabled>Mark all 7 checked</button></div></div></div>';
+  var ok=d.querySelector('#fo-allgood-ok'), boxes=d.querySelectorAll('.fo-allgood-item');
+  boxes.forEach(function(b){b.addEventListener('change',function(){ok.disabled=!Array.prototype.every.call(boxes,function(x){return x.checked;});});});
+  d.querySelectorAll('[data-fo-close]').forEach(function(b){b.onclick=function(){truckCloseDialog(d);};});
+  ok.onclick=function(){
+    document.querySelectorAll(selector).forEach(function(c){c.checked=true;c.dispatchEvent(new Event('change',{bubbles:true}));});
+    truckCloseDialog(d); if(onDone)onDone();
+  };
+  d.hidden=false;document.body.classList.add('sa-dialog-open');
+  setTimeout(function(){if(boxes[0])boxes[0].focus();},40);
+}
+function truckCloseDialog(d){if(d)d.hidden=true;if(!document.querySelector('.sa-dialog:not([hidden])'))document.body.classList.remove('sa-dialog-open');}
+// Kept for anything that still calls it: now goes through the confirmation.
+function truckCheckAll(){truckAllGood('.ti-check');}
+
 function truckSetStatus(txt,state){var el=document.getElementById('truck-sync-status');if(!el)return;el.innerHTML='<span class="sync-dot'+(state==='error'?' offline':state==='saving'?' loading':'')+'"></span><span>'+assetHtml(txt)+'</span>';}
 function truckInit(){
-  var emp=document.getElementById('ti-employee'); if(emp&&!emp.value)emp.value=assetCurrentUserName();
+  fieldLockPersonInputs(['ti-employee']);
   var d=document.getElementById('ti-date'); if(d&&!d.value)d.value=assetToday();
   saFillIcons(document.getElementById('truckinspect'));
   truckStep(0);
@@ -2642,6 +2773,14 @@ function truckInit(){
 }
 // Stepper: truckStep(1) next, truckStep(-1) back, truckStep(0) redraw; truckStep('go',n) jumps.
 var truckCurrentStep=1, truckRows=[], truckFilter='';
+function truckChecked(selector){return Array.from(document.querySelectorAll(selector||'.ti-check')).filter(function(c){return c.checked;}).map(function(c){return c.value;});}
+function truckOutcomeHtml(out){
+  if(out.status==='Complete')return '<div class="fo-outcome is-ok">'+saIcon('check-circle',22)+'<div><strong>All 7 checks passed</strong><span>The truck is good to go.</span></div></div>';
+  var grounded=out.status==='Out of Service';
+  return '<div class="fo-outcome '+(grounded?'is-bad':'is-warn')+'">'+saIcon('alert-triangle',22)+'<div><strong>'+(grounded?'Out of Service':'Needs Review')+'</strong>'
+    +'<span>'+(out.failedItems.length?'Not checked: '+out.failedItems.map(function(l){return assetHtml(l)+(truckIsGrounding(l)?' (must pass)':'');}).join(', '):'A note was added.')+'</span>'
+    +(grounded?'<span>Don’t drive this truck. Submitting flags it for a manager.</span>':'')+'</div></div>';
+}
 function truckStep(delta,n){
   var next=delta==='go'?n:truckCurrentStep+(delta||0);
   if(delta===1&&truckCurrentStep===1){
@@ -2661,12 +2800,12 @@ function truckStep(delta,n){
   document.getElementById('ti-next').hidden=truckCurrentStep===3;
   document.getElementById('ti-submit').hidden=truckCurrentStep!==3;
   if(truckCurrentStep===3){
-    var n=document.querySelectorAll('.ti-check:checked').length, t=document.querySelectorAll('.ti-check').length;
+    var checked=truckChecked('.ti-check'), out=truckInspectionOutcome(checked,(document.getElementById('ti-notes')||{}).value);
     var rv=document.getElementById('ti-review');
-    if(rv)rv.innerHTML='<div><span>Truck</span><strong>'+assetHtml(document.getElementById('ti-truck').value||'—')+'</strong></div><div><span>Employee</span><strong>'+assetHtml(document.getElementById('ti-employee').value||'—')+'</strong></div><div><span>Date</span><strong>'+assetHtml(document.getElementById('ti-date').value||assetToday())+'</strong></div><div><span>Checklist</span><strong>'+n+'/'+t+' checked</strong></div>';
+    if(rv)rv.innerHTML='<div><span>Truck</span><strong>'+assetHtml(document.getElementById('ti-truck').value||'—')+'</strong></div><div><span>Employee</span><strong>'+assetHtml(document.getElementById('ti-employee').value||'—')+'</strong></div><div><span>Date</span><strong>'+assetHtml(document.getElementById('ti-date').value||assetToday())+'</strong></div><div><span>Checklist</span><strong>'+checked.length+'/'+TRUCK_CHECKS.length+' checked</strong></div>';
+    var oc=document.getElementById('ti-outcome'); if(oc)oc.innerHTML=truckOutcomeHtml(out);
   }
 }
-function truckCheckAll(){var all=document.querySelectorAll('.ti-check'),on=Array.from(all).every(function(c){return c.checked;});all.forEach(function(c){c.checked=!on;});}
 function truckNewInspection(){truckStep('go',1);var el=document.getElementById('ti-stepper');if(el&&el.scrollIntoView)el.scrollIntoView({behavior:'smooth',block:'start'});}
 async function truckSubmitInspection(){
   var employee=(document.getElementById('ti-employee').value||'').trim();
@@ -2674,13 +2813,15 @@ async function truckSubmitInspection(){
   var date=document.getElementById('ti-date').value||assetToday();
   var odo=(document.getElementById('ti-odo').value||'').trim();
   var notes=(document.getElementById('ti-notes').value||'').trim();
-  var checks=Array.from(document.querySelectorAll('.ti-check')).filter(function(c){return c.checked;}).map(function(c){return c.value;});
   if(!employee||!truck){alert('Please enter employee and truck.');truckStep('go',1);return;}
-  var id=Date.now()+'-'+Math.random().toString(36).slice(2);
-  var payload={id:id,employee:employee,truck:truck,date:date,odometer:odo,checks:checks,notes:notes,status:notes?'Needs Review':'Complete',ts:Date.now(),createdBy:assetCurrentUserName()};
+  var who=fieldPerson(employee);
   var btn=document.getElementById('ti-submit'); if(btn){btn.disabled=true;btn.textContent='Saving…';}
   truckSetStatus('Saving inspection...','saving');
-  try{await HubDB.put('hub_truck_inspections',id,payload);hh51DashCache.inspectionsTs=0;document.querySelectorAll('.ti-check').forEach(function(c){c.checked=false;});document.getElementById('ti-notes').value='';document.getElementById('ti-odo').value='';pwShowToast('✓ Inspection submitted','green');truckSetStatus('Inspection saved','ok');truckStep('go',1);truckLoadInspections();}
+  try{
+    var saved=await truckSaveInspection({employee:who.employee,staff_id:who.staff_id,truck:truck,date:date,odometer:odo,checks:truckChecked('.ti-check'),notes:notes,source:'form'});
+    document.querySelectorAll('.ti-check').forEach(function(c){c.checked=false;});document.getElementById('ti-notes').value='';document.getElementById('ti-odo').value='';
+    truckOutcomeToast(saved);truckSetStatus('Inspection saved','ok');truckStep('go',1);truckLoadInspections();
+  }
   catch(e){truckSetStatus('Inspection save failed','error');alert('Could not save inspection: '+e.message);}
   finally{if(btn){btn.disabled=false;btn.textContent='Submit Inspection';}}
 }
@@ -2692,35 +2833,75 @@ async function truckLoadInspections(){
   catch(e){el.innerHTML='<div class="m-error-text">Could not load inspections.</div>';truckSetStatus('Inspection log disconnected','error');}
 }
 function truckSetFilter(f){truckFilter=f;truckRenderInspections();}
+var TRUCK_STATUS_TONE={'Complete':'success','Needs Review':'warning','Out of Service':'error','Resolved':'secondary'};
 function truckRenderInspections(){
   var el=document.getElementById('truck-inspection-list'); if(!el)return;
-  var today=assetToday(), all=truckRows;
-  var passed=all.filter(function(x){return x.status!=='Needs Review';}).length, review=all.length-passed, todayN=all.filter(function(x){return x.date===today;}).length;
+  var today=assetToday(), all=truckRows, mgr=assetCanManageAssignments();
+  var passed=all.filter(function(x){return x.status==='Complete'||!x.status;}).length, review=all.filter(function(x){return x.status==='Needs Review';}).length;
+  var oos=all.filter(function(x){return x.status==='Out of Service';}).length, todayN=all.filter(function(x){return x.date===today;}).length;
   var sum=document.getElementById('truck-summary');
-  if(sum)sum.innerHTML=[['','Total inspections',all.length,'clipboard-check','primary'],['passed','Passed',passed,'check','success'],['review','Needs review',review,'alert-triangle','warning'],['today','Today',todayN,'calendar-event','secondary']].map(function(t){
+  if(sum){sum.classList.add('fo-tiles-5');sum.innerHTML=[['','Total inspections',all.length,'clipboard-check','primary'],['passed','Passed',passed,'check','success'],['review','Needs review',review,'alert-triangle','warning'],['oos','Out of service',oos,'truck','error'],['today','Today',todayN,'calendar-event','secondary']].map(function(t){
     return '<button type="button" class="sa-tile is-'+t[4]+(truckFilter===t[0]?' is-active':'')+'" onclick="truckSetFilter(&quot;'+t[0]+'&quot;)"><span class="sa-tile-ic">'+saIcon(t[3],22)+'</span><span class="sa-tile-txt"><strong>'+t[2]+'</strong><span>'+t[1]+'</span></span></button>';
-  }).join('');
+  }).join('');}
   var needle=assetNormalize((document.getElementById('truck-search')||{}).value);
   var rows=all.filter(function(x){
-    if(truckFilter==='passed'&&x.status==='Needs Review')return false;
+    if(truckFilter==='passed'&&!(x.status==='Complete'||!x.status))return false;
     if(truckFilter==='review'&&x.status!=='Needs Review')return false;
+    if(truckFilter==='oos'&&x.status!=='Out of Service')return false;
     if(truckFilter==='today'&&x.date!==today)return false;
-    return !needle||[x.truck,x.employee,x.notes,x.date,x.status,x.odometer].join(' ').toLowerCase().indexOf(needle)>=0;
+    return !needle||[x.truck,x.employee,x.notes,x.date,x.status,x.odometer,(x.failedItems||[]).join(' ')].join(' ').toLowerCase().indexOf(needle)>=0;
   }).slice(0,50);
-  var total=document.querySelectorAll('.ti-check').length||7;
-  el.innerHTML=rows.length?'<div class="m-table-wrap"><table class="m-table sa-table"><thead><tr><th>Truck</th><th>Employee</th><th>Checklist</th><th>Status</th><th>Date</th></tr></thead><tbody>'+rows.map(function(x){
-    var n=(x.checks||[]).length, review=x.status==='Needs Review';
-    return '<tr data-key="'+assetHtml(String(x.id||x.ts||''))+'"><td><div class="sa-prod is-sm"><span class="sa-avatar">'+saIcon('truck',20)+'</span><div><strong>'+assetHtml(x.truck)+'</strong><span class="sa-trunc">'+assetHtml(x.notes||(x.odometer?'Odometer / hours: '+x.odometer:'No issues noted'))+'</span></div></div></td>'
+  var total=TRUCK_CHECKS.length;
+  el.innerHTML=rows.length?'<div class="m-table-wrap"><table class="m-table sa-table fo-insp-table"><thead><tr><th>Truck</th><th>Employee</th><th>Checklist</th><th>Status</th><th>Date</th>'+(mgr?'<th class="m-actions-col">Actions</th>':'')+'</tr></thead><tbody>'+rows.map(function(x){
+    var n=(x.checks||[]).length, st=x.status||'Complete', failed=x.failedItems||[];
+    var sub=failed.length?'<span class="fo-failed">Not checked: '+assetHtml(failed.join(', '))+'</span>':'';
+    if(x.notes)sub+='<span class="sa-trunc">'+assetHtml(x.notes)+'</span>';
+    if(!sub)sub='<span class="sa-trunc">'+assetHtml(x.odometer?'Odometer / hours: '+x.odometer:'No issues noted')+'</span>';
+    if(st==='Resolved')sub+='<span class="fo-resolved-by">Resolved'+(x.resolvedBy?' by '+assetHtml(x.resolvedBy):'')+(x.resolvedAt?' · '+assetHtml(whTimeAgo(x.resolvedAt)):'')+(x.resolutionNote?' · '+assetHtml(x.resolutionNote):'')+'</span>';
+    var act=mgr?'<td class="m-actions-col">'+(truckOpenStatus(st)?'<button type="button" class="btn-secondary sa-small-btn fo-resolve-btn" aria-label="Mark '+assetHtml(x.truck)+' inspection resolved" title="Mark resolved" onclick="truckOpenResolve(&quot;'+assetHtml(String(x.id))+'&quot;)">Resolve</button>':'')+'</td>':'';
+    return '<tr data-key="'+assetHtml(String(x.id||x.ts||''))+'" class="'+(st==='Out of Service'?'fo-row-oos':st==='Needs Review'?'fo-row-review':'')+'"><td><div class="sa-prod is-sm"><span class="sa-avatar">'+saIcon('truck',20)+'</span><div><strong>'+assetHtml(x.truck)+'</strong>'+sub+'</div></div></td>'
       +'<td><span class="sa-person"><span class="m-avatar">'+assetHtml(String(x.employee||'?').trim().charAt(0).toUpperCase())+'</span>'+assetHtml(x.employee||'—')+'</span></td>'
-      +'<td>'+saChip(n+'/'+total+' checked',n>=total?'success':'warning')+'</td>'
-      +'<td>'+saChip(review?'Needs Review':'Complete',review?'warning':'success')+'</td>'
-      +'<td class="sa-nowrap">'+assetHtml(saShortDate(x.date))+'</td></tr>';
+      +'<td>'+saChip(n+'/'+total+' checked',n>=total?'success':(x.grounded?'error':'warning'))+'</td>'
+      +'<td>'+saChip(st,TRUCK_STATUS_TONE[st]||'primary')+'</td>'
+      +'<td class="sa-nowrap">'+assetHtml(saShortDate(x.date))+'</td>'+act+'</tr>';
   }).join('')+'</tbody></table></div>':'<div class="m-empty"><strong>No inspections found</strong><span>'+(all.length?'Try another search or card.':'Submit the first inspection above.')+'</span></div>';
 }
 
-
-
-
+// Managers and admins close out a flagged inspection. A grounded truck also gets a "back in service" entry in the
+// asset log so it stops showing as Needs Repair.
+function truckOpenResolve(id){
+  if(!assetCanManageAssignments()){alert('Manager access required.');return;}
+  var x=truckRows.filter(function(r){return String(r.id)===String(id);})[0]; if(!x)return;
+  var d=document.getElementById('fo-resolve-dialog');
+  if(!d){d=document.createElement('div');d.id='fo-resolve-dialog';d.className='sa-dialog fo-dialog';d.hidden=true;document.body.appendChild(d);
+    d.addEventListener('click',function(e){if(e.target===d)truckCloseDialog(d);});}
+  d.dataset.id=String(x.id);
+  d.innerHTML='<div class="sa-dialog-card" role="dialog" aria-modal="true" aria-labelledby="fo-resolve-title"><div class="sa-dialog-head"><h5 id="fo-resolve-title">Mark resolved</h5><button type="button" class="m-icon-btn" aria-label="Close" data-fo-close>'+saIcon('x',22)+'</button></div>'
+    +'<div class="sa-dialog-body"><div class="fo-resolve-sum"><strong>'+assetHtml(x.truck)+'</strong> '+saChip(x.status,TRUCK_STATUS_TONE[x.status]||'primary')+'<span>'+assetHtml(x.employee||'')+' · '+assetHtml(saShortDate(x.date))+'</span>'
+    +((x.failedItems||[]).length?'<span class="fo-failed">Not checked: '+assetHtml(x.failedItems.join(', '))+'</span>':'')+(x.notes?'<span>'+assetHtml(x.notes)+'</span>':'')+'</div>'
+    +'<div class="field-row"><label class="field-label" for="fo-resolve-note">What was done? (optional)</label><input class="field-input" id="fo-resolve-note" placeholder="Replaced brake light bulb"></div>'
+    +(x.status==='Out of Service'?'<p class="sa-help">This puts '+assetHtml(x.truck)+' back in service.</p>':'')
+    +'<div class="fo-dialog-actions"><button type="button" class="btn-secondary" data-fo-close>Cancel</button><button type="button" class="btn-primary" id="fo-resolve-ok" onclick="truckResolveInspection()">Mark resolved</button></div></div></div>';
+  d.querySelectorAll('[data-fo-close]').forEach(function(b){b.onclick=function(){truckCloseDialog(d);};});
+  d.hidden=false;document.body.classList.add('sa-dialog-open');
+}
+async function truckResolveInspection(){
+  var d=document.getElementById('fo-resolve-dialog'); if(!d)return;
+  var id=d.dataset.id, x=truckRows.filter(function(r){return String(r.id)===String(id);})[0]; if(!x)return;
+  var note=((document.getElementById('fo-resolve-note')||{}).value||'').trim(), me=fieldMe();
+  try{
+    await HubDB.patch('hub_truck_inspections',id,{status:'Resolved',previousStatus:x.status,resolvedBy:me.username||'',resolvedById:me.uid||'',resolvedAt:Date.now(),resolutionNote:note});
+    if(x.grounded||x.status==='Out of Service'){
+      try{await assetSaveEntry({id:'insp-ok-'+id,type:'Maintenance',status:'Available',backInService:true,tag:truckTag(x.truck),asset:x.truck,category:'Vehicle',condition:'Good',
+        notes:'Back in service'+(note?': '+note:' (inspection issues resolved)'),date:assetToday(),inspectionId:id,ts:Date.now()});}catch(e){console.warn(e);}
+    }
+    if(typeof hh51DashCache!=='undefined')hh51DashCache.inspectionsTs=0;
+    truckCloseDialog(d);
+    pwShowToast('✓ '+x.truck+' inspection resolved','green');
+    await truckLoadInspections();
+    if(typeof employeeDashboardLoad==='function')employeeDashboardLoad();
+  }catch(e){alert('Couldn’t mark it resolved: '+e.message);}
+}
 
 
 

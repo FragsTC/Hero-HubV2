@@ -106,7 +106,8 @@
     window[name] = wrapped;
   }
   var SAVES = ['annPost', 'lbSave', 'hhV18SaveRecognition', 'truckSubmitInspection', 'assetCheckOut', 'assetCheckIn', 'assetAddNew',
-    'empProfileSave', 'adminAddUser', 'submitRequest', 'authSendReset', 'pwSaveStart', 'pwSaveEnd'];
+    'empProfileSave', 'adminAddUser', 'submitRequest', 'authSendReset', 'pwSaveStart', 'pwSaveEnd',
+    'truckResolveInspection', 'foStartSubmit', 'foEndSubmit', 'foQrCheckOut', 'foQrCheckIn', 'foQrReportDamage'];
 
   // ---------- confetti (video idea 3) ----------
   function confetti(fromEl){
