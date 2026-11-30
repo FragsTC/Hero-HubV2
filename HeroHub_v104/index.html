@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- HERO HUB BUILD VERSION: 8.3.1-materialm -->
+  <!-- HERO HUB BUILD VERSION: 8.4.0-materialm -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>Window Hero — Operations Hub</title>
@@ -38,15 +38,15 @@
 <link rel="apple-touch-startup-image" href="/assets/splash-2048x2732.png" media="(device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2)">
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-<script src="js/config.js?v=8.3.1-materialm" ></script>
-<script src="js/hub-db.js?v=8.3.1-materialm" ></script>
-<script src="js/icons.js?v=8.3.1-materialm"></script>
+<script src="js/config.js?v=8.4.0-materialm" ></script>
+<script src="js/hub-db.js?v=8.4.0-materialm" ></script>
+<script src="js/icons.js?v=8.4.0-materialm"></script>
 <!-- Updated preload script version for theme consistency -->
-<script src="js/preload.js?v=8.3.1-materialm" defer></script>
+<script src="js/preload.js?v=8.4.0-materialm" defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="css/materialm.css?v=8.3.1-materialm">
+<link rel="stylesheet" href="css/materialm.css?v=8.4.0-materialm">
 </head>
 <body>
 <script>
@@ -332,75 +332,81 @@ document.addEventListener("DOMContentLoaded",function(){
     <span class="tool-topbar-name">Touch-Up Cost Calculator</span>
   </div>
   <div class="tool-body">
-    <div class="form-section">
-      <div class="section-label">Schedule Impact</div>
-      <div class="field-row">
-        <label class="field-label">Is the tech's day full?</label>
-        <div class="toggle-row" style="margin-bottom:0">
-          <button class="toggle-btn on" id="tu-full-yes" onclick="tuSetFull(true)">Full Day</button>
-          <button class="toggle-btn" id="tu-full-no" onclick="tuSetFull(false)">Partial Day</button>
+    <div class="sb-inv">
+      <h5 class="sb-inv-title">Touch-Up Visit Details</h5>
+      <p class="sb-inv-meta">What a return visit really costs once labor, driving, admin and lost revenue are counted.</p>
+      <div class="sb-inv-form sb-cols-3">
+        <div>
+          <div class="sb-form-head">Schedule Impact</div>
+          <div class="field-row">
+            <label class="field-label">Is the tech's day full?</label>
+            <div class="toggle-row" style="margin-bottom:0">
+              <button class="toggle-btn on" id="tu-full-yes" onclick="tuSetFull(true)">Full Day</button>
+              <button class="toggle-btn" id="tu-full-no" onclick="tuSetFull(false)">Partial Day</button>
+            </div>
+          </div>
+          <div id="tu-rev-wrap" style="display:none">
+            <div class="slider-wrap">
+              <div class="slider-header"><span class="field-label">Revenue/hr displaced</span><span class="slider-val" id="tu-rev-val">$200/hr</span></div>
+              <input type="range" min="100" max="350" step="10" value="200" id="tu-rev" aria-label="Revenue per hour displaced" oninput="tuCalc()">
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="sb-form-head">Visit Details</div>
+          <div class="slider-wrap">
+            <div class="slider-header"><span class="field-label">Total time (drive + work)</span><span class="slider-val" id="tu-time-val">1.5 hrs</span></div>
+            <input type="range" min="0.5" max="4" step="0.5" value="1.5" id="tu-time" aria-label="Total time" oninput="tuCalc()">
+          </div>
+          <div class="slider-wrap">
+            <div class="slider-header"><span class="field-label">Round trip miles</span><span class="slider-val" id="tu-miles-val">18 mi</span></div>
+            <input type="range" min="5" max="80" step="1" value="18" id="tu-miles" aria-label="Round trip miles" oninput="tuCalc()">
+          </div>
+          <div class="slider-wrap">
+            <div class="slider-header"><span class="field-label">Vehicle cost per mile</span><span class="slider-val" id="tu-mpm-val">$0.75/mi</span></div>
+            <input type="range" min="50" max="120" step="5" value="75" id="tu-mpm" aria-label="Vehicle cost per mile" oninput="tuCalc()">
+          </div>
+        </div>
+        <div>
+          <div class="sb-form-head">Labor &amp; Admin</div>
+          <div class="slider-wrap">
+            <div class="slider-header"><span class="field-label">Labor cost rate</span><span class="slider-val" id="tu-labor-val">18%</span></div>
+            <input type="range" min="14" max="30" step="1" value="18" id="tu-labor" aria-label="Labor cost rate" oninput="tuCalc()">
+          </div>
+          <div class="slider-wrap">
+            <div class="slider-header"><span class="field-label">Admin time</span><span class="slider-val" id="tu-admin-val">20 min</span></div>
+            <input type="range" min="5" max="60" step="5" value="20" id="tu-admin" aria-label="Admin time" oninput="tuCalc()">
+          </div>
         </div>
       </div>
-      <div id="tu-rev-wrap" style="display:none">
-        <div class="slider-wrap">
-          <div class="slider-header"><span class="field-label">Revenue/hr displaced</span><span class="slider-val" id="tu-rev-val">$200/hr</span></div>
-          <input type="range" min="100" max="350" step="10" value="200" id="tu-rev" oninput="tuCalc()">
+
+      <div class="sb-inv-summary" id="tu-result">
+        <div class="sb-inv-rec">
+          <div class="sb-form-head">Recommendation</div>
+          <div id="tu-rec">—</div>
+        </div>
+        <div class="sb-inv-sum-col">
+          <div class="sb-sum-row"><span>Labor cost:</span><b id="tu-r-labor">—</b></div>
+          <div class="sb-sum-row"><span>Vehicle cost:</span><b id="tu-r-vehicle">—</b></div>
+          <div class="sb-sum-row"><span>Admin cost:</span><b id="tu-r-admin">—</b></div>
+          <div class="sb-sum-row"><span>Revenue gap:</span><b id="tu-r-gap">—</b></div>
+          <div class="sb-sum-row is-total"><span>Total Touch-Up Cost:</span><b id="tu-total">$0</b></div>
         </div>
       </div>
     </div>
 
-    <div class="form-section">
-      <div class="section-label">Visit Details</div>
-      <div class="slider-wrap">
-        <div class="slider-header"><span class="field-label">Total time (drive + work)</span><span class="slider-val" id="tu-time-val">1.5 hrs</span></div>
-        <input type="range" min="0.5" max="4" step="0.5" value="1.5" id="tu-time" oninput="tuCalc()">
+    <div class="sb-inv">
+      <h5 class="sb-inv-title">Service Type Tracker</h5>
+      <p class="sb-inv-meta">Tap the service each time a touch-up is booked to see where they come from.</p>
+      <div class="sb-tracker-btns">
+        <button class="sb-tonal" onclick="tuTrack('Windows')">Windows</button>
+        <button class="sb-tonal" onclick="tuTrack('Screens')">Screens</button>
+        <button class="sb-tonal" onclick="tuTrack('Gutters')">Gutters</button>
+        <button class="sb-tonal" onclick="tuTrack('Soft Wash')">Soft Wash</button>
+        <button class="sb-btn-error sb-push-end" onclick="tuResetTracker()">Reset Tracker</button>
       </div>
-      <div class="slider-wrap">
-        <div class="slider-header"><span class="field-label">Round trip miles</span><span class="slider-val" id="tu-miles-val">18 mi</span></div>
-        <input type="range" min="5" max="80" step="1" value="18" id="tu-miles" oninput="tuCalc()">
-      </div>
-      <div class="slider-wrap">
-        <div class="slider-header"><span class="field-label">Vehicle cost per mile</span><span class="slider-val" id="tu-mpm-val">$0.75/mi</span></div>
-        <input type="range" min="50" max="120" step="5" value="75" id="tu-mpm" oninput="tuCalc()">
-      </div>
+      <div id="tu-tracker" class="sb-tracker"></div>
     </div>
-
-    <div class="form-section">
-      <div class="section-label">Labor & Admin</div>
-      <div class="slider-wrap">
-        <div class="slider-header"><span class="field-label">Labor cost rate</span><span class="slider-val" id="tu-labor-val">18%</span></div>
-        <input type="range" min="14" max="30" step="1" value="18" id="tu-labor" oninput="tuCalc()">
-      </div>
-      <div class="slider-wrap">
-        <div class="slider-header"><span class="field-label">Admin time</span><span class="slider-val" id="tu-admin-val">20 min</span></div>
-        <input type="range" min="5" max="60" step="5" value="20" id="tu-admin" oninput="tuCalc()">
-      </div>
-    </div>
-
-    <div class="result-card" id="tu-result">
-      <div class="result-label">Total Touch-Up Cost</div>
-      <div class="result-big" id="tu-total">$0</div>
-      <div style="margin-top:14px">
-        <div class="result-row"><span class="result-row-label">Labor cost</span><span class="result-row-val" id="tu-r-labor">—</span></div>
-        <div class="result-row"><span class="result-row-label">Vehicle cost</span><span class="result-row-val" id="tu-r-vehicle">—</span></div>
-        <div class="result-row"><span class="result-row-label">Admin cost</span><span class="result-row-val" id="tu-r-admin">—</span></div>
-        <div class="result-row"><span class="result-row-label">Revenue gap</span><span class="result-row-val" id="tu-r-gap">—</span></div>
-      </div>
-      <div style="margin-top:12px;padding-top:12px">
-        <div class="result-label">Recommendation</div>
-        <div id="tu-rec" style="margin-top:4px">—</div>
-      </div>
-    </div>
-
-    <div class="section-label" style="margin-bottom:8px">Service Type Tracker</div>
-    <div class="toggle-row">
-      <button class="toggle-btn" onclick="tuTrack('Windows')">Windows</button>
-      <button class="toggle-btn" onclick="tuTrack('Screens')">Screens</button>
-      <button class="toggle-btn" onclick="tuTrack('Gutters')">Gutters</button>
-      <button class="toggle-btn" onclick="tuTrack('Soft Wash')">Soft Wash</button>
-    </div>
-    <div id="tu-tracker" style="margin-top:8px;min-height:30px"></div>
-    <button class="btn-secondary" style="width:100%;margin-top:8px" onclick="tuResetTracker()">Reset Tracker</button>
   </div>
 </div>
 
@@ -524,60 +530,65 @@ document.addEventListener("DOMContentLoaded",function(){
     <span class="tool-topbar-name">Pricing Calculator</span>
   </div>
   <div class="tool-body" id="pricing-body">
-    <div class="form-section">
-      <div class="section-label">Customer Info</div>
-      <div class="field-row">
-        <label class="field-label">Customer Name</label>
-        <input class="field-input" type="text" placeholder="John Smith" id="p-name">
-      </div>
-      <div class="field-row">
-        <label class="field-label">Address</label>
-        <input class="field-input" type="text" placeholder="123 Main St, Durham, NC" id="p-address">
-      </div>
-      <div class="row2">
+    <div class="sb-inv">
+      <h5 class="sb-inv-title">Residential Estimate Details</h5>
+      <p class="sb-inv-meta">Enter a quantity for each service; the estimate updates as you type.</p>
+      <div class="sb-inv-form sb-cols-4">
         <div class="field-row">
-          <label class="field-label">Phone Number</label>
+          <label class="field-label" for="p-name">Customer Name</label>
+          <input class="field-input" type="text" placeholder="John Smith" id="p-name">
+        </div>
+        <div class="field-row">
+          <label class="field-label" for="p-address">Address</label>
+          <input class="field-input" type="text" placeholder="123 Main St, Durham, NC" id="p-address">
+        </div>
+        <div class="field-row">
+          <label class="field-label" for="p-phone">Phone Number</label>
           <input class="field-input" type="tel" placeholder="(919) 555-0100" id="p-phone">
         </div>
         <div class="field-row">
-          <label class="field-label">Date</label>
+          <label class="field-label" for="p-date">Date</label>
           <input class="field-input" type="date" id="p-date">
         </div>
       </div>
+
+      <div class="sb-inv-table-wrap">
+        <table class="m-table sb-inv-table" id="p-items">
+          <thead><tr><th>Item Name</th><th>Unit Price</th><th>Units</th><th class="sb-amt">Total Cost</th></tr></thead>
+          <tbody>
+            <tr class="sb-group"><td colspan="4">Window Cleaning</td></tr>
+            <tr><td class="service-name">Interior &amp; Exterior</td><td class="service-price">$15/win</td><td><input type="number" class="qty-input" id="p-intex" min="0" value="0" data-rate="15" aria-label="Interior and exterior windows" oninput="pCalc()"></td><td class="sb-amt" data-line="p-intex">$0.00</td></tr>
+            <tr><td class="service-name">Exterior Only</td><td class="service-price">$9/win</td><td><input type="number" class="qty-input" id="p-ext" min="0" value="0" data-rate="9" aria-label="Exterior only windows" oninput="pCalc()"></td><td class="sb-amt" data-line="p-ext">$0.00</td></tr>
+            <tr><td class="service-name">Skylight</td><td class="service-price">$15 ea</td><td><input type="number" class="qty-input" id="p-sky" min="0" value="0" data-rate="15" aria-label="Skylights" oninput="pCalc()"></td><td class="sb-amt" data-line="p-sky">$0.00</td></tr>
+            <tr><td class="service-name">Storm Window</td><td class="service-price">$85 ea</td><td><input type="number" class="qty-input" id="p-storm" min="0" value="0" data-rate="85" aria-label="Storm windows" oninput="pCalc()"></td><td class="sb-amt" data-line="p-storm">$0.00</td></tr>
+            <tr><td class="service-name">Gridded Windows</td><td class="service-price">$1.75/grid</td><td><input type="number" class="qty-input" id="p-grid" min="0" value="0" data-rate="1.75" aria-label="Grids" oninput="pCalc()"></td><td class="sb-amt" data-line="p-grid">$0.00</td></tr>
+            <tr><td class="service-name">Screen Detailing</td><td class="service-price">$8/screen</td><td><input type="number" class="qty-input" id="p-screen" min="0" value="0" data-rate="8" aria-label="Screens" oninput="pCalc()"></td><td class="sb-amt" data-line="p-screen">$0.00</td></tr>
+            <tr><td class="service-name">Sill Detailing</td><td class="service-price">$8/sill</td><td><input type="number" class="qty-input" id="p-sill" min="0" value="0" data-rate="8" aria-label="Sills" oninput="pCalc()"></td><td class="sb-amt" data-line="p-sill">$0.00</td></tr>
+            <tr><td class="service-name">Solar Panels</td><td class="service-price">$15/panel</td><td><input type="number" class="qty-input" id="p-solar" min="0" value="0" data-rate="15" aria-label="Solar panels" oninput="pCalc()"></td><td class="sb-amt" data-line="p-solar">$0.00</td></tr>
+            <tr><td class="service-name">Screened Porch</td><td class="service-price">$75 flat</td><td><input type="number" class="qty-input" id="p-porch" min="0" value="0" data-rate="75" aria-label="Screened porches" oninput="pCalc()"></td><td class="sb-amt" data-line="p-porch">$0.00</td></tr>
+            <tr class="sb-group"><td colspan="4">Gutter Services</td></tr>
+            <tr><td class="service-name">Gutter Cleaning</td><td class="service-price">$0.07/sqft</td><td><input type="number" class="qty-input" id="p-gutter" min="0" value="0" placeholder="sqft" data-rate="0.07" aria-label="Gutter cleaning square feet" oninput="pCalc()"></td><td class="sb-amt" data-line="p-gutter">$0.00</td></tr>
+            <tr><td class="service-name">Guard Brush-Off</td><td class="service-price">$0.045/sqft</td><td><input type="number" class="qty-input" id="p-guard" min="0" value="0" placeholder="sqft" data-rate="0.045" aria-label="Guard brush-off square feet" oninput="pCalc()"></td><td class="sb-amt" data-line="p-guard">$0.00</td></tr>
+            <tr class="sb-group"><td colspan="4">Exterior Cleaning</td></tr>
+            <tr><td class="service-name">House Washing</td><td class="service-price">$0.15/sqft</td><td><input type="number" class="qty-input" id="p-hw" min="0" value="0" placeholder="sqft" data-rate="0.15" aria-label="House washing square feet" oninput="pCalc()"></td><td class="sb-amt" data-line="p-hw">$0.00</td></tr>
+            <tr><td class="service-name">Pressure Washing</td><td class="service-price">$0.19/sqft</td><td><input type="number" class="qty-input" id="p-pw" min="0" value="0" placeholder="sqft" data-rate="0.19" aria-label="Pressure washing square feet" oninput="pCalc()"></td><td class="sb-amt" data-line="p-pw">$0.00</td></tr>
+            <tr><td class="service-name">Roof Washing</td><td class="service-price">$0.50/sqft</td><td><input type="number" class="qty-input" id="p-roof" min="0" value="0" placeholder="sqft" data-rate="0.50" aria-label="Roof washing square feet" oninput="pCalc()"></td><td class="sb-amt" data-line="p-roof">$0.00</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="sb-inv-summary">
+        <div class="sb-inv-sum-col">
+          <div class="sb-sum-row"><span>Line Items:</span><b id="p-lines">0</b></div>
+          <div class="sb-sum-row"><span>Sub Total:</span><b id="p-subtotal">$0.00</b></div>
+          <div class="sb-sum-row is-total"><span>Estimate Total:</span><b id="p-total">$0</b></div>
+        </div>
+      </div>
+      <div class="sb-inv-actions">
+        <button class="btn-primary" onclick="window.print()">Print Estimate</button>
+        <button class="sb-btn-error" onclick="pReset();sbPricingLines()">Reset</button>
+      </div>
     </div>
-
-    <div class="service-section">
-      <div class="service-section-hdr">Window Cleaning</div>
-      <div class="service-item"><span class="service-name">Interior & Exterior</span><span class="service-price">$15/win</span><input type="number" class="qty-input" id="p-intex" min="0" value="0" oninput="pCalc()"></div>
-      <div class="service-item"><span class="service-name">Exterior Only</span><span class="service-price">$9/win</span><input type="number" class="qty-input" id="p-ext" min="0" value="0" oninput="pCalc()"></div>
-      <div class="service-item"><span class="service-name">Skylight</span><span class="service-price">$15 ea</span><input type="number" class="qty-input" id="p-sky" min="0" value="0" oninput="pCalc()"></div>
-      <div class="service-item"><span class="service-name">Storm Window</span><span class="service-price">$85 ea</span><input type="number" class="qty-input" id="p-storm" min="0" value="0" oninput="pCalc()"></div>
-      <div class="service-item"><span class="service-name">Gridded Windows</span><span class="service-price">$1.75/grid</span><input type="number" class="qty-input" id="p-grid" min="0" value="0" oninput="pCalc()"></div>
-      <div class="service-item"><span class="service-name">Screen Detailing</span><span class="service-price">$8/screen</span><input type="number" class="qty-input" id="p-screen" min="0" value="0" oninput="pCalc()"></div>
-      <div class="service-item"><span class="service-name">Sill Detailing</span><span class="service-price">$8/sill</span><input type="number" class="qty-input" id="p-sill" min="0" value="0" oninput="pCalc()"></div>
-      <div class="service-item"><span class="service-name">Solar Panels</span><span class="service-price">$15/panel</span><input type="number" class="qty-input" id="p-solar" min="0" value="0" oninput="pCalc()"></div>
-      <div class="service-item"><span class="service-name">Screened Porch</span><span class="service-price">$75 flat</span><input type="number" class="qty-input" id="p-porch" min="0" value="0" oninput="pCalc()"></div>
-    </div>
-
-    <div class="service-section" style="margin-top:10px">
-      <div class="service-section-hdr">Gutter Services</div>
-      <div class="service-item"><span class="service-name">Gutter Cleaning</span><span class="service-price">$0.07/sqft</span><input type="number" class="qty-input" id="p-gutter" min="0" value="0" placeholder="sqft" oninput="pCalc()"></div>
-      <div class="service-item"><span class="service-name">Guard Brush-Off</span><span class="service-price">$0.045/sqft</span><input type="number" class="qty-input" id="p-guard" min="0" value="0" placeholder="sqft" oninput="pCalc()"></div>
-    </div>
-
-    <div class="service-section" style="margin-top:10px">
-      <div class="service-section-hdr">Exterior Cleaning</div>
-      <div class="service-item"><span class="service-name">House Washing</span><span class="service-price">$0.15/sqft</span><input type="number" class="qty-input" id="p-hw" min="0" value="0" placeholder="sqft" oninput="pCalc()"></div>
-      <div class="service-item"><span class="service-name">Pressure Washing</span><span class="service-price">$0.19/sqft</span><input type="number" class="qty-input" id="p-pw" min="0" value="0" placeholder="sqft" oninput="pCalc()"></div>
-      <div class="service-item"><span class="service-name">Roof Washing</span><span class="service-price">$0.50/sqft</span><input type="number" class="qty-input" id="p-roof" min="0" value="0" placeholder="sqft" oninput="pCalc()"></div>
-    </div>
-
-    <div style="height:80px"></div>
-  </div>
-
-  <div class="pricing-total-bar">
-    <div><div class="total-label">Estimate Total</div><div class="total-amount" id="p-total">$0</div></div>
-    <button class="btn-secondary" onclick="pReset()">Reset</button>
   </div>
 </div>
 
@@ -591,7 +602,30 @@ document.addEventListener("DOMContentLoaded",function(){
     <span class="tool-topbar-name">Hero Club Sales Tool</span>
   </div>
   <div id="hc-inner">
-<div class="main">
+  <!-- Profile banner + tabs, after the template's User Profile page (ProfileBanner.vue) -->
+  <div class="sb-hc-banner">
+    <div class="sb-hc-cover" aria-hidden="true"></div>
+    <div class="sb-hc-banner-row">
+      <div class="sb-hc-stats">
+        <div><span class="sb-hc-stat-ic m-ui-icon" data-icon="medal" data-size="20"></span><b>3</b><span>Plan tiers</span></div>
+        <div><span class="sb-hc-stat-ic m-ui-icon" data-icon="check-circle" data-size="20"></span><b>Up to 22%</b><span>Plan savings</span></div>
+        <div><span class="sb-hc-stat-ic m-ui-icon" data-icon="star" data-size="20"></span><b id="hc-shout-count">—</b><span>Shout outs</span></div>
+      </div>
+      <div class="sb-hc-id">
+        <div class="sb-hc-avatar"><span class="m-ui-icon" data-icon="trophy" data-size="44"></span></div>
+        <h5>Hero Club</h5>
+        <span>Membership plans and team recognition</span>
+      </div>
+      <div class="sb-hc-actions">
+        <button class="btn-primary" onclick="sbHcTab('rec')">Send a Shout Out</button>
+      </div>
+    </div>
+    <div class="sb-hc-tabs" role="tablist" aria-label="Hero Club">
+      <button class="sb-hc-tab on" id="hc-tab-plans-btn" role="tab" aria-selected="true" onclick="sbHcTab('plans')"><span class="m-ui-icon" data-icon="calculator" data-size="18"></span>Sales Tool</button>
+      <button class="sb-hc-tab" id="hc-tab-rec-btn" role="tab" aria-selected="false" onclick="sbHcTab('rec')"><span class="m-ui-icon" data-icon="users" data-size="18"></span>Recognition</button>
+    </div>
+  </div>
+<div class="main" id="hc-tab-plans">
 
   <!-- STEP 1: Home Size -->
   <div id="step1">
@@ -743,25 +777,34 @@ document.addEventListener("DOMContentLoaded",function(){
       <button class="btn-secondary" onclick="startOver()">Start Over</button>
     </div>
 
-    <div class="hh-v18-recognition-panel">
-      <div class="hh-v18-panel-head">
-        <div>
-          <div class="step-label">Team Culture</div>
-          <div class="step-title">Hero Recognition</div>
-        </div>
-        <button class="btn-secondary" onclick="hhV18LoadRecognition(true)">Refresh</button>
-      </div>
-      <div class="hh-v18-recognition-form">
-        <input class="field-input" id="hh-rec-to" type="text" placeholder="Recognize teammate">
-        <input class="field-input" id="hh-rec-reason" type="text" placeholder="What did they do?">
-        <button class="btn-primary" onclick="hhV18SaveRecognition()">Send Shout Out</button>
-      </div>
-      <div id="hh-rec-list" class="hh-v18-recognition-list"></div>
-    </div>
+
   </div>
 
 </div>
 
+  <!-- Recognition, after the profile's Introduction card (left) and AddPost + post listing (right) -->
+  <div id="hc-tab-rec" class="sb-hc-rec" style="display:none">
+    <div class="sb-hc-intro">
+      <h4>Hero Recognition</h4>
+      <p>Call out a teammate who helped out, led a crew, worked safely or looked after a customer. Shout outs show here and on the dashboard.</p>
+      <div class="sb-hc-intro-row"><span class="m-ui-icon" data-icon="users" data-size="20"></span><span>Anyone on the team can post</span></div>
+      <div class="sb-hc-intro-row"><span class="m-ui-icon" data-icon="star" data-size="20"></span><span>Newest eight shout outs are listed</span></div>
+      <div class="sb-hc-intro-row"><span class="m-ui-icon" data-icon="refresh" data-size="20"></span><button class="sb-link" onclick="hhV18LoadRecognition(true)">Refresh the feed</button></div>
+    </div>
+    <div class="sb-hc-feed">
+      <div class="sb-hc-compose">
+        <div class="row2">
+          <div class="field-row"><label class="field-label" for="hh-rec-to">Teammate</label><input class="field-input" id="hh-rec-to" type="text" placeholder="Recognize teammate"></div>
+          <div class="field-row"><label class="field-label" for="hh-rec-reason">What did they do?</label><input class="field-input" id="hh-rec-reason" type="text" placeholder="What did they do?"></div>
+        </div>
+        <div class="sb-hc-compose-actions">
+          <span class="sb-hc-compose-hint"><span class="sb-hc-dot m-ui-icon" data-icon="star" data-size="16"></span>Shout out</span>
+          <button class="btn-primary" onclick="hhV18SaveRecognition()">Send Shout Out</button>
+        </div>
+      </div>
+      <div id="hh-rec-list" class="sb-hc-posts"></div>
+    </div>
+  </div>
   </div>
 </div>
 
@@ -1126,78 +1169,66 @@ document.addEventListener("DOMContentLoaded",function(){
     <span class="tool-topbar-name">Commercial Quote Builder</span>
   </div>
   <div class="tool-body">
-    <div class="form-section">
-      <div class="section-label">Property Details</div>
-      <div class="row2">
+    <div class="sb-inv">
+      <h5 class="sb-inv-title">Commercial Quote Details</h5>
+      <p class="sb-inv-meta">Property size, glass coverage and services set the estimated quote below.</p>
+      <div class="sb-inv-form sb-cols-4">
         <div class="field-row">
-          <label class="field-label">Property Name</label>
+          <label class="field-label" for="c-prop">Property Name</label>
           <input class="field-input" type="text" placeholder="Tri Properties" id="c-prop">
         </div>
         <div class="field-row">
-          <label class="field-label">Contact Name</label>
+          <label class="field-label" for="c-contact">Contact Name</label>
           <input class="field-input" type="text" placeholder="Blair Pessetto" id="c-contact">
         </div>
-      </div>
-      <div class="row2">
         <div class="field-row">
-          <label class="field-label">Building Floors</label>
+          <label class="field-label" for="c-floors">Building Floors</label>
           <input class="field-input" type="number" min="1" max="50" value="3" id="c-floors" oninput="cCalc()">
         </div>
         <div class="field-row">
-          <label class="field-label">Building Sqft (footprint)</label>
+          <label class="field-label" for="c-sqft">Building Sqft (footprint)</label>
           <input class="field-input" type="number" min="500" value="5000" placeholder="5000" id="c-sqft" oninput="cCalc()">
         </div>
       </div>
-    </div>
 
-    <div class="form-section">
-      <div class="section-label">Glass Coverage</div>
-      <div class="slider-wrap">
-        <div class="slider-header"><span class="field-label">Facade glass %</span><span class="slider-val" id="c-glass-val">40%</span></div>
-        <input type="range" min="5" max="100" step="5" value="40" id="c-glass" oninput="cCalc()">
-        <div class="glass-preview"><div class="glass-fill" id="c-glass-fill" style="width:40%"></div></div>
-        <div class="glass-label" id="c-glass-label">Typical Office</div>
-      </div>
-    </div>
-
-    <div class="form-section">
-      <div class="section-label">Services</div>
-      <div class="field-row">
-        <label class="field-label">Service Type</label>
-        <select class="field-input" id="c-svc" onchange="cCalc()">
-          <option value="ext">Exterior Only</option>
-          <option value="intex" selected>Interior + Exterior</option>
-          <option value="annual">Annual Program (2×/yr)</option>
-        </select>
-      </div>
-      <div class="field-row">
-        <label class="field-label">Add-ons</label>
-        <div style="display:flex;flex-direction:column;gap:8px;margin-top:4px">
-          <label style="display:flex;align-items:center;gap:8px">
-            <input type="checkbox" id="c-screen" onchange="cCalc()"> Screen cleaning (+$2/screen est.)
-          </label>
-          <label style="display:flex;align-items:center;gap:8px">
-            <input type="checkbox" id="c-pressure" onchange="cCalc()"> Entry pressure wash (+$0.19/sqft)
-          </label>
-          <label style="display:flex;align-items:center;gap:8px">
-            <input type="checkbox" id="c-tracking" onchange="cCalc()"> Frequency discount (2+ visits/yr, −10%)
-          </label>
+      <div class="sb-inv-form sb-cols-2">
+        <div class="slider-wrap">
+          <div class="slider-header"><span class="field-label">Facade glass %</span><span class="slider-val" id="c-glass-val">40%</span></div>
+          <input type="range" min="5" max="100" step="5" value="40" id="c-glass" aria-label="Facade glass percent" oninput="cCalc()">
+          <div class="glass-preview"><div class="glass-fill" id="c-glass-fill" style="width:40%"></div></div>
+          <div class="glass-label" id="c-glass-label">Typical Office</div>
+        </div>
+        <div>
+          <div class="field-row">
+            <label class="field-label" for="c-svc">Service Type</label>
+            <select class="field-input" id="c-svc" onchange="cCalc()">
+              <option value="ext">Exterior Only</option>
+              <option value="intex" selected>Interior + Exterior</option>
+              <option value="annual">Annual Program (2×/yr)</option>
+            </select>
+          </div>
+          <div class="field-label">Add-ons</div>
+          <div class="sb-checks">
+            <label><input type="checkbox" id="c-screen" onchange="cCalc()"> Screen cleaning (+$2/screen est.)</label>
+            <label><input type="checkbox" id="c-pressure" onchange="cCalc()"> Entry pressure wash (+$0.19/sqft)</label>
+            <label><input type="checkbox" id="c-tracking" onchange="cCalc()"> Frequency discount (2+ visits/yr, −10%)</label>
+          </div>
         </div>
       </div>
-    </div>
 
-    <div class="result-card">
-      <div class="result-label">Estimated Quote</div>
-      <div class="result-big" id="c-total">$0</div>
-      <div style="margin-top:14px">
-        <div class="result-row"><span class="result-row-label">Est. windows</span><span class="result-row-val" id="c-r-wins">—</span></div>
-        <div class="result-row"><span class="result-row-label">Window cleaning</span><span class="result-row-val" id="c-r-win">—</span></div>
-        <div class="result-row"><span class="result-row-label">Add-ons</span><span class="result-row-val" id="c-r-add">—</span></div>
-        <div class="result-row" id="c-r-disc-row" style="display:none"><span class="result-row-label">Frequency discount</span><span class="result-row-val" id="c-r-disc">—</span></div>
+      <div class="sb-inv-summary">
+        <div class="sb-inv-sum-col">
+          <div class="sb-sum-row"><span>Est. windows:</span><b id="c-r-wins">—</b></div>
+          <div class="sb-sum-row"><span>Window cleaning:</span><b id="c-r-win">—</b></div>
+          <div class="sb-sum-row"><span>Add-ons:</span><b id="c-r-add">—</b></div>
+          <div class="sb-sum-row" id="c-r-disc-row" style="display:none"><span>Frequency discount:</span><b id="c-r-disc">—</b></div>
+          <div class="sb-sum-row is-total"><span>Estimated Quote:</span><b id="c-total">$0</b></div>
+        </div>
+      </div>
+      <div class="sb-inv-actions">
+        <button class="sb-btn-error" onclick="cReset()">Reset Quote</button>
       </div>
     </div>
-
-    <button class="btn-primary" onclick="cReset()">Reset Quote</button>
   </div>
 </div>
 
@@ -1385,7 +1416,7 @@ document.addEventListener("DOMContentLoaded",function(){
 </div>
 
 <!-- Updated version identifier on app.js to ensure fresh load after theme background fixes -->
-<script src="js/app.js?v=8.3.1-materialm" defer></script>
+<script src="js/app.js?v=8.4.0-materialm" defer></script>
 
 
 <!-- ADMIN PANEL -->
@@ -1440,47 +1471,62 @@ document.addEventListener("DOMContentLoaded",function(){
     </div>
 
 
-    <!-- Users -->
-    <div class="form-section">
-      <div class="section-label">Users</div>
-      <div id="admin-user-list" style="margin-bottom:12px"></div>
+    <!-- Users, after the template's Crud Table (tables/datatables/Crudtable.vue) -->
+    <div class="sb-crud">
+      <h5 class="sb-crud-title">Users</h5>
+      <div class="sb-crud-table">
+        <div class="sb-crud-toolbar">
+          <span class="sb-crud-toolbar-title">Staff</span>
+          <span class="sb-crud-divider" aria-hidden="true"></span>
+          <input class="field-input sb-crud-search" id="admin-user-search" type="search" placeholder="Search users" aria-label="Search users" oninput="sbAdminFilter()">
+          <button class="btn-primary sb-crud-add" onclick="sbAdminDialog(true)">Add User</button>
+        </div>
+        <div id="admin-user-list"></div>
+      </div>
     </div>
 
-    <!-- Add user manually -->
-    <div class="form-section">
-      <div class="section-label">Add User Manually</div>
-      <div class="row2" style="margin-bottom:10px">
-        <div class="field-row">
-          <label class="field-label">Full Name <span>*</span></label>
-          <input class="field-input" id="admin-new-user" autocomplete="name" placeholder="Employee full name">
+    <!-- Add user dialog (v-dialog, primary title bar) -->
+    <div id="admin-add-dialog" class="sb-dialog" style="display:none" onclick="if(event.target===this)sbAdminDialog(false)">
+      <div class="sb-dialog-card" role="dialog" aria-modal="true" aria-labelledby="admin-add-title">
+        <div class="sb-dialog-head"><span id="admin-add-title">Add User</span></div>
+        <div class="sb-dialog-body">
+          <div class="row2">
+            <div class="field-row">
+              <label class="field-label" for="admin-new-user">Full Name <span>*</span></label>
+              <input class="field-input" id="admin-new-user" autocomplete="name" placeholder="Employee full name">
+            </div>
+            <div class="field-row">
+              <label class="field-label" for="admin-new-email">Email <span>*</span></label>
+              <input class="field-input" id="admin-new-email" type="email" autocomplete="email" placeholder="employee@windowhero.com">
+            </div>
+          </div>
+          <div class="row2">
+            <div class="field-row">
+              <label class="field-label" for="admin-new-role">Role <span>*</span></label>
+              <select class="field-input" id="admin-new-role" onchange="adminApplyRolePreset()">
+                <option value="field">Field Tech</option>
+                <option value="sales">Sales</option>
+                <option value="manager">Manager</option>
+                <option value="admin">Admin</option>
+              </select>
+            </div>
+            <div class="field-row">
+              <label class="field-label" for="admin-new-pass">Temp Password <span>*</span></label>
+              <input class="field-input" id="admin-new-pass" type="text" autocomplete="new-password" placeholder="At least 8 characters">
+            </div>
+          </div>
+          <p class="sb-dialog-note">Their role decides what they see. They sign in with this email and temporary password, then choose their own with “Forgot password?”.</p>
+          <div id="admin-new-msg" role="status" class="sb-dialog-msg"></div>
         </div>
-        <div class="field-row">
-          <label class="field-label">Email <span>*</span></label>
-          <input class="field-input" id="admin-new-email" type="email" autocomplete="email" placeholder="employee@windowhero.com">
+        <div class="sb-dialog-actions">
+          <button class="sb-btn-error" onclick="sbAdminDialog(false)">Cancel</button>
+          <button class="btn-primary" onclick="adminAddUser()">Create User</button>
         </div>
       </div>
-      <div class="row2" style="margin-bottom:10px">
-        <div class="field-row">
-          <label class="field-label">Role <span>*</span></label>
-          <select class="field-input" id="admin-new-role" onchange="adminApplyRolePreset()">
-            <option value="field">Field Tech</option>
-            <option value="sales">Sales</option>
-            <option value="manager">Manager</option>
-            <option value="admin">Admin</option>
-          </select>
-        </div>
-        <div class="field-row">
-          <label class="field-label">Temp Password <span>*</span></label>
-          <input class="field-input" id="admin-new-pass" type="text" autocomplete="new-password" placeholder="At least 8 characters">
-        </div>
-      </div>
-      <div style="margin-bottom:10px">Their role decides what they see. They sign in with this email and temporary password, then choose their own with “Forgot password?”.</div>
-      <div id="admin-new-msg" role="status" style="margin-bottom:10px;min-height:16px"></div>
-      <button class="btn-primary" onclick="adminAddUser()">Create User</button>
     </div>
   </div>
 </div>
-<script src="js/auth.js?v=8.3.1-materialm" defer></script>
+<script src="js/auth.js?v=8.4.0-materialm" defer></script>
 
 <!-- ═══════════════════════════════════════════════════ -->
 <!-- TOOL: TIME OFF REQUESTS -->
@@ -1615,9 +1661,9 @@ document.addEventListener("DOMContentLoaded",function(){
 
 <div class="toast" id="toast"></div>
 
-<script type="module" src="js/timeoff.js?v=8.3.1-materialm"></script>
-<script src="js/ui.js?v=8.3.1-materialm" defer></script>
-<script src="js/layout.js?v=8.3.1-materialm" defer></script>
+<script type="module" src="js/timeoff.js?v=8.4.0-materialm"></script>
+<script src="js/ui.js?v=8.4.0-materialm" defer></script>
+<script src="js/layout.js?v=8.4.0-materialm" defer></script>
 
     </div>
   </div>
@@ -1700,47 +1746,53 @@ document.addEventListener("DOMContentLoaded",function(){
   <div class="tool-topbar">
     <button class="back-btn" onclick="goHome()"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></button>
     <span class="tool-topbar-name">Leaderboard</span>
-    <button class="btn-primary m-topbar-action" onclick="lbAddEntry()">+ Log entry</button>
   </div>
   <div class="tool-body">
-    <!-- Period tabs -->
-    <div class="toggle-row" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:14px">
-      <button class="toggle-btn on" id="lb-tab-week-btn" onclick="lbTab('week')">This Week</button>
-      <button class="toggle-btn" id="lb-tab-month-btn" onclick="lbTab('month')">This Month</button>
-      <button class="toggle-btn" id="lb-tab-all-btn" onclick="lbTab('all')">All Time</button>
+    <!-- Period and category tabs, after the template's v-tabs -->
+    <div class="sb-lb-bar">
+      <div class="sb-tabs" role="tablist" aria-label="Period">
+        <button class="sb-tab on" id="lb-tab-week-btn" role="tab" onclick="lbTab('week')">This Week</button>
+        <button class="sb-tab" id="lb-tab-month-btn" role="tab" onclick="lbTab('month')">This Month</button>
+        <button class="sb-tab" id="lb-tab-all-btn" role="tab" onclick="lbTab('all')">All Time</button>
+      </div>
+      <button class="btn-primary sb-lb-add" onclick="lbAddEntry()">+ Log entry</button>
     </div>
-    <!-- Log entry form (hidden by default, shown above board) -->
-    <div id="lb-log-form" style="display:none;margin-bottom:14px">
-      <div class="form-section">
-        <div class="section-label">Log Activity</div>
-        <div class="row2">
-          <div class="field-row">
-            <label class="field-label">Employee</label>
-            <select class="field-input" id="lb-emp">
-              <option value="">Select...</option>
-            </select>
+    <!-- Log entry dialog (opened and closed by lbAddEntry / lbSave through its display style) -->
+    <div id="lb-log-form" class="sb-dialog" style="display:none" onclick="if(event.target===this)this.style.display='none'">
+      <div class="sb-dialog-card" role="dialog" aria-modal="true" aria-labelledby="lb-log-title">
+        <div class="sb-dialog-head"><span id="lb-log-title">Log Activity</span></div>
+        <div class="sb-dialog-body">
+          <div class="row2">
+            <div class="field-row">
+              <label class="field-label" for="lb-emp">Employee</label>
+              <select class="field-input" id="lb-emp">
+                <option value="">Select...</option>
+              </select>
+            </div>
+            <div class="field-row">
+              <label class="field-label" for="lb-cat">Category</label>
+              <select class="field-input" id="lb-cat">
+                <option value="jobs">Jobs Completed</option>
+                <option value="revenue">Revenue ($)</option>
+                <option value="5star">5-Star Reviews</option>
+                <option value="upsells">Upsells</option>
+              </select>
+            </div>
           </div>
-          <div class="field-row">
-            <label class="field-label">Category</label>
-            <select class="field-input" id="lb-cat">
-              <option value="jobs">Jobs Completed</option>
-              <option value="revenue">Revenue ($)</option>
-              <option value="5star">5-Star Reviews</option>
-              <option value="upsells">Upsells</option>
-            </select>
+          <div class="row2">
+            <div class="field-row">
+              <label class="field-label" for="lb-value">Value</label>
+              <input class="field-input" type="number" id="lb-value" placeholder="e.g. 3 jobs or 850 revenue">
+            </div>
+            <div class="field-row">
+              <label class="field-label" for="lb-date">Date</label>
+              <input class="field-input" type="date" id="lb-date">
+            </div>
           </div>
         </div>
-        <div class="field-row">
-          <label class="field-label">Value</label>
-          <input class="field-input" type="number" id="lb-value" placeholder="e.g. 3 jobs or 850 revenue">
-        </div>
-        <div class="field-row">
-          <label class="field-label">Date</label>
-          <input class="field-input" type="date" id="lb-date">
-        </div>
-        <div style="display:flex;gap:8px">
-          <button class="btn-primary" style="flex:1" onclick="lbSave()">Save Entry</button>
-          <button class="btn-secondary" onclick="document.getElementById('lb-log-form').style.display='none'">Cancel</button>
+        <div class="sb-dialog-actions">
+          <button class="sb-btn-error" onclick="document.getElementById('lb-log-form').style.display='none'">Cancel</button>
+          <button class="btn-primary" onclick="lbSave()">Save Entry</button>
         </div>
       </div>
     </div>
@@ -1812,14 +1864,14 @@ document.addEventListener("DOMContentLoaded",function(){
 
 
 <script>
-window.HERO_HUB_VERSION = '8.3.1-materialm';
+window.HERO_HUB_VERSION = '8.4.0-materialm';
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function(){
     var versionKey = 'heroHubActiveVersion';
     var currentVersion = window.HERO_HUB_VERSION;
     var previousVersion = localStorage.getItem(versionKey);
 
-    navigator.serviceWorker.register('/service-worker.js?v=8.3.1-materialm', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('/service-worker.js?v=8.4.0-materialm', { updateViaCache: 'none' })
       .then(function(reg){
         if (reg && typeof reg.update === 'function') { reg.update().catch(function(){}); }
         if (previousVersion && previousVersion !== currentVersion && navigator.serviceWorker.controller) {
