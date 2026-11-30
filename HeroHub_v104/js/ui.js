@@ -66,8 +66,8 @@
     if(!toastWrap){ toastWrap = document.createElement('div'); toastWrap.className = 'm-toast-wrap'; toastWrap.setAttribute('role', 'status'); toastWrap.setAttribute('aria-live', 'polite'); document.body.appendChild(toastWrap); }
     var ok = kind !== 'error';
     if(!ok) complained++;
-    var t = document.createElement('div'); t.className = 'm-toast';
-    t.innerHTML = '<span class="m-chip ' + (ok ? 'is-success' : 'is-error') + '">' + icon(ok ? 'check' : 'alert-triangle', 16) + '</span><span>' + esc(String(msg).replace(/^✓\s*/, '')) + '</span>';
+    var t = document.createElement('div'); t.className = 'm-toast' + (ok ? '' : ' is-error');
+    t.innerHTML = '<span class="m-chip ' + (ok ? 'is-success' : 'is-error') + '">' + icon(ok ? 'check' : 'alert-triangle', 22) + '</span><span>' + esc(String(msg).replace(/^✓\s*/, '')) + '</span>';
     toastWrap.appendChild(t);
     setTimeout(function(){ t.classList.add('is-leaving'); setTimeout(function(){ t.remove(); }, 260); }, 2800);
   }
