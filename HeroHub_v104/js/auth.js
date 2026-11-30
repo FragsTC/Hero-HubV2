@@ -183,7 +183,8 @@ async function authSendReset(){
     msg.textContent = 'If that email has a Hero Hub login, a reset link is on its way. Open it on this device.';
   }catch(e){
     msg.style.color = 'var(--red)';
-    msg.textContent = hhFriendlyAuthError(e);
+    var f = hhFriendlyAuthError(e);
+    msg.textContent = /^Sign-in failed/.test(f) ? 'Couldn’t send the reset email. Check the address, or ask an admin to send one.' : f;
   }
   btn.disabled = false; btn.textContent = 'Email Me a Reset Link';
 }

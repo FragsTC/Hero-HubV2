@@ -214,6 +214,7 @@ function pwSaveStart(){
   var date=document.getElementById('pw-start-date').value||new Date().toISOString().split('T')[0];
   var notes=document.getElementById('pw-start-notes').value.trim();
   if(!truck||!emp||isNaN(start)){alert('Please fill in Truck, Employee, and Starting Hours.');return;}
+  if(start<0){alert('Starting hours can\'t be negative. Check the engine hour meter.');return;}
   var btn=document.getElementById('pw-start-btn');
   btn.textContent='Saving…';btn.disabled=true;
   var entryId=Date.now()+'-'+Math.random().toString(36).slice(2);
@@ -232,6 +233,9 @@ function pwSaveEnd(){
   var date=document.getElementById('pw-end-date').value||new Date().toISOString().split('T')[0];
   var notes=document.getElementById('pw-end-notes').value.trim();
   if(!truck||!emp||isNaN(end)){alert('Please fill in Truck, Employee, and Ending Hours.');return;}
+  if(end<0){alert('Ending hours can\'t be negative. Check the engine hour meter.');return;}
+  var lastStart=(pwEntriesCache||[]).filter(function(p){return p.type==='Start'&&p.truck===truck&&p.date===date;}).sort(function(a,b){return b.ts-a.ts;})[0];
+  if(lastStart&&end<parseFloat(lastStart.start)){alert('Ending hours ('+end+') are lower than this truck\'s starting hours today ('+lastStart.start+'). Check the reading.');return;}
   var btn=document.getElementById('pw-end-btn');
   btn.textContent='Saving…';btn.disabled=true;
   var entryId=Date.now()+'-'+Math.random().toString(36).slice(2);
@@ -254,15 +258,18 @@ async function pwRender(){
     pwRenderList();
   }catch(e){el.innerHTML='<div class="m-error-text">Error loading entries.</div>';}
 }
-// Hours used = End reading minus Start reading for the same truck and day.
+// Hours used per truck and day: each End reading is paired with the Start before it, so two shifts on one day add
+// up, and a mistaken reading (lower than its Start) is skipped instead of wiping the day.
 function pwUsedMap(entries){
-  var days={};
+  var open={}, used={};
   entries.slice().sort(function(a,b){return a.ts-b.ts;}).forEach(function(p){
-    var k=(p.truck||'')+'|'+(p.date||''); days[k]=days[k]||{};
-    if(p.type==='Start'&&p.start!=null)days[k].start=parseFloat(p.start);
-    if(p.type==='End'&&p.end!=null)days[k].end=parseFloat(p.end);
+    var k=(p.truck||'')+'|'+(p.date||'');
+    if(p.type==='Start'&&p.start!=null&&isFinite(parseFloat(p.start)))open[k]=parseFloat(p.start);
+    if(p.type==='End'&&p.end!=null&&open[k]!=null){
+      var e=parseFloat(p.end);
+      if(isFinite(e)&&e>=open[k]){used[k]=(used[k]||0)+(e-open[k]);delete open[k];}
+    }
   });
-  var used={}; Object.keys(days).forEach(function(k){var d=days[k];if(d.start!=null&&d.end!=null&&d.end>=d.start)used[k]=d.end-d.start;});
   return used;
 }
 function pwSetFilter(f){pwFilter=f;pwRenderList();}

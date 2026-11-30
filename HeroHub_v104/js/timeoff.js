@@ -23,6 +23,7 @@ function afterRequestsChanged() {
   setSyncStatus(true);
   renderBothCalendars();
   renderMyRequests();
+  if (typeof renderPtoBalances === "function") renderPtoBalances();
   if (document.getElementById("view-manager").classList.contains("active")) renderManagerView();
   if (typeof window.employeeDashboardLoad === "function") window.employeeDashboardLoad();
   if (typeof window.hh54RenderManagerCommandCenter === "function") window.hh54RenderManagerCommandCenter();

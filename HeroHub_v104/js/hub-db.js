@@ -121,7 +121,7 @@
     var res = null;
     try{ res = await client.auth.signOut(); }catch(e){ res = { error: e }; }
     if(res && res.error){ try{ await client.auth.signOut({ scope: 'local' }); }catch(e){} }
-    try{ localStorage.removeItem('hero-hub-auth'); }catch(e){}
+    try{ localStorage.removeItem('hero-hub-auth'); localStorage.removeItem('wh-employee-profiles'); }catch(e){}
   }
 
   async function sendPasswordReset(email){
