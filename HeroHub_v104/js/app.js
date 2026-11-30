@@ -2147,15 +2147,38 @@ function hh23UpdateWeatherSnapshot(){
   hh23DashSet('hh-v23-weather-title',sum.length>32?sum.slice(0,32)+'…':sum);
 }
 
-function hh36WeatherIcon(code){
+function hh36WeatherIconName(code){
   code=Number(code);
-  if(code===0)return '☀';
-  if(code===1||code===2)return '🌤';
-  if(code===3||code===45||code===48)return '☁';
-  if((code>=51&&code<=67)||(code>=80&&code<=82))return '🌧';
-  if(code>=71&&code<=77)return '❄';
-  if(code>=95)return '⛈';
-  return '☁';
+  if(code===0)return 'w-clear';
+  if(code===1||code===2)return 'w-partly';
+  if(code===45||code===48)return 'w-fog';
+  if((code>=51&&code<=67)||(code>=80&&code<=82))return 'w-rain';
+  if((code>=71&&code<=77)||code===85||code===86)return 'w-snow';
+  if(code>=95)return 'w-storm';
+  return 'w-cloud';
+}
+// Weather icons are Solar SVGs (js/icons.js); returns markup, not text.
+function hh36WeatherIcon(code,size){
+  return (typeof window.hhIcon==='function')?window.hhIcon(hh36WeatherIconName(code),size||22):'';
+}
+// Clear or partly cloudy hours after dark show the moon instead of the sun.
+function hh36HourIcon(code,iso){
+  var h=new Date(iso).getHours(), n=Number(code);
+  if(window.hhIcon&&(h>=19||h<6)&&(n===0||n===1||n===2))return window.hhIcon('moon',20);
+  return hh36WeatherIcon(code,20);
+}
+function hh36Condition(code){
+  code=Number(code);
+  if(!isFinite(code))return 'Forecast';
+  if(code===0)return 'Clear';
+  if(code<=2)return 'Partly cloudy';
+  if(code===3)return 'Overcast';
+  if(code<=49)return 'Fog';
+  if(code<=59)return 'Drizzle';
+  if(code<=69)return 'Rain';
+  if(code<=79)return 'Snow';
+  if(code<=82)return 'Showers';
+  return 'Thunderstorms';
 }
 function hh36DayName(iso,idx){
   if(idx===0)return 'Today';
@@ -2182,7 +2205,7 @@ function hh36RenderForecast(payload){
   var forecastLoc=hh36ForecastCityLabel(payload.locationLabel||'Durham, NC');
   hh23DashSet('hh-v36-forecast-location', forecastLoc);
   hh23DashSet('hh-v36-forecast-source','Source: Open-Meteo live forecast for '+forecastLoc+'. Tap any metric to see how Hero Hub calculated it.');
-  hh23DashSet('hh-v36-forecast-icon', hh36WeatherIcon(code));
+  (function(el){if(el)el.innerHTML=hh36WeatherIcon(code,40);})(document.getElementById('hh-v36-forecast-icon'));
   var hi=daily.temperature_2m_max&&daily.temperature_2m_max.length?Math.round(Number(daily.temperature_2m_max[0])):NaN;
   var lo=daily.temperature_2m_min&&daily.temperature_2m_min.length?Math.round(Number(daily.temperature_2m_min[0])):NaN;
   hh23DashSet('hh-v36-forecast-range','H:'+(isFinite(hi)?hi:'—')+'° L:'+(isFinite(lo)?lo:'—')+'°');
@@ -2196,7 +2219,7 @@ function hh36RenderForecast(payload){
   if(hourlyEl){
     hourlyEl.innerHTML=(picks.length?picks:[0,1,2,3,4]).map(function(i){
       var tv=Math.round(Number(htemps[i]));
-      return '<div><b>'+hh23DashHtml(hh36HourLabel(hours[i]))+'</b><span>'+hh23DashHtml(hh36WeatherIcon(hcodes[i]||code))+'</span><strong>'+(isFinite(tv)?tv:'—')+'°</strong></div>';
+      return '<div><b>'+hh23DashHtml(hh36HourLabel(hours[i]))+'</b><span>'+hh36HourIcon(hcodes[i]!=null?hcodes[i]:code,hours[i])+'</span><strong>'+(isFinite(tv)?tv:'—')+'°</strong></div>';
     }).join('');
   }
   var days=daily.time||[], mins=daily.temperature_2m_min||[], maxs=daily.temperature_2m_max||[], dcodes=daily.weather_code||[];
@@ -2204,9 +2227,9 @@ function hh36RenderForecast(payload){
   if(dailyEl){
     dailyEl.innerHTML=(days.length?days.slice(0,5):[0,1,2,3,4]).map(function(day,idx){
       var mn=Math.round(Number(mins[idx])), mx=Math.round(Number(maxs[idx]));
-      var dayCode=dcodes[idx]||code;
-      var condition=(typeof wh541WeatherCode==='function'?wh541WeatherCode(dayCode):'Forecast');
-      return '<div class="hh-v38-day-card"><div class="hh-v38-day-main"><b>'+hh23DashHtml(hh36DayName(day,idx))+'</b><span>'+hh23DashHtml(hh36WeatherIcon(dayCode))+'</span><small>'+hh23DashHtml(condition)+'</small></div><div class="hh-v38-day-temps"><em>Low '+(isFinite(mn)?mn:'—')+'°</em><strong>High '+(isFinite(mx)?mx:'—')+'°</strong></div></div>';
+      var dayCode=(dcodes[idx]!=null?dcodes[idx]:code);
+      var condition=hh36Condition(dayCode);
+      return '<div class="hh-v38-day-card"><div class="hh-v38-day-main"><b>'+hh23DashHtml(hh36DayName(day,idx))+'</b><span>'+hh36WeatherIcon(dayCode,20)+'</span><small>'+hh23DashHtml(condition)+'</small></div><div class="hh-v38-day-temps"><em>Low '+(isFinite(mn)?mn:'—')+'°</em><strong>High '+(isFinite(mx)?mx:'—')+'°</strong></div></div>';
     }).join('');
   }
 }
@@ -2368,7 +2391,7 @@ async function employeeDashboardLoad(){
     });
     soon.sort(function(a,b){return new Date(a.next)-new Date(b.next);});
     var ma=document.getElementById('maintenance-alerts');
-    if(ma)ma.innerHTML=soon.length?soon.slice(0,5).map(function(x){return item((x.overdue?'Overdue: ':'Due Soon: ')+x.tag,(x.asset?x.asset+' · ':'')+'Next service '+x.next,x.overdue?'danger':'warn');}).join(''):'🟢 No maintenance due';
+    if(ma)ma.innerHTML=soon.length?soon.slice(0,5).map(function(x){return item((x.overdue?'Overdue: ':'Due Soon: ')+x.tag,(x.asset?x.asset+' · ':'')+'Next service '+x.next,x.overdue?'danger':'warn');}).join(''):'<span class="m-ok-line">'+(window.hhIcon?hhIcon('check-circle',18):'')+'No maintenance due</span>';
     setText('hh-v34-maint-count',soon.length);
     setText('hh-v34-maint-meta',soon.length?soon.slice(0,2).map(function(x){return (x.overdue?'Overdue: ':'Due Soon: ')+(x.tag||'Asset');}).join(' · '):'No maintenance due');
 

@@ -1,22 +1,22 @@
 // Bump the cache name with every release so phones fetch the new files. Matches HERO_HUB_VERSION in index.html.
-const CACHE_NAME = 'hero-hub-8.3.0-materialm';
+const CACHE_NAME = 'hero-hub-8.3.1-materialm';
 const CORE_ASSETS = [
   '/',
   '/index.html',
   '/manifest.json',
-  '/css/materialm.css?v=8.3.0-materialm',
-  '/js/config.js?v=8.3.0-materialm',
-  '/js/preload.js?v=8.3.0-materialm',
-  '/js/app.js?v=8.3.0-materialm',
-  '/js/auth.js?v=8.3.0-materialm',
-  '/js/timeoff.js?v=8.3.0-materialm',
-  '/js/hub-db.js?v=8.3.0-materialm',
-  '/js/icons.js?v=8.3.0-materialm',
-  '/js/ui.js?v=8.3.0-materialm',
-  '/js/layout.js?v=8.3.0-materialm',
+  '/css/materialm.css?v=8.3.1-materialm',
+  '/js/config.js?v=8.3.1-materialm',
+  '/js/preload.js?v=8.3.1-materialm',
+  '/js/app.js?v=8.3.1-materialm',
+  '/js/auth.js?v=8.3.1-materialm',
+  '/js/timeoff.js?v=8.3.1-materialm',
+  '/js/hub-db.js?v=8.3.1-materialm',
+  '/js/icons.js?v=8.3.1-materialm',
+  '/js/ui.js?v=8.3.1-materialm',
+  '/js/layout.js?v=8.3.1-materialm',
   '/assets/hero-hub.png', '/assets/hero-hub.webp', '/assets/icon-192.png', '/assets/icon-512.png',
   '/assets/splash-640x1136.png', '/assets/splash-750x1334.png', '/assets/splash-828x1792.png', '/assets/splash-1125x2436.png', '/assets/splash-1170x2532.png', '/assets/splash-1179x2556.png', '/assets/splash-1242x2688.png', '/assets/splash-1284x2778.png', '/assets/splash-1290x2796.png', '/assets/splash-1536x2048.png', '/assets/splash-1620x2160.png', '/assets/splash-1668x2224.png', '/assets/splash-1668x2388.png', '/assets/splash-2048x2732.png',
-  '/manifest.json?v=8.3.0-materialm'
+  '/manifest.json?v=8.3.1-materialm'
 ];
 
 self.addEventListener('install', event => {

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- HERO HUB BUILD VERSION: 8.3.0-materialm -->
+  <!-- HERO HUB BUILD VERSION: 8.3.1-materialm -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>Window Hero — Operations Hub</title>
@@ -38,15 +38,15 @@
 <link rel="apple-touch-startup-image" href="/assets/splash-2048x2732.png" media="(device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2)">
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-<script src="js/config.js?v=8.3.0-materialm" ></script>
-<script src="js/hub-db.js?v=8.3.0-materialm" ></script>
-<script src="js/icons.js?v=8.3.0-materialm"></script>
+<script src="js/config.js?v=8.3.1-materialm" ></script>
+<script src="js/hub-db.js?v=8.3.1-materialm" ></script>
+<script src="js/icons.js?v=8.3.1-materialm"></script>
 <!-- Updated preload script version for theme consistency -->
-<script src="js/preload.js?v=8.3.0-materialm" defer></script>
+<script src="js/preload.js?v=8.3.1-materialm" defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="css/materialm.css?v=8.3.0-materialm">
+<link rel="stylesheet" href="css/materialm.css?v=8.3.1-materialm">
 </head>
 <body>
 <script>
@@ -202,7 +202,7 @@ document.addEventListener("DOMContentLoaded",function(){
 
       <div class="ed-panel">
         <div class="ed-section-title">Maintenance Alerts</div>
-        <div id="maintenance-alerts" class="ed-list">🟢 No maintenance due</div>
+        <div id="maintenance-alerts" class="ed-list"><span class="m-ok-line">No maintenance due</span></div>
       </div>
     </div>
 
@@ -256,7 +256,7 @@ document.addEventListener("DOMContentLoaded",function(){
       </div>
       <div class="ow-main">
         <div class="hh-wx-now">
-          <div class="hh-v36-weather-icon" id="hh-v36-forecast-icon" aria-hidden="true">☁</div>
+          <div class="hh-v36-weather-icon" id="hh-v36-forecast-icon" aria-hidden="true"></div>
           <div class="ow-temp"><span id="ow-temp">—</span><small id="ow-condition">Live conditions</small><small id="hh-v36-forecast-range">H:—° L:—°</small></div>
         </div>
         <div class="ow-status"><b id="ow-status">Checking…</b><small id="ow-summary">Loading live weather…</small><small id="ow-updated">Open-Meteo live data</small></div>
@@ -281,8 +281,8 @@ document.addEventListener("DOMContentLoaded",function(){
         </div>
         <div class="hh-wx-sub">5-day forecast</div>
         <div class="hh-v36-daily" id="hh-v36-daily-forecast">
-          <div><b>Today</b><span>☁</span><em>—°</em><i></i><strong>—°</strong></div>
-          <div><b>Tomorrow</b><span>☁</span><em>—°</em><i></i><strong>—°</strong></div>
+          <div><b>Today</b><span></span><em>—°</em><i></i><strong>—°</strong></div>
+          <div><b>Tomorrow</b><span></span><em>—°</em><i></i><strong>—°</strong></div>
         </div>
       </div>
       <p class="ow-source" id="hh-v36-forecast-source">Source: Open-Meteo live forecast. Uses device location when allowed; defaults to Durham, NC. Tap any metric to see how Hero Hub calculated it.</p>
@@ -1359,7 +1359,7 @@ document.addEventListener("DOMContentLoaded",function(){
 </div>
 
 <!-- Updated version identifier on app.js to ensure fresh load after theme background fixes -->
-<script src="js/app.js?v=8.3.0-materialm" defer></script>
+<script src="js/app.js?v=8.3.1-materialm" defer></script>
 
 
 <!-- ADMIN PANEL -->
@@ -1454,7 +1454,7 @@ document.addEventListener("DOMContentLoaded",function(){
     </div>
   </div>
 </div>
-<script src="js/auth.js?v=8.3.0-materialm" defer></script>
+<script src="js/auth.js?v=8.3.1-materialm" defer></script>
 
 <!-- ═══════════════════════════════════════════════════ -->
 <!-- TOOL: TIME OFF REQUESTS -->
@@ -1589,9 +1589,9 @@ document.addEventListener("DOMContentLoaded",function(){
 
 <div class="toast" id="toast"></div>
 
-<script type="module" src="js/timeoff.js?v=8.3.0-materialm"></script>
-<script src="js/ui.js?v=8.3.0-materialm" defer></script>
-<script src="js/layout.js?v=8.3.0-materialm" defer></script>
+<script type="module" src="js/timeoff.js?v=8.3.1-materialm"></script>
+<script src="js/ui.js?v=8.3.1-materialm" defer></script>
+<script src="js/layout.js?v=8.3.1-materialm" defer></script>
 
     </div>
   </div>
@@ -1758,14 +1758,14 @@ document.addEventListener("DOMContentLoaded",function(){
 
 
 <script>
-window.HERO_HUB_VERSION = '8.3.0-materialm';
+window.HERO_HUB_VERSION = '8.3.1-materialm';
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function(){
     var versionKey = 'heroHubActiveVersion';
     var currentVersion = window.HERO_HUB_VERSION;
     var previousVersion = localStorage.getItem(versionKey);
 
-    navigator.serviceWorker.register('/service-worker.js?v=8.3.0-materialm', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('/service-worker.js?v=8.3.1-materialm', { updateViaCache: 'none' })
       .then(function(reg){
         if (reg && typeof reg.update === 'function') { reg.update().catch(function(){}); }
         if (previousVersion && previousVersion !== currentVersion && navigator.serviceWorker.controller) {

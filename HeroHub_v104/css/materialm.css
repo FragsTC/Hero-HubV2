@@ -1100,3 +1100,11 @@ html:not([data-role="admin"]):not([data-role="manager"]) #hh-manager-overview { 
   .hh-wx-forecast .hh-v38-day-main { flex-wrap: wrap; gap: 4px 8px; }
 }
 @media (max-width: 600px) { .hh-wx-forecast .hh-v38-day-card { flex-wrap: wrap; gap: 4px 12px; } }
+
+/* ---- Weather + maintenance icons (Solar SVGs instead of emoji) ---- */
+.hh-v36-weather-icon { color: var(--m-warning, #FFAE1F); display: inline-flex; align-items: center; }
+.hh-v36-weather-icon svg { width: 40px; height: 40px; }
+#hh-v36-hourly-forecast span, #hh-v36-daily-forecast .hh-v38-day-main span { display: inline-flex; align-items: center; justify-content: center; color: var(--m-on-tint-primary); }
+#hh-v36-hourly-forecast span svg, #hh-v36-daily-forecast span svg { width: 20px; height: 20px; }
+.m-ok-line { display: inline-flex; align-items: center; gap: 8px; color: var(--m-on-tint-success); font-weight: 500; }
+.m-ok-line svg { width: 18px; height: 18px; flex-shrink: 0; }
