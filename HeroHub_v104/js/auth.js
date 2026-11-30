@@ -283,19 +283,22 @@ async function adminLoad(){
   rows.sort(function(a,b){ return (a.active === b.active) ? String(a.display_name).localeCompare(b.display_name) : (a.active ? 1 : -1); });
   var ic = function(n){ return window.hhIcon ? window.hhIcon(n, 18) : ''; };
   var initials = function(n){ return String(n || '?').trim().split(/\s+/).slice(0, 2).map(function(p){ return p[0] || ''; }).join('').toUpperCase(); };
-  list.innerHTML = '<div class="m-table-wrap"><table class="m-table"><thead><tr><th>User</th><th>Role</th><th>Status</th><th class="m-actions-col">Actions</th></tr></thead><tbody>' + rows.map(function(u){
+  var tone = { admin: 'is-error', manager: 'is-warning', sales: 'is-secondary', field: 'is-primary' };
+  // Crud table rows: avatar + name + email, role as a tonal chip (a select for everyone but yourself),
+  // an on/off switch, then edit and reset-password icons.
+  list.innerHTML = '<div class="m-table-wrap"><table class="m-table sb-crud-grid"><thead><tr><th>User</th><th>Role</th><th>Active</th><th class="m-actions-col">Actions</th></tr></thead><tbody>' + rows.map(function(u){
     var me = u.user_id === authUser.uid;
-    return '<tr class="admin-user-row" data-uid="' + hhEsc(u.user_id) + '">'
-      + '<td><div class="m-user-cell"><span class="m-avatar">' + hhEsc(initials(u.display_name)) + '</span><div><strong class="admin-user-name">' + hhEsc(u.display_name) + (me ? ' (you)' : '') + '</strong><span>' + hhEsc(u.email) + '</span></div></div></td>'
-      + '<td><select class="admin-role-sel" aria-label="Role for ' + hhEsc(u.display_name) + '"' + (me ? ' disabled' : '') + '>'
+    return '<tr class="admin-user-row" data-uid="' + hhEsc(u.user_id) + '" data-search="' + hhEsc((u.display_name + ' ' + u.email + ' ' + (ROLE_LABELS[u.role] || u.role)).toLowerCase()) + '">'
+      + '<td><div class="m-user-cell"><span class="m-avatar sb-crud-avatar">' + hhEsc(initials(u.display_name)) + '</span><div><strong class="admin-user-name">' + hhEsc(u.display_name) + (me ? ' (you)' : '') + '</strong><span>' + hhEsc(u.email) + '</span></div></div></td>'
+      + '<td><span class="sb-role-chip ' + (tone[u.role] || 'is-primary') + '"><select class="admin-role-sel" aria-label="Role for ' + hhEsc(u.display_name) + '"' + (me ? ' disabled' : '') + '>'
       + ['admin','manager','sales','field'].map(function(r){ return '<option value="' + r + '"' + (u.role === r ? ' selected' : '') + '>' + ROLE_LABELS[r] + '</option>'; }).join('')
-      + '</select></td>'
-      + '<td><span class="pill ' + (u.active ? 'pill-green' : 'pill-amber') + '">' + (u.active ? 'Active' : 'Off') + '</span></td>'
-      + '<td class="m-actions-col"><button class="m-icon-btn admin-rename-btn" aria-label="Rename ' + hhEsc(u.display_name) + '" title="Rename">' + ic('edit') + '</button>'
+      + '</select></span></td>'
+      + '<td><button type="button" role="switch" aria-checked="' + (u.active ? 'true' : 'false') + '" aria-label="' + (u.active ? 'Turn off ' : 'Turn on ') + hhEsc(u.display_name) + '" class="sb-switch' + (me ? '' : ' admin-active-btn') + (u.active ? ' is-on' : '') + '" data-active="' + (u.active ? '1' : '0') + '"' + (me ? ' disabled title="You can’t turn yourself off"' : '') + '><span></span></button></td>'
+      + '<td class="m-actions-col"><button class="m-icon-btn admin-rename-btn" aria-label="Rename ' + hhEsc(u.display_name) + '" title="Rename">' + ic('pen-square') + '</button>'
       + '<button class="m-icon-btn admin-reset-btn" data-email="' + hhEsc(u.email) + '" aria-label="Send password reset to ' + hhEsc(u.display_name) + '" title="Send password reset">' + ic('key') + '</button>'
-      + (me ? '' : '<button class="admin-active-btn m-chip-btn ' + (u.active ? 'is-danger' : 'is-success') + '" data-active="' + (u.active ? '1' : '0') + '">' + (u.active ? 'Turn off' : 'Turn on') + '</button>')
       + '</td></tr>';
-  }).join('') + '</tbody></table></div>';
+  }).join('') + '</tbody></table></div><div class="m-empty sb-crud-nomatch" style="display:none"><strong>No users match.</strong></div>';
+  if(typeof sbAdminFilter === 'function') sbAdminFilter();
   list.querySelectorAll('.admin-user-row').forEach(function(row){
     var uid = row.dataset.uid;
     var sel = row.querySelector('.admin-role-sel');
@@ -320,6 +323,18 @@ async function adminLoad(){
   });
 }
 
+// Crud table toolbar: search box and the Add User dialog.
+function sbAdminFilter(){
+  var q = ((document.getElementById('admin-user-search') || {}).value || '').trim().toLowerCase();
+  var shown = 0;
+  document.querySelectorAll('#admin-user-list .admin-user-row').forEach(function(r){ var ok = !q || (r.dataset.search || '').indexOf(q) >= 0; r.style.display = ok ? '' : 'none'; if(ok) shown++; });
+  var none = document.querySelector('#admin-user-list .sb-crud-nomatch'); if(none) none.style.display = shown ? 'none' : '';
+}
+function sbAdminDialog(open){
+  var d = document.getElementById('admin-add-dialog'); if(!d) return;
+  d.style.display = open ? 'block' : 'none';
+  if(open){ var n = document.getElementById('admin-new-user'); if(n) setTimeout(function(){ n.focus(); }, 50); }
+}
 async function adminUpdate(uid, fields){
   try{ await HubDB.updateStaff(uid, fields); }
   catch(e){ alert('Couldn’t save: ' + e.message); }

@@ -1445,43 +1445,58 @@ document.addEventListener("DOMContentLoaded",function(){
     </div>
 
 
-    <!-- Users -->
-    <div class="form-section">
-      <div class="section-label">Users</div>
-      <div id="admin-user-list" style="margin-bottom:12px"></div>
+    <!-- Users, after the template's Crud Table (tables/datatables/Crudtable.vue) -->
+    <div class="sb-crud">
+      <h5 class="sb-crud-title">Users</h5>
+      <div class="sb-crud-table">
+        <div class="sb-crud-toolbar">
+          <span class="sb-crud-toolbar-title">Staff</span>
+          <span class="sb-crud-divider" aria-hidden="true"></span>
+          <input class="field-input sb-crud-search" id="admin-user-search" type="search" placeholder="Search users" aria-label="Search users" oninput="sbAdminFilter()">
+          <button class="btn-primary sb-crud-add" onclick="sbAdminDialog(true)">Add User</button>
+        </div>
+        <div id="admin-user-list"></div>
+      </div>
     </div>
 
-    <!-- Add user manually -->
-    <div class="form-section">
-      <div class="section-label">Add User Manually</div>
-      <div class="row2" style="margin-bottom:10px">
-        <div class="field-row">
-          <label class="field-label">Full Name <span>*</span></label>
-          <input class="field-input" id="admin-new-user" autocomplete="name" placeholder="Employee full name">
+    <!-- Add user dialog (v-dialog, primary title bar) -->
+    <div id="admin-add-dialog" class="sb-dialog" style="display:none" onclick="if(event.target===this)sbAdminDialog(false)">
+      <div class="sb-dialog-card" role="dialog" aria-modal="true" aria-labelledby="admin-add-title">
+        <div class="sb-dialog-head"><span id="admin-add-title">Add User</span></div>
+        <div class="sb-dialog-body">
+          <div class="row2">
+            <div class="field-row">
+              <label class="field-label" for="admin-new-user">Full Name <span>*</span></label>
+              <input class="field-input" id="admin-new-user" autocomplete="name" placeholder="Employee full name">
+            </div>
+            <div class="field-row">
+              <label class="field-label" for="admin-new-email">Email <span>*</span></label>
+              <input class="field-input" id="admin-new-email" type="email" autocomplete="email" placeholder="employee@windowhero.com">
+            </div>
+          </div>
+          <div class="row2">
+            <div class="field-row">
+              <label class="field-label" for="admin-new-role">Role <span>*</span></label>
+              <select class="field-input" id="admin-new-role" onchange="adminApplyRolePreset()">
+                <option value="field">Field Tech</option>
+                <option value="sales">Sales</option>
+                <option value="manager">Manager</option>
+                <option value="admin">Admin</option>
+              </select>
+            </div>
+            <div class="field-row">
+              <label class="field-label" for="admin-new-pass">Temp Password <span>*</span></label>
+              <input class="field-input" id="admin-new-pass" type="text" autocomplete="new-password" placeholder="At least 8 characters">
+            </div>
+          </div>
+          <p class="sb-dialog-note">Their role decides what they see. They sign in with this email and temporary password, then choose their own with “Forgot password?”.</p>
+          <div id="admin-new-msg" role="status" class="sb-dialog-msg"></div>
         </div>
-        <div class="field-row">
-          <label class="field-label">Email <span>*</span></label>
-          <input class="field-input" id="admin-new-email" type="email" autocomplete="email" placeholder="employee@windowhero.com">
+        <div class="sb-dialog-actions">
+          <button class="sb-btn-error" onclick="sbAdminDialog(false)">Cancel</button>
+          <button class="btn-primary" onclick="adminAddUser()">Create User</button>
         </div>
       </div>
-      <div class="row2" style="margin-bottom:10px">
-        <div class="field-row">
-          <label class="field-label">Role <span>*</span></label>
-          <select class="field-input" id="admin-new-role" onchange="adminApplyRolePreset()">
-            <option value="field">Field Tech</option>
-            <option value="sales">Sales</option>
-            <option value="manager">Manager</option>
-            <option value="admin">Admin</option>
-          </select>
-        </div>
-        <div class="field-row">
-          <label class="field-label">Temp Password <span>*</span></label>
-          <input class="field-input" id="admin-new-pass" type="text" autocomplete="new-password" placeholder="At least 8 characters">
-        </div>
-      </div>
-      <div style="margin-bottom:10px">Their role decides what they see. They sign in with this email and temporary password, then choose their own with “Forgot password?”.</div>
-      <div id="admin-new-msg" role="status" style="margin-bottom:10px;min-height:16px"></div>
-      <button class="btn-primary" onclick="adminAddUser()">Create User</button>
     </div>
   </div>
 </div>

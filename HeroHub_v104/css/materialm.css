@@ -1296,3 +1296,46 @@ html[data-theme="dark"] .sb-inv-form { background: var(--m-bg); }
   .sb-hc-compose .row2 { grid-template-columns: 1fr; gap: 16px; }
   .sb-hc-actions .btn-primary { width: 100%; }
 }
+
+/* Admin users, after the template's Crud Table: UiParentCard title, a bordered rounded-md data table whose top is a
+   light-primary toolbar (title, inset divider, spacer, primary "Add" button opening a v-dialog), role chips, an
+   on/off switch and pen / key action icons. */
+.sb-crud { margin-bottom: 24px; padding: 24px; border-radius: var(--m-radius); background: var(--m-surface); box-shadow: var(--m-shadow); color: var(--m-text); }
+.sb-crud-title { margin: 0 0 20px; font-size: 18px; font-weight: 600; }
+.sb-crud-table { overflow: hidden; border: 1px solid var(--m-border); border-radius: var(--m-radius-md); }
+.sb-crud-toolbar { display: flex; align-items: center; gap: 16px; min-height: 64px; padding: 10px 16px 10px 20px; background: var(--m-primary-light); }
+.sb-crud-toolbar-title { font-size: 18px; font-weight: 600; color: var(--m-text); }
+.sb-crud-divider { align-self: stretch; width: 1px; margin: 8px 0; background: var(--m-border); opacity: .8; }
+html[data-theme="dark"] .sb-crud-divider { background: var(--m-text-3); opacity: .4; }
+.sb-crud-search { flex: 0 1 260px; min-height: 40px; padding-top: 8px; padding-bottom: 8px; background: var(--m-surface); }
+.sb-crud-add { width: auto; margin: 0 0 0 auto; }
+#admin-user-list { margin: 0; }
+.sb-crud-grid th { background: transparent; }
+.sb-crud-avatar { width: 40px; height: 40px; font-size: 14px; }
+.sb-role-chip { position: relative; display: inline-flex; align-items: center; border-radius: var(--m-pill); background: var(--m-primary-light); color: var(--m-on-tint-primary); }
+.sb-role-chip.is-secondary { background: var(--m-secondary-light); color: var(--m-on-tint-secondary); }
+.sb-role-chip.is-warning { background: var(--m-warning-light); color: var(--m-on-tint-warning); }
+.sb-role-chip.is-error { background: var(--m-error-light); color: var(--m-on-tint-error); }
+.m-table .sb-role-chip select { min-width: 0; width: auto; min-height: 28px; height: 28px; padding: 0 28px 0 12px; border: 0; border-radius: var(--m-pill); background-color: transparent; color: inherit; font-size: 13px; font-weight: 600; box-shadow: none; cursor: pointer; background-position: right 8px center; }
+.m-table .sb-role-chip select:disabled { opacity: 1; cursor: default; background-image: none; padding-right: 12px; }
+.m-table .sb-role-chip select:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 2px; }
+/* v-switch, inset, primary */
+.sb-switch { position: relative; width: 44px; height: 24px; flex: 0 0 auto; border-radius: var(--m-pill); background: var(--m-grey100); transition: background .18s; vertical-align: middle; }
+.sb-switch > span { position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .25); transition: transform .18s; }
+.sb-switch.is-on { background: var(--m-primary); }
+.sb-switch.is-on > span { transform: translateX(20px); }
+.sb-switch:disabled { opacity: .55; cursor: not-allowed; }
+.sb-switch:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 2px; }
+.sb-crud-grid .admin-rename-btn { color: var(--m-primary-text); }
+.sb-crud-grid .admin-reset-btn { color: var(--m-text-2); }
+.sb-dialog-note { margin: 16px 0 0; font-size: 13px; color: var(--m-text-2); }
+.sb-dialog-msg { margin-top: 10px; min-height: 16px; font-size: 13px; }
+/* Admin overview cards: the dashboard section reads as a template card with a ruled title */
+#admin-dashboard-section .admin-panel-title { font-size: 16px; font-weight: 600; margin-bottom: 12px; }
+@media (max-width: 700px) {
+  .sb-crud { padding: 16px; }
+  .sb-crud-toolbar { flex-wrap: wrap; gap: 10px; padding: 12px; }
+  .sb-crud-divider { display: none; }
+  .sb-crud-search { flex: 1 1 100%; order: 3; }
+  .sb-crud-add { margin-left: auto; }
+}
