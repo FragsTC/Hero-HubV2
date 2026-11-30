@@ -215,7 +215,6 @@ function authEnterHub(){
   try{ document.body.classList.add('hub-authenticated'); document.body.classList.remove('hub-needs-login'); }catch(e){}
   setTimeout(function(){
     if(typeof ensureDesktopShell==='function') ensureDesktopShell();
-    if(typeof hhInjectThemeToggles==='function') setTimeout(hhInjectThemeToggles, 100);
     if(typeof hh50ShowHub==='function'){
       hh50ShowHub();
     }else if(typeof hh43ShowHub==='function'){

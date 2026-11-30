@@ -1,41 +1,95 @@
-// Hero Hub 8 layout, after the MaterialM admin template: a top bar (theme, bell, account), a title card with a
-// breadcrumb on every tool screen, a blue welcome card and pastel stat cards on the dashboard, and a two-panel
-// Team Chat (channels on the left, the conversation on the right). Styling is in css/theme.css.
+// Hero Hub layout, after the MaterialM admin template: light/dark theme, the sidebar (wide screens), the top bar
+// (theme, announcements, account menu), a breadcrumb on every tool screen, and a two-panel Team Chat (channels on
+// the left, the conversation on the right). All styling is in css/materialm.css.
 (function(){
   'use strict';
   var icon = function(n, s){ return window.hhIcon ? window.hhIcon(n, s) : ''; };
   var esc = window.hhEsc || function(v){ return String(v == null ? '' : v); };
   function me(){ return window.authUser || null; }
+  function signedIn(){ return !!me() && document.body.classList.contains('hub-authenticated'); }
   function desktop(){ return window.innerWidth >= 1180; }
   function initials(name){ return String(name || '?').trim().split(/\s+/).slice(0, 2).map(function(p){ return p[0] || ''; }).join('').toUpperCase() || '?'; }
   var ROLE_LABELS = { admin: 'Administrator', manager: 'Manager', sales: 'Sales', field: 'Field Tech' };
+
+  // ---------- theme (light unless the person picked dark) ----------
   function theme(){ return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light'; }
+  function applyTheme(mode){
+    mode = mode === 'dark' ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', mode);
+    document.documentElement.style.colorScheme = mode;
+    try{ localStorage.setItem('hh-theme', mode); }catch(e){}
+    paintTopbar();
+  }
+  window.hhApplyTheme = applyTheme;
+  window.hhToggleTheme = function(){ applyTheme(theme() === 'dark' ? 'light' : 'dark'); };
+
+  // ---------- sidebar ----------
+  var NAV = [
+    ['Home', [['home', 'home', 'Dashboard', 'home']]],
+    ['Apps', [['chat', 'teamchat', 'Team Chat', 'messages'], ['operations', 'timeoff', 'Time Off', 'calendar-event'], ['chat', 'announcements', 'Announcements', 'speakerphone']]],
+    ['Operations', [['operations', 'assets', 'Assets', 'tool'], ['operations', 'truckinspect', 'Truck Inspection', 'truck'], ['tools', 'pwlog', 'PW Hours Log', 'clock-hour-4']]],
+    ['Team', [['operations', 'profiles', 'Employee Profiles', 'users'], ['operations', 'leaderboard', 'Leaderboard', 'trophy']]],
+    ['Sales', [['tools', 'heroclub', 'Hero Club', 'star'], ['tools', 'pricing', 'Pricing Calculator', 'calculator'], ['tools', 'commercial', 'Commercial Quote', 'building-skyscraper'], ['tools', 'touchup', 'Touch-Up Calculator', 'brush']]],
+    ['Admin', [['admin', 'admin', 'Admin Panel', 'settings']]]
+  ];
+  function ensureDesktopShell(){
+    var side = document.getElementById('hh-desktop-sidebar');
+    var wide = desktop() && signedIn();
+    document.body.classList.toggle('hh-desktop-ui', wide);
+    if(!wide){ if(side) side.hidden = true; return; }
+    if(!side){
+      side = document.createElement('aside'); side.id = 'hh-desktop-sidebar'; side.className = 'm-sidebar'; side.setAttribute('aria-label', 'Main menu');
+      var html = '<a class="m-brand" href="#"><img src="assets/hero-hub-sidebar-icon.jpeg" alt=""><span>Hero Hub</span></a><nav class="hh-desktop-nav">';
+      NAV.forEach(function(group){
+        html += '<div class="hh-dock-section-label">' + group[0] + '</div>';
+        group[1].forEach(function(it){
+          html += '<button type="button" data-desk-tab="' + it[0] + '" data-go="' + it[1] + '"><span class="hh-desktop-icon">' + icon(it[3], 20) + '</span><span>' + it[2] + '</span></button>';
+        });
+      });
+      html += '</nav><div class="hh-desktop-sidebar-bottom"><div class="m-side-user"><span class="m-avatar" id="hh-side-avatar"></span><div><strong id="hh-side-name"></strong><span id="hh-side-role"></span></div>' +
+        '<button type="button" class="m-icon-btn" id="m-side-signout" aria-label="Sign out">' + icon('logout', 20) + '</button></div></div>';
+      side.innerHTML = html;
+      document.body.appendChild(side);
+      side.querySelector('.m-brand').onclick = function(e){ e.preventDefault(); goHome(); };
+      document.getElementById('m-side-signout').onclick = function(){ if(typeof authSignOut === 'function') authSignOut(); };
+      side.querySelectorAll('button[data-go]').forEach(function(btn){
+        btn.addEventListener('click', function(){
+          var go = btn.getAttribute('data-go');
+          try{ localStorage.setItem('wh-hub-tab', btn.getAttribute('data-desk-tab') || 'home'); }catch(e){}
+          if(go === 'home') goHome(); else if(typeof window.goTo === 'function') window.goTo(go);
+        });
+      });
+      if(typeof hubApplyRoleTabs === 'function') try{ hubApplyRoleTabs(); }catch(e){}
+    }
+    side.hidden = false;
+  }
+  window.ensureDesktopShell = ensureDesktopShell;
+  function goHome(){ if(typeof hubSwitchTab === 'function') hubSwitchTab('home'); else window.goTo('home'); }
 
   // ---------- top bar ----------
   function buildTopbar(){
     var bar = document.getElementById('m-topbar');
-    if(!me() || !document.body.classList.contains('hub-authenticated')){ if(bar) bar.hidden = true; document.body.classList.remove('m-topbar-on'); return; }
+    if(!signedIn()){ if(bar) bar.hidden = true; document.body.classList.remove('m-topbar-on'); return; }
     if(!bar){
       bar = document.createElement('header'); bar.id = 'm-topbar'; bar.className = 'm-topbar';
       bar.innerHTML =
-        '<div class="m-topbar-left"><a class="m-topbar-brand" href="#" aria-label="Hero Hub home"><img src="assets/hero-hub-sidebar-icon.jpeg" alt=""><span>Hero Hub</span></a></div>' +
+        '<a class="m-topbar-brand" href="#" aria-label="Hero Hub home"><img src="assets/hero-hub-sidebar-icon.jpeg" alt=""><span>Hero Hub</span></a>' +
         '<div class="m-topbar-right">' +
-          '<button type="button" class="m-icon-btn m-plain" id="m-theme-btn"></button>' +
-          '<button type="button" class="m-icon-btn m-plain" id="m-bell-top" aria-label="Announcements">' + icon('bell', 22) + '</button>' +
-          '<div class="m-account"><button type="button" class="m-account-btn" id="m-account-btn" aria-haspopup="menu" aria-expanded="false"><span class="m-avatar-lg" id="m-account-initials"></span></button>' +
+          '<button type="button" class="m-icon-btn" id="m-theme-btn"></button>' +
+          '<button type="button" class="m-icon-btn" id="m-bell-top" aria-label="Announcements">' + icon('bell', 22) + '</button>' +
+          '<div class="m-account"><button type="button" class="m-account-btn" id="m-account-btn" aria-haspopup="menu" aria-expanded="false" aria-label="Account"><span class="m-avatar" id="m-account-initials"></span></button>' +
             '<div class="m-menu" id="m-account-menu" role="menu" hidden>' +
-              '<div class="m-menu-head"><span class="m-avatar-lg" id="m-menu-initials"></span><div><strong id="m-menu-name"></strong><span id="m-menu-meta"></span></div></div>' +
+              '<div class="m-menu-head"><span class="m-avatar is-lg" id="m-menu-initials"></span><div><strong id="m-menu-name"></strong><span id="m-menu-meta"></span></div></div>' +
               '<button type="button" role="menuitem" data-go="profiles">' + icon('users', 18) + '<span>Team directory</span></button>' +
-              '<button type="button" role="menuitem" id="m-menu-theme">' + icon('moon', 18) + '<span>Dark mode</span></button>' +
+              '<button type="button" role="menuitem" id="m-menu-theme"></button>' +
               '<button type="button" role="menuitem" class="is-danger" id="m-menu-signout">' + icon('logout', 18) + '<span>Sign out</span></button>' +
             '</div></div>' +
         '</div>';
       document.body.appendChild(bar);
-      bar.querySelector('.m-topbar-brand').onclick = function(e){ e.preventDefault(); if(typeof hubSwitchTab === 'function') hubSwitchTab('home'); window.goTo('home'); };
-      var toggle = function(){ if(typeof window.hhToggleTheme === 'function') window.hhToggleTheme(); setTimeout(paintTopbar, 50); };
-      document.getElementById('m-theme-btn').onclick = toggle;
-      document.getElementById('m-menu-theme').onclick = function(){ closeMenu(); toggle(); };
-      document.getElementById('m-bell-top').onclick = function(){ if(typeof hubSwitchTab === 'function') hubSwitchTab('chat'); setTimeout(function(){ window.goTo('announcements'); }, 120); };
+      bar.querySelector('.m-topbar-brand').onclick = function(e){ e.preventDefault(); goHome(); };
+      document.getElementById('m-theme-btn').onclick = window.hhToggleTheme;
+      document.getElementById('m-menu-theme').onclick = function(){ closeMenu(); window.hhToggleTheme(); };
+      document.getElementById('m-bell-top').onclick = function(){ window.goTo('announcements'); };
       document.getElementById('m-menu-signout').onclick = function(){ closeMenu(); if(typeof authSignOut === 'function') authSignOut(); };
       bar.querySelector('[data-go="profiles"]').onclick = function(){ closeMenu(); window.goTo('profiles'); };
       var btn = document.getElementById('m-account-btn'), menu = document.getElementById('m-account-menu');
@@ -68,66 +122,51 @@
     }
   }
 
-  // ---------- title card + breadcrumb on tool screens ----------
+  // ---------- page header: title on the left, breadcrumb on the right ----------
   function buildBreadcrumbs(){
     document.querySelectorAll('.tool-screen .tool-topbar').forEach(function(bar){
-      if(bar.querySelector('.m-crumbs')) { var c = bar.querySelector('.m-crumb-here'), t = bar.querySelector('.m-static-title') || bar.querySelector('.m-title') || bar.querySelector('.tool-topbar-name'); if(c && t) c.textContent = t.textContent.replace(/^\W+\s*/, ''); return; }
-      if(bar.closest('#teamchat') && !bar.querySelector('.m-static-title')){
-        var st = document.createElement('span'); st.className = 'm-title m-static-title'; st.textContent = 'Team Chat';
-        var hdr = bar.querySelector('#tc-header-ch'); bar.insertBefore(st, hdr || null);
+      var title = bar.querySelector('.m-static-title');
+      if(!title && bar.closest('#teamchat')){
+        title = document.createElement('span'); title.className = 'tool-topbar-name m-static-title'; title.textContent = 'Team Chat';
+        bar.insertBefore(title, bar.querySelector('#tc-header-ch'));
       }
-      var title = bar.querySelector('.m-static-title') || bar.querySelector('.tool-topbar-name'); if(!title) return;
-      // The older stylesheets style .tool-topbar-name in dozens of ways (a "Hero Hub" label, 30px black type);
-      // the title gets its own class so only the new styles apply.
-      bar.querySelectorAll('.tool-topbar-name').forEach(function(t){ if(t.id !== 'tc-header-ch'){ t.classList.remove('tool-topbar-name'); t.classList.add('m-title'); } });
+      title = title || bar.querySelector('.tool-topbar-name');
+      if(!title) return;
+      var label = title.textContent.replace(/^\W+\s*/, '');
+      var here = bar.querySelector('.m-crumb-here');
+      if(here){ here.textContent = label; return; }
       var crumbs = document.createElement('nav'); crumbs.className = 'm-crumbs'; crumbs.setAttribute('aria-label', 'Breadcrumb');
       crumbs.innerHTML = '<a href="#" aria-label="Dashboard">' + icon('home', 18) + '</a><span aria-hidden="true">/</span><span class="m-crumb-here" aria-current="page"></span>';
-      crumbs.querySelector('a').onclick = function(e){ e.preventDefault(); if(typeof hubSwitchTab === 'function') hubSwitchTab('home'); window.goTo('home'); };
-      crumbs.querySelector('.m-crumb-here').textContent = title.textContent.replace(/^\W+\s*/, '');
+      crumbs.querySelector('a').onclick = function(e){ e.preventDefault(); goHome(); };
+      crumbs.querySelector('.m-crumb-here').textContent = label;
       bar.appendChild(crumbs);
     });
   }
 
-  // ---------- dashboard: welcome card + pastel stats ----------
-  function buildWelcome(){
-    var head = document.querySelector('#employee-dashboard .ed-head'); var u = me();
-    if(!head || !u) return;
-    head.classList.add('m-welcome');
-    if(!head.querySelector('.m-welcome-stats')){
-      var stats = document.createElement('div'); stats.className = 'm-welcome-stats';
-      stats.innerHTML = '<div><strong id="m-wel-1">—</strong><span>Working today</span></div><div><strong id="m-wel-2">—</strong><span>Tools out</span></div>';
-      var textCol = head.firstElementChild; (textCol || head).appendChild(stats);
-      var art = document.createElement('div'); art.className = 'm-welcome-art'; art.setAttribute('aria-hidden', 'true');
-      art.innerHTML = '<img src="assets/hero-hub.png" alt="">';
-      head.appendChild(art);
-    }
-    var w = document.getElementById('hh-mobile-working'), t = document.getElementById('hh-mobile-assets-out');
-    var w1 = document.getElementById('m-wel-1'), w2 = document.getElementById('m-wel-2');
-    if(w1 && w) w1.textContent = w.textContent; if(w2 && t) w2.textContent = t.textContent;
+  // ---------- dashboard stat cards: tinted icon chips ----------
+  function paintStatCards(){
     var tones = ['is-error', 'is-secondary', 'is-success', 'is-primary'], icons = ['alert-triangle', 'check', 'tool', 'calendar-event'];
     document.querySelectorAll('#employee-dashboard .ed-card').forEach(function(card, i){
       if(card.dataset.mTone) return;
       card.dataset.mTone = tones[i % 4]; card.classList.add('m-pastel', tones[i % 4]);
-      var sq = card.querySelector('i, .ed-card-icon, [class*="icon"]');
       var chip = document.createElement('span'); chip.className = 'm-pastel-icon'; chip.innerHTML = icon(icons[i % 4], 22);
-      if(sq) sq.replaceWith(chip); else card.insertBefore(chip, card.firstChild);
+      card.insertBefore(chip, card.firstChild);
     });
   }
 
   // ---------- Team Chat: channel list beside the conversation ----------
   function buildChatList(){
-    var root = document.getElementById('teamchat'); if(!root || !me()) return;
+    var root = document.getElementById('teamchat'); if(!root) return;
     var list = document.getElementById('m-tc-list');
     if(!list){
       root.classList.add('m-chat');
       var body = document.createElement('div'); body.className = 'm-chat-body';
       list = document.createElement('aside'); list.id = 'm-tc-list'; list.className = 'm-chat-list'; list.setAttribute('aria-label', 'Channels');
       var pane = document.createElement('section'); pane.className = 'm-chat-pane';
-      // Move the conversation pieces (everything after the title bar) into the right-hand pane.
       var bar = root.querySelector('.tool-topbar');
       Array.prototype.slice.call(root.children).forEach(function(el){ if(el !== bar) pane.appendChild(el); });
       var paneHead = document.createElement('div'); paneHead.className = 'm-chat-pane-head';
-      paneHead.innerHTML = '<span class="m-chat-ch-icon" id="m-chat-ch-icon"></span><div><strong id="m-chat-ch-name"></strong><span id="m-chat-ch-sub"></span></div>';
+      paneHead.innerHTML = '<span class="m-chip" id="m-chat-ch-icon"></span><div><strong id="m-chat-ch-name"></strong><span id="m-chat-ch-sub"></span></div>';
       pane.insertBefore(paneHead, pane.firstChild);
       body.appendChild(list); body.appendChild(pane); root.appendChild(body);
     }
@@ -142,7 +181,7 @@
     var chans = (window.TC_CHANNELS_REF || []).filter(function(c){ return !c.isSettings; });
     var active = (document.getElementById('tc-dropdown-label') || {}).textContent || '';
     var u = me();
-    var html = '<div class="m-chat-me"><span class="m-avatar-lg">' + esc(initials(u && u.username)) + '</span><div><strong>' + esc(u ? u.username : '') + '</strong><span>' + esc(ROLE_LABELS[u && u.role] || '') + '</span></div></div>' +
+    var html = '<div class="m-chat-me"><span class="m-avatar is-lg">' + esc(initials(u && u.username)) + '</span><div><strong>' + esc(u ? u.username : '') + '</strong><span>' + esc(ROLE_LABELS[u && u.role] || '') + '</span></div></div>' +
       '<div class="m-chat-list-label">Channels</div><ul>';
     chans.forEach(function(c){
       var m = lastMsg(c.id), isActive = active.indexOf(c.label) >= 0;
@@ -158,52 +197,34 @@
       list.querySelectorAll('button[data-ch]').forEach(function(b){ b.onclick = function(){ if(window._tcSetCh) window._tcSetCh(b.getAttribute('data-ch')); setTimeout(paintChatList, 50); }; }); }
     var cur = chans.filter(function(c){ return active.indexOf(c.label) >= 0; })[0] || chans[0];
     if(cur){
-      var ic = document.getElementById('m-chat-ch-icon'); if(ic){ ic.className = 'm-chat-ch-icon m-chip ' + (CH_TONES[cur.id] || 'is-primary'); ic.innerHTML = icon(CH_ICONS[cur.id] || 'messages', 22); }
+      var ic = document.getElementById('m-chat-ch-icon'); if(ic){ ic.className = 'm-chip ' + (CH_TONES[cur.id] || 'is-primary'); ic.innerHTML = icon(CH_ICONS[cur.id] || 'messages', 22); }
       var nm = document.getElementById('m-chat-ch-name'); if(nm) nm.textContent = cur.label;
       var sub = document.getElementById('m-chat-ch-sub'), on = document.getElementById('tc-online-count'); if(sub && on) sub.textContent = on.textContent.toLowerCase();
     }
   }
 
-  // Older code sets a few sizes as inline !important styles, which no stylesheet can override; set them here.
-  function forceInline(){
-    var set = function(el, props){ if(!el) return; Object.keys(props).forEach(function(k){ el.style.setProperty(k, props[k], 'important'); }); };
-    var logo = document.querySelector('#hh-desktop-sidebar .hh-desktop-brand img');
-    set(logo, { width: '40px', height: '40px', 'min-height': '0', 'min-width': '0', 'max-height': '40px', 'object-fit': 'cover', position: 'static', transform: 'none', margin: '0' });
-    if(desktop()) document.querySelectorAll('.tool-screen .tool-topbar .back-btn').forEach(function(b){ set(b, { display: 'none' }); });
-    else document.querySelectorAll('.tool-screen .tool-topbar .back-btn').forEach(function(b){ b.style.removeProperty('display'); });
-    // Each screen sits beside the 270px sidebar with a 32px gutter.
-    var home = document.getElementById('home');
-    if(home){ if(desktop()) set(home, { 'padding-left': '302px', 'padding-right': '32px', 'margin-left': '0' }); else ['padding-left', 'padding-right', 'margin-left'].forEach(function(k){ home.style.removeProperty(k); }); }
-    document.querySelectorAll('.tool-screen.active, .hub-tab-panel.active').forEach(function(sc){
-      if(desktop()) set(sc, { 'margin-left': sc.classList.contains('hub-tab-panel') ? '270px' : '0', 'padding-left': sc.classList.contains('hub-tab-panel') ? '32px' : '302px', 'padding-right': '32px', width: 'auto', 'max-width': 'none' });
-      else ['margin-left', 'padding-left', 'padding-right', 'width', 'max-width'].forEach(function(k){ sc.style.removeProperty(k); });
+  // The sidebar highlights the screen that is showing, however it was opened.
+  function markNav(){
+    var side = document.getElementById('hh-desktop-sidebar'); if(!side) return;
+    var cur = document.querySelector('.screen.active'); var id = cur ? cur.id : 'home';
+    side.querySelectorAll('button[data-go]').forEach(function(b){
+      var on = b.getAttribute('data-go') === id;
+      b.classList.toggle('active', on);
+      if(on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     });
-    var chat = document.getElementById('teamchat');
-    if(chat && chat.classList.contains('m-chat')){
-      set(document.getElementById('tc-inputbar'), { position: 'static', left: 'auto', right: 'auto', bottom: 'auto', width: 'auto', transform: 'none' });
-      set(document.getElementById('tc-header-ch'), { display: 'none' });
-      if(document.body.classList.contains('m-topbar-on')) set(chat, { 'padding-top': '78px' });
-      if(desktop()){
-        set(chat.querySelector('.m-chat-body'), { display: 'flex' });
-        set(chat.querySelector('.m-chat-pane'), { display: 'flex', 'flex-direction': 'column', 'min-height': '0' });
-      }
-      set(document.getElementById('tc-messages'), desktop()
-        ? { 'min-height': '0', 'height': 'auto', 'max-height': 'none', 'flex': '1 1 auto', background: 'transparent' }
-        : { 'min-height': '0', 'height': 'max(220px, calc(100dvh - 480px))', 'max-height': 'none', 'overflow-y': 'auto', background: 'transparent' });
-      set(document.getElementById('tc-inputbar'), { background: 'transparent', 'flex': '0 0 auto' });
-    }
   }
 
   // ---------- wiring ----------
-  function tick(){ buildTopbar(); buildBreadcrumbs(); if(me()){ buildWelcome(); buildChatList(); } forceInline(); }
+  function tick(){ ensureDesktopShell(); buildTopbar(); buildBreadcrumbs(); markNav(); if(me()){ paintStatCards(); buildChatList(); } }
   var prior = window.hhAfterSignIn;
   window.hhAfterSignIn = function(){ if(prior) try{ prior(); }catch(e){} setTimeout(tick, 300); setTimeout(tick, 1500); };
-  document.addEventListener('DOMContentLoaded', function(){ setTimeout(tick, 600); });
+  document.addEventListener('DOMContentLoaded', function(){ applyTheme(theme()); setTimeout(tick, 600); });
   if(document.readyState !== 'loading') setTimeout(tick, 600);
-  setInterval(function(){ if(me()){ paintTopbar(); paintChatList(); buildWelcome(); buildBreadcrumbs(); forceInline(); } }, 2000);
-  window.addEventListener('resize', function(){ buildTopbar(); });
-  var priorGo = null;
+  setInterval(function(){ if(me()){ paintTopbar(); paintChatList(); paintStatCards(); buildBreadcrumbs(); markNav(); } }, 1000);
+  window.addEventListener('resize', function(){ ensureDesktopShell(); buildTopbar(); });
+  // After sign-out the shell goes away with the session.
+  setInterval(function(){ if(!signedIn()){ ensureDesktopShell(); buildTopbar(); } }, 1000);
   setInterval(function(){
-    if(typeof window.goTo === 'function' && !window.goTo.__ml){ priorGo = window.goTo; window.goTo = function(id){ var r = priorGo.apply(this, arguments); setTimeout(tick, 80); return r; }; window.goTo.__ml = true; for(var k in priorGo) if(priorGo.hasOwnProperty(k)) window.goTo[k] = priorGo[k]; window.goTo.__ml = true; }
+    if(typeof window.goTo === 'function' && !window.goTo.__ml){ var priorGo = window.goTo; window.goTo = function(){ var r = priorGo.apply(this, arguments); setTimeout(tick, 80); return r; }; for(var k in priorGo) if(priorGo.hasOwnProperty(k)) window.goTo[k] = priorGo[k]; window.goTo.__ml = true; }
   }, 500);
 })();

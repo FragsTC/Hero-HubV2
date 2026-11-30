@@ -292,7 +292,6 @@ function renderChips() {
   sorted.forEach(dk => {
     const chip = document.createElement("div");
     chip.className = "chip";
-    chip.style.cssText = "display:inline-flex;align-items:center;gap:5px;background:#0b1c35;color:#fff;font-size:12px;font-weight:500;padding:4px 10px;border-radius:20px;cursor:pointer;margin:2px";
     chip.innerHTML = fmtDate(dk) + " ×";
     chip.title = "Click to remove";
     chip.onclick = () => { selectedDates.delete(dk); renderBothCalendars(); renderChips(); checkSubmitEnabled(); };

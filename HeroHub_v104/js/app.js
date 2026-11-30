@@ -14,8 +14,8 @@ function hhGetBgColor(){
   try{
     var root=document.documentElement;
     var mode=root&&root.getAttribute('data-theme');
-    return mode==='light'?'#f4f7fb':'#08090b';
-  }catch(e){return '#08090b';}
+    return '';
+  }catch(e){return '';}
 }
 
 
@@ -191,7 +191,7 @@ function tuSetFull(v){
 function updateSliderFill(el){
   var min=parseFloat(el.min)||0, max=parseFloat(el.max)||100, val=parseFloat(el.value)||0;
   var pct=((val-min)/(max-min))*100;
-  el.style.background='linear-gradient(to right,var(--blue) 0%,var(--blue) '+pct+'%,#d1dbe8 '+pct+'%,#d1dbe8 100%)';
+  el.style.setProperty('--fill',pct+'%');
 }
 // Init all sliders on load
 function initSliders(){
@@ -321,7 +321,7 @@ async function pwRender(){
 function pwShowToast(msg,color){
   var t=document.getElementById('pw-toast');
   if(!t){t=document.createElement('div');t.id='pw-toast';t.style.cssText='position:fixed;bottom:80px;left:50%;transform:translateX(-50%);padding:10px 20px;border-radius:8px;font-size:13px;font-weight:600;z-index:999;transition:opacity 0.3s';document.body.appendChild(t);}
-  t.textContent=msg;t.style.background=color==='green'?'#2e9e64':'#c84040';t.style.color='#fff';t.style.opacity='1';
+  t.textContent=msg;t.className='m-snack '+(color==='green'?'is-success':'is-error');t.style.opacity='1';
   setTimeout(function(){t.style.opacity='0';},3000);
 }
 
@@ -1444,7 +1444,7 @@ const today=new Date().toISOString().split('T')[0];
 let TC_NAMES=[];
 const TC_CHANNELS=[{id:'general',label:'General',icon:'💬'},{id:'jobs',label:'Jobs',icon:'🪟'},{id:'scheduling',label:'Scheduling',icon:'📅'},{id:'sales',label:'Sales',icon:'💰'},{id:'touchup',label:'Touch Up',icon:'🔧'},{id:'supplies',label:'Supplies',icon:'📦'},{id:'settings',label:'Settings',icon:'⚙️',isSettings:true}];
 const TC_EMOJIS=['👍','❤️','😂','🔥','✅','👀','💪','🙌'];
-const TC_COLORS=['#1e4a8a','#2e6dbf','#5b9bd5','#3a7dc9','#0d3b72','#1a5296','#4889c8','#2563a8','#0e6a5e','#7a3b8a'];
+const TC_COLORS=['#00A1FF','#8965E5','#00ceb6','#FFAE1F','#FF6692','#5D87FF','#49BEFF','#13A8B5'];
 
 let tcUser='',tcChannel='general',tcMessages={},tcLastSeen={},tcOnline=[],tcPickerMsgId=null;
 let tcPollTimer=null,tcOnlineInterval=null;
@@ -1562,8 +1562,7 @@ function tcShowNotif(text,chId){
   if(!tray)return;
   var div=document.createElement('div');
   div.className='tc-notif';
-  div.style.cssText='background:#0d2545;border:1px solid rgba(251,191,36,.4);border-radius:10px;padding:10px 14px;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.5)';
-  div.innerHTML='<div style="font-size:11px;color:#fbbf24;font-weight:700;margin-bottom:3px">🔔 Mention</div><div style="font-size:13px;color:#c8d8ea">'+text+'</div>';
+  div.innerHTML='<div class="tc-notif-title">Mention</div><div class="tc-notif-body">'+text+'</div>';
   div.onclick=function(){window._tcSetCh(chId);div.remove();};
   tray.appendChild(div);
   setTimeout(function(){div.remove();},5000);
@@ -1633,7 +1632,7 @@ function tcMentionHtml(text){
     .replace(/(@\w+)/g,function(m){
       var name=m.slice(1);
       var isMe=name.toLowerCase()===tcUser.toLowerCase();
-      return'<span style="color:'+(isMe?'#fbbf24':'#7ab3e0')+';font-weight:600;background:'+(isMe?'rgba(251,191,36,.15)':'rgba(91,155,213,.15)')+';border-radius:4px;padding:0 4px">'+m+'</span>';
+      return'<span class="tc-mention'+(isMe?' is-me':'')+'">'+m+'</span>';
     });
 }
 
@@ -1641,17 +1640,6 @@ function tcRenderMessages(){
   var msgs=tcMessages[tcChannel]||[];
   var box=document.getElementById('tc-messages');
   if(!box)return;
-  // Theme-aware values so chat renders correctly in light mode without
-  // fighting the large dark CSS layer. In light mode, bubbles get readable
-  // colors and the heavy dark shadows are softened.
-  var __tcLight = (document.documentElement.getAttribute('data-theme')||'light')==='light';
-  var __tcMeBg = __tcLight ? 'linear-gradient(135deg,#6b8ff5 0%,#5b9bd5 100%)' : null;
-  var __tcMeText = '#ffffff';
-  var __tcOtherBg = __tcLight ? '#ffffff' : null;
-  var __tcOtherText = __tcLight ? 'var(--text-primary)' : '#f4f5f8';
-  var __tcShadow = __tcLight ? '0 1px 2px rgba(11,28,53,.08),0 4px 14px rgba(11,28,53,.06)' : '0 0 0 1px rgba(255,255,255,.025),0 10px 28px rgba(0,0,0,.22)';
-  var __tcBorder = __tcLight ? 'rgba(11,28,53,.10)' : null;
-  var __tcTime = __tcLight ? 'var(--text-secondary)' : 'var(--text2)';
   // Make sure box is visible
   if(box.style.display==='none')box.style.display='block';
 
@@ -1659,7 +1647,7 @@ function tcRenderMessages(){
   // Polling fetches every few seconds. If messages have not changed, do not rebuild the DOM.
   // Theme is included so a light/dark switch always forces a fresh render
   // (otherwise stale dark-themed message DOM can persist after switching).
-  var renderSig=(__tcLight?'L|':'D|')+msgs.map(function(m){
+  var renderSig=msgs.map(function(m){
     var reactionSig='';
     if(m.reactions){
       reactionSig=Object.keys(m.reactions).sort().map(function(k){return k+':' + ((m.reactions[k]||[]).length);}).join(',');
@@ -1690,53 +1678,22 @@ function tcRenderMessages(){
     var mentioned=m.text&&m.text.toLowerCase().indexOf('@'+tcUser.toLowerCase())>=0;
     var reactions=m.reactions||{};
     var rkeys=Object.keys(reactions).filter(function(k){return (reactions[k]||[]).length>0;});
-    if(isMe){
-      html+='<div style="display:flex;flex-direction:column;align-items:flex-end;margin-top:'+(same?3:14)+'px;padding:0 8px 0 40px;background:transparent">';
-      var th=tcTheme(m.sender);
-      if(!same)html+='<span style="font-size:11px;color:'+(__tcLight?'var(--text-primary)':th.border)+';font-weight:600;margin-bottom:3px;background:transparent">'+m.sender+'</span>';
-      html+='<div style="position:relative;display:inline-block;max-width:100%;background:transparent">';
-      html+='<div class="tc-bubble" data-me="1" data-sender="'+m.sender+'" style="background:'+(__tcMeBg||th.bg)+';border:1.5px solid '+(mentioned?'rgba(251,191,36,.75)':(__tcBorder||th.border))+';border-radius:18px 18px 4px 18px;padding:10px 14px;font-size:15px;color:'+__tcMeText+';word-break:normal;overflow-wrap:break-word;white-space:pre-wrap;box-shadow:'+__tcShadow+';">'
-        +tcMentionHtml(m.text||'')+'</div>';
-      if(rkeys.length){
-        html+='<div style="position:absolute;bottom:-14px;left:4px;display:flex;gap:3px;z-index:2">';
-        rkeys.forEach(function(em){
-          var users=reactions[em]||[];
-          var iHave=users.indexOf(tcUser)>=0;
-          html+='<span class="tc-react-chip'+(iHave?' mine':'')+'" data-msgid="'+m.id+'" data-em="'+em+'" style="font-size:12px;padding:2px 6px">'+em+' <span style="font-size:10px;color:var(--text2);font-weight:600">'+users.length+'</span></span>';
-        });
-        html+='</div>';
-      }
-      html+='</div>';
-      html+='<div style="display:flex;align-items:center;gap:6px;margin-top:'+(rkeys.length?18:5)+'px;background:transparent">';
-      html+='<span class="tc-react-add" data-msgid="'+m.id+'" style="width:20px;height:20px;font-size:12px;line-height:20px;text-align:center">+</span>';
-      html+='<span style="font-size:10px;color:'+__tcTime+'">'+tcFmtTime(m.ts)+'</span>';
-      html+='</div>';
-      html+='</div>';
-    } else {
-      html+='<div style="display:flex;align-items:flex-start;gap:8px;margin-top:'+(same?3:14)+'px;padding:0 40px 0 4px;background:transparent">';
-      var th=tcTheme(m.sender);
-      html+='<div class="tc-avatar" data-sender="'+m.sender+'" style="width:32px;height:32px;font-size:11px;background:'+(same?'transparent':th.avatar)+';border:2px solid '+(same?'transparent':th.border)+';box-shadow:'+(same?'none':'0 0 0 4px '+(__tcLight?'rgba(11,28,53,.04)':th.bg))+';flex-shrink:0;margin-top:2px">'+(same?'':tcInit2(m.sender))+'</div>';
-      html+='<div style="flex:1;min-width:0;background:transparent">';
-      if(!same)html+='<span style="font-size:11px;color:'+(__tcLight?'var(--text-primary)':th.border)+';font-weight:600;display:block;margin-bottom:3px;background:transparent">'+m.sender+'</span>';
-      html+='<div style="position:relative;display:inline-block;max-width:100%;background:transparent">';
-      html+='<div class="tc-bubble" data-sender="'+m.sender+'" style="background:'+(mentioned?'rgba(251,191,36,.12)':(__tcOtherBg||th.bg))+';border:1.5px solid '+(mentioned?'rgba(251,191,36,.75)':(__tcBorder||th.border))+';border-radius:18px 18px 18px 4px;padding:10px 14px;font-size:15px;color:'+__tcOtherText+';box-shadow:'+__tcShadow+';word-break:normal;overflow-wrap:break-word;white-space:pre-wrap">'
-        +tcMentionHtml(m.text||'')+'</div>';
-      if(rkeys.length){
-        html+='<div style="position:absolute;bottom:-14px;right:4px;display:flex;gap:3px;z-index:2">';
-        rkeys.forEach(function(em){
-          var users=reactions[em]||[];
-          var iHave=users.indexOf(tcUser)>=0;
-          html+='<span class="tc-react-chip'+(iHave?' mine':'')+'" data-msgid="'+m.id+'" data-em="'+em+'" style="font-size:12px;padding:2px 6px">'+em+' <span style="font-size:10px;color:var(--text2);font-weight:600">'+users.length+'</span></span>';
-        });
-        html+='</div>';
-      }
-      html+='</div>';
-      html+='<div style="display:flex;align-items:center;gap:6px;margin-top:'+(rkeys.length?18:5)+'px;background:transparent">';
-      html+='<span class="tc-react-add" data-msgid="'+m.id+'" style="width:20px;height:20px;font-size:12px;line-height:20px;text-align:center">+</span>';
-      html+='<span style="font-size:10px;color:'+__tcTime+'">'+tcFmtTime(m.ts)+'</span>';
-      html+='</div>';
-      html+='</div></div>';
+    var chipsHtml='';
+    if(rkeys.length){
+      chipsHtml='<div class="tc-react-bar">';
+      rkeys.forEach(function(em){
+        var users=reactions[em]||[];
+        chipsHtml+='<span class="tc-react-chip'+(users.indexOf(tcUser)>=0?' mine':'')+'" data-msgid="'+m.id+'" data-em="'+em+'">'+em+' <b>'+users.length+'</b></span>';
+      });
+      chipsHtml+='</div>';
     }
+    var metaHtml='<div class="tc-meta"><span class="tc-react-add" data-msgid="'+m.id+'" aria-label="Add reaction">+</span><time>'+tcFmtTime(m.ts)+'</time></div>';
+    var bubble='<div class="tc-bubble'+(mentioned?' is-mention':'')+'"'+(isMe?' data-me="1"':'')+' data-sender="'+m.sender+'">'+tcMentionHtml(m.text||'')+'</div>';
+    html+='<div class="tc-row'+(isMe?' is-me':'')+(same?' is-same':'')+'">';
+    if(!isMe)html+='<div class="tc-avatar" data-sender="'+m.sender+'" style="background:'+(same?'transparent':tcColor(m.sender))+'">'+(same?'':tcInit2(m.sender))+'</div>';
+    html+='<div class="tc-col">';
+    if(!same)html+='<span class="tc-sender">'+(isMe?'You':m.sender)+'</span>';
+    html+=bubble+chipsHtml+metaHtml+'</div></div>';
     prevSender=m.sender;prevTs=m.ts;
   });
   box.innerHTML=html;
@@ -1933,7 +1890,7 @@ window.tcSend=async function(){
   var mb=document.getElementById('tc-mention-box');
   if(mb)mb.style.display='none';
   var btn=document.getElementById('tc-send-btn');
-  if(btn){btn.style.background='var(--border)';btn.querySelectorAll('path').forEach(function(p){p.setAttribute('stroke','var(--grey)');});}
+  if(btn){btn.classList.remove('is-ready');}
   var msgId=Date.now()+'-'+Math.random().toString(36).slice(2);
   var msg={id:msgId,sender:tcUser,text:text,ts:Date.now(),reactions:{},pending:true};
   // Add to local state immediately so it shows up right away
@@ -1971,8 +1928,7 @@ window.tcInputChange=function(el){
   var btn=document.getElementById('tc-send-btn');
   var hasTxt=el.value.trim().length>0;
   if(btn){
-    btn.style.background=hasTxt?'var(--navy)':'var(--border)';
-    btn.querySelectorAll('path').forEach(function(p){p.setAttribute('stroke',hasTxt?'#fff':'var(--grey)');});
+    btn.classList.toggle('is-ready',hasTxt);
   }
   var before=el.value.slice(0,el.selectionStart);
   var match=before.match(/@(\w*)$/);
@@ -1986,8 +1942,8 @@ window.tcInputChange=function(el){
       suggestions.forEach(function(n){
         var d=document.createElement('div');
         d.className='tc-mention-item';
-        d.innerHTML='<div class="tc-avatar" style="width:28px;height:28px;font-size:10px;background:'+tcColor(n)+'">'+tcInit2(n)+'</div>'
-          +'<span style="font-size:14px;font-weight:500;color:var(--text)">@'+n+'</span>';
+        d.innerHTML='<div class="tc-avatar is-sm" style="background:'+tcColor(n)+'">'+tcInit2(n)+'</div>'
+          +'<span>@'+n+'</span>';
         d.onclick=function(){window._tcInsertMention(n);};
         mb.appendChild(d);
       });
@@ -2032,7 +1988,7 @@ function tcRenderSettings(){
     TC_CHANNELS.filter(function(c){return!c.isSettings;}).forEach(function(ch){
       var d=document.createElement('div');
       d.style.cssText='display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border)';
-      d.innerHTML='<span style="font-size:18px">'+ch.icon+'</span><span style="font-size:14px;color:var(--text);font-weight:500">#'+ch.label+'</span>';
+      d.innerHTML='<span>'+ch.icon+'</span><span>#'+ch.label+'</span>';
       cl.appendChild(d);
     });
   }
@@ -2061,12 +2017,10 @@ function tcBuildLogin(){
 
 window._tcChipSel=function(n){
   document.querySelectorAll('[id^="tc-chip-"]').forEach(function(el){
-    el.style.background='var(--off)';
-    el.style.borderColor='var(--border2)';
-    el.style.color='var(--text2)';
+    el.classList.remove('is-on');
   });
   var el=document.getElementById('tc-chip-'+n);
-  if(el){el.style.background='var(--navy)';el.style.borderColor='var(--navy)';el.style.color='#fff';}
+  if(el){el.classList.add('is-on');}
   var ci=document.getElementById('tc-custom-input');
   if(ci)ci.style.display=n==='__custom__'?'block':'none';
   window._tcSelectedChip=n;
@@ -2408,7 +2362,7 @@ async function employeeDashboardLoad(){
     // Hero Hub v74 mobile operations snapshot. Uses existing dashboard values only; no new Firebase reads.
     try{
       var hhMobileAlerts=(Number(urgent)||0)+(Number(ack)||0);
-      setText('hh-mobile-assets-out',checkedOut);
+      setText('m-wel-2',checkedOut);
       setText('hh-mobile-pto',pendingPto);
       setText('hh-mobile-alerts',hhMobileAlerts);
       if(typeof hh76UpdateDockBadges==='function')hh76UpdateDockBadges();
@@ -2425,14 +2379,14 @@ async function employeeDashboardLoad(){
       var offToday=(tos&&typeof tos.offToday==='number')?tos.offToday:pendingPto;
       var working=Math.max(0,totalTeam-offToday);
       setText('mcc-staffing-coverage', totalTeam ? (working + ' / ' + totalTeam) : (working || '—'));
-      try{setText('hh-mobile-working', totalTeam ? (working + '/' + totalTeam) : (working || '—'));}catch(e){}
+      try{setText('m-wel-1', totalTeam ? (working + '/' + totalTeam) : (working || '—'));}catch(e){}
       setText('mcc-unread-msgs', unread+ack);
       var jobsAtRisk=(needsRepair>0?1:0)+(inspectionNeedsReview>0?1:0)+((window.hhLastOpsRiskScore||0)>=70?1:0);
       setText('mcc-jobs-at-risk', jobsAtRisk);
       if(window.hh54RenderManagerCommandCenter)window.hh54RenderManagerCommandCenter();
       if(window.hh541LoadOperationsWeather)window.hh541LoadOperationsWeather(false);
     } else {
-      try{setText('hh-mobile-working','—');}catch(e){}
+      try{setText('m-wel-1','—');}catch(e){}
     }
 
     var actions=[];
@@ -2556,7 +2510,6 @@ function hh50ShowHub(){
   document.body.classList.remove('hub-needs-login');
   // Build desktop sidebar immediately now that auth is confirmed
   if(typeof ensureDesktopShell==='function') ensureDesktopShell();
-  if(typeof hhInjectThemeToggles==='function') setTimeout(hhInjectThemeToggles, 50);
   var login=document.getElementById('login');
   if(login){
     login.classList.remove('active');
@@ -2611,38 +2564,6 @@ function hubForceDockIcons(){
   function applyTeamChatLayout(){
     var root=document.getElementById('teamchat');
     if(!root)return;
-    var box=document.getElementById('tc-messages');
-    if(box){
-      box.style.setProperty('padding-bottom','calc(230px + env(safe-area-inset-bottom, 0px))','important');
-      box.style.setProperty('overflow-y','auto','important');
-      box.style.setProperty('-webkit-overflow-scrolling','touch','important');
-      box.style.setProperty('scroll-behavior','auto','important');
-    }
-    var input=document.getElementById('tc-inputbar');
-    if(input){
-      // Position the chat composer within the content lane so it doesn't extend
-      // beneath the dock. Use CSS variables for the left and right margins.
-      input.style.setProperty('position','fixed','important');
-      input.style.setProperty('left','var(--hh-page-left)','important');
-      input.style.setProperty('right','var(--hh-page-right)','important');
-      input.style.setProperty('bottom','calc(104px + env(safe-area-inset-bottom, 0px))','important');
-      input.style.setProperty('z-index','1200','important');
-      // Compute a background based on the current theme. For light mode,
-      // hhGetBgColor() returns an empty string, so fall back to the off surface.
-      var __hh_bg = (typeof hhGetBgColor === 'function' ? hhGetBgColor() : '') || '';
-      var bg = __hh_bg || 'var(--off)';
-      input.style.setProperty('background', bg, 'important');
-      input.style.setProperty('background-color', bg, 'important');
-      // Determine border color from the theme attribute on <html>.
-      var mode = (document.documentElement && document.documentElement.getAttribute('data-theme')) || '';
-      if(mode === 'light'){
-        input.style.setProperty('border-top','1px solid var(--border)','important');
-      }else{
-        input.style.setProperty('border-top','1px solid rgba(255,255,255,.10)','important');
-      }
-      input.style.setProperty('padding','10px 16px','important');
-      input.style.setProperty('box-sizing','border-box','important');
-    }
     var user=(typeof hh50GetUser==='function'?hh50GetUser():null) || window.currentUser || window.authUser || (typeof authUser!=='undefined'?authUser:null);
     var name=(user&&(user.username||user.name))||localStorage.getItem('username')||localStorage.getItem('wh-chat-user')||'';
     if(name){
@@ -3146,9 +3067,9 @@ document.addEventListener('keydown',function empProfileEscapeClose(ev){if(ev.key
   function isAuthed(){ return document.body.classList.contains('hub-authenticated') || !!getUser(); }
   function makeModal(id,title,text,primary,secondary,onPrimary,onSecondary){
     var old=document.getElementById(id); if(old) old.remove();
-    var wrap=document.createElement('div'); wrap.id=id; wrap.style.cssText='position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.58);display:flex;align-items:flex-end;justify-content:center;padding:18px 18px calc(24px + env(safe-area-inset-bottom));box-sizing:border-box';
-    var card=document.createElement('div'); card.style.cssText='width:100%;max-width:430px;background:#111318;border:1px solid rgba(255,255,255,.16);border-radius:24px;padding:22px;box-shadow:0 22px 60px rgba(0,0,0,.5);color:#f4f5f8;font-family:Barlow,system-ui,sans-serif';
-    card.innerHTML='<div style="font-family:\'Barlow Condensed\',Barlow,sans-serif;font-size:28px;font-weight:900;letter-spacing:.3px;margin-bottom:8px">'+title+'</div><div style="font-size:16px;line-height:1.35;color:var(--text-secondary);margin-bottom:18px">'+text+'</div><div style="display:flex;gap:10px"><button data-primary style="flex:1;border:0;border-radius:15px;padding:14px 12px;background:#818cf8;color:#fff;font-weight:800;font-size:16px;font-family:Barlow,sans-serif">'+primary+'</button><button data-secondary style="flex:1;border:1px solid rgba(255,255,255,.18);border-radius:15px;padding:14px 12px;background:#181b22;color:#d6d9e2;font-weight:800;font-size:16px;font-family:Barlow,sans-serif">'+secondary+'</button></div>';
+    var wrap=document.createElement('div'); wrap.id=id; wrap.className='m-modal';
+    var card=document.createElement('div'); card.className='m-modal-card'; card.setAttribute('role','dialog'); card.setAttribute('aria-modal','true');
+    card.innerHTML='<h3>'+title+'</h3><p>'+text+'</p><div class="form-btns"><button data-primary class="btn-primary">'+primary+'</button><button data-secondary class="btn-secondary">'+secondary+'</button></div>';
     wrap.appendChild(card); document.body.appendChild(wrap);
     card.querySelector('[data-primary]').onclick=function(){ if(onPrimary) onPrimary(wrap); };
     card.querySelector('[data-secondary]').onclick=function(){ if(onSecondary) onSecondary(wrap); else wrap.remove(); };
@@ -3247,506 +3168,6 @@ async function hhV18SaveRecognition(){
 }
 document.addEventListener('DOMContentLoaded',function(){setTimeout(function(){hhV18LoadRecognition(false);},1600);});
 
-
-/* Hero Hub v74 - mobile dashboard progressive disclosure */
-(function(){
-  if(window.hh74MobileDashboardInit)return;
-  window.hh74MobileDashboardInit=true;
-  function isMobile(){return window.matchMedia&&window.matchMedia('(max-width: 640px)').matches&&!document.body.classList.contains('hh-desktop-ui');}
-  function titleFor(el){
-    if(!el)return 'Section';
-    if(el.id==='manager-command-center')return 'Manager Command Center';
-    if(el.id==='ops-weather-card')return 'Operations Weather';
-    if(el.id==='hh-v36-weather-forecast-card')return 'Live Forecast';
-    if(el.id==='admin-summary-card')return 'Admin Summary';
-    var t=el.querySelector('.ed-section-title,.ow-label,.hh-v23-panel-head strong,.hh-v36-location');
-    return (t&&t.textContent?t.textContent.trim():'Dashboard Section')||'Dashboard Section';
-  }
-  function makeSection(el,key,defaultOpen){
-    if(!el||el.dataset.hh74Collapsible==='1')return;
-    el.dataset.hh74Collapsible='1';
-    var header=document.createElement('button');
-    header.type='button';
-    header.className='hh74-collapse-toggle';
-    header.setAttribute('aria-expanded','true');
-    header.innerHTML='<span class="hh92-acc-title">'+titleFor(el)+'</span><small class="hh92-acc-summary" data-hh92-summary="'+key+'">Loading snapshot…</small><b>⌄</b>';
-    el.parentNode.insertBefore(header,el);
-    function setOpen(open){
-      header.setAttribute('aria-expanded',open?'true':'false');
-      el.classList.toggle('hh74-collapsed',!open);
-      try{localStorage.setItem('hh74dash:'+key,open?'1':'0');}catch(e){}
-    }
-    var saved=null;try{saved=localStorage.getItem('hh74dash:'+key);}catch(e){}
-    setOpen(saved===null?defaultOpen:saved==='1');
-    header.addEventListener('click',function(){if(!isMobile())return;setOpen(header.getAttribute('aria-expanded')!=='true');});
-  }
-  function init(){
-    if(!isMobile())return;
-    makeSection(document.getElementById('manager-command-center'),'manager',true);
-    makeSection(document.getElementById('hh-v36-weather-forecast-card'),'forecast',true);
-    makeSection(document.getElementById('ops-weather-card'),'weather',false);
-    makeSection(document.getElementById('admin-summary-card'),'adminSummary',false);
-  }
-  document.addEventListener('DOMContentLoaded',function(){setTimeout(init,250);});
-  window.addEventListener('resize',function(){setTimeout(init,80);});
-  var old=window.employeeDashboardLoad;
-  if(typeof old==='function'){
-    window.employeeDashboardLoad=function(){var r=old.apply(this,arguments);setTimeout(init,250);return r;};
-  }
-})();
-
-
-/* Hero Hub v92 - command center dashboard summaries for mobile accordions */
-(function(){
-  if(window.hh92DashboardCommandCenterInit)return;
-  window.hh92DashboardCommandCenterInit=true;
-  function txt(id,fallback){var el=document.getElementById(id);return (el&&el.textContent&&el.textContent.trim())||fallback||'—';}
-  function setSummary(key,value){var el=document.querySelector('[data-hh92-summary="'+key+'"]');if(el)el.textContent=value;}
-  function update(){
-    setSummary('forecast', txt('hh-v36-forecast-temp','—')+' • '+txt('hh-v36-forecast-condition','Live forecast')+' • '+txt('hh-v36-forecast-range','H:— L:—'));
-    setSummary('weather', txt('ow-temp','—')+' • '+txt('ow-summary','Operations conditions')+' • Rain '+txt('ow-rain','—'));
-    setSummary('manager', txt('mcc-staffing-coverage','—')+' working • '+txt('mcc-jobs-at-risk','0')+' at risk • '+txt('mcc-unread-msgs','0')+' alerts');
-    setSummary('adminSummary', txt('ed-admin-pto','0')+' PTO • '+txt('ed-admin-repair','0')+' repairs • '+txt('ed-admin-inspections','0')+' inspections');
-  }
-  document.addEventListener('DOMContentLoaded',function(){setTimeout(update,700);setTimeout(update,1800);setTimeout(update,4000);});
-  setInterval(update,30000);
-  var old=window.employeeDashboardLoad;
-  if(typeof old==='function'){
-    window.employeeDashboardLoad=function(){var r=old.apply(this,arguments);setTimeout(update,450);setTimeout(update,1600);return r;};
-  }
-  try{window.hh92UpdateDashboardSummaries=update;}catch(e){}
-})();
-
-/* Hero Hub v77 - mobile floating quick action button */
-(function(){
-  if(window.hh77FabInit)return;
-  window.hh77FabInit=true;
-  function getUser(){
-    try{return (typeof hh50GetUser==='function'?hh50GetUser():null)||window.currentUser||window.authUser||(typeof authUser!=='undefined'?authUser:null)||null;}catch(e){return window.currentUser||window.authUser||null;}
-  }
-  function isAdmin(){
-    var u=getUser();
-    return !!(u&&String(u.role||'').toLowerCase()==='admin');
-  }
-  function canGo(id){
-    var u=getUser();
-    if(!u||String(u.role||'').toLowerCase()==='admin')return true;
-    var tiles=u.tiles||[];
-    return tiles.indexOf(id)>=0;
-  }
-  function nav(tab,id){
-    close();
-    if(tab&&typeof hubSwitchTab==='function')hubSwitchTab(tab);
-    if(id&&typeof goTo==='function')setTimeout(function(){goTo(id);},120);
-  }
-  function close(){
-    var wrap=document.getElementById('hh77-fab-wrap');
-    var btn=document.getElementById('hh77-fab-button');
-    if(wrap)wrap.classList.remove('open');
-    if(btn)btn.setAttribute('aria-expanded','false');
-  }
-  function toggle(){
-    var wrap=document.getElementById('hh77-fab-wrap');
-    var btn=document.getElementById('hh77-fab-button');
-    if(!wrap||!btn)return;
-    var open=!wrap.classList.contains('open');
-    wrap.classList.toggle('open',open);
-    btn.setAttribute('aria-expanded',open?'true':'false');
-    renderActions();
-  }
-  function action(icon,title,sub,tab,id,adminOnly){
-    if(adminOnly&&!isAdmin())return '';
-    if(id&&!canGo(id))return '';
-    return '<button type="button" class="hh77-fab-action" data-tab="'+tab+'" data-go="'+id+'"><em>'+icon+'</em><span><b>'+title+'</b><small>'+sub+'</small></span></button>';
-  }
-  function renderActions(){
-    var menu=document.getElementById('hh77-fab-menu');
-    if(!menu)return;
-    var html='<div class="hh77-fab-title">Quick Actions</div>'+
-      action('📅','Request PTO','Open time off request','operations','timeoff',false)+
-      action('💬','Team Chat','Message the team','chat','teamchat',false)+
-      action('🧰','Asset Check Out','Open assets tracker','operations','assets',false)+
-      action('🚚','Truck Inspection','Start inspection','operations','truckinspect',false)+
-      action('📣','Create Announcement','Post company update','chat','announcements',true)+
-      action('⚙️','Admin Panel','Manager controls','admin','admin',true);
-    menu.innerHTML=html;
-  }
-  function ensure(){
-    if(document.getElementById('hh77-fab-wrap')){renderActions();return;}
-    var wrap=document.createElement('div');
-    wrap.id='hh77-fab-wrap';
-    wrap.className='hh77-fab-wrap';
-    wrap.innerHTML='<div id="hh77-fab-menu" class="hh77-fab-menu" role="menu" aria-label="Quick actions"></div><button id="hh77-fab-button" class="hh77-fab" type="button" aria-label="Open quick actions" aria-expanded="false">+</button>';
-    document.body.appendChild(wrap);
-    renderActions();
-    var btn=document.getElementById('hh77-fab-button');
-    if(btn)btn.addEventListener('click',function(e){e.stopPropagation();toggle();});
-    wrap.addEventListener('click',function(e){
-      var a=e.target&&e.target.closest?e.target.closest('.hh77-fab-action'):null;
-      if(!a)return;
-      e.preventDefault();
-      nav(a.getAttribute('data-tab'),a.getAttribute('data-go'));
-    });
-  }
-  document.addEventListener('click',function(e){
-    var wrap=document.getElementById('hh77-fab-wrap');
-    if(wrap&&wrap.classList.contains('open')&&!(e.target&&e.target.closest&&e.target.closest('#hh77-fab-wrap')))close();
-  },true);
-  document.addEventListener('keydown',function(e){if(e.key==='Escape')close();});
-  document.addEventListener('DOMContentLoaded',function(){setTimeout(ensure,900);});
-  window.addEventListener('resize',function(){setTimeout(ensure,120);});
-  var oldHubApply=window.hubApplyRoleTabs;
-  if(typeof oldHubApply==='function'){
-    window.hubApplyRoleTabs=function(){var r=oldHubApply.apply(this,arguments);setTimeout(renderActions,80);return r;};
-  }
-  window.hh77RenderFabActions=renderActions;
-})();
-
-
-/* Hero Hub v79 - Mobile recognition spotlight + v80 glass/depth support
-   Uses existing Hero Recognition cache/data and existing activity data. No schema changes. */
-function hh79SetText(id,value){var el=document.getElementById(id);if(el)el.textContent=value;}
-function hh79UpdateRecognitionWidget(data){
-  var wrap=document.getElementById('hh-mobile-recognition-widget');
-  if(!wrap)return;
-  var esc=(typeof hhV18Html==='function')?hhV18Html:function(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});};
-  var rows=Object.values(data||hhV18RecognitionCache||{}).filter(Boolean).sort(function(a,b){return (b.ts||0)-(a.ts||0);});
-  var top=rows[0]||null;
-  if(top){
-    hh79SetText('hh79-recognition-name',top.to||'Teammate');
-    hh79SetText('hh79-recognition-note',top.reason||'Great job');
-    hh79SetText('hh79-recognition-meta',(top.from?'From '+top.from:'Hero Hub')+(top.date?' · '+top.date:''));
-    return;
-  }
-  try{
-    var activity=assetEntriesNewest().filter(function(e){return e.type==='Recognition'||e.type==='Hero Shout Out';})[0];
-    if(activity){
-      hh79SetText('hh79-recognition-name',activity.employee||activity.createdBy||'Team Hero');
-      hh79SetText('hh79-recognition-note',activity.notes||activity.status||'Great work');
-      hh79SetText('hh79-recognition-meta',activity.date||'Recent recognition');
-      return;
-    }
-  }catch(e){}
-  hh79SetText('hh79-recognition-name','Hero of the Week');
-  hh79SetText('hh79-recognition-note','Recognition and shout outs will appear here.');
-  hh79SetText('hh79-recognition-meta','Celebrate the team');
-}
-document.addEventListener('DOMContentLoaded',function(){setTimeout(function(){hh79UpdateRecognitionWidget(hhV18RecognitionCache||{});},2200);});
-
-/* Hero Hub v83 - make mobile quick-action button draggable */
-(function(){
-  if(window.hh83DraggableFabInit)return;
-  window.hh83DraggableFabInit=true;
-  var storageKey='heroHub.hh83.quickActionFabPosition.v93';
-  var suppressClick=false;
-  function isMobile(){return window.matchMedia&&window.matchMedia('(max-width: 720px)').matches&&!document.body.classList.contains('hh-desktop-ui');}
-  function clamp(value,min,max){return Math.max(min,Math.min(max,value));}
-  function bounds(){
-    var safeTop=64;
-    var safeBottom=154;
-    var size=56;
-    return {
-      minX:12,
-      maxX:Math.max(12,window.innerWidth-size-12),
-      minY:safeTop,
-      maxY:Math.max(safeTop,window.innerHeight-size-safeBottom)
-    };
-  }
-  function normalize(pos){
-    var b=bounds();
-    return {x:clamp(Number(pos&&pos.x)||b.maxX,b.minX,b.maxX),y:clamp(Number(pos&&pos.y)||b.maxY,b.minY,b.maxY)};
-  }
-  function readPosition(){
-    try{return normalize(JSON.parse(localStorage.getItem(storageKey)||'null'));}catch(e){return normalize(null);}
-  }
-  function savePosition(pos){
-    try{localStorage.setItem(storageKey,JSON.stringify(normalize(pos)));}catch(e){}
-  }
-  function applyPosition(pos){
-    var wrap=document.getElementById('hh77-fab-wrap');
-    if(!wrap||!isMobile())return;
-    var p=normalize(pos||readPosition());
-    wrap.classList.add('hh83-fab-custom');
-    wrap.style.setProperty('--hh83-fab-x',p.x+'px');
-    wrap.style.setProperty('--hh83-fab-y',p.y+'px');
-    updateMenuPlacement();
-  }
-  function currentPosition(){
-    var wrap=document.getElementById('hh77-fab-wrap');
-    if(!wrap)return readPosition();
-    var r=wrap.getBoundingClientRect();
-    return normalize({x:r.left,y:r.top});
-  }
-  function closeMenu(){
-    var wrap=document.getElementById('hh77-fab-wrap');
-    var btn=document.getElementById('hh77-fab-button');
-    if(wrap)wrap.classList.remove('open');
-    if(btn)btn.setAttribute('aria-expanded','false');
-  }
-  function updateMenuPlacement(){
-    var wrap=document.getElementById('hh77-fab-wrap');
-    if(!wrap||!isMobile())return;
-    var r=wrap.getBoundingClientRect();
-    wrap.classList.toggle('hh83-menu-below',r.top<330);
-    wrap.classList.toggle('hh83-menu-left',r.left<300);
-  }
-  function bind(){
-    var wrap=document.getElementById('hh77-fab-wrap');
-    var btn=document.getElementById('hh77-fab-button');
-    if(!wrap||!btn||wrap.dataset.hh83Draggable==='1')return;
-    wrap.dataset.hh83Draggable='1';
-    applyPosition(readPosition());
-    btn.addEventListener('click',function(e){
-      if(suppressClick){e.preventDefault();e.stopImmediatePropagation();return;}
-      setTimeout(updateMenuPlacement,0);
-    },true);
-    btn.addEventListener('pointerdown',function(e){
-      if(!isMobile()||e.button&&e.button!==0)return;
-      var startX=e.clientX;
-      var startY=e.clientY;
-      var origin=currentPosition();
-      var moved=false;
-      function move(ev){
-        var dx=ev.clientX-startX;
-        var dy=ev.clientY-startY;
-        if(!moved&&Math.hypot(dx,dy)<7)return;
-        moved=true;
-        closeMenu();
-        wrap.classList.add('hh83-fab-dragging');
-        applyPosition({x:origin.x+dx,y:origin.y+dy});
-        ev.preventDefault();
-      }
-      function up(ev){
-        document.removeEventListener('pointermove',move,true);
-        document.removeEventListener('pointerup',up,true);
-        document.removeEventListener('pointercancel',up,true);
-        wrap.classList.remove('hh83-fab-dragging');
-        if(moved){
-          savePosition(currentPosition());
-          suppressClick=true;
-          setTimeout(function(){suppressClick=false;},260);
-          ev.preventDefault();
-          ev.stopPropagation();
-        }
-      }
-      document.addEventListener('pointermove',move,true);
-      document.addEventListener('pointerup',up,true);
-      document.addEventListener('pointercancel',up,true);
-    },{passive:false});
-  }
-  function init(){
-    if(!isMobile())return;
-    bind();
-    applyPosition(readPosition());
-  }
-  document.addEventListener('DOMContentLoaded',function(){setTimeout(init,1050);});
-  window.addEventListener('resize',function(){setTimeout(init,120);});
-  window.addEventListener('orientationchange',function(){setTimeout(init,260);});
-  setTimeout(init,1400);
-})();
-
-/* Hero Hub v87 - performance-safe mobile polish hooks */
-(function(){
-  if(window.hh87SafePolishInit)return;
-  window.hh87SafePolishInit=true;
-  function isMobile(){return window.matchMedia&&window.matchMedia('(max-width: 720px)').matches&&!document.body.classList.contains('hh-desktop-ui');}
-  function setDockIcons(){
-    var icons={home:'⌂',chat:'✉',tools:'✦',operations:'▣',admin:'⚙'};
-    Object.keys(icons).forEach(function(tab){
-      var btn=document.querySelector('#hub-bottom-tabs button[data-hub-tab="'+tab+'"] .dock-icon');
-      if(btn)btn.textContent=icons[tab];
-    });
-  }
-  function classifyWeather(){
-    var card=document.querySelector('#home .ops-weather-card');
-    if(!card)return;
-    card.classList.remove('hh87-weather-sunny','hh87-weather-rain','hh87-weather-cloudy','hh87-weather-caution','hh87-weather-stop');
-    var status=(card.getAttribute('data-status')||'').toLowerCase();
-    var text=(card.textContent||'').toLowerCase();
-    if(status.indexOf('stop')>=0||text.indexOf('stop')>=0||text.indexOf('storm')>=0||text.indexOf('lightning')>=0){card.classList.add('hh87-weather-stop');return;}
-    if(status.indexOf('caution')>=0||text.indexOf('caution')>=0||text.indexOf('risk')>=0){card.classList.add('hh87-weather-caution');return;}
-    if(text.indexOf('rain')>=0||text.indexOf('drizzle')>=0||text.indexOf('shower')>=0){card.classList.add('hh87-weather-rain');return;}
-    if(text.indexOf('cloud')>=0||text.indexOf('overcast')>=0||text.indexOf('fog')>=0){card.classList.add('hh87-weather-cloudy');return;}
-    if(text.indexOf('sun')>=0||text.indexOf('clear')>=0){card.classList.add('hh87-weather-sunny');return;}
-    card.classList.add('hh87-weather-cloudy');
-  }
-  function getCount(id){
-    var el=document.getElementById(id);
-    if(!el||el.style.display==='none')return 0;
-    var n=parseInt((el.textContent||'0').replace(/[^0-9]/g,''),10);
-    return isNaN(n)?0:n;
-  }
-  function buildItems(){
-    var chat=getCount('dock-chat-badge');
-    var ops=getCount('dock-operations-badge');
-    var admin=getCount('dock-admin-badge');
-    var items=[];
-    if(chat)items.push({title:'Chat updates',body:chat+' unread chat or announcement item'+(chat===1?'':'s')+'.',tab:'chat'});
-    if(ops)items.push({title:'Operations items',body:ops+' PTO, asset, inspection, or equipment item'+(ops===1?'':'s')+' need attention.',tab:'operations'});
-    if(admin)items.push({title:'Admin actions',body:admin+' manager/admin item'+(admin===1?'':'s')+' need review.',tab:'admin'});
-    return items;
-  }
-  function updateNotificationBadge(){
-    var badge=document.getElementById('hh87-notification-badge');
-    if(!badge)return;
-    var count=buildItems().reduce(function(sum,item){var n=parseInt(item.body,10);return sum+(isNaN(n)?1:n);},0);
-    if(count>0){badge.textContent=count>99?'99+':String(count);badge.style.display='block';}
-    else{badge.textContent='0';badge.style.display='none';}
-  }
-  function renderNotifications(){
-    var list=document.getElementById('hh87-notification-list');
-    if(!list)return;
-    var items=buildItems();
-    if(!items.length){list.innerHTML='<div class="hh87-empty-state">No notifications<br><span>You\'re all caught up.</span></div>';return;}
-    list.innerHTML=items.map(function(item){return '<button type="button" class="hh87-notification-item" data-tab="'+item.tab+'"><b>'+item.title+'</b><span>'+item.body+'</span></button>';}).join('');
-  }
-  function openNotifications(open){
-    var center=document.getElementById('hh87-notification-center');
-    var btn=document.getElementById('hh87-notification-button');
-    if(!center)return;
-    center.classList.toggle('open',!!open);
-    if(btn)btn.setAttribute('aria-expanded',open?'true':'false');
-    if(open)renderNotifications();
-  }
-  function ensureNotifications(){
-    if(!isMobile())return;
-    var actions=document.querySelector('#employee-dashboard .ed-head-actions');
-    if(actions&&!document.getElementById('hh87-notification-button')){
-      var btn=document.createElement('button');
-      btn.id='hh87-notification-button';
-      btn.className='hh87-notification-button';
-      btn.type='button';
-      btn.setAttribute('aria-label','Open notifications');
-      btn.setAttribute('aria-expanded','false');
-      btn.innerHTML='🔔<span id="hh87-notification-badge" class="hh87-notification-badge">0</span>';
-      actions.insertBefore(btn,actions.firstChild);
-      btn.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();var c=document.getElementById('hh87-notification-center');openNotifications(!(c&&c.classList.contains('open')));});
-    }
-    if(!document.getElementById('hh87-notification-center')){
-      var center=document.createElement('div');
-      center.id='hh87-notification-center';
-      center.className='hh87-notification-center';
-      center.innerHTML='<div class="hh87-notification-backdrop" data-close="1"></div><div class="hh87-notification-sheet" role="dialog" aria-label="Notifications"><div class="hh87-notification-head"><div><span>Hero Hub</span><strong>Notifications</strong></div><button type="button" class="hh87-notification-close" data-close="1" aria-label="Close notifications">×</button></div><div id="hh87-notification-list" class="hh87-notification-list"></div></div>';
-      document.body.appendChild(center);
-      center.addEventListener('click',function(e){
-        if(e.target&&e.target.getAttribute('data-close')){openNotifications(false);return;}
-        var item=e.target&&e.target.closest?e.target.closest('.hh87-notification-item'):null;
-        if(item){openNotifications(false); if(typeof hubSwitchTab==='function')hubSwitchTab(item.getAttribute('data-tab'));}
-      });
-    }
-    updateNotificationBadge();
-  }
-  function refresh(){setDockIcons();classifyWeather();ensureNotifications();}
-  document.addEventListener('DOMContentLoaded',function(){setTimeout(refresh,900);setTimeout(refresh,2200);});
-  window.addEventListener('resize',function(){setTimeout(refresh,160);});
-  setInterval(function(){classifyWeather();updateNotificationBadge();},3500);
-  var oldBadges=window.hh76UpdateDockBadges;
-  if(typeof oldBadges==='function'){
-    window.hh76UpdateDockBadges=function(){var r=oldBadges.apply(this,arguments);setTimeout(updateNotificationBadge,20);return r;};
-  }
-})();
-
-/* Hero Hub v94 - premium dashboard system helpers */
-(function(){
-  if(window.hh94PremiumDesignInit)return;
-  window.hh94PremiumDesignInit=true;
-  function isMobile(){return window.matchMedia&&window.matchMedia('(max-width: 720px)').matches&&!document.body.classList.contains('hh-desktop-ui');}
-  function userRole(){
-    try{
-      var u=(typeof hh50GetUser==='function'?hh50GetUser():null)||window.currentUser||window.authUser||(typeof authUser!=='undefined'?authUser:null)||{};
-      return String(u.role||'employee').toLowerCase();
-    }catch(e){return 'employee';}
-  }
-  function insertLabel(beforeEl,id,text){
-    if(!beforeEl||document.getElementById(id))return;
-    var label=document.createElement('div');
-    label.id=id;
-    label.className='hh94-section-label';
-    label.textContent=text;
-    beforeEl.parentNode.insertBefore(label,beforeEl);
-  }
-  function enhanceEmpty(el,title,body){
-    if(!el||el.dataset.hh94Empty==='1')return;
-    var raw=(el.textContent||'').trim();
-    if(!raw||/No assigned assets|No recent activity|No certification alerts|No pending actions|No maintenance due|No PTO|No upcoming/i.test(raw)){
-      el.dataset.hh94Empty='1';
-      el.innerHTML='<div class="hh94-empty-state"><b>'+title+'</b><span>'+body+'</span></div>';
-    }
-  }
-  function apply(){
-    if(!isMobile())return;
-    var home=document.getElementById('home');
-    var dash=document.getElementById('employee-dashboard');
-    if(!home||!dash)return;
-    home.dataset.hh94Role=userRole();
-    insertLabel(document.getElementById('hh-mobile-ops-snapshot'),'hh94-label-ops','Operations');
-    insertLabel(document.querySelector('.hh-v18-quick-actions'),'hh94-label-command','Command Bar');
-    insertLabel(document.querySelector('.ed-grid'),'hh94-label-actions','Action Center');
-    insertLabel(document.querySelector('.hh-v36-weather-row'),'hh94-label-intel','Intelligence');
-    insertLabel(document.getElementById('hh-mobile-recognition-widget'),'hh94-label-engage','Engagement');
-    var firstSecondary=document.querySelector('.hh-v23-secondary-grid');
-    insertLabel(firstSecondary,'hh94-label-workspace','Workspace');
-    enhanceEmpty(document.getElementById('hh-v23-my-assets'),'No assets assigned','Equipment checked out to you will appear here.');
-    enhanceEmpty(document.getElementById('hh-v23-hero-feed'),'No recent activity','Announcements, recognition, and milestones will appear here.');
-    enhanceEmpty(document.getElementById('hh-v23-cert-list'),'No certification alerts','Expiring certifications from employee profiles will appear here.');
-    enhanceEmpty(document.getElementById('action-required'),'All clear','Pending acknowledgments, PTO requests, and urgent actions will appear here.');
-    enhanceEmpty(document.getElementById('maintenance-alerts'),'Maintenance clear','Asset maintenance and repair alerts will appear here.');
-    try{ if(window.hh92UpdateDashboardSummaries) window.hh92UpdateDashboardSummaries(); }catch(e){}
-  }
-  document.addEventListener('DOMContentLoaded',function(){setTimeout(apply,300);setTimeout(apply,1200);setTimeout(apply,3200);});
-  window.addEventListener('resize',function(){setTimeout(apply,120);});
-  var old=window.employeeDashboardLoad;
-  if(typeof old==='function'){
-    window.employeeDashboardLoad=function(){var r=old.apply(this,arguments);setTimeout(apply,450);setTimeout(apply,1700);return r;};
-  }
-})();
-
-/* Hero Hub v95 - wrap mobile accordions into one native surface */
-(function(){
-  if(window.hh95AccordionSurfaceInit)return;
-  window.hh95AccordionSurfaceInit=true;
-  function isMobile(){return window.matchMedia&&window.matchMedia('(max-width: 720px)').matches&&!document.body.classList.contains('hh-desktop-ui');}
-  var targets={
-    'ops-weather-card':true,
-    'manager-command-center':true,
-    'admin-summary-card':true,
-    'hh-v36-weather-forecast-card':true
-  };
-  function sync(shell, header, panel){
-    var open=header.getAttribute('aria-expanded')==='true' && !panel.classList.contains('hh74-collapsed');
-    shell.classList.toggle('hh95-expanded',open);
-    shell.classList.toggle('hh95-collapsed',!open);
-  }
-  function wrapOne(header){
-    if(!header||header.dataset.hh95Wrapped==='1')return;
-    var panel=header.nextElementSibling;
-    if(!panel||!targets[panel.id])return;
-    header.dataset.hh95Wrapped='1';
-    var shell=document.createElement('section');
-    shell.className='hh95-accordion-shell';
-    shell.setAttribute('data-hh95-panel',panel.id);
-    header.parentNode.insertBefore(shell,header);
-    shell.appendChild(header);
-    shell.appendChild(panel);
-    sync(shell,header,panel);
-    try{
-      var observer=new MutationObserver(function(){sync(shell,header,panel);});
-      observer.observe(header,{attributes:true,attributeFilter:['aria-expanded']});
-      observer.observe(panel,{attributes:true,attributeFilter:['class']});
-    }catch(e){}
-  }
-  function init(){
-    if(!isMobile())return;
-    Array.prototype.slice.call(document.querySelectorAll('#home .hh74-collapse-toggle')).forEach(wrapOne);
-  }
-  document.addEventListener('DOMContentLoaded',function(){setTimeout(init,450);setTimeout(init,1200);});
-  window.addEventListener('resize',function(){setTimeout(init,120);});
-  window.addEventListener('orientationchange',function(){setTimeout(init,260);});
-  var old=window.employeeDashboardLoad;
-  if(typeof old==='function'){
-    window.employeeDashboardLoad=function(){var r=old.apply(this,arguments);setTimeout(init,350);setTimeout(init,1000);return r;};
-  }
-})();
 
 // Called by auth.js once someone has signed in: start the parts of the hub that load shared data.
 window.hhAfterSignIn = function(){

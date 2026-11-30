@@ -1,5 +1,5 @@
 // Hero Hub 8 interface layer: icons, the signed-in person in the sidebar, the notification bell, busy buttons,
-// toasts, confetti, and the dashboard's progress ring, activity chart and live feed. Styling is in css/theme.css.
+// toasts, confetti, and the dashboard's progress ring, activity chart and live feed. Styling is in css/materialm.css.
 // Everything here is additive: if a piece of the page it decorates isn't there, it does nothing.
 (function(){
   'use strict';
@@ -27,8 +27,6 @@
       var holder = b.querySelector('.dock-icon'); var n = TAB_ICONS[b.getAttribute('data-hub-tab')];
       if(holder && n && !holder.querySelector('svg')) holder.innerHTML = icon(n, 22);
     });
-    var bell = document.getElementById('hh87-notification-button');
-    if(bell && !bell.querySelector('svg')){ var badge = bell.querySelector('.hh87-notification-badge'); bell.innerHTML = icon('bell', 20); if(badge) bell.appendChild(badge); }
     // Dashboard shortcut tiles: emoji -> tinted line icon.
     var tones = ['is-primary', 'is-secondary', 'is-success', 'is-warning', 'is-error'];
     document.querySelectorAll('.hh75-action-card').forEach(function(card, i){
@@ -36,7 +34,6 @@
       var em = card.querySelector('em');
       if(em && m && SCREEN_ICONS[m[1]] && !em.querySelector('svg')){
         em.innerHTML = '<span class="m-chip ' + tones[i % tones.length] + '">' + icon(SCREEN_ICONS[m[1]], 22) + '</span>';
-        em.style.fontSize = '0';
       }
     });
   }
@@ -66,29 +63,6 @@
     var prior = window.goTo;
     window.goTo = function(id){ var r = prior.apply(this, arguments); markActive(id); if(id === 'home') setTimeout(renderWidgets, 300); return r; };
     window.goTo.__m = true;
-  }
-
-  // ---------- notification bell on the dashboard header ----------
-  function unreadAnnouncements(){
-    var items = window.annItems || [], last = parseInt(localStorage.getItem('wh-ann-last') || '0', 10);
-    return items.filter(function(a){ return (a.ts || 0) > last; }).length;
-  }
-  function applyBell(){
-    var actions = document.querySelector('.ed-head-actions'); if(!actions || !me()) return;
-    var wrap = document.getElementById('m-topbar-actions');
-    if(!wrap){
-      wrap = document.createElement('div'); wrap.id = 'm-topbar-actions'; wrap.className = 'm-topbar-actions';
-      wrap.innerHTML = '<button type="button" class="m-icon-btn" id="m-bell" aria-label="Announcements">' + icon('bell', 20) + '</button>';
-      actions.insertBefore(wrap, actions.firstChild);
-      document.getElementById('m-bell').onclick = function(){
-        if(typeof hubSwitchTab === 'function') hubSwitchTab('chat');
-        setTimeout(function(){ window.goTo('announcements'); }, 120);
-      };
-    }
-    var n = unreadAnnouncements(), btn = document.getElementById('m-bell'), badge = btn.querySelector('.m-count');
-    btn.setAttribute('aria-label', n ? n + ' unread announcement' + (n === 1 ? '' : 's') : 'Announcements');
-    if(n && !badge){ badge = document.createElement('span'); badge.className = 'm-count'; btn.appendChild(badge); }
-    if(badge){ if(n) badge.textContent = n > 9 ? '9+' : n; else badge.remove(); }
   }
 
   // ---------- toasts ----------
@@ -271,7 +245,7 @@
 
   // ---------- wiring ----------
   function refresh(){
-    applyIcons(); applyAccount(); hookGoTo(); applyBell();
+    applyIcons(); applyAccount(); hookGoTo();
     SAVES.forEach(wrapSave);
     wrapCelebrate('approveReq', function(id){ var r = (window.whTimeOffRequests ? window.whTimeOffRequests() : []).filter(function(x){ return x.id === id; })[0]; return !r || r.status === 'approved'; });
     wrapCelebrate('annAcknowledge');
@@ -280,6 +254,6 @@
   var prevAfter = window.hhAfterSignIn;
   window.hhAfterSignIn = function(){ if(prevAfter) try{ prevAfter(); }catch(e){} setTimeout(refresh, 400); setTimeout(refresh, 1500); };
   document.addEventListener('DOMContentLoaded', function(){ setTimeout(refresh, 500); });
-  setInterval(function(){ applyIcons(); applyAccount(); applyBell(); }, 3000);
+  setInterval(function(){ applyIcons(); applyAccount(); }, 3000);
   if(document.readyState !== 'loading') setTimeout(refresh, 500);
 })();
