@@ -1601,7 +1601,7 @@ function tcRenderMessages(){
     }
     var ago=tcAgo(m.ts);
     var caption='<small class="tc-sender">'+(isMe?'':m.sender+', ')+ago+'</small>';
-    var actions='<div class="tc-meta"><span class="tc-react-add" data-msgid="'+m.id+'" role="button" aria-label="Add reaction">+</span><time>'+tcFmtTime(m.ts)+'</time></div>';
+    var actions='<div class="tc-meta"><span class="tc-react-add" data-msgid="'+m.id+'" role="button" tabindex="0" aria-label="Add reaction">+</span><time>'+tcFmtTime(m.ts)+'</time></div>';
     var bubble='<div class="tc-bubble'+(mentioned?' is-mention':'')+'"'+(isMe?' data-me="1"':'')+' data-sender="'+m.sender+'">'+tcMentionHtml(m.text||'')+'</div>';
     html+='<div class="tc-row'+(isMe?' is-me':'')+(same?' is-same':'')+'">';
     if(!isMe)html+='<div class="tc-avatar" data-sender="'+m.sender+'" style="background:'+(same?'transparent':tcColor(m.sender))+'">'+(same?'':tcInit2(m.sender))+'</div>';
@@ -1611,6 +1611,10 @@ function tcRenderMessages(){
   box.innerHTML=html;
   box.querySelectorAll('.tc-react-chip').forEach(function(el){
     el.onclick=function(e){e.stopPropagation();window._tcReact(el.dataset.msgid,el.dataset.em);};
+  });
+  // Touch screens have no hover: tapping a bubble shows (or hides) its add-reaction button.
+  box.querySelectorAll('.tc-bubble').forEach(function(el){
+    el.onclick=function(){var row=el.closest('.tc-row');if(!row)return;var on=!row.classList.contains('show-react');box.querySelectorAll('.tc-row.show-react').forEach(function(r){r.classList.remove('show-react');});if(on)row.classList.add('show-react');};
   });
   box.querySelectorAll('.tc-react-add').forEach(function(el){
     el.onclick=function(e){e.stopPropagation();window._tcOpenReactPicker(el.dataset.msgid,el);};

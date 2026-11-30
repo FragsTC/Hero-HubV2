@@ -523,9 +523,10 @@ body.hh-desktop-ui #tc-messages { height: calc(100vh - var(--m-topbar-h) - 48px 
 .tc-meta { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--m-text-3); }
 .tc-row.is-me .tc-meta { flex-direction: row-reverse; }
 .tc-meta time { display: none; }
-.tc-react-add { opacity: 0; transition: opacity .15s; }
-.tc-row:hover .tc-react-add, .tc-react-add:focus { opacity: 1; }
-@media (hover: none) { .tc-react-add { opacity: 1; } }
+/* add-reaction button: only while pointing at (or focused on) a message; on touch, tap the bubble to show it */
+.tc-meta { min-height: 0; }
+.tc-meta .tc-react-add { display: none; }
+.tc-col:hover .tc-meta .tc-react-add, .tc-col:focus-within .tc-meta .tc-react-add, .tc-row.show-react .tc-meta .tc-react-add { display: inline-flex; }
 /* empty: a Solar icon in a round light-primary circle, h6 + textSecondary line */
 .tc-empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; height: 100%; min-height: 240px; text-align: center; }
 .tc-empty-icon { width: 64px; height: 64px; margin-bottom: 12px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--m-primary-light); color: var(--m-primary-text); }
@@ -948,7 +949,10 @@ body.m-topbar-on .m-menu-btn { display: inline-flex; }
 .m-panel, body.hh-desktop-ui .m-topbar, body.hh-desktop-ui .screen { transition: width .2s cubic-bezier(.4, 0, .2, 1), flex-basis .2s cubic-bezier(.4, 0, .2, 1), left .2s cubic-bezier(.4, 0, .2, 1), margin-left .2s cubic-bezier(.4, 0, .2, 1); }
 body.hh-desktop-ui.m-mini { --m-sidebar-w: var(--m-rail-w); }
 body.hh-desktop-ui.m-mini .m-panel { width: 0; flex-basis: 0; overflow: hidden; box-shadow: none; }
-body.hh-desktop-ui.m-mini .m-sidebar { width: var(--m-rail-w); }
+body.hh-desktop-ui.m-mini .m-sidebar { width: var(--m-rail-w); transition: width .2s cubic-bezier(.4, 0, .2, 1); }
+/* pointing at the rail opens the panel over the page, as the template's mini sidebar does on hover */
+body.hh-desktop-ui.m-mini .m-sidebar:hover, body.hh-desktop-ui.m-mini .m-sidebar:focus-within { width: var(--m-sidebar-w-full, 320px); }
+body.hh-desktop-ui.m-mini .m-sidebar:hover .m-panel, body.hh-desktop-ui.m-mini .m-sidebar:focus-within .m-panel { width: var(--m-panel-w); flex-basis: var(--m-panel-w); box-shadow: 7px 7px 10px rgba(0, 0, 0, .03), var(--m-shadow-lift); }
 
 /* =========================================================== data tables (MaterialM basic table) */
 .m-table-card { padding: 0; overflow: hidden; }
