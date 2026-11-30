@@ -22,7 +22,35 @@
     paintTopbar();
   }
   window.hhApplyTheme = applyTheme;
-  window.hhToggleTheme = function(){ applyTheme(theme() === 'dark' ? 'light' : 'dark'); };
+  // Switching light/dark wipes the new theme in as a circle that grows from whatever was clicked (a View
+  // Transition). `origin` may be an element, a click event or a {x, y} point; without one the wipe starts at the
+  // top-right corner. Browsers without View Transitions, and people who ask for reduced motion, get an instant switch.
+  function revealPoint(origin){
+    var w = window.innerWidth, h = window.innerHeight, el = null;
+    if(origin && typeof origin.x === 'number' && typeof origin.y === 'number' && !origin.nodeType && !origin.type) return { x: origin.x, y: origin.y };
+    if(origin && origin.type && typeof origin.clientX === 'number' && (origin.clientX || origin.clientY)) return { x: origin.clientX, y: origin.clientY };
+    if(origin && origin.nodeType === 1) el = origin; else if(origin && origin.currentTarget && origin.currentTarget.nodeType === 1) el = origin.currentTarget;
+    if(el){ var r = el.getBoundingClientRect(); if(r.width || r.height) return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
+    return { x: w - 40, y: 35 };
+  }
+  function switchTheme(mode, origin){
+    mode = mode === 'dark' ? 'dark' : 'light';
+    var reduce = false; try{ reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){}
+    if(mode === theme() || reduce || typeof document.startViewTransition !== 'function'){ applyTheme(mode); return; }
+    var p = revealPoint(origin), root = document.documentElement;
+    var radius = Math.hypot(Math.max(p.x, window.innerWidth - p.x), Math.max(p.y, window.innerHeight - p.y));
+    root.classList.add('m-theme-reveal');
+    var t;
+    try{ t = document.startViewTransition(function(){ applyTheme(mode); }); }
+    catch(e){ root.classList.remove('m-theme-reveal'); applyTheme(mode); return; }
+    t.ready.then(function(){
+      root.animate({ clipPath: ['circle(0px at ' + p.x + 'px ' + p.y + 'px)', 'circle(' + Math.ceil(radius) + 'px at ' + p.x + 'px ' + p.y + 'px)'] },
+        { duration: 550, easing: 'cubic-bezier(.4, 0, .2, 1)', pseudoElement: '::view-transition-new(root)' });
+    }).catch(function(){});
+    t.finished.catch(function(){}).then(function(){ root.classList.remove('m-theme-reveal'); });
+  }
+  window.hhSwitchTheme = switchTheme;
+  window.hhToggleTheme = function(origin){ switchTheme(theme() === 'dark' ? 'light' : 'dark', origin); };
 
   // ---------- sidebar ----------
   var NAV = [
@@ -124,8 +152,10 @@
       bar = document.createElement('header'); bar.id = 'm-topbar'; bar.className = 'm-topbar';
       bar.innerHTML =
         '<button type="button" class="m-icon-btn m-menu-btn" id="m-menu-btn" aria-label="Open menu" aria-controls="hh-desktop-sidebar" aria-expanded="false">' + icon('menu-2', 24) + '</button>' +
+        '<button type="button" class="m-search-pill" id="m-search-pill" aria-label="Search and commands" aria-haspopup="dialog" aria-keyshortcuts="' + (isMac() ? 'Meta+K' : 'Control+K') + '">' + icon('search', 18) + '<span>Search\u2026</span><kbd>' + (isMac() ? '\u2318K' : 'Ctrl K') + '</kbd></button>' +
         '<a class="m-topbar-brand" href="#" aria-label="Hero Hub home"><img src="assets/hero-hub-sidebar-icon.jpeg" alt=""><span>Hero Hub</span></a>' +
         '<div class="m-topbar-right">' +
+          '<button type="button" class="m-icon-btn m-search-btn" id="m-search-btn" aria-label="Search and commands" aria-haspopup="dialog">' + icon('search', 22) + '</button>' +
           '<button type="button" class="m-icon-btn" id="m-theme-btn"></button>' +
           '<button type="button" class="m-icon-btn" id="m-bell-top" aria-label="Announcements">' + icon('bell', 22) + '</button>' +
           '<div class="m-account"><button type="button" class="m-account-btn" id="m-account-btn" aria-haspopup="menu" aria-expanded="false" aria-label="Account"><span class="m-avatar" id="m-account-initials"></span></button>' +
@@ -146,8 +176,10 @@
         if(desktop()){ setMini(!document.body.classList.contains('m-mini')); return; }
         var side = document.getElementById('hh-desktop-sidebar'); if(side && side.classList.contains('is-open')) closeDrawer(); else openDrawer();
       };
-      document.getElementById('m-theme-btn').onclick = window.hhToggleTheme;
-      document.getElementById('m-menu-theme').onclick = function(){ closeMenu(); window.hhToggleTheme(); };
+      document.getElementById('m-theme-btn').onclick = function(e){ window.hhToggleTheme(e); };
+      document.getElementById('m-menu-theme').onclick = function(e){ var p = revealPoint(e); closeMenu(); window.hhToggleTheme(p); };
+      document.getElementById('m-search-btn').onclick = function(){ openPalette(); };
+      document.getElementById('m-search-pill').onclick = function(){ openPalette(); };
       document.getElementById('m-bell-top').onclick = function(){ window.goTo('announcements'); };
       document.getElementById('m-menu-signout').onclick = function(){ closeMenu(); if(typeof authSignOut === 'function') authSignOut(); };
       bar.querySelector('[data-go="profiles"]').onclick = function(){ closeMenu(); window.goTo('profiles'); };
@@ -283,6 +315,203 @@
     });
   }
 
+  // ---------- command palette (Ctrl+K / Cmd+K, "/" outside a field, or the top bar's search) ----------
+  // Go to any screen the person can open, run a common action, or find a colleague. Screens follow the same
+  // rule as the sidebar (hubApplyRoleTabs): admins see everything, everyone else sees the screens in their tiles.
+  function isMac(){ return /Mac|iPhone|iPad|iPod/.test(navigator.platform || navigator.userAgent || ''); }
+  function h(v){ return String(v == null ? '' : v).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function role(){ var u = me(); return String((u && u.role) || document.documentElement.dataset.role || '').toLowerCase(); }
+  function canSee(id){
+    if(id === 'home') return true;
+    var u = me(); if(!u) return false;
+    if(role() === 'admin') return true;
+    return (u.tiles || []).indexOf(id) >= 0;
+  }
+  var SCREEN_WORDS = {
+    home: 'home dashboard overview start', teamchat: 'chat messages channels talk', timeoff: 'vacation pto leave holiday days off',
+    announcements: 'news notices bell posts', assets: 'tools equipment inventory check out check in', truckinspect: 'truck vehicle inspection checklist',
+    pwlog: 'pressure washer hours log engine start end', profiles: 'employees team directory contacts people staff', leaderboard: 'ranking scores points top',
+    heroclub: 'members club membership customers', pricing: 'price quote calculator estimate residential', commercial: 'commercial quote business building',
+    touchup: 'touch up paint calculator', admin: 'admin settings staff users roles manage'
+  };
+  var SCREEN_LABELS = { home: 'Dashboard', pricing: 'Pricing', touchup: 'Touch-Up' };
+  var staffCache = null, staffLoading = null;
+  function loadStaff(){
+    if(staffCache || staffLoading || !window.HubDB || typeof window.HubDB.staff !== 'function') return staffLoading;
+    staffLoading = Promise.resolve().then(function(){ return window.HubDB.staff(); }).then(function(rows){
+      staffCache = (rows || []).filter(function(r){ return r && r.display_name && r.active !== false; })
+        .sort(function(a, b){ return String(a.display_name).localeCompare(String(b.display_name)); });
+    }).catch(function(){ staffCache = []; }).then(function(){ staffLoading = null; if(pal && !pal.hidden) renderPalette(); });
+    return staffLoading;
+  }
+  function afterNav(fn, wait){ setTimeout(function(){ try{ fn(); }catch(e){} }, wait || 120); }
+  function paletteItems(){
+    var items = [];
+    NAV.forEach(function(group){ group[1].forEach(function(it){
+      if(!canSee(it[1])) return;
+      items.push({ group: 'Go to', label: SCREEN_LABELS[it[1]] || it[2], icon: it[3], words: it[2] + ' ' + (SCREEN_WORDS[it[1]] || ''),
+        run: function(){ if(it[1] === 'home') goHome(); else window.goTo(it[1]); } });
+    }); });
+    var mgr = role() === 'admin' || role() === 'manager';
+    if(canSee('timeoff')) items.push({ group: 'Actions', label: 'Request time off', icon: 'calendar-event', words: 'vacation pto leave holiday new request', run: function(){ window.goTo('timeoff'); } });
+    if(canSee('assets')) items.push({ group: 'Actions', label: 'Check out a tool', icon: 'tool', words: 'borrow take equipment asset', run: function(){ window.goTo('assets'); if(typeof window.assetTab === 'function') afterNav(function(){ window.assetTab('check-out'); }); } });
+    if(canSee('pwlog')) items.push({ group: 'Actions', label: 'Log start of day', icon: 'clock-hour-4', words: 'pressure washer hours engine morning pw', run: function(){ window.goTo('pwlog'); if(typeof window.pwTab === 'function') afterNav(function(){ window.pwTab('start'); }); } });
+    if(canSee('truckinspect')) items.push({ group: 'Actions', label: 'New inspection', icon: 'truck', words: 'truck vehicle checklist inspect', run: function(){ window.goTo('truckinspect'); } });
+    if(mgr && canSee('announcements')) items.push({ group: 'Actions', label: 'Post announcement', icon: 'speakerphone', words: 'new notice news broadcast write', run: function(){ window.goTo('announcements'); afterNav(function(){ var t = document.getElementById('ann-title'); if(t){ t.scrollIntoView({ block: 'center' }); t.focus(); } }, 250); } });
+    var dark = theme() === 'dark';
+    items.push({ group: 'Actions', label: dark ? 'Switch to light mode' : 'Switch to dark mode', icon: dark ? 'sun' : 'moon', words: 'theme colour color appearance dark light night', keepFocus: true,
+      run: function(){ var b = document.getElementById('m-theme-btn'); window.hhToggleTheme(b && b.offsetParent ? b : null); } });
+    items.push({ group: 'Actions', label: 'Sign out', icon: 'logout', words: 'log out logout exit leave', run: function(){ if(typeof window.authSignOut === 'function') window.authSignOut(); } });
+    if(canSee('profiles') && staffCache){
+      staffCache.forEach(function(p){
+        items.push({ group: 'People', label: p.display_name, icon: 'user', person: true, sub: ROLE_LABELS[p.role] || '', words: (p.email || '') + ' ' + (p.role || '') + ' ' + (ROLE_LABELS[p.role] || ''),
+          run: function(){ window.goTo('profiles'); afterNav(function(){ var s = document.getElementById('emp-profile-search'); if(!s) return; s.value = p.display_name; if(typeof window.empProfileRender === 'function') window.empProfileRender(); else s.dispatchEvent(new Event('input', { bubbles: true })); }, 200); } });
+      });
+    }
+    return items;
+  }
+  // Every word typed must appear in the label or its keywords; label hits rank first.
+  function matchItems(q){
+    var terms = q.toLowerCase().split(/\s+/).filter(Boolean), out = [];
+    paletteItems().forEach(function(it, i){
+      var label = it.label.toLowerCase(), hay = label + ' ' + it.words.toLowerCase() + ' ' + it.group.toLowerCase();
+      if(!terms.every(function(t){ return hay.indexOf(t) >= 0; })) return;
+      var score = 0;
+      if(terms.length){
+        var whole = q.toLowerCase().trim();
+        if(label.indexOf(whole) === 0) score += 100; else if(label.indexOf(whole) >= 0) score += 60;
+        terms.forEach(function(t){ if(label.indexOf(t) >= 0) score += 10; });
+      }
+      out.push({ it: it, score: score, i: i });
+    });
+    var people = 0;
+    out = out.filter(function(r){ if(!r.it.person) return true; people++; return terms.length ? people <= 20 : people <= 5; });
+    var order = { 'Go to': 0, 'Actions': 1, 'People': 2 };
+    // Groups keep their order; within a group the best label match comes first.
+    out.sort(function(a, b){ return (order[a.it.group] - order[b.it.group]) || (b.score - a.score) || (a.i - b.i); });
+    return out.map(function(r){ return r.it; });
+  }
+  function markLabel(label, q){
+    var terms = q.toLowerCase().split(/\s+/).filter(Boolean), low = label.toLowerCase(), hits = [];
+    terms.forEach(function(t){ var at = low.indexOf(t); if(at >= 0) hits.push([at, at + t.length]); });
+    if(!hits.length) return h(label);
+    hits.sort(function(a, b){ return a[0] - b[0]; });
+    var html = '', pos = 0;
+    hits.forEach(function(r){ if(r[0] < pos) r[0] = pos; if(r[1] <= r[0]) return; html += h(label.slice(pos, r[0])) + '<mark>' + h(label.slice(r[0], r[1])) + '</mark>'; pos = r[1]; });
+    return html + h(label.slice(pos));
+  }
+  var pal = null, palInput = null, palList = null, palResults = [], palActive = 0, palReturn = null, palCloseTimer = null;
+  function buildPalette(){
+    if(pal) return;
+    pal = document.createElement('div'); pal.id = 'm-cmdk'; pal.className = 'm-cmdk'; pal.hidden = true;
+    pal.innerHTML = '<div class="m-cmdk-panel" role="dialog" aria-modal="true" aria-label="Search and commands">' +
+      '<div class="m-cmdk-head">' + icon('search', 22) +
+        '<input type="text" id="m-cmdk-input" class="m-cmdk-input" placeholder="Type a command or search…" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" role="combobox" aria-expanded="true" aria-autocomplete="list" aria-controls="m-cmdk-list" aria-label="Type a command or search">' +
+        '<button type="button" class="m-cmdk-esc" aria-label="Close">esc</button></div>' +
+      '<ul class="m-cmdk-list" id="m-cmdk-list" role="listbox" aria-label="Results"></ul>' +
+      '<div class="m-cmdk-foot" aria-hidden="true"><span><kbd>↑</kbd><kbd>↓</kbd> to move</span><span><kbd>↵</kbd> to select</span><span><kbd>esc</kbd> to close</span></div>' +
+    '</div>';
+    document.body.appendChild(pal);
+    palInput = pal.querySelector('#m-cmdk-input'); palList = pal.querySelector('#m-cmdk-list');
+    palInput.addEventListener('input', function(){ palActive = 0; renderPalette(); });
+    pal.addEventListener('mousedown', function(e){ if(e.target === pal){ e.preventDefault(); closePalette(); } });
+    pal.querySelector('.m-cmdk-esc').onclick = function(){ closePalette(); };
+    palList.addEventListener('mousemove', function(e){ var o = e.target.closest('[role="option"]'); if(o){ var i = +o.getAttribute('data-i'); if(i !== palActive) setActive(i, false); } });
+    palList.addEventListener('mousedown', function(e){ if(e.target.closest('[role="option"]')) e.preventDefault(); }); // keep focus in the input
+    palList.addEventListener('click', function(e){ var o = e.target.closest('[role="option"]'); if(o) runItem(+o.getAttribute('data-i')); });
+    pal.addEventListener('keydown', function(e){
+      var n = palResults.length;
+      if(e.key === 'ArrowDown'){ e.preventDefault(); if(n) setActive((palActive + 1) % n, true); }
+      else if(e.key === 'ArrowUp'){ e.preventDefault(); if(n) setActive((palActive - 1 + n) % n, true); }
+      else if(e.key === 'Home' && e.ctrlKey){ e.preventDefault(); if(n) setActive(0, true); }
+      else if(e.key === 'End' && e.ctrlKey){ e.preventDefault(); if(n) setActive(n - 1, true); }
+      else if(e.key === 'Enter'){ e.preventDefault(); if(n) runItem(palActive); }
+      else if(e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); closePalette(); }
+      else if(e.key === 'Tab'){
+        // Focus stays inside: the input and the close button.
+        e.preventDefault();
+        var esc = pal.querySelector('.m-cmdk-esc');
+        (document.activeElement === palInput ? esc : palInput).focus();
+      }
+    });
+  }
+  function renderPalette(){
+    if(!pal) return;
+    var q = palInput.value.trim();
+    palResults = matchItems(q);
+    if(palActive >= palResults.length) palActive = 0;
+    var html = '', group = '';
+    palResults.forEach(function(it, i){
+      if(it.group !== group){ group = it.group; html += '<li class="m-cmdk-group" role="presentation">' + h(group) + '</li>'; }
+      var lead = it.person ? '<span class="m-cmdk-av" aria-hidden="true">' + h(initials(it.label)) + '</span>' : '<span class="m-cmdk-ic" aria-hidden="true">' + icon(it.icon, 20) + '</span>';
+      html += '<li role="option" id="m-cmdk-opt-' + i + '" data-i="' + i + '" aria-selected="' + (i === palActive) + '" class="m-cmdk-opt' + (i === palActive ? ' is-active' : '') + '">' + lead +
+        '<span class="m-cmdk-label">' + markLabel(it.label, q) + (it.sub ? ' <small>' + h(it.sub) + '</small>' : '') + '</span>' +
+        '<span class="m-cmdk-enter" aria-hidden="true">↵</span></li>';
+    });
+    if(!palResults.length) html = '<li class="m-cmdk-empty" role="presentation">No results for “' + h(q) + '”</li>';
+    if(staffLoading && canSee('profiles')) html += '<li class="m-cmdk-loading" role="presentation">Loading people…</li>';
+    palList.innerHTML = html;
+    if(palResults.length) palInput.setAttribute('aria-activedescendant', 'm-cmdk-opt-' + palActive); else palInput.removeAttribute('aria-activedescendant');
+  }
+  function setActive(i, scroll){
+    var prev = palList.querySelector('.is-active'); if(prev){ prev.classList.remove('is-active'); prev.setAttribute('aria-selected', 'false'); }
+    palActive = i;
+    var cur = document.getElementById('m-cmdk-opt-' + i);
+    if(cur){ cur.classList.add('is-active'); cur.setAttribute('aria-selected', 'true'); if(scroll) cur.scrollIntoView({ block: 'nearest' }); }
+    palInput.setAttribute('aria-activedescendant', 'm-cmdk-opt-' + i);
+  }
+  function runItem(i){
+    var it = palResults[i]; if(!it) return;
+    closePalette(!it.keepFocus);
+    closeMenu(); closeDrawer(true);
+    // Run after the palette starts closing so a theme wipe or a screen change isn't hidden behind it.
+    setTimeout(function(){ try{ it.run(); }catch(e){ if(window.console) console.error(e); } }, it.keepFocus ? 0 : 10);
+  }
+  function openPalette(){
+    if(!signedIn()) return;
+    buildPalette();
+    clearTimeout(palCloseTimer);
+    if(!pal.hidden && !pal.classList.contains('is-closing')){ palInput.focus(); palInput.select(); return; }
+    if(pal.hidden) palReturn = document.activeElement;
+    closeMenu(); closeDrawer(true);
+    pal.classList.remove('is-closing');
+    pal.hidden = false;
+    palInput.value = ''; palActive = 0;
+    loadStaff();
+    renderPalette();
+    document.body.classList.add('m-cmdk-open');
+    palInput.focus();
+    ['m-search-btn', 'm-search-pill'].forEach(function(id){ var b = document.getElementById(id); if(b) b.setAttribute('aria-expanded', 'true'); });
+  }
+  function closePalette(restoreFocus){
+    if(!pal || pal.hidden) return;
+    var reduce = false; try{ reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){}
+    pal.classList.add('is-closing');
+    document.body.classList.remove('m-cmdk-open');
+    ['m-search-btn', 'm-search-pill'].forEach(function(id){ var b = document.getElementById(id); if(b) b.setAttribute('aria-expanded', 'false'); });
+    palCloseTimer = setTimeout(function(){ pal.hidden = true; pal.classList.remove('is-closing'); }, reduce ? 0 : 140);
+    var back = palReturn; palReturn = null;
+    if(restoreFocus !== false && back && back.focus && document.contains(back) && back !== document.body) try{ back.focus({ preventScroll: true }); }catch(e){}
+    else if(restoreFocus !== false && document.activeElement && pal.contains(document.activeElement)) document.activeElement.blur();
+  }
+  window.hhOpenPalette = openPalette; window.hhClosePalette = closePalette;
+  function typingIn(el){
+    if(!el || el === document.body) return false;
+    var tag = (el.tagName || '').toLowerCase();
+    return tag === 'input' || tag === 'textarea' || tag === 'select' || el.isContentEditable;
+  }
+  document.addEventListener('keydown', function(e){
+    if(e.defaultPrevented && !(pal && !pal.hidden)) return;
+    var k = (e.key || '').toLowerCase();
+    if(k === 'k' && (e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey){
+      if(!signedIn()) return;
+      e.preventDefault();
+      if(pal && !pal.hidden && !pal.classList.contains('is-closing')) closePalette(); else openPalette();
+    } else if(e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey && signedIn() && !typingIn(e.target) && !(pal && !pal.hidden)){
+      e.preventDefault(); openPalette();
+    }
+  });
+
   // ---------- wiring ----------
   function tick(){ ensureDesktopShell(); buildTopbar(); buildBreadcrumbs(); markNav(); if(me()){ paintStatCards(); buildChatList(); } }
   var prior = window.hhAfterSignIn;
@@ -292,7 +521,7 @@
   setInterval(function(){ if(me()){ paintTopbar(); paintChatList(); paintStatCards(); buildBreadcrumbs(); markNav(); } }, 1000);
   window.addEventListener('resize', function(){ ensureDesktopShell(); buildTopbar(); });
   // After sign-out the shell goes away with the session.
-  setInterval(function(){ if(!signedIn()){ ensureDesktopShell(); buildTopbar(); } }, 1000);
+  setInterval(function(){ if(!signedIn()){ ensureDesktopShell(); buildTopbar(); if(pal && !pal.hidden) closePalette(false); staffCache = null; } }, 1000);
   setInterval(function(){
     if(typeof window.goTo === 'function' && !window.goTo.__ml){ var priorGo = window.goTo; window.goTo = function(){ var r = priorGo.apply(this, arguments); setTimeout(tick, 80); return r; }; for(var k in priorGo) if(priorGo.hasOwnProperty(k)) window.goTo[k] = priorGo[k]; window.goTo.__ml = true; }
   }, 500);
