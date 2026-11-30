@@ -144,7 +144,8 @@
     if(s < 60) return 'just now'; var m = Math.round(s / 60); if(m < 60) return m + 'm';
     var h = Math.round(m / 60); if(h < 24) return h + 'h'; return Math.round(h / 24) + 'd';
   }
-  var AVATAR_TONES = [['var(--m-primary-soft)', 'var(--m-primary)'], ['var(--m-secondary-soft)', 'var(--m-secondary)'], ['var(--m-success-soft)', 'var(--m-success)'], ['var(--m-warning-soft)', 'var(--m-warning)'], ['var(--m-error-soft)', 'var(--m-error)']];
+  // Text on a light tint uses the --m-on-tint-* tokens so every tone (teal included) stays readable.
+  var AVATAR_TONES = [['var(--m-primary-soft)', 'var(--m-on-tint-primary)'], ['var(--m-secondary-soft)', 'var(--m-on-tint-secondary)'], ['var(--m-success-soft)', 'var(--m-on-tint-success)'], ['var(--m-warning-soft)', 'var(--m-on-tint-warning)'], ['var(--m-error-soft)', 'var(--m-on-tint-error)']];
   function avatar(name){
     var h = 0; String(name).split('').forEach(function(ch){ h += ch.charCodeAt(0); }); var t = AVATAR_TONES[h % AVATAR_TONES.length];
     return '<span class="m-avatar" style="background:' + t[0] + ';color:' + t[1] + '">' + esc(initials(name)) + '</span>';
@@ -181,7 +182,7 @@
   function countUp(el, to){
     if(reduceMotion){ el.textContent = to; return; }
     var t0 = performance.now(), from = 0;
-    (function f(t){ var k = Math.min(1, (t - t0) / 900), e = 1 - Math.pow(1 - k, 3); el.textContent = Math.round(from + (to - from) * e); if(k < 1) requestAnimationFrame(f); })(t0);
+    (function f(t){ var k = Math.min(1, (t - t0) / 900), e = 1 - Math.pow(1 - k, 3); var tgt = el.hasAttribute('data-count') ? +el.getAttribute('data-count') : to; el.textContent = Math.round(from + (tgt - from) * e); if(k < 1) requestAnimationFrame(f); })(t0);
   }
   function animateChart(svg){
     var line = svg.querySelector('.m-chart-line'); if(!line) return;
@@ -200,12 +201,9 @@
       var host = document.getElementById('m-widgets');
       if(!host){ host = document.createElement('section'); host.id = 'm-widgets'; host.className = 'm-widgets'; host.setAttribute('aria-label', 'Team overview'); anchor.parentNode.insertBefore(host, anchor.nextSibling); }
 
-      // Team today: staff not on approved time off today.
-      var staff = []; try{ staff = (await HubDB.staff()).filter(function(s){ return s.active; }); }catch(e){}
-      var today = new Date(); var key = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');
-      var reqs = typeof window.whTimeOffRequests === 'function' ? window.whTimeOffRequests() : [];
-      var off = new Set(reqs.filter(function(r){ return r.status === 'approved' && (r.dates || [r.date]).indexOf(key) >= 0; }).map(function(r){ return r.employee; }));
-      var total = staff.length, working = staff.filter(function(s){ return !off.has(s.display_name); }).length;
+      // Team today: the shared count from timeoff.js (hhTeamToday), the same one the welcome card and Manager overview show.
+      var tt = teamToday();
+      var total = tt.total, working = tt.working;
       var pct = total ? working / total : 0;
 
       var events = await loadEvents();
@@ -215,8 +213,8 @@
       var weekTotal = counts.reduce(function(a, b){ return a + b; }, 0);
 
       host.innerHTML =
-        '<div class="m-card"><div class="m-card-head"><h3 class="m-card-title">Team today</h3><span class="m-tag is-success">' + (total - working) + ' off</span></div>' +
-          '<div class="m-ring-row">' + ringSvg(pct) + '<div><div class="m-ring-num"><span data-count="' + working + '">0</span><span style="font-size:18px;color:var(--m-text-3)"> / ' + total + '</span></div><div class="m-card-sub">working today</div></div></div></div>' +
+        '<div class="m-card" id="m-team-today"><div class="m-card-head"><h3 class="m-card-title">Team today</h3><span class="m-tag is-success" id="m-team-off">' + (tt.ready ? (total - working) + ' off' : '—') + '</span></div>' +
+          '<div class="m-ring-row">' + ringSvg(pct) + '<div><div class="m-ring-num"><span id="m-team-working"' + (tt.ready ? ' data-count="' + working + '">0' : '>—') + '</span><span id="m-team-total" style="font-size:18px;color:var(--m-text-3)"> / ' + (tt.ready ? total : '—') + '</span></div><div class="m-card-sub">working today</div></div></div></div>' +
         '<div class="m-card"><div class="m-card-head"><h3 class="m-card-title">Activity this week</h3><span class="m-card-sub"><span data-count="' + weekTotal + '">0</span> updates</span></div>' +
           chartSvg(counts) + '<div class="m-chart-legend"><span>' + days[0].toLocaleDateString(undefined, { weekday: 'short' }) + '</span><span>Today</span></div></div>' +
         '<div class="m-card"><div class="m-card-head"><h3 class="m-card-title">Activity</h3><span class="m-live">LIVE</span></div>' +
@@ -232,6 +230,32 @@
     rendering = false;
   }
   window.hhRenderWidgets = function(){ lastRender = 0; return renderWidgets(); };
+
+  // ---------- working today: one count for the ring, the welcome card and Manager overview ----------
+  function teamToday(){
+    try{ if(typeof window.hhTeamToday === 'function') return window.hhTeamToday(); }catch(e){}
+    return { ready: false, total: 0, working: 0, off: 0 };
+  }
+  window.hhUpdateTeamToday = function(){
+    var tt = teamToday();
+    var set = function(id, v){ var el = document.getElementById(id); if(el) el.textContent = v; };
+    set('m-wel-1', tt.ready ? tt.working + '/' + tt.total : '—');
+    set('mcc-staffing-coverage', tt.ready ? tt.working + ' / ' + tt.total : '—');
+    var w = document.getElementById('m-team-working');
+    if(w){
+      if(tt.ready) w.setAttribute('data-count', tt.working); else w.removeAttribute('data-count');
+      set('m-team-working', tt.ready ? tt.working : '—');
+      set('m-team-total', ' / ' + (tt.ready ? tt.total : '—'));
+      set('m-team-off', tt.ready ? tt.off + ' off' : '—');
+      var fill = document.querySelector('#m-team-today .m-ring-fill');
+      if(fill){
+        var C = 2 * Math.PI * 38, pct = tt.total ? tt.working / tt.total : 0;
+        fill.setAttribute('data-target', (C * (1 - pct)).toFixed(1));
+        if(fill.style.strokeDashoffset) fill.style.strokeDashoffset = (C * (1 - pct)).toFixed(1);
+      }
+    }
+    return tt;
+  };
 
   // Live: reload the widgets when anything they show changes.
   var liveStarted = false;

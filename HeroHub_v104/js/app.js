@@ -1107,8 +1107,28 @@ function hh51FetchJsonCached(key,url,ttl){
   return hh51DashPending[key];
 }
 function hh51ResetDashCache(){hh51DashCache.annTs=0;hh51DashCache.inspectionsTs=0;hh51DashCache.assetLogTs=0;}
+// Admin Panel lists (Currently Checked Out, Needs Attention, Recent Asset Activity) follow hub_asset_events live.
+// One subscription at a time; it stops itself once the Admin Panel is no longer the open screen.
+var hhAdminAssetLive=null, hhAdminAssetTimer=null;
+function hhAdminScreenOpen(){var a=document.getElementById('admin');return !!(a&&a.classList.contains('active'));}
+function hhAdminStopAssetLive(){clearTimeout(hhAdminAssetTimer);if(hhAdminAssetLive){try{hhAdminAssetLive();}catch(e){}hhAdminAssetLive=null;}}
+function hhAdminStartAssetLive(){
+  if(hhAdminAssetLive||!window.HubDB||!window.authUser)return;
+  hhAdminAssetLive=HubDB.subscribe('hub_asset_events',function(){
+    clearTimeout(hhAdminAssetTimer);
+    hhAdminAssetTimer=setTimeout(function(){
+      if(!hhAdminScreenOpen()){hhAdminStopAssetLive();return;}
+      try{hh51DashCache.assetLogTs=0;}catch(e){}
+      // The Assets screen's own live stream (if running) already reloads the log and re-renders this panel.
+      if(typeof assetLiveStream!=='undefined'&&assetLiveStream)return;
+      assetRender();
+    },300);
+  });
+}
+try{window.hhAdminStopAssetLive=hhAdminStopAssetLive;}catch(e){}
 async function adminDashboardLoad(){
   if(!document.getElementById('admin-dashboard-section'))return;
+  if(hhAdminScreenOpen())hhAdminStartAssetLive();
   try{
     if(!assetLatestData){await assetRender();}
     var inventory=Object.values(assetBuildInventory());
@@ -2161,10 +2181,8 @@ function hh36RenderForecast(payload){
   var temp=Math.round(Number(c.temperature_2m));
   var forecastLoc=hh36ForecastCityLabel(payload.locationLabel||'Durham, NC');
   hh23DashSet('hh-v36-forecast-location', forecastLoc);
-  hh23DashSet('hh-v36-forecast-source','Source: Open-Meteo live forecast. Uses the same location settings as Operations Weather: '+forecastLoc+'.');
-  hh23DashSet('hh-v36-forecast-temp', isFinite(temp)?temp+'°':'—°');
+  hh23DashSet('hh-v36-forecast-source','Source: Open-Meteo live forecast for '+forecastLoc+'. Tap any metric to see how Hero Hub calculated it.');
   hh23DashSet('hh-v36-forecast-icon', hh36WeatherIcon(code));
-  hh23DashSet('hh-v36-forecast-condition', typeof wh541WeatherCode==='function'?wh541WeatherCode(code):'Live Forecast');
   var hi=daily.temperature_2m_max&&daily.temperature_2m_max.length?Math.round(Number(daily.temperature_2m_max[0])):NaN;
   var lo=daily.temperature_2m_min&&daily.temperature_2m_min.length?Math.round(Number(daily.temperature_2m_min[0])):NaN;
   hh23DashSet('hh-v36-forecast-range','H:'+(isFinite(hi)?hi:'—')+'° L:'+(isFinite(lo)?lo:'—')+'°');
@@ -2221,11 +2239,35 @@ function hh23RenderDashboardOps(ctx){
   var hf=document.getElementById('hh-v23-hero-feed');if(hf)hf.innerHTML=hero.length?hero.join(''):hh23DashItem('No recent activity','Announcements, recognition, and milestones will appear here','');
   var certs=hh23DashProfileCerts();
   var certCount=certs.filter(function(c){return c.days<=60;}).length;
-  hh23DashSet('hh-v23-kpi-pto',pendingPto);hh23DashSet('hh-v23-kpi-assets',needsRepair+inspectionNeedsReview);hh23DashSet('hh-v23-kpi-certs',certCount);
-  ['hh-v23-manager-kpis','hh-v23-cert-alerts'].forEach(function(id){var el=document.getElementById(id);if(el)el.style.display=isAdmin?'block':'none';});
+  hh23DashSet('hh-v23-kpi-certs',certCount);
+  var certCard=document.getElementById('hh-v23-cert-alerts');if(certCard)certCard.style.display=isAdmin?'block':'none';
   var cl=document.getElementById('hh-v23-cert-list');if(cl)cl.innerHTML=certs.length?certs.slice(0,5).map(function(c){return hh23DashItem(c.title,c.name+' · '+(c.days<0?Math.abs(c.days)+' days overdue':c.days+' days left')+' · '+c.date,c.days<0?'danger':'warn');}).join(''):hh23DashItem('No certification alerts','No expiring certifications found in employee profiles','good');
   hh23UpdateWeatherSnapshot();
 }
+// Manager overview is for managers and admins only (role from auth.js on <html data-role>). Returns whether it shows.
+function hhIsManagerRole(){
+  var role=String((document.documentElement.dataset&&document.documentElement.dataset.role)||(window.authUser&&window.authUser.role)||'').toLowerCase();
+  return role==='admin'||role==='manager';
+}
+function hhApplyManagerOverview(){
+  var show=hhIsManagerRole();
+  var card=document.getElementById('hh-manager-overview');
+  if(card){
+    card.style.display=show?'block':'none';
+  }
+  hhFillDashIcons();
+  return show;
+}
+// Dashboard markup marks its icons with data-hh-icon="name" (and optional data-hh-icon-size); fill them from hhIcon.
+function hhFillDashIcons(){
+  if(typeof window.hhIcon!=='function')return;
+  document.querySelectorAll('#home [data-hh-icon]').forEach(function(el){
+    if(el.querySelector('svg'))return;
+    var svg=window.hhIcon(el.getAttribute('data-hh-icon'),+(el.getAttribute('data-hh-icon-size')||20));
+    if(svg)el.innerHTML=svg;
+  });
+}
+try{window.hhFillDashIcons=hhFillDashIcons;window.hhIsManagerRole=hhIsManagerRole;window.hhApplyManagerOverview=hhApplyManagerOverview;}catch(e){}
 async function employeeDashboardLoad(){
   var now=Date.now();
   var todayKey=(typeof assetToday==='function')?assetToday():new Date().toISOString().split('T')[0];
@@ -2284,26 +2326,17 @@ async function employeeDashboardLoad(){
       setText('hh-mobile-pto',pendingPto);
       setText('hh-mobile-alerts',hhMobileAlerts);
     }catch(e){}
-    var adminCard=document.getElementById('admin-summary-card');
     var dashUser = userForDash || (typeof hhStableCurrentUser==='function' ? hhStableCurrentUser() : null) || window.currentUser || window.authUser || (typeof authUser!=='undefined'?authUser:null);
-    if(adminCard)adminCard.style.display=(dashUser&&String(dashUser.role||'').toLowerCase()==='admin')?'block':'none';
-
-    var mcc=document.getElementById('manager-command-center');
     var isAdmin=!!(dashUser&&String(dashUser.role||'').toLowerCase()==='admin');
-    if(mcc)mcc.style.display=isAdmin?'block':'none';
-    if(isAdmin){
-      var totalTeam=(window.TEAM_MEMBERS&&Array.isArray(window.TEAM_MEMBERS)?window.TEAM_MEMBERS.length:0);
-      var offToday=(tos&&typeof tos.offToday==='number')?tos.offToday:pendingPto;
-      var working=Math.max(0,totalTeam-offToday);
-      setText('mcc-staffing-coverage', totalTeam ? (working + ' / ' + totalTeam) : (working || '—'));
-      try{setText('m-wel-1', totalTeam ? (working + '/' + totalTeam) : (working || '—'));}catch(e){}
+    // Working today: one shared count (timeoff.js hhTeamToday) for the welcome card, the Team today ring and Manager overview.
+    if(typeof window.hhUpdateTeamToday==='function')window.hhUpdateTeamToday();
+    var isManagerView=hhApplyManagerOverview();
+    if(isManagerView){
       setText('mcc-unread-msgs', unread+ack);
-      var jobsAtRisk=(needsRepair>0?1:0)+(inspectionNeedsReview>0?1:0)+((window.hhLastOpsRiskScore||0)>=70?1:0);
-      setText('mcc-jobs-at-risk', jobsAtRisk);
+      setText('hh-mo-review-meta', inspectionNeedsReview>0?(inspectionNeedsReview+' inspection'+(inspectionNeedsReview===1?'':'s')+' to review'):'');
+      // Jobs at risk (high-risk coverage days) is filled in by hh54RenderManagerCommandCenter in timeoff.js.
       if(window.hh54RenderManagerCommandCenter)window.hh54RenderManagerCommandCenter();
       if(window.hh541LoadOperationsWeather)window.hh541LoadOperationsWeather(false);
-    } else {
-      try{setText('m-wel-1','—');}catch(e){}
     }
 
     var actions=[];
@@ -2317,11 +2350,9 @@ async function employeeDashboardLoad(){
     setText('hh-v34-action-count',actions.length);
     setText('hh-v34-action-meta',actions.length?actions.map(function(html){var m=String(html).match(/<strong>(.*?)<\/strong>/);return m?m[1]:'';}).filter(Boolean).slice(0,2).join(' · '):'No pending actions');
 
-    var managerActionCount=actions.length;
-    setText('home-action-count',managerActionCount);
-    setText('home-action-meta',managerActionCount>0?actions.map(function(html){var m=String(html).match(/<strong>(.*?)<\/strong>/);return m?m[1]:'';}).filter(Boolean).slice(0,2).join(' · '):'No manager actions');
-    setText('home-equipment-count',needsRepair);
-    setText('home-equipment-meta',needsRepair>0?(needsRepair+' asset'+(needsRepair===1?'':'s')+' marked needs repair'):'No equipment issues');
+    // Count on the Action Required card (was the Manager Action Center tile).
+    var ac=document.getElementById('home-action-count');
+    if(ac){ac.textContent=actions.length;ac.style.display=actions.length?'':'none';}
     var ms=hh572MilestoneSummary();
     setText('home-milestone-count',ms.count);
     setText('home-milestone-meta',ms.meta);
@@ -2548,6 +2579,7 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(faceIdKillPer
     if(code<=99)return 'Thunderstorms';
     return 'Live weather';
   }
+  try{window.wh541WeatherCode=wh541WeatherCode;}catch(e){} // the forecast rows name each day's weather too
   function wh541RiskScore(rain,wind,gust,code,temp){
     var storm=Number(code)>=95;
     var steadyRain=(Number(code)>=61&&Number(code)<=69)||Number(code)===80||Number(code)===81||Number(code)===82;
@@ -2950,10 +2982,7 @@ document.addEventListener('keydown',function empProfileEscapeClose(ev){if(ev.key
     if(active && active.id === 'login' && home){ active.classList.remove('active'); active.style.display='none'; home.classList.add('active'); home.style.display='flex'; }
     try { if(typeof hubGreeting === 'function') hubGreeting(); } catch(e) {}
     try { if(typeof hubApplyRoleTabs === 'function') hubApplyRoleTabs(); } catch(e) {}
-    try {
-      var mcc=document.getElementById('manager-command-center');
-      if(mcc){ mcc.style.display = String((u.role||'')).toLowerCase()==='admin' ? 'block' : 'none'; }
-    } catch(e) {}
+    try { if(typeof hhApplyManagerOverview === 'function') hhApplyManagerOverview(); } catch(e) {}
     try { if(typeof employeeDashboardLoad === 'function') employeeDashboardLoad(); } catch(e) {}
     try { if(typeof hh54RenderManagerCommandCenter === 'function') hh54RenderManagerCommandCenter(); } catch(e) {}
     try { if(typeof hh541LoadOperationsWeather === 'function') hh541LoadOperationsWeather(false); } catch(e) {}

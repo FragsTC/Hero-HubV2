@@ -26,6 +26,7 @@ function afterRequestsChanged() {
   if (document.getElementById("view-manager").classList.contains("active")) renderManagerView();
   if (typeof window.employeeDashboardLoad === "function") window.employeeDashboardLoad();
   if (typeof window.hh54RenderManagerCommandCenter === "function") window.hh54RenderManagerCommandCenter();
+  if (typeof window.hhUpdateTeamToday === "function") window.hhUpdateTeamToday();
   if (document.getElementById("admin") && document.getElementById("admin").classList.contains("active") && typeof window.adminDashboardLoad === "function") window.adminDashboardLoad();
 }
 
@@ -46,6 +47,7 @@ async function loadTeam() {
     const staff = await DB.staff();
     const names = staff.filter(x => x.active).map(x => x.display_name).sort((a,b) => a.localeCompare(b));
     TEAM_MEMBERS.splice(0, TEAM_MEMBERS.length, ...names);
+    if (typeof window.hhUpdateTeamToday === "function") window.hhUpdateTeamToday();
   } catch(e) { console.warn("Hero Hub: staff list unavailable", e); }
   const sel = document.getElementById("emp-select");
   if (sel) {
@@ -923,19 +925,28 @@ function hh54RequestLabel(r){
 function hh54Item(title, meta, pill){
   return `<div class="mcc-item"><div><strong>${escapeHtml(title)}</strong><small>${escapeHtml(meta||'')}</small></div>${pill?`<span class="mcc-pill">${escapeHtml(pill)}</span>`:''}</div>`;
 }
+// Who is working today: active staff minus anyone with approved time off today. The one count used by the welcome
+// card, the Team today ring (ui.js) and Manager overview, so they always agree.
+window.hhTeamToday = function(){
+  const now=new Date();
+  const dk=dateKey(now.getFullYear(), now.getMonth(), now.getDate());
+  const off=new Set(requestsForDate(dk,['approved']).map(r=>r.employee));
+  const total=TEAM_MEMBERS.length;
+  const working=TEAM_MEMBERS.filter(n=>!off.has(n)).length;
+  return { ready: total>0, total, working, off: total-working };
+};
 window.hh54RenderManagerCommandCenter = function(){
-  const panel=document.getElementById('manager-command-center');
+  const panel=document.getElementById('hh-manager-overview');
   if(!panel) return;
-  const isAdmin=!!(window.authUser && ['admin','manager'].includes(window.authUser.role));
-  panel.style.display=isAdmin?'block':'none';
-  if(!isAdmin) return;
+  const show=typeof window.hhApplyManagerOverview==='function' ? window.hhApplyManagerOverview() : !!(window.authUser && ['admin','manager'].includes(window.authUser.role));
+  if(!show) return;
   const start=todayKey();
   const weekEnd=datePlusKey(7);
   const pending=allRequests.filter(r=>r.status==='pending').length;
-  const offToday=offCountOn(start);
   const upcomingWeek=requestsBetween(start,weekEnd,['approved','pending']).length;
   const riskDays=countRiskDays(14);
-  hh54SetText('mcc-staffing-coverage', Math.max(0, TEAM_MEMBERS.length-offToday) + ' / ' + TEAM_MEMBERS.length);
+  hh54SetText('ed-admin-pto', pending);
+  if (typeof window.hhUpdateTeamToday === "function") window.hhUpdateTeamToday();
   hh54SetText('mcc-upcoming-pto', upcomingWeek);
   hh54SetText('mcc-jobs-at-risk', riskDays);
 
