@@ -68,19 +68,19 @@ document.addEventListener("DOMContentLoaded",function(){
   </div>
   <div class="m-auth-form">
     <div class="m-auth-brand">
-      <div class="login-icon-wrap" style="width:130px;height:130px;overflow:hidden;margin:0 auto 14px">
+      <div class="login-icon-wrap">
         <picture>
           <source srcset="assets/hero-hub.webp" type="image/webp">
           <img src="assets/hero-hub.png" alt="Hero Hub" decoding="async" fetchpriority="high" style="width:105%;height:105%;object-fit:cover;margin:-2.5%">
         </picture>
       </div>
-      <div>Hero Hub</div>
-      <div style="margin-top:3px">Operations Command</div>
+      <div>Sign in</div>
+      <div>Hero Hub, Window Hero operations</div>
     </div>
     <!-- Login -->
     <div id="login-form-wrap">
-      <div style="margin-bottom:12px">
-        <label style="display:block;margin-bottom:5px" for="login-user">Email</label>
+      <div class="m-auth-field">
+        <label for="login-user">Email</label>
         <input id="login-user" type="email" inputmode="email" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="you@windowhero.com" onkeydown="if(event.key==='Enter')authLogin()" style="width:100%;padding:12px 15px;box-sizing:border-box">
       </div>
       <div style="margin-bottom:6px">
