@@ -597,7 +597,30 @@ document.addEventListener("DOMContentLoaded",function(){
     <span class="tool-topbar-name">Hero Club Sales Tool</span>
   </div>
   <div id="hc-inner">
-<div class="main">
+  <!-- Profile banner + tabs, after the template's User Profile page (ProfileBanner.vue) -->
+  <div class="sb-hc-banner">
+    <div class="sb-hc-cover" aria-hidden="true"></div>
+    <div class="sb-hc-banner-row">
+      <div class="sb-hc-stats">
+        <div><span class="sb-hc-stat-ic m-ui-icon" data-icon="medal" data-size="20"></span><b>3</b><span>Plan tiers</span></div>
+        <div><span class="sb-hc-stat-ic m-ui-icon" data-icon="check-circle" data-size="20"></span><b>Up to 22%</b><span>Plan savings</span></div>
+        <div><span class="sb-hc-stat-ic m-ui-icon" data-icon="star" data-size="20"></span><b id="hc-shout-count">—</b><span>Shout outs</span></div>
+      </div>
+      <div class="sb-hc-id">
+        <div class="sb-hc-avatar"><span class="m-ui-icon" data-icon="trophy" data-size="44"></span></div>
+        <h5>Hero Club</h5>
+        <span>Membership plans and team recognition</span>
+      </div>
+      <div class="sb-hc-actions">
+        <button class="btn-primary" onclick="sbHcTab('rec')">Send a Shout Out</button>
+      </div>
+    </div>
+    <div class="sb-hc-tabs" role="tablist" aria-label="Hero Club">
+      <button class="sb-hc-tab on" id="hc-tab-plans-btn" role="tab" aria-selected="true" onclick="sbHcTab('plans')"><span class="m-ui-icon" data-icon="calculator" data-size="18"></span>Sales Tool</button>
+      <button class="sb-hc-tab" id="hc-tab-rec-btn" role="tab" aria-selected="false" onclick="sbHcTab('rec')"><span class="m-ui-icon" data-icon="users" data-size="18"></span>Recognition</button>
+    </div>
+  </div>
+<div class="main" id="hc-tab-plans">
 
   <!-- STEP 1: Home Size -->
   <div id="step1">
@@ -749,25 +772,34 @@ document.addEventListener("DOMContentLoaded",function(){
       <button class="btn-secondary" onclick="startOver()">Start Over</button>
     </div>
 
-    <div class="hh-v18-recognition-panel">
-      <div class="hh-v18-panel-head">
-        <div>
-          <div class="step-label">Team Culture</div>
-          <div class="step-title">Hero Recognition</div>
-        </div>
-        <button class="btn-secondary" onclick="hhV18LoadRecognition(true)">Refresh</button>
-      </div>
-      <div class="hh-v18-recognition-form">
-        <input class="field-input" id="hh-rec-to" type="text" placeholder="Recognize teammate">
-        <input class="field-input" id="hh-rec-reason" type="text" placeholder="What did they do?">
-        <button class="btn-primary" onclick="hhV18SaveRecognition()">Send Shout Out</button>
-      </div>
-      <div id="hh-rec-list" class="hh-v18-recognition-list"></div>
-    </div>
+
   </div>
 
 </div>
 
+  <!-- Recognition, after the profile's Introduction card (left) and AddPost + post listing (right) -->
+  <div id="hc-tab-rec" class="sb-hc-rec" style="display:none">
+    <div class="sb-hc-intro">
+      <h4>Hero Recognition</h4>
+      <p>Call out a teammate who helped out, led a crew, worked safely or looked after a customer. Shout outs show here and on the dashboard.</p>
+      <div class="sb-hc-intro-row"><span class="m-ui-icon" data-icon="users" data-size="20"></span><span>Anyone on the team can post</span></div>
+      <div class="sb-hc-intro-row"><span class="m-ui-icon" data-icon="star" data-size="20"></span><span>Newest eight shout outs are listed</span></div>
+      <div class="sb-hc-intro-row"><span class="m-ui-icon" data-icon="refresh" data-size="20"></span><button class="sb-link" onclick="hhV18LoadRecognition(true)">Refresh the feed</button></div>
+    </div>
+    <div class="sb-hc-feed">
+      <div class="sb-hc-compose">
+        <div class="row2">
+          <div class="field-row"><label class="field-label" for="hh-rec-to">Teammate</label><input class="field-input" id="hh-rec-to" type="text" placeholder="Recognize teammate"></div>
+          <div class="field-row"><label class="field-label" for="hh-rec-reason">What did they do?</label><input class="field-input" id="hh-rec-reason" type="text" placeholder="What did they do?"></div>
+        </div>
+        <div class="sb-hc-compose-actions">
+          <span class="sb-hc-compose-hint"><span class="sb-hc-dot m-ui-icon" data-icon="star" data-size="16"></span>Shout out</span>
+          <button class="btn-primary" onclick="hhV18SaveRecognition()">Send Shout Out</button>
+        </div>
+      </div>
+      <div id="hh-rec-list" class="sb-hc-posts"></div>
+    </div>
+  </div>
   </div>
 </div>
 

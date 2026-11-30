@@ -3135,8 +3135,21 @@ async function hhV18LoadRecognition(force){
 function hhV18RenderRecognition(data){
   var el=document.getElementById('hh-rec-list'); if(!el)return;
   var rows=Object.values(data||{}).filter(Boolean).sort(function(a,b){return (b.ts||0)-(a.ts||0);}).slice(0,8);
-  el.innerHTML=rows.length?rows.map(function(r){var d=r.date||'';return '<div class="hh-v18-recognition-card"><div><strong>'+hhV18Html(r.to||'Teammate')+'</strong><span>'+hhV18Html(r.reason||'Great job')+'</span><small>'+hhV18Html((r.from?'From '+r.from:'Hero Hub')+(d?' · '+d:''))+'</small></div><b>★</b></div>';}).join(''):'<div class="empty-state hh-v18-empty"><strong>No shout outs yet.</strong><span>Recognize a teammate for helping, leading, safety, or customer care.</span></div>';
+  // Each shout out as a post card (the template's profile PostItem): avatar, name and date, then the note.
+  var all=Object.values(data||{}).filter(Boolean);
+  var cnt=document.getElementById('hc-shout-count'); if(cnt)cnt.textContent=all.length.toLocaleString();
+  var init=function(n){return String(n||'?').trim().split(/\s+/).slice(0,2).map(function(x){return x[0]||'';}).join('').toUpperCase();};
+  el.innerHTML=rows.length?rows.map(function(r){var d=r.date||'';return '<article class="sb-hc-post"><div class="sb-hc-post-head"><span class="m-avatar">'+hhV18Html(init(r.to||'Teammate'))+'</span><div><strong>'+hhV18Html(r.to||'Teammate')+'</strong><small>'+hhV18Html((r.from?'From '+r.from:'Hero Hub')+(d?' · '+d:''))+'</small></div><span class="sb-hc-post-star" aria-hidden="true">'+(window.hhIcon?window.hhIcon('star',18):'★')+'</span></div><p>'+hhV18Html(r.reason||'Great job')+'</p></article>';}).join(''):'<div class="m-empty"><strong>No shout outs yet.</strong><span>Recognize a teammate for helping, leading, safety, or customer care.</span></div>';
   if(typeof hh79UpdateRecognitionWidget==='function')hh79UpdateRecognitionWidget(data);
+}
+// Hero Club tabs (profile-style): the sales tool, or the recognition feed.
+function sbHcTab(t){
+  ['plans','rec'].forEach(function(k){
+    var pane=document.getElementById('hc-tab-'+k), btn=document.getElementById('hc-tab-'+k+'-btn');
+    if(pane)pane.style.display=k===t?'':'none';
+    if(btn){btn.classList.toggle('on',k===t);btn.setAttribute('aria-selected',String(k===t));}
+  });
+  if(t==='rec')hhV18LoadRecognition(false);
 }
 async function hhV18SaveRecognition(){
   var to=((document.getElementById('hh-rec-to')||{}).value||'').trim();
