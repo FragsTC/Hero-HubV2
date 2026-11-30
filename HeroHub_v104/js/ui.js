@@ -106,7 +106,7 @@
     window[name] = wrapped;
   }
   var SAVES = ['annPost', 'lbSave', 'hhV18SaveRecognition', 'truckSubmitInspection', 'assetCheckOut', 'assetCheckIn', 'assetAddNew',
-    'empProfileSave', 'adminAddUser', 'submitRequest', 'authSendReset'];
+    'empProfileSave', 'adminAddUser', 'submitRequest', 'authSendReset', 'pwSaveStart', 'pwSaveEnd'];
 
   // ---------- confetti (video idea 3) ----------
   function confetti(fromEl){
@@ -135,7 +135,7 @@
       Promise.resolve(r).then(function(){ if(!check || check.apply(null, args)) confetti(btn); });
       return r;
     };
-    w.__mc = true; window[name] = w;
+    w.__mc = true; w.__m = !!orig.__m; window[name] = w;
   }
 
   // ---------- dashboard widgets: ring, chart draw-in, live feed (video ideas 5 + feed) ----------
@@ -271,6 +271,7 @@
     SAVES.forEach(wrapSave);
     wrapCelebrate('approveReq', function(id){ var r = (window.whTimeOffRequests ? window.whTimeOffRequests() : []).filter(function(x){ return x.id === id; })[0]; return !r || r.status === 'approved'; });
     wrapCelebrate('annAcknowledge');
+    wrapCelebrate('hhV18SaveRecognition');
     if(me()){ startLive(); if(document.getElementById('home') && document.getElementById('home').offsetParent !== null) renderWidgets(); }
   }
   var prevAfter = window.hhAfterSignIn;
