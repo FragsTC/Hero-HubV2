@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- HERO HUB BUILD VERSION: 8.6.0-materialm -->
+  <!-- HERO HUB BUILD VERSION: 8.7.0-materialm -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>Window Hero — Operations Hub</title>
@@ -38,15 +38,15 @@
 <link rel="apple-touch-startup-image" href="/assets/splash-2048x2732.png" media="(device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2)">
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-<script src="js/config.js?v=8.6.0-materialm" ></script>
-<script src="js/hub-db.js?v=8.6.0-materialm" ></script>
-<script src="js/icons.js?v=8.6.0-materialm"></script>
+<script src="js/config.js?v=8.7.0-materialm" ></script>
+<script src="js/hub-db.js?v=8.7.0-materialm" ></script>
+<script src="js/icons.js?v=8.7.0-materialm"></script>
 <!-- Updated preload script version for theme consistency -->
-<script src="js/preload.js?v=8.6.0-materialm" defer></script>
+<script src="js/preload.js?v=8.7.0-materialm" defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="css/materialm.css?v=8.6.0-materialm">
+<link rel="stylesheet" href="css/materialm.css?v=8.7.0-materialm">
 </head>
 <body>
 <script>
@@ -159,6 +159,21 @@ document.addEventListener("DOMContentLoaded",function(){
 
     
 
+    <section id="fo-oos-banner" class="fo-oos-banner" role="alert" hidden></section>
+
+    <!-- Start my day / End my day: field techs and anyone with assets or PW hours (fieldops.js shows it) -->
+    <section id="fo-myday-card" class="fo-myday-card" hidden aria-labelledby="fo-myday-title">
+      <div class="fo-myday-text">
+        <span class="fo-myday-kicker">My day</span>
+        <h3 id="fo-myday-title" class="fo-myday-title">Start your day</h3>
+        <p id="fo-myday-meta" class="fo-myday-meta">Truck, checklist, engine hours and gear in one go.</p>
+      </div>
+      <div class="fo-myday-btns">
+        <button type="button" class="fo-big-btn is-start" id="fo-dash-start" onclick="foOpenMyDay('start')"><span data-hh-icon="sunrise" data-hh-icon-size="26"></span><span>Start my day</span></button>
+        <button type="button" class="fo-big-btn is-end" id="fo-dash-end" onclick="foOpenMyDay('end')"><span data-hh-icon="sunset" data-hh-icon-size="26"></span><span>End my day</span></button>
+      </div>
+    </section>
+
     <div class="hh-v18-quick-actions hh75-action-cards" aria-label="Dashboard quick actions">
       <button class="hh75-action-card" onclick="hubSwitchTab('chat');setTimeout(function(){goTo('teamchat')},120)"><em aria-hidden="true">💬</em><span>Chat</span><b>Team Chat</b><small>Open team messages</small></button>
       <button class="hh75-action-card" onclick="hubSwitchTab('operations');setTimeout(function(){goTo('timeoff')},120)"><em aria-hidden="true">📅</em><span>PTO</span><b>Time Off</b><small>Request or review PTO</small></button>
@@ -222,7 +237,7 @@ document.addEventListener("DOMContentLoaded",function(){
         <button type="button" class="hh-mo-tile is-warning" onclick="hubSwitchTab('operations');setTimeout(function(){goTo('timeoff');if(typeof showManagerEntry==='function')showManagerEntry();},120)"><span class="hh-mo-ic" data-hh-icon="clock-hour-4"></span><strong id="ed-admin-pto">—</strong><span>Pending PTO</span></button>
         <button type="button" class="hh-mo-tile is-primary" onclick="hubSwitchTab('operations');setTimeout(function(){goTo('assets')},120)"><span class="hh-mo-ic" data-hh-icon="tool"></span><strong id="ed-admin-checked">—</strong><span>Checked out</span></button>
         <button type="button" class="hh-mo-tile is-error" onclick="hubSwitchTab('operations');setTimeout(function(){goTo('assets')},120)"><span class="hh-mo-ic" data-hh-icon="alert-triangle"></span><strong id="ed-admin-repair">—</strong><span>Needs repair</span><small id="hh-mo-review-meta"></small></button>
-        <button type="button" class="hh-mo-tile is-success" onclick="hubSwitchTab('operations');setTimeout(function(){goTo('truckinspect')},120)"><span class="hh-mo-ic" data-hh-icon="truck"></span><strong id="ed-admin-inspections">—</strong><span>Inspections today</span></button>
+        <button type="button" class="hh-mo-tile is-success" onclick="hubSwitchTab('operations');setTimeout(function(){goTo('truckinspect')},120)"><span class="hh-mo-ic" data-hh-icon="truck"></span><strong id="ed-admin-inspections">—</strong><span>Inspections today</span><small id="hh-mo-oos-meta" class="fo-mo-oos"></small></button>
         <button type="button" class="hh-mo-tile is-secondary" onclick="hubSwitchTab('chat');setTimeout(function(){goTo('announcements')},120)"><span class="hh-mo-ic" data-hh-icon="speakerphone"></span><strong id="mcc-unread-msgs">—</strong><span>Unread / acknowledgements</span></button>
         <button type="button" class="hh-mo-tile is-error" onclick="hubSwitchTab('operations');setTimeout(function(){goTo('timeoff')},120)"><span class="hh-mo-ic" data-hh-icon="activity"></span><strong id="mcc-jobs-at-risk">0</strong><span>Jobs at risk</span><small>High-risk coverage days, next 14</small></button>
         <button type="button" class="hh-mo-tile is-warning" onclick="hubSwitchTab('operations');setTimeout(function(){goTo('profiles')},120)"><span class="hh-mo-ic" data-hh-icon="key"></span><strong id="hh-v23-kpi-certs">0</strong><span>Certs expiring</span><small>Within 60 days</small></button>
@@ -1416,7 +1431,7 @@ document.addEventListener("DOMContentLoaded",function(){
 </div>
 
 <!-- Updated version identifier on app.js to ensure fresh load after theme background fixes -->
-<script src="js/app.js?v=8.6.0-materialm" defer></script>
+<script src="js/app.js?v=8.7.0-materialm" defer></script>
 
 
 <!-- ADMIN PANEL -->
@@ -1526,7 +1541,7 @@ document.addEventListener("DOMContentLoaded",function(){
     </div>
   </div>
 </div>
-<script src="js/auth.js?v=8.6.0-materialm" defer></script>
+<script src="js/auth.js?v=8.7.0-materialm" defer></script>
 
 <!-- ═══════════════════════════════════════════════════ -->
 <!-- TOOL: TIME OFF REQUESTS -->
@@ -1573,18 +1588,9 @@ document.addEventListener("DOMContentLoaded",function(){
     <div class="card">
       <div class="form-row">
         <label class="form-label" for="emp-select">Your name</label>
-        <select id="emp-select" onchange="onEmployeeChange()">
-          <option value="">— Select your name —</option>
-          <!-- ✏️ UPDATE: Replace with your actual team -->
-         <option>Tim</option>
-          <option>Ryan</option>
-          <option>Sammy</option>
-          <option>James</option>
-          <option>Troy</option>
-          <option>Robert</option>
-          <option>Gus</option>
-          <option>Zach</option>
-          <option>Max</option>
+        <!-- Filled from the staff list by timeoff.js: your own name (fixed), or "On behalf of" for managers. -->
+        <select id="emp-select" onchange="onEmployeeChange()" disabled>
+          <option value="">Loading…</option>
         </select>
       </div>
 
@@ -1661,9 +1667,11 @@ document.addEventListener("DOMContentLoaded",function(){
 
 <div class="toast" id="toast"></div>
 
-<script type="module" src="js/timeoff.js?v=8.6.0-materialm"></script>
-<script src="js/ui.js?v=8.6.0-materialm" defer></script>
-<script src="js/layout.js?v=8.6.0-materialm" defer></script>
+<script type="module" src="js/timeoff.js?v=8.7.0-materialm"></script>
+<script src="js/fieldops.js?v=8.7.0-materialm" defer></script>
+<script src="js/ui.js?v=8.7.0-materialm" defer></script>
+<script src="js/layout.js?v=8.7.0-materialm" defer></script>
+<script src="js/notify.js?v=8.7.0-materialm" defer></script>
 
     </div>
   </div>
@@ -1703,20 +1711,22 @@ document.addEventListener("DOMContentLoaded",function(){
         </div>
       </div>
       <div class="sa-step-pane" data-pane="2" hidden>
-        <div class="sa-pane-head"><h5 class="sa-card-title">Pre-trip checklist</h5><button type="button" class="btn-secondary sa-small-btn" onclick="truckCheckAll()">Check all</button></div>
+        <div class="sa-pane-head"><h5 class="sa-card-title">Pre-trip checklist</h5><button type="button" class="btn-secondary sa-small-btn" onclick="truckAllGood('.ti-check')">All good&hellip;</button></div>
+        <p class="sa-help fo-check-help">Leave anything you couldn't check switched off. A <em class="fo-must">Must pass</em> item that isn't checked takes the truck out of service.</p>
         <div class="truck-checklist sa-switch-list">
           <label class="sa-switch-row"><span>Oil checked</span><input type="checkbox" class="ti-check" value="Oil checked" role="switch"></label>
-          <label class="sa-switch-row"><span>Tires inspected</span><input type="checkbox" class="ti-check" value="Tires inspected" role="switch"></label>
-          <label class="sa-switch-row"><span>Lights working</span><input type="checkbox" class="ti-check" value="Lights working" role="switch"></label>
+          <label class="sa-switch-row is-grounding"><span>Tires inspected <em class="fo-must">Must pass</em></span><input type="checkbox" class="ti-check" value="Tires inspected" role="switch" data-grounding="1"></label>
+          <label class="sa-switch-row is-grounding"><span>Lights working <em class="fo-must">Must pass</em></span><input type="checkbox" class="ti-check" value="Lights working" role="switch" data-grounding="1"></label>
           <label class="sa-switch-row"><span>Water tank / hoses ready</span><input type="checkbox" class="ti-check" value="Water tank / hoses ready" role="switch"></label>
           <label class="sa-switch-row"><span>Surface cleaner / reels ready</span><input type="checkbox" class="ti-check" value="Surface cleaner / reels ready" role="switch"></label>
           <label class="sa-switch-row"><span>Fuel checked</span><input type="checkbox" class="ti-check" value="Fuel checked" role="switch"></label>
-          <label class="sa-switch-row"><span>Safety equipment present</span><input type="checkbox" class="ti-check" value="Safety equipment present" role="switch"></label>
+          <label class="sa-switch-row is-grounding"><span>Safety equipment present <em class="fo-must">Must pass</em></span><input type="checkbox" class="ti-check" value="Safety equipment present" role="switch" data-grounding="1"></label>
         </div>
       </div>
       <div class="sa-step-pane" data-pane="3" hidden>
         <h5 class="sa-card-title">Notes &amp; submit</h5>
-        <div class="field-row"><label class="field-label" for="ti-notes">Issues / Notes</label><textarea class="field-input" id="ti-notes" rows="3" placeholder="Anything damaged, missing, low, or unsafe?"></textarea><p class="sa-help">Any note marks the inspection Needs Review.</p></div>
+        <div class="field-row"><label class="field-label" for="ti-notes">Issues / Notes</label><textarea class="field-input" id="ti-notes" rows="3" placeholder="Anything damaged, missing, low, or unsafe?" oninput="truckStep(0)"></textarea><p class="sa-help">Any note or unchecked item marks the inspection Needs Review.</p></div>
+        <div id="ti-outcome"></div>
         <div class="sa-review" id="ti-review"></div>
       </div>
       <div class="sa-step-actions">
@@ -1738,6 +1748,18 @@ document.addEventListener("DOMContentLoaded",function(){
       </div>
       <div id="truck-inspection-list">Loading…</div>
     </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════ -->
+<!-- MY DAY: Start my day / End my day (js/fieldops.js renders the steps) -->
+<div id="myday" class="screen tool-screen">
+  <div class="tool-topbar">
+    <button class="back-btn" onclick="goHome()"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></button>
+    <span class="tool-topbar-name">My Day</span>
+  </div>
+  <div class="tool-body">
+    <div id="fo-myday-root" class="fo-myday-root"><div class="m-empty">Loading…</div></div>
   </div>
 </div>
 
@@ -1864,14 +1886,14 @@ document.addEventListener("DOMContentLoaded",function(){
 
 
 <script>
-window.HERO_HUB_VERSION = '8.6.0-materialm';
+window.HERO_HUB_VERSION = '8.7.0-materialm';
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function(){
     var versionKey = 'heroHubActiveVersion';
     var currentVersion = window.HERO_HUB_VERSION;
     var previousVersion = localStorage.getItem(versionKey);
 
-    navigator.serviceWorker.register('/service-worker.js?v=8.6.0-materialm', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('/service-worker.js?v=8.7.0-materialm', { updateViaCache: 'none' })
       .then(function(reg){
         if (reg && typeof reg.update === 'function') { reg.update().catch(function(){}); }
         if (previousVersion && previousVersion !== currentVersion && navigator.serviceWorker.controller) {

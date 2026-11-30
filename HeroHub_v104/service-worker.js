@@ -1,22 +1,24 @@
 // Bump the cache name with every release so phones fetch the new files. Matches HERO_HUB_VERSION in index.html.
-const CACHE_NAME = 'hero-hub-8.6.0-materialm';
+const CACHE_NAME = 'hero-hub-8.7.0-materialm';
 const CORE_ASSETS = [
   '/',
   '/index.html',
   '/manifest.json',
-  '/css/materialm.css?v=8.6.0-materialm',
-  '/js/config.js?v=8.6.0-materialm',
-  '/js/preload.js?v=8.6.0-materialm',
-  '/js/app.js?v=8.6.0-materialm',
-  '/js/auth.js?v=8.6.0-materialm',
-  '/js/timeoff.js?v=8.6.0-materialm',
-  '/js/hub-db.js?v=8.6.0-materialm',
-  '/js/icons.js?v=8.6.0-materialm',
-  '/js/ui.js?v=8.6.0-materialm',
-  '/js/layout.js?v=8.6.0-materialm',
+  '/css/materialm.css?v=8.7.0-materialm',
+  '/js/config.js?v=8.7.0-materialm',
+  '/js/preload.js?v=8.7.0-materialm',
+  '/js/app.js?v=8.7.0-materialm',
+  '/js/auth.js?v=8.7.0-materialm',
+  '/js/timeoff.js?v=8.7.0-materialm',
+  '/js/hub-db.js?v=8.7.0-materialm',
+  '/js/icons.js?v=8.7.0-materialm',
+  '/js/ui.js?v=8.7.0-materialm',
+  '/js/layout.js?v=8.7.0-materialm',
+  '/js/notify.js?v=8.7.0-materialm',
+  '/js/fieldops.js?v=8.7.0-materialm',
   '/assets/hero-hub.png', '/assets/hero-hub.webp', '/assets/icon-192.png', '/assets/icon-512.png',
   '/assets/splash-640x1136.png', '/assets/splash-750x1334.png', '/assets/splash-828x1792.png', '/assets/splash-1125x2436.png', '/assets/splash-1170x2532.png', '/assets/splash-1179x2556.png', '/assets/splash-1242x2688.png', '/assets/splash-1284x2778.png', '/assets/splash-1290x2796.png', '/assets/splash-1536x2048.png', '/assets/splash-1620x2160.png', '/assets/splash-1668x2224.png', '/assets/splash-1668x2388.png', '/assets/splash-2048x2732.png',
-  '/manifest.json?v=8.6.0-materialm'
+  '/manifest.json?v=8.7.0-materialm'
 ];
 
 self.addEventListener('install', event => {
@@ -82,3 +84,40 @@ self.addEventListener('fetch', event => {
   );
 });
 
+
+// ---------- phone notifications (Web Push from the hub-push Edge Function) ----------
+// The payload is { id, title, body, url, tag, unread }; url is an in-app place such as "#timeoff" or "#teamchat:jobs".
+self.addEventListener('push', event => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch (e) { data = { body: event.data ? event.data.text() : '' }; }
+  const title = data.title || 'Hero Hub';
+  const show = self.registration.showNotification(title, {
+    body: data.body || '',
+    icon: '/assets/icon-192.png',
+    badge: '/assets/icon-192.png',
+    tag: data.tag || ('hero-hub-' + (data.id || Date.now())),
+    renotify: true,
+    data: { url: data.url || '#', id: data.id || null }
+  });
+  const badge = (self.navigator && 'setAppBadge' in self.navigator && Number(data.unread) > 0)
+    ? self.navigator.setAppBadge(Number(data.unread)).catch(() => null) : Promise.resolve();
+  event.waitUntil(Promise.all([show, badge]));
+});
+
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  const d = event.notification.data || {};
+  const url = typeof d.url === 'string' && d.url.charAt(0) === '#' ? d.url : '#';
+  event.waitUntil((async () => {
+    const all = await clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const mine = all.find(c => new URL(c.url).origin === self.location.origin);
+    if (mine) {
+      // The open app moves to the place itself (js/notify.js), without a reload.
+      mine.postMessage({ type: 'HERO_HUB_OPEN', url, id: d.id });
+      try { await mine.focus(); } catch (e) {}
+      return;
+    }
+    // No window open: start the app at the place; js/notify.js reads the hash after sign-in.
+    await clients.openWindow('/' + url);
+  })());
+});

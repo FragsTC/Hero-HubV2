@@ -11,9 +11,9 @@ function hh50ReadJSON(key){
 }
 
 const ROLE_TILES = {
-  admin:  ['dashboard','teamchat','timeoff','assets','truckinspect','profiles','leaderboard','heroclub','pricing','commercial','admin','announcements','pwlog','touchup'],
-  manager:['dashboard','teamchat','timeoff','assets','truckinspect','profiles','leaderboard','heroclub','pricing','commercial','announcements','pwlog','touchup'],
-  field:  ['dashboard','teamchat','timeoff','assets','truckinspect','profiles','leaderboard','heroclub','announcements','pwlog'],
+  admin:  ['dashboard','teamchat','timeoff','myday','assets','truckinspect','profiles','leaderboard','heroclub','pricing','commercial','admin','announcements','pwlog','touchup'],
+  manager:['dashboard','teamchat','timeoff','myday','assets','truckinspect','profiles','leaderboard','heroclub','pricing','commercial','announcements','pwlog','touchup'],
+  field:  ['dashboard','teamchat','timeoff','myday','assets','truckinspect','profiles','leaderboard','heroclub','announcements','pwlog'],
   sales:  ['dashboard','teamchat','timeoff','profiles','leaderboard','heroclub','pricing','commercial','announcements']
 };
 

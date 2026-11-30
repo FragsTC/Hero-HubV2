@@ -56,7 +56,7 @@
   var NAV = [
     ['Home', [['home', 'home', 'Dashboard', 'home']]],
     ['Apps', [['chat', 'teamchat', 'Team Chat', 'messages'], ['operations', 'timeoff', 'Time Off', 'calendar-event'], ['chat', 'announcements', 'Announcements', 'speakerphone']]],
-    ['Operations', [['operations', 'assets', 'Assets', 'tool'], ['operations', 'truckinspect', 'Truck Inspection', 'truck'], ['tools', 'pwlog', 'PW Hours Log', 'clock-hour-4']]],
+    ['Operations', [['operations', 'myday', 'My Day', 'sunrise'], ['operations', 'assets', 'Assets', 'tool'], ['operations', 'truckinspect', 'Truck Inspection', 'truck'], ['tools', 'pwlog', 'PW Hours Log', 'clock-hour-4']]],
     ['Team', [['operations', 'profiles', 'Employee Profiles', 'users'], ['operations', 'leaderboard', 'Leaderboard', 'trophy']]],
     ['Sales', [['tools', 'heroclub', 'Hero Club', 'star'], ['tools', 'pricing', 'Pricing Calculator', 'calculator'], ['tools', 'commercial', 'Commercial Quote', 'building-skyscraper'], ['tools', 'touchup', 'Touch-Up Calculator', 'brush']]],
     ['Admin', [['admin', 'admin', 'Admin Panel', 'settings']]]
@@ -163,6 +163,7 @@
               '<div class="m-menu-title">User Profile</div>' +
               '<div class="m-menu-head"><span class="m-avatar is-xl" id="m-menu-initials"></span><div><strong id="m-menu-name"></strong><span id="m-menu-role"></span><span class="m-menu-mail">' + icon('mail', 18) + '<span id="m-menu-meta"></span></span></div></div>' +
               '<button type="button" role="menuitem" data-go="profiles"><span class="m-menu-ic">' + icon('users', 24) + '</span><span class="m-menu-item-text"><strong>Team directory</strong><span>Everyone\'s contact details</span></span></button>' +
+              '<button type="button" role="menuitem" id="m-menu-notify"></button>' +
               '<button type="button" role="menuitem" id="m-menu-theme"></button>' +
               '<button type="button" role="menuitem" class="m-menu-logout" id="m-menu-signout">Logout</button>' +
               '<p class="m-menu-credit">Icons: Solar by 480 Design, CC BY 4.0</p>' +
@@ -180,7 +181,8 @@
       document.getElementById('m-menu-theme').onclick = function(e){ var p = revealPoint(e); closeMenu(); window.hhToggleTheme(p); };
       document.getElementById('m-search-btn').onclick = function(){ openPalette(); };
       document.getElementById('m-search-pill').onclick = function(){ openPalette(); };
-      document.getElementById('m-bell-top').onclick = function(){ window.goTo('announcements'); };
+      // The bell opens the notifications list (js/notify.js), which links to Announcements.
+      document.getElementById('m-bell-top').onclick = function(e){ if(window.hhNotify){ e.stopPropagation(); window.hhNotify.togglePanel(); } else window.goTo('announcements'); };
       document.getElementById('m-menu-signout').onclick = function(){ closeMenu(); if(typeof authSignOut === 'function') authSignOut(); };
       bar.querySelector('[data-go="profiles"]').onclick = function(){ closeMenu(); window.goTo('profiles'); };
       var btn = document.getElementById('m-account-btn'), menu = document.getElementById('m-account-menu');
@@ -212,6 +214,7 @@
       if(unread && !dot){ dot = document.createElement('span'); dot.className = 'm-dot'; bell.appendChild(dot); }
       if(!unread && dot) dot.remove();
       bell.setAttribute('aria-label', unread ? unread + ' unread announcement' + (unread === 1 ? '' : 's') : 'Announcements');
+      if(window.hhNotify) window.hhNotify.paint();
     }
   }
 
@@ -329,7 +332,7 @@
   }
   var SCREEN_WORDS = {
     home: 'home dashboard overview start', teamchat: 'chat messages channels talk', timeoff: 'vacation pto leave holiday days off',
-    announcements: 'news notices bell posts', assets: 'tools equipment inventory check out check in', truckinspect: 'truck vehicle inspection checklist',
+    myday: 'start end day morning shift truck checklist hours gear field', announcements: 'news notices bell posts', assets: 'tools equipment inventory check out check in', truckinspect: 'truck vehicle inspection checklist',
     pwlog: 'pressure washer hours log engine start end', profiles: 'employees team directory contacts people staff', leaderboard: 'ranking scores points top',
     heroclub: 'members club membership customers', pricing: 'price quote calculator estimate residential', commercial: 'commercial quote business building',
     touchup: 'touch up paint calculator', admin: 'admin settings staff users roles manage'
@@ -355,12 +358,17 @@
     var mgr = role() === 'admin' || role() === 'manager';
     if(canSee('timeoff')) items.push({ group: 'Actions', label: 'Request time off', icon: 'calendar-event', words: 'vacation pto leave holiday new request', run: function(){ window.goTo('timeoff'); } });
     if(canSee('assets')) items.push({ group: 'Actions', label: 'Check out a tool', icon: 'tool', words: 'borrow take equipment asset', run: function(){ window.goTo('assets'); if(typeof window.assetTab === 'function') afterNav(function(){ window.assetTab('check-out'); }); } });
+    if(canSee('myday')){
+      items.push({ group: 'Actions', label: 'Start my day', icon: 'sunrise', words: 'morning begin shift truck inspection checklist engine hours check out gear', run: function(){ if(typeof window.foOpenMyDay === 'function') window.foOpenMyDay('start'); } });
+      items.push({ group: 'Actions', label: 'End my day', icon: 'sunset', words: 'evening finish shift engine hours check in gear return', run: function(){ if(typeof window.foOpenMyDay === 'function') window.foOpenMyDay('end'); } });
+    }
     if(canSee('pwlog')) items.push({ group: 'Actions', label: 'Log start of day', icon: 'clock-hour-4', words: 'pressure washer hours engine morning pw', run: function(){ window.goTo('pwlog'); if(typeof window.pwTab === 'function') afterNav(function(){ window.pwTab('start'); }); } });
     if(canSee('truckinspect')) items.push({ group: 'Actions', label: 'New inspection', icon: 'truck', words: 'truck vehicle checklist inspect', run: function(){ window.goTo('truckinspect'); } });
     if(mgr && canSee('announcements')) items.push({ group: 'Actions', label: 'Post announcement', icon: 'speakerphone', words: 'new notice news broadcast write', run: function(){ window.goTo('announcements'); afterNav(function(){ var t = document.getElementById('ann-title'); if(t){ t.scrollIntoView({ block: 'center' }); t.focus(); } }, 250); } });
     var dark = theme() === 'dark';
     items.push({ group: 'Actions', label: dark ? 'Switch to light mode' : 'Switch to dark mode', icon: dark ? 'sun' : 'moon', words: 'theme colour color appearance dark light night', keepFocus: true,
       run: function(){ var b = document.getElementById('m-theme-btn'); window.hhToggleTheme(b && b.offsetParent ? b : null); } });
+    if(typeof window.hhPaletteExtras === 'function') try{ items = items.concat(window.hhPaletteExtras()); }catch(e){}
     items.push({ group: 'Actions', label: 'Sign out', icon: 'logout', words: 'log out logout exit leave', run: function(){ if(typeof window.authSignOut === 'function') window.authSignOut(); } });
     if(canSee('profiles') && staffCache){
       staffCache.forEach(function(p){

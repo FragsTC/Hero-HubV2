@@ -5,5 +5,8 @@ window.WH_CONFIG = {
   supabaseUrl: 'https://nppnaqupnfxxfbnihcoy.supabase.co',
   supabaseKey: 'sb_publishable_peAHpAh9Hcb-6A6jwkc9zQ_tgk7gVAL',
   // Where a new time-off request opens an email to.
-  manager: { email: 'tim@windowhero.com' }
+  manager: { email: 'tim@windowhero.com' },
+  // Phone notifications: the Web Push (VAPID) public key. Leave empty: the app asks the hub-push Edge Function for
+  // it, which reads it from its VAPID_PUBLIC_KEY secret. (Only the public key may ever go here, never the private.)
+  vapidPublicKey: ''
 };

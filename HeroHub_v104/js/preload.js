@@ -98,40 +98,67 @@ function lbTab(period){
 function lbAddEntry(){
   var form=document.getElementById('lb-log-form');
   if(form)form.style.display=form.style.display==='none'?'block':'none';
-  // The names are everyone on the staff list; pre-select whoever is signed in.
+  // An entry is about a person by staff_id. Everyone but managers logs their own wins (the database files it under
+  // them whatever is sent), so they see their name, fixed. Managers pick "On behalf of" from the active staff list,
+  // starting with themselves.
   var sel=document.getElementById('lb-emp');
   if(sel&&window.HubDB){
-    HubDB.staff().then(function(rows){
-      var names=rows.filter(function(x){return x.active;}).map(function(x){return x.display_name;});
-      sel.innerHTML='<option value="">Select...</option>'+names.map(function(n){return '<option>'+lbEscape(n)+'</option>';}).join('');
-      if(authUser&&names.indexOf(authUser.username)>=0)sel.value=authUser.username;
-    }).catch(function(){});
+    var me=(window.authUser&&authUser.uid)||'', myName=(window.authUser&&authUser.username)||'';
+    var label=document.querySelector('label[for="lb-emp"]');
+    if(!lbCanManage()){
+      if(label)label.textContent='Employee';
+      sel.innerHTML='<option value="'+lbEscape(me)+'">'+lbEscape(myName)+'</option>';sel.value=me;sel.disabled=true;
+    }else{
+      if(label)label.textContent='On behalf of';
+      sel.disabled=false;
+      HubDB.staffDirectory().then(function(rows){
+        var list=rows.filter(function(x){return x.active;});
+        if(me&&!list.some(function(x){return x.user_id===me;}))list.unshift({user_id:me,display_name:myName});
+        sel.innerHTML=list.map(function(x){return '<option value="'+lbEscape(x.user_id)+'">'+lbEscape(x.display_name)+(x.user_id===me?' (you)':'')+'</option>';}).join('');
+        sel.value=me;
+      }).catch(function(){});
+    }
   }
   var d=document.getElementById('lb-date');
   if(d&&!d.value)d.value=new Date().toISOString().split('T')[0];
 }
 
 async function lbSave(){
-  var emp=document.getElementById('lb-emp').value;
+  var empSel=document.getElementById('lb-emp');
+  var staffId=empSel.value;
+  var emp=empSel.selectedIndex>=0?String(empSel.options[empSel.selectedIndex].text||'').replace(/ \(you\)$/,''):'';
   var cat=document.getElementById('lb-cat').value;
   var val=parseFloat(document.getElementById('lb-value').value);
   var date=document.getElementById('lb-date').value||new Date().toISOString().split('T')[0];
-  if(!emp||!cat||isNaN(val)||val<=0){alert('Please fill in all fields.');return;}
+  if(!staffId||!cat||isNaN(val)||val<=0){alert('Please fill in all fields.');return;}
   var id=Date.now()+'-'+Math.random().toString(36).slice(2);
-  try{await HubDB.put('hub_leaderboard',id,{id:id,employee:emp,category:cat,value:val,date:date,ts:Date.now()});}
+  try{await HubDB.put('hub_leaderboard',id,{id:id,staff_id:staffId,employee:emp,category:cat,value:val,date:date,ts:Date.now()});}
   catch(e){alert('Couldn\u2019t save the entry: '+e.message);return;}
   document.getElementById('lb-log-form').style.display='none';
-  ['lb-emp','lb-value'].forEach(function(i){document.getElementById(i).value='';});
+  document.getElementById('lb-value').value='';
   lbRender();
   pwShowToast('✓ Logged for '+emp,'green');
 }
 
-async function lbRender(){
+// Live: while the Leaderboard is open, new or removed entries show up without a reload.
+var lbLiveStarted=false, lbLiveTimer=null;
+function lbStartLive(){
+  if(lbLiveStarted||!window.HubDB)return; lbLiveStarted=true;
+  HubDB.subscribe('hub_leaderboard',function(){
+    clearTimeout(lbLiveTimer);
+    lbLiveTimer=setTimeout(function(){var s=document.getElementById('leaderboard');if(s&&s.classList.contains('active'))lbRender(true);},300);
+  });
+}
+async function lbRender(quiet){
   var board=document.getElementById('lb-board');
   if(!board)return;
-  if(window.hhSkeleton)hhSkeleton(board,5);else board.innerHTML='<div class="empty-state">Loading…</div>';
+  lbStartLive();
+  if(quiet!==true){if(window.hhSkeleton)hhSkeleton(board,5);else board.innerHTML='<div class="empty-state">Loading…</div>';}
   try{
     var data=await HubDB.getMap('hub_leaderboard');
+    // Entries name their person by staff_id; show the person's current name (older entries: the name saved on them).
+    var staffNames={};try{(await HubDB.staffDirectory()).forEach(function(x){staffNames[x.user_id]=x.display_name;});}catch(e){}
+    var myId=(window.authUser&&authUser.uid)||'';
     if(!Object.keys(data).length){board.innerHTML='<div class="empty-state">No entries yet. Tap + Log to add.</div>';return;}
     var entries=Object.values(data);
     // Filter by period
@@ -141,16 +168,18 @@ async function lbRender(){
     else if(lbPeriod==='month'){var d=new Date();d.setDate(1);cutoff=d.getTime();}
     if(cutoff>0)entries=entries.filter(function(e){return e.ts>=cutoff;});
     // Aggregate by employee
-    var totals={};
+    var totals={}, names={};
     entries.forEach(function(e){
-      if(!totals[e.employee])totals[e.employee]={jobs:0,revenue:0,'5star':0,star5:0,upsells:0};
-      totals[e.employee][e.category]=(totals[e.employee][e.category]||0)+e.value;
+      var k=e.staff_id?('id:'+e.staff_id):('name:'+(e.employee||'Unknown'));
+      names[k]=(e.staff_id&&staffNames[e.staff_id])||e.employee||'Unknown';
+      if(!totals[k])totals[k]={jobs:0,revenue:0,'5star':0,star5:0,upsells:0};
+      totals[k][e.category]=(totals[k][e.category]||0)+(Number(e.value)||0);
     });
     // Sort by total score (jobs×10 + revenue/100 + 5star×5 + upsells×3)
     var ranked=Object.entries(totals).map(function(kv){
-      var n=kv[0],s=kv[1];
+      var k=kv[0],s=kv[1];
       var score=(s.jobs||0)*10+(s.revenue||0)/100+((s['5star']||0)+(s.star5||0))*5+(s.upsells||0)*3;
-      return{name:n,stats:s,score:score};
+      return{key:k,name:names[k],stats:s,score:score};
     }).sort(function(a,b){return b.score-a.score;});
     if(!ranked.length){board.innerHTML='<div class="empty-state">No entries for this period.</div>';return;}
     // Category view: "Overall" keeps the points ranking; a category re-orders the same rows by that metric.
@@ -173,7 +202,7 @@ async function lbRender(){
     leaderboardHtml+='<div class="card m-table-card sb-lb-card"><div class="sb-lb-card-head"><div><div class="m-card-title">Top Performers</div><div class="m-card-sub">Ranked '+(lbSort==='overall'?'by points':'by '+lbEscape((cats.filter(function(c){return c[0]===lbSort;})[0]||[])[1]||lbSort))+', '+periodLabel+'</div></div>'
       +'<div class="sb-tabs is-pills" role="tablist" aria-label="Category">'+cats.map(function(c){return '<button class="sb-tab'+(lbSort===c[0]?' on':'')+'" role="tab" aria-selected="'+(lbSort===c[0])+'" onclick="lbSortBy(\''+c[0]+'\')">'+c[1]+'</button>';}).join('')+'</div></div>'
       +'<div class="m-table-wrap"><table class="m-table lb-table sb-lb-table"><thead><tr><th>Employee</th><th>Rank</th><th class="m-num">Jobs</th><th class="m-num">Revenue</th><th class="m-num">5★ Reviews</th><th class="m-num">Upsells</th><th class="m-num">Points</th></tr></thead><tbody>'+ranked.map(function(p,i){
-      var isMe=authUser&&authUser.username===p.name;
+      var isMe=myId?p.key==='id:'+myId:!!(authUser&&authUser.username===p.name);
       var cell=function(c){return '<td class="m-num'+(lbSort===c?' is-sorted':'')+'">'+fmtCat(p,c)+'</td>';};
       return '<tr class="'+(isMe?'is-me':'')+'">'
         +'<td><div class="m-user-cell"><span class="m-avatar sb-lb-avatar">'+lbEscape(lbInit(p.name))+'</span><div><strong>'+lbEscape(p.name)+'</strong><span>'+(isMe?'You':'Team member')+'</span></div></div></td>'
@@ -184,8 +213,9 @@ async function lbRender(){
       var recent=entries.slice().sort(function(a,b){return (b.ts||0)-(a.ts||0);}).slice(0,30);
       leaderboardHtml+='<div class="card m-table-card lb-manage"><div class="sb-lb-card-head"><div><div class="m-card-title">Manage entries</div><div class="m-card-sub">Showing '+recent.length+' recent</div></div></div>'
         +(recent.length?'<div class="m-table-wrap"><table class="m-table"><thead><tr><th>Employee</th><th>Entry</th><th>Date</th><th class="m-actions-col">Actions</th></tr></thead><tbody>'+recent.map(function(e){
-          var label=(e.employee||'Unknown')+' - '+lbEntryLabel(e)+' - '+(e.date||'No date');
-          return '<tr><td><strong class="lb-name">'+lbEscape(e.employee||'Unknown')+'</strong></td><td>'+lbEscape(lbEntryLabel(e))+'</td><td>'+lbEscape(e.date||'No date')+'</td>'
+          var who=(e.staff_id&&staffNames[e.staff_id])||e.employee||'Unknown';
+          var label=who+' - '+lbEntryLabel(e)+' - '+(e.date||'No date');
+          return '<tr><td><strong class="lb-name">'+lbEscape(who)+'</strong></td><td>'+lbEscape(lbEntryLabel(e))+'</td><td>'+lbEscape(e.date||'No date')+'</td>'
             +'<td class="m-actions-col"><button class="m-icon-btn is-danger" aria-label="Remove '+lbEscape(label)+'" title="Remove" onclick="lbDeleteEntry('+lbAttrArg(e.id||'')+','+lbAttrArg(label)+')">'+(window.hhIcon?window.hhIcon('trash',18):'Remove')+'</button></td></tr>';
         }).join('')+'</tbody></table></div>':'<div class="m-empty">No entries to manage for this period.</div>')
       +'</div>';

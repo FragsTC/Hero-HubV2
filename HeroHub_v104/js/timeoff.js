@@ -8,11 +8,15 @@ const DB = window.HubDB;
 // ── State ────────────────────────────────────
 let allRequests     = [];
 let ptoBalances     = {};
-// Everyone on the staff list, filled in from the database once signed in.
+// Everyone on the staff list, filled in from the database once signed in. A request or balance is about a person by
+// staff_id (their login's user_id); names are only for display and always come from the staff list, so renaming
+// someone keeps their requests and balance. TEAM_MEMBERS (active names) is kept for older callers.
 const TEAM_MEMBERS   = [];
+const TEAM_STAFF     = []; // active staff: { id, name }
+const ALL_STAFF      = []; // everyone, active or not, for names on older records
 const DEFAULT_ANNUAL_PTO_HOURS = 80;
 let selectedDates   = new Set(); // multiple dates
-let calYear, calMonth, currentEmployee = "", currentTab = "pending";
+let calYear, calMonth, currentEmployee = "", currentStaffId = "", currentTab = "pending";
 const today = new Date();
 loadLocalPtoBalances();
 calYear  = today.getFullYear();
@@ -34,7 +38,12 @@ function afterRequestsChanged() {
 async function loadRequests() {
   const res = await DB.client.from("hub_time_off_requests").select("id, status, data, created_at").order("created_at", { ascending: false });
   if (res.error) throw res.error;
-  allRequests = (res.data || []).map(r => ({ ...(r.data || {}), id: r.id, status: r.status, submittedTs: Date.parse(r.created_at) }));
+  allRequests = (res.data || []).map(r => {
+    const d = r.data || {};
+    // Older requests have only a name: match it to the staff list when exactly one person has it.
+    const sid = d.staff_id || staffIdByName(d.employee);
+    return { ...d, staff_id: sid || "", employee: staffName(sid, d.employee), id: r.id, status: r.status, submittedTs: Date.parse(r.created_at) };
+  });
   afterRequestsChanged();
 }
 
@@ -46,18 +55,37 @@ async function loadBalances() {
 async function loadTeam() {
   try {
     const staff = await DB.staff();
-    const names = staff.filter(x => x.active).map(x => x.display_name).sort((a,b) => a.localeCompare(b));
-    TEAM_MEMBERS.splice(0, TEAM_MEMBERS.length, ...names);
+    ALL_STAFF.splice(0, ALL_STAFF.length, ...staff.map(x => ({ id: x.user_id, name: x.display_name || (x.email || "").split("@")[0] || "Staff", active: !!x.active })));
+    const active = ALL_STAFF.filter(x => x.active).sort((a,b) => a.name.localeCompare(b.name));
+    TEAM_STAFF.splice(0, TEAM_STAFF.length, ...active);
+    TEAM_MEMBERS.splice(0, TEAM_MEMBERS.length, ...active.map(x => x.name));
     if (typeof window.hhUpdateTeamToday === "function") window.hhUpdateTeamToday();
   } catch(e) { console.warn("Hero Hub: staff list unavailable", e); }
+  renderEmployeePicker();
+}
+
+// Who the request is for. Field techs (and everyone but managers) only ever ask for themselves, so they see their own
+// name, fixed; the database files it under them whatever is sent. Managers pick "On behalf of", starting with
+// themselves.
+function renderEmployeePicker() {
   const sel = document.getElementById("emp-select");
-  if (sel) {
-    const me = (window.authUser && window.authUser.username) || "";
-    const keep = sel.value || me;
-    sel.innerHTML = '<option value="">— Select your name —</option>' + TEAM_MEMBERS.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join("");
-    if (TEAM_MEMBERS.includes(keep)) sel.value = keep;
-    window.onEmployeeChange();
+  if (!sel) return;
+  const label = document.querySelector('label[for="emp-select"]');
+  const me = myStaffId();
+  if (isTimeOffManager()) {
+    if (label) label.textContent = "On behalf of";
+    const keep = staffById(sel.value) ? sel.value : me;
+    const list = TEAM_STAFF.some(x => x.id === me) || !me ? TEAM_STAFF : [{ id: me, name: staffName(me, window.authUser && authUser.username) }, ...TEAM_STAFF];
+    sel.innerHTML = list.map(x => `<option value="${escapeHtml(x.id)}">${escapeHtml(x.name)}${x.id === me ? " (you)" : ""}</option>`).join("");
+    sel.value = keep;
+    sel.disabled = false;
+  } else {
+    if (label) label.textContent = "Your name";
+    sel.innerHTML = me ? `<option value="${escapeHtml(me)}">${escapeHtml(staffName(me, window.authUser && authUser.username))}</option>` : '<option value="">Sign in to request time off</option>';
+    sel.value = me;
+    sel.disabled = true;
   }
+  window.onEmployeeChange();
 }
 
 let timeOffLive = false;
@@ -70,6 +98,8 @@ async function startTimeOff() {
   let t1 = null, t2 = null;
   DB.subscribe("hub_time_off_requests", () => { clearTimeout(t1); t1 = setTimeout(safe(loadRequests), 250); });
   DB.subscribe("hub_time_off_balances", () => { clearTimeout(t2); t2 = setTimeout(safe(loadBalances), 250); });
+  let t3 = null;
+  DB.subscribe("hub_calendar_events", () => { clearTimeout(t3); t3 = setTimeout(safe(loadCompanyEventsFromDb), 250); });
 }
 window.hhStartTimeOff = startTimeOff;
 
@@ -102,8 +132,31 @@ function fmtDateFull(dk) {
 function escapeHtml(v) {
   return String(v == null ? "" : v).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[ch]));
 }
+// Older balances were saved under a slug of the person's name; still read as a fallback.
 function employeeKey(name) {
   return String(name||"").trim().toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"") || "unknown";
+}
+function myStaffId() { return (window.authUser && authUser.uid) || ""; }
+function isTimeOffManager() { return ["admin","manager"].includes(String((window.authUser && authUser.role) || "").toLowerCase()); }
+function staffById(id) { return id ? (ALL_STAFF.find(x => x.id === id) || null) : null; }
+// The person's current name, or the name saved on the record if they aren't on the staff list.
+function staffName(id, fallback) { const s = staffById(id); return (s && s.name) || fallback || ""; }
+function staffIdByName(name) {
+  const n = String(name || "").trim().toLowerCase();
+  if (!n) return "";
+  const hits = ALL_STAFF.filter(x => x.name.trim().toLowerCase() === n);
+  return hits.length === 1 ? hits[0].id : "";
+}
+// A person's balance record: the one saved under their staff_id, or (older) under their name; the newest wins.
+function balanceRecord(staffId, fallbackName) {
+  const nameKey = employeeKey(staffName(staffId, fallbackName));
+  const rows = Object.keys(ptoBalances).filter(k => {
+    const b = ptoBalances[k] || {};
+    if (staffId) return k === staffId || b.staff_id === staffId || (!b.staff_id && k === nameKey);
+    return !b.staff_id && k === nameKey;
+  }).map(k => ptoBalances[k]);
+  rows.sort((a,b) => (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0));
+  return rows[0] || {};
 }
 function requestDates(r) {
   return Array.isArray(r.dates) ? r.dates : (r.date ? [r.date] : []);
@@ -112,13 +165,15 @@ function requestHours(r) {
   const n = requestDates(r).length || 1;
   return Number(r.hours || (n * 8));
 }
-function getAnnualHours(emp) {
-  const rec = ptoBalances[employeeKey(emp)] || {};
-  return Number(rec.annualHours || DEFAULT_ANNUAL_PTO_HOURS);
+function getAnnualHours(staffId, fallbackName) {
+  const rec = balanceRecord(staffId, fallbackName);
+  return Number(rec.annualHours != null && rec.annualHours !== "" ? rec.annualHours : DEFAULT_ANNUAL_PTO_HOURS);
 }
-function getPtoBalance(emp) {
-  const annual = getAnnualHours(emp);
-  const employeeRequests = allRequests.filter(r => r.employee === emp);
+// A person's balance, by staff_id; fallbackName covers older requests whose name matches nobody on the staff list.
+function getPtoBalance(staffId, fallbackName) {
+  const emp = staffName(staffId, fallbackName);
+  const annual = getAnnualHours(staffId, fallbackName);
+  const employeeRequests = allRequests.filter(r => staffId ? r.staff_id === staffId : (!r.staff_id && r.employee === fallbackName));
   const used = employeeRequests.filter(r => r.status === "approved").reduce((sum,r)=>sum+requestHours(r),0);
   const pending = employeeRequests.filter(r => r.status === "pending").reduce((sum,r)=>sum+requestHours(r),0);
   return { employee: emp, annual, used, pending, available: Math.max(0, annual - used - pending), remainingAfterApproved: Math.max(0, annual - used) };
@@ -133,9 +188,9 @@ function loadLocalPtoBalances() {
     });
   } catch(e) { console.warn("Local PTO balance load skipped", e); }
 }
-function saveLocalPtoBalance(emp, annualHours) {
-  const key = employeeKey(emp);
-  const rec = { employee: emp, annualHours, localOnly: true, updatedAtLocal: new Date().toISOString() };
+function saveLocalPtoBalance(staffId, annualHours) {
+  const key = staffId;
+  const rec = { staff_id: staffId, employee: staffName(staffId), annualHours, localOnly: true, updatedAt: Date.now(), updatedAtLocal: new Date().toISOString() };
   ptoBalances[key] = { ...(ptoBalances[key] || {}), ...rec };
   try {
     const raw = localStorage.getItem("heroHubPtoBalances");
@@ -305,7 +360,7 @@ function renderChips() {
 
 
 function checkSubmitEnabled() {
-  const ok = currentEmployee && selectedDates.size > 0;
+  const ok = currentStaffId && selectedDates.size > 0;
   document.getElementById("submit-btn").disabled = !ok;
   const n = selectedDates.size;
   document.getElementById("submit-label").textContent =
@@ -313,7 +368,7 @@ function checkSubmitEnabled() {
 }
 
 window.submitRequest = async function() {
-  if (!currentEmployee || selectedDates.size === 0) return;
+  if (!currentStaffId || selectedDates.size === 0) return;
   const note  = document.getElementById("req-note").value.trim();
   const dates = [...selectedDates].sort();
 
@@ -322,7 +377,7 @@ window.submitRequest = async function() {
     // Several people can be off on the same day; the manager sees the coverage risk when approving.
     if (allRequests.find(r => {
       const rdates = Array.isArray(r.dates) ? r.dates : (r.date ? [r.date] : []);
-      return rdates.includes(dk) && r.employee===currentEmployee && r.status==="pending";
+      return rdates.includes(dk) && r.staff_id===currentStaffId && r.status==="pending";
     })) { showToast(`You already have a pending request for ${fmtDate(dk)}`); return; }
   }
 
@@ -332,7 +387,7 @@ window.submitRequest = async function() {
     const id = DB.newId();
     const res = await DB.client.from("hub_time_off_requests").insert({
       id, status: "pending",
-      data: { employee: currentEmployee, dates, date: dates[0], hours: dates.length * 8, note }
+      data: { staff_id: currentStaffId, employee: currentEmployee, dates, date: dates[0], hours: dates.length * 8, note }
     });
     if (res.error) throw res.error;
     await loadRequests();
@@ -351,6 +406,8 @@ window.submitRequest = async function() {
 };
 
 function sendEmailNotification(emp, dates, note) {
+  // Managers now get a notification from the database (hub_notifications + phone push), so no email draft opens.
+  return;
   const dateList = dates.map(fmtDateFull).join("\n  • ");
   const subject = encodeURIComponent(`Time Off Request: ${emp} — ${dates.length} day${dates.length>1?"s":""}`);
   const body = encodeURIComponent(
@@ -365,11 +422,11 @@ function sendEmailNotification(emp, dates, note) {
 
 function renderMyRequests() {
   const el = document.getElementById("my-requests-list");
-  if (!currentEmployee) {
-    el.innerHTML='<div class="empty-state">Select your name above to see your requests</div>'; return;
+  if (!currentStaffId) {
+    el.innerHTML='<div class="empty-state">Sign in to see your requests</div>'; return;
   }
   const reqs = allRequests
-    .filter(r=>r.employee===currentEmployee)
+    .filter(r=>r.staff_id===currentStaffId)
     .sort((a,b) => {
       const ad = Array.isArray(a.dates) ? a.dates[0] : a.date;
       const bd = Array.isArray(b.dates) ? b.dates[0] : b.date;
@@ -384,7 +441,7 @@ function renderMyRequests() {
     item.innerHTML=`
       <div class="req-item-left">
         <div class="req-dates">${chips}</div>
-        ${r.note?`<div class="req-note">"${r.note}"</div>`:""}${r.managerNote?`<div class="req-note"><strong>Manager:</strong> ${r.managerNote}</div>`:""}
+        ${r.note?`<div class="req-note">"${escapeHtml(r.note)}"</div>`:""}${r.managerNote?`<div class="req-note"><strong>Manager:</strong> ${escapeHtml(r.managerNote)}</div>`:""}
       </div>
       <span class="badge badge-${r.status}">${r.status.charAt(0).toUpperCase()+r.status.slice(1)}</span>`;
     el.appendChild(item);
@@ -431,9 +488,9 @@ function renderManagerList() {
       :`<span class="badge badge-${r.status}">${r.status.charAt(0).toUpperCase()+r.status.slice(1)}</span>`;
     item.innerHTML=`
       <div class="req-item-left">
-        <div class="req-name">${r.employee}</div>
+        <div class="req-name">${escapeHtml(r.employee)}</div>
         <div class="req-dates">${chips}</div>
-        ${r.note?`<div class="req-note">"${r.note}"</div>`:""}${r.managerNote?`<div class="req-note"><strong>Manager:</strong> ${r.managerNote}</div>`:""}
+        ${r.note?`<div class="req-note">"${escapeHtml(r.note)}"</div>`:""}${r.managerNote?`<div class="req-note"><strong>Manager:</strong> ${escapeHtml(r.managerNote)}</div>`:""}
       </div>${actions}`;
     el.appendChild(item);
   });
@@ -527,7 +584,8 @@ window.whTimeOffRequests = function(){ return allRequests.slice(); };
 
 // Hero Hub 5.2 - PTO balances, decision comments, and team calendar
 window.onEmployeeChange = function() {
-  currentEmployee = document.getElementById("emp-select").value || "";
+  currentStaffId = document.getElementById("emp-select").value || "";
+  currentEmployee = staffName(currentStaffId, window.authUser && currentStaffId === myStaffId() ? authUser.username : "");
   renderPtoBalances();
   renderMyRequests();
   checkSubmitEnabled();
@@ -536,10 +594,10 @@ window.onEmployeeChange = function() {
 function renderPtoBalances() {
   const employeeCard = document.getElementById("pto-balance-card");
   if (employeeCard) {
-    if (!currentEmployee) {
+    if (!currentStaffId) {
       employeeCard.style.display = "none";
     } else {
-      const b = getPtoBalance(currentEmployee);
+      const b = getPtoBalance(currentStaffId);
       employeeCard.style.display = "";
       employeeCard.innerHTML = `
         <div class="pto-balance-title">${escapeHtml(currentEmployee)} PTO Balance</div>
@@ -553,20 +611,20 @@ function renderPtoBalances() {
   }
   const mgr = document.getElementById("manager-pto-balances");
   if (mgr) {
-    const selected = TEAM_MEMBERS.includes(window.selectedPtoBalanceEmployee) ? window.selectedPtoBalanceEmployee : (TEAM_MEMBERS[0] || "");
-    window.selectedPtoBalanceEmployee = selected;
+    const selected = TEAM_STAFF.some(x => x.id === window.selectedPtoBalanceStaffId) ? window.selectedPtoBalanceStaffId : ((TEAM_STAFF[0] || {}).id || "");
+    window.selectedPtoBalanceStaffId = selected;
     const b = getPtoBalance(selected);
-    const rec = ptoBalances[employeeKey(selected)] || {};
+    const rec = balanceRecord(selected);
     mgr.innerHTML = `
       <div class="pto-balance-picker">
         <label for="pto-balance-employee-select">Employee PTO balance</label>
         <select id="pto-balance-employee-select" onchange="selectPtoBalanceEmployee(this.value)">
-          ${TEAM_MEMBERS.map(emp => `<option value="${escapeHtml(emp)}" ${emp === selected ? "selected" : ""}>${escapeHtml(emp)}</option>`).join("")}
+          ${TEAM_STAFF.map(x => `<option value="${escapeHtml(x.id)}" ${x.id === selected ? "selected" : ""}>${escapeHtml(x.name)}</option>`).join("")}
         </select>
       </div>
       <div class="pto-balance-row pto-balance-row-selected">
         <div class="pto-person-block">
-          <strong>${escapeHtml(selected)}</strong>
+          <strong>${escapeHtml(b.employee)}</strong>
           ${rec.localOnly ? `<small>Saved on this device</small>` : `<small>PTO balance</small>`}
         </div>
         <div class="pto-available-block">
@@ -583,28 +641,32 @@ function renderPtoBalances() {
   }
 }
 
-window.selectPtoBalanceEmployee = function(emp) {
-  window.selectedPtoBalanceEmployee = emp;
+window.selectPtoBalanceEmployee = function(staffId) {
+  window.selectedPtoBalanceStaffId = staffId;
   renderPtoBalances();
 };
 
-window.setPtoBalance = async function(emp) {
-  const current = getAnnualHours(emp);
+// Balances are saved per person (id = their staff_id), so a rename keeps them.
+window.setPtoBalance = async function(staffId) {
+  if (!staffById(staffId)) { showToast("Pick someone on the staff list"); return; }
+  const emp = staffName(staffId);
+  const current = getAnnualHours(staffId);
   const raw = prompt(`Annual PTO hours for ${emp}:`, String(current));
   if (raw === null) return;
   const annualHours = Number(raw);
   if (!Number.isFinite(annualHours) || annualHours < 0) { showToast("Enter a valid PTO hour amount"); return; }
-  saveLocalPtoBalance(emp, annualHours);
+  saveLocalPtoBalance(staffId, annualHours);
   renderPtoBalances();
   try {
-    await DB.put("hub_time_off_balances", employeeKey(emp), {
+    const saved = await DB.put("hub_time_off_balances", staffId, {
+      staff_id: staffId,
       employee: emp,
       annualHours,
       updatedAt: Date.now(),
       updatedBy: (window.authUser && authUser.username) || "Manager"
     });
-    const key = employeeKey(emp);
-    if (ptoBalances[key]) delete ptoBalances[key].localOnly;
+    ptoBalances[staffId] = { ...saved };
+    renderPtoBalances();
     showToast(`Updated ${emp}'s PTO balance`);
   } catch(e) {
     console.warn("PTO balance not saved", e);
@@ -621,7 +683,7 @@ function renderTeamDayDetail(dk) {
     return;
   }
   el.innerHTML = `<strong>${fmtDateFull(dk)}</strong>` + reqs.map(r => {
-    const b = getPtoBalance(r.employee);
+    const b = getPtoBalance(r.staff_id, r.employee);
     return `<div class="team-day-row">
       <span><b>${escapeHtml(r.employee)}</b><small>${escapeHtml(r.note || "PTO")}</small></span>
       <span class="badge badge-${r.status}">${r.status}</span>
@@ -822,7 +884,7 @@ renderTeamDayDetail = function(dk){
   }
   el.innerHTML=`<strong>${fmtDateFull(dk)}</strong>`+
     evs.map(e=>`<div class="team-day-row company-event-detail"><span><b>${escapeHtml(e.title)}</b><small>${escapeHtml(e.note || eventTypeLabel(e.type))}</small></span><span class="company-event-type">${escapeHtml(eventTypeLabel(e.type))}</span></div>`).join("")+
-    reqs.map(r=>{const b=getPtoBalance(r.employee);return `<div class="team-day-row"><span><b>${escapeHtml(r.employee)}</b><small>${escapeHtml(r.note || "PTO")}</small></span><span class="badge badge-${r.status}">${r.status}</span><small>${requestHours(r)} hrs · ${b.available} available</small></div>`;}).join("");
+    reqs.map(r=>{const b=getPtoBalance(r.staff_id, r.employee);return `<div class="team-day-row"><span><b>${escapeHtml(r.employee)}</b><small>${escapeHtml(r.note || "PTO")}</small></span><span class="badge badge-${r.status}">${r.status}</span><small>${requestHours(r)} hrs · ${b.available} available</small></div>`;}).join("");
 };
 
 const hh53OriginalRenderCalendar = renderCalendar;
@@ -915,9 +977,9 @@ function hh54Item(title, meta, pill){
 window.hhTeamToday = function(){
   const now=new Date();
   const dk=dateKey(now.getFullYear(), now.getMonth(), now.getDate());
-  const off=new Set(requestsForDate(dk,['approved']).map(r=>r.employee));
-  const total=TEAM_MEMBERS.length;
-  const working=TEAM_MEMBERS.filter(n=>!off.has(n)).length;
+  const off=new Set(requestsForDate(dk,['approved']).map(r=>r.staff_id||r.employee));
+  const total=TEAM_STAFF.length;
+  const working=TEAM_STAFF.filter(x=>!off.has(x.id)&&!off.has(x.name)).length;
   return { ready: total>0, total, working, off: total-working };
 };
 window.hh54RenderManagerCommandCenter = function(){
