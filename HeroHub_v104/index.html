@@ -59,9 +59,15 @@ document.addEventListener("DOMContentLoaded",function(){
 </script>
 
 <!-- LOGIN SCREEN -->
-<div id="login" class="screen active" style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px">
-  <div style="width:100%;max-width:360px">
-    <div style="text-align:center;margin-bottom:28px">
+<div id="login" class="screen active">
+  <div class="m-auth-art" aria-hidden="true">
+    <div class="m-auth-art-copy">
+      <h1>Welcome to Hero Hub</h1>
+      <p>Team chat, time off, assets, inspections and quoting for the Window Hero crew, in one place.</p>
+    </div>
+  </div>
+  <div class="m-auth-form">
+    <div class="m-auth-brand">
       <div class="login-icon-wrap" style="width:130px;height:130px;overflow:hidden;margin:0 auto 14px">
         <picture>
           <source srcset="assets/hero-hub.webp" type="image/webp">
@@ -72,7 +78,7 @@ document.addEventListener("DOMContentLoaded",function(){
       <div style="margin-top:3px">Operations Command</div>
     </div>
     <!-- Login -->
-    <div id="login-form-wrap" style="padding:24px">
+    <div id="login-form-wrap">
       <div style="margin-bottom:12px">
         <label style="display:block;margin-bottom:5px" for="login-user">Email</label>
         <input id="login-user" type="email" inputmode="email" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="you@windowhero.com" onkeydown="if(event.key==='Enter')authLogin()" style="width:100%;padding:12px 15px;box-sizing:border-box">
@@ -93,7 +99,7 @@ document.addEventListener("DOMContentLoaded",function(){
       </div>
     </div>
     <!-- Forgot -->
-    <div id="login-forgot" style="display:none;text-align:center;padding:24px">
+    <div id="login-forgot" style="display:none">
       <div style="margin-bottom:10px">🔒</div>
       <div style="margin-bottom:6px">Reset Your Password</div>
       <div style="margin-bottom:14px">Enter your work email. We'll send a link to set a new password.</div>
@@ -103,13 +109,13 @@ document.addEventListener("DOMContentLoaded",function(){
       <button onclick="showLogin()" style="width:100%;padding:11px;cursor:pointer">← Back to Sign In</button>
     </div>
     <!-- Setup -->
-    <div id="login-setup" style="display:none;padding:24px">
+    <div id="login-setup" style="display:none">
       <div style="margin-bottom:8px;text-align:center">New to Hero Hub?</div>
       <div style="text-align:center;margin-bottom:16px">An admin adds you from the Admin Panel and gives you a temporary password. Sign in with your work email, then use “Forgot password?” to choose your own.</div>
       <button onclick="showLogin()" style="width:100%;padding:11px;cursor:pointer">← Back to Sign In</button>
     </div>
     <!-- Force Password Change -->
-    <div id="login-force-change" style="display:none;padding:24px">
+    <div id="login-force-change" style="display:none">
       <div style="text-align:center;margin-bottom:6px"><span>🔑</span></div>
       <div style="margin-bottom:4px;text-align:center">Set Your Password</div>
       <div style="text-align:center;margin-bottom:18px">Choose a new password for Hero Hub.</div>
@@ -537,7 +543,7 @@ document.addEventListener("DOMContentLoaded",function(){
     <div id="pw-tab-log" style="display:none">
       <div class="form-section">
         <div class="section-label">Recent Entries <span></span></div>
-        <div id="pw-entries" style="margin:-16px"></div>
+        <div id="pw-entries" class="m-table-bleed"></div>
       </div>
     </div>
 
@@ -1373,30 +1379,22 @@ document.addEventListener("DOMContentLoaded",function(){
       </div>
     </div>
   <div class="tool-body emp-profile-body">
-    <div class="profile-hero-card">
-      <div>
-        <div class="section-label">Team Directory</div>
-        <h2>Employee Profiles</h2>
-        <p>Central employee cards for field operations. Training and certifications stay separate.</p>
+    <div class="card m-table-card">
+      <div class="m-table-toolbar">
+        <input class="field-input m-search" id="emp-profile-search" type="search" placeholder="Search contacts" aria-label="Search employee profiles" oninput="empProfileRender()">
+        <select class="field-input" id="emp-profile-location" aria-label="Location" onchange="empProfileRender()">
+          <option value="">All locations</option>
+          <option value="Cary">Cary</option>
+          <option value="Durham">Durham</option>
+        </select>
+        <button class="btn-primary emp-admin-only" onclick="empProfileOpenEditor()">Add Profile</button>
       </div>
-      <button class="btn-primary emp-admin-only" onclick="empProfileOpenEditor()">Add Profile</button>
+      <div class="sync-bar compact" id="emp-profile-sync">
+        <div class="sync-dot loading" id="emp-profile-sync-dot"></div>
+        <span id="emp-profile-sync-label">Loading employee profiles...</span>
+      </div>
+      <div id="emp-profile-grid" class="m-table-wrap"></div>
     </div>
-
-    <div class="emp-profile-toolbar">
-      <input class="field-input" id="emp-profile-search" placeholder="Search name, role, location, phone..." oninput="empProfileRender()">
-      <select class="field-input" id="emp-profile-location" onchange="empProfileRender()">
-        <option value="">All locations</option>
-        <option value="Cary">Cary</option>
-        <option value="Durham">Durham</option>
-      </select>
-    </div>
-
-    <div class="sync-bar compact" id="emp-profile-sync">
-      <div class="sync-dot loading" id="emp-profile-sync-dot"></div>
-      <span id="emp-profile-sync-label">Loading employee profiles...</span>
-    </div>
-
-    <div id="emp-profile-grid" class="emp-profile-grid"></div>
 
 
   </div>
@@ -1522,6 +1520,8 @@ document.addEventListener("DOMContentLoaded",function(){
   <!-- EMPLOYEE VIEW -->
   <div id="view-employee" class="view active">
     <div id="pto-balance-card" class="card pto-balance-card" style="display:none"></div>
+    <div class="pto-layout">
+    <div class="pto-cal-col">
     <p class="section-title">Schedule</p>
     <div class="card">
       <div class="cal-nav">
@@ -1537,6 +1537,8 @@ document.addEventListener("DOMContentLoaded",function(){
       </div>
     </div>
 
+    </div>
+    <div class="pto-form-col">
     <p class="section-title">Submit a request</p>
     <div class="card">
       <div class="form-row">
@@ -1579,6 +1581,8 @@ document.addEventListener("DOMContentLoaded",function(){
       </div>
     </div>
 
+    </div>
+    </div>
     <p class="section-title">My requests</p>
     <div id="my-requests-list" class="req-list">
       <div class="empty-state">Select your name above to see your requests</div>
@@ -1674,7 +1678,7 @@ document.addEventListener("DOMContentLoaded",function(){
         <div class="section-label" style="margin-bottom:0">Recent Inspections</div>
         <button class="btn-secondary" onclick="truckLoadInspections()" style="width:auto;margin:0">Refresh</button>
       </div>
-      <div id="truck-inspection-list" class="admin-mini-list" style="margin-top:12px">Loading…</div>
+      <div id="truck-inspection-list" style="margin-top:12px">Loading…</div>
     </div>
   </div>
 </div>

@@ -196,9 +196,10 @@ function renderCalendar(gridId, labelId, selectable, managerView) {
     if (isToday && !status) cell.classList.add("today");
     if (status==="approved") {
       cell.classList.add("approved");
-      const dot=document.createElement("div"); dot.className="cal-dot"; cell.appendChild(dot);
+      if (!managerView) { const ev=document.createElement("span"); ev.className="cal-event is-approved"; ev.textContent="Off"; cell.appendChild(ev); }
     } else if (status==="pending") {
       cell.classList.add("pending");
+      if (!managerView) { const ev=document.createElement("span"); ev.className="cal-event is-pending"; ev.textContent="Pending"; cell.appendChild(ev); }
     }
 
     if (managerView) {
@@ -206,8 +207,8 @@ function renderCalendar(gridId, labelId, selectable, managerView) {
       if (dayReqs.length) {
         cell.classList.add("selectable");
         const count=document.createElement("small");
-        count.className="cal-count";
-        count.textContent=dayReqs.length;
+        count.className="cal-event"+(dayReqs.some(r=>r.status==="pending")?" is-pending":" is-approved");
+        count.textContent=dayReqs.length+" off";
         cell.appendChild(count);
       }
       cell.onclick = () => renderTeamDayDetail(dk);

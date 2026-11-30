@@ -244,20 +244,15 @@ async function pwRender(){
     var val=await HubDB.getMap('hub_pw_logs');
     if(!Object.keys(val).length){el.innerHTML='<div class="empty-state">No entries yet.</div>';return;}
     var entries=Object.values(val).sort(function(a,b){return b.ts-a.ts;});
-    el.innerHTML=entries.map(function(p){
-      var truck=hhEsc(p.truck||'—');
-      var employee=hhEsc(p.employee||'—');
-      var used=(p.start!=null&&p.end!=null)?(parseFloat(p.end)-parseFloat(p.start)).toFixed(1)+' hrs':null;
-      var displayDate=p.date?new Date(p.date+'T12:00:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}):'';
-      var typeLabel=p.type||'Entry';
-      var typePill=typeLabel==='Start'?'<span class="pill pill-green">Start</span>':'<span class="pill pill-amber">End</span>';
-      var hoursVal=typeLabel==='Start'?(p.start!=null?p.start+'h start':'—'):(p.end!=null?p.end+'h end':'—');
-      return '<div class="log-entry"><div><div class="log-truck">'+truck+' '+typePill+'</div>'
-        +'<div class="log-meta">'+employee+(displayDate?' · '+displayDate:'')+'</div>'
-        +(p.notes?'<div class="log-meta">'+hhEsc(p.notes)+'</div>':'')
-        +'</div><div class="log-hours"><div class="log-hours-val">'+hoursVal+'</div>'
-        +'<div class="log-hours-lbl">'+(used||'')+'</div></div></div>';
-    }).join('');
+    el.innerHTML='<div class="m-table-wrap"><table class="m-table"><thead><tr><th>Truck</th><th>Type</th><th>Employee</th><th>Date</th><th class="m-num">Hours</th><th class="m-num">Used</th></tr></thead><tbody>'+entries.map(function(p){
+      var used=(p.start!=null&&p.end!=null)?(parseFloat(p.end)-parseFloat(p.start)).toFixed(1)+' hrs':'—';
+      var displayDate=p.date?new Date(p.date+'T12:00:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}):'—';
+      var isStart=(p.type||'')==='Start';
+      var hoursVal=isStart?(p.start!=null?p.start+' h':'—'):(p.end!=null?p.end+' h':'—');
+      return '<tr><td><strong class="lb-name">'+hhEsc(p.truck||'—')+'</strong>'+(p.notes?'<div class="m-muted">'+hhEsc(p.notes)+'</div>':'')+'</td>'
+        +'<td><span class="pill '+(isStart?'pill-green':'pill-amber')+'">'+(isStart?'Start':'End')+'</span></td>'
+        +'<td>'+hhEsc(p.employee||'—')+'</td><td>'+displayDate+'</td><td class="m-num">'+hoursVal+'</td><td class="m-num">'+used+'</td></tr>';
+    }).join('')+'</tbody></table></div>';
   }catch(e){el.innerHTML='<div class="empty-state">Error loading entries.</div>';}
 }
 
@@ -1024,20 +1019,13 @@ function assetRenderLog(){
     });
   }
   if(!entries.length){el.innerHTML='<div class="empty-state">No asset entries found.</div>';return;}
-  el.innerHTML='<div class="m-live-label">● Live shared audit log</div>'+entries.map(function(p){
-    var tag=p.tag||'—';
-    var displayDate=p.date?new Date(p.date+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'}):'';
-    var meta=[p.employee,displayDate,p.asset,p.createdBy?('by '+p.createdBy):''].filter(Boolean).join(' · ');
-    return '<div class="log-entry">'
-      +'<div><div class="log-truck">'+assetHtml(tag)+'</div>'
-      +'<div class="log-meta">'+assetHtml(meta)+'</div>'
-      +(p.notes?'<div class="log-meta">'+assetHtml(p.notes)+'</div>':'')
-      +assetFileLinks(p.files)
-      +'</div>'
-      +'<div style="text-align:right"><span class="pill '+assetStatusClass(p.status||p.type)+'">'+assetHtml(p.type||'Update')+'</span>'
-      +(p.condition?'<div class="log-hours-lbl" style="margin-top:4px">'+assetHtml(p.condition)+'</div>':'')
-      +'</div></div>';
-  }).join('');
+  el.innerHTML='<div class="m-live-label">● Live shared audit log</div><div class="m-table-wrap"><table class="m-table"><thead><tr><th>Asset</th><th>Employee</th><th>Date</th><th>Condition</th><th>Status</th></tr></thead><tbody>'+entries.map(function(p){
+    var displayDate=p.date?new Date(p.date+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'}):'—';
+    return '<tr><td><strong class="lb-name">'+assetHtml(p.tag||'—')+'</strong><div class="m-muted">'+assetHtml([p.asset,p.createdBy?('by '+p.createdBy):''].filter(Boolean).join(' · '))+'</div>'
+      +(p.notes?'<div class="m-muted">'+assetHtml(p.notes)+'</div>':'')+assetFileLinks(p.files)+'</td>'
+      +'<td>'+assetHtml(p.employee||'—')+'</td><td>'+displayDate+'</td><td>'+assetHtml(p.condition||'—')+'</td>'
+      +'<td><span class="pill '+assetStatusClass(p.status||p.type)+'">'+assetHtml(p.type||'Update')+'</span></td></tr>';
+  }).join('')+'</tbody></table></div>';
 }
 
 function assetShowQr(tag){
@@ -2393,7 +2381,7 @@ async function truckSubmitInspection(){
 }
 async function truckLoadInspections(){
   var el=document.getElementById('truck-inspection-list'); if(!el)return; el.innerHTML='Loading…';
-  try{var data=await HubDB.getMap('hub_truck_inspections');var rows=Object.values(data).sort(function(a,b){return (b.ts||0)-(a.ts||0);}).slice(0,20);el.innerHTML=rows.length?rows.map(function(x){return '<div class="admin-mini-row"><strong>'+assetHtml(x.truck)+' · '+assetHtml(x.date)+'</strong><span>'+assetHtml(x.employee||'')+' · '+(x.checks||[]).length+'/7 checked'+(x.notes?' · '+assetHtml(x.notes):'')+'</span></div>';}).join(''):'<div class="empty-state" style="padding:16px">No inspections yet.</div>';truckSetStatus('Inspection log loaded','ok');}
+  try{var data=await HubDB.getMap('hub_truck_inspections');var rows=Object.values(data).sort(function(a,b){return (b.ts||0)-(a.ts||0);}).slice(0,20);el.innerHTML=rows.length?'<div class="m-table-wrap"><table class="m-table"><thead><tr><th>Truck</th><th>Date</th><th>Employee</th><th>Checklist</th><th>Notes</th></tr></thead><tbody>'+rows.map(function(x){var n=(x.checks||[]).length;return '<tr><td><strong class="lb-name">'+assetHtml(x.truck)+'</strong></td><td>'+assetHtml(x.date)+'</td><td>'+assetHtml(x.employee||'—')+'</td><td><span class="pill '+(n>=7?'pill-green':'pill-amber')+'">'+n+'/7 checked</span></td><td>'+assetHtml(x.notes||'—')+'</td></tr>';}).join('')+'</tbody></table></div>':'<div class="m-empty">No inspections yet.</div>';truckSetStatus('Inspection log loaded','ok');}
   catch(e){el.innerHTML='<div class="m-error-text">Could not load inspections.</div>';truckSetStatus('Inspection log disconnected','error');}
 }
 
@@ -2416,7 +2404,7 @@ function hh50ShowLogin(){
   });
   var login=document.getElementById('login');
   if(login){
-    login.style.display='block';
+    login.style.display='';
     login.classList.add('active');
   }
 }
@@ -2892,8 +2880,21 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(faceIdKillPer
     var loc=(document.getElementById('emp-profile-location')||{}).value||'';
     document.querySelectorAll('.emp-admin-only').forEach(function(el){el.style.display=isAdmin()?'':'none';});
     var rows=(window.empProfileData||[]).filter(function(x){var blob=[x.name,x.role,x.location,x.phone,x.email,x.notes].join(' ').toLowerCase();var locOk=!loc||x.location===loc||x.location==='Both'||!x.location;return (!q||blob.indexOf(q)>-1)&&locOk;});
-    if(!rows.length){grid.innerHTML='<div class="emp-empty"><strong>No employee profiles found.</strong><br>Tap Add Employee to create your first profile.</div>';return;}
-    grid.innerHTML=rows.map(function(x){return '<div class="emp-card"><div class="emp-card-head"><div class="emp-avatar">'+esc(initials(x.name))+'</div><div><div class="emp-name">'+esc(x.name||'Unnamed')+'</div><div class="emp-role">'+esc(x.role||'Team Member')+'</div></div></div><div class="emp-badges"><span class="emp-badge">'+esc(x.location||'Location TBD')+'</span>'+(x.hireDate?'<span class="emp-badge">Hire: '+esc(x.hireDate)+'</span>':'')+'</div><div class="emp-info">'+(x.phone?'<div><strong>Phone:</strong> '+esc(x.phone)+'</div>':'')+(x.email?'<div><strong>Email:</strong> '+esc(x.email)+'</div>':'')+(x.emergencyName||x.emergencyPhone?'<div><strong>Emergency:</strong> '+esc([x.emergencyName,x.emergencyPhone].filter(Boolean).join(' · '))+'</div>':'')+(x.notes?'<div><strong>Notes:</strong> '+esc(x.notes)+'</div>':'<div><strong>Notes:</strong> No profile notes yet.</div>')+'</div>'+(isAdmin()?'<div class="emp-card-actions"><button class="btn-secondary" onclick="empProfileEdit(\''+esc(x.id)+'\')">Edit</button><button class="btn-secondary" onclick="empProfileDelete(\''+esc(x.id)+'\')">Delete</button></div>':'')+'</div>';}).join('');
+    if(!rows.length){grid.innerHTML='<div class="m-empty"><strong>No employee profiles yet</strong><span>'+(isAdmin()?'Choose Add Profile to create the first one.':'Profiles your manager adds will show here.')+'</span></div>';return;}
+    var roleTone=function(r){r=String(r||'').toLowerCase();return /manager|admin|owner/.test(r)?'pill-violet':/sales/.test(r)?'pill-amber':/field|tech/.test(r)?'pill-green':'';};
+    var admin=isAdmin(), ic=function(n){return window.hhIcon?window.hhIcon(n,18):'';};
+    grid.innerHTML='<table class="m-table"><thead><tr><th>Employee</th><th>Phone</th><th>Hire date</th><th>Location</th><th>Role</th>'+(admin?'<th class="m-actions-col">Actions</th>':'')+'</tr></thead><tbody>'+rows.map(function(x){
+      var extra=[];
+      if(x.emergencyName||x.emergencyPhone)extra.push('<div><strong>Emergency:</strong> '+esc([x.emergencyName,x.emergencyPhone].filter(Boolean).join(' · '))+'</div>');
+      if(x.birthday)extra.push('<div><strong>Birthday:</strong> '+esc(x.birthday)+'</div>');
+      extra.push('<div><strong>Notes:</strong> '+esc(x.notes||'No profile notes yet.')+'</div>');
+      return '<tr class="emp-row" tabindex="0" aria-expanded="false" onclick="this.classList.toggle(\'is-open\');this.setAttribute(\'aria-expanded\',this.classList.contains(\'is-open\'))" onkeydown="if(event.key===\'Enter\')this.click()">'
+        +'<td><div class="m-user-cell"><span class="m-avatar">'+esc(initials(x.name))+'</span><div><strong>'+esc(x.name||'Unnamed')+'</strong><span>'+esc(x.email||'No email')+'</span></div></div></td>'
+        +'<td>'+esc(x.phone||'—')+'</td><td>'+esc(x.hireDate||'—')+'</td><td>'+esc(x.location||'—')+'</td>'
+        +'<td><span class="pill '+roleTone(x.role)+'">'+esc(x.role||'Team member')+'</span></td>'
+        +(admin?'<td class="m-actions-col"><button class="m-icon-btn" aria-label="Edit '+esc(x.name)+'" onclick="event.stopPropagation();empProfileEdit(\''+esc(x.id)+'\')">'+ic('edit')+'</button><button class="m-icon-btn is-danger" aria-label="Delete '+esc(x.name)+'" onclick="event.stopPropagation();empProfileDelete(\''+esc(x.id)+'\')">'+ic('trash')+'</button></td>':'')
+        +'</tr><tr class="emp-detail"><td colspan="'+(admin?6:5)+'"><div class="emp-info">'+extra.join('')+'</div></td></tr>';
+    }).join('')+'</tbody></table>';
   };
   function empProfilePromoteModal(){var m=document.getElementById('emp-profile-editor-modal');if(m&&m.parentNode!==document.body){document.body.appendChild(m);}return m;}
   window.empProfileOpenEditor=function(){var m=empProfilePromoteModal();if(m)m.style.display='flex';document.body.classList.add('emp-profile-modal-open');var e=document.getElementById('emp-profile-editor');if(e)e.style.display='block';['id','name','role','hire','birthday','phone','email','emergency-name','emergency-phone','notes'].forEach(function(k){var el=document.getElementById('emp-profile-'+k);if(el)el.value='';});var loc=document.getElementById('emp-profile-loc');if(loc)loc.value='Cary';var hv=document.getElementById('emp-profile-home-visibility');if(hv)hv.value='show';setTimeout(function(){var n=document.getElementById('emp-profile-name');if(n)n.focus();},50);};

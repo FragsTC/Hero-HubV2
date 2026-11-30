@@ -124,7 +124,7 @@ function toggleSetupPass(){}
 function hhShowLoginScreen(){
   document.querySelectorAll('.screen').forEach(function(s){ s.classList.remove('active'); s.style.display='none'; });
   var login = document.getElementById('login');
-  if(login){ login.style.display='flex'; login.classList.add('active'); }
+  if(login){ login.style.display=''; login.classList.add('active'); }
   document.body.classList.add('hub-needs-login'); document.body.classList.remove('hub-authenticated');
 }
 
@@ -281,21 +281,21 @@ async function adminLoad(){
   catch(e){ list.innerHTML = '<div class="m-error-text">Couldn’t load staff: ' + hhEsc(e.message) + '</div>'; return; }
   if(!rows.length){ list.innerHTML = '<div class="m-muted">No staff yet.</div>'; return; }
   rows.sort(function(a,b){ return (a.active === b.active) ? String(a.display_name).localeCompare(b.display_name) : (a.active ? 1 : -1); });
-  list.innerHTML = rows.map(function(u){
+  var ic = function(n){ return window.hhIcon ? window.hhIcon(n, 18) : ''; };
+  var initials = function(n){ return String(n || '?').trim().split(/\s+/).slice(0, 2).map(function(p){ return p[0] || ''; }).join('').toUpperCase(); };
+  list.innerHTML = '<div class="m-table-wrap"><table class="m-table"><thead><tr><th>User</th><th>Role</th><th>Status</th><th class="m-actions-col">Actions</th></tr></thead><tbody>' + rows.map(function(u){
     var me = u.user_id === authUser.uid;
-    var badge = u.active ? '' : ' <span class="pill pill-amber">Off</span>';
-    return '<div class="admin-user-row" data-uid="' + hhEsc(u.user_id) + '">'
-      + '<div class="admin-user-main"><div class="admin-user-name">' + hhEsc(u.display_name) + badge + (me ? ' <span class="m-muted">(you)</span>' : '') + '</div>'
-      + '<div class="admin-user-email">' + hhEsc(u.email) + '</div></div>'
-      + '<div class="admin-user-actions">'
-      + '<select class="admin-role-sel" aria-label="Role for ' + hhEsc(u.display_name) + '"' + (me ? ' disabled' : '') + '>'
+    return '<tr class="admin-user-row" data-uid="' + hhEsc(u.user_id) + '">'
+      + '<td><div class="m-user-cell"><span class="m-avatar">' + hhEsc(initials(u.display_name)) + '</span><div><strong class="admin-user-name">' + hhEsc(u.display_name) + (me ? ' (you)' : '') + '</strong><span>' + hhEsc(u.email) + '</span></div></div></td>'
+      + '<td><select class="admin-role-sel" aria-label="Role for ' + hhEsc(u.display_name) + '"' + (me ? ' disabled' : '') + '>'
       + ['admin','manager','sales','field'].map(function(r){ return '<option value="' + r + '"' + (u.role === r ? ' selected' : '') + '>' + ROLE_LABELS[r] + '</option>'; }).join('')
-      + '</select>'
-      + '<button class="admin-rename-btn btn-ghost">Rename</button>'
-      + '<button class="admin-reset-btn btn-ghost" data-email="' + hhEsc(u.email) + '">Send reset</button>'
-      + (me ? '' : '<button class="admin-active-btn ' + (u.active ? 'btn-deny' : 'btn-approve') + '" data-active="' + (u.active ? '1' : '0') + '">' + (u.active ? 'Turn off' : 'Turn on') + '</button>')
-      + '</div></div>';
-  }).join('');
+      + '</select></td>'
+      + '<td><span class="pill ' + (u.active ? 'pill-green' : 'pill-amber') + '">' + (u.active ? 'Active' : 'Off') + '</span></td>'
+      + '<td class="m-actions-col"><button class="m-icon-btn admin-rename-btn" aria-label="Rename ' + hhEsc(u.display_name) + '" title="Rename">' + ic('edit') + '</button>'
+      + '<button class="m-icon-btn admin-reset-btn" data-email="' + hhEsc(u.email) + '" aria-label="Send password reset to ' + hhEsc(u.display_name) + '" title="Send password reset">' + ic('key') + '</button>'
+      + (me ? '' : '<button class="admin-active-btn m-chip-btn ' + (u.active ? 'is-danger' : 'is-success') + '" data-active="' + (u.active ? '1' : '0') + '">' + (u.active ? 'Turn off' : 'Turn on') + '</button>')
+      + '</td></tr>';
+  }).join('') + '</tbody></table></div>';
   list.querySelectorAll('.admin-user-row').forEach(function(row){
     var uid = row.dataset.uid;
     var sel = row.querySelector('.admin-role-sel');

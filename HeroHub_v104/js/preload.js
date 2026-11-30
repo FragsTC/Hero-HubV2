@@ -152,32 +152,25 @@ async function lbRender(){
     }).sort(function(a,b){return b.score-a.score;});
     if(!ranked.length){board.innerHTML='<div class="empty-state">No entries for this period.</div>';return;}
     var medals=['🥇','🥈','🥉'];
-    var leaderboardHtml=ranked.map(function(p,i){
+    var lbInit=function(n){return String(n||'?').trim().split(/\s+/).slice(0,2).map(function(x){return x[0]||'';}).join('').toUpperCase();};
+    var leaderboardHtml='<div class="card m-table-card"><div class="m-table-wrap"><table class="m-table lb-table"><thead><tr><th>Rank</th><th>Employee</th><th>Highlights</th><th class="m-num">Points</th></tr></thead><tbody>'+ranked.map(function(p,i){
       var isMe=authUser&&authUser.username===p.name;
-      return '<div class="lb-row'+(isMe?' is-me':'')+'">'
-        +'<div class="lb-rank">'+(medals[i]||'#'+(i+1))+'</div>'
-        +'<div class="lb-main">'
-          +'<div class="lb-name">'+lbEscape(p.name)+(isMe?' (you)':'')+'</div>'
-          +'<div class="lb-stats">'
-          +Object.entries(p.stats).filter(function(kv){return kv[1]>0;}).map(function(kv){
+      return '<tr class="'+(isMe?'is-me':'')+'"><td class="lb-rank">'+(medals[i]||'#'+(i+1))+'</td>'
+        +'<td><div class="m-user-cell"><span class="m-avatar">'+lbEscape(lbInit(p.name))+'</span><div><strong>'+lbEscape(p.name)+(isMe?' (you)':'')+'</strong></div></div></td>'
+        +'<td><div class="lb-stats">'+Object.entries(p.stats).filter(function(kv){return kv[1]>0;}).map(function(kv){
             var cat=CATEGORIES[kv[0]]||{emoji:'📊',label:kv[0]};
             return '<span class="pill">'+cat.emoji+' '+(kv[0]==='revenue'?'$'+kv[1].toLocaleString():kv[1])+' '+lbEscape(cat.label)+'</span>';
-          }).join('')
-          +'</div>'
-        +'</div>'
-        +'<div class="lb-score">'+Math.round(p.score)+'<span>pts</span></div>'
-        +'</div>';
-    }).join('');
+          }).join('')+'</div></td>'
+        +'<td class="m-num lb-score">'+Math.round(p.score)+'</td></tr>';
+    }).join('')+'</tbody></table></div></div>';
     if(lbCanManage()){
       var recent=entries.slice().sort(function(a,b){return (b.ts||0)-(a.ts||0);}).slice(0,30);
-      leaderboardHtml+='<div class="card lb-manage">'
-        +'<div class="m-card-head"><div class="m-card-title">Manage entries</div><div class="m-card-sub">Showing '+recent.length+' recent</div></div>'
-        +(recent.length?recent.map(function(e){
+      leaderboardHtml+='<div class="card m-table-card lb-manage"><div class="m-table-toolbar"><div class="m-card-title">Manage entries</div><div class="m-card-sub">Showing '+recent.length+' recent</div></div>'
+        +(recent.length?'<div class="m-table-wrap"><table class="m-table"><thead><tr><th>Employee</th><th>Entry</th><th>Date</th><th class="m-actions-col">Actions</th></tr></thead><tbody>'+recent.map(function(e){
           var label=(e.employee||'Unknown')+' - '+lbEntryLabel(e)+' - '+(e.date||'No date');
-          return '<div class="lb-entry"><div class="lb-main"><div class="lb-name">'+lbEscape(e.employee||'Unknown')+'</div>'
-            +'<div class="m-muted">'+lbEscape(lbEntryLabel(e))+' · '+lbEscape(e.date||'No date')+'</div></div>'
-            +'<button class="btn-ghost is-danger" onclick="lbDeleteEntry('+lbAttrArg(e.id||'')+','+lbAttrArg(label)+')">Remove</button></div>';
-        }).join(''):'<div class="m-muted">No entries to manage for this period.</div>')
+          return '<tr><td><strong class="lb-name">'+lbEscape(e.employee||'Unknown')+'</strong></td><td>'+lbEscape(lbEntryLabel(e))+'</td><td>'+lbEscape(e.date||'No date')+'</td>'
+            +'<td class="m-actions-col"><button class="m-icon-btn is-danger" aria-label="Remove '+lbEscape(label)+'" title="Remove" onclick="lbDeleteEntry('+lbAttrArg(e.id||'')+','+lbAttrArg(label)+')">'+(window.hhIcon?window.hhIcon('trash',18):'Remove')+'</button></td></tr>';
+        }).join('')+'</tbody></table></div>':'<div class="m-empty">No entries to manage for this period.</div>')
       +'</div>';
     }
     board.innerHTML=leaderboardHtml;
@@ -273,21 +266,28 @@ function annRender(){
   if(!feed)return;
   var items=annVisibleItems();
   if(!items.length){feed.innerHTML='<div class="empty-state">No active announcements.</div>';return;}
-  feed.innerHTML=items.map(function(ann){
-    var date=new Date(ann.ts||Date.now()).toLocaleDateString('en-US',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+  // List and reading pane, after the MaterialM email app.
+  if(!items.some(function(a){return a.id===window.annSelectedId;}))window.annSelectedId=items[0].id;
+  var sel=items.filter(function(a){return a.id===window.annSelectedId;})[0];
+  var fmtDate=function(ts){return new Date(ts||Date.now()).toLocaleDateString('en-US',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});};
+  var key=annUserKey(annCurrentUser());
+  var list=items.map(function(ann){
     var isNew=(ann.ts||0)>annLastSeen;
-    var key=annUserKey(annCurrentUser());
-    var hasAck=!!(ann.acks&&ann.acks[key]);
-    return '<article class="card ann-card is-'+annHtmlEscape(ann.priority||'normal')+(isNew?' is-new':'')+'">'
-      +(isNew?'<span class="ann-new">New</span>':'')
-      +'<div class="ann-head"><h3>'+annHtmlEscape(ann.title)+'</h3><div class="ann-badges">'+annMetaBadges(ann)+'</div></div>'
-      +'<div class="ann-body">'+annHtmlEscape(ann.body)+'</div>'
-      +'<div class="m-muted">'+annHtmlEscape(ann.author||'Team')+' · '+date+'</div>'
-      +(ann.requireAck&&!hasAck?'<button onclick="annAcknowledge(\''+annHtmlEscape(ann.id)+'\')" class="btn-primary ann-ack">I have read this</button>':(ann.requireAck?'<div class="ann-acked">✓ Acknowledged</div>':''))
-      +annReceiptHtml(ann)
-      +(annIsAdmin()?'<div class="ann-admin"><button class="btn-ghost" onclick="annTogglePin(\''+annHtmlEscape(ann.id)+'\')">'+(ann.pinned?'Unpin':'Pin')+'</button><button class="btn-ghost is-danger" onclick="annDelete(\''+annHtmlEscape(ann.id)+'\')">Delete</button></div>':'')
-      +'</article>';
+    return '<li><button type="button" class="ann-item is-'+annHtmlEscape(ann.priority||'normal')+(ann.id===sel.id?' is-active':'')+(isNew?' is-new':'')+'" onclick="window.annSelectedId=\''+annHtmlEscape(ann.id)+'\';annRender();if(window.innerWidth<900){var p=document.querySelector(\'.ann-pane\');if(p)p.scrollIntoView({behavior:\'smooth\'});}">'
+      +'<span class="ann-item-top"><strong>'+annHtmlEscape(ann.author||'Team')+'</strong>'+annMetaBadges(ann)+'</span>'
+      +'<span class="ann-item-title">'+annHtmlEscape(ann.title)+'</span>'
+      +'<span class="ann-item-meta">'+(ann.pinned?(window.hhIcon?window.hhIcon('pin',14):'')+' ':'')+(isNew?'<b>New</b> · ':'')+fmtDate(ann.ts)+'</span></button></li>';
   }).join('');
+  var hasAck=!!(sel.acks&&sel.acks[key]);
+  var pane='<article class="ann-pane">'
+    +'<div class="ann-pane-head"><span class="m-avatar is-lg">'+annHtmlEscape(String(sel.author||'T').slice(0,2).toUpperCase())+'</span><div><strong>'+annHtmlEscape(sel.author||'Team')+'</strong><span>'+fmtDate(sel.ts)+'</span></div><div class="ann-badges">'+annMetaBadges(sel)+'</div></div>'
+    +'<h3>'+annHtmlEscape(sel.title)+'</h3>'
+    +'<div class="ann-body">'+annHtmlEscape(sel.body)+'</div>'
+    +(sel.requireAck&&!hasAck?'<button onclick="annAcknowledge(\''+annHtmlEscape(sel.id)+'\')" class="btn-primary ann-ack">I have read this</button>':(sel.requireAck?'<div class="ann-acked">✓ Acknowledged</div>':''))
+    +annReceiptHtml(sel)
+    +(annIsAdmin()?'<div class="ann-admin"><button class="btn-ghost" onclick="annTogglePin(\''+annHtmlEscape(sel.id)+'\')">'+(sel.pinned?'Unpin':'Pin to top')+'</button><button class="btn-ghost is-danger" onclick="annDelete(\''+annHtmlEscape(sel.id)+'\')">Delete</button></div>':'')
+    +'</article>';
+  feed.innerHTML='<div class="card ann-mail"><div class="ann-list-col"><div class="m-card-title">Announcements <span class="m-muted">('+items.length+')</span></div><ul class="ann-list">'+list+'</ul></div>'+pane+'</div>';
 }
 
 function annSaveReceipt(id,fields){
