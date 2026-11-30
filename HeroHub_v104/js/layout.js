@@ -163,6 +163,7 @@
               '<div class="m-menu-title">User Profile</div>' +
               '<div class="m-menu-head"><span class="m-avatar is-xl" id="m-menu-initials"></span><div><strong id="m-menu-name"></strong><span id="m-menu-role"></span><span class="m-menu-mail">' + icon('mail', 18) + '<span id="m-menu-meta"></span></span></div></div>' +
               '<button type="button" role="menuitem" data-go="profiles"><span class="m-menu-ic">' + icon('users', 24) + '</span><span class="m-menu-item-text"><strong>Team directory</strong><span>Everyone\'s contact details</span></span></button>' +
+              '<button type="button" role="menuitem" id="m-menu-notify"></button>' +
               '<button type="button" role="menuitem" id="m-menu-theme"></button>' +
               '<button type="button" role="menuitem" class="m-menu-logout" id="m-menu-signout">Logout</button>' +
               '<p class="m-menu-credit">Icons: Solar by 480 Design, CC BY 4.0</p>' +
@@ -180,7 +181,8 @@
       document.getElementById('m-menu-theme').onclick = function(e){ var p = revealPoint(e); closeMenu(); window.hhToggleTheme(p); };
       document.getElementById('m-search-btn').onclick = function(){ openPalette(); };
       document.getElementById('m-search-pill').onclick = function(){ openPalette(); };
-      document.getElementById('m-bell-top').onclick = function(){ window.goTo('announcements'); };
+      // The bell opens the notifications list (js/notify.js), which links to Announcements.
+      document.getElementById('m-bell-top').onclick = function(e){ if(window.hhNotify){ e.stopPropagation(); window.hhNotify.togglePanel(); } else window.goTo('announcements'); };
       document.getElementById('m-menu-signout').onclick = function(){ closeMenu(); if(typeof authSignOut === 'function') authSignOut(); };
       bar.querySelector('[data-go="profiles"]').onclick = function(){ closeMenu(); window.goTo('profiles'); };
       var btn = document.getElementById('m-account-btn'), menu = document.getElementById('m-account-menu');
@@ -212,6 +214,7 @@
       if(unread && !dot){ dot = document.createElement('span'); dot.className = 'm-dot'; bell.appendChild(dot); }
       if(!unread && dot) dot.remove();
       bell.setAttribute('aria-label', unread ? unread + ' unread announcement' + (unread === 1 ? '' : 's') : 'Announcements');
+      if(window.hhNotify) window.hhNotify.paint();
     }
   }
 
@@ -361,6 +364,7 @@
     var dark = theme() === 'dark';
     items.push({ group: 'Actions', label: dark ? 'Switch to light mode' : 'Switch to dark mode', icon: dark ? 'sun' : 'moon', words: 'theme colour color appearance dark light night', keepFocus: true,
       run: function(){ var b = document.getElementById('m-theme-btn'); window.hhToggleTheme(b && b.offsetParent ? b : null); } });
+    if(typeof window.hhPaletteExtras === 'function') try{ items = items.concat(window.hhPaletteExtras()); }catch(e){}
     items.push({ group: 'Actions', label: 'Sign out', icon: 'logout', words: 'log out logout exit leave', run: function(){ if(typeof window.authSignOut === 'function') window.authSignOut(); } });
     if(canSee('profiles') && staffCache){
       staffCache.forEach(function(p){
