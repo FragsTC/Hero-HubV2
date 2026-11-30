@@ -1166,7 +1166,8 @@ html[data-theme="dark"] .sb-inv-form { background: var(--m-bg); }
   .sb-inv-form { padding: 16px; margin-top: 20px; }
   .sb-inv-form.sb-cols-4, .sb-inv-form.sb-cols-2 { grid-template-columns: 1fr; }
   .sb-inv-table-wrap { margin: 20px -20px 0; }
-  .sb-inv-table th:nth-child(2), .sb-inv-table td.service-price { display: none; }
+  .sb-inv-table th:nth-child(4), .sb-inv-table td.sb-amt { display: none; }
+  .sb-inv-table .service-price { font-size: 13px; }
   .sb-inv-table .qty-input { width: 84px; }
   .sb-inv-table :is(th, td) { padding-left: 12px; padding-right: 12px; }
   .sb-inv-summary { flex-direction: column; align-items: stretch; }
