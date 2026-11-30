@@ -1532,3 +1532,15 @@ body.hh-desktop-ui.m-mini .m-sidebar:not(:hover):not(:focus-within) .m-nav-badge
 .m-menu-btn { position: relative; }
 .m-menu-btn.has-unread::after { content: ""; position: absolute; top: 8px; right: 8px; width: 9px; height: 9px; border-radius: 50%; background: var(--m-error); box-shadow: 0 0 0 2px var(--m-surface); }
 @media (hover: none) { .tc-meta .tc-react-add { display: inline-flex; } }
+
+/* ---- video idea 4: every pop-up blurs the page behind it and pops in ---- */
+.emp-profile-modal, .asset-assign-modal, .hh-weather-settings-modal, .faceid-setup-modal, .m-modal, .sa-dialog, .sb-dialog {
+  -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); animation: m-fade-in .2s ease both; }
+.emp-profile-modal > *, .asset-assign-modal > *, .hh-weather-settings-modal > *, .faceid-setup-modal > *, .m-modal > *, .sa-dialog > *, .sb-dialog > * {
+  animation: m-modal-pop .26s cubic-bezier(.2, .9, .3, 1.2) both; }
+@keyframes m-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes m-modal-pop { from { opacity: 0; transform: translateY(10px) scale(.94); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .emp-profile-modal, .asset-assign-modal, .hh-weather-settings-modal, .faceid-setup-modal, .m-modal, .sa-dialog, .sb-dialog,
+  .emp-profile-modal > *, .asset-assign-modal > *, .hh-weather-settings-modal > *, .faceid-setup-modal > *, .m-modal > *, .sa-dialog > *, .sb-dialog > * { animation: none; }
+}

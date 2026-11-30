@@ -219,7 +219,7 @@ function pwSaveStart(){
   btn.textContent='Saving…';btn.disabled=true;
   var entryId=Date.now()+'-'+Math.random().toString(36).slice(2);
   var entry={id:entryId,type:'Start',truck:truck,employee:emp,start:start,end:null,notes:notes,date:date,ts:Date.now()};
-  HubDB.put('hub_pw_logs',entryId,entry).then(function(){
+  return HubDB.put('hub_pw_logs',entryId,entry).then(function(){
     ['pw-truck-start','pw-emp-start','pw-start-hours','pw-start-notes'].forEach(function(id){document.getElementById(id).value='';});
     pwShowToast('✓ Starting hours logged','green');pwTab('log');
   }).catch(function(){pwShowToast('Error saving','red');})
@@ -240,7 +240,7 @@ function pwSaveEnd(){
   btn.textContent='Saving…';btn.disabled=true;
   var entryId=Date.now()+'-'+Math.random().toString(36).slice(2);
   var entry={id:entryId,type:'End',truck:truck,employee:emp,start:null,end:end,notes:notes,date:date,ts:Date.now()};
-  HubDB.put('hub_pw_logs',entryId,entry).then(function(){
+  return HubDB.put('hub_pw_logs',entryId,entry).then(function(){
     ['pw-truck-end','pw-emp-end','pw-end-hours','pw-end-notes'].forEach(function(id){document.getElementById(id).value='';});
     pwShowToast('✓ Ending hours logged','green');pwTab('log');
   }).catch(function(){pwShowToast('Error saving','red');})
