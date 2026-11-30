@@ -221,7 +221,9 @@
       var bar = root.querySelector('.tool-topbar');
       Array.prototype.slice.call(root.children).forEach(function(el){ if(el !== bar) pane.appendChild(el); });
       var paneHead = document.createElement('div'); paneHead.className = 'm-chat-pane-head';
-      paneHead.innerHTML = '<span class="m-chip" id="m-chat-ch-icon"></span><div><strong id="m-chat-ch-name"></strong><span id="m-chat-ch-sub"></span></div>';
+      paneHead.innerHTML = '<button type="button" class="m-icon-btn m-chat-back" aria-label="Back to channels">' + icon('chevron-left', 22) + '</button><span class="m-chip" id="m-chat-ch-icon"></span><div><strong id="m-chat-ch-name"></strong><span id="m-chat-ch-sub"></span></div>';
+      paneHead.querySelector('.m-chat-back').onclick = function(){ root.classList.remove('m-chat-reading'); };
+      var emo = document.getElementById('tc-emoji-btn'); if(emo) emo.innerHTML = icon('mood-smile', 24);
       pane.insertBefore(paneHead, pane.firstChild);
       body.appendChild(list); body.appendChild(pane); root.appendChild(body);
     }
@@ -249,7 +251,7 @@
     });
     html += '</ul>';
     if(list.__html !== html){ list.innerHTML = html; list.__html = html;
-      list.querySelectorAll('button[data-ch]').forEach(function(b){ b.onclick = function(){ if(window._tcSetCh) window._tcSetCh(b.getAttribute('data-ch')); setTimeout(paintChatList, 50); }; }); }
+      list.querySelectorAll('button[data-ch]').forEach(function(b){ b.onclick = function(){ if(window._tcSetCh) window._tcSetCh(b.getAttribute('data-ch')); document.getElementById('teamchat').classList.add('m-chat-reading'); setTimeout(paintChatList, 50); }; }); }
     var cur = chans.filter(function(c){ return active.indexOf(c.label) >= 0; })[0] || chans[0];
     if(cur){
       var ic = document.getElementById('m-chat-ch-icon'); if(ic){ ic.className = 'm-chip ' + (CH_TONES[cur.id] || 'is-primary'); ic.innerHTML = icon(CH_ICONS[cur.id] || 'messages', 22); }
