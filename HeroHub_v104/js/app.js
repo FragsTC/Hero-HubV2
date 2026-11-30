@@ -2540,8 +2540,38 @@ function truckSetStatus(txt,state){var el=document.getElementById('truck-sync-st
 function truckInit(){
   var emp=document.getElementById('ti-employee'); if(emp&&!emp.value)emp.value=assetCurrentUserName();
   var d=document.getElementById('ti-date'); if(d&&!d.value)d.value=assetToday();
+  saFillIcons(document.getElementById('truckinspect'));
+  truckStep(0);
   truckLoadInspections();
 }
+// Stepper: truckStep(1) next, truckStep(-1) back, truckStep(0) redraw; truckStep('go',n) jumps.
+var truckCurrentStep=1, truckRows=[], truckFilter='';
+function truckStep(delta,n){
+  var next=delta==='go'?n:truckCurrentStep+(delta||0);
+  if(delta===1&&truckCurrentStep===1){
+    var employee=(document.getElementById('ti-employee').value||'').trim(), truck=(document.getElementById('ti-truck').value||'').trim();
+    if(!employee||!truck){alert('Please enter employee and truck.');return;}
+  }
+  truckCurrentStep=Math.max(1,Math.min(3,next));
+  var root=document.getElementById('ti-stepper'); if(!root)return;
+  root.setAttribute('data-step',truckCurrentStep);
+  root.querySelectorAll('[data-pane]').forEach(function(p){p.hidden=+p.getAttribute('data-pane')!==truckCurrentStep;});
+  root.querySelectorAll('[data-step-item]').forEach(function(li){
+    var i=+li.getAttribute('data-step-item');
+    li.classList.toggle('is-current',i===truckCurrentStep); li.classList.toggle('is-done',i<truckCurrentStep);
+    li.querySelector('.sa-step-av').innerHTML=i<truckCurrentStep?'&#10003;':String(i);
+  });
+  document.getElementById('ti-prev').disabled=truckCurrentStep===1;
+  document.getElementById('ti-next').hidden=truckCurrentStep===3;
+  document.getElementById('ti-submit').hidden=truckCurrentStep!==3;
+  if(truckCurrentStep===3){
+    var n=document.querySelectorAll('.ti-check:checked').length, t=document.querySelectorAll('.ti-check').length;
+    var rv=document.getElementById('ti-review');
+    if(rv)rv.innerHTML='<div><span>Truck</span><strong>'+assetHtml(document.getElementById('ti-truck').value||'—')+'</strong></div><div><span>Employee</span><strong>'+assetHtml(document.getElementById('ti-employee').value||'—')+'</strong></div><div><span>Date</span><strong>'+assetHtml(document.getElementById('ti-date').value||assetToday())+'</strong></div><div><span>Checklist</span><strong>'+n+'/'+t+' checked</strong></div>';
+  }
+}
+function truckCheckAll(){var all=document.querySelectorAll('.ti-check'),on=Array.from(all).every(function(c){return c.checked;});all.forEach(function(c){c.checked=!on;});}
+function truckNewInspection(){truckStep('go',1);var el=document.getElementById('ti-stepper');if(el&&el.scrollIntoView)el.scrollIntoView({behavior:'smooth',block:'start'});}
 async function truckSubmitInspection(){
   var employee=(document.getElementById('ti-employee').value||'').trim();
   var truck=(document.getElementById('ti-truck').value||'').trim();
@@ -2549,17 +2579,45 @@ async function truckSubmitInspection(){
   var odo=(document.getElementById('ti-odo').value||'').trim();
   var notes=(document.getElementById('ti-notes').value||'').trim();
   var checks=Array.from(document.querySelectorAll('.ti-check')).filter(function(c){return c.checked;}).map(function(c){return c.value;});
-  if(!employee||!truck){alert('Please enter employee and truck.');return;}
+  if(!employee||!truck){alert('Please enter employee and truck.');truckStep('go',1);return;}
   var id=Date.now()+'-'+Math.random().toString(36).slice(2);
   var payload={id:id,employee:employee,truck:truck,date:date,odometer:odo,checks:checks,notes:notes,status:notes?'Needs Review':'Complete',ts:Date.now(),createdBy:assetCurrentUserName()};
+  var btn=document.getElementById('ti-submit'); if(btn){btn.disabled=true;btn.textContent='Saving…';}
   truckSetStatus('Saving inspection...','saving');
-  try{await HubDB.put('hub_truck_inspections',id,payload);hh51DashCache.inspectionsTs=0;document.querySelectorAll('.ti-check').forEach(function(c){c.checked=false;});document.getElementById('ti-notes').value='';document.getElementById('ti-odo').value='';pwShowToast('✓ Inspection submitted','green');truckSetStatus('Inspection saved','ok');truckLoadInspections();}
+  try{await HubDB.put('hub_truck_inspections',id,payload);hh51DashCache.inspectionsTs=0;document.querySelectorAll('.ti-check').forEach(function(c){c.checked=false;});document.getElementById('ti-notes').value='';document.getElementById('ti-odo').value='';pwShowToast('✓ Inspection submitted','green');truckSetStatus('Inspection saved','ok');truckStep('go',1);truckLoadInspections();}
   catch(e){truckSetStatus('Inspection save failed','error');alert('Could not save inspection: '+e.message);}
+  finally{if(btn){btn.disabled=false;btn.textContent='Submit Inspection';}}
 }
 async function truckLoadInspections(){
-  var el=document.getElementById('truck-inspection-list'); if(!el)return; el.innerHTML='Loading…';
-  try{var data=await HubDB.getMap('hub_truck_inspections');var rows=Object.values(data).sort(function(a,b){return (b.ts||0)-(a.ts||0);}).slice(0,20);el.innerHTML=rows.length?'<div class="m-table-wrap"><table class="m-table"><thead><tr><th>Truck</th><th>Date</th><th>Employee</th><th>Checklist</th><th>Notes</th></tr></thead><tbody>'+rows.map(function(x){var n=(x.checks||[]).length;return '<tr><td><strong class="lb-name">'+assetHtml(x.truck)+'</strong></td><td>'+assetHtml(x.date)+'</td><td>'+assetHtml(x.employee||'—')+'</td><td><span class="pill '+(n>=7?'pill-green':'pill-amber')+'">'+n+'/7 checked</span></td><td>'+assetHtml(x.notes||'—')+'</td></tr>';}).join('')+'</tbody></table></div>':'<div class="m-empty">No inspections yet.</div>';truckSetStatus('Inspection log loaded','ok');}
+  var el=document.getElementById('truck-inspection-list'); if(!el)return; if(!truckRows.length)el.innerHTML='<div class="m-empty">Loading…</div>';
+  try{var data=await HubDB.getMap('hub_truck_inspections');truckRows=Object.values(data).sort(function(a,b){return (b.ts||0)-(a.ts||0);});truckRenderInspections();truckSetStatus('Inspection log loaded','ok');}
   catch(e){el.innerHTML='<div class="m-error-text">Could not load inspections.</div>';truckSetStatus('Inspection log disconnected','error');}
+}
+function truckSetFilter(f){truckFilter=f;truckRenderInspections();}
+function truckRenderInspections(){
+  var el=document.getElementById('truck-inspection-list'); if(!el)return;
+  var today=assetToday(), all=truckRows;
+  var passed=all.filter(function(x){return x.status!=='Needs Review';}).length, review=all.length-passed, todayN=all.filter(function(x){return x.date===today;}).length;
+  var sum=document.getElementById('truck-summary');
+  if(sum)sum.innerHTML=[['','Total inspections',all.length,'clipboard-check','primary'],['passed','Passed',passed,'check','success'],['review','Needs review',review,'alert-triangle','warning'],['today','Today',todayN,'calendar-event','secondary']].map(function(t){
+    return '<button type="button" class="sa-tile is-'+t[4]+(truckFilter===t[0]?' is-active':'')+'" onclick="truckSetFilter(&quot;'+t[0]+'&quot;)"><span class="sa-tile-ic">'+saIcon(t[3],22)+'</span><span class="sa-tile-txt"><strong>'+t[2]+'</strong><span>'+t[1]+'</span></span></button>';
+  }).join('');
+  var needle=assetNormalize((document.getElementById('truck-search')||{}).value);
+  var rows=all.filter(function(x){
+    if(truckFilter==='passed'&&x.status==='Needs Review')return false;
+    if(truckFilter==='review'&&x.status!=='Needs Review')return false;
+    if(truckFilter==='today'&&x.date!==today)return false;
+    return !needle||[x.truck,x.employee,x.notes,x.date,x.status,x.odometer].join(' ').toLowerCase().indexOf(needle)>=0;
+  }).slice(0,50);
+  var total=document.querySelectorAll('.ti-check').length||7;
+  el.innerHTML=rows.length?'<div class="m-table-wrap"><table class="m-table sa-table"><thead><tr><th>Truck</th><th>Employee</th><th>Checklist</th><th>Status</th><th>Date</th></tr></thead><tbody>'+rows.map(function(x){
+    var n=(x.checks||[]).length, review=x.status==='Needs Review';
+    return '<tr><td><div class="sa-prod is-sm"><span class="sa-avatar">'+saIcon('truck',20)+'</span><div><strong>'+assetHtml(x.truck)+'</strong><span class="sa-trunc">'+assetHtml(x.notes||(x.odometer?'Odometer / hours: '+x.odometer:'No issues noted'))+'</span></div></div></td>'
+      +'<td><span class="sa-person"><span class="m-avatar">'+assetHtml(String(x.employee||'?').trim().charAt(0).toUpperCase())+'</span>'+assetHtml(x.employee||'—')+'</span></td>'
+      +'<td>'+saChip(n+'/'+total+' checked',n>=total?'success':'warning')+'</td>'
+      +'<td>'+saChip(review?'Needs Review':'Complete',review?'warning':'success')+'</td>'
+      +'<td class="sa-nowrap">'+assetHtml(saShortDate(x.date))+'</td></tr>';
+  }).join('')+'</tbody></table></div>':'<div class="m-empty"><strong>No inspections found</strong><span>'+(all.length?'Try another search or card.':'Submit the first inspection above.')+'</span></div>';
 }
 
 

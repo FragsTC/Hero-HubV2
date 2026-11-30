@@ -1630,34 +1630,62 @@ document.addEventListener("DOMContentLoaded",function(){
   </div>
   <div class="tool-body">
     <div class="asset-sync-bar" id="truck-sync-status"><span class="hub-status-dot"></span><span>Inspection log ready</span></div>
-    <div class="form-section">
-      <div class="section-label">Daily Vehicle / Equipment Inspection</div>
-      <div class="row2">
-        <div class="field-row"><label class="field-label">Employee</label><input class="field-input" id="ti-employee" placeholder="First name"></div>
-        <div class="field-row"><label class="field-label">Truck / Vehicle</label><input class="field-input" id="ti-truck" placeholder="Truck 1, Maverick, Van..."></div>
+
+    <!-- Inspection form: the template's Stepper (truck and driver, checklist, notes and submit) -->
+    <div class="form-section sa-card sa-stepper" id="ti-stepper" data-step="1">
+      <ol class="sa-steps" aria-label="Inspection steps">
+        <li class="sa-step is-current" data-step-item="1"><span class="sa-step-av">1</span><span class="sa-step-title">Truck &amp; driver</span></li>
+        <li class="sa-step-line" aria-hidden="true"></li>
+        <li class="sa-step" data-step-item="2"><span class="sa-step-av">2</span><span class="sa-step-title">Checklist</span></li>
+        <li class="sa-step-line" aria-hidden="true"></li>
+        <li class="sa-step" data-step-item="3"><span class="sa-step-av">3</span><span class="sa-step-title">Notes &amp; submit</span></li>
+      </ol>
+      <div class="sa-step-pane" data-pane="1">
+        <h5 class="sa-card-title">Daily Vehicle / Equipment Inspection</h5>
+        <div class="row2">
+          <div class="field-row"><label class="field-label" for="ti-employee">Employee <span class="sa-req">*</span></label><input class="field-input" id="ti-employee" placeholder="First name"></div>
+          <div class="field-row"><label class="field-label" for="ti-truck">Truck / Vehicle <span class="sa-req">*</span></label><input class="field-input" id="ti-truck" placeholder="Truck 1, Maverick, Van..."></div>
+        </div>
+        <div class="row2">
+          <div class="field-row"><label class="field-label" for="ti-date">Date</label><input class="field-input" type="date" id="ti-date"></div>
+          <div class="field-row"><label class="field-label" for="ti-odo">Odometer / Hours</label><input class="field-input" id="ti-odo" placeholder="optional"></div>
+        </div>
       </div>
-      <div class="row2">
-        <div class="field-row"><label class="field-label">Date</label><input class="field-input" type="date" id="ti-date"></div>
-        <div class="field-row"><label class="field-label">Odometer / Hours</label><input class="field-input" id="ti-odo" placeholder="optional"></div>
+      <div class="sa-step-pane" data-pane="2" hidden>
+        <div class="sa-pane-head"><h5 class="sa-card-title">Pre-trip checklist</h5><button type="button" class="btn-secondary sa-small-btn" onclick="truckCheckAll()">Check all</button></div>
+        <div class="truck-checklist sa-switch-list">
+          <label class="sa-switch-row"><span>Oil checked</span><input type="checkbox" class="ti-check" value="Oil checked" role="switch"></label>
+          <label class="sa-switch-row"><span>Tires inspected</span><input type="checkbox" class="ti-check" value="Tires inspected" role="switch"></label>
+          <label class="sa-switch-row"><span>Lights working</span><input type="checkbox" class="ti-check" value="Lights working" role="switch"></label>
+          <label class="sa-switch-row"><span>Water tank / hoses ready</span><input type="checkbox" class="ti-check" value="Water tank / hoses ready" role="switch"></label>
+          <label class="sa-switch-row"><span>Surface cleaner / reels ready</span><input type="checkbox" class="ti-check" value="Surface cleaner / reels ready" role="switch"></label>
+          <label class="sa-switch-row"><span>Fuel checked</span><input type="checkbox" class="ti-check" value="Fuel checked" role="switch"></label>
+          <label class="sa-switch-row"><span>Safety equipment present</span><input type="checkbox" class="ti-check" value="Safety equipment present" role="switch"></label>
+        </div>
       </div>
-      <div class="truck-checklist">
-        <label><input type="checkbox" class="ti-check" value="Oil checked"> Oil checked</label>
-        <label><input type="checkbox" class="ti-check" value="Tires inspected"> Tires inspected</label>
-        <label><input type="checkbox" class="ti-check" value="Lights working"> Lights working</label>
-        <label><input type="checkbox" class="ti-check" value="Water tank / hoses ready"> Water tank / hoses ready</label>
-        <label><input type="checkbox" class="ti-check" value="Surface cleaner / reels ready"> Surface cleaner / reels ready</label>
-        <label><input type="checkbox" class="ti-check" value="Fuel checked"> Fuel checked</label>
-        <label><input type="checkbox" class="ti-check" value="Safety equipment present"> Safety equipment present</label>
+      <div class="sa-step-pane" data-pane="3" hidden>
+        <h5 class="sa-card-title">Notes &amp; submit</h5>
+        <div class="field-row"><label class="field-label" for="ti-notes">Issues / Notes</label><textarea class="field-input" id="ti-notes" rows="3" placeholder="Anything damaged, missing, low, or unsafe?"></textarea><p class="sa-help">Any note marks the inspection Needs Review.</p></div>
+        <div class="sa-review" id="ti-review"></div>
       </div>
-      <div class="field-row"><label class="field-label">Issues / Notes</label><textarea class="field-input" id="ti-notes" rows="3" placeholder="Anything damaged, missing, low, or unsafe?"></textarea></div>
-      <button class="btn-primary" onclick="truckSubmitInspection()">Submit Inspection</button>
+      <div class="sa-step-actions">
+        <button type="button" class="btn-secondary" id="ti-prev" onclick="truckStep(-1)">Back</button>
+        <button type="button" class="btn-primary" id="ti-next" onclick="truckStep(1)">Next</button>
+        <button type="button" class="btn-primary" id="ti-submit" onclick="truckSubmitInspection()" hidden>Submit Inspection</button>
+      </div>
     </div>
-    <div class="form-section">
-      <div style="display:flex;justify-content:space-between;gap:10px;align-items:center">
-        <div class="section-label" style="margin-bottom:0">Recent Inspections</div>
-        <button class="btn-secondary" onclick="truckLoadInspections()" style="width:auto;margin:0">Refresh</button>
+
+    <!-- History: the template's Tickets app (colored summary cards, then search and table) -->
+    <div class="form-section sa-card">
+      <div class="sa-tiles sa-tiles-center" id="truck-summary"></div>
+      <div class="sa-list-bar">
+        <button class="btn-primary" type="button" onclick="truckNewInspection()">New Inspection</button>
+        <div class="sa-list-bar-right">
+          <button class="m-icon-btn" type="button" aria-label="Refresh inspections" onclick="truckLoadInspections()" data-sa-icon="refresh"></button>
+          <div class="sa-search"><span data-sa-icon="search" data-sa-icon-size="18"></span><input class="field-input" type="search" id="truck-search" placeholder="Search inspections" aria-label="Search inspections" oninput="truckRenderInspections()"></div>
+        </div>
       </div>
-      <div id="truck-inspection-list" style="margin-top:12px">Loading…</div>
+      <div id="truck-inspection-list">Loading…</div>
     </div>
   </div>
 </div>

@@ -1119,7 +1119,7 @@ html:not([data-role="admin"]):not([data-role="manager"]) #hh-manager-overview { 
 .sa-nowrap { white-space: nowrap; }
 /* Add-Product layout: main cards (lg 9) beside status cards (lg 3), stacked below 960px */
 .sa-addlayout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 0 24px; align-items: start; }
-.sa-addlayout[style*="none"] { display: none !important; }
+.sa-addlayout:not([style*="none"]) { display: grid !important; }
 @media (max-width: 960px) { .sa-addlayout { grid-template-columns: minmax(0, 1fr); } }
 .sa-main, .sa-side { min-width: 0; }
 .sa-status-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 20px; }
@@ -1204,3 +1204,45 @@ html[data-theme="dark"] .sa-menu { border: 1px solid var(--m-border); }
 /* Assets: the edit panel opens as a dialog */
 #asset-edit-panel { position: fixed; inset: 0; z-index: 2000; align-items: center; justify-content: center; padding: 16px; margin: 0; background: rgba(17, 28, 45, .45); }
 #asset-edit-panel .asset-edit-card { width: 100%; max-width: 560px; max-height: calc(100vh - 32px); overflow-y: auto; padding: 24px; background: var(--m-surface); border-radius: var(--m-radius); box-shadow: var(--m-shadow-lift); animation: m-pop .22s ease both; }
+.sa-table-card #asset-log-list .m-table-wrap { margin: 0; }
+/* Truck Inspection: v-stepper header (24px numbered avatars, titles, dividers) */
+.sa-steps { display: flex; align-items: center; gap: 0; list-style: none; margin: -24px -24px 24px; padding: 0 12px; min-height: 72px; border-bottom: 1px solid var(--m-border); }
+.sa-step { display: flex; align-items: center; gap: 10px; padding: 16px 12px; color: var(--m-text-2); font-size: 14px; white-space: nowrap; }
+.sa-step-av { width: 24px; height: 24px; flex: 0 0 24px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; color: #fff; background: var(--m-primary); opacity: .6; }
+.sa-step.is-current, .sa-step.is-done { color: var(--m-text); }
+.sa-step.is-current .sa-step-title { font-weight: 600; }
+.sa-step.is-current .sa-step-av, .sa-step.is-done .sa-step-av { opacity: 1; }
+.sa-step-line { flex: 1 1 24px; min-width: 16px; height: 1px; background: var(--m-border); }
+@media (max-width: 600px) {
+  .sa-steps { margin: -20px -20px 20px; padding: 0 8px; min-height: 60px; }
+  .sa-step { padding: 12px 6px; }
+  .sa-step:not(.is-current) .sa-step-title { display: none; }
+}
+.sa-pane-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.sa-pane-head .sa-card-title { margin: 0; }
+.sa-small-btn { min-height: 36px; padding: 6px 16px; width: auto; }
+.sa-step-actions { display: flex; justify-content: space-between; gap: 12px; margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--m-border); }
+.sa-step-actions .btn-primary, .sa-step-actions .btn-secondary { width: auto; min-width: 110px; min-height: 44px; margin: 0; }
+.sa-step-actions .btn-secondary:disabled { opacity: .4; cursor: default; background: transparent; color: var(--m-primary-text); }
+.sa-step-actions [hidden] { display: none !important; }
+/* checklist as v-switch rows */
+.sa-switch-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 0 24px; margin: 0; }
+.sa-switch-list label.sa-switch-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; margin: 0; padding: 6px 0; border-bottom: 1px solid var(--m-border); font-size: 14px; color: var(--m-text); }
+.sa-switch-row input[type=checkbox] { -webkit-appearance: none; appearance: none; position: relative; width: 40px; height: 22px; flex: 0 0 40px; margin: 0; border-radius: var(--m-pill); background: var(--m-grey100); cursor: pointer; transition: background .15s; }
+.sa-switch-row input[type=checkbox]::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .25); transition: transform .15s; }
+.sa-switch-row input[type=checkbox]:checked { background: var(--m-primary); }
+.sa-switch-row input[type=checkbox]:checked::after { transform: translateX(18px); }
+.sa-review { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 8px; }
+@media (max-width: 700px) { .sa-review { grid-template-columns: 1fr 1fr; } }
+.sa-review > div { padding: 14px 16px; border-radius: var(--m-radius-md); background: var(--m-surface-2); min-width: 0; }
+.sa-review span { display: block; font-size: 12px; color: var(--m-text-2); }
+.sa-review strong { display: block; font-size: 15px; font-weight: 600; color: var(--m-text); overflow-wrap: anywhere; }
+/* Tickets/Invoice list bar: action button and search on one row */
+.sa-list-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin: 8px 0 20px; }
+.sa-list-bar .btn-primary { width: auto; min-height: 40px; margin: 0; }
+.sa-list-bar-right { display: flex; align-items: center; gap: 8px; flex: 0 1 320px; }
+.sa-list-bar-right .sa-search { flex: 1 1 auto; }
+@media (max-width: 600px) { .sa-list-bar .btn-primary, .sa-list-bar-right { flex: 1 1 100%; } }
+.sa-trunc { max-width: 280px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#truck-inspection-list .m-table-wrap { border-top: 1px solid var(--m-border); }
+@media (max-width: 600px) { #truck-inspection-list .m-table-wrap { margin: 0 -20px -20px; } }
