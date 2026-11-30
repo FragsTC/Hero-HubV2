@@ -1,23 +1,21 @@
-// Bump cache name to force service worker to fetch updated assets for the v104 light tool icon contrast.
-// Updated cache name for v104 light tool icon contrast.  Bumping the
-// version ensures browsers download the latest navigation assets and avoid stale
-// cached files.  See index.html for matching version strings.
-const CACHE_NAME = 'hero-hub-6.1.104-v104-light-tool-icons';
+// Bump the cache name with every release so phones fetch the new files. Matches HERO_HUB_VERSION in index.html.
+const CACHE_NAME = 'hero-hub-7.0.0-supabase';
 const CORE_ASSETS = [
   '/',
   '/index.html',
   '/manifest.json',
-  '/css/main.css?v=6.1.104-v104-light-tool-icons',
-  '/css/section-2.css?v=6.1.104-v104-light-tool-icons',
-  '/css/section-3.css?v=6.1.104-v104-light-tool-icons',
-  '/js/config.js?v=6.1.104-v104-light-tool-icons',
-  '/js/preload.js?v=6.1.104-v104-light-tool-icons',
-  '/js/app.js?v=6.1.104-v104-light-tool-icons',
-  '/js/auth.js?v=6.1.104-v104-light-tool-icons',
-  '/js/firebase-module.js?v=6.1.104-v104-light-tool-icons',
+  '/css/main.css?v=7.0.0-supabase',
+  '/css/section-2.css?v=7.0.0-supabase',
+  '/css/section-3.css?v=7.0.0-supabase',
+  '/js/config.js?v=7.0.0-supabase',
+  '/js/preload.js?v=7.0.0-supabase',
+  '/js/app.js?v=7.0.0-supabase',
+  '/js/auth.js?v=7.0.0-supabase',
+  '/js/timeoff.js?v=7.0.0-supabase',
+  '/js/hub-db.js?v=7.0.0-supabase',
   '/assets/hero-hub.png', '/assets/hero-hub.webp', '/assets/icon-192.png', '/assets/icon-512.png',
   '/assets/splash-640x1136.png', '/assets/splash-750x1334.png', '/assets/splash-828x1792.png', '/assets/splash-1125x2436.png', '/assets/splash-1170x2532.png', '/assets/splash-1179x2556.png', '/assets/splash-1242x2688.png', '/assets/splash-1284x2778.png', '/assets/splash-1290x2796.png', '/assets/splash-1536x2048.png', '/assets/splash-1620x2160.png', '/assets/splash-1668x2224.png', '/assets/splash-1668x2388.png', '/assets/splash-2048x2732.png',
-  '/manifest.json?v=6.1.104-v104-light-tool-icons'
+  '/manifest.json?v=7.0.0-supabase'
 ];
 
 self.addEventListener('install', event => {
@@ -46,6 +44,9 @@ self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
 
   const request = event.request;
+  // Only this site's own files are cached. Database and other services' responses (Supabase, weather) always go to
+  // the network, so nobody is shown stale or someone else's data from the cache.
+  if (new URL(request.url).origin !== self.location.origin) return;
   const isNavigation = request.mode === 'navigate' || (request.headers.get('accept') || '').includes('text/html');
 
   if (isNavigation) {
@@ -80,9 +81,3 @@ self.addEventListener('fetch', event => {
   );
 });
 
-// Hero Hub 5.7.20-rest-auth-token-prep: iOS PWA launch stability fix
-
-
-// Hero Hub v93: connected mobile accordion headers for dashboard dropdown sections.
-
-// Hero Hub v93: professional mobile dashboard polish so load and navigation states match.

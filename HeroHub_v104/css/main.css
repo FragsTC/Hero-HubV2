@@ -18850,3 +18850,29 @@ body.linear-theme:not(.dark-mode) #hub-tab-tools .tool-icon svg {
   stroke: var(--icon-color, #1e3a8a) !important;
   fill: none !important;
 }
+
+/* Hero Hub 7.0.0: the light panels in the time-off screen and the pricing section headers stay readable in dark mode. */
+.service-section-hdr{color:#fff;}
+html[data-theme="dark"] body.linear-theme #timeoff-app .sync-bar,
+html[data-theme="dark"] body.linear-theme #timeoff-app .card,
+html[data-theme="dark"] body.linear-theme #timeoff-app .req-item,
+html[data-theme="dark"] body.linear-theme #timeoff-app .pin-wrap,
+html[data-theme="dark"] body.linear-theme #timeoff-app .stat-card{
+  background:#14161b;
+  color:#f4f5f8;
+}
+
+/* Hero Hub 7.0.0: a bottom tab the role code hides stays hidden, whatever the theme rules above say; and the
+   manager-only dashboard panels (and their accordion headers) never show for field techs or sales. What each
+   person can actually read is decided by the database; this only keeps the screen honest. */
+#hub-bottom-tabs#hub-bottom-tabs button[style*="display: none"],
+#hub-bottom-tabs#hub-bottom-tabs button[style*="display:none"]{display:none!important;}
+html[data-role="field"] .hh95-accordion-shell:has(#manager-command-center),
+html[data-role="field"] .hh95-accordion-shell:has(#admin-summary-card),
+html[data-role="sales"] .hh95-accordion-shell:has(#manager-command-center),
+html[data-role="sales"] .hh95-accordion-shell:has(#admin-summary-card),
+html[data-role="field"] #manager-command-center,
+html[data-role="field"] #admin-summary-card,
+html[data-role="sales"] #manager-command-center,
+html[data-role="sales"] #admin-summary-card{display:none!important;}
+html[data-role="field"] #home [onclick*="goTo('pricing')"]{display:none!important;}

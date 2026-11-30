@@ -126,7 +126,7 @@ function hubApplyRoleTabs(){
     if(typeof hubSwitchTab==='function')hubSwitchTab('home');
   }
 }
-document.addEventListener('DOMContentLoaded',function(){setTimeout(hubInitTabs,700);});
+document.addEventListener('DOMContentLoaded',function(){setTimeout(function(){if(typeof hubInitTabs==='function')hubInitTabs();},700);});
 
 // Extracted from original index.html inline script block.
 
@@ -269,9 +269,7 @@ function pwSaveStart(){
   btn.textContent='Saving…';btn.disabled=true;
   var entryId=Date.now()+'-'+Math.random().toString(36).slice(2);
   var entry={id:entryId,type:'Start',truck:truck,employee:emp,start:start,end:null,notes:notes,date:date,ts:Date.now()};
-  fetch('https://window-hero-chat-default-rtdb.firebaseio.com/pw-log/'+entryId+'.json?auth=AIzaSyCzQOYyM_zOAM-w8nVDgrkYt5ZbZ-7PrZU',{
-    method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(entry)
-  }).then(function(){
+  HubDB.put('hub_pw_logs',entryId,entry).then(function(){
     ['pw-truck-start','pw-emp-start','pw-start-hours','pw-start-notes'].forEach(function(id){document.getElementById(id).value='';});
     pwShowToast('✓ Starting hours logged','green');
   }).catch(function(){pwShowToast('Error saving','red');})
@@ -289,9 +287,7 @@ function pwSaveEnd(){
   btn.textContent='Saving…';btn.disabled=true;
   var entryId=Date.now()+'-'+Math.random().toString(36).slice(2);
   var entry={id:entryId,type:'End',truck:truck,employee:emp,start:null,end:end,notes:notes,date:date,ts:Date.now()};
-  fetch('https://window-hero-chat-default-rtdb.firebaseio.com/pw-log/'+entryId+'.json?auth=AIzaSyCzQOYyM_zOAM-w8nVDgrkYt5ZbZ-7PrZU',{
-    method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(entry)
-  }).then(function(){
+  HubDB.put('hub_pw_logs',entryId,entry).then(function(){
     ['pw-truck-end','pw-emp-end','pw-end-hours','pw-end-notes'].forEach(function(id){document.getElementById(id).value='';});
     pwShowToast('✓ Ending hours logged','green');
   }).catch(function(){pwShowToast('Error saving','red');})
@@ -302,13 +298,12 @@ async function pwRender(){
   var el=document.getElementById('pw-entries');
   el.innerHTML='<div class="empty-state">Loading…</div>';
   try{
-    var r=await fetch('https://window-hero-chat-default-rtdb.firebaseio.com/pw-log.json?auth=AIzaSyCzQOYyM_zOAM-w8nVDgrkYt5ZbZ-7PrZU');
-    var val=await r.json();
-    if(!val){el.innerHTML='<div class="empty-state">No entries yet.</div>';return;}
+    var val=await HubDB.getMap('hub_pw_logs');
+    if(!Object.keys(val).length){el.innerHTML='<div class="empty-state">No entries yet.</div>';return;}
     var entries=Object.values(val).sort(function(a,b){return b.ts-a.ts;});
     el.innerHTML=entries.map(function(p){
-      var truck=p.truck||'—';
-      var employee=p.employee||'—';
+      var truck=hhEsc(p.truck||'—');
+      var employee=hhEsc(p.employee||'—');
       var used=(p.start!=null&&p.end!=null)?(parseFloat(p.end)-parseFloat(p.start)).toFixed(1)+' hrs':null;
       var displayDate=p.date?new Date(p.date+'T12:00:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}):'';
       var typeLabel=p.type||'Entry';
@@ -316,7 +311,7 @@ async function pwRender(){
       var hoursVal=typeLabel==='Start'?(p.start!=null?p.start+'h start':'—'):(p.end!=null?p.end+'h end':'—');
       return '<div class="log-entry"><div><div class="log-truck">'+truck+' '+typePill+'</div>'
         +'<div class="log-meta">'+employee+(displayDate?' · '+displayDate:'')+'</div>'
-        +(p.notes?'<div class="log-meta">'+p.notes+'</div>':'')
+        +(p.notes?'<div class="log-meta">'+hhEsc(p.notes)+'</div>':'')
         +'</div><div class="log-hours"><div class="log-hours-val">'+hoursVal+'</div>'
         +'<div class="log-hours-lbl">'+(used||'')+'</div></div></div>';
     }).join('');
@@ -334,7 +329,8 @@ function pwShowToast(msg,color){
 // PRICING CALCULATOR
 // ═══════════════════════════
 function pCalc(){
-  const v=id=>parseFloat(document.getElementById(id).value)||0;
+  // A quantity below zero would take money off the quote, so it counts as zero.
+  const v=id=>Math.max(0,parseFloat(document.getElementById(id).value)||0);
   const total=
     v('p-intex')*15+v('p-ext')*9+v('p-sky')*15+v('p-storm')*85+
     v('p-grid')*1.75+v('p-screen')*8+v('p-sill')*8+v('p-solar')*15+
@@ -582,30 +578,6 @@ var assetCurrentTab='check-out';
 // ensures the asset tracker always connects to the correct project rather than
 // accidentally falling back to the chat database. If neither value is set,
 // default to the original window‑hero‑chat URL.
-function assetDbBase(){
-  var cfg = window.WH_CONFIG || {};
-  // Check for assetFirebase.databaseURL first; fallback to WH_CONFIG.realtimeDatabaseUrl.
-  var url = (cfg.assetFirebase && cfg.assetFirebase.databaseURL) || cfg.realtimeDatabaseUrl;
-  url = url || 'https://window-hero-chat-default-rtdb.firebaseio.com';
-  return String(url).replace(/\/$/,'');
-}
-// Determine the API key used for Realtime Database REST calls. Use the
-// assetFirebase.apiKey when available; otherwise fall back to the generic
-// realtimeDatabaseApiKey. Some environments do not require a key because
-// database rules permit unauthenticated access, but the value is returned
-// here for completeness. Note that assetUrl() intentionally omits the
-// ?auth parameter because ID tokens (not API keys) are required for
-// authenticated REST calls.
-function assetDbKey(){
-  var cfg = window.WH_CONFIG || {};
-  return (cfg.assetFirebase && cfg.assetFirebase.apiKey) || cfg.realtimeDatabaseApiKey || '';
-}
-function assetUrl(path){
-  // Do not append ?auth=API_KEY. Firebase Realtime Database REST auth expects an
-  // ID token or database secret, not the public web API key. For this small
-  // internal app, asset-log works through the public rules you set for that path.
-  return assetDbBase()+'/'+path+'.json';
-}
 function assetHtml(s){return String(s||'').replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function assetSafeName(name){return String(name||'file').replace(/[^a-zA-Z0-9._-]+/g,'-').slice(0,120);}
 function assetToday(){return new Date().toISOString().split('T')[0];}
@@ -626,51 +598,33 @@ function assetSetSyncStatus(text,state){
   el.innerHTML = '<span class="hub-status-dot"></span><span>'+assetHtml(text)+'</span>';
 }
 
-function assetInitStorage(){
-  if(assetStorageInstance)return assetStorageInstance;
-  if(!window.firebase||!firebase.initializeApp||!firebase.storage){return null;}
-  var cfg=(window.WH_CONFIG&&window.WH_CONFIG.assetFirebase)||null;
-  if(!cfg||!cfg.storageBucket){return null;}
-  try{
-    var apps=firebase.apps||[];
-    assetStorageApp=apps.filter(function(a){return a.name==='assetTracker';})[0]||firebase.initializeApp(cfg,'assetTracker');
-    assetStorageInstance=firebase.storage(assetStorageApp);
-    return assetStorageInstance;
-  }catch(e){console.warn('Asset storage init failed',e);return null;}
-}
-
-function assetUploadTaskToPromise(task,progressEl,fileName,index,total){
-  return new Promise(function(resolve,reject){
-    task.on('state_changed',function(snapshot){
-      var pct=snapshot.totalBytes?Math.round((snapshot.bytesTransferred/snapshot.totalBytes)*100):0;
-      if(progressEl){
-        progressEl.innerHTML='<div class="asset-progress-row"><span>Uploading '+assetHtml(fileName)+' ('+(index+1)+'/'+total+')</span><strong>'+pct+'%</strong></div><div class="asset-progress-bar"><div style="width:'+pct+'%"></div></div>';
-      }
-    },reject,function(){resolve(task.snapshot);});
-  });
-}
-
+// Photos and files go to the private hub-asset-uploads bucket. The record keeps the file's path; a link that works
+// for an hour is made when someone opens it.
 async function assetUploadFiles(inputId, entryId, tag, progressId){
   var input=document.getElementById(inputId);
   var progressEl=document.getElementById(progressId||'');
   var files=input&&input.files?Array.from(input.files):[];
   if(progressEl)progressEl.innerHTML='';
   if(!files.length)return [];
-  var storage=assetInitStorage();
-  if(!storage){throw new Error('Firebase Storage is not configured. Check WH_CONFIG.assetFirebase.storageBucket and Storage rules.');}
   var uploads=[];
   for(var i=0;i<files.length;i++){
     var file=files[i];
-    var path='asset-uploads/'+(tag||'untagged')+'/'+entryId+'/'+Date.now()+'-'+i+'-'+assetSafeName(file.name);
-    var ref=storage.ref().child(path);
-    var task=ref.put(file,{contentType:file.type||'application/octet-stream',customMetadata:{assetTag:tag||'',entryId:entryId}});
-    var snap=await assetUploadTaskToPromise(task,progressEl,file.name,i,files.length);
-    var url=await snap.ref.getDownloadURL();
-    uploads.push({name:file.name,type:file.type||'',size:file.size,path:path,url:url,uploadedAt:Date.now()});
+    if(progressEl)progressEl.innerHTML='<div class="asset-progress-row"><span>Uploading '+assetHtml(file.name)+' ('+(i+1)+'/'+files.length+')</span></div>';
+    var path=(tag||'untagged').replace(/[^A-Za-z0-9_-]+/g,'-')+'/'+entryId+'/'+Date.now()+'-'+i+'-'+assetSafeName(file.name);
+    var saved=await HubDB.upload('hub-asset-uploads',path,file);
+    uploads.push({name:file.name,type:file.type||'',size:file.size,bucket:'hub-asset-uploads',path:saved,uploadedAt:Date.now()});
   }
   if(progressEl)progressEl.innerHTML='<div class="asset-progress-done">Upload complete</div>';
   input.value='';
   return uploads;
+}
+
+async function assetOpenFile(ev, path){
+  if(ev)ev.preventDefault();
+  var win=window.open('', '_blank');
+  var url=await HubDB.fileUrl('hub-asset-uploads', path);
+  if(!url){ if(win)win.close(); alert('That file could not be opened.'); return; }
+  if(win)win.location.href=url; else location.href=url;
 }
 
 function assetTab(tab){
@@ -704,7 +658,7 @@ async function assetSaveEntry(entry){
   entry.ts=entry.ts||Date.now();
   entry.createdBy=entry.createdBy||assetCurrentUserName();
   entry.audit={action:entry.type||'Update',by:entry.createdBy,at:entry.ts};
-  await fetch(assetUrl('asset-log/'+entry.id),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(entry)});
+  await HubDB.put('hub_asset_events',entry.id,entry);
 }
 
 async function assetCheckOut(){
@@ -792,151 +746,28 @@ async function assetAddNew(){
 }
 
 
-async function assetDebugFirebase(){
-  var out=document.getElementById('asset-debug-output');
-  function line(msg,ok){
-    if(out){out.style.display='block';out.innerHTML+=(ok===true?'✅ ':ok===false?'❌ ':'• ')+assetHtml(msg)+'<br>';}
-  }
-  if(out){out.style.display='block';out.innerHTML='';}
-  assetSetSyncStatus('Running Firebase diagnostics...','saving');
-  try{
-    line('Database URL: '+assetDbBase());
-    line('Asset path: asset-log');
-    line('Firebase app SDK loaded: '+(!!(window.firebase&&firebase.initializeApp)),!!(window.firebase&&firebase.initializeApp));
-    line('Realtime Database SDK loaded: '+(!!(window.firebase&&firebase.database)),!!(window.firebase&&firebase.database));
-    line('Storage SDK loaded: '+(!!(window.firebase&&firebase.storage)),!!(window.firebase&&firebase.storage));
-    var readResp=await fetch(assetUrl('asset-log'));
-    var readText=await readResp.text();
-    line('REST read asset-log HTTP '+readResp.status,readResp.ok);
-    if(!readResp.ok)line('Read response: '+readText,false);
-    var id='debug-'+Date.now();
-    var payload={id:id,type:'Debug',status:'Available',tag:'DEBUG',asset:'Firebase diagnostics test',employee:assetCurrentUserName()||'Debug',notes:'Temporary connectivity test',date:assetToday(),ts:Date.now(),createdBy:assetCurrentUserName()||'Debug'};
-    var writeResp=await fetch(assetUrl('asset-log/'+id),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
-    var writeText=await writeResp.text();
-    line('REST write asset-log/'+id+' HTTP '+writeResp.status,writeResp.ok);
-    if(!writeResp.ok)line('Write response: '+writeText,false);
-    if(writeResp.ok){
-      await fetch(assetUrl('asset-log/'+id),{method:'DELETE'});
-      line('Temporary debug record created and removed',true);
-    }
-    if(window.firebase&&firebase.initializeApp&&firebase.database){
-      try{
-        var cfg=(window.WH_CONFIG&&window.WH_CONFIG.assetFirebase)||null;
-        var app=null;var apps=firebase.apps||[];
-        for(var i=0;i<apps.length;i++){if(apps[i].name==='assetDebug'){app=apps[i];break;}}
-        app=app||firebase.initializeApp(cfg,'assetDebug');
-        await firebase.database(app).ref('asset-log').once('value');
-        line('SDK one-time read succeeded',true);
-      }catch(e){
-        line('SDK one-time read failed: '+(e.code||'')+' '+(e.message||e),false);
-      }
-    }
-    if(readResp.ok&&writeResp.ok){
-      assetSetSyncStatus('Firebase diagnostics passed','ok');
-      assetStartLive();
-    }else{
-      assetSetSyncStatus('Firebase diagnostics found a rules/config issue','error');
-    }
-  }catch(e){
-    console.error(e);
-    line('Diagnostic crashed: '+(e.message||e),false);
-    assetSetSyncStatus('Firebase diagnostic failed','error');
-  }
-}
-
+// Keeps assetLatestData in step with the database: loads it once, then reloads whenever any asset record changes.
 function assetStartLive(){
   if(assetLiveStream)return;
   var el=document.getElementById('asset-log-list');
-  if(el&&!assetLatestData)el.innerHTML='<div class="empty-state">Loading live asset log...</div>';
+  if(el&&!assetLatestData)el.innerHTML='<div class="empty-state">Loading asset log...</div>';
   assetSetSyncStatus('Connecting live asset sync...','saving');
-
-  // Prefer Firebase Realtime Database SDK listener. It is more reliable on Netlify/mobile
-  // than the REST EventSource stream and avoids invalid ?auth=API_KEY stream errors.
-  try{
-    if(window.firebase&&firebase.initializeApp&&firebase.database){
-      var cfg=(window.WH_CONFIG&&window.WH_CONFIG.assetFirebase)||null;
-      var app=null;
-      var apps=firebase.apps||[];
-      for(var i=0;i<apps.length;i++){if(apps[i].name==='assetRealtime'){app=apps[i];break;}}
-      app=app||firebase.initializeApp(cfg,'assetRealtime');
-      var db=firebase.database(app);
-
-      // Source of truth for the status dot: Firebase's own connection state.
-      // The data 'value' callback can fire from cache even while offline, which
-      // previously left a green dot showing during a real connection error.
-      assetConnected=false; assetDataReceived=false;
-      var connRef=db.ref('.info/connected');
-      connRef.on('value',function(snap){
-        assetConnected=(snap.val()===true);
-        if(assetConnected){
-          assetSetSyncStatus('Live asset sync active','ok');
-        }else{
-          assetSetSyncStatus('Live sync disconnected. Check network.','error');
-        }
-      });
-
-      var ref=db.ref('asset-log');
-      var off=ref.on('value',function(snapshot){
-        assetLatestData=snapshot.val()||{};
-        assetDataReceived=true;
-        // Only claim green if Firebase actually reports a live connection.
-        if(assetConnected){ assetSetSyncStatus('Live asset sync active','ok'); }
-        assetRenderAll();
-      },function(err){
-        console.warn('Asset database listener error',err);
-        assetConnected=false;
-        assetSetSyncStatus('Live sync disconnected. Check database rules/network.','error');
-        assetRender();
-      });
-      assetLiveStream={close:function(){try{ref.off('value',off);}catch(e){}try{connRef.off('value');}catch(e){}}};
-      return;
-    }
-  }catch(e){console.warn('Firebase Database SDK listener failed; trying REST stream.',e);}
-
-  // Fallback: REST streaming without ?auth API key. This works only when rules allow public read.
-  try{
-    var streamUrl=assetDbBase()+'/asset-log.json';
-    assetLiveStream=new EventSource(streamUrl);
-    assetLiveStream.addEventListener('put',function(ev){
-      var msg=JSON.parse(ev.data||'{}');
-      if(msg.path==='/'||msg.path==='')assetLatestData=msg.data||{};
-      else{
-        if(!assetLatestData)assetLatestData={};
-        var key=String(msg.path||'').replace(/^\//,'');
-        if(msg.data===null)delete assetLatestData[key];
-        else assetLatestData[key]=msg.data;
-      }
-      assetSetSyncStatus('Live asset sync active','ok');
-      assetRenderAll();
-    });
-    assetLiveStream.addEventListener('patch',function(ev){
-      var msg=JSON.parse(ev.data||'{}');
-      if(!assetLatestData)assetLatestData={};
-      Object.keys(msg.data||{}).forEach(function(k){
-        if(msg.data[k]===null)delete assetLatestData[k];
-        else assetLatestData[k]=msg.data[k];
-      });
-      assetSetSyncStatus('Live asset sync active','ok');
-      assetRenderAll();
-    });
-    assetLiveStream.onerror=function(){
-      console.warn('Asset live stream disconnected; falling back to refresh.');
-      assetSetSyncStatus('Live sync disconnected. Retrying...','error');
-      assetStopLive();
-      assetRender();
-      setTimeout(function(){assetStartLive();},5000);
-    };
-  }catch(e){console.warn(e);assetSetSyncStatus('Live sync unavailable; using manual refresh','error');assetRender();}
+  var timer=null;
+  var stop=HubDB.subscribe('hub_asset_events',function(){
+    clearTimeout(timer); timer=setTimeout(assetRender,250);
+  });
+  assetLiveStream={close:stop};
+  assetRender();
 }
 function assetStopLive(){if(assetLiveStream){assetLiveStream.close();assetLiveStream=null;}assetConnected=false;}
 
 async function assetRender(){
   try{
-    var r=await fetch(assetUrl('asset-log'));
-    var val=await r.json();
-    assetLatestData=val||{};
+    assetLatestData=await HubDB.getMap('hub_asset_events');
+    assetConnected=true;
+    assetSetSyncStatus('Live asset sync active','ok');
     assetRenderAll();
-  }catch(e){assetSetSyncStatus('Error loading asset log','error');}
+  }catch(e){assetSetSyncStatus('Couldn\u2019t load the asset log. Check your connection.','error');}
 }
 
 function assetEntries(){return Object.values(assetLatestData||{}).filter(Boolean).sort(function(a,b){return (a.ts||0)-(b.ts||0);});}
@@ -970,7 +801,7 @@ function assetBuildInventory(){
     if(Array.isArray(e.files)&&e.files.length)item.files=(item.files||[]).concat(e.files);
     if(e.type==='New Asset'){
       item.status=e.status||item.status||'Available';
-      if(e.status==='Checked Out'&&e.employee)item.employee=e.employee;
+      if(e.status==='Checked Out')item.employee=e.employee||e.createdBy||'';
     }else if(e.type==='Check Out'){
       item.status='Checked Out';
       item.employee=e.employee||'';
@@ -1000,6 +831,7 @@ function assetFileLinks(files){
   if(!files.length)return '';
   return '<div class="asset-file-links">'+files.slice(-6).map(function(f,i){
     var label=f.type&&f.type.indexOf('image/')===0?'Photo':(f.name||'File');
+    if(f.path&&f.bucket)return '<a href="#" onclick="assetOpenFile(event,\''+assetHtml(String(f.path).replace(/['\\\\]/g,''))+'\')">'+assetHtml(label)+'</a>';
     return '<a href="'+assetHtml(f.url)+'" target="_blank" rel="noopener">'+assetHtml(label)+'</a>';
   }).join('')+'</div>';
 }
@@ -1333,11 +1165,14 @@ function adminDashEmpty(text){return '<div class="admin-mini-empty">'+adminDashH
 var hh51DashCache={ann:null,annTs:0,inspections:null,inspectionsTs:0,assetLog:null,assetLogTs:0};
 var hh51DashPending={};
 function hh51CacheFresh(ts,ttl){return ts&&(Date.now()-ts)<ttl;}
+// Reads a whole table at most once per `ttl` ms, for the dashboards. `url` is the table name.
 function hh51FetchJsonCached(key,url,ttl){
   var now=Date.now();
+  // Before sign-in there is nothing to read; don't remember that empty answer for after sign-in.
+  if(!window.authUser)return Promise.resolve({});
   if(hh51DashCache[key]&&hh51CacheFresh(hh51DashCache[key+'Ts'],ttl))return Promise.resolve(hh51DashCache[key]);
   if(hh51DashPending[key])return hh51DashPending[key];
-  hh51DashPending[key]=fetch(url).then(function(r){return r.json();}).then(function(data){hh51DashCache[key]=data||{};hh51DashCache[key+'Ts']=Date.now();return hh51DashCache[key];}).catch(function(e){throw e;}).finally(function(){hh51DashPending[key]=null;});
+  hh51DashPending[key]=HubDB.getMap(url).then(function(data){hh51DashCache[key]=data||{};hh51DashCache[key+'Ts']=Date.now();return hh51DashCache[key];}).catch(function(e){throw e;}).finally(function(){hh51DashPending[key]=null;});
   return hh51DashPending[key];
 }
 function hh51ResetDashCache(){hh51DashCache.annTs=0;hh51DashCache.inspectionsTs=0;hh51DashCache.assetLogTs=0;}
@@ -1353,7 +1188,7 @@ async function adminDashboardLoad(){
 
     var unread='0';
     try{
-      var ann=await hh51FetchJsonCached('ann',assetUrl('announcements'),30000);
+      var ann=await hh51FetchJsonCached('ann','hub_announcements',30000);
       var last=parseInt(localStorage.getItem('wh-ann-last')||'0');
       unread=Object.values(ann||{}).filter(function(a){return (a.ts||0)>last;}).length;
     }catch(e){unread='—';}
@@ -1365,7 +1200,7 @@ async function adminDashboardLoad(){
 
     var checkedEl=document.getElementById('ad-checked-list');
     if(checkedEl){
-      checkedEl.innerHTML=checked.length?checked.slice(0,6).map(function(i){return adminDashMiniRow(i.tag+' — '+(i.asset||'Asset'), 'Held by '+(i.employee||'Unknown')+(i.lastDate?' · '+i.lastDate:''), {text:'Out',cls:'pill-amber'});}).join(''):adminDashEmpty('No assets are currently checked out.');
+      checkedEl.innerHTML=checked.length?checked.slice(0,6).map(function(i){return adminDashMiniRow(i.tag+' — '+(i.asset||'Asset'), 'Held by '+(i.employee||'not recorded')+(i.lastDate?' · '+i.lastDate:''), {text:'Out',cls:'pill-amber'});}).join(''):adminDashEmpty('No assets are currently checked out.');
     }
     var repairEl=document.getElementById('ad-repair-list');
     if(repairEl){
@@ -1390,8 +1225,10 @@ async function adminDashboardLoad(){
 // ═══════════════════════════
 const glassLabels={5:'Mostly solid wall',15:'Minimal glazing',25:'Low-rise commercial',40:'Typical office',55:'High-glaze office',70:'Heavy glazing',85:'Nearly all glass',100:'Full curtain wall'};
 function cCalc(){
-  const floors=parseInt(document.getElementById('c-floors').value)||3;
-  const sqft=parseInt(document.getElementById('c-sqft').value)||5000;
+  // A blank field uses the example building (3 floors, 5,000 sq ft); a typed 0 means 0; below 0 counts as 0.
+  const num=(id,dflt)=>{const n=parseInt(document.getElementById(id).value,10);return Number.isFinite(n)?Math.max(0,n):dflt;};
+  const floors=num('c-floors',3);
+  const sqft=num('c-sqft',5000);
   const glass=parseInt(document.getElementById('c-glass').value);
   const svc=document.getElementById('c-svc').value;
   const addScreen=document.getElementById('c-screen').checked;
@@ -1464,108 +1301,9 @@ async function settingsTestToken(){
 }
 
 // ── PUSH NOTIFICATIONS ──
-const WH_FCM_CONFIG={
-  apiKey:"AIzaSyCzQOYyM_zOAM-w8nVDgrkYt5ZbZ-7PrZU",
-  authDomain:"window-hero-chat.firebaseapp.com",
-  databaseURL:"https://window-hero-chat-default-rtdb.firebaseio.com",
-  projectId:"window-hero-chat",
-  storageBucket:"window-hero-chat.firebasestorage.app",
-  messagingSenderId:"19462084873",
-  appId:"1:19462084873:web:59ae09469c3451794d9e0e"
-};
-const WH_VAPID="BJxwtS3Aqz1-2rF_6Mtqy7UEu7naiN0hcZUv8QS24Ei-g-P7BQHLz7MXnnc8ZlWhPkLlrfoeP-FJAj6B7SDgjLI";
-let whFcmToken=null;
-let whFcmMessaging=null;
+// Phone push notifications were Firebase's and are switched off for now. Chat still shows unread badges.
+async function whSendPushNotif(sender,text,channel){}
 
-async function whInitPush(){
-  if(!('serviceWorker' in navigator) || !('PushManager' in window)) return;
-  try {
-    const reg = await navigator.serviceWorker.register('/firebase-messaging-sw.js');
-    await navigator.serviceWorker.ready;
-    const perm = await Notification.requestPermission();
-    if(perm !== 'granted') return;
-    const sub = await reg.pushManager.subscribe({
-      userVisibleOnly: true,
-      applicationServerKey: urlBase64ToUint8Array('BJxwtS3Aqz1-2rF_6Mtqy7UEu7naiN0hcZUv8QS24Ei-g-P7BQHLz7MXnnc8ZlWhPkLlrfoeP-FJAj6B7SDgjLI')
-    });
-    function hhPushCurrentAppUser(){
-      try {
-        return (typeof hh50GetUser === 'function' ? hh50GetUser() : null) ||
-          window.currentUser ||
-          window.authUser ||
-          (typeof authUser !== 'undefined' ? authUser : null) ||
-          null;
-      } catch(e) {
-        return window.currentUser || window.authUser || null;
-      }
-    }
-
-    function hhPushCurrentFirebaseUser(){
-      try {
-        if (!window.firebase || !firebase.auth) return null;
-        try {
-          var namedApp = firebase.app('heroHubAuth');
-          if (namedApp) {
-            var namedAuth = firebase.auth(namedApp);
-            if (namedAuth && namedAuth.currentUser) return namedAuth.currentUser;
-          }
-        } catch(e1) {}
-        try {
-          var defaultAuth = firebase.auth();
-          if (defaultAuth && defaultAuth.currentUser) return defaultAuth.currentUser;
-        } catch(e2) {}
-      } catch(e) {}
-      return null;
-    }
-
-    const firebaseUser = hhPushCurrentFirebaseUser();
-    const appUser = hhPushCurrentAppUser();
-    const username = (appUser && (appUser.username || appUser.name)) ||
-      localStorage.getItem('wh-chat-user') ||
-      localStorage.getItem('username') ||
-      sessionStorage.getItem('wh-chat-user') ||
-      sessionStorage.getItem('username') ||
-      null;
-    const role = (appUser && appUser.role) ? appUser.role : null;
-    const uid = firebaseUser && firebaseUser.uid ? firebaseUser.uid : (appUser && appUser.uid ? appUser.uid : null);
-    const email = firebaseUser && firebaseUser.email ? firebaseUser.email : (appUser && appUser.email ? appUser.email : null);
-    const userLabel = username || email || uid || 'unknown';
-    const subId = btoa(sub.endpoint).slice(-20).replace(/[^a-zA-Z0-9]/g,'');
-    await fetch('https://window-hero-chat-default-rtdb.firebaseio.com/push-subscriptions/' + subId + '.json?auth=AIzaSyCzQOYyM_zOAM-w8nVDgrkYt5ZbZ-7PrZU', {
-      method: 'PUT',
-      headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({
-        endpoint: sub.endpoint,
-        keys: { p256dh: btoa(String.fromCharCode(...new Uint8Array(sub.getKey('p256dh')))), auth: btoa(String.fromCharCode(...new Uint8Array(sub.getKey('auth')))) },
-        uid: uid,
-        username: username,
-        email: email,
-        role: role,
-        user: userLabel,
-        updated: Date.now()
-      })
-    });
-    console.log('Push notifications enabled for', userLabel, uid || 'no uid');
-  } catch(e) { console.log('Push init error:', e); }
-
-  function urlBase64ToUint8Array(base64String) {
-    const padding = '='.repeat((4 - base64String.length % 4) % 4);
-    const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
-    const rawData = atob(base64);
-    const outputArray = new Uint8Array(rawData.length);
-    for(let i = 0; i < rawData.length; ++i) outputArray[i] = rawData.charCodeAt(i);
-    return outputArray;
-  }
-}
-
-async function whSendPushNotif(sender,text,channel){
-  // Push handled by Netlify scheduled function - no client-side send needed
-}
-
-// Initialize push when page loads
-window.addEventListener('load',function(){
-  setTimeout(whInitPush,2000);
-});
 
 // ── VIEWPORT FIX (Safari) ──
 function fixVH(){
@@ -1702,9 +1440,8 @@ const today=new Date().toISOString().split('T')[0];
 // TEAM CHAT (Firebase)
 // ═══════════════════════════
 (function(){
-const FB_API_KEY='AIzaSyCzQOYyM_zOAM-w8nVDgrkYt5ZbZ-7PrZU';
-const FB_DB='https://window-hero-chat-default-rtdb.firebaseio.com';
-const TC_NAMES=['Tim','Ryan','Sammy','Troy','James','Gus','Zach','Daniel','Max'];
+// Names offered for @mentions: everyone on the staff list, loaded when chat opens.
+let TC_NAMES=[];
 const TC_CHANNELS=[{id:'general',label:'General',icon:'💬'},{id:'jobs',label:'Jobs',icon:'🪟'},{id:'scheduling',label:'Scheduling',icon:'📅'},{id:'sales',label:'Sales',icon:'💰'},{id:'touchup',label:'Touch Up',icon:'🔧'},{id:'supplies',label:'Supplies',icon:'📦'},{id:'settings',label:'Settings',icon:'⚙️',isSettings:true}];
 const TC_EMOJIS=['👍','❤️','😂','🔥','✅','👀','💪','🙌'];
 const TC_COLORS=['#1e4a8a','#2e6dbf','#5b9bd5','#3a7dc9','#0d3b72','#1a5296','#4889c8','#2563a8','#0e6a5e','#7a3b8a'];
@@ -1742,25 +1479,32 @@ function tcFmtDate(ts){
   if(d.toDateString()===y.toDateString())return'Yesterday';
   return d.toLocaleDateString([],{month:'short',day:'numeric'});
 }
-function tcUrl(path){return FB_DB+'/'+path+'.json?auth='+FB_API_KEY;}
+// Team chat runs on Supabase: messages and reactions are tables, and changes arrive live. Who is online and who is
+// typing go over a Realtime channel and are never stored.
+var tcDbChannel=null,tcPresenceChannel=null,tcFetchTimers={};
 
-async function tcFetch(path){
-  try{var r=await fetch(tcUrl(path));if(!r.ok)return null;var v=await r.json();return v;}catch(e){return null;}
-}
-async function tcPut(path,data){
-  try{await fetch(tcUrl(path),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});}catch(e){}
-}
-async function tcDelete(path){
-  try{await fetch(tcUrl(path),{method:'DELETE'});}catch(e){}
+function tcQueueFetch(chId){
+  clearTimeout(tcFetchTimers[chId]);
+  tcFetchTimers[chId]=setTimeout(function(){tcFetchChannel(chId);},150);
 }
 
 async function tcFetchChannel(chId){
-  var val=await tcFetch('channels/'+chId+'/messages');
-  var remoteMsgs=val?Object.values(val).sort(function(a,b){return a.ts-b.ts;}):[];
-  // Merge: keep any local messages not yet in Firebase (optimistic sends)
+  var res=await HubDB.client.from('hub_messages').select('id, sender, text, created_at').eq('channel',chId).order('created_at',{ascending:false}).limit(200);
+  if(res.error){console.warn('Hero Hub: loading #'+chId+' failed',res.error.message);return;}
+  var rows=(res.data||[]).reverse();
+  var reactionsById={};
+  if(rows.length){
+    var rx=await HubDB.client.from('hub_message_reactions').select('message_id, emoji, user_name').in('message_id',rows.map(function(r){return r.id;}));
+    (rx.data||[]).forEach(function(r){
+      var byEmoji=reactionsById[r.message_id]=reactionsById[r.message_id]||{};
+      (byEmoji[r.emoji]=byEmoji[r.emoji]||[]).push(r.user_name);
+    });
+  }
+  var remoteMsgs=rows.map(function(r){return {id:r.id,sender:r.sender,text:r.text,ts:Date.parse(r.created_at),reactions:reactionsById[r.id]||{}};});
+  // Keep messages this device sent that the database hasn't confirmed yet.
   var local=tcMessages[chId]||[];
   var remoteIds=remoteMsgs.map(function(m){return m.id;});
-  var localOnly=local.filter(function(m){return remoteIds.indexOf(m.id)<0;});
+  var localOnly=local.filter(function(m){return m.pending&&remoteIds.indexOf(m.id)<0;});
   var merged=remoteMsgs.concat(localOnly).sort(function(a,b){return a.ts-b.ts;});
   tcMessages[chId]=merged;
   window.tcMessages=tcMessages;
@@ -1771,34 +1515,46 @@ async function tcFetchChannel(chId){
     tcRenderMessages();
   }
   tcRenderTabs();
+  if(typeof hubUpdateChatBadge==='function')hubUpdateChatBadge();
 }
 
-async function tcFetchPresence(){
-  var val=await tcFetch('presence');
-  tcOnline=val?Object.values(val).filter(function(u){return u.lastSeen>Date.now()-20000;}):[]; 
+function tcRenderOnline(){
   var el=document.getElementById('tc-online-count');
   if(el)el.textContent=tcOnline.length+(tcOnline.length===1?' Team Member Online':' Team Members Online');
 }
 
-async function tcSetPresence(){
-  await tcPut('presence/'+encodeURIComponent(tcUser),{name:tcUser,lastSeen:Date.now()});
-}
-
 function tcStartPolling(){
-  if(tcPollTimer)return;
-  tcPollTimer=setInterval(async function(){
-    for(var i=0;i<TC_CHANNELS.length;i++)await tcFetchChannel(TC_CHANNELS[i].id);
-    await tcFetchPresence();
-    await tcFetchTyping();
-    hubUpdateChatBadge();
-  },3000);
-  tcOnlineInterval=setInterval(tcSetPresence,10000);
+  if(tcDbChannel||!tcUser)return;
+  tcDbChannel=HubDB.client.channel('hub-chat-db')
+    .on('postgres_changes',{event:'INSERT',schema:'public',table:'hub_messages'},function(p){if(p.new&&p.new.channel)tcQueueFetch(p.new.channel);})
+    .on('postgres_changes',{event:'*',schema:'public',table:'hub_message_reactions'},function(){tcQueueFetch(tcChannel);})
+    .subscribe();
+  var key=(window.authUser&&window.authUser.uid)||tcUser;
+  tcPresenceChannel=HubDB.client.channel('hub-chat-presence',{config:{presence:{key:key}}})
+    .on('presence',{event:'sync'},function(){
+      var st=tcPresenceChannel?tcPresenceChannel.presenceState():{};
+      tcOnline=Object.keys(st).map(function(k){return {name:((st[k]||[])[0]||{}).name||''};});
+      tcRenderOnline();
+    })
+    .on('broadcast',{event:'typing'},function(msg){
+      var p=msg.payload||{};
+      if(!p.name||p.name===tcUser)return;
+      if(p.typing)tcTypingUsers[p.name]=Date.now();else delete tcTypingUsers[p.name];
+      tcRenderTyping();
+    })
+    .subscribe(function(status){
+      if(status==='SUBSCRIBED'&&tcPresenceChannel)tcPresenceChannel.track({name:tcUser});
+    });
+  // Typing dots fade on their own; a slow full refresh covers a dropped live connection.
+  tcPollTimer=setInterval(function(){tcRenderTyping();hubUpdateChatBadge();},2000);
+  tcOnlineInterval=setInterval(function(){tcFetchChannel(tcChannel);},60000);
 }
 
 function tcStopPolling(){
   if(tcPollTimer){clearInterval(tcPollTimer);tcPollTimer=null;}
   if(tcOnlineInterval){clearInterval(tcOnlineInterval);tcOnlineInterval=null;}
-  tcDelete('presence/'+encodeURIComponent(tcUser));
+  if(tcDbChannel){try{HubDB.client.removeChannel(tcDbChannel);}catch(e){}tcDbChannel=null;}
+  if(tcPresenceChannel){try{tcPresenceChannel.untrack();}catch(e){}try{HubDB.client.removeChannel(tcPresenceChannel);}catch(e){}tcPresenceChannel=null;}
 }
 
 function tcShowNotif(text,chId){
@@ -2090,11 +1846,14 @@ window._tcReact=async function(msgId,emoji){
     tcMessages[tcChannel]=msgs;
     tcRenderMessages();
   }
-  // Save to Firebase in background
-  var current=await tcFetch('channels/'+tcChannel+'/messages/'+msgId+'/reactions/'+encodeURIComponent(emoji));
-  var fbUsers=current||[];
-  var updated=fbUsers.indexOf(tcUser)>=0?fbUsers.filter(function(u){return u!==tcUser;}):[...fbUsers,tcUser];
-  tcPut('channels/'+tcChannel+'/messages/'+msgId+'/reactions/'+encodeURIComponent(emoji),updated);
+  // Save: one row per person per emoji, so two people reacting at once can't undo each other.
+  var me=(window.authUser&&window.authUser.uid)||null;
+  var mine=msgIdx>=0&&((tcMessages[tcChannel][msgIdx].reactions||{})[emoji]||[]).indexOf(tcUser)>=0;
+  var res=mine
+    ?await HubDB.client.from('hub_message_reactions').insert({message_id:msgId,emoji:emoji,user_name:tcUser})
+    :await HubDB.client.from('hub_message_reactions').delete().match({message_id:msgId,emoji:emoji,user_id:me});
+  if(res.error&&!/duplicate/i.test(res.error.message||''))console.warn('Hero Hub: reaction not saved',res.error.message);
+  tcQueueFetch(tcChannel);
 };
 
 var TC_EMOJI_FULL=["😀", "😂", "😊", "😍", "🥰", "😎", "🤔", "😅", "😭", "😤", "👍", "👎", "❤️", "🔥", "✅", "👀", "💪", "🙌", "🎉", "💯", "😮", "😴", "🤝", "👋", "✋", "🫡", "◇", "📱", "□", "🕐", "🪟", "🧹", "💧", "☀️", "🌧️", "📦", "🔧", "⚠️", "❗", "✔️"];
@@ -2146,35 +1905,24 @@ document.addEventListener('click',function(e){
 var tcTypingTimer=null;
 var tcTypingUsers={};
 
-async function tcSetTyping(isTyping){
-  if(!tcUser)return;
-  try{
-    if(isTyping){
-      await fetch('https://window-hero-chat-default-rtdb.firebaseio.com/typing/'+tcChannel+'/'+encodeURIComponent(tcUser)+'.json?auth=AIzaSyCzQOYyM_zOAM-w8nVDgrkYt5ZbZ-7PrZU',{
-        method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:tcUser,ts:Date.now()})
-      });
-    } else {
-      await fetch('https://window-hero-chat-default-rtdb.firebaseio.com/typing/'+tcChannel+'/'+encodeURIComponent(tcUser)+'.json?auth=AIzaSyCzQOYyM_zOAM-w8nVDgrkYt5ZbZ-7PrZU',{method:'DELETE'});
-    }
-  }catch(e){}
+function tcSetTyping(isTyping){
+  if(!tcUser||!tcPresenceChannel)return;
+  try{tcPresenceChannel.send({type:'broadcast',event:'typing',payload:{name:tcUser,typing:!!isTyping}});}catch(e){}
 }
 
-async function tcFetchTyping(){
-  try{
-    var r=await fetch('https://window-hero-chat-default-rtdb.firebaseio.com/typing/'+tcChannel+'.json?auth=AIzaSyCzQOYyM_zOAM-w8nVDgrkYt5ZbZ-7PrZU');
-    var val=await r.json();
-    var cutoff=Date.now()-5000;
-    var typers=val?Object.values(val).filter(function(u){return u.ts>cutoff&&u.name!==tcUser;}).map(function(u){return u.name;}):[];
-    var bar=document.getElementById('tc-typing-bar');
-    var txt=document.getElementById('tc-typing-text');
-    if(typers.length&&bar&&txt){
-      txt.textContent=typers.join(', ')+(typers.length===1?' is':' are')+' typing';
-      bar.style.display='block';
-    } else if(bar){
-      bar.style.display='none';
-    }
-  }catch(e){}
+function tcRenderTyping(){
+  var cutoff=Date.now()-5000;
+  var typers=Object.keys(tcTypingUsers).filter(function(n){return tcTypingUsers[n]>cutoff;});
+  var bar=document.getElementById('tc-typing-bar');
+  var txt=document.getElementById('tc-typing-text');
+  if(typers.length&&bar&&txt){
+    txt.textContent=typers.join(', ')+(typers.length===1?' is':' are')+' typing';
+    bar.style.display='block';
+  } else if(bar){
+    bar.style.display='none';
+  }
 }
+function tcFetchTyping(){tcRenderTyping();}
 
 window.tcSend=async function(){
   var inp=document.getElementById('tc-input');
@@ -2187,7 +1935,7 @@ window.tcSend=async function(){
   var btn=document.getElementById('tc-send-btn');
   if(btn){btn.style.background='var(--border)';btn.querySelectorAll('path').forEach(function(p){p.setAttribute('stroke','var(--grey)');});}
   var msgId=Date.now()+'-'+Math.random().toString(36).slice(2);
-  var msg={id:msgId,sender:tcUser,text:text,ts:Date.now(),reactions:{}};
+  var msg={id:msgId,sender:tcUser,text:text,ts:Date.now(),reactions:{},pending:true};
   // Add to local state immediately so it shows up right away
   if(!tcMessages[tcChannel])tcMessages[tcChannel]=[];
   tcMessages[tcChannel].push(msg);
@@ -2198,9 +1946,17 @@ window.tcSend=async function(){
   if(box&&box.style.display==='none')box.style.display='block';
   if(inp&&inp.style.display==='none'){inp.style.display='-webkit-flex';inp.style.display='flex';}
   tcRenderMessages();
-  // Save to Firebase and trigger push notifications
-  tcPut('channels/'+tcChannel+'/messages/'+msgId,msg);
-  whSendPushNotif(tcUser,text,tcChannel);
+  var sentTo=tcChannel;
+  var res=await HubDB.client.from('hub_messages').insert({id:msgId,channel:sentTo,text:text.slice(0,4000)});
+  if(res.error){
+    tcMessages[sentTo]=(tcMessages[sentTo]||[]).filter(function(m){return m.id!==msgId;});
+    tcRenderMessages();
+    inp=document.getElementById('tc-input');
+    if(inp&&!inp.value)inp.value=text;
+    tcShowNotif('Message not sent: '+(res.error.message||'check your connection')+'. It is back in the box to try again.',sentTo);
+    return;
+  }
+  tcQueueFetch(sentTo);
 };
 
 window.tcKeyDown=function(e){
@@ -2282,23 +2038,9 @@ function tcRenderSettings(){
   }
 }
 
+// Your chat name is your Hero Hub name; an admin can change it in the Admin Panel.
 window.tcChangeName=function(){
-  try{localStorage.removeItem('wh-chat-user');}catch(e){}
-  tcUser='';
-  tcChannel='general';
-  tcStopPolling();
-  // hide settings panel, show messages+input
-  var sp=document.getElementById('tc-settings-panel');
-  if(sp)sp.style.display='none';
-  var msgs=document.getElementById('tc-messages');
-  if(msgs)msgs.style.display='block';
-  var inp=document.getElementById('tc-inputbar');
-  if(inp){inp.style.display='-webkit-box';inp.style.display='-webkit-flex';inp.style.display='flex';}
-  var login=document.getElementById('tc-login');
-  if(login)login.style.display='flex';
-  var btn=document.getElementById('tc-join-btn');
-  if(btn){btn.textContent='Join Chat';btn.disabled=false;}
-  tcBuildLogin();
+  alert('Your chat name comes from your Hero Hub login'+(tcUser?' ('+tcUser+')':'')+'. An admin can change it in the Admin Panel.');
 };
 
 function tcBuildLogin(){
@@ -2332,18 +2074,16 @@ window._tcChipSel=function(n){
 window._tcSelectedChip='';
 
 window.tcJoin=async function(){
-  var sel=window._tcSelectedChip;
-  var name=sel==='__custom__'?(document.getElementById('tc-custom-input')||{value:''}).value.trim():sel;
+  var name=(window.authUser&&window.authUser.username)||'';
   if(!name)return;
   var btn=document.getElementById('tc-join-btn');
   if(btn){btn.textContent='Connecting...';btn.disabled=true;}
   tcUser=name;
   try{localStorage.setItem('wh-chat-user',name);}catch(e){}
-  TC_CHANNELS.forEach(function(ch){tcLastSeen[ch.id]=Date.now();tcMessages[ch.id]=[];});
-  await tcSetPresence();
+  try{TC_NAMES=(await HubDB.staff()).filter(function(x){return x.active;}).map(function(x){return x.display_name;});}catch(e){}
+  TC_CHANNELS.forEach(function(ch){if(!tcLastSeen[ch.id])tcLastSeen[ch.id]=Date.now();if(!tcMessages[ch.id])tcMessages[ch.id]=[];});
   tcStartPolling();
-  for(var i=0;i<TC_CHANNELS.length;i++)await tcFetchChannel(TC_CHANNELS[i].id);
-  await tcFetchPresence();
+  await Promise.all(TC_CHANNELS.filter(function(ch){return !ch.isSettings;}).map(function(ch){return tcFetchChannel(ch.id);}));
   var login=document.getElementById('tc-login');
   if(login)login.style.display='none';
   var av=document.getElementById('tc-my-avatar');
@@ -2362,11 +2102,8 @@ window.goTo=function(id){
     var tcEl=document.getElementById('teamchat');
     tcEl.style.display='flex';
     tcEl.style.height=window.innerHeight+'px';
-    if(!tcUser){
-      var saved='';try{saved=localStorage.getItem('wh-chat-user')||'';}catch(e){}
-      if(saved){window._tcSelectedChip=saved;tcJoin();}
-      else tcBuildLogin();
-    } else {tcRenderTabs();tcRenderMessages();}
+    if(!tcUser||!tcDbChannel){tcJoin();}
+    else {tcRenderTabs();tcRenderMessages();}
   } else {
     tcStopPolling();
   }
@@ -2632,7 +2369,9 @@ async function employeeDashboardLoad(){
     var g=document.getElementById('ed-greeting');
     if(g)g.textContent='Good '+(new Date().getHours()<12?'morning':new Date().getHours()<17?'afternoon':'evening')+', '+name;
 
-    var inv=(typeof assetBuildInventory==='function')?assetBuildInventory():[];
+    // The asset log normally loads when the Assets screen opens; the dashboard needs it too.
+    if(!assetLatestData||!Object.keys(assetLatestData).length){try{assetLatestData=await hh51FetchJsonCached('assetLog','hub_asset_events',30000);}catch(e){}}
+    var inv=(typeof assetBuildInventory==='function')?Object.values(assetBuildInventory()):[];
     var mine=inv.filter(function(i){return norm(i.employee)===norm(name)&&i.status==='Checked Out';}).length;
     var checkedOut=inv.filter(function(i){return i.status==='Checked Out';}).length;
     var needsRepair=inv.filter(function(i){return i.status==='Needs Repair';}).length;
@@ -2649,7 +2388,7 @@ async function employeeDashboardLoad(){
 
     var inspections=[];
     try{
-      var d=await hh51FetchJsonCached('inspections',assetDbBase()+'/truck-inspections.json',30000)||{};
+      var d=await hh51FetchJsonCached('inspections','hub_truck_inspections',30000)||{};
       inspections=Object.values(d);
     }catch(e){}
 
@@ -2739,7 +2478,7 @@ async function employeeDashboardLoad(){
     var recent=[];
     ann.slice(0,5).forEach(function(a){recent.push({ts:a.ts||0,title:'Announcement posted',meta:(a.title||'Untitled')+' · '+(a.author||'')});});
     try{
-      var ad=await hh51FetchJsonCached('assetLog',assetDbBase()+'/asset-log.json',30000)||{};
+      var ad=await hh51FetchJsonCached('assetLog','hub_asset_events',30000)||{};
       Object.values(ad).slice(-20).forEach(function(x){recent.push({ts:x.ts||0,title:(x.type||'Asset Update'),meta:(x.tag||x.asset||'Asset')+(x.employee?' · '+x.employee:'')});});
     }catch(e){}
     inspections.slice(0,10).forEach(function(x){recent.push({ts:x.ts||0,title:'Truck Inspection',meta:(x.truck||'Truck')+' · '+(x.employee||'')});});
@@ -2762,7 +2501,6 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(employeeDashb
 
 
 // Truck Inspection Module
-function truckUrl(path){return assetDbBase()+'/'+path+'.json';}
 function truckSetStatus(txt,state){var el=document.getElementById('truck-sync-status');if(!el)return;var color=state==='error'?'var(--red)':state==='saving'?'var(--amber)':'var(--green)';el.innerHTML='<span class="hub-status-dot" style="background:'+color+';box-shadow:0 0 6px '+color+'"></span><span>'+assetHtml(txt)+'</span>';}
 function truckInit(){
   var emp=document.getElementById('ti-employee'); if(emp&&!emp.value)emp.value=assetCurrentUserName();
@@ -2780,12 +2518,12 @@ async function truckSubmitInspection(){
   var id=Date.now()+'-'+Math.random().toString(36).slice(2);
   var payload={id:id,employee:employee,truck:truck,date:date,odometer:odo,checks:checks,notes:notes,status:notes?'Needs Review':'Complete',ts:Date.now(),createdBy:assetCurrentUserName()};
   truckSetStatus('Saving inspection...','saving');
-  try{await fetch(truckUrl('truck-inspections/'+id),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});document.querySelectorAll('.ti-check').forEach(function(c){c.checked=false;});document.getElementById('ti-notes').value='';document.getElementById('ti-odo').value='';pwShowToast('✓ Inspection submitted','green');truckSetStatus('Inspection saved','ok');truckLoadInspections();}
+  try{await HubDB.put('hub_truck_inspections',id,payload);hh51DashCache.inspectionsTs=0;document.querySelectorAll('.ti-check').forEach(function(c){c.checked=false;});document.getElementById('ti-notes').value='';document.getElementById('ti-odo').value='';pwShowToast('✓ Inspection submitted','green');truckSetStatus('Inspection saved','ok');truckLoadInspections();}
   catch(e){truckSetStatus('Inspection save failed','error');alert('Could not save inspection: '+e.message);}
 }
 async function truckLoadInspections(){
   var el=document.getElementById('truck-inspection-list'); if(!el)return; el.innerHTML='Loading…';
-  try{var r=await fetch(truckUrl('truck-inspections'));var data=await r.json()||{};var rows=Object.values(data).sort(function(a,b){return (b.ts||0)-(a.ts||0);}).slice(0,20);el.innerHTML=rows.length?rows.map(function(x){return '<div class="admin-mini-row"><strong>'+assetHtml(x.truck)+' · '+assetHtml(x.date)+'</strong><span>'+assetHtml(x.employee||'')+' · '+(x.checks||[]).length+'/7 checked'+(x.notes?' · '+assetHtml(x.notes):'')+'</span></div>';}).join(''):'<div class="empty-state" style="padding:16px">No inspections yet.</div>';truckSetStatus('Inspection log loaded','ok');}
+  try{var data=await HubDB.getMap('hub_truck_inspections');var rows=Object.values(data).sort(function(a,b){return (b.ts||0)-(a.ts||0);}).slice(0,20);el.innerHTML=rows.length?rows.map(function(x){return '<div class="admin-mini-row"><strong>'+assetHtml(x.truck)+' · '+assetHtml(x.date)+'</strong><span>'+assetHtml(x.employee||'')+' · '+(x.checks||[]).length+'/7 checked'+(x.notes?' · '+assetHtml(x.notes):'')+'</span></div>';}).join(''):'<div class="empty-state" style="padding:16px">No inspections yet.</div>';truckSetStatus('Inspection log loaded','ok');}
   catch(e){el.innerHTML='<div style="color:var(--red)">Could not load inspections.</div>';truckSetStatus('Inspection log disconnected','error');}
 }
 
@@ -3026,7 +2764,7 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(faceIdKillPer
     var card=document.getElementById('ops-weather-card'); if(!card)return;
     if(!payload){
       card.dataset.status='offline';
-      wh541SetText('ow-summary','Weather unavailable');wh541SetText('ow-status','Offline');wh541SetText('ow-updated','Check connection or weather service');
+      wh541SetText('ow-summary','Weather unavailable');wh541SetText('ow-status',navigator.onLine===false?'Offline':'Unavailable');wh541SetText('ow-updated',navigator.onLine===false?'You\u2019re offline. Weather returns when you reconnect.':'The weather service didn\u2019t answer. Tap Update to try again.');
       HH541_LAST_EXPLANATIONS={source:wh541MetricHtml('Weather source','Offline','Hero Hub could not reach the weather service and no cached weather was available.','Source attempted: Open-Meteo forecast API.')};
       return;
     }
@@ -3307,21 +3045,21 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(faceIdKillPer
 
 // HERO HUB 5.7.2 - EMPLOYEE PROFILES
 (function(){
-  var EMP_PATH='employee-profiles';
   var seed=[];
   window.empProfileData=[];
   function esc(s){return String(s||'').replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
-  function isAdmin(){try{var u=(typeof hh50GetUser==='function'?hh50GetUser():null)||window.currentUser||window.authUser||(typeof authUser!=='undefined'?authUser:null);return !!(u&&String(u.role||'').toLowerCase()==='admin');}catch(e){return false;}}
-  function dbBase(){var cfg=window.WH_CONFIG||{};return String(cfg.realtimeDatabaseUrl||'https://window-hero-chat-default-rtdb.firebaseio.com').replace(/\/$/,'');}
-  function dbKey(){var cfg=window.WH_CONFIG||{};return cfg.realtimeDatabaseApiKey||'AIzaSyCzQOYyM_zOAM-w8nVDgrkYt5ZbZ-7PrZU';}
-  function url(path){return dbBase()+'/'+path.replace(/^\//,'')+'.json?auth='+encodeURIComponent(dbKey());}
+  // Admins and managers add and edit profiles (the database enforces it). Emergency contacts live in a separate table
+  // that only managers and the employee themselves can read.
+  function isAdmin(){try{var u=(typeof hh50GetUser==='function'?hh50GetUser():null)||window.authUser;var r=String((u&&u.role)||'').toLowerCase();return r==='admin'||r==='manager';}catch(e){return false;}}
+  var PRIVATE_FIELDS=['emergencyName','emergencyPhone'];
   function setSync(txt,cls){var l=document.getElementById('emp-profile-sync-label'),d=document.getElementById('emp-profile-sync-dot');if(l)l.textContent=txt;if(d){d.className='sync-dot '+(cls||'loading');}}
   function initials(n){return String(n||'?').trim().split(/\s+/).slice(0,2).map(function(x){return x[0]||'';}).join('').toUpperCase()||'?';}
   function saveLocal(rows){try{localStorage.setItem('wh-employee-profiles',JSON.stringify(rows||[]));}catch(e){}}
   function loadLocal(){try{return JSON.parse(localStorage.getItem('wh-employee-profiles')||'[]')||[];}catch(e){return [];}}
   window.empProfileLoad=async function(){
     var local=loadLocal(); window.empProfileData=local.length?local:seed.slice(); empProfileRender();
-    try{setSync('Syncing employee profiles...','loading');var r=await fetch(url(EMP_PATH),{cache:'no-store'});var data=await r.json();var rows=data?Object.keys(data).map(function(k){var x=data[k]||{};x.id=x.id||k;return x;}):[];
+    if(!window.authUser)return;
+    try{setSync('Syncing employee profiles...','loading');var data=await HubDB.getMap('hub_profiles');var priv={};try{priv=await HubDB.getMap('hub_profile_private');}catch(e){}var rows=Object.keys(data).map(function(k){var x=data[k]||{};x.id=x.id||k;var p=priv[x.id]||{};PRIVATE_FIELDS.forEach(function(f){if(p[f])x[f]=p[f];});return x;});
       rows.sort(function(a,b){return String(a.name||'').localeCompare(String(b.name||''));});window.empProfileData=rows;saveLocal(rows);setSync('Employee profiles loaded','ok');empProfileRender();}
     catch(e){setSync('Offline profile cache loaded','error');}
   };
@@ -3338,8 +3076,8 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(faceIdKillPer
   window.empProfileOpenEditor=function(){var m=empProfilePromoteModal();if(m)m.style.display='flex';document.body.classList.add('emp-profile-modal-open');var e=document.getElementById('emp-profile-editor');if(e)e.style.display='block';['id','name','role','hire','birthday','phone','email','emergency-name','emergency-phone','notes'].forEach(function(k){var el=document.getElementById('emp-profile-'+k);if(el)el.value='';});var loc=document.getElementById('emp-profile-loc');if(loc)loc.value='Cary';var hv=document.getElementById('emp-profile-home-visibility');if(hv)hv.value='show';setTimeout(function(){var n=document.getElementById('emp-profile-name');if(n)n.focus();},50);};
   window.empProfileCloseEditor=function(){var e=document.getElementById('emp-profile-editor');if(e)e.style.display='none';var m=document.getElementById('emp-profile-editor-modal');if(m)m.style.display='none';document.body.classList.remove('emp-profile-modal-open');};
   window.empProfileEdit=function(id){var x=(window.empProfileData||[]).filter(function(r){return r.id===id;})[0];if(!x)return;empProfileOpenEditor();function v(k,val){var el=document.getElementById('emp-profile-'+k);if(el)el.value=val||'';}v('id',x.id);v('name',x.name);v('role',x.role);v('hire',x.hireDate);v('birthday',x.birthday);v('phone',x.phone);v('email',x.email);v('emergency-name',x.emergencyName);v('emergency-phone',x.emergencyPhone);v('notes',x.notes);var loc=document.getElementById('emp-profile-loc');if(loc)loc.value=x.location||'Cary';var hv=document.getElementById('emp-profile-home-visibility');if(hv)hv.value=x.homeVisibility||'show';};
-  window.empProfileSave=async function(){if(!isAdmin()){alert('Admin access required.');return;}var name=(document.getElementById('emp-profile-name')||{}).value||'';name=name.trim();if(!name){alert('Name is required.');return;}var id=(document.getElementById('emp-profile-id')||{}).value||'';id=id||name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')+'-'+Date.now();var rec={id:id,name:name,role:(document.getElementById('emp-profile-role')||{}).value||'Team Member',location:(document.getElementById('emp-profile-loc')||{}).value||'',hireDate:(document.getElementById('emp-profile-hire')||{}).value||'',birthday:(document.getElementById('emp-profile-birthday')||{}).value||'',homeVisibility:(document.getElementById('emp-profile-home-visibility')||{}).value||'show',phone:(document.getElementById('emp-profile-phone')||{}).value||'',email:(document.getElementById('emp-profile-email')||{}).value||'',emergencyName:(document.getElementById('emp-profile-emergency-name')||{}).value||'',emergencyPhone:(document.getElementById('emp-profile-emergency-phone')||{}).value||'',notes:(document.getElementById('emp-profile-notes')||{}).value||'',updatedAt:Date.now()};try{setSync('Saving profile...','loading');await fetch(url(EMP_PATH+'/'+id),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(rec)});var rows=(window.empProfileData||[]).filter(function(x){return x.id!==id;});rows.push(rec);rows.sort(function(a,b){return String(a.name||'').localeCompare(String(b.name||''));});window.empProfileData=rows;saveLocal(rows);setSync('Profile saved','ok');empProfileCloseEditor();empProfileRender();}catch(e){alert('Could not save profile: '+e.message);setSync('Profile save failed','error');}};
-  window.empProfileDelete=async function(id){if(!isAdmin()){alert('Admin access required.');return;}if(!confirm('Delete this employee profile?'))return;try{setSync('Deleting profile...','loading');await fetch(url(EMP_PATH+'/'+id),{method:'DELETE'});window.empProfileData=(window.empProfileData||[]).filter(function(x){return x.id!==id;});saveLocal(window.empProfileData);setSync('Profile deleted','ok');empProfileRender();}catch(e){alert('Could not delete profile: '+e.message);setSync('Profile delete failed','error');}};
+  window.empProfileSave=async function(){if(!isAdmin()){alert('Only admins and managers can edit profiles.');return;}var name=(document.getElementById('emp-profile-name')||{}).value||'';name=name.trim();if(!name){alert('Name is required.');return;}var id=(document.getElementById('emp-profile-id')||{}).value||'';id=id||name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')+'-'+Date.now();var rec={id:id,name:name,role:(document.getElementById('emp-profile-role')||{}).value||'Team Member',location:(document.getElementById('emp-profile-loc')||{}).value||'',hireDate:(document.getElementById('emp-profile-hire')||{}).value||'',birthday:(document.getElementById('emp-profile-birthday')||{}).value||'',homeVisibility:(document.getElementById('emp-profile-home-visibility')||{}).value||'show',phone:(document.getElementById('emp-profile-phone')||{}).value||'',email:(document.getElementById('emp-profile-email')||{}).value||'',emergencyName:(document.getElementById('emp-profile-emergency-name')||{}).value||'',emergencyPhone:(document.getElementById('emp-profile-emergency-phone')||{}).value||'',notes:(document.getElementById('emp-profile-notes')||{}).value||'',updatedAt:Date.now()};try{setSync('Saving profile...','loading');var pub=Object.assign({},rec);var pr={id:id};PRIVATE_FIELDS.forEach(function(f){pr[f]=pub[f]||'';delete pub[f];});await HubDB.put('hub_profiles',id,pub);await HubDB.put('hub_profile_private',id,pr);var rows=(window.empProfileData||[]).filter(function(x){return x.id!==id;});rows.push(rec);rows.sort(function(a,b){return String(a.name||'').localeCompare(String(b.name||''));});window.empProfileData=rows;saveLocal(rows);setSync('Profile saved','ok');empProfileCloseEditor();empProfileRender();}catch(e){alert('Could not save profile: '+e.message);setSync('Profile save failed','error');}};
+  window.empProfileDelete=async function(id){if(!isAdmin()){alert('Only admins and managers can delete profiles.');return;}if(!confirm('Delete this employee profile?'))return;try{setSync('Deleting profile...','loading');await HubDB.remove('hub_profile_private',id);await HubDB.remove('hub_profiles',id);window.empProfileData=(window.empProfileData||[]).filter(function(x){return x.id!==id;});saveLocal(window.empProfileData);setSync('Profile deleted','ok');empProfileRender();}catch(e){alert('Could not delete profile: '+e.message);setSync('Profile delete failed','error');}};
   document.addEventListener('DOMContentLoaded',function(){setTimeout(function(){if(document.getElementById('profiles'))empProfileLoad();},900);});
 document.addEventListener('keydown',function empProfileEscapeClose(ev){if(ev.key==='Escape'){var m=document.getElementById('emp-profile-editor-modal');if(m&&m.style.display!=='none'&&typeof empProfileCloseEditor==='function')empProfileCloseEditor();}});
   var hook=setInterval(function(){if(typeof window.goTo==='function'&&!window.goTo.__hh570Profiles){var prior=window.goTo;window.goTo=function(id){var res=prior.apply(this,arguments);if(id==='profiles')setTimeout(function(){empProfileLoad();empProfileRender();},80);return res;};window.goTo.__hh570Profiles=true;clearInterval(hook);}},100);
@@ -3357,15 +3095,6 @@ document.addEventListener('keydown',function empProfileEscapeClose(ev){if(ev.key
   function recoverUser(){
     var u = null;
     try { if(typeof hh50GetUser === 'function') u = hh50GetUser(); } catch(e) {}
-    try {
-      if(!u && typeof hh576RecoverStoredUser === 'function') u = hh576RecoverStoredUser();
-    } catch(e) {}
-    try {
-      if(!u){
-        var name = localStorage.getItem('username') || localStorage.getItem('wh-chat-user') || sessionStorage.getItem('username') || sessionStorage.getItem('wh-chat-user') || '';
-        if(name) u = { username: name, role: String(name).toLowerCase()==='tim' ? 'admin' : 'field' };
-      }
-    } catch(e) {}
     u = normalizeNameRole(u);
     if(u && (u.username || u.name)){
       try { if(typeof hh50PersistUser === 'function') u = hh50PersistUser(u); } catch(e) {}
@@ -3443,8 +3172,9 @@ document.addEventListener('keydown',function empProfileEscapeClose(ev){if(ev.key
       }
     }catch(e){ console.log('Face ID setup error:',e); }
   };
+  // Face ID sign-in was a Firebase-era feature; iPhones fill the saved password with Face ID instead.
   window.faceIdMaybeShowSetup=function(){
-    if(!isAuthed()) return;
+    return;
     if(!(window.PublicKeyCredential && navigator.credentials && navigator.credentials.create)) return;
     try{ if(localStorage.getItem('wh-biometric-user')) return; }catch(e){}
     try{ if(localStorage.getItem('wh-faceid-prompt-done-'+BUILD+'-'+safeName())==='1') return; }catch(e){}
@@ -3479,7 +3209,7 @@ document.addEventListener('keydown',function empProfileEscapeClose(ev){if(ev.key
   function schedulePrompts(){
     if(!isAuthed()) return;
     setTimeout(function(){ try{window.faceIdMaybeShowSetup();}catch(e){} },900);
-    setTimeout(function(){ try{window.hh5710MaybeShowLocationPrompt();}catch(e){} },2400);
+    // Location is asked for from the weather card's settings (⚙), not as a pop-up that blocks the dashboard.
   }
   var priorRefresh=window.hh576PwaSafariParityRefresh;
   window.hh576PwaSafariParityRefresh=function(reason){ if(priorRefresh) priorRefresh(reason); schedulePrompts(); };
@@ -3491,14 +3221,13 @@ document.addEventListener('keydown',function empProfileEscapeClose(ev){if(ev.key
 
 // Hero Hub v18 - Hero Recognition
 var hhV18RecognitionCache=null;
-function hhV18DbBase(){var cfg=window.WH_CONFIG||{};return String(cfg.realtimeDatabaseUrl||'https://window-hero-chat-default-rtdb.firebaseio.com').replace(/\/$/,'');}
-function hhV18Url(path){return hhV18DbBase()+'/'+path+'.json';}
 function hhV18Html(s){return String(s||'').replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 async function hhV18LoadRecognition(force){
   var el=document.getElementById('hh-rec-list'); if(!el)return;
   if(!force&&hhV18RecognitionCache){hhV18RenderRecognition(hhV18RecognitionCache);return;}
   el.innerHTML='<div class="empty-state">Loading recognition...</div>';
-  try{var r=await fetch(hhV18Url('hero-recognition'));var val=await r.json();hhV18RecognitionCache=val||{};hhV18RenderRecognition(hhV18RecognitionCache);}catch(e){el.innerHTML='<div class="empty-state">Recognition feed unavailable.</div>';}
+  if(!window.authUser)return;
+  try{hhV18RecognitionCache=await HubDB.getMap('hub_recognition');hhV18RenderRecognition(hhV18RecognitionCache);}catch(e){el.innerHTML='<div class="empty-state">Recognition feed unavailable.</div>';}
 }
 function hhV18RenderRecognition(data){
   var el=document.getElementById('hh-rec-list'); if(!el)return;
@@ -3512,7 +3241,7 @@ async function hhV18SaveRecognition(){
   if(!to||!reason){alert('Please enter a teammate and recognition note.');return;}
   var id=Date.now()+'-'+Math.random().toString(36).slice(2);
   var payload={id:id,to:to,reason:reason,from:assetCurrentUserName?assetCurrentUserName():'',date:assetToday?assetToday():new Date().toISOString().slice(0,10),ts:Date.now()};
-  await fetch(hhV18Url('hero-recognition/'+id),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+  try{await HubDB.put('hub_recognition',id,payload);}catch(e){alert('Couldn\u2019t post the shout out: '+e.message);return;}
   document.getElementById('hh-rec-to').value='';document.getElementById('hh-rec-reason').value='';
   hhV18RecognitionCache=null;hhV18LoadRecognition(true);pwShowToast('✓ Shout out posted','green');
 }
@@ -4018,3 +3747,11 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(function(){hh
     window.employeeDashboardLoad=function(){var r=old.apply(this,arguments);setTimeout(init,350);setTimeout(init,1000);return r;};
   }
 })();
+
+// Called by auth.js once someone has signed in: start the parts of the hub that load shared data.
+window.hhAfterSignIn = function(){
+  try{ if(typeof annEnsureLive==='function') annEnsureLive(); }catch(e){}
+  try{ if(typeof window.hhStartTimeOff==='function') window.hhStartTimeOff(); }catch(e){}
+  try{ if(typeof window.empProfileLoad==='function') window.empProfileLoad(); }catch(e){}
+  try{ if(typeof hhV18LoadRecognition==='function') hhV18LoadRecognition(true); }catch(e){}
+};

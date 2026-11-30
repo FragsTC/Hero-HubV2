@@ -64,19 +64,18 @@ window.addEventListener('load',function(){
 var lbPeriod='week';
 var CATEGORIES={jobs:{label:'Jobs',emoji:'🪟'},revenue:{label:'Revenue',emoji:'💰'},star5:{label:'5★ Reviews',emoji:'⭐'},'5star':{label:'5★ Reviews',emoji:'⭐'},upsells:{label:'Upsells',emoji:'📈'}};
 
-function lbCanManage(){return !!(window.authUser&&String(authUser.role||'').toLowerCase()==='admin');}
+function lbCanManage(){var r=String((window.authUser&&authUser.role)||'').toLowerCase();return r==='admin'||r==='manager';}
 function lbEscape(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function lbMoney(v){var n=Number(v)||0;return '$'+n.toLocaleString();}
 function lbEntryLabel(e){var cat=CATEGORIES[e.category]||{emoji:'📊',label:e.category||'Entry'};var value=e.category==='revenue'?lbMoney(e.value):Number(e.value||0).toLocaleString();return cat.emoji+' '+value+' '+cat.label;}
 function lbAttrArg(v){return JSON.stringify(String(v==null?'':v)).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
 async function lbDeleteEntry(id, label){
-  if(!lbCanManage()){alert('Only admins can remove leaderboard entries.');return;}
+  if(!lbCanManage()){alert('Only admins and managers can remove leaderboard entries.');return;}
   if(!id)return;
   var ok=confirm('Remove this leaderboard entry?\n\n'+(label||'This cannot be undone.'));
   if(!ok)return;
   try{
-    var r=await fetch('https://window-hero-chat-default-rtdb.firebaseio.com/leaderboard/'+encodeURIComponent(id)+'.json?auth=AIzaSyCzQOYyM_zOAM-w8nVDgrkYt5ZbZ-7PrZU',{method:'DELETE'});
-    if(!r.ok)throw new Error('Delete failed');
+    await HubDB.remove('hub_leaderboard',id);
     if(typeof pwShowToast==='function')pwShowToast('✓ Leaderboard entry removed','green');
     lbRender();
   }catch(e){
@@ -97,8 +96,15 @@ function lbTab(period){
 function lbAddEntry(){
   var form=document.getElementById('lb-log-form');
   if(form)form.style.display=form.style.display==='none'?'block':'none';
-  // Pre-fill logged-in user
-  if(authUser){var sel=document.getElementById('lb-emp');if(sel)sel.value=authUser.username;}
+  // The names are everyone on the staff list; pre-select whoever is signed in.
+  var sel=document.getElementById('lb-emp');
+  if(sel&&window.HubDB){
+    HubDB.staff().then(function(rows){
+      var names=rows.filter(function(x){return x.active;}).map(function(x){return x.display_name;});
+      sel.innerHTML='<option value="">Select...</option>'+names.map(function(n){return '<option>'+lbEscape(n)+'</option>';}).join('');
+      if(authUser&&names.indexOf(authUser.username)>=0)sel.value=authUser.username;
+    }).catch(function(){});
+  }
   var d=document.getElementById('lb-date');
   if(d&&!d.value)d.value=new Date().toISOString().split('T')[0];
 }
@@ -110,10 +116,8 @@ async function lbSave(){
   var date=document.getElementById('lb-date').value||new Date().toISOString().split('T')[0];
   if(!emp||!cat||isNaN(val)||val<=0){alert('Please fill in all fields.');return;}
   var id=Date.now()+'-'+Math.random().toString(36).slice(2);
-  await fetch('https://window-hero-chat-default-rtdb.firebaseio.com/leaderboard/'+id+'.json?auth=AIzaSyCzQOYyM_zOAM-w8nVDgrkYt5ZbZ-7PrZU',{
-    method:'PUT',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({id:id,employee:emp,category:cat,value:val,date:date,ts:Date.now()})
-  });
+  try{await HubDB.put('hub_leaderboard',id,{id:id,employee:emp,category:cat,value:val,date:date,ts:Date.now()});}
+  catch(e){alert('Couldn\u2019t save the entry: '+e.message);return;}
   document.getElementById('lb-log-form').style.display='none';
   ['lb-emp','lb-value'].forEach(function(i){document.getElementById(i).value='';});
   lbRender();
@@ -125,9 +129,8 @@ async function lbRender(){
   if(!board)return;
   board.innerHTML='<div style="text-align:center;color:var(--text2);padding:20px;font-size:13px">Loading...</div>';
   try{
-    var r=await fetch('https://window-hero-chat-default-rtdb.firebaseio.com/leaderboard.json?auth=AIzaSyCzQOYyM_zOAM-w8nVDgrkYt5ZbZ-7PrZU');
-    var data=await r.json();
-    if(!data){board.innerHTML='<div style="text-align:center;color:var(--text2);padding:20px;font-size:13px">No entries yet. Tap + Log to add.</div>';return;}
+    var data=await HubDB.getMap('hub_leaderboard');
+    if(!Object.keys(data).length){board.innerHTML='<div style="text-align:center;color:var(--text2);padding:20px;font-size:13px">No entries yet. Tap + Log to add.</div>';return;}
     var entries=Object.values(data);
     // Filter by period
     var now=Date.now();
@@ -192,30 +195,24 @@ async function lbRender(){
 var annLastSeen=parseInt(localStorage.getItem('wh-ann-last')||'0');
 var annLiveStarted=false;
 var annItems=[];
-var annDbApp=null;
-var annKnownUsers=['Tim','Ryan','Sammy','Troy','James','Gus','Zach','Daniel','Max'];
+var annKnownUsers=[];
+var annStopLive=null;
 
 function annHtmlEscape(v){return String(v||'').replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-function annDbUrl(path){return 'https://window-hero-chat-default-rtdb.firebaseio.com/'+path+'.json';}
 function annSetStatus(txt,ok){var el=document.getElementById('ann-sync-status');if(el){el.textContent=txt;el.style.color=ok?'var(--green)':'var(--red)';}}
 function annCurrentUser(){return (authUser&&authUser.username)||localStorage.getItem('wh-chat-user')||'Team';}
 function annUserKey(name){return String(name||'Team').replace(/[^A-Za-z0-9_-]/g,'_');}
-function annIsAdmin(){return !!(authUser&&authUser.role==='admin');}
+function annIsAdmin(){var r=(window.authUser&&authUser.role)||'';return r==='admin'||r==='manager';}
 function annIsViewing(){return !!(document.getElementById('announcements')&&document.getElementById('announcements').classList.contains('active'));}
 function annNow(){return Date.now();}
 function annIsExpired(ann){return ann.expiresTs&&ann.expiresTs<annNow();}
 function annVisibleItems(){return annItems.filter(function(a){return annIsAdmin()||!annIsExpired(a);});}
-function annGetDb(){
-  if(!(window.firebase&&firebase.database))return null;
-  if(!annDbApp){try{annDbApp=firebase.app('wh-announcements');}catch(e){annDbApp=firebase.initializeApp({apiKey:'AIzaSyCzQOYyM_zOAM-w8nVDgrkYt5ZbZ-7PrZU',authDomain:'window-hero-chat.firebaseapp.com',databaseURL:'https://window-hero-chat-default-rtdb.firebaseio.com',projectId:'window-hero-chat'},'wh-announcements');}}
-  return firebase.database(annDbApp);
-}
 function annReadMap(ann){return ann.reads||{};}
 function annAckMap(ann){return ann.acks||{};}
 function annReadNames(ann){return Object.keys(annReadMap(ann)).map(function(k){return annReadMap(ann)[k].name||k;});}
 function annAckNames(ann){return Object.keys(annAckMap(ann)).map(function(k){return annAckMap(ann)[k].name||k;});}
 function annExpectedUsers(){
-  var names=(window.DM_NAMES&&Array.isArray(window.DM_NAMES))?window.DM_NAMES.slice():annKnownUsers.slice();
+  var names=annKnownUsers.slice();
   if(authUser&&authUser.username&&names.indexOf(authUser.username)<0)names.push(authUser.username);
   return names;
 }
@@ -241,40 +238,40 @@ function annMetaBadges(ann,color,bg){
   return pieces.join(' ');
 }
 
-function annEnsureLive(){
-  if(annLiveStarted)return;
-  annLiveStarted=true;
-  annSetStatus('Connecting to live announcements...',false);
-  try{
-    var db=annGetDb();
-    if(db){
-      db.ref('announcements').limitToLast(100).on('value',function(snap){
-        var data=snap.val()||{};
-        var previousLatest=annItems.length?annItems[0].ts:0;
-        annItems=Object.values(data).sort(function(a,b){
-          if(!!b.pinned!==!!a.pinned)return b.pinned?1:-1;
-          return (b.ts||0)-(a.ts||0);
-        });
-        annRender();
-        annUpdateBadge();
-        annSetStatus('Live announcement sync active',true);
-        if(previousLatest && annItems.length && annItems[0].ts>previousLatest && !annIsViewing())annNotifyLocal(annItems[0]);
-      },function(err){annSetStatus('Live sync disconnected: '+err.message,false);annFallbackLoad();});
-    } else {
-      annFallbackLoad();
-      setInterval(annFallbackLoad,30000);
-    }
-  }catch(e){annSetStatus('Live sync disconnected: '+e.message,false);annFallbackLoad();}
+// Announcements and who has read them come from Supabase, and reload live when either changes.
+async function annLoadData(){
+  var data=await HubDB.getMap('hub_announcements',{limit:100});
+  var rx=await HubDB.client.from('hub_announcement_receipts').select('announcement_id, user_name, read_at, acked_at');
+  if(rx.error)throw rx.error;
+  (rx.data||[]).forEach(function(r){
+    var ann=data[r.announcement_id]; if(!ann)return;
+    var key=annUserKey(r.user_name);
+    ann.reads=ann.reads||{}; ann.acks=ann.acks||{};
+    if(r.read_at)ann.reads[key]={name:r.user_name,ts:Date.parse(r.read_at)};
+    if(r.acked_at)ann.acks[key]={name:r.user_name,ts:Date.parse(r.acked_at)};
+  });
+  {try{annKnownUsers=(await HubDB.staff()).filter(function(x){return x.active;}).map(function(x){return x.display_name;});}catch(e){}}
+  var previousLatest=annItems.length?annItems[0].ts:0;
+  annItems=Object.values(data).map(function(a){a.reads=a.reads||{};a.acks=a.acks||{};return a;}).sort(function(a,b){
+    if(!!b.pinned!==!!a.pinned)return b.pinned?1:-1;
+    return (b.ts||0)-(a.ts||0);
+  });
+  annRender();
+  annUpdateBadge();
+  annSetStatus('Live announcement sync active',true);
+  if(previousLatest&&annItems.length&&annItems[0].ts>previousLatest&&!annIsViewing())annNotifyLocal(annItems[0]);
 }
 
-async function annFallbackLoad(){
-  try{
-    var r=await fetch(annDbUrl('announcements'));
-    if(!r.ok)throw new Error('HTTP '+r.status);
-    var data=await r.json();
-    annItems=data?Object.values(data).sort(function(a,b){if(!!b.pinned!==!!a.pinned)return b.pinned?1:-1;return (b.ts||0)-(a.ts||0);}):[];
-    annRender();annUpdateBadge();annSetStatus('Announcement sync active (refresh mode)',true);
-  }catch(e){annSetStatus('Announcement sync disconnected',false);}
+function annEnsureLive(){
+  if(annLiveStarted||!window.authUser)return;
+  annLiveStarted=true;
+  annSetStatus('Connecting to live announcements...',false);
+  var timer=null;
+  var reload=function(){clearTimeout(timer);timer=setTimeout(function(){annLoadData().catch(function(e){annSetStatus('Announcement sync disconnected',false);});},250);};
+  var stopA=HubDB.subscribe('hub_announcements',reload);
+  var stopR=HubDB.subscribe('hub_announcement_receipts',reload);
+  annStopLive=function(){stopA();stopR();};
+  reload();
 }
 
 function annRender(){
@@ -305,16 +302,18 @@ function annRender(){
   }).join('');
 }
 
+function annSaveReceipt(id,fields){
+  var u=window.authUser; if(!u||!u.uid)return Promise.resolve();
+  var row=Object.assign({announcement_id:id,user_id:u.uid,user_name:u.username},fields);
+  return HubDB.client.from('hub_announcement_receipts').upsert(row,{onConflict:'announcement_id,user_id'}).then(function(res){if(res.error)throw res.error;});
+}
+
 function annMarkVisibleRead(){
   if(!annIsViewing()||!annItems.length)return;
-  var db=annGetDb();
-  var name=annCurrentUser(), key=annUserKey(name), ts=Date.now();
+  var key=annUserKey(annCurrentUser()), now=new Date().toISOString();
   annVisibleItems().forEach(function(ann){
-    if(!ann.id)return;
-    if(ann.reads&&ann.reads[key])return;
-    var payload={name:name,ts:ts};
-    if(db)db.ref('announcements/'+ann.id+'/reads/'+key).set(payload).catch(function(){});
-    else fetch(annDbUrl('announcements/'+ann.id+'/reads/'+key),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}).catch(function(){});
+    if(!ann.id||(ann.reads&&ann.reads[key]))return;
+    annSaveReceipt(ann.id,{read_at:now}).catch(function(){});
   });
 }
 
@@ -341,46 +340,38 @@ async function annPost(){
   if(!title||!body){alert('Please fill in title and message.');return;}
   var id=Date.now()+'-'+Math.random().toString(36).slice(2);
   var expiresTs=expiresVal?new Date(expiresVal+'T23:59:59').getTime():null;
-  var ann={id:id,title:title,body:body,priority:priority,pinned:pinned,requireAck:requireAck,expiresTs:expiresTs,author:annCurrentUser(),target:'all',ts:Date.now(),reads:{},acks:{}};
+  var ann={id:id,title:title,body:body,priority:priority,pinned:pinned,requireAck:requireAck,expiresTs:expiresTs,author:annCurrentUser(),target:'all',ts:Date.now()};
   try{
-    var db=annGetDb();
-    if(db){
-      await db.ref('announcements/'+id).set(ann);
-      await db.ref('notify-queue/'+id).set({type:'announcement',title:title,body:body,priority:priority,target:'all',createdBy:ann.author,ts:ann.ts,status:'queued',requireAck:requireAck,pinned:pinned,expiresTs:expiresTs});
-    } else {
-      await fetch(annDbUrl('announcements/'+id),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(ann)});
-      await fetch(annDbUrl('notify-queue/'+id),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'announcement',title:title,body:body,priority:priority,target:'all',createdBy:ann.author,ts:ann.ts,status:'queued',requireAck:requireAck,pinned:pinned,expiresTs:expiresTs})});
-    }
+    await HubDB.put('hub_announcements',id,ann);
     document.getElementById('ann-title').value='';
     document.getElementById('ann-body').value='';
     document.getElementById('ann-expires').value='';
     document.getElementById('ann-pinned').checked=false;
     document.getElementById('ann-ack-required').checked=false;
+    annLoadData().catch(function(){});
     if(window.pwShowToast)pwShowToast('✓ Announcement posted','green');
   }catch(e){alert('Could not post announcement: '+e.message);}
 }
 
 async function annAcknowledge(id){
-  var name=annCurrentUser(), key=annUserKey(name), payload={name:name,ts:Date.now()};
+  var now=new Date().toISOString();
   try{
-    var db=annGetDb();
-    if(db){await db.ref('announcements/'+id+'/acks/'+key).set(payload);await db.ref('announcements/'+id+'/reads/'+key).set(payload);}
-    else {await fetch(annDbUrl('announcements/'+id+'/acks/'+key),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});await fetch(annDbUrl('announcements/'+id+'/reads/'+key),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});}
+    await annSaveReceipt(id,{read_at:now,acked_at:now});
+    annLoadData().catch(function(){});
     if(window.pwShowToast)pwShowToast('✓ Acknowledged','green');
   }catch(e){alert('Could not acknowledge: '+e.message);}
 }
 
 async function annTogglePin(id){
   var ann=annItems.find(function(a){return a.id===id;}); if(!ann)return;
-  try{var db=annGetDb(); if(db)await db.ref('announcements/'+id+'/pinned').set(!ann.pinned); else await fetch(annDbUrl('announcements/'+id+'/pinned'),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(!ann.pinned)});}catch(e){alert('Could not update pin: '+e.message);}
+  try{var rec=Object.assign({},ann);delete rec.reads;delete rec.acks;rec.pinned=!ann.pinned;await HubDB.patch('hub_announcements',id,rec);await annLoadData();}catch(e){alert('Could not update pin: '+e.message);}
 }
 
 async function annDelete(id){
   if(!confirm('Delete this announcement?'))return;
   try{
-    var db=annGetDb();
-    if(db)await db.ref('announcements/'+id).remove();
-    else await fetch(annDbUrl('announcements/'+id),{method:'DELETE'});
+    await HubDB.remove('hub_announcements',id);
+    await annLoadData();
   }catch(e){alert('Could not delete: '+e.message);}
 }
 
@@ -407,140 +398,9 @@ async function annEnableNotifications(){
 }
 
 function annCheckUnread(){annEnsureLive();annUpdateBadge();}
-annEnsureLive();
-setInterval(function(){annUpdateBadge(); if(annIsViewing())annMarkVisibleRead();},30000);
+setInterval(function(){annEnsureLive();annUpdateBadge(); if(annIsViewing())annMarkVisibleRead();},30000);
 
 // ══════════════════════════════════════════
-var dmCurrentThread=null;
-var dmPollTimer=null;
-var DM_NAMES=['Tim','Ryan','Sammy','Troy','James','Gus','Zach','Daniel','Max'];
+// Direct messages were never reachable in the app and were removed with the move to Supabase.
+function hubUpdateDmBadge(){}
 
-function dmThreadId(a,b){return [a,b].sort().join('__');}
-
-function dmInit(){
-  var listEl=document.getElementById('dm-conversations');
-  var newEl=document.getElementById('dm-new-list');
-  var chatView=document.getElementById('dm-chat-view');
-  var listView=document.getElementById('dm-list-view');
-  if(chatView)chatView.style.display='none';
-  if(listView)listView.style.display='block';
-  document.getElementById('dm-topbar-title').textContent='Messages';
-  if(dmPollTimer){clearInterval(dmPollTimer);dmPollTimer=null;}
-  // Build new conversation list
-  var currentUser=(authUser&&authUser.username)||localStorage.getItem('wh-chat-user')||'';
-  if(newEl){
-    newEl.innerHTML='';
-    DM_NAMES.filter(function(n){return n!==currentUser;}).forEach(function(name){
-      var d=document.createElement('div');
-      d.style.cssText='padding:8px 14px;border-radius:100px;border:1px solid var(--border2);background:var(--off);color:var(--text2);font-size:13px;font-weight:600;cursor:pointer';
-      d.textContent=name;
-      d.onclick=function(){dmOpenThread(name);};
-      newEl.appendChild(d);
-    });
-  }
-  dmLoadConversations();
-}
-
-async function dmLoadConversations(){
-  var listEl=document.getElementById('dm-conversations');
-  if(!listEl||!authUser)return;
-  try{
-    var r=await fetch('https://window-hero-chat-default-rtdb.firebaseio.com/dms.json?auth=AIzaSyCzQOYyM_zOAM-w8nVDgrkYt5ZbZ-7PrZU');
-    var data=await r.json();
-    if(!data){listEl.innerHTML='';return;}
-    var myThreads=[];
-    Object.entries(data).forEach(function(kv){
-      var threadId=kv[0],msgs=kv[1];
-      if(!threadId.includes(authUser.username))return;
-      var other=threadId.replace(authUser.username,'').replace('__','');
-      var msgList=Object.values(msgs).sort(function(a,b){return b.ts-a.ts;});
-      var last=msgList[0];
-      var unread=msgList.filter(function(m){return m.sender!==authUser.username&&m.ts>(parseInt(localStorage.getItem('wh-dm-seen-'+threadId))||0);}).length;
-      myThreads.push({threadId:threadId,other:other,last:last,unread:unread});
-    });
-    myThreads.sort(function(a,b){return(b.last?b.last.ts:0)-(a.last?a.last.ts:0);});
-    listEl.innerHTML=myThreads.map(function(t){
-      return '<div onclick="dmOpenThread(\''+t.other+'\')" style="background:var(--white);border:1px solid '+(t.unread?'var(--blue)':'var(--border)')+';border-radius:12px;padding:12px 14px;display:flex;align-items:center;gap:10px;cursor:pointer">'
-        +'<div style="width:38px;height:38px;border-radius:50%;background:var(--navy);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:13px;flex-shrink:0">'+t.other.slice(0,2).toUpperCase()+'</div>'
-        +'<div style="flex:1;min-width:0">'
-          +'<div style="font-weight:700;font-size:14px;color:var(--text-primary)">'+t.other+'</div>'
-          +(t.last?'<div style="font-size:12px;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+(t.last.sender===authUser.username?'You: ':'')+t.last.text+'</div>':'')
-        +'</div>'
-        +(t.unread?'<div style="background:var(--blue);border-radius:100px;min-width:20px;height:20px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;padding:0 5px">'+t.unread+'</div>':'')
-        +'</div>';
-    }).join('');
-  }catch(e){}
-}
-
-function dmOpenThread(otherUser){
-  var currentUser=(authUser&&authUser.username)||localStorage.getItem('wh-chat-user')||'';
-  if(!currentUser)return;
-  if(!authUser)authUser={username:currentUser,role:'field',tiles:[]};
-  dmCurrentThread=dmThreadId(currentUser,otherUser);
-  document.getElementById('dm-topbar-title').textContent=otherUser;
-  document.getElementById('dm-list-view').style.display='none';
-  var cv=document.getElementById('dm-chat-view');
-  cv.style.display='-webkit-flex';cv.style.display='flex';cv.style.flexDirection='column';
-  // Mark as seen
-  localStorage.setItem('wh-dm-seen-'+dmCurrentThread,Date.now());
-  dmRenderMessages();
-  dmPollTimer=setInterval(dmRenderMessages,3000);
-  // Update badge
-  hubUpdateDmBadge();
-}
-
-async function dmRenderMessages(){
-  if(!dmCurrentThread)return;
-  var box=document.getElementById('dm-messages');
-  if(!box)return;
-  try{
-    var r=await fetch('https://window-hero-chat-default-rtdb.firebaseio.com/dms/'+dmCurrentThread+'.json?auth=AIzaSyCzQOYyM_zOAM-w8nVDgrkYt5ZbZ-7PrZU');
-    var data=await r.json();
-    if(!data){box.innerHTML='<div style="text-align:center;color:var(--text2);padding:40px 20px;font-size:13px">No messages yet. Say hi!</div>';return;}
-    var msgs=Object.values(data).sort(function(a,b){return a.ts-b.ts;});
-    var atBottom=box.scrollHeight-box.scrollTop-box.clientHeight<80;
-    box.innerHTML=msgs.map(function(m){
-      var isMe=m.sender===authUser.username;
-      return '<div style="display:flex;flex-direction:'+(isMe?'row-reverse':'row')+';align-items:flex-end;gap:6px;margin-bottom:8px;padding:0 '+(isMe?'4px 0 40px':'4px 40px 0 4px')+'">'
-        +'<div style="max-width:100%">'
-          +(isMe?'':'<div style="font-size:11px;color:var(--blue);font-weight:600;margin-bottom:2px">'+m.sender+'</div>')
-          +'<div style="background:'+(isMe?'var(--navy)':'var(--white)')+';border:1px solid '+(isMe?'transparent':'var(--border)')+';border-radius:'+(isMe?'18px 18px 4px 18px':'18px 18px 18px 4px')+';padding:10px 14px;font-size:14px;color:'+(isMe?'#e8f2ff':'var(--text)')+';word-break:break-word">'+m.text+'</div>'
-          +'<div style="font-size:10px;color:var(--text2);margin-top:3px;text-align:'+(isMe?'right':'left')+'">'+new Date(m.ts).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+'</div>'
-        +'</div></div>';
-    }).join('');
-    if(atBottom)box.scrollTop=box.scrollHeight;
-  }catch(e){}
-}
-
-async function dmSend(){
-  var inp=document.getElementById('dm-input');
-  var text=(inp.value||'').trim();
-  if(!text||!authUser||!dmCurrentThread)return;
-  inp.value='';inp.style.height='auto';
-  var id=Date.now()+'-'+Math.random().toString(36).slice(2);
-  var msg={id:id,sender:authUser.username,text:text,ts:Date.now()};
-  await fetch('https://window-hero-chat-default-rtdb.firebaseio.com/dms/'+dmCurrentThread+'/'+id+'.json?auth=AIzaSyCzQOYyM_zOAM-w8nVDgrkYt5ZbZ-7PrZU',{
-    method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(msg)
-  });
-  dmRenderMessages();
-}
-
-async function hubUpdateDmBadge(){
-  var badge=document.getElementById('home-dm-badge');
-  if(!badge||!authUser)return;
-  try{
-    var r=await fetch('https://window-hero-chat-default-rtdb.firebaseio.com/dms.json?auth=AIzaSyCzQOYyM_zOAM-w8nVDgrkYt5ZbZ-7PrZU');
-    var data=await r.json();
-    if(!data){badge.style.display='none';return;}
-    var total=0;
-    Object.entries(data).forEach(function(kv){
-      var threadId=kv[0],msgs=kv[1];
-      if(!threadId.includes(authUser.username))return;
-      var lastSeen=parseInt(localStorage.getItem('wh-dm-seen-'+threadId)||'0');
-      total+=Object.values(msgs).filter(function(m){return m.sender!==authUser.username&&m.ts>lastSeen;}).length;
-    });
-    if(total>0){badge.textContent=total>9?'9+':total;badge.style.display='flex';}
-    else badge.style.display='none';
-  }catch(e){}
-}
-setInterval(hubUpdateDmBadge,10000);

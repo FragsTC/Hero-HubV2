@@ -1,23 +1,15 @@
-// Extracted from original index.html inline script block.
-
-import { initializeApp } from "https://www.gstatic.com/firebasejs/11.8.1/firebase-app.js";
-import {
-  getFirestore, collection, addDoc, updateDoc, doc, setDoc,
-  onSnapshot, query, orderBy, serverTimestamp
-} from "https://www.gstatic.com/firebasejs/11.8.1/firebase-firestore.js";
+// Time off: requests, PTO balances and the company calendar. Stored in Supabase (hub_time_off_requests,
+// hub_time_off_balances, hub_calendar_events) and kept live: any change reloads every open PTO screen.
 
 // ── CONFIG ──────────────────────────────────
 const MANAGER_EMAIL = (window.WH_CONFIG && window.WH_CONFIG.manager && window.WH_CONFIG.manager.email) || "";
-
-const firebaseConfig = (window.WH_CONFIG && window.WH_CONFIG.timeOffFirebase) || {};
-
-const fbApp = initializeApp(firebaseConfig);
-const db    = getFirestore(fbApp);
+const DB = window.HubDB;
 
 // ── State ────────────────────────────────────
 let allRequests     = [];
 let ptoBalances     = {};
-const TEAM_MEMBERS   = ["Tim","Ryan","Sammy","James","Troy","Robert","Gus","Zach","Max"];
+// Everyone on the staff list, filled in from the database once signed in.
+const TEAM_MEMBERS   = [];
 const DEFAULT_ANNUAL_PTO_HOURS = 80;
 let selectedDates   = new Set(); // multiple dates
 let calYear, calMonth, currentEmployee = "", currentTab = "pending";
@@ -26,10 +18,8 @@ loadLocalPtoBalances();
 calYear  = today.getFullYear();
 calMonth = today.getMonth();
 
-// ── Firestore listener ───────────────────────
-const q = query(collection(db,"timeOffRequests"), orderBy("submitted","desc"));
-onSnapshot(q, snapshot => {
-  allRequests = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+// ── Live data ────────────────────────────────
+function afterRequestsChanged() {
   setSyncStatus(true);
   renderBothCalendars();
   renderMyRequests();
@@ -37,16 +27,55 @@ onSnapshot(q, snapshot => {
   if (typeof window.employeeDashboardLoad === "function") window.employeeDashboardLoad();
   if (typeof window.hh54RenderManagerCommandCenter === "function") window.hh54RenderManagerCommandCenter();
   if (document.getElementById("admin") && document.getElementById("admin").classList.contains("active") && typeof window.adminDashboardLoad === "function") window.adminDashboardLoad();
-}, err => { console.error(err); setSyncStatus(false); });
+}
 
-onSnapshot(collection(db,"timeOffBalances"), snapshot => {
-  ptoBalances = {};
-  snapshot.docs.forEach(d => { ptoBalances[d.id] = { id: d.id, ...d.data() }; });
+async function loadRequests() {
+  const res = await DB.client.from("hub_time_off_requests").select("id, status, data, created_at").order("created_at", { ascending: false });
+  if (res.error) throw res.error;
+  allRequests = (res.data || []).map(r => ({ ...(r.data || {}), id: r.id, status: r.status, submittedTs: Date.parse(r.created_at) }));
+  afterRequestsChanged();
+}
+
+async function loadBalances() {
+  ptoBalances = await DB.getMap("hub_time_off_balances");
+  afterBalancesChanged();
+}
+
+async function loadTeam() {
+  try {
+    const staff = await DB.staff();
+    const names = staff.filter(x => x.active).map(x => x.display_name).sort((a,b) => a.localeCompare(b));
+    TEAM_MEMBERS.splice(0, TEAM_MEMBERS.length, ...names);
+  } catch(e) { console.warn("Hero Hub: staff list unavailable", e); }
+  const sel = document.getElementById("emp-select");
+  if (sel) {
+    const me = (window.authUser && window.authUser.username) || "";
+    const keep = sel.value || me;
+    sel.innerHTML = '<option value="">— Select your name —</option>' + TEAM_MEMBERS.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join("");
+    if (TEAM_MEMBERS.includes(keep)) sel.value = keep;
+    window.onEmployeeChange();
+  }
+}
+
+let timeOffLive = false;
+async function startTimeOff() {
+  if (timeOffLive || !window.authUser) return;
+  timeOffLive = true;
+  const safe = fn => () => fn().catch(e => { console.error(e); setSyncStatus(false); });
+  await safe(loadTeam)();
+  await Promise.all([safe(loadRequests)(), safe(loadBalances)(), safe(loadCompanyEventsFromDb)()]);
+  let t1 = null, t2 = null;
+  DB.subscribe("hub_time_off_requests", () => { clearTimeout(t1); t1 = setTimeout(safe(loadRequests), 250); });
+  DB.subscribe("hub_time_off_balances", () => { clearTimeout(t2); t2 = setTimeout(safe(loadBalances), 250); });
+}
+window.hhStartTimeOff = startTimeOff;
+
+function afterBalancesChanged() {
   renderPtoBalances();
   renderMyRequests();
   if (document.getElementById("view-manager").classList.contains("active")) renderManagerView();
   if (typeof window.hh54RenderManagerCommandCenter === "function") window.hh54RenderManagerCommandCenter();
-}, err => { console.warn("PTO balance sync unavailable", err); loadLocalPtoBalances(); renderPtoBalances(); });
+}
 
 function setSyncStatus(online) {
   const dot = document.getElementById("sync-dot");
@@ -300,15 +329,13 @@ window.submitRequest = async function() {
   const btn = document.getElementById("submit-btn");
   btn.disabled = true;
   try {
-    await addDoc(collection(db,"timeOffRequests"), {
-      employee: currentEmployee,
-      dates,                      // array of date strings
-      date: dates[0],             // keep for backwards compat
-      hours: dates.length * 8,
-      note,
-      status: "pending",
-      submitted: serverTimestamp()
+    const id = DB.newId();
+    const res = await DB.client.from("hub_time_off_requests").insert({
+      id, status: "pending",
+      data: { employee: currentEmployee, dates, date: dates[0], hours: dates.length * 8, note }
     });
+    if (res.error) throw res.error;
+    await loadRequests();
     sendEmailNotification(currentEmployee, dates, note);
     document.getElementById("req-note").value = "";
     selectedDates.clear();
@@ -412,6 +439,16 @@ function renderManagerList() {
   });
 }
 
+async function decide(id, status, note) {
+  const req = allRequests.find(r => r.id === id);
+  if (!req) return;
+  const data = { ...req };
+  ["id","status","submittedTs","createdBy","ts"].forEach(k => delete data[k]);
+  Object.assign(data, { managerNote: note || "", decidedBy: (window.authUser && authUser.username) || "Manager", decidedAt: Date.now() });
+  const res = await DB.client.from("hub_time_off_requests").update({ status, data }).eq("id", id);
+  if (res.error) throw res.error;
+}
+
 window.approveReq = async function(id) {
   const req   = allRequests.find(r=>r.id===id);
   if (!req) return;
@@ -424,14 +461,15 @@ window.approveReq = async function(id) {
   }
   try {
     var note=(window.timeoffDecisionNotes&&window.timeoffDecisionNotes[id])||'';
-    await updateDoc(doc(db,"timeOffRequests",id),{status:"approved",managerNote:note,decidedBy:(window.authUser&&authUser.username)||'Manager',decidedAt:serverTimestamp()});
+    await decide(id, "approved", note);
     // deny any other pending requests that overlap these dates
     for (const other of allRequests.filter(r=>r.status==="pending"&&r.id!==id)) {
       const od = Array.isArray(other.dates) ? other.dates : (other.date ? [other.date] : []);
       if (od.some(dk=>dates.includes(dk))) {
-        await updateDoc(doc(db,"timeOffRequests",other.id),{status:"denied",managerNote:'Auto-denied because another request was approved for the same date.',decidedBy:(window.authUser&&authUser.username)||'Manager',decidedAt:serverTimestamp()});
+        await decide(other.id, "denied", "Auto-denied because another request was approved for the same date.");
       }
     }
+    await loadRequests();
     showToast(`✓ Approved ${req.employee}'s request`);
   } catch(e) { console.error(e); showToast("Error — check your connection"); }
 };
@@ -439,7 +477,8 @@ window.approveReq = async function(id) {
 window.denyReq = async function(id) {
   try {
     var note=(window.timeoffDecisionNotes&&window.timeoffDecisionNotes[id])||'';
-    await updateDoc(doc(db,"timeOffRequests",id),{status:"denied",managerNote:note,decidedBy:(window.authUser&&authUser.username)||'Manager',decidedAt:serverTimestamp()});
+    await decide(id, "denied", note);
+    await loadRequests();
     showToast("Request denied");
   } catch(e) { console.error(e); showToast("Error — check your connection"); }
 };
@@ -454,9 +493,9 @@ window.switchTab = function(tab) {
 // ── Views ────────────────────────────────────
 window.showManagerEntry = function() {
   var role=(window.authUser&&window.authUser.role)||"";
-  if(String(role).toLowerCase()==="admin"){setView("view-manager"); renderManagerView(); return;}
+  if(["admin","manager"].includes(String(role).toLowerCase())){setView("view-manager"); renderManagerView(); return;}
   setView("view-employee");
-  showToast("Manager access requires an admin account.");
+  showToast("Manager review is for admins and managers.");
 };
 window.checkPin = function() {
   showToast("PIN access has been removed. Sign in with an admin account.");
@@ -571,18 +610,18 @@ window.setPtoBalance = async function(emp) {
   saveLocalPtoBalance(emp, annualHours);
   renderPtoBalances();
   try {
-    await setDoc(doc(db, "timeOffBalances", employeeKey(emp)), {
+    await DB.put("hub_time_off_balances", employeeKey(emp), {
       employee: emp,
       annualHours,
-      updatedAt: serverTimestamp(),
+      updatedAt: Date.now(),
       updatedBy: (window.authUser && authUser.username) || "Manager"
-    }, { merge: true });
+    });
     const key = employeeKey(emp);
     if (ptoBalances[key]) delete ptoBalances[key].localOnly;
     showToast(`Updated ${emp}'s PTO balance`);
   } catch(e) {
-    console.warn("PTO balance cloud save unavailable; kept local fallback", e);
-    showToast(`Saved ${emp}'s PTO balance on this device`);
+    console.warn("PTO balance not saved", e);
+    showToast(`Couldn’t save ${emp}'s PTO balance: ${e.message}`);
   }
 };
 
@@ -663,6 +702,13 @@ function loadCompanyEvents(){
 function saveCompanyEvents(){
   try{ localStorage.setItem(HH53_COMPANY_EVENT_KEY, JSON.stringify(companyEvents)); }
   catch(e){ console.warn("Company calendar save skipped", e); }
+}
+// The company calendar is shared through the database; this device keeps a copy for quick start-up.
+async function loadCompanyEventsFromDb(){
+  const rows = await DB.list("hub_calendar_events");
+  companyEvents = removeSeededHolidayEvents(rows.map(r => ({ id: r.id, title: r.title, date: r.date, type: r.type, note: r.note })));
+  saveCompanyEvents();
+  try { renderCompanyCalendarPanel(); renderOperationsDashboard(); renderBothCalendars(); } catch(e) {}
 }
 function todayKey(){ return dateKey(today.getFullYear(), today.getMonth(), today.getDate()); }
 function datePlusKey(days){
@@ -767,7 +813,9 @@ window.addCompanyEvent = function(){
   if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){showToast("Use YYYY-MM-DD date format");return;}
   const type=(prompt("Event type:", "training") || "event").trim() || "event";
   const note=(prompt("Optional note:", "") || "").trim();
-  companyEvents.push({id:`event-${Date.now()}`,title:cleanTitle,date,type,note});
+  const ev={id:`event-${Date.now()}`,title:cleanTitle,date,type,note};
+  DB.put("hub_calendar_events", ev.id, ev).then(()=>loadCompanyEventsFromDb()).catch(e=>showToast(`Couldn’t save the event: ${e.message}`));
+  companyEvents.push(ev);
   saveCompanyEvents();
   renderCompanyCalendarPanel();
   renderOperationsDashboard();
@@ -878,7 +926,7 @@ function hh54Item(title, meta, pill){
 window.hh54RenderManagerCommandCenter = function(){
   const panel=document.getElementById('manager-command-center');
   if(!panel) return;
-  const isAdmin=!!(window.authUser && window.authUser.role==='admin');
+  const isAdmin=!!(window.authUser && ['admin','manager'].includes(window.authUser.role));
   panel.style.display=isAdmin?'block':'none';
   if(!isAdmin) return;
   const start=todayKey();
@@ -913,3 +961,6 @@ window.hh54RenderManagerCommandCenter = function(){
   }
 };
 window.hh54RenderManagerCommandCenter();
+
+// Start once someone is signed in (auth.js calls hhAfterSignIn); also try now in case they already are.
+setTimeout(startTimeOff, 0);
