@@ -1539,6 +1539,14 @@ function tcMentionHtml(text){
     });
 }
 
+// "5 min ago", as the template's chat shows times.
+function tcAgo(ts){
+  var s=Math.max(0,Math.round((Date.now()-(ts||0))/1000));
+  if(s<60)return 'just now';
+  var m=Math.round(s/60); if(m<60)return m+(m===1?' minute':' minutes')+' ago';
+  var h=Math.round(m/60); if(h<24)return h+(h===1?' hour':' hours')+' ago';
+  var d=Math.round(h/24); return d+(d===1?' day':' days')+' ago';
+}
 function tcRenderMessages(){
   var msgs=tcMessages[tcChannel]||[];
   var box=document.getElementById('tc-messages');
@@ -1566,7 +1574,7 @@ function tcRenderMessages(){
   if(!msgs.length){
     box.dataset.tcRenderSig=renderSig;
     if(window.hhPaintChatList)window.hhPaintChatList();
-    box.innerHTML='<div class="tc-empty-state"><div class="tc-empty-icon">'+(window.hhIcon?hhIcon('chat',40):'')+'</div><div class="tc-empty-title">Welcome to Team Chat</div><div class="tc-empty-copy">Start the conversation with your team.</div></div>';
+    box.innerHTML='<div class="tc-empty-state"><div class="tc-empty-icon">'+(window.hhIcon?hhIcon('chat',32):'')+'</div><div class="tc-empty-title">No messages yet</div><div class="tc-empty-copy">Start the conversation with your team.</div></div>';
     return;
   }
   var html='';
@@ -1591,13 +1599,13 @@ function tcRenderMessages(){
       });
       chipsHtml+='</div>';
     }
-    var metaHtml='<div class="tc-meta"><span class="tc-react-add" data-msgid="'+m.id+'" aria-label="Add reaction">+</span><time>'+tcFmtTime(m.ts)+'</time></div>';
+    var ago=tcAgo(m.ts);
+    var caption='<small class="tc-sender">'+(isMe?'':m.sender+', ')+ago+'</small>';
+    var actions='<div class="tc-meta"><span class="tc-react-add" data-msgid="'+m.id+'" role="button" aria-label="Add reaction">+</span><time>'+tcFmtTime(m.ts)+'</time></div>';
     var bubble='<div class="tc-bubble'+(mentioned?' is-mention':'')+'"'+(isMe?' data-me="1"':'')+' data-sender="'+m.sender+'">'+tcMentionHtml(m.text||'')+'</div>';
     html+='<div class="tc-row'+(isMe?' is-me':'')+(same?' is-same':'')+'">';
     if(!isMe)html+='<div class="tc-avatar" data-sender="'+m.sender+'" style="background:'+(same?'transparent':tcColor(m.sender))+'">'+(same?'':tcInit2(m.sender))+'</div>';
-    html+='<div class="tc-col">';
-    if(!same)html+='<span class="tc-sender">'+(isMe?'You':m.sender)+'</span>';
-    html+=bubble+chipsHtml+metaHtml+'</div></div>';
+    html+='<div class="tc-col">'+(same?'':caption)+bubble+chipsHtml+actions+'</div></div>';
     prevSender=m.sender;prevTs=m.ts;
   });
   box.innerHTML=html;
@@ -1795,7 +1803,7 @@ window.tcSend=async function(){
   var mb=document.getElementById('tc-mention-box');
   if(mb)mb.style.display='none';
   var btn=document.getElementById('tc-send-btn');
-  if(btn){btn.classList.remove('is-ready');}
+  if(btn){btn.classList.remove('is-ready');btn.disabled=true;}
   var msgId=Date.now()+'-'+Math.random().toString(36).slice(2);
   var msg={id:msgId,sender:tcUser,text:text,ts:Date.now(),reactions:{},pending:true};
   // Add to local state immediately so it shows up right away
@@ -1834,6 +1842,7 @@ window.tcInputChange=function(el){
   var hasTxt=el.value.trim().length>0;
   if(btn){
     btn.classList.toggle('is-ready',hasTxt);
+    btn.disabled=!hasTxt;
   }
   var before=el.value.slice(0,el.selectionStart);
   var match=before.match(/@(\w*)$/);

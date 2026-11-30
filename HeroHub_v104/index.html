@@ -1275,8 +1275,8 @@ document.addEventListener("DOMContentLoaded",function(){
   <div id="tc-emoji-panel"></div>
   <div id="tc-my-avatar" class="tc-avatar" style="width:36px;height:36px;min-width:36px;flex-shrink:0;margin-bottom:1px"></div>
   <button onclick="tcToggleEmojiPanel()" id="tc-emoji-btn" aria-label="Emoji"><span class="m-ui-icon" data-icon="mood-smile"></span></button>
-  <textarea id="tc-input" rows="1" placeholder="Message..." onkeydown="tcKeyDown(event)" oninput="tcInputChange(this)" aria-label="Message"></textarea>
-  <button onclick="tcSend()" id="tc-send-btn" aria-label="Send"><span class="m-ui-icon" data-icon="send" data-size="22"></span>
+  <textarea id="tc-input" rows="1" placeholder="Type a Message" onkeydown="tcKeyDown(event)" oninput="tcInputChange(this)" aria-label="Message"></textarea>
+  <button onclick="tcSend()" id="tc-send-btn" aria-label="Send" disabled><span class="m-ui-icon" data-icon="send" data-size="22"></span>
   </button>
 </div><!-- end inputbar -->
 

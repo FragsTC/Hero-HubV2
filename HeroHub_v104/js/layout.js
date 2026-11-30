@@ -236,7 +236,7 @@
       var bar = root.querySelector('.tool-topbar');
       Array.prototype.slice.call(root.children).forEach(function(el){ if(el !== bar) pane.appendChild(el); });
       var paneHead = document.createElement('div'); paneHead.className = 'm-chat-pane-head';
-      paneHead.innerHTML = '<button type="button" class="m-icon-btn m-chat-back" aria-label="Back to channels">' + icon('chevron-left', 22) + '</button><span class="m-chip" id="m-chat-ch-icon"></span><div><strong id="m-chat-ch-name"></strong><span id="m-chat-ch-sub"></span></div>';
+      paneHead.innerHTML = '<button type="button" class="m-icon-btn m-chat-back" aria-label="Back to channels">' + icon('chevron-left', 22) + '</button><span class="m-chat-av m-chat-av-dot" id="m-chat-ch-icon"></span><div><strong id="m-chat-ch-name"></strong><span id="m-chat-ch-sub"></span></div>';
       paneHead.querySelector('.m-chat-back').onclick = function(){ root.classList.remove('m-chat-reading'); };
       var emo = document.getElementById('tc-emoji-btn'); if(emo) emo.innerHTML = icon('mood-smile', 24);
       pane.insertBefore(paneHead, pane.firstChild);
@@ -245,31 +245,35 @@
     paintChatList();
   }
   function lastMsg(id){ var m = (window.tcMessages || {})[id] || []; return m[m.length - 1]; }
-  function ago(ts){ if(!ts) return ''; var s = Math.round((Date.now() - ts) / 1000); if(s < 60) return 'now'; var m = Math.round(s / 60); if(m < 60) return m + 'm'; var h = Math.round(m / 60); if(h < 24) return h + 'h'; return Math.round(h / 24) + 'd'; }
-  var CH_ICONS = { general: 'messages', jobs: 'tool', scheduling: 'calendar-event', sales: 'calculator', touchup: 'brush', supplies: 'apps', settings: 'settings' };
+  function ago(ts){ if(!ts) return ''; var s = Math.round((Date.now() - ts) / 1000); if(s < 60) return 'now'; var m = Math.round(s / 60); if(m < 60) return m + (m === 1 ? ' minute' : ' minutes'); var h = Math.round(m / 60); if(h < 24) return h + (h === 1 ? ' hour' : ' hours'); var d = Math.round(h / 24); return d + (d === 1 ? ' day' : ' days'); }
+  var CH_ICONS = { general: 'chat', jobs: 'tool', scheduling: 'calendar-event', sales: 'calculator', touchup: 'brush', supplies: 'apps', settings: 'settings' };
   var CH_TONES = { general: 'is-primary', jobs: 'is-success', scheduling: 'is-secondary', sales: 'is-warning', touchup: 'is-error', supplies: 'is-primary', settings: 'is-secondary' };
   function paintChatList(){
     var list = document.getElementById('m-tc-list'); if(!list) return;
     var chans = (window.TC_CHANNELS_REF || []).filter(function(c){ return !c.isSettings; });
     var active = (document.getElementById('tc-dropdown-label') || {}).textContent || '';
     var u = me();
-    var html = '<div class="m-chat-me"><span class="m-avatar is-lg">' + esc(initials(u && u.username)) + '</span><div><strong>' + esc(u ? u.username : '') + '</strong><span>' + esc(ROLE_LABELS[u && u.role] || '') + '</span></div></div>' +
-      '<div class="m-chat-list-label">Channels</div><ul>';
+    // ChatProfile + search + ChatListing, after the template's chats app.
+    var q = (list.__q || '').toLowerCase();
+    var html = '<div class="m-chat-me"><span class="m-avatar is-54 m-chat-av-dot">' + esc(initials(u && u.username)) + '</span><div><strong>' + esc(u ? u.username : '') + '</strong><span>' + esc(ROLE_LABELS[u && u.role] || '') + '</span></div></div>' +
+      '<div class="m-chat-search"><input type="search" id="m-tc-search" placeholder="Search channels" aria-label="Search channels and messages" value="' + esc(list.__q || '') + '">' + icon('search', 20) + '</div><ul>';
     chans.forEach(function(c){
       var m = lastMsg(c.id), isActive = active.indexOf(c.label) >= 0;
+      if(q && (c.label + ' ' + (m ? m.sender + ' ' + m.text : '')).toLowerCase().indexOf(q) < 0) return;
       var seen = (window.tcLastSeen || {})[c.id] || 0;
       var unread = isActive ? 0 : ((window.tcMessages || {})[c.id] || []).filter(function(x){ return x.ts > seen && x.sender !== (u && u.username); }).length;
       html += '<li><button type="button" data-ch="' + esc(c.id) + '" class="' + (isActive ? 'is-active' : '') + '"' + (isActive ? ' aria-current="true"' : '') + '>' +
-        '<span class="m-chip ' + (CH_TONES[c.id] || 'is-primary') + '">' + icon(CH_ICONS[c.id] || 'messages', 20) + '</span>' +
+        '<span class="m-chat-av ' + (CH_TONES[c.id] || 'is-primary') + '">' + icon(CH_ICONS[c.id] || 'messages', 20) + '</span>' +
         '<span class="m-chat-li-main"><strong>' + esc(c.label) + '</strong><span>' + (m ? esc(m.sender + ': ' + m.text) : 'No messages yet') + '</span></span>' +
         '<span class="m-chat-li-meta"><time>' + (m ? ago(m.ts) : '') + '</time>' + (unread ? '<b>' + unread + '</b>' : '') + '</span></button></li>';
     });
     html += '</ul>';
-    if(list.__html !== html){ list.innerHTML = html; list.__html = html;
+    if(list.__html !== html){ var focused = document.activeElement && document.activeElement.id === 'm-tc-search'; list.innerHTML = html; list.__html = html;
+      var sb = document.getElementById('m-tc-search'); if(sb){ sb.oninput = function(){ list.__q = sb.value; paintChatList(); }; if(focused){ sb.focus(); sb.setSelectionRange(sb.value.length, sb.value.length); } }
       list.querySelectorAll('button[data-ch]').forEach(function(b){ b.onclick = function(){ if(window._tcSetCh) window._tcSetCh(b.getAttribute('data-ch')); document.getElementById('teamchat').classList.add('m-chat-reading'); setTimeout(paintChatList, 50); }; }); }
     var cur = chans.filter(function(c){ return active.indexOf(c.label) >= 0; })[0] || chans[0];
     if(cur){
-      var ic = document.getElementById('m-chat-ch-icon'); if(ic){ ic.className = 'm-chip ' + (CH_TONES[cur.id] || 'is-primary'); ic.innerHTML = icon(CH_ICONS[cur.id] || 'messages', 22); }
+      var ic = document.getElementById('m-chat-ch-icon'); if(ic){ ic.className = 'm-chat-av m-chat-av-dot ' + (CH_TONES[cur.id] || 'is-primary'); ic.innerHTML = icon(CH_ICONS[cur.id] || 'messages', 20); }
       var nm = document.getElementById('m-chat-ch-name'); if(nm) nm.textContent = cur.label;
       var sub = document.getElementById('m-chat-ch-sub'), on = document.getElementById('tc-online-count'); if(sub && on) sub.textContent = on.textContent.toLowerCase();
     }
