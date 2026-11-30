@@ -193,12 +193,18 @@ function tuResetTracker(){
 // 5.7.12 production cleanup: legacy browser-side Notion/Anthropic integration
 // was removed. PW log data now stays on Firebase Realtime Database only.
 
+// 'start' / 'end' open the entry dialog on that form; 'log' closes it and refreshes the list.
 async function pwTab(tab){
-  ['start','end','log'].forEach(function(t){
+  var dlg=document.getElementById('pw-dialog');
+  if(tab==='log'){if(dlg)dlg.hidden=true;document.body.classList.remove('sa-dialog-open');pwRender();return;}
+  ['start','end'].forEach(function(t){
     document.getElementById('pw-tab-'+t).style.display=t===tab?'block':'none';
     document.getElementById('pw-tab-'+t+'-btn').classList.toggle('on',t===tab);
   });
-  if(tab==='log')pwRender();
+  var name=assetCurrentUserName(), today=assetToday();
+  ['pw-emp-start','pw-emp-end'].forEach(function(id){var el=document.getElementById(id);if(el&&!el.value&&name)el.value=name;});
+  ['pw-start-date','pw-end-date'].forEach(function(id){var el=document.getElementById(id);if(el&&!el.value)el.value=today;});
+  if(dlg){saFillIcons(dlg);dlg.hidden=false;document.body.classList.add('sa-dialog-open');}
 }
 
 function pwSaveStart(){
@@ -214,7 +220,7 @@ function pwSaveStart(){
   var entry={id:entryId,type:'Start',truck:truck,employee:emp,start:start,end:null,notes:notes,date:date,ts:Date.now()};
   HubDB.put('hub_pw_logs',entryId,entry).then(function(){
     ['pw-truck-start','pw-emp-start','pw-start-hours','pw-start-notes'].forEach(function(id){document.getElementById(id).value='';});
-    pwShowToast('✓ Starting hours logged','green');
+    pwShowToast('✓ Starting hours logged','green');pwTab('log');
   }).catch(function(){pwShowToast('Error saving','red');})
   .finally(function(){btn.textContent='Log Starting Hours';btn.disabled=false;});
 }
@@ -232,28 +238,59 @@ function pwSaveEnd(){
   var entry={id:entryId,type:'End',truck:truck,employee:emp,start:null,end:end,notes:notes,date:date,ts:Date.now()};
   HubDB.put('hub_pw_logs',entryId,entry).then(function(){
     ['pw-truck-end','pw-emp-end','pw-end-hours','pw-end-notes'].forEach(function(id){document.getElementById(id).value='';});
-    pwShowToast('✓ Ending hours logged','green');
+    pwShowToast('✓ Ending hours logged','green');pwTab('log');
   }).catch(function(){pwShowToast('Error saving','red');})
   .finally(function(){btn.textContent='Log Ending Hours';btn.disabled=false;});
 }
 
+var pwEntriesCache=null, pwFilter='';
 async function pwRender(){
-  var el=document.getElementById('pw-entries');
-  el.innerHTML='<div class="empty-state">Loading…</div>';
+  var el=document.getElementById('pw-entries'); if(!el)return;
+  saFillIcons(document.getElementById('pwlog'));
+  if(!pwEntriesCache)el.innerHTML='<div class="m-empty">Loading…</div>';
   try{
     var val=await HubDB.getMap('hub_pw_logs');
-    if(!Object.keys(val).length){el.innerHTML='<div class="empty-state">No entries yet.</div>';return;}
-    var entries=Object.values(val).sort(function(a,b){return b.ts-a.ts;});
-    el.innerHTML='<div class="m-table-wrap"><table class="m-table"><thead><tr><th>Truck</th><th>Type</th><th>Employee</th><th>Date</th><th class="m-num">Hours</th><th class="m-num">Used</th></tr></thead><tbody>'+entries.map(function(p){
-      var used=(p.start!=null&&p.end!=null)?(parseFloat(p.end)-parseFloat(p.start)).toFixed(1)+' hrs':'—';
-      var displayDate=p.date?new Date(p.date+'T12:00:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}):'—';
-      var isStart=(p.type||'')==='Start';
-      var hoursVal=isStart?(p.start!=null?p.start+' h':'—'):(p.end!=null?p.end+' h':'—');
-      return '<tr><td><strong class="lb-name">'+hhEsc(p.truck||'—')+'</strong>'+(p.notes?'<div class="m-muted">'+hhEsc(p.notes)+'</div>':'')+'</td>'
-        +'<td><span class="pill '+(isStart?'pill-green':'pill-amber')+'">'+(isStart?'Start':'End')+'</span></td>'
-        +'<td>'+hhEsc(p.employee||'—')+'</td><td>'+displayDate+'</td><td class="m-num">'+hoursVal+'</td><td class="m-num">'+used+'</td></tr>';
-    }).join('')+'</tbody></table></div>';
-  }catch(e){el.innerHTML='<div class="empty-state">Error loading entries.</div>';}
+    pwEntriesCache=Object.values(val).filter(Boolean).sort(function(a,b){return b.ts-a.ts;});
+    pwRenderList();
+  }catch(e){el.innerHTML='<div class="m-error-text">Error loading entries.</div>';}
+}
+// Hours used = End reading minus Start reading for the same truck and day.
+function pwUsedMap(entries){
+  var days={};
+  entries.slice().sort(function(a,b){return a.ts-b.ts;}).forEach(function(p){
+    var k=(p.truck||'')+'|'+(p.date||''); days[k]=days[k]||{};
+    if(p.type==='Start'&&p.start!=null)days[k].start=parseFloat(p.start);
+    if(p.type==='End'&&p.end!=null)days[k].end=parseFloat(p.end);
+  });
+  var used={}; Object.keys(days).forEach(function(k){var d=days[k];if(d.start!=null&&d.end!=null&&d.end>=d.start)used[k]=d.end-d.start;});
+  return used;
+}
+function pwSetFilter(f){pwFilter=f;pwRenderList();}
+function pwRenderList(){
+  var el=document.getElementById('pw-entries'); if(!el||!pwEntriesCache)return;
+  var all=pwEntriesCache, used=pwUsedMap(all);
+  var now=new Date(), wk=new Date(now); wk.setHours(0,0,0,0); wk.setDate(wk.getDate()-((wk.getDay()+6)%7));
+  var wkKey=wk.getFullYear()+'-'+String(wk.getMonth()+1).padStart(2,'0')+'-'+String(wk.getDate()).padStart(2,'0'), monthKey=assetToday().slice(0,7);
+  var weekH=0, monthH=0; Object.keys(used).forEach(function(k){var d=k.split('|')[1]||'';if(d>=wkKey)weekH+=used[k];if(d.slice(0,7)===monthKey)monthH+=used[k];});
+  var starts=all.filter(function(p){return p.type==='Start';}).length;
+  var tiles=[['','Total',all.length+' entries',all.length?'All trucks':'','tag','primary'],['Start','Start of day',starts+' entries','Engine hours in','sun','success'],['End','End of day',(all.length-starts)+' entries','Engine hours out','moon','secondary'],['week','This week',weekH.toFixed(1)+' hrs',monthH.toFixed(1)+' hrs this month','clock-hour-4','warning']];
+  var sum=document.getElementById('pw-summary');
+  if(sum)sum.innerHTML=tiles.map(function(t){return '<button type="button" class="sa-inv-item'+(pwFilter===t[0]?' is-active':'')+'" onclick="pwSetFilter(&quot;'+t[0]+'&quot;)"><span class="sa-inv-av is-'+t[5]+'">'+saIcon(t[4],25)+'</span><span><strong>'+t[1]+'</strong><span>'+t[2]+'</span><b>'+t[3]+'</b></span></button>';}).join('');
+  var needle=assetNormalize((document.getElementById('pw-search')||{}).value);
+  var rows=all.filter(function(p){
+    if((pwFilter==='Start'||pwFilter==='End')&&p.type!==pwFilter)return false;
+    if(pwFilter==='week'&&!((p.date||'')>=wkKey))return false;
+    return !needle||[p.truck,p.employee,p.notes,p.date,p.type].join(' ').toLowerCase().indexOf(needle)>=0;
+  });
+  if(!rows.length){el.innerHTML='<div class="m-empty"><strong>No entries found</strong><span>'+(all.length?'Try another search or card.':'Log start-of-day hours to begin.')+'</span></div>';return;}
+  el.innerHTML='<div class="m-table-wrap"><table class="m-table sa-table"><thead><tr><th>Truck</th><th>Type</th><th>Employee</th><th>Date</th><th class="m-num">Hours</th><th class="m-num">Used</th></tr></thead><tbody>'+rows.map(function(p){
+    var isStart=(p.type||'')==='Start', k=(p.truck||'')+'|'+(p.date||'');
+    var hoursVal=isStart?(p.start!=null?p.start+' h':'—'):(p.end!=null?p.end+' h':'—');
+    var u=(p.start!=null&&p.end!=null)?(parseFloat(p.end)-parseFloat(p.start)):(!isStart&&used[k]!=null?used[k]:null);
+    return '<tr><td><div class="sa-prod is-sm"><span class="sa-avatar">'+saIcon('truck',20)+'</span><div><strong>'+hhEsc(p.truck||'—')+'</strong>'+(p.notes?'<span class="sa-trunc">'+hhEsc(p.notes)+'</span>':'')+'</div></div></td>'
+      +'<td>'+saChip(isStart?'Start':'End',isStart?'success':'secondary')+'</td>'
+      +'<td>'+hhEsc(p.employee||'—')+'</td><td class="sa-nowrap">'+saShortDate(p.date)+'</td><td class="m-num">'+hoursVal+'</td><td class="m-num">'+(u!=null?u.toFixed(1)+' hrs':'—')+'</td></tr>';
+  }).join('')+'</tbody></table></div>';
 }
 
 function pwShowToast(msg,color){

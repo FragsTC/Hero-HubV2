@@ -414,98 +414,103 @@ document.addEventListener("DOMContentLoaded",function(){
     <span class="tool-topbar-name">Pressure Washing Hours Log</span>
   </div>
   <div class="tool-body">
-
-    <!-- Tab toggle -->
-    <div class="toggle-row" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:14px">
-      <button class="toggle-btn on" id="pw-tab-start-btn" onclick="pwTab('start')">Start of Day</button>
-      <button class="toggle-btn" id="pw-tab-end-btn" onclick="pwTab('end')">End of Day</button>
-      <button class="toggle-btn" id="pw-tab-log-btn" onclick="pwTab('log')">Log</button>
+    <!-- The template's Invoice list: summary items, search + action, then the table -->
+    <div class="form-section sa-card">
+      <div class="sa-inv-sum" id="pw-summary"></div>
+      <div class="sa-list-bar">
+        <div class="sa-search"><span data-sa-icon="search" data-sa-icon-size="18"></span><input class="field-input" type="search" id="pw-search" placeholder="Search entries" aria-label="Search truck, employee or notes" oninput="pwRenderList()"></div>
+        <div class="sa-list-bar-actions">
+          <button class="btn-secondary" type="button" onclick="pwTab('end')">Log End of Day</button>
+          <button class="btn-primary" type="button" onclick="pwTab('start')">Log Start of Day</button>
+        </div>
+      </div>
+      <div id="pw-entries"></div>
     </div>
 
-    <!-- START OF DAY -->
-    <div id="pw-tab-start">
-      <div class="form-section">
-        <div class="section-label">Log Starting Hours</div>
-        <div style="margin-bottom:12px">Log the engine hours before you start your first job.</div>
-        <div class="row2">
-          <div class="field-row">
-            <label class="field-label">Truck #</label>
-            <select class="field-input" id="pw-truck-start">
-              <option value="">Select...</option>
-              <option>Truck 1</option>
-              <option>Truck 2</option>
-              <option>Truck 3</option>
-              <option>Truck 4</option>
-              <option>Truck 5</option>
-            </select>
+    <!-- Add entry: the template's dialog (title bar in primary, fields, Cancel / Save) -->
+    <div class="sa-dialog" id="pw-dialog" hidden onclick="if(event.target===this)pwTab('log')">
+      <div class="sa-dialog-card" role="dialog" aria-modal="true" aria-labelledby="pw-dialog-title">
+        <div class="sa-dialog-head"><h5 id="pw-dialog-title">New Hours Entry</h5><button type="button" class="m-icon-btn" aria-label="Close" onclick="pwTab('log')" data-sa-icon="x"></button></div>
+        <div class="sa-dialog-body">
+          <div class="toggle-row sa-seg">
+            <button class="toggle-btn on" id="pw-tab-start-btn" onclick="pwTab('start')">Start of Day</button>
+            <button class="toggle-btn" id="pw-tab-end-btn" onclick="pwTab('end')">End of Day</button>
           </div>
-          <div class="field-row">
-            <label class="field-label">Employee Name</label>
-            <input class="field-input" type="text" placeholder="First Last" id="pw-emp-start">
+        <div id="pw-tab-start">
+          <div class="sa-dialog-fields">
+            <div class="sa-help sa-dialog-lead">Log the engine hours before you start your first job.</div>
+            <div class="row2">
+              <div class="field-row">
+                <label class="field-label">Truck #</label>
+                <select class="field-input" id="pw-truck-start">
+                  <option value="">Select...</option>
+                  <option>Truck 1</option>
+                  <option>Truck 2</option>
+                  <option>Truck 3</option>
+                  <option>Truck 4</option>
+                  <option>Truck 5</option>
+                </select>
+              </div>
+              <div class="field-row">
+                <label class="field-label">Employee Name</label>
+                <input class="field-input" type="text" placeholder="First Last" id="pw-emp-start">
+              </div>
+            </div>
+            <div class="field-row">
+              <label class="field-label">Starting Hours</label>
+              <input class="field-input" type="number" placeholder="e.g. 342.5" id="pw-start-hours" step="0.1">
+            </div>
+            <div class="field-row">
+              <label class="field-label">Date</label>
+              <input class="field-input" type="date" id="pw-start-date">
+            </div>
+            <div class="field-row">
+              <label class="field-label">Notes (optional)</label>
+              <input class="field-input" type="text" placeholder="Any issues at start?" id="pw-start-notes">
+            </div>
+            <button class="btn-primary" id="pw-start-btn" onclick="pwSaveStart()">Log Starting Hours</button>
           </div>
         </div>
-        <div class="field-row">
-          <label class="field-label">Starting Hours</label>
-          <input class="field-input" type="number" placeholder="e.g. 342.5" id="pw-start-hours" step="0.1">
+
+        <!-- END OF DAY -->
+        <div id="pw-tab-end" style="display:none">
+          <div class="sa-dialog-fields">
+            <div class="sa-help sa-dialog-lead">Log the engine hours at the end of your day.</div>
+            <div class="row2">
+              <div class="field-row">
+                <label class="field-label">Truck #</label>
+                <select class="field-input" id="pw-truck-end">
+                  <option value="">Select...</option>
+                  <option>Truck 1</option>
+                  <option>Truck 2</option>
+                  <option>Truck 3</option>
+                  <option>Truck 4</option>
+                  <option>Truck 5</option>
+                </select>
+              </div>
+              <div class="field-row">
+                <label class="field-label">Employee Name</label>
+                <input class="field-input" type="text" placeholder="First Last" id="pw-emp-end">
+              </div>
+            </div>
+            <div class="field-row">
+              <label class="field-label">Ending Hours</label>
+              <input class="field-input" type="number" placeholder="e.g. 349.0" id="pw-end-hours" step="0.1">
+            </div>
+            <div class="field-row">
+              <label class="field-label">Date</label>
+              <input class="field-input" type="date" id="pw-end-date">
+            </div>
+            <div class="field-row">
+              <label class="field-label">Notes (optional)</label>
+              <input class="field-input" type="text" placeholder="Any issues at end?" id="pw-end-notes">
+            </div>
+            <button class="btn-primary" id="pw-end-btn" onclick="pwSaveEnd()">Log Ending Hours</button>
+          </div>
         </div>
-        <div class="field-row">
-          <label class="field-label">Date</label>
-          <input class="field-input" type="date" id="pw-start-date">
         </div>
-        <div class="field-row">
-          <label class="field-label">Notes (optional)</label>
-          <input class="field-input" type="text" placeholder="Any issues at start?" id="pw-start-notes">
-        </div>
-        <button class="btn-primary" id="pw-start-btn" onclick="pwSaveStart()">Log Starting Hours</button>
       </div>
     </div>
-
-    <!-- END OF DAY -->
-    <div id="pw-tab-end" style="display:none">
-      <div class="form-section">
-        <div class="section-label">Log Ending Hours</div>
-        <div style="margin-bottom:12px">Log the engine hours at the end of your day.</div>
-        <div class="row2">
-          <div class="field-row">
-            <label class="field-label">Truck #</label>
-            <select class="field-input" id="pw-truck-end">
-              <option value="">Select...</option>
-              <option>Truck 1</option>
-              <option>Truck 2</option>
-              <option>Truck 3</option>
-              <option>Truck 4</option>
-              <option>Truck 5</option>
-            </select>
-          </div>
-          <div class="field-row">
-            <label class="field-label">Employee Name</label>
-            <input class="field-input" type="text" placeholder="First Last" id="pw-emp-end">
-          </div>
-        </div>
-        <div class="field-row">
-          <label class="field-label">Ending Hours</label>
-          <input class="field-input" type="number" placeholder="e.g. 349.0" id="pw-end-hours" step="0.1">
-        </div>
-        <div class="field-row">
-          <label class="field-label">Date</label>
-          <input class="field-input" type="date" id="pw-end-date">
-        </div>
-        <div class="field-row">
-          <label class="field-label">Notes (optional)</label>
-          <input class="field-input" type="text" placeholder="Any issues at end?" id="pw-end-notes">
-        </div>
-        <button class="btn-primary" id="pw-end-btn" onclick="pwSaveEnd()">Log Ending Hours</button>
-      </div>
-    </div>
-
-    <!-- LOG -->
-    <div id="pw-tab-log" style="display:none">
-      <div class="form-section">
-        <div class="section-label">Recent Entries <span></span></div>
-        <div id="pw-entries" class="m-table-bleed"></div>
-      </div>
-    </div>
-
   </div>
 </div>
 

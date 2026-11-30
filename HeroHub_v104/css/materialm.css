@@ -1246,3 +1246,35 @@ html[data-theme="dark"] .sa-menu { border: 1px solid var(--m-border); }
 .sa-trunc { max-width: 280px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #truck-inspection-list .m-table-wrap { border-top: 1px solid var(--m-border); }
 @media (max-width: 600px) { #truck-inspection-list .m-table-wrap { margin: 0 -20px -20px; } }
+/* PW Hours Log: Invoice list summary items (56px avatar with a coloured ring, title, count, sub-figure) */
+.sa-inv-sum { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 8px; }
+@media (max-width: 1100px) { .sa-inv-sum { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 480px) { .sa-inv-sum { grid-template-columns: minmax(0, 1fr); gap: 4px; } }
+.sa-inv-item { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 20px; border-radius: var(--m-radius-lg); text-align: left; color: var(--m-text); transition: background .15s; }
+.sa-inv-item:hover, .sa-inv-item.is-active { background: var(--m-surface-2); }
+.sa-inv-item strong { display: block; font-size: 16px; font-weight: 600; }
+.sa-inv-item span:not(.sa-inv-av) { display: block; font-size: 14px; color: var(--m-text-2); }
+.sa-inv-item b { display: block; font-size: 14px; font-weight: 600; color: var(--m-text); }
+.sa-inv-av { width: 56px; height: 56px; flex: 0 0 56px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; border: 2px solid var(--m-primary); color: var(--m-primary-text); }
+.sa-inv-av.is-success { border-color: var(--m-success); color: var(--m-on-tint-success); }
+.sa-inv-av.is-secondary { border-color: var(--m-secondary); color: var(--m-on-tint-secondary); }
+.sa-inv-av.is-warning { border-color: var(--m-warning); color: var(--m-on-tint-warning); }
+@media (max-width: 600px) { .sa-inv-item { padding: 12px; } .sa-inv-av { width: 46px; height: 46px; flex-basis: 46px; } }
+.sa-list-bar-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.sa-list-bar-actions .btn-primary, .sa-list-bar-actions .btn-secondary { width: auto; min-height: 40px; margin: 0; }
+@media (max-width: 600px) { .sa-list-bar > .sa-search, .sa-list-bar-actions { flex: 1 1 100%; } .sa-list-bar-actions > * { flex: 1 1 0; } }
+#pw-entries .m-table-wrap { margin: 0 -24px -24px; border-top: 1px solid var(--m-border); }
+@media (max-width: 600px) { #pw-entries .m-table-wrap { margin: 0 -20px -20px; } }
+/* template dialog: primary title bar, padded body */
+.sa-dialog { position: fixed; inset: 0; z-index: 2000; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(17, 28, 45, .45); }
+.sa-dialog[hidden] { display: none; }
+.sa-dialog-card { width: 100%; max-width: 560px; max-height: calc(100vh - 32px); overflow-y: auto; border-radius: var(--m-radius); background: var(--m-surface); box-shadow: var(--m-shadow-lift); animation: m-pop .22s ease both; }
+.sa-dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 12px 12px 24px; background: var(--m-primary); color: #fff; }
+.sa-dialog-head h5 { margin: 0; font-size: 18px; font-weight: 600; color: #fff; }
+.sa-dialog-head .m-icon-btn { color: #fff; }
+.sa-dialog-head .m-icon-btn:hover { background: rgba(255, 255, 255, .16); color: #fff; }
+.sa-dialog-body { padding: 24px; }
+.sa-dialog-lead { margin: 0 0 16px; font-size: 13px; }
+.sa-seg { padding: 4px; border-radius: var(--m-radius-md); background: var(--m-surface-2); margin-bottom: 20px; }
+.sa-dialog-fields .btn-primary { width: 100%; min-height: 44px; margin-top: 8px; }
+body.sa-dialog-open { overflow: hidden; }
