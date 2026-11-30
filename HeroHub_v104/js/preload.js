@@ -129,7 +129,7 @@ async function lbSave(){
 async function lbRender(){
   var board=document.getElementById('lb-board');
   if(!board)return;
-  board.innerHTML='<div class="empty-state">Loading…</div>';
+  if(window.hhSkeleton)hhSkeleton(board,5);else board.innerHTML='<div class="empty-state">Loading…</div>';
   try{
     var data=await HubDB.getMap('hub_leaderboard');
     if(!Object.keys(data).length){board.innerHTML='<div class="empty-state">No entries yet. Tap + Log to add.</div>';return;}
@@ -198,6 +198,7 @@ async function lbRender(){
 var annLastSeen=parseInt(localStorage.getItem('wh-ann-last')||'0');
 var annLiveStarted=false;
 var annItems=[];
+var annLoaded=false;
 var annKnownUsers=[];
 var annStopLive=null;
 
@@ -261,6 +262,7 @@ async function annLoadData(){
     if(!!b.pinned!==!!a.pinned)return b.pinned?1:-1;
     return (b.ts||0)-(a.ts||0);
   });
+  annLoaded=true;
   annRender();
   annUpdateBadge();
   // Keep the dashboard's Urgent and Acknowledgments counts live too.
@@ -274,7 +276,7 @@ function annEnsureLive(){
   annLiveStarted=true;
   annSetStatus('Connecting to live announcements...',false);
   var timer=null;
-  var reload=function(){clearTimeout(timer);timer=setTimeout(function(){annLoadData().catch(function(e){annSetStatus('Announcement sync disconnected',false);});},250);};
+  var reload=function(){if(annItems.length&&window.hhMarkLive)hhMarkLive('ann-feed');clearTimeout(timer);timer=setTimeout(function(){annLoadData().then(function(){annLoaded=true;},function(e){annLoaded=true;annSetStatus('Announcement sync disconnected',false);var f=document.getElementById('ann-feed');if(f&&!annItems.length)f.innerHTML='<div class="empty-state m-error-text">Announcement sync disconnected.</div>';});},250);};
   var stopA=HubDB.subscribe('hub_announcements',reload);
   var stopR=HubDB.subscribe('hub_announcement_receipts',reload);
   annStopLive=function(){stopA();stopR();};
@@ -287,7 +289,10 @@ function annRender(){
   if(postForm)postForm.style.display=annIsAdmin()?'block':'none';
   if(!feed)return;
   var items=annVisibleItems();
-  if(!items.length){feed.innerHTML='<div class="empty-state">No active announcements.</div>';return;}
+  if(!items.length){
+    // Until the first load is in, a signed-in person sees shimmering rows instead of "No active announcements".
+    if(!annLoaded&&window.authUser&&window.hhSkeleton){if(!feed.querySelector('.m-skel-list'))hhSkeleton(feed,5);return;}
+    feed.innerHTML='<div class="empty-state">No active announcements.</div>';return;}
   // List and reading pane, after the MaterialM email app.
   if(!items.some(function(a){return a.id===window.annSelectedId;}))window.annSelectedId=items[0].id;
   var sel=items.filter(function(a){return a.id===window.annSelectedId;})[0];
@@ -295,7 +300,7 @@ function annRender(){
   var key=annUserKey(annCurrentUser());
   var list=items.map(function(ann){
     var isNew=(ann.ts||0)>annLastSeen;
-    return '<li><button type="button" class="ann-item is-'+annHtmlEscape(ann.priority||'normal')+(ann.id===sel.id?' is-active':'')+(isNew?' is-new':'')+'" onclick="window.annSelectedId=\''+annHtmlEscape(ann.id)+'\';annRender();if(window.innerWidth<900){var p=document.querySelector(\'.ann-pane\');if(p)p.scrollIntoView({behavior:\'smooth\'});}">'
+    return '<li data-key="'+annHtmlEscape(ann.id)+'"><button type="button" class="ann-item is-'+annHtmlEscape(ann.priority||'normal')+(ann.id===sel.id?' is-active':'')+(isNew?' is-new':'')+'" onclick="window.annSelectedId=\''+annHtmlEscape(ann.id)+'\';annRender();if(window.innerWidth<900){var p=document.querySelector(\'.ann-pane\');if(p)p.scrollIntoView({behavior:\'smooth\'});}">'
       +'<span class="ann-item-top"><strong>'+annHtmlEscape(ann.author||'Team')+'</strong>'+annMetaBadges(ann)+'</span>'
       +'<span class="ann-item-title">'+annHtmlEscape(ann.title)+'</span>'
       +'<span class="ann-item-meta">'+(ann.pinned?(window.hhIcon?window.hhIcon('pin',14):'')+' ':'')+(isNew?'<b>New</b> · ':'')+fmtDate(ann.ts)+'</span></button></li>';
