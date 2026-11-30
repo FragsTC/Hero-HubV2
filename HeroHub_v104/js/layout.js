@@ -40,16 +40,19 @@
     if(!signedIn()){ if(side){ side.hidden = true; closeDrawer(true); } return; }
     if(!side){
       side = document.createElement('aside'); side.id = 'hh-desktop-sidebar'; side.className = 'm-sidebar'; side.setAttribute('aria-label', 'Main menu');
-      var html = '<div class="m-brand-row"><a class="m-brand" href="#"><img src="assets/hero-hub-sidebar-icon.jpeg" alt=""><span>Hero Hub</span></a>' +
-        '<button type="button" class="m-icon-btn m-drawer-close" id="m-drawer-close" aria-label="Close menu">' + icon('x', 22) + '</button></div><nav class="hh-desktop-nav">';
+      // MaterialM's two-part sidebar: an icon rail (logo, one button per menu section, the signed-in person) and the menu panel.
+      var RAIL_ICONS = { Home: 'home', Apps: 'apps', Operations: 'tool', Team: 'users', Sales: 'calculator', Admin: 'settings' };
+      var html = '<div class="m-rail"><a class="m-rail-logo m-brand" href="#" aria-label="Hero Hub dashboard"><img src="assets/hero-hub-sidebar-icon.jpeg" alt=""></a><div class="m-rail-list">';
+      NAV.forEach(function(group, i){ html += '<button type="button" class="m-rail-btn' + (i ? '' : ' is-active') + '" data-rail="' + group[0] + '" aria-label="' + group[0] + ' menu" title="' + group[0] + '">' + icon(RAIL_ICONS[group[0]] || 'apps', 25) + '</button>'; });
+      html += '</div><div class="m-rail-user"><button type="button" class="m-account-btn" id="m-side-account" aria-label="Account"><span class="m-avatar" id="hh-side-avatar"></span></button></div></div>' +
+        '<div class="m-panel"><div class="m-panel-head"><button type="button" class="m-icon-btn m-drawer-close" id="m-drawer-close" aria-label="Close menu">' + icon('x', 22) + '</button></div><nav class="hh-desktop-nav">';
       NAV.forEach(function(group){
-        html += '<div class="m-nav-label">' + group[0] + '</div>';
+        html += '<div class="m-nav-label" data-section="' + group[0] + '">' + group[0] + '</div>';
         group[1].forEach(function(it){
-          html += '<button type="button" data-desk-tab="' + it[0] + '" data-go="' + it[1] + '"><span class="hh-desktop-icon">' + icon(it[3], 20) + '</span><span>' + it[2] + '</span></button>';
+          html += '<button type="button" data-desk-tab="' + it[0] + '" data-go="' + it[1] + '"><span class="hh-desktop-icon">' + icon(it[3], 18) + '</span><span>' + it[2] + '</span></button>';
         });
       });
-      html += '</nav><div class="hh-desktop-sidebar-bottom"><div class="m-side-user"><span class="m-avatar" id="hh-side-avatar"></span><div><strong id="hh-side-name"></strong><span id="hh-side-role"></span></div>' +
-        '<button type="button" class="m-icon-btn" id="m-side-signout" aria-label="Sign out">' + icon('logout', 20) + '</button></div></div>';
+      html += '</nav></div>';
       side.innerHTML = html;
       document.body.appendChild(side);
       var back = document.createElement('div'); back.id = 'm-drawer-backdrop'; back.className = 'm-drawer-backdrop'; back.hidden = true;
@@ -57,7 +60,14 @@
       document.body.appendChild(back);
       side.querySelector('.m-brand').onclick = function(e){ e.preventDefault(); closeDrawer(true); goHome(); };
       document.getElementById('m-drawer-close').onclick = function(){ closeDrawer(); };
-      document.getElementById('m-side-signout').onclick = function(){ closeDrawer(true); if(typeof authSignOut === 'function') authSignOut(); };
+      document.getElementById('m-side-account').onclick = function(e){ e.stopPropagation(); closeDrawer(true); var b = document.getElementById('m-account-btn'); if(b) b.click(); };
+      side.querySelectorAll('.m-rail-btn').forEach(function(rb){
+        rb.onclick = function(){
+          side.querySelectorAll('.m-rail-btn').forEach(function(x){ x.classList.toggle('is-active', x === rb); });
+          var lab = side.querySelector('.m-nav-label[data-section="' + rb.getAttribute('data-rail') + '"]');
+          if(lab) lab.scrollIntoView({ block: 'start', behavior: 'smooth' });
+        };
+      });
       side.querySelectorAll('button[data-go]').forEach(function(btn){
         btn.addEventListener('click', function(){
           var go = btn.getAttribute('data-go');
@@ -121,10 +131,11 @@
           '<button type="button" class="m-icon-btn" id="m-bell-top" aria-label="Announcements">' + icon('bell', 22) + '</button>' +
           '<div class="m-account"><button type="button" class="m-account-btn" id="m-account-btn" aria-haspopup="menu" aria-expanded="false" aria-label="Account"><span class="m-avatar" id="m-account-initials"></span></button>' +
             '<div class="m-menu" id="m-account-menu" role="menu" hidden>' +
-              '<div class="m-menu-head"><span class="m-avatar is-lg" id="m-menu-initials"></span><div><strong id="m-menu-name"></strong><span id="m-menu-meta"></span></div></div>' +
-              '<button type="button" role="menuitem" data-go="profiles">' + icon('users', 18) + '<span>Team directory</span></button>' +
+              '<div class="m-menu-title">User Profile</div>' +
+              '<div class="m-menu-head"><span class="m-avatar is-xl" id="m-menu-initials"></span><div><strong id="m-menu-name"></strong><span id="m-menu-role"></span><span class="m-menu-mail">' + icon('mail', 18) + '<span id="m-menu-meta"></span></span></div></div>' +
+              '<button type="button" role="menuitem" data-go="profiles"><span class="m-menu-ic">' + icon('users', 24) + '</span><span class="m-menu-item-text"><strong>Team directory</strong><span>Everyone\'s contact details</span></span></button>' +
               '<button type="button" role="menuitem" id="m-menu-theme"></button>' +
-              '<button type="button" role="menuitem" class="is-danger" id="m-menu-signout">' + icon('logout', 18) + '<span>Sign out</span></button>' +
+              '<button type="button" role="menuitem" class="m-menu-logout" id="m-menu-signout">Logout</button>' +
             '</div></div>' +
         '</div>';
       document.body.appendChild(bar);
@@ -150,10 +161,11 @@
     var dark = theme() === 'dark';
     var tb = document.getElementById('m-theme-btn');
     if(tb){ tb.innerHTML = icon(dark ? 'sun' : 'moon', 22); tb.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode'); }
-    var mt = document.getElementById('m-menu-theme'); if(mt) mt.innerHTML = icon(dark ? 'sun' : 'moon', 18) + '<span>' + (dark ? 'Light mode' : 'Dark mode') + '</span>';
+    var mt = document.getElementById('m-menu-theme'); if(mt) mt.innerHTML = '<span class="m-menu-ic is-secondary">' + icon(dark ? 'sun' : 'moon', 24) + '</span><span class="m-menu-item-text"><strong>' + (dark ? 'Light mode' : 'Dark mode') + '</strong><span>Switch the colour theme</span></span>';
     ['m-account-initials', 'm-menu-initials'].forEach(function(id){ var e = document.getElementById(id); if(e) e.textContent = initials(u.username); });
     var n = document.getElementById('m-menu-name'); if(n) n.textContent = u.username;
-    var m = document.getElementById('m-menu-meta'); if(m) m.textContent = (ROLE_LABELS[u.role] || '') + (u.email ? ' · ' + u.email : '');
+    var m = document.getElementById('m-menu-meta'); if(m) m.textContent = u.email || '';
+    var r = document.getElementById('m-menu-role'); if(r) r.textContent = ROLE_LABELS[u.role] || '';
     var items = window.annItems || [], last = parseInt(localStorage.getItem('wh-ann-last') || '0', 10);
     var unread = items.filter(function(a){ return (a.ts || 0) > last; }).length;
     var bell = document.getElementById('m-bell-top');
