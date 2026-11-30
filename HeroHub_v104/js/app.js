@@ -2927,6 +2927,7 @@ function hh50ShowLogin(){
 function hh50ShowHub(){
   document.body.classList.add('hub-authenticated');
   document.body.classList.remove('hub-needs-login');
+  try{ if(typeof window.hhLayoutTick==='function') window.hhLayoutTick(); if(typeof window.foRenderMyDayCard==='function') window.foRenderMyDayCard(); if(typeof hhEndBoot==='function') hhEndBoot(); }catch(e){}
   // Build desktop sidebar immediately now that auth is confirmed
   if(typeof ensureDesktopShell==='function') ensureDesktopShell();
   var login=document.getElementById('login');
@@ -3449,6 +3450,7 @@ document.addEventListener('keydown',function empProfileEscapeClose(ev){if(ev.key
     if(!u || !(u.username || u.name)) return;
     try { document.body.classList.add('hub-authenticated'); document.body.classList.remove('hub-needs-login'); } catch(e) {}
     try { var login=document.getElementById('login'); if(login){ login.classList.remove('active'); login.style.display='none'; } } catch(e) {}
+    try{ if(typeof window.hhLayoutTick==='function') window.hhLayoutTick(); if(typeof window.foRenderMyDayCard==='function') window.foRenderMyDayCard(); if(typeof hhEndBoot==='function') hhEndBoot(); }catch(e){}
     var active = document.querySelector('.screen.active');
     var home = document.getElementById('home');
     if(!active && home){ home.classList.add('active'); home.style.display='flex'; }

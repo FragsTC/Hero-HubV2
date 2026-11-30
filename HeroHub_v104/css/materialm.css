@@ -1884,3 +1884,7 @@ html[data-theme="dark"] .m-chart-tip { background: var(--m-surface-2); color: va
   .hh-notify-panel { left: 10px; right: 10px !important; width: auto; }
 }
 @media (prefers-reduced-motion: reduce) { .hh-notify-panel, .hh-notify-card { animation: none; } }
+
+/* ---- Load without glitches: hide the sign-in page while a saved session is checked; no screen fade on the first paint ---- */
+html.hh-boot #login { visibility: hidden !important; }
+html.hh-boot .screen.active, html.hh-boot-done .screen.active { animation: none !important; }

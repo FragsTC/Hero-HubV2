@@ -550,4 +550,6 @@
   window.hhAfterSignIn = function(){ if(prior) try{ prior(); }catch(e){} setTimeout(handleQr, 400); setTimeout(function(){ window.foRenderMyDayCard(); }, 600); };
   // Already signed in when the page opened (or the sign-in hook ran earlier): keep checking until handled.
   var tries = 0, poll = setInterval(function(){ if(!pendingTag() || ++tries > 600){ if(!pendingTag()) clearInterval(poll); return; } handleQr(); }, 700);
+  // Signed in before this file loaded: show the My Day card now so it doesn't push the dashboard down later.
+  if(window.authUser && document.body.classList.contains('hub-authenticated')) try{ window.foRenderMyDayCard(); }catch(e){}
 })();

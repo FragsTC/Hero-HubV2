@@ -196,17 +196,25 @@
   }
 
   var rendering = false, lastRender = 0;
+  // Put the three overview cards (as shimmering placeholders) in place as soon as the dashboard shows, so the rows
+  // below don't get pushed down when the real cards arrive.
+  function placeWidgets(){
+    var anchor = document.querySelector('.hh75-action-cards'); if(!anchor || !me()) return null;
+    var host = document.getElementById('m-widgets');
+    if(!host){ host = document.createElement('section'); host.id = 'm-widgets'; host.className = 'm-widgets'; host.setAttribute('aria-label', 'Team overview'); anchor.parentNode.insertBefore(host, anchor.nextSibling); }
+    if(!host.__painted && !host.querySelector('.m-card')){
+      host.innerHTML = [0, 1, 2].map(function(i){ return '<div class="m-card m-skel-card" aria-hidden="true"><span class="m-skel m-skel-line" style="width:45%"></span>' + (i === 1 ? '<span class="m-skel m-skel-block"></span>' : '<span class="m-skel m-skel-line" style="width:80%"></span><span class="m-skel m-skel-line" style="width:65%"></span><span class="m-skel m-skel-line" style="width:72%"></span>') + '</div>'; }).join('');
+    }
+    return host;
+  }
+  window.hhPlaceWidgets = function(){ try{ placeWidgets(); }catch(e){} };
   async function renderWidgets(){
     if(rendering || !me() || Date.now() - lastRender < 4000) return;
     var anchor = document.querySelector('.hh75-action-cards'); if(!anchor) return;
     rendering = true; lastRender = Date.now();
     try{
-      var host = document.getElementById('m-widgets');
-      if(!host){ host = document.createElement('section'); host.id = 'm-widgets'; host.className = 'm-widgets'; host.setAttribute('aria-label', 'Team overview'); anchor.parentNode.insertBefore(host, anchor.nextSibling); }
       // First load: shimmering cards until the week's activity is in.
-      if(!host.__painted && !host.querySelector('.m-card')){
-        host.innerHTML = [0, 1, 2].map(function(i){ return '<div class="m-card m-skel-card" aria-hidden="true"><span class="m-skel m-skel-line" style="width:45%"></span>' + (i === 1 ? '<span class="m-skel m-skel-block"></span>' : '<span class="m-skel m-skel-line" style="width:80%"></span><span class="m-skel m-skel-line" style="width:65%"></span><span class="m-skel m-skel-line" style="width:72%"></span>') + '</div>'; }).join('');
-      }
+      var host = placeWidgets();
 
       // Team today: the shared count from timeoff.js (hhTeamToday), the same one the welcome card and Manager overview show.
       var tt = teamToday();
@@ -544,8 +552,6 @@
     DASH_NUMBERS.forEach(watchNumber);
     TILE_SKELETONS.forEach(skeletonNum);
     setTimeout(function(){ skeletonClear(document.getElementById('home')); }, 12000);
-    var home = document.getElementById('home');
-    setTimeout(function(){ if(home && home.classList.contains('active')) stagger(home); }, 60);
   }
 
   // ---------- wiring ----------
@@ -560,7 +566,9 @@
   }
   var prevAfter = window.hhAfterSignIn;
   window.hhAfterSignIn = function(){ if(prevAfter) try{ prevAfter(); }catch(e){} try{ onSignedIn(); }catch(e){} setTimeout(refresh, 400); setTimeout(refresh, 1500); };
-  document.addEventListener('DOMContentLoaded', function(){ setTimeout(refresh, 500); });
+  // Swap in the icons straight away so tiles don't change size a moment after the page appears.
+  try{ applyIcons(); }catch(e){}
+  document.addEventListener('DOMContentLoaded', function(){ try{ applyIcons(); if(me() && document.body.classList.contains('hub-authenticated')) placeWidgets(); }catch(e){} setTimeout(refresh, 500); });
   setInterval(function(){ applyIcons(); applyAccount(); }, 3000);
   if(document.readyState !== 'loading') setTimeout(refresh, 500);
 })();
