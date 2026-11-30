@@ -920,7 +920,12 @@ body.hh-desktop-ui #hc-inner { padding: 0 0 32px; }
 .m-drawer-backdrop { position: fixed; inset: 0; z-index: 1050; background: rgba(17, 28, 45, .45); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); opacity: 0; transition: opacity .26s ease; }
 .m-drawer-backdrop.is-open { opacity: 1; }
 body.m-drawer-open { overflow: hidden; }
-body:not(.hh-desktop-ui) .m-menu-btn { display: inline-flex; }
+body.m-topbar-on .m-menu-btn { display: inline-flex; }
+/* wide screens: the mini sidebar (menu panel folded to nothing, icon rail stays), remembered per device */
+.m-panel, body.hh-desktop-ui .m-topbar, body.hh-desktop-ui .screen { transition: width .2s cubic-bezier(.4, 0, .2, 1), flex-basis .2s cubic-bezier(.4, 0, .2, 1), left .2s cubic-bezier(.4, 0, .2, 1), margin-left .2s cubic-bezier(.4, 0, .2, 1); }
+body.hh-desktop-ui.m-mini { --m-sidebar-w: var(--m-rail-w); }
+body.hh-desktop-ui.m-mini .m-panel { width: 0; flex-basis: 0; overflow: hidden; box-shadow: none; }
+body.hh-desktop-ui.m-mini .m-sidebar { width: var(--m-rail-w); }
 
 /* =========================================================== data tables (MaterialM basic table) */
 .m-table-card { padding: 0; overflow: hidden; }

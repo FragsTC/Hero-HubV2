@@ -63,6 +63,7 @@
       document.getElementById('m-side-account').onclick = function(e){ e.stopPropagation(); closeDrawer(true); var b = document.getElementById('m-account-btn'); if(b) b.click(); };
       side.querySelectorAll('.m-rail-btn').forEach(function(rb){
         rb.onclick = function(){
+          if(desktop() && document.body.classList.contains('m-mini')) setMini(false);
           side.querySelectorAll('.m-rail-btn').forEach(function(x){ x.classList.toggle('is-active', x === rb); });
           var lab = side.querySelector('.m-nav-label[data-section="' + rb.getAttribute('data-rail') + '"]');
           if(lab) lab.scrollIntoView({ block: 'start', behavior: 'smooth' });
@@ -114,6 +115,13 @@
     if(btn){ btn.setAttribute('aria-expanded', 'false'); if(!silent) btn.focus(); }
   }
   window.hhOpenMenu = openDrawer; window.hhCloseMenu = closeDrawer;
+  function setMini(on){
+    document.body.classList.toggle('m-mini', !!on);
+    try{ localStorage.setItem('hh-mini-sidebar', on ? '1' : '0'); }catch(e){}
+    var btn = document.getElementById('m-menu-btn');
+    if(btn && desktop()){ btn.setAttribute('aria-expanded', on ? 'false' : 'true'); btn.setAttribute('aria-label', on ? 'Show menu' : 'Hide menu'); }
+  }
+  try{ if(localStorage.getItem('hh-mini-sidebar') === '1') document.body.classList.add('m-mini'); }catch(e){}
   window.ensureDesktopShell = ensureDesktopShell;
   function goHome(){ if(typeof hubSwitchTab === 'function') hubSwitchTab('home'); else window.goTo('home'); }
 
@@ -141,7 +149,12 @@
         '</div>';
       document.body.appendChild(bar);
       bar.querySelector('.m-topbar-brand').onclick = function(e){ e.preventDefault(); goHome(); };
-      document.getElementById('m-menu-btn').onclick = function(){ var side = document.getElementById('hh-desktop-sidebar'); if(side && side.classList.contains('is-open')) closeDrawer(); else openDrawer(); };
+      // Wide screens: the menu button folds the menu panel away and leaves the icon rail (the template's mini sidebar).
+      // Phones and tablets: it opens the drawer.
+      document.getElementById('m-menu-btn').onclick = function(){
+        if(desktop()){ setMini(!document.body.classList.contains('m-mini')); return; }
+        var side = document.getElementById('hh-desktop-sidebar'); if(side && side.classList.contains('is-open')) closeDrawer(); else openDrawer();
+      };
       document.getElementById('m-theme-btn').onclick = window.hhToggleTheme;
       document.getElementById('m-menu-theme').onclick = function(){ closeMenu(); window.hhToggleTheme(); };
       document.getElementById('m-bell-top').onclick = function(){ window.goTo('announcements'); };
@@ -154,6 +167,7 @@
     }
     bar.hidden = false;
     document.body.classList.add('m-topbar-on');
+    if(desktop()){ var mb = document.getElementById('m-menu-btn'), mini = document.body.classList.contains('m-mini'); if(mb){ mb.setAttribute('aria-expanded', mini ? 'false' : 'true'); mb.setAttribute('aria-label', mini ? 'Show menu' : 'Hide menu'); } }
     paintTopbar();
   }
   function closeMenu(){ var m = document.getElementById('m-account-menu'), b = document.getElementById('m-account-btn'); if(m) m.hidden = true; if(b) b.setAttribute('aria-expanded', 'false'); }
