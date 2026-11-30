@@ -303,7 +303,8 @@
       Promise.resolve(reloadAssets ? window.hh51FetchJsonCached('assetLog', 'hub_asset_events', 0).then(function(d){ window.assetLatestData = d; }).catch(function(){}) : null)
         .then(function(){ if(typeof window.employeeDashboardLoad === 'function') window.employeeDashboardLoad(); });
     }, 600); };
-    ['hub_asset_events', 'hub_announcements', 'hub_time_off_requests'].forEach(function(tbl){ HubDB.subscribe(tbl, function(){ if(tbl === 'hub_asset_events') assets = true; again(); }); });
+    // Every table the Activity feed reads (loadEvents), plus time off for Team today.
+    ['hub_asset_events', 'hub_announcements', 'hub_time_off_requests', 'hub_truck_inspections', 'hub_pw_logs', 'hub_recognition', 'hub_leaderboard'].forEach(function(tbl){ HubDB.subscribe(tbl, function(){ if(tbl === 'hub_asset_events') assets = true; again(); }); });
   }
 
   // ==== Anim B: skeletons, stagger, tooltips, live motion ====

@@ -83,9 +83,26 @@
     if(res.error) fail('deleting from ' + table, res.error);
   }
 
+  // Tables in the database's realtime publication (supabase_realtime; see the hub_* migrations, latest
+  // 20261130050000_hub_identity_realtime.sql). Supabase gives no error and no events for a table that isn't published,
+  // so a screen following one silently shows stale data. Add a table here only after publishing it in a migration.
+  var LIVE_TABLES = [
+    'hub_messages', 'hub_message_reactions', 'hub_announcements', 'hub_announcement_receipts', 'hub_asset_events',
+    'hub_time_off_requests', 'hub_time_off_balances', 'hub_truck_inspections', 'hub_pw_logs', 'hub_leaderboard',
+    'hub_recognition', 'hub_profiles', 'hub_calendar_events'
+  ];
+  var warnedNotLive = {};
+  function isLive(table){ return LIVE_TABLES.indexOf(table) >= 0; }
+
   // Calls onChange() whenever any record in the table is added, changed or removed. Returns a function that stops it.
+  // Every screen's live subscription goes through here. The one exception is Team Chat (app.js tcDbChannel), which
+  // needs one channel for messages and reactions; both of its tables are published and listed above.
   var channelCount = 0;
   function subscribe(table, onChange){
+    if(!isLive(table) && !warnedNotLive[table]){
+      warnedNotLive[table] = true;
+      console.warn('Hero Hub: ' + table + ' is not in the realtime publication, so this screen will not update live. Publish it in a migration and add it to LIVE_TABLES in js/hub-db.js.');
+    }
     var ch = client.channel('hub-' + table + '-' + (++channelCount))
       .on('postgres_changes', { event: '*', schema: 'public', table: table }, function(payload){
         try{ onChange(payload); }catch(e){ console.warn('Hero Hub: live update for ' + table + ' failed', e); }
@@ -135,10 +152,18 @@
   }
 
   // ---------- staff (Admin Panel) ----------
+  var staffCache = null, staffCacheTs = 0;
   async function staff(){
     var res = await client.from('hub_staff').select('user_id, email, display_name, role, active, created_at').order('display_name');
     if(res.error) fail('reading staff', res.error);
-    return res.data || [];
+    staffCache = res.data || []; staffCacheTs = Date.now();
+    return staffCache;
+  }
+  // The staff list for pickers and names, reused for a minute. Records name their person by staff_id (the login's
+  // user_id); the name shown is always the person's current display_name, so a rename keeps their history.
+  async function staffDirectory(maxAgeMs){
+    if(staffCache && Date.now() - staffCacheTs < (maxAgeMs == null ? 60000 : maxAgeMs)) return staffCache;
+    return staff();
   }
 
   async function updateStaff(userId, fields){
@@ -181,9 +206,9 @@
   window.HubDB = {
     client: client,
     newId: newId,
-    getMap: getMap, list: list, get: get, put: put, patch: patch, remove: remove, subscribe: subscribe,
+    getMap: getMap, list: list, get: get, put: put, patch: patch, remove: remove, subscribe: subscribe, isLive: isLive,
     session: session, me: me, signIn: signIn, signOut: signOut, sendPasswordReset: sendPasswordReset, setPassword: setPassword,
-    staff: staff, updateStaff: updateStaff, createLogin: createLogin,
+    staff: staff, staffDirectory: staffDirectory, updateStaff: updateStaff, createLogin: createLogin,
     upload: upload, fileUrl: fileUrl
   };
 })();

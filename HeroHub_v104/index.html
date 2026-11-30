@@ -1573,18 +1573,9 @@ document.addEventListener("DOMContentLoaded",function(){
     <div class="card">
       <div class="form-row">
         <label class="form-label" for="emp-select">Your name</label>
-        <select id="emp-select" onchange="onEmployeeChange()">
-          <option value="">— Select your name —</option>
-          <!-- ✏️ UPDATE: Replace with your actual team -->
-         <option>Tim</option>
-          <option>Ryan</option>
-          <option>Sammy</option>
-          <option>James</option>
-          <option>Troy</option>
-          <option>Robert</option>
-          <option>Gus</option>
-          <option>Zach</option>
-          <option>Max</option>
+        <!-- Filled from the staff list by timeoff.js: your own name (fixed), or "On behalf of" for managers. -->
+        <select id="emp-select" onchange="onEmployeeChange()" disabled>
+          <option value="">Loading…</option>
         </select>
       </div>
 

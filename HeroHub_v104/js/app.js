@@ -2609,9 +2609,10 @@ async function employeeDashboardLoad(){
     ann.slice(0,5).forEach(function(a){recent.push({ts:a.ts||0,title:'Announcement posted',meta:(a.title||'Untitled')+' · '+(a.author||'')});});
     try{
       var ad=await hh51FetchJsonCached('assetLog','hub_asset_events',30000)||{};
-      Object.values(ad).slice(-20).forEach(function(x){recent.push({ts:x.ts||0,title:(x.type||'Asset Update'),meta:(x.tag||x.asset||'Asset')+(x.employee?' · '+x.employee:'')});});
+      // The newest 20 events, by when they happened (HubDB.getMap is newest-first, but don't depend on key order).
+      Object.values(ad).filter(Boolean).sort(function(a,b){return (b.ts||0)-(a.ts||0);}).slice(0,20).forEach(function(x){recent.push({ts:x.ts||0,title:(x.type||'Asset Update'),meta:(x.tag||x.asset||'Asset')+(x.employee?' · '+x.employee:'')});});
     }catch(e){}
-    inspections.slice(0,10).forEach(function(x){recent.push({ts:x.ts||0,title:'Truck Inspection',meta:(x.truck||'Truck')+' · '+(x.employee||'')});});
+    inspections.slice().sort(function(a,b){return (b.ts||0)-(a.ts||0);}).slice(0,10).forEach(function(x){recent.push({ts:x.ts||0,title:'Truck Inspection',meta:(x.truck||'Truck')+' · '+(x.employee||'')});});
     recent.sort(function(a,b){return (b.ts||0)-(a.ts||0);});
     var ra=document.getElementById('recent-activity');
     if(ra)ra.innerHTML=recent.length?recent.slice(0,6).map(function(x){return item(x.title,(x.meta||'')+(x.ts?' · '+whTimeAgo(x.ts):''),'');}).join(''):'No recent activity yet';
