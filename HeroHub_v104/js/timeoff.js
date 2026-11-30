@@ -406,6 +406,8 @@ window.submitRequest = async function() {
 };
 
 function sendEmailNotification(emp, dates, note) {
+  // Managers now get a notification from the database (hub_notifications + phone push), so no email draft opens.
+  return;
   const dateList = dates.map(fmtDateFull).join("\n  • ");
   const subject = encodeURIComponent(`Time Off Request: ${emp} — ${dates.length} day${dates.length>1?"s":""}`);
   const body = encodeURIComponent(
