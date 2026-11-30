@@ -126,7 +126,7 @@ function hubApplyRoleTabs(){
     if(typeof hubSwitchTab==='function')hubSwitchTab('home');
   }
 }
-document.addEventListener('DOMContentLoaded',function(){setTimeout(hubInitTabs,700);});
+document.addEventListener('DOMContentLoaded',function(){setTimeout(function(){if(typeof hubInitTabs==='function')hubInitTabs();},700);});
 
 // Extracted from original index.html inline script block.
 
@@ -329,7 +329,8 @@ function pwShowToast(msg,color){
 // PRICING CALCULATOR
 // ═══════════════════════════
 function pCalc(){
-  const v=id=>parseFloat(document.getElementById(id).value)||0;
+  // A quantity below zero would take money off the quote, so it counts as zero.
+  const v=id=>Math.max(0,parseFloat(document.getElementById(id).value)||0);
   const total=
     v('p-intex')*15+v('p-ext')*9+v('p-sky')*15+v('p-storm')*85+
     v('p-grid')*1.75+v('p-screen')*8+v('p-sill')*8+v('p-solar')*15+
@@ -800,7 +801,7 @@ function assetBuildInventory(){
     if(Array.isArray(e.files)&&e.files.length)item.files=(item.files||[]).concat(e.files);
     if(e.type==='New Asset'){
       item.status=e.status||item.status||'Available';
-      if(e.status==='Checked Out'&&e.employee)item.employee=e.employee;
+      if(e.status==='Checked Out')item.employee=e.employee||e.createdBy||'';
     }else if(e.type==='Check Out'){
       item.status='Checked Out';
       item.employee=e.employee||'';
@@ -1197,7 +1198,7 @@ async function adminDashboardLoad(){
 
     var checkedEl=document.getElementById('ad-checked-list');
     if(checkedEl){
-      checkedEl.innerHTML=checked.length?checked.slice(0,6).map(function(i){return adminDashMiniRow(i.tag+' — '+(i.asset||'Asset'), 'Held by '+(i.employee||'Unknown')+(i.lastDate?' · '+i.lastDate:''), {text:'Out',cls:'pill-amber'});}).join(''):adminDashEmpty('No assets are currently checked out.');
+      checkedEl.innerHTML=checked.length?checked.slice(0,6).map(function(i){return adminDashMiniRow(i.tag+' — '+(i.asset||'Asset'), 'Held by '+(i.employee||'not recorded')+(i.lastDate?' · '+i.lastDate:''), {text:'Out',cls:'pill-amber'});}).join(''):adminDashEmpty('No assets are currently checked out.');
     }
     var repairEl=document.getElementById('ad-repair-list');
     if(repairEl){
@@ -1222,8 +1223,10 @@ async function adminDashboardLoad(){
 // ═══════════════════════════
 const glassLabels={5:'Mostly solid wall',15:'Minimal glazing',25:'Low-rise commercial',40:'Typical office',55:'High-glaze office',70:'Heavy glazing',85:'Nearly all glass',100:'Full curtain wall'};
 function cCalc(){
-  const floors=parseInt(document.getElementById('c-floors').value)||3;
-  const sqft=parseInt(document.getElementById('c-sqft').value)||5000;
+  // A blank field uses the example building (3 floors, 5,000 sq ft); a typed 0 means 0; below 0 counts as 0.
+  const num=(id,dflt)=>{const n=parseInt(document.getElementById(id).value,10);return Number.isFinite(n)?Math.max(0,n):dflt;};
+  const floors=num('c-floors',3);
+  const sqft=num('c-sqft',5000);
   const glass=parseInt(document.getElementById('c-glass').value);
   const svc=document.getElementById('c-svc').value;
   const addScreen=document.getElementById('c-screen').checked;
@@ -2364,7 +2367,7 @@ async function employeeDashboardLoad(){
     var g=document.getElementById('ed-greeting');
     if(g)g.textContent='Good '+(new Date().getHours()<12?'morning':new Date().getHours()<17?'afternoon':'evening')+', '+name;
 
-    var inv=(typeof assetBuildInventory==='function')?assetBuildInventory():[];
+    var inv=(typeof assetBuildInventory==='function')?Object.values(assetBuildInventory()):[];
     var mine=inv.filter(function(i){return norm(i.employee)===norm(name)&&i.status==='Checked Out';}).length;
     var checkedOut=inv.filter(function(i){return i.status==='Checked Out';}).length;
     var needsRepair=inv.filter(function(i){return i.status==='Needs Repair';}).length;
@@ -2757,7 +2760,7 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(faceIdKillPer
     var card=document.getElementById('ops-weather-card'); if(!card)return;
     if(!payload){
       card.dataset.status='offline';
-      wh541SetText('ow-summary','Weather unavailable');wh541SetText('ow-status','Offline');wh541SetText('ow-updated','Check connection or weather service');
+      wh541SetText('ow-summary','Weather unavailable');wh541SetText('ow-status',navigator.onLine===false?'Offline':'Unavailable');wh541SetText('ow-updated',navigator.onLine===false?'You\u2019re offline. Weather returns when you reconnect.':'The weather service didn\u2019t answer. Tap Update to try again.');
       HH541_LAST_EXPLANATIONS={source:wh541MetricHtml('Weather source','Offline','Hero Hub could not reach the weather service and no cached weather was available.','Source attempted: Open-Meteo forecast API.')};
       return;
     }
@@ -3202,7 +3205,7 @@ document.addEventListener('keydown',function empProfileEscapeClose(ev){if(ev.key
   function schedulePrompts(){
     if(!isAuthed()) return;
     setTimeout(function(){ try{window.faceIdMaybeShowSetup();}catch(e){} },900);
-    setTimeout(function(){ try{window.hh5710MaybeShowLocationPrompt();}catch(e){} },2400);
+    // Location is asked for from the weather card's settings (⚙), not as a pop-up that blocks the dashboard.
   }
   var priorRefresh=window.hh576PwaSafariParityRefresh;
   window.hh576PwaSafariParityRefresh=function(reason){ if(priorRefresh) priorRefresh(reason); schedulePrompts(); };

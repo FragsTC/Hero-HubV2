@@ -367,6 +367,7 @@ window.goTo = function(id){
   if(id==='truckinspect' && typeof truckInit==='function'){ truckInit(); }
   if(id==='home' && typeof employeeDashboardLoad==='function'){ setTimeout(employeeDashboardLoad,250); }
   if(id==='announcements' && typeof annLoad==='function'){ annLoad(); }
+  if(id==='leaderboard' && typeof lbRender==='function'){ lbRender(); }
   if(id==='home') authBuildHomeGrid();
   if(typeof hubApplyRoleTabs==='function') hubApplyRoleTabs();
 };
