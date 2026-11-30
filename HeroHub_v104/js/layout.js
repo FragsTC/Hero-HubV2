@@ -522,10 +522,13 @@
 
   // ---------- wiring ----------
   function tick(){ ensureDesktopShell(); buildTopbar(); buildBreadcrumbs(); markNav(); if(me()){ paintStatCards(); buildChatList(); } }
+  window.hhLayoutTick = function(){ try{ tick(); if(window.hhFillDashIcons) window.hhFillDashIcons(); if(window.hhPlaceWidgets) window.hhPlaceWidgets(); }catch(e){} };
   var prior = window.hhAfterSignIn;
   window.hhAfterSignIn = function(){ if(prior) try{ prior(); }catch(e){} setTimeout(tick, 300); setTimeout(tick, 1500); };
-  document.addEventListener('DOMContentLoaded', function(){ applyTheme(theme()); setTimeout(tick, 600); });
+  document.addEventListener('DOMContentLoaded', function(){ applyTheme(theme()); tick(); setTimeout(tick, 600); });
   if(document.readyState !== 'loading') setTimeout(tick, 600);
+  // If the hub opened before this file loaded, build the shell right away instead of waiting.
+  if(signedIn()) tick();
   setInterval(function(){ if(me()){ paintTopbar(); paintChatList(); paintStatCards(); buildBreadcrumbs(); markNav(); } }, 1000);
   window.addEventListener('resize', function(){ ensureDesktopShell(); buildTopbar(); });
   // After sign-out the shell goes away with the session.

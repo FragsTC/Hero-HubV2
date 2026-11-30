@@ -121,7 +121,9 @@ function showForceChange(){ hhShowLoginPanel('login-force-change'); }
 function toggleLoginPass(){ var el=document.getElementById('login-pass'); el.type = el.type==='password' ? 'text' : 'password'; }
 function toggleSetupPass(){}
 
+function hhEndBoot(){ var d=document.documentElement; if(!d.classList.contains('hh-boot')) return; d.classList.add('hh-boot-done'); d.classList.remove('hh-boot'); setTimeout(function(){ d.classList.remove('hh-boot-done'); }, 1200); }
 function hhShowLoginScreen(){
+  hhEndBoot();
   document.querySelectorAll('.screen').forEach(function(s){ s.classList.remove('active'); s.style.display='none'; });
   var login = document.getElementById('login');
   if(login){ login.style.display=''; login.classList.add('active'); }
@@ -214,6 +216,10 @@ async function authForceChangePassword(){
 function authEnterHub(){
   authPersistUser();
   try{ document.body.classList.add('hub-authenticated'); document.body.classList.remove('hub-needs-login'); }catch(e){}
+  // Build the sidebar and top bar now, in the same frame the dashboard shows, so nothing jumps in later.
+  try{ if(typeof window.hhLayoutTick==='function') window.hhLayoutTick(); }catch(e){}
+  try{ if(typeof window.foRenderMyDayCard==='function') window.foRenderMyDayCard(); }catch(e){}
+  hhEndBoot();
   setTimeout(function(){
     if(typeof ensureDesktopShell==='function') ensureDesktopShell();
     if(typeof hh50ShowHub==='function'){
