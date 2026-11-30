@@ -251,7 +251,8 @@ var pwEntriesCache=null, pwFilter='';
 async function pwRender(){
   var el=document.getElementById('pw-entries'); if(!el)return;
   saFillIcons(document.getElementById('pwlog'));
-  if(!pwEntriesCache)el.innerHTML='<div class="m-empty">Loading…</div>';
+  if(!pwEntriesCache){if(window.hhSkeleton)hhSkeleton(el,6);else el.innerHTML='<div class="m-empty">Loading…</div>';}
+  else if(window.hhMarkLive)hhMarkLive(el);
   try{
     var val=await HubDB.getMap('hub_pw_logs');
     pwEntriesCache=Object.values(val).filter(Boolean).sort(function(a,b){return b.ts-a.ts;});
@@ -294,7 +295,7 @@ function pwRenderList(){
     var isStart=(p.type||'')==='Start', k=(p.truck||'')+'|'+(p.date||'');
     var hoursVal=isStart?(p.start!=null?p.start+' h':'—'):(p.end!=null?p.end+' h':'—');
     var u=(p.start!=null&&p.end!=null)?(parseFloat(p.end)-parseFloat(p.start)):(!isStart&&used[k]!=null?used[k]:null);
-    return '<tr><td><div class="sa-prod is-sm"><span class="sa-avatar">'+saIcon('truck',20)+'</span><div><strong>'+hhEsc(p.truck||'—')+'</strong>'+(p.notes?'<span class="sa-trunc">'+hhEsc(p.notes)+'</span>':'')+'</div></div></td>'
+    return '<tr data-key="'+hhEsc(String(p.id||p.ts||''))+'"><td><div class="sa-prod is-sm"><span class="sa-avatar">'+saIcon('truck',20)+'</span><div><strong>'+hhEsc(p.truck||'—')+'</strong>'+(p.notes?'<span class="sa-trunc">'+hhEsc(p.notes)+'</span>':'')+'</div></div></td>'
       +'<td>'+saChip(isStart?'Start':'End',isStart?'success':'secondary')+'</td>'
       +'<td>'+hhEsc(p.employee||'—')+'</td><td class="sa-nowrap">'+saShortDate(p.date)+'</td><td class="m-num">'+hoursVal+'</td><td class="m-num">'+(u!=null?u.toFixed(1)+' hrs':'—')+'</td></tr>';
   }).join('')+'</tbody></table></div>';
@@ -746,10 +747,11 @@ async function assetAddNew(){
 function assetStartLive(){
   if(assetLiveStream)return;
   var el=document.getElementById('asset-log-list');
-  if(el&&!assetLatestData)el.innerHTML='<div class="empty-state">Loading asset log...</div>';
+  if(!assetLatestData)['asset-log-list','asset-inventory-list'].forEach(function(id){var l=document.getElementById(id);if(!l)return;if(window.hhSkeleton)hhSkeleton(l,6);else if(id==='asset-log-list')l.innerHTML='<div class="empty-state">Loading asset log...</div>';});
   assetSetSyncStatus('Connecting live asset sync...','saving');
   var timer=null;
   var stop=HubDB.subscribe('hub_asset_events',function(){
+    if(window.hhMarkLive)hhMarkLive('asset-inventory-list','asset-my-tools-list','asset-log-list');
     clearTimeout(timer); timer=setTimeout(assetRender,250);
   });
   assetLiveStream={close:stop};
@@ -763,7 +765,9 @@ async function assetRender(){
     assetConnected=true;
     assetSetSyncStatus('Live asset sync active','ok');
     assetRenderAll();
-  }catch(e){assetSetSyncStatus('Couldn\u2019t load the asset log. Check your connection.','error');}
+  }catch(e){assetSetSyncStatus('Couldn\u2019t load the asset log. Check your connection.','error');
+    // Don't leave loading placeholders up when the load failed.
+    ['asset-log-list','asset-inventory-list'].forEach(function(id){var l=document.getElementById(id);if(l&&l.querySelector('.m-skel-list'))l.innerHTML='<div class="m-error-text">Couldn\u2019t load the asset log. Check your connection.</div>';});}
 }
 
 function assetEntries(){return Object.values(assetLatestData||{}).filter(Boolean).sort(function(a,b){return (a.ts||0)-(b.ts||0);});}
@@ -1085,7 +1089,7 @@ function assetRenderLog(){
   var tones={'Check Out':'warning','Check In':'success','New Asset':'primary','Edit Asset':'secondary','Maintenance':'secondary','Consumable':'primary'};
   el.innerHTML='<div class="m-table-wrap"><table class="m-table sa-table"><thead><tr><th>Asset</th><th>Event</th><th>Employee</th><th>Date</th><th>Condition</th></tr></thead><tbody>'+shown.map(function(p){
     var ic=saCatIcon(p.category);
-    return '<tr><td><div class="sa-prod is-sm"><span class="sa-avatar '+ic[1]+'">'+saIcon(ic[0],20)+'</span><div><strong>'+assetHtml(p.tag||'—')+'</strong><span>'+assetHtml([p.asset,p.createdBy?('by '+p.createdBy):''].filter(Boolean).join(' · '))+'</span>'
+    return '<tr data-key="'+assetHtml(String(p.id||p.ts||''))+'"><td><div class="sa-prod is-sm"><span class="sa-avatar '+ic[1]+'">'+saIcon(ic[0],20)+'</span><div><strong>'+assetHtml(p.tag||'—')+'</strong><span>'+assetHtml([p.asset,p.createdBy?('by '+p.createdBy):''].filter(Boolean).join(' · '))+'</span>'
       +(p.notes?'<span>'+assetHtml(p.notes)+'</span>':'')+assetFileLinks(p.files)+'</div></div></td>'
       +'<td>'+saChip(p.type||'Update',p.status==='Needs Repair'?'error':(tones[p.type]||'primary'))+'</td>'
       +'<td>'+assetHtml(p.employee||'—')+'</td><td class="sa-nowrap">'+assetHtml(saShortDate(p.date))+'</td><td>'+assetHtml(p.condition||'—')+'</td></tr>';
@@ -1633,7 +1637,7 @@ function tcRenderOnline(){
 function tcStartPolling(){
   if(tcDbChannel||!tcUser)return;
   tcDbChannel=HubDB.client.channel('hub-chat-db')
-    .on('postgres_changes',{event:'INSERT',schema:'public',table:'hub_messages'},function(p){if(p.new&&p.new.channel)tcQueueFetch(p.new.channel);})
+    .on('postgres_changes',{event:'INSERT',schema:'public',table:'hub_messages'},function(p){if(window.hhMarkLive)hhMarkLive('m-tc-list');if(p.new&&p.new.channel)tcQueueFetch(p.new.channel);})
     .on('postgres_changes',{event:'*',schema:'public',table:'hub_message_reactions'},function(){tcQueueFetch(tcChannel);})
     .subscribe();
   var key=(window.authUser&&window.authUser.uid)||tcUser;
@@ -2175,7 +2179,10 @@ window.tcJoin=async function(){
   TC_CHANNELS.forEach(function(ch){if(!tcLastSeen[ch.id])tcLastSeen[ch.id]=Date.now();if(!tcMessages[ch.id])tcMessages[ch.id]=[];});
   tcSaveSeen();
   tcStartPolling();
-  await Promise.all(TC_CHANNELS.filter(function(ch){return !ch.isSettings;}).map(function(ch){return tcFetchChannel(ch.id);}));
+  // The channel list shimmers its previews until the first fetch is in.
+  document.documentElement.classList.add('m-tc-loading');
+  try{await Promise.all(TC_CHANNELS.filter(function(ch){return !ch.isSettings;}).map(function(ch){return tcFetchChannel(ch.id);}));}
+  finally{document.documentElement.classList.remove('m-tc-loading');}
   var login=document.getElementById('tc-login');
   if(login)login.style.display='none';
   var av=document.getElementById('tc-my-avatar');
@@ -2617,6 +2624,7 @@ async function employeeDashboardLoad(){
     if(typeof hh23RenderDashboardOps==='function')hh23RenderDashboardOps({name:name,inventory:inv,pendingPto:pendingPto,needsRepair:needsRepair,inspectionNeedsReview:inspectionNeedsReview,ack:ack,urgent:urgent,isAdmin:isAdmin});
   }catch(e){
     console.warn('Dashboard load failed',e);
+    if(window.hhSkeletonClear)hhSkeletonClear('home');
   }
 }
 setInterval(employeeDashboardLoad,60000);
@@ -2677,7 +2685,9 @@ async function truckSubmitInspection(){
   finally{if(btn){btn.disabled=false;btn.textContent='Submit Inspection';}}
 }
 async function truckLoadInspections(){
-  var el=document.getElementById('truck-inspection-list'); if(!el)return; if(!truckRows.length)el.innerHTML='<div class="m-empty">Loading…</div>';
+  var el=document.getElementById('truck-inspection-list'); if(!el)return;
+  if(!truckRows.length){if(window.hhSkeleton)hhSkeleton(el,6);else el.innerHTML='<div class="m-empty">Loading…</div>';}
+  else if(window.hhMarkLive)hhMarkLive(el);
   try{var data=await HubDB.getMap('hub_truck_inspections');truckRows=Object.values(data).sort(function(a,b){return (b.ts||0)-(a.ts||0);});truckRenderInspections();truckSetStatus('Inspection log loaded','ok');}
   catch(e){el.innerHTML='<div class="m-error-text">Could not load inspections.</div>';truckSetStatus('Inspection log disconnected','error');}
 }
@@ -2700,7 +2710,7 @@ function truckRenderInspections(){
   var total=document.querySelectorAll('.ti-check').length||7;
   el.innerHTML=rows.length?'<div class="m-table-wrap"><table class="m-table sa-table"><thead><tr><th>Truck</th><th>Employee</th><th>Checklist</th><th>Status</th><th>Date</th></tr></thead><tbody>'+rows.map(function(x){
     var n=(x.checks||[]).length, review=x.status==='Needs Review';
-    return '<tr><td><div class="sa-prod is-sm"><span class="sa-avatar">'+saIcon('truck',20)+'</span><div><strong>'+assetHtml(x.truck)+'</strong><span class="sa-trunc">'+assetHtml(x.notes||(x.odometer?'Odometer / hours: '+x.odometer:'No issues noted'))+'</span></div></div></td>'
+    return '<tr data-key="'+assetHtml(String(x.id||x.ts||''))+'"><td><div class="sa-prod is-sm"><span class="sa-avatar">'+saIcon('truck',20)+'</span><div><strong>'+assetHtml(x.truck)+'</strong><span class="sa-trunc">'+assetHtml(x.notes||(x.odometer?'Odometer / hours: '+x.odometer:'No issues noted'))+'</span></div></div></td>'
       +'<td><span class="sa-person"><span class="m-avatar">'+assetHtml(String(x.employee||'?').trim().charAt(0).toUpperCase())+'</span>'+assetHtml(x.employee||'—')+'</span></td>'
       +'<td>'+saChip(n+'/'+total+' checked',n>=total?'success':'warning')+'</td>'
       +'<td>'+saChip(review?'Needs Review':'Complete',review?'warning':'success')+'</td>'
@@ -3192,11 +3202,13 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(faceIdKillPer
   function saveLocal(rows){try{localStorage.setItem('wh-employee-profiles',JSON.stringify(rows||[]));}catch(e){}}
   function loadLocal(){try{return JSON.parse(localStorage.getItem('wh-employee-profiles')||'[]')||[];}catch(e){return [];}}
   window.empProfileLoad=async function(){
-    var local=loadLocal(); window.empProfileData=local.length?local:seed.slice(); empProfileRender();
+    var local=loadLocal(); window.empProfileData=local.length?local:seed.slice();
+    var grid=document.getElementById('emp-profile-grid');
+    if(!local.length&&window.authUser&&grid&&window.hhSkeleton)hhSkeleton(grid,6);else empProfileRender();
     if(!window.authUser)return;
     try{setSync('Syncing employee profiles...','loading');var data=await HubDB.getMap('hub_profiles');var priv={};try{priv=await HubDB.getMap('hub_profile_private');}catch(e){}var rows=Object.keys(data).map(function(k){var x=data[k]||{};x.id=x.id||k;var p=priv[x.id]||{};PRIVATE_FIELDS.forEach(function(f){if(p[f])x[f]=p[f];});return x;});
       rows.sort(function(a,b){return String(a.name||'').localeCompare(String(b.name||''));});window.empProfileData=rows;saveLocal(rows);setSync('Employee profiles loaded','ok');empProfileRender();}
-    catch(e){setSync('Offline profile cache loaded','error');}
+    catch(e){setSync('Offline profile cache loaded','error');empProfileRender();}
   };
   window.empProfileRender=function(){
     var grid=document.getElementById('emp-profile-grid'); if(!grid)return;

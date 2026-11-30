@@ -1544,3 +1544,66 @@ body.hh-desktop-ui.m-mini .m-sidebar:not(:hover):not(:focus-within) .m-nav-badge
   .emp-profile-modal, .asset-assign-modal, .hh-weather-settings-modal, .faceid-setup-modal, .m-modal, .sa-dialog, .sb-dialog,
   .emp-profile-modal > *, .asset-assign-modal > *, .hh-weather-settings-modal > *, .faceid-setup-modal > *, .m-modal > *, .sa-dialog > *, .sb-dialog > * { animation: none; }
 }
+
+/* ==== Anim B: skeletons, stagger, tooltips, live motion ==== */
+/* 01 skeleton shimmer: a moving gradient over placeholder blocks while data loads */
+:root { --m-skel-base: #E9EEF4; --m-skel-shine: #F6F9FC; }
+html[data-theme="dark"] { --m-skel-base: #27344A; --m-skel-shine: #33435E; }
+.m-skel { display: block; border-radius: var(--m-radius-sm); background: var(--m-skel-base) linear-gradient(90deg, transparent 0, var(--m-skel-shine) 50%, transparent 100%) no-repeat; background-size: 40% 100%; background-position: -60% 0; animation: m-skel-shimmer 1.3s ease-in-out infinite; }
+@keyframes m-skel-shimmer { to { background-position: 160% 0; } }
+.m-skel-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.m-skel-list { display: flex; flex-direction: column; gap: 4px; padding: 8px 0; }
+.m-skel-row { display: flex; align-items: center; gap: 14px; padding: 12px 8px; border-bottom: 1px solid var(--m-border); }
+.m-skel-row:last-child { border-bottom: 0; }
+.m-skel-av { flex: 0 0 40px; width: 40px; height: 40px; border-radius: 50%; }
+.m-skel-lines { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.m-skel-line { height: 12px; max-width: 100%; }
+.m-skel-line.is-short { height: 10px; }
+.m-skel-chip { flex: 0 0 64px; width: 64px; height: 24px; border-radius: var(--m-pill); }
+@media (max-width: 600px) { .m-skel-chip { display: none; } }
+.m-skel-num { display: inline-block; width: 2.4em; height: .9em; vertical-align: middle; border-radius: 6px; }
+.m-welcome-stats .m-skel-num { --m-skel-base: rgba(255, 255, 255, .28); --m-skel-shine: rgba(255, 255, 255, .5); }
+.m-skel-card { display: flex; flex-direction: column; gap: 12px; min-height: 180px; }
+.m-skel-card .m-skel-line { height: 14px; }
+.m-skel-block { flex: 1 1 auto; min-height: 110px; }
+/* Team Chat channel list before the first fetch: previews and times shimmer */
+html.m-tc-loading #m-tc-list .m-chat-li-main > span, html.m-tc-loading #m-tc-list .m-chat-li-meta time {
+  display: block; min-height: 10px; margin-top: 6px; border-radius: 6px; color: transparent !important;
+  background: var(--m-skel-base) linear-gradient(90deg, transparent 0, var(--m-skel-shine) 50%, transparent 100%) no-repeat; background-size: 40% 100%; animation: m-skel-shimmer 1.3s ease-in-out infinite; }
+html.m-tc-loading #m-tc-list .m-chat-li-main > span { width: 75%; }
+html.m-tc-loading #m-tc-list .m-chat-li-meta time { width: 32px; }
+
+/* 02 staggered reveal: fade + 8px rise, 36ms apart (JS caps it at 12 items) */
+.m-rise { animation: m-rise .2s cubic-bezier(.2, .7, .3, 1) both; animation-delay: calc(var(--m-i, 0) * 36ms); }
+@keyframes m-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+/* 11 real-time number tick: a soft primary-light pulse around the tile */
+.m-tick { animation: m-tick .8s ease-out; }
+@keyframes m-tick { 0% { box-shadow: 0 0 0 0 var(--m-primary-light), inset 0 0 0 1px transparent; } 25% { box-shadow: 0 0 0 6px var(--m-primary-light), inset 0 0 0 1px var(--m-primary); } 100% { box-shadow: 0 0 0 0 transparent, inset 0 0 0 1px transparent; } }
+.m-tick-num { animation: m-tick-num .8s ease-out; }
+@keyframes m-tick-num { 0%, 35% { color: var(--m-primary); } 100% { color: inherit; } }
+.m-welcome-stats .m-tick-num { animation: none; }
+.m-welcome-stats > div.m-tick { border-radius: var(--m-pill); }
+
+/* 06 chart tooltip: guide line, highlighted point, small label */
+.m-chart-wrap { position: relative; border-radius: var(--m-radius-sm); outline: none; touch-action: pan-y; cursor: crosshair; }
+.m-chart-wrap:focus-visible { box-shadow: 0 0 0 2px var(--m-surface), 0 0 0 4px var(--m-primary); }
+.m-chart-guide, .m-chart-hot, .m-chart-tip { position: absolute; pointer-events: none; opacity: 0; transition: opacity .15s ease; }
+.m-chart-guide { top: 0; bottom: 0; width: 0; border-left: 1px dashed var(--m-primary); transform: translateX(-.5px); }
+.m-chart-hot { width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: var(--m-primary); box-shadow: 0 0 0 4px var(--m-primary-light), 0 0 0 5px var(--m-surface); }
+.m-chart-tip { top: 0; left: 0; z-index: 2; padding: 6px 10px; border-radius: var(--m-radius-sm); background: var(--m-text); color: var(--m-surface); font-size: 12px; font-weight: 600; white-space: nowrap; box-shadow: 0 4px 12px rgba(17, 28, 45, .18); }
+html[data-theme="dark"] .m-chart-tip { background: var(--m-surface-2); color: var(--m-text); border: 1px solid var(--m-border); }
+.m-chart-wrap.is-hover .m-chart-guide, .m-chart-wrap.is-hover .m-chart-hot, .m-chart-wrap.is-hover .m-chart-tip { opacity: 1; }
+
+/* 09 live reflow: new items slide in, changed ones glow (moves are FLIP transforms set from JS) */
+#m-feed-box.is-settled .m-feed li { animation: none; }
+#m-feed-box.is-settled .m-feed li.m-live-in, .m-live-in { animation: m-live-in .5s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes m-live-in { from { opacity: 0; transform: translateY(-8px); background-color: var(--m-primary-light); } 60% { opacity: 1; background-color: var(--m-primary-light); } to { opacity: 1; transform: none; } }
+.m-live-upd { animation: m-live-upd .9s ease-out; }
+@keyframes m-live-upd { 0%, 40% { background-color: var(--m-primary-light); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .m-skel, html.m-tc-loading #m-tc-list .m-chat-li-main > span, html.m-tc-loading #m-tc-list .m-chat-li-meta time { animation: none; background-image: none; }
+  .m-rise, .m-tick, .m-tick-num, .m-live-in, .m-live-upd, #m-feed-box.is-settled .m-feed li.m-live-in { animation: none !important; }
+  .m-chart-guide, .m-chart-hot, .m-chart-tip { transition: none; }
+}
