@@ -319,10 +319,7 @@ window.submitRequest = async function() {
 
   // Check for conflicts
   for (const dk of dates) {
-    if (allRequests.find(r => {
-      const rdates = Array.isArray(r.dates) ? r.dates : (r.date ? [r.date] : []);
-      return rdates.includes(dk) && r.status==="approved";
-    })) { showToast(`${fmtDate(dk)} is already taken — remove it and try again`); return; }
+    // Several people can be off on the same day; the manager sees the coverage risk when approving.
     if (allRequests.find(r => {
       const rdates = Array.isArray(r.dates) ? r.dates : (r.date ? [r.date] : []);
       return rdates.includes(dk) && r.employee===currentEmployee && r.status==="pending";
@@ -456,22 +453,9 @@ window.approveReq = async function(id) {
   const req   = allRequests.find(r=>r.id===id);
   if (!req) return;
   const dates = Array.isArray(req.dates) ? req.dates : (req.date ? [req.date] : []);
-  for (const dk of dates) {
-    if (allRequests.find(r => {
-      const rd = Array.isArray(r.dates) ? r.dates : (r.date ? [r.date] : []);
-      return rd.includes(dk) && r.status==="approved" && r.id!==id;
-    })) { showToast(`${fmtDate(dk)} is already approved for someone else`); return; }
-  }
   try {
     var note=(window.timeoffDecisionNotes&&window.timeoffDecisionNotes[id])||'';
     await decide(id, "approved", note);
-    // deny any other pending requests that overlap these dates
-    for (const other of allRequests.filter(r=>r.status==="pending"&&r.id!==id)) {
-      const od = Array.isArray(other.dates) ? other.dates : (other.date ? [other.date] : []);
-      if (od.some(dk=>dates.includes(dk))) {
-        await decide(other.id, "denied", "Auto-denied because another request was approved for the same date.");
-      }
-    }
     await loadRequests();
     showToast(`✓ Approved ${req.employee}'s request`);
   } catch(e) { console.error(e); showToast("Error — check your connection"); }

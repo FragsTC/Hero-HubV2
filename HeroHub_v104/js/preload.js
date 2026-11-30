@@ -221,7 +221,10 @@ function annExpectedUsers(){
 }
 function annReceiptHtml(ann){
   if(!annIsAdmin())return '';
-  var readNames=annReadNames(ann), ackNames=annAckNames(ann), expected=annExpectedUsers();
+  // Whoever posted it has obviously seen it, so they aren't listed as unread.
+  var poster=String(ann.author||ann.createdBy||'').toLowerCase();
+  var readNames=annReadNames(ann), ackNames=annAckNames(ann), expected=annExpectedUsers().filter(function(n){return String(n).toLowerCase()!==poster;});
+  readNames=readNames.filter(function(n){return String(n).toLowerCase()!==poster;}); ackNames=ackNames.filter(function(n){return String(n).toLowerCase()!==poster;});
   var unread=expected.filter(function(n){return readNames.indexOf(n)<0;});
   var unacked=ann.requireAck?expected.filter(function(n){return ackNames.indexOf(n)<0;}):[];
   return '<details class="ann-receipts">'
@@ -260,6 +263,8 @@ async function annLoadData(){
   });
   annRender();
   annUpdateBadge();
+  // Keep the dashboard's Urgent and Acknowledgments counts live too.
+  if(typeof window.employeeDashboardLoad==='function'){try{window.employeeDashboardLoad();}catch(e){}}
   annSetStatus('Live announcement sync active',true);
   if(previousLatest&&annItems.length&&annItems[0].ts>previousLatest&&!annIsViewing())annNotifyLocal(annItems[0]);
 }
