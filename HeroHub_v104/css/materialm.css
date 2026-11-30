@@ -1524,3 +1524,11 @@ html[data-theme="dark"] .sb-crud-divider { background: var(--m-text-3); opacity:
 .m-side-foot { margin: 8px 16px 16px; padding: 8px 10px 8px 12px; }
 .m-side-foot .m-avatar { background: var(--m-surface); }
 @media (max-height: 760px) { .hh-desktop-nav button { min-height: 34px; } .m-nav-label { padding-top: 8px; } }
+
+/* ---- Team Chat: unread count on the menu, phone menu dot, reaction button always on touch screens ---- */
+.hh-desktop-nav button .m-nav-badge { margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--m-error); color: #fff; font-size: 11px; font-weight: 700; line-height: 20px; text-align: center; }
+body.hh-desktop-ui.m-mini .m-sidebar:not(:hover):not(:focus-within) .hh-desktop-nav button { position: relative; }
+body.hh-desktop-ui.m-mini .m-sidebar:not(:hover):not(:focus-within) .m-nav-badge { position: absolute; top: 2px; right: 6px; min-width: 16px; height: 16px; padding: 0 4px; font-size: 10px; line-height: 16px; }
+.m-menu-btn { position: relative; }
+.m-menu-btn.has-unread::after { content: ""; position: absolute; top: 8px; right: 8px; width: 9px; height: 9px; border-radius: 50%; background: var(--m-error); box-shadow: 0 0 0 2px var(--m-surface); }
+@media (hover: none) { .tc-meta .tc-react-add { display: inline-flex; } }
