@@ -62,6 +62,8 @@ window.addEventListener('load',function(){
 
 // ══════════════════════════════════════════
 var lbPeriod='week';
+var lbSort='overall';
+function lbSortBy(c){lbSort=c;lbRender();}
 var CATEGORIES={jobs:{label:'Jobs',emoji:'🪟'},revenue:{label:'Revenue',emoji:'💰'},star5:{label:'5★ Reviews',emoji:'⭐'},'5star':{label:'5★ Reviews',emoji:'⭐'},upsells:{label:'Upsells',emoji:'📈'}};
 
 function lbCanManage(){var r=String((window.authUser&&authUser.role)||'').toLowerCase();return r==='admin'||r==='manager';}
@@ -151,21 +153,36 @@ async function lbRender(){
       return{name:n,stats:s,score:score};
     }).sort(function(a,b){return b.score-a.score;});
     if(!ranked.length){board.innerHTML='<div class="empty-state">No entries for this period.</div>';return;}
-    var medals=['🥇','🥈','🥉'];
+    // Category view: "Overall" keeps the points ranking; a category re-orders the same rows by that metric.
+    var catVal=function(p,c){return c==='5star'?((p.stats['5star']||0)+(p.stats.star5||0)):(p.stats[c]||0);};
+    if(lbSort!=='overall'){ranked=ranked.slice().sort(function(a,b){return catVal(b,lbSort)-catVal(a,lbSort)||b.score-a.score;});}
     var lbInit=function(n){return String(n||'?').trim().split(/\s+/).slice(0,2).map(function(x){return x[0]||'';}).join('').toUpperCase();};
-    var leaderboardHtml='<div class="card m-table-card"><div class="m-table-wrap"><table class="m-table lb-table"><thead><tr><th>Rank</th><th>Employee</th><th>Highlights</th><th class="m-num">Points</th></tr></thead><tbody>'+ranked.map(function(p,i){
+    var ic=function(n,sz){return window.hhIcon?window.hhIcon(n,sz||20):'';};
+    var periodLabel={week:'this week',month:'this month',all:'all time'}[lbPeriod]||'';
+    var fmtCat=function(p,c){var v=catVal(p,c);return c==='revenue'?lbMoney(v):Number(v).toLocaleString();};
+    var top=ranked[0];
+    var topRows=[['jobs','check-circle','primary','Jobs'],['revenue','dollar','secondary','Revenue'],['5star','star','warning','5★ Reviews'],['upsells','activity','success','Upsells']];
+    // Top performer, after the analytics Congratulation card
+    var leaderboardHtml='<div class="sb-lb-congrats"><div class="sb-lb-congrats-main"><h5>Congratulations '+lbEscape(top.name)+'</h5>'
+      +'<p>Top performer '+periodLabel+' with '+Math.round(top.score).toLocaleString()+' points</p>'
+      +'<div class="sb-lb-congrats-stats">'+topRows.map(function(r){return '<div class="sb-lb-stat"><span class="sb-pill-ic is-'+r[2]+'">'+ic(r[1],22)+'</span><div><b>'+fmtCat(top,r[0])+'</b><span>'+r[3]+'</span></div></div>';}).join('')+'</div></div>'
+      +'<div class="sb-lb-congrats-art" aria-hidden="true"><span class="sb-lb-ring">'+ic('trophy',64)+'</span><span class="sb-lb-initials">'+lbEscape(lbInit(top.name))+'</span></div></div>';
+    // Ranked table, after the eCommerce Top Performing table
+    var cats=[['overall','Overall'],['jobs','Jobs'],['revenue','Revenue'],['5star','5★ Reviews'],['upsells','Upsells']];
+    var rankChip=function(i){return '<span class="sb-rank-chip'+(i<3?' is-top'+(i+1):'')+'">'+(i===0?ic('medal',14):'')+'#'+(i+1)+'</span>';};
+    leaderboardHtml+='<div class="card m-table-card sb-lb-card"><div class="sb-lb-card-head"><div><div class="m-card-title">Top Performers</div><div class="m-card-sub">Ranked '+(lbSort==='overall'?'by points':'by '+lbEscape((cats.filter(function(c){return c[0]===lbSort;})[0]||[])[1]||lbSort))+', '+periodLabel+'</div></div>'
+      +'<div class="sb-tabs is-pills" role="tablist" aria-label="Category">'+cats.map(function(c){return '<button class="sb-tab'+(lbSort===c[0]?' on':'')+'" role="tab" aria-selected="'+(lbSort===c[0])+'" onclick="lbSortBy(\''+c[0]+'\')">'+c[1]+'</button>';}).join('')+'</div></div>'
+      +'<div class="m-table-wrap"><table class="m-table lb-table sb-lb-table"><thead><tr><th>Employee</th><th>Rank</th><th class="m-num">Jobs</th><th class="m-num">Revenue</th><th class="m-num">5★ Reviews</th><th class="m-num">Upsells</th><th class="m-num">Points</th></tr></thead><tbody>'+ranked.map(function(p,i){
       var isMe=authUser&&authUser.username===p.name;
-      return '<tr class="'+(isMe?'is-me':'')+'"><td class="lb-rank">'+(medals[i]||'#'+(i+1))+'</td>'
-        +'<td><div class="m-user-cell"><span class="m-avatar">'+lbEscape(lbInit(p.name))+'</span><div><strong>'+lbEscape(p.name)+(isMe?' (you)':'')+'</strong></div></div></td>'
-        +'<td><div class="lb-stats">'+Object.entries(p.stats).filter(function(kv){return kv[1]>0;}).map(function(kv){
-            var cat=CATEGORIES[kv[0]]||{emoji:'📊',label:kv[0]};
-            return '<span class="pill">'+cat.emoji+' '+(kv[0]==='revenue'?'$'+kv[1].toLocaleString():kv[1])+' '+lbEscape(cat.label)+'</span>';
-          }).join('')+'</div></td>'
+      var cell=function(c){return '<td class="m-num'+(lbSort===c?' is-sorted':'')+'">'+fmtCat(p,c)+'</td>';};
+      return '<tr class="'+(isMe?'is-me':'')+'">'
+        +'<td><div class="m-user-cell"><span class="m-avatar sb-lb-avatar">'+lbEscape(lbInit(p.name))+'</span><div><strong>'+lbEscape(p.name)+'</strong><span>'+(isMe?'You':'Team member')+'</span></div></div></td>'
+        +'<td>'+rankChip(i)+'</td>'+cell('jobs')+cell('revenue')+cell('5star')+cell('upsells')
         +'<td class="m-num lb-score">'+Math.round(p.score)+'</td></tr>';
     }).join('')+'</tbody></table></div></div>';
     if(lbCanManage()){
       var recent=entries.slice().sort(function(a,b){return (b.ts||0)-(a.ts||0);}).slice(0,30);
-      leaderboardHtml+='<div class="card m-table-card lb-manage"><div class="m-table-toolbar"><div class="m-card-title">Manage entries</div><div class="m-card-sub">Showing '+recent.length+' recent</div></div>'
+      leaderboardHtml+='<div class="card m-table-card lb-manage"><div class="sb-lb-card-head"><div><div class="m-card-title">Manage entries</div><div class="m-card-sub">Showing '+recent.length+' recent</div></div></div>'
         +(recent.length?'<div class="m-table-wrap"><table class="m-table"><thead><tr><th>Employee</th><th>Entry</th><th>Date</th><th class="m-actions-col">Actions</th></tr></thead><tbody>'+recent.map(function(e){
           var label=(e.employee||'Unknown')+' - '+lbEntryLabel(e)+' - '+(e.date||'No date');
           return '<tr><td><strong class="lb-name">'+lbEscape(e.employee||'Unknown')+'</strong></td><td>'+lbEscape(lbEntryLabel(e))+'</td><td>'+lbEscape(e.date||'No date')+'</td>'

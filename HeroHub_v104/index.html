@@ -1645,47 +1645,53 @@ document.addEventListener("DOMContentLoaded",function(){
   <div class="tool-topbar">
     <button class="back-btn" onclick="goHome()"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></button>
     <span class="tool-topbar-name">Leaderboard</span>
-    <button class="btn-primary m-topbar-action" onclick="lbAddEntry()">+ Log entry</button>
   </div>
   <div class="tool-body">
-    <!-- Period tabs -->
-    <div class="toggle-row" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:14px">
-      <button class="toggle-btn on" id="lb-tab-week-btn" onclick="lbTab('week')">This Week</button>
-      <button class="toggle-btn" id="lb-tab-month-btn" onclick="lbTab('month')">This Month</button>
-      <button class="toggle-btn" id="lb-tab-all-btn" onclick="lbTab('all')">All Time</button>
+    <!-- Period and category tabs, after the template's v-tabs -->
+    <div class="sb-lb-bar">
+      <div class="sb-tabs" role="tablist" aria-label="Period">
+        <button class="sb-tab on" id="lb-tab-week-btn" role="tab" onclick="lbTab('week')">This Week</button>
+        <button class="sb-tab" id="lb-tab-month-btn" role="tab" onclick="lbTab('month')">This Month</button>
+        <button class="sb-tab" id="lb-tab-all-btn" role="tab" onclick="lbTab('all')">All Time</button>
+      </div>
+      <button class="btn-primary sb-lb-add" onclick="lbAddEntry()">+ Log entry</button>
     </div>
-    <!-- Log entry form (hidden by default, shown above board) -->
-    <div id="lb-log-form" style="display:none;margin-bottom:14px">
-      <div class="form-section">
-        <div class="section-label">Log Activity</div>
-        <div class="row2">
-          <div class="field-row">
-            <label class="field-label">Employee</label>
-            <select class="field-input" id="lb-emp">
-              <option value="">Select...</option>
-            </select>
+    <!-- Log entry dialog (opened and closed by lbAddEntry / lbSave through its display style) -->
+    <div id="lb-log-form" class="sb-dialog" style="display:none" onclick="if(event.target===this)this.style.display='none'">
+      <div class="sb-dialog-card" role="dialog" aria-modal="true" aria-labelledby="lb-log-title">
+        <div class="sb-dialog-head"><span id="lb-log-title">Log Activity</span></div>
+        <div class="sb-dialog-body">
+          <div class="row2">
+            <div class="field-row">
+              <label class="field-label" for="lb-emp">Employee</label>
+              <select class="field-input" id="lb-emp">
+                <option value="">Select...</option>
+              </select>
+            </div>
+            <div class="field-row">
+              <label class="field-label" for="lb-cat">Category</label>
+              <select class="field-input" id="lb-cat">
+                <option value="jobs">Jobs Completed</option>
+                <option value="revenue">Revenue ($)</option>
+                <option value="5star">5-Star Reviews</option>
+                <option value="upsells">Upsells</option>
+              </select>
+            </div>
           </div>
-          <div class="field-row">
-            <label class="field-label">Category</label>
-            <select class="field-input" id="lb-cat">
-              <option value="jobs">Jobs Completed</option>
-              <option value="revenue">Revenue ($)</option>
-              <option value="5star">5-Star Reviews</option>
-              <option value="upsells">Upsells</option>
-            </select>
+          <div class="row2">
+            <div class="field-row">
+              <label class="field-label" for="lb-value">Value</label>
+              <input class="field-input" type="number" id="lb-value" placeholder="e.g. 3 jobs or 850 revenue">
+            </div>
+            <div class="field-row">
+              <label class="field-label" for="lb-date">Date</label>
+              <input class="field-input" type="date" id="lb-date">
+            </div>
           </div>
         </div>
-        <div class="field-row">
-          <label class="field-label">Value</label>
-          <input class="field-input" type="number" id="lb-value" placeholder="e.g. 3 jobs or 850 revenue">
-        </div>
-        <div class="field-row">
-          <label class="field-label">Date</label>
-          <input class="field-input" type="date" id="lb-date">
-        </div>
-        <div style="display:flex;gap:8px">
-          <button class="btn-primary" style="flex:1" onclick="lbSave()">Save Entry</button>
-          <button class="btn-secondary" onclick="document.getElementById('lb-log-form').style.display='none'">Cancel</button>
+        <div class="sb-dialog-actions">
+          <button class="sb-btn-error" onclick="document.getElementById('lb-log-form').style.display='none'">Cancel</button>
+          <button class="btn-primary" onclick="lbSave()">Save Entry</button>
         </div>
       </div>
     </div>
