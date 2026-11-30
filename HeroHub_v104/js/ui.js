@@ -345,7 +345,8 @@
     el.__hhSkelObs = obs;
   }
   // Single-number placeholder for a stat tile; hhSkeletonClear puts a dash back in any that are still waiting.
-  function skeletonNum(el){ el = byId(el); if(el && !el.querySelector('.m-skel')) el.innerHTML = '<span class="m-skel m-skel-num" aria-hidden="true"></span>'; }
+  var SKEL_NUM = '<span class="m-skel m-skel-num" aria-hidden="true"></span>';
+  function skeletonNum(el){ el = byId(el); if(el && !el.querySelector('.m-skel')){ el.__hhSkel = true; el.innerHTML = SKEL_NUM; } }
   function skeletonClear(root){
     (byId(root) || document).querySelectorAll('.m-skel-num').forEach(function(s){ var p = s.parentNode; if(p) p.textContent = '—'; });
   }
@@ -390,6 +391,19 @@
     return p.pre + s + p.post;
   }
   function write(el, text){ el.__hhWritten = text; el.textContent = text; }
+  // The last numbers each person saw, kept on the device, so a reload shows them at once instead of placeholders.
+  var bootT = 0, primed = false, saveT = null;
+  function cacheKey(){ var u = me(); return 'hh-dash-numbers-' + ((u && (u.uid || u.username)) || ''); }
+  function readCache(){ try{ return JSON.parse(localStorage.getItem(cacheKey()) || '{}') || {}; }catch(e){ return {}; } }
+  function saveSoon(){
+    clearTimeout(saveT);
+    saveT = setTimeout(function(){
+      var out = {};
+      DASH_NUMBERS.forEach(function(id){ var el = byId(id); var v = el && el.__hhTarget; if(el && !el.querySelector('.m-skel') && v && String(v).trim() !== '—') out[id] = v; });
+      try{ localStorage.setItem(cacheKey(), JSON.stringify(out)); }catch(e){}
+    }, 1500);
+  }
+  function inBoot(){ return bootT && Date.now() - bootT < 3500; }
   function pulse(el){
     if(rm()) return;
     var tile = el.closest('.ed-card, .hh-mo-tile, .m-welcome-stats > div, .sa-tile, .m-card') || el;
@@ -405,13 +419,13 @@
     var from = prev ? prev.val : 0, settled = prev && el.__hhSince && Date.now() - el.__hhSince > 2500;
     el.__hhNum = p;
     if(!el.__hhSince) el.__hhSince = Date.now();
-    if(rm() || from === p.val){ write(el, text); return; }
-    if(settled) pulse(el);
+    if(rm() || from === p.val){ write(el, text); saveSoon(); return; }
+    if(settled && !inBoot()) pulse(el);
     var t0 = performance.now(), dur = prev ? 700 : 900;
     write(el, fmtNum(p, from));
     (function f(t){
       var k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);
-      if(k >= 1){ write(el, text); return; }
+      if(k >= 1){ write(el, text); saveSoon(); return; }
       var v = from + (p.val - from) * e;
       write(el, fmtNum(p, p.dec ? v : Math.round(v)));
       el.__hhRaf = requestAnimationFrame(f);
@@ -422,8 +436,25 @@
     el.__hhWatch = new MutationObserver(function(){
       var t = el.textContent;
       if(t === el.__hhWritten) return;
-      if(el.querySelector('.m-skel')){ cancelAnimationFrame(el.__hhRaf); el.__hhNum = null; el.__hhSince = 0; return; }
+      if(el.querySelector('.m-skel')){ cancelAnimationFrame(el.__hhRaf); if(!inBoot()){ el.__hhNum = null; el.__hhSince = 0; } return; }
       if(t === el.__hhTarget && el.__hhWritten != null){ write(el, el.__hhWritten); return; } // same value again: let the tween finish
+      // "—" only means "not loaded yet": never let it replace a number that's already showing.
+      if((!t.trim() || t.trim() === '—') && el.__hhNum){ write(el, el.__hhWritten != null ? el.__hhWritten : el.__hhTarget); return; }
+      if(inBoot()){
+        // While the page loads, several half-ready values arrive in a row: keep showing what was there and apply
+        // only the last one, so the number changes once instead of flickering.
+        var blank = !t.trim() || t.trim() === '—';
+        el.__hhPending = t;
+        if(el.__hhSkel) el.innerHTML = SKEL_NUM; else if(el.__hhWritten != null) write(el, el.__hhWritten);
+        clearTimeout(el.__hhDeb);
+        el.__hhDeb = setTimeout(function(){
+          var v = el.__hhPending; if(v == null) return;
+          if(el.__hhSkel && (!v.trim() || v.trim() === '—') && inBoot()) return; // still nothing: keep the shimmer
+          el.__hhSkel = false; el.__hhPending = null; tweenTo(el, v);
+        }, blank ? 900 : 450);
+        return;
+      }
+      el.__hhSkel = false;
       tweenTo(el, t);
     });
     el.__hhWatch.observe(el, { childList: true, characterData: true, subtree: true });
@@ -546,11 +577,23 @@
     HubDB.subscribe('hub_truck_inspections', function(){ clearTimeout(t1); t1 = setTimeout(function(){ if(on('truckinspect') && typeof window.truckLoadInspections === 'function') window.truckLoadInspections(); }, 300); });
     HubDB.subscribe('hub_pw_logs', function(){ clearTimeout(t2); t2 = setTimeout(function(){ if(on('pwlog') && typeof window.pwRender === 'function') window.pwRender(); }, 300); });
   }
+  // Put last-seen numbers (or, the very first time, a shimmer) in the tiles as soon as the dashboard shows.
+  function primeNumbers(){
+    if(primed || !me()) return; primed = true; bootT = Date.now();
+    var cache = readCache();
+    DASH_NUMBERS.forEach(function(id){
+      var el = byId(id); if(!el) return;
+      watchNumber(el);
+      var c = cache[id];
+      if(c != null && c !== ''){ write(el, c); el.__hhNum = parseNum(c); el.__hhTarget = c; el.__hhSince = Date.now(); el.__hhSkel = false; }
+      else if(TILE_SKELETONS.indexOf(id) >= 0) skeletonNum(el);
+    });
+  }
+  window.hhPrimeNumbers = function(){ try{ primeNumbers(); }catch(e){} };
   var signedInOnce = false;
   function onSignedIn(){
     if(signedInOnce || !me()) return; signedInOnce = true;
-    DASH_NUMBERS.forEach(watchNumber);
-    TILE_SKELETONS.forEach(skeletonNum);
+    primeNumbers();
     setTimeout(function(){ skeletonClear(document.getElementById('home')); }, 12000);
   }
 
@@ -568,7 +611,7 @@
   window.hhAfterSignIn = function(){ if(prevAfter) try{ prevAfter(); }catch(e){} try{ onSignedIn(); }catch(e){} setTimeout(refresh, 400); setTimeout(refresh, 1500); };
   // Swap in the icons straight away so tiles don't change size a moment after the page appears.
   try{ applyIcons(); }catch(e){}
-  document.addEventListener('DOMContentLoaded', function(){ try{ applyIcons(); if(me() && document.body.classList.contains('hub-authenticated')) placeWidgets(); }catch(e){} setTimeout(refresh, 500); });
+  document.addEventListener('DOMContentLoaded', function(){ try{ applyIcons(); if(me() && document.body.classList.contains('hub-authenticated')) placeWidgets(); if(me() && document.body.classList.contains('hub-authenticated')) primeNumbers(); }catch(e){} setTimeout(refresh, 500); });
   setInterval(function(){ applyIcons(); applyAccount(); }, 3000);
   if(document.readyState !== 'loading') setTimeout(refresh, 500);
 })();

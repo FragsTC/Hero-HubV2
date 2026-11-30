@@ -1888,3 +1888,8 @@ html[data-theme="dark"] .m-chart-tip { background: var(--m-surface-2); color: va
 /* ---- Load without glitches: hide the sign-in page while a saved session is checked; no screen fade on the first paint ---- */
 html.hh-boot #login { visibility: hidden !important; }
 html.hh-boot .screen.active, html.hh-boot-done .screen.active { animation: none !important; }
+/* For the first frame of a signed-in reload, keep the dashboard numbers invisible until the saved ones are put in. */
+html.hh-boot #m-wel-1, html.hh-boot #m-wel-2, html.hh-boot #ed-urgent-ann, html.hh-boot #ed-ack-needed, html.hh-boot #ed-my-tools,
+html.hh-boot #ed-timeoff, html.hh-boot #mcc-staffing-coverage, html.hh-boot #mcc-upcoming-pto, html.hh-boot #ed-admin-pto,
+html.hh-boot #ed-admin-checked, html.hh-boot #ed-admin-repair, html.hh-boot #ed-admin-inspections, html.hh-boot #mcc-unread-msgs,
+html.hh-boot #mcc-jobs-at-risk, html.hh-boot #hh-v23-kpi-certs, html.hh-boot #home-milestone-count { color: transparent !important; }
