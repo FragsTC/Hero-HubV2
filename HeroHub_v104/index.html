@@ -5,7 +5,7 @@
 /* Signed in already? Keep the sign-in page hidden until the saved session is checked, so it doesn't flash on every reload. */
 (function(){try{if(localStorage.getItem('hero-hub-auth')){var d=document.documentElement;d.classList.add('hh-boot');setTimeout(function(){d.classList.remove('hh-boot');},6000);}}catch(e){}})();
 </script>
-  <!-- HERO HUB BUILD VERSION: 8.21.3-materialm -->
+  <!-- HERO HUB BUILD VERSION: 8.22.0-materialm -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>Hero HQ — Window Hero</title>
@@ -44,22 +44,22 @@
 <link rel="apple-touch-startup-image" href="/assets/splash-2048x2732.png" media="(device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2)">
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-<script src="js/config.js?v=8.21.3-materialm" ></script>
-<script src="js/hub-db.js?v=8.21.3-materialm" ></script>
-<script src="js/icons.js?v=8.21.3-materialm"></script>
-<script src="js/notice.js?v=8.21.3-materialm"></script>
+<script src="js/config.js?v=8.22.0-materialm" ></script>
+<script src="js/hub-db.js?v=8.22.0-materialm" ></script>
+<script src="js/icons.js?v=8.22.0-materialm"></script>
+<script src="js/notice.js?v=8.22.0-materialm"></script>
 <!-- Updated preload script version for theme consistency -->
-<script src="js/preload.js?v=8.21.3-materialm" defer></script>
+<script src="js/preload.js?v=8.22.0-materialm" defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="css/materialm.css?v=8.21.3-materialm">
-<link rel="stylesheet" href="css/page-leaderboard.css?v=8.21.3-materialm">
-<link rel="stylesheet" href="css/page-announcements.css?v=8.21.3-materialm">
-<link rel="stylesheet" href="css/page-timeoff.css?v=8.21.3-materialm">
-<link rel="stylesheet" href="css/page-truck.css?v=8.21.3-materialm">
-<link rel="stylesheet" href="css/page-quote.css?v=8.21.3-materialm">
-<link rel="stylesheet" href="css/polish.css?v=8.21.3-materialm">
+<link rel="stylesheet" href="css/materialm.css?v=8.22.0-materialm">
+<link rel="stylesheet" href="css/page-leaderboard.css?v=8.22.0-materialm">
+<link rel="stylesheet" href="css/page-announcements.css?v=8.22.0-materialm">
+<link rel="stylesheet" href="css/page-timeoff.css?v=8.22.0-materialm">
+<link rel="stylesheet" href="css/page-truck.css?v=8.22.0-materialm">
+<link rel="stylesheet" href="css/page-quote.css?v=8.22.0-materialm">
+<link rel="stylesheet" href="css/polish.css?v=8.22.0-materialm">
 </head>
 <body>
 <script>
@@ -580,67 +580,13 @@ document.addEventListener("DOMContentLoaded",function(){
 <!-- TOOL: PRICING CALCULATOR -->
 <!-- ═══════════════════════════════════════════════════ -->
 <div id="pricing" class="screen tool-screen">
-  <div class="tool-topbar">
-    <button class="back-btn" onclick="goHome()"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></button>
+  <div class="tool-topbar rq-topbar">
+    <button class="back-btn" onclick="goHome()" aria-label="Back to the dashboard"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></button>
     <span class="tool-topbar-name">Residential Quote</span>
+    <nav class="rq-steps" id="rq-steps" aria-label="Quote steps"></nav>
   </div>
-  <div class="tool-body" id="pricing-body">
-    <div class="sb-inv">
-      <p class="sb-inv-meta">Tap + on each service. The total updates as you go.</p>
-      <div class="sb-inv-form sb-cols-4">
-        <div class="field-row">
-          <label class="field-label" for="p-name">Customer Name</label>
-          <input class="field-input" type="text" placeholder="John Smith" id="p-name">
-        </div>
-        <div class="field-row">
-          <label class="field-label" for="p-address">Address</label>
-          <input class="field-input" type="text" placeholder="123 Main St, Durham, NC" id="p-address">
-        </div>
-        <div class="field-row">
-          <label class="field-label" for="p-phone">Phone Number</label>
-          <input class="field-input" type="tel" placeholder="(919) 555-0100" id="p-phone">
-        </div>
-        <div class="field-row">
-          <label class="field-label" for="p-date">Date</label>
-          <input class="field-input" type="date" id="p-date">
-        </div>
-      </div>
-
-      <div class="rq-layout">
-        <div class="rq-services">
-          <section class="rq-group"><h6><span class="rq-g-ic" aria-hidden="true">🪟</span>Window Cleaning</h6><div class="rq-grid">
-            <div class="rq-item" data-for="p-intex"><div class="rq-item-top"><strong>Interior &amp; Exterior</strong><span class="rq-rate">$15/win</span></div><div class="rq-step"><button type="button" class="rq-btn" aria-label="Less Interior &amp; Exterior" onclick="rqStep('p-intex',-1)">−</button><input type="number" inputmode="decimal" class="qty-input rq-qty" id="p-intex" min="0" value="0" data-rate="15" aria-label="Interior and exterior windows" oninput="pCalc()"><button type="button" class="rq-btn" aria-label="More Interior &amp; Exterior" onclick="rqStep('p-intex',1)">+</button></div><div class="rq-line" data-line="p-intex">$0.00</div></div>
-            <div class="rq-item" data-for="p-ext"><div class="rq-item-top"><strong>Exterior Only</strong><span class="rq-rate">$9/win</span></div><div class="rq-step"><button type="button" class="rq-btn" aria-label="Less Exterior Only" onclick="rqStep('p-ext',-1)">−</button><input type="number" inputmode="decimal" class="qty-input rq-qty" id="p-ext" min="0" value="0" data-rate="9" aria-label="Exterior only windows" oninput="pCalc()"><button type="button" class="rq-btn" aria-label="More Exterior Only" onclick="rqStep('p-ext',1)">+</button></div><div class="rq-line" data-line="p-ext">$0.00</div></div>
-            <div class="rq-item" data-for="p-sky"><div class="rq-item-top"><strong>Skylight</strong><span class="rq-rate">$15 ea</span></div><div class="rq-step"><button type="button" class="rq-btn" aria-label="Less Skylight" onclick="rqStep('p-sky',-1)">−</button><input type="number" inputmode="decimal" class="qty-input rq-qty" id="p-sky" min="0" value="0" data-rate="15" aria-label="Skylights" oninput="pCalc()"><button type="button" class="rq-btn" aria-label="More Skylight" onclick="rqStep('p-sky',1)">+</button></div><div class="rq-line" data-line="p-sky">$0.00</div></div>
-            <div class="rq-item" data-for="p-storm"><div class="rq-item-top"><strong>Storm Window</strong><span class="rq-rate">$85 ea</span></div><div class="rq-step"><button type="button" class="rq-btn" aria-label="Less Storm Window" onclick="rqStep('p-storm',-1)">−</button><input type="number" inputmode="decimal" class="qty-input rq-qty" id="p-storm" min="0" value="0" data-rate="85" aria-label="Storm windows" oninput="pCalc()"><button type="button" class="rq-btn" aria-label="More Storm Window" onclick="rqStep('p-storm',1)">+</button></div><div class="rq-line" data-line="p-storm">$0.00</div></div>
-            <div class="rq-item" data-for="p-grid"><div class="rq-item-top"><strong>Gridded Windows</strong><span class="rq-rate">$1.75/grid</span></div><div class="rq-step"><button type="button" class="rq-btn" aria-label="Less Gridded Windows" onclick="rqStep('p-grid',-1)">−</button><input type="number" inputmode="decimal" class="qty-input rq-qty" id="p-grid" min="0" value="0" data-rate="1.75" aria-label="Grids" oninput="pCalc()"><button type="button" class="rq-btn" aria-label="More Gridded Windows" onclick="rqStep('p-grid',1)">+</button></div><div class="rq-line" data-line="p-grid">$0.00</div></div>
-            <div class="rq-item" data-for="p-screen"><div class="rq-item-top"><strong>Screen Detailing</strong><span class="rq-rate">$8/screen</span></div><div class="rq-step"><button type="button" class="rq-btn" aria-label="Less Screen Detailing" onclick="rqStep('p-screen',-1)">−</button><input type="number" inputmode="decimal" class="qty-input rq-qty" id="p-screen" min="0" value="0" data-rate="8" aria-label="Screens" oninput="pCalc()"><button type="button" class="rq-btn" aria-label="More Screen Detailing" onclick="rqStep('p-screen',1)">+</button></div><div class="rq-line" data-line="p-screen">$0.00</div></div>
-            <div class="rq-item" data-for="p-sill"><div class="rq-item-top"><strong>Sill Detailing</strong><span class="rq-rate">$8/sill</span></div><div class="rq-step"><button type="button" class="rq-btn" aria-label="Less Sill Detailing" onclick="rqStep('p-sill',-1)">−</button><input type="number" inputmode="decimal" class="qty-input rq-qty" id="p-sill" min="0" value="0" data-rate="8" aria-label="Sills" oninput="pCalc()"><button type="button" class="rq-btn" aria-label="More Sill Detailing" onclick="rqStep('p-sill',1)">+</button></div><div class="rq-line" data-line="p-sill">$0.00</div></div>
-            <div class="rq-item" data-for="p-solar"><div class="rq-item-top"><strong>Solar Panels</strong><span class="rq-rate">$15/panel</span></div><div class="rq-step"><button type="button" class="rq-btn" aria-label="Less Solar Panels" onclick="rqStep('p-solar',-1)">−</button><input type="number" inputmode="decimal" class="qty-input rq-qty" id="p-solar" min="0" value="0" data-rate="15" aria-label="Solar panels" oninput="pCalc()"><button type="button" class="rq-btn" aria-label="More Solar Panels" onclick="rqStep('p-solar',1)">+</button></div><div class="rq-line" data-line="p-solar">$0.00</div></div>
-            <div class="rq-item" data-for="p-porch"><div class="rq-item-top"><strong>Screened Porch</strong><span class="rq-rate">$75 flat</span></div><div class="rq-step"><button type="button" class="rq-btn" aria-label="Less Screened Porch" onclick="rqStep('p-porch',-1)">−</button><input type="number" inputmode="decimal" class="qty-input rq-qty" id="p-porch" min="0" value="0" data-rate="75" aria-label="Screened porches" oninput="pCalc()"><button type="button" class="rq-btn" aria-label="More Screened Porch" onclick="rqStep('p-porch',1)">+</button></div><div class="rq-line" data-line="p-porch">$0.00</div></div>
-          </div></section>
-          <section class="rq-group"><h6><span class="rq-g-ic" aria-hidden="true">🏠</span>Gutter Services</h6><div class="rq-grid">
-            <div class="rq-item" data-for="p-gutter"><div class="rq-item-top"><strong>Gutter Cleaning</strong><span class="rq-rate">$0.07/sqft</span></div><div class="rq-step"><button type="button" class="rq-btn" aria-label="Less Gutter Cleaning" onclick="rqStep('p-gutter',-100)">−</button><input type="number" inputmode="decimal" class="qty-input rq-qty" id="p-gutter" min="0" value="0" placeholder="sqft" data-rate="0.07" aria-label="Gutter cleaning square feet" oninput="pCalc()"><button type="button" class="rq-btn" aria-label="More Gutter Cleaning" onclick="rqStep('p-gutter',100)">+</button></div><div class="rq-line" data-line="p-gutter">$0.00</div></div>
-            <div class="rq-item" data-for="p-guard"><div class="rq-item-top"><strong>Guard Brush-Off</strong><span class="rq-rate">$0.045/sqft</span></div><div class="rq-step"><button type="button" class="rq-btn" aria-label="Less Guard Brush-Off" onclick="rqStep('p-guard',-100)">−</button><input type="number" inputmode="decimal" class="qty-input rq-qty" id="p-guard" min="0" value="0" placeholder="sqft" data-rate="0.045" aria-label="Guard brush-off square feet" oninput="pCalc()"><button type="button" class="rq-btn" aria-label="More Guard Brush-Off" onclick="rqStep('p-guard',100)">+</button></div><div class="rq-line" data-line="p-guard">$0.00</div></div>
-          </div></section>
-          <section class="rq-group"><h6><span class="rq-g-ic" aria-hidden="true">💦</span>Exterior Cleaning</h6><div class="rq-grid">
-            <div class="rq-item" data-for="p-hw"><div class="rq-item-top"><strong>House Washing</strong><span class="rq-rate">$0.15/sqft</span></div><div class="rq-step"><button type="button" class="rq-btn" aria-label="Less House Washing" onclick="rqStep('p-hw',-100)">−</button><input type="number" inputmode="decimal" class="qty-input rq-qty" id="p-hw" min="0" value="0" placeholder="sqft" data-rate="0.15" aria-label="House washing square feet" oninput="pCalc()"><button type="button" class="rq-btn" aria-label="More House Washing" onclick="rqStep('p-hw',100)">+</button></div><div class="rq-line" data-line="p-hw">$0.00</div></div>
-            <div class="rq-item" data-for="p-pw"><div class="rq-item-top"><strong>Pressure Washing</strong><span class="rq-rate">$0.19/sqft</span></div><div class="rq-step"><button type="button" class="rq-btn" aria-label="Less Pressure Washing" onclick="rqStep('p-pw',-100)">−</button><input type="number" inputmode="decimal" class="qty-input rq-qty" id="p-pw" min="0" value="0" placeholder="sqft" data-rate="0.19" aria-label="Pressure washing square feet" oninput="pCalc()"><button type="button" class="rq-btn" aria-label="More Pressure Washing" onclick="rqStep('p-pw',100)">+</button></div><div class="rq-line" data-line="p-pw">$0.00</div></div>
-            <div class="rq-item" data-for="p-roof"><div class="rq-item-top"><strong>Roof Washing</strong><span class="rq-rate">$0.50/sqft</span></div><div class="rq-step"><button type="button" class="rq-btn" aria-label="Less Roof Washing" onclick="rqStep('p-roof',-100)">−</button><input type="number" inputmode="decimal" class="qty-input rq-qty" id="p-roof" min="0" value="0" placeholder="sqft" data-rate="0.50" aria-label="Roof washing square feet" oninput="pCalc()"><button type="button" class="rq-btn" aria-label="More Roof Washing" onclick="rqStep('p-roof',100)">+</button></div><div class="rq-line" data-line="p-roof">$0.00</div></div>
-          </div></section>
-        </div>
-        <aside class="rq-summary" aria-live="polite">
-          <div class="rq-sum-card">
-            <span class="rq-sum-label">Estimate total</span>
-            <b id="p-total" class="rq-total">$0</b>
-            <div class="rq-sum-meta"><span><b id="p-lines">0</b> services</span><span>Subtotal <b id="p-subtotal">$0.00</b></span></div>
-            <ul class="rq-picked" id="rq-picked"><li class="rq-picked-empty">Add services to build the quote.</li></ul>
-            <div class="rq-sum-actions"><button class="btn-primary" onclick="window.print()">Print estimate</button><button class="btn-secondary" onclick="pReset();sbPricingLines();rqRefresh()">Start over</button></div>
-          </div>
-        </aside>
-      </div>
-    </div>
-  </div>
+  <div class="tool-body" id="pricing-body"><div class="rq-stage" id="rq-stage"></div></div>
+  <div class="rq-bar" id="rq-bar" hidden></div>
 </div>
 
 
@@ -1454,25 +1400,25 @@ document.addEventListener("DOMContentLoaded",function(){
 </div>
 
 <!-- Updated version identifier on app.js to ensure fresh load after theme background fixes -->
-<script src="js/vendor/qrcode.js?v=8.21.3-materialm" defer></script>
-<script src="js/asset-labels.js?v=8.21.3-materialm" defer></script>
-<script src="js/asset-scan.js?v=8.21.3-materialm" defer></script>
-<script src="js/shoutout.js?v=8.21.3-materialm" defer></script>
-<script src="js/weather-nws.js?v=8.21.3-materialm" defer></script>
-<script src="js/app.js?v=8.21.3-materialm" defer></script>
-<script src="js/asset-simple.js?v=8.21.3-materialm" defer></script>
-<script src="js/supplies.js?v=8.21.3-materialm" defer></script>
-<script src="js/content.js?v=8.21.3-materialm" defer></script>
-<script src="js/calc.js?v=8.21.3-materialm" defer></script>
-<script src="js/weather-days.js?v=8.21.3-materialm" defer></script>
-<script src="js/reports.js?v=8.21.3-materialm" defer></script>
-<script src="js/tech-month.js?v=8.21.3-materialm" defer></script>
-<script src="js/dashboard.js?v=8.21.3-materialm" defer></script>
-<script src="js/page-leaderboard.js?v=8.21.3-materialm" defer></script>
-<script src="js/page-announcements.js?v=8.21.3-materialm" defer></script>
-<script src="js/page-truck.js?v=8.21.3-materialm" defer></script>
-<script src="js/page-quote.js?v=8.21.3-materialm" defer></script>
-<script src="js/page-profiles.js?v=8.21.3-materialm" defer></script>
+<script src="js/vendor/qrcode.js?v=8.22.0-materialm" defer></script>
+<script src="js/asset-labels.js?v=8.22.0-materialm" defer></script>
+<script src="js/asset-scan.js?v=8.22.0-materialm" defer></script>
+<script src="js/shoutout.js?v=8.22.0-materialm" defer></script>
+<script src="js/weather-nws.js?v=8.22.0-materialm" defer></script>
+<script src="js/app.js?v=8.22.0-materialm" defer></script>
+<script src="js/asset-simple.js?v=8.22.0-materialm" defer></script>
+<script src="js/supplies.js?v=8.22.0-materialm" defer></script>
+<script src="js/content.js?v=8.22.0-materialm" defer></script>
+<script src="js/calc.js?v=8.22.0-materialm" defer></script>
+<script src="js/weather-days.js?v=8.22.0-materialm" defer></script>
+<script src="js/reports.js?v=8.22.0-materialm" defer></script>
+<script src="js/tech-month.js?v=8.22.0-materialm" defer></script>
+<script src="js/dashboard.js?v=8.22.0-materialm" defer></script>
+<script src="js/page-leaderboard.js?v=8.22.0-materialm" defer></script>
+<script src="js/page-announcements.js?v=8.22.0-materialm" defer></script>
+<script src="js/page-truck.js?v=8.22.0-materialm" defer></script>
+<script src="js/page-quote.js?v=8.22.0-materialm" defer></script>
+<script src="js/page-profiles.js?v=8.22.0-materialm" defer></script>
 
 
 <!-- ADMIN PANEL -->
@@ -1608,7 +1554,7 @@ document.addEventListener("DOMContentLoaded",function(){
     </div>
   </div>
 </div>
-<script src="js/auth.js?v=8.21.3-materialm" defer></script>
+<script src="js/auth.js?v=8.22.0-materialm" defer></script>
 
 <!-- ═══════════════════════════════════════════════════ -->
 <!-- TOOL: TIME OFF REQUESTS -->
@@ -1738,13 +1684,13 @@ document.addEventListener("DOMContentLoaded",function(){
 
 <div class="toast" id="toast"></div>
 
-<script type="module" src="js/timeoff.js?v=8.21.3-materialm"></script>
-<script src="js/fieldops.js?v=8.21.3-materialm" defer></script>
-<script src="js/ui.js?v=8.21.3-materialm" defer></script>
-<script src="js/layout.js?v=8.21.3-materialm" defer></script>
-<script src="js/topbar-align.js?v=8.21.3-materialm" defer></script>
-<script src="js/notify.js?v=8.21.3-materialm" defer></script>
-<script src="js/polish.js?v=8.21.3-materialm" defer></script>
+<script type="module" src="js/timeoff.js?v=8.22.0-materialm"></script>
+<script src="js/fieldops.js?v=8.22.0-materialm" defer></script>
+<script src="js/ui.js?v=8.22.0-materialm" defer></script>
+<script src="js/layout.js?v=8.22.0-materialm" defer></script>
+<script src="js/topbar-align.js?v=8.22.0-materialm" defer></script>
+<script src="js/notify.js?v=8.22.0-materialm" defer></script>
+<script src="js/polish.js?v=8.22.0-materialm" defer></script>
 
     </div>
   </div>
@@ -1968,14 +1914,14 @@ document.addEventListener("DOMContentLoaded",function(){
 
 
 <script>
-window.HERO_HUB_VERSION = '8.21.3-materialm';
+window.HERO_HUB_VERSION = '8.22.0-materialm';
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function(){
     var versionKey = 'heroHubActiveVersion';
     var currentVersion = window.HERO_HUB_VERSION;
     var previousVersion = localStorage.getItem(versionKey);
 
-    navigator.serviceWorker.register('/service-worker.js?v=8.21.3-materialm', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('/service-worker.js?v=8.22.0-materialm', { updateViaCache: 'none' })
       .then(function(reg){
         if (reg && typeof reg.update === 'function') { reg.update().catch(function(){}); }
         if (previousVersion && previousVersion !== currentVersion && navigator.serviceWorker.controller) {
