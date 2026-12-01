@@ -2621,8 +2621,8 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(employeeDashb
 
 
 // Truck Inspection Module
-// The 7 pre-trip checks. A "grounding" check covers something the truck must not be driven without (tires and
-// lights for the road, the safety kit for the crew), like an airline's minimum equipment list. The others can be put
+// The pre-trip checks. A "grounding" check covers something the truck must not be driven without (tires and
+// lights for the road), like an airline's minimum equipment list. The others can be put
 // right during the day. Any unchecked item marks the inspection Needs Review; a grounding one marks it Out of Service.
 var TRUCK_CHECKS=[
   {label:'Oil checked',grounding:false},
@@ -2630,10 +2630,10 @@ var TRUCK_CHECKS=[
   {label:'Lights working',grounding:true},
   {label:'Water tank / hoses ready',grounding:false},
   {label:'Surface cleaner / reels ready',grounding:false},
-  {label:'Fuel checked',grounding:false},
-  {label:'Safety equipment present',grounding:true}
+  {label:'Fuel checked',grounding:false}
 ];
 var TRUCK_DEFAULTS=['Truck 1','Truck 2','Truck 3','Truck 4','Truck 5'];
+function truckIsCheck(label){return TRUCK_CHECKS.some(function(c){return c.label===label;});}
 function truckIsGrounding(label){return TRUCK_CHECKS.some(function(c){return c.grounding&&c.label===label;});}
 function truckInspectionOutcome(checked,notes){
   checked=Array.isArray(checked)?checked:[];
@@ -2721,7 +2721,7 @@ function truckAllGood(selector,onDone){
   d.innerHTML='<div class="sa-dialog-card" role="dialog" aria-modal="true" aria-labelledby="fo-allgood-title"><div class="sa-dialog-head"><h5 id="fo-allgood-title">Everything checked?</h5><button type="button" class="m-icon-btn" aria-label="Close" data-fo-close>'+saIcon('x',22)+'</button></div>'
     +'<div class="sa-dialog-body"><p class="sa-help sa-dialog-lead">These keep the truck off the road if they fail. Confirm you looked at each one.</p>'
     +'<div class="fo-confirm-list">'+ground.map(function(c,i){return '<label class="fo-confirm-row"><input type="checkbox" class="fo-allgood-item" id="fo-ag-'+i+'"><span>I checked: <strong>'+assetHtml(c.label)+'</strong></span></label>';}).join('')+'</div>'
-    +'<div class="fo-dialog-actions"><button type="button" class="btn-secondary" data-fo-close>Cancel</button><button type="button" class="btn-primary" id="fo-allgood-ok" disabled>Mark all 7 checked</button></div></div></div>';
+    +'<div class="fo-dialog-actions"><button type="button" class="btn-secondary" data-fo-close>Cancel</button><button type="button" class="btn-primary" id="fo-allgood-ok" disabled>Mark all '+TRUCK_CHECKS.length+' checked</button></div></div></div>';
   var ok=d.querySelector('#fo-allgood-ok'), boxes=d.querySelectorAll('.fo-allgood-item');
   boxes.forEach(function(b){b.addEventListener('change',function(){ok.disabled=!Array.prototype.every.call(boxes,function(x){return x.checked;});});});
   d.querySelectorAll('[data-fo-close]').forEach(function(b){b.onclick=function(){truckCloseDialog(d);};});
@@ -2748,7 +2748,7 @@ function truckInit(){
 var truckCurrentStep=1, truckRows=[], truckFilter='';
 function truckChecked(selector){return Array.from(document.querySelectorAll(selector||'.ti-check')).filter(function(c){return c.checked;}).map(function(c){return c.value;});}
 function truckOutcomeHtml(out){
-  if(out.status==='Complete')return '<div class="fo-outcome is-ok">'+saIcon('check-circle',22)+'<div><strong>All 7 checks passed</strong><span>The truck is good to go.</span></div></div>';
+  if(out.status==='Complete')return '<div class="fo-outcome is-ok">'+saIcon('check-circle',22)+'<div><strong>All '+TRUCK_CHECKS.length+' checks passed</strong><span>The truck is good to go.</span></div></div>';
   var grounded=out.status==='Out of Service';
   return '<div class="fo-outcome '+(grounded?'is-bad':'is-warn')+'">'+saIcon('alert-triangle',22)+'<div><strong>'+(grounded?'Out of Service':'Needs Review')+'</strong>'
     +'<span>'+(out.failedItems.length?'Not checked: '+out.failedItems.map(function(l){return assetHtml(l)+(truckIsGrounding(l)?' (must pass)':'');}).join(', '):'A note was added.')+'</span>'
@@ -2826,7 +2826,7 @@ function truckRenderInspections(){
   }).slice(0,50);
   var total=TRUCK_CHECKS.length;
   el.innerHTML=rows.length?'<div class="m-table-wrap"><table class="m-table sa-table fo-insp-table"><thead><tr><th>Truck</th><th>Employee</th><th>Checklist</th><th>Status</th><th>Date</th>'+(mgr?'<th class="m-actions-col">Actions</th>':'')+'</tr></thead><tbody>'+rows.map(function(x){
-    var n=(x.checks||[]).length, st=x.status||'Complete', failed=x.failedItems||[];
+    var n=(x.checks||[]).filter(function(l){return truckIsCheck(l);}).length, st=x.status||'Complete', failed=x.failedItems||[];
     var sub=failed.length?'<span class="fo-failed">Not checked: '+assetHtml(failed.join(', '))+'</span>':'';
     if(x.notes)sub+='<span class="sa-trunc">'+assetHtml(x.notes)+'</span>';
     if(!sub)sub='<span class="sa-trunc">'+assetHtml(x.odometer?'Odometer / hours: '+x.odometer:'No issues noted')+'</span>';
