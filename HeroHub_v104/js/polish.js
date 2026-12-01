@@ -28,4 +28,21 @@
     document.querySelectorAll('.sb-hc-tabs').forEach(function(t){ t.hidden = t.querySelectorAll('.sb-hc-tab').length < 2; });
   }
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
+
+  // Adapt: on phones, data tables become stacked rows. Each cell gets its column name as a label.
+  function labelTables(root){
+    (root || document).querySelectorAll('table.m-table:not(.lb-table)').forEach(function(t){
+      var heads = [].map.call(t.querySelectorAll('thead th'), function(th){ return th.textContent.trim(); });
+      if(!heads.length) return;
+      t.classList.add('hq-stack');
+      t.querySelectorAll('tbody tr').forEach(function(tr){
+        if(tr.cells.length !== heads.length) return;
+        [].forEach.call(tr.cells, function(td, i){ if(!td.hasAttribute('data-label') && heads[i]) td.setAttribute('data-label', heads[i]); });
+      });
+    });
+  }
+  var queued = false;
+  new MutationObserver(function(){ if(queued) return; queued = true; requestAnimationFrame(function(){ queued = false; labelTables(); }); })
+    .observe(document.documentElement, { childList: true, subtree: true });
+  labelTables();
 })();
