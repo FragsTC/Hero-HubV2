@@ -1595,13 +1595,15 @@ window.tcProject=tcProject;
 window.tcProjectList=function(){
   return Object.keys(tcProjects).map(function(pid){
     var id='pj-'+pid,p=tcProjects[pid],msgs=tcMessages[id]||[],last=msgs[msgs.length-1],seen=tcLastSeen[id]||0;
-    return {id:id,name:p.name,location:p.location,status:p.status,last:last,ts:last?last.ts:p.ts,unread:msgs.filter(function(m){return m.ts>seen&&m.sender!==tcUser&&!m.pending;}).length};
-  }).sort(function(a,b){return b.ts-a.ts;});
+    return {id:id,name:p.name,location:p.location,status:p.status,members:p.members||[],mine:(p.members||[]).indexOf(tcMyUid())>=0,last:last,ts:last?last.ts:p.ts,unread:msgs.filter(function(m){return m.ts>seen&&m.sender!==tcUser&&!m.pending;}).length};
+  }).sort(function(a,b){return (b.mine-a.mine)||(b.ts-a.ts);});   // your projects first
 };
 async function tcLoadProjects(){
   var res=await HubDB.client.from('hub_chat_projects').select('id, name, location, status, created_at');
   if(res.error){console.warn('Hero HQ: loading projects failed',res.error.message);return;}
-  var next={};(res.data||[]).forEach(function(p){next[p.id]={id:p.id,name:p.name,location:p.location||'',status:p.status,ts:Date.parse(p.created_at)||0};});
+  var next={};(res.data||[]).forEach(function(p){next[p.id]={id:p.id,name:p.name,location:p.location||'',status:p.status,ts:Date.parse(p.created_at)||0,members:[]};});
+  var mem=await HubDB.client.from('hub_chat_project_members').select('project_id, user_id');
+  ((mem&&mem.data)||[]).forEach(function(m){if(next[m.project_id])next[m.project_id].members.push(m.user_id);});
   var fresh=Object.keys(next).filter(function(pid){return !tcProjects[pid];});
   tcProjects=next;
   fresh.forEach(function(pid){var id='pj-'+pid;if(tcLastSeen[id]==null)tcLastSeen[id]=tcProjectsLoaded?0:Date.now();});
@@ -1610,6 +1612,13 @@ async function tcLoadProjects(){
   tcApplyArchived();tcRenderTabs();
   if(typeof hubUpdateChatBadge==='function')hubUpdateChatBadge();
 }
+window.tcProjectMembers=function(id){var p=tcProject(id);return p?(p.members||[]).map(function(u){return {uid:u,name:tcStaffName(u)||'Former teammate'};}).sort(function(a,b){return a.name.localeCompare(b.name);}):[];};
+window.tcStaffAll=function(){return TC_STAFF.filter(function(x){return x.active&&x.user_id;});};
+window.tcProjectTeam=async function(id,add,remove){
+  var res=await HubDB.client.rpc('hub_project_team',{p_project:String(id).replace(/^pj-/,''),p_add:add||[],p_remove:remove||[]});
+  if(res.error)throw new Error(res.error.message);
+  await tcLoadProjects();
+};
 window.tcProjectSave=async function(id,name,location,status){
   var res=await HubDB.client.rpc('hub_project_save',{p_id:id?String(id).replace(/^pj-/,''):null,p_name:name,p_location:location||'',p_status:status||'active'});
   if(res.error)throw new Error(res.error.message);
@@ -1776,6 +1785,7 @@ function tcStartPolling(){
       if(tcGroups[g])tcQueueFetch('gr-'+g);else tcLoadGroups();
     })
     .on('postgres_changes',{event:'*',schema:'public',table:'hub_chat_projects'},function(){clearTimeout(tcGroupsTimer);tcGroupsTimer=setTimeout(tcLoadProjects,300);})
+    .on('postgres_changes',{event:'*',schema:'public',table:'hub_chat_project_members'},function(){clearTimeout(tcGroupsTimer);tcGroupsTimer=setTimeout(tcLoadProjects,300);})
     .on('postgres_changes',{event:'*',schema:'public',table:'hub_chat_group_members'},function(){clearTimeout(tcGroupsTimer);tcGroupsTimer=setTimeout(tcLoadGroups,300);})
     .subscribe();
   var key=(window.authUser&&window.authUser.uid)||tcUser;

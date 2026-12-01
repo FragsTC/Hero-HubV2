@@ -313,9 +313,11 @@
       // Picking people: a new direct message, a new group, or more people for the open group.
       var sel = list.__sel || (list.__sel = {});
       var skip = mode === 'add' && window.tcGroupMembers ? window.tcGroupMembers(cur).map(function(m){ return m.uid; }) : [];
-      var people = (window.tcStaffForDm ? window.tcStaffForDm() : []).filter(function(p){ return skip.indexOf(p.user_id) < 0 && (!q || p.display_name.toLowerCase().indexOf(q) >= 0); });
-      var title = mode === 'dm' ? 'New message' : mode === 'group' ? 'New group' : 'Add people to ' + esc(window.tcGroupName ? window.tcGroupName(cur) : 'the group');
+      var pool = mode === 'team' ? (window.tcStaffAll ? window.tcStaffAll() : []) : (window.tcStaffForDm ? window.tcStaffForDm() : []);
+      var people = pool.filter(function(p){ return skip.indexOf(p.user_id) < 0 && (!q || p.display_name.toLowerCase().indexOf(q) >= 0); });
+      var title = mode === 'dm' ? 'New message' : mode === 'group' ? 'New group' : mode === 'team' ? 'Team for ' + esc(((window.tcProject && window.tcProject(cur)) || {}).name || 'the project') : 'Add people to ' + esc(window.tcGroupName ? window.tcGroupName(cur) : 'the group');
       html += '<div class="m-chat-pick-head"><strong>' + title + '</strong><button type="button" class="m-chat-dm-new" id="m-tc-pick-cancel">' + icon('x', 16) + 'Cancel</button></div>';
+      if(mode === 'team') html += '<p class="m-chat-pick-help">Team members get a notification for every message in this project. Everyone else can still read and post.</p>';
       if(mode === 'group') html += '<label class="m-chat-gname"><span>Group name</span><input type="text" id="m-tc-gname" maxlength="60" placeholder="e.g. Raleigh crew" value="' + esc(list.__gname || '') + '"></label>';
       html += '<ul class="m-chat-dm-pick">' + (people.length ? people.map(function(p){
         var role = esc(ROLE_LABELS[p.role] || '');
@@ -325,7 +327,7 @@
       }).join('') : '<li class="m-chat-dm-empty">' + (q ? 'No one matches “' + esc(list.__q || '') + '”.' : mode === 'add' ? 'Everyone is already in this group.' : 'No teammates to show.') + '</li>') + '</ul>';
       if(mode !== 'dm'){
         var n = Object.keys(sel).filter(function(k){ return sel[k]; }).length;
-        html += '<div class="m-chat-pick-foot"><span id="m-tc-pick-n">' + (n ? n + ' selected' : 'Pick at least one person') + '</span><button type="button" class="btn-primary" id="m-tc-pick-go"' + (n && (mode === 'add' || (list.__gname || '').trim()) ? '' : ' disabled') + '>' + (mode === 'group' ? 'Create group' : 'Add') + '</button></div>';
+        html += '<div class="m-chat-pick-foot"><span id="m-tc-pick-n">' + (n ? n + (mode === 'team' ? ' on the team' : ' selected') : mode === 'team' ? 'No one on the team yet' : 'Pick at least one person') + '</span><button type="button" class="btn-primary" id="m-tc-pick-go"' + (mode === 'team' || (n && (mode === 'add' || (list.__gname || '').trim())) ? '' : ' disabled') + '>' + (mode === 'group' ? 'Create group' : mode === 'team' ? 'Save team' : 'Add') + '</button></div>';
       }
     } else {
       // Channels
@@ -400,6 +402,7 @@
   function startPick(mode){
     var list = document.getElementById('m-tc-list'); if(!list) return;
     list.__mode = mode; list.__q = ''; list.__sel = {}; list.__gname = '';
+    if(mode === 'team' && window.tcProject){ var pj0 = window.tcProject(window.tcCurrentChannel); (pj0 && pj0.members || []).forEach(function(u){ list.__sel[u] = true; }); list.__was = Object.assign({}, list.__sel); }
     document.getElementById('teamchat').classList.remove('m-chat-reading');
     paintChatList(); list.scrollTop = 0;
     var f = document.getElementById(mode === 'group' ? 'm-tc-gname' : 'm-tc-search'); if(f) f.focus();
@@ -407,16 +410,21 @@
   async function finishPick(){
     var list = document.getElementById('m-tc-list'), go = document.getElementById('m-tc-pick-go'); if(!list || !go) return;
     var sel = list.__sel || {}, uids = Object.keys(sel).filter(function(k){ return sel[k]; });
-    go.disabled = true; go.textContent = list.__mode === 'group' ? 'Creating…' : 'Adding…';
+    go.disabled = true; go.textContent = list.__mode === 'group' ? 'Creating…' : list.__mode === 'team' ? 'Saving…' : 'Adding…';
     try{
-      if(list.__mode === 'group') await window.tcGroupCreate((list.__gname || '').trim(), uids);
+      if(list.__mode === 'team'){
+        var was = list.__was || {}, add = uids.filter(function(u){ return !was[u]; }), rem = Object.keys(was).filter(function(u){ return was[u] && !sel[u]; });
+        await window.tcProjectTeam(window.tcCurrentChannel, add, rem);
+        if(window.pwShowToast) pwShowToast('Team saved', 'green');
+      }
+      else if(list.__mode === 'group') await window.tcGroupCreate((list.__gname || '').trim(), uids);
       else await window.tcGroupAdd(window.tcCurrentChannel, uids);
       list.__mode = ''; list.__q = '';
       document.getElementById('teamchat').classList.add('m-chat-reading');
       paintChatList();
     }catch(e){
-      if(window.pwShowToast) pwShowToast('Couldn’t save the group: ' + (e.message || e), 'red');
-      go.disabled = false; go.textContent = list.__mode === 'group' ? 'Create group' : 'Add';
+      if(window.pwShowToast) pwShowToast('Couldn’t save: ' + (e.message || e), 'red');
+      go.disabled = false; go.textContent = list.__mode === 'group' ? 'Create group' : list.__mode === 'team' ? 'Save team' : 'Add';
     }
   }
   window.hhChatStartPick = startPick;
@@ -443,7 +451,7 @@
       try{
         var nid = await window.tcProjectSave(pj ? id : null, nmI.value.trim(), document.getElementById('m-pj-loc').value.trim(), pj ? pj.status : 'active');
         close();
-        if(!pj && window._tcSetCh){ var m0 = collapsedMap(); m0.projects = false; try{ localStorage.setItem(COLLAPSE_KEY, JSON.stringify(m0)); }catch(x){} window._tcSetCh(nid); document.getElementById('teamchat').classList.add('m-chat-reading'); }
+        if(!pj && window._tcSetCh){ var m0 = collapsedMap(); m0.projects = false; try{ localStorage.setItem(COLLAPSE_KEY, JSON.stringify(m0)); }catch(x){} window._tcSetCh(nid); setTimeout(function(){ startPick('team'); }, 60); return; }
         paintChatList();
       }catch(x){ err.textContent = x.message || String(x); err.hidden = false; btn.disabled = false; btn.textContent = pj ? 'Save' : 'Create channel'; }
     };
@@ -481,12 +489,17 @@
       var pj = window.tcProject ? window.tcProject(cur) : null;
       if(ic){ ic.className = 'm-chat-av is-warning'; ic.innerHTML = icon('building-skyscraper', 20); }
       if(nm) nm.textContent = pj ? pj.name : 'Project';
-      if(sub) sub.textContent = pj ? ((pj.status === 'archived' ? 'Archived · ' : '') + (pj.location || 'Project channel · the whole team can see it')) : '';
-      if(act && isMgr() && pj && act.__status !== pj.status){ act.__status = pj.status; act.innerHTML = ''; }
-      if(act && isMgr() && pj && !act.firstChild){
+      var team = window.tcProjectMembers ? window.tcProjectMembers(cur) : [], onTeam = pj && (pj.members || []).indexOf((me() || {}).uid) >= 0;
+      var teamTxt = team.length ? 'Team: ' + team.slice(0, 3).map(function(m){ return m.name.split(' ')[0]; }).join(', ') + (team.length > 3 ? ' +' + (team.length - 3) : '') : 'No team yet';
+      if(sub) sub.textContent = pj ? ((pj.status === 'archived' ? 'Archived · ' : '') + (pj.location ? pj.location + ' · ' : '') + teamTxt) : '';
+      var sig = pj ? pj.status + '|' + onTeam + '|' + isMgr() : '';
+      if(act && pj && act.__status !== sig){ act.__status = sig; act.innerHTML = ''; }
+      if(act && pj && (isMgr() || onTeam) && !act.firstChild){
         act.innerHTML = '<button type="button" class="m-icon-btn" id="m-chat-gmenu-btn" aria-label="Project options" aria-haspopup="true" aria-expanded="false">' + icon('menu-dots', 22) + '</button>' +
-          '<div class="m-chat-gmenu" id="m-chat-gmenu" hidden><button type="button" data-p="edit">' + icon('edit', 18) + 'Edit name and address</button>' +
-          (pj.status === 'active' ? '<button type="button" data-p="archive">' + icon('history', 18) + 'Archive (job finished)</button>' : '<button type="button" data-p="reopen">' + icon('refresh', 18) + 'Reopen project</button>') + '</div>';
+          '<div class="m-chat-gmenu" id="m-chat-gmenu" hidden>' +
+          (isMgr() ? '<button type="button" data-p="team">' + icon('user-plus', 18) + 'Add or remove people</button><button type="button" data-p="edit">' + icon('edit', 18) + 'Edit name and address</button>' +
+            (pj.status === 'active' ? '<button type="button" data-p="archive">' + icon('history', 18) + 'Archive (job finished)</button>' : '<button type="button" data-p="reopen">' + icon('refresh', 18) + 'Reopen project</button>') : '') +
+          (onTeam && !isMgr() ? '<button type="button" data-p="leave" class="is-danger">' + icon('logout', 18) + 'Leave the team (stop notifications)</button>' : '') + '</div>';
         var pbtn = document.getElementById('m-chat-gmenu-btn'), pmenu = document.getElementById('m-chat-gmenu');
         pbtn.onclick = function(e){ e.stopPropagation(); pmenu.hidden = !pmenu.hidden; pbtn.setAttribute('aria-expanded', pmenu.hidden ? 'false' : 'true'); };
         document.addEventListener('click', function close(e){ if(!pmenu.isConnected){ document.removeEventListener('click', close); return; } if(!pmenu.hidden && !e.target.closest('#m-chat-gmenu')){ pmenu.hidden = true; pbtn.setAttribute('aria-expanded', 'false'); } });
@@ -494,6 +507,9 @@
           pmenu.hidden = true; var id = window.tcCurrentChannel, p0 = window.tcProject(id), what = b.getAttribute('data-p');
           if(!p0) return;
           if(what === 'edit') return projectDialog(id);
+          if(what === 'team') return startPick('team');
+          if(what === 'leave'){ if(!confirm('Leave the team for “' + p0.name + '”? You can still read and post; you just won’t get a notification for every message.')) return;
+            try{ await window.tcProjectTeam(id, [], [(me() || {}).uid]); if(window.pwShowToast) pwShowToast('You left the team', 'green'); }catch(e){ if(window.pwShowToast) pwShowToast(e.message || String(e), 'red'); } return; }
           if(what === 'archive' && !confirm('Archive “' + p0.name + '”? Everyone can still read it, but no one can post until it’s reopened.')) return;
           try{ await window.tcProjectSave(id, p0.name, p0.location, what === 'archive' ? 'archived' : 'active'); if(window.pwShowToast) pwShowToast(what === 'archive' ? 'Project archived' : 'Project reopened', 'green'); }
           catch(e){ if(window.pwShowToast) pwShowToast(e.message || String(e), 'red'); }
