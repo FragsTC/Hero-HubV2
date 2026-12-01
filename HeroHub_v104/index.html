@@ -318,6 +318,15 @@ document.addEventListener("DOMContentLoaded",function(){
       <p class="ow-source" id="hh-v36-forecast-source">Source: Open-Meteo live forecast. Uses device location when allowed; defaults to Durham, NC. Tap any metric to see how Hero HQ calculated it.</p>
     </section>
 
+    <section id="hq-shoutouts" class="hq-shout-card" aria-labelledby="hq-shout-h">
+      <div class="hq-shout-head">
+        <div><span class="hq-shout-kicker">Recognition</span><h3 id="hq-shout-h">Shout outs</h3></div>
+        <button type="button" class="btn-primary hq-shout-new" onclick="hhShoutOpen()"><span class="m-ui-icon" data-icon="star" data-size="18"></span><span>Send a shout out</span></button>
+      </div>
+      <div data-hq-text="heroclub.rec-intro" class="hq-shout-intro"><p>Call out a teammate who helped out, led a crew, worked safely or looked after a customer.</p></div>
+      <div id="hh-rec-list" class="sb-hc-posts hq-shout-list"></div>
+      <button type="button" class="hq-shout-more" onclick="this.previousElementSibling.classList.toggle('is-all');this.textContent=this.previousElementSibling.classList.contains('is-all')?'Show fewer':'Show more'">Show more</button>
+    </section>
     <div class="hh-v23-dashboard-grid hh-v23-secondary-grid">
       <section class="hh-v23-panel">
         <div class="hh-v23-panel-head">
@@ -330,9 +339,8 @@ document.addEventListener("DOMContentLoaded",function(){
       <section class="hh-v23-panel">
         <div class="hh-v23-panel-head">
           <div><span>Hero Feed</span><strong>Company Activity</strong></div>
-          <div class="hq-feed-actions"><button type="button" class="hq-feed-shout" onclick="hhShoutOpen()"><span class="m-ui-icon" data-icon="star" data-size="16"></span><span>Send a shout out</span></button><button onclick="hubSwitchTab('tools');setTimeout(function(){goTo('heroclub')},120)">Hero Club</button></div>
+          <div class="hq-feed-actions"><button onclick="hubSwitchTab('operations');setTimeout(function(){goTo('leaderboard')},120)">Leaderboard</button></div>
         </div>
-        <div id="hh-hero-shouts" class="hh-v23-feed-list hq-hero-shouts"></div>
         <div id="hh-v23-hero-feed" class="hh-v23-feed-list">No recent activity yet</div>
       </section>
     </div>
@@ -640,20 +648,18 @@ document.addEventListener("DOMContentLoaded",function(){
       <div class="sb-hc-stats">
         <div><span class="sb-hc-stat-ic m-ui-icon" data-icon="medal" data-size="20"></span><b>3</b><span>Plan tiers</span></div>
         <div><span class="sb-hc-stat-ic m-ui-icon" data-icon="check-circle" data-size="20"></span><b>Up to 22%</b><span>Plan savings</span></div>
-        <div><span class="sb-hc-stat-ic m-ui-icon" data-icon="star" data-size="20"></span><b id="hc-shout-count">—</b><span>Shout outs</span></div>
       </div>
       <div class="sb-hc-id">
         <div class="sb-hc-avatar"><span class="m-ui-icon" data-icon="trophy" data-size="44"></span></div>
         <h5>Hero Club</h5>
-        <span>Membership plans and team recognition</span>
+        <span>Membership plans</span>
       </div>
       <div class="sb-hc-actions">
-        <button class="btn-primary" onclick="sbHcTab('rec')">Send a Shout Out</button>
+        
       </div>
     </div>
     <div class="sb-hc-tabs" role="tablist" aria-label="Hero Club">
       <button class="sb-hc-tab on" id="hc-tab-plans-btn" role="tab" aria-selected="true" onclick="sbHcTab('plans')"><span class="m-ui-icon" data-icon="calculator" data-size="18"></span>Sales Tool</button>
-      <button class="sb-hc-tab" id="hc-tab-rec-btn" role="tab" aria-selected="false" onclick="sbHcTab('rec')"><span class="m-ui-icon" data-icon="users" data-size="18"></span>Recognition</button>
     </div>
   </div>
 <div class="main" id="hc-tab-plans">
@@ -814,27 +820,6 @@ document.addEventListener("DOMContentLoaded",function(){
 </div>
 
   <!-- Recognition, after the profile's Introduction card (left) and AddPost + post listing (right) -->
-  <div id="hc-tab-rec" class="sb-hc-rec" style="display:none">
-    <div class="sb-hc-intro">
-      <h4>Hero Recognition</h4>
-      <div data-hq-text="heroclub.rec-intro"><p>Call out a teammate who helped out, led a crew, worked safely or looked after a customer. Shout outs show here and on the dashboard.</p></div>
-      <div class="sb-hc-intro-row"><span class="m-ui-icon" data-icon="users" data-size="20"></span><span>Anyone on the team can post</span></div>
-      <div class="sb-hc-intro-row"><span class="m-ui-icon" data-icon="star" data-size="20"></span><span>Newest eight shout outs are listed</span></div>
-      <div class="sb-hc-intro-row"><span class="m-ui-icon" data-icon="refresh" data-size="20"></span><button class="sb-link" onclick="hhV18LoadRecognition(true)">Refresh the feed</button></div>
-    </div>
-    <div class="sb-hc-feed">
-      <div class="sb-hc-compose">
-        <div class="row2">
-          <div class="field-row"><label class="field-label" for="hh-rec-to">Teammate</label><input class="field-input" id="hh-rec-to" type="text" placeholder="Recognize teammate"></div>
-          <div class="field-row"><label class="field-label" for="hh-rec-reason">What did they do?</label><input class="field-input" id="hh-rec-reason" type="text" placeholder="What did they do?"></div>
-        </div>
-        <div class="sb-hc-compose-actions">
-          <span class="sb-hc-compose-hint"><span class="sb-hc-dot m-ui-icon" data-icon="star" data-size="16"></span>Shout out</span>
-          <button class="btn-primary" onclick="hhV18SaveRecognition()">Send Shout Out</button>
-        </div>
-      </div>
-      <div id="hh-rec-list" class="sb-hc-posts"></div>
-    </div>
   </div>
   </div>
 </div>

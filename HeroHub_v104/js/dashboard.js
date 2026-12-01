@@ -14,15 +14,16 @@
     action:   ['Action required', 'Things waiting on you', '.hh-v35-alerts-row > .ed-panel:nth-child(1)', 'ws', 'all'],
     maint:    ['Maintenance alerts', 'Tools due for service', '.hh-v35-alerts-row > .ed-panel:nth-child(2)', 'ws', 'all'],
     manager:  ['Manager overview', 'Time off, announcements and team status', '#hh-manager-overview', 'w', 'mgr'],
+    shoutouts:['Shout outs', 'Recognize teammates and see the latest shout outs', '#hq-shoutouts', 'ws', 'all'],
     weather:  ['Weather', 'Today and the next few days', '#ops-weather-card', 'ws', 'all'],
     mytools:  ['My Tools', 'Tools checked out to you', '.hh-v23-secondary-grid > .hh-v23-panel:nth-of-type(1)', 'ws', 'all'],
-    herofeed: ['Hero Feed', 'Shout outs and company activity', '.hh-v23-secondary-grid > .hh-v23-panel:nth-of-type(2)', 'ws', 'all'],
+    herofeed: ['Hero Feed', 'Company activity', '.hh-v23-secondary-grid > .hh-v23-panel:nth-of-type(2)', 'ws', 'all'],
     certs:    ['Certifications', 'Certifications expiring soon', '#hh-v23-cert-alerts', 'ws', 'admin']
   };
   var DEFAULTS = {
-    field:   { order:['myday','shortcuts','overview','mytools','herofeed','weather','summary','action','maint'], hidden:['maint','summary'], size:{ mytools:'s', herofeed:'s' } },
-    manager: { order:['myday','manager','shortcuts','overview','summary','action','maint','weather','mytools','herofeed'], hidden:[], size:{ action:'s', maint:'s', mytools:'s', herofeed:'s' } },
-    admin:   { order:['myday','manager','shortcuts','overview','summary','action','maint','weather','mytools','herofeed','certs'], hidden:[], size:{ action:'s', maint:'s', mytools:'s', herofeed:'s' } }
+    field:   { order:['myday','shortcuts','shoutouts','overview','mytools','herofeed','weather','summary','action','maint'], hidden:['maint','summary'], size:{ mytools:'s', herofeed:'s' } },
+    manager: { order:['myday','manager','shortcuts','shoutouts','overview','summary','action','maint','weather','mytools','herofeed'], hidden:[], size:{ action:'s', maint:'s', mytools:'s', herofeed:'s' } },
+    admin:   { order:['myday','manager','shortcuts','shoutouts','overview','summary','action','maint','weather','mytools','herofeed','certs'], hidden:[], size:{ action:'s', maint:'s', mytools:'s', herofeed:'s' } }
   };
   var grid = null, layout = null, editing = false, saveT = 0, roleDefaults = {};
   function $(s, r){ return (r || document).querySelector(s); }

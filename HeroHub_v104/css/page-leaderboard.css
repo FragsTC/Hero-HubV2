@@ -91,3 +91,21 @@
   .lb-list-card { padding: 14px; }
 }
 @media (prefers-reduced-motion: reduce) { .lb-animate .lb-block, .lb-animate .lb-spot *, .lb-animate .lb-row, .lb-animate .lb-bar i, .lb-spark, .lb-animate .lb-crown { animation: none !important; } }
+
+/* Dashboard: Shout outs widget (moved from Hero Club) */
+.hq-shout-card { padding: 22px; border-radius: var(--m-radius); background: var(--m-surface); box-shadow: var(--m-shadow); position: relative; overflow: hidden; }
+.hq-shout-card::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 4px; background: linear-gradient(90deg, #F5B400, var(--m-primary), var(--m-secondary)); }
+.hq-shout-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
+.hq-shout-kicker { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--m-warning, #FFAE1F); }
+.hq-shout-head h3 { margin: 2px 0 0; font-size: 20px; }
+.hq-shout-new { display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 8px 18px; }
+.hq-shout-intro { color: var(--m-text-2); font-size: 14px; margin-bottom: 14px; }
+.hq-shout-intro p { margin: 0; }
+.hq-shout-list { gap: 12px !important; }
+.hq-shout-list .sb-hc-post { padding: 14px 16px; border: 1px solid var(--m-border); border-radius: 14px; box-shadow: none; }
+.hq-shout-list:not(.is-all) > :nth-child(n+5) { display: none; }
+.hq-shout-more { display: block; margin: 12px auto 0; padding: 6px 14px; border: 0; background: none; color: var(--m-primary-text); font-weight: 600; }
+.hq-shout-list:has(> :nth-child(5)) + .hq-shout-more { display: block; }
+.hq-shout-more { display: none; }
+.hq-shout-list:has(> :nth-child(5)) + .hq-shout-more { display: block; }
+@media (max-width: 640px) { .hq-shout-card { padding: 16px; } .hq-shout-new { width: 100%; justify-content: center; } }

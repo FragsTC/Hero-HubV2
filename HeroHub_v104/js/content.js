@@ -13,7 +13,7 @@
     'assets.supplies-intro': ['Tools & Equipment', 'Supplies intro'],
     'truck.intro': ['Truck Inspections', 'Instructions'],
     'timeoff.policy': ['Time Off', 'Policy note'],
-    'heroclub.rec-intro': ['Hero Club', 'Recognition intro']
+    'heroclub.rec-intro': ['Dashboard', 'Shout outs intro']
   };
   var overrides = {}, loaded = false, unsub = null;
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }

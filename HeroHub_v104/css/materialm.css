@@ -2093,3 +2093,4 @@ body.hq-dash-editing .hq-dash-bar { position: sticky; top: calc(var(--m-topbar-h
 .hq-add-plus { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; background: var(--m-success); color: #fff; font-size: 20px; font-weight: 700; }
 .hq-def-roles { display: grid; gap: 10px; }
 .hq-def-roles button { min-height: 44px; }
+[data-hq-text]:has(> .hq-text-edit:not(.is-inline)) { padding-top: 30px; }
