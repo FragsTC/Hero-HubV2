@@ -58,7 +58,7 @@
     ['Apps', [['chat', 'teamchat', 'Chat', 'messages'], ['operations', 'timeoff', 'Time Off', 'calendar-event'], ['chat', 'announcements', 'Announcements', 'speakerphone']]],
     ['Operations', [['operations', 'myday', 'Start / End Day', 'sunrise'], ['operations', 'assets', 'Tools & Equipment', 'tool'], ['operations', 'truckinspect', 'Truck Inspections', 'truck'], ['tools', 'pwlog', 'Pressure Washer Hours', 'clock-hour-4']]],
     ['Team', [['operations', 'profiles', 'Team Directory', 'users'], ['operations', 'leaderboard', 'Leaderboard', 'trophy']]],
-    ['Sales', [['tools', 'heroclub', 'Hero Club', 'star'], ['tools', 'pricing', 'Residential Quote', 'calculator'], ['tools', 'commercial', 'Commercial Quote', 'building-skyscraper'], ['tools', 'touchup', 'Touch-Up Quote', 'brush']]],
+    ['Sales', [['tools', 'heroclub', 'Hero Club', 'star'], ['tools', 'pricing', 'Residential Quote', 'calculator'], ['tools', 'calc', 'Pricing Calculator', 'layout-grid'], ['tools', 'commercial', 'Commercial Quote', 'building-skyscraper'], ['tools', 'touchup', 'Touch-Up Quote', 'brush']]],
     ['Admin', [['admin', 'admin', 'Admin Panel', 'settings']]]
   ];
   function ensureDesktopShell(){

@@ -11,10 +11,10 @@ function hh50ReadJSON(key){
 }
 
 const ROLE_TILES = {
-  admin:  ['dashboard','teamchat','timeoff','myday','assets','truckinspect','profiles','leaderboard','heroclub','pricing','commercial','admin','announcements','pwlog','touchup'],
-  manager:['dashboard','teamchat','timeoff','myday','assets','truckinspect','profiles','leaderboard','heroclub','pricing','commercial','announcements','pwlog','touchup'],
+  admin:  ['dashboard','teamchat','timeoff','myday','assets','truckinspect','profiles','leaderboard','heroclub','pricing','calc','commercial','admin','announcements','pwlog','touchup'],
+  manager:['dashboard','teamchat','timeoff','myday','assets','truckinspect','profiles','leaderboard','heroclub','pricing','calc','commercial','announcements','pwlog','touchup'],
   field:  ['dashboard','teamchat','timeoff','myday','assets','truckinspect','profiles','leaderboard','heroclub','announcements','pwlog'],
-  sales:  ['dashboard','teamchat','timeoff','profiles','leaderboard','heroclub','pricing','commercial','announcements']
+  sales:  ['dashboard','teamchat','timeoff','profiles','leaderboard','heroclub','pricing','calc','commercial','announcements']
 };
 
 const ALL_TILES = [
@@ -27,6 +27,7 @@ const ALL_TILES = [
   {id:'leaderboard', label:'Leaderboard'},
   {id:'heroclub',  label:'Hero Club'},
   {id:'pricing',   label:'Residential Quote'},
+  {id:'calc',      label:'Pricing Calculator'},
   {id:'commercial',label:'Commercial Quote'},
   {id:'admin',     label:'Admin Panel'},
   {id:'announcements', label:'Announcements'},
