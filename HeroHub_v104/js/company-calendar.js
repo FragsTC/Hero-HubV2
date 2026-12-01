@@ -56,7 +56,7 @@
       var k = key(new Date(view.y, view.m, d)), evs = dayEvents(k), out = dayOut(k), wx = evs.filter(function(e){ return e.type === 'weather'; })[0];
       var chips = '', shown = 0;
       evs.forEach(function(e){ if(shown >= 2) return; var ty = TYPES[e.type] || TYPES.other; shown++;
-        chips += '<span class="hq-cal-chip ' + ty[1] + '">' + (e.type === 'weather' ? ic('cloud-rain', 12) + '<b>' + (e.scope === 'delay' ? 'Late start' : 'Weather') + '</b>' : '<b>' + esc(e.title || ty[0]) + '</b>') + '</span>'; });
+        chips += '<span class="hq-cal-chip ' + ty[1] + '">' + (e.type === 'weather' ? ic('cloud-rain', 12) + '<b>' + (e.scope === 'delay' ? 'Late start' : esc(String(e.reasonLabel || 'Weather').split(/[ /]/)[0])) + '</b>' : '<b>' + esc(e.title || ty[0]) + '</b>') + '</span>'; });
       if(out.length && shown < 2){ shown++; chips += '<span class="hq-cal-chip is-out"><b>' + out.length + ' out</b></span>'; }
       var more = evs.length + (out.length ? 1 : 0) - shown;
       var label = new Date(view.y, view.m, d).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })

@@ -291,6 +291,17 @@ function renderCalendar(gridId, labelId, selectable, managerView) {
       cell.onclick = () => toggleDate(dk);
     }
 
+    // Company events and weather calls on the day (the dashboard's Company calendar shows the same).
+    let dayEvs = [];
+    try { dayEvs = eventsForDate(dk); } catch(e) {} // the event list may not be set up yet on the first draw
+    if (dayEvs.length) {
+      const wx = dayEvs.filter(e => e.type === "weather")[0], other = dayEvs.filter(e => e.type !== "weather");
+      const tag = document.createElement("small");
+      tag.className = "cal-event " + (wx ? "is-wx" : "is-company");
+      tag.textContent = wx ? (wx.scope === "delay" ? "Late start" : "Weather") : (other[0].title || "Event");
+      tag.title = dayEvs.map(e => e.title || "Event").join(", ");
+      cell.appendChild(tag);
+    }
     if (selectedDates.has(dk)) cell.classList.add("selected");
     if (dk === lastToggled) cell.classList.add("pop");
     if (new Date(calYear,calMonth,d).getDay() % 6 === 0) cell.classList.add("weekend");
@@ -822,7 +833,7 @@ function saveCompanyEvents(){
 window.hhReloadCompanyEvents = () => loadCompanyEventsFromDb();
 async function loadCompanyEventsFromDb(){
   const rows = await DB.list("hub_calendar_events");
-  companyEvents = removeSeededHolidayEvents(rows.map(r => ({ id: r.id, title: r.title, date: r.date, type: r.type, note: r.note })));
+  companyEvents = removeSeededHolidayEvents(rows.map(r => ({ id: r.id, title: r.title, date: r.date, type: r.type, note: r.note, scope: r.scope, startTime: r.startTime })));
   saveCompanyEvents();
   try { renderCompanyCalendarPanel(); renderOperationsDashboard(); renderBothCalendars(); } catch(e) {}
 }

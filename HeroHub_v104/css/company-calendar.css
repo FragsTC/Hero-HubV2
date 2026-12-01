@@ -1,0 +1,88 @@
+/* Company calendar dashboard widget (js/company-calendar.js). MaterialM tokens, so dark mode follows. */
+.hq-cal-card { --cal-event: #0074BA; --cal-meeting: #5D87FF; --cal-training: #7C5CFF; --cal-holiday: #E09400; --cal-weather: #1C9BC4; --cal-out: #E64980; --cal-other: #7B8893;
+  position: relative; overflow: hidden; padding: 22px; border-radius: var(--m-radius); background: var(--m-surface); box-shadow: var(--m-shadow); font-variant-numeric: tabular-nums; }
+.hq-cal-card::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: linear-gradient(90deg, var(--cal-event), var(--cal-weather)); }
+.hq-cal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.hq-cal-titles h3 { margin: 0; font-size: 17px; font-weight: 700; }
+.hq-cal-nav { display: flex; align-items: center; gap: 2px; margin-top: 4px; margin-left: -8px; }
+.hq-cal-nav strong { min-width: 128px; text-align: center; font-size: 14.5px; }
+.hq-cal-nav .m-icon-btn { width: 36px; height: 36px; }
+.hq-cal-todaybtn { margin-left: 6px; border: 1px solid var(--m-border); border-radius: var(--m-pill); background: var(--m-surface); padding: 5px 12px; font: 600 12.5px var(--m-font); color: var(--m-primary-text); cursor: pointer; }
+.hq-cal-acts { display: flex; gap: 8px; }
+.hq-cal-acts .btn-primary, .hq-cal-acts .btn-secondary { width: auto; margin: 0; min-height: 38px; padding: 0 16px; display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; }
+.hq-cal-legend { display: flex; flex-wrap: wrap; gap: 14px; margin: 12px 0 10px; color: var(--m-text-2); font-size: 12px; }
+.hq-cal-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.hq-cal-legend i { width: 9px; height: 9px; border-radius: 3px; }
+.hq-cal-legend .is-event, .hq-cal-dots .is-event { background: var(--cal-event); }
+.hq-cal-dots .is-meeting { background: var(--cal-meeting); } .hq-cal-dots .is-training { background: var(--cal-training); } .hq-cal-dots .is-other { background: var(--cal-other); }
+.hq-cal-legend .is-holiday, .hq-cal-dots .is-holiday { background: var(--cal-holiday); }
+.hq-cal-legend .is-weather, .hq-cal-dots .is-weather { background: var(--cal-weather); }
+.hq-cal-legend .is-out, .hq-cal-dots .is-out { background: var(--cal-out); }
+.hq-cal-err { color: var(--m-text-2); margin: 16px 0; }
+
+.hq-cal-wrap { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(240px, 1fr); gap: 18px; align-items: start; }
+.hq-cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.hq-cal-dow { padding: 4px 6px; color: var(--m-text-3); font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.hq-cal-day { position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 3px; min-height: 76px; padding: 6px; border: 1px solid var(--m-border); border-radius: 12px; background: var(--m-surface); color: var(--m-text); font: inherit; text-align: left; cursor: pointer; transition: border-color .15s, background .15s, transform .12s; min-width: 0; }
+.hq-cal-day:hover { border-color: var(--m-text-3); }
+.hq-cal-day:active { transform: scale(.97); }
+.hq-cal-day:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 2px; }
+.hq-cal-day.is-empty { border: 0; background: none; cursor: default; }
+.hq-cal-day.is-weekend:not(.is-sel) { background: var(--m-surface-2); }
+.hq-cal-day.is-past .hq-cal-num { color: var(--m-text-3); }
+.hq-cal-day.has-wx { background: color-mix(in srgb, var(--cal-weather) 10%, var(--m-surface)); }
+.hq-cal-num { font-size: 13px; font-weight: 700; line-height: 22px; width: 22px; height: 22px; text-align: center; border-radius: 50%; }
+.hq-cal-day.is-today .hq-cal-num { background: var(--m-primary); color: #fff; }
+.hq-cal-day.is-sel { border-color: var(--m-primary); box-shadow: 0 0 0 1.5px var(--m-primary) inset; background: var(--m-primary-light); }
+.hq-cal-chips { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.hq-cal-chip { display: flex; align-items: center; gap: 3px; min-width: 0; padding: 1px 6px; border-radius: 6px; font-size: 11px; line-height: 16px; color: #fff; background: var(--cal-event); }
+.hq-cal-chip b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hq-cal-chip svg { flex: none; }
+.hq-cal-chip.is-meeting { background: var(--cal-meeting); } .hq-cal-chip.is-training { background: var(--cal-training); } .hq-cal-chip.is-other { background: var(--cal-other); }
+.hq-cal-chip.is-holiday { background: var(--cal-holiday); }
+.hq-cal-chip.is-weather { background: var(--cal-weather); }
+.hq-cal-chip.is-out { background: color-mix(in srgb, var(--cal-out) 14%, var(--m-surface)); color: var(--cal-out); }
+.hq-cal-more { font-size: 11px; color: var(--m-text-2); font-weight: 600; padding-left: 4px; }
+.hq-cal-dots { display: none; gap: 3px; justify-content: center; margin-top: auto; }
+.hq-cal-dots i { width: 6px; height: 6px; border-radius: 50%; }
+
+.hq-cal-detail { padding: 16px; border-radius: 16px; background: var(--m-surface-2); min-height: 200px; }
+.hq-cal-detail.is-in { animation: hq-cal-in .28s cubic-bezier(.2, .8, .2, 1); }
+.hq-cal-d-head strong { display: block; font-size: 16px; }
+.hq-cal-d-head span { color: var(--m-text-2); font-size: 13px; }
+.hq-cal-none { display: flex; align-items: center; gap: 8px; margin: 14px 0 0; color: var(--m-on-tint-success); font-size: 13.5px; }
+.hq-cal-list { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.hq-cal-list li { display: flex; gap: 10px; align-items: flex-start; padding: 10px; border-radius: 12px; background: var(--m-surface); }
+.hq-cal-ic { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; color: #fff; background: var(--cal-event); }
+.hq-cal-list li.is-meeting .hq-cal-ic { background: var(--cal-meeting); } .hq-cal-list li.is-training .hq-cal-ic { background: var(--cal-training); } .hq-cal-list li.is-other .hq-cal-ic { background: var(--cal-other); }
+.hq-cal-list li.is-holiday .hq-cal-ic { background: var(--cal-holiday); }
+.hq-cal-list li.is-weather .hq-cal-ic { background: var(--cal-weather); }
+.hq-cal-list li.is-out .hq-cal-ic { background: var(--cal-out); }
+.hq-cal-list strong { display: block; font-size: 14px; }
+.hq-cal-list span { color: var(--m-text-2); font-size: 12.5px; }
+.hq-cal-list p { margin: 4px 0 0; color: var(--m-text-2); font-size: 12.5px; }
+.hq-cal-people { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.hq-cal-people > span { padding: 2px 8px; border-radius: var(--m-pill); background: var(--m-surface-2); color: var(--m-text); font-size: 12.5px; }
+.hq-cal-people em { font-style: normal; color: var(--m-text-3); font-size: 11.5px; }
+.hq-cal-people em.is-pending { color: var(--m-on-tint-warning); }
+@keyframes hq-cal-in { from { opacity: 0; transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) { .hq-cal-detail.is-in { animation: none; } .hq-cal-day { transition: none; } }
+
+/* narrower (a half-width widget, tablets): detail goes under the month */
+.hq-w.sz-m .hq-cal-wrap { grid-template-columns: 1fr; }
+@media (max-width: 1100px) { .hq-cal-wrap { grid-template-columns: 1fr; } }
+@media (max-width: 700px) {
+  .hq-cal-card { padding: 16px; }
+  .hq-cal-day { min-height: 52px; padding: 4px; align-items: center; border-radius: 10px; }
+  .hq-cal-chips { display: none; }
+  .hq-cal-dots { display: flex; }
+  .hq-cal-dow span { display: none; }
+  .hq-cal-dow { text-align: center; padding: 4px 0; }
+  .hq-cal-legend { gap: 10px; }
+}
+@media (min-width: 701px) { .hq-w.sz-m .hq-cal-day { min-height: 58px; } .hq-w.sz-m .hq-cal-chips { display: none; } .hq-w.sz-m .hq-cal-dots { display: flex; } }
+
+/* Time Off calendars: company events and weather calls on the day (js/timeoff.js renderCalendar). */
+.cal-event.is-company { background: color-mix(in srgb, #0074BA 14%, var(--m-surface)); color: var(--m-on-tint-primary); }
+.cal-event.is-wx { background: color-mix(in srgb, #1C9BC4 16%, var(--m-surface)); color: #0E6E8C; }
+html[data-theme="dark"] .cal-event.is-wx { color: #7FD3EC; }
