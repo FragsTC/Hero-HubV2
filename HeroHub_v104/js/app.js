@@ -3428,7 +3428,7 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(faceIdKillPer
     var loc=(document.getElementById('emp-profile-location')||{}).value||'';
     document.querySelectorAll('.emp-admin-only').forEach(function(el){el.style.display=isAdmin()?'':'none';});
     var rows=(window.empProfileData||[]).filter(function(x){var blob=[x.name,x.role,x.location,x.phone,x.email,x.notes].join(' ').toLowerCase();var locOk=!loc||x.location===loc||x.location==='Both'||!x.location;return (!q||blob.indexOf(q)>-1)&&locOk;});
-    if(!rows.length){grid.innerHTML='<div class="m-empty"><strong>No employee profiles yet</strong><span>'+(isAdmin()?'Choose Add Profile to create the first one.':'Profiles your manager adds will show here.')+'</span></div>';return;}
+    if(!rows.length){grid.innerHTML='<div class="m-empty"><strong>No employee profiles yet</strong><span>'+(isAdmin()?'Add people from Admin Panel \u2192 Add User. They show up here automatically.':'Your teammates will show up here.')+'</span></div>';return;}
     var roleTone=function(r){r=String(r||'').toLowerCase();return /manager|admin|owner/.test(r)?'pill-violet':/sales/.test(r)?'pill-amber':/field|tech/.test(r)?'pill-green':'';};
     var admin=isAdmin(), ic=function(n){return window.hhIcon?window.hhIcon(n,18):'';};
     grid.innerHTML='<table class="m-table"><thead><tr><th>Employee</th><th>Phone</th><th>Hire date</th><th>Truck</th><th>Role</th><th class="m-actions-col">'+(admin?'Actions':'<span class="m-sr">Shout out</span>')+'</th></tr></thead><tbody>'+rows.map(function(x){
