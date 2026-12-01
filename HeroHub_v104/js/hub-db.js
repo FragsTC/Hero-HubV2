@@ -1,10 +1,10 @@
-// Hero Hub data layer: every read and write to the database goes through here.
+// Hero HQ data layer: every read and write to the database goes through here.
 //
 // The database is Supabase (the same project as the pricing calculator). Who may read or change what is decided
 // by the database's own rules (supabase/migrations in the pricing calculator repo), not by this file: the app only
 // hides buttons a person can't use.
 //
-// Most tables hold each record as a JSON object in `data`, keyed by `id`, with the same fields Hero Hub always used.
+// Most tables hold each record as a JSON object in `data`, keyed by `id`, with the same fields Hero HQ always used.
 // getMap() hands them back as { id: record } like the old Firebase reads, so the screens didn't have to change shape.
 (function(){
   'use strict';
@@ -29,7 +29,7 @@
 
   function fail(where, error){
     var msg = (error && (error.message || error.error_description)) || String(error || 'unknown error');
-    console.warn('Hero Hub: ' + where + ' failed: ' + msg);
+    console.warn('Hero HQ: ' + where + ' failed: ' + msg);
     var err = new Error(msg);
     err.cause = error;
     throw err;
@@ -101,11 +101,11 @@
   function subscribe(table, onChange){
     if(!isLive(table) && !warnedNotLive[table]){
       warnedNotLive[table] = true;
-      console.warn('Hero Hub: ' + table + ' is not in the realtime publication, so this screen will not update live. Publish it in a migration and add it to LIVE_TABLES in js/hub-db.js.');
+      console.warn('Hero HQ: ' + table + ' is not in the realtime publication, so this screen will not update live. Publish it in a migration and add it to LIVE_TABLES in js/hub-db.js.');
     }
     var ch = client.channel('hub-' + table + '-' + (++channelCount))
       .on('postgres_changes', { event: '*', schema: 'public', table: table }, function(payload){
-        try{ onChange(payload); }catch(e){ console.warn('Hero Hub: live update for ' + table + ' failed', e); }
+        try{ onChange(payload); }catch(e){ console.warn('Hero HQ: live update for ' + table + ' failed', e); }
       })
       .subscribe();
     return function(){ try{ client.removeChannel(ch); }catch(e){} };

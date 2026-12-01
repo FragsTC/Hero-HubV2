@@ -1,4 +1,4 @@
-// Hero Hub 8 interface layer: icons, the signed-in person in the sidebar, the notification bell, busy buttons,
+// Hero HQ 8 interface layer: icons, the signed-in person in the sidebar, the notification bell, busy buttons,
 // toasts, confetti, and the dashboard's progress ring, activity chart and live feed. Styling is in css/materialm.css.
 // Everything here is additive: if a piece of the page it decorates isn't there, it does nothing.
 (function(){
@@ -263,7 +263,7 @@
       if(fill) requestAnimationFrame(function(){ requestAnimationFrame(function(){ fill.style.strokeDashoffset = fill.getAttribute('data-target'); }); });
       var chart = host.querySelector('.m-chart'); if(chart) animateChart(chart);
     }catch(e){
-      console.warn('Hero Hub: dashboard widgets failed', e);
+      console.warn('Hero HQ: dashboard widgets failed', e);
       // Never leave the placeholder cards up when the load failed.
       var h = document.getElementById('m-widgets'); if(h && !h.__painted) h.remove();
     }
@@ -622,4 +622,16 @@
   document.addEventListener('DOMContentLoaded', function(){ try{ applyIcons(); if(me() && document.body.classList.contains('hub-authenticated')) placeWidgets(); if(me() && document.body.classList.contains('hub-authenticated')) primeNumbers(); }catch(e){} setTimeout(refresh, 500); });
   setInterval(function(){ applyIcons(); applyAccount(); }, 3000);
   if(document.readyState !== 'loading') setTimeout(refresh, 500);
+
+  // Welcome card HQ: tilts toward the pointer on devices with a mouse.
+  (function(){
+    if(!window.matchMedia || !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+    document.addEventListener('pointermove', function(e){
+      var card = e.target && e.target.closest && e.target.closest('.m-welcome'); var t = document.querySelector('.m-hq3d-tilt'); if(!t || rm()) return;
+      if(!card){ t.style.removeProperty('--hq-rx'); t.style.removeProperty('--hq-ry'); return; }
+      var r = t.getBoundingClientRect(), dx = (e.clientX - (r.left + r.width / 2)) / 300, dy = (e.clientY - (r.top + r.height / 2)) / 200;
+      t.style.setProperty('--hq-ry', Math.max(-28, Math.min(28, dx * 22)).toFixed(1) + 'deg');
+      t.style.setProperty('--hq-rx', Math.max(-20, Math.min(20, -dy * 16)).toFixed(1) + 'deg');
+    }, { passive: true });
+  })();
 })();

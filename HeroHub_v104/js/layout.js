@@ -1,4 +1,4 @@
-// Hero Hub layout, after the MaterialM admin template: light/dark theme, the sidebar (fixed on wide screens, a
+// Hero HQ layout, after the MaterialM admin template: light/dark theme, the sidebar (fixed on wide screens, a
 // slide-in drawer opened from the top bar's menu button on phones and tablets), the top bar
 // (theme, announcements, account menu), a breadcrumb on every tool screen, and a two-panel Team Chat (channels on
 // the left, the conversation on the right). All styling is in css/materialm.css.
@@ -69,7 +69,7 @@
     if(!side){
       side = document.createElement('aside'); side.id = 'hh-desktop-sidebar'; side.className = 'm-sidebar'; side.setAttribute('aria-label', 'Main menu');
       // MaterialM's single sidebar (the template's Default layout): logo, the menu by section, the signed-in person.
-      var html = '<div class="m-side-head"><a class="m-side-logo m-brand" href="#" aria-label="Hero Hub dashboard"><img src="assets/hero-hub-sidebar-icon.jpeg" alt=""><span class="m-side-name">Hero Hub</span></a>' +
+      var html = '<div class="m-side-head"><a class="m-side-logo m-brand" href="#" aria-label="Hero HQ dashboard"><img src="assets/hero-hq-icon.svg" alt=""><span class="m-side-name">Hero HQ</span></a>' +
         '<button type="button" class="m-icon-btn m-drawer-close" id="m-drawer-close" aria-label="Close menu">' + icon('x', 22) + '</button></div><nav class="hh-desktop-nav">';
       NAV.forEach(function(group){
         html += '<div class="m-nav-label" data-section="' + group[0] + '"><span>' + group[0] + '</span></div>';
@@ -153,7 +153,7 @@
       bar.innerHTML =
         '<button type="button" class="m-icon-btn m-menu-btn" id="m-menu-btn" aria-label="Open menu" aria-controls="hh-desktop-sidebar" aria-expanded="false">' + icon('menu-2', 24) + '</button>' +
         '<button type="button" class="m-search-pill" id="m-search-pill" aria-label="Search and commands" aria-haspopup="dialog" aria-keyshortcuts="' + (isMac() ? 'Meta+K' : 'Control+K') + '">' + icon('search', 18) + '<span>Search\u2026</span><kbd>' + (isMac() ? '\u2318K' : 'Ctrl K') + '</kbd></button>' +
-        '<a class="m-topbar-brand" href="#" aria-label="Hero Hub home"><img src="assets/hero-hub-sidebar-icon.jpeg" alt=""><span>Hero Hub</span></a>' +
+        '<a class="m-topbar-brand" href="#" aria-label="Hero HQ home"><img src="assets/hero-hq-icon.svg" alt=""><span>Hero HQ</span></a>' +
         '<div class="m-topbar-right">' +
           '<button type="button" class="m-icon-btn m-search-btn" id="m-search-btn" aria-label="Search and commands" aria-haspopup="dialog">' + icon('search', 22) + '</button>' +
           '<button type="button" class="m-icon-btn" id="m-theme-btn"></button>' +

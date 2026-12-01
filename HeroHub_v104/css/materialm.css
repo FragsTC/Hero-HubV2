@@ -1,4 +1,4 @@
-/* Hero Hub — the one stylesheet. The look is MaterialM's (BLUE_THEME light, DARK_BLUE_THEME dark), with the values
+/* Hero HQ — the one stylesheet. The look is MaterialM's (BLUE_THEME light, DARK_BLUE_THEME dark), with the values
    taken from the template's theme files (theme/LightTheme.ts, DarkTheme.ts), its SCSS (assets/scss) and the Vuetify
    defaults it sets (plugins/vuetify.ts): Inter, 14px body, 8px root radius, 24px cards, 30px pill buttons, 70px header,
    an 80px icon rail plus a 240px menu panel. Older markup still names a few colours as var(--navy) etc.; those names
@@ -284,7 +284,7 @@ body:not(.hub-authenticated) #faceid-setup-modal { display: none !important; }
   #login.active { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .m-auth-art { position: relative; overflow: hidden; display: flex; align-items: flex-start; justify-content: center; padding-top: 24vh; background: #111C2D; color: #fff; }
   .m-auth-art::before { content: ""; position: absolute; top: -33%; left: -14%; width: 700px; height: 700px; border: 120px solid #0B2947; border-radius: 100%; }
-  .m-auth-art::after { content: ""; position: absolute; right: 6%; bottom: 6%; width: min(300px, 28vw); height: min(300px, 28vw); background: url("../assets/hero-hub.png") no-repeat center / contain; border-radius: 48px; opacity: .2; }
+  .m-auth-art::after { content: ""; position: absolute; right: 6%; bottom: 6%; width: min(300px, 28vw); height: min(300px, 28vw); background: url("../assets/hero-hq-mark-white.svg") no-repeat center / contain; border-radius: 48px; opacity: .2; }
   .m-auth-art-copy { position: relative; z-index: 2; width: 58%; }
   .m-auth-art h1 { font-size: 40px; font-weight: 700; line-height: 1.2; color: #fff; }
   .m-auth-art p { margin-top: 16px; font-size: 18px; color: #fff; opacity: .8; }
@@ -1895,3 +1895,31 @@ html.hh-boot #m-wel-1, html.hh-boot #m-wel-2, html.hh-boot #ed-urgent-ann, html.
 html.hh-boot #ed-timeoff, html.hh-boot #mcc-staffing-coverage, html.hh-boot #mcc-upcoming-pto, html.hh-boot #ed-admin-pto,
 html.hh-boot #ed-admin-checked, html.hh-boot #ed-admin-repair, html.hh-boot #ed-admin-inspections, html.hh-boot #mcc-unread-msgs,
 html.hh-boot #mcc-jobs-at-risk, html.hh-boot #hh-v23-kpi-certs, html.hh-boot #home-milestone-count { color: transparent !important; }
+
+/* ---- Hero HQ brand: Window Hero wordmark on the sign-in panel ---- */
+.m-auth-tag { display: inline-block; margin-bottom: 14px; font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #9FD3F5; }
+.m-auth-wordmark { display: block; width: min(360px, 80%); height: auto; margin-bottom: 22px; }
+.m-auth-art { background: #003B64; }
+html[data-theme="dark"] .m-auth-art { background: #0B2440; }
+.login-icon-wrap img { border-radius: inherit; }
+.m-welcome-art img { object-fit: contain; background: #003B64; }
+html[data-theme="dark"] .m-side-logo img, html[data-theme="dark"] .m-topbar-brand img { box-shadow: 0 0 0 1px rgba(255, 255, 255, .16); }
+
+/* ---- Welcome card: big 3D HQ (extruded layers, float, shine sweep, twinkling sparkles, pointer tilt on desktop) ---- */
+.m-welcome-art.m-hq3d { padding-right: 132px; perspective: 900px; }
+.m-hq3d-tilt { width: 250px; transform-style: preserve-3d; transform: rotateX(var(--hq-rx, 8deg)) rotateY(var(--hq-ry, -14deg)); transition: transform .25s ease-out; }
+.m-hq3d-svg { display: block; width: 100%; height: auto; overflow: visible; color: #0A4F86; animation: m-hq-float 5.5s ease-in-out infinite;
+  filter: drop-shadow(0 18px 18px rgba(0, 25, 50, .35)); }
+.m-hq3d-depth use:nth-child(-n+3) { color: #063A66; }
+@keyframes m-hq-float { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-10px) rotate(1deg); } }
+.m-hq3d-spark { transform-box: view-box; animation: m-hq-twinkle 2.6s ease-in-out infinite; }
+.m-hq3d-spark.s2 { animation-delay: -1.3s; }
+@keyframes m-hq-twinkle { 0%, 100% { transform: scale(1) rotate(0deg); opacity: 1; } 45% { transform: scale(.6) rotate(12deg); opacity: .6; } 62% { transform: scale(1.18) rotate(-6deg); opacity: 1; } }
+.m-hq3d-shine { mix-blend-mode: overlay; }
+@media (max-width: 1100px) { .m-welcome-art.m-hq3d { padding-right: 96px; } .m-hq3d-tilt { width: 200px; } }
+@media (prefers-reduced-motion: reduce) { .m-hq3d-svg, .m-hq3d-spark { animation: none; } .m-hq3d-shine { display: none; } .m-hq3d-tilt { transition: none; } }
+/* Phones: a smaller floating HQ in the empty corner beside the Refresh button. */
+@media (max-width: 640px) {
+  .m-welcome-art.m-hq3d { display: block; position: absolute; right: 18px; bottom: 20px; padding: 0; perspective: 700px; pointer-events: none; }
+  .m-hq3d-tilt { width: 128px; }
+}

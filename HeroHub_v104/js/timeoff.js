@@ -60,7 +60,7 @@ async function loadTeam() {
     TEAM_STAFF.splice(0, TEAM_STAFF.length, ...active);
     TEAM_MEMBERS.splice(0, TEAM_MEMBERS.length, ...active.map(x => x.name));
     if (typeof window.hhUpdateTeamToday === "function") window.hhUpdateTeamToday();
-  } catch(e) { console.warn("Hero Hub: staff list unavailable", e); }
+  } catch(e) { console.warn("Hero HQ: staff list unavailable", e); }
   renderEmployeePicker();
 }
 
@@ -414,7 +414,7 @@ function sendEmailNotification(emp, dates, note) {
     `Hi Tim,\n\n${emp} has submitted a time off request.\n\n`+
     `Dates requested:\n  • ${dateList}\n\n`+
     `Reason: ${note||"(none provided)"}\n\n`+
-    `Log into the Hero Hub to approve or deny this request.\n\n— Window Hero Time Off System`
+    `Log into Hero HQ to approve or deny this request.\n\n— Window Hero Time Off System`
   );
   const a=document.createElement("a");
   a.href=`mailto:${MANAGER_EMAIL}?subject=${subject}&body=${body}`; a.click();
@@ -582,7 +582,7 @@ window.timeoffDecisionNote = function(id){
 };
 window.whTimeOffRequests = function(){ return allRequests.slice(); };
 
-// Hero Hub 5.2 - PTO balances, decision comments, and team calendar
+// Hero HQ 5.2 - PTO balances, decision comments, and team calendar
 window.onEmployeeChange = function() {
   currentStaffId = document.getElementById("emp-select").value || "";
   currentEmployee = staffName(currentStaffId, window.authUser && currentStaffId === myStaffId() ? authUser.username : "");
@@ -723,7 +723,7 @@ window.denyReq = async function(id) {
 
 renderPtoBalances();
 
-// Hero Hub 5.3 - Operations Dashboard, Coverage Alerts, and Company Calendar
+// Hero HQ 5.3 - Operations Dashboard, Coverage Alerts, and Company Calendar
 const HH53_COMPANY_EVENT_KEY = "heroHubCompanyCalendarEvents";
 const HH53_DEFAULT_EVENTS = [];
 const HH53_REMOVED_SEEDED_EVENT_IDS = new Set(["new-years-day","independence-day","thanksgiving","christmas-day"]);
@@ -962,7 +962,7 @@ window.whTimeOffStats = function(){
 renderOperationsDashboard();
 renderCompanyCalendarPanel();
 
-// Hero Hub 5.4 - Manager Home Command Center
+// Hero HQ 5.4 - Manager Home Command Center
 window.TEAM_MEMBERS = TEAM_MEMBERS;
 function hh54SetText(id, value){ const el=document.getElementById(id); if(el) el.textContent=value; }
 function hh54RequestLabel(r){

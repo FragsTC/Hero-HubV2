@@ -1,5 +1,5 @@
-// Icons for Hero Hub: Solar by 480 Design (CC BY 4.0, https://github.com/480-Design/Solar-Icon-Set), the set the
-// MaterialM template uses. Only the icons Hero Hub shows are bundled, so the app keeps working offline.
+// Icons for Hero HQ: Solar by 480 Design (CC BY 4.0, https://github.com/480-Design/Solar-Icon-Set), the set the
+// MaterialM template uses. Only the icons Hero HQ shows are bundled, so the app keeps working offline.
 // hhIcon('home') returns an inline SVG that takes the text colour around it; line-duotone icons draw their second
 // tone at 50% opacity, as in the template.
 (function(){
