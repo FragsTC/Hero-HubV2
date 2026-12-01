@@ -2,7 +2,6 @@
 // hub_time_off_balances, hub_calendar_events) and kept live: any change reloads every open PTO screen.
 
 // ── CONFIG ──────────────────────────────────
-const MANAGER_EMAIL = (window.WH_CONFIG && window.WH_CONFIG.manager && window.WH_CONFIG.manager.email) || "";
 const DB = window.HubDB;
 
 // ── State ────────────────────────────────────
@@ -408,26 +407,15 @@ window.submitRequest = async function() {
     renderChips();
     checkSubmitEnabled();
     const plural = dates.length > 1 ? `${dates.length} days` : "1 day";
-    showToast(`Request for ${plural} submitted! Tim will review it shortly.`);
+    showToast(`Request for ${plural} sent. A manager will review it, and you’ll get a notification when it’s approved or declined.`);
   } catch(e) {
-    console.error(e); showToast("Error submitting — check your connection");
+    console.error(e); hhNotice('Couldn’t send your request: ' + (e && e.message || ''));
     btn.disabled = false;
   }
 };
 
-function sendEmailNotification(emp, dates, note) {
-  // Managers now get a notification from the database (hub_notifications + phone push), so no email draft opens.
-  return;
-  const dateList = dates.map(fmtDateFull).join("\n  • ");
-  const subject = encodeURIComponent(`Time Off Request: ${emp} — ${dates.length} day${dates.length>1?"s":""}`);
-  const body = encodeURIComponent(
-    `Hi Tim,\n\n${emp} has submitted a time off request.\n\n`+
-    `Dates requested:\n  • ${dateList}\n\n`+
-    `Reason: ${note||"(none provided)"}\n\n`+
-    `Log into Hero HQ to approve or deny this request.\n\n— Window Hero Time Off System`
-  );
-  const a=document.createElement("a");
-  a.href=`mailto:${MANAGER_EMAIL}?subject=${subject}&body=${body}`; a.click();
+function sendEmailNotification(){
+  // Managers get a notification from the database (hub_notifications + phone push); no email draft opens.
 }
 
 function renderMyRequests() {
@@ -525,16 +513,17 @@ window.approveReq = async function(id) {
     await decide(id, "approved", note);
     await loadRequests();
     showToast(`✓ Approved ${req.employee}'s request`);
-  } catch(e) { console.error(e); showToast("Error — check your connection"); }
+  } catch(e) { console.error(e); hhNotice('Couldn’t approve the request: ' + (e && e.message || '')); }
 };
 
 window.denyReq = async function(id) {
+  const req = allRequests.find(r=>r.id===id);
   try {
     var note=(window.timeoffDecisionNotes&&window.timeoffDecisionNotes[id])||'';
     await decide(id, "denied", note);
     await loadRequests();
-    showToast("Request denied");
-  } catch(e) { console.error(e); showToast("Error — check your connection"); }
+    showToast(req ? `Declined ${req.employee}'s request` : 'Request declined');
+  } catch(e) { console.error(e); hhNotice('Couldn’t decline the request: ' + (e && e.message || '')); }
 };
 
 window.switchTab = function(tab) {
@@ -694,7 +683,7 @@ window.setPtoBalance = async function(staffId) {
     showToast(`Updated ${emp}'s PTO balance`);
   } catch(e) {
     console.warn("PTO balance not saved", e);
-    showToast(`Couldn’t save ${emp}'s PTO balance: ${e.message}`);
+    hhNotice(`Couldn’t save ${emp}'s PTO balance: ${e && e.message || ''}`);
   }
 };
 
@@ -887,7 +876,7 @@ window.addCompanyEvent = function(){
   const type=(prompt("Event type:", "training") || "event").trim() || "event";
   const note=(prompt("Optional note:", "") || "").trim();
   const ev={id:`event-${Date.now()}`,title:cleanTitle,date,type,note};
-  DB.put("hub_calendar_events", ev.id, ev).then(()=>loadCompanyEventsFromDb()).catch(e=>showToast(`Couldn’t save the event: ${e.message}`));
+  DB.put("hub_calendar_events", ev.id, ev).then(()=>loadCompanyEventsFromDb()).catch(e=>hhNotice(`Couldn’t save the event: ${e && e.message || ''}`));
   companyEvents.push(ev);
   saveCompanyEvents();
   renderCompanyCalendarPanel();
