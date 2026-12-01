@@ -189,8 +189,8 @@
       + '<div class="row2"><div class="field-row"><label class="field-label" for="up-amt">Upsell amount</label><div class="up-amt"><span>$</span><input class="field-input" id="up-amt" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0"></div></div>'
         + '<div class="field-row"><label class="field-label" for="up-date">Job date</label><input class="field-input" id="up-date" type="date" value="' + dkey(new Date()) + '" max="' + dkey(new Date()) + '"></div></div>'
       + '<p class="up-preview" id="up-preview" aria-live="polite"></p>'
-      + '<div class="row2"><div class="field-row"><label class="field-label" for="up-cust">Customer</label><input class="field-input" id="up-cust" type="text" maxlength="80" placeholder="Sarah Miller"></div>'
-        + '<div class="field-row"><label class="field-label" for="up-addr">Address <span class="up-opt">(optional)</span></label><input class="field-input" id="up-addr" type="text" maxlength="120" placeholder="412 Hope Valley Rd"></div></div>'
+      + '<div class="row2"><div class="field-row"><label class="field-label" for="up-cust">Customer name <span class="sa-req" aria-hidden="true">*</span></label><input class="field-input" id="up-cust" type="text" maxlength="80" placeholder="Sarah Miller" required aria-required="true" autocomplete="off"></div>'
+        + '<div class="field-row"><label class="field-label" for="up-addr">Customer address <span class="sa-req" aria-hidden="true">*</span></label><input class="field-input" id="up-addr" type="text" maxlength="120" placeholder="412 Hope Valley Rd, Durham" required aria-required="true" autocomplete="off"></div></div>'
       + '<div class="field-row"><label class="field-label" for="up-notes">Notes <span class="up-opt">(optional)</span></label><textarea class="field-input" id="up-notes" rows="2" maxlength="400" placeholder="Anything the manager should know, like the invoice number"></textarea></div>'
       + '<p class="up-err" id="up-err" role="alert" hidden></p>'
       + '<div class="sb-dialog-actions hq-event-actions"><button type="button" class="btn-secondary" data-x>Cancel</button><button type="submit" class="btn-primary" data-save>' + (mgr ? 'Save upsell' : 'Send for approval') + '</button></div></form></div>';
@@ -216,6 +216,7 @@
       if(!service) return fail(svc === 'Other' ? 'Say what you sold.' : 'Pick what you sold.', svc === 'Other' ? 'up-other' : 'up-svc');
       if(!(amount > 0)) return fail('Enter the upsell amount in dollars.', 'up-amt');
       if(!customer) return fail('Add the customer’s name so a manager can check the invoice.', 'up-cust');
+      if(!$('up-addr').value.trim()) return fail('Add the customer’s address so a manager can match it to the job.', 'up-addr');
       var staff = mgr && $('up-staff') ? $('up-staff').value : uid;
       var staffName = mgr && $('up-staff') ? $('up-staff').options[$('up-staff').selectedIndex].text.replace(/ \(you\)$/, '') : name;
       var data = { staff_id: staff, employee: staffName, service: service, amount: amount, customer: customer, address: $('up-addr').value.trim(),
