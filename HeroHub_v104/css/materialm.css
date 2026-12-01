@@ -2214,3 +2214,29 @@ body.hq-dragging, body.hq-dragging * { cursor: grabbing !important; }
 .hh-wx-wind.is-windy { background: var(--m-warning-light); color: var(--m-on-tint-warning, #8a5a00); }
 .hh-v38-day-temps { align-items: center; }
 @container (max-width: 380px) { .hh-wx-forecast .hh-v38-day-temps em { display: none; } }
+
+/* Weather at Small: compact header and current conditions, no hourly row (5-day forecast stays) */
+.hq-w.sz-s .hh-wx-card .ow-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.hq-w.sz-s .hh-wx-card .ow-head > div:first-child { display: flex; align-items: baseline; gap: 6px; min-width: 0; flex-wrap: wrap; }
+.hq-w.sz-s .hh-wx-card .ow-label { font-size: 16px; margin: 0; }
+.hq-w.sz-s .hh-wx-card .hh-v36-location { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 140px; }
+.hq-w.sz-s .hh-wx-card .hh-v36-location::before { content: "\00b7 "; }
+.hq-w.sz-s .hh-wx-card .ow-actions { display: flex; gap: 4px; flex: none; }
+.hq-w.sz-s .hh-wx-card .ow-actions button { min-height: 30px; height: 30px; padding: 0 10px; font-size: 12px; }
+.hq-w.sz-s .hh-wx-card .hh-weather-settings-btn { width: 30px; padding: 0; }
+.hq-w.sz-s .hh-wx-card .ow-main { flex-direction: row; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+.hq-w.sz-s .hh-wx-card .hh-wx-now { display: flex; align-items: center; gap: 8px; }
+.hq-w.sz-s .hh-wx-card .hh-v36-weather-icon svg { width: 34px; height: 34px; }
+.hq-w.sz-s .hh-wx-card .ow-temp { display: grid; grid-template-columns: auto auto; column-gap: 8px; align-items: baseline; }
+.hq-w.sz-s .hh-wx-card #ow-temp { grid-row: span 2; font-size: 30px; line-height: 1; }
+.hq-w.sz-s .hh-wx-card .ow-temp small { font-size: 12px; line-height: 1.3; }
+.hq-w.sz-s .hh-wx-card .ow-status { display: flex; flex-direction: column; align-items: flex-end; text-align: right; gap: 0; }
+.hq-w.sz-s .hh-wx-card .ow-status b { font-size: 13px; }
+.hq-w.sz-s .hh-wx-card #ow-summary { display: none; }
+.hq-w.sz-s .hh-wx-card #ow-updated { font-size: 11px; }
+.hq-w.sz-s .hh-wx-card .hh-wx-sub:first-child, .hq-w.sz-s .hh-wx-card .hh-v36-hourly { display: none !important; }
+.hq-w.sz-s .hh-wx-card .hh-wx-forecast { margin-top: 8px; padding-top: 10px; }
+.hq-w.sz-s .hh-wx-forecast .hh-v38-day-card { padding: 6px 10px; }
+.hq-w.sz-s .hh-wx-card .ow-temp small, .hq-w.sz-s .hh-wx-card .ow-status b, .hq-w.sz-s .hh-wx-card #ow-updated { white-space: nowrap; }
+.hq-w.sz-s .hh-wx-card .ow-status { min-width: 0; overflow: hidden; }
+.hq-w.sz-s .hh-wx-card #ow-updated { overflow: hidden; text-overflow: ellipsis; max-width: 120px; }

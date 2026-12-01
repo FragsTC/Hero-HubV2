@@ -2431,7 +2431,7 @@ function hh36HourLabel(iso){
 }
 function hh36ForecastCityLabel(label){
   label=String(label||'').trim();
-  if(!label||/^current location$/i.test(label)||/^current weather location$/i.test(label))return 'Locating city…';
+  if(!label||/^current location$/i.test(label)||/^current weather location$/i.test(label))return 'Near you';
   return label.replace(/,\s*United States$/i,'').replace(/,\s*USA$/i,'');
 }
 function hh36RenderForecast(payload){
@@ -3185,15 +3185,13 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(faceIdKillPer
       if(cached&&cached.lat&&cached.lon&&cached.label&&Math.abs(Number(cached.lat)-Number(c.lat))<0.02&&Math.abs(Number(cached.lon)-Number(c.lon))<0.02&&(Date.now()-(cached.savedAt||0)<7*24*60*60*1000))return cached.label;
     }catch(e){}
     try{
-      var url='https://geocoding-api.open-meteo.com/v1/reverse?latitude='+encodeURIComponent(c.lat)+'&longitude='+encodeURIComponent(c.lon)+'&count=1&language=en&format=json';
+      // City name for the coordinates (BigDataCloud's free client-side lookup; no key, no account).
+      var url='https://api.bigdatacloud.net/data/reverse-geocode-client?latitude='+encodeURIComponent(c.lat)+'&longitude='+encodeURIComponent(c.lon)+'&localityLanguage=en';
       var res=await fetch(url,{cache:'no-store'});
       if(res.ok){
-        var data=await res.json();
-        var r=data&&data.results&&data.results[0];
-        var parts=[];
-        if(r&&r.name)parts.push(r.name);
-        if(r&&r.admin1)parts.push(r.admin1);
-        var label=parts.join(', ');
+        var r=await res.json();
+        var city=(r&&(r.city||r.locality))||'', st=String((r&&r.principalSubdivisionCode)||'').replace(/^US-/,'')||((r&&r.principalSubdivision)||'');
+        var label=[city,st].filter(Boolean).join(', ');
         if(label){
           try{localStorage.setItem('wh-ops-weather-location-label',JSON.stringify({lat:c.lat,lon:c.lon,label:label,savedAt:Date.now()}));}catch(e){}
           return label;
