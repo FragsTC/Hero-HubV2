@@ -229,10 +229,6 @@ body.hq-calc-full .m-cmdk{z-index:10001}
 .hq-wx-reason:focus-visible{outline:2px solid var(--m-primary);outline-offset:2px}
 #hq-wx-dlg .hq-seg [data-mode]{min-height:40px}
 #hq-wx-dlg .hq-seg [data-mode]:not(.is-on){background:transparent!important}
-.hq-wx-banner{display:flex;align-items:center;gap:12px;margin:0 0 16px;padding:14px 16px;border-radius:var(--m-radius,18px);background:var(--m-info-light,#e5f3fb);color:var(--m-text);border:1px solid color-mix(in srgb,var(--m-info,#3cacc8) 35%,transparent)}
-.hq-wx-banner>svg{flex:none;color:var(--m-info,#3cacc8)}
-.hq-wx-banner strong{display:block;font-size:15px}
-.hq-wx-banner span{font-size:13px;color:var(--m-text-2)}
 .hq-wx-card{padding:20px}
 .hq-wx-stats{display:flex;align-items:center;gap:24px;flex-wrap:wrap}
 .hq-wx-stats>div{display:flex;flex-direction:column}
@@ -439,3 +435,12 @@ html[data-theme="dark"] .m-topbar.is-scrolled { box-shadow: 0 8px 18px -12px rgb
 .hq-login-send em { color: var(--m-on-tint-error); font-style: normal; font-size: 13px; }
 .hq-login-send-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
 .hq-login-send-acts .btn-primary, .hq-login-send-acts .btn-secondary { width: auto; margin: 0; min-height: 40px; padding: 0 18px; display: inline-flex; align-items: center; text-decoration: none; }
+
+/* weather call: one line inside the dashboard's welcome card, a slim banner elsewhere (wraps like a sentence) */
+.hq-wx-pill{order:2;display:inline-flex;align-items:flex-start;gap:8px;max-width:100%;margin-top:12px;padding:6px 14px 6px 10px;border-radius:16px;background:rgba(255,255,255,.16);color:#fff;font-size:13px;line-height:1.4}
+.hq-wx-pill>svg,.hq-wx-banner>svg{flex:none;margin-top:1px}
+.hq-wx-t strong{font-weight:600}
+.hq-wx-pill .hq-wx-t>span{opacity:.85}
+.hq-wx-banner{display:flex;align-items:flex-start;gap:10px;margin:0 0 12px;padding:8px 14px;border-radius:var(--m-radius-sm,12px);background:var(--m-info-light,#e5f3fb);color:var(--m-text);border:1px solid color-mix(in srgb,var(--m-info,#3cacc8) 35%,transparent);font-size:14px;line-height:1.4}
+.hq-wx-banner>svg{color:var(--m-info,#3cacc8)}
+.hq-wx-banner .hq-wx-t>span{color:var(--m-text-2)}

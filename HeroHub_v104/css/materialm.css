@@ -140,7 +140,7 @@ body.m-topbar-on .screen { padding-top: var(--m-topbar-h); }
 body.m-topbar-on #login { padding-top: 0; }
 body.hh-desktop-ui .m-topbar { left: var(--m-sidebar-w); padding: 0 calc(16px + 15px); }
 body.hh-desktop-ui .m-topbar-brand { visibility: hidden; }
-body.hh-desktop-ui .screen { margin-left: var(--m-sidebar-w); padding: calc(var(--m-topbar-h) + 48px) 84px 24px 68px; }
+body.hh-desktop-ui .screen { margin-left: var(--m-sidebar-w); padding: calc(var(--m-topbar-h) + 16px) 84px 24px 68px; }
 body.hh-desktop-ui .screen > * { width: 100%; max-width: 1160px; margin-left: auto; margin-right: auto; }
 body.hh-desktop-ui .back-btn { display: none; }
 body:not(.hh-desktop-ui).m-topbar-on .screen:not(#login) { padding: calc(var(--m-topbar-h) + 12px) 20px 24px; }
