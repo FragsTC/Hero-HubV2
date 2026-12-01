@@ -37,8 +37,12 @@ Window Hero gives each employee a yearly uniform budget. Today ordering is infor
 ## Decided
 
 **Money and allotment**
-- Allotment is in dollars. Default $250/year unless the admin changes it (stored as a setting, e.g. `hub_content` key `uniform.allotment_default`). A per-person override is set by an admin on the employee's profile, next to annual PTO hours.
-- The allotment resets every calendar year (Jan 1, America/New_York). Unused money does not roll over. Someone hired mid-year gets the full amount unless the admin overrides it. *(Builder's calls, confirmed below as owner-adjustable.)*
+- Allotment is in dollars. Default $250/year unless the admin changes it (stored as a setting, e.g. `hub_content` key `uniform.allotment_default`).
+- **Two per-person settings (owner's decision: "both")**, edited by an admin on the employee's profile next to annual PTO hours:
+  - a **standing yearly amount** that replaces the company default every year until changed (blank = use the default);
+  - an optional **this-year adjustment** that applies to one calendar year only and is stored with that year, so it falls away on Jan 1. It replaces the yearly amount for that year (it is not added to it), e.g. a mid-year hire set to $125 for 2026.
+  - This year's allotment = this-year adjustment if set, else standing amount if set, else company default.
+- The allotment resets every calendar year (Jan 1, America/New_York). Unused money does not roll over. *(Builder's call.)*
 - Used this year = sum of the allotment portion of the person's orders this year that are not Declined or Cancelled. Left = allotment − used, never below $0.
 
 **Placing an order**
@@ -49,9 +53,12 @@ Window Hero gives each employee a yearly uniform budget. Today ordering is infor
 **Admin handling**
 - New order → notification to every active admin (not managers), except the person who placed it: "Uniform order from {name}", body "{qty}× {item} ({size}) · ${total}" plus " · ${overage} payroll deduction" when there is one. Clicking it opens the Uniforms admin Orders tab.
 - Admin sets status Ordered / Delivered / Declined (optional note). Declining returns the money. Each change notifies the employee.
-- Payroll deductions list: orders with `overage > 0`, status Ordered or Delivered, not yet marked. "Mark deducted" records who and when. Pending orders with an overage appear in a separate "Upcoming" group. A declined or cancelled order never needs a deduction.
+- An order can be declined only while its deduction (if any) has not been marked Deducted. After that, any refund is handled outside the app, so the payroll record never contradicts itself. *(Builder's call.)*
+- Catalog prices are final. An order's total and overage are never edited after it is placed, because the employee authorized that exact amount. Prices should include tax. *(Builder's call.)*
+- Payroll deductions list: orders with `overage > 0`, status Ordered or Delivered, not yet marked. "Mark deducted" records who and when, plus an optional note (e.g. "split over 2 checks"). There is no partial-payment tracking. *(Builder's call.)* Pending orders with an overage appear in a separate "Upcoming" group. A declined or cancelled order never needs a deduction.
 
 **Who sees what (RLS)**
+- Item pricing: each item has one price, and any size may carry its own price that overrides it (e.g. 2XL+ at +$3). The order RPC reads the price for the chosen size. *(Builder's call.)*
 - Catalog: all active staff read active items. Only admins add, edit, hide or delete items and upload images.
 - Orders: an employee reads only their own. Admins read and update all. Managers have no special access.
 - Allotment overrides: an employee reads their own. Admins read and write all.
