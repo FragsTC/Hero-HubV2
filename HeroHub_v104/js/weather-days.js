@@ -121,7 +121,7 @@
         if(welcome) welcome.appendChild(b);
         else { var anchor = p[0] === 'myday' ? host.querySelector('.tool-body') || host : host; anchor.insertBefore(b, anchor.firstChild); } }
       var head = isDelay(t) ? 'Delayed start: work at ' + t12(t.startTime) : t.scope === 'half' ? 'Work called off for the rest of today' : 'Weather day: work called off today';
-      b.innerHTML = ic('cloud-rain', welcome ? 18 : 20) + '<span class="hq-wx-t"><strong>' + head + '</strong><span> · ' + esc(t.reasonLabel || LABEL[t.reason] || 'Weather') + (t.note ? ' · ' + esc(t.note) : '') + '</span></span>';
+      b.innerHTML = ic('cloud-rain', welcome ? 28 : 20) + '<span class="hq-wx-t"><strong>' + head + '</strong><span> · ' + esc(t.reasonLabel || LABEL[t.reason] || 'Weather') + (t.note ? ' · ' + esc(t.note) : '') + '</span></span>';
     });
     // Tracker for managers (Time Off, manager view).
     var tr = $('hq-weather-days'); if(!tr) return;
