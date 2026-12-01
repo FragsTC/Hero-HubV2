@@ -2019,3 +2019,9 @@ input.field-input::-webkit-datetime-edit { padding: 0; }
 .hq-supply-qty .m-icon-btn { width: 40px; height: 40px; font-size: 20px; font-weight: 700; border: 1px solid var(--m-border); border-radius: 50%; }
 .hq-supply-qty span { min-width: 64px; text-align: center; font-size: 14px; }
 .hq-supply-qty strong { font-size: 18px; }
+
+/* Computers (mouse or trackpad, no touch): hide the Scan buttons. Labels are scanned with a phone or tablet camera,
+   and on the dashboard the extra button ran into the 3D HQ. Typing a tag still works everywhere. */
+@media (hover: hover) and (pointer: fine) {
+  .hq-scan-dash, .hq-scan-top, .hq-scan-btn { display: none !important; }
+}
