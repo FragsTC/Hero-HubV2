@@ -13,7 +13,7 @@
   var SCREEN_ICONS = {
     home: 'home', teamchat: 'messages', timeoff: 'calendar-event', assets: 'tool', truckinspect: 'truck',
     profiles: 'users', leaderboard: 'trophy', heroclub: 'star', pricing: 'calculator', calc: 'building-skyscraper', reports: 'clipboard-check',
-    admin: 'settings', announcements: 'speakerphone', pwlog: 'clock-hour-4', touchup: 'brush'
+    admin: 'settings', announcements: 'speakerphone', pwlog: 'clock-hour-4', touchup: 'brush', upsells: 'dollar'
   };
 
   function applyIcons(){
