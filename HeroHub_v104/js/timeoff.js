@@ -865,24 +865,67 @@ function renderCompanyCalendarPanel(){
       </div>`).join("") || `<div class="empty-state">No company events yet.</div>`}
     </div>`;
 }
+// Add event: one small form (title, date, type, note) instead of a row of browser pop-ups. It saves before it closes,
+// so nothing typed is lost if the save fails.
+const EVENT_TYPES = [["meeting","Meeting"],["training","Training"],["holiday","Holiday / closed"],["event","Company event"],["other","Other"]];
 window.addCompanyEvent = function(){
-  const title=prompt("Company calendar event title:", "Safety meeting");
-  if(title===null) return;
-  const cleanTitle=title.trim();
-  if(!cleanTitle){showToast("Event title is required");return;}
-  const date=prompt("Event date in YYYY-MM-DD format:", todayKey());
-  if(date===null) return;
-  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){showToast("Use YYYY-MM-DD date format");return;}
-  const type=(prompt("Event type:", "training") || "event").trim() || "event";
-  const note=(prompt("Optional note:", "") || "").trim();
-  const ev={id:`event-${Date.now()}`,title:cleanTitle,date,type,note};
-  DB.put("hub_calendar_events", ev.id, ev).then(()=>loadCompanyEventsFromDb()).catch(e=>hhNotice(`Couldn’t save the event: ${e && e.message || ''}`));
-  companyEvents.push(ev);
-  saveCompanyEvents();
-  renderCompanyCalendarPanel();
-  renderOperationsDashboard();
-  renderBothCalendars();
-  showToast("Company event added");
+  const opener = document.activeElement;
+  let d = document.getElementById("hq-event-dlg");
+  if(!d){
+    d = document.createElement("div"); d.id = "hq-event-dlg"; d.className = "sa-dialog"; d.hidden = true;
+    document.body.appendChild(d);
+  }
+  const ic = (n, z) => (window.hhIcon ? window.hhIcon(n, z || 22) : "");
+  d.innerHTML = `<div class="sa-dialog-card" role="dialog" aria-modal="true" aria-labelledby="hq-event-title">
+    <div class="sa-dialog-head"><h5 id="hq-event-title">Add a company event</h5><button type="button" class="m-icon-btn" data-x aria-label="Close">${ic("x")}</button></div>
+    <form class="sa-dialog-body hq-event-form" novalidate>
+      <div class="field-row"><label class="field-label" for="hq-ev-title">What is it? <span class="sa-req">*</span></label>
+        <input class="field-input" id="hq-ev-title" type="text" maxlength="80" placeholder="e.g. Safety meeting" autocomplete="off" required></div>
+      <div class="row2">
+        <div class="field-row"><label class="field-label" for="hq-ev-date">Date <span class="sa-req">*</span></label>
+          <input class="field-input" id="hq-ev-date" type="date" required></div>
+        <div class="field-row"><label class="field-label" for="hq-ev-type">Type</label>
+          <select class="field-input" id="hq-ev-type">${EVENT_TYPES.map(([v,l])=>`<option value="${v}">${l}</option>`).join("")}</select></div>
+      </div>
+      <div class="field-row"><label class="field-label" for="hq-ev-note">Note <span class="m-muted">(optional)</span></label>
+        <textarea class="field-input" id="hq-ev-note" rows="2" maxlength="200" placeholder="Where, what to bring…"></textarea></div>
+      <p class="sa-help">Everyone sees it on the team calendar and the dashboard.</p>
+      <div class="sb-dialog-actions hq-event-actions"><button type="button" class="btn-secondary" data-x>Cancel</button><button type="submit" class="btn-primary" data-save>Add event</button></div>
+    </form></div>`;
+  const $ = (sel) => d.querySelector(sel);
+  const close = () => {
+    d.hidden = true;
+    if(!document.querySelector(".sa-dialog:not([hidden])")) document.body.classList.remove("sa-dialog-open");
+    if(opener && opener.focus) try{ opener.focus(); }catch(e){}
+  };
+  $("#hq-ev-date").value = todayKey();
+  d.querySelectorAll("[data-x]").forEach(b => b.onclick = close);
+  d.onclick = (e) => { if(e.target === d) close(); };
+  d.onkeydown = (e) => { if(e.key === "Escape") close(); };
+  $("form").onsubmit = async (e) => {
+    e.preventDefault();
+    const title = $("#hq-ev-title").value.trim(), date = $("#hq-ev-date").value;
+    if(!title || !/^\d{4}-\d{2}-\d{2}$/.test(date)){ hhNotice(!title ? "Add what the event is." : "Pick the event’s date."); return; }
+    const ev = { id: `event-${Date.now()}`, title, date, type: $("#hq-ev-type").value || "event", note: $("#hq-ev-note").value.trim() };
+    const btn = $("[data-save]"); btn.disabled = true; btn.textContent = "Adding…";
+    try{
+      await DB.put("hub_calendar_events", ev.id, ev);
+    }catch(err){
+      btn.disabled = false; btn.textContent = "Add event";
+      hhNotice(`Couldn’t add the event: ${err && err.message || ""}`);
+      return;
+    }
+    companyEvents.push(ev);
+    saveCompanyEvents();
+    renderCompanyCalendarPanel();
+    renderOperationsDashboard();
+    renderBothCalendars();
+    loadCompanyEventsFromDb();
+    close();
+    showToast(`Added ${title} on ${fmtDate(date)}`);
+  };
+  d.hidden = false; document.body.classList.add("sa-dialog-open");
+  setTimeout(() => $("#hq-ev-title").focus(), 60);
 };
 
 const hh53OriginalRenderTeamDayDetail = renderTeamDayDetail;

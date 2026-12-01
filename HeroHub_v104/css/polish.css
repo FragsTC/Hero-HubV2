@@ -206,3 +206,8 @@ body.hq-calc-full .hq-calc-exit:focus-visible{outline:2px solid #fff;outline-off
 .hq-calc-fail[hidden]{display:none}
 .hq-calc-fail strong{font-size:18px;color:var(--m-text)}
 .hq-calc-fail div{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:8px}
+/* Add a company event */
+.hq-event-form .sa-help{margin:4px 0 0}
+.sb-dialog-actions.hq-event-actions{padding:16px 0 0}
+.hq-event-actions .btn-secondary,.hq-event-actions .btn-primary{width:auto;margin:0;min-height:44px;padding:10px 20px}
+@media (max-width:420px){.hq-event-actions{flex-direction:column-reverse}.hq-event-actions .btn-secondary,.hq-event-actions .btn-primary{width:100%}}
