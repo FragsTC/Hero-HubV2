@@ -19,19 +19,19 @@ const ROLE_TILES = {
 
 const ALL_TILES = [
   {id:'dashboard', label:'Dashboard'},
-  {id:'teamchat',  label:'Team Chat'},
+  {id:'teamchat',  label:'Chat'},
   {id:'timeoff',   label:'PTO'},
-  {id:'assets',    label:'Assets'},
-  {id:'truckinspect', label:'Truck Inspection'},
-  {id:'profiles',  label:'Employee Profiles'},
+  {id:'assets',    label:'Tools & Equipment'},
+  {id:'truckinspect', label:'Truck Inspections'},
+  {id:'profiles',  label:'Team Directory'},
   {id:'leaderboard', label:'Leaderboard'},
   {id:'heroclub',  label:'Hero Club'},
-  {id:'pricing',   label:'Pricing Calculator'},
-  {id:'commercial',label:'Commercial Quote Builder'},
+  {id:'pricing',   label:'Residential Quote'},
+  {id:'commercial',label:'Commercial Quote'},
   {id:'admin',     label:'Admin Panel'},
   {id:'announcements', label:'Announcements'},
-  {id:'pwlog',     label:'PW Hours Log'},
-  {id:'touchup',   label:'Touch-Up Calculator'}
+  {id:'pwlog',     label:'Pressure Washer Hours'},
+  {id:'touchup',   label:'Touch-Up Quote'}
 ];
 
 const ROLE_LABELS = { admin:'Admin', manager:'Manager', sales:'Sales', field:'Field Tech' };

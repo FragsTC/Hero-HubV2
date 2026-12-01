@@ -55,10 +55,10 @@
   // ---------- sidebar ----------
   var NAV = [
     ['Home', [['home', 'home', 'Dashboard', 'home']]],
-    ['Apps', [['chat', 'teamchat', 'Team Chat', 'messages'], ['operations', 'timeoff', 'Time Off', 'calendar-event'], ['chat', 'announcements', 'Announcements', 'speakerphone']]],
-    ['Operations', [['operations', 'myday', 'My Day', 'sunrise'], ['operations', 'assets', 'Assets', 'tool'], ['operations', 'truckinspect', 'Truck Inspection', 'truck'], ['tools', 'pwlog', 'PW Hours Log', 'clock-hour-4']]],
-    ['Team', [['operations', 'profiles', 'Employee Profiles', 'users'], ['operations', 'leaderboard', 'Leaderboard', 'trophy']]],
-    ['Sales', [['tools', 'heroclub', 'Hero Club', 'star'], ['tools', 'pricing', 'Pricing Calculator', 'calculator'], ['tools', 'commercial', 'Commercial Quote', 'building-skyscraper'], ['tools', 'touchup', 'Touch-Up Calculator', 'brush']]],
+    ['Apps', [['chat', 'teamchat', 'Chat', 'messages'], ['operations', 'timeoff', 'Time Off', 'calendar-event'], ['chat', 'announcements', 'Announcements', 'speakerphone']]],
+    ['Operations', [['operations', 'myday', 'Start / End Day', 'sunrise'], ['operations', 'assets', 'Tools & Equipment', 'tool'], ['operations', 'truckinspect', 'Truck Inspections', 'truck'], ['tools', 'pwlog', 'Pressure Washer Hours', 'clock-hour-4']]],
+    ['Team', [['operations', 'profiles', 'Team Directory', 'users'], ['operations', 'leaderboard', 'Leaderboard', 'trophy']]],
+    ['Sales', [['tools', 'heroclub', 'Hero Club', 'star'], ['tools', 'pricing', 'Residential Quote', 'calculator'], ['tools', 'commercial', 'Commercial Quote', 'building-skyscraper'], ['tools', 'touchup', 'Touch-Up Quote', 'brush']]],
     ['Admin', [['admin', 'admin', 'Admin Panel', 'settings']]]
   ];
   function ensureDesktopShell(){
@@ -223,7 +223,7 @@
     document.querySelectorAll('.tool-screen .tool-topbar').forEach(function(bar){
       var title = bar.querySelector('.m-static-title');
       if(!title && bar.closest('#teamchat')){
-        title = document.createElement('span'); title.className = 'tool-topbar-name m-static-title'; title.textContent = 'Team Chat';
+        title = document.createElement('span'); title.className = 'tool-topbar-name m-static-title'; title.textContent = 'Chat';
         bar.insertBefore(title, bar.querySelector('#tc-header-ch'));
       }
       title = title || bar.querySelector('.tool-topbar-name');
