@@ -3596,7 +3596,7 @@ function hhV18Html(s){return String(s||'').replace(/[&<>"']/g,function(c){return
 async function hhV18LoadRecognition(force){
   var el=document.getElementById('hh-rec-list'); if(!el)return;
   if(!force&&hhV18RecognitionCache){hhV18RenderRecognition(hhV18RecognitionCache);return;}
-  el.innerHTML='<div class="empty-state">Loading recognition...</div>';
+  if(!el.querySelector('.sb-hc-post'))el.innerHTML='';
   if(!window.authUser)return;
   try{hhV18RecognitionCache=await HubDB.getMap('hub_recognition');hhV18RenderRecognition(hhV18RecognitionCache);}catch(e){el.innerHTML='<div class="empty-state">Recognition feed unavailable.</div>';}
 }

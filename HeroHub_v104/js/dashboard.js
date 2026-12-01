@@ -30,7 +30,7 @@
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
   function ic(n, s){ return typeof window.hhIcon === 'function' ? window.hhIcon(n, s || 18) : ''; }
   function me(){ return window.authUser || {}; }
-  function role(){ var r = String(me().role || '').toLowerCase(); return r === 'admin' || r === 'manager' ? r : 'field'; }
+  function role(){ var r = String(me().role || '').toLowerCase(); if(!r){ try{ r = localStorage.getItem('hq-dash-role') || ''; }catch(e){} } else { try{ localStorage.setItem('hq-dash-role', r); }catch(e){} } return r === 'admin' || r === 'manager' ? r : 'field'; }
   function allowed(id){ var w = W[id][4], r = role(); return w === 'all' || (w === 'mgr' && r !== 'field') || (w === 'admin' && r === 'admin'); }
   function clone(o){ return JSON.parse(JSON.stringify(o)); }
   function clean(l){
@@ -230,7 +230,7 @@
   window.hhDashEdit = setEditing;
 
   function save(reset){
-    try{ localStorage.setItem(cacheKey(), JSON.stringify(reset ? null : layout)); }catch(e){}
+    try{ localStorage.setItem(cacheKey(), JSON.stringify(reset ? null : layout)); localStorage.setItem('hq-dash-last', JSON.stringify(reset ? null : layout)); }catch(e){}
     clearTimeout(saveT);
     saveT = setTimeout(async function(){
       if(!window.HubDB || !me().uid) return;
@@ -246,17 +246,30 @@
   async function load(){
     if(!me().uid) return;
     try{ var c = JSON.parse(localStorage.getItem(cacheKey()) || 'null'); layout = c ? clean(c) : defaultFor(role()); }catch(e){ layout = defaultFor(role()); }
-    apply();
+    apply(); ready();
     try{
       var defs = await HubDB.client.from('hub_content').select('id, data').like('id', 'dash.default.%');
       (defs.data || []).forEach(function(row){ try{ roleDefaults[row.id.split('.').pop()] = JSON.parse(row.data.body); }catch(e){} });
       var mine = await HubDB.client.from('hub_user_prefs').select('data').eq('user_id', me().uid).maybeSingle();
       var saved = mine.data && mine.data.data && mine.data.data.dash;
-      if(!editing){ layout = saved ? clean(saved) : defaultFor(role()); try{ localStorage.setItem(cacheKey(), JSON.stringify(saved || null)); }catch(e){} apply(); }
+      if(!editing){ var next = saved ? clean(saved) : defaultFor(role()); if(JSON.stringify(next) !== JSON.stringify(layout)){ layout = next; apply(); } try{ localStorage.setItem(cacheKey(), JSON.stringify(saved || null)); localStorage.setItem('hq-dash-last', JSON.stringify(saved || layout)); }catch(e){} }
     }catch(e){ console.warn('Hero HQ: could not load your dashboard layout', e); }
   }
 
+  // Show the grid only once a real layout is on it (no flash of the default arrangement while signing in).
+  function ready(){ if(grid) grid.classList.add('is-ready'); }
+  // While signing in, cards that wait for data (Start my day, Manager overview) keep their spot as a placeholder;
+  // the placeholder ends as soon as every visible widget has its card, or after a few seconds.
+  function booted(){
+    if(!grid || !grid.classList.contains('is-booting')) return;
+    var waiting = [].some.call(grid.querySelectorAll('.hq-w:not(.is-off):not([hidden])'), function(w){ var c = w.querySelector(':scope > :not(.hq-w-ctl)'); return c && (c.hidden || c.style.display === 'none'); });
+    if(!waiting || Date.now() - bootT0 > 4000){ grid.classList.remove('is-booting'); if(bootObs) bootObs.disconnect(); }
+  }
+  var bootT0 = Date.now(), bootObs = null;
   build();
+  if(grid){ grid.classList.add('is-booting'); bootObs = new MutationObserver(function(){ booted(); }); bootObs.observe(grid, { subtree: true, attributes: true, attributeFilter: ['hidden', 'style'] }); setTimeout(function(){ bootT0 = 0; booted(); }, 4200); }
+  try{ var last = JSON.parse(localStorage.getItem('hq-dash-last') || 'null'); if(last){ layout = clean(last); apply(); ready(); } }catch(e){}
+  setTimeout(ready, 2500);
   var prior = window.hhAfterSignIn;
   window.hhAfterSignIn = function(){ if(prior) try{ prior(); }catch(e){} load(); };
   if(me().uid) load();
