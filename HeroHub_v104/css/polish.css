@@ -436,11 +436,12 @@ html[data-theme="dark"] .m-topbar.is-scrolled { box-shadow: 0 8px 18px -12px rgb
 .hq-login-send-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
 .hq-login-send-acts .btn-primary, .hq-login-send-acts .btn-secondary { width: auto; margin: 0; min-height: 40px; padding: 0 18px; display: inline-flex; align-items: center; text-decoration: none; }
 
-/* weather call: one line inside the dashboard's welcome card, a slim banner elsewhere (wraps like a sentence) */
-.hq-wx-pill{order:2;display:inline-flex;align-items:flex-start;gap:8px;max-width:100%;margin-top:12px;padding:6px 14px 6px 10px;border-radius:16px;background:rgba(255,255,255,.16);color:#fff;font-size:13px;line-height:1.4}
+/* weather call: an alert, so it's in the warning yellow: a solid chip inside the dashboard's welcome card, a slim
+   yellow banner elsewhere (wraps like a sentence). Dark text on yellow: about 10:1 contrast. */
+.hq-wx-pill{order:2;display:inline-flex;align-items:flex-start;gap:8px;max-width:100%;margin-top:12px;padding:7px 14px 7px 10px;border-radius:16px;background:var(--m-warning,#FFAE1F);color:#2B1A00;font-size:13px;line-height:1.4;box-shadow:0 2px 8px rgba(17,28,45,.18)}
 .hq-wx-pill>svg,.hq-wx-banner>svg{flex:none;margin-top:1px}
-.hq-wx-t strong{font-weight:600}
-.hq-wx-pill .hq-wx-t>span{opacity:.85}
-.hq-wx-banner{display:flex;align-items:flex-start;gap:10px;margin:0 0 12px;padding:8px 14px;border-radius:var(--m-radius-sm,12px);background:var(--m-info-light,#e5f3fb);color:var(--m-text);border:1px solid color-mix(in srgb,var(--m-info,#3cacc8) 35%,transparent);font-size:14px;line-height:1.4}
-.hq-wx-banner>svg{color:var(--m-info,#3cacc8)}
+.hq-wx-t strong{font-weight:700}
+.hq-wx-pill .hq-wx-t>span{font-weight:500}
+.hq-wx-banner{display:flex;align-items:flex-start;gap:10px;margin:0 0 12px;padding:9px 14px;border-radius:var(--m-radius-sm,12px);background:var(--m-warning-light,#FEF5E5);color:var(--m-text);border:1px solid var(--m-warning,#FFAE1F);font-size:14px;line-height:1.4}
+.hq-wx-banner>svg{color:var(--m-on-tint-warning,#9A5B00)}
 .hq-wx-banner .hq-wx-t>span{color:var(--m-text-2)}
