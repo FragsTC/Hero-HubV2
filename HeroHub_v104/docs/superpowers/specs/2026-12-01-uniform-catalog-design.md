@@ -46,12 +46,13 @@ Window Hero gives each employee a yearly uniform budget. Today ordering is infor
 - Used this year = sum of the allotment portion of the person's orders this year that are not Declined or Cancelled. Left = allotment − used, never below $0.
 
 **Placing an order**
-- Done through a security-definer RPC (e.g. `hub_uniform_order(item_id, size, qty, authorize_deduction)`), not a direct insert. Within a per-person lock, the server reads the current price, computes `total`, `allotment_used = min(total, left)` and `overage = total − allotment_used`. If `overage > 0` and the authorization is not given, it refuses. It saves the order as Pending with snapshots of item name, size, quantity, unit price, total, allotment used, overage, and (if any overage) the authorization text and timestamp.
-- Quantity 1–10 per order. One item per order (a "cart" is out of scope).
+- **An order is a cart of several lines (owner's decision)**: e.g. 2× crew tee (L), 1× hoodie (XL), 1× jacket (L). Each line holds item, size, quantity (1–10) and a snapshot of the item name and unit price for that size. Staff add lines from the catalog cards to a cart, review it, and submit once.
+- Submitting goes through a security-definer RPC (e.g. `hub_uniform_order(lines jsonb, authorize_deduction boolean)`), not direct inserts. Within a per-person lock, the server reads current prices, computes the order `total`, `allotment_used = min(total, left)` and `overage = total − allotment_used` **for the whole order**, refuses if `overage > 0` without authorization, and saves the order (Pending) and its lines together. The authorization text and timestamp are stored on the order.
+- Status, decline, cancel and deduction all apply to the **whole order**, not individual lines. If one item can't be supplied, the admin declines the order with a note and the employee re-orders the rest. *(Builder's call.)*
 - The employee can cancel their own order while it is still Pending, which returns the money.
 
 **Admin handling**
-- New order → notification to every active admin (not managers), except the person who placed it: "Uniform order from {name}", body "{qty}× {item} ({size}) · ${total}" plus " · ${overage} payroll deduction" when there is one. Clicking it opens the Uniforms admin Orders tab.
+- New order → notification to every active admin (not managers), except the person who placed it: "Uniform order from {name}", body listing the lines ("2× Crew tee (L), 1× Hoodie (XL)") · ${total} plus " · ${overage} payroll deduction" when there is one. Clicking it opens the Uniforms admin Orders tab.
 - Admin sets status Ordered / Delivered / Declined (optional note). Declining returns the money. Each change notifies the employee.
 - An order can be declined only while its deduction (if any) has not been marked Deducted. After that, any refund is handled outside the app, so the payroll record never contradicts itself. *(Builder's call.)*
 - Catalog prices are final. An order's total and overage are never edited after it is placed, because the employee authorized that exact amount. Prices should include tax. *(Builder's call.)*
@@ -65,7 +66,7 @@ Window Hero gives each employee a yearly uniform budget. Today ordering is infor
 - Mockup images live in a new private bucket (e.g. `hub-uniform-media`, images only, about 10 MB max). Staff read through short-lived signed links. Only admins upload or delete.
 
 **Screens**
-- A **Uniforms** page in the main navigation for everyone. Top: "$X / year · $Y left". Below: a grid of catalog cards (mockup, name, price, size picker, Order). Then "My orders" with statuses.
+- A **Uniforms** page in the main navigation for everyone. Top: "$X / year · $Y left". Below: a grid of catalog cards (mockup, name, price, size picker, quantity, Add to order), and an order summary/cart with a Place order button. Then "My orders" with statuses.
 - The order confirmation shows the split and, when there is an overage, the authorization checkbox with the exact wording that gets saved, e.g. "I authorize Window Hero to deduct $19.00 from my paycheck for this uniform order."
 - Admins also get tabs: **Orders** (filter by status), **Catalog** (add/edit/hide/reorder items, upload the mockup), **Deductions**.
 - The employee profile shows the uniform allotment and what's left. Admins edit the per-person amount there, as with PTO.
