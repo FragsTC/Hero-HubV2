@@ -43,11 +43,20 @@
     var when = d ? (d === assetToday() ? 'Today' : new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })) : 'Today';
     l.innerHTML = 'Inspector: <b>' + assetHtml(name) + '</b> · ' + when;
   }
+  // The truck a person used most recently (trucks go home with their drivers).
+  window.hhMyLastTruck = function(staffId, name){
+    var u = window.authUser || {}; staffId = staffId || u.uid; name = String(name || u.username || '').toLowerCase();
+    var rows = (typeof truckRows !== 'undefined' && truckRows) || [];
+    for(var i = 0; i < rows.length; i++){ var x = rows[i]; if((staffId && x.staff_id === staffId) || (!x.staff_id && name && String(x.employee || '').toLowerCase() === name)) return String(x.truck || '').trim(); }
+    return '';
+  };
   function chips(){
     var box = $('ti-truck-chips'); if(!box || typeof truckRows === 'undefined') return;
-    var seen = {}, list = [];
+    var mine = window.hhMyLastTruck(), seen = {}, list = [];
+    if(mine){ seen[mine.toLowerCase()] = 1; list.push(mine); }
     truckRows.forEach(function(x){ var t = String(x.truck || '').trim(); if(t && !seen[t.toLowerCase()] && list.length < 5){ seen[t.toLowerCase()] = 1; list.push(t); } });
-    box.innerHTML = list.map(function(t){ return '<button type="button" class="ti-chip" data-t="' + assetHtml(t) + '">' + assetHtml(t) + '</button>'; }).join('');
+    var f = $('ti-truck'); if(f && !f.value && mine) f.value = mine;
+    box.innerHTML = list.map(function(t){ var my = t === mine; return '<button type="button" class="ti-chip' + (f && f.value === t ? ' on' : '') + '" data-t="' + assetHtml(t) + '">' + (my ? '<b>Your truck</b> \u00b7 ' : '') + assetHtml(t) + '</button>'; }).join('');
     box.querySelectorAll('.ti-chip').forEach(function(b){ b.onclick = function(){ $('ti-truck').value = b.getAttribute('data-t'); box.querySelectorAll('.ti-chip').forEach(function(x){ x.classList.toggle('on', x === b); }); }; });
   }
   // No more steps: keep every part visible and the Submit button showing.
