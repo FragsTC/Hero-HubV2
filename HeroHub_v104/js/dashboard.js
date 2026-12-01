@@ -177,7 +177,8 @@
 
   function paintBar(){
     var bar = document.getElementById('hq-dash-bar'); if(!bar) return;
-    if(!editing){ bar.innerHTML = '<button type="button" class="hq-dash-edit" onclick="hhDashEdit(true)">' + ic('layout-grid', 16) + '<span>Edit dashboard</span></button>'; return; }
+    // Not editing: nothing on the page (Edit dashboard lives in the account menu; a long press on a widget works on phones).
+    if(!editing){ bar.innerHTML = ''; return; }
     var off = layout ? layout.order.filter(function(id){ return allowed(id) && layout.hidden.indexOf(id) >= 0 && $('.hq-w[data-w="' + id + '"]', grid); }) : [];
     bar.innerHTML = '<div class="hq-dash-edit-tools"><button type="button" class="btn-secondary" onclick="hhDashAdd()" ' + (off.length ? '' : 'disabled') + '>+ Add widget' + (off.length ? ' (' + off.length + ')' : '') + '</button>'
       + '<button type="button" class="btn-secondary" onclick="hhDashReset()">Reset</button>'

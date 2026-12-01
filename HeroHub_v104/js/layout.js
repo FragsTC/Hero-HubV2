@@ -163,6 +163,7 @@
               '<div class="m-menu-title">User Profile</div>' +
               '<div class="m-menu-head"><span class="m-avatar is-xl" id="m-menu-initials"></span><div><strong id="m-menu-name"></strong><span id="m-menu-role"></span><span class="m-menu-mail">' + icon('mail', 18) + '<span id="m-menu-meta"></span></span></div></div>' +
               '<button type="button" role="menuitem" data-go="profiles"><span class="m-menu-ic">' + icon('users', 24) + '</span><span class="m-menu-item-text"><strong>Team directory</strong><span>Everyone\'s contact details</span></span></button>' +
+              '<button type="button" role="menuitem" id="m-menu-dash"><span class="m-menu-ic is-primary">' + icon('layout-grid', 24) + '</span><span class="m-menu-item-text"><strong>Edit dashboard</strong><span>Add, remove and move widgets</span></span></button>' +
               '<button type="button" role="menuitem" id="m-menu-notify"></button>' +
               '<button type="button" role="menuitem" id="m-menu-theme"></button>' +
               '<button type="button" role="menuitem" class="m-menu-logout" id="m-menu-signout">Logout</button>' +
@@ -185,6 +186,7 @@
       document.getElementById('m-bell-top').onclick = function(e){ if(window.hhNotify){ e.stopPropagation(); window.hhNotify.togglePanel(); } else window.goTo('announcements'); };
       document.getElementById('m-menu-signout').onclick = function(){ closeMenu(); if(typeof authSignOut === 'function') authSignOut(); };
       bar.querySelector('[data-go="profiles"]').onclick = function(){ closeMenu(); window.goTo('profiles'); };
+      document.getElementById('m-menu-dash').onclick = function(){ closeMenu(); window.goTo('home'); setTimeout(function(){ if(window.hhDashEdit) window.hhDashEdit(true); }, 120); };
       var btn = document.getElementById('m-account-btn'), menu = document.getElementById('m-account-menu');
       btn.onclick = function(e){ e.stopPropagation(); var open = menu.hidden; menu.hidden = !open; btn.setAttribute('aria-expanded', open ? 'true' : 'false'); };
       document.addEventListener('click', function(e){ if(!menu.hidden && !menu.contains(e.target)) closeMenu(); });
