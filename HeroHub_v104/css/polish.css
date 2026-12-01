@@ -12,9 +12,9 @@
 
 /* One segmented control shape (Check out/in, Start/End my day, Leaderboard periods) */
 .hq-seg, .fo-mode, .lb-ptabs { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--m-surface-2); box-shadow: inset 0 0 0 1px var(--m-border); }
-.hq-seg [data-mode], .hq-seg [data-path], .lb-ptab, .fo-mode-btn { min-height: 38px; padding: 6px 18px; border: 0 !important; border-radius: 999px !important; background: transparent !important; color: var(--m-text-2) !important; font-size: 14px; font-weight: 600; }
-.hq-seg [data-mode].is-on, .hq-seg [data-path].is-active, .lb-ptab.on, .fo-mode-btn.is-on { background: var(--m-primary) !important; color: #fff !important; box-shadow: 0 2px 6px rgba(0, 116, 186, .25); }
-.hq-seg [data-mode]:focus-visible, .hq-seg [data-path]:focus-visible, .lb-ptab:focus-visible, .fo-mode-btn:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 2px; }
+.hq-seg [data-mode], .lb-ptab, .fo-mode-btn { min-height: 38px; padding: 6px 18px; border: 0 !important; border-radius: 999px !important; background: transparent !important; color: var(--m-text-2) !important; font-size: 14px; font-weight: 600; }
+.hq-seg [data-mode].is-on, .lb-ptab.on, .fo-mode-btn.is-on { background: var(--m-primary) !important; color: #fff !important; box-shadow: 0 2px 6px rgba(0, 116, 186, .25); }
+.hq-seg [data-mode]:focus-visible, .lb-ptab:focus-visible, .fo-mode-btn:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 2px; }
 .fo-mode { display: flex; }
 .fo-mode .fo-mode-btn { flex: 1; }
 
@@ -211,3 +211,6 @@ body.hq-calc-full .hq-calc-exit:focus-visible{outline:2px solid #fff;outline-off
 .sb-dialog-actions.hq-event-actions{padding:16px 0 0}
 .hq-event-actions .btn-secondary,.hq-event-actions .btn-primary{width:auto;margin:0;min-height:44px;padding:10px 20px}
 @media (max-width:420px){.hq-event-actions{flex-direction:column-reverse}.hq-event-actions .btn-secondary,.hq-event-actions .btn-primary{width:100%}}
+
+/* search (Ctrl K) always shows above the full-screen calculator */
+body.hq-calc-full .m-cmdk{z-index:10001}

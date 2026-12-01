@@ -12,13 +12,18 @@
   function ic(n, s){ return typeof window.hhIcon === 'function' ? window.hhIcon(n, s || 18) : ''; }
   var current = '/';
 
-  var tries = 0, coverT = 0;
+  var tries = 0, coverT = 0, answered = false;
+  // The page you're on inside the calculator: reopened after a refresh and by "New tab". Its sign-in page never is.
+  function setCurrent(path){
+    if(typeof path !== 'string' || path.charAt(0) !== '/' || /^\/login\b/.test(path)) return;
+    current = path; try{ sessionStorage.setItem('hq-calc-path', current); }catch(e){}
+  }
   function cover(text){
     var wrap = $('hq-calc-wrap'), msg = $('hq-calc-msg'); if(!wrap) return;
     clearTimeout(coverT);
     if(text){ wrap.classList.add('is-loading'); if(msg) msg.textContent = text;
       // A calculator that never answers (an older version) is shown as it is after a while.
-      coverT = setTimeout(function(){ wrap.classList.remove('is-loading'); }, 9000); }
+      coverT = setTimeout(function(){ if(!answered) failed('The calculator didn\u2019t answer. Check your signal and try again, or open it in a new tab.'); else wrap.classList.remove('is-loading'); }, 12000); }
     else wrap.classList.remove('is-loading');
   }
   function failed(why){
@@ -45,7 +50,17 @@
     var f = $('hq-calc-frame');
     if(e.origin !== CALC_ORIGIN || !f || e.source !== f.contentWindow) return;
     var d = e.data || {};
-    if(d.type === 'hq-calc-ready'){ if(typeof d.path === 'string' && d.path.charAt(0) === '/'){ current = d.path; try{ sessionStorage.setItem('hq-calc-path', current); }catch(e){} } if(d.signedIn){ tries = 0; cover(''); } else signIn(); }
+    if(d.type === 'hq-calc-ready'){
+      answered = true;
+      if(d.signedIn && /^\/login\b/.test(String(d.path || ''))){ load(current && !/^\/login\b/.test(current) ? current : '/', true); return; }
+      setCurrent(d.path);
+      if(d.signedIn){ tries = 0; cover(''); } else signIn();
+    }
+    else if(d.type === 'hq-calc-path'){ setCurrent(d.path); }
+    else if(d.type === 'hq-calc-key'){
+      if(d.key === 'Escape' && document.body.classList.contains('hq-calc-full')) hqCalcFull(false);
+      else if(d.key === 'k'){ if(document.body.classList.contains('hq-calc-full')) hqCalcFull(false); if(window.hhOpenPalette) window.hhOpenPalette(); }
+    }
     else if(d.type === 'hq-calc-signed-in'){ load(current, true); }
     else if(d.type === 'hq-calc-login-failed'){ failed('The calculator didn\u2019t accept the sign-in. Open it in a new tab and sign in there.'); }
   });
@@ -56,7 +71,10 @@
     if(!keepTries) tries = 0;
     var fb = $('hq-calc-fail'); if(fb) fb.hidden = true;
     cover('Opening the calculator\u2026');
-    f.src = CALC_URL + current + (current.indexOf('?') < 0 ? '?' : '&') + 'hqtheme=' + theme();
+    answered = false;
+    var url = CALC_URL + current + (current.indexOf('?') < 0 ? '?' : '&') + 'hqtheme=' + theme();
+    // After the first load, swap the page in place so the phone's Back button isn't filled with calculator pages.
+    if(f.getAttribute('src') && f.contentWindow){ try{ f.contentWindow.location.replace(url); }catch(e){ f.src = url; } } else f.src = url;
     fit();
   }
   // Open the calculator page at a path ("/", "/quotes", "/quotes/<id>").
@@ -102,6 +120,7 @@
   // ---------- Recent quotes widget ----------
   function money(n){ return n == null || isNaN(n) ? '—' : '$' + Math.round(Number(n)).toLocaleString('en-US'); }
   function ago(iso){
+    if(!iso) return '';
     var d = new Date(iso), s = (Date.now() - d) / 1000;
     if(isNaN(s)) return '';
     if(s < 3600) return Math.max(1, Math.round(s / 60)) + ' min ago';
@@ -112,6 +131,8 @@
   function who(email){ var n = String(email || '').split('@')[0]; return n ? n.charAt(0).toUpperCase() + n.slice(1) : 'Someone'; }
   async function loadQuotes(){
     var list = $('hq-quotes-list'); if(!list || !window.HubDB || !HubDB.client) return;
+    // Only admins and managers have the widget (and may read quotes).
+    var role = String((window.authUser || {}).role || '').toLowerCase(); if(role !== 'admin' && role !== 'manager') return;
     try{
       var r = await HubDB.client.from('quotes').select('id,name,customer,city,st,price,annual,updated_by_email,created_by_email,updated_at').order('updated_at', { ascending: false }).limit(5);
       if(r.error) throw r.error;
@@ -125,13 +146,17 @@
     if(!rows.length){ list.innerHTML = '<div class="hq-quotes-empty"><strong>No quotes yet</strong><span>Quotes saved in the calculator show up here.</span></div>'; return; }
     list.innerHTML = rows.map(function(q){
       var place = [q.city, q.st].filter(Boolean).join(', ');
-      return '<button type="button" class="hq-quote-row" onclick="hqCalcOpen(\'/quotes/' + esc(q.id) + '\')">'
+      return '<button type="button" class="hq-quote-row" data-quote="' + esc(q.id) + '">'
         + '<span class="hq-quote-ic">' + ic('building-skyscraper', 18) + '</span>'
         + '<span class="hq-quote-main"><strong>' + esc(q.name || q.customer || 'Untitled quote') + '</strong><span>' + esc([q.customer && q.name ? q.customer : '', place].filter(Boolean).join(' · ') || 'No address yet') + '</span></span>'
-        + '<span class="hq-quote-side"><strong>' + money(q.price) + '</strong><span>' + esc(who(q.updated_by_email || q.created_by_email)) + ' · ' + esc(ago(q.updated_at)) + '</span></span>'
+        + '<span class="hq-quote-side"><strong>' + money(q.price) + '</strong><span>' + esc([who(q.updated_by_email || q.created_by_email), ago(q.updated_at)].filter(Boolean).join(' · ')) + '</span></span>'
         + '</button>';
     }).join('');
   }
+  document.addEventListener('click', function(e){
+    var row = e.target.closest && e.target.closest('.hq-quote-row[data-quote]');
+    if(row) hqCalcOpen('/quotes/' + encodeURIComponent(row.getAttribute('data-quote')));
+  });
   window.hqQuotesRefresh = loadQuotes;
   window.hqQuotesRender = render;
 
