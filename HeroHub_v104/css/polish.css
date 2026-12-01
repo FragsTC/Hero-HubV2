@@ -229,10 +229,6 @@ body.hq-calc-full .m-cmdk{z-index:10001}
 .hq-wx-reason:focus-visible{outline:2px solid var(--m-primary);outline-offset:2px}
 #hq-wx-dlg .hq-seg [data-mode]{min-height:40px}
 #hq-wx-dlg .hq-seg [data-mode]:not(.is-on){background:transparent!important}
-.hq-wx-banner{display:flex;align-items:center;gap:12px;margin:0 0 16px;padding:14px 16px;border-radius:var(--m-radius,18px);background:var(--m-info-light,#e5f3fb);color:var(--m-text);border:1px solid color-mix(in srgb,var(--m-info,#3cacc8) 35%,transparent)}
-.hq-wx-banner>svg{flex:none;color:var(--m-info,#3cacc8)}
-.hq-wx-banner strong{display:block;font-size:15px}
-.hq-wx-banner span{font-size:13px;color:var(--m-text-2)}
 .hq-wx-card{padding:20px}
 .hq-wx-stats{display:flex;align-items:center;gap:24px;flex-wrap:wrap}
 .hq-wx-stats>div{display:flex;flex-direction:column}
@@ -439,3 +435,43 @@ html[data-theme="dark"] .m-topbar.is-scrolled { box-shadow: 0 8px 18px -12px rgb
 .hq-login-send em { color: var(--m-on-tint-error); font-style: normal; font-size: 13px; }
 .hq-login-send-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
 .hq-login-send-acts .btn-primary, .hq-login-send-acts .btn-secondary { width: auto; margin: 0; min-height: 40px; padding: 0 18px; display: inline-flex; align-items: center; text-decoration: none; }
+
+/* weather call: an alert, so it's in the warning yellow: a solid chip inside the dashboard's welcome card, a slim
+   yellow banner elsewhere (wraps like a sentence). Dark text on yellow: about 10:1 contrast. */
+.hq-wx-pill{order:2;display:inline-flex;align-items:center;gap:12px;max-width:100%;margin-top:18px;padding:14px 22px 14px 16px;border-radius:18px;background:var(--m-warning,#FFAE1F);color:#2B1A00;font-size:17px;line-height:1.35;box-shadow:0 4px 14px rgba(17,28,45,.2)}
+.hq-wx-pill>svg{width:28px;height:28px}
+@media (max-width:600px){.hq-wx-pill{font-size:15px;padding:12px 16px 12px 12px;gap:10px}.hq-wx-pill>svg{width:24px;height:24px}}
+.hq-wx-pill>svg,.hq-wx-banner>svg{flex:none;margin-top:1px}
+.hq-wx-t strong{font-weight:700}
+.hq-wx-pill .hq-wx-t>span{font-weight:500}
+.hq-wx-banner{display:flex;align-items:flex-start;gap:10px;margin:0 0 12px;padding:9px 14px;border-radius:var(--m-radius-sm,12px);background:var(--m-warning-light,#FEF5E5);color:var(--m-text);border:1px solid var(--m-warning,#FFAE1F);font-size:14px;line-height:1.4}
+.hq-wx-banner>svg{color:var(--m-on-tint-warning,#9A5B00)}
+.hq-wx-banner .hq-wx-t>span{color:var(--m-text-2)}
+/* pre-trip checklist editor (admins) */
+.ti-head-actions{display:flex;gap:8px;flex-wrap:wrap}
+.ti-ed-card{max-width:620px}
+.ti-ed-list{list-style:none;margin:12px 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.ti-ed-row{display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--m-border);border-radius:12px;background:var(--m-surface)}
+.ti-ed-row.is-must{border-color:color-mix(in srgb,var(--m-warning,#FFAE1F) 60%,transparent);background:color-mix(in srgb,var(--m-warning-light,#FEF5E5) 70%,var(--m-surface))}
+.ti-ed-row .field-input{flex:1 1 auto;min-width:0;min-height:40px}
+.ti-ed-move{display:flex;flex-direction:column}
+.ti-ed-move button{width:28px;height:20px;display:inline-flex;align-items:center;justify-content:center;border-radius:6px;color:var(--m-text-3)}
+.ti-ed-move button svg{transform:rotate(90deg)}
+.ti-ed-move button:hover:not(:disabled){background:var(--m-hover);color:var(--m-text)}
+.ti-ed-move button:disabled{opacity:.3}
+.ti-ed-must{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;font-size:13px;font-weight:500;white-space:nowrap;cursor:pointer}
+.ti-ed-del{flex:0 0 36px;width:36px;height:36px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:var(--m-text-3)}
+.ti-ed-del:hover{background:var(--m-error-light);color:var(--m-on-tint-error,var(--m-error))}
+.ti-ed-add{display:flex;gap:8px}
+.ti-ed-add .field-input{flex:1 1 auto;min-width:0}
+.ti-ed-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ti-ed-actions>span{flex:1}
+.ti-ed-reset{font-size:13px;color:var(--m-text-3);text-decoration:underline;text-underline-offset:3px}
+.ti-ed-empty{padding:12px;color:var(--m-text-3);font-size:14px}
+@media (max-width:600px){.ti-ed-row{flex-wrap:wrap}.ti-ed-row .field-input{flex-basis:calc(100% - 80px)}.ti-ed-must{margin-left:36px}}
+/* narrow weather widget: the header buttons get their own row instead of running off the edge */
+@container (max-width: 480px) {
+  .hh-wx-card .ow-head { flex-wrap: wrap; }
+  .hh-wx-card .ow-head > .ow-actions { order: 2; width: 100%; display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-start; }
+  .hh-wx-card .ow-head > .ow-actions button { white-space: nowrap; }
+}

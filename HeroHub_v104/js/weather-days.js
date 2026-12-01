@@ -113,10 +113,15 @@
       var host = $(p[0]); if(!host) return;
       var b = $(p[1]);
       if(!t){ if(b) b.remove(); return; }
-      if(!b){ b = document.createElement('div'); b.id = p[1]; b.className = 'hq-wx-banner'; b.setAttribute('role', 'status');
-        var anchor = p[0] === 'myday' ? host.querySelector('.tool-body') || host : host; anchor.insertBefore(b, anchor.firstChild); }
-      b.innerHTML = ic('cloud-rain', 22) + '<div><strong>' + (isDelay(t) ? 'Delayed start: work starts at ' + t12(t.startTime) + ' today' : t.scope === 'half' ? 'Work is called off for the rest of today' : 'Weather day: work is called off today') + '</strong><span>'
-        + esc(t.reasonLabel || LABEL[t.reason] || 'Weather') + (t.note ? ' · ' + esc(t.note) : '') + '</span></div>';
+      // On the dashboard it's one line inside the welcome card; elsewhere a slim banner at the top.
+      var welcome = p[0] === 'employee-dashboard' ? host.querySelector('.m-welcome > div:first-child') : null;
+      var cls = welcome ? 'hq-wx-pill' : 'hq-wx-banner';
+      if(b && b.className !== cls){ b.remove(); b = null; }
+      if(!b){ b = document.createElement('div'); b.id = p[1]; b.className = cls; b.setAttribute('role', 'status');
+        if(welcome) welcome.appendChild(b);
+        else { var anchor = p[0] === 'myday' ? host.querySelector('.tool-body') || host : host; anchor.insertBefore(b, anchor.firstChild); } }
+      var head = isDelay(t) ? 'Delayed start: work at ' + t12(t.startTime) : t.scope === 'half' ? 'Work called off for the rest of today' : 'Weather day: work called off today';
+      b.innerHTML = ic('cloud-rain', welcome ? 28 : 20) + '<span class="hq-wx-t"><strong>' + head + '</strong><span> · ' + esc(t.reasonLabel || LABEL[t.reason] || 'Weather') + (t.note ? ' · ' + esc(t.note) : '') + '</span></span>';
     });
     // Tracker for managers (Time Off, manager view).
     var tr = $('hq-weather-days'); if(!tr) return;
