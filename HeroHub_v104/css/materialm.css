@@ -2299,3 +2299,12 @@ body.hq-dragging, body.hq-dragging * { cursor: grabbing !important; }
   .emp-ed-grid { grid-template-columns: minmax(0, 1fr); }
   .emp-profile-modal-actions { justify-content: stretch; } .emp-profile-modal-actions button { flex: 1; }
 }
+/* Profile photo */
+.emp-ed-photo { display: flex; align-items: center; gap: 16px; }
+.emp-ed-avatar { flex: none; width: 76px; height: 76px; border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center; background: var(--m-primary-light); color: var(--m-primary-text); font-size: 26px; font-weight: 800; box-shadow: 0 0 0 3px var(--m-surface), 0 0 0 5px var(--m-primary-light); }
+.emp-ed-avatar img, .m-avatar img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block; }
+.m-avatar.is-photo { padding: 0; overflow: hidden; }
+.emp-ed-photo-actions { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.emp-ed-photo-actions > div { display: flex; gap: 8px; flex-wrap: wrap; }
+.emp-ed-photo-actions button { min-height: 38px; padding: 6px 14px; }
+.emp-ed-photo-actions .sa-help { margin: 0; }
