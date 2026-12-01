@@ -160,3 +160,21 @@ html[data-theme="dark"] .cal-event.is-wx { color: #7FD3EC; }
 .hq-cal-del { margin-left: auto; align-self: center; flex: 0 0 36px; width: 36px; height: 36px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: var(--m-text-3); background: transparent; transition: background .15s, color .15s; }
 .hq-cal-del:hover, .hq-cal-del:focus-visible { background: var(--m-error-light); color: var(--m-on-tint-error, var(--m-error)); }
 .hq-cal-del:disabled { opacity: .4; }
+
+/* Time off as continuous bands across the days (after the hotel app's date-range picker) */
+.hq-cal-day { overflow: visible; }
+.hq-cal-bands { display: flex; flex-direction: column; gap: 2px; margin: auto -7px 0; align-self: stretch; }
+.hq-cal-band { display: block; height: 16px; padding: 0 6px; font-style: normal; font-size: 10.5px; font-weight: 600; line-height: 16px; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: var(--bc); }
+.hq-cal-band.is-s { margin-left: 6px; border-top-left-radius: 8px; border-bottom-left-radius: 8px; }
+.hq-cal-band.is-e { margin-right: 6px; border-top-right-radius: 8px; border-bottom-right-radius: 8px; }
+.hq-cal-band.c0 { --bc: #0F9E86; } .hq-cal-band.c1 { --bc: #E0457B; } .hq-cal-band.c2 { --bc: #B86E00; } .hq-cal-band.c3 { --bc: #0074BA; }
+html[data-theme="dark"] .hq-cal-band.c0 { --bc: #1F9C82; } html[data-theme="dark"] .hq-cal-band.c1 { --bc: #CC4F7C; } html[data-theme="dark"] .hq-cal-band.c2 { --bc: #A8731F; } html[data-theme="dark"] .hq-cal-band.c3 { --bc: #2F7EC0; }
+.hq-cal-band.is-pending { background: repeating-linear-gradient(-45deg, var(--bc) 0 5px, color-mix(in srgb, var(--bc) 60%, #fff) 5px 9px); }
+.hq-cal-band.l1:first-child { margin-top: 18px; }
+/* when the month has two lanes, each lane keeps its row every day so a band never jumps */
+.hq-cal-bands.is-2 { min-height: 34px; justify-content: flex-start; }
+.hq-cal-band-more { margin: 2px 6px 0; font-size: 10px; font-weight: 600; color: var(--m-text-3); }
+.hq-cal-day.is-sel .hq-cal-band { box-shadow: none; }
+/* small screens and medium widgets: thin coloured lines, no names */
+@media (max-width: 700px) { .hq-cal-bands { margin: auto -5px 0; } .hq-cal-band { height: 4px; padding: 0; font-size: 0; } .hq-cal-band.is-s { margin-left: 4px; } .hq-cal-band.is-e { margin-right: 4px; } .hq-cal-band.l1:first-child { margin-top: 6px; } .hq-cal-bands.is-2 { min-height: 10px; } .hq-cal-band-more { display: none; } }
+@media (min-width: 701px) { .hq-w.sz-m .hq-cal-band { height: 4px; padding: 0; font-size: 0; } .hq-w.sz-m .hq-cal-band.l1:first-child { margin-top: 6px; } .hq-w.sz-m .hq-cal-band-more { display: none; } }

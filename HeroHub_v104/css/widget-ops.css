@@ -1,0 +1,133 @@
+/* Operations widgets (js/widget-ops.js), after the Flutter UI templates, in Hero HQ's colours. */
+
+/* ---------- shared card + header (matches widget-viz) ---------- */
+.wo-card { position: relative; padding: 22px 24px; border-radius: 24px; background: var(--m-surface); border: 1px solid var(--m-border); box-shadow: 0 1px 2px rgba(17, 28, 45, .04), 0 8px 24px rgba(17, 28, 45, .05); }
+.wo-head { display: flex; align-items: center; gap: 12px; }
+.wo-head .wv-titles { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.wo-head .wv-title { margin: 0; }
+.wo-head .wv-chip svg { width: 20px; height: 20px; }
+.wo-open { flex: none; min-height: 36px; padding: 6px 14px; border-radius: 999px; background: var(--m-primary-light); color: var(--m-primary-text); font-size: 13px; font-weight: 600; }
+.wo-open:hover { background: var(--m-primary); color: #fff; }
+.wo-link { margin-top: 10px; padding: 0; background: none; color: var(--m-primary-text); font-size: 12.5px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.wo-empty { margin: 14px 0 4px; font-size: 14px; color: var(--m-text-3); }
+.wo-hr { height: 2px; margin: 18px 0 14px; border-radius: 2px; background: var(--wv-track, #EAEFF4); }
+.wo-count { font-variant-numeric: tabular-nums; }
+
+/* ---------- 1. Manager overview ring card ---------- */
+.hh-mo-card.has-wo-mgr .hh-mo-grid { display: none !important; }
+.wo-mgr { margin: 16px 0 18px; padding: 20px 22px; border-radius: 10px 56px 10px 10px; background: var(--m-surface); box-shadow: 1px 2px 18px rgba(17, 28, 45, .07); }
+html[data-theme="dark"] .wo-mgr { background: var(--m-surface-2); box-shadow: none; }
+.wo-mgr-top { display: flex; align-items: center; gap: 20px; }
+.wo-stats { flex: 1 1 auto; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.wo-stat { padding-left: 12px; border-left: 2px solid; }
+.wo-stat.is-blue { border-color: #7FB6DE; } .wo-stat.is-pink { border-color: #F2A0BC; }
+.wo-stat small { display: block; font-size: 13px; color: var(--m-text-3); margin-bottom: 3px; }
+.wo-stat b { font-size: 22px; font-weight: 650; } .wo-stat > div:not(.wo-avs) > span { margin-left: 6px; font-size: 12.5px; color: var(--m-text-3); }
+.wo-avs { display: flex; margin-top: 8px; }
+.wo-av { width: 28px; height: 28px; margin-left: -7px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 10.5px; font-weight: 700; color: #fff; box-shadow: 0 0 0 2px var(--m-surface); }
+.wo-av:first-child { margin-left: 0; }
+.wo-av.a0 { background: #0074BA; } .wo-av.a1 { background: #0B8F79; } .wo-av.a2 { background: #B86E00; } .wo-av.a3 { background: #D23A72; } .wo-av.is-more { background: #526B7A; font-size: 10px; }
+.wo-ring { position: relative; flex: none; width: 140px; height: 140px; }
+.wo-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.wo-ring-track { fill: none; stroke: color-mix(in srgb, var(--m-primary) 12%, transparent); stroke-width: 12; }
+.wo-ring-arc { fill: none; stroke-width: 12; stroke-linecap: round; }
+.wo-ring-knob { fill: #fff; stroke: #3B9BD6; stroke-width: 2; }
+.wo-ring-c { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.wo-ring-c b { font-size: 30px; font-weight: 650; line-height: 1; color: var(--m-primary-text); } .wo-ring-c b small { font-size: 15px; font-weight: 500; color: var(--m-text-3); }
+.wo-ring-c > span { margin-top: 4px; font-size: 12px; color: var(--m-text-3); }
+.wo-minis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.wo-mini small { display: block; margin-bottom: 8px; font-size: 13px; font-weight: 600; color: var(--m-text); }
+.wo-bar { width: 88%; height: 5px; border-radius: 3px; overflow: hidden; background: var(--wv-track, #EAEFF4); }
+.wo-bar i { display: block; height: 100%; border-radius: 3px; }
+.wo-mini.is-blue .wo-bar i { background: linear-gradient(90deg, #7FB6DE, #0074BA); }
+.wo-mini.is-teal .wo-bar i { background: linear-gradient(90deg, #7DD3C0, #0F9E86); }
+.wo-mini em { display: block; margin-top: 7px; font-style: normal; font-size: 12px; color: var(--m-text-3); }
+.wo-dots { display: flex; gap: 4px; height: 5px; }
+.wo-dots i { width: 12px; height: 5px; border-radius: 3px; background: #D98A00; } .wo-dots i.is-none { background: var(--wv-track, #EAEFF4); width: 88%; }
+@container (max-width: 520px) {
+  .wo-mgr-top { flex-direction: column-reverse; align-items: stretch; }
+  .wo-ring { align-self: center; }
+  .wo-minis { grid-template-columns: 1fr; gap: 14px; }
+}
+
+/* ---------- 2. Trucks today: tall colour cards ---------- */
+.wo-trucks { display: flex; gap: 16px; margin: 4px -24px -6px; padding: 38px 24px 22px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: thin; }
+.wo-tcard { position: relative; flex: 0 0 168px; min-height: 226px; padding: 54px 16px 16px; border-radius: 12px 64px 12px 12px; display: flex; flex-direction: column; align-items: flex-start; text-align: left; color: #fff; scroll-snap-align: start; box-shadow: 0 14px 24px -12px var(--sh); transition: transform .15s; }
+.wo-tcard:hover { transform: translateY(-2px); }
+.wo-tcard:focus-visible { outline: 3px solid var(--m-primary); outline-offset: 3px; }
+.wo-pop { position: absolute; left: 12px; top: -24px; width: 56px; height: 56px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: #fff; color: var(--ink); box-shadow: 0 8px 18px rgba(17, 28, 45, .18); }
+.wo-tcard h4 { margin: 0 0 6px; font-size: 17px; font-weight: 700; color: #fff; }
+.wo-tcard p { margin: 0; font-size: 12.5px; line-height: 1.45; color: rgba(255, 255, 255, .92); }
+.wo-pill { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; padding: 4px 10px; border-radius: 999px; background: rgba(255, 255, 255, .22); font-size: 11.5px; font-weight: 600; }
+.wo-pill i { width: 7px; height: 7px; border-radius: 50%; background: #fff; }
+.wo-big { margin-top: auto; padding-top: 12px; font-size: 28px; font-weight: 650; line-height: 1; font-variant-numeric: tabular-nums; }
+.wo-big small { margin-left: 4px; font-size: 12.5px; font-weight: 600; opacity: .9; } .wo-big small.is-none { margin: 0; font-size: 12.5px; opacity: .85; }
+.g-blue  { background: linear-gradient(160deg, #3B9BD6, #0058A3); --sh: rgba(0, 88, 163, .55); --ink: #0074BA; }
+.g-teal  { background: linear-gradient(160deg, #2DC4A8, #0B7A65); --sh: rgba(11, 122, 101, .5); --ink: #0B8F79; }
+.g-amber { background: linear-gradient(160deg, #F5B13D, #B86600); --sh: rgba(184, 102, 0, .5); --ink: #B86E00; }
+.g-pink  { background: linear-gradient(160deg, #F2789F, #C42D63); --sh: rgba(196, 45, 99, .5); --ink: #C42D63; }
+.g-slate { background: linear-gradient(160deg, #8195AA, #4B5E73); --sh: rgba(75, 94, 115, .45); --ink: #4B5E73; }
+.wo-add { flex: 0 0 56px; height: 56px; align-self: center; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--m-surface); color: var(--m-primary-text); box-shadow: 0 6px 16px rgba(17, 28, 45, .12); }
+html[data-theme="dark"] .wo-add { background: var(--m-surface-2); }
+
+/* Shortcuts become the same tall colour cards (smaller) */
+.hq-dash .hh75-action-cards { gap: 14px; padding-top: 30px; }
+.hq-dash .hh75-action-card { overflow: visible !important; position: relative; min-height: 150px; padding: 46px 16px 16px; border: 0; border-radius: 12px 52px 12px 12px; color: #fff; box-shadow: 0 14px 24px -12px var(--sh); background: linear-gradient(160deg, #3B9BD6, #0058A3); --sh: rgba(0, 88, 163, .55); --ink: #0074BA; }
+.hq-dash .hh75-action-card:nth-child(4n+2) { background: linear-gradient(160deg, #2DC4A8, #0B7A65); --sh: rgba(11, 122, 101, .5); --ink: #0B8F79; }
+.hq-dash .hh75-action-card:nth-child(4n+3) { background: linear-gradient(160deg, #F5B13D, #B86600); --sh: rgba(184, 102, 0, .5); --ink: #B86E00; }
+.hq-dash .hh75-action-card:nth-child(4n+4) { background: linear-gradient(160deg, #F2789F, #C42D63); --sh: rgba(196, 45, 99, .5); --ink: #C42D63; }
+.hq-dash .hh75-action-card::after { display: none !important; }
+.hq-dash .hh75-action-card em { position: absolute; left: 12px; top: -22px; margin: 0; }
+.hq-dash .hh75-action-card em .m-chip { width: 50px; height: 50px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: #fff !important; color: var(--ink) !important; box-shadow: 0 8px 18px rgba(17, 28, 45, .18); }
+.hq-dash .hh75-action-card b { font-size: 16px; font-weight: 700; color: #fff; }
+.hq-dash .hh75-action-card small { font-size: 12.5px; line-height: 1.4; color: rgba(255, 255, 255, .92); }
+.hq-dash .hh75-action-card:focus-visible { outline: 3px solid var(--m-primary); outline-offset: 3px; }
+
+/* ---------- 3a. Pressure washer hours ---------- */
+.wo-pills { display: inline-flex; flex-wrap: wrap; gap: 4px; margin: 16px 0 4px; padding: 4px; border-radius: 12px; background: var(--m-surface-2); }
+.wo-pills button { min-height: 32px; padding: 4px 12px; border-radius: 9px; font-size: 12.5px; font-weight: 600; color: var(--m-text-2); }
+.wo-pills button[aria-selected="true"] { background: var(--m-surface); color: var(--m-text); box-shadow: 0 1px 3px rgba(17, 28, 45, .12); }
+.wo-pw-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-top: 14px; }
+.wo-pw-top small { display: block; margin-bottom: 6px; font-size: 13.5px; font-weight: 600; color: var(--m-text); }
+.wo-pw-val { font-size: 38px; font-weight: 650; line-height: 1; color: var(--m-primary-text); font-variant-numeric: tabular-nums; }
+.wo-pw-val span + span { margin-left: 4px; font-size: 18px; font-weight: 500; color: var(--m-text-2); }
+.wo-pw-meta { text-align: right; font-size: 12.5px; color: var(--m-text-2); }
+.wo-pw-meta b { display: block; margin-bottom: 2px; font-weight: 600; color: var(--m-text); }
+.wo-pw-meta em { display: block; margin-top: 2px; font-style: normal; font-size: 12px; font-weight: 600; color: var(--m-primary-text); }
+.wo-svc { margin-top: 16px; }
+.wo-svc-bar { height: 10px; border-radius: 5px; overflow: hidden; background: repeating-linear-gradient(-45deg, var(--wv-hatch, #D5DEE7) 0 2px, transparent 2px 7px), var(--wv-track, #EAEFF4); }
+.wo-svc-bar i { display: block; height: 100%; border-radius: 5px; background: var(--k1, #0074BA); }
+.wo-svc.is-soon .wo-svc-bar i { background: var(--k3, #D98A00); } .wo-svc.is-over .wo-svc-bar i { background: var(--k4, #E0457B); }
+.wo-svc-cap { display: flex; justify-content: space-between; gap: 12px; margin-top: 6px; font-size: 12px; color: var(--m-text-3); }
+.wo-svc-cap b { color: var(--m-text-2); font-weight: 600; } .wo-svc.is-over .wo-svc-cap b { color: var(--m-on-tint-error); }
+.wo-cells { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); text-align: center; }
+.wo-cells > div + div { border-left: 2px solid var(--wv-track, #EAEFF4); }
+.wo-cells b { display: block; font-size: 17px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.wo-cells span { font-size: 12px; color: var(--m-text-3); }
+
+/* ---------- 3b. Upsells this month: water filling toward the goal ---------- */
+.wo-goal { display: flex; align-items: center; gap: 22px; margin-top: 16px; }
+.wo-bottle { position: relative; flex: none; width: 112px; height: 160px; border-radius: 56px 56px 28px 28px; overflow: hidden; background: color-mix(in srgb, var(--m-primary) 7%, var(--m-surface)); box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--m-primary) 14%, transparent); }
+.wo-wave { position: absolute; left: -50%; bottom: 0; width: 200%; transition: height .8s cubic-bezier(.2, .8, .2, 1); }
+.wo-wave svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.wo-wave.w1 { opacity: .45; }
+@media (prefers-reduced-motion: no-preference) {
+  .wo-wave.w1 { animation: wo-wave 4s linear infinite; } .wo-wave.w2 { animation: wo-wave 6s linear infinite reverse; }
+}
+@keyframes wo-wave { from { transform: translateX(0); } to { transform: translateX(25%); } }
+.wo-pc { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding-top: 36px; color: #fff; font-size: 26px; font-weight: 650; text-shadow: 0 1px 2px rgba(0, 0, 0, .2); font-variant-numeric: tabular-nums; }
+.wo-pc small { font-size: 14px; }
+.wo-pc.is-low { color: var(--m-primary-text); text-shadow: none; padding-top: 0; } .wo-pc small:only-child { font-size: 12px; color: var(--m-text-2); text-shadow: none; padding-top: 0; }
+.wo-goal-txt { flex: 1 1 auto; min-width: 0; }
+.wo-goal-txt > small { display: block; font-size: 13px; color: var(--m-text-3); }
+.wo-goal-txt > b { display: block; margin: 2px 0 12px; font-size: 26px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.wo-goal-txt ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.wo-goal-txt li { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--m-text-2); }
+.wo-goal-txt li i { width: 9px; height: 9px; border-radius: 3px; flex: none; }
+.wo-goal-txt li b { margin-left: auto; padding-left: 10px; color: var(--m-text); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* ---------- the once-per-session rise ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .hq-dash .hq-w.wo-rise { animation: wo-rise .6s cubic-bezier(.2, .8, .2, 1) both; animation-delay: var(--rise-delay, 0ms); }
+}
+@keyframes wo-rise { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }

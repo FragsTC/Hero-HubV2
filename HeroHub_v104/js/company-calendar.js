@@ -47,6 +47,17 @@
   function weatherLine(e){ return e.scope === 'delay' ? 'Delayed start' + (e.startTime ? ', work at ' + t12(e.startTime) : '') : e.scope === 'half' ? 'Weather, rest of day' : 'Weather day'; }
 
   function renderAll(){ roots().forEach(render); }
+  // Lanes for time off this month: each request keeps one lane for all its days, so its band runs straight across.
+  function laneMap(view){
+    var lo = key(new Date(view.y, view.m, 1)), hi = key(new Date(view.y, view.m + 1, 0));
+    var list = reqs.filter(function(r){ return r.dates.some(function(x){ return x >= lo && x <= hi; }); })
+      .map(function(r){ var ds = r.dates.slice().sort(); return { r: r, a: ds[0], b: ds[ds.length - 1] }; }).sort(function(x, y){ return x.a < y.a ? -1 : x.a > y.a ? 1 : (y.b > x.b ? 1 : -1); });
+    var ends = [], m = new Map(), used = 0;
+    list.forEach(function(x){ var ln = 0; while(ends[ln] && ends[ln] >= x.a) ln++; ends[ln] = x.b; m.set(x.r, ln); used = Math.max(used, ln + 1); });
+    m.used = used; return m;
+  }
+  // A steady colour per person (teal, pink, amber, blue), named on every band so colour is never the only clue.
+  function colorOf(r){ var s = String(r.staff_id || r.employee || ''), h = 0; for(var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h % 4; }
   function render(root){
     var S = st(root), view = S.view, sel = S.sel;
     var body = q(root, 'hq-cal-body'), lbl = q(root, 'hq-cal-month'); if(!body) return;
@@ -54,6 +65,7 @@
     var todayBtn = q(root, 'hq-cal-todaybtn'); if(todayBtn) todayBtn.hidden = (view.y === new Date().getFullYear() && view.m === new Date().getMonth() && sel === today());
     root.querySelectorAll('[data-cal-mgr]').forEach(function(b){ b.hidden = !isManager(); });
     var firstDay = new Date(view.y, view.m, 1).getDay(), days = new Date(view.y, view.m + 1, 0).getDate(), t = today();
+    var lanes = laneMap(view);
     var cells = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(function(d){ return '<div class="hq-cal-dow" aria-hidden="true">' + d.charAt(0) + '<span>' + d.slice(1) + '</span></div>'; }).join('');
     for(var i = 0; i < firstDay; i++) cells += '<div class="hq-cal-day is-empty" aria-hidden="true"></div>';
     for(var d = 1; d <= days; d++){
@@ -61,13 +73,22 @@
       var chips = '', shown = 0;
       evs.forEach(function(e){ if(shown >= 2) return; var ty = TYPES[e.type] || TYPES.other; shown++;
         chips += '<span class="hq-cal-chip ' + ty[1] + '">' + (e.type === 'weather' ? ic('cloud-rain', 12) + '<b>' + (e.scope === 'delay' ? 'Late start' : esc(String(e.reasonLabel || 'Weather').split(/[ /]/)[0])) + '</b>' : '<b>' + esc(e.title || ty[0]) + '</b>') + '</span>'; });
-      if(out.length && shown < 2){ shown++; chips += '<span class="hq-cal-chip is-out"><b>' + out.length + ' out</b></span>'; }
-      var more = evs.length + (out.length ? 1 : 0) - shown;
+      // Time off: one continuous band per person across the days they're out (two lanes; the rest as "+N out").
+      var bands = '', extra = 0, dow = new Date(view.y, view.m, d).getDay();
+      out.slice().sort(function(a, b){ return (lanes.get(a) || 0) - (lanes.get(b) || 0); }).forEach(function(r){
+        var ln = lanes.get(r); if(ln == null || ln > 1){ extra++; return; }
+        var prev = key(new Date(view.y, view.m, d - 1)), next = key(new Date(view.y, view.m, d + 1));
+        var s0 = dow === 0 || d === 1 || r.dates.indexOf(prev) < 0, e0 = dow === 6 || d === days || r.dates.indexOf(next) < 0;
+        bands += '<i class="hq-cal-band l' + ln + ' c' + colorOf(r) + (s0 ? ' is-s' : '') + (e0 ? ' is-e' : '') + (r.status === 'pending' ? ' is-pending' : '') + '" title="' + esc(who(r) + (r.status === 'pending' ? ' (pending)' : r.sick ? ' (sick)' : ' (time off)')) + '">' + (s0 ? esc(first(who(r))) : '') + '</i>';
+      });
+      if(extra){ bands += '<b class="hq-cal-band-more">+' + extra + ' out</b>'; }
+      var more = evs.length - shown;
       var label = new Date(view.y, view.m, d).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })
         + (evs.length ? ', ' + evs.length + ' event' + (evs.length === 1 ? '' : 's') : '') + (out.length ? ', ' + out.length + ' out' : '');
       cells += '<button type="button" class="hq-cal-day' + (k === t ? ' is-today' : '') + (k === sel ? ' is-sel' : '') + (k < t ? ' is-past' : '') + (wx ? ' has-wx' : '') + ([0, 6].indexOf(new Date(view.y, view.m, d).getDay()) >= 0 ? ' is-weekend' : '') + '" data-cal-day="' + k + '" aria-label="' + esc(label) + '" aria-pressed="' + (k === sel) + '">'
         + '<span class="hq-cal-num">' + d + '</span><span class="hq-cal-chips">' + chips + (more > 0 ? '<span class="hq-cal-more">+' + more + '</span>' : '') + '</span>'
-        + '<span class="hq-cal-dots" aria-hidden="true">' + evs.slice(0, 3).map(function(e){ return '<i class="' + (TYPES[e.type] || TYPES.other)[1] + '"></i>'; }).join('') + (out.length ? '<i class="is-out"></i>' : '') + '</span></button>';
+        + (bands ? '<span class="hq-cal-bands' + (lanes.used > 1 ? ' is-2' : '') + '">' + bands + '</span>' : '')
+        + '<span class="hq-cal-dots" aria-hidden="true">' + evs.slice(0, 3).map(function(e){ return '<i class="' + (TYPES[e.type] || TYPES.other)[1] + '"></i>'; }).join('') + (out.length && !bands ? '<i class="is-out"></i>' : '') + '</span></button>';
     }
     body.innerHTML = '<div class="hq-cal-wrap"><div class="hq-cal-grid" role="group" aria-label="' + MONTHS[view.m] + ' ' + view.y + '">' + cells + '</div><div class="hq-cal-detail" aria-live="polite">' + detail(sel) + '</div></div>';
   }
