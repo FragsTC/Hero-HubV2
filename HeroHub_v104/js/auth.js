@@ -340,7 +340,7 @@ function sbAdminFilter(){
 function sbAdminDialog(open){
   var d = document.getElementById('admin-add-dialog'); if(!d) return;
   d.style.display = open ? 'block' : 'none';
-  if(open){ var n = document.getElementById('admin-new-user'); if(n) setTimeout(function(){ n.focus(); }, 50); }
+  if(open){ if(window.hhFillTruckList) try{ hhFillTruckList(); }catch(e){} var n = document.getElementById('admin-new-user'); if(n) setTimeout(function(){ n.focus(); }, 50); }
 }
 async function adminUpdate(uid, fields){
   try{ await HubDB.updateStaff(uid, fields); }
@@ -364,11 +364,22 @@ async function adminAddUser(){
   say('Creating…', true);
   try{
     var user = await HubDB.createLogin(email, pass);
+    var profileNote = '';
     if(user && user.id){
       await HubDB.updateStaff(user.id, { display_name: name.slice(0, 60), role: ROLE_TILES[role] ? role : 'field', active: true });
+      // Their Team Directory profile, linked to the login (same id the directory uses for logins: login-<user id>).
+      var val = function(id){ var el = document.getElementById(id); return el ? String(el.value || '').trim() : ''; };
+      var title = val('admin-new-title') || { field: 'Field Tech', sales: 'Sales', manager: 'Manager', admin: 'Manager' }[role] || 'Team Member';
+      var pid = 'login-' + user.id;
+      try{
+        await HubDB.put('hub_profiles', pid, { id: pid, name: name.slice(0, 60), email: email, role: title, phone: val('admin-new-phone'), truck: val('admin-new-truck'),
+          hireDate: val('admin-new-hire'), staffId: user.id, homeVisibility: 'show', location: '', notes: '', updatedAt: Date.now() });
+        if(typeof window.empProfileLoad === 'function') try{ window.empProfileLoad(); }catch(e){}
+      }catch(e){ profileNote = ' (Their Team Directory profile couldn’t be saved: ' + e.message + '. You can add it from Team Directory.)'; }
     }
     nameEl.value = ''; emailEl.value = ''; passEl.value = '';
-    say(name + ' can now sign in with ' + email + ' and the temporary password. Ask them to change it with “Forgot password?”.', true);
+    ['admin-new-title', 'admin-new-phone', 'admin-new-truck', 'admin-new-hire'].forEach(function(id){ var el = document.getElementById(id); if(el) el.value = ''; });
+    say(name + ' can now sign in with ' + email + ' and the temporary password, and they’re in the Team Directory. Ask them to change the password with “Forgot password?”.' + profileNote, !profileNote);
   }catch(e){
     say('Couldn’t add them: ' + e.message);
   }
