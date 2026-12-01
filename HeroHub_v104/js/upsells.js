@@ -183,8 +183,8 @@
     d.innerHTML = '<div class="sa-dialog-card up-dialog-card" role="dialog" aria-modal="true" aria-labelledby="up-dialog-t"><div class="sa-dialog-head"><h5 id="up-dialog-t">Log an upsell</h5><button type="button" class="m-icon-btn" data-x aria-label="Close">' + ic('x', 22) + '</button></div>'
       + '<form class="sa-dialog-body hq-event-form" novalidate>'
       + staffSel
-      + '<div class="field-row"><span class="field-label" id="up-svc-l">What did you sell?</span><div class="hq-chips hq-wx-reasons up-svc-chips" role="radiogroup" aria-labelledby="up-svc-l">'
-        + SERVICES.map(function(s){ return '<button type="button" role="radio" class="hq-wx-reason" aria-checked="false" data-v="' + esc(s) + '">' + esc(s) + '</button>'; }).join('') + '</div>'
+      + '<div class="field-row"><label class="field-label" for="up-svc">What did you sell?</label><select class="field-input" id="up-svc"><option value="" selected disabled>Choose a service</option>'
+        + SERVICES.map(function(s){ return '<option value="' + esc(s) + '">' + esc(s) + '</option>'; }).join('') + '</select>'
         + '<input class="field-input up-other" id="up-other" type="text" maxlength="80" placeholder="What was it?" hidden></div>'
       + '<div class="row2"><div class="field-row"><label class="field-label" for="up-amt">Upsell amount</label><div class="up-amt"><span>$</span><input class="field-input" id="up-amt" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0"></div></div>'
         + '<div class="field-row"><label class="field-label" for="up-date">Job date</label><input class="field-input" id="up-date" type="date" value="' + dkey(new Date()) + '" max="' + dkey(new Date()) + '"></div></div>'
@@ -204,10 +204,7 @@
       p.innerHTML = a > 0 ? ic('dollar', 16) + '<span>' + (mgr && $('up-staff') && $('up-staff').value !== uid ? 'They earn ' : 'You earn ') + '<b>' + money2(a * RATE) + '</b> (' + Math.round(RATE * 100) + '%)' + (mgr ? '' : ' once a manager approves it') + '.</span>' : '';
       p.classList.toggle('is-on', a > 0);
     };
-    d.querySelectorAll('.up-svc-chips button').forEach(function(b){ b.onclick = function(){
-      d.querySelectorAll('.up-svc-chips button').forEach(function(x){ var on = x === b; x.classList.toggle('is-on', on); x.setAttribute('aria-checked', String(on)); });
-      svc = b.getAttribute('data-v'); var o = $('up-other'); o.hidden = svc !== 'Other'; if(!o.hidden) o.focus();
-    }; });
+    $('up-svc').onchange = function(){ svc = this.value; var o = $('up-other'); o.hidden = svc !== 'Other'; if(!o.hidden) o.focus(); };
     $('up-amt').oninput = preview; if($('up-staff')) $('up-staff').onchange = preview;
     d.querySelector('form').onsubmit = async function(e){
       e.preventDefault();
@@ -216,7 +213,7 @@
       var service = svc === 'Other' ? $('up-other').value.trim() : svc;
       var amount = Math.round((parseFloat($('up-amt').value) || 0) * 100) / 100;
       var customer = $('up-cust').value.trim();
-      if(!service) return fail(svc === 'Other' ? 'Say what you sold.' : 'Pick what you sold.', svc === 'Other' ? 'up-other' : null);
+      if(!service) return fail(svc === 'Other' ? 'Say what you sold.' : 'Pick what you sold.', svc === 'Other' ? 'up-other' : 'up-svc');
       if(!(amount > 0)) return fail('Enter the upsell amount in dollars.', 'up-amt');
       if(!customer) return fail('Add the customer’s name so a manager can check the invoice.', 'up-cust');
       var staff = mgr && $('up-staff') ? $('up-staff').value : uid;
@@ -239,7 +236,7 @@
       btn.disabled = false; btn.textContent = label;
     };
     d.hidden = false; document.body.classList.add('sa-dialog-open');
-    setTimeout(function(){ var f = mgr ? $('up-staff') : d.querySelector('.up-svc-chips button'); if(f) f.focus(); }, 60);
+    setTimeout(function(){ var f = mgr ? $('up-staff') : $('up-svc'); if(f) f.focus(); }, 60);
   };
 
   // ---------- events and wiring ----------
