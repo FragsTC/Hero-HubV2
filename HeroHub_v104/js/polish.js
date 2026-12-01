@@ -41,8 +41,45 @@
       });
     });
   }
+  // Distill: show only what needs attention.
+  var OPTIONAL_TILES = ['mcc-upcoming-pto', 'mcc-unread-msgs', 'mcc-jobs-at-risk', 'hh-v23-kpi-certs', 'home-milestone-count'];
+  var EMPTY_WIDGETS = { action: /no pending actions/i, maint: /no maintenance due/i, herofeed: /no recent activity/i, certs: /no certification alerts|no expiring/i };
+  function distill(){
+    // Manager overview: five core tiles always; the rest only when they have something.
+    OPTIONAL_TILES.forEach(function(id){
+      var v = document.getElementById(id), tile = v && v.closest('.hh-mo-tile'); if(!tile) return;
+      var n = parseInt(String(v.textContent).replace(/[^0-9]/g, ''), 10);
+      tile.hidden = !(n > 0);
+    });
+    var t = document.getElementById('mcc-today-list'), nx = document.getElementById('mcc-next-list'), lists = t && t.closest('.hh-mo-lists');
+    if(lists) lists.hidden = /^\s*no\b/i.test(t.textContent) && (!nx || /^\s*no\b/i.test(nx.textContent));
+    // Dashboard widgets with nothing in them step aside (they still show while editing the dashboard).
+    Object.keys(EMPTY_WIDGETS).forEach(function(id){
+      var w = document.querySelector('.hq-w[data-w="' + id + '"]'); if(!w) return;
+      var txt = w.textContent || '', items = w.querySelectorAll('li, .ed-alert, .hh-feed-item, .hh-v23-row, .cert-row').length;
+      w.classList.toggle('is-empty', EMPTY_WIDGETS[id].test(txt) && !items);
+    });
+    // Intro notes: "Got it" folds them into a small "How this works" link, remembered on this device.
+    document.querySelectorAll('.hq-text-intro[data-hq-text]').forEach(function(el){
+      var key = 'hq-intro-' + el.getAttribute('data-hq-text');
+      if(!el.__hqFold){
+        el.__hqFold = true;
+        var more = document.createElement('button'); more.type = 'button'; more.className = 'hq-intro-more';
+        more.innerHTML = (window.hhIcon ? window.hhIcon('info', 16) : '') + '<span>How this works</span>';
+        var got = document.createElement('button'); got.type = 'button'; got.className = 'hq-intro-got'; got.textContent = 'Got it';
+        var set = function(folded){ el.classList.toggle('is-folded', folded); more.hidden = !folded; more.setAttribute('aria-expanded', String(!folded)); try{ folded ? localStorage.setItem(key, '1') : localStorage.removeItem(key); }catch(e){} };
+        got.onclick = function(){ set(true); more.focus(); };
+        more.onclick = function(){ set(false); };
+        el.parentNode.insertBefore(more, el);
+        el.__hqGot = got; el.__hqSet = set;
+        var folded = false; try{ folded = localStorage.getItem(key) === '1'; }catch(e){}
+        set(folded);
+      }
+      if(el.__hqGot.parentNode !== el) el.appendChild(el.__hqGot);
+    });
+  }
   var queued = false;
-  new MutationObserver(function(){ if(queued) return; queued = true; requestAnimationFrame(function(){ queued = false; labelTables(); }); })
+  new MutationObserver(function(){ if(queued) return; queued = true; requestAnimationFrame(function(){ queued = false; labelTables(); distill(); }); })
     .observe(document.documentElement, { childList: true, subtree: true });
-  labelTables();
+  labelTables(); distill();
 })();
