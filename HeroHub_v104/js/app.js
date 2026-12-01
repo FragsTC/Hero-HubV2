@@ -622,11 +622,15 @@ function assetPrefillUser(){
   });
 }
 
+// Entries saved on this device show straight away, even before (or if) a reload brings them back from the server.
+var assetPending={};
 async function assetSaveEntry(entry){
   entry.ts=entry.ts||Date.now();
   entry.createdBy=entry.createdBy||assetCurrentUserName();
   entry.audit={action:entry.type||'Update',by:entry.createdBy,at:entry.ts};
-  await HubDB.put('hub_asset_events',entry.id,entry);
+  assetPending[entry.id]={entry:entry,at:Date.now()};
+  try{await HubDB.put('hub_asset_events',entry.id,entry);}
+  catch(e){delete assetPending[entry.id];throw e;}
 }
 
 async function assetCheckOut(){
@@ -747,7 +751,14 @@ async function assetRender(){
     ['asset-log-list','asset-inventory-list'].forEach(function(id){var l=document.getElementById(id);if(l&&l.querySelector('.m-skel-list'))l.innerHTML='<div class="m-error-text">Couldn\u2019t load the asset log. Check your connection.</div>';});}
 }
 
-function assetEntries(){return Object.values(assetLatestData||{}).filter(Boolean).sort(function(a,b){return (a.ts||0)-(b.ts||0);});}
+function assetEntries(){
+  var all=Object.assign({},assetLatestData||{});
+  Object.keys(assetPending).forEach(function(id){
+    if(all[id]||Date.now()-assetPending[id].at>120000){if(all[id])delete assetPending[id];else if(Date.now()-assetPending[id].at>120000)delete assetPending[id];return;}
+    all[id]=assetPending[id].entry;
+  });
+  return Object.values(all).filter(Boolean).sort(function(a,b){return (a.ts||0)-(b.ts||0);});
+}
 function assetEntriesNewest(){return assetEntries().slice().reverse();}
 
 function assetBuildInventory(){
@@ -762,7 +773,7 @@ function assetBuildInventory(){
   entries.forEach(function(e){
     var tag=(e.tag||'').toUpperCase();
     if(!tag||superseded[tag]||e.type==='Consumable')return;
-    if(!inv[tag])inv[tag]={tag:tag,asset:'',category:'Other',status:'Unknown',employee:'',condition:'',notes:'',files:[],history:[],lastTs:0,lastDate:'',lastService:'',nextService:'',serviceInterval:'',hours:''};
+    if(!inv[tag])inv[tag]={tag:tag,asset:'',category:'Other',status:'Unknown',employee:'',truck:'',condition:'',notes:'',files:[],history:[],lastTs:0,lastDate:'',lastService:'',nextService:'',serviceInterval:'',hours:''};
     var item=inv[tag];
     item.history.push(e);
     item.lastTs=e.ts||item.lastTs;
@@ -783,9 +794,16 @@ function assetBuildInventory(){
     }else if(e.type==='Check Out'){
       item.status='Checked Out';
       item.employee=e.employee||'';
+      item.truck='';
+    }else if(e.type==='Assign Truck'){
+      // The tool lives on a truck (js/asset-trucks.js); it isn't with a person.
+      item.status='On Truck';
+      item.truck=e.truck||'';
+      item.employee='';
     }else if(e.type==='Check In'){
       item.status=e.status||((e.condition||'').match(/repair|damaged|missing/i)?'Needs Repair':'Available');
       item.employee='';
+      item.truck='';
     }else if(e.type==='Maintenance'){
       // A failed inspection or a damage report marks the item Needs Repair; a "back in service" entry clears it.
       if(e.status==='Needs Repair')item.status='Needs Repair';
@@ -838,7 +856,7 @@ function assetPopulateCategoryFilter(){
 
 function assetPassesSearch(item,needle){
   if(!needle)return true;
-  var s=[item.tag,item.asset,item.category,item.status,item.employee,item.condition,item.notes].join(' ').toLowerCase();
+  var s=[item.tag,item.asset,item.category,item.status,item.employee,item.truck,item.condition,item.notes].join(' ').toLowerCase();
   return s.indexOf(needle)>=0;
 }
 
@@ -1051,6 +1069,12 @@ function assetRenderMyTools(){
   var name=assetNormalize(input?input.value:assetCurrentUserName());
   var inv=Object.values(assetBuildInventory()).filter(function(i){return i.status==='Checked Out'&&(!name||assetNormalize(i.employee).indexOf(name)>=0||name.indexOf(assetNormalize(i.employee))>=0);});
   el.innerHTML=inv.length?saAssetRows(inv,{ret:true}):'<div class="m-empty"><strong>No tools checked out</strong><span>Nothing is currently checked out for this name.</span></div>';
+  // Tools that live on the truck this person drives (their truck is set in the Team Directory).
+  var mine=window.hhMyTruck&&window.authUser?(window.hhMyTruck(authUser.uid,input?input.value:assetCurrentUserName()).truck||''):'';
+  if(mine){
+    var onTruck=Object.values(assetBuildInventory()).filter(function(i){return i.status==='On Truck'&&assetNormalize(i.truck)===assetNormalize(mine);});
+    el.insertAdjacentHTML('beforeend','<div class="sa-truck-tools"><h4>'+saIcon('truck',18)+'On your truck <span>'+assetHtml(mine)+'</span></h4>'+(onTruck.length?saAssetRows(onTruck):'<div class="m-empty"><strong>Nothing assigned to '+assetHtml(mine)+' yet</strong><span>A manager can assign tools to it from Inventory.</span></div>')+'</div>');
+  }
 }
 
 function assetRenderLog(){
@@ -1069,13 +1093,13 @@ function assetRenderLog(){
   if(!entries.length){el.innerHTML='<div class="m-empty"><strong>No asset entries found</strong><span>Try another search or event type.</span></div>';return;}
   var pages=Math.max(1,Math.ceil(entries.length/saLogPerPage)); if(saLogPage>=pages)saLogPage=pages-1;
   var from=saLogPage*saLogPerPage, shown=entries.slice(from,from+saLogPerPage);
-  var tones={'Check Out':'warning','Check In':'success','New Asset':'primary','Edit Asset':'secondary','Maintenance':'secondary','Consumable':'primary'};
+  var tones={'Check Out':'warning','Check In':'success','Assign Truck':'primary','New Asset':'primary','Edit Asset':'secondary','Maintenance':'secondary','Consumable':'primary'};
   el.innerHTML='<div class="m-table-wrap"><table class="m-table sa-table"><thead><tr><th>Asset</th><th>Event</th><th>Employee</th><th>Date</th><th>Condition</th></tr></thead><tbody>'+shown.map(function(p){
     var ic=saCatIcon(p.category);
     return '<tr data-key="'+assetHtml(String(p.id||p.ts||''))+'"><td><div class="sa-prod is-sm"><span class="sa-avatar '+ic[1]+'">'+saIcon(ic[0],20)+'</span><div><strong>'+assetHtml(p.tag||'—')+'</strong><span>'+assetHtml([p.asset,p.createdBy?('by '+p.createdBy):''].filter(Boolean).join(' · '))+'</span>'
       +(p.notes?'<span>'+assetHtml(p.notes)+'</span>':'')+assetFileLinks(p.files)+'</div></div></td>'
       +'<td>'+saChip(p.type||'Update',p.status==='Needs Repair'?'error':(tones[p.type]||'primary'))+'</td>'
-      +'<td>'+assetHtml(p.employee||'—')+'</td><td class="sa-nowrap">'+assetHtml(saShortDate(p.date))+'</td><td>'+assetHtml(p.condition||'—')+'</td></tr>';
+      +'<td>'+assetHtml(p.employee||p.truck||'—')+'</td><td class="sa-nowrap">'+assetHtml(saShortDate(p.date))+'</td><td>'+assetHtml(p.condition||'—')+'</td></tr>';
   }).join('')+'</tbody></table></div>'
   +'<div class="sa-pager"><label>Rows per page <select onchange="saLogPerPage=+this.value;saLogPage=0;assetRenderLog()">'+[10,25,50].map(function(n){return '<option'+(n===saLogPerPage?' selected':'')+'>'+n+'</option>';}).join('')+'</select></label>'
   +'<span>'+(from+1)+'–'+(from+shown.length)+' of '+entries.length+'</span>'
@@ -1161,6 +1185,7 @@ function saCatIcon(cat){
 function saTone(status){
   if(status==='Checked Out'||status==='Check Out')return 'warning';
   if(status==='Needs Repair'||status==='Retired'||status==='Needs Reorder')return 'error';
+  if(status==='On Truck')return 'primary';
   if(status==='Unknown')return 'primary';
   return 'success';
 }
@@ -1174,7 +1199,7 @@ function saAssetRows(items,opts){
       return '<li><strong>'+assetHtml(h.type||'Update')+'</strong> <span>'+assetHtml(saShortDate(h.date))+(h.employee?' · '+assetHtml(h.employee):'')+(h.createdBy?' · by '+assetHtml(h.createdBy):'')+'</span></li>';
     }).join('');
     return '<tr class="sa-row" data-tag="'+tag+'"><td><div class="sa-prod"><span class="sa-avatar '+ic[1]+'">'+saIcon(ic[0],24)+'</span><div><strong>'+assetHtml(item.asset||'Unnamed Asset')+'</strong><span>'+tag+' · '+assetHtml(item.category||'Other')+'</span></div></div></td>'
-      +'<td>'+(item.employee?'<span class="sa-person"><span class="m-avatar">'+assetHtml(String(item.employee).trim().charAt(0).toUpperCase())+'</span>'+assetHtml(item.employee)+'</span>':'<span class="m-muted">—</span>')+'</td>'
+      +'<td>'+(item.truck&&item.status==='On Truck'?'<span class="sa-person sa-on-truck"><span class="m-avatar">'+saIcon('truck',16)+'</span>'+assetHtml(item.truck)+'</span>':item.employee?'<span class="sa-person"><span class="m-avatar">'+assetHtml(String(item.employee).trim().charAt(0).toUpperCase())+'</span>'+assetHtml(item.employee)+'</span>':'<span class="m-muted">—</span>')+'</td>'
       +'<td class="sa-nowrap">'+assetHtml(saShortDate(item.lastDate))+'</td>'
       +'<td>'+assetHtml(item.condition||'—')+'</td>'
       +'<td>'+saChip(item.status||'Unknown',saTone(item.status))+'</td>'
@@ -1191,7 +1216,7 @@ function saOpenRowMenu(ev,tag,mgr){
   if(!m){m=document.createElement('div');m.id='sa-row-menu';m.className='sa-menu';m.setAttribute('role','menu');document.body.appendChild(m);
     document.addEventListener('click',saCloseRowMenu);window.addEventListener('scroll',saCloseRowMenu,true);window.addEventListener('resize',saCloseRowMenu);}
   var t=assetHtml(tag), items=[];
-  if(mgr){items.push(['pen-new','Edit asset','assetOpenEditPanel(&quot;'+t+'&quot;)']);items.push(['user-plus','Assign to employee','assetOpenAssignPanel(&quot;'+t+'&quot;)']);items.push(['settings','Log maintenance','assetLogMaintenanceFor(&quot;'+t+'&quot;)']);}
+  if(mgr){items.push(['pen-new','Edit asset','assetOpenEditPanel(&quot;'+t+'&quot;)']);items.push(['user-plus','Assign to employee','assetOpenAssignPanel(&quot;'+t+'&quot;)']);items.push(['truck','Assign to truck','assetOpenTruckPanel(&quot;'+t+'&quot;)']);items.push(['settings','Log maintenance','assetLogMaintenanceFor(&quot;'+t+'&quot;)']);}
   items.push(['history','History and files','saToggleDetail(&quot;'+t+'&quot;)']);
   items.push(['qr-code','QR code','assetShowQr(&quot;'+t+'&quot;)']);
   m.innerHTML=items.map(function(i){return '<button type="button" role="menuitem" onclick="saCloseRowMenu();'+i[2]+'">'+saIcon(i[0],18)+'<span>'+i[1]+'</span></button>';}).join('');
@@ -1208,7 +1233,7 @@ function saRenderInventorySummary(){
   var all=Object.values(assetBuildInventory());
   var counts=all.reduce(function(a,i){a[i.status]=(a[i.status]||0)+1;return a;},{});
   var cur=(document.getElementById('asset-status-filter')||{}).value||'';
-  var tiles=[['','Total assets',all.length,'tool','primary'],['Available','Available',counts['Available']||0,'check','success'],['Checked Out','Checked out',counts['Checked Out']||0,'user','warning'],['Needs Repair','Needs repair',counts['Needs Repair']||0,'alert-triangle','error']];
+  var tiles=[['','Total assets',all.length,'tool','primary'],['Available','Available',counts['Available']||0,'check','success'],['Checked Out','Checked out',counts['Checked Out']||0,'user','warning'],['On Truck','On a truck',counts['On Truck']||0,'truck','primary'],['Needs Repair','Needs repair',counts['Needs Repair']||0,'alert-triangle','error']];
   el.innerHTML=tiles.map(function(t){return '<button type="button" class="sa-tile is-'+t[4]+(cur===t[0]?' is-active':'')+'" onclick="saFilterStatus(&quot;'+t[0]+'&quot;)"><span class="sa-tile-ic">'+saIcon(t[3],22)+'</span><span class="sa-tile-txt"><strong>'+t[2]+'</strong><span>'+t[1]+'</span></span></button>';}).join('');
 }
 function saFilterStatus(v){var s=document.getElementById('asset-status-filter');if(s){s.value=v;assetRenderInventory();}}

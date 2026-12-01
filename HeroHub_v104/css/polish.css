@@ -392,3 +392,30 @@ button.hq-sup-stat{cursor:pointer}
 .m-topbar.is-scrolled { background: color-mix(in srgb, var(--m-bg) 95%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-bottom-color: var(--m-border); box-shadow: 0 8px 18px -14px rgba(17, 28, 45, .45); }
 html[data-theme="dark"] .m-topbar.is-scrolled { box-shadow: 0 8px 18px -12px rgba(0, 0, 0, .7); }
 @supports not (background: color-mix(in srgb, red 50%, blue)) { .m-topbar.is-scrolled { background: var(--m-bg); } }
+
+/* Tools & Equipment: assign to truck (js/asset-trucks.js). */
+.at-card { max-width: 560px; }
+.at-tool { display: flex; align-items: center; gap: 12px; padding: 12px; margin-bottom: 14px; border-radius: 14px; background: var(--m-surface-2); }
+.at-tool strong { display: block; }
+.at-tool span:not(.sa-avatar) { color: var(--m-text-2); font-size: 13px; }
+.at-trucks { border: 0; margin: 0 0 12px; padding: 0; min-width: 0; }
+.at-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin-top: 6px; }
+.at-truck { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 12px; border: 1.5px solid var(--m-border); border-radius: 14px; background: var(--m-surface); cursor: pointer; transition: border-color .15s, background .15s, transform .12s; }
+.at-truck:hover { border-color: var(--m-text-3); }
+.at-truck:active { transform: scale(.98); }
+.at-truck input { position: absolute; opacity: 0; pointer-events: none; }
+.at-truck .at-ic { display: grid; place-items: center; width: 36px; height: 36px; margin-bottom: 6px; border-radius: 10px; background: var(--m-surface-2); color: var(--m-text-2); transition: background .15s, color .15s; }
+.at-truck strong { font-size: 14px; }
+.at-truck small { color: var(--m-text-3); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.at-truck.is-on, .at-truck:has(input:checked) { border-color: var(--m-primary); background: var(--m-primary-light); }
+.at-truck.is-on .at-ic, .at-truck:has(input:checked) .at-ic { background: var(--m-primary); color: #fff; }
+.at-truck:has(input:focus-visible) { outline: 2px solid var(--m-primary); outline-offset: 2px; }
+.at-truck.is-current small { color: var(--m-on-tint-primary); font-weight: 600; }
+.at-other-name { margin-top: 8px; }
+.at-warn { display: flex; gap: 8px; align-items: flex-start; margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; background: var(--m-warning-light); color: var(--m-on-tint-warning); font-size: 13px; }
+.sa-on-truck .m-avatar { background: var(--m-primary-light); color: var(--m-on-tint-primary); }
+.sa-truck-tools { margin-top: 20px; }
+.sa-truck-tools { padding-top: 18px; border-top: 1px solid var(--m-border); }
+.sa-truck-tools h4 { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; padding: 0 24px; font-size: 16px; }
+@media (max-width: 600px) { .sa-truck-tools h4 { padding: 0 16px; } }
+.sa-truck-tools h4 span { color: var(--m-text-2); font-weight: 600; }
