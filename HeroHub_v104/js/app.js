@@ -2388,7 +2388,7 @@ function hh36RenderForecast(payload){
   var temp=Math.round(Number(c.temperature_2m));
   var forecastLoc=hh36ForecastCityLabel(payload.locationLabel||'Durham, NC');
   hh23DashSet('hh-v36-forecast-location', forecastLoc);
-  hh23DashSet('hh-v36-forecast-source','Source: Open-Meteo live forecast for '+forecastLoc+'. ');
+  hh23DashSet('hh-v36-forecast-source','Source: '+(payload.source||'Open-Meteo')+' live forecast for '+forecastLoc+'. ');
   (function(el){if(el)el.innerHTML=hh36WeatherIcon(code,40);})(document.getElementById('hh-v36-forecast-icon'));
   var hi=daily.temperature_2m_max&&daily.temperature_2m_max.length?Math.round(Number(daily.temperature_2m_max[0])):NaN;
   var lo=daily.temperature_2m_min&&daily.temperature_2m_min.length?Math.round(Number(daily.temperature_2m_min[0])):NaN;
@@ -3065,7 +3065,7 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(faceIdKillPer
     if(!payload){
       card.dataset.status='offline';
       wh541SetText('ow-summary','Weather unavailable');wh541SetText('ow-status',navigator.onLine===false?'Offline':'Unavailable');wh541SetText('ow-updated',navigator.onLine===false?'You\u2019re offline. Weather returns when you reconnect.':'The weather service didn\u2019t answer. Tap Update to try again.');
-      HH541_LAST_EXPLANATIONS={source:wh541MetricHtml('Weather source','Offline','Hero HQ could not reach the weather service and no cached weather was available.','Source attempted: Open-Meteo forecast API.')};
+      HH541_LAST_EXPLANATIONS={source:wh541MetricHtml('Weather source','Offline','Hero HQ could not reach the weather service and no cached weather was available.','Sources tried: Open-Meteo, then the National Weather Service.')};
       return;
     }
     var c=payload.current||{};
@@ -3110,7 +3110,7 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(faceIdKillPer
     wh541SetText('ow-wind',Math.round(wind)+' mph');
     wh541SetText('ow-drone',droneLabel);
     var loc=payload.locationLabel||'current weather location';
-    var baseSource='Source: Open-Meteo forecast API for '+loc+' using current temperature, weather code, wind speed, cloud cover, humidity, hourly precipitation probability, and hourly wind gusts.';
+    var baseSource='Source: '+(payload.source||'Open-Meteo')+' forecast for '+loc+' using current temperature, weather code, wind speed, cloud cover, humidity, hourly precipitation probability, and hourly wind gusts.';
     HH541_LAST_EXPLANATIONS={
       condition:wh541MetricHtml('Overcast / Cloud Cover',cloud+'%',cloud>=80?'Cloud cover is high, so Hero HQ labels the current condition as heavily overcast. Overcast can reduce glare and surface heat, but it can also signal changing weather.':(cloud>=50?'Cloud cover is moderate. Crews should expect mixed sun and shade, with normal exterior work visibility.':'Cloud cover is low. Expect more direct sun, glare, and faster drying on glass or siding.'),baseSource),
       work:wh541MetricHtml('Good To Work',workLabel,workLabel==='Yes'?'Overall conditions are inside the normal exterior work range: low weather risk, manageable wind, and no storm signal.':(workLabel==='Caution'?'Hero HQ sees a moderate weather factor. Work may continue, but managers should monitor timing, wind, and rain before committing crews.':'Weather is outside normal working limits. Review safety and consider delaying exterior work.'), 'Calculated by Hero HQ from rain risk, wind, gusts, temperature, and weather code. '+baseSource),
@@ -3190,9 +3190,11 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(faceIdKillPer
       card.dataset.status='loading'; wh541SetText('ow-summary','Loading live weather…'); wh541SetText('ow-status','Checking…');
       var c=await wh541Coords();
       var url='https://api.open-meteo.com/v1/forecast?latitude='+encodeURIComponent(c.lat)+'&longitude='+encodeURIComponent(c.lon)+'&current=temperature_2m,relative_humidity_2m,weather_code,cloud_cover,wind_speed_10m&hourly=temperature_2m,weather_code,precipitation_probability,wind_gusts_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,wind_speed_10m_max,wind_gusts_10m_max&temperature_unit=fahrenheit&wind_speed_unit=mph&forecast_days=5&timezone=auto';
-      var res=await fetch(url,{cache:'no-store'});
-      if(!res.ok)throw new Error('weather '+res.status);
-      var data=await res.json(); data.savedAt=Date.now(); data.locationLabel=(c&&c.label&&!/^current location$/i.test(String(c.label)))?c.label:(await wh541ResolveCityLabel(c));
+      // Open-Meteo first; when it's down or overloaded, the National Weather Service (see weather-nws.js).
+      var data=null;
+      try{ var res=await fetch(url,{cache:'no-store'}); if(!res.ok)throw new Error('weather '+res.status); data=await res.json(); if(!data||!data.current)throw new Error('weather: empty'); data.source='Open-Meteo'; }
+      catch(primaryErr){ if(!window.hqWeatherFromNws)throw primaryErr; data=await window.hqWeatherFromNws(c.lat,c.lon); }
+      data.savedAt=Date.now(); data.locationLabel=(c&&c.label&&!/^current location$/i.test(String(c.label)))?c.label:(await wh541ResolveCityLabel(c));
       try{localStorage.setItem('wh-ops-weather-cache',JSON.stringify(data));}catch(e){}
       wh541RenderWeather(data,false);
     }catch(err){
