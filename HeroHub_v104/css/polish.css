@@ -475,3 +475,6 @@ html[data-theme="dark"] .m-topbar.is-scrolled { box-shadow: 0 8px 18px -12px rgb
   .hh-wx-card .ow-head > .ow-actions { order: 2; width: 100%; display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-start; }
   .hh-wx-card .ow-head > .ow-actions button { white-space: nowrap; }
 }
+/* Sidebar: still scrolls (wheel, trackpad, touch, keyboard), but without a visible scrollbar */
+.hh-desktop-nav, #hh-desktop-sidebar { scrollbar-width: none; -ms-overflow-style: none; }
+.hh-desktop-nav::-webkit-scrollbar, #hh-desktop-sidebar::-webkit-scrollbar { display: none; width: 0; height: 0; }
