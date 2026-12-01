@@ -2161,3 +2161,17 @@ body.hq-dragging, body.hq-dragging * { cursor: grabbing !important; }
 .hq-w > .fo-myday-card, .hq-w > .ed-panel, .hq-w > .hh-v23-panel { display: flex; flex-direction: column; }
 .hq-w > .fo-myday-card { flex-direction: row; }
 @container (max-width: 560px) { .hq-w > .fo-myday-card { flex-direction: column; } }
+
+/* Strip colour = what the widget is about (key shown in Edit dashboard) */
+.hq-w { --strip: linear-gradient(90deg, #F5B400, var(--m-primary) 55%, var(--m-secondary)); }
+.hq-w[data-w="myday"], .hq-w[data-w="shortcuts"], .hq-w[data-w="mytools"] { --strip: linear-gradient(90deg, #0A4F86, var(--m-primary), #3B9BD6); }
+.hq-w[data-w="shoutouts"], .hq-w[data-w="herofeed"] { --strip: linear-gradient(90deg, #F5B400, #FFD25A, #F59E0B); }
+.hq-w[data-w="overview"], .hq-w[data-w="summary"], .hq-w[data-w="weather"] { --strip: linear-gradient(90deg, #0FB9A0, var(--m-secondary), #5EEAD4); }
+.hq-w[data-w="action"], .hq-w[data-w="maint"], .hq-w[data-w="certs"] { --strip: linear-gradient(90deg, #F43F5E, #FB7185, #F97316); }
+.hq-w[data-w="manager"] { --strip: linear-gradient(90deg, #6D28D9, #8B5CF6, #A78BFA); }
+.hq-w > .fo-myday-card::after, .hq-w > .hq-shout-card::after, .hq-w > .hh-mo-card::after, .hq-w > .ops-weather-card::after, .hq-w > .hh-v23-panel::after, .hq-w > .ed-panel::after,
+#m-widgets > .m-card::after, .hq-w .ed-grid > .ed-card::after, .hq-w .hh75-action-card::after { background: var(--strip); }
+.hq-dash.is-editing .hq-w { outline-color: color-mix(in srgb, var(--m-primary) 70%, transparent); }
+.hq-dash-key { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px 14px; width: 100%; margin-top: 6px; font-size: 12px; color: var(--m-text-2); }
+.hq-dash-key span { display: inline-flex; align-items: center; gap: 6px; }
+.hq-dash-key i { width: 22px; height: 6px; border-radius: 999px; }

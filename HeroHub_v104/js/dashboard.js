@@ -179,7 +179,8 @@
       + '<button type="button" class="btn-secondary" onclick="hhDashReset()">Reset</button>'
       + (role() === 'admin' ? '<button type="button" class="btn-secondary" onclick="hhDashSaveDefault()">Save as default for…</button>' : '')
       + '<button type="button" class="btn-primary" onclick="hhDashEdit(false)">Done</button></div>'
-      + '<p class="hq-dash-hint">Drag widgets to move them' + (window.matchMedia && matchMedia('(pointer: coarse)').matches ? ' or use ↑ ↓' : ' (or use ↑ ↓)') + '. Tap − to remove.</p>';
+      + '<div class="hq-dash-key" aria-label="Strip colours"><span><i style="background:linear-gradient(90deg,#0A4F86,#0074BA,#3B9BD6)"></i>Your work today</span><span><i style="background:linear-gradient(90deg,#F5B400,#FFD25A,#F59E0B)"></i>People &amp; recognition</span><span><i style="background:linear-gradient(90deg,#0FB9A0,#47D7BC,#5EEAD4)"></i>Team &amp; info</span><span><i style="background:linear-gradient(90deg,#F43F5E,#FB7185,#F97316)"></i>Needs attention</span>' + (role() !== 'field' ? '<span><i style="background:linear-gradient(90deg,#6D28D9,#8B5CF6,#A78BFA)"></i>Managers</span>' : '') + '</div>'
+      + '<p class="hq-dash-hint">' + (window.matchMedia && matchMedia('(pointer: coarse)').matches ? 'Hold \u2807 and drag to move a widget, or use \u2191 \u2193.' : 'Drag a widget to move it (or use \u2191 \u2193).') + ' Tap \u2212 to remove.</p>';
   }
   function setEditing(on){
     editing = !!on; if(!grid) return;
