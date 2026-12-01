@@ -447,3 +447,25 @@ html[data-theme="dark"] .m-topbar.is-scrolled { box-shadow: 0 8px 18px -12px rgb
 .hq-wx-banner{display:flex;align-items:flex-start;gap:10px;margin:0 0 12px;padding:9px 14px;border-radius:var(--m-radius-sm,12px);background:var(--m-warning-light,#FEF5E5);color:var(--m-text);border:1px solid var(--m-warning,#FFAE1F);font-size:14px;line-height:1.4}
 .hq-wx-banner>svg{color:var(--m-on-tint-warning,#9A5B00)}
 .hq-wx-banner .hq-wx-t>span{color:var(--m-text-2)}
+/* pre-trip checklist editor (admins) */
+.ti-head-actions{display:flex;gap:8px;flex-wrap:wrap}
+.ti-ed-card{max-width:620px}
+.ti-ed-list{list-style:none;margin:12px 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.ti-ed-row{display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--m-border);border-radius:12px;background:var(--m-surface)}
+.ti-ed-row.is-must{border-color:color-mix(in srgb,var(--m-warning,#FFAE1F) 60%,transparent);background:color-mix(in srgb,var(--m-warning-light,#FEF5E5) 70%,var(--m-surface))}
+.ti-ed-row .field-input{flex:1 1 auto;min-width:0;min-height:40px}
+.ti-ed-move{display:flex;flex-direction:column}
+.ti-ed-move button{width:28px;height:20px;display:inline-flex;align-items:center;justify-content:center;border-radius:6px;color:var(--m-text-3)}
+.ti-ed-move button svg{transform:rotate(90deg)}
+.ti-ed-move button:hover:not(:disabled){background:var(--m-hover);color:var(--m-text)}
+.ti-ed-move button:disabled{opacity:.3}
+.ti-ed-must{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;font-size:13px;font-weight:500;white-space:nowrap;cursor:pointer}
+.ti-ed-del{flex:0 0 36px;width:36px;height:36px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:var(--m-text-3)}
+.ti-ed-del:hover{background:var(--m-error-light);color:var(--m-on-tint-error,var(--m-error))}
+.ti-ed-add{display:flex;gap:8px}
+.ti-ed-add .field-input{flex:1 1 auto;min-width:0}
+.ti-ed-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ti-ed-actions>span{flex:1}
+.ti-ed-reset{font-size:13px;color:var(--m-text-3);text-decoration:underline;text-underline-offset:3px}
+.ti-ed-empty{padding:12px;color:var(--m-text-3);font-size:14px}
+@media (max-width:600px){.ti-ed-row{flex-wrap:wrap}.ti-ed-row .field-input{flex-basis:calc(100% - 80px)}.ti-ed-must{margin-left:36px}}
