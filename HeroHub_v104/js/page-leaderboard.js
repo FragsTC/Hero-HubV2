@@ -28,7 +28,7 @@
   function hero(ranked, periodLabel){
     var tabs = PERIODS.map(function(t){ return '<button type="button" class="lb-ptab' + (lbPeriod === t[0] ? ' on' : '') + '" aria-pressed="' + (lbPeriod === t[0]) + '" onclick="lbTab(\'' + t[0] + '\')">' + t[1] + '</button>'; }).join('');
     return '<section class="lb-hero" aria-label="Top three ' + esc(periodLabel) + '">'
-      + '<div class="lb-hero-cover"><div class="lb-hero-title"><span>' + ic('trophy', 20) + 'Leaderboard</span><small>' + esc(periodLabel) + '</small></div>'
+      + '<div class="lb-hero-cover"><div class="lb-hero-title"><span>' + ic('trophy', 20) + ({ week: 'This week\u2019s top 3', month: 'This month\u2019s top 3', all: 'All-time top 3' }[lbPeriod] || 'Top 3') + '</span></div>'
       + '<i class="lb-spark s1"></i><i class="lb-spark s2"></i><i class="lb-spark s3"></i><i class="lb-spark s4"></i>'
       + '<div class="lb-podium">' + spot(ranked[1], 2, .15) + spot(ranked[0], 1, .3) + spot(ranked[2], 3, 0) + '</div></div>'
       + '<div class="lb-hero-bar"><div class="lb-ptabs" role="group" aria-label="Period">' + tabs + '</div>'

@@ -1,0 +1,57 @@
+/* ===== Hero HQ polish: consistency across screens (critique fixes) ===== */
+/* One title per page: the sidebar shows where you are, so the breadcrumb chip that repeated the title goes. */
+.m-crumbs { display: none !important; }
+.tool-topbar { gap: 12px; }
+.hq-topbar-action { margin-left: auto; flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 8px 18px; width: auto !important; }
+.hq-topbar-action[hidden] { display: none !important; }
+.ann-top { margin-bottom: 12px; }
+.ann-top-main:has(.ann-sync:not(.is-off)) { display: none; }
+.ann-top:not(:has(.ann-top-main:not([hidden]) .ann-sync.is-off)) { display: none; }
+#timeoff .sync-bar:has(#sync-dot:not(.offline)) { display: none; }
+#pricing .sb-inv-meta { margin-top: 0; }
+
+/* One segmented control shape (Check out/in, Start/End my day, Leaderboard periods) */
+.hq-seg, .fo-mode, .lb-ptabs { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--m-surface-2); box-shadow: inset 0 0 0 1px var(--m-border); }
+.hq-seg [data-mode], .lb-ptab, .fo-mode-btn { min-height: 38px; padding: 6px 18px; border: 0 !important; border-radius: 999px !important; background: transparent !important; color: var(--m-text-2) !important; font-size: 14px; font-weight: 600; }
+.hq-seg [data-mode].is-on, .lb-ptab.on, .fo-mode-btn.is-on { background: var(--m-primary) !important; color: #fff !important; box-shadow: 0 2px 6px rgba(0, 116, 186, .25); }
+.hq-seg [data-mode]:focus-visible, .lb-ptab:focus-visible, .fo-mode-btn:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 2px; }
+.fo-mode { display: flex; }
+.fo-mode .fo-mode-btn { flex: 1; }
+
+/* Section tabs fit on a phone (Tools & Equipment) */
+@media (max-width: 480px) {
+  #asset-tabs { gap: 0; }
+  #asset-tabs .toggle-btn { flex: 1 1 auto; padding: 8px 6px; font-size: 13px; white-space: nowrap; }
+}
+
+/* Buttons: Cancel is always the outlined secondary button, never a red one */
+.sb-dialog-actions .sb-btn-error { background: transparent; color: var(--m-primary-text); border: 1px solid var(--m-primary); }
+.sb-dialog-actions .sb-btn-error:hover { background: var(--m-primary-light); }
+
+/* No labels above headings */
+.fo-myday-kicker, .hq-shout-kicker, .hh-mo-kicker { display: none !important; }
+
+/* No thick coloured side edges: status is shown by chips and the top strip instead */
+.ann-card { border-left: 1px solid var(--m-border) !important; }
+.ann-card.is-urgent { border-color: color-mix(in srgb, var(--m-error) 45%, var(--m-border)) !important; }
+.ann-card.is-important { border-color: color-mix(in srgb, var(--m-warning) 50%, var(--m-border)) !important; }
+.lb-you { border-left: 0 !important; border: 1px solid var(--m-border) !important; }
+#timeoff .req-item { border-left: 1px solid var(--m-border) !important; }
+.tc-notif { border-left-width: 1px !important; }
+
+/* Leaderboard header: the period is the title */
+.lb-hero-title span { font-size: 18px; }
+@media (max-width: 600px) {
+  .tool-topbar .tool-topbar-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .hq-topbar-action[data-short]:not([data-short=""]) { padding: 6px 14px; min-height: 36px; }
+  .hq-topbar-action[data-short]:not([data-short=""]) .hq-act-label { font-size: 0; }
+  .hq-topbar-action[data-short]:not([data-short=""]) .hq-act-label::after { content: attr(data-short); font-size: 14px; }
+  .hq-topbar-action .hq-act-label::after { content: ""; }
+  .lb-ptabs { width: 100%; } .lb-ptab { flex: 1; padding: 6px 8px; white-space: nowrap; font-size: 13px; }
+}
+/* Card titles line up left everywhere (Shout outs was centred) */
+.hq-shout-head, .hq-shout-head > div { text-align: left; }
+/* Admin Edit chip on intro notes sits in its own space instead of over the text */
+.hq-text-intro[data-hq-text]:has(> .hq-text-edit) { padding-right: 76px !important; padding-top: 12px !important; }
+.hq-text-intro > .hq-text-edit { top: 50%; right: 10px; transform: translateY(-50%); }
+.hq-shout-head > div:first-child { align-self: flex-start !important; text-align: left !important; }
