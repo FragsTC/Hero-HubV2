@@ -317,7 +317,7 @@ body.hh-desktop-ui .employee-dashboard { padding: 8px 0 32px; }
 
 /* welcome card */
 .m-welcome { position: relative; overflow: hidden; display: flex; align-items: stretch; justify-content: space-between; gap: 16px; min-height: 180px; padding: 24px; margin-bottom: 24px; border-radius: var(--m-radius); background: var(--m-primary); color: #fff; }
-.m-welcome .ed-kicker { order: 2; font-size: 14px; font-weight: 500; color: #fff; }
+.m-welcome .ed-kicker { display: none; }
 .m-welcome > div:first-child { display: flex; flex-direction: column; align-items: flex-start; }
 .m-welcome > div:first-child .ed-title { order: 1; } .m-welcome > div:first-child .m-welcome-stats { order: 3; }
 .m-welcome .ed-title { font-size: 22px; font-weight: 600; color: #fff; line-height: 2rem; }
