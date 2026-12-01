@@ -1145,20 +1145,6 @@ window.hhTeamToday = function(){
   const working=TEAM_STAFF.filter(x=>!off.has(x.id)&&!off.has(x.name)).length;
   return { ready: total>0, total, working, off: total-working };
 };
-// The same count with names, for the dashboard's Manager overview ring card (widget-ops.js).
-window.hhTeamTodayDetail = function(){
-  const now=new Date();
-  const dk=dateKey(now.getFullYear(), now.getMonth(), now.getDate());
-  const offReq=requestsForDate(dk,['approved']);
-  const off=new Set(offReq.map(r=>r.staff_id||r.employee));
-  const nameOf=r=>{ const s=TEAM_STAFF.find(x=>x.id===r.staff_id); return (s&&s.name)||r.employee||'Someone'; };
-  return {
-    ready: TEAM_STAFF.length>0, total: TEAM_STAFF.length,
-    working: TEAM_STAFF.filter(x=>!off.has(x.id)&&!off.has(x.name)).map(x=>x.name),
-    out: offReq.map(r=>({ name: nameOf(r), sick: isSick(r) })),
-    pending: allRequests.filter(r=>r.status==='pending').length
-  };
-};
 window.hh54RenderManagerCommandCenter = function(){
   const panel=document.getElementById('hh-manager-overview');
   if(!panel) return;

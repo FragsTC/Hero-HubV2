@@ -19,18 +19,15 @@
     mytools:  ['My Tools', 'Tools checked out to you', '.hh-v23-secondary-grid > .hh-v23-panel:nth-of-type(1)', 'sml', 'all'],
     herofeed: ['Hero Feed', 'Company activity', '.hh-v23-secondary-grid > .hh-v23-panel:nth-of-type(2)', 'sml', 'all'],
     quotes:   ['Recent quotes', 'Latest quotes from the pricing calculator', '#hq-quotes-card', 'ml', 'mgr'],
-    trucks:   ['Trucks today', 'Each truck’s crew, status and engine hours', '#hq-trucks-card', 'ml', 'all'],
-    pwhours:  ['Pressure washer hours', 'Latest engine hours and the next service', '#hq-pw-card', 'sml', 'all'],
-    upsellgoal:['Upsells this month', 'Approved upsells toward the monthly goal', '#hq-goal-card', 'sml', 'all'],
     calendar: ['Company calendar', 'Events, weather calls and who’s out this month', '#hq-cal-card', 'ml', 'all'],
     upsellq:  ['Upsells to approve', 'Upsells your team logged that need a yes or no', '#hq-upsell-card', 'sml', 'mgr'],
     certs:    ['Certifications', 'Certifications expiring soon', '#hh-v23-cert-alerts', 'sml', 'admin']
   };
   // Built-in starting layouts: the essentials only. Everything else is one tap away in "+ Add widget".
   var DEFAULTS = {
-    field:   { _v:2, order:['myday','shoutouts','trucks','calendar','mytools','upsellgoal','pwhours','weather','shortcuts','overview','herofeed','summary','action','maint'], hidden:['overview','herofeed','summary','action','maint'], size:{ myday:'m', shoutouts:'m', mytools:'m', weather:'m', calendar:'l' } },
-    manager: { _v:2, order:['myday','shoutouts','trucks','upsellq','upsellgoal','calendar','manager','pwhours','quotes','overview','weather','mytools','shortcuts','summary','action','maint','herofeed'], hidden:['mytools','shortcuts','summary','action','maint','herofeed'], size:{ myday:'m', shoutouts:'m', upsellq:'m', calendar:'l', weather:'l' } },
-    admin:   { _v:2, order:['myday','shoutouts','trucks','upsellq','upsellgoal','calendar','manager','pwhours','quotes','overview','weather','mytools','shortcuts','summary','action','maint','herofeed','certs'], hidden:['mytools','shortcuts','summary','action','maint','herofeed','certs'], size:{ myday:'m', shoutouts:'m', upsellq:'m', calendar:'l', weather:'l' } }
+    field:   { _v:2, order:['myday','shoutouts','calendar','mytools','weather','shortcuts','overview','herofeed','summary','action','maint'], hidden:['overview','herofeed','summary','action','maint'], size:{ myday:'m', shoutouts:'m', mytools:'m', weather:'m', calendar:'l' } },
+    manager: { _v:2, order:['myday','shoutouts','upsellq','calendar','manager','quotes','overview','weather','mytools','shortcuts','summary','action','maint','herofeed'], hidden:['mytools','shortcuts','summary','action','maint','herofeed'], size:{ myday:'m', shoutouts:'m', upsellq:'m', calendar:'l', weather:'l' } },
+    admin:   { _v:2, order:['myday','shoutouts','upsellq','calendar','manager','quotes','overview','weather','mytools','shortcuts','summary','action','maint','herofeed','certs'], hidden:['mytools','shortcuts','summary','action','maint','herofeed','certs'], size:{ myday:'m', shoutouts:'m', upsellq:'m', calendar:'l', weather:'l' } }
   };
   var grid = null, layout = null, editing = false, saveT = 0, roleDefaults = {};
   function $(s, r){ return (r || document).querySelector(s); }
