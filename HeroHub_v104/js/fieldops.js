@@ -163,7 +163,10 @@
       opts.map(function(o){ return '<option value="' + esc(o.v) + '"' + (o.v === (FO.person.staff_id || '') ? ' selected' : '') + '>' + esc(o.n) + '</option>'; }).join('') + '</select></div>';
   }
   function truckGrid(){
-    var list = trucks(), cur = FO.truck;
+    var list = trucks();
+    // Trucks go home with their drivers: start with the truck this person used last.
+    if(!FO.truck && FO.mode === 'start' && window.hhMyTruck){ var mt = window.hhMyTruck(FO.person && FO.person.staff_id, FO.person && FO.person.employee).truck; if(mt){ var hit = list.filter(function(t){ return t.toLowerCase() === mt.toLowerCase(); })[0]; if(hit) FO.truck = hit; else { FO.truck = '__other'; FO.otherTruck = mt; } } }
+    var cur = FO.truck;
     var html = '<div class="fo-truck-grid" role="radiogroup" aria-label="Truck">' + list.map(function(t){
       var st = truckState(t), on = cur === t, tags = '';
       if(st.oos) tags += '<span class="sa-chip is-error">Out of service</span>';

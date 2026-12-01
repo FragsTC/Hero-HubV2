@@ -278,6 +278,8 @@ function renderCalendar(gridId, labelId, selectable, managerView) {
     }
 
     if (selectedDates.has(dk)) cell.classList.add("selected");
+    if (dk === lastToggled) cell.classList.add("pop");
+    if (new Date(calYear,calMonth,d).getDay() % 6 === 0) cell.classList.add("weekend");
 
     const num=document.createElement("span"); num.textContent=d;
     cell.insertBefore(num,cell.firstChild);
@@ -289,6 +291,10 @@ function renderBothCalendars() {
   renderCalendar("cal-grid","cal-month-label",true,false);
   if (document.getElementById("cal-grid-mgr"))
     renderCalendar("cal-grid-mgr","cal-month-label-mgr",false,true);
+  if (calSlide) {
+    ["cal-grid","cal-grid-mgr"].forEach(id => { const g=document.getElementById(id); if(!g) return; g.classList.remove("slide-l","slide-r"); void g.offsetWidth; g.classList.add(calSlide>0?"slide-l":"slide-r"); });
+    calSlide = 0;
+  }
 }
 
 window.clearSelection = function() {
@@ -298,7 +304,9 @@ window.clearSelection = function() {
   checkSubmitEnabled();
 };
 
+let calSlide = 0, lastToggled = "";
 window.changeMonth = function(dir) {
+  calSlide = dir;
   calMonth += dir;
   if (calMonth>11){calMonth=0;calYear++;}
   if (calMonth<0) {calMonth=11;calYear--;}
@@ -317,7 +325,9 @@ function toggleDate(dk) {
   } else {
     selectedDates.add(dk);
   }
+  lastToggled = dk;
   renderBothCalendars();
+  lastToggled = "";
   renderChips();
   checkSubmitEnabled();
 }
@@ -345,7 +355,7 @@ function renderChips() {
   }
 
   if (emptyEl) emptyEl.style.display = "none";
-  if (countEl) countEl.textContent = `(${sorted.length} day${sorted.length>1?"s":""} selected)`;
+  if (countEl) countEl.textContent = `${sorted.length} day${sorted.length>1?"s":""} · ${sorted.length*8} hrs`;
   if (clearBtn) clearBtn.style.display = "";
 
   sorted.forEach(dk => {
@@ -436,7 +446,7 @@ function renderMyRequests() {
   el.innerHTML="";
   reqs.forEach(r => {
     const dates = requestDates(r);
-    const item=document.createElement("div"); item.className="req-item";
+    const item=document.createElement("div"); item.className="req-item is-"+r.status;
     const chips = dates.map(dk=>`<span class="req-date-chip">${fmtDate(dk)}</span>`).join("");
     item.innerHTML=`
       <div class="req-item-left">
@@ -477,7 +487,7 @@ function renderManagerList() {
   el.innerHTML="";
   reqs.forEach(r=>{
     const dates = requestDates(r);
-    const item=document.createElement("div"); item.className="req-item";
+    const item=document.createElement("div"); item.className="req-item is-"+r.status;
     const chips = dates.map(dk=>`<span class="req-date-chip">${fmtDate(dk)}</span>`).join("");
     const actions=r.status==="pending"
       ?`<div class="req-actions">
@@ -599,13 +609,27 @@ function renderPtoBalances() {
     } else {
       const b = getPtoBalance(currentStaffId);
       employeeCard.style.display = "";
+      const pct = b.annual ? Math.max(0, Math.min(100, b.available / b.annual * 100)) : 0;
+      const usedPct = b.annual ? Math.min(100, b.used / b.annual * 100) : 0, pendPct = b.annual ? Math.min(100 - usedPct, b.pending / b.annual * 100) : 0;
+      const C = 2 * Math.PI * 52;
       employeeCard.innerHTML = `
-        <div class="pto-balance-title">${escapeHtml(currentEmployee)} PTO Balance</div>
-        <div class="pto-balance-grid">
-          <div><strong>${b.annual}</strong><span>Annual hrs</span></div>
-          <div><strong>${b.used}</strong><span>Used</span></div>
-          <div><strong>${b.pending}</strong><span>Pending</span></div>
-          <div><strong>${b.available}</strong><span>Available</span></div>
+        <div class="pto-hero">
+          <div class="pto-ring" style="--p:${pct}">
+            <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="pto-ring-bg"/><circle cx="60" cy="60" r="52" class="pto-ring-fg" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - pct / 100)}" style="--c:${C}"/></svg>
+            <div class="pto-ring-num"><strong>${b.available}</strong><span>hrs left</span></div>
+          </div>
+          <div class="pto-hero-main">
+            <div class="pto-balance-title">${escapeHtml(currentEmployee)}’s time off</div>
+            <p class="pto-hero-sub">About <b>${Math.floor(b.available / 8)}</b> day${Math.floor(b.available / 8) === 1 ? "" : "s"} available this year</p>
+            <div class="pto-stack" role="img" aria-label="${b.used} used, ${b.pending} pending, ${b.available} available of ${b.annual} hours">
+              <i class="is-used" style="width:${usedPct}%"></i><i class="is-pending" style="width:${pendPct}%"></i>
+            </div>
+            <div class="pto-balance-grid">
+              <div><span class="pto-key"></span><strong>${b.annual}</strong><span>Per year</span></div>
+              <div><span class="pto-key is-used"></span><strong>${b.used}</strong><span>Used</span></div>
+              <div><span class="pto-key is-pending"></span><strong>${b.pending}</strong><span>Pending</span></div>
+            </div>
+          </div>
         </div>`;
     }
   }

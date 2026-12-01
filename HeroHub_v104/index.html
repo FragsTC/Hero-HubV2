@@ -5,7 +5,7 @@
 /* Signed in already? Keep the sign-in page hidden until the saved session is checked, so it doesn't flash on every reload. */
 (function(){try{if(localStorage.getItem('hero-hub-auth')){var d=document.documentElement;d.classList.add('hh-boot');setTimeout(function(){d.classList.remove('hh-boot');},6000);}}catch(e){}})();
 </script>
-  <!-- HERO HUB BUILD VERSION: 8.11.1-materialm -->
+  <!-- HERO HUB BUILD VERSION: 8.13.0-materialm -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>Hero HQ — Window Hero</title>
@@ -44,15 +44,20 @@
 <link rel="apple-touch-startup-image" href="/assets/splash-2048x2732.png" media="(device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2)">
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-<script src="js/config.js?v=8.11.1-materialm" ></script>
-<script src="js/hub-db.js?v=8.11.1-materialm" ></script>
-<script src="js/icons.js?v=8.11.1-materialm"></script>
+<script src="js/config.js?v=8.13.0-materialm" ></script>
+<script src="js/hub-db.js?v=8.13.0-materialm" ></script>
+<script src="js/icons.js?v=8.13.0-materialm"></script>
 <!-- Updated preload script version for theme consistency -->
-<script src="js/preload.js?v=8.11.1-materialm" defer></script>
+<script src="js/preload.js?v=8.13.0-materialm" defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="css/materialm.css?v=8.11.1-materialm">
+<link rel="stylesheet" href="css/materialm.css?v=8.13.0-materialm">
+<link rel="stylesheet" href="css/page-leaderboard.css?v=8.13.0-materialm">
+<link rel="stylesheet" href="css/page-announcements.css?v=8.13.0-materialm">
+<link rel="stylesheet" href="css/page-timeoff.css?v=8.13.0-materialm">
+<link rel="stylesheet" href="css/page-truck.css?v=8.13.0-materialm">
+<link rel="stylesheet" href="css/page-quote.css?v=8.13.0-materialm">
 </head>
 <body>
 <script>
@@ -152,7 +157,7 @@ document.addEventListener("DOMContentLoaded",function(){
 <div id="employee-dashboard" class="employee-dashboard">
     <div class="ed-head m-welcome">
       <div>
-        <div class="ed-kicker">Hero HQ</div>
+        <div class="ed-kicker" data-hq-text="dash.subtitle" data-hq-inline="1">Hero HQ</div>
         <div class="ed-title" id="ed-greeting">Good morning</div>
         <div class="m-welcome-stats"><div><strong id="m-wel-1">—</strong><span>Working today</span></div><div><strong id="m-wel-2">—</strong><span>Tools out</span></div></div>
       </div>
@@ -189,11 +194,11 @@ document.addEventListener("DOMContentLoaded",function(){
     </section>
 
     <div class="hh-v18-quick-actions hh75-action-cards" aria-label="Dashboard quick actions">
-      <button class="hh75-action-card" onclick="hubSwitchTab('chat');setTimeout(function(){goTo('teamchat')},120)"><em aria-hidden="true">💬</em><span>Chat</span><b>Team Chat</b><small>Open team messages</small></button>
+      <button class="hh75-action-card" onclick="hubSwitchTab('chat');setTimeout(function(){goTo('teamchat')},120)"><em aria-hidden="true">💬</em><span>Chat</span><b>Chat</b><small>Open team messages</small></button>
       <button class="hh75-action-card" onclick="hubSwitchTab('operations');setTimeout(function(){goTo('timeoff')},120)"><em aria-hidden="true">📅</em><span>PTO</span><b>Time Off</b><small>Request or review PTO</small></button>
-      <button class="hh75-action-card" onclick="hubSwitchTab('operations');setTimeout(function(){goTo('assets')},120)"><em aria-hidden="true">🧰</em><span>Tools</span><b>Assets</b><small>View assigned tools</small></button>
-      <button class="hh75-action-card" onclick="hubSwitchTab('tools');setTimeout(function(){goTo('pwlog')},120)"><em aria-hidden="true">⏱</em><span>Hours</span><b>PW Log</b><small>Log pressure washing</small></button>
-      <button class="hh75-action-card" onclick="hubSwitchTab('tools');setTimeout(function(){goTo('pricing')},120)"><em aria-hidden="true">🧮</em><span>Quote</span><b>Pricing</b><small>Estimate service work</small></button>
+      <button class="hh75-action-card" onclick="hubSwitchTab('operations');setTimeout(function(){goTo('assets')},120)"><em aria-hidden="true">🧰</em><span>Tools</span><b>Tools &amp; Equipment</b><small>Check out, check in, your tools</small></button>
+      <button class="hh75-action-card" onclick="hubSwitchTab('tools');setTimeout(function(){goTo('pwlog')},120)"><em aria-hidden="true">⏱</em><span>Hours</span><b>Pressure Washer Hours</b><small>Log engine hours</small></button>
+      <button class="hh75-action-card" onclick="hubSwitchTab('tools');setTimeout(function(){goTo('pricing')},120)"><em aria-hidden="true">🧮</em><span>Quote</span><b>Residential Quote</b><small>Price a home job</small></button>
     </div>
 
 
@@ -317,6 +322,15 @@ document.addEventListener("DOMContentLoaded",function(){
       <p class="ow-source" id="hh-v36-forecast-source">Source: Open-Meteo live forecast. Uses device location when allowed; defaults to Durham, NC. Tap any metric to see how Hero HQ calculated it.</p>
     </section>
 
+    <section id="hq-shoutouts" class="hq-shout-card" aria-labelledby="hq-shout-h">
+      <div class="hq-shout-head">
+        <div><span class="hq-shout-kicker">Recognition</span><h3 id="hq-shout-h">Shout outs</h3></div>
+        <button type="button" class="btn-primary hq-shout-new" onclick="hhShoutOpen()"><span class="m-ui-icon" data-icon="star" data-size="18"></span><span>Send a shout out</span></button>
+      </div>
+      <div data-hq-text="heroclub.rec-intro" class="hq-shout-intro"><p>Call out a teammate who helped out, led a crew, worked safely or looked after a customer.</p></div>
+      <div id="hh-rec-list" class="sb-hc-posts hq-shout-list"></div>
+      <button type="button" class="hq-shout-more" onclick="this.previousElementSibling.classList.toggle('is-all');this.textContent=this.previousElementSibling.classList.contains('is-all')?'Show fewer':'Show more'">Show more</button>
+    </section>
     <div class="hh-v23-dashboard-grid hh-v23-secondary-grid">
       <section class="hh-v23-panel">
         <div class="hh-v23-panel-head">
@@ -329,9 +343,8 @@ document.addEventListener("DOMContentLoaded",function(){
       <section class="hh-v23-panel">
         <div class="hh-v23-panel-head">
           <div><span>Hero Feed</span><strong>Company Activity</strong></div>
-          <div class="hq-feed-actions"><button type="button" class="hq-feed-shout" onclick="hhShoutOpen()"><span class="m-ui-icon" data-icon="star" data-size="16"></span><span>Send a shout out</span></button><button onclick="hubSwitchTab('tools');setTimeout(function(){goTo('heroclub')},120)">Hero Club</button></div>
+          <div class="hq-feed-actions"><button onclick="hubSwitchTab('operations');setTimeout(function(){goTo('leaderboard')},120)">Leaderboard</button></div>
         </div>
-        <div id="hh-hero-shouts" class="hh-v23-feed-list hq-hero-shouts"></div>
         <div id="hh-v23-hero-feed" class="hh-v23-feed-list">No recent activity yet</div>
       </section>
     </div>
@@ -561,8 +574,8 @@ document.addEventListener("DOMContentLoaded",function(){
   </div>
   <div class="tool-body" id="pricing-body">
     <div class="sb-inv">
-      <h5 class="sb-inv-title">Residential Estimate Details</h5>
-      <p class="sb-inv-meta">Enter a quantity for each service; the estimate updates as you type.</p>
+      <h5 class="sb-inv-title">New residential quote</h5>
+      <p class="sb-inv-meta">Tap + on each service. The total updates as you go.</p>
       <div class="sb-inv-form sb-cols-4">
         <div class="field-row">
           <label class="field-label" for="p-name">Customer Name</label>
@@ -582,41 +595,38 @@ document.addEventListener("DOMContentLoaded",function(){
         </div>
       </div>
 
-      <div class="sb-inv-table-wrap">
-        <table class="m-table sb-inv-table" id="p-items">
-          <thead><tr><th>Item Name</th><th>Unit Price</th><th>Units</th><th class="sb-amt">Total Cost</th></tr></thead>
-          <tbody>
-            <tr class="sb-group"><td colspan="4">Window Cleaning</td></tr>
-            <tr><td class="service-name">Interior &amp; Exterior</td><td class="service-price">$15/win</td><td><input type="number" class="qty-input" id="p-intex" min="0" value="0" data-rate="15" aria-label="Interior and exterior windows" oninput="pCalc()"></td><td class="sb-amt" data-line="p-intex">$0.00</td></tr>
-            <tr><td class="service-name">Exterior Only</td><td class="service-price">$9/win</td><td><input type="number" class="qty-input" id="p-ext" min="0" value="0" data-rate="9" aria-label="Exterior only windows" oninput="pCalc()"></td><td class="sb-amt" data-line="p-ext">$0.00</td></tr>
-            <tr><td class="service-name">Skylight</td><td class="service-price">$15 ea</td><td><input type="number" class="qty-input" id="p-sky" min="0" value="0" data-rate="15" aria-label="Skylights" oninput="pCalc()"></td><td class="sb-amt" data-line="p-sky">$0.00</td></tr>
-            <tr><td class="service-name">Storm Window</td><td class="service-price">$85 ea</td><td><input type="number" class="qty-input" id="p-storm" min="0" value="0" data-rate="85" aria-label="Storm windows" oninput="pCalc()"></td><td class="sb-amt" data-line="p-storm">$0.00</td></tr>
-            <tr><td class="service-name">Gridded Windows</td><td class="service-price">$1.75/grid</td><td><input type="number" class="qty-input" id="p-grid" min="0" value="0" data-rate="1.75" aria-label="Grids" oninput="pCalc()"></td><td class="sb-amt" data-line="p-grid">$0.00</td></tr>
-            <tr><td class="service-name">Screen Detailing</td><td class="service-price">$8/screen</td><td><input type="number" class="qty-input" id="p-screen" min="0" value="0" data-rate="8" aria-label="Screens" oninput="pCalc()"></td><td class="sb-amt" data-line="p-screen">$0.00</td></tr>
-            <tr><td class="service-name">Sill Detailing</td><td class="service-price">$8/sill</td><td><input type="number" class="qty-input" id="p-sill" min="0" value="0" data-rate="8" aria-label="Sills" oninput="pCalc()"></td><td class="sb-amt" data-line="p-sill">$0.00</td></tr>
-            <tr><td class="service-name">Solar Panels</td><td class="service-price">$15/panel</td><td><input type="number" class="qty-input" id="p-solar" min="0" value="0" data-rate="15" aria-label="Solar panels" oninput="pCalc()"></td><td class="sb-amt" data-line="p-solar">$0.00</td></tr>
-            <tr><td class="service-name">Screened Porch</td><td class="service-price">$75 flat</td><td><input type="number" class="qty-input" id="p-porch" min="0" value="0" data-rate="75" aria-label="Screened porches" oninput="pCalc()"></td><td class="sb-amt" data-line="p-porch">$0.00</td></tr>
-            <tr class="sb-group"><td colspan="4">Gutter Services</td></tr>
-            <tr><td class="service-name">Gutter Cleaning</td><td class="service-price">$0.07/sqft</td><td><input type="number" class="qty-input" id="p-gutter" min="0" value="0" placeholder="sqft" data-rate="0.07" aria-label="Gutter cleaning square feet" oninput="pCalc()"></td><td class="sb-amt" data-line="p-gutter">$0.00</td></tr>
-            <tr><td class="service-name">Guard Brush-Off</td><td class="service-price">$0.045/sqft</td><td><input type="number" class="qty-input" id="p-guard" min="0" value="0" placeholder="sqft" data-rate="0.045" aria-label="Guard brush-off square feet" oninput="pCalc()"></td><td class="sb-amt" data-line="p-guard">$0.00</td></tr>
-            <tr class="sb-group"><td colspan="4">Exterior Cleaning</td></tr>
-            <tr><td class="service-name">House Washing</td><td class="service-price">$0.15/sqft</td><td><input type="number" class="qty-input" id="p-hw" min="0" value="0" placeholder="sqft" data-rate="0.15" aria-label="House washing square feet" oninput="pCalc()"></td><td class="sb-amt" data-line="p-hw">$0.00</td></tr>
-            <tr><td class="service-name">Pressure Washing</td><td class="service-price">$0.19/sqft</td><td><input type="number" class="qty-input" id="p-pw" min="0" value="0" placeholder="sqft" data-rate="0.19" aria-label="Pressure washing square feet" oninput="pCalc()"></td><td class="sb-amt" data-line="p-pw">$0.00</td></tr>
-            <tr><td class="service-name">Roof Washing</td><td class="service-price">$0.50/sqft</td><td><input type="number" class="qty-input" id="p-roof" min="0" value="0" placeholder="sqft" data-rate="0.50" aria-label="Roof washing square feet" oninput="pCalc()"></td><td class="sb-amt" data-line="p-roof">$0.00</td></tr>
-          </tbody>
-        </table>
-      </div>
-
-      <div class="sb-inv-summary">
-        <div class="sb-inv-sum-col">
-          <div class="sb-sum-row"><span>Line Items:</span><b id="p-lines">0</b></div>
-          <div class="sb-sum-row"><span>Sub Total:</span><b id="p-subtotal">$0.00</b></div>
-          <div class="sb-sum-row is-total"><span>Estimate Total:</span><b id="p-total">$0</b></div>
+      <div class="rq-layout">
+        <div class="rq-services">
+          <section class="rq-group"><h6><span class="rq-g-ic" aria-hidden="true">🪟</span>Window Cleaning</h6><div class="rq-grid">
+            <div class="rq-item" data-for="p-intex"><div class="rq-item-top"><strong>Interior &amp; Exterior</strong><span class="rq-rate">$15/win</span></div><div class="rq-step"><button type="button" class="rq-btn" aria-label="Less Interior &amp; Exterior" onclick="rqStep('p-intex',-1)">−</button><input type="number" inputmode="decimal" class="qty-input rq-qty" id="p-intex" min="0" value="0" data-rate="15" aria-label="Interior and exterior windows" oninput="pCalc()"><button type="button" class="rq-btn" aria-label="More Interior &amp; Exterior" onclick="rqStep('p-intex',1)">+</button></div><div class="rq-line" data-line="p-intex">$0.00</div></div>
+            <div class="rq-item" data-for="p-ext"><div class="rq-item-top"><strong>Exterior Only</strong><span class="rq-rate">$9/win</span></div><div class="rq-step"><button type="button" class="rq-btn" aria-label="Less Exterior Only" onclick="rqStep('p-ext',-1)">−</button><input type="number" inputmode="decimal" class="qty-input rq-qty" id="p-ext" min="0" value="0" data-rate="9" aria-label="Exterior only windows" oninput="pCalc()"><button type="button" class="rq-btn" aria-label="More Exterior Only" onclick="rqStep('p-ext',1)">+</button></div><div class="rq-line" data-line="p-ext">$0.00</div></div>
+            <div class="rq-item" data-for="p-sky"><div class="rq-item-top"><strong>Skylight</strong><span class="rq-rate">$15 ea</span></div><div class="rq-step"><button type="button" class="rq-btn" aria-label="Less Skylight" onclick="rqStep('p-sky',-1)">−</button><input type="number" inputmode="decimal" class="qty-input rq-qty" id="p-sky" min="0" value="0" data-rate="15" aria-label="Skylights" oninput="pCalc()"><button type="button" class="rq-btn" aria-label="More Skylight" onclick="rqStep('p-sky',1)">+</button></div><div class="rq-line" data-line="p-sky">$0.00</div></div>
+            <div class="rq-item" data-for="p-storm"><div class="rq-item-top"><strong>Storm Window</strong><span class="rq-rate">$85 ea</span></div><div class="rq-step"><button type="button" class="rq-btn" aria-label="Less Storm Window" onclick="rqStep('p-storm',-1)">−</button><input type="number" inputmode="decimal" class="qty-input rq-qty" id="p-storm" min="0" value="0" data-rate="85" aria-label="Storm windows" oninput="pCalc()"><button type="button" class="rq-btn" aria-label="More Storm Window" onclick="rqStep('p-storm',1)">+</button></div><div class="rq-line" data-line="p-storm">$0.00</div></div>
+            <div class="rq-item" data-for="p-grid"><div class="rq-item-top"><strong>Gridded Windows</strong><span class="rq-rate">$1.75/grid</span></div><div class="rq-step"><button type="button" class="rq-btn" aria-label="Less Gridded Windows" onclick="rqStep('p-grid',-1)">−</button><input type="number" inputmode="decimal" class="qty-input rq-qty" id="p-grid" min="0" value="0" data-rate="1.75" aria-label="Grids" oninput="pCalc()"><button type="button" class="rq-btn" aria-label="More Gridded Windows" onclick="rqStep('p-grid',1)">+</button></div><div class="rq-line" data-line="p-grid">$0.00</div></div>
+            <div class="rq-item" data-for="p-screen"><div class="rq-item-top"><strong>Screen Detailing</strong><span class="rq-rate">$8/screen</span></div><div class="rq-step"><button type="button" class="rq-btn" aria-label="Less Screen Detailing" onclick="rqStep('p-screen',-1)">−</button><input type="number" inputmode="decimal" class="qty-input rq-qty" id="p-screen" min="0" value="0" data-rate="8" aria-label="Screens" oninput="pCalc()"><button type="button" class="rq-btn" aria-label="More Screen Detailing" onclick="rqStep('p-screen',1)">+</button></div><div class="rq-line" data-line="p-screen">$0.00</div></div>
+            <div class="rq-item" data-for="p-sill"><div class="rq-item-top"><strong>Sill Detailing</strong><span class="rq-rate">$8/sill</span></div><div class="rq-step"><button type="button" class="rq-btn" aria-label="Less Sill Detailing" onclick="rqStep('p-sill',-1)">−</button><input type="number" inputmode="decimal" class="qty-input rq-qty" id="p-sill" min="0" value="0" data-rate="8" aria-label="Sills" oninput="pCalc()"><button type="button" class="rq-btn" aria-label="More Sill Detailing" onclick="rqStep('p-sill',1)">+</button></div><div class="rq-line" data-line="p-sill">$0.00</div></div>
+            <div class="rq-item" data-for="p-solar"><div class="rq-item-top"><strong>Solar Panels</strong><span class="rq-rate">$15/panel</span></div><div class="rq-step"><button type="button" class="rq-btn" aria-label="Less Solar Panels" onclick="rqStep('p-solar',-1)">−</button><input type="number" inputmode="decimal" class="qty-input rq-qty" id="p-solar" min="0" value="0" data-rate="15" aria-label="Solar panels" oninput="pCalc()"><button type="button" class="rq-btn" aria-label="More Solar Panels" onclick="rqStep('p-solar',1)">+</button></div><div class="rq-line" data-line="p-solar">$0.00</div></div>
+            <div class="rq-item" data-for="p-porch"><div class="rq-item-top"><strong>Screened Porch</strong><span class="rq-rate">$75 flat</span></div><div class="rq-step"><button type="button" class="rq-btn" aria-label="Less Screened Porch" onclick="rqStep('p-porch',-1)">−</button><input type="number" inputmode="decimal" class="qty-input rq-qty" id="p-porch" min="0" value="0" data-rate="75" aria-label="Screened porches" oninput="pCalc()"><button type="button" class="rq-btn" aria-label="More Screened Porch" onclick="rqStep('p-porch',1)">+</button></div><div class="rq-line" data-line="p-porch">$0.00</div></div>
+          </div></section>
+          <section class="rq-group"><h6><span class="rq-g-ic" aria-hidden="true">🏠</span>Gutter Services</h6><div class="rq-grid">
+            <div class="rq-item" data-for="p-gutter"><div class="rq-item-top"><strong>Gutter Cleaning</strong><span class="rq-rate">$0.07/sqft</span></div><div class="rq-step"><button type="button" class="rq-btn" aria-label="Less Gutter Cleaning" onclick="rqStep('p-gutter',-100)">−</button><input type="number" inputmode="decimal" class="qty-input rq-qty" id="p-gutter" min="0" value="0" placeholder="sqft" data-rate="0.07" aria-label="Gutter cleaning square feet" oninput="pCalc()"><button type="button" class="rq-btn" aria-label="More Gutter Cleaning" onclick="rqStep('p-gutter',100)">+</button></div><div class="rq-line" data-line="p-gutter">$0.00</div></div>
+            <div class="rq-item" data-for="p-guard"><div class="rq-item-top"><strong>Guard Brush-Off</strong><span class="rq-rate">$0.045/sqft</span></div><div class="rq-step"><button type="button" class="rq-btn" aria-label="Less Guard Brush-Off" onclick="rqStep('p-guard',-100)">−</button><input type="number" inputmode="decimal" class="qty-input rq-qty" id="p-guard" min="0" value="0" placeholder="sqft" data-rate="0.045" aria-label="Guard brush-off square feet" oninput="pCalc()"><button type="button" class="rq-btn" aria-label="More Guard Brush-Off" onclick="rqStep('p-guard',100)">+</button></div><div class="rq-line" data-line="p-guard">$0.00</div></div>
+          </div></section>
+          <section class="rq-group"><h6><span class="rq-g-ic" aria-hidden="true">💦</span>Exterior Cleaning</h6><div class="rq-grid">
+            <div class="rq-item" data-for="p-hw"><div class="rq-item-top"><strong>House Washing</strong><span class="rq-rate">$0.15/sqft</span></div><div class="rq-step"><button type="button" class="rq-btn" aria-label="Less House Washing" onclick="rqStep('p-hw',-100)">−</button><input type="number" inputmode="decimal" class="qty-input rq-qty" id="p-hw" min="0" value="0" placeholder="sqft" data-rate="0.15" aria-label="House washing square feet" oninput="pCalc()"><button type="button" class="rq-btn" aria-label="More House Washing" onclick="rqStep('p-hw',100)">+</button></div><div class="rq-line" data-line="p-hw">$0.00</div></div>
+            <div class="rq-item" data-for="p-pw"><div class="rq-item-top"><strong>Pressure Washing</strong><span class="rq-rate">$0.19/sqft</span></div><div class="rq-step"><button type="button" class="rq-btn" aria-label="Less Pressure Washing" onclick="rqStep('p-pw',-100)">−</button><input type="number" inputmode="decimal" class="qty-input rq-qty" id="p-pw" min="0" value="0" placeholder="sqft" data-rate="0.19" aria-label="Pressure washing square feet" oninput="pCalc()"><button type="button" class="rq-btn" aria-label="More Pressure Washing" onclick="rqStep('p-pw',100)">+</button></div><div class="rq-line" data-line="p-pw">$0.00</div></div>
+            <div class="rq-item" data-for="p-roof"><div class="rq-item-top"><strong>Roof Washing</strong><span class="rq-rate">$0.50/sqft</span></div><div class="rq-step"><button type="button" class="rq-btn" aria-label="Less Roof Washing" onclick="rqStep('p-roof',-100)">−</button><input type="number" inputmode="decimal" class="qty-input rq-qty" id="p-roof" min="0" value="0" placeholder="sqft" data-rate="0.50" aria-label="Roof washing square feet" oninput="pCalc()"><button type="button" class="rq-btn" aria-label="More Roof Washing" onclick="rqStep('p-roof',100)">+</button></div><div class="rq-line" data-line="p-roof">$0.00</div></div>
+          </div></section>
         </div>
-      </div>
-      <div class="sb-inv-actions">
-        <button class="btn-primary" onclick="window.print()">Print Estimate</button>
-        <button class="sb-btn-error" onclick="pReset();sbPricingLines()">Reset</button>
+        <aside class="rq-summary" aria-live="polite">
+          <div class="rq-sum-card">
+            <span class="rq-sum-label">Estimate total</span>
+            <b id="p-total" class="rq-total">$0</b>
+            <div class="rq-sum-meta"><span><b id="p-lines">0</b> services</span><span>Subtotal <b id="p-subtotal">$0.00</b></span></div>
+            <ul class="rq-picked" id="rq-picked"><li class="rq-picked-empty">Add services to build the quote.</li></ul>
+            <div class="rq-sum-actions"><button class="btn-primary" onclick="window.print()">Print estimate</button><button class="btn-secondary" onclick="pReset();sbPricingLines();rqRefresh()">Start over</button></div>
+          </div>
+        </aside>
       </div>
     </div>
   </div>
@@ -639,20 +649,18 @@ document.addEventListener("DOMContentLoaded",function(){
       <div class="sb-hc-stats">
         <div><span class="sb-hc-stat-ic m-ui-icon" data-icon="medal" data-size="20"></span><b>3</b><span>Plan tiers</span></div>
         <div><span class="sb-hc-stat-ic m-ui-icon" data-icon="check-circle" data-size="20"></span><b>Up to 22%</b><span>Plan savings</span></div>
-        <div><span class="sb-hc-stat-ic m-ui-icon" data-icon="star" data-size="20"></span><b id="hc-shout-count">—</b><span>Shout outs</span></div>
       </div>
       <div class="sb-hc-id">
         <div class="sb-hc-avatar"><span class="m-ui-icon" data-icon="trophy" data-size="44"></span></div>
         <h5>Hero Club</h5>
-        <span>Membership plans and team recognition</span>
+        <span>Membership plans</span>
       </div>
       <div class="sb-hc-actions">
-        <button class="btn-primary" onclick="sbHcTab('rec')">Send a Shout Out</button>
+        
       </div>
     </div>
     <div class="sb-hc-tabs" role="tablist" aria-label="Hero Club">
       <button class="sb-hc-tab on" id="hc-tab-plans-btn" role="tab" aria-selected="true" onclick="sbHcTab('plans')"><span class="m-ui-icon" data-icon="calculator" data-size="18"></span>Sales Tool</button>
-      <button class="sb-hc-tab" id="hc-tab-rec-btn" role="tab" aria-selected="false" onclick="sbHcTab('rec')"><span class="m-ui-icon" data-icon="users" data-size="18"></span>Recognition</button>
     </div>
   </div>
 <div class="main" id="hc-tab-plans">
@@ -813,27 +821,6 @@ document.addEventListener("DOMContentLoaded",function(){
 </div>
 
   <!-- Recognition, after the profile's Introduction card (left) and AddPost + post listing (right) -->
-  <div id="hc-tab-rec" class="sb-hc-rec" style="display:none">
-    <div class="sb-hc-intro">
-      <h4>Hero Recognition</h4>
-      <p>Call out a teammate who helped out, led a crew, worked safely or looked after a customer. Shout outs show here and on the dashboard.</p>
-      <div class="sb-hc-intro-row"><span class="m-ui-icon" data-icon="users" data-size="20"></span><span>Anyone on the team can post</span></div>
-      <div class="sb-hc-intro-row"><span class="m-ui-icon" data-icon="star" data-size="20"></span><span>Newest eight shout outs are listed</span></div>
-      <div class="sb-hc-intro-row"><span class="m-ui-icon" data-icon="refresh" data-size="20"></span><button class="sb-link" onclick="hhV18LoadRecognition(true)">Refresh the feed</button></div>
-    </div>
-    <div class="sb-hc-feed">
-      <div class="sb-hc-compose">
-        <div class="row2">
-          <div class="field-row"><label class="field-label" for="hh-rec-to">Teammate</label><input class="field-input" id="hh-rec-to" type="text" placeholder="Recognize teammate"></div>
-          <div class="field-row"><label class="field-label" for="hh-rec-reason">What did they do?</label><input class="field-input" id="hh-rec-reason" type="text" placeholder="What did they do?"></div>
-        </div>
-        <div class="sb-hc-compose-actions">
-          <span class="sb-hc-compose-hint"><span class="sb-hc-dot m-ui-icon" data-icon="star" data-size="16"></span>Shout out</span>
-          <button class="btn-primary" onclick="hhV18SaveRecognition()">Send Shout Out</button>
-        </div>
-      </div>
-      <div id="hh-rec-list" class="sb-hc-posts"></div>
-    </div>
   </div>
   </div>
 </div>
@@ -916,7 +903,7 @@ document.addEventListener("DOMContentLoaded",function(){
         </div>
         <div class="form-section sa-card sa-rule asset-rule-callout">
           <strong>Check-out rule</strong>
-          <p>Every tool or piece of equipment must be checked out before it leaves the shop, truck, or storage area. Add a photo when condition matters.</p>
+          <div data-hq-text="assets.checkout-note"><p>Every tool or piece of equipment must be checked out before it leaves the shop, truck, or storage area. Add a photo when condition matters.</p></div>
         </div>
         <button class="btn-primary sa-submit" onclick="assetCheckOut()">Log Check-Out</button>
       </aside>
@@ -971,7 +958,7 @@ document.addEventListener("DOMContentLoaded",function(){
         </div>
         <div class="form-section sa-card sa-rule asset-rule-callout">
           <strong>Check-in rule</strong>
-          <p>End-of-day check-in is required. Damaged, missing, or poor-condition items need a note and photo.</p>
+          <div data-hq-text="assets.checkin-note"><p>End-of-day check-in is required. Damaged, missing, or poor-condition items need a note and photo.</p></div>
         </div>
         <button class="btn-primary sa-submit" onclick="assetCheckIn()">Log Check-In</button>
       </aside>
@@ -1151,7 +1138,7 @@ document.addEventListener("DOMContentLoaded",function(){
     <div id="asset-rules" style="display:none">
       <div class="form-section">
         <div class="section-label">Asset Use Rules</div>
-        <div class="asset-rules-list">
+        <div class="asset-rules-list" data-hq-text="assets.rules">
           <div><strong>1. Check out before leaving.</strong><br>Every tool, truck asset, drone, ladder, pressure washer, or specialty item must be checked out before it leaves the shop, truck, or storage area.</div>
           <div><strong>2. Check in at end of day.</strong><br>Return and check in shared assets at the end of the day unless a manager approves overnight use.</div>
           <div><strong>3. Use the naming standard.</strong><br>Use clear tags like PW-001, DRONE-001, TRUCK-001, LADDER-001, WFP-001, SAFETY-001.</div>
@@ -1188,7 +1175,7 @@ document.addEventListener("DOMContentLoaded",function(){
     <!-- CONSUMABLES -->
     <div id="asset-consumables" style="display:none">
       <div class="form-section asset-rule-callout">
-        Track the supplies you go through (soap, SH, gloves, hoses). Tap <strong>+</strong> or <strong>−</strong> as you use or restock them. Managers get a notification when something hits its reorder level.
+        <div data-hq-text="assets.supplies-intro"><p>Track the supplies you go through (soap, SH, gloves, hoses). Tap <strong>+</strong> or <strong>−</strong> as you use or restock them. Managers get a notification when something hits its reorder level.</p></div>
       </div>
       <div class="form-section">
         <div class="section-label">Supply levels</div>
@@ -1424,6 +1411,7 @@ document.addEventListener("DOMContentLoaded",function(){
         </div>
         <div class="row2">
           <div class="field-row"><label class="field-label">Location</label><select class="field-input" id="emp-profile-loc"><option>Cary</option><option>Durham</option><option>Both</option></select></div>
+          <div class="field-row"><label class="field-label" for="emp-profile-truck">Assigned truck</label><input class="field-input" id="emp-profile-truck" list="hq-truck-list" placeholder="e.g. Truck 1" autocomplete="off"><datalist id="hq-truck-list"></datalist></div>
           <div class="field-row"><label class="field-label">Hire Date</label><input class="field-input" id="emp-profile-hire" type="date"></div>
         </div>
         <div class="row2">
@@ -1468,12 +1456,18 @@ document.addEventListener("DOMContentLoaded",function(){
 </div>
 
 <!-- Updated version identifier on app.js to ensure fresh load after theme background fixes -->
-<script src="js/vendor/qrcode.js?v=8.11.1-materialm" defer></script>
-<script src="js/asset-labels.js?v=8.11.1-materialm" defer></script>
-<script src="js/asset-scan.js?v=8.11.1-materialm" defer></script>
-<script src="js/shoutout.js?v=8.11.1-materialm" defer></script>
-<script src="js/app.js?v=8.11.1-materialm" defer></script>
-<script src="js/asset-simple.js?v=8.11.1-materialm" defer></script>
+<script src="js/vendor/qrcode.js?v=8.13.0-materialm" defer></script>
+<script src="js/asset-labels.js?v=8.13.0-materialm" defer></script>
+<script src="js/asset-scan.js?v=8.13.0-materialm" defer></script>
+<script src="js/shoutout.js?v=8.13.0-materialm" defer></script>
+<script src="js/app.js?v=8.13.0-materialm" defer></script>
+<script src="js/asset-simple.js?v=8.13.0-materialm" defer></script>
+<script src="js/content.js?v=8.13.0-materialm" defer></script>
+<script src="js/dashboard.js?v=8.13.0-materialm" defer></script>
+<script src="js/page-leaderboard.js?v=8.13.0-materialm" defer></script>
+<script src="js/page-announcements.js?v=8.13.0-materialm" defer></script>
+<script src="js/page-truck.js?v=8.13.0-materialm" defer></script>
+<script src="js/page-quote.js?v=8.13.0-materialm" defer></script>
 
 
 <!-- ADMIN PANEL -->
@@ -1583,7 +1577,7 @@ document.addEventListener("DOMContentLoaded",function(){
     </div>
   </div>
 </div>
-<script src="js/auth.js?v=8.11.1-materialm" defer></script>
+<script src="js/auth.js?v=8.13.0-materialm" defer></script>
 
 <!-- ═══════════════════════════════════════════════════ -->
 <!-- TOOL: TIME OFF REQUESTS -->
@@ -1603,6 +1597,7 @@ document.addEventListener("DOMContentLoaded",function(){
     <span id="sync-label">Connecting to database...</span>
     <button class="timeoff-manager-shortcut" onclick="showManagerEntry()" type="button">Manager review</button>
   </div>
+  <div class="form-section sa-card hq-text-intro" data-hq-text="timeoff.policy"><p>Send your time-off request here. A manager reviews it, and you’ll get a notification when it’s approved or declined.</p></div>
 
   <!-- EMPLOYEE VIEW -->
   <div id="view-employee" class="view active">
@@ -1709,11 +1704,11 @@ document.addEventListener("DOMContentLoaded",function(){
 
 <div class="toast" id="toast"></div>
 
-<script type="module" src="js/timeoff.js?v=8.11.1-materialm"></script>
-<script src="js/fieldops.js?v=8.11.1-materialm" defer></script>
-<script src="js/ui.js?v=8.11.1-materialm" defer></script>
-<script src="js/layout.js?v=8.11.1-materialm" defer></script>
-<script src="js/notify.js?v=8.11.1-materialm" defer></script>
+<script type="module" src="js/timeoff.js?v=8.13.0-materialm"></script>
+<script src="js/fieldops.js?v=8.13.0-materialm" defer></script>
+<script src="js/ui.js?v=8.13.0-materialm" defer></script>
+<script src="js/layout.js?v=8.13.0-materialm" defer></script>
+<script src="js/notify.js?v=8.13.0-materialm" defer></script>
 
     </div>
   </div>
@@ -1731,6 +1726,7 @@ document.addEventListener("DOMContentLoaded",function(){
   </div>
   <div class="tool-body">
     <div class="asset-sync-bar" id="truck-sync-status"><span class="hub-status-dot"></span><span>Inspection log ready</span></div>
+    <div class="form-section sa-card hq-text-intro" data-hq-text="truck.intro"><p>Inspect your truck before your first job each day. Your truck is filled in for you. Anything that fails a check flags it for a manager to review.</p></div>
 
     <!-- Inspection form: the template's Stepper (truck and driver, checklist, notes and submit) -->
     <div class="form-section sa-card sa-stepper" id="ti-stepper" data-step="1">
@@ -1778,18 +1774,19 @@ document.addEventListener("DOMContentLoaded",function(){
       </div>
     </div>
 
-    <!-- History: the template's Tickets app (colored summary cards, then search and table) -->
-    <div class="form-section sa-card">
+    <!-- History: collapsed for field staff, open for managers (page-truck.js) -->
+    <details class="form-section sa-card ti-history" id="ti-history">
+      <summary><span>Inspection history</span><small id="ti-history-count"></small></summary>
       <div class="sa-tiles sa-tiles-center" id="truck-summary"></div>
       <div class="sa-list-bar">
-        <button class="btn-primary" type="button" onclick="truckNewInspection()">New Inspection</button>
+        
         <div class="sa-list-bar-right">
           <button class="m-icon-btn" type="button" aria-label="Refresh inspections" onclick="truckLoadInspections()" data-sa-icon="refresh"></button>
           <div class="sa-search"><span data-sa-icon="search" data-sa-icon-size="18"></span><input class="field-input" type="search" id="truck-search" placeholder="Search inspections" aria-label="Search inspections" oninput="truckRenderInspections()"></div>
         </div>
       </div>
       <div id="truck-inspection-list">Loading…</div>
-    </div>
+    </details>
   </div>
 </div>
 
@@ -1801,6 +1798,7 @@ document.addEventListener("DOMContentLoaded",function(){
     <span class="tool-topbar-name">Start / End Day</span>
   </div>
   <div class="tool-body">
+    <div class="form-section sa-card hq-text-intro" data-hq-text="myday.intro"><p>Start your day before your first job: confirm your truck, run the pre-trip check, read the engine hours and grab your gear. At the end of the day, log your hours and check your gear back in.</p></div>
     <div id="fo-myday-root" class="fo-myday-root"><div class="m-empty">Loading…</div></div>
   </div>
 </div>
@@ -1824,7 +1822,7 @@ document.addEventListener("DOMContentLoaded",function(){
     <!-- Log entry dialog (opened and closed by lbAddEntry / lbSave through its display style) -->
     <div id="lb-log-form" class="sb-dialog" style="display:none" onclick="if(event.target===this)this.style.display='none'">
       <div class="sb-dialog-card" role="dialog" aria-modal="true" aria-labelledby="lb-log-title">
-        <div class="sb-dialog-head"><span id="lb-log-title">Log Activity</span></div>
+        <div class="sb-dialog-head"><span id="lb-log-title">Log a win</span></div>
         <div class="sb-dialog-body">
           <div class="row2">
             <div class="field-row">
@@ -1856,7 +1854,7 @@ document.addEventListener("DOMContentLoaded",function(){
         </div>
         <div class="sb-dialog-actions">
           <button class="sb-btn-error" onclick="document.getElementById('lb-log-form').style.display='none'">Cancel</button>
-          <button class="btn-primary" onclick="lbSave()">Save Entry</button>
+          <button class="btn-primary" onclick="lbSave()">Save win</button>
         </div>
       </div>
     </div>
@@ -1872,50 +1870,40 @@ document.addEventListener("DOMContentLoaded",function(){
     <span class="tool-topbar-name">Announcements</span>
   </div>
   <div class="tool-body">
-    <!-- Post form (admin only) -->
-    <div id="ann-post-form" style="display:none">
-      <div class="form-section" style="margin-bottom:14px">
-        <div class="section-label">Post Announcement</div>
-        <div class="field-row">
-          <label class="field-label">Title</label>
-          <input class="field-input" id="ann-title" placeholder="e.g. Schedule change this Friday">
-        </div>
-        <div class="field-row">
-          <label class="field-label">Message</label>
-          <textarea class="field-input" id="ann-body" rows="4" placeholder="Write your announcement..." style="resize:vertical"></textarea>
-        </div>
-        <div class="field-row">
-          <label class="field-label">Priority</label>
-          <select class="field-input" id="ann-priority">
-            <option value="normal">Normal</option>
-            <option value="important">⚠️ Important</option>
-            <option value="urgent">🔴 Urgent</option>
-          </select>
-        </div>
-        <div class="row2">
-          <div class="field-row">
-            <label class="field-label">Expiration Date</label>
-            <input class="field-input" type="date" id="ann-expires">
-          </div>
-          <div class="field-row">
-            <label class="field-label">Options</label>
-            <label style="display:flex;align-items:center;gap:8px;padding:8px 0"><input type="checkbox" id="ann-pinned"> Pin to top</label>
-            <label style="display:flex;align-items:center;gap:8px;padding:4px 0"><input type="checkbox" id="ann-ack-required"> Require acknowledgment</label>
-          </div>
-        </div>
-        <button class="btn-primary" onclick="annPost()">Post Announcement</button>
-      </div>
+    <div class="ann-top">
+      <div class="ann-top-main"><h3>Company news</h3><span id="ann-sync-status" class="ann-sync">Connecting…</span></div>
+      <button type="button" id="ann-new-btn" class="btn-primary ann-new" hidden onclick="annOpenComposer()"><span data-sa-icon="plus" data-sa-icon-size="18"></span><span>New announcement</span></button>
     </div>
-    <div class="form-section" style="margin-bottom:14px">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
-        <div>
-          <div class="section-label" style="margin-bottom:4px">Announcement Status</div>
-          <div id="ann-sync-status">Connecting to live announcements...</div>
+    <div id="ann-notify-banner" class="ann-notify" hidden>
+      <span data-sa-icon="bell" data-sa-icon-size="20"></span>
+      <span>Get a notification on this device when something urgent is posted.</span>
+      <button type="button" class="btn-secondary" onclick="annEnableNotifications().then(annNotifyBanner)">Turn on</button>
+      <button type="button" class="m-icon-btn" aria-label="Dismiss" onclick="try{localStorage.setItem('hq-ann-notify-dismissed','1')}catch(e){};annNotifyBanner()"><span data-sa-icon="x" data-sa-icon-size="18"></span></button>
+    </div>
+    <!-- New announcement (managers and admins): a pop-up; annRender no longer toggles it -->
+    <div id="ann-post-form" class="sa-dialog" hidden role="dialog" aria-modal="true" aria-labelledby="ann-compose-title">
+      <div class="sa-dialog-card ann-compose">
+        <div class="sa-dialog-head"><h5 id="ann-compose-title">New announcement</h5><button type="button" class="m-icon-btn" aria-label="Close" onclick="annCloseComposer()"><span data-sa-icon="x" data-sa-icon-size="22"></span></button></div>
+        <div class="sa-dialog-body">
+          <div class="field-row"><label class="field-label" for="ann-title">Title</label><input class="field-input" id="ann-title" placeholder="e.g. Schedule change this Friday"></div>
+          <div class="field-row"><label class="field-label" for="ann-body">Message</label><textarea class="field-input" id="ann-body" rows="5" placeholder="Write your announcement…"></textarea></div>
+          <div class="field-row"><span class="field-label">Priority</span>
+            <div class="ann-prio" role="radiogroup" aria-label="Priority">
+              <label><input type="radio" name="ann-prio" value="normal" checked onchange="document.getElementById('ann-priority').value=this.value"><span>Normal</span></label>
+              <label class="is-important"><input type="radio" name="ann-prio" value="important" onchange="document.getElementById('ann-priority').value=this.value"><span>Important</span></label>
+              <label class="is-urgent"><input type="radio" name="ann-prio" value="urgent" onchange="document.getElementById('ann-priority').value=this.value"><span>Urgent</span></label>
+            </div>
+            <select id="ann-priority" hidden><option value="normal">Normal</option><option value="important">Important</option><option value="urgent">Urgent</option></select>
+            <p class="sa-help">Urgent sends a push notification to everyone.</p>
+          </div>
+          <details class="ann-more"><summary>More options</summary>
+            <div class="row2">
+              <div class="field-row"><label class="field-label" for="ann-expires">Hide after</label><input class="field-input" type="date" id="ann-expires"></div>
+              <div class="field-row ann-checks"><label><input type="checkbox" id="ann-pinned"> Pin to top</label><label><input type="checkbox" id="ann-ack-required"> Ask everyone to confirm they read it</label></div>
+            </div>
+          </details>
+          <button class="btn-primary ann-post-btn" onclick="annPost()">Post announcement</button>
         </div>
-        <button class="btn-secondary" onclick="annEnableNotifications()" style="width:auto;margin:0">Enable Notifications</button>
-      </div>
-      <div style="margin-top:8px">
-        Notifications work best when this site is installed to the iPhone Home Screen. In-browser alerts still show while the app is open.
       </div>
     </div>
     <!-- Feed -->
@@ -1928,14 +1916,14 @@ document.addEventListener("DOMContentLoaded",function(){
 
 
 <script>
-window.HERO_HUB_VERSION = '8.11.1-materialm';
+window.HERO_HUB_VERSION = '8.13.0-materialm';
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function(){
     var versionKey = 'heroHubActiveVersion';
     var currentVersion = window.HERO_HUB_VERSION;
     var previousVersion = localStorage.getItem(versionKey);
 
-    navigator.serviceWorker.register('/service-worker.js?v=8.11.1-materialm', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('/service-worker.js?v=8.13.0-materialm', { updateViaCache: 'none' })
       .then(function(reg){
         if (reg && typeof reg.update === 'function') { reg.update().catch(function(){}); }
         if (previousVersion && previousVersion !== currentVersion && navigator.serviceWorker.controller) {
