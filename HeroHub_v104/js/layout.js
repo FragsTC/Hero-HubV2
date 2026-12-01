@@ -277,14 +277,14 @@
   function paintChatList(){
     var list = document.getElementById('m-tc-list'); if(!list) return;
     var chans = (window.TC_CHANNELS_REF || []).filter(function(c){ return !c.isSettings; });
-    var active = (document.getElementById('tc-dropdown-label') || {}).textContent || '';
+    var cur = window.tcCurrentChannel || 'general';
     var u = me();
     // ChatProfile + search + ChatListing, after the template's chats app.
     var q = (list.__q || '').toLowerCase();
     var html = '<div class="m-chat-me"><span class="m-avatar is-54 m-chat-av-dot">' + esc(initials(u && u.username)) + '</span><div><strong>' + esc(u ? u.username : '') + '</strong><span>' + esc(ROLE_LABELS[u && u.role] || '') + '</span></div></div>' +
       '<div class="m-chat-search"><input type="search" id="m-tc-search" placeholder="Search channels" aria-label="Search channels and messages" value="' + esc(list.__q || '') + '">' + icon('search', 20) + '</div><ul>';
-    chans.forEach(function(c){
-      var m = lastMsg(c.id), isActive = active.indexOf(c.label) >= 0;
+    (list.__picking ? [] : chans).forEach(function(c){
+      var m = lastMsg(c.id), isActive = c.id === cur;
       if(q && (c.label + ' ' + (m ? m.sender + ' ' + m.text : '')).toLowerCase().indexOf(q) < 0) return;
       var seen = (window.tcLastSeen || {})[c.id] || 0;
       var unread = isActive ? 0 : ((window.tcMessages || {})[c.id] || []).filter(function(x){ return x.ts > seen && x.sender !== (u && u.username); }).length;
@@ -294,10 +294,42 @@
         '<span class="m-chat-li-meta"><time>' + (m ? ago(m.ts) : '') + '</time>' + (unread ? '<b>' + unread + '</b>' : '') + '</span></button></li>';
     });
     html += '</ul>';
+    // Direct messages: private one-to-one conversations, newest first; "New message" picks a teammate.
+    var dms = window.tcDmList ? window.tcDmList() : [];
+    html += '<div class="m-chat-dm-head"><span>Direct messages</span><button type="button" class="m-chat-dm-new" id="m-tc-dm-new" aria-expanded="' + (list.__picking ? 'true' : 'false') + '">' + icon(list.__picking ? 'x' : 'plus', 16) + (list.__picking ? 'Cancel' : 'New message') + '</button></div>';
+    if(list.__picking){
+      var people = (window.tcStaffForDm ? window.tcStaffForDm() : []).filter(function(p){ return !q || p.display_name.toLowerCase().indexOf(q) >= 0; });
+      html += '<ul class="m-chat-dm-pick">' + (people.length ? people.map(function(p){
+        return '<li><button type="button" data-dm="dm-' + esc(p.user_id) + '"><span class="m-chat-av m-chat-av-person">' + esc(initials(p.display_name)) + '</span><span class="m-chat-li-main"><strong>' + esc(p.display_name) + '</strong><span>' + esc(ROLE_LABELS[p.role] || '') + '</span></span></button></li>';
+      }).join('') : '<li class="m-chat-dm-empty">No one matches “' + esc(list.__q || '') + '”.</li>') + '</ul>';
+    } else {
+      var shown = dms.filter(function(d){ return !q || (d.name + ' ' + (d.last ? d.last.text : '')).toLowerCase().indexOf(q) >= 0; });
+      html += '<ul class="m-chat-dm-list">' + (shown.length ? shown.map(function(d){
+        var isActive = d.id === cur, unread = isActive ? 0 : d.unread;
+        return '<li><button type="button" data-dm="' + esc(d.id) + '" class="' + (isActive ? 'is-active' : '') + '"' + (isActive ? ' aria-current="true"' : '') + '>' +
+          '<span class="m-chat-av m-chat-av-person">' + esc(initials(d.name)) + '</span>' +
+          '<span class="m-chat-li-main"><strong>' + esc(d.name) + '</strong><span>' + (d.last ? esc((d.last.sender === (u && u.username) ? 'You: ' : '') + d.last.text) : 'No messages yet') + '</span></span>' +
+          '<span class="m-chat-li-meta"><time>' + (d.last ? ago(d.last.ts) : '') + '</time>' + (unread ? '<b>' + unread + '</b>' : '') + '</span></button></li>';
+      }).join('') : '<li class="m-chat-dm-empty">' + (q ? 'No conversations match.' : 'Private conversations show up here. Only the two of you can read them.') + '</li>') + '</ul>';
+    }
     if(list.__html !== html){ var focused = document.activeElement && document.activeElement.id === 'm-tc-search'; list.innerHTML = html; list.__html = html;
       var sb = document.getElementById('m-tc-search'); if(sb){ sb.oninput = function(){ list.__q = sb.value; paintChatList(); }; if(focused){ sb.focus(); sb.setSelectionRange(sb.value.length, sb.value.length); } }
-      list.querySelectorAll('button[data-ch]').forEach(function(b){ b.onclick = function(){ if(window._tcSetCh) window._tcSetCh(b.getAttribute('data-ch')); document.getElementById('teamchat').classList.add('m-chat-reading'); setTimeout(paintChatList, 50); }; }); }
-    var cur = chans.filter(function(c){ return active.indexOf(c.label) >= 0; })[0] || chans[0];
+      list.querySelectorAll('button[data-ch], button[data-dm]').forEach(function(b){ b.onclick = function(){
+        var id = b.getAttribute('data-ch') || b.getAttribute('data-dm');
+        if(b.hasAttribute('data-dm') && list.__picking){ list.__picking = false; list.__q = ''; }
+        if(window._tcSetCh) window._tcSetCh(id); document.getElementById('teamchat').classList.add('m-chat-reading'); setTimeout(paintChatList, 50);
+        if(b.hasAttribute('data-dm')) setTimeout(function(){ var i = document.getElementById('tc-input'); if(i && window.matchMedia('(min-width: 861px)').matches) i.focus(); }, 120);
+      }; });
+      var nb = document.getElementById('m-tc-dm-new'); if(nb) nb.onclick = function(){ list.__picking = !list.__picking; list.__q = ''; paintChatList(); var sb2 = document.getElementById('m-tc-search'); if(sb2 && list.__picking){ sb2.placeholder = 'Search people'; sb2.focus(); } list.scrollTop = 0; };
+      var sb3 = document.getElementById('m-tc-search'); if(sb3) sb3.placeholder = list.__picking ? 'Search people' : 'Search channels and people'; }
+    if(/^dm-/.test(cur)){
+      var nm0 = window.tcDmName ? window.tcDmName(cur) : '';
+      var ic0 = document.getElementById('m-chat-ch-icon'); if(ic0){ ic0.className = 'm-chat-av m-chat-av-person'; ic0.textContent = initials(nm0); }
+      var n0 = document.getElementById('m-chat-ch-name'); if(n0) n0.textContent = nm0;
+      var s0 = document.getElementById('m-chat-ch-sub'); if(s0) s0.textContent = 'Private · only the two of you can see this';
+      return;
+    }
+    cur = chans.filter(function(c){ return c.id === cur; })[0] || chans[0];
     if(cur){
       var ic = document.getElementById('m-chat-ch-icon'); if(ic){ ic.className = 'm-chat-av m-chat-av-dot ' + (CH_TONES[cur.id] || 'is-primary'); ic.innerHTML = icon(CH_ICONS[cur.id] || 'messages', 20); }
       var nm = document.getElementById('m-chat-ch-name'); if(nm) nm.textContent = cur.label;

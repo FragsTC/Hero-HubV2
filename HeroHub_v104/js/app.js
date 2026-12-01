@@ -1485,6 +1485,7 @@ function hubUpdateChatBadge(){
     var last=(window.tcLastSeen||{})[ch.id]||0;
     total+=msgs.filter(function(m){return m.ts>last&&m.sender!==me&&!m.pending;}).length;
   });
+  if(window.tcDmList)window.tcDmList().forEach(function(d){if(!(onChat&&d.id===window.tcCurrentChannel))total+=d.unread;});
   var label=total>99?'99+':String(total);
   document.querySelectorAll('#hh-desktop-sidebar button[data-go="teamchat"]').forEach(function(btn){
     var b=btn.querySelector('.m-nav-badge');
@@ -1519,6 +1520,48 @@ const TC_COLORS=['#0074BA','#6A4BC4','#0B7A65','#9A5B00','#C9306A','#3F51B5','#0
 
 let tcUser='',tcChannel='general',tcMessages={},tcLastSeen={},tcOnline=[],tcPickerMsgId=null;
 let tcPollTimer=null,tcOnlineInterval=null,tcDrafts={};
+// Direct messages: one-to-one conversations in hub_direct_messages, readable only by the two people (database rules).
+// Each conversation behaves like a channel with the id "dm-<their user id>".
+let TC_STAFF=[],tcDms={};
+function tcIsDm(id){return /^dm-/.test(id||'');}
+function tcDmUid(id){return String(id||'').slice(3);}
+function tcMyUid(){return (window.authUser&&window.authUser.uid)||'';}
+function tcStaffName(uid){var s=TC_STAFF.filter(function(x){return x.user_id===uid;})[0];return s?s.display_name:'';}
+function tcDmName(id){var uid=tcDmUid(id);return tcStaffName(uid)||((tcDms[uid]||{}).name)||'Direct message';}
+window.tcDmName=tcDmName;
+window.tcStaffForDm=function(){var me=tcMyUid();return TC_STAFF.filter(function(x){return x.active&&x.user_id&&x.user_id!==me;});};
+// Conversations newest first, with the last message and how many are unread.
+window.tcDmList=function(){
+  return Object.keys(tcDms).map(function(uid){
+    var id='dm-'+uid,msgs=tcMessages[id]||[],last=msgs[msgs.length-1];
+    return {id:id,uid:uid,name:tcDmName(id),last:last,ts:last?last.ts:(tcDms[uid].ts||0),unread:msgs.filter(function(m){return m.unread;}).length};
+  }).sort(function(a,b){return b.ts-a.ts;});
+};
+function tcDmRow(r){var me=tcMyUid();return {id:r.id,sender:r.sender_id===me?tcUser:(tcStaffName(r.sender_id)||r.sender),text:r.text,ts:Date.parse(r.created_at),reactions:{},unread:r.recipient_id===me&&!r.read_at};}
+// Every conversation this person is in (the latest 500 messages), grouped by the other person.
+async function tcLoadDms(){
+  var me=tcMyUid();if(!me)return;
+  var res=await HubDB.client.from('hub_direct_messages').select('id, sender_id, recipient_id, sender, text, created_at, read_at').order('created_at',{ascending:false}).limit(500);
+  if(res.error){console.warn('Hero HQ: loading direct messages failed',res.error.message);return;}
+  var by={};
+  (res.data||[]).forEach(function(r){var other=r.sender_id===me?r.recipient_id:r.sender_id;(by[other]=by[other]||[]).push(r);});
+  Object.keys(by).forEach(function(uid){
+    var id='dm-'+uid;
+    if(!tcDms[uid])tcDms[uid]={uid:uid,name:tcStaffName(uid)||by[uid].filter(function(r){return r.sender_id===uid;}).map(function(r){return r.sender;})[0]||''};
+    var remote=by[uid].slice().reverse().map(tcDmRow),ids=remote.map(function(m){return m.id;});
+    var pending=(tcMessages[id]||[]).filter(function(m){return m.pending&&ids.indexOf(m.id)<0;});
+    tcMessages[id]=remote.concat(pending);
+    if(id===tcChannel&&tcChatVisible())tcDmMarkRead(id);
+  });
+  if(tcIsDm(tcChannel))tcRenderMessages();
+  tcRenderTabs();
+  if(typeof hubUpdateChatBadge==='function')hubUpdateChatBadge();
+}
+function tcDmMarkRead(id){
+  var msgs=tcMessages[id]||[],any=false;
+  msgs.forEach(function(m){if(m.unread){m.unread=false;any=true;}});
+  if(any){HubDB.client.rpc('hub_dm_mark_read',{p_other:tcDmUid(id)}).then(function(){},function(){});if(typeof hubUpdateChatBadge==='function')hubUpdateChatBadge();}
+}
 // Expose for home badge
 window.tcMessages=tcMessages;
 window.tcLastSeen=tcLastSeen;
@@ -1569,6 +1612,21 @@ function tcQueueFetch(chId){
 }
 
 async function tcFetchChannel(chId){
+  if(tcIsDm(chId)){
+    var uid=tcDmUid(chId),me=tcMyUid();
+    if(!tcDms[uid])tcDms[uid]={uid:uid,name:tcStaffName(uid),ts:Date.now()};
+    var dr=await HubDB.client.from('hub_direct_messages').select('id, sender_id, recipient_id, sender, text, created_at, read_at')
+      .or('and(sender_id.eq.'+me+',recipient_id.eq.'+uid+'),and(sender_id.eq.'+uid+',recipient_id.eq.'+me+')').order('created_at',{ascending:false}).limit(200);
+    if(dr.error){console.warn('Hero HQ: loading the conversation failed',dr.error.message);return;}
+    var remote=(dr.data||[]).reverse().map(tcDmRow),rids=remote.map(function(m){return m.id;});
+    var pend=(tcMessages[chId]||[]).filter(function(m){return m.pending&&rids.indexOf(m.id)<0;});
+    tcMessages[chId]=remote.concat(pend);window.tcMessages=tcMessages;
+    if(chId===tcChannel&&tcChatVisible())tcDmMarkRead(chId);
+    if(chId===tcChannel)tcRenderMessages();
+    tcRenderTabs();
+    if(typeof hubUpdateChatBadge==='function')hubUpdateChatBadge();
+    return;
+  }
   var res=await HubDB.client.from('hub_messages').select('id, sender, text, created_at').eq('channel',chId).order('created_at',{ascending:false}).limit(200);
   if(res.error){console.warn('Hero HQ: loading #'+chId+' failed',res.error.message);return;}
   var rows=(res.data||[]).reverse();
@@ -1607,7 +1665,12 @@ function tcStartPolling(){
   if(tcDbChannel||!tcUser)return;
   tcDbChannel=HubDB.client.channel('hub-chat-db')
     .on('postgres_changes',{event:'INSERT',schema:'public',table:'hub_messages'},function(p){if(window.hhMarkLive)hhMarkLive('m-tc-list');if(p.new&&p.new.channel)tcQueueFetch(p.new.channel);})
-    .on('postgres_changes',{event:'*',schema:'public',table:'hub_message_reactions'},function(){tcQueueFetch(tcChannel);})
+    .on('postgres_changes',{event:'*',schema:'public',table:'hub_message_reactions'},function(){if(!tcIsDm(tcChannel))tcQueueFetch(tcChannel);})
+    .on('postgres_changes',{event:'INSERT',schema:'public',table:'hub_direct_messages'},function(p){
+      if(window.hhMarkLive)hhMarkLive('m-tc-list');
+      var r=p.new||{},me=tcMyUid(),other=r.sender_id===me?r.recipient_id:r.sender_id;
+      if(other){if(!tcDms[other])tcDms[other]={uid:other,name:tcStaffName(other)||r.sender||'',ts:Date.now()};tcQueueFetch('dm-'+other);}
+    })
     .subscribe();
   var key=(window.authUser&&window.authUser.uid)||tcUser;
   tcPresenceChannel=HubDB.client.channel('hub-chat-presence',{config:{presence:{key:key}}})
@@ -1628,7 +1691,7 @@ function tcStartPolling(){
     });
   // Typing dots fade on their own; a slow full refresh covers a dropped live connection.
   tcPollTimer=setInterval(function(){tcRenderTyping();hubUpdateChatBadge();},2000);
-  tcOnlineInterval=setInterval(function(){tcFetchChannel(tcChannel);},60000);
+  tcOnlineInterval=setInterval(function(){tcFetchChannel(tcChannel);tcLoadDms();},60000);
 }
 
 function tcStopPolling(){
@@ -1655,9 +1718,10 @@ function tcRenderTabs(){
   var menu=document.getElementById('tc-ch-menu');
   var label=document.getElementById('tc-dropdown-label');
   var hdr=document.getElementById('tc-header-ch');
-  var active=TC_CHANNELS.find(function(c){return c.id===tcChannel;})||TC_CHANNELS[0];
+  var active=tcIsDm(tcChannel)?{id:tcChannel,label:tcDmName(tcChannel),icon:'✉️'}:(TC_CHANNELS.find(function(c){return c.id===tcChannel;})||TC_CHANNELS[0]);
   if(label)label.textContent=active.icon+' '+active.label;
   if(hdr)hdr.textContent=active.icon+' '+active.label;
+  if(window.hhPaintChatList)window.hhPaintChatList();
   if(!menu)return;
   menu.innerHTML='';
   TC_CHANNELS.forEach(function(ch){
@@ -1693,11 +1757,12 @@ window._tcSetCh=function(id){
   var inpEl=document.getElementById('tc-input');
   // Each channel keeps its own half-typed message, so a draft never goes to the wrong channel.
   if(inpEl&&tcChannel!=='settings'){tcDrafts[tcChannel]=inpEl.value;}
+  if(tcIsDm(id)&&!tcDms[tcDmUid(id)])tcDms[tcDmUid(id)]={uid:tcDmUid(id),name:tcStaffName(tcDmUid(id)),ts:Date.now()};
   if(tcChannel!==id&&tcChatVisible())tcMarkRead(tcChannel);
   tcChannel=id;
   if(inpEl&&id!=='settings'){inpEl.value=tcDrafts[id]||'';if(window.tcInputChange)try{tcInputChange(inpEl);}catch(e){}}
   tcTypingUsers={};tcRenderTyping();
-  if(id!=='settings'){tcMarkRead(id);tcQueueFetch(id);}
+  if(id!=='settings'){tcMarkRead(id);if(tcIsDm(id))tcDmMarkRead(id);tcQueueFetch(id);}
   tcRenderTabs();
   if(id==='settings'){
     tcRenderSettings();
@@ -1760,7 +1825,7 @@ function tcRenderMessages(){
   if(!msgs.length){
     box.dataset.tcRenderSig=renderSig;
     if(window.hhPaintChatList)window.hhPaintChatList();
-    box.innerHTML='<div class="tc-empty-state"><div class="tc-empty-icon">'+(window.hhIcon?hhIcon('chat',32):'')+'</div><div class="tc-empty-title">No messages yet</div><div class="tc-empty-copy">Start the conversation with your team.</div></div>';
+    box.innerHTML='<div class="tc-empty-state"><div class="tc-empty-icon">'+(window.hhIcon?hhIcon('chat',32):'')+'</div><div class="tc-empty-title">No messages yet</div><div class="tc-empty-copy">'+(tcIsDm(tcChannel)?'Only you and '+tcEsc(tcDmName(tcChannel))+' can see this conversation.':'Start the conversation with your team.')+'</div></div>';
     return;
   }
   var html='';
@@ -1787,7 +1852,7 @@ function tcRenderMessages(){
     }
     var ago=tcAgo(m.ts);
     var caption='<small class="tc-sender">'+(isMe?'':tcEsc(m.sender)+', ')+ago+'</small>';
-    var actions='<div class="tc-meta"><span class="tc-react-add" data-msgid="'+tcEsc(m.id)+'" role="button" tabindex="0" aria-label="Add reaction">+</span><time>'+tcFmtTime(m.ts)+'</time></div>';
+    var actions='<div class="tc-meta">'+(tcIsDm(tcChannel)?'':'<span class="tc-react-add" data-msgid="'+tcEsc(m.id)+'" role="button" tabindex="0" aria-label="Add reaction">+</span>')+'<time>'+tcFmtTime(m.ts)+'</time></div>';
     var bubble='<div class="tc-bubble'+(mentioned?' is-mention':'')+'"'+(isMe?' data-me="1"':'')+' data-sender="'+tcEsc(m.sender)+'">'+tcMentionHtml(m.text||'')+'</div>';
     html+='<div class="tc-row'+(isMe?' is-me':'')+(same?' is-same':'')+'" data-msgid="'+tcEsc(m.id)+'">';
     if(!isMe)html+='<div class="tc-avatar" data-sender="'+tcEsc(m.sender)+'" style="background:'+(same?'transparent':tcColor(m.sender||''))+'">'+(same?'':tcEsc(tcInit2(m.sender||'')))+'</div>';
@@ -1966,7 +2031,7 @@ var tcTypingTimer=null;
 var tcTypingUsers={};
 
 function tcSetTyping(isTyping){
-  if(!tcUser||!tcPresenceChannel)return;
+  if(!tcUser||!tcPresenceChannel||tcIsDm(tcChannel))return;
   try{tcPresenceChannel.send({type:'broadcast',event:'typing',payload:{name:tcUser,channel:tcChannel,typing:!!isTyping}});}catch(e){}
 }
 
@@ -1996,7 +2061,7 @@ window.tcSend=async function(){
   if(mb)mb.style.display='none';
   var btn=document.getElementById('tc-send-btn');
   if(btn){btn.classList.remove('is-ready');btn.disabled=true;}
-  var msgId=Date.now()+'-'+Math.random().toString(36).slice(2);
+  var msgId=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,function(c){var r=Math.random()*16|0;return (c==='x'?r:(r&3|8)).toString(16);});
   var msg={id:msgId,sender:tcUser,text:text,ts:Date.now(),reactions:{},pending:true};
   // Add to local state immediately so it shows up right away
   if(!tcMessages[tcChannel])tcMessages[tcChannel]=[];
@@ -2010,7 +2075,7 @@ window.tcSend=async function(){
   tcRenderMessages();
   var sentTo=tcChannel;
   tcDrafts[sentTo]='';
-  var job=tcSendChain.then(function(){return HubDB.client.from('hub_messages').insert({id:msgId,channel:sentTo,text:text.slice(0,4000)});});
+  var job=tcSendChain.then(function(){return tcIsDm(sentTo)?HubDB.client.from('hub_direct_messages').insert({id:msgId,recipient_id:tcDmUid(sentTo),text:text.slice(0,4000)}):HubDB.client.from('hub_messages').insert({id:msgId,channel:sentTo,text:text.slice(0,4000)});});
   tcSendChain=job.catch(function(){});
   var res;try{res=await job;}catch(err){res={error:err};}
   if(res.error){
@@ -2143,14 +2208,14 @@ window.tcJoin=async function(){
   if(btn){btn.textContent='Connecting...';btn.disabled=true;}
   tcUser=name;
   try{localStorage.setItem('wh-chat-user',name);}catch(e){}
-  try{TC_NAMES=(await HubDB.staff()).filter(function(x){return x.active;}).map(function(x){return x.display_name;});}catch(e){}
+  try{TC_STAFF=await HubDB.staff();TC_NAMES=TC_STAFF.filter(function(x){return x.active;}).map(function(x){return x.display_name;});}catch(e){}
   try{var saved=JSON.parse(localStorage.getItem(tcSeenKey())||'{}');Object.keys(saved).forEach(function(k){if(!tcLastSeen[k]||saved[k]>tcLastSeen[k])tcLastSeen[k]=saved[k];});}catch(e){}
   TC_CHANNELS.forEach(function(ch){if(!tcLastSeen[ch.id])tcLastSeen[ch.id]=Date.now();if(!tcMessages[ch.id])tcMessages[ch.id]=[];});
   tcSaveSeen();
   tcStartPolling();
   // The channel list shimmers its previews until the first fetch is in.
   document.documentElement.classList.add('m-tc-loading');
-  try{await Promise.all(TC_CHANNELS.filter(function(ch){return !ch.isSettings;}).map(function(ch){return tcFetchChannel(ch.id);}));}
+  try{await Promise.all(TC_CHANNELS.filter(function(ch){return !ch.isSettings;}).map(function(ch){return tcFetchChannel(ch.id);}).concat([tcLoadDms()]));}
   finally{document.documentElement.classList.remove('m-tc-loading');}
   var login=document.getElementById('tc-login');
   if(login)login.style.display='none';
