@@ -2344,3 +2344,18 @@ html[data-theme="dark"] .hq-w > #m-widgets, html[data-theme="dark"] .hq-w > .ed-
 .hq-w.sz-s .hh-wx-card #ow-updated { max-width: none; overflow: visible; }
 .hq-w.sz-s .hh-wx-card .ow-main { flex-wrap: wrap; row-gap: 4px; }
 .hq-w.sz-s .hh-wx-card .ow-status { align-items: flex-start; text-align: left; flex-direction: row; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+
+/* ===== Light mode depth (same idea as dark): soft grey-blue page, white cards with a clear edge and shadow,
+   inner rows a light tint, slightly stronger secondary text ===== */
+html:not([data-theme="dark"]) {
+  --m-bg: #EEF2F7;
+  --m-surface-2: #F2F6FB;
+  --m-hover: #EAF1F8;
+  --m-border: #DFE6EE; --m-border-strong: #D3DCE6;
+  --m-text-2: #4A6172;
+  --m-shadow: 0 1px 2px rgba(17, 28, 45, .06), 0 6px 18px rgba(17, 28, 45, .06);
+}
+html:not([data-theme="dark"]) body { background: var(--m-bg); }
+html:not([data-theme="dark"]) .hq-w > :not(.hq-w-ctl), html:not([data-theme="dark"]) #m-widgets > .m-card,
+html:not([data-theme="dark"]) .hq-w .ed-grid > .ed-card, html:not([data-theme="dark"]) .hq-w .hh75-action-card { border: 1px solid var(--m-border) !important; box-shadow: var(--m-shadow) !important; }
+html:not([data-theme="dark"]) .hq-w > #m-widgets, html:not([data-theme="dark"]) .hq-w > .ed-grid, html:not([data-theme="dark"]) .hq-w > .hh75-action-cards { border: 0 !important; box-shadow: none !important; }
