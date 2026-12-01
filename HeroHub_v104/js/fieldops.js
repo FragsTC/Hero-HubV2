@@ -165,7 +165,7 @@
   function truckGrid(){
     var list = trucks();
     // Trucks go home with their drivers: start with the truck this person used last.
-    if(!FO.truck && FO.mode === 'start' && window.hhMyLastTruck){ var mt = window.hhMyLastTruck(FO.person && FO.person.staff_id, FO.person && FO.person.employee); if(mt && list.indexOf(mt) >= 0) FO.truck = mt; }
+    if(!FO.truck && FO.mode === 'start' && window.hhMyTruck){ var mt = window.hhMyTruck(FO.person && FO.person.staff_id, FO.person && FO.person.employee).truck; if(mt){ var hit = list.filter(function(t){ return t.toLowerCase() === mt.toLowerCase(); })[0]; if(hit) FO.truck = hit; else { FO.truck = '__other'; FO.otherTruck = mt; } } }
     var cur = FO.truck;
     var html = '<div class="fo-truck-grid" role="radiogroup" aria-label="Truck">' + list.map(function(t){
       var st = truckState(t), on = cur === t, tags = '';

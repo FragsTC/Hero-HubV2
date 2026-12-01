@@ -36,3 +36,4 @@
 .ti-history > summary small { margin-left: auto; font-size: 13px; font-weight: 500; color: var(--m-text-2); }
 .ti-history[open] > summary { margin-bottom: 14px; }
 @media (prefers-reduced-motion: reduce) { .ti-simple .sa-switch-row input:checked { animation: none; } }
+.ti-swap { margin: 6px 0 0; }

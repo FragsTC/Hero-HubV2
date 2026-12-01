@@ -21,6 +21,7 @@
       var odo = $('ti-odo').closest('.field-row'), truck = $('ti-truck').closest('.field-row');
       var top = document.createElement('div'); top.className = 'row2 ti-top'; top.appendChild(truck); top.appendChild(odo);
       var chips = document.createElement('div'); chips.className = 'ti-chips'; chips.id = 'ti-truck-chips'; truck.appendChild(chips);
+      var hint = document.createElement('p'); hint.className = 'sa-help ti-swap'; hint.textContent = 'Using a different truck today? Tap another one or type it in.'; truck.appendChild(hint);
       var who = document.createElement('details'); who.className = 'ti-who';
       who.innerHTML = '<summary><span id="ti-who-line">Inspector</span><em>Change</em></summary>';
       var wrap = document.createElement('div'); wrap.className = 'row2';
@@ -50,13 +51,27 @@
     for(var i = 0; i < rows.length; i++){ var x = rows[i]; if((staffId && x.staff_id === staffId) || (!x.staff_id && name && String(x.employee || '').toLowerCase() === name)) return String(x.truck || '').trim(); }
     return '';
   };
+  // The person's assigned truck (Team Directory), else the truck they used last.
+  window.hhMyTruck = function(staffId, name){
+    var u = window.authUser || {}; staffId = staffId || u.uid; var n = String(name || u.username || '').trim().toLowerCase();
+    var rows = window.empProfileData || [], p = null;
+    for(var i = 0; i < rows.length && !p; i++){ var x = rows[i]; if(x && x.truck && ((staffId && (x.staffId === staffId || x.id === 'login-' + staffId)) || (n && String(x.name || '').trim().toLowerCase() === n))) p = x; }
+    return p ? { truck: String(p.truck).trim(), assigned: true } : { truck: window.hhMyLastTruck(staffId, name), assigned: false };
+  };
+  window.hhFillTruckList = function(){
+    var dl = document.getElementById('hq-truck-list'); if(!dl) return;
+    var seen = {}, names = [];
+    ((typeof truckRows !== 'undefined' && truckRows) || []).forEach(function(x){ var t = String(x.truck || '').trim(); if(t && !seen[t.toLowerCase()]){ seen[t.toLowerCase()] = 1; names.push(t); } });
+    (window.empProfileData || []).forEach(function(x){ var t = String(x.truck || '').trim(); if(t && !seen[t.toLowerCase()]){ seen[t.toLowerCase()] = 1; names.push(t); } });
+    dl.innerHTML = names.sort().map(function(t){ return '<option value="' + assetHtml(t) + '">'; }).join('');
+  };
   function chips(){
     var box = $('ti-truck-chips'); if(!box || typeof truckRows === 'undefined') return;
-    var mine = window.hhMyLastTruck(), seen = {}, list = [];
+    var my = window.hhMyTruck(), mine = my.truck, seen = {}, list = [];
     if(mine){ seen[mine.toLowerCase()] = 1; list.push(mine); }
     truckRows.forEach(function(x){ var t = String(x.truck || '').trim(); if(t && !seen[t.toLowerCase()] && list.length < 5){ seen[t.toLowerCase()] = 1; list.push(t); } });
     var f = $('ti-truck'); if(f && !f.value && mine) f.value = mine;
-    box.innerHTML = list.map(function(t){ var my = t === mine; return '<button type="button" class="ti-chip' + (f && f.value === t ? ' on' : '') + '" data-t="' + assetHtml(t) + '">' + (my ? '<b>Your truck</b> \u00b7 ' : '') + assetHtml(t) + '</button>'; }).join('');
+    box.innerHTML = list.map(function(t){ var my = t === mine; return '<button type="button" class="ti-chip' + (f && f.value === t ? ' on' : '') + '" data-t="' + assetHtml(t) + '">' + (my ? '<b>' + (window.hhMyTruck().assigned ? 'Your truck' : 'Last used') + '</b> \u00b7 ' : '') + assetHtml(t) + '</button>'; }).join('');
     box.querySelectorAll('.ti-chip').forEach(function(b){ b.onclick = function(){ $('ti-truck').value = b.getAttribute('data-t'); box.querySelectorAll('.ti-chip').forEach(function(x){ x.classList.toggle('on', x === b); }); }; });
   }
   // No more steps: keep every part visible and the Submit button showing.
