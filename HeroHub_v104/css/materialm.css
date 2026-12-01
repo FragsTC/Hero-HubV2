@@ -2323,3 +2323,24 @@ body.hq-dragging, body.hq-dragging * { cursor: grabbing !important; }
 .emp-ed-self-note { margin: 0 0 14px; padding: 10px 14px; border-radius: 12px; background: var(--m-primary-light); color: var(--m-text); font-size: 13px; }
 .emp-skill { display: inline-block; padding: 2px 8px; margin: 2px 2px 0 0; border-radius: 999px; background: var(--m-primary-light); color: var(--m-primary-text); font-size: 12px; font-weight: 600; }
 .emp-my-btn { min-height: 40px; }
+
+/* ===== Dark mode depth: deeper page, raised cards, lighter inner rows, readable secondary text ===== */
+html[data-theme="dark"] {
+  --m-bg: #111A28;
+  --m-surface: #1E2A3E;
+  --m-surface-2: #283650;
+  --m-hover: #2E3D5A;
+  --m-border: #33435E; --m-border-strong: #3B4D6B;
+  --m-text-2: #98A9C4; --m-text-3: #8496B2;
+  --m-shadow: 0 1px 0 rgba(255,255,255,.04) inset, 0 8px 22px rgba(0,0,0,.38);
+}
+html[data-theme="dark"] body { background: var(--m-bg); }
+/* Every dashboard card gets the same edge in dark mode */
+html[data-theme="dark"] .hq-w > :not(.hq-w-ctl), html[data-theme="dark"] #m-widgets > .m-card,
+html[data-theme="dark"] .hq-w .ed-grid > .ed-card, html[data-theme="dark"] .hq-w .hh75-action-card { border: 1px solid var(--m-border) !important; box-shadow: var(--m-shadow) !important; }
+html[data-theme="dark"] .hq-w > #m-widgets, html[data-theme="dark"] .hq-w > .ed-grid, html[data-theme="dark"] .hq-w > .hh75-action-cards { border: 0 !important; box-shadow: none !important; }
+/* Weather (Small): never cut off the "Updated …" line */
+.hq-w.sz-s .hh-wx-card .ow-status { overflow: visible; flex: 0 1 auto; }
+.hq-w.sz-s .hh-wx-card #ow-updated { max-width: none; overflow: visible; }
+.hq-w.sz-s .hh-wx-card .ow-main { flex-wrap: wrap; row-gap: 4px; }
+.hq-w.sz-s .hh-wx-card .ow-status { align-items: flex-start; text-align: left; flex-direction: row; gap: 8px; align-items: baseline; flex-wrap: wrap; }
