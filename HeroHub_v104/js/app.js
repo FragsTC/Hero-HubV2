@@ -3416,6 +3416,11 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(faceIdKillPer
     if(!local.length&&window.authUser&&grid&&window.hhSkeleton)hhSkeleton(grid,6);else empProfileRender();
     if(!window.authUser)return;
     try{setSync('Syncing employee profiles...','loading');var data=await HubDB.getMap('hub_profiles');var priv={};try{priv=await HubDB.getMap('hub_profile_private');}catch(e){}var rows=Object.keys(data).map(function(k){var x=data[k]||{};x.id=x.id||k;var p=priv[x.id]||{};PRIVATE_FIELDS.forEach(function(f){if(p[f])x[f]=p[f];});return x;});
+      // Everyone with a login shows up, even before anyone fills in their profile; Edit turns it into a full profile.
+      try{var staff=await HubDB.staffDirectory();var key=function(v){return String(v||'').trim().toLowerCase();};var have={};rows.forEach(function(x){if(x.name)have['n:'+key(x.name)]=1;if(x.email)have['e:'+key(x.email)]=1;});
+        var ROLE={admin:'Admin',manager:'Manager',field:'Field tech'};
+        (staff||[]).forEach(function(st){if(!st.active||!st.display_name)return;if(have['n:'+key(st.display_name)]||(st.email&&have['e:'+key(st.email)]))return;
+          rows.push({id:'login-'+st.user_id,name:st.display_name,email:st.email||'',role:ROLE[st.role]||'Team member',fromLogin:true});});}catch(e){}
       rows.sort(function(a,b){return String(a.name||'').localeCompare(String(b.name||''));});window.empProfileData=rows;saveLocal(rows);setSync('Employee profiles loaded','ok');empProfileRender();}
     catch(e){setSync('Offline profile cache loaded','error');empProfileRender();}
   };
@@ -3432,12 +3437,12 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(faceIdKillPer
       var extra=[];
       if(x.emergencyName||x.emergencyPhone)extra.push('<div><strong>Emergency:</strong> '+esc([x.emergencyName,x.emergencyPhone].filter(Boolean).join(' · '))+'</div>');
       if(x.birthday)extra.push('<div><strong>Birthday:</strong> '+esc(x.birthday)+'</div>');
-      extra.push('<div><strong>Notes:</strong> '+esc(x.notes||'No profile notes yet.')+'</div>');
+      extra.push('<div><strong>Notes:</strong> '+esc(x.notes||(x.fromLogin?'No profile details yet. A manager can add phone, hire date and emergency contact with Edit.':'No profile notes yet.'))+'</div>');
       return '<tr class="emp-row" tabindex="0" aria-expanded="false" onclick="this.classList.toggle(\'is-open\');this.setAttribute(\'aria-expanded\',this.classList.contains(\'is-open\'))" onkeydown="if(event.key===\'Enter\')this.click()">'
         +'<td><div class="m-user-cell"><span class="m-avatar">'+esc(initials(x.name))+'</span><div><strong>'+esc(x.name||'Unnamed')+'</strong><span>'+esc(x.email||'No email')+'</span></div></div></td>'
         +'<td>'+esc(x.phone||'—')+'</td><td>'+esc(x.hireDate||'—')+'</td><td>'+esc(x.location||'—')+'</td>'
         +'<td><span class="pill '+roleTone(x.role)+'">'+esc(x.role||'Team member')+'</span></td>'
-        +'<td class="m-actions-col"><button class="m-icon-btn hq-shout-btn" aria-label="Send '+esc(x.name)+' a shout out" title="Send a shout out" data-name="'+esc(x.name||'')+'" onclick="event.stopPropagation();hhShoutOpen(this.getAttribute(\'data-name\'))">'+ic('star')+'</button>'+(admin?'<button class="m-icon-btn" aria-label="Edit '+esc(x.name)+'" onclick="event.stopPropagation();empProfileEdit(\''+esc(x.id)+'\')">'+ic('edit')+'</button><button class="m-icon-btn is-danger" aria-label="Delete '+esc(x.name)+'" onclick="event.stopPropagation();empProfileDelete(\''+esc(x.id)+'\')">'+ic('trash')+'</button>':'')+'</td>'
+        +'<td class="m-actions-col"><button class="m-icon-btn hq-shout-btn" aria-label="Send '+esc(x.name)+' a shout out" title="Send a shout out" data-name="'+esc(x.name||'')+'" onclick="event.stopPropagation();hhShoutOpen(this.getAttribute(\'data-name\'))">'+ic('star')+'</button>'+(admin?'<button class="m-icon-btn" aria-label="Edit '+esc(x.name)+'" onclick="event.stopPropagation();empProfileEdit(\''+esc(x.id)+'\')">'+ic('edit')+'</button>'+(x.fromLogin?'':'<button class="m-icon-btn is-danger" aria-label="Delete '+esc(x.name)+'" onclick="event.stopPropagation();empProfileDelete(\''+esc(x.id)+'\')">'+ic('trash')+'</button>'):'')+'</td>'
         +'</tr><tr class="emp-detail"><td colspan="6"><div class="emp-info">'+extra.join('')+'</div></td></tr>';
     }).join('')+'</tbody></table>';
   };

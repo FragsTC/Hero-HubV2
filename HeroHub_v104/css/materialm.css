@@ -2035,3 +2035,25 @@ select, select.field-input {
 :root[data-theme="dark"] select, :root[data-theme="dark"] select.field-input {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M1.5 1.5l5.5 5.5 5.5-5.5' stroke='%23AFBCCB' stroke-width='2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 }
+
+/* ===== Editable wording (8.12.0) ===== */
+[data-hq-text] { position: relative; }
+.hq-text-intro p:last-child { margin-bottom: 0; }
+[data-hq-text] > p + p { margin-top: 8px; }
+.hq-text-list { margin: 6px 0 0; padding-left: 20px; }
+.hq-text-list li + li { margin-top: 4px; }
+.hq-text-edit { position: absolute; top: -6px; right: -6px; z-index: 2; display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; min-height: 28px; border-radius: 999px; border: 1px solid var(--m-border); background: var(--m-surface); color: var(--m-primary-text); font-size: 12px; font-weight: 600; box-shadow: var(--m-shadow); opacity: .85; }
+.hq-text-edit:hover, .hq-text-edit:focus-visible { opacity: 1; background: var(--m-primary); color: #fff; border-color: var(--m-primary); }
+.hq-text-edit.is-inline { position: static; margin-left: 8px; vertical-align: middle; min-height: 24px; padding: 2px 8px; }
+.m-welcome .hq-text-edit { background: rgba(255,255,255,.2); color: #fff; border-color: transparent; box-shadow: none; }
+.hq-text-area { min-height: 120px; font-family: inherit; line-height: 1.5; }
+.hq-text-preview-label { margin: 14px 0 6px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; color: var(--m-text-2); }
+.hq-text-preview { padding: 12px 14px; border: 1px dashed var(--m-border); border-radius: 10px; background: var(--m-surface-2); font-size: 14px; }
+.hq-text-preview p { margin: 0 0 6px; }
+.hq-text-actions { display: flex; justify-content: space-between; gap: 10px; margin-top: 16px; }
+.hq-text-actions button { min-height: 44px; }
+.hq-wording-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--m-border); }
+.hq-wording-row:last-child { border-bottom: 0; }
+.hq-wording-row > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.hq-wording-row span { font-size: 12px; color: var(--m-text-2); }
+.hq-wording-row button { display: inline-flex; align-items: center; gap: 6px; min-height: 38px; flex: none; }

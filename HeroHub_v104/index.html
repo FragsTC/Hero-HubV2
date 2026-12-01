@@ -5,7 +5,7 @@
 /* Signed in already? Keep the sign-in page hidden until the saved session is checked, so it doesn't flash on every reload. */
 (function(){try{if(localStorage.getItem('hero-hub-auth')){var d=document.documentElement;d.classList.add('hh-boot');setTimeout(function(){d.classList.remove('hh-boot');},6000);}}catch(e){}})();
 </script>
-  <!-- HERO HUB BUILD VERSION: 8.11.2-materialm -->
+  <!-- HERO HUB BUILD VERSION: 8.12.0-materialm -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>Hero HQ — Window Hero</title>
@@ -44,15 +44,15 @@
 <link rel="apple-touch-startup-image" href="/assets/splash-2048x2732.png" media="(device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2)">
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-<script src="js/config.js?v=8.11.2-materialm" ></script>
-<script src="js/hub-db.js?v=8.11.2-materialm" ></script>
-<script src="js/icons.js?v=8.11.2-materialm"></script>
+<script src="js/config.js?v=8.12.0-materialm" ></script>
+<script src="js/hub-db.js?v=8.12.0-materialm" ></script>
+<script src="js/icons.js?v=8.12.0-materialm"></script>
 <!-- Updated preload script version for theme consistency -->
-<script src="js/preload.js?v=8.11.2-materialm" defer></script>
+<script src="js/preload.js?v=8.12.0-materialm" defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="css/materialm.css?v=8.11.2-materialm">
+<link rel="stylesheet" href="css/materialm.css?v=8.12.0-materialm">
 </head>
 <body>
 <script>
@@ -152,7 +152,7 @@ document.addEventListener("DOMContentLoaded",function(){
 <div id="employee-dashboard" class="employee-dashboard">
     <div class="ed-head m-welcome">
       <div>
-        <div class="ed-kicker">Hero HQ</div>
+        <div class="ed-kicker" data-hq-text="dash.subtitle" data-hq-inline="1">Hero HQ</div>
         <div class="ed-title" id="ed-greeting">Good morning</div>
         <div class="m-welcome-stats"><div><strong id="m-wel-1">—</strong><span>Working today</span></div><div><strong id="m-wel-2">—</strong><span>Tools out</span></div></div>
       </div>
@@ -189,11 +189,11 @@ document.addEventListener("DOMContentLoaded",function(){
     </section>
 
     <div class="hh-v18-quick-actions hh75-action-cards" aria-label="Dashboard quick actions">
-      <button class="hh75-action-card" onclick="hubSwitchTab('chat');setTimeout(function(){goTo('teamchat')},120)"><em aria-hidden="true">💬</em><span>Chat</span><b>Team Chat</b><small>Open team messages</small></button>
+      <button class="hh75-action-card" onclick="hubSwitchTab('chat');setTimeout(function(){goTo('teamchat')},120)"><em aria-hidden="true">💬</em><span>Chat</span><b>Chat</b><small>Open team messages</small></button>
       <button class="hh75-action-card" onclick="hubSwitchTab('operations');setTimeout(function(){goTo('timeoff')},120)"><em aria-hidden="true">📅</em><span>PTO</span><b>Time Off</b><small>Request or review PTO</small></button>
-      <button class="hh75-action-card" onclick="hubSwitchTab('operations');setTimeout(function(){goTo('assets')},120)"><em aria-hidden="true">🧰</em><span>Tools</span><b>Assets</b><small>View assigned tools</small></button>
-      <button class="hh75-action-card" onclick="hubSwitchTab('tools');setTimeout(function(){goTo('pwlog')},120)"><em aria-hidden="true">⏱</em><span>Hours</span><b>PW Log</b><small>Log pressure washing</small></button>
-      <button class="hh75-action-card" onclick="hubSwitchTab('tools');setTimeout(function(){goTo('pricing')},120)"><em aria-hidden="true">🧮</em><span>Quote</span><b>Pricing</b><small>Estimate service work</small></button>
+      <button class="hh75-action-card" onclick="hubSwitchTab('operations');setTimeout(function(){goTo('assets')},120)"><em aria-hidden="true">🧰</em><span>Tools</span><b>Tools &amp; Equipment</b><small>Check out, check in, your tools</small></button>
+      <button class="hh75-action-card" onclick="hubSwitchTab('tools');setTimeout(function(){goTo('pwlog')},120)"><em aria-hidden="true">⏱</em><span>Hours</span><b>Pressure Washer Hours</b><small>Log engine hours</small></button>
+      <button class="hh75-action-card" onclick="hubSwitchTab('tools');setTimeout(function(){goTo('pricing')},120)"><em aria-hidden="true">🧮</em><span>Quote</span><b>Residential Quote</b><small>Price a home job</small></button>
     </div>
 
 
@@ -816,7 +816,7 @@ document.addEventListener("DOMContentLoaded",function(){
   <div id="hc-tab-rec" class="sb-hc-rec" style="display:none">
     <div class="sb-hc-intro">
       <h4>Hero Recognition</h4>
-      <p>Call out a teammate who helped out, led a crew, worked safely or looked after a customer. Shout outs show here and on the dashboard.</p>
+      <div data-hq-text="heroclub.rec-intro"><p>Call out a teammate who helped out, led a crew, worked safely or looked after a customer. Shout outs show here and on the dashboard.</p></div>
       <div class="sb-hc-intro-row"><span class="m-ui-icon" data-icon="users" data-size="20"></span><span>Anyone on the team can post</span></div>
       <div class="sb-hc-intro-row"><span class="m-ui-icon" data-icon="star" data-size="20"></span><span>Newest eight shout outs are listed</span></div>
       <div class="sb-hc-intro-row"><span class="m-ui-icon" data-icon="refresh" data-size="20"></span><button class="sb-link" onclick="hhV18LoadRecognition(true)">Refresh the feed</button></div>
@@ -916,7 +916,7 @@ document.addEventListener("DOMContentLoaded",function(){
         </div>
         <div class="form-section sa-card sa-rule asset-rule-callout">
           <strong>Check-out rule</strong>
-          <p>Every tool or piece of equipment must be checked out before it leaves the shop, truck, or storage area. Add a photo when condition matters.</p>
+          <div data-hq-text="assets.checkout-note"><p>Every tool or piece of equipment must be checked out before it leaves the shop, truck, or storage area. Add a photo when condition matters.</p></div>
         </div>
         <button class="btn-primary sa-submit" onclick="assetCheckOut()">Log Check-Out</button>
       </aside>
@@ -971,7 +971,7 @@ document.addEventListener("DOMContentLoaded",function(){
         </div>
         <div class="form-section sa-card sa-rule asset-rule-callout">
           <strong>Check-in rule</strong>
-          <p>End-of-day check-in is required. Damaged, missing, or poor-condition items need a note and photo.</p>
+          <div data-hq-text="assets.checkin-note"><p>End-of-day check-in is required. Damaged, missing, or poor-condition items need a note and photo.</p></div>
         </div>
         <button class="btn-primary sa-submit" onclick="assetCheckIn()">Log Check-In</button>
       </aside>
@@ -1151,7 +1151,7 @@ document.addEventListener("DOMContentLoaded",function(){
     <div id="asset-rules" style="display:none">
       <div class="form-section">
         <div class="section-label">Asset Use Rules</div>
-        <div class="asset-rules-list">
+        <div class="asset-rules-list" data-hq-text="assets.rules">
           <div><strong>1. Check out before leaving.</strong><br>Every tool, truck asset, drone, ladder, pressure washer, or specialty item must be checked out before it leaves the shop, truck, or storage area.</div>
           <div><strong>2. Check in at end of day.</strong><br>Return and check in shared assets at the end of the day unless a manager approves overnight use.</div>
           <div><strong>3. Use the naming standard.</strong><br>Use clear tags like PW-001, DRONE-001, TRUCK-001, LADDER-001, WFP-001, SAFETY-001.</div>
@@ -1188,7 +1188,7 @@ document.addEventListener("DOMContentLoaded",function(){
     <!-- CONSUMABLES -->
     <div id="asset-consumables" style="display:none">
       <div class="form-section asset-rule-callout">
-        Track the supplies you go through (soap, SH, gloves, hoses). Tap <strong>+</strong> or <strong>−</strong> as you use or restock them. Managers get a notification when something hits its reorder level.
+        <div data-hq-text="assets.supplies-intro"><p>Track the supplies you go through (soap, SH, gloves, hoses). Tap <strong>+</strong> or <strong>−</strong> as you use or restock them. Managers get a notification when something hits its reorder level.</p></div>
       </div>
       <div class="form-section">
         <div class="section-label">Supply levels</div>
@@ -1468,12 +1468,13 @@ document.addEventListener("DOMContentLoaded",function(){
 </div>
 
 <!-- Updated version identifier on app.js to ensure fresh load after theme background fixes -->
-<script src="js/vendor/qrcode.js?v=8.11.2-materialm" defer></script>
-<script src="js/asset-labels.js?v=8.11.2-materialm" defer></script>
-<script src="js/asset-scan.js?v=8.11.2-materialm" defer></script>
-<script src="js/shoutout.js?v=8.11.2-materialm" defer></script>
-<script src="js/app.js?v=8.11.2-materialm" defer></script>
-<script src="js/asset-simple.js?v=8.11.2-materialm" defer></script>
+<script src="js/vendor/qrcode.js?v=8.12.0-materialm" defer></script>
+<script src="js/asset-labels.js?v=8.12.0-materialm" defer></script>
+<script src="js/asset-scan.js?v=8.12.0-materialm" defer></script>
+<script src="js/shoutout.js?v=8.12.0-materialm" defer></script>
+<script src="js/app.js?v=8.12.0-materialm" defer></script>
+<script src="js/asset-simple.js?v=8.12.0-materialm" defer></script>
+<script src="js/content.js?v=8.12.0-materialm" defer></script>
 
 
 <!-- ADMIN PANEL -->
@@ -1583,7 +1584,7 @@ document.addEventListener("DOMContentLoaded",function(){
     </div>
   </div>
 </div>
-<script src="js/auth.js?v=8.11.2-materialm" defer></script>
+<script src="js/auth.js?v=8.12.0-materialm" defer></script>
 
 <!-- ═══════════════════════════════════════════════════ -->
 <!-- TOOL: TIME OFF REQUESTS -->
@@ -1603,6 +1604,7 @@ document.addEventListener("DOMContentLoaded",function(){
     <span id="sync-label">Connecting to database...</span>
     <button class="timeoff-manager-shortcut" onclick="showManagerEntry()" type="button">Manager review</button>
   </div>
+  <div class="form-section sa-card hq-text-intro" data-hq-text="timeoff.policy"><p>Send your time-off request here. A manager reviews it, and you’ll get a notification when it’s approved or declined.</p></div>
 
   <!-- EMPLOYEE VIEW -->
   <div id="view-employee" class="view active">
@@ -1709,11 +1711,11 @@ document.addEventListener("DOMContentLoaded",function(){
 
 <div class="toast" id="toast"></div>
 
-<script type="module" src="js/timeoff.js?v=8.11.2-materialm"></script>
-<script src="js/fieldops.js?v=8.11.2-materialm" defer></script>
-<script src="js/ui.js?v=8.11.2-materialm" defer></script>
-<script src="js/layout.js?v=8.11.2-materialm" defer></script>
-<script src="js/notify.js?v=8.11.2-materialm" defer></script>
+<script type="module" src="js/timeoff.js?v=8.12.0-materialm"></script>
+<script src="js/fieldops.js?v=8.12.0-materialm" defer></script>
+<script src="js/ui.js?v=8.12.0-materialm" defer></script>
+<script src="js/layout.js?v=8.12.0-materialm" defer></script>
+<script src="js/notify.js?v=8.12.0-materialm" defer></script>
 
     </div>
   </div>
@@ -1731,6 +1733,7 @@ document.addEventListener("DOMContentLoaded",function(){
   </div>
   <div class="tool-body">
     <div class="asset-sync-bar" id="truck-sync-status"><span class="hub-status-dot"></span><span>Inspection log ready</span></div>
+    <div class="form-section sa-card hq-text-intro" data-hq-text="truck.intro"><p>Inspect your truck before it leaves the yard. Anything that fails a check flags the truck for a manager to review.</p></div>
 
     <!-- Inspection form: the template's Stepper (truck and driver, checklist, notes and submit) -->
     <div class="form-section sa-card sa-stepper" id="ti-stepper" data-step="1">
@@ -1801,6 +1804,7 @@ document.addEventListener("DOMContentLoaded",function(){
     <span class="tool-topbar-name">Start / End Day</span>
   </div>
   <div class="tool-body">
+    <div class="form-section sa-card hq-text-intro" data-hq-text="myday.intro"><p>Start your day before your first job: pick your truck, run the pre-trip check, read the engine hours and grab your gear. At the end of the day, log your hours and check your gear back in.</p></div>
     <div id="fo-myday-root" class="fo-myday-root"><div class="m-empty">Loading…</div></div>
   </div>
 </div>
@@ -1928,14 +1932,14 @@ document.addEventListener("DOMContentLoaded",function(){
 
 
 <script>
-window.HERO_HUB_VERSION = '8.11.2-materialm';
+window.HERO_HUB_VERSION = '8.12.0-materialm';
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function(){
     var versionKey = 'heroHubActiveVersion';
     var currentVersion = window.HERO_HUB_VERSION;
     var previousVersion = localStorage.getItem(versionKey);
 
-    navigator.serviceWorker.register('/service-worker.js?v=8.11.2-materialm', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('/service-worker.js?v=8.12.0-materialm', { updateViaCache: 'none' })
       .then(function(reg){
         if (reg && typeof reg.update === 'function') { reg.update().catch(function(){}); }
         if (previousVersion && previousVersion !== currentVersion && navigator.serviceWorker.controller) {
