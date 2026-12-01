@@ -1,4 +1,4 @@
-// Company calendar (dashboard widget): one month at a glance with company events (hub_calendar_events: meetings,
+// Company calendar (dashboard widget, and its own Calendar page; each copy keeps its own month and day): one month at a glance with company events (hub_calendar_events: meetings,
 // training, holidays, events), weather calls (the same table, type "weather") and who's out (hub_time_off_requests:
 // approved time off and sick days; managers also see pending requests and the reason, everyone else just "Out").
 // Tap a day to see everything on it. Managers can add an event or call a weather day from here. Follows changes live.
@@ -7,7 +7,7 @@
   var TYPES = { meeting: ['Meeting', 'is-meeting'], training: ['Training', 'is-training'], holiday: ['Holiday', 'is-holiday'],
     event: ['Event', 'is-event'], other: ['Other', 'is-other'], weather: ['Weather', 'is-weather'] };
   var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
-  var events = [], reqs = [], names = {}, loaded = false, view = null, sel = null, live = false;
+  var events = [], reqs = [], names = {}, loaded = false, live = false;
 
   function $(id){ return document.getElementById(id); }
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
@@ -18,10 +18,12 @@
   function today(){ return key(new Date()); }
   function t12(hm){ var m = /^(\d{2}):(\d{2})$/.exec(hm || ''); if(!m) return ''; var h = +m[1], ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12; return h + (m[2] !== '00' ? ':' + m[2] : '') + ' ' + ap; }
   function first(n){ return String(n || '').trim().split(/\s+/)[0] || 'Someone'; }
-  if(!view){ var n0 = new Date(); view = { y: n0.getFullYear(), m: n0.getMonth() }; sel = today(); }
+  function roots(){ return Array.prototype.slice.call(document.querySelectorAll('.hq-cal-card')); }
+  function st(root){ if(!root.__cal){ var n0 = new Date(); root.__cal = { view: { y: n0.getFullYear(), m: n0.getMonth() }, sel: today() }; } return root.__cal; }
+  function q(root, c){ return root.querySelector('.' + c); }
 
   async function load(){
-    if(!window.HubDB || !me().uid || !$('hq-cal-card')) return;
+    if(!window.HubDB || !me().uid || !roots().length) return;
     try{
       var ev = await HubDB.list('hub_calendar_events');
       events = ev.filter(function(e){ return e && /^\d{4}-\d{2}-\d{2}$/.test(e.date || ''); });
@@ -32,8 +34,8 @@
         .filter(function(x){ return x.status && (x.status !== 'pending' || isManager()); });
       try{ (await HubDB.staffDirectory()).forEach(function(s){ names[s.user_id] = s.display_name; }); }catch(e){}
       loaded = true;
-    }catch(e){ if(!loaded){ var g = $('hq-cal-body'); if(g) g.innerHTML = '<p class="hq-cal-err">The calendar couldn’t load. Check your signal and tap Refresh on the dashboard.</p>'; } return; }
-    render();
+    }catch(e){ if(!loaded) roots().forEach(function(rt){ var g = q(rt, 'hq-cal-body'); if(g) g.innerHTML = '<p class="hq-cal-err">The calendar couldn’t load. Check your signal and try again.</p>'; }); return; }
+    renderAll();
     if(!live && HubDB.subscribe){ live = true; var t = 0; var again = function(){ clearTimeout(t); t = setTimeout(load, 400); };
       HubDB.subscribe('hub_calendar_events', again); HubDB.subscribe('hub_time_off_requests', again); }
   }
@@ -44,11 +46,13 @@
   function who(r){ return names[r.staff_id] || r.employee || 'Someone'; }
   function weatherLine(e){ return e.scope === 'delay' ? 'Delayed start' + (e.startTime ? ', work at ' + t12(e.startTime) : '') : e.scope === 'half' ? 'Weather, rest of day' : 'Weather day'; }
 
-  function render(){
-    var body = $('hq-cal-body'), lbl = $('hq-cal-month'); if(!body) return;
+  function renderAll(){ roots().forEach(render); }
+  function render(root){
+    var S = st(root), view = S.view, sel = S.sel;
+    var body = q(root, 'hq-cal-body'), lbl = q(root, 'hq-cal-month'); if(!body) return;
     if(lbl) lbl.textContent = MONTHS[view.m] + ' ' + view.y;
-    var todayBtn = $('hq-cal-today'); if(todayBtn) todayBtn.hidden = (view.y === new Date().getFullYear() && view.m === new Date().getMonth() && sel === today());
-    document.querySelectorAll('#hq-cal-card [data-cal-mgr]').forEach(function(b){ b.hidden = !isManager(); });
+    var todayBtn = q(root, 'hq-cal-todaybtn'); if(todayBtn) todayBtn.hidden = (view.y === new Date().getFullYear() && view.m === new Date().getMonth() && sel === today());
+    root.querySelectorAll('[data-cal-mgr]').forEach(function(b){ b.hidden = !isManager(); });
     var firstDay = new Date(view.y, view.m, 1).getDay(), days = new Date(view.y, view.m + 1, 0).getDate(), t = today();
     var cells = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(function(d){ return '<div class="hq-cal-dow" aria-hidden="true">' + d.charAt(0) + '<span>' + d.slice(1) + '</span></div>'; }).join('');
     for(var i = 0; i < firstDay; i++) cells += '<div class="hq-cal-day is-empty" aria-hidden="true"></div>';
@@ -65,7 +69,7 @@
         + '<span class="hq-cal-num">' + d + '</span><span class="hq-cal-chips">' + chips + (more > 0 ? '<span class="hq-cal-more">+' + more + '</span>' : '') + '</span>'
         + '<span class="hq-cal-dots" aria-hidden="true">' + evs.slice(0, 3).map(function(e){ return '<i class="' + (TYPES[e.type] || TYPES.other)[1] + '"></i>'; }).join('') + (out.length ? '<i class="is-out"></i>' : '') + '</span></button>';
     }
-    body.innerHTML = '<div class="hq-cal-wrap"><div class="hq-cal-grid" role="group" aria-label="' + MONTHS[view.m] + ' ' + view.y + '">' + cells + '</div><div class="hq-cal-detail" id="hq-cal-detail" aria-live="polite">' + detail(sel) + '</div></div>';
+    body.innerHTML = '<div class="hq-cal-wrap"><div class="hq-cal-grid" role="group" aria-label="' + MONTHS[view.m] + ' ' + view.y + '">' + cells + '</div><div class="hq-cal-detail" aria-live="polite">' + detail(sel) + '</div></div>';
   }
 
   function detail(k){
@@ -88,26 +92,33 @@
   }
 
   document.addEventListener('click', function(e){
-    var card = $('hq-cal-card'); if(!card || !card.contains(e.target)) return;
+    var card = e.target.closest && e.target.closest('.hq-cal-card'); if(!card) return;
     var b = e.target.closest('button'); if(!b) return;
+    var S = st(card);
     if(b.hasAttribute('data-cal-day')){
-      sel = b.getAttribute('data-cal-day');
+      S.sel = b.getAttribute('data-cal-day');
       card.querySelectorAll('.hq-cal-day.is-sel').forEach(function(x){ x.classList.remove('is-sel'); x.setAttribute('aria-pressed', 'false'); });
       b.classList.add('is-sel'); b.setAttribute('aria-pressed', 'true');
-      var dt = $('hq-cal-detail'); if(dt){ dt.innerHTML = detail(sel); dt.classList.remove('is-in'); void dt.offsetWidth; dt.classList.add('is-in'); }
-      var tb = $('hq-cal-today'); if(tb) tb.hidden = sel === today() && view.m === new Date().getMonth() && view.y === new Date().getFullYear();
+      var dt = q(card, 'hq-cal-detail'); if(dt){ dt.innerHTML = detail(S.sel); dt.classList.remove('is-in'); void dt.offsetWidth; dt.classList.add('is-in'); }
+      var tb = q(card, 'hq-cal-todaybtn'); if(tb) tb.hidden = S.sel === today() && S.view.m === new Date().getMonth() && S.view.y === new Date().getFullYear();
       return;
     }
     var nav = b.getAttribute('data-cal-nav');
     if(nav){
-      if(nav === 'today'){ var n = new Date(); view = { y: n.getFullYear(), m: n.getMonth() }; sel = today(); }
-      else { var nd = new Date(view.y, view.m + Number(nav), 1); view = { y: nd.getFullYear(), m: nd.getMonth() }; sel = key(new Date(view.y, view.m, 1)); if(view.y === new Date().getFullYear() && view.m === new Date().getMonth()) sel = today(); }
-      render(); return;
+      if(nav === 'today'){ var n = new Date(); S.view = { y: n.getFullYear(), m: n.getMonth() }; S.sel = today(); }
+      else { var nd = new Date(S.view.y, S.view.m + Number(nav), 1); S.view = { y: nd.getFullYear(), m: nd.getMonth() }; S.sel = key(new Date(S.view.y, S.view.m, 1)); if(S.view.y === new Date().getFullYear() && S.view.m === new Date().getMonth()) S.sel = today(); }
+      render(card); return;
     }
-    if(b.hasAttribute('data-cal-add')){ if(window.addCompanyEvent){ window.addCompanyEvent(); setTimeout(function(){ var dd = $('hq-ev-date'); if(dd && sel) dd.value = sel; }, 80); } return; }
+    if(b.hasAttribute('data-cal-add')){ if(window.addCompanyEvent){ window.addCompanyEvent(); setTimeout(function(){ var dd = $('hq-ev-date'); if(dd && S.sel) dd.value = S.sel; }, 80); } return; }
     if(b.hasAttribute('data-cal-wx')){ if(window.callWeatherDay) window.callWeatherDay(); return; }
   });
 
+  // The Calendar page shows the same calendar, full size; it loads when opened.
+  function watchPage(){
+    var scr = $('calendar'); if(!scr || scr.__calWatch) return; scr.__calWatch = true;
+    new MutationObserver(function(){ if(scr.classList.contains('active')){ if(loaded) renderAll(); load(); } }).observe(scr, { attributes: true, attributeFilter: ['class'] });
+  }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watchPage); else watchPage();
   var prior = window.hhAfterSignIn;
   window.hhAfterSignIn = function(){ if(prior) try{ prior(); }catch(e){} setTimeout(load, 300); };
   if(window.authUser) setTimeout(load, 300);

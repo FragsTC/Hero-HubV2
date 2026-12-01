@@ -55,7 +55,7 @@
   // ---------- sidebar ----------
   var NAV = [
     ['Home', [['home', 'home', 'Dashboard', 'home']]],
-    ['Apps', [['chat', 'teamchat', 'Chat', 'messages'], ['operations', 'timeoff', 'Time Off', 'calendar-event'], ['chat', 'announcements', 'Announcements', 'speakerphone']]],
+    ['Apps', [['chat', 'teamchat', 'Chat', 'messages'], ['operations', 'timeoff', 'Time Off', 'calendar-event'], ['chat', 'announcements', 'Announcements', 'speakerphone'], ['chat', 'calendar', 'Calendar', 'calendar-event']]],
     ['Operations', [['operations', 'myday', 'Start / End Day', 'sunrise'], ['operations', 'assets', 'Tools & Equipment', 'tool'], ['operations', 'truckinspect', 'Truck Inspections', 'truck'], ['operations', 'reports', 'Field Reports', 'clipboard-check'], ['tools', 'pwlog', 'Pressure Washer Hours', 'clock-hour-4']]],
     ['Team', [['operations', 'profiles', 'Team Directory', 'users'], ['operations', 'leaderboard', 'Leaderboard', 'trophy']]],
     ['Sales', [['tools', 'heroclub', 'Hero Club', 'star'], ['tools', 'upsells', 'Upsells', 'dollar'], ['tools', 'pricing', 'Residential Quote', 'calculator'], ['tools', 'calc', 'Commercial & Drone Quote', 'building-skyscraper'], ['tools', 'touchup', 'Touch-Up Quote', 'brush']]],
@@ -332,7 +332,7 @@
   }
   var SCREEN_WORDS = {
     home: 'home dashboard overview start', teamchat: 'chat messages channels talk', timeoff: 'vacation pto leave holiday days off',
-    myday: 'start end day morning shift truck checklist hours gear field', announcements: 'news notices bell posts', assets: 'tools equipment inventory check out check in', truckinspect: 'truck vehicle inspection checklist',
+    myday: 'start end day morning shift truck checklist hours gear field', announcements: 'news notices bell posts', calendar: 'company calendar events holidays meetings weather days who is out off', assets: 'tools equipment inventory check out check in', truckinspect: 'truck vehicle inspection checklist',
     pwlog: 'pressure washer hours log engine start end', profiles: 'employees team directory contacts people staff', leaderboard: 'ranking scores points top',
     heroclub: 'members club membership customers', upsells: 'upsell add-on extra sold commission payroll approve', pricing: 'price quote calculator estimate residential', reports: 'damage injury accident incident report callback expense receipt reimbursement', calc: 'drone calculator 3d building saved quotes commercial quote business building',
     touchup: 'touch up paint calculator', admin: 'admin settings staff users roles manage'

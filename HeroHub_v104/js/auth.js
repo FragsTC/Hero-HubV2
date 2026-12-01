@@ -11,10 +11,10 @@ function hh50ReadJSON(key){
 }
 
 const ROLE_TILES = {
-  admin:  ['dashboard','teamchat','timeoff','myday','assets','truckinspect','profiles','leaderboard','heroclub','upsells','pricing','calc','admin','reports','announcements','pwlog','touchup'],
-  manager:['dashboard','teamchat','timeoff','myday','assets','truckinspect','profiles','leaderboard','heroclub','upsells','pricing','calc','reports','announcements','pwlog','touchup'],
-  field:  ['dashboard','teamchat','timeoff','myday','assets','truckinspect','profiles','leaderboard','heroclub','upsells','reports','announcements','pwlog'],
-  sales:  ['dashboard','teamchat','timeoff','profiles','leaderboard','heroclub','upsells','pricing','reports','announcements']
+  admin:  ['dashboard','teamchat','timeoff','myday','assets','truckinspect','profiles','leaderboard','heroclub','upsells','pricing','calc','admin','reports','announcements','calendar','pwlog','touchup'],
+  manager:['dashboard','teamchat','timeoff','myday','assets','truckinspect','profiles','leaderboard','heroclub','upsells','pricing','calc','reports','announcements','calendar','pwlog','touchup'],
+  field:  ['dashboard','teamchat','timeoff','myday','assets','truckinspect','profiles','leaderboard','heroclub','upsells','reports','announcements','calendar','pwlog'],
+  sales:  ['dashboard','teamchat','timeoff','profiles','leaderboard','heroclub','upsells','pricing','reports','announcements','calendar']
 };
 
 const ALL_TILES = [
@@ -32,6 +32,7 @@ const ALL_TILES = [
   {id:'calc',      label:'Commercial & Drone Quote'},
   {id:'admin',     label:'Admin Panel'},
   {id:'announcements', label:'Announcements'},
+  {id:'calendar', label:'Calendar'},
   {id:'pwlog',     label:'Pressure Washer Hours'},
   {id:'touchup',   label:'Touch-Up Quote'}
 ];
@@ -217,6 +218,8 @@ async function authForceChangePassword(){
 
 function authEnterHub(){
   authPersistUser();
+  // The sign-in form may have been scrolled; the dashboard opens at the top.
+  try{ window.scrollTo(0, 0); }catch(e){}
   try{ document.body.classList.add('hub-authenticated'); document.body.classList.remove('hub-needs-login'); }catch(e){}
   // Build the sidebar and top bar now, in the same frame the dashboard shows, so nothing jumps in later.
   try{ if(typeof window.hhLayoutTick==='function') window.hhLayoutTick(); }catch(e){}
