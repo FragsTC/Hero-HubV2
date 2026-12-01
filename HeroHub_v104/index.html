@@ -5,7 +5,7 @@
 /* Signed in already? Keep the sign-in page hidden until the saved session is checked, so it doesn't flash on every reload. */
 (function(){try{if(localStorage.getItem('hero-hub-auth')){var d=document.documentElement;d.classList.add('hh-boot');setTimeout(function(){d.classList.remove('hh-boot');},6000);}}catch(e){}})();
 </script>
-  <!-- HERO HUB BUILD VERSION: 8.13.10-materialm -->
+  <!-- HERO HUB BUILD VERSION: 8.13.11-materialm -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>Hero HQ — Window Hero</title>
@@ -44,20 +44,20 @@
 <link rel="apple-touch-startup-image" href="/assets/splash-2048x2732.png" media="(device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2)">
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-<script src="js/config.js?v=8.13.10-materialm" ></script>
-<script src="js/hub-db.js?v=8.13.10-materialm" ></script>
-<script src="js/icons.js?v=8.13.10-materialm"></script>
+<script src="js/config.js?v=8.13.11-materialm" ></script>
+<script src="js/hub-db.js?v=8.13.11-materialm" ></script>
+<script src="js/icons.js?v=8.13.11-materialm"></script>
 <!-- Updated preload script version for theme consistency -->
-<script src="js/preload.js?v=8.13.10-materialm" defer></script>
+<script src="js/preload.js?v=8.13.11-materialm" defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="css/materialm.css?v=8.13.10-materialm">
-<link rel="stylesheet" href="css/page-leaderboard.css?v=8.13.10-materialm">
-<link rel="stylesheet" href="css/page-announcements.css?v=8.13.10-materialm">
-<link rel="stylesheet" href="css/page-timeoff.css?v=8.13.10-materialm">
-<link rel="stylesheet" href="css/page-truck.css?v=8.13.10-materialm">
-<link rel="stylesheet" href="css/page-quote.css?v=8.13.10-materialm">
+<link rel="stylesheet" href="css/materialm.css?v=8.13.11-materialm">
+<link rel="stylesheet" href="css/page-leaderboard.css?v=8.13.11-materialm">
+<link rel="stylesheet" href="css/page-announcements.css?v=8.13.11-materialm">
+<link rel="stylesheet" href="css/page-timeoff.css?v=8.13.11-materialm">
+<link rel="stylesheet" href="css/page-truck.css?v=8.13.11-materialm">
+<link rel="stylesheet" href="css/page-quote.css?v=8.13.11-materialm">
 </head>
 <body>
 <script>
@@ -1396,7 +1396,7 @@ document.addEventListener("DOMContentLoaded",function(){
     <span class="tool-topbar-name">Team Directory</span>
   </div>
     <div class="emp-profile-modal" id="emp-profile-editor-modal" style="display:none" onclick="if(event.target===this)empProfileCloseEditor()">
-      <div class="form-section emp-profile-modal-card emp-admin-only" id="emp-profile-editor" role="dialog" aria-modal="true" aria-labelledby="emp-profile-editor-title">
+      <div class="form-section emp-profile-modal-card" id="emp-profile-editor" role="dialog" aria-modal="true" aria-labelledby="emp-profile-editor-title">
         <div class="emp-profile-modal-head">
           <div>
             <div class="section-label">Profile Editor</div>
@@ -1407,6 +1407,7 @@ document.addEventListener("DOMContentLoaded",function(){
         <input type="hidden" id="emp-profile-id">
         <div class="emp-ed-body">
           <div class="emp-ed-sec">
+            <p class="emp-ed-self-note" id="emp-ed-self-note" hidden>You can update your photo, contact details, birthday, emergency contact and uniform sizes. A manager sets your role, truck, skills and notes.</p>
             <div class="emp-ed-photo">
               <div class="emp-ed-avatar" id="emp-profile-photo-preview" aria-hidden="true"><span>?</span></div>
               <div class="emp-ed-photo-actions">
@@ -1440,6 +1441,24 @@ document.addEventListener("DOMContentLoaded",function(){
             </div>
             <input type="hidden" id="emp-profile-loc" value="">
           </div>
+          <div class="emp-ed-sec emp-ed-mgr">
+            <div class="emp-ed-sec-title">Skills <small>Trained on</small></div>
+            <div class="emp-ed-skills" id="emp-profile-skills" role="group" aria-label="Skills">
+              <label><input type="checkbox" value="Window cleaning"><span>Window cleaning</span></label>
+              <label><input type="checkbox" value="Pressure washing"><span>Pressure washing</span></label>
+              <label><input type="checkbox" value="Gutter cleaning"><span>Gutter cleaning</span></label>
+              <label><input type="checkbox" value="Gutter guards"><span>Gutter guards</span></label>
+              <label><input type="checkbox" value="Drone pilot"><span>Drone pilot</span></label>
+              <label><input type="checkbox" value="Sales"><span>Sales</span></label>
+            </div>
+          </div>
+          <div class="emp-ed-sec">
+            <div class="emp-ed-sec-title">Uniform sizes</div>
+            <div class="emp-ed-grid">
+              <div class="field-row"><label class="field-label" for="emp-profile-shirt">Shirt</label><select class="field-input" id="emp-profile-shirt"><option value="">Choose…</option><option>XS</option><option>S</option><option>M</option><option>L</option><option>XL</option><option>2XL</option><option>3XL</option><option>4XL</option></select></div>
+              <div class="field-row"><label class="field-label" for="emp-profile-jacket">Jacket</label><select class="field-input" id="emp-profile-jacket"><option value="">Choose…</option><option>XS</option><option>S</option><option>M</option><option>L</option><option>XL</option><option>2XL</option><option>3XL</option><option>4XL</option></select></div>
+            </div>
+          </div>
           <div class="emp-ed-sec">
             <div class="emp-ed-sec-title">Contact</div>
             <div class="emp-ed-grid">
@@ -1462,7 +1481,7 @@ document.addEventListener("DOMContentLoaded",function(){
             </div>
             <p class="sa-help">Only managers and the employee can see emergency contact details.</p>
           </div>
-          <div class="emp-ed-sec">
+          <div class="emp-ed-sec emp-ed-mgr">
             <div class="emp-ed-sec-title">Notes</div>
             <div class="field-row"><label class="field-label m-sr" for="emp-profile-notes">Notes</label><textarea class="field-input" id="emp-profile-notes" rows="3" placeholder="Availability, assigned area, anything managers should know"></textarea></div>
           </div>
@@ -1477,6 +1496,7 @@ document.addEventListener("DOMContentLoaded",function(){
     <div class="card m-table-card">
       <div class="m-table-toolbar">
         <input class="field-input m-search" id="emp-profile-search" type="search" placeholder="Search contacts" aria-label="Search employee profiles" oninput="empProfileRender()">
+        <button class="btn-secondary emp-my-btn" onclick="empProfileEditMine()">My profile</button>
         <button class="btn-primary emp-admin-only" onclick="empProfileOpenEditor()">Add Profile</button>
       </div>
       <div class="sync-bar compact" id="emp-profile-sync">
@@ -1491,19 +1511,19 @@ document.addEventListener("DOMContentLoaded",function(){
 </div>
 
 <!-- Updated version identifier on app.js to ensure fresh load after theme background fixes -->
-<script src="js/vendor/qrcode.js?v=8.13.10-materialm" defer></script>
-<script src="js/asset-labels.js?v=8.13.10-materialm" defer></script>
-<script src="js/asset-scan.js?v=8.13.10-materialm" defer></script>
-<script src="js/shoutout.js?v=8.13.10-materialm" defer></script>
-<script src="js/app.js?v=8.13.10-materialm" defer></script>
-<script src="js/asset-simple.js?v=8.13.10-materialm" defer></script>
-<script src="js/content.js?v=8.13.10-materialm" defer></script>
-<script src="js/dashboard.js?v=8.13.10-materialm" defer></script>
-<script src="js/page-leaderboard.js?v=8.13.10-materialm" defer></script>
-<script src="js/page-announcements.js?v=8.13.10-materialm" defer></script>
-<script src="js/page-truck.js?v=8.13.10-materialm" defer></script>
-<script src="js/page-quote.js?v=8.13.10-materialm" defer></script>
-<script src="js/page-profiles.js?v=8.13.10-materialm" defer></script>
+<script src="js/vendor/qrcode.js?v=8.13.11-materialm" defer></script>
+<script src="js/asset-labels.js?v=8.13.11-materialm" defer></script>
+<script src="js/asset-scan.js?v=8.13.11-materialm" defer></script>
+<script src="js/shoutout.js?v=8.13.11-materialm" defer></script>
+<script src="js/app.js?v=8.13.11-materialm" defer></script>
+<script src="js/asset-simple.js?v=8.13.11-materialm" defer></script>
+<script src="js/content.js?v=8.13.11-materialm" defer></script>
+<script src="js/dashboard.js?v=8.13.11-materialm" defer></script>
+<script src="js/page-leaderboard.js?v=8.13.11-materialm" defer></script>
+<script src="js/page-announcements.js?v=8.13.11-materialm" defer></script>
+<script src="js/page-truck.js?v=8.13.11-materialm" defer></script>
+<script src="js/page-quote.js?v=8.13.11-materialm" defer></script>
+<script src="js/page-profiles.js?v=8.13.11-materialm" defer></script>
 
 
 <!-- ADMIN PANEL -->
@@ -1613,7 +1633,7 @@ document.addEventListener("DOMContentLoaded",function(){
     </div>
   </div>
 </div>
-<script src="js/auth.js?v=8.13.10-materialm" defer></script>
+<script src="js/auth.js?v=8.13.11-materialm" defer></script>
 
 <!-- ═══════════════════════════════════════════════════ -->
 <!-- TOOL: TIME OFF REQUESTS -->
@@ -1740,11 +1760,11 @@ document.addEventListener("DOMContentLoaded",function(){
 
 <div class="toast" id="toast"></div>
 
-<script type="module" src="js/timeoff.js?v=8.13.10-materialm"></script>
-<script src="js/fieldops.js?v=8.13.10-materialm" defer></script>
-<script src="js/ui.js?v=8.13.10-materialm" defer></script>
-<script src="js/layout.js?v=8.13.10-materialm" defer></script>
-<script src="js/notify.js?v=8.13.10-materialm" defer></script>
+<script type="module" src="js/timeoff.js?v=8.13.11-materialm"></script>
+<script src="js/fieldops.js?v=8.13.11-materialm" defer></script>
+<script src="js/ui.js?v=8.13.11-materialm" defer></script>
+<script src="js/layout.js?v=8.13.11-materialm" defer></script>
+<script src="js/notify.js?v=8.13.11-materialm" defer></script>
 
     </div>
   </div>
@@ -1952,14 +1972,14 @@ document.addEventListener("DOMContentLoaded",function(){
 
 
 <script>
-window.HERO_HUB_VERSION = '8.13.10-materialm';
+window.HERO_HUB_VERSION = '8.13.11-materialm';
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function(){
     var versionKey = 'heroHubActiveVersion';
     var currentVersion = window.HERO_HUB_VERSION;
     var previousVersion = localStorage.getItem(versionKey);
 
-    navigator.serviceWorker.register('/service-worker.js?v=8.13.10-materialm', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('/service-worker.js?v=8.13.11-materialm', { updateViaCache: 'none' })
       .then(function(reg){
         if (reg && typeof reg.update === 'function') { reg.update().catch(function(){}); }
         if (previousVersion && previousVersion !== currentVersion && navigator.serviceWorker.controller) {

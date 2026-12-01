@@ -45,7 +45,8 @@
       if(st) st.textContent = 'Uploading…';
       var blob = await shrink(f);
       var base = (($('emp-profile-id') || {}).value || ($('emp-profile-name') || {}).value || 'profile').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'profile';
-      var path = 'profiles/' + base + '-' + Date.now() + '.jpg';
+      var me = window.authUser || {}, mgr = /^(admin|manager)$/i.test(me.role || '');
+      var path = mgr ? 'profiles/' + base + '-' + Date.now() + '.jpg' : 'profiles/self-' + me.uid + '-' + Date.now() + '.jpg';
       await HubDB.upload(BUCKET, path, new File([blob], 'photo.jpg', { type: 'image/jpeg' }));
       $('emp-profile-photo').value = path;
       await window.empProfilePhotoPreview(path, null, URL.createObjectURL(blob));
@@ -57,6 +58,36 @@
     window.empProfilePhotoPreview('', null);
     var st = $('emp-profile-photo-status'); if(st) st.textContent = 'Photo removed — tap Save profile to confirm.';
   };
+  // ---- Editing your own profile ----
+  function mgr(){ return /^(admin|manager)$/i.test((window.authUser || {}).role || ''); }
+  window.empProfileIsMine = function(id){
+    var u = window.authUser || {}; if(!u.uid || !id) return false;
+    if(id === 'login-' + u.uid) return true;
+    var x = (window.empProfileData || []).filter(function(r){ return r.id === id; })[0];
+    return !!(x && (x.staffId === u.uid || x.userId === u.uid));
+  };
+  var LOCKED = ['emp-profile-name', 'emp-profile-role', 'emp-profile-hire', 'emp-profile-truck', 'emp-profile-notes'];
+  window.empProfileSelfMode = function(on){
+    var card = $('emp-profile-editor'); if(card) card.classList.toggle('is-self', !!on);
+    LOCKED.forEach(function(id){ var el = $(id); if(el){ el.disabled = !!on; el.title = on ? 'Set by a manager' : ''; } });
+    document.querySelectorAll('#emp-profile-skills input').forEach(function(c){ c.disabled = !!on; });
+    var n = $('emp-ed-self-note'); if(n) n.hidden = !on;
+    var t = $('emp-profile-editor-title'); if(t) t.textContent = on ? 'My profile' : 'Employee Profile';
+  };
+  window.empProfileEditMine = function(){
+    var u = window.authUser || {}; if(!u.uid) return;
+    var rows = window.empProfileData || (window.empProfileData = []);
+    var mine = rows.filter(function(x){ return x.staffId === u.uid || x.userId === u.uid || x.id === 'login-' + u.uid; })[0]
+      || rows.filter(function(x){ return String(x.name || '').trim().toLowerCase() === String(u.username || '').trim().toLowerCase(); })[0];
+    if(!mine){ mine = { id: 'login-' + u.uid, name: u.username || '', staffId: u.uid, fromLogin: true }; rows.push(mine); }
+    window.empProfileEdit(mine.id);
+  };
+  var edit = window.empProfileEdit;
+  window.empProfileEdit = function(id){
+    edit.apply(this, arguments);
+    window.empProfileSelfMode(!mgr() && window.empProfileIsMine(id));
+  };
+
   // Directory rows: swap initials for the photo once its link is ready.
   window.empProfileLoadPhotos = function(root){
     (root || document).querySelectorAll('.m-avatar[data-photo]').forEach(function(el){

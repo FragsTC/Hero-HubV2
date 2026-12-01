@@ -2308,3 +2308,18 @@ body.hq-dragging, body.hq-dragging * { cursor: grabbing !important; }
 .emp-ed-photo-actions > div { display: flex; gap: 8px; flex-wrap: wrap; }
 .emp-ed-photo-actions button { min-height: 38px; padding: 6px 14px; }
 .emp-ed-photo-actions .sa-help { margin: 0; }
+/* Profile editor: skills, self mode */
+.emp-ed-sec-title small { margin-left: 6px; font-weight: 500; text-transform: none; letter-spacing: 0; }
+.emp-ed-skills { display: flex; flex-wrap: wrap; gap: 8px; }
+.emp-ed-skills label { position: relative; cursor: pointer; }
+.emp-ed-skills input { position: absolute; opacity: 0; pointer-events: none; }
+.emp-ed-skills span { display: inline-flex; align-items: center; min-height: 38px; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--m-border); font-size: 14px; font-weight: 600; color: var(--m-text-2); transition: background .15s, border-color .15s; }
+.emp-ed-skills input:checked + span { background: var(--m-primary-light); border-color: var(--m-primary); color: var(--m-primary-text); }
+.emp-ed-skills input:checked + span::before { content: "\2713"; margin-right: 6px; }
+.emp-ed-skills input:focus-visible + span { outline: 2px solid var(--m-primary); outline-offset: 2px; }
+.emp-ed-skills input:disabled + span { cursor: default; opacity: .8; }
+.emp-profile-modal-card.is-self .emp-ed-mgr:has(#emp-profile-notes) { display: none; }
+.emp-profile-modal-card.is-self .field-input:disabled { background: var(--m-surface-2); color: var(--m-text-2); cursor: not-allowed; }
+.emp-ed-self-note { margin: 0 0 14px; padding: 10px 14px; border-radius: 12px; background: var(--m-primary-light); color: var(--m-text); font-size: 13px; }
+.emp-skill { display: inline-block; padding: 2px 8px; margin: 2px 2px 0 0; border-radius: 999px; background: var(--m-primary-light); color: var(--m-primary-text); font-size: 12px; font-weight: 600; }
+.emp-my-btn { min-height: 40px; }
