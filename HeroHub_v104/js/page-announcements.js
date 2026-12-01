@@ -59,7 +59,7 @@
   };
   window.annNotifyBanner = function(){
     var b = document.getElementById('ann-notify-banner'); if(!b) return;
-    var dismissed = false; try{ dismissed = localStorage.getItem('hq-ann-notify-dismissed') === '1'; }catch(e){}
+    var dismissed = false; try{ dismissed = localStorage.getItem('hq-ann-notify-dismissed') === '1' || localStorage.getItem('hh-push-wanted') === '1'; }catch(e){}
     b.hidden = dismissed || !('Notification' in window) || Notification.permission !== 'default';
     if(!b.hidden && typeof saFillIcons === 'function') saFillIcons(b);
   };

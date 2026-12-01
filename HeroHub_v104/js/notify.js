@@ -14,6 +14,7 @@
   var ROUTE = /^#(timeoff|teamchat|announcements|truckinspect|assets|pwlog|profiles|heroclub|home|reports|leaderboard)(?::([\w-]{1,40}))?$/;
   var DISMISS_KEY = 'hh-notify-dismissed';
   var ENDPOINT_KEY = 'hh-push-endpoint';
+  var WANTED_KEY = 'hh-push-wanted';   // set once the person turns notifications on here; cleared when they turn them off
 
   var items = [], uid = null, channel = null, panel = null, started = false;
   var shownUnread = {}; // ids that were unread when the list opened: they stay highlighted until it closes
@@ -94,6 +95,7 @@
       }
       if(!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(key) });
       await saveSubscription(sub);
+      store(WANTED_KEY, '1');
       hideCard();
       toast('✓ Notifications are on for this device');
     }catch(e){
@@ -113,14 +115,28 @@
 
   async function disable(){
     if(busy) return; busy = true;
-    try{ await forgetDevice(true); toast('Notifications are off for this device'); }
+    try{ await forgetDevice(true); store(WANTED_KEY, null); store(DISMISS_KEY, String(Date.now())); toast('Notifications are off for this device'); }
     finally{ busy = false; paintToggle(); }
   }
 
+  // Safari and some desktop browsers can report "default" here after a reload even though the person said yes;
+  // the push manager's own answer is the reliable one, so ask it too.
+  async function permissionNow(){
+    var p = permission(); if(p === 'granted' || p === 'denied' || !pushSupported()) return p;
+    try{
+      var reg = await navigator.serviceWorker.getRegistration();
+      if(reg && reg.pushManager && reg.pushManager.permissionState){ var st = await reg.pushManager.permissionState({ userVisibleOnly: true }); if(st === 'granted' || st === 'denied') return st; }
+    }catch(e){}
+    return p;
+  }
+
+  // On = this browser holds a push subscription. If the app lost its note of it (cleared storage, a new endpoint),
+  // file it again quietly instead of asking the person to turn notifications on again.
   async function isOn(){
-    if(permission() !== 'granted') return false;
     var sub = await currentSubscription();
-    return !!(sub && read(ENDPOINT_KEY) === sub.endpoint);
+    if(!sub) return false;
+    if(read(ENDPOINT_KEY) !== sub.endpoint && db()){ try{ await saveSubscription(sub); }catch(e){} }
+    return true;
   }
 
   async function toggle(){ if(await isOn()) return disable(); return enable(); }
@@ -145,12 +161,26 @@
     card.querySelector('.hh-notify-later').onclick = function(){ store(DISMISS_KEY, String(Date.now())); hideCard(); };
   }
   async function maybeOfferCard(){
+    if(read(WANTED_KEY) === '1') return quietResubscribe();   // they already said yes on this device: never ask again
     var dismissed = parseInt(read(DISMISS_KEY) || '0', 10);
     if(dismissed && Date.now() - dismissed < 14 * 864e5) return;
     if(needsHomeScreen()){ showCard('ios'); return; }
-    if(!pushSupported() || permission() === 'denied') return;
-    if(await isOn()) return;
+    if(!pushSupported()) return;
+    if(await isOn()){ store(WANTED_KEY, '1'); return; }
+    var p = await permissionNow();
+    if(p === 'denied') return;
+    if(p === 'granted'){ store(WANTED_KEY, '1'); return quietResubscribe(); }  // allowed already: no need to ask
     showCard('offer');
+  }
+  // Allowed, but the subscription went missing: make a new one without a prompt (allowed sites don't need one).
+  async function quietResubscribe(){
+    try{
+      if(!pushSupported() || await isOn() || (await permissionNow()) !== 'granted') return;
+      var key = await publicKey(); if(!key) return;
+      var reg = await navigator.serviceWorker.ready;
+      var sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(key) });
+      await saveSubscription(sub); paintToggle();
+    }catch(e){ console.warn('Hero HQ: re-subscribing for notifications failed', e); }
   }
 
   // ---------- account menu and command palette ----------
@@ -309,8 +339,8 @@
     await load(); live();
     // Keep this device's subscription filed under whoever is signed in now (and refresh its last-seen time).
     try{
-      var sub = permission() === 'granted' ? await currentSubscription() : null;
-      if(sub && read(ENDPOINT_KEY) === sub.endpoint) await saveSubscription(sub);
+      var sub = await currentSubscription();
+      if(sub){ await saveSubscription(sub); store(WANTED_KEY, '1'); }
     }catch(e){}
     paintToggle();
     if(pendingRoute){ var r = pendingRoute; pendingRoute = ''; try{ history.replaceState(null, '', location.pathname + location.search); }catch(e){} setTimeout(function(){ go(r); }, 600); }
