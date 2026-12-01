@@ -124,9 +124,42 @@
       + '</li>';
   }
 
+  // ---------- dashboard widget: upsells waiting for approval (managers) ----------
+  var queue = null;
+  async function loadQueue(){
+    if(!isManager() || !window.HubDB || !$('hq-upq-list')) return;
+    try{
+      var r = await HubDB.client.from(TABLE).select('id, data, created_by, created_by_name, created_at').eq('data->>status', 'submitted').order('created_at', { ascending: false }).limit(50);
+      if(r.error) throw r.error;
+      queue = (r.data || []).map(function(x){ return Object.assign({}, x.data || {}, { id: x.id, by: x.created_by, byName: x.created_by_name, at: x.created_at }); })
+        .filter(function(x){ return status(x) === 'submitted'; });
+    }catch(e){ if(!queue){ var ul = $('hq-upq-list'); if(ul) ul.innerHTML = '<li class="hq-upq-empty">Upsells couldn\u2019t load. Check your signal and tap Refresh on the dashboard.</li>'; } return; }
+    renderWidget();
+  }
+  function renderWidget(){
+    var ul = $('hq-upq-list'), count = $('hq-upq-count'); if(!ul || !queue) return;
+    var n = queue.length;
+    if(count){ var was = count.textContent; count.textContent = n; count.hidden = !n; if(n && String(n) !== was){ count.classList.remove('rq-bump'); void count.offsetWidth; count.classList.add('rq-bump'); } }
+    var card = $('hq-upsell-card'); if(card) card.classList.toggle('has-waiting', n > 0);
+    if(!n){ ul.innerHTML = '<li class="hq-upq-empty"><span class="hq-upq-done">' + ic('check-circle', 22) + '</span><span><strong>All caught up</strong>No upsells waiting for approval.</span></li>'; return; }
+    var show = queue.slice(0, 4);
+    ul.innerHTML = show.map(function(x){
+      return '<li><span class="rq-av">' + esc(initials(who(x))) + '</span>'
+        + '<div class="hq-upq-main"><strong>' + esc(x.service || 'Upsell') + (x.customer ? ' <span>for ' + esc(x.customer) + '</span>' : '') + '</strong>'
+        + '<small>' + esc(who(x)) + ' \u00b7 ' + esc(fmtDay(x.date)) + (x.notes ? ' \u00b7 ' + esc(String(x.notes).slice(0, 60)) : '') + '</small></div>'
+        + '<div class="hq-upq-side"><b>' + money(x.amount) + '</b><small>earns ' + money2((Number(x.amount) || 0) * (x.rate != null ? Number(x.rate) : RATE)) + '</small></div>'
+        + '<div class="hq-upq-acts"><button type="button" class="btn-primary hq-upq-yes" data-upq-set="approved" data-id="' + esc(x.id) + '" aria-label="Approve ' + esc((x.service || 'upsell') + ' from ' + who(x)) + '">' + ic('check', 16) + '<span>Approve</span></button>'
+        + '<button type="button" class="btn-secondary hq-upq-no" data-upq-set="declined" data-id="' + esc(x.id) + '" aria-label="Decline ' + esc((x.service || 'upsell') + ' from ' + who(x)) + '">Decline</button></div></li>';
+    }).join('') + (n > show.length ? '<li class="hq-upq-more"><button type="button" class="rq-link" onclick="goTo(\'upsells\')">' + (n - show.length) + ' more waiting ' + ic('chevron-right', 16) + '</button></li>' : '');
+  }
+  document.addEventListener('click', function(e){
+    var t = e.target.closest && e.target.closest('#hq-upq-list [data-upq-set]'); if(!t) return;
+    setStatus(t.getAttribute('data-id'), t.getAttribute('data-upq-set'));
+  });
+
   // ---------- actions ----------
   async function setStatus(id, st){
-    var x = (rows || []).filter(function(r){ return r.id === id; })[0]; if(!x) return;
+    var x = (Array.isArray(rows) ? rows : []).concat(queue || []).filter(function(r){ return r.id === id; })[0]; if(!x) return;
     var note = '';
     if(st === 'declined'){
       note = prompt('Why is this upsell declined? The tech will see this.', '');
@@ -138,15 +171,20 @@
     else { data.decidedBy = me().username || ''; data.decidedAt = Date.now(); if(note) data.managerNote = note.trim(); }
     if(st === 'approved' && data.rate == null) data.rate = RATE;
     var li = document.querySelector('#up-body [data-id="' + CSS.escape(id) + '"]'); li = li && li.closest('.up-item');
+    var wli = document.querySelector('#hq-upq-list [data-id="' + CSS.escape(id) + '"]'); wli = wli && wli.closest('li');
+    if(wli) wli.classList.add(st === 'approved' ? 'is-leaving-ok' : 'is-leaving');
     if(li) li.classList.add(st === 'approved' ? 'is-leaving-ok' : 'is-leaving');
     try{
       var r = await HubDB.client.from(TABLE).update({ data: data }).eq('id', id);
       if(r.error) throw r.error;
-    }catch(e){ if(li) li.classList.remove('is-leaving', 'is-leaving-ok'); hhNotice('That didn’t save. Check your signal and try again.', 'error'); return; }
+    }catch(e){ if(li) li.classList.remove('is-leaving', 'is-leaving-ok'); if(wli) wli.classList.remove('is-leaving', 'is-leaving-ok'); hhNotice('That didn’t save. Check your signal and try again.', 'error'); return; }
     Object.assign(x, data);
+    if(Array.isArray(rows)){ var inRows = rows.filter(function(r){ return r.id === id; })[0]; if(inRows && inRows !== x) Object.assign(inRows, data); }
+    queue = (queue || []).filter(function(r){ return r.id !== id; }).concat(st === 'submitted' ? [x] : []);
+    setTimeout(renderWidget, wli ? 320 : 0);
     if(st === 'approved') hhNotice('Approved. ' + who(x) + ' earns ' + money2(earned(x)) + '.', 'success');
     else if(st === 'declined') hhNotice('Declined. ' + who(x) + ' has been told.', 'success');
-    setTimeout(render, li ? 320 : 0);
+    if($('up-body') && document.querySelector('#upsells.active')) setTimeout(render, li ? 320 : 0);
   }
   async function remove(id){
     var x = (rows || []).filter(function(r){ return r.id === id; })[0]; if(!x) return;
@@ -255,8 +293,13 @@
     new MutationObserver(function(){ if(screen.classList.contains('active')){ animNext = true; render(); signedIn(); } }).observe(screen, { attributes: true, attributeFilter: ['class'] });
   }
   var live = false, liveT = 0;
+  var liveQ = false;
   function signedIn(){
     wire();
+    if(isManager()){
+      loadQueue();
+      if(!liveQ && window.HubDB && HubDB.subscribe){ liveQ = true; var qt = 0; HubDB.subscribe(TABLE, function(){ clearTimeout(qt); qt = setTimeout(loadQueue, 500); }); }
+    }
     var s = $('upsells'); if(!(s && s.classList.contains('active'))) return;
     load();
     if(!live && window.HubDB && HubDB.subscribe){ live = true; HubDB.subscribe(TABLE, function(){ clearTimeout(liveT); liveT = setTimeout(function(){ var s = $('upsells'); if(s && s.classList.contains('active')) load(); else rows = rows && rows !== 'error' ? rows : null; }, 400); }); }
@@ -265,5 +308,5 @@
   var prior = window.hhAfterSignIn;
   window.hhAfterSignIn = function(){ if(prior) try{ prior(); }catch(e){} setTimeout(signedIn, 1000); };
   if(window.authUser) setTimeout(signedIn, 1000);
-  window.hqUpsells = { reload: load, _rows: function(){ return rows; } };
+  window.hqUpsells = { reload: load, reloadQueue: loadQueue, _rows: function(){ return rows; } };
 })();

@@ -19,13 +19,14 @@
     mytools:  ['My Tools', 'Tools checked out to you', '.hh-v23-secondary-grid > .hh-v23-panel:nth-of-type(1)', 'sml', 'all'],
     herofeed: ['Hero Feed', 'Company activity', '.hh-v23-secondary-grid > .hh-v23-panel:nth-of-type(2)', 'sml', 'all'],
     quotes:   ['Recent quotes', 'Latest quotes from the pricing calculator', '#hq-quotes-card', 'ml', 'mgr'],
+    upsellq:  ['Upsells to approve', 'Upsells your team logged that need a yes or no', '#hq-upsell-card', 'sml', 'mgr'],
     certs:    ['Certifications', 'Certifications expiring soon', '#hh-v23-cert-alerts', 'sml', 'admin']
   };
   // Built-in starting layouts: the essentials only. Everything else is one tap away in "+ Add widget".
   var DEFAULTS = {
     field:   { _v:2, order:['myday','shoutouts','mytools','weather','shortcuts','overview','herofeed','summary','action','maint'], hidden:['overview','herofeed','summary','action','maint'], size:{ myday:'m', shoutouts:'m', mytools:'m', weather:'m' } },
-    manager: { _v:2, order:['myday','shoutouts','manager','quotes','overview','weather','mytools','shortcuts','summary','action','maint','herofeed'], hidden:['mytools','shortcuts','summary','action','maint','herofeed'], size:{ myday:'m', shoutouts:'m', weather:'l' } },
-    admin:   { _v:2, order:['myday','shoutouts','manager','quotes','overview','weather','mytools','shortcuts','summary','action','maint','herofeed','certs'], hidden:['mytools','shortcuts','summary','action','maint','herofeed','certs'], size:{ myday:'m', shoutouts:'m', weather:'l' } }
+    manager: { _v:2, order:['myday','shoutouts','upsellq','manager','quotes','overview','weather','mytools','shortcuts','summary','action','maint','herofeed'], hidden:['mytools','shortcuts','summary','action','maint','herofeed'], size:{ myday:'m', shoutouts:'m', upsellq:'m', weather:'l' } },
+    admin:   { _v:2, order:['myday','shoutouts','upsellq','manager','quotes','overview','weather','mytools','shortcuts','summary','action','maint','herofeed','certs'], hidden:['mytools','shortcuts','summary','action','maint','herofeed','certs'], size:{ myday:'m', shoutouts:'m', upsellq:'m', weather:'l' } }
   };
   var grid = null, layout = null, editing = false, saveT = 0, roleDefaults = {};
   function $(s, r){ return (r || document).querySelector(s); }
