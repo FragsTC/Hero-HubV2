@@ -2207,3 +2207,10 @@ body.hq-dragging, body.hq-dragging * { cursor: grabbing !important; }
   .hh-wx-card .ow-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .hh-wx-forecast .hh-v38-day-main small { display: none; }
 }
+
+/* Weather: no metric tiles; wind is in the 5-day forecast */
+.hh-wx-card .ow-metrics, .hh-wx-card #ow-explain-panel { display: none !important; }
+.hh-wx-wind { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; background: var(--m-surface); color: var(--m-text-2); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.hh-wx-wind.is-windy { background: var(--m-warning-light); color: var(--m-on-tint-warning, #8a5a00); }
+.hh-v38-day-temps { align-items: center; }
+@container (max-width: 380px) { .hh-wx-forecast .hh-v38-day-temps em { display: none; } }
