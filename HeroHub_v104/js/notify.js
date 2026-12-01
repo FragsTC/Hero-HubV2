@@ -11,7 +11,7 @@
 (function(){
   'use strict';
   var LIST_LIMIT = 30;
-  var ROUTE = /^#(timeoff|teamchat|announcements|truckinspect|assets|pwlog|profiles|heroclub|home)(?::([\w-]{1,40}))?$/;
+  var ROUTE = /^#(timeoff|teamchat|announcements|truckinspect|assets|pwlog|profiles|heroclub|home|reports|leaderboard)(?::([\w-]{1,40}))?$/;
   var DISMISS_KEY = 'hh-notify-dismissed';
   var ENDPOINT_KEY = 'hh-push-endpoint';
 
@@ -289,6 +289,7 @@
     if(m[1] === 'home'){ window.goTo('home'); return; }
     window.goTo(m[1]);
     if(m[1] === 'assets' && m[2]) setTimeout(function(){ try{ if(typeof assetTab === 'function') assetTab(m[2]); }catch(e){} }, 300);
+    if(m[1] === 'reports' && m[2]) setTimeout(function(){ try{ if(window.hqReportsTab) window.hqReportsTab(m[2]); }catch(e){} }, 250);
     if(m[1] === 'teamchat' && m[2]) setTimeout(function(){ try{ if(window._tcSetCh) window._tcSetCh(m[2]); }catch(e){} }, 250);
   }
   if('serviceWorker' in navigator){

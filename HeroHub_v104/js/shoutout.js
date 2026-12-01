@@ -66,7 +66,7 @@
   // Dashboard Hero Feed: the three newest shout outs, above the other company activity.
   function renderDash(data){
     var el = document.getElementById('hh-hero-shouts'); if(!el) return;
-    var rows = Object.values(data || {}).filter(Boolean).sort(function(a, b){ return (b.ts || 0) - (a.ts || 0); }).slice(0, 3);
+    var rows = Object.values(data || {}).filter(function(r){ return r && r.kind !== 'tech_of_month'; }).sort(function(a, b){ return (b.ts || 0) - (a.ts || 0); }).slice(0, 3);
     el.innerHTML = rows.map(function(r){
       return '<div class="hh-v23-feed-item good hq-shout-item"><span class="hq-shout-star">' + ic('star', 18) + '</span><div><strong>' + esc((r.from || 'A teammate') + ' \u2192 ' + (r.to || 'a teammate')) + '</strong><span>' + esc(r.reason || 'Great work') + '</span></div></div>';
     }).join('');

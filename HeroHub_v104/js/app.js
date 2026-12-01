@@ -2829,6 +2829,7 @@ function truckRenderInspections(){
     var n=(x.checks||[]).filter(function(l){return truckIsCheck(l);}).length, st=x.status||'Complete', failed=x.failedItems||[];
     var sub=failed.length?'<span class="fo-failed">Not checked: '+assetHtml(failed.join(', '))+'</span>':'';
     if(x.notes)sub+='<span class="sa-trunc">'+assetHtml(x.notes)+'</span>';
+    if(Array.isArray(x.leadMissing)&&x.leadMissing.length)sub+='<span class="fo-failed">Lead checks not done: '+assetHtml(x.leadMissing.join(', '))+'</span>';
     if(!sub)sub='<span class="sa-trunc">'+assetHtml(x.odometer?'Odometer / hours: '+x.odometer:'No issues noted')+'</span>';
     if(st==='Resolved')sub+='<span class="fo-resolved-by">Resolved'+(x.resolvedBy?' by '+assetHtml(x.resolvedBy):'')+(x.resolvedAt?' · '+assetHtml(whTimeAgo(x.resolvedAt)):'')+(x.resolutionNote?' · '+assetHtml(x.resolutionNote):'')+'</span>';
     var act=mgr?'<td class="m-actions-col">'+(truckOpenStatus(st)?'<button type="button" class="btn-secondary sa-small-btn fo-resolve-btn" aria-label="Mark '+assetHtml(x.truck)+' inspection resolved" title="Mark resolved" onclick="truckOpenResolve(&quot;'+assetHtml(String(x.id))+'&quot;)">Resolve</button>':'')+'</td>':'';
@@ -3550,9 +3551,9 @@ async function hhV18LoadRecognition(force){
 }
 function hhV18RenderRecognition(data){
   var el=document.getElementById('hh-rec-list'); if(!el)return;
-  var rows=Object.values(data||{}).filter(Boolean).sort(function(a,b){return (b.ts||0)-(a.ts||0);}).slice(0,8);
+  var rows=Object.values(data||{}).filter(function(r){return r&&r.kind!=='tech_of_month';}).sort(function(a,b){return (b.ts||0)-(a.ts||0);}).slice(0,8);
   // Each shout out as a post card (the template's profile PostItem): avatar, name and date, then the note.
-  var all=Object.values(data||{}).filter(Boolean);
+  var all=Object.values(data||{}).filter(function(r){return r&&r.kind!=='tech_of_month';});
   var cnt=document.getElementById('hc-shout-count'); if(cnt)cnt.textContent=all.length.toLocaleString();
   var init=function(n){return String(n||'?').trim().split(/\s+/).slice(0,2).map(function(x){return x[0]||'';}).join('').toUpperCase();};
   el.innerHTML=rows.length?rows.map(function(r){var d=r.date||'';return '<article class="sb-hc-post"><div class="sb-hc-post-head"><span class="m-avatar">'+hhV18Html(init(r.to||'Teammate'))+'</span><div><strong>'+hhV18Html(r.to||'Teammate')+'</strong><small>'+hhV18Html((r.from?'From '+r.from:'Hero HQ')+(d?' · '+d:''))+'</small></div><span class="sb-hc-post-star" aria-hidden="true">'+(window.hhIcon?window.hhIcon('star',18):'★')+'</span></div><p>'+hhV18Html(r.reason||'Great job')+'</p></article>';}).join(''):'<div class="m-empty"><strong>No shout outs yet.</strong><span>Recognize a teammate for helping, leading, safety, or customer care.</span></div>';

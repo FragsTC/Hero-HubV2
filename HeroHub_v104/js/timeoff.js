@@ -13,7 +13,7 @@ let ptoBalances     = {};
 const TEAM_MEMBERS   = [];
 const TEAM_STAFF     = []; // active staff: { id, name }
 const ALL_STAFF      = []; // everyone, active or not, for names on older records
-const DEFAULT_ANNUAL_PTO_HOURS = 80;
+const DEFAULT_ANNUAL_PTO_HOURS = 40; // handbook: 5 days a year
 let selectedDates   = new Set(); // multiple dates
 let calYear, calMonth, currentEmployee = "", currentStaffId = "", currentTab = "pending";
 const today = new Date();
@@ -175,7 +175,7 @@ function getPtoBalance(staffId, fallbackName) {
   const emp = staffName(staffId, fallbackName);
   const annual = getAnnualHours(staffId, fallbackName);
   const employeeRequests = allRequests.filter(r => staffId ? r.staff_id === staffId : (!r.staff_id && r.employee === fallbackName));
-  const used = employeeRequests.filter(r => r.status === "approved").reduce((sum,r)=>sum+requestHours(r),0);
+  const used = employeeRequests.filter(r => r.status === "approved" || (r.status === "sick" && r.usePto)).reduce((sum,r)=>sum+requestHours(r),0);
   const pending = employeeRequests.filter(r => r.status === "pending").reduce((sum,r)=>sum+requestHours(r),0);
   return { employee: emp, annual, used, pending, available: Math.max(0, annual - used - pending), remainingAfterApproved: Math.max(0, annual - used) };
 }
@@ -203,7 +203,7 @@ function saveLocalPtoBalance(staffId, annualHours) {
 // Asking for "approved" means "out that day", which includes people out sick.
 function withSick(statuses){ return statuses && statuses.includes("approved") && !statuses.includes("sick") ? statuses.concat("sick") : statuses; }
 function isSick(r){ return r && r.status === "sick"; }
-function requestMeta(r){ return isSick(r) ? "Out sick" : `${requestHours(r)} hrs`; }
+function requestMeta(r){ return isSick(r) ? (r.usePto ? `Out sick · ${requestHours(r)} hrs PTO` : "Out sick") : `${requestHours(r)} hrs`; }
 function sickDaysThisYear(staffId){
   const y = String(new Date().getFullYear());
   return allRequests.filter(r => isSick(r) && r.staff_id === staffId).reduce((n, r) => n + requestDates(r).filter(dk => dk.slice(0, 4) === y).length, 0);
@@ -383,7 +383,39 @@ function renderChips() {
 }
 
 
+// Handbook rules for PTO: request it 2 weeks ahead, and it's available after 90 days. They warn, they don't block:
+// the request carries the flags and a manager can still approve it (the override).
+function hireDateFor(staffId){
+  const list = window.empProfileData || [];
+  // A login without a profile shows up too (no hire date), so take the matching entry that has one.
+  const p = list.find(x => x && (x.staffId === staffId || x.userId === staffId || x.id === "login-" + staffId) && /^\d{4}-\d{2}-\d{2}$/.test(x.hireDate || ""));
+  return p ? p.hireDate : "";
+}
+function addDaysKey(k, n){ const d = new Date(k + "T12:00:00"); d.setDate(d.getDate() + n); return dateKey(d.getFullYear(), d.getMonth(), d.getDate()); }
+function requestFlags(staffId, dates){
+  const first = [...dates].sort()[0]; if (!first) return [];
+  const flags = [];
+  if (first < addDaysKey(todayKey(), 14)) flags.push("short_notice");
+  const hire = hireDateFor(staffId);
+  if (hire && first < addDaysKey(hire, 90)) flags.push("before_90_days");
+  return flags;
+}
+const FLAG_TEXT = { short_notice: "Short notice", before_90_days: "Before 90 days" };
+function renderRequestWarnings(){
+  let box = document.getElementById("req-warnings");
+  const chips = document.getElementById("chips-container");
+  if (!box && chips) { box = document.createElement("div"); box.id = "req-warnings"; box.className = "req-warnings"; box.setAttribute("role", "status"); chips.insertAdjacentElement("afterend", box); }
+  if (!box) return;
+  const flags = currentStaffId ? requestFlags(currentStaffId, selectedDates) : [];
+  const hire = hireDateFor(currentStaffId);
+  const lines = [];
+  if (flags.includes("short_notice")) lines.push("Less than 2 weeks’ notice. The handbook asks for 2 weeks. You can still send it, and a manager decides.");
+  if (flags.includes("before_90_days")) lines.push(`PTO starts after 90 days (from ${fmtDate(addDaysKey(hire, 90))}). You can still send it, and a manager decides.`);
+  box.innerHTML = lines.map(l => `<p>${escapeHtml(l)}</p>`).join("");
+  box.hidden = !lines.length;
+}
 function checkSubmitEnabled() {
+  renderRequestWarnings();
   const ok = currentStaffId && selectedDates.size > 0;
   document.getElementById("submit-btn").disabled = !ok;
   const n = selectedDates.size;
@@ -411,7 +443,7 @@ window.submitRequest = async function() {
     const id = DB.newId();
     const res = await DB.client.from("hub_time_off_requests").insert({
       id, status: "pending",
-      data: { staff_id: currentStaffId, employee: currentEmployee, dates, date: dates[0], hours: dates.length * 8, note }
+      data: { staff_id: currentStaffId, employee: currentEmployee, dates, date: dates[0], hours: dates.length * 8, note, flags: requestFlags(currentStaffId, dates) }
     });
     if (res.error) throw res.error;
     await loadRequests();
@@ -503,7 +535,7 @@ function renderManagerList() {
       :`<span class="badge badge-${r.status}">${r.status.charAt(0).toUpperCase()+r.status.slice(1)}</span>`;
     item.innerHTML=`
       <div class="req-item-left">
-        <div class="req-name">${escapeHtml(r.employee)}</div>
+        <div class="req-name">${escapeHtml(r.employee)}${(r.flags || []).filter(f => FLAG_TEXT[f]).map(f => ` <span class="req-flag">${FLAG_TEXT[f]}</span>`).join("")}</div>
         <div class="req-dates">${chips}</div>
         ${r.note?`<div class="req-note">"${escapeHtml(r.note)}"</div>`:""}${r.managerNote?`<div class="req-note"><strong>Manager:</strong> ${escapeHtml(r.managerNote)}</div>`:""}
       </div>${actions}`;
@@ -635,7 +667,7 @@ function renderPtoBalances() {
               <div><span class="pto-key is-used"></span><strong>${b.used}</strong><span>Used</span></div>
               <div><span class="pto-key is-pending"></span><strong>${b.pending}</strong><span>Pending</span></div>
             </div>
-            ${sickDaysThisYear(currentStaffId) ? `<p class="pto-sick-line">${sickDaysThisYear(currentStaffId)} sick day${sickDaysThisYear(currentStaffId) === 1 ? "" : "s"} this year · not taken from PTO</p>` : ""}
+            ${sickDaysThisYear(currentStaffId) ? `<p class="pto-sick-line">${sickDaysThisYear(currentStaffId)} sick day${sickDaysThisYear(currentStaffId) === 1 ? "" : "s"} this year</p>` : ""}
           </div>
         </div>`;
     }
@@ -719,7 +751,7 @@ function renderTeamDayDetail(dk) {
     return `<div class="team-day-row">
       <span><b>${escapeHtml(r.employee)}</b><small>${escapeHtml(r.note || (isSick(r) ? "Out sick" : "PTO"))}</small></span>
       <span class="badge badge-${r.status}">${r.status}</span>
-      <small>${isSick(r) ? "Out sick · not PTO" : `${requestHours(r)} hrs · ${b.available} available`}</small>
+      <small>${isSick(r) && !r.usePto ? "Out sick · not PTO" : `${requestHours(r)} hrs${isSick(r) ? " PTO (sick)" : ""} · ${b.available} available`}</small>
     </div>`;
   }).join("");
 }
@@ -727,7 +759,9 @@ function renderTeamDayDetail(dk) {
 function managerDecisionComment(req, action) {
   const saved = (window.timeoffDecisionNotes && window.timeoffDecisionNotes[req.id]) || req.managerNote || "";
   const label = action === "approved" ? "Approval" : "Denial";
-  const note = prompt(`${label} comment for ${req.employee}:`, saved);
+  const flags = (req.flags || []).filter(f => FLAG_TEXT[f]).map(f => FLAG_TEXT[f].toLowerCase());
+  const over = action === "approved" && flags.length ? `Approving overrides the handbook rule (${flags.join(", ")}).\n\n` : "";
+  const note = prompt(`${over}${label} comment for ${req.employee}:`, saved);
   if (note === null) return null;
   window.timeoffDecisionNotes[req.id] = note.trim();
   return note.trim();
@@ -961,7 +995,7 @@ renderTeamDayDetail = function(dk){
   }
   el.innerHTML=`<strong>${fmtDateFull(dk)}</strong>`+
     evs.map(e=>`<div class="team-day-row company-event-detail"><span><b>${escapeHtml(e.title)}</b><small>${escapeHtml(e.note || eventTypeLabel(e.type))}</small></span><span class="company-event-type">${escapeHtml(eventTypeLabel(e.type))}</span></div>`).join("")+
-    reqs.map(r=>{const b=getPtoBalance(r.staff_id, r.employee);return `<div class="team-day-row"><span><b>${escapeHtml(r.employee)}</b><small>${escapeHtml(r.note || (isSick(r) ? "Out sick" : "PTO"))}</small></span><span class="badge badge-${r.status}">${r.status}</span><small>${isSick(r) ? "Not PTO" : `${requestHours(r)} hrs · ${b.available} available`}</small></div>`;}).join("");
+    reqs.map(r=>{const b=getPtoBalance(r.staff_id, r.employee);return `<div class="team-day-row"><span><b>${escapeHtml(r.employee)}</b><small>${escapeHtml(r.note || (isSick(r) ? "Out sick" : "PTO"))}</small></span><span class="badge badge-${r.status}">${r.status}</span><small>${isSick(r) && !r.usePto ? "Not PTO" : `${requestHours(r)} hrs · ${b.available} available`}</small></div>`;}).join("");
 };
 
 const hh53OriginalRenderCalendar = renderCalendar;
@@ -1080,7 +1114,7 @@ window.hh54RenderManagerCommandCenter = function(){
     const todayEvents=eventsForDate(start);
     const rows=[];
     todayEvents.forEach(e=>rows.push(hh54Item(e.title, e.note || eventTypeLabel(e.type), eventTypeLabel(e.type))));
-    todayReqs.forEach(r=>rows.push(hh54Item(r.employee, isSick(r) ? 'Out sick' : `${r.status.toUpperCase()} · ${requestHours(r)} hrs`, r.status)));
+    todayReqs.forEach(r=>rows.push(hh54Item(r.employee, isSick(r) ? requestMeta(r) : `${r.status.toUpperCase()} · ${requestHours(r)} hrs`, r.status)));
     todayList.innerHTML=rows.length?rows.join(''):'No PTO or company events today.';
   }
 
@@ -1090,7 +1124,7 @@ window.hh54RenderManagerCommandCenter = function(){
       .sort((a,b)=>String(requestDates(a)[0]||'').localeCompare(String(requestDates(b)[0]||''))).slice(0,4);
     const futureEvents=companyEvents.filter(e=>e.date>=start).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,3);
     const rows=[];
-    futureReqs.forEach(r=>rows.push(hh54Item(hh54RequestLabel(r), isSick(r) ? 'Out sick' : `${requestHours(r)} hrs · ${r.status}`, r.status)));
+    futureReqs.forEach(r=>rows.push(hh54Item(hh54RequestLabel(r), isSick(r) ? requestMeta(r) : `${requestHours(r)} hrs · ${r.status}`, r.status)));
     futureEvents.forEach(e=>rows.push(hh54Item(e.title, fmtDateFull(e.date), eventTypeLabel(e.type))));
     nextList.innerHTML=rows.length?rows.join(''):'No upcoming PTO or events.';
   }
@@ -1120,9 +1154,10 @@ window.markOutSick = function(){
         <div class="field-row"><label class="field-label" for="hq-sick-from">From <span class="sa-req">*</span></label><input class="field-input" id="hq-sick-from" type="date" value="${t}" required></div>
         <div class="field-row"><label class="field-label" for="hq-sick-to">Through</label><input class="field-input" id="hq-sick-to" type="date" value="${t}"></div>
       </div>
+      <label class="hq-sick-pto"><input type="checkbox" id="hq-sick-pto"> <span>Use their PTO for this (8 hours a day)</span></label>
       <div class="field-row"><label class="field-label" for="hq-sick-note">Note <span class="m-muted">(optional)</span></label>
         <input class="field-input" id="hq-sick-note" type="text" maxlength="120" placeholder="e.g. Called in at 6:30"></div>
-      <p class="sa-help">Shows as Sick on the calendar and in Team today. It doesn’t come out of their PTO, and they get a notification.</p>
+      <p class="sa-help">Shows as Sick on the calendar and in Team today, and they get a notification. It only comes out of their PTO if you tick the box.</p>
       <div class="sb-dialog-actions hq-event-actions"><button type="button" class="btn-secondary" data-x>Cancel</button><button type="submit" class="btn-primary" data-save>Mark out sick</button></div>
     </form></div>`;
   const $ = (q) => d.querySelector(q);
@@ -1142,7 +1177,7 @@ window.markOutSick = function(){
     const btn = $("[data-save]"); btn.disabled = true; btn.textContent = "Saving…";
     try {
       const res = await DB.client.from("hub_time_off_requests").insert({ id: DB.newId(), status: "approved",
-        data: { type: "sick", staff_id: sid, employee: name, dates, date: dates[0], hours: 0, note: $("#hq-sick-note").value.trim() } });
+        data: { type: "sick", staff_id: sid, employee: name, dates, date: dates[0], usePto: $("#hq-sick-pto").checked, hours: $("#hq-sick-pto").checked ? dates.length * 8 : 0, note: $("#hq-sick-note").value.trim() } });
       if (res.error) throw res.error;
     } catch(err) {
       btn.disabled = false; btn.textContent = "Mark out sick";

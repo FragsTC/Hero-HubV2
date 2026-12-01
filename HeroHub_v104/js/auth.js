@@ -11,10 +11,10 @@ function hh50ReadJSON(key){
 }
 
 const ROLE_TILES = {
-  admin:  ['dashboard','teamchat','timeoff','myday','assets','truckinspect','profiles','leaderboard','heroclub','pricing','calc','admin','announcements','pwlog','touchup'],
-  manager:['dashboard','teamchat','timeoff','myday','assets','truckinspect','profiles','leaderboard','heroclub','pricing','calc','announcements','pwlog','touchup'],
-  field:  ['dashboard','teamchat','timeoff','myday','assets','truckinspect','profiles','leaderboard','heroclub','announcements','pwlog'],
-  sales:  ['dashboard','teamchat','timeoff','profiles','leaderboard','heroclub','pricing','announcements']
+  admin:  ['dashboard','teamchat','timeoff','myday','assets','truckinspect','profiles','leaderboard','heroclub','pricing','calc','admin','reports','announcements','pwlog','touchup'],
+  manager:['dashboard','teamchat','timeoff','myday','assets','truckinspect','profiles','leaderboard','heroclub','pricing','calc','reports','announcements','pwlog','touchup'],
+  field:  ['dashboard','teamchat','timeoff','myday','assets','truckinspect','profiles','leaderboard','heroclub','reports','announcements','pwlog'],
+  sales:  ['dashboard','teamchat','timeoff','profiles','leaderboard','heroclub','pricing','reports','announcements']
 };
 
 const ALL_TILES = [
@@ -27,6 +27,7 @@ const ALL_TILES = [
   {id:'leaderboard', label:'Leaderboard'},
   {id:'heroclub',  label:'Hero Club'},
   {id:'pricing',   label:'Residential Quote'},
+  {id:'reports',   label:'Field Reports'},
   {id:'calc',      label:'Commercial & Drone Quote'},
   {id:'admin',     label:'Admin Panel'},
   {id:'announcements', label:'Announcements'},
@@ -293,19 +294,21 @@ async function adminLoad(){
   var tone = { admin: 'is-error', manager: 'is-warning', sales: 'is-secondary', field: 'is-primary' };
   // Crud table rows: avatar + name + email, role as a tonal chip (a select for everyone but yourself),
   // an on/off switch, then edit and reset-password icons.
-  list.innerHTML = '<div class="m-table-wrap"><table class="m-table sb-crud-grid"><thead><tr><th>User</th><th>Role</th><th>Active</th><th class="m-actions-col">Actions</th></tr></thead><tbody>' + rows.map(function(u){
+  list.innerHTML = '<div class="m-table-wrap"><table class="m-table sb-crud-grid"><thead><tr><th>User</th><th>Role</th><th>Hire date</th><th>Active</th><th class="m-actions-col">Actions</th></tr></thead><tbody>' + rows.map(function(u){
     var me = u.user_id === authUser.uid;
     return '<tr class="admin-user-row" data-uid="' + hhEsc(u.user_id) + '" data-search="' + hhEsc((u.display_name + ' ' + u.email + ' ' + (ROLE_LABELS[u.role] || u.role)).toLowerCase()) + '">'
       + '<td><div class="m-user-cell"><span class="m-avatar sb-crud-avatar">' + hhEsc(initials(u.display_name)) + '</span><div><strong class="admin-user-name">' + hhEsc(u.display_name) + (me ? ' (you)' : '') + '</strong><span>' + hhEsc(u.email) + '</span></div></div></td>'
       + '<td><span class="sb-role-chip ' + (tone[u.role] || 'is-primary') + '"><select class="admin-role-sel" aria-label="Role for ' + hhEsc(u.display_name) + '"' + (me ? ' disabled' : '') + '>'
       + ['admin','manager','sales','field'].map(function(r){ return '<option value="' + r + '"' + (u.role === r ? ' selected' : '') + '>' + ROLE_LABELS[r] + '</option>'; }).join('')
       + '</select></span></td>'
+      + '<td class="admin-hire-cell"><input type="date" class="field-input admin-hire" data-uid="' + hhEsc(u.user_id) + '" data-name="' + hhEsc(u.display_name) + '" aria-label="Hire date for ' + hhEsc(u.display_name) + '"><small class="admin-hire-note"></small></td>'
       + '<td><button type="button" role="switch" aria-checked="' + (u.active ? 'true' : 'false') + '" aria-label="' + (u.active ? 'Turn off ' : 'Turn on ') + hhEsc(u.display_name) + '" class="sb-switch' + (me ? '' : ' admin-active-btn') + (u.active ? ' is-on' : '') + '" data-active="' + (u.active ? '1' : '0') + '"' + (me ? ' disabled title="You can’t turn yourself off"' : '') + '><span></span></button></td>'
       + '<td class="m-actions-col"><button class="m-icon-btn admin-rename-btn" aria-label="Rename ' + hhEsc(u.display_name) + '" title="Rename">' + ic('pen-square') + '</button>'
       + '<button class="m-icon-btn admin-reset-btn" data-email="' + hhEsc(u.email) + '" aria-label="Send password reset to ' + hhEsc(u.display_name) + '" title="Send password reset">' + ic('key') + '</button>'
       + '</td></tr>';
   }).join('') + '</tbody></table></div><div class="m-empty sb-crud-nomatch" style="display:none"><strong>No users match.</strong></div>';
   if(typeof sbAdminFilter === 'function') sbAdminFilter();
+  hqAdminHireDates(list);
   list.querySelectorAll('.admin-user-row').forEach(function(row){
     var uid = row.dataset.uid;
     var sel = row.querySelector('.admin-role-sel');
@@ -420,3 +423,37 @@ HubDB.client.auth.onAuthStateChange(function(event){
   var ok = await authCheckSession();
   if(!ok) hhShowLoginScreen();
 })();
+
+
+// Hire dates on Admin Panel → Users. Saved on the person's Team Directory profile (one is made if they don't have one
+// yet). Time off uses it for the handbook's 90-day PTO rule, so the note under each date says when PTO starts.
+function hqHireNote(k){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(k || '')) return 'Not set: no 90-day PTO check';
+  var d = new Date(k + 'T12:00:00'); d.setDate(d.getDate() + 90);
+  var t = new Date(); t.setHours(0, 0, 0, 0);
+  return d <= t ? 'PTO eligible' : 'PTO from ' + d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+async function hqAdminHireDates(list){
+  var profiles = [];
+  try{ profiles = await HubDB.list('hub_profiles'); }catch(e){}
+  var mine = function(uid){ return profiles.filter(function(p){ return p && (p.staffId === uid || p.userId === uid || p.id === 'login-' + uid); }); };
+  list.querySelectorAll('.admin-hire').forEach(function(inp){
+    var uid = inp.dataset.uid, have = mine(uid), withDate = have.filter(function(p){ return /^\d{4}-\d{2}-\d{2}$/.test(p.hireDate || ''); })[0];
+    var note = inp.parentNode.querySelector('.admin-hire-note');
+    inp.value = withDate ? withDate.hireDate : '';
+    note.textContent = hqHireNote(inp.value);
+    inp.onchange = async function(){
+      var v = inp.value, target = withDate || have[0];
+      inp.disabled = true;
+      try{
+        if(target) await HubDB.patch('hub_profiles', target.id, { hireDate: v });
+        else await HubDB.put('hub_profiles', 'login-' + uid, { name: inp.dataset.name, staffId: uid, hireDate: v, role: '', truck: '', skills: [], notes: '', homeVisibility: 'show' });
+        note.textContent = hqHireNote(v);
+        if(typeof pwShowToast === 'function') pwShowToast('✓ Hire date saved for ' + inp.dataset.name, 'green');
+        if(typeof window.empProfileLoad === 'function') try{ window.empProfileLoad(); }catch(e){}
+        profiles = await HubDB.list('hub_profiles'); have = mine(uid); withDate = have.filter(function(p){ return p.hireDate; })[0];
+      }catch(e){ hhNotice('Couldn’t save the hire date: ' + (e && e.message || '')); }
+      inp.disabled = false;
+    };
+  });
+}
