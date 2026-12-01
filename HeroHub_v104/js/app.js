@@ -622,11 +622,15 @@ function assetPrefillUser(){
   });
 }
 
+// Entries saved on this device show straight away, even before (or if) a reload brings them back from the server.
+var assetPending={};
 async function assetSaveEntry(entry){
   entry.ts=entry.ts||Date.now();
   entry.createdBy=entry.createdBy||assetCurrentUserName();
   entry.audit={action:entry.type||'Update',by:entry.createdBy,at:entry.ts};
-  await HubDB.put('hub_asset_events',entry.id,entry);
+  assetPending[entry.id]={entry:entry,at:Date.now()};
+  try{await HubDB.put('hub_asset_events',entry.id,entry);}
+  catch(e){delete assetPending[entry.id];throw e;}
 }
 
 async function assetCheckOut(){
@@ -747,7 +751,14 @@ async function assetRender(){
     ['asset-log-list','asset-inventory-list'].forEach(function(id){var l=document.getElementById(id);if(l&&l.querySelector('.m-skel-list'))l.innerHTML='<div class="m-error-text">Couldn\u2019t load the asset log. Check your connection.</div>';});}
 }
 
-function assetEntries(){return Object.values(assetLatestData||{}).filter(Boolean).sort(function(a,b){return (a.ts||0)-(b.ts||0);});}
+function assetEntries(){
+  var all=Object.assign({},assetLatestData||{});
+  Object.keys(assetPending).forEach(function(id){
+    if(all[id]||Date.now()-assetPending[id].at>120000){if(all[id])delete assetPending[id];else if(Date.now()-assetPending[id].at>120000)delete assetPending[id];return;}
+    all[id]=assetPending[id].entry;
+  });
+  return Object.values(all).filter(Boolean).sort(function(a,b){return (a.ts||0)-(b.ts||0);});
+}
 function assetEntriesNewest(){return assetEntries().slice().reverse();}
 
 function assetBuildInventory(){

@@ -6,7 +6,7 @@
   'use strict';
   var CATS = [['chemicals','Chemicals','waterdrops'],['cleaning','Cleaning','brush'],['ppe','PPE & safety','shield-check'],['parts','Hoses & parts','tool'],['other','Other','tag']];
   var UNITS = ['gal','case','box','each','ft','roll','bag','pair'];
-  var filter = 'all', search = '', busy = {};
+  var filter = 'all', search = '', busy = {}, filledOnce = false;
   function $(id){ return document.getElementById(id); }
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
   function ic(n, z){ return window.hhIcon ? window.hhIcon(n, z || 20) : ''; }
@@ -66,21 +66,38 @@
   }
 
   // ---------- quick changes ----------
-  window.hqSupplyStep = async function(k, d){
-    if(busy[k]) return; var s = find(k); if(!s) return;
-    if(d < 0 && s.qty <= 0) return;
-    busy[k] = 1; bump(k, d);
+  // Taps count straight away on screen; a short pause after the last tap saves them as one change.
+  var pend = {}, timers = {};
+  window.hqSupplyStep = function(k, d){
+    var s = find(k); if(!s) return;
+    var shown = s.qty + (pend[k] || 0);
+    if(d < 0 && shown <= 0) return;
+    pend[k] = (pend[k] || 0) + d;
+    bump(k, s, shown + d);
+    clearTimeout(timers[k]);
+    timers[k] = setTimeout(function(){ flush(k); }, 600);
+  };
+  async function flush(k){
+    if(busy[k]){ clearTimeout(timers[k]); timers[k] = setTimeout(function(){ flush(k); }, 300); return; }
+    var d = pend[k] || 0; if(!d) return;
+    var s = find(k); if(!s){ pend[k] = 0; return; }
+    busy[k] = 1; pend[k] = 0;
     try{
       var e = await save(s, { qty: s.qty + d });
-      assetRenderAll();
+      if(!pend[k]) assetRenderAll();
       if(d < 0 && e.status === 'Needs Reorder' && s.state !== 'low') hhNotice(s.item + ' is at its reorder level. Managers have been told.', 'info');
     }catch(err){ hhNotice('Couldn’t update ' + s.item + ': ' + (err && err.message || '')); assetRenderAll(); }
     busy[k] = 0;
-  };
-  function bump(k, d){
-    var c = document.querySelector('.hq-sup-card[data-k="' + k + '"]'); if(!c) return;
-    var q = c.querySelector('.hq-sup-num'); if(q){ q.textContent = fmtQty(num(q.textContent) + d); q.classList.remove('is-bump'); void q.offsetWidth; q.classList.add('is-bump'); }
   }
+  // Show the new count and level on the card without redrawing the page.
+  function bump(k, s, qty){
+    var c = document.querySelector('.hq-sup-card[data-k="' + k + '"]'); if(!c) return;
+    var q = c.querySelector('.hq-sup-num'); if(q){ q.textContent = fmtQty(qty); q.classList.remove('is-bump'); void q.offsetWidth; q.classList.add('is-bump'); }
+    var f = c.querySelector('.hq-sup-fill'); if(f) f.style.setProperty('--fill', Math.max(0, Math.min(100, s.par ? qty / s.par * 100 : 0)).toFixed(1) + '%');
+    var minus = c.querySelector('.hq-sup-btn'); if(minus) minus.disabled = qty <= 0;
+  }
+  // Leaving the page (or the app) saves any taps still waiting.
+  document.addEventListener('visibilitychange', function(){ if(document.hidden) Object.keys(pend).forEach(function(k){ if(pend[k]){ clearTimeout(timers[k]); flush(k); } }); });
 
   // ---------- dialogs ----------
   function dialog(title, body, okLabel, onOk, wide){
@@ -225,7 +242,8 @@
     host.innerHTML = !all.length
       ? '<div class="hq-sup-empty">' + ic('waterdrops', 40) + '<strong>Nothing on the shelf yet</strong><span>Add the supplies you go through: SH, soap, gloves, squeegee rubbers, hoses. Then tap − as you use them and Hero HQ tells you when to reorder.</span><button type="button" class="btn-primary" onclick="hqSupplyEdit()">' + ic('plus', 18) + ' Add your first supply</button></div>'
       : shown.length ? shown.map(card).join('') : '<div class="hq-quotes-empty"><strong>No supplies match</strong><span>Try another filter or search.</span></div>';
-    requestAnimationFrame(function(){ host.querySelectorAll('.hq-sup-fill').forEach(function(f){ f.classList.add('is-in'); }); });
+    if(filledOnce) host.querySelectorAll('.hq-sup-fill').forEach(function(f){ f.classList.add('is-in'); });
+    else { filledOnce = true; requestAnimationFrame(function(){ host.querySelectorAll('.hq-sup-fill').forEach(function(f){ f.classList.add('is-in'); }); }); }
   }
   window.assetRenderConsumables = function(){ render(); };
   window.assetConsumableEdit = function(k){ window.hqSupplyEdit(k); };
