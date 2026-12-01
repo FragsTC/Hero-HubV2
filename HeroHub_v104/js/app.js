@@ -795,7 +795,7 @@ function assetBuildInventory(){
   var inv={};
   entries.forEach(function(e){
     var tag=(e.tag||'').toUpperCase();
-    if(!tag||superseded[tag])return;
+    if(!tag||superseded[tag]||e.type==='Consumable')return;
     if(!inv[tag])inv[tag]={tag:tag,asset:'',category:'Other',status:'Unknown',employee:'',condition:'',notes:'',files:[],history:[],lastTs:0,lastDate:'',lastService:'',nextService:'',serviceInterval:'',hours:''};
     var item=inv[tag];
     item.history.push(e);
@@ -1069,7 +1069,8 @@ function assetRenderInventory(){
   var needle=assetNormalize((document.getElementById('asset-search')||{}).value);
   var status=(document.getElementById('asset-status-filter')||{}).value||'';
   var cat=(document.getElementById('asset-category-filter')||{}).value||'';
-  inv=inv.filter(function(i){return (!status||i.status===status)&&(!cat||i.category===cat)&&assetPassesSearch(i,needle);});
+  var due=status==='__service'?assetMaintenanceDueItems().reduce(function(m,x){m[x.tag]=1;return m;},{}):null;
+  inv=inv.filter(function(i){return (!status||(due?!!due[i.tag]:i.status===status))&&(!cat||i.category===cat)&&assetPassesSearch(i,needle);});
   saRenderInventorySummary();
   saPopulateTags();
   saUpdateDots();
@@ -1083,7 +1084,7 @@ function assetRenderMyTools(){
   if(input&&!input.value)input.value=assetCurrentUserName();
   var name=assetNormalize(input?input.value:assetCurrentUserName());
   var inv=Object.values(assetBuildInventory()).filter(function(i){return i.status==='Checked Out'&&(!name||assetNormalize(i.employee).indexOf(name)>=0||name.indexOf(assetNormalize(i.employee))>=0);});
-  el.innerHTML=inv.length?saAssetRows(inv):'<div class="m-empty"><strong>No tools checked out</strong><span>Nothing is currently checked out for this name.</span></div>';
+  el.innerHTML=inv.length?saAssetRows(inv,{ret:true}):'<div class="m-empty"><strong>No tools checked out</strong><span>Nothing is currently checked out for this name.</span></div>';
 }
 
 function assetRenderLog(){
@@ -1175,7 +1176,7 @@ async function assetSaveConsumable(){
   var entry={id:entryId,type:'Consumable',status:Number(qty)<=Number(threshold)?'Needs Reorder':'Available',tag:'CONSUMABLE',asset:item,item:item,unit:unit,qty:Number(qty),threshold:Number(threshold),notes:notes,date:assetToday(),ts:Date.now(),createdBy:assetCurrentUserName()};
   await assetSaveEntry(entry);
   ['a-cons-name','a-cons-unit','a-cons-qty','a-cons-threshold','a-cons-notes'].forEach(function(id){var el=document.getElementById(id);if(el)el.value='';});
-  pwShowToast('✓ Consumable level saved','green');
+  pwShowToast('✓ Supply saved','green');
   assetRenderAll();
 }
 
@@ -1199,8 +1200,8 @@ function saTone(status){
 }
 function saChip(text,tone){return '<span class="sa-chip is-'+tone+'">'+assetHtml(text)+'</span>';}
 function saShortDate(d){return d?new Date(d+'T12:00:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}):'—';}
-function saAssetRows(items){
-  var mgr=assetCanManageAssignments();
+function saAssetRows(items,opts){
+  var mgr=assetCanManageAssignments(), ret=!!(opts&&opts.ret);
   return '<div class="m-table-wrap"><table class="m-table sa-table"><thead><tr><th>Asset</th><th>Assigned to</th><th>Updated</th><th>Condition</th><th>Status</th><th class="m-actions-col">Actions</th></tr></thead><tbody>'+items.map(function(item){
     var ic=saCatIcon(item.category), tag=assetHtml(item.tag);
     var hist=item.history.slice(-6).reverse().map(function(h){
@@ -1211,7 +1212,7 @@ function saAssetRows(items){
       +'<td class="sa-nowrap">'+assetHtml(saShortDate(item.lastDate))+'</td>'
       +'<td>'+assetHtml(item.condition||'—')+'</td>'
       +'<td>'+saChip(item.status||'Unknown',saTone(item.status))+'</td>'
-      +'<td class="m-actions-col"><button type="button" class="m-icon-btn sa-menu-btn" aria-label="Actions for '+tag+'" aria-haspopup="menu" onclick="saOpenRowMenu(event,&quot;'+tag+'&quot;,'+(mgr?1:0)+')">'+saIcon('menu-dots',20)+'</button></td></tr>'
+      +'<td class="m-actions-col">'+(ret&&item.status==='Checked Out'?'<button type="button" class="btn-secondary hq-return-btn" onclick="assetQuickReturn(&quot;'+tag+'&quot;)">Return</button>':'')+'<button type="button" class="m-icon-btn sa-menu-btn" aria-label="Actions for '+tag+'" aria-haspopup="menu" onclick="saOpenRowMenu(event,&quot;'+tag+'&quot;,'+(mgr?1:0)+')">'+saIcon('menu-dots',20)+'</button></td></tr>'
       +'<tr class="sa-detail" data-detail-for="'+tag+'" hidden><td colspan="6"><div class="sa-detail-grid"><div>'
         +(item.notes?'<p class="m-muted">'+assetHtml(item.notes)+'</p>':'')+assetMaintenanceHtml(item)+assetFileLinks(item.files)+'</div>'
         +'<div><div class="sa-detail-title">Assignment / audit history</div><ul class="sa-history">'+hist+'</ul></div></div></td></tr>';
@@ -1224,7 +1225,7 @@ function saOpenRowMenu(ev,tag,mgr){
   if(!m){m=document.createElement('div');m.id='sa-row-menu';m.className='sa-menu';m.setAttribute('role','menu');document.body.appendChild(m);
     document.addEventListener('click',saCloseRowMenu);window.addEventListener('scroll',saCloseRowMenu,true);window.addEventListener('resize',saCloseRowMenu);}
   var t=assetHtml(tag), items=[];
-  if(mgr){items.push(['pen-new','Edit asset','assetOpenEditPanel(&quot;'+t+'&quot;)']);items.push(['user-plus','Assign to employee','assetOpenAssignPanel(&quot;'+t+'&quot;)']);}
+  if(mgr){items.push(['pen-new','Edit asset','assetOpenEditPanel(&quot;'+t+'&quot;)']);items.push(['user-plus','Assign to employee','assetOpenAssignPanel(&quot;'+t+'&quot;)']);items.push(['settings','Log maintenance','assetLogMaintenanceFor(&quot;'+t+'&quot;)']);}
   items.push(['history','History and files','saToggleDetail(&quot;'+t+'&quot;)']);
   items.push(['qr-code','QR code','assetShowQr(&quot;'+t+'&quot;)']);
   m.innerHTML=items.map(function(i){return '<button type="button" role="menuitem" onclick="saCloseRowMenu();'+i[2]+'">'+saIcon(i[0],18)+'<span>'+i[1]+'</span></button>';}).join('');

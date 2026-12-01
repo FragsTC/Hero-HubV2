@@ -192,8 +192,8 @@
     if(s < 7 * 86400) return Math.floor(s / 86400) + 'd ago';
     return d.toLocaleDateString([], { month: 'short', day: 'numeric' });
   }
-  var KIND_TONE = { pto_request: 'is-primary', pto_decided: 'is-success', urgent_announcement: 'is-error', mention: 'is-secondary', inspection: 'is-warning', shoutout: 'is-success' };
-  var KIND_ICON = { pto_request: 'calendar-event', pto_decided: 'calendar-event', urgent_announcement: 'speakerphone', mention: 'chat', inspection: 'truck', shoutout: 'star' };
+  var KIND_TONE = { pto_request: 'is-primary', pto_decided: 'is-success', urgent_announcement: 'is-error', mention: 'is-secondary', inspection: 'is-warning', shoutout: 'is-success', low_supply: 'is-warning' };
+  var KIND_ICON = { pto_request: 'calendar-event', pto_decided: 'calendar-event', urgent_announcement: 'speakerphone', mention: 'chat', inspection: 'truck', shoutout: 'star', low_supply: 'tool' };
 
   function renderPanel(){
     if(!panel) return;
@@ -288,6 +288,7 @@
     var m = ROUTE.exec(url || ''); if(!m || typeof window.goTo !== 'function') return;
     if(m[1] === 'home'){ window.goTo('home'); return; }
     window.goTo(m[1]);
+    if(m[1] === 'assets' && m[2]) setTimeout(function(){ try{ if(typeof assetTab === 'function') assetTab(m[2]); }catch(e){} }, 300);
     if(m[1] === 'teamchat' && m[2]) setTimeout(function(){ try{ if(window._tcSetCh) window._tcSetCh(m[2]); }catch(e){} }, 250);
   }
   if('serviceWorker' in navigator){
