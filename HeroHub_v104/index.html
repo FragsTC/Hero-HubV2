@@ -54,6 +54,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="css/materialm.css?v=8.12.0-materialm">
 <link rel="stylesheet" href="css/page-leaderboard.css?v=8.12.0-materialm">
+<link rel="stylesheet" href="css/page-announcements.css?v=8.12.0-materialm">
 </head>
 <body>
 <script>
@@ -1463,6 +1464,7 @@ document.addEventListener("DOMContentLoaded",function(){
 <script src="js/content.js?v=8.12.0-materialm" defer></script>
 <script src="js/dashboard.js?v=8.12.0-materialm" defer></script>
 <script src="js/page-leaderboard.js?v=8.12.0-materialm" defer></script>
+<script src="js/page-announcements.js?v=8.12.0-materialm" defer></script>
 
 
 <!-- ADMIN PANEL -->
@@ -1864,50 +1866,40 @@ document.addEventListener("DOMContentLoaded",function(){
     <span class="tool-topbar-name">Announcements</span>
   </div>
   <div class="tool-body">
-    <!-- Post form (admin only) -->
-    <div id="ann-post-form" style="display:none">
-      <div class="form-section" style="margin-bottom:14px">
-        <div class="section-label">Post Announcement</div>
-        <div class="field-row">
-          <label class="field-label">Title</label>
-          <input class="field-input" id="ann-title" placeholder="e.g. Schedule change this Friday">
-        </div>
-        <div class="field-row">
-          <label class="field-label">Message</label>
-          <textarea class="field-input" id="ann-body" rows="4" placeholder="Write your announcement..." style="resize:vertical"></textarea>
-        </div>
-        <div class="field-row">
-          <label class="field-label">Priority</label>
-          <select class="field-input" id="ann-priority">
-            <option value="normal">Normal</option>
-            <option value="important">⚠️ Important</option>
-            <option value="urgent">🔴 Urgent</option>
-          </select>
-        </div>
-        <div class="row2">
-          <div class="field-row">
-            <label class="field-label">Expiration Date</label>
-            <input class="field-input" type="date" id="ann-expires">
-          </div>
-          <div class="field-row">
-            <label class="field-label">Options</label>
-            <label style="display:flex;align-items:center;gap:8px;padding:8px 0"><input type="checkbox" id="ann-pinned"> Pin to top</label>
-            <label style="display:flex;align-items:center;gap:8px;padding:4px 0"><input type="checkbox" id="ann-ack-required"> Require acknowledgment</label>
-          </div>
-        </div>
-        <button class="btn-primary" onclick="annPost()">Post Announcement</button>
-      </div>
+    <div class="ann-top">
+      <div class="ann-top-main"><h3>Company news</h3><span id="ann-sync-status" class="ann-sync">Connecting…</span></div>
+      <button type="button" id="ann-new-btn" class="btn-primary ann-new" hidden onclick="annOpenComposer()"><span data-sa-icon="plus" data-sa-icon-size="18"></span><span>New announcement</span></button>
     </div>
-    <div class="form-section" style="margin-bottom:14px">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
-        <div>
-          <div class="section-label" style="margin-bottom:4px">Announcement Status</div>
-          <div id="ann-sync-status">Connecting to live announcements...</div>
+    <div id="ann-notify-banner" class="ann-notify" hidden>
+      <span data-sa-icon="bell" data-sa-icon-size="20"></span>
+      <span>Get a notification on this device when something urgent is posted.</span>
+      <button type="button" class="btn-secondary" onclick="annEnableNotifications().then(annNotifyBanner)">Turn on</button>
+      <button type="button" class="m-icon-btn" aria-label="Dismiss" onclick="try{localStorage.setItem('hq-ann-notify-dismissed','1')}catch(e){};annNotifyBanner()"><span data-sa-icon="x" data-sa-icon-size="18"></span></button>
+    </div>
+    <!-- New announcement (managers and admins): a pop-up; annRender no longer toggles it -->
+    <div id="ann-post-form" class="sa-dialog" hidden role="dialog" aria-modal="true" aria-labelledby="ann-compose-title">
+      <div class="sa-dialog-card ann-compose">
+        <div class="sa-dialog-head"><h5 id="ann-compose-title">New announcement</h5><button type="button" class="m-icon-btn" aria-label="Close" onclick="annCloseComposer()"><span data-sa-icon="x" data-sa-icon-size="22"></span></button></div>
+        <div class="sa-dialog-body">
+          <div class="field-row"><label class="field-label" for="ann-title">Title</label><input class="field-input" id="ann-title" placeholder="e.g. Schedule change this Friday"></div>
+          <div class="field-row"><label class="field-label" for="ann-body">Message</label><textarea class="field-input" id="ann-body" rows="5" placeholder="Write your announcement…"></textarea></div>
+          <div class="field-row"><span class="field-label">Priority</span>
+            <div class="ann-prio" role="radiogroup" aria-label="Priority">
+              <label><input type="radio" name="ann-prio" value="normal" checked onchange="document.getElementById('ann-priority').value=this.value"><span>Normal</span></label>
+              <label class="is-important"><input type="radio" name="ann-prio" value="important" onchange="document.getElementById('ann-priority').value=this.value"><span>Important</span></label>
+              <label class="is-urgent"><input type="radio" name="ann-prio" value="urgent" onchange="document.getElementById('ann-priority').value=this.value"><span>Urgent</span></label>
+            </div>
+            <select id="ann-priority" hidden><option value="normal">Normal</option><option value="important">Important</option><option value="urgent">Urgent</option></select>
+            <p class="sa-help">Urgent sends a push notification to everyone.</p>
+          </div>
+          <details class="ann-more"><summary>More options</summary>
+            <div class="row2">
+              <div class="field-row"><label class="field-label" for="ann-expires">Hide after</label><input class="field-input" type="date" id="ann-expires"></div>
+              <div class="field-row ann-checks"><label><input type="checkbox" id="ann-pinned"> Pin to top</label><label><input type="checkbox" id="ann-ack-required"> Ask everyone to confirm they read it</label></div>
+            </div>
+          </details>
+          <button class="btn-primary ann-post-btn" onclick="annPost()">Post announcement</button>
         </div>
-        <button class="btn-secondary" onclick="annEnableNotifications()" style="width:auto;margin:0">Enable Notifications</button>
-      </div>
-      <div style="margin-top:8px">
-        Notifications work best when this site is installed to the iPhone Home Screen. In-browser alerts still show while the app is open.
       </div>
     </div>
     <!-- Feed -->

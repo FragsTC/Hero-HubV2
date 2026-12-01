@@ -1,0 +1,91 @@
+// Hero HQ Announcements, redesigned: a clean feed of cards (pinned first, urgent stands out), "New announcement"
+// pop-up for managers, a slim notifications banner. Replaces annRender from preload.js; posting, receipts,
+// acknowledgments, pin and delete still go through the same functions.
+(function(){
+  'use strict';
+  var esc = function(v){ return annHtmlEscape(v); };
+  var ic = function(n, s){ return window.hhIcon ? window.hhIcon(n, s || 18) : ''; };
+  var open = {};
+  function when(ts){
+    var d = new Date(ts || Date.now()), diff = (Date.now() - d) / 1000;
+    if(diff < 60) return 'just now'; if(diff < 3600) return Math.floor(diff / 60) + 'm ago'; if(diff < 86400) return Math.floor(diff / 3600) + 'h ago';
+    if(diff < 7 * 86400) return d.toLocaleDateString('en-US', { weekday: 'short' }) + ' ' + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  }
+  function initials(n){ return String(n || 'T').trim().split(/\s+/).slice(0, 2).map(function(x){ return x[0] || ''; }).join('').toUpperCase(); }
+  function receipts(ann){
+    if(!annIsAdmin()) return '';
+    var poster = String(ann.author || '').toLowerCase();
+    var not = function(n){ return String(n).toLowerCase() !== poster; };
+    var expected = annExpectedUsers().filter(not), read = annReadNames(ann).filter(not), ack = annAckNames(ann).filter(not);
+    var unread = expected.filter(function(n){ return read.indexOf(n) < 0; });
+    var pct = expected.length ? Math.round(read.length / expected.length * 100) : 0;
+    return '<details class="ann-rx"><summary><span class="ann-rx-bar"><i style="width:' + pct + '%"></i></span>Seen by ' + read.length + ' of ' + expected.length + (ann.requireAck ? ' · confirmed ' + ack.length : '') + '</summary>'
+      + '<div class="ann-rx-body"><div><b>Seen</b>' + (read.length ? esc(read.join(', ')) : 'Nobody yet') + '</div><div><b>Not yet</b>' + (unread.length ? esc(unread.join(', ')) : 'Everyone has seen it') + '</div></div></details>';
+  }
+  function card(ann, i){
+    var key = annUserKey(annCurrentUser()), pr = ann.priority || 'normal', isNew = (ann.ts || 0) > annLastSeen;
+    var acked = !!(ann.acks && ann.acks[key]), expired = annIsExpired(ann), body = String(ann.body || ''), long = body.length > 280 || body.split('\n').length > 5;
+    var chip = pr === 'urgent' ? '<span class="ann-chip is-urgent">Urgent</span>' : pr === 'important' ? '<span class="ann-chip is-important">Important</span>' : '';
+    return '<article class="ann-card is-' + esc(pr) + (ann.pinned ? ' is-pinned' : '') + (expired ? ' is-expired' : '') + '" style="--i:' + i + '" data-key="' + esc(ann.id) + '">'
+      + '<header><span class="m-avatar ann-av">' + esc(initials(ann.author)) + '</span><div class="ann-who"><strong>' + esc(ann.author || 'Team') + '</strong><span>' + when(ann.ts) + (isNew ? ' · <b class="ann-new-dot">New</b>' : '') + '</span></div>'
+      + '<div class="ann-chips">' + chip + (ann.pinned ? '<span class="ann-chip is-pin">' + ic('pin', 14) + 'Pinned</span>' : '') + (expired ? '<span class="ann-chip">Hidden (expired)</span>' : '') + '</div>'
+      + (annIsAdmin() ? '<div class="ann-tools"><button type="button" class="m-icon-btn" title="' + (ann.pinned ? 'Unpin' : 'Pin to top') + '" aria-label="' + (ann.pinned ? 'Unpin' : 'Pin to top') + '" onclick="annTogglePin(\'' + esc(ann.id) + '\')">' + ic('pin', 18) + '</button><button type="button" class="m-icon-btn is-danger" title="Delete" aria-label="Delete" onclick="annDelete(\'' + esc(ann.id) + '\')">' + ic('trash', 18) + '</button></div>' : '')
+      + '</header><h3>' + esc(ann.title) + '</h3>'
+      + '<div class="ann-text' + (long && !open[ann.id] ? ' is-clamped' : '') + '">' + esc(body) + '</div>'
+      + (long ? '<button type="button" class="ann-more-btn" onclick="annToggleMore(\'' + esc(ann.id) + '\')">' + (open[ann.id] ? 'Show less' : 'Read more') + '</button>' : '')
+      + (ann.requireAck ? (acked ? '<div class="ann-done">' + ic('check-circle', 18) + 'You confirmed you read this</div>' : '<button type="button" class="btn-primary ann-ack-btn" onclick="annAcknowledge(\'' + esc(ann.id) + '\')">' + ic('check', 18) + 'I’ve read this</button>') : '')
+      + (ann.expiresTs && !expired ? '<div class="ann-exp">Hides after ' + new Date(ann.expiresTs).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + '</div>' : '')
+      + receipts(ann) + '</article>';
+  }
+  window.annToggleMore = function(id){ open[id] = !open[id]; window.annRender(); };
+  window.annRender = function(){
+    var feed = document.getElementById('ann-feed'), btn = document.getElementById('ann-new-btn');
+    if(btn) btn.hidden = !annIsAdmin();
+    if(btn && typeof saFillIcons === 'function') saFillIcons(btn.parentNode);
+    window.annNotifyBanner();
+    if(!feed) return;
+    var items = annVisibleItems();
+    if(!items.length){
+      if(!annLoaded && window.authUser && window.hhSkeleton){ if(!feed.querySelector('.m-skel-list')) hhSkeleton(feed, 4); return; }
+      feed.innerHTML = '<div class="ann-empty">' + ic('speakerphone', 44) + '<strong>No announcements right now</strong><span>' + (annIsAdmin() ? 'Post one with <b>New announcement</b>.' : 'Company news will show up here.') + '</span></div>';
+      return;
+    }
+    var pinned = items.filter(function(a){ return a.pinned; }), rest = items.filter(function(a){ return !a.pinned; }), i = 0;
+    var html = (pinned.length ? '<div class="ann-group">Pinned</div>' + pinned.map(function(a){ return card(a, i++); }).join('') : '')
+      + (rest.length ? (pinned.length ? '<div class="ann-group">Latest</div>' : '') + rest.map(function(a){ return card(a, i++); }).join('') : '');
+    var animate = !feed.querySelector('.ann-card');
+    feed.innerHTML = '<div class="ann-stream' + (animate ? ' is-in' : '') + '">' + html + '</div>';
+  };
+  window.annNotifyBanner = function(){
+    var b = document.getElementById('ann-notify-banner'); if(!b) return;
+    var dismissed = false; try{ dismissed = localStorage.getItem('hq-ann-notify-dismissed') === '1'; }catch(e){}
+    b.hidden = dismissed || !('Notification' in window) || Notification.permission !== 'default';
+    if(!b.hidden && typeof saFillIcons === 'function') saFillIcons(b);
+  };
+  // Status: a short line with a dot instead of a card.
+  window.annSetStatus = function(txt, ok){
+    var el = document.getElementById('ann-sync-status'); if(!el) return;
+    el.textContent = ok ? 'Live' : (/disconnect/i.test(txt) ? 'Offline — showing the last update' : 'Connecting…');
+    el.classList.toggle('is-ok', !!ok); el.classList.toggle('is-off', /disconnect/i.test(txt));
+  };
+  window.annOpenComposer = function(){
+    var d = document.getElementById('ann-post-form'); if(!d) return;
+    if(typeof saFillIcons === 'function') saFillIcons(d);
+    d.hidden = false; document.body.classList.add('sa-dialog-open');
+    setTimeout(function(){ var t = document.getElementById('ann-title'); if(t) t.focus(); }, 60);
+  };
+  window.annCloseComposer = function(){
+    var d = document.getElementById('ann-post-form'); if(d) d.hidden = true;
+    if(!document.querySelector('.sa-dialog:not([hidden])')) document.body.classList.remove('sa-dialog-open');
+  };
+  document.addEventListener('keydown', function(e){ if(e.key === 'Escape'){ var d = document.getElementById('ann-post-form'); if(d && !d.hidden) window.annCloseComposer(); } });
+  document.addEventListener('click', function(e){ if(e.target && e.target.id === 'ann-post-form') window.annCloseComposer(); });
+  // After a successful post, close the pop-up and reset the priority buttons.
+  var post = window.annPost;
+  window.annPost = async function(){
+    var t = document.getElementById('ann-title'), before = t ? t.value : '';
+    await post.apply(this, arguments);
+    if(t && before && !t.value){ window.annCloseComposer(); var r = document.querySelector('input[name="ann-prio"][value="normal"]'); if(r) r.checked = true; var sel = document.getElementById('ann-priority'); if(sel) sel.value = 'normal'; }
+  };
+})();
