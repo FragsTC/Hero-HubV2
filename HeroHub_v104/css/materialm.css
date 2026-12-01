@@ -2453,3 +2453,4 @@ html:not([data-theme="dark"]) .hq-w > #m-widgets, html:not([data-theme="dark"]) 
 #tc-inputbar.is-archived #tc-attach-btn, #tc-inputbar.is-archived #tc-emoji-btn { pointer-events: none; opacity: .3; }
 .m-chat-arch { width: 100%; min-height: 40px; padding: 8px 24px; text-align: left; font-size: 13px; font-weight: 500; color: var(--m-primary-text); }
 .m-chat-arch:hover { background: var(--m-hover); }
+.m-chat-pick-help { margin: 0 24px 8px; font-size: 13px; line-height: 1.45; color: var(--m-text-3); }
