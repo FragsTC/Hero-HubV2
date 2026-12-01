@@ -154,3 +154,9 @@ html[data-theme="dark"] .cal-event.is-wx { color: #7FD3EC; }
   .hq-cal-detail { min-height: 0; margin-top: 4px; padding: 14px; }
   .hq-cal-list li { padding: 10px; }
 }
+
+/* managers: delete an event from the day's details */
+.hq-cal-list li { position: relative; }
+.hq-cal-del { margin-left: auto; align-self: center; flex: 0 0 36px; width: 36px; height: 36px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: var(--m-text-3); background: transparent; transition: background .15s, color .15s; }
+.hq-cal-del:hover, .hq-cal-del:focus-visible { background: var(--m-error-light); color: var(--m-on-tint-error, var(--m-error)); }
+.hq-cal-del:disabled { opacity: .4; }
