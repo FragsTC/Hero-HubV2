@@ -381,13 +381,39 @@ async function adminAddUser(){
         if(typeof window.empProfileLoad === 'function') try{ window.empProfileLoad(); }catch(e){}
       }catch(e){ profileNote = ' (Their Team Directory profile couldn’t be saved: ' + e.message + '. You can add it from Team Directory.)'; }
     }
+    var lastPhone = (document.getElementById('admin-new-phone') || {}).value || '';
     nameEl.value = ''; emailEl.value = ''; passEl.value = '';
     ['admin-new-title', 'admin-new-phone', 'admin-new-truck', 'admin-new-hire'].forEach(function(id){ var el = document.getElementById(id); if(el) el.value = ''; });
-    say(name + ' can now sign in with ' + email + ' and the temporary password, and they’re in the Team Directory. Ask them to change the password with “Forgot password?”.' + profileNote, !profileNote);
+    say('', true);
+    adminShowLoginDetails(msg, name, email, pass, lastPhone, profileNote);
   }catch(e){
     say('Couldn’t add them: ' + e.message);
   }
   adminLoad();
+}
+
+// After Add User: Hero HQ doesn't email anyone, so the admin sends the sign-in details from their own email or phone.
+// The temporary password is only on this screen; it isn't stored anywhere.
+function adminShowLoginDetails(host, name, email, pass, phone, note){
+  if(!host) return;
+  var url = location.origin + '/';
+  var first = String(name || '').trim().split(/\s+/)[0] || 'there';
+  var body = 'Hi ' + first + ', welcome to Hero HQ, the Window Hero team app.\n\n'
+    + 'Open: ' + url + '\nEmail: ' + email + '\nTemporary password: ' + pass + '\n\n'
+    + 'On your phone, add it to your home screen so it works like an app. After you sign in, set your own password with \u201cForgot password?\u201d on the sign-in screen.';
+  var subject = 'Your Hero HQ login';
+  var digits = String(phone || '').replace(/[^\d+]/g, '');
+  var sms = 'sms:' + digits + (/iPhone|iPad|Macintosh/.test(navigator.userAgent) ? '&' : '?') + 'body=' + encodeURIComponent(body);
+  var mail = 'mailto:' + encodeURIComponent(email) + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
+  host.style.color = '';
+  host.innerHTML = '<div class="hq-login-send"><strong>' + hhEsc(name) + ' is added.</strong>'
+    + '<span>Hero HQ doesn\u2019t email new people, so send them their sign-in details now. The temporary password isn\u2019t saved anywhere after you leave this screen.</span>'
+    + '<div class="hq-login-send-acts"><a class="btn-primary" href="' + hhEsc(mail) + '">Email it</a>'
+    + '<a class="btn-secondary" href="' + hhEsc(sms) + '">Text it</a>'
+    + '<button type="button" class="btn-secondary" id="hq-login-copy">Copy</button></div>'
+    + (note ? '<em>' + hhEsc(note) + '</em>' : '') + '</div>';
+  var cp = document.getElementById('hq-login-copy');
+  if(cp) cp.onclick = function(){ (navigator.clipboard ? navigator.clipboard.writeText(body) : Promise.reject()).then(function(){ cp.textContent = 'Copied'; }, function(){ prompt('Copy their sign-in details:', body); }); };
 }
 
 // Kept so older buttons don't throw; there are no invite codes or device passkeys any more.

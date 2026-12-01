@@ -431,3 +431,11 @@ html[data-theme="dark"] .m-topbar.is-scrolled { box-shadow: 0 8px 18px -12px rgb
 .fo-ontruck-list .sa-avatar { width: 34px; height: 34px; flex: none; }
 .fo-ontruck-list strong { display: block; font-size: 13.5px; }
 .fo-ontruck-list small { color: var(--m-text-3); font-size: 12px; }
+
+/* Admin Panel > Add User: send the new person their sign-in details (js/auth.js adminShowLoginDetails). */
+.hq-login-send { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; border-radius: 14px; background: var(--m-success-light); color: var(--m-text); text-align: left; }
+.hq-login-send strong { color: var(--m-on-tint-success); font-size: 15px; }
+.hq-login-send span { color: var(--m-text-2); font-size: 13px; }
+.hq-login-send em { color: var(--m-on-tint-error); font-style: normal; font-size: 13px; }
+.hq-login-send-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.hq-login-send-acts .btn-primary, .hq-login-send-acts .btn-secondary { width: auto; margin: 0; min-height: 40px; padding: 0 18px; display: inline-flex; align-items: center; text-decoration: none; }
