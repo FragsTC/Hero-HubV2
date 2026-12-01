@@ -1973,3 +1973,25 @@ html[data-theme="dark"] .m-side-logo img, html[data-theme="dark"] .m-topbar-bran
 .hq-scan-msg.is-err { color: #FFB4C8; }
 .hq-scan-close { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; background: rgba(255, 255, 255, .14); color: #fff; border-color: transparent; }
 @media (prefers-reduced-motion: reduce) { .hq-scan-frame span { animation: none; top: 50%; } }
+
+/* ===== Shout outs everywhere (8.10.0) ===== */
+.m-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.hq-feed-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.hq-feed-shout { display: inline-flex; align-items: center; gap: 6px; }
+.hh-v23-panel-head button.hq-feed-shout { background: var(--m-primary); color: #fff; }
+.hh-v23-panel-head button.hq-feed-shout:hover { background: var(--m-primary-dark); }
+.hq-hero-shouts:empty { display: none; }
+.hq-hero-shouts { margin-bottom: 8px; }
+.hq-shout-item { display: flex; align-items: flex-start; gap: 12px; }
+.hq-shout-star { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; background: var(--m-warning-light, #FEF5E5); color: var(--m-warning, #FFAE1F); }
+.hq-shout-btn { color: var(--m-warning, #FFAE1F); }
+.hq-shout-btn:hover { background: var(--m-warning-light, #FEF5E5); color: var(--m-warning, #FFAE1F); }
+#hq-shout textarea { resize: vertical; min-height: 84px; }
+#hq-shout .hq-shout-send { width: 100%; min-height: 44px; margin-top: 8px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+
+/* iPhone Safari: date and time inputs have a built-in minimum width and centred text, so they poked out of their card. */
+input.field-input[type="date"], input.field-input[type="time"], input.field-input[type="datetime-local"], input.field-input[type="month"] {
+  -webkit-appearance: none; appearance: none; display: block; width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; text-align: left;
+}
+input.field-input::-webkit-date-and-time-value { text-align: left; margin: 0; }
+input.field-input::-webkit-datetime-edit { padding: 0; }

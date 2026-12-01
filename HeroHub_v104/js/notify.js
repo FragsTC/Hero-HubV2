@@ -11,7 +11,7 @@
 (function(){
   'use strict';
   var LIST_LIMIT = 30;
-  var ROUTE = /^#(timeoff|teamchat|announcements|truckinspect|assets|pwlog|profiles|home)(?::([\w-]{1,40}))?$/;
+  var ROUTE = /^#(timeoff|teamchat|announcements|truckinspect|assets|pwlog|profiles|heroclub|home)(?::([\w-]{1,40}))?$/;
   var DISMISS_KEY = 'hh-notify-dismissed';
   var ENDPOINT_KEY = 'hh-push-endpoint';
 
@@ -192,8 +192,8 @@
     if(s < 7 * 86400) return Math.floor(s / 86400) + 'd ago';
     return d.toLocaleDateString([], { month: 'short', day: 'numeric' });
   }
-  var KIND_TONE = { pto_request: 'is-primary', pto_decided: 'is-success', urgent_announcement: 'is-error', mention: 'is-secondary', inspection: 'is-warning' };
-  var KIND_ICON = { pto_request: 'calendar-event', pto_decided: 'calendar-event', urgent_announcement: 'speakerphone', mention: 'chat', inspection: 'truck' };
+  var KIND_TONE = { pto_request: 'is-primary', pto_decided: 'is-success', urgent_announcement: 'is-error', mention: 'is-secondary', inspection: 'is-warning', shoutout: 'is-success' };
+  var KIND_ICON = { pto_request: 'calendar-event', pto_decided: 'calendar-event', urgent_announcement: 'speakerphone', mention: 'chat', inspection: 'truck', shoutout: 'star' };
 
   function renderPanel(){
     if(!panel) return;
