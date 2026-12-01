@@ -53,6 +53,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="css/materialm.css?v=8.12.0-materialm">
+<link rel="stylesheet" href="css/page-leaderboard.css?v=8.12.0-materialm">
 </head>
 <body>
 <script>
@@ -1476,6 +1477,7 @@ document.addEventListener("DOMContentLoaded",function(){
 <script src="js/asset-simple.js?v=8.12.0-materialm" defer></script>
 <script src="js/content.js?v=8.12.0-materialm" defer></script>
 <script src="js/dashboard.js?v=8.12.0-materialm" defer></script>
+<script src="js/page-leaderboard.js?v=8.12.0-materialm" defer></script>
 
 
 <!-- ADMIN PANEL -->
@@ -1829,7 +1831,7 @@ document.addEventListener("DOMContentLoaded",function(){
     <!-- Log entry dialog (opened and closed by lbAddEntry / lbSave through its display style) -->
     <div id="lb-log-form" class="sb-dialog" style="display:none" onclick="if(event.target===this)this.style.display='none'">
       <div class="sb-dialog-card" role="dialog" aria-modal="true" aria-labelledby="lb-log-title">
-        <div class="sb-dialog-head"><span id="lb-log-title">Log Activity</span></div>
+        <div class="sb-dialog-head"><span id="lb-log-title">Log a win</span></div>
         <div class="sb-dialog-body">
           <div class="row2">
             <div class="field-row">
@@ -1861,7 +1863,7 @@ document.addEventListener("DOMContentLoaded",function(){
         </div>
         <div class="sb-dialog-actions">
           <button class="sb-btn-error" onclick="document.getElementById('lb-log-form').style.display='none'">Cancel</button>
-          <button class="btn-primary" onclick="lbSave()">Save Entry</button>
+          <button class="btn-primary" onclick="lbSave()">Save win</button>
         </div>
       </div>
     </div>
