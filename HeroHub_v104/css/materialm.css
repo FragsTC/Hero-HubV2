@@ -503,11 +503,42 @@ html[data-role="field"] #home [onclick*="goTo('pricing')"] { display: none !impo
 /* Direct messages: a section under the channels with a "New message" button and person avatars */
 .m-chat-dm-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 18px 24px 6px; border-top: 1px solid var(--m-border); }
 .m-chat-dm-head > span { font-size: 12px; font-weight: 600; letter-spacing: .02em; color: var(--m-text-3); }
-.m-chat-dm-new { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 4px 12px; border-radius: var(--m-pill); color: var(--m-primary-text); font-size: 13px; font-weight: 500; transition: background .15s; }
+.m-chat-dm-new { flex: 0 0 auto; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 4px 12px; border-radius: var(--m-pill); color: var(--m-primary-text); font-size: 13px; font-weight: 500; transition: background .15s; }
 .m-chat-dm-new:hover, .m-chat-dm-new:focus-visible { background: var(--m-primary-light); }
 .m-chat-av.m-chat-av-person { background: var(--m-grey100); color: var(--m-text); font-size: 13px; font-weight: 600; }
 .m-chat-dm-empty { padding: 8px 24px 16px; font-size: 13px; line-height: 1.45; color: var(--m-text-3); }
 .m-chat-dm-pick li button { padding-top: 12px; padding-bottom: 12px; }
+/* Chat list sections (Channels / Groups / Direct messages): a header that folds the section, with an unread count when folded */
+.m-chat-sec { border-top: 1px solid var(--m-border); }
+.m-chat-sec-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 16px 6px 12px; }
+.m-chat-sec-toggle { flex: 1 1 auto; min-width: 0; display: flex; white-space: nowrap; align-items: center; gap: 6px; min-height: 40px; padding: 4px 8px; border-radius: var(--m-radius-sm); font-size: 13px; font-weight: 600; color: var(--m-text-2); text-align: left; transition: background .15s; }
+.m-chat-sec-toggle:hover, .m-chat-sec-toggle:focus-visible { background: var(--m-hover); }
+.m-chat-sec-chev { display: inline-flex; color: var(--m-text-3); transform: rotate(90deg); transition: transform .2s cubic-bezier(.2,.8,.2,1); }
+.m-chat-sec.is-collapsed .m-chat-sec-chev { transform: rotate(0deg); }
+.m-chat-sec-n { font-weight: 500; color: var(--m-text-3); font-variant-numeric: tabular-nums; }
+.m-chat-sec-unread { margin-left: 4px; min-width: 20px; height: 20px; padding: 0 6px; border-radius: var(--m-pill); background: var(--m-error); color: #fff; font-size: 12px; font-weight: 500; line-height: 20px; text-align: center; }
+.m-chat-sec ul { animation: m-chat-sec-open .2s cubic-bezier(.2,.8,.2,1); }
+@keyframes m-chat-sec-open { from { opacity: 0; transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .m-chat-sec ul { animation: none; } .m-chat-sec-chev { transition: none; } }
+/* picking people for a new message, a new group, or to add to a group */
+.m-chat-pick-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 16px 6px 24px; border-top: 1px solid var(--m-border); }
+.m-chat-pick-head strong { font-size: 15px; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.m-chat-gname { display: block; margin: 6px 24px 8px; }
+.m-chat-gname span { display: block; margin-bottom: 6px; font-size: 12px; font-weight: 600; color: var(--m-text-2); }
+.m-chat-gname input { width: 100%; min-height: 40px; }
+.m-chat-check { flex: 0 0 24px; width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid var(--m-border-strong); display: inline-flex; align-items: center; justify-content: center; color: #fff; }
+.m-chat-dm-pick button.is-picked .m-chat-check { background: var(--m-primary); border-color: var(--m-primary); }
+.m-chat-dm-pick button.is-picked { background: var(--m-hover); }
+.m-chat-pick-foot { position: sticky; bottom: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px 12px 24px; background: var(--m-surface); border-top: 1px solid var(--m-border); font-size: 13px; color: var(--m-text-3); }
+.m-chat-pick-foot .btn-primary:disabled { opacity: .45; cursor: default; }
+/* conversation header: group options menu */
+.m-chat-head-text { flex: 1 1 auto; min-width: 0; }
+.m-chat-head-text span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.m-chat-head-actions { position: relative; flex: 0 0 auto; }
+.m-chat-gmenu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 70; min-width: 200px; padding: 6px; background: var(--m-surface); border: 1px solid var(--m-border); border-radius: var(--m-radius-sm); box-shadow: var(--m-shadow-lift); }
+.m-chat-gmenu button { width: 100%; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 12px; border-radius: 8px; font-size: 14px; color: var(--m-text); text-align: left; }
+.m-chat-gmenu button:hover, .m-chat-gmenu button:focus-visible { background: var(--m-hover); }
+.m-chat-gmenu button.is-danger { color: var(--m-on-tint-error, var(--m-error)); }
 /* ChatDetail: header pa-4 (40px avatar + dot, h5 name, small status), divider, messages, divider, send form */
 .m-chat-pane { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; position: relative; }
 .m-chat-pane-head { display: flex; align-items: center; gap: 12px; padding: 16px; border-bottom: 1px solid var(--m-border); }

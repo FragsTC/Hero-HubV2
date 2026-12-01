@@ -262,7 +262,7 @@
       var bar = root.querySelector('.tool-topbar');
       Array.prototype.slice.call(root.children).forEach(function(el){ if(el !== bar) pane.appendChild(el); });
       var paneHead = document.createElement('div'); paneHead.className = 'm-chat-pane-head';
-      paneHead.innerHTML = '<button type="button" class="m-icon-btn m-chat-back" aria-label="Back to channels">' + icon('chevron-left', 22) + '</button><span class="m-chat-av m-chat-av-dot" id="m-chat-ch-icon"></span><div><strong id="m-chat-ch-name"></strong><span id="m-chat-ch-sub"></span></div>';
+      paneHead.innerHTML = '<button type="button" class="m-icon-btn m-chat-back" aria-label="Back to channels">' + icon('chevron-left', 22) + '</button><span class="m-chat-av m-chat-av-dot" id="m-chat-ch-icon"></span><div class="m-chat-head-text"><strong id="m-chat-ch-name"></strong><span id="m-chat-ch-sub"></span></div><div class="m-chat-head-actions" id="m-chat-head-actions"></div>';
       paneHead.querySelector('.m-chat-back').onclick = function(){ root.classList.remove('m-chat-reading'); };
       var emo = document.getElementById('tc-emoji-btn'); if(emo) emo.innerHTML = icon('mood-smile', 24);
       pane.insertBefore(paneHead, pane.firstChild);
@@ -274,66 +274,173 @@
   function ago(ts){ if(!ts) return ''; var s = Math.round((Date.now() - ts) / 1000); if(s < 60) return 'now'; var m = Math.round(s / 60); if(m < 60) return m + (m === 1 ? ' minute' : ' minutes'); var h = Math.round(m / 60); if(h < 24) return h + (h === 1 ? ' hour' : ' hours'); var d = Math.round(h / 24); return d + (d === 1 ? ' day' : ' days'); }
   var CH_ICONS = { general: 'chat', jobs: 'tool', scheduling: 'calendar-event', sales: 'calculator', touchup: 'brush', supplies: 'apps', settings: 'settings' };
   var CH_TONES = { general: 'is-primary', jobs: 'is-success', scheduling: 'is-secondary', sales: 'is-warning', touchup: 'is-error', supplies: 'is-primary', settings: 'is-secondary' };
+  // ---- the list: Channels, Groups and Direct messages, each folding open/closed (remembered per device) ----
+  var COLLAPSE_KEY = 'hh-chat-collapsed';
+  function collapsedMap(){ try{ return JSON.parse(localStorage.getItem(COLLAPSE_KEY) || '{}') || {}; }catch(e){ return {}; } }
+  function sectionOf(id){ return /^gr-/.test(id) ? 'groups' : /^dm-/.test(id) ? 'dms' : 'channels'; }
+  // Until someone folds or opens a section themselves, only the section holding the open conversation starts open.
+  function isCollapsed(sec, cur, q){ if(q) return false; var m = collapsedMap(); return (sec in m) ? !!m[sec] : sec !== sectionOf(cur); }
+  function setCollapsed(sec, val){ var m = collapsedMap(); m[sec] = !!val; try{ localStorage.setItem(COLLAPSE_KEY, JSON.stringify(m)); }catch(e){} }
+  function rowHtml(attr, id, isActive, avatar, name, preview, ts, unread){
+    return '<li><button type="button" ' + attr + '="' + esc(id) + '" class="' + (isActive ? 'is-active' : '') + '"' + (isActive ? ' aria-current="true"' : '') + '>' + avatar +
+      '<span class="m-chat-li-main"><strong>' + esc(name) + '</strong><span>' + preview + '</span></span>' +
+      '<span class="m-chat-li-meta"><time>' + (ts ? ago(ts) : '') + '</time>' + (unread && !isActive ? '<b>' + unread + '</b>' : '') + '</span></button></li>';
+  }
+  function sectionHtml(key, label, count, unread, collapsed, action, body){
+    return '<section class="m-chat-sec' + (collapsed ? ' is-collapsed' : '') + '" data-sec="' + key + '">' +
+      '<div class="m-chat-sec-head"><button type="button" class="m-chat-sec-toggle" data-sec="' + key + '" aria-expanded="' + (collapsed ? 'false' : 'true') + '" aria-controls="m-chat-sec-' + key + '">' +
+        '<span class="m-chat-sec-chev">' + icon('chevron-right', 16) + '</span><span>' + label + '</span>' + (count ? '<span class="m-chat-sec-n">' + count + '</span>' : '') +
+        (collapsed && unread ? '<b class="m-chat-sec-unread" aria-label="' + unread + ' unread">' + unread + '</b>' : '') + '</button>' + (action || '') + '</div>' +
+      (collapsed ? '' : '<ul id="m-chat-sec-' + key + '">' + body + '</ul>') + '</section>';
+  }
+  function personAv(name){ return '<span class="m-chat-av m-chat-av-person">' + esc(initials(name)) + '</span>'; }
+  function groupAv(){ return '<span class="m-chat-av is-success">' + icon('users', 20) + '</span>'; }
+
   function paintChatList(){
     var list = document.getElementById('m-tc-list'); if(!list) return;
     var chans = (window.TC_CHANNELS_REF || []).filter(function(c){ return !c.isSettings; });
     var cur = window.tcCurrentChannel || 'general';
-    var u = me();
-    // ChatProfile + search + ChatListing, after the template's chats app.
+    var u = me(), myName = u && u.username;
     var q = (list.__q || '').toLowerCase();
-    var html = '<div class="m-chat-me"><span class="m-avatar is-54 m-chat-av-dot">' + esc(initials(u && u.username)) + '</span><div><strong>' + esc(u ? u.username : '') + '</strong><span>' + esc(ROLE_LABELS[u && u.role] || '') + '</span></div></div>' +
-      '<div class="m-chat-search"><input type="search" id="m-tc-search" placeholder="Search channels" aria-label="Search channels and messages" value="' + esc(list.__q || '') + '">' + icon('search', 20) + '</div><ul>';
-    (list.__picking ? [] : chans).forEach(function(c){
-      var m = lastMsg(c.id), isActive = c.id === cur;
-      if(q && (c.label + ' ' + (m ? m.sender + ' ' + m.text : '')).toLowerCase().indexOf(q) < 0) return;
-      var seen = (window.tcLastSeen || {})[c.id] || 0;
-      var unread = isActive ? 0 : ((window.tcMessages || {})[c.id] || []).filter(function(x){ return x.ts > seen && x.sender !== (u && u.username); }).length;
-      html += '<li><button type="button" data-ch="' + esc(c.id) + '" class="' + (isActive ? 'is-active' : '') + '"' + (isActive ? ' aria-current="true"' : '') + '>' +
-        '<span class="m-chat-av ' + (CH_TONES[c.id] || 'is-primary') + '">' + icon(CH_ICONS[c.id] || 'messages', 20) + '</span>' +
-        '<span class="m-chat-li-main"><strong>' + esc(c.label) + '</strong><span>' + (m ? esc(m.sender + ': ' + m.text) : 'No messages yet') + '</span></span>' +
-        '<span class="m-chat-li-meta"><time>' + (m ? ago(m.ts) : '') + '</time>' + (unread ? '<b>' + unread + '</b>' : '') + '</span></button></li>';
-    });
-    html += '</ul>';
-    // Direct messages: private one-to-one conversations, newest first; "New message" picks a teammate.
-    var dms = window.tcDmList ? window.tcDmList() : [];
-    html += '<div class="m-chat-dm-head"><span>Direct messages</span><button type="button" class="m-chat-dm-new" id="m-tc-dm-new" aria-expanded="' + (list.__picking ? 'true' : 'false') + '">' + icon(list.__picking ? 'x' : 'plus', 16) + (list.__picking ? 'Cancel' : 'New message') + '</button></div>';
-    if(list.__picking){
-      var people = (window.tcStaffForDm ? window.tcStaffForDm() : []).filter(function(p){ return !q || p.display_name.toLowerCase().indexOf(q) >= 0; });
+    var mode = list.__mode || '';
+    var html = '<div class="m-chat-me"><span class="m-avatar is-54 m-chat-av-dot">' + esc(initials(myName)) + '</span><div><strong>' + esc(myName || '') + '</strong><span>' + esc(ROLE_LABELS[u && u.role] || '') + '</span></div></div>' +
+      '<div class="m-chat-search"><input type="search" id="m-tc-search" placeholder="' + (mode ? 'Search people' : 'Search chats and people') + '" aria-label="' + (mode ? 'Search people' : 'Search chats and people') + '" value="' + esc(list.__q || '') + '">' + icon('search', 20) + '</div>';
+
+    if(mode){
+      // Picking people: a new direct message, a new group, or more people for the open group.
+      var sel = list.__sel || (list.__sel = {});
+      var skip = mode === 'add' && window.tcGroupMembers ? window.tcGroupMembers(cur).map(function(m){ return m.uid; }) : [];
+      var people = (window.tcStaffForDm ? window.tcStaffForDm() : []).filter(function(p){ return skip.indexOf(p.user_id) < 0 && (!q || p.display_name.toLowerCase().indexOf(q) >= 0); });
+      var title = mode === 'dm' ? 'New message' : mode === 'group' ? 'New group' : 'Add people to ' + esc(window.tcGroupName ? window.tcGroupName(cur) : 'the group');
+      html += '<div class="m-chat-pick-head"><strong>' + title + '</strong><button type="button" class="m-chat-dm-new" id="m-tc-pick-cancel">' + icon('x', 16) + 'Cancel</button></div>';
+      if(mode === 'group') html += '<label class="m-chat-gname"><span>Group name</span><input type="text" id="m-tc-gname" maxlength="60" placeholder="e.g. Raleigh crew" value="' + esc(list.__gname || '') + '"></label>';
       html += '<ul class="m-chat-dm-pick">' + (people.length ? people.map(function(p){
-        return '<li><button type="button" data-dm="dm-' + esc(p.user_id) + '"><span class="m-chat-av m-chat-av-person">' + esc(initials(p.display_name)) + '</span><span class="m-chat-li-main"><strong>' + esc(p.display_name) + '</strong><span>' + esc(ROLE_LABELS[p.role] || '') + '</span></span></button></li>';
-      }).join('') : '<li class="m-chat-dm-empty">No one matches “' + esc(list.__q || '') + '”.</li>') + '</ul>';
+        var role = esc(ROLE_LABELS[p.role] || '');
+        if(mode === 'dm') return '<li><button type="button" data-dm="dm-' + esc(p.user_id) + '">' + personAv(p.display_name) + '<span class="m-chat-li-main"><strong>' + esc(p.display_name) + '</strong><span>' + role + '</span></span></button></li>';
+        var on = !!sel[p.user_id];
+        return '<li><button type="button" data-pick="' + esc(p.user_id) + '" role="checkbox" aria-checked="' + on + '" class="' + (on ? 'is-picked' : '') + '">' + personAv(p.display_name) + '<span class="m-chat-li-main"><strong>' + esc(p.display_name) + '</strong><span>' + role + '</span></span><span class="m-chat-check">' + (on ? icon('check', 20) : '') + '</span></button></li>';
+      }).join('') : '<li class="m-chat-dm-empty">' + (q ? 'No one matches “' + esc(list.__q || '') + '”.' : mode === 'add' ? 'Everyone is already in this group.' : 'No teammates to show.') + '</li>') + '</ul>';
+      if(mode !== 'dm'){
+        var n = Object.keys(sel).filter(function(k){ return sel[k]; }).length;
+        html += '<div class="m-chat-pick-foot"><span id="m-tc-pick-n">' + (n ? n + ' selected' : 'Pick at least one person') + '</span><button type="button" class="btn-primary" id="m-tc-pick-go"' + (n && (mode === 'add' || (list.__gname || '').trim()) ? '' : ' disabled') + '>' + (mode === 'group' ? 'Create group' : 'Add') + '</button></div>';
+      }
     } else {
-      var shown = dms.filter(function(d){ return !q || (d.name + ' ' + (d.last ? d.last.text : '')).toLowerCase().indexOf(q) >= 0; });
-      html += '<ul class="m-chat-dm-list">' + (shown.length ? shown.map(function(d){
-        var isActive = d.id === cur, unread = isActive ? 0 : d.unread;
-        return '<li><button type="button" data-dm="' + esc(d.id) + '" class="' + (isActive ? 'is-active' : '') + '"' + (isActive ? ' aria-current="true"' : '') + '>' +
-          '<span class="m-chat-av m-chat-av-person">' + esc(initials(d.name)) + '</span>' +
-          '<span class="m-chat-li-main"><strong>' + esc(d.name) + '</strong><span>' + (d.last ? esc((d.last.sender === (u && u.username) ? 'You: ' : '') + d.last.text) : 'No messages yet') + '</span></span>' +
-          '<span class="m-chat-li-meta"><time>' + (d.last ? ago(d.last.ts) : '') + '</time>' + (unread ? '<b>' + unread + '</b>' : '') + '</span></button></li>';
-      }).join('') : '<li class="m-chat-dm-empty">' + (q ? 'No conversations match.' : 'Private conversations show up here. Only the two of you can read them.') + '</li>') + '</ul>';
+      // Channels
+      var chRows = '', chUnread = 0;
+      chans.forEach(function(c){
+        var m = lastMsg(c.id), isActive = c.id === cur;
+        var seen = (window.tcLastSeen || {})[c.id] || 0;
+        var unread = isActive ? 0 : ((window.tcMessages || {})[c.id] || []).filter(function(x){ return x.ts > seen && x.sender !== myName; }).length;
+        chUnread += unread;
+        if(q && (c.label + ' ' + (m ? m.sender + ' ' + m.text : '')).toLowerCase().indexOf(q) < 0) return;
+        chRows += rowHtml('data-ch', c.id, isActive, '<span class="m-chat-av ' + (CH_TONES[c.id] || 'is-primary') + '">' + icon(CH_ICONS[c.id] || 'messages', 20) + '</span>', c.label, m ? esc(m.sender + ': ' + m.text) : 'No messages yet', m && m.ts, unread);
+      });
+      if(!chRows) chRows = '<li class="m-chat-dm-empty">No channels match.</li>';
+      html += sectionHtml('channels', 'Channels', chans.length, chUnread, isCollapsed('channels', cur, q), '', chRows);
+      // Groups
+      var groups = window.tcGroupList ? window.tcGroupList() : [], grRows = '', grUnread = 0;
+      groups.forEach(function(g){
+        grUnread += g.id === cur ? 0 : g.unread;
+        if(q && (g.name + ' ' + (g.last ? g.last.text : '')).toLowerCase().indexOf(q) < 0) return;
+        grRows += rowHtml('data-ch', g.id, g.id === cur, groupAv(), g.name, g.last ? esc((g.last.sender === myName ? 'You' : g.last.sender) + ': ' + g.last.text) : g.members.length + ' people', g.last && g.last.ts, g.unread);
+      });
+      if(!grRows) grRows = '<li class="m-chat-dm-empty">' + (q ? 'No groups match.' : 'Make a group to chat with a few people at once. Only its members can read it.') + '</li>';
+      html += sectionHtml('groups', 'Groups', groups.length, grUnread, isCollapsed('groups', cur, q), '<button type="button" class="m-chat-dm-new" data-new="group" aria-label="New group" title="New group">' + icon('plus', 16) + 'New</button>', grRows);
+      // Direct messages
+      var dms = window.tcDmList ? window.tcDmList() : [], dmRows = '', dmUnread = 0;
+      dms.forEach(function(d){
+        dmUnread += d.id === cur ? 0 : d.unread;
+        if(q && (d.name + ' ' + (d.last ? d.last.text : '')).toLowerCase().indexOf(q) < 0) return;
+        dmRows += rowHtml('data-ch', d.id, d.id === cur, personAv(d.name), d.name, d.last ? esc((d.last.sender === myName ? 'You: ' : '') + d.last.text) : 'No messages yet', d.last && d.last.ts, d.unread);
+      });
+      if(!dmRows) dmRows = '<li class="m-chat-dm-empty">' + (q ? 'No conversations match.' : 'Private conversations show up here. Only the two of you can read them.') + '</li>';
+      html += sectionHtml('dms', 'Direct messages', dms.length, dmUnread, isCollapsed('dms', cur, q), '<button type="button" class="m-chat-dm-new" data-new="dm" aria-label="New message" title="New message">' + icon('plus', 16) + 'New</button>', dmRows);
     }
-    if(list.__html !== html){ var focused = document.activeElement && document.activeElement.id === 'm-tc-search'; list.innerHTML = html; list.__html = html;
-      var sb = document.getElementById('m-tc-search'); if(sb){ sb.oninput = function(){ list.__q = sb.value; paintChatList(); }; if(focused){ sb.focus(); sb.setSelectionRange(sb.value.length, sb.value.length); } }
+
+    if(list.__html !== html){
+      var focusId = document.activeElement && document.activeElement.id;
+      list.innerHTML = html; list.__html = html;
+      var sb = document.getElementById('m-tc-search');
+      if(sb){ sb.oninput = function(){ list.__q = sb.value; paintChatList(); }; if(focusId === 'm-tc-search'){ sb.focus(); sb.setSelectionRange(sb.value.length, sb.value.length); } }
+      var gn = document.getElementById('m-tc-gname');
+      if(gn){ gn.oninput = function(){ list.__gname = gn.value; var go = document.getElementById('m-tc-pick-go'), sel = list.__sel || {}; if(go) go.disabled = !(gn.value.trim() && Object.keys(sel).some(function(k){ return sel[k]; })); };
+        if(focusId === 'm-tc-gname'){ gn.focus(); gn.setSelectionRange(gn.value.length, gn.value.length); } }
       list.querySelectorAll('button[data-ch], button[data-dm]').forEach(function(b){ b.onclick = function(){
         var id = b.getAttribute('data-ch') || b.getAttribute('data-dm');
-        if(b.hasAttribute('data-dm') && list.__picking){ list.__picking = false; list.__q = ''; }
+        if(list.__mode){ list.__mode = ''; list.__q = ''; }
         if(window._tcSetCh) window._tcSetCh(id); document.getElementById('teamchat').classList.add('m-chat-reading'); setTimeout(paintChatList, 50);
-        if(b.hasAttribute('data-dm')) setTimeout(function(){ var i = document.getElementById('tc-input'); if(i && window.matchMedia('(min-width: 861px)').matches) i.focus(); }, 120);
+        if(/^(dm|gr)-/.test(id)) setTimeout(function(){ var i = document.getElementById('tc-input'); if(i && window.matchMedia('(min-width: 861px)').matches) i.focus(); }, 120);
       }; });
-      var nb = document.getElementById('m-tc-dm-new'); if(nb) nb.onclick = function(){ list.__picking = !list.__picking; list.__q = ''; paintChatList(); var sb2 = document.getElementById('m-tc-search'); if(sb2 && list.__picking){ sb2.placeholder = 'Search people'; sb2.focus(); } list.scrollTop = 0; };
-      var sb3 = document.getElementById('m-tc-search'); if(sb3) sb3.placeholder = list.__picking ? 'Search people' : 'Search channels and people'; }
-    if(/^dm-/.test(cur)){
-      var nm0 = window.tcDmName ? window.tcDmName(cur) : '';
-      var ic0 = document.getElementById('m-chat-ch-icon'); if(ic0){ ic0.className = 'm-chat-av m-chat-av-person'; ic0.textContent = initials(nm0); }
-      var n0 = document.getElementById('m-chat-ch-name'); if(n0) n0.textContent = nm0;
-      var s0 = document.getElementById('m-chat-ch-sub'); if(s0) s0.textContent = 'Private · only the two of you can see this';
+      list.querySelectorAll('.m-chat-sec-toggle').forEach(function(b){ b.onclick = function(){ var sec = b.getAttribute('data-sec'); setCollapsed(sec, b.getAttribute('aria-expanded') === 'true'); paintChatList(); }; });
+      list.querySelectorAll('button[data-new]').forEach(function(b){ b.onclick = function(){ startPick(b.getAttribute('data-new')); }; });
+      list.querySelectorAll('button[data-pick]').forEach(function(b){ b.onclick = function(){ var sel = list.__sel || (list.__sel = {}), id = b.getAttribute('data-pick'); sel[id] = !sel[id]; paintChatList(); }; });
+      var cancel = document.getElementById('m-tc-pick-cancel'); if(cancel) cancel.onclick = function(){ list.__mode = ''; list.__q = ''; paintChatList(); };
+      var go = document.getElementById('m-tc-pick-go'); if(go) go.onclick = finishPick;
+    }
+    paintPaneHead(cur, chans);
+  }
+  function startPick(mode){
+    var list = document.getElementById('m-tc-list'); if(!list) return;
+    list.__mode = mode; list.__q = ''; list.__sel = {}; list.__gname = '';
+    document.getElementById('teamchat').classList.remove('m-chat-reading');
+    paintChatList(); list.scrollTop = 0;
+    var f = document.getElementById(mode === 'group' ? 'm-tc-gname' : 'm-tc-search'); if(f) f.focus();
+  }
+  async function finishPick(){
+    var list = document.getElementById('m-tc-list'), go = document.getElementById('m-tc-pick-go'); if(!list || !go) return;
+    var sel = list.__sel || {}, uids = Object.keys(sel).filter(function(k){ return sel[k]; });
+    go.disabled = true; go.textContent = list.__mode === 'group' ? 'Creating…' : 'Adding…';
+    try{
+      if(list.__mode === 'group') await window.tcGroupCreate((list.__gname || '').trim(), uids);
+      else await window.tcGroupAdd(window.tcCurrentChannel, uids);
+      list.__mode = ''; list.__q = '';
+      document.getElementById('teamchat').classList.add('m-chat-reading');
+      paintChatList();
+    }catch(e){
+      if(window.pwShowToast) pwShowToast('Couldn’t save the group: ' + (e.message || e), 'red');
+      go.disabled = false; go.textContent = list.__mode === 'group' ? 'Create group' : 'Add';
+    }
+  }
+  window.hhChatStartPick = startPick;
+
+  // The conversation header: channel, person, or group (with its options).
+  function paintPaneHead(cur, chans){
+    var ic = document.getElementById('m-chat-ch-icon'), nm = document.getElementById('m-chat-ch-name'), sub = document.getElementById('m-chat-ch-sub'), act = document.getElementById('m-chat-head-actions');
+    if(act && act.__for !== cur){ act.__for = cur; act.innerHTML = ''; }
+    if(/^gr-/.test(cur)){
+      var gname = window.tcGroupName ? window.tcGroupName(cur) : 'Group', members = window.tcGroupMembers ? window.tcGroupMembers(cur) : [];
+      if(ic){ ic.className = 'm-chat-av is-success'; ic.innerHTML = icon('users', 20); }
+      if(nm) nm.textContent = gname;
+      if(sub) sub.textContent = members.length + ' people · ' + members.map(function(m){ return m.name.split(' ')[0]; }).join(', ');
+      if(act && !act.firstChild){
+        act.innerHTML = '<button type="button" class="m-icon-btn" id="m-chat-gmenu-btn" aria-label="Group options" aria-haspopup="true" aria-expanded="false">' + icon('menu-dots', 22) + '</button>' +
+          '<div class="m-chat-gmenu" id="m-chat-gmenu" hidden><button type="button" data-g="add">' + icon('user-plus', 18) + 'Add people</button><button type="button" data-g="rename">' + icon('edit', 18) + 'Rename group</button><button type="button" data-g="leave" class="is-danger">' + icon('logout', 18) + 'Leave group</button></div>';
+        var btn = document.getElementById('m-chat-gmenu-btn'), menu = document.getElementById('m-chat-gmenu');
+        btn.onclick = function(e){ e.stopPropagation(); menu.hidden = !menu.hidden; btn.setAttribute('aria-expanded', menu.hidden ? 'false' : 'true'); };
+        document.addEventListener('click', function close(e){ if(!menu.isConnected){ document.removeEventListener('click', close); return; } if(!menu.hidden && !e.target.closest('#m-chat-gmenu')){ menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); } });
+        menu.querySelectorAll('button[data-g]').forEach(function(b){ b.onclick = async function(){
+          menu.hidden = true; var id = window.tcCurrentChannel, what = b.getAttribute('data-g');
+          try{
+            if(what === 'add') startPick('add');
+            if(what === 'rename'){ var nn = prompt('Rename the group', window.tcGroupName(id)); if(nn && nn.trim()) await window.tcGroupRename(id, nn.trim()); }
+            if(what === 'leave' && confirm('Leave “' + window.tcGroupName(id) + '”? You won’t see its messages any more unless someone adds you back.')) await window.tcGroupLeave(id);
+          }catch(e){ if(window.pwShowToast) pwShowToast(e.message || String(e), 'red'); }
+        }; });
+      }
       return;
     }
-    cur = chans.filter(function(c){ return c.id === cur; })[0] || chans[0];
-    if(cur){
-      var ic = document.getElementById('m-chat-ch-icon'); if(ic){ ic.className = 'm-chat-av m-chat-av-dot ' + (CH_TONES[cur.id] || 'is-primary'); ic.innerHTML = icon(CH_ICONS[cur.id] || 'messages', 20); }
-      var nm = document.getElementById('m-chat-ch-name'); if(nm) nm.textContent = cur.label;
-      var sub = document.getElementById('m-chat-ch-sub'), on = document.getElementById('tc-online-count'); if(sub && on) sub.textContent = on.textContent.toLowerCase();
+    if(/^dm-/.test(cur)){
+      var nm0 = window.tcDmName ? window.tcDmName(cur) : '';
+      if(ic){ ic.className = 'm-chat-av m-chat-av-person'; ic.textContent = initials(nm0); }
+      if(nm) nm.textContent = nm0;
+      if(sub) sub.textContent = 'Private · only the two of you can see this';
+      return;
+    }
+    var ch = chans.filter(function(c){ return c.id === cur; })[0] || chans[0];
+    if(ch){
+      if(ic){ ic.className = 'm-chat-av m-chat-av-dot ' + (CH_TONES[ch.id] || 'is-primary'); ic.innerHTML = icon(CH_ICONS[ch.id] || 'messages', 20); }
+      if(nm) nm.textContent = ch.label;
+      var on = document.getElementById('tc-online-count'); if(sub && on) sub.textContent = on.textContent.toLowerCase();
     }
   }
 
