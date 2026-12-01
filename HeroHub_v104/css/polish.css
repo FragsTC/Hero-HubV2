@@ -251,3 +251,43 @@ body.hq-calc-full .m-cmdk{z-index:10001}
 #hq-wx-dlg .hq-seg{display:flex;flex-wrap:wrap;gap:8px;padding:0;background:none;box-shadow:none;border-radius:0}
 #hq-wx-dlg .hq-seg [data-mode]{min-height:40px;padding:8px 14px!important;border-radius:999px!important;border:1px solid var(--m-grey100)!important;background:var(--m-surface)!important;color:var(--m-text)!important;font-weight:500;box-shadow:none}
 #hq-wx-dlg .hq-seg [data-mode].is-on{background:var(--m-primary)!important;border-color:var(--m-primary)!important;color:#fff!important}
+/* Time off: handbook warnings, flags, sick PTO option */
+.req-warnings{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:var(--m-warning-light);color:var(--m-on-tint-warning,#9a5b00);font-size:13px}
+.req-warnings p{margin:0}.req-warnings p+p{margin-top:6px}
+.req-flag{display:inline-block;margin-left:6px;padding:2px 8px;border-radius:999px;background:var(--m-warning-light);color:var(--m-on-tint-warning,#9a5b00);font-size:11px;font-weight:600;vertical-align:middle}
+.hq-sick-pto,.hq-check{display:flex;align-items:center;gap:10px;min-height:40px;font-size:14px;color:var(--m-text);cursor:pointer}
+.hq-sick-pto input,.hq-check input{width:18px;height:18px;accent-color:var(--m-primary);flex:none}
+.hq-crew{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:0 12px}
+/* Start my day: lead checks */
+.fo-lead{margin-top:20px;padding-top:16px;border-top:1px solid var(--m-grey100)}
+/* Field Reports */
+.hq-rep-tabs{margin:0 0 16px}
+.hq-reports{background:var(--m-surface);border-radius:var(--m-radius,18px);box-shadow:var(--m-shadow);padding:20px}
+.hq-rep-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.hq-rep-head h3{margin:0;font-size:18px;font-weight:600}
+.hq-rep-head p{margin:2px 0 0;font-size:13px;color:var(--m-text-2)}
+.hq-rep-head .btn-primary{width:auto;margin:0}
+.hq-rep-list{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.hq-rep-list li{display:flex;justify-content:space-between;gap:12px;padding:12px 14px;border-radius:12px;background:var(--m-surface-2);border:1px solid transparent}
+.hq-rep-list li.is-open{border-color:color-mix(in srgb,var(--m-warning) 40%,transparent)}
+.hq-rep-list li.is-late{border-color:var(--m-error)}
+.hq-rep-list li>div:first-child{min-width:0;display:flex;flex-direction:column;gap:2px}
+.hq-rep-list strong{font-size:14px}
+.hq-rep-list span{font-size:13px;color:var(--m-text-2)}
+.hq-rep-list p{margin:4px 0 0;font-size:14px;color:var(--m-text);overflow-wrap:anywhere}
+.hq-rep-res{color:var(--m-text-2)!important;font-style:italic}
+.hq-rep-side{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:none}
+.hq-rep-side .btn-ghost{min-height:36px;padding:6px 12px;font-size:13px}
+.hq-rep-files{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.hq-rep-file{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:4px 10px;border-radius:999px;border:1px solid var(--m-grey100);background:var(--m-surface);color:var(--m-primary-text,var(--m-primary));font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+@media (max-width:640px){.hq-reports{padding:16px}.hq-rep-list li{flex-direction:column}.hq-rep-side{flex-direction:row;align-items:center;justify-content:space-between}}
+/* Tech of the Month */
+.hq-tom{display:flex;align-items:center;gap:16px;margin:0 0 20px;padding:18px 20px;border-radius:var(--m-radius,18px);background:linear-gradient(135deg,color-mix(in srgb,var(--m-warning) 18%,var(--m-surface)),var(--m-surface));box-shadow:var(--m-shadow)}
+.hq-tom[hidden]{display:none}
+.hq-tom-medal{flex:none;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--m-warning-light);color:var(--m-on-tint-warning,#9a5b00)}
+.hq-tom-main{flex:1;min-width:0;display:flex;flex-direction:column}
+.hq-tom-label{font-size:13px;font-weight:600;color:var(--m-on-tint-warning,#9a5b00)}
+.hq-tom-main strong{font-size:20px}
+.hq-tom-main p{margin:2px 0 0;font-size:14px;color:var(--m-text-2)}
+.hq-tom .btn-secondary,.hq-tom .btn-primary{width:auto;margin:0;flex:none}
+@media (max-width:640px){.hq-tom{flex-wrap:wrap}.hq-tom .btn-secondary,.hq-tom .btn-primary{width:100%}}

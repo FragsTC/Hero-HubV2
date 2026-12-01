@@ -12,7 +12,7 @@
   // ---------- icons ----------
   var SCREEN_ICONS = {
     home: 'home', teamchat: 'messages', timeoff: 'calendar-event', assets: 'tool', truckinspect: 'truck',
-    profiles: 'users', leaderboard: 'trophy', heroclub: 'star', pricing: 'calculator', calc: 'building-skyscraper',
+    profiles: 'users', leaderboard: 'trophy', heroclub: 'star', pricing: 'calculator', calc: 'building-skyscraper', reports: 'clipboard-check',
     admin: 'settings', announcements: 'speakerphone', pwlog: 'clock-hour-4', touchup: 'brush'
   };
 
@@ -157,7 +157,7 @@
       hub_truck_inspections: function(r){ return 'inspected <strong>' + esc(r.truck || 'a truck') + '</strong>'; },
       hub_pw_logs: function(r){ return 'logged ' + (r.type === 'End' ? 'ending' : 'starting') + ' hours on <strong>' + esc(r.truck || 'a truck') + '</strong>'; },
       hub_announcements: function(r){ return 'posted <strong>' + esc(r.title || 'an announcement') + '</strong>'; },
-      hub_recognition: function(r){ return 'gave <strong>' + esc(r.to || 'a teammate') + '</strong> a shout out'; },
+      hub_recognition: function(r){ return r.kind === 'tech_of_month' ? 'named <strong>' + esc(r.to || 'a teammate') + '</strong> Tech of the Month' : 'gave <strong>' + esc(r.to || 'a teammate') + '</strong> a shout out'; },
       hub_leaderboard: function(r){ return 'logged a win for <strong>' + esc(r.employee || 'the team') + '</strong>'; } };
     var lists = await Promise.all(Object.keys(map).map(function(t){
       return HubDB.list(t, { limit: 12 }).then(function(rows){ return rows.map(function(r){ return { who: r.createdBy || r.employee || 'Someone', what: map[t](r), ts: r.ts || 0 }; }); }).catch(function(){ return []; });

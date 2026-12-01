@@ -102,7 +102,7 @@
   // ---------- open / reset ----------
   function reset(mode){
     var u = me();
-    FO.mode = mode === 'end' ? 'end' : 'start'; FO.step = 1; FO.truck = ''; FO.otherTruck = ''; FO.checks = []; FO.hours = ''; FO.notes = '';
+    FO.mode = mode === 'end' ? 'end' : 'start'; FO.step = 1; FO.truck = ''; FO.otherTruck = ''; FO.checks = []; FO.lead = []; FO.hours = ''; FO.notes = '';
     FO.gear = {}; FO.cond = {}; FO.done = null;
     if(!FO.person || !isMgr()) FO.person = { employee: u.username || '', staff_id: u.uid || undefined };
   }
@@ -182,6 +182,27 @@
     return html;
   }
   function outcome(){ return truckInspectionOutcome(FO.checks, FO.notes); }
+  // Lead tech morning checks (handbook sections 3 and 12): the truck's equipment and the day's chemicals, plus the
+  // Monday truck cleaning. For leads (a Team Directory role with "lead") and managers. Recorded with the inspection.
+  var LEAD_CHECKS = ['Pressure washer checked', 'Pump checked', 'Hoses checked', 'Ladders checked', 'Water-fed pole gear checked', 'Chemicals mixed for the day'];
+  var MONDAY_CHECK = 'Truck cleaned inside and out';
+  function leadChecks(){ return new Date().getDay() === 1 ? LEAD_CHECKS.concat(MONDAY_CHECK) : LEAD_CHECKS.slice(); }
+  function isLead(){
+    var r = String((window.authUser || {}).role || '').toLowerCase();
+    if(r === 'admin' || r === 'manager') return true;
+    var me = (window.authUser || {}).uid, list = window.empProfileData || [];
+    var p = list.filter(function(x){ return x && (x.staffId === me || x.userId === me || x.id === 'login-' + me) && x.role; })[0];
+    return !!(p && /lead/i.test(p.role || ''));
+  }
+  window.hqIsLeadTech = isLead;
+  function leadSection(){
+    if(!isLead()) return '';
+    return '<div class="fo-lead"><div class="sa-pane-head"><h5 class="sa-card-title">Lead checks</h5></div><p class="sa-help">Your morning checks as lead' + (new Date().getDay() === 1 ? ', plus the Monday truck cleaning' : '') + '. Anything you leave off is noted on the inspection.</p>'
+      + '<div class="sa-switch-list fo-check-list">' + leadChecks().map(function(c){
+        return '<label class="sa-switch-row fo-check-row"><span>' + esc(c) + '</span><input type="checkbox" role="switch" class="fo-lead-check" value="' + esc(c) + '"' + ((FO.lead || []).indexOf(c) >= 0 ? ' checked' : '') + ' onchange="foSyncLead()"></label>';
+      }).join('') + '</div></div>';
+  }
+  window.foSyncLead = function(){ FO.lead = Array.from(document.querySelectorAll('.fo-lead-check')).filter(function(c){ return c.checked; }).map(function(c){ return c.value; }); };
   function startPane(){
     var t = chosenTruck();
     if(FO.step === 1) return '<h5 class="sa-card-title">Which truck are you taking?</h5>' + personPicker() + truckGrid();
@@ -190,7 +211,7 @@
         '<p class="sa-help fo-check-help">Switch on each item you checked. Leave anything you couldn’t check off. A <em class="fo-must">Must pass</em> item that’s off takes the truck out of service.</p>' +
         '<div class="sa-switch-list fo-check-list">' + TRUCK_CHECKS.map(function(c){
           return '<label class="sa-switch-row fo-check-row' + (c.grounding ? ' is-grounding' : '') + '"><span>' + esc(c.label) + (c.grounding ? ' <em class="fo-must">Must pass</em>' : '') + '</span><input type="checkbox" role="switch" class="fo-check" value="' + esc(c.label) + '"' + (FO.checks.indexOf(c.label) >= 0 ? ' checked' : '') + ' onchange="foSyncChecks()"></label>';
-        }).join('') + '</div><div id="fo-check-outcome">' + truckOutcomeHtml(outcome()) + '</div>';
+        }).join('') + '</div><div id="fo-check-outcome">' + truckOutcomeHtml(outcome()) + '</div>' + leadSection();
     }
     if(FO.step === 3){
       var lr = lastReading(t);
@@ -323,8 +344,9 @@
     var btn = document.getElementById('fo-submit'); if(btn) btn.disabled = true;
     var lines = [], saved;
     try{
-      saved = await truckSaveInspection({ employee: FO.person.employee, staff_id: FO.person.staff_id, truck: t, date: today(), odometer: String(n), hours: n, checks: FO.checks.slice(), notes: String(FO.notes || '').trim(), source: 'myday' });
+      saved = await truckSaveInspection({ employee: FO.person.employee, staff_id: FO.person.staff_id, truck: t, date: today(), odometer: String(n), hours: n, checks: FO.checks.slice(), notes: String(FO.notes || '').trim(), source: 'myday' , leadChecks: isLead() ? (FO.lead || []).slice() : undefined, leadMissing: isLead() ? leadChecks().filter(function(c){ return (FO.lead || []).indexOf(c) < 0; }) : undefined});
     }catch(e){ if(btn) btn.disabled = false; alert('Couldn’t save the inspection: ' + e.message); return; }
+    if(isLead()){ var lm = leadChecks().filter(function(c){ return (FO.lead || []).indexOf(c) < 0; }); lines.push([!lm.length, lm.length ? 'Lead checks not done: ' + esc(lm.join(', ')) : 'Lead checks done' + (new Date().getDay() === 1 ? ', truck cleaned' : '')]); }
     lines.push([true, 'Inspection saved: <strong>' + esc(saved.status) + '</strong>' + (saved.failedItems.length ? ' (not checked: ' + esc(saved.failedItems.join(', ')) + ')' : '')]);
     if(saved.grounded){
       FO.done = resultHtml('bad', t + ' is out of service', lines.concat([[false, 'Hours and gear were not logged. Pick another truck, or ask a manager.']]));
