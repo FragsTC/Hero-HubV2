@@ -785,6 +785,7 @@ function saveCompanyEvents(){
   catch(e){ console.warn("Company calendar save skipped", e); }
 }
 // The company calendar is shared through the database; this device keeps a copy for quick start-up.
+window.hhReloadCompanyEvents = () => loadCompanyEventsFromDb();
 async function loadCompanyEventsFromDb(){
   const rows = await DB.list("hub_calendar_events");
   companyEvents = removeSeededHolidayEvents(rows.map(r => ({ id: r.id, title: r.title, date: r.date, type: r.type, note: r.note })));
