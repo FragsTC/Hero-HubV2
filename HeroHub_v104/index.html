@@ -5,7 +5,7 @@
 /* Signed in already? Keep the sign-in page hidden until the saved session is checked, so it doesn't flash on every reload. */
 (function(){try{if(localStorage.getItem('hero-hub-auth')){var d=document.documentElement;d.classList.add('hh-boot');setTimeout(function(){d.classList.remove('hh-boot');},6000);}}catch(e){}})();
 </script>
-  <!-- HERO HUB BUILD VERSION: 8.20.1-materialm -->
+  <!-- HERO HUB BUILD VERSION: 8.21.0-materialm -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>Hero HQ — Window Hero</title>
@@ -44,22 +44,22 @@
 <link rel="apple-touch-startup-image" href="/assets/splash-2048x2732.png" media="(device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2)">
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-<script src="js/config.js?v=8.20.1-materialm" ></script>
-<script src="js/hub-db.js?v=8.20.1-materialm" ></script>
-<script src="js/icons.js?v=8.20.1-materialm"></script>
-<script src="js/notice.js?v=8.20.1-materialm"></script>
+<script src="js/config.js?v=8.21.0-materialm" ></script>
+<script src="js/hub-db.js?v=8.21.0-materialm" ></script>
+<script src="js/icons.js?v=8.21.0-materialm"></script>
+<script src="js/notice.js?v=8.21.0-materialm"></script>
 <!-- Updated preload script version for theme consistency -->
-<script src="js/preload.js?v=8.20.1-materialm" defer></script>
+<script src="js/preload.js?v=8.21.0-materialm" defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="css/materialm.css?v=8.20.1-materialm">
-<link rel="stylesheet" href="css/page-leaderboard.css?v=8.20.1-materialm">
-<link rel="stylesheet" href="css/page-announcements.css?v=8.20.1-materialm">
-<link rel="stylesheet" href="css/page-timeoff.css?v=8.20.1-materialm">
-<link rel="stylesheet" href="css/page-truck.css?v=8.20.1-materialm">
-<link rel="stylesheet" href="css/page-quote.css?v=8.20.1-materialm">
-<link rel="stylesheet" href="css/polish.css?v=8.20.1-materialm">
+<link rel="stylesheet" href="css/materialm.css?v=8.21.0-materialm">
+<link rel="stylesheet" href="css/page-leaderboard.css?v=8.21.0-materialm">
+<link rel="stylesheet" href="css/page-announcements.css?v=8.21.0-materialm">
+<link rel="stylesheet" href="css/page-timeoff.css?v=8.21.0-materialm">
+<link rel="stylesheet" href="css/page-truck.css?v=8.21.0-materialm">
+<link rel="stylesheet" href="css/page-quote.css?v=8.21.0-materialm">
+<link rel="stylesheet" href="css/polish.css?v=8.21.0-materialm">
 </head>
 <body>
 <script>
@@ -658,16 +658,17 @@ document.addEventListener("DOMContentLoaded",function(){
     <div class="sb-hc-cover" aria-hidden="true"></div>
     <div class="sb-hc-banner-row">
       <div class="sb-hc-stats">
-        <div><span class="sb-hc-stat-ic m-ui-icon" data-icon="medal" data-size="20"></span><b>3</b><span>Plan tiers</span></div>
-        <div><span class="sb-hc-stat-ic m-ui-icon" data-icon="check-circle" data-size="20"></span><b>Up to 22%</b><span>Plan savings</span></div>
+        <div><span class="sb-hc-stat-ic m-ui-icon" data-icon="medal" data-size="20"></span><b id="hc-stat-tiers">3</b><span>Plan tiers</span></div>
+        <div><span class="sb-hc-stat-ic m-ui-icon" data-icon="check-circle" data-size="20"></span><b id="hc-stat-save">Up to 22%</b><span>Plan savings</span></div>
       </div>
       <div class="sb-hc-id">
         <div class="sb-hc-avatar"><span class="m-ui-icon" data-icon="trophy" data-size="44"></span></div>
         <h5>Hero Club</h5>
         <span>Membership plans</span>
       </div>
-      <div class="sb-hc-actions">
-        
+      <div class="sb-hc-stats sb-hc-stats-right">
+        <div><span class="sb-hc-stat-ic m-ui-icon" data-icon="dollar" data-size="20"></span><b id="hc-stat-from">From $54</b><span>A month</span></div>
+        <div><span class="sb-hc-stat-ic m-ui-icon" data-icon="calendar-event" data-size="20"></span><b id="hc-stat-visits">2 to 4</b><span>Visits a year</span></div>
       </div>
     </div>
     <div class="sb-hc-tabs" role="tablist" aria-label="Hero Club">
@@ -1188,24 +1189,10 @@ document.addEventListener("DOMContentLoaded",function(){
       <div class="form-section asset-rule-callout">
         <div data-hq-text="assets.supplies-intro"><p>Track the supplies you go through (soap, SH, gloves, hoses). Tap <strong>+</strong> or <strong>−</strong> as you use or restock them. Managers get a notification when something hits its reorder level.</p></div>
       </div>
-      <div class="form-section">
-        <div class="section-label">Supply levels</div>
+      <section class="hq-sup" aria-label="Supply levels">
         <div id="asset-consumables-summary"></div>
-        <div id="asset-consumables-list"></div>
-      </div>
-      <div class="form-section">
-        <div class="section-label">Add or update a supply</div>
-        <div class="row2">
-          <div class="field-row"><label class="field-label">Item</label><input class="field-input" id="a-cons-name" type="text" placeholder="SH, soap, PPE gloves, hose"></div>
-          <div class="field-row"><label class="field-label">Unit</label><input class="field-input" id="a-cons-unit" type="text" placeholder="gal, cases, each, ft"></div>
-        </div>
-        <div class="row2">
-          <div class="field-row"><label class="field-label">Current Quantity</label><input class="field-input" id="a-cons-qty" type="number" min="0" step="0.1" placeholder="0"></div>
-          <div class="field-row"><label class="field-label">Reorder Threshold</label><input class="field-input" id="a-cons-threshold" type="number" min="0" step="0.1" placeholder="0"></div>
-        </div>
-        <div class="field-row"><label class="field-label">Notes</label><input class="field-input" id="a-cons-notes" type="text" placeholder="Location, vendor, manager note..."></div>
-        <button class="btn-primary" onclick="assetSaveConsumable()">Save supply</button>
-      </div>
+        <div id="asset-consumables-list" class="hq-sup-grid"></div>
+      </section>
     </div>
   </div>
 </div>
@@ -1467,24 +1454,25 @@ document.addEventListener("DOMContentLoaded",function(){
 </div>
 
 <!-- Updated version identifier on app.js to ensure fresh load after theme background fixes -->
-<script src="js/vendor/qrcode.js?v=8.20.1-materialm" defer></script>
-<script src="js/asset-labels.js?v=8.20.1-materialm" defer></script>
-<script src="js/asset-scan.js?v=8.20.1-materialm" defer></script>
-<script src="js/shoutout.js?v=8.20.1-materialm" defer></script>
-<script src="js/weather-nws.js?v=8.20.1-materialm" defer></script>
-<script src="js/app.js?v=8.20.1-materialm" defer></script>
-<script src="js/asset-simple.js?v=8.20.1-materialm" defer></script>
-<script src="js/content.js?v=8.20.1-materialm" defer></script>
-<script src="js/calc.js?v=8.20.1-materialm" defer></script>
-<script src="js/weather-days.js?v=8.20.1-materialm" defer></script>
-<script src="js/reports.js?v=8.20.1-materialm" defer></script>
-<script src="js/tech-month.js?v=8.20.1-materialm" defer></script>
-<script src="js/dashboard.js?v=8.20.1-materialm" defer></script>
-<script src="js/page-leaderboard.js?v=8.20.1-materialm" defer></script>
-<script src="js/page-announcements.js?v=8.20.1-materialm" defer></script>
-<script src="js/page-truck.js?v=8.20.1-materialm" defer></script>
-<script src="js/page-quote.js?v=8.20.1-materialm" defer></script>
-<script src="js/page-profiles.js?v=8.20.1-materialm" defer></script>
+<script src="js/vendor/qrcode.js?v=8.21.0-materialm" defer></script>
+<script src="js/asset-labels.js?v=8.21.0-materialm" defer></script>
+<script src="js/asset-scan.js?v=8.21.0-materialm" defer></script>
+<script src="js/shoutout.js?v=8.21.0-materialm" defer></script>
+<script src="js/weather-nws.js?v=8.21.0-materialm" defer></script>
+<script src="js/app.js?v=8.21.0-materialm" defer></script>
+<script src="js/asset-simple.js?v=8.21.0-materialm" defer></script>
+<script src="js/supplies.js?v=8.21.0-materialm" defer></script>
+<script src="js/content.js?v=8.21.0-materialm" defer></script>
+<script src="js/calc.js?v=8.21.0-materialm" defer></script>
+<script src="js/weather-days.js?v=8.21.0-materialm" defer></script>
+<script src="js/reports.js?v=8.21.0-materialm" defer></script>
+<script src="js/tech-month.js?v=8.21.0-materialm" defer></script>
+<script src="js/dashboard.js?v=8.21.0-materialm" defer></script>
+<script src="js/page-leaderboard.js?v=8.21.0-materialm" defer></script>
+<script src="js/page-announcements.js?v=8.21.0-materialm" defer></script>
+<script src="js/page-truck.js?v=8.21.0-materialm" defer></script>
+<script src="js/page-quote.js?v=8.21.0-materialm" defer></script>
+<script src="js/page-profiles.js?v=8.21.0-materialm" defer></script>
 
 
 <!-- ADMIN PANEL -->
@@ -1620,7 +1608,7 @@ document.addEventListener("DOMContentLoaded",function(){
     </div>
   </div>
 </div>
-<script src="js/auth.js?v=8.20.1-materialm" defer></script>
+<script src="js/auth.js?v=8.21.0-materialm" defer></script>
 
 <!-- ═══════════════════════════════════════════════════ -->
 <!-- TOOL: TIME OFF REQUESTS -->
@@ -1750,12 +1738,12 @@ document.addEventListener("DOMContentLoaded",function(){
 
 <div class="toast" id="toast"></div>
 
-<script type="module" src="js/timeoff.js?v=8.20.1-materialm"></script>
-<script src="js/fieldops.js?v=8.20.1-materialm" defer></script>
-<script src="js/ui.js?v=8.20.1-materialm" defer></script>
-<script src="js/layout.js?v=8.20.1-materialm" defer></script>
-<script src="js/notify.js?v=8.20.1-materialm" defer></script>
-<script src="js/polish.js?v=8.20.1-materialm" defer></script>
+<script type="module" src="js/timeoff.js?v=8.21.0-materialm"></script>
+<script src="js/fieldops.js?v=8.21.0-materialm" defer></script>
+<script src="js/ui.js?v=8.21.0-materialm" defer></script>
+<script src="js/layout.js?v=8.21.0-materialm" defer></script>
+<script src="js/notify.js?v=8.21.0-materialm" defer></script>
+<script src="js/polish.js?v=8.21.0-materialm" defer></script>
 
     </div>
   </div>
@@ -1979,14 +1967,14 @@ document.addEventListener("DOMContentLoaded",function(){
 
 
 <script>
-window.HERO_HUB_VERSION = '8.20.1-materialm';
+window.HERO_HUB_VERSION = '8.21.0-materialm';
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function(){
     var versionKey = 'heroHubActiveVersion';
     var currentVersion = window.HERO_HUB_VERSION;
     var previousVersion = localStorage.getItem(versionKey);
 
-    navigator.serviceWorker.register('/service-worker.js?v=8.20.1-materialm', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('/service-worker.js?v=8.21.0-materialm', { updateViaCache: 'none' })
       .then(function(reg){
         if (reg && typeof reg.update === 'function') { reg.update().catch(function(){}); }
         if (previousVersion && previousVersion !== currentVersion && navigator.serviceWorker.controller) {
