@@ -30,35 +30,7 @@ function toggleDarkMode(){
 })();
 
 // ══════════════════════════════════════════
-async function loadWeather(){
-  try{
-    // Open-Meteo free API - no key needed, using Durham NC coords
-    var r=await fetch('https://api.open-meteo.com/v1/forecast?latitude=35.994&longitude=-78.8986&current=temperature_2m,weathercode,windspeed_10m&temperature_unit=fahrenheit&windspeed_unit=mph&forecast_days=1');
-    var data=await r.json();
-    var temp=Math.round(data.current.temperature_2m);
-    var code=data.current.weathercode;
-    var icon='☀️';
-    var desc='Clear';
-    if(code===0){icon='☀️';desc='Clear';}
-    else if(code<=2){icon='⛅';desc='Partly cloudy';}
-    else if(code===3){icon='☁️';desc='Overcast';}
-    else if(code<=49){icon='🌫️';desc='Foggy';}
-    else if(code<=69){icon='🌧️';desc='Rain';}
-    else if(code<=79){icon='❄️';desc='Snow';}
-    else if(code<=82){icon='🌦️';desc='Showers';}
-    else if(code<=99){icon='⛈️';desc='Thunderstorm';}
-    var wi=document.getElementById('weather-icon');
-    var wt=document.getElementById('weather-temp');
-    var wd=document.getElementById('weather-desc');
-    if(wi)wi.textContent=icon;
-    if(wt)wt.textContent=temp+'°F';
-    if(wd)wd.textContent=desc;
-  }catch(e){console.log('Weather error:',e);}
-}
-window.addEventListener('load',function(){
-  loadWeather();
-  setInterval(loadWeather,10*60*1000);
-});
+// (The old header weather lookup lived here; its screen elements are gone. The dashboard's Weather widget loads weather.)
 
 // ══════════════════════════════════════════
 var lbPeriod='week';
