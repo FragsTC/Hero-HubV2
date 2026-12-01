@@ -2106,3 +2106,9 @@ body.hq-dash-editing .hq-dash-bar { position: sticky; top: calc(var(--m-topbar-h
 #sync-bar:has(#sync-dot:not(.offline)) { justify-content: flex-end; }
 .ann-sync:not(.is-off) { display: none; }
 #asset-sync-status[data-state="error"], #truck-sync-status:has(.offline), #emp-profile-sync:has(.error) { color: var(--m-error); }
+/* Dashboard drag */
+.hq-w-ctl .hq-w-grip { cursor: grab; touch-action: none; font-size: 18px; letter-spacing: -2px; background: var(--m-primary-light); color: var(--m-primary-text); }
+.hq-dash.is-editing .hq-w { touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.hq-dash.is-editing .hq-w.is-drag { opacity: .55; animation: none; outline-style: solid; transform: scale(.98); }
+body.hq-dragging, body.hq-dragging * { cursor: grabbing !important; }
+.hq-drag-ghost { position: fixed; left: 0; top: 0; z-index: 3000; pointer-events: none; padding: 8px 14px; border-radius: 999px; background: var(--m-primary); color: #fff; font-size: 13px; font-weight: 700; box-shadow: 0 8px 20px rgba(0,0,0,.25); white-space: nowrap; }

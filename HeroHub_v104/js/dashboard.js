@@ -80,16 +80,15 @@
   }
   function controls(w, id){
     var c = $(':scope > .hq-w-ctl', w);
-    if(!editing){ if(c) c.remove(); w.removeAttribute('draggable'); return; }
+    if(!editing){ if(c) c.remove(); return; }
     if(!c){ c = document.createElement('div'); c.className = 'hq-w-ctl'; w.insertBefore(c, w.firstChild); }
     var small = w.classList.contains('is-small'), canSize = W[id][3].length > 1;
-    c.innerHTML = '<span class="hq-w-name">' + esc(W[id][0]) + '</span>'
+    c.innerHTML = '<button type="button" class="hq-w-grip" aria-label="Drag to move ' + esc(W[id][0]) + '" title="Drag to move">\u2807</button><span class="hq-w-name">' + esc(W[id][0]) + '</span>'
       + '<button type="button" data-a="up" aria-label="Move ' + esc(W[id][0]) + ' up">↑</button>'
       + '<button type="button" data-a="down" aria-label="Move ' + esc(W[id][0]) + ' down">↓</button>'
       + (canSize ? '<button type="button" data-a="size" aria-label="Make ' + esc(W[id][0]) + (small ? ' wide' : ' small') + '">' + (small ? 'Wide' : 'Small') + '</button>' : '')
       + '<button type="button" data-a="hide" class="is-remove" aria-label="Remove ' + esc(W[id][0]) + '">−</button>';
     c.onclick = function(e){ var b = e.target.closest('button'); if(!b) return; e.stopPropagation(); act(id, b.getAttribute('data-a')); };
-    w.setAttribute('draggable', 'true');
   }
   function visibleOrder(){ return layout.order.filter(function(id){ return allowed(id) && layout.hidden.indexOf(id) < 0 && $('.hq-w[data-w="' + id + '"]', grid); }); }
   function act(id, a){
@@ -103,17 +102,63 @@
     apply(); paintBar(); save();
     var w = $('.hq-w[data-w="' + id + '"]', grid); if(w && a !== 'hide') w.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
-  // Desktop: drag a widget onto another to put it there.
-  var dragId = null;
-  document.addEventListener('dragstart', function(e){ var w = e.target.closest && e.target.closest('.hq-dash.is-editing .hq-w'); if(!w) return; dragId = w.getAttribute('data-w'); w.classList.add('is-drag'); try{ e.dataTransfer.setData('text/plain', dragId); e.dataTransfer.effectAllowed = 'move'; }catch(x){} });
-  document.addEventListener('dragend', function(){ var w = grid && $('.is-drag', grid); if(w) w.classList.remove('is-drag'); dragId = null; });
-  document.addEventListener('dragover', function(e){ if(!dragId) return; var w = e.target.closest && e.target.closest('.hq-dash .hq-w'); if(w) e.preventDefault(); });
-  document.addEventListener('drop', function(e){
-    if(!dragId) return; var w = e.target.closest && e.target.closest('.hq-dash .hq-w'); if(!w) return; e.preventDefault();
-    var to = w.getAttribute('data-w'); if(to === dragId) return;
-    layout.order.splice(layout.order.indexOf(dragId), 1); layout.order.splice(layout.order.indexOf(to), 0, dragId);
+  // Drag to reorder (mouse: grab anywhere on the widget; touch/pen: grab the ⠿ handle). The widgets shift live as
+  // you move; the page scrolls when you get near the top or bottom edge.
+  var drag = null;
+  function onDown(e){
+    if(!editing || !grid) return;
+    var w = e.target.closest && e.target.closest('.hq-dash .hq-w'); if(!w) return;
+    var onHandle = !!e.target.closest('.hq-w-grip');
+    if(e.target.closest('.hq-w-ctl button') && !onHandle) return;
+    if(e.pointerType !== 'mouse' && !onHandle) return;
+    if(e.button !== undefined && e.button !== 0) return;
+    drag = { w: w, id: w.getAttribute('data-w'), x: e.clientX, y: e.clientY, on: false, pid: e.pointerId };
+    if(onHandle) e.preventDefault();
+  }
+  function startDrag(e){
+    drag.on = true; drag.w.classList.add('is-drag'); document.body.classList.add('hq-dragging');
+    var r = drag.w.getBoundingClientRect(); drag.dx = e.clientX - r.left; drag.dy = e.clientY - r.top;
+    var g = document.createElement('div'); g.className = 'hq-drag-ghost'; g.textContent = W[drag.id][0]; document.body.appendChild(g); drag.ghost = g;
+    try{ drag.w.setPointerCapture && drag.w.setPointerCapture(drag.pid); }catch(x){}
+  }
+  function onMove(e){
+    if(!drag) return;
+    if(!drag.on){ if(Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) return; startDrag(e); }
+    e.preventDefault();
+    drag.ghost.style.transform = 'translate(' + (e.clientX + 14) + 'px,' + (e.clientY + 14) + 'px)';
+    drag.lastY = e.clientY;
+    var el = document.elementFromPoint(e.clientX, e.clientY), t = el && el.closest && el.closest('.hq-dash .hq-w');
+    if(t && t !== drag.w && !t.classList.contains('is-off')){
+      var r = t.getBoundingClientRect(), after = (e.clientY > r.top + r.height / 2) || (r.height < 140 && e.clientX > r.left + r.width / 2 && Math.abs(e.clientY - (r.top + r.height / 2)) < r.height / 2);
+      var ref = after ? t.nextSibling : t;
+      if(ref !== drag.w && drag.w.nextSibling !== ref) grid.insertBefore(drag.w, ref);
+    }
+    autoScroll();
+  }
+  var scrollRaf = 0;
+  function autoScroll(){
+    cancelAnimationFrame(scrollRaf);
+    if(!drag || !drag.on) return;
+    var y = drag.lastY, h = window.innerHeight, edge = 80, v = y < edge ? -(edge - y) / 4 : y > h - edge ? (y - (h - edge)) / 4 : 0;
+    if(!v) return;
+    var sc = document.scrollingElement || document.documentElement, home = document.getElementById('home');
+    if(home && home.scrollHeight > home.clientHeight && getComputedStyle(home).overflowY !== 'visible') home.scrollTop += v; else sc.scrollTop += v;
+    scrollRaf = requestAnimationFrame(autoScroll);
+  }
+  function onUp(){
+    if(!drag) return;
+    var d = drag; drag = null; cancelAnimationFrame(scrollRaf);
+    if(!d.on) return;
+    d.w.classList.remove('is-drag'); document.body.classList.remove('hq-dragging'); if(d.ghost) d.ghost.remove();
+    // New order: what's on screen now, with hidden widgets kept where they were.
+    var shown = [].map.call(grid.querySelectorAll('.hq-w'), function(w){ return w.getAttribute('data-w'); });
+    layout.order = shown.concat(layout.order.filter(function(id){ return shown.indexOf(id) < 0; }));
     apply(); save();
-  });
+  }
+  document.addEventListener('pointerdown', onDown);
+  document.addEventListener('pointermove', onMove, { passive: false });
+  document.addEventListener('pointerup', onUp);
+  document.addEventListener('pointercancel', onUp);
   // Phones: long press on a widget starts editing.
   var lpT = 0, lpXY = null;
   document.addEventListener('pointerdown', function(e){
