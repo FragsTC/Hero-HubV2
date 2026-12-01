@@ -45,7 +45,7 @@
     var f = $('hq-calc-frame');
     if(e.origin !== CALC_ORIGIN || !f || e.source !== f.contentWindow) return;
     var d = e.data || {};
-    if(d.type === 'hq-calc-ready'){ if(typeof d.path === 'string' && d.path.charAt(0) === '/') current = d.path; if(d.signedIn){ tries = 0; cover(''); } else signIn(); }
+    if(d.type === 'hq-calc-ready'){ if(typeof d.path === 'string' && d.path.charAt(0) === '/'){ current = d.path; try{ sessionStorage.setItem('hq-calc-path', current); }catch(e){} } if(d.signedIn){ tries = 0; cover(''); } else signIn(); }
     else if(d.type === 'hq-calc-signed-in'){ load(current, true); }
     else if(d.type === 'hq-calc-login-failed'){ failed('The calculator didn\u2019t accept the sign-in. Open it in a new tab and sign in there.'); }
   });
@@ -94,7 +94,7 @@
     new MutationObserver(function(){
       var on = screen.classList.contains('active');
       if(!on && document.body.classList.contains('hq-calc-full')) hqCalcFull(false);
-      if(on){ if(!f.getAttribute('src')) load('/'); else setTimeout(fit, 0); }
+      if(on){ if(!f.getAttribute('src')){ var last = '/'; try{ last = sessionStorage.getItem('hq-calc-path') || '/'; }catch(e){} load(last); } else setTimeout(fit, 0); }
     })
       .observe(screen, { attributes: true, attributeFilter: ['class'] });
   }

@@ -78,8 +78,28 @@
       if(el.__hqGot.parentNode !== el) el.appendChild(el.__hqGot);
     });
   }
+  // A refresh (pulling down on a phone) keeps your place: the page you were on reopens instead of the dashboard.
+  var restoreTo = ''; try{ restoreTo = sessionStorage.getItem('hq-screen') || ''; }catch(e){}
+  function watchScreens(){
+    document.querySelectorAll('.screen').forEach(function(sc){
+      if(sc.__hqWatch) return; sc.__hqWatch = true;
+      new MutationObserver(function(){ if(sc.classList.contains('active')) try{ sessionStorage.setItem('hq-screen', sc.id); }catch(e){} })
+        .observe(sc, { attributes: true, attributeFilter: ['class'] });
+    });
+  }
+  var priorAfter = window.hhAfterSignIn;
+  window.hhAfterSignIn = function(){
+    if(priorAfter) try{ priorAfter(); }catch(e){}
+    var to = restoreTo; restoreTo = '';
+    // A link that names a page (a notification, a scanned label) wins over the remembered one.
+    if(!to || to === 'home' || /^#./.test(location.hash || '')) return;
+    setTimeout(function(){
+      var el = document.getElementById(to), on = document.querySelector('.screen.active');
+      if(el && (!on || on.id !== to) && typeof window.goTo === 'function') window.goTo(to);
+    }, 450);
+  };
   var queued = false;
   new MutationObserver(function(){ if(queued) return; queued = true; requestAnimationFrame(function(){ queued = false; labelTables(); distill(); }); })
     .observe(document.documentElement, { childList: true, subtree: true });
-  labelTables(); distill();
+  labelTables(); distill(); watchScreens();
 })();
