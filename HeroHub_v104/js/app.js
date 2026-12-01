@@ -312,41 +312,7 @@ function pwShowToast(msg,color){
   setTimeout(function(){t.style.opacity='0';},3000);
 }
 
-// ═══════════════════════════
-// PRICING CALCULATOR
-// ═══════════════════════════
-function pCalc(){
-  // A quantity below zero would take money off the quote, so it counts as zero.
-  const v=id=>Math.max(0,parseFloat(document.getElementById(id).value)||0);
-  const total=
-    v('p-intex')*15+v('p-ext')*9+v('p-sky')*15+v('p-storm')*85+
-    v('p-grid')*1.75+v('p-screen')*8+v('p-sill')*8+v('p-solar')*15+
-    v('p-porch')*75+v('p-gutter')*0.07+v('p-guard')*0.045+
-    v('p-hw')*0.15+v('p-pw')*0.19+v('p-roof')*0.50;
-  document.getElementById('p-total').textContent=fmt(total);
-}
-function pReset(){
-  document.querySelectorAll('#pricing-body .qty-input').forEach(el=>el.value=0);
-  document.getElementById('p-total').textContent='$0';
-  document.getElementById('p-name').value='';
-  document.getElementById('p-address').value='';
-  document.getElementById('p-phone').value='';
-  document.getElementById('p-date').value='';
-}
-// Invoice-style line amounts beside each quantity (display only; the estimate total still comes from pCalc above).
-function sbPricingLines(){
-  var lines=0,sub=0;
-  document.querySelectorAll('#pricing-body .qty-input').forEach(function(el){
-    var amt=Math.max(0,parseFloat(el.value)||0)*(parseFloat(el.dataset.rate)||0);
-    if(amt>0){lines++;sub+=amt;}
-    var cell=document.querySelector('#pricing-body [data-line="'+el.id+'"]');
-    if(cell)cell.textContent='$'+amt.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
-  });
-  var l=document.getElementById('p-lines'),s=document.getElementById('p-subtotal');
-  if(l)l.textContent=lines;
-  if(s)s.textContent='$'+sub.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
-}
-document.addEventListener('input',function(e){if(e.target&&e.target.closest&&e.target.closest('#pricing-body .qty-input'))sbPricingLines();});
+// Residential Quote lives in js/page-quote.js.
 
 // ═══════════════════════════
 // HERO CLUB (from sales tool)
@@ -1510,12 +1476,11 @@ setInterval(hubUpdateChatBadge,3000);
 
 // ── INIT ──
 tuCalc();
-pCalc();
 loadTokenInputs();
 
 // Default today's date in date fields
 const today=new Date().toISOString().split('T')[0];
-['p-date','a-date-out','a-date-in','pw-start-date','pw-end-date'].forEach(id=>{const el=document.getElementById(id);if(el)el.value=today;});
+['a-date-out','a-date-in','pw-start-date','pw-end-date'].forEach(id=>{const el=document.getElementById(id);if(el)el.value=today;});
 
 // ═══════════════════════════
 // TEAM CHAT (Firebase)
