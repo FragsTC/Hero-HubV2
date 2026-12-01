@@ -2359,3 +2359,12 @@ html:not([data-theme="dark"]) body { background: var(--m-bg); }
 html:not([data-theme="dark"]) .hq-w > :not(.hq-w-ctl), html:not([data-theme="dark"]) #m-widgets > .m-card,
 html:not([data-theme="dark"]) .hq-w .ed-grid > .ed-card, html:not([data-theme="dark"]) .hq-w .hh75-action-card { border: 1px solid var(--m-border) !important; box-shadow: var(--m-shadow) !important; }
 html:not([data-theme="dark"]) .hq-w > #m-widgets, html:not([data-theme="dark"]) .hq-w > .ed-grid, html:not([data-theme="dark"]) .hq-w > .hh75-action-cards { border: 0 !important; box-shadow: none !important; }
+/* Dashboard grid appears once the person's layout is applied (no flash of the default arrangement) */
+.hq-dash { opacity: 0; transition: opacity .2s ease; }
+.hq-dash.is-ready { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .hq-dash { transition: none; } }
+/* Booting: keep a placeholder where a card is still waiting for its data */
+.hq-dash.is-booting .hq-w:not(.is-off):not([hidden]) { display: flex !important; }
+.hq-dash.is-booting .hq-w:not(.is-off) > [hidden]:not(.hq-w-ctl), .hq-dash.is-booting .hq-w:not(.is-off) > [style*="display: none"]:not(.hq-w-ctl), .hq-dash.is-booting .hq-w:not(.is-off) > [style*="display:none"]:not(.hq-w-ctl) { display: block !important; visibility: hidden; }
+.hq-dash.is-booting .hq-w:not(.is-off):has(> [hidden]:not(.hq-w-ctl), > [style*="display: none"], > [style*="display:none"]) { min-height: 200px; border-radius: var(--m-radius); background: linear-gradient(100deg, var(--m-surface) 30%, var(--m-surface-2) 50%, var(--m-surface) 70%) 0 0 / 300% 100%; animation: hq-skel 1.4s ease-in-out infinite; }
+@keyframes hq-skel { from { background-position: 100% 0; } to { background-position: 0 0; } }
