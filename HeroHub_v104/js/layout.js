@@ -305,6 +305,25 @@
     }
   }
 
+  // The chat card fills the window from where it starts down to just above the bottom edge (or the phone's bottom bar),
+  // whatever the screen height, zoom or banners above it, so the type box never ends up below the screen.
+  function fitChat(){
+    var root = document.getElementById('teamchat'), body = root && root.querySelector('.m-chat-body');
+    if(!body || !root.classList.contains('active')) return;
+    var vh = window.innerHeight, bottom = 16;
+    var nav = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--m-bottom-nav-h')) || 0;
+    if(nav) bottom += nav;
+    var top = body.getBoundingClientRect().top + (window.scrollY || 0);   // where the card starts with the page at the top
+    root.style.setProperty('--hh-chat-h', Math.max(320, Math.round(vh - top - bottom)) + 'px');
+  }
+  window.hhFitChat = fitChat;
+  window.addEventListener('resize', fitChat);
+  (function watch(){
+    var root = document.getElementById('teamchat'); if(!root){ return setTimeout(watch, 500); }
+    new MutationObserver(function(){ requestAnimationFrame(fitChat); }).observe(root, { attributes: true, attributeFilter: ['class'] });
+    fitChat();
+  })();
+
   window.hhPaintChatList = function(){ try{ paintChatList(); }catch(e){} };
 
   // The sidebar highlights the screen that is showing, however it was opened.
