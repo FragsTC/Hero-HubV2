@@ -222,8 +222,8 @@
     if(s < 7 * 86400) return Math.floor(s / 86400) + 'd ago';
     return d.toLocaleDateString([], { month: 'short', day: 'numeric' });
   }
-  var KIND_TONE = { pto_request: 'is-primary', pto_decided: 'is-success', urgent_announcement: 'is-error', mention: 'is-secondary', dm: 'is-primary', inspection: 'is-warning', shoutout: 'is-success', low_supply: 'is-warning' };
-  var KIND_ICON = { pto_request: 'calendar-event', pto_decided: 'calendar-event', urgent_announcement: 'speakerphone', mention: 'chat', dm: 'messages', inspection: 'truck', shoutout: 'star', low_supply: 'tool' };
+  var KIND_TONE = { pto_request: 'is-primary', pto_decided: 'is-success', urgent_announcement: 'is-error', mention: 'is-secondary', dm: 'is-primary', group: 'is-success', inspection: 'is-warning', shoutout: 'is-success', low_supply: 'is-warning' };
+  var KIND_ICON = { pto_request: 'calendar-event', pto_decided: 'calendar-event', urgent_announcement: 'speakerphone', mention: 'chat', dm: 'messages', group: 'users', inspection: 'truck', shoutout: 'star', low_supply: 'tool' };
 
   function renderPanel(){
     if(!panel) return;
