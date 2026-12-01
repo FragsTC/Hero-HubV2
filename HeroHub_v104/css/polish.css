@@ -55,3 +55,25 @@
 .hq-text-intro[data-hq-text]:has(> .hq-text-edit) { padding-right: 76px !important; padding-top: 12px !important; }
 .hq-text-intro > .hq-text-edit { top: 50%; right: 10px; transform: translateY(-50%); }
 .hq-shout-head > div:first-child { align-self: flex-start !important; text-align: left !important; }
+
+/* Clarify: in-app notices replace browser alert boxes */
+.hq-notices{position:fixed;z-index:9999;right:16px;bottom:16px;display:flex;flex-direction:column;gap:8px;width:min(380px,calc(100vw - 32px));pointer-events:none}
+.hq-notice{pointer-events:auto;display:flex;gap:12px;align-items:flex-start;padding:12px 12px 12px 14px;border-radius:12px;background:var(--m-surface,#fff);color:var(--m-text,#1f2937);border:1px solid var(--m-grey100);box-shadow:0 8px 24px rgba(15,23,42,.18);animation:hqNoticeIn .2s cubic-bezier(.2,.8,.2,1)}
+.hq-notice.is-out{opacity:0;transform:translateY(6px);transition:opacity .18s,transform .18s}
+.hq-notice>svg{flex:none;margin-top:1px}
+.hq-notice.is-error>svg{color:var(--m-error,#dc2626)}
+.hq-notice.is-check>svg{color:var(--m-warning,#d97706)}
+.hq-notice.is-success>svg{color:var(--m-success,#16a34a)}
+.hq-notice.is-info>svg{color:var(--m-primary,#2563eb)}
+.hq-notice-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;font-size:14px;line-height:1.4}
+.hq-notice-text strong{font-weight:600}
+.hq-notice-text span{color:var(--m-text-2)}
+.hq-notice details{margin-top:4px;font-size:12px;color:var(--m-text-2)}
+.hq-notice summary{cursor:pointer}
+.hq-notice code{display:block;margin-top:4px;white-space:pre-wrap;word-break:break-word;font-size:11px}
+.hq-notice-x{flex:none;width:28px;height:28px;margin:-4px -4px 0 0;border:0;border-radius:8px;background:none;color:inherit;font-size:20px;line-height:1;cursor:pointer;opacity:.6}
+.hq-notice-x:hover,.hq-notice-x:focus-visible{opacity:1;background:rgba(127,127,127,.14)}
+@keyframes hqNoticeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (max-width:640px){.hq-notices{left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));width:auto}}
+@media (prefers-reduced-motion:reduce){.hq-notice{animation:none}}
+input.is-invalid,select.is-invalid,textarea.is-invalid{border-color:var(--m-error,#dc2626)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--m-error,#dc2626) 18%,transparent)!important}

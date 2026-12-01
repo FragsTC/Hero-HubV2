@@ -413,7 +413,7 @@ async function annTogglePin(id){
 }
 
 async function annDelete(id){
-  if(!confirm('Delete this announcement?'))return;
+  if(!confirm('Delete this announcement? Everyone stops seeing it. This can\u2019t be undone.'))return;
   try{
     await HubDB.remove('hub_announcements',id);
     await annLoadData();
