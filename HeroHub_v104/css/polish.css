@@ -415,5 +415,7 @@ html[data-theme="dark"] .m-topbar.is-scrolled { box-shadow: 0 8px 18px -12px rgb
 .at-warn { display: flex; gap: 8px; align-items: flex-start; margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; background: var(--m-warning-light); color: var(--m-on-tint-warning); font-size: 13px; }
 .sa-on-truck .m-avatar { background: var(--m-primary-light); color: var(--m-on-tint-primary); }
 .sa-truck-tools { margin-top: 20px; }
-.sa-truck-tools h4 { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font-size: 16px; }
+.sa-truck-tools { padding-top: 18px; border-top: 1px solid var(--m-border); }
+.sa-truck-tools h4 { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; padding: 0 24px; font-size: 16px; }
+@media (max-width: 600px) { .sa-truck-tools h4 { padding: 0 16px; } }
 .sa-truck-tools h4 span { color: var(--m-text-2); font-weight: 600; }
