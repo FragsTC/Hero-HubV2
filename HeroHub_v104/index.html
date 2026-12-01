@@ -57,6 +57,7 @@
 <link rel="stylesheet" href="css/page-announcements.css?v=8.12.0-materialm">
 <link rel="stylesheet" href="css/page-timeoff.css?v=8.12.0-materialm">
 <link rel="stylesheet" href="css/page-truck.css?v=8.12.0-materialm">
+<link rel="stylesheet" href="css/page-quote.css?v=8.12.0-materialm">
 </head>
 <body>
 <script>
@@ -573,8 +574,8 @@ document.addEventListener("DOMContentLoaded",function(){
   </div>
   <div class="tool-body" id="pricing-body">
     <div class="sb-inv">
-      <h5 class="sb-inv-title">Residential Estimate Details</h5>
-      <p class="sb-inv-meta">Enter a quantity for each service; the estimate updates as you type.</p>
+      <h5 class="sb-inv-title">New residential quote</h5>
+      <p class="sb-inv-meta">Tap + on each service. The total updates as you go.</p>
       <div class="sb-inv-form sb-cols-4">
         <div class="field-row">
           <label class="field-label" for="p-name">Customer Name</label>
@@ -594,41 +595,38 @@ document.addEventListener("DOMContentLoaded",function(){
         </div>
       </div>
 
-      <div class="sb-inv-table-wrap">
-        <table class="m-table sb-inv-table" id="p-items">
-          <thead><tr><th>Item Name</th><th>Unit Price</th><th>Units</th><th class="sb-amt">Total Cost</th></tr></thead>
-          <tbody>
-            <tr class="sb-group"><td colspan="4">Window Cleaning</td></tr>
-            <tr><td class="service-name">Interior &amp; Exterior</td><td class="service-price">$15/win</td><td><input type="number" class="qty-input" id="p-intex" min="0" value="0" data-rate="15" aria-label="Interior and exterior windows" oninput="pCalc()"></td><td class="sb-amt" data-line="p-intex">$0.00</td></tr>
-            <tr><td class="service-name">Exterior Only</td><td class="service-price">$9/win</td><td><input type="number" class="qty-input" id="p-ext" min="0" value="0" data-rate="9" aria-label="Exterior only windows" oninput="pCalc()"></td><td class="sb-amt" data-line="p-ext">$0.00</td></tr>
-            <tr><td class="service-name">Skylight</td><td class="service-price">$15 ea</td><td><input type="number" class="qty-input" id="p-sky" min="0" value="0" data-rate="15" aria-label="Skylights" oninput="pCalc()"></td><td class="sb-amt" data-line="p-sky">$0.00</td></tr>
-            <tr><td class="service-name">Storm Window</td><td class="service-price">$85 ea</td><td><input type="number" class="qty-input" id="p-storm" min="0" value="0" data-rate="85" aria-label="Storm windows" oninput="pCalc()"></td><td class="sb-amt" data-line="p-storm">$0.00</td></tr>
-            <tr><td class="service-name">Gridded Windows</td><td class="service-price">$1.75/grid</td><td><input type="number" class="qty-input" id="p-grid" min="0" value="0" data-rate="1.75" aria-label="Grids" oninput="pCalc()"></td><td class="sb-amt" data-line="p-grid">$0.00</td></tr>
-            <tr><td class="service-name">Screen Detailing</td><td class="service-price">$8/screen</td><td><input type="number" class="qty-input" id="p-screen" min="0" value="0" data-rate="8" aria-label="Screens" oninput="pCalc()"></td><td class="sb-amt" data-line="p-screen">$0.00</td></tr>
-            <tr><td class="service-name">Sill Detailing</td><td class="service-price">$8/sill</td><td><input type="number" class="qty-input" id="p-sill" min="0" value="0" data-rate="8" aria-label="Sills" oninput="pCalc()"></td><td class="sb-amt" data-line="p-sill">$0.00</td></tr>
-            <tr><td class="service-name">Solar Panels</td><td class="service-price">$15/panel</td><td><input type="number" class="qty-input" id="p-solar" min="0" value="0" data-rate="15" aria-label="Solar panels" oninput="pCalc()"></td><td class="sb-amt" data-line="p-solar">$0.00</td></tr>
-            <tr><td class="service-name">Screened Porch</td><td class="service-price">$75 flat</td><td><input type="number" class="qty-input" id="p-porch" min="0" value="0" data-rate="75" aria-label="Screened porches" oninput="pCalc()"></td><td class="sb-amt" data-line="p-porch">$0.00</td></tr>
-            <tr class="sb-group"><td colspan="4">Gutter Services</td></tr>
-            <tr><td class="service-name">Gutter Cleaning</td><td class="service-price">$0.07/sqft</td><td><input type="number" class="qty-input" id="p-gutter" min="0" value="0" placeholder="sqft" data-rate="0.07" aria-label="Gutter cleaning square feet" oninput="pCalc()"></td><td class="sb-amt" data-line="p-gutter">$0.00</td></tr>
-            <tr><td class="service-name">Guard Brush-Off</td><td class="service-price">$0.045/sqft</td><td><input type="number" class="qty-input" id="p-guard" min="0" value="0" placeholder="sqft" data-rate="0.045" aria-label="Guard brush-off square feet" oninput="pCalc()"></td><td class="sb-amt" data-line="p-guard">$0.00</td></tr>
-            <tr class="sb-group"><td colspan="4">Exterior Cleaning</td></tr>
-            <tr><td class="service-name">House Washing</td><td class="service-price">$0.15/sqft</td><td><input type="number" class="qty-input" id="p-hw" min="0" value="0" placeholder="sqft" data-rate="0.15" aria-label="House washing square feet" oninput="pCalc()"></td><td class="sb-amt" data-line="p-hw">$0.00</td></tr>
-            <tr><td class="service-name">Pressure Washing</td><td class="service-price">$0.19/sqft</td><td><input type="number" class="qty-input" id="p-pw" min="0" value="0" placeholder="sqft" data-rate="0.19" aria-label="Pressure washing square feet" oninput="pCalc()"></td><td class="sb-amt" data-line="p-pw">$0.00</td></tr>
-            <tr><td class="service-name">Roof Washing</td><td class="service-price">$0.50/sqft</td><td><input type="number" class="qty-input" id="p-roof" min="0" value="0" placeholder="sqft" data-rate="0.50" aria-label="Roof washing square feet" oninput="pCalc()"></td><td class="sb-amt" data-line="p-roof">$0.00</td></tr>
-          </tbody>
-        </table>
-      </div>
-
-      <div class="sb-inv-summary">
-        <div class="sb-inv-sum-col">
-          <div class="sb-sum-row"><span>Line Items:</span><b id="p-lines">0</b></div>
-          <div class="sb-sum-row"><span>Sub Total:</span><b id="p-subtotal">$0.00</b></div>
-          <div class="sb-sum-row is-total"><span>Estimate Total:</span><b id="p-total">$0</b></div>
+      <div class="rq-layout">
+        <div class="rq-services">
+          <section class="rq-group"><h6><span class="rq-g-ic" aria-hidden="true">🪟</span>Window Cleaning</h6><div class="rq-grid">
+            <div class="rq-item" data-for="p-intex"><div class="rq-item-top"><strong>Interior &amp; Exterior</strong><span class="rq-rate">$15/win</span></div><div class="rq-step"><button type="button" class="rq-btn" aria-label="Less Interior &amp; Exterior" onclick="rqStep('p-intex',-1)">−</button><input type="number" inputmode="decimal" class="qty-input rq-qty" id="p-intex" min="0" value="0" data-rate="15" aria-label="Interior and exterior windows" oninput="pCalc()"><button type="button" class="rq-btn" aria-label="More Interior &amp; Exterior" onclick="rqStep('p-intex',1)">+</button></div><div class="rq-line" data-line="p-intex">$0.00</div></div>
+            <div class="rq-item" data-for="p-ext"><div class="rq-item-top"><strong>Exterior Only</strong><span class="rq-rate">$9/win</span></div><div class="rq-step"><button type="button" class="rq-btn" aria-label="Less Exterior Only" onclick="rqStep('p-ext',-1)">−</button><input type="number" inputmode="decimal" class="qty-input rq-qty" id="p-ext" min="0" value="0" data-rate="9" aria-label="Exterior only windows" oninput="pCalc()"><button type="button" class="rq-btn" aria-label="More Exterior Only" onclick="rqStep('p-ext',1)">+</button></div><div class="rq-line" data-line="p-ext">$0.00</div></div>
+            <div class="rq-item" data-for="p-sky"><div class="rq-item-top"><strong>Skylight</strong><span class="rq-rate">$15 ea</span></div><div class="rq-step"><button type="button" class="rq-btn" aria-label="Less Skylight" onclick="rqStep('p-sky',-1)">−</button><input type="number" inputmode="decimal" class="qty-input rq-qty" id="p-sky" min="0" value="0" data-rate="15" aria-label="Skylights" oninput="pCalc()"><button type="button" class="rq-btn" aria-label="More Skylight" onclick="rqStep('p-sky',1)">+</button></div><div class="rq-line" data-line="p-sky">$0.00</div></div>
+            <div class="rq-item" data-for="p-storm"><div class="rq-item-top"><strong>Storm Window</strong><span class="rq-rate">$85 ea</span></div><div class="rq-step"><button type="button" class="rq-btn" aria-label="Less Storm Window" onclick="rqStep('p-storm',-1)">−</button><input type="number" inputmode="decimal" class="qty-input rq-qty" id="p-storm" min="0" value="0" data-rate="85" aria-label="Storm windows" oninput="pCalc()"><button type="button" class="rq-btn" aria-label="More Storm Window" onclick="rqStep('p-storm',1)">+</button></div><div class="rq-line" data-line="p-storm">$0.00</div></div>
+            <div class="rq-item" data-for="p-grid"><div class="rq-item-top"><strong>Gridded Windows</strong><span class="rq-rate">$1.75/grid</span></div><div class="rq-step"><button type="button" class="rq-btn" aria-label="Less Gridded Windows" onclick="rqStep('p-grid',-1)">−</button><input type="number" inputmode="decimal" class="qty-input rq-qty" id="p-grid" min="0" value="0" data-rate="1.75" aria-label="Grids" oninput="pCalc()"><button type="button" class="rq-btn" aria-label="More Gridded Windows" onclick="rqStep('p-grid',1)">+</button></div><div class="rq-line" data-line="p-grid">$0.00</div></div>
+            <div class="rq-item" data-for="p-screen"><div class="rq-item-top"><strong>Screen Detailing</strong><span class="rq-rate">$8/screen</span></div><div class="rq-step"><button type="button" class="rq-btn" aria-label="Less Screen Detailing" onclick="rqStep('p-screen',-1)">−</button><input type="number" inputmode="decimal" class="qty-input rq-qty" id="p-screen" min="0" value="0" data-rate="8" aria-label="Screens" oninput="pCalc()"><button type="button" class="rq-btn" aria-label="More Screen Detailing" onclick="rqStep('p-screen',1)">+</button></div><div class="rq-line" data-line="p-screen">$0.00</div></div>
+            <div class="rq-item" data-for="p-sill"><div class="rq-item-top"><strong>Sill Detailing</strong><span class="rq-rate">$8/sill</span></div><div class="rq-step"><button type="button" class="rq-btn" aria-label="Less Sill Detailing" onclick="rqStep('p-sill',-1)">−</button><input type="number" inputmode="decimal" class="qty-input rq-qty" id="p-sill" min="0" value="0" data-rate="8" aria-label="Sills" oninput="pCalc()"><button type="button" class="rq-btn" aria-label="More Sill Detailing" onclick="rqStep('p-sill',1)">+</button></div><div class="rq-line" data-line="p-sill">$0.00</div></div>
+            <div class="rq-item" data-for="p-solar"><div class="rq-item-top"><strong>Solar Panels</strong><span class="rq-rate">$15/panel</span></div><div class="rq-step"><button type="button" class="rq-btn" aria-label="Less Solar Panels" onclick="rqStep('p-solar',-1)">−</button><input type="number" inputmode="decimal" class="qty-input rq-qty" id="p-solar" min="0" value="0" data-rate="15" aria-label="Solar panels" oninput="pCalc()"><button type="button" class="rq-btn" aria-label="More Solar Panels" onclick="rqStep('p-solar',1)">+</button></div><div class="rq-line" data-line="p-solar">$0.00</div></div>
+            <div class="rq-item" data-for="p-porch"><div class="rq-item-top"><strong>Screened Porch</strong><span class="rq-rate">$75 flat</span></div><div class="rq-step"><button type="button" class="rq-btn" aria-label="Less Screened Porch" onclick="rqStep('p-porch',-1)">−</button><input type="number" inputmode="decimal" class="qty-input rq-qty" id="p-porch" min="0" value="0" data-rate="75" aria-label="Screened porches" oninput="pCalc()"><button type="button" class="rq-btn" aria-label="More Screened Porch" onclick="rqStep('p-porch',1)">+</button></div><div class="rq-line" data-line="p-porch">$0.00</div></div>
+          </div></section>
+          <section class="rq-group"><h6><span class="rq-g-ic" aria-hidden="true">🏠</span>Gutter Services</h6><div class="rq-grid">
+            <div class="rq-item" data-for="p-gutter"><div class="rq-item-top"><strong>Gutter Cleaning</strong><span class="rq-rate">$0.07/sqft</span></div><div class="rq-step"><button type="button" class="rq-btn" aria-label="Less Gutter Cleaning" onclick="rqStep('p-gutter',-100)">−</button><input type="number" inputmode="decimal" class="qty-input rq-qty" id="p-gutter" min="0" value="0" placeholder="sqft" data-rate="0.07" aria-label="Gutter cleaning square feet" oninput="pCalc()"><button type="button" class="rq-btn" aria-label="More Gutter Cleaning" onclick="rqStep('p-gutter',100)">+</button></div><div class="rq-line" data-line="p-gutter">$0.00</div></div>
+            <div class="rq-item" data-for="p-guard"><div class="rq-item-top"><strong>Guard Brush-Off</strong><span class="rq-rate">$0.045/sqft</span></div><div class="rq-step"><button type="button" class="rq-btn" aria-label="Less Guard Brush-Off" onclick="rqStep('p-guard',-100)">−</button><input type="number" inputmode="decimal" class="qty-input rq-qty" id="p-guard" min="0" value="0" placeholder="sqft" data-rate="0.045" aria-label="Guard brush-off square feet" oninput="pCalc()"><button type="button" class="rq-btn" aria-label="More Guard Brush-Off" onclick="rqStep('p-guard',100)">+</button></div><div class="rq-line" data-line="p-guard">$0.00</div></div>
+          </div></section>
+          <section class="rq-group"><h6><span class="rq-g-ic" aria-hidden="true">💦</span>Exterior Cleaning</h6><div class="rq-grid">
+            <div class="rq-item" data-for="p-hw"><div class="rq-item-top"><strong>House Washing</strong><span class="rq-rate">$0.15/sqft</span></div><div class="rq-step"><button type="button" class="rq-btn" aria-label="Less House Washing" onclick="rqStep('p-hw',-100)">−</button><input type="number" inputmode="decimal" class="qty-input rq-qty" id="p-hw" min="0" value="0" placeholder="sqft" data-rate="0.15" aria-label="House washing square feet" oninput="pCalc()"><button type="button" class="rq-btn" aria-label="More House Washing" onclick="rqStep('p-hw',100)">+</button></div><div class="rq-line" data-line="p-hw">$0.00</div></div>
+            <div class="rq-item" data-for="p-pw"><div class="rq-item-top"><strong>Pressure Washing</strong><span class="rq-rate">$0.19/sqft</span></div><div class="rq-step"><button type="button" class="rq-btn" aria-label="Less Pressure Washing" onclick="rqStep('p-pw',-100)">−</button><input type="number" inputmode="decimal" class="qty-input rq-qty" id="p-pw" min="0" value="0" placeholder="sqft" data-rate="0.19" aria-label="Pressure washing square feet" oninput="pCalc()"><button type="button" class="rq-btn" aria-label="More Pressure Washing" onclick="rqStep('p-pw',100)">+</button></div><div class="rq-line" data-line="p-pw">$0.00</div></div>
+            <div class="rq-item" data-for="p-roof"><div class="rq-item-top"><strong>Roof Washing</strong><span class="rq-rate">$0.50/sqft</span></div><div class="rq-step"><button type="button" class="rq-btn" aria-label="Less Roof Washing" onclick="rqStep('p-roof',-100)">−</button><input type="number" inputmode="decimal" class="qty-input rq-qty" id="p-roof" min="0" value="0" placeholder="sqft" data-rate="0.50" aria-label="Roof washing square feet" oninput="pCalc()"><button type="button" class="rq-btn" aria-label="More Roof Washing" onclick="rqStep('p-roof',100)">+</button></div><div class="rq-line" data-line="p-roof">$0.00</div></div>
+          </div></section>
         </div>
-      </div>
-      <div class="sb-inv-actions">
-        <button class="btn-primary" onclick="window.print()">Print Estimate</button>
-        <button class="sb-btn-error" onclick="pReset();sbPricingLines()">Reset</button>
+        <aside class="rq-summary" aria-live="polite">
+          <div class="rq-sum-card">
+            <span class="rq-sum-label">Estimate total</span>
+            <b id="p-total" class="rq-total">$0</b>
+            <div class="rq-sum-meta"><span><b id="p-lines">0</b> services</span><span>Subtotal <b id="p-subtotal">$0.00</b></span></div>
+            <ul class="rq-picked" id="rq-picked"><li class="rq-picked-empty">Add services to build the quote.</li></ul>
+            <div class="rq-sum-actions"><button class="btn-primary" onclick="window.print()">Print estimate</button><button class="btn-secondary" onclick="pReset();sbPricingLines();rqRefresh()">Start over</button></div>
+          </div>
+        </aside>
       </div>
     </div>
   </div>
@@ -1468,6 +1466,7 @@ document.addEventListener("DOMContentLoaded",function(){
 <script src="js/page-leaderboard.js?v=8.12.0-materialm" defer></script>
 <script src="js/page-announcements.js?v=8.12.0-materialm" defer></script>
 <script src="js/page-truck.js?v=8.12.0-materialm" defer></script>
+<script src="js/page-quote.js?v=8.12.0-materialm" defer></script>
 
 
 <!-- ADMIN PANEL -->
