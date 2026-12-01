@@ -2240,3 +2240,42 @@ body.hq-dragging, body.hq-dragging * { cursor: grabbing !important; }
 .hq-w.sz-s .hh-wx-card .ow-temp small, .hq-w.sz-s .hh-wx-card .ow-status b, .hq-w.sz-s .hh-wx-card #ow-updated { white-space: nowrap; }
 .hq-w.sz-s .hh-wx-card .ow-status { min-width: 0; overflow: hidden; }
 .hq-w.sz-s .hh-wx-card #ow-updated { overflow: hidden; text-overflow: ellipsis; max-width: 120px; }
+
+/* ===== Small widgets: one fixed size (like iPhone widgets); content is compact and lists scroll inside ===== */
+@media (min-width: 901px) {
+  .hq-w.sz-s { height: 360px; }
+  .hq-w.sz-s > :not(.hq-w-ctl) { height: 100% !important; min-height: 0 !important; overflow: hidden; display: flex; flex-direction: column; }
+  .hq-w.sz-s :is(#action-required, #maintenance-alerts, #hh-v23-my-assets, #hh-v23-hero-feed, #hh-v23-cert-list, #hh-rec-list, .hh-wx-forecast) { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+  .hq-w.sz-s .hh-wx-forecast { display: flex; flex-direction: column; }
+  .hq-w.sz-s .hh-wx-forecast .hh-v36-daily { flex: 1 1 auto; overflow-y: auto; min-height: 0; }
+  .hq-w.sz-s .hh-wx-card .ow-source { display: none; }
+}
+/* Small: tighter card padding and headings everywhere */
+.hq-w.sz-s > .ed-panel, .hq-w.sz-s > .hh-v23-panel, .hq-w.sz-s > .hq-shout-card, .hq-w.sz-s > .fo-myday-card { padding: 18px !important; }
+.hq-w.sz-s .ed-section-title, .hq-w.sz-s .hh-v23-panel-head strong { font-size: 16px; }
+.hq-w.sz-s .hh-v23-panel-head { margin-bottom: 10px; }
+.hq-w.sz-s .hh-v23-panel-head button { min-height: 30px; padding: 4px 12px; font-size: 12px; }
+.hq-w.sz-s .hh-v23-feed-item, .hq-w.sz-s .ed-list > * { padding: 8px 10px; font-size: 13px; }
+/* Start my day at Small: title + two compact buttons */
+.hq-w.sz-s .fo-myday-card { justify-content: center !important; gap: 14px !important; }
+.hq-w.sz-s .fo-myday-meta { display: none; }
+.hq-w.sz-s .fo-myday-title { font-size: 20px; margin: 2px 0 0; }
+.hq-w.sz-s .fo-myday-btns { display: flex !important; flex-direction: row !important; gap: 8px; }
+.hq-w.sz-s .fo-big-btn { flex: 1 1 0; min-width: 0; min-height: 48px; padding: 8px 10px; font-size: 14px; gap: 6px; justify-content: center; }
+.hq-w.sz-s .fo-big-btn svg { width: 20px; height: 20px; }
+/* Shout outs at Small: one-line header, compact posts */
+.hq-w.sz-s .hq-shout-head { flex-direction: row !important; align-items: center !important; flex-wrap: nowrap; margin-bottom: 10px; }
+.hq-w.sz-s .hq-shout-kicker, .hq-w.sz-s .hq-shout-intro, .hq-w.sz-s .hq-shout-more { display: none !important; }
+.hq-w.sz-s .hq-shout-head h3 { font-size: 17px; margin: 0; }
+.hq-w.sz-s .hq-shout-new { width: auto !important; min-height: 34px; padding: 6px 12px; font-size: 13px; flex: none; }
+.hq-w.sz-s .hq-shout-new span:last-child { font-size: 0; }
+.hq-w.sz-s .hq-shout-new span:last-child::after { content: "Send"; font-size: 13px; }
+.hq-w.sz-s .hq-shout-list:not(.is-all) > :nth-child(n+5) { display: block; }
+.hq-w.sz-s .hq-shout-list { gap: 8px !important; }
+.hq-w.sz-s .hq-shout-list .sb-hc-post { padding: 10px 12px; }
+.hq-w.sz-s .sb-hc-post-head { gap: 8px; }
+.hq-w.sz-s .sb-hc-post-head .m-avatar { width: 30px; height: 30px; font-size: 11px; }
+.hq-w.sz-s .sb-hc-post-head strong { font-size: 14px; }
+.hq-w.sz-s .sb-hc-post-head small { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hq-w.sz-s .sb-hc-post-star { display: none; }
+.hq-w.sz-s .sb-hc-post p { margin: 6px 0 0; font-size: 13px; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
