@@ -277,7 +277,8 @@
   // ---- the list: Channels, Groups and Direct messages, each folding open/closed (remembered per device) ----
   var COLLAPSE_KEY = 'hh-chat-collapsed';
   function collapsedMap(){ try{ return JSON.parse(localStorage.getItem(COLLAPSE_KEY) || '{}') || {}; }catch(e){ return {}; } }
-  function sectionOf(id){ return /^gr-/.test(id) ? 'groups' : /^dm-/.test(id) ? 'dms' : 'channels'; }
+  function sectionOf(id){ return /^gr-/.test(id) ? 'groups' : /^dm-/.test(id) ? 'dms' : /^pj-/.test(id) ? 'projects' : 'channels'; }
+  function isMgr(){ var r = String((me() || {}).role || '').toLowerCase(); return r === 'admin' || r === 'manager'; }
   // Until someone folds or opens a section themselves, only the section holding the open conversation starts open.
   function isCollapsed(sec, cur, q){ if(q) return false; var m = collapsedMap(); return (sec in m) ? !!m[sec] : sec !== sectionOf(cur); }
   function setCollapsed(sec, val){ var m = collapsedMap(); m[sec] = !!val; try{ localStorage.setItem(COLLAPSE_KEY, JSON.stringify(m)); }catch(e){} }
@@ -293,6 +294,8 @@
         (collapsed && unread ? '<b class="m-chat-sec-unread" aria-label="' + unread + ' unread">' + unread + '</b>' : '') + '</button>' + (action || '') + '</div>' +
       (collapsed ? '' : '<ul id="m-chat-sec-' + key + '">' + body + '</ul>') + '</section>';
   }
+  // A message's line in the list: its text, or "Photo" / "Video" for one that's only media.
+  function pv(m){ return (m.text || '') || (window.hqChatMedia ? hqChatMedia.label(m) : ''); }
   function personAv(name){ return '<span class="m-chat-av m-chat-av-person">' + esc(initials(name)) + '</span>'; }
   function groupAv(){ return '<span class="m-chat-av is-success">' + icon('users', 20) + '</span>'; }
 
@@ -333,16 +336,30 @@
         var unread = isActive ? 0 : ((window.tcMessages || {})[c.id] || []).filter(function(x){ return x.ts > seen && x.sender !== myName; }).length;
         chUnread += unread;
         if(q && (c.label + ' ' + (m ? m.sender + ' ' + m.text : '')).toLowerCase().indexOf(q) < 0) return;
-        chRows += rowHtml('data-ch', c.id, isActive, '<span class="m-chat-av ' + (CH_TONES[c.id] || 'is-primary') + '">' + icon(CH_ICONS[c.id] || 'messages', 20) + '</span>', c.label, m ? esc(m.sender + ': ' + m.text) : 'No messages yet', m && m.ts, unread);
+        chRows += rowHtml('data-ch', c.id, isActive, '<span class="m-chat-av ' + (CH_TONES[c.id] || 'is-primary') + '">' + icon(CH_ICONS[c.id] || 'messages', 20) + '</span>', c.label, m ? esc(m.sender + ': ' + pv(m)) : 'No messages yet', m && m.ts, unread);
       });
       if(!chRows) chRows = '<li class="m-chat-dm-empty">No channels match.</li>';
       html += sectionHtml('channels', 'Channels', chans.length, chUnread, isCollapsed('channels', cur, q), '', chRows);
+      // Projects: a channel per big job; archived ones tuck under "Show archived".
+      var projects = window.tcProjectList ? window.tcProjectList() : [], pjRows = '', pjUnread = 0, archived = 0;
+      var activeP = projects.filter(function(pj){ return pj.status === 'active' || pj.id === cur; });
+      archived = projects.length - projects.filter(function(pj){ return pj.status === 'active'; }).length;
+      (list.__arch ? projects : activeP).forEach(function(pj){
+        if(pj.status === 'active') pjUnread += pj.id === cur ? 0 : pj.unread;
+        if(q && (pj.name + ' ' + pj.location + ' ' + (pj.last ? pv(pj.last) : '')).toLowerCase().indexOf(q) < 0) return;
+        pjRows += rowHtml('data-ch', pj.id, pj.id === cur, '<span class="m-chat-av is-warning">' + icon('building-skyscraper', 20) + '</span>',
+          pj.name + (pj.status === 'archived' ? ' (archived)' : ''), pj.last ? esc((pj.last.sender === myName ? 'You' : pj.last.sender) + ': ' + pv(pj.last)) : esc(pj.location || 'No messages yet'), pj.last && pj.last.ts, pj.status === 'active' ? pj.unread : 0);
+      });
+      if(!pjRows) pjRows = '<li class="m-chat-dm-empty">' + (q ? 'No projects match.' : isMgr() ? 'Make a channel for a big job: everyone on the team can follow it and post photos.' : 'Channels for big jobs show up here when a manager makes one.') + '</li>';
+      if(archived && !q) pjRows += '<li><button type="button" class="m-chat-arch" data-arch>' + (list.__arch ? 'Hide archived' : 'Show archived (' + archived + ')') + '</button></li>';
+      html += sectionHtml('projects', 'Projects', activeP.filter(function(pj){ return pj.status === 'active'; }).length, pjUnread, isCollapsed('projects', cur, q),
+        isMgr() ? '<button type="button" class="m-chat-dm-new" data-new="project" aria-label="New project channel" title="New project channel">' + icon('plus', 16) + 'New</button>' : '', pjRows);
       // Groups
       var groups = window.tcGroupList ? window.tcGroupList() : [], grRows = '', grUnread = 0;
       groups.forEach(function(g){
         grUnread += g.id === cur ? 0 : g.unread;
         if(q && (g.name + ' ' + (g.last ? g.last.text : '')).toLowerCase().indexOf(q) < 0) return;
-        grRows += rowHtml('data-ch', g.id, g.id === cur, groupAv(), g.name, g.last ? esc((g.last.sender === myName ? 'You' : g.last.sender) + ': ' + g.last.text) : g.members.length + ' people', g.last && g.last.ts, g.unread);
+        grRows += rowHtml('data-ch', g.id, g.id === cur, groupAv(), g.name, g.last ? esc((g.last.sender === myName ? 'You' : g.last.sender) + ': ' + pv(g.last)) : g.members.length + ' people', g.last && g.last.ts, g.unread);
       });
       if(!grRows) grRows = '<li class="m-chat-dm-empty">' + (q ? 'No groups match.' : 'Make a group to chat with a few people at once. Only its members can read it.') + '</li>';
       html += sectionHtml('groups', 'Groups', groups.length, grUnread, isCollapsed('groups', cur, q), '<button type="button" class="m-chat-dm-new" data-new="group" aria-label="New group" title="New group">' + icon('plus', 16) + 'New</button>', grRows);
@@ -351,7 +368,7 @@
       dms.forEach(function(d){
         dmUnread += d.id === cur ? 0 : d.unread;
         if(q && (d.name + ' ' + (d.last ? d.last.text : '')).toLowerCase().indexOf(q) < 0) return;
-        dmRows += rowHtml('data-ch', d.id, d.id === cur, personAv(d.name), d.name, d.last ? esc((d.last.sender === myName ? 'You: ' : '') + d.last.text) : 'No messages yet', d.last && d.last.ts, d.unread);
+        dmRows += rowHtml('data-ch', d.id, d.id === cur, personAv(d.name), d.name, d.last ? esc((d.last.sender === myName ? 'You: ' : '') + pv(d.last)) : 'No messages yet', d.last && d.last.ts, d.unread);
       });
       if(!dmRows) dmRows = '<li class="m-chat-dm-empty">' + (q ? 'No conversations match.' : 'Private conversations show up here. Only the two of you can read them.') + '</li>';
       html += sectionHtml('dms', 'Direct messages', dms.length, dmUnread, isCollapsed('dms', cur, q), '<button type="button" class="m-chat-dm-new" data-new="dm" aria-label="New message" title="New message">' + icon('plus', 16) + 'New</button>', dmRows);
@@ -372,7 +389,8 @@
         if(/^(dm|gr)-/.test(id)) setTimeout(function(){ var i = document.getElementById('tc-input'); if(i && window.matchMedia('(min-width: 861px)').matches) i.focus(); }, 120);
       }; });
       list.querySelectorAll('.m-chat-sec-toggle').forEach(function(b){ b.onclick = function(){ var sec = b.getAttribute('data-sec'); setCollapsed(sec, b.getAttribute('aria-expanded') === 'true'); paintChatList(); }; });
-      list.querySelectorAll('button[data-new]').forEach(function(b){ b.onclick = function(){ startPick(b.getAttribute('data-new')); }; });
+      list.querySelectorAll('button[data-new]').forEach(function(b){ b.onclick = function(){ var k = b.getAttribute('data-new'); if(k === 'project') projectDialog(); else startPick(k); }; });
+      var ab = list.querySelector('[data-arch]'); if(ab) ab.onclick = function(){ list.__arch = !list.__arch; paintChatList(); };
       list.querySelectorAll('button[data-pick]').forEach(function(b){ b.onclick = function(){ var sel = list.__sel || (list.__sel = {}), id = b.getAttribute('data-pick'); sel[id] = !sel[id]; paintChatList(); }; });
       var cancel = document.getElementById('m-tc-pick-cancel'); if(cancel) cancel.onclick = function(){ list.__mode = ''; list.__q = ''; paintChatList(); };
       var go = document.getElementById('m-tc-pick-go'); if(go) go.onclick = finishPick;
@@ -403,6 +421,36 @@
   }
   window.hhChatStartPick = startPick;
 
+  // Make or edit a project channel (managers): a name and the job's address.
+  function projectDialog(id){
+    var pj = id && window.tcProject ? window.tcProject(id) : null, opener = document.activeElement;
+    var d = document.getElementById('m-pj-dlg');
+    if(!d){ d = document.createElement('div'); d.id = 'm-pj-dlg'; d.className = 'sa-dialog'; d.hidden = true; document.body.appendChild(d); }
+    d.innerHTML = '<div class="sa-dialog-card" role="dialog" aria-modal="true" aria-labelledby="m-pj-t"><div class="sa-dialog-head"><h5 id="m-pj-t">' + (pj ? 'Edit project' : 'New project channel') + '</h5><button type="button" class="m-icon-btn" data-x aria-label="Close">' + icon('x', 22) + '</button></div>' +
+      '<form class="sa-dialog-body" novalidate><p class="sa-help">A channel for one big job. The whole team can read it and post updates, photos and videos. Archive it when the job is done.</p>' +
+      '<div class="field-row"><label class="field-label" for="m-pj-name">Project name <span class="sa-req">*</span></label><input class="field-input" id="m-pj-name" maxlength="60" placeholder="e.g. Crabtree Valley Mall" value="' + esc(pj ? pj.name : '') + '" required autocomplete="off"></div>' +
+      '<div class="field-row"><label class="field-label" for="m-pj-loc">Address or location</label><input class="field-input" id="m-pj-loc" maxlength="200" placeholder="e.g. 4325 Glenwood Ave, Raleigh" value="' + esc(pj ? pj.location : '') + '" autocomplete="off"></div>' +
+      '<p class="sa-err" id="m-pj-err" hidden></p><div class="sa-dialog-actions"><button type="button" class="btn-secondary" data-x>Cancel</button><button type="submit" class="btn-primary">' + (pj ? 'Save' : 'Create channel') + '</button></div></form></div>';
+    var close = function(){ d.hidden = true; if(!document.querySelector('.sa-dialog:not([hidden])')) document.body.classList.remove('sa-dialog-open'); if(opener && opener.focus) try{ opener.focus(); }catch(e){} };
+    d.querySelectorAll('[data-x]').forEach(function(b){ b.onclick = close; });
+    d.onclick = function(e){ if(e.target === d) close(); };
+    d.onkeydown = function(e){ if(e.key === 'Escape') close(); };
+    d.querySelector('form').onsubmit = async function(e){
+      e.preventDefault();
+      var nmI = document.getElementById('m-pj-name'), err = document.getElementById('m-pj-err'), btn = d.querySelector('button[type=submit]');
+      if(!nmI.value.trim()){ err.textContent = 'Give the project a name.'; err.hidden = false; nmI.focus(); return; }
+      btn.disabled = true; btn.textContent = 'Saving…';
+      try{
+        var nid = await window.tcProjectSave(pj ? id : null, nmI.value.trim(), document.getElementById('m-pj-loc').value.trim(), pj ? pj.status : 'active');
+        close();
+        if(!pj && window._tcSetCh){ var m0 = collapsedMap(); m0.projects = false; try{ localStorage.setItem(COLLAPSE_KEY, JSON.stringify(m0)); }catch(x){} window._tcSetCh(nid); document.getElementById('teamchat').classList.add('m-chat-reading'); }
+        paintChatList();
+      }catch(x){ err.textContent = x.message || String(x); err.hidden = false; btn.disabled = false; btn.textContent = pj ? 'Save' : 'Create channel'; }
+    };
+    d.hidden = false; document.body.classList.add('sa-dialog-open');
+    setTimeout(function(){ var f = document.getElementById('m-pj-name'); if(f) f.focus(); }, 50);
+  }
+
   // The conversation header: channel, person, or group (with its options).
   function paintPaneHead(cur, chans){
     var ic = document.getElementById('m-chat-ch-icon'), nm = document.getElementById('m-chat-ch-name'), sub = document.getElementById('m-chat-ch-sub'), act = document.getElementById('m-chat-head-actions');
@@ -425,6 +473,30 @@
             if(what === 'rename'){ var nn = prompt('Rename the group', window.tcGroupName(id)); if(nn && nn.trim()) await window.tcGroupRename(id, nn.trim()); }
             if(what === 'leave' && confirm('Leave “' + window.tcGroupName(id) + '”? You won’t see its messages any more unless someone adds you back.')) await window.tcGroupLeave(id);
           }catch(e){ if(window.pwShowToast) pwShowToast(e.message || String(e), 'red'); }
+        }; });
+      }
+      return;
+    }
+    if(/^pj-/.test(cur)){
+      var pj = window.tcProject ? window.tcProject(cur) : null;
+      if(ic){ ic.className = 'm-chat-av is-warning'; ic.innerHTML = icon('building-skyscraper', 20); }
+      if(nm) nm.textContent = pj ? pj.name : 'Project';
+      if(sub) sub.textContent = pj ? ((pj.status === 'archived' ? 'Archived · ' : '') + (pj.location || 'Project channel · the whole team can see it')) : '';
+      if(act && isMgr() && pj && act.__status !== pj.status){ act.__status = pj.status; act.innerHTML = ''; }
+      if(act && isMgr() && pj && !act.firstChild){
+        act.innerHTML = '<button type="button" class="m-icon-btn" id="m-chat-gmenu-btn" aria-label="Project options" aria-haspopup="true" aria-expanded="false">' + icon('menu-dots', 22) + '</button>' +
+          '<div class="m-chat-gmenu" id="m-chat-gmenu" hidden><button type="button" data-p="edit">' + icon('edit', 18) + 'Edit name and address</button>' +
+          (pj.status === 'active' ? '<button type="button" data-p="archive">' + icon('history', 18) + 'Archive (job finished)</button>' : '<button type="button" data-p="reopen">' + icon('refresh', 18) + 'Reopen project</button>') + '</div>';
+        var pbtn = document.getElementById('m-chat-gmenu-btn'), pmenu = document.getElementById('m-chat-gmenu');
+        pbtn.onclick = function(e){ e.stopPropagation(); pmenu.hidden = !pmenu.hidden; pbtn.setAttribute('aria-expanded', pmenu.hidden ? 'false' : 'true'); };
+        document.addEventListener('click', function close(e){ if(!pmenu.isConnected){ document.removeEventListener('click', close); return; } if(!pmenu.hidden && !e.target.closest('#m-chat-gmenu')){ pmenu.hidden = true; pbtn.setAttribute('aria-expanded', 'false'); } });
+        pmenu.querySelectorAll('button[data-p]').forEach(function(b){ b.onclick = async function(){
+          pmenu.hidden = true; var id = window.tcCurrentChannel, p0 = window.tcProject(id), what = b.getAttribute('data-p');
+          if(!p0) return;
+          if(what === 'edit') return projectDialog(id);
+          if(what === 'archive' && !confirm('Archive “' + p0.name + '”? Everyone can still read it, but no one can post until it’s reopened.')) return;
+          try{ await window.tcProjectSave(id, p0.name, p0.location, what === 'archive' ? 'archived' : 'active'); if(window.pwShowToast) pwShowToast(what === 'archive' ? 'Project archived' : 'Project reopened', 'green'); }
+          catch(e){ if(window.pwShowToast) pwShowToast(e.message || String(e), 'red'); }
         }; });
       }
       return;

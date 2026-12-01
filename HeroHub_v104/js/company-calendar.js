@@ -80,8 +80,9 @@
     h += '<ul class="hq-cal-list">';
     evs.forEach(function(e){
       var ty = TYPES[e.type] || TYPES.other;
-      if(e.type === 'weather') h += '<li class="is-weather"><span class="hq-cal-ic">' + ic('cloud-rain', 18) + '</span><div><strong>' + esc(weatherLine(e)) + '</strong><span>' + esc(e.reasonLabel || 'Weather') + (e.calledBy ? ' · called by ' + esc(first(e.calledBy)) : '') + '</span>' + (e.note ? '<p>' + esc(e.note) + '</p>' : '') + '</div></li>';
-      else h += '<li class="' + ty[1] + '"><span class="hq-cal-ic">' + ic(e.type === 'holiday' ? 'star' : e.type === 'training' ? 'clipboard-check' : 'calendar-event', 18) + '</span><div><strong>' + esc(e.title || ty[0]) + '</strong><span>' + esc(ty[0]) + '</span>' + (e.note ? '<p>' + esc(e.note) + '</p>' : '') + '</div></li>';
+      var del = mgr && e.id ? '<button type="button" class="hq-cal-del" data-cal-del="' + esc(e.id) + '" aria-label="Delete ' + esc(e.type === 'weather' ? 'this weather call' : (e.title || ty[0])) + '" title="Delete">' + ic('trash', 18) + '</button>' : '';
+      if(e.type === 'weather') h += '<li class="is-weather"><span class="hq-cal-ic">' + ic('cloud-rain', 18) + '</span><div><strong>' + esc(weatherLine(e)) + '</strong><span>' + esc(e.reasonLabel || 'Weather') + (e.calledBy ? ' · called by ' + esc(first(e.calledBy)) : '') + '</span>' + (e.note ? '<p>' + esc(e.note) + '</p>' : '') + '</div>' + del + '</li>';
+      else h += '<li class="' + ty[1] + '"><span class="hq-cal-ic">' + ic(e.type === 'holiday' ? 'star' : e.type === 'training' ? 'clipboard-check' : 'calendar-event', 18) + '</span><div><strong>' + esc(e.title || ty[0]) + '</strong><span>' + esc(ty[0]) + '</span>' + (e.note ? '<p>' + esc(e.note) + '</p>' : '') + '</div>' + del + '</li>';
     });
     if(out.length){
       h += '<li class="is-out"><span class="hq-cal-ic">' + ic('users', 18) + '</span><div><strong>' + out.length + ' out</strong><span class="hq-cal-people">'
@@ -110,6 +111,18 @@
       render(card); return;
     }
     if(b.hasAttribute('data-cal-add')){ if(window.addCompanyEvent){ window.addCompanyEvent(); setTimeout(function(){ var dd = $('hq-ev-date'); if(dd && S.sel) dd.value = S.sel; }, 80); } return; }
+    if(b.hasAttribute('data-cal-del')){
+      var id = b.getAttribute('data-cal-del'), ev = events.filter(function(x){ return x.id === id; })[0]; if(!ev || !isManager()) return;
+      var what = ev.type === 'weather' ? 'the weather call on ' + new Date(ev.date + 'T12:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric' }) : '“' + (ev.title || 'this event') + '”';
+      if(!confirm('Delete ' + what + '? It comes off everyone’s calendar.')) return;
+      b.disabled = true;
+      HubDB.remove('hub_calendar_events', id).then(function(){
+        events = events.filter(function(x){ return x.id !== id; }); renderAll();
+        if(window.hhReloadCompanyEvents) try{ window.hhReloadCompanyEvents(); }catch(e){}
+        if(window.pwShowToast) pwShowToast('Deleted', 'green');
+      }, function(err){ b.disabled = false; if(window.hhNotice) hhNotice('Couldn’t delete it: ' + (err && err.message || '')); });
+      return;
+    }
     if(b.hasAttribute('data-cal-wx')){ if(window.callWeatherDay) window.callWeatherDay(); return; }
   });
 

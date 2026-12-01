@@ -2411,3 +2411,45 @@ html:not([data-theme="dark"]) .hq-w > #m-widgets, html:not([data-theme="dark"]) 
 .admin-new-profile { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--m-border); }
 .admin-new-profile-title { margin-bottom: 10px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--m-text-2); }
 .admin-new-profile-title small { margin-left: 6px; font-weight: 500; letter-spacing: 0; text-transform: none; }
+
+/* =========================================================== Team Chat: photos and videos */
+#tc-attach-btn { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 44px; width: 44px; height: 44px; border-radius: 50%; color: var(--m-text); opacity: .6; background: transparent; touch-action: manipulation; }
+#tc-attach-btn:hover, #tc-attach-btn:focus-visible { background: var(--m-hover); opacity: 1; }
+#tc-attach-tray { display: flex; gap: 8px; padding: 12px 16px 0; overflow-x: auto; border-top: 1px solid var(--m-border); background: var(--m-surface); }
+#tc-attach-tray[hidden] { display: none; }
+#tc-attach-tray + #tc-inputbar { border-top: 0; }
+.tc-att-chip { position: relative; flex: 0 0 72px; width: 72px; height: 72px; border-radius: 12px; overflow: hidden; background: var(--m-grey100); }
+.tc-att-chip img, .tc-att-chip video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.tc-att-chip button { position: absolute; top: 4px; right: 4px; width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: rgba(17, 24, 39, .72); color: #fff; }
+.tc-att-play { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 30px; height: 30px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: rgba(17, 24, 39, .6); color: #fff; pointer-events: none; }
+.m-chat-pane.is-drop::after { content: "Drop photos or videos to send"; position: absolute; inset: 8px; z-index: 30; display: flex; align-items: center; justify-content: center; border: 2px dashed var(--m-primary); border-radius: var(--m-radius); background: color-mix(in srgb, var(--m-surface) 88%, transparent); color: var(--m-primary-text); font-weight: 600; pointer-events: none; }
+/* photos in a message: one shows at its own shape, 2-4 in a grid */
+.tc-media { position: relative; display: grid; gap: 4px; width: min(320px, 100%); margin-bottom: 4px; border-radius: var(--m-radius-md); overflow: hidden; }
+.tc-media.is-n2, .tc-media.is-n4 { grid-template-columns: 1fr 1fr; }
+.tc-media.is-n3 { grid-template-columns: 1fr 1fr; } .tc-media.is-n3 > :first-child { grid-column: 1 / -1; }
+.tc-media-item { display: block; width: 100%; padding: 0; border: 0; background: var(--m-grey100); aspect-ratio: 1; cursor: zoom-in; overflow: hidden; }
+.tc-media.is-n1 .tc-media-item { aspect-ratio: auto; max-height: 360px; min-height: 120px; }
+.tc-media-item img, .tc-media-item video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.tc-media.is-n1 .tc-media-item img { height: auto; max-height: 360px; }
+.tc-media-item.is-video { cursor: default; background: #000; }
+.tc-media-item.is-video video { object-fit: contain; max-height: 360px; }
+.tc-media.is-uploading .tc-media-item { opacity: .6; }
+.tc-media-up { position: absolute; right: 8px; bottom: 8px; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: var(--m-pill); background: rgba(17, 24, 39, .72); color: #fff; font-size: 12px; }
+.tc-media-up svg { animation: tc-spin 1s linear infinite; }
+@keyframes tc-spin { to { transform: rotate(360deg); } }
+.tc-row.is-me .tc-media { margin-left: auto; }
+/* full-size photo viewer */
+.tc-viewer { position: fixed; inset: 0; z-index: 400; display: none; align-items: center; justify-content: center; background: rgba(8, 12, 20, .92); }
+.tc-viewer.is-open { display: flex; }
+.tc-viewer img { max-width: calc(100vw - 32px); max-height: calc(100dvh - 120px); border-radius: 8px; object-fit: contain; }
+.tc-viewer button, .tc-viewer a { position: absolute; width: 48px; height: 48px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: #fff; background: rgba(255, 255, 255, .12); }
+.tc-viewer button:hover, .tc-viewer a:hover { background: rgba(255, 255, 255, .22); }
+.tc-viewer-x { top: 16px; right: 16px; } .tc-viewer-dl { top: 16px; right: 76px; }
+.tc-viewer-prev { left: 16px; top: 50%; transform: translateY(-50%); } .tc-viewer-next { right: 16px; top: 50%; transform: translateY(-50%); }
+.tc-viewer [hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) { .tc-media-up svg { animation: none; } }
+/* archived project: read-only */
+#tc-inputbar.is-archived { opacity: .7; }
+#tc-inputbar.is-archived #tc-attach-btn, #tc-inputbar.is-archived #tc-emoji-btn { pointer-events: none; opacity: .3; }
+.m-chat-arch { width: 100%; min-height: 40px; padding: 8px 24px; text-align: left; font-size: 13px; font-weight: 500; color: var(--m-primary-text); }
+.m-chat-arch:hover { background: var(--m-hover); }
