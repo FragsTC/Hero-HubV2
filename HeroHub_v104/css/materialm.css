@@ -987,6 +987,7 @@ body.hh-desktop-ui.m-mini { --m-sidebar-w: var(--m-mini-w); }
 body.hh-desktop-ui.m-mini .m-sidebar:not(:hover):not(:focus-within) .m-side-head { padding: 0; justify-content: center; }
 body.hh-desktop-ui.m-mini .m-sidebar:not(:hover):not(:focus-within) .m-side-name,
 body.hh-desktop-ui.m-mini .m-sidebar:not(:hover):not(:focus-within) .hh-desktop-nav button > span:last-child,
+body.hh-desktop-ui.m-mini .m-sidebar:not(:hover):not(:focus-within) .hh-desktop-nav button > span + span,
 body.hh-desktop-ui.m-mini .m-sidebar:not(:hover):not(:focus-within) .m-side-who,
 body.hh-desktop-ui.m-mini .m-sidebar:not(:hover):not(:focus-within) .m-side-logout { display: none; }
 body.hh-desktop-ui.m-mini .m-sidebar:not(:hover):not(:focus-within) .m-nav-label { padding: 10px 0; text-align: center; }
