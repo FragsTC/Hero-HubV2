@@ -1,0 +1,121 @@
+// Company calendar (dashboard widget): one month at a glance with company events (hub_calendar_events: meetings,
+// training, holidays, events), weather calls (the same table, type "weather") and who's out (hub_time_off_requests:
+// approved time off and sick days; managers also see pending requests and the reason, everyone else just "Out").
+// Tap a day to see everything on it. Managers can add an event or call a weather day from here. Follows changes live.
+(function(){
+  'use strict';
+  var TYPES = { meeting: ['Meeting', 'is-meeting'], training: ['Training', 'is-training'], holiday: ['Holiday', 'is-holiday'],
+    event: ['Event', 'is-event'], other: ['Other', 'is-other'], weather: ['Weather', 'is-weather'] };
+  var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  var events = [], reqs = [], names = {}, loaded = false, view = null, sel = null, live = false;
+
+  function $(id){ return document.getElementById(id); }
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function ic(n, z){ return window.hhIcon ? window.hhIcon(n, z || 16) : ''; }
+  function me(){ return window.authUser || {}; }
+  function isManager(){ var r = String(me().role || '').toLowerCase(); return r === 'admin' || r === 'manager'; }
+  function key(d){ return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function today(){ return key(new Date()); }
+  function t12(hm){ var m = /^(\d{2}):(\d{2})$/.exec(hm || ''); if(!m) return ''; var h = +m[1], ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12; return h + (m[2] !== '00' ? ':' + m[2] : '') + ' ' + ap; }
+  function first(n){ return String(n || '').trim().split(/\s+/)[0] || 'Someone'; }
+  if(!view){ var n0 = new Date(); view = { y: n0.getFullYear(), m: n0.getMonth() }; sel = today(); }
+
+  async function load(){
+    if(!window.HubDB || !me().uid || !$('hq-cal-card')) return;
+    try{
+      var ev = await HubDB.list('hub_calendar_events');
+      events = ev.filter(function(e){ return e && /^\d{4}-\d{2}-\d{2}$/.test(e.date || ''); });
+      var r = await HubDB.client.from('hub_time_off_requests').select('id, status, data').in('status', ['approved', 'pending']);
+      if(r.error) throw r.error;
+      reqs = (r.data || []).map(function(x){ var d = x.data || {}; return { id: x.id, status: d.type === 'sick' ? (x.status === 'approved' ? 'sick' : '') : x.status, sick: d.type === 'sick', usePto: !!d.usePto,
+        staff_id: d.staff_id || '', employee: d.employee || '', dates: Array.isArray(d.dates) ? d.dates : (d.date ? [d.date] : []) }; })
+        .filter(function(x){ return x.status && (x.status !== 'pending' || isManager()); });
+      try{ (await HubDB.staffDirectory()).forEach(function(s){ names[s.user_id] = s.display_name; }); }catch(e){}
+      loaded = true;
+    }catch(e){ if(!loaded){ var g = $('hq-cal-body'); if(g) g.innerHTML = '<p class="hq-cal-err">The calendar couldn’t load. Check your signal and tap Refresh on the dashboard.</p>'; } return; }
+    render();
+    if(!live && HubDB.subscribe){ live = true; var t = 0; var again = function(){ clearTimeout(t); t = setTimeout(load, 400); };
+      HubDB.subscribe('hub_calendar_events', again); HubDB.subscribe('hub_time_off_requests', again); }
+  }
+  window.hqCalendarReload = load;
+
+  function dayEvents(k){ return events.filter(function(e){ return e.date === k; }).sort(function(a, b){ return (a.type === 'weather' ? 0 : 1) - (b.type === 'weather' ? 0 : 1); }); }
+  function dayOut(k){ return reqs.filter(function(r){ return r.dates.indexOf(k) >= 0; }); }
+  function who(r){ return names[r.staff_id] || r.employee || 'Someone'; }
+  function weatherLine(e){ return e.scope === 'delay' ? 'Delayed start' + (e.startTime ? ', work at ' + t12(e.startTime) : '') : e.scope === 'half' ? 'Weather, rest of day' : 'Weather day'; }
+
+  function render(){
+    var body = $('hq-cal-body'), lbl = $('hq-cal-month'); if(!body) return;
+    if(lbl) lbl.textContent = MONTHS[view.m] + ' ' + view.y;
+    var todayBtn = $('hq-cal-today'); if(todayBtn) todayBtn.hidden = (view.y === new Date().getFullYear() && view.m === new Date().getMonth() && sel === today());
+    document.querySelectorAll('#hq-cal-card [data-cal-mgr]').forEach(function(b){ b.hidden = !isManager(); });
+    var firstDay = new Date(view.y, view.m, 1).getDay(), days = new Date(view.y, view.m + 1, 0).getDate(), t = today();
+    var cells = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(function(d){ return '<div class="hq-cal-dow" aria-hidden="true">' + d.charAt(0) + '<span>' + d.slice(1) + '</span></div>'; }).join('');
+    for(var i = 0; i < firstDay; i++) cells += '<div class="hq-cal-day is-empty" aria-hidden="true"></div>';
+    for(var d = 1; d <= days; d++){
+      var k = key(new Date(view.y, view.m, d)), evs = dayEvents(k), out = dayOut(k), wx = evs.filter(function(e){ return e.type === 'weather'; })[0];
+      var chips = '', shown = 0;
+      evs.forEach(function(e){ if(shown >= 2) return; var ty = TYPES[e.type] || TYPES.other; shown++;
+        chips += '<span class="hq-cal-chip ' + ty[1] + '">' + (e.type === 'weather' ? ic('cloud-rain', 12) + '<b>' + (e.scope === 'delay' ? 'Late start' : 'Weather') + '</b>' : '<b>' + esc(e.title || ty[0]) + '</b>') + '</span>'; });
+      if(out.length && shown < 2){ shown++; chips += '<span class="hq-cal-chip is-out"><b>' + out.length + ' out</b></span>'; }
+      var more = evs.length + (out.length ? 1 : 0) - shown;
+      var label = new Date(view.y, view.m, d).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })
+        + (evs.length ? ', ' + evs.length + ' event' + (evs.length === 1 ? '' : 's') : '') + (out.length ? ', ' + out.length + ' out' : '');
+      cells += '<button type="button" class="hq-cal-day' + (k === t ? ' is-today' : '') + (k === sel ? ' is-sel' : '') + (k < t ? ' is-past' : '') + (wx ? ' has-wx' : '') + ([0, 6].indexOf(new Date(view.y, view.m, d).getDay()) >= 0 ? ' is-weekend' : '') + '" data-cal-day="' + k + '" aria-label="' + esc(label) + '" aria-pressed="' + (k === sel) + '">'
+        + '<span class="hq-cal-num">' + d + '</span><span class="hq-cal-chips">' + chips + (more > 0 ? '<span class="hq-cal-more">+' + more + '</span>' : '') + '</span>'
+        + '<span class="hq-cal-dots" aria-hidden="true">' + evs.slice(0, 3).map(function(e){ return '<i class="' + (TYPES[e.type] || TYPES.other)[1] + '"></i>'; }).join('') + (out.length ? '<i class="is-out"></i>' : '') + '</span></button>';
+    }
+    body.innerHTML = '<div class="hq-cal-wrap"><div class="hq-cal-grid" role="group" aria-label="' + MONTHS[view.m] + ' ' + view.y + '">' + cells + '</div><div class="hq-cal-detail" id="hq-cal-detail" aria-live="polite">' + detail(sel) + '</div></div>';
+  }
+
+  function detail(k){
+    if(!k) return '';
+    var d = new Date(k + 'T12:00:00'), evs = dayEvents(k), out = dayOut(k), mgr = isManager();
+    var h = '<div class="hq-cal-d-head"><strong>' + (k === today() ? 'Today' : d.toLocaleDateString('en-US', { weekday: 'long' })) + '</strong><span>' + d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) + '</span></div>';
+    if(!evs.length && !out.length) return h + '<p class="hq-cal-none">' + ic('check-circle', 18) + 'Nothing on the calendar. Everyone’s working.</p>';
+    h += '<ul class="hq-cal-list">';
+    evs.forEach(function(e){
+      var ty = TYPES[e.type] || TYPES.other;
+      if(e.type === 'weather') h += '<li class="is-weather"><span class="hq-cal-ic">' + ic('cloud-rain', 18) + '</span><div><strong>' + esc(weatherLine(e)) + '</strong><span>' + esc(e.reasonLabel || 'Weather') + (e.calledBy ? ' · called by ' + esc(first(e.calledBy)) : '') + '</span>' + (e.note ? '<p>' + esc(e.note) + '</p>' : '') + '</div></li>';
+      else h += '<li class="' + ty[1] + '"><span class="hq-cal-ic">' + ic(e.type === 'holiday' ? 'star' : e.type === 'training' ? 'clipboard-check' : 'calendar-event', 18) + '</span><div><strong>' + esc(e.title || ty[0]) + '</strong><span>' + esc(ty[0]) + '</span>' + (e.note ? '<p>' + esc(e.note) + '</p>' : '') + '</div></li>';
+    });
+    if(out.length){
+      h += '<li class="is-out"><span class="hq-cal-ic">' + ic('users', 18) + '</span><div><strong>' + out.length + ' out</strong><span class="hq-cal-people">'
+        + out.map(function(r){ var tag = !mgr ? '' : r.status === 'pending' ? ' <em class="is-pending">pending</em>' : r.sick ? ' <em>sick' + (r.usePto ? ', PTO' : '') + '</em>' : ' <em>PTO</em>'; return '<span>' + esc(who(r)) + tag + '</span>'; }).join('')
+        + '</span></div></li>';
+    }
+    return h + '</ul>';
+  }
+
+  document.addEventListener('click', function(e){
+    var card = $('hq-cal-card'); if(!card || !card.contains(e.target)) return;
+    var b = e.target.closest('button'); if(!b) return;
+    if(b.hasAttribute('data-cal-day')){
+      sel = b.getAttribute('data-cal-day');
+      card.querySelectorAll('.hq-cal-day.is-sel').forEach(function(x){ x.classList.remove('is-sel'); x.setAttribute('aria-pressed', 'false'); });
+      b.classList.add('is-sel'); b.setAttribute('aria-pressed', 'true');
+      var dt = $('hq-cal-detail'); if(dt){ dt.innerHTML = detail(sel); dt.classList.remove('is-in'); void dt.offsetWidth; dt.classList.add('is-in'); }
+      var tb = $('hq-cal-today'); if(tb) tb.hidden = sel === today() && view.m === new Date().getMonth() && view.y === new Date().getFullYear();
+      return;
+    }
+    var nav = b.getAttribute('data-cal-nav');
+    if(nav){
+      if(nav === 'today'){ var n = new Date(); view = { y: n.getFullYear(), m: n.getMonth() }; sel = today(); }
+      else { var nd = new Date(view.y, view.m + Number(nav), 1); view = { y: nd.getFullYear(), m: nd.getMonth() }; sel = key(new Date(view.y, view.m, 1)); if(view.y === new Date().getFullYear() && view.m === new Date().getMonth()) sel = today(); }
+      render(); return;
+    }
+    if(b.hasAttribute('data-cal-add')){ if(window.addCompanyEvent){ window.addCompanyEvent(); setTimeout(function(){ var dd = $('hq-ev-date'); if(dd && sel) dd.value = sel; }, 80); } return; }
+    if(b.hasAttribute('data-cal-wx')){ if(window.callWeatherDay) window.callWeatherDay(); return; }
+  });
+
+  var prior = window.hhAfterSignIn;
+  window.hhAfterSignIn = function(){ if(prior) try{ prior(); }catch(e){} setTimeout(load, 300); };
+  if(window.authUser) setTimeout(load, 300);
+  // A new event or weather call saved from this device shows straight away.
+  var priorReload = window.hhReloadCompanyEvents;
+  setInterval(function(){
+    if(window.hhReloadCompanyEvents && window.hhReloadCompanyEvents !== priorReload && !window.hhReloadCompanyEvents.__cal){
+      var f = window.hhReloadCompanyEvents; window.hhReloadCompanyEvents = function(){ var r = f.apply(this, arguments); setTimeout(load, 300); return r; }; window.hhReloadCompanyEvents.__cal = true; priorReload = window.hhReloadCompanyEvents;
+    }
+  }, 1000);
+})();
