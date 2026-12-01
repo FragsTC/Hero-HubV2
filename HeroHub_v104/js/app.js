@@ -641,6 +641,7 @@ function assetTab(tab){
   assetStartLive();
   assetPrefillUser();
   assetRenderAll();
+  if(tab==='add'){if(!document.getElementById('a-new-tag').dataset.manual&&!document.getElementById('a-new-tag').value)assetUsedForChanged();else assetSuggestTag();}
 }
 
 function assetPrefillUser(){
@@ -729,21 +730,27 @@ async function assetAddNew(){
   var nextService=(document.getElementById('a-new-next-service')||{}).value||'';
   var serviceInterval=(document.getElementById('a-new-service-interval')||{}).value||'';
   var hours=(document.getElementById('a-new-hours')||{}).value||'';
-  if(!tag||!name){alert('Please fill in Asset Tag and Equipment Name.');return;}
+  var usedFor=(document.getElementById('a-new-usedfor')||{}).value||'';
+  if(!tag){assetSuggestTag(true);tag=document.getElementById('a-new-tag').value.trim().toUpperCase();}
+  if(!tag||!name){alert('Please enter the equipment name.');return;}
+  if(assetBuildInventory()[tag]&&!confirm(tag+' is already used by another asset. Register anyway?'))return;
   var btn=document.querySelector('#asset-add .btn-primary');
   btn.textContent='Saving...';btn.disabled=true;assetSetSyncStatus('Saving new asset...','saving');
   var entryId=Date.now()+'-'+Math.random().toString(36).slice(2);
   try{
     var files=await assetUploadFiles('a-file-new',entryId,tag,'a-progress-new');
-    var entry={id:entryId,type:'New Asset',status:status,tag:tag,asset:name,category:cat,condition:cond,notes:notes,date:date,lastService:lastService,nextService:nextService,serviceInterval:serviceInterval,hours:hours,ts:Date.now(),createdBy:assetCurrentUserName(),files:files};
+    var entry={id:entryId,type:'New Asset',status:status,tag:tag,usedFor:usedFor,asset:name,category:cat,condition:cond,notes:notes,date:date,lastService:lastService,nextService:nextService,serviceInterval:serviceInterval,hours:hours,ts:Date.now(),createdBy:assetCurrentUserName(),files:files};
     await assetSaveEntry(entry);
     ['a-new-tag','a-new-name','a-new-notes','a-new-date'].forEach(function(id){var el=document.getElementById(id);if(el)el.value='';});
     document.getElementById('a-new-cond').value='New';
     document.getElementById('a-new-status').value='Available';
     pwShowToast('✓ Asset '+tag+' registered'+(files.length?' with '+files.length+' file(s)':''),'green');
+    var tagEl=document.getElementById('a-new-tag');if(tagEl)tagEl.dataset.manual='';
+    assetSuggestTag(true);
+    if(window.HHLabels)HHLabels.open([{tag:tag,asset:name,category:cat,usedFor:usedFor}]);
     assetSetSyncStatus('Live asset sync active','ok');
   }catch(e){console.error(e);pwShowToast(e.message||'Error saving','red');assetSetSyncStatus('Save failed','error');}
-  btn.textContent='Register Asset';btn.disabled=false;
+  btn.textContent='Register & make label';btn.disabled=false;
 }
 
 
@@ -797,6 +804,7 @@ function assetBuildInventory(){
     if(e.asset)item.asset=e.asset;
     if(e.category)item.category=e.category;
     if(e.condition)item.condition=e.condition;
+    if(e.usedFor)item.usedFor=e.usedFor;
     if(e.notes)item.notes=e.notes;
     if(e.lastService)item.lastService=e.lastService;
     if(e.nextService)item.nextService=e.nextService;
@@ -844,6 +852,7 @@ function assetFileLinks(files){
 }
 
 function assetRenderAll(){
+  if(assetCurrentTab==='add')assetSuggestTag();
   assetRenderInventory();
   assetRenderMyTools();
   assetRenderLog();
@@ -1107,7 +1116,23 @@ function assetRenderLog(){
   +'<button type="button" class="m-icon-btn" aria-label="Next page" '+(saLogPage>=pages-1?'disabled':'')+' onclick="saLogPage++;assetRenderLog()">'+saIcon('chevron-right',18)+'</button></div>';
 }
 
+// "Used for" sets the tag prefix (WC, PW, GC, GG, TOOL) and suggests a category; the tag stays editable.
+function assetSuggestTag(force){
+  var el=document.getElementById('a-new-tag'),sel=document.getElementById('a-new-usedfor');
+  if(!el||!sel||!window.HHLabels)return;
+  if(el.dataset.manual&&!force)return;
+  var line=HHLabels.lineFor(sel.value);if(!line)return;
+  el.value=HHLabels.nextTag(line.prefix,HHLabels.knownTags());
+}
+function assetUsedForChanged(){
+  var sel=document.getElementById('a-new-usedfor'),cat=document.getElementById('a-new-cat');
+  var line=window.HHLabels&&HHLabels.lineFor(sel&&sel.value);
+  if(line&&cat)cat.value=line.category;
+  var el=document.getElementById('a-new-tag');if(el)el.dataset.manual='';
+  assetSuggestTag(true);
+}
 function assetShowQr(tag){
+  if(window.HHLabels){var it=assetBuildInventory()[String(tag||'').toUpperCase()]||{tag:tag};HHLabels.open([it]);return;}
   var payload=location.origin+location.pathname+'#asset='+encodeURIComponent(tag);
   var url='https://api.qrserver.com/v1/create-qr-code/?size=220x220&data='+encodeURIComponent(payload);
   var w=window.open('','assetqr','width=320,height=420');
