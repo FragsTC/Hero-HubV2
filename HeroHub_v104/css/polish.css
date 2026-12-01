@@ -156,6 +156,7 @@ input.is-invalid,select.is-invalid,textarea.is-invalid{border-color:var(--m-erro
 /* Commercial & Drone Quote page: the calculator gets the room */
 #calc.screen{padding-left:24px!important;padding-right:24px!important;padding-bottom:16px!important}
 @media (min-width:641px){body.m-topbar-on #calc.screen{padding-top:calc(var(--m-topbar-h, 70px) + 14px)!important}}
+body.hh-desktop-ui #calc.screen > *{max-width:none}
 #calc .tool-topbar{padding:10px 12px 10px 16px;margin:0 0 12px}
 #calc .tool-topbar-name{flex:1 1 auto;min-width:0}
 .hq-calc-actions{margin-left:auto;display:flex;gap:8px;flex:none}
