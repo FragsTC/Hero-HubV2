@@ -2368,3 +2368,6 @@ html:not([data-theme="dark"]) .hq-w > #m-widgets, html:not([data-theme="dark"]) 
 .hq-dash.is-booting .hq-w:not(.is-off) > [hidden]:not(.hq-w-ctl), .hq-dash.is-booting .hq-w:not(.is-off) > [style*="display: none"]:not(.hq-w-ctl), .hq-dash.is-booting .hq-w:not(.is-off) > [style*="display:none"]:not(.hq-w-ctl) { display: block !important; visibility: hidden; }
 .hq-dash.is-booting .hq-w:not(.is-off):has(> [hidden]:not(.hq-w-ctl), > [style*="display: none"], > [style*="display:none"]) { min-height: 200px; border-radius: var(--m-radius); background: linear-gradient(100deg, var(--m-surface) 30%, var(--m-surface-2) 50%, var(--m-surface) 70%) 0 0 / 300% 100%; animation: hq-skel 1.4s ease-in-out infinite; }
 @keyframes hq-skel { from { background-position: 100% 0; } to { background-position: 0 0; } }
+.admin-new-profile { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--m-border); }
+.admin-new-profile-title { margin-bottom: 10px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--m-text-2); }
+.admin-new-profile-title small { margin-left: 6px; font-weight: 500; letter-spacing: 0; text-transform: none; }
