@@ -1947,3 +1947,28 @@ html[data-theme="dark"] .m-side-logo img, html[data-theme="dark"] .m-topbar-bran
 .hq-batch-foot .btn-primary { min-height: 44px; }
 .hq-batch-foot .btn-primary:disabled { opacity: .5; cursor: not-allowed; }
 .hq-tag-help { margin: -6px 0 18px; }
+
+/* ===== In-app QR scanner (8.9.1) ===== */
+.ed-head-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.hq-scan-dash, .hq-scan-top, .hq-scan-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; }
+.hq-scan-top { margin-left: auto; min-height: 40px; padding: 8px 16px; }
+.hq-tag-wrap { display: flex; gap: 8px; align-items: stretch; }
+.hq-tag-wrap .field-input { flex: 1 1 auto; min-width: 0; }
+.hq-scan-btn { flex: none; min-height: 44px; padding: 0 14px; }
+.hq-scan { padding: 0; background: rgba(5, 12, 22, .92); }
+.hq-scan-card { width: 100%; max-width: 560px; display: flex; flex-direction: column; gap: 16px; padding: 16px; }
+.hq-scan-view { position: relative; width: 100%; aspect-ratio: 3 / 4; max-height: 70vh; overflow: hidden; border-radius: 18px; background: #000; }
+.hq-scan-view video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.hq-scan-frame { position: absolute; left: 50%; top: 50%; width: 64%; aspect-ratio: 1; transform: translate(-50%, -50%); box-shadow: 0 0 0 100vmax rgba(0, 0, 0, .35); border-radius: 14px; }
+.hq-scan-frame i { position: absolute; width: 28px; height: 28px; border: 4px solid #fff; }
+.hq-scan-frame i:nth-child(1) { left: -2px; top: -2px; border-right: 0; border-bottom: 0; border-top-left-radius: 14px; }
+.hq-scan-frame i:nth-child(2) { right: -2px; top: -2px; border-left: 0; border-bottom: 0; border-top-right-radius: 14px; }
+.hq-scan-frame i:nth-child(3) { left: -2px; bottom: -2px; border-right: 0; border-top: 0; border-bottom-left-radius: 14px; }
+.hq-scan-frame i:nth-child(4) { right: -2px; bottom: -2px; border-left: 0; border-top: 0; border-bottom-right-radius: 14px; }
+.hq-scan-frame span { position: absolute; left: 8%; right: 8%; top: 10%; height: 2px; background: #47D7BC; box-shadow: 0 0 12px #47D7BC; animation: hq-scan-line 2.2s ease-in-out infinite alternate; }
+@keyframes hq-scan-line { to { top: 88%; } }
+.hq-scan-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: #fff; }
+.hq-scan-msg { margin: 0; font-size: 14px; color: #fff; }
+.hq-scan-msg.is-err { color: #FFB4C8; }
+.hq-scan-close { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; background: rgba(255, 255, 255, .14); color: #fff; border-color: transparent; }
+@media (prefers-reduced-motion: reduce) { .hq-scan-frame span { animation: none; top: 50%; } }
