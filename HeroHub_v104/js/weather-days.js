@@ -15,6 +15,8 @@
   function fmt(k){ var d = new Date(k + 'T12:00:00'); return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }); }
   function t12(hm){ var m = /^(\d{2}):(\d{2})$/.exec(hm || ''); if(!m) return ''; var h = +m[1], ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12; return h + ':' + m[2] + ' ' + ap; }
   function isDelay(d){ return d && d.scope === 'delay'; }
+  var CACHE_KEY = 'hq-wx-days';
+  try{ var cached = JSON.parse(localStorage.getItem(CACHE_KEY) || '[]'); if(Array.isArray(cached)) days = cached; }catch(e){}
   function onDay(k){ return days.filter(function(d){ return d.date === k; })[0]; }
 
   async function load(){
@@ -23,9 +25,13 @@
       days = (await HubDB.list('hub_calendar_events')).filter(function(e){ return e && e.type === 'weather' && /^\d{4}-\d{2}-\d{2}$/.test(e.date || ''); })
         .sort(function(a, b){ return b.date.localeCompare(a.date); });
     }catch(e){ return; }
+    // Kept on this device so the next start shows today's banner straight away instead of pushing the page down later.
+    try{ localStorage.setItem(CACHE_KEY, JSON.stringify(days.filter(function(d){ return d.date >= today(); }).slice(0, 20))); }catch(e){}
     render();
   }
   window.hqWeatherDaysReload = load;
+  // Called by sign-in in the same frame the dashboard appears, so a stored weather call doesn't push the page down later.
+  window.hqWeatherBannerNow = function(){ try{ if(days.length) render(); }catch(e){} };
 
   // A guess from the weather card's last forecast, so the usual reason is already picked.
   function guessReason(){
@@ -138,7 +144,7 @@
   }
 
   var prior = window.hhAfterSignIn;
-  window.hhAfterSignIn = function(){ if(prior) try{ prior(); }catch(e){} try{ weatherCardButton(); }catch(e){} setTimeout(function(){ load(); weatherCardButton(); }, 800); };
+  window.hhAfterSignIn = function(){ if(prior) try{ prior(); }catch(e){} try{ weatherCardButton(); if(days.length) render(); }catch(e){} setTimeout(function(){ load(); weatherCardButton(); }, 800); };
   if(window.authUser) setTimeout(function(){ load(); weatherCardButton(); }, 800);
   setInterval(function(){ if(window.authUser) load(); }, 5 * 60 * 1000);
 })();
