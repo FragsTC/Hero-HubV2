@@ -2442,7 +2442,7 @@ function hh36RenderForecast(payload){
   var temp=Math.round(Number(c.temperature_2m));
   var forecastLoc=hh36ForecastCityLabel(payload.locationLabel||'Durham, NC');
   hh23DashSet('hh-v36-forecast-location', forecastLoc);
-  hh23DashSet('hh-v36-forecast-source','Source: Open-Meteo live forecast for '+forecastLoc+'. Tap any metric to see how Hero HQ calculated it.');
+  hh23DashSet('hh-v36-forecast-source','Source: Open-Meteo live forecast for '+forecastLoc+'. ');
   (function(el){if(el)el.innerHTML=hh36WeatherIcon(code,40);})(document.getElementById('hh-v36-forecast-icon'));
   var hi=daily.temperature_2m_max&&daily.temperature_2m_max.length?Math.round(Number(daily.temperature_2m_max[0])):NaN;
   var lo=daily.temperature_2m_min&&daily.temperature_2m_min.length?Math.round(Number(daily.temperature_2m_min[0])):NaN;
@@ -2460,14 +2460,14 @@ function hh36RenderForecast(payload){
       return '<div><b>'+hh23DashHtml(hh36HourLabel(hours[i]))+'</b><span>'+hh36HourIcon(hcodes[i]!=null?hcodes[i]:code,hours[i])+'</span><strong>'+(isFinite(tv)?tv:'—')+'°</strong></div>';
     }).join('');
   }
-  var days=daily.time||[], mins=daily.temperature_2m_min||[], maxs=daily.temperature_2m_max||[], dcodes=daily.weather_code||[];
+  var days=daily.time||[], mins=daily.temperature_2m_min||[], maxs=daily.temperature_2m_max||[], dcodes=daily.weather_code||[], winds=daily.wind_speed_10m_max||[], gusts=daily.wind_gusts_10m_max||[];
   var dailyEl=document.getElementById('hh-v36-daily-forecast');
   if(dailyEl){
     dailyEl.innerHTML=(days.length?days.slice(0,5):[0,1,2,3,4]).map(function(day,idx){
       var mn=Math.round(Number(mins[idx])), mx=Math.round(Number(maxs[idx]));
       var dayCode=(dcodes[idx]!=null?dcodes[idx]:code);
       var condition=hh36Condition(dayCode);
-      return '<div class="hh-v38-day-card"><div class="hh-v38-day-main"><b>'+hh23DashHtml(hh36DayName(day,idx))+'</b><span>'+hh36WeatherIcon(dayCode,20)+'</span><small>'+hh23DashHtml(condition)+'</small></div><div class="hh-v38-day-temps"><em>Low '+(isFinite(mn)?mn:'—')+'°</em><strong>High '+(isFinite(mx)?mx:'—')+'°</strong></div></div>';
+      return '<div class="hh-v38-day-card"><div class="hh-v38-day-main"><b>'+hh23DashHtml(hh36DayName(day,idx))+'</b><span>'+hh36WeatherIcon(dayCode,20)+'</span><small>'+hh23DashHtml(condition)+'</small></div><div class="hh-v38-day-temps">'+(function(){var w=Math.round(Number(winds[idx])),g=Math.round(Number(gusts[idx]));return isFinite(w)&&winds[idx]!=null?'<span class="hh-wx-wind'+(w>=15||g>=25?' is-windy':'')+'" title="'+(isFinite(g)&&gusts[idx]!=null?'Gusts up to '+g+' mph':'Max wind')+'">'+'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 8h11a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7"/></svg>'+w+' mph</span>':'';})()+'<em>Low '+(isFinite(mn)?mn:'—')+'°</em><strong>High '+(isFinite(mx)?mx:'—')+'°</strong></div></div>';
     }).join('');
   }
 }
@@ -3245,7 +3245,7 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(faceIdKillPer
       }
       card.dataset.status='loading'; wh541SetText('ow-summary','Loading live weather…'); wh541SetText('ow-status','Checking…');
       var c=await wh541Coords();
-      var url='https://api.open-meteo.com/v1/forecast?latitude='+encodeURIComponent(c.lat)+'&longitude='+encodeURIComponent(c.lon)+'&current=temperature_2m,relative_humidity_2m,weather_code,cloud_cover,wind_speed_10m&hourly=temperature_2m,weather_code,precipitation_probability,wind_gusts_10m&daily=weather_code,temperature_2m_max,temperature_2m_min&temperature_unit=fahrenheit&wind_speed_unit=mph&forecast_days=5&timezone=auto';
+      var url='https://api.open-meteo.com/v1/forecast?latitude='+encodeURIComponent(c.lat)+'&longitude='+encodeURIComponent(c.lon)+'&current=temperature_2m,relative_humidity_2m,weather_code,cloud_cover,wind_speed_10m&hourly=temperature_2m,weather_code,precipitation_probability,wind_gusts_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,wind_speed_10m_max,wind_gusts_10m_max&temperature_unit=fahrenheit&wind_speed_unit=mph&forecast_days=5&timezone=auto';
       var res=await fetch(url,{cache:'no-store'});
       if(!res.ok)throw new Error('weather '+res.status);
       var data=await res.json(); data.savedAt=Date.now(); data.locationLabel=(c&&c.label&&!/^current location$/i.test(String(c.label)))?c.label:(await wh541ResolveCityLabel(c));
