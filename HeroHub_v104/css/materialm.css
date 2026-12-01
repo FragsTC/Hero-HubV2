@@ -474,7 +474,7 @@ html[data-role="field"] #home [onclick*="goTo('pricing')"] { display: none !impo
 #teamchat .tool-topbar > div, #tc-online-count, #tc-header-ch, #tc-tabs, #tc-my-avatar { display: none; }
 /* AppBaseCard: one card, a 320px left part with a border, the conversation on the right */
 .m-chat-body { display: flex; min-height: 0; background: var(--m-surface); border-radius: var(--m-radius); box-shadow: var(--m-shadow); overflow: hidden; }
-.m-chat-list { flex: 0 0 320px; min-height: 500px; display: flex; flex-direction: column; border-right: 1px solid var(--m-border); overflow-y: auto; }
+.m-chat-list { flex: 0 0 320px; min-height: 0; display: flex; flex-direction: column; border-right: 1px solid var(--m-border); overflow-y: auto; }
 /* ChatProfile: pa-6 pb-3, 54px avatar with a success dot, subtitle-1 semibold name, 12px role */
 .m-chat-me { display: flex; align-items: center; gap: 8px; padding: 24px 24px 12px; }
 .m-chat-me strong { display: block; font-size: 15px; font-weight: 600; line-height: 1.1rem; }
@@ -505,8 +505,10 @@ html[data-role="field"] #home [onclick*="goTo('pricing')"] { display: none !impo
 .m-chat-pane-head { display: flex; align-items: center; gap: 12px; padding: 16px; border-bottom: 1px solid var(--m-border); }
 .m-chat-pane-head strong { display: block; font-size: 18px; font-weight: 600; line-height: 1.6rem; margin-bottom: -4px; }
 .m-chat-pane-head span:not(.m-chat-av) { font-size: 12px; color: var(--m-text); }
-#tc-messages { flex: 1 1 auto; height: 530px; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; }
-body.hh-desktop-ui #tc-messages { height: calc(100vh - var(--m-topbar-h) - 48px - 128px - 24px - 73px - 73px); min-height: 360px; }
+/* the chat card is sized to the window (js/layout.js fitChat), so the type box is always on screen */
+.m-chat-body { height: var(--hh-chat-h, 600px); }
+.m-chat-pane { min-height: 0; }
+#tc-messages { flex: 1 1 auto; height: auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; }
 /* each message: pa-5; others get a 40px avatar and "Name, 5 minutes ago"; yours sit on the right with the time */
 .tc-row { display: flex; align-items: flex-start; gap: 16px; padding: 20px 20px 0; }
 .tc-row.is-same { padding-top: 6px; }
@@ -547,7 +549,6 @@ body.hh-desktop-ui #tc-messages { height: calc(100vh - var(--m-topbar-h) - 48px 
   #teamchat:not(.m-chat-reading) .m-chat-pane { display: none; }
   #teamchat.m-chat-reading .m-chat-list { display: none; }
   .m-chat-back { display: inline-flex; margin-left: -8px; }
-  #tc-messages { min-height: 240px; height: calc(100dvh - var(--m-topbar-h) - 330px); }
   .tc-row { padding: 16px 16px 0; } .tc-col { max-width: 85%; }
 }
 #tc-ch-dropdown { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 10px 16px; border: 1px solid var(--m-border-strong); border-radius: var(--m-radius-sm); font-weight: 500; cursor: pointer; }
