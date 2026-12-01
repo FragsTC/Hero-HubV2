@@ -56,6 +56,7 @@
 <link rel="stylesheet" href="css/page-leaderboard.css?v=8.12.0-materialm">
 <link rel="stylesheet" href="css/page-announcements.css?v=8.12.0-materialm">
 <link rel="stylesheet" href="css/page-timeoff.css?v=8.12.0-materialm">
+<link rel="stylesheet" href="css/page-truck.css?v=8.12.0-materialm">
 </head>
 <body>
 <script>
@@ -1466,6 +1467,7 @@ document.addEventListener("DOMContentLoaded",function(){
 <script src="js/dashboard.js?v=8.12.0-materialm" defer></script>
 <script src="js/page-leaderboard.js?v=8.12.0-materialm" defer></script>
 <script src="js/page-announcements.js?v=8.12.0-materialm" defer></script>
+<script src="js/page-truck.js?v=8.12.0-materialm" defer></script>
 
 
 <!-- ADMIN PANEL -->
@@ -1772,18 +1774,19 @@ document.addEventListener("DOMContentLoaded",function(){
       </div>
     </div>
 
-    <!-- History: the template's Tickets app (colored summary cards, then search and table) -->
-    <div class="form-section sa-card">
+    <!-- History: collapsed for field staff, open for managers (page-truck.js) -->
+    <details class="form-section sa-card ti-history" id="ti-history">
+      <summary><span>Inspection history</span><small id="ti-history-count"></small></summary>
       <div class="sa-tiles sa-tiles-center" id="truck-summary"></div>
       <div class="sa-list-bar">
-        <button class="btn-primary" type="button" onclick="truckNewInspection()">New Inspection</button>
+        
         <div class="sa-list-bar-right">
           <button class="m-icon-btn" type="button" aria-label="Refresh inspections" onclick="truckLoadInspections()" data-sa-icon="refresh"></button>
           <div class="sa-search"><span data-sa-icon="search" data-sa-icon-size="18"></span><input class="field-input" type="search" id="truck-search" placeholder="Search inspections" aria-label="Search inspections" oninput="truckRenderInspections()"></div>
         </div>
       </div>
       <div id="truck-inspection-list">Loading…</div>
-    </div>
+    </details>
   </div>
 </div>
 
