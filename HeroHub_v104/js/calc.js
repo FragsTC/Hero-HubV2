@@ -45,7 +45,7 @@
     var f = $('hq-calc-frame');
     if(e.origin !== CALC_ORIGIN || !f || e.source !== f.contentWindow) return;
     var d = e.data || {};
-    if(d.type === 'hq-calc-ready'){ if(d.signedIn){ tries = 0; cover(''); } else signIn(); }
+    if(d.type === 'hq-calc-ready'){ if(typeof d.path === 'string' && d.path.charAt(0) === '/') current = d.path; if(d.signedIn){ tries = 0; cover(''); } else signIn(); }
     else if(d.type === 'hq-calc-signed-in'){ load(current, true); }
     else if(d.type === 'hq-calc-login-failed'){ failed('The calculator didn\u2019t accept the sign-in. Open it in a new tab and sign in there.'); }
   });
@@ -56,14 +56,30 @@
     if(!keepTries) tries = 0;
     var fb = $('hq-calc-fail'); if(fb) fb.hidden = true;
     cover('Opening the calculator\u2026');
-    f.src = CALC_URL + current;
-    document.querySelectorAll('#hq-calc-nav [data-path]').forEach(function(b){ var on = b.getAttribute('data-path') === current; b.classList.toggle('is-active', on); b.setAttribute('aria-selected', String(on)); });
+    f.src = CALC_URL + current + (current.indexOf('?') < 0 ? '?' : '&') + 'hqtheme=' + theme();
+    fit();
   }
   // Open the calculator page at a path ("/", "/quotes", "/quotes/<id>").
   window.hqCalcOpen = function(path){
     if(typeof window.goTo === 'function') window.goTo('calc');
     load(path || '/');
   };
+  function theme(){ return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light'; }
+  // The calculator fills the rest of the screen below Hero HQ's header.
+  function fit(){
+    var wrap = $('hq-calc-wrap'); if(!wrap || !wrap.offsetParent) return;
+    if(document.body.classList.contains('hq-calc-full')){ wrap.style.height = ''; return; }
+    var top = wrap.getBoundingClientRect().top + window.scrollY;
+    wrap.style.height = Math.max(420, window.innerHeight - top - (window.innerWidth <= 640 ? 0 : 20)) + 'px';
+  }
+  window.addEventListener('resize', fit);
+  // Full screen: Hero HQ's menu and header step aside; Exit (or Esc) brings them back.
+  window.hqCalcFull = function(on){
+    document.body.classList.toggle('hq-calc-full', !!on);
+    fit();
+    var b = on ? document.querySelector('.hq-calc-exit') : document.querySelector('.hq-calc-act'); if(b) b.focus();
+  };
+  document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && document.body.classList.contains('hq-calc-full')) hqCalcFull(false); });
   window.hqCalcRetry = function(){ load(current); };
   window.hqCalcNewTab = function(){ window.open(CALC_URL + current, '_blank', 'noopener'); };
 
@@ -71,8 +87,15 @@
     var f = $('hq-calc-frame'), screen = $('calc'); if(!f || !screen || f.__wired) return;
     f.__wired = true;
     // The cover comes off when the calculator reports in (signed in), not on load, so its sign-in page never flashes.
+    // Hero HQ switched light/dark: the calculator follows.
+    new MutationObserver(function(){ if(f.getAttribute('src') && f.contentWindow) f.contentWindow.postMessage({ type: 'hq-theme', theme: theme() }, CALC_ORIGIN); })
+      .observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     // Load the calculator the first time its page opens, not with the rest of Hero HQ.
-    new MutationObserver(function(){ if(screen.classList.contains('active') && !f.getAttribute('src')) load('/'); })
+    new MutationObserver(function(){
+      var on = screen.classList.contains('active');
+      if(!on && document.body.classList.contains('hq-calc-full')) hqCalcFull(false);
+      if(on){ if(!f.getAttribute('src')) load('/'); else setTimeout(fit, 0); }
+    })
       .observe(screen, { attributes: true, attributeFilter: ['class'] });
   }
 
