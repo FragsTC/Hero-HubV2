@@ -220,6 +220,10 @@ function authEnterHub(){
   authPersistUser();
   // The sign-in form may have been scrolled; the dashboard opens at the top.
   try{ window.scrollTo(0, 0); }catch(e){}
+  // Hide the sign-in screen first, so the app frame never shows it squeezed inside for a moment.
+  try{ var lg = document.getElementById('login'); if(lg){ lg.classList.remove('active'); lg.style.display = 'none'; } }catch(e){}
+  try{ var hm = document.getElementById('home'); if(hm && !document.querySelector('.screen.active')){ hm.style.display = 'block'; hm.classList.add('active'); } }catch(e){}
+  try{ if(typeof window.hqWeatherBannerNow === 'function') window.hqWeatherBannerNow(); }catch(e){}
   try{ document.body.classList.add('hub-authenticated'); document.body.classList.remove('hub-needs-login'); }catch(e){}
   // Build the sidebar and top bar now, in the same frame the dashboard shows, so nothing jumps in later.
   try{ if(typeof window.hhLayoutTick==='function') window.hhLayoutTick(); }catch(e){}
