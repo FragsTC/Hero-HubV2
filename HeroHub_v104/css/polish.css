@@ -214,3 +214,10 @@ body.hq-calc-full .hq-calc-exit:focus-visible{outline:2px solid #fff;outline-off
 
 /* search (Ctrl K) always shows above the full-screen calculator */
 body.hq-calc-full .m-cmdk{z-index:10001}
+/* Out sick */
+.badge-sick,.mcc-pill:is([data-sick]){background:var(--m-warning-light);color:var(--m-on-tint-warning,#8a5206)}
+#timeoff .cal-event.is-sick{background:var(--m-warning-light);color:var(--m-on-tint-warning,#8a5206)}
+#timeoff .cal-day.sick{background:color-mix(in srgb,var(--m-warning) 16%,var(--m-surface))}
+.hq-sick-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:4px 0 16px}
+.hq-sick-bar span{font-size:13px;color:var(--m-text-2)}
+.pto-sick-line{margin:10px 0 0;font-size:13px;color:var(--m-text-2)}
