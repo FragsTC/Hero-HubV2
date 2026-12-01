@@ -86,6 +86,20 @@
   }
   function truckTags(){ var m = {}; trucks().forEach(function(t){ m[truckTag(t)] = 1; }); return m; }
   function inventory(){ return typeof assetBuildInventory === 'function' ? assetBuildInventory() : {}; }
+  // Tools that live on a truck (Tools & Equipment, "Assign to truck").
+  function onTruck(truck){
+    var k = String(truck || '').trim().toLowerCase(); if(!k) return [];
+    return Object.values(inventory()).filter(function(i){ return i.status === 'On Truck' && String(i.truck || '').trim().toLowerCase() === k; })
+      .sort(function(a, b){ return String(a.asset || a.tag).localeCompare(String(b.asset || b.tag)); });
+  }
+  function truckToolsHtml(truck){
+    var list = onTruck(truck); if(!list.length) return '';
+    return '<div class="fo-ontruck"><div class="fo-ontruck-head">' + ic('truck', 18) + '<strong>Already on ' + esc(truck) + '</strong><span>' + list.length + ' tool' + (list.length === 1 ? '' : 's') + '</span></div>'
+      + '<p class="sa-help">These ride on the truck, so there\u2019s nothing to check out. Make sure they\u2019re all there.</p>'
+      + '<ul class="fo-ontruck-list">' + list.map(function(i){ var cat = saCatIcon(i.category);
+          return '<li><span class="sa-avatar ' + cat[1] + '">' + ic(cat[0], 18) + '</span><span><strong>' + esc(i.asset || i.tag) + '</strong><small>' + esc(i.tag) + (i.category ? ' \u00b7 ' + esc(i.category) : '') + '</small></span></li>'; }).join('')
+      + '</ul></div>';
+  }
   function availableGear(){
     var skip = truckTags();
     return Object.values(inventory()).filter(function(i){ return i.status === 'Available' && !skip[i.tag] && i.tag !== 'CONSUMABLE'; })
@@ -223,7 +237,7 @@
       var gear = availableGear(), q = norm(FO.gearQuery);
       var shown = gear.filter(function(i){ return !q || norm([i.tag, i.asset, i.category].join(' ')).indexOf(q) >= 0; });
       var n = Object.keys(FO.gear).filter(function(k){ return FO.gear[k]; }).length;
-      return '<h5 class="sa-card-title">Taking any gear? <span class="fo-optional">Optional</span></h5><p class="sa-help">Tap what you’re taking today. ' + (n ? '<strong>' + n + ' selected.</strong>' : 'Skip if nothing.') + '</p>' +
+      return truckToolsHtml(chosenTruck()) + '<h5 class="sa-card-title">Taking any other gear? <span class="fo-optional">Optional</span></h5><p class="sa-help">Tap what you’re taking today. ' + (n ? '<strong>' + n + ' selected.</strong>' : 'Skip if nothing.') + '</p>' +
         (gear.length > 8 ? '<div class="sa-search fo-gear-search">' + ic('search', 18) + '<input class="field-input" type="search" placeholder="Search gear" aria-label="Search gear" value="' + esc(FO.gearQuery || '') + '" oninput="foGearSearch(this.value)"></div>' : '') +
         (gear.length ? '<div class="fo-gear-grid">' + shown.map(function(i){
           var on = !!FO.gear[i.tag], cat = saCatIcon(i.category);
@@ -233,7 +247,7 @@
     var o = outcome(), sel = Object.keys(FO.gear).filter(function(k){ return FO.gear[k]; });
     var inv = inventory();
     return '<h5 class="sa-card-title">Check and submit</h5>' +
-      '<div class="sa-review fo-review"><div><span>Truck</span><strong>' + esc(t) + '</strong></div><div><span>Who</span><strong>' + esc(FO.person.employee) + '</strong></div><div><span>Engine hours</span><strong>' + esc(fmtH(num(FO.hours))) + ' h</strong></div><div><span>Gear</span><strong>' + (sel.length ? sel.length + ' item' + (sel.length === 1 ? '' : 's') : 'None') + '</strong></div></div>' +
+      '<div class="sa-review fo-review"><div><span>Truck</span><strong>' + esc(t) + '</strong></div><div><span>Who</span><strong>' + esc(FO.person.employee) + '</strong></div><div><span>Engine hours</span><strong>' + esc(fmtH(num(FO.hours))) + ' h</strong></div><div><span>Gear</span><strong>' + (sel.length ? sel.length + ' item' + (sel.length === 1 ? '' : 's') : 'None') + '</strong></div>' + (onTruck(t).length ? '<div><span>On the truck</span><strong>' + onTruck(t).length + ' tool' + (onTruck(t).length === 1 ? '' : 's') + '</strong></div>' : '') + '</div>' +
       (sel.length ? '<p class="fo-gear-sum">' + sel.map(function(tg){ return esc((inv[tg] && inv[tg].asset) || tg); }).join(' · ') + '</p>' : '') +
       '<div id="fo-check-outcome">' + truckOutcomeHtml(o) + '</div>' +
       (o.grounded ? '<p class="fo-grounded-note">Submitting saves the inspection and flags ' + esc(t) + ' for a manager. Your hours and gear are <strong>not</strong> logged on a truck that’s out of service; start again with another truck.</p>' : '') +
