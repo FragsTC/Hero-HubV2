@@ -251,11 +251,13 @@
   });
   function wire(){
     var screen = $('upsells'); if(!screen || screen.__wired) return; screen.__wired = true;
-    new MutationObserver(function(){ if(screen.classList.contains('active')){ animNext = true; render(); load(); } }).observe(screen, { attributes: true, attributeFilter: ['class'] });
+    new MutationObserver(function(){ if(screen.classList.contains('active')){ animNext = true; render(); signedIn(); } }).observe(screen, { attributes: true, attributeFilter: ['class'] });
   }
   var live = false, liveT = 0;
   function signedIn(){
-    wire(); load();
+    wire();
+    var s = $('upsells'); if(!(s && s.classList.contains('active'))) return;
+    load();
     if(!live && window.HubDB && HubDB.subscribe){ live = true; HubDB.subscribe(TABLE, function(){ clearTimeout(liveT); liveT = setTimeout(function(){ var s = $('upsells'); if(s && s.classList.contains('active')) load(); else rows = rows && rows !== 'error' ? rows : null; }, 400); }); }
   }
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire); else wire();

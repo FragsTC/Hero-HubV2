@@ -36,16 +36,53 @@
   }
 
   // ---------- records ----------
+  // Several screens read the same table when Hero HQ opens. Identical reads within a few seconds share one
+  // request; each caller still gets its own copy of the records. A write to the table, or a live change, drops it.
+  var readCache = {}, READ_TTL = 5000;
+  // Some screens write through HubDB.client directly; any write (or server function) drops the shared copy, both when
+  // it starts and when it finishes, so a screen never re-reads what it had before its own save.
+  (function(){
+    var from = client.from.bind(client), rpc = client.rpc.bind(client);
+    client.from = function(table){
+      var q = from(table);
+      ['insert', 'update', 'upsert', 'delete'].forEach(function(m){
+        var orig = q[m]; if(typeof orig !== 'function') return;
+        q[m] = function(){
+          forget(table);
+          var b = orig.apply(q, arguments), then = b && b.then;
+          if(typeof then === 'function') b.then = function(ok, bad){ return then.call(b, function(v){ forget(table); return v; }, function(e){ forget(table); throw e; }).then(ok, bad); };
+          return b;
+        };
+      });
+      return q;
+    };
+    client.rpc = function(){
+      readCache = {};
+      var b = rpc.apply(null, arguments), then = b && b.then;
+      if(typeof then === 'function') b.then = function(ok, bad){ return then.call(b, function(v){ readCache = {}; return v; }, function(e){ readCache = {}; throw e; }).then(ok, bad); };
+      return b;
+    };
+  })();
+  function forget(table){ Object.keys(readCache).forEach(function(k){ if(k.split('|')[0] === table) delete readCache[k]; }); }
+  function copy(v){ try{ return typeof structuredClone === 'function' ? structuredClone(v) : JSON.parse(JSON.stringify(v)); }catch(e){ return JSON.parse(JSON.stringify(v)); } }
   async function getMap(table, opts){
     opts = opts || {};
-    // Before anyone signs in there is nothing to read (the database would refuse), so don't ask.
-    if(!(await session())) return {};
-    var q = client.from(table).select('id, data, created_by_name, created_at').order('created_at', { ascending: false });
-    if(opts.limit) q = q.limit(opts.limit);
-    var res = await q;
-    if(res.error) fail('reading ' + table, res.error);
+    var key = table + '|' + (opts.limit || ''), hit = readCache[key];
+    if(!hit || Date.now() - hit.at > READ_TTL){
+      hit = readCache[key] = { at: Date.now(), rows: (async function(){
+        // Before anyone signs in there is nothing to read (the database would refuse), so don't ask.
+        if(!(await session())) return [];
+        var q = client.from(table).select('id, data, created_by_name, created_at').order('created_at', { ascending: false });
+        if(opts.limit) q = q.limit(opts.limit);
+        var res = await q;
+        if(res.error) fail('reading ' + table, res.error);
+        return res.data || [];
+      })() };
+      hit.rows.catch(function(){ if(readCache[key] === hit) delete readCache[key]; });
+    }
+    var rows = copy(await hit.rows);
     var out = {};
-    (res.data || []).forEach(function(row){ out[row.id] = toRecord(row); });
+    rows.forEach(function(row){ out[row.id] = toRecord(row); });
     return out;
   }
 
@@ -62,6 +99,7 @@
 
   // Saves the whole record (creates it, or replaces it if the id exists).
   async function put(table, id, record){
+    forget(table);
     id = String(id || (record && record.id) || newId());
     var data = Object.assign({}, record || {}, { id: id });
     var res = await client.from(table).upsert({ id: id, data: data }, { onConflict: 'id' });
@@ -79,6 +117,7 @@
   }
 
   async function remove(table, id){
+    forget(table);
     var res = await client.from(table).delete().eq('id', String(id));
     if(res.error) fail('deleting from ' + table, res.error);
   }
@@ -97,18 +136,30 @@
   // Calls onChange() whenever any record in the table is added, changed or removed. Returns a function that stops it.
   // Every screen's live subscription goes through here. The one exception is Team Chat (app.js tcDbChannel), which
   // needs one channel for messages and reactions; both of its tables are published and listed above.
-  var channelCount = 0;
+  var channelCount = 0, channels = {};
   function subscribe(table, onChange){
     if(!isLive(table) && !warnedNotLive[table]){
       warnedNotLive[table] = true;
       console.warn('Hero HQ: ' + table + ' is not in the realtime publication, so this screen will not update live. Publish it in a migration and add it to LIVE_TABLES in js/hub-db.js.');
     }
-    var ch = client.channel('hub-' + table + '-' + (++channelCount))
-      .on('postgres_changes', { event: '*', schema: 'public', table: table }, function(payload){
-        try{ onChange(payload); }catch(e){ console.warn('Hero HQ: live update for ' + table + ' failed', e); }
-      })
-      .subscribe();
-    return function(){ try{ client.removeChannel(ch); }catch(e){} };
+    // One channel per table, shared by every screen that follows it (each channel is its own server subscription).
+    var entry = channels[table];
+    if(!entry){
+      entry = channels[table] = { listeners: [], ch: null };
+      entry.ch = client.channel('hub-' + table + '-' + (++channelCount))
+        .on('postgres_changes', { event: '*', schema: 'public', table: table }, function(payload){
+          forget(table);
+          entry.listeners.slice().forEach(function(fn){
+            try{ fn(payload); }catch(e){ console.warn('Hero HQ: live update for ' + table + ' failed', e); }
+          });
+        })
+        .subscribe();
+    }
+    entry.listeners.push(onChange);
+    return function(){
+      var i = entry.listeners.indexOf(onChange); if(i >= 0) entry.listeners.splice(i, 1);
+      if(!entry.listeners.length && channels[table] === entry){ delete channels[table]; try{ client.removeChannel(entry.ch); }catch(e){} }
+    };
   }
 
   // ---------- who is signed in ----------
@@ -152,12 +203,16 @@
   }
 
   // ---------- staff (Admin Panel) ----------
-  var staffCache = null, staffCacheTs = 0;
+  var staffCache = null, staffCacheTs = 0, staffInFlight = null;
   async function staff(){
-    var res = await client.from('hub_staff').select('user_id, email, display_name, role, active, created_at').order('display_name');
-    if(res.error) fail('reading staff', res.error);
-    staffCache = res.data || []; staffCacheTs = Date.now();
-    return staffCache;
+    if(staffInFlight) return staffInFlight;
+    staffInFlight = (async function(){
+      var res = await client.from('hub_staff').select('user_id, email, display_name, role, active, created_at').order('display_name');
+      if(res.error) fail('reading staff', res.error);
+      staffCache = res.data || []; staffCacheTs = Date.now();
+      return staffCache;
+    })();
+    try{ return await staffInFlight; } finally { staffInFlight = null; }
   }
   // The staff list for pickers and names, reused for a minute. Records name their person by staff_id (the login's
   // user_id); the name shown is always the person's current display_name, so a rename keeps their history.
