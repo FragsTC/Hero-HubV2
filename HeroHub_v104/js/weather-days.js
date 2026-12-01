@@ -138,7 +138,7 @@
   }
 
   var prior = window.hhAfterSignIn;
-  window.hhAfterSignIn = function(){ if(prior) try{ prior(); }catch(e){} setTimeout(function(){ load(); weatherCardButton(); }, 800); };
+  window.hhAfterSignIn = function(){ if(prior) try{ prior(); }catch(e){} try{ weatherCardButton(); }catch(e){} setTimeout(function(){ load(); weatherCardButton(); }, 800); };
   if(window.authUser) setTimeout(function(){ load(); weatherCardButton(); }, 800);
   setInterval(function(){ if(window.authUser) load(); }, 5 * 60 * 1000);
 })();

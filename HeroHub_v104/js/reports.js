@@ -216,7 +216,8 @@
   async function signedIn(){
     wire();
     try{ window.__hqStaff = (await HubDB.staffDirectory()).filter(function(s){ return s.active !== false; }); }catch(e){}
-    loadAll();
+    // The reports load when the page opens (see wire); loading them on sign-in only slowed the dashboard.
+    var s = $('reports'); if(s && s.classList.contains('active')) loadAll();
   }
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire); else wire();
   var prior = window.hhAfterSignIn;
