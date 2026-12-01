@@ -227,17 +227,17 @@
   }
 
   // Creates a login for a new person without signing the admin out. They start switched off; the admin turns them on.
+  // Public sign-up is switched off for the project, so an admin adds a login through the hub-create-user Edge Function
+  // (calculator repo, supabase/functions), which checks they are an active admin and creates it already confirmed.
   async function createLogin(email, password){
-    var temp = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey, {
-      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'hero-hub-signup' }
-    });
-    var res = await temp.auth.signUp({ email: email, password: password, options: { emailRedirectTo: location.origin + location.pathname } });
-    if(res.error) throw res.error;
-    if(res.data && res.data.user && Array.isArray(res.data.user.identities) && res.data.user.identities.length === 0){
-      throw new Error('That email already has a login.');
+    var res = await client.functions.invoke('hub-create-user', { method: 'POST', body: { email: email, password: password } });
+    if(res.error){
+      var msg = '';
+      try{ var ctx = res.error.context; if(ctx && typeof ctx.json === 'function'){ var j = await ctx.json(); msg = j && j.error; } }catch(e){}
+      throw new Error(msg || 'Couldn\u2019t add the login. Check your signal and try again.');
     }
-    try{ await temp.auth.signOut(); }catch(e){}
-    return res.data && res.data.user;
+    if(!res.data || !res.data.user || !res.data.user.id) throw new Error('Couldn\u2019t add the login. Try again.');
+    return res.data.user;
   }
 
   // ---------- files ----------
