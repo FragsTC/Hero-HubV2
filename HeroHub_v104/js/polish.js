@@ -79,25 +79,43 @@
     });
   }
   // A refresh (pulling down on a phone) keeps your place: the page you were on reopens instead of the dashboard.
+  // Startup can send the app to the dashboard more than once and at different times, so for a few seconds after
+  // sign-in any jump to another page is put back, until the person taps or types something themselves.
   var restoreTo = ''; try{ restoreTo = sessionStorage.getItem('hq-screen') || ''; }catch(e){}
+  // A link that names a page (a notification, a scanned label) wins over the remembered one.
+  if(restoreTo === 'home' || /^#./.test(location.hash || '')) restoreTo = '';
+  var restoreUntil = 0;
+  function stopRestore(){ restoreTo = ''; }
+  ['pointerdown', 'keydown'].forEach(function(t){ document.addEventListener(t, function(){ if(restoreUntil && window.authUser) stopRestore(); }, true); });
+  function tryRestore(){
+    if(!restoreTo || !window.authUser) return;
+    if(restoreUntil && Date.now() > restoreUntil){ stopRestore(); return; }
+    var el = document.getElementById(restoreTo), on = document.querySelector('.screen.active');
+    if(!el){ stopRestore(); return; }
+    if((!on || on.id !== restoreTo) && typeof window.goTo === 'function') window.goTo(restoreTo);
+  }
+  function armRestore(){
+    if(!restoreTo || restoreUntil) return;
+    restoreUntil = Date.now() + 4000;
+    [0, 150, 500, 1200, 2500].forEach(function(ms){ setTimeout(tryRestore, ms); });
+  }
   function watchScreens(){
     document.querySelectorAll('.screen').forEach(function(sc){
       if(sc.__hqWatch) return; sc.__hqWatch = true;
-      new MutationObserver(function(){ if(sc.classList.contains('active')) try{ sessionStorage.setItem('hq-screen', sc.id); }catch(e){} })
-        .observe(sc, { attributes: true, attributeFilter: ['class'] });
+      new MutationObserver(function(){
+        if(!sc.classList.contains('active')) return;
+        if(restoreTo && restoreUntil && Date.now() <= restoreUntil && sc.id !== restoreTo){ setTimeout(tryRestore, 0); return; }
+        try{ sessionStorage.setItem('hq-screen', sc.id); }catch(e){}
+      }).observe(sc, { attributes: true, attributeFilter: ['class'] });
     });
   }
   var priorAfter = window.hhAfterSignIn;
   window.hhAfterSignIn = function(){
     if(priorAfter) try{ priorAfter(); }catch(e){}
-    var to = restoreTo; restoreTo = '';
-    // A link that names a page (a notification, a scanned label) wins over the remembered one.
-    if(!to || to === 'home' || /^#./.test(location.hash || '')) return;
-    setTimeout(function(){
-      var el = document.getElementById(to), on = document.querySelector('.screen.active');
-      if(el && (!on || on.id !== to) && typeof window.goTo === 'function') window.goTo(to);
-    }, 450);
+    armRestore();
   };
+  // Signed in before this file loaded: start now.
+  if(window.authUser) setTimeout(armRestore, 0);
   var queued = false;
   new MutationObserver(function(){ if(queued) return; queued = true; requestAnimationFrame(function(){ queued = false; labelTables(); distill(); }); })
     .observe(document.documentElement, { childList: true, subtree: true });

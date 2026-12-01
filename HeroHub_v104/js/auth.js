@@ -27,7 +27,7 @@ const ALL_TILES = [
   {id:'leaderboard', label:'Leaderboard'},
   {id:'heroclub',  label:'Hero Club'},
   {id:'pricing',   label:'Residential Quote'},
-  {id:'calc',      label:'Pricing Calculator'},
+  {id:'calc',      label:'Commercial & Drone Quote'},
   {id:'admin',     label:'Admin Panel'},
   {id:'announcements', label:'Announcements'},
   {id:'pwlog',     label:'Pressure Washer Hours'},

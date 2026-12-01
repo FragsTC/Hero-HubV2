@@ -224,7 +224,7 @@ function pwSaveStart(){
   return HubDB.put('hub_pw_logs',entryId,entry).then(function(){
     ['pw-truck-start','pw-start-hours','pw-start-notes'].forEach(function(id){document.getElementById(id).value='';});
     pwShowToast('✓ Starting hours logged','green');pwTab('log');
-  }).catch(function(){pwShowToast('Error saving','red');})
+  }).catch(function(e){hhNotice('Couldn’t log the starting hours: '+(e&&e.message||''));})
   .finally(function(){btn.textContent='Log Starting Hours';btn.disabled=false;});
 }
 
@@ -247,7 +247,7 @@ function pwSaveEnd(){
   return HubDB.put('hub_pw_logs',entryId,entry).then(function(){
     ['pw-truck-end','pw-end-hours','pw-end-notes'].forEach(function(id){document.getElementById(id).value='';});
     pwShowToast('✓ Ending hours logged','green');pwTab('log');
-  }).catch(function(){pwShowToast('Error saving','red');})
+  }).catch(function(e){hhNotice('Couldn’t log the ending hours: '+(e&&e.message||''));})
   .finally(function(){btn.textContent='Log Ending Hours';btn.disabled=false;});
 }
 
@@ -686,7 +686,7 @@ async function assetCheckOut(){
     ['a-tag-out','a-equip-out','a-date-out','a-notes-out'].forEach(function(id){var el=document.getElementById(id);if(el)el.value='';});
     pwShowToast('✓ Check-out logged for '+tag+(files.length?' with '+files.length+' file(s)':''),'green');
     assetSetSyncStatus('Live asset sync active','ok');
-  }catch(e){console.error(e);pwShowToast(e.message||'Error saving','red');assetSetSyncStatus('Save failed','error');}
+  }catch(e){console.error(e);hhNotice('Couldn’t log the check-out: '+(e&&e.message||''));assetSetSyncStatus('Save failed','error');}
   btn.textContent='Log Check-Out';btn.disabled=false;
 }
 
@@ -714,7 +714,7 @@ async function assetCheckIn(){
     document.getElementById('a-cond-in').value='Good';
     pwShowToast('✓ Check-in logged for '+tag+(files.length?' with '+files.length+' file(s)':''),'green');
     assetSetSyncStatus('Live asset sync active','ok');
-  }catch(e){console.error(e);pwShowToast(e.message||'Error saving','red');assetSetSyncStatus('Save failed','error');}
+  }catch(e){console.error(e);hhNotice('Couldn’t log the check-in: '+(e&&e.message||''));assetSetSyncStatus('Save failed','error');}
   btn.textContent='Log Check-In';btn.disabled=false;
 }
 
@@ -749,7 +749,7 @@ async function assetAddNew(){
     assetSuggestTag(true);
     if(window.HHLabels)HHLabels.open([{tag:tag,asset:name,category:cat,usedFor:usedFor}]);
     assetSetSyncStatus('Live asset sync active','ok');
-  }catch(e){console.error(e);pwShowToast(e.message||'Error saving','red');assetSetSyncStatus('Save failed','error');}
+  }catch(e){console.error(e);hhNotice('Couldn’t add the tool: '+(e&&e.message||''));assetSetSyncStatus('Save failed','error');}
   btn.textContent='Register & make label';btn.disabled=false;
 }
 
@@ -988,7 +988,7 @@ async function assetSaveAssignment(){
     pwShowToast('✓ '+tag+' assigned to '+employee,'green');
     assetCloseAssignPanel();
     assetRenderAll();
-  }catch(e){console.error(e);pwShowToast(e.message||'Assignment failed','red');}
+  }catch(e){console.error(e);hhNotice('Couldn’t save the assignment: '+(e&&e.message||''));}
   finally{if(btn){btn.disabled=false;btn.textContent='Assign to Employee';}}
 }
 
@@ -1058,7 +1058,7 @@ async function assetSaveEdit(){
     pwShowToast('✓ Asset '+tag+' updated','green');
     assetCloseEditPanel();
     assetRenderAll();
-  }catch(e){console.error(e);pwShowToast(e.message||'Asset update failed','red');}
+  }catch(e){console.error(e);hhNotice('Couldn’t save the tool changes: '+(e&&e.message||''));}
   finally{if(btn){btn.disabled=false;btn.textContent='Save Asset Changes';}}
 }
 
