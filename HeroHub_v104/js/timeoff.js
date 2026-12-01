@@ -280,7 +280,7 @@ function renderCalendar(gridId, labelId, selectable, managerView) {
         cell.classList.add("selectable");
         const count=document.createElement("small");
         count.className="cal-event"+(dayReqs.some(r=>r.status==="pending")?" is-pending":" is-approved");
-        count.textContent=dayReqs.length+" off";
+        count.textContent=dayReqs.length+" off"; count.dataset.n=dayReqs.length;
         cell.appendChild(count);
       }
       cell.onclick = () => renderTeamDayDetail(dk);

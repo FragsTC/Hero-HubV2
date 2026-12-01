@@ -111,3 +111,46 @@ html[data-theme="dark"] .cal-event.is-wx { color: #7FD3EC; }
 .hq-mgr-calnote .rq-link { padding: 0; font-size: 13.5px; }
 .hq-cal-card.is-page .hq-cal-day { min-height: 96px; }
 @media (max-width: 700px) { .hq-cal-card.is-page .hq-cal-day { min-height: 52px; } }
+
+/* ---------- Phones: calendars read like a phone calendar (numbers, colored bars and dots, no cut-off words) ---------- */
+@media (max-width: 600px) {
+  /* Time Off: your schedule and the Team Calendar */
+  #timeoff .cal-grid { gap: 3px; border: 0; border-radius: 0; overflow: visible; }
+  #timeoff .cal-dow { padding: 6px 0; border: 0; background: none; color: var(--m-text-3); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; }
+  #timeoff .cal-day { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 3px; min-height: 58px; padding: 5px 3px 6px; border: 0; border-radius: 12px; background: var(--m-surface-2); }
+  #timeoff .cal-day.empty, #timeoff .cal-day:empty { background: none; }
+  #timeoff .cal-day.weekend:not(.selected) { background: color-mix(in srgb, var(--m-surface-2) 55%, var(--m-surface)); }
+  #timeoff .cal-day > span:first-child { position: static; width: 28px; height: 28px; min-width: 0; padding: 0; border-radius: 50%; font-size: 14px; font-weight: 600; }
+  #timeoff .cal-day.blocked > span:first-child { text-decoration: none; color: var(--m-text-3); }
+  #timeoff .cal-day.selected { background: var(--m-primary-light); box-shadow: none; }
+  #timeoff .cal-day.selectable:hover { background: var(--m-primary-light); }
+  /* events and "Off/Pending/Sick" become short colored bars; "2 off" counts stay as a small badge */
+  #timeoff .cal-day .cal-event { flex: none; width: 62%; height: 5px; padding: 0; border-radius: 3px; font-size: 0 !important; line-height: 0; color: transparent !important; overflow: hidden; text-indent: -999px; }
+  #timeoff .cal-day .cal-event[data-n] { color: #fff !important; text-indent: 0; width: auto; height: auto; padding: 1px 7px; border-radius: 999px; font-size: 10.5px !important; line-height: 15px; font-weight: 700; }
+  #timeoff .cal-day .cal-event[data-n].is-pending { color: #3A2500 !important; }
+  #timeoff .cal-event.is-company { background: var(--m-secondary); }
+  #timeoff .cal-event.is-wx { background: #1C9BC4; }
+  #timeoff .cal-event.is-sick { background: var(--m-warning); }
+  #timeoff .cal-legend { gap: 10px 14px; }
+  #timeoff .cal-legend-item { font-size: 12.5px; }
+
+  /* Company calendar (page and dashboard widget) */
+  .hq-cal-card { padding: 16px 14px; }
+  .hq-cal-card.is-page .hq-cal-titles h3 { display: none; }
+  .hq-cal-card.is-page .hq-cal-nav { margin-top: 0; }
+  .hq-cal-head { align-items: center; }
+  .hq-cal-acts { gap: 6px; }
+  .hq-cal-acts .btn-primary, .hq-cal-acts .btn-secondary { min-height: 34px; padding: 0 12px; font-size: 12.5px; }
+  .hq-cal-legend { margin: 10px 0 6px; gap: 8px 12px; font-size: 11.5px; }
+  .hq-cal-grid { gap: 3px; }
+  .hq-cal-day, .hq-cal-card.is-page .hq-cal-day { min-height: 50px; padding: 5px 0 6px; border: 0; border-radius: 12px; background: var(--m-surface-2); justify-content: flex-start; }
+  .hq-cal-day.is-weekend:not(.is-sel) { background: color-mix(in srgb, var(--m-surface-2) 55%, var(--m-surface)); }
+  .hq-cal-day.is-empty { background: none !important; }
+  .hq-cal-day.has-wx { background: color-mix(in srgb, #1C9BC4 12%, var(--m-surface)); }
+  .hq-cal-day.is-sel { background: var(--m-primary-light); box-shadow: none; }
+  .hq-cal-num { width: 28px; height: 28px; line-height: 28px; font-size: 14px; }
+  .hq-cal-dots { margin-top: 3px; }
+  .hq-cal-dots i { width: 6px; height: 6px; }
+  .hq-cal-detail { min-height: 0; margin-top: 4px; padding: 14px; }
+  .hq-cal-list li { padding: 10px; }
+}
