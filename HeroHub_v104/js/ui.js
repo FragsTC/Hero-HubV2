@@ -1,4 +1,4 @@
-// Hero Hub 8 interface layer: icons, the signed-in person in the sidebar, the notification bell, busy buttons,
+// Hero HQ 8 interface layer: icons, the signed-in person in the sidebar, the notification bell, busy buttons,
 // toasts, confetti, and the dashboard's progress ring, activity chart and live feed. Styling is in css/materialm.css.
 // Everything here is additive: if a piece of the page it decorates isn't there, it does nothing.
 (function(){
@@ -263,7 +263,7 @@
       if(fill) requestAnimationFrame(function(){ requestAnimationFrame(function(){ fill.style.strokeDashoffset = fill.getAttribute('data-target'); }); });
       var chart = host.querySelector('.m-chart'); if(chart) animateChart(chart);
     }catch(e){
-      console.warn('Hero Hub: dashboard widgets failed', e);
+      console.warn('Hero HQ: dashboard widgets failed', e);
       // Never leave the placeholder cards up when the load failed.
       var h = document.getElementById('m-widgets'); if(h && !h.__painted) h.remove();
     }

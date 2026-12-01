@@ -1,28 +1,28 @@
 // Bump the cache name with every release so phones fetch the new files. Matches HERO_HUB_VERSION in index.html.
-const CACHE_NAME = 'hero-hub-8.7.3-materialm';
+const CACHE_NAME = 'hero-hub-8.8.0-materialm';
 const CORE_ASSETS = [
   '/',
   '/index.html',
   '/manifest.json',
-  '/css/materialm.css?v=8.7.3-materialm',
-  '/js/config.js?v=8.7.3-materialm',
-  '/js/preload.js?v=8.7.3-materialm',
-  '/js/app.js?v=8.7.3-materialm',
-  '/js/auth.js?v=8.7.3-materialm',
-  '/js/timeoff.js?v=8.7.3-materialm',
-  '/js/hub-db.js?v=8.7.3-materialm',
-  '/js/icons.js?v=8.7.3-materialm',
-  '/js/ui.js?v=8.7.3-materialm',
-  '/js/layout.js?v=8.7.3-materialm',
-  '/js/notify.js?v=8.7.3-materialm',
-  '/js/fieldops.js?v=8.7.3-materialm',
-  '/assets/hero-hub.png', '/assets/hero-hub.webp', '/assets/icon-192.png', '/assets/icon-512.png',
+  '/css/materialm.css?v=8.8.0-materialm',
+  '/js/config.js?v=8.8.0-materialm',
+  '/js/preload.js?v=8.8.0-materialm',
+  '/js/app.js?v=8.8.0-materialm',
+  '/js/auth.js?v=8.8.0-materialm',
+  '/js/timeoff.js?v=8.8.0-materialm',
+  '/js/hub-db.js?v=8.8.0-materialm',
+  '/js/icons.js?v=8.8.0-materialm',
+  '/js/ui.js?v=8.8.0-materialm',
+  '/js/layout.js?v=8.8.0-materialm',
+  '/js/notify.js?v=8.8.0-materialm',
+  '/js/fieldops.js?v=8.8.0-materialm',
+  '/assets/hero-hq-icon.svg', '/assets/hero-hq-mark-white.svg', '/assets/window-hero-wordmark-white.svg', '/assets/favicon.svg', '/assets/apple-touch-icon.png', '/assets/icon-192.png', '/assets/icon-512.png',
   '/assets/splash-640x1136.png', '/assets/splash-750x1334.png', '/assets/splash-828x1792.png', '/assets/splash-1125x2436.png', '/assets/splash-1170x2532.png', '/assets/splash-1179x2556.png', '/assets/splash-1242x2688.png', '/assets/splash-1284x2778.png', '/assets/splash-1290x2796.png', '/assets/splash-1536x2048.png', '/assets/splash-1620x2160.png', '/assets/splash-1668x2224.png', '/assets/splash-1668x2388.png', '/assets/splash-2048x2732.png',
-  '/manifest.json?v=8.7.3-materialm'
+  '/manifest.json?v=8.8.0-materialm'
 ];
 
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(CORE_ASSETS)).catch(err => console.warn('Hero Hub cache install skipped:', err)));
+  event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(CORE_ASSETS)).catch(err => console.warn('Hero HQ cache install skipped:', err)));
   // Do NOT skipWaiting: let the new worker wait and take over on the next
   // launch. Taking control mid-session (with clients.claim) caused a visible
   // flash/repaint on iOS. Version-query strings still fetch fresh assets.
@@ -90,7 +90,7 @@ self.addEventListener('fetch', event => {
 self.addEventListener('push', event => {
   let data = {};
   try { data = event.data ? event.data.json() : {}; } catch (e) { data = { body: event.data ? event.data.text() : '' }; }
-  const title = data.title || 'Hero Hub';
+  const title = data.title || 'Hero HQ';
   const show = self.registration.showNotification(title, {
     body: data.body || '',
     icon: '/assets/icon-192.png',

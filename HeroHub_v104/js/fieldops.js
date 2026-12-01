@@ -1,4 +1,4 @@
-// Hero Hub field operations: "Start my day / End my day" and scanning an asset's QR sticker.
+// Hero HQ field operations: "Start my day / End my day" and scanning an asset's QR sticker.
 //
 // Start my day is one big-button stepper: pick the truck once, run the pre-trip checklist (the same 7 checks and
 // must-pass rules as Truck Inspection, see TRUCK_CHECKS in app.js), enter the engine-hour reading once (saved as the

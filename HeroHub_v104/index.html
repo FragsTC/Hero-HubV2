@@ -5,10 +5,10 @@
 /* Signed in already? Keep the sign-in page hidden until the saved session is checked, so it doesn't flash on every reload. */
 (function(){try{if(localStorage.getItem('hero-hub-auth')){var d=document.documentElement;d.classList.add('hh-boot');setTimeout(function(){d.classList.remove('hh-boot');},6000);}}catch(e){}})();
 </script>
-  <!-- HERO HUB BUILD VERSION: 8.7.3-materialm -->
+  <!-- HERO HUB BUILD VERSION: 8.8.0-materialm -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-<title>Window Hero — Operations Hub</title>
+<title>Hero HQ — Window Hero</title>
 <script>
 /* Set theme attribute as early as possible (before critical styles paint)
    so the launch background matches the user's theme and there is no
@@ -18,11 +18,13 @@
 <link rel="manifest" href="/manifest.json">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<meta name="apple-mobile-web-app-title" content="WH Hub">
+<meta name="apple-mobile-web-app-title" content="Hero HQ">
 <!-- Updated theme color to match light default background -->
 <meta name="theme-color" content="#f4f7fb" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1a2537" media="(prefers-color-scheme: dark)">
-<link rel="apple-touch-icon" href="/assets/icon-192.png">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">
 <meta name="color-scheme" content="dark light">
 <meta name="supported-color-schemes" content="dark light">
 <!-- duplicate status-bar-style meta removed -->
@@ -42,15 +44,15 @@
 <link rel="apple-touch-startup-image" href="/assets/splash-2048x2732.png" media="(device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2)">
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-<script src="js/config.js?v=8.7.3-materialm" ></script>
-<script src="js/hub-db.js?v=8.7.3-materialm" ></script>
-<script src="js/icons.js?v=8.7.3-materialm"></script>
+<script src="js/config.js?v=8.8.0-materialm" ></script>
+<script src="js/hub-db.js?v=8.8.0-materialm" ></script>
+<script src="js/icons.js?v=8.8.0-materialm"></script>
 <!-- Updated preload script version for theme consistency -->
-<script src="js/preload.js?v=8.7.3-materialm" defer></script>
+<script src="js/preload.js?v=8.8.0-materialm" defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="css/materialm.css?v=8.7.3-materialm">
+<link rel="stylesheet" href="css/materialm.css?v=8.8.0-materialm">
 </head>
 <body>
 <script>
@@ -66,20 +68,19 @@ document.addEventListener("DOMContentLoaded",function(){
 <div id="login" class="screen active">
   <div class="m-auth-art" aria-hidden="true">
     <div class="m-auth-art-copy">
-      <h1>Welcome to Hero Hub</h1>
+      <span class="m-auth-tag">Staff app</span>
+      <img class="m-auth-wordmark" src="assets/window-hero-wordmark-white.svg" alt="Window Hero">
+      <h1>Welcome to Hero HQ</h1>
       <p>Team chat, time off, assets, inspections and quoting for the Window Hero crew, in one place.</p>
     </div>
   </div>
   <div class="m-auth-form">
     <div class="m-auth-brand">
       <div class="login-icon-wrap">
-        <picture>
-          <source srcset="assets/hero-hub.webp" type="image/webp">
-          <img src="assets/hero-hub.png" alt="Hero Hub" decoding="async" fetchpriority="high" style="width:105%;height:105%;object-fit:cover;margin:-2.5%">
-        </picture>
+        <img src="assets/hero-hq-icon.svg" alt="Hero HQ" decoding="async" fetchpriority="high" style="width:100%;height:100%;display:block">
       </div>
       <div>Sign in</div>
-      <div>Hero Hub, Window Hero operations</div>
+      <div>Hero HQ, Window Hero operations</div>
     </div>
     <!-- Login -->
     <div id="login-form-wrap">
@@ -114,7 +115,7 @@ document.addEventListener("DOMContentLoaded",function(){
     </div>
     <!-- Setup -->
     <div id="login-setup" style="display:none">
-      <div style="margin-bottom:8px;text-align:center">New to Hero Hub?</div>
+      <div style="margin-bottom:8px;text-align:center">New to Hero HQ?</div>
       <div style="text-align:center;margin-bottom:16px">An admin adds you from the Admin Panel and gives you a temporary password. Sign in with your work email, then use “Forgot password?” to choose your own.</div>
       <button onclick="showLogin()" style="width:100%;padding:11px;cursor:pointer">← Back to Sign In</button>
     </div>
@@ -122,7 +123,7 @@ document.addEventListener("DOMContentLoaded",function(){
     <div id="login-force-change" style="display:none">
       <div class="m-auth-icon"><span class="m-ui-icon" data-icon="key-2"></span></div>
       <div style="margin-bottom:4px;text-align:center">Set Your Password</div>
-      <div style="text-align:center;margin-bottom:18px">Choose a new password for Hero Hub.</div>
+      <div style="text-align:center;margin-bottom:18px">Choose a new password for Hero HQ.</div>
       <div style="margin-bottom:10px">
         <label style="display:block;margin-bottom:5px">New Password</label>
         <div style="position:relative">
@@ -151,11 +152,11 @@ document.addEventListener("DOMContentLoaded",function(){
 <div id="employee-dashboard" class="employee-dashboard">
     <div class="ed-head m-welcome">
       <div>
-        <div class="ed-kicker">Hero Hub</div>
+        <div class="ed-kicker">Hero HQ</div>
         <div class="ed-title" id="ed-greeting">Good morning</div>
         <div class="m-welcome-stats"><div><strong id="m-wel-1">—</strong><span>Working today</span></div><div><strong id="m-wel-2">—</strong><span>Tools out</span></div></div>
       </div>
-      <div class="m-welcome-art" aria-hidden="true"><img src="assets/hero-hub.png" alt=""></div>
+      <div class="m-welcome-art" aria-hidden="true"><img src="assets/hero-hq-icon.svg" alt=""></div>
       <div class="ed-head-actions"><button class="ed-refresh" onclick="hh51ResetDashCache();employeeDashboardLoad()">Refresh</button></div>
     </div>
 
@@ -304,7 +305,7 @@ document.addEventListener("DOMContentLoaded",function(){
           <div><b>Tomorrow</b><span></span><em>—°</em><i></i><strong>—°</strong></div>
         </div>
       </div>
-      <p class="ow-source" id="hh-v36-forecast-source">Source: Open-Meteo live forecast. Uses device location when allowed; defaults to Durham, NC. Tap any metric to see how Hero Hub calculated it.</p>
+      <p class="ow-source" id="hh-v36-forecast-source">Source: Open-Meteo live forecast. Uses device location when allowed; defaults to Durham, NC. Tap any metric to see how Hero HQ calculated it.</p>
     </section>
 
     <div class="hh-v23-dashboard-grid hh-v23-secondary-grid">
@@ -1435,7 +1436,7 @@ document.addEventListener("DOMContentLoaded",function(){
 </div>
 
 <!-- Updated version identifier on app.js to ensure fresh load after theme background fixes -->
-<script src="js/app.js?v=8.7.3-materialm" defer></script>
+<script src="js/app.js?v=8.8.0-materialm" defer></script>
 
 
 <!-- ADMIN PANEL -->
@@ -1450,7 +1451,7 @@ document.addEventListener("DOMContentLoaded",function(){
     <div class="form-section" id="admin-dashboard-section">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px">
         <div>
-          <div class="section-label" style="margin-bottom:4px">Hero Hub</div>
+          <div class="section-label" style="margin-bottom:4px">Hero HQ</div>
           <div>Live snapshot of assets, announcements and time off.</div>
         </div>
         <button class="btn-secondary" onclick="hh51ResetDashCache();adminDashboardLoad()" style="padding:8px 12px;white-space:nowrap">Refresh</button>
@@ -1545,7 +1546,7 @@ document.addEventListener("DOMContentLoaded",function(){
     </div>
   </div>
 </div>
-<script src="js/auth.js?v=8.7.3-materialm" defer></script>
+<script src="js/auth.js?v=8.8.0-materialm" defer></script>
 
 <!-- ═══════════════════════════════════════════════════ -->
 <!-- TOOL: TIME OFF REQUESTS -->
@@ -1671,11 +1672,11 @@ document.addEventListener("DOMContentLoaded",function(){
 
 <div class="toast" id="toast"></div>
 
-<script type="module" src="js/timeoff.js?v=8.7.3-materialm"></script>
-<script src="js/fieldops.js?v=8.7.3-materialm" defer></script>
-<script src="js/ui.js?v=8.7.3-materialm" defer></script>
-<script src="js/layout.js?v=8.7.3-materialm" defer></script>
-<script src="js/notify.js?v=8.7.3-materialm" defer></script>
+<script type="module" src="js/timeoff.js?v=8.8.0-materialm"></script>
+<script src="js/fieldops.js?v=8.8.0-materialm" defer></script>
+<script src="js/ui.js?v=8.8.0-materialm" defer></script>
+<script src="js/layout.js?v=8.8.0-materialm" defer></script>
+<script src="js/notify.js?v=8.8.0-materialm" defer></script>
 
     </div>
   </div>
@@ -1890,14 +1891,14 @@ document.addEventListener("DOMContentLoaded",function(){
 
 
 <script>
-window.HERO_HUB_VERSION = '8.7.3-materialm';
+window.HERO_HUB_VERSION = '8.8.0-materialm';
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function(){
     var versionKey = 'heroHubActiveVersion';
     var currentVersion = window.HERO_HUB_VERSION;
     var previousVersion = localStorage.getItem(versionKey);
 
-    navigator.serviceWorker.register('/service-worker.js?v=8.7.3-materialm', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('/service-worker.js?v=8.8.0-materialm', { updateViaCache: 'none' })
       .then(function(reg){
         if (reg && typeof reg.update === 'function') { reg.update().catch(function(){}); }
         if (previousVersion && previousVersion !== currentVersion && navigator.serviceWorker.controller) {

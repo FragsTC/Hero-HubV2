@@ -1,4 +1,4 @@
-// Hero Hub notifications: the bell's list (from hub_notifications, live) and phone notifications (Web Push).
+// Hero HQ notifications: the bell's list (from hub_notifications, live) and phone notifications (Web Push).
 //
 // The database adds a notification when time off is asked for or decided, an urgent announcement is posted, someone
 // is @mentioned in Team Chat, or a truck inspection needs review (migrations/20261130040000_hub_notifications.sql in
@@ -97,7 +97,7 @@
       hideCard();
       toast('✓ Notifications are on for this device');
     }catch(e){
-      console.warn('Hero Hub: turning on notifications failed', e);
+      console.warn('Hero HQ: turning on notifications failed', e);
       toast('Couldn’t turn on notifications: ' + ((e && e.message) || e), false);
     }finally{ busy = false; paintToggle(); }
   }
@@ -135,8 +135,8 @@
     var ios = mode === 'ios';
     card.innerHTML = '<span class="hh-notify-card-ic">' + icon('bell', 22) + '</span>' +
       '<div class="hh-notify-card-text"><strong>' + (ios ? 'Get notifications on your iPhone' : 'Turn on notifications') + '</strong>' +
-      '<span>' + (ios ? 'Add Hero Hub to your Home Screen to get notifications: tap Share, then “Add to Home Screen”, and open it from there.'
-                      : 'Get time off decisions, @mentions and urgent notices on this device, even when Hero Hub is closed.') + '</span></div>' +
+      '<span>' + (ios ? 'Add Hero HQ to your Home Screen to get notifications: tap Share, then “Add to Home Screen”, and open it from there.'
+                      : 'Get time off decisions, @mentions and urgent notices on this device, even when Hero HQ is closed.') + '</span></div>' +
       '<div class="hh-notify-card-actions">' +
         (ios ? '' : '<button type="button" class="btn-primary hh-notify-on">Turn on</button>') +
         '<button type="button" class="btn-ghost hh-notify-later">' + (ios ? 'Got it' : 'Not now') + '</button></div>';
@@ -158,7 +158,7 @@
     var b = document.getElementById('m-menu-notify'); if(!b) return;
     var on = await isOn(), denied = permission() === 'denied';
     b.innerHTML = '<span class="m-menu-ic is-warning">' + icon('bell', 24) + '</span><span class="m-menu-item-text"><strong>Notifications: ' + (on ? 'on' : 'off') + '</strong><span>' +
-      (on ? 'Tap to turn off on this device' : needsHomeScreen() ? 'Add Hero Hub to your Home Screen first' : denied ? 'Blocked in this browser’s settings' : 'Tap to get them on this device') + '</span></span>';
+      (on ? 'Tap to turn off on this device' : needsHomeScreen() ? 'Add Hero HQ to your Home Screen first' : denied ? 'Blocked in this browser’s settings' : 'Tap to get them on this device') + '</span></span>';
     b.setAttribute('aria-pressed', on ? 'true' : 'false');
   }
   window.hhPaletteExtras = function(){
@@ -253,14 +253,14 @@
     if(!db() || !uid) return;
     var q = db().from('hub_notifications').update({ read_at: now }).eq('user_id', uid).is('read_at', null);
     if(ids) q = q.in('id', ids);
-    var res = await q; if(res.error) console.warn('Hero Hub: marking notifications read failed', res.error.message);
+    var res = await q; if(res.error) console.warn('Hero HQ: marking notifications read failed', res.error.message);
   }
 
   async function load(){
     if(!db() || !uid) return;
     var res = await db().from('hub_notifications').select('id, kind, title, body, url, ref, created_at, read_at')
       .order('created_at', { ascending: false }).limit(LIST_LIMIT);
-    if(res.error){ console.warn('Hero Hub: loading notifications failed', res.error.message); return; }
+    if(res.error){ console.warn('Hero HQ: loading notifications failed', res.error.message); return; }
     items = res.data || [];
     paintBell(); if(panel && !panel.hidden) renderPanel();
   }

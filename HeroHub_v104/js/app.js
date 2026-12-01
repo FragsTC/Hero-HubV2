@@ -1264,7 +1264,7 @@ document.addEventListener('DOMContentLoaded',function(){
 
 
 // ═══════════════════════════
-// ADMIN Hero Hub
+// ADMIN Hero HQ
 // ═══════════════════════════
 function adminDashHtml(s){return String(s||'').replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function adminDashSet(id,value){var el=document.getElementById(id);if(el)el.textContent=value;}
@@ -1505,7 +1505,7 @@ document.addEventListener('click',function(e){
 // ── UNREAD BADGE on home chat tile ──
 
 
-// Hero Hub v76 - Mobile bottom navigation badges.
+// Hero HQ v76 - Mobile bottom navigation badges.
 // Uses values already loaded for dashboard cards; no additional Firebase reads.
 // Unread Team Chat messages: a count on the menu's Team Chat item (and a dot on the phone menu button).
 function hubUpdateChatBadge(){
@@ -1608,7 +1608,7 @@ function tcQueueFetch(chId){
 
 async function tcFetchChannel(chId){
   var res=await HubDB.client.from('hub_messages').select('id, sender, text, created_at').eq('channel',chId).order('created_at',{ascending:false}).limit(200);
-  if(res.error){console.warn('Hero Hub: loading #'+chId+' failed',res.error.message);return;}
+  if(res.error){console.warn('Hero HQ: loading #'+chId+' failed',res.error.message);return;}
   var rows=(res.data||[]).reverse();
   var reactionsById={};
   if(rows.length){
@@ -1950,7 +1950,7 @@ window._tcReact=async function(msgId,emoji){
   var res=mine
     ?await HubDB.client.from('hub_message_reactions').insert({message_id:msgId,emoji:emoji,user_name:tcUser})
     :await HubDB.client.from('hub_message_reactions').delete().match({message_id:msgId,emoji:emoji,user_id:me});
-  if(res.error&&!/duplicate/i.test(res.error.message||''))console.warn('Hero Hub: reaction not saved',res.error.message);
+  if(res.error&&!/duplicate/i.test(res.error.message||''))console.warn('Hero HQ: reaction not saved',res.error.message);
   tcQueueFetch(tcChannel);
 };
 
@@ -2141,9 +2141,9 @@ function tcRenderSettings(){
   }
 }
 
-// Your chat name is your Hero Hub name; an admin can change it in the Admin Panel.
+// Your chat name is your Hero HQ name; an admin can change it in the Admin Panel.
 window.tcChangeName=function(){
-  alert('Your chat name comes from your Hero Hub login'+(tcUser?' ('+tcUser+')':'')+'. An admin can change it in the Admin Panel.');
+  alert('Your chat name comes from your Hero HQ login'+(tcUser?' ('+tcUser+')':'')+'. An admin can change it in the Admin Panel.');
 };
 
 function tcBuildLogin(){
@@ -2416,7 +2416,7 @@ function hh36RenderForecast(payload){
   var temp=Math.round(Number(c.temperature_2m));
   var forecastLoc=hh36ForecastCityLabel(payload.locationLabel||'Durham, NC');
   hh23DashSet('hh-v36-forecast-location', forecastLoc);
-  hh23DashSet('hh-v36-forecast-source','Source: Open-Meteo live forecast for '+forecastLoc+'. Tap any metric to see how Hero Hub calculated it.');
+  hh23DashSet('hh-v36-forecast-source','Source: Open-Meteo live forecast for '+forecastLoc+'. Tap any metric to see how Hero HQ calculated it.');
   (function(el){if(el)el.innerHTML=hh36WeatherIcon(code,40);})(document.getElementById('hh-v36-forecast-icon'));
   var hi=daily.temperature_2m_max&&daily.temperature_2m_max.length?Math.round(Number(daily.temperature_2m_max[0])):NaN;
   var lo=daily.temperature_2m_min&&daily.temperature_2m_min.length?Math.round(Number(daily.temperature_2m_min[0])):NaN;
@@ -2561,7 +2561,7 @@ async function employeeDashboardLoad(){
     setText('ed-admin-pto',pendingPto);
     setText('ed-admin-inspections',todaysInspections.length);
 
-    // Hero Hub v74 mobile operations snapshot. Uses existing dashboard values only; no new Firebase reads.
+    // Hero HQ v74 mobile operations snapshot. Uses existing dashboard values only; no new Firebase reads.
     try{
       var hhMobileAlerts=(Number(urgent)||0)+(Number(ack)||0);
       setText('m-wel-2',checkedOut);
@@ -2729,7 +2729,7 @@ async function truckSaveInspection(rec){
         employee:payload.employee||'',condition:out.grounded?'Needs Repair':'Fair',
         notes:(out.grounded?'Out of service after inspection. ':'Inspection follow-up. ')+'Failed: '+out.failedItems.join(', ')+(rec.notes?' — '+rec.notes:''),
         date:rec.date||assetToday(),hours:rec.odometer||'',inspectionId:id,ts:Date.now()});
-    }catch(e){console.warn('Hero Hub: inspection saved, but the maintenance entry failed',e);}
+    }catch(e){console.warn('Hero HQ: inspection saved, but the maintenance entry failed',e);}
   }
   if(typeof hh51DashCache!=='undefined'){hh51DashCache.inspectionsTs=0;hh51DashCache.assetLogTs=0;if(typeof hh51DashPending!=='undefined')hh51DashPending.inspections=null;}
   return payload;
@@ -3030,7 +3030,7 @@ window.biometricOfferSetup=function(){faceIdKillPersistentBanners();};
 document.addEventListener('DOMContentLoaded',function(){setTimeout(faceIdKillPersistentBanners,300);});
 
 
-// Hero Hub 5.8.0 - Explainable Operations Weather
+// Hero HQ 5.8.0 - Explainable Operations Weather
 (function(){
   var HH541_WEATHER_TTL=10*60*1000;
   var HH541_DEFAULT_COORDS={lat:35.994,lon:-78.8986,label:'Durham, NC'};
@@ -3093,7 +3093,7 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(faceIdKillPer
     if(!payload){
       card.dataset.status='offline';
       wh541SetText('ow-summary','Weather unavailable');wh541SetText('ow-status',navigator.onLine===false?'Offline':'Unavailable');wh541SetText('ow-updated',navigator.onLine===false?'You\u2019re offline. Weather returns when you reconnect.':'The weather service didn\u2019t answer. Tap Update to try again.');
-      HH541_LAST_EXPLANATIONS={source:wh541MetricHtml('Weather source','Offline','Hero Hub could not reach the weather service and no cached weather was available.','Source attempted: Open-Meteo forecast API.')};
+      HH541_LAST_EXPLANATIONS={source:wh541MetricHtml('Weather source','Offline','Hero HQ could not reach the weather service and no cached weather was available.','Source attempted: Open-Meteo forecast API.')};
       return;
     }
     var c=payload.current||{};
@@ -3140,12 +3140,12 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(faceIdKillPer
     var loc=payload.locationLabel||'current weather location';
     var baseSource='Source: Open-Meteo forecast API for '+loc+' using current temperature, weather code, wind speed, cloud cover, humidity, hourly precipitation probability, and hourly wind gusts.';
     HH541_LAST_EXPLANATIONS={
-      condition:wh541MetricHtml('Overcast / Cloud Cover',cloud+'%',cloud>=80?'Cloud cover is high, so Hero Hub labels the current condition as heavily overcast. Overcast can reduce glare and surface heat, but it can also signal changing weather.':(cloud>=50?'Cloud cover is moderate. Crews should expect mixed sun and shade, with normal exterior work visibility.':'Cloud cover is low. Expect more direct sun, glare, and faster drying on glass or siding.'),baseSource),
-      work:wh541MetricHtml('Good To Work',workLabel,workLabel==='Yes'?'Overall conditions are inside the normal exterior work range: low weather risk, manageable wind, and no storm signal.':(workLabel==='Caution'?'Hero Hub sees a moderate weather factor. Work may continue, but managers should monitor timing, wind, and rain before committing crews.':'Weather is outside normal working limits. Review safety and consider delaying exterior work.'), 'Calculated by Hero Hub from rain risk, wind, gusts, temperature, and weather code. '+baseSource),
-      risk:wh541MetricHtml('Risk Score',score+' / 100','This score combines rain probability, sustained wind, gusts, storm/precipitation weather codes, and temperature extremes. 0-39 is low, 40-69 is caution, and 70+ is delay/review.','Calculated locally in Hero Hub from Open-Meteo fields; no Firebase writes are used.'),
-      rain:wh541MetricHtml('Rain Risk',Math.round(rainRisk)+'%','Hero Hub uses the highest hourly precipitation probability over the next 12 hours, not just the current moment. This helps managers judge whether crews can complete exterior work before rain arrives.','Source field: hourly precipitation_probability from Open-Meteo.'),
-      wind:wh541MetricHtml('Wind',Math.round(wind)+' mph','This is sustained 10-meter wind speed. Hero Hub also checks forecast gusts; current max gust in the next 12 hours is '+Math.round(gust)+' mph. Wind affects ladder stability, overspray, chemical drift, and drone handling.','Source fields: current wind_speed_10m and hourly wind_gusts_10m from Open-Meteo.'),
-      drone:wh541MetricHtml('Drone Flight',droneLabel,droneOk?'Drone Flight is marked Safe to fly because sustained wind is below 16 mph, gusts are below 24 mph, rain risk is below 40%, and no thunderstorm code is present. This means conditions are generally acceptable for drone-assisted washing, subject to operator judgment and site conditions.':(droneCaution?'Drone Flight is marked Caution Flying because wind, gusts, or rain risk are approaching Hero Hub caution thresholds. The operator or manager should review site conditions before launching.':'Drone Flight is marked Not safe to fly because wind, gusts, rain risk, or storm conditions exceed the Hero Hub threshold. Drone work should wait or be reviewed by the operator/manager.'), 'Thresholds: Safe to fly when wind < 16 mph, gusts < 24 mph, rain risk < 40%, and no thunderstorm weather code. Caution Flying begins at 16+ mph wind, 24+ mph gusts, or 40%+ rain risk. Not safe to fly begins at 22+ mph wind, 30+ mph gusts, 70%+ rain risk, or storm weather code. '+baseSource)
+      condition:wh541MetricHtml('Overcast / Cloud Cover',cloud+'%',cloud>=80?'Cloud cover is high, so Hero HQ labels the current condition as heavily overcast. Overcast can reduce glare and surface heat, but it can also signal changing weather.':(cloud>=50?'Cloud cover is moderate. Crews should expect mixed sun and shade, with normal exterior work visibility.':'Cloud cover is low. Expect more direct sun, glare, and faster drying on glass or siding.'),baseSource),
+      work:wh541MetricHtml('Good To Work',workLabel,workLabel==='Yes'?'Overall conditions are inside the normal exterior work range: low weather risk, manageable wind, and no storm signal.':(workLabel==='Caution'?'Hero HQ sees a moderate weather factor. Work may continue, but managers should monitor timing, wind, and rain before committing crews.':'Weather is outside normal working limits. Review safety and consider delaying exterior work.'), 'Calculated by Hero HQ from rain risk, wind, gusts, temperature, and weather code. '+baseSource),
+      risk:wh541MetricHtml('Risk Score',score+' / 100','This score combines rain probability, sustained wind, gusts, storm/precipitation weather codes, and temperature extremes. 0-39 is low, 40-69 is caution, and 70+ is delay/review.','Calculated locally in Hero HQ from Open-Meteo fields; no Firebase writes are used.'),
+      rain:wh541MetricHtml('Rain Risk',Math.round(rainRisk)+'%','Hero HQ uses the highest hourly precipitation probability over the next 12 hours, not just the current moment. This helps managers judge whether crews can complete exterior work before rain arrives.','Source field: hourly precipitation_probability from Open-Meteo.'),
+      wind:wh541MetricHtml('Wind',Math.round(wind)+' mph','This is sustained 10-meter wind speed. Hero HQ also checks forecast gusts; current max gust in the next 12 hours is '+Math.round(gust)+' mph. Wind affects ladder stability, overspray, chemical drift, and drone handling.','Source fields: current wind_speed_10m and hourly wind_gusts_10m from Open-Meteo.'),
+      drone:wh541MetricHtml('Drone Flight',droneLabel,droneOk?'Drone Flight is marked Safe to fly because sustained wind is below 16 mph, gusts are below 24 mph, rain risk is below 40%, and no thunderstorm code is present. This means conditions are generally acceptable for drone-assisted washing, subject to operator judgment and site conditions.':(droneCaution?'Drone Flight is marked Caution Flying because wind, gusts, or rain risk are approaching Hero HQ caution thresholds. The operator or manager should review site conditions before launching.':'Drone Flight is marked Not safe to fly because wind, gusts, rain risk, or storm conditions exceed the Hero HQ threshold. Drone work should wait or be reviewed by the operator/manager.'), 'Thresholds: Safe to fly when wind < 16 mph, gusts < 24 mph, rain risk < 40%, and no thunderstorm weather code. Caution Flying begins at 16+ mph wind, 24+ mph gusts, or 40%+ rain risk. Not safe to fly begins at 22+ mph wind, 30+ mph gusts, 70%+ rain risk, or storm weather code. '+baseSource)
     };
     if(HH541_ACTIVE_EXPLANATION){var panel=document.getElementById('ow-explain-panel');if(panel&&panel.style.display!=='none')panel.innerHTML=HH541_LAST_EXPLANATIONS[HH541_ACTIVE_EXPLANATION]||panel.innerHTML;}
     try{ if(typeof window.hh23UpdateWeatherSnapshot==='function') window.hh23UpdateWeatherSnapshot(); else if(typeof hh23UpdateWeatherSnapshot==='function') hh23UpdateWeatherSnapshot(); }catch(e){}
@@ -3426,7 +3426,7 @@ document.addEventListener('keydown',function empProfileEscapeClose(ev){if(ev.key
   var hook=setInterval(function(){if(typeof window.goTo==='function'&&!window.goTo.__hh570Profiles){var prior=window.goTo;window.goTo=function(id){var res=prior.apply(this,arguments);if(id==='profiles')setTimeout(function(){empProfileLoad();empProfileRender();},80);return res;};window.goTo.__hh570Profiles=true;clearInterval(hook);}},100);
 })();
 
-// Hero Hub 5.7.6 - iOS PWA/Safari dashboard parity guard
+// Hero HQ 5.7.6 - iOS PWA/Safari dashboard parity guard
 (function(){
   function isStandalone(){
     try { return window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches; } catch(e){ return false; }
@@ -3473,7 +3473,7 @@ document.addEventListener('keydown',function empProfileEscapeClose(ev){if(ev.key
   if(isStandalone()) document.documentElement.classList.add('ios-standalone-pwa');
 })();
 
-// Hero Hub 5.7.13 - Firebase Auth migration PWA prompt restoration preserved
+// Hero HQ 5.7.13 - Firebase Auth migration PWA prompt restoration preserved
 (function(){
   var BUILD='5.7.13';
   function getUser(){
@@ -3519,7 +3519,7 @@ document.addEventListener('keydown',function empProfileEscapeClose(ev){if(ev.key
     if(!(window.PublicKeyCredential && navigator.credentials && navigator.credentials.create)) return;
     try{ if(localStorage.getItem('wh-biometric-user')) return; }catch(e){}
     try{ if(localStorage.getItem('wh-faceid-prompt-done-'+BUILD+'-'+safeName())==='1') return; }catch(e){}
-    makeModal('hh-faceid-prompt','Enable Face ID?','Use Face ID to open Hero Hub faster on this device. You can still use your password anytime.','Enable','Not Now',function(){ window.faceIdSetupEnable(); },function(w){ try{localStorage.setItem('wh-faceid-prompt-done-'+BUILD+'-'+safeName(),'1');}catch(e){} w.remove(); });
+    makeModal('hh-faceid-prompt','Enable Face ID?','Use Face ID to open Hero HQ faster on this device. You can still use your password anytime.','Enable','Not Now',function(){ window.faceIdSetupEnable(); },function(w){ try{localStorage.setItem('wh-faceid-prompt-done-'+BUILD+'-'+safeName(),'1');}catch(e){} w.remove(); });
   };
   window.biometricOfferSetup=function(){ setTimeout(window.faceIdMaybeShowSetup,450); };
   window.biometricMaybeOffer=function(){ setTimeout(window.faceIdMaybeShowSetup,450); };
@@ -3545,7 +3545,7 @@ document.addEventListener('keydown',function empProfileEscapeClose(ev){if(ev.key
     if(!isAuthed() || !navigator.geolocation) return;
     try{ if(localStorage.getItem('wh-location-prompt-done-'+BUILD)==='1') return; }catch(e){}
     if(await alreadyHasLocation()) return;
-    makeModal('hh-location-prompt','Enable Location?','Hero Hub can use your location for more accurate Operations Weather. If you skip this, it will continue using the Durham fallback.','Enable','Not Now',function(){ window.hh5710RequestLocation(); },function(w){ try{localStorage.setItem('wh-location-prompt-done-'+BUILD,'1');}catch(e){} w.remove(); });
+    makeModal('hh-location-prompt','Enable Location?','Hero HQ can use your location for more accurate Operations Weather. If you skip this, it will continue using the Durham fallback.','Enable','Not Now',function(){ window.hh5710RequestLocation(); },function(w){ try{localStorage.setItem('wh-location-prompt-done-'+BUILD,'1');}catch(e){} w.remove(); });
   };
   function schedulePrompts(){
     if(!isAuthed()) return;
@@ -3560,7 +3560,7 @@ document.addEventListener('keydown',function empProfileEscapeClose(ev){if(ev.key
 })();
 
 
-// Hero Hub v18 - Hero Recognition
+// Hero HQ v18 - Hero Recognition
 var hhV18RecognitionCache=null;
 function hhV18Html(s){return String(s||'').replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 async function hhV18LoadRecognition(force){
@@ -3577,7 +3577,7 @@ function hhV18RenderRecognition(data){
   var all=Object.values(data||{}).filter(Boolean);
   var cnt=document.getElementById('hc-shout-count'); if(cnt)cnt.textContent=all.length.toLocaleString();
   var init=function(n){return String(n||'?').trim().split(/\s+/).slice(0,2).map(function(x){return x[0]||'';}).join('').toUpperCase();};
-  el.innerHTML=rows.length?rows.map(function(r){var d=r.date||'';return '<article class="sb-hc-post"><div class="sb-hc-post-head"><span class="m-avatar">'+hhV18Html(init(r.to||'Teammate'))+'</span><div><strong>'+hhV18Html(r.to||'Teammate')+'</strong><small>'+hhV18Html((r.from?'From '+r.from:'Hero Hub')+(d?' · '+d:''))+'</small></div><span class="sb-hc-post-star" aria-hidden="true">'+(window.hhIcon?window.hhIcon('star',18):'★')+'</span></div><p>'+hhV18Html(r.reason||'Great job')+'</p></article>';}).join(''):'<div class="m-empty"><strong>No shout outs yet.</strong><span>Recognize a teammate for helping, leading, safety, or customer care.</span></div>';
+  el.innerHTML=rows.length?rows.map(function(r){var d=r.date||'';return '<article class="sb-hc-post"><div class="sb-hc-post-head"><span class="m-avatar">'+hhV18Html(init(r.to||'Teammate'))+'</span><div><strong>'+hhV18Html(r.to||'Teammate')+'</strong><small>'+hhV18Html((r.from?'From '+r.from:'Hero HQ')+(d?' · '+d:''))+'</small></div><span class="sb-hc-post-star" aria-hidden="true">'+(window.hhIcon?window.hhIcon('star',18):'★')+'</span></div><p>'+hhV18Html(r.reason||'Great job')+'</p></article>';}).join(''):'<div class="m-empty"><strong>No shout outs yet.</strong><span>Recognize a teammate for helping, leading, safety, or customer care.</span></div>';
   if(typeof hh79UpdateRecognitionWidget==='function')hh79UpdateRecognitionWidget(data);
 }
 // Hero Club tabs (profile-style): the sales tool, or the recognition feed.

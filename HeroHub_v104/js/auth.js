@@ -135,7 +135,7 @@ function hhFriendlyAuthError(e){
   if(msg.indexOf('invalid login') >= 0 || msg.indexOf('invalid_credentials') >= 0) return 'That email and password don’t match. Check both, or use “Forgot password?”.';
   if(msg.indexOf('email not confirmed') >= 0) return 'Confirm your email first: open the link we sent you, then sign in.';
   if(msg.indexOf('rate') >= 0 || msg.indexOf('too many') >= 0) return 'Too many tries. Wait a few minutes, then try again.';
-  if(msg.indexOf('fetch') >= 0 || msg.indexOf('network') >= 0) return 'Can’t reach Hero Hub. Check your connection and try again.';
+  if(msg.indexOf('fetch') >= 0 || msg.indexOf('network') >= 0) return 'Can’t reach Hero HQ. Check your connection and try again.';
   return 'Sign-in failed. Try again, or ask an admin for help.';
 }
 
@@ -182,7 +182,7 @@ async function authSendReset(){
   try{
     await HubDB.sendPasswordReset(email);
     msg.style.color = 'var(--green, #2e9e64)';
-    msg.textContent = 'If that email has a Hero Hub login, a reset link is on its way. Open it on this device.';
+    msg.textContent = 'If that email has a Hero HQ login, a reset link is on its way. Open it on this device.';
   }catch(e){
     msg.style.color = 'var(--red)';
     var f = hhFriendlyAuthError(e);
@@ -266,7 +266,7 @@ async function authCheckSession(){
     if(!s){ hh50ClearUser(); return false; }
     return await hhLoadStaffAndEnter();
   }catch(e){
-    console.warn('Hero Hub: session check failed', e);
+    console.warn('Hero HQ: session check failed', e);
     return false;
   }
 }
@@ -313,7 +313,7 @@ async function adminLoad(){
     var ren = row.querySelector('.admin-rename-btn');
     if(ren) ren.onclick = function(){
       var cur = row.querySelector('.admin-user-name').firstChild.textContent;
-      var name = (prompt('Name shown in Hero Hub:', cur) || '').trim();
+      var name = (prompt('Name shown in Hero HQ:', cur) || '').trim();
       if(name && name !== cur) adminUpdate(uid, { display_name: name.slice(0, 60) });
     };
     var reset = row.querySelector('.admin-reset-btn');
@@ -324,7 +324,7 @@ async function adminLoad(){
     var act = row.querySelector('.admin-active-btn');
     if(act) act.onclick = function(){
       var on = act.dataset.active !== '1';
-      if(!on && !confirm('Turn off this person’s access? They won’t be able to sign in to Hero Hub or the pricing calculator.')) return;
+      if(!on && !confirm('Turn off this person’s access? They won’t be able to sign in to Hero HQ or the pricing calculator.')) return;
       adminUpdate(uid, { active: on });
     };
   });
