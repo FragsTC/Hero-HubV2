@@ -7,23 +7,23 @@
   'use strict';
   // id: [name, description, selector, sizes allowed ('w' wide, 's' small), who can have it]
   var W = {
-    myday:    ['Start / End Day', 'Start or end your day in one tap', '#fo-myday-card', 'ws', 'all'],
-    shortcuts:['Shortcuts', 'Quick buttons for Chat, Time Off, Tools and more', '.hh75-action-cards', 'w', 'all'],
-    overview: ['Team today & activity', 'Who’s working, this week’s activity and the live feed', '#m-widgets', 'w', 'all'],
-    summary:  ['At a glance', 'Announcements, tools out and time off counts', '.ed-grid', 'w', 'all'],
-    action:   ['Action required', 'Things waiting on you', '.hh-v35-alerts-row > .ed-panel:nth-child(1)', 'ws', 'all'],
-    maint:    ['Maintenance alerts', 'Tools due for service', '.hh-v35-alerts-row > .ed-panel:nth-child(2)', 'ws', 'all'],
-    manager:  ['Manager overview', 'Time off, announcements and team status', '#hh-manager-overview', 'w', 'mgr'],
-    shoutouts:['Shout outs', 'Recognize teammates and see the latest shout outs', '#hq-shoutouts', 'ws', 'all'],
-    weather:  ['Weather', 'Today and the next few days', '#ops-weather-card', 'ws', 'all'],
-    mytools:  ['My Tools', 'Tools checked out to you', '.hh-v23-secondary-grid > .hh-v23-panel:nth-of-type(1)', 'ws', 'all'],
-    herofeed: ['Hero Feed', 'Company activity', '.hh-v23-secondary-grid > .hh-v23-panel:nth-of-type(2)', 'ws', 'all'],
-    certs:    ['Certifications', 'Certifications expiring soon', '#hh-v23-cert-alerts', 'ws', 'admin']
+    myday:    ['Start / End Day', 'Start or end your day in one tap', '#fo-myday-card', 'sml', 'all'],
+    shortcuts:['Shortcuts', 'Quick buttons for Chat, Time Off, Tools and more', '.hh75-action-cards', 'ml', 'all'],
+    overview: ['Team today & activity', 'Who’s working, this week’s activity and the live feed', '#m-widgets', 'l', 'all'],
+    summary:  ['At a glance', 'Announcements, tools out and time off counts', '.ed-grid', 'ml', 'all'],
+    action:   ['Action required', 'Things waiting on you', '.hh-v35-alerts-row > .ed-panel:nth-child(1)', 'sml', 'all'],
+    maint:    ['Maintenance alerts', 'Tools due for service', '.hh-v35-alerts-row > .ed-panel:nth-child(2)', 'sml', 'all'],
+    manager:  ['Manager overview', 'Time off, announcements and team status', '#hh-manager-overview', 'ml', 'mgr'],
+    shoutouts:['Shout outs', 'Recognize teammates and see the latest shout outs', '#hq-shoutouts', 'sml', 'all'],
+    weather:  ['Weather', 'Today and the next few days', '#ops-weather-card', 'sml', 'all'],
+    mytools:  ['My Tools', 'Tools checked out to you', '.hh-v23-secondary-grid > .hh-v23-panel:nth-of-type(1)', 'sml', 'all'],
+    herofeed: ['Hero Feed', 'Company activity', '.hh-v23-secondary-grid > .hh-v23-panel:nth-of-type(2)', 'sml', 'all'],
+    certs:    ['Certifications', 'Certifications expiring soon', '#hh-v23-cert-alerts', 'sml', 'admin']
   };
   var DEFAULTS = {
-    field:   { order:['myday','shortcuts','shoutouts','overview','mytools','herofeed','weather','summary','action','maint'], hidden:['maint','summary'], size:{ mytools:'s', herofeed:'s' } },
-    manager: { order:['myday','manager','shortcuts','shoutouts','overview','summary','action','maint','weather','mytools','herofeed'], hidden:[], size:{ action:'s', maint:'s', mytools:'s', herofeed:'s' } },
-    admin:   { order:['myday','manager','shortcuts','shoutouts','overview','summary','action','maint','weather','mytools','herofeed','certs'], hidden:[], size:{ action:'s', maint:'s', mytools:'s', herofeed:'s' } }
+    field:   { _v:2, order:['myday','shortcuts','shoutouts','overview','mytools','herofeed','weather','summary','action','maint'], hidden:['maint','summary'], size:{ myday:'m', shoutouts:'m', mytools:'m', herofeed:'m', action:'m', maint:'m' } },
+    manager: { _v:2, order:['myday','manager','shortcuts','shoutouts','overview','summary','action','maint','weather','mytools','herofeed'], hidden:[], size:{ myday:'m', shoutouts:'m', action:'m', maint:'m', weather:'m', mytools:'m', herofeed:'m' } },
+    admin:   { _v:2, order:['myday','manager','shortcuts','shoutouts','overview','summary','action','maint','weather','mytools','herofeed','certs'], hidden:[], size:{ myday:'m', shoutouts:'m', action:'m', maint:'m', weather:'m', mytools:'m', herofeed:'m' } }
   };
   var grid = null, layout = null, editing = false, saveT = 0, roleDefaults = {};
   function $(s, r){ return (r || document).querySelector(s); }
@@ -38,8 +38,8 @@
     var order = (Array.isArray(l.order) ? l.order : []).filter(function(id, i, a){ return W[id] && a.indexOf(id) === i; });
     Object.keys(W).forEach(function(id){ if(order.indexOf(id) < 0){ order.push(id); } });
     var hidden = (Array.isArray(l.hidden) ? l.hidden : []).filter(function(id){ return W[id]; });
-    var size = {}; Object.keys(l.size || {}).forEach(function(id){ if(W[id] && W[id][3].indexOf(l.size[id]) >= 0) size[id] = l.size[id]; });
-    return { order: order, hidden: hidden, size: size };
+    var size = {}; Object.keys(l.size || {}).forEach(function(id){ var v = { s: 'm', w: 'l' }[l.size[id]] && !l._v ? { s: 'm', w: 'l' }[l.size[id]] : l.size[id]; if(W[id] && W[id][3].indexOf(v) >= 0) size[id] = v; });
+    return { _v: 2, order: order, hidden: hidden, size: size };
   }
   function defaultFor(r){ return clean(roleDefaults[r] || DEFAULTS[r] || DEFAULTS.field); }
   function cacheKey(){ return 'hq-dash-' + (me().uid || 'anon'); }
@@ -73,27 +73,29 @@
     grid.querySelectorAll('.hq-w').forEach(function(w){
       var id = w.getAttribute('data-w'), ok = allowed(id), off = layout.hidden.indexOf(id) >= 0;
       w.classList.toggle('is-off', off || !ok);
-      w.classList.toggle('is-small', (layout.size[id] || (W[id][3] === 's' ? 's' : 'w')) === 's');
+      var sz = sizeOf(id); w.classList.remove('is-small', 'sz-s', 'sz-m', 'sz-l'); w.classList.add('sz-' + sz);
       w.hidden = !ok;
       controls(w, id);
     });
   }
+  function sizeOf(id){ var ok = W[id][3], v = layout && layout.size[id]; if(v && ok.indexOf(v) >= 0) return v; return ok.indexOf('l') >= 0 ? 'l' : ok.charAt(ok.length - 1); }
+  var SZN = { s: 'Small', m: 'Medium', l: 'Large' };
   function controls(w, id){
     var c = $(':scope > .hq-w-ctl', w);
     if(!editing){ if(c) c.remove(); return; }
     if(!c){ c = document.createElement('div'); c.className = 'hq-w-ctl'; w.insertBefore(c, w.firstChild); }
-    var small = w.classList.contains('is-small'), canSize = W[id][3].length > 1;
+    var cur = sizeOf(id), canSize = W[id][3].length > 1;
     c.innerHTML = '<button type="button" class="hq-w-grip" aria-label="Drag to move ' + esc(W[id][0]) + '" title="Drag to move">\u2807</button><span class="hq-w-name">' + esc(W[id][0]) + '</span>'
       + '<button type="button" data-a="up" aria-label="Move ' + esc(W[id][0]) + ' up">↑</button>'
       + '<button type="button" data-a="down" aria-label="Move ' + esc(W[id][0]) + ' down">↓</button>'
-      + (canSize ? '<button type="button" data-a="size" aria-label="Make ' + esc(W[id][0]) + (small ? ' wide' : ' small') + '">' + (small ? 'Wide' : 'Small') + '</button>' : '')
+      + (canSize ? '<span class="hq-w-sizes" role="group" aria-label="Size">' + W[id][3].split('').map(function(z){ return '<button type="button" data-a="size-' + z + '" aria-pressed="' + (z === cur) + '" class="' + (z === cur ? 'on' : '') + '" title="' + SZN[z] + '">' + z.toUpperCase() + '</button>'; }).join('') + '</span>' : '')
       + '<button type="button" data-a="hide" class="is-remove" aria-label="Remove ' + esc(W[id][0]) + '">−</button>';
     c.onclick = function(e){ var b = e.target.closest('button'); if(!b) return; e.stopPropagation(); act(id, b.getAttribute('data-a')); };
   }
   function visibleOrder(){ return layout.order.filter(function(id){ return allowed(id) && layout.hidden.indexOf(id) < 0 && $('.hq-w[data-w="' + id + '"]', grid); }); }
   function act(id, a){
     if(a === 'hide'){ layout.hidden.push(id); }
-    else if(a === 'size'){ var cur = layout.size[id] || (W[id][3] === 's' ? 's' : 'w'); layout.size[id] = cur === 's' ? 'w' : 's'; }
+    else if(a.indexOf('size-') === 0){ layout.size[id] = a.slice(5); }
     else if(a === 'up' || a === 'down'){
       var vis = visibleOrder(), i = vis.indexOf(id), j = a === 'up' ? i - 1 : i + 1; if(i < 0 || j < 0 || j >= vis.length) return;
       var other = vis[j], oi = layout.order.indexOf(other), ii = layout.order.indexOf(id);
