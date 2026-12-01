@@ -246,3 +246,8 @@ body.hq-calc-full .m-cmdk{z-index:10001}
 .hq-wx-list span{font-size:13px;color:var(--m-text-2);overflow-wrap:anywhere}
 .hq-wx-call{min-height:36px;padding:6px 14px;margin-right:8px;border-radius:999px;border:1px solid var(--m-primary);background:transparent;color:var(--m-primary-text,var(--m-primary));font:inherit;font-size:14px;font-weight:600;cursor:pointer}
 #hq-wx-dlg .hq-seg [data-mode]{white-space:nowrap;padding-inline:14px}
+#hq-wx-dlg .hq-seg{flex-wrap:wrap}
+/* the "How much" choices look like the "Why" choices: separate buttons that wrap cleanly */
+#hq-wx-dlg .hq-seg{display:flex;flex-wrap:wrap;gap:8px;padding:0;background:none;box-shadow:none;border-radius:0}
+#hq-wx-dlg .hq-seg [data-mode]{min-height:40px;padding:8px 14px!important;border-radius:999px!important;border:1px solid var(--m-grey100)!important;background:var(--m-surface)!important;color:var(--m-text)!important;font-weight:500;box-shadow:none}
+#hq-wx-dlg .hq-seg [data-mode].is-on{background:var(--m-primary)!important;border-color:var(--m-primary)!important;color:#fff!important}
