@@ -67,8 +67,13 @@
 
   // ---------- quick changes ----------
   // Taps count straight away on screen; a short pause after the last tap saves them as one change.
-  var pend = {}, timers = {};
+  var pend = {}, timers = {}, lastTap = 0, pressing = false, deferT = null;
+  function anyPending(){ return Object.keys(pend).some(function(k){ return pend[k]; }) || Object.keys(busy).some(function(k){ return busy[k]; }); }
+  // A finger or mouse held on a card: the grid must not be redrawn under it, or the tap is lost.
+  document.addEventListener('pointerdown', function(e){ if(e.target.closest && e.target.closest('.hq-sup-card')) pressing = true; }, true);
+  ['pointerup', 'pointercancel'].forEach(function(t){ document.addEventListener(t, function(){ pressing = false; }, true); });
   window.hqSupplyStep = function(k, d){
+    lastTap = Date.now();
     var s = find(k); if(!s) return;
     var shown = s.qty + (pend[k] || 0);
     if(d < 0 && shown <= 0) return;
@@ -206,6 +211,7 @@
       + '<div class="hq-sup-fill" style="--fill:' + pct.toFixed(1) + '%"><i></i></div>' + (mark ? '<div class="hq-sup-mark" style="bottom:' + mark.toFixed(1) + '%"></div>' : '') + '</div>';
   }
   function card(s){
+    if(pend[s.key]){ s = Object.assign({}, s, { qty: Math.max(0, s.qty + pend[s.key]) }); }
     var left = s.daysLeft == null ? 'No use logged in 30 days' : s.daysLeft < 1 ? 'Less than a day left' : '≈ ' + Math.round(s.daysLeft) + ' day' + (Math.round(s.daysLeft) === 1 ? '' : 's') + ' left';
     var d = s.last && s.last.delta != null ? num(s.last.delta) : null;
     return '<article class="hq-sup-card is-' + s.state + '" data-k="' + esc(s.key) + '">'
@@ -220,9 +226,21 @@
       + '<button type="button" class="hq-sup-restock" onclick="hqSupplyRestock(\'' + esc(s.key) + '\')">Restock</button></div>'
       + '</div></article>';
   }
+  // Cards keep the order they were first shown in while the page is open, so a card never jumps away mid-tap when it
+  // turns low; the low-first order applies again the next time Supplies is opened.
+  var order = [];
   function render(keepFocus){
     var host = $('asset-consumables-list'); if(!host) return;
-    var all = supplies(), low = all.filter(function(s){ return s.state === 'low'; }), warn = all.filter(function(s){ return s.state === 'warn'; });
+    // Busy tapping (or a save still going): redraw a moment later instead of under the person's finger.
+    if(keepFocus !== true && host.firstChild && (pressing || Date.now() - lastTap < 1500 || anyPending())){
+      clearTimeout(deferT); deferT = setTimeout(function(){ render(); }, 500); return;
+    }
+    clearTimeout(deferT);
+    var all = supplies();
+    if(!host.offsetParent) order = [];
+    all.forEach(function(s){ if(order.indexOf(s.key) < 0) order.push(s.key); });
+    all.sort(function(a, b){ return order.indexOf(a.key) - order.indexOf(b.key); });
+    var low = all.filter(function(s){ return s.state === 'low'; }), warn = all.filter(function(s){ return s.state === 'warn'; });
     var shown = all.filter(function(s){ return (filter === 'all' || (filter === 'low' ? s.state !== 'ok' : s.cat[0] === filter)) && (!search || s.item.toLowerCase().indexOf(search.toLowerCase()) >= 0); });
     var sum = $('asset-consumables-summary');
     if(sum){

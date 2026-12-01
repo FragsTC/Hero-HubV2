@@ -346,7 +346,7 @@ button.hq-sup-stat{cursor:pointer}
 .hq-sup-badge.is-warn{background:var(--m-warning-light);color:var(--m-on-tint-warning,#9a5b00)}
 .hq-sup-meta{margin:0;font-size:12.5px;color:var(--m-text-2)}
 .hq-sup-actions{display:flex;align-items:center;gap:8px;margin-top:auto;padding-top:10px}
-.hq-sup-btn{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--m-grey100);background:var(--m-surface);color:var(--m-text);font:inherit;font-size:22px;font-weight:600;line-height:1;cursor:pointer;transition:transform .1s,background .15s}
+.hq-sup-btn{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;width:44px;height:44px;border-radius:50%;border:1.5px solid var(--m-grey100);background:var(--m-surface);color:var(--m-text);font:inherit;font-size:22px;font-weight:600;line-height:1;cursor:pointer;transition:transform .1s,background .15s}
 .hq-sup-btn:hover{background:var(--m-hover)}.hq-sup-btn:active{transform:scale(.9)}
 .hq-sup-btn:disabled{opacity:.4;cursor:default}
 .hq-sup-restock{margin-left:auto;min-height:40px;padding:6px 16px;border-radius:999px;border:0;background:var(--m-primary-light);color:var(--m-primary-text,var(--m-primary));font:inherit;font-size:14px;font-weight:600;cursor:pointer}
