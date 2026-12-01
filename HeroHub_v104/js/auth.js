@@ -217,6 +217,8 @@ async function authForceChangePassword(){
 
 function authEnterHub(){
   authPersistUser();
+  // The sign-in form may have been scrolled; the dashboard opens at the top.
+  try{ window.scrollTo(0, 0); }catch(e){}
   try{ document.body.classList.add('hub-authenticated'); document.body.classList.remove('hub-needs-login'); }catch(e){}
   // Build the sidebar and top bar now, in the same frame the dashboard shows, so nothing jumps in later.
   try{ if(typeof window.hhLayoutTick==='function') window.hhLayoutTick(); }catch(e){}

@@ -100,7 +100,8 @@
   // sign-in any jump to another page is put back, until the person taps or types something themselves.
   var restoreTo = ''; try{ restoreTo = sessionStorage.getItem('hq-screen') || ''; }catch(e){}
   // A link that names a page (a notification, a scanned label) wins over the remembered one.
-  if(restoreTo === 'home' || /^#./.test(location.hash || '')) restoreTo = '';
+  // The sign-in screen is never a place to come back to (it was, and signing in then bounced back to it).
+  if(restoreTo === 'home' || restoreTo === 'login' || /^#./.test(location.hash || '')) restoreTo = '';
   var restoreUntil = 0;
   function stopRestore(){ restoreTo = ''; }
   ['pointerdown', 'keydown'].forEach(function(t){ document.addEventListener(t, function(){ if(restoreUntil && window.authUser) stopRestore(); }, true); });
@@ -122,6 +123,7 @@
       new MutationObserver(function(){
         if(!sc.classList.contains('active')) return;
         if(restoreTo && restoreUntil && Date.now() <= restoreUntil && sc.id !== restoreTo){ setTimeout(tryRestore, 0); return; }
+        if(sc.id === 'login' || !window.authUser || !document.body.classList.contains('hub-authenticated')) return;
         try{ sessionStorage.setItem('hq-screen', sc.id); }catch(e){}
       }).observe(sc, { attributes: true, attributeFilter: ['class'] });
     });
