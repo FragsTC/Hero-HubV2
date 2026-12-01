@@ -5,59 +5,13 @@
 //                  and night versions), with gentle motion that stops when the device asks for reduced motion.
 //   Start/End Day  a horizon over a building skyline (the buildings the crews clean), with the sun or moon where it
 //                  really is for the time of day: dawn, day, dusk, night.
-// The rest get a tinted wash in their own colour and a large emblem bleeding off the bottom-right corner (a wall
-// calendar showing today's date, a price tag, a clipboard, a window measured for a quote, a squeegee, a rosette...),
-// plus their own top edge (caution tape, a receipt's torn edge, calendar binding). The artwork sits behind the
+// The other widgets show their own data as charts and figures instead (js/widget-viz.js). The artwork sits behind the
 // content (the card is its own stacking context; the art is at z-index -1), so nothing about the widgets' layout,
 // controls or behaviour changes. Styles: css/widget-themes.css.
 (function(){
   'use strict';
   var NS = 'http://www.w3.org/2000/svg';
   function $(s, r){ return (r || document).querySelector(s); }
-
-  // ---------- emblems (viewBox 0 0 120 120; currentColor = the widget's colour) ----------
-  var E = {
-    calendar: '<rect x="14" y="22" width="92" height="84" rx="12" fill="currentColor" fill-opacity=".14" stroke="currentColor" stroke-width="3"/>' +
-      '<path d="M14 34a12 12 0 0 1 12-12h68a12 12 0 0 1 12 12v12H14z" fill="currentColor" fill-opacity=".55"/>' +
-      '<rect x="34" y="12" width="7" height="20" rx="3.5" fill="currentColor"/><rect x="79" y="12" width="7" height="20" rx="3.5" fill="currentColor"/>' +
-      '<text class="wt-cal-day" x="60" y="92" text-anchor="middle" font-size="40" font-weight="700" fill="currentColor"></text>',
-    shoutouts: '<path d="M60 14l11.8 24 26.5 3.8-19.2 18.7 4.5 26.3L60 74.4 36.4 86.8l4.5-26.3L21.7 41.8 48.2 38z" fill="currentColor" fill-opacity=".22" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>' +
-      '<path d="M98 76l3.5 7 7.5 1.1-5.4 5.3 1.3 7.5L98 93.4l-6.9 3.5 1.3-7.5-5.4-5.3 7.5-1.1z" fill="currentColor" fill-opacity=".5"/>' +
-      '<path d="M20 86l2.4 4.8 5.3.8-3.8 3.7.9 5.3-4.8-2.5-4.8 2.5.9-5.3-3.8-3.7 5.3-.8z" fill="currentColor" fill-opacity=".4"/>' +
-      '<circle cx="96" cy="22" r="4" fill="currentColor" fill-opacity=".45"/><circle cx="24" cy="24" r="3" fill="currentColor" fill-opacity=".35"/>',
-    upsellq: '<path d="M62 14h36a8 8 0 0 1 8 8v36a8 8 0 0 1-2.3 5.7l-40 40a8 8 0 0 1-11.4 0L16.3 67.7a8 8 0 0 1 0-11.4l40-40A8 8 0 0 1 62 14z" fill="currentColor" fill-opacity=".14" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>' +
-      '<circle cx="86" cy="34" r="7" fill="none" stroke="currentColor" stroke-width="3"/>' +
-      '<path d="M66 54c-3-4-14-5-15.5 1.5S66 61 64.5 68.5 52 74 48 69M57 47l-1.5 5M58 71l-1.5 5" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>',
-    manager: '<rect x="22" y="20" width="76" height="90" rx="10" fill="currentColor" fill-opacity=".14" stroke="currentColor" stroke-width="3"/>' +
-      '<rect x="42" y="12" width="36" height="18" rx="6" fill="currentColor"/>' +
-      '<path d="M36 50l5 5 9-10M36 72l5 5 9-10M36 94l5 5 9-10" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>' +
-      '<path d="M58 51h26M58 73h26M58 95h18" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/>',
-    quotes: '<rect x="26" y="22" width="68" height="78" rx="4" fill="currentColor" fill-opacity=".12" stroke="currentColor" stroke-width="3"/>' +
-      '<path d="M60 22v78M26 61h68" stroke="currentColor" stroke-width="3"/>' +
-      '<path d="M32 30l10 0M32 30l0 10" stroke="currentColor" stroke-width="2" stroke-opacity=".5"/>' +
-      '<path d="M26 12h68M26 7v10M94 7v10M106 22v78M101 22h10M101 100h10" stroke="currentColor" stroke-width="2.5"/>' +
-      '<path d="M31 9l-5 3 5 3M89 9l5 3-5 3M103 27l3-5 3 5M103 95l3 5 3-5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>',
-    mytools: '<path d="M18 30h84" stroke="currentColor" stroke-width="9" stroke-linecap="round"/>' +
-      '<path d="M18 30h84" stroke="#fff" stroke-opacity=".35" stroke-width="3" stroke-linecap="round" transform="translate(0 -1.5)"/>' +
-      '<rect x="55" y="34" width="10" height="20" rx="3" fill="currentColor" fill-opacity=".6"/>' +
-      '<rect x="54" y="52" width="12" height="58" rx="6" fill="currentColor" fill-opacity=".22" stroke="currentColor" stroke-width="3"/>' +
-      '<path d="M56 64h8M56 72h8M56 80h8" stroke="currentColor" stroke-width="2" stroke-opacity=".6"/>',
-    action: '<path d="M60 16c-16 0-26 12-26 28v18l-9 15c-1.6 2.7.3 6 3.4 6h63.2c3.1 0 5-3.3 3.4-6l-9-15V44c0-16-10-28-26-28z" fill="currentColor" fill-opacity=".16" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>' +
-      '<path d="M50 90a10 10 0 0 0 20 0" fill="none" stroke="currentColor" stroke-width="3"/>' +
-      '<path d="M60 36v24" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><circle cx="60" cy="70" r="3.5" fill="currentColor"/>' +
-      '<path d="M22 30a40 40 0 0 1 10-12M98 30a40 40 0 0 0-10-12" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-opacity=".5"/>',
-    maint: '<circle cx="74" cy="72" r="24" fill="currentColor" fill-opacity=".14" stroke="currentColor" stroke-width="3"/>' +
-      '<circle cx="74" cy="72" r="9" fill="none" stroke="currentColor" stroke-width="3"/>' +
-      '<path d="M74 40v8M74 96v8M42 72h8M98 72h8M51.4 49.4l5.6 5.6M91 89l5.6 5.6M96.6 49.4L91 55M57 89l-5.6 5.6" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>' +
-      '<path d="M18 28a14 14 0 0 0 18.5 17.5l20 20a5 5 0 0 0 7-7l-20-20A14 14 0 0 0 26 20l7 7-5 5z" fill="currentColor" fill-opacity=".5" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>',
-    herofeed: '<path d="M20 52h14l40-22v60L34 68H20a6 6 0 0 1-6-6v-4a6 6 0 0 1 6-6z" fill="currentColor" fill-opacity=".18" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>' +
-      '<path d="M34 68l6 22h10l-5-20" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>' +
-      '<path d="M84 46a16 16 0 0 1 0 28M92 36a30 30 0 0 1 0 48M100 26a44 44 0 0 1 0 68" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
-    certs: '<circle cx="60" cy="48" r="30" fill="currentColor" fill-opacity=".16" stroke="currentColor" stroke-width="3"/>' +
-      '<circle cx="60" cy="48" r="21" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 4"/>' +
-      '<path d="M48 48l8 8 16-16" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>' +
-      '<path d="M42 72l-10 36 14-8 8 13 8-30M78 72l10 36-14-8-8 13-8-30" fill="currentColor" fill-opacity=".35" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>'
-  };
 
   // ---------- the weather sky ----------
   function cloud(x, y, s, cls){ return '<g class="' + cls + '" transform="translate(' + x + ' ' + y + ') scale(' + s + ')"><path d="M18 40h64a18 18 0 0 0 0-36 24 24 0 0 0-45-6A20 20 0 0 0 18 40z"/></g>'; }
@@ -137,10 +91,6 @@
       w.classList.add('wt-' + id);
       if(id === 'weather'){ art(card, 'sky', weatherSvg()); sky(); return; }
       if(id === 'myday'){ art(card, 'horizon', skylineSvg()); placeOrb(card); return; }
-      if(E[id]){
-        art(card, 'emblem', '<div class="wt-wash"></div><svg class="wt-emblem" viewBox="0 0 120 120" xmlns="' + NS + '">' + E[id] + '</svg>');
-        if(id === 'calendar'){ var t = card.querySelector('.wt-cal-day'); if(t) t.textContent = String(new Date().getDate()); }
-      }
     });
     measureSky();
   }
@@ -177,7 +127,6 @@
   // Keep the sun moving and the calendar's date right through the day.
   setInterval(function(){
     var md = document.querySelector('#fo-myday-card.wt-host'); if(md) placeOrb(md);
-    var t = document.querySelector('.wt-calendar-host .wt-cal-day, .wt-cal-day'); if(t) t.textContent = String(new Date().getDate());
     var wc = document.getElementById('ops-weather-card'); if(wc) wc.classList.toggle('is-night', isNight());
   }, 5 * 60 * 1000);
 })();

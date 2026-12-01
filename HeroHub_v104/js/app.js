@@ -3283,7 +3283,7 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(faceIdKillPer
     var droneLabel=droneOk?'Safe to fly':(droneCaution?'Caution Flying':'Not safe to fly');
     var workLabel=risk.state==='good'?'Yes':(risk.state==='caution'?'Caution':'No');
     card.dataset.status=offline?'offline':risk.state;
-    card.dataset.wcode=String(code==null?'':code);if(window.hqWidgetThemes)try{hqWidgetThemes.sky();}catch(e){}
+    window.hqWxPayload=payload;    card.dataset.wcode=String(code==null?'':code);if(window.hqWidgetThemes)try{hqWidgetThemes.sky();}catch(e){}
     wh541SetText('ow-temp',isFinite(temp)?temp+'°F':'—');
     wh541SetText('ow-condition',condition);
     wh541SetText('ow-condition-metric',cloud+'%');
