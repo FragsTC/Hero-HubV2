@@ -595,6 +595,8 @@ window.switchTab = function(tab) {
 
 // ── Views ────────────────────────────────────
 window.showManagerEntry = function() {
+  // The button is a toggle: from the review view it goes back to your own time off.
+  if(document.getElementById("view-manager").classList.contains("active")){ setView("view-employee"); return; }
   var role=(window.authUser&&window.authUser.role)||"";
   if(["admin","manager"].includes(String(role).toLowerCase())){setView("view-manager"); renderManagerView(); return;}
   setView("view-employee");
@@ -608,6 +610,13 @@ function setView(id) {
   ["view-employee","view-manager"]
     .forEach(v=>document.getElementById(v).classList.remove("active"));
   document.getElementById(id).classList.add("active");
+  const mgr = id === "view-manager";
+  document.querySelectorAll(".timeoff-manager-shortcut").forEach(b => {
+    const lbl = b.querySelector(".hq-act-label") || b;
+    lbl.textContent = mgr ? "My time off" : "Review requests";
+    if(b.hasAttribute("data-short")) b.setAttribute("data-short", mgr ? "Mine" : "Review");
+  });
+  try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch(e) {}
 }
 
 // ── Toast ────────────────────────────────────
@@ -907,10 +916,6 @@ function renderOperationsDashboard(){
       <div class="ops-metric"><strong>${offThisWeek}</strong><span>Approved this week</span></div>
       <div class="ops-metric"><strong>${upcomingPto}</strong><span>PTO next 14 days</span></div>
       <div class="ops-metric ${riskDays?"risk":""}"><strong>${riskDays}</strong><span>Coverage risk days</span></div>
-    </div>
-    <div class="ops-next-events">
-      <div class="ops-subhead">Upcoming company calendar</div>
-      ${upcomingEvents.length ? upcomingEvents.map(e=>`<div class="ops-event-line"><span>${escapeHtml(fmtDate(e.date))}</span><strong>${escapeHtml(e.title)}</strong><small>${escapeHtml(eventTypeLabel(e.type))}</small></div>`).join("") : `<div class="empty-state">No upcoming company events.</div>`}
     </div>`;
 }
 function renderCompanyCalendarPanel(){
@@ -1008,6 +1013,42 @@ renderTeamDayDetail = function(dk){
     evs.map(e=>`<div class="team-day-row company-event-detail"><span><b>${escapeHtml(e.title)}</b><small>${escapeHtml(e.note || eventTypeLabel(e.type))}</small></span><span class="company-event-type">${escapeHtml(eventTypeLabel(e.type))}</span></div>`).join("")+
     reqs.map(r=>{const b=getPtoBalance(r.staff_id, r.employee);return `<div class="team-day-row"><span><b>${escapeHtml(r.employee)}</b><small>${escapeHtml(r.note || (isSick(r) ? "Out sick" : "PTO"))}</small></span><span class="badge badge-${r.status}">${r.status}</span><small>${isSick(r) && !r.usePto ? "Not PTO" : `${requestHours(r)} hrs · ${b.available} available`}</small></div>`;}).join("");
 };
+
+// Tapping a Team Calendar day opens its details in a small pop-up beside the day (a sheet from the bottom on phones)
+// instead of below the calendar, where it was easy to miss.
+let hqDayPopCell = null;
+document.addEventListener("pointerdown", e => { const c = e.target.closest && e.target.closest("#cal-grid-mgr .cal-day"); if (c) hqDayPopCell = c; }, true);
+function hqCloseDayPop(){ const p = document.getElementById("hq-daypop"); if (p) p.hidden = true; document.removeEventListener("pointerdown", hqDayPopOutside, true); }
+function hqDayPopOutside(e){ const p = document.getElementById("hq-daypop"); if (p && !p.hidden && !p.contains(e.target) && !(e.target.closest && e.target.closest("#cal-grid-mgr .cal-day"))) hqCloseDayPop(); }
+const hh53DayDetail = renderTeamDayDetail;
+renderTeamDayDetail = function(dk){
+  hh53DayDetail(dk);
+  const src = document.getElementById("team-day-detail"); if (!src) return;
+  let p = document.getElementById("hq-daypop");
+  if (!p) {
+    p = document.createElement("div"); p.id = "hq-daypop"; p.className = "hq-daypop"; p.setAttribute("role", "dialog"); p.setAttribute("aria-modal", "false"); p.hidden = true;
+    p.addEventListener("keydown", e => { if (e.key === "Escape") hqCloseDayPop(); });
+    document.body.appendChild(p);
+  }
+  const mgr = ["admin","manager"].includes(String((window.authUser||{}).role||"").toLowerCase());
+  p.innerHTML = `<button type="button" class="hq-daypop-x" aria-label="Close" onclick="hqCloseDayPop()">&times;</button><div class="hq-daypop-body">${src.innerHTML}</div>`
+    + (mgr ? `<div class="hq-daypop-acts"><button type="button" class="btn-secondary" onclick="hqCloseDayPop();addCompanyEvent();setTimeout(()=>{const d=document.getElementById('hq-ev-date');if(d)d.value='${dk}';},80)">Add event on this day</button></div>` : "");
+  p.setAttribute("aria-label", "Details for " + fmtDateFull(dk));
+  p.hidden = false; p.classList.remove("is-in"); void p.offsetWidth; p.classList.add("is-in");
+  const phone = window.innerWidth < 640;
+  p.classList.toggle("is-sheet", phone);
+  if (phone || !hqDayPopCell) { p.style.left = ""; p.style.top = ""; }
+  else {
+    const r = hqDayPopCell.getBoundingClientRect(), w = p.offsetWidth, h = p.offsetHeight, m = 10;
+    let left = Math.min(Math.max(m, r.left + r.width / 2 - w / 2), window.innerWidth - w - m);
+    let top = r.bottom + 8; if (top + h > window.innerHeight - m) top = Math.max(m, r.top - h - 8);
+    p.style.left = left + "px"; p.style.top = top + "px";
+  }
+  setTimeout(() => document.addEventListener("pointerdown", hqDayPopOutside, true), 0);
+  const x = p.querySelector(".hq-daypop-x"); if (x) x.focus({ preventScroll: true });
+};
+window.hqCloseDayPop = hqCloseDayPop;
+window.addEventListener("scroll", () => { const p = document.getElementById("hq-daypop"); if (p && !p.hidden && !p.classList.contains("is-sheet")) hqCloseDayPop(); }, { passive: true });
 
 const hh53OriginalRenderCalendar = renderCalendar;
 renderCalendar = function(gridId,labelId,selectable,managerView){

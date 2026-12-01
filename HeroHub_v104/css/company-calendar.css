@@ -86,3 +86,28 @@
 .cal-event.is-company { background: color-mix(in srgb, #0074BA 14%, var(--m-surface)); color: var(--m-on-tint-primary); }
 .cal-event.is-wx { background: color-mix(in srgb, #1C9BC4 16%, var(--m-surface)); color: #0E6E8C; }
 html[data-theme="dark"] .cal-event.is-wx { color: #7FD3EC; }
+
+/* Time Off > Review requests > Team Calendar: a day's details pop up beside the day (js/timeoff.js). */
+#team-day-detail { display: none; }
+.hq-daypop { position: fixed; z-index: 1200; width: 340px; max-width: calc(100vw - 20px); max-height: 70vh; overflow: auto; padding: 16px 16px 14px; border-radius: 18px; background: var(--m-surface); color: var(--m-text); box-shadow: 0 18px 40px -12px rgba(17, 28, 45, .35), 0 0 0 1px var(--m-border); }
+.hq-daypop.is-in { animation: hq-daypop-in .22s cubic-bezier(.2, .8, .2, 1); }
+.hq-daypop.is-sheet { left: 0 !important; right: 0; top: auto !important; bottom: 0; width: auto; max-width: none; border-radius: 22px 22px 0 0; padding-bottom: calc(18px + env(safe-area-inset-bottom)); }
+.hq-daypop.is-sheet.is-in { animation: hq-daysheet-in .28s cubic-bezier(.2, .8, .2, 1); }
+.hq-daypop-x { position: absolute; top: 8px; right: 8px; width: 34px; height: 34px; border: 0; border-radius: 50%; background: var(--m-surface-2); color: var(--m-text-2); font-size: 20px; line-height: 1; cursor: pointer; }
+.hq-daypop-x:hover { background: var(--m-hover); color: var(--m-text); }
+.hq-daypop-body > strong:first-child { display: block; padding-right: 40px; font-size: 15px; margin-bottom: 6px; }
+.hq-daypop-body > span { color: var(--m-text-2); font-size: 13.5px; }
+.hq-daypop-body br { display: none; }
+.hq-daypop .team-day-row { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--m-surface-2); }
+.hq-daypop .team-day-row > span:first-child { display: flex; flex-direction: column; }
+.hq-daypop .team-day-row small { color: var(--m-text-3); font-size: 12px; }
+.hq-daypop .team-day-row > small { grid-column: 1 / -1; }
+.hq-daypop-acts { margin-top: 12px; }
+.hq-daypop-acts .btn-secondary { width: 100%; margin: 0; min-height: 40px; }
+@keyframes hq-daypop-in { from { opacity: 0; transform: translateY(-4px) scale(.98); } }
+@keyframes hq-daysheet-in { from { transform: translateY(100%); } }
+@media (prefers-reduced-motion: reduce) { .hq-daypop.is-in, .hq-daypop.is-sheet.is-in { animation: none; } }
+.hq-mgr-calnote { margin: 18px 0 8px; color: var(--m-text-2); font-size: 13.5px; }
+.hq-mgr-calnote .rq-link { padding: 0; font-size: 13.5px; }
+.hq-cal-card.is-page .hq-cal-day { min-height: 96px; }
+@media (max-width: 700px) { .hq-cal-card.is-page .hq-cal-day { min-height: 52px; } }
