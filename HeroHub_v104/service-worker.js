@@ -22,6 +22,7 @@ const CORE_ASSETS = [
   '/js/shoutout.js?v=8.12.0-materialm',
   '/js/asset-simple.js?v=8.12.0-materialm',
   '/js/content.js?v=8.12.0-materialm',
+  '/js/dashboard.js?v=8.12.0-materialm',
   '/assets/window-hero-monogram.svg',
   '/assets/hero-hq-icon.svg', '/assets/hero-hq-mark-white.svg', '/assets/window-hero-wordmark-white.svg', '/assets/favicon.svg', '/assets/apple-touch-icon.png', '/assets/icon-192.png', '/assets/icon-512.png',
   '/assets/splash-640x1136.png', '/assets/splash-750x1334.png', '/assets/splash-828x1792.png', '/assets/splash-1125x2436.png', '/assets/splash-1170x2532.png', '/assets/splash-1179x2556.png', '/assets/splash-1242x2688.png', '/assets/splash-1284x2778.png', '/assets/splash-1290x2796.png', '/assets/splash-1536x2048.png', '/assets/splash-1620x2160.png', '/assets/splash-1668x2224.png', '/assets/splash-1668x2388.png', '/assets/splash-2048x2732.png',

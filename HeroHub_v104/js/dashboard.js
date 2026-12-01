@@ -1,0 +1,215 @@
+// Hero HQ customizable dashboard, like iPhone widgets. Each dashboard section is a widget in a two-column grid.
+// "Edit dashboard" (or a long press on a phone) wiggles the widgets: remove (−), move (drag, or ↑/↓), Small/Wide,
+// "+ Add widget", "Reset". Layouts are saved per person (hub_user_prefs.data.dash, cached in localStorage so the page
+// doesn't jump). Someone who never customized gets their role's default, which an admin sets with
+// "Save as default for…" (hub_content 'dash.default.<role>'), falling back to the built-in defaults below.
+(function(){
+  'use strict';
+  // id: [name, description, selector, sizes allowed ('w' wide, 's' small), who can have it]
+  var W = {
+    myday:    ['Start / End Day', 'Start or end your day in one tap', '#fo-myday-card', 'ws', 'all'],
+    shortcuts:['Shortcuts', 'Quick buttons for Chat, Time Off, Tools and more', '.hh75-action-cards', 'w', 'all'],
+    overview: ['Team today & activity', 'Who’s working, this week’s activity and the live feed', '#m-widgets', 'w', 'all'],
+    summary:  ['At a glance', 'Announcements, tools out and time off counts', '.ed-grid', 'w', 'all'],
+    action:   ['Action required', 'Things waiting on you', '.hh-v35-alerts-row > .ed-panel:nth-child(1)', 'ws', 'all'],
+    maint:    ['Maintenance alerts', 'Tools due for service', '.hh-v35-alerts-row > .ed-panel:nth-child(2)', 'ws', 'all'],
+    manager:  ['Manager overview', 'Time off, announcements and team status', '#hh-manager-overview', 'w', 'mgr'],
+    weather:  ['Weather', 'Today and the next few days', '#ops-weather-card', 'ws', 'all'],
+    mytools:  ['My Tools', 'Tools checked out to you', '.hh-v23-secondary-grid > .hh-v23-panel:nth-of-type(1)', 'ws', 'all'],
+    herofeed: ['Hero Feed', 'Shout outs and company activity', '.hh-v23-secondary-grid > .hh-v23-panel:nth-of-type(2)', 'ws', 'all'],
+    certs:    ['Certifications', 'Certifications expiring soon', '#hh-v23-cert-alerts', 'ws', 'admin']
+  };
+  var DEFAULTS = {
+    field:   { order:['myday','shortcuts','overview','mytools','herofeed','weather','summary','action','maint'], hidden:['maint','summary'], size:{ mytools:'s', herofeed:'s' } },
+    manager: { order:['myday','manager','shortcuts','overview','summary','action','maint','weather','mytools','herofeed'], hidden:[], size:{ action:'s', maint:'s', mytools:'s', herofeed:'s' } },
+    admin:   { order:['myday','manager','shortcuts','overview','summary','action','maint','weather','mytools','herofeed','certs'], hidden:[], size:{ action:'s', maint:'s', mytools:'s', herofeed:'s' } }
+  };
+  var grid = null, layout = null, editing = false, saveT = 0, roleDefaults = {};
+  function $(s, r){ return (r || document).querySelector(s); }
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function ic(n, s){ return typeof window.hhIcon === 'function' ? window.hhIcon(n, s || 18) : ''; }
+  function me(){ return window.authUser || {}; }
+  function role(){ var r = String(me().role || '').toLowerCase(); return r === 'admin' || r === 'manager' ? r : 'field'; }
+  function allowed(id){ var w = W[id][4], r = role(); return w === 'all' || (w === 'mgr' && r !== 'field') || (w === 'admin' && r === 'admin'); }
+  function clone(o){ return JSON.parse(JSON.stringify(o)); }
+  function clean(l){
+    l = l && typeof l === 'object' ? l : {};
+    var order = (Array.isArray(l.order) ? l.order : []).filter(function(id, i, a){ return W[id] && a.indexOf(id) === i; });
+    Object.keys(W).forEach(function(id){ if(order.indexOf(id) < 0){ order.push(id); } });
+    var hidden = (Array.isArray(l.hidden) ? l.hidden : []).filter(function(id){ return W[id]; });
+    var size = {}; Object.keys(l.size || {}).forEach(function(id){ if(W[id] && W[id][3].indexOf(l.size[id]) >= 0) size[id] = l.size[id]; });
+    return { order: order, hidden: hidden, size: size };
+  }
+  function defaultFor(r){ return clean(roleDefaults[r] || DEFAULTS[r] || DEFAULTS.field); }
+  function cacheKey(){ return 'hq-dash-' + (me().uid || 'anon'); }
+
+  // Wrap every widget once: <div class="hq-w" data-w="id"> ... </div> inside one grid after the welcome card.
+  function build(){
+    var dash = document.getElementById('employee-dashboard'); if(!dash) return false;
+    if(grid) return true;
+    if(!document.getElementById('m-widgets')){ var mw = document.createElement('section'); mw.id = 'm-widgets'; mw.className = 'm-widgets'; mw.setAttribute('aria-label', 'Team overview'); var sc = $('.hh75-action-cards', dash); if(sc) sc.parentNode.insertBefore(mw, sc.nextSibling); }
+    grid = document.createElement('div'); grid.className = 'hq-dash'; grid.id = 'hq-dash';
+    var bar = document.createElement('div'); bar.className = 'hq-dash-bar'; bar.id = 'hq-dash-bar';
+    var welcome = $('.m-welcome', dash), oos = document.getElementById('fo-oos-banner');
+    var after = oos || welcome;
+    // Find every widget first: moving one changes nth-child positions for its siblings.
+    var found = {}; Object.keys(W).forEach(function(id){ found[id] = $(W[id][2], dash); });
+    Object.keys(W).forEach(function(id){
+      var el = found[id]; if(!el) return;
+      var w = document.createElement('div'); w.className = 'hq-w'; w.setAttribute('data-w', id);
+      w.appendChild(el); grid.appendChild(w);
+    });
+    if(after && after.parentNode === dash){ dash.insertBefore(bar, after.nextSibling); dash.insertBefore(grid, bar.nextSibling); }
+    else { dash.appendChild(bar); dash.appendChild(grid); }
+    // Remove the now-empty old row containers.
+    dash.querySelectorAll('.hh-v35-alerts-row, .hh-v23-secondary-grid').forEach(function(c){ if(!c.children.length) c.remove(); });
+    paintBar();
+    return true;
+  }
+  function apply(){
+    if(!build() || !layout) return;
+    layout.order.forEach(function(id){ var w = $('.hq-w[data-w="' + id + '"]', grid); if(w) grid.appendChild(w); });
+    grid.querySelectorAll('.hq-w').forEach(function(w){
+      var id = w.getAttribute('data-w'), ok = allowed(id), off = layout.hidden.indexOf(id) >= 0;
+      w.classList.toggle('is-off', off || !ok);
+      w.classList.toggle('is-small', (layout.size[id] || (W[id][3] === 's' ? 's' : 'w')) === 's');
+      w.hidden = !ok;
+      controls(w, id);
+    });
+  }
+  function controls(w, id){
+    var c = $(':scope > .hq-w-ctl', w);
+    if(!editing){ if(c) c.remove(); w.removeAttribute('draggable'); return; }
+    if(!c){ c = document.createElement('div'); c.className = 'hq-w-ctl'; w.insertBefore(c, w.firstChild); }
+    var small = w.classList.contains('is-small'), canSize = W[id][3].length > 1;
+    c.innerHTML = '<span class="hq-w-name">' + esc(W[id][0]) + '</span>'
+      + '<button type="button" data-a="up" aria-label="Move ' + esc(W[id][0]) + ' up">↑</button>'
+      + '<button type="button" data-a="down" aria-label="Move ' + esc(W[id][0]) + ' down">↓</button>'
+      + (canSize ? '<button type="button" data-a="size" aria-label="Make ' + esc(W[id][0]) + (small ? ' wide' : ' small') + '">' + (small ? 'Wide' : 'Small') + '</button>' : '')
+      + '<button type="button" data-a="hide" class="is-remove" aria-label="Remove ' + esc(W[id][0]) + '">−</button>';
+    c.onclick = function(e){ var b = e.target.closest('button'); if(!b) return; e.stopPropagation(); act(id, b.getAttribute('data-a')); };
+    w.setAttribute('draggable', 'true');
+  }
+  function visibleOrder(){ return layout.order.filter(function(id){ return allowed(id) && layout.hidden.indexOf(id) < 0 && $('.hq-w[data-w="' + id + '"]', grid); }); }
+  function act(id, a){
+    if(a === 'hide'){ layout.hidden.push(id); }
+    else if(a === 'size'){ var cur = layout.size[id] || (W[id][3] === 's' ? 's' : 'w'); layout.size[id] = cur === 's' ? 'w' : 's'; }
+    else if(a === 'up' || a === 'down'){
+      var vis = visibleOrder(), i = vis.indexOf(id), j = a === 'up' ? i - 1 : i + 1; if(i < 0 || j < 0 || j >= vis.length) return;
+      var other = vis[j], oi = layout.order.indexOf(other), ii = layout.order.indexOf(id);
+      layout.order[ii] = other; layout.order[oi] = id;
+    }
+    apply(); paintBar(); save();
+    var w = $('.hq-w[data-w="' + id + '"]', grid); if(w && a !== 'hide') w.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+  // Desktop: drag a widget onto another to put it there.
+  var dragId = null;
+  document.addEventListener('dragstart', function(e){ var w = e.target.closest && e.target.closest('.hq-dash.is-editing .hq-w'); if(!w) return; dragId = w.getAttribute('data-w'); w.classList.add('is-drag'); try{ e.dataTransfer.setData('text/plain', dragId); e.dataTransfer.effectAllowed = 'move'; }catch(x){} });
+  document.addEventListener('dragend', function(){ var w = grid && $('.is-drag', grid); if(w) w.classList.remove('is-drag'); dragId = null; });
+  document.addEventListener('dragover', function(e){ if(!dragId) return; var w = e.target.closest && e.target.closest('.hq-dash .hq-w'); if(w) e.preventDefault(); });
+  document.addEventListener('drop', function(e){
+    if(!dragId) return; var w = e.target.closest && e.target.closest('.hq-dash .hq-w'); if(!w) return; e.preventDefault();
+    var to = w.getAttribute('data-w'); if(to === dragId) return;
+    layout.order.splice(layout.order.indexOf(dragId), 1); layout.order.splice(layout.order.indexOf(to), 0, dragId);
+    apply(); save();
+  });
+  // Phones: long press on a widget starts editing.
+  var lpT = 0, lpXY = null;
+  document.addEventListener('pointerdown', function(e){
+    if(editing || e.pointerType !== 'touch') return; var w = e.target.closest && e.target.closest('.hq-dash .hq-w'); if(!w) return;
+    lpXY = [e.clientX, e.clientY]; clearTimeout(lpT); lpT = setTimeout(function(){ setEditing(true); if(navigator.vibrate) try{ navigator.vibrate(20); }catch(x){} }, 650);
+  }, { passive: true });
+  document.addEventListener('pointermove', function(e){ if(lpXY && Math.hypot(e.clientX - lpXY[0], e.clientY - lpXY[1]) > 10){ clearTimeout(lpT); lpXY = null; } }, { passive: true });
+  document.addEventListener('pointerup', function(){ clearTimeout(lpT); lpXY = null; }, { passive: true });
+  document.addEventListener('pointercancel', function(){ clearTimeout(lpT); lpXY = null; }, { passive: true });
+
+  function paintBar(){
+    var bar = document.getElementById('hq-dash-bar'); if(!bar) return;
+    if(!editing){ bar.innerHTML = '<button type="button" class="hq-dash-edit" onclick="hhDashEdit(true)">' + ic('layout-grid', 16) + '<span>Edit dashboard</span></button>'; return; }
+    var off = layout ? layout.order.filter(function(id){ return allowed(id) && layout.hidden.indexOf(id) >= 0 && $('.hq-w[data-w="' + id + '"]', grid); }) : [];
+    bar.innerHTML = '<div class="hq-dash-edit-tools"><button type="button" class="btn-secondary" onclick="hhDashAdd()" ' + (off.length ? '' : 'disabled') + '>+ Add widget' + (off.length ? ' (' + off.length + ')' : '') + '</button>'
+      + '<button type="button" class="btn-secondary" onclick="hhDashReset()">Reset</button>'
+      + (role() === 'admin' ? '<button type="button" class="btn-secondary" onclick="hhDashSaveDefault()">Save as default for…</button>' : '')
+      + '<button type="button" class="btn-primary" onclick="hhDashEdit(false)">Done</button></div>'
+      + '<p class="hq-dash-hint">Drag widgets to move them' + (window.matchMedia && matchMedia('(pointer: coarse)').matches ? ' or use ↑ ↓' : ' (or use ↑ ↓)') + '. Tap − to remove.</p>';
+  }
+  function setEditing(on){
+    editing = !!on; if(!grid) return;
+    grid.classList.toggle('is-editing', editing);
+    document.body.classList.toggle('hq-dash-editing', editing);
+    apply(); paintBar();
+    if(editing){ var bar = document.getElementById('hq-dash-bar'); if(bar) bar.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+  }
+
+  function sheet(html){
+    var d = document.getElementById('hq-dash-sheet');
+    if(!d){ d = document.createElement('div'); d.id = 'hq-dash-sheet'; d.className = 'sa-dialog'; d.hidden = true; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true');
+      d.addEventListener('click', function(e){ if(e.target === d || e.target.closest('[data-x]')) closeSheet(); });
+      d.addEventListener('keydown', function(e){ if(e.key === 'Escape') closeSheet(); }); document.body.appendChild(d); }
+    d.innerHTML = html; d.hidden = false; document.body.classList.add('sa-dialog-open');
+    setTimeout(function(){ var b = d.querySelector('button:not([data-x])'); if(b) b.focus(); }, 60);
+    return d;
+  }
+  function closeSheet(){ var d = document.getElementById('hq-dash-sheet'); if(d) d.hidden = true; if(!document.querySelector('.sa-dialog:not([hidden])')) document.body.classList.remove('sa-dialog-open'); }
+  window.hhDashAdd = function(){
+    var off = layout.order.filter(function(id){ return allowed(id) && layout.hidden.indexOf(id) >= 0 && $('.hq-w[data-w="' + id + '"]', grid); });
+    var d = sheet('<div class="sa-dialog-card"><div class="sa-dialog-head"><h5>Add a widget</h5><button type="button" class="m-icon-btn" data-x aria-label="Close">' + ic('x', 22) + '</button></div><div class="sa-dialog-body hq-add-list">'
+      + (off.length ? off.map(function(id){ return '<button type="button" class="hq-add-item" data-id="' + id + '"><span class="hq-add-plus">+</span><span><strong>' + esc(W[id][0]) + '</strong><small>' + esc(W[id][1]) + '</small></span></button>'; }).join('') : '<p class="m-muted">Every widget is already on your dashboard.</p>')
+      + '</div></div>');
+    d.querySelectorAll('.hq-add-item').forEach(function(b){ b.onclick = function(){
+      var id = b.getAttribute('data-id'); layout.hidden = layout.hidden.filter(function(x){ return x !== id; });
+      layout.order.splice(layout.order.indexOf(id), 1); var vis = visibleOrder(); layout.order.splice(vis.length ? layout.order.indexOf(vis[vis.length - 1]) + 1 : 0, 0, id);
+      closeSheet(); apply(); paintBar(); save();
+      var w = $('.hq-w[data-w="' + id + '"]', grid); if(w) w.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }; });
+  };
+  window.hhDashReset = function(){
+    if(!confirm('Put your dashboard back to the default layout?')) return;
+    layout = defaultFor(role()); apply(); paintBar(); save(true);
+  };
+  window.hhDashSaveDefault = function(){
+    if(role() !== 'admin') return;
+    var d = sheet('<div class="sa-dialog-card"><div class="sa-dialog-head"><h5>Save as a default layout</h5><button type="button" class="m-icon-btn" data-x aria-label="Close">' + ic('x', 22) + '</button></div><div class="sa-dialog-body">'
+      + '<p class="sa-dialog-lead">People who haven’t arranged their own dashboard will see this layout. Widgets their role can’t use are skipped.</p>'
+      + '<div class="hq-def-roles"><button type="button" class="btn-secondary" data-r="field">Field techs</button><button type="button" class="btn-secondary" data-r="manager">Managers</button><button type="button" class="btn-secondary" data-r="admin">Admins</button></div></div></div>');
+    d.querySelectorAll('[data-r]').forEach(function(b){ b.onclick = async function(){
+      var r = b.getAttribute('data-r');
+      try{ await HubDB.put('hub_content', 'dash.default.' + r, { body: JSON.stringify(layout) }); roleDefaults[r] = clone(layout); closeSheet(); if(typeof pwShowToast === 'function') pwShowToast('✓ Default saved for ' + b.textContent, 'green'); }
+      catch(e){ alert('Couldn’t save the default: ' + e.message); }
+    }; });
+  };
+  window.hhDashEdit = setEditing;
+
+  function save(reset){
+    try{ localStorage.setItem(cacheKey(), JSON.stringify(reset ? null : layout)); }catch(e){}
+    clearTimeout(saveT);
+    saveT = setTimeout(async function(){
+      if(!window.HubDB || !me().uid) return;
+      try{
+        var cur = await HubDB.client.from('hub_user_prefs').select('data').eq('user_id', me().uid).maybeSingle();
+        var data = (cur.data && cur.data.data) || {};
+        if(reset) delete data.dash; else data.dash = layout;
+        var res = await HubDB.client.from('hub_user_prefs').upsert({ user_id: me().uid, data: data, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
+        if(res.error) throw res.error;
+      }catch(e){ console.warn('Hero HQ: could not save your dashboard layout', e); }
+    }, 500);
+  }
+  async function load(){
+    if(!me().uid) return;
+    try{ var c = JSON.parse(localStorage.getItem(cacheKey()) || 'null'); layout = c ? clean(c) : defaultFor(role()); }catch(e){ layout = defaultFor(role()); }
+    apply();
+    try{
+      var defs = await HubDB.client.from('hub_content').select('id, data').like('id', 'dash.default.%');
+      (defs.data || []).forEach(function(row){ try{ roleDefaults[row.id.split('.').pop()] = JSON.parse(row.data.body); }catch(e){} });
+      var mine = await HubDB.client.from('hub_user_prefs').select('data').eq('user_id', me().uid).maybeSingle();
+      var saved = mine.data && mine.data.data && mine.data.data.dash;
+      if(!editing){ layout = saved ? clean(saved) : defaultFor(role()); try{ localStorage.setItem(cacheKey(), JSON.stringify(saved || null)); }catch(e){} apply(); }
+    }catch(e){ console.warn('Hero HQ: could not load your dashboard layout', e); }
+  }
+
+  build();
+  var prior = window.hhAfterSignIn;
+  window.hhAfterSignIn = function(){ if(prior) try{ prior(); }catch(e){} load(); };
+  if(me().uid) load();
+  window.hhDashLayout = function(){ return layout && clone(layout); };
+})();
