@@ -258,7 +258,7 @@
       liveList(host.querySelector('#m-feed-box'), '.m-feed > li', 'data-key');
       bindChart(host.querySelector('.m-chart-wrap'), chartPts(counts), counts, labels);
       host.querySelectorAll('[data-count]').forEach(function(el){ window.hhSetNumber(el, el.getAttribute('data-count')); });
-      stagger(host);
+      if(Date.now() - loadT > 4000) stagger(host); // on page load the cards just appear
       var fill = host.querySelector('.m-ring-fill');
       if(fill) requestAnimationFrame(function(){ requestAnimationFrame(function(){ fill.style.strokeDashoffset = fill.getAttribute('data-target'); }); });
       var chart = host.querySelector('.m-chart'); if(chart) animateChart(chart);
@@ -339,7 +339,7 @@
     var obs = new MutationObserver(function(){
       if(el.querySelector('.m-skel-list')) return;
       obs.disconnect(); el.__hhSkelObs = null;
-      if(Date.now() - since < 8000) stagger(el);
+      if(Date.now() - since < 8000 && Date.now() - loadT > 4000) stagger(el); // on page load, content just appears
     });
     obs.observe(el, { childList: true });
     el.__hhSkelObs = obs;
@@ -553,6 +553,10 @@
   window.hhMarkLive = function(){ for(var i = 0; i < arguments.length; i++) markLive(arguments[i]); };
 
   // Screens and the dashboard: rise once when a screen opens.
+  // No entry fade on page load: every screen starts marked, and only a real navigation clears the mark for its target.
+  function markNoEnter(){ document.querySelectorAll('.screen').forEach(function(s){ s.classList.add('m-no-enter'); }); }
+  markNoEnter(); document.addEventListener('DOMContentLoaded', markNoEnter);
+  var loadT = Date.now();
   function hookStagger(){
     ['goTo', 'hubSwitchTab'].forEach(function(name){
       var prior = window[name];
@@ -560,8 +564,12 @@
       var w = function(id){
         var target = document.getElementById(name === 'hubSwitchTab' ? (id === 'home' ? 'home' : '') : id);
         var was = !!(target && target.classList.contains('active') && target.offsetParent !== null);
+        // A real move to another screen (not start-up code re-showing the dashboard) gets the entry fade and reveal.
+        var real = target && !was && Date.now() - loadT > 4000;
+        document.querySelectorAll('.screen').forEach(function(s){ if(s !== target || !real) s.classList.add('m-no-enter'); });
+        if(real) target.classList.remove('m-no-enter');
         var r = prior.apply(this, arguments);
-        if(target && !was) requestAnimationFrame(function(){ if(target.classList.contains('active')) stagger(target); });
+        if(real) requestAnimationFrame(function(){ if(target.classList.contains('active')) stagger(target); });
         return r;
       };
       for(var k in prior) if(Object.prototype.hasOwnProperty.call(prior, k)) w[k] = prior[k];
