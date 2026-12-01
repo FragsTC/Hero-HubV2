@@ -7,23 +7,23 @@
   'use strict';
   // id: [name, description, selector, sizes allowed ('w' wide, 's' small), who can have it]
   var W = {
-    myday:    ['Start / End Day', 'Start or end your day in one tap', '#fo-myday-card', 'ws', 'all'],
-    shortcuts:['Shortcuts', 'Quick buttons for Chat, Time Off, Tools and more', '.hh75-action-cards', 'w', 'all'],
-    overview: ['Team today & activity', 'Who’s working, this week’s activity and the live feed', '#m-widgets', 'w', 'all'],
-    summary:  ['At a glance', 'Announcements, tools out and time off counts', '.ed-grid', 'w', 'all'],
-    action:   ['Action required', 'Things waiting on you', '.hh-v35-alerts-row > .ed-panel:nth-child(1)', 'ws', 'all'],
-    maint:    ['Maintenance alerts', 'Tools due for service', '.hh-v35-alerts-row > .ed-panel:nth-child(2)', 'ws', 'all'],
-    manager:  ['Manager overview', 'Time off, announcements and team status', '#hh-manager-overview', 'w', 'mgr'],
-    shoutouts:['Shout outs', 'Recognize teammates and see the latest shout outs', '#hq-shoutouts', 'ws', 'all'],
-    weather:  ['Weather', 'Today and the next few days', '#ops-weather-card', 'ws', 'all'],
-    mytools:  ['My Tools', 'Tools checked out to you', '.hh-v23-secondary-grid > .hh-v23-panel:nth-of-type(1)', 'ws', 'all'],
-    herofeed: ['Hero Feed', 'Company activity', '.hh-v23-secondary-grid > .hh-v23-panel:nth-of-type(2)', 'ws', 'all'],
-    certs:    ['Certifications', 'Certifications expiring soon', '#hh-v23-cert-alerts', 'ws', 'admin']
+    myday:    ['Start / End Day', 'Start or end your day in one tap', '#fo-myday-card', 'sml', 'all'],
+    shortcuts:['Shortcuts', 'Quick buttons for Chat, Time Off, Tools and more', '.hh75-action-cards', 'ml', 'all'],
+    overview: ['Team today & activity', 'Who’s working, this week’s activity and the live feed', '#m-widgets', 'l', 'all'],
+    summary:  ['At a glance', 'Announcements, tools out and time off counts', '.ed-grid', 'ml', 'all'],
+    action:   ['Action required', 'Things waiting on you', '.hh-v35-alerts-row > .ed-panel:nth-child(1)', 'sml', 'all'],
+    maint:    ['Maintenance alerts', 'Tools due for service', '.hh-v35-alerts-row > .ed-panel:nth-child(2)', 'sml', 'all'],
+    manager:  ['Manager overview', 'Time off, announcements and team status', '#hh-manager-overview', 'ml', 'mgr'],
+    shoutouts:['Shout outs', 'Recognize teammates and see the latest shout outs', '#hq-shoutouts', 'sml', 'all'],
+    weather:  ['Weather', 'Today and the next few days', '#ops-weather-card', 'sml', 'all'],
+    mytools:  ['My Tools', 'Tools checked out to you', '.hh-v23-secondary-grid > .hh-v23-panel:nth-of-type(1)', 'sml', 'all'],
+    herofeed: ['Hero Feed', 'Company activity', '.hh-v23-secondary-grid > .hh-v23-panel:nth-of-type(2)', 'sml', 'all'],
+    certs:    ['Certifications', 'Certifications expiring soon', '#hh-v23-cert-alerts', 'sml', 'admin']
   };
   var DEFAULTS = {
-    field:   { order:['myday','shortcuts','shoutouts','overview','mytools','herofeed','weather','summary','action','maint'], hidden:['maint','summary'], size:{ mytools:'s', herofeed:'s' } },
-    manager: { order:['myday','manager','shortcuts','shoutouts','overview','summary','action','maint','weather','mytools','herofeed'], hidden:[], size:{ action:'s', maint:'s', mytools:'s', herofeed:'s' } },
-    admin:   { order:['myday','manager','shortcuts','shoutouts','overview','summary','action','maint','weather','mytools','herofeed','certs'], hidden:[], size:{ action:'s', maint:'s', mytools:'s', herofeed:'s' } }
+    field:   { _v:2, order:['myday','shortcuts','shoutouts','overview','mytools','herofeed','weather','summary','action','maint'], hidden:['maint','summary'], size:{ myday:'m', shoutouts:'m', mytools:'m', herofeed:'m', action:'m', maint:'m' } },
+    manager: { _v:2, order:['myday','manager','shortcuts','shoutouts','overview','summary','action','maint','weather','mytools','herofeed'], hidden:[], size:{ myday:'m', shoutouts:'m', action:'m', maint:'m', weather:'m', mytools:'m', herofeed:'m' } },
+    admin:   { _v:2, order:['myday','manager','shortcuts','shoutouts','overview','summary','action','maint','weather','mytools','herofeed','certs'], hidden:[], size:{ myday:'m', shoutouts:'m', action:'m', maint:'m', weather:'m', mytools:'m', herofeed:'m' } }
   };
   var grid = null, layout = null, editing = false, saveT = 0, roleDefaults = {};
   function $(s, r){ return (r || document).querySelector(s); }
@@ -38,8 +38,8 @@
     var order = (Array.isArray(l.order) ? l.order : []).filter(function(id, i, a){ return W[id] && a.indexOf(id) === i; });
     Object.keys(W).forEach(function(id){ if(order.indexOf(id) < 0){ order.push(id); } });
     var hidden = (Array.isArray(l.hidden) ? l.hidden : []).filter(function(id){ return W[id]; });
-    var size = {}; Object.keys(l.size || {}).forEach(function(id){ if(W[id] && W[id][3].indexOf(l.size[id]) >= 0) size[id] = l.size[id]; });
-    return { order: order, hidden: hidden, size: size };
+    var size = {}; Object.keys(l.size || {}).forEach(function(id){ var v = { s: 'm', w: 'l' }[l.size[id]] && !l._v ? { s: 'm', w: 'l' }[l.size[id]] : l.size[id]; if(W[id] && W[id][3].indexOf(v) >= 0) size[id] = v; });
+    return { _v: 2, order: order, hidden: hidden, size: size };
   }
   function defaultFor(r){ return clean(roleDefaults[r] || DEFAULTS[r] || DEFAULTS.field); }
   function cacheKey(){ return 'hq-dash-' + (me().uid || 'anon'); }
@@ -73,28 +73,29 @@
     grid.querySelectorAll('.hq-w').forEach(function(w){
       var id = w.getAttribute('data-w'), ok = allowed(id), off = layout.hidden.indexOf(id) >= 0;
       w.classList.toggle('is-off', off || !ok);
-      w.classList.toggle('is-small', (layout.size[id] || (W[id][3] === 's' ? 's' : 'w')) === 's');
+      var sz = sizeOf(id); w.classList.remove('is-small', 'sz-s', 'sz-m', 'sz-l'); w.classList.add('sz-' + sz);
       w.hidden = !ok;
       controls(w, id);
     });
   }
+  function sizeOf(id){ var ok = W[id][3], v = layout && layout.size[id]; if(v && ok.indexOf(v) >= 0) return v; return ok.indexOf('l') >= 0 ? 'l' : ok.charAt(ok.length - 1); }
+  var SZN = { s: 'Small', m: 'Medium', l: 'Large' };
   function controls(w, id){
     var c = $(':scope > .hq-w-ctl', w);
-    if(!editing){ if(c) c.remove(); w.removeAttribute('draggable'); return; }
+    if(!editing){ if(c) c.remove(); return; }
     if(!c){ c = document.createElement('div'); c.className = 'hq-w-ctl'; w.insertBefore(c, w.firstChild); }
-    var small = w.classList.contains('is-small'), canSize = W[id][3].length > 1;
-    c.innerHTML = '<span class="hq-w-name">' + esc(W[id][0]) + '</span>'
+    var cur = sizeOf(id), canSize = W[id][3].length > 1;
+    c.innerHTML = '<button type="button" class="hq-w-grip" aria-label="Drag to move ' + esc(W[id][0]) + '" title="Drag to move">\u2807</button><span class="hq-w-name">' + esc(W[id][0]) + '</span>'
       + '<button type="button" data-a="up" aria-label="Move ' + esc(W[id][0]) + ' up">↑</button>'
       + '<button type="button" data-a="down" aria-label="Move ' + esc(W[id][0]) + ' down">↓</button>'
-      + (canSize ? '<button type="button" data-a="size" aria-label="Make ' + esc(W[id][0]) + (small ? ' wide' : ' small') + '">' + (small ? 'Wide' : 'Small') + '</button>' : '')
+      + (canSize ? '<span class="hq-w-sizes" role="group" aria-label="Size">' + W[id][3].split('').map(function(z){ return '<button type="button" data-a="size-' + z + '" aria-pressed="' + (z === cur) + '" class="' + (z === cur ? 'on' : '') + '" title="' + SZN[z] + '">' + z.toUpperCase() + '</button>'; }).join('') + '</span>' : '')
       + '<button type="button" data-a="hide" class="is-remove" aria-label="Remove ' + esc(W[id][0]) + '">−</button>';
     c.onclick = function(e){ var b = e.target.closest('button'); if(!b) return; e.stopPropagation(); act(id, b.getAttribute('data-a')); };
-    w.setAttribute('draggable', 'true');
   }
   function visibleOrder(){ return layout.order.filter(function(id){ return allowed(id) && layout.hidden.indexOf(id) < 0 && $('.hq-w[data-w="' + id + '"]', grid); }); }
   function act(id, a){
     if(a === 'hide'){ layout.hidden.push(id); }
-    else if(a === 'size'){ var cur = layout.size[id] || (W[id][3] === 's' ? 's' : 'w'); layout.size[id] = cur === 's' ? 'w' : 's'; }
+    else if(a.indexOf('size-') === 0){ layout.size[id] = a.slice(5); }
     else if(a === 'up' || a === 'down'){
       var vis = visibleOrder(), i = vis.indexOf(id), j = a === 'up' ? i - 1 : i + 1; if(i < 0 || j < 0 || j >= vis.length) return;
       var other = vis[j], oi = layout.order.indexOf(other), ii = layout.order.indexOf(id);
@@ -103,17 +104,63 @@
     apply(); paintBar(); save();
     var w = $('.hq-w[data-w="' + id + '"]', grid); if(w && a !== 'hide') w.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
-  // Desktop: drag a widget onto another to put it there.
-  var dragId = null;
-  document.addEventListener('dragstart', function(e){ var w = e.target.closest && e.target.closest('.hq-dash.is-editing .hq-w'); if(!w) return; dragId = w.getAttribute('data-w'); w.classList.add('is-drag'); try{ e.dataTransfer.setData('text/plain', dragId); e.dataTransfer.effectAllowed = 'move'; }catch(x){} });
-  document.addEventListener('dragend', function(){ var w = grid && $('.is-drag', grid); if(w) w.classList.remove('is-drag'); dragId = null; });
-  document.addEventListener('dragover', function(e){ if(!dragId) return; var w = e.target.closest && e.target.closest('.hq-dash .hq-w'); if(w) e.preventDefault(); });
-  document.addEventListener('drop', function(e){
-    if(!dragId) return; var w = e.target.closest && e.target.closest('.hq-dash .hq-w'); if(!w) return; e.preventDefault();
-    var to = w.getAttribute('data-w'); if(to === dragId) return;
-    layout.order.splice(layout.order.indexOf(dragId), 1); layout.order.splice(layout.order.indexOf(to), 0, dragId);
+  // Drag to reorder (mouse: grab anywhere on the widget; touch/pen: grab the ⠿ handle). The widgets shift live as
+  // you move; the page scrolls when you get near the top or bottom edge.
+  var drag = null;
+  function onDown(e){
+    if(!editing || !grid) return;
+    var w = e.target.closest && e.target.closest('.hq-dash .hq-w'); if(!w) return;
+    var onHandle = !!e.target.closest('.hq-w-grip');
+    if(e.target.closest('.hq-w-ctl button') && !onHandle) return;
+    if(e.pointerType !== 'mouse' && !onHandle) return;
+    if(e.button !== undefined && e.button !== 0) return;
+    drag = { w: w, id: w.getAttribute('data-w'), x: e.clientX, y: e.clientY, on: false, pid: e.pointerId };
+    if(onHandle) e.preventDefault();
+  }
+  function startDrag(e){
+    drag.on = true; drag.w.classList.add('is-drag'); document.body.classList.add('hq-dragging');
+    var r = drag.w.getBoundingClientRect(); drag.dx = e.clientX - r.left; drag.dy = e.clientY - r.top;
+    var g = document.createElement('div'); g.className = 'hq-drag-ghost'; g.textContent = W[drag.id][0]; document.body.appendChild(g); drag.ghost = g;
+    try{ drag.w.setPointerCapture && drag.w.setPointerCapture(drag.pid); }catch(x){}
+  }
+  function onMove(e){
+    if(!drag) return;
+    if(!drag.on){ if(Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) return; startDrag(e); }
+    e.preventDefault();
+    drag.ghost.style.transform = 'translate(' + (e.clientX + 14) + 'px,' + (e.clientY + 14) + 'px)';
+    drag.lastY = e.clientY;
+    var el = document.elementFromPoint(e.clientX, e.clientY), t = el && el.closest && el.closest('.hq-dash .hq-w');
+    if(t && t !== drag.w && !t.classList.contains('is-off')){
+      var r = t.getBoundingClientRect(), after = (e.clientY > r.top + r.height / 2) || (r.height < 140 && e.clientX > r.left + r.width / 2 && Math.abs(e.clientY - (r.top + r.height / 2)) < r.height / 2);
+      var ref = after ? t.nextSibling : t;
+      if(ref !== drag.w && drag.w.nextSibling !== ref) grid.insertBefore(drag.w, ref);
+    }
+    autoScroll();
+  }
+  var scrollRaf = 0;
+  function autoScroll(){
+    cancelAnimationFrame(scrollRaf);
+    if(!drag || !drag.on) return;
+    var y = drag.lastY, h = window.innerHeight, edge = 80, v = y < edge ? -(edge - y) / 4 : y > h - edge ? (y - (h - edge)) / 4 : 0;
+    if(!v) return;
+    var sc = document.scrollingElement || document.documentElement, home = document.getElementById('home');
+    if(home && home.scrollHeight > home.clientHeight && getComputedStyle(home).overflowY !== 'visible') home.scrollTop += v; else sc.scrollTop += v;
+    scrollRaf = requestAnimationFrame(autoScroll);
+  }
+  function onUp(){
+    if(!drag) return;
+    var d = drag; drag = null; cancelAnimationFrame(scrollRaf);
+    if(!d.on) return;
+    d.w.classList.remove('is-drag'); document.body.classList.remove('hq-dragging'); if(d.ghost) d.ghost.remove();
+    // New order: what's on screen now, with hidden widgets kept where they were.
+    var shown = [].map.call(grid.querySelectorAll('.hq-w'), function(w){ return w.getAttribute('data-w'); });
+    layout.order = shown.concat(layout.order.filter(function(id){ return shown.indexOf(id) < 0; }));
     apply(); save();
-  });
+  }
+  document.addEventListener('pointerdown', onDown);
+  document.addEventListener('pointermove', onMove, { passive: false });
+  document.addEventListener('pointerup', onUp);
+  document.addEventListener('pointercancel', onUp);
   // Phones: long press on a widget starts editing.
   var lpT = 0, lpXY = null;
   document.addEventListener('pointerdown', function(e){
@@ -132,7 +179,8 @@
       + '<button type="button" class="btn-secondary" onclick="hhDashReset()">Reset</button>'
       + (role() === 'admin' ? '<button type="button" class="btn-secondary" onclick="hhDashSaveDefault()">Save as default for…</button>' : '')
       + '<button type="button" class="btn-primary" onclick="hhDashEdit(false)">Done</button></div>'
-      + '<p class="hq-dash-hint">Drag widgets to move them' + (window.matchMedia && matchMedia('(pointer: coarse)').matches ? ' or use ↑ ↓' : ' (or use ↑ ↓)') + '. Tap − to remove.</p>';
+      + '<div class="hq-dash-key" aria-label="Strip colours"><span><i style="background:linear-gradient(90deg,#0A4F86,#0074BA,#3B9BD6)"></i>Your work today</span><span><i style="background:linear-gradient(90deg,#F5B400,#FFD25A,#F59E0B)"></i>People &amp; recognition</span><span><i style="background:linear-gradient(90deg,#0FB9A0,#47D7BC,#5EEAD4)"></i>Team &amp; info</span><span><i style="background:linear-gradient(90deg,#F43F5E,#FB7185,#F97316)"></i>Needs attention</span>' + (role() !== 'field' ? '<span><i style="background:linear-gradient(90deg,#6D28D9,#8B5CF6,#A78BFA)"></i>Managers</span>' : '') + '</div>'
+      + '<p class="hq-dash-hint">' + (window.matchMedia && matchMedia('(pointer: coarse)').matches ? 'Hold \u2807 and drag to move a widget, or use \u2191 \u2193.' : 'Drag a widget to move it (or use \u2191 \u2193).') + ' Tap \u2212 to remove.</p>';
   }
   function setEditing(on){
     editing = !!on; if(!grid) return;

@@ -2106,3 +2106,80 @@ body.hq-dash-editing .hq-dash-bar { position: sticky; top: calc(var(--m-topbar-h
 #sync-bar:has(#sync-dot:not(.offline)) { justify-content: flex-end; }
 .ann-sync:not(.is-off) { display: none; }
 #asset-sync-status[data-state="error"], #truck-sync-status:has(.offline), #emp-profile-sync:has(.error) { color: var(--m-error); }
+/* Dashboard drag */
+.hq-w-ctl .hq-w-grip { cursor: grab; touch-action: none; font-size: 18px; letter-spacing: -2px; background: var(--m-primary-light); color: var(--m-primary-text); }
+.hq-dash.is-editing .hq-w { touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.hq-dash.is-editing .hq-w.is-drag { opacity: .55; animation: none; outline-style: solid; transform: scale(.98); }
+body.hq-dragging, body.hq-dragging * { cursor: grabbing !important; }
+.hq-drag-ghost { position: fixed; left: 0; top: 0; z-index: 3000; pointer-events: none; padding: 8px 14px; border-radius: 999px; background: var(--m-primary); color: #fff; font-size: 13px; font-weight: 700; box-shadow: 0 8px 20px rgba(0,0,0,.25); white-space: nowrap; }
+
+/* ===== Dashboard widgets: Small (1/3) · Medium (1/2) · Large (full), equal heights per row, gradient strip ===== */
+.hq-dash { grid-template-columns: repeat(6, minmax(0, 1fr)); align-items: stretch; }
+.hq-w, .hq-w.sz-l { grid-column: span 6; }
+.hq-w.sz-m { grid-column: span 3; }
+.hq-w.sz-s { grid-column: span 2; }
+@media (max-width: 1100px) { .hq-w.sz-s { grid-column: span 3; } }
+@media (max-width: 900px) { .hq-dash { grid-template-columns: minmax(0, 1fr); } .hq-w, .hq-w.sz-s, .hq-w.sz-m, .hq-w.sz-l { grid-column: 1 / -1; } }
+.hq-w { display: flex; flex-direction: column; container-type: inline-size; }
+.hq-w > :not(.hq-w-ctl) { flex: 1 1 auto; min-height: 100%; box-sizing: border-box; }
+/* The same strip on every card (the multi-card widgets get it on each card) */
+.hq-w > .fo-myday-card, .hq-w > .hq-shout-card, .hq-w > .hh-mo-card, .hq-w > .ops-weather-card, .hq-w > .hh-v23-panel, .hq-w > .ed-panel,
+#m-widgets > .m-card, .hq-w .ed-grid > .ed-card, .hq-w .hh75-action-card { position: relative; overflow: hidden; }
+.hq-w > .fo-myday-card::after, .hq-w > .hq-shout-card::after, .hq-w > .hh-mo-card::after, .hq-w > .ops-weather-card::after, .hq-w > .hh-v23-panel::after, .hq-w > .ed-panel::after,
+#m-widgets > .m-card::after, .hq-w .ed-grid > .ed-card::after, .hq-w .hh75-action-card::after {
+  content: ""; position: absolute; top: 0; left: 0; right: 0; height: 4px; pointer-events: none;
+  background: linear-gradient(90deg, #F5B400, var(--m-primary) 55%, var(--m-secondary)); }
+.hq-shout-card::before { display: none; }
+/* Cards fill their widget so neighbours line up */
+.hq-w > .fo-myday-card, .hq-w > .hq-shout-card, .hq-w > .hh-mo-card, .hq-w > .ops-weather-card, .hq-w > .hh-v23-panel, .hq-w > .ed-panel { height: 100%; }
+#m-widgets { align-items: stretch; }
+/* Size controls in edit mode */
+.hq-w-sizes { display: inline-flex; gap: 2px; padding: 2px; border-radius: 999px; background: var(--m-surface-2); }
+.hq-w-ctl .hq-w-sizes button { min-width: 30px; height: 30px; padding: 0 8px; font-size: 12px; background: transparent; }
+.hq-w-ctl .hq-w-sizes button.on { background: var(--m-primary); color: #fff; }
+/* Contents adapt to the widget's width */
+@container (max-width: 560px) {
+  .fo-myday-card { flex-direction: column; align-items: stretch; text-align: left; }
+  .fo-myday-card > * { width: 100%; }
+  .hq-shout-head { flex-direction: column; align-items: stretch; }
+  .hq-shout-new { width: 100%; justify-content: center; }
+  .hh75-action-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ed-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #m-widgets { grid-template-columns: minmax(0, 1fr); }
+}
+@container (min-width: 561px) and (max-width: 900px) {
+  .hh75-action-cards { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  #m-widgets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container (max-width: 360px) {
+  .hh75-action-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .fo-myday-card .fo-myday-btns { flex-direction: column; }
+}
+@container (max-width: 560px) { .fo-myday-card .fo-myday-btns { display: flex; gap: 10px; } .fo-myday-card .fo-big-btn { flex: 1; justify-content: center; } }
+.hq-dash { grid-auto-flow: row dense; }
+@container (max-width: 560px) { .fo-myday-card { justify-content: center; gap: 18px; } }
+.hq-w > .fo-myday-card, .hq-w > .ed-panel, .hq-w > .hh-v23-panel { display: flex; flex-direction: column; }
+.hq-w > .fo-myday-card { flex-direction: row; }
+@container (max-width: 560px) { .hq-w > .fo-myday-card { flex-direction: column; } }
+
+/* Strip colour = what the widget is about (key shown in Edit dashboard) */
+.hq-w { --strip: linear-gradient(90deg, #F5B400, var(--m-primary) 55%, var(--m-secondary)); }
+.hq-w[data-w="myday"], .hq-w[data-w="shortcuts"], .hq-w[data-w="mytools"] { --strip: linear-gradient(90deg, #0A4F86, var(--m-primary), #3B9BD6); }
+.hq-w[data-w="shoutouts"], .hq-w[data-w="herofeed"] { --strip: linear-gradient(90deg, #F5B400, #FFD25A, #F59E0B); }
+.hq-w[data-w="overview"], .hq-w[data-w="summary"], .hq-w[data-w="weather"] { --strip: linear-gradient(90deg, #0FB9A0, var(--m-secondary), #5EEAD4); }
+.hq-w[data-w="action"], .hq-w[data-w="maint"], .hq-w[data-w="certs"] { --strip: linear-gradient(90deg, #F43F5E, #FB7185, #F97316); }
+.hq-w[data-w="manager"] { --strip: linear-gradient(90deg, #6D28D9, #8B5CF6, #A78BFA); }
+.hq-w > .fo-myday-card::after, .hq-w > .hq-shout-card::after, .hq-w > .hh-mo-card::after, .hq-w > .ops-weather-card::after, .hq-w > .hh-v23-panel::after, .hq-w > .ed-panel::after,
+#m-widgets > .m-card::after, .hq-w .ed-grid > .ed-card::after, .hq-w .hh75-action-card::after { background: var(--strip); }
+.hq-dash.is-editing .hq-w { outline-color: color-mix(in srgb, var(--m-primary) 70%, transparent); }
+.hq-dash-key { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px 14px; width: 100%; margin-top: 6px; font-size: 12px; color: var(--m-text-2); }
+.hq-dash-key span { display: inline-flex; align-items: center; gap: 6px; }
+.hq-dash-key i { width: 22px; height: 6px; border-radius: 999px; }
+
+/* Welcome card HQ: automatic gentle sway (slow left-right turn) instead of following the cursor. The float stays on the svg. */
+.m-hq3d-tilt { transition: none; transform: rotateX(8deg) rotateY(-14deg); animation: m-hq-sway 7s ease-in-out infinite; pointer-events: none; }
+@keyframes m-hq-sway {
+  0%, 100% { transform: rotateX(8deg) rotateY(-16deg) rotateZ(-1.5deg); }
+  50% { transform: rotateX(4deg) rotateY(14deg) rotateZ(1.5deg); }
+}
+@media (prefers-reduced-motion: reduce) { .m-hq3d-tilt { animation: none; } }
