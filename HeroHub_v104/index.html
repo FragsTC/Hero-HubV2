@@ -5,7 +5,7 @@
 /* Signed in already? Keep the sign-in page hidden until the saved session is checked, so it doesn't flash on every reload. */
 (function(){try{if(localStorage.getItem('hero-hub-auth')){var d=document.documentElement;d.classList.add('hh-boot');setTimeout(function(){d.classList.remove('hh-boot');},6000);}}catch(e){}})();
 </script>
-  <!-- HERO HUB BUILD VERSION: 8.13.16-materialm -->
+  <!-- HERO HUB BUILD VERSION: 8.16.0-materialm -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>Hero HQ — Window Hero</title>
@@ -44,20 +44,22 @@
 <link rel="apple-touch-startup-image" href="/assets/splash-2048x2732.png" media="(device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2)">
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-<script src="js/config.js?v=8.13.16-materialm" ></script>
-<script src="js/hub-db.js?v=8.13.16-materialm" ></script>
-<script src="js/icons.js?v=8.13.16-materialm"></script>
+<script src="js/config.js?v=8.16.0-materialm" ></script>
+<script src="js/hub-db.js?v=8.16.0-materialm" ></script>
+<script src="js/icons.js?v=8.16.0-materialm"></script>
+<script src="js/notice.js?v=8.16.0-materialm"></script>
 <!-- Updated preload script version for theme consistency -->
-<script src="js/preload.js?v=8.13.16-materialm" defer></script>
+<script src="js/preload.js?v=8.16.0-materialm" defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="css/materialm.css?v=8.13.16-materialm">
-<link rel="stylesheet" href="css/page-leaderboard.css?v=8.13.16-materialm">
-<link rel="stylesheet" href="css/page-announcements.css?v=8.13.16-materialm">
-<link rel="stylesheet" href="css/page-timeoff.css?v=8.13.16-materialm">
-<link rel="stylesheet" href="css/page-truck.css?v=8.13.16-materialm">
-<link rel="stylesheet" href="css/page-quote.css?v=8.13.16-materialm">
+<link rel="stylesheet" href="css/materialm.css?v=8.16.0-materialm">
+<link rel="stylesheet" href="css/page-leaderboard.css?v=8.16.0-materialm">
+<link rel="stylesheet" href="css/page-announcements.css?v=8.16.0-materialm">
+<link rel="stylesheet" href="css/page-timeoff.css?v=8.16.0-materialm">
+<link rel="stylesheet" href="css/page-truck.css?v=8.16.0-materialm">
+<link rel="stylesheet" href="css/page-quote.css?v=8.16.0-materialm">
+<link rel="stylesheet" href="css/polish.css?v=8.16.0-materialm">
 </head>
 <body>
 <script>
@@ -244,7 +246,7 @@ document.addEventListener("DOMContentLoaded",function(){
     <section id="hh-manager-overview" class="hh-mo-card" aria-labelledby="hh-mo-title" style="display:none">
       <div class="hh-mo-head">
         <div>
-          <span class="hh-mo-kicker">Managers &amp; admins</span>
+
           <h3 id="hh-mo-title" class="hh-mo-title">Manager overview</h3>
           <p class="hh-mo-sub">Staffing, PTO, equipment and people at a glance.</p>
         </div>
@@ -574,7 +576,6 @@ document.addEventListener("DOMContentLoaded",function(){
   </div>
   <div class="tool-body" id="pricing-body">
     <div class="sb-inv">
-      <h5 class="sb-inv-title">New residential quote</h5>
       <p class="sb-inv-meta">Tap + on each service. The total updates as you go.</p>
       <div class="sb-inv-form sb-cols-4">
         <div class="field-row">
@@ -639,7 +640,7 @@ document.addEventListener("DOMContentLoaded",function(){
 <div id="heroclub" class="screen tool-screen">
   <div class="tool-topbar">
     <button class="back-btn" onclick="goHome()"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></button>
-    <span class="tool-topbar-name">Hero Club Sales Tool</span>
+    <span class="tool-topbar-name">Hero Club</span>
   </div>
   <div id="hc-inner">
   <!-- Profile banner + tabs, after the template's User Profile page (ProfileBanner.vue) -->
@@ -1399,7 +1400,6 @@ document.addEventListener("DOMContentLoaded",function(){
       <div class="form-section emp-profile-modal-card" id="emp-profile-editor" role="dialog" aria-modal="true" aria-labelledby="emp-profile-editor-title">
         <div class="emp-profile-modal-head">
           <div>
-            <div class="section-label">Profile Editor</div>
             <h3 id="emp-profile-editor-title">Employee Profile</h3>
           </div>
           <button class="emp-profile-modal-close" type="button" onclick="empProfileCloseEditor()" aria-label="Close profile editor">×</button>
@@ -1510,19 +1510,19 @@ document.addEventListener("DOMContentLoaded",function(){
 </div>
 
 <!-- Updated version identifier on app.js to ensure fresh load after theme background fixes -->
-<script src="js/vendor/qrcode.js?v=8.13.16-materialm" defer></script>
-<script src="js/asset-labels.js?v=8.13.16-materialm" defer></script>
-<script src="js/asset-scan.js?v=8.13.16-materialm" defer></script>
-<script src="js/shoutout.js?v=8.13.16-materialm" defer></script>
-<script src="js/app.js?v=8.13.16-materialm" defer></script>
-<script src="js/asset-simple.js?v=8.13.16-materialm" defer></script>
-<script src="js/content.js?v=8.13.16-materialm" defer></script>
-<script src="js/dashboard.js?v=8.13.16-materialm" defer></script>
-<script src="js/page-leaderboard.js?v=8.13.16-materialm" defer></script>
-<script src="js/page-announcements.js?v=8.13.16-materialm" defer></script>
-<script src="js/page-truck.js?v=8.13.16-materialm" defer></script>
-<script src="js/page-quote.js?v=8.13.16-materialm" defer></script>
-<script src="js/page-profiles.js?v=8.13.16-materialm" defer></script>
+<script src="js/vendor/qrcode.js?v=8.16.0-materialm" defer></script>
+<script src="js/asset-labels.js?v=8.16.0-materialm" defer></script>
+<script src="js/asset-scan.js?v=8.16.0-materialm" defer></script>
+<script src="js/shoutout.js?v=8.16.0-materialm" defer></script>
+<script src="js/app.js?v=8.16.0-materialm" defer></script>
+<script src="js/asset-simple.js?v=8.16.0-materialm" defer></script>
+<script src="js/content.js?v=8.16.0-materialm" defer></script>
+<script src="js/dashboard.js?v=8.16.0-materialm" defer></script>
+<script src="js/page-leaderboard.js?v=8.16.0-materialm" defer></script>
+<script src="js/page-announcements.js?v=8.16.0-materialm" defer></script>
+<script src="js/page-truck.js?v=8.16.0-materialm" defer></script>
+<script src="js/page-quote.js?v=8.16.0-materialm" defer></script>
+<script src="js/page-profiles.js?v=8.16.0-materialm" defer></script>
 
 
 <!-- ADMIN PANEL -->
@@ -1537,7 +1537,7 @@ document.addEventListener("DOMContentLoaded",function(){
     <div class="form-section" id="admin-dashboard-section">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px">
         <div>
-          <div class="section-label" style="margin-bottom:4px">Hero HQ</div>
+          <div class="section-label" style="margin-bottom:4px">Today at a glance</div>
           <div>Live snapshot of assets, announcements and time off.</div>
         </div>
         <button class="btn-secondary" onclick="hh51ResetDashCache();adminDashboardLoad()" style="padding:8px 12px;white-space:nowrap">Refresh</button>
@@ -1658,7 +1658,7 @@ document.addEventListener("DOMContentLoaded",function(){
     </div>
   </div>
 </div>
-<script src="js/auth.js?v=8.13.16-materialm" defer></script>
+<script src="js/auth.js?v=8.16.0-materialm" defer></script>
 
 <!-- ═══════════════════════════════════════════════════ -->
 <!-- TOOL: TIME OFF REQUESTS -->
@@ -1676,7 +1676,7 @@ document.addEventListener("DOMContentLoaded",function(){
   <div class="sync-bar" id="sync-bar">
     <div class="sync-dot loading" id="sync-dot"></div>
     <span id="sync-label">Connecting to database...</span>
-    <button class="timeoff-manager-shortcut" onclick="showManagerEntry()" type="button">Manager review</button>
+    <button class="btn-secondary timeoff-manager-shortcut" data-topbar-action onclick="showManagerEntry()" type="button">Review requests</button>
   </div>
   <div class="form-section sa-card hq-text-intro" data-hq-text="timeoff.policy"><p>Send your time-off request here. A manager reviews it, and you’ll get a notification when it’s approved or declined.</p></div>
 
@@ -1785,11 +1785,12 @@ document.addEventListener("DOMContentLoaded",function(){
 
 <div class="toast" id="toast"></div>
 
-<script type="module" src="js/timeoff.js?v=8.13.16-materialm"></script>
-<script src="js/fieldops.js?v=8.13.16-materialm" defer></script>
-<script src="js/ui.js?v=8.13.16-materialm" defer></script>
-<script src="js/layout.js?v=8.13.16-materialm" defer></script>
-<script src="js/notify.js?v=8.13.16-materialm" defer></script>
+<script type="module" src="js/timeoff.js?v=8.16.0-materialm"></script>
+<script src="js/fieldops.js?v=8.16.0-materialm" defer></script>
+<script src="js/ui.js?v=8.16.0-materialm" defer></script>
+<script src="js/layout.js?v=8.16.0-materialm" defer></script>
+<script src="js/notify.js?v=8.16.0-materialm" defer></script>
+<script src="js/polish.js?v=8.16.0-materialm" defer></script>
 
     </div>
   </div>
@@ -1952,8 +1953,8 @@ document.addEventListener("DOMContentLoaded",function(){
   </div>
   <div class="tool-body">
     <div class="ann-top">
-      <div class="ann-top-main"><h3>Company news</h3><span id="ann-sync-status" class="ann-sync">Connecting…</span></div>
-      <button type="button" id="ann-new-btn" class="btn-primary ann-new" hidden onclick="annOpenComposer()"><span data-sa-icon="plus" data-sa-icon-size="18"></span><span>New announcement</span></button>
+      <div class="ann-top-main"><span id="ann-sync-status" class="ann-sync">Connecting…</span></div>
+      <button type="button" id="ann-new-btn" class="btn-primary ann-new" data-topbar-action hidden onclick="annOpenComposer()"><span data-sa-icon="plus" data-sa-icon-size="18"></span><span>New announcement</span></button>
     </div>
     <div id="ann-notify-banner" class="ann-notify" hidden>
       <span data-sa-icon="bell" data-sa-icon-size="20"></span>
@@ -1997,14 +1998,14 @@ document.addEventListener("DOMContentLoaded",function(){
 
 
 <script>
-window.HERO_HUB_VERSION = '8.13.16-materialm';
+window.HERO_HUB_VERSION = '8.16.0-materialm';
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function(){
     var versionKey = 'heroHubActiveVersion';
     var currentVersion = window.HERO_HUB_VERSION;
     var previousVersion = localStorage.getItem(versionKey);
 
-    navigator.serviceWorker.register('/service-worker.js?v=8.13.16-materialm', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('/service-worker.js?v=8.16.0-materialm', { updateViaCache: 'none' })
       .then(function(reg){
         if (reg && typeof reg.update === 'function') { reg.update().catch(function(){}); }
         if (previousVersion && previousVersion !== currentVersion && navigator.serviceWorker.controller) {

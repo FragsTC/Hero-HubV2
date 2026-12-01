@@ -19,6 +19,7 @@
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
   function ic(n, s){ return typeof window.hhIcon === 'function' ? window.hhIcon(n, s || 18) : ''; }
   function isAdmin(){ var u = window.authUser || {}; return String(u.role || '').toLowerCase() === 'admin'; }
+  function editMode(){ try{ return localStorage.getItem('hq-wording-mode') === '1'; }catch(e){ return false; } }
   function els(key){ return document.querySelectorAll('[data-hq-text="' + key + '"]'); }
 
   function inline(t){ return esc(t).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>'); }
@@ -58,7 +59,8 @@
   function init(){
     document.querySelectorAll('[data-hq-text]').forEach(function(el){
       if(el.__hqDefault != null) return;
-      el.__hqDefault = el.innerHTML; el.__hqDefaultText = toText(el);
+      var c = el.cloneNode(true); c.querySelectorAll('.hq-intro-got, .hq-text-edit').forEach(function(x){ x.remove(); });
+      el.__hqDefault = c.innerHTML; el.__hqDefaultText = toText(c);
     });
   }
   function apply(){
@@ -70,7 +72,7 @@
         if(el.__hqShown !== html){ el.innerHTML = html; el.__hqShown = html; }
         el.classList.toggle('hq-text-custom', body != null);
         var btn = el.querySelector(':scope > .hq-text-edit');
-        if(isAdmin()){
+        if(isAdmin() && editMode()){
           if(!btn){ btn = document.createElement('button'); btn.type = 'button'; btn.className = 'hq-text-edit' + (isIn ? ' is-inline' : ''); btn.innerHTML = ic('pen-new', 14) + '<span>Edit</span>'; btn.setAttribute('aria-label', 'Edit this wording'); btn.onclick = function(e){ e.stopPropagation(); open(key); }; el.appendChild(btn); }
         }else if(btn) btn.remove();
       });
@@ -137,11 +139,12 @@
     if(!host){
       var anchor = document.getElementById('admin-dashboard-section'); if(!anchor || !isAdmin()) return;
       var sec = document.createElement('div'); sec.className = 'form-section hq-wording'; sec.id = 'hq-wording';
-      sec.innerHTML = '<div class="section-label">Wording</div><p class="sa-help">Change the instructions and rules people see. Each one shows the original until you edit it.</p><div id="hq-wording-list"></div>';
+      sec.innerHTML = '<div class="section-label">Wording</div><p class="sa-help">Change the instructions and rules people see. Each one shows the original until you edit it.</p><label class="hq-wording-mode"><span class="sb-switch-wrap"><input type="checkbox" id="hq-wording-toggle" onchange="hhWordingMode(this.checked)"> <span>Show Edit buttons on the pages too</span></span></label><div id="hq-wording-list"></div>';
       anchor.parentNode.insertBefore(sec, anchor.nextSibling);
       host = document.getElementById('hq-wording-list');
     }
     var sec2 = document.getElementById('hq-wording'); if(sec2) sec2.hidden = !isAdmin();
+    var tg = document.getElementById('hq-wording-toggle'); if(tg) tg.checked = editMode();
     host.innerHTML = Object.keys(LABELS).map(function(k){
       var l = LABELS[k], custom = overrides[k] != null;
       return '<div class="hq-wording-row"><div><strong>' + esc(l[1]) + '</strong><span>' + esc(l[0]) + (custom ? ' · <em>edited</em>' : ' · original') + '</span></div><button type="button" class="btn-secondary" onclick="hhEditWording(\'' + k + '\')">' + ic('pen-new', 16) + '<span>Edit</span></button></div>';
@@ -149,6 +152,7 @@
   }
 
   window.hhEditWording = open;
+  window.hhWordingMode = function(on){ try{ on ? localStorage.setItem('hq-wording-mode', '1') : localStorage.removeItem('hq-wording-mode'); }catch(e){} apply(); };
   window.hhWordingRender = render;
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
   var prior = window.hhAfterSignIn;

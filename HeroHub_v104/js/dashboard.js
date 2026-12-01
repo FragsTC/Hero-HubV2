@@ -20,10 +20,11 @@
     herofeed: ['Hero Feed', 'Company activity', '.hh-v23-secondary-grid > .hh-v23-panel:nth-of-type(2)', 'sml', 'all'],
     certs:    ['Certifications', 'Certifications expiring soon', '#hh-v23-cert-alerts', 'sml', 'admin']
   };
+  // Built-in starting layouts: the essentials only. Everything else is one tap away in "+ Add widget".
   var DEFAULTS = {
-    field:   { _v:2, order:['myday','shortcuts','shoutouts','overview','mytools','herofeed','weather','summary','action','maint'], hidden:['maint','summary'], size:{ myday:'m', shoutouts:'m', mytools:'m', herofeed:'m', action:'m', maint:'m' } },
-    manager: { _v:2, order:['myday','manager','shortcuts','shoutouts','overview','summary','action','maint','weather','mytools','herofeed'], hidden:[], size:{ myday:'m', shoutouts:'m', action:'m', maint:'m', weather:'m', mytools:'m', herofeed:'m' } },
-    admin:   { _v:2, order:['myday','manager','shortcuts','shoutouts','overview','summary','action','maint','weather','mytools','herofeed','certs'], hidden:[], size:{ myday:'m', shoutouts:'m', action:'m', maint:'m', weather:'m', mytools:'m', herofeed:'m' } }
+    field:   { _v:2, order:['myday','shoutouts','mytools','weather','shortcuts','overview','herofeed','summary','action','maint'], hidden:['overview','herofeed','summary','action','maint'], size:{ myday:'m', shoutouts:'m', mytools:'m', weather:'m' } },
+    manager: { _v:2, order:['myday','shoutouts','manager','overview','weather','mytools','shortcuts','summary','action','maint','herofeed'], hidden:['mytools','shortcuts','summary','action','maint','herofeed'], size:{ myday:'m', shoutouts:'m', weather:'l' } },
+    admin:   { _v:2, order:['myday','shoutouts','manager','overview','weather','mytools','shortcuts','summary','action','maint','herofeed','certs'], hidden:['mytools','shortcuts','summary','action','maint','herofeed','certs'], size:{ myday:'m', shoutouts:'m', weather:'l' } }
   };
   var grid = null, layout = null, editing = false, saveT = 0, roleDefaults = {};
   function $(s, r){ return (r || document).querySelector(s); }
