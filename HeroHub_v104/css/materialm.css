@@ -2183,3 +2183,27 @@ body.hq-dragging, body.hq-dragging * { cursor: grabbing !important; }
   50% { transform: rotateX(4deg) rotateY(14deg) rotateZ(1.5deg); }
 }
 @media (prefers-reduced-motion: reduce) { .m-hq3d-tilt { animation: none; } }
+
+/* Weather widget at Small / narrow Medium sizes: stacked header, 3 metrics per row, forecast as a list. */
+@container (max-width: 620px) {
+  .hh-wx-card { padding: 18px !important; }
+  .hh-wx-card .ow-main { flex-direction: column; align-items: flex-start; gap: 6px; }
+  .hh-wx-card .ow-status { text-align: left; align-items: flex-start; }
+  .hh-wx-card .ow-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .hh-wx-card .ow-metric { padding: 8px 6px; min-width: 0; text-align: center; }
+  .hh-wx-card .ow-metric b { display: block; font-size: 15px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hh-wx-card .ow-metric span { display: block; font-size: 11px; line-height: 1.25; }
+  .hh-wx-card .hh-v36-hourly { display: flex !important; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+  .hh-wx-card .hh-v36-hourly > div { flex: 1 0 56px; }
+  .hh-wx-forecast .hh-v36-daily { display: flex !important; flex-direction: column; gap: 6px; }
+  .hh-wx-forecast .hh-v38-day-card { display: flex !important; flex-direction: row !important; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; }
+  .hh-wx-forecast .hh-v38-day-main { display: flex !important; flex-direction: row !important; align-items: center; gap: 8px; min-width: 0; }
+  .hh-wx-forecast .hh-v38-day-main b { min-width: 44px; }
+  .hh-wx-forecast .hh-v38-day-main small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--m-text-2); }
+  .hh-wx-forecast .hh-v38-day-temps { display: flex !important; flex-direction: row !important; gap: 8px; white-space: nowrap; font-size: 13px; }
+  .hh-wx-card .ow-source { display: none; }
+}
+@container (max-width: 380px) {
+  .hh-wx-card .ow-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hh-wx-forecast .hh-v38-day-main small { display: none; }
+}
