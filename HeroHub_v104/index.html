@@ -5,7 +5,7 @@
 /* Signed in already? Keep the sign-in page hidden until the saved session is checked, so it doesn't flash on every reload. */
 (function(){try{if(localStorage.getItem('hero-hub-auth')){var d=document.documentElement;d.classList.add('hh-boot');setTimeout(function(){d.classList.remove('hh-boot');},6000);}}catch(e){}})();
 </script>
-  <!-- HERO HUB BUILD VERSION: 8.9.2-materialm -->
+  <!-- HERO HUB BUILD VERSION: 8.11.0-materialm -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>Hero HQ — Window Hero</title>
@@ -44,15 +44,15 @@
 <link rel="apple-touch-startup-image" href="/assets/splash-2048x2732.png" media="(device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2)">
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-<script src="js/config.js?v=8.9.2-materialm" ></script>
-<script src="js/hub-db.js?v=8.9.2-materialm" ></script>
-<script src="js/icons.js?v=8.9.2-materialm"></script>
+<script src="js/config.js?v=8.11.0-materialm" ></script>
+<script src="js/hub-db.js?v=8.11.0-materialm" ></script>
+<script src="js/icons.js?v=8.11.0-materialm"></script>
 <!-- Updated preload script version for theme consistency -->
-<script src="js/preload.js?v=8.9.2-materialm" defer></script>
+<script src="js/preload.js?v=8.11.0-materialm" defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="css/materialm.css?v=8.9.2-materialm">
+<link rel="stylesheet" href="css/materialm.css?v=8.11.0-materialm">
 </head>
 <body>
 <script>
@@ -191,9 +191,9 @@ document.addEventListener("DOMContentLoaded",function(){
     <div class="hh-v18-quick-actions hh75-action-cards" aria-label="Dashboard quick actions">
       <button class="hh75-action-card" onclick="hubSwitchTab('chat');setTimeout(function(){goTo('teamchat')},120)"><em aria-hidden="true">💬</em><span>Chat</span><b>Team Chat</b><small>Open team messages</small></button>
       <button class="hh75-action-card" onclick="hubSwitchTab('operations');setTimeout(function(){goTo('timeoff')},120)"><em aria-hidden="true">📅</em><span>PTO</span><b>Time Off</b><small>Request or review PTO</small></button>
-      <button class="hh75-action-card" onclick="hubSwitchTab('operations');setTimeout(function(){goTo('assets')},120)"><em aria-hidden="true">🧰</em><span>Assets</span><b>Assets</b><small>View assigned tools</small></button>
+      <button class="hh75-action-card" onclick="hubSwitchTab('operations');setTimeout(function(){goTo('assets')},120)"><em aria-hidden="true">🧰</em><span>Tools</span><b>Assets</b><small>View assigned tools</small></button>
       <button class="hh75-action-card" onclick="hubSwitchTab('tools');setTimeout(function(){goTo('pwlog')},120)"><em aria-hidden="true">⏱</em><span>Hours</span><b>PW Log</b><small>Log pressure washing</small></button>
-      <button class="hh75-action-card" onclick="hubSwitchTab('tools');setTimeout(function(){goTo('pricing')},120)"><em aria-hidden="true">🧮</em><span>Calc</span><b>Pricing</b><small>Estimate service work</small></button>
+      <button class="hh75-action-card" onclick="hubSwitchTab('tools');setTimeout(function(){goTo('pricing')},120)"><em aria-hidden="true">🧮</em><span>Quote</span><b>Pricing</b><small>Estimate service work</small></button>
     </div>
 
 
@@ -329,8 +329,9 @@ document.addEventListener("DOMContentLoaded",function(){
       <section class="hh-v23-panel">
         <div class="hh-v23-panel-head">
           <div><span>Hero Feed</span><strong>Company Activity</strong></div>
-          <button onclick="hubSwitchTab('tools');setTimeout(function(){goTo('heroclub')},120)">Hero Club</button>
+          <div class="hq-feed-actions"><button type="button" class="hq-feed-shout" onclick="hhShoutOpen()"><span class="m-ui-icon" data-icon="star" data-size="16"></span><span>Send a shout out</span></button><button onclick="hubSwitchTab('tools');setTimeout(function(){goTo('heroclub')},120)">Hero Club</button></div>
         </div>
+        <div id="hh-hero-shouts" class="hh-v23-feed-list hq-hero-shouts"></div>
         <div id="hh-v23-hero-feed" class="hh-v23-feed-list">No recent activity yet</div>
       </section>
     </div>
@@ -358,7 +359,7 @@ document.addEventListener("DOMContentLoaded",function(){
 <div id="touchup" class="screen tool-screen">
   <div class="tool-topbar">
     <button class="back-btn" onclick="goHome()"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></button>
-    <span class="tool-topbar-name">Touch-Up Cost Calculator</span>
+    <span class="tool-topbar-name">Touch-Up Quote</span>
   </div>
   <div class="tool-body">
     <div class="sb-inv">
@@ -446,7 +447,7 @@ document.addEventListener("DOMContentLoaded",function(){
 <div id="pwlog" class="screen tool-screen">
   <div class="tool-topbar">
     <button class="back-btn" onclick="goHome()"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></button>
-    <span class="tool-topbar-name">Pressure Washing Hours Log</span>
+    <span class="tool-topbar-name">Pressure Washer Hours</span>
   </div>
   <div class="tool-body">
     <!-- The template's Invoice list: summary items, search + action, then the table -->
@@ -556,7 +557,7 @@ document.addEventListener("DOMContentLoaded",function(){
 <div id="pricing" class="screen tool-screen">
   <div class="tool-topbar">
     <button class="back-btn" onclick="goHome()"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></button>
-    <span class="tool-topbar-name">Pricing Calculator</span>
+    <span class="tool-topbar-name">Residential Quote</span>
   </div>
   <div class="tool-body" id="pricing-body">
     <div class="sb-inv">
@@ -844,23 +845,24 @@ document.addEventListener("DOMContentLoaded",function(){
 <div id="assets" class="screen tool-screen">
   <div class="tool-topbar">
     <button class="back-btn" onclick="goHome()"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></button>
-    <span class="tool-topbar-name">Asset Tracker</span>
+    <span class="tool-topbar-name">Tools &amp; Equipment</span>
     <button type="button" class="btn-primary hq-scan-top" onclick="HHScan.open('sheet')"><span data-sa-icon="qr-code" data-sa-icon-size="18"></span><span>Scan tool</span></button>
   </div>
   <div class="tool-body">
     <div class="asset-sync-bar" id="asset-sync-status"><span class="hub-status-dot"></span><span>Live asset sync ready</span></div>
 
     <div class="toggle-row asset-tabs" id="asset-tabs">
-      <button class="toggle-btn on" onclick="assetTab('check-out')">Check Out</button>
-      <button class="toggle-btn" onclick="assetTab('check-in')">Check In</button>
-      <button class="toggle-btn" onclick="assetTab('add')">Add Asset</button>
-      <button class="toggle-btn" onclick="assetTab('my-tools')">My Tools</button>
-      <button class="toggle-btn" onclick="assetTab('inventory')">Inventory</button>
-      <button class="toggle-btn" onclick="assetTab('log')">Log</button>
-      <button class="toggle-btn" onclick="assetTab('rules')">Rules</button>
-      <button class="toggle-btn" onclick="assetTab('maintenance')">Maintenance</button>
-      <button class="toggle-btn" onclick="assetTab('consumables')">Consumables</button>
+      <button class="toggle-btn on" data-at="move" onclick="assetTab('move')">Check Out / In</button>
+      <button class="toggle-btn" data-at="my-tools" onclick="assetTab('my-tools')">My Tools</button>
+      <button class="toggle-btn hq-mgr-tab" data-at="inventory" onclick="assetTab('inventory')">Inventory</button>
+      <button class="toggle-btn hq-mgr-tab" data-at="supplies" onclick="assetTab('supplies')">Supplies</button>
     </div>
+    <div class="hq-move-switch" id="asset-move-switch" role="tablist" aria-label="Check out or check in">
+      <button type="button" role="tab" data-mode="out" class="is-on" aria-selected="true" onclick="assetMoveMode('out')">Check out</button>
+      <button type="button" role="tab" data-mode="in" aria-selected="false" onclick="assetMoveMode('in')">Check in</button>
+      <button type="button" class="hq-move-rules" onclick="assetTab('rules')">Tool rules</button>
+    </div>
+    <div class="hq-asset-subnav" id="asset-subnav" hidden><button type="button" class="hq-subnav-back" onclick="assetTab(window.assetSubParent||'inventory')"><span data-sa-icon="chevron-left" data-sa-icon-size="18"></span><span id="asset-subnav-back">Inventory</span></button><strong id="asset-subnav-title"></strong></div>
 
     <!-- CHECK OUT: the template's Add-Product layout (main cards on the left, status cards on the right) -->
     <div id="asset-checkout" class="sa-addlayout">
@@ -1086,12 +1088,17 @@ document.addEventListener("DOMContentLoaded",function(){
             <option value="Checked Out">Checked Out</option>
             <option value="Needs Repair">Needs Repair</option>
             <option value="Retired">Retired</option>
+            <option value="__service">Needs service</option>
           </select>
           <select class="field-input" id="asset-category-filter" aria-label="Category" onchange="assetRenderInventory()">
             <option value="">All categories</option>
           </select>
-          <button class="btn-secondary hq-print-labels" onclick="HHLabels.openBatch()"><span data-sa-icon="qr-code" data-sa-icon-size="18"></span><span>Print labels</span></button>
-          <button class="btn-primary" onclick="assetTab('add')">Add Asset</button>
+          <div class="hq-inv-actions">
+            <button class="btn-secondary hq-print-labels" onclick="assetTab('maintenance')"><span data-sa-icon="settings" data-sa-icon-size="18"></span><span>Maintenance</span></button>
+            <button class="btn-secondary hq-print-labels" onclick="assetTab('log')"><span data-sa-icon="history" data-sa-icon-size="18"></span><span>Full log</span></button>
+            <button class="btn-secondary hq-print-labels" onclick="HHLabels.openBatch()"><span data-sa-icon="qr-code" data-sa-icon-size="18"></span><span>Print labels</span></button>
+            <button class="btn-primary hq-print-labels" onclick="assetTab('add')"><span data-sa-icon="plus" data-sa-icon-size="18"></span><span>Add tool</span></button>
+          </div>
         </div>
         <div id="asset-assignment-panel" class="asset-assignment-panel" style="display:none">
           <div class="asset-assignment-head">
@@ -1181,15 +1188,15 @@ document.addEventListener("DOMContentLoaded",function(){
     <!-- CONSUMABLES -->
     <div id="asset-consumables" style="display:none">
       <div class="form-section asset-rule-callout">
-        <strong>Consumables rule:</strong> Track operational supplies only. This gives managers reorder visibility without replacing ServiceMinder or accounting tools.
+        Track the supplies you go through (soap, SH, gloves, hoses). Tap <strong>+</strong> or <strong>−</strong> as you use or restock them. Managers get a notification when something hits its reorder level.
       </div>
       <div class="form-section">
-        <div class="section-label">Inventory Levels</div>
+        <div class="section-label">Supply levels</div>
         <div id="asset-consumables-summary"></div>
         <div id="asset-consumables-list"></div>
       </div>
       <div class="form-section">
-        <div class="section-label">Update Consumable</div>
+        <div class="section-label">Add or update a supply</div>
         <div class="row2">
           <div class="field-row"><label class="field-label">Item</label><input class="field-input" id="a-cons-name" type="text" placeholder="SH, soap, PPE gloves, hose"></div>
           <div class="field-row"><label class="field-label">Unit</label><input class="field-input" id="a-cons-unit" type="text" placeholder="gal, cases, each, ft"></div>
@@ -1199,7 +1206,7 @@ document.addEventListener("DOMContentLoaded",function(){
           <div class="field-row"><label class="field-label">Reorder Threshold</label><input class="field-input" id="a-cons-threshold" type="number" min="0" step="0.1" placeholder="0"></div>
         </div>
         <div class="field-row"><label class="field-label">Notes</label><input class="field-input" id="a-cons-notes" type="text" placeholder="Location, vendor, manager note..."></div>
-        <button class="btn-primary" onclick="assetSaveConsumable()">Save Consumable Level</button>
+        <button class="btn-primary" onclick="assetSaveConsumable()">Save supply</button>
       </div>
     </div>
   </div>
@@ -1211,7 +1218,7 @@ document.addEventListener("DOMContentLoaded",function(){
 <div id="commercial" class="screen tool-screen">
   <div class="tool-topbar">
     <button class="back-btn" onclick="goHome()"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></button>
-    <span class="tool-topbar-name">Commercial Quote Builder</span>
+    <span class="tool-topbar-name">Commercial Quote</span>
   </div>
   <div class="tool-body">
     <div class="sb-inv">
@@ -1346,7 +1353,7 @@ document.addEventListener("DOMContentLoaded",function(){
   <div style="padding:28px 22px;width:100%;max-width:380px">
     <div style="text-align:center;margin-bottom:22px">
       <div style="width:48px;height:48px;display:flex;align-items:center;justify-content:center;margin:0 auto 10px"></div>
-      <div>Team Chat</div>
+      <div>Chat</div>
       <div style="margin-top:3px">Who are you?</div>
     </div>
     <div id="tc-name-chips" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px"></div>
@@ -1385,7 +1392,7 @@ document.addEventListener("DOMContentLoaded",function(){
 
     <div class="form-section">
       <div class="section-label">Connected Databases</div>
-      <div class="result-row"><span class="result-row-label">PW Hours Log</span><span id="st-pw-status" class="pill pill-amber">Not checked</span></div>
+      <div class="result-row"><span class="result-row-label">Pressure Washer Hours</span><span id="st-pw-status" class="pill pill-amber">Not checked</span></div>
       <div class="result-row"><span class="result-row-label">Asset Events</span><span id="st-asset-status" class="pill pill-amber">Not tested</span></div>
     </div>
 
@@ -1399,7 +1406,7 @@ document.addEventListener("DOMContentLoaded",function(){
 <div id="profiles" class="screen tool-screen">
   <div class="tool-topbar">
     <button class="back-btn" onclick="goHome()"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></button>
-    <span class="tool-topbar-name">Employee Profiles</span>
+    <span class="tool-topbar-name">Team Directory</span>
   </div>
     <div class="emp-profile-modal" id="emp-profile-editor-modal" style="display:none" onclick="if(event.target===this)empProfileCloseEditor()">
       <div class="form-section emp-profile-modal-card emp-admin-only" id="emp-profile-editor" role="dialog" aria-modal="true" aria-labelledby="emp-profile-editor-title">
@@ -1461,10 +1468,12 @@ document.addEventListener("DOMContentLoaded",function(){
 </div>
 
 <!-- Updated version identifier on app.js to ensure fresh load after theme background fixes -->
-<script src="js/vendor/qrcode.js?v=8.9.2-materialm" defer></script>
-<script src="js/asset-labels.js?v=8.9.2-materialm" defer></script>
-<script src="js/asset-scan.js?v=8.9.2-materialm" defer></script>
-<script src="js/app.js?v=8.9.2-materialm" defer></script>
+<script src="js/vendor/qrcode.js?v=8.11.0-materialm" defer></script>
+<script src="js/asset-labels.js?v=8.11.0-materialm" defer></script>
+<script src="js/asset-scan.js?v=8.11.0-materialm" defer></script>
+<script src="js/shoutout.js?v=8.11.0-materialm" defer></script>
+<script src="js/app.js?v=8.11.0-materialm" defer></script>
+<script src="js/asset-simple.js?v=8.11.0-materialm" defer></script>
 
 
 <!-- ADMIN PANEL -->
@@ -1574,7 +1583,7 @@ document.addEventListener("DOMContentLoaded",function(){
     </div>
   </div>
 </div>
-<script src="js/auth.js?v=8.9.2-materialm" defer></script>
+<script src="js/auth.js?v=8.11.0-materialm" defer></script>
 
 <!-- ═══════════════════════════════════════════════════ -->
 <!-- TOOL: TIME OFF REQUESTS -->
@@ -1700,11 +1709,11 @@ document.addEventListener("DOMContentLoaded",function(){
 
 <div class="toast" id="toast"></div>
 
-<script type="module" src="js/timeoff.js?v=8.9.2-materialm"></script>
-<script src="js/fieldops.js?v=8.9.2-materialm" defer></script>
-<script src="js/ui.js?v=8.9.2-materialm" defer></script>
-<script src="js/layout.js?v=8.9.2-materialm" defer></script>
-<script src="js/notify.js?v=8.9.2-materialm" defer></script>
+<script type="module" src="js/timeoff.js?v=8.11.0-materialm"></script>
+<script src="js/fieldops.js?v=8.11.0-materialm" defer></script>
+<script src="js/ui.js?v=8.11.0-materialm" defer></script>
+<script src="js/layout.js?v=8.11.0-materialm" defer></script>
+<script src="js/notify.js?v=8.11.0-materialm" defer></script>
 
     </div>
   </div>
@@ -1718,7 +1727,7 @@ document.addEventListener("DOMContentLoaded",function(){
 <div id="truckinspect" class="screen tool-screen">
   <div class="tool-topbar">
     <button class="back-btn" onclick="goHome()"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></button>
-    <span class="tool-topbar-name">Truck Inspection</span>
+    <span class="tool-topbar-name">Truck Inspections</span>
   </div>
   <div class="tool-body">
     <div class="asset-sync-bar" id="truck-sync-status"><span class="hub-status-dot"></span><span>Inspection log ready</span></div>
@@ -1789,7 +1798,7 @@ document.addEventListener("DOMContentLoaded",function(){
 <div id="myday" class="screen tool-screen">
   <div class="tool-topbar">
     <button class="back-btn" onclick="goHome()"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></button>
-    <span class="tool-topbar-name">My Day</span>
+    <span class="tool-topbar-name">Start / End Day</span>
   </div>
   <div class="tool-body">
     <div id="fo-myday-root" class="fo-myday-root"><div class="m-empty">Loading…</div></div>
@@ -1919,14 +1928,14 @@ document.addEventListener("DOMContentLoaded",function(){
 
 
 <script>
-window.HERO_HUB_VERSION = '8.9.2-materialm';
+window.HERO_HUB_VERSION = '8.11.0-materialm';
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function(){
     var versionKey = 'heroHubActiveVersion';
     var currentVersion = window.HERO_HUB_VERSION;
     var previousVersion = localStorage.getItem(versionKey);
 
-    navigator.serviceWorker.register('/service-worker.js?v=8.9.2-materialm', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('/service-worker.js?v=8.11.0-materialm', { updateViaCache: 'none' })
       .then(function(reg){
         if (reg && typeof reg.update === 'function') { reg.update().catch(function(){}); }
         if (previousVersion && previousVersion !== currentVersion && navigator.serviceWorker.controller) {

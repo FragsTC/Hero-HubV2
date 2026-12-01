@@ -795,7 +795,7 @@ function assetBuildInventory(){
   var inv={};
   entries.forEach(function(e){
     var tag=(e.tag||'').toUpperCase();
-    if(!tag||superseded[tag])return;
+    if(!tag||superseded[tag]||e.type==='Consumable')return;
     if(!inv[tag])inv[tag]={tag:tag,asset:'',category:'Other',status:'Unknown',employee:'',condition:'',notes:'',files:[],history:[],lastTs:0,lastDate:'',lastService:'',nextService:'',serviceInterval:'',hours:''};
     var item=inv[tag];
     item.history.push(e);
@@ -1069,7 +1069,8 @@ function assetRenderInventory(){
   var needle=assetNormalize((document.getElementById('asset-search')||{}).value);
   var status=(document.getElementById('asset-status-filter')||{}).value||'';
   var cat=(document.getElementById('asset-category-filter')||{}).value||'';
-  inv=inv.filter(function(i){return (!status||i.status===status)&&(!cat||i.category===cat)&&assetPassesSearch(i,needle);});
+  var due=status==='__service'?assetMaintenanceDueItems().reduce(function(m,x){m[x.tag]=1;return m;},{}):null;
+  inv=inv.filter(function(i){return (!status||(due?!!due[i.tag]:i.status===status))&&(!cat||i.category===cat)&&assetPassesSearch(i,needle);});
   saRenderInventorySummary();
   saPopulateTags();
   saUpdateDots();
@@ -1083,7 +1084,7 @@ function assetRenderMyTools(){
   if(input&&!input.value)input.value=assetCurrentUserName();
   var name=assetNormalize(input?input.value:assetCurrentUserName());
   var inv=Object.values(assetBuildInventory()).filter(function(i){return i.status==='Checked Out'&&(!name||assetNormalize(i.employee).indexOf(name)>=0||name.indexOf(assetNormalize(i.employee))>=0);});
-  el.innerHTML=inv.length?saAssetRows(inv):'<div class="m-empty"><strong>No tools checked out</strong><span>Nothing is currently checked out for this name.</span></div>';
+  el.innerHTML=inv.length?saAssetRows(inv,{ret:true}):'<div class="m-empty"><strong>No tools checked out</strong><span>Nothing is currently checked out for this name.</span></div>';
 }
 
 function assetRenderLog(){
@@ -1175,7 +1176,7 @@ async function assetSaveConsumable(){
   var entry={id:entryId,type:'Consumable',status:Number(qty)<=Number(threshold)?'Needs Reorder':'Available',tag:'CONSUMABLE',asset:item,item:item,unit:unit,qty:Number(qty),threshold:Number(threshold),notes:notes,date:assetToday(),ts:Date.now(),createdBy:assetCurrentUserName()};
   await assetSaveEntry(entry);
   ['a-cons-name','a-cons-unit','a-cons-qty','a-cons-threshold','a-cons-notes'].forEach(function(id){var el=document.getElementById(id);if(el)el.value='';});
-  pwShowToast('✓ Consumable level saved','green');
+  pwShowToast('✓ Supply saved','green');
   assetRenderAll();
 }
 
@@ -1199,8 +1200,8 @@ function saTone(status){
 }
 function saChip(text,tone){return '<span class="sa-chip is-'+tone+'">'+assetHtml(text)+'</span>';}
 function saShortDate(d){return d?new Date(d+'T12:00:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}):'—';}
-function saAssetRows(items){
-  var mgr=assetCanManageAssignments();
+function saAssetRows(items,opts){
+  var mgr=assetCanManageAssignments(), ret=!!(opts&&opts.ret);
   return '<div class="m-table-wrap"><table class="m-table sa-table"><thead><tr><th>Asset</th><th>Assigned to</th><th>Updated</th><th>Condition</th><th>Status</th><th class="m-actions-col">Actions</th></tr></thead><tbody>'+items.map(function(item){
     var ic=saCatIcon(item.category), tag=assetHtml(item.tag);
     var hist=item.history.slice(-6).reverse().map(function(h){
@@ -1211,7 +1212,7 @@ function saAssetRows(items){
       +'<td class="sa-nowrap">'+assetHtml(saShortDate(item.lastDate))+'</td>'
       +'<td>'+assetHtml(item.condition||'—')+'</td>'
       +'<td>'+saChip(item.status||'Unknown',saTone(item.status))+'</td>'
-      +'<td class="m-actions-col"><button type="button" class="m-icon-btn sa-menu-btn" aria-label="Actions for '+tag+'" aria-haspopup="menu" onclick="saOpenRowMenu(event,&quot;'+tag+'&quot;,'+(mgr?1:0)+')">'+saIcon('menu-dots',20)+'</button></td></tr>'
+      +'<td class="m-actions-col">'+(ret&&item.status==='Checked Out'?'<button type="button" class="btn-secondary hq-return-btn" onclick="assetQuickReturn(&quot;'+tag+'&quot;)">Return</button>':'')+'<button type="button" class="m-icon-btn sa-menu-btn" aria-label="Actions for '+tag+'" aria-haspopup="menu" onclick="saOpenRowMenu(event,&quot;'+tag+'&quot;,'+(mgr?1:0)+')">'+saIcon('menu-dots',20)+'</button></td></tr>'
       +'<tr class="sa-detail" data-detail-for="'+tag+'" hidden><td colspan="6"><div class="sa-detail-grid"><div>'
         +(item.notes?'<p class="m-muted">'+assetHtml(item.notes)+'</p>':'')+assetMaintenanceHtml(item)+assetFileLinks(item.files)+'</div>'
         +'<div><div class="sa-detail-title">Assignment / audit history</div><ul class="sa-history">'+hist+'</ul></div></div></td></tr>';
@@ -1224,7 +1225,7 @@ function saOpenRowMenu(ev,tag,mgr){
   if(!m){m=document.createElement('div');m.id='sa-row-menu';m.className='sa-menu';m.setAttribute('role','menu');document.body.appendChild(m);
     document.addEventListener('click',saCloseRowMenu);window.addEventListener('scroll',saCloseRowMenu,true);window.addEventListener('resize',saCloseRowMenu);}
   var t=assetHtml(tag), items=[];
-  if(mgr){items.push(['pen-new','Edit asset','assetOpenEditPanel(&quot;'+t+'&quot;)']);items.push(['user-plus','Assign to employee','assetOpenAssignPanel(&quot;'+t+'&quot;)']);}
+  if(mgr){items.push(['pen-new','Edit asset','assetOpenEditPanel(&quot;'+t+'&quot;)']);items.push(['user-plus','Assign to employee','assetOpenAssignPanel(&quot;'+t+'&quot;)']);items.push(['settings','Log maintenance','assetLogMaintenanceFor(&quot;'+t+'&quot;)']);}
   items.push(['history','History and files','saToggleDetail(&quot;'+t+'&quot;)']);
   items.push(['qr-code','QR code','assetShowQr(&quot;'+t+'&quot;)']);
   m.innerHTML=items.map(function(i){return '<button type="button" role="menuitem" onclick="saCloseRowMenu();'+i[2]+'">'+saIcon(i[0],18)+'<span>'+i[1]+'</span></button>';}).join('');
@@ -2495,7 +2496,7 @@ function hh23RenderDashboardOps(ctx){
   var hero=[];
   try{var ms=hh572MilestoneSummary(); if(ms.count>0)hero.push(hh23DashItem('Milestones this week',ms.meta,'good'));}catch(e){}
   try{(window.annItems||[]).slice(0,2).forEach(function(a){hero.push(hh23DashItem(a.priority==='urgent'?'Urgent announcement':'Announcement',a.title||'Company update',a.priority==='urgent'?'danger':''));});}catch(e){}
-  try{assetEntriesNewest().filter(function(e){return e.type==='Recognition'||e.type==='Hero Shout Out';}).slice(0,2).forEach(function(e){hero.push(hh23DashItem('Hero recognition',(e.employee||e.createdBy||'Team')+' · '+(e.notes||e.status||'Great work'),'good'));});}catch(e){}
+  // Shout outs show in their own list above this feed (hh-hero-shouts, shoutout.js).
   var hf=document.getElementById('hh-v23-hero-feed');if(hf)hf.innerHTML=hero.length?hero.join(''):hh23DashItem('No recent activity','Announcements, recognition, and milestones will appear here','');
   var certs=hh23DashProfileCerts();
   var certCount=certs.filter(function(c){return c.days<=60;}).length;
@@ -3427,7 +3428,7 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(faceIdKillPer
     if(!rows.length){grid.innerHTML='<div class="m-empty"><strong>No employee profiles yet</strong><span>'+(isAdmin()?'Choose Add Profile to create the first one.':'Profiles your manager adds will show here.')+'</span></div>';return;}
     var roleTone=function(r){r=String(r||'').toLowerCase();return /manager|admin|owner/.test(r)?'pill-violet':/sales/.test(r)?'pill-amber':/field|tech/.test(r)?'pill-green':'';};
     var admin=isAdmin(), ic=function(n){return window.hhIcon?window.hhIcon(n,18):'';};
-    grid.innerHTML='<table class="m-table"><thead><tr><th>Employee</th><th>Phone</th><th>Hire date</th><th>Location</th><th>Role</th>'+(admin?'<th class="m-actions-col">Actions</th>':'')+'</tr></thead><tbody>'+rows.map(function(x){
+    grid.innerHTML='<table class="m-table"><thead><tr><th>Employee</th><th>Phone</th><th>Hire date</th><th>Location</th><th>Role</th><th class="m-actions-col">'+(admin?'Actions':'<span class="m-sr">Shout out</span>')+'</th></tr></thead><tbody>'+rows.map(function(x){
       var extra=[];
       if(x.emergencyName||x.emergencyPhone)extra.push('<div><strong>Emergency:</strong> '+esc([x.emergencyName,x.emergencyPhone].filter(Boolean).join(' · '))+'</div>');
       if(x.birthday)extra.push('<div><strong>Birthday:</strong> '+esc(x.birthday)+'</div>');
@@ -3436,8 +3437,8 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(faceIdKillPer
         +'<td><div class="m-user-cell"><span class="m-avatar">'+esc(initials(x.name))+'</span><div><strong>'+esc(x.name||'Unnamed')+'</strong><span>'+esc(x.email||'No email')+'</span></div></div></td>'
         +'<td>'+esc(x.phone||'—')+'</td><td>'+esc(x.hireDate||'—')+'</td><td>'+esc(x.location||'—')+'</td>'
         +'<td><span class="pill '+roleTone(x.role)+'">'+esc(x.role||'Team member')+'</span></td>'
-        +(admin?'<td class="m-actions-col"><button class="m-icon-btn" aria-label="Edit '+esc(x.name)+'" onclick="event.stopPropagation();empProfileEdit(\''+esc(x.id)+'\')">'+ic('edit')+'</button><button class="m-icon-btn is-danger" aria-label="Delete '+esc(x.name)+'" onclick="event.stopPropagation();empProfileDelete(\''+esc(x.id)+'\')">'+ic('trash')+'</button></td>':'')
-        +'</tr><tr class="emp-detail"><td colspan="'+(admin?6:5)+'"><div class="emp-info">'+extra.join('')+'</div></td></tr>';
+        +'<td class="m-actions-col"><button class="m-icon-btn hq-shout-btn" aria-label="Send '+esc(x.name)+' a shout out" title="Send a shout out" data-name="'+esc(x.name||'')+'" onclick="event.stopPropagation();hhShoutOpen(this.getAttribute(\'data-name\'))">'+ic('star')+'</button>'+(admin?'<button class="m-icon-btn" aria-label="Edit '+esc(x.name)+'" onclick="event.stopPropagation();empProfileEdit(\''+esc(x.id)+'\')">'+ic('edit')+'</button><button class="m-icon-btn is-danger" aria-label="Delete '+esc(x.name)+'" onclick="event.stopPropagation();empProfileDelete(\''+esc(x.id)+'\')">'+ic('trash')+'</button>':'')+'</td>'
+        +'</tr><tr class="emp-detail"><td colspan="6"><div class="emp-info">'+extra.join('')+'</div></td></tr>';
     }).join('')+'</tbody></table>';
   };
   function empProfilePromoteModal(){var m=document.getElementById('emp-profile-editor-modal');if(m&&m.parentNode!==document.body){document.body.appendChild(m);}return m;}
@@ -3603,7 +3604,7 @@ function hhV18RenderRecognition(data){
   var cnt=document.getElementById('hc-shout-count'); if(cnt)cnt.textContent=all.length.toLocaleString();
   var init=function(n){return String(n||'?').trim().split(/\s+/).slice(0,2).map(function(x){return x[0]||'';}).join('').toUpperCase();};
   el.innerHTML=rows.length?rows.map(function(r){var d=r.date||'';return '<article class="sb-hc-post"><div class="sb-hc-post-head"><span class="m-avatar">'+hhV18Html(init(r.to||'Teammate'))+'</span><div><strong>'+hhV18Html(r.to||'Teammate')+'</strong><small>'+hhV18Html((r.from?'From '+r.from:'Hero HQ')+(d?' · '+d:''))+'</small></div><span class="sb-hc-post-star" aria-hidden="true">'+(window.hhIcon?window.hhIcon('star',18):'★')+'</span></div><p>'+hhV18Html(r.reason||'Great job')+'</p></article>';}).join(''):'<div class="m-empty"><strong>No shout outs yet.</strong><span>Recognize a teammate for helping, leading, safety, or customer care.</span></div>';
-  if(typeof hh79UpdateRecognitionWidget==='function')hh79UpdateRecognitionWidget(data);
+  if(typeof window.hhShoutRenderDash==='function')window.hhShoutRenderDash(data);
 }
 // Hero Club tabs (profile-style): the sales tool, or the recognition feed.
 function sbHcTab(t){
@@ -3618,11 +3619,8 @@ async function hhV18SaveRecognition(){
   var to=((document.getElementById('hh-rec-to')||{}).value||'').trim();
   var reason=((document.getElementById('hh-rec-reason')||{}).value||'').trim();
   if(!to||!reason){alert('Please enter a teammate and recognition note.');return;}
-  var id=Date.now()+'-'+Math.random().toString(36).slice(2);
-  var payload={id:id,to:to,reason:reason,from:assetCurrentUserName?assetCurrentUserName():'',date:assetToday?assetToday():new Date().toISOString().slice(0,10),ts:Date.now()};
-  try{await HubDB.put('hub_recognition',id,payload);}catch(e){alert('Couldn\u2019t post the shout out: '+e.message);return;}
+  try{await window.hhShoutSave(to,await window.hhShoutIdForName(to),reason);}catch(e){alert('Couldn\u2019t post the shout out: '+e.message);return;}
   document.getElementById('hh-rec-to').value='';document.getElementById('hh-rec-reason').value='';
-  hhV18RecognitionCache=null;hhV18LoadRecognition(true);pwShowToast('✓ Shout out posted','green');
 }
 document.addEventListener('DOMContentLoaded',function(){setTimeout(function(){hhV18LoadRecognition(false);},1600);});
 
