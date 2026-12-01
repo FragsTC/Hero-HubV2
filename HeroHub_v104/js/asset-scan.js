@@ -4,7 +4,7 @@
 // Uses the browser's BarcodeDetector where it exists; otherwise loads jsQR (js/vendor/jsqr.min.js) on first use.
 (function(){
   'use strict';
-  var V = '8.16.0-materialm';
+  var V = '8.18.0-materialm';
   var stream = null, raf = 0, mode = 'sheet', detector = null, busy = false, lastTry = 0, done = false;
   function ic(n, s){ return typeof window.hhIcon === 'function' ? window.hhIcon(n, s || 20) : ''; }
   function toast(m, c){ if(typeof pwShowToast === 'function') pwShowToast(m, c || 'green'); }

@@ -1,0 +1,127 @@
+// Commercial & Drone Quote: the pricing calculator (its own app, same Supabase project and logins) opens in a Hero HQ
+// page, and the dashboard's "Recent quotes" widget lists the latest saved quotes.
+//
+// Signing in: when the calculator says it isn't signed in, Hero HQ asks the hub-calc-login Edge Function for a
+// one-time sign-in code for the person already signed in here, and hands it to the calculator, which trades it for its
+// own session. Hero HQ's own session never leaves this page, so neither app can sign the other out.
+(function(){
+  'use strict';
+  var CALC_URL = 'https://drone-quote-calculator.vercel.app', CALC_ORIGIN = CALC_URL;
+  function $(id){ return document.getElementById(id); }
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function ic(n, s){ return typeof window.hhIcon === 'function' ? window.hhIcon(n, s || 18) : ''; }
+  var current = '/';
+
+  var tries = 0, coverT = 0;
+  function cover(text){
+    var wrap = $('hq-calc-wrap'), msg = $('hq-calc-msg'); if(!wrap) return;
+    clearTimeout(coverT);
+    if(text){ wrap.classList.add('is-loading'); if(msg) msg.textContent = text;
+      // A calculator that never answers (an older version) is shown as it is after a while.
+      coverT = setTimeout(function(){ wrap.classList.remove('is-loading'); }, 9000); }
+    else wrap.classList.remove('is-loading');
+  }
+  function failed(why){
+    cover('');
+    var box = $('hq-calc-fail'); if(!box) return;
+    box.hidden = false;
+    $('hq-calc-fail-why').textContent = why || 'Hero HQ couldn\u2019t sign you in to the calculator.';
+  }
+  async function signIn(){
+    if(tries >= 2){ failed('Hero HQ couldn\u2019t sign you in to the calculator. Open it in a new tab and sign in there.'); return; }
+    tries++;
+    cover('Signing you in\u2026');
+    try{
+      var r = await HubDB.client.functions.invoke('hub-calc-login', { method: 'POST' });
+      if(r.error) throw r.error;
+      var code = r.data && r.data.token_hash; if(!code) throw new Error((r.data && r.data.error) || 'No sign-in code');
+      var f = $('hq-calc-frame'); f.contentWindow.postMessage({ type: 'hq-login', token_hash: code }, CALC_ORIGIN);
+    }catch(e){
+      var m = String((e && (e.context && e.context.status === 403 ? 'forbidden' : e.message)) || '');
+      failed(/forbidden|403|only admins/i.test(m) ? 'Only admins and managers can use the pricing calculator.' : 'Hero HQ couldn\u2019t sign you in to the calculator. Check your signal and try again, or open it in a new tab.');
+    }
+  }
+  window.addEventListener('message', function(e){
+    var f = $('hq-calc-frame');
+    if(e.origin !== CALC_ORIGIN || !f || e.source !== f.contentWindow) return;
+    var d = e.data || {};
+    if(d.type === 'hq-calc-ready'){ if(d.signedIn){ tries = 0; cover(''); } else signIn(); }
+    else if(d.type === 'hq-calc-signed-in'){ load(current, true); }
+    else if(d.type === 'hq-calc-login-failed'){ failed('The calculator didn\u2019t accept the sign-in. Open it in a new tab and sign in there.'); }
+  });
+
+  function load(path, keepTries){
+    var f = $('hq-calc-frame'), wrap = $('hq-calc-wrap'); if(!f) return;
+    current = path || '/';
+    if(!keepTries) tries = 0;
+    var fb = $('hq-calc-fail'); if(fb) fb.hidden = true;
+    cover('Opening the calculator\u2026');
+    f.src = CALC_URL + current;
+    document.querySelectorAll('#hq-calc-nav [data-path]').forEach(function(b){ var on = b.getAttribute('data-path') === current; b.classList.toggle('is-active', on); b.setAttribute('aria-selected', String(on)); });
+  }
+  // Open the calculator page at a path ("/", "/quotes", "/quotes/<id>").
+  window.hqCalcOpen = function(path){
+    if(typeof window.goTo === 'function') window.goTo('calc');
+    load(path || '/');
+  };
+  window.hqCalcRetry = function(){ load(current); };
+  window.hqCalcNewTab = function(){ window.open(CALC_URL + current, '_blank', 'noopener'); };
+
+  function wire(){
+    var f = $('hq-calc-frame'), screen = $('calc'); if(!f || !screen || f.__wired) return;
+    f.__wired = true;
+    // The cover comes off when the calculator reports in (signed in), not on load, so its sign-in page never flashes.
+    // Load the calculator the first time its page opens, not with the rest of Hero HQ.
+    new MutationObserver(function(){ if(screen.classList.contains('active') && !f.getAttribute('src')) load('/'); })
+      .observe(screen, { attributes: true, attributeFilter: ['class'] });
+  }
+
+  // ---------- Recent quotes widget ----------
+  function money(n){ return n == null || isNaN(n) ? '—' : '$' + Math.round(Number(n)).toLocaleString('en-US'); }
+  function ago(iso){
+    var d = new Date(iso), s = (Date.now() - d) / 1000;
+    if(isNaN(s)) return '';
+    if(s < 3600) return Math.max(1, Math.round(s / 60)) + ' min ago';
+    if(s < 86400) return Math.round(s / 3600) + ' h ago';
+    if(s < 86400 * 7) return Math.round(s / 86400) + ' d ago';
+    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  }
+  function who(email){ var n = String(email || '').split('@')[0]; return n ? n.charAt(0).toUpperCase() + n.slice(1) : 'Someone'; }
+  async function loadQuotes(){
+    var list = $('hq-quotes-list'); if(!list || !window.HubDB || !HubDB.client) return;
+    try{
+      var r = await HubDB.client.from('quotes').select('id,name,customer,city,st,price,annual,updated_by_email,created_by_email,updated_at').order('updated_at', { ascending: false }).limit(5);
+      if(r.error) throw r.error;
+      render(r.data || []);
+    }catch(e){
+      list.innerHTML = '<div class="hq-quotes-empty"><strong>Couldn’t load quotes</strong><span>Check your signal, then tap Refresh.</span></div>';
+    }
+  }
+  function render(rows){
+    var list = $('hq-quotes-list'); if(!list) return;
+    if(!rows.length){ list.innerHTML = '<div class="hq-quotes-empty"><strong>No quotes yet</strong><span>Quotes saved in the calculator show up here.</span></div>'; return; }
+    list.innerHTML = rows.map(function(q){
+      var place = [q.city, q.st].filter(Boolean).join(', ');
+      return '<button type="button" class="hq-quote-row" onclick="hqCalcOpen(\'/quotes/' + esc(q.id) + '\')">'
+        + '<span class="hq-quote-ic">' + ic('building-skyscraper', 18) + '</span>'
+        + '<span class="hq-quote-main"><strong>' + esc(q.name || q.customer || 'Untitled quote') + '</strong><span>' + esc([q.customer && q.name ? q.customer : '', place].filter(Boolean).join(' · ') || 'No address yet') + '</span></span>'
+        + '<span class="hq-quote-side"><strong>' + money(q.price) + '</strong><span>' + esc(who(q.updated_by_email || q.created_by_email)) + ' · ' + esc(ago(q.updated_at)) + '</span></span>'
+        + '</button>';
+    }).join('');
+  }
+  window.hqQuotesRefresh = loadQuotes;
+  window.hqQuotesRender = render;
+
+  function init(){
+    wire();
+    var hook = setInterval(function(){
+      if(typeof window.goTo !== 'function' || window.goTo.__hqCalc) return;
+      var prior = window.goTo; window.goTo = function(id){ return prior.apply(this, [id === 'commercial' ? 'calc' : id].concat([].slice.call(arguments, 1))); };
+      window.goTo.__hqCalc = true; clearInterval(hook);
+    }, 200);
+  }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+  var prior = window.hhAfterSignIn;
+  window.hhAfterSignIn = function(){ if(prior) try{ prior(); }catch(e){} setTimeout(loadQuotes, 900); };
+  if(window.authUser) setTimeout(loadQuotes, 900);
+})();

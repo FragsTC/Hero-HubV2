@@ -1376,59 +1376,6 @@ async function adminDashboardLoad(){
   window.assetRenderAll=function(){oldRenderAll();if(document.getElementById('admin')&&document.getElementById('admin').classList.contains('active'))adminDashboardLoad();};
 })();
 
-// ═══════════════════════════
-// COMMERCIAL QUOTE
-// ═══════════════════════════
-const glassLabels={5:'Mostly solid wall',15:'Minimal glazing',25:'Low-rise commercial',40:'Typical office',55:'High-glaze office',70:'Heavy glazing',85:'Nearly all glass',100:'Full curtain wall'};
-function cCalc(){
-  // A blank field uses the example building (3 floors, 5,000 sq ft); a typed 0 means 0; below 0 counts as 0.
-  const num=(id,dflt)=>{const n=parseInt(document.getElementById(id).value,10);return Number.isFinite(n)?Math.max(0,n):dflt;};
-  const floors=num('c-floors',3);
-  const sqft=num('c-sqft',5000);
-  const glass=parseInt(document.getElementById('c-glass').value);
-  const svc=document.getElementById('c-svc').value;
-  const addScreen=document.getElementById('c-screen').checked;
-  const addPW=document.getElementById('c-pressure').checked;
-  const addDisc=document.getElementById('c-tracking').checked;
-
-  document.getElementById('c-glass-val').textContent=glass+'%';
-  document.getElementById('c-glass-fill').style.width=glass+'%';
-  const nearest=[5,15,25,40,55,70,85,100].reduce((a,b)=>Math.abs(b-glass)<Math.abs(a-glass)?b:a);
-  document.getElementById('c-glass-label').textContent=glassLabels[nearest];
-
-  const perimFt=Math.sqrt(sqft)*4;
-  const glassAreaPerFloor=perimFt*10*(glass/100);
-  const estWins=Math.round(glassAreaPerFloor*floors/15);
-  const winRate=svc==='ext'?9:svc==='intex'?15:15;
-  const mult=svc==='annual'?2:1;
-  let winCost=estWins*winRate*mult;
-  let addCost=0;
-  if(addScreen)addCost+=Math.round(estWins*0.6)*2*mult;
-  if(addPW)addCost+=Math.round(sqft*0.25*0.19);
-  let disc=0;
-  if(addDisc)disc=Math.round((winCost+addCost)*0.10);
-  const total=winCost+addCost-disc;
-
-  document.getElementById('c-r-wins').textContent=estWins+' windows (est.)';
-  document.getElementById('c-r-win').textContent=fmt(winCost);
-  document.getElementById('c-r-add').textContent=addCost>0?fmt(addCost):'$0';
-  document.getElementById('c-r-disc-row').style.display=disc>0?'flex':'none';
-  document.getElementById('c-r-disc').textContent='-'+fmt(disc);
-  document.getElementById('c-total').textContent=fmt(total);
-}
-function cReset(){
-  document.getElementById('c-prop').value='';
-  document.getElementById('c-contact').value='';
-  document.getElementById('c-floors').value='3';
-  document.getElementById('c-sqft').value='5000';
-  document.getElementById('c-glass').value='40';
-  document.getElementById('c-svc').value='intex';
-  document.getElementById('c-screen').checked=false;
-  document.getElementById('c-pressure').checked=false;
-  document.getElementById('c-tracking').checked=false;
-  cCalc();
-}
-
 // ── PRODUCTION CONFIG STATUS ──
 function updateTokenStatus(){
   const homeStatus=document.getElementById('home-token-status');
@@ -1564,7 +1511,6 @@ setInterval(hubUpdateChatBadge,3000);
 // ── INIT ──
 tuCalc();
 pCalc();
-cCalc();
 loadTokenInputs();
 
 // Default today's date in date fields

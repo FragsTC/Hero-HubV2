@@ -5,7 +5,7 @@
 /* Signed in already? Keep the sign-in page hidden until the saved session is checked, so it doesn't flash on every reload. */
 (function(){try{if(localStorage.getItem('hero-hub-auth')){var d=document.documentElement;d.classList.add('hh-boot');setTimeout(function(){d.classList.remove('hh-boot');},6000);}}catch(e){}})();
 </script>
-  <!-- HERO HUB BUILD VERSION: 8.16.0-materialm -->
+  <!-- HERO HUB BUILD VERSION: 8.18.0-materialm -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>Hero HQ — Window Hero</title>
@@ -44,22 +44,22 @@
 <link rel="apple-touch-startup-image" href="/assets/splash-2048x2732.png" media="(device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2)">
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-<script src="js/config.js?v=8.16.0-materialm" ></script>
-<script src="js/hub-db.js?v=8.16.0-materialm" ></script>
-<script src="js/icons.js?v=8.16.0-materialm"></script>
-<script src="js/notice.js?v=8.16.0-materialm"></script>
+<script src="js/config.js?v=8.18.0-materialm" ></script>
+<script src="js/hub-db.js?v=8.18.0-materialm" ></script>
+<script src="js/icons.js?v=8.18.0-materialm"></script>
+<script src="js/notice.js?v=8.18.0-materialm"></script>
 <!-- Updated preload script version for theme consistency -->
-<script src="js/preload.js?v=8.16.0-materialm" defer></script>
+<script src="js/preload.js?v=8.18.0-materialm" defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="css/materialm.css?v=8.16.0-materialm">
-<link rel="stylesheet" href="css/page-leaderboard.css?v=8.16.0-materialm">
-<link rel="stylesheet" href="css/page-announcements.css?v=8.16.0-materialm">
-<link rel="stylesheet" href="css/page-timeoff.css?v=8.16.0-materialm">
-<link rel="stylesheet" href="css/page-truck.css?v=8.16.0-materialm">
-<link rel="stylesheet" href="css/page-quote.css?v=8.16.0-materialm">
-<link rel="stylesheet" href="css/polish.css?v=8.16.0-materialm">
+<link rel="stylesheet" href="css/materialm.css?v=8.18.0-materialm">
+<link rel="stylesheet" href="css/page-leaderboard.css?v=8.18.0-materialm">
+<link rel="stylesheet" href="css/page-announcements.css?v=8.18.0-materialm">
+<link rel="stylesheet" href="css/page-timeoff.css?v=8.18.0-materialm">
+<link rel="stylesheet" href="css/page-truck.css?v=8.18.0-materialm">
+<link rel="stylesheet" href="css/page-quote.css?v=8.18.0-materialm">
+<link rel="stylesheet" href="css/polish.css?v=8.18.0-materialm">
 </head>
 <body>
 <script>
@@ -282,6 +282,14 @@ document.addEventListener("DOMContentLoaded",function(){
     </section>
 
     <!-- Weather: current conditions and the go/no-go call on top, hourly and 5-day forecast below. -->
+    <section id="hq-quotes-card" class="hq-quotes-card" aria-labelledby="hq-quotes-title">
+      <div class="hq-quotes-head">
+        <div><h3 id="hq-quotes-title">Recent quotes</h3><p>Commercial and drone quotes from the pricing calculator.</p></div>
+        <div class="hq-quotes-actions"><button type="button" class="mcc-refresh" onclick="hqQuotesRefresh()">Refresh</button><button type="button" class="btn-primary" onclick="hqCalcOpen('/')">New quote</button></div>
+      </div>
+      <div id="hq-quotes-list" class="hq-quotes-list"><div class="hq-quotes-empty"><span>Loading quotes…</span></div></div>
+    </section>
+
     <section id="ops-weather-card" class="ops-weather-card hh-wx-card" data-status="loading" aria-labelledby="hh-wx-title">
       <div class="ow-head">
         <div>
@@ -1200,78 +1208,28 @@ document.addEventListener("DOMContentLoaded",function(){
   </div>
 </div>
 
-<!-- ═══════════════════════════════════════════════════ -->
-<!-- TOOL: COMMERCIAL QUOTE BUILDER -->
-<!-- ═══════════════════════════════════════════════════ -->
-<div id="commercial" class="screen tool-screen">
+<!-- TOOL: PRICING CALCULATOR (commercial window + drone calculator, its own app) -->
+<div id="calc" class="screen tool-screen">
   <div class="tool-topbar">
     <button class="back-btn" onclick="goHome()"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></button>
-    <span class="tool-topbar-name">Commercial Quote</span>
+    <span class="tool-topbar-name">Commercial &amp; Drone Quote</span>
+    <button type="button" class="btn-secondary hq-topbar-action" data-short="New tab" onclick="hqCalcNewTab()"><span class="hq-act-label" data-short="New tab">Open in new tab</span></button>
   </div>
-  <div class="tool-body">
-    <div class="sb-inv">
-      <h5 class="sb-inv-title">Commercial Quote Details</h5>
-      <p class="sb-inv-meta">Property size, glass coverage and services set the estimated quote below.</p>
-      <div class="sb-inv-form sb-cols-4">
-        <div class="field-row">
-          <label class="field-label" for="c-prop">Property Name</label>
-          <input class="field-input" type="text" placeholder="Tri Properties" id="c-prop">
-        </div>
-        <div class="field-row">
-          <label class="field-label" for="c-contact">Contact Name</label>
-          <input class="field-input" type="text" placeholder="Blair Pessetto" id="c-contact">
-        </div>
-        <div class="field-row">
-          <label class="field-label" for="c-floors">Building Floors</label>
-          <input class="field-input" type="number" min="1" max="50" value="3" id="c-floors" oninput="cCalc()">
-        </div>
-        <div class="field-row">
-          <label class="field-label" for="c-sqft">Building Sqft (footprint)</label>
-          <input class="field-input" type="number" min="500" value="5000" placeholder="5000" id="c-sqft" oninput="cCalc()">
-        </div>
-      </div>
-
-      <div class="sb-inv-form sb-cols-2">
-        <div class="slider-wrap">
-          <div class="slider-header"><span class="field-label">Facade glass %</span><span class="slider-val" id="c-glass-val">40%</span></div>
-          <input type="range" min="5" max="100" step="5" value="40" id="c-glass" aria-label="Facade glass percent" oninput="cCalc()">
-          <div class="glass-preview"><div class="glass-fill" id="c-glass-fill" style="width:40%"></div></div>
-          <div class="glass-label" id="c-glass-label">Typical Office</div>
-        </div>
-        <div>
-          <div class="field-row">
-            <label class="field-label" for="c-svc">Service Type</label>
-            <select class="field-input" id="c-svc" onchange="cCalc()">
-              <option value="ext">Exterior Only</option>
-              <option value="intex" selected>Interior + Exterior</option>
-              <option value="annual">Annual Program (2×/yr)</option>
-            </select>
-          </div>
-          <div class="field-label">Add-ons</div>
-          <div class="sb-checks">
-            <label><input type="checkbox" id="c-screen" onchange="cCalc()"> Screen cleaning (+$2/screen est.)</label>
-            <label><input type="checkbox" id="c-pressure" onchange="cCalc()"> Entry pressure wash (+$0.19/sqft)</label>
-            <label><input type="checkbox" id="c-tracking" onchange="cCalc()"> Frequency discount (2+ visits/yr, −10%)</label>
-          </div>
-        </div>
-      </div>
-
-      <div class="sb-inv-summary">
-        <div class="sb-inv-sum-col">
-          <div class="sb-sum-row"><span>Est. windows:</span><b id="c-r-wins">—</b></div>
-          <div class="sb-sum-row"><span>Window cleaning:</span><b id="c-r-win">—</b></div>
-          <div class="sb-sum-row"><span>Add-ons:</span><b id="c-r-add">—</b></div>
-          <div class="sb-sum-row" id="c-r-disc-row" style="display:none"><span>Frequency discount:</span><b id="c-r-disc">—</b></div>
-          <div class="sb-sum-row is-total"><span>Estimated Quote:</span><b id="c-total">$0</b></div>
-        </div>
-      </div>
-      <div class="sb-inv-actions">
-        <button class="sb-btn-error" onclick="cReset()">Reset Quote</button>
-      </div>
+  <div class="tool-body hq-calc">
+    <div class="hq-calc-head">
+      <span class="hq-seg" id="hq-calc-nav" role="tablist">
+        <button type="button" role="tab" data-path="/" onclick="hqCalcOpen('/')">New quote</button>
+        <button type="button" role="tab" data-path="/quotes" onclick="hqCalcOpen('/quotes')">Saved quotes</button>
+      </span>
+      <span class="hq-calc-note">Commercial windows and drone work, with the 3D building model. Same login as Hero HQ.</span>
+    </div>
+    <div class="hq-calc-wrap is-loading" id="hq-calc-wrap">
+      <div class="hq-calc-loading" role="status"><span class="hq-calc-spin" aria-hidden="true"></span><span id="hq-calc-msg">Opening the calculator…</span></div>
+      <div class="hq-calc-fail" id="hq-calc-fail" hidden><strong>Couldn’t open the calculator here</strong><span id="hq-calc-fail-why"></span><div><button type="button" class="btn-primary" onclick="hqCalcRetry()">Try again</button> <button type="button" class="btn-secondary" onclick="hqCalcNewTab()">Open in new tab</button></div></div>
+      <iframe id="hq-calc-frame" title="Pricing calculator" allow="fullscreen; clipboard-write" referrerpolicy="strict-origin-when-cross-origin"></iframe>
     </div>
   </div>
 </div>
-
 
 <!-- ═══════════════════════════════════════════════════ -->
 <!-- TOOL: TEAM CHAT -->
@@ -1510,19 +1468,20 @@ document.addEventListener("DOMContentLoaded",function(){
 </div>
 
 <!-- Updated version identifier on app.js to ensure fresh load after theme background fixes -->
-<script src="js/vendor/qrcode.js?v=8.16.0-materialm" defer></script>
-<script src="js/asset-labels.js?v=8.16.0-materialm" defer></script>
-<script src="js/asset-scan.js?v=8.16.0-materialm" defer></script>
-<script src="js/shoutout.js?v=8.16.0-materialm" defer></script>
-<script src="js/app.js?v=8.16.0-materialm" defer></script>
-<script src="js/asset-simple.js?v=8.16.0-materialm" defer></script>
-<script src="js/content.js?v=8.16.0-materialm" defer></script>
-<script src="js/dashboard.js?v=8.16.0-materialm" defer></script>
-<script src="js/page-leaderboard.js?v=8.16.0-materialm" defer></script>
-<script src="js/page-announcements.js?v=8.16.0-materialm" defer></script>
-<script src="js/page-truck.js?v=8.16.0-materialm" defer></script>
-<script src="js/page-quote.js?v=8.16.0-materialm" defer></script>
-<script src="js/page-profiles.js?v=8.16.0-materialm" defer></script>
+<script src="js/vendor/qrcode.js?v=8.18.0-materialm" defer></script>
+<script src="js/asset-labels.js?v=8.18.0-materialm" defer></script>
+<script src="js/asset-scan.js?v=8.18.0-materialm" defer></script>
+<script src="js/shoutout.js?v=8.18.0-materialm" defer></script>
+<script src="js/app.js?v=8.18.0-materialm" defer></script>
+<script src="js/asset-simple.js?v=8.18.0-materialm" defer></script>
+<script src="js/content.js?v=8.18.0-materialm" defer></script>
+<script src="js/calc.js?v=8.18.0-materialm" defer></script>
+<script src="js/dashboard.js?v=8.18.0-materialm" defer></script>
+<script src="js/page-leaderboard.js?v=8.18.0-materialm" defer></script>
+<script src="js/page-announcements.js?v=8.18.0-materialm" defer></script>
+<script src="js/page-truck.js?v=8.18.0-materialm" defer></script>
+<script src="js/page-quote.js?v=8.18.0-materialm" defer></script>
+<script src="js/page-profiles.js?v=8.18.0-materialm" defer></script>
 
 
 <!-- ADMIN PANEL -->
@@ -1658,7 +1617,7 @@ document.addEventListener("DOMContentLoaded",function(){
     </div>
   </div>
 </div>
-<script src="js/auth.js?v=8.16.0-materialm" defer></script>
+<script src="js/auth.js?v=8.18.0-materialm" defer></script>
 
 <!-- ═══════════════════════════════════════════════════ -->
 <!-- TOOL: TIME OFF REQUESTS -->
@@ -1785,12 +1744,12 @@ document.addEventListener("DOMContentLoaded",function(){
 
 <div class="toast" id="toast"></div>
 
-<script type="module" src="js/timeoff.js?v=8.16.0-materialm"></script>
-<script src="js/fieldops.js?v=8.16.0-materialm" defer></script>
-<script src="js/ui.js?v=8.16.0-materialm" defer></script>
-<script src="js/layout.js?v=8.16.0-materialm" defer></script>
-<script src="js/notify.js?v=8.16.0-materialm" defer></script>
-<script src="js/polish.js?v=8.16.0-materialm" defer></script>
+<script type="module" src="js/timeoff.js?v=8.18.0-materialm"></script>
+<script src="js/fieldops.js?v=8.18.0-materialm" defer></script>
+<script src="js/ui.js?v=8.18.0-materialm" defer></script>
+<script src="js/layout.js?v=8.18.0-materialm" defer></script>
+<script src="js/notify.js?v=8.18.0-materialm" defer></script>
+<script src="js/polish.js?v=8.18.0-materialm" defer></script>
 
     </div>
   </div>
@@ -1998,14 +1957,14 @@ document.addEventListener("DOMContentLoaded",function(){
 
 
 <script>
-window.HERO_HUB_VERSION = '8.16.0-materialm';
+window.HERO_HUB_VERSION = '8.18.0-materialm';
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function(){
     var versionKey = 'heroHubActiveVersion';
     var currentVersion = window.HERO_HUB_VERSION;
     var previousVersion = localStorage.getItem(versionKey);
 
-    navigator.serviceWorker.register('/service-worker.js?v=8.16.0-materialm', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('/service-worker.js?v=8.18.0-materialm', { updateViaCache: 'none' })
       .then(function(reg){
         if (reg && typeof reg.update === 'function') { reg.update().catch(function(){}); }
         if (previousVersion && previousVersion !== currentVersion && navigator.serviceWorker.controller) {
