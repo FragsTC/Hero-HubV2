@@ -5,7 +5,7 @@
 /* Signed in already? Keep the sign-in page hidden until the saved session is checked, so it doesn't flash on every reload. */
 (function(){try{if(localStorage.getItem('hero-hub-auth')){var d=document.documentElement;d.classList.add('hh-boot');setTimeout(function(){d.classList.remove('hh-boot');},6000);}}catch(e){}})();
 </script>
-  <!-- HERO HUB BUILD VERSION: 8.18.0-materialm -->
+  <!-- HERO HUB BUILD VERSION: 8.19.0-materialm -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>Hero HQ — Window Hero</title>
@@ -44,22 +44,22 @@
 <link rel="apple-touch-startup-image" href="/assets/splash-2048x2732.png" media="(device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2)">
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-<script src="js/config.js?v=8.18.0-materialm" ></script>
-<script src="js/hub-db.js?v=8.18.0-materialm" ></script>
-<script src="js/icons.js?v=8.18.0-materialm"></script>
-<script src="js/notice.js?v=8.18.0-materialm"></script>
+<script src="js/config.js?v=8.19.0-materialm" ></script>
+<script src="js/hub-db.js?v=8.19.0-materialm" ></script>
+<script src="js/icons.js?v=8.19.0-materialm"></script>
+<script src="js/notice.js?v=8.19.0-materialm"></script>
 <!-- Updated preload script version for theme consistency -->
-<script src="js/preload.js?v=8.18.0-materialm" defer></script>
+<script src="js/preload.js?v=8.19.0-materialm" defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="css/materialm.css?v=8.18.0-materialm">
-<link rel="stylesheet" href="css/page-leaderboard.css?v=8.18.0-materialm">
-<link rel="stylesheet" href="css/page-announcements.css?v=8.18.0-materialm">
-<link rel="stylesheet" href="css/page-timeoff.css?v=8.18.0-materialm">
-<link rel="stylesheet" href="css/page-truck.css?v=8.18.0-materialm">
-<link rel="stylesheet" href="css/page-quote.css?v=8.18.0-materialm">
-<link rel="stylesheet" href="css/polish.css?v=8.18.0-materialm">
+<link rel="stylesheet" href="css/materialm.css?v=8.19.0-materialm">
+<link rel="stylesheet" href="css/page-leaderboard.css?v=8.19.0-materialm">
+<link rel="stylesheet" href="css/page-announcements.css?v=8.19.0-materialm">
+<link rel="stylesheet" href="css/page-timeoff.css?v=8.19.0-materialm">
+<link rel="stylesheet" href="css/page-truck.css?v=8.19.0-materialm">
+<link rel="stylesheet" href="css/page-quote.css?v=8.19.0-materialm">
+<link rel="stylesheet" href="css/polish.css?v=8.19.0-materialm">
 </head>
 <body>
 <script>
@@ -1213,19 +1213,16 @@ document.addEventListener("DOMContentLoaded",function(){
   <div class="tool-topbar">
     <button class="back-btn" onclick="goHome()"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></button>
     <span class="tool-topbar-name">Commercial &amp; Drone Quote</span>
-    <button type="button" class="btn-secondary hq-topbar-action" data-short="New tab" onclick="hqCalcNewTab()"><span class="hq-act-label" data-short="New tab">Open in new tab</span></button>
+    <span class="hq-calc-actions">
+      <button type="button" class="btn-secondary hq-calc-act" onclick="hqCalcFull(true)" aria-label="Full screen"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span>Full screen</span></button>
+      <button type="button" class="btn-secondary hq-calc-act" onclick="hqCalcNewTab()" aria-label="Open in new tab"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg><span>New tab</span></button>
+    </span>
   </div>
   <div class="tool-body hq-calc">
-    <div class="hq-calc-head">
-      <span class="hq-seg" id="hq-calc-nav" role="tablist">
-        <button type="button" role="tab" data-path="/" onclick="hqCalcOpen('/')">New quote</button>
-        <button type="button" role="tab" data-path="/quotes" onclick="hqCalcOpen('/quotes')">Saved quotes</button>
-      </span>
-      <span class="hq-calc-note">Commercial windows and drone work, with the 3D building model. Same login as Hero HQ.</span>
-    </div>
     <div class="hq-calc-wrap is-loading" id="hq-calc-wrap">
       <div class="hq-calc-loading" role="status"><span class="hq-calc-spin" aria-hidden="true"></span><span id="hq-calc-msg">Opening the calculator…</span></div>
       <div class="hq-calc-fail" id="hq-calc-fail" hidden><strong>Couldn’t open the calculator here</strong><span id="hq-calc-fail-why"></span><div><button type="button" class="btn-primary" onclick="hqCalcRetry()">Try again</button> <button type="button" class="btn-secondary" onclick="hqCalcNewTab()">Open in new tab</button></div></div>
+      <button type="button" class="hq-calc-exit" onclick="hqCalcFull(false)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>Exit full screen</button>
       <iframe id="hq-calc-frame" title="Pricing calculator" allow="fullscreen; clipboard-write" referrerpolicy="strict-origin-when-cross-origin"></iframe>
     </div>
   </div>
@@ -1468,20 +1465,20 @@ document.addEventListener("DOMContentLoaded",function(){
 </div>
 
 <!-- Updated version identifier on app.js to ensure fresh load after theme background fixes -->
-<script src="js/vendor/qrcode.js?v=8.18.0-materialm" defer></script>
-<script src="js/asset-labels.js?v=8.18.0-materialm" defer></script>
-<script src="js/asset-scan.js?v=8.18.0-materialm" defer></script>
-<script src="js/shoutout.js?v=8.18.0-materialm" defer></script>
-<script src="js/app.js?v=8.18.0-materialm" defer></script>
-<script src="js/asset-simple.js?v=8.18.0-materialm" defer></script>
-<script src="js/content.js?v=8.18.0-materialm" defer></script>
-<script src="js/calc.js?v=8.18.0-materialm" defer></script>
-<script src="js/dashboard.js?v=8.18.0-materialm" defer></script>
-<script src="js/page-leaderboard.js?v=8.18.0-materialm" defer></script>
-<script src="js/page-announcements.js?v=8.18.0-materialm" defer></script>
-<script src="js/page-truck.js?v=8.18.0-materialm" defer></script>
-<script src="js/page-quote.js?v=8.18.0-materialm" defer></script>
-<script src="js/page-profiles.js?v=8.18.0-materialm" defer></script>
+<script src="js/vendor/qrcode.js?v=8.19.0-materialm" defer></script>
+<script src="js/asset-labels.js?v=8.19.0-materialm" defer></script>
+<script src="js/asset-scan.js?v=8.19.0-materialm" defer></script>
+<script src="js/shoutout.js?v=8.19.0-materialm" defer></script>
+<script src="js/app.js?v=8.19.0-materialm" defer></script>
+<script src="js/asset-simple.js?v=8.19.0-materialm" defer></script>
+<script src="js/content.js?v=8.19.0-materialm" defer></script>
+<script src="js/calc.js?v=8.19.0-materialm" defer></script>
+<script src="js/dashboard.js?v=8.19.0-materialm" defer></script>
+<script src="js/page-leaderboard.js?v=8.19.0-materialm" defer></script>
+<script src="js/page-announcements.js?v=8.19.0-materialm" defer></script>
+<script src="js/page-truck.js?v=8.19.0-materialm" defer></script>
+<script src="js/page-quote.js?v=8.19.0-materialm" defer></script>
+<script src="js/page-profiles.js?v=8.19.0-materialm" defer></script>
 
 
 <!-- ADMIN PANEL -->
@@ -1617,7 +1614,7 @@ document.addEventListener("DOMContentLoaded",function(){
     </div>
   </div>
 </div>
-<script src="js/auth.js?v=8.18.0-materialm" defer></script>
+<script src="js/auth.js?v=8.19.0-materialm" defer></script>
 
 <!-- ═══════════════════════════════════════════════════ -->
 <!-- TOOL: TIME OFF REQUESTS -->
@@ -1744,12 +1741,12 @@ document.addEventListener("DOMContentLoaded",function(){
 
 <div class="toast" id="toast"></div>
 
-<script type="module" src="js/timeoff.js?v=8.18.0-materialm"></script>
-<script src="js/fieldops.js?v=8.18.0-materialm" defer></script>
-<script src="js/ui.js?v=8.18.0-materialm" defer></script>
-<script src="js/layout.js?v=8.18.0-materialm" defer></script>
-<script src="js/notify.js?v=8.18.0-materialm" defer></script>
-<script src="js/polish.js?v=8.18.0-materialm" defer></script>
+<script type="module" src="js/timeoff.js?v=8.19.0-materialm"></script>
+<script src="js/fieldops.js?v=8.19.0-materialm" defer></script>
+<script src="js/ui.js?v=8.19.0-materialm" defer></script>
+<script src="js/layout.js?v=8.19.0-materialm" defer></script>
+<script src="js/notify.js?v=8.19.0-materialm" defer></script>
+<script src="js/polish.js?v=8.19.0-materialm" defer></script>
 
     </div>
   </div>
@@ -1957,14 +1954,14 @@ document.addEventListener("DOMContentLoaded",function(){
 
 
 <script>
-window.HERO_HUB_VERSION = '8.18.0-materialm';
+window.HERO_HUB_VERSION = '8.19.0-materialm';
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function(){
     var versionKey = 'heroHubActiveVersion';
     var currentVersion = window.HERO_HUB_VERSION;
     var previousVersion = localStorage.getItem(versionKey);
 
-    navigator.serviceWorker.register('/service-worker.js?v=8.18.0-materialm', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('/service-worker.js?v=8.19.0-materialm', { updateViaCache: 'none' })
       .then(function(reg){
         if (reg && typeof reg.update === 'function') { reg.update().catch(function(){}); }
         if (previousVersion && previousVersion !== currentVersion && navigator.serviceWorker.controller) {
