@@ -677,6 +677,15 @@
     if(canSee('pwlog')) items.push({ group: 'Actions', label: 'Log start of day', icon: 'clock-hour-4', words: 'pressure washer hours engine morning pw', run: function(){ window.goTo('pwlog'); if(typeof window.pwTab === 'function') afterNav(function(){ window.pwTab('start'); }); } });
     if(canSee('truckinspect')) items.push({ group: 'Actions', label: 'New inspection', icon: 'truck', words: 'truck vehicle checklist inspect', run: function(){ window.goTo('truckinspect'); } });
     if(mgr && canSee('announcements')) items.push({ group: 'Actions', label: 'Post announcement', icon: 'speakerphone', words: 'new notice news broadcast write', run: function(){ window.goTo('announcements'); afterNav(function(){ var t = document.getElementById('ann-title'); if(t){ t.scrollIntoView({ block: 'center' }); t.focus(); } }, 250); } });
+    // Boards: "Add to Dylan's board" for each other active manager (needs the staff list, loaded with the palette).
+    if(mgr && canSee('boards') && staffCache){
+      var uid = (me() || {}).uid;
+      staffCache.filter(function(p){ return p.user_id !== uid && p.active !== false && (p.role === 'admin' || p.role === 'manager'); }).forEach(function(p){
+        var first = String(p.display_name || '').trim().split(/\s+/)[0];
+        items.push({ group: 'Actions', label: 'Add to ' + first + '\u2019s board', icon: 'layout-kanban', words: 'board send item task assign ' + p.display_name + ' management',
+          run: function(){ window.goTo('boards'); afterNav(function(){ if(window.hqBoards) window.hqBoards.sendTo(p.user_id); }, 150); } });
+      });
+    }
     var dark = theme() === 'dark';
     items.push({ group: 'Actions', label: dark ? 'Switch to light mode' : 'Switch to dark mode', icon: dark ? 'sun' : 'moon', words: 'theme colour color appearance dark light night', keepFocus: true,
       run: function(){ var b = document.getElementById('m-theme-btn'); window.hhToggleTheme(b && b.offsetParent ? b : null); } });

@@ -220,6 +220,17 @@ function bigFixtures(n) {
   return teamFixtures({ b1Items: items });
 }
 
+// ---------- board settings helpers ----------
+const writes = async (page, table) => (await calls(page)).filter(c => c.kind === 'from' && c.table === table && c.write);
+const eqOf = (call, col) => { const o = call.ops.find(o => o[0] === 'eq' && o[1] === col); return o ? o[2] : undefined; };
+async function openSettings(browser, tab, opts = {}) {
+  const s = await openBoards(browser, Object.assign({ init: () => {} }, opts));
+  await s.page.click('[data-bd-settings]');
+  await s.page.waitForSelector('#bda:not([hidden])');
+  if (tab) { await s.page.click('#bda [data-bda-tab="' + tab + '"]'); await s.page.waitForTimeout(100); }
+  return s;
+}
+
 const CASES = {
   // ---------------- Task 3 ----------------
   // Admin and manager see Boards in the menu (Apps, after Uniforms); a field tech doesn't and goTo('boards') does nothing.
@@ -649,9 +660,321 @@ const CASES = {
     check(await page.$('tr[data-bd-item="i1"]'), 'row removed on error');
     noErrors(s); await s.close();
   },
+  // ---------------- No section (items whose section is gone) ----------------
+  // Items with group_id null show last in "No section"; the owner can move them out; nothing can be added there.
+  async no_section_block(browser) {
+    const fx = teamFixtures();
+    fx.tables.hub_board_items.find(i => i.id === 'i2').group_id = null;
+    const s = await openBoards(browser, { fixtures: fx });
+    const { page } = s;
+    const names = await groupNames(page);
+    check(JSON.stringify(names) === JSON.stringify(['From others', 'To do', 'Waiting on', 'Done ✅', 'No section']), 'sections ' + JSON.stringify(names));
+    check(await page.$('[data-bd-group="__none"] tr[data-bd-item="i2"]'), 'i2 not in No section');
+    check(!(await page.$('[data-bd-add="__none"]')), 'add offered in No section');
+    await page.click('tr[data-bd-item="i2"] [data-bd-menu]');
+    const acts = await page.$$eval('#bd-menu [data-bd-act]', els => els.map(e => e.getAttribute('data-bd-act')));
+    check(acts.includes('move') && !acts.includes('up') && !acts.includes('down'), 'menu ' + acts);
+    await page.click('#bd-menu [data-bd-act="move"]');
+    const targets = await page.$$eval('#bd-menu [data-bd-move-to]', els => els.map(e => e.getAttribute('data-bd-move-to')));
+    check(JSON.stringify(targets) === JSON.stringify(['B1-gin', 'B1-g1', 'B1-g2', 'B1-g3']), 'targets ' + targets);
+    await page.click('#bd-menu [data-bd-move-to="B1-g1"]');
+    await page.waitForTimeout(300);
+    const c = await rpcCalls(page, 'hub_board_move');
+    check(c.length === 1 && c[0].args.p_group === 'B1-g1', 'move ' + JSON.stringify(c));
+    check(!(await page.$('[data-bd-group="__none"]')), 'No section still shown when empty');
+    // Inbox renders first even when its pos is larger than the others.
+    await page.evaluate(() => { window.__bdFx.tables.hub_board_groups.find(g => g.id === 'B1-gin').pos = 99; return hqBoards.load(); });
+    await page.waitForTimeout(300);
+    check((await groupNames(page))[0] === 'From others', 'inbox not first');
+    noErrors(s); await s.close();
+  },
+
+  // ---------------- Task 5: board settings ----------------
+  async rename_board(browser) {
+    const s = await openSettings(browser);
+    const { page } = s;
+    check(await page.$eval('#bda-name', el => el.value) === 'Tim’s board', 'name field');
+    await page.fill('#bda-name', '   ');
+    await page.click('#bda-name-save');
+    await page.waitForTimeout(150);
+    check(await page.$eval('#bda-err', el => !el.hidden && /name/i.test(el.innerText)), 'blank name not refused');
+    check((await writes(page, 'hub_boards')).length === 0, 'wrote a blank name');
+    await page.fill('#bda-name', ' Tim’s work board ');
+    await page.click('#bda-name-save');
+    await page.waitForTimeout(400);
+    const w = await writes(page, 'hub_boards');
+    check(w.length === 1 && w[0].write === 'update' && JSON.stringify(w[0].values) === JSON.stringify({ name: 'Tim’s work board' }) && eqOf(w[0], 'id') === 'B1', 'rename ' + JSON.stringify(w));
+    check((await page.$eval('#bd-switch', el => el.options[el.selectedIndex].textContent)).includes('work board'), 'switcher not updated');
+    // Server error shows its message.
+    await page.evaluate(() => { window.__bdFx.writeError = { message: 'Board names can be up to 60 characters.' }; });
+    await page.fill('#bda-name', 'x');
+    await page.click('#bda-name-save');
+    await page.waitForTimeout(300);
+    check(await page.$eval('#bda-err', el => !el.hidden && /up to 60/.test(el.innerText)), 'server error not shown');
+    noErrors(s); await s.close();
+  },
+  async sections_crud(browser) {
+    const s = await openSettings(browser, 'sections');
+    const { page } = s;
+    // Inbox: pinned, no rename, no delete, no reorder.
+    check(!(await page.$('[data-bda-group="B1-gin"] .bda-gname')), 'inbox name editable');
+    check(!(await page.$('[data-bda-group="B1-gin"] [data-bda-act="delete"]')), 'inbox deletable');
+    check(!(await page.$('[data-bda-group="B1-gin"] [data-bda-act="up"]')) && !(await page.$('[data-bda-group="B1-gin"] [data-bda-act="down"]')), 'inbox reorderable');
+    check(!(await page.$('[data-bda-group="B1-g1"] [data-bda-act="up"]')), 'first normal section can go above the inbox');
+    // Add.
+    await page.fill('#bda-new-group', '  Next week 📅 ');
+    await page.click('#bda-add-group');
+    await page.waitForTimeout(400);
+    let w = await writes(page, 'hub_board_groups');
+    check(w.length === 1 && w[0].write === 'insert' && w[0].values.board_id === 'B1' && w[0].values.name === 'Next week 📅' && w[0].values.kind === 'normal' && w[0].values.pos > 3 && /^#[0-9a-f]{6}$/i.test(w[0].values.color), 'add ' + JSON.stringify(w));
+    check(await page.$eval('#bda-new-group', el => el.value) === '', 'add box not cleared');
+    // Rename + colour.
+    await page.fill('[data-bda-group="B1-g1"] .bda-gname', 'Today');
+    await page.press('[data-bda-group="B1-g1"] .bda-gname', 'Enter');
+    await page.waitForTimeout(300);
+    await page.$eval('[data-bda-group="B1-g1"] .bda-gcolor', el => { el.value = '#ff0000'; el.dispatchEvent(new Event('change', { bubbles: true })); });
+    await page.waitForTimeout(300);
+    w = await writes(page, 'hub_board_groups');
+    check(JSON.stringify(w[1].values) === JSON.stringify({ name: 'Today' }) && eqOf(w[1], 'id') === 'B1-g1', 'rename ' + JSON.stringify(w[1]));
+    check(JSON.stringify(w[2].values) === JSON.stringify({ color: '#ff0000' }) && eqOf(w[2], 'id') === 'B1-g1', 'colour ' + JSON.stringify(w[2]));
+    // Reorder: Waiting on goes above Today.
+    await page.click('[data-bda-group="B1-g2"] [data-bda-act="up"]');
+    await page.waitForTimeout(400);
+    w = await writes(page, 'hub_board_groups');
+    check(eqOf(w[3], 'id') === 'B1-g2' && w[3].values.pos < 1, 'reorder ' + JSON.stringify(w[3]));
+    const names = await groupNames(page);
+    check(JSON.stringify(names.slice(0, 3)) === JSON.stringify(['From others', 'Waiting on', 'Today']), 'board order ' + JSON.stringify(names));
+    // Delete "Waiting on" (has i3): asks, Cancel keeps; OK moves i3 to the first normal section, then deletes.
+    await page.click('[data-bda-group="B1-g2"] [data-bda-act="delete"]');
+    await page.waitForSelector('#bda-confirm:not([hidden])');
+    const msg = await page.$eval('#bda-confirm', el => el.innerText);
+    check(/Waiting on/.test(msg) && /1 item/.test(msg) && /Today/.test(msg), 'confirm ' + msg);
+    await page.click('#bda-confirm [data-bda-cancel].btn-secondary');
+    await page.waitForTimeout(100);
+    check((await writes(page, 'hub_board_groups')).length === 4, 'Cancel deleted');
+    await page.click('[data-bda-group="B1-g2"] [data-bda-act="delete"]');
+    await page.click('#bda-confirm-ok');
+    await page.waitForTimeout(500);
+    const all = await calls(page);
+    const mv = all.findIndex(c => c.kind === 'rpc' && c.name === 'hub_board_move' && c.args.p_item === 'i3' && c.args.p_group === 'B1-g1');
+    const del = all.findIndex(c => c.kind === 'from' && c.table === 'hub_board_groups' && c.write === 'delete' && eqOf(c, 'id') === 'B1-g2');
+    check(mv >= 0 && del > mv, 'move then delete: move ' + mv + ' delete ' + del);
+    check(!(await page.$('[data-bda-group="B1-g2"]')), 'section still listed');
+    // A refused move stops the delete and shows the message.
+    await page.evaluate(() => { window.__bdFx.rpc.hub_board_move = { error: { message: 'not allowed' } }; });
+    await page.click('[data-bda-group="B1-g1"] [data-bda-act="delete"]');
+    await page.click('#bda-confirm-ok');
+    await page.waitForTimeout(400);
+    check(!(await calls(page)).some(c => c.kind === 'from' && c.table === 'hub_board_groups' && c.write === 'delete' && eqOf(c, 'id') === 'B1-g1'), 'deleted after a refused move');
+    check(await page.$eval('#bda-err', el => !el.hidden && /not allowed/.test(el.innerText)) || await page.$eval('#bda-confirm-err', el => !el.hidden && /not allowed/.test(el.innerText)), 'move error not shown');
+    noErrors(s); await s.close();
+  },
+  async columns_crud(browser) {
+    const s = await openSettings(browser, 'columns');
+    const { page } = s;
+    // Built-ins can't be deleted; customs can.
+    for (const b of ['B1-cst', 'B1-cpr', 'B1-cdu', 'B1-cno']) check(!(await page.$('[data-bda-col="' + b + '"] [data-bda-act="delete"]')), b + ' deletable');
+    check(await page.$('[data-bda-col="B1-cloc"] [data-bda-act="delete"]'), 'custom not deletable');
+    // Hidden column is listed with Show unticked.
+    check(await page.$eval('[data-bda-col="B1-csec"] .bda-chide', el => !el.checked), 'hidden column shown as visible');
+    // Add each of the 10 types.
+    const TYPES = ['text', 'longtext', 'label', 'dropdown', 'person', 'date', 'daterange', 'number', 'checkbox', 'link'];
+    const opts = await page.$$eval('#bda-new-type option', els => els.map(e => e.value));
+    check(JSON.stringify(opts) === JSON.stringify(TYPES), 'type options ' + opts);
+    for (const t of TYPES) {
+      await page.fill('#bda-new-col', 'Col ' + t);
+      await page.selectOption('#bda-new-type', t);
+      await page.click('#bda-add-col');
+      await page.waitForTimeout(250);
+    }
+    let w = (await writes(page, 'hub_board_columns')).filter(x => x.write === 'insert');
+    check(w.length === 10 && w.every((x, i) => x.values.type === TYPES[i] && x.values.title === 'Col ' + TYPES[i] && x.values.board_id === 'B1' && x.values.hidden === false && typeof x.values.pos === 'number' && !x.values.builtin), 'inserts ' + JSON.stringify(w.map(x => x.values)));
+    check(w.filter(x => x.values.type === 'label' || x.values.type === 'dropdown').every(x => Array.isArray(x.values.settings.labels)), 'label columns without labels');
+    // Rename, hide, reorder.
+    await page.fill('[data-bda-col="B1-cno"] .bda-ctitle', 'Next step / notes');
+    await page.press('[data-bda-col="B1-cno"] .bda-ctitle', 'Enter');
+    await page.waitForTimeout(300);
+    await page.uncheck('[data-bda-col="B1-cpr"] .bda-chide');
+    await page.waitForTimeout(300);
+    await page.click('[data-bda-col="B1-cst"] [data-bda-act="down"]');
+    await page.waitForTimeout(400);
+    w = (await writes(page, 'hub_board_columns')).filter(x => x.write === 'update');
+    check(JSON.stringify(w[0].values) === JSON.stringify({ title: 'Next step / notes' }) && eqOf(w[0], 'id') === 'B1-cno', 'rename ' + JSON.stringify(w[0]));
+    check(JSON.stringify(w[1].values) === JSON.stringify({ hidden: true }) && eqOf(w[1], 'id') === 'B1-cpr', 'hide ' + JSON.stringify(w[1]));
+    check(eqOf(w[2], 'id') === 'B1-cst' && w[2].values.pos > 2 && Object.keys(w[2].values).join() === 'pos', 'reorder ' + JSON.stringify(w[2]));
+    check(!w.some(x => 'type' in x.values), 'type updated');
+    const heads = await page.$$eval('#boards-root [data-bd-group="B1-g1"] thead th', els => els.map(e => e.innerText.trim()).filter(Boolean));
+    check(heads[1] === 'Status' && heads[2] === 'Due date' && !heads.includes('Priority') && heads.includes('Next step / notes'), 'table after changes ' + JSON.stringify(heads));
+    // Delete a custom column: asks first.
+    await page.click('[data-bda-col="B1-cloc"] [data-bda-act="delete"]');
+    await page.waitForSelector('#bda-confirm:not([hidden])');
+    check(/Location/.test(await page.$eval('#bda-confirm', el => el.innerText)), 'confirm text');
+    await page.click('#bda-confirm-ok');
+    await page.waitForTimeout(400);
+    const d = (await writes(page, 'hub_board_columns')).filter(x => x.write === 'delete');
+    check(d.length === 1 && eqOf(d[0], 'id') === 'B1-cloc', 'delete ' + JSON.stringify(d));
+    check(!(await page.$('[data-bd-cell="B1-cloc"]')), 'deleted column still in the table');
+    noErrors(s); await s.close();
+  },
+  async labels_editor(browser) {
+    const s = await openSettings(browser, 'columns');
+    const { page } = s;
+    await page.click('[data-bda-col="B1-cst"] [data-bda-act="labels"]');
+    await page.waitForSelector('#bda-labels [data-bda-label="st-ns"]');
+    check(await page.$('#bda-labels [data-bda-label="st-dn"] .bda-ldone:checked'), 'Done not ticked as done');
+    await page.fill('#bda-labels [data-bda-label="st-ns"] .bda-lname', 'To start');
+    await page.$eval('#bda-labels [data-bda-label="st-wo"] .bda-lcolor', el => { el.value = '#123456'; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); });
+    await page.click('#bda-labels [data-bda-label="st-dn"] [data-bda-act="up"]');
+    await page.check('#bda-labels [data-bda-label="st-st"] .bda-ldone');
+    await page.click('#bda-add-label');
+    await page.fill('#bda-labels [data-bda-label]:last-child .bda-lname', 'Blocked');
+    await page.click('#bda-labels-save');
+    await page.waitForTimeout(400);
+    const w = (await writes(page, 'hub_board_columns')).filter(x => x.write === 'update');
+    check(w.length === 1 && eqOf(w[0], 'id') === 'B1-cst' && Object.keys(w[0].values).join() === 'settings', 'labels write ' + JSON.stringify(w));
+    const L = w[0].values.settings.labels;
+    check(JSON.stringify(L.map(l => l.name)) === JSON.stringify(['To start', 'Working on it', 'Done', 'Stuck', 'Blocked']), 'names ' + JSON.stringify(L.map(l => l.name)));
+    check(L[0].id === 'st-ns' && L[1].color === '#123456' && L[2].id === 'st-dn' && L[2].done === true && L[3].done === true && L[4].done === false && L[4].id && L.every(l => /^#[0-9a-f]{6}$/i.test(l.color)), 'labels ' + JSON.stringify(L));
+    check((await page.$eval('tr[data-bd-item="i2"] td[data-bd-cell="B1-cst"]', el => el.innerText)).includes('To start'), 'table not updated');
+    // Priority has no "counts as done".
+    await page.click('[data-bda-col="B1-cpr"] [data-bda-act="labels"]');
+    await page.waitForSelector('#bda-labels [data-bda-label="pr-u"]');
+    check(!(await page.$('#bda-labels .bda-ldone')), 'done toggle on Priority');
+    // A blank label name is refused.
+    await page.fill('#bda-labels [data-bda-label="pr-u"] .bda-lname', ' ');
+    await page.click('#bda-labels-save');
+    await page.waitForTimeout(200);
+    check(await page.$eval('#bda-err', el => !el.hidden), 'blank label saved');
+    noErrors(s); await s.close();
+  },
+  async delete_used_label(browser) {
+    const s = await openSettings(browser, 'columns');
+    const { page } = s;
+    await page.click('[data-bda-col="B1-cloc"] [data-bda-act="labels"]');
+    await page.waitForSelector('#bda-labels [data-bda-label="lo-n"]');
+    check(/1 item/.test(await page.$eval('#bda-labels [data-bda-label="lo-n"]', el => el.innerText)), 'usage not shown');
+    await page.click('#bda-labels [data-bda-label="lo-n"] [data-bda-act="delete"]');
+    await page.click('#bda-labels-save');
+    await page.waitForTimeout(500);
+    check((await page.$eval('tr[data-bd-item="i1"] td[data-bd-cell="B1-cloc"]', el => el.innerText.trim())) === '', 'deleted label still shown');
+    await page.click('#bda [data-bda-close]');
+    await openPanel(page, 'i1');
+    check((await page.$eval('#bd-panel [data-bd-field="B1-cloc"]', el => el.innerText)).indexOf('North') < 0, 'panel shows the deleted label');
+    // Deleting the Status label an item uses: no crash either.
+    await page.keyboard.press('Escape');
+    await page.evaluate(() => { const c = window.__bdFx.tables.hub_board_columns.find(c => c.id === 'B1-cst'); c.settings = { labels: c.settings.labels.filter(l => l.id !== 'st-wo') }; return hqBoards.load(); });
+    await page.waitForTimeout(300);
+    check((await page.$eval('tr[data-bd-item="i1"] td[data-bd-cell="B1-cst"]', el => el.innerText.trim())) === '', 'deleted status still shown');
+    noErrors(s); await s.close();
+  },
+  async non_owner_no_settings(browser) {
+    const s = await openBoards(browser);
+    const { page } = s;
+    check(await page.$('[data-bd-settings]'), 'owner has no Board settings button');
+    await switchTo(page, 'B2');
+    check(!(await page.$('[data-bd-settings]')), 'Board settings on Dylan’s board');
+    await page.evaluate(() => hqBoardsAdmin.open());
+    await page.waitForTimeout(200);
+    check(!(await page.$('#bda:not([hidden])')), 'settings opened on someone else’s board');
+    noErrors(s); await s.close();
+  },
+
+  // ---------------- Task 6: send to others ----------------
+  async add_to_person(browser) {
+    const fx = teamFixtures(); fx.rpc.hub_board_add_item = { data: 'd-new' };
+    const s = await openBoards(browser, { fixtures: fx });
+    const { page } = s;
+    await page.click('[data-bd-addto]');
+    await page.waitForSelector('#bd-addto-menu:not([hidden]) [data-bd-addto-user]');
+    const people = await page.$$eval('#bd-addto-menu [data-bd-addto-user]', els => els.map(e => [e.getAttribute('data-bd-addto-user'), e.innerText.trim()]));
+    check(JSON.stringify(people.map(p => p[0])) === JSON.stringify(['u4', 'u2', 'u3']), 'people ' + JSON.stringify(people));
+    // Keyboard: arrow to Dylan, Enter.
+    await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter');
+    await page.waitForSelector('#bd-send:not([hidden]) #bd-send-title');
+    check(/Dylan/.test(await page.$eval('#bd-send h5', el => el.innerText)), 'form title');
+    check((await calls(page)).some(c => c.kind === 'from' && c.table === 'hub_board_columns' && eqOf(c, 'board_id') === 'B2'), 'their columns not read');
+    const pri = await page.$$eval('#bd-send-pri option', els => els.map(e => e.value));
+    check(JSON.stringify(pri) === JSON.stringify(['', 'pr-u', 'pr-h', 'pr-m', 'pr-l']), 'priority options ' + pri);
+    await page.click('#bd-send-ok');
+    await page.waitForTimeout(200);
+    check(await page.$eval('#bd-send-err', el => !el.hidden), 'blank title allowed');
+    check((await rpcCalls(page, 'hub_board_add_item')).length === 0, 'added without a title');
+    await page.fill('#bd-send-title', '  Check the lift rental  ');
+    await page.selectOption('#bd-send-pri', 'pr-h');
+    await page.fill('#bd-send-due', '2026-12-12');
+    await page.fill('#bd-send-notes', 'Call them before noon');
+    await page.click('#bd-send-ok');
+    await page.waitForTimeout(500);
+    const c = await rpcCalls(page, 'hub_board_add_item');
+    check(c.length === 1 && JSON.stringify(c[0].args) === JSON.stringify({ p_board: 'B2', p_title: 'Check the lift rental', p_group: null, p_vals: { 'B2-cpr': 'pr-h', 'B2-cdu': '2026-12-12', 'B2-cno': 'Call them before noon' } }), 'add ' + JSON.stringify(c));
+    check(await page.$eval('#bd-send', el => el.hidden), 'form still open');
+    // Server error shown in the form, which stays open.
+    await page.evaluate(() => { window.__bdFx.rpc.hub_board_add_item = { error: { message: 'Dylan is no longer a manager' } }; });
+    await page.click('[data-bd-addto]');
+    await page.click('#bd-addto-menu [data-bd-addto-user="u2"]');
+    await page.waitForSelector('#bd-send:not([hidden]) #bd-send-title');
+    await page.fill('#bd-send-title', 'x');
+    await page.click('#bd-send-ok');
+    await page.waitForTimeout(300);
+    check(await page.$eval('#bd-send-err', el => !el.hidden && /no longer a manager/.test(el.innerText)), 'server error not shown');
+    check(!(await page.$eval('#bd-send', el => el.hidden)), 'closed on error');
+    noErrors(s); await s.close();
+  },
+  async add_to_phone(browser) {
+    const s = await openBoards(browser, { viewport: VP.phone });
+    await s.page.click('[data-bd-addto]');
+    await s.page.click('#bd-addto-menu [data-bd-addto-user="u3"]');
+    await s.page.waitForSelector('#bd-send:not([hidden]) #bd-send-title');
+    check(await noHScroll(s.page), 'horizontal scroll with the form open');
+    noErrors(s); await s.close();
+  },
+  async sent_view_live(browser) {
+    const s = await openBoards(browser);
+    const { page } = s;
+    await page.click('[data-bd-filter="sent"]');
+    await page.waitForTimeout(200);
+    check(!(await page.$eval('[data-bd-sent="d3"]', el => el.classList.contains('is-done'))), 'd3 done too early');
+    check(/Working on it/.test(await page.$eval('[data-bd-sent="d3"]', el => el.innerText)), 'status not shown');
+    check(await page.$('.bd-sent-done [data-bd-sent="d2"] .bd-sent-tick svg'), 'done row not collapsed with a tick');
+    await page.evaluate(() => {
+      const d3 = window.__bdFx.tables.hub_board_items.find(i => i.id === 'd3');
+      d3.vals = Object.assign({}, d3.vals, { 'B2-cst': 'st-dn', 'B2-cdu': '2026-12-11' }); d3.done_at = '2026-12-02T12:00:00Z';
+      (window.__bdSubs.hub_board_items || []).forEach(f => f({}));
+    });
+    await page.waitForTimeout(700);
+    check(await page.$('.bd-sent-done [data-bd-sent="d3"].is-done'), 'd3 not moved to Done live');
+    check(/Dec 11/.test(await page.$eval('[data-bd-sent="d3"]', el => el.textContent)), 'due not updated');
+    check((await page.$eval('.bd-sent-done summary', el => el.innerText)).includes('2'), 'done count');
+    noErrors(s); await s.close();
+  },
+  async palette_add_to(browser) {
+    const s = await openBoards(browser);
+    const { page } = s;
+    await page.evaluate(() => goTo('home'));
+    await page.evaluate(() => hhOpenPalette());
+    await page.waitForTimeout(300);
+    await page.keyboard.type('add to');
+    await page.waitForTimeout(300);
+    const labels = await page.$$eval('.m-cmdk-opt .m-cmdk-label', els => els.map(e => e.innerText.trim()));
+    const adds = labels.filter(l => /^Add to/.test(l));
+    check(JSON.stringify(adds) === JSON.stringify(['Add to Daniel’s board', 'Add to Dylan’s board', 'Add to Ryan’s board']), 'palette ' + JSON.stringify(labels));
+    await page.keyboard.type(' dylan');
+    await page.waitForTimeout(200);
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('#bd-send:not([hidden]) #bd-send-title', { timeout: 4000 });
+    check(await page.evaluate(() => document.getElementById('boards').classList.contains('active')), 'boards not opened');
+    check(/Dylan/.test(await page.$eval('#bd-send h5', el => el.innerText)), 'wrong person');
+    noErrors(s); await s.close();
+    const f = await signedInPage(browser, { role: 'field', fixtures: teamFixtures() });
+    await f.page.evaluate(() => hhOpenPalette());
+    await f.page.keyboard.type('add to');
+    await f.page.waitForTimeout(300);
+    check(!(await f.page.$$eval('.m-cmdk-opt .m-cmdk-label', els => els.some(e => /board/.test(e.innerText)))), 'field tech gets Add to board');
+    await f.close();
+  },
 };
 
-module.exports = { signedInPage, teamFixtures, bigFixtures, openBoards, openPanel, VP };
+module.exports = { signedInPage, teamFixtures, bigFixtures, openBoards, openPanel, openSettings, VP };
 if (require.main === module) (async () => {
   const want = process.argv[2] || 'all';
   const names = want === 'all' ? Object.keys(CASES) : want.split(',');

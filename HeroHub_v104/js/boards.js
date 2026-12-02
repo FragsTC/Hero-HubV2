@@ -70,7 +70,11 @@
   function inbox(){ return state.groups.filter(function(g){ return g.kind === 'inbox'; })[0] || null; }
   function sortedGroups(){ return state.groups.slice().sort(function(a, b){ return (a.kind === 'inbox' ? 0 : 1) - (b.kind === 'inbox' ? 0 : 1) || byPos(a, b); }); }
   // Items whose section is gone show in the first section rather than vanishing.
-  function groupOfItem(it){ var g = groupById(it.group_id); if(g) return g; var gs = sortedGroups(); return gs.filter(function(x){ return x.kind !== 'inbox'; })[0] || gs[0] || null; }
+  // Items whose section is gone (group_id null) show in a trailing "No section" block until the owner moves them.
+  var NONE = '__none', noneGroup = { id: NONE, name: 'No section', kind: 'none', color: '#8a94a6', pos: 1e9 };
+  function groupOfItem(it){ return groupById(it.group_id) || noneGroup; }
+  function anyGroup(id){ return id === NONE ? noneGroup : groupById(id); }
+  function hasOrphans(){ return state.items.some(function(i){ return !groupById(i.group_id); }); }
   function itemsIn(g){ return state.items.filter(function(i){ var x = groupOfItem(i); return x && x.id === g.id; }).sort(byPos); }
   function isDoneVal(cols, it){ var st = builtin(cols, 'status'), l = st && labelOf(st, (it.vals || {})[st.id]); return !!(l && l.done) || !!it.done_at && !st; }
   function commentsOf(id){ return state.comments.filter(function(c){ return c.item_id === id; }).sort(function(a, b){ return String(a.created_at || '').localeCompare(String(b.created_at || '')); }); }
@@ -88,7 +92,7 @@
   function canEdit(it){ return !!it && (isOwner() || (!!it.created_by && it.created_by === me())); }
   function canMove(){ return isOwner() || adminCare(); }
   function canDelete(it){ return !!it && (isOwner() || (!!it.created_by && it.created_by === me()) || adminCare()); }
-  function canAddTo(g){ return isOwner() ? true : !!(g && g.kind === 'inbox'); }
+  function canAddTo(g){ if(!g || g.kind === 'none') return false; return isOwner() ? true : g.kind === 'inbox'; }
   function sentBySomeoneElse(it){ return !!(it && it.created_by && state.current && it.created_by !== state.current.owner); }
 
   // ---------- values ----------
@@ -285,12 +289,14 @@
       return '<button type="button" role="tab" class="bd-tab' + (on ? ' on' : '') + '" aria-selected="' + on + '" tabindex="' + (on ? '0' : '-1') + '" data-bd-filter="' + t[0] + '"><span class="bd-tab-l">' + esc(t[1]) + '</span>' + (n ? '<span class="bd-tab-n">' + n + '</span>' : '') + '</button>';
     }).join('') + '</div>';
     var acts = '';
+    if(otherManagers().length) acts += '<button type="button" class="btn-secondary bd-addto-btn" data-bd-addto aria-haspopup="menu" aria-expanded="false">' + icon('send', 18) + '<span>Add to\u2026</span><span class="bd-caret" aria-hidden="true">\u25be</span></button>';
     if(isOwner() && window.hqBoardsAdmin && typeof window.hqBoardsAdmin.open === 'function') acts += '<button type="button" class="btn-secondary bd-settings-btn" data-bd-settings>' + icon('settings', 18) + '<span>Board settings</span></button>';
     return '<div class="bd-head"><div class="bd-head-row">' + sel + who + (acts ? '<div class="bd-head-acts">' + acts + '</div>' : '') + '</div>' + tabHtml + '</div>';
   }
   function shownGroups(){
     var gs = sortedGroups();
-    return state.filter === 'inbox' ? gs.filter(function(g){ return g.kind === 'inbox'; }) : gs;
+    if(state.filter === 'inbox') return gs.filter(function(g){ return g.kind === 'inbox'; });
+    return hasOrphans() ? gs.concat([noneGroup]) : gs;
   }
   function isCollapsed(g){ return Object.prototype.hasOwnProperty.call(collapsed, g.id) ? collapsed[g.id] : !!g.collapsed_default; }
   function groupHead(g, n){
@@ -300,6 +306,7 @@
         '<span class="bd-chev" aria-hidden="true">' + icon('chevron-right', 18) + '</span>' +
         '<span class="bd-group-name">' + esc(g.name) + '</span>' +
         '<span class="bd-group-n">' + n + (n === 1 ? ' item' : ' items') + '</span></button>' +
+      (g.kind === 'none' ? '<span class="bd-group-hint">Their section was deleted' + (canMove() ? '. Use \u22ef \u203a Move to\u2026 to file them.' : '.') + '</span>' : '') +
       (g.kind === 'inbox' ? '<span class="bd-group-hint">Items other managers send ' + (isOwner() ? 'you' : esc(firstName(state.current && state.current.owner_name) || 'them')) + '</span>' : '') +
     '</div>';
   }
@@ -703,9 +710,10 @@
   function menuTriggerRef(){ return lastTrigger; }
   function focusRow(id){ var b = document.querySelector('#boards-root tr[data-bd-item="' + id + '"] [data-bd-menu], #boards-root [data-bd-card="' + id + '"]'); if(b) try{ b.focus({ preventScroll: true }); }catch(e){} }
   function menuMain(it){
-    var mv = canMove(), its = itemsIn(groupOfItem(it)), i = its.indexOf(it);
+    var g0 = groupOfItem(it), mv = canMove(), its = g0.kind === 'none' ? [] : itemsIn(g0), i = its.indexOf(it);
+    var targets = sortedGroups().filter(function(g){ return g.id !== g0.id; }).length;
     var h = '<button type="button" role="menuitem" data-bd-act="open">' + icon('chat', 18) + '<span>Open</span></button>';
-    if(mv && state.groups.length > 1) h += '<button type="button" role="menuitem" data-bd-act="move" aria-haspopup="menu">' + icon('chevron-right', 18) + '<span>Move to…</span></button>';
+    if(mv && targets) h += '<button type="button" role="menuitem" data-bd-act="move" aria-haspopup="menu">' + icon('chevron-right', 18) + '<span>Move to…</span></button>';
     if(mv && i > 0) h += '<button type="button" role="menuitem" data-bd-act="up">' + icon('chevron-right', 18) + '<span>Move up</span></button>';
     if(mv && i >= 0 && i < its.length - 1) h += '<button type="button" role="menuitem" data-bd-act="down">' + icon('chevron-right', 18) + '<span>Move down</span></button>';
     if(canDelete(it)) h += '<button type="button" role="menuitem" class="is-danger" data-bd-act="delete">' + icon('trash', 18) + '<span>Delete</span></button>';
@@ -818,11 +826,12 @@
         if(t.before === id) { if(pendingRender) render(); return; }
         var target = itemById(t.before); if(!target) return;
         var it = itemById(id), g = groupOfItem(target);
+        if(g.kind === 'none'){ if(pendingRender) render(); return; }
         // Dropping on the row just below where it already is changes nothing.
         var its = itemsIn(g), i = its.indexOf(target);
         if(it && its[i - 1] === it){ if(pendingRender) render(); return; }
         moveItem(id, g.id, beforePos(target));
-      } else moveItem(id, t.end, endPos(t.end));
+      } else if(groupById(t.end)) moveItem(id, t.end, endPos(t.end));
     });
     r.addEventListener('dragend', function(){
       clearDropMarks();
@@ -930,8 +939,8 @@
       fields.innerHTML = visibleCols().map(function(c){ return fieldHtml(it, c, ed); }).join('');
     }
     var acts = '';
-    if(canMove() && state.groups.length > 1){
-      acts += '<label class="bd-move-sel"><span>Section</span><select data-bd-panel-move>' + sortedGroups().map(function(x){ return '<option value="' + esc(x.id) + '"' + (g && g.id === x.id ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '</select></label>';
+    if(canMove() && (state.groups.length > 1 || g.kind === 'none')){
+      acts += '<label class="bd-move-sel"><span>Section</span><select data-bd-panel-move>' + (g.kind === 'none' ? '<option value="" selected disabled>No section</option>' : '') + sortedGroups().map(function(x){ return '<option value="' + esc(x.id) + '"' + (g && g.id === x.id ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '</select></label>';
     }
     if(canDelete(it)) acts += '<button type="button" class="btn-secondary bd-del-btn" data-bd-panel-delete>' + icon('trash', 18) + '<span>Delete</span></button>';
     $('bd-panel-acts').innerHTML = acts;
@@ -964,7 +973,7 @@
   }
   function panelChange(e){
     var t = e.target, f = t.closest('[data-bd-field]'), it = itemById(panelItem); if(!it) return;
-    if(t.hasAttribute('data-bd-panel-move')){ if(t.value !== (groupOfItem(it) || {}).id) moveItem(it.id, t.value, endPos(t.value)); return; }
+    if(t.hasAttribute('data-bd-panel-move')){ if(t.value && t.value !== (groupOfItem(it) || {}).id) moveItem(it.id, t.value, endPos(t.value)); return; }
     if(!f) return;
     var col = f.getAttribute('data-bd-field');
     if(t.hasAttribute('data-bd-fcheck')) setField(it.id, col, t.checked ? true : null);
@@ -1165,6 +1174,117 @@
     if(e.key === 'Enter' && (e.ctrlKey || e.metaKey)){ e.preventDefault(); postComment(); }
   }
 
+  // ---------- send to others: "+ Add to… ▾" and the form ----------
+  // Lands in the other manager's From others (hub_board_add_item with no section), with values only for their
+  // built-in columns (status / priority / due / notes), whose ids are read from their board first.
+  function otherManagers(){
+    return managers().filter(function(s){ return s.user_id !== me(); }).sort(function(a, b){ return String(a.display_name || '').localeCompare(String(b.display_name || '')); });
+  }
+  function boardOf(uid){ return state.boards.filter(function(b){ return b.owner === uid; })[0] || null; }
+  var addtoMenu = null, addtoTrigger = null;
+  function openAddto(trigger){
+    closePop(); closeMenu();
+    if(!addtoMenu){
+      addtoMenu = document.createElement('div'); addtoMenu.id = 'bd-addto-menu'; addtoMenu.className = 'bd-pop bd-menu'; addtoMenu.setAttribute('role', 'menu'); addtoMenu.setAttribute('aria-label', 'Add to whose board'); addtoMenu.hidden = true;
+      document.body.appendChild(addtoMenu);
+      document.addEventListener('mousedown', function(e){ if(!addtoMenu.hidden && !addtoMenu.contains(e.target) && !(addtoTrigger && addtoTrigger.contains(e.target))) closeAddto(); }, true);
+      addtoMenu.addEventListener('keydown', function(e){
+        var its = [].slice.call(addtoMenu.querySelectorAll('[role=menuitem]:not([aria-disabled="true"])')), i = its.indexOf(document.activeElement);
+        if(e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); closeAddto(true); }
+        else if(e.key === 'ArrowDown' || e.key === 'ArrowUp'){ e.preventDefault(); if(its.length) its[(i + (e.key === 'ArrowDown' ? 1 : -1) + its.length) % its.length].focus(); }
+        else if(e.key === 'Tab') closeAddto();
+      });
+      addtoMenu.addEventListener('click', function(e){
+        var b = e.target.closest('[data-bd-addto-user]'); if(!b || b.getAttribute('aria-disabled') === 'true') return;
+        closeAddto(); sendTo(b.getAttribute('data-bd-addto-user'));
+      });
+    }
+    addtoTrigger = trigger; trigger.setAttribute('aria-expanded', 'true');
+    addtoMenu.innerHTML = '<p class="bd-pop-h" role="presentation">Add to…</p>' + otherManagers().map(function(s){
+      var b = boardOf(s.user_id);
+      return '<button type="button" role="menuitem" data-bd-addto-user="' + esc(s.user_id) + '"' + (b ? '' : ' aria-disabled="true"') + '><span class="bd-av" aria-hidden="true">' + esc(initials(s.display_name)) + '</span><span class="bd-addto-name">' + esc(s.display_name) + (b ? '' : '<small>Hasn’t opened Boards yet</small>') + '</span></button>';
+    }).join('');
+    placeFloat(addtoMenu, trigger);
+    var first = addtoMenu.querySelector('[role=menuitem]:not([aria-disabled="true"])'); if(first) first.focus();
+  }
+  function closeAddto(refocus){
+    if(!addtoMenu || addtoMenu.hidden) return;
+    addtoMenu.hidden = true; addtoMenu.innerHTML = '';
+    var t = addtoTrigger; addtoTrigger = null;
+    if(t){ t.setAttribute('aria-expanded', 'false'); if(refocus && document.body.contains(t)) t.focus(); }
+  }
+  var sending = false, sendCtx = null;
+  async function sendTo(uid){
+    if(!allowed()) return;
+    await ensureLoaded();
+    var person = staffBy(uid), b = boardOf(uid);
+    if(!b || uid === me()){ setErr(person ? person.display_name + ' hasn’t opened Boards yet, so there’s no board to add to.' : 'Pick a manager to add to.'); render(); return; }
+    var d = $('bd-send');
+    if(!d){
+      d = document.createElement('div'); d.id = 'bd-send'; d.className = 'sa-dialog bd-dialog bd-send'; d.hidden = true;
+      document.body.appendChild(d);
+      d.addEventListener('click', function(e){ if(e.target === d && !sending) closeSend(); });
+      d.addEventListener('keydown', function(e){
+        if(e.key === 'Escape' && !sending){ e.stopPropagation(); closeSend(); }
+        else if(e.key === 'Enter' && e.target.id === 'bd-send-title'){ e.preventDefault(); submitSend(); }
+        else if(e.key === 'Enter' && (e.ctrlKey || e.metaKey)){ e.preventDefault(); submitSend(); }
+      });
+    }
+    sendCtx = { board: b, cols: null, back: document.activeElement };
+    var first = firstName(person && person.display_name) || firstName(b.owner_name);
+    d.innerHTML = '<div class="sa-dialog-card" role="dialog" aria-modal="true" aria-labelledby="bd-send-h">' +
+      '<div class="sa-dialog-head"><h5 id="bd-send-h">Add to ' + esc(b.name || (first + '’s board')) + '</h5><button type="button" class="m-icon-btn" aria-label="Close" data-bd-send-x>' + icon('x', 22) + '</button></div>' +
+      '<div class="sa-dialog-body"><p class="bd-send-lead">It goes into ' + esc(first || 'their') + '’s From others and they get a notification. You can follow it under Sent to others.</p>' +
+      '<div class="bd-send-grid">' +
+        '<label class="bd-send-f bd-send-wide"><span>Title</span><input type="text" id="bd-send-title" maxlength="200" autocomplete="off" placeholder="What needs doing?"></label>' +
+        '<label class="bd-send-f"><span>Priority</span><select id="bd-send-pri" disabled><option value="">Loading…</option></select></label>' +
+        '<label class="bd-send-f"><span>Due date</span><input type="date" id="bd-send-due"></label>' +
+        '<label class="bd-send-f bd-send-wide"><span id="bd-send-notes-l">Notes</span><textarea id="bd-send-notes" rows="3" maxlength="4000" placeholder="Optional: context or next step"></textarea></label>' +
+      '</div><p class="bd-err" id="bd-send-err" role="alert" hidden></p>' +
+      '<div class="fo-dialog-actions bd-dialog-acts"><button type="button" class="btn-secondary" data-bd-send-x>Cancel</button><button type="button" class="btn-primary" id="bd-send-ok">Add item</button></div></div></div>';
+    d.hidden = false; document.body.classList.add('sa-dialog-open');
+    d.querySelectorAll('[data-bd-send-x]').forEach(function(x){ x.onclick = function(){ if(!sending) closeSend(); }; });
+    $('bd-send-ok').onclick = submitSend;
+    setTimeout(function(){ var t = $('bd-send-title'); if(t) t.focus(); }, 30);
+    var ctx = sendCtx;
+    var res = await safe(db().from('hub_board_columns').select('*').eq('board_id', b.id));
+    if(sendCtx !== ctx) return;
+    if(res.error){ sendErr('Couldn’t read ' + (first || 'their') + '’s board: ' + errMsg(res)); return; }
+    ctx.cols = rows(res);
+    var pr = builtin(ctx.cols, 'priority'), no = builtin(ctx.cols, 'notes'), sel = $('bd-send-pri');
+    sel.innerHTML = '<option value="">None</option>' + labelsOf(pr).map(function(l){ return '<option value="' + esc(l.id) + '">' + esc(l.name || '') + '</option>'; }).join('');
+    sel.disabled = !pr;
+    if(no && no.title) $('bd-send-notes-l').textContent = no.title;
+    var du = builtin(ctx.cols, 'due'); if(!du) $('bd-send-due').disabled = true;
+  }
+  function sendErr(m){ var e = $('bd-send-err'); if(e){ e.textContent = m || ''; e.hidden = !m; } }
+  function closeSend(){
+    var d = $('bd-send'); if(d) d.hidden = true;
+    if(!document.querySelector('.sa-dialog:not([hidden])')) document.body.classList.remove('sa-dialog-open');
+    var back = sendCtx && sendCtx.back; sendCtx = null;
+    if(back && document.body.contains(back)) try{ back.focus({ preventScroll: true }); }catch(e){}
+  }
+  async function submitSend(){
+    var ctx = sendCtx; if(!ctx || sending) return;
+    var title = $('bd-send-title').value.replace(/\s+/g, ' ').trim();
+    if(!title){ sendErr('Give the item a title.'); $('bd-send-title').focus(); return; }
+    if(!ctx.cols){ sendErr('Still reading their board. Try again in a moment.'); return; }
+    var vals = {}, pr = builtin(ctx.cols, 'priority'), du = builtin(ctx.cols, 'due'), no = builtin(ctx.cols, 'notes');
+    var p = $('bd-send-pri').value, d = $('bd-send-due').value, n = $('bd-send-notes').value.trim();
+    if(pr && p) vals[pr.id] = p;
+    if(du && ymd(d)) vals[du.id] = d;
+    if(no && n) vals[no.id] = n;
+    sending = true; sendErr('');
+    var ok = $('bd-send-ok'); ok.disabled = true; ok.classList.add('m-busy');
+    var res = await safe(db().rpc('hub_board_add_item', { p_board: ctx.board.id, p_title: title, p_group: null, p_vals: vals }));
+    sending = false; ok.disabled = false; ok.classList.remove('m-busy');
+    var e = errMsg(res);
+    if(e){ sendErr('Couldn’t add it: ' + e); return; }
+    closeSend();
+    if(window.hhToast) try{ window.hhToast('Added to ' + (ctx.board.name || 'their board')); }catch(x){}
+    load();
+  }
+
   // ---------- opening an item (also from notifications: #boards?item=<id>) ----------
   async function openItem(id){
     if(!allowed() || !id) return;
@@ -1231,8 +1351,9 @@
       var t = e.target.closest('button, [data-bd-card], a'); if(!t || !r.contains(t)) return;
       var row = t.closest('[data-bd-item]'), id = row && row.getAttribute('data-bd-item');
       if(t.hasAttribute('data-bd-filter')) setFilter(t.getAttribute('data-bd-filter'));
-      else if(t.hasAttribute('data-bd-collapse')){ var g = groupById(t.getAttribute('data-bd-collapse')); if(g){ collapsed[g.id] = !isCollapsed(g); render(); var b = r.querySelector('[data-bd-collapse="' + g.id + '"]'); if(b) b.focus(); } }
+      else if(t.hasAttribute('data-bd-collapse')){ var g = anyGroup(t.getAttribute('data-bd-collapse')); if(g){ collapsed[g.id] = !isCollapsed(g); render(); var b = r.querySelector('[data-bd-collapse="' + g.id + '"]'); if(b) b.focus(); } }
       else if(t.hasAttribute('data-bd-add')){ addItem(t.getAttribute('data-bd-add')); }
+      else if(t.hasAttribute('data-bd-addto')){ if(addtoMenu && !addtoMenu.hidden) closeAddto(); else openAddto(t); }
       else if(t.hasAttribute('data-bd-settings')){ if(window.hqBoardsAdmin && typeof window.hqBoardsAdmin.open === 'function') window.hqBoardsAdmin.open(); }
       else if(t.hasAttribute('data-bd-err-x')) setErr('');
       else if(t.hasAttribute('data-bd-retry')) load();
@@ -1293,7 +1414,8 @@
   }, 100);
 
   window.hqBoards = {
-    open: open, load: load, render: render, state: state, fmtValue: fmtValue, openItem: openItem, addItem: addItem,
+    open: open, load: load, render: render, state: state, fmtValue: fmtValue, openItem: openItem, addItem: addItem, sendTo: sendTo,
+    isOwner: isOwner, setError: function(m){ setErr(m); },
     onChange: function(fn){ if(typeof fn === 'function') listeners.push(fn); return function(){ var i = listeners.indexOf(fn); if(i >= 0) listeners.splice(i, 1); }; }
   };
 })();
