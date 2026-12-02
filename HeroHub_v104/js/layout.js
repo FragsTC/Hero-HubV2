@@ -570,7 +570,7 @@
     if(!label && cur){ var n = cur.querySelector('.tool-topbar-name'); label = n ? n.textContent.trim() : ''; }
     bar.classList.toggle('has-crumb', !home && !!label);
     crumb.hidden = home || !label;
-    placePageActions(crumb.hidden || !desktop() ? null : cur);
+    placePageActions(crumb.hidden || window.innerWidth < 900 ? null : cur);   // tablets in landscape have room too
     if(crumb.hidden){ if(document.title !== 'Hero HQ \u2014 Window Hero') document.title = 'Hero HQ \u2014 Window Hero'; return; }
     document.getElementById('m-crumb-title').textContent = label;
     document.getElementById('m-crumb-ic').innerHTML = ic ? icon(ic, 20) : '';

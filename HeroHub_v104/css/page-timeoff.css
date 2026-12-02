@@ -64,4 +64,29 @@
   #timeoff .cal-day { min-height: 58px; padding: 26px 2px 4px; }
   #timeoff .cal-day .cal-event { font-size: 9px; }
 }
+/* Tablets (no sidebar yet): a smaller balance ring and a month that fits the screen; in landscape the request form sits beside it */
+@media (min-width: 641px) and (max-width: 1179px) {
+  .pto-balance-card { padding: 16px 18px !important; }
+  .pto-hero { gap: 18px; }
+  .pto-ring { width: 96px; height: 96px; }
+  .pto-ring-num strong { font-size: 24px; }
+  .pto-ring-num span { font-size: 11px; margin-top: 2px; }
+  .pto-hero .pto-balance-title { font-size: 16px; }
+  .pto-hero-sub { margin: 2px 0 8px; font-size: 13px; }
+  .pto-stack { height: 8px; margin-bottom: 10px; }
+  .pto-hero .pto-balance-grid > div { padding: 7px 10px; }
+  .pto-hero .pto-balance-grid strong { font-size: 16px; }
+  #timeoff .cal-nav { margin-bottom: 10px; }
+  #timeoff .cal-month { font-size: 18px; }
+  #timeoff .cal-arrow { width: 40px; height: 36px; }
+  #timeoff .cal-dow { padding: 6px 0; font-size: 12px; }
+  #timeoff .cal-day { min-height: clamp(56px, calc((100vh - 380px) / 6), 76px); padding: 28px 4px 5px; }
+  #timeoff .cal-day > span:first-child { top: 4px; right: 6px; min-width: 24px; height: 24px; }
+  #timeoff .cal-event { padding: 2px 6px; font-size: 11px; }
+  #timeoff .cal-legend { margin-top: 10px; gap: 12px; }
+}
+@media (min-width: 960px) and (max-width: 1179px) {
+  .pto-layout { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(280px, 1fr); gap: 18px; align-items: start; }
+  .pto-form-col { position: sticky; top: calc(var(--m-topbar-h) + 12px); }
+}
 @media (prefers-reduced-motion: reduce) { #timeoff *, .pto-ring-fg, .pto-stack i { animation: none !important; } }

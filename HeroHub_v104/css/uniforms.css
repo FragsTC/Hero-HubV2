@@ -68,6 +68,8 @@
 
 /* cart: sticky column on wide screens */
 .uni-cart.m-card { position: sticky; top: calc(var(--m-topbar-h) + 16px); padding: 20px; display: flex; flex-direction: column; gap: 12px; }
+/* Never taller than the window: the lines scroll inside, Total and Place order stay in view. */
+@media (min-width: 1180px) { .uni-cart.m-card { max-height: calc(100vh - var(--m-topbar-h) - 32px); } .uni-cart-body { overflow-y: auto; min-height: 0; flex: 1 1 auto; } }
 .uni-cart-head { display: flex; align-items: center; gap: 8px; width: 100%; padding: 0; background: none; border: 0; color: var(--m-text); text-align: left; pointer-events: none; }
 .uni-cart-title { font-size: 18px; font-weight: 600; }
 .uni-cart-count { margin-left: auto; font-size: 13px; color: var(--m-text-2); }
@@ -120,12 +122,15 @@
 .uni-auth.fo-confirm-row input { margin-top: 1px; }
 .uni-dialog .fo-dialog-actions .btn-primary:disabled { opacity: .45; }
 
-/* phones and narrow tablets: one column, the cart becomes a bottom sheet */
-@media (max-width: 900px) {
+/* phones and tablets (below the desktop sidebar breakpoint, js/layout.js desktop()): the catalog takes the full width and
+   the order becomes a bar along the bottom (always there, so people know where their order is) that opens up */
+@media (max-width: 1179px) {
   .uni-layout { grid-template-columns: minmax(0, 1fr); }
   .uni-cart.m-card { position: fixed; left: 0; right: 0; top: auto; bottom: 0; z-index: 900; max-height: 78vh; padding: 10px 16px calc(14px + env(safe-area-inset-bottom, 0px)); gap: 8px;
     border-radius: var(--m-radius) var(--m-radius) 0 0; box-shadow: var(--m-shadow-lift), 0 -1px 0 var(--m-border); }
-  .uni-cart.is-empty { display: none; }
+  .uni-cart.is-empty .uni-cart-body, .uni-cart.is-empty .uni-cart-foot { display: none; }
+  .uni-cart.is-empty .uni-cart-chev { visibility: hidden; }
+  .uni-page { padding-bottom: 76px; }
   .uni-cart-head { pointer-events: auto; cursor: pointer; min-height: 40px; }
   .uni-cart-head::before { content: ''; position: absolute; left: 50%; top: 6px; width: 36px; height: 4px; margin-left: -18px; border-radius: var(--m-pill); background: var(--m-border-strong); }
   .uni-cart-chev { display: inline-flex; transform: rotate(-90deg); }
@@ -134,6 +139,11 @@
   .uni-cart.is-open .uni-cart-body { display: block; }
   .uni-cart-foot { padding-top: 8px; }
   .uni-page.has-cart { padding-bottom: 190px; }
+}
+/* tablets: the bar spans the screen, its contents keep a readable width */
+@media (min-width: 641px) and (max-width: 1179px) {
+  .uni-cart.m-card { max-height: 70vh; padding-left: max(24px, calc((100vw - 760px) / 2)); padding-right: max(24px, calc((100vw - 760px) / 2)); }
+  .uni-grid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 16px; }
 }
 @media (max-width: 600px) {
   .uni-balance.m-card { flex-wrap: wrap; gap: 6px 10px; }
@@ -223,8 +233,8 @@
 .uni-admin-confirm-msg { margin: 0; font-size: 15px; line-height: 1.5; color: var(--m-text); overflow-wrap: break-word; }
 #uni-admin-confirm .btn-deny { width: auto; min-width: 110px; min-height: 44px; margin: 0; }
 
-/* the phone cart sheet sits over the bottom of the page: pad the admin tools instead of the staff page */
-@media (max-width: 900px) {
+/* the phone/tablet cart sheet sits over the bottom of the page: pad the admin tools instead of the staff page */
+@media (max-width: 1179px) {
   #uni-root:has(+ #uni-admin-root:not(:empty)) .uni-page.has-cart { padding-bottom: 0; }
   #uni-root:has(.uni-page.has-cart) + #uni-admin-root:not(:empty) { padding-bottom: 190px; }
 }
