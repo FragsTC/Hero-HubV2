@@ -6,7 +6,8 @@
     // Page-level buttons marked data-topbar-action move into their screen's header row.
     document.querySelectorAll('[data-topbar-action]').forEach(function(btn){
       var screen = btn.closest('.screen'), bar = screen && screen.querySelector('.tool-topbar');
-      if(!bar || btn.parentNode === bar) return;
+      // Already in its row, or shown in the top bar after the page name (js/layout.js placePageActions).
+      if(!bar || btn.parentNode === bar || btn.closest('#m-crumb-actions')) return;
       btn.classList.add('hq-topbar-action'); bar.appendChild(btn);
       // Phones show a short label so the page title keeps its room.
       if(!btn.querySelector('.hq-act-label')){
@@ -76,24 +77,7 @@
       var txt = w.textContent || '', items = w.querySelectorAll('li, .ed-alert, .hh-feed-item, .hh-v23-row, .cert-row').length;
       w.classList.toggle('is-empty', EMPTY_WIDGETS[id].test(txt) && !items);
     });
-    // Intro notes: "Got it" folds them into a small "How this works" link, remembered on this device.
-    document.querySelectorAll('.hq-text-intro[data-hq-text]').forEach(function(el){
-      var key = 'hq-intro-' + el.getAttribute('data-hq-text');
-      if(!el.__hqFold){
-        el.__hqFold = true;
-        var more = document.createElement('button'); more.type = 'button'; more.className = 'hq-intro-more';
-        more.innerHTML = (window.hhIcon ? window.hhIcon('info', 16) : '') + '<span>How this works</span>';
-        var got = document.createElement('button'); got.type = 'button'; got.className = 'hq-intro-got'; got.textContent = 'Got it';
-        var set = function(folded){ el.classList.toggle('is-folded', folded); more.hidden = !folded; more.setAttribute('aria-expanded', String(!folded)); try{ folded ? localStorage.setItem(key, '1') : localStorage.removeItem(key); }catch(e){} };
-        got.onclick = function(){ set(true); more.focus(); };
-        more.onclick = function(){ set(false); };
-        el.parentNode.insertBefore(more, el);
-        el.__hqGot = got; el.__hqSet = set;
-        var folded = false; try{ folded = localStorage.getItem(key) === '1'; }catch(e){}
-        set(folded);
-      }
-      if(el.__hqGot.parentNode !== el) el.appendChild(el.__hqGot);
-    });
+    // (Intro tip cards were removed from every page; see the .hq-text-intro rule in css/materialm.css.)
   }
   // A refresh (pulling down on a phone) keeps your place: the page you were on reopens instead of the dashboard.
   // Startup can send the app to the dashboard more than once and at different times, so for a few seconds after
