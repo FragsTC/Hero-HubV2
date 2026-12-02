@@ -8,7 +8,9 @@
 // Styles: css/uniforms.css.
 (function(){
   'use strict';
-  var BUCKET = 'hub-uniform-media', TABLE = 'hub_uniform_items', MAX_EDGE = 1200, JPEG_QUALITY = .86, MAX_PRICE = 99999999.99;
+  var BUCKET = 'hub-uniform-media', TABLE = 'hub_uniform_items', MAX_EDGE = 1200, JPEG_QUALITY = .86, MAX_PRICE = 99999999.99, MAX_CAT = 40;
+  // Suggested categories (the staff catalog's tabs put these first, in this order).
+  var DEFAULT_CATS = ['T-shirts', 'Long sleeves', 'Hoodies', 'Jackets', 'Hats', 'Accessories'];
   var esc = function(v){ return window.hhEsc ? window.hhEsc(v) : String(v == null ? '' : v).replace(/[&<>"']/g, function(c){ return '&#' + c.charCodeAt(0) + ';'; }); };
   var icon = function(n, s){ return typeof window.hhIcon === 'function' ? window.hhIcon(n, s || 20) : ''; };
   var toast = function(m, k){ if(typeof window.hhToast === 'function') window.hhToast(m, k); };
@@ -184,6 +186,7 @@
       + '<div class="uni-admin-thumb">' + (url ? '<img src="' + esc(url) + '" alt="">' : icon('shirt', 26)) + '</div>'
       + '<div class="uni-admin-info">'
       +   '<div class="uni-admin-name"><strong>' + esc(it.name) + '</strong>' + (hidden ? '<span class="pill uni-pill-muted">Hidden</span>' : '')
+      +     (String(it.category || '').trim() ? '<span class="uni-admin-cat">' + esc(String(it.category).trim()) + '</span>' : '')
       +     (it.back_image_path ? '<span class="uni-admin-fb">' + icon('camera', 14) + 'Front + back</span>' : '') + '</div>'
       +   '<div class="uni-admin-meta"><span class="uni-admin-price">' + fmt(it.price) + '</span><span>' + esc(sizesSummary(it)) + '</span></div>'
       +   (it.description ? '<p class="uni-admin-desc">' + esc(it.description) + '</p>' : '')
@@ -371,6 +374,14 @@
       + (hint ? '<p class="uni-field-hint" id="uni-f-' + key + '-hint">' + hint + '</p>' : '')
       + '<p class="uni-field-err" id="uni-f-' + key + '-err" role="alert" hidden></p></div>';
   }
+  // Defaults first, then categories other items already use (one entry per name, ignoring case).
+  function categorySuggestions(){
+    var seen = {}, out = [];
+    DEFAULT_CATS.concat(cat.items.map(function(x){ return String(x.category || '').trim(); })).forEach(function(c){
+      if(c && !seen[c.toLowerCase()]){ seen[c.toLowerCase()] = true; out.push(c); }
+    });
+    return out;
+  }
   function openEditor(it){
     var d = editor();
     ed = { id: it ? it.id : newId(), isNew: !it, saving: false, back: document.activeElement,
@@ -386,6 +397,8 @@
       +     '</div>'
       +     '<div class="uni-item-form-fields">'
       +       fieldHtml('name', 'Name', '<input type="text" id="uni-f-name" data-field="name" maxlength="80" autocomplete="off" value="' + esc(it ? it.name : '') + '">')
+      +       fieldHtml('category', 'Category', '<input type="text" id="uni-f-category" data-field="category" list="uni-f-category-list" maxlength="60" autocomplete="off" placeholder="T-shirts" aria-describedby="uni-f-category-hint" value="' + esc(it ? String(it.category || '').trim() : '') + '">'
+                  + '<datalist id="uni-f-category-list">' + categorySuggestions().map(function(c){ return '<option value="' + esc(c) + '"></option>'; }).join('') + '</datalist>', 'Optional. Staff browse the catalog by category.')
       +       fieldHtml('desc', 'Description', '<textarea id="uni-f-desc" data-field="desc" maxlength="300" rows="3" aria-describedby="uni-f-desc-hint">' + esc(it ? it.description || '' : '') + '</textarea>', 'Optional. Up to 300 characters.')
       +       fieldHtml('price', 'Price', '<input type="number" id="uni-f-price" data-field="price" min="0" step="0.01" inputmode="decimal" aria-describedby="uni-f-price-hint" value="' + (it ? esc(Number(it.price).toFixed(2)) : '') + '">', 'Including tax. Sizes without their own price use this.')
       +       fieldHtml('sizes', 'Sizes', '<input type="text" id="uni-f-sizes" data-field="sizes" autocomplete="off" placeholder="S, M, L, XL, 2XL:21" aria-describedby="uni-f-sizes-hint" value="' + esc(it ? sizesText(it.sizes) : '') + '">', 'Separate with commas. Add :price to a size that costs more, like 2XL:21. Leave empty for one size.')
@@ -433,16 +446,17 @@
   // Returns the row values, or null after showing an inline error on each bad field.
   function readForm(){
     var get = function(k){ var x = document.getElementById('uni-f-' + k); return x ? x.value : ''; };
-    var bad = [], name = get('name').trim(), desc = get('desc').trim(), priceRaw = get('price').trim(), price = Number(priceRaw), sz = parseSizes(get('sizes'));
-    ['name', 'desc', 'price', 'sizes'].forEach(function(k){ fieldError(k, ''); });
+    var bad = [], name = get('name').trim(), category = get('category').trim(), desc = get('desc').trim(), priceRaw = get('price').trim(), price = Number(priceRaw), sz = parseSizes(get('sizes'));
+    ['name', 'category', 'desc', 'price', 'sizes'].forEach(function(k){ fieldError(k, ''); });
     if(!name){ fieldError('name', 'Enter a name.'); bad.push('name'); }
     else if(name.length > 80){ fieldError('name', 'Keep the name to 80 characters or fewer.'); bad.push('name'); }
+    if(category.length > MAX_CAT){ fieldError('category', 'Keep the category to ' + MAX_CAT + ' characters or fewer.'); bad.push('category'); }
     if(desc.length > 300){ fieldError('desc', 'Keep the description to 300 characters or fewer.'); bad.push('desc'); }
     if(priceRaw === '' || !isFinite(price) || price < 0){ fieldError('price', 'Enter a price of $0.00 or more.'); bad.push('price'); }
     else if(price > MAX_PRICE){ fieldError('price', 'That price is too high.'); bad.push('price'); }
     if(sz.error){ fieldError('sizes', sz.error); bad.push('sizes'); }
     if(bad.length){ var f = document.getElementById('uni-f-' + bad[0]); if(f) f.focus(); return null; }
-    return { name: name, description: desc, price: Math.round(price * 100) / 100, sizes: sz.sizes };
+    return { name: name, category: category, description: desc, price: Math.round(price * 100) / 100, sizes: sz.sizes };
   }
   async function saveItem(){
     if(!ed || ed.saving) return;
@@ -467,7 +481,7 @@
       } else if(bk.cleared && bk.old) v.back_image_path = null;
       var res;
       if(mine.isNew){
-        var row = { id: mine.id, name: v.name, description: v.description, price: v.price, sizes: v.sizes, active: true,
+        var row = { id: mine.id, name: v.name, category: v.category, description: v.description, price: v.price, sizes: v.sizes, active: true,
           sort: cat.items.reduce(function(m, x){ return Math.max(m, Number(x.sort) || 0); }, 0) + 1 };
         if(uploaded) row.image_path = uploaded;
         if(uploadedBack) row.back_image_path = uploadedBack;

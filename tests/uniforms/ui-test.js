@@ -885,6 +885,114 @@ const CASES = {
     check(!s.errors.length, 'page errors: ' + s.errors.join(' | '));
     await s.close();
   },
+  // Category tabs: All, then the defaults in their fixed order (matched without case), then others A-Z, then Other for
+  // the blank ones. Hidden items don't make a tab. Clicking a tab filters; arrows move between tabs; the pick is remembered.
+  async category_tabs(browser) {
+    const it = (id, name, category, extra = {}) => Object.assign({ id, name, description: '', image_path: null, price: 20, sizes: [], active: true, sort: 0, category }, extra);
+    const items = [
+      it('s1', 'Wool socks', 'Socks', { sort: 1 }),
+      it('h1', 'Hoodie', 'Hoodies', { sort: 2 }),
+      it('c1', 'Cap', 'Hats', { sort: 3 }),
+      it('t1', 'Crew tee', 'T-shirts', { sort: 4 }),
+      it('p1', 'Lanyard', '', { sort: 5 }),
+      it('h2', 'Zip hoodie', 'hoodies', { sort: 6 }),
+      it('a1', 'Apron', 'Aprons', { sort: 7 }),
+      it('j1', 'Old jacket', 'Jackets', { sort: 8, active: false }),
+    ];
+    const s = await openUniforms(browser, { items, init: () => { try { localStorage.removeItem('hh-uniform-tab'); } catch (e) {} } });
+    const { page } = s;
+    const tabs = await page.$$eval('#uni-root [role=tablist] [role=tab]', els => els.map(e => e.innerText.trim()));
+    check(JSON.stringify(tabs) === JSON.stringify(['All', 'T-shirts', 'Hoodies', 'Hats', 'Aprons', 'Socks', 'Other']), 'tabs ' + JSON.stringify(tabs));
+    const shown = () => page.$$eval('#uni-root .uni-grid [data-uni-item]', els => els.filter(e => !e.hidden && e.offsetParent !== null).map(e => e.getAttribute('data-uni-item')));
+    const selected = () => page.$$eval('#uni-root [role=tab][aria-selected="true"]', els => els.map(e => e.innerText.trim()));
+    check(JSON.stringify(await selected()) === '["All"]', 'selected at start ' + JSON.stringify(await selected()));
+    check((await shown()).length === 7, 'All shows ' + JSON.stringify(await shown()));
+    await page.click('#uni-root [role=tab]:has-text("Hoodies")');
+    await page.waitForTimeout(100);
+    check(JSON.stringify(await shown()) === JSON.stringify(['h1', 'h2']), 'Hoodies shows ' + JSON.stringify(await shown()));
+    check(JSON.stringify(await selected()) === '["Hoodies"]', 'selected ' + JSON.stringify(await selected()));
+    check(await page.evaluate(() => localStorage.getItem('hh-uniform-tab')) === 'hoodies', 'tab not saved: ' + await page.evaluate(() => localStorage.getItem('hh-uniform-tab')));
+    // Roving tabindex + arrows (with wrap) + Home.
+    check(await page.$eval('#uni-root [role=tab][aria-selected="true"]', el => el.tabIndex === 0), 'selected tab not tabbable');
+    await page.keyboard.press('ArrowRight');
+    await page.waitForTimeout(100);
+    check(JSON.stringify(await selected()) === '["Hats"]', 'ArrowRight selected ' + JSON.stringify(await selected()));
+    check(await page.evaluate(() => document.activeElement && document.activeElement.innerText.trim() === 'Hats'), 'focus did not move to Hats');
+    check(JSON.stringify(await shown()) === '["c1"]', 'Hats shows ' + JSON.stringify(await shown()));
+    await page.click('#uni-root [role=tab]:has-text("Other")');
+    await page.waitForTimeout(100);
+    check(JSON.stringify(await shown()) === '["p1"]', 'Other shows ' + JSON.stringify(await shown()));
+    await page.keyboard.press('ArrowRight');
+    await page.waitForTimeout(100);
+    check(JSON.stringify(await selected()) === '["All"]', 'ArrowRight from the last tab ' + JSON.stringify(await selected()));
+    check((await shown()).length === 7, 'All again shows ' + JSON.stringify(await shown()));
+    // The tab panel is labelled by the selected tab.
+    check(await page.$eval('#uni-root [role=tabpanel]', el => !!document.getElementById(el.getAttribute('aria-labelledby'))), 'tabpanel not labelled by a tab');
+    // A remembered tab that no longer exists falls back to All; a remembered one that exists is restored.
+    await page.click('#uni-root [role=tab]:has-text("Socks")');
+    await page.evaluate(() => { window.__uniFx.tables.hub_uniform_items = window.__uniFx.tables.hub_uniform_items.filter(i => i.category !== 'Socks'); (window.__uniSubs.hub_uniform_items || []).forEach(f => f({})); });
+    await page.waitForTimeout(700);
+    check(JSON.stringify(await selected()) === '["All"]', 'after Socks disappeared ' + JSON.stringify(await selected()));
+    check((await shown()).length === 6, 'All after Socks disappeared ' + JSON.stringify(await shown()));
+    check(await noHScroll(page), 'horizontal scroll');
+    check(!s.errors.length, 'page errors: ' + s.errors.join(' | '));
+    await s.close();
+    // Restored on the next visit.
+    const s2 = await openUniforms(browser, { items, init: () => { try { localStorage.setItem('hh-uniform-tab', 'hats'); } catch (e) {} } });
+    const sel2 = await s2.page.$$eval('#uni-root [role=tab][aria-selected="true"]', els => els.map(e => e.innerText.trim()));
+    check(JSON.stringify(sel2) === '["Hats"]', 'remembered tab not restored ' + JSON.stringify(sel2));
+    check(!s2.errors.length, 'page errors: ' + s2.errors.join(' | '));
+    await s2.close();
+  },
+  // No item has a category (missing or blank): no tab row, every item shown.
+  async no_categories_no_tabs(browser) {
+    const items = ITEMS.map((x, i) => Object.assign({}, x, i ? { category: '  ' } : {}));
+    const s = await openUniforms(browser, { items });
+    check(!(await s.page.$('#uni-root [role=tablist]')), 'tab row shown without categories');
+    check((await s.page.$$('#uni-root .uni-grid [data-uni-item]')).length === 2, 'not every item shown');
+    check(!s.errors.length, 'page errors: ' + s.errors.join(' | '));
+    await s.close();
+  },
+  // Admin editor: Category field with suggestions (defaults + categories already used); saved trimmed; >40 is an inline
+  // error; blank is allowed. The catalog list shows the category next to the name.
+  async admin_category_saved(browser) {
+    const items = JSON.parse(JSON.stringify(ITEMS)); items[0].category = 'T-shirts'; items[1].category = 'Polos';
+    const s = await openAdmin(browser, { items });
+    const { page } = s;
+    const label = await page.$eval('[data-uni-admin-item="t1"] .uni-admin-cat', el => el.innerText.trim()).catch(() => null);
+    check(label === 'T-shirts', 'category label in the list ' + label);
+    await page.click('[data-uni-admin-item="h1"] [data-act="edit"]');
+    await page.waitForSelector('#uni-item-dialog:not([hidden])');
+    await page.waitForTimeout(80);
+    check(await page.$eval('#uni-f-category', el => el.value) === 'Polos', 'category not prefilled');
+    const opts = await page.$eval('#uni-f-category', el => el.list ? Array.from(el.list.options).map(o => o.value) : null);
+    check(opts && ['T-shirts', 'Long sleeves', 'Hoodies', 'Jackets', 'Hats', 'Accessories', 'Polos'].every(v => opts.includes(v)), 'datalist ' + JSON.stringify(opts));
+    check(opts.filter(v => v.toLowerCase() === 't-shirts').length === 1, 'duplicate suggestion ' + JSON.stringify(opts));
+    await page.fill('#uni-f-category', 'x'.repeat(41));
+    await page.click('#uni-f-save');
+    await page.waitForTimeout(200);
+    check((await itemDialogErrors(page)).some(e => /40/.test(e)), 'no 40-char error: ' + JSON.stringify(await itemDialogErrors(page)));
+    check((await writes(page, 'update')).length === 0, 'saved with a 41-char category');
+    await page.fill('#uni-f-category', '  Hoodies  ');
+    await page.click('#uni-f-save');
+    await page.waitForSelector('#uni-item-dialog', { state: 'hidden', timeout: 4000 });
+    const upd = await writes(page, 'update');
+    check(upd.length === 1 && upd[0].values.category === 'Hoodies', 'update ' + JSON.stringify(upd.map(u => u.values)));
+    await page.waitForTimeout(300);
+    check(await page.$eval('[data-uni-admin-item="h1"] .uni-admin-cat', el => el.innerText.trim()).catch(() => null) === 'Hoodies', 'list label not updated');
+    // A new item with a blank category inserts ''.
+    await page.click('[data-uni-admin-add]');
+    await page.waitForSelector('#uni-item-dialog:not([hidden])');
+    await fillItem(page, { name: 'Beanie', price: 12, sizes: '' });
+    await page.fill('#uni-f-category', '   ');
+    await page.click('#uni-f-save');
+    await page.waitForSelector('#uni-item-dialog', { state: 'hidden', timeout: 4000 });
+    const ins = await writes(page, 'insert');
+    check(ins.length === 1 && ins[0].values.category === '', 'insert ' + JSON.stringify(ins.map(u => u.values)));
+    check(!(await page.$('[data-uni-admin-item="' + ins[0].values.id + '"] .uni-admin-cat')), 'blank category shows a label');
+    check(!s.errors.length, 'page errors: ' + s.errors.join(' | '));
+    await s.close();
+  },
 };
 
 module.exports = { signedInPage, uniFixtures, openUniforms, addItem, addStandardCart, ITEMS };

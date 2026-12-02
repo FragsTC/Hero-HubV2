@@ -25,6 +25,14 @@
 .uni-main { min-width: 0; display: flex; flex-direction: column; }
 .uni-main > .section-title { margin-bottom: 12px; }
 .uni-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.uni-item.m-card[hidden] { display: none; }
+/* category tabs above the grid: one row of compact pills; scrolls sideways (no visible bar) when it doesn't fit */
+.uni-cats { display: flex; flex-wrap: wrap; gap: 8px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch; padding: 4px; margin: -4px -4px 6px; scroll-padding-inline: 4px; }
+.uni-cats::-webkit-scrollbar { display: none; }
+.uni-cat { flex: 0 0 auto; display: inline-flex; align-items: center; min-height: 34px; padding: 5px 14px; margin: 0; width: auto; border-radius: var(--m-pill); border: 1px solid var(--m-border-strong); background: var(--m-surface); color: var(--m-text-2); font: inherit; font-size: 13.5px; font-weight: 600; white-space: nowrap; cursor: pointer; transition: background .15s, color .15s, border-color .15s; }
+.uni-cat:hover { border-color: var(--m-primary); color: var(--m-primary-text); }
+.uni-cat.on { background: var(--m-primary); border-color: var(--m-primary); color: #fff; }
+.uni-cat:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 2px; }
 .uni-empty { gap: 10px; }
 .uni-empty .m-chip { margin-bottom: 4px; }
 
@@ -129,6 +137,7 @@
   .uni-bal-bar { order: 3; flex-basis: 100%; }
   .uni-bal-used { display: none; }
   .uni-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .uni-cats { flex-wrap: nowrap; margin-bottom: 4px; }
   .uni-item-body { padding: 12px; gap: 8px; }
   .uni-item-head { flex-direction: column; gap: 2px; }
   .uni-item-name { font-size: 15px; }
@@ -195,6 +204,7 @@
 .uni-pick-remove.btn-ghost { display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 36px; margin: 0; padding: 6px 12px; font-size: 13px; color: var(--m-on-tint-error); }
 .uni-pick-remove[hidden] { display: none; }
 .uni-admin-preview.has-img { border-style: solid; border-color: var(--m-border); }
+.uni-admin-cat { font-size: 12px; font-weight: 600; color: var(--m-text-2); padding: 1px 8px; border-radius: var(--m-pill); background: var(--m-surface-2); overflow-wrap: anywhere; }
 .uni-admin-fb { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; color: var(--m-text-2); }
 .uni-admin-fb svg { color: var(--m-icon); }
 .uni-admin-preview { aspect-ratio: 4 / 5; border-radius: var(--m-radius-md); overflow: hidden; background: var(--m-surface-2); border: 1px dashed var(--m-border-strong); color: var(--m-text-3); display: flex; align-items: center; justify-content: center; }

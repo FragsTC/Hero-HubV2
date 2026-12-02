@@ -6,7 +6,9 @@
 // Used by the admin pages (Tasks 5/6): window.hqUniforms.load / render / onChange / fmt.
 (function(){
   'use strict';
-  var BUCKET = 'hub-uniform-media', CART_KEY = 'hh-uniform-cart', MAX_LINES = 20, MAX_QTY = 10;
+  var BUCKET = 'hub-uniform-media', CART_KEY = 'hh-uniform-cart', TAB_KEY = 'hh-uniform-tab', MAX_LINES = 20, MAX_QTY = 10;
+  // Category tabs come first in this order (matched without case); other categories follow A-Z, then "Other".
+  var DEFAULT_CATS = ['T-shirts', 'Long sleeves', 'Hoodies', 'Jackets', 'Hats', 'Accessories'];
   // Server refusals that mean "what you reviewed is out of date": close the confirmation, keep the cart, reload.
   var REVIEW_ERRORS = /Review your order|no longer available|Pick a valid size/i;
   var esc = function(v){ return window.hhEsc ? window.hhEsc(v) : String(v == null ? '' : v); };
@@ -285,6 +287,59 @@
     });
   }
 
+  // ---------- category tabs ----------
+  // Keys are the lower-cased category; '' is All; blank categories share the 'other' key (with any item literally
+  // called "Other"). The chosen key lives in memory and in localStorage (TAB_KEY); a key with no tab means All.
+  var catTab = null;
+  function catKey(it){ var c = String(it && it.category || '').trim().toLowerCase(); return c || 'other'; }
+  function catTabs(){
+    var seen = {}, custom = [], any = false;
+    state.items.forEach(function(it){
+      var raw = String(it.category || '').trim(), k = catKey(it);
+      if(raw) any = true;
+      if(!seen[k]){ seen[k] = raw || 'Other'; if(k !== 'other' && !DEFAULT_CATS.some(function(d){ return d.toLowerCase() === k; })) custom.push(k); }
+    });
+    if(!any) return [];
+    var tabs = [{ key: '', label: 'All' }];
+    DEFAULT_CATS.forEach(function(d){ if(seen[d.toLowerCase()]) tabs.push({ key: d.toLowerCase(), label: d }); });
+    custom.sort(function(a, b){ return seen[a].localeCompare(seen[b], undefined, { sensitivity: 'base' }); })
+      .forEach(function(k){ tabs.push({ key: k, label: seen[k] }); });
+    if(seen.other) tabs.push({ key: 'other', label: 'Other' });
+    return tabs;
+  }
+  function currentTab(tabs){
+    if(catTab === null){ try{ catTab = localStorage.getItem(TAB_KEY) || ''; }catch(e){ catTab = ''; } }
+    if(!tabs.some(function(t){ return t.key === catTab; })) catTab = '';
+    return catTab;
+  }
+  function inTab(it, key){ return !key || catKey(it) === key; }
+  function catTabsHtml(tabs, cur){
+    return '<div class="uni-cats" role="tablist" aria-label="Categories">' + tabs.map(function(t, i){
+      var on = t.key === cur;
+      return '<button type="button" class="uni-cat' + (on ? ' on' : '') + '" role="tab" id="uni-cat-' + i + '" data-uni-cat="' + esc(t.key) + '" aria-selected="' + on + '" aria-controls="uni-cat-panel" tabindex="' + (on ? 0 : -1) + '">' + esc(t.label) + '</button>';
+    }).join('') + '</div>';
+  }
+  // Switches tabs in place (no re-render): tab states, which cards show, the panel's label.
+  function selectCat(key, focus){
+    var r = root(); if(!r) return;
+    catTab = key;
+    try{ localStorage.setItem(TAB_KEY, key); }catch(e){}
+    var sel = null;
+    r.querySelectorAll('[data-uni-cat]').forEach(function(b){
+      var on = b.getAttribute('data-uni-cat') === key;
+      b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1;
+      if(on) sel = b;
+    });
+    r.querySelectorAll('.uni-grid [data-uni-item]').forEach(function(card){
+      var it = itemById(card.getAttribute('data-uni-item')); card.hidden = !(it && inTab(it, key));
+    });
+    var panel = document.getElementById('uni-cat-panel'); if(panel && sel) panel.setAttribute('aria-labelledby', sel.id);
+    if(sel){
+      if(focus) sel.focus();
+      try{ sel.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }catch(e){}
+    }
+  }
+
   // ---------- rendering ----------
   function root(){ return document.getElementById('uni-root'); }
   function imgHtml(item, url){ return '<img src="' + esc(url) + '" alt="' + esc(item.name + (item.back_image_path ? (faceOf(item) === 'back' ? ', back' : ', front') : '')) + '" loading="lazy">'; }
@@ -324,9 +379,9 @@
     var prices = sz.map(function(z){ return cents(priceFor(item, z.label)); }), lo = Math.min.apply(null, prices), hi = Math.max.apply(null, prices);
     return lo === hi ? fmt(lo / 100) : fmt(lo / 100) + '–' + fmt(hi / 100);
   }
-  function itemHtml(item){
+  function itemHtml(item, show){
     var p = pickFor(item);
-    return '<article class="m-card uni-item" data-uni-item="' + esc(item.id) + '">'
+    return '<article class="m-card uni-item" data-uni-item="' + esc(item.id) + '"' + (show === false ? ' hidden' : '') + '>'
       + '<div class="uni-item-media">' + photoHtml(item) + faceToggleHtml(item) + '</div>'
       + '<div class="uni-item-body">'
       +   '<div class="uni-item-head"><h3 class="uni-item-name">' + esc(item.name) + '</h3><span class="uni-item-price" data-uni-price>' + cardPrice(item, p) + '</span></div>'
@@ -342,7 +397,12 @@
   function catalogHtml(){
     if(state.loadErr && !state.items.length) return '<div class="m-card m-empty uni-empty"><strong>Couldn’t load the catalog</strong><span>' + esc(state.loadErr) + '</span><button type="button" class="btn-secondary uni-retry" data-uni-retry>Try again</button></div>';
     if(!state.items.length) return '<div class="m-card m-empty uni-empty"><span class="m-chip">' + icon('shirt', 24) + '</span><span>No uniform items yet. Your manager will add them soon.</span></div>';
-    return '<div class="uni-grid">' + state.items.map(itemHtml).join('') + '</div>';
+    var tabs = catTabs();
+    if(!tabs.length) return '<div class="uni-grid">' + state.items.map(function(it){ return itemHtml(it); }).join('') + '</div>';
+    var cur = currentTab(tabs), idx = tabs.map(function(t){ return t.key; }).indexOf(cur);
+    return catTabsHtml(tabs, cur)
+      + '<div class="uni-grid" id="uni-cat-panel" role="tabpanel" aria-labelledby="uni-cat-' + idx + '">'
+      + state.items.map(function(it){ return itemHtml(it, inTab(it, cur)); }).join('') + '</div>';
   }
   function ordersHtml(){
     var list = state.orders;
@@ -523,6 +583,17 @@
       card.querySelector('[data-uni-price]').textContent = cardPrice(it, p);
       if(sel.value) card.querySelector('[data-uni-hint]').hidden = true;
     });
+    // Category tabs: Left/Right (wrapping), Home and End select and focus a tab.
+    r.addEventListener('keydown', function(e){
+      var t = e.target.closest && e.target.closest('[data-uni-cat]'); if(!t) return;
+      var all = Array.prototype.slice.call(r.querySelectorAll('[data-uni-cat]')), i = all.indexOf(t), j = -1;
+      if(e.key === 'ArrowRight') j = (i + 1) % all.length;
+      else if(e.key === 'ArrowLeft') j = (i - 1 + all.length) % all.length;
+      else if(e.key === 'Home') j = 0;
+      else if(e.key === 'End') j = all.length - 1;
+      if(j < 0) return;
+      e.preventDefault(); selectCat(all[j].getAttribute('data-uni-cat'), true);
+    });
     // Left/Right arrows move between Front and Back and show the one they land on.
     r.addEventListener('keydown', function(e){
       var t = e.target.closest && e.target.closest('[data-uni-face]'); if(!t || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
@@ -533,7 +604,9 @@
     r.addEventListener('click', function(e){
       var t = e.target.closest('button'); if(!t || !r.contains(t)) return;
       var card = t.closest('[data-uni-item]'), it = card && itemById(card.getAttribute('data-uni-item'));
-      if(t.hasAttribute('data-uni-face') && it){
+      if(t.hasAttribute('data-uni-cat')){
+        selectCat(t.getAttribute('data-uni-cat'), false);
+      } else if(t.hasAttribute('data-uni-face') && it){
         setFace(it, t.getAttribute('data-uni-face'));
       } else if(t.hasAttribute('data-uni-step') && it){
         var p = pickFor(it); p.qty = clampQty(p.qty + Number(t.getAttribute('data-uni-step')));
