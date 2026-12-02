@@ -8,7 +8,10 @@
 // Styles: css/uniforms.css.
 (function(){
   'use strict';
-  var BUCKET = 'hub-uniform-media', TABLE = 'hub_uniform_items', MAX_EDGE = 1200, JPEG_QUALITY = .86, MAX_PRICE = 99999999.99;
+  var BUCKET = 'hub-uniform-media', TABLE = 'hub_uniform_items', SETTINGS = 'hub_uniform_settings', MAX_EDGE = 1200, JPEG_QUALITY = .86, MAX_PRICE = 99999999.99, MAX_CAT = 40, MAX_CATS = 30;
+  // Categories are managed by admins in hub_uniform_settings.categories (names in tab order); items keep the name.
+  // This list is used until the settings row loads.
+  var DEFAULT_CATS = ['T-shirts', 'Hoodies', 'Jackets', 'Accessories'];
   var esc = function(v){ return window.hhEsc ? window.hhEsc(v) : String(v == null ? '' : v).replace(/[&<>"']/g, function(c){ return '&#' + c.charCodeAt(0) + ';'; }); };
   var icon = function(n, s){ return typeof window.hhIcon === 'function' ? window.hhIcon(n, s || 20) : ''; };
   var toast = function(m, k){ if(typeof window.hhToast === 'function') window.hhToast(m, k); };
@@ -90,6 +93,17 @@
   // ---------- catalog data ----------
   var cat = { items: [], loaded: false, err: '', loading: null, again: false, busy: {}, uid: null };
   var thumbs = {};   // image_path -> { url, exp }
+  var cats = { list: null };   // managed category names, in order (null until the settings row loads)
+  function catList(){ return (cats.list || DEFAULT_CATS).slice(); }
+  function sameCat(a, b){ return String(a).trim().toLowerCase() === String(b).trim().toLowerCase(); }
+  function hasCat(list, name){ return list.some(function(c){ return sameCat(c, name); }); }
+  // Checks one category name; returns an error message or ''.
+  function catNameError(name){
+    if(!name) return 'Enter a category name.';
+    if(name.length > MAX_CAT) return 'Keep category names to ' + MAX_CAT + ' characters or fewer.';
+    return '';
+  }
+  function saveCatList(list){ return safe(HubDB.client.from(SETTINGS).update({ categories: list }).eq('id', true)); }
   function sortItems(list){
     return list.slice().sort(function(a, b){ return (Number(a.sort) || 0) - (Number(b.sort) || 0) || String(a.name).localeCompare(String(b.name)); });
   }
@@ -97,8 +111,12 @@
   function loadItems(){
     if(cat.loading){ cat.again = true; return cat.loading; }
     cat.loading = (async function(){
-      var res = await safe(HubDB.client.from(TABLE).select('*').order('sort', { ascending: true }));
-      var err = errText(res);
+      var both = await Promise.all([
+        safe(HubDB.client.from(TABLE).select('*').order('sort', { ascending: true })),
+        safe(HubDB.client.from(SETTINGS).select('categories').limit(1))
+      ]);
+      var res = both[0], err = errText(res), srow = both[1] && !both[1].error ? (Array.isArray(both[1].data) ? both[1].data[0] : both[1].data) : null;
+      if(srow && Array.isArray(srow.categories)) cats.list = srow.categories.map(function(c){ return String(c == null ? '' : c).trim(); }).filter(Boolean);
       if(err) cat.err = err;
       else { cat.items = sortItems(res.data || []); cat.err = ''; }
       cat.loaded = true;
@@ -184,6 +202,7 @@
       + '<div class="uni-admin-thumb">' + (url ? '<img src="' + esc(url) + '" alt="">' : icon('shirt', 26)) + '</div>'
       + '<div class="uni-admin-info">'
       +   '<div class="uni-admin-name"><strong>' + esc(it.name) + '</strong>' + (hidden ? '<span class="pill uni-pill-muted">Hidden</span>' : '')
+      +     (String(it.category || '').trim() ? '<span class="uni-admin-cat">' + esc(String(it.category).trim()) + '</span>' : '')
       +     (it.back_image_path ? '<span class="uni-admin-fb">' + icon('camera', 14) + 'Front + back</span>' : '') + '</div>'
       +   '<div class="uni-admin-meta"><span class="uni-admin-price">' + fmt(it.price) + '</span><span>' + esc(sizesSummary(it)) + '</span></div>'
       +   (it.description ? '<p class="uni-admin-desc">' + esc(it.description) + '</p>' : '')
@@ -212,7 +231,8 @@
     else body = (cat.err ? '<div class="uni-err uni-load-err" role="alert"><span>Couldn’t refresh the catalog: ' + esc(cat.err) + '</span><button type="button" class="btn-secondary uni-retry" data-uni-admin-retry>Try again</button></div>' : '')
       + '<ul class="m-card uni-admin-list">' + list.map(function(it, i){ return rowHtml(it, i, list.length); }).join('') + '</ul>';
     panel.innerHTML = '<div class="uni-admin-bar"><p class="uni-admin-lead">Staff see shown items in this order. Prices should include tax.</p>'
-      + (list.length ? '<button type="button" class="btn-primary uni-admin-add" data-uni-admin-add>' + icon('plus', 18) + '<span>Add item</span></button>' : '') + '</div>'
+      + '<div class="uni-admin-bar-btns"><button type="button" class="btn-secondary uni-admin-cats" data-uni-admin-cats>' + icon('tag', 18) + '<span>Categories</span></button>'
+      + (list.length ? '<button type="button" class="btn-primary uni-admin-add" data-uni-admin-add>' + icon('plus', 18) + '<span>Add item</span></button>' : '') + '</div></div>'
       + body;
   }
 
@@ -275,6 +295,7 @@
       });
     }
     if(confirmDone) confirmDone(false);
+    document.body.appendChild(d);   // above any dialog opened since (e.g. the category manager)
     var back = document.activeElement;
     d.innerHTML = '<div class="sa-dialog-card" role="alertdialog" aria-modal="true" aria-labelledby="uni-admin-confirm-title" aria-describedby="uni-admin-confirm-msg">'
       + '<div class="sa-dialog-head"><h5 id="uni-admin-confirm-title">' + esc(o.title || 'Are you sure?') + '</h5><button type="button" class="m-icon-btn" aria-label="Close" data-uni-confirm-cancel>' + icon('x', 22) + '</button></div>'
@@ -357,7 +378,10 @@
     d.addEventListener('change', function(e){
       if(e.target.id === 'uni-f-image') pickImage(e.target, 'front');
       else if(e.target.id === 'uni-f-back') pickImage(e.target, 'back');
+      else if(e.target.id === 'uni-f-category') catPicked(e.target);
     });
+    d.addEventListener('click', function(e){ if(e.target.closest('#uni-f-cat-add')) addNewCat(); });
+    d.addEventListener('keydown', function(e){ if(e.key === 'Enter' && e.target.id === 'uni-f-cat-name'){ e.preventDefault(); addNewCat(); } });
     return d;
   }
   function closeEditor(){
@@ -371,9 +395,56 @@
       + (hint ? '<p class="uni-field-hint" id="uni-f-' + key + '-hint">' + hint + '</p>' : '')
       + '<p class="uni-field-err" id="uni-f-' + key + '-err" role="alert" hidden></p></div>';
   }
+  // The Category select: No category, the managed list in order, the item's own category when it isn't in the list
+  // (so it isn't lost), then "+ New category…", which shows an inline name field + Add.
+  function catOptionsHtml(selected){
+    var list = catList(), sel = String(selected || '').trim(), match = '';
+    list.forEach(function(c){ if(!match && sel && sameCat(c, sel)) match = c; });
+    if(sel && !match){ list.push(sel); match = sel; }
+    return '<option value=""' + (match ? '' : ' selected') + '>No category</option>'
+      + list.map(function(c){ return '<option value="' + esc(c) + '"' + (c === match ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('')
+      + '<option value="" data-uni-cat-new>＋ New category…</option>';
+  }
+  function categoryFieldHtml(current){
+    return '<select id="uni-f-category" data-field="category" aria-describedby="uni-f-category-hint">' + catOptionsHtml(current) + '</select>'
+      + '<div class="uni-cat-new" id="uni-f-cat-new" hidden><input type="text" id="uni-f-cat-name" maxlength="' + MAX_CAT + '" autocomplete="off" placeholder="New category name" aria-label="New category name">'
+      + '<button type="button" class="btn-secondary" id="uni-f-cat-add">Add</button></div>';
+  }
+  function isNewOpt(sel){ var o = sel && sel.options[sel.selectedIndex]; return !!(o && o.hasAttribute('data-uni-cat-new')); }
+  function catPicked(sel){
+    var row = document.getElementById('uni-f-cat-new'); if(!row || !ed) return;
+    fieldError('category', '');
+    if(isNewOpt(sel)){ row.hidden = false; var n = document.getElementById('uni-f-cat-name'); if(n){ n.value = ''; n.focus(); } }
+    else { row.hidden = true; ed.cat = sel.value; }
+  }
+  // Adds the typed name to the managed list (saved to settings) and selects it.
+  async function addNewCat(){
+    var sel = document.getElementById('uni-f-category'), input = document.getElementById('uni-f-cat-name'), btn = document.getElementById('uni-f-cat-add');
+    if(!sel || !input || !ed || (btn && btn.disabled)) return;
+    var mine = ed, name = input.value.trim(), list = catList(), err = catNameError(name);
+    var existing = list.filter(function(c){ return sameCat(c, name); })[0];
+    if(!err && !existing && list.length >= MAX_CATS) err = 'You can have up to ' + MAX_CATS + ' categories.';
+    if(err){ fieldError('category', err); input.focus(); return; }
+    if(!existing){
+      if(btn) btn.disabled = true;
+      var next = list.concat([name]), res = await saveCatList(next), e2 = errText(res);
+      if(btn) btn.disabled = false;
+      if(ed !== mine) return;
+      if(e2){ fieldError('category', 'Couldn’t add the category: ' + e2); input.focus(); return; }
+      cats.list = next;
+      toast(name + ' added to categories');
+      if(window.hqUniforms && typeof hqUniforms.load === 'function') hqUniforms.load().catch(function(){});
+    }
+    var keep = existing || name;
+    sel.innerHTML = catOptionsHtml(keep);
+    ed.cat = keep;
+    document.getElementById('uni-f-cat-new').hidden = true;
+    fieldError('category', '');
+    sel.focus();
+  }
   function openEditor(it){
     var d = editor();
-    ed = { id: it ? it.id : newId(), isNew: !it, saving: false, back: document.activeElement,
+    ed = { id: it ? it.id : newId(), isNew: !it, saving: false, back: document.activeElement, cat: it ? String(it.category || '').trim() : '',
       front: { old: it ? it.image_path || null : null, blobP: null, preview: null, cleared: false },
       back: { old: it ? it.back_image_path || null : null, blobP: null, preview: null, cleared: false } };
     d.innerHTML = '<div class="sa-dialog-card" role="dialog" aria-modal="true" aria-labelledby="uni-item-title">'
@@ -386,6 +457,7 @@
       +     '</div>'
       +     '<div class="uni-item-form-fields">'
       +       fieldHtml('name', 'Name', '<input type="text" id="uni-f-name" data-field="name" maxlength="80" autocomplete="off" value="' + esc(it ? it.name : '') + '">')
+      +       fieldHtml('category', 'Category', categoryFieldHtml(it ? it.category : ''), 'Optional. Staff browse the catalog by category.')
       +       fieldHtml('desc', 'Description', '<textarea id="uni-f-desc" data-field="desc" maxlength="300" rows="3" aria-describedby="uni-f-desc-hint">' + esc(it ? it.description || '' : '') + '</textarea>', 'Optional. Up to 300 characters.')
       +       fieldHtml('price', 'Price', '<input type="number" id="uni-f-price" data-field="price" min="0" step="0.01" inputmode="decimal" aria-describedby="uni-f-price-hint" value="' + (it ? esc(Number(it.price).toFixed(2)) : '') + '">', 'Including tax. Sizes without their own price use this.')
       +       fieldHtml('sizes', 'Sizes', '<input type="text" id="uni-f-sizes" data-field="sizes" autocomplete="off" placeholder="S, M, L, XL, 2XL:21" aria-describedby="uni-f-sizes-hint" value="' + esc(it ? sizesText(it.sizes) : '') + '">', 'Separate with commas. Add :price to a size that costs more, like 2XL:21. Leave empty for one size.')
@@ -433,16 +505,19 @@
   // Returns the row values, or null after showing an inline error on each bad field.
   function readForm(){
     var get = function(k){ var x = document.getElementById('uni-f-' + k); return x ? x.value : ''; };
-    var bad = [], name = get('name').trim(), desc = get('desc').trim(), priceRaw = get('price').trim(), price = Number(priceRaw), sz = parseSizes(get('sizes'));
-    ['name', 'desc', 'price', 'sizes'].forEach(function(k){ fieldError(k, ''); });
+    var catSel = document.getElementById('uni-f-category'), catNew = isNewOpt(catSel), catTyped = (get('cat-name') || '').trim();
+    var bad = [], name = get('name').trim(), category = catNew ? (ed ? ed.cat : '') : get('category').trim(), desc = get('desc').trim(), priceRaw = get('price').trim(), price = Number(priceRaw), sz = parseSizes(get('sizes'));
+    ['name', 'category', 'desc', 'price', 'sizes'].forEach(function(k){ fieldError(k, ''); });
     if(!name){ fieldError('name', 'Enter a name.'); bad.push('name'); }
     else if(name.length > 80){ fieldError('name', 'Keep the name to 80 characters or fewer.'); bad.push('name'); }
+    if(catNew && catTyped){ fieldError('category', 'Press Add to create the category, or pick one from the list.'); bad.push('category'); }
+    else if(category.length > MAX_CAT){ fieldError('category', 'Keep the category to ' + MAX_CAT + ' characters or fewer.'); bad.push('category'); }
     if(desc.length > 300){ fieldError('desc', 'Keep the description to 300 characters or fewer.'); bad.push('desc'); }
     if(priceRaw === '' || !isFinite(price) || price < 0){ fieldError('price', 'Enter a price of $0.00 or more.'); bad.push('price'); }
     else if(price > MAX_PRICE){ fieldError('price', 'That price is too high.'); bad.push('price'); }
     if(sz.error){ fieldError('sizes', sz.error); bad.push('sizes'); }
     if(bad.length){ var f = document.getElementById('uni-f-' + bad[0]); if(f) f.focus(); return null; }
-    return { name: name, description: desc, price: Math.round(price * 100) / 100, sizes: sz.sizes };
+    return { name: name, category: category, description: desc, price: Math.round(price * 100) / 100, sizes: sz.sizes };
   }
   async function saveItem(){
     if(!ed || ed.saving) return;
@@ -467,7 +542,7 @@
       } else if(bk.cleared && bk.old) v.back_image_path = null;
       var res;
       if(mine.isNew){
-        var row = { id: mine.id, name: v.name, description: v.description, price: v.price, sizes: v.sizes, active: true,
+        var row = { id: mine.id, name: v.name, category: v.category, description: v.description, price: v.price, sizes: v.sizes, active: true,
           sort: cat.items.reduce(function(m, x){ return Math.max(m, Number(x.sort) || 0); }, 0) + 1 };
         if(uploaded) row.image_path = uploaded;
         if(uploadedBack) row.back_image_path = uploadedBack;
@@ -504,6 +579,155 @@
     }
   }
 
+  // ---------- category manager ----------
+  // Rows keep the name they had when the dialog opened (orig; null for new rows), so Save can rename items
+  // (update category = new where category = old) and clear the deleted ones (category = '').
+  var mgr = null;
+  function mgrDialog(){
+    var d = document.getElementById('uni-cat-dialog');
+    if(d) return d;
+    d = document.createElement('div'); d.id = 'uni-cat-dialog'; d.className = 'sa-dialog uni-dialog uni-cat-dialog'; d.hidden = true;
+    document.body.appendChild(d);
+    d.addEventListener('click', function(e){
+      if(!mgr) return;
+      if((e.target === d || e.target.closest('[data-uni-cat-close]')) && !mgr.saving){ closeMgr(); return; }
+      var b = e.target.closest('button'); if(!b || b.disabled || mgr.saving) return;
+      var row = b.closest('[data-uni-catm-row]'), i = row ? Number(row.getAttribute('data-uni-catm-row')) : -1;
+      if(b.id === 'uni-catm-add'){ mgrAdd(); return; }
+      if(b.id === 'uni-catm-save'){ mgrSave(); return; }
+      if(i < 0) return;
+      var act = b.getAttribute('data-catm');
+      if(act === 'up' || act === 'down') mgrMove(i, act === 'up' ? -1 : 1);
+      else if(act === 'delete') mgrDelete(i);
+    });
+    d.addEventListener('keydown', function(e){ if(e.key === 'Enter' && e.target.id === 'uni-catm-new'){ e.preventDefault(); mgrAdd(); } });
+    d.addEventListener('input', function(e){
+      var row = e.target.closest('[data-uni-catm-row]');
+      if(row && mgr){ mgr.rows[Number(row.getAttribute('data-uni-catm-row'))].name = e.target.value; e.target.removeAttribute('aria-invalid'); }
+    });
+    return d;
+  }
+  function openCatManager(){
+    var d = mgrDialog();
+    mgr = { rows: catList().map(function(c){ return { orig: c, name: c }; }), deleted: [], retry: [], saving: false, back: document.activeElement };
+    d.innerHTML = '<div class="sa-dialog-card" role="dialog" aria-modal="true" aria-labelledby="uni-cat-title">'
+      + '<div class="sa-dialog-head"><h5 id="uni-cat-title">Categories</h5><button type="button" class="m-icon-btn" aria-label="Close" data-uni-cat-close>' + icon('x', 22) + '</button></div>'
+      + '<div class="sa-dialog-body uni-catm">'
+      +   '<p class="uni-field-hint">Staff see the catalog tabs in this order. Renaming a category renames it on its items.</p>'
+      +   '<ul class="uni-catm-list" id="uni-catm-list"></ul>'
+      +   '<div class="uni-catm-addrow"><input type="text" id="uni-catm-new" maxlength="' + MAX_CAT + '" autocomplete="off" placeholder="New category" aria-label="New category name">'
+      +     '<button type="button" class="btn-secondary" id="uni-catm-add">' + icon('plus', 18) + '<span>Add category</span></button></div>'
+      +   '<p class="uni-err" id="uni-catm-err" role="alert" hidden></p>'
+      +   '<div class="fo-dialog-actions"><button type="button" class="btn-secondary" data-uni-cat-close>Cancel</button><button type="button" class="btn-primary" id="uni-catm-save">Save</button></div>'
+      + '</div></div>';
+    mgrList();
+    openDialog(d);
+    setTimeout(function(){ var f = d.querySelector('.uni-catm-name') || d.querySelector('#uni-catm-new'); if(f) f.focus(); }, 40);
+  }
+  function closeMgr(){
+    var d = document.getElementById('uni-cat-dialog'), back = mgr && mgr.back;
+    mgr = null; closeDialog(d);
+    if(back && back.focus && document.contains(back)) back.focus();
+  }
+  function mgrList(focusSel){
+    var ul = document.getElementById('uni-catm-list'); if(!ul || !mgr) return;
+    var n = mgr.rows.length;
+    ul.innerHTML = n ? mgr.rows.map(function(r, i){
+      var label = esc(r.name.trim() || 'category');
+      return '<li class="uni-catm-row" data-uni-catm-row="' + i + '">'
+        + '<input type="text" class="uni-catm-name" maxlength="' + MAX_CAT + '" autocomplete="off" aria-label="Category ' + (i + 1) + ' name" value="' + esc(r.name) + '"' + (r.bad ? ' aria-invalid="true"' : '') + '>'
+        + '<div class="uni-admin-move">'
+        +   '<button type="button" class="m-icon-btn uni-admin-arrow is-up" data-catm="up" aria-label="Move ' + label + ' up"' + (i === 0 ? ' disabled' : '') + '>' + icon('chevron-right', 18) + '</button>'
+        +   '<button type="button" class="m-icon-btn uni-admin-arrow is-down" data-catm="down" aria-label="Move ' + label + ' down"' + (i === n - 1 ? ' disabled' : '') + '>' + icon('chevron-right', 18) + '</button>'
+        + '</div>'
+        + '<button type="button" class="m-icon-btn uni-catm-del" data-catm="delete" aria-label="Delete ' + label + '">' + icon('trash', 18) + '</button>'
+        + '</li>';
+    }).join('') : '<li class="uni-catm-empty">No categories yet.</li>';
+    if(focusSel){ var f = ul.querySelector(focusSel); if(f) f.focus(); }
+  }
+  function mgrError(msg){ var el = document.getElementById('uni-catm-err'); if(el){ el.textContent = msg || ''; el.hidden = !msg; } }
+  function mgrMove(i, dir){
+    var j = i + dir, r = mgr.rows; if(j < 0 || j >= r.length) return;
+    var t = r[i]; r[i] = r[j]; r[j] = t;
+    var sel = '[data-uni-catm-row="' + j + '"] [data-catm="' + (dir < 0 ? 'up' : 'down') + '"]';
+    mgrList(sel);
+    var f = document.querySelector('#uni-catm-list ' + sel);
+    if(!f || f.disabled){ f = document.querySelector('#uni-catm-list [data-uni-catm-row="' + j + '"] .uni-catm-name'); if(f) f.focus(); }
+  }
+  async function mgrDelete(i){
+    var r = mgr.rows[i], mine = mgr; if(!r) return;
+    if(r.orig){
+      var ok = await confirmAsk({ title: 'Delete category', message: 'Delete ' + r.orig + '? Its items move to No category.', ok: 'Delete', danger: true });
+      if(!ok || mgr !== mine) return;
+      mine.deleted.push(r.orig);
+    }
+    mine.rows.splice(mine.rows.indexOf(r), 1);
+    mgrError('');
+    mgrList();
+    var d = document.getElementById('uni-cat-dialog'), f = d && (d.querySelector('[data-uni-catm-row="' + Math.min(i, mine.rows.length - 1) + '"] .uni-catm-name') || d.querySelector('#uni-catm-new'));
+    if(f) f.focus();
+  }
+  function mgrAdd(){
+    var input = document.getElementById('uni-catm-new'); if(!input || !mgr) return;
+    var name = input.value.trim(), err = catNameError(name);
+    if(!err && mgr.rows.some(function(r){ return sameCat(r.name, name); })) err = name + ' is already in the list.';
+    if(!err && mgr.rows.length >= MAX_CATS) err = 'You can have up to ' + MAX_CATS + ' categories.';
+    if(err){ mgrError(err); input.setAttribute('aria-invalid', 'true'); input.focus(); return; }
+    input.removeAttribute('aria-invalid');
+    mgr.rows.push({ orig: null, name: name });
+    input.value = '';
+    mgrError('');
+    mgrList();
+    input.focus();
+  }
+  async function mgrSave(){
+    if(!mgr || mgr.saving) return;
+    var m = mgr, seen = {}, errs = [];
+    m.rows.forEach(function(r){
+      var name = r.name.trim(), e = catNameError(name);
+      if(!e && seen[name.toLowerCase()]) e = name + ' is in the list twice.';
+      r.bad = !!e; if(e) errs.push(e);
+      seen[name.toLowerCase()] = true;
+    });
+    if(errs.length){ mgrList('.uni-catm-name[aria-invalid="true"]'); mgrError(errs[0]); return; }
+    var names = m.rows.map(function(r){ return r.name.trim(); });
+    // Item updates: earlier failures first, then renames and deletions.
+    var ops = m.retry.slice();
+    m.rows.forEach(function(r){ if(r.orig && r.orig !== r.name.trim()) ops.push({ from: r.orig, to: r.name.trim() }); });
+    m.deleted.forEach(function(c){ ops.push({ from: c, to: '' }); });
+    // A rename onto a name another rename/delete is moving away from would merge them: move those through a temporary name first.
+    var froms = ops.map(function(o){ return o.from; }), staged = [], finals = [];
+    ops.forEach(function(o, k){
+      if(o.to && froms.indexOf(o.to) >= 0){ var tmp = '\u2060' + o.to.slice(0, MAX_CAT - 8) + '~' + k; staged.push({ from: o.from, to: tmp }); finals.push({ from: tmp, to: o.to }); }
+      else staged.push(o);
+    });
+    ops = staged.concat(finals);
+    var d = document.getElementById('uni-cat-dialog'), btn = d.querySelector('#uni-catm-save');
+    m.saving = true; btn.disabled = true; btn.classList.add('m-busy'); mgrError('');
+    d.querySelectorAll('[data-uni-cat-close]').forEach(function(b){ b.disabled = true; });
+    var res = await saveCatList(names), err = errText(res), failed = [];
+    if(!err){
+      cats.list = names;
+      // The list is saved: rows now start from their new names; only failed item updates are kept for a retry.
+      m.rows.forEach(function(r){ r.orig = r.name.trim(); }); m.deleted = [];
+      for(var k = 0; k < ops.length; k++){
+        var o = ops[k], r2 = await safe(HubDB.client.from(TABLE).update({ category: o.to }).eq('category', o.from)), e2 = errText(r2);
+        if(e2) failed.push({ op: o, msg: e2 });
+      }
+      m.retry = failed.map(function(f){ return f.op; });
+    }
+    m.saving = false;
+    if(mgr === m){
+      btn.disabled = false; btn.classList.remove('m-busy');
+      d.querySelectorAll('[data-uni-cat-close]').forEach(function(b){ b.disabled = false; });
+    }
+    if(!err) refresh();
+    if(err){ if(mgr === m) mgrError('Couldn’t save the categories: ' + err); return; }
+    if(failed.length){ if(mgr === m) mgrError('The list is saved, but some items weren’t updated: ' + failed[0].msg + ' Press Save to try again.'); return; }
+    toast('Categories saved');
+    if(mgr === m) closeMgr();
+  }
+
   // ---------- events ----------
   var bound = false;
   function bind(r){
@@ -512,6 +736,7 @@
       var t = e.target.closest('button'); if(!t || !r.contains(t) || t.disabled) return;
       if(t.hasAttribute('data-uni-tab')){ selectTab(t.getAttribute('data-uni-tab')); return; }
       if(t.hasAttribute('data-uni-admin-add')){ openEditor(null); return; }
+      if(t.hasAttribute('data-uni-admin-cats')){ openCatManager(); return; }
       if(t.hasAttribute('data-uni-admin-retry')){ loadItems(); return; }
       var row = t.closest('[data-uni-admin-item]'), it = row && itemById(row.getAttribute('data-uni-admin-item')), act = t.getAttribute('data-act');
       if(!it || !act || cat.busy[it.id]) return;
@@ -533,6 +758,8 @@
       if(e.key !== 'Escape') return;
       var c = document.getElementById('uni-admin-confirm');
       if(c && !c.hidden){ var x = c.querySelector('[data-uni-confirm-cancel]'); if(x) x.click(); return; }
+      var m = document.getElementById('uni-cat-dialog');
+      if(m && !m.hidden && mgr && !mgr.saving){ closeMgr(); return; }
       var d = document.getElementById('uni-item-dialog');
       if(d && !d.hidden && !(ed && ed.saving)) closeEditor();
     });
@@ -559,6 +786,8 @@
     tabs: TABS,
     registerTab: registerTab,
     confirm: confirmAsk,
+    openCategories: openCatManager,
+    get categories(){ return catList(); },
     reloadCatalog: loadItems,
     parseSizes: parseSizes
   };
