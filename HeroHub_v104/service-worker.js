@@ -1,63 +1,64 @@
 // Bump the cache name with every release so phones fetch the new files. Matches HERO_HUB_VERSION in index.html.
-const CACHE_NAME = 'hero-hub-8.35.2-materialm';
+const CACHE_NAME = 'hero-hub-8.36.0-materialm';
 const CORE_ASSETS = [
   '/',
   '/index.html',
   '/manifest.json',
-  '/css/materialm.css?v=8.35.2-materialm',
-  '/js/config.js?v=8.35.2-materialm',
-  '/js/preload.js?v=8.35.2-materialm',
-  '/js/app.js?v=8.35.2-materialm',
-  '/js/weather-nws.js?v=8.35.2-materialm',
-  '/js/auth.js?v=8.35.2-materialm',
-  '/js/timeoff.js?v=8.35.2-materialm',
-  '/js/hub-db.js?v=8.35.2-materialm',
-  '/js/icons.js?v=8.35.2-materialm',
-  '/js/notice.js?v=8.35.2-materialm',
-  '/js/ui.js?v=8.35.2-materialm',
-  '/js/layout.js?v=8.35.2-materialm',
-  '/js/chat-media.js?v=8.35.2-materialm',
-  '/js/truck-checklist.js?v=8.35.2-materialm',
-  '/js/uniforms.js?v=8.35.2-materialm',
-  '/js/uniforms-admin.js?v=8.35.2-materialm',
-  '/js/uniforms-admin-ops.js?v=8.35.2-materialm',
-  '/js/topbar-align.js?v=8.35.2-materialm',
-  '/js/notify.js?v=8.35.2-materialm',
-  '/js/fieldops.js?v=8.35.2-materialm',
-  '/js/vendor/qrcode.js?v=8.35.2-materialm',
-  '/js/asset-labels.js?v=8.35.2-materialm',
-  '/js/asset-scan.js?v=8.35.2-materialm',
-  '/js/shoutout.js?v=8.35.2-materialm',
-  '/js/asset-simple.js?v=8.35.2-materialm',
-  '/js/asset-trucks.js?v=8.35.2-materialm',
-  '/js/supplies.js?v=8.35.2-materialm',
-  '/js/content.js?v=8.35.2-materialm',
-  '/js/calc.js?v=8.35.2-materialm',
-  '/js/weather-days.js?v=8.35.2-materialm',
-  '/js/reports.js?v=8.35.2-materialm',
-  '/js/tech-month.js?v=8.35.2-materialm',
-  '/js/dashboard.js?v=8.35.2-materialm',
-  '/js/page-leaderboard.js?v=8.35.2-materialm',
-  '/js/page-announcements.js?v=8.35.2-materialm',
-  '/js/page-truck.js?v=8.35.2-materialm',
-  '/js/page-quote.js?v=8.35.2-materialm',
-  '/js/upsells.js?v=8.35.2-materialm',
-  '/js/company-calendar.js?v=8.35.2-materialm',
-  '/js/page-profiles.js?v=8.35.2-materialm',
-  '/js/polish.js?v=8.35.2-materialm',
-  '/css/polish.css?v=8.35.2-materialm',
-  '/css/uniforms.css?v=8.35.2-materialm',
-  '/css/page-leaderboard.css?v=8.35.2-materialm',
-  '/css/page-announcements.css?v=8.35.2-materialm',
-  '/css/page-timeoff.css?v=8.35.2-materialm',
-  '/css/page-truck.css?v=8.35.2-materialm',
-  '/css/page-quote.css?v=8.35.2-materialm',
-  '/css/upsells.css?v=8.35.2-materialm',
-  '/css/company-calendar.css?v=8.35.2-materialm',
-  '/assets/window-hero-monogram.svg',
+  '/css/materialm.css?v=8.36.0-materialm',
+  '/js/vendor/supabase.min.js?v=8.36.0-materialm',
+  '/js/config.js?v=8.36.0-materialm',
+  '/js/preload.js?v=8.36.0-materialm',
+  '/js/app.js?v=8.36.0-materialm',
+  '/js/weather-nws.js?v=8.36.0-materialm',
+  '/js/auth.js?v=8.36.0-materialm',
+  '/js/timeoff.js?v=8.36.0-materialm',
+  '/js/hub-db.js?v=8.36.0-materialm',
+  '/js/icons.js?v=8.36.0-materialm',
+  '/js/notice.js?v=8.36.0-materialm',
+  '/js/ui.js?v=8.36.0-materialm',
+  '/js/layout.js?v=8.36.0-materialm',
+  '/js/chat-media.js?v=8.36.0-materialm',
+  '/js/truck-checklist.js?v=8.36.0-materialm',
+  '/js/uniforms.js?v=8.36.0-materialm',
+  '/js/uniforms-admin.js?v=8.36.0-materialm',
+  '/js/uniforms-admin-ops.js?v=8.36.0-materialm',
+  '/js/topbar-align.js?v=8.36.0-materialm',
+  '/js/notify.js?v=8.36.0-materialm',
+  '/js/fieldops.js?v=8.36.0-materialm',
+  '/js/vendor/qrcode.js?v=8.36.0-materialm',
+  '/js/asset-labels.js?v=8.36.0-materialm',
+  '/js/asset-scan.js?v=8.36.0-materialm',
+  '/js/shoutout.js?v=8.36.0-materialm',
+  '/js/asset-simple.js?v=8.36.0-materialm',
+  '/js/asset-trucks.js?v=8.36.0-materialm',
+  '/js/supplies.js?v=8.36.0-materialm',
+  '/js/content.js?v=8.36.0-materialm',
+  '/js/calc.js?v=8.36.0-materialm',
+  '/js/weather-days.js?v=8.36.0-materialm',
+  '/js/reports.js?v=8.36.0-materialm',
+  '/js/tech-month.js?v=8.36.0-materialm',
+  '/js/dashboard.js?v=8.36.0-materialm',
+  '/js/page-leaderboard.js?v=8.36.0-materialm',
+  '/js/page-announcements.js?v=8.36.0-materialm',
+  '/js/page-truck.js?v=8.36.0-materialm',
+  '/js/page-quote.js?v=8.36.0-materialm',
+  '/js/upsells.js?v=8.36.0-materialm',
+  '/js/company-calendar.js?v=8.36.0-materialm',
+  '/js/page-profiles.js?v=8.36.0-materialm',
+  '/js/polish.js?v=8.36.0-materialm',
+  '/css/polish.css?v=8.36.0-materialm',
+  '/css/uniforms.css?v=8.36.0-materialm',
+  '/css/page-leaderboard.css?v=8.36.0-materialm',
+  '/css/page-announcements.css?v=8.36.0-materialm',
+  '/css/page-timeoff.css?v=8.36.0-materialm',
+  '/css/page-truck.css?v=8.36.0-materialm',
+  '/css/page-quote.css?v=8.36.0-materialm',
+  '/css/upsells.css?v=8.36.0-materialm',
+  '/css/company-calendar.css?v=8.36.0-materialm',
+  '/assets/window-hero-monogram.svg', '/assets/fonts/inter-latin-var.woff2',
   '/assets/hero-hq-icon.svg', '/assets/hero-hq-mark-white.svg', '/assets/window-hero-wordmark-white.svg', '/assets/favicon.svg', '/assets/apple-touch-icon.png', '/assets/icon-192.png', '/assets/icon-512.png',
   '/assets/splash-640x1136.png', '/assets/splash-750x1334.png', '/assets/splash-828x1792.png', '/assets/splash-1125x2436.png', '/assets/splash-1170x2532.png', '/assets/splash-1179x2556.png', '/assets/splash-1242x2688.png', '/assets/splash-1284x2778.png', '/assets/splash-1290x2796.png', '/assets/splash-1536x2048.png', '/assets/splash-1620x2160.png', '/assets/splash-1668x2224.png', '/assets/splash-1668x2388.png', '/assets/splash-2048x2732.png',
-  '/manifest.json?v=8.35.2-materialm'
+  '/manifest.json?v=8.36.0-materialm'
 ];
 
 self.addEventListener('install', event => {
@@ -92,25 +93,34 @@ self.addEventListener('fetch', event => {
   const isNavigation = request.mode === 'navigate' || (request.headers.get('accept') || '').includes('text/html');
 
   if (isNavigation) {
-    // Network-first for the page itself, so a new release shows on the next launch, but on a slow or missing
-    // connection the copy on the phone opens after a few seconds instead of a blank wait.
-    event.respondWith(new Promise(resolve => {
-      let done = false;
-      const fallback = () => caches.match('/index.html').then(c => c || caches.match('/'));
-      const timer = setTimeout(() => { fallback().then(c => { if (c && !done) { done = true; resolve(c); } }); }, 4000);
-      fetch(request).then(response => {
-        if (response && response.status === 200) {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then(cache => { cache.put('/index.html', copy.clone()); cache.put('/', copy.clone()); }).catch(() => null);
-        }
-        if (!done) { done = true; clearTimeout(timer); resolve(response); }
-      }).catch(() => fallback().then(c => { if (!done) { done = true; clearTimeout(timer); resolve(c || Response.error()); } }));
-    }));
+    // Stale-while-revalidate for the page itself: the copy on the phone opens at once (no waiting on a weak signal),
+    // and a fresh copy is fetched in the background. The first-ever visit, with nothing cached yet, waits for the
+    // network; with no network and no copy the browser shows its offline page.
+    // A release changes the version in index.html and here. The background copy is stored only when it is the same
+    // version as this worker, so the cached page always matches the cached scripts and styles (offline keeps working).
+    // A newer version instead makes this worker check for its replacement; the new worker precaches the new page and
+    // takes over when the app is next closed, so the release shows on the launch after that.
+    const network = fetch(request);
+    event.waitUntil(network.then(response => {
+      if (!response || response.status !== 200) return null;
+      return response.clone().text().then(html => {
+        const m = /HERO HUB BUILD VERSION:\s*([^\s<]+)/.exec(html);
+        if (m && CACHE_NAME !== 'hero-hub-' + m[1]) return self.registration.update().catch(() => null);
+        const page = () => new Response(html, { status: 200, statusText: 'OK', headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+        return caches.open(CACHE_NAME).then(cache => Promise.all([cache.put('/index.html', page()), cache.put('/', page())]));
+      });
+    }).catch(() => null));
+    event.respondWith(
+      caches.match('/index.html').then(c => c || caches.match('/')).then(cached => {
+        if (cached) return cached;
+        return network.catch(() => Response.error());
+      })
+    );
     return;
   }
 
   const url = new URL(request.url);
-  // Versioned files (js/app.js?v=8.35.2-materialm) never change under the same name: a release gives them a new one.
+  // Versioned files (js/app.js?v=8.36.0-materialm) never change under the same name: a release gives them a new one.
   // So they come straight from the phone once downloaded, instead of being downloaded again on every launch.
   if (url.searchParams.has('v')) {
     event.respondWith(

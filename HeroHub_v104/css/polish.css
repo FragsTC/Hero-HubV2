@@ -478,3 +478,16 @@ html[data-theme="dark"] .m-topbar.is-scrolled { box-shadow: 0 8px 18px -12px rgb
 /* Sidebar: still scrolls (wheel, trackpad, touch, keyboard), but without a visible scrollbar */
 .hh-desktop-nav, #hh-desktop-sidebar { scrollbar-width: none; -ms-overflow-style: none; }
 .hh-desktop-nav::-webkit-scrollbar, #hh-desktop-sidebar::-webkit-scrollbar { display: none; width: 0; height: 0; }
+
+/* ---------- accessibility: pinch-zoom is allowed again (no maximum-scale), so on phones every text field uses 16px
+   type: iOS zooms the page in when a field under 16px gets focus. ---------- */
+@media (max-width: 600px) {
+  :root body input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=hidden]):not([type=color]),
+  :root body select, :root body textarea, :root body #tc-input { font-size: 16px; }
+}
+
+/* the main landmark wraps the screens without adding a box, so the layout is unchanged */
+.hh-main { display: contents; }
+/* "Skip to content": visually hidden until it gets keyboard focus */
+.hh-skip-link { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
+.hh-skip-link:focus, .hh-skip-link:focus-visible { position: fixed; top: 8px; left: 8px; z-index: 100000; width: auto; height: auto; margin: 0; padding: 10px 16px; overflow: visible; clip: auto; clip-path: none; border-radius: var(--m-radius-sm, 8px); background: #003B64; color: #fff; font-size: 14px; font-weight: 600; text-decoration: none; outline: 3px solid #5AB8F0; outline-offset: 2px; }
