@@ -706,6 +706,165 @@ const CASES = {
     check(!s.errors.length, 'page errors: ' + s.errors.join(' | '));
     await s.close();
   },
+  // Front + back: both mockups upload (items/<id>/<ms>.jpg and items/<id>/back-<ms>.jpg) before one insert that
+  // carries image_path and back_image_path; the list row says "Front + back".
+  async add_item_front_back(browser) {
+    const s = await openAdmin(browser, { items: [] });
+    const { page } = s;
+    await page.click('[data-uni-admin-add]');
+    await page.waitForSelector('#uni-item-dialog:not([hidden])');
+    await fillItem(page, { name: 'Crew tee', price: 18, sizes: 'S, M' });
+    check(await page.$('#uni-f-back'), 'no back image input');
+    check(!(await page.isVisible('#uni-f-back-remove')), 'Remove back shown with no back image');
+    await page.setInputFiles('#uni-f-image', await pngFile(page, 800, 1000));
+    await page.setInputFiles('#uni-f-back', await pngFile(page, 2000, 2500));
+    await page.waitForTimeout(250);
+    check(await page.$('#uni-f-back-preview img'), 'no back preview');
+    await page.click('#uni-f-save');
+    await page.waitForSelector('#uni-item-dialog', { state: 'hidden', timeout: 4000 });
+    const ups = await storageCalls(page, 'upload'), ins = await writes(page, 'insert');
+    check(ups.length === 2 && ins.length === 1, 'uploads ' + ups.length + ' inserts ' + ins.length);
+    const v = ins[0].values;
+    const front = ups.find(u => new RegExp('^items/' + v.id + '/\\d{13}\\.jpg$').test(u.path));
+    const back = ups.find(u => new RegExp('^items/' + v.id + '/back-\\d{13}\\.jpg$').test(u.path));
+    check(front && back, 'upload paths ' + JSON.stringify(ups.map(u => u.path)));
+    check(back.bucket === 'hub-uniform-media' && back.type === 'image/jpeg' && back.width === 960 && back.height === 1200, 'back upload ' + JSON.stringify(back));
+    check(v.image_path === front.path && v.back_image_path === back.path, 'insert ' + JSON.stringify(v));
+    const all = await calls(page);
+    check(all.findIndex(c => c.write === 'insert') > Math.max(all.indexOf(all.find(c => c.path === front.path)), all.indexOf(all.find(c => c.path === back.path))), 'insert before uploads');
+    const row = await page.$eval('[data-uni-admin-item="' + v.id + '"]', el => el.innerText);
+    check(/Front \+ back/.test(row), 'no "Front + back" hint: ' + row);
+    check(!s.errors.length, 'page errors: ' + s.errors.join(' | '));
+    await s.close();
+  },
+  // A new back image replaces the old one: only the back uploads, the update sets back_image_path, and the old back
+  // file is removed after the update (the front is left alone).
+  async replace_back_removes_old(browser) {
+    const items = JSON.parse(JSON.stringify(ITEMS)); items[1].image_path = 'items/h1/1000.jpg'; items[1].back_image_path = 'items/h1/back-1000.jpg';
+    const s = await openAdmin(browser, { items });
+    const { page } = s;
+    check(/Front \+ back/.test(await page.$eval('[data-uni-admin-item="h1"]', el => el.innerText)), 'no "Front + back" hint');
+    check(!/Front \+ back/.test(await page.$eval('[data-uni-admin-item="t1"]', el => el.innerText)), 'hint on an item with no back');
+    await page.click('[data-uni-admin-item="h1"] [data-act="edit"]');
+    await page.waitForSelector('#uni-item-dialog:not([hidden])');
+    check(await page.isVisible('#uni-f-back-remove'), 'no Remove for an existing back');
+    await page.setInputFiles('#uni-f-back', await pngFile(page, 600, 900));
+    await page.waitForTimeout(200);
+    await page.click('#uni-f-save');
+    await page.waitForSelector('#uni-item-dialog', { state: 'hidden', timeout: 4000 });
+    const ups = await storageCalls(page, 'upload'), upd = await writes(page, 'update'), rm = await storageCalls(page, 'remove');
+    check(ups.length === 1 && /^items\/h1\/back-\d{13}\.jpg$/.test(ups[0].path), 'upload ' + JSON.stringify(ups));
+    check(upd.length === 1 && upd[0].values.back_image_path === ups[0].path && !('image_path' in upd[0].values), 'update ' + JSON.stringify(upd.map(u => u.values)));
+    check(rm.length === 1 && JSON.stringify(rm[0].paths) === '["items/h1/back-1000.jpg"]', 'remove ' + JSON.stringify(rm));
+    const all = await calls(page);
+    check(all.findIndex(c => c.kind === 'remove') > all.findIndex(c => c.write === 'update'), 'old back removed before the row was updated');
+    check(!s.errors.length, 'page errors: ' + s.errors.join(' | '));
+    await s.close();
+  },
+  // "Remove" clears the back: the update saves back_image_path null, then the file is removed. Nothing uploads.
+  async remove_back(browser) {
+    const items = JSON.parse(JSON.stringify(ITEMS)); items[1].image_path = 'items/h1/1000.jpg'; items[1].back_image_path = 'items/h1/back-1000.jpg';
+    const s = await openAdmin(browser, { items });
+    const { page } = s;
+    await page.click('[data-uni-admin-item="h1"] [data-act="edit"]');
+    await page.waitForSelector('#uni-item-dialog:not([hidden])');
+    await page.click('#uni-f-back-remove');
+    await page.waitForTimeout(100);
+    check(!(await page.isVisible('#uni-f-back-remove')), 'Remove still shown after removing');
+    check(!(await page.$('#uni-f-back-preview img')), 'back preview still shows an image');
+    check(!(await storageCalls(page, 'remove')).length, 'file removed before saving');
+    await page.click('#uni-f-save');
+    await page.waitForSelector('#uni-item-dialog', { state: 'hidden', timeout: 4000 });
+    const ups = await storageCalls(page, 'upload'), upd = await writes(page, 'update'), rm = await storageCalls(page, 'remove');
+    check(!ups.length, 'uploads ' + JSON.stringify(ups));
+    check(upd.length === 1 && 'back_image_path' in upd[0].values && upd[0].values.back_image_path === null && !('image_path' in upd[0].values), 'update ' + JSON.stringify(upd.map(u => u.values)));
+    check(rm.length === 1 && JSON.stringify(rm[0].paths) === '["items/h1/back-1000.jpg"]', 'remove ' + JSON.stringify(rm));
+    const all = await calls(page);
+    check(all.findIndex(c => c.kind === 'remove') > all.findIndex(c => c.write === 'update'), 'back removed before the row was updated');
+    check(!/Front \+ back/.test(await page.$eval('[data-uni-admin-item="h1"]', el => el.innerText)), 'hint still shown after removing the back');
+    check(!s.errors.length, 'page errors: ' + s.errors.join(' | '));
+    await s.close();
+  },
+  // Deleting an item removes both its front and back files.
+  async delete_removes_both(browser) {
+    const items = JSON.parse(JSON.stringify(ITEMS)); items[0].image_path = 'items/t1/1000.jpg'; items[0].back_image_path = 'items/t1/back-1000.jpg';
+    const s = await openAdmin(browser, { items });
+    const { page } = s;
+    await page.click('[data-uni-admin-item="t1"] [data-act="delete"]');
+    await page.waitForSelector('#uni-admin-confirm:not([hidden])');
+    await page.click('#uni-admin-confirm-ok');
+    await page.waitForTimeout(400);
+    check((await writes(page, 'delete')).length === 1, 'not deleted');
+    const paths = (await storageCalls(page, 'remove')).flatMap(r => r.paths).sort();
+    check(JSON.stringify(paths) === '["items/t1/1000.jpg","items/t1/back-1000.jpg"]', 'removed ' + JSON.stringify(paths));
+    check(!s.errors.length, 'page errors: ' + s.errors.join(' | '));
+    await s.close();
+  },
+  // A failed save removes both images it just uploaded.
+  async save_error_cleans_both(browser) {
+    const s = await openAdmin(browser);
+    const { page } = s;
+    await page.evaluate(() => { window.__uniFx.writeError = { message: 'permission denied for table hub_uniform_items' }; });
+    await page.click('[data-uni-admin-add]');
+    await page.waitForSelector('#uni-item-dialog:not([hidden])');
+    await fillItem(page, { name: 'Cap', price: 12, sizes: '' });
+    await page.setInputFiles('#uni-f-image', await pngFile(page, 400, 400));
+    await page.setInputFiles('#uni-f-back', await pngFile(page, 400, 400));
+    await page.click('#uni-f-save');
+    await page.waitForTimeout(500);
+    check(!(await page.$eval('#uni-item-dialog', el => el.hidden)), 'dialog closed after a failed save');
+    const ups = (await storageCalls(page, 'upload')).map(u => u.path).sort(), rm = (await storageCalls(page, 'remove')).flatMap(r => r.paths).sort();
+    check(ups.length === 2 && JSON.stringify(rm) === JSON.stringify(ups), 'uploads ' + JSON.stringify(ups) + ' removed ' + JSON.stringify(rm));
+    check(!s.errors.length, 'page errors: ' + s.errors.join(' | '));
+    await s.close();
+  },
+  // Staff card: a "Front | Back" toggle only on items with a back image; it swaps the photo, updates aria-pressed,
+  // works from the keyboard, and the choice survives a re-render.
+  async staff_front_back_toggle(browser) {
+    const items = JSON.parse(JSON.stringify(ITEMS));
+    items[0].image_path = 'items/t1/front.jpg'; items[0].back_image_path = 'items/t1/back-1.jpg';
+    items[1].image_path = 'items/h1/front.jpg';
+    const s = await openUniforms(browser, { items });
+    const { page } = s;
+    await page.evaluate(() => {
+      window.__signed = [];
+      HubDB.fileUrl = async (b, p) => { window.__signed.push(p); return 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="40" height="50"><!--' + p + '--><rect width="40" height="50" fill="#ccc"/></svg>'); };
+    });
+    await page.evaluate(() => hqUniforms.load());
+    await page.waitForTimeout(300);
+    const src = (id) => page.$eval(`[data-uni-item="${id}"] .uni-item-media img`, el => decodeURIComponent(el.getAttribute('src')));
+    const pressed = (id) => page.$$eval(`[data-uni-item="${id}"] [data-uni-face]`, els => els.map(e => e.getAttribute('data-uni-face') + ':' + e.getAttribute('aria-pressed')).join(','));
+    check(!(await page.$('[data-uni-item="h1"] [data-uni-face]')), 'toggle on an item with no back');
+    check((await src('h1')).includes('items/h1/front.jpg'), 'h1 src ' + await src('h1'));
+    check((await page.$$('[data-uni-item="t1"] [data-uni-face]')).length === 2, 'no Front/Back toggle on t1');
+    check((await src('t1')).includes('items/t1/front.jpg'), 't1 starts on ' + await src('t1'));
+    check(await pressed('t1') === 'front:true,back:false', 'pressed ' + await pressed('t1'));
+    const types = await page.$$eval('[data-uni-item="t1"] [data-uni-face]', els => els.map(e => e.tagName + ':' + e.type + ':' + e.innerText.trim()).join(','));
+    check(types === 'BUTTON:button:Front,BUTTON:button:Back', 'toggle buttons ' + types);
+    await page.click('[data-uni-item="t1"] [data-uni-face="back"]');
+    await page.waitForTimeout(200);
+    check((await src('t1')).includes('items/t1/back-1.jpg'), 'back click shows ' + await src('t1'));
+    check(await pressed('t1') === 'front:false,back:true', 'pressed after back ' + await pressed('t1'));
+    // Remembered across a re-render.
+    await page.evaluate(() => hqUniforms.render());
+    await page.waitForTimeout(150);
+    check((await src('t1')).includes('items/t1/back-1.jpg'), 'choice lost on re-render: ' + await src('t1'));
+    check(await pressed('t1') === 'front:false,back:true', 'pressed after re-render ' + await pressed('t1'));
+    // Keyboard: focus Front and press Enter, then Space on Back.
+    await page.focus('[data-uni-item="t1"] [data-uni-face="front"]');
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(150);
+    check((await src('t1')).includes('items/t1/front.jpg'), 'Enter on Front shows ' + await src('t1'));
+    check(await pressed('t1') === 'front:true,back:false', 'pressed after Enter ' + await pressed('t1'));
+    check(await page.evaluate(() => document.activeElement && document.activeElement.getAttribute('data-uni-face') === 'front'), 'focus lost after Enter');
+    await page.focus('[data-uni-item="t1"] [data-uni-face="back"]');
+    await page.keyboard.press('Space');
+    await page.waitForTimeout(150);
+    check((await src('t1')).includes('items/t1/back-1.jpg'), 'Space on Back shows ' + await src('t1'));
+    check(await noHScroll(page), 'horizontal scroll');
+    check(!s.errors.length, 'page errors: ' + s.errors.join(' | '));
+    await s.close();
+  },
   // Task 6 hook: tabs from window.hqUniformAdminTabs (set before load, or pushed later) or registerTab replace the placeholders.
   async admin_external_tabs(browser) {
     const init = () => { window.hqUniformAdminTabs = [{ id: 'orders', label: 'Orders', render(el) { el.innerHTML = '<p id="x-orders">ops orders</p>'; } }]; };

@@ -16,7 +16,8 @@
   var state = { items: [], orders: [], bal: null, loaded: false, loadErr: '', balErr: '', cartErr: '', notice: '', sheetOpen: false };
   var pick = {};           // per catalog card: { size, qty }
   var listeners = [];
-  var imgCache = {};       // image_path -> { url, exp }
+  var imgCache = {};       // image_path / back_image_path -> { url, exp }
+  var faces = {};          // item id -> 'back' while a card shows its back image (memory only)
   var inflight = null;     // the order request in flight (double-tap guard)
   var loading = null, reloadQueued = false, subscribed = false;
   var confirmSnap = null;  // what the confirmation dialog shows: { lines, total, split, remaining, key }
@@ -161,14 +162,43 @@
     return url;
   }
   function cachedUrl(path){ var c = path && imgCache[path]; return c && c.exp > Date.now() ? c.url : ''; }
+  // Signs the front and (ahead of a tap on "Back") the back image of every item.
   function loadImages(){
     state.items.forEach(function(it){
-      if(!it.image_path || cachedUrl(it.image_path)) return;
-      signed(it.image_path).then(function(url){
-        if(!url) return;
-        document.querySelectorAll('[data-uni-item="' + cssId(it.id) + '"] .uni-item-media').forEach(function(m){ m.innerHTML = imgHtml(it, url); });
+      [it.image_path, it.back_image_path].forEach(function(path){
+        if(!path || cachedUrl(path)) return;
+        signed(path).then(function(url){ if(url && facePath(it) === path) showFace(it); });
       });
     });
+  }
+  function faceOf(it){ return it.back_image_path && faces[it.id] === 'back' ? 'back' : 'front'; }
+  function facePath(it){ return faceOf(it) === 'back' ? it.back_image_path : it.image_path; }
+  function photoHtml(it){
+    var url = cachedUrl(facePath(it));
+    return url ? imgHtml(it, url) : '<span class="uni-item-ph">' + icon('shirt', 44) + '</span>';
+  }
+  // Updates the photo and the Front/Back buttons in place (focus stays on the button that was pressed).
+  function showFace(it){
+    var face = faceOf(it);
+    document.querySelectorAll('[data-uni-item="' + cssId(it.id) + '"] .uni-item-media').forEach(function(m){
+      m.querySelectorAll(':scope > img, :scope > .uni-item-ph').forEach(function(x){ x.remove(); });
+      m.insertAdjacentHTML('afterbegin', photoHtml(it));
+      m.querySelectorAll('[data-uni-face]').forEach(function(b){ b.setAttribute('aria-pressed', String(b.getAttribute('data-uni-face') === face)); });
+    });
+  }
+  function setFace(it, face){
+    if(face === 'back' && it.back_image_path) faces[it.id] = 'back'; else delete faces[it.id];
+    showFace(it);
+    var path = facePath(it);
+    if(path && !cachedUrl(path)) signed(path).then(function(url){ if(url && facePath(it) === path) showFace(it); });
+  }
+  function faceToggleHtml(it){
+    if(!it.back_image_path) return '';
+    var face = faceOf(it);
+    return '<div class="uni-fb" role="group" aria-label="Photo of ' + esc(it.name) + '">'
+      + ['front', 'back'].map(function(f){
+        return '<button type="button" class="uni-fb-btn" data-uni-face="' + f + '" aria-pressed="' + (face === f) + '">' + (f === 'front' ? 'Front' : 'Back') + '</button>';
+      }).join('') + '</div>';
   }
   function cssId(id){ return String(id).replace(/["\\]/g, '\\$&'); }
 
@@ -257,7 +287,7 @@
 
   // ---------- rendering ----------
   function root(){ return document.getElementById('uni-root'); }
-  function imgHtml(item, url){ return '<img src="' + esc(url) + '" alt="' + esc(item.name) + '" loading="lazy">'; }
+  function imgHtml(item, url){ return '<img src="' + esc(url) + '" alt="' + esc(item.name + (item.back_image_path ? (faceOf(item) === 'back' ? ', back' : ', front') : '')) + '" loading="lazy">'; }
   function orderSummary(o){
     return (o.hub_uniform_order_lines || []).map(function(l){ return l.qty + '× ' + l.item_name + (l.size ? ' (' + l.size + ')' : ''); }).join(', ');
   }
@@ -296,9 +326,9 @@
     return lo === hi ? fmt(lo / 100) : fmt(lo / 100) + '–' + fmt(hi / 100);
   }
   function itemHtml(item){
-    var p = pickFor(item), url = cachedUrl(item.image_path);
+    var p = pickFor(item);
     return '<article class="m-card uni-item" data-uni-item="' + esc(item.id) + '">'
-      + '<div class="uni-item-media">' + (url ? imgHtml(item, url) : '<span class="uni-item-ph">' + icon('shirt', 44) + '</span>') + '</div>'
+      + '<div class="uni-item-media">' + photoHtml(item) + faceToggleHtml(item) + '</div>'
       + '<div class="uni-item-body">'
       +   '<div class="uni-item-head"><h3 class="uni-item-name">' + esc(item.name) + '</h3><span class="uni-item-price" data-uni-price>' + cardPrice(item, p) + '</span></div>'
       +   (item.description ? '<p class="uni-item-desc">' + esc(item.description) + '</p>' : '')
@@ -493,10 +523,19 @@
       card.querySelector('[data-uni-price]').textContent = cardPrice(it, p);
       if(sel.value) card.querySelector('[data-uni-hint]').hidden = true;
     });
+    // Left/Right arrows move between Front and Back and show the one they land on.
+    r.addEventListener('keydown', function(e){
+      var t = e.target.closest && e.target.closest('[data-uni-face]'); if(!t || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+      var card = t.closest('[data-uni-item]'), it = card && itemById(card.getAttribute('data-uni-item')); if(!it) return;
+      var face = e.key === 'ArrowRight' ? 'back' : 'front', b = card.querySelector('[data-uni-face="' + face + '"]');
+      e.preventDefault(); setFace(it, face); if(b) b.focus();
+    });
     r.addEventListener('click', function(e){
       var t = e.target.closest('button'); if(!t || !r.contains(t)) return;
       var card = t.closest('[data-uni-item]'), it = card && itemById(card.getAttribute('data-uni-item'));
-      if(t.hasAttribute('data-uni-step') && it){
+      if(t.hasAttribute('data-uni-face') && it){
+        setFace(it, t.getAttribute('data-uni-face'));
+      } else if(t.hasAttribute('data-uni-step') && it){
         var p = pickFor(it); p.qty = clampQty(p.qty + Number(t.getAttribute('data-uni-step')));
         card.querySelector('[data-uni-qty]').textContent = p.qty;
       } else if(t.hasAttribute('data-uni-add') && it){

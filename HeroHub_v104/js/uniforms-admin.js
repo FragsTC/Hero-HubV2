@@ -1,5 +1,5 @@
 // Hero HQ Uniforms (admins): tabs under the staff view, Orders · Catalog · Deductions · Allotments. Only the
-// Catalog tab is built here (add, edit, hide, reorder and delete items, with a mockup image); the other tabs are
+// Catalog tab is built here (add, edit, hide, reorder and delete items, with front and optional back mockup images); the other tabs are
 // placeholders. To add one, give its entry in TABS a render(panel) function.
 // Writes go straight to hub_uniform_items (admins only, under RLS). Mockups are resized in the browser (max 1200 px
 // on the long edge, JPEG 0.86) and stored in the private hub-uniform-media bucket at items/<itemId>/<ms>.jpg; a
@@ -124,11 +124,15 @@
   }
   function loadThumbs(){
     cat.items.forEach(function(it){
-      if(!it.image_path || thumbUrl(it.image_path)) return;
-      signed(it.image_path).then(function(url){
+      if(it.image_path && !thumbUrl(it.image_path)) signed(it.image_path).then(function(url){
         if(!url) return;
         var row = document.querySelector('[data-uni-admin-item="' + String(it.id).replace(/["\\]/g, '\\$&') + '"] .uni-admin-thumb');
         if(row) row.innerHTML = '<img src="' + esc(url) + '" alt="">';
+        if(ed && ed.id === it.id && !ed.front.blobP && ed.front.old === it.image_path) setPreview('front', url);
+      });
+      // The back only shows in the editor; signing it here means the editor opens with it.
+      if(it.back_image_path && !thumbUrl(it.back_image_path)) signed(it.back_image_path).then(function(url){
+        if(url && ed && ed.id === it.id && !ed.back.blobP && !ed.back.cleared && ed.back.old === it.back_image_path) setPreview('back', url);
       });
     });
   }
@@ -179,7 +183,8 @@
     return '<li class="uni-admin-item' + (hidden ? ' is-hidden' : '') + '" data-uni-admin-item="' + esc(it.id) + '">'
       + '<div class="uni-admin-thumb">' + (url ? '<img src="' + esc(url) + '" alt="">' : icon('shirt', 26)) + '</div>'
       + '<div class="uni-admin-info">'
-      +   '<div class="uni-admin-name"><strong>' + esc(it.name) + '</strong>' + (hidden ? '<span class="pill uni-pill-muted">Hidden</span>' : '') + '</div>'
+      +   '<div class="uni-admin-name"><strong>' + esc(it.name) + '</strong>' + (hidden ? '<span class="pill uni-pill-muted">Hidden</span>' : '')
+      +     (it.back_image_path ? '<span class="uni-admin-fb">' + icon('camera', 14) + 'Front + back</span>' : '') + '</div>'
       +   '<div class="uni-admin-meta"><span class="uni-admin-price">' + fmt(it.price) + '</span><span>' + esc(sizesSummary(it)) + '</span></div>'
       +   (it.description ? '<p class="uni-admin-desc">' + esc(it.description) + '</p>' : '')
       + '</div>'
@@ -246,7 +251,7 @@
     if(err){ toast('Couldn’t delete ' + it.name + ': ' + err, 'error'); renderPanel(); return; }
     cat.items = cat.items.filter(function(x){ return x !== it; });
     renderPanel();
-    if(it.image_path) removeFiles([it.image_path]);
+    removeFiles([it.image_path, it.back_image_path]);
     toast(it.name + ' deleted');
     refresh();
   }
@@ -307,7 +312,37 @@
       img.src = u;
     });
   }
-  var ed = null;   // the open editor: { id, isNew, oldPath, blobP, preview, saving }
+  // The open editor: { id, isNew, saving, front: side, back: side }; side = { old: stored path, blobP: resized pick,
+  // preview: object URL of it, cleared: the stored back is to be removed on save }.
+  var ed = null;
+  var SIDES = { front: { input: 'uni-f-image', label: 'Front', none: 'No mockup yet' }, back: { input: 'uni-f-back', label: 'Back (optional)', none: 'No back image' } };
+  function side(kind){ return ed && ed[kind]; }
+  function sideHas(kind){ var x = side(kind); return !!x && (!!x.blobP || (!!x.old && !x.cleared)); }
+  function previewEl(kind){ return document.getElementById(kind === 'front' ? 'uni-f-preview' : 'uni-f-back-preview'); }
+  function setPreview(kind, url){
+    var p = previewEl(kind); if(!p) return;
+    p.innerHTML = url ? '<img src="' + esc(url) + '" alt="">' : '<span>' + icon('shirt', 32) + '<em>' + SIDES[kind].none + '</em></span>';
+    p.classList.toggle('has-img', !!url);
+  }
+  // The Choose/Replace text and, for the back, whether Remove is offered.
+  function syncPicker(kind){
+    var lab = document.querySelector('label[for="' + SIDES[kind].input + '"] [data-pick-text]');
+    if(lab) lab.textContent = sideHas(kind) ? 'Replace' : 'Choose';
+    if(kind === 'back'){ var rm = document.getElementById('uni-f-back-remove'); if(rm) rm.hidden = !sideHas('back'); }
+  }
+  function pickerHtml(kind, url){
+    var o = SIDES[kind], id = o.input, has = sideHas(kind);
+    return '<div class="uni-pick" data-pick="' + kind + '">'
+      + '<span class="uni-pick-label" id="' + id + '-label">' + o.label + '</span>'
+      + '<div class="uni-admin-preview' + (url ? ' has-img' : '') + '" id="' + (kind === 'front' ? 'uni-f-preview' : 'uni-f-back-preview') + '">' + (url ? '<img src="' + esc(url) + '" alt="">' : '<span>' + icon('shirt', 32) + '<em>' + o.none + '</em></span>') + '</div>'
+      + '<div class="uni-pick-actions">'
+      +   '<input type="file" id="' + id + '" class="uni-visually-hidden" accept="image/*" data-field="' + (kind === 'front' ? 'image' : 'back') + '" aria-labelledby="' + id + '-btn ' + id + '-label" aria-describedby="uni-f-image-hint">'
+      +   '<label class="btn-secondary uni-admin-pick" for="' + id + '" id="' + id + '-btn">' + icon('camera', 18) + '<span data-pick-text>' + (has ? 'Replace' : 'Choose') + '</span></label>'
+      +   (kind === 'back' ? '<button type="button" class="btn-ghost uni-pick-remove" id="uni-f-back-remove" aria-label="Remove back image"' + (has ? '' : ' hidden') + '>' + icon('trash', 16) + '<span>Remove</span></button>' : '')
+      + '</div>'
+      + '<p class="uni-field-err" id="uni-f-' + (kind === 'front' ? 'image' : 'back') + '-err" role="alert" hidden></p>'
+      + '</div>';
+  }
   function editor(){
     var d = document.getElementById('uni-item-dialog');
     if(d) return d;
@@ -315,15 +350,19 @@
     document.body.appendChild(d);
     d.addEventListener('click', function(e){
       if((e.target === d || e.target.closest('[data-uni-item-close]')) && !(ed && ed.saving)) closeEditor();
+      else if(e.target.closest('#uni-f-back-remove') && ed && !ed.saving) clearBack();
     });
     d.addEventListener('submit', function(e){ e.preventDefault(); saveItem(); });
     d.addEventListener('input', function(e){ var f = e.target.closest('[data-field]'); if(f) fieldError(f.getAttribute('data-field'), ''); });
-    d.addEventListener('change', function(e){ if(e.target.id === 'uni-f-image') pickImage(e.target); });
+    d.addEventListener('change', function(e){
+      if(e.target.id === 'uni-f-image') pickImage(e.target, 'front');
+      else if(e.target.id === 'uni-f-back') pickImage(e.target, 'back');
+    });
     return d;
   }
   function closeEditor(){
     var d = document.getElementById('uni-item-dialog');
-    if(ed && ed.preview) URL.revokeObjectURL(ed.preview);
+    if(ed){ ['front', 'back'].forEach(function(k){ if(ed[k].preview) URL.revokeObjectURL(ed[k].preview); }); }
     var back = ed && ed.back; ed = null; closeDialog(d);
     if(back && back.focus && document.contains(back)) back.focus();
   }
@@ -334,18 +373,16 @@
   }
   function openEditor(it){
     var d = editor();
-    ed = { id: it ? it.id : newId(), isNew: !it, oldPath: it ? it.image_path || null : null, blobP: null, preview: null, saving: false, back: document.activeElement };
-    var url = it ? thumbUrl(it.image_path) : '';
+    ed = { id: it ? it.id : newId(), isNew: !it, saving: false, back: document.activeElement,
+      front: { old: it ? it.image_path || null : null, blobP: null, preview: null, cleared: false },
+      back: { old: it ? it.back_image_path || null : null, blobP: null, preview: null, cleared: false } };
     d.innerHTML = '<div class="sa-dialog-card" role="dialog" aria-modal="true" aria-labelledby="uni-item-title">'
       + '<div class="sa-dialog-head"><h5 id="uni-item-title">' + (it ? 'Edit item' : 'Add item') + '</h5><button type="button" class="m-icon-btn" aria-label="Close" data-uni-item-close>' + icon('x', 22) + '</button></div>'
       + '<form class="sa-dialog-body uni-item-form" novalidate>'
       +   '<div class="uni-item-form-grid">'
-      +     '<div class="uni-item-form-media">'
-      +       '<div class="uni-admin-preview" id="uni-f-preview">' + (url ? '<img src="' + esc(url) + '" alt="">' : '<span>' + icon('shirt', 40) + '<em>No mockup yet</em></span>') + '</div>'
-      +       '<input type="file" id="uni-f-image" class="uni-visually-hidden" accept="image/*" data-field="image" aria-describedby="uni-f-image-hint">'
-      +       '<label class="btn-secondary uni-admin-pick" for="uni-f-image">' + icon('camera', 18) + '<span>' + (it && it.image_path ? 'Replace image' : 'Choose image') + '</span></label>'
+      +     '<div class="uni-item-form-media" role="group" aria-label="Mockup images">'
+      +       '<div class="uni-pick-pair">' + pickerHtml('front', it ? thumbUrl(it.image_path) : '') + pickerHtml('back', it ? thumbUrl(it.back_image_path) : '') + '</div>'
       +       '<p class="uni-field-hint" id="uni-f-image-hint">JPG or PNG. Resized to 1200 px on the long side.</p>'
-      +       '<p class="uni-field-err" id="uni-f-image-err" role="alert" hidden></p>'
       +     '</div>'
       +     '<div class="uni-item-form-fields">'
       +       fieldHtml('name', 'Name', '<input type="text" id="uni-f-name" data-field="name" maxlength="80" autocomplete="off" value="' + esc(it ? it.name : '') + '">')
@@ -360,23 +397,35 @@
     openDialog(d);
     setTimeout(function(){ var f = d.querySelector('#uni-f-name'); if(f) f.focus(); }, 40);
   }
-  function pickImage(input){
+  function pickImage(input, kind){
     var f = input.files && input.files[0]; if(!f || !ed) return;
-    fieldError('image', '');
-    var mine = ed;
-    if(!/^image\//.test(f.type || '') && !/\.(heic|heif|jpe?g|png|webp|gif)$/i.test(f.name)){ input.value = ''; mine.blobP = null; fieldError('image', 'Choose an image file.'); return; }
-    mine.blobP = shrink(f);
-    mine.blobP.then(function(blob){
-      if(ed !== mine) return;
-      if(mine.preview) URL.revokeObjectURL(mine.preview);
-      mine.preview = URL.createObjectURL(blob);
-      var p = document.getElementById('uni-f-preview'); if(p) p.innerHTML = '<img src="' + esc(mine.preview) + '" alt="">';
-    }, function(err){ if(ed !== mine) return; mine.blobP = null; input.value = ''; fieldError('image', err.message); });
+    var key = kind === 'front' ? 'image' : 'back', mine = ed, sd = ed[kind];
+    fieldError(key, '');
+    if(!/^image\//.test(f.type || '') && !/\.(heic|heif|jpe?g|png|webp|gif)$/i.test(f.name)){ input.value = ''; sd.blobP = null; syncPicker(kind); fieldError(key, 'Choose an image file.'); return; }
+    var p = sd.blobP = shrink(f);
+    syncPicker(kind);
+    p.then(function(blob){
+      if(ed !== mine || sd.blobP !== p) return;   // closed, cleared or picked again meanwhile
+      if(sd.preview) URL.revokeObjectURL(sd.preview);
+      sd.preview = URL.createObjectURL(blob);
+      setPreview(kind, sd.preview);
+    }, function(err){ if(ed !== mine || sd.blobP !== p) return; sd.blobP = null; input.value = ''; syncPicker(kind); fieldError(key, err.message); });
+  }
+  // "Remove" on the back: forget any new pick and, on save, clear back_image_path (the file goes after the save).
+  function clearBack(){
+    var sd = ed.back, input = document.getElementById('uni-f-back');
+    if(sd.preview) URL.revokeObjectURL(sd.preview);
+    sd.blobP = null; sd.preview = null; sd.cleared = true;
+    if(input) input.value = '';
+    fieldError('back', '');
+    setPreview('back', '');
+    syncPicker('back');
+    if(input) input.focus();   // Remove is hidden now; keep focus on the back picker
   }
   function fieldError(key, msg){
     var el = document.getElementById('uni-f-' + key + '-err'), input = document.getElementById('uni-f-' + key);
     if(el){ el.textContent = msg || ''; el.hidden = !msg; }
-    if(input && key !== 'image'){
+    if(input && key !== 'image' && key !== 'back'){
       if(msg){ input.setAttribute('aria-invalid', 'true'); input.setAttribute('aria-errormessage', 'uni-f-' + key + '-err'); }
       else { input.removeAttribute('aria-invalid'); input.removeAttribute('aria-errormessage'); }
     }
@@ -403,36 +452,46 @@
     mine.saving = true;
     btn.disabled = true; btn.classList.add('m-busy');
     d.querySelectorAll('[data-uni-item-close]').forEach(function(b){ b.disabled = true; });
-    var uploaded = null;
+    var uploaded = null, uploadedBack = null, fr = mine.front, bk = mine.back;
     try{
-      var blob = mine.blobP ? await mine.blobP : null;
+      var blob = fr.blobP ? await fr.blobP : null, backBlob = bk.blobP ? await bk.blobP : null;
       if(blob){
         var path = 'items/' + mine.id + '/' + Date.now() + '.jpg';
         uploaded = (await HubDB.upload(BUCKET, path, new File([blob], 'mockup.jpg', { type: 'image/jpeg' }))) || path;
         v.image_path = uploaded;
       }
+      if(backBlob){
+        var bpath = 'items/' + mine.id + '/back-' + Date.now() + '.jpg';
+        uploadedBack = (await HubDB.upload(BUCKET, bpath, new File([backBlob], 'mockup-back.jpg', { type: 'image/jpeg' }))) || bpath;
+        v.back_image_path = uploadedBack;
+      } else if(bk.cleared && bk.old) v.back_image_path = null;
       var res;
       if(mine.isNew){
         var row = { id: mine.id, name: v.name, description: v.description, price: v.price, sizes: v.sizes, active: true,
           sort: cat.items.reduce(function(m, x){ return Math.max(m, Number(x.sort) || 0); }, 0) + 1 };
         if(uploaded) row.image_path = uploaded;
+        if(uploadedBack) row.back_image_path = uploadedBack;
         res = await safe(HubDB.client.from(TABLE).insert(row));
       } else {
         res = await safe(HubDB.client.from(TABLE).update(v).eq('id', mine.id));
       }
       var err = errText(res); if(err) throw new Error(err);
-      // The row now points at the new file; the old one is no longer used.
-      if(uploaded && mine.oldPath && mine.oldPath !== uploaded) removeFiles([mine.oldPath]);
-      if(uploaded && mine.preview) thumbs[uploaded] = { url: mine.preview, exp: Date.now() + 50 * 60 * 1000 };
-      if(mine.preview) mine.preview = null;   // kept as the thumbnail until a signed link replaces it
+      // The row now points at the new files (or no back); the old ones are no longer used.
+      var stale = [];
+      if(uploaded && fr.old && fr.old !== uploaded) stale.push(fr.old);
+      if((uploadedBack || bk.cleared) && bk.old && bk.old !== uploadedBack) stale.push(bk.old);
+      removeFiles(stale);
+      // Previews are kept as the thumbnails until signed links replace them.
+      if(uploaded && fr.preview){ thumbs[uploaded] = { url: fr.preview, exp: Date.now() + 50 * 60 * 1000 }; fr.preview = null; }
+      if(uploadedBack && bk.preview){ thumbs[uploadedBack] = { url: bk.preview, exp: Date.now() + 50 * 60 * 1000 }; bk.preview = null; }
       closeEditor();
       toast(mine.isNew ? v.name + ' added' : v.name + ' saved');
-      if(mine.isNew) cat.items.push(Object.assign({ image_path: uploaded }, row));
+      if(mine.isNew) cat.items.push(Object.assign({ image_path: uploaded, back_image_path: uploadedBack }, row));
       else Object.assign(itemById(mine.id) || {}, v);
       renderPanel();
       refresh();
     }catch(e){
-      if(uploaded) removeFiles([uploaded]);   // the row doesn't point at it
+      removeFiles([uploaded, uploadedBack]);   // the row doesn't point at them
       if(ed === mine){
         errEl.textContent = 'Couldn’t save: ' + (e && e.message || 'Something went wrong'); errEl.hidden = false;
       } else toast('Couldn’t save ' + v.name + ': ' + (e && e.message), 'error');
