@@ -152,9 +152,11 @@
       bar = document.createElement('header'); bar.id = 'm-topbar'; bar.className = 'm-topbar';
       bar.innerHTML =
         '<button type="button" class="m-icon-btn m-menu-btn" id="m-menu-btn" aria-label="Open menu" aria-controls="hh-desktop-sidebar" aria-expanded="false">' + icon('menu-2', 24) + '</button>' +
-        '<button type="button" class="m-search-pill" id="m-search-pill" aria-label="Search and commands" aria-haspopup="dialog" aria-keyshortcuts="' + (isMac() ? 'Meta+K' : 'Control+K') + '">' + icon('search', 18) + '<span>Search\u2026</span><kbd>' + (isMac() ? '\u2318K' : 'Ctrl K') + '</kbd></button>' +
         '<a class="m-topbar-brand" href="#" aria-label="Hero HQ home"><img src="assets/hero-hq-icon.svg" alt=""><span>Hero HQ</span></a>' +
+        // The page you're on: "Hero HQ / [icon] Uniforms" on wide screens, "[icon] Uniforms" on phones (paintCrumb).
+        '<div class="m-crumb" id="m-crumb" hidden><a class="m-crumb-root" href="#">Hero HQ</a><span class="m-crumb-sep" aria-hidden="true">/</span><span class="m-crumb-ic" id="m-crumb-ic" aria-hidden="true"></span><h1 class="m-crumb-title" id="m-crumb-title"></h1><div class="m-crumb-actions" id="m-crumb-actions"></div></div>' +
         '<div class="m-topbar-right">' +
+          '<button type="button" class="m-search-pill" id="m-search-pill" aria-label="Search and commands" aria-haspopup="dialog" aria-keyshortcuts="' + (isMac() ? 'Meta+K' : 'Control+K') + '">' + icon('search', 18) + '<span>Search\u2026</span><kbd>' + (isMac() ? '\u2318K' : 'Ctrl K') + '</kbd></button>' +
           '<button type="button" class="m-icon-btn m-search-btn" id="m-search-btn" aria-label="Search and commands" aria-haspopup="dialog">' + icon('search', 22) + '</button>' +
           '<button type="button" class="m-icon-btn" id="m-theme-btn"></button>' +
           '<button type="button" class="m-icon-btn" id="m-bell-top" aria-label="Announcements">' + icon('bell', 22) + '</button>' +
@@ -172,6 +174,7 @@
         '</div>';
       document.body.appendChild(bar);
       bar.querySelector('.m-topbar-brand').onclick = function(e){ e.preventDefault(); goHome(); };
+      bar.querySelector('.m-crumb-root').onclick = function(e){ e.preventDefault(); goHome(); };
       // Wide screens: the menu button folds the sidebar to its icons (the template's mini sidebar).
       // Phones and tablets: it opens the drawer.
       document.getElementById('m-menu-btn').onclick = function(){
@@ -196,6 +199,7 @@
     document.body.classList.add('m-topbar-on');
     if(desktop()){ var mb = document.getElementById('m-menu-btn'), mini = document.body.classList.contains('m-mini'); if(mb){ mb.setAttribute('aria-expanded', mini ? 'false' : 'true'); mb.setAttribute('aria-label', mini ? 'Show menu' : 'Hide menu'); } }
     paintTopbar();
+    paintCrumb();
   }
   function closeMenu(){ var m = document.getElementById('m-account-menu'), b = document.getElementById('m-account-btn'); if(m) m.hidden = true; if(b) b.setAttribute('aria-expanded', 'false'); }
   function paintTopbar(){
@@ -555,8 +559,46 @@
 
   window.hhPaintChatList = function(){ try{ paintChatList(); }catch(e){} };
 
+  // The top bar names the screen that is showing (each screen's own title row is hidden, see .tool-topbar in
+  // css/materialm.css). The name and icon come from the menu (NAV); the dashboard shows the Hero HQ logo instead.
+  function paintCrumb(){
+    var crumb = document.getElementById('m-crumb'), bar = document.getElementById('m-topbar'); if(!crumb || !bar) return;
+    var cur = document.querySelector('.screen.active'), id = cur ? cur.id : 'home';
+    var home = !cur || id === 'home' || id === 'login';
+    var label = '', ic = '';
+    NAV.forEach(function(g){ g[1].forEach(function(it){ if(it[1] === id){ label = it[2]; ic = it[3]; } }); });
+    if(!label && cur){ var n = cur.querySelector('.tool-topbar-name'); label = n ? n.textContent.trim() : ''; }
+    bar.classList.toggle('has-crumb', !home && !!label);
+    crumb.hidden = home || !label;
+    placePageActions(crumb.hidden || !desktop() ? null : cur);
+    if(crumb.hidden){ if(document.title !== 'Hero HQ \u2014 Window Hero') document.title = 'Hero HQ \u2014 Window Hero'; return; }
+    document.getElementById('m-crumb-title').textContent = label;
+    document.getElementById('m-crumb-ic').innerHTML = ic ? icon(ic, 20) : '';
+    document.title = label + ' \u2014 Hero HQ';
+  }
+  // Page buttons (Review requests, Log an upsell, Scan, the quote's actions) sit after the page name in the top bar on
+  // wide screens. They are moved, not copied, so their click handlers keep working, and they go back to their own
+  // screen's row when you leave it or the window gets narrow (phones keep them on a row under the top bar).
+  var PAGE_ACTIONS = '.hq-topbar-action, .hq-scan-top, .hq-calc-actions';
+  var actionHome = [];   // [{ el, bar }] currently shown in the top bar
+  function placePageActions(screen){
+    var box = document.getElementById('m-crumb-actions'); if(!box) return;
+    var want = [];
+    if(screen){
+      var row = screen.querySelector('.tool-topbar');
+      if(row) [].forEach.call(row.children, function(el){ if(el.matches(PAGE_ACTIONS)) want.push({ el: el, bar: row }); });
+      actionHome.forEach(function(a){ if(a.bar === row && want.every(function(w){ return w.el !== a.el; })) want.push(a); });
+    }
+    actionHome.forEach(function(a){ if(want.every(function(w){ return w.el !== a.el; }) && a.el.parentNode === box) a.bar.appendChild(a.el); });
+    want.forEach(function(w){ if(w.el.parentNode !== box) box.appendChild(w.el); });
+    actionHome = want;
+    box.hidden = !want.length;
+  }
+  window.hhPaintCrumb = function(){ try{ paintCrumb(); }catch(e){} };
+
   // The sidebar highlights the screen that is showing, however it was opened.
   function markNav(){
+    paintCrumb();
     var side = document.getElementById('hh-desktop-sidebar'); if(!side) return;
     var cur = document.querySelector('.screen.active'); var id = cur ? cur.id : 'home';
     side.querySelectorAll('button[data-go]').forEach(function(b){

@@ -3331,7 +3331,9 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(faceIdKillPer
     }catch(e){}
     return c.label||'Current location';
   }
-  async function wh541Coords(){
+  // askLocation: true only when someone tapped "Use device location". Otherwise the browser is never asked on its own:
+  // the device position is read only if location access was already granted, else the default coordinates are used.
+  async function wh541Coords(askLocation){
     try{
       var manual=JSON.parse(localStorage.getItem('wh-ops-weather-manual-coords')||'null');
       if(manual&&manual.lat&&manual.lon){
@@ -3344,6 +3346,11 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(faceIdKillPer
       if(saved&&saved.lat&&saved.lon){saved.label=await wh541ResolveCityLabel(saved);return saved;}
     }catch(e){}
     if(!navigator.geolocation)return HH541_DEFAULT_COORDS;
+    if(!askLocation){
+      var granted=false;
+      try{ if(navigator.permissions&&navigator.permissions.query){ var perm=await navigator.permissions.query({name:'geolocation'}); granted=!!perm&&perm.state==='granted'; } }catch(e){}
+      if(!granted)return HH541_DEFAULT_COORDS;
+    }
     return new Promise(function(resolve){
       navigator.geolocation.getCurrentPosition(async function(pos){
         var c={lat:pos.coords.latitude,lon:pos.coords.longitude,label:'Current location'};
@@ -3353,7 +3360,7 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(faceIdKillPer
       },function(){resolve(HH541_DEFAULT_COORDS);},{maximumAge:12*60*60*1000,timeout:2500,enableHighAccuracy:false});
     });
   }
-  window.hh541LoadOperationsWeather=async function(force){
+  window.hh541LoadOperationsWeather=async function(force,askLocation){
     var card=document.getElementById('ops-weather-card'); if(!card)return;
     try{
       var cached=JSON.parse(localStorage.getItem('wh-ops-weather-cache')||'null');
@@ -3373,7 +3380,7 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(faceIdKillPer
         return;
       }
       card.dataset.status='loading'; wh541SetText('ow-summary','Loading live weather…'); wh541SetText('ow-status','Checking…');
-      var c=await wh541Coords();
+      var c=await wh541Coords(!!askLocation);
       var url='https://api.open-meteo.com/v1/forecast?latitude='+encodeURIComponent(c.lat)+'&longitude='+encodeURIComponent(c.lon)+'&current=temperature_2m,relative_humidity_2m,weather_code,cloud_cover,wind_speed_10m&hourly=temperature_2m,weather_code,precipitation_probability,wind_gusts_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,wind_speed_10m_max,wind_gusts_10m_max&temperature_unit=fahrenheit&wind_speed_unit=mph&forecast_days=5&timezone=auto';
       // Open-Meteo first; when it's down or overloaded, the National Weather Service (see weather-nws.js).
       var data=null;
@@ -3453,7 +3460,7 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(faceIdKillPer
       localStorage.removeItem('wh-ops-weather-manual-coords');
       localStorage.removeItem('wh-ops-weather-cache');
       setStatus('Using device location. Updating both weather cards…',false);
-      if(window.hh541LoadOperationsWeather)await window.hh541LoadOperationsWeather(true);
+      if(window.hh541LoadOperationsWeather)await window.hh541LoadOperationsWeather(true,true);   // the tap is the request: the browser may ask now
       setTimeout(window.hh41CloseWeatherSettings,500);
     }catch(e){setStatus('Could not switch location mode.',true);}
   };
