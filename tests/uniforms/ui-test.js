@@ -46,6 +46,18 @@ const CASES = {
     check(!s.errors.length, 'page errors: ' + s.errors.join(' | '));
     await s.close();
   },
+  // A tapped uniform notification (service-worker HERO_HUB_OPEN message with url #uniforms) opens the Uniforms screen.
+  async notify_route(browser) {
+    const s = await signedInPage(browser, { role: 'field' });
+    await s.page.evaluate(() => {
+      goTo('home');
+      navigator.serviceWorker.dispatchEvent(new MessageEvent('message', { data: { type: 'HERO_HUB_OPEN', url: '#uniforms' } }));
+    });
+    await s.page.waitForTimeout(500);
+    check(await s.page.evaluate(() => document.getElementById('uniforms').classList.contains('active')), '#uniforms did not open from a #uniforms notification url');
+    check(!s.errors.length, 'page errors: ' + s.errors.join(' | '));
+    await s.close();
+  },
 };
 
 (async () => {
