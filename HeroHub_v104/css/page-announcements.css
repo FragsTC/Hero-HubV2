@@ -76,3 +76,7 @@
   .ann-chips { grid-column: 1 / -1; order: 3; }
   .ann-chips:empty { display: none; }
 }
+/* Light mode: the New announcement button is teal (a deeper shade of the secondary #47D7BC so white text stays readable, about 5:1). */
+html[data-theme="light"] #ann-new-btn { background: #0B7A68; border-color: #0B7A68; }
+html[data-theme="light"] #ann-new-btn:hover { background: #096656; border-color: #096656; }
+html[data-theme="light"] #ann-new-btn:focus-visible { outline: 2px solid #0B7A68; outline-offset: 2px; }
