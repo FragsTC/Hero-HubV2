@@ -12,8 +12,9 @@ const DEFAULT_VIEWPORT = VIEWPORTS[process.argv[3]] || { width: 1366, height: 90
 // rpc: { name: { data, error, delay } | { seq: [response per call, last repeats] } }, profiles: [...] (window.empProfileData),
 // savedCart: raw string put in localStorage 'hh-uniform-cart:u1' before sign-in.
 // Every client.from(table) and client.rpc(name, args) call is recorded in window.__uniCalls.
-async function signedInPage(browser, { role = 'field', viewport = DEFAULT_VIEWPORT, fixtures = null } = {}) {
+async function signedInPage(browser, { role = 'field', viewport = DEFAULT_VIEWPORT, fixtures = null, init = null } = {}) {
   const page = await browser.newPage({ viewport });
+  if (init) await page.addInitScript(init);   // runs before the app's scripts
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   page.on('dialog', d => d.accept());
@@ -40,9 +41,34 @@ async function signedInPage(browser, { role = 'field', viewport = DEFAULT_VIEWPO
       const q = {};
       ['select', 'in', 'eq', 'order', 'limit', 'like', 'gte'].forEach(k => { q[k] = (...a) => { call.ops.push([k].concat(a)); return q; }; });
       q.maybeSingle = async () => ({ data: rows[0] || null, error: null });
-      q.then = (r) => r(failed ? { data: null, error: rows.error } : { data: JSON.parse(JSON.stringify(rows)), error: null });
+      // Writes (admin catalog): recorded, then applied to the fixture rows when the query is awaited.
+      // fx.writeError: { message } makes every insert/update/delete fail.
+      ['insert', 'update', 'upsert'].forEach(k => { q[k] = (v) => { call.write = k; call.values = JSON.parse(JSON.stringify(v)); call.ops.push([k, call.values]); return q; }; });
+      q.delete = () => { call.write = 'delete'; call.ops.push(['delete']); return q; };
+      q.then = (r) => {
+        if (call.write) {
+          if (window.__uniFx.writeError) return r({ data: null, error: window.__uniFx.writeError });
+          const ids = call.ops.filter(o => o[0] === 'eq' && o[1] === 'id').map(o => o[2]);
+          if (Array.isArray(rows)) {
+            if (call.write === 'insert') [].concat(call.values).forEach(v => rows.push(Object.assign({}, v)));
+            else if (call.write === 'update') rows.forEach(x => { if (ids.includes(x.id)) Object.assign(x, call.values); });
+            else if (call.write === 'delete') for (let i = rows.length - 1; i >= 0; i--) if (ids.includes(rows[i].id)) rows.splice(i, 1);
+          }
+          return r({ data: null, error: null });
+        }
+        return r(failed ? { data: null, error: rows.error } : { data: JSON.parse(JSON.stringify(rows)), error: null });
+      };
       return q;
     };
+    // Storage: HubDB.upload records { bucket, path, type, width, height }; storage.from(b).remove(paths) records too.
+    HubDB.upload = async (bucket, path, file) => {
+      const rec = { kind: 'upload', bucket, path, type: file && file.type, size: file && file.size };
+      try { const bm = await createImageBitmap(file); rec.width = bm.width; rec.height = bm.height; } catch (e) { rec.decodeError = String(e); }
+      window.__uniCalls.push(rec);
+      return path;
+    };
+    const storage = { from: (bucket) => ({ remove: async (paths) => { window.__uniCalls.push({ kind: 'remove', bucket, paths: paths.slice() }); return { data: [], error: null }; } }) };
+    Object.defineProperty(HubDB.client, 'storage', { get: () => storage, configurable: true });
     HubDB.client.rpc = async (name, args) => {
       window.__uniCalls.push({ kind: 'rpc', name, args: JSON.parse(JSON.stringify(args || {})) });
       let f = (window.__uniFx.rpc || {})[name];
@@ -75,7 +101,7 @@ function uniFixtures({ items = ITEMS, orders = [], allotment = 250, used = 88, o
   return { savedCart, tables: { hub_uniform_items: items, hub_uniform_orders: orders }, rpc: Object.assign({ hub_uniform_balance: balanceRpc || balance(allotment, used), hub_uniform_order: order, hub_uniform_cancel: { data: null } }, extraRpc) };
 }
 async function openUniforms(browser, opts = {}) {
-  const s = await signedInPage(browser, { role: opts.role || 'field', viewport: opts.viewport, fixtures: uniFixtures(opts) });
+  const s = await signedInPage(browser, { role: opts.role || 'field', viewport: opts.viewport, fixtures: uniFixtures(opts), init: opts.init });
   await s.page.evaluate(() => goTo('uniforms'));
   await s.page.waitForFunction(() => window.hqUniforms && document.querySelector('#uni-root .uni-page'), null, { timeout: 4000 });
   await s.page.waitForTimeout(150);
@@ -94,6 +120,31 @@ const calls = (page) => page.evaluate(() => window.__uniCalls);
 async function openConfirm(page) { await page.click('#uni-place'); await page.waitForSelector('#uni-confirm:not([hidden])', { timeout: 3000 }); }
 const confirmText = (page) => page.$eval('#uni-confirm', el => el.innerText);
 async function noHScroll(page) { return page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1); }
+
+// ---------- admin catalog helpers ----------
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+// Signed in as an admin on the Uniforms screen with the Catalog tab open.
+async function openAdmin(browser, opts = {}) {
+  const s = await openUniforms(browser, Object.assign({ role: 'admin' }, opts));
+  await s.page.waitForSelector('#uni-admin-root [role=tab][data-uni-tab="catalog"]', { timeout: 4000 });
+  await s.page.click('#uni-admin-root [role=tab][data-uni-tab="catalog"]');
+  await s.page.waitForSelector('#uni-admin-root [data-uni-admin-item], #uni-admin-root .uni-admin-empty', { timeout: 4000 });
+  return s;
+}
+// A PNG of w x h made by the browser, as { name, mimeType, buffer } for setInputFiles.
+async function pngFile(page, w, h) {
+  const b64 = await page.evaluate(([w, h]) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.fillStyle = '#5d87ff'; x.fillRect(0, 0, w, h); x.fillStyle = '#fff'; x.fillRect(w / 4, h / 4, w / 2, h / 2); return c.toDataURL('image/png').split(',')[1]; }, [w, h]);
+  return { name: 'mockup.png', mimeType: 'image/png', buffer: Buffer.from(b64, 'base64') };
+}
+const writes = async (page, kind) => (await calls(page)).filter(c => c.kind === 'from' && c.table === 'hub_uniform_items' && c.write && (!kind || c.write === kind));
+const storageCalls = async (page, kind) => (await calls(page)).filter(c => c.kind === kind);
+const itemDialogErrors = (page) => page.$$eval('#uni-item-dialog .uni-field-err:not([hidden]), #uni-item-dialog #uni-f-err:not([hidden])', els => els.map(e => e.innerText.trim()).filter(Boolean));
+async function fillItem(page, { name, desc, price, sizes }) {
+  if (name !== undefined) await page.fill('#uni-f-name', name);
+  if (desc !== undefined) await page.fill('#uni-f-desc', desc);
+  if (price !== undefined) await page.fill('#uni-f-price', String(price));
+  if (sizes !== undefined) await page.fill('#uni-f-sizes', sizes);
+}
 
 const CASES = {
   // Sidebar has a Uniforms button; clicking it activates #uniforms with both mount points.
@@ -402,6 +453,204 @@ const CASES = {
     const v = await s.page.evaluate(() => [document.querySelector('[data-uni-item="t1"] select[data-uni-size]').value, document.querySelector('[data-uni-item="h1"] select[data-uni-size]').value]);
     check(v[0] === 'XL', 'tee size ' + v[0]);
     check(v[1] === '2XL', 'hoodie size ' + v[1]);
+    check(!s.errors.length, 'page errors: ' + s.errors.join(' | '));
+    await s.close();
+  },
+  // Admin tools: a field tech gets nothing in #uni-admin-root; an admin gets the 4 tabs.
+  async admin_tabs_visible_only_for_admin(browser) {
+    const f = await openUniforms(browser, { role: 'field' });
+    await f.page.waitForTimeout(300);
+    check((await f.page.$eval('#uni-admin-root', el => el.innerHTML.trim())) === '', 'field tech sees admin content');
+    check(!f.errors.length, 'page errors: ' + f.errors.join(' | '));
+    await f.close();
+    const s = await openUniforms(browser, { role: 'admin' });
+    await s.page.waitForSelector('#uni-admin-root [role=tab]', { timeout: 4000 });
+    const tabs = await s.page.$$eval('#uni-admin-root [role=tab]', els => els.map(e => e.innerText.trim()));
+    check(JSON.stringify(tabs) === JSON.stringify(['Orders', 'Catalog', 'Deductions', 'Allotments']), 'tabs ' + JSON.stringify(tabs));
+    await s.page.click('#uni-admin-root [role=tab][data-uni-tab="catalog"]');
+    await s.page.waitForSelector('#uni-admin-root [data-uni-admin-item="t1"]');
+    check(await s.page.evaluate(() => hqUniformAdmin.tab === 'catalog'), 'hqUniformAdmin.tab is not catalog');
+    check(await s.page.$eval('#uni-admin-root [role=tab][data-uni-tab="catalog"]', el => el.getAttribute('aria-selected') === 'true'), 'catalog tab not selected');
+    check(await noHScroll(s.page), 'horizontal scroll');
+    check(!s.errors.length, 'page errors: ' + s.errors.join(' | '));
+    await s.close();
+  },
+  // Add "Crew tee", $18, "S, M, L, XL, 2XL:21" and a 2400x1600 mockup: one upload (JPEG, 1200x800, items/<id>/<ms>.jpg),
+  // then one insert with numeric size prices and that image_path; the staff catalog reloads.
+  async add_item(browser) {
+    const s = await openAdmin(browser, { items: [] });
+    const { page } = s;
+    check((await page.$eval('#uni-admin-root', el => el.innerText)).includes('Add your first item'), 'no admin empty state');
+    const staffLoadsBefore = (await calls(page)).filter(c => c.kind === 'from' && c.table === 'hub_uniform_items' && !c.write && c.ops.some(o => o[0] === 'eq' && o[1] === 'active')).length;
+    await page.click('[data-uni-admin-add]');
+    await page.waitForSelector('#uni-item-dialog:not([hidden])');
+    await fillItem(page, { name: 'Crew tee', desc: 'Heavyweight cotton.', price: 18, sizes: 'S, M, L, XL, 2XL:21' });
+    await page.setInputFiles('#uni-f-image', await pngFile(page, 2400, 1600));
+    await page.waitForTimeout(200);
+    await page.click('#uni-f-save');
+    await page.waitForSelector('#uni-item-dialog', { state: 'hidden', timeout: 4000 });
+    const ups = await storageCalls(page, 'upload');
+    check(ups.length === 1, 'uploads ' + ups.length);
+    const ins = await writes(page, 'insert');
+    check(ins.length === 1, 'inserts ' + ins.length);
+    const v = ins[0].values, u = ups[0];
+    check(UUID.test(v.id), 'id ' + v.id);
+    check(u.bucket === 'hub-uniform-media' && new RegExp('^items/' + v.id + '/\\d{13}\\.jpg$').test(u.path), 'upload path ' + u.bucket + ' ' + u.path);
+    check(u.type === 'image/jpeg' && u.width === 1200 && u.height === 800, 'upload image ' + JSON.stringify(u));
+    check(v.image_path === u.path, 'image_path ' + v.image_path);
+    check(v.name === 'Crew tee' && v.price === 18 && v.description === 'Heavyweight cotton.' && v.active === true, 'values ' + JSON.stringify(v));
+    check(JSON.stringify(v.sizes) === JSON.stringify([{ label: 'S', price: null }, { label: 'M', price: null }, { label: 'L', price: null }, { label: 'XL', price: null }, { label: '2XL', price: 21 }]), 'sizes ' + JSON.stringify(v.sizes));
+    const all = await calls(page);
+    check(all.findIndex(c => c.kind === 'upload') < all.findIndex(c => c.write === 'insert'), 'insert before upload');
+    await page.waitForTimeout(300);
+    const staffLoadsAfter = (await calls(page)).filter(c => c.kind === 'from' && c.table === 'hub_uniform_items' && !c.write && c.ops.some(o => o[0] === 'eq' && o[1] === 'active')).length;
+    check(staffLoadsAfter > staffLoadsBefore, 'staff catalog not reloaded');
+    check(await page.$('#uni-admin-root [data-uni-admin-item="' + v.id + '"]'), 'new row not listed');
+    check(!s.errors.length, 'page errors: ' + s.errors.join(' | '));
+    await s.close();
+  },
+  // Editing an item shows its values (size overrides as "2XL:48"); a new image replaces the old one, which is removed.
+  async replace_image_removes_old(browser) {
+    const items = JSON.parse(JSON.stringify(ITEMS)); items[1].image_path = 'items/h1/1000.jpg';
+    const s = await openAdmin(browser, { items });
+    const { page } = s;
+    await page.click('[data-uni-admin-item="h1"] [data-act="edit"]');
+    await page.waitForSelector('#uni-item-dialog:not([hidden])');
+    const got = await page.evaluate(() => ['name', 'price', 'sizes', 'desc'].map(k => document.getElementById('uni-f-' + k).value));
+    check(JSON.stringify(got) === JSON.stringify(['Hoodie', '45.00', 'S, M, L, XL, 2XL:48', 'Pullover hoodie with the Window Hero crest.']), 'prefill ' + JSON.stringify(got));
+    await page.setInputFiles('#uni-f-image', await pngFile(page, 600, 900));
+    await page.fill('#uni-f-price', '46.5');
+    await page.click('#uni-f-save');
+    await page.waitForSelector('#uni-item-dialog', { state: 'hidden', timeout: 4000 });
+    const ups = await storageCalls(page, 'upload'), upd = await writes(page, 'update'), rm = await storageCalls(page, 'remove');
+    check(ups.length === 1 && /^items\/h1\/\d{13}\.jpg$/.test(ups[0].path) && ups[0].width === 600 && ups[0].height === 900, 'upload ' + JSON.stringify(ups));
+    check(upd.length === 1 && upd[0].ops.some(o => o[0] === 'eq' && o[1] === 'id' && o[2] === 'h1'), 'update ' + JSON.stringify(upd));
+    const v = upd[0].values;
+    check(v.image_path === ups[0].path && v.price === 46.5 && JSON.stringify(v.sizes[4]) === JSON.stringify({ label: '2XL', price: 48 }), 'values ' + JSON.stringify(v));
+    check(!('id' in v), 'update rewrites id');
+    check(rm.length === 1 && rm[0].bucket === 'hub-uniform-media' && JSON.stringify(rm[0].paths) === '["items/h1/1000.jpg"]', 'remove ' + JSON.stringify(rm));
+    const all = await calls(page);
+    check(all.findIndex(c => c.kind === 'remove') > all.findIndex(c => c.write === 'update'), 'old image removed before the row was updated');
+    check(!s.errors.length, 'page errors: ' + s.errors.join(' | '));
+    await s.close();
+  },
+  // "Hide" sends active=false (the row then offers "Show"); the arrows swap sort values with the neighbour.
+  async hide_and_reorder(browser) {
+    const s = await openAdmin(browser);
+    const { page } = s;
+    check(await page.$eval('[data-uni-admin-item="t1"] [data-act="up"]', el => el.disabled), 'first row can move up');
+    check(await page.$eval('[data-uni-admin-item="h1"] [data-act="down"]', el => el.disabled), 'last row can move down');
+    await page.click('[data-uni-admin-item="t1"] [data-act="hide"]');
+    await page.waitForTimeout(400);
+    let upd = await writes(page, 'update');
+    check(upd.length === 1 && JSON.stringify(Object.keys(upd[0].values)) === '["active"]' && upd[0].values.active === false && upd[0].ops.some(o => o[0] === 'eq' && o[1] === 'id' && o[2] === 't1'), 'hide ' + JSON.stringify(upd));
+    const row = await page.$eval('[data-uni-admin-item="t1"]', el => el.innerText);
+    check(/Hidden/.test(row) && /Show/.test(row), 'hidden row: ' + row);
+    await page.click('[data-uni-admin-item="t1"] [data-act="down"]');
+    await page.waitForTimeout(400);
+    upd = (await writes(page, 'update')).slice(1);
+    const sorts = upd.map(u => [u.ops.find(o => o[0] === 'eq' && o[1] === 'id')[2], u.values.sort]).sort();
+    check(JSON.stringify(sorts) === JSON.stringify([['h1', 1], ['t1', 2]]), 'reorder ' + JSON.stringify(sorts));
+    const order = await page.$$eval('[data-uni-admin-item]', els => els.map(e => e.getAttribute('data-uni-admin-item')));
+    check(JSON.stringify(order) === '["h1","t1"]', 'row order ' + JSON.stringify(order));
+    check(!s.errors.length, 'page errors: ' + s.errors.join(' | '));
+    await s.close();
+  },
+  // "Delete" asks "Delete Crew tee? Past orders keep their details." first; Cancel deletes nothing.
+  async delete_confirms(browser) {
+    const items = JSON.parse(JSON.stringify(ITEMS)); items[0].image_path = 'items/t1/1000.jpg';
+    const s = await openAdmin(browser, { items });
+    const { page } = s;
+    await page.click('[data-uni-admin-item="t1"] [data-act="delete"]');
+    await page.waitForSelector('#uni-admin-confirm:not([hidden])');
+    const msg = await page.$eval('#uni-admin-confirm .uni-admin-confirm-msg', el => el.innerText.trim());
+    check(msg === 'Delete Crew tee? Past orders keep their details.', 'confirm text: ' + msg);
+    check(!(await writes(page, 'delete')).length, 'deleted before confirming');
+    await page.click('#uni-admin-confirm [data-uni-confirm-cancel]');
+    await page.waitForTimeout(200);
+    check(await page.$eval('#uni-admin-confirm', el => el.hidden), 'confirm still open after Cancel');
+    check(!(await writes(page, 'delete')).length, 'deleted after Cancel');
+    await page.click('[data-uni-admin-item="t1"] [data-act="delete"]');
+    await page.waitForSelector('#uni-admin-confirm:not([hidden])');
+    await page.click('#uni-admin-confirm-ok');
+    await page.waitForTimeout(400);
+    const del = await writes(page, 'delete');
+    check(del.length === 1 && del[0].ops.some(o => o[0] === 'eq' && o[1] === 'id' && o[2] === 't1'), 'delete ' + JSON.stringify(del));
+    const rm = await storageCalls(page, 'remove');
+    check(rm.length === 1 && JSON.stringify(rm[0].paths) === '["items/t1/1000.jpg"]', 'image not removed ' + JSON.stringify(rm));
+    check(!(await page.$('[data-uni-admin-item="t1"]')), 'row still listed');
+    check(!s.errors.length, 'page errors: ' + s.errors.join(' | '));
+    await s.close();
+  },
+  // Empty name, price below 0, or a bad size price: an inline error and nothing uploaded or saved.
+  async validation(browser) {
+    const s = await openAdmin(browser);
+    const { page } = s;
+    await page.click('[data-uni-admin-add]');
+    await page.waitForSelector('#uni-item-dialog:not([hidden])');
+    await page.setInputFiles('#uni-f-image', await pngFile(page, 300, 300));
+    const tries = [
+      [{ name: '   ', price: 18, sizes: 'S, M' }, /name/i],
+      [{ name: 'Crew tee', price: -1, sizes: 'S, M' }, /price/i],
+      [{ name: 'Crew tee', price: '', sizes: 'S, M' }, /price/i],
+      [{ name: 'Crew tee', price: 18, sizes: 'S, 2XL:-3' }, /2XL/],
+      [{ name: 'Crew tee', price: 18, sizes: 'S, 2XL:abc' }, /2XL/],
+      [{ name: 'Crew tee', price: 18, sizes: 'S, M, S' }, /S/],
+    ];
+    for (const [vals, re] of tries) {
+      await fillItem(page, vals);
+      await page.click('#uni-f-save');
+      await page.waitForTimeout(150);
+      const errs = await itemDialogErrors(page);
+      check(errs.length && errs.some(e => re.test(e)), JSON.stringify(vals) + ' errors ' + JSON.stringify(errs));
+      check(!(await page.$eval('#uni-item-dialog', el => el.hidden)), 'dialog closed on invalid input');
+    }
+    check(!(await writes(page)).length && !(await storageCalls(page, 'upload')).length, 'something was saved');
+    // Fixing the input clears the errors and saves.
+    await fillItem(page, { name: 'Crew tee', price: 18, sizes: '' });
+    await page.click('#uni-f-save');
+    await page.waitForSelector('#uni-item-dialog', { state: 'hidden', timeout: 4000 });
+    const ins = await writes(page, 'insert');
+    check(ins.length === 1 && JSON.stringify(ins[0].values.sizes) === '[]' && ins[0].values.sort === 3, 'insert ' + JSON.stringify(ins.map(i => i.values)));
+    check(!s.errors.length, 'page errors: ' + s.errors.join(' | '));
+    await s.close();
+  },
+  // A failed save keeps the dialog open with the server message and removes the image it just uploaded.
+  async save_error_cleans_upload(browser) {
+    const s = await openAdmin(browser);
+    const { page } = s;
+    await page.evaluate(() => { window.__uniFx.writeError = { message: 'permission denied for table hub_uniform_items' }; });
+    await page.click('[data-uni-admin-add]');
+    await page.waitForSelector('#uni-item-dialog:not([hidden])');
+    await fillItem(page, { name: 'Cap', price: 12, sizes: '' });
+    await page.setInputFiles('#uni-f-image', await pngFile(page, 400, 400));
+    await page.click('#uni-f-save');
+    await page.waitForTimeout(500);
+    check(!(await page.$eval('#uni-item-dialog', el => el.hidden)), 'dialog closed after a failed save');
+    check((await itemDialogErrors(page)).some(e => e.includes('permission denied')), 'server error not shown');
+    const ups = await storageCalls(page, 'upload'), rm = await storageCalls(page, 'remove');
+    check(ups.length === 1 && rm.length === 1 && rm[0].paths[0] === ups[0].path, 'orphan upload not removed ' + JSON.stringify(rm));
+    check(!(await page.$eval('#uni-f-save', el => el.disabled)), 'save stays disabled');
+    check(!s.errors.length, 'page errors: ' + s.errors.join(' | '));
+    await s.close();
+  },
+  // Task 6 hook: tabs from window.hqUniformAdminTabs (set before load, or pushed later) or registerTab replace the placeholders.
+  async admin_external_tabs(browser) {
+    const init = () => { window.hqUniformAdminTabs = [{ id: 'orders', label: 'Orders', render(el) { el.innerHTML = '<p id="x-orders">ops orders</p>'; } }]; };
+    const s = await openUniforms(browser, { role: 'admin', init });
+    const { page } = s;
+    await page.waitForSelector('#uni-admin-root #x-orders', { timeout: 4000 });
+    await page.evaluate(() => window.hqUniformAdminTabs.push({ id: 'deductions', label: 'Deductions', render(el) { el.innerHTML = '<p id="x-ded">ops deductions</p>'; } }));
+    await page.evaluate(() => hqUniformAdmin.registerTab({ id: 'allotments', label: 'Allotments', render(el) { el.innerHTML = '<p id="x-allot">ops allotments</p>'; } }));
+    const tabs = await page.$$eval('#uni-admin-root [role=tab]', els => els.map(e => e.innerText.trim()));
+    check(JSON.stringify(tabs) === JSON.stringify(['Orders', 'Catalog', 'Deductions', 'Allotments']), 'tabs ' + JSON.stringify(tabs));
+    check(await page.$('#uni-admin-root #x-orders'), 'orders tab lost after re-render');
+    await page.click('[data-uni-tab="deductions"]');
+    check(await page.$('#uni-admin-root #x-ded'), 'pushed deductions tab not used');
+    await page.evaluate(() => { hqUniformAdmin.tab = 'allotments'; });
+    check(await page.$('#uni-admin-root #x-allot'), 'registered allotments tab not used');
+    await page.click('[data-uni-tab="catalog"]');
+    await page.waitForSelector('[data-uni-admin-item="t1"]');
     check(!s.errors.length, 'page errors: ' + s.errors.join(' | '));
     await s.close();
   },
