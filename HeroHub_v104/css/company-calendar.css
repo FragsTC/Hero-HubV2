@@ -160,3 +160,15 @@ html[data-theme="dark"] .cal-event.is-wx { color: #7FD3EC; }
 .hq-cal-del { margin-left: auto; align-self: center; flex: 0 0 36px; width: 36px; height: 36px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: var(--m-text-3); background: transparent; transition: background .15s, color .15s; }
 .hq-cal-del:hover, .hq-cal-del:focus-visible { background: var(--m-error-light); color: var(--m-on-tint-error, var(--m-error)); }
 .hq-cal-del:disabled { opacity: .4; }
+
+/* ---------- Tablets (portrait and landscape, no sidebar yet): the month fits the screen instead of running off it ---------- */
+@media (min-width: 701px) and (max-width: 1179px) {
+  .hq-cal-card { padding: 18px; }
+  .hq-cal-legend { margin: 8px 0 6px; }
+  .hq-cal-card.is-page .hq-cal-day { min-height: clamp(56px, calc((100vh - 330px) / 6), 84px); padding: 5px; border-radius: 10px; }
+  .hq-cal-detail { min-height: 0; }
+}
+/* landscape tablets: the day's details stay beside the month */
+@media (min-width: 901px) and (max-width: 1100px) {
+  .hq-cal-card.is-page .hq-cal-wrap { grid-template-columns: minmax(0, 2fr) minmax(220px, 1fr); gap: 14px; }
+}

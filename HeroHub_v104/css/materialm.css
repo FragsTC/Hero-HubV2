@@ -68,7 +68,8 @@ html[data-theme="dark"] {
 
 /* =========================================================== base */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-html, body { min-height: 100%; background: var(--m-bg); color: var(--m-text); font: 400 14px/1.5 var(--m-font); -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+html, body { min-height: 100%; background: var(--m-bg); color: var(--m-text); font: 400 14px/1.5 var(--m-font); -webkit-font-smoothing: antialiased; overflow-x: hidden; overflow-x: clip; }
+/* clip, not hidden: hidden turns html/body into scroll boxes, which stops position: sticky (e.g. the Uniforms order panel) from following the page as it scrolls. Older browsers keep hidden. */
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; background: none; border: 0; }
 a { color: var(--m-primary-text); text-decoration: none; }
@@ -591,6 +592,35 @@ html[data-role="field"] #home [onclick*="goTo('pricing')"] { display: none !impo
 #tc-input { flex: 1; min-width: 0; min-height: 40px; max-height: 120px; padding: 9px 16px; resize: none; overflow-y: auto; border: 0; background: transparent; box-shadow: none; font-size: 14px; }
 #tc-input:focus { box-shadow: none; }
 .tc-avatar.is-sm { width: 28px; height: 28px; flex-basis: 28px; font-size: 10px; }
+/* the chat's old title row has nothing left to show (the top bar names the page): drop it so the card starts right under the top bar */
+#teamchat > .tool-topbar { display: none !important; }
+/* tablets: the same card, scaled down so the list, avatars and header are in proportion with the screen */
+@media (min-width: 641px) and (max-width: 1179px) {
+  .m-chat-list { flex-basis: 280px; }
+  .m-chat-me { padding: 14px 16px 8px; }
+  .m-avatar.is-54 { width: 42px; height: 42px; font-size: 15px; margin-right: 4px; }
+  .m-chat-me strong { font-size: 14px; }
+  .m-chat-search { margin: 6px 16px 8px; }
+  .m-chat-search input { min-height: 36px; }
+  .m-chat-search svg { top: 8px; }
+  .m-chat-sec-head { padding: 2px 10px 2px 8px; }
+  .m-chat-sec-toggle { min-height: 36px; }
+  .m-chat-list li button { gap: 12px; padding: 9px 16px; }
+  .m-chat-av { width: 34px; height: 34px; flex-basis: 34px; }
+  .m-chat-av svg { width: 18px; height: 18px; }
+  .m-chat-li-main strong { font-size: 14px; }
+  .m-chat-li-main span { margin-top: 2px; font-size: 12.5px; }
+  .m-chat-li-meta { font-size: 12px; }
+  .m-chat-dm-head { padding: 12px 16px 4px; }
+  .m-chat-dm-empty { padding: 6px 16px 12px; }
+  .m-chat-pane-head { gap: 10px; padding: 10px 14px; }
+  .m-chat-pane-head strong { font-size: 16px; line-height: 1.4rem; }
+  .tc-row { gap: 12px; padding: 14px 16px 0; }
+  .tc-avatar { width: 34px; height: 34px; flex-basis: 34px; font-size: 12px; }
+  #tc-inputbar { padding: 8px 10px; }
+  #tc-emoji-btn, #tc-send-btn { flex-basis: 44px; width: 44px; height: 44px; }
+  .tc-empty-icon { width: 52px; height: 52px; }
+}
 /* phones: the channel list first, then the conversation with a back button */
 .m-chat-back { display: none; }
 @media (max-width: 860px) {
@@ -2116,7 +2146,8 @@ select, select.field-input {
 .hq-w > :not(.hq-w-ctl) { margin-top: 0 !important; margin-bottom: 0 !important; }
 .hq-w.is-off, .hq-w[hidden], .hq-w:has(> [hidden]:not(.hq-w-ctl)), .hq-w:has(> [style*="display: none"]), .hq-w:has(> [style*="display:none"]) { display: none; }
 .hq-w > .ed-panel, .hq-w > .hh-v23-panel { height: 100%; }
-@media (max-width: 900px) { .hq-dash { grid-template-columns: minmax(0, 1fr); gap: 16px; margin-bottom: 16px; } .hq-w, .hq-w.is-small { grid-column: span 1; } }
+@media (max-width: 900px) { .hq-dash { gap: 16px; margin-bottom: 16px; } }
+@media (max-width: 700px) { .hq-dash { grid-template-columns: minmax(0, 1fr); } .hq-w, .hq-w.is-small { grid-column: span 1; } }
 .hq-dash-bar { display: flex; justify-content: flex-end; align-items: center; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
 .hq-dash-edit { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--m-border); background: var(--m-surface); color: var(--m-text-2); font-size: 13px; font-weight: 600; }
 .hq-dash-edit:hover { color: var(--m-primary-text); border-color: var(--m-primary); }
@@ -2169,8 +2200,8 @@ body.hq-dragging, body.hq-dragging * { cursor: grabbing !important; }
 .hq-w, .hq-w.sz-l { grid-column: span 6; }
 .hq-w.sz-m { grid-column: span 3; }
 .hq-w.sz-s { grid-column: span 2; }
-@media (max-width: 1100px) { .hq-w.sz-s { grid-column: span 3; } }
-@media (max-width: 900px) { .hq-dash { grid-template-columns: minmax(0, 1fr); } .hq-w, .hq-w.sz-s, .hq-w.sz-m, .hq-w.sz-l { grid-column: 1 / -1; } }
+/* Tablets (portrait and landscape) keep the three sizes: Small a third, Medium a half, Large the full row. Phones stack. */
+@media (max-width: 700px) { .hq-dash { grid-template-columns: minmax(0, 1fr); } .hq-w, .hq-w.sz-s, .hq-w.sz-m, .hq-w.sz-l { grid-column: 1 / -1; } }
 .hq-w { display: flex; flex-direction: column; container-type: inline-size; }
 .hq-w > :not(.hq-w-ctl) { flex: 1 1 auto; min-height: 100%; box-sizing: border-box; }
 /* The same strip on every card (the multi-card widgets get it on each card) */
@@ -2293,7 +2324,7 @@ body.hq-dragging, body.hq-dragging * { cursor: grabbing !important; }
 .hq-w.sz-s .hh-wx-card #ow-updated { overflow: hidden; text-overflow: ellipsis; max-width: 120px; }
 
 /* ===== Small widgets: one fixed size (like iPhone widgets); content is compact and lists scroll inside ===== */
-@media (min-width: 901px) {
+@media (min-width: 701px) {
   .hq-w.sz-s { height: 360px; }
   .hq-w.sz-s > :not(.hq-w-ctl) { height: 100% !important; min-height: 0 !important; overflow: hidden; display: flex; flex-direction: column; }
   .hq-w.sz-s :is(#action-required, #maintenance-alerts, #hh-v23-my-assets, #hh-v23-hero-feed, #hh-v23-cert-list, #hh-rec-list, .hh-wx-forecast) { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
@@ -2506,3 +2537,10 @@ html:not([data-theme="dark"]) .hq-w > #m-widgets, html:not([data-theme="dark"]) 
 /* No intro / tip cards anywhere in Hero HQ (owner's call): pages explain themselves. */
 .hq-text-intro, .hq-intro-more, .hq-shout-intro,
 [data-hq-text="assets.checkout-note"], [data-hq-text="assets.checkin-note"], [data-hq-text="assets.supplies-intro"] { display: none !important; }
+
+/* Small widgets on portrait tablets are about 240px wide: stack the Start/End buttons and the Upsells header button */
+@container (max-width: 300px) {
+  .hq-w.sz-s .fo-myday-card .fo-myday-btns { flex-direction: column !important; }
+  .hq-w .hq-upq-head { flex-direction: column; align-items: stretch; gap: 10px; }
+  .hq-w .hq-upq-head .hq-upq-open { align-self: flex-start; }
+}
