@@ -133,6 +133,27 @@
     if(!desktop()){ side.inert = true; side.setAttribute('aria-hidden', 'true'); }
     if(btn){ btn.setAttribute('aria-expanded', 'false'); if(!silent) btn.focus(); }
   }
+  // Phones and tablets: swipe right from the left edge opens the menu; swipe left closes it. Only swipes that start
+  // within a thumb's width of the edge count, so swiping a carousel or a row on the page never opens it. (In Safari the
+  // very edge is also the browser's own "back" swipe; in the installed app there's no conflict.)
+  (function(){
+    var EDGE = 28, MIN = 60, sx = 0, sy = 0, mode = '';
+    document.addEventListener('touchstart', function(e){
+      mode = '';
+      if(e.touches.length !== 1 || desktop() || !document.getElementById('hh-desktop-sidebar')) return;
+      var t = e.touches[0]; sx = t.clientX; sy = t.clientY;
+      if(document.body.classList.contains('m-drawer-open')) mode = 'close';
+      else if(sx <= EDGE && !document.querySelector('.sa-dialog:not([hidden]), #uni-confirm:not([hidden])')) mode = 'open';
+    }, { passive: true });
+    document.addEventListener('touchend', function(e){
+      if(!mode) return;
+      var t = e.changedTouches[0], dx = t.clientX - sx, dy = Math.abs(t.clientY - sy);
+      if(dy > Math.abs(dx) * 0.6){ mode = ''; return; }   // mostly vertical: a scroll, not a swipe
+      if(mode === 'open' && dx > MIN) openDrawer();
+      else if(mode === 'close' && dx < -MIN) closeDrawer(true);
+      mode = '';
+    }, { passive: true });
+  })();
   window.hhOpenMenu = openDrawer; window.hhCloseMenu = closeDrawer;
   function setMini(on){
     document.body.classList.toggle('m-mini', !!on);
