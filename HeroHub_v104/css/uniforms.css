@@ -347,3 +347,30 @@
   .uni-op-default-form .uni-op-money { flex: 1 1 auto; width: auto; }
   .uni-op-chip { min-height: 34px; padding: 5px 12px; }
 }
+
+/* categories (8.35.1): the Category select's inline "New category" row, the Categories button and its manager dialog */
+.uni-admin-bar-btns { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.uni-admin-cats.btn-secondary { display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: auto; min-height: 42px; margin: 0; padding: 8px 18px; }
+.uni-cat-new { display: flex; gap: 8px; margin-top: 8px; }
+.uni-cat-new[hidden] { display: none; }
+.uni-cat-new input { flex: 1 1 auto; min-width: 0; }
+.uni-cat-new .btn-secondary, .uni-catm-addrow .btn-secondary { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: auto; min-height: 44px; margin: 0; padding: 8px 18px; }
+.uni-cat-dialog .sa-dialog-card { max-width: 520px; }
+.uni-catm { display: flex; flex-direction: column; gap: 14px; }
+.uni-catm-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.uni-catm-row { display: flex; align-items: center; gap: 6px; }
+.uni-catm-row .uni-catm-name { flex: 1 1 auto; min-width: 0; margin: 0; }
+.uni-catm-row .uni-admin-move { margin: 0; }
+.uni-catm-del.m-icon-btn { width: 40px; height: 40px; color: var(--m-on-tint-error); }
+.uni-catm-del.m-icon-btn:hover { background: var(--m-error-light); }
+.uni-catm-empty { padding: 14px; border: 1px dashed var(--m-border-strong); border-radius: var(--m-radius-md); color: var(--m-text-2); font-size: 14px; text-align: center; }
+.uni-catm-addrow { display: flex; gap: 8px; }
+.uni-catm-addrow input { flex: 1 1 auto; min-width: 0; margin: 0; }
+.uni-catm [aria-invalid="true"] { border-color: var(--m-error); box-shadow: inset 0 0 0 1px var(--m-error); }
+.uni-catm > .uni-err { margin: 0; }
+.uni-catm .fo-dialog-actions { margin-top: 4px; }
+@media (max-width: 700px) {
+  .uni-admin-bar-btns { width: 100%; }
+  .uni-admin-bar-btns > * { flex: 1 1 0; }
+  .uni-cat-dialog .sa-dialog-body { padding: 20px; }
+}

@@ -7,15 +7,16 @@
 (function(){
   'use strict';
   var BUCKET = 'hub-uniform-media', CART_KEY = 'hh-uniform-cart', TAB_KEY = 'hh-uniform-tab', MAX_LINES = 20, MAX_QTY = 10;
-  // Category tabs come first in this order (matched without case); other categories follow A-Z, then "Other".
-  var DEFAULT_CATS = ['T-shirts', 'Long sleeves', 'Hoodies', 'Jackets', 'Hats', 'Accessories'];
+  // Category tabs follow the admin-managed list (hub_uniform_settings.categories, matched without case); item
+  // categories not in that list follow A-Z, then "Other". DEFAULT_CATS is used until/unless settings load.
+  var DEFAULT_CATS = ['T-shirts', 'Hoodies', 'Jackets', 'Accessories'];
   // Server refusals that mean "what you reviewed is out of date": close the confirmation, keep the cart, reload.
   var REVIEW_ERRORS = /Review your order|no longer available|Pick a valid size/i;
   var esc = function(v){ return window.hhEsc ? window.hhEsc(v) : String(v == null ? '' : v); };
   var icon = function(n, s){ return typeof window.hhIcon === 'function' ? window.hhIcon(n, s || 20) : ''; };
   var toast = function(m, k){ if(typeof window.hhToast === 'function') window.hhToast(m, k); };
 
-  var state = { items: [], orders: [], bal: null, loaded: false, loadErr: '', balErr: '', cartErr: '', notice: '', sheetOpen: false };
+  var state = { categories: DEFAULT_CATS.slice(), items: [], orders: [], bal: null, loaded: false, loadErr: '', balErr: '', cartErr: '', notice: '', sheetOpen: false };
   var pick = {};           // per catalog card: { size, qty }
   var listeners = [];
   var imgCache = {};       // image_path / back_image_path -> { url, exp }
@@ -128,8 +129,13 @@
       var res = await Promise.all([
         safe(HubDB.client.from('hub_uniform_items').select('*').eq('active', true).order('sort', { ascending: true })),
         uid ? safe(HubDB.client.from('hub_uniform_orders').select('*, hub_uniform_order_lines(*)').eq('staff_id', uid).order('created_at', { ascending: false }).limit(50)) : { data: [] },
-        fetchBalance()
+        fetchBalance(),
+        safe(HubDB.client.from('hub_uniform_settings').select('categories').limit(1))
       ]);
+      var setRow = res[3] && !res[3].error ? (Array.isArray(res[3].data) ? res[3].data[0] : res[3].data) : null;
+      if(setRow && Array.isArray(setRow.categories)){
+        state.categories = setRow.categories.map(function(c){ return String(c == null ? '' : c).trim(); }).filter(Boolean);
+      }
       var itErr = rpcError(res[0]), odErr = rpcError(res[1]);
       if(!itErr){
         var prevItems = state.items;
@@ -297,14 +303,14 @@
     state.items.forEach(function(it){
       var raw = String(it.category || '').trim(), k = catKey(it);
       if(raw) any = true;
-      if(!seen[k]){ seen[k] = raw || 'Other'; if(k !== 'other' && !DEFAULT_CATS.some(function(d){ return d.toLowerCase() === k; })) custom.push(k); }
+      if(!seen[k]){ seen[k] = raw || 'Other'; if(k !== 'other' && !state.categories.some(function(d){ return d.toLowerCase() === k; })) custom.push(k); }
     });
     if(!any) return [];
-    var tabs = [{ key: '', label: 'All' }];
-    DEFAULT_CATS.forEach(function(d){ if(seen[d.toLowerCase()]) tabs.push({ key: d.toLowerCase(), label: d }); });
+    var tabs = [{ key: '', label: 'All' }], done = {};
+    state.categories.forEach(function(d){ var k = d.toLowerCase(); if(seen[k] && !done[k]){ done[k] = 1; tabs.push({ key: k, label: d }); } });
     custom.sort(function(a, b){ return seen[a].localeCompare(seen[b], undefined, { sensitivity: 'base' }); })
       .forEach(function(k){ tabs.push({ key: k, label: seen[k] }); });
-    if(seen.other) tabs.push({ key: 'other', label: 'Other' });
+    if(seen.other && !done.other) tabs.push({ key: 'other', label: 'Other' });
     return tabs;
   }
   function currentTab(tabs){
