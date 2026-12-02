@@ -2317,6 +2317,8 @@ body.hq-dragging, body.hq-dragging * { cursor: grabbing !important; }
 .hq-w.sz-s .hh-wx-card #ow-summary { display: none; }
 .hq-w.sz-s .hh-wx-card #ow-updated { font-size: 11px; }
 .hq-w.sz-s .hh-wx-card .hh-wx-sub:first-child, .hq-w.sz-s .hh-wx-card .hh-v36-hourly { display: none !important; }
+/* Small shows the next 3 days, so the "5-day forecast" heading goes too. */
+.hq-w.sz-s .hh-wx-card .hh-wx-sub, .hq-w.sz-s #hh-v36-daily-forecast > :nth-child(n+4) { display: none !important; }
 .hq-w.sz-s .hh-wx-card .hh-wx-forecast { margin-top: 8px; padding-top: 10px; }
 .hq-w.sz-s .hh-wx-forecast .hh-v38-day-card { padding: 6px 10px; }
 .hq-w.sz-s .hh-wx-card .ow-temp small, .hq-w.sz-s .hh-wx-card .ow-status b, .hq-w.sz-s .hh-wx-card #ow-updated { white-space: nowrap; }
@@ -2327,9 +2329,10 @@ body.hq-dragging, body.hq-dragging * { cursor: grabbing !important; }
 @media (min-width: 701px) {
   .hq-w.sz-s { height: 360px; }
   .hq-w.sz-s > :not(.hq-w-ctl) { height: 100% !important; min-height: 0 !important; overflow: hidden; display: flex; flex-direction: column; }
-  .hq-w.sz-s :is(#action-required, #maintenance-alerts, #hh-v23-my-assets, #hh-v23-hero-feed, #hh-v23-cert-list, #hh-rec-list, .hh-wx-forecast) { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
-  .hq-w.sz-s .hh-wx-forecast { display: flex; flex-direction: column; }
-  .hq-w.sz-s .hh-wx-forecast .hh-v36-daily { flex: 1 1 auto; overflow-y: auto; min-height: 0; }
+  .hq-w.sz-s :is(#action-required, #maintenance-alerts, #hh-v23-my-assets, #hh-v23-hero-feed, #hh-v23-cert-list, #hh-rec-list) { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+  /* Weather at Small: no scroll box inside the card (on iPad it fought the page scroll and made the dashboard jump). */
+  .hq-w.sz-s .hh-wx-forecast { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow: hidden; }
+  .hq-w.sz-s .hh-wx-forecast .hh-v36-daily { flex: 1 1 auto; overflow: hidden; min-height: 0; }
   .hq-w.sz-s .hh-wx-card .ow-source { display: none; }
 }
 /* Small: tighter card padding and headings everywhere */

@@ -1395,13 +1395,21 @@
       else if(id && t.hasAttribute('data-bd-edit')){ var cell = t.closest('[data-bd-cell]'); if(cell) editField(id, cell.getAttribute('data-bd-cell'), t); }
     });
     // Keep the sections' sideways scroll together.
+    // Only the section you are touching leads. The others follow it and never push back:
+    // scroll events from the followers arrive late, and on iPad they used to drag the leader back (jitter).
+    var lead = function(e){ var s = e.target && e.target.closest && e.target.closest('.bd-scroll'); if(s) scrollLead = s; };
+    r.addEventListener('touchstart', lead, { capture: true, passive: true });
+    r.addEventListener('pointerdown', lead, true);
+    r.addEventListener('wheel', lead, { capture: true, passive: true });
     r.addEventListener('scroll', function(e){
-      var s = e.target; if(!s.classList || !s.classList.contains('bd-scroll') || syncing) return;
-      syncing = true; document.querySelectorAll('#boards-root .bd-scroll').forEach(function(x){ if(x !== s) x.scrollLeft = s.scrollLeft; }); syncing = false;
+      var s = e.target; if(!s.classList || !s.classList.contains('bd-scroll')) return;
+      if(scrollLead && scrollLead.isConnected && s !== scrollLead) return;
+      var x = s.scrollLeft;
+      document.querySelectorAll('#boards-root .bd-scroll').forEach(function(o){ if(o !== s && o.scrollLeft !== x) o.scrollLeft = x; });
       closePop(); closeMenu();
     }, true);
   }
-  var syncing = false;
+  var scrollLead = null;
   function setFilter(f){
     if(['all', 'inbox', 'sent'].indexOf(f) < 0 || state.filter === f) return;
     state.filter = f; adding = null; render(); notify();
