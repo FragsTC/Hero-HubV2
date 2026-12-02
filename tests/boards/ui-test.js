@@ -972,6 +972,57 @@ const CASES = {
     check(!(await f.page.$$eval('.m-cmdk-opt .m-cmdk-label', els => els.some(e => /board/.test(e.innerText)))), 'field tech gets Add to board');
     await f.close();
   },
+  // ---------------- review fixes ----------------
+  // C1: editing a comment sends only body + mentions (the database stamps edited_at; read back with select()).
+  async comment_edit_payload(browser) {
+    const fx = teamFixtures();
+    fx.tables.hub_board_comments.push({ id: 'cm2', item_id: 'i5', author: 'u1', author_name: 'Tim Cook', body: 'First go', attachments: [], mentions: [], created_at: '2026-12-01T14:00:00Z', edited_at: null });
+    const s = await openBoards(browser, { fixtures: fx });
+    const { page } = s;
+    await openPanel(page, 'i5');
+    await page.click('#bd-panel [data-bd-cmt-edit="cm2"]');
+    await page.fill('#bd-cmt-edit-ta', 'Second go, @Ryan Sheridan please check');
+    await page.click('#bd-panel .bd-cmt-edit [data-s]');
+    await page.waitForTimeout(300);
+    const up = (await calls(page)).filter(c => c.kind === 'from' && c.table === 'hub_board_comments' && c.write === 'update');
+    check(up.length === 1 && Object.keys(up[0].values).sort().join() === 'body,mentions' && !('edited_at' in up[0].values), 'payload ' + JSON.stringify(up));
+    check(up[0].values.body === 'Second go, @Ryan Sheridan please check' && JSON.stringify(up[0].values.mentions) === JSON.stringify(['u3']), 'values ' + JSON.stringify(up[0].values));
+    check(up[0].ops.some(o => o[0] === 'select'), 'edited_at not read back');
+    check(/Second go/.test(await page.$eval('#bd-comments', el => el.innerText)), 'edit not shown');
+    // M6: deleting a comment uses the in-app dialog.
+    await page.click('#bd-panel [data-bd-cmt-del="cm2"]');
+    await page.waitForSelector('#bd-confirm:not([hidden])');
+    await page.click('#bd-confirm-ok');
+    await page.waitForTimeout(300);
+    check((await calls(page)).some(c => c.kind === 'from' && c.table === 'hub_board_comments' && c.write === 'delete'), 'comment not deleted');
+    check(!(await page.$('#bd-comments [data-bd-comment="cm2"]')), 'comment still shown');
+    noErrors(s); await s.close();
+  },
+  // I1: an admin on a board whose owner is inactive can move items, not delete them (unless they sent them).
+  async admin_inactive_owner_moves_only(browser) {
+    const fx = teamFixtures();
+    fx.staff = STAFF.map(p => p.user_id === 'u3' ? Object.assign({}, p, { active: false }) : p);
+    fx.tables.hub_board_items.push({ id: 'r2', board_id: 'B3', group_id: 'B3-g1', title: 'Ryan’s own task', vals: {}, pos: 5, created_by: 'u3', created_by_name: 'Ryan Sheridan' });
+    const s = await openBoards(browser, { fixtures: fx });
+    const { page } = s;
+    await switchTo(page, 'B3');
+    check(/you can move items/.test(await page.$eval('.bd-ro-chip', el => el.innerText)) && !/remove/.test(await page.$eval('.bd-ro-chip', el => el.innerText)), 'chip text');
+    await page.click('tr[data-bd-item="r2"] [data-bd-menu]');
+    const acts = await page.$$eval('#bd-menu [data-bd-act]', els => els.map(e => e.getAttribute('data-bd-act')));
+    check(acts.includes('move') && !acts.includes('delete'), 'admin menu ' + acts);
+    noErrors(s); await s.close();
+  },
+  // I3: a link to an item that still can't be found after opening its board says so.
+  async deep_link_unavailable(browser) {
+    const fx = teamFixtures();
+    fx.tables.hub_board_items.push({ id: 'z1', board_id: 'B-archived', group_id: null, title: 'Old', vals: {}, pos: 1 });
+    const s = await openBoards(browser, { fixtures: fx });
+    await s.page.evaluate(() => { window.__toasts = []; const t = window.hhToast; window.hhToast = function(m){ window.__toasts.push(m); if (typeof t === 'function') return t.apply(this, arguments); }; return hqBoards.openItem('z1'); });
+    await s.page.waitForTimeout(300);
+    check((await s.page.evaluate(() => window.__toasts)).some(m => /isn’t available/.test(m)), 'no toast ' + JSON.stringify(await s.page.evaluate(() => window.__toasts)));
+    check(await s.page.$eval('#bd-panel', el => el.hidden).catch(() => true), 'panel opened');
+    noErrors(s); await s.close();
+  },
 };
 
 module.exports = { signedInPage, teamFixtures, bigFixtures, openBoards, openPanel, openSettings, VP };
