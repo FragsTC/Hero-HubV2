@@ -71,7 +71,7 @@
     });
     var t = document.getElementById('mcc-today-list'), nx = document.getElementById('mcc-next-list'), lists = t && t.closest('.hh-mo-lists');
     if(lists) lists.hidden = /^\s*no\b/i.test(t.textContent) && (!nx || /^\s*no\b/i.test(nx.textContent));
-    // Dashboard widgets with nothing in them step aside (they still show while editing the dashboard).
+    // Dashboard widgets with nothing in them get an is-empty class (styling hook only; they stay visible, see polish.css).
     Object.keys(EMPTY_WIDGETS).forEach(function(id){
       var w = document.querySelector('.hq-w[data-w="' + id + '"]'); if(!w) return;
       var txt = w.textContent || '', items = w.querySelectorAll('li, .ed-alert, .hh-feed-item, .hh-v23-row, .cert-row').length;

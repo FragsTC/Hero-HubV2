@@ -188,7 +188,9 @@
       + '<p class="hq-dash-hint">' + (window.matchMedia && matchMedia('(pointer: coarse)').matches ? 'Hold \u2807 and drag to move a widget, or use \u2191 \u2193.' : 'Drag a widget to move it (or use \u2191 \u2193).') + ' Tap \u2212 to remove.</p>';
   }
   function setEditing(on){
+    var wasEditing = editing;
     editing = !!on; if(!grid) return;
+    if(wasEditing && !editing && layout) save();   // Done: save again so closing the app right away can't lose a change
     grid.classList.toggle('is-editing', editing);
     document.body.classList.toggle('hq-dash-editing', editing);
     apply(); paintBar();

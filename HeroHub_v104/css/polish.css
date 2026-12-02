@@ -141,7 +141,7 @@ input.is-invalid,select.is-invalid,textarea.is-invalid{border-color:var(--m-erro
 
 /* Distill */
 #admin-dashboard-section{display:none!important}
-.hq-dash:not(.is-editing) .hq-w.is-empty{display:none!important}
+/* Empty widgets stay on the dashboard (showing their "nothing right now" line): someone who added a widget expects to see it after Done. */
 .hh-mo-tile[hidden],.hh-mo-lists[hidden]{display:none!important}
 .hq-text-intro.is-folded{display:none!important}
 .hq-intro-more{display:inline-flex;align-items:center;gap:6px;margin:0 0 16px;padding:8px 12px;border:0;border-radius:999px;background:var(--m-primary-light);color:var(--m-primary-text,var(--m-primary));font:inherit;font-size:14px;font-weight:600;cursor:pointer}
@@ -491,3 +491,11 @@ html[data-theme="dark"] .m-topbar.is-scrolled { box-shadow: 0 8px 18px -12px rgb
 /* "Skip to content": visually hidden until it gets keyboard focus */
 .hh-skip-link { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
 .hh-skip-link:focus, .hh-skip-link:focus-visible { position: fixed; top: 8px; left: 8px; z-index: 100000; width: auto; height: auto; margin: 0; padding: 10px 16px; overflow: visible; clip: auto; clip-path: none; border-radius: var(--m-radius-sm, 8px); background: #003B64; color: #fff; font-size: 14px; font-weight: 600; text-decoration: none; outline: 3px solid #5AB8F0; outline-offset: 2px; }
+/* Checklist editor: breathing room between the Add row and the dialog buttons, and buttons sized to their label so
+   nothing runs past the dialog's edge (larger text on iPad); narrow screens wrap instead. */
+.ti-ed-add{gap:10px;margin-top:4px}
+.ti-ed-add>button,.ti-ed-add .btn-secondary,.ti-ed-add .btn-primary{flex:0 0 auto;width:auto;margin:0}
+.ti-ed-actions{gap:10px;margin-top:18px;padding-top:16px;border-top:1px solid var(--m-border)}
+.ti-ed-actions .btn-primary,.ti-ed-actions .btn-secondary{flex:0 0 auto;width:auto;margin:0}
+.ti-ed-card .sa-dialog-body{overflow-x:hidden}
+@media (max-width:600px){.ti-ed-actions>span{flex-basis:100%}.ti-ed-actions .btn-primary,.ti-ed-actions .btn-secondary{flex:1 1 0}}
