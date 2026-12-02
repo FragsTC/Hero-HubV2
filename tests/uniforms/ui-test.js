@@ -12,8 +12,10 @@ const DEFAULT_VIEWPORT = VIEWPORTS[process.argv[3]] || { width: 1366, height: 90
 // rpc: { name: { data, error, delay } | { seq: [response per call, last repeats] } }, profiles: [...] (window.empProfileData),
 // savedCart: raw string put in localStorage 'hh-uniform-cart:u1' before sign-in.
 // Every client.from(table) and client.rpc(name, args) call is recorded in window.__uniCalls.
-async function signedInPage(browser, { role = 'field', viewport = DEFAULT_VIEWPORT, fixtures = null, init = null } = {}) {
+async function signedInPage(browser, { role = 'field', viewport = DEFAULT_VIEWPORT, fixtures = null, init = null, block = [] } = {}) {
   const page = await browser.newPage({ viewport });
+  // block: script paths to serve empty (e.g. to test the admin tab framework without the real ops tabs).
+  for (const b of block) await page.route(new RegExp(b.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), r => r.fulfill({ contentType: 'application/javascript', body: '' }));
   if (init) await page.addInitScript(init);   // runs before the app's scripts
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
@@ -101,7 +103,7 @@ function uniFixtures({ items = ITEMS, orders = [], allotment = 250, used = 88, o
   return { savedCart, tables: { hub_uniform_items: items, hub_uniform_orders: orders }, rpc: Object.assign({ hub_uniform_balance: balanceRpc || balance(allotment, used), hub_uniform_order: order, hub_uniform_cancel: { data: null } }, extraRpc) };
 }
 async function openUniforms(browser, opts = {}) {
-  const s = await signedInPage(browser, { role: opts.role || 'field', viewport: opts.viewport, fixtures: uniFixtures(opts), init: opts.init });
+  const s = await signedInPage(browser, { role: opts.role || 'field', viewport: opts.viewport, fixtures: uniFixtures(opts), init: opts.init, block: opts.block || [] });
   await s.page.evaluate(() => goTo('uniforms'));
   await s.page.waitForFunction(() => window.hqUniforms && document.querySelector('#uni-root .uni-page'), null, { timeout: 4000 });
   await s.page.waitForTimeout(150);
@@ -637,7 +639,7 @@ const CASES = {
   // Task 6 hook: tabs from window.hqUniformAdminTabs (set before load, or pushed later) or registerTab replace the placeholders.
   async admin_external_tabs(browser) {
     const init = () => { window.hqUniformAdminTabs = [{ id: 'orders', label: 'Orders', render(el) { el.innerHTML = '<p id="x-orders">ops orders</p>'; } }]; };
-    const s = await openUniforms(browser, { role: 'admin', init });
+    const s = await openUniforms(browser, { role: 'admin', init, block: ['js/uniforms-admin-ops.js'] });
     const { page } = s;
     await page.waitForSelector('#uni-admin-root #x-orders', { timeout: 4000 });
     await page.evaluate(() => window.hqUniformAdminTabs.push({ id: 'deductions', label: 'Deductions', render(el) { el.innerHTML = '<p id="x-ded">ops deductions</p>'; } }));

@@ -1,10 +1,10 @@
 // Uniforms admin tabs (Orders, Deductions, Allotments) and the profile summary line. Run from the repo root:
 //   node tests/uniforms/admin-ops-test.js <case>|all [phone|desktop] [light|dark]
-// Needs the app served at BASE (default http://127.0.0.1:8792/, i.e. python3 -m http.server 8792 in HeroHub_v104).
+// Needs the app served at BASE (default http://127.0.0.1:8791/, i.e. python3 -m http.server 8791 in HeroHub_v104).
 // The tab renderers are tested on their own: when #uni-admin-root has a tab framework (js/uniforms-admin.js) the
 // test clicks its tab; otherwise it calls the registered tab's render(el) into a test container.
 const { chromium } = require('playwright');
-const BASE = process.env.BASE || 'http://127.0.0.1:8792/';
+const BASE = process.env.BASE || 'http://127.0.0.1:8791/';
 const VIEWPORTS = { phone: { width: 390, height: 844 }, desktop: { width: 1300, height: 900 } };
 const DEFAULT_VIEWPORT = VIEWPORTS[process.argv[3]] || { width: 1366, height: 900 };
 const THEME = process.argv[4] === 'dark' ? 'dark' : 'light';
