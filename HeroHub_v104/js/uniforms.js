@@ -20,6 +20,9 @@
   var inflight = null;     // the order request in flight (double-tap guard)
   var loading = null, reloadQueued = false, subscribed = false;
   var confirmSnap = null;  // what the confirmation dialog shows: { lines, total, split, remaining, key }
+  // Client keys sent for the cart as it is now. If a request's response is lost but the order was made, the next
+  // reload finds an order with one of these keys and treats the cart as placed. Forgotten when the cart changes.
+  var attemptedKeys = [];
 
   // ---------- money ----------
   // Whole cents. "10.005" is shifted as text so binary floats don't round it down (10.005 * 100 = 1000.4999...).
@@ -95,7 +98,7 @@
     });
     if(gone.length){ saveCart(); state.sheetOpen = true; state.notice = gone.join(', ') + (gone.length > 1 ? ' are' : ' is') + ' no longer available and ' + (gone.length > 1 ? 'were' : 'was') + ' removed from your order.'; }
   }
-  function cartChanged(){ state.cartErr = ''; renderCart(); }
+  function cartChanged(){ attemptedKeys = []; state.cartErr = ''; renderCart(); }
 
   // ---------- data ----------
   function rpcError(res){ return res && res.error ? (res.error.message || 'Something went wrong') : ''; }
@@ -134,6 +137,7 @@
       }
       state.loadErr = itErr || odErr || '';
       state.loaded = true;
+      if(!odErr) checkLostOrder();
       checkConfirmStillValid();
       render();
       loadImages();
@@ -175,6 +179,7 @@
   }
   function doPlace(lines, total, overage, authorize, key){
     if(inflight) return inflight;
+    if(key && attemptedKeys.indexOf(key) < 0) attemptedKeys.push(key);
     inflight = (async function(){
       if(!lines.length) throw new Error('Your order is empty.');
       var res = await safe(HubDB.client.rpc('hub_uniform_order', {
@@ -397,7 +402,8 @@
     if(!lines.length) return;
     var total = cart.total(), sp = split(total, bal.remaining);
     confirmSnap = { lines: lines, total: total, split: sp, remaining: bal.remaining, key: newKey() };
-    var auth = 'I authorize Window Hero to deduct ' + fmt(sp.overage) + ' from my paycheck for this uniform order.';
+    // Same wording, and the same amount format ("$1234.56", no thousands comma), as the server saves in auth_text.
+    var auth = 'I authorize Window Hero to deduct $' + (cents(sp.overage) / 100).toFixed(2) + ' from my paycheck for this uniform order.';
     var d = dialog();
     d.innerHTML = '<div class="sa-dialog-card" role="dialog" aria-modal="true" aria-labelledby="uni-confirm-title">'
       + '<div class="sa-dialog-head"><h5 id="uni-confirm-title">Review your order</h5><button type="button" class="m-icon-btn" aria-label="Close" data-uni-close>' + icon('x', 22) + '</button></div>'
@@ -419,6 +425,21 @@
     syncConfirmButton();
     setTimeout(function(){ var f = d.querySelector('#uni-auth') || d.querySelector('#uni-confirm-place'); if(f) f.focus(); }, 40);
   }
+  function placedOk(){
+    closeConfirm(); state.sheetOpen = false; state.notice = '';
+    toast('Order placed. You’ll get a notification when it’s ordered.');
+  }
+  // The order request failed (e.g. the connection dropped) but the server made the order: the reloaded orders hold
+  // one with a key sent for this cart. Treat it as placed so the same cart can't be ordered twice.
+  function checkLostOrder(){
+    if(inflight) return;
+    var keys = attemptedKeys.slice(); if(confirmSnap && confirmSnap.key) keys.push(confirmSnap.key);
+    if(!keys.length) return;
+    var hit = state.orders.some(function(o){ return o && o.client_key && keys.indexOf(String(o.client_key)) >= 0; });
+    if(!hit) return;
+    cart.clear();   // also forgets the keys
+    placedOk();
+  }
   // A live reload that changes what's in the open confirmation closes it, so the person re-reviews.
   function checkConfirmStillValid(){
     if(!confirmSnap || inflight) return;
@@ -436,10 +457,7 @@
     var errEl = d.querySelector('#uni-confirm-err'); if(errEl) errEl.hidden = true;
     if(btn){ btn.disabled = true; btn.classList.add('m-busy'); }
     d.querySelectorAll('[data-uni-close], #uni-auth').forEach(function(x){ x.disabled = true; });
-    p.then(function(){
-      closeConfirm(); state.sheetOpen = false; state.notice = '';
-      toast('Order placed. You’ll get a notification when it’s ordered.');
-    }, function(err){
+    p.then(placedOk, function(err){
       var msg = err && err.message || 'Something went wrong';
       if(REVIEW_ERRORS.test(msg)){
         // Prices, availability or the balance changed: show the page as it is now, keep the cart.

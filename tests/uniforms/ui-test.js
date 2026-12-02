@@ -236,6 +236,48 @@ const CASES = {
     check(!s.errors.length, 'page errors: ' + s.errors.join(' | '));
     await s.close();
   },
+  // At $1,000 and over the checkbox shows the amount as the server saves it ("$1234.56", no thousands comma).
+  async auth_text_thousands(browser) {
+    const items = ITEMS.concat([{ id: 'k1', name: 'Crew kit', description: 'Full season kit.', image_path: null, price: '1284.56', sizes: [], active: true, sort: 3 }]);
+    const s = await openUniforms(browser, { items, used: 200 });
+    await addItem(s.page, 'k1', null, 1);
+    await openConfirm(s.page);
+    const label = await s.page.$eval('label[for="uni-auth"], label:has(#uni-auth)', el => el.innerText.trim());
+    check(label === 'I authorize Window Hero to deduct $1234.56 from my paycheck for this uniform order.', 'checkbox label is: ' + label);
+    check(!s.errors.length, 'page errors: ' + s.errors.join(' | '));
+    await s.close();
+  },
+  // The order commits but the response is lost; a live reload that shows the order (same client_key) counts as placed.
+  async lost_response_no_duplicate(browser) {
+    const s = await openUniforms(browser, { order: { error: { message: 'Failed to fetch' } } });
+    const { page } = s;
+    await page.evaluate(() => { window.__toasts = []; const t = window.hhToast; window.hhToast = function(m, k){ window.__toasts.push(m); if (typeof t === 'function') return t.apply(this, arguments); }; });
+    await addStandardCart(page);
+    await openConfirm(page);
+    await page.click('#uni-confirm-place');
+    await page.waitForTimeout(300);
+    const rpc = (await calls(page)).filter(c => c.kind === 'rpc' && c.name === 'hub_uniform_order');
+    check(rpc.length === 1, 'order calls ' + rpc.length);
+    const key = rpc[0].args.p_client_key;
+    // The server did make the order: it shows up in the orders table and the balance dropped.
+    await page.evaluate((key) => {
+      window.__uniFx.tables.hub_uniform_orders.push({ id: 'o-lost', staff_id: 'u1', employee: 'Test User', year: 2026, status: 'pending', allotment: '250.00', total: '81.00', allotment_used: '81.00', overage: '0.00', auth_text: null, auth_at: null, note: '', decided_at: null, deducted_at: null, deduction_note: '', client_key: key, created_at: new Date().toISOString(), hub_uniform_order_lines: [] });
+      window.__uniFx.rpc.hub_uniform_balance = { data: [{ year: 2026, allotment: 250, used: 169, remaining: 81 }] };
+      (window.__uniSubs.hub_uniform_orders || []).forEach(f => f({}));
+    }, key);
+    await page.waitForTimeout(800);
+    check(await page.evaluate(() => hqUniforms.cart.lines().length === 0), 'cart not cleared');
+    check(await page.$eval('#uni-confirm', el => el.hidden), 'confirmation still open');
+    check((await page.evaluate(() => window.__toasts)).some(m => /Order placed/.test(m)), 'no success message: ' + JSON.stringify(await page.evaluate(() => window.__toasts)));
+    check(!(await rootText(page)).includes('Review it and place it again'), 'shown as a changed order instead of placed');
+    // Nothing left to order again.
+    const place = await page.$('#uni-place');
+    if (place && !(await place.evaluate(el => el.disabled))) { await place.click(); await page.waitForTimeout(400); const b = await page.$('#uni-confirm-place'); if (b && await b.isVisible()) { await b.click().catch(() => {}); await page.waitForTimeout(300); } }
+    const n = (await calls(page)).filter(c => c.kind === 'rpc' && c.name === 'hub_uniform_order').length;
+    check(n === 1, 'order rpc called ' + n + ' times');
+    check(!s.errors.length, 'page errors: ' + s.errors.join(' | '));
+    await s.close();
+  },
   // The order RPC gets exactly the cart lines, the total the person saw, and no authorization.
   async rpc_args(browser) {
     const s = await openUniforms(browser);
@@ -288,7 +330,7 @@ const CASES = {
   // My orders: lines summary, total, status chip per status, Cancel only on pending.
   async my_orders_list(browser) {
     const line = (order_id, id, item_name, size, qty, unit_price) => ({ id, order_id, item_id: 't1', item_name, size, qty, unit_price: String(unit_price), line_total: String(unit_price * qty) });
-    const mk = (id, status, created_at, total, extra = {}) => Object.assign({ id, staff_id: 'u1', employee: 'Test User', year: 2026, status, allotment: '250.00', total: String(total), allotment_used: String(total), overage: '0.00', auth_text: null, auth_at: null, note: null, decided_at: null, deducted_at: null, deduction_note: null, created_at }, extra);
+    const mk = (id, status, created_at, total, extra = {}) => Object.assign({ id, staff_id: 'u1', employee: 'Test User', year: 2026, status, allotment: '250.00', total: String(total), allotment_used: String(total), overage: '0.00', auth_text: null, auth_at: null, note: null, decided_at: null, deducted_at: null, deduction_note: null, client_key: null, created_at }, extra);
     const orders = [
       Object.assign(mk('o1', 'pending', '2026-11-30T15:00:00Z', 81), { hub_uniform_order_lines: [line('o1', 2, 'Hoodie', 'XL', 1, 45), line('o1', 1, 'Crew tee', 'L', 2, 18)] }),
       Object.assign(mk('o2', 'ordered', '2026-11-20T15:00:00Z', 18), { hub_uniform_order_lines: [line('o2', 3, 'Crew tee', 'M', 1, 18)] }),

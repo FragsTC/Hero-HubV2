@@ -128,7 +128,8 @@
   var LIVE_TABLES = [
     'hub_messages', 'hub_message_reactions', 'hub_announcements', 'hub_announcement_receipts', 'hub_asset_events',
     'hub_time_off_requests', 'hub_time_off_balances', 'hub_truck_inspections', 'hub_pw_logs', 'hub_leaderboard',
-    'hub_recognition', 'hub_profiles', 'hub_calendar_events', 'hub_content', 'hub_upsells'
+    'hub_recognition', 'hub_profiles', 'hub_calendar_events', 'hub_content', 'hub_upsells',
+    'hub_uniform_items', 'hub_uniform_orders'   // published in 20261202120000_hub_uniforms.sql
   ];
   var warnedNotLive = {};
   function isLive(table){ return LIVE_TABLES.indexOf(table) >= 0; }
