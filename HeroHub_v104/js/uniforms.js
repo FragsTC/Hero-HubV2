@@ -300,14 +300,13 @@
     var b = state.bal;
     if(!b) return '<section class="m-card uni-balance"><span class="m-chip is-warning">' + icon('alert-triangle', 24) + '</span><div class="uni-bal-main"><div class="uni-bal-label">Uniform allotment</div><p class="uni-bal-sub">' + esc(state.balErr || 'Couldn’t load your uniform balance.') + '</p></div><button type="button" class="btn-secondary uni-retry" data-uni-retry>Try again</button></section>';
     var pct = b.allotment > 0 ? Math.min(100, Math.round(b.used / b.allotment * 100)) : 100;
+    // One slim row: what's left, the yearly amount, a thin bar. The paycheck rule is spelled out at checkout.
     return '<section class="m-card uni-balance" aria-label="Uniform allotment">'
-      + '<span class="m-chip">' + icon('shirt', 24) + '</span>'
-      + '<div class="uni-bal-main">'
-      +   '<div class="uni-bal-label">Uniform allotment · ' + esc(b.year) + '</div>'
-      +   '<div class="uni-bal-figs"><strong class="uni-bal-left">' + fmt(b.remaining) + ' left</strong><span class="uni-bal-allot">' + fmt(b.allotment) + ' / year</span></div>'
-      +   '<div class="uni-bal-bar" role="progressbar" aria-label="Allotment used" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '"><span style="width:' + pct + '%"></span></div>'
-      +   '<p class="uni-bal-sub">' + fmt(b.used) + ' used this year. Anything over your allotment comes out of your paycheck, and only if you agree to it.</p>'
-      + '</div></section>';
+      + '<span class="uni-bal-ic" aria-hidden="true">' + icon('shirt', 18) + '</span>'
+      + '<div class="uni-bal-figs"><strong class="uni-bal-left">' + fmt(b.remaining) + ' left</strong><span class="uni-bal-allot">of ' + fmt(b.allotment) + ' / year</span></div>'
+      + '<div class="uni-bal-bar" role="progressbar" aria-label="Allotment used" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '" title="' + esc(fmt(b.used) + ' used in ' + b.year) + '"><span style="width:' + pct + '%"></span></div>'
+      + '<span class="uni-bal-used">' + fmt(b.used) + ' used</span>'
+      + '</section>';
   }
   function sizeSelectHtml(item, p){
     var sz = sizesOf(item);
@@ -332,11 +331,12 @@
       + '<div class="uni-item-body">'
       +   '<div class="uni-item-head"><h3 class="uni-item-name">' + esc(item.name) + '</h3><span class="uni-item-price" data-uni-price>' + cardPrice(item, p) + '</span></div>'
       +   (item.description ? '<p class="uni-item-desc">' + esc(item.description) + '</p>' : '')
-      +   '<div class="uni-item-controls">' + sizeSelectHtml(item, p)
-      +     '<div class="uni-qty" role="group" aria-label="Quantity"><button type="button" class="m-icon-btn" data-uni-step="-1" aria-label="One fewer">−</button><span data-uni-qty aria-live="polite">' + p.qty + '</span><button type="button" class="m-icon-btn" data-uni-step="1" aria-label="One more">+</button></div>'
-      +   '</div>'
+      +   '<div class="uni-item-controls">' + sizeSelectHtml(item, p) + '</div>'
       +   '<p class="uni-item-hint" data-uni-hint hidden>Pick a size first.</p>'
-      +   '<button type="button" class="btn-primary uni-add" data-uni-add>Add to order</button>'
+      +   '<div class="uni-item-buy">'
+      +     '<div class="uni-qty" role="group" aria-label="Quantity"><button type="button" class="m-icon-btn" data-uni-step="-1" aria-label="One fewer">−</button><span data-uni-qty aria-live="polite">' + p.qty + '</span><button type="button" class="m-icon-btn" data-uni-step="1" aria-label="One more">+</button></div>'
+      +     '<button type="button" class="btn-primary uni-add" data-uni-add aria-label="' + esc('Add ' + item.name + ' to order') + '">Add</button>'
+      +   '</div>'
       + '</div></article>';
   }
   function catalogHtml(){
