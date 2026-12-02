@@ -131,3 +131,6 @@
   .uni-order.m-card { padding: 14px 16px; }
 }
 @media (max-width: 360px) { .uni-grid { grid-template-columns: minmax(0, 1fr); } }
+.uni-load-err { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; margin: 0; }
+.uni-load-err .uni-retry { min-height: 36px; }
+.uni-dialog .uni-err { margin: 0 0 4px; }

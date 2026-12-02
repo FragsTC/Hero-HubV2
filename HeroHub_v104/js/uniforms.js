@@ -7,6 +7,8 @@
 (function(){
   'use strict';
   var BUCKET = 'hub-uniform-media', CART_KEY = 'hh-uniform-cart', MAX_LINES = 20, MAX_QTY = 10;
+  // Server refusals that mean "what you reviewed is out of date": close the confirmation, keep the cart, reload.
+  var REVIEW_ERRORS = /Review your order|no longer available|Pick a valid size/i;
   var esc = function(v){ return window.hhEsc ? window.hhEsc(v) : String(v == null ? '' : v); };
   var icon = function(n, s){ return typeof window.hhIcon === 'function' ? window.hhIcon(n, s || 20) : ''; };
   var toast = function(m, k){ if(typeof window.hhToast === 'function') window.hhToast(m, k); };
@@ -17,7 +19,7 @@
   var imgCache = {};       // image_path -> { url, exp }
   var inflight = null;     // the order request in flight (double-tap guard)
   var loading = null, reloadQueued = false, subscribed = false;
-  var confirmSnap = null;  // what the confirmation dialog shows: { lines, total, split }
+  var confirmSnap = null;  // what the confirmation dialog shows: { lines, total, split, remaining, key }
 
   // ---------- money ----------
   // Whole cents. "10.005" is shifted as text so binary floats don't round it down (10.005 * 100 = 1000.4999...).
@@ -41,17 +43,26 @@
   }
   function itemById(id){ return state.items.filter(function(i){ return i.id === id; })[0] || null; }
 
-  // ---------- cart (localStorage, stored as [{item_id, size, qty}]) ----------
-  function readCart(){
-    try{ var v = JSON.parse(localStorage.getItem(CART_KEY) || '[]'); return Array.isArray(v) ? v.filter(function(l){ return l && l.item_id; }) : []; }
-    catch(e){ return []; }
-  }
-  var stored = readCart();
-  function saveCart(){ try{ localStorage.setItem(CART_KEY, JSON.stringify(stored)); }catch(e){} }
+  // ---------- cart (localStorage "hh-uniform-cart:<uid>", saved as [{item_id, size, qty}]) ----------
   function clampQty(q){ q = Math.round(Number(q) || 0); return Math.max(1, Math.min(MAX_QTY, q)); }
+  function cartKey(){ return CART_KEY + ':' + ((window.authUser && window.authUser.uid) || 'anon'); }
+  // Whatever is saved is only trusted after it is reshaped: bad rows are dropped, quantities clamped.
+  function readCart(key){
+    var v; try{ v = JSON.parse(localStorage.getItem(key) || '[]'); }catch(e){ v = []; }
+    if(!Array.isArray(v)) return [];
+    return v.filter(function(l){ return l && typeof l === 'object' && (typeof l.item_id === 'string' || typeof l.item_id === 'number') && String(l.item_id) && isFinite(Number(l.qty)) && Number(l.qty) > 0; })
+      .slice(0, MAX_LINES)
+      .map(function(l){ return { item_id: String(l.item_id), size: typeof l.size === 'string' || typeof l.size === 'number' ? String(l.size) : '', qty: clampQty(Number(l.qty)) }; });
+  }
+  var storedKey = null, storedLines = [];
+  // The cart belongs to whoever is signed in; it is (re)read when that changes.
+  function lines0(){ var k = cartKey(); if(k !== storedKey){ storedKey = k; storedLines = readCart(k); } return storedLines; }
+  function saveCart(){ try{ localStorage.setItem(cartKey(), JSON.stringify(storedLines)); }catch(e){} }
   var cart = {
     add: function(itemId, size, qty){
       size = size || ''; qty = clampQty(qty || 1);
+      var stored = lines0();
+      itemId = String(itemId);
       var hit = stored.filter(function(l){ return l.item_id === itemId && (l.size || '') === size; })[0];
       if(hit) hit.qty = clampQty(hit.qty + qty);
       else {
@@ -60,11 +71,11 @@
       }
       saveCart(); cartChanged();
     },
-    set: function(i, qty){ if(!stored[i]) return; stored[i].qty = clampQty(qty); saveCart(); cartChanged(); },
-    remove: function(i){ stored.splice(i, 1); saveCart(); cartChanged(); },
-    clear: function(){ stored = []; saveCart(); cartChanged(); },
+    set: function(i, qty){ var stored = lines0(); if(!stored[i]) return; stored[i].qty = clampQty(qty); saveCart(); cartChanged(); },
+    remove: function(i){ lines0().splice(i, 1); state.notice = ''; saveCart(); cartChanged(); },
+    clear: function(){ lines0(); storedLines = []; state.notice = ''; saveCart(); cartChanged(); },
     lines: function(){
-      return stored.map(function(l){
+      return lines0().map(function(l){
         var it = itemById(l.item_id);
         return { item_id: l.item_id, size: l.size || '', qty: l.qty, name: it ? it.name : '', unit: it ? priceFor(it, l.size || '') : 0 };
       });
@@ -72,15 +83,17 @@
     total: function(){ return cart.lines().reduce(function(s, l){ return s + cents(l.unit) * l.qty; }, 0) / 100; }
   };
   // Lines whose item was hidden or deleted, or whose size is gone, can't be ordered: drop them and say so.
-  function pruneCart(){
-    var gone = [];
-    stored = stored.filter(function(l){
+  function pruneCart(prevItems){
+    var gone = [], prev = {};
+    (prevItems || []).forEach(function(i){ prev[i.id] = i; });
+    storedLines = lines0().filter(function(l){
       var it = itemById(l.item_id), sz = sizesOf(it);
       var ok = it && (sz.length ? sz.some(function(z){ return z.label === l.size; }) : !l.size);
-      if(!ok) gone.push(it ? it.name + (l.size ? ' (' + l.size + ')' : '') : 'An item');
+      var named = it || prev[l.item_id];   // a hidden item is gone from the catalog; use the name it had
+      if(!ok) gone.push(named ? named.name + (l.size ? ' (' + l.size + ')' : '') : 'An item');
       return ok;
     });
-    if(gone.length){ saveCart(); state.notice = gone.join(', ') + (gone.length > 1 ? ' are' : ' is') + ' no longer available and ' + (gone.length > 1 ? 'were' : 'was') + ' removed from your order.'; }
+    if(gone.length){ saveCart(); state.sheetOpen = true; state.notice = gone.join(', ') + (gone.length > 1 ? ' are' : ' is') + ' no longer available and ' + (gone.length > 1 ? 'were' : 'was') + ' removed from your order.'; }
   }
   function cartChanged(){ state.cartErr = ''; renderCart(); }
 
@@ -108,9 +121,10 @@
       ]);
       var itErr = rpcError(res[0]), odErr = rpcError(res[1]);
       if(!itErr){
+        var prevItems = state.items;
         state.items = (res[0].data || []).filter(function(i){ return i && i.active !== false; })
           .sort(function(a, b){ return (Number(a.sort) || 0) - (Number(b.sort) || 0) || String(a.name).localeCompare(String(b.name)); });
-        pruneCart();
+        pruneCart(prevItems);
       }
       if(!odErr){
         state.orders = (res[1].data || []).map(function(o){
@@ -126,10 +140,11 @@
       listeners.slice().forEach(function(fn){ try{ fn(); }catch(e){ console.warn('Hero HQ: uniforms listener failed', e); } });
     })().finally(function(){
       loading = null;
-      if(reloadQueued){ reloadQueued = false; load(); }
+      if(reloadQueued){ reloadQueued = false; reload(); }
     });
     return loading;
   }
+  function reload(){ return load().catch(function(e){ console.warn('Hero HQ: uniforms reload failed', e); }); }
   async function signed(path){
     var c = imgCache[path]; if(c && c.exp > Date.now()) return c.url;
     var url = ''; try{ url = await HubDB.fileUrl(BUCKET, path); }catch(e){}
@@ -149,25 +164,41 @@
   function cssId(id){ return String(id).replace(/["\\]/g, '\\$&'); }
 
   // ---------- placing and cancelling ----------
-  function doPlace(lines, total, authorize){
+  // A new key per reviewed order; retrying the same reviewed order sends the same key, so the server never makes two.
+  function newKey(){
+    try{ if(window.crypto && typeof crypto.randomUUID === 'function') return crypto.randomUUID(); }catch(e){}
+    var b = new Uint8Array(16);
+    try{ crypto.getRandomValues(b); }catch(e){ for(var i = 0; i < 16; i++) b[i] = Math.floor(Math.random() * 256); }
+    b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128;
+    var h = Array.prototype.map.call(b, function(x){ return (x + 256).toString(16).slice(1); }).join('');
+    return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);
+  }
+  function doPlace(lines, total, overage, authorize, key){
     if(inflight) return inflight;
     inflight = (async function(){
       if(!lines.length) throw new Error('Your order is empty.');
       var res = await safe(HubDB.client.rpc('hub_uniform_order', {
         p_lines: lines.map(function(l){ return { item_id: l.item_id, size: l.size || '', qty: l.qty }; }),
         p_expected_total: total,
-        p_authorize: !!authorize
+        p_expected_overage: overage,
+        p_authorize: !!authorize,
+        p_client_key: key
       }));
       var err = rpcError(res); if(err) throw new Error(err);
       cart.clear();
-      load();
+      reload();
       return res.data;
     })();
     inflight.then(clear, clear);
     function clear(){ inflight = null; }
     return inflight;
   }
-  function place(authorize){ return doPlace(cart.lines(), cart.total(), authorize); }
+  // Programmatic order with the balance as last loaded. The page itself orders through the confirmation dialog.
+  function place(authorize){
+    if(!state.bal) return Promise.reject(new Error('Couldn’t check your balance. Try again.'));
+    var total = cart.total();
+    return doPlace(cart.lines(), total, split(total, state.bal.remaining).overage, authorize, newKey());
+  }
   async function cancel(orderId){
     var res = await safe(HubDB.client.rpc('hub_uniform_cancel', { p_order: orderId }));
     var err = rpcError(res); if(err) throw new Error(err);
@@ -196,10 +227,22 @@
     }
     return '';
   }
+  // The remembered size is dropped if the item no longer has it; until the person picks one themselves, the
+  // profile size is re-applied (profiles can finish loading after this page).
   function pickFor(item){
-    var p = pick[item.id];
-    if(!p) p = pick[item.id] = { size: preferredSize(item), qty: 1 };
+    var p = pick[item.id] || (pick[item.id] = { size: '', qty: 1, chosen: false });
+    var labels = sizesOf(item).map(function(z){ return z.label; });
+    if(p.size && labels.indexOf(p.size) < 0){ p.size = ''; p.chosen = false; }
+    if(!p.chosen) p.size = preferredSize(item);
     return p;
+  }
+  function applyProfileSizes(){
+    var r = root(); if(!r || !state.loaded) return;
+    state.items.forEach(function(it){
+      var card = r.querySelector('[data-uni-item="' + cssId(it.id) + '"]'), sel = card && card.querySelector('select[data-uni-size]'); if(!sel) return;
+      var p = pickFor(it); if(p.chosen || sel.value === p.size) return;
+      sel.value = p.size; card.querySelector('[data-uni-price]').textContent = cardPrice(it, p);
+    });
   }
 
   // ---------- rendering ----------
@@ -303,7 +346,7 @@
   }
   function renderCart(){
     var el = document.getElementById('uni-cart'); if(!el) return;
-    var empty = !stored.length;
+    var empty = !lines0().length;
     el.className = 'm-card uni-cart' + (empty ? ' is-empty' : '') + (state.sheetOpen ? ' is-open' : '');
     el.innerHTML = cartHtml();
     var page = el.closest('.uni-page'); if(page) page.classList.toggle('has-cart', !empty);
@@ -312,7 +355,9 @@
     var r = root(); if(!r) return;
     bind(r);
     if(!state.loaded){ r.innerHTML = '<div class="m-card uni-loading" aria-busy="true">Loading uniforms…</div>'; return; }
-    r.innerHTML = '<div class="uni-page">' + balanceHtml()
+    r.innerHTML = '<div class="uni-page">'
+      + (state.loadErr && state.items.length ? '<div class="uni-err uni-load-err" role="alert"><span>Couldn’t refresh uniforms: ' + esc(state.loadErr) + '</span><button type="button" class="btn-secondary uni-retry" data-uni-retry>Try again</button></div>' : '')
+      + balanceHtml()
       + '<div class="uni-layout"><div class="uni-main"><h2 class="section-title">Catalog</h2>' + catalogHtml() + ordersHtml() + '</div>'
       + '<aside class="m-card uni-cart" id="uni-cart" aria-label="Your order"></aside></div></div>';
     renderCart();
@@ -344,12 +389,14 @@
   async function openConfirm(){
     var lines = cart.lines(); if(!lines.length) return;
     var btn = document.getElementById('uni-place'); if(btn) btn.disabled = true;
-    await fetchBalance();   // the split must use the balance as it is now, not as it was when the page loaded
+    // The split must use the balance as it is now. If that check fails, nothing is shown to agree to.
+    var bal = await fetchBalance();
     if(btn) btn.disabled = false;
     lines = cart.lines();
-    if(!state.bal){ state.cartErr = state.balErr || 'Couldn’t load your uniform balance. Try again.'; state.sheetOpen = true; renderCart(); return; }
-    var total = cart.total(), sp = split(total, state.bal.remaining);
-    confirmSnap = { lines: lines, total: total, split: sp };
+    if(!bal){ state.cartErr = 'Couldn’t check your balance. Try again.'; state.sheetOpen = true; renderCart(); return; }
+    if(!lines.length) return;
+    var total = cart.total(), sp = split(total, bal.remaining);
+    confirmSnap = { lines: lines, total: total, split: sp, remaining: bal.remaining, key: newKey() };
     var auth = 'I authorize Window Hero to deduct ' + fmt(sp.overage) + ' from my paycheck for this uniform order.';
     var d = dialog();
     d.innerHTML = '<div class="sa-dialog-card" role="dialog" aria-modal="true" aria-labelledby="uni-confirm-title">'
@@ -362,7 +409,7 @@
       +   '<div class="uni-split">'
       +     '<div class="uni-split-row"><span class="m-chip is-success">' + icon('shirt', 20) + '</span><span><strong>' + fmt(sp.fromAllotment) + '</strong> from your allotment</span></div>'
       +     (sp.overage > 0 ? '<div class="uni-split-row is-over"><span class="m-chip is-warning">' + icon('dollar', 20) + '</span><span><strong>' + fmt(sp.overage) + '</strong> payroll deduction</span></div>' : '')
-      +     '<p class="uni-split-left">' + fmt(Math.max(state.bal.remaining - sp.fromAllotment, 0)) + ' of your allotment will be left this year.</p>'
+      +     '<p class="uni-split-left">' + fmt(Math.max(bal.remaining - sp.fromAllotment, 0)) + ' of your allotment will be left this year.</p>'
       +   '</div>'
       +   (sp.overage > 0 ? '<label class="fo-confirm-row uni-auth" for="uni-auth"><input type="checkbox" id="uni-auth"><span>' + esc(auth) + '</span></label>' : '')
       +   '<p class="uni-err" id="uni-confirm-err" role="alert" hidden></p>'
@@ -377,7 +424,7 @@
     if(!confirmSnap || inflight) return;
     var now = cart.lines(), snap = confirmSnap.lines;
     var same = now.length === snap.length && now.every(function(l, i){ var s = snap[i]; return l.item_id === s.item_id && l.size === s.size && l.qty === s.qty && cents(l.unit) === cents(s.unit); })
-      && (!state.bal || cents(split(confirmSnap.total, state.bal.remaining).overage) === cents(confirmSnap.split.overage));
+      && (!state.bal || cents(state.bal.remaining) === cents(confirmSnap.remaining));
     if(!same){ closeConfirm(); state.cartErr = 'Your order or balance just changed. Review it and place it again.'; state.sheetOpen = true; }
   }
   function submitConfirm(){
@@ -385,18 +432,30 @@
     var d = dialog(), box = d.querySelector('#uni-auth'), btn = d.querySelector('#uni-confirm-place');
     var snap = confirmSnap, authorize = snap.split.overage > 0;
     if(authorize && !(box && box.checked)) return;
-    var p = doPlace(snap.lines, snap.total, authorize);
+    var p = doPlace(snap.lines, snap.total, snap.split.overage, authorize, snap.key);
+    var errEl = d.querySelector('#uni-confirm-err'); if(errEl) errEl.hidden = true;
     if(btn){ btn.disabled = true; btn.classList.add('m-busy'); }
     d.querySelectorAll('[data-uni-close], #uni-auth').forEach(function(x){ x.disabled = true; });
     p.then(function(){
       closeConfirm(); state.sheetOpen = false; state.notice = '';
       toast('Order placed. You’ll get a notification when it’s ordered.');
     }, function(err){
-      closeConfirm();
-      state.cartErr = err && err.message || 'Something went wrong';
-      state.sheetOpen = true;
-      renderCart();
-      load();   // prices or availability may have changed: show the catalog as it is now, keep the cart
+      var msg = err && err.message || 'Something went wrong';
+      if(REVIEW_ERRORS.test(msg)){
+        // Prices, availability or the balance changed: show the page as it is now, keep the cart.
+        closeConfirm();
+        state.cartErr = msg; state.sheetOpen = true;
+        renderCart();
+        reload();
+        return;
+      }
+      // Anything else (a dropped connection, a missing key): stay on the same reviewed order so "Place order"
+      // retries it with the same key, which never creates a second order.
+      if(confirmSnap !== snap) return;
+      d.querySelectorAll('[data-uni-close], #uni-auth').forEach(function(x){ x.disabled = false; });
+      if(btn) btn.classList.remove('m-busy');
+      if(errEl){ errEl.textContent = msg; errEl.hidden = false; }
+      syncConfirmButton();
     });
   }
 
@@ -407,7 +466,7 @@
     r.addEventListener('change', function(e){
       var sel = e.target.closest('select[data-uni-size]'); if(!sel) return;
       var card = sel.closest('[data-uni-item]'), it = itemById(card.getAttribute('data-uni-item')); if(!it) return;
-      var p = pickFor(it); p.size = sel.value;
+      var p = pickFor(it); p.size = sel.value; p.chosen = !!sel.value;
       card.querySelector('[data-uni-price]').textContent = cardPrice(it, p);
       if(sel.value) card.querySelector('[data-uni-hint]').hidden = true;
     });
@@ -425,7 +484,7 @@
         t.textContent = 'Added'; t.classList.add('is-added');
         setTimeout(function(){ t.textContent = 'Add to order'; t.classList.remove('is-added'); }, 1200);
       } else if(t.hasAttribute('data-uni-cart-step')){
-        var i = Number(t.getAttribute('data-i')); if(stored[i]) cart.set(i, stored[i].qty + Number(t.getAttribute('data-uni-cart-step')));
+        var i = Number(t.getAttribute('data-i')), cur = lines0()[i]; if(cur) cart.set(i, cur.qty + Number(t.getAttribute('data-uni-cart-step')));
       } else if(t.hasAttribute('data-uni-remove')){
         cart.remove(Number(t.getAttribute('data-uni-remove')));
       } else if(t.hasAttribute('data-uni-sheet')){
@@ -437,14 +496,14 @@
         t.disabled = true;
         cancel(t.getAttribute('data-uni-cancel')).then(function(){ toast('Order cancelled'); }, function(err){ t.disabled = false; toast(err.message, 'error'); });
       } else if(t.hasAttribute('data-uni-retry')){
-        load();
+        reload();
       }
     });
   }
 
   // ---------- screen activation and live updates ----------
   var liveTimer = null;
-  function liveReload(){ clearTimeout(liveTimer); liveTimer = setTimeout(load, 250); }
+  function liveReload(){ clearTimeout(liveTimer); liveTimer = setTimeout(reload, 250); }
   function subscribe(){
     if(subscribed || !window.HubDB || typeof HubDB.subscribe !== 'function') return;
     subscribed = true;
@@ -454,7 +513,7 @@
     if(!window.authUser) return;
     subscribe();
     if(!state.loaded) render();
-    load();
+    reload();
   }
   var hook = setInterval(function(){
     if(typeof window.goTo === 'function' && !window.goTo.__hqUniforms){
@@ -466,6 +525,15 @@
       var scr = document.getElementById('uniforms'); if(scr && scr.classList.contains('active')) onScreen();
     }
   }, 100);
+
+  var profHook = setInterval(function(){
+    if(typeof window.empProfileRender === 'function' && !window.empProfileRender.__hqUniforms){
+      var prior = window.empProfileRender;
+      window.empProfileRender = function(){ var r = prior.apply(this, arguments); try{ applyProfileSizes(); }catch(e){} return r; };
+      window.empProfileRender.__hqUniforms = true;
+      clearInterval(profHook);
+    }
+  }, 200);
 
   window.hqUniforms = {
     load: load, render: render, priceFor: priceFor, split: split, cart: cart, place: place, cancel: cancel, fmt: fmt,
