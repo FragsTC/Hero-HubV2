@@ -1,1 +1,475 @@
-// Uniforms screen (employee ordering). Implemented in a later task.
+// Hero HQ Uniforms (staff): the yearly allotment, the approved catalog, a cart, checkout with the payroll-deduction
+// authorization, and "My orders". Orders are only written by the hub_uniform_order / hub_uniform_cancel RPCs, which
+// re-price every line and refuse when the total differs from what the person saw. The split shown before ordering
+// (allotment vs payroll deduction) is built here from the balance fetched when the confirmation opens; the checkbox
+// wording uses that same overage, so nobody authorizes an amount they did not see. Styles: css/uniforms.css.
+// Used by the admin pages (Tasks 5/6): window.hqUniforms.load / render / onChange / fmt.
+(function(){
+  'use strict';
+  var BUCKET = 'hub-uniform-media', CART_KEY = 'hh-uniform-cart', MAX_LINES = 20, MAX_QTY = 10;
+  var esc = function(v){ return window.hhEsc ? window.hhEsc(v) : String(v == null ? '' : v); };
+  var icon = function(n, s){ return typeof window.hhIcon === 'function' ? window.hhIcon(n, s || 20) : ''; };
+  var toast = function(m, k){ if(typeof window.hhToast === 'function') window.hhToast(m, k); };
+
+  var state = { items: [], orders: [], bal: null, loaded: false, loadErr: '', balErr: '', cartErr: '', notice: '', sheetOpen: false };
+  var pick = {};           // per catalog card: { size, qty }
+  var listeners = [];
+  var imgCache = {};       // image_path -> { url, exp }
+  var inflight = null;     // the order request in flight (double-tap guard)
+  var loading = null, reloadQueued = false, subscribed = false;
+  var confirmSnap = null;  // what the confirmation dialog shows: { lines, total, split }
+
+  // ---------- money ----------
+  // Whole cents. "10.005" is shifted as text so binary floats don't round it down (10.005 * 100 = 1000.4999...).
+  function cents(x){
+    var n = Number(x); if(!isFinite(n)) return 0;
+    var s = String(n);
+    return /e/i.test(s) ? Math.round(n * 100) : Math.round(Number(s + 'e2'));
+  }
+  function fmt(n){
+    var c = cents(n), neg = c < 0;
+    return (neg ? '-' : '') + '$' + (Math.abs(c) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+  function split(total, remaining){
+    var t = Math.max(cents(total), 0), r = Math.max(cents(remaining), 0), from = Math.min(t, r);
+    return { fromAllotment: from / 100, overage: (t - from) / 100 };
+  }
+  function sizesOf(item){ return Array.isArray(item && item.sizes) ? item.sizes : []; }
+  function priceFor(item, size){
+    var s = sizesOf(item).filter(function(z){ return z && z.label === size; })[0];
+    return (s && s.price != null && s.price !== '') ? Number(s.price) : Number(item && item.price || 0);
+  }
+  function itemById(id){ return state.items.filter(function(i){ return i.id === id; })[0] || null; }
+
+  // ---------- cart (localStorage, stored as [{item_id, size, qty}]) ----------
+  function readCart(){
+    try{ var v = JSON.parse(localStorage.getItem(CART_KEY) || '[]'); return Array.isArray(v) ? v.filter(function(l){ return l && l.item_id; }) : []; }
+    catch(e){ return []; }
+  }
+  var stored = readCart();
+  function saveCart(){ try{ localStorage.setItem(CART_KEY, JSON.stringify(stored)); }catch(e){} }
+  function clampQty(q){ q = Math.round(Number(q) || 0); return Math.max(1, Math.min(MAX_QTY, q)); }
+  var cart = {
+    add: function(itemId, size, qty){
+      size = size || ''; qty = clampQty(qty || 1);
+      var hit = stored.filter(function(l){ return l.item_id === itemId && (l.size || '') === size; })[0];
+      if(hit) hit.qty = clampQty(hit.qty + qty);
+      else {
+        if(stored.length >= MAX_LINES) throw new Error('An order can have at most ' + MAX_LINES + ' lines.');
+        stored.push({ item_id: itemId, size: size, qty: qty });
+      }
+      saveCart(); cartChanged();
+    },
+    set: function(i, qty){ if(!stored[i]) return; stored[i].qty = clampQty(qty); saveCart(); cartChanged(); },
+    remove: function(i){ stored.splice(i, 1); saveCart(); cartChanged(); },
+    clear: function(){ stored = []; saveCart(); cartChanged(); },
+    lines: function(){
+      return stored.map(function(l){
+        var it = itemById(l.item_id);
+        return { item_id: l.item_id, size: l.size || '', qty: l.qty, name: it ? it.name : '', unit: it ? priceFor(it, l.size || '') : 0 };
+      });
+    },
+    total: function(){ return cart.lines().reduce(function(s, l){ return s + cents(l.unit) * l.qty; }, 0) / 100; }
+  };
+  // Lines whose item was hidden or deleted, or whose size is gone, can't be ordered: drop them and say so.
+  function pruneCart(){
+    var gone = [];
+    stored = stored.filter(function(l){
+      var it = itemById(l.item_id), sz = sizesOf(it);
+      var ok = it && (sz.length ? sz.some(function(z){ return z.label === l.size; }) : !l.size);
+      if(!ok) gone.push(it ? it.name + (l.size ? ' (' + l.size + ')' : '') : 'An item');
+      return ok;
+    });
+    if(gone.length){ saveCart(); state.notice = gone.join(', ') + (gone.length > 1 ? ' are' : ' is') + ' no longer available and ' + (gone.length > 1 ? 'were' : 'was') + ' removed from your order.'; }
+  }
+  function cartChanged(){ state.cartErr = ''; renderCart(); }
+
+  // ---------- data ----------
+  function rpcError(res){ return res && res.error ? (res.error.message || 'Something went wrong') : ''; }
+  function nyYear(){ try{ return Number(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric' }).format(new Date())); }catch(e){ return new Date().getFullYear(); } }
+  async function safe(p){ try{ return await p; }catch(e){ return { data: null, error: { message: e && e.message || 'Could not reach the server.' } }; } }
+  async function fetchBalance(){
+    var res = await safe(HubDB.client.rpc('hub_uniform_balance', {}));
+    var err = rpcError(res), rows = Array.isArray(res && res.data) ? res.data : (res && res.data ? [res.data] : []);
+    if(err || !rows.length){ state.balErr = err || 'Couldn’t load your uniform balance.'; return null; }
+    var y = nyYear(), r = rows.filter(function(x){ return Number(x.year) === y; })[0] || rows[0];
+    state.balErr = '';
+    state.bal = { year: Number(r.year), allotment: Number(r.allotment) || 0, used: Number(r.used) || 0, remaining: Math.max(Number(r.remaining) || 0, 0) };
+    return state.bal;
+  }
+  function load(){
+    if(loading){ reloadQueued = true; return loading; }
+    loading = (async function(){
+      var uid = window.authUser && window.authUser.uid;
+      var res = await Promise.all([
+        safe(HubDB.client.from('hub_uniform_items').select('*').eq('active', true).order('sort', { ascending: true })),
+        uid ? safe(HubDB.client.from('hub_uniform_orders').select('*, hub_uniform_order_lines(*)').eq('staff_id', uid).order('created_at', { ascending: false }).limit(50)) : { data: [] },
+        fetchBalance()
+      ]);
+      var itErr = rpcError(res[0]), odErr = rpcError(res[1]);
+      if(!itErr){
+        state.items = (res[0].data || []).filter(function(i){ return i && i.active !== false; })
+          .sort(function(a, b){ return (Number(a.sort) || 0) - (Number(b.sort) || 0) || String(a.name).localeCompare(String(b.name)); });
+        pruneCart();
+      }
+      if(!odErr){
+        state.orders = (res[1].data || []).map(function(o){
+          o.hub_uniform_order_lines = (o.hub_uniform_order_lines || []).slice().sort(function(a, b){ return Number(a.id) - Number(b.id); });
+          return o;
+        });
+      }
+      state.loadErr = itErr || odErr || '';
+      state.loaded = true;
+      checkConfirmStillValid();
+      render();
+      loadImages();
+      listeners.slice().forEach(function(fn){ try{ fn(); }catch(e){ console.warn('Hero HQ: uniforms listener failed', e); } });
+    })().finally(function(){
+      loading = null;
+      if(reloadQueued){ reloadQueued = false; load(); }
+    });
+    return loading;
+  }
+  async function signed(path){
+    var c = imgCache[path]; if(c && c.exp > Date.now()) return c.url;
+    var url = ''; try{ url = await HubDB.fileUrl(BUCKET, path); }catch(e){}
+    if(url) imgCache[path] = { url: url, exp: Date.now() + 50 * 60 * 1000 };
+    return url;
+  }
+  function cachedUrl(path){ var c = path && imgCache[path]; return c && c.exp > Date.now() ? c.url : ''; }
+  function loadImages(){
+    state.items.forEach(function(it){
+      if(!it.image_path || cachedUrl(it.image_path)) return;
+      signed(it.image_path).then(function(url){
+        if(!url) return;
+        document.querySelectorAll('[data-uni-item="' + cssId(it.id) + '"] .uni-item-media').forEach(function(m){ m.innerHTML = imgHtml(it, url); });
+      });
+    });
+  }
+  function cssId(id){ return String(id).replace(/["\\]/g, '\\$&'); }
+
+  // ---------- placing and cancelling ----------
+  function doPlace(lines, total, authorize){
+    if(inflight) return inflight;
+    inflight = (async function(){
+      if(!lines.length) throw new Error('Your order is empty.');
+      var res = await safe(HubDB.client.rpc('hub_uniform_order', {
+        p_lines: lines.map(function(l){ return { item_id: l.item_id, size: l.size || '', qty: l.qty }; }),
+        p_expected_total: total,
+        p_authorize: !!authorize
+      }));
+      var err = rpcError(res); if(err) throw new Error(err);
+      cart.clear();
+      load();
+      return res.data;
+    })();
+    inflight.then(clear, clear);
+    function clear(){ inflight = null; }
+    return inflight;
+  }
+  function place(authorize){ return doPlace(cart.lines(), cart.total(), authorize); }
+  async function cancel(orderId){
+    var res = await safe(HubDB.client.rpc('hub_uniform_cancel', { p_order: orderId }));
+    var err = rpcError(res); if(err) throw new Error(err);
+    await load();
+  }
+
+  // ---------- profile sizes ----------
+  function normSize(s){
+    s = String(s || '').trim().toUpperCase().replace(/\s+/g, '');
+    var m = s.match(/^(X+)L$/); if(m && m[1].length > 1) return m[1].length + 'XL';
+    return s;
+  }
+  function myProfile(){
+    var uid = window.authUser && window.authUser.uid, rows = Array.isArray(window.empProfileData) ? window.empProfileData : [];
+    return uid ? rows.filter(function(p){ return p && p.staffId === uid; })[0] || null : null;
+  }
+  var OUTERWEAR = /jacket|coat|hood|sweat|fleece|vest|pullover|parka|zip/i;
+  function preferredSize(item){
+    var sz = sizesOf(item); if(!sz.length) return '';
+    var p = myProfile(); if(!p) return '';
+    var order = OUTERWEAR.test(item.name || '') ? [p.jacketSize, p.shirtSize] : [p.shirtSize, p.jacketSize];
+    for(var i = 0; i < order.length; i++){
+      var want = normSize(order[i]); if(!want) continue;
+      var hit = sz.filter(function(z){ return normSize(z.label) === want; })[0];
+      if(hit) return hit.label;
+    }
+    return '';
+  }
+  function pickFor(item){
+    var p = pick[item.id];
+    if(!p) p = pick[item.id] = { size: preferredSize(item), qty: 1 };
+    return p;
+  }
+
+  // ---------- rendering ----------
+  function root(){ return document.getElementById('uni-root'); }
+  function imgHtml(item, url){ return '<img src="' + esc(url) + '" alt="' + esc(item.name) + '" loading="lazy">'; }
+  function orderSummary(o){
+    return (o.hub_uniform_order_lines || []).map(function(l){ return l.qty + '× ' + l.item_name + (l.size ? ' (' + l.size + ')' : ''); }).join(', ');
+  }
+  function fmtDate(iso){
+    try{ return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'America/New_York' }); }catch(e){ return ''; }
+  }
+  var STATUS = { pending: ['Pending', 'pill-amber'], ordered: ['Ordered', ''], delivered: ['Delivered', 'pill-green'], declined: ['Declined', 'pill-red'], cancelled: ['Cancelled', 'uni-pill-muted'] };
+
+  function balanceHtml(){
+    var b = state.bal;
+    if(!b) return '<section class="m-card uni-balance"><span class="m-chip is-warning">' + icon('alert-triangle', 24) + '</span><div class="uni-bal-main"><div class="uni-bal-label">Uniform allotment</div><p class="uni-bal-sub">' + esc(state.balErr || 'Couldn’t load your uniform balance.') + '</p></div><button type="button" class="btn-secondary uni-retry" data-uni-retry>Try again</button></section>';
+    var pct = b.allotment > 0 ? Math.min(100, Math.round(b.used / b.allotment * 100)) : 100;
+    return '<section class="m-card uni-balance" aria-label="Uniform allotment">'
+      + '<span class="m-chip">' + icon('shirt', 24) + '</span>'
+      + '<div class="uni-bal-main">'
+      +   '<div class="uni-bal-label">Uniform allotment · ' + esc(b.year) + '</div>'
+      +   '<div class="uni-bal-figs"><strong class="uni-bal-left">' + fmt(b.remaining) + ' left</strong><span class="uni-bal-allot">' + fmt(b.allotment) + ' / year</span></div>'
+      +   '<div class="uni-bal-bar" role="progressbar" aria-label="Allotment used" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '"><span style="width:' + pct + '%"></span></div>'
+      +   '<p class="uni-bal-sub">' + fmt(b.used) + ' used this year. Anything over your allotment comes out of your paycheck, and only if you agree to it.</p>'
+      + '</div></section>';
+  }
+  function sizeSelectHtml(item, p){
+    var sz = sizesOf(item);
+    if(!sz.length) return '<span class="uni-onesize">One size</span>';
+    var base = Number(item.price);
+    return '<select data-uni-size aria-label="Size for ' + esc(item.name) + '"><option value="">Size</option>'
+      + sz.map(function(z){
+        var pr = priceFor(item, z.label);
+        return '<option value="' + esc(z.label) + '"' + (z.label === p.size ? ' selected' : '') + '>' + esc(z.label) + (cents(pr) !== cents(base) ? ' · ' + fmt(pr) : '') + '</option>';
+      }).join('') + '</select>';
+  }
+  function cardPrice(item, p){
+    var sz = sizesOf(item);
+    if(p.size || !sz.length) return fmt(priceFor(item, p.size));
+    var prices = sz.map(function(z){ return cents(priceFor(item, z.label)); }), lo = Math.min.apply(null, prices), hi = Math.max.apply(null, prices);
+    return lo === hi ? fmt(lo / 100) : fmt(lo / 100) + '–' + fmt(hi / 100);
+  }
+  function itemHtml(item){
+    var p = pickFor(item), url = cachedUrl(item.image_path);
+    return '<article class="m-card uni-item" data-uni-item="' + esc(item.id) + '">'
+      + '<div class="uni-item-media">' + (url ? imgHtml(item, url) : '<span class="uni-item-ph">' + icon('shirt', 44) + '</span>') + '</div>'
+      + '<div class="uni-item-body">'
+      +   '<div class="uni-item-head"><h3 class="uni-item-name">' + esc(item.name) + '</h3><span class="uni-item-price" data-uni-price>' + cardPrice(item, p) + '</span></div>'
+      +   (item.description ? '<p class="uni-item-desc">' + esc(item.description) + '</p>' : '')
+      +   '<div class="uni-item-controls">' + sizeSelectHtml(item, p)
+      +     '<div class="uni-qty" role="group" aria-label="Quantity"><button type="button" class="m-icon-btn" data-uni-step="-1" aria-label="One fewer">−</button><span data-uni-qty aria-live="polite">' + p.qty + '</span><button type="button" class="m-icon-btn" data-uni-step="1" aria-label="One more">+</button></div>'
+      +   '</div>'
+      +   '<p class="uni-item-hint" data-uni-hint hidden>Pick a size first.</p>'
+      +   '<button type="button" class="btn-primary uni-add" data-uni-add>Add to order</button>'
+      + '</div></article>';
+  }
+  function catalogHtml(){
+    if(state.loadErr && !state.items.length) return '<div class="m-card m-empty uni-empty"><strong>Couldn’t load the catalog</strong><span>' + esc(state.loadErr) + '</span><button type="button" class="btn-secondary uni-retry" data-uni-retry>Try again</button></div>';
+    if(!state.items.length) return '<div class="m-card m-empty uni-empty"><span class="m-chip">' + icon('shirt', 24) + '</span><span>No uniform items yet. Your manager will add them soon.</span></div>';
+    return '<div class="uni-grid">' + state.items.map(itemHtml).join('') + '</div>';
+  }
+  function ordersHtml(){
+    var list = state.orders;
+    var body = !list.length ? '<div class="m-card m-empty uni-empty"><span>You haven’t ordered any uniforms yet.</span></div>'
+      : list.map(function(o){
+        var st = STATUS[o.status] || [o.status, ''], over = Number(o.overage) || 0, gone = o.status === 'declined' || o.status === 'cancelled';
+        var meta = '';
+        if(!gone && over > 0) meta = fmt(o.allotment_used) + ' from your allotment · ' + fmt(over) + ' payroll deduction' + (o.deducted_at ? ' · Deducted ' + fmtDate(o.deducted_at) : '');
+        else if(!gone) meta = 'Covered by your allotment';
+        else meta = 'Nothing was charged';
+        return '<article class="m-card uni-order" data-uni-order="' + esc(o.id) + '">'
+          + '<div class="uni-order-top"><span class="pill uni-status ' + st[1] + '">' + esc(st[0]) + '</span><span class="uni-order-date">' + esc(fmtDate(o.created_at)) + '</span><strong class="uni-order-total">' + fmt(o.total) + '</strong></div>'
+          + '<p class="uni-order-lines">' + esc(orderSummary(o)) + '</p>'
+          + '<p class="uni-order-meta">' + esc(meta) + '</p>'
+          + (o.note ? '<p class="uni-order-note"><span>Note:</span> ' + esc(o.note) + '</p>' : '')
+          + (o.status === 'pending' ? '<div class="uni-order-actions"><button type="button" class="btn-secondary uni-cancel" data-uni-cancel="' + esc(o.id) + '">Cancel</button></div>' : '')
+          + '</article>';
+      }).join('');
+    return '<section class="uni-orders" aria-labelledby="uni-orders-title"><h2 class="section-title" id="uni-orders-title">My orders</h2>' + body + '</section>';
+  }
+  function cartHtml(){
+    var lines = cart.lines(), total = cart.total(), n = lines.reduce(function(s, l){ return s + l.qty; }, 0);
+    var b = state.bal, sp = b ? split(total, b.remaining) : null;
+    var body = lines.length
+      ? '<ul class="uni-cart-lines">' + lines.map(function(l, i){
+          return '<li class="uni-cart-line"><div class="uni-cart-line-main"><strong>' + esc(l.name) + '</strong><span>' + (l.size ? esc(l.size) + ' · ' : '') + fmt(l.unit) + ' each</span></div>'
+            + '<div class="uni-qty is-small" role="group" aria-label="Quantity of ' + esc(l.name) + '"><button type="button" class="m-icon-btn" data-uni-cart-step="-1" data-i="' + i + '" aria-label="One fewer">−</button><span>' + l.qty + '</span><button type="button" class="m-icon-btn" data-uni-cart-step="1" data-i="' + i + '" aria-label="One more">+</button></div>'
+            + '<span class="uni-cart-line-total">' + fmt(cents(l.unit) * l.qty / 100) + '</span>'
+            + '<button type="button" class="m-icon-btn uni-cart-remove" data-uni-remove="' + i + '" aria-label="Remove ' + esc(l.name) + '">' + icon('trash', 18) + '</button></li>';
+        }).join('') + '</ul>'
+      : '<p class="uni-cart-empty">Your order is empty. Pick a size and tap “Add to order”.</p>';
+    return '<button type="button" class="uni-cart-head" data-uni-sheet aria-expanded="' + (state.sheetOpen ? 'true' : 'false') + '" aria-controls="uni-cart-body">'
+      +   '<span class="uni-cart-title">Your order</span><span class="uni-cart-count">' + n + (n === 1 ? ' item' : ' items') + '</span><span class="uni-cart-chev">' + icon('chevron-right', 18) + '</span></button>'
+      + '<div class="uni-cart-body" id="uni-cart-body">' + body + (state.notice ? '<p class="uni-cart-notice">' + esc(state.notice) + '</p>' : '') + '</div>'
+      + '<div class="uni-cart-foot">'
+      +   '<div class="uni-cart-sum"><span>Total</span><strong id="uni-cart-total">' + fmt(total) + '</strong></div>'
+      +   (sp && sp.overage > 0 ? '<p class="uni-cart-hint">' + fmt(sp.overage) + ' over your allotment. You’ll be asked to authorize a payroll deduction.</p>' : '')
+      +   (state.cartErr ? '<p class="uni-err" role="alert">' + esc(state.cartErr) + '</p>' : '')
+      +   '<button type="button" class="btn-primary uni-place" id="uni-place"' + (lines.length ? '' : ' disabled') + '>Place order</button>'
+      + '</div>';
+  }
+  function renderCart(){
+    var el = document.getElementById('uni-cart'); if(!el) return;
+    var empty = !stored.length;
+    el.className = 'm-card uni-cart' + (empty ? ' is-empty' : '') + (state.sheetOpen ? ' is-open' : '');
+    el.innerHTML = cartHtml();
+    var page = el.closest('.uni-page'); if(page) page.classList.toggle('has-cart', !empty);
+  }
+  function render(){
+    var r = root(); if(!r) return;
+    bind(r);
+    if(!state.loaded){ r.innerHTML = '<div class="m-card uni-loading" aria-busy="true">Loading uniforms…</div>'; return; }
+    r.innerHTML = '<div class="uni-page">' + balanceHtml()
+      + '<div class="uni-layout"><div class="uni-main"><h2 class="section-title">Catalog</h2>' + catalogHtml() + ordersHtml() + '</div>'
+      + '<aside class="m-card uni-cart" id="uni-cart" aria-label="Your order"></aside></div></div>';
+    renderCart();
+  }
+
+  // ---------- confirmation dialog ----------
+  function dialog(){
+    var d = document.getElementById('uni-confirm');
+    if(!d){
+      d = document.createElement('div'); d.id = 'uni-confirm'; d.className = 'sa-dialog uni-dialog'; d.hidden = true;
+      document.body.appendChild(d);
+      d.addEventListener('click', function(e){
+        if(e.target === d || e.target.closest('[data-uni-close]')){ if(!inflight) closeConfirm(); return; }
+        if(e.target.closest('#uni-confirm-place')) submitConfirm();
+      });
+      d.addEventListener('change', function(e){ if(e.target.id === 'uni-auth') syncConfirmButton(); });
+      document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && !d.hidden && !inflight) closeConfirm(); });
+    }
+    return d;
+  }
+  function closeConfirm(){
+    var d = document.getElementById('uni-confirm'); if(d) d.hidden = true; confirmSnap = null;
+    if(!document.querySelector('.sa-dialog:not([hidden])')) document.body.classList.remove('sa-dialog-open');
+  }
+  function syncConfirmButton(){
+    var d = dialog(), btn = d.querySelector('#uni-confirm-place'), box = d.querySelector('#uni-auth');
+    if(btn) btn.disabled = !!inflight || !confirmSnap || (confirmSnap.split.overage > 0 && !(box && box.checked));
+  }
+  async function openConfirm(){
+    var lines = cart.lines(); if(!lines.length) return;
+    var btn = document.getElementById('uni-place'); if(btn) btn.disabled = true;
+    await fetchBalance();   // the split must use the balance as it is now, not as it was when the page loaded
+    if(btn) btn.disabled = false;
+    lines = cart.lines();
+    if(!state.bal){ state.cartErr = state.balErr || 'Couldn’t load your uniform balance. Try again.'; state.sheetOpen = true; renderCart(); return; }
+    var total = cart.total(), sp = split(total, state.bal.remaining);
+    confirmSnap = { lines: lines, total: total, split: sp };
+    var auth = 'I authorize Window Hero to deduct ' + fmt(sp.overage) + ' from my paycheck for this uniform order.';
+    var d = dialog();
+    d.innerHTML = '<div class="sa-dialog-card" role="dialog" aria-modal="true" aria-labelledby="uni-confirm-title">'
+      + '<div class="sa-dialog-head"><h5 id="uni-confirm-title">Review your order</h5><button type="button" class="m-icon-btn" aria-label="Close" data-uni-close>' + icon('x', 22) + '</button></div>'
+      + '<div class="sa-dialog-body">'
+      +   '<ul class="uni-confirm-lines">' + lines.map(function(l){
+            return '<li><span>' + l.qty + '× ' + esc(l.name) + (l.size ? ' (' + esc(l.size) + ')' : '') + '</span><strong>' + fmt(cents(l.unit) * l.qty / 100) + '</strong></li>';
+          }).join('') + '</ul>'
+      +   '<div class="uni-confirm-total"><span>Order total</span><strong>' + fmt(total) + '</strong></div>'
+      +   '<div class="uni-split">'
+      +     '<div class="uni-split-row"><span class="m-chip is-success">' + icon('shirt', 20) + '</span><span><strong>' + fmt(sp.fromAllotment) + '</strong> from your allotment</span></div>'
+      +     (sp.overage > 0 ? '<div class="uni-split-row is-over"><span class="m-chip is-warning">' + icon('dollar', 20) + '</span><span><strong>' + fmt(sp.overage) + '</strong> payroll deduction</span></div>' : '')
+      +     '<p class="uni-split-left">' + fmt(Math.max(state.bal.remaining - sp.fromAllotment, 0)) + ' of your allotment will be left this year.</p>'
+      +   '</div>'
+      +   (sp.overage > 0 ? '<label class="fo-confirm-row uni-auth" for="uni-auth"><input type="checkbox" id="uni-auth"><span>' + esc(auth) + '</span></label>' : '')
+      +   '<p class="uni-err" id="uni-confirm-err" role="alert" hidden></p>'
+      +   '<div class="fo-dialog-actions"><button type="button" class="btn-secondary" data-uni-close>Back</button><button type="button" class="btn-primary" id="uni-confirm-place">Place order</button></div>'
+      + '</div></div>';
+    d.hidden = false; document.body.classList.add('sa-dialog-open');
+    syncConfirmButton();
+    setTimeout(function(){ var f = d.querySelector('#uni-auth') || d.querySelector('#uni-confirm-place'); if(f) f.focus(); }, 40);
+  }
+  // A live reload that changes what's in the open confirmation closes it, so the person re-reviews.
+  function checkConfirmStillValid(){
+    if(!confirmSnap || inflight) return;
+    var now = cart.lines(), snap = confirmSnap.lines;
+    var same = now.length === snap.length && now.every(function(l, i){ var s = snap[i]; return l.item_id === s.item_id && l.size === s.size && l.qty === s.qty && cents(l.unit) === cents(s.unit); })
+      && (!state.bal || cents(split(confirmSnap.total, state.bal.remaining).overage) === cents(confirmSnap.split.overage));
+    if(!same){ closeConfirm(); state.cartErr = 'Your order or balance just changed. Review it and place it again.'; state.sheetOpen = true; }
+  }
+  function submitConfirm(){
+    if(inflight || !confirmSnap) return;
+    var d = dialog(), box = d.querySelector('#uni-auth'), btn = d.querySelector('#uni-confirm-place');
+    var snap = confirmSnap, authorize = snap.split.overage > 0;
+    if(authorize && !(box && box.checked)) return;
+    var p = doPlace(snap.lines, snap.total, authorize);
+    if(btn){ btn.disabled = true; btn.classList.add('m-busy'); }
+    d.querySelectorAll('[data-uni-close], #uni-auth').forEach(function(x){ x.disabled = true; });
+    p.then(function(){
+      closeConfirm(); state.sheetOpen = false; state.notice = '';
+      toast('Order placed. You’ll get a notification when it’s ordered.');
+    }, function(err){
+      closeConfirm();
+      state.cartErr = err && err.message || 'Something went wrong';
+      state.sheetOpen = true;
+      renderCart();
+      load();   // prices or availability may have changed: show the catalog as it is now, keep the cart
+    });
+  }
+
+  // ---------- events ----------
+  var bound = false;
+  function bind(r){
+    if(bound) return; bound = true;
+    r.addEventListener('change', function(e){
+      var sel = e.target.closest('select[data-uni-size]'); if(!sel) return;
+      var card = sel.closest('[data-uni-item]'), it = itemById(card.getAttribute('data-uni-item')); if(!it) return;
+      var p = pickFor(it); p.size = sel.value;
+      card.querySelector('[data-uni-price]').textContent = cardPrice(it, p);
+      if(sel.value) card.querySelector('[data-uni-hint]').hidden = true;
+    });
+    r.addEventListener('click', function(e){
+      var t = e.target.closest('button'); if(!t || !r.contains(t)) return;
+      var card = t.closest('[data-uni-item]'), it = card && itemById(card.getAttribute('data-uni-item'));
+      if(t.hasAttribute('data-uni-step') && it){
+        var p = pickFor(it); p.qty = clampQty(p.qty + Number(t.getAttribute('data-uni-step')));
+        card.querySelector('[data-uni-qty]').textContent = p.qty;
+      } else if(t.hasAttribute('data-uni-add') && it){
+        var q = pickFor(it);
+        if(sizesOf(it).length && !q.size){ card.querySelector('[data-uni-hint]').hidden = false; var s = card.querySelector('select'); if(s) s.focus(); return; }
+        try{ cart.add(it.id, q.size, q.qty); }catch(err){ toast(err.message, 'error'); return; }
+        q.qty = 1; card.querySelector('[data-uni-qty]').textContent = '1';
+        t.textContent = 'Added'; t.classList.add('is-added');
+        setTimeout(function(){ t.textContent = 'Add to order'; t.classList.remove('is-added'); }, 1200);
+      } else if(t.hasAttribute('data-uni-cart-step')){
+        var i = Number(t.getAttribute('data-i')); if(stored[i]) cart.set(i, stored[i].qty + Number(t.getAttribute('data-uni-cart-step')));
+      } else if(t.hasAttribute('data-uni-remove')){
+        cart.remove(Number(t.getAttribute('data-uni-remove')));
+      } else if(t.hasAttribute('data-uni-sheet')){
+        state.sheetOpen = !state.sheetOpen; renderCart();
+      } else if(t.id === 'uni-place'){
+        state.cartErr = ''; openConfirm();
+      } else if(t.hasAttribute('data-uni-cancel')){
+        if(!window.confirm('Cancel this order? Anything it used goes back to your allotment.')) return;
+        t.disabled = true;
+        cancel(t.getAttribute('data-uni-cancel')).then(function(){ toast('Order cancelled'); }, function(err){ t.disabled = false; toast(err.message, 'error'); });
+      } else if(t.hasAttribute('data-uni-retry')){
+        load();
+      }
+    });
+  }
+
+  // ---------- screen activation and live updates ----------
+  var liveTimer = null;
+  function liveReload(){ clearTimeout(liveTimer); liveTimer = setTimeout(load, 250); }
+  function subscribe(){
+    if(subscribed || !window.HubDB || typeof HubDB.subscribe !== 'function') return;
+    subscribed = true;
+    try{ HubDB.subscribe('hub_uniform_items', liveReload); HubDB.subscribe('hub_uniform_orders', liveReload); }catch(e){ console.warn('Hero HQ: uniforms live updates unavailable', e); }
+  }
+  function onScreen(){
+    if(!window.authUser) return;
+    subscribe();
+    if(!state.loaded) render();
+    load();
+  }
+  var hook = setInterval(function(){
+    if(typeof window.goTo === 'function' && !window.goTo.__hqUniforms){
+      var prior = window.goTo;
+      window.goTo = function(id){ var r = prior.apply(this, arguments); if(id === 'uniforms') onScreen(); return r; };
+      for(var k in prior) if(Object.prototype.hasOwnProperty.call(prior, k)) window.goTo[k] = prior[k];
+      window.goTo.__hqUniforms = true;
+      clearInterval(hook);
+      var scr = document.getElementById('uniforms'); if(scr && scr.classList.contains('active')) onScreen();
+    }
+  }, 100);
+
+  window.hqUniforms = {
+    load: load, render: render, priceFor: priceFor, split: split, cart: cart, place: place, cancel: cancel, fmt: fmt,
+    onChange: function(fn){ if(typeof fn === 'function') listeners.push(fn); return function(){ var i = listeners.indexOf(fn); if(i >= 0) listeners.splice(i, 1); }; },
+    state: state
+  };
+})();
