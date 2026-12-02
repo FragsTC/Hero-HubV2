@@ -1,0 +1,1451 @@
+// Hero HQ Boards (management only: admin + manager). One board per manager, monday.com style: sections (groups) with
+// items in a table (cards on phones), a filter (All / From others / Sent to others), inline editing, an item panel with
+// every field and a comment thread (text, photos, @mentions).
+//
+// Data (Supabase, migrations 20261202190000_hub_boards.sql / 20261202200000_hub_board_rpcs.sql in the calculator repo):
+//   hub_boards, hub_board_groups, hub_board_columns, hub_board_items (values per column in `vals`, key = column id),
+//   hub_board_comments; photos in the private hub-board-media bucket at <item id>/<ts>.jpg.
+// Every item write goes through a security-definer RPC that checks the rules (hub_board_add_item / _set / _move /
+// _delete_item); this page only mirrors them (owner edits everything; the sender edits items they sent; everyone else
+// reads, comments and adds to From others) and shows the server's message when it refuses. Comments are inserted
+// directly (RLS: author = me). Board settings (sections, columns, labels) live in js/boards-admin.js
+// (window.hqBoardsAdmin.open), shown to the owner when that file is loaded.
+// Styles: css/boards.css. Used by other files through window.hqBoards (see the bottom of this file).
+(function(){
+  'use strict';
+  var BUCKET = 'hub-board-media', MAX_SIDE = 1600, MAX_PHOTOS = 6, MAX_BODY = 4000;
+  var PHONE_MQ = '(max-width: 640px)';
+  var esc = function(v){ return window.hhEsc ? window.hhEsc(v) : String(v == null ? '' : v).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var icon = function(n, s){ return typeof window.hhIcon === 'function' ? window.hhIcon(n, s || 20) : ''; };
+  function me(){ return (window.authUser && window.authUser.uid) || ''; }
+  function myName(){ return (window.authUser && window.authUser.username) || ''; }
+  function myRole(){ return String((window.authUser && window.authUser.role) || '').toLowerCase(); }
+  function allowed(){ var r = myRole(); return r === 'admin' || r === 'manager'; }
+  function $(id){ return document.getElementById(id); }
+
+  var state = {
+    boards: [], mine: null, current: null, groups: [], columns: [], items: [], comments: [],
+    sent: [], sentColumns: [], staff: [], filter: 'all', loaded: false, loading: false, loadErr: '', err: ''
+  };
+  var listeners = [], collapsed = {}, adding = null, editing = null, pendingRender = false;
+  var loading = null, loadingAll = null, reloadQueued = false, gen = 0, subscribed = false, dataGen = 0, writeSeq = {};
+
+  // ---------- small helpers ----------
+  function safe(p){ return Promise.resolve(p).then(function(r){ return r || { data: null, error: null }; }, function(e){ return { data: null, error: { message: (e && e.message) || 'Could not reach the server.' } }; }); }
+  function errMsg(res){ return res && res.error ? (res.error.message || 'Something went wrong') : ''; }
+  function rows(res){ return Array.isArray(res && res.data) ? res.data : []; }
+  function color(c){ return /^#[0-9a-f]{3,8}$/i.test(String(c || '')) ? c : '#757575'; }
+  // Dark text on light label colours (yellow, light blue), white on the rest.
+  function ink(c){
+    var h = color(c).slice(1); if(h.length < 6) h = h.split('').map(function(x){ return x + x; }).join('');
+    var r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16);
+    return (0.299 * r + 0.587 * g + 0.114 * b) > 170 ? '#1b2533' : '#fff';
+  }
+  function initials(n){ var p = String(n || '?').trim().split(/\s+/); return ((p[0] || '?')[0] + (p.length > 1 ? p[p.length - 1][0] : '')).toUpperCase(); }
+  function firstName(n){ return String(n || '').trim().split(/\s+/)[0] || ''; }
+  function byPos(a, b){ return (Number(a.pos) || 0) - (Number(b.pos) || 0) || String(a.created_at || '').localeCompare(String(b.created_at || '')) || String(a.id).localeCompare(String(b.id)); }
+  function ymd(v){ return typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : ''; }
+  function dateOf(v){ var m = ymd(v); if(!m) return null; var p = m.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  function todayYmd(){ var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function fmtDay(v){
+    var d = dateOf(v); if(!d) return '';
+    var o = { month: 'short', day: 'numeric' }; if(d.getFullYear() !== new Date().getFullYear()) o.year = 'numeric';
+    return d.toLocaleDateString('en-US', o);
+  }
+  function fmtWhen(iso){
+    var d = iso ? new Date(iso) : null; if(!d || isNaN(d)) return '';
+    var now = new Date(), t = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+    if(d.toDateString() === now.toDateString()) return t;
+    var o = { month: 'short', day: 'numeric' }; if(d.getFullYear() !== now.getFullYear()) o.year = 'numeric';
+    return d.toLocaleDateString('en-US', o) + ', ' + t;
+  }
+  function staffBy(uid){ return state.staff.filter(function(s){ return s.user_id === uid; })[0] || null; }
+  function managers(){ return state.staff.filter(function(s){ return s && s.active !== false && (s.role === 'admin' || s.role === 'manager'); }); }
+  function labelsOf(col){ return (col && col.settings && Array.isArray(col.settings.labels)) ? col.settings.labels : []; }
+  function labelOf(col, id){ return labelsOf(col).filter(function(l){ return l && l.id === id; })[0] || null; }
+  function visibleCols(){ return state.columns.filter(function(c){ return !c.hidden; }).sort(byPos); }
+  function builtin(cols, b){ return cols.filter(function(c){ return c.builtin === b; })[0] || null; }
+  function itemById(id){ return state.items.filter(function(i){ return i.id === id; })[0] || null; }
+  function groupById(id){ return state.groups.filter(function(g){ return g.id === id; })[0] || null; }
+  function inbox(){ return state.groups.filter(function(g){ return g.kind === 'inbox'; })[0] || null; }
+  function sortedGroups(){ return state.groups.slice().sort(function(a, b){ return (a.kind === 'inbox' ? 0 : 1) - (b.kind === 'inbox' ? 0 : 1) || byPos(a, b); }); }
+  // Items whose section is gone show in the first section rather than vanishing.
+  // Items whose section is gone (group_id null) show in a trailing "No section" block until the owner moves them.
+  var NONE = '__none', noneGroup = { id: NONE, name: 'No section', kind: 'none', color: '#8a94a6', pos: 1e9 };
+  function groupOfItem(it){ return groupById(it.group_id) || noneGroup; }
+  function anyGroup(id){ return id === NONE ? noneGroup : groupById(id); }
+  function hasOrphans(){ return state.items.some(function(i){ return !groupById(i.group_id); }); }
+  function itemsIn(g){ return state.items.filter(function(i){ var x = groupOfItem(i); return x && x.id === g.id; }).sort(byPos); }
+  function isDoneVal(cols, it){ var st = builtin(cols, 'status'), l = st && labelOf(st, (it.vals || {})[st.id]); return !!(l && l.done) || !!it.done_at && !st; }
+  function commentsOf(id){ return state.comments.filter(function(c){ return c.item_id === id; }).sort(function(a, b){ return String(a.created_at || '').localeCompare(String(b.created_at || '')); }); }
+  function notify(){ listeners.slice().forEach(function(fn){ try{ fn(state); }catch(e){} }); }
+
+  // ---------- permissions (the server decides; these only shape the page) ----------
+  function isOwner(){ return !!(state.current && state.current.owner && state.current.owner === me()); }
+  // A board whose owner left management: admins can move and remove its items.
+  function ownerGone(){
+    if(!state.current || !state.staff.length) return false;
+    var s = staffBy(state.current.owner);
+    return !s || s.active === false || (s.role !== 'admin' && s.role !== 'manager');
+  }
+  function adminCare(){ return myRole() === 'admin' && ownerGone(); }
+  function canEdit(it){ return !!it && (isOwner() || (!!it.created_by && it.created_by === me())); }
+  function canMove(){ return isOwner() || adminCare(); }
+  // Delete: the board owner, or the sender for an item they sent (hub_board_delete_item); admins only move.
+  function canDelete(it){ return !!it && (isOwner() || (!!it.created_by && it.created_by === me())); }
+  function canAddTo(g){ if(!g || g.kind === 'none') return false; return isOwner() ? true : g.kind === 'inbox'; }
+  function sentBySomeoneElse(it){ return !!(it && it.created_by && state.current && it.created_by !== state.current.owner); }
+
+  // ---------- values ----------
+  // HTML for a value as the table/panel shows it. `item` (optional) lets a due date show as overdue.
+  function fmtValue(col, v, item){
+    if(!col) return '';
+    var t = col.type;
+    if(v == null || v === '') return '';
+    if(t === 'label'){
+      var l = labelOf(col, v); if(!l) return '';
+      return '<span class="bd-label" style="background:' + color(l.color) + ';color:' + ink(l.color) + '">' + esc(l.name || '') + '</span>';
+    }
+    if(t === 'dropdown'){
+      var ids = Array.isArray(v) ? v : [];
+      return ids.map(function(id){ var x = labelOf(col, id); return x ? '<span class="bd-chip" style="--bd-c:' + color(x.color) + '">' + esc(x.name || '') + '</span>' : ''; }).join('');
+    }
+    if(t === 'person'){
+      var s = staffBy(v); if(!s) return '';
+      return '<span class="bd-person"><span class="bd-av" aria-hidden="true">' + esc(initials(s.display_name)) + '</span><span>' + esc(s.display_name) + '</span></span>';
+    }
+    if(t === 'date'){
+      if(!ymd(v)) return '';
+      var late = item && !isDoneVal(state.columns, item) && v < todayYmd();
+      var today = v === todayYmd();
+      return '<span class="bd-date' + (late ? ' is-late' : today ? ' is-today' : '') + '">' + esc(fmtDay(v)) + '</span>';
+    }
+    if(t === 'daterange'){
+      var f = v && ymd(v.from), to = v && ymd(v.to); if(!f && !to) return '';
+      return '<span class="bd-date">' + esc(fmtDay(f)) + (to && to !== f ? ' – ' + esc(fmtDay(to)) : '') + '</span>';
+    }
+    if(t === 'number'){
+      var n = Number(v); if(!isFinite(n)) return '';
+      return '<span class="bd-num">' + esc(n.toLocaleString('en-US', { maximumFractionDigits: 2 })) + '</span>';
+    }
+    if(t === 'checkbox') return v === true ? '<span class="bd-tick" aria-label="Yes">' + icon('check', 18) + '</span>' : '';
+    if(t === 'link'){
+      var u = v && typeof v === 'object' ? String(v.url || '') : String(v);
+      if(!/^https?:\/\//i.test(u)) return '';
+      var txt = (v && v.text) || u.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '');
+      return '<a class="bd-link" href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(txt) + '</a>';
+    }
+    return '<span class="bd-text">' + esc(String(v)) + '</span>';
+  }
+
+  // ---------- data ----------
+  function db(){ return window.HubDB && window.HubDB.client; }
+  async function loadStaff(){
+    try{ var r = window.HubDB && HubDB.staffDirectory ? await HubDB.staffDirectory() : []; state.staff = Array.isArray(r) ? r : []; }catch(e){ state.staff = state.staff || []; }
+  }
+  async function loadBoardList(){
+    var mine = await safe(db().rpc('hub_board_mine', {}));
+    if(mine.error) throw new Error(errMsg(mine));
+    var id = mine.data; if(Array.isArray(id)) id = id[0]; if(id && typeof id === 'object') id = id.hub_board_mine || id.id;
+    state.mine = id || null;
+    var res = await safe(db().from('hub_boards').select('*'));
+    if(res.error) throw new Error(errMsg(res));
+    // Archived boards aren't shown; their owners are remembered so Add to… can say why they can't be picked.
+    var all = rows(res), list = all.filter(function(b){ return b.archived !== true; });
+    state.archivedOwners = all.filter(function(b){ return b.archived === true && b.owner; }).map(function(b){ return b.owner; });
+    list.sort(function(a, b){
+      var am = a.id === state.mine ? 0 : 1, bm = b.id === state.mine ? 0 : 1;
+      return am - bm || String(a.owner_name || a.name || '').localeCompare(String(b.owner_name || b.name || '')) || String(a.name || '').localeCompare(String(b.name || ''));
+    });
+    state.boards = list;
+  }
+  async function loadBoard(boardId, myGen){
+    var c = db();
+    var r = await Promise.all([
+      safe(c.from('hub_board_groups').select('*').eq('board_id', boardId).order('pos', { ascending: true })),
+      safe(c.from('hub_board_columns').select('*').eq('board_id', boardId).order('pos', { ascending: true })),
+      safe(c.from('hub_board_items').select('*').eq('board_id', boardId).order('pos', { ascending: true }))
+    ]);
+    var e = errMsg(r[0]) || errMsg(r[1]) || errMsg(r[2]); if(e) throw new Error(e);
+    var items = rows(r[2]).map(function(i){ if(!i.vals || typeof i.vals !== 'object' || Array.isArray(i.vals)) i.vals = {}; return i; });
+    var ids = items.map(function(i){ return i.id; }), comments = [];
+    if(ids.length){
+      // In chunks of 100 ids, so the request URL stays short on big boards.
+      var chunks = []; for(var k = 0; k < ids.length; k += 100) chunks.push(ids.slice(k, k + 100));
+      var crs = await Promise.all(chunks.map(function(ch){ return safe(c.from('hub_board_comments').select('*').in('item_id', ch).order('created_at', { ascending: true })); }));
+      crs.forEach(function(cr){ comments = comments.concat(rows(cr)); });
+    }
+    // Sent to others: what I added to other people's boards (only on my own board).
+    var sent = [], sentCols = [];
+    if(boardId === state.mine && me()){
+      var sr = await safe(c.from('hub_board_items').select('*').eq('created_by', me()).order('created_at', { ascending: false }));
+      var live = {}; state.boards.forEach(function(b){ live[b.id] = 1; });   // archived boards are left out
+      sent = rows(sr).filter(function(i){ return i.board_id !== boardId && live[i.board_id]; });
+      var bids = sent.map(function(i){ return i.board_id; }).filter(function(x, i, a){ return a.indexOf(x) === i; });
+      if(bids.length) sentCols = rows(await safe(c.from('hub_board_columns').select('*').in('board_id', bids)));
+    }
+    if(myGen !== gen) return false;   // a newer load (another board) took over
+    dataGen++;
+    state.groups = rows(r[0]); state.columns = rows(r[1]); state.items = items; state.comments = comments;
+    state.sent = sent; state.sentColumns = sentCols;
+    return true;
+  }
+  function load(){
+    if(!allowed() || !db()) return Promise.resolve();
+    // While a load runs, ask for one more and hand back the promise that also covers it (a write made during a
+    // live reload must see its own change once this resolves).
+    if(loading){ reloadQueued = true; return loadingAll; }
+    state.loading = true;
+    loading = (async function(){
+      try{
+        await Promise.all([loadBoardList(), loadStaff()]);
+        var cur = state.current && state.boards.filter(function(b){ return b.id === state.current.id; })[0];
+        if(!cur) cur = state.boards.filter(function(b){ return b.id === state.mine; })[0] || state.boards[0] || null;
+        state.current = cur || null;
+        if(!cur){ state.groups = []; state.columns = []; state.items = []; state.comments = []; }
+        else await loadBoard(cur.id, ++gen);
+        if(state.filter === 'sent' && (!state.current || state.current.id !== state.mine)) state.filter = 'all';
+        state.loadErr = ''; state.loaded = true;
+      }catch(e){ state.loadErr = (e && e.message) || 'Couldn’t load boards.'; }
+      state.loading = false;
+    })();
+    loadingAll = loading.then(function(){
+      loading = null; render(); notify();
+      if(reloadQueued){ reloadQueued = false; return load(); }
+    });
+    return loadingAll;
+  }
+  function ensureLoaded(){ return loading || (state.loaded ? Promise.resolve() : load()); }
+  async function open(boardId){
+    if(!allowed()) return;
+    await ensureLoaded();
+    var b = boardId ? state.boards.filter(function(x){ return x.id === boardId; })[0] : state.boards.filter(function(x){ return x.id === state.mine; })[0];
+    if(!b) return;
+    if(state.current && state.current.id !== b.id){ closePanel(true); adding = null; }
+    state.current = b;
+    if(state.filter === 'sent' && b.id !== state.mine) state.filter = 'all';
+    var g = ++gen;
+    render();
+    try{ if(await loadBoard(b.id, g)){ state.loadErr = ''; } }catch(e){ state.loadErr = e.message; }
+    render(); notify();
+  }
+
+  // ---------- rendering ----------
+  function root(){ return $('boards-root'); }
+  function phone(){ return !!(window.matchMedia && window.matchMedia(PHONE_MQ).matches); }
+  function busy(){ return !!(editing || (pop && !pop.hidden) || (menu && !menu.hidden) || drag); }
+  function render(){
+    var r = root(); if(!r) return;
+    if(!allowed()){ r.innerHTML = ''; return; }
+    if(busy()){ pendingRender = true; return; }
+    pendingRender = false;
+    var keep = captureView();
+    if(!state.loaded){
+      r.innerHTML = state.loadErr
+        ? '<div class="m-card bd-empty"><p class="bd-err">' + esc(state.loadErr) + '</p><button type="button" class="btn-secondary" data-bd-retry>Try again</button></div>'
+        : '<div class="m-card bd-empty"><p class="bd-muted">Loading boards…</p></div>';
+      return;
+    }
+    var html = '<div class="bd-page">' + headHtml();
+    html += '<div class="bd-err bd-err-bar" id="bd-err" role="alert"' + (state.err ? '' : ' hidden') + '><span>' + esc(state.err) + '</span><button type="button" class="m-icon-btn" data-bd-err-x aria-label="Dismiss">' + icon('x', 18) + '</button></div>';
+    if(state.loadErr) html += '<p class="bd-err">' + esc(state.loadErr) + '</p>';
+    if(!state.current) html += '<div class="m-card bd-empty"><p class="bd-muted">No boards yet.</p></div>';
+    else if(state.filter === 'sent') html += sentHtml();
+    else html += phone() ? cardsHtml() : tableHtml();
+    html += '</div>';
+    r.innerHTML = html;
+    restoreView(keep);
+    topAction();
+    if(panelItem) paintPanel();
+  }
+  // Keep sideways scroll, focus and an open add box across re-renders.
+  function captureView(){
+    var sc = document.querySelector('#boards-root .bd-scroll'), a = document.activeElement, f = null;
+    if(a && root() && root().contains(a)){
+      var row = a.closest('[data-bd-item],[data-bd-card]');
+      f = { item: row && (row.getAttribute('data-bd-item') || row.getAttribute('data-bd-card')), attrs: ['data-bd-menu', 'data-bd-edit', 'data-bd-open', 'data-bd-title-edit', 'data-bd-filter', 'data-bd-add'].filter(function(k){ return a.hasAttribute(k); }), cell: a.closest('[data-bd-cell]') && a.closest('[data-bd-cell]').getAttribute('data-bd-cell'), val: a.getAttribute('data-bd-filter') || a.getAttribute('data-bd-add'), id: a.id };
+    }
+    return { left: sc ? sc.scrollLeft : 0, focus: f };
+  }
+  function restoreView(k){
+    if(k.left) document.querySelectorAll('#boards-root .bd-scroll').forEach(function(s){ s.scrollLeft = k.left; });
+    if(adding){ var inp = document.querySelector('#boards-root [data-bd-group="' + adding.group + '"] .bd-add-input'); if(inp){ inp.value = adding.text || ''; inp.focus(); return; } }
+    var f = k.focus; if(!f) return;
+    var el = null;
+    if(f.id) el = $(f.id);
+    else if(f.item){
+      var row = document.querySelector('#boards-root [data-bd-item="' + f.item + '"], #boards-root [data-bd-card="' + f.item + '"]');
+      if(row) el = f.cell ? row.querySelector('[data-bd-cell="' + f.cell + '"] [data-bd-edit], [data-bd-cell="' + f.cell + '"] input') : (f.attrs[0] ? row.querySelector('[' + f.attrs[0] + ']') : null) || (row.matches('[data-bd-card]') ? row : null);
+    } else if(f.attrs[0]) el = document.querySelector('#boards-root [' + f.attrs[0] + (f.val ? '="' + f.val + '"' : '') + ']');
+    if(el) try{ el.focus({ preventScroll: true }); }catch(e){}
+  }
+  function boardLabel(b){
+    var s = staffBy(b.owner), gone = state.staff.length && b.owner && (!s || s.active === false);
+    return (b.name || 'Board') + (gone ? ' (inactive)' : '');
+  }
+  function headHtml(){
+    var cur = state.current, mineB = state.boards.filter(function(b){ return b.id === state.mine; }), others = state.boards.filter(function(b){ return b.id !== state.mine; });
+    var opt = function(b){ return '<option value="' + esc(b.id) + '"' + (cur && cur.id === b.id ? ' selected' : '') + '>' + esc(boardLabel(b)) + '</option>'; };
+    var sel = '<label class="m-sr" for="bd-switch">Board</label><div class="bd-switch-wrap"><span class="bd-switch-ic" aria-hidden="true">' + icon('layout-kanban', 20) + '</span><select id="bd-switch">' +
+      (mineB.length ? '<optgroup label="Your board">' + mineB.map(opt).join('') + '</optgroup>' : '') +
+      (others.length ? '<optgroup label="Team boards">' + others.map(opt).join('') + '</optgroup>' : '') + '</select></div>';
+    var who = '';
+    if(cur && !isOwner()) who = '<span class="bd-ro-chip">' + icon('users', 16) + '<span>' + (adminCare() ? 'Owner inactive: you can move items' : 'You can comment and add to From others') + '</span></span>';
+    var tabs = [['all', 'All'], ['inbox', 'From others']];
+    if(cur && cur.id === state.mine) tabs.push(['sent', 'Sent to others']);
+    var inb = inbox(), inCount = inb ? itemsIn(inb).length : 0;
+    var tabHtml = '<div class="bd-filter" role="tablist" aria-label="Show">' + tabs.map(function(t){
+      var on = state.filter === t[0], n = t[0] === 'inbox' ? inCount : t[0] === 'sent' ? state.sent.length : 0;
+      return '<button type="button" role="tab" class="bd-tab' + (on ? ' on' : '') + '" aria-selected="' + on + '" tabindex="' + (on ? '0' : '-1') + '" data-bd-filter="' + t[0] + '"><span class="bd-tab-l">' + esc(t[1]) + '</span>' + (n ? '<span class="bd-tab-n">' + n + '</span>' : '') + '</button>';
+    }).join('') + '</div>';
+    var acts = '';
+    if(otherManagers().length) acts += '<button type="button" class="btn-secondary bd-addto-btn" data-bd-addto aria-haspopup="menu" aria-expanded="false">' + icon('send', 18) + '<span>Add to\u2026</span><span class="bd-caret" aria-hidden="true">\u25be</span></button>';
+    if(isOwner() && window.hqBoardsAdmin && typeof window.hqBoardsAdmin.open === 'function') acts += '<button type="button" class="btn-secondary bd-settings-btn" data-bd-settings>' + icon('settings', 18) + '<span>Board settings</span></button>';
+    return '<div class="bd-head"><div class="bd-head-row">' + sel + who + (acts ? '<div class="bd-head-acts">' + acts + '</div>' : '') + '</div>' + tabHtml + '</div>';
+  }
+  function shownGroups(){
+    var gs = sortedGroups();
+    if(state.filter === 'inbox') return gs.filter(function(g){ return g.kind === 'inbox'; });
+    return hasOrphans() ? gs.concat([noneGroup]) : gs;
+  }
+  function isCollapsed(g){ return Object.prototype.hasOwnProperty.call(collapsed, g.id) ? collapsed[g.id] : !!g.collapsed_default; }
+  function groupHead(g, n){
+    var c = isCollapsed(g);
+    return '<div class="bd-group-head">' +
+      '<button type="button" class="bd-collapse" data-bd-collapse="' + esc(g.id) + '" aria-expanded="' + !c + '">' +
+        '<span class="bd-chev" aria-hidden="true">' + icon('chevron-right', 18) + '</span>' +
+        '<span class="bd-group-name">' + esc(g.name) + '</span>' +
+        '<span class="bd-group-n">' + n + (n === 1 ? ' item' : ' items') + '</span></button>' +
+      (g.kind === 'none' ? '<span class="bd-group-hint">Their section was deleted' + (canMove() ? '. Use \u22ef \u203a Move to\u2026 to file them.' : '.') + '</span>' : '') +
+      (g.kind === 'inbox' ? '<span class="bd-group-hint">Items other managers send ' + (isOwner() ? 'you' : esc(firstName(state.current && state.current.owner_name) || 'them')) + '</span>' : '') +
+    '</div>';
+  }
+  var COLW = { label: 150, dropdown: 200, person: 170, date: 120, daterange: 190, number: 110, checkbox: 96, link: 180, text: 180, longtext: 240 };
+  function tableHtml(){
+    var cols = visibleCols();
+    var colgroup = '<colgroup><col class="bd-col-title">' + cols.map(function(c){ return '<col style="width:' + (COLW[c.type] || 160) + 'px">'; }).join('') + '</colgroup>';
+    var thead = '<thead><tr><th scope="col" class="bd-th-title">Item</th>' + cols.map(function(c){ return '<th scope="col" data-bd-col="' + esc(c.id) + '" class="bd-th bd-t-' + esc(c.type) + '">' + esc(c.title) + '</th>'; }).join('') + '</tr></thead>';
+    return '<div class="bd-board">' + shownGroups().map(function(g){
+      var its = itemsIn(g), c = isCollapsed(g);
+      var body = '';
+      if(!c){
+        body = '<div class="bd-scroll"><table class="bd-table" data-bd-table="' + esc(g.id) + '">' + colgroup + thead + '<tbody>' +
+          (its.length ? its.map(function(it){ return rowHtml(it, cols); }).join('') : '<tr class="bd-empty-row" data-bd-drop-end="' + esc(g.id) + '"><td class="bd-td-title"><span class="bd-muted">' + (g.kind === 'inbox' ? 'Nothing from others right now.' : 'No items yet.') + '</span></td>' + cols.map(function(){ return '<td></td>'; }).join('') + '</tr>') +
+          '</tbody>' + (canAddTo(g) ? '<tfoot><tr data-bd-drop-end="' + esc(g.id) + '"><td class="bd-td-title bd-add-cell">' + addHtml(g) + '</td>' + cols.map(function(){ return '<td></td>'; }).join('') + '</tr></tfoot>' : '') + '</table></div>';
+      }
+      return '<section class="bd-group m-card' + (c ? ' is-collapsed' : '') + '" data-bd-group="' + esc(g.id) + '" style="--bd-gc:' + color(g.color) + '">' + groupHead(g, its.length) + body + '</section>';
+    }).join('') + '</div>';
+  }
+  function addHtml(g){
+    if(adding && adding.group === g.id){
+      return '<div class="bd-add-form"><label class="m-sr" for="bd-add-' + esc(g.id) + '">New item in ' + esc(g.name) + '</label><input type="text" id="bd-add-' + esc(g.id) + '" class="bd-add-input" maxlength="200" placeholder="Item name, then Enter" autocomplete="off" enterkeyhint="done"></div>';
+    }
+    return '<button type="button" class="bd-add-btn" data-bd-add="' + esc(g.id) + '">' + icon('plus', 18) + '<span>Add item</span></button>';
+  }
+  function fromChip(it){
+    if(!sentBySomeoneElse(it)) return '';
+    var who = it.created_by === me() ? 'you' : firstName(it.created_by_name);
+    return '<span class="bd-from" title="Sent by ' + esc(it.created_by === me() ? 'you' : (it.created_by_name || '')) + '">' + esc(who ? 'from ' + who : 'sent') + '</span>';
+  }
+  function countHtml(it){
+    var n = commentsOf(it.id).length;
+    return '<button type="button" class="bd-open" data-bd-open aria-label="Open ' + esc(it.title) + (n ? ', ' + n + (n === 1 ? ' comment' : ' comments') : '') + '">' + icon('chat', 18) + (n ? '<span class="bd-open-n">' + n + '</span>' : '') + '</button>';
+  }
+  function rowHtml(it, cols){
+    var ed = canEdit(it), mv = canMove();
+    var title = ed
+      ? '<button type="button" class="bd-title-text" data-bd-title-edit title="' + esc(it.title) + '"><span class="bd-tt">' + esc(it.title) + '</span></button>'
+      : '<button type="button" class="bd-title-text" data-bd-open title="' + esc(it.title) + '"><span class="bd-tt">' + esc(it.title) + '</span></button>';
+    var h = '<tr data-bd-item="' + esc(it.id) + '"' + (isDoneVal(state.columns, it) ? ' class="is-done"' : '') + '><td class="bd-td-title"><div class="bd-title-wrap">' +
+      (mv ? '<span class="bd-drag" data-bd-drag draggable="true" title="Drag to move" aria-hidden="true"><i></i><i></i><i></i></span>' : '<span class="bd-drag-sp"></span>') +
+      '<div class="bd-title-main">' + title + fromChip(it) + '</div>' + countHtml(it) +
+      '<button type="button" class="m-icon-btn bd-menu-btn" data-bd-menu aria-haspopup="menu" aria-label="Actions for ' + esc(it.title) + '">' + icon('menu-dots', 18) + '</button>' +
+      '</div></td>';
+    cols.forEach(function(c){ h += cellHtml(it, c, ed); });
+    return h + '</tr>';
+  }
+  function cellHtml(it, c, ed){
+    var v = (it.vals || {})[c.id];
+    var cls = 'bd-td bd-t-' + esc(c.type);
+    if(c.type === 'checkbox'){
+      return '<td data-bd-cell="' + esc(c.id) + '" class="' + cls + '"><input type="checkbox" class="bd-check" data-bd-check aria-label="' + esc(c.title) + '"' + (v === true ? ' checked' : '') + (ed ? '' : ' disabled') + '></td>';
+    }
+    var inner = fmtValue(c, v, it);
+    if(ed) return '<td data-bd-cell="' + esc(c.id) + '" class="' + cls + '"><button type="button" class="bd-cell" data-bd-edit aria-label="' + esc(c.title) + ': ' + esc(plain(c, v) || 'empty') + '">' + (inner || '<span class="bd-ph" aria-hidden="true">' + icon('plus', 14) + '</span>') + '</button></td>';
+    return '<td data-bd-cell="' + esc(c.id) + '" class="' + cls + '"><div class="bd-cell is-ro">' + inner + '</div></td>';
+  }
+  function plain(c, v){ var d = document.createElement('div'); d.innerHTML = fmtValue(c, v); return d.textContent.trim(); }
+  function cardsHtml(){
+    var st = builtin(state.columns, 'status'), pr = builtin(state.columns, 'priority'), du = builtin(state.columns, 'due');
+    return '<div class="bd-cards">' + shownGroups().map(function(g){
+      var its = itemsIn(g), c = isCollapsed(g);
+      var list = c ? '' : '<div class="bd-card-list">' + (its.length ? its.map(function(it){
+        var v = it.vals || {};
+        var s = st && !st.hidden ? fmtValue(st, v[st.id], it) : '', p = pr && !pr.hidden ? fmtValue(pr, v[pr.id], it) : '', d = du && !du.hidden ? fmtValue(du, v[du.id], it) : '';
+        var n = commentsOf(it.id).length;
+        return '<button type="button" class="bd-card' + (isDoneVal(state.columns, it) ? ' is-done' : '') + '" data-bd-card="' + esc(it.id) + '">' +
+          '<span class="bd-card-top"><span class="bd-card-title">' + esc(it.title) + '</span>' + (n ? '<span class="bd-card-n">' + icon('chat', 14) + n + '</span>' : '') + '</span>' +
+          '<span class="bd-card-meta"><span class="bd-card-status">' + s + '</span><span class="bd-card-pri">' + p + '</span><span class="bd-card-due">' + (d ? icon('calendar-event', 14) + d : '') + '</span>' + fromChip(it) + '</span></button>';
+      }).join('') : '<p class="bd-muted bd-card-empty">' + (g.kind === 'inbox' ? 'Nothing from others right now.' : 'No items yet.') + '</p>') +
+      (canAddTo(g) ? '<div class="bd-card-add">' + addHtml(g) + '</div>' : '') + '</div>';
+      return '<section class="bd-group bd-cgroup m-card' + (c ? ' is-collapsed' : '') + '" data-bd-group="' + esc(g.id) + '" style="--bd-gc:' + color(g.color) + '">' + groupHead(g, its.length) + list + '</section>';
+    }).join('') + '</div>';
+  }
+  function sentHtml(){
+    var boards = {}; state.boards.forEach(function(b){ boards[b.id] = b; });
+    var colsOf = function(bid){ return state.sentColumns.filter(function(c){ return c.board_id === bid; }); };
+    var row = function(it){
+      var b = boards[it.board_id] || {}, cols = colsOf(it.board_id), st = builtin(cols, 'status'), du = builtin(cols, 'due');
+      var done = isDoneVal(cols, it), v = it.vals || {};
+      return '<button type="button" class="bd-sent-row' + (done ? ' is-done' : '') + '" data-bd-sent="' + esc(it.id) + '">' +
+        '<span class="bd-sent-tick" aria-hidden="true">' + (done ? icon('check-circle', 20) : '') + '</span>' +
+        '<span class="bd-sent-main"><span class="bd-sent-title">' + esc(it.title) + '</span><span class="bd-sent-owner">' + icon('user', 14) + esc(b.owner_name || b.name || 'Someone') + '</span></span>' +
+        '<span class="bd-sent-status">' + (st ? fmtValue(st, v[st.id]) : '') + '</span>' +
+        '<span class="bd-sent-due">' + (du && v[du.id] ? fmtValue(du, v[du.id], done ? null : { vals: {}, done_at: null }) : '') + '</span></button>';
+    };
+    var open = state.sent.filter(function(i){ return !isDoneVal(colsOf(i.board_id), i); }), done = state.sent.filter(function(i){ return isDoneVal(colsOf(i.board_id), i); });
+    if(!state.sent.length) return '<div class="m-card bd-sent bd-empty"><p class="bd-muted">Nothing sent yet. Items you add to other managers’ boards show here with their status.</p></div>';
+    return '<div class="m-card bd-sent"><div class="bd-sent-list">' + (open.length ? open.map(row).join('') : '<p class="bd-muted">Everything you sent is done.</p>') + '</div>' +
+      (done.length ? '<details class="bd-sent-done"><summary>Done (' + done.length + ')</summary><div class="bd-sent-list">' + done.map(row).join('') + '</div></details>' : '') + '</div>';
+  }
+
+  // ---------- top bar action ("New item") ----------
+  function topAction(){
+    var bar = document.querySelector('#boards .tool-topbar'); if(!bar) return;
+    var btn = $('bd-new-top');
+    if(!btn){
+      btn = document.createElement('button'); btn.type = 'button'; btn.id = 'bd-new-top'; btn.className = 'btn-primary hq-topbar-action';
+      btn.innerHTML = icon('plus', 18) + '<span class="hq-act-label" data-short="New">New item</span>'; btn.setAttribute('data-short', 'New');
+      btn.onclick = function(){ var g = sortedGroups().filter(function(x){ return isOwner() ? x.kind !== 'inbox' : x.kind === 'inbox'; })[0]; if(g) addItem(g.id); };
+      bar.appendChild(btn);
+      if(window.hhPaintCrumb) window.hhPaintCrumb();
+    }
+    btn.hidden = !state.current || state.filter === 'sent';
+  }
+
+  // ---------- writes ----------
+  function setErr(msg){
+    state.err = msg || '';
+    var el = $('bd-err'); if(el){ el.hidden = !state.err; el.querySelector('span').textContent = state.err; }
+  }
+  function panelErr(msg){ var el = $('bd-panel-err'); if(el){ el.textContent = msg || ''; el.hidden = !msg; } }
+  function showErr(msg){ setErr(msg); if(panelItem) panelErr(msg); }
+  function repaintItem(id){
+    if(busy()){ pendingRender = true; return; }
+    var it = itemById(id), cols = visibleCols();
+    var row = document.querySelector('#boards-root tr[data-bd-item="' + id + '"]');
+    if(row && it){ var keep = captureView(); var t = document.createElement('tbody'); t.innerHTML = rowHtml(it, cols); row.parentNode.replaceChild(t.firstChild, row); restoreView(keep); }
+    else render();
+    if(document.querySelector('#boards-root [data-bd-card="' + id + '"]')) render();
+    if(panelItem === id) paintPanel();
+  }
+  // One field of one item: hub_board_set(item, 'title' | column id, value). Shown at once; put back if refused.
+  async function setField(id, field, value){
+    var it = itemById(id); if(!it) return;
+    if(value === undefined || value === '') value = null;
+    var prev = field === 'title' ? it.title : (it.vals || {})[field];
+    if(JSON.stringify(prev == null ? null : prev) === JSON.stringify(value)) return;
+    if(field === 'title') it.title = value; else { it.vals = Object.assign({}, it.vals); if(value === null) delete it.vals[field]; else it.vals[field] = value; }
+    repaintItem(id);
+    // Roll back only if nothing newer touched this field meanwhile (a later write, or a reload); otherwise reload.
+    var key = id + '|' + field, seq = writeSeq[key] = (writeSeq[key] || 0) + 1, startGen = dataGen;
+    var res = await safe(db().rpc('hub_board_set', { p_item: id, p_field: field, p_value: value }));
+    var e = errMsg(res);
+    var now = itemById(id);
+    if(e && (writeSeq[key] !== seq || dataGen !== startGen)){ showErr('Couldn\u2019t save: ' + e); load(); return; }
+    if(e){
+      if(now){ if(field === 'title') now.title = prev; else { now.vals = Object.assign({}, now.vals); if(prev == null) delete now.vals[field]; else now.vals[field] = prev; } }
+      showErr('Couldn’t save: ' + e); repaintItem(id);
+    } else { if(state.err) setErr(''); panelErr(''); notify(); }
+  }
+  async function moveItem(id, groupId, pos){
+    var it = itemById(id); if(!it) return;
+    var prev = { g: it.group_id, p: it.pos };
+    it.group_id = groupId; it.pos = pos;
+    render();
+    var res = await safe(db().rpc('hub_board_move', { p_item: id, p_group: groupId, p_pos: pos }));
+    var e = errMsg(res);
+    if(e){ var n = itemById(id); if(n){ n.group_id = prev.g; n.pos = prev.p; } showErr('Couldn’t move it: ' + e); render(); }
+    else { if(state.err) setErr(''); notify(); }
+    if(panelItem === id) paintPanel();
+  }
+  function endPos(gid){ var its = state.items.filter(function(i){ var g = groupOfItem(i); return g && g.id === gid; }); return its.length ? Math.max.apply(null, its.map(function(i){ return Number(i.pos) || 0; })) + 1 : 1; }
+  function beforePos(target){
+    var g = groupOfItem(target), its = itemsIn(g), i = its.indexOf(target), prev = its[i - 1];
+    if(!prev) return (Number(target.pos) || 0) - 1;
+    // Positions worn too close together: the item goes to the end of the section instead.
+    if(Math.abs((Number(prev.pos) || 0) - (Number(target.pos) || 0)) < 1e-9) return endPos(g.id);
+    return ((Number(prev.pos) || 0) + (Number(target.pos) || 0)) / 2;
+  }
+  function midOrEnd(a, b, g){ return Math.abs(a - b) < 1e-9 ? endPos(g.id) : (a + b) / 2; }
+  function stepPos(it, dir){
+    var its = itemsIn(groupOfItem(it)), i = its.indexOf(it);
+    var g = groupOfItem(it);
+    if(dir < 0){ var p = its[i - 1], p2 = its[i - 2]; if(!p) return null; return p2 ? midOrEnd(Number(p2.pos) || 0, Number(p.pos) || 0, g) : (Number(p.pos) || 0) - 1; }
+    var n = its[i + 1], n2 = its[i + 2]; if(!n) return null; return n2 ? midOrEnd(Number(n.pos) || 0, Number(n2.pos) || 0, g) : (Number(n.pos) || 0) + 1;
+  }
+  // Adds an item to a section: opens the "+ Add item" box there, or with a title adds it straight away.
+  function addItem(groupId, title){
+    var g = groupById(groupId); if(!g || !canAddTo(g)) return Promise.resolve(null);
+    if(title != null) return createItem(g, String(title));
+    if(state.filter === 'sent') state.filter = 'all';
+    if(state.filter === 'inbox' && g.kind !== 'inbox') state.filter = 'all';
+    collapsed[g.id] = false;
+    adding = { group: g.id, text: '' };
+    render();
+    var inp = document.querySelector('#boards-root [data-bd-group="' + g.id + '"] .bd-add-input');
+    if(inp){ inp.focus(); try{ inp.scrollIntoView({ block: 'nearest' }); }catch(e){} }
+    return Promise.resolve(null);
+  }
+  var creating = false;
+  async function createItem(g, title){
+    title = String(title || '').trim();
+    if(!title || creating || !state.current) return null;
+    if(title.length > 200){ setErr('Item names can be up to 200 characters.'); return null; }
+    creating = true;
+    var board = state.current;
+    var res = await safe(db().rpc('hub_board_add_item', { p_board: board.id, p_title: title, p_group: isOwner() ? g.id : null, p_vals: {} }));
+    creating = false;
+    var e = errMsg(res);
+    if(e){ setErr('Couldn’t add it: ' + e); return null; }
+    if(state.err) setErr('');
+    var id = res.data; if(Array.isArray(id)) id = id[0];
+    if(id && typeof id === 'string' && !itemById(id) && state.current && state.current.id === board.id){
+      var target = isOwner() ? g : (inbox() || g);
+      state.items.push({ id: id, board_id: board.id, group_id: target.id, title: title, vals: {}, pos: endPos(target.id), created_by: me(), created_by_name: myName(), created_at: new Date().toISOString() });
+    }
+    if(adding) adding.text = '';
+    render(); notify();
+    load();
+    return id || null;
+  }
+
+  // ---------- popover editors ----------
+  var pop = null, popAnchor = null, popClose = null;
+  function ensurePop(){
+    if(pop) return pop;
+    pop = document.createElement('div'); pop.id = 'bd-pop'; pop.className = 'bd-pop'; pop.hidden = true;
+    document.body.appendChild(pop);
+    document.addEventListener('mousedown', function(e){ if(pop && !pop.hidden && !pop.contains(e.target) && !(popAnchor && popAnchor.contains(e.target))) closePop(); }, true);
+    pop.addEventListener('keydown', function(e){
+      if(e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); closePop(true); return; }
+      var opts = [].slice.call(pop.querySelectorAll('[data-bd-pick], [data-bd-multi]'));
+      var i = opts.indexOf(document.activeElement);
+      if((e.key === 'ArrowDown' || e.key === 'ArrowUp') && opts.length && (i >= 0 || !/INPUT|TEXTAREA/.test(document.activeElement.tagName))){
+        e.preventDefault(); opts[(i + (e.key === 'ArrowDown' ? 1 : -1) + opts.length) % opts.length].focus();
+      }
+    });
+    window.addEventListener('resize', function(){ closePop(); closeMenu(); });
+    return pop;
+  }
+  function placeFloat(el, anchor){
+    var r = anchor.getBoundingClientRect();
+    el.style.left = '0px'; el.style.top = '0px'; el.hidden = false;
+    var w = el.offsetWidth, h = el.offsetHeight, vw = window.innerWidth, vh = window.innerHeight;
+    var left = Math.min(Math.max(8, r.left), Math.max(8, vw - w - 8)), top = r.bottom + 6;
+    if(top + h > vh - 8 && r.top - h - 6 > 8) top = r.top - h - 6;
+    el.style.left = left + 'px'; el.style.top = Math.max(8, Math.min(top, vh - h - 8)) + 'px';
+  }
+  function openPop(anchor, html, setup, onClose){
+    ensurePop(); closeMenu();
+    if(!pop.hidden) closePop();
+    popAnchor = anchor; popClose = onClose || null;
+    pop.innerHTML = html;
+    placeFloat(pop, anchor);
+    if(setup) setup(pop);
+    var f = pop.querySelector('[autofocus], [data-bd-pick], [data-bd-multi], input, textarea, button'); if(f) f.focus();
+  }
+  function closePop(refocus){
+    if(!pop || pop.hidden) return;
+    pop.hidden = true; pop.innerHTML = '';
+    var a = popAnchor, cb = popClose; popAnchor = null; popClose = null;
+    if(cb) try{ cb(); }catch(e){}
+    if(pendingRender) render();
+    if(refocus && a && document.body.contains(a)) a.focus();
+  }
+  function pickList(opts, cur, clearLabel){
+    return '<div class="bd-pick" role="menu">' + opts.map(function(o){
+      var on = o.id === cur;
+      return '<button type="button" role="menuitemradio" aria-checked="' + on + '" class="bd-pick-opt' + (on ? ' on' : '') + '" data-bd-pick="' + esc(o.id) + '">' + o.html + '</button>';
+    }).join('') + (cur != null && cur !== '' ? '<button type="button" role="menuitem" class="bd-pick-clear" data-bd-pick="">' + icon('x', 16) + '<span>' + esc(clearLabel || 'Clear') + '</span></button>' : '') + '</div>';
+  }
+  // Opens the editor for one field of an item next to `anchor` (a table cell button or a panel field button).
+  function editField(id, colId, anchor){
+    var it = itemById(id), col = state.columns.filter(function(c){ return c.id === colId; })[0];
+    if(!it || !col || !canEdit(it)) return;
+    var v = (it.vals || {})[col.id], t = col.type;
+    var done = function(val){ closePop(); setField(id, col.id, val); refocus(anchor, id, colId); };
+    if(t === 'label'){
+      openPop(anchor, '<p class="bd-pop-h">' + esc(col.title) + '</p>' + pickList(labelsOf(col).map(function(l){ return { id: l.id, html: '<span class="bd-label" style="background:' + color(l.color) + ';color:' + ink(l.color) + '">' + esc(l.name || '') + '</span>' }; }), v),
+        function(p){ p.querySelectorAll('[data-bd-pick]').forEach(function(b){ b.onclick = function(){ done(b.getAttribute('data-bd-pick') || null); }; }); });
+    } else if(t === 'person'){
+      openPop(anchor, '<p class="bd-pop-h">' + esc(col.title) + '</p>' + pickList(managers().map(function(s){ return { id: s.user_id, html: '<span class="bd-person"><span class="bd-av" aria-hidden="true">' + esc(initials(s.display_name)) + '</span><span>' + esc(s.display_name) + '</span></span>' }; }), v),
+        function(p){ p.querySelectorAll('[data-bd-pick]').forEach(function(b){ b.onclick = function(){ done(b.getAttribute('data-bd-pick') || null); }; }); });
+    } else if(t === 'dropdown'){
+      var sel = Array.isArray(v) ? v.slice() : [];
+      openPop(anchor, '<p class="bd-pop-h">' + esc(col.title) + '</p><div class="bd-pick">' + labelsOf(col).map(function(l){
+        return '<label class="bd-pick-opt bd-multi"><input type="checkbox" data-bd-multi="' + esc(l.id) + '"' + (sel.indexOf(l.id) >= 0 ? ' checked' : '') + '><span class="bd-chip" style="--bd-c:' + color(l.color) + '">' + esc(l.name || '') + '</span></label>';
+      }).join('') + '</div>', function(p){
+        p.querySelectorAll('[data-bd-multi]').forEach(function(b){ b.onchange = function(){
+          var ids = [].slice.call(p.querySelectorAll('[data-bd-multi]:checked')).map(function(x){ return x.getAttribute('data-bd-multi'); });
+          setField(id, col.id, ids.length ? ids : null);
+        }; });
+      });
+    } else if(t === 'date'){
+      openPop(anchor, '<p class="bd-pop-h"><label for="bd-pop-date">' + esc(col.title) + '</label></p><div class="bd-pop-row"><input type="date" id="bd-pop-date" value="' + esc(ymd(v)) + '"></div>' +
+        '<div class="bd-pop-acts"><button type="button" class="btn-secondary" data-bd-today>Today</button>' + (ymd(v) ? '<button type="button" class="btn-secondary" data-bd-pick="">Clear</button>' : '') + '</div>',
+        function(p){
+          var inp = p.querySelector('#bd-pop-date');
+          // Typing a date fires change on every complete value (year 0002, 0020, 0202, 2026): only a real year saves.
+          inp.addEventListener('change', function(){ var x = inp.value; if(ymd(x) && +x.slice(0, 4) >= 1900) done(x); });
+          inp.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); var x = inp.value; if(ymd(x)) done(x); } });
+          p.querySelector('[data-bd-today]').onclick = function(){ done(todayYmd()); };
+          var c = p.querySelector('[data-bd-pick=""]'); if(c) c.onclick = function(){ done(null); };
+        });
+    } else if(t === 'daterange'){
+      var f = v && ymd(v.from), to = v && ymd(v.to);
+      openPop(anchor, '<p class="bd-pop-h">' + esc(col.title) + '</p><div class="bd-pop-grid"><label>From<input type="date" id="bd-pop-from" value="' + esc(f || '') + '"></label><label>To<input type="date" id="bd-pop-to" value="' + esc(to || '') + '"></label></div>' +
+        '<p class="bd-pop-err" hidden></p><div class="bd-pop-acts">' + (f || to ? '<button type="button" class="btn-secondary" data-bd-pick="">Clear</button>' : '') + '<button type="button" class="btn-primary" data-bd-save>Save</button></div>',
+        function(p){
+          p.querySelector('[data-bd-save]').onclick = function(){
+            var a = p.querySelector('#bd-pop-from').value, b = p.querySelector('#bd-pop-to').value, er = p.querySelector('.bd-pop-err');
+            if(!a && !b){ done(null); return; }
+            if(!a || !b){ er.textContent = 'Pick both dates.'; er.hidden = false; return; }
+            if(b < a){ er.textContent = 'The end is before the start.'; er.hidden = false; return; }
+            done({ from: a, to: b });
+          };
+          var c = p.querySelector('[data-bd-pick=""]'); if(c) c.onclick = function(){ done(null); };
+        });
+    } else if(t === 'link'){
+      var u = v && typeof v === 'object' ? v.url || '' : '', tx = v && typeof v === 'object' ? v.text || '' : '';
+      openPop(anchor, '<p class="bd-pop-h">' + esc(col.title) + '</p><div class="bd-pop-grid bd-pop-1"><label>Web address<input type="url" id="bd-pop-url" value="' + esc(u) + '" placeholder="https://"></label><label>Text to show<input type="text" id="bd-pop-txt" maxlength="120" value="' + esc(tx) + '" placeholder="Optional"></label></div>' +
+        '<p class="bd-pop-err" hidden></p><div class="bd-pop-acts">' + (u ? '<button type="button" class="btn-secondary" data-bd-pick="">Clear</button>' : '') + '<button type="button" class="btn-primary" data-bd-save>Save</button></div>',
+        function(p){
+          var save = function(){
+            var a = p.querySelector('#bd-pop-url').value.trim(), b = p.querySelector('#bd-pop-txt').value.trim(), er = p.querySelector('.bd-pop-err');
+            if(!a){ done(null); return; }
+            if(!/^https?:\/\//i.test(a)) a = 'https://' + a;
+            if(!/^https?:\/\/[^\s.]+\.[^\s]+$/i.test(a)){ er.textContent = 'That doesn’t look like a web address.'; er.hidden = false; return; }
+            done(b ? { url: a, text: b } : { url: a });
+          };
+          p.querySelector('[data-bd-save]').onclick = save;
+          p.querySelectorAll('input').forEach(function(i){ i.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); save(); } }); });
+          var c = p.querySelector('[data-bd-pick=""]'); if(c) c.onclick = function(){ done(null); };
+        });
+    } else if(t === 'longtext'){
+      openPop(anchor, '<p class="bd-pop-h"><label for="bd-pop-ta">' + esc(col.title) + '</label></p><textarea id="bd-pop-ta" rows="5" maxlength="4000">' + esc(v || '') + '</textarea><div class="bd-pop-acts"><button type="button" class="btn-secondary" data-bd-cancel>Cancel</button><button type="button" class="btn-primary" data-bd-save>Save</button></div>',
+        function(p){
+          var ta = p.querySelector('#bd-pop-ta');
+          p.querySelector('[data-bd-save]').onclick = function(){ done(ta.value.trim() || null); };
+          p.querySelector('[data-bd-cancel]').onclick = function(){ closePop(true); };
+          ta.addEventListener('keydown', function(e){ if(e.key === 'Enter' && (e.ctrlKey || e.metaKey)){ e.preventDefault(); done(ta.value.trim() || null); } });
+          setTimeout(function(){ ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }, 0);
+        });
+    } else if(t === 'text' || t === 'number'){
+      inlineInput(anchor, id, col);
+    }
+  }
+  // After a pick, focus goes back to the same cell (the row may have been redrawn).
+  function refocus(anchor, id, colId){
+    if(anchor && document.body.contains(anchor)){ try{ anchor.focus({ preventScroll: true }); }catch(e){} return; }
+    var el = document.querySelector('#boards-root tr[data-bd-item="' + id + '"] [data-bd-cell="' + colId + '"] [data-bd-edit], #bd-panel [data-bd-field="' + colId + '"] [data-bd-edit]');
+    if(el) try{ el.focus({ preventScroll: true }); }catch(e){}
+  }
+  // Text and number cells (and the title) are edited in place: Enter or leaving saves, Escape cancels.
+  function inlineInput(anchor, id, col){
+    var it = itemById(id); if(!it) return;
+    var isTitle = !col;
+    var v = isTitle ? it.title : (it.vals || {})[col.id];
+    var inp = document.createElement('input');
+    inp.type = !isTitle && col.type === 'number' ? 'number' : 'text';
+    if(inp.type === 'number'){ inp.step = 'any'; inp.inputMode = 'decimal'; }
+    inp.className = isTitle ? 'bd-title-input' : 'bd-cell-input';
+    inp.maxLength = isTitle ? 200 : 500;
+    inp.value = v == null ? '' : String(v);
+    inp.setAttribute('aria-label', isTitle ? 'Item name' : col.title);
+    editing = { id: id, field: isTitle ? 'title' : col.id };
+    var holder = anchor;
+    holder.hidden = true;
+    holder.parentNode.insertBefore(inp, holder.nextSibling);
+    inp.focus(); inp.select();
+    var finished = false;
+    var finish = function(save){
+      if(finished) return; finished = true;
+      var raw = inp.value;
+      editing = null;
+      if(inp.parentNode) inp.parentNode.removeChild(inp);
+      holder.hidden = false;
+      if(save){
+        if(isTitle){ var t = raw.trim(); if(!t){ setErr('An item needs a name.'); } else if(t !== it.title) setField(id, 'title', t); }
+        else if(col.type === 'number'){ var n = raw.trim() === '' ? null : Number(raw); if(n !== null && !isFinite(n)) setErr('That isn’t a number.'); else setField(id, col.id, n); }
+        else setField(id, col.id, raw.trim() || null);
+      }
+      if(pendingRender) render();
+      refocusField(id, isTitle ? null : col.id);
+    };
+    inp.addEventListener('keydown', function(e){
+      if(e.key === 'Enter'){ e.preventDefault(); finish(true); }
+      else if(e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); finish(false); }
+    });
+    inp.addEventListener('blur', function(){ finish(true); });
+  }
+  function refocusField(id, colId){
+    var row = document.querySelector('#boards-root tr[data-bd-item="' + id + '"]'); if(!row) return;
+    var el = colId ? row.querySelector('[data-bd-cell="' + colId + '"] [data-bd-edit]') : row.querySelector('[data-bd-title-edit]');
+    if(el && document.activeElement === document.body) try{ el.focus({ preventScroll: true }); }catch(e){}
+  }
+
+  // ---------- row menu (Open / Move to… / Move up / Move down / Delete) ----------
+  var menu = null, menuFor = null, menuTrigger = null;
+  function ensureMenu(){
+    if(menu) return menu;
+    menu = document.createElement('div'); menu.id = 'bd-menu'; menu.className = 'bd-pop bd-menu'; menu.setAttribute('role', 'menu'); menu.hidden = true;
+    document.body.appendChild(menu);
+    document.addEventListener('mousedown', function(e){ if(menu && !menu.hidden && !menu.contains(e.target) && !(menuTrigger && menuTrigger.contains(e.target))) closeMenu(); }, true);
+    menu.addEventListener('keydown', function(e){
+      var its = [].slice.call(menu.querySelectorAll('[role=menuitem]')), i = its.indexOf(document.activeElement);
+      if(e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); closeMenu(true); }
+      else if(e.key === 'ArrowDown' || e.key === 'ArrowUp'){ e.preventDefault(); if(its.length) its[(i + (e.key === 'ArrowDown' ? 1 : -1) + its.length) % its.length].focus(); }
+      else if(e.key === 'Home'){ e.preventDefault(); if(its[0]) its[0].focus(); }
+      else if(e.key === 'End'){ e.preventDefault(); if(its.length) its[its.length - 1].focus(); }
+      else if(e.key === 'Tab'){ closeMenu(); }
+    });
+    menu.addEventListener('click', function(e){
+      var b = e.target.closest('[role=menuitem]'); if(!b) return;
+      var it = itemById(menuFor); if(!it){ closeMenu(); return; }
+      var act = b.getAttribute('data-bd-act'), to = b.getAttribute('data-bd-move-to');
+      if(to){ closeMenu(); moveItem(it.id, to, endPos(to)); focusRow(it.id); return; }
+      if(act === 'move'){ menuTargets(it); return; }
+      if(act === 'back'){ menuMain(it); return; }
+      closeMenu();
+      if(act === 'open') openPanel(it.id, menuTriggerRef());
+      else if(act === 'up' || act === 'down'){ var p = stepPos(it, act === 'up' ? -1 : 1); if(p != null) moveItem(it.id, groupOfItem(it).id, p); focusRow(it.id); }
+      else if(act === 'delete') confirmDelete(it);
+    });
+    return menu;
+  }
+  var lastTrigger = null;
+  function menuTriggerRef(){ return lastTrigger; }
+  function focusRow(id){ var b = document.querySelector('#boards-root tr[data-bd-item="' + id + '"] [data-bd-menu], #boards-root [data-bd-card="' + id + '"]'); if(b) try{ b.focus({ preventScroll: true }); }catch(e){} }
+  function menuMain(it){
+    var g0 = groupOfItem(it), mv = canMove(), its = g0.kind === 'none' ? [] : itemsIn(g0), i = its.indexOf(it);
+    var targets = sortedGroups().filter(function(g){ return g.id !== g0.id; }).length;
+    var h = '<button type="button" role="menuitem" data-bd-act="open">' + icon('chat', 18) + '<span>Open</span></button>';
+    if(mv && targets) h += '<button type="button" role="menuitem" data-bd-act="move" aria-haspopup="menu">' + icon('chevron-right', 18) + '<span>Move to…</span></button>';
+    if(mv && i > 0) h += '<button type="button" role="menuitem" data-bd-act="up">' + icon('chevron-right', 18) + '<span>Move up</span></button>';
+    if(mv && i >= 0 && i < its.length - 1) h += '<button type="button" role="menuitem" data-bd-act="down">' + icon('chevron-right', 18) + '<span>Move down</span></button>';
+    if(canDelete(it)) h += '<button type="button" role="menuitem" class="is-danger" data-bd-act="delete">' + icon('trash', 18) + '<span>Delete</span></button>';
+    menu.innerHTML = h;
+    menu.setAttribute('aria-label', 'Actions for ' + it.title);
+    var first = menu.querySelector('[role=menuitem]'); if(first) first.focus();
+  }
+  function menuTargets(it){
+    var cur = groupOfItem(it);
+    menu.innerHTML = '<p class="bd-pop-h" role="presentation">Move to</p>' + sortedGroups().filter(function(g){ return !cur || g.id !== cur.id; }).map(function(g){
+      return '<button type="button" role="menuitem" data-bd-move-to="' + esc(g.id) + '"><span class="bd-dot" style="background:' + color(g.color) + '"></span><span>' + esc(g.name) + '</span></button>';
+    }).join('') + '<button type="button" role="menuitem" data-bd-act="back">' + icon('chevron-left', 18) + '<span>Back</span></button>';
+    menu.setAttribute('aria-label', 'Move ' + it.title + ' to');
+    placeFloat(menu, menuTrigger);
+    var first = menu.querySelector('[role=menuitem]'); if(first) first.focus();
+  }
+  function openMenu(trigger, id){
+    ensureMenu(); closePop();
+    var it = itemById(id); if(!it) return;
+    menuFor = id; menuTrigger = trigger; lastTrigger = trigger;
+    trigger.setAttribute('aria-expanded', 'true');
+    menuMain(it);
+    placeFloat(menu, trigger);
+    var first = menu.querySelector('[role=menuitem]'); if(first) first.focus();
+  }
+  function closeMenu(refocus){
+    if(!menu || menu.hidden) return;
+    menu.hidden = true; menu.innerHTML = '';
+    var t = menuTrigger; menuTrigger = null;
+    if(t) t.setAttribute('aria-expanded', 'false');
+    if(pendingRender) render();
+    if(refocus){ if(t && document.body.contains(t)) t.focus(); else if(menuFor) focusRow(menuFor); }
+  }
+
+  // ---------- delete (asks first) ----------
+  var confirmBusy = false;
+  // In-app confirm: run() returns '' when done or an error message to show. Resolves '' on success, null on cancel.
+  var confirmCancel = null;
+  function askConfirm(title, msg, okText, run, back){
+    return new Promise(function(resolve){
+      var d = $('bd-confirm');
+      if(!d){
+        d = document.createElement('div'); d.id = 'bd-confirm'; d.className = 'sa-dialog bd-dialog'; d.hidden = true;
+        document.body.appendChild(d);
+      }
+      d.onclick = function(e){ if(e.target === d && !confirmBusy && confirmCancel) confirmCancel(); };
+      d.onkeydown = function(e){ if(e.key === 'Escape' && !confirmBusy && confirmCancel){ e.stopPropagation(); confirmCancel(); } };
+      d.innerHTML = '<div class="sa-dialog-card" role="alertdialog" aria-modal="true" aria-labelledby="bd-confirm-h" aria-describedby="bd-confirm-msg">' +
+        '<div class="sa-dialog-head"><h5 id="bd-confirm-h">' + esc(title) + '</h5><button type="button" class="m-icon-btn" aria-label="Close" data-bd-confirm-cancel>' + icon('x', 22) + '</button></div>' +
+        '<div class="sa-dialog-body"><p id="bd-confirm-msg" class="bd-confirm-msg">' + esc(msg) + '</p><p class="bd-err" id="bd-confirm-err" role="alert" hidden></p>' +
+        '<div class="fo-dialog-actions bd-dialog-acts"><button type="button" class="btn-secondary" data-bd-confirm-cancel>Cancel</button><button type="button" class="btn-deny" id="bd-confirm-ok">' + esc(okText) + '</button></div></div></div>';
+      d.hidden = false; document.body.classList.add('sa-dialog-open');
+      var hide = function(){ d.hidden = true; if(!document.querySelector('.sa-dialog:not([hidden])')) document.body.classList.remove('sa-dialog-open'); };
+      confirmCancel = function(){ confirmCancel = null; hide(); if(back && document.body.contains(back)) try{ back.focus(); }catch(e){} resolve(null); };
+      d.querySelectorAll('[data-bd-confirm-cancel]').forEach(function(b){ b.onclick = function(){ if(!confirmBusy && confirmCancel) confirmCancel(); }; });
+      var ok = $('bd-confirm-ok');
+      ok.onclick = async function(){
+        if(confirmBusy) return;
+        confirmBusy = true; ok.disabled = true; ok.classList.add('m-busy');
+        var er = $('bd-confirm-err'); er.hidden = true;
+        var e = await run();
+        confirmBusy = false; ok.disabled = false; ok.classList.remove('m-busy');
+        if(e){ er.textContent = e; er.hidden = false; return; }
+        confirmCancel = null; hide(); resolve('');
+      };
+      setTimeout(function(){ var c = d.querySelector('.btn-secondary[data-bd-confirm-cancel]'); if(c) c.focus(); }, 30);
+    });
+  }
+  function confirmDelete(it){
+    var n = commentsOf(it.id).length, back = lastTrigger;
+    askConfirm('Delete item', 'Delete \u201c' + it.title + '\u201d' + (n ? ' and its ' + n + (n === 1 ? ' comment' : ' comments') : '') + '? This can\u2019t be undone.', 'Delete', async function(){
+      var res = await safe(db().rpc('hub_board_delete_item', { p_item: it.id }));
+      var e = errMsg(res); return e ? 'Couldn\u2019t delete it: ' + e : '';
+    }, back).then(function(r){
+      if(r !== '') return;
+      state.items = state.items.filter(function(x){ return x.id !== it.id; });
+      state.sent = state.sent.filter(function(x){ return x.id !== it.id; });
+      if(panelItem === it.id) closePanel(true);
+      render(); notify();
+      if(window.hhToast) try{ window.hhToast('Item deleted'); }catch(x){}
+    });
+  }
+
+
+  // ---------- drag and drop (owner; the menu is the keyboard / touch alternative) ----------
+  var drag = null;
+  function dropTarget(e){
+    var row = e.target.closest && e.target.closest('#boards-root tr[data-bd-item]');
+    if(row) return { before: row.getAttribute('data-bd-item'), el: row };
+    var end = e.target.closest && e.target.closest('#boards-root [data-bd-drop-end]');
+    if(end) return { end: end.getAttribute('data-bd-drop-end'), el: end };
+    var head = e.target.closest && e.target.closest('#boards-root [data-bd-group] .bd-group-head');
+    if(head){ var g = head.closest('[data-bd-group]').getAttribute('data-bd-group'), first = itemsIn(groupById(g))[0]; return first ? { before: first.id, el: head } : { end: g, el: head }; }
+    return null;
+  }
+  function clearDropMarks(){ document.querySelectorAll('#boards-root .is-drop-before, #boards-root .is-drop-end').forEach(function(x){ x.classList.remove('is-drop-before', 'is-drop-end'); }); }
+  function wireDrag(r){
+    r.addEventListener('dragstart', function(e){
+      var h = e.target.closest && e.target.closest('[data-bd-drag]'); if(!h){ return; }
+      var row = h.closest('tr[data-bd-item]'); if(!row || !canMove()) return;
+      drag = { id: row.getAttribute('data-bd-item') };
+      try{ e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', drag.id); e.dataTransfer.setDragImage(row, 20, 20); }catch(x){}
+      row.classList.add('is-dragging');
+    });
+    r.addEventListener('dragover', function(e){
+      if(!drag) return;
+      var t = dropTarget(e); if(!t) return;
+      e.preventDefault(); try{ e.dataTransfer.dropEffect = 'move'; }catch(x){}
+      clearDropMarks(); t.el.classList.add(t.before ? 'is-drop-before' : 'is-drop-end');
+    });
+    r.addEventListener('drop', function(e){
+      if(!drag) return;
+      var t = dropTarget(e), id = drag.id; e.preventDefault();
+      clearDropMarks(); drag = null;
+      var row = document.querySelector('#boards-root tr.is-dragging'); if(row) row.classList.remove('is-dragging');
+      if(!t) { if(pendingRender) render(); return; }
+      if(t.before){
+        if(t.before === id) { if(pendingRender) render(); return; }
+        var target = itemById(t.before); if(!target) return;
+        var it = itemById(id), g = groupOfItem(target);
+        if(g.kind === 'none'){ if(pendingRender) render(); return; }
+        // Dropping on the row just below where it already is changes nothing.
+        var its = itemsIn(g), i = its.indexOf(target);
+        if(it && its[i - 1] === it){ if(pendingRender) render(); return; }
+        moveItem(id, g.id, beforePos(target));
+      } else if(groupById(t.end)) moveItem(id, t.end, endPos(t.end));
+    });
+    r.addEventListener('dragend', function(){
+      clearDropMarks();
+      var row = document.querySelector('#boards-root tr.is-dragging'); if(row) row.classList.remove('is-dragging');
+      if(drag){ drag = null; if(pendingRender) render(); }
+    });
+  }
+
+  // ---------- item panel ----------
+  var panelItem = null, panelReturn = null, staged = [], mentionPick = {}, posting = false;
+  function ensurePanel(){
+    var p = $('bd-panel'); if(p) return p;
+    var back = document.createElement('div'); back.id = 'bd-panel-back'; back.className = 'bd-panel-back'; back.hidden = true;
+    back.onclick = function(){ closePanel(); };
+    p = document.createElement('aside'); p.id = 'bd-panel'; p.className = 'bd-panel'; p.hidden = true;
+    p.setAttribute('role', 'dialog'); p.setAttribute('aria-modal', 'true'); p.setAttribute('aria-labelledby', 'bd-panel-h');
+    p.innerHTML = '<div class="bd-panel-head"><div class="bd-panel-crumb" id="bd-panel-crumb"></div><button type="button" class="m-icon-btn bd-panel-x" data-bd-panel-close aria-label="Close">' + icon('x', 22) + '</button><div class="bd-panel-titlebox" id="bd-panel-titlebox"></div></div>' +
+      '<div class="bd-panel-scroll"><p class="bd-err" id="bd-panel-err" role="alert" hidden></p><div class="bd-panel-meta" id="bd-panel-meta"></div><div class="bd-fields" id="bd-fields"></div><div class="bd-panel-acts" id="bd-panel-acts"></div>' +
+      '<h3 class="bd-updates-h">Updates</h3><div class="bd-comments" id="bd-comments" aria-live="polite"></div></div>' +
+      '<div class="bd-composer"><div class="bd-cmt-tray" id="bd-cmt-tray" hidden></div>' +
+        '<div class="bd-composer-box"><label class="m-sr" for="bd-cmt-input">Write an update</label><textarea id="bd-cmt-input" rows="2" maxlength="' + MAX_BODY + '" placeholder="Write an update… Use @ to mention someone" aria-autocomplete="list" aria-controls="bd-mention-list"></textarea>' +
+        '<ul class="bd-mention-list" id="bd-mention-list" role="listbox" aria-label="People" hidden></ul></div>' +
+        '<div class="bd-composer-row"><button type="button" class="m-icon-btn" id="bd-cmt-photo-btn" aria-label="Add photos" title="Add photos">' + icon('camera', 22) + '</button><input type="file" id="bd-cmt-photo" accept="image/*" multiple hidden>' +
+        '<span class="bd-composer-hint">Ctrl+Enter to post</span><button type="button" class="btn-primary" id="bd-cmt-post" disabled>' + icon('send', 18) + '<span>Post</span></button></div></div>';
+    document.body.appendChild(back); document.body.appendChild(p);
+    p.addEventListener('click', panelClick);
+    p.addEventListener('keydown', function(e){ if(e.key === 'Tab') trapFocus(e, p); });
+    // Escape closes the panel (an open picker, menu, mention list or dialog takes it first), wherever focus is.
+    document.addEventListener('keydown', function(e){
+      if(e.key !== 'Escape' || e.defaultPrevented || p.hidden) return;
+      if((pop && !pop.hidden) || (menu && !menu.hidden) || document.querySelector('.sa-dialog:not([hidden])')) return;
+      var ml = $('bd-mention-list'); if(ml && !ml.hidden){ e.preventDefault(); hideMentions(); return; }
+      e.preventDefault(); closePanel();
+    });
+    p.addEventListener('change', panelChange);
+    var ta = $('bd-cmt-input');
+    ta.addEventListener('input', function(){ autoGrow(ta); composerState(); mentionSearch(); });
+    ta.addEventListener('keydown', composerKeys);
+    ta.addEventListener('blur', function(){ setTimeout(hideMentions, 150); });
+    $('bd-cmt-photo-btn').onclick = function(){ $('bd-cmt-photo').click(); };
+    $('bd-cmt-photo').onchange = function(){ var f = [].slice.call(this.files || []); this.value = ''; stage(f); };
+    $('bd-cmt-post').onclick = postComment;
+    ta.addEventListener('paste', function(e){ var f = [].slice.call((e.clipboardData && e.clipboardData.files) || []); if(f.length){ e.preventDefault(); stage(f); } });
+    return p;
+  }
+  function trapFocus(e, p){
+    var f = [].filter.call(p.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]):not([hidden]), textarea, select, [tabindex]:not([tabindex="-1"])'), function(x){ return x.offsetParent !== null; });
+    if(!f.length) return;
+    if(e.shiftKey && document.activeElement === f[0]){ e.preventDefault(); f[f.length - 1].focus(); }
+    else if(!e.shiftKey && document.activeElement === f[f.length - 1]){ e.preventDefault(); f[0].focus(); }
+  }
+  function autoGrow(ta){ ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 180) + 'px'; }
+  function openPanel(id, from){
+    var it = itemById(id); if(!it) return;
+    closePop(); closeMenu();
+    var p = ensurePanel(), fresh = panelItem !== id;
+    if(fresh){ staged.forEach(function(s){ try{ URL.revokeObjectURL(s.url); }catch(e){} }); staged = []; mentionPick = {}; $('bd-cmt-input').value = ''; autoGrow($('bd-cmt-input')); paintTray(); }
+    panelItem = id;
+    panelReturn = from || document.activeElement;
+    paintPanel();
+    p.hidden = false; $('bd-panel-back').hidden = false;
+    document.body.classList.add('bd-panel-open');
+    var ht = $('bd-panel-h'); if(ht && ht.tagName === 'TEXTAREA') autoGrow(ht);
+    panelErr('');
+    composerState();
+    setTimeout(function(){
+      var t = p.querySelector('[data-bd-panel-close]'); if(t) t.focus();
+      var sc = p.querySelector('.bd-panel-scroll'); if(sc && fresh) sc.scrollTop = 0;
+    }, 20);
+  }
+  function closePanel(silent){
+    var p = $('bd-panel'); if(!p || p.hidden){ panelItem = null; return; }
+    closePop(); hideMentions();
+    p.hidden = true; $('bd-panel-back').hidden = true;
+    document.body.classList.remove('bd-panel-open');
+    var id = panelItem; panelItem = null;
+    if(silent) return;
+    var back = panelReturn; panelReturn = null;
+    if(back && document.body.contains(back)) try{ back.focus({ preventScroll: true }); }catch(e){}
+    else if(id) focusRow(id);
+  }
+  function paintPanel(){
+    var p = $('bd-panel'); if(!p || !panelItem) return;
+    var it = itemById(panelItem);
+    if(!it){ closePanel(true); setErr('That item was deleted.'); return; }
+    var ed = canEdit(it), g = groupOfItem(it), b = state.current || {};
+    $('bd-panel-crumb').innerHTML = '<span class="bd-dot" style="background:' + color(g && g.color) + '"></span><span>' + esc(b.name || '') + '</span><span aria-hidden="true">·</span><span>' + esc(g ? g.name : '') + '</span>';
+    var tb = $('bd-panel-titlebox');
+    var focusedTitle = document.activeElement && document.activeElement.id === 'bd-panel-h';
+    if(!focusedTitle){
+      tb.innerHTML = ed
+        ? '<label class="m-sr" for="bd-panel-h">Item name</label><textarea id="bd-panel-h" class="bd-panel-title" rows="1" maxlength="200">' + esc(it.title) + '</textarea>'
+        : '<h2 id="bd-panel-h" class="bd-panel-title">' + esc(it.title) + '</h2>';
+      var ht = $('bd-panel-h'); if(ed){ ht.value = it.title; autoGrow(ht); ht.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); ht.blur(); } else if(e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); ht.value = it.title; ht.blur(); } }); ht.addEventListener('input', function(){ autoGrow(ht); }); ht.addEventListener('blur', function(){ var t = ht.value.replace(/\s+/g, ' ').trim(); if(!t){ ht.value = it.title; panelErr('An item needs a name.'); return; } var cur = itemById(it.id); if(cur && t !== cur.title) setField(it.id, 'title', t); }); }
+    }
+    var meta = [];
+    if(sentBySomeoneElse(it)) meta.push('<span class="bd-sentby">' + icon('send', 16) + '<span>Sent by ' + esc(it.created_by_name || 'someone') + '</span></span>');
+    else if(it.created_by_name) meta.push('<span>Added by ' + esc(it.created_by_name) + '</span>');
+    if(it.created_at) meta.push('<span>Created ' + esc(fmtWhen(it.created_at)) + '</span>');
+    if(it.updated_at && it.updated_at !== it.created_at) meta.push('<span>Updated ' + esc(fmtWhen(it.updated_at)) + '</span>');
+    if(!ed) meta.push('<span class="bd-ro-note">' + icon('lock', 14) + 'Read only</span>');
+    $('bd-panel-meta').innerHTML = meta.join('');
+    var fields = $('bd-fields');
+    if(!(document.activeElement && fields.contains(document.activeElement) && /INPUT|TEXTAREA/.test(document.activeElement.tagName))){
+      fields.innerHTML = visibleCols().map(function(c){ return fieldHtml(it, c, ed); }).join('');
+    }
+    var acts = '';
+    if(canMove() && (state.groups.length > 1 || g.kind === 'none')){
+      acts += '<label class="bd-move-sel"><span>Section</span><select data-bd-panel-move>' + (g.kind === 'none' ? '<option value="" selected disabled>No section</option>' : '') + sortedGroups().map(function(x){ return '<option value="' + esc(x.id) + '"' + (g && g.id === x.id ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '</select></label>';
+    }
+    if(canDelete(it)) acts += '<button type="button" class="btn-secondary bd-del-btn" data-bd-panel-delete>' + icon('trash', 18) + '<span>Delete</span></button>';
+    $('bd-panel-acts').innerHTML = acts;
+    $('bd-panel-acts').hidden = !acts;
+    paintComments();
+  }
+  function fieldHtml(it, c, ed){
+    var v = (it.vals || {})[c.id], t = c.type, ctl;
+    var lab = '<span class="bd-field-label" id="bd-fl-' + esc(c.id) + '">' + esc(c.title) + '</span>';
+    if(!ed){
+      ctl = t === 'checkbox' ? (v === true ? fmtValue(c, true) : '<span class="bd-muted">No</span>') : (t === 'longtext' && v ? '<div class="bd-longtext">' + esc(v) + '</div>' : (fmtValue(c, v, it) || '<span class="bd-muted">—</span>'));
+      return '<div class="bd-field" data-bd-field="' + esc(c.id) + '">' + lab + '<div class="bd-field-val is-ro">' + ctl + '</div></div>';
+    }
+    if(t === 'checkbox') ctl = '<input type="checkbox" class="bd-check" data-bd-fcheck aria-labelledby="bd-fl-' + esc(c.id) + '"' + (v === true ? ' checked' : '') + '>';
+    else if(t === 'text') ctl = '<input type="text" class="bd-finput" data-bd-ftext maxlength="500" aria-labelledby="bd-fl-' + esc(c.id) + '" value="' + esc(v || '') + '">';
+    else if(t === 'number') ctl = '<input type="number" step="any" inputmode="decimal" class="bd-finput" data-bd-fnum aria-labelledby="bd-fl-' + esc(c.id) + '" value="' + esc(v == null ? '' : v) + '">';
+    else if(t === 'longtext') ctl = '<textarea class="bd-finput" data-bd-flong rows="3" maxlength="4000" aria-labelledby="bd-fl-' + esc(c.id) + '">' + esc(v || '') + '</textarea>';
+    else ctl = '<button type="button" class="bd-cell bd-fbtn" data-bd-edit aria-labelledby="bd-fl-' + esc(c.id) + '">' + (fmtValue(c, v, it) || '<span class="bd-muted">Set ' + esc(c.title.toLowerCase()) + '</span>') + '</button>';
+    return '<div class="bd-field" data-bd-field="' + esc(c.id) + '">' + lab + '<div class="bd-field-val">' + ctl + '</div></div>';
+  }
+  function panelClick(e){
+    var t = e.target.closest('button'); if(!t) return;
+    var it = itemById(panelItem); if(!it) return;
+    if(t.hasAttribute('data-bd-panel-close')) closePanel();
+    else if(t.hasAttribute('data-bd-edit')){ var f = t.closest('[data-bd-field]'); if(f) editField(it.id, f.getAttribute('data-bd-field'), t); }
+    else if(t.hasAttribute('data-bd-panel-delete')){ lastTrigger = t; confirmDelete(it); }
+    else if(t.hasAttribute('data-bd-cmt-del')) deleteComment(t.getAttribute('data-bd-cmt-del'));
+    else if(t.hasAttribute('data-bd-cmt-edit')) editComment(t.getAttribute('data-bd-cmt-edit'));
+    else if(t.hasAttribute('data-bd-tray-x')){ var id = t.getAttribute('data-bd-tray-x'); staged = staged.filter(function(s){ if(s.id === id){ URL.revokeObjectURL(s.url); return false; } return true; }); paintTray(); composerState(); }
+  }
+  function panelChange(e){
+    var t = e.target, f = t.closest('[data-bd-field]'), it = itemById(panelItem); if(!it) return;
+    if(t.hasAttribute('data-bd-panel-move')){ if(t.value && t.value !== (groupOfItem(it) || {}).id) moveItem(it.id, t.value, endPos(t.value)); return; }
+    if(!f) return;
+    var col = f.getAttribute('data-bd-field');
+    if(t.hasAttribute('data-bd-fcheck')) setField(it.id, col, t.checked);
+    else if(t.hasAttribute('data-bd-ftext') || t.hasAttribute('data-bd-flong')) setField(it.id, col, t.value.trim() || null);
+    else if(t.hasAttribute('data-bd-fnum')){ var n = t.value.trim() === '' ? null : Number(t.value); if(n !== null && !isFinite(n)) panelErr('That isn’t a number.'); else setField(it.id, col, n); }
+  }
+
+  // ---------- comments ----------
+  var signedCache = {};
+  function mentionHtml(c){
+    var body = esc(c.body || '');
+    (c.mentions || []).forEach(function(uid){
+      var s = staffBy(uid); if(!s || !s.display_name) return;
+      var n = esc('@' + s.display_name);
+      body = body.split(n).join('<span class="bd-mention">' + n + '</span>');
+    });
+    return body.replace(/\n/g, '<br>');
+  }
+  function paintComments(){
+    var box = $('bd-comments'); if(!box || !panelItem) return;
+    if(box.querySelector('.bd-cmt-edit')) return;   // don't wipe an edit in progress
+    var list = commentsOf(panelItem);
+    box.innerHTML = list.length ? list.map(function(c){
+      var mine = c.author === me();
+      var att = Array.isArray(c.attachments) ? c.attachments : [];
+      return '<article class="bd-comment' + (mine ? ' is-mine' : '') + '" data-bd-comment="' + esc(c.id) + '">' +
+        '<span class="bd-av bd-av-lg" aria-hidden="true">' + esc(initials(c.author_name)) + '</span><div class="bd-comment-main">' +
+        '<div class="bd-comment-head"><strong>' + esc(c.author_name || 'Someone') + '</strong><time datetime="' + esc(c.created_at || '') + '">' + esc(fmtWhen(c.created_at)) + '</time>' + (c.edited_at ? '<span class="bd-muted">(edited)</span>' : '') +
+        (mine ? '<span class="bd-comment-acts"><button type="button" class="bd-textbtn" data-bd-cmt-edit="' + esc(c.id) + '">Edit</button><button type="button" class="bd-textbtn" data-bd-cmt-del="' + esc(c.id) + '">Delete</button></span>' : '') + '</div>' +
+        (c.body ? '<div class="bd-comment-body">' + mentionHtml(c) + '</div>' : '') +
+        (att.length ? '<div class="bd-comment-photos">' + att.map(function(a){ return '<a class="bd-photo" data-bd-path="' + esc(a.path) + '" target="_blank" rel="noopener"><img alt="Photo' + (a.name ? ': ' + esc(a.name) : '') + '" data-bd-path="' + esc(a.path) + '"' + (a.w ? ' width="' + (+a.w) + '" height="' + (+a.h) + '"' : '') + '></a>'; }).join('') + '</div>' : '') +
+        '</div></article>';
+    }).join('') : '<p class="bd-muted bd-no-comments">No updates yet. Ask a question, share progress or add a photo.</p>';
+    fillPhotos(box);
+  }
+  async function fillPhotos(box){
+    var imgs = [].slice.call(box.querySelectorAll('img[data-bd-path]')), now = Date.now();
+    var need = imgs.map(function(i){ return i.getAttribute('data-bd-path'); }).filter(function(p, i, a){ var c = signedCache[p]; return a.indexOf(p) === i && (!c || c.until < now + 6e5); });
+    if(need.length){
+      var res = await safe(db().storage.from(BUCKET).createSignedUrls(need, 3600));
+      rows(res).forEach(function(d){ if(d && d.signedUrl && d.path) signedCache[d.path] = { url: d.signedUrl, until: Date.now() + 36e5 }; });
+    }
+    imgs.forEach(function(i){ var c = signedCache[i.getAttribute('data-bd-path')]; if(c){ i.src = c.url; var a = i.closest('a'); if(a) a.href = c.url; } });
+  }
+  function composerState(){
+    var b = $('bd-cmt-post'), ta = $('bd-cmt-input'); if(!b || !ta) return;
+    b.disabled = posting || (!ta.value.trim() && !staged.length);
+  }
+  function stage(files){
+    files.forEach(function(f){
+      if(!/^image\//.test(f.type || '') && !/\.(heic|heif)$/i.test(f.name || '')){ panelErr(f.name + ' isn’t a photo.'); return; }
+      if(staged.length >= MAX_PHOTOS){ panelErr('Up to ' + MAX_PHOTOS + ' photos at a time.'); return; }
+      staged.push({ id: 'p' + Math.random().toString(16).slice(2), file: f, url: URL.createObjectURL(f) });
+    });
+    paintTray(); composerState();
+  }
+  function paintTray(){
+    var t = $('bd-cmt-tray'); if(!t) return;
+    t.hidden = !staged.length;
+    t.innerHTML = staged.map(function(s){ return '<div class="bd-tray-chip"><img src="' + esc(s.url) + '" alt=""><button type="button" data-bd-tray-x="' + s.id + '" aria-label="Remove ' + esc(s.file.name || 'photo') + '">' + icon('x', 18) + '</button></div>'; }).join('');
+  }
+  // Photos are shrunk to at most 1600px and saved as JPEG (a browser that can't read the file, e.g. HEIC on some
+  // desktops, sends it as it is).
+  function shrink(file){
+    return new Promise(function(resolve){
+      var img = new Image(), u = URL.createObjectURL(file);
+      img.onload = function(){
+        try{
+          var w = img.naturalWidth, h = img.naturalHeight, k = Math.min(1, MAX_SIDE / Math.max(w, h));
+          var c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
+          var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+          c.toBlob(function(b){ URL.revokeObjectURL(u); resolve(b ? { blob: b, type: 'image/jpeg', w: c.width, h: c.height } : { blob: file, type: file.type }); }, 'image/jpeg', 0.82);
+        }catch(e){ URL.revokeObjectURL(u); resolve({ blob: file, type: file.type }); }
+      };
+      img.onerror = function(){ URL.revokeObjectURL(u); resolve({ blob: file, type: (!file.type || file.type === 'image/heif') ? 'image/heic' : file.type }); };   // the bucket takes image/heic
+      img.src = u;
+    });
+  }
+  async function uploadPhotos(itemId){
+    var out = [], base = Date.now();
+    for(var i = 0; i < staged.length; i++){
+      var s = staged[i], r = await shrink(s.file);
+      var ext = r.type === 'image/jpeg' ? 'jpg' : ((String(s.file.name || '').split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 5) || 'jpg');
+      var path = itemId + '/' + (base + i) + '.' + ext;
+      var res = await safe(db().storage.from(BUCKET).upload(path, r.blob, { contentType: r.type, upsert: false, cacheControl: '3600' }));
+      if(res.error){ if(out.length) safe(db().storage.from(BUCKET).remove(out.map(function(a){ return a.path; }))); throw new Error(errMsg(res)); }
+      var a = { path: path, type: r.type, name: String(s.file.name || '').slice(0, 120), size: r.blob.size };
+      if(r.w){ a.w = r.w; a.h = r.h; }
+      out.push(a);
+      signedCache[path] = { url: s.url, until: Date.now() + 36e5, local: true };
+    }
+    return out;
+  }
+  async function postComment(){
+    var ta = $('bd-cmt-input'), it = itemById(panelItem);
+    if(!ta || !it || posting) return;
+    var body = ta.value.trim();
+    if(!body && !staged.length) return;
+    if(body.length > MAX_BODY){ panelErr('Updates can be up to ' + MAX_BODY + ' characters.'); return; }
+    posting = true; composerState(); panelErr('');
+    var btn = $('bd-cmt-post'); btn.classList.add('m-busy');
+    var att = [];
+    try{ att = await uploadPhotos(it.id); }
+    catch(e){ posting = false; btn.classList.remove('m-busy'); composerState(); panelErr('Couldn’t upload the photo: ' + e.message); return; }
+    var mentions = Object.keys(mentionPick).filter(function(uid){ return body.indexOf('@' + mentionPick[uid]) >= 0; });
+    var row = { item_id: it.id, author: me(), author_name: myName(), body: body, attachments: att, mentions: mentions };
+    var res = await safe(db().from('hub_board_comments').insert(row).select());
+    posting = false; btn.classList.remove('m-busy');
+    var e = errMsg(res);
+    if(e){
+      if(att.length) safe(db().storage.from(BUCKET).remove(att.map(function(a){ return a.path; })));
+      composerState(); panelErr('Couldn’t post it: ' + e); return;
+    }
+    var saved = rows(res)[0] || Object.assign({ id: 'tmp-' + Date.now(), created_at: new Date().toISOString() }, row);
+    if(!state.comments.some(function(c){ return c.id === saved.id; })) state.comments.push(saved);
+    ta.value = ''; autoGrow(ta); staged = []; mentionPick = {}; paintTray(); composerState();
+    paintComments(); repaintCount(it.id);
+    var sc = document.querySelector('#bd-panel .bd-panel-scroll'); if(sc) sc.scrollTop = sc.scrollHeight;
+    notify();
+  }
+  function repaintCount(id){ var row = document.querySelector('#boards-root tr[data-bd-item="' + id + '"]'); if(row && !busy()) repaintItem(id); }
+  function editComment(cid){
+    var c = state.comments.filter(function(x){ return x.id === cid; })[0]; if(!c) return;
+    var art = document.querySelector('#bd-comments [data-bd-comment="' + cid + '"] .bd-comment-main'); if(!art) return;
+    var body = art.querySelector('.bd-comment-body');
+    var box = document.createElement('div'); box.className = 'bd-cmt-edit';
+    box.innerHTML = '<label class="m-sr" for="bd-cmt-edit-ta">Edit update</label><textarea id="bd-cmt-edit-ta" rows="3" maxlength="' + MAX_BODY + '"></textarea><div class="bd-pop-acts"><button type="button" class="btn-secondary" data-x>Cancel</button><button type="button" class="btn-primary" data-s>Save</button></div>';
+    if(body) body.replaceWith(box); else art.appendChild(box);
+    var ta = box.querySelector('textarea'); ta.value = c.body || ''; ta.focus(); autoGrow(ta);
+    var done = function(){ box.remove(); paintComments(); };
+    box.querySelector('[data-x]').onclick = done;
+    ta.addEventListener('keydown', function(e){ if(e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); done(); } });
+    box.querySelector('[data-s]').onclick = async function(){
+      var v = ta.value.trim(); if(!v && !(c.attachments || []).length){ panelErr('Write something, or delete the update.'); return; }
+      // Only body / attachments / mentions may be updated; the database stamps edited_at, read back with select().
+      var mentions = managers().filter(function(m){ return m.user_id !== me() && v.indexOf('@' + m.display_name) >= 0; }).map(function(m){ return m.user_id; });
+      var res = await safe(db().from('hub_board_comments').update({ body: v, mentions: mentions }).eq('id', cid).select());
+      var e = errMsg(res); if(e){ panelErr('Couldn\u2019t save it: ' + e); return; }
+      var row = rows(res)[0];
+      c.body = v; c.mentions = mentions; c.edited_at = (row && row.edited_at) || new Date().toISOString(); panelErr(''); done();
+    };
+  }
+  async function deleteComment(cid){
+    var c = state.comments.filter(function(x){ return x.id === cid; })[0]; if(!c) return;
+    var e = await askConfirm('Delete update', 'Delete this update' + ((c.attachments || []).length ? ' and its photos' : '') + '? This can\u2019t be undone.', 'Delete', async function(){
+      var res = await safe(db().from('hub_board_comments').delete().eq('id', cid));
+      var er = errMsg(res); return er ? 'Couldn\u2019t delete it: ' + er : '';
+    }, document.activeElement);
+    if(e !== '') return;
+    var paths = (c.attachments || []).map(function(a){ return a.path; }).filter(Boolean);
+    if(paths.length) safe(db().storage.from(BUCKET).remove(paths));
+    state.comments = state.comments.filter(function(x){ return x.id !== cid; });
+    paintComments(); repaintCount(c.item_id); notify();
+  }
+
+  // ---------- @mentions ----------
+  var mentionState = null;   // { start, query, list, active }
+  function mentionSearch(){
+    var ta = $('bd-cmt-input'), pos = ta.selectionStart, before = ta.value.slice(0, pos);
+    var m = /(^|\s)@([^\s@]{0,30})$/.exec(before);
+    if(!m){ hideMentions(); return; }
+    var q = m[2].toLowerCase();
+    var list = managers().filter(function(s){
+      if(s.user_id === me()) return false;
+      var n = String(s.display_name || '').toLowerCase();
+      return !q || n.split(/\s+/).some(function(w){ return w.indexOf(q) === 0; }) || n.indexOf(q) === 0;
+    }).slice(0, 6);
+    if(!list.length){ hideMentions(); return; }
+    mentionState = { start: pos - m[2].length - 1, end: pos, list: list, active: 0 };
+    paintMentions();
+  }
+  function paintMentions(){
+    var ul = $('bd-mention-list'); if(!ul || !mentionState) return;
+    ul.innerHTML = mentionState.list.map(function(s, i){
+      return '<li role="option" id="bd-mention-' + i + '" aria-selected="' + (i === mentionState.active) + '" class="' + (i === mentionState.active ? 'on' : '') + '" data-bd-mention="' + esc(s.user_id) + '"><span class="bd-av" aria-hidden="true">' + esc(initials(s.display_name)) + '</span><span>' + esc(s.display_name) + '</span></li>';
+    }).join('');
+    ul.hidden = false;
+    $('bd-cmt-input').setAttribute('aria-activedescendant', 'bd-mention-' + mentionState.active);
+    $('bd-cmt-input').setAttribute('aria-expanded', 'true');
+    ul.querySelectorAll('[data-bd-mention]').forEach(function(li, i){ li.onmousedown = function(e){ e.preventDefault(); mentionState.active = i; pickMention(); }; });
+  }
+  function hideMentions(){
+    mentionState = null; var ul = $('bd-mention-list'); if(ul){ ul.hidden = true; ul.innerHTML = ''; }
+    var ta = $('bd-cmt-input'); if(ta){ ta.removeAttribute('aria-activedescendant'); ta.setAttribute('aria-expanded', 'false'); }
+  }
+  function pickMention(){
+    if(!mentionState) return;
+    var s = mentionState.list[mentionState.active], ta = $('bd-cmt-input'); if(!s) return;
+    var ins = '@' + s.display_name + ' ';
+    ta.value = ta.value.slice(0, mentionState.start) + ins + ta.value.slice(mentionState.end);
+    var caret = mentionState.start + ins.length;
+    ta.setSelectionRange(caret, caret);
+    mentionPick[s.user_id] = s.display_name;
+    hideMentions(); composerState(); autoGrow(ta); ta.focus();
+  }
+  function composerKeys(e){
+    if(mentionState){
+      if(e.key === 'ArrowDown' || e.key === 'ArrowUp'){ e.preventDefault(); var n = mentionState.list.length; mentionState.active = (mentionState.active + (e.key === 'ArrowDown' ? 1 : -1) + n) % n; paintMentions(); return; }
+      if(e.key === 'Enter' || e.key === 'Tab'){ e.preventDefault(); pickMention(); return; }
+      if(e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); hideMentions(); return; }
+    }
+    if(e.key === 'Enter' && (e.ctrlKey || e.metaKey)){ e.preventDefault(); postComment(); }
+  }
+
+  // ---------- send to others: "+ Add to… ▾" and the form ----------
+  // Lands in the other manager's From others (hub_board_add_item with no section), with values only for their
+  // built-in columns (status / priority / due / notes), whose ids are read from their board first.
+  function otherManagers(){
+    return managers().filter(function(s){ return s.user_id !== me(); }).sort(function(a, b){ return String(a.display_name || '').localeCompare(String(b.display_name || '')); });
+  }
+  function boardOf(uid){ return state.boards.filter(function(b){ return b.owner === uid; })[0] || null; }
+  var addtoMenu = null, addtoTrigger = null;
+  function openAddto(trigger){
+    closePop(); closeMenu();
+    if(!addtoMenu){
+      addtoMenu = document.createElement('div'); addtoMenu.id = 'bd-addto-menu'; addtoMenu.className = 'bd-pop bd-menu'; addtoMenu.setAttribute('role', 'menu'); addtoMenu.setAttribute('aria-label', 'Add to whose board'); addtoMenu.hidden = true;
+      document.body.appendChild(addtoMenu);
+      document.addEventListener('mousedown', function(e){ if(!addtoMenu.hidden && !addtoMenu.contains(e.target) && !(addtoTrigger && addtoTrigger.contains(e.target))) closeAddto(); }, true);
+      addtoMenu.addEventListener('keydown', function(e){
+        var its = [].slice.call(addtoMenu.querySelectorAll('[role=menuitem]:not([aria-disabled="true"])')), i = its.indexOf(document.activeElement);
+        if(e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); closeAddto(true); }
+        else if(e.key === 'ArrowDown' || e.key === 'ArrowUp'){ e.preventDefault(); if(its.length) its[(i + (e.key === 'ArrowDown' ? 1 : -1) + its.length) % its.length].focus(); }
+        else if(e.key === 'Tab') closeAddto();
+      });
+      addtoMenu.addEventListener('click', function(e){
+        var b = e.target.closest('[data-bd-addto-user]'); if(!b || b.getAttribute('aria-disabled') === 'true') return;
+        closeAddto(); sendTo(b.getAttribute('data-bd-addto-user'));
+      });
+    }
+    addtoTrigger = trigger; trigger.setAttribute('aria-expanded', 'true');
+    addtoMenu.innerHTML = '<p class="bd-pop-h" role="presentation">Add to…</p>' + otherManagers().map(function(s){
+      var b = boardOf(s.user_id);
+      return '<button type="button" role="menuitem" data-bd-addto-user="' + esc(s.user_id) + '"' + (b ? '' : ' aria-disabled="true"') + '><span class="bd-av" aria-hidden="true">' + esc(initials(s.display_name)) + '</span><span class="bd-addto-name">' + esc(s.display_name) + (b ? '' : '<small>' + ((state.archivedOwners || []).indexOf(s.user_id) >= 0 ? 'Board archived' : 'Hasn\u2019t opened Boards yet') + '</small>') + '</span></button>';
+    }).join('');
+    placeFloat(addtoMenu, trigger);
+    var first = addtoMenu.querySelector('[role=menuitem]:not([aria-disabled="true"])'); if(first) first.focus();
+  }
+  function closeAddto(refocus){
+    if(!addtoMenu || addtoMenu.hidden) return;
+    addtoMenu.hidden = true; addtoMenu.innerHTML = '';
+    var t = addtoTrigger; addtoTrigger = null;
+    if(t){ t.setAttribute('aria-expanded', 'false'); if(refocus && document.body.contains(t)) t.focus(); }
+  }
+  var sending = false, sendCtx = null;
+  async function sendTo(uid){
+    if(!allowed()) return;
+    await ensureLoaded();
+    var person = staffBy(uid), b = boardOf(uid);
+    if(!b || uid === me()){ setErr(!person ? 'Pick a manager to add to.' : (state.archivedOwners || []).indexOf(uid) >= 0 ? person.display_name + '\u2019s board is archived, so there\u2019s nowhere to add it.' : person.display_name + ' hasn\u2019t opened Boards yet, so there\u2019s no board to add to.'); render(); return; }
+    var d = $('bd-send');
+    if(!d){
+      d = document.createElement('div'); d.id = 'bd-send'; d.className = 'sa-dialog bd-dialog bd-send'; d.hidden = true;
+      document.body.appendChild(d);
+      d.addEventListener('click', function(e){ if(e.target === d && !sending) closeSend(); });
+      d.addEventListener('keydown', function(e){
+        if(e.key === 'Escape' && !sending){ e.stopPropagation(); closeSend(); }
+        else if(e.key === 'Enter' && e.target.id === 'bd-send-title'){ e.preventDefault(); submitSend(); }
+        else if(e.key === 'Enter' && (e.ctrlKey || e.metaKey)){ e.preventDefault(); submitSend(); }
+      });
+    }
+    sendCtx = { board: b, cols: null, back: document.activeElement };
+    var first = firstName(person && person.display_name) || firstName(b.owner_name);
+    d.innerHTML = '<div class="sa-dialog-card" role="dialog" aria-modal="true" aria-labelledby="bd-send-h">' +
+      '<div class="sa-dialog-head"><h5 id="bd-send-h">Add to ' + esc(b.name || (first + '’s board')) + '</h5><button type="button" class="m-icon-btn" aria-label="Close" data-bd-send-x>' + icon('x', 22) + '</button></div>' +
+      '<div class="sa-dialog-body"><p class="bd-send-lead">It goes into ' + esc(first || 'their') + '’s From others and they get a notification. You can follow it under Sent to others.</p>' +
+      '<div class="bd-send-grid">' +
+        '<label class="bd-send-f bd-send-wide"><span>Title</span><input type="text" id="bd-send-title" maxlength="200" autocomplete="off" placeholder="What needs doing?"></label>' +
+        '<label class="bd-send-f"><span>Priority</span><select id="bd-send-pri" disabled><option value="">Loading…</option></select></label>' +
+        '<label class="bd-send-f"><span>Due date</span><input type="date" id="bd-send-due"></label>' +
+        '<label class="bd-send-f bd-send-wide"><span id="bd-send-notes-l">Notes</span><textarea id="bd-send-notes" rows="3" maxlength="4000" placeholder="Optional: context or next step"></textarea></label>' +
+      '</div><p class="bd-err" id="bd-send-err" role="alert" hidden></p>' +
+      '<div class="fo-dialog-actions bd-dialog-acts"><button type="button" class="btn-secondary" data-bd-send-x>Cancel</button><button type="button" class="btn-primary" id="bd-send-ok">Add item</button></div></div></div>';
+    d.hidden = false; document.body.classList.add('sa-dialog-open');
+    d.querySelectorAll('[data-bd-send-x]').forEach(function(x){ x.onclick = function(){ if(!sending) closeSend(); }; });
+    $('bd-send-ok').onclick = submitSend;
+    setTimeout(function(){ var t = $('bd-send-title'); if(t) t.focus(); }, 30);
+    var ctx = sendCtx;
+    var res = await safe(db().from('hub_board_columns').select('*').eq('board_id', b.id));
+    if(sendCtx !== ctx) return;
+    if(res.error){ sendErr('Couldn’t read ' + (first || 'their') + '’s board: ' + errMsg(res)); return; }
+    ctx.cols = rows(res);
+    var pr = builtin(ctx.cols, 'priority'), no = builtin(ctx.cols, 'notes'), sel = $('bd-send-pri');
+    sel.innerHTML = '<option value="">None</option>' + labelsOf(pr).map(function(l){ return '<option value="' + esc(l.id) + '">' + esc(l.name || '') + '</option>'; }).join('');
+    sel.disabled = !pr;
+    if(no && no.title) $('bd-send-notes-l').textContent = no.title;
+    var du = builtin(ctx.cols, 'due'); if(!du) $('bd-send-due').disabled = true;
+  }
+  function sendErr(m){ var e = $('bd-send-err'); if(e){ e.textContent = m || ''; e.hidden = !m; } }
+  function closeSend(){
+    var d = $('bd-send'); if(d) d.hidden = true;
+    if(!document.querySelector('.sa-dialog:not([hidden])')) document.body.classList.remove('sa-dialog-open');
+    var back = sendCtx && sendCtx.back; sendCtx = null;
+    if(back && document.body.contains(back)) try{ back.focus({ preventScroll: true }); }catch(e){}
+  }
+  async function submitSend(){
+    var ctx = sendCtx; if(!ctx || sending) return;
+    var title = $('bd-send-title').value.replace(/\s+/g, ' ').trim();
+    if(!title){ sendErr('Give the item a title.'); $('bd-send-title').focus(); return; }
+    if(!ctx.cols){ sendErr('Still reading their board. Try again in a moment.'); return; }
+    var vals = {}, pr = builtin(ctx.cols, 'priority'), du = builtin(ctx.cols, 'due'), no = builtin(ctx.cols, 'notes');
+    var p = $('bd-send-pri').value, d = $('bd-send-due').value, n = $('bd-send-notes').value.trim();
+    if(pr && p) vals[pr.id] = p;
+    if(du && ymd(d)) vals[du.id] = d;
+    if(no && n) vals[no.id] = n;
+    sending = true; sendErr('');
+    var ok = $('bd-send-ok'); ok.disabled = true; ok.classList.add('m-busy');
+    var res = await safe(db().rpc('hub_board_add_item', { p_board: ctx.board.id, p_title: title, p_group: null, p_vals: vals }));
+    sending = false; ok.disabled = false; ok.classList.remove('m-busy');
+    var e = errMsg(res);
+    if(e){ sendErr('Couldn’t add it: ' + e); return; }
+    closeSend();
+    if(window.hhToast) try{ window.hhToast('Added to ' + (ctx.board.name || 'their board')); }catch(x){}
+    load();
+  }
+
+  // ---------- opening an item (also from notifications: #boards?item=<id>) ----------
+  async function openItem(id){
+    if(!allowed() || !id) return;
+    await ensureLoaded();
+    var it = itemById(id);
+    if(!it){
+      var res = await safe(db().from('hub_board_items').select('id, board_id').eq('id', id).maybeSingle());
+      var row = res && res.data;
+      if(!row || !row.board_id){ setErr(errMsg(res) || 'That item was deleted, or you can’t open it.'); render(); return; }
+      if(state.filter === 'sent') state.filter = 'all';
+      await open(row.board_id);
+      it = itemById(id);
+    }
+    if(!it){ if(window.hhToast) try{ window.hhToast('That item isn\u2019t available.'); }catch(e){} setErr('That item isn\u2019t available.'); return; }
+    if(state.filter === 'sent'){ state.filter = 'all'; render(); }
+    openPanel(id);
+  }
+  function handleHash(){
+    var m = /^#boards\?item=([\w-]{1,40})$/.exec(location.hash || '');
+    if(!m || !window.authUser) return;
+    try{ history.replaceState(null, '', location.pathname + location.search); }catch(e){}
+    if(!allowed()) return;
+    if(typeof window.goTo === 'function') window.goTo('boards');
+    openItem(m[1]);
+  }
+  window.addEventListener('hashchange', handleHash);
+
+  // ---------- events on the page ----------
+  var wired = false;
+  function wire(){
+    var r = root(); if(!r || wired) return; wired = true;
+    wireDrag(r);
+    r.addEventListener('change', function(e){
+      var t = e.target;
+      if(t.id === 'bd-switch'){ open(t.value); return; }
+      if(t.hasAttribute('data-bd-check')){
+        var row = t.closest('tr[data-bd-item]'), cell = t.closest('[data-bd-cell]');
+        if(row && cell) setField(row.getAttribute('data-bd-item'), cell.getAttribute('data-bd-cell'), t.checked);
+      }
+    });
+    r.addEventListener('keydown', function(e){
+      var t = e.target;
+      if(t.classList && t.classList.contains('bd-add-input')){
+        var g = groupById(t.closest('[data-bd-group]').getAttribute('data-bd-group'));
+        if(e.key === 'Enter'){ e.preventDefault(); if(adding) adding.text = t.value; if(t.value.trim()) createItem(g, t.value); }
+        else if(e.key === 'Escape'){ e.preventDefault(); adding = null; render(); var b = document.querySelector('#boards-root [data-bd-add="' + g.id + '"]'); if(b) b.focus(); }
+        return;
+      }
+      // Filter tabs: arrows move between them.
+      var tab = t.closest && t.closest('[data-bd-filter]');
+      if(tab && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')){
+        var all = [].slice.call(r.querySelectorAll('[data-bd-filter]')), i = all.indexOf(tab), n = all[(i + (e.key === 'ArrowRight' ? 1 : -1) + all.length) % all.length];
+        e.preventDefault(); setFilter(n.getAttribute('data-bd-filter')); var nb = r.querySelector('[data-bd-filter="' + n.getAttribute('data-bd-filter') + '"]'); if(nb) nb.focus();
+      }
+    });
+    r.addEventListener('input', function(e){ if(e.target.classList.contains('bd-add-input') && adding) adding.text = e.target.value; });
+    r.addEventListener('focusout', function(e){
+      var t = e.target;
+      if(t.classList && t.classList.contains('bd-add-input')){
+        setTimeout(function(){ var a = document.activeElement; if(adding && !t.value.trim() && !(a && a.classList && a.classList.contains('bd-add-input')) && !creating){ adding = null; render(); } }, 120);
+      }
+    });
+    r.addEventListener('click', function(e){
+      var t = e.target.closest('button, [data-bd-card], a'); if(!t || !r.contains(t)) return;
+      var row = t.closest('[data-bd-item]'), id = row && row.getAttribute('data-bd-item');
+      if(t.hasAttribute('data-bd-filter')) setFilter(t.getAttribute('data-bd-filter'));
+      else if(t.hasAttribute('data-bd-collapse')){ var g = anyGroup(t.getAttribute('data-bd-collapse')); if(g){ collapsed[g.id] = !isCollapsed(g); render(); var b = r.querySelector('[data-bd-collapse="' + g.id + '"]'); if(b) b.focus(); } }
+      else if(t.hasAttribute('data-bd-add')){ addItem(t.getAttribute('data-bd-add')); }
+      else if(t.hasAttribute('data-bd-addto')){ if(addtoMenu && !addtoMenu.hidden) closeAddto(); else openAddto(t); }
+      else if(t.hasAttribute('data-bd-settings')){ if(window.hqBoardsAdmin && typeof window.hqBoardsAdmin.open === 'function') window.hqBoardsAdmin.open(); }
+      else if(t.hasAttribute('data-bd-err-x')) setErr('');
+      else if(t.hasAttribute('data-bd-retry')) load();
+      else if(t.hasAttribute('data-bd-sent')) openItem(t.getAttribute('data-bd-sent'));
+      else if(t.hasAttribute('data-bd-card')) openPanel(t.getAttribute('data-bd-card'), t);
+      else if(id && t.hasAttribute('data-bd-open')) openPanel(id, t);
+      else if(id && t.hasAttribute('data-bd-menu')){ if(menu && !menu.hidden && menuFor === id) closeMenu(); else openMenu(t, id); }
+      else if(id && t.hasAttribute('data-bd-title-edit')){ if(canEdit(itemById(id))) inlineInput(t, id, null); }
+      else if(id && t.hasAttribute('data-bd-edit')){ var cell = t.closest('[data-bd-cell]'); if(cell) editField(id, cell.getAttribute('data-bd-cell'), t); }
+    });
+    // Keep the sections' sideways scroll together.
+    r.addEventListener('scroll', function(e){
+      var s = e.target; if(!s.classList || !s.classList.contains('bd-scroll') || syncing) return;
+      syncing = true; document.querySelectorAll('#boards-root .bd-scroll').forEach(function(x){ if(x !== s) x.scrollLeft = s.scrollLeft; }); syncing = false;
+      closePop(); closeMenu();
+    }, true);
+  }
+  var syncing = false;
+  function setFilter(f){
+    if(['all', 'inbox', 'sent'].indexOf(f) < 0 || state.filter === f) return;
+    state.filter = f; adding = null; render(); notify();
+  }
+
+  // ---------- screen activation and live updates ----------
+  var liveTimer = null;
+  function liveReload(){ clearTimeout(liveTimer); liveTimer = setTimeout(load, 250); }
+  function subscribe(){
+    if(subscribed || !window.HubDB || typeof HubDB.subscribe !== 'function') return;
+    subscribed = true;
+    try{ ['hub_boards', 'hub_board_groups', 'hub_board_columns', 'hub_board_items', 'hub_board_comments'].forEach(function(t){ HubDB.subscribe(t, liveReload); }); }
+    catch(e){ console.warn('Hero HQ: boards live updates unavailable', e); }
+  }
+  function onScreen(){
+    if(!window.authUser || !allowed()){ var r = root(); if(r) r.innerHTML = ''; return; }
+    wire(); subscribe();
+    if(!state.loaded) render();
+    load();
+  }
+  if(window.matchMedia){
+    var mq = window.matchMedia(PHONE_MQ), onMq = function(){ closePop(); closeMenu(); if(state.loaded && document.getElementById('boards') && document.getElementById('boards').classList.contains('active')) render(); };
+    if(mq.addEventListener) mq.addEventListener('change', onMq); else if(mq.addListener) mq.addListener(onMq);
+  }
+  var hook = setInterval(function(){
+    if(typeof window.goTo === 'function' && !window.goTo.__hqBoards){
+      var prior = window.goTo;
+      window.goTo = function(id){
+        if(id !== 'boards'){ closePop(); closeMenu(); closePanel(true); }
+        var r = prior.apply(this, arguments);
+        var scr = document.getElementById('boards');
+        if(id === 'boards' && scr && scr.classList.contains('active')) onScreen();
+        return r;
+      };
+      for(var k in prior) if(Object.prototype.hasOwnProperty.call(prior, k)) window.goTo[k] = prior[k];
+      window.goTo.__hqBoards = true;
+      clearInterval(hook);
+      var scr = document.getElementById('boards'); if(scr && scr.classList.contains('active')) onScreen();
+    }
+  }, 100);
+
+  window.hqBoards = {
+    open: open, load: load, render: render, state: state, fmtValue: fmtValue, openItem: openItem, addItem: addItem, sendTo: sendTo,
+    isOwner: isOwner, setError: function(m){ setErr(m); },
+    onChange: function(fn){ if(typeof fn === 'function') listeners.push(fn); return function(){ var i = listeners.indexOf(fn); if(i >= 0) listeners.splice(i, 1); }; }
+  };
+})();

@@ -11,8 +11,8 @@ function hh50ReadJSON(key){
 }
 
 const ROLE_TILES = {
-  admin:  ['dashboard','teamchat','timeoff','myday','assets','truckinspect','profiles','leaderboard','heroclub','upsells','pricing','calc','admin','reports','announcements','calendar','pwlog','touchup','uniforms'],
-  manager:['dashboard','teamchat','timeoff','myday','assets','truckinspect','profiles','leaderboard','heroclub','upsells','pricing','calc','reports','announcements','calendar','pwlog','touchup','uniforms'],
+  admin:  ['dashboard','teamchat','timeoff','myday','assets','truckinspect','profiles','leaderboard','heroclub','upsells','pricing','calc','admin','reports','announcements','calendar','pwlog','touchup','uniforms','boards'],
+  manager:['dashboard','teamchat','timeoff','myday','assets','truckinspect','profiles','leaderboard','heroclub','upsells','pricing','calc','reports','announcements','calendar','pwlog','touchup','uniforms','boards'],
   field:  ['dashboard','teamchat','timeoff','myday','assets','truckinspect','profiles','leaderboard','heroclub','upsells','reports','announcements','calendar','pwlog','uniforms'],
   sales:  ['dashboard','teamchat','timeoff','profiles','leaderboard','heroclub','upsells','pricing','reports','announcements','calendar','uniforms']
 };
@@ -35,7 +35,8 @@ const ALL_TILES = [
   {id:'calendar', label:'Calendar'},
   {id:'pwlog',     label:'Pressure Washer Hours'},
   {id:'touchup',   label:'Touch-Up Quote'},
-  {id:'uniforms',   label:'Uniforms'}
+  {id:'uniforms',   label:'Uniforms'},
+  {id:'boards',     label:'Boards'}
 ];
 
 const ROLE_LABELS = { admin:'Admin', manager:'Manager', sales:'Sales', field:'Field Tech' };
