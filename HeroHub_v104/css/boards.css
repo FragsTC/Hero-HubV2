@@ -393,3 +393,10 @@ h2.bd-panel-title { padding-left: 8px; }
   .bda-lrow .bda-count { display: none; }
   .bda-lrow .bda-acts { margin-left: auto; }
 }
+.bda-saving { margin-left: auto; margin-right: 8px; font-size: 13px; font-weight: 600; color: rgba(255, 255, 255, .9); }
+.bda-saving[hidden] { display: none; }
+/* phone Columns tab: name on one line, type + Show on the next, the row's buttons on their own line at the right */
+@media (max-width: 640px) {
+  .bda-row[data-bda-col] { grid-template-columns: minmax(0, 1fr) auto; row-gap: 6px; }
+  .bda-row[data-bda-col] .bda-acts { grid-column: 1 / -1; justify-content: flex-end; flex-wrap: nowrap; }
+}

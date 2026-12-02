@@ -28,7 +28,7 @@
     sent: [], sentColumns: [], staff: [], filter: 'all', loaded: false, loading: false, loadErr: '', err: ''
   };
   var listeners = [], collapsed = {}, adding = null, editing = null, pendingRender = false;
-  var loading = null, reloadQueued = false, gen = 0, subscribed = false, dataGen = 0, writeSeq = {};
+  var loading = null, loadingAll = null, reloadQueued = false, gen = 0, subscribed = false, dataGen = 0, writeSeq = {};
 
   // ---------- small helpers ----------
   function safe(p){ return Promise.resolve(p).then(function(r){ return r || { data: null, error: null }; }, function(e){ return { data: null, error: { message: (e && e.message) || 'Could not reach the server.' } }; }); }
@@ -148,9 +148,11 @@
     if(mine.error) throw new Error(errMsg(mine));
     var id = mine.data; if(Array.isArray(id)) id = id[0]; if(id && typeof id === 'object') id = id.hub_board_mine || id.id;
     state.mine = id || null;
-    var res = await safe(db().from('hub_boards').select('*').eq('archived', false));
+    var res = await safe(db().from('hub_boards').select('*'));
     if(res.error) throw new Error(errMsg(res));
-    var list = rows(res);
+    // Archived boards aren't shown; their owners are remembered so Add to… can say why they can't be picked.
+    var all = rows(res), list = all.filter(function(b){ return b.archived !== true; });
+    state.archivedOwners = all.filter(function(b){ return b.archived === true && b.owner; }).map(function(b){ return b.owner; });
     list.sort(function(a, b){
       var am = a.id === state.mine ? 0 : 1, bm = b.id === state.mine ? 0 : 1;
       return am - bm || String(a.owner_name || a.name || '').localeCompare(String(b.owner_name || b.name || '')) || String(a.name || '').localeCompare(String(b.name || ''));
@@ -190,7 +192,9 @@
   }
   function load(){
     if(!allowed() || !db()) return Promise.resolve();
-    if(loading){ reloadQueued = true; return loading; }
+    // While a load runs, ask for one more and hand back the promise that also covers it (a write made during a
+    // live reload must see its own change once this resolves).
+    if(loading){ reloadQueued = true; return loadingAll; }
     state.loading = true;
     loading = (async function(){
       try{
@@ -205,10 +209,11 @@
       }catch(e){ state.loadErr = (e && e.message) || 'Couldn’t load boards.'; }
       state.loading = false;
     })();
-    return loading.then(function(){
+    loadingAll = loading.then(function(){
       loading = null; render(); notify();
       if(reloadQueued){ reloadQueued = false; return load(); }
     });
+    return loadingAll;
   }
   function ensureLoaded(){ return loading || (state.loaded ? Promise.resolve() : load()); }
   async function open(boardId){
@@ -467,12 +472,17 @@
   function endPos(gid){ var its = state.items.filter(function(i){ var g = groupOfItem(i); return g && g.id === gid; }); return its.length ? Math.max.apply(null, its.map(function(i){ return Number(i.pos) || 0; })) + 1 : 1; }
   function beforePos(target){
     var g = groupOfItem(target), its = itemsIn(g), i = its.indexOf(target), prev = its[i - 1];
-    return prev ? ((Number(prev.pos) || 0) + (Number(target.pos) || 0)) / 2 : (Number(target.pos) || 0) - 1;
+    if(!prev) return (Number(target.pos) || 0) - 1;
+    // Positions worn too close together: the item goes to the end of the section instead.
+    if(Math.abs((Number(prev.pos) || 0) - (Number(target.pos) || 0)) < 1e-9) return endPos(g.id);
+    return ((Number(prev.pos) || 0) + (Number(target.pos) || 0)) / 2;
   }
+  function midOrEnd(a, b, g){ return Math.abs(a - b) < 1e-9 ? endPos(g.id) : (a + b) / 2; }
   function stepPos(it, dir){
     var its = itemsIn(groupOfItem(it)), i = its.indexOf(it);
-    if(dir < 0){ var p = its[i - 1], p2 = its[i - 2]; if(!p) return null; return p2 ? ((Number(p2.pos) || 0) + (Number(p.pos) || 0)) / 2 : (Number(p.pos) || 0) - 1; }
-    var n = its[i + 1], n2 = its[i + 2]; if(!n) return null; return n2 ? ((Number(n.pos) || 0) + (Number(n2.pos) || 0)) / 2 : (Number(n.pos) || 0) + 1;
+    var g = groupOfItem(it);
+    if(dir < 0){ var p = its[i - 1], p2 = its[i - 2]; if(!p) return null; return p2 ? midOrEnd(Number(p2.pos) || 0, Number(p.pos) || 0, g) : (Number(p.pos) || 0) - 1; }
+    var n = its[i + 1], n2 = its[i + 2]; if(!n) return null; return n2 ? midOrEnd(Number(n.pos) || 0, Number(n2.pos) || 0, g) : (Number(n.pos) || 0) + 1;
   }
   // Adds an item to a section: opens the "+ Add item" box there, or with a title adds it straight away.
   function addItem(groupId, title){
@@ -1222,7 +1232,7 @@
     addtoTrigger = trigger; trigger.setAttribute('aria-expanded', 'true');
     addtoMenu.innerHTML = '<p class="bd-pop-h" role="presentation">Add to…</p>' + otherManagers().map(function(s){
       var b = boardOf(s.user_id);
-      return '<button type="button" role="menuitem" data-bd-addto-user="' + esc(s.user_id) + '"' + (b ? '' : ' aria-disabled="true"') + '><span class="bd-av" aria-hidden="true">' + esc(initials(s.display_name)) + '</span><span class="bd-addto-name">' + esc(s.display_name) + (b ? '' : '<small>Hasn’t opened Boards yet</small>') + '</span></button>';
+      return '<button type="button" role="menuitem" data-bd-addto-user="' + esc(s.user_id) + '"' + (b ? '' : ' aria-disabled="true"') + '><span class="bd-av" aria-hidden="true">' + esc(initials(s.display_name)) + '</span><span class="bd-addto-name">' + esc(s.display_name) + (b ? '' : '<small>' + ((state.archivedOwners || []).indexOf(s.user_id) >= 0 ? 'Board archived' : 'Hasn\u2019t opened Boards yet') + '</small>') + '</span></button>';
     }).join('');
     placeFloat(addtoMenu, trigger);
     var first = addtoMenu.querySelector('[role=menuitem]:not([aria-disabled="true"])'); if(first) first.focus();
@@ -1238,7 +1248,7 @@
     if(!allowed()) return;
     await ensureLoaded();
     var person = staffBy(uid), b = boardOf(uid);
-    if(!b || uid === me()){ setErr(person ? person.display_name + ' hasn’t opened Boards yet, so there’s no board to add to.' : 'Pick a manager to add to.'); render(); return; }
+    if(!b || uid === me()){ setErr(!person ? 'Pick a manager to add to.' : (state.archivedOwners || []).indexOf(uid) >= 0 ? person.display_name + '\u2019s board is archived, so there\u2019s nowhere to add it.' : person.display_name + ' hasn\u2019t opened Boards yet, so there\u2019s no board to add to.'); render(); return; }
     var d = $('bd-send');
     if(!d){
       d = document.createElement('div'); d.id = 'bd-send'; d.className = 'sa-dialog bd-dialog bd-send'; d.hidden = true;

@@ -24,7 +24,8 @@
   function errMsg(res){ return res && res.error ? (res.error.message || 'Something went wrong') : ''; }
   function hex(c){ c = String(c || ''); if(/^#[0-9a-f]{6}$/i.test(c)) return c.toLowerCase(); if(/^#[0-9a-f]{3}$/i.test(c)) return ('#' + c[1] + c[1] + c[2] + c[2] + c[3] + c[3]).toLowerCase(); return '#757575'; }
   function uuid(){ return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c){ var r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); }); }
-  function byPos(a, b){ return (Number(a.pos) || 0) - (Number(b.pos) || 0) || String(a.id).localeCompare(String(b.id)); }
+  // Same order as js/boards.js: pos, then created_at, then id.
+  function byPos(a, b){ return (Number(a.pos) || 0) - (Number(b.pos) || 0) || String(a.created_at || '').localeCompare(String(b.created_at || '')) || String(a.id).localeCompare(String(b.id)); }
   function board(){ return st().current; }
   function inbox(){ return st().groups.filter(function(g){ return g.kind === 'inbox'; })[0] || null; }
   function normals(){ return st().groups.filter(function(g){ return g.kind !== 'inbox'; }).sort(byPos); }
@@ -34,10 +35,13 @@
   // pos for moving list[i] one place up (-1) or down (+1): halfway between the two it lands between.
   function stepPos(list, i, dir){
     var a = list[i + dir], b = list[i + 2 * dir]; if(!a) return null;
-    return b ? ((Number(a.pos) || 0) + (Number(b.pos) || 0)) / 2 : (Number(a.pos) || 0) + dir;
+    if(!b) return (Number(a.pos) || 0) + dir;
+    // Positions worn too close together: go to that end of the list instead.
+    if(Math.abs((Number(a.pos) || 0) - (Number(b.pos) || 0)) < 1e-9){ var ps = list.map(function(x){ return Number(x.pos) || 0; }); return dir > 0 ? Math.max.apply(null, ps) + 1 : Math.min.apply(null, ps) - 1; }
+    return ((Number(a.pos) || 0) + (Number(b.pos) || 0)) / 2;
   }
 
-  var tab = 'board', err = '', labelsFor = null, draft = null, busy = false;
+  var tab = 'board', err = '', labelsFor = null, draft = null, busy = false, queue = [], newGroup = '', newCol = '', newType = 'text';
 
   // ---------- dialog ----------
   function open(){
@@ -69,7 +73,7 @@
     var keep = focusKey();
     var tabs = [['board', 'Board'], ['sections', 'Sections'], ['columns', 'Columns']];
     d.innerHTML = '<div class="sa-dialog-card bda-card" role="dialog" aria-modal="true" aria-labelledby="bda-h">' +
-      '<div class="sa-dialog-head"><h5 id="bda-h">Board settings</h5><button type="button" class="m-icon-btn" aria-label="Close" data-bda-close>' + icon('x', 22) + '</button></div>' +
+      '<div class="sa-dialog-head"><h5 id="bda-h">Board settings</h5><span class="bda-saving" id="bda-saving" role="status"' + (busy ? '' : ' hidden') + '>Saving\u2026</span><button type="button" class="m-icon-btn" aria-label="Close" data-bda-close>' + icon('x', 22) + '</button></div>' +
       '<div class="bda-tabs" role="tablist" aria-label="Settings">' + tabs.map(function(t){
         var on = tab === t[0];
         return '<button type="button" role="tab" id="bda-tab-' + t[0] + '" aria-controls="bda-panel" aria-selected="' + on + '" tabindex="' + (on ? 0 : -1) + '" class="bda-tab' + (on ? ' on' : '') + '" data-bda-tab="' + t[0] + '">' + t[1] + '</button>';
@@ -121,7 +125,7 @@
         '<input type="text" class="bda-gname" maxlength="60" value="' + esc(g.name) + '" aria-label="Section name" autocomplete="off">' +
         '<span class="bda-count">' + count(itemsOfGroup(g.id).length) + '</span>' + rowBtns('section', i, list.length, true) + '</div>';
     });
-    return h + '</div><div class="bda-add"><label class="m-sr" for="bda-new-group">New section name</label><input type="text" id="bda-new-group" maxlength="60" placeholder="New section, e.g. Waiting on ⏳" autocomplete="off"><button type="button" class="btn-secondary" id="bda-add-group">' + icon('plus', 18) + '<span>Add section</span></button></div>';
+    return h + '</div><div class="bda-add"><label class="m-sr" for="bda-new-group">New section name</label><input type="text" id="bda-new-group" maxlength="60" placeholder="New section, e.g. Waiting on ⏳" autocomplete="off" value="' + esc(newGroup) + '"><button type="button" class="btn-secondary" id="bda-add-group">' + icon('plus', 18) + '<span>Add section</span></button></div>';
   }
   function count(n){ return n + (n === 1 ? ' item' : ' items'); }
   function typeName(t){ var x = TYPES.filter(function(y){ return y[0] === t; })[0]; return x ? x[1] : t; }
@@ -136,8 +140,8 @@
         rowBtns('column', i, list.length, !c.builtin, lab ? '<button type="button" class="btn-secondary bda-lbtn' + (labelsFor === c.id ? ' on' : '') + '" data-bda-act="labels" aria-expanded="' + (labelsFor === c.id) + '">Labels</button>' : '') + '</div>';
       if(labelsFor === c.id) h += labelsHtml(c);
     });
-    return h + '</div><div class="bda-add"><label class="m-sr" for="bda-new-col">New column name</label><input type="text" id="bda-new-col" maxlength="40" placeholder="New column name" autocomplete="off">' +
-      '<label class="m-sr" for="bda-new-type">Type</label><select id="bda-new-type">' + TYPES.map(function(t){ return '<option value="' + t[0] + '">' + t[1] + '</option>'; }).join('') + '</select>' +
+    return h + '</div><div class="bda-add"><label class="m-sr" for="bda-new-col">New column name</label><input type="text" id="bda-new-col" maxlength="40" placeholder="New column name" autocomplete="off" value="' + esc(newCol) + '">' +
+      '<label class="m-sr" for="bda-new-type">Type</label><select id="bda-new-type">' + TYPES.map(function(t){ return '<option value="' + t[0] + '"' + (t[0] === newType ? ' selected' : '') + '>' + t[1] + '</option>'; }).join('') + '</select>' +
       '<button type="button" class="btn-secondary" id="bda-add-col">' + icon('plus', 18) + '<span>Add column</span></button></div>';
   }
   function usage(c, id){
@@ -176,6 +180,8 @@
   }
   function onInput(e){
     var t = e.target, lr = t.closest('[data-bda-label]');
+    if(t.id === 'bda-new-group') newGroup = t.value;
+    if(t.id === 'bda-new-col') newCol = t.value;
     if(lr && draft){
       var l = draft.filter(function(x){ return x.id === lr.getAttribute('data-bda-label'); })[0]; if(!l) return;
       if(t.classList.contains('bda-lname')) l.name = t.value;
@@ -184,11 +190,12 @@
   }
   function onChange(e){
     var t = e.target, gr = t.closest('[data-bda-group]'), cr = t.closest('[data-bda-col]'), lr = t.closest('[data-bda-label]');
+    if(t.id === 'bda-new-type'){ newType = t.value; return; }
     if(lr && draft){ var l = draft.filter(function(x){ return x.id === lr.getAttribute('data-bda-label'); })[0]; if(l && t.classList.contains('bda-ldone')) l.done = t.checked; return; }
     if(gr && t.classList.contains('bda-gname')) renameGroup(gr.getAttribute('data-bda-group'), t);
-    else if(gr && t.classList.contains('bda-gcolor')) write('hub_board_groups', gr.getAttribute('data-bda-group'), { color: hex(t.value) });
+    else if(gr && t.classList.contains('bda-gcolor')) write('hub_board_groups', gr.getAttribute('data-bda-group'), { color: hex(t.value) }, t);
     else if(cr && t.classList.contains('bda-ctitle')) renameColumn(cr.getAttribute('data-bda-col'), t);
-    else if(cr && t.classList.contains('bda-chide')) write('hub_board_columns', cr.getAttribute('data-bda-col'), { hidden: !t.checked });
+    else if(cr && t.classList.contains('bda-chide')) write('hub_board_columns', cr.getAttribute('data-bda-col'), { hidden: !t.checked }, t);
   }
   function onClick(e){
     var t = e.target.closest('button'); if(!t) return;
@@ -207,79 +214,105 @@
   }
 
   // ---------- writes ----------
+  // One save at a time, in order: each task reads the board as it is when it runs (so two quick "Move down" clicks
+  // both land right), and the control that started it is disabled with "Saving…" showing until the board has reloaded.
+  function save(task, el){
+    return new Promise(function(resolve){ queue.push({ task: task, el: el, resolve: resolve }); pump(); });
+  }
+  async function pump(){
+    if(busy || !queue.length) return;
+    var q = queue.shift(), off = q.el && q.el.nodeType === 1 && document.body.contains(q.el) && !q.el.disabled ? q.el : null;
+    busy = true; if(off) off.disabled = true; savingUi();
+    var r;
+    try{ r = await q.task(); }catch(e){ setErr((e && e.message) || 'Something went wrong'); }
+    busy = false; if(off && document.body.contains(off)) off.disabled = false; savingUi();
+    q.resolve(r);
+    pump();
+  }
+  function savingUi(){ var s = $('bda-saving'); if(s) s.hidden = !busy; var d = $('bda'); if(d) d.setAttribute('aria-busy', busy ? 'true' : 'false'); }
   async function after(res, okMsg){
     var e = errMsg(res);
-    if(e){ setErr(e); return false; }
+    if(e){ setErr(e); paint(); return false; }
     setErr('');
-    await B().load();
+    await B().load();   // also waits for a reload that was already queued
     paint();
     if(okMsg && window.hhToast) try{ window.hhToast(okMsg); }catch(x){}
     return true;
   }
-  async function write(table, id, values){
-    if(busy) return false;
-    busy = true;
-    var res = await safe(db().from(table).update(values).eq('id', id));
-    busy = false;
-    return after(res);
+  function write(table, id, values, el){
+    return save(async function(){ return after(await safe(db().from(table).update(values).eq('id', id))); }, el);
   }
-  async function saveName(){
-    var v = $('bda-name').value.replace(/\s+/g, ' ').trim();
+  function norm(v){ return String(v || '').replace(/\s+/g, ' ').trim(); }
+  // Check-ins look sections and columns up by name, so names must be unique (ignoring case).
+  function taken(list, field, v, selfId){ var k = v.toLowerCase(); return list.some(function(x){ return x.id !== selfId && norm(x[field]).toLowerCase() === k; }); }
+  function saveName(){
+    var v = norm($('bda-name').value);
     if(!v){ setErr('Give the board a name.'); $('bda-name').focus(); return; }
     if(v.length > 60){ setErr('Board names can be up to 60 characters.'); return; }
-    if(busy) return; busy = true;
-    var res = await safe(db().from('hub_boards').update({ name: v }).eq('id', board().id));
-    busy = false;
-    after(res, 'Board renamed');
+    save(async function(){ return after(await safe(db().from('hub_boards').update({ name: v }).eq('id', board().id)), 'Board renamed'); }, $('bda-name-save'));
   }
   function renameGroup(id, input){
     var g = st().groups.filter(function(x){ return x.id === id; })[0]; if(!g || g.kind === 'inbox') return;
-    var v = input.value.replace(/\s+/g, ' ').trim();
+    var v = norm(input.value);
     if(!v){ setErr('A section needs a name.'); input.value = g.name; return; }
     if(v === g.name){ input.value = g.name; return; }
+    if(taken(st().groups, 'name', v, id)){ setErr('There’s already a section called “' + v + '”.'); input.value = g.name; return; }
     write('hub_board_groups', id, { name: v });
   }
   function renameColumn(id, input){
     var c = colById(id); if(!c) return;
-    var v = input.value.replace(/\s+/g, ' ').trim();
+    var v = norm(input.value);
     if(!v){ setErr('A column needs a name.'); input.value = c.title; return; }
     if(v === c.title){ input.value = c.title; return; }
+    if(taken(st().columns, 'title', v, id)){ setErr('There’s already a column called “' + v + '”.'); input.value = c.title; return; }
     write('hub_board_columns', id, { title: v });
   }
   function nextColor(used){ var u = used.map(hex); return COLORS.filter(function(c){ return u.indexOf(c) < 0; })[0] || COLORS[used.length % COLORS.length]; }
-  async function addGroup(){
-    var inp = $('bda-new-group'), v = inp.value.replace(/\s+/g, ' ').trim();
+  function addGroup(){
+    var inp = $('bda-new-group'), v = norm(inp.value);
     if(!v){ setErr('Type a name for the new section.'); inp.focus(); return; }
-    if(busy) return; busy = true;
-    var list = normals(), pos = list.length ? Math.max.apply(null, list.map(function(g){ return Number(g.pos) || 0; })) + 1 : 1;
-    var res = await safe(db().from('hub_board_groups').insert({ board_id: board().id, name: v, color: nextColor(st().groups.map(function(g){ return g.color; })), kind: 'normal', pos: pos }).select());
-    busy = false;
-    if(await after(res)){ var i = $('bda-new-group'); if(i){ i.value = ''; i.focus(); } }
+    if(taken(st().groups, 'name', v)){ setErr('There’s already a section called “' + v + '”.'); inp.focus(); return; }
+    save(async function(){
+      var list = normals(), pos = list.length ? Math.max.apply(null, list.map(function(g){ return Number(g.pos) || 0; })) + 1 : 1;
+      var res = await safe(db().from('hub_board_groups').insert({ board_id: board().id, name: v, color: nextColor(st().groups.map(function(g){ return g.color; })), kind: 'normal', pos: pos }).select());
+      if(!errMsg(res)) newGroup = '';
+      if(await after(res)){ var i = $('bda-new-group'); if(i){ i.value = ''; i.focus(); } }
+    }, $('bda-add-group'));
   }
-  async function addColumn(){
-    var inp = $('bda-new-col'), v = inp.value.replace(/\s+/g, ' ').trim(), type = $('bda-new-type').value;
+  function addColumn(){
+    var inp = $('bda-new-col'), v = norm(inp.value), type = $('bda-new-type').value;
     if(!v){ setErr('Type a name for the new column.'); inp.focus(); return; }
-    if(busy) return; busy = true;
-    var list = cols(), pos = list.length ? Math.max.apply(null, list.map(function(c){ return Number(c.pos) || 0; })) + 1 : 1;
-    var settings = (type === 'label' || type === 'dropdown') ? { labels: [] } : {};
-    var res = await safe(db().from('hub_board_columns').insert({ board_id: board().id, title: v, type: type, settings: settings, pos: pos, hidden: false }).select());
-    busy = false;
-    var row = Array.isArray(res.data) ? res.data[0] : res.data;
-    if(await after(res)){
-      // A new label or dropdown column opens its (empty) label list.
-      if(row && row.id && settings.labels && colById(row.id)){ startLabels(row.id); var a = $('bda-add-label'); if(a) a.focus(); }
-      else { var i = $('bda-new-col'); if(i){ i.value = ''; i.focus(); } }
-    }
+    if(taken(st().columns, 'title', v)){ setErr('There’s already a column called “' + v + '”.'); inp.focus(); return; }
+    save(async function(){
+      var list = cols(), pos = list.length ? Math.max.apply(null, list.map(function(c){ return Number(c.pos) || 0; })) + 1 : 1;
+      var settings = (type === 'label' || type === 'dropdown') ? { labels: [] } : {};
+      var res = await safe(db().from('hub_board_columns').insert({ board_id: board().id, title: v, type: type, settings: settings, pos: pos, hidden: false }).select());
+      var row = Array.isArray(res.data) ? res.data[0] : res.data;
+      if(!errMsg(res)) newCol = '';
+      if(await after(res)){
+        // A new label or dropdown column opens its (empty) label list.
+        if(row && row.id && settings.labels && colById(row.id)){ startLabels(row.id); var a = $('bda-add-label'); if(a) a.focus(); }
+        else { var i = $('bda-new-col'); if(i){ i.value = ''; i.focus(); } }
+      }
+    }, $('bda-add-col'));
+  }
+  // Moves read the order when they run (not when clicked), so queued clicks add up correctly.
+  function moveIn(listFn, table, id, dir, el){
+    return save(async function(){
+      var list = listFn(), i = list.map(function(x){ return x.id; }).indexOf(id); if(i < 0) return;
+      var p = stepPos(list, i, dir); if(p == null) return;
+      return after(await safe(db().from(table).update({ pos: p }).eq('id', id)));
+    }, el);
   }
   function groupAct(id, act){
     var list = normals(), i = list.map(function(g){ return g.id; }).indexOf(id); if(i < 0) return;
-    if(act === 'up' || act === 'down'){ var p = stepPos(list, i, act === 'up' ? -1 : 1); if(p != null) write('hub_board_groups', id, { pos: p }); }
+    if(act === 'up' || act === 'down') moveIn(normals, 'hub_board_groups', id, act === 'up' ? -1 : 1, document.activeElement);
     else if(act === 'delete') askDeleteGroup(list[i]);
   }
   function colAct(id, act){
     var list = cols(), i = list.map(function(c){ return c.id; }).indexOf(id); if(i < 0) return;
     var c = list[i];
-    if(act === 'up' || act === 'down'){ var p = stepPos(list, i, act === 'up' ? -1 : 1); if(p != null) write('hub_board_columns', id, { pos: p }); }
+    if(act === 'up' || act === 'down') moveIn(cols, 'hub_board_columns', id, act === 'up' ? -1 : 1, document.activeElement);
     else if(act === 'labels'){ if(labelsFor === id){ labelsFor = null; draft = null; paint(); } else { startLabels(id); var f = $('bda-labels') && $('bda-labels').querySelector('.bda-lname'); if(f) f.focus(); } }
     else if(act === 'delete' && !c.builtin){
       confirmBox('Delete column', 'Delete the “' + c.title + '” column? Its values on every item go with it.', 'Delete column', async function(){
@@ -336,19 +369,18 @@
     else return;
     paint();
   }
-  async function saveLabels(){
+  function saveLabels(){
     var c = colById(labelsFor); if(!c || !draft) return;
     var clean = draft.map(function(l){ var o = { id: l.id, name: String(l.name || '').replace(/\s+/g, ' ').trim(), color: hex(l.color) }; if(c.builtin === 'status') o.done = !!l.done; return o; });
     if(clean.some(function(l){ return !l.name; })){ setErr('Every label needs a name (or delete the empty one).'); return; }
     var seen = {}, dup = clean.filter(function(l){ var k = l.name.toLowerCase(); if(seen[k]) return true; seen[k] = 1; return false; })[0];
     if(dup){ setErr('“' + dup.name + '” is in the list twice.'); return; }
-    if(busy) return; busy = true;
-    var settings = Object.assign({}, c.settings || {}, { labels: clean });
-    var res = await safe(db().from('hub_board_columns').update({ settings: settings }).eq('id', c.id));
-    busy = false;
-    var keepId = c.id;
-    if(!errMsg(res)){ labelsFor = null; draft = null; }
-    if(await after(res, 'Labels saved')){ var b = $('bda').querySelector('[data-bda-col="' + keepId + '"] [data-bda-act="labels"]'); if(b) b.focus(); }
+    var settings = Object.assign({}, c.settings || {}, { labels: clean }), keepId = c.id;
+    save(async function(){
+      var res = await safe(db().from('hub_board_columns').update({ settings: settings }).eq('id', keepId));
+      if(!errMsg(res)){ labelsFor = null; draft = null; }
+      if(await after(res, 'Labels saved')){ var b = $('bda').querySelector('[data-bda-col="' + keepId + '"] [data-bda-act="labels"]'); if(b) b.focus(); }
+    }, $('bda-labels-save'));
   }
 
   // ---------- confirm (above the settings dialog) ----------
@@ -385,7 +417,15 @@
   if(window.hqBoards && typeof window.hqBoards.onChange === 'function') hook();
   else { var t = setInterval(function(){ if(window.hqBoards){ clearInterval(t); hook(); } }, 100); }
   function hook(){
-    window.hqBoards.onChange(function(s){ var d = $('bda'); if(d && !d.hidden && (!s.current || !window.hqBoards.isOwner())) close(); });
+    window.hqBoards.onChange(function(s){
+      var d = $('bda'); if(!d || d.hidden) return;
+      if(!s.current || !window.hqBoards.isOwner()){ close(); return; }
+      // The board changed (someone else, a check-in, a live reload): show it, unless a save is running (it repaints
+      // when done) or you're typing in one of the dialog's text boxes.
+      var a = document.activeElement;
+      if(busy || (a && d.contains(a) && (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && /^(text|search|url)$/.test(a.type))))) return;
+      paint();
+    });
   }
 
   window.hqBoardsAdmin = { open: open, close: close };

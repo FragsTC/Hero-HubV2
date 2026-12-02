@@ -1023,6 +1023,62 @@ const CASES = {
     check(await s.page.$eval('#bd-panel', el => el.hidden).catch(() => true), 'panel opened');
     noErrors(s); await s.close();
   },
+  // ---------------- final review fixes ----------------
+  // I1: two "Move down" clicks in a row both land, each computed from the board as it is after the first save.
+  async settings_double_move(browser) {
+    const s = await openSettings(browser, 'sections');
+    const { page } = s;
+    // A slow reload: the second click lands while the first save is still reloading the board.
+    await page.evaluate(() => { window.__bdFx.rpc.hub_board_mine = { data: 'B1', delay: 400 }; });
+    await page.click('[data-bda-group="B1-g1"] [data-bda-act="down"]');
+    await page.click('[data-bda-group="B1-g1"] [data-bda-act="down"]', { timeout: 5000 });
+    await page.waitForTimeout(1500);
+    const w = (await writes(page, 'hub_board_groups')).filter(x => x.write === 'update');
+    check(w.length === 2 && w[0].values.pos > 2 && w[1].values.pos > 3, 'positions ' + JSON.stringify(w.map(x => x.values)));
+    const rowsNow = await page.$$eval('#bda [data-bda-group]', els => els.map(e => e.getAttribute('data-bda-group')));
+    check(JSON.stringify(rowsNow) === JSON.stringify(['B1-gin', 'B1-g2', 'B1-g3', 'B1-g1']), 'dialog order ' + rowsNow);
+    check(JSON.stringify(await groupNames(page)) === JSON.stringify(['From others', 'Waiting on', 'Done ✅', 'To do']), 'board order ' + JSON.stringify(await groupNames(page)));
+    check(await page.$eval('#bda-saving', el => el.hidden), 'still saving');
+    // A change from elsewhere repaints the open dialog; what's typed in New section stays.
+    await page.fill('#bda-new-group', 'Half typed');
+    await page.click('#bda [data-bda-tab="sections"]');
+    await page.evaluate(() => { window.__bdFx.tables.hub_board_groups.find(g => g.id === 'B1-g3').name = 'Finished'; return hqBoards.load(); });
+    await page.waitForTimeout(300);
+    check(await page.$eval('[data-bda-group="B1-g3"] .bda-gname', el => el.value) === 'Finished', 'dialog not repainted');
+    check(await page.$eval('#bda-new-group', el => el.value) === 'Half typed', 'typed text lost');
+    noErrors(s); await s.close();
+  },
+  // M2: duplicate section and column names (any case) are refused inline and nothing is written.
+  async settings_unique_names(browser) {
+    const s = await openSettings(browser, 'sections');
+    const { page } = s;
+    await page.fill('#bda-new-group', 'to DO');
+    await page.click('#bda-add-group');
+    await page.waitForTimeout(200);
+    check(await page.$eval('#bda-err', el => !el.hidden && /already a section/.test(el.innerText)), 'duplicate section added');
+    await page.fill('[data-bda-group="B1-g2"] .bda-gname', 'from others');
+    await page.press('[data-bda-group="B1-g2"] .bda-gname', 'Enter');
+    await page.waitForTimeout(200);
+    check(await page.$eval('#bda-err', el => !el.hidden && /already a section/.test(el.innerText)), 'rename to the inbox name allowed');
+    check(await page.$eval('[data-bda-group="B1-g2"] .bda-gname', el => el.value) === 'Waiting on', 'name not put back');
+    check((await writes(page, 'hub_board_groups')).length === 0, 'section written');
+    await page.click('#bda [data-bda-tab="columns"]');
+    await page.fill('#bda-new-col', ' STATUS ');
+    await page.click('#bda-add-col');
+    await page.waitForTimeout(200);
+    check(await page.$eval('#bda-err', el => !el.hidden && /already a column/.test(el.innerText)), 'duplicate column added');
+    await page.fill('[data-bda-col="B1-cno"] .bda-ctitle', 'priority');
+    await page.press('[data-bda-col="B1-cno"] .bda-ctitle', 'Enter');
+    await page.waitForTimeout(200);
+    check(await page.$eval('#bda-err', el => !el.hidden && /already a column/.test(el.innerText)), 'duplicate column rename allowed');
+    check((await writes(page, 'hub_board_columns')).length === 0, 'column written');
+    // Renaming to a new case of its own name is fine.
+    await page.fill('[data-bda-col="B1-cno"] .bda-ctitle', 'NEXT STEP');
+    await page.press('[data-bda-col="B1-cno"] .bda-ctitle', 'Enter');
+    await page.waitForTimeout(300);
+    check((await writes(page, 'hub_board_columns')).length === 1, 'own-name case change refused');
+    noErrors(s); await s.close();
+  },
 };
 
 module.exports = { signedInPage, teamFixtures, bigFixtures, openBoards, openPanel, openSettings, VP };
