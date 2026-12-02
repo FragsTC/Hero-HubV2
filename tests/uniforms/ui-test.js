@@ -32,7 +32,7 @@ async function signedInPage(browser, { role = 'field', viewport = DEFAULT_VIEWPO
     HubDB.fileUrl = async () => '';
     HubDB.staffDirectory = async () => []; HubDB.staff = async () => [];
     HubDB.put = async (t, id, d) => d;
-    const o = { select() { return o; }, in() { return o; }, eq() { return o; }, order() { return o; }, limit() { return o; }, like() { return o; }, gte() { return o; },
+    const o = { select() { return o; }, in() { return o; }, eq() { return o; }, order() { return o; }, limit() { return o; }, like() { return o; }, gte() { return o; }, gt() { return o; }, is() { return o; },
       maybeSingle: async () => ({ data: null }), then(r) { r({ data: [], error: null }); } };
     HubDB.client.from = (t) => {
       const rows = (window.__uniFx.tables || {})[t];
@@ -41,7 +41,7 @@ async function signedInPage(browser, { role = 'field', viewport = DEFAULT_VIEWPO
       const call = { kind: 'from', table: t, ops: [] };
       window.__uniCalls.push(call);
       const q = {};
-      ['select', 'in', 'eq', 'order', 'limit', 'like', 'gte'].forEach(k => { q[k] = (...a) => { call.ops.push([k].concat(a)); return q; }; });
+      ['select', 'in', 'eq', 'order', 'limit', 'like', 'gte', 'gt', 'is'].forEach(k => { q[k] = (...a) => { call.ops.push([k].concat(a)); return q; }; });
       q.maybeSingle = async () => ({ data: rows[0] || null, error: null });
       // Writes (admin catalog): recorded, then applied to the fixture rows when the query is awaited.
       // fx.writeError: { message } makes every insert/update/delete fail.
@@ -142,6 +142,8 @@ const writes = async (page, kind) => (await calls(page)).filter(c => c.kind === 
 const storageCalls = async (page, kind) => (await calls(page)).filter(c => c.kind === kind);
 const itemDialogErrors = (page) => page.$$eval('#uni-item-dialog .uni-field-err:not([hidden]), #uni-item-dialog #uni-f-err:not([hidden])', els => els.map(e => e.innerText.trim()).filter(Boolean));
 async function fillItem(page, { name, desc, price, sizes }) {
+  // The dialog focuses the name field 40ms after it opens; wait for that, or typing can land in the name field.
+  await page.waitForTimeout(80);
   if (name !== undefined) await page.fill('#uni-f-name', name);
   if (desc !== undefined) await page.fill('#uni-f-desc', desc);
   if (price !== undefined) await page.fill('#uni-f-price', String(price));

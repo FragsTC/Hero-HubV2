@@ -38,7 +38,7 @@ async function signedInPage(browser, { role = 'admin', viewport = DEFAULT_VIEWPO
     HubDB.staffDirectory = async () => copy(window.__uniFx.staff || []);
     HubDB.staff = async () => copy(window.__uniFx.staff || []);
     HubDB.put = async (t, id, d) => d;
-    const OPS = ['select', 'in', 'eq', 'order', 'limit', 'like', 'gte', 'upsert', 'update', 'insert', 'delete'];
+    const OPS = ['select', 'in', 'eq', 'order', 'limit', 'like', 'gte', 'gt', 'is', 'upsert', 'update', 'insert', 'delete'];
     const o = {}; OPS.forEach(k => { o[k] = () => o; }); o.maybeSingle = async () => ({ data: null }); o.then = (r) => r({ data: [], error: null });
     HubDB.client.from = (t) => {
       const rows = (window.__uniFx.tables || {})[t];
@@ -53,7 +53,17 @@ async function signedInPage(browser, { role = 'admin', viewport = DEFAULT_VIEWPO
         const failed = !Array.isArray(cur) && cur.error;
         const wErr = (window.__uniFx.writeError || {})[t];
         if (write()) return wErr ? { data: null, error: wErr } : { data: null, error: null };
-        return failed ? { data: null, error: cur.error } : { data: copy(cur), error: null };
+        if (failed) return { data: null, error: cur.error };
+        // Reads honour .in / .gt / .is filters and .limit (other filters and .order are ignored).
+        let out = copy(cur);
+        call.ops.forEach(op => {
+          if (op[0] === 'in') out = out.filter(r => op[2].includes(r[op[1]]));
+          if (op[0] === 'gt') out = out.filter(r => Number(r[op[1]]) > Number(op[2]));
+          if (op[0] === 'is') out = out.filter(r => (r[op[1]] == null ? null : r[op[1]]) === op[2]);
+        });
+        const lim = call.ops.filter(op => op[0] === 'limit')[0];
+        if (lim) out = out.slice(0, lim[1]);
+        return { data: out, error: null };
       };
       q.maybeSingle = async () => { const r = res(); return { data: r.data ? (r.data[0] || null) : null, error: r.error }; };
       q.single = q.maybeSingle;
@@ -181,7 +191,9 @@ const CASES = {
     const btns = (id) => s.page.$$eval(p + ' [data-uni-op-order="' + id + '"] [data-uni-op-act]', els => els.map(e => e.getAttribute('data-uni-op-act') + ':' + e.innerText.trim()));
     check(JSON.stringify(await btns('o1')) === JSON.stringify(['ordered:Ordered', 'declined:Decline']), 'pending buttons ' + await btns('o1'));
     check(JSON.stringify(await btns('o2')) === JSON.stringify(['delivered:Delivered', 'declined:Decline']), 'ordered buttons ' + await btns('o2'));
-    check((await btns('o3')).length === 0 && (await btns('o4')).length === 0 && (await btns('o7')).length === 0, 'buttons on finished orders');
+    // Delivered but not deducted yet: still declinable (the server allows delivered -> declined).
+    check(JSON.stringify(await btns('o3')) === JSON.stringify(['declined:Decline']), 'delivered buttons ' + await btns('o3'));
+    check((await btns('o4')).length === 0 && (await btns('o7')).length === 0, 'buttons on finished orders');
     await s.page.click(p + ' [data-uni-op-order="o1"] [data-uni-op-act="ordered"]');
     await s.page.waitForTimeout(300);
     let r = await rpcs(s.page, 'hub_uniform_set_status');
@@ -348,6 +360,95 @@ const CASES = {
     const p = await openTab(s.page, 'orders');
     const t = await text(s.page, p);
     check(t.includes('orders unavailable') && /Try again/.test(t), 'no error: ' + t);
+    await finish(s);
+  },
+  // The framework reuses one panel element for every tab: going back to Orders shows Orders, not Deductions.
+  async tab_switch_back(browser) {
+    const s = await signedInPage(browser, { fixtures: fx() });
+    check(await s.page.evaluate(() => !!(window.hqUniformAdmin && hqUniformAdmin.registerTab)), 'real tab framework not loaded');
+    await openTab(s.page, 'orders');
+    await openTab(s.page, 'deductions');
+    check(await s.page.$('#uni-admin-panel [data-uni-op-group="todo"]'), 'Deductions not shown');
+    await openTab(s.page, 'orders');
+    await s.page.waitForTimeout(400);
+    check((await s.page.$$('#uni-admin-panel [data-uni-op-filter]')).length === 5, 'order filter chips missing after switching back');
+    check(await s.page.isVisible('#uni-admin-panel [data-uni-op-order="o1"] [data-uni-op-act="ordered"]'), 'order actions missing after switching back');
+    check(!(await s.page.$('#uni-admin-panel [data-uni-op-group]')), 'Deductions content on the Orders tab');
+    await finish(s);
+  },
+  // A live hub_uniform_orders event only repaints the order tabs, and only while one of them is showing.
+  async live_event_other_tabs(browser) {
+    const s = await signedInPage(browser, { fixtures: fx() });
+    const fire = async () => { await s.page.evaluate(() => (window.__uniSubs.hub_uniform_orders || []).forEach(cb => cb({ eventType: 'UPDATE' }))); await s.page.waitForTimeout(800); };
+    await openTab(s.page, 'orders');
+    await openTab(s.page, 'deductions');
+    check((await s.page.evaluate(() => (window.__uniSubs.hub_uniform_orders || []).length)) > 0, 'no live subscription');
+    await openTab(s.page, 'catalog');
+    check(await s.page.$('#uni-admin-panel [data-uni-admin-add]'), 'Catalog not shown');
+    await fire();
+    check(await s.page.$('#uni-admin-panel [data-uni-admin-add]'), 'Catalog replaced after a live order event');
+    check(!(await s.page.$('#uni-admin-panel .uni-op')), 'order content painted over Catalog');
+    await openTab(s.page, 'allotments');
+    check((await s.page.$$('#uni-admin-panel [data-uni-op-staff]')).length === 3, 'Allotments not shown');
+    await fire();
+    check((await s.page.$$('#uni-admin-panel [data-uni-op-staff]')).length === 3, 'Allotments replaced after a live order event');
+    check(!(await s.page.$('#uni-admin-panel [data-uni-op-group], #uni-admin-panel [data-uni-op-filter]')), 'order content painted over Allotments');
+    // While Orders is showing, the event still reloads it.
+    await openTab(s.page, 'orders');
+    const before = (await calls(s.page)).filter(c => c.kind === 'from' && c.table === 'hub_uniform_orders').length;
+    await fire();
+    check((await calls(s.page)).filter(c => c.kind === 'from' && c.table === 'hub_uniform_orders').length > before, 'Orders not reloaded on a live event');
+    check((await s.page.$$('#uni-admin-panel [data-uni-op-filter]')).length === 5, 'Orders view lost after a live event');
+    await finish(s);
+  },
+  // A slow balance answer that arrives after leaving Allotments doesn't repaint it over the new tab.
+  async slow_balance_no_repaint(browser) {
+    const s = await signedInPage(browser, { fixtures: fx() });
+    await openTab(s.page, 'orders');
+    // Slow down the balances only once the staff view (which also reads a balance) has loaded.
+    await s.page.evaluate(() => { const b = window.__uniFx.rpc.hub_uniform_balance.byStaff; Object.keys(b).forEach(k => { b[k].delay = 1500; }); });
+    await openTab(s.page, 'allotments');
+    check(await s.page.$('#uni-admin-panel [data-uni-op-staff]'), 'Allotments not shown');
+    await openTab(s.page, 'orders');
+    await s.page.waitForTimeout(2000);
+    check((await s.page.$$('#uni-admin-panel [data-uni-op-filter]')).length === 5, 'Orders chips gone after the balances came back');
+    check(!(await s.page.$('#uni-admin-panel [data-uni-op-staff]')), 'Allotments painted over Orders');
+    await finish(s);
+  },
+  // "To deduct" comes from its own uncapped query: an old order outside the newest 500 still shows.
+  async to_deduct_uncapped(browser) {
+    const f = fx();
+    const filler = [];
+    for (let i = 0; i < 500; i++) filler.push(mk('f' + i, 'u3', 'Bea Chen', 'declined', YEAR + '-12-01T10:00:00Z', 18, 0, [line('Crew tee', 'S', 1, 18)]));
+    const old = mk('old1', 'u2', 'Alex Rivera', 'delivered', (YEAR - 1) + '-06-01T15:00:00Z', 70, 25, [line('Jacket', 'L', 1, 70)]);
+    f.tables.hub_uniform_orders = filler.concat(orders(), [old]);
+    const s = await signedInPage(browser, { fixtures: f });
+    const p = await openTab(s.page, 'orders');
+    await s.page.click(p + ' [data-uni-op-filter="all"]');
+    check(!(await s.page.$(p + ' [data-uni-op-order="old1"]')), 'test setup: old1 should be outside the capped list');
+    await openTab(s.page, 'deductions');
+    const ids = await s.page.$$eval(p + ' [data-uni-op-group="todo"] [data-uni-op-order]', els => els.map(e => e.getAttribute('data-uni-op-order')));
+    check(ids.includes('old1') && ids.includes('o3') && ids.includes('o8'), 'To deduct incomplete: ' + ids);
+    check((await text(s.page, p + ' [data-uni-op-group="todo"]')).includes('$57.50'), 'To deduct total does not include the old order');
+    await finish(s);
+  },
+  // The "Loading…" placeholder is filled even when the profile cache is replaced while the balance loads.
+  async profile_placeholder_cache_reset(browser) {
+    const f = fx();
+    f.rpc.hub_uniform_balance.byStaff.u1 = Object.assign(bal(250, 88), { delay: 800 });
+    const s = await signedInPage(browser, { role: 'field', fixtures: f });
+    await s.page.waitForTimeout(500);
+    await s.page.evaluate(() => {
+      const d = document.createElement('div'); d.id = 'prof-test'; document.body.appendChild(d);
+      d.innerHTML = hqUniformProfileLine({ staffId: 'u1' });
+    });
+    const first = await text(s.page, '#prof-test');
+    check(/Loading/.test(first), 'test setup: expected a placeholder, got ' + first);
+    // The staff view reloads mid-fetch, which drops the cached entry.
+    await s.page.evaluate(() => hqUniforms.load().catch(() => {}));
+    await s.page.waitForTimeout(1500);
+    const after = await text(s.page, '#prof-test');
+    check(after.includes('Uniforms: $162.00 left of $250.00') && !/Loading/.test(after), 'placeholder stuck: ' + after);
     await finish(s);
   },
 };

@@ -216,6 +216,7 @@
   .uni-item-dialog .sa-dialog-body { padding: 20px; }
 }
 @media (max-width: 420px) { .uni-admin-actions { gap: 6px; } .uni-admin-btn svg { display: none; } }
+
 /* admin ops: Orders, Deductions and Allotments tabs (js/uniforms-admin-ops.js) and the profile uniform line */
 .uni-op { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding-top: 16px; }
 .uni-op-chips { display: flex; flex-wrap: wrap; gap: 8px; }

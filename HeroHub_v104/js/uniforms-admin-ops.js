@@ -44,8 +44,21 @@
 
   // ---------- shared order data ----------
   var STATUS = { pending: ['Pending', 'pill-amber'], ordered: ['Ordered', ''], delivered: ['Delivered', 'pill-green'], declined: ['Declined', 'pill-red'], cancelled: ['Cancelled', 'uni-pill-muted'] };
-  var ord = { list: [], loaded: false, err: '', loading: null, again: false };
+  // list: the newest 500 orders (Orders tab, Deducted history). open: every order with an overage not yet deducted
+  // (To deduct / Upcoming), in its own uncapped query so the payroll lists are always complete.
+  var ord = { list: [], open: [], loaded: false, err: '', loading: null, again: false };
   var mounts = { orders: null, deductions: null, allotments: null };
+  // The element a tab paints into, or null when that tab isn't the one showing. The admin framework renders every tab
+  // into the same panel element, so a load that finishes after a tab switch must not paint over the new tab.
+  function mountFor(id){
+    var el = mounts[id];
+    if(!connected(el) || el.__uniOpTab !== id) return null;
+    var A = window.hqUniformAdmin;
+    if(A && typeof A.registerTab === 'function' && el.closest('.uni-admin') && A.tab !== id) return null;
+    return el;
+  }
+  function findOrder(id){ return ord.list.concat(ord.open).filter(function(x){ return String(x.id) === String(id); })[0] || null; }
+  function byNewest(a, b){ return String(b.created_at).localeCompare(String(a.created_at)); }
   var rowErr = {};   // order id -> message from the last failed action on it
   function normOrder(o){
     ['allotment', 'total', 'allotment_used', 'overage'].forEach(function(k){ o[k] = Number(o[k]) || 0; });
@@ -57,9 +70,16 @@
   function loadOrders(){
     if(ord.loading){ ord.again = true; return ord.loading; }
     ord.loading = (async function(){
-      var res = await safe(HubDB.client.from('hub_uniform_orders').select('*, hub_uniform_order_lines(*)').order('created_at', { ascending: false }).limit(500));
-      var err = errText(res);
-      if(!err){ ord.list = (res.data || []).map(normOrder).sort(function(a, b){ return String(b.created_at).localeCompare(String(a.created_at)); }); }
+      var SEL = '*, hub_uniform_order_lines(*)';
+      var r = await Promise.all([
+        safe(HubDB.client.from('hub_uniform_orders').select(SEL).order('created_at', { ascending: false }).limit(500)),
+        safe(HubDB.client.from('hub_uniform_orders').select(SEL).gt('overage', 0).is('deducted_at', null).in('status', ['pending', 'ordered', 'delivered']).order('created_at', { ascending: false }))
+      ]);
+      var err = errText(r[0]) || errText(r[1]);
+      if(!err){
+        ord.list = (r[0].data || []).map(normOrder).sort(byNewest);
+        ord.open = (r[1].data || []).map(normOrder).filter(function(o){ return o.overage > 0 && !o.deducted_at; }).sort(byNewest);
+      }
       ord.err = err; ord.loaded = true;
       paintOrders(); paintDeductions();
     })().finally(function(){ ord.loading = null; if(ord.again){ ord.again = false; loadOrders(); } });
@@ -83,8 +103,8 @@
     var a = [];
     if(o.status === 'pending') a.push(['ordered', 'Ordered']);
     if(o.status === 'ordered') a.push(['delivered', 'Delivered']);
-    // A deduction payroll already took can't be undone here, so a deducted order can't be declined.
-    if((o.status === 'pending' || o.status === 'ordered') && !o.deducted_at) a.push(['declined', 'Decline']);
+    // Declinable until the deduction is marked: a deduction payroll already took can't be undone here.
+    if((o.status === 'pending' || o.status === 'ordered' || o.status === 'delivered') && !o.deducted_at) a.push(['declined', 'Decline']);
     return a;
   }
   function orderHtml(o){
@@ -104,7 +124,7 @@
       + '</article>';
   }
   function paintOrders(){
-    var el = mounts.orders; if(!connected(el)) return;
+    var el = mountFor('orders'); if(!el) return;
     if(!ord.loaded){ el.innerHTML = loadingHtml(); return; }
     var counts = {}; ord.list.forEach(function(o){ counts[o.status] = (counts[o.status] || 0) + 1; });
     var list = filter === 'all' ? ord.list : ord.list.filter(function(o){ return o.status === filter; });
@@ -143,13 +163,12 @@
       + '</article>';
   }
   function paintDeductions(){
-    var el = mounts.deductions; if(!connected(el)) return;
+    var el = mountFor('deductions'); if(!el) return;
     if(!ord.loaded){ el.innerHTML = loadingHtml(); return; }
     var todo = [], upcoming = [], done = [];
-    ord.list.forEach(function(o){
-      if(o.overage <= 0) return;
-      if(o.deducted_at) done.push(o);
-      else if(o.status === 'ordered' || o.status === 'delivered') todo.push(o);
+    ord.list.forEach(function(o){ if(o.overage > 0 && o.deducted_at) done.push(o); });
+    ord.open.forEach(function(o){
+      if(o.status === 'ordered' || o.status === 'delivered') todo.push(o);
       else if(o.status === 'pending') upcoming.push(o);
     });
     done.sort(function(a, b){ return String(b.deducted_at).localeCompare(String(a.deducted_at)); });
@@ -274,7 +293,7 @@
       + '</div>';
   }
   function paintAllotments(){
-    var el = mounts.allotments; if(!connected(el)) return;
+    var el = mountFor('allotments'); if(!el) return;
     if(!al.loaded){ el.innerHTML = loadingHtml(); return; }
     // Keep focus (and the caret) on the field being typed in when the list repaints.
     var a = document.activeElement, keep = null;
@@ -298,7 +317,7 @@
   }
   function applyPendingFocus(){
     if(!pendingFocus) return;
-    var el = mounts.allotments; if(!connected(el)) return;
+    var el = mountFor('allotments'); if(!el) return;
     var row = el.querySelector('[data-uni-op-staff="' + cssId(pendingFocus) + '"]'); if(!row) return;
     pendingFocus = null;
     row.classList.add('is-flash'); setTimeout(function(){ row.classList.remove('is-flash'); }, 1800);
@@ -345,7 +364,7 @@
     el.addEventListener('click', function(e){
       var t = e.target.closest('button'); if(!t || !el.contains(t)) return;
       var card = t.closest('[data-uni-op-order]'), oid = card && card.getAttribute('data-uni-op-order');
-      var o = oid && ord.list.filter(function(x){ return String(x.id) === oid; })[0];
+      var o = oid && findOrder(oid);
       if(t.hasAttribute('data-uni-op-filter')){ filter = t.getAttribute('data-uni-op-filter'); paintOrders(); var b = el.querySelector('[data-uni-op-filter="' + filter + '"]'); if(b) b.focus(); }
       else if(t.hasAttribute('data-uni-op-retry')){ if(t.getAttribute('data-uni-op-retry') === 'allotments') loadAllotments(); else loadOrders(); }
       else if(t.hasAttribute('data-uni-op-act') && o){
@@ -401,7 +420,7 @@
       HubDB.subscribe('hub_uniform_orders', function(){
         profCache = {};
         clearTimeout(liveTimer);
-        liveTimer = setTimeout(function(){ if(connected(mounts.orders) || connected(mounts.deductions)) loadOrders(); }, 250);
+        liveTimer = setTimeout(function(){ if(mountFor('orders') || mountFor('deductions')) loadOrders(); }, 250);
       });
     }catch(e){ console.warn('Hero HQ: uniform admin live updates unavailable', e); }
   }
@@ -410,7 +429,9 @@
   function tab(id, label, paint, load){
     return { id: id, label: label, render: function(el){
       if(!el) return;
-      mounts[id] = el; bindPanel(el); subscribe();
+      // One element can host several tabs in turn: only the tab rendered last owns it.
+      Object.keys(mounts).forEach(function(k){ if(mounts[k] === el) mounts[k] = null; });
+      mounts[id] = el; el.__uniOpTab = id; bindPanel(el); subscribe();
       paint();
       load();
     } };
@@ -431,7 +452,7 @@
     setTimeout(function(){
       if(window.hqUniformAdmin && typeof window.hqUniformAdmin.registerTab === 'function'){
         try{ window.hqUniformAdmin.tab = 'allotments'; }catch(e){}
-        if(!connected(mounts.allotments) && typeof window.hqUniformAdmin.render === 'function'){ window.hqUniformAdmin.render(); try{ window.hqUniformAdmin.tab = 'allotments'; }catch(e){} }
+        if(!mountFor('allotments') && typeof window.hqUniformAdmin.render === 'function'){ window.hqUniformAdmin.render(); try{ window.hqUniformAdmin.tab = 'allotments'; }catch(e){} }
       } else {
         // No admin tab framework on this page: show the Allotments editor on its own under the staff view.
         var r = document.getElementById('uni-admin-root'); if(!r) return;
@@ -455,7 +476,7 @@
     c.pending = true;
     fetchBalance(id).then(function(b){ c.bal = b; c.err = ''; }, function(e){ c.err = e.message; }).then(function(){
       c.pending = false; c.at = Date.now();
-      if(profCache[id] !== c) return;
+      // Fill the placeholders from this answer even if the cache was replaced meanwhile (no newer fetch fills them).
       document.querySelectorAll('[data-uni-prof="' + cssId(id) + '"]').forEach(function(n){
         if(c.bal) n.outerHTML = profLineHtml(id, c.bal); else n.remove();
       });
