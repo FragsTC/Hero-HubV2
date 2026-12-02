@@ -23,6 +23,11 @@
   // Client keys sent for the cart as it is now. If a request's response is lost but the order was made, the next
   // reload finds an order with one of these keys and treats the cart as placed. Forgotten when the cart changes.
   var attemptedKeys = [];
+  // One order key per cart: every try at ordering the same cart (a second tap, reopening the review after a dropped
+  // connection) sends the same key, so the server returns the order it already made instead of making another.
+  // A new key only once the cart changes or an order goes through.
+  var cartOrderKey = null;
+  function orderKey(){ return cartOrderKey || (cartOrderKey = newKey()); }
 
   // ---------- money ----------
   // Whole cents. "10.005" is shifted as text so binary floats don't round it down (10.005 * 100 = 1000.4999...).
@@ -96,9 +101,9 @@
       if(!ok) gone.push(named ? named.name + (l.size ? ' (' + l.size + ')' : '') : 'An item');
       return ok;
     });
-    if(gone.length){ saveCart(); state.sheetOpen = true; state.notice = gone.join(', ') + (gone.length > 1 ? ' are' : ' is') + ' no longer available and ' + (gone.length > 1 ? 'were' : 'was') + ' removed from your order.'; }
+    if(gone.length){ cartOrderKey = null; saveCart(); state.sheetOpen = true; state.notice = gone.join(', ') + (gone.length > 1 ? ' are' : ' is') + ' no longer available and ' + (gone.length > 1 ? 'were' : 'was') + ' removed from your order.'; }
   }
-  function cartChanged(){ attemptedKeys = []; state.cartErr = ''; renderCart(); }
+  function cartChanged(){ attemptedKeys = []; cartOrderKey = null; state.cartErr = ''; renderCart(); }
 
   // ---------- data ----------
   function rpcError(res){ return res && res.error ? (res.error.message || 'Something went wrong') : ''; }
@@ -168,7 +173,7 @@
   function cssId(id){ return String(id).replace(/["\\]/g, '\\$&'); }
 
   // ---------- placing and cancelling ----------
-  // A new key per reviewed order; retrying the same reviewed order sends the same key, so the server never makes two.
+  // A random order key (see orderKey: one per cart).
   function newKey(){
     try{ if(window.crypto && typeof crypto.randomUUID === 'function') return crypto.randomUUID(); }catch(e){}
     var b = new Uint8Array(16);
@@ -202,7 +207,7 @@
   function place(authorize){
     if(!state.bal) return Promise.reject(new Error('Couldn’t check your balance. Try again.'));
     var total = cart.total();
-    return doPlace(cart.lines(), total, split(total, state.bal.remaining).overage, authorize, newKey());
+    return doPlace(cart.lines(), total, split(total, state.bal.remaining).overage, authorize, orderKey());
   }
   async function cancel(orderId){
     var res = await safe(HubDB.client.rpc('hub_uniform_cancel', { p_order: orderId }));
@@ -401,7 +406,7 @@
     if(!bal){ state.cartErr = 'Couldn’t check your balance. Try again.'; state.sheetOpen = true; renderCart(); return; }
     if(!lines.length) return;
     var total = cart.total(), sp = split(total, bal.remaining);
-    confirmSnap = { lines: lines, total: total, split: sp, remaining: bal.remaining, key: newKey() };
+    confirmSnap = { lines: lines, total: total, split: sp, remaining: bal.remaining, key: orderKey() };
     // Same wording, and the same amount format ("$1234.56", no thousands comma), as the server saves in auth_text.
     var auth = 'I authorize Window Hero to deduct $' + (cents(sp.overage) / 100).toFixed(2) + ' from my paycheck for this uniform order.';
     var d = dialog();

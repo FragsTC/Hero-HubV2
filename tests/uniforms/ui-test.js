@@ -414,6 +414,32 @@ const CASES = {
     check(!s.errors.length, 'page errors: ' + s.errors.join(' | '));
     await s.close();
   },
+  // Leaving the review after a failed try and placing the same cart again sends the same key (the server returns the
+  // order it may already have made); changing the cart gets a new key.
+  async reopen_same_cart_same_key(browser) {
+    const s = await openUniforms(browser, { order: { seq: [{ error: { message: 'Failed to fetch' } }, { data: 'o-1' }, { data: 'o-2' }] } });
+    await addStandardCart(s.page);
+    await openConfirm(s.page);
+    await s.page.click('#uni-confirm-place');
+    await s.page.waitForTimeout(300);
+    await s.page.click('#uni-confirm [data-uni-close]');
+    await s.page.waitForTimeout(200);
+    check(await s.page.$eval('#uni-confirm', el => el.hidden), 'review did not close');
+    await openConfirm(s.page);
+    await s.page.click('#uni-confirm-place');
+    await s.page.waitForTimeout(400);
+    let rpc = (await calls(s.page)).filter(c => c.kind === 'rpc' && c.name === 'hub_uniform_order');
+    check(rpc.length === 2, 'order calls ' + rpc.length);
+    check(rpc[0].args.p_client_key && rpc[0].args.p_client_key === rpc[1].args.p_client_key, 'same cart placed again used a new key');
+    await addItem(s.page, 't1', 'M', 1);
+    await openConfirm(s.page);
+    await s.page.click('#uni-confirm-place');
+    await s.page.waitForTimeout(400);
+    rpc = (await calls(s.page)).filter(c => c.kind === 'rpc' && c.name === 'hub_uniform_order');
+    check(rpc.length === 3 && rpc[2].args.p_client_key !== rpc[0].args.p_client_key, 'changed cart reused the old key');
+    check(!s.errors.length, 'page errors: ' + s.errors.join(' | '));
+    await s.close();
+  },
   // "Your balance changed. Review your order.": like price changes, message, cart kept, balance + catalog reloaded.
   async balance_changed_message(browser) {
     const s = await openUniforms(browser, { order: { error: { message: 'Your balance changed. Review your order.' } } });
