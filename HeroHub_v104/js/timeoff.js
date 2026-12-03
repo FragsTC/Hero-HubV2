@@ -521,8 +521,8 @@ function sendEmailNotification(){
 }
 
 // "Your time off": one card, grouped Coming up / Earlier this year / Earlier, each row a date tile, the days, hours,
-// reason and a status chip. Upcoming company holidays sit among them (no PTO needed). Requests can't be cancelled
-// here: only managers may change a request in the database.
+// reason and a status chip. Upcoming company holidays sit among them (no PTO needed). Your own pending requests can be
+// cancelled (hub_time_off_cancel removes them).
 const MON_SHORT = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 const WD_SHORT = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 function dkParts(dk) { const [y,m,d] = dk.split("-").map(Number); return { y, m: m - 1, d, wd: new Date(y, m - 1, d).getDay() }; }
@@ -543,7 +543,7 @@ function daysText(dates) {
   return `${dates.length} days`;
 }
 const CHIP = { pending: "Pending", approved: "Approved", denied: "Denied", sick: "Sick" };
-function timeOffRow({ first, title, meta, chip, chipClass, note, past, company }) {
+function timeOffRow({ first, title, meta, chip, chipClass, note, past, company, cancelId }) {
   const p = dkParts(first);
   const dot = '<span class="to-dot" aria-hidden="true">·</span>';
   return `<div class="to-row${past ? " is-past" : ""}${company ? " is-co" : ""}">
@@ -553,7 +553,7 @@ function timeOffRow({ first, title, meta, chip, chipClass, note, past, company }
       <div class="to-row-meta">${meta.filter(Boolean).map(escapeHtml).join(dot)}</div>
       ${note ? `<div class="to-row-note">${escapeHtml(note)}</div>` : ""}
     </div>
-    <div class="to-row-end"><span class="to-chip is-${chipClass}">${chipClass !== "closed" ? "<i></i>" : ""}${escapeHtml(chip)}</span></div>
+    <div class="to-row-end"><span class="to-chip is-${chipClass}">${chipClass !== "closed" ? "<i></i>" : ""}${escapeHtml(chip)}</span>${cancelId ? `<button type="button" class="to-cancel" data-to-cancel="${escapeHtml(cancelId)}">Cancel</button>` : ""}</div>
   </div>`;
 }
 function renderMyRequests() {
@@ -569,6 +569,7 @@ function renderMyRequests() {
       first: dates[0], past: last < tk, title: dateRuns(dates).map(runTitle).join(", "),
       meta: [daysText(dates), isSick(r) ? requestMeta(r) : `${requestHours(r)} hrs`, r.note],
       chip: CHIP[r.status] || r.status, chipClass: r.status,
+      cancelId: r.status === "pending" && !isSick(r) && last >= tk ? r.id : "",
       note: r.managerNote ? `Manager: ${r.managerNote}` : "" }) };
   });
   // Company holidays in the next 90 days.
@@ -582,9 +583,27 @@ function renderMyRequests() {
     ["Earlier this year", items.filter(x => !x.upcoming && x.last.slice(0, 4) === year).sort((a, b) => b.first.localeCompare(a.first))],
     ["Earlier", items.filter(x => !x.upcoming && x.last.slice(0, 4) !== year).sort((a, b) => b.first.localeCompare(a.first))]
   ].filter(g => g[1].length);
+  if (!el.dataset.cancelWired) { el.dataset.cancelWired = "1"; el.addEventListener("click", e => { const b = e.target.closest("[data-to-cancel]"); if (b) cancelRequest(b.getAttribute("data-to-cancel"), b); }); }
   el.innerHTML = groups.length
     ? groups.map(([name, list]) => `<div class="to-grp">${name}</div>${list.map(x => x.html).join("")}`).join("")
     : `<div class="to-empty"><strong>No time off yet</strong><span>Requests you send show up here.</span></div>`;
+}
+
+async function cancelRequest(id, btn) {
+  const r = allRequests.find(x => x.id === id); if (!r) return;
+  if (!confirm(`Cancel your request for ${dateRuns([...requestDates(r)].sort()).map(runTitle).join(", ")}?`)) return;
+  btn.disabled = true; btn.textContent = "Cancelling…";
+  try {
+    const res = await DB.client.rpc("hub_time_off_cancel", { p_id: id });
+    if (res.error) throw res.error;
+    if (!res.data) { showToast("That request was already decided, so it can't be cancelled."); }
+    else showToast("Request cancelled");
+    await loadRequests();
+  } catch (e) {
+    console.warn("Hero HQ: cancel failed", e);
+    showToast("Couldn't cancel. Check your connection and try again.");
+    btn.disabled = false; btn.textContent = "Cancel";
+  }
 }
 
 // ── Manager ──────────────────────────────────

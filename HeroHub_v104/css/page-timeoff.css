@@ -81,6 +81,10 @@
 .to-dot { margin: 0 6px; color: var(--m-text-3); }
 .to-row-note { font-size: 13px; color: var(--m-text-3); margin-top: 2px; }
 .to-row-end { display: flex; align-items: center; gap: 4px; }
+.to-cancel { height: 32px; padding: 0 12px; border: 0; border-radius: 999px; background: transparent; color: var(--m-text-2); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.to-cancel:hover { background: var(--m-hover); color: var(--m-text); }
+.to-cancel:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 2px; }
+.to-cancel:disabled { opacity: .6; cursor: default; }
 .to-chip { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
 .to-chip i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 .to-chip.is-pending { background: var(--m-warning-light); color: var(--m-on-tint-warning); }
