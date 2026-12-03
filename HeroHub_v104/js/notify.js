@@ -329,6 +329,7 @@
     if(m[1] === 'assets' && m[2]) setTimeout(function(){ try{ if(typeof assetTab === 'function') assetTab(m[2]); }catch(e){} }, 300);
     if(m[1] === 'reports' && m[2]) setTimeout(function(){ try{ if(window.hqReportsTab) window.hqReportsTab(m[2]); }catch(e){} }, 250);
     if(m[1] === 'boards' && m[3]) setTimeout(function(){ try{ if(window.hqBoards) window.hqBoards.openItem(m[3]); }catch(e){} }, 50);
+    if(m[1] === 'truckinspect' && m[2]) setTimeout(function(){ try{ if(window.fiOpenRepair) window.fiOpenRepair(m[2]); }catch(e){} }, 300);
     if(m[1] === 'teamchat' && m[2]) setTimeout(function(){ try{ if(window._tcSetCh) window._tcSetCh(m[2]); }catch(e){} }, 250);
   }
   if('serviceWorker' in navigator){
