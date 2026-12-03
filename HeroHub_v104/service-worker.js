@@ -13,6 +13,7 @@ const CORE_ASSETS = [
   '/js/auth.js?v=8.37.9-materialm',
   '/js/timeoff.js?v=8.37.9-materialm',
   '/js/hub-db.js?v=8.37.9-materialm',
+  '/js/outbox.js?v=8.37.9-materialm',
   '/js/icons.js?v=8.37.9-materialm',
   '/js/notice.js?v=8.37.9-materialm',
   '/js/ui.js?v=8.37.9-materialm',

@@ -193,6 +193,8 @@
         // The page you're on: "Hero HQ / [icon] Uniforms" on wide screens, "[icon] Uniforms" on phones (paintCrumb).
         '<div class="m-crumb" id="m-crumb" hidden><a class="m-crumb-root" href="#">Hero HQ</a><span class="m-crumb-sep" aria-hidden="true">/</span><span class="m-crumb-ic" id="m-crumb-ic" aria-hidden="true"></span><h1 class="m-crumb-title" id="m-crumb-title"></h1><div class="m-crumb-actions" id="m-crumb-actions"></div></div>' +
         '<div class="m-topbar-right">' +
+          // Saves waiting for signal (js/outbox.js paints it).
+          '<div class="m-outbox" id="m-outbox" hidden></div>' +
           '<button type="button" class="m-search-pill" id="m-search-pill" aria-label="Search and commands" aria-haspopup="dialog" aria-keyshortcuts="' + (isMac() ? 'Meta+K' : 'Control+K') + '">' + icon('search', 18) + '<span>Search\u2026</span><kbd>' + (isMac() ? '\u2318K' : 'Ctrl K') + '</kbd></button>' +
           '<button type="button" class="m-icon-btn m-search-btn" id="m-search-btn" aria-label="Search and commands" aria-haspopup="dialog">' + icon('search', 22) + '</button>' +
           '<button type="button" class="m-icon-btn" id="m-theme-btn"></button>' +
@@ -239,6 +241,7 @@
     if(desktop()){ var mb = document.getElementById('m-menu-btn'), mini = document.body.classList.contains('m-mini'); if(mb){ mb.setAttribute('aria-expanded', mini ? 'false' : 'true'); mb.setAttribute('aria-label', mini ? 'Show menu' : 'Hide menu'); } }
     paintTopbar();
     paintCrumb();
+    if(window.HQOutbox) window.HQOutbox.paint();
   }
   function closeMenu(){ var m = document.getElementById('m-account-menu'), b = document.getElementById('m-account-btn'); if(m) m.hidden = true; if(b) b.setAttribute('aria-expanded', 'false'); }
   function paintTopbar(){

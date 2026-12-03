@@ -2596,3 +2596,32 @@ html:not([data-theme="dark"]) .hq-w > #m-widgets, html:not([data-theme="dark"]) 
 @container (min-width: 700px) { .hq-today-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } .hq-today-list > li:nth-child(2) { border-top: 0; } }
 @media (max-width: 600px) { .hq-today-card { padding: 18px; } .hq-td-main small { white-space: normal; } }
 .hq-w > .hq-today-card { height: 100%; }
+
+/* ---------- Outbox: saves waiting for signal (js/outbox.js) ---------- */
+.m-outbox[hidden] { display: none; }
+.m-outbox { display: flex; align-items: center; flex: 0 0 auto; margin-right: 6px; }
+.m-outbox-pill { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px 0 9px; border-radius: var(--m-pill); border: 1px solid transparent; background: var(--m-warning-light); color: var(--m-on-tint-warning); font: 600 13px/1 var(--m-font); white-space: nowrap; cursor: pointer; transition: filter .15s; }
+.m-outbox-pill:hover { filter: brightness(.97); }
+.m-outbox-pill:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 2px; }
+.m-outbox-pill.is-bad { background: var(--m-error-light); color: var(--m-on-tint-error); }
+.m-outbox-ic { display: inline-flex; }
+.m-outbox-pill.is-busy .m-outbox-ic { animation: m-ob-spin 1s linear infinite; }
+@keyframes m-ob-spin { to { transform: rotate(360deg); } }
+@media (max-width: 520px) { .m-outbox { margin-right: 0; } .m-outbox-pill { height: 32px; padding: 0 10px 0 8px; gap: 4px; font-size: 12px; } .m-outbox-txt { display: none; } }
+/* Narrow phones: the count alone (the button's label and the list say what it is), so the top bar still fits. */
+@media (max-width: 420px) { .m-outbox-pill { font-size: 0; gap: 3px; padding: 0 9px 0 8px; } .m-outbox-pill .m-outbox-n { font-size: 12px; } }
+.m-ob-pop .hh-np-head { align-items: center; }
+.m-ob-state { font: 600 12px var(--m-font); padding: 4px 10px; border-radius: var(--m-pill); background: var(--m-success-light); color: var(--m-on-tint-success); }
+.m-ob-state.is-off { background: var(--m-warning-light); color: var(--m-on-tint-warning); }
+.m-ob-lead { margin: -4px 20px 8px; font-size: 13px; line-height: 1.45; color: var(--m-text-2); }
+.m-ob-item { display: flex; align-items: flex-start; gap: 14px; padding: 12px; border-radius: var(--m-radius-sm); }
+.m-ob-item + .m-ob-item { border-top: 1px solid var(--m-border); border-radius: 0; }
+.m-ob-item .hh-np-text span { -webkit-line-clamp: 1; }
+.m-ob-err { font-style: normal; font-size: 13px; line-height: 1.4; color: var(--m-on-tint-error); overflow-wrap: anywhere; }
+.m-ob-discard { flex: 0 0 auto; align-self: center; display: inline-flex; align-items: center; gap: 4px; padding: 6px 10px; border-radius: var(--m-pill); border: 1px solid var(--m-border); background: var(--m-surface); color: var(--m-on-tint-error); font: 500 13px var(--m-font); cursor: pointer; }
+.m-ob-discard:hover { background: var(--m-error-light); border-color: transparent; }
+.m-ob-foot { padding: 8px 16px 16px; display: flex; }
+.m-ob-foot .m-ob-try { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+@media (prefers-reduced-motion: reduce) { .m-outbox-pill.is-busy .m-outbox-ic { animation: none; } }
+.fo-offline-note { display: flex; align-items: center; gap: 10px; max-width: 520px; margin: -8px auto 20px; padding: 10px 14px; border-radius: var(--m-radius-md); background: var(--m-warning-light); color: var(--m-on-tint-warning); font-size: 14px; font-weight: 500; text-align: left; }
+.fo-offline-note svg { flex: 0 0 auto; }
