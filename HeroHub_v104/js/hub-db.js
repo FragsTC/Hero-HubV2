@@ -107,6 +107,17 @@
     return data;
   }
 
+  // Adds a new record and never replaces one. For tables whose rules allow adding but not changing (signed forms):
+  // an upsert there would be refused. Sending the same id twice fails with a duplicate-key error (code 23505).
+  async function insert(table, id, record){
+    forget(table);
+    id = String(id || (record && record.id) || newId());
+    var data = Object.assign({}, record || {}, { id: id });
+    var res = await client.from(table).insert({ id: id, data: data });
+    if(res.error) fail('saving to ' + table, res.error);
+    return data;
+  }
+
   // Changes some fields of a record and keeps the rest.
   async function patch(table, id, fields){
     var current = await get(table, id);
@@ -132,7 +143,8 @@
     'hub_uniform_items', 'hub_uniform_orders',   // published in 20261202120000_hub_uniforms.sql
     'hub_boards', 'hub_board_groups', 'hub_board_columns', 'hub_board_items', 'hub_board_comments',   // 20261202190000_hub_boards.sql
     'hub_truck_repairs',   // 20261204000000_hub_truck_repairs.sql
-    'hub_truck_maintenance'   // 20261205000000_hub_truck_maintenance.sql
+    'hub_truck_maintenance',   // 20261205000000_hub_truck_maintenance.sql
+    'hub_form_templates', 'hub_form_submissions'   // 20261205020000_hub_forms.sql
   ];
   var warnedNotLive = {};
   function isLive(table){ return LIVE_TABLES.indexOf(table) >= 0; }
@@ -265,7 +277,7 @@
   window.HubDB = {
     client: client,
     newId: newId,
-    getMap: getMap, list: list, get: get, put: put, patch: patch, remove: remove, subscribe: subscribe, isLive: isLive,
+    getMap: getMap, list: list, get: get, put: put, insert: insert, patch: patch, remove: remove, subscribe: subscribe, isLive: isLive,
     session: session, me: me, signIn: signIn, signOut: signOut, sendPasswordReset: sendPasswordReset, setPassword: setPassword,
     staff: staff, staffDirectory: staffDirectory, updateStaff: updateStaff, createLogin: createLogin,
     upload: upload, fileUrl: fileUrl

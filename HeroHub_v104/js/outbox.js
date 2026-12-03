@@ -2,7 +2,10 @@
 //
 // Covers the crews' field writes: truck inspections (hub_truck_inspections), Start / End Day hours (hub_pw_logs),
 // tool check-outs, returns and the inspection's maintenance entry (hub_asset_events), and the photos those flows
-// upload (hub-asset-uploads bucket). Every one of them already picks its own id on the phone and saves with an
+// upload (hub-asset-uploads bucket), and signed customer forms (hub_form_submissions, with their photos in
+// hub-form-files). Signed forms are added with an insert (HubDB.insert), never an upsert, because their rules allow
+// adding but not changing; a form sent twice comes back as a duplicate key, which means it's already saved.
+// Every other one of them already picks its own id on the phone and saves with an
 // upsert (HubDB.put), and photo paths are chosen on the phone too, so sending a saved item twice changes nothing.
 //
 // Only a missing connection queues a write: the phone says it's offline, or the request itself never reached the
@@ -23,14 +26,15 @@
   if(!H || H.__outbox) return;
 
   var TABLES = { hub_truck_inspections: 1, hub_pw_logs: 1, hub_asset_events: 1 };
-  var BUCKETS = { 'hub-asset-uploads': 1 };
+  var INSERTS = { hub_form_submissions: 1 };   // add-only tables: sent with HubDB.insert
+  var BUCKETS = { 'hub-asset-uploads': 1, 'hub-form-files': 1 };
   var DB_NAME = 'hero-hq-outbox', STORE = 'items', LS_KEY = 'hh-outbox-v1';
   var RETRY_MS = 30000;
   var OFFLINE_MSG = 'Saved on this phone. It will send when you have signal.';
 
   var items = [];            // every saved item, oldest first (all users; mine() filters)
   var seq = 0, idb = null, useLS = false;
-  var raw = { put: H.put, upload: H.upload, getMap: H.getMap };
+  var raw = { put: H.put, insert: H.insert, upload: H.upload, getMap: H.getMap };
   var lastGood = {};         // table|limit -> the last map read from the server this session
   var listeners = [];
 
@@ -121,6 +125,11 @@
   function describe(it){
     var r = it.record || {};
     if(it.kind === 'upload') return { icon: 'camera', title: 'Photo', meta: it.name || 'photo' };
+    if(it.table === 'hub_form_submissions'){
+      // The customer's first name only: the list shows on a phone other people may see.
+      var first = String(((r.fields || {}).customerName) || '').trim().split(/\s+/)[0] || '';
+      return { icon: 'document', title: 'Signed form', meta: first };
+    }
     if(it.table === 'hub_truck_inspections') return { icon: 'clipboard-check', title: 'Truck inspection', meta: [r.truck, r.status].filter(Boolean).join(' · ') };
     if(it.table === 'hub_pw_logs') return { icon: 'gauge', title: r.type === 'End' ? 'End of day hours' : 'Start of day hours', meta: [r.truck, (r.type === 'End' ? r.end : r.start) != null ? (r.type === 'End' ? r.end : r.start) + ' h' : ''].filter(Boolean).join(' · ') };
     if(it.table === 'hub_asset_events'){
@@ -146,6 +155,9 @@
   function queuePut(table, id, data, why){
     return enqueue({ kind: 'put', table: table, id: id, record: data, cause: why || '' }).then(function(){ return data; });
   }
+  function queueInsert(table, id, data, why){
+    return enqueue({ kind: 'insert', table: table, id: id, record: data, cause: why || '' }).then(function(){ return data; });
+  }
   function queueUpload(bucket, path, file, why){
     var blob = file instanceof Blob ? file : new Blob([file]);
     return enqueue({ kind: 'upload', bucket: bucket, path: path, blob: blob, name: (file && file.name) || 'photo.jpg', contentType: (file && file.type) || 'application/octet-stream', size: blob.size, cause: why || '' })
@@ -169,6 +181,16 @@
     try{ return await raw.put.call(H, table, id, data); }
     catch(e){ if(isNetworkError(e)) return queuePut(table, id, data, message(e)); throw e; }
   });
+  hold('insert', async function(table, id, record){
+    if(!INSERTS[table]) return raw.insert.apply(H, arguments);
+    id = String(id || (record && record.id) || H.newId());
+    var data = Object.assign({}, record || {}, { id: id });
+    if(online() && waiting().length) await flush();
+    if(!online()) return queueInsert(table, id, data, 'offline');
+    if(waiting().length) return queueInsert(table, id, data, 'behind');
+    try{ return await raw.insert.call(H, table, id, data); }
+    catch(e){ if(isNetworkError(e)) return queueInsert(table, id, data, message(e)); throw e; }
+  });
   hold('upload', async function(bucket, path, file){
     if(!BUCKETS[bucket]) return raw.upload.apply(H, arguments);
     if(online() && waiting().length) await flush();
@@ -178,14 +200,14 @@
     catch(e){ if(isNetworkError(e)) return queueUpload(bucket, path, file, message(e)); throw e; }
   });
   hold('getMap', async function(table, opts){
-    if(!TABLES[table]) return raw.getMap.apply(H, arguments);
+    if(!TABLES[table] && !INSERTS[table]) return raw.getMap.apply(H, arguments);
     var key = table + '|' + ((opts && opts.limit) || ''), map;
     try{ map = await raw.getMap.apply(H, arguments); lastGood[key] = map; map = Object.assign({}, map); }
     catch(e){
       if(!isNetworkError(e) || !lastGood[key]) throw e;
       map = Object.assign({}, lastGood[key]);
     }
-    mine().forEach(function(it){ if(it.kind === 'put' && it.table === table) map[it.id] = Object.assign({}, it.record); });
+    mine().forEach(function(it){ if((it.kind === 'put' || it.kind === 'insert') && it.table === table) map[it.id] = Object.assign({}, it.record); });
     return map;
   });
   H.__outbox = true;
@@ -193,6 +215,16 @@
   // ---------- sending ----------
   async function send(it){
     if(it.kind === 'put'){ await raw.put.call(H, it.table, it.id, it.record); return; }
+    if(it.kind === 'insert'){
+      try{ await raw.insert.call(H, it.table, it.id, it.record); }
+      catch(e){
+        // Sent before but the answer was lost: it's already saved under the same id.
+        var ic = e && e.cause;
+        if((ic && String(ic.code) === '23505') || /duplicate key/i.test(message(e))) return;
+        throw e;
+      }
+      return;
+    }
     var blob = it.blob, file;
     try{ file = new File([blob], it.name || 'photo.jpg', { type: it.contentType || blob.type }); }catch(e){ file = blob; }
     try{ await raw.upload.call(H, it.bucket, it.path, file); }
