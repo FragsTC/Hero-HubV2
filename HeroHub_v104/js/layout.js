@@ -50,14 +50,31 @@
     t.finished.catch(function(){}).then(function(){ root.classList.remove('m-theme-reveal'); });
   }
   window.hhSwitchTheme = switchTheme;
-  window.hhToggleTheme = function(origin){ switchTheme(theme() === 'dark' ? 'light' : 'dark', origin); };
+  // Theme mode: 'light', 'dark' or 'system' (follow the phone or computer). 'system' is kept in hh-theme-mode; hh-theme
+  // always holds the colours in use, so the first paint (index.html) is right. Flipping the top bar's sun / moon picks
+  // light or dark outright.
+  var sysMq = null; try{ sysMq = window.matchMedia('(prefers-color-scheme: dark)'); }catch(e){}
+  function themeMode(){ var m = null; try{ m = localStorage.getItem('hh-theme-mode'); }catch(e){} return m === 'system' ? 'system' : theme(); }
+  function systemTheme(){ return sysMq && sysMq.matches ? 'dark' : 'light'; }
+  window.hhThemeMode = themeMode;
+  window.hhSetThemeMode = function(mode, origin){
+    try{ if(mode === 'system') localStorage.setItem('hh-theme-mode', 'system'); else localStorage.removeItem('hh-theme-mode'); }catch(e){}
+    switchTheme(mode === 'system' ? systemTheme() : mode, origin);
+    try{ document.dispatchEvent(new CustomEvent('hh-theme-change')); }catch(e){}
+  };
+  if(sysMq){
+    var onSys = function(){ if(themeMode() === 'system'){ applyTheme(systemTheme()); try{ document.dispatchEvent(new CustomEvent('hh-theme-change')); }catch(e){} } };
+    if(sysMq.addEventListener) sysMq.addEventListener('change', onSys); else if(sysMq.addListener) sysMq.addListener(onSys);
+    if(themeMode() === 'system' && theme() !== systemTheme()) applyTheme(systemTheme());
+  }
+  window.hhToggleTheme = function(origin){ window.hhSetThemeMode(theme() === 'dark' ? 'light' : 'dark', origin); };
 
   // ---------- sidebar ----------
   var NAV = [
     ['Home', [['home', 'home', 'Dashboard', 'home']]],
     ['Apps', [['chat', 'teamchat', 'Chat', 'messages'], ['operations', 'timeoff', 'Time Off', 'calendar-event'], ['operations', 'timeoff-review', 'Review time off', 'check-circle'], ['operations', 'uniforms', 'Uniforms', 'shirt'], ['operations', 'boards', 'Boards', 'layout-kanban'], ['chat', 'announcements', 'Announcements', 'speakerphone'], ['chat', 'calendar', 'Calendar', 'calendar-event']]],
     ['Operations', [['operations', 'myday', 'Start / End Day', 'sunrise'], ['operations', 'assets', 'Tools & Equipment', 'tool'], ['operations', 'truckinspect', 'Truck Inspections', 'truck'], ['operations', 'reports', 'Field Reports', 'clipboard-check'], ['tools', 'pwlog', 'Pressure Washer Hours', 'clock-hour-4']]],
-    ['Team', [['operations', 'profiles', 'Team Directory', 'users'], ['operations', 'leaderboard', 'Leaderboard', 'trophy']]],
+    ['Team', [['operations', 'profiles', 'Team Directory', 'users'], ['operations', 'leaderboard', 'Leaderboard', 'trophy'], ['operations', 'digest', 'Weekly summary', 'activity']]],
     ['Sales', [['tools', 'heroclub', 'Hero Club', 'star'], ['tools', 'upsells', 'Upsells', 'dollar'], ['tools', 'pricing', 'Residential Quote', 'calculator'], ['tools', 'calc', 'Commercial & Drone Quote', 'building-skyscraper'], ['tools', 'touchup', 'Touch-Up Quote', 'brush']]],
     ['Admin', [['admin', 'admin', 'Admin Panel', 'settings']]]
   ];
@@ -77,8 +94,7 @@
           html += '<button type="button" data-desk-tab="' + it[0] + '" data-go="' + it[1] + '" title="' + it[2] + '"><span class="hh-desktop-icon">' + icon(it[3], 20) + '</span><span>' + it[2] + '</span></button>';
         });
       });
-      html += '</nav><div class="m-side-foot"><button type="button" class="m-side-profile" id="m-side-account" aria-label="Account"><span class="m-avatar" id="hh-side-avatar"></span><span class="m-side-who"><strong id="hh-side-name"></strong><small id="hh-side-role"></small></span></button>' +
-        '<button type="button" class="m-icon-btn m-side-logout" id="m-side-logout" aria-label="Log out" title="Log out">' + icon('logout', 20) + '</button></div>';
+      html += '</nav>';
       side.innerHTML = html;
       document.body.appendChild(side);
       var back = document.createElement('div'); back.id = 'm-drawer-backdrop'; back.className = 'm-drawer-backdrop'; back.hidden = true;
@@ -86,8 +102,6 @@
       document.body.appendChild(back);
       side.querySelector('.m-brand').onclick = function(e){ e.preventDefault(); closeDrawer(true); goHome(); };
       document.getElementById('m-drawer-close').onclick = function(){ closeDrawer(); };
-      document.getElementById('m-side-account').onclick = function(e){ e.stopPropagation(); closeDrawer(true); var b = document.getElementById('m-account-btn'); if(b) b.click(); };
-      document.getElementById('m-side-logout').onclick = function(){ closeDrawer(true); if(typeof authSignOut === 'function') authSignOut(); };
       side.querySelectorAll('button[data-go]').forEach(function(btn){
         btn.addEventListener('click', function(){
           var go = btn.getAttribute('data-go');
@@ -179,6 +193,8 @@
         // The page you're on: "Hero HQ / [icon] Uniforms" on wide screens, "[icon] Uniforms" on phones (paintCrumb).
         '<div class="m-crumb" id="m-crumb" hidden><a class="m-crumb-root" href="#">Hero HQ</a><span class="m-crumb-sep" aria-hidden="true">/</span><span class="m-crumb-ic" id="m-crumb-ic" aria-hidden="true"></span><h1 class="m-crumb-title" id="m-crumb-title"></h1><div class="m-crumb-actions" id="m-crumb-actions"></div></div>' +
         '<div class="m-topbar-right">' +
+          // Saves waiting for signal (js/outbox.js paints it).
+          '<div class="m-outbox" id="m-outbox" hidden></div>' +
           '<button type="button" class="m-search-pill" id="m-search-pill" aria-label="Search and commands" aria-haspopup="dialog" aria-keyshortcuts="' + (isMac() ? 'Meta+K' : 'Control+K') + '">' + icon('search', 18) + '<span>Search\u2026</span><kbd>' + (isMac() ? '\u2318K' : 'Ctrl K') + '</kbd></button>' +
           '<button type="button" class="m-icon-btn m-search-btn" id="m-search-btn" aria-label="Search and commands" aria-haspopup="dialog">' + icon('search', 22) + '</button>' +
           '<button type="button" class="m-icon-btn" id="m-theme-btn"></button>' +
@@ -189,6 +205,7 @@
               '<div class="m-menu-head"><span class="m-avatar is-xl" id="m-menu-initials"></span><div><strong id="m-menu-name"></strong><span id="m-menu-role"></span><span class="m-menu-mail">' + icon('mail', 18) + '<span id="m-menu-meta"></span></span></div></div>' +
               '<button type="button" role="menuitem" data-go="profiles"><span class="m-menu-ic">' + icon('users', 24) + '</span><span class="m-menu-item-text"><strong>Team directory</strong><span>Everyone\'s contact details</span></span></button>' +
               '<button type="button" role="menuitem" id="m-menu-dash"><span class="m-menu-ic is-primary">' + icon('layout-grid', 24) + '</span><span class="m-menu-item-text"><strong>Edit dashboard</strong><span>Add, remove and move widgets</span></span></button>' +
+              '<button type="button" role="menuitem" id="m-menu-settings"><span class="m-menu-ic is-secondary">' + icon('settings', 24) + '</span><span class="m-menu-item-text"><strong>Settings</strong><span>Theme, notifications, profile, version</span></span></button>' +
               '<button type="button" role="menuitem" id="m-menu-notify"></button>' +
               '<button type="button" role="menuitem" id="m-menu-theme"></button>' +
               '<button type="button" role="menuitem" class="m-menu-logout" id="m-menu-signout">Logout</button>' +
@@ -212,6 +229,7 @@
       document.getElementById('m-bell-top').onclick = function(e){ if(window.hhNotify){ e.stopPropagation(); window.hhNotify.togglePanel(); } else window.goTo('announcements'); };
       document.getElementById('m-menu-signout').onclick = function(){ closeMenu(); if(typeof authSignOut === 'function') authSignOut(); };
       bar.querySelector('[data-go="profiles"]').onclick = function(){ closeMenu(); window.goTo('profiles'); };
+      document.getElementById('m-menu-settings').onclick = function(){ closeMenu(); window.goTo('settings'); };
       document.getElementById('m-menu-dash').onclick = function(){ closeMenu(); window.goTo('home'); setTimeout(function(){ if(window.hhDashEdit) window.hhDashEdit(true); }, 120); };
       var btn = document.getElementById('m-account-btn'), menu = document.getElementById('m-account-menu');
       btn.onclick = function(e){ e.stopPropagation(); var open = menu.hidden; menu.hidden = !open; btn.setAttribute('aria-expanded', open ? 'true' : 'false'); };
@@ -223,6 +241,7 @@
     if(desktop()){ var mb = document.getElementById('m-menu-btn'), mini = document.body.classList.contains('m-mini'); if(mb){ mb.setAttribute('aria-expanded', mini ? 'false' : 'true'); mb.setAttribute('aria-label', mini ? 'Show menu' : 'Hide menu'); } }
     paintTopbar();
     paintCrumb();
+    if(window.HQOutbox) window.HQOutbox.paint();
   }
   function closeMenu(){ var m = document.getElementById('m-account-menu'), b = document.getElementById('m-account-btn'); if(m) m.hidden = true; if(b) b.setAttribute('aria-expanded', 'false'); }
   function paintTopbar(){
@@ -736,7 +755,7 @@
     myday: 'start end day morning shift truck checklist hours gear field', announcements: 'news notices bell posts', calendar: 'company calendar events holidays meetings weather days who is out off', assets: 'tools equipment inventory check out check in', truckinspect: 'truck vehicle inspection checklist',
     pwlog: 'pressure washer hours log engine start end', profiles: 'employees team directory contacts people staff', leaderboard: 'ranking scores points top',
     heroclub: 'members club membership customers', upsells: 'upsell add-on extra sold commission payroll approve', pricing: 'price quote calculator estimate residential', reports: 'damage injury accident incident report callback expense receipt reimbursement', calc: 'drone calculator 3d building saved quotes commercial quote business building',
-    touchup: 'touch up paint calculator', uniforms: 'uniform shirt hoodie jacket clothing order allotment', boards: 'board management tasks to do items monday work list sent', admin: 'admin settings staff users roles manage'
+    touchup: 'touch up paint calculator', uniforms: 'uniform shirt hoodie jacket clothing order allotment', boards: 'board management tasks to do items monday work list sent', settings: 'settings preferences theme dark light mode notifications push password face id profile job title version update', digest: 'weekly summary digest last week report numbers upsells inspections repairs hours overdue tools monday', admin: 'admin settings staff users roles manage'
   };
   var SCREEN_LABELS = { home: 'Dashboard', pricing: 'Pricing', touchup: 'Touch-Up' };
   var staffCache = null, staffLoading = null;
@@ -757,6 +776,7 @@
         run: function(){ if(it[1] === 'home') goHome(); else window.goTo(it[1]); } });
     }); });
     var mgr = role() === 'admin' || role() === 'manager';
+    items.push({ group: 'Go to', label: 'Settings', icon: 'settings', words: SCREEN_WORDS.settings, run: function(){ window.goTo('settings'); } });
     if(canSee('timeoff')) items.push({ group: 'Actions', label: 'Request time off', icon: 'calendar-event', words: 'vacation pto leave holiday new request', run: function(){ window.goTo('timeoff'); } });
     if(canSee('uniforms')) items.push({ group: 'Actions', label: 'Order uniforms', icon: 'shirt', words: 'uniform shirt hoodie jacket clothing order allotment', run: function(){ window.goTo('uniforms'); } });
     if(canSee('assets')) items.push({ group: 'Actions', label: 'Check out a tool', icon: 'tool', words: 'borrow take equipment asset', run: function(){ window.goTo('assets'); if(typeof window.assetTab === 'function') afterNav(function(){ window.assetTab('check-out'); }); } });

@@ -108,7 +108,7 @@
   }
   function listHtml(){
     var list = shown(), total = items().length;
-    if(!total) return '<div class="fx-empty"><strong>No tools yet</strong>' + (mgr() ? 'Add your first tool with “Add tool”.' : 'A manager adds tools here.') + '</div>';
+    if(!total) return window.hqEmpty({ icon: 'tool', title: 'No tools yet', text: mgr() ? 'Add each tool once, then the team checks it out and back in here.' : 'A manager adds the company’s tools here.', action: mgr() ? { label: 'Add your first tool', onclick: "assetTab('add')" } : null });
     return '<div class="tl-head" aria-hidden="true"><span>Item</span><span>Status</span><span>Where / who</span><span></span></div>' +
       (list.length ? list.map(function(i){
         var t = esc(i.tag);

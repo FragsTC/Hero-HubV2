@@ -173,9 +173,12 @@
     var head = { incidents: ['Damage & injury reports', mgr ? 'Everyone’s reports, newest first.' : 'Your reports. Managers see every report.', 'Report damage or an injury', 'hqReportIncident()'],
       callbacks: ['Callbacks', 'Jobs a crew goes back to fix, within a week.', mgr ? 'Log a callback' : '', 'hqReportCallback()'],
       expenses: ['Expenses', mgr ? 'Approve, then mark paid once it’s on payroll.' : 'Your expenses. Get approval before you buy, and keep the receipt.', 'Add an expense', 'hqReportExpense()'] }[tab];
-    var html = '<div class="hq-rep-head"><div><h3>' + esc(head[0]) + '</h3><p>' + esc(head[1]) + '</p></div>' + (head[2] ? '<button type="button" class="btn-primary" onclick="' + head[3] + '">' + esc(head[2]) + '</button>' : '') + '</div>';
+    var html = '<div class="hq-rep-head"><div><h3>' + esc(head[0]) + '</h3><p>' + esc(head[1]) + '</p></div>' + (head[2] && !(list && !list.length) ? '<button type="button" class="btn-primary" onclick="' + head[3] + '">' + esc(head[2]) + '</button>' : '') + '</div>';
     if(list === null) html += '<div class="hq-quotes-empty"><strong>Couldn’t load these</strong><span>Check your signal, then come back to this tab.</span></div>';
-    else if(!list.length) html += '<div class="hq-quotes-empty"><strong>Nothing here yet</strong><span>' + esc({ incidents: 'No damage or injuries reported.', callbacks: 'No callbacks logged.', expenses: 'No expenses sent.' }[tab]) + '</span></div>';
+    else if(!list.length) html += window.hqEmpty({ icon: { incidents: 'shield-check', callbacks: 'refresh', expenses: 'dollar' }[tab],
+        title: { incidents: 'No damage or injuries reported', callbacks: 'No callbacks logged', expenses: 'No expenses yet' }[tab],
+        text: { incidents: 'If something breaks or someone gets hurt on a job, report it here the same day.', callbacks: mgr ? 'Log a job a crew needs to go back and fix.' : 'Jobs a crew goes back to fix show up here.', expenses: 'Get approval first, then send the receipt here to be paid back.' }[tab],
+        action: head[2] ? { label: head[2], onclick: head[3] } : null });
     else if(tab === 'incidents') html += '<ul class="hq-rep-list">' + list.map(function(x){
         var k = (KINDS.filter(function(k){ return k[0] === x.kind; })[0] || ['', 'Incident'])[1], open = x.status !== 'resolved';
         return '<li class="' + (open ? 'is-open' : '') + '"><div><strong>' + esc(k) + ' · ' + esc(x.where || '') + '</strong><span>' + esc(fmt(x.when || x.at)) + ' · ' + esc(x.byName || '') + (x.hurt ? ' · someone hurt' : '') + (x.customerTold ? ' · customer told' : '') + '</span>'

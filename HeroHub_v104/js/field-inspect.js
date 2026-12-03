@@ -4,9 +4,11 @@
 // takes the truck out of service), the Maintenance entry for failures and the admin-editable checklist
 // (js/truck-checklist.js, TRUCK_CHECKS) all work as before. Issues add [{label, note, files}] to the record.
 // The full history table (#ti-history, with Resolve for managers) stays below.
+// Failed checks are repairs (js/truck-repairs.js): the "Open repairs" list under the fleet, a Repairs badge per truck.
 (function(){
   'use strict';
   var F = function(){ return window.HQField; };
+  var R = function(){ return window.HQRepairs; };
   function $(id){ return document.getElementById(id); }
   var esc = function(v){ return typeof assetHtml === 'function' ? assetHtml(v) : String(v == null ? '' : v); };
   var ic = function(n, s){ return window.hhIcon ? window.hhIcon(n, s || 18) : ''; };
@@ -17,7 +19,7 @@
   function num(v){ var n = parseFloat(String(v == null ? '' : v).replace(',', '.')); return isFinite(n) ? n : NaN; }
   function isMe(name, sid){ var u = me(); return (sid && u.uid && sid === u.uid) || (!!name && norm(name) === norm(u.username)); }
 
-  var FI = { insp: [], pw: [], loaded: false, truck: '', person: null, date: '', odo: '', ck: {}, notesBy: {}, photos: {}, notes: '', busy: false, touched: false };
+  var FI = { repTruck: '', insp: [], pw: [], loaded: false, truck: '', person: null, date: '', odo: '', ck: {}, notesBy: {}, photos: {}, notes: '', busy: false, touched: false };
   function reset(keepTruck){
     var t = keepTruck ? FI.truck : '';
     FI.ck = {}; FI.notesBy = {}; FI.photos = {}; FI.notes = ''; FI.odo = ''; FI.date = assetToday(); FI.touched = false; FI.truck = t;
@@ -38,7 +40,8 @@
     var r = await Promise.all([
       HubDB.getMap('hub_truck_inspections').catch(function(){ return null; }),
       HubDB.getMap('hub_pw_logs').catch(function(){ return {}; }),
-      F().loadFleet().catch(function(){ return null; })
+      F().loadFleet().catch(function(){ return null; }),
+      window.HQRepairs ? HQRepairs.load().catch(function(){ return null; }) : null
     ]);
     if(r[0]){ FI.insp = Object.values(r[0]).filter(Boolean); try{ if(!truckRows.length) truckRows = FI.insp.slice().sort(function(a, b){ return (b.ts || 0) - (a.ts || 0); }); }catch(e){} }
     FI.pw = Object.values(r[1]).filter(Boolean).sort(function(a, b){ return (a.ts || 0) - (b.ts || 0); });
@@ -75,7 +78,7 @@
   function fleetHtml(){
     var f = F(), list = trucks(), t = assetToday(), done = 0, oos = 0, togo = 0;
     var rows = list.map(function(d){
-      var st = state(d.name), lr = f.lastResult(st.last), iss = st.issues.length, cur = FI.touched && norm(FI.truck) === norm(d.name) && !st.inspectedToday;
+      var st = state(d.name), lr = f.lastResult(st.last), reps = R() ? R().forTruck(FI.insp, d.name) : [], iss = st.issues.length, cur = FI.touched && norm(FI.truck) === norm(d.name) && !st.inspectedToday;
       var status;
       if(st.oos){ status = ['bad', 'Out of service']; oos++; }
       else if(st.inactive){ status = ['bad', 'In the shop']; oos++; }
@@ -94,12 +97,12 @@
         '<span class="fl-cs"><span class="fl-c st"><span class="lbl">Status</span><span class="fx-pill ' + status[0] + '"><span class="d"></span>' + status[1] + '</span></span>' +
         '<span class="fl-c"><span class="lbl">Last inspection</span><b><span class="fx-dot ' + lr.dot + '"></span>' + (st.last ? esc(f.when(st.last.date, st.last.date === t ? st.last.ts : 0, st.last.date === t)) : 'None') + '</b><small>' + esc(lr.text) + (who ? ' · ' + esc(who) : '') + '</small></span>' +
         '<span class="fl-c"><span class="lbl">Engine hours</span>' + hrs + '</span>' +
-        '<span class="fl-c"><span class="lbl">Open issues</span>' + (iss ? '<span class="fl-iss ' + (st.oos ? 'bad' : 'warn') + '">' + ic('alert-triangle', 16) + iss + ' open</span>' : '<span class="fl-iss zero">None</span>') + '</span></span>' +
+        '<span class="fl-c"><span class="lbl">Repairs</span>' + (R() ? R().badge(reps) : iss ? '<span class="fl-iss ' + (st.oos ? 'bad' : 'warn') + '">' + ic('alert-triangle', 16) + iss + ' open</span>' : '<span class="fl-iss zero">None</span>') + '</span></span>' +
         '<span class="fl-act">' + act + '</span></div>';
     }).join('');
     return '<div class="in-sec-h"><h2>Fleet today</h2><div><div class="in-sum"><span><span class="fx-dot ok"></span><b>' + done + '</b> inspected</span><span><span class="fx-dot idle"></span><b>' + togo + '</b> to go</span><span><span class="fx-dot bad"></span><b>' + oos + '</b> out of service</span></div>' +
       (F().canEditFleet() ? '<button type="button" class="fx-btn sm" onclick="HQField.editFleet()">' + ic('edit', 16) + 'Edit trucks</button>' : '') + '</div></div>' +
-      '<div class="fx-card fl"><div class="fl-head" aria-hidden="true"><span></span><span>Truck</span><span>Status</span><span>Last inspection</span><span>Engine hours</span><span>Open issues</span><span></span></div>' + (rows || '<div class="fx-empty">No trucks yet.</div>') + '</div>';
+      '<div class="fx-card fl"><div class="fl-head" aria-hidden="true"><span></span><span>Truck</span><span>Status</span><span>Last inspection</span><span>Engine hours</span><span>Repairs</span><span></span></div>' + (rows || '<div class="fx-empty">No trucks yet.</div>') + '</div>';
   }
   function staffSelect(){
     var u = me(), rows = window.fieldStaffCache || [];
@@ -163,7 +166,7 @@
     if(!FI.loaded){ r.innerHTML = '<div class="fx-card"><div class="fx-empty">Loading the fleet…</div></div>'; return; }
     defaultTruck();
     var y = window.scrollY, a = document.activeElement, aid = a && r.contains(a) ? a.id : '';
-    r.innerHTML = fleetHtml() + '<div class="in-grid">' + formHtml() + '<div class="in-side">' + issuesHtml() + recentHtml() + '</div></div>';
+    r.innerHTML = fleetHtml() + (R() ? R().listHtml(FI.insp, { pw: FI.pw, truck: FI.repTruck }) : '') + '<div class="in-grid">' + formHtml() + '<div class="in-side">' + (R() ? '' : issuesHtml()) + recentHtml() + '</div></div>';
     if(aid && $(aid)) try{ $(aid).focus({ preventScroll: true }); }catch(e){}
     // Issue photos: signed URLs come back asynchronously.
     r.querySelectorAll('.is-ph[data-p]').forEach(function(el){
@@ -174,6 +177,17 @@
   }
   function renderForm(){ var f = $('fi-form'); if(!f){ render(); return; } var y = window.scrollY, tmp = document.createElement('div'); tmp.innerHTML = formHtml(); f.replaceWith(tmp.firstChild); window.scrollTo(0, y); }
   window.fiRender = render;
+  window.fiInspections = function(){ return FI.insp; };
+  // Repairs: the fleet badge narrows the list to one truck; a notification opens one repair (#truckinspect:<id>).
+  window.fiRepairsFor = function(t){
+    FI.repTruck = t || ''; render();
+    var el = $('fi-repairs'); if(el && t) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+  window.fiOpenRepair = async function(id){
+    if(!R() || !id) return;
+    if(!FI.loaded){ try{ await open(); }catch(e){} }
+    R().open(id);
+  };
 
   // ---------- actions ----------
   window.fiInspect = function(t){ FI.truck = t; FI.touched = true; render(); var f = $('fi-form'); if(f) f.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
@@ -268,16 +282,20 @@
     return r;
   };
   window.hqOnChecklistChange = function(){ if(active() && FI.loaded) render(); };
+  if(R()) R().onChange(function(){ if(active() && FI.loaded) render(); });
   if(F()) F().onChange(function(){ if(active() && FI.loaded) render(); });
   function active(){ var s = $('truckinspect'); return !!(s && s.classList.contains('active')); }
-  var loading = false;
-  async function open(){
-    if(loading) return; loading = true;
-    if(!FI.touched) reset();
-    if(mgr() && typeof fieldStaffList === 'function') fieldStaffList().then(function(){ if(active()) render(); });
-    render();
-    try{ await load(); }catch(e){}
-    loading = false; render();
+  var loading = null;
+  function open(){
+    if(loading) return loading;
+    loading = (async function(){
+      if(!FI.touched) reset();
+      if(mgr() && typeof fieldStaffList === 'function') fieldStaffList().then(function(){ if(active()) render(); });
+      render();
+      try{ await load(); }catch(e){}
+      loading = null; render();
+    })();
+    return loading;
   }
   function watchScreen(){
     var s = $('truckinspect'); if(!s) return;

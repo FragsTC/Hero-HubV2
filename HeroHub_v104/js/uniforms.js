@@ -402,7 +402,9 @@
   }
   function catalogHtml(){
     if(state.loadErr && !state.items.length) return '<div class="m-card m-empty uni-empty"><strong>Couldn’t load the catalog</strong><span>' + esc(state.loadErr) + '</span><button type="button" class="btn-secondary uni-retry" data-uni-retry>Try again</button></div>';
-    if(!state.items.length) return '<div class="m-card m-empty uni-empty"><span class="m-chip">' + icon('shirt', 24) + '</span><span>No uniform items yet. Your manager will add them soon.</span></div>';
+    if(!state.items.length){ var uAdmin = String((window.authUser || {}).role || '').toLowerCase() === 'admin';
+      return window.hqEmpty({ icon: 'shirt', card: true, title: 'No uniform items yet', text: uAdmin ? 'Add shirts, hoodies and jackets so the team can order them.' : 'Your manager will add uniform items soon.',
+        action: uAdmin && window.hqUniformAdmin ? { label: 'Add your first item', onclick: 'hqUniformAdmin.addItem()' } : null }); }
     var tabs = catTabs();
     if(!tabs.length) return '<div class="uni-grid">' + state.items.map(function(it){ return itemHtml(it); }).join('') + '</div>';
     var cur = currentTab(tabs), idx = tabs.map(function(t){ return t.key; }).indexOf(cur);

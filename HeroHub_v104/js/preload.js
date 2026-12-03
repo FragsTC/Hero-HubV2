@@ -131,7 +131,7 @@ async function lbRender(quiet){
     // Entries name their person by staff_id; show the person's current name (older entries: the name saved on them).
     var staffNames={};try{(await HubDB.staffDirectory()).forEach(function(x){staffNames[x.user_id]=x.display_name;});}catch(e){}
     var myId=(window.authUser&&authUser.uid)||'';
-    if(!Object.keys(data).length){board.innerHTML='<div class="empty-state">No entries yet. Tap + Log to add.</div>';return;}
+    if(!Object.keys(data).length){board.innerHTML=window.hqEmpty({icon:'trophy',card:true,title:'No wins logged yet',text:'Log a job, a 5-star review or an upsell to get on the board.',action:{label:'Log a win',onclick:'lbAddEntry()'}});return;}
     var entries=Object.values(data);
     // Filter by period
     var now=Date.now();
@@ -153,7 +153,7 @@ async function lbRender(quiet){
       var score=(s.jobs||0)*10+(s.revenue||0)/100+((s['5star']||0)+(s.star5||0))*5+(s.upsells||0)*3;
       return{key:k,name:names[k],stats:s,score:score};
     }).sort(function(a,b){return b.score-a.score;});
-    if(!ranked.length){board.innerHTML='<div class="empty-state">No entries for this period.</div>';return;}
+    if(!ranked.length){board.innerHTML=window.hqEmpty({icon:'trophy',card:true,title:'No wins logged for this period',text:'Log a job, a 5-star review or an upsell to get on the board.',action:{label:'Log a win',onclick:'lbAddEntry()'}});return;}
     // Category view: "Overall" keeps the points ranking; a category re-orders the same rows by that metric.
     var catVal=function(p,c){return c==='5star'?((p.stats['5star']||0)+(p.stats.star5||0)):(p.stats[c]||0);};
     if(lbSort!=='overall'){ranked=ranked.slice().sort(function(a,b){return catVal(b,lbSort)-catVal(a,lbSort)||b.score-a.score;});}
