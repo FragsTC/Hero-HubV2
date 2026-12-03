@@ -1654,69 +1654,66 @@ document.addEventListener("click",function(e){
     <div class="sync-dot loading" id="sync-dot"></div>
     <span id="sync-label">Connecting to database...</span>
     <button class="btn-secondary timeoff-manager-shortcut" data-topbar-action onclick="showManagerEntry()" type="button">Review requests</button>
+    <button class="btn-primary to-request-btn" id="to-request-btn" data-topbar-action onclick="hqOpenTimeoffRequest()" type="button"><span class="to-ic" data-to-icon="plus"></span><span>Request time off</span></button>
   </div>
   <div class="form-section sa-card hq-text-intro" data-hq-text="timeoff.policy"><p>Send your time-off request here. A manager reviews it, and you’ll get a notification when it’s approved or declined.</p></div>
 
-  <!-- EMPLOYEE VIEW -->
+  <!-- EMPLOYEE VIEW: balance, your time off, and "Request time off" (a dialog on wide screens, a sheet on phones). -->
   <div id="view-employee" class="view active">
-    <div id="pto-balance-card" class="card pto-balance-card" style="display:none"></div>
-    <div class="pto-layout">
-    <div class="pto-cal-col">
-    <p class="section-title">Schedule</p>
-    <div class="card">
-      <div class="cal-nav">
-        <button class="cal-arrow" onclick="changeMonth(-1)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>
-        <span class="cal-month" id="cal-month-label"></span>
-        <button class="cal-arrow" onclick="changeMonth(1)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></button>
-      </div>
-      <div class="cal-grid" id="cal-grid"></div>
-      <div class="cal-legend">
-        <div class="cal-legend-item"><div class="legend-dot"></div>Approved off</div>
-        <div class="cal-legend-item"><div class="legend-dot"></div>Pending review</div>
-        <div class="cal-legend-item"><div class="legend-dot"></div>Blocked</div>
-      </div>
-    </div>
+    <section id="pto-balance-card" class="card to-bal" aria-label="PTO balance" style="display:none"></section>
+    <button type="button" class="btn-primary to-cta" onclick="hqOpenTimeoffRequest()"><span class="to-ic" data-to-icon="plus"></span>Request time off</button>
+    <div class="to-sec-h"><h2 id="to-list-title">Your time off</h2><small>8 hrs = 1 day</small></div>
+    <section id="my-requests-list" class="card to-list" aria-labelledby="to-list-title">
+      <div class="empty-state">Sign in to see your requests</div>
+    </section>
+    <p class="to-foot-note">A manager reviews each request. You’ll get a notification when it’s approved or declined.</p>
 
-    </div>
-    <div class="pto-form-col">
-    <p class="section-title">Submit a request</p>
-    <div class="card">
-      <div class="form-row">
-        <label class="form-label" for="emp-select">Your name</label>
-        <!-- Filled from the staff list by timeoff.js: your own name (fixed), or "On behalf of" for managers. -->
-        <select id="emp-select" onchange="onEmployeeChange()" disabled>
-          <option value="">Loading…</option>
-        </select>
-      </div>
-
-      <div class="selected-days-wrap">
-        <span class="selected-days-label">
-          Selected days
-          <span id="selected-count"></span>
-        </span>
-        <div class="chips" id="chips-container">
-          <span class="chips-empty" id="chips-empty">Tap days on the calendar — select as many as you need</span>
+    <!-- Request dialog. js/timeoff.js moves it to <body> so it sits above everything. -->
+    <div class="to-scrim" id="to-req-dlg" hidden>
+      <div class="to-dlg" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="to-dlg-title">
+        <div class="to-grab" aria-hidden="true"></div>
+        <div class="to-dlg-head">
+          <h2 id="to-dlg-title">Request time off</h2>
+          <button type="button" class="to-dlg-x" data-to-close aria-label="Close"><span data-to-icon="x" data-to-size="22"></span></button>
+        </div>
+        <div class="to-dlg-body">
+          <div class="to-dlg-cal">
+            <div class="to-field" id="to-for-row">
+              <label class="to-label" for="emp-select">For</label>
+              <!-- Filled from the staff list by timeoff.js: managers pick who it's for; everyone else asks for themselves. -->
+              <div class="to-sel"><span class="to-sel-lead" data-to-icon="user"></span>
+                <select id="emp-select" class="to-input" onchange="onEmployeeChange()" disabled><option value="">Loading…</option></select>
+                <span class="to-sel-chev" data-to-icon="chevron-right" data-to-size="18"></span></div>
+            </div>
+            <div class="to-cal-top">
+              <strong class="cal-month" id="cal-month-label" aria-live="polite"></strong>
+              <div>
+                <button type="button" class="to-nav" onclick="changeMonth(-1)" aria-label="Previous month"><span data-to-icon="chevron-left" data-to-size="18"></span></button>
+                <button type="button" class="to-nav" onclick="changeMonth(1)" aria-label="Next month"><span data-to-icon="chevron-right" data-to-size="18"></span></button>
+              </div>
+            </div>
+            <div class="to-grid" id="cal-grid" role="group" aria-labelledby="cal-month-label"></div>
+            <div class="to-cal-key" aria-hidden="true">
+              <span><i class="is-sel"></i>Selected</span><span><i class="is-pend"></i>Pending</span><span><i class="is-appr"></i>Approved</span><span><i class="is-hol"></i>Holiday</span>
+            </div>
+            <p class="to-hint">Tap days to add them, or drag across a run of days.</p>
+          </div>
+          <div class="to-dlg-side">
+            <p class="to-label">Selected days</p>
+            <div class="to-picked" id="chips-container"></div>
+            <div class="to-after" id="to-after"></div>
+            <div class="to-field">
+              <label class="to-label" for="req-note">Reason <small>(optional)</small></label>
+              <textarea id="req-note" class="to-input" rows="3" placeholder="e.g. family event, doctor’s appointment"></textarea>
+            </div>
+          </div>
+        </div>
+        <div class="to-dlg-foot">
+          <div class="to-total" id="selected-count"></div>
+          <button type="button" class="to-btn-text" id="to-cancel-btn">Cancel</button>
+          <button type="button" class="btn-primary" id="submit-btn" onclick="submitRequest()" disabled><span class="to-ic" data-to-icon="send" data-to-size="18"></span><span id="submit-label">Submit request</span></button>
         </div>
       </div>
-
-      <div class="form-row">
-        <label class="form-label" for="req-note">Reason (optional)</label>
-        <textarea id="req-note" placeholder="e.g. family event, doctor's appointment..."></textarea>
-      </div>
-      <div class="form-btns">
-        <button class="btn-primary" id="submit-btn" onclick="submitRequest()" disabled>
-          <i class="ti ti-send" aria-hidden="true"></i>
-          <span id="submit-label">Submit request</span>
-        </button>
-        <button class="btn-ghost" id="clear-btn" onclick="clearSelection()" style="display:none">✕ Clear selection</button>
-      </div>
-    </div>
-
-    </div>
-    </div>
-    <p class="section-title">My requests</p>
-    <div id="my-requests-list" class="req-list">
-      <div class="empty-state">Select your name above to see your requests</div>
     </div>
   </div>
 
