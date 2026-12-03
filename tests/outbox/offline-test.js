@@ -94,12 +94,15 @@ const CASES = {
     await page.evaluate(() => foOpenMyDay('end'));
     await page.waitForSelector('#fo-myday-root .md-steps, #fo-myday-root .fx-card', { timeout: 5000 });
     await settle(page);
+    // The gear check returns the ladder with one tap (it saves at once), then End hours are submitted.
+    await page.evaluate(() => foGearReturn('T-002'));
+    await settle(page, 400);
     await page.evaluate(() => { foSetHours('1206.5'); return foEndSubmit(); });
     await settle(page, 600);
     check(await page.$('#fo-myday-root .fo-offline-note'), 'End Day result should say it was saved on the phone');
     check(await page.$eval('#fo-myday-root .fo-result', el => /Day done/.test(el.innerText)), 'End Day did not finish normally');
     q = await queue(page);
-    check(q.length === 5 && q[3].table === 'hub_pw_logs' && q[3].type === 'End' && q[4].type === 'Check In', 'End Day items: ' + JSON.stringify(q.slice(3)));
+    check(q.length === 5 && q[3].type === 'Check In' && q[4].table === 'hub_pw_logs' && q[4].type === 'End', 'End Day items: ' + JSON.stringify(q.slice(3)));
 
     // Tool check-out (still offline).
     await page.evaluate(() => { goTo('assets'); assetTab('all'); });
@@ -118,7 +121,7 @@ const CASES = {
     await page.click('#m-outbox-btn');
     await page.waitForSelector('#m-outbox-pop:not([hidden])');
     const lis = await page.$$eval('#m-outbox-pop .m-ob-item', els => els.map(e => e.querySelector('strong').textContent));
-    check(lis.join('|') === 'Photo|Truck inspection|Inspection follow-up|End of day hours|Return|Check out', 'popover list: ' + lis.join('|'));
+    check(lis.join('|') === 'Photo|Truck inspection|Inspection follow-up|Return|End of day hours|Check out', 'popover list: ' + lis.join('|'));
     check(await page.$eval('#m-outbox-pop .m-ob-state', el => el.textContent === 'No signal'), 'state should say No signal');
 
     // Back online: everything sends in order with the same ids, the pill clears, "All caught up".
