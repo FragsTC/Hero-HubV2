@@ -42,7 +42,7 @@
 @media (prefers-reduced-motion: reduce) { #timeoff *, .to-scrim, .to-scrim * { animation: none !important; transition: none !important; } }
 
 /* ===== Your time off ===== */
-#view-employee { max-width: 880px; margin: 0 auto; }
+#view-employee { max-width: none; margin: 0; }
 /* Balance: one figure, one bar, one legend line */
 .to-bal { display: grid; grid-template-columns: auto 1fr; gap: 6px 28px; align-items: center; padding: 20px 24px !important; margin-bottom: 24px; border: 1px solid var(--m-border); border-radius: var(--m-radius-lg); }
 .to-bal-fig { display: flex; align-items: baseline; gap: 6px; }

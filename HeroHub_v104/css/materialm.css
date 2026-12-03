@@ -153,6 +153,11 @@ body.hh-desktop-ui .m-topbar { left: var(--m-sidebar-w); padding: 0 calc(16px + 
 body.hh-desktop-ui .m-topbar-brand { visibility: hidden; }
 body.hh-desktop-ui .screen { margin-left: var(--m-sidebar-w); padding: calc(var(--m-topbar-h) + 16px) 84px 24px 68px; }
 body.hh-desktop-ui .screen > * { width: 100%; max-width: 1160px; margin-left: auto; margin-right: auto; }
+/* The redesigned screens use the page edge to edge: chat fills the whole work area, the others go wider. */
+body.hh-desktop-ui #teamchat.screen { padding: calc(var(--m-topbar-h) + 4px) 16px 16px 16px; }
+body.hh-desktop-ui #teamchat.screen > * { max-width: none; }
+body.hh-desktop-ui #timeoff.screen, body.hh-desktop-ui #myday.screen, body.hh-desktop-ui #assets.screen, body.hh-desktop-ui #truckinspect.screen { padding-left: 28px; padding-right: 28px; }
+body.hh-desktop-ui #timeoff.screen > *, body.hh-desktop-ui #myday.screen > *, body.hh-desktop-ui #assets.screen > *, body.hh-desktop-ui #truckinspect.screen > * { max-width: 1440px; }
 body.hh-desktop-ui .back-btn { display: none; }
 body:not(.hh-desktop-ui).m-topbar-on .screen:not(#login) { padding: calc(var(--m-topbar-h) + 12px) 20px 24px; }
 
