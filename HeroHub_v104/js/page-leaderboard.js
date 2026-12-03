@@ -50,7 +50,7 @@
     return ranked.map(function(p, i){
       var w = Math.max(3, Math.round(metric(p) / lead * 100));
       var chips = [['jobs', 'Jobs'], ['revenue', 'Revenue'], ['5star', '5★'], ['upsells', 'Upsells']].map(function(c){ return '<span class="lb-chip' + (lbSort === c[0] ? ' is-on' : '') + '">' + c[1] + ' <b>' + fmt(p, c[0]) + '</b></span>'; }).join('');
-      return '<li class="lb-row' + (i < 3 ? ' is-top' + (i + 1) : '') + (p.key === myKey ? ' is-me' : '') + '" style="--i:' + i + '">'
+      return '<li class="lb-row' + (i < 3 ? ' is-top' + (i + 1) : '') + (p.key === myKey ? ' is-me' : '') + '" style="--i:' + i + '" data-k="' + esc(p.key) + '">'
         + '<span class="lb-rank">' + (i + 1) + '</span><span class="m-avatar lb-row-av">' + esc(init(p.name)) + '</span>'
         + '<div class="lb-row-main"><div class="lb-row-top"><strong>' + esc(p.name) + (p.key === myKey ? ' <em>you</em>' : '') + '</strong><span class="lb-row-pts">' + fmt(p, lbSort) + ' <small>' + unit(lbSort) + '</small></span></div>'
         + '<div class="lb-bar"><i style="--w:' + w + '%"></i></div><div class="lb-chips">' + chips + '</div></div></li>';
@@ -94,11 +94,29 @@
             return '<li><div><strong>' + esc(who) + '</strong><span>' + esc(lbEntryLabel(e)) + ' · ' + esc(e.date || 'No date') + '</span></div><button class="m-icon-btn is-danger" aria-label="Remove ' + esc(label) + '" title="Remove" onclick="lbDeleteEntry(' + lbAttrArg(e.id || '') + ',' + lbAttrArg(label) + ')">' + ic('trash', 18) + '</button></li>';
           }).join('') + '</ul>' : '<div class="m-empty">No entries for this period.</div>') + '</details>';
       }
-      var key = lbPeriod + '|' + lbSort;
+      var key = lbPeriod + '|' + lbSort, entering = key !== lastKey || quiet !== true;
+      // Live update of the same view: remember where each row sat so it can travel to its new place.
+      var before = {};
+      if(!entering) board.querySelectorAll('.lb-row[data-k]').forEach(function(r){ before[r.getAttribute('data-k')] = r.getBoundingClientRect().top; });
       board.innerHTML = html;
-      board.classList.toggle('lb-animate', key !== lastKey || quiet !== true);
+      board.classList.toggle('lb-animate', entering);
       lastKey = key;
-      board.querySelectorAll('[data-lb-count]').forEach(function(el){ var to = +el.getAttribute('data-lb-count'), txt = el.textContent; if(!to || matchMedia('(prefers-reduced-motion: reduce)').matches) return; var money = txt.charAt(0) === '$', t0 = performance.now(); (function step(t){ var k = Math.min(1, (t - t0) / 900), v = Math.round(to * (1 - Math.pow(1 - k, 3))); el.textContent = money ? '$' + v.toLocaleString() : v.toLocaleString(); if(k < 1) requestAnimationFrame(step); else el.textContent = txt; })(t0); });
+      if(!entering && !matchMedia('(prefers-reduced-motion: reduce)').matches){
+        var moved = [];
+        board.querySelectorAll('.lb-row[data-k]').forEach(function(r){
+          var was = before[r.getAttribute('data-k')]; if(was == null) return;
+          var dy = was - r.getBoundingClientRect().top; if(Math.abs(dy) < 1) return;
+          r.style.transform = 'translateY(' + dy + 'px)'; moved.push(r);
+        });
+        if(moved.length){
+          void board.offsetHeight;
+          moved.forEach(function(r){
+            r.classList.add('is-moving'); r.style.transform = '';
+            r.addEventListener('transitionend', function(){ r.classList.remove('is-moving'); }, { once: true });
+          });
+        }
+      }
+      if(entering) board.querySelectorAll('[data-lb-count]').forEach(function(el){ var to = +el.getAttribute('data-lb-count'), txt = el.textContent; if(!to || matchMedia('(prefers-reduced-motion: reduce)').matches) return; var money = txt.charAt(0) === '$', t0 = performance.now(); (function step(t){ var k = Math.min(1, (t - t0) / 900), v = Math.round(to * (1 - Math.pow(1 - k, 3))); el.textContent = money ? '$' + v.toLocaleString() : v.toLocaleString(); if(k < 1) requestAnimationFrame(step); else el.textContent = txt; })(t0); });
     }catch(e){ console.warn('Leaderboard', e); board.innerHTML = '<div class="empty-state m-error-text">Couldn’t load the leaderboard.</div>'; }
   };
   // The period and category buttons now live inside the board; keep lbTab's old buttons in sync if present.

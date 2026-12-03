@@ -45,3 +45,43 @@
 .hq-people-moved .btn-primary{display:inline-flex;align-items:center;gap:6px}
 #emp-profile-grid .emp-c-phone,#emp-profile-grid .emp-c-hire,#emp-profile-grid .emp-c-truck{white-space:nowrap}
 .hq-access{margin:8px 0 4px}
+/* Calm pass: people cards. Faces get a status dot (admins), rows lift 2px on hover (mouse only), email has a Copy. */
+#emp-profile-grid .emp-c-user .m-avatar{width:40px;height:40px;font-size:13px}
+.m-avatar.hq-av-dot{position:relative;overflow:visible}
+.m-avatar.hq-av-dot.is-photo img{border-radius:50%}
+.m-avatar.hq-av-dot::after{content:"";position:absolute;right:-1px;bottom:-1px;width:11px;height:11px;border-radius:50%;background:var(--m-success,#13a26a);box-shadow:0 0 0 2.5px var(--m-surface,#fff)}
+.m-avatar.hq-av-dot.is-never::after{background:var(--m-warning,#c98a00)}
+.m-avatar.hq-av-dot.is-off::after{background:var(--m-border-strong,var(--m-border,#b8c4d3))}
+#emp-profile-grid tr.emp-row{transition:background-color var(--hq-t-out,120ms) var(--hq-ease,ease),transform var(--hq-t-out,120ms) var(--hq-ease,ease),box-shadow var(--hq-t-out,120ms) var(--hq-ease,ease)}
+@media (hover:hover) and (pointer:fine){
+  #emp-profile-grid tr.emp-row:hover{transition-duration:var(--hq-t-in,150ms)}
+  #emp-profile-grid tr.emp-row:hover td{background:var(--m-hover,rgba(127,127,127,.06))}
+}
+@media (hover:hover) and (pointer:fine) and (max-width:900px){
+  #emp-profile-grid tr.emp-row{position:relative;border-radius:12px;background:var(--m-surface)}
+  #emp-profile-grid tr.emp-row:hover{transform:translateY(-2px);box-shadow:var(--m-shadow-lift,0 8px 24px rgba(17,28,45,.10));z-index:1}
+  #emp-profile-grid tr.emp-row:hover td{background:none}
+}
+#emp-profile-grid tr.emp-row:focus-visible{outline:2px solid var(--m-primary,#5d87ff);outline-offset:-2px}
+#emp-profile-grid .m-user-cell{position:relative}
+.hq-team-copy{flex:none;align-self:center;margin-left:auto;height:28px;padding:0 10px;border:1px solid var(--m-border,rgba(127,127,127,.3));border-radius:8px;background:transparent;color:var(--m-text-2,inherit);font:500 13px/1 var(--m-font,inherit);cursor:pointer;opacity:0;transition:opacity var(--hq-t-out,120ms) var(--hq-ease,ease),background-color var(--hq-t-out,120ms) var(--hq-ease,ease)}
+#emp-profile-grid tr.emp-row:hover .hq-team-copy,#emp-profile-grid tr.emp-row:focus-within .hq-team-copy,.hq-team-copy.hq-copied{opacity:1}
+@media (hover:hover) and (pointer:fine){.hq-team-copy:hover{background:var(--m-hover,rgba(127,127,127,.08));color:var(--m-text,inherit);transition-duration:var(--hq-t-in,150ms)}}
+.hq-team-copy:active{transform:translateY(1px) scale(.985);transition-duration:var(--hq-t-press,90ms)}
+.hq-team-copy:focus-visible{outline:2px solid var(--m-primary,#5d87ff);outline-offset:2px;transition:none}
+@media (hover:none){.hq-team-copy{opacity:1}}
+@media (pointer:coarse){.hq-team-copy{height:44px;padding:0 14px}}
+/* nothing under 13px */
+.hq-chip span,.hq-signin small,.hq-acc-hint,.hq-access-status small,.hq-acc-self{font-size:13px}
+.hq-access .emp-ed-sec-title small{font-size:13px;text-transform:none;letter-spacing:0}
+.hq-chip{transition:background-color var(--hq-t-out,120ms) var(--hq-ease,ease),border-color var(--hq-t-out,120ms) var(--hq-ease,ease),color var(--hq-t-out,120ms) var(--hq-ease,ease)}
+.hq-chip:hover{background:transparent}
+@media (hover:hover) and (pointer:fine){.hq-chip:hover{background:var(--m-hover,rgba(127,127,127,.08));transition-duration:var(--hq-t-in,150ms)}.hq-chip.is-on:hover{background:var(--m-primary-soft,rgba(93,135,255,.14))}}
+@media (pointer:coarse){.hq-chip{min-height:44px}}
+.hq-switch-track::after{transition:transform var(--hq-t-slide,240ms) var(--hq-ease,ease)}
+.hq-switch-track{transition:background-color var(--hq-t-in,150ms) var(--hq-ease,ease)}
+@media (prefers-reduced-motion:reduce){#emp-profile-grid tr.emp-row,.hq-team-copy,.hq-chip,.hq-switch-track,.hq-switch-track::after{transition:none}#emp-profile-grid tr.emp-row:hover{transform:none}}
+@media (hover:hover) and (pointer:fine){
+  #emp-profile-grid .hq-team-copy{position:absolute;right:0;top:50%;transform:translateY(-50%);background:var(--m-surface,#fff)}
+  #emp-profile-grid .hq-team-copy:active{transform:translateY(calc(-50% + 1px)) scale(.985)}
+}

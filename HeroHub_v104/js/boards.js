@@ -704,7 +704,7 @@
   }
   function kPaint(){
     if(!kd || !kd.started) return;
-    kd.ghost.style.transform = 'translate(' + Math.round(kd.x - kd.ox) + 'px,' + Math.round(kd.y - kd.oy) + 'px) rotate(-1.5deg)';
+    kd.ghost.style.transform = 'translate(' + Math.round(kd.x - kd.ox) + 'px,' + Math.round(kd.y - kd.oy) + 'px)';
     var t = kTarget(); kd.target = t;
     if(!t){ if(kd.marker.parentNode) kd.marker.parentNode.removeChild(kd.marker); return; }
     if(t.el){ if(kd.marker.nextSibling !== t.el || kd.marker.parentNode !== t.list) t.list.insertBefore(kd.marker, t.el); }
@@ -1304,7 +1304,7 @@
       g.addEventListener('touchstart', function(e){ sy = e.touches[0].clientY; dy = 0; on = true; p.style.transition = 'none'; }, { passive: true });
       p.addEventListener('touchmove', function(e){ if(!on) return; dy = Math.max(0, e.touches[0].clientY - sy); p.style.transform = 'translateY(' + dy + 'px)'; }, { passive: true });
       p.addEventListener('touchend', function(){
-        if(!on) return; on = false; p.style.transition = 'transform .2s ease';
+        if(!on) return; on = false; p.style.transition = 'transform var(--hq-t-panel, 200ms) var(--hq-ease, ease)';
         if(dy > 110){ p.style.transform = 'translateY(100%)'; setTimeout(function(){ closePanel(); p.style.transform = ''; p.style.transition = ''; }, 180); }
         else { p.style.transform = ''; setTimeout(function(){ p.style.transition = ''; }, 220); }
       });

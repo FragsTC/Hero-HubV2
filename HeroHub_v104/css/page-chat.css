@@ -2,7 +2,7 @@
    MaterialM tokens only. Two local aliases keep bubbles and hover layers readable in both themes: in dark mode
    surface-2 sits *below* the surface, so bubbles use the hover layer instead. Loaded after materialm.css; selectors
    start at #teamchat / #m-tc-list so they win over the older chat rules there. */
-#teamchat { --hc-bubble: var(--m-surface-2); --hc-hover: var(--m-surface-2); --hc-ease: cubic-bezier(.2, .7, .2, 1); }
+#teamchat { --hc-bubble: var(--m-surface-2); --hc-hover: var(--m-surface-2); --hc-ease: var(--hq-ease, cubic-bezier(.2, .8, .2, 1)); }
 html[data-theme="dark"] #teamchat, html[data-theme="dark"] .tc-more-menu { --hc-bubble: var(--m-hover); --hc-hover: rgba(255, 255, 255, .04); }
 .tc-more-menu { --hc-hover: var(--m-surface-2); }
 
@@ -11,7 +11,7 @@ html[data-theme="dark"] #teamchat, html[data-theme="dark"] .tc-more-menu { --hc-
 #teamchat svg { flex: none; }
 
 /* ---------- shared bits ---------- */
-#teamchat .m-chat-icon-btn, #teamchat .tc-icon-btn { width: 36px; height: 36px; flex: none; border-radius: 10px; display: inline-grid; place-items: center; position: relative; color: var(--m-text-2); transition: background .15s, color .15s; }
+#teamchat .m-chat-icon-btn, #teamchat .tc-icon-btn { width: 36px; height: 36px; flex: none; border-radius: 10px; display: inline-grid; place-items: center; position: relative; color: var(--m-text-2); transition: background-color var(--hq-t-out) var(--hc-ease), color var(--hq-t-out) var(--hc-ease); }
 #teamchat .m-chat-icon-btn:hover, #teamchat .tc-icon-btn:hover, #teamchat .m-chat-icon-btn[aria-expanded="true"] { background: var(--hc-hover); color: var(--m-text); }
 #teamchat :is(.m-chat-icon-btn, .m-chat-row, .tc-tools button, .tc-react-chip, #tc-send-btn, #tc-emoji-btn, #tc-attach-btn):focus-visible { outline: 2px solid var(--m-primary); outline-offset: -2px; }
 
@@ -49,7 +49,7 @@ html[data-theme="dark"] #teamchat, html[data-theme="dark"] .tc-more-menu { --hc-
 #teamchat .m-chat-dm-new:hover, #teamchat .m-chat-dm-new:focus-visible { background: var(--hc-hover); color: var(--m-primary-text); }
 #teamchat .m-chat-sec ul, #teamchat .m-chat-dm-pick { list-style: none; display: flex; flex-direction: column; gap: 1px; }
 
-#m-tc-list .m-chat-row { width: 100%; display: flex; align-items: center; gap: 12px; padding: 8px 10px; border: 0; border-radius: 12px; text-align: left; color: var(--m-text); transition: background .15s; }
+#m-tc-list .m-chat-row { width: 100%; display: flex; align-items: center; gap: 12px; padding: 8px 10px; border: 0; border-radius: 12px; text-align: left; color: var(--m-text); transition: background-color var(--hq-t-out) var(--hc-ease); }
 #m-tc-list .m-chat-row:hover { background: var(--hc-hover); }
 #m-tc-list .m-chat-row.is-active { background: var(--m-primary-light); }
 #m-tc-list .m-chat-row.is-active .m-chat-tile { background: var(--m-surface); color: var(--m-primary-text); }
@@ -63,7 +63,7 @@ html[data-theme="dark"] #teamchat, html[data-theme="dark"] .tc-more-menu { --hc-
 #m-tc-list .m-chat-row.is-unread strong { font-weight: 600; }
 #m-tc-list .m-chat-row.is-unread time { color: var(--m-primary-text); font-weight: 500; }
 #m-tc-list .m-chat-row.is-unread .m-chat-li-pv { color: var(--m-text); }
-.m-chat-pill, #teamchat .m-chat-sec-unread { flex: none; align-self: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--m-primary); color: #fff; font: 600 12px/20px var(--m-font); text-align: center; font-variant-numeric: tabular-nums; }
+.m-chat-pill, #teamchat .m-chat-sec-unread { flex: none; align-self: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: var(--m-primary); color: #fff; font: 600 13px/22px var(--m-font); text-align: center; font-variant-numeric: tabular-nums; }
 #teamchat .m-chat-arch { width: auto; min-height: 28px; margin: 4px 0 0 58px; padding: 0; font: 500 13px/1 var(--m-font); color: var(--m-text-3); background: none; }
 #teamchat .m-chat-arch:hover { color: var(--m-primary-text); background: none; }
 #teamchat .m-chat-dm-empty { padding: 4px 10px 10px; font-size: 13px; line-height: 1.45; color: var(--m-text-3); }
@@ -88,7 +88,7 @@ html[data-theme="dark"] #teamchat, html[data-theme="dark"] .tc-more-menu { --hc-
 #teamchat .m-chat-more { height: 32px; padding: 0 9px; border-radius: 16px; background: var(--m-surface); box-shadow: inset 0 0 0 1px var(--m-border), 0 0 0 2px var(--m-surface); font: 600 13px/32px var(--m-font); color: var(--m-text-2); font-variant-numeric: tabular-nums; position: relative; }
 #teamchat .m-chat-vsep { width: 1px; height: 24px; background: var(--m-border); margin: 0 6px; }
 #teamchat .m-chat-stack[hidden] + .m-chat-vsep { display: none; }
-#teamchat .m-chat-pin-btn b { position: absolute; top: 2px; right: 1px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--m-primary); color: #fff; font: 600 11px/16px var(--m-font); font-variant-numeric: tabular-nums; }
+#teamchat .m-chat-pin-btn b { position: absolute; top: 0; right: -2px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: var(--m-primary); color: #fff; font: 600 13px/18px var(--m-font); font-variant-numeric: tabular-nums; }
 #teamchat .m-chat-head-actions { position: relative; display: flex; }
 #teamchat .m-chat-pane-head .m-chat-pav { font-size: 13px; color: var(--m-text-2); }
 #teamchat .m-chat-pane-head .m-chat-stack .m-chat-pav { font-size: 12px; }
@@ -100,7 +100,7 @@ html[data-theme="dark"] #teamchat, html[data-theme="dark"] .tc-more-menu { --hc-
 #teamchat .m-chat-pop-head strong { margin: 0; font: 600 15px/1.3 var(--m-font); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #teamchat .m-chat-pop-head span { flex: none; font-size: 13px; color: var(--m-text-3); }
 #teamchat .m-chat-pop-acts { display: flex; flex-direction: column; padding-bottom: 6px; margin-bottom: 6px; border-bottom: 1px solid var(--m-border); }
-#teamchat .m-chat-pop-label { padding: 4px 8px; font: 600 12px/1.4 var(--m-font); color: var(--m-text-3); }
+#teamchat .m-chat-pop-label { padding: 4px 8px; font: 600 13px/1.4 var(--m-font); color: var(--m-text-3); }
 #teamchat .m-chat-pop-empty { padding: 4px 8px 8px; font-size: 13px; line-height: 1.45; color: var(--m-text-3); }
 #teamchat .m-chat-people { list-style: none; }
 #teamchat .m-chat-people li { display: flex; align-items: center; gap: 10px; padding: 6px 8px; }
@@ -111,7 +111,7 @@ html[data-theme="dark"] #teamchat, html[data-theme="dark"] .tc-more-menu { --hc-
 #teamchat .m-chat-pins li button { width: 100%; display: flex; align-items: flex-start; gap: 10px; padding: 8px; border-radius: 10px; text-align: left; color: var(--m-text); }
 #teamchat .m-chat-pins li button:hover { background: var(--hc-hover); }
 #teamchat .m-chat-pins .m-chat-pin-txt { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; white-space: normal !important; color: var(--m-text) !important; font-size: 14px !important; line-height: 1.4; }
-#teamchat .m-chat-pins .m-chat-pin-by { font-size: 12px !important; }
+#teamchat .m-chat-pins .m-chat-pin-by { font-size: 13px !important; }
 
 /* search in this conversation */
 #teamchat .m-chat-find { display: flex; align-items: center; gap: 4px; flex: none; padding: 8px 16px 8px 24px; border-bottom: 1px solid var(--m-border); }
@@ -137,7 +137,7 @@ html[data-theme="dark"] #teamchat, html[data-theme="dark"] .tc-more-menu { --hc-
 
 #teamchat .tc-msg { position: relative; max-width: min(560px, 78%); display: flex; flex-direction: column; align-items: inherit; }
 #teamchat .tc-msg-body { display: flex; flex-direction: column; align-items: inherit; gap: 3px; max-width: 100%; }
-#teamchat .tc-bubble { margin: 0; padding: 9px 14px; border-radius: 18px; background: var(--hc-bubble); color: var(--m-text); font-size: 15px; line-height: 1.45; letter-spacing: -.003em; white-space: pre-wrap; overflow-wrap: anywhere; text-align: left; box-shadow: none; transition: box-shadow .2s; }
+#teamchat .tc-bubble { margin: 0; padding: 9px 14px; border-radius: 18px; background: var(--hc-bubble); color: var(--m-text); font-size: 15px; line-height: 1.45; letter-spacing: -.003em; white-space: pre-wrap; overflow-wrap: anywhere; text-align: left; box-shadow: none; transition: box-shadow var(--hq-t-out) var(--hc-ease); }
 #teamchat .tc-group:not(.is-me) .tc-msg + .tc-msg .tc-bubble, #teamchat .tc-group:not(.is-me) .tc-react-bar + .tc-msg .tc-bubble { border-top-left-radius: 6px; }
 #teamchat .tc-group:not(.is-me) .tc-msg:has(+ .tc-msg) .tc-bubble { border-bottom-left-radius: 6px; }
 #teamchat .tc-group:not(.is-me) .tc-gmeta + .tc-msg .tc-bubble:first-child { border-top-left-radius: 6px; }
@@ -171,9 +171,9 @@ html[data-theme="dark"] #teamchat, html[data-theme="dark"] .tc-more-menu { --hc-
 
 /* reactions */
 #teamchat .tc-react-bar { display: flex; flex-wrap: wrap; gap: 6px; margin: 3px 0 2px; }
-#teamchat .tc-react-chip { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 9px 0 7px; border: 0; border-radius: 13px; background: var(--m-surface); box-shadow: inset 0 0 0 1px var(--m-border); font: 600 13px/1 var(--m-font); color: var(--m-text-2); font-variant-numeric: tabular-nums; cursor: pointer; transition: box-shadow .15s, background .15s; }
+#teamchat .tc-react-chip { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 9px 0 7px; border: 0; border-radius: 13px; background: var(--m-surface); box-shadow: inset 0 0 0 1px var(--m-border); font: 600 13px/1 var(--m-font); color: var(--m-text-2); font-variant-numeric: tabular-nums; cursor: pointer; transition: box-shadow var(--hq-t-out) var(--hc-ease), background-color var(--hq-t-out) var(--hc-ease); }
 #teamchat .tc-react-chip .tc-em { font-size: 14px; line-height: 1; }
-#teamchat .tc-react-chip:hover { box-shadow: inset 0 0 0 1px var(--m-text-3); }
+@media (hover: hover) and (pointer: fine) { #teamchat .tc-react-chip:hover { box-shadow: inset 0 0 0 1px var(--m-text-3); transition-duration: var(--hq-t-in); } }
 #teamchat .tc-react-chip.mine { background: var(--m-primary-light); box-shadow: inset 0 0 0 1px var(--m-primary); color: var(--m-primary-text); }
 #teamchat .tc-react-chip.is-add { width: auto; padding: 0 7px; color: var(--m-text-3); opacity: 0; }
 #teamchat .tc-group:hover .tc-react-chip.is-add, #teamchat .tc-react-chip.is-add:focus-visible { opacity: 1; }
@@ -211,17 +211,18 @@ html[data-theme="dark"] #teamchat, html[data-theme="dark"] .tc-more-menu { --hc-
 #teamchat .tc-reply-text b { font: 600 13px/1.35 var(--m-font); color: var(--m-text); }
 #teamchat .tc-reply-text span { font-size: 13px; color: var(--m-text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #teamchat #tc-attach-tray { margin: 0 24px 6px; padding: 0; border-top: 0; background: transparent; }
-#teamchat #tc-inputbar { position: relative; display: flex; align-items: flex-end; gap: 2px; flex: none; margin: 4px 24px 0; padding: 6px; border: 0; border-radius: 16px; background: var(--m-surface); box-shadow: inset 0 0 0 1px var(--m-border), var(--m-shadow-lift); transition: box-shadow .15s; }
+#teamchat #tc-inputbar { position: relative; display: flex; align-items: flex-end; gap: 2px; flex: none; margin: 4px 24px 0; padding: 6px; border: 0; border-radius: 16px; background: var(--m-surface); box-shadow: inset 0 0 0 1px var(--m-border), var(--m-shadow-lift); transition: box-shadow var(--hq-t-out) var(--hc-ease); }
 #teamchat #tc-inputbar:focus-within { box-shadow: inset 0 0 0 1px var(--m-primary), 0 0 0 3px var(--m-primary-light), var(--m-shadow-lift); }
 #teamchat #tc-inputbar #tc-input:focus, #teamchat #tc-inputbar #tc-input:focus-visible { outline: none; border: 0; box-shadow: none; }
 #teamchat #tc-input { flex: 1; min-width: 0; min-height: 36px; max-height: 160px; padding: 8px 6px; border: 0; background: transparent; resize: none; font: 400 15px/20px var(--m-font); color: var(--m-text); box-shadow: none; }
 #teamchat #tc-attach-btn, #teamchat #tc-emoji-btn { flex: 0 0 36px; width: 36px; height: 36px; border-radius: 10px; opacity: 1; color: var(--m-text-2); background: transparent; }
 #teamchat #tc-attach-btn:hover, #teamchat #tc-emoji-btn:hover { background: var(--hc-hover); color: var(--m-text); opacity: 1; }
-#teamchat #tc-send-btn { flex: 0 0 36px; width: 36px; height: 36px; margin-left: 4px; border-radius: 10px; opacity: 1; background: var(--m-grey100); color: var(--m-text-3); transition: background .15s, color .15s, transform .15s var(--hc-ease); }
+#teamchat #tc-send-btn { flex: 0 0 36px; width: 36px; height: 36px; margin-left: 4px; border-radius: 10px; opacity: 1; background: var(--m-grey100); color: var(--m-text-3); transition: background-color var(--hq-t-out) var(--hc-ease), color var(--hq-t-out) var(--hc-ease), transform var(--hq-t-out) var(--hc-ease); }
 #teamchat #tc-send-btn:disabled { opacity: 1; cursor: default; }
 #teamchat #tc-send-btn.is-ready { background: var(--m-primary); color: #fff; cursor: pointer; }
-#teamchat #tc-send-btn.is-ready:hover { background: var(--m-primary-dark); }
-#teamchat #tc-send-btn.is-ready:active { transform: scale(.94); }
+/* calm send: one flat fill that darkens and steps up 1px on hover, sinks on press; no scale-up or tilt */
+@media (hover: hover) and (pointer: fine) { #teamchat #tc-send-btn.is-ready:hover { background: var(--m-primary-dark); transform: translateY(-1px); transition-duration: var(--hq-t-in); } }
+#teamchat #tc-send-btn.is-ready:active { transform: translateY(1px) scale(.985); transition-duration: var(--hq-t-press); }
 #teamchat #tc-emoji-panel { bottom: calc(100% + 8px); border: 1px solid var(--m-border); border-radius: 14px; box-shadow: var(--m-shadow-lift); }
 #teamchat #tc-inputbar.is-archived { opacity: .7; }
 #teamchat .tc-compose-hint { display: flex; justify-content: space-between; gap: 12px; flex: none; padding: 8px 28px 16px; font-size: 13px; color: var(--m-text-3); }
@@ -270,4 +271,36 @@ html[data-theme="dark"] #teamchat, html[data-theme="dark"] .tc-more-menu { --hc-
 @media (prefers-reduced-motion: reduce) {
   #teamchat .tc-dots i, #teamchat .tc-msg.is-flash .tc-bubble { animation: none; }
   #teamchat * { transition: none !important; }
+}
+
+/* ---------- calm pass: reaction picker, emoji panel, day labels, finger-size targets ---------- */
+/* Panels fade and rise 6px on the shared panel timing; nothing scales past its size. */
+@keyframes hc-panel-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes hc-panel-down { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+.tc-react-picker.open, #teamchat #tc-emoji-panel.open { animation: hc-panel-in var(--hq-t-panel) var(--hq-ease) both; }
+.tc-rp-em, .tc-ep-emoji { transition: background-color var(--hq-t-out) var(--hq-ease); }
+.tc-rp-em:hover, .tc-ep-emoji:hover { transform: none; }
+@media (hover: hover) and (pointer: fine) { .tc-rp-em:hover, .tc-ep-emoji:hover { transition-duration: var(--hq-t-in); } }
+.tc-date-separator span { font-size: 13px; }
+@media (pointer: coarse) {
+  #teamchat #tc-send-btn, #teamchat #tc-attach-btn, #teamchat #tc-emoji-btn { flex-basis: 44px; width: 44px; height: 44px; }
+  #teamchat .tc-tools button { width: 44px; height: 44px; }
+  #teamchat .m-chat-icon-btn, #teamchat .tc-icon-btn { width: 44px; height: 44px; }
+  .tc-rp-em, .tc-ep-emoji { min-width: 44px; min-height: 44px; display: inline-grid; place-items: center; }
+}
+
+/* ---------- notifications panel (js/notify.js); base rules live in materialm.css ---------- */
+.hh-notify-panel { animation: hc-panel-down var(--hq-t-panel) var(--hq-ease) both; }
+.hh-notify-card, .tc-notif { animation: hc-panel-in var(--hq-t-panel) var(--hq-ease) both; }
+.hh-np-item, .hh-np-readall, .hh-np-foot { transition: background-color var(--hq-t-out) var(--hq-ease), color var(--hq-t-out) var(--hq-ease); }
+.hh-np-item::after { transition: opacity var(--hq-t-panel) var(--hq-ease); }
+.hh-np-text time, .tc-notif-title { font-size: 13px; }
+/* hover tints only for a mouse; on touch a tap opens the item, so no sticky grey row */
+@media (hover: hover) and (pointer: fine) { .hh-np-item:hover, .hh-np-readall:hover, .hh-np-foot:hover { transition-duration: var(--hq-t-in); } }
+@media (hover: none) { .hh-np-item:hover:not(:focus-visible) { background: none; } .hh-np-readall:hover { background: none; } .hh-np-foot:hover { background: none; color: var(--m-primary-text); } }
+@media (pointer: coarse) { .hh-np-readall { min-height: 44px; } .hh-np-foot { min-height: 44px; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .tc-react-picker.open, #tc-emoji-panel.open, .hh-notify-panel, .hh-notify-card, .tc-notif { animation: none !important; }
+  .hh-np-item, .hh-np-item::after, .tc-rp-em, .tc-ep-emoji { transition: none !important; }
 }

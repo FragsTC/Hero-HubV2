@@ -13,7 +13,12 @@
   window.hqConfirm = function(message, o){
     o = o || {};
     var msg = String(message == null ? '' : message), title = o.title, body = msg;
-    if(!title){ var parts = msg.split(/\n\s*\n/); title = parts.shift(); body = parts.join('\n\n'); }
+    if(!title){
+      var parts = msg.split(/\n\s*\n/); title = parts.shift(); body = parts.join('\n\n');
+      // One long paragraph: the first sentence is the title, the rest sits under it.
+      var m = /^(.{8,120}?[?.!])\s+([\s\S]+)$/.exec(title);
+      if(m){ title = m[1]; body = m[2] + (body ? '\n\n' + body : ''); }
+    }
     var danger = o.danger != null ? !!o.danger : DANGER.test(title);
     var okLabel = o.ok || (danger ? (title.match(DANGER) || ['OK'])[0].replace(/^./, function(c){ return c.toUpperCase(); }) : 'OK');
     return new Promise(function(resolve){

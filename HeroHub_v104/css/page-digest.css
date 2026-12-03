@@ -9,7 +9,7 @@
 .fd .fx-btn:disabled { opacity: .4; cursor: default; }
 .dg-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
 .dg-grid.is-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.dg-grid[aria-busy="true"] { opacity: .6; transition: opacity .2s; }
+.dg-grid[aria-busy="true"] { opacity: .6; transition: opacity var(--hq-t-panel, 200ms) var(--hq-ease, ease); }
 .fd .dg-stat { padding: 18px 20px 20px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .dg-stat-h { display: flex; align-items: center; gap: 10px; font-size: 13.5px; font-weight: 600; color: var(--m-text-2); }
 .dg-ic { width: 36px; height: 36px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; background: var(--m-primary-light); color: var(--m-on-tint-primary); flex: 0 0 36px; }
@@ -46,7 +46,7 @@
   .fd .dg-stat { padding: 14px 14px 16px; }
   .dg-stat-h { flex-direction: column; align-items: flex-start; gap: 8px; font-size: 13px; }
   .dg-stat strong { margin-top: 2px; font-size: 24px; }
-  .dg-of { display: block; font-size: 12.5px; }
+  .dg-of { display: block; font-size: 13px; }
   .dg-cols { grid-template-columns: 1fr; gap: 12px; }
   .dg-list li { flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 16px; }
   .dg-list li > span { white-space: normal; }

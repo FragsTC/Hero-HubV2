@@ -136,9 +136,34 @@
       var s = document.createElement('td'); s.className = 'emp-c-sign'; s.setAttribute('data-label', 'Sign-in');
       s.innerHTML = stt.key === 'none' ? '<span class="hq-muted">No login</span>' : '<span class="hq-signin ' + stt.tone + '"><i aria-hidden="true"></i>' + esc(stt.label) + (stt.sub ? ' <small>' + esc(stt.sub) + '</small>' : '') + '</span>';
       tr.insertBefore(a, act); tr.insertBefore(s, act);
+      // Status dot on the face: green signed in, amber hasn't yet, grey access off.
+      var av = tr.querySelector('.emp-c-user .m-avatar');
+      if(av && stt.key !== 'none'){ av.classList.add('hq-av-dot', 'is-' + stt.key); av.setAttribute('title', stt.label); }
       var det = tr.nextElementSibling; if(det && det.classList.contains('emp-detail')){ var td = det.querySelector('td[colspan]'); if(td) td.setAttribute('colspan', '8'); }
     });
   }
+
+  // A small Copy next to each email (the row itself opens details, so this copies without toggling it).
+  function copyButtons(){
+    document.querySelectorAll('#emp-profile-grid tr.emp-row .m-user-cell').forEach(function(cell){
+      if(cell.querySelector('.hq-team-copy')) return;
+      var line = cell.querySelector(':scope > div > span'); if(!line) return;
+      var email = String(line.textContent || '').split(' \u00b7 ')[0].trim();
+      if(!/^[^\s@]+@[^\s@]+$/.test(email)) return;
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'hq-team-copy';
+      b.setAttribute('data-copy', email); b.setAttribute('aria-label', 'Copy ' + email); b.textContent = 'Copy';
+      cell.appendChild(b);
+    });
+  }
+  document.addEventListener('click', function(e){
+    var b = e.target.closest && e.target.closest('#emp-profile-grid .hq-team-copy'); if(!b) return;
+    e.stopPropagation();   // keep the row closed; hq-ui's data-copy listener sits on document, so copy here
+    var text = b.getAttribute('data-copy');
+    try{ if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).catch(function(){}); }catch(err){}
+    b.classList.add('hq-copied'); b.textContent = 'Copied';
+    clearTimeout(b._hqT); b._hqT = setTimeout(function(){ b.classList.remove('hq-copied'); b.textContent = 'Copy'; }, 1600);
+  }, true);
+  document.addEventListener('keydown', function(e){ if(e.key === 'Enter' && e.target.closest && e.target.closest('#emp-profile-grid .hq-team-copy')) e.stopPropagation(); }, true);
 
   var render0 = window.empProfileRender;
   if(typeof render0 === 'function'){
@@ -147,7 +172,7 @@
       if(admin && S.filter !== 'all' && Array.isArray(all)) window.empProfileData = all.filter(passes);
       var r;
       try{ r = render0.apply(this, arguments); } finally { if(admin) window.empProfileData = all; }
-      try{ toolbar(); if(admin && S.loaded) decorate(); }catch(e){ console.warn('team admin', e); }
+      try{ toolbar(); if(admin && S.loaded) decorate(); copyButtons(); }catch(e){ console.warn('team admin', e); }
       // Empty-state action goes to Add person, not the Admin Panel.
       var empty = document.querySelector('#emp-profile-grid [onclick*="goTo(\'admin\')"]');
       if(empty){ empty.setAttribute('onclick', 'hqTeamAdd()'); }

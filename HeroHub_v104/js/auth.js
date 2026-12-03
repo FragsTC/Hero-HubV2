@@ -499,3 +499,45 @@ async function hqAdminHireDates(list){
     };
   });
 }
+
+// Set Your Password (reset link): strength bar and rules under the new password, below its SHOW toggle.
+// Desktop sidebar: one soft highlight that slides to the current page (css/desk.css .hq-nav-ind) instead of each
+// button lighting up on its own. layout.js builds the menu and marks the current button .active; this only follows it.
+document.addEventListener('DOMContentLoaded', function(){
+  var p = document.getElementById('force-change-pass');
+  if(p && window.hqPwMeter){
+    window.hqPwMeter(p);
+    var box = p.nextElementSibling, wrap = p.parentNode;
+    if(box && box.classList.contains('hq-pw') && wrap && wrap.parentNode) wrap.insertAdjacentElement('afterend', box);
+  }
+
+  var nav = null, ind = null, raf = 0, mo = null, ro = null;
+  function place(){
+    raf = 0;
+    if(!nav || !nav.isConnected) return;
+    var b = nav.querySelector('.m-nav-item > button[data-go].active');
+    if(!b || b.offsetParent === null){ if(ind.classList.contains('is-on')) ind.classList.remove('is-on'); return; }
+    var nr = nav.getBoundingClientRect(), br = b.getBoundingClientRect();
+    ind.style.width = br.width + 'px'; ind.style.height = br.height + 'px';
+    ind.style.transform = 'translate(' + (br.left - nr.left + nav.scrollLeft) + 'px,' + (br.top - nr.top + nav.scrollTop) + 'px)';
+    if(!ind.classList.contains('is-on')) ind.classList.add('is-on');
+    if(!ind.classList.contains('is-ready')) requestAnimationFrame(function(){ requestAnimationFrame(function(){ if(ind) ind.classList.add('is-ready'); }); });
+  }
+  function queue(){ if(!raf) raf = requestAnimationFrame(place); }
+  function hook(){
+    var n = document.querySelector('#hh-desktop-sidebar .hh-desktop-nav');
+    if(!n || n === nav) return;
+    nav = n;
+    ind = document.createElement('span'); ind.className = 'hq-nav-ind'; ind.setAttribute('aria-hidden', 'true');
+    nav.insertBefore(ind, nav.firstChild); nav.classList.add('has-ind');
+    if(mo) mo.disconnect();
+    mo = new MutationObserver(function(list){ if(list.some(function(r){ return r.target !== ind; })) queue(); });
+    mo.observe(nav, { subtree: true, attributes: true, attributeFilter: ['class', 'hidden'] });
+    if(ro) ro.disconnect();
+    if(window.ResizeObserver){ ro = new ResizeObserver(queue); ro.observe(nav); }
+    queue();
+  }
+  hook();
+  new MutationObserver(hook).observe(document.body, { childList: true });
+  window.addEventListener('resize', queue);
+});

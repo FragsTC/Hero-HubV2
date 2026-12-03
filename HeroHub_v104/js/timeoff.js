@@ -684,11 +684,11 @@ function renderManagerList() {
       ?`<div class="req-actions">
           <button class="btn-approve" onclick="approveReq('${r.id}')"><i class="ti ti-check"></i> Approve</button>
           <button class="btn-deny"    onclick="denyReq('${r.id}')"><i class="ti ti-x"></i> Deny</button>
-          <button class="btn-ghost" style="padding:6px 10px;font-size:12px" onclick="timeoffDecisionNote('${r.id}')">Note</button>
+          <button class="btn-ghost" style="padding:6px 10px;font-size:13px" onclick="timeoffDecisionNote('${r.id}')">Note</button>
         </div>`
       :isSick(r)
-      ?`<div class="req-actions"><span class="badge badge-sick">Sick</span><button class="btn-ghost" style="padding:6px 10px;font-size:12px" onclick="sickTakeBack('${r.id}')">Take back</button></div>`
-      :`<span class="badge badge-${r.status}">${r.status.charAt(0).toUpperCase()+r.status.slice(1)}</span>`;
+      ?`<div class="req-actions"><span class="hq-dot-badge is-info">Sick</span><button class="btn-ghost" style="padding:6px 10px;font-size:13px" onclick="sickTakeBack('${r.id}')">Take back</button></div>`
+      :`<span class="hq-dot-badge ${DOT_BADGE[r.status] || ""}">${CHIP[r.status] || (r.status.charAt(0).toUpperCase()+r.status.slice(1))}</span>`;
     item.innerHTML=`
       <div class="req-item-left">
         <div class="req-name">${escapeHtml(r.employee)}${kindWord(r) ? ` <span class="req-kind">${kindWord(r)}</span>` : ""}${(r.flags || []).filter(f => FLAG_TEXT[f]).map(f => ` <span class="req-flag">${FLAG_TEXT[f]}</span>`).join("")}</div>
@@ -696,8 +696,15 @@ function renderManagerList() {
         ${r.note?`<div class="req-note">"${escapeHtml(r.note)}"</div>`:""}${r.managerNote?`<div class="req-note"><strong>Manager:</strong> ${escapeHtml(r.managerNote)}</div>`:""}
       </div>${actions}`;
     el.appendChild(item);
+    // Phones: swipe right to approve, left to deny. The buttons stay for mouse, keyboard and anyone who prefers them.
+    if (r.status === "pending" && window.hqSwipe) hqSwipe(item, {
+      right: { label: "Approve", color: "var(--m-success)", run: () => window.approveReq(r.id) },
+      left:  { label: "Deny", color: "var(--m-error)", run: () => window.denyReq(r.id) }
+    });
   });
 }
+// Manager list statuses use the shared soft pill (.hq-dot-badge).
+const DOT_BADGE = { pending: "is-warn", approved: "is-ok", denied: "is-bad", rejected: "is-bad", sick: "is-info" };
 
 async function decide(id, status, note) {
   const req = allRequests.find(r => r.id === id);
@@ -840,7 +847,18 @@ function wireRequestDialog() {
   wirePicker();
 }
 // Icons in the static markup come from js/icons.js.
+// The request Type radios read as option cards: an icon tile above each word.
+const KIND_ICONS = { vacation: "sun", personal: "user", appointment: "calendar-event" };
+function paintKindCards() {
+  document.querySelectorAll('#to-kind .m3-radio').forEach(l => {
+    const inp = l.querySelector("input"); if (!inp || l.querySelector(".to-kind-ic")) return;
+    const ic = document.createElement("span"); ic.className = "to-kind-ic"; ic.setAttribute("aria-hidden", "true");
+    ic.dataset.toIcon = KIND_ICONS[inp.value] || "calendar-event"; ic.dataset.toSize = "18";
+    l.classList.add("to-opt"); (l.querySelector(".m3-radio-dot") || inp).after(ic);
+  });
+}
 function paintTimeoffIcons() {
+  paintKindCards();
   if (!window.hhIcon) return;
   document.querySelectorAll("[data-to-icon]").forEach(el => { if (!el.firstChild) el.innerHTML = window.hhIcon(el.dataset.toIcon, Number(el.dataset.toSize) || 20); });
 }

@@ -35,6 +35,7 @@
   function $(s, r){ return (r || document).querySelector(s); }
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
   function ic(n, s){ return typeof window.hhIcon === 'function' ? window.hhIcon(n, s || 18) : ''; }
+  function help(t){ return typeof window.hqHelp === 'function' ? window.hqHelp(t) : ''; }
   function me(){ return window.authUser || {}; }
   function role(){ var r = String(me().role || '').toLowerCase(); if(!r){ try{ r = localStorage.getItem('hq-dash-role') || ''; }catch(e){} } else { try{ localStorage.setItem('hq-dash-role', r); }catch(e){} } return r === 'admin' || r === 'manager' ? r : 'field'; }
   function allowed(id){ var w = W[id][4], r = role(); return w === 'all' || (w === 'mgr' && r !== 'field') || (w === 'admin' && r === 'admin'); }
@@ -194,7 +195,7 @@
     var off = layout ? layout.order.filter(function(id){ return allowed(id) && layout.hidden.indexOf(id) >= 0 && $('.hq-w[data-w="' + id + '"]', grid); }) : [];
     bar.innerHTML = '<div class="hq-dash-edit-tools"><button type="button" class="btn-secondary" onclick="hhDashAdd()" ' + (off.length ? '' : 'disabled') + '>+ Add widget' + (off.length ? ' (' + off.length + ')' : '') + '</button>'
       + '<button type="button" class="btn-secondary" onclick="hhDashReset()">Reset</button>'
-      + (role() === 'admin' ? '<button type="button" class="btn-secondary" onclick="hhDashSaveDefault()">Save as default for…</button>' : '')
+      + (role() === 'admin' ? '<span class="hq-dash-def"><button type="button" class="btn-secondary" onclick="hhDashSaveDefault()">Save as default for…</button>' + help('Sets the layout everyone in a role starts with. People who already arranged their own dashboard keep theirs.') + '</span>' : '')
       + '<button type="button" class="btn-primary" onclick="hhDashEdit(false)">Done</button></div>'
       + '<div class="hq-dash-key" aria-label="Strip colours"><span><i style="background:linear-gradient(90deg,#0A4F86,#0074BA,#3B9BD6)"></i>Your work today</span><span><i style="background:linear-gradient(90deg,#F5B400,#FFD25A,#F59E0B)"></i>People &amp; recognition</span><span><i style="background:linear-gradient(90deg,#0FB9A0,#47D7BC,#5EEAD4)"></i>Team &amp; info</span><span><i style="background:linear-gradient(90deg,#F43F5E,#FB7185,#F97316)"></i>Needs attention</span>' + (role() !== 'field' ? '<span><i style="background:linear-gradient(90deg,#6D28D9,#8B5CF6,#A78BFA)"></i>Managers</span>' : '') + '</div>'
       + '<p class="hq-dash-hint">' + (window.matchMedia && matchMedia('(pointer: coarse)').matches ? 'Hold \u2807 and drag to move a widget, or use \u2191 \u2193.' : 'Drag a widget to move it (or use \u2191 \u2193).') + ' Tap \u2212 to remove.</p>';
@@ -275,6 +276,31 @@
     }catch(e){ console.warn('Hero HQ: could not load your dashboard layout', e); }
   }
 
+  // Widgets with nothing in them show the standard empty state (hqEmpty) instead of a grey line of text. The cards'
+  // own code paints plain text; this swaps it whenever that text comes back. The titles keep the original words.
+  var EMPTIES = [
+    ['#action-required', /^\s*no pending actions\s*$/i, 'check-circle', 'No pending actions', 'You’re all caught up.'],
+    ['#maintenance-alerts', /^\s*no maintenance due\s*$/i, 'tool', 'No maintenance due', 'Tools due for service in the next two weeks show up here.'],
+    ['#hh-v23-my-assets', /^\s*no assigned assets/i, 'tool', 'No assigned assets', 'Tools you check out show up here.'],
+    ['#hh-v23-hero-feed', /^\s*no recent activity/i, 'activity', 'No recent activity', 'Announcements, recognition and milestones will show up here.'],
+    ['#hh-v23-cert-list', /^\s*no certification/i, 'shield-check', 'No certification alerts', 'Certifications that expire soon show up here.']
+  ];
+  function paintEmpties(){
+    if(typeof window.hqEmpty !== 'function') return;
+    EMPTIES.forEach(function(e){
+      var el = document.querySelector(e[0]);
+      if(!el || el.querySelector('.hq-empty') || el.children.length > 1 || !e[1].test(el.textContent || '')) return;
+      el.innerHTML = window.hqEmpty({ icon: e[2], compact: true, title: e[3], text: e[4] });
+    });
+  }
+  var emptyQ = false;
+  function watchEmpties(){
+    var dash = document.getElementById('employee-dashboard'); if(!dash) return;
+    paintEmpties();
+    new MutationObserver(function(){ if(emptyQ) return; emptyQ = true; requestAnimationFrame(function(){ emptyQ = false; paintEmpties(); }); })
+      .observe(dash, { childList: true, subtree: true });
+  }
+
   // Show the grid only once a real layout is on it (no flash of the default arrangement while signing in).
   function ready(){ if(grid) grid.classList.add('is-ready'); }
   // While signing in, cards that wait for data (Start my day, Manager overview) keep their spot as a placeholder;
@@ -285,7 +311,7 @@
     if(!waiting || Date.now() - bootT0 > 4000){ grid.classList.remove('is-booting'); if(bootObs) bootObs.disconnect(); }
   }
   var bootT0 = Date.now(), bootObs = null;
-  build();
+  build(); watchEmpties();
   if(grid){ grid.classList.add('is-booting'); bootObs = new MutationObserver(function(){ booted(); }); bootObs.observe(grid, { subtree: true, attributes: true, attributeFilter: ['hidden', 'style'] }); setTimeout(function(){ bootT0 = 0; booted(); }, 4200); }
   try{ var last = JSON.parse(localStorage.getItem('hq-dash-last') || 'null'); if(last){ layout = clean(last); apply(); ready(); } }catch(e){}
   setTimeout(ready, 2500);
