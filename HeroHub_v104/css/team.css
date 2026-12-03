@@ -1,0 +1,47 @@
+/* Team Directory: admin access columns, filter chips, Add person, Sign-in & access section */
+#profiles .m-table-toolbar .hq-team-add{display:inline-flex;align-items:center;gap:6px;margin-left:auto;white-space:nowrap}
+.hq-team-chips{display:flex;flex-wrap:wrap;gap:8px;padding:0 16px 12px}
+.hq-chip{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:8px;border:1px solid var(--m-border,rgba(127,127,127,.3));background:transparent;color:var(--m-text-2,inherit);font:inherit;font-size:13px;font-weight:500;cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+.hq-chip span{font-size:12px;opacity:.7}
+.hq-chip:hover{background:var(--m-hover,rgba(127,127,127,.08))}
+.hq-chip.is-on{background:var(--m-primary-soft,rgba(93,135,255,.14));border-color:transparent;color:var(--m-primary,#5d87ff)}
+.hq-chip:focus-visible{outline:2px solid var(--m-primary,#5d87ff);outline-offset:2px}
+.hq-signin{display:inline-flex;align-items:center;gap:6px;font-size:13px;white-space:nowrap}
+.hq-signin i{width:8px;height:8px;border-radius:50%;background:currentColor;flex:none}
+.hq-signin small{color:var(--m-text-2,inherit);opacity:.8;font-size:12px}
+.hq-signin.is-active{color:var(--m-success,#13a26a)}
+.hq-signin.is-never{color:var(--m-warning,#c98a00)}
+.hq-signin.is-off{color:var(--m-danger,#e5484d)}
+.hq-signin.is-active small{color:var(--m-text-2,inherit)}
+.hq-muted{color:var(--m-text-2,inherit);opacity:.7;font-size:13px}
+#emp-profile-grid tr.is-inactive .m-user-cell{opacity:.6}
+/* Sign-in & access */
+.hq-access{border:1px solid var(--m-border,rgba(127,127,127,.25));border-radius:12px;padding:14px 16px;margin:4px 0 12px;background:var(--m-surface-2,transparent)}
+.hq-access .emp-ed-sec-title{display:flex;align-items:center;gap:8px}
+.hq-access .emp-ed-sec-title small{font-weight:500;font-size:11px;letter-spacing:.02em;text-transform:uppercase;color:var(--m-text-2,inherit);opacity:.8;margin-left:auto}
+.hq-access-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px}
+@media (max-width:560px){.hq-access-grid{grid-template-columns:1fr}}
+.hq-acc-hint{display:block;margin-top:4px;font-size:12px;color:var(--m-text-2,inherit);opacity:.85}
+.hq-switch{display:inline-flex;align-items:center;gap:10px;cursor:pointer;min-height:40px}
+.hq-switch input{position:absolute;opacity:0;width:1px;height:1px}
+.hq-switch-track{position:relative;width:44px;height:24px;border-radius:12px;background:var(--m-border,rgba(127,127,127,.4));transition:background .15s;flex:none}
+.hq-switch-track::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .15s}
+.hq-switch input:checked+.hq-switch-track{background:var(--m-primary,#5d87ff)}
+.hq-switch input:checked+.hq-switch-track::after{transform:translateX(20px)}
+.hq-switch input:focus-visible+.hq-switch-track{outline:2px solid var(--m-primary,#5d87ff);outline-offset:2px}
+.hq-switch input:disabled+.hq-switch-track{opacity:.5}
+.hq-switch-text{font-size:14px;font-weight:500}
+.hq-access-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid var(--m-border,rgba(127,127,127,.2))}
+.hq-access-status{display:flex;flex-direction:column;gap:2px}
+.hq-access-status small{font-size:12px;color:var(--m-text-2,inherit)}
+.hq-acc-reset{display:inline-flex;align-items:center;gap:6px}
+.hq-acc-self{margin:10px 0 0;font-size:12px;color:var(--m-text-2,inherit)}
+/* Admin Panel: people moved card */
+.hq-people-moved{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:18px 20px;border-radius:12px;border:1px solid var(--m-border,rgba(127,127,127,.25));background:var(--m-surface,transparent);margin:16px 0}
+.hq-people-moved .hq-pm-ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--m-primary-soft,rgba(93,135,255,.14));color:var(--m-primary,#5d87ff);flex:none}
+.hq-people-moved div{flex:1;min-width:200px}
+.hq-people-moved strong{display:block;font-size:15px}
+.hq-people-moved p{margin:2px 0 0;font-size:13px;color:var(--m-text-2,inherit)}
+.hq-people-moved .btn-primary{display:inline-flex;align-items:center;gap:6px}
+#emp-profile-grid .emp-c-phone,#emp-profile-grid .emp-c-hire,#emp-profile-grid .emp-c-truck{white-space:nowrap}
+.hq-access{margin:8px 0 4px}
