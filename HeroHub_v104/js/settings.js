@@ -7,6 +7,8 @@
 //   Profile       - your name, email and role, read-only; your job title (hub_staff.title). Only admins may update
 //                   hub_staff (its RLS policy), so an admin edits their own title here and everyone else sees it read-only.
 //   About         - the app version and "Get latest version" (asks the service worker for a new release, then reloads).
+//   App errors    - admins only: what js/error-report.js sent to hub_client_errors in the last 7 days, grouped by
+//                   fingerprint, with "Copy details" for a bug report. RLS lets only admins read the table.
 (function(){
   'use strict';
   function $(id){ return document.getElementById(id); }
@@ -17,7 +19,7 @@
   function toast(msg, ok){ if(window.hhNotice) window.hhNotice(msg, ok === false ? 'error' : 'success'); else if(window.pwShowToast) window.pwShowToast(msg, ok === false ? 'red' : 'green'); }
   var ROLE_LABELS = { admin: 'Administrator', manager: 'Manager', sales: 'Sales', field: 'Field tech' };
 
-  var S = { staff: null, staffLoaded: false, push: null, titleBusy: false, updating: false };
+  var S = { staff: null, staffLoaded: false, push: null, titleBusy: false, updating: false, errs: null };
 
   function version(){ return String(window.HERO_HUB_VERSION || '').replace(/-materialm$/, '') || 'Unknown'; }
   // Right after a tap the new theme may still be fading in (a view transition), so the tapped choice wins for a moment.
@@ -79,11 +81,75 @@
       '<div class="st-row st-row-act"><button type="button" class="fx-btn" data-st-update' + (S.updating ? ' disabled' : '') + '>' + ic('refresh', 18) + (S.updating ? 'Getting the latest…' : 'Get latest version') + '</button></div>');
   }
 
+  // ---------- app errors (admins) ----------
+  function ago(t){
+    var s = Math.max(0, (Date.now() - t) / 1000);
+    if(s < 90) return 'just now';
+    if(s < 3600) return Math.round(s / 60) + ' min ago';
+    if(s < 86400) return Math.round(s / 3600) + ' h ago';
+    var d = Math.round(s / 86400); return d === 1 ? 'yesterday' : d + ' days ago';
+  }
+  function groupErrors(rows){
+    var by = {}, out = [];
+    (rows || []).forEach(function(r){
+      var g = by[r.fingerprint];
+      if(!g){ g = by[r.fingerprint] = { fp: r.fingerprint, message: r.message, count: 0, people: {}, last: 0, first: Infinity, latest: r, routes: {}, versions: {}, devices: {} }; out.push(g); }
+      var t = Date.parse(r.last_at || r.created_at) || 0, c = Date.parse(r.created_at) || t;
+      g.count += +r.count || 1;
+      if(r.user_id) g.people[r.user_id] = 1;
+      if(t > g.last){ g.last = t; g.latest = r; }
+      if(c < g.first) g.first = c;
+      if(r.route) g.routes[r.route] = 1;
+      if(r.app_version) g.versions[r.app_version] = 1;
+      if(r.device || r.ua) g.devices[[r.device, r.ua].filter(Boolean).join(', ')] = 1;
+    });
+    out.forEach(function(g){ g.nPeople = Object.keys(g.people).length; });
+    return out.sort(function(a, b){ return b.count - a.count || b.last - a.last; });
+  }
+  function errorDetails(g){
+    var r = g.latest || {};
+    var ver = function(v){ return String(v).replace(/-materialm$/, ''); };
+    return [
+      'Hero HQ app error',
+      'Message: ' + g.message,
+      'Seen: ' + g.count + (g.count === 1 ? ' time' : ' times') + ', ' + g.nPeople + (g.nPeople === 1 ? ' person' : ' people'),
+      'First seen: ' + new Date(g.first).toISOString(),
+      'Last seen: ' + new Date(g.last).toISOString(),
+      'Where: ' + (r.source ? r.source + (r.line ? ':' + r.line + (r.col ? ':' + r.col : '') : '') : 'unknown'),
+      'Screens: ' + (Object.keys(g.routes).join(', ') || 'unknown'),
+      'App versions: ' + (Object.keys(g.versions).map(ver).join(', ') || 'unknown'),
+      'Devices: ' + (Object.keys(g.devices).join(' | ') || 'unknown'),
+      'Role: ' + (r.role || 'unknown') + (r.standalone ? ', installed app' : ', browser'),
+      'Fingerprint: ' + g.fp,
+      r.stack ? 'Stack:\n' + r.stack : 'Stack: none'
+    ].join('\n');
+  }
+  function errorsHtml(){
+    if(role() !== 'admin') return '';
+    var e = S.errs, body;
+    if(!e) body = '<p class="st-err-empty fx-muted">Loading…</p>';
+    else if(e.error) body = '<p class="st-err-empty">Couldn’t load app errors. <button type="button" class="fx-link" data-st-err-reload>Try again</button></p>';
+    else if(!e.groups.length) body = '<p class="st-err-empty fx-muted">No app errors in the last 7 days.</p>';
+    else body = '<ul class="st-err-list">' + e.groups.map(function(g, i){
+      var r = g.latest || {}, meta = [
+        '<span class="st-err-n">' + g.count + (g.count === 1 ? ' time' : ' times') + '</span>',
+        g.nPeople + (g.nPeople === 1 ? ' person' : ' people'),
+        'last seen ' + ago(g.last),
+        r.app_version ? 'v' + esc(String(r.app_version).replace(/-materialm$/, '')) : '',
+        r.route ? esc(r.route) : ''
+      ].filter(Boolean);
+      return '<li class="st-err"><div class="st-err-l"><p class="st-err-msg" title="' + esc(g.message) + '">' + esc(g.message) + '</p><p class="st-err-meta">' + meta.join('<span aria-hidden="true"> · </span>') + '</p></div>' +
+        '<button type="button" class="fx-btn st-err-copy" data-st-err-copy="' + i + '">Copy details</button></li>';
+    }).join('') + '</ul>';
+    var total = e && e.groups ? e.groups.reduce(function(n, g){ return n + g.count; }, 0) : 0;
+    return section('errors', 'alert-triangle', 'error', 'App errors', 'Problems Hero HQ hit on staff devices in the last 7 days. Only admins see this.' + (total ? ' ' + total + ' in total.' : ''), body);
+  }
+
   function render(){
     var root = $('hq-settings'); if(!root) return;
     if(window.HQField) window.HQField.watch(root); else root.classList.add('fd');
     var focusId = document.activeElement && root.contains(document.activeElement) ? document.activeElement.getAttribute('data-st-theme') : null;
-    root.innerHTML = '<div class="st-grid"><div class="st-col">' + appearanceHtml() + pushHtml() + signInHtml() + '</div><div class="st-col">' + profileHtml() + aboutHtml() + '</div></div>';
+    root.innerHTML = '<div class="st-grid"><div class="st-col">' + appearanceHtml() + pushHtml() + signInHtml() + '</div><div class="st-col">' + profileHtml() + aboutHtml() + '</div></div>' + errorsHtml();
     if(focusId){ var f = root.querySelector('[data-st-theme="' + focusId + '"]'); if(f) f.focus(); }
   }
 
@@ -102,8 +168,20 @@
     S.staffLoaded = true;
     if(active()) render();
   }
+  async function loadErrors(){
+    if(role() !== 'admin' || !window.HubDB){ S.errs = null; return; }
+    try{
+      var since = new Date(Date.now() - 7 * 86400000).toISOString();
+      var res = await HubDB.client.from('hub_client_errors')
+        .select('fingerprint, message, source, line, col, stack, app_version, route, device, ua, role, standalone, count, user_id, created_at, last_at')
+        .gte('last_at', since).order('last_at', { ascending: false }).limit(1000);
+      if(res && res.error) throw res.error;
+      S.errs = { groups: groupErrors((res && res.data) || []) };
+    }catch(e){ S.errs = { error: true, groups: [] }; }
+    if(active()) render();
+  }
   function active(){ var s = $('settings'); return !!(s && s.classList.contains('active')); }
-  function open(){ S.push = S.push || null; render(); loadPush(); loadStaff(); }
+  function open(){ S.push = S.push || null; render(); loadPush(); loadStaff(); loadErrors(); }
 
   // ---------- actions ----------
   function passwordDialog(){
@@ -132,6 +210,17 @@
     };
     d.hidden = false; document.body.classList.add('sa-dialog-open');
     setTimeout(function(){ var f = $('st-pass1'); if(f) f.focus(); }, 50);
+  }
+
+  function copyError(b){
+    var g = S.errs && S.errs.groups && S.errs.groups[+b.getAttribute('data-st-err-copy')]; if(!g) return;
+    var text = errorDetails(g);
+    var done = function(){ b.textContent = 'Copied'; setTimeout(function(){ b.textContent = 'Copy details'; }, 1600); };
+    var fallback = function(){
+      try{ var t = document.createElement('textarea'); t.value = text; t.setAttribute('readonly', ''); t.style.position = 'fixed'; t.style.opacity = '0'; document.body.appendChild(t); t.select(); var ok = document.execCommand('copy'); t.remove(); if(ok) done(); else toast('Couldn’t copy. Try again.', false); }
+      catch(e){ toast('Couldn’t copy. Try again.', false); }
+    };
+    try{ if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback); else fallback(); }catch(e){ fallback(); }
   }
 
   async function saveTitle(){
@@ -181,6 +270,8 @@
     if(b.hasAttribute('data-st-pass')){ passwordDialog(); return; }
     if(b.hasAttribute('data-st-update')){ getLatest(); return; }
     if(b.hasAttribute('data-st-dir')){ window.goTo('profiles'); return; }
+    if(b.hasAttribute('data-st-err-reload')){ S.errs = null; render(); loadErrors(); return; }
+    if(b.hasAttribute('data-st-err-copy')){ copyError(b); return; }
   });
   document.addEventListener('submit', function(e){ if(e.target && e.target.matches && e.target.matches('[data-st-title-form]')){ e.preventDefault(); saveTitle(); } });
   document.addEventListener('hh-theme-change', function(){ if(active()) render(); });
