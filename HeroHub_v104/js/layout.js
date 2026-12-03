@@ -77,8 +77,7 @@
           html += '<button type="button" data-desk-tab="' + it[0] + '" data-go="' + it[1] + '" title="' + it[2] + '"><span class="hh-desktop-icon">' + icon(it[3], 20) + '</span><span>' + it[2] + '</span></button>';
         });
       });
-      html += '</nav><div class="m-side-foot"><button type="button" class="m-side-profile" id="m-side-account" aria-label="Account"><span class="m-avatar" id="hh-side-avatar"></span><span class="m-side-who"><strong id="hh-side-name"></strong><small id="hh-side-role"></small></span></button>' +
-        '<button type="button" class="m-icon-btn m-side-logout" id="m-side-logout" aria-label="Log out" title="Log out">' + icon('logout', 20) + '</button></div>';
+      html += '</nav>';
       side.innerHTML = html;
       document.body.appendChild(side);
       var back = document.createElement('div'); back.id = 'm-drawer-backdrop'; back.className = 'm-drawer-backdrop'; back.hidden = true;
@@ -86,8 +85,6 @@
       document.body.appendChild(back);
       side.querySelector('.m-brand').onclick = function(e){ e.preventDefault(); closeDrawer(true); goHome(); };
       document.getElementById('m-drawer-close').onclick = function(){ closeDrawer(); };
-      document.getElementById('m-side-account').onclick = function(e){ e.stopPropagation(); closeDrawer(true); var b = document.getElementById('m-account-btn'); if(b) b.click(); };
-      document.getElementById('m-side-logout').onclick = function(){ closeDrawer(true); if(typeof authSignOut === 'function') authSignOut(); };
       side.querySelectorAll('button[data-go]').forEach(function(btn){
         btn.addEventListener('click', function(){
           var go = btn.getAttribute('data-go');
