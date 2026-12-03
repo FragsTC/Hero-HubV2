@@ -149,17 +149,15 @@ html[data-theme="dark"] .m-nav-label { color: var(--m-text-3); }
 /* content: under the header, beside the sidebar; the page itself is a 1200px boxed column */
 body.m-topbar-on .screen { padding-top: var(--m-topbar-h); }
 body.m-topbar-on #login { padding-top: 0; }
-body.hh-desktop-ui .m-topbar { left: var(--m-sidebar-w); padding: 0 calc(16px + 15px); }
+body.hh-desktop-ui .m-topbar { left: var(--m-sidebar-w); padding: 0 24px; }
 body.hh-desktop-ui .m-topbar-brand { visibility: hidden; }
-body.hh-desktop-ui .screen { margin-left: var(--m-sidebar-w); padding: calc(var(--m-topbar-h) + 16px) 84px 24px 68px; }
-body.hh-desktop-ui .screen > * { width: 100%; max-width: 1160px; margin-left: auto; margin-right: auto; }
-/* The redesigned screens use the page edge to edge: chat fills the whole work area, the others go wider. */
+body.hh-desktop-ui .screen { margin-left: var(--m-sidebar-w); padding: calc(var(--m-topbar-h) + 8px) 24px 20px 24px; }
+/* Pages use the full work area; the cap only stops very wide monitors from stretching lines too far. */
+body.hh-desktop-ui .screen > * { width: 100%; max-width: 1680px; margin-left: auto; margin-right: auto; }
 body.hh-desktop-ui #teamchat.screen { padding: calc(var(--m-topbar-h) + 4px) 16px 16px 16px; }
 body.hh-desktop-ui #teamchat.screen > * { max-width: none; }
-body.hh-desktop-ui #timeoff.screen, body.hh-desktop-ui #myday.screen, body.hh-desktop-ui #assets.screen, body.hh-desktop-ui #truckinspect.screen { padding-left: 28px; padding-right: 28px; }
-body.hh-desktop-ui #timeoff.screen > *, body.hh-desktop-ui #myday.screen > *, body.hh-desktop-ui #assets.screen > *, body.hh-desktop-ui #truckinspect.screen > * { max-width: 1440px; }
 body.hh-desktop-ui .back-btn { display: none; }
-body:not(.hh-desktop-ui).m-topbar-on .screen:not(#login) { padding: calc(var(--m-topbar-h) + 12px) 20px 24px; }
+body:not(.hh-desktop-ui).m-topbar-on .screen:not(#login) { padding: calc(var(--m-topbar-h) + 8px) 16px 24px; }
 
 /* page breadcrumb card (BaseBreadcrumb: v-card elevation-10, px-6 py-6, mb-8, h5 title, home / chip) */
 .tool-topbar { display: flex; align-items: center; gap: 12px; margin: 0 0 32px; padding: 24px; background: var(--m-surface); border-radius: var(--m-radius); box-shadow: var(--m-shadow); }
@@ -1825,7 +1823,7 @@ html[data-theme="dark"] .m-chart-tip { background: var(--m-surface-2); color: va
 }
 
 /* My Day screen: start/end switch, big trucks, big inputs, gear tiles, result */
-.fo-myday-root { max-width: 880px; margin: 0 auto; }
+.fo-myday-root { max-width: none; margin: 0; }
 .fo-mode { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px; padding: 6px; border-radius: var(--m-pill); background: var(--m-surface); box-shadow: var(--m-shadow); border: 1px solid var(--m-border); }
 .fo-mode-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; border: 0; border-radius: var(--m-pill); background: transparent; color: var(--m-text-2); font-size: 15px; font-weight: 600; cursor: pointer; }
 .fo-mode-btn.is-on { background: var(--m-primary); color: #fff; }
