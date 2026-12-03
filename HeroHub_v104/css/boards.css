@@ -575,3 +575,45 @@ body.bd-selecting .m3-fab { display: none !important; }
   .bd-view-btn { width: auto !important; padding: 0 14px !important; gap: 6px; display: inline-flex; align-items: center; }
   .bd-view-l { display: inline; font-size: 13.5px; font-weight: 600; }
 }
+
+/* ===== Calm pass: motion on the shared tokens, nothing tilts, 13px floor, 44px touch targets ===== */
+.bd-pop { animation-duration: var(--hq-t-panel); animation-timing-function: var(--hq-ease); }
+.bd-panel-back, .bd-tscrim, .bd-selbar { animation-duration: var(--hq-t-panel); }
+.bd-panel { animation: bd-slide var(--hq-t-panel) var(--hq-ease-enter) both; }
+@keyframes bd-slide { from { transform: translateX(16px); opacity: 0; } to { transform: none; opacity: 1; } }
+.bd-tmenu.is-sheet { animation: bd-sheet var(--hq-t-panel) var(--hq-ease-enter) both; }
+@media (max-width: 699px) { .bd-panel { animation: bd-sheet-up var(--hq-t-panel) var(--hq-ease-enter) both; } }
+.bd-chev { transition: transform var(--hq-t-panel) var(--hq-ease); }
+/* Table: rows tint on hover; the row menu shows on hover or focus with a mouse, and always on touch screens. */
+.bd-table tbody td { transition: background-color var(--hq-t-out) var(--hq-ease); }
+.bd-table tbody tr:hover td { transition-duration: var(--hq-t-in); }
+@media (hover: hover) and (pointer: fine) {
+  #boards-root .bd-table .bd-menu-btn { opacity: 0; transition: opacity var(--hq-t-out) var(--hq-ease); }
+  #boards-root .bd-table tr:hover .bd-menu-btn, #boards-root .bd-table tr:focus-within .bd-menu-btn, #boards-root .bd-table .bd-menu-btn[aria-expanded="true"] { opacity: 1; transition-duration: var(--hq-t-in); }
+}
+/* Board cards: a flat card that lifts 2px under a mouse; the drag copy follows the pointer without tilting. */
+.bd-kcard, .bd-card { transition: border-color var(--hq-t-out) var(--hq-ease), box-shadow var(--hq-t-out) var(--hq-ease), transform var(--hq-t-out) var(--hq-ease); }
+.bd-card:hover { border-color: var(--m-border); }
+@media (hover: hover) and (pointer: fine) {
+  .bd-kcard:hover, .bd-card:hover { transform: translateY(-2px); box-shadow: var(--hq-lift); border-color: color-mix(in srgb, var(--m-primary) 55%, var(--m-border)); transition-duration: var(--hq-t-in); }
+  .bd-kanban.can-drag .bd-kcard:active { transform: translateY(-2px); }
+}
+.bd-kcard.is-dragging { transform: none; box-shadow: none; }
+.bd-kghost { box-shadow: var(--hq-lift); }
+/* Status, priority and label chips: one soft-pill family, 13px text */
+.bd-kchip { min-height: 24px; padding: 2px 8px; font-size: 13px; }
+.bd-card-meta .bd-label, .bd-chip, .bd-from, .bd-tab-n, .bd-ro-chip, .bd-open { font-size: 13px; }
+.bd-table thead th, .bd-group-n, .bd-group-hint, .bd-kcol-n, .bd-kmeta, .bd-sent-owner, .bd-mi-n, .bd-pop-h, .bd-pop-grid label, .bd-pop-err { font-size: 13px; }
+.bd-pop-h { letter-spacing: 0; text-transform: none; }
+.bda-tab { transition: color var(--hq-t-out), border-color var(--hq-t-out); }
+.bd-view-btn { transition: background-color var(--hq-t-out), color var(--hq-t-out); }
+/* Fingers: 44px targets */
+@media (pointer: coarse) {
+  .bd-menu-btn { width: 44px !important; height: 44px !important; }
+  .bd-open { min-width: 44px; height: 44px; }
+  .bd-kib { width: 40px; height: 44px; }
+  .bd-view-btn { height: 44px; min-width: 44px; }
+  .bd-collapse, .bd-add-btn, .bd-pick-clear, .bd-pop-acts button, .bd-menu [role=menuitem] { min-height: 44px; }
+  .bd-sel, .bd-sel-sp { width: 44px; height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) { .bd-tmenu.is-sheet { animation: none; } .bd-kcard, .bd-card, .bd-table tbody td, .bd-table .bd-menu-btn { transition: none !important; } .bd-kcard:hover, .bd-card:hover { transform: none !important; } }

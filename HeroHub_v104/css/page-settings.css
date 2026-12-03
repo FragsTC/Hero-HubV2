@@ -51,3 +51,8 @@
   .st-err { flex-direction: column; align-items: stretch; gap: 8px; }
   .st-err-copy { align-self: flex-start; }
 }
+/* Change password: inline error under the fields (.hq-field-hint), red edge on the field it's about, strength meter. */
+.st-pass-card .hq-field-hint { margin: 4px 0 0; }
+.st-pass-card .hq-field-hint[hidden] { display: none; }
+.st-pass-card .field-input[aria-invalid="true"] { border-color: var(--m-error); }
+.st-pass-card .hq-pw { margin-top: 8px; }

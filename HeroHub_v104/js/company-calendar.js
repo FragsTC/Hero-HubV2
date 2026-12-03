@@ -100,7 +100,7 @@
     return h + '</ul>';
   }
 
-  document.addEventListener('click', function(e){
+  document.addEventListener('click', async function(e){
     var card = e.target.closest && e.target.closest('.hq-cal-card'); if(!card) return;
     var b = e.target.closest('button'); if(!b) return;
     var S = st(card);
@@ -122,7 +122,7 @@
     if(b.hasAttribute('data-cal-del')){
       var id = b.getAttribute('data-cal-del'), ev = events.filter(function(x){ return x.id === id; })[0]; if(!ev || !isManager()) return;
       var what = ev.type === 'weather' ? 'the weather call on ' + new Date(ev.date + 'T12:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric' }) : '“' + (ev.title || 'this event') + '”';
-      if(!confirm('Delete ' + what + '? It comes off everyone’s calendar.')) return;
+      if(!await hqConfirm('Delete ' + what + '? It comes off everyone’s calendar.')) return;
       b.disabled = true;
       HubDB.remove('hub_calendar_events', id).then(function(){
         events = events.filter(function(x){ return x.id !== id; }); renderAll();

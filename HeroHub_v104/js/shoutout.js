@@ -6,6 +6,8 @@
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
   function ic(n, s){ return typeof window.hhIcon === 'function' ? window.hhIcon(n, s || 20) : ''; }
   function me(){ return window.authUser || {}; }
+  // Pop-up notes go through the shared snackbar (its timing and look); alert() only if it is missing.
+  function note(msg, kind){ if(typeof window.hhSnack === 'function') window.hhSnack(msg, { kind: kind || 'ok' }); else if(kind === 'error') alert(msg); else if(typeof pwShowToast === 'function') pwShowToast(msg, 'green'); }
   function norm(s){ return String(s || '').trim().toLowerCase(); }
   async function staffList(){
     try{ return ((await HubDB.staffDirectory()) || []).filter(function(s){ return s.active && s.display_name && s.user_id !== me().uid; }); }
@@ -23,7 +25,7 @@
     await HubDB.put('hub_recognition', id, payload);
     try{ window.hhV18RecognitionCache = null; }catch(e){}
     if(typeof hhV18LoadRecognition === 'function') hhV18LoadRecognition(true);
-    if(typeof pwShowToast === 'function') pwShowToast('\u2713 Shout out sent to ' + to, 'green');
+    note('Shout out sent to ' + to);
   }
 
   function dlg(){
@@ -52,11 +54,11 @@
     d.querySelector('.hq-shout-send').onclick = async function(){
       var sel = d.querySelector('#hq-shout-to'), opt = sel.options[sel.selectedIndex], why = d.querySelector('#hq-shout-why').value.trim();
       var to = opt && (opt.getAttribute('data-name') || (sel.value ? opt.textContent : ''));
-      if(!to){ sel.focus(); alert('Choose a teammate.'); return; }
-      if(!why){ d.querySelector('#hq-shout-why').focus(); alert('Say what they did.'); return; }
+      if(!to){ sel.focus(); note('Choose a teammate.', 'error'); return; }
+      if(!why){ d.querySelector('#hq-shout-why').focus(); note('Say what they did.', 'error'); return; }
       var b = this; b.disabled = true;
       try{ await save(to, sel.value || await idForName(to), why); close(); }
-      catch(e){ alert('Couldn\u2019t send the shout out: ' + e.message); }
+      catch(e){ note('Couldn\u2019t send the shout out: ' + e.message, 'error'); }
       b.disabled = false;
     };
     d.hidden = false; document.body.classList.add('sa-dialog-open');

@@ -190,7 +190,7 @@
   }
   async function remove(id){
     var x = (rows || []).filter(function(r){ return r.id === id; })[0]; if(!x) return;
-    if(!confirm('Delete this upsell (' + (x.service || 'upsell') + ', ' + money(x.amount) + ')?' + (status(x) === 'approved' ? ' It also comes off the Leaderboard and payroll.' : ''))) return;
+    if(!await hqConfirm('Delete this upsell (' + (x.service || 'upsell') + ', ' + money(x.amount) + ')?' + (status(x) === 'approved' ? ' It also comes off the Leaderboard and payroll.' : ''))) return;
     try{ var r = await HubDB.client.from(TABLE).delete().eq('id', id); if(r.error) throw r.error; }
     catch(e){ hhNotice('That upsell couldn’t be deleted. Check your signal and try again.', 'error'); return; }
     rows = rows.filter(function(r){ return r.id !== id; }); render(); hhNotice('Upsell deleted.', 'success');

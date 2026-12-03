@@ -56,6 +56,7 @@
   function itemById(id){ return state.items.filter(function(i){ return i.id === id; })[0] || null; }
 
   // ---------- cart (localStorage "hh-uniform-cart:<uid>", saved as [{item_id, size, qty}]) ----------
+  function qtyLimits(card, q){ var m = card.querySelector('[data-uni-step="-1"]'), pl = card.querySelector('[data-uni-step="1"]'); if(m) m.disabled = q <= 1; if(pl) pl.disabled = q >= MAX_QTY; }
   function clampQty(q){ q = Math.round(Number(q) || 0); return Math.max(1, Math.min(MAX_QTY, q)); }
   function cartKey(){ return CART_KEY + ':' + ((window.authUser && window.authUser.uid) || 'anon'); }
   // Whatever is saved is only trusted after it is reshaped: bad rows are dropped, quantities clamped.
@@ -395,7 +396,7 @@
       +   '<div class="uni-item-controls">' + sizeSelectHtml(item, p) + '</div>'
       +   '<p class="uni-item-hint" data-uni-hint hidden>Pick a size first.</p>'
       +   '<div class="uni-item-buy">'
-      +     '<div class="uni-qty" role="group" aria-label="Quantity"><button type="button" class="m-icon-btn" data-uni-step="-1" aria-label="One fewer">−</button><span data-uni-qty aria-live="polite">' + p.qty + '</span><button type="button" class="m-icon-btn" data-uni-step="1" aria-label="One more">+</button></div>'
+      +     '<div class="uni-qty" role="group" aria-label="Quantity"><button type="button" class="m-icon-btn" data-uni-step="-1" aria-label="One fewer"' + (p.qty <= 1 ? ' disabled' : '') + '>−</button><span data-uni-qty aria-live="polite">' + p.qty + '</span><button type="button" class="m-icon-btn" data-uni-step="1" aria-label="One more"' + (p.qty >= MAX_QTY ? ' disabled' : '') + '>+</button></div>'
       +     '<button type="button" class="btn-primary uni-add" data-uni-add aria-label="' + esc('Add ' + item.name + ' to order') + '">Add</button>'
       +   '</div>'
       + '</div></article>';
@@ -437,7 +438,7 @@
     var body = lines.length
       ? '<ul class="uni-cart-lines">' + lines.map(function(l, i){
           return '<li class="uni-cart-line"><div class="uni-cart-line-main"><strong>' + esc(l.name) + '</strong><span>' + (l.size ? esc(l.size) + ' · ' : '') + fmt(l.unit) + ' each</span></div>'
-            + '<div class="uni-qty is-small" role="group" aria-label="Quantity of ' + esc(l.name) + '"><button type="button" class="m-icon-btn" data-uni-cart-step="-1" data-i="' + i + '" aria-label="One fewer">−</button><span>' + l.qty + '</span><button type="button" class="m-icon-btn" data-uni-cart-step="1" data-i="' + i + '" aria-label="One more">+</button></div>'
+            + '<div class="uni-qty is-small" role="group" aria-label="Quantity of ' + esc(l.name) + '"><button type="button" class="m-icon-btn" data-uni-cart-step="-1" data-i="' + i + '" aria-label="One fewer"' + (l.qty <= 1 ? ' disabled' : '') + '>−</button><span>' + l.qty + '</span><button type="button" class="m-icon-btn" data-uni-cart-step="1" data-i="' + i + '" aria-label="One more"' + (l.qty >= MAX_QTY ? ' disabled' : '') + '>+</button></div>'
             + '<span class="uni-cart-line-total">' + fmt(cents(l.unit) * l.qty / 100) + '</span>'
             + '<button type="button" class="m-icon-btn uni-cart-remove" data-uni-remove="' + i + '" aria-label="Remove ' + esc(l.name) + '">' + icon('trash', 18) + '</button></li>';
         }).join('') + '</ul>'
@@ -618,12 +619,12 @@
         setFace(it, t.getAttribute('data-uni-face'));
       } else if(t.hasAttribute('data-uni-step') && it){
         var p = pickFor(it); p.qty = clampQty(p.qty + Number(t.getAttribute('data-uni-step')));
-        card.querySelector('[data-uni-qty]').textContent = p.qty;
+        card.querySelector('[data-uni-qty]').textContent = p.qty; qtyLimits(card, p.qty);
       } else if(t.hasAttribute('data-uni-add') && it){
         var q = pickFor(it);
         if(sizesOf(it).length && !q.size){ card.querySelector('[data-uni-hint]').hidden = false; var s = card.querySelector('select'); if(s) s.focus(); return; }
         try{ cart.add(it.id, q.size, q.qty); }catch(err){ toast(err.message, 'error'); return; }
-        q.qty = 1; card.querySelector('[data-uni-qty]').textContent = '1';
+        q.qty = 1; card.querySelector('[data-uni-qty]').textContent = '1'; qtyLimits(card, 1);
         t.textContent = 'Added'; t.classList.add('is-added');
         setTimeout(function(){ t.textContent = 'Add to order'; t.classList.remove('is-added'); }, 1200);
       } else if(t.hasAttribute('data-uni-cart-step')){

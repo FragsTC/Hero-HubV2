@@ -831,7 +831,7 @@
       try{
         if(what === 'add') startPick('add');
         if(what === 'rename'){ var nn = prompt('Rename the group', window.tcGroupName(id)); if(nn && nn.trim()) await window.tcGroupRename(id, nn.trim()); }
-        if(what === 'leave' && confirm('Leave “' + window.tcGroupName(id) + '”? You won’t see its messages any more unless someone adds you back.')) await window.tcGroupLeave(id);
+        if(what === 'leave' && await hqConfirm('Leave “' + window.tcGroupName(id) + '”? You won’t see its messages any more unless someone adds you back.')) await window.tcGroupLeave(id);
       }catch(e){ if(window.pwShowToast) pwShowToast(e.message || String(e), 'red'); }
     }; });
     el.querySelectorAll('button[data-p]').forEach(function(b){ b.onclick = async function(){
@@ -839,9 +839,9 @@
       if(!p0) return;
       if(what === 'edit') return projectDialog(id);
       if(what === 'team') return startPick('team');
-      if(what === 'leave'){ if(!confirm('Leave the team for “' + p0.name + '”? You can still read and post; you just won’t get a notification for every message.')) return;
+      if(what === 'leave'){ if(!await hqConfirm('Leave the team for “' + p0.name + '”? You can still read and post; you just won’t get a notification for every message.')) return;
         try{ await window.tcProjectTeam(id, [], [(me() || {}).uid]); if(window.pwShowToast) pwShowToast('You left the team', 'green'); }catch(e){ if(window.pwShowToast) pwShowToast(e.message || String(e), 'red'); } return; }
-      if(what === 'archive' && !confirm('Archive “' + p0.name + '”? Everyone can still read it, but no one can post until it’s reopened.')) return;
+      if(what === 'archive' && !await hqConfirm('Archive “' + p0.name + '”? Everyone can still read it, but no one can post until it’s reopened.')) return;
       try{ await window.tcProjectSave(id, p0.name, p0.location, what === 'archive' ? 'archived' : 'active'); if(window.pwShowToast) pwShowToast(what === 'archive' ? 'Project archived' : 'Project reopened', 'green'); }
       catch(e){ if(window.pwShowToast) pwShowToast(e.message || String(e), 'red'); }
     }; });

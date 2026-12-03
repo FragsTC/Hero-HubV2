@@ -1207,7 +1207,7 @@ const CASES = {
     await page.mouse.move(a.x + 60, a.y + 40, { steps: 3 });
     await page.mouse.move(b.x + 40, b.y + 6, { steps: 6 });
     const mid = await page.evaluate(() => ({ ghost: !!document.querySelector('.bd-kghost'), tf: (document.querySelector('.bd-kghost') || {}).style.transform, drop: !!document.querySelector('[data-bd-group="B1-g2"] .bd-kdrop'), h: document.querySelector('.bd-kdrop') && document.querySelector('.bd-kdrop').getBoundingClientRect().height, faded: document.querySelector('[data-bd-card="i1"]').classList.contains('is-dragging') }));
-    check(mid.ghost && /rotate/.test(mid.tf) && mid.drop && mid.h === 3 && mid.faded, 'while dragging ' + JSON.stringify(mid));
+    check(mid.ghost && !/rotate/.test(mid.tf || '') && mid.drop && mid.h === 3 && mid.faded, 'while dragging ' + JSON.stringify(mid));
     await page.mouse.up(); await page.waitForTimeout(250);
     let mv = await rpcCalls(page, 'hub_board_move');
     check(mv.length === 1 && mv[0].args.p_item === 'i1' && mv[0].args.p_group === 'B1-g2', 'move ' + JSON.stringify(mv));

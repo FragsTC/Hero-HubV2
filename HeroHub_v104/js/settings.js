@@ -189,9 +189,9 @@
     if(!d){ d = document.createElement('div'); d.id = 'st-pass-dlg'; d.className = 'sa-dialog'; d.hidden = true; document.body.appendChild(d); }
     var opener = document.activeElement;
     d.innerHTML = '<div class="sa-dialog-card st-pass-card" role="dialog" aria-modal="true" aria-labelledby="st-pass-t"><div class="sa-dialog-head"><h5 id="st-pass-t">Change password</h5><button type="button" class="m-icon-btn" data-x aria-label="Close">' + ic('x', 22) + '</button></div>' +
-      '<form class="sa-dialog-body" novalidate><div class="field-row"><label class="field-label" for="st-pass1">New password</label><input class="field-input" id="st-pass1" type="password" autocomplete="new-password" minlength="8" required></div>' +
-      '<div class="field-row"><label class="field-label" for="st-pass2">Type it again</label><input class="field-input" id="st-pass2" type="password" autocomplete="new-password" minlength="8" required></div>' +
-      '<p class="sa-err" id="st-pass-err" role="alert" hidden></p>' +
+      '<form class="sa-dialog-body" novalidate><div class="field-row"><label class="field-label" for="st-pass1">New password</label><input class="field-input" id="st-pass1" type="password" autocomplete="new-password" minlength="8" required aria-describedby="st-pass-err"></div>' +
+      '<div class="field-row"><label class="field-label" for="st-pass2">Type it again</label><input class="field-input" id="st-pass2" type="password" autocomplete="new-password" minlength="8" required aria-describedby="st-pass-err"></div>' +
+      '<p class="sa-err hq-field-hint is-error" id="st-pass-err" role="alert" hidden></p>' +
       '<div class="fo-dialog-actions"><button type="button" class="btn-secondary" data-x>Cancel</button><button type="submit" class="btn-primary">Save password</button></div></form></div>';
     var close = function(){ d.hidden = true; if(!document.querySelector('.sa-dialog:not([hidden])')) document.body.classList.remove('sa-dialog-open'); if(opener && opener.focus) try{ opener.focus(); }catch(e){} };
     d.querySelectorAll('[data-x]').forEach(function(b){ b.onclick = close; });
@@ -200,14 +200,16 @@
     d.querySelector('form').onsubmit = async function(e){
       e.preventDefault();
       var a = $('st-pass1').value, b = $('st-pass2').value, er = $('st-pass-err'), btn = d.querySelector('[type=submit]');
-      var fail = function(m){ er.textContent = m; er.hidden = false; };
-      er.hidden = true;
-      if(a.length < 8) return fail('Use at least 8 characters.');
-      if(a !== b) return fail('The two passwords don’t match.');
+      var fail = function(m, f){ er.textContent = m; er.hidden = false; if(f){ f.setAttribute('aria-invalid', 'true'); f.focus(); } };
+      er.hidden = true; $('st-pass1').removeAttribute('aria-invalid'); $('st-pass2').removeAttribute('aria-invalid');
+      if(a.length < 8) return fail('Use at least 8 characters.', $('st-pass1'));
+      if(a !== b) return fail('The two passwords don’t match.', $('st-pass2'));
       btn.disabled = true; btn.textContent = 'Saving…';
       try{ await HubDB.setPassword(a); close(); toast('Password changed'); }
       catch(x){ btn.disabled = false; btn.textContent = 'Save password'; fail('Couldn’t save that password: ' + ((x && x.message) || 'try again') + '.'); }
     };
+    if(window.hqPwMeter) window.hqPwMeter($('st-pass1'));   // strength bar and rules under the new password
+    ['st-pass1', 'st-pass2'].forEach(function(id){ $(id).addEventListener('input', function(){ this.removeAttribute('aria-invalid'); }); });
     d.hidden = false; document.body.classList.add('sa-dialog-open');
     setTimeout(function(){ var f = $('st-pass1'); if(f) f.focus(); }, 50);
   }

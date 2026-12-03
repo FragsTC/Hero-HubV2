@@ -689,7 +689,7 @@ async function assetAddNew(){
   var usedFor=(document.getElementById('a-new-usedfor')||{}).value||'';
   if(!tag){assetSuggestTag(true);tag=document.getElementById('a-new-tag').value.trim().toUpperCase();}
   if(!tag||!name){alert('Please enter the equipment name.');return;}
-  if(assetBuildInventory()[tag]&&!confirm(tag+' is already on another tool. Use it for this one too?'))return;
+  if(assetBuildInventory()[tag]&&!(await hqConfirm(tag+' is already on another tool. Use it for this one too?',{ok:'Use it'})))return;
   var btn=document.querySelector('#asset-add .btn-primary');
   btn.textContent='Saving...';btn.disabled=true;assetSetSyncStatus('Saving new asset...','saving');
   var entryId=Date.now()+'-'+Math.random().toString(36).slice(2);
@@ -3627,7 +3627,7 @@ document.addEventListener('DOMContentLoaded',function(){
   }
   window.empStaffRemove=async function(uid,name){
     if(!empIsRealAdmin()){alert('Only an admin can remove someone.');return;}
-    if(!confirm('Remove '+(name||'this person')+' from Hero HQ?\n\nTheir login, profile, contact and emergency details, and direct messages are deleted, and they can\u2019t sign in. Their past time off, inspections, quotes, upsells and uniform orders stay, under their name.\n\nThis can\u2019t be undone.'))return;
+    if(!await hqConfirm('Remove '+(name||'this person')+' from Hero HQ?\n\nTheir login, profile, contact and emergency details, and direct messages are deleted, and they can\u2019t sign in. Their past time off, inspections, quotes, upsells and uniform orders stay, under their name.\n\nThis can\u2019t be undone.'))return;
     try{setSync('Removing '+(name||'person')+'...','loading');
       var res=await HubDB.client.rpc('hub_delete_staff',{p_user:uid});
       if(res.error)throw new Error(res.error.message||'Could not remove them.');
@@ -3636,7 +3636,7 @@ document.addEventListener('DOMContentLoaded',function(){
       setSync((name||'Person')+' removed','ok');empProfileRender();
     }catch(e){alert('Could not remove '+(name||'them')+': '+e.message);setSync('Remove failed','error');}
   };
-  window.empProfileDelete=async function(id){if(!isAdmin()){alert('Only admins and managers can delete profiles.');return;}if(!confirm('Delete this profile? Their contact and emergency details go too. This can\u2019t be undone.'))return;try{setSync('Deleting profile...','loading');await HubDB.remove('hub_profile_private',id);await HubDB.remove('hub_profiles',id);window.empProfileData=(window.empProfileData||[]).filter(function(x){return x.id!==id;});saveLocal(window.empProfileData);setSync('Profile deleted','ok');empProfileRender();}catch(e){alert('Could not delete profile: '+e.message);setSync('Profile delete failed','error');}};
+  window.empProfileDelete=async function(id){if(!isAdmin()){alert('Only admins and managers can delete profiles.');return;}if(!await hqConfirm('Delete this profile? Their contact and emergency details go too. This can\u2019t be undone.'))return;try{setSync('Deleting profile...','loading');await HubDB.remove('hub_profile_private',id);await HubDB.remove('hub_profiles',id);window.empProfileData=(window.empProfileData||[]).filter(function(x){return x.id!==id;});saveLocal(window.empProfileData);setSync('Profile deleted','ok');empProfileRender();}catch(e){alert('Could not delete profile: '+e.message);setSync('Profile delete failed','error');}};
   document.addEventListener('DOMContentLoaded',function(){setTimeout(function(){if(document.getElementById('profiles'))empProfileLoad();},900);});
 document.addEventListener('keydown',function empProfileEscapeClose(ev){if(ev.key==='Escape'){var m=document.getElementById('emp-profile-editor-modal');if(m&&m.style.display!=='none'&&typeof empProfileCloseEditor==='function')empProfileCloseEditor();}});
   var hook=setInterval(function(){if(typeof window.goTo==='function'&&!window.goTo.__hh570Profiles){var prior=window.goTo;window.goTo=function(id){var res=prior.apply(this,arguments);if(id==='profiles')setTimeout(function(){empProfileLoad();empProfileRender();},80);return res;};window.goTo.__hh570Profiles=true;clearInterval(hook);}},100);

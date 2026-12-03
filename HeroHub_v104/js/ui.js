@@ -193,7 +193,7 @@
     var line = svg.querySelector('.m-chart-line'); if(!line) return;
     if(reduceMotion){ svg.classList.add('is-drawn'); return; }
     var len = line.getTotalLength(); line.style.strokeDasharray = len; line.style.strokeDashoffset = len;
-    line.getBoundingClientRect(); line.style.transition = 'stroke-dashoffset 1.1s cubic-bezier(.4,.1,.2,1)'; line.style.strokeDashoffset = '0';
+    line.getBoundingClientRect(); line.style.transition = 'stroke-dashoffset 1.1s var(--hq-ease-enter, cubic-bezier(.22,1,.36,1))'; line.style.strokeDashoffset = '0';
     setTimeout(function(){ svg.classList.add('is-drawn'); }, 700);
   }
 
@@ -230,7 +230,8 @@
       var weekTotal = counts.reduce(function(a, b){ return a + b; }, 0);
       var labels = days.map(function(d, i){ return i === 6 ? 'Today' : d.toLocaleDateString(undefined, { weekday: 'short' }); });
       var feedHtml = events.length ? '<ul class="m-feed">' + events.slice(0, 5).map(function(e, i){ return '<li data-key="' + esc(e.ts + '|' + e.who) + '"' + (host.__painted ? '' : ' style="animation-delay:' + (i * 60) + 'ms"') + '>' + avatar(e.who) + '<span class="m-feed-text"><strong>' + esc(e.who) + '</strong> ' + e.what + '</span><time datetime="' + new Date(e.ts).toISOString() + '">' + ago(e.ts) + '</time></li>'; }).join('') + '</ul>'
-        : '<p class="m-feed-empty">No activity yet. Check-outs, inspections, hours and announcements will show up here as they happen.</p>';
+        : (window.hqEmpty ? window.hqEmpty({ icon: 'activity', compact: true, title: 'No activity yet', text: 'Check-outs, inspections, hours and announcements will show up here as they happen.' })
+          : '<p class="m-feed-empty">No activity yet. Check-outs, inspections, hours and announcements will show up here as they happen.</p>');
 
       // A live refresh patches the cards in place: numbers tick, the chart redraws without the draw-in, the feed reflows.
       if(host.__painted && host.querySelector('#m-feed-box')){
@@ -378,7 +379,7 @@
 
   // 03 + 11 Numbers. A watched element tweens from the number it showed to the new one whenever anything writes its
   // text ("5/6", "1,284" and "$84.2k" animate their leading number; text without a number is set as is). The first
-  // value counts up from 0; a later change (a live update) also gives its tile a soft highlight.
+  // value counts up from 0, once; a later change (a live update) lands at once with a brief colour cue.
   var NUM_RE = /^(\D{0,2}?)(-?\d[\d,]*(?:\.\d+)?)([\s\S]*)$/;
   function parseNum(t){
     var m = NUM_RE.exec(String(t == null ? '' : t).trim()); if(!m) return null;
@@ -405,10 +406,10 @@
   function inBoot(){ return bootT && Date.now() - bootT < 3500; }
   function pulse(el){
     if(rm()) return;
-    var tile = el.closest('.ed-card, .hh-mo-tile, .m-welcome-stats > div, .sa-tile, .m-card') || el;
-    [tile, el].forEach(function(t){ t.classList.remove(t === el ? 'm-tick-num' : 'm-tick'); void t.offsetWidth; t.classList.add(t === el ? 'm-tick-num' : 'm-tick'); });
+    // Colour only: the tile itself doesn't flash or glow.
+    el.classList.remove('m-tick-num'); void el.offsetWidth; el.classList.add('m-tick-num');
     clearTimeout(el.__hhPulseT);
-    el.__hhPulseT = setTimeout(function(){ tile.classList.remove('m-tick'); el.classList.remove('m-tick-num'); }, 900);
+    el.__hhPulseT = setTimeout(function(){ el.classList.remove('m-tick-num'); }, 900);
   }
   function tweenTo(el, text){
     var p = parseNum(text), prev = el.__hhNum;
@@ -419,8 +420,9 @@
     el.__hhNum = p;
     if(!el.__hhSince) el.__hhSince = Date.now();
     if(rm() || from === p.val){ write(el, text); saveSoon(); return; }
-    if(settled && !inBoot()) pulse(el);
-    var t0 = performance.now(), dur = prev ? 700 : 900;
+    // Count up once, on first load. A later change (a live update) lands at once with a soft colour cue.
+    if(prev){ if(settled && !inBoot()) pulse(el); write(el, text); saveSoon(); return; }
+    var t0 = performance.now(), dur = 900;
     write(el, fmtNum(p, from));
     (function f(t){
       var k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);
@@ -497,7 +499,7 @@
   }
 
   // 09 Live reflow (FLIP). hhLiveList(el, itemSelector, keyAttr) registers a list; hhMarkLive(el) is called just
-  // before a live update re-renders it. New items slide in, kept items glide to their new place, changed ones glow.
+  // before a live update re-renders it. New items slide in, kept items glide to their new place, changed ones get a soft tint.
   // First renders, filters and searches (nothing marked) are left alone.
   var LIVE_DEFAULTS = { 'asset-inventory-list': ['tr[data-tag]', 'data-tag'], 'asset-my-tools-list': ['tr[data-tag]', 'data-tag'], 'm-tc-list': ['[data-ch]', 'data-ch'] };
   function liveList(el, sel, attr){
@@ -541,7 +543,7 @@
     if(!moved.length) return;
     void L.el.offsetHeight;
     requestAnimationFrame(function(){
-      moved.forEach(function(it){ it.style.transition = 'transform .34s cubic-bezier(.2,.8,.2,1)'; it.style.transform = ''; });
+      moved.forEach(function(it){ it.style.transition = 'transform var(--hq-t-slide, 240ms) var(--hq-ease, cubic-bezier(.2,.8,.2,1))'; it.style.transform = ''; });
       setTimeout(function(){ moved.forEach(function(it){ it.style.transition = ''; }); }, 420);
     });
   }

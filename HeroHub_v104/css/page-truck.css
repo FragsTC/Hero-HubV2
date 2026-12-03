@@ -8,7 +8,8 @@
 .ti-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .ti-chips:empty { display: none; }
 .ti-chip { min-height: 34px; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--m-border); background: var(--m-surface); color: var(--m-text-2); font-size: 13px; font-weight: 600; }
-.ti-chip.on, .ti-chip:hover { border-color: var(--m-primary); background: var(--m-primary-light); color: var(--m-primary-text); }
+.ti-chip { transition: border-color var(--hq-t-out, 120ms), background var(--hq-t-out, 120ms), color var(--hq-t-out, 120ms); }
+.ti-chip.on { border-color: var(--m-primary); background: var(--m-primary-light); color: var(--m-primary-text); }
 .ti-who { margin-top: 4px; font-size: 14px; color: var(--m-text-2); }
 .ti-who summary { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; list-style: none; min-height: 36px; }
 .ti-who summary::-webkit-details-marker { display: none; }
@@ -18,22 +19,27 @@
 .ti-who .row2 { margin-top: 8px; }
 /* Checklist as big tap tiles */
 .ti-simple .sa-switch-list { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
-.ti-simple .sa-switch-list label.sa-switch-row { position: relative; min-height: 64px; padding: 12px 14px; border: 1.5px solid var(--m-border); border-radius: 14px; background: var(--m-surface); cursor: pointer; transition: border-color .15s, background .15s, transform .1s; font-weight: 600; }
-.ti-simple .sa-switch-list label.sa-switch-row:active { transform: scale(.98); }
+.ti-simple .sa-switch-list label.sa-switch-row { position: relative; min-height: 64px; padding: 12px 14px; border: 1.5px solid var(--m-border); border-radius: 14px; background: var(--m-surface); cursor: pointer; transition: border-color var(--hq-t-out, 120ms), background var(--hq-t-out, 120ms), transform var(--hq-t-out, 120ms) var(--hq-ease, ease); font-weight: 600; }
+.ti-simple .sa-switch-list label.sa-switch-row:active { transform: translateY(1px) scale(.985); transition-duration: var(--hq-t-press, 90ms); }
 .ti-simple .sa-switch-list label.sa-switch-row:has(input:checked) { border-color: var(--m-success); background: var(--m-success-light); }
 .ti-simple .sa-switch-list label.sa-switch-row.is-grounding:not(:has(input:checked)) { border-style: dashed; }
 .ti-simple .sa-switch-row > span { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
 .ti-simple .sa-switch-row input[type=checkbox] { width: 28px; height: 28px; flex: 0 0 28px; border-radius: 50%; background: var(--m-surface-2); border: 2px solid var(--m-border); }
 .ti-simple .sa-switch-row input[type=checkbox]::after { display: none; }
-.ti-simple .sa-switch-row input[type=checkbox]:checked { background: var(--m-success) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' stroke='%23fff' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/18px no-repeat; border-color: var(--m-success); animation: ti-pop .25s cubic-bezier(.3,1.6,.5,1); }
-@keyframes ti-pop { from { transform: scale(.6); } }
+.ti-simple .sa-switch-row input[type=checkbox]:checked { background: var(--m-success) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' stroke='%23fff' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/18px no-repeat; border-color: var(--m-success); animation: ti-pop var(--hq-t-panel, 200ms) var(--hq-ease, ease); }
+@keyframes ti-pop { from { opacity: .4; } }
 .ti-simple .fo-check-help { margin: 0 0 12px; }
 /* History */
 .ti-history > summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer; font-size: 17px; font-weight: 700; min-height: 40px; list-style: none; }
 .ti-history > summary::-webkit-details-marker { display: none; }
-.ti-history > summary::after { content: "\203A"; font-size: 24px; color: var(--m-text-2); transition: transform .2s; }
+.ti-history > summary::after { content: "\203A"; font-size: 24px; color: var(--m-text-2); transition: transform var(--hq-t-panel, 200ms) var(--hq-ease, ease); }
 .ti-history[open] > summary::after { transform: rotate(90deg); }
 .ti-history > summary small { margin-left: auto; font-size: 13px; font-weight: 500; color: var(--m-text-2); }
 .ti-history[open] > summary { margin-bottom: 14px; }
-@media (prefers-reduced-motion: reduce) { .ti-simple .sa-switch-row input:checked { animation: none; } }
+@media (hover: hover) and (pointer: fine) {
+  .ti-chip:hover { border-color: var(--m-primary); background: var(--m-primary-light); color: var(--m-primary-text); transition-duration: var(--hq-t-in, 150ms); }
+  .ti-simple .sa-switch-list label.sa-switch-row:hover { border-color: color-mix(in srgb, var(--m-primary) 40%, var(--m-border)); transition-duration: var(--hq-t-in, 150ms); }
+}
+@media (pointer: coarse) { .ti-chip, .ti-who summary { min-height: 44px; } }
+@media (prefers-reduced-motion: reduce) { .ti-simple .sa-switch-row input:checked { animation: none; } .ti-simple .sa-switch-list label.sa-switch-row, .ti-history > summary::after { transition: none; } }
 .ti-swap { margin: 6px 0 0; }

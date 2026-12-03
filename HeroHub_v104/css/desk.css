@@ -6,10 +6,10 @@
 .hq-prio-card[hidden] { display: none; }
 .hq-prio-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 16px 18px 12px; }
 .hq-prio-head h3 { margin: 0; font-size: 17px; font-weight: 700; }
-.hq-prio-head small { color: var(--m-text-3, var(--m-text-2)); font-size: 12.5px; }
+.hq-prio-head small { color: var(--m-text-3, var(--m-text-2)); font-size: 13px; }
 .hq-prio-gear { margin-left: auto; color: var(--m-text-2); }
 .hq-prio-seg { display: inline-flex; padding: 3px; border-radius: 10px; background: var(--m-surface-2, var(--m-hover)); }
-.hq-prio-seg button { border: 0; background: none; padding: 5px 11px; border-radius: 8px; font: 600 12.5px/1 var(--m-font); color: var(--m-text-2); cursor: pointer; }
+.hq-prio-seg button { border: 0; background: none; padding: 5px 11px; border-radius: 8px; font: 600 13px/1 var(--m-font); color: var(--m-text-2); cursor: pointer; }
 .hq-prio-seg button[aria-pressed="true"] { background: var(--m-surface); color: var(--m-text); box-shadow: 0 1px 2px rgba(0,0,0,.1); }
 .hq-prio-list { display: flex; flex-direction: column; }
 .hq-prio-row { display: grid; grid-template-columns: minmax(0, 1fr) auto 72px 30px 16px; align-items: center; gap: 12px; width: 100%; min-height: 54px; padding: 8px 16px 8px 18px; border: 0; border-top: 1px solid var(--m-border); background: none; text-align: left; color: var(--m-text); font: inherit; cursor: pointer; position: relative; transition: background .12s ease; }
@@ -18,13 +18,13 @@
 .hq-prio-row:focus-visible { outline: 2px solid var(--m-primary); outline-offset: -2px; }
 .hq-prio-main { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .hq-prio-main strong { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.hq-prio-main small { font-size: 12.5px; color: var(--m-text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hq-prio-main small { font-size: 13px; color: var(--m-text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hq-prio-main small b { font-weight: 600; }
-.hq-prio-st span { display: inline-block; padding: 4px 10px; border-radius: 7px; font-size: 12px; font-weight: 600; white-space: nowrap; color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); }
-.hq-prio-due { font-size: 12.5px; font-weight: 600; color: var(--m-text-2); text-align: right; white-space: nowrap; }
+.hq-prio-st span { display: inline-block; padding: 4px 10px; border-radius: 7px; font-size: 13px; font-weight: 600; white-space: nowrap; color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); }
+.hq-prio-due { font-size: 13px; font-weight: 600; color: var(--m-text-2); text-align: right; white-space: nowrap; }
 .hq-prio-due.is-late { color: var(--m-error); }
 .hq-prio-due.is-today { color: var(--m-warning); }
-.hq-prio-av { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 700; background: var(--m-primary-light); color: var(--m-primary-text); }
+.hq-prio-av { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 700; background: var(--m-primary-light); color: var(--m-primary-text); }
 .hq-prio-av:empty { background: none; border: 1px dashed var(--m-border-strong, var(--m-border)); }
 .hq-prio-go { color: var(--m-text-3, var(--m-text-2)); display: flex; }
 .hq-prio-more { width: 100%; min-height: 44px; border: 0; border-top: 1px solid var(--m-border); background: none; color: var(--m-primary-text); font: 600 13px var(--m-font); cursor: pointer; }
@@ -41,7 +41,7 @@
 /* ---------- tile picker / card settings sheets ---------- */
 .hq-tp-lead { margin: 0 0 14px; color: var(--m-text-2); font-size: 14px; }
 .hq-tp-note { margin: 16px 0 0; color: var(--m-text-2); font-size: 13px; }
-.hq-tp-h { margin: 18px 0 8px; font-size: 12px; font-weight: 700; color: var(--m-text-3, var(--m-text-2)); text-transform: uppercase; letter-spacing: .06em; }
+.hq-tp-h { margin: 18px 0 8px; font-size: 13px; font-weight: 700; color: var(--m-text-3, var(--m-text-2)); text-transform: uppercase; letter-spacing: .06em; }
 .hq-tp-slots { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
 .hq-tp-slots li { display: flex; align-items: center; gap: 8px; min-height: 50px; padding: 6px 6px 6px 8px; border: 1px solid var(--m-border-strong, var(--m-border)); border-radius: 12px; background: var(--m-surface); cursor: grab; }
 .hq-tp-slots li.is-drag { opacity: .5; }
@@ -90,12 +90,12 @@
   .hq-desk-head p { margin: 4px 0 0; font-size: 14px; color: var(--m-text-2); }
   .hq-glance { display: block; margin-bottom: 24px; }
   .hq-glance-bar { display: flex; align-items: center; margin-bottom: 8px; }
-  .hq-glance-bar span { font-size: 12px; font-weight: 700; color: var(--m-text-3, var(--m-text-2)); text-transform: uppercase; letter-spacing: .06em; }
+  .hq-glance-bar span { font-size: 13px; font-weight: 700; color: var(--m-text-3, var(--m-text-2)); text-transform: uppercase; letter-spacing: .06em; }
   .hq-glance-bar button { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; padding: 4px 8px; border-radius: 8px; color: var(--m-text-2); font: 600 13px var(--m-font); cursor: pointer; }
   .hq-glance-bar button:hover { background: var(--m-hover); color: var(--m-text); }
   .hq-glance-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
-  .hq-tile { display: flex; align-items: center; gap: 14px; min-height: 76px; padding: 14px 18px; border: 1px solid transparent; border-radius: var(--m-radius); background: var(--m-surface); box-shadow: var(--m-shadow); color: var(--m-text); font: inherit; text-align: left; cursor: pointer; transition: transform .14s ease, box-shadow .14s ease; }
-  .hq-tile:hover { transform: translateY(-2px); box-shadow: var(--m-shadow-lift, var(--m-shadow)); }
+  .hq-tile { display: flex; align-items: center; gap: 14px; min-height: 76px; padding: 14px 18px; border: 1px solid transparent; border-radius: var(--m-radius); background: var(--m-surface); box-shadow: var(--m-shadow); color: var(--m-text); font: inherit; text-align: left; cursor: pointer; transition: transform var(--hq-t-out, 120ms) var(--hq-ease, ease), box-shadow var(--hq-t-out, 120ms) var(--hq-ease, ease); }
+  @media (hover: hover) and (pointer: fine) { .hq-tile:hover { transform: translateY(-2px); box-shadow: var(--m-shadow-lift, var(--m-shadow)); transition-duration: var(--hq-t-in, 150ms); } }
   .hq-tile:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 2px; }
   .hq-tile.is-hot { border-color: color-mix(in srgb, var(--m-warning) 45%, transparent); box-shadow: inset 3px 0 0 var(--m-warning), var(--m-shadow); }
   .hq-tile-tx { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
@@ -122,4 +122,39 @@
   .screen.active > .tool-body, .screen.active #employee-dashboard > *, .screen.active #hq-dash > .hq-w { animation: none !important; }
   .hq-tile, .hq-prio-row { transition: none; }
   .hq-tile:hover { transform: none; }
+}
+
+/* ---------- Desktop sidebar: one highlight slides to the current page (js/auth.js places .hq-nav-ind) ----------
+   Hover only tints the label. The highlight moves on the slide token with no overshoot; it appears in place on first
+   paint (no slide from the top) and doesn't move at all with reduced motion. */
+.hh-desktop-nav.has-ind { position: relative; }
+.hq-nav-ind { position: absolute; left: 0; top: 0; z-index: 0; border-radius: 30px; background: var(--m-primary-light); opacity: 0; pointer-events: none; will-change: transform; }
+.hq-nav-ind::before { content: ""; position: absolute; left: 0; top: 9px; bottom: 9px; width: 3px; border-radius: 0 3px 3px 0; background: var(--m-primary); }
+.hq-nav-ind.is-on { opacity: 1; }
+.hq-nav-ind.is-ready { transition: transform var(--hq-t-slide, 240ms) var(--hq-ease, cubic-bezier(.2, .8, .2, 1)), opacity var(--hq-t-in, 150ms) var(--hq-ease, ease); }
+.hh-desktop-nav.has-ind .m-nav-item > button[data-go].active { background: transparent; }
+.hh-desktop-nav .m-nav-item > button[data-go] { position: relative; z-index: 1; transition: color var(--hq-t-out, 120ms) var(--hq-ease, ease), background-color var(--hq-t-out, 120ms) var(--hq-ease, ease); }
+@media (hover: hover) and (pointer: fine) {
+  .hh-desktop-nav .m-nav-item > button[data-go]:hover { transition-duration: var(--hq-t-in, 150ms); }
+}
+.hh-desktop-nav .m-nav-item > button[data-go]:active { transition-duration: var(--hq-t-press, 90ms); }
+.hh-desktop-nav .m-nav-item > button.m-nav-more { z-index: 2; }
+body.hh-desktop-ui.m-mini .m-sidebar:not(:hover):not(:focus-within) .hq-nav-ind { border-radius: 12px; }
+
+/* ---------- Page header (top bar on wide screens: "Hero HQ / [icon] Page" and the page's buttons) ---------- */
+@media (min-width: 1024px) {
+  .m-crumb { gap: 6px; }
+  .m-crumb-root { padding: 4px 8px; margin-left: -8px; border-radius: 8px; font-size: 14px; transition: background-color var(--hq-t-out, 120ms) var(--hq-ease, ease), color var(--hq-t-out, 120ms) var(--hq-ease, ease); }
+  .m-crumb-sep { font-size: 14px; }
+  .m-crumb-ic { margin-left: 2px; }
+  .m-crumb-title { font-size: 20px; font-weight: 650; letter-spacing: -.015em; }
+  .m-crumb-actions { gap: 8px; margin-left: 14px; }
+  @media (hover: hover) and (pointer: fine) {
+    .m-crumb-root:hover { background: var(--m-hover, var(--m-surface-2)); color: var(--m-text); transition-duration: var(--hq-t-in, 150ms); }
+  }
+  .m-crumb-root:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 2px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hq-nav-ind, .hq-nav-ind.is-ready, .hh-desktop-nav .m-nav-item > button[data-go], .m-crumb-root { transition: none; }
 }

@@ -28,7 +28,7 @@ function lbAttrArg(v){return JSON.stringify(String(v==null?'':v)).replace(/&/g,'
 async function lbDeleteEntry(id, label){
   if(!lbCanManage()){alert('Only admins and managers can remove leaderboard entries.');return;}
   if(!id)return;
-  var ok=confirm('Remove this leaderboard entry?\n\n'+(label||'This cannot be undone.'));
+  var ok=await hqConfirm('Remove this leaderboard entry?\n\n'+(label||'This cannot be undone.'));
   if(!ok)return;
   try{
     await HubDB.remove('hub_leaderboard',id);
@@ -367,7 +367,7 @@ async function annTogglePin(id){
 }
 
 async function annDelete(id){
-  if(!confirm('Delete this announcement? Everyone stops seeing it. This can\u2019t be undone.'))return;
+  if(!await hqConfirm('Delete this announcement? Everyone stops seeing it. This can\u2019t be undone.'))return;
   try{
     await HubDB.remove('hub_announcements',id);
     await annLoadData();
