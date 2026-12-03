@@ -72,7 +72,7 @@
   // ---------- sidebar ----------
   var NAV = [
     ['Home', [['home', 'home', 'Dashboard', 'home']]],
-    ['Apps', [['chat', 'teamchat', 'Chat', 'messages'], ['operations', 'timeoff', 'Time Off', 'calendar-event'], ['operations', 'timeoff-review', 'Review time off', 'check-circle'], ['operations', 'uniforms', 'Uniforms', 'shirt'], ['operations', 'boards', 'Boards', 'layout-kanban'], ['chat', 'announcements', 'Announcements', 'speakerphone'], ['chat', 'calendar', 'Calendar', 'calendar-event']]],
+    ['Apps', [['chat', 'teamchat', 'Chat', 'messages'], ['operations', 'timeoff', 'Time Off', 'calendar-event'], ['operations', 'uniforms', 'Uniforms', 'shirt'], ['operations', 'boards', 'Boards', 'layout-kanban'], ['chat', 'announcements', 'Announcements', 'speakerphone'], ['chat', 'calendar', 'Calendar', 'calendar-event']]],
     ['Operations', [['operations', 'myday', 'Start / End Day', 'sunrise'], ['operations', 'assets', 'Tools & Equipment', 'tool'], ['operations', 'truckinspect', 'Truck Inspections', 'truck'], ['operations', 'reports', 'Field Reports', 'clipboard-check'], ['operations', 'forms', 'Forms', 'document'], ['tools', 'pwlog', 'Pressure Washer Hours', 'clock-hour-4']]],
     ['Team', [['operations', 'profiles', 'Team Directory', 'users'], ['operations', 'leaderboard', 'Leaderboard', 'trophy'], ['operations', 'digest', 'Weekly summary', 'activity']]],
     ['Sales', [['tools', 'heroclub', 'Hero Club', 'star'], ['tools', 'upsells', 'Upsells', 'dollar'], ['tools', 'pricing', 'Residential Quote', 'calculator'], ['tools', 'calc', 'Commercial & Drone Quote', 'building-skyscraper'], ['tools', 'touchup', 'Touch-Up Quote', 'brush']]],
@@ -82,9 +82,9 @@
   // Counts come from numbers other files already keep (hhNavCount(key, n)) or work out here from data already loaded:
   // nothing here queries the database. A count shows only when it's above zero; manager-only counts only for managers.
   var navCounts = {};
-  var COUNT_WORDS = { teamchat: 'unread', announcements: 'unread', 'timeoff-review': 'waiting', truckinspect: 'need attention', upsells: 'waiting for approval' };
-  var URGENT = { 'timeoff-review': 1, truckinspect: 1, upsells: 1 };   // red: someone is waiting on you
-  var MGR_COUNTS = { 'timeoff-review': 1, truckinspect: 1, upsells: 1 };
+  var COUNT_WORDS = { timeoff: 'waiting for review', teamchat: 'unread', announcements: 'unread', 'timeoff-review': 'waiting', truckinspect: 'need attention', upsells: 'waiting for approval' };
+  var URGENT = { timeoff: 1, 'timeoff-review': 1, truckinspect: 1, upsells: 1 };   // red: someone is waiting on you
+  var MGR_COUNTS = { timeoff: 1, 'timeoff-review': 1, truckinspect: 1, upsells: 1 };
   window.hhNavCount = function(key, n){
     n = Math.max(0, Math.floor(Number(n) || 0));
     if(navCounts[key] === n) return;
@@ -115,6 +115,7 @@
   var dcCache = null;   // one pass of derivedCounts per paint
   function countFor(key){
     if(MGR_COUNTS[key] && !isMgrRole()) return 0;
+    if(key === 'timeoff') key = 'timeoff-review';   // Time Off carries the review count (Review is a link under it)
     var d = dcCache || derivedCounts();
     return key in d ? d[key] : (navCounts[key] || 0);
   }
@@ -129,10 +130,9 @@
 
   function curScreen(){
     var cur = document.querySelector('.screen.active'), id = cur ? cur.id : 'home';
-    var rv = document.getElementById('view-manager');
-    if(id === 'timeoff' && rv && rv.classList.contains('active')) id = 'timeoff-review';
     return id;
   }
+  function onReviewView(){ var rv = document.getElementById('view-manager'); return curScreen() === 'timeoff' && !!(rv && rv.classList.contains('active')); }
   function onScreen(id){ var s = document.getElementById(id); return !!(s && s.classList.contains('active')); }
   function later(fn, wait){ setTimeout(function(){ try{ fn(); }catch(e){ if(window.console) console.warn(e); } }, wait || 120); }
   function openTimeoff(pane){
@@ -163,13 +163,13 @@
       ];
     },
     timeoff: function(){
-      var on = onScreen('timeoff') && curScreen() === 'timeoff', tb = document.getElementById('to-tab-team');
+      var on = onScreen('timeoff') && !onReviewView(), tb = document.getElementById('to-tab-team');
       var team = !!(tb && tb.getAttribute('aria-selected') === 'true');
       var out = [
         { key: 'timeoff:mine', label: 'Mine', current: on && !team, run: function(){ openTimeoff('mine'); } },
         { key: 'timeoff:team', label: 'Team', current: on && team, run: function(){ openTimeoff('team'); } }
       ];
-      if(isMgrRole()) out.push({ key: 'timeoff:review', label: 'Review', count: countFor('timeoff-review'), current: curScreen() === 'timeoff-review', run: function(){ if(window.hqOpenTimeoffReview) window.hqOpenTimeoffReview(); } });
+      if(isMgrRole()) out.push({ key: 'timeoff:review', label: 'Review', count: countFor('timeoff-review'), current: onReviewView(), run: function(){ if(window.hqOpenTimeoffReview) window.hqOpenTimeoffReview(); } });
       out.push({ key: 'timeoff:request', label: 'Request time off', add: true, run: function(){
         window.goTo('timeoff'); if(window.showEmployee) window.showEmployee();
         later(function(){ if(window.hqOpenTimeoffRequest) window.hqOpenTimeoffRequest(); }, 80);

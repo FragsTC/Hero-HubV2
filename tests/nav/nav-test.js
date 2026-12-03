@@ -42,7 +42,7 @@ const CASES = {
     check(await badge(s.page, 'announcements') === null, 'announcements badge stayed after reading');
     // Manager counts: review time off and upsells are red ("needs you").
     await s.page.evaluate(() => { hhNavCount('timeoff-review', 2); hhNavCount('upsells', 4); });
-    check(await badge(s.page, 'timeoff-review') === '2' && await badge(s.page, 'upsells') === '4', 'manager badges');
+    check(await badge(s.page, 'timeoff') === '2' && await badge(s.page, 'upsells') === '4', 'manager badges');
     check(await s.page.$eval('[data-go="upsells"] .m-nav-badge', el => el.classList.contains('is-urgent')), 'upsells badge not urgent');
     check(await label(s.page, 'upsells') === 'Upsells, 4 waiting for approval', 'upsells label');
     // Trucks: open repairs + maintenance due soon / overdue, from the modules' own lists.
@@ -180,9 +180,9 @@ const CASES = {
       hhPaintNav();
     });
     const vis = (go) => s.page.evaluate((g) => { const b = document.querySelector('#hh-desktop-sidebar button[data-go="' + g + '"]'); return !!b && b.offsetParent !== null; }, go);
-    check(!(await vis('timeoff-review')) && !(await vis('boards')) && !(await vis('admin')), 'field sees manager items');
+    check(!(await vis('boards')) && !(await vis('admin')), 'field sees manager items');
     check(await vis('upsells') && await vis('truckinspect'), 'field lost own items');
-    check(await badge(s.page, 'upsells') === null && await badge(s.page, 'truckinspect') === null && await badge(s.page, 'timeoff-review') === null, 'field sees manager counts');
+    check(await badge(s.page, 'upsells') === null && await badge(s.page, 'truckinspect') === null && await badge(s.page, 'timeoff') === null, 'field sees manager counts');
     check(await label(s.page, 'upsells') === 'Upsells', 'upsells label for field');
     await s.page.click('#hh-desktop-sidebar .m-nav-more[data-more="timeoff"]');
     const t = await subs(s.page, 'timeoff');
