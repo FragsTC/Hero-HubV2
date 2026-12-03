@@ -1632,7 +1632,13 @@ function tcApplyArchived(){
   var bar=document.getElementById('tc-inputbar'),inp=document.getElementById('tc-input');if(!bar||!inp)return;
   var off=tcIsPj(tcChannel)&&!tcProjectActive(tcChannel);
   bar.classList.toggle('is-archived',off);inp.disabled=off;
-  inp.placeholder=off?'This project is archived':'Type a Message';
+  inp.placeholder=off?'This project is archived':'Message '+tcConvName(tcChannel);
+}
+function tcConvName(id){
+  if(tcIsPj(id))return (tcProject(id)||{}).name||'the project';
+  if(tcIsGr(id))return tcGroupName(id);
+  if(tcIsDm(id))return tcDmName(id);
+  var c=TC_CHANNELS.filter(function(x){return x.id===id;})[0];return c?c.label:'the team';
 }
 function tcDmRow(r){var me=tcMyUid();return {id:r.id,sender:r.sender_id===me?tcUser:(tcStaffName(r.sender_id)||r.sender),text:r.text||'',attachments:r.attachments||[],ts:Date.parse(r.created_at),reactions:{},unread:r.recipient_id===me&&!r.read_at};}
 // Every conversation this person is in (the latest 500 messages), grouped by the other person.
@@ -1655,6 +1661,7 @@ async function tcLoadDms(){
   if(typeof hubUpdateChatBadge==='function')hubUpdateChatBadge();
 }
 function tcDmMarkRead(id){
+  if(id===tcChannel)tcSendRead(id);
   var msgs=tcMessages[id]||[],any=false;
   msgs.forEach(function(m){if(m.unread){m.unread=false;any=true;}});
   if(any){HubDB.client.rpc('hub_dm_mark_read',{p_other:tcDmUid(id)}).then(function(){},function(){});if(typeof hubUpdateChatBadge==='function')hubUpdateChatBadge();}
@@ -1671,7 +1678,75 @@ function tcChatVisible(){var r=document.getElementById('teamchat');return !!(r&&
 // Read markers survive a reload, per person, so the unread counts are real.
 function tcSeenKey(){return 'hh-chat-seen-'+(((window.authUser||{}).uid)||tcUser||'');}
 function tcSaveSeen(){try{localStorage.setItem(tcSeenKey(),JSON.stringify(tcLastSeen));}catch(e){}}
-function tcMarkRead(chId){if(!chId||chId==='settings')return;var msgs=tcMessages[chId]||[];var last=msgs.length?msgs[msgs.length-1].ts:0;tcLastSeen[chId]=Math.max(Date.now(),last);tcSaveSeen();}
+function tcMarkRead(chId){if(!chId||chId==='settings')return;var msgs=tcMessages[chId]||[];var last=msgs.length?msgs[msgs.length-1].ts:0;tcLastSeen[chId]=Math.max(Date.now(),last);tcSaveSeen();if(chId===tcChannel)tcSendRead(chId);}
+// ── Conversation keys, read receipts and pins (hub_chat_reads / hub_chat_pins) ──
+// A conversation's key: a team or project channel is its channel name; a DM is "dm:" + both user ids sorted;
+// a group is "g:" + its id.
+function tcConvKey(id){
+  id=String(id||'');
+  if(tcIsDm(id)){var pair=[tcMyUid(),tcDmUid(id)].sort();return 'dm:'+pair[0]+':'+pair[1];}
+  if(tcIsGr(id))return 'g:'+tcGrId(id);
+  return id;
+}
+window.tcConvKey=tcConvKey;
+var tcReads={},tcReadSent={},tcPins={};
+// Tell everyone you've read up to now, when the conversation is open in front of you and something new is there.
+function tcSendRead(chId){
+  if(!chId||chId==='settings'||chId!==tcChannel||!tcChatVisible()||!tcMyUid())return;
+  var msgs=(tcMessages[chId]||[]).filter(function(m){return !m.pending;}),last=msgs.length?msgs[msgs.length-1].ts:0;
+  var conv=tcConvKey(chId);
+  if(tcReadSent[conv]!=null&&tcReadSent[conv]>=last)return;
+  tcReadSent[conv]=last;
+  (tcReads[conv]=tcReads[conv]||{})[tcMyUid()]=Date.now();
+  try{HubDB.client.rpc('hub_chat_mark_read',{p_conv:conv}).then(function(r){if(r&&r.error)tcReadSent[conv]=null;},function(){tcReadSent[conv]=null;});}catch(e){}
+}
+async function tcLoadReads(chId){
+  var conv=tcConvKey(chId);
+  try{
+    var res=await HubDB.client.from('hub_chat_reads').select('conv, user_id, read_at').eq('conv',conv);
+    if(res.error)return;
+    var map={};(res.data||[]).forEach(function(r){map[r.user_id]=Date.parse(r.read_at)||0;});
+    var mine=(tcReads[conv]||{})[tcMyUid()];if(mine&&!(map[tcMyUid()]>mine))map[tcMyUid()]=mine;
+    tcReads[conv]=map;
+    if(chId===tcChannel)tcRenderMessages();
+  }catch(e){}
+}
+async function tcLoadPins(chId){
+  var conv=tcConvKey(chId);
+  try{
+    var res=await HubDB.client.from('hub_chat_pins').select('conv, message_id, pinned_by, pinned_by_name, pinned_at').eq('conv',conv);
+    if(res.error)return;
+    tcPins[conv]=(res.data||[]).map(function(r){return {id:String(r.message_id),by:r.pinned_by_name||tcStaffName(r.pinned_by)||'',at:Date.parse(r.pinned_at)||0};}).sort(function(a,b){return b.at-a.at;});
+    if(chId===tcChannel){tcRenderMessages();if(window.hhPaintChatList)window.hhPaintChatList();}
+  }catch(e){}
+}
+function tcIsPinned(id){return (tcPins[tcConvKey(tcChannel)]||[]).some(function(p){return p.id===String(id);});}
+// Pinned messages of the open conversation, newest pin first: { id, by, at, msg (if loaded) }.
+window.tcPinList=function(){
+  var msgs=tcMessages[tcChannel]||[];
+  return (tcPins[tcConvKey(tcChannel)]||[]).map(function(p){return Object.assign({},p,{msg:msgs.filter(function(m){return String(m.id)===p.id;})[0]||null});});
+};
+window.tcTogglePin=async function(msgId){
+  var conv=tcConvKey(tcChannel),ch=tcChannel,on=tcIsPinned(msgId);
+  var list=tcPins[conv]=(tcPins[conv]||[]).filter(function(p){return p.id!==String(msgId);});
+  if(!on)list.unshift({id:String(msgId),by:tcUser,at:Date.now()});
+  tcRenderMessages();if(window.hhPaintChatList)window.hhPaintChatList();
+  var res=on?await HubDB.client.from('hub_chat_pins').delete().eq('conv',conv).eq('message_id',String(msgId))
+            :await HubDB.client.from('hub_chat_pins').insert({conv:conv,message_id:String(msgId)});
+  if(res&&res.error&&!/duplicate/i.test(res.error.message||'')){if(typeof pwShowToast==='function')pwShowToast('Couldn’t '+(on?'unpin':'pin')+': '+res.error.message,'red');}
+  else if(typeof pwShowToast==='function')pwShowToast(on?'Message unpinned':'Message pinned','green');
+  tcLoadPins(ch);
+};
+// Scroll to a message on screen and flash it.
+window.tcJumpTo=function(msgId){
+  var box=document.getElementById('tc-messages');if(!box)return false;
+  var el=box.querySelector('.tc-msg[data-msgid="'+(window.CSS&&CSS.escape?CSS.escape(String(msgId)):String(msgId))+'"]');
+  if(!el){if(typeof pwShowToast==='function')pwShowToast('That message is older than the ones loaded here.','red');return false;}
+  el.scrollIntoView({block:'center',behavior:'smooth'});
+  el.classList.remove('is-flash');void el.offsetWidth;el.classList.add('is-flash');
+  setTimeout(function(){el.classList.remove('is-flash');},1800);
+  return true;
+};
 var tcNotified={};
 function tcColor(n){let h=0;for(var i=0;i<n.length;i++)h+=n.charCodeAt(i);return TC_COLORS[h%TC_COLORS.length];}
 function tcTheme(n){
@@ -1769,7 +1844,9 @@ async function tcFetchChannel(chId){
 function tcRenderOnline(){
   var el=document.getElementById('tc-online-count');
   if(el)el.textContent=tcOnline.length+(tcOnline.length===1?' Team Member Online':' Team Members Online');
+  if(window.hhPaintChatList)window.hhPaintChatList();
 }
+window.tcOnlineList=function(){return tcOnline.slice();};
 
 function tcStartPolling(){
   if(tcDbChannel||!tcUser)return;
@@ -1789,20 +1866,23 @@ function tcStartPolling(){
     .on('postgres_changes',{event:'*',schema:'public',table:'hub_chat_projects'},function(){clearTimeout(tcGroupsTimer);tcGroupsTimer=setTimeout(tcLoadProjects,300);})
     .on('postgres_changes',{event:'*',schema:'public',table:'hub_chat_project_members'},function(){clearTimeout(tcGroupsTimer);tcGroupsTimer=setTimeout(tcLoadProjects,300);})
     .on('postgres_changes',{event:'*',schema:'public',table:'hub_chat_group_members'},function(){clearTimeout(tcGroupsTimer);tcGroupsTimer=setTimeout(tcLoadGroups,300);})
+    .on('postgres_changes',{event:'*',schema:'public',table:'hub_chat_reads'},function(p){
+      var r=p.new||{};if(!r.conv||!r.user_id)return;
+      (tcReads[r.conv]=tcReads[r.conv]||{})[r.user_id]=Date.parse(r.read_at)||0;
+      if(r.conv===tcConvKey(tcChannel))tcRenderMessages();
+    })
+    .on('postgres_changes',{event:'*',schema:'public',table:'hub_chat_pins'},function(p){
+      var c=(p.new&&p.new.conv)||(p.old&&p.old.conv)||tcConvKey(tcChannel);
+      if(c===tcConvKey(tcChannel))tcLoadPins(tcChannel);
+    })
     .subscribe();
+  tcSubscribeTyping(tcChannel);
   var key=(window.authUser&&window.authUser.uid)||tcUser;
   tcPresenceChannel=HubDB.client.channel('hub-chat-presence',{config:{presence:{key:key}}})
     .on('presence',{event:'sync'},function(){
       var st=tcPresenceChannel?tcPresenceChannel.presenceState():{};
-      tcOnline=Object.keys(st).map(function(k){return {name:((st[k]||[])[0]||{}).name||''};});
+      tcOnline=Object.keys(st).map(function(k){return {uid:k,name:((st[k]||[])[0]||{}).name||''};});
       tcRenderOnline();
-    })
-    .on('broadcast',{event:'typing'},function(msg){
-      var p=msg.payload||{};
-      if(!p.name||p.name===tcUser)return;
-      if(p.channel&&p.channel!==tcChannel){delete tcTypingUsers[p.name];tcRenderTyping();return;}
-      if(p.typing)tcTypingUsers[p.name]=Date.now();else delete tcTypingUsers[p.name];
-      tcRenderTyping();
     })
     .subscribe(function(status){
       if(status==='SUBSCRIBED'&&tcPresenceChannel)tcPresenceChannel.track({name:tcUser});
@@ -1817,6 +1897,7 @@ function tcStopPolling(){
   if(tcOnlineInterval){clearInterval(tcOnlineInterval);tcOnlineInterval=null;}
   if(tcDbChannel){try{HubDB.client.removeChannel(tcDbChannel);}catch(e){}tcDbChannel=null;}
   if(tcPresenceChannel){try{tcPresenceChannel.untrack();}catch(e){}try{HubDB.client.removeChannel(tcPresenceChannel);}catch(e){}tcPresenceChannel=null;}
+  if(tcTypingCh){try{HubDB.client.removeChannel(tcTypingCh);}catch(e){}tcTypingCh=null;tcTypingConv='';}
 }
 
 function tcShowNotif(text,chId,title){
@@ -1881,8 +1962,10 @@ window._tcSetCh=function(id){
   if(tcChannel!==id&&tcChatVisible())tcMarkRead(tcChannel);
   tcChannel=id;
   if(inpEl&&id!=='settings'){inpEl.value=tcDrafts[id]||'';if(window.tcInputChange)try{tcInputChange(inpEl);}catch(e){}}
-  tcTypingUsers={};tcRenderTyping();tcApplyArchived();
-  if(id!=='settings'){tcMarkRead(id);if(tcIsDm(id))tcDmMarkRead(id);tcQueueFetch(id);}
+  var switched=id!==window.__tcPrevCh;window.__tcPrevCh=id;
+  if(switched){tcTypingUsers={};tcReplyTo=null;tcPaintReply();tcFindQ='';tcFindAt=-1;}
+  tcRenderTyping();tcApplyArchived();
+  if(id!=='settings'){tcMarkRead(id);if(tcIsDm(id))tcDmMarkRead(id);tcQueueFetch(id);tcSubscribeTyping(id);tcLoadReads(id);tcLoadPins(id);}
   tcRenderTabs();
   if(id==='settings'){
     tcRenderSettings();
@@ -1910,93 +1993,124 @@ function tcMentionHtml(text){
     });
 }
 
-// "5 min ago", as the template's chat shows times.
-function tcAgo(ts){
-  var s=Math.max(0,Math.round((Date.now()-(ts||0))/1000));
-  if(s<60)return 'just now';
-  var m=Math.round(s/60); if(m<60)return m+(m===1?' minute':' minutes')+' ago';
-  var h=Math.round(m/60); if(h<24)return h+(h===1?' hour':' hours')+' ago';
-  var d=Math.round(h/24); return d+(d===1?' day':' days')+' ago';
+// Initials: first letters of the first and last word ("Ryan Sheridan" -> "RS", "Office" -> "OF").
+function tcInitials(n){var w=String(n||'').trim().split(/\s+/).filter(Boolean);if(!w.length)return '?';return (w.length>1?w[0][0]+w[w.length-1][0]:w[0].slice(0,2)).toUpperCase();}
+function tcStaffByName(n){return TC_STAFF.filter(function(x){return x.display_name===n;})[0]||null;}
+function tcFirst(n){return String(n||'').split(' ')[0];}
+function tcClock(ts){return new Date(ts).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});}
+function tcIco(n,z){return window.hhIcon?hhIcon(n,z||18):'';}
+// A reply carries the quoted line first: "> Name: snippet" then a new line, then the reply.
+function tcSplitQuote(text){var m=/^> ([^\n]{1,200})\n([\s\S]*)$/.exec(text||'');return m?{quote:m[1],text:m[2]}:{quote:'',text:text||''};}
+function tcNameList(names){
+  if(names.length<=3)return names.length<2?names.join(''):names.slice(0,-1).join(', ')+' and '+names[names.length-1];
+  return names.slice(0,2).join(', ')+' and '+(names.length-2)+' others';
+}
+// "Seen by …" for your latest message: everyone else whose read time is at or after it.
+function tcSeenText(m){
+  var reads=tcReads[tcConvKey(tcChannel)]||{},me=tcMyUid();
+  var who=Object.keys(reads).filter(function(u){return u!==me&&reads[u]>=m.ts-1000;}).map(function(u){return tcFirst(tcStaffName(u)||'Someone');}).sort();
+  if(!who.length)return '';
+  return tcIsDm(tcChannel)?'Seen':'Seen by '+tcNameList(who);
 }
 function tcRenderMessages(){
   var msgs=tcMessages[tcChannel]||[];
   var box=document.getElementById('tc-messages');
   if(!box)return;
-  // Make sure box is visible
   if(box.style.display==='none')box.style.display='block';
-
-  // Permanent scroll fix:
-  // Polling fetches every few seconds. If messages have not changed, do not rebuild the DOM.
-  // Theme is included so a light/dark switch always forces a fresh render
-  // (otherwise stale dark-themed message DOM can persist after switching).
-  var renderSig=msgs.map(function(m){
+  var priv=tcIsPrivate(tcChannel);
+  // My latest message gets the read receipt.
+  var lastMine=null;for(var i=msgs.length-1;i>=0;i--){if(msgs[i].sender===tcUser){lastMine=msgs[i];break;}}
+  var seen=lastMine&&!lastMine.pending?tcSeenText(lastMine):'';
+  var pins=(tcPins[tcConvKey(tcChannel)]||[]).map(function(p){return p.id;});
+  // Polling fetches every few seconds. If nothing on screen changed, do not rebuild the DOM (keeps scroll and hover).
+  var renderSig=tcChannel+'#'+seen+'#'+pins.join(',')+'#'+msgs.map(function(m){
     var reactionSig='';
     if(m.reactions){
-      reactionSig=Object.keys(m.reactions).sort().map(function(k){return k+':' + ((m.reactions[k]||[]).length);}).join(',');
+      reactionSig=Object.keys(m.reactions).sort().map(function(k){return k+':'+((m.reactions[k]||[]).join(';'));}).join(',');
     }
-    return [m.id,m.ts,m.sender,m.text,reactionSig,(m.attachments||[]).length,m.uploading?1:0].join('|');
+    return [m.id,m.ts,m.sender,m.text,reactionSig,(m.attachments||[]).length,m.uploading?1:0,m.pending?1:0].join('|');
   }).join('~');
   if(box.dataset.tcRenderSig===renderSig){
     return;
   }
 
   var distanceFromBottom=box.scrollHeight-box.scrollTop;
-  var atBottom=box.scrollHeight-box.scrollTop-box.clientHeight<100;
+  var atBottom=box.scrollHeight-box.scrollTop-box.clientHeight<100||box.dataset.tcFor!==tcChannel;
+  box.dataset.tcFor=tcChannel;
   if(!msgs.length){
     box.dataset.tcRenderSig=renderSig;
     if(window.hhPaintChatList)window.hhPaintChatList();
     box.innerHTML='<div class="tc-empty-state"><div class="tc-empty-icon">'+(window.hhIcon?hhIcon('chat',32):'')+'</div><div class="tc-empty-title">No messages yet</div><div class="tc-empty-copy">'+(tcIsGr(tcChannel)?'Only the people in '+tcEsc(tcGroupName(tcChannel))+' can see this group.':tcIsDm(tcChannel)?'Only you and '+tcEsc(tcDmName(tcChannel))+' can see this conversation.':'Start the conversation with your team.')+'</div></div>';
     return;
   }
-  var html='';
-  var prevDate='',prevSender='',prevTs=0;
-  msgs.forEach(function(m){
+  var html='<div class="tc-msgs-inner">';
+  var prevDate='',prev=null,open=false;
+  msgs.forEach(function(m,idx){
     var d=tcFmtDate(m.ts);
-    if(d!==prevDate){
-      html+='<div class="tc-date-separator"><span>'+d+'</span></div>';
-      prevDate=d;
-    }
     var isMe=m.sender===tcUser;
-    var same=prevSender===m.sender&&(m.ts-prevTs)<300000&&d===tcFmtDate(prevTs);
-    var mentioned=m.text&&m.text.toLowerCase().indexOf('@'+tcUser.toLowerCase())>=0;
+    var newDay=d!==prevDate;
+    var newGroup=newDay||!prev||prev.sender!==m.sender||(m.ts-prev.ts)>600000;
+    if(newGroup&&open){html+='</div></div>';open=false;}
+    if(newDay){html+='<div class="tc-day" role="separator"><span>'+tcEsc(d)+'</span></div>';prevDate=d;}
+    if(newGroup){
+      var st=tcStaffByName(m.sender),title=st&&st.title?String(st.title):'';
+      html+='<div class="tc-group'+(isMe?' is-me':'')+'">';
+      if(!isMe)html+='<span class="tc-av" aria-hidden="true">'+tcEsc(tcInitials(m.sender))+'</span>';
+      html+='<div class="tc-gcol"><div class="tc-gmeta">'+(isMe?'':'<b>'+tcEsc(m.sender)+'</b>'+(title?'<span class="tc-role">'+tcEsc(title)+'</span>':''))+'<time datetime="'+new Date(m.ts).toISOString()+'">'+tcClock(m.ts)+'</time></div>';
+      open=true;
+    }
+    var mentioned=!isMe&&m.text&&m.text.toLowerCase().indexOf('@'+tcUser.toLowerCase())>=0;
+    var q=tcSplitQuote(m.text);
+    var pinned=pins.indexOf(String(m.id))>=0;
+    var media=window.hqChatMedia?hqChatMedia.html(m):'';
+    var bubble=q.text||q.quote?'<div class="tc-bubble'+(mentioned?' is-mention':'')+'">'+(q.quote?'<span class="tc-quote">'+tcEsc(q.quote)+'</span>':'')+tcMentionHtml(q.text)+'</div>':'';
+    var tools='<div class="tc-tools" role="toolbar" aria-label="Message actions">'
+      +(priv?'':'<button type="button" class="tc-react-add" data-msgid="'+tcEsc(m.id)+'" aria-label="Add reaction" title="React">'+tcIco('mood-smile')+'</button>')
+      +'<button type="button" data-act="reply" aria-label="Reply" title="Reply">'+tcIco('reply')+'</button>'
+      +'<button type="button" data-act="more" aria-label="More" title="More" aria-haspopup="menu">'+tcIco('menu-dots')+'</button></div>';
+    html+='<div class="tc-msg'+(pinned?' is-pinned':'')+(m.pending?' is-pending':'')+'" data-msgid="'+tcEsc(m.id)+'">'
+      +(pinned?'<span class="tc-pin-mark" title="Pinned">'+tcIco('pin',14)+'</span>':'')
+      +'<div class="tc-msg-body">'+media+bubble+'</div>'+(m.pending&&!m.uploading?'':tools)+'</div>';
     var reactions=m.reactions||{};
     var rkeys=Object.keys(reactions).filter(function(k){return (reactions[k]||[]).length>0;});
-    var chipsHtml='';
     if(rkeys.length){
-      chipsHtml='<div class="tc-react-bar">';
+      html+='<div class="tc-react-bar">';
       rkeys.forEach(function(em){
         var users=reactions[em]||[];
-        chipsHtml+='<span class="tc-react-chip'+(users.indexOf(tcUser)>=0?' mine':'')+'" data-msgid="'+tcEsc(m.id)+'" data-em="'+tcEsc(em)+'">'+tcEsc(em)+' <b>'+users.length+'</b></span>';
+        html+='<button type="button" class="tc-react-chip'+(users.indexOf(tcUser)>=0?' mine':'')+'" data-msgid="'+tcEsc(m.id)+'" data-em="'+tcEsc(em)+'" title="'+tcEsc(users.join(', '))+'" aria-label="'+tcEsc(em+' '+users.length+', '+users.join(', '))+'"><span class="tc-em">'+tcEsc(em)+'</span>'+users.length+'</button>';
       });
-      chipsHtml+='</div>';
+      if(!priv)html+='<button type="button" class="tc-react-chip is-add tc-react-add" data-msgid="'+tcEsc(m.id)+'" aria-label="Add reaction">'+tcIco('mood-smile',16)+'</button>';
+      html+='</div>';
     }
-    var ago=tcAgo(m.ts);
-    var caption='<small class="tc-sender">'+(isMe?'':tcEsc(m.sender)+', ')+ago+'</small>';
-    var actions='<div class="tc-meta">'+(tcIsPrivate(tcChannel)?'':'<span class="tc-react-add" data-msgid="'+tcEsc(m.id)+'" role="button" tabindex="0" aria-label="Add reaction">+</span>')+'<time>'+tcFmtTime(m.ts)+'</time></div>';
-    var media=window.hqChatMedia?hqChatMedia.html(m):'';
-    var bubble=media+(m.text?'<div class="tc-bubble'+(mentioned?' is-mention':'')+'"'+(isMe?' data-me="1"':'')+' data-sender="'+tcEsc(m.sender)+'">'+tcMentionHtml(m.text||'')+'</div>':'');
-    html+='<div class="tc-row'+(isMe?' is-me':'')+(same?' is-same':'')+'" data-msgid="'+tcEsc(m.id)+'">';
-    if(!isMe)html+='<div class="tc-avatar" data-sender="'+tcEsc(m.sender)+'" style="background:'+(same?'transparent':tcColor(m.sender||''))+'">'+(same?'':tcEsc(tcInit2(m.sender||'')))+'</div>';
-    html+='<div class="tc-col">'+(same?'':caption)+bubble+chipsHtml+actions+'</div></div>';
-    prevSender=m.sender;prevTs=m.ts;
+    if(lastMine&&m===lastMine&&seen)html+='<div class="tc-seen">'+tcIco('checks',16)+'<span>'+tcEsc(seen)+'</span></div>';
+    prev=m;
   });
+  if(open)html+='</div></div>';
+  html+='</div>';
   box.innerHTML=html;
   if(window.hqChatMedia)hqChatMedia.hydrate(box);
-  box.querySelectorAll('.tc-react-chip').forEach(function(el){
+  box.querySelectorAll('.tc-react-chip:not(.is-add)').forEach(function(el){
     el.onclick=function(e){e.stopPropagation();window._tcReact(el.dataset.msgid,el.dataset.em);};
   });
-  // Touch screens have no hover: tapping a bubble shows (or hides) its add-reaction button.
+  // Touch screens have no hover: tapping a bubble shows (or hides) its actions.
   box.querySelectorAll('.tc-bubble').forEach(function(el){
-    el.onclick=function(){var row=el.closest('.tc-row');if(!row)return;var on=!row.classList.contains('show-react');box.querySelectorAll('.tc-row.show-react').forEach(function(r){r.classList.remove('show-react');});if(on)row.classList.add('show-react');};
+    el.onclick=function(e){if(e.target.closest('a'))return;var row=el.closest('.tc-msg');if(!row)return;var on=!row.classList.contains('show-tools');box.querySelectorAll('.tc-msg.show-tools').forEach(function(r){r.classList.remove('show-tools');});if(on)row.classList.add('show-tools');};
   });
   box.querySelectorAll('.tc-react-add').forEach(function(el){
     el.onclick=function(e){e.stopPropagation();window._tcOpenReactPicker(el.dataset.msgid,el);};
   });
+  box.querySelectorAll('.tc-tools [data-act]').forEach(function(el){
+    el.onclick=function(e){
+      e.stopPropagation();var id=el.closest('.tc-msg').dataset.msgid;
+      if(el.dataset.act==='reply')window.tcStartReply(id);
+      else tcOpenMore(id,el);
+    };
+  });
   box.dataset.tcRenderSig=renderSig;
+  tcApplyFind(false);
   if(window.hhPaintChatList)window.hhPaintChatList();
 
-  // Preserve user's scroll position during polling refreshes.
-  // Only snap to bottom when the user was already near the bottom.
+  // Preserve the scroll position during refreshes; only snap to the bottom when already near it.
   requestAnimationFrame(function(){
     if(atBottom){
       box.scrollTop=box.scrollHeight;
@@ -2005,6 +2119,72 @@ function tcRenderMessages(){
     }
   });
 }
+
+// ── Reply: the composer shows what you're answering; the sent text starts with a quoted line. ──
+var tcReplyTo=null;
+function tcFindMsg(id){return (tcMessages[tcChannel]||[]).filter(function(m){return String(m.id)===String(id);})[0]||null;}
+function tcPaintReply(){
+  var bar=document.getElementById('tc-reply-bar');if(!bar)return;
+  if(!tcReplyTo){bar.hidden=true;bar.innerHTML='';return;}
+  bar.hidden=false;
+  bar.innerHTML=tcIco('reply',18)+'<div class="tc-reply-text"><b>Replying to '+tcEsc(tcReplyTo.sender===tcUser?'yourself':tcReplyTo.sender)+'</b><span>'+tcEsc(tcReplyTo.snip)+'</span></div><button type="button" class="tc-icon-btn" aria-label="Cancel reply">'+tcIco('x',18)+'</button>';
+  bar.querySelector('button').onclick=function(){tcReplyTo=null;tcPaintReply();var i=document.getElementById('tc-input');if(i)i.focus();};
+}
+window.tcStartReply=function(id){
+  var m=tcFindMsg(id);if(!m)return;
+  var t=tcSplitQuote(m.text).text.replace(/\s+/g,' ').trim()||(window.hqChatMedia?hqChatMedia.label(m):'')||'Message';
+  tcReplyTo={id:m.id,sender:m.sender,snip:t.length>80?t.slice(0,79)+'…':t};
+  tcPaintReply();
+  var i=document.getElementById('tc-input');if(i)i.focus();
+};
+
+// ── The "more" menu on a message: pin / unpin, copy text ──
+function tcOpenMore(id,btn){
+  var menu=document.getElementById('tc-more-menu');
+  if(!menu){menu=document.createElement('div');menu.id='tc-more-menu';menu.className='tc-more-menu';menu.setAttribute('role','menu');document.body.appendChild(menu);}
+  if(!menu.hidden&&menu.dataset.for===String(id)){menu.hidden=true;return;}
+  var m=tcFindMsg(id);if(!m)return;
+  var pinned=tcIsPinned(id),txt=tcSplitQuote(m.text).text;
+  menu.dataset.for=String(id);
+  menu.innerHTML='<button type="button" role="menuitem" data-m="pin">'+tcIco('pin')+(pinned?'Unpin message':'Pin message')+'</button>'
+    +'<button type="button" role="menuitem" data-m="reply">'+tcIco('reply')+'Reply</button>'
+    +(txt?'<button type="button" role="menuitem" data-m="copy">'+tcIco('document')+'Copy text</button>':'');
+  menu.hidden=false;
+  var r=btn.getBoundingClientRect(),w=menu.offsetWidth,h=menu.offsetHeight;
+  var top=r.bottom+6;if(top+h>window.innerHeight-8)top=r.top-h-6;
+  menu.style.top=Math.max(8,top)+'px';
+  menu.style.left=Math.min(Math.max(8,r.right-w),window.innerWidth-w-8)+'px';
+  menu.querySelectorAll('[data-m]').forEach(function(b){b.onclick=function(e){
+    e.stopPropagation();menu.hidden=true;var k=b.dataset.m;
+    if(k==='pin')window.tcTogglePin(id);
+    if(k==='reply')window.tcStartReply(id);
+    if(k==='copy'){try{navigator.clipboard.writeText(txt).then(function(){if(typeof pwShowToast==='function')pwShowToast('Copied','green');},function(){});}catch(x){}}
+  };});
+  var f=menu.querySelector('button');if(f)f.focus({preventScroll:true});
+}
+document.addEventListener('click',function(e){var m=document.getElementById('tc-more-menu');if(m&&!m.hidden&&!e.target.closest('#tc-more-menu'))m.hidden=true;});
+document.addEventListener('keydown',function(e){if(e.key!=='Escape')return;var m=document.getElementById('tc-more-menu');if(m&&!m.hidden){m.hidden=true;}});
+
+// ── Search in the open conversation: highlights matching messages; Enter / arrows step through them. ──
+var tcFindQ='',tcFindAt=-1;
+function tcApplyFind(scroll){
+  var box=document.getElementById('tc-messages'),n=document.getElementById('m-chat-find-n');if(!box)return;
+  box.querySelectorAll('.tc-msg.is-hit').forEach(function(el){el.classList.remove('is-hit','is-hit-cur');});
+  var q=tcFindQ.trim().toLowerCase();
+  if(!q){if(n)n.textContent='';return;}
+  var ids=(tcMessages[tcChannel]||[]).filter(function(m){return (m.text||'').toLowerCase().indexOf(q)>=0||String(m.sender||'').toLowerCase().indexOf(q)>=0;}).map(function(m){return String(m.id);});
+  if(tcFindAt>=ids.length||tcFindAt<0)tcFindAt=ids.length-1;
+  var els=ids.map(function(id){return box.querySelector('.tc-msg[data-msgid="'+(window.CSS&&CSS.escape?CSS.escape(id):id)+'"]');});
+  els.forEach(function(el,i){if(el){el.classList.add('is-hit');if(i===tcFindAt)el.classList.add('is-hit-cur');}});
+  if(n)n.textContent=ids.length?(tcFindAt+1)+' of '+ids.length:'No matches';
+  if(scroll&&els[tcFindAt])els[tcFindAt].scrollIntoView({block:'center',behavior:'smooth'});
+}
+window.tcFind=function(q,step){
+  if(q!=null&&q!==tcFindQ){tcFindQ=q;tcFindAt=-1;}
+  if(step){var c=document.querySelectorAll('#tc-messages .tc-msg.is-hit').length;if(c)tcFindAt=(tcFindAt+step+c)%c;}
+  tcApplyFind(true);
+};
+window.tcFindClear=function(){tcFindQ='';tcFindAt=-1;tcApplyFind(false);};
 
 window._tcPickerToggle=function(msgId,btn){
   var picker=document.getElementById('tc-emoji-picker');
@@ -2065,7 +2245,7 @@ window._tcOpenReactPicker=function(msgId,btn){
 };
 
 document.addEventListener('click',function(e){
-  if(tcReactPickerMsgId&&!e.target.closest('#tc-react-picker')&&!e.target.classList.contains('tc-react-add')){
+  if(tcReactPickerMsgId&&!e.target.closest('#tc-react-picker')&&!e.target.closest('.tc-react-add')){
     var picker=document.getElementById('tc-react-picker');
     if(picker)picker.classList.remove('open');
     tcReactPickerMsgId=null;
@@ -2149,24 +2329,50 @@ document.addEventListener('click',function(e){
 });
 
 // ── TYPING INDICATOR ──
+// Who is typing goes over a Realtime broadcast channel per conversation ("hh-typing:<conv>", event "typing",
+// payload { uid, name }); it is never stored. You send at most every 3 seconds while typing; a name shows for 5 seconds
+// after their last event (or until their message arrives).
 var tcTypingTimer=null;
-var tcTypingUsers={};
-
-function tcSetTyping(isTyping){
-  if(!tcUser||!tcPresenceChannel||tcIsPrivate(tcChannel))return;
-  try{tcPresenceChannel.send({type:'broadcast',event:'typing',payload:{name:tcUser,channel:tcChannel,typing:!!isTyping}});}catch(e){}
+var tcTypingUsers={};   // uid -> { name, at }
+var tcTypingCh=null,tcTypingConv='',tcTypingSentAt=0;
+function tcSubscribeTyping(chId){
+  if(!tcUser||!tcDbChannel||!chId||chId==='settings')return;
+  var conv=tcConvKey(chId);
+  if(tcTypingCh&&tcTypingConv===conv)return;
+  if(tcTypingCh){try{HubDB.client.removeChannel(tcTypingCh);}catch(e){}}
+  tcTypingConv=conv;tcTypingSentAt=0;
+  try{
+    tcTypingCh=HubDB.client.channel('hh-typing:'+conv)
+      .on('broadcast',{event:'typing'},function(msg){
+        var p=(msg&&msg.payload)||{};
+        if(!p.uid||p.uid===tcMyUid()||conv!==tcConvKey(tcChannel))return;
+        tcTypingUsers[p.uid]={name:String(p.name||tcStaffName(p.uid)||'Someone').slice(0,60),at:Date.now()};
+        tcRenderTyping();
+      })
+      .subscribe();
+  }catch(e){tcTypingCh=null;}
 }
-
+function tcSetTyping(isTyping){
+  if(!isTyping||!tcUser||!tcTypingCh||tcTypingConv!==tcConvKey(tcChannel))return;
+  var now=Date.now();if(now-tcTypingSentAt<3000)return;
+  tcTypingSentAt=now;
+  try{tcTypingCh.send({type:'broadcast',event:'typing',payload:{uid:tcMyUid(),name:tcUser}});}catch(e){}
+}
 function tcRenderTyping(){
-  var cutoff=Date.now()-5000;
-  var typers=Object.keys(tcTypingUsers).filter(function(n){return tcTypingUsers[n]>cutoff;});
+  var cutoff=Date.now()-5000,msgs=tcMessages[tcChannel]||[];
+  Object.keys(tcTypingUsers).forEach(function(u){
+    var t=tcTypingUsers[u];
+    // Their message arrived: they're done typing.
+    if(t.at<=cutoff||msgs.some(function(m){return m.ts>=t.at-1000&&m.sender===t.name;}))delete tcTypingUsers[u];
+  });
+  var names=Object.keys(tcTypingUsers).map(function(u){return tcTypingUsers[u].name.split(' ')[0];});
   var bar=document.getElementById('tc-typing-bar');
   var txt=document.getElementById('tc-typing-text');
-  if(typers.length&&bar&&txt){
-    txt.textContent=typers.join(', ')+(typers.length===1?' is':' are')+' typing';
-    bar.style.display='block';
+  if(names.length&&bar&&txt){
+    txt.textContent=(names.length>2?names.slice(0,2).join(', ')+' and '+(names.length-2)+' more':names.join(' and '))+(names.length===1?' is':' are')+' typing';
+    bar.hidden=false;bar.style.display='';
   } else if(bar){
-    bar.style.display='none';
+    bar.hidden=true;
   }
 }
 function tcFetchTyping(){tcRenderTyping();}
@@ -2179,7 +2385,8 @@ window.tcSend=async function(){
   if(tcIsPj(tcChannel)&&!tcProjectActive(tcChannel)){tcShowNotif('This project is archived. A manager can reopen it.',tcChannel,'Not sent');return;}
   var files=(window.hqChatMedia&&hqChatMedia.count())?hqChatMedia.take():[];
   if((!text&&!files.length)||!tcUser){if(files.length)hqChatMedia.restore(files);return;}
-  tcSetTyping(false);
+  var typed=text,reply=tcReplyTo;
+  if(reply){text='> '+tcFirst(reply.sender)+': '+reply.snip.replace(/\n/g,' ')+'\n'+text;tcReplyTo=null;tcPaintReply();}
   inp.value='';inp.style.height='auto';
   var mb=document.getElementById('tc-mention-box');
   if(mb)mb.style.display='none';
@@ -2212,7 +2419,8 @@ window.tcSend=async function(){
     tcMessages[sentTo]=(tcMessages[sentTo]||[]).filter(function(m){return m.id!==msgId;});
     tcRenderMessages();
     inp=document.getElementById('tc-input');
-    if(inp&&!inp.value)inp.value=text;
+    if(inp&&!inp.value)inp.value=typed;
+    if(reply&&!tcReplyTo&&tcChannel===sentTo){tcReplyTo=reply;tcPaintReply();}
     if(files.length&&window.hqChatMedia)hqChatMedia.restore(files);
     tcShowNotif('Message not sent: '+(/row-level security/i.test(res.error.message||'')?'your account can\'t post right now. Ask a manager.':(res.error.message||'check your connection'))+'. It is back in the box to try again.',sentTo,'Not sent');
     return;
@@ -2235,6 +2443,7 @@ window.tcInputChange=function(el){
     btn.classList.toggle('is-ready',hasTxt);
     btn.disabled=!hasTxt;
   }
+  if(tcUser&&el.value.trim())tcSetTyping(true);
   var before=el.value.slice(0,el.selectionStart);
   var match=before.match(/@(\w*)$/);
   var mb=document.getElementById('tc-mention-box');
@@ -2247,7 +2456,7 @@ window.tcInputChange=function(el){
       suggestions.forEach(function(n){
         var d=document.createElement('div');
         d.className='tc-mention-item';
-        d.innerHTML='<div class="tc-avatar is-sm" style="background:'+tcColor(n)+'">'+tcEsc(tcInit2(n))+'</div>'
+        d.innerHTML='<div class="tc-av is-sm">'+tcEsc(tcInitials(n))+'</div>'
           +'<span>@'+tcEsc(n)+'</span>';
         d.onclick=function(){window._tcInsertMention(n);};
         mb.appendChild(d);
@@ -2256,12 +2465,6 @@ window.tcInputChange=function(el){
     }
   }
   if(mb)mb.style.display='none';
-  // Typing indicator
-  if(tcUser&&hasTxt){
-    tcSetTyping(true);
-    clearTimeout(tcTypingTimer);
-    tcTypingTimer=setTimeout(function(){tcSetTyping(false);},3000);
-  }
 };
 
 window._tcInsertMention=function(name){
@@ -2348,6 +2551,7 @@ window.tcJoin=async function(){
   document.documentElement.classList.add('m-tc-loading');
   try{await Promise.all(TC_CHANNELS.filter(function(ch){return !ch.isSettings;}).map(function(ch){return tcFetchChannel(ch.id);}).concat([tcLoadDms(),tcLoadGroups(),tcLoadProjects()]));}
   finally{document.documentElement.classList.remove('m-tc-loading');}
+  tcLoadReads(tcChannel);tcLoadPins(tcChannel);tcSubscribeTyping(tcChannel);
   var login=document.getElementById('tc-login');
   if(login)login.style.display='none';
   var av=document.getElementById('tc-my-avatar');
