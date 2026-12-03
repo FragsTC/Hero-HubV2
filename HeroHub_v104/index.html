@@ -3,8 +3,11 @@
 <head>
 <script>
 /* Signed in already? Keep the sign-in page hidden until the saved session is checked, so it doesn't flash on every reload. */
-(function(){try{if(localStorage.getItem('hero-hub-auth')){var d=document.documentElement;d.classList.add('hh-boot');setTimeout(function(){d.classList.remove('hh-boot');},6000);}}catch(e){}})();
+(function(){try{if(localStorage.getItem('hero-hub-auth')){var d=document.documentElement;d.classList.add('hh-boot');setTimeout(function(){d.classList.remove('hh-boot');},6000);
+/* A refresh reopens the page you were on (js/polish.js). Keep pages hidden until it is back, so the dashboard never flashes first. */
+var r=sessionStorage.getItem('hq-screen')||'';if(r&&r!=='home'&&r!=='login'&&!/^#./.test(location.hash||'')){d.classList.add('hq-restoring');d.setAttribute('data-hq-restore',r);setTimeout(function(){d.classList.remove('hq-restoring');},4500);}}}catch(e){}})();
 </script>
+<style>html.hq-restoring .screen:not(#login){visibility:hidden!important}</style>
   <!-- HERO HUB BUILD VERSION: 8.48.0-materialm -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">

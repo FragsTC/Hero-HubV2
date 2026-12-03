@@ -87,13 +87,16 @@
   // The sign-in screen is never a place to come back to (it was, and signing in then bounced back to it).
   if(restoreTo === 'home' || restoreTo === 'login' || /^#./.test(location.hash || '')) restoreTo = '';
   var restoreUntil = 0;
-  function stopRestore(){ restoreTo = ''; }
+  function revealRestore(){ document.documentElement.classList.remove('hq-restoring'); }
+  if(!restoreTo) revealRestore();
+  function stopRestore(){ restoreTo = ''; revealRestore(); }
   ['pointerdown', 'keydown'].forEach(function(t){ document.addEventListener(t, function(){ if(restoreUntil && window.authUser) stopRestore(); }, true); });
   function tryRestore(){
     if(!restoreTo || !window.authUser) return;
     if(restoreUntil && Date.now() > restoreUntil){ stopRestore(); return; }
     var el = document.getElementById(restoreTo), on = document.querySelector('.screen.active');
     if(!el){ stopRestore(); return; }
+    if(on && on.id === restoreTo) revealRestore();
     if((!on || on.id !== restoreTo) && typeof window.goTo === 'function') window.goTo(restoreTo);
   }
   function armRestore(){
@@ -106,6 +109,7 @@
       if(sc.__hqWatch) return; sc.__hqWatch = true;
       new MutationObserver(function(){
         if(!sc.classList.contains('active')) return;
+        if(restoreTo && sc.id === restoreTo) revealRestore();
         if(restoreTo && restoreUntil && Date.now() <= restoreUntil && sc.id !== restoreTo){ setTimeout(tryRestore, 0); return; }
         if(sc.id === 'login' || !window.authUser || !document.body.classList.contains('hub-authenticated')) return;
         try{ sessionStorage.setItem('hq-screen', sc.id); }catch(e){}
