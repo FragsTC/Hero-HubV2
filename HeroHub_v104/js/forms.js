@@ -310,7 +310,7 @@
         '<section class="fm-k-sec fm-k-clause">' + parasHtml(t.clause) + '</section>' +
         '<label class="fm-k-agree"><input type="checkbox" id="fm-k-agree"><span>' + esc(agreeText(f.photos && d.photos.length)) + '</span></label>' +
         '<div class="fx-field fm-k-name"><label for="fm-k-name">Print your name</label><input class="fx-input" id="fm-k-name" type="text" autocomplete="off" autocapitalize="words" maxlength="120"></div>' +
-        '<div class="fm-k-sig"><div class="fm-k-sig-h"><span id="fm-k-sig-l">Sign here</span><button type="button" class="fx-btn ghost sm" id="fm-k-clear">' + icon('refresh', 16) + '<span>Clear</span></button></div>' +
+        '<div class="fm-k-sig"><div class="fm-k-sig-h"><span id="fm-k-sig-l">Sign here</span><span class="fm-k-signed" aria-hidden="true">' + icon('tick', 14) + 'Signed</span><button type="button" class="fx-btn ghost sm" id="fm-k-clear">' + icon('refresh', 16) + '<span>Clear</span></button></div>' +
           '<div class="fm-pad" id="fm-pad"><canvas id="fm-canvas" aria-labelledby="fm-k-sig-l" role="img"></canvas><span class="fm-pad-line" aria-hidden="true"></span><span class="fm-pad-hint" id="fm-pad-hint" aria-hidden="true">Sign with your finger or mouse</span></div></div>' +
         '<p class="fm-err fm-k-err" id="fm-k-err" role="alert" hidden></p>' +
         '<button type="button" class="fx-btn primary lg fm-k-sign" id="fm-k-sign" disabled>' + icon('pen-new', 20) + '<span>Sign</span></button>' +
@@ -345,6 +345,7 @@
     var ok = ready(), b = kiosk.querySelector('#fm-k-sign'), why = kiosk.querySelector('#fm-k-why');
     if(!state.busy) b.disabled = !ok;
     var hint = kiosk.querySelector('#fm-pad-hint'); if(hint) hint.hidden = !!(sigPad && sigPad.count());
+    var sg = kiosk.querySelector('.fm-k-sig'); if(sg){ sg.classList.toggle('has-ink', !!(sigPad && sigPad.count())); sg.classList.toggle('is-signed', !!(sigPad && sigPad.enough())); }
     var miss = [];
     if(!kiosk.querySelector('#fm-k-agree').checked) miss.push('tick the box');
     if(kiosk.querySelector('#fm-k-name').value.trim().length < 2) miss.push('print your name');

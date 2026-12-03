@@ -212,15 +212,31 @@
       '<div class="ck-two">' + f('ck-amount', 'Amount', edit ? Number(edit.amount).toFixed(2) : '', ' inputmode="decimal" placeholder="$0.00" autocomplete="off"') +
       f('ck-no', 'Check #', edit && edit.check_no, ' inputmode="numeric" maxlength="30" autocomplete="off"') + '</div>' +
       f('ck-date', 'Date on the check', edit ? edit.check_date : today(), ' type="date"') +
-      '<label class="ck-addphoto" id="ck-addphoto"><input type="file" accept="image/*" capture="environment" id="ck-file" hidden><span class="ck-ph-in">' + ic('camera', 20) + '<span><b>' + (photo.path ? 'Replace the photo' : 'Add photo of the check') + '</b><small>Optional · only managers can see it</small></span></span></label>' +
+      '<div class="ck-drop" id="ck-drop"><label class="ck-addphoto" id="ck-addphoto" tabindex="0"><input type="file" accept="image/*" capture="environment" id="ck-file" hidden><span class="ck-ph-in">' + phEmpty() + '</span></label></div>' +
       '<label class="m3-field"><span>Note (optional)</span><textarea id="ck-note" rows="2" maxlength="500">' + esc(edit ? edit.note : '') + '</textarea></label>';
-    body.querySelector('#ck-file').addEventListener('change', function(e){
-      var file = e.target.files && e.target.files[0]; if(!file) return;
+    function phEmpty(){ return ic('camera', 20) + '<span><b>' + (photo.path ? 'Replace the photo' : 'Add photo of the check') + '</b><small>Tap to take one, or drop it here. Only managers see it.</small></span>'; }
+    // Photo drop zone: tap to pick, or drag a photo onto it. A new photo shows as a thumbnail with a remove button.
+    var drop = body.querySelector('#ck-drop'), zone = body.querySelector('#ck-addphoto'), fileIn = body.querySelector('#ck-file');
+    function usePhoto(file){
+      if(!file || !/^image\//.test(file.type || 'image/')) return;
       shrink(file).then(function(b){
         photo.blob = b; if(photo.url) URL.revokeObjectURL(photo.url); photo.url = URL.createObjectURL(b);
-        body.querySelector('#ck-addphoto .ck-ph-in').innerHTML = '<img src="' + photo.url + '" alt="Photo of the check"><span><b>Photo added</b><small>Tap to retake</small></span>';
+        zone.querySelector('.ck-ph-in').innerHTML = '<img class="ck-ph-thumb" src="' + photo.url + '" alt="Photo of the check"><span><b>Photo added</b><small>Tap to retake</small></span>';
+        drop.classList.add('has-photo');
+        if(!drop.querySelector('.ck-ph-x')){
+          var x = document.createElement('button'); x.type = 'button'; x.className = 'ck-ph-x'; x.setAttribute('aria-label', 'Remove the photo'); x.innerHTML = ic('x', 16);
+          x.addEventListener('click', function(){
+            photo.blob = null; if(photo.url) URL.revokeObjectURL(photo.url); photo.url = ''; fileIn.value = '';
+            zone.querySelector('.ck-ph-in').innerHTML = phEmpty(); drop.classList.remove('has-photo'); x.remove(); zone.focus();
+          });
+          drop.appendChild(x);
+        }
       }).catch(function(err){ snack(err.message, { kind: 'error' }); });
-    });
+    }
+    fileIn.addEventListener('change', function(e){ usePhoto(e.target.files && e.target.files[0]); });
+    zone.addEventListener('keydown', function(e){ if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); fileIn.click(); } });
+    ['dragenter', 'dragover'].forEach(function(k){ zone.addEventListener(k, function(e){ e.preventDefault(); zone.classList.add('is-over'); }); });
+    ['dragleave', 'drop'].forEach(function(k){ zone.addEventListener(k, function(e){ e.preventDefault(); zone.classList.remove('is-over'); if(k === 'drop') usePhoto(e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]); }); });
     function val(id){ return body.querySelector('#' + id).value.trim(); }
     var forceNext = false;
     async function save(){
