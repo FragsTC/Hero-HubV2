@@ -7,6 +7,7 @@
   'use strict';
   // id: [name, description, selector, sizes allowed ('w' wide, 's' small), who can have it]
   var W = {
+    prio:     ['High priority', 'Urgent and High items from your Boards', '#hq-prio-card', 'ml', 'mgr'],
     myday:    ['Start / End Day', 'Start or end your day in one tap', '#fo-myday-card', 'sml', 'all'],
     shortcuts:['Shortcuts', 'Quick buttons for Chat, Time Off, Tools and more', '.hh75-action-cards', 'ml', 'all'],
     overview: ['Team today & activity', 'Who’s working, this week’s activity and the live feed', '#m-widgets', 'l', 'all'],
@@ -27,8 +28,8 @@
   // Built-in starting layouts: the essentials only. Everything else is one tap away in "+ Add widget".
   var DEFAULTS = {
     field:   { _v:2, order:['myday','shoutouts','today','calendar','mytools','weather','shortcuts','overview','herofeed','summary','action','maint'], hidden:['overview','herofeed','summary','action','maint'], size:{ myday:'m', shoutouts:'m', today:'l', mytools:'m', weather:'m', calendar:'l' } },
-    manager: { _v:2, order:['myday','shoutouts','upsellq','today','calendar','manager','quotes','overview','weather','mytools','shortcuts','summary','action','maint','herofeed'], hidden:['mytools','shortcuts','summary','action','maint','herofeed'], size:{ myday:'m', shoutouts:'m', upsellq:'m', today:'m', calendar:'l', weather:'l' } },
-    admin:   { _v:2, order:['myday','shoutouts','upsellq','today','calendar','manager','quotes','overview','weather','mytools','shortcuts','summary','action','maint','herofeed','certs'], hidden:['mytools','shortcuts','summary','action','maint','herofeed','certs'], size:{ myday:'m', shoutouts:'m', upsellq:'m', today:'m', calendar:'l', weather:'l' } }
+    manager: { _v:2, order:['prio','myday','shoutouts','upsellq','today','calendar','manager','quotes','overview','weather','mytools','shortcuts','summary','action','maint','herofeed'], hidden:['mytools','shortcuts','summary','action','maint','herofeed'], size:{ myday:'m', shoutouts:'m', upsellq:'m', today:'m', calendar:'l', weather:'l' } },
+    admin:   { _v:2, order:['prio','myday','shoutouts','upsellq','today','calendar','manager','quotes','overview','weather','mytools','shortcuts','summary','action','maint','herofeed','certs'], hidden:['mytools','shortcuts','summary','action','maint','herofeed','certs'], size:{ myday:'m', shoutouts:'m', upsellq:'m', today:'m', calendar:'l', weather:'l' } }
   };
   var grid = null, layout = null, editing = false, saveT = 0, roleDefaults = {};
   function $(s, r){ return (r || document).querySelector(s); }
@@ -51,6 +52,8 @@
       else { at = Math.max(0, order.indexOf('shoutouts'), order.indexOf('myday')) + 1; size.today = 'l'; }
       order.splice(Math.min(at, order.length), 0, 'today');
     }
+    // Layouts saved before the High priority card existed: put it first.
+    if(order.length && order.indexOf('prio') < 0) order.unshift('prio');
     Object.keys(W).forEach(function(id){ if(order.indexOf(id) < 0){ order.push(id); } });
     return { _v: 2, order: order, hidden: hidden, size: size };
   }
