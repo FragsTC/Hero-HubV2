@@ -377,6 +377,8 @@
   }
   try{ if(localStorage.getItem('hh-mini-sidebar') === '1') document.body.classList.add('m-mini'); }catch(e){}
   window.ensureDesktopShell = ensureDesktopShell;
+  window.hhOpenDrawer = function(){ ensureDesktopShell(); openDrawer(); };
+  window.hhCloseDrawer = closeDrawer;
   function goHome(){ if(typeof hubSwitchTab === 'function') hubSwitchTab('home'); else window.goTo('home'); }
 
   // ---------- top bar ----------

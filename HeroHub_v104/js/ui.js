@@ -66,6 +66,8 @@
   // ---------- toasts ----------
   var toastWrap = null;
   function toast(msg, kind){
+    // The snackbar (js/m3.js) shows every toast now; the old stack is the fallback.
+    if(window.hhSnack){ if(kind === 'error') complained++; return window.hhSnack(msg, { kind: kind === 'error' ? 'error' : 'ok' }); }
     if(!toastWrap){ toastWrap = document.createElement('div'); toastWrap.className = 'm-toast-wrap'; toastWrap.setAttribute('role', 'status'); toastWrap.setAttribute('aria-live', 'polite'); document.body.appendChild(toastWrap); }
     var ok = kind !== 'error';
     if(!ok) complained++;
