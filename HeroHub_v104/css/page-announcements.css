@@ -6,8 +6,7 @@
 .ann-sync::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--m-warning); }
 .ann-sync.is-ok::before { background: var(--m-success); box-shadow: 0 0 0 4px var(--m-success-light); }
 .ann-sync.is-off::before { background: var(--m-error); }
-.ann-new { display: inline-flex; align-items: center; gap: 6px; min-height: 42px; padding: 8px 18px; }
-.ann-new[hidden], .ann-notify[hidden] { display: none; }
+.ann-notify[hidden] { display: none; }
 .ann-notify { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; padding: 10px 12px 10px 16px; border-radius: 14px; background: var(--m-primary-light); color: var(--m-primary-text); font-size: 14px; }
 .ann-notify > span:nth-child(2) { flex: 1; color: var(--m-text); }
 .ann-notify .btn-secondary { min-height: 36px; padding: 6px 14px; }
@@ -61,16 +60,15 @@
 .ann-checks label { display: flex; align-items: center; gap: 8px; padding: 6px 0; font-size: 14px; }
 .ann-post-btn { width: 100%; min-height: 46px; }
 @media (max-width: 640px) {
-  .ann-new { width: 100%; justify-content: center; }
   .ann-card { padding: 16px; }
   .ann-card h3 { font-size: 17px; }
   .ann-notify { flex-wrap: wrap; }
 }
 @media (prefers-reduced-motion: reduce) { .ann-stream.is-in .ann-card { animation: none; } }
-/* The button also shows in the top bar (outside #announcements), so target it by id. .ann-new is also the "NEW" tag on posts (materialm.css), whose blue text and small size must not reach the button. */
-#announcements .ann-new, #announcements .ann-new span, #ann-new-btn, #ann-new-btn span { color: #fff; }
+/* The button also shows in the top bar (outside #announcements), so target it by id. */
+#ann-new-btn, #ann-new-btn span { color: #fff; }
 #ann-new-btn { margin-bottom: 0; }
-#announcements .ann-new svg, #ann-new-btn svg { stroke: currentColor; }
+#ann-new-btn svg { stroke: currentColor; }
 @media (max-width: 640px) {
   .ann-card header { display: grid; grid-template-columns: auto 1fr auto; }
   .ann-chips { grid-column: 1 / -1; order: 3; }
