@@ -223,9 +223,34 @@ function bigFixtures(n) {
 // ---------- board settings helpers ----------
 const writes = async (page, table) => (await calls(page)).filter(c => c.kind === 'from' && c.table === table && c.write);
 const eqOf = (call, col) => { const o = call.ops.find(o => o[0] === 'eq' && o[1] === col); return o ? o[2] : undefined; };
+// Toolbar menus: the filter button ("All ▾") and ⋯ (Add to another board, Board settings).
+async function pickFilter(page, f) {
+  await page.click('#boards-root [data-bd-fbtn]');
+  await page.click('#bd-tmenu:not([hidden]) [data-bd-filter="' + f + '"]');
+  await page.waitForTimeout(150);
+}
+async function filterLabels(page) {
+  await page.click('#boards-root [data-bd-fbtn]');
+  const l = await page.$$eval('#bd-tmenu [role=menuitemradio]', els => els.map(e => e.querySelector('span').innerText.trim()));
+  await page.keyboard.press('Escape');
+  return l;
+}
+async function openMore(page) {
+  if (!(await page.$('#boards-root [data-bd-more]'))) return false;
+  await page.click('#boards-root [data-bd-more]');
+  await page.waitForSelector('#bd-tmenu:not([hidden])');
+  return true;
+}
+async function hasSettings(page) {
+  if (!(await openMore(page))) return false;
+  const has = !!(await page.$('#bd-tmenu [data-bd-settings]'));
+  await page.keyboard.press('Escape');
+  return has;
+}
+async function clickSettings(page) { await openMore(page); await page.click('#bd-tmenu [data-bd-settings]'); }
 async function openSettings(browser, tab, opts = {}) {
   const s = await openBoards(browser, Object.assign({ init: () => {} }, opts));
-  await s.page.click('[data-bd-settings]');
+  await clickSettings(s.page);
   await s.page.waitForSelector('#bda:not([hidden])');
   if (tab) { await s.page.click('#bda [data-bda-tab="' + tab + '"]'); await s.page.waitForTimeout(100); }
   return s;
@@ -309,14 +334,14 @@ const CASES = {
   // From others shows only the inbox; Sent to others lists items I created on other boards, with the owner's name.
   async filter_from_others_sent(browser) {
     const s = await openBoards(browser);
-    const tabs = await s.page.$$eval('#boards-root [role=tab][data-bd-filter]', els => els.map(e => e.querySelector('.bd-tab-l').innerText.trim()));
+    const tabs = await filterLabels(s.page);
     check(JSON.stringify(tabs) === JSON.stringify(['All', 'From others', 'Sent to others']), 'tabs ' + JSON.stringify(tabs));
-    await s.page.click('[data-bd-filter="inbox"]');
+    await pickFilter(s.page, 'inbox');
     await s.page.waitForTimeout(100);
     check(JSON.stringify(await groupNames(s.page)) === JSON.stringify(['From others']), 'inbox filter sections ' + JSON.stringify(await groupNames(s.page)));
     const rows = await s.page.$$eval('tr[data-bd-item]', els => els.map(e => e.getAttribute('data-bd-item')));
     check(JSON.stringify(rows) === JSON.stringify(['i5']), 'inbox rows ' + rows);
-    await s.page.click('[data-bd-filter="sent"]');
+    await pickFilter(s.page, 'sent');
     await s.page.waitForTimeout(300);
     const sent = await s.page.$$eval('[data-bd-sent]', els => els.map(e => ({ id: e.getAttribute('data-bd-sent'), t: e.innerText })));
     check(JSON.stringify(sent.map(x => x.id).sort()) === JSON.stringify(['d2', 'd3', 'r1']), 'sent rows ' + JSON.stringify(sent.map(x => x.id)));
@@ -325,9 +350,9 @@ const CASES = {
     check(/Ryan/.test(sent.find(x => x.id === 'r1').t), 'owner name for r1');
     check(await s.page.$eval('[data-bd-sent="d2"]', el => el.classList.contains('is-done')), 'done sent item not marked');
     // Other boards don't offer Sent to others (it's a view of my own board).
-    await s.page.click('[data-bd-filter="all"]');
+    await pickFilter(s.page, 'all');
     await switchTo(s.page, 'B2');
-    check(!(await s.page.$('[data-bd-filter="sent"]')), 'Sent to others offered on another board');
+    check(!(await filterLabels(s.page)).includes('Sent to others'), 'Sent to others offered on another board');
     noErrors(s); await s.close();
   },
   // Phone: cards (title, status, due, priority) instead of the table, and no sideways page scroll.
@@ -551,9 +576,9 @@ const CASES = {
     check(c.length === 1 && JSON.stringify(c[0].args) === JSON.stringify({ p_board: 'B2', p_title: 'Check the ladder racks', p_group: null, p_vals: {} }), 'add on other board ' + JSON.stringify(c));
     // No Board settings for a board I don't own, even when the settings module exists.
     await page.evaluate(() => { window.hqBoardsAdmin = { open() { window.__adminOpened = (window.__adminOpened || 0) + 1; } }; hqBoards.render(); });
-    check(!(await page.$('[data-bd-settings]')), 'Board settings on another board');
+    check(!(await hasSettings(page)), 'Board settings on another board');
     await switchTo(page, 'B1');
-    await page.click('[data-bd-settings]');
+    await clickSettings(page);
     check(await page.evaluate(() => window.__adminOpened === 1), 'Board settings did not call hqBoardsAdmin.open');
     noErrors(s); await s.close();
   },
@@ -872,9 +897,9 @@ const CASES = {
   async non_owner_no_settings(browser) {
     const s = await openBoards(browser);
     const { page } = s;
-    check(await page.$('[data-bd-settings]'), 'owner has no Board settings button');
+    check(await hasSettings(page), 'owner has no Board settings button');
     await switchTo(page, 'B2');
-    check(!(await page.$('[data-bd-settings]')), 'Board settings on Dylan’s board');
+    check(!(await hasSettings(page)), 'Board settings on Dylan’s board');
     await page.evaluate(() => hqBoardsAdmin.open());
     await page.waitForTimeout(200);
     check(!(await page.$('#bda:not([hidden])')), 'settings opened on someone else’s board');
@@ -886,9 +911,9 @@ const CASES = {
     const fx = teamFixtures(); fx.rpc.hub_board_add_item = { data: 'd-new' };
     const s = await openBoards(browser, { fixtures: fx });
     const { page } = s;
-    await page.click('[data-bd-addto]');
-    await page.waitForSelector('#bd-addto-menu:not([hidden]) [data-bd-addto-user]');
-    const people = await page.$$eval('#bd-addto-menu [data-bd-addto-user]', els => els.map(e => [e.getAttribute('data-bd-addto-user'), e.innerText.trim()]));
+    await openMore(page);
+    await page.waitForSelector('#bd-tmenu:not([hidden]) [data-bd-addto-user]');
+    const people = await page.$$eval('#bd-tmenu [data-bd-addto-user]', els => els.map(e => [e.getAttribute('data-bd-addto-user'), e.innerText.trim()]));
     check(JSON.stringify(people.map(p => p[0])) === JSON.stringify(['u4', 'u2', 'u3']), 'people ' + JSON.stringify(people));
     // Keyboard: arrow to Dylan, Enter.
     await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter');
@@ -912,8 +937,8 @@ const CASES = {
     check(await page.$eval('#bd-send', el => el.hidden), 'form still open');
     // Server error shown in the form, which stays open.
     await page.evaluate(() => { window.__bdFx.rpc.hub_board_add_item = { error: { message: 'Dylan is no longer a manager' } }; });
-    await page.click('[data-bd-addto]');
-    await page.click('#bd-addto-menu [data-bd-addto-user="u2"]');
+    await openMore(page);
+    await page.click('#bd-tmenu [data-bd-addto-user="u2"]');
     await page.waitForSelector('#bd-send:not([hidden]) #bd-send-title');
     await page.fill('#bd-send-title', 'x');
     await page.click('#bd-send-ok');
@@ -924,8 +949,8 @@ const CASES = {
   },
   async add_to_phone(browser) {
     const s = await openBoards(browser, { viewport: VP.phone });
-    await s.page.click('[data-bd-addto]');
-    await s.page.click('#bd-addto-menu [data-bd-addto-user="u3"]');
+    await openMore(s.page);
+    await s.page.click('#bd-tmenu [data-bd-addto-user="u3"]');
     await s.page.waitForSelector('#bd-send:not([hidden]) #bd-send-title');
     check(await noHScroll(s.page), 'horizontal scroll with the form open');
     noErrors(s); await s.close();
@@ -933,7 +958,7 @@ const CASES = {
   async sent_view_live(browser) {
     const s = await openBoards(browser);
     const { page } = s;
-    await page.click('[data-bd-filter="sent"]');
+    await pickFilter(page, 'sent');
     await page.waitForTimeout(200);
     check(!(await page.$eval('[data-bd-sent="d3"]', el => el.classList.contains('is-done'))), 'd3 done too early');
     check(/Working on it/.test(await page.$eval('[data-bd-sent="d3"]', el => el.innerText)), 'status not shown');
@@ -1101,7 +1126,7 @@ const CASES = {
     await page.click('[data-bd-view="table"]');
     check(!!(await page.$('tr[data-bd-item="i1"]')) && await page.evaluate(() => localStorage.getItem('hq-bd-view:B1')) === 'table', 'back to Table');
     // Sent to others has no view switch.
-    await page.click('[data-bd-filter="sent"]');
+    await pickFilter(page, 'sent');
     check(!(await page.$('[data-bd-view]')), 'switch shown on Sent to others');
     noErrors(s); await s.close();
     // Phones default to Cards; a stored Table choice there gives today's phone list.
@@ -1118,7 +1143,7 @@ const CASES = {
     const cols = await page.$$eval('#boards-root .bd-kcol', els => els.map(c => ({ id: c.getAttribute('data-bd-group'), name: c.querySelector('.bd-group-name').innerText.trim(), n: c.querySelector('.bd-kcol-n').innerText.trim(), cards: c.querySelectorAll('[data-bd-card]').length, list: c.querySelector('[role=list]').getAttribute('aria-label'), items: c.querySelectorAll('[role=listitem]').length, add: !!c.querySelector('.bd-kadd-btn'), plus: !!c.querySelector('.bd-kcol-head [data-bd-add]'), dots: !!c.querySelector('[data-bd-gsettings]'), gc: c.style.getPropertyValue('--bd-gc') })));
     check(JSON.stringify(cols.map(c => c.name)) === JSON.stringify(['From others', 'To do', 'Waiting on', 'Done ✅']), 'columns ' + JSON.stringify(cols.map(c => c.name)));
     check(JSON.stringify(cols.map(c => c.n)) === JSON.stringify(['1 item', '2 items', '1 item', '1 item']) || JSON.stringify(cols.map(c => c.n.replace(/\D/g, ''))) === JSON.stringify(['1', '2', '1', '1']), 'counts ' + JSON.stringify(cols.map(c => c.n)));
-    check(cols.every(c => c.cards === c.items && c.list === c.name && c.add && c.plus && c.dots), 'column parts ' + JSON.stringify(cols));
+    check(cols.every(c => c.cards === c.items && c.list === c.name && c.add && !c.plus && c.dots), 'column parts ' + JSON.stringify(cols));
     check(cols[1].gc === '#00c875', 'column colour ' + cols[1].gc);
     const bg = await page.$eval('[data-bd-group="B1-g1"].bd-kcol', el => getComputedStyle(el).backgroundColor);
     check(bg !== 'rgba(0, 0, 0, 0)' && bg !== await page.$eval('body', el => getComputedStyle(el).backgroundColor), 'column not tinted ' + bg);
@@ -1127,7 +1152,7 @@ const CASES = {
     check(c5.t === 'Review the van lease' && JSON.stringify(c5.chips) === JSON.stringify(['Not started', 'Urgent', 'from Dylan']) && c5.note === 'Needs a signature by Friday' && /^1/.test(c5.cm) && c5.av === 2 && c5.role === 'listitem', 'card i5 ' + JSON.stringify(c5));
     check((await page.$eval('[data-bd-card="i1"] .bd-card-due', el => el.innerText)).includes('Dec 10'), 'due date');
     // The "+" opens the existing add box in that column; Enter adds there.
-    await page.click('[data-bd-group="B1-g2"] .bd-kcol-head [data-bd-add]');
+    await page.click('[data-bd-group="B1-g2"] .bd-kadd-btn');
     await page.waitForSelector('[data-bd-group="B1-g2"] .bd-add-input');
     check(await page.evaluate(() => document.activeElement && document.activeElement.classList.contains('bd-add-input')), 'add box not focused');
     await page.keyboard.type('Ring the bank'); await page.keyboard.press('Enter'); await page.waitForTimeout(300);
@@ -1223,6 +1248,53 @@ const CASES = {
     const late = await page.$eval('[data-bd-card="i3"] .bd-card-due', el => ({ late: el.classList.contains('is-late'), t: el.innerText }));
     check(late.late && /overdue/.test(late.t), 'overdue ' + JSON.stringify(late));
     noErrors(s); await s.close();
+  },
+  // One toolbar row: board, Table / Cards, filter menu, ⋯ and + New; the top bar has no New item on Boards.
+  async toolbar_compact(browser) {
+    const s = await openBoards(browser, { viewport: { width: 1000, height: 700 }, init: () => { try { localStorage.setItem('hq-bd-view:B1', 'cards'); } catch (e) {} } });
+    const { page } = s;
+    const sels = ['#bd-switch', '[data-bd-view="table"]', '[data-bd-fbtn]', '[data-bd-more]', '[data-bd-new]'];
+    const boxes = await page.evaluate((sels) => sels.map(q => { const el = document.querySelector('#boards-root ' + q); if (!el) return null; const r = el.getBoundingClientRect(); return { t: Math.round(r.top + r.height / 2), l: r.left, r: r.right }; }), sels);
+    check(boxes.every(Boolean) && boxes.every(b => Math.abs(b.t - boxes[0].t) <= 2), 'not one row ' + JSON.stringify(boxes));
+    check(boxes.every((b, i) => !i || b.l >= boxes[i - 1].r - 1), 'order ' + JSON.stringify(boxes));
+    check(await page.$eval('[data-bd-view="cards"]', el => el.getAttribute('aria-label') === 'Cards' && el.title === 'Cards' && !el.innerText.trim()), 'view buttons not icon-only with labels');
+    check(/^All\s*5/.test(await page.$eval('[data-bd-fbtn]', el => el.innerText.trim())), 'filter button ' + await page.$eval('[data-bd-fbtn]', el => el.innerText));
+    check(!(await page.$('#bd-new-top')) && await page.evaluate(() => ![...document.querySelectorAll('#m-crumb-actions .hq-topbar-action, #boards .hq-topbar-action')].some(e => e.offsetParent)), 'top bar New still shown');
+    // Filter menu: radios, current one checked, keyboard, picks the filter.
+    await page.click('[data-bd-fbtn]');
+    const fm = await page.$$eval('#bd-tmenu [role=menuitemradio]', els => els.map(e => [e.getAttribute('data-bd-filter'), e.getAttribute('aria-checked'), e.innerText.replace(/\s+/g, ' ').trim()]));
+    check(JSON.stringify(fm) === JSON.stringify([['all', 'true', 'All 5'], ['inbox', 'false', 'From others 1'], ['sent', 'false', 'Sent to others 3']]), 'filter menu ' + JSON.stringify(fm));
+    check(await page.$eval('#bd-tmenu', el => el.getAttribute('role') === 'menu' && !el.classList.contains('is-sheet')), 'not a popover');
+    await page.waitForTimeout(300); // let the pop-in animation finish before measuring
+    const fb = await page.$eval('[data-bd-fbtn]', el => el.getBoundingClientRect().bottom), mt = await page.$eval('#bd-tmenu', el => el.getBoundingClientRect().top);
+    check(mt >= fb && mt - fb < 16, 'popover not under its button');
+    await page.keyboard.press('Escape');
+    check(await page.$eval('#bd-tmenu', el => el.hidden) && await page.evaluate(() => document.activeElement && document.activeElement.hasAttribute('data-bd-fbtn')), 'Escape did not close and refocus');
+    await page.click('[data-bd-fbtn]'); await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter'); await page.waitForTimeout(150);
+    check(await page.evaluate(() => hqBoards.state.filter) === 'inbox' && /^From others\s*1/.test(await page.$eval('[data-bd-fbtn]', el => el.innerText.trim())), 'keyboard filter pick');
+    check(JSON.stringify(await groupNames(page)) === JSON.stringify(['From others']) || (await page.$$eval('#boards-root .bd-kcol', els => els.length)) === 1, 'inbox filter not applied');
+    // One menu at a time; click outside closes.
+    await page.click('[data-bd-fbtn]'); await page.click('[data-bd-more]');
+    check(await page.$$eval('#bd-tmenu [role=menuitemradio]', els => els.length) === 0 && await page.$('#bd-tmenu [data-bd-settings]'), 'two menus');
+    await page.mouse.click(600, 600); await page.waitForTimeout(50);
+    check(await page.$eval('#bd-tmenu', el => el.hidden), 'click outside did not close');
+    // ⋯ opens Board settings.
+    await clickSettings(page);
+    await page.waitForSelector('#bda:not([hidden])', { timeout: 3000 });
+    noErrors(s); await s.close();
+    // Phone: board on its own row, then the rest with New at the right; menus are bottom sheets.
+    const p = await openBoards(browser, { viewport: VP.phone });
+    const pb = await p.page.evaluate((sels) => sels.map(q => { const r = document.querySelector('#boards-root ' + q).getBoundingClientRect(); return { t: Math.round(r.top + r.height / 2), r: Math.round(r.right), w: r.width }; }), sels);
+    check(pb.slice(2).every(b => Math.abs(b.t - pb[1].t) <= 2) && pb[1].t > pb[0].t + 20, 'phone rows ' + JSON.stringify(pb));
+    check(pb[0].w > 340 && pb[4].r >= 370, 'phone widths ' + JSON.stringify(pb));
+    await p.page.click('[data-bd-fbtn]');
+    await p.page.waitForTimeout(300);
+    const sh = await p.page.evaluate(() => { const m = document.querySelector('#bd-tmenu'), r = m.getBoundingClientRect(), sc = document.querySelector('.bd-tscrim'); return { sheet: m.classList.contains('is-sheet'), b: Math.round(r.bottom), w: Math.round(r.width), scrim: !!sc && !sc.hidden }; });
+    check(sh.sheet && sh.b === 844 && sh.w === 390 && sh.scrim, 'phone sheet ' + JSON.stringify(sh));
+    await p.page.click('#bd-tmenu [data-bd-filter="sent"]'); await p.page.waitForTimeout(150);
+    check(!!(await p.page.$('[data-bd-sent]')) && !(await p.page.$('[data-bd-view]')) && !(await p.page.$('[data-bd-new]')), 'sent view toolbar');
+    check(await noHScroll(p.page), 'phone scrolls sideways');
+    noErrors(p); await p.close();
   },
   // Phone: columns ~82vw that snap, scrolling inside the board (not the page).
   async cards_phone_snap(browser) {

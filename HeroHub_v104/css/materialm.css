@@ -37,7 +37,7 @@
   --m-radius: 24px; --m-radius-lg: 16px; --m-radius-md: 12px; --m-radius-sm: 8px; --m-pill: 9999px;
   --m-shadow: 0 1px 4px 0 rgba(133, 146, 173, .2);              /* elevation-10 */
   --m-shadow-lift: rgba(145, 158, 171, .2) 0 0 2px 0, rgba(145, 158, 171, .12) 0 12px 24px -4px; /* elevation-3 */
-  --m-mini-w: 75px; --m-sidebar-w: 270px; --m-topbar-h: 70px;
+  --m-mini-w: 75px; --m-sidebar-w: 270px; --m-topbar-h: calc(70px + env(safe-area-inset-top, 0px));
   color-scheme: light;
 }
 html[data-theme="dark"] {
@@ -2686,3 +2686,8 @@ input[type="date"], input[type="time"], input[type="datetime-local"], input[type
 }
 input[type="date"].fx-input, input[type="time"].fx-input, input[type="datetime-local"].fx-input, input[type="month"].fx-input { width: 100%; }
 input::-webkit-date-and-time-value { text-align: left; }
+
+/* Home Screen app (viewport-fit=cover, translucent status bar): the page draws to the top edge, and the top bar and
+   sidebar head keep their 70px row below the status bar / window controls. --m-topbar-h already includes the inset. */
+.m-topbar, body.hh-desktop-ui .m-topbar { padding-top: env(safe-area-inset-top, 0px); padding-left: max(15px, env(safe-area-inset-left, 0px)); padding-right: max(15px, env(safe-area-inset-right, 0px)); }
+.m-side-head { padding-top: env(safe-area-inset-top, 0px); }

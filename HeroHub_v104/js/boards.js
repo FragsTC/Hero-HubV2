@@ -238,7 +238,7 @@
   // ---------- rendering ----------
   function root(){ return $('boards-root'); }
   function phone(){ return !!(window.matchMedia && window.matchMedia(PHONE_MQ).matches); }
-  function busy(){ return !!(editing || (pop && !pop.hidden) || (menu && !menu.hidden) || drag || kd); }
+  function busy(){ return !!(editing || (pop && !pop.hidden) || (menu && !menu.hidden) || (tmenu && !tmenu.hidden) || drag || kd); }
   function render(){
     var r = root(); if(!r) return;
     if(!allowed()){ r.innerHTML = ''; return; }
@@ -273,7 +273,7 @@
     var sc = document.querySelector('#boards-root .bd-scroll'), kb = document.querySelector('#boards-root .bd-kanban'), a = document.activeElement, f = null;
     if(a && root() && root().contains(a)){
       var row = a.closest('[data-bd-item],[data-bd-card]');
-      f = { item: row && (row.getAttribute('data-bd-item') || row.getAttribute('data-bd-card')), attrs: ['data-bd-menu', 'data-bd-edit', 'data-bd-open', 'data-bd-title-edit', 'data-bd-filter', 'data-bd-add'].filter(function(k){ return a.hasAttribute(k); }), cell: a.closest('[data-bd-cell]') && a.closest('[data-bd-cell]').getAttribute('data-bd-cell'), val: a.getAttribute('data-bd-filter') || a.getAttribute('data-bd-add'), id: a.id };
+      f = { item: row && (row.getAttribute('data-bd-item') || row.getAttribute('data-bd-card')), attrs: ['data-bd-menu', 'data-bd-edit', 'data-bd-open', 'data-bd-title-edit', 'data-bd-fbtn', 'data-bd-more', 'data-bd-new', 'data-bd-add'].filter(function(k){ return a.hasAttribute(k); }), cell: a.closest('[data-bd-cell]') && a.closest('[data-bd-cell]').getAttribute('data-bd-cell'), val: a.getAttribute('data-bd-add'), id: a.id };
     }
     return { left: sc ? sc.scrollLeft : 0, kleft: kb ? kb.scrollLeft : 0, focus: f };
   }
@@ -302,25 +302,32 @@
       (others.length ? '<optgroup label="Team boards">' + others.map(opt).join('') + '</optgroup>' : '') + '</select></div>';
     var who = '';
     if(cur && !isOwner()) who = '<span class="bd-ro-chip">' + icon('users', 16) + '<span>' + (adminCare() ? 'Owner inactive: you can move items' : 'You can comment and add to From others') + '</span></span>';
-    var tabs = [['all', 'All'], ['inbox', 'From others']];
-    if(cur && cur.id === state.mine) tabs.push(['sent', 'Sent to others']);
-    var inb = inbox(), inCount = inb ? itemsIn(inb).length : 0;
-    var tabHtml = '<div class="bd-filter" role="tablist" aria-label="Show">' + tabs.map(function(t){
-      var on = state.filter === t[0], n = t[0] === 'inbox' ? inCount : t[0] === 'sent' ? state.sent.length : 0;
-      return '<button type="button" role="tab" class="bd-tab' + (on ? ' on' : '') + '" aria-selected="' + on + '" tabindex="' + (on ? '0' : '-1') + '" data-bd-filter="' + t[0] + '"><span class="bd-tab-l">' + esc(t[1]) + '</span>' + (n ? '<span class="bd-tab-n">' + n + '</span>' : '') + '</button>';
-    }).join('') + '</div>';
-    var acts = '';
-    if(otherManagers().length) acts += '<button type="button" class="btn-secondary bd-addto-btn" data-bd-addto aria-haspopup="menu" aria-expanded="false">' + icon('send', 18) + '<span>Add to\u2026</span><span class="bd-caret" aria-hidden="true">\u25be</span></button>';
-    if(isOwner() && window.hqBoardsAdmin && typeof window.hqBoardsAdmin.open === 'function') acts += '<button type="button" class="btn-secondary bd-settings-btn" data-bd-settings>' + icon('settings', 18) + '<span>Board settings</span></button>';
+    // One row: board, Table / Cards, filter menu, then ⋯ (Add to another board, Board settings) and + New.
     var view = '';
     if(cur && state.filter !== 'sent'){
       var vw = viewOf();
-      view = '<div class="bd-view" role="group" aria-label="View">' + [['table', 'Table'], ['cards', 'Cards']].map(function(x){
-        return '<button type="button" class="bd-view-btn' + (vw === x[0] ? ' on' : '') + '" data-bd-view="' + x[0] + '" aria-pressed="' + (vw === x[0]) + '">' + x[1] + '</button>';
+      view = '<div class="bd-view" role="group" aria-label="View">' + [['table', 'Table', SVG.list], ['cards', 'Cards', SVG.cols]].map(function(x){
+        return '<button type="button" class="bd-view-btn' + (vw === x[0] ? ' on' : '') + '" data-bd-view="' + x[0] + '" aria-pressed="' + (vw === x[0]) + '" aria-label="' + x[1] + '" title="' + x[1] + '">' + x[2] + '</button>';
       }).join('') + '</div>';
     }
-    return '<div class="bd-head"><div class="bd-head-row">' + sel + view + who + (acts ? '<div class="bd-head-acts">' + acts + '</div>' : '') + '</div>' + tabHtml + '</div>';
+    var f = filters().filter(function(t){ return t[0] === state.filter; })[0] || filters()[0];
+    var fbtn = cur ? '<button type="button" class="bd-tbtn bd-fbtn" data-bd-fbtn aria-haspopup="menu" aria-expanded="false" aria-label="Show: ' + esc(f[1]) + '">' +
+      '<span class="bd-fbtn-l">' + esc(f[1]) + '</span><span class="bd-tab-n">' + f[2] + '</span>' + icon('chevron-down', 16) + '</button>' : '';
+    var more = moreItems().length ? '<button type="button" class="bd-tbtn bd-sq" data-bd-more aria-haspopup="menu" aria-expanded="false" aria-label="More board actions" title="More">' + icon('menu-dots', 20) + '</button>' : '';
+    var nw = cur && state.filter !== 'sent' ? '<button type="button" class="btn-primary bd-new" data-bd-new>' + icon('plus', 18) + '<span>New</span></button>' : '';
+    return '<div class="bd-head"><div class="bd-bar">' + sel + view + fbtn + '<span class="bd-bar-sp"></span>' + more + nw + '</div>' + who + '</div>';
   }
+  // [key, label, count] for the filter menu. Sent to others is a view of my own board only.
+  function filters(){
+    var cur = state.current, inb = inbox();
+    var t = [['all', 'All', state.items.length], ['inbox', 'From others', inb ? itemsIn(inb).length : 0]];
+    if(cur && cur.id === state.mine) t.push(['sent', 'Sent to others', state.sent.length]);
+    return t;
+  }
+  function canSettings(){ return isOwner() && !!(window.hqBoardsAdmin && typeof window.hqBoardsAdmin.open === 'function'); }
+  function moreItems(){ var a = []; if(otherManagers().length) a.push('addto'); if(canSettings()) a.push('settings'); return a; }
+  // "+ New": same as the menu's New item, on the board that is showing.
+  function newHere(){ var g = sortedGroups().filter(function(x){ return isOwner() ? x.kind !== 'inbox' : x.kind === 'inbox'; })[0]; if(g) addItem(g.id); }
   function shownGroups(){
     var gs = sortedGroups();
     if(state.filter === 'inbox') return gs.filter(function(g){ return g.kind === 'inbox'; });
@@ -424,6 +431,8 @@
   }
   var SVG = {
     plus: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+    list: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>',
+    cols: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16M15 4v16"/></svg>',
     dots: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg>',
     cal: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>',
     chat: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>'
@@ -459,18 +468,17 @@
       (ppl.length > 3 ? '<span class="bd-kav bd-kav-more" aria-hidden="true">+' + (ppl.length - 3) + '</span>' : '') + '<span class="m-sr">People: ' + esc(ppl.map(function(p){ return p.name; }).join(', ')) + '</span></span>' : '';
     return '<div class="bd-kitem" role="listitem"><button type="button" class="bd-kcard' + (done ? ' is-done' : '') + '" data-bd-card="' + esc(it.id) + '">' +
       '<span class="bd-ktitle"><span class="bd-ksq" style="background:' + dot + '" aria-hidden="true"></span><span class="bd-card-title">' + esc(it.title) + '</span></span>' +
-      (chips ? '<span class="bd-kchips">' + chips + '</span>' : '') +
+      (chips ? '<span class="bd-kchips">' + chips + (!left && !note ? avs : '') + '</span>' : '') +
       (note ? '<span class="bd-knote">' + esc(note) + '</span>' : '') +
-      (left || avs ? '<span class="bd-kfoot"><span class="bd-kfoot-l">' + left + '</span>' + avs + '</span>' : '') + '</button></div>';
+      (left || (avs && (note || !chips)) ? '<span class="bd-kfoot"><span class="bd-kfoot-l">' + left + '</span>' + avs + '</span>' : '') + '</button></div>';
   }
   function kanbanHtml(){
     var x = { st: builtin(state.columns, 'status'), pr: builtin(state.columns, 'priority'), du: builtin(state.columns, 'due'), no: builtin(state.columns, 'notes') };
     var settings = isOwner() && window.hqBoardsAdmin && typeof window.hqBoardsAdmin.open === 'function';
     return '<div class="bd-kanban' + (canMove() ? ' can-drag' : '') + '">' + shownGroups().map(function(g){
       var its = itemsIn(g), add = canAddTo(g);
-      var head = '<div class="bd-kcol-head"><span class="bd-kcol-tag"><span class="bd-kdot" aria-hidden="true"></span><span class="bd-group-name">' + esc(g.name) + '</span></span>' +
+      var head = '<div class="bd-kcol-head"><span class="bd-kcol-tag" title="' + esc(g.name) + '"><span class="bd-kdot" aria-hidden="true"></span><span class="bd-group-name">' + esc(g.name) + '</span></span>' +
         '<span class="bd-kcol-n">' + its.length + '<span class="m-sr">' + (its.length === 1 ? ' item' : ' items') + '</span></span><span class="bd-kcol-acts">' +
-        (add ? '<button type="button" class="bd-kib" data-bd-add="' + esc(g.id) + '" aria-label="New item in ' + esc(g.name) + '" title="New item">' + SVG.plus + '</button>' : '') +
         (settings && g.kind !== 'none' ? '<button type="button" class="bd-kib" data-bd-gsettings="' + esc(g.id) + '" aria-label="Section options for ' + esc(g.name) + '" title="Rename, recolour or reorder sections">' + SVG.dots + '</button>' : '') +
         '</span></div>';
       var list = '<div class="bd-klist" role="list" aria-label="' + esc(g.name) + '" data-bd-klist="' + esc(g.id) + '">' + its.map(function(it){ return kcardHtml(it, x); }).join('') + '</div>';
@@ -620,19 +628,8 @@
       (done.length ? '<details class="bd-sent-done"><summary>Done (' + done.length + ')</summary><div class="bd-sent-list">' + done.map(row).join('') + '</div></details>' : '') + '</div>';
   }
 
-  // ---------- top bar action ("New item") ----------
-  function topAction(){
-    var bar = document.querySelector('#boards .tool-topbar'); if(!bar) return;
-    var btn = $('bd-new-top');
-    if(!btn){
-      btn = document.createElement('button'); btn.type = 'button'; btn.id = 'bd-new-top'; btn.className = 'btn-primary hq-topbar-action';
-      btn.innerHTML = icon('plus', 18) + '<span class="hq-act-label" data-short="New">New item</span>'; btn.setAttribute('data-short', 'New');
-      btn.onclick = function(){ var g = sortedGroups().filter(function(x){ return isOwner() ? x.kind !== 'inbox' : x.kind === 'inbox'; })[0]; if(g) addItem(g.id); };
-      bar.appendChild(btn);
-      if(window.hhPaintCrumb) window.hhPaintCrumb();
-    }
-    btn.hidden = !state.current || state.filter === 'sent';
-  }
+  // The Boards top bar has no page action: "+ New" sits in the board's own toolbar. Drop one left by an older build.
+  function topAction(){ var old = $('bd-new-top'); if(old && old.parentNode){ old.parentNode.removeChild(old); if(window.hhPaintCrumb) window.hhPaintCrumb(); } }
 
   // ---------- writes ----------
   function setErr(msg){
@@ -746,7 +743,7 @@
         e.preventDefault(); opts[(i + (e.key === 'ArrowDown' ? 1 : -1) + opts.length) % opts.length].focus();
       }
     });
-    window.addEventListener('resize', function(){ closePop(); closeMenu(); });
+    window.addEventListener('resize', function(){ closePop(); closeMenu(); closeTmenu(); });
     return pop;
   }
   function placeFloat(el, anchor){
@@ -758,7 +755,7 @@
     el.style.left = left + 'px'; el.style.top = Math.max(8, Math.min(top, vh - h - 8)) + 'px';
   }
   function openPop(anchor, html, setup, onClose){
-    ensurePop(); closeMenu();
+    ensurePop(); closeMenu(); closeTmenu();
     if(!pop.hidden) closePop();
     popAnchor = anchor; popClose = onClose || null;
     pop.innerHTML = html;
@@ -960,7 +957,7 @@
     var first = menu.querySelector('[role=menuitem]'); if(first) first.focus();
   }
   function openMenu(trigger, id){
-    ensureMenu(); closePop();
+    ensureMenu(); closePop(); closeTmenu();
     var it = itemById(id); if(!it) return;
     menuFor = id; menuTrigger = trigger; lastTrigger = trigger;
     trigger.setAttribute('aria-expanded', 'true');
@@ -1422,37 +1419,70 @@
     return managers().filter(function(s){ return s.user_id !== me(); }).sort(function(a, b){ return String(a.display_name || '').localeCompare(String(b.display_name || '')); });
   }
   function boardOf(uid){ return state.boards.filter(function(b){ return b.owner === uid; })[0] || null; }
-  var addtoMenu = null, addtoTrigger = null;
-  function openAddto(trigger){
-    closePop(); closeMenu();
-    if(!addtoMenu){
-      addtoMenu = document.createElement('div'); addtoMenu.id = 'bd-addto-menu'; addtoMenu.className = 'bd-pop bd-menu'; addtoMenu.setAttribute('role', 'menu'); addtoMenu.setAttribute('aria-label', 'Add to whose board'); addtoMenu.hidden = true;
-      document.body.appendChild(addtoMenu);
-      document.addEventListener('mousedown', function(e){ if(!addtoMenu.hidden && !addtoMenu.contains(e.target) && !(addtoTrigger && addtoTrigger.contains(e.target))) closeAddto(); }, true);
-      addtoMenu.addEventListener('keydown', function(e){
-        var its = [].slice.call(addtoMenu.querySelectorAll('[role=menuitem]:not([aria-disabled="true"])')), i = its.indexOf(document.activeElement);
-        if(e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); closeAddto(true); }
-        else if(e.key === 'ArrowDown' || e.key === 'ArrowUp'){ e.preventDefault(); if(its.length) its[(i + (e.key === 'ArrowDown' ? 1 : -1) + its.length) % its.length].focus(); }
-        else if(e.key === 'Tab') closeAddto();
-      });
-      addtoMenu.addEventListener('click', function(e){
-        var b = e.target.closest('[data-bd-addto-user]'); if(!b || b.getAttribute('aria-disabled') === 'true') return;
-        closeAddto(); sendTo(b.getAttribute('data-bd-addto-user'));
-      });
-    }
-    addtoTrigger = trigger; trigger.setAttribute('aria-expanded', 'true');
-    addtoMenu.innerHTML = '<p class="bd-pop-h" role="presentation">Add to…</p>' + otherManagers().map(function(s){
-      var b = boardOf(s.user_id);
-      return '<button type="button" role="menuitem" data-bd-addto-user="' + esc(s.user_id) + '"' + (b ? '' : ' aria-disabled="true"') + '><span class="bd-av" aria-hidden="true">' + esc(initials(s.display_name)) + '</span><span class="bd-addto-name">' + esc(s.display_name) + (b ? '' : '<small>' + ((state.archivedOwners || []).indexOf(s.user_id) >= 0 ? 'Board archived' : 'Hasn\u2019t opened Boards yet') + '</small>') + '</span></button>';
-    }).join('');
-    placeFloat(addtoMenu, trigger);
-    var first = addtoMenu.querySelector('[role=menuitem]:not([aria-disabled="true"])'); if(first) first.focus();
+  // ---------- toolbar menus: the filter ("All ▾") and ⋯ (Add to another board, Board settings) ----------
+  // One element for both, so only one is ever open. A popover under its button; a bottom sheet on phones.
+  var tmenu = null, tscrim = null, tTrigger = null, tKind = null;
+  function sheet(){ return !!(window.matchMedia && window.matchMedia(NARROW_MQ).matches); }
+  function tItems(){ return [].slice.call(tmenu.querySelectorAll('[role=menuitem]:not([aria-disabled="true"]), [role=menuitemradio]')); }
+  function ensureTmenu(){
+    if(tmenu) return tmenu;
+    tscrim = document.createElement('div'); tscrim.className = 'bd-tscrim'; tscrim.hidden = true;
+    tmenu = document.createElement('div'); tmenu.id = 'bd-tmenu'; tmenu.className = 'bd-pop bd-menu bd-tmenu'; tmenu.setAttribute('role', 'menu'); tmenu.hidden = true;
+    document.body.appendChild(tscrim); document.body.appendChild(tmenu);
+    document.addEventListener('mousedown', function(e){ if(tmenu && !tmenu.hidden && !tmenu.contains(e.target) && !(tTrigger && tTrigger.contains(e.target))) closeTmenu(); }, true);
+    tmenu.addEventListener('keydown', function(e){
+      var its = tItems(), i = its.indexOf(document.activeElement);
+      if(e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); closeTmenu(true); }
+      else if(e.key === 'ArrowDown' || e.key === 'ArrowUp'){ e.preventDefault(); if(its.length) its[(i + (e.key === 'ArrowDown' ? 1 : -1) + its.length) % its.length].focus(); }
+      else if(e.key === 'Home'){ e.preventDefault(); if(its[0]) its[0].focus(); }
+      else if(e.key === 'End'){ e.preventDefault(); if(its.length) its[its.length - 1].focus(); }
+      else if(e.key === 'Tab') closeTmenu();
+    });
+    tmenu.addEventListener('click', function(e){
+      var b = e.target.closest('[role=menuitem], [role=menuitemradio]'); if(!b || b.getAttribute('aria-disabled') === 'true') return;
+      var f = b.getAttribute('data-bd-filter'), u = b.getAttribute('data-bd-addto-user');
+      if(f){ closeTmenu(); setFilter(f); var fb = document.querySelector('#boards-root [data-bd-fbtn]'); if(fb) try{ fb.focus({ preventScroll: true }); }catch(x){} }
+      else if(u){ closeTmenu(); sendTo(u); }
+      else if(b.hasAttribute('data-bd-settings')){ closeTmenu(); if(canSettings()) window.hqBoardsAdmin.open(); }
+    });
+    return tmenu;
   }
-  function closeAddto(refocus){
-    if(!addtoMenu || addtoMenu.hidden) return;
-    addtoMenu.hidden = true; addtoMenu.innerHTML = '';
-    var t = addtoTrigger; addtoTrigger = null;
-    if(t){ t.setAttribute('aria-expanded', 'false'); if(refocus && document.body.contains(t)) t.focus(); }
+  function openTmenu(trigger, kind){
+    ensureTmenu(); closePop(); closeMenu(); closeTmenu();
+    tTrigger = trigger; tKind = kind; trigger.setAttribute('aria-expanded', 'true');
+    var h = '';
+    if(kind === 'filter'){
+      h = '<p class="bd-pop-h" role="presentation">Show</p>' + filters().map(function(t){
+        var on = state.filter === t[0];
+        return '<button type="button" role="menuitemradio" aria-checked="' + on + '" class="bd-mi' + (on ? ' on' : '') + '" data-bd-filter="' + t[0] + '"><span>' + esc(t[1]) + '</span><span class="bd-mi-n">' + t[2] + '</span></button>';
+      }).join('');
+      tmenu.setAttribute('aria-label', 'Show');
+    } else {
+      var its = moreItems();
+      if(its.indexOf('addto') >= 0) h += '<p class="bd-pop-h" role="presentation">' + icon('send', 14) + 'Add to another board</p>' + otherManagers().map(function(s){
+        var b = boardOf(s.user_id);
+        return '<button type="button" role="menuitem" data-bd-addto-user="' + esc(s.user_id) + '"' + (b ? '' : ' aria-disabled="true"') + '><span class="bd-av" aria-hidden="true">' + esc(initials(s.display_name)) + '</span><span class="bd-addto-name">' + esc(s.display_name) + (b ? '' : '<small>' + ((state.archivedOwners || []).indexOf(s.user_id) >= 0 ? 'Board archived' : 'Hasn’t opened Boards yet') + '</small>') + '</span></button>';
+      }).join('');
+      if(its.indexOf('settings') >= 0) h += (h ? '<div class="bd-mi-sep" role="separator"></div>' : '') + '<button type="button" role="menuitem" data-bd-settings>' + icon('settings', 18) + '<span>Board settings</span></button>';
+      tmenu.setAttribute('aria-label', 'More board actions');
+    }
+    tmenu.innerHTML = h;
+    var sh = sheet();
+    tmenu.classList.toggle('is-sheet', sh); tscrim.hidden = !sh;
+    if(sh){ tmenu.style.left = ''; tmenu.style.top = ''; tmenu.hidden = false; }
+    else placeFloat(tmenu, trigger);
+    var first = tmenu.querySelector('[aria-checked="true"]') || tItems()[0]; if(first) try{ first.focus({ preventScroll: true }); }catch(e){}
+  }
+  function closeTmenu(refocus){
+    if(!tmenu || tmenu.hidden) return;
+    tmenu.hidden = true; tmenu.innerHTML = ''; tscrim.hidden = true;
+    var t = tTrigger, k = tKind; tTrigger = null; tKind = null;
+    if(t) t.setAttribute('aria-expanded', 'false');
+    if(pendingRender) render();
+    if(refocus){
+      if(!t || !document.body.contains(t)) t = document.querySelector('#boards-root [' + (k === 'filter' ? 'data-bd-fbtn' : 'data-bd-more') + ']');
+      if(t) try{ t.focus({ preventScroll: true }); }catch(e){}
+    }
   }
   var sending = false, sendCtx = null;
   async function sendTo(uid){
@@ -1574,12 +1604,6 @@
         else if(e.key === 'Escape'){ e.preventDefault(); adding = null; render(); var b = document.querySelector('#boards-root [data-bd-add="' + g.id + '"]'); if(b) b.focus(); }
         return;
       }
-      // Filter tabs: arrows move between them.
-      var tab = t.closest && t.closest('[data-bd-filter]');
-      if(tab && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')){
-        var all = [].slice.call(r.querySelectorAll('[data-bd-filter]')), i = all.indexOf(tab), n = all[(i + (e.key === 'ArrowRight' ? 1 : -1) + all.length) % all.length];
-        e.preventDefault(); setFilter(n.getAttribute('data-bd-filter')); var nb = r.querySelector('[data-bd-filter="' + n.getAttribute('data-bd-filter') + '"]'); if(nb) nb.focus();
-      }
     });
     r.addEventListener('input', function(e){ if(e.target.classList.contains('bd-add-input') && adding) adding.text = e.target.value; });
     r.addEventListener('focusout', function(e){
@@ -1591,13 +1615,12 @@
     r.addEventListener('click', function(e){
       var t = e.target.closest('button, [data-bd-card], a'); if(!t || !r.contains(t)) return;
       var row = t.closest('[data-bd-item]'), id = row && row.getAttribute('data-bd-item');
-      if(t.hasAttribute('data-bd-filter')) setFilter(t.getAttribute('data-bd-filter'));
+      if(t.hasAttribute('data-bd-fbtn') || t.hasAttribute('data-bd-more')){ var k = t.hasAttribute('data-bd-fbtn') ? 'filter' : 'more'; if(tmenu && !tmenu.hidden && tKind === k) closeTmenu(); else openTmenu(t, k); }
+      else if(t.hasAttribute('data-bd-new')) newHere();
       else if(t.hasAttribute('data-bd-view')) setView(t.getAttribute('data-bd-view'));
       else if(t.hasAttribute('data-bd-gsettings')) openSectionSettings();
       else if(t.hasAttribute('data-bd-collapse')){ var g = anyGroup(t.getAttribute('data-bd-collapse')); if(g){ collapsed[g.id] = !isCollapsed(g); render(); var b = r.querySelector('[data-bd-collapse="' + g.id + '"]'); if(b) b.focus(); } }
       else if(t.hasAttribute('data-bd-add')){ addItem(t.getAttribute('data-bd-add')); }
-      else if(t.hasAttribute('data-bd-addto')){ if(addtoMenu && !addtoMenu.hidden) closeAddto(); else openAddto(t); }
-      else if(t.hasAttribute('data-bd-settings')){ if(window.hqBoardsAdmin && typeof window.hqBoardsAdmin.open === 'function') window.hqBoardsAdmin.open(); }
       else if(t.hasAttribute('data-bd-err-x')) setErr('');
       else if(t.hasAttribute('data-bd-retry')) load();
       else if(t.hasAttribute('data-bd-sent')) openItem(t.getAttribute('data-bd-sent'));
@@ -1619,7 +1642,7 @@
       if(scrollLead && scrollLead.isConnected && s !== scrollLead) return;
       var x = s.scrollLeft;
       document.querySelectorAll('#boards-root .bd-scroll').forEach(function(o){ if(o !== s && o.scrollLeft !== x) o.scrollLeft = x; });
-      closePop(); closeMenu();
+      closePop(); closeMenu(); closeTmenu();
     }, true);
   }
   var scrollLead = null;
@@ -1644,14 +1667,14 @@
     load();
   }
   if(window.matchMedia){
-    var onMq = function(){ closePop(); closeMenu(); if(state.loaded && document.getElementById('boards') && document.getElementById('boards').classList.contains('active')) render(); };
+    var onMq = function(){ closePop(); closeMenu(); closeTmenu(); if(state.loaded && document.getElementById('boards') && document.getElementById('boards').classList.contains('active')) render(); };
     [PHONE_MQ, NARROW_MQ].forEach(function(q){ var mq = window.matchMedia(q); if(mq.addEventListener) mq.addEventListener('change', onMq); else if(mq.addListener) mq.addListener(onMq); });
   }
   var hook = setInterval(function(){
     if(typeof window.goTo === 'function' && !window.goTo.__hqBoards){
       var prior = window.goTo;
       window.goTo = function(id){
-        if(id !== 'boards'){ closePop(); closeMenu(); closePanel(true); }
+        if(id !== 'boards'){ closePop(); closeMenu(); closeTmenu(); closePanel(true); }
         var r = prior.apply(this, arguments);
         var scr = document.getElementById('boards');
         if(id === 'boards' && scr && scr.classList.contains('active')) onScreen();
