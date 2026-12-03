@@ -228,3 +228,49 @@ textarea.to-input { resize: none; height: 76px; display: block; }
 @keyframes to-up { from { transform: translateY(100%); } }
 /* Review requests + Request time off side by side in the page's button row (tablets) */
 #timeoff .tool-topbar .hq-topbar-action:not([hidden]) ~ .to-request-btn { margin-left: 0; }
+
+/* ===== Mine / Team ===== */
+.to-seg { display: inline-flex; gap: 2px; padding: 3px; margin: 0 0 18px; border-radius: 10px; background: var(--m-surface-2); border: 1px solid var(--m-border); }
+.to-seg button { height: 34px; min-width: 84px; padding: 0 16px; border: 0; border-radius: 8px; background: transparent; font: inherit; font-size: 13.5px; font-weight: 600; color: var(--m-text-2); cursor: pointer; }
+.to-seg button:hover { color: var(--m-text); }
+.to-seg button[aria-selected="true"] { background: var(--m-surface); color: var(--m-text); box-shadow: 0 1px 2px rgba(17, 28, 45, .08), 0 0 0 1px var(--m-border); }
+.to-seg button:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 2px; }
+.to-team[hidden], #to-mine-pane[hidden] { display: none; }
+.to-team-wait { padding: 28px 4px; font-size: 13px; color: var(--m-text-3); }
+.to-team-top { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; margin: 0 4px 12px; }
+.to-team-nav { display: flex; align-items: center; gap: 2px; }
+.to-team-nav h2 { margin: 0 10px 0 0; font-size: 16px; font-weight: 600; color: var(--m-text); min-width: 9.5em; }
+.to-today { height: 32px; margin-left: 6px; padding: 0 12px; border: 1px solid var(--m-border); border-radius: 999px; background: var(--m-surface); font: inherit; font-size: 13px; font-weight: 600; color: var(--m-text-2); cursor: pointer; }
+.to-today:hover { background: var(--m-hover); color: var(--m-text); }
+.to-team-key { margin-top: 0; }
+.to-team-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); padding: 0 !important; border: 1px solid var(--m-border); border-radius: var(--m-radius-lg); overflow: hidden; margin-bottom: 0; }
+.to-tc-dow { padding: 10px 12px 8px; font-size: 12px; font-weight: 600; color: var(--m-text-3); border-bottom: 1px solid var(--m-border); }
+.to-tc { min-height: 96px; min-width: 0; padding: 8px 8px 10px; display: flex; flex-direction: column; gap: 4px; border-top: 1px solid var(--m-border); border-left: 1px solid var(--m-border); }
+.to-tc:nth-child(7n + 1) { border-left: 0; }
+.to-tc:nth-child(-n + 14) { border-top: 0; }
+.to-tc > b { font-size: 13px; font-weight: 500; color: var(--m-text-2); font-variant-numeric: tabular-nums; width: 26px; height: 26px; margin: -2px 0 0 -2px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; }
+.to-tc.is-today > b { background: var(--m-primary); color: #fff; font-weight: 600; }
+.to-tc.is-wk { background: color-mix(in srgb, var(--m-surface-2) 55%, transparent); }
+.to-tc.is-past > b, .to-tc.is-past .to-tp { opacity: .6; }
+.to-tc.is-hol { background: var(--m-surface-2); }
+.to-tc em { font-style: normal; font-size: 12px; font-weight: 600; color: var(--m-text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.to-tc.is-empty { background: transparent; }
+.to-tp { display: block; max-width: 100%; padding: 2px 8px; border-radius: 6px; font-size: 12px; font-weight: 600; line-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: var(--m-success-light); color: var(--m-on-tint-success); }
+.to-tp.is-pend { background: transparent; color: var(--m-on-tint-warning); box-shadow: inset 0 0 0 1px var(--m-warning); }
+.to-tp-more { font-size: 12px; color: var(--m-text-3); padding-left: 2px; }
+.to-team-list { display: none; }
+.to-team .to-foot-note { margin-top: 14px; }
+/* "Also off" in the Request time off dialog */
+.to-also { display: flex; gap: 8px; align-items: flex-start; margin: -8px 2px 18px; font-size: 13px; line-height: 1.45; color: var(--m-text-2); }
+.to-also[hidden] { display: none; }
+.to-also b { color: var(--m-text); font-weight: 600; }
+.to-also-ic { display: inline-flex; margin-top: 1px; color: var(--m-text-3); }
+.to-also.has-people .to-also-ic { color: var(--m-warning); }
+.to-also.is-wait { color: var(--m-text-3); }
+@media (min-width: 641px) and (max-width: 1179px) { .to-tc { min-height: 84px; padding: 6px; } .to-tp { padding: 1px 6px; font-size: 11.5px; } }
+@media (max-width: 640px) {
+  .to-seg { display: flex; margin-bottom: 14px; }
+  .to-seg button { flex: 1; }
+  .to-team-top, .to-team-cal { display: none; }
+  .to-team-list { display: block; }
+}
