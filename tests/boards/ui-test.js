@@ -1265,6 +1265,7 @@ const CASES = {
     const fm = await page.$$eval('#bd-tmenu [role=menuitemradio]', els => els.map(e => [e.getAttribute('data-bd-filter'), e.getAttribute('aria-checked'), e.innerText.replace(/\s+/g, ' ').trim()]));
     check(JSON.stringify(fm) === JSON.stringify([['all', 'true', 'All 5'], ['inbox', 'false', 'From others 1'], ['sent', 'false', 'Sent to others 3']]), 'filter menu ' + JSON.stringify(fm));
     check(await page.$eval('#bd-tmenu', el => el.getAttribute('role') === 'menu' && !el.classList.contains('is-sheet')), 'not a popover');
+    await page.waitForTimeout(300); // let the pop-in animation finish before measuring
     const fb = await page.$eval('[data-bd-fbtn]', el => el.getBoundingClientRect().bottom), mt = await page.$eval('#bd-tmenu', el => el.getBoundingClientRect().top);
     check(mt >= fb && mt - fb < 16, 'popover not under its button');
     await page.keyboard.press('Escape');
