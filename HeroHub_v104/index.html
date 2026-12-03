@@ -72,6 +72,7 @@
 <link rel="stylesheet" href="css/uniforms.css?v=8.38.1-materialm" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="css/boards.css?v=8.38.1-materialm" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="css/page-digest.css?v=8.38.1-materialm" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/page-forms.css?v=8.38.1-materialm" media="print" onload="this.media='all'">
 <noscript>
 <link rel="stylesheet" href="css/page-announcements.css?v=8.38.1-materialm">
 <link rel="stylesheet" href="css/page-timeoff.css?v=8.38.1-materialm">
@@ -82,6 +83,7 @@
 <link rel="stylesheet" href="css/uniforms.css?v=8.38.1-materialm">
 <link rel="stylesheet" href="css/boards.css?v=8.38.1-materialm">
 <link rel="stylesheet" href="css/page-digest.css?v=8.38.1-materialm">
+<link rel="stylesheet" href="css/page-forms.css?v=8.38.1-materialm">
 </noscript>
 </head>
 <body>
@@ -556,6 +558,18 @@ document.addEventListener("click",function(e){
   <div class="tool-body">
     <!-- Filled by js/digest.js: last week's numbers for managers (same as the Monday notification). -->
     <div id="digest-root" class="fd"></div>
+  </div>
+</div>
+
+<!-- SCREEN: FORMS (everyone): customer forms signed on the phone, e.g. the Damage waiver -->
+<div id="forms" class="screen tool-screen">
+  <div class="tool-topbar">
+    <button class="back-btn" onclick="goHome()"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></button>
+    <span class="tool-topbar-name">Forms</span>
+  </div>
+  <div class="tool-body">
+    <!-- Filled by js/forms.js: the forms to fill in, signed forms, and (managers) the form wording. -->
+    <div id="forms-root" class="fd fm"></div>
   </div>
 </div>
 
@@ -1806,6 +1820,7 @@ document.addEventListener("click",function(e){
 <script src="js/uniforms-admin-ops.js?v=8.38.1-materialm" defer></script>
 <script src="js/boards.js?v=8.38.1-materialm" defer></script>
 <script src="js/digest.js?v=8.38.1-materialm" defer></script>
+<script src="js/forms.js?v=8.38.1-materialm" defer></script>
 <script src="js/boards-admin.js?v=8.38.1-materialm" defer></script>
 <script src="js/topbar-align.js?v=8.38.1-materialm" defer></script>
 <script src="js/notify.js?v=8.38.1-materialm" defer></script>

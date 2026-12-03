@@ -11,10 +11,10 @@ function hh50ReadJSON(key){
 }
 
 const ROLE_TILES = {
-  admin:  ['dashboard','teamchat','timeoff','myday','assets','truckinspect','profiles','leaderboard','heroclub','upsells','pricing','calc','admin','reports','announcements','calendar','pwlog','touchup','uniforms','boards','digest'],
-  manager:['dashboard','teamchat','timeoff','myday','assets','truckinspect','profiles','leaderboard','heroclub','upsells','pricing','calc','reports','announcements','calendar','pwlog','touchup','uniforms','boards','digest'],
-  field:  ['dashboard','teamchat','timeoff','myday','assets','truckinspect','profiles','leaderboard','heroclub','upsells','reports','announcements','calendar','pwlog','uniforms'],
-  sales:  ['dashboard','teamchat','timeoff','profiles','leaderboard','heroclub','upsells','pricing','reports','announcements','calendar','uniforms']
+  admin:  ['dashboard','teamchat','timeoff','myday','assets','truckinspect','profiles','leaderboard','heroclub','upsells','pricing','calc','admin','reports','announcements','calendar','pwlog','touchup','uniforms','boards','digest','forms'],
+  manager:['dashboard','teamchat','timeoff','myday','assets','truckinspect','profiles','leaderboard','heroclub','upsells','pricing','calc','reports','announcements','calendar','pwlog','touchup','uniforms','boards','digest','forms'],
+  field:  ['dashboard','teamchat','timeoff','myday','assets','truckinspect','profiles','leaderboard','heroclub','upsells','reports','announcements','calendar','pwlog','uniforms','forms'],
+  sales:  ['dashboard','teamchat','timeoff','profiles','leaderboard','heroclub','upsells','pricing','reports','announcements','calendar','uniforms','forms']
 };
 
 const ALL_TILES = [
@@ -37,7 +37,8 @@ const ALL_TILES = [
   {id:'touchup',   label:'Touch-Up Quote'},
   {id:'uniforms',   label:'Uniforms'},
   {id:'boards',     label:'Boards'},
-  {id:'digest',     label:'Weekly summary'}
+  {id:'digest',     label:'Weekly summary'},
+  {id:'forms',      label:'Forms'}
 ];
 
 const ROLE_LABELS = { admin:'Admin', manager:'Manager', sales:'Sales', field:'Field Tech' };
