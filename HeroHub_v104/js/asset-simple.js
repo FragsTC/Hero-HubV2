@@ -1,15 +1,17 @@
-// Hero HQ Tools & Equipment, simplified: four tabs instead of nine.
-//   Check Out / In - one form; switches itself to Check in when the tool is out (and back), rules one tap away.
-//   My Tools       - what you have out, each with a Return button.
-//   Inventory      - managers: all tools + Add tool, Print labels, Maintenance and Full log as sub-pages.
-//   Supplies       - managers: supply levels, "Reorder now" first, quick +/- counts.
-// The old tab names still work (assetTab('check-in'), 'consumables', ...), so links and shortcuts keep going.
+// Hero HQ Tools & Equipment tabs:
+//   All equipment - every tool with Check out / Return on its row and a side panel (js/field-tools.js); managers get
+//                   Add tool, Maintenance and Print labels there.
+//   My tools      - what you have out, each with a Return button.
+//   Supplies      - managers: supply levels, "Reorder now" first, quick +/- counts.
+//   Activity log, Tool rules.
+// The old Check out / Check in forms and the manager Inventory table are still there as sub-pages (scans, QR stickers
+// and old links use them), and the old tab names still work (assetTab('check-in'), 'consumables', 'move', ...).
 (function(){
   'use strict';
-  var PANELS = { 'my-tools':'asset-my-tools', inventory:'asset-inventory', supplies:'asset-consumables', add:'asset-add', log:'asset-log', maintenance:'asset-maintenance', rules:'asset-rules' };
-  var ALL = ['asset-checkout','asset-checkin','asset-add','asset-my-tools','asset-inventory','asset-log','asset-rules','asset-maintenance','asset-consumables'];
-  var SUB = { add:['inventory','Inventory','Add tool'], log:['inventory','Inventory','Full log'], maintenance:['inventory','Inventory','Maintenance'], rules:['move','Check Out / In','Tool rules'] };
-  var MGR_ONLY = { inventory:1, supplies:1, add:1, log:1, maintenance:1 };
+  var PANELS = { all:'asset-all', 'my-tools':'asset-my-tools', inventory:'asset-inventory', supplies:'asset-consumables', add:'asset-add', log:'asset-log', maintenance:'asset-maintenance', rules:'asset-rules' };
+  var ALL = ['asset-all','asset-checkout','asset-checkin','asset-add','asset-my-tools','asset-inventory','asset-log','asset-rules','asset-maintenance','asset-consumables'];
+  var SUB = { add:['all','All equipment','Add tool'], maintenance:['all','All equipment','Maintenance'], inventory:['all','All equipment','Inventory table'], move:['all','All equipment','Check out / in'] };
+  var MGR_ONLY = { inventory:1, supplies:1, add:1, maintenance:1 };
   var moveMode = 'out';
   function $(id){ return document.getElementById(id); }
   function mgr(){ try{ return assetCanManageAssignments(); }catch(e){ return false; } }
@@ -20,9 +22,9 @@
     if(tab === 'check-out'){ moveMode = 'out'; tab = 'move'; }
     else if(tab === 'check-in'){ moveMode = 'in'; tab = 'move'; }
     else if(tab === 'consumables') tab = 'supplies';
-    if(!PANELS[tab] && tab !== 'move') tab = 'move';
+    if(!PANELS[tab] && tab !== 'move') tab = 'all';
     var isMgr = mgr();
-    if(MGR_ONLY[tab] && !isMgr) tab = 'move';
+    if(MGR_ONLY[tab] && !isMgr) tab = 'all';
     assetCurrentTab = tab === 'move' ? (moveMode === 'in' ? 'check-in' : 'check-out') : (tab === 'supplies' ? 'consumables' : tab);
     var show = tab === 'move' ? (moveMode === 'in' ? 'asset-checkin' : 'asset-checkout') : PANELS[tab];
     ALL.forEach(function(id){ var el = $(id); if(el) el.style.display = id === show ? 'block' : 'none'; });
@@ -33,7 +35,7 @@
       if(b.classList.contains('hq-mgr-tab')) b.hidden = !isMgr;
     });
     var sw = $('asset-move-switch');
-    if(sw){ sw.hidden = tab !== 'move'; sw.querySelectorAll('[data-mode]').forEach(function(b){ var on = b.getAttribute('data-mode') === moveMode; b.classList.toggle('is-on', on); b.setAttribute('aria-selected', String(on)); }); }
+    if(sw){ sw.hidden = tab !== 'move'; var rl = sw.querySelector('.hq-move-rules'); if(rl) rl.hidden = true; sw.querySelectorAll('[data-mode]').forEach(function(b){ var on = b.getAttribute('data-mode') === moveMode; b.classList.toggle('is-on', on); b.setAttribute('aria-selected', String(on)); }); }
     var sn = $('asset-subnav');
     if(sn){
       sn.hidden = !SUB[tab];
@@ -69,6 +71,7 @@
     }); }
   }
   window.assetQuickReturn = function(tag){
+    if(typeof window.fdToolsReturn === 'function'){ window.fdToolsReturn(tag); return; }
     var inn = $('a-tag-in'); if(inn) inn.value = tag;
     window.assetMoveMode('in');
     setTimeout(function(){ var c = $('a-cond-in'); if(c) c.focus(); var p = $('asset-checkin'); if(p && p.scrollIntoView) p.scrollIntoView({ behavior:'smooth', block:'start' }); }, 60);
@@ -117,7 +120,7 @@
 
   function init(){
     wireAutoSwitch();
-    var cur = typeof assetCurrentTab === 'string' ? assetCurrentTab : 'check-out';
+    var cur = typeof assetCurrentTab === 'string' && assetCurrentTab !== 'check-out' ? assetCurrentTab : 'all';
     window.assetTab(cur);
   }
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();

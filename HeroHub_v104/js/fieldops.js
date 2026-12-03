@@ -1,10 +1,11 @@
 // Hero HQ field operations: "Start my day / End my day" and scanning an asset's QR sticker.
 //
-// Start my day is one big-button stepper: pick the truck once, run the pre-trip checklist (the same checks and
-// must-pass rules as Truck Inspection, see TRUCK_CHECKS in app.js), enter the engine-hour reading once (saved as the
-// inspection's odometer / hours and as the PW Hours "Start" entry), optionally check out gear, then one submit.
-// End my day mirrors it: truck (today's by default), the end reading, check gear back in, notes, submit.
-// The person always comes from the login; managers and admins may file for someone else.
+// Start my day is one stepper: pick the truck once, run the pre-trip checklist (the same checks and must-pass rules
+// as Truck Inspection, see TRUCK_CHECKS in app.js; each check is Pass or Issue, an issue can carry a photo and a
+// note), enter the engine-hour reading once (saved as the inspection's odometer / hours and as the PW Hours "Start"
+// entry), optionally check out gear, then one submit. End my day mirrors it: truck (today's by default), the end
+// reading, check gear back in, notes, submit. The person always comes from the login; managers and admins may file
+// for someone else. Truck details, status and "your usual truck" come from js/field-data.js (HQField).
 //
 // QR stickers encode `#asset=TAG` (assetShowQr in app.js). Opening one, signed in or not, lands on that asset with
 // big Check out / Check in / Report damage buttons.
@@ -14,12 +15,14 @@
   var esc = function(v){ return typeof assetHtml === 'function' ? assetHtml(v) : String(v == null ? '' : v); };
   var ic = function(n, s){ return window.hhIcon ? window.hhIcon(n, s || 20) : ''; };
   var norm = function(v){ return String(v || '').trim().toLowerCase(); };
+  var F = function(){ return window.HQField; };
   function me(){ return window.authUser || {}; }
   function isMgr(){ return typeof assetCanManageAssignments === 'function' && assetCanManageAssignments(); }
   function canSee(id){ var u = me(); if(!u.uid && !u.username) return false; if(u.role === 'admin') return true; return (u.tiles || []).indexOf(id) >= 0; }
   function today(){ return assetToday(); }
   function num(v){ var n = parseFloat(String(v == null ? '' : v).replace(',', '.')); return isFinite(n) ? n : NaN; }
   function fmtH(n){ return (Math.round(n * 10) / 10).toFixed(1); }
+  function fmtHc(n){ return F() ? F().fmtH(n) : fmtH(n); }
   function mine(rec, person){
     person = person || FO.person || { employee: me().username, staff_id: me().uid };
     if(rec.staff_id && person.staff_id) return rec.staff_id === person.staff_id;
@@ -27,17 +30,23 @@
   }
 
   // ---------- state ----------
-  var FO = { mode: 'start', step: 1, truck: '', otherTruck: '', checks: [], hours: '', notes: '', gear: {}, cond: {}, person: null, pw: [], insp: [], loaded: false, done: null };
+  // ck: { label: 'pass' | 'issue' } for the truck checks, lk the same for lead checks; notesBy / photos per label.
+  var FO = { mode: 'start', step: 1, truck: '', otherTruck: '', ck: {}, lk: {}, notesBy: {}, photos: {}, hours: '', notes: '', gear: {}, cond: {}, gearCat: '', gearQuery: '', person: null, pw: [], insp: [], loaded: false, done: null };
   var STEPS = {
     start: ['Truck', 'Checklist', 'Engine hours', 'Gear', 'Submit'],
     end: ['Truck', 'Engine hours', 'Return gear', 'Submit']
   };
+  // What each built-in check covers (the list itself is admin-editable, js/truck-checklist.js).
+  var HINTS = { 'Tires inspected': 'Tread, sidewalls, pressure', 'Lights working': 'Head, brake, turn, hazards', 'Oil checked': 'Dipstick between the marks',
+    'Fuel checked': 'Half a tank or more', 'Water tank / hoses ready': 'Tank full, no leaks', 'Surface cleaner / reels ready': 'Reels wind freely' };
+  window.hqCheckHint = function(l){ return HINTS[l] || ''; };
 
   async function loadData(){
     var res = await Promise.all([
       HubDB.getMap('hub_pw_logs').catch(function(){ return {}; }),
       HubDB.getMap('hub_truck_inspections').catch(function(){ return {}; }),
-      HubDB.getMap('hub_asset_events').catch(function(){ return null; })
+      HubDB.getMap('hub_asset_events').catch(function(){ return null; }),
+      F() ? F().loadFleet().catch(function(){ return null; }) : null
     ]);
     FO.pw = Object.values(res[0]).filter(Boolean).sort(function(a, b){ return (a.ts || 0) - (b.ts || 0); });
     FO.insp = Object.values(res[1]).filter(Boolean);
@@ -67,11 +76,13 @@
     for(var i = FO.pw.length - 1; i >= 0; i--){
       var p = FO.pw[i]; if(p.truck !== truck) continue;
       var v = p.type === 'End' ? p.end : p.start;
-      if(v != null && isFinite(num(v))) return { value: num(v), date: p.date, type: p.type };
+      if(v != null && isFinite(num(v))) return { value: num(v), date: p.date, type: p.type, ts: p.ts, who: p.employee };
     }
-    return null;
+    var r = F() ? F().readings(FO.pw, FO.insp, truck)[0] : null;
+    return r ? { value: r.value, date: r.date, type: r.kind, ts: r.ts, who: r.who } : null;
   }
   function trucks(){
+    if(F()) return F().trucks(FO.insp).map(function(t){ return t.name; });
     var seen = {}, out = [];
     function add(t){ t = String(t || '').trim(); var k = t.toUpperCase(); if(!t || seen[k]) return; seen[k] = 1; out.push(t); }
     (window.TRUCK_DEFAULTS || ['Truck 1', 'Truck 2', 'Truck 3', 'Truck 4', 'Truck 5']).forEach(add);
@@ -79,10 +90,11 @@
     return out;
   }
   function truckState(truck){
-    var oos = truckOutOfService(FO.insp).filter(function(x){ return truckTag(x.truck) === truckTag(truck); })[0];
+    var st = F() ? F().state(truck, FO.pw, FO.insp) : { oos: truckOutOfService(FO.insp).filter(function(x){ return truckTag(x.truck) === truckTag(truck); })[0] || null, inUse: null };
     var t = today(), s = startToday(truck), inUse = null;
     if(s && !FO.pw.some(function(p){ return p.type === 'End' && p.date === t && p.truck === truck && (p.ts || 0) > (s.ts || 0); })) inUse = s;
-    return { oos: oos || null, inUse: inUse };
+    st.inUse = inUse; st.oos = st.oos || null;
+    return st;
   }
   function truckTags(){ var m = {}; trucks().forEach(function(t){ m[truckTag(t)] = 1; }); return m; }
   function inventory(){ return typeof assetBuildInventory === 'function' ? assetBuildInventory() : {}; }
@@ -91,14 +103,6 @@
     var k = String(truck || '').trim().toLowerCase(); if(!k) return [];
     return Object.values(inventory()).filter(function(i){ return i.status === 'On Truck' && String(i.truck || '').trim().toLowerCase() === k; })
       .sort(function(a, b){ return String(a.asset || a.tag).localeCompare(String(b.asset || b.tag)); });
-  }
-  function truckToolsHtml(truck){
-    var list = onTruck(truck); if(!list.length) return '';
-    return '<div class="fo-ontruck"><div class="fo-ontruck-head">' + ic('truck', 18) + '<strong>Already on ' + esc(truck) + '</strong><span>' + list.length + ' tool' + (list.length === 1 ? '' : 's') + '</span></div>'
-      + '<p class="sa-help">These ride on the truck, so there\u2019s nothing to check out. Make sure they\u2019re all there.</p>'
-      + '<ul class="fo-ontruck-list">' + list.map(function(i){ var cat = saCatIcon(i.category);
-          return '<li><span class="sa-avatar ' + cat[1] + '">' + ic(cat[0], 18) + '</span><span><strong>' + esc(i.asset || i.tag) + '</strong><small>' + esc(i.tag) + (i.category ? ' \u00b7 ' + esc(i.category) : '') + '</small></span></li>'; }).join('')
-      + '</ul></div>';
   }
   function availableGear(){
     var skip = truckTags();
@@ -112,12 +116,14 @@
       .sort(function(a, b){ return String(a.asset || a.tag).localeCompare(String(b.asset || b.tag)); });
   }
   function chosenTruck(){ return FO.truck === '__other' ? String(FO.otherTruck || '').trim() : FO.truck; }
+  // Where a tool is kept (the newest asset event with a location; js/field-tools.js sets it).
+  function location(item){ return window.hqAssetLocation ? window.hqAssetLocation(item) : ''; }
 
   // ---------- open / reset ----------
   function reset(mode){
     var u = me();
-    FO.mode = mode === 'end' ? 'end' : 'start'; FO.step = 1; FO.truck = ''; FO.otherTruck = ''; FO.checks = []; FO.lead = []; FO.hours = ''; FO.notes = '';
-    FO.gear = {}; FO.cond = {}; FO.done = null;
+    FO.mode = mode === 'end' ? 'end' : 'start'; FO.step = 1; FO.truck = ''; FO.otherTruck = ''; FO.ck = {}; FO.lk = {}; FO.notesBy = {}; FO.photos = {}; FO.hours = ''; FO.notes = '';
+    FO.gear = {}; FO.cond = {}; FO.gearCat = ''; FO.gearQuery = ''; FO.done = null;
     if(!FO.person || !isMgr()) FO.person = { employee: u.username || '', staff_id: u.uid || undefined };
   }
   var pendingMode = null;
@@ -129,73 +135,42 @@
     if(already) init(pendingMode);
   };
   var initToken = 0;
+  function rootEl(){ var r = document.getElementById('fo-myday-root'); if(r && F()) F().watch(r); return r; }
   async function init(mode){
-    var root = document.getElementById('fo-myday-root'); if(!root) return;
+    var root = rootEl(); if(!root) return;
     var token = ++initToken;
     pendingMode = null;
     if(!mode && FO.done) return; // keep a result screen in place
     reset(mode || 'start');
-    root.innerHTML = '<div class="form-section sa-card"><div class="m-empty">Loading your day…</div></div>';
+    root.innerHTML = '<div class="fx-card"><div class="fx-empty">Loading your day…</div></div>';
     try{ await loadData(); }catch(e){ root.innerHTML = '<div class="m-error-text">Couldn’t load today’s records. Check your connection and try again.</div>'; return; }
     if(token !== initToken) return;
-    if(isMgr()) fieldStaffList().then(function(){ if(FO.step === 1) render(); });
+    if(isMgr()) fieldStaffList().then(function(){ if(FO.step === 1 && !FO.done) render(); });
     if(!mode){ FO.mode = openShift() ? 'end' : 'start'; }
     if(FO.mode === 'end'){ var o = openShift(); if(o) FO.truck = o.truck; }
+    pickUsual();
     render();
   }
+  // Start my day picks the truck this person drives most (their recent PW Hours starts), else their assigned or
+  // last-used truck, unless it's in the shop.
+  function pickUsual(){
+    if(FO.truck || FO.mode !== 'start') return;
+    var u = usual(); if(!u) return;
+    var hit = trucks().filter(function(t){ return norm(t) === norm(u); })[0];
+    if(hit && !truckState(hit).shop) FO.truck = hit;
+  }
+  function usual(){
+    var u = F() ? F().usualTruck(FO.pw, FO.person) : '';
+    if(!u && window.hhMyTruck) u = window.hhMyTruck(FO.person && FO.person.staff_id, FO.person && FO.person.employee).truck || '';
+    return u;
+  }
 
-  // ---------- rendering ----------
-  function stepper(){
-    var names = STEPS[FO.mode];
-    return '<ol class="sa-steps fo-steps" aria-label="' + (FO.mode === 'start' ? 'Start my day' : 'End my day') + ' steps">' + names.map(function(n, i){
-      var k = i + 1, cls = k === FO.step ? ' is-current' : k < FO.step ? ' is-done' : '';
-      return (i ? '<li class="sa-step-line" aria-hidden="true"></li>' : '') + '<li class="sa-step' + cls + '"' + (k === FO.step ? ' aria-current="step"' : '') + '><span class="sa-step-av">' + (k < FO.step ? '&#10003;' : k) + '</span><span class="sa-step-title">' + n + '</span></li>';
-    }).join('') + '</ol>';
-  }
-  function modeSwitch(){
-    return '<div class="fo-mode" role="tablist" aria-label="Start or end">' +
-      '<button type="button" role="tab" class="fo-mode-btn' + (FO.mode === 'start' ? ' is-on' : '') + '" aria-selected="' + (FO.mode === 'start') + '" onclick="foSetMode(\'start\')">' + ic('sunrise', 20) + '<span>Start my day</span></button>' +
-      '<button type="button" role="tab" class="fo-mode-btn' + (FO.mode === 'end' ? ' is-on' : '') + '" aria-selected="' + (FO.mode === 'end') + '" onclick="foSetMode(\'end\')">' + ic('sunset', 20) + '<span>End my day</span></button></div>';
-  }
-  function render(){
-    var root = document.getElementById('fo-myday-root'); if(!root) return;
-    if(FO.done){ root.innerHTML = FO.done; return; }
-    var last = STEPS[FO.mode].length, body = FO.mode === 'start' ? startPane() : endPane();
-    var submitLabel = FO.mode === 'start' ? (outcome().grounded ? 'Submit inspection' : 'Start my day') : 'End my day';
-    root.innerHTML = modeSwitch() + '<div class="form-section sa-card sa-stepper fo-stepper" data-mode="' + FO.mode + '">' + stepper() +
-      '<div class="sa-step-pane fo-pane">' + body + '</div>' +
-      '<div class="sa-step-actions fo-actions"><button type="button" class="btn-secondary fo-act" onclick="foStep(-1)"' + (FO.step === 1 ? ' disabled' : '') + '>Back</button>' +
-      (FO.step < last ? '<button type="button" class="btn-primary fo-act" id="fo-next" onclick="foStep(1)">Next</button>'
-        : '<button type="button" class="btn-primary fo-act fo-submit' + (FO.mode === 'start' && outcome().grounded ? ' is-danger' : '') + '" id="fo-submit" onclick="' + (FO.mode === 'start' ? 'foStartSubmit()' : 'foEndSubmit()') + '">' + submitLabel + '</button>') +
-      '</div></div>';
-  }
-  function personPicker(){
-    if(!isMgr()) return '<p class="fo-who">' + ic('user', 18) + '<span>Filing as <strong>' + esc(FO.person.employee || '—') + '</strong></span></p>';
-    var rows = fieldStaffCache || [], u = me();
-    var opts = [{ v: u.uid || '', n: (u.username || 'Me') + ' (me)' }].concat(rows.filter(function(s){ return s.user_id !== u.uid; }).map(function(s){ return { v: s.user_id, n: s.display_name }; }));
-    return '<div class="field-row fo-who-pick"><label class="field-label" for="fo-person">Who is this for?</label><select class="field-input" id="fo-person" onchange="foSetPerson(this.value)">' +
-      opts.map(function(o){ return '<option value="' + esc(o.v) + '"' + (o.v === (FO.person.staff_id || '') ? ' selected' : '') + '>' + esc(o.n) + '</option>'; }).join('') + '</select></div>';
-  }
-  function truckGrid(){
-    var list = trucks();
-    // Trucks go home with their drivers: start with the truck this person used last.
-    if(!FO.truck && FO.mode === 'start' && window.hhMyTruck){ var mt = window.hhMyTruck(FO.person && FO.person.staff_id, FO.person && FO.person.employee).truck; if(mt){ var hit = list.filter(function(t){ return t.toLowerCase() === mt.toLowerCase(); })[0]; if(hit) FO.truck = hit; else { FO.truck = '__other'; FO.otherTruck = mt; } } }
-    var cur = FO.truck;
-    var html = '<div class="fo-truck-grid" role="radiogroup" aria-label="Truck">' + list.map(function(t){
-      var st = truckState(t), on = cur === t, tags = '';
-      if(st.oos) tags += '<span class="sa-chip is-error">Out of service</span>';
-      if(st.inUse && !mine(st.inUse)) tags += '<span class="sa-chip is-warning">Out with ' + esc(st.inUse.employee || 'someone') + '</span>';
-      else if(st.inUse) tags += '<span class="sa-chip is-success">Your truck today</span>';
-      return '<button type="button" role="radio" aria-checked="' + on + '" class="fo-truck' + (on ? ' is-on' : '') + (st.oos ? ' is-oos' : '') + '" data-truck="' + esc(t) + '" onclick="foPickTruck(this.getAttribute(\'data-truck\'))">' +
-        '<span class="fo-truck-ic">' + ic('truck', 26) + '</span><strong>' + esc(t) + '</strong>' + (tags ? '<span class="fo-truck-tags">' + tags + '</span>' : '') + '</button>';
-    }).join('') +
-      '<button type="button" role="radio" aria-checked="' + (cur === '__other') + '" class="fo-truck is-other' + (cur === '__other' ? ' is-on' : '') + '" onclick="foPickTruck(\'__other\')"><span class="fo-truck-ic">' + ic('plus', 26) + '</span><strong>Other</strong></button></div>';
-    if(cur === '__other') html += '<div class="field-row"><label class="field-label" for="fo-other-truck">Truck or vehicle name</label><input class="field-input fo-big-input" id="fo-other-truck" value="' + esc(FO.otherTruck) + '" placeholder="Maverick, Van…" oninput="foSetOther(this.value)"></div>';
-    var st = cur && cur !== '__other' ? truckState(cur) : null;
-    if(st && st.oos) html += '<div class="fo-outcome is-bad">' + ic('alert-triangle', 22) + '<div><strong>' + esc(cur) + ' is out of service</strong><span>' + esc((st.oos.groundingFailed || st.oos.failedItems || []).join(', ')) + ' failed on ' + esc(saShortDate(st.oos.date)) + '. A manager has to mark it resolved; you can still re-inspect it.</span></div></div>';
-    return html;
-  }
-  function outcome(){ return truckInspectionOutcome(FO.checks, FO.notes); }
+  // ---------- checklist state ----------
+  function checks(){ return TRUCK_CHECKS.filter(function(c){ return FO.ck[c.label] === 'pass'; }).map(function(c){ return c.label; }); }
+  function issues(){ return TRUCK_CHECKS.filter(function(c){ return FO.ck[c.label] === 'issue'; }).map(function(c){ return c.label; }); }
+  function outcome(){ return truckInspectionOutcome(checks(), FO.notes); }
+  function answered(){ return TRUCK_CHECKS.filter(function(c){ return FO.ck[c.label]; }).length; }
+
   // Lead tech morning checks (handbook sections 3 and 12): the truck's equipment and the day's chemicals, plus the
   // Monday truck cleaning. For leads (a Team Directory role with "lead") and managers. Recorded with the inspection.
   var LEAD_CHECKS = ['Pressure washer checked', 'Pump checked', 'Hoses checked', 'Ladders checked', 'Water-fed pole gear checked', 'Chemicals mixed for the day'];
@@ -209,114 +184,297 @@
     return !!(p && /lead/i.test(p.role || ''));
   }
   window.hqIsLeadTech = isLead;
-  function leadSection(){
-    if(!isLead()) return '';
-    return '<div class="fo-lead"><div class="sa-pane-head"><h5 class="sa-card-title">Lead checks</h5></div><p class="sa-help">Your morning checks as lead' + (new Date().getDay() === 1 ? ', plus the Monday truck cleaning' : '') + '. Anything you leave off is noted on the inspection.</p>'
-      + '<div class="sa-switch-list fo-check-list">' + leadChecks().map(function(c){
-        return '<label class="sa-switch-row fo-check-row"><span>' + esc(c) + '</span><input type="checkbox" role="switch" class="fo-lead-check" value="' + esc(c) + '"' + ((FO.lead || []).indexOf(c) >= 0 ? ' checked' : '') + ' onchange="foSyncLead()"></label>';
-      }).join('') + '</div></div>';
+  function leadDone(){ return leadChecks().filter(function(c){ return FO.lk[c] === 'pass'; }); }
+
+  // ---------- rendering ----------
+  function stepsBar(){
+    var names = STEPS[FO.mode];
+    return '<div class="md-steps"><div class="md-steps-h"><strong>' + esc(names[FO.step - 1]) + '</strong><span>Step ' + FO.step + ' of ' + names.length + '</span></div>' +
+      '<ol class="md-seg" style="--n:' + names.length + '" aria-label="' + (FO.mode === 'start' ? 'Start my day' : 'End my day') + ' steps">' + names.map(function(s, i){
+        var k = i + 1, c = k < FO.step ? 'done' : k === FO.step ? 'cur' : '';
+        return '<li class="' + c + '"' + (k === FO.step ? ' aria-current="step"' : '') + '><i></i><span>' + (k < FO.step ? ic('tick', 13) : '') + esc(s) + '</span></li>';
+      }).join('') + '</ol></div>';
   }
-  window.foSyncLead = function(){ FO.lead = Array.from(document.querySelectorAll('.fo-lead-check')).filter(function(c){ return c.checked; }).map(function(c){ return c.value; }); };
+  function modeSwitch(){
+    return '<div class="fx-seg fo-mode-seg" role="tablist" aria-label="Start or end">' +
+      '<button type="button" role="tab" class="' + (FO.mode === 'start' ? 'on' : '') + '" aria-selected="' + (FO.mode === 'start') + '" onclick="foSetMode(\'start\')">' + ic('sunrise', 18) + '<span>Start my day</span></button>' +
+      '<button type="button" role="tab" class="' + (FO.mode === 'end' ? 'on' : '') + '" aria-selected="' + (FO.mode === 'end') + '" onclick="foSetMode(\'end\')">' + ic('sunset', 18) + '<span>End my day</span></button></div>';
+  }
+  function nowLine(){ var d = new Date(); return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) + ' · ' + (F() ? F().clock(Date.now()) : ''); }
+  function render(){
+    var root = rootEl(); if(!root) return;
+    if(FO.done){ root.innerHTML = FO.done; return; }
+    var names = STEPS[FO.mode], last = names.length, body = FO.mode === 'start' ? startPane() : endPane();
+    var grounded = FO.mode === 'start' && outcome().grounded;
+    var next = FO.step < last ? '<button type="button" class="fx-btn primary lg" id="fo-next" onclick="foStep(1)">Next: ' + esc(names[FO.step]) + ic('chevron-right', 18) + '</button>'
+      : '<button type="button" class="fx-btn primary lg fo-submit' + (grounded ? ' danger' : '') + '" id="fo-submit" onclick="' + (FO.mode === 'start' ? 'foStartSubmit()' : 'foEndSubmit()') + '">' + (FO.mode === 'start' ? (grounded ? 'Submit inspection' : 'Start my day') : 'End my day') + ic('check', 18) + '</button>';
+    root.innerHTML = '<div class="md-grid"><section class="md-wiz fx-card" data-mode="' + FO.mode + '">' +
+      '<div class="md-head">' + modeSwitch() + '<span class="md-date">' + esc(nowLine()) + '</span></div>' + stepsBar() +
+      '<div class="md-pane fo-pane">' + body + '</div>' +
+      '<footer class="md-foot"><button type="button" class="fx-btn ghost" onclick="foStep(-1)"' + (FO.step === 1 ? ' disabled' : '') + ' aria-label="Back">' + ic('chevron-left', 18) + '<span class="lbl">Back</span></button>' +
+      '<span class="md-foot-sum" id="fo-foot-sum">' + footSum() + '</span>' + next + '</footer></section>' + receipt() + '</div>';
+  }
+  function plateOf(t){ var d = F() ? F().detail(t) : {}; return d.plate || ''; }
+  function footSum(){
+    var t = chosenTruck(), n = TRUCK_CHECKS.length, lr = t ? lastReading(t) : null, sel = selectedGear().length;
+    if(FO.mode === 'end'){
+      if(FO.step === 1) return t ? '<b>' + esc(t) + '</b>' + (startToday(t) ? ' · started at ' + fmtHc(num(startToday(t).start)) + ' h' : '') : 'Pick the truck you used';
+      if(FO.step === 2) return isFinite(num(FO.hours)) ? 'Reading <b>' + fmtHc(num(FO.hours)) + ' h</b>' : 'Read the hour meter';
+      if(FO.step === 3){ var b = myGear().filter(function(i){ return FO.gear[i.tag] !== false; }).length; return '<b>' + b + ' item' + (b === 1 ? '' : 's') + '</b> to check in'; }
+      return esc(t) + ' · ' + fmtHc(num(FO.hours)) + ' h';
+    }
+    if(FO.step === 1) return t ? '<b>' + esc(t) + '</b>' + (lr ? ' · ' + fmtHc(lr.value) + ' h last reading' : '') : 'Pick a truck';
+    if(FO.step === 2){ var iss = issues().length; return '<b>' + answered() + ' of ' + n + '</b> checked' + (iss ? ' · ' + iss + ' issue' + (iss === 1 ? '' : 's') : ''); }
+    if(FO.step === 3) return isFinite(num(FO.hours)) ? 'Reading <b>' + fmtHc(num(FO.hours)) + ' h</b>' : (lr ? 'Last reading ' + fmtHc(lr.value) + ' h' : 'Read the hour meter');
+    if(FO.step === 4) return '<b>' + sel + ' item' + (sel === 1 ? '' : 's') + '</b> to check out';
+    return esc(t) + ' · ' + fmtHc(num(FO.hours)) + ' h · ' + sel + ' item' + (sel === 1 ? '' : 's');
+  }
+  function receipt(){
+    var t = chosenTruck(), lr = t ? lastReading(t) : null, n = TRUCK_CHECKS.length, o = outcome(), iss = issues().length;
+    var hours = isFinite(num(FO.hours)) && FO.hours !== '' ? fmtHc(num(FO.hours)) + ' h' : null, items;
+    if(FO.mode === 'start'){
+      var lead = isLead() ? leadChecks().length : 0, sel = selectedGear().length, ot = t ? onTruck(t).length : 0;
+      items = [
+        ['Truck', t ? esc(t) + (plateOf(t) ? ' · ' + esc(plateOf(t)) : '') : 'Pick a truck', ''],
+        ['Pre-trip checklist', FO.step > 2 || answered() ? answered() + ' of ' + n + (iss ? ' · ' + iss + ' issue' + (iss === 1 ? '' : 's') : ' passed') : n + ' checks' + (lead ? ' + ' + lead + ' lead checks' : ''), o.grounded && answered() ? 'bad' : iss ? 'warn' : ''],
+        ['Engine hours', hours || (lr ? 'Last: ' + fmtHc(lr.value) + ' h' : 'Read the hour meter'), ''],
+        ['Gear', sel ? sel + ' item' + (sel === 1 ? '' : 's') + ' to check out' : (ot ? ot + ' on the truck, extras optional' : 'Extras optional'), '']
+      ];
+    }else{
+      var s = t ? startToday(t) : null, back = myGear().filter(function(i){ return FO.gear[i.tag] !== false; }).length;
+      items = [
+        ['Truck', t ? esc(t) + (plateOf(t) ? ' · ' + esc(plateOf(t)) : '') : 'Pick a truck', ''],
+        ['Engine hours', hours ? hours + (s ? ' · used ' + fmtHc(num(FO.hours) - num(s.start)) + ' h' : '') : (s ? 'Started at ' + fmtHc(num(s.start)) + ' h' : 'Read the hour meter'), ''],
+        ['Return gear', myGear().length ? back + ' of ' + myGear().length + ' to check in' : 'Nothing checked out', '']
+      ];
+    }
+    return '<aside class="md-rc fx-card" aria-label="Summary"><h3>' + (FO.mode === 'start' ? 'Today’s start' : 'Today’s end') + '</h3><p>' + esc(new Date().toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })) + ' · ' + esc(FO.person.employee || '') + '</p><ol>' + items.map(function(x, i){
+      var k = i + 1, c = k < FO.step ? 'done' : k === FO.step ? 'cur' : 'todo';
+      if(x[2] && k < FO.step) c = x[2];
+      return '<li class="' + c + '"><span class="st">' + (c === 'done' ? ic('tick', 13) : c === 'warn' || c === 'bad' ? '!' : k) + '</span><div><strong>' + x[0] + '</strong><span>' + x[1] + '</span></div></li>';
+    }).join('') + '</ol><div class="md-rc-note">' + ic('info', 18) + '<span>' + (FO.mode === 'start' ? 'Submitting saves the inspection, logs your PW Hours start and checks out your gear in one go.' : 'Submitting logs your PW Hours end and checks your gear back in.') + '</span></div></aside>';
+  }
+  function personBox(){
+    var u = me(), p = FO.person, you = !p.staff_id || p.staff_id === u.uid;
+    var change = '';
+    if(isMgr()){
+      var rows = fieldStaffCache || [];
+      var opts = [{ v: u.uid || '', n: (u.username || 'Me') + ' (me)' }].concat(rows.filter(function(s){ return s.user_id !== u.uid; }).map(function(s){ return { v: s.user_id, n: s.display_name }; }));
+      change = '<label class="md-who-change">Change ' + ic('chevron-down', 14) + '<select id="fo-person" aria-label="Who is this for?" onchange="foSetPerson(this.value)">' +
+        opts.map(function(o){ return '<option value="' + esc(o.v) + '"' + (o.v === (p.staff_id || '') ? ' selected' : '') + '>' + esc(o.n) + '</option>'; }).join('') + '</select></label>';
+    }
+    return '<div class="md-who"><span class="fx-av">' + esc(F() ? F().initials(p.employee) : '') + '</span><div><small>Who is this for?</small><strong>' + esc(p.employee || '—') + (you ? ' <span class="fx-muted">(you)</span>' : '') + '</strong></div>' + change + '</div>';
+  }
+  function truckRow(t, usualName){
+    var st = truckState(t), d = st.detail || { kind: 'pickup' }, on = FO.truck === t, off = !!st.shop, f = F();
+    var lr = f.lastResult(st.last), lastBy = st.last ? (mine(st.last) ? 'You' : f.first(st.last.employee)) : '';
+    var today;
+    if(st.oos) today = '<b><span class="fx-dot bad"></span>In the shop</b><em>Since ' + esc(f.when(st.oos.date)) + '</em>';
+    else if(st.inactive) today = '<b><span class="fx-dot bad"></span>In the shop</b><em>Marked by a manager</em>';
+    else if(st.inUse && mine(st.inUse)) today = '<b><span class="fx-dot ok"></span>On the road</b><em>With you since ' + esc(f.clock(st.inUse.ts)) + '</em>';
+    else if(st.inUse) today = '<b><span class="fx-dot warn"></span>On the road</b><em>With ' + esc(st.inUse.employee || 'someone') + '</em>';
+    else today = '<b><span class="fx-dot idle"></span>In the yard</b><em>Available</em>';
+    var tag = '';
+    if(st.oos) tag = '<span class="fx-pill bad"><span class="d"></span>Out of service' + ((st.oos.groundingFailed || [])[0] ? ' · ' + esc(String(st.oos.groundingFailed[0]).toLowerCase().replace(/ inspected$| working$/, '')) + ' failed' : '') + '</span>';
+    else if(st.inactive) tag = '<span class="fx-pill bad"><span class="d"></span>In the shop</span>';
+    else if(st.inUse && !mine(st.inUse)) tag = '<span class="fx-pill warn"><span class="d"></span>Out with ' + esc(st.inUse.employee || 'someone') + '</span>';
+    else if(usualName && norm(usualName) === norm(t)) tag = '<span class="fx-pill pri">' + ic('history', 13) + 'Your usual truck</span>';
+    var sub = f.subtitle(d);
+    return '<button type="button" class="tk-row' + (on ? ' on' : '') + (off ? ' off' : '') + '" role="radio" aria-checked="' + on + '"' + (off ? ' aria-disabled="true"' : '') + ' data-truck="' + esc(t) + '" onclick="foPickTruck(this.getAttribute(\'data-truck\'))">' +
+      '<span class="tk-art">' + f.truckArt(t, d.kind, 84) + '</span>' +
+      '<span class="tk-id"><strong>' + esc(t) + '</strong>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + tag + '</span>' +
+      '<span class="tk-sts"><span class="tk-st"><small>Engine hours</small><b>' + (st.hours ? esc(fmtHc(st.hours.value)) + ' h' : '—') + '</b><em>' + (st.hours ? esc(f.when(st.hours.date, st.hours.ts, true)) : 'No reading yet') + '</em></span>' +
+      '<span class="tk-st"><small>Last inspection</small><b><span class="fx-dot ' + lr.dot + '"></span>' + (st.last ? esc(f.when(st.last.date, st.last.date === assetToday() ? st.last.ts : 0)) : 'None') + '</b><em>' + esc(lr.text) + (lastBy ? ' · ' + esc(lastBy) : '') + '</em></span>' +
+      '<span class="tk-st"><small>Today</small>' + today + '</span></span>' +
+      '<span class="tk-radio">' + (on ? ic('tick', 14) : '') + '</span></button>';
+  }
+  function truckList(){
+    var list = trucks(), u = FO.mode === 'start' ? usual() : '';
+    var other = FO.truck === '__other';
+    return '<div class="tk-list" role="radiogroup" aria-label="Truck">' + list.map(function(t){ return truckRow(t, u); }).join('') +
+      '<button type="button" class="tk-other' + (other ? ' on' : '') + '" role="radio" aria-checked="' + other + '" onclick="foPickTruck(\'__other\')"><span class="tk-plus">' + ic('plus', 22) + '</span><span><strong>Other vehicle</strong><small>Maverick, a rental, a personal truck…</small></span></button></div>' +
+      (other ? '<div class="fx-field tk-other-name"><label for="fo-other-truck">Vehicle name</label><input class="fx-input" id="fo-other-truck" maxlength="40" value="' + esc(FO.otherTruck) + '" placeholder="e.g. Maverick" oninput="foSetOther(this.value)"></div>' : '');
+  }
+  // One Pass / Issue row; kind 'ck' (truck check) or 'lk' (lead check). An issue opens a photo + note.
+  function ckRow(kind, label, i, must){
+    var s = (kind === 'ck' ? FO.ck : FO.lk)[label] || '', id = kind + i, photos = FO.photos[kind + ':' + label] || [];
+    var hint = kind === 'ck' ? HINTS[label] || '' : '';
+    var ph = photos.length ? '<label class="ck-photo has" title="Add another photo"><img src="' + esc(photoUrl(photos[0])) + '" alt="Photo of ' + esc(label) + '"><em>' + ic('camera', 10) + ' ' + photos.length + '</em>'
+      : '<label class="ck-photo"><span>' + ic('camera', 20) + 'Photo</span>';
+    ph += '<input type="file" accept="image/*" capture="environment" aria-label="Add a photo of ' + esc(label) + '" onchange="foPhoto(\'' + kind + '\',' + i + ',this)"></label>';
+    return '<div class="ck-item' + (must ? ' is-must' : '') + '"><div class="ck-row"><div class="ck-lbl"><strong>' + esc(label) + '</strong>' + (hint ? '<small>' + esc(hint) + '</small>' : '') + '</div>' +
+      '<div class="ck-tog" role="radiogroup" aria-label="' + esc(label) + '"><button type="button" role="radio" aria-checked="' + (s === 'pass') + '" class="pass' + (s === 'pass' ? ' on' : '') + '" onclick="foCheck(\'' + kind + '\',' + i + ',\'pass\')">' + ic('tick', 16) + '<span class="t">Pass</span></button>' +
+      '<button type="button" role="radio" aria-checked="' + (s === 'issue') + '" class="issue' + (s === 'issue' ? ' on' : '') + '" onclick="foCheck(\'' + kind + '\',' + i + ',\'issue\')">' + ic('alert-triangle', 16) + '<span class="t">' + (must ? 'Fail' : 'Issue') + '</span></button></div></div>' +
+      (s === 'issue' ? '<div class="ck-issue">' + ph + '<textarea class="fx-input" id="fo-note-' + id + '" rows="2" aria-label="What’s wrong with ' + esc(label) + '?" placeholder="What’s wrong?" oninput="foIssueNote(\'' + kind + '\',' + i + ',this.value)">' + esc(FO.notesBy[kind + ':' + label] || '') + '</textarea></div>' : '') + '</div>';
+  }
+  var urls = new WeakMap();
+  function photoUrl(file){ if(!file) return ''; var u = urls.get(file); if(!u){ try{ u = URL.createObjectURL(file); urls.set(file, u); }catch(e){ u = ''; } } return u; }
+  function checklistBanner(){
+    var o = outcome(), iss = issues().length, left = TRUCK_CHECKS.length - answered(), t = esc(chosenTruck());
+    if(o.grounded) return '<div class="fx-banner bad" id="fo-check-outcome">' + ic('alert-triangle', 20) + '<div><strong>' + t + ' will go out of service</strong><span>' + (o.groundingFailed.length ? 'Must pass: ' + esc(o.groundingFailed.join(', ')) + (left ? ' (' + left + ' not checked yet)' : '') + '. ' : '') + 'Submitting flags it for a manager; you’ll need another truck.</span></div></div>';
+    if(iss || left) return '<div class="fx-banner warn" id="fo-check-outcome">' + ic('info', 20) + '<div><strong>' + t + ' stays in service</strong><span>' + (iss ? 'The issue' + (iss === 1 ? '' : 's') + ' and any photos go to a manager with your inspection.' : '') + (left ? ' ' + left + ' not checked yet; anything left unchecked is flagged for review.' : '') + '</span></div></div>';
+    return '<div class="fx-banner ok" id="fo-check-outcome">' + ic('check', 20) + '<div><strong>' + t + ' is good to go</strong><span>Everything passed.</span></div></div>';
+  }
+  function checklistPane(){
+    var t = chosenTruck(), n = TRUCK_CHECKS.length, pass = checks().length, iss = issues().length;
+    var must = [], rig = [];
+    TRUCK_CHECKS.forEach(function(c, i){ (c.grounding ? must : rig).push(ckRow('ck', c.label, i, c.grounding)); });
+    var grounded = outcome().grounded && TRUCK_CHECKS.some(function(c){ return c.grounding && FO.ck[c.label] === 'issue'; });
+    return '<div class="ck-top"><h2 class="fx-h2">Pre-trip checklist · ' + esc(t) + '</h2><button type="button" class="fx-btn sm" onclick="foRestPassed()">' + ic('check', 16) + 'Mark the rest passed</button></div>' +
+      '<div class="ck-prog"><span class="bar"><i style="width:' + (pass / n * 100) + '%"></i><i class="' + (grounded ? 'b' : 'w') + '" style="width:' + (iss / n * 100) + '%"></i></span>' + answered() + ' of ' + n + (iss ? ' · ' + iss + ' issue' + (iss === 1 ? '' : 's') : '') + '</div>' +
+      (must.length ? '<div class="ck-group-h"><h4>Must pass</h4><span>A fail takes ' + esc(t) + ' out of service</span></div><div class="ck-list">' + must.join('') + '</div>' : '') +
+      (rig.length ? '<div class="ck-group-h"><h4>Truck &amp; rig</h4><span>An issue goes to a manager; you can still roll</span></div><div class="ck-list">' + rig.join('') + '</div>' : '') +
+      (isLead() ? '<div class="ck-group-h md-lead"><h4>Lead checks</h4><span>Your morning checks as lead' + (new Date().getDay() === 1 ? ', plus the Monday truck cleaning' : '') + '</span></div><div class="ck-list">' + leadChecks().map(function(c, i){ return ckRow('lk', c, i, false); }).join('') + '</div>' : '') +
+      '<div style="margin-top:18px">' + checklistBanner() + '</div>';
+  }
+  function meterHtml(id, last){
+    var v = String(FO.hours || ''), ph = !v && last ? fmtH(last.value) : '', s = v || ph || '0.0';
+    var parts = s.split('.'), ints = parts[0].replace(/\D/g, '').split(''), dec = parts.length > 1 ? parts[1].replace(/\D/g, '').slice(0, 1) : '';
+    var cls = v ? '' : ' ph', cells = ints.map(function(d, i){ return '<span class="' + cls.trim() + (v && i === ints.length - 1 && parts.length < 2 ? ' cur' : '') + '">' + d + '</span>'; }).join('');
+    cells += '<i>.</i><span class="dec' + cls + (v && parts.length > 1 ? ' cur' : '') + '">' + (dec || (v ? '&nbsp;' : '0')) + '</span><u>h</u>';
+    return '<div class="eh-meter" id="' + id + '-meter" aria-hidden="true">' + cells + '<input id="' + id + '" type="text" inputmode="decimal" autocomplete="off" aria-label="' + (FO.mode === 'start' ? 'Starting' : 'Ending') + ' engine hours" value="' + esc(v) + '" oninput="foSetHours(this.value)" onfocus="this.parentNode.classList.add(\'focus\')" onblur="this.parentNode.classList.remove(\'focus\')"></div>';
+  }
+  function hoursCheck(){
+    var t = chosenTruck(), n = num(FO.hours), f = F();
+    if(FO.hours === '' || !isFinite(n)) return '<span>Tap the boxes and type the reading.</span>';
+    if(FO.mode === 'end'){
+      var s = startToday(t); if(!s) return '<span class="fx-pill">No start reading today</span><span>Hours used can’t be worked out.</span>';
+      var used = n - num(s.start);
+      return used < 0 ? '<span class="fx-pill bad">' + ic('alert-triangle', 13) + 'Lower than this morning (' + fmtHc(num(s.start)) + ' h)</span><span>Check the meter.</span>'
+        : '<span class="fx-pill ok">' + ic('tick', 13) + 'Used today: ' + fmtHc(used) + ' h</span><span>Started at ' + fmtHc(num(s.start)) + ' h.</span>';
+    }
+    var lr = lastReading(t); if(!lr) return '<span class="fx-pill">First reading for ' + esc(t) + '</span>';
+    var d = n - lr.value;
+    if(d < 0) return '<span class="fx-pill bad">' + ic('alert-triangle', 13) + (fmtHc(-d)) + ' h lower than the last reading</span><span>Check the meter.</span>';
+    if(d > 24) return '<span class="fx-pill warn">' + ic('alert-triangle', 13) + '+' + fmtHc(d) + ' h since the last reading</span><span>That’s a big jump. Double-check the meter.</span>';
+    return '<span class="fx-pill ok">' + ic('tick', 13) + '+' + fmtHc(d) + ' h since the last reading</span><span>Looks right.</span>';
+  }
+  function hoursPane(){
+    var t = chosenTruck(), f = F(), lr = lastReading(t), rd = f ? f.readings(FO.pw, FO.insp, t).slice(0, 3) : [];
+    return '<h2 class="fx-h2">Engine hours · ' + esc(t) + '</h2><p class="fx-help">' + (FO.mode === 'start' ? 'Read the hour meter on the dash before your first job. This one number goes on the inspection and the PW Hours log.' : 'Read the hour meter now. It goes on the PW Hours log as your end reading.') + '</p>' +
+      '<div class="eh"><div class="eh-box"><label for="fo-hours">' + ic('gauge', 18) + (FO.mode === 'start' ? 'Starting' : 'Ending') + ' engine hours</label>' + meterHtml('fo-hours', lr) +
+      '<div class="eh-ok" id="fo-used">' + hoursCheck() + '</div></div>' +
+      '<div class="eh-ref"><h4>' + ic('history', 16) + 'Recent readings · ' + esc(t) + '</h4>' + (rd.length ? rd.map(function(r){
+        return '<div><span>' + esc(f.when(r.date)) + ' · ' + esc(r.kind) + '</span><b>' + esc(fmtHc(r.value)) + ' h</b><small>' + esc(r.who || '—') + (r.ts ? ', ' + esc(f.clock(r.ts)) : '') + '</small></div>';
+      }).join('') : '<p>No readings for this truck yet.</p>') + '</div></div>';
+  }
+  var GROUPS = { washer: 'Pressure washers', ladder: 'Ladders', pole: 'Poles', generator: 'Generators', hose: 'Hoses', squeegee: 'Squeegees', gutter: 'Gutter', harness: 'Safety', tool: 'Other', document: 'Other', pickup: 'Other' };
+  function groupOf(i){ var g = F() ? F().itemIcon(i) : 'tool'; return GROUPS[g] ? (GROUPS[g] === 'Other' ? 'tool' : g) : 'tool'; }
+  function selectedGear(){ return Object.keys(FO.gear).filter(function(k){ return FO.gear[k]; }); }
+  function gearPane(){
+    var t = chosenTruck(), f = F(), gear = availableGear(), q = norm(FO.gearQuery), on = onTruck(t);
+    var counts = {}; gear.forEach(function(i){ var g = groupOf(i); counts[g] = (counts[g] || 0) + 1; });
+    var shown = gear.filter(function(i){ return (!FO.gearCat || groupOf(i) === FO.gearCat) && (!q || norm([i.tag, i.asset, i.category].join(' ')).indexOf(q) >= 0); });
+    return '<h2 class="fx-h2">Gear for today</h2><p class="fx-help">' + (on.length ? 'What lives on ' + esc(t) + ' is already counted. ' : '') + 'Tap anything else you’re taking; it’s checked out to you when you submit.</p>' +
+      (on.length ? '<div class="gr-on"><div><h4>Already on ' + esc(t) + '</h4><p>Stays with the truck, no check-out</p></div><ul>' + on.map(function(i){ return '<li>' + ic(f.itemIcon(i), 18) + esc(i.asset || i.tag) + ' <em>' + esc(i.tag) + '</em></li>'; }).join('') + '</ul></div>' : '') +
+      '<div class="gr-bar"><div class="fx-search">' + ic('search', 18) + '<input class="fx-input" id="fo-gear-q" type="search" placeholder="Search gear or type a tag" aria-label="Search gear" value="' + esc(FO.gearQuery) + '" oninput="foGearSearch(this.value)"></div></div>' +
+      (gear.length ? '<div class="gr-chips" role="group" aria-label="Filter gear"><button type="button" class="fx-chip' + (!FO.gearCat ? ' on' : '') + '" aria-pressed="' + !FO.gearCat + '" onclick="foGearCat(\'\')">All <b>' + gear.length + '</b></button>' +
+        Object.keys(GROUPS).filter(function(g){ return counts[g]; }).map(function(g){ return '<button type="button" class="fx-chip' + (FO.gearCat === g ? ' on' : '') + '" aria-pressed="' + (FO.gearCat === g) + '" onclick="foGearCat(\'' + g + '\')">' + ic(g === 'tool' ? 'tool' : g, 16) + esc(GROUPS[g]) + ' <b>' + counts[g] + '</b></button>'; }).join('') + '</div>' : '') +
+      (gear.length ? '<div class="gr-list">' + shown.map(function(i){
+        var sel = !!FO.gear[i.tag], loc = location(i);
+        return '<label class="gr-row' + (sel ? ' on' : '') + '"><input type="checkbox" class="fo-gear-cb" value="' + esc(i.tag) + '"' + (sel ? ' checked' : '') + ' onchange="foToggleGear(this.value,this.checked)"><span class="gr-cb" aria-hidden="true">' + (sel ? ic('tick', 13) : '') + '</span><span class="gr-ic">' + ic(f.itemIcon(i), 22) + '</span><span><strong>' + esc(i.asset || i.tag) + '</strong><small>' + esc(i.tag) + ' · ' + esc(i.condition || 'Good') + '</small></span><span class="r">' + esc(loc) + '</span></label>';
+      }).join('') + (shown.length ? '' : '<div class="fx-empty">No gear matches.</div>') + '</div>' : '<div class="gr-list"><div class="fx-empty"><strong>No gear is available right now</strong>Everything is checked out or in repair.</div></div>');
+  }
   function startPane(){
     var t = chosenTruck();
-    if(FO.step === 1) return '<h5 class="sa-card-title">Which truck are you taking?</h5>' + personPicker() + truckGrid();
-    if(FO.step === 2){
-      return '<div class="sa-pane-head"><h5 class="sa-card-title">Pre-trip checklist · ' + esc(t) + '</h5><button type="button" class="btn-secondary sa-small-btn" onclick="truckAllGood(\'.fo-check\',foSyncChecks)">All good&hellip;</button></div>' +
-        '<p class="sa-help fo-check-help">Switch on each item you checked. Leave anything you couldn’t check off. A <em class="fo-must">Must pass</em> item that’s off takes the truck out of service.</p>' +
-        '<div class="sa-switch-list fo-check-list">' + TRUCK_CHECKS.map(function(c){
-          return '<label class="sa-switch-row fo-check-row' + (c.grounding ? ' is-grounding' : '') + '"><span>' + esc(c.label) + (c.grounding ? ' <em class="fo-must">Must pass</em>' : '') + '</span><input type="checkbox" role="switch" class="fo-check" value="' + esc(c.label) + '"' + (FO.checks.indexOf(c.label) >= 0 ? ' checked' : '') + ' onchange="foSyncChecks()"></label>';
-        }).join('') + '</div><div id="fo-check-outcome">' + truckOutcomeHtml(outcome()) + '</div>' + leadSection();
-    }
-    if(FO.step === 3){
-      var lr = lastReading(t);
-      return '<h5 class="sa-card-title">Engine hours · ' + esc(t) + '</h5><p class="sa-help">Read the engine hour meter before your first job. This one number goes on the inspection and the PW Hours log.</p>' +
-        '<div class="field-row"><label class="field-label" for="fo-hours">Starting engine hours</label><input class="field-input fo-big-input fo-hours" id="fo-hours" type="number" inputmode="decimal" step="0.1" min="0" placeholder="e.g. 342.5" value="' + esc(FO.hours) + '" oninput="foSetHours(this.value)"></div>' +
-        (lr ? '<p class="fo-hint">' + ic('history', 18) + '<span>Last reading on ' + esc(t) + ': <strong>' + fmtH(lr.value) + ' h</strong> (' + esc(lr.type === 'End' ? 'end' : 'start') + ', ' + esc(saShortDate(lr.date)) + ')</span></p>' : '');
-    }
-    if(FO.step === 4){
-      var gear = availableGear(), q = norm(FO.gearQuery);
-      var shown = gear.filter(function(i){ return !q || norm([i.tag, i.asset, i.category].join(' ')).indexOf(q) >= 0; });
-      var n = Object.keys(FO.gear).filter(function(k){ return FO.gear[k]; }).length;
-      return truckToolsHtml(chosenTruck()) + '<h5 class="sa-card-title">Taking any other gear? <span class="fo-optional">Optional</span></h5><p class="sa-help">Tap what you’re taking today. ' + (n ? '<strong>' + n + ' selected.</strong>' : 'Skip if nothing.') + '</p>' +
-        (gear.length > 8 ? '<div class="sa-search fo-gear-search">' + ic('search', 18) + '<input class="field-input" type="search" placeholder="Search gear" aria-label="Search gear" value="' + esc(FO.gearQuery || '') + '" oninput="foGearSearch(this.value)"></div>' : '') +
-        (gear.length ? '<div class="fo-gear-grid">' + shown.map(function(i){
-          var on = !!FO.gear[i.tag], cat = saCatIcon(i.category);
-          return '<label class="fo-gear' + (on ? ' is-on' : '') + '"><input type="checkbox" class="fo-gear-cb" value="' + esc(i.tag) + '"' + (on ? ' checked' : '') + ' onchange="foToggleGear(this.value,this.checked)"><span class="sa-avatar ' + cat[1] + '">' + ic(cat[0], 22) + '</span><span class="fo-gear-txt"><strong>' + esc(i.asset || i.tag) + '</strong><span>' + esc(i.tag) + (i.category ? ' · ' + esc(i.category) : '') + '</span></span><span class="fo-gear-tick" aria-hidden="true">' + ic('check', 18) + '</span></label>';
-        }).join('') + (shown.length ? '' : '<div class="m-empty">No gear matches.</div>') + '</div>' : '<div class="m-empty"><strong>No gear is available right now</strong><span>Everything is checked out or in repair.</span></div>');
-    }
-    var o = outcome(), sel = Object.keys(FO.gear).filter(function(k){ return FO.gear[k]; });
-    var inv = inventory();
-    return '<h5 class="sa-card-title">Check and submit</h5>' +
-      '<div class="sa-review fo-review"><div><span>Truck</span><strong>' + esc(t) + '</strong></div><div><span>Who</span><strong>' + esc(FO.person.employee) + '</strong></div><div><span>Engine hours</span><strong>' + esc(fmtH(num(FO.hours))) + ' h</strong></div><div><span>Gear</span><strong>' + (sel.length ? sel.length + ' item' + (sel.length === 1 ? '' : 's') : 'None') + '</strong></div>' + (onTruck(t).length ? '<div><span>On the truck</span><strong>' + onTruck(t).length + ' tool' + (onTruck(t).length === 1 ? '' : 's') + '</strong></div>' : '') + '</div>' +
-      (sel.length ? '<p class="fo-gear-sum">' + sel.map(function(tg){ return esc((inv[tg] && inv[tg].asset) || tg); }).join(' · ') + '</p>' : '') +
-      '<div id="fo-check-outcome">' + truckOutcomeHtml(o) + '</div>' +
-      (o.grounded ? '<p class="fo-grounded-note">Submitting saves the inspection and flags ' + esc(t) + ' for a manager. Your hours and gear are <strong>not</strong> logged on a truck that’s out of service; start again with another truck.</p>' : '') +
-      '<div class="field-row"><label class="field-label" for="fo-notes">Anything to report? (optional)</label><textarea class="field-input" id="fo-notes" rows="2" placeholder="Damage, low supplies, anything off" oninput="foSetNotes(this.value)">' + esc(FO.notes) + '</textarea><p class="sa-help">A note marks the inspection Needs Review.</p></div>';
+    if(FO.step === 1) return '<h2 class="fx-h2">Which truck are you taking?</h2><p class="fx-help">Your usual truck is picked for you. A truck with a failed must-pass check stays in the shop until a manager clears it.</p>' + personBox() + truckList();
+    if(FO.step === 2) return checklistPane();
+    if(FO.step === 3) return hoursPane();
+    if(FO.step === 4) return gearPane();
+    var o = outcome(), sel = selectedGear(), inv = inventory(), iss = issues().length, d = F() ? F().detail(t) : {};
+    var row = function(k, v, step){ return '<div><span>' + k + '</span><b>' + v + '</b><button type="button" class="fx-link" onclick="foGoStep(' + step + ')">Edit</button></div>'; };
+    return '<h2 class="fx-h2">' + (o.grounded ? 'Submit the inspection' : 'Ready to roll') + '</h2><p class="fx-help">' + (o.grounded ? 'This saves the inspection and flags ' + esc(t) + ' for a manager. Your hours and gear are not logged on a truck that’s out of service; start again with another truck.' : 'One submit saves the inspection, logs your start on PW Hours and checks out your gear.') + '</p>' +
+      '<div class="rv">' + row('Truck', esc(t) + (d.plate ? ' · ' + esc(d.plate) : ''), 1) + row('Who', esc(FO.person.employee), 1) +
+      row('Pre-trip checklist', answered() + ' of ' + TRUCK_CHECKS.length + (iss ? ' · ' + iss + ' issue' + (iss === 1 ? '' : 's') + ' noted' : ' passed') + (isLead() ? ' · lead ' + leadDone().length + '/' + leadChecks().length : ''), 2) +
+      row('Starting engine hours', esc(fmtHc(num(FO.hours))) + ' h', 3) +
+      row('Gear checked out', sel.length ? sel.map(function(tg){ return esc(tg) + ' ' + esc(String((inv[tg] && inv[tg].asset) || '').split(/[ ,]/).slice(-1)[0]); }).join(' · ') : 'None', 4) + '</div>' +
+      '<div style="margin-top:16px">' + checklistBanner() + '</div>' +
+      '<div class="fx-field" style="margin-top:18px"><label for="fo-notes">Anything to report? <span class="fx-muted">Optional</span></label><textarea class="fx-input" id="fo-notes" rows="2" placeholder="Damage, low supplies, anything off" oninput="foSetNotes(this.value)">' + esc(FO.notes) + '</textarea></div>';
   }
   function endPane(){
     var t = chosenTruck();
     if(FO.step === 1){
       var o = openShift();
-      return '<h5 class="sa-card-title">Which truck are you bringing back?</h5>' + personPicker() +
-        (o ? '<p class="fo-hint">' + ic('sunrise', 18) + '<span>You started on <strong>' + esc(o.truck) + '</strong> at ' + fmtH(num(o.start)) + ' h today.</span></p>' : '<p class="fo-hint">' + ic('info', 18) + '<span>No start-of-day reading for you today. Pick the truck you used.</span></p>') + truckGrid();
+      return '<h2 class="fx-h2">Which truck are you bringing back?</h2><p class="fx-help">' + (o ? 'You started on <strong>' + esc(o.truck) + '</strong> at ' + fmtHc(num(o.start)) + ' h today.' : 'No start-of-day reading for you today. Pick the truck you used.') + '</p>' + personBox() + truckList();
     }
-    if(FO.step === 2){
-      var s = startToday(t);
-      var used = s && FO.hours !== '' && isFinite(num(FO.hours)) ? num(FO.hours) - num(s.start) : null;
-      return '<h5 class="sa-card-title">Engine hours · ' + esc(t) + '</h5><p class="sa-help">Read the engine hour meter now.</p>' +
-        '<div class="field-row"><label class="field-label" for="fo-hours">Ending engine hours</label><input class="field-input fo-big-input fo-hours" id="fo-hours" type="number" inputmode="decimal" step="0.1" min="0" placeholder="e.g. 349.0" value="' + esc(FO.hours) + '" oninput="foSetHours(this.value)"></div>' +
-        (s ? '<p class="fo-hint">' + ic('sunrise', 18) + '<span>Started today at <strong>' + fmtH(num(s.start)) + ' h</strong>' + (s.employee ? ' (' + esc(s.employee) + ')' : '') + '.</span></p>' : '<p class="fo-hint">' + ic('info', 18) + '<span>No start reading for ' + esc(t) + ' today, so hours used can’t be worked out.</span></p>') +
-        '<p class="fo-used" id="fo-used"' + (used == null ? ' hidden' : '') + '>' + (used != null ? (used >= 0 ? 'Used today: <strong>' + fmtH(used) + ' h</strong>' : '<span class="fo-bad">That’s lower than this morning’s reading.</span>') : '') + '</p>';
-    }
+    if(FO.step === 2) return hoursPane();
     if(FO.step === 3){
-      var gear = myGear();
-      return '<h5 class="sa-card-title">Gear to check back in</h5><p class="sa-help">Everything checked out to ' + esc(FO.person.employee) + ' is ticked. Untick anything you’re keeping; mark anything that needs repair.</p>' +
-        (gear.length ? '<div class="fo-gear-grid is-return">' + gear.map(function(i){
-          var on = FO.gear[i.tag] !== false, cat = saCatIcon(i.category), cond = FO.cond[i.tag] || 'Good';
-          return '<div class="fo-gear' + (on ? ' is-on' : '') + '"><label class="fo-gear-main"><input type="checkbox" class="fo-gear-cb" value="' + esc(i.tag) + '"' + (on ? ' checked' : '') + ' onchange="foToggleGear(this.value,this.checked)"><span class="sa-avatar ' + cat[1] + '">' + ic(cat[0], 22) + '</span><span class="fo-gear-txt"><strong>' + esc(i.asset || i.tag) + '</strong><span>' + esc(i.tag) + '</span></span><span class="fo-gear-tick" aria-hidden="true">' + ic('check', 18) + '</span></label>' +
-            '<select class="field-input fo-cond" aria-label="Condition of ' + esc(i.asset || i.tag) + '" onchange="foSetCond(\'' + esc(i.tag).replace(/'/g, '') + '\',this.value)"' + (on ? '' : ' disabled') + '>' + ['Good', 'Needs Repair', 'Damaged', 'Missing Parts'].map(function(c){ return '<option' + (c === cond ? ' selected' : '') + '>' + c + '</option>'; }).join('') + '</select></div>';
-        }).join('') + '</div>' : '<div class="m-empty"><strong>Nothing checked out to ' + esc(FO.person.employee) + '</strong><span>Nothing to return.</span></div>');
+      var gear = myGear(), f = F();
+      return '<h2 class="fx-h2">Gear to check back in</h2><p class="fx-help">Everything checked out to ' + esc(FO.person.employee) + ' is ticked. Untick anything you’re keeping; mark anything that needs repair.</p>' +
+        (gear.length ? '<div class="gr-list">' + gear.map(function(i){
+          var on = FO.gear[i.tag] !== false, cond = FO.cond[i.tag] || 'Good';
+          return '<div class="gr-row ret' + (on ? ' on' : '') + '"><label style="display:contents"><input type="checkbox" class="fo-gear-cb" value="' + esc(i.tag) + '"' + (on ? ' checked' : '') + ' onchange="foToggleGear(this.value,this.checked)"><span class="gr-cb" aria-hidden="true">' + (on ? ic('tick', 13) : '') + '</span><span class="gr-ic">' + ic(f.itemIcon(i), 22) + '</span><span><strong>' + esc(i.asset || i.tag) + '</strong><small>' + esc(i.tag) + '</small></span></label>' +
+            '<span class="r"><select class="fx-input fo-cond" aria-label="Condition of ' + esc(i.asset || i.tag) + '" onchange="foSetCond(\'' + esc(i.tag).replace(/'/g, '') + '\',this.value)"' + (on ? '' : ' disabled') + '>' + ['Good', 'Needs Repair', 'Damaged', 'Missing Parts'].map(function(c){ return '<option' + (c === cond ? ' selected' : '') + '>' + c + '</option>'; }).join('') + '</select></span></div>';
+        }).join('') + '</div>' : '<div class="gr-list"><div class="fx-empty"><strong>Nothing checked out to ' + esc(FO.person.employee) + '</strong>Nothing to return.</div></div>');
     }
     var s2 = startToday(t), used2 = s2 ? num(FO.hours) - num(s2.start) : null;
     var back = myGear().filter(function(i){ return FO.gear[i.tag] !== false; });
-    return '<h5 class="sa-card-title">Check and submit</h5>' +
-      '<div class="sa-review fo-review"><div><span>Truck</span><strong>' + esc(t) + '</strong></div><div><span>Who</span><strong>' + esc(FO.person.employee) + '</strong></div><div><span>End hours</span><strong>' + esc(fmtH(num(FO.hours))) + ' h</strong></div><div><span>Used today</span><strong>' + (used2 != null && used2 >= 0 ? fmtH(used2) + ' h' : '—') + '</strong></div></div>' +
-      (back.length ? '<p class="fo-gear-sum">Checking in: ' + back.map(function(i){ var c = FO.cond[i.tag] || 'Good'; return esc(i.asset || i.tag) + (c !== 'Good' ? ' (' + esc(c) + ')' : ''); }).join(' · ') + '</p>' : '<p class="fo-gear-sum">No gear to check in.</p>') +
-      '<div class="field-row"><label class="field-label" for="fo-notes">Notes (optional)</label><textarea class="field-input" id="fo-notes" rows="2" placeholder="Anything the next shift should know?" oninput="foSetNotes(this.value)">' + esc(FO.notes) + '</textarea></div>';
+    var row = function(k, v, step){ return '<div><span>' + k + '</span><b>' + v + '</b>' + (step ? '<button type="button" class="fx-link" onclick="foGoStep(' + step + ')">Edit</button>' : '<span></span>') + '</div>'; };
+    return '<h2 class="fx-h2">Wrap up</h2><p class="fx-help">One submit logs your end reading on PW Hours and checks your gear back in.</p>' +
+      '<div class="rv">' + row('Truck', esc(t), 1) + row('Who', esc(FO.person.employee), 1) + row('Ending engine hours', esc(fmtHc(num(FO.hours))) + ' h', 2) + row('Used today', used2 != null && used2 >= 0 ? fmtHc(used2) + ' h' : '—', 0) +
+      row('Checking in', back.length ? back.map(function(i){ var c = FO.cond[i.tag] || 'Good'; return esc(i.asset || i.tag) + (c !== 'Good' ? ' (' + esc(c) + ')' : ''); }).join(' · ') : 'Nothing', 3) + '</div>' +
+      '<div class="fx-field" style="margin-top:18px"><label for="fo-notes">Notes <span class="fx-muted">Optional</span></label><textarea class="fx-input" id="fo-notes" rows="2" placeholder="Anything the next shift should know?" oninput="foSetNotes(this.value)">' + esc(FO.notes) + '</textarea></div>';
   }
 
   // ---------- actions from the markup ----------
-  window.foSetMode = function(mode){ if(mode === FO.mode && !FO.done) return; var keep = FO.person; reset(mode); if(isMgr() && keep) FO.person = keep; if(FO.mode === 'end'){ var o = openShift(); if(o) FO.truck = o.truck; } render(); };
+  window.foSetMode = function(mode){ if(mode === FO.mode && !FO.done) return; var keep = FO.person; reset(mode); if(isMgr() && keep) FO.person = keep; if(FO.mode === 'end'){ var o = openShift(); if(o) FO.truck = o.truck; } pickUsual(); render(); };
   window.foSetPerson = function(uid){
     var u = me();
     if(!uid || uid === u.uid) FO.person = { employee: u.username, staff_id: u.uid };
     else { var s = (fieldStaffCache || []).filter(function(r){ return r.user_id === uid; })[0]; if(s) FO.person = { employee: s.display_name, staff_id: s.user_id }; }
     FO.gear = {}; FO.cond = {};
     if(FO.mode === 'end'){ var o = openShift(); FO.truck = o ? o.truck : FO.truck; }
+    else { FO.truck = ''; pickUsual(); }
     render();
   };
-  window.foPickTruck = function(t){ FO.truck = t; render(); if(t === '__other') setTimeout(function(){ var el = document.getElementById('fo-other-truck'); if(el) el.focus(); }, 30); };
-  window.foSetOther = function(v){ FO.otherTruck = v; };
+  window.foPickTruck = function(t){
+    if(t !== '__other' && truckState(t).shop){ hhToast(t + ' is in the shop. Pick another truck.', 'error'); return; }
+    FO.truck = t; render();
+    if(t === '__other') setTimeout(function(){ var el = document.getElementById('fo-other-truck'); if(el) el.focus(); }, 30);
+  };
+  window.foSetOther = function(v){ FO.otherTruck = v; var s = document.getElementById('fo-foot-sum'); if(s) s.innerHTML = footSum(); };
+  window.foGoStep = function(n){ FO.step = Math.max(1, Math.min(STEPS[FO.mode].length, n)); render(); };
   window.foSetHours = function(v){
+    v = String(v || '').replace(',', '.').replace(/[^\d.]/g, '');
+    var p = v.split('.'); if(p.length > 2) v = p[0] + '.' + p.slice(1).join(''); p = v.split('.');
+    if(p[0].length > 7) p[0] = p[0].slice(0, 7); if(p.length > 1) p[1] = p[1].slice(0, 1); v = p.join('.');
     FO.hours = v;
-    var u = document.getElementById('fo-used'); if(!u || FO.mode !== 'end') return;
-    var s = startToday(chosenTruck()), n = num(v);
-    if(!s || !isFinite(n)){ u.hidden = true; return; }
-    var used = n - num(s.start); u.hidden = false;
-    u.innerHTML = used >= 0 ? 'Used today: <strong>' + fmtH(used) + ' h</strong>' : '<span class="fo-bad">That’s lower than this morning’s reading (' + fmtH(num(s.start)) + ' h).</span>';
+    var el = document.getElementById('fo-hours');
+    if(el && el.value !== v) el.value = v;
+    var m = document.getElementById('fo-hours-meter');
+    if(m){ var tmp = document.createElement('div'); tmp.innerHTML = meterHtml('x', lastReading(chosenTruck())); var nm = tmp.firstChild; Array.from(m.children).forEach(function(c){ if(c.tagName !== 'INPUT') c.remove(); }); Array.from(nm.children).forEach(function(c){ if(c.tagName !== 'INPUT') m.insertBefore(c, el); }); }
+    var u = document.getElementById('fo-used'); if(u) u.innerHTML = hoursCheck();
+    var s = document.getElementById('fo-foot-sum'); if(s) s.innerHTML = footSum();
   };
   window.foSetNotes = function(v){
     FO.notes = v;
-    var oc = document.getElementById('fo-check-outcome'); if(oc && FO.mode === 'start') oc.innerHTML = truckOutcomeHtml(outcome());
-    var b = document.getElementById('fo-submit'); if(b && FO.mode === 'start'){ var g = outcome().grounded; b.textContent = g ? 'Submit inspection' : 'Start my day'; b.classList.toggle('is-danger', g); }
+    var oc = document.getElementById('fo-check-outcome'); if(oc && FO.mode === 'start'){ var tmp = document.createElement('div'); tmp.innerHTML = checklistBanner(); oc.replaceWith(tmp.firstChild); }
+    var b = document.getElementById('fo-submit'); if(b && FO.mode === 'start'){ var g = outcome().grounded; b.classList.toggle('danger', g); b.innerHTML = (g ? 'Submit inspection' : 'Start my day') + ic('check', 18); }
   };
-  window.foSyncChecks = function(){
-    FO.checks = Array.from(document.querySelectorAll('.fo-check')).filter(function(c){ return c.checked; }).map(function(c){ return c.value; });
-    var oc = document.getElementById('fo-check-outcome'); if(oc) oc.innerHTML = truckOutcomeHtml(outcome());
+  window.foCheck = function(kind, i, s){
+    var label = kind === 'ck' ? (TRUCK_CHECKS[i] || {}).label : leadChecks()[i]; if(!label) return;
+    var map = kind === 'ck' ? FO.ck : FO.lk;
+    map[label] = s; render();
+    if(s === 'issue') setTimeout(function(){ var n = document.getElementById('fo-note-' + kind + i); if(n && !n.value) n.focus(); }, 30);
   };
+  window.foIssueNote = function(kind, i, v){ var label = kind === 'ck' ? (TRUCK_CHECKS[i] || {}).label : leadChecks()[i]; if(label) FO.notesBy[kind + ':' + label] = v; };
+  window.foPhoto = function(kind, i, input){
+    var label = kind === 'ck' ? (TRUCK_CHECKS[i] || {}).label : leadChecks()[i]; if(!label || !input.files) return;
+    var k = kind + ':' + label; FO.photos[k] = (FO.photos[k] || []).concat(Array.from(input.files).filter(function(f){ return /^image\//.test(f.type || 'image/'); })).slice(0, 4);
+    render();
+  };
+  window.foRestPassed = function(){
+    var rest = TRUCK_CHECKS.filter(function(c){ return !FO.ck[c.label]; });
+    var go = function(){ rest.forEach(function(c){ FO.ck[c.label] = 'pass'; }); if(isLead()) leadChecks().forEach(function(c){ if(!FO.lk[c]) FO.lk[c] = 'pass'; }); render(); };
+    // Must-pass items still go through the one-by-one confirmation (truckAllGood in app.js).
+    if(rest.some(function(c){ return c.grounding; }) && typeof truckAllGood === 'function') truckAllGood('.fo-none', go); else go();
+  };
+  window.foSyncChecks = function(){};
+  window.foSyncLead = function(){};
   window.foToggleGear = function(tag, on){ FO.gear[tag] = !!on; render(); };
   window.foSetCond = function(tag, c){ FO.cond[tag] = c; };
-  window.foGearSearch = function(q){ FO.gearQuery = q; render(); var el = document.querySelector('.fo-gear-search input'); if(el){ el.focus(); el.setSelectionRange(q.length, q.length); } };
+  window.foGearCat = function(c){ FO.gearCat = c; render(); };
+  window.foGearSearch = function(q){ FO.gearQuery = q; render(); var el = document.getElementById('fo-gear-q'); if(el){ el.focus(); el.setSelectionRange(q.length, q.length); } };
   window.foStep = function(delta){
     if(delta > 0 && !validate()) return;
     FO.step = Math.max(1, Math.min(STEPS[FO.mode].length, FO.step + delta));
@@ -327,7 +485,11 @@
   };
   function validate(){
     var t = chosenTruck();
-    if(FO.step === 1){ if(!t){ hhToast('Pick a truck first.', 'error'); return false; } return true; }
+    if(FO.step === 1){ if(!t){ hhToast(FO.truck === '__other' ? 'Type the vehicle’s name.' : 'Pick a truck first.', 'error'); return false; } return true; }
+    if(FO.mode === 'start' && FO.step === 2){
+      var noNote = TRUCK_CHECKS.filter(function(c){ return FO.ck[c.label] === 'issue' && !String(FO.notesBy['ck:' + c.label] || '').trim() && !(FO.photos['ck:' + c.label] || []).length; })[0];
+      if(noNote){ hhToast('Add a note or photo for “' + noNote.label + '”.', 'error'); return false; }
+    }
     var hoursStep = FO.mode === 'start' ? 3 : 2;
     if(FO.step === hoursStep){
       var n = num(FO.hours);
@@ -340,10 +502,10 @@
 
   // ---------- submit ----------
   function resultHtml(kind, title, lines, extra){
-    return '<div class="form-section sa-card fo-result is-' + kind + '"><span class="fo-result-ic">' + ic(kind === 'ok' ? 'check-circle' : 'alert-triangle', 40) + '</span><h3>' + esc(title) + '</h3>' +
-      '<ul class="fo-result-list">' + lines.map(function(l){ return '<li class="' + (l[0] ? 'is-ok' : 'is-bad') + '">' + ic(l[0] ? 'check' : 'x', 18) + '<span>' + l[1] + '</span></li>'; }).join('') + '</ul>' +
-      (extra || '') + '<div class="fo-result-btns"><button type="button" class="btn-secondary" onclick="goHome()">Dashboard</button>' +
-      '<button type="button" class="btn-primary" onclick="foRestart()">' + (FO.mode === 'start' ? 'Start again' : 'Done') + '</button></div></div>';
+    return '<div class="fx-card md-res is-' + kind + ' fo-result"><span class="md-res-ic fo-result-ic">' + ic(kind === 'ok' ? 'check-circle' : 'alert-triangle', 34) + '</span><h3>' + esc(title) + '</h3>' +
+      '<ul class="fo-result-list">' + lines.map(function(l){ return '<li class="' + (l[0] ? 'is-ok' : 'is-bad') + '">' + ic(l[0] ? 'tick' : 'x', 18) + '<span>' + l[1] + '</span></li>'; }).join('') + '</ul>' +
+      (extra || '') + '<div class="md-res-btns"><button type="button" class="fx-btn" onclick="goHome()">Dashboard</button>' +
+      '<button type="button" class="fx-btn primary" onclick="foRestart()">' + (FO.mode === 'start' ? 'Start again' : 'Done') + '</button></div></div>';
   }
   window.foRestart = function(){ FO.done = null; if(FO.mode === 'end'){ goHome(); return; } init('start'); };
   function gearEvent(type, item, extra){
@@ -352,16 +514,44 @@
     if(FO.person.staff_id) e.staff_id = FO.person.staff_id;
     return e;
   }
+  // Issue photos go to the asset uploads bucket under the truck's tag, like the asset log's files.
+  async function uploadIssuePhotos(inspId, truck){
+    var out = {}, base = String(truckTag(truck) || 'TRUCK').replace(/[^A-Za-z0-9_-]+/g, '-') + '/insp-' + inspId + '/';
+    var keys = Object.keys(FO.photos);
+    for(var k = 0; k < keys.length; k++){
+      var key = keys[k], map = key.indexOf('ck:') === 0 ? FO.ck : FO.lk, label = key.slice(3);
+      if(map[label] !== 'issue') continue;
+      var files = FO.photos[key] || [];
+      for(var i = 0; i < files.length; i++){
+        var f = files[i], path = base + Date.now() + '-' + i + '-' + (typeof assetSafeName === 'function' ? assetSafeName(f.name || 'photo.jpg') : 'photo.jpg');
+        var saved = await HubDB.upload('hub-asset-uploads', path, f);
+        (out[key] = out[key] || []).push({ name: f.name || 'photo', type: f.type || '', size: f.size || 0, bucket: 'hub-asset-uploads', path: saved, uploadedAt: Date.now() });
+      }
+    }
+    return out;
+  }
+  // The inspection record keeps its usual shape (checks = what passed, notes); issues add [{label, note, files}].
+  function issueRecords(kind, labels, files){
+    return labels.map(function(l){ var k = kind + ':' + l; return { label: l, note: String(FO.notesBy[k] || '').trim(), files: files[k] || [] }; });
+  }
   window.foStartSubmit = async function(){
     var t = chosenTruck(), n = num(FO.hours);
     if(!t || !isFinite(n) || n < 0){ hhToast('Truck and engine hours are needed.', 'error'); return; }
-    var btn = document.getElementById('fo-submit'); if(btn) btn.disabled = true;
-    var lines = [], saved;
+    var btn = document.getElementById('fo-submit'); if(btn){ btn.disabled = true; btn.innerHTML = 'Saving…'; }
+    var lines = [], saved, inspId = HubDB.newId(), files = {};
+    try{ files = await uploadIssuePhotos(inspId, t); }
+    catch(e){ if(btn){ btn.disabled = false; render(); } alert('Couldn’t upload the photos: ' + e.message); return; }
+    var iss = issueRecords('ck', issues(), files);
+    var lead = isLead(), lIss = lead ? issueRecords('lk', leadChecks().filter(function(c){ return FO.lk[c] === 'issue'; }), files) : [];
+    var noteParts = [String(FO.notes || '').trim()].concat(iss.concat(lIss).filter(function(x){ return x.note; }).map(function(x){ return x.label + ': ' + x.note; })).filter(Boolean);
     try{
-      saved = await truckSaveInspection({ employee: FO.person.employee, staff_id: FO.person.staff_id, truck: t, date: today(), odometer: String(n), hours: n, checks: FO.checks.slice(), notes: String(FO.notes || '').trim(), source: 'myday' , leadChecks: isLead() ? (FO.lead || []).slice() : undefined, leadMissing: isLead() ? leadChecks().filter(function(c){ return (FO.lead || []).indexOf(c) < 0; }) : undefined});
-    }catch(e){ if(btn) btn.disabled = false; alert('Couldn’t save the inspection: ' + e.message); return; }
-    if(isLead()){ var lm = leadChecks().filter(function(c){ return (FO.lead || []).indexOf(c) < 0; }); lines.push([!lm.length, lm.length ? 'Lead checks not done: ' + esc(lm.join(', ')) : 'Lead checks done' + (new Date().getDay() === 1 ? ', truck cleaned' : '')]); }
-    lines.push([true, 'Inspection saved: <strong>' + esc(saved.status) + '</strong>' + (saved.failedItems.length ? ' (not checked: ' + esc(saved.failedItems.join(', ')) + ')' : '')]);
+      var rec = { id: inspId, employee: FO.person.employee, staff_id: FO.person.staff_id, truck: t, date: today(), odometer: String(n), hours: n, checks: checks(), notes: noteParts.join(' · '), source: 'myday' };
+      if(iss.length) rec.issues = iss;
+      if(lead){ rec.leadChecks = leadDone(); rec.leadMissing = leadChecks().filter(function(c){ return FO.lk[c] !== 'pass'; }); if(lIss.length) rec.leadIssues = lIss; }
+      saved = await truckSaveInspection(rec);
+    }catch(e){ if(btn){ btn.disabled = false; render(); } alert('Couldn’t save the inspection: ' + e.message); return; }
+    if(lead){ var lm = leadChecks().filter(function(c){ return FO.lk[c] !== 'pass'; }); lines.push([!lm.length, lm.length ? 'Lead checks not done: ' + esc(lm.join(', ')) : 'Lead checks done' + (new Date().getDay() === 1 ? ', truck cleaned' : '')]); }
+    lines.push([true, 'Inspection saved: <strong>' + esc(saved.status) + '</strong>' + (saved.failedItems.length ? ' (' + esc(saved.failedItems.join(', ')) + ')' : '')]);
     if(saved.grounded){
       FO.done = resultHtml('bad', t + ' is out of service', lines.concat([[false, 'Hours and gear were not logged. Pick another truck, or ask a manager.']]));
       hhToast(t + ' is out of service: ' + saved.groundingFailed.join(', '), 'error');
@@ -380,7 +570,7 @@
       if(!FO.gear[tag]) continue;
       var item = inv[tag]; if(!item) continue;
       try{
-        await assetSaveEntry(gearEvent('Check Out', item, { status: 'Checked Out', condition: item.condition || 'Good', notes: 'Start my day · ' + t }));
+        await assetSaveEntry(gearEvent('Check Out', item, { status: 'Checked Out', condition: item.condition || 'Good', goingOn: t, notes: 'Start my day · ' + t }));
         lines.push([true, 'Checked out ' + esc(item.asset || tag) + ' (' + esc(tag) + ')']);
       }catch(e){ failed = true; lines.push([false, 'Couldn’t check out ' + esc(tag) + ': ' + esc(e.message)]); }
     }
@@ -393,7 +583,7 @@
     var t = chosenTruck(), n = num(FO.hours), s = startToday(t);
     if(!t || !isFinite(n) || n < 0){ hhToast('Truck and engine hours are needed.', 'error'); return; }
     if(s && n < num(s.start)){ hhToast('Ending hours are lower than today’s start. Check the meter.', 'error'); return; }
-    var btn = document.getElementById('fo-submit'); if(btn) btn.disabled = true;
+    var btn = document.getElementById('fo-submit'); if(btn){ btn.disabled = true; btn.innerHTML = 'Saving…'; }
     var lines = [], failed = false;
     try{
       var pwId = HubDB.newId();
@@ -401,7 +591,7 @@
       if(FO.person.staff_id) pw.staff_id = FO.person.staff_id;
       await HubDB.put('hub_pw_logs', pwId, pw);
       lines.push([true, 'End hours logged: <strong>' + fmtH(n) + ' h</strong>' + (s ? ' · used <strong>' + fmtH(n - num(s.start)) + ' h</strong> today' : '')]);
-    }catch(e){ if(btn) btn.disabled = false; alert('Couldn’t save the end hours: ' + e.message); return; }
+    }catch(e){ if(btn){ btn.disabled = false; render(); } alert('Couldn’t save the end hours: ' + e.message); return; }
     var gear = myGear().filter(function(i){ return FO.gear[i.tag] !== false; });
     for(var i = 0; i < gear.length; i++){
       var item = gear[i], cond = FO.cond[item.tag] || 'Good';
@@ -421,6 +611,7 @@
     if(typeof assetRender === 'function') assetRender().catch(function(){});
     loadData().catch(function(){});
   }
+  if(window.HQField) HQField.onChange(function(){ var s = document.getElementById('myday'); if(s && s.classList.contains('active') && !FO.done && FO.loaded) render(); });
 
   // ---------- the dashboard card ----------
   var dashCache = null, dashTs = 0, dashBusy = false;

@@ -1,0 +1,289 @@
+// Hero HQ Truck Inspections: "Fleet today" (every truck's status, last inspection, engine hours and open issues, from
+// hub_truck_inspections and hub_pw_logs), the inspection form with the grouped Pass / Issue checklist, open issues and
+// recent inspections. Saving goes through truckSaveInspection (app.js), so the must-pass rule (a failed must-pass check
+// takes the truck out of service), the Maintenance entry for failures and the admin-editable checklist
+// (js/truck-checklist.js, TRUCK_CHECKS) all work as before. Issues add [{label, note, files}] to the record.
+// The full history table (#ti-history, with Resolve for managers) stays below.
+(function(){
+  'use strict';
+  var F = function(){ return window.HQField; };
+  function $(id){ return document.getElementById(id); }
+  var esc = function(v){ return typeof assetHtml === 'function' ? assetHtml(v) : String(v == null ? '' : v); };
+  var ic = function(n, s){ return window.hhIcon ? window.hhIcon(n, s || 18) : ''; };
+  var norm = function(v){ return String(v || '').trim().toLowerCase(); };
+  function me(){ return window.authUser || {}; }
+  function mgr(){ try{ return assetCanManageAssignments(); }catch(e){ return false; } }
+  function isAdmin(){ return String(me().role || '').toLowerCase() === 'admin'; }
+  function num(v){ var n = parseFloat(String(v == null ? '' : v).replace(',', '.')); return isFinite(n) ? n : NaN; }
+  function isMe(name, sid){ var u = me(); return (sid && u.uid && sid === u.uid) || (!!name && norm(name) === norm(u.username)); }
+
+  var FI = { insp: [], pw: [], loaded: false, truck: '', person: null, date: '', odo: '', ck: {}, notesBy: {}, photos: {}, notes: '', busy: false, touched: false };
+  function reset(keepTruck){
+    var t = keepTruck ? FI.truck : '';
+    FI.ck = {}; FI.notesBy = {}; FI.photos = {}; FI.notes = ''; FI.odo = ''; FI.date = assetToday(); FI.touched = false; FI.truck = t;
+    FI.person = { employee: me().username || '', staff_id: me().uid || undefined };
+  }
+  reset();
+
+  function trucks(){ return F().trucks(FI.insp); }
+  function state(name){ return F().state(name, FI.pw, FI.insp); }
+  function defaultTruck(){
+    if(FI.truck) return;
+    var u = F().usualTruck(FI.pw, FI.person) || (window.hhMyTruck ? window.hhMyTruck().truck : '');
+    var list = trucks(), hit = list.filter(function(t){ return norm(t.name) === norm(u); })[0];
+    if(!hit) hit = list.filter(function(t){ var s = state(t.name); return !s.shop && !s.inspectedToday; })[0];
+    FI.truck = hit ? hit.name : (list[0] ? list[0].name : '');
+  }
+  async function load(){
+    var r = await Promise.all([
+      HubDB.getMap('hub_truck_inspections').catch(function(){ return null; }),
+      HubDB.getMap('hub_pw_logs').catch(function(){ return {}; }),
+      F().loadFleet().catch(function(){ return null; })
+    ]);
+    if(r[0]){ FI.insp = Object.values(r[0]).filter(Boolean); try{ if(!truckRows.length) truckRows = FI.insp.slice().sort(function(a, b){ return (b.ts || 0) - (a.ts || 0); }); }catch(e){} }
+    FI.pw = Object.values(r[1]).filter(Boolean).sort(function(a, b){ return (a.ts || 0) - (b.ts || 0); });
+    FI.loaded = true;
+  }
+
+  // ---------- checklist ----------
+  function checks(){ return TRUCK_CHECKS.filter(function(c){ return FI.ck[c.label] === 'pass'; }).map(function(c){ return c.label; }); }
+  function issues(){ return TRUCK_CHECKS.filter(function(c){ return FI.ck[c.label] === 'issue'; }).map(function(c){ return c.label; }); }
+  function answered(){ return TRUCK_CHECKS.filter(function(c){ return FI.ck[c.label]; }).length; }
+  function outcome(){ return truckInspectionOutcome(checks(), notesText()); }
+  function notesText(){ return [String(FI.notes || '').trim()].concat(issues().map(function(l){ var n = String(FI.notesBy[l] || '').trim(); return n ? l + ': ' + n : ''; })).filter(Boolean).join(' · '); }
+  var urls = new WeakMap();
+  function photoUrl(f){ var u = urls.get(f); if(!u){ try{ u = URL.createObjectURL(f); urls.set(f, u); }catch(e){ u = ''; } } return u; }
+  function ckRow(c, i){
+    var s = FI.ck[c.label] || '', ph = FI.photos[c.label] || [], hint = window.hqCheckHint ? window.hqCheckHint(c.label) : '';
+    var photo = (ph.length ? '<label class="ck-photo has" title="Add another photo"><img src="' + esc(photoUrl(ph[0])) + '" alt="Photo of ' + esc(c.label) + '"><em>' + ic('camera', 10) + ' ' + ph.length + '</em>' : '<label class="ck-photo"><span>' + ic('camera', 20) + 'Photo</span>') +
+      '<input type="file" accept="image/*" capture="environment" aria-label="Add a photo of ' + esc(c.label) + '" onchange="fiPhoto(' + i + ',this)"></label>';
+    return '<div class="ck-item' + (c.grounding ? ' is-must' : '') + '"><div class="ck-row"><div class="ck-lbl"><strong>' + esc(c.label) + '</strong>' + (hint ? '<small>' + esc(hint) + '</small>' : '') + '</div>' +
+      '<div class="ck-tog" role="radiogroup" aria-label="' + esc(c.label) + '"><button type="button" role="radio" aria-checked="' + (s === 'pass') + '" class="pass' + (s === 'pass' ? ' on' : '') + '" onclick="fiCheck(' + i + ',\'pass\')">' + ic('tick', 16) + '<span class="t">Pass</span></button>' +
+      '<button type="button" role="radio" aria-checked="' + (s === 'issue') + '" class="issue' + (s === 'issue' ? ' on' : '') + '" onclick="fiCheck(' + i + ',\'issue\')">' + ic('alert-triangle', 16) + '<span class="t">' + (c.grounding ? 'Fail' : 'Issue') + '</span></button></div></div>' +
+      (s === 'issue' ? '<div class="ck-issue">' + photo + '<textarea class="fx-input" id="fi-note-' + i + '" rows="2" aria-label="What’s wrong with ' + esc(c.label) + '?" placeholder="What’s wrong?" oninput="fiIssueNote(' + i + ',this.value)">' + esc(FI.notesBy[c.label] || '') + '</textarea></div>' : '') + '</div>';
+  }
+  function bannerHtml(){
+    var o = outcome(), t = esc(FI.truck || 'The truck'), left = TRUCK_CHECKS.length - answered(), iss = issues().length;
+    if(o.grounded && TRUCK_CHECKS.some(function(c){ return c.grounding && FI.ck[c.label] === 'issue'; }))
+      return '<div class="fx-banner bad" id="fi-outcome">' + ic('alert-triangle', 20) + '<div><strong>' + t + ' will go out of service</strong><span>Failed: ' + esc(o.groundingFailed.filter(function(l){ return FI.ck[l] === 'issue'; }).join(', ')) + '. A manager is flagged.</span></div></div>';
+    if(left) return '<div class="fx-banner warn" id="fi-outcome">' + ic('info', 20) + '<div><strong>' + left + ' not checked yet</strong><span>Anything left unchecked is flagged' + (o.groundingFailed.length ? '; an unchecked must-pass item takes ' + t + ' out of service' : ' for review') + '.</span></div></div>';
+    if(iss || String(FI.notes || '').trim()) return '<div class="fx-banner warn" id="fi-outcome">' + ic('info', 20) + '<div><strong>' + t + ' stays in service</strong><span>' + (iss ? iss + ' issue' + (iss === 1 ? '' : 's') + (Object.keys(FI.photos).length ? ' with photo' : '') + ' go' + (iss === 1 ? 'es' : '') + ' to a manager.' : 'Your note goes to a manager.') + '</span></div></div>';
+    return '<div class="fx-banner ok" id="fi-outcome">' + ic('check', 20) + '<div><strong>' + t + ' is good to go</strong><span>Everything passed.</span></div></div>';
+  }
+
+  // ---------- markup ----------
+  function fleetHtml(){
+    var f = F(), list = trucks(), t = assetToday(), done = 0, oos = 0, togo = 0;
+    var rows = list.map(function(d){
+      var st = state(d.name), lr = f.lastResult(st.last), iss = st.issues.length, cur = FI.touched && norm(FI.truck) === norm(d.name) && !st.inspectedToday;
+      var status;
+      if(st.oos){ status = ['bad', 'Out of service']; oos++; }
+      else if(st.inactive){ status = ['bad', 'In the shop']; oos++; }
+      else if(st.inspectedToday){ status = ['ok', 'Inspected today']; done++; }
+      else if(cur){ status = ['pri', 'Inspecting now']; togo++; }
+      else { status = ['', 'Not yet today']; togo++; }
+      var who = st.last ? (isMe(st.last.employee, st.last.staff_id) ? 'You' : f.first(st.last.employee)) : '';
+      var hrs = st.hours ? '<b>' + esc(f.fmtH(st.hours.value)) + ' h</b><small>' + (st.last && st.hours.ts === st.last.ts ? 'At last check' : 'Read ' + esc(f.when(st.hours.date))) + '</small>' : '<b>—</b><small>No reading</small>';
+      var act;
+      if(st.oos && mgr()) act = '<button type="button" class="fx-btn sm" onclick="fiReview(\'' + esc(String(st.oos.id)) + '\')">Review</button>';
+      else if(cur) act = '<span class="prog">In progress</span>';
+      else if(st.inspectedToday || st.shop) act = st.last ? '<button type="button" class="fx-btn sm" onclick="fiView(\'' + esc(String(st.last.id)) + '\')">View</button>' : '';
+      else act = '<button type="button" class="fx-btn sm soft" onclick="fiInspect(this.getAttribute(\'data-t\'))" data-t="' + esc(d.name) + '">Inspect</button>';
+      return '<div class="fl-row' + (st.shop ? ' bad' : '') + (cur ? ' me' : '') + '"><span class="fl-art">' + f.truckArt(d.name, d.kind, 72) + '</span>' +
+        '<span class="fl-id"><strong>' + esc(d.name) + '</strong><small>' + esc(f.subtitle(d)) + '</small><span class="fx-pill ' + status[0] + '"><span class="d"></span>' + status[1] + '</span></span>' +
+        '<span class="fl-cs"><span class="fl-c st"><span class="lbl">Status</span><span class="fx-pill ' + status[0] + '"><span class="d"></span>' + status[1] + '</span></span>' +
+        '<span class="fl-c"><span class="lbl">Last inspection</span><b><span class="fx-dot ' + lr.dot + '"></span>' + (st.last ? esc(f.when(st.last.date, st.last.date === t ? st.last.ts : 0, st.last.date === t)) : 'None') + '</b><small>' + esc(lr.text) + (who ? ' · ' + esc(who) : '') + '</small></span>' +
+        '<span class="fl-c"><span class="lbl">Engine hours</span>' + hrs + '</span>' +
+        '<span class="fl-c"><span class="lbl">Open issues</span>' + (iss ? '<span class="fl-iss ' + (st.oos ? 'bad' : 'warn') + '">' + ic('alert-triangle', 16) + iss + ' open</span>' : '<span class="fl-iss zero">None</span>') + '</span></span>' +
+        '<span class="fl-act">' + act + '</span></div>';
+    }).join('');
+    return '<div class="in-sec-h"><h2>Fleet today</h2><div><div class="in-sum"><span><span class="fx-dot ok"></span><b>' + done + '</b> inspected</span><span><span class="fx-dot idle"></span><b>' + togo + '</b> to go</span><span><span class="fx-dot bad"></span><b>' + oos + '</b> out of service</span></div>' +
+      (F().canEditFleet() ? '<button type="button" class="fx-btn sm" onclick="HQField.editFleet()">' + ic('edit', 16) + 'Edit trucks</button>' : '') + '</div></div>' +
+      '<div class="fx-card fl"><div class="fl-head" aria-hidden="true"><span></span><span>Truck</span><span>Status</span><span>Last inspection</span><span>Engine hours</span><span>Open issues</span><span></span></div>' + (rows || '<div class="fx-empty">No trucks yet.</div>') + '</div>';
+  }
+  function staffSelect(){
+    var u = me(), rows = window.fieldStaffCache || [];
+    var opts = [{ v: u.uid || '', n: u.username || 'Me' }].concat(rows.filter(function(s){ return s.user_id !== u.uid; }).map(function(s){ return { v: s.user_id, n: s.display_name }; }));
+    return '<select class="fx-input" id="fi-emp" onchange="fiPerson(this.value)">' + opts.map(function(o){ return '<option value="' + esc(o.v) + '"' + (o.v === (FI.person.staff_id || '') ? ' selected' : '') + '>' + esc(o.n) + '</option>'; }).join('') + '</select>';
+  }
+  function formHtml(){
+    var f = F(), d = f.detail(FI.truck), n = TRUCK_CHECKS.length, lr = FI.truck ? f.readings(FI.pw, FI.insp, FI.truck)[0] : null;
+    var must = [], rig = [];
+    TRUCK_CHECKS.forEach(function(c, i){ (c.grounding ? must : rig).push(ckRow(c, i)); });
+    var list = trucks(), inList = list.some(function(t){ return t.name === FI.truck; });
+    return '<section class="fx-card in-form" id="fi-form" aria-labelledby="fi-form-t"><div class="in-form-h">' + f.truckArt(FI.truck || 'Truck', d.kind, 76) + '<div><h3 id="fi-form-t">New inspection' + (FI.truck ? ' · ' + esc(FI.truck) : '') + '</h3><p>Daily vehicle / equipment inspection</p></div><span class="fx-pill" id="fi-count">' + answered() + ' of ' + n + ' checked</span></div>' +
+      '<div class="in-form-b"><div class="in-fields">' +
+      '<div class="fx-field"><label for="fi-emp">Employee</label>' + (mgr() ? staffSelect() : '<input class="fx-input" id="fi-emp" value="' + esc(FI.person.employee) + '" readonly title="Records are filed under your login">') + '</div>' +
+      '<div class="fx-field"><label for="fi-truck">Truck / vehicle</label><select class="fx-input" id="fi-truck" onchange="fiTruck(this.value)">' + list.map(function(t){ var st = state(t.name); return '<option value="' + esc(t.name) + '"' + (t.name === FI.truck ? ' selected' : '') + '>' + esc(t.name) + (st.oos ? ' (out of service)' : st.inactive ? ' (in the shop)' : '') + '</option>'; }).join('') + (FI.truck && !inList ? '<option selected>' + esc(FI.truck) + '</option>' : '') + '<option value="__other">Other vehicle…</option></select></div>' +
+      '<div class="fx-field"><label for="fi-date">Date</label><input class="fx-input" type="date" id="fi-date" value="' + esc(FI.date) + '" onchange="fiSet(\'date\',this.value)"></div>' +
+      '<div class="fx-field"><label for="fi-odo">Odometer / hours' + (lr ? ' <span class="fx-muted">· last ' + esc(f.fmtH(lr.value)) + ' h, ' + esc(f.when(lr.date)) + '</span>' : '') + '</label><span class="fx-suffix"><input class="fx-input" id="fi-odo" inputmode="decimal" placeholder="' + (lr ? esc(f.fmtH(lr.value)) : 'Optional') + '" value="' + esc(FI.odo) + '" oninput="fiSet(\'odo\',this.value)"><span>h</span></span></div></div>' +
+      '<div class="in-ck-top"><h4>Pre-trip checklist</h4><div>' + (isAdmin() && window.hqTruckChecklistEdit ? '<button type="button" class="fx-btn sm ghost" onclick="hqTruckChecklistEdit()">' + ic('edit', 16) + 'Edit checklist</button>' : '') + '<button type="button" class="fx-btn sm" onclick="fiRestPassed()">' + ic('check', 16) + 'Mark the rest passed</button></div></div>' +
+      (must.length ? '<div class="ck-group-h"><h4>Must pass</h4><span>A fail takes the truck out of service</span></div><div class="ck-list">' + must.join('') + '</div>' : '') +
+      (rig.length ? '<div class="ck-group-h"><h4>Truck &amp; rig</h4><span>Issues go to a manager</span></div><div class="ck-list">' + rig.join('') + '</div>' : '') +
+      '<div class="fx-field" style="margin-top:20px"><label for="fi-notes">Issues / notes</label><textarea class="fx-input" id="fi-notes" rows="3" placeholder="Anything damaged, missing, low, or unsafe?" oninput="fiSet(\'notes\',this.value)">' + esc(FI.notes) + '</textarea></div></div>' +
+      '<div class="in-form-f">' + bannerHtml() + '<button type="button" class="fx-btn primary lg' + (outcome().grounded && TRUCK_CHECKS.some(function(c){ return c.grounding && FI.ck[c.label] === 'issue'; }) ? ' danger' : '') + '" id="fi-submit" onclick="fiSubmit()">Submit inspection</button></div></section>';
+  }
+  function issuesHtml(){
+    var f = F(), all = [];
+    trucks().forEach(function(t){ state(t.name).issues.forEach(function(i){ all.push(i); }); });
+    // Inspections of trucks not in the list (Other vehicle) still count.
+    var named = {}; trucks().forEach(function(t){ named[truckTag(t.name)] = 1; });
+    FI.insp.filter(function(x){ return !named[truckTag(x.truck)] && (x.status === 'Needs Review' || x.status === 'Out of Service'); }).forEach(function(x){ all = all.concat(f.issueList(x)); });
+    all.sort(function(a, b){ return (b.must - a.must) || ((b.insp.ts || 0) - (a.insp.ts || 0)); });
+    var shown = all.slice(0, 4);
+    return '<section class="fx-card is" aria-labelledby="fi-iss-t"><div class="is-h"><h3 id="fi-iss-t">Open issues' + (all.length ? ' <b>' + all.length + '</b>' : '') + '</h3>' + (all.length > shown.length ? '<button type="button" class="fx-link" onclick="fiHistory(\'review\')">All</button>' : '') + '</div>' +
+      (shown.length ? shown.map(function(i){
+        var x = i.insp, file = (i.files || [])[0];
+        var tag = x.status === 'Out of Service' && i.must ? '<span class="fx-pill bad"><span class="d"></span>Grounded</span>' : '<span class="fx-pill warn"><span class="d"></span>Open</span>';
+        var by = String(x.employee || '').split(/\s+/); by = by[0] + (by[1] ? ' ' + by[1].charAt(0) + '.' : '');
+        return '<div class="is-i"><span class="is-ph"' + (file && file.path ? ' data-b="' + esc(file.bucket || 'hub-asset-uploads') + '" data-p="' + esc(file.path) + '"' : '') + '>' + ic(file ? 'camera' : 'alert-triangle', 20) + '</span><div><strong>' + esc(i.note || i.label || 'Note on inspection') + '</strong><small>' + esc(x.truck) + (i.label ? ' · ' + esc(i.label) + (i.must ? ' · must pass' : '') : ' · note on inspection') + '</small>' +
+          '<div class="meta">' + tag + '<small>' + esc(by) + ', ' + esc(f.when(x.date)) + '</small>' + (mgr() ? '<button type="button" class="fx-link" onclick="fiReview(\'' + esc(String(x.id)) + '\')">Resolve</button>' : '') + '</div></div></div>';
+      }).join('') : '<div class="fx-empty"><strong>No open issues</strong>Every truck’s last inspection passed or was resolved.</div>') + '</section>';
+  }
+  function recentHtml(){
+    var f = F(), rows = FI.insp.slice().sort(function(a, b){ return (b.ts || 0) - (a.ts || 0); }).slice(0, 5);
+    return '<section class="fx-card is" aria-labelledby="fi-rec-t"><div class="is-h"><h3 id="fi-rec-t">Recent inspections</h3><button type="button" class="fx-link" onclick="fiHistory(\'\')">History</button></div>' +
+      (rows.length ? rows.map(function(x){ var lr = f.lastResult(x); return '<button type="button" class="hs-i" onclick="fiView(\'' + esc(String(x.id)) + '\')"><span class="fx-dot ' + lr.dot + '"></span><span><strong>' + esc(x.truck) + '</strong><small>' + esc(x.employee || '—') + ' · ' + esc(lr.text) + '</small></span><span class="t">' + esc(f.when(x.date, x.ts, true)) + '</span></button>'; }).join('') : '<div class="fx-empty">No inspections yet.</div>') + '</section>';
+  }
+
+  // ---------- render ----------
+  function root(){
+    var r = $('fi-root');
+    if(!r){
+      var body = document.querySelector('#truckinspect .tool-body'); if(!body) return null;
+      r = document.createElement('div'); r.id = 'fi-root';
+      var hist = $('ti-history'); body.insertBefore(r, hist || null);
+      $('truckinspect').classList.add('fd-insp');
+    }
+    F().watch(r);
+    return r;
+  }
+  function render(){
+    var r = root(); if(!r || !F()) return;
+    if(!FI.loaded){ r.innerHTML = '<div class="fx-card"><div class="fx-empty">Loading the fleet…</div></div>'; return; }
+    defaultTruck();
+    var y = window.scrollY, a = document.activeElement, aid = a && r.contains(a) ? a.id : '';
+    r.innerHTML = fleetHtml() + '<div class="in-grid">' + formHtml() + '<div class="in-side">' + issuesHtml() + recentHtml() + '</div></div>';
+    if(aid && $(aid)) try{ $(aid).focus({ preventScroll: true }); }catch(e){}
+    // Issue photos: signed URLs come back asynchronously.
+    r.querySelectorAll('.is-ph[data-p]').forEach(function(el){
+      if(!HubDB.fileUrl) return;
+      Promise.resolve(HubDB.fileUrl(el.getAttribute('data-b'), el.getAttribute('data-p'))).then(function(u){ if(u && el.isConnected){ var im = new Image(); im.alt = ''; im.onerror = function(){ im.remove(); }; im.src = u; el.appendChild(im); } }).catch(function(){});
+    });
+    window.scrollTo(0, y);
+  }
+  function renderForm(){ var f = $('fi-form'); if(!f){ render(); return; } var y = window.scrollY, tmp = document.createElement('div'); tmp.innerHTML = formHtml(); f.replaceWith(tmp.firstChild); window.scrollTo(0, y); }
+  window.fiRender = render;
+
+  // ---------- actions ----------
+  window.fiInspect = function(t){ FI.truck = t; FI.touched = true; render(); var f = $('fi-form'); if(f) f.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+  window.fiTruck = function(v){
+    if(v === '__other'){ var n = (prompt('Vehicle name (e.g. Maverick, a rental)') || '').trim(); if(n) FI.truck = n; render(); return; }
+    FI.truck = v; FI.touched = true; render();
+  };
+  window.fiPerson = function(uid){
+    var u = me();
+    if(!uid || uid === u.uid) FI.person = { employee: u.username, staff_id: u.uid };
+    else { var s = (window.fieldStaffCache || []).filter(function(r){ return r.user_id === uid; })[0]; if(s) FI.person = { employee: s.display_name, staff_id: s.user_id }; }
+  };
+  window.fiSet = function(k, v){
+    FI[k] = v; FI.touched = true;
+    if(k === 'notes'){ var o = $('fi-outcome'); if(o){ var tmp = document.createElement('div'); tmp.innerHTML = bannerHtml(); o.replaceWith(tmp.firstChild); } }
+  };
+  window.fiCheck = function(i, s){ var c = TRUCK_CHECKS[i]; if(!c) return; FI.ck[c.label] = s; FI.touched = true; render(); if(s === 'issue') setTimeout(function(){ var n = $('fi-note-' + i); if(n && !n.value) n.focus(); }, 30); };
+  window.fiIssueNote = function(i, v){ var c = TRUCK_CHECKS[i]; if(c) FI.notesBy[c.label] = v; };
+  window.fiPhoto = function(i, input){ var c = TRUCK_CHECKS[i]; if(!c || !input.files) return; FI.photos[c.label] = (FI.photos[c.label] || []).concat(Array.from(input.files)).slice(0, 4); renderForm(); };
+  window.fiRestPassed = function(){
+    var rest = TRUCK_CHECKS.filter(function(c){ return !FI.ck[c.label]; });
+    var go = function(){ rest.forEach(function(c){ FI.ck[c.label] = 'pass'; }); FI.touched = true; render(); };
+    if(rest.some(function(c){ return c.grounding; }) && typeof truckAllGood === 'function') truckAllGood('.fi-none', go); else go();
+  };
+  window.fiHistory = function(filter){
+    var h = $('ti-history'); if(!h) return;
+    h.open = true; if(typeof truckSetFilter === 'function') truckSetFilter(filter || '');
+    h.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+  window.fiReview = function(id){
+    try{ if(!truckRows.some(function(r){ return String(r.id) === String(id); })) truckRows = FI.insp.slice(); }catch(e){}
+    truckOpenResolve(id);
+  };
+  window.fiView = function(id){
+    var x = FI.insp.filter(function(r){ return String(r.id) === String(id); })[0]; if(!x) return;
+    var f = F(), d = $('fd-insp-view');
+    if(!d){ d = document.createElement('div'); d.id = 'fd-insp-view'; d.className = 'sa-dialog fd-view'; d.hidden = true; document.body.appendChild(d); d.addEventListener('click', function(e){ if(e.target === d) truckCloseDialog(d); }); }
+    var issues = f.issueList(x), lr = f.lastResult(x);
+    d.innerHTML = '<div class="sa-dialog-card" role="dialog" aria-modal="true" aria-labelledby="fd-iv-t"><div class="sa-dialog-head"><h5 id="fd-iv-t">' + esc(x.truck) + ' · ' + esc(f.when(x.date, x.ts, true)) + '</h5><button type="button" class="m-icon-btn" aria-label="Close" data-x>' + ic('x', 22) + '</button></div><div class="sa-dialog-body">' +
+      '<dl><dt>Result</dt><dd><span class="fx-dot ' + lr.dot + '"></span> ' + esc(x.status || 'Complete') + '</dd><dt>Employee</dt><dd>' + esc(x.employee || '—') + '</dd><dt>Odometer / hours</dt><dd>' + esc(x.odometer || '—') + '</dd>' +
+      '<dt>Checklist</dt><dd>' + (x.checks || []).length + ' passed' + ((x.failedItems || []).length ? ', ' + x.failedItems.length + ' not passed' : '') + '</dd>' + (x.status === 'Resolved' ? '<dt>Resolved</dt><dd>' + esc(x.resolvedBy || '') + (x.resolutionNote ? ' · ' + esc(x.resolutionNote) : '') + '</dd>' : '') + '</dl>' +
+      (issues.length ? '<ul>' + issues.map(function(i){ return '<li>' + (i.label ? '<strong>' + esc(i.label) + '</strong>' + (i.must ? ' (must pass)' : '') + (i.note ? ': ' : '') : '') + esc(i.note) + (i.files && i.files.length && typeof assetFileLinks === 'function' ? assetFileLinks(i.files) : '') + '</li>'; }).join('') + '</ul>' : '<p class="fx-help">No issues noted.</p>') +
+      '<div class="fo-dialog-actions">' + (mgr() && truckOpenStatus(x.status) ? '<button type="button" class="btn-secondary" data-r>Mark resolved</button>' : '') + '<button type="button" class="btn-primary" data-x>Close</button></div></div></div>';
+    d.querySelectorAll('[data-x]').forEach(function(b){ b.onclick = function(){ truckCloseDialog(d); }; });
+    var r = d.querySelector('[data-r]'); if(r) r.onclick = function(){ truckCloseDialog(d); window.fiReview(x.id); };
+    d.hidden = false; document.body.classList.add('sa-dialog-open');
+  };
+  async function uploadPhotos(id, truck){
+    var out = {}, base = String(truckTag(truck) || 'TRUCK').replace(/[^A-Za-z0-9_-]+/g, '-') + '/insp-' + id + '/';
+    for(var l in FI.photos){
+      if(FI.ck[l] !== 'issue') continue;
+      for(var i = 0; i < FI.photos[l].length; i++){
+        var f = FI.photos[l][i], path = base + Date.now() + '-' + i + '-' + assetSafeName(f.name || 'photo.jpg');
+        var saved = await HubDB.upload('hub-asset-uploads', path, f);
+        (out[l] = out[l] || []).push({ name: f.name || 'photo', type: f.type || '', size: f.size || 0, bucket: 'hub-asset-uploads', path: saved, uploadedAt: Date.now() });
+      }
+    }
+    return out;
+  }
+  window.fiSubmit = async function(){
+    if(FI.busy) return;
+    if(!FI.truck){ hhToast('Pick a truck.', 'error'); return; }
+    var noNote = issues().filter(function(l){ return !String(FI.notesBy[l] || '').trim() && !(FI.photos[l] || []).length; })[0];
+    if(noNote){ hhToast('Add a note or photo for “' + noNote + '”.', 'error'); return; }
+    var odo = String(FI.odo || '').trim();
+    if(odo && !isFinite(num(odo))){ hhToast('Odometer / hours should be a number.', 'error'); return; }
+    var btn = $('fi-submit'); FI.busy = true; if(btn){ btn.disabled = true; btn.textContent = 'Saving…'; }
+    try{
+      var id = HubDB.newId(), files = await uploadPhotos(id, FI.truck), who = mgr() ? FI.person : { employee: me().username, staff_id: me().uid || undefined };
+      var rec = { id: id, employee: who.employee, staff_id: who.staff_id, truck: FI.truck, date: FI.date || assetToday(), odometer: odo, checks: checks(), notes: notesText(), source: 'form' };
+      if(odo) rec.hours = num(odo);
+      var iss = issues().map(function(l){ return { label: l, note: String(FI.notesBy[l] || '').trim(), files: files[l] || [] }; });
+      if(iss.length) rec.issues = iss;
+      var saved = await truckSaveInspection(rec);
+      truckOutcomeToast(saved);
+      FI.insp.push(saved); try{ truckRows.unshift(saved); truckRenderInspections(); }catch(e){}
+      var t = FI.truck; FI.busy = false; reset(); FI.truck = ''; render();
+      if(typeof truckLoadInspections === 'function') truckLoadInspections();
+      var row = $('fi-root'); if(row) row.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }catch(e){
+      FI.busy = false; if(btn){ btn.disabled = false; btn.textContent = 'Submit inspection'; }
+      alert('Could not save inspection: ' + e.message);
+    }
+  };
+
+  // ---------- wiring ----------
+  // Keep in step with the history table (loads, resolves) and the checklist / fleet editors.
+  var prevRender = window.truckRenderInspections;
+  window.truckRenderInspections = function(){
+    var r = prevRender.apply(this, arguments);
+    try{ if(Array.isArray(truckRows) && truckRows.length && FI.loaded){ var byId = {}; FI.insp.forEach(function(x){ byId[x.id] = x; }); truckRows.forEach(function(x){ byId[x.id] = x; }); FI.insp = Object.values(byId); if(active()) render(); } }catch(e){}
+    return r;
+  };
+  window.hqOnChecklistChange = function(){ if(active() && FI.loaded) render(); };
+  if(F()) F().onChange(function(){ if(active() && FI.loaded) render(); });
+  function active(){ var s = $('truckinspect'); return !!(s && s.classList.contains('active')); }
+  var loading = false;
+  async function open(){
+    if(loading) return; loading = true;
+    if(!FI.touched) reset();
+    if(mgr() && typeof fieldStaffList === 'function') fieldStaffList().then(function(){ if(active()) render(); });
+    render();
+    try{ await load(); }catch(e){}
+    loading = false; render();
+  }
+  function watchScreen(){
+    var s = $('truckinspect'); if(!s) return;
+    var was = s.classList.contains('active');
+    new MutationObserver(function(){ var now = s.classList.contains('active'); if(now && !was) open(); was = now; }).observe(s, { attributes: true, attributeFilter: ['class'] });
+    if(was) open();
+  }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watchScreen); else watchScreen();
+})();
