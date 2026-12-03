@@ -160,7 +160,7 @@ const CASES = {
     check(await s.page.evaluate(() => { const d = document.getElementById('to-req-dlg'); return document.getElementById('timeoff').classList.contains('active') && d && !d.hidden; }), 'request dialog not open (desktop)');
     noErrors(s); await s.close();
     const p = await signedInPage(browser, { role: 'field', viewport: VP.phone });
-    await p.page.click('#m-menu-btn'); await wait(p.page, 400);
+    await p.page.click('.m3-nav [data-m3-go="more"]'); await wait(p.page, 400);
     await p.page.click('#hh-desktop-sidebar .m-nav-more[data-more="timeoff"]');
     await p.page.click('#hh-desktop-sidebar [data-nav-sub="timeoff:request"]');
     await wait(p.page, 600);

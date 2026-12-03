@@ -39,7 +39,7 @@ async function openApp(browser, opts = {}) {
     HubDB.getMap = async (t) => { net(); return clone(tables[t] || {}); };
     window.__obToasts = [];
     const wrap = document.querySelector('.m-toast-wrap') || document.body;
-    new MutationObserver((ms) => ms.forEach(m => m.addedNodes.forEach(n => { if (n.classList && n.classList.contains('m-toast')) window.__obToasts.push(n.innerText.trim()); }))).observe(document.body, { childList: true, subtree: true });
+    new MutationObserver((ms) => ms.forEach(m => m.addedNodes.forEach(n => { if (n.classList && (n.classList.contains('m-toast') || n.classList.contains('m3-snack'))) window.__obToasts.push(n.innerText.trim()); }))).observe(document.body, { childList: true, subtree: true });
   });
   return s;
 }
