@@ -37,12 +37,15 @@ function hubApplyRoleTabs(){
   var tiles=(user&&user.tiles)||[];
 
   // ── Admin sees everything ──
+  // The menu (js/layout.js): each item sits in a .m-nav-item row (with any links under it) inside a section.
+  function row(b){return b.closest('.m-nav-item')||b;}
   if(isAdmin){
     var side=document.getElementById('hh-desktop-sidebar');
     if(side){
-      side.querySelectorAll('button[data-go]').forEach(function(b){b.style.display='';});
-      side.querySelectorAll('.m-nav-label').forEach(function(l){l.style.display='';});
+      side.querySelectorAll('button[data-go]').forEach(function(b){row(b).style.display='';});
+      side.querySelectorAll('.m-nav-sec, .m-nav-label').forEach(function(l){l.style.display='';});
     }
+    if(window.hhPaintNav)window.hhPaintNav();
     return;
   }
 
@@ -55,21 +58,16 @@ function hubApplyRoleTabs(){
       var go=btn.getAttribute('data-go');
       if(!go||go==='home') return; // dashboard always visible
       // Review time off: managers who have Time Off.
-      if(go==='timeoff-review'){btn.style.display=(String((user&&user.role)||'').toLowerCase()==='manager'&&tiles.indexOf('timeoff')>=0)?'':'none';return;}
-      btn.style.display=tiles.indexOf(go)>=0?'':'none';
+      if(go==='timeoff-review'){row(btn).style.display=(String((user&&user.role)||'').toLowerCase()==='manager'&&tiles.indexOf('timeoff')>=0)?'':'none';return;}
+      row(btn).style.display=tiles.indexOf(go)>=0?'':'none';
     });
-    // Hide section labels if all their buttons are hidden
-    side.querySelectorAll('.m-nav-label').forEach(function(label){
-      var next=label.nextElementSibling;
-      var anyVisible=false;
-      while(next&&!next.classList.contains('m-nav-label')&&!next.classList.contains('hh-desktop-sidebar-bottom')){
-        if(next.tagName==='BUTTON'&&next.style.display!=='none') anyVisible=true;
-        next=next.nextElementSibling;
-      }
-      label.style.display=anyVisible?'':'none';
+    // Hide a section when none of its items show.
+    side.querySelectorAll('.m-nav-sec').forEach(function(sec){
+      var any=[].some.call(sec.querySelectorAll('.m-nav-item'),function(r){return r.style.display!=='none';});
+      sec.style.display=any?'':'none';
     });
   }
-
+  if(window.hhPaintNav)window.hhPaintNav();
 }
 
 
@@ -1475,12 +1473,8 @@ function hubUpdateChatBadge(){
   if(window.tcGroupList)window.tcGroupList().forEach(function(d){if(!(onChat&&d.id===window.tcCurrentChannel))total+=d.unread;});
   if(window.tcProjectList)window.tcProjectList().forEach(function(d){if(d.status==='active'&&!(onChat&&d.id===window.tcCurrentChannel))total+=d.unread;});
   var label=total>99?'99+':String(total);
-  document.querySelectorAll('#hh-desktop-sidebar button[data-go="teamchat"]').forEach(function(btn){
-    var b=btn.querySelector('.m-nav-badge');
-    if(total&&!b){b=document.createElement('b');b.className='m-nav-badge';btn.appendChild(b);}
-    if(b){if(total)b.textContent=label;else b.remove();}
-    btn.setAttribute('aria-label','Team Chat'+(total?', '+total+' unread':''));
-  });
+  // The menu paints the count (js/layout.js hhNavCount).
+  if(window.hhNavCount)window.hhNavCount('teamchat',total);
   var mb=document.getElementById('m-menu-btn');
   if(mb)mb.classList.toggle('has-unread',total>0);
   var legacy=document.getElementById('home-chat-badge');

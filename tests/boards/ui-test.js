@@ -197,7 +197,7 @@ function teamFixtures({ b1Items, b2Items, extra = {} } = {}) {
 async function openBoards(browser, opts = {}) {
   const s = await signedInPage(browser, { role: opts.role || 'admin', viewport: opts.viewport, fixtures: opts.fixtures || teamFixtures(), init: opts.init, theme: opts.theme });
   await s.page.evaluate(() => goTo('boards'));
-  await s.page.waitForFunction(() => window.hqBoards && document.querySelector('#boards-root .bd-board, #boards-root .bd-cards'), null, { timeout: 5000 });
+  await s.page.waitForFunction(() => window.hqBoards && document.querySelector('#boards-root .bd-board, #boards-root .bd-cards, #boards-root .bd-kanban'), null, { timeout: 5000 });
   await s.page.waitForTimeout(150);
   return s;
 }
@@ -288,7 +288,9 @@ const CASES = {
     check(!(await s.page.$('[data-bd-cell="B1-csec"]')), 'hidden column rendered');
     check(!(await s.page.$eval('#boards-root', el => el.innerText)).includes('hush'), 'hidden value shown');
     const lab = await s.page.$eval('tr[data-bd-item="i1"] td[data-bd-cell="B1-cst"] .bd-label', el => ({ t: el.innerText.trim(), bg: getComputedStyle(el).backgroundColor }));
-    check(lab.t === 'Working on it' && lab.bg === 'rgb(253, 171, 61)', 'status label ' + JSON.stringify(lab));
+    // Status / priority are soft tinted chips in the label's colour (custom label columns stay solid).
+    const soft = await s.page.$eval('tr[data-bd-item="i1"] td[data-bd-cell="B1-cst"] .bd-label', el => ({ c: el.style.getPropertyValue('--bd-c'), soft: el.classList.contains('bd-soft') }));
+    check(lab.t === 'Working on it' && soft.soft && soft.c === '#fdab3d' && /0\.16|, 0\.1[0-9]*\)/.test(lab.bg), 'status label ' + JSON.stringify([lab, soft]));
     const loc = await s.page.$eval('tr[data-bd-item="i1"] td[data-bd-cell="B1-cloc"] .bd-label', el => ({ t: el.innerText.trim(), bg: getComputedStyle(el).backgroundColor }));
     check(loc.t === 'North' && loc.bg === 'rgb(3, 127, 76)', 'custom label ' + JSON.stringify(loc));
     check((await s.page.$eval('tr[data-bd-item="i1"] td[data-bd-cell="B1-cdu"]', el => el.innerText)).includes('Dec 10'), 'due date');
@@ -1078,8 +1080,166 @@ const CASES = {
     await page.waitForTimeout(300);
     check((await writes(page, 'hub_board_columns')).length === 1, 'own-name case change refused');
     noErrors(s); await s.close();
+  },  // ---------------- Cards (kanban) view ----------------
+  // Table / Cards switch: Table by default on desktop, Cards on phones; the pick is remembered per board.
+  async cards_switch_persists(browser) {
+    const s = await openBoards(browser);
+    const { page } = s;
+    check(!!(await page.$('#boards-root .bd-board')) && !(await page.$('#boards-root .bd-kanban')), 'desktop default is not Table');
+    check(await page.$eval('[data-bd-view="table"]', el => el.getAttribute('aria-pressed') === 'true'), 'Table not pressed');
+    await page.click('[data-bd-view="cards"]');
+    await page.waitForSelector('#boards-root .bd-kanban');
+    check(await page.evaluate(() => localStorage.getItem('hq-bd-view:B1')) === 'cards', 'choice not stored');
+    check(await page.$eval('[data-bd-view="cards"]', el => el.getAttribute('aria-pressed') === 'true'), 'Cards not pressed');
+    await switchTo(page, 'B2');
+    check(!!(await page.$('#boards-root .bd-board')), 'another board did not keep its own (default) view');
+    await switchTo(page, 'B1');
+    check(!!(await page.$('#boards-root .bd-kanban')), 'Cards not remembered for B1');
+    // A live reload keeps the view.
+    await page.evaluate(() => hqBoards.load()); await page.waitForTimeout(200);
+    check(!!(await page.$('#boards-root .bd-kanban')), 'reload lost the view');
+    await page.click('[data-bd-view="table"]');
+    check(!!(await page.$('tr[data-bd-item="i1"]')) && await page.evaluate(() => localStorage.getItem('hq-bd-view:B1')) === 'table', 'back to Table');
+    // Sent to others has no view switch.
+    await page.click('[data-bd-filter="sent"]');
+    check(!(await page.$('[data-bd-view]')), 'switch shown on Sent to others');
+    noErrors(s); await s.close();
+    // Phones default to Cards; a stored Table choice there gives today's phone list.
+    const p = await openBoards(browser, { viewport: VP.phone });
+    check(!!(await p.page.$('#boards-root .bd-kanban')), 'phone default is not Cards');
+    await p.page.click('[data-bd-view="table"]');
+    check(!!(await p.page.$('#boards-root .bd-cards [data-bd-card="i1"]')) && !(await p.page.$('#boards-root .bd-kanban')), 'phone Table is not the old list');
+    noErrors(p); await p.close();
+  },
+  // One column per section in board order, with counts, accessible lists, and add / options only where allowed.
+  async cards_columns(browser) {
+    const s = await openBoards(browser, { init: () => { try { localStorage.setItem('hq-bd-view:B1', 'cards'); localStorage.setItem('hq-bd-view:B2', 'cards'); } catch (e) {} } });
+    const { page } = s;
+    const cols = await page.$$eval('#boards-root .bd-kcol', els => els.map(c => ({ id: c.getAttribute('data-bd-group'), name: c.querySelector('.bd-group-name').innerText.trim(), n: c.querySelector('.bd-kcol-n').innerText.trim(), cards: c.querySelectorAll('[data-bd-card]').length, list: c.querySelector('[role=list]').getAttribute('aria-label'), items: c.querySelectorAll('[role=listitem]').length, add: !!c.querySelector('.bd-kadd-btn'), plus: !!c.querySelector('.bd-kcol-head [data-bd-add]'), dots: !!c.querySelector('[data-bd-gsettings]'), gc: c.style.getPropertyValue('--bd-gc') })));
+    check(JSON.stringify(cols.map(c => c.name)) === JSON.stringify(['From others', 'To do', 'Waiting on', 'Done ✅']), 'columns ' + JSON.stringify(cols.map(c => c.name)));
+    check(JSON.stringify(cols.map(c => c.n)) === JSON.stringify(['1 item', '2 items', '1 item', '1 item']) || JSON.stringify(cols.map(c => c.n.replace(/\D/g, ''))) === JSON.stringify(['1', '2', '1', '1']), 'counts ' + JSON.stringify(cols.map(c => c.n)));
+    check(cols.every(c => c.cards === c.items && c.list === c.name && c.add && c.plus && c.dots), 'column parts ' + JSON.stringify(cols));
+    check(cols[1].gc === '#00c875', 'column colour ' + cols[1].gc);
+    const bg = await page.$eval('[data-bd-group="B1-g1"].bd-kcol', el => getComputedStyle(el).backgroundColor);
+    check(bg !== 'rgba(0, 0, 0, 0)' && bg !== await page.$eval('body', el => getComputedStyle(el).backgroundColor), 'column not tinted ' + bg);
+    // Card parts: status / priority chips, from chip, note, due, comment count, avatars.
+    const c5 = await page.$eval('[data-bd-card="i5"]', el => ({ t: el.querySelector('.bd-card-title').innerText, chips: [...el.querySelectorAll('.bd-kchip')].map(x => x.innerText), note: (el.querySelector('.bd-knote') || {}).innerText, cm: (el.querySelector('.bd-kcount') || {}).innerText, av: el.querySelectorAll('.bd-kav').length, role: el.parentNode.getAttribute('role') }));
+    check(c5.t === 'Review the van lease' && JSON.stringify(c5.chips) === JSON.stringify(['Not started', 'Urgent', 'from Dylan']) && c5.note === 'Needs a signature by Friday' && /^1/.test(c5.cm) && c5.av === 2 && c5.role === 'listitem', 'card i5 ' + JSON.stringify(c5));
+    check((await page.$eval('[data-bd-card="i1"] .bd-card-due', el => el.innerText)).includes('Dec 10'), 'due date');
+    // The "+" opens the existing add box in that column; Enter adds there.
+    await page.click('[data-bd-group="B1-g2"] .bd-kcol-head [data-bd-add]');
+    await page.waitForSelector('[data-bd-group="B1-g2"] .bd-add-input');
+    check(await page.evaluate(() => document.activeElement && document.activeElement.classList.contains('bd-add-input')), 'add box not focused');
+    await page.keyboard.type('Ring the bank'); await page.keyboard.press('Enter'); await page.waitForTimeout(300);
+    const add = (await rpcCalls(page, 'hub_board_add_item'))[0];
+    check(add && add.args.p_group === 'B1-g2' && add.args.p_title === 'Ring the bank', 'add ' + JSON.stringify(add));
+    // On someone else's board only From others takes new items and there is no section menu.
+    await switchTo(page, 'B2');
+    const other = await page.$$eval('#boards-root .bd-kcol', els => els.map(c => ({ id: c.getAttribute('data-bd-group'), add: !!c.querySelector('[data-bd-add]'), dots: !!c.querySelector('[data-bd-gsettings]') })));
+    check(other.length && other.every(c => c.add === (c.id === 'B2-gin') && !c.dots), 'other board ' + JSON.stringify(other));
+    noErrors(s); await s.close();
+  },
+  // Clicking a card, or Enter on it, opens the item panel as a table row does.
+  async cards_open_editor(browser) {
+    const s = await openBoards(browser, { init: () => { try { localStorage.setItem('hq-bd-view:B1', 'cards'); } catch (e) {} } });
+    const { page } = s;
+    await page.click('[data-bd-card="i3"]');
+    await page.waitForSelector('#bd-panel:not([hidden])');
+    check((await page.$eval('#bd-panel-h', el => el.value || el.innerText)) === 'Quote for Main St offices', 'wrong item opened');
+    await page.keyboard.press('Escape'); await page.waitForTimeout(150);
+    check(await page.$eval('#bd-panel', el => el.hidden), 'panel did not close');
+    check(await page.evaluate(() => document.activeElement && document.activeElement.getAttribute('data-bd-card') === 'i3'), 'focus not back on the card');
+    await page.focus('[data-bd-card="i2"]'); await page.keyboard.press('Enter');
+    await page.waitForSelector('#bd-panel:not([hidden])');
+    check((await page.$eval('#bd-panel-h', el => el.value || el.innerText)) === 'Order ladders', 'Enter did not open the card');
+    // The panel's Section picker is the keyboard way to move a card.
+    await page.selectOption('[data-bd-panel-move]', 'B1-g3'); await page.waitForTimeout(200);
+    check((await rpcCalls(page, 'hub_board_move')).some(c => c.args.p_item === 'i2' && c.args.p_group === 'B1-g3'), 'section picker did not move');
+    noErrors(s); await s.close();
+  },
+  // Drag with the mouse to another column (and within one); Escape cancels; touch needs a long press; read-only boards don't drag.
+  async cards_drag_moves(browser) {
+    const s = await openBoards(browser, { init: () => { try { localStorage.setItem('hq-bd-view:B1', 'cards'); localStorage.setItem('hq-bd-view:B2', 'cards'); } catch (e) {} } });
+    const { page } = s;
+    const box = (sel) => page.$eval(sel, el => { const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; });
+    let a = await box('[data-bd-card="i1"]'), b = await box('[data-bd-card="i3"]');
+    await page.mouse.move(a.x + 30, a.y + 15); await page.mouse.down();
+    await page.mouse.move(a.x + 60, a.y + 40, { steps: 3 });
+    await page.mouse.move(b.x + 40, b.y + 6, { steps: 6 });
+    const mid = await page.evaluate(() => ({ ghost: !!document.querySelector('.bd-kghost'), tf: (document.querySelector('.bd-kghost') || {}).style.transform, drop: !!document.querySelector('[data-bd-group="B1-g2"] .bd-kdrop'), h: document.querySelector('.bd-kdrop') && document.querySelector('.bd-kdrop').getBoundingClientRect().height, faded: document.querySelector('[data-bd-card="i1"]').classList.contains('is-dragging') }));
+    check(mid.ghost && /rotate/.test(mid.tf) && mid.drop && mid.h === 3 && mid.faded, 'while dragging ' + JSON.stringify(mid));
+    await page.mouse.up(); await page.waitForTimeout(250);
+    let mv = await rpcCalls(page, 'hub_board_move');
+    check(mv.length === 1 && mv[0].args.p_item === 'i1' && mv[0].args.p_group === 'B1-g2', 'move ' + JSON.stringify(mv));
+    const order = await page.$$eval('[data-bd-group="B1-g2"] [data-bd-card]', els => els.map(e => e.getAttribute('data-bd-card')));
+    check(JSON.stringify(order) === JSON.stringify(['i1', 'i3']), 'landed in the wrong place ' + JSON.stringify(order));
+    check(!(await page.$('#bd-panel:not([hidden])')), 'drop opened the panel');
+    check(!(await page.$('.bd-kghost, .bd-kdrop')), 'drag leftovers');
+    // Reorder within a column: i3 above i1.
+    a = await box('[data-bd-card="i3"]'); b = await box('[data-bd-card="i1"]');
+    await page.mouse.move(a.x + 30, a.y + 15); await page.mouse.down();
+    await page.mouse.move(b.x + 30, b.y + 4, { steps: 8 }); await page.mouse.up(); await page.waitForTimeout(250);
+    mv = await rpcCalls(page, 'hub_board_move');
+    check(mv.length === 2 && mv[1].args.p_group === 'B1-g2' && mv[1].args.p_pos < (await page.evaluate(() => hqBoards.state.items.find(i => i.id === 'i1').pos)), 'reorder ' + JSON.stringify(mv[1]));
+    // Escape cancels a drag.
+    a = await box('[data-bd-card="i2"]'); b = await box('[data-bd-group="B1-g3"] .bd-kcol-head');
+    await page.mouse.move(a.x + 30, a.y + 15); await page.mouse.down();
+    await page.mouse.move(b.x + 30, b.y + 60, { steps: 6 });
+    await page.keyboard.press('Escape'); await page.mouse.up(); await page.waitForTimeout(200);
+    check((await rpcCalls(page, 'hub_board_move')).length === 2 && !(await page.$('.bd-kghost')), 'Escape did not cancel');
+    check(!(await page.$('#bd-panel:not([hidden])')), 'cancelled drag opened the panel');
+    // Touch: a quick swipe doesn't drag; a long press then move does.
+    const touch = (id, to, wait, swipe) => page.evaluate(async ([id, to, wait, swipe]) => {
+      const card = document.querySelector('[data-bd-card="' + id + '"]'), r = card.getBoundingClientRect(), t = document.querySelector(to).getBoundingClientRect();
+      const ev = (type, x, y, el) => (el || card).dispatchEvent(new PointerEvent(type, { pointerId: 7, pointerType: 'touch', isPrimary: true, bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0 }));
+      ev('pointerdown', r.left + 20, r.top + 10);
+      if (swipe) ev('pointermove', r.left + 60, r.top + 10, document);
+      await new Promise(res => setTimeout(res, wait));
+      ev('pointermove', t.left + 30, t.top + t.height - 6, document);
+      ev('pointerup', t.left + 30, t.top + t.height - 6, document);
+    }, [id, to, wait, swipe]);
+    await touch('i2', '[data-bd-group="B1-g3"] .bd-klist', 300, true); await page.waitForTimeout(200);
+    check((await rpcCalls(page, 'hub_board_move')).length === 2, 'a swipe dragged');
+    await touch('i2', '[data-bd-group="B1-g3"] .bd-klist', 320, false); await page.waitForTimeout(250);
+    mv = await rpcCalls(page, 'hub_board_move');
+    check(mv.length === 3 && mv[2].args.p_item === 'i2' && mv[2].args.p_group === 'B1-g3', 'long-press drag ' + JSON.stringify(mv[2]));
+    // On someone else's board cards don't drag.
+    await switchTo(page, 'B2');
+    a = await box('[data-bd-card="d3"]'); b = await box('[data-bd-group="B2-g1"] .bd-kcol-head');
+    await page.mouse.move(a.x + 30, a.y + 15); await page.mouse.down();
+    await page.mouse.move(b.x + 30, b.y + 40, { steps: 6 }); await page.mouse.up(); await page.waitForTimeout(200);
+    check((await rpcCalls(page, 'hub_board_move')).length === 3 && !(await page.$('.bd-kghost')), 'dragged on a read-only board');
+    noErrors(s); await s.close();
+  },
+  // Done cards are faded with a struck-through title and say when they finished; overdue dates are flagged.
+  async cards_done_styled(browser) {
+    const s = await openBoards(browser, { theme: 'dark', init: () => { try { localStorage.setItem('hq-bd-view:B1', 'cards'); } catch (e) {} } });
+    const { page } = s;
+    const d = await page.$eval('[data-bd-card="i4"]', el => ({ done: el.classList.contains('is-done'), op: +getComputedStyle(el).opacity, td: getComputedStyle(el.querySelector('.bd-card-title')).textDecorationLine, txt: el.innerText }));
+    check(d.done && d.op < 1 && d.td === 'line-through' && /Finished/.test(d.txt), 'done card ' + JSON.stringify(d));
+    const o = await page.$eval('[data-bd-card="i1"]', el => ({ done: el.classList.contains('is-done'), td: getComputedStyle(el.querySelector('.bd-card-title')).textDecorationLine }));
+    check(!o.done && o.td === 'none', 'open card styled as done');
+    await page.evaluate(() => { const it = hqBoards.state.items.find(i => i.id === 'i3'); it.vals = Object.assign({}, it.vals, { 'B1-cdu': '2020-01-02' }); hqBoards.render(); });
+    const late = await page.$eval('[data-bd-card="i3"] .bd-card-due', el => ({ late: el.classList.contains('is-late'), t: el.innerText }));
+    check(late.late && /overdue/.test(late.t), 'overdue ' + JSON.stringify(late));
+    noErrors(s); await s.close();
+  },
+  // Phone: columns ~82vw that snap, scrolling inside the board (not the page).
+  async cards_phone_snap(browser) {
+    for (const theme of ['light', 'dark']) {
+      const s = await openBoards(browser, { viewport: VP.phone, theme });
+      const { page } = s;
+      const r = await page.evaluate(() => {
+        const k = document.querySelector('#boards-root .bd-kanban'), c = k.querySelector('.bd-kcol');
+        return { snap: getComputedStyle(k).scrollSnapType, align: getComputedStyle(c).scrollSnapAlign, w: c.getBoundingClientRect().width, over: k.scrollWidth > k.clientWidth };
+      });
+      check(/x/.test(r.snap) && /mandatory/.test(r.snap) && /start/.test(r.align) && Math.abs(r.w - 390 * 0.82) < 2 && r.over, theme + ' snap ' + JSON.stringify(r));
+      check(await noHScroll(page), theme + ': page scrolls sideways');
+      noErrors(s); await s.close();
+    }
   },
 };
+
 
 module.exports = { signedInPage, teamFixtures, bigFixtures, openBoards, openPanel, openSettings, VP };
 if (require.main === module) (async () => {
