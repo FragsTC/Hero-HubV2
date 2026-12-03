@@ -84,7 +84,7 @@
       if(draft.length >= MAX){ err('Up to ' + MAX + ' checks.'); return; }
       draft.push({ label: v.slice(0, 60), grounding: false }); i.value = ''; err(''); paint(); i.focus();
     };
-    $('ti-ed-reset').onclick = function(){ if(confirm('Put back the original six checks? Your edits in this window are lost.')){ draft = DEFAULTS.map(function(c){ return { label: c.label, grounding: c.grounding }; }); paint(); } };
+    $('ti-ed-reset').onclick = async function(){ if(await hqConfirm('Put back the original six checks? Your edits in this window are lost.')){ draft = DEFAULTS.map(function(c){ return { label: c.label, grounding: c.grounding }; }); paint(); } };
     $('ti-ed-save').onclick = async function(){
       var items = clean(draft);
       if(!items.length){ err('Keep at least one check.'); return; }

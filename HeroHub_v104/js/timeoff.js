@@ -1331,7 +1331,7 @@ window.approveReq = async function(id){
     const cov=coverageForDates(requestDates(req), id);
     if(cov.risk!=="low"){
       const msg=`${cov.risk==="high"?"High":"Medium"} coverage risk detected for this approval. Continue?`;
-      if(!confirm(msg)) return;
+      if(!await hqConfirm(msg.replace(/ Continue\?$/, '') + '\n\nSome days already have people off. Approve anyway?', { ok: 'Approve anyway', danger: false })) return;
     }
   }
   return hh53ApproveWithCoverage(id);

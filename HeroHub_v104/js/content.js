@@ -125,7 +125,7 @@
     };
     var rs = d.querySelector('[data-reset]');
     if(rs) rs.onclick = async function(){
-      if(!confirm('Put the original wording back?')) return;
+      if(!await hqConfirm('Put the original wording back?', { ok: 'Put it back' })) return;
       try{ await HubDB.remove('hub_content', key); delete overrides[key]; apply(); close(); if(typeof pwShowToast === 'function') pwShowToast('✓ Original wording restored', 'green'); }
       catch(e){ alert('Couldn’t reset: ' + e.message); }
     };

@@ -344,9 +344,9 @@ async function adminLoad(){
       catch(e){ alert('Couldn’t send the reset link: ' + e.message); }
     };
     var act = row.querySelector('.admin-active-btn');
-    if(act) act.onclick = function(){
+    if(act) act.onclick = async function(){
       var on = act.dataset.active !== '1';
-      if(!on && !confirm('Turn off this person’s access? They won’t be able to sign in to Hero HQ or the pricing calculator.')) return;
+      if(!on && !await hqConfirm('Turn off this person’s access? They won’t be able to sign in to Hero HQ or the pricing calculator.', { ok: 'Turn off', danger: true })) return;
       adminUpdate(uid, { active: on });
     };
   });

@@ -198,9 +198,9 @@
         '<button type="button" class="rq-icon-btn rq-saved-del" data-del="' + esc(s.id) + '" aria-label="Delete the quote for ' + esc(s.name || s.address || 'this customer') + '">' + ic('trash', 18) + '</button></li>';
     }).join('');
   }
-  function openSaved(id){
+  async function openSaved(id){
     var s = saved.filter(function(x){ return x.id === id; })[0]; if(!s) return;
-    if(Q.dirty && lines().length && Q.id !== id && !confirm('Open this quote? The quote you’re working on hasn’t been saved.')) return;
+    if(Q.dirty && lines().length && Q.id !== id && !await hqConfirm('Open this quote? The quote you’re working on hasn’t been saved.')) return;
     Q = Object.assign(blank(), { id: s.id, name: s.name || '', address: s.address || '', phone: s.phone || '', email: s.email || '', date: s.date || todayLocal(), notes: s.notes || '', items: Object.assign({}, s.items || {}), savedAt: s.savedAt || 0 });
     Object.keys(Q.items).forEach(function(k){ if(Number(Q.items[k]) > 0) Q.on[k] = true; });
     var first = SVCS.filter(function(x){ return Q.on[x.k]; })[0]; group = first ? first.g : 'win';
@@ -208,15 +208,15 @@
   }
   async function deleteSaved(id){
     var s = saved.filter(function(x){ return x.id === id; })[0]; if(!s) return;
-    if(!confirm('Delete the quote for ' + (s.name || s.address || 'this customer') + '? This can’t be undone.')) return;
+    if(!await hqConfirm('Delete the quote for ' + (s.name || s.address || 'this customer') + '? This can’t be undone.')) return;
     try{ await HubDB.remove(TABLE, id); }
     catch(e){ hhNotice(/permission|policy|denied|row-level/i.test(e.message || '') ? 'Only the person who saved it, or a manager, can delete this quote.' : 'That quote couldn’t be deleted. Check your signal and try again.', 'error'); return; }
     saved = saved.filter(function(x){ return x.id !== id; });
     if(Q.id === id){ Q.id = null; Q.savedAt = 0; Q.dirty = true; keep(); }
     paintSaved(); hhNotice('Quote deleted.', 'success');
   }
-  function newQuote(){
-    if(Q.dirty && lines().length && !confirm('Start a new quote? The one you’re working on hasn’t been saved.')) return;
+  async function newQuote(){
+    if(Q.dirty && lines().length && !await hqConfirm('Start a new quote? The one you’re working on hasn’t been saved.')) return;
     Q = blank(); group = 'win'; keep(); go(1); var n = $('rq-name'); if(n) n.focus();
   }
 

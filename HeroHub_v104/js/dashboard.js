@@ -231,8 +231,8 @@
       var w = $('.hq-w[data-w="' + id + '"]', grid); if(w) w.scrollIntoView({ block: 'center', behavior: 'smooth' });
     }; });
   };
-  window.hhDashReset = function(){
-    if(!confirm('Put your dashboard back to the default layout?')) return;
+  window.hhDashReset = async function(){
+    if(!await hqConfirm('Put your dashboard back to the default layout?', { ok: 'Reset layout' })) return;
     layout = defaultFor(role()); apply(); paintBar(); save(true);
   };
   window.hhDashSaveDefault = function(){
