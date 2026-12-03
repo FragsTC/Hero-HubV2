@@ -149,11 +149,11 @@ html[data-theme="dark"] .m-nav-label { color: var(--m-text-3); }
 /* content: under the header, beside the sidebar; the page itself is a 1200px boxed column */
 body.m-topbar-on .screen { padding-top: var(--m-topbar-h); }
 body.m-topbar-on #login { padding-top: 0; }
-body.hh-desktop-ui .m-topbar { left: var(--m-sidebar-w); padding: 0 24px; }
+body.hh-desktop-ui .m-topbar { left: var(--m-sidebar-w); padding: 0 16px; }
 body.hh-desktop-ui .m-topbar-brand { visibility: hidden; }
-body.hh-desktop-ui .screen { margin-left: var(--m-sidebar-w); padding: calc(var(--m-topbar-h) + 8px) 24px 20px 24px; }
-/* Pages use the full work area; the cap only stops very wide monitors from stretching lines too far. */
-body.hh-desktop-ui .screen > * { width: 100%; max-width: 1680px; margin-left: auto; margin-right: auto; }
+body.hh-desktop-ui .screen { margin-left: var(--m-sidebar-w); padding: calc(var(--m-topbar-h) + 8px) 16px 16px 16px; }
+/* Pages use the full work area at every screen size. */
+body.hh-desktop-ui .screen > * { width: 100%; max-width: none; margin-left: 0; margin-right: 0; }
 body.hh-desktop-ui #teamchat.screen { padding: calc(var(--m-topbar-h) + 4px) 16px 16px 16px; }
 body.hh-desktop-ui #teamchat.screen > * { max-width: none; }
 body.hh-desktop-ui .back-btn { display: none; }

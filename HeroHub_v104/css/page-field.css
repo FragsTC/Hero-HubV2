@@ -456,7 +456,7 @@
 #truckinspect.fd-insp #ti-stepper, #truckinspect.fd-insp .hq-text-intro { display: none !important; }
 #truckinspect.fd-insp #ti-history { margin-top: 28px; }
 /* The field screens use a little more of the width at desktop so the side panels fit beside the main card. */
-body.hh-desktop-ui #myday.screen, body.hh-desktop-ui #assets.screen, body.hh-desktop-ui #truckinspect.screen { padding-right: 40px; }
+body.hh-desktop-ui #myday.screen, body.hh-desktop-ui #assets.screen, body.hh-desktop-ui #truckinspect.screen { padding-right: 16px; }
 #assets.fd-assets .hq-move-switch[hidden] { display: none !important; }
 .fd-tabs { display: flex; gap: 24px; border-bottom: 1px solid var(--m-border); margin: 0 0 20px; overflow-x: auto; scrollbar-width: none; background: none !important; padding: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
 .fd-tabs::-webkit-scrollbar { display: none; }
