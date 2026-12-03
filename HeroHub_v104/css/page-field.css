@@ -587,3 +587,112 @@ body.hh-desktop-ui #myday.screen, body.hh-desktop-ui #assets.screen, body.hh-des
   .rp-dlg .fo-dialog-actions .fx-btn { flex: 1; }
 }
 .fd.fd-lt800 .rp-what strong { white-space: normal; }
+
+/* ---------- Truck maintenance (js/truck-maint.js) ---------- */
+.fd .mt { overflow: hidden; margin-bottom: 28px; }
+.fd .mt .is-h h3 b { background: var(--m-warning-light); color: var(--m-on-tint-warning); }
+.fd .mt-h-r { display: flex; align-items: center; gap: 12px; }
+.fd .mt-sum { font-size: 12.5px; font-weight: 600; }
+.fd .mt-sum.bad { color: var(--m-on-tint-error); }
+.fd .mt-sum.warn { color: var(--m-on-tint-warning); }
+.fd .mt-sub { padding: 8px 18px; background: var(--m-surface-2); border-bottom: 1px solid var(--m-border); font-size: 12px; font-weight: 600; color: var(--m-text-3); }
+.fd .mt-row { display: grid; gap: 14px; align-items: center; padding: 10px 18px; min-height: 64px; }
+.fd .mt-row + .mt-row { border-top: 1px solid var(--m-border); }
+.fd .mt-attn { grid-template-columns: 40px minmax(0, 2fr) minmax(0, 1.2fr) 100px 112px; }
+.fd .mt-head, .fd .mt-item { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1.3fr) 100px 156px; gap: 14px; align-items: center; padding: 0 18px; }
+.fd .mt-item { padding-top: 10px; padding-bottom: 10px; }
+.fd .mt-head { height: 34px; background: var(--m-surface-2); border-top: 1px solid var(--m-border); border-bottom: 1px solid var(--m-border); font-size: 12px; font-weight: 600; color: var(--m-text-3); }
+.fd .mt-ic { width: 40px; height: 40px; border-radius: var(--m-radius-sm); display: grid; place-items: center; background: var(--m-surface-2); color: var(--m-text-2); }
+.fd .mt-ic.overdue { background: var(--m-error-light); color: var(--m-on-tint-error); }
+.fd .mt-ic.soon { background: var(--m-warning-light); color: var(--m-on-tint-warning); }
+.fd .mt-what { min-width: 0; }
+.fd .mt-what strong { display: block; font-size: 14px; font-weight: 600; color: var(--m-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fd .mt-what small, .fd .mt-c small { display: block; font-size: 12px; color: var(--m-text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fd .mt-left { font-size: 13px; font-weight: 600; color: var(--m-text-2); font-variant-numeric: tabular-nums; }
+.fd .mt-c { min-width: 0; }
+.fd .mt-c b { display: block; font-size: 13.5px; font-weight: 600; color: var(--m-text); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fd .mt-c .lbl { display: none; }
+.fd .mt-act { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+.fd .mt-edit { width: 32px; height: 32px; color: var(--m-text-2); }
+.fd .mt-clear { display: flex; align-items: center; gap: 10px; padding: 14px 18px; font-size: 13.5px; color: var(--m-text-2); }
+.fd .mt-clear .hh-icon { color: var(--m-on-tint-success); }
+.fd .mt-trucks { display: flex; gap: 8px; padding: 14px 18px; border-top: 1px solid var(--m-border); overflow-x: auto; scrollbar-width: thin; }
+.fd .mt-trucks .fx-chip .fx-dot { width: 7px; height: 7px; }
+.fd .mt-trucks .fx-chip.on .fx-dot { box-shadow: 0 0 0 2px var(--m-text); }
+.fd .mt-truck { border-top: 1px solid var(--m-border); }
+.fd .mt-truck-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; flex-wrap: wrap; }
+.fd .mt-mi { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.fd .mt-mi-ic { width: 40px; height: 40px; border-radius: var(--m-radius-sm); display: grid; place-items: center; background: var(--m-primary-light); color: var(--m-primary-text); flex: 0 0 40px; }
+.fd .mt-mi small { display: block; font-size: 12px; color: var(--m-text-3); }
+.fd .mt-mi strong { display: block; font-size: 16px; font-weight: 600; color: var(--m-text); font-variant-numeric: tabular-nums; }
+.fd .mt-mi div > span { display: block; font-size: 12px; color: var(--m-text-3); }
+.fd .mt-truck-b { display: flex; gap: 8px; flex-wrap: wrap; }
+.fd .mt-empty-b { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 14px; }
+.fd .mt-truck > .fx-empty { border-top: 1px solid var(--m-border); }
+.fd .mt-hist { border-top: 1px solid var(--m-border); }
+.fd .mt-hist summary { display: flex; align-items: center; gap: 8px; padding: 12px 18px; cursor: pointer; font-size: 13px; font-weight: 600; color: var(--m-primary-text); list-style: none; }
+.fd .mt-hist summary::-webkit-details-marker { display: none; }
+.fd .mt-hist summary b { color: var(--m-text-3); font-weight: 600; }
+.fd .mt-hist ul { list-style: none; margin: 0; padding: 0 18px 12px; }
+.fd .mt-hist li { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 12px; padding: 10px 0; border-top: 1px solid var(--m-border); font-size: 13px; }
+.fd .mt-h-d { color: var(--m-text-2); font-variant-numeric: tabular-nums; }
+.fd .mt-h-w strong { font-weight: 600; color: var(--m-text); }
+.fd .mt-h-w small { display: block; font-size: 12px; color: var(--m-text-3); }
+.fd .mt-h-w p { margin: 4px 0 0; color: var(--m-text-2); }
+.fd .mt-h-w .asset-file-links { display: flex; gap: 10px; margin-top: 4px; font-size: 12.5px; }
+.fd .mt-badge { display: inline-flex; align-items: center; gap: 5px; height: 24px; margin-top: 4px; padding: 0 9px; border-radius: var(--m-pill); border: 0; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.fd .mt-badge.warn { background: var(--m-warning-light); color: var(--m-on-tint-warning); }
+.fd .mt-badge.bad { background: var(--m-error-light); color: var(--m-on-tint-error); }
+.fd .mt-badge:focus-visible, .fd .mt-hist summary:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 2px; }
+.fd.fd-lt800 .fl-id .mt-badge { margin-left: 6px; }
+.fd.fd-lt800 .mt-head { display: none; }
+.fd.fd-lt800 .mt-attn { grid-template-columns: 40px minmax(0, 1fr) auto; grid-template-areas: "ic what st" "ic left act"; gap: 4px 12px; padding: 12px 14px; }
+.fd.fd-lt800 .mt-attn > .mt-ic { grid-area: ic; align-self: start; }
+.fd.fd-lt800 .mt-attn > .mt-what { grid-area: what; }
+.fd.fd-lt800 .mt-attn > .mt-left { grid-area: left; font-size: 12px; }
+.fd.fd-lt800 .mt-attn > .mt-st { grid-area: st; justify-self: end; }
+.fd.fd-lt800 .mt-attn > .mt-act { grid-area: act; }
+.fd.fd-lt800 .mt-attn > .mt-act:empty { display: none; }
+.fd.fd-lt800 .mt-item { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; grid-template-areas: "what what st" "last due due" "act act act"; gap: 8px 12px; padding: 12px 14px; }
+.fd.fd-lt800 .mt-item > .mt-what { grid-area: what; }
+.fd.fd-lt800 .mt-item > .mt-st { grid-area: st; justify-self: end; }
+.fd.fd-lt800 .mt-item > .mt-c:nth-child(2) { grid-area: last; }
+.fd.fd-lt800 .mt-item > .mt-c:nth-child(3) { grid-area: due; }
+.fd.fd-lt800 .mt-item > .mt-act { grid-area: act; justify-content: flex-start; }
+.fd.fd-lt800 .mt-item > .mt-act:empty { display: none; }
+.fd.fd-lt800 .mt-c .lbl { display: block; font-size: 11.5px; color: var(--m-text-3); margin-bottom: 2px; }
+.fd.fd-lt800 .mt-c b { font-size: 12.5px; white-space: normal; }
+.fd.fd-lt800 .mt-truck-h { padding: 14px; }
+.fd.fd-lt800 .mt-trucks { padding: 12px 14px; }
+.fd.fd-lt800 .mt-hist ul { padding: 0 14px 12px; }
+.fd.fd-lt800 .mt-hist summary { padding: 12px 14px; }
+.fd.fd-lt520 .mt-hist li { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+.fd.fd-lt520 .mt-sum + .mt-sum { display: none; }
+/* the mileage field on the inspection form and on Start my day */
+.fd .in-fields.n5 > .fx-field:first-child { grid-column: 1 / -1; }
+.fd.fd-lt520 .in-fields.n5 > .fx-field:last-child { grid-column: auto; }
+.fd .tk-miles { margin-top: 18px; max-width: 360px; }
+.fd .tk-miles > small { font-size: 12px; }
+/* maintenance dialogs (they reuse the repair dialog: .sa-dialog.fd.rp-dlg) */
+.mt-dlg .mt-form { display: grid; gap: 14px; }
+.mt-dlg .mt-form > .fx-help { margin: 0; }
+.mt-dlg > .rp-card > .sa-dialog-body > .fx-help { margin: 0 0 14px; }
+.mt-dlg .mt-2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+.mt-dlg .mt-k[hidden] { display: none; }
+.mt-dlg .mt-k { display: grid; gap: 14px; }
+.mt-dlg .mt-kind { display: flex; width: 100%; }
+.mt-dlg .mt-kind button { flex: 1; }
+.mt-dlg .fx-suffix.mt-cost .fx-input { padding-left: 28px; padding-right: 14px; }
+.mt-dlg .fx-suffix.mt-cost > span { left: 14px; right: auto; font-size: 14px; }
+.mt-dlg .mt-setup { display: grid; gap: 10px; }
+.mt-dlg .mt-def { border: 1px solid var(--m-border); border-radius: var(--m-radius-md); padding: 12px 14px; display: grid; gap: 10px; background: var(--m-surface); }
+.mt-dlg .mt-def-h { display: flex; align-items: center; gap: 12px; cursor: pointer; margin: 0; }
+.mt-dlg .mt-def-h input { width: 18px; height: 18px; accent-color: var(--m-primary); flex: 0 0 auto; }
+.mt-dlg .mt-def-h strong { display: block; font-size: 14px; font-weight: 600; color: var(--m-text); }
+.mt-dlg .mt-def-h small { display: block; font-size: 12px; color: var(--m-text-3); }
+.mt-dlg .mt-def:has(.mt-def-h input:not(:checked)) .mt-def-f { display: none; }
+.mt-dlg .mt-del { margin-right: auto; color: var(--m-error); }
+@media (max-width: 560px) {
+  .mt-dlg .mt-2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+  .mt-dlg .mt-kind button { padding: 0 8px; font-size: 12.5px; }
+}

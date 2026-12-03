@@ -45,6 +45,7 @@ const CORE_ASSETS = [
   '/js/field-data.js?v=8.38.1-materialm',
   '/js/field-tools.js?v=8.38.1-materialm',
   '/js/truck-repairs.js?v=8.38.1-materialm',
+  '/js/truck-maint.js?v=8.38.1-materialm',
   '/js/field-inspect.js?v=8.38.1-materialm',
   '/js/page-quote.js?v=8.38.1-materialm',
   '/js/upsells.js?v=8.38.1-materialm',

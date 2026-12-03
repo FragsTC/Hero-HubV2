@@ -5,7 +5,8 @@
 // note), enter the engine-hour reading once (saved as the inspection's odometer / hours and as the PW Hours "Start"
 // entry), optionally check out gear, then one submit. End my day mirrors it: truck (today's by default), the end
 // reading, check gear back in, notes, submit. The person always comes from the login; managers and admins may file
-// for someone else. Truck details, status and "your usual truck" come from js/field-data.js (HQField).
+// for someone else. The truck step of Start my day also takes an optional truck mileage (the odometer, not the engine
+// hours), saved as the inspection's `mileage` for the maintenance schedule (js/truck-maint.js). Truck details, status and "your usual truck" come from js/field-data.js (HQField).
 //
 // QR stickers encode `#asset=TAG` (assetShowQr in app.js). Opening one, signed in or not, lands on that asset with
 // big Check out / Check in / Report damage buttons.
@@ -31,7 +32,7 @@
 
   // ---------- state ----------
   // ck: { label: 'pass' | 'issue' } for the truck checks, lk the same for lead checks; notesBy / photos per label.
-  var FO = { mode: 'start', step: 1, truck: '', otherTruck: '', ck: {}, lk: {}, notesBy: {}, photos: {}, hours: '', notes: '', gear: {}, cond: {}, gearCat: '', gearQuery: '', person: null, pw: [], insp: [], loaded: false, done: null };
+  var FO = { mode: 'start', step: 1, truck: '', otherTruck: '', ck: {}, lk: {}, notesBy: {}, photos: {}, hours: '', miles: '', notes: '', gear: {}, cond: {}, gearCat: '', gearQuery: '', person: null, pw: [], insp: [], loaded: false, done: null };
   var STEPS = {
     start: ['Truck', 'Checklist', 'Engine hours', 'Gear', 'Submit'],
     end: ['Truck', 'Engine hours', 'Gear check', 'Submit']
@@ -46,7 +47,8 @@
       HubDB.getMap('hub_pw_logs').catch(function(){ return {}; }),
       HubDB.getMap('hub_truck_inspections').catch(function(){ return {}; }),
       HubDB.getMap('hub_asset_events').catch(function(){ return null; }),
-      F() ? F().loadFleet().catch(function(){ return null; }) : null
+      F() ? F().loadFleet().catch(function(){ return null; }) : null,
+      window.HQMaint ? HQMaint.load().catch(function(){ return null; }) : null
     ]);
     FO.pw = Object.values(res[0]).filter(Boolean).sort(function(a, b){ return (a.ts || 0) - (b.ts || 0); });
     FO.insp = Object.values(res[1]).filter(Boolean);
@@ -122,7 +124,7 @@
   // ---------- open / reset ----------
   function reset(mode){
     var u = me();
-    FO.mode = mode === 'end' ? 'end' : 'start'; FO.step = 1; FO.truck = ''; FO.otherTruck = ''; FO.ck = {}; FO.lk = {}; FO.notesBy = {}; FO.photos = {}; FO.hours = ''; FO.notes = '';
+    FO.mode = mode === 'end' ? 'end' : 'start'; FO.step = 1; FO.truck = ''; FO.otherTruck = ''; FO.ck = {}; FO.lk = {}; FO.notesBy = {}; FO.photos = {}; FO.hours = ''; FO.miles = ''; FO.notes = '';
     FO.gear = {}; FO.cond = {}; FO.gearCat = ''; FO.gearQuery = ''; FO.done = null; FO.gearDone = []; FO.gearBusy = {};
     if(!FO.person || !isMgr()) FO.person = { employee: u.username || '', staff_id: u.uid || undefined };
   }
@@ -288,6 +290,14 @@
       '<span class="tk-st"><small>Today</small>' + today + '</span></span>' +
       '<span class="tk-radio">' + (on ? ic('tick', 14) : '') + '</span></button>';
   }
+  // Optional truck mileage (odometer). Never blocks a step or the submit; a value that isn't a number is left off.
+  function milesField(){
+    var t = chosenTruck(), M = window.HQMaint, lm = t && M ? M.current(t, FO.insp) : null;
+    return '<div class="fx-field tk-miles"><label for="fo-miles">Truck mileage <span class="fx-muted">· optional' + (lm ? ', last ' + esc(M.miles(lm.miles)) + ' mi' : '') + '</span></label>' +
+      '<span class="fx-suffix"><input class="fx-input" id="fo-miles" inputmode="numeric" autocomplete="off" placeholder="' + (lm ? esc(M.miles(lm.miles)) : 'Odometer reading') + '" value="' + esc(FO.miles) + '" oninput="foSetMiles(this.value)"><span>mi</span></span>' +
+      '<small class="fx-muted">From the dashboard odometer. It keeps oil changes and tire rotations on schedule.</small></div>';
+  }
+  function milesValue(){ return window.HQMaint ? HQMaint.parseMileage(FO.miles) : null; }
   function truckList(){
     var list = trucks(), u = FO.mode === 'start' ? usual() : '';
     var other = FO.truck === '__other';
@@ -377,7 +387,7 @@
   }
   function startPane(){
     var t = chosenTruck();
-    if(FO.step === 1) return '<h2 class="fx-h2">Which truck are you taking?</h2><p class="fx-help">Your usual truck is picked for you. A truck with a failed must-pass check stays in the shop until a manager clears it.</p>' + personBox() + truckList();
+    if(FO.step === 1) return '<h2 class="fx-h2">Which truck are you taking?</h2><p class="fx-help">Your usual truck is picked for you. A truck with a failed must-pass check stays in the shop until a manager clears it.</p>' + personBox() + truckList() + milesField();
     if(FO.step === 2) return checklistPane();
     if(FO.step === 3) return hoursPane();
     if(FO.step === 4) return gearPane();
@@ -387,6 +397,7 @@
       '<div class="rv">' + row('Truck', esc(t) + (d.plate ? ' · ' + esc(d.plate) : ''), 1) + row('Who', esc(FO.person.employee), 1) +
       row('Pre-trip checklist', answered() + ' of ' + TRUCK_CHECKS.length + (iss ? ' · ' + iss + ' issue' + (iss === 1 ? '' : 's') + ' noted' : ' passed') + (isLead() ? ' · lead ' + leadDone().length + '/' + leadChecks().length : ''), 2) +
       row('Starting engine hours', esc(fmtHc(num(FO.hours))) + ' h', 3) +
+      (milesValue() ? row('Truck mileage', esc(HQMaint.miles(milesValue())) + ' mi', 1) : '') +
       row('Gear checked out', sel.length ? sel.map(function(tg){ return esc(tg) + ' ' + esc(String((inv[tg] && inv[tg].asset) || '').split(/[ ,]/).slice(-1)[0]); }).join(' · ') : 'None', 4) + '</div>' +
       '<div style="margin-top:16px">' + checklistBanner() + '</div>' +
       '<div class="fx-field" style="margin-top:18px"><label for="fo-notes">Anything to report? <span class="fx-muted">Optional</span></label><textarea class="fx-input" id="fo-notes" rows="2" placeholder="Damage, low supplies, anything off" oninput="foSetNotes(this.value)">' + esc(FO.notes) + '</textarea></div>';
@@ -468,6 +479,10 @@
     if(t !== '__other' && truckState(t).shop){ hhToast(t + ' is in the shop. Pick another truck.', 'error'); return; }
     FO.truck = t; render();
     if(t === '__other') setTimeout(function(){ var el = document.getElementById('fo-other-truck'); if(el) el.focus(); }, 30);
+  };
+  window.foSetMiles = function(v){
+    var c = window.HQMaint ? HQMaint.cleanMileage(v) : String(v || '');
+    FO.miles = c; var el = document.getElementById('fo-miles'); if(el && el.value !== c) el.value = c;
   };
   window.foSetOther = function(v){ FO.otherTruck = v; var s = document.getElementById('fo-foot-sum'); if(s) s.innerHTML = footSum(); };
   window.foGoStep = function(n){ FO.step = Math.max(1, Math.min(STEPS[FO.mode].length, n)); render(); };
@@ -588,6 +603,7 @@
     try{
       var rec = { id: inspId, employee: FO.person.employee, staff_id: FO.person.staff_id, truck: t, date: today(), odometer: String(n), hours: n, checks: checks(), notes: noteParts.join(' · '), source: 'myday' };
       if(iss.length) rec.issues = iss;
+      if(milesValue()) rec.mileage = milesValue();
       if(lead){ rec.leadChecks = leadDone(); rec.leadMissing = leadChecks().filter(function(c){ return FO.lk[c] !== 'pass'; }); if(lIss.length) rec.leadIssues = lIss; }
       saved = await truckSaveInspection(rec);
     }catch(e){ if(btn){ btn.disabled = false; render(); } alert('Couldn’t save the inspection: ' + e.message); return; }
