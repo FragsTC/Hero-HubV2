@@ -69,7 +69,7 @@
 @media (prefers-reduced-motion: reduce) { .ann-stream.is-in .ann-card { animation: none; } }
 /* The button also shows in the top bar (outside #announcements), so target it by id. .ann-new is also the "NEW" tag on posts (materialm.css), whose blue text and small size must not reach the button. */
 #announcements .ann-new, #announcements .ann-new span, #ann-new-btn, #ann-new-btn span { color: #fff; }
-#ann-new-btn { font-size: 13px; margin-bottom: 0; }
+#ann-new-btn { margin-bottom: 0; }
 #announcements .ann-new svg, #ann-new-btn svg { stroke: currentColor; }
 @media (max-width: 640px) {
   .ann-card header { display: grid; grid-template-columns: auto 1fr auto; }

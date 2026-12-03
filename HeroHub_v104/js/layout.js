@@ -55,7 +55,7 @@
   // ---------- sidebar ----------
   var NAV = [
     ['Home', [['home', 'home', 'Dashboard', 'home']]],
-    ['Apps', [['chat', 'teamchat', 'Chat', 'messages'], ['operations', 'timeoff', 'Time Off', 'calendar-event'], ['operations', 'uniforms', 'Uniforms', 'shirt'], ['operations', 'boards', 'Boards', 'layout-kanban'], ['chat', 'announcements', 'Announcements', 'speakerphone'], ['chat', 'calendar', 'Calendar', 'calendar-event']]],
+    ['Apps', [['chat', 'teamchat', 'Chat', 'messages'], ['operations', 'timeoff', 'Time Off', 'calendar-event'], ['operations', 'timeoff-review', 'Review time off', 'check-circle'], ['operations', 'uniforms', 'Uniforms', 'shirt'], ['operations', 'boards', 'Boards', 'layout-kanban'], ['chat', 'announcements', 'Announcements', 'speakerphone'], ['chat', 'calendar', 'Calendar', 'calendar-event']]],
     ['Operations', [['operations', 'myday', 'Start / End Day', 'sunrise'], ['operations', 'assets', 'Tools & Equipment', 'tool'], ['operations', 'truckinspect', 'Truck Inspections', 'truck'], ['operations', 'reports', 'Field Reports', 'clipboard-check'], ['tools', 'pwlog', 'Pressure Washer Hours', 'clock-hour-4']]],
     ['Team', [['operations', 'profiles', 'Team Directory', 'users'], ['operations', 'leaderboard', 'Leaderboard', 'trophy']]],
     ['Sales', [['tools', 'heroclub', 'Hero Club', 'star'], ['tools', 'upsells', 'Upsells', 'dollar'], ['tools', 'pricing', 'Residential Quote', 'calculator'], ['tools', 'calc', 'Commercial & Drone Quote', 'building-skyscraper'], ['tools', 'touchup', 'Touch-Up Quote', 'brush']]],
@@ -92,7 +92,9 @@
         btn.addEventListener('click', function(){
           var go = btn.getAttribute('data-go');
           closeDrawer(true);
-          if(go === 'home') goHome(); else if(typeof window.goTo === 'function') window.goTo(go);
+          if(go === 'home') goHome();
+          else if(go === 'timeoff-review'){ if(window.hqOpenTimeoffReview) window.hqOpenTimeoffReview(); }
+          else if(typeof window.goTo === 'function'){ window.goTo(go); if(go === 'timeoff' && window.showEmployee) window.showEmployee(); }
         });
       });
       side.addEventListener('keydown', function(e){
@@ -616,12 +618,15 @@
     box.hidden = !want.length;
   }
   window.hhPaintCrumb = function(){ try{ paintCrumb(); }catch(e){} };
+  window.hhMarkNav = function(){ try{ markNav(); }catch(e){} };
 
   // The sidebar highlights the screen that is showing, however it was opened.
   function markNav(){
     paintCrumb();
     var side = document.getElementById('hh-desktop-sidebar'); if(!side) return;
     var cur = document.querySelector('.screen.active'); var id = cur ? cur.id : 'home';
+    var rv = document.getElementById('view-manager');
+    if(id === 'timeoff' && rv && rv.classList.contains('active')) id = 'timeoff-review';
     side.querySelectorAll('button[data-go]').forEach(function(b){
       var on = b.getAttribute('data-go') === id;
       b.classList.toggle('active', on);

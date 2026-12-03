@@ -244,7 +244,7 @@
       b.onclick = function(){
         var n = items.find(function(x){ return String(x.id) === b.dataset.id; });
         closePanel(); if(!n) return;
-        markRead([n.id]); go(n.url);
+        markRead([n.id]); go(n.kind === 'pto_request' && n.url === '#timeoff' ? '#timeoff:review' : n.url);
       };
     });
     panel.querySelector('.hh-np-foot').onclick = function(){ closePanel(); if(window.goTo) window.goTo('announcements'); };
@@ -318,6 +318,7 @@
   function go(url){
     var m = ROUTE.exec(url || ''); if(!m || typeof window.goTo !== 'function') return;
     if(m[1] === 'home'){ window.goTo('home'); return; }
+    if(m[1] === 'timeoff' && m[2] === 'review' && window.hqOpenTimeoffReview){ window.hqOpenTimeoffReview(); return; }
     window.goTo(m[1]);
     if(m[1] === 'assets' && m[2]) setTimeout(function(){ try{ if(typeof assetTab === 'function') assetTab(m[2]); }catch(e){} }, 300);
     if(m[1] === 'reports' && m[2]) setTimeout(function(){ try{ if(window.hqReportsTab) window.hqReportsTab(m[2]); }catch(e){} }, 250);

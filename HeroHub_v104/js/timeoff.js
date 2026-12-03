@@ -28,6 +28,7 @@ function afterRequestsChanged() {
   renderMyRequests();
   if (typeof renderPtoBalances === "function") renderPtoBalances();
   if (document.getElementById("view-manager").classList.contains("active")) renderManagerView();
+  paintReviewBadge();
   if (typeof window.employeeDashboardLoad === "function") window.employeeDashboardLoad();
   if (typeof window.hh54RenderManagerCommandCenter === "function") window.hh54RenderManagerCommandCenter();
   if (typeof window.hhUpdateTeamToday === "function") window.hhUpdateTeamToday();
@@ -606,6 +607,23 @@ window.checkPin = function() {
   showToast("PIN access has been removed. Sign in with an admin account.");
 };
 window.showEmployee = function() { setView("view-employee"); };
+// Its own menu item ("Review time off") and where a time off request notification lands: always opens the review.
+window.hqOpenTimeoffReview = function() {
+  if (typeof window.goTo === "function") window.goTo("timeoff");
+  var role = String((window.authUser && window.authUser.role) || "").toLowerCase();
+  if (role !== "admin" && role !== "manager") { setView("view-employee"); return; }
+  setView("view-manager"); renderManagerView();
+};
+// The menu item shows how many requests are waiting.
+function paintReviewBadge() {
+  const n = allRequests.filter(r => r.status === "pending").length;
+  document.querySelectorAll('#hh-desktop-sidebar button[data-go="timeoff-review"]').forEach(btn => {
+    let b = btn.querySelector(".m-nav-badge");
+    if (n && !b) { b = document.createElement("b"); b.className = "m-nav-badge"; btn.appendChild(b); }
+    if (b) { if (n) b.textContent = n > 99 ? "99+" : String(n); else b.remove(); }
+    btn.setAttribute("aria-label", "Review time off" + (n ? ", " + n + " waiting" : ""));
+  });
+}
 function setView(id) {
   ["view-employee","view-manager"]
     .forEach(v=>document.getElementById(v).classList.remove("active"));
@@ -616,6 +634,7 @@ function setView(id) {
     lbl.textContent = mgr ? "My time off" : "Review requests";
     if(b.hasAttribute("data-short")) b.setAttribute("data-short", mgr ? "Mine" : "Review");
   });
+  if (typeof window.hhMarkNav === "function") window.hhMarkNav();
   try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch(e) {}
 }
 

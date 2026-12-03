@@ -54,6 +54,8 @@ function hubApplyRoleTabs(){
     side.querySelectorAll('button[data-go]').forEach(function(btn){
       var go=btn.getAttribute('data-go');
       if(!go||go==='home') return; // dashboard always visible
+      // Review time off: managers who have Time Off.
+      if(go==='timeoff-review'){btn.style.display=(String((user&&user.role)||'').toLowerCase()==='manager'&&tiles.indexOf('timeoff')>=0)?'':'none';return;}
       btn.style.display=tiles.indexOf(go)>=0?'':'none';
     });
     // Hide section labels if all their buttons are hidden
