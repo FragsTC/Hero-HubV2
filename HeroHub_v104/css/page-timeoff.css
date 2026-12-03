@@ -230,11 +230,6 @@ textarea.to-input { resize: none; height: 76px; display: block; }
 #timeoff .tool-topbar .hq-topbar-action:not([hidden]) ~ .to-request-btn { margin-left: 0; }
 
 /* ===== Mine / Team ===== */
-.to-seg { display: inline-flex; gap: 2px; padding: 3px; margin: 0 0 18px; border-radius: 10px; background: var(--m-surface-2); border: 1px solid var(--m-border); }
-.to-seg button { height: 34px; min-width: 84px; padding: 0 16px; border: 0; border-radius: 8px; background: transparent; font: inherit; font-size: 13.5px; font-weight: 600; color: var(--m-text-2); cursor: pointer; }
-.to-seg button:hover { color: var(--m-text); }
-.to-seg button[aria-selected="true"] { background: var(--m-surface); color: var(--m-text); box-shadow: 0 1px 2px rgba(17, 28, 45, .08), 0 0 0 1px var(--m-border); }
-.to-seg button:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 2px; }
 .to-team[hidden], #to-mine-pane[hidden] { display: none; }
 .to-team-wait { padding: 28px 4px; font-size: 13px; color: var(--m-text-3); }
 .to-team-top { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; margin: 0 4px 12px; }
@@ -269,8 +264,22 @@ textarea.to-input { resize: none; height: 76px; display: block; }
 .to-also.is-wait { color: var(--m-text-3); }
 @media (min-width: 641px) and (max-width: 1179px) { .to-tc { min-height: 84px; padding: 6px; } .to-tp { padding: 1px 6px; font-size: 11.5px; } }
 @media (max-width: 640px) {
-  .to-seg { display: flex; margin-bottom: 14px; }
-  .to-seg button { flex: 1; }
   .to-team-top, .to-team-cal { display: none; }
   .to-team-list { display: block; }
 }
+
+/* Material 3 pieces (tabs, filter chips, request type, Undo) */
+#timeoff .to-tabs { margin: 0 0 18px; }
+@media (min-width: 700px) { #timeoff .to-tabs { max-width: 520px; } }
+#to-filter { margin: 0 0 16px; }
+.to-kind { border: 0; margin: 0 0 14px; padding: 0; min-width: 0; }
+.to-kind legend { padding: 0; margin: 0 0 6px; font-size: 13px; font-weight: 600; color: var(--m-text-2); }
+.to-note-field { display: block; margin-top: 4px; }
+.req-kind { display: inline-block; margin-left: 4px; padding: 1px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: var(--m-primary-light); color: var(--m-primary); vertical-align: 1px; }
+/* The tabs replace the old "Review requests" switch and the manager back bar. */
+.timeoff-manager-shortcut, #timeoff .mgr-topbar { display: none !important; }
+/* On phones the floating Request button takes over from the full-width one. */
+body.m3-bnav.m3-has-fab #timeoff .to-cta { display: none !important; }
+body.m3-rail.m3-has-fab #to-request-btn, body.m3-bnav.m3-has-fab #to-request-btn { display: none !important; }
+.to-kind .m3-radios { flex-direction: row; flex-wrap: wrap; gap: 0 4px; margin-bottom: 4px; }
+.to-kind .m3-radio { min-height: 44px; gap: 10px; padding-right: 12px; }

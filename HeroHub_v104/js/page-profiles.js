@@ -13,7 +13,6 @@
     if(url) cache[path] = { url: url, exp: Date.now() + 50 * 60 * 1000 };
     return url;
   }
-  window.hhProfilePhotoUrl = signed;
   function shrink(file){
     return new Promise(function(res, rej){
       var img = new Image(), u = URL.createObjectURL(file);

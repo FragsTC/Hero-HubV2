@@ -5,7 +5,7 @@
 // hides buttons a person can't use.
 //
 // Most tables hold each record as a JSON object in `data`, keyed by `id`, with the same fields Hero HQ always used.
-// getMap() hands them back as { id: record } like the old Firebase reads, so the screens didn't have to change shape.
+// getMap() hands them back as { id: record }, the shape the screens read.
 (function(){
   'use strict';
 

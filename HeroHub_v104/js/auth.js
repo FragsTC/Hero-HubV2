@@ -106,7 +106,6 @@ function hh5715RenderAccountStatus(){
   }catch(e){}
 }
 window.hh5715RenderAccountStatus = hh5715RenderAccountStatus;
-window.hhAuthStatus = hh5715AccountSnapshot;
 
 // ── LOGIN SCREEN PANELS ──
 function hhShowLoginPanel(id){
@@ -126,7 +125,6 @@ function showForgot(){
 function showSetup(){ hhShowLoginPanel('login-setup'); }
 function showForceChange(){ hhShowLoginPanel('login-force-change'); }
 function toggleLoginPass(){ var el=document.getElementById('login-pass'); el.type = el.type==='password' ? 'text' : 'password'; }
-function toggleSetupPass(){}
 
 function hhEndBoot(){ var d=document.documentElement; if(!d.classList.contains('hh-boot')) return; d.classList.add('hh-boot-done'); d.classList.remove('hh-boot'); setTimeout(function(){ d.classList.remove('hh-boot-done'); }, 1200); }
 function hhShowLoginScreen(){
@@ -434,13 +432,6 @@ function adminShowLoginDetails(host, name, email, pass, phone, note){
   var cp = document.getElementById('hq-login-copy');
   if(cp) cp.onclick = function(){ (navigator.clipboard ? navigator.clipboard.writeText(body) : Promise.reject()).then(function(){ cp.textContent = 'Copied'; }, function(){ prompt('Copy their sign-in details:', body); }); };
 }
-
-// Kept so older buttons don't throw; there are no invite codes or device passkeys any more.
-function adminRegenCode(){}
-function biometricRegister(){ return Promise.resolve(false); }
-function biometricOfferSetup(){ return Promise.resolve(false); }
-window.biometricLogin = function(){};
-window.biometricSetupYes = function(){};
 
 // Patch goTo for admin and auth
 const _origGoToAuth = window.goTo || goTo;

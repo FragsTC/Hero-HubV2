@@ -105,7 +105,6 @@
 .hq-shout-list .sb-hc-post { padding: 14px 16px; border: 1px solid var(--m-border); border-radius: 14px; box-shadow: none; }
 .hq-shout-list:not(.is-all) > :nth-child(n+5) { display: none; }
 .hq-shout-more { display: block; margin: 12px auto 0; padding: 6px 14px; border: 0; background: none; color: var(--m-primary-text); font-weight: 600; }
-.hq-shout-list:has(> :nth-child(5)) + .hq-shout-more { display: block; }
 .hq-shout-more { display: none; }
 .hq-shout-list:has(> :nth-child(5)) + .hq-shout-more { display: block; }
 @media (max-width: 640px) { .hq-shout-card { padding: 16px; } .hq-shout-new { width: 100%; justify-content: center; } }

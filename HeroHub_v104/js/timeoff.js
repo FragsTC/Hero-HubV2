@@ -345,13 +345,6 @@ function renderBothCalendars() {
   }
 }
 
-window.clearSelection = function() {
-  selectedDates.clear();
-  renderBothCalendars();
-  renderChips();
-  checkSubmitEnabled();
-};
-
 let calSlide = 0, lastToggled = "";
 window.changeMonth = function(dir) {
   calSlide = dir;
@@ -516,19 +509,20 @@ window.submitRequest = async function() {
     const id = DB.newId();
     const res = await DB.client.from("hub_time_off_requests").insert({
       id, status: "pending",
-      data: { staff_id: currentStaffId, employee: currentEmployee, dates, date: dates[0], hours: dates.length * 8, note, flags: requestFlags(currentStaffId, dates) }
+      data: { staff_id: currentStaffId, employee: currentEmployee, dates, date: dates[0], hours: dates.length * 8, note, kind: requestKind(), flags: requestFlags(currentStaffId, dates) }
     });
     if (res.error) throw res.error;
     await loadRequests();
     sendEmailNotification(currentEmployee, dates, note);
     document.getElementById("req-note").value = "";
+    setRequestKind("vacation");
     selectedDates.clear();
     renderBothCalendars();
     renderChips();
     checkSubmitEnabled();
     closeRequestDialog();
     const plural = dates.length > 1 ? `${dates.length} days` : "1 day";
-    showToast(`Request for ${plural} sent. A manager will review it, and you’ll get a notification when it’s approved or declined.`);
+    showToast(`Request for ${plural} sent. You’ll get a notification when a manager decides.`);
   } catch(e) {
     console.error(e); hhNotice('Couldn’t send your request: ' + (e && e.message || ''));
     btn.disabled = false;
@@ -561,7 +555,26 @@ function daysText(dates) {
   if (runs.length === 1 && dates.length < 7) return `${WD_SHORT[dkParts(runs[0][0]).wd]} – ${WD_SHORT[dkParts(runs[0][runs[0].length - 1]).wd]}`;
   return `${dates.length} days`;
 }
-const CHIP = { pending: "Pending", approved: "Approved", denied: "Denied", sick: "Sick" };
+const CHIP = { pending: "Pending", approved: "Approved", denied: "Declined", sick: "Sick" };
+// What the time off is for (the request sheet's Type choice). Older requests have none.
+const KIND_WORDS = { vacation: "Vacation", personal: "Personal", appointment: "Appointment" };
+function requestKind() { const c = document.querySelector('#to-kind input[name="to-kind"]:checked'); return c ? c.value : "vacation"; }
+function setRequestKind(k) { const c = document.querySelector(`#to-kind input[value="${k}"]`); if (c) c.checked = true; }
+function kindWord(r) { return r && KIND_WORDS[r.kind] || ""; }
+// The chips above "Your time off": All / Pending / Approved / Declined.
+let myFilter = "all";
+function wireMyFilter() {
+  const box = document.getElementById("to-filter"); if (!box || box.dataset.wired) return;
+  box.dataset.wired = "1";
+  box.addEventListener("click", e => {
+    const b = e.target.closest("[data-to-filter]"); if (!b) return;
+    myFilter = b.getAttribute("data-to-filter");
+    box.querySelectorAll("[data-to-filter]").forEach(x => x.setAttribute("aria-pressed", x === b ? "true" : "false"));
+    renderMyRequests();
+  });
+}
+// Cancels wait a few seconds so "Undo" can take them back; the row is hidden meanwhile.
+const pendingCancels = new Map();
 function timeOffRow({ first, title, meta, chip, chipClass, note, past, company, cancelId }) {
   const p = dkParts(first);
   const dot = '<span class="to-dot" aria-hidden="true">·</span>';
@@ -582,18 +595,20 @@ function renderMyRequests() {
   if (title) title.textContent = !currentStaffId || currentStaffId === myStaffId() ? "Your time off" : `${currentEmployee}’s time off`;
   if (!currentStaffId) { el.innerHTML = '<div class="empty-state">Sign in to see your requests</div>'; return; }
   const tk = todayKey(), year = tk.slice(0, 4);
-  const items = allRequests.filter(r => r.staff_id === currentStaffId && requestDates(r).length).map(r => {
+  wireMyFilter();
+  const want = r => myFilter === "all" || r.status === myFilter || (myFilter === "approved" && r.status === "sick");
+  const items = allRequests.filter(r => r.staff_id === currentStaffId && requestDates(r).length && !pendingCancels.has(r.id) && want(r)).map(r => {
     const dates = [...requestDates(r)].sort(), last = dates[dates.length - 1];
     return { first: dates[0], last, upcoming: last >= tk, html: timeOffRow({
       first: dates[0], past: last < tk, title: dateRuns(dates).map(runTitle).join(", "),
-      meta: [daysText(dates), isSick(r) ? requestMeta(r) : `${requestHours(r)} hrs`, r.note],
+      meta: [kindWord(r), daysText(dates), isSick(r) ? requestMeta(r) : `${requestHours(r)} hrs`, r.note],
       chip: CHIP[r.status] || r.status, chipClass: r.status,
       cancelId: r.status === "pending" && !isSick(r) && last >= tk ? r.id : "",
       note: r.managerNote ? `Manager: ${r.managerNote}` : "" }) };
   });
   // Company holidays in the next 90 days.
   const until = addDaysKey(tk, 90);
-  companyEvents.filter(e => String(e.type || "").toLowerCase() === "holiday" && e.date >= tk && e.date <= until).forEach(e => {
+  if (myFilter === "all") companyEvents.filter(e => String(e.type || "").toLowerCase() === "holiday" && e.date >= tk && e.date <= until).forEach(e => {
     items.push({ first: e.date, last: e.date, upcoming: true, html: timeOffRow({ first: e.date, company: true, title: e.title || "Company holiday",
       meta: [WD_SHORT[dkParts(e.date).wd], "Company holiday, no PTO needed"], chip: "Closed", chipClass: "closed" }) });
   });
@@ -605,25 +620,34 @@ function renderMyRequests() {
   if (!el.dataset.cancelWired) { el.dataset.cancelWired = "1"; el.addEventListener("click", e => { const b = e.target.closest("[data-to-cancel]"); if (b) cancelRequest(b.getAttribute("data-to-cancel"), b); }); }
   el.innerHTML = groups.length
     ? groups.map(([name, list]) => `<div class="to-grp">${name}</div>${list.map(x => x.html).join("")}`).join("")
-    : `<div class="to-empty"><strong>No time off yet</strong><span>Requests you send show up here.</span></div>`;
+    : myFilter === "all" ? `<div class="to-empty"><strong>No time off yet</strong><span>Requests you send show up here.</span></div>`
+    : `<div class="to-empty"><strong>No ${escapeHtml((CHIP[myFilter] || myFilter).toLowerCase())} requests</strong><span>Tap All to see everything.</span></div>`;
 }
 
-async function cancelRequest(id, btn) {
-  const r = allRequests.find(x => x.id === id); if (!r) return;
-  if (!confirm(`Cancel your request for ${dateRuns([...requestDates(r)].sort()).map(runTitle).join(", ")}?`)) return;
-  btn.disabled = true; btn.textContent = "Cancelling…";
-  try {
-    const res = await DB.client.rpc("hub_time_off_cancel", { p_id: id });
-    if (res.error) throw res.error;
-    if (!res.data) { showToast("That request was already decided, so it can't be cancelled."); }
-    else showToast("Request cancelled");
+function cancelRequest(id) {
+  const r = allRequests.find(x => x.id === id); if (!r || pendingCancels.has(id)) return;
+  const what = dateRuns([...requestDates(r)].sort()).map(runTitle).join(", ");
+  let undone = false;
+  const commit = async () => {
+    if (undone || !pendingCancels.has(id)) return;
+    pendingCancels.delete(id);
+    try {
+      const res = await DB.client.rpc("hub_time_off_cancel", { p_id: id });
+      if (res.error) throw res.error;
+      if (!res.data) showToast("That request was already decided, so it can't be cancelled.");
+    } catch (e) {
+      console.warn("Hero HQ: cancel failed", e);
+      window.hhSnack ? hhSnack("Couldn't cancel your request. Check your connection.", { kind: "error", action: "Retry", onAction: () => cancelRequest(id) }) : showToast("Couldn't cancel. Check your connection and try again.");
+    }
     await loadRequests();
-  } catch (e) {
-    console.warn("Hero HQ: cancel failed", e);
-    showToast("Couldn't cancel. Check your connection and try again.");
-    btn.disabled = false; btn.textContent = "Cancel";
-  }
+  };
+  const timer = setTimeout(commit, 6500);
+  pendingCancels.set(id, { timer, commit });
+  renderMyRequests();
+  if (window.hhSnack) hhSnack(`Cancelled ${what}`, { action: "Undo", ms: 6000, onAction: () => { undone = true; clearTimeout(timer); pendingCancels.delete(id); renderMyRequests(); } });
 }
+// Leaving the page sends any cancel still waiting out its Undo time.
+window.addEventListener("pagehide", () => { pendingCancels.forEach(p => { clearTimeout(p.timer); p.commit(); }); });
 
 // ── Manager ──────────────────────────────────
 function renderManagerView() {
@@ -667,7 +691,7 @@ function renderManagerList() {
       :`<span class="badge badge-${r.status}">${r.status.charAt(0).toUpperCase()+r.status.slice(1)}</span>`;
     item.innerHTML=`
       <div class="req-item-left">
-        <div class="req-name">${escapeHtml(r.employee)}${(r.flags || []).filter(f => FLAG_TEXT[f]).map(f => ` <span class="req-flag">${FLAG_TEXT[f]}</span>`).join("")}</div>
+        <div class="req-name">${escapeHtml(r.employee)}${kindWord(r) ? ` <span class="req-kind">${kindWord(r)}</span>` : ""}${(r.flags || []).filter(f => FLAG_TEXT[f]).map(f => ` <span class="req-flag">${FLAG_TEXT[f]}</span>`).join("")}</div>
         <div class="req-dates">${chips}</div>
         ${r.note?`<div class="req-note">"${escapeHtml(r.note)}"</div>`:""}${r.managerNote?`<div class="req-note"><strong>Manager:</strong> ${escapeHtml(r.managerNote)}</div>`:""}
       </div>${actions}`;
@@ -693,7 +717,7 @@ window.approveReq = async function(id) {
     var note=(window.timeoffDecisionNotes&&window.timeoffDecisionNotes[id])||'';
     await decide(id, "approved", note);
     await loadRequests();
-    showToast(`✓ Approved ${req.employee}'s request`);
+    decidedSnack(req, `Approved ${req.employee}'s request`);
   } catch(e) { console.error(e); hhNotice('Couldn’t approve the request: ' + (e && e.message || '')); }
 };
 
@@ -703,14 +727,29 @@ window.denyReq = async function(id) {
     var note=(window.timeoffDecisionNotes&&window.timeoffDecisionNotes[id])||'';
     await decide(id, "denied", note);
     await loadRequests();
-    showToast(req ? `Declined ${req.employee}'s request` : 'Request declined');
+    decidedSnack(req, req ? `Declined ${req.employee}'s request` : 'Request declined');
   } catch(e) { console.error(e); hhNotice('Couldn’t decline the request: ' + (e && e.message || '')); }
 };
 
+// After a decision: a snackbar with Undo, which puts the request back to pending as it was.
+function decidedSnack(req, msg) {
+  if (!req || !window.hhSnack) { showToast(msg); return; }
+  const before = { ...req };
+  hhSnack(msg, { action: "Undo", onAction: async () => {
+    try {
+      const data = { ...before };
+      ["id","status","submittedTs","createdBy","ts"].forEach(k => delete data[k]);
+      const res = await DB.client.from("hub_time_off_requests").update({ status: "pending", data }).eq("id", before.id);
+      if (res.error) throw res.error;
+      await loadRequests();
+      showToast("Back to pending");
+    } catch (e) { console.error(e); hhNotice("Couldn’t undo: " + (e && e.message || "")); }
+  } });
+}
 window.switchTab = function(tab) {
   currentTab=tab;
-  document.getElementById("tab-pending").classList.toggle("active",tab==="pending");
-  document.getElementById("tab-all").classList.toggle("active",tab==="all");
+  document.getElementById("tab-pending").setAttribute("aria-pressed", tab==="pending" ? "true" : "false");
+  document.getElementById("tab-all").setAttribute("aria-pressed", tab==="all" ? "true" : "false");
   renderManagerList();
 };
 
@@ -722,9 +761,6 @@ window.showManagerEntry = function() {
   if(["admin","manager"].includes(String(role).toLowerCase())){setView("view-manager"); renderManagerView(); return;}
   setView("view-employee");
   showToast("Manager review is for admins and managers.");
-};
-window.checkPin = function() {
-  showToast("PIN access has been removed. Sign in with an admin account.");
 };
 window.showEmployee = function() { setView("view-employee"); };
 // Its own menu item ("Review time off") and where a time off request notification lands: always opens the review.
@@ -739,6 +775,9 @@ function paintReviewBadge() {
   const n = allRequests.filter(r => r.status === "pending").length;
   // The menu paints the count (js/layout.js hhNavCount); it shows only for managers.
   if (typeof window.hhNavCount === "function") window.hhNavCount("timeoff-review", n);
+  const tab = document.getElementById("to-tab-review"), tn = document.getElementById("to-tab-review-n");
+  if (tab) tab.hidden = !isTimeOffManager();
+  if (tn) { tn.hidden = !n; tn.textContent = n > 99 ? "99+" : String(n); }
 }
 function setView(id) {
   ["view-employee","view-manager"]
@@ -751,6 +790,7 @@ function setView(id) {
     if(b.hasAttribute("data-short")) b.setAttribute("data-short", mgr ? "Mine" : "Review");
   });
   const rq = document.getElementById("to-request-btn"); if (rq) rq.hidden = mgr;
+  paintTabs(mgr ? "review" : (typeof teamPaneOn !== "undefined" && teamPaneOn === "team" ? "team" : "mine"));
   if (mgr) closeRequestDialog();
   if (typeof window.hhMarkNav === "function") window.hhMarkNav();
   try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch(e) {}
@@ -780,7 +820,6 @@ function closeRequestDialog() {
   if (requestOpener && requestOpener.focus && document.contains(requestOpener)) try { requestOpener.focus({ preventScroll: true }); } catch(e) {}
   requestOpener = null;
 }
-window.hqCloseTimeoffRequest = closeRequestDialog;
 function wireRequestDialog() {
   const d = requestDialog(); if (!d || d.dataset.wired) return;
   d.dataset.wired = "1";
@@ -808,6 +847,7 @@ function paintTimeoffIcons() {
 
 // ── Toast ────────────────────────────────────
 function showToast(msg) {
+  if (window.hhSnack) { hhSnack(msg, { kind: /^(couldn|you already|manager review is)/i.test(String(msg)) ? "error" : "ok" }); return; }
   const t=document.getElementById("toast");
   t.textContent=msg; t.classList.add("show");
   setTimeout(()=>t.classList.remove("show"),3500);
@@ -1073,7 +1113,6 @@ function coverageAlertHtml(req){
   return `<div class="coverage-alert coverage-${cov.risk}"><strong>${cov.risk==="high"?"High":"Medium"} coverage risk:</strong> ${escapeHtml(detail)}</div>`;
 }
 function offCountOn(dk){ return requestsForDate(dk,["approved"]).length; }
-function pendingCountOn(dk){ return requestsForDate(dk,["pending"]).length; }
 function countRiskDays(rangeDays){
   let n=0;
   for(let i=0;i<=rangeDays;i++){
@@ -1527,24 +1566,37 @@ function teamOn(dk) {
 }
 
 window.hqTimeoffPane = function(which) {
+  if (which === "review") { if (isTimeOffManager()) { setView("view-manager"); renderManagerView(); } paintTabs("review"); return; }
+  if (document.getElementById("view-manager").classList.contains("active")) setView("view-employee");
   teamPaneOn = which === "team" ? "team" : "mine";
+  paintTabs(teamPaneOn);
   const team = teamPaneOn === "team";
-  const tabs = { mine: document.getElementById("to-tab-mine"), team: document.getElementById("to-tab-team") };
-  Object.keys(tabs).forEach(k => { const b = tabs[k]; if (!b) return; const on = (k === "team") === team; b.setAttribute("aria-selected", on ? "true" : "false"); b.tabIndex = on ? 0 : -1; b.classList.toggle("on", on); });
   const mine = document.getElementById("to-mine-pane"), tp = document.getElementById("to-team-pane");
   if (mine) mine.hidden = team;
   if (tp) tp.hidden = !team;
   if (team) renderTeamPane();
 };
+// The tab bar: My requests / Team / Review (managers, with the waiting count).
+function paintTabs(on) {
+  ["mine", "team", "review"].forEach(k => { const b = document.getElementById("to-tab-" + k); if (!b) return; const sel = k === on; b.setAttribute("aria-selected", sel ? "true" : "false"); b.tabIndex = sel ? 0 : -1; });
+}
 (function wireTeamTabs() {
-  const box = document.querySelector("#timeoff .to-seg"); if (!box) return;
+  const box = document.querySelector("#timeoff .to-tabs"); if (!box) return;
   box.addEventListener("keydown", e => {
     if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
     e.preventDefault();
-    const next = teamPaneOn === "team" ? "mine" : "team";
-    window.hqTimeoffPane(next);
-    const b = document.getElementById("to-tab-" + next); if (b) b.focus();
+    const tabs = [...box.querySelectorAll('[role="tab"]')].filter(b => !b.hidden);
+    const i = tabs.findIndex(b => b.getAttribute("aria-selected") === "true");
+    const next = tabs[(i + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length];
+    const k = next.id.replace("to-tab-", "");
+    window.hqTimeoffPane(k);
+    next.focus();
   });
+})();
+// The phone's main button (and the tablet rail's): Request time off, while your own time off is showing.
+(function regFab() {
+  const reg = () => window.hhFab && window.hhFab("timeoff", { label: "Request", icon: "plus", run: () => window.hqOpenTimeoffRequest(), show: () => document.getElementById("view-employee").classList.contains("active") && teamPaneOn !== "team" });
+  if (window.hhFab) reg(); else document.addEventListener("DOMContentLoaded", reg);
 })();
 window.hqTeamMonth = function(dir) {
   if (teamMonthY == null) { teamMonthY = today.getFullYear(); teamMonthM = today.getMonth(); }

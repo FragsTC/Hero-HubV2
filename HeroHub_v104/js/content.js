@@ -153,7 +153,6 @@
 
   window.hhEditWording = open;
   window.hhWordingMode = function(on){ try{ on ? localStorage.setItem('hq-wording-mode', '1') : localStorage.removeItem('hq-wording-mode'); }catch(e){} apply(); };
-  window.hhWordingRender = render;
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
   var prior = window.hhAfterSignIn;
   window.hhAfterSignIn = function(){ if(prior) try{ prior(); }catch(e){} setTimeout(load, 700); };

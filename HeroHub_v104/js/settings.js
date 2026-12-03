@@ -285,5 +285,4 @@
     if(was) open();
   }
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watch); else watch();
-  window.hqSettingsRender = open;
 })();

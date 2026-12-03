@@ -123,7 +123,6 @@
       ['hub_time_off_requests', 'hub_asset_events', 'hub_pw_logs', 'hub_truck_inspections'].forEach(function(t){ try{ HubDB.subscribe(t, soon); }catch(e){} });
     }
   }
-  window.hqTodayRender = render;
 
   document.addEventListener('click', function(e){
     var b = e.target.closest && e.target.closest('#hq-today-card [data-td-go]'); if(!b) return;

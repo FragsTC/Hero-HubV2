@@ -11,12 +11,10 @@
 #pricing .sb-inv-meta { margin-top: 0; }
 
 /* One segmented control shape (Check out/in, Start/End my day, Leaderboard periods) */
-.hq-seg, .fo-mode, .lb-ptabs { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--m-surface-2); box-shadow: inset 0 0 0 1px var(--m-border); }
-.hq-seg [data-mode], .lb-ptab, .fo-mode-btn { min-height: 38px; padding: 6px 18px; border: 0 !important; border-radius: 999px !important; background: transparent !important; color: var(--m-text-2) !important; font-size: 14px; font-weight: 600; }
-.hq-seg [data-mode].is-on, .lb-ptab.on, .fo-mode-btn.is-on { background: var(--m-primary) !important; color: #fff !important; box-shadow: 0 2px 6px rgba(0, 116, 186, .25); }
-.hq-seg [data-mode]:focus-visible, .lb-ptab:focus-visible, .fo-mode-btn:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 2px; }
-.fo-mode { display: flex; }
-.fo-mode .fo-mode-btn { flex: 1; }
+.hq-seg, .lb-ptabs { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--m-surface-2); box-shadow: inset 0 0 0 1px var(--m-border); }
+.hq-seg [data-mode], .lb-ptab { min-height: 38px; padding: 6px 18px; border: 0 !important; border-radius: 999px !important; background: transparent !important; color: var(--m-text-2) !important; font-size: 14px; font-weight: 600; }
+.hq-seg [data-mode].is-on, .lb-ptab.on { background: var(--m-primary) !important; color: #fff !important; box-shadow: 0 2px 6px rgba(0, 116, 186, .25); }
+.hq-seg [data-mode]:focus-visible, .lb-ptab:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 2px; }
 
 /* Section tabs fit on a phone (Tools & Equipment) */
 @media (max-width: 480px) {
@@ -29,7 +27,7 @@
 .sb-dialog-actions .sb-btn-error:hover { background: var(--m-primary-light); }
 
 /* No labels above headings */
-.fo-myday-kicker, .hq-shout-kicker, .hh-mo-kicker { display: none !important; }
+.fo-myday-kicker, .hq-shout-kicker { display: none !important; }
 
 /* No thick coloured side edges: status is shown by chips and the top strip instead */
 .ann-card { border-left: 1px solid var(--m-border) !important; }
@@ -144,9 +142,6 @@ input.is-invalid,select.is-invalid,textarea.is-invalid{border-color:var(--m-erro
 /* Empty widgets stay on the dashboard (showing their "nothing right now" line): someone who added a widget expects to see it after Done. */
 .hh-mo-tile[hidden],.hh-mo-lists[hidden]{display:none!important}
 .hq-text-intro.is-folded{display:none!important}
-.hq-intro-more{display:inline-flex;align-items:center;gap:6px;margin:0 0 16px;padding:8px 12px;border:0;border-radius:999px;background:var(--m-primary-light);color:var(--m-primary-text,var(--m-primary));font:inherit;font-size:14px;font-weight:600;cursor:pointer}
-.hq-intro-more[hidden]{display:none}
-.hq-intro-more:hover{filter:brightness(.97)}
 .hq-text-intro{position:relative}
 .hq-intro-got{display:inline-flex;margin-top:10px;padding:6px 14px;min-height:32px;border:1px solid currentColor;border-radius:999px;background:transparent;color:var(--m-primary-text,var(--m-primary));font:inherit;font-size:13px;font-weight:600;cursor:pointer}
 .hq-intro-got:hover{background:var(--m-surface)}
@@ -221,7 +216,6 @@ body.hq-calc-full .m-cmdk{z-index:10001}
 #timeoff .cal-day.sick{background:color-mix(in srgb,var(--m-warning) 16%,var(--m-surface))}
 .hq-sick-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:4px 0 16px}
 .hq-sick-bar span{font-size:13px;color:var(--m-text-2)}
-.pto-sick-line{margin:10px 0 0;font-size:13px;color:var(--m-text-2)}
 /* Weather days */
 .hq-wx-reasons{display:flex;flex-wrap:wrap;gap:8px}
 .hq-wx-reason{min-height:40px;padding:8px 14px;border-radius:999px;border:1px solid var(--m-grey100);background:var(--m-surface);color:var(--m-text);font:inherit;font-size:14px;font-weight:500;cursor:pointer}
@@ -255,8 +249,6 @@ body.hq-calc-full .m-cmdk{z-index:10001}
 .hq-sick-pto,.hq-check{display:flex;align-items:center;gap:10px;min-height:40px;font-size:14px;color:var(--m-text);cursor:pointer}
 .hq-sick-pto input,.hq-check input{width:18px;height:18px;accent-color:var(--m-primary);flex:none}
 .hq-crew{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:0 12px}
-/* Start my day: lead checks */
-.fo-lead{margin-top:20px;padding-top:16px;border-top:1px solid var(--m-grey100)}
 /* Field Reports */
 .hq-rep-tabs{margin:0 0 16px}
 .hq-reports{background:var(--m-surface);border-radius:var(--m-radius,18px);box-shadow:var(--m-shadow);padding:20px}
@@ -416,18 +408,6 @@ html[data-theme="dark"] .m-topbar.is-scrolled { box-shadow: 0 8px 18px -12px rgb
 .sa-truck-tools h4 { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; padding: 0 24px; font-size: 16px; }
 @media (max-width: 600px) { .sa-truck-tools h4 { padding: 0 16px; } }
 .sa-truck-tools h4 span { color: var(--m-text-2); font-weight: 600; }
-
-/* Start my day: tools already on the chosen truck (js/fieldops.js). */
-.fo-ontruck { margin: 0 0 20px; padding: 14px 16px; border-radius: 16px; background: var(--m-primary-light); }
-.fo-ontruck-head { display: flex; align-items: center; gap: 8px; color: var(--m-on-tint-primary); }
-.fo-ontruck-head strong { font-size: 15px; color: var(--m-text); }
-.fo-ontruck-head span { margin-left: auto; font-size: 12.5px; font-weight: 600; }
-.fo-ontruck .sa-help { margin: 4px 0 10px; }
-.fo-ontruck-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
-.fo-ontruck-list li { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; background: var(--m-surface); }
-.fo-ontruck-list .sa-avatar { width: 34px; height: 34px; flex: none; }
-.fo-ontruck-list strong { display: block; font-size: 13.5px; }
-.fo-ontruck-list small { color: var(--m-text-3); font-size: 12px; }
 
 /* Admin Panel > Add User: send the new person their sign-in details (js/auth.js adminShowLoginDetails). */
 .hq-login-send { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; border-radius: 14px; background: var(--m-success-light); color: var(--m-text); text-align: left; }

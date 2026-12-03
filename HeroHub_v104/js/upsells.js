@@ -310,5 +310,4 @@
   var prior = window.hhAfterSignIn;
   window.hhAfterSignIn = function(){ if(prior) try{ prior(); }catch(e){} setTimeout(signedIn, 1000); };
   if(window.authUser) setTimeout(signedIn, 1000);
-  window.hqUpsells = { reload: load, reloadQueue: loadQueue, _rows: function(){ return rows; } };
 })();

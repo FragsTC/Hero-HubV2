@@ -29,7 +29,6 @@
     try{ localStorage.setItem(CACHE_KEY, JSON.stringify(days.filter(function(d){ return d.date >= today(); }).slice(0, 20))); }catch(e){}
     render();
   }
-  window.hqWeatherDaysReload = load;
   // Called by sign-in in the same frame the dashboard appears, so a stored weather call doesn't push the page down later.
   window.hqWeatherBannerNow = function(){ try{ if(days.length) render(); }catch(e){} };
 

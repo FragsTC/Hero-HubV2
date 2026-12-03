@@ -1,7 +1,4 @@
 
-function hh417Timeout(ms){
-  return new Promise(function(resolve){setTimeout(function(){resolve(null);},ms);});
-}
 
 /**
  * Compute the appropriate background color for hub screens based on the current
@@ -188,10 +185,8 @@ function tuResetTracker(){
 }
 
 // ═══════════════════════════
-// PW HOURS LOG — Firebase-backed operational log
+// PW HOURS LOG — operational log
 // ═══════════════════════════
-// 5.7.12 production cleanup: legacy browser-side Notion/Anthropic integration
-// was removed. PW log data now stays on Firebase Realtime Database only.
 
 // 'start' / 'end' open the entry dialog on that form; 'log' closes it and refreshes the list.
 async function pwTab(tab){
@@ -534,17 +529,8 @@ calcCustom();
 
 var assetLiveStream=null;
 var assetLatestData=null;
-var assetConnected=false;
-var assetDataReceived=false;
-var assetStorageApp=null;
-var assetStorageInstance=null;
 var assetCurrentTab='check-out';
 
-// Determine the base URL for the Asset Tracker's Firebase Realtime Database.
-// Prefer the databaseURL declared on the assetFirebase config if provided. This
-// ensures the asset tracker always connects to the correct project rather than
-// accidentally falling back to the chat database. If neither value is set,
-// default to the original window‑hero‑chat URL.
 function assetHtml(s){return String(s||'').replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function assetSafeName(name){return String(name||'file').replace(/[^a-zA-Z0-9._-]+/g,'-').slice(0,120);}
 function assetToday(){return new Date().toISOString().split('T')[0];}
@@ -738,12 +724,10 @@ function assetStartLive(){
   assetLiveStream={close:stop};
   assetRender();
 }
-function assetStopLive(){if(assetLiveStream){assetLiveStream.close();assetLiveStream=null;}assetConnected=false;}
 
 async function assetRender(){
   try{
     assetLatestData=await HubDB.getMap('hub_asset_events');
-    assetConnected=true;
     assetSetSyncStatus('Live asset sync active','ok');
     assetRenderAll();
   }catch(e){assetSetSyncStatus('Couldn\u2019t load the asset log. Check your connection.','error');
@@ -879,32 +863,6 @@ async function assetEnsureEmployeeProfiles(){
   catch(e){console.warn('Could not refresh employee profiles for assignment',e);}
   return rows;
 }
-function assetInventoryCard(item){
-  var last=item.history[item.history.length-1]||{};
-  var hist=item.history.slice(-4).reverse().map(function(h){
-    var d=h.date?new Date(h.date+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'}):'';
-    return '<div class="asset-history-row"><strong>'+assetHtml(h.type||'Update')+'</strong> '+assetHtml(d)+' '+assetHtml(h.employee?('· '+h.employee):'')+' '+assetHtml(h.createdBy?('· by '+h.createdBy):'')+'</div>';
-  }).join('');
-  var safeTag=assetHtml(item.tag);
-  var assignBtn=assetCanManageAssignments()?'<button class="btn-secondary asset-mini-btn" onclick="assetOpenAssignPanel(&quot;'+safeTag+'&quot;)">Assign</button>':'';
-  var editBtn=assetCanManageAssignments()?'<button class="btn-secondary asset-mini-btn" onclick="assetOpenEditPanel(&quot;'+safeTag+'&quot;)">Edit</button>':'';
-  return '<div class="asset-card">'
-    +'<div class="asset-card-main">'
-      +'<div><div class="log-truck">'+assetHtml(item.tag)+' — '+assetHtml(item.asset||'Unnamed Asset')+'</div>'
-      +'<div class="log-meta">'+assetHtml(item.category||'Other')+(item.employee?' · Assigned to '+assetHtml(item.employee):'')+(item.lastDate?' · Updated '+assetHtml(item.lastDate):'')+'</div>'
-      +(item.notes?'<div class="log-meta">'+assetHtml(item.notes)+'</div>':'')
-      +assetMaintenanceHtml(item)+assetFileLinks(item.files)
-      +'<details class="asset-history"><summary>Assignment / audit history</summary>'+hist+'</details>'
-      +'</div>'
-      +'<div class="asset-card-side"><span class="pill '+assetStatusClass(item.status)+'">'+assetHtml(item.status||'Unknown')+'</span>'
-      +(item.condition?'<div class="log-hours-lbl">'+assetHtml(item.condition)+'</div>':'')
-      +editBtn
-      +assignBtn
-      +'<button class="btn-secondary asset-mini-btn" onclick="assetShowQr(&quot;'+safeTag+'&quot;)">QR</button></div>'
-    +'</div>'
-    +'</div>';
-}
-
 
 function assetEnsureAssignModal(){
   var panel=document.getElementById('asset-assign-modal');
@@ -928,8 +886,6 @@ async function assetOpenAssignPanel(tag){
   if(!assetCanManageAssignments()){alert('Manager access required to assign tools.');return;}
   var item=assetBuildInventory()[String(tag||'').toUpperCase()];
   if(!item){alert('Asset not found.');return;}
-  var oldPanel=document.getElementById('asset-assignment-panel');
-  if(oldPanel)oldPanel.style.display='none';
   var panel=assetEnsureAssignModal();
   var title=document.getElementById('asset-assign-modal-title');
   var meta=document.getElementById('asset-assign-modal-meta');
@@ -950,22 +906,20 @@ async function assetOpenAssignPanel(tag){
 function assetCloseAssignPanel(){
   var modal=document.getElementById('asset-assign-modal');
   if(modal)modal.style.display='none';
-  var panel=document.getElementById('asset-assignment-panel');
-  if(panel)panel.style.display='none';
 }
 async function assetSaveAssignment(){
   if(!assetCanManageAssignments()){alert('Manager access required to assign tools.');return;}
-  var tag=((document.getElementById('asset-assign-modal-tag')||document.getElementById('asset-assign-tag')||{}).value||'').toUpperCase();
-  var employee=(document.getElementById('asset-assign-modal-employee')||document.getElementById('asset-assign-employee')||{}).value||'';
+  var tag=((document.getElementById('asset-assign-modal-tag')||{}).value||'').toUpperCase();
+  var employee=(document.getElementById('asset-assign-modal-employee')||{}).value||'';
   employee=employee.trim();
   if(!tag){alert('Select an asset first.');return;}
   if(!employee){alert('Select an employee profile.');return;}
   var item=assetBuildInventory()[tag];
   if(!item){alert('Asset not found.');return;}
-  var note=((document.getElementById('asset-assign-modal-note')||document.getElementById('asset-assign-note')||{}).value||'').trim();
+  var note=((document.getElementById('asset-assign-modal-note')||{}).value||'').trim();
   var entryId='asset-assign-'+Date.now();
   var entry={id:entryId,type:'Check Out',status:'Checked Out',tag:tag,asset:item.asset||'',category:item.category||'Other',employee:employee,condition:item.condition||'Good',notes:note||('Assigned to '+employee+' from inventory manager'),date:assetToday(),lastService:item.lastService||'',nextService:item.nextService||'',serviceInterval:item.serviceInterval||'',hours:item.hours||'',ts:Date.now(),createdBy:assetCurrentUserName()};
-  var btn=document.querySelector('#asset-assign-modal .btn-primary')||document.querySelector('#asset-assignment-panel .btn-primary');
+  var btn=document.querySelector('#asset-assign-modal .btn-primary');
   if(btn){btn.disabled=true;btn.textContent='Assigning...';}
   try{
     await assetSaveEntry(entry);
@@ -1154,20 +1108,6 @@ function assetRenderConsumables(){
   listEl.innerHTML=items.length?items.map(function(i){
     return '<div class="asset-card hh-v18-consumable-card"><div class="asset-card-main"><div><div class="log-truck">'+assetHtml(i.item||'Consumable')+'</div><div class="log-meta">Qty: '+assetHtml(i.qty)+' '+assetHtml(i.unit||'')+' · Reorder at '+assetHtml(i.threshold)+' '+assetHtml(i.unit||'')+(i.date?' · Updated '+assetHtml(i.date):'')+'</div>'+(i.notes?'<div class="log-meta">'+assetHtml(i.notes)+'</div>':'')+'</div><div class="asset-card-side"><span class="pill '+assetConsumableClass(i)+'">'+(Number(i.qty)<=Number(i.threshold)?'Reorder':'Stock OK')+'</span></div></div></div>';
   }).join(''):'<div class="empty-state hh-v18-empty"><strong>No consumables tracked yet.</strong><span>Add SH, soap, PPE, hoses, or other shop supplies to start reorder visibility.</span></div>';
-}
-async function assetSaveConsumable(){
-  var item=(document.getElementById('a-cons-name')||{}).value||''; item=item.trim();
-  var unit=((document.getElementById('a-cons-unit')||{}).value||'').trim();
-  var qty=(document.getElementById('a-cons-qty')||{}).value||'0';
-  var threshold=(document.getElementById('a-cons-threshold')||{}).value||'0';
-  var notes=((document.getElementById('a-cons-notes')||{}).value||'').trim();
-  if(!item){alert('Please enter a consumable item name.');return;}
-  var entryId='consumable-'+assetNormalize(item).replace(/[^a-z0-9]+/g,'-')+'-'+Date.now();
-  var entry={id:entryId,type:'Consumable',status:Number(qty)<=Number(threshold)?'Needs Reorder':'Available',tag:'CONSUMABLE',asset:item,item:item,unit:unit,qty:Number(qty),threshold:Number(threshold),notes:notes,date:assetToday(),ts:Date.now(),createdBy:assetCurrentUserName()};
-  await assetSaveEntry(entry);
-  ['a-cons-name','a-cons-unit','a-cons-qty','a-cons-threshold','a-cons-notes'].forEach(function(id){var el=document.getElementById(id);if(el)el.value='';});
-  pwShowToast('✓ Supply saved','green');
-  assetRenderAll();
 }
 
 // ── Screens A: Assets as the template's eCommerce Product List (avatar cell, status chip, row action menu) ──
@@ -1367,20 +1307,6 @@ async function adminDashboardLoad(){
   window.assetRenderAll=function(){oldRenderAll();if(document.getElementById('admin')&&document.getElementById('admin').classList.contains('active'))adminDashboardLoad();};
 })();
 
-// ── PRODUCTION CONFIG STATUS ──
-function updateTokenStatus(){
-  const homeStatus=document.getElementById('home-token-status');
-  if(homeStatus){
-    homeStatus.textContent='Firebase active';
-    homeStatus.style.color='var(--green)';
-  }
-}
-function loadTokenInputs(){
-  updateTokenStatus();
-}
-// ── PUSH NOTIFICATIONS ──
-// Phone push notifications were Firebase's and are switched off for now. Chat still shows unread badges.
-async function whSendPushNotif(sender,text,channel){}
 
 
 // ── VIEWPORT FIX (Safari) ──
@@ -1454,7 +1380,7 @@ document.addEventListener('click',function(e){
 
 
 // Hero HQ v76 - Mobile bottom navigation badges.
-// Uses values already loaded for dashboard cards; no additional Firebase reads.
+// Uses values already loaded for dashboard cards; no additional database reads.
 // Unread Team Chat messages: a count on the menu's Team Chat item (and a dot on the phone menu button).
 function hubUpdateChatBadge(){
   if(!window.tcMessages)return;
@@ -1484,14 +1410,13 @@ setInterval(hubUpdateChatBadge,3000);
 
 // ── INIT ──
 tuCalc();
-loadTokenInputs();
 
 // Default today's date in date fields
 const today=new Date().toISOString().split('T')[0];
 ['a-date-out','a-date-in','pw-start-date','pw-end-date'].forEach(id=>{const el=document.getElementById(id);if(el)el.value=today;});
 
 // ═══════════════════════════
-// TEAM CHAT (Firebase)
+// TEAM CHAT
 // ═══════════════════════════
 (function(){
 // Names offered for @mentions: everyone on the staff list, loaded when chat opens.
@@ -1727,24 +1652,7 @@ window.tcJumpTo=function(msgId){
 };
 var tcNotified={};
 function tcColor(n){let h=0;for(var i=0;i<n.length;i++)h+=n.charCodeAt(i);return TC_COLORS[h%TC_COLORS.length];}
-function tcTheme(n){
-  var key=String(n||'').trim().toLowerCase();
-  var map={
-    tim:{border:'#60A5FA',bg:'rgba(96,165,250,.14)',avatar:'#2563EB'},
-    ryan:{border:'#34D399',bg:'rgba(52,211,153,.14)',avatar:'#059669'},
-    sammy:{border:'#C084FC',bg:'rgba(192,132,252,.14)',avatar:'#7E22CE'},
-    james:{border:'#FB923C',bg:'rgba(251,146,60,.14)',avatar:'#EA580C'},
-    troy:{border:'#F87171',bg:'rgba(248,113,113,.14)',avatar:'#DC2626'},
-    robert:{border:'#22D3EE',bg:'rgba(34,211,238,.14)',avatar:'#0891B2'},
-    gus:{border:'#A3E635',bg:'rgba(163,230,53,.14)',avatar:'#65A30D'},
-    zach:{border:'#F472B6',bg:'rgba(244,114,182,.14)',avatar:'#DB2777'},
-    max:{border:'#FBBF24',bg:'rgba(251,191,36,.14)',avatar:'#D97706'},
-    team:{border:'#818CF8',bg:'rgba(129,140,248,.14)',avatar:'#4F46E5'}
-  };
-  return map[key]||map.team;
-}
 function tcInit2(n){return n.slice(0,2).toUpperCase();}
-function tcFmtTime(ts){return new Date(ts).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});}
 function tcFmtDate(ts){
   var d=new Date(ts),t=new Date(),y=new Date(t);
   y.setDate(t.getDate()-1);
@@ -1868,14 +1776,6 @@ function tcStartPolling(){
   // Typing dots fade on their own; a slow full refresh covers a dropped live connection.
   tcPollTimer=setInterval(function(){tcRenderTyping();hubUpdateChatBadge();},2000);
   tcOnlineInterval=setInterval(function(){tcFetchChannel(tcChannel);tcLoadDms();tcLoadGroups();tcLoadProjects();},60000);
-}
-
-function tcStopPolling(){
-  if(tcPollTimer){clearInterval(tcPollTimer);tcPollTimer=null;}
-  if(tcOnlineInterval){clearInterval(tcOnlineInterval);tcOnlineInterval=null;}
-  if(tcDbChannel){try{HubDB.client.removeChannel(tcDbChannel);}catch(e){}tcDbChannel=null;}
-  if(tcPresenceChannel){try{tcPresenceChannel.untrack();}catch(e){}try{HubDB.client.removeChannel(tcPresenceChannel);}catch(e){}tcPresenceChannel=null;}
-  if(tcTypingCh){try{HubDB.client.removeChannel(tcTypingCh);}catch(e){}tcTypingCh=null;tcTypingConv='';}
 }
 
 function tcShowNotif(text,chId,title){
@@ -2164,23 +2064,6 @@ window.tcFind=function(q,step){
 };
 window.tcFindClear=function(){tcFindQ='';tcFindAt=-1;tcApplyFind(false);};
 
-window._tcPickerToggle=function(msgId,btn){
-  var picker=document.getElementById('tc-emoji-picker');
-  if(tcPickerMsgId===msgId){picker.style.display='none';tcPickerMsgId=null;return;}
-  tcPickerMsgId=msgId;
-  picker.innerHTML='';
-  TC_EMOJIS.forEach(function(e){
-    var sp=document.createElement('span');
-    sp.className='tc-emoji-opt';
-    sp.textContent=e;
-    sp.onclick=function(){window._tcReact(msgId,e);};
-    picker.appendChild(sp);
-  });
-  picker.style.display='flex';
-  var r=btn.getBoundingClientRect();
-  picker.style.top=Math.max(10,(r.top-54))+'px';
-  picker.style.left=Math.min(Math.max(10,r.left-80),window.innerWidth-230)+'px';
-};
 document.addEventListener('click',function(e){
   if(!e.target.closest('#tc-emoji-picker')&&!e.target.classList.contains('tc-pick-btn')){
     var p=document.getElementById('tc-emoji-picker');
@@ -2353,7 +2236,6 @@ function tcRenderTyping(){
     bar.hidden=true;
   }
 }
-function tcFetchTyping(){tcRenderTyping();}
 
 var tcSendChain=Promise.resolve();
 // Messages are saved one after another, so a quick burst is stored in the order it was typed.
@@ -2901,7 +2783,7 @@ async function employeeDashboardLoad(){
     setText('ed-admin-pto',pendingPto);
     setText('ed-admin-inspections',todaysInspections.length);
 
-    // Hero HQ v74 mobile operations snapshot. Uses existing dashboard values only; no new Firebase reads.
+    // Hero HQ v74 mobile operations snapshot. Uses existing dashboard values only; no new database reads.
     try{
       var hhMobileAlerts=(Number(urgent)||0)+(Number(ack)||0);
       setText('m-wel-2',checkedOut);
@@ -3101,8 +2983,6 @@ function truckAllGood(selector,onDone){
   setTimeout(function(){if(boxes[0])boxes[0].focus();},40);
 }
 function truckCloseDialog(d){if(d)d.hidden=true;if(!document.querySelector('.sa-dialog:not([hidden])'))document.body.classList.remove('sa-dialog-open');}
-// Kept for anything that still calls it: now goes through the confirmation.
-function truckCheckAll(){truckAllGood('.ti-check');}
 
 function truckSetStatus(txt,state){var el=document.getElementById('truck-sync-status');if(!el)return;el.innerHTML='<span class="sync-dot'+(state==='error'?' offline':state==='saving'?' loading':'')+'"></span><span>'+assetHtml(txt)+'</span>';}
 function truckInit(){
@@ -3328,49 +3208,6 @@ document.addEventListener('DOMContentLoaded',function(){
 })();
 
 
-// ── HERO HUB 5.0 FACE ID FLOW ──
-function faceIdPromptKey(){
-  var user=(typeof hh50GetUser==='function'?hh50GetUser():null) || window.currentUser || window.authUser || (typeof authUser!=='undefined'?authUser:null);
-  var name=(user&&(user.username||user.name))||localStorage.getItem('username')||'default';
-  return 'wh-faceid-prompt-done-'+String(name).toLowerCase();
-}
-function faceIdKillPersistentBanners(){
-  document.querySelectorAll('#biometric-offer,#faceid-offer,#face-id-offer,.biometric-offer,.faceid-offer,.face-id-offer,.faceid-banner,.face-id-banner,.biometric-banner,.faceid-card,.face-id-card,.biometric-card,[class*="biometric-offer"],[class*="faceid-offer"],[class*="face-id-offer"],[class*="faceid-banner"],[class*="face-id-banner"],[class*="biometric-banner"]').forEach(function(el){
-    if(el.id!=='faceid-setup-modal') el.remove();
-  });
-}
-function faceIdSetupDismiss(){
-  try{localStorage.setItem(faceIdPromptKey(),'1');localStorage.setItem('wh-faceid-prompt-dismissed','1');}catch(e){}
-  var modal=document.getElementById('faceid-setup-modal');
-  if(modal)modal.style.display='none';
-  faceIdKillPersistentBanners();
-}
-function faceIdSetupEnable(){
-  try{localStorage.setItem(faceIdPromptKey(),'1');localStorage.setItem('wh-faceid-prompt-dismissed','1');}catch(e){}
-  var modal=document.getElementById('faceid-setup-modal');
-  if(modal)modal.style.display='none';
-  faceIdKillPersistentBanners();
-  if(typeof biometricSetup==='function')biometricSetup();
-}
-function faceIdMaybeShowSetup(){
-  faceIdKillPersistentBanners();
-  if(!document.body.classList.contains('hub-authenticated'))return;
-  try{
-    if(localStorage.getItem(faceIdPromptKey())==='1')return;
-    if(localStorage.getItem('wh-faceid-prompt-dismissed')==='1')return;
-    if(localStorage.getItem('wh-biometric-enabled')==='1')return;
-    if(localStorage.getItem('wh-biometric-credential'))return;
-  }catch(e){}
-  var active=document.querySelector('.screen.active');
-  if(active&&active.id&&active.id!=='home')return;
-  var modal=document.getElementById('faceid-setup-modal');
-  if(modal)modal.style.display='flex';
-}
-window.biometricMaybeOffer=function(){faceIdKillPersistentBanners();};
-window.biometricOfferSetup=function(){faceIdKillPersistentBanners();};
-document.addEventListener('DOMContentLoaded',function(){setTimeout(faceIdKillPersistentBanners,300);});
-
-
 // Hero HQ 5.8.0 - Explainable Operations Weather
 (function(){
   var HH541_WEATHER_TTL=10*60*1000;
@@ -3483,7 +3320,7 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(faceIdKillPer
     HH541_LAST_EXPLANATIONS={
       condition:wh541MetricHtml('Overcast / Cloud Cover',cloud+'%',cloud>=80?'Cloud cover is high, so Hero HQ labels the current condition as heavily overcast. Overcast can reduce glare and surface heat, but it can also signal changing weather.':(cloud>=50?'Cloud cover is moderate. Crews should expect mixed sun and shade, with normal exterior work visibility.':'Cloud cover is low. Expect more direct sun, glare, and faster drying on glass or siding.'),baseSource),
       work:wh541MetricHtml('Good To Work',workLabel,workLabel==='Yes'?'Overall conditions are inside the normal exterior work range: low weather risk, manageable wind, and no storm signal.':(workLabel==='Caution'?'Hero HQ sees a moderate weather factor. Work may continue, but managers should monitor timing, wind, and rain before committing crews.':'Weather is outside normal working limits. Review safety and consider delaying exterior work.'), 'Calculated by Hero HQ from rain risk, wind, gusts, temperature, and weather code. '+baseSource),
-      risk:wh541MetricHtml('Risk Score',score+' / 100','This score combines rain probability, sustained wind, gusts, storm/precipitation weather codes, and temperature extremes. 0-39 is low, 40-69 is caution, and 70+ is delay/review.','Calculated locally in Hero HQ from Open-Meteo fields; no Firebase writes are used.'),
+      risk:wh541MetricHtml('Risk Score',score+' / 100','This score combines rain probability, sustained wind, gusts, storm/precipitation weather codes, and temperature extremes. 0-39 is low, 40-69 is caution, and 70+ is delay/review.','Calculated locally in Hero HQ from Open-Meteo fields. Nothing is stored.'),
       rain:wh541MetricHtml('Rain Risk',Math.round(rainRisk)+'%','Hero HQ uses the highest hourly precipitation probability over the next 12 hours, not just the current moment. This helps managers judge whether crews can complete exterior work before rain arrives.','Source field: hourly precipitation_probability from Open-Meteo.'),
       wind:wh541MetricHtml('Wind',Math.round(wind)+' mph','This is sustained 10-meter wind speed. Hero HQ also checks forecast gusts; current max gust in the next 12 hours is '+Math.round(gust)+' mph. Wind affects ladder stability, overspray, chemical drift, and drone handling.','Source fields: current wind_speed_10m and hourly wind_gusts_10m from Open-Meteo.'),
       drone:wh541MetricHtml('Drone Flight',droneLabel,droneOk?'Drone Flight is marked Safe to fly because sustained wind is below 16 mph, gusts are below 24 mph, rain risk is below 40%, and no thunderstorm code is present. This means conditions are generally acceptable for drone-assisted washing, subject to operator judgment and site conditions.':(droneCaution?'Drone Flight is marked Caution Flying because wind, gusts, or rain risk are approaching Hero HQ caution thresholds. The operator or manager should review site conditions before launching.':'Drone Flight is marked Not safe to fly because wind, gusts, rain risk, or storm conditions exceed the Hero HQ threshold. Drone work should wait or be reviewed by the operator/manager.'), 'Thresholds: Safe to fly when wind < 16 mph, gusts < 24 mph, rain risk < 40%, and no thunderstorm weather code. Caution Flying begins at 16+ mph wind, 24+ mph gusts, or 40%+ rain risk. Not safe to fly begins at 22+ mph wind, 30+ mph gusts, 70%+ rain risk, or storm weather code. '+baseSource)
@@ -3848,96 +3685,9 @@ document.addEventListener('keydown',function empProfileEscapeClose(ev){if(ev.key
   window.addEventListener('pageshow', function(){ schedule('pageshow'); });
   window.addEventListener('focus', function(){ schedule('focus'); });
   document.addEventListener('visibilitychange', function(){ if(!document.hidden) schedule('visible'); });
-  document.addEventListener('click', function(e){ if(e && e.target && e.target.closest && e.target.closest('#login-btn,#biometric-btn')) schedule('login-click'); }, true);
+  document.addEventListener('click', function(e){ if(e && e.target && e.target.closest && e.target.closest('#login-btn')) schedule('login-click'); }, true);
   if(isStandalone()) document.documentElement.classList.add('ios-standalone-pwa');
 })();
-
-// Hero HQ 5.7.13 - Firebase Auth migration PWA prompt restoration preserved
-(function(){
-  var BUILD='5.7.13';
-  function getUser(){
-    try{ if(typeof hh50GetUser==='function'){ var u=hh50GetUser(); if(u&&(u.username||u.name)) return u; } }catch(e){}
-    try{ if(window.authUser&&(window.authUser.username||window.authUser.name)) return window.authUser; }catch(e){}
-    try{ if(window.currentUser&&(window.currentUser.username||window.currentUser.name)) return window.currentUser; }catch(e){}
-    try{ var raw=localStorage.getItem('wh-auth'); if(raw){ var a=JSON.parse(raw); if(a&&a.username) return a; } }catch(e){}
-    return null;
-  }
-  function safeName(){ var u=getUser(); return String((u&&(u.username||u.name))||localStorage.getItem('wh-chat-user')||'user').toLowerCase(); }
-  function isAuthed(){ return document.body.classList.contains('hub-authenticated') || !!getUser(); }
-  function makeModal(id,title,text,primary,secondary,onPrimary,onSecondary){
-    var old=document.getElementById(id); if(old) old.remove();
-    var wrap=document.createElement('div'); wrap.id=id; wrap.className='m-modal';
-    var card=document.createElement('div'); card.className='m-modal-card'; card.setAttribute('role','dialog'); card.setAttribute('aria-modal','true');
-    card.innerHTML='<h3>'+title+'</h3><p>'+text+'</p><div class="form-btns"><button data-primary class="btn-primary">'+primary+'</button><button data-secondary class="btn-secondary">'+secondary+'</button></div>';
-    wrap.appendChild(card); document.body.appendChild(wrap);
-    card.querySelector('[data-primary]').onclick=function(){ if(onPrimary) onPrimary(wrap); };
-    card.querySelector('[data-secondary]').onclick=function(){ if(onSecondary) onSecondary(wrap); else wrap.remove(); };
-    return wrap;
-  }
-
-  window.faceIdSetupDismiss=function(){
-    try{ localStorage.setItem('wh-faceid-prompt-done-'+BUILD+'-'+safeName(),'1'); }catch(e){}
-    var m=document.getElementById('faceid-setup-modal'); if(m) m.style.display='none';
-    var x=document.getElementById('hh-faceid-prompt'); if(x) x.remove();
-  };
-  window.faceIdSetupEnable=async function(){
-    var x=document.getElementById('hh-faceid-prompt'); if(x) x.remove();
-    var m=document.getElementById('faceid-setup-modal'); if(m) m.style.display='none';
-    try{ localStorage.setItem('wh-faceid-prompt-done-'+BUILD+'-'+safeName(),'1'); }catch(e){}
-    try{
-      var u=getUser();
-      if(u && typeof biometricRegister==='function'){
-        var ok=await biometricRegister(u.username||u.name);
-        if(ok){ localStorage.setItem('wh-biometric-enabled','1'); }
-      }
-    }catch(e){ console.log('Face ID setup error:',e); }
-  };
-  // Face ID sign-in was a Firebase-era feature; iPhones fill the saved password with Face ID instead.
-  window.faceIdMaybeShowSetup=function(){
-    return;
-    if(!(window.PublicKeyCredential && navigator.credentials && navigator.credentials.create)) return;
-    try{ if(localStorage.getItem('wh-biometric-user')) return; }catch(e){}
-    try{ if(localStorage.getItem('wh-faceid-prompt-done-'+BUILD+'-'+safeName())==='1') return; }catch(e){}
-    makeModal('hh-faceid-prompt','Enable Face ID?','Use Face ID to open Hero HQ faster on this device. You can still use your password anytime.','Enable','Not Now',function(){ window.faceIdSetupEnable(); },function(w){ try{localStorage.setItem('wh-faceid-prompt-done-'+BUILD+'-'+safeName(),'1');}catch(e){} w.remove(); });
-  };
-  window.biometricOfferSetup=function(){ setTimeout(window.faceIdMaybeShowSetup,450); };
-  window.biometricMaybeOffer=function(){ setTimeout(window.faceIdMaybeShowSetup,450); };
-
-  async function alreadyHasLocation(){
-    try{ var c=JSON.parse(localStorage.getItem('wh-ops-weather-coords')||'null'); if(c&&c.lat&&c.lon&&c.label==='Current location') return true; }catch(e){}
-    try{ if(navigator.permissions && navigator.permissions.query){ var p=await navigator.permissions.query({name:'geolocation'}); if(p.state==='granted') return true; } }catch(e){}
-    return false;
-  }
-  window.hh5710RequestLocation=function(){
-    var m=document.getElementById('hh-location-prompt'); if(m) m.remove();
-    if(!navigator.geolocation) return;
-    navigator.geolocation.getCurrentPosition(function(pos){
-      var c={lat:pos.coords.latitude,lon:pos.coords.longitude,label:'Current location'};
-      try{ localStorage.setItem('wh-ops-weather-coords',JSON.stringify(c)); localStorage.setItem('wh-location-prompt-done-'+BUILD,'1'); }catch(e){}
-      try{ if(typeof hh541LoadOperationsWeather==='function') hh541LoadOperationsWeather(true); }catch(e){}
-    },function(err){
-      try{ localStorage.setItem('wh-location-prompt-done-'+BUILD,'1'); }catch(e){}
-      try{ if(typeof hh541LoadOperationsWeather==='function') hh541LoadOperationsWeather(true); }catch(e){}
-    },{enableHighAccuracy:false,timeout:10000,maximumAge:0});
-  };
-  window.hh5710MaybeShowLocationPrompt=async function(){
-    if(!isAuthed() || !navigator.geolocation) return;
-    try{ if(localStorage.getItem('wh-location-prompt-done-'+BUILD)==='1') return; }catch(e){}
-    if(await alreadyHasLocation()) return;
-    makeModal('hh-location-prompt','Enable Location?','Hero HQ can use your location for more accurate Operations Weather. If you skip this, it will continue using the Durham fallback.','Enable','Not Now',function(){ window.hh5710RequestLocation(); },function(w){ try{localStorage.setItem('wh-location-prompt-done-'+BUILD,'1');}catch(e){} w.remove(); });
-  };
-  function schedulePrompts(){
-    if(!isAuthed()) return;
-    setTimeout(function(){ try{window.faceIdMaybeShowSetup();}catch(e){} },900);
-    // Location is asked for from the weather card's settings (⚙), not as a pop-up that blocks the dashboard.
-  }
-  var priorRefresh=window.hh576PwaSafariParityRefresh;
-  window.hh576PwaSafariParityRefresh=function(reason){ if(priorRefresh) priorRefresh(reason); schedulePrompts(); };
-  document.addEventListener('DOMContentLoaded',function(){ setTimeout(schedulePrompts,1600); });
-  window.addEventListener('pageshow',function(){ setTimeout(schedulePrompts,1600); });
-  document.addEventListener('click',function(e){ if(e&&e.target&&e.target.closest&&e.target.closest('#login-btn,#biometric-btn')) setTimeout(schedulePrompts,1200); },true);
-})();
-
 
 // Hero HQ v18 - Hero Recognition
 var hhV18RecognitionCache=null;

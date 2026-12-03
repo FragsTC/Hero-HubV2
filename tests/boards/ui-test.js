@@ -256,6 +256,19 @@ async function openSettings(browser, tab, opts = {}) {
   return s;
 }
 
+// Board B1 with a person column ("Owner") and items due yesterday / today / tomorrow, for the chips and bulk actions.
+function m3Fixtures() {
+  const d = (n) => { const x = new Date(); x.setDate(x.getDate() + n); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
+  const fx = teamFixtures({ b1Items: [
+    { id: 'q1', group_id: 'B1-g1', title: 'Overdue mine', vals: { 'B1-cst': 'st-wo', 'B1-cdu': d(-1) } },
+    { id: 'q2', group_id: 'B1-g1', title: 'Due today, Dylan', vals: { 'B1-cst': 'st-ns', 'B1-cdu': d(0), 'B1-cown': 'u2' } },
+    { id: 'q3', group_id: 'B1-gin', title: 'Sent by Dylan', vals: { 'B1-cst': 'st-ns', 'B1-cdu': d(1) }, created_by: 'u2', created_by_name: 'Dylan Harris' },
+    { id: 'q4', group_id: 'B1-g3', title: 'Finished late', vals: { 'B1-cst': 'st-dn', 'B1-cdu': d(-3) }, done_at: '2026-12-01T15:00:00Z' }
+  ] });
+  fx.tables.hub_board_columns.push({ id: 'B1-cown', board_id: 'B1', builtin: null, type: 'person', title: 'Owner', settings: {}, pos: 9, hidden: false });
+  return fx;
+}
+
 const CASES = {
   // ---------------- Task 3 ----------------
   // Admin and manager see Boards in the menu (Apps, after Uniforms); a field tech doesn't and goTo('boards') does nothing.
@@ -658,33 +671,35 @@ const CASES = {
     check(await page.$eval('#bd-switch', el => el.value) === 'B1', 'board not switched back to B1');
     noErrors(s); await s.close();
   },
-  // Delete asks first (Cancel keeps it), then calls hub_board_delete_item and removes the row.
+  // Delete (row menu, no confirm dialog): the row goes at once with an Undo snackbar. hub_board_delete_item only runs
+  // when the snackbar runs out (~6 s); Undo just puts the row back; a refusal brings the row back with an error.
   async delete_item_confirm(browser) {
     const s = await openBoards(browser);
     const { page } = s;
-    await page.click('tr[data-bd-item="i2"] [data-bd-menu]');
-    await page.click('#bd-menu [data-bd-act="delete"]');
-    await page.waitForSelector('#bd-confirm:not([hidden])');
-    check(/Order ladders/.test(await page.$eval('#bd-confirm', el => el.innerText)), 'confirm text');
-    await page.click('#bd-confirm [data-bd-confirm-cancel].btn-secondary');
-    await page.waitForTimeout(150);
-    check((await rpcCalls(page, 'hub_board_delete_item')).length === 0, 'Cancel deleted');
-    check(await page.$('tr[data-bd-item="i2"]'), 'row gone after Cancel');
-    await page.click('tr[data-bd-item="i2"] [data-bd-menu]');
-    await page.click('#bd-menu [data-bd-act="delete"]');
-    await page.click('#bd-confirm-ok');
-    await page.waitForTimeout(300);
+    const delMenu = async (id) => { await page.click('tr[data-bd-item="' + id + '"] [data-bd-menu]'); await page.click('#bd-menu [data-bd-act="delete"]'); await page.waitForTimeout(150); };
+    await delMenu('i2');
+    check(!(await page.$('#bd-confirm:not([hidden])')), 'confirm dialog shown');
+    check(!(await page.$('tr[data-bd-item="i2"]')), 'row still shown');
+    check(/Order ladders/.test(await page.$eval('.m3-snack', el => el.innerText)) && !!(await page.$('.m3-snack .m3-snack-a')), 'no Undo snackbar');
+    check((await rpcCalls(page, 'hub_board_delete_item')).length === 0, 'deleted before the snackbar ran out');
+    await page.click('.m3-snack .m3-snack-a'); await page.waitForTimeout(150);
+    check(await page.$('tr[data-bd-item="i2"]'), 'Undo did not put it back');
+    // A live reload while it waits doesn't bring it back; once the snackbar runs out it is deleted once.
+    await delMenu('i2');
+    await page.evaluate(() => (window.__bdSubs.hub_board_items || []).forEach(f => f({})));
+    await page.waitForTimeout(700);
+    check(!(await page.$('tr[data-bd-item="i2"]')), 'reload brought it back');
+    await page.waitForTimeout(5800);
     const c = await rpcCalls(page, 'hub_board_delete_item');
     check(c.length === 1 && JSON.stringify(c[0].args) === JSON.stringify({ p_item: 'i2' }), 'delete ' + JSON.stringify(c));
-    check(!(await page.$('tr[data-bd-item="i2"]')), 'row still shown');
-    // Error: shown in the dialog, row kept.
+    check(!(await page.$('tr[data-bd-item="i2"]')), 'row back after delete');
+    // Error: the row comes back and the snackbar says why.
     await page.evaluate(() => { window.__bdFx.rpc.hub_board_delete_item = { error: { message: 'not allowed' } }; });
-    await page.click('tr[data-bd-item="i1"] [data-bd-menu]');
-    await page.click('#bd-menu [data-bd-act="delete"]');
-    await page.click('#bd-confirm-ok');
-    await page.waitForTimeout(300);
-    check(await page.$eval('#bd-confirm-err', el => !el.hidden && /not allowed/.test(el.innerText)), 'delete error not shown');
-    check(await page.$('tr[data-bd-item="i1"]'), 'row removed on error');
+    await delMenu('i1');
+    check(!(await page.$('tr[data-bd-item="i1"]')), 'i1 still shown');
+    await page.evaluate(() => hqBoards.flushDeletes()); await page.waitForTimeout(300);
+    check(await page.$('tr[data-bd-item="i1"]'), 'row not restored after a refused delete');
+    check(await page.$eval('.m3-snack', el => el.classList.contains('is-error') && /not allowed/.test(el.innerText)), 'delete error not shown');
     noErrors(s); await s.close();
   },
   // ---------------- No section (items whose section is gone) ----------------
@@ -1307,6 +1322,156 @@ const CASES = {
       });
       check(/x/.test(r.snap) && /mandatory/.test(r.snap) && /start/.test(r.align) && Math.abs(r.w - 390 * 0.82) < 2 && r.over, theme + ' snap ' + JSON.stringify(r));
       check(await noHScroll(page), theme + ': page scrolls sideways');
+      noErrors(s); await s.close();
+    }
+  },
+  // ---------------- Material 3: quick filter chips, selection + bulk actions, Undo ----------------
+  // Mine / Due today / Overdue (with a count) / Done narrow the board and combine with each other and the filter menu.
+  async quick_chips_filter(browser) {
+    const fx = m3Fixtures();
+    const s = await openBoards(browser, { fixtures: fx });
+    const { page } = s;
+    const shown = () => page.$$eval('#boards-root tr[data-bd-item]', els => els.map(e => e.getAttribute('data-bd-item')).sort().join(','));
+    const chips = await page.$$eval('#boards-root .bd-chips .m3-chip', els => els.map(e => [e.getAttribute('data-bd-quick'), e.getAttribute('aria-pressed'), e.innerText.replace(/\s+/g, ' ').trim()]));
+    check(JSON.stringify(chips) === JSON.stringify([['mine', 'false', 'Mine'], ['today', 'false', 'Due today'], ['overdue', 'false', 'Overdue 1'], ['done', 'true', 'Done']]), 'chips ' + JSON.stringify(chips));
+    check(await shown() === 'q1,q2,q3,q4', 'all ' + await shown());
+    const chip = async (k) => { await page.click('#boards-root [data-bd-quick="' + k + '"]'); await page.waitForTimeout(120); };
+    await chip('overdue');
+    check(await shown() === 'q1', 'overdue ' + await shown());
+    check(await page.$eval('[data-bd-quick="overdue"]', el => el.getAttribute('aria-pressed') === 'true' && document.activeElement === el), 'overdue chip state / focus');
+    await chip('today');
+    check(await shown() === 'q1,q2', 'overdue + today ' + await shown());
+    await chip('mine');
+    check(await shown() === 'q1', 'mine + dates ' + await shown());
+    await chip('overdue'); await chip('today');
+    check(await shown() === 'q1,q3,q4', 'mine ' + await shown());
+    await chip('done');
+    check(await shown() === 'q1,q3', 'mine, done hidden ' + await shown());
+    // Combines with the filter menu (From others).
+    await pickFilter(page, 'inbox');
+    check(await shown() === 'q3', 'mine + From others ' + await shown());
+    await chip('mine'); await chip('done');
+    check(await shown() === 'q3', 'From others ' + await shown());
+    await pickFilter(page, 'all');
+    // Mine on someone else's board: only what involves me.
+    await switchTo(page, 'B2');
+    await chip('mine');
+    check(await shown() === 'd2,d3', 'mine on B2 ' + await shown());
+    // Nothing left in a section: says so.
+    await chip('overdue');
+    check(/matches the quick filters/.test(await page.$eval('#boards-root', el => el.innerText)), 'no empty-state text');
+    noErrors(s); await s.close();
+  },
+  // Select 2 rows: header "2 selected", the floating toolbar; Status writes hub_board_set per item, Undo writes them back.
+  async bulk_status_undo(browser) {
+    const s = await openBoards(browser, { fixtures: m3Fixtures() });
+    const { page } = s;
+    check(await page.$('#boards-root .bd-selbar[hidden]') && !(await page.$('.m3-ftb')), 'selection UI before selecting');
+    await page.click('tr[data-bd-item="q1"] [data-bd-sel]'); await page.click('tr[data-bd-item="q2"] [data-bd-sel]');
+    await page.waitForTimeout(150);
+    check(/2 selected/.test(await page.$eval('#boards-root .bd-selbar', el => el.hidden ? '' : el.innerText)), 'selection header');
+    const tb = await page.$$eval('.m3-ftb .m3-ftb-b', els => els.map(e => e.innerText.trim()));
+    check(JSON.stringify(tb) === JSON.stringify(['Assign', 'Status', 'Due', 'Delete']), 'toolbar ' + JSON.stringify(tb));
+    check(await page.$eval('tr[data-bd-item="q1"]', el => el.classList.contains('is-sel')), 'row not marked');
+    await page.click('.m3-ftb .m3-ftb-b:nth-child(2)');
+    await page.waitForSelector('#bd-pop:not([hidden]) [data-bd-pick="st-dn"]');
+    await page.click('#bd-pop [data-bd-pick="st-dn"]');
+    await page.waitForTimeout(250);
+    let c = await rpcCalls(page, 'hub_board_set');
+    check(c.length === 2 && c.map(x => JSON.stringify(x.args)).sort().join() === [{ p_item: 'q1', p_field: 'B1-cst', p_value: 'st-dn' }, { p_item: 'q2', p_field: 'B1-cst', p_value: 'st-dn' }].map(x => JSON.stringify(x)).join(), 'bulk status ' + JSON.stringify(c));
+    check(!(await page.$('.m3-ftb')) && await page.$('#boards-root .bd-selbar[hidden]'), 'selection not cleared');
+    check(/2 items set to Done/.test(await page.$eval('.m3-snack', el => el.innerText)), 'snackbar text');
+    await page.click('.m3-snack .m3-snack-a'); await page.waitForTimeout(250);
+    c = await rpcCalls(page, 'hub_board_set');
+    const back = c.slice(2).map(x => x.args.p_item + '=' + x.args.p_value).sort().join();
+    check(c.length === 4 && back === 'q1=st-wo,q2=st-ns', 'undo ' + JSON.stringify(c.slice(2)));
+    check(/Working on it/.test(await page.$eval('tr[data-bd-item="q1"] td[data-bd-cell="B1-cst"]', el => el.innerText)), 'cell not put back');
+    // Escape clears a selection; Select all picks every editable row on screen.
+    await page.click('tr[data-bd-item="q1"] [data-bd-sel]'); await page.keyboard.press('Escape'); await page.waitForTimeout(100);
+    check(!(await page.$('.m3-ftb')), 'Escape did not clear');
+    await page.click('tr[data-bd-item="q1"] [data-bd-sel]'); await page.click('#boards-root [data-bd-selall]'); await page.waitForTimeout(100);
+    check(/4 selected/.test(await page.$eval('#boards-root .bd-selbar', el => el.innerText)), 'select all');
+    await page.click('#boards-root [data-bd-selclear]'); await page.waitForTimeout(100);
+    check(!(await page.$('.m3-ftb')), 'clear button');
+    noErrors(s); await s.close();
+  },
+  // Assign (person picker) and Due (date) write hub_board_set for each selected item.
+  async bulk_assign_due(browser) {
+    const s = await openBoards(browser, { fixtures: m3Fixtures() });
+    const { page } = s;
+    const pick2 = async () => { await page.click('tr[data-bd-item="q1"] [data-bd-sel]'); await page.click('tr[data-bd-item="q3"] [data-bd-sel]'); await page.waitForTimeout(100); };
+    await pick2();
+    await page.click('.m3-ftb .m3-ftb-b:nth-child(1)');
+    await page.waitForSelector('#bd-pop:not([hidden]) [data-bd-pick="u3"]');
+    await page.click('#bd-pop [data-bd-pick="u3"]'); await page.waitForTimeout(250);
+    let c = await rpcCalls(page, 'hub_board_set');
+    check(c.length === 2 && c.every(x => x.args.p_field === 'B1-cown' && x.args.p_value === 'u3') && c.map(x => x.args.p_item).sort().join() === 'q1,q3', 'assign ' + JSON.stringify(c));
+    await pick2();
+    await page.click('.m3-ftb .m3-ftb-b:nth-child(3)');
+    await page.waitForSelector('#bd-pop:not([hidden]) #bd-pop-date');
+    await page.fill('#bd-pop-date', '2026-12-24'); await page.waitForTimeout(250);
+    c = (await rpcCalls(page, 'hub_board_set')).slice(2);
+    check(c.length === 2 && c.every(x => x.args.p_field === 'B1-cdu' && x.args.p_value === '2026-12-24'), 'due ' + JSON.stringify(c));
+    noErrors(s); await s.close();
+  },
+  // Bulk Delete hides both at once; Undo restores them with no delete call; deleting again and leaving Boards commits.
+  async bulk_delete_undo(browser) {
+    const s = await openBoards(browser, { fixtures: m3Fixtures() });
+    const { page } = s;
+    const sel2 = async () => { await page.click('tr[data-bd-item="q1"] [data-bd-sel]'); await page.click('tr[data-bd-item="q2"] [data-bd-sel]'); await page.waitForTimeout(100); await page.click('.m3-ftb .m3-ftb-b.is-danger'); await page.waitForTimeout(200); };
+    await sel2();
+    check(!(await page.$('tr[data-bd-item="q1"]')) && !(await page.$('tr[data-bd-item="q2"]')), 'rows still shown');
+    check(/2 items deleted/.test(await page.$eval('.m3-snack', el => el.innerText)), 'snackbar');
+    check((await rpcCalls(page, 'hub_board_delete_item')).length === 0, 'deleted before Undo ran out');
+    await page.click('.m3-snack .m3-snack-a'); await page.waitForTimeout(200);
+    check(await page.$('tr[data-bd-item="q1"]') && await page.$('tr[data-bd-item="q2"]'), 'Undo did not restore');
+    check(await page.evaluate(() => hqBoards.state.items.length) === 4, 'item count after Undo');
+    await sel2();
+    await page.evaluate(() => goTo('home')); await page.waitForTimeout(300);
+    const c = await rpcCalls(page, 'hub_board_delete_item');
+    check(c.length === 2 && c.map(x => x.args.p_item).sort().join() === 'q1,q2', 'delete on leaving ' + JSON.stringify(c));
+    check(!(await page.$('.m3-ftb')), 'toolbar left on another screen');
+    noErrors(s); await s.close();
+  },
+  // A single status change (table cell) shows "Status set to …" with Undo, which writes the old value back.
+  async single_status_snack(browser) {
+    const s = await openBoards(browser);
+    const { page } = s;
+    await page.click('tr[data-bd-item="i2"] td[data-bd-cell="B1-cst"] [data-bd-edit]');
+    await page.click('#bd-pop [data-bd-pick="st-dn"]');
+    await page.waitForTimeout(250);
+    check(/Status set to Done/.test(await page.$eval('.m3-snack', el => el.innerText)) && /Undo/.test(await page.$eval('.m3-snack .m3-snack-a', el => el.innerText)), 'no snackbar with Undo');
+    await page.click('.m3-snack .m3-snack-a'); await page.waitForTimeout(250);
+    const c = await rpcCalls(page, 'hub_board_set');
+    check(c.length === 2 && JSON.stringify(c[1].args) === JSON.stringify({ p_item: 'i2', p_field: 'B1-cst', p_value: 'st-ns' }), 'undo ' + JSON.stringify(c));
+    check(/Not started/.test(await page.$eval('tr[data-bd-item="i2"] td[data-bd-cell="B1-cst"]', el => el.innerText)), 'cell not put back');
+    // Priority (not status) changes don't show one.
+    await page.evaluate(() => { const n = document.querySelector('.m3-snack'); if (n) n.remove(); });
+    await page.click('tr[data-bd-item="i2"] td[data-bd-cell="B1-cpr"] [data-bd-edit]');
+    await page.click('#bd-pop [data-bd-pick="pr-h"]'); await page.waitForTimeout(250);
+    check(!(await page.$('.m3-snack .m3-snack-a')), 'priority change offered Undo');
+    noErrors(s); await s.close();
+  },
+  // Phone, Cards view: the checkbox is a 48px target outside the card (no panel, no drag); the toolbar sits above the
+  // navigation bar, the FAB steps aside, nothing scrolls sideways. The item panel is a bottom sheet.
+  async phone_selection_sheet(browser) {
+    for (const theme of ['light', 'dark']) {
+      const s = await openBoards(browser, { viewport: VP.phone, theme, fixtures: m3Fixtures() });
+      const { page } = s;
+      const sz = await page.$eval('[data-bd-sel="q1"]', el => { const r = el.closest('.bd-sel').getBoundingClientRect(); return [r.width, r.height]; });
+      check(sz[0] >= 48 && sz[1] >= 48, theme + ' checkbox target ' + sz);
+      await page.click('.bd-kitem:has([data-bd-sel="q1"]) .bd-sel'); await page.click('.bd-kitem:has([data-bd-sel="q2"]) .bd-sel');
+      await page.waitForTimeout(300);
+      check(!(await page.$('#bd-panel:not([hidden])')) && !(await page.$('.bd-kghost')), theme + ' checkbox opened or dragged a card');
+      const r = await page.evaluate(() => { const b = (q) => { const e = document.querySelector(q); return e ? e.getBoundingClientRect() : null; }; const fab = document.querySelector('.m3-fab'); return { ftb: b('.m3-ftb'), nav: b('.m3-nav'), fab: !!fab && !fab.hidden && getComputedStyle(fab).display !== 'none', n: document.querySelector('.bd-selbar-n').innerText }; });
+      check(r.n === '2 selected' && r.ftb && r.nav && r.ftb.bottom <= r.nav.top && !r.fab, theme + ' phone toolbar ' + JSON.stringify(r));
+      check(await noHScroll(page), theme + ' sideways scroll while selecting');
+      const chipH = await page.$eval('#boards-root .bd-chips', el => el.getBoundingClientRect().height);
+      check(chipH >= 48, theme + ' chip row ' + chipH);
+      await page.click('#boards-root [data-bd-selclear]'); await page.waitForTimeout(100);
+      await page.click('[data-bd-card="q1"]'); await page.waitForSelector('#bd-panel:not([hidden])'); await page.waitForTimeout(400);
+      const p = await page.$eval('#bd-panel', el => { const r = el.getBoundingClientRect(), cs = getComputedStyle(el); return { top: r.top, bottom: r.bottom, w: r.width, rad: cs.borderTopLeftRadius, grab: getComputedStyle(el.querySelector('.bd-grab')).display }; });
+      check(p.bottom === 844 && p.w === 390 && p.top >= 844 * 0.08 - 1 && p.rad === '28px' && p.grab !== 'none', theme + ' bottom sheet ' + JSON.stringify(p));
       noErrors(s); await s.close();
     }
   },

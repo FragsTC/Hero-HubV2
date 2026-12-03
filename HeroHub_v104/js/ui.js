@@ -66,6 +66,8 @@
   // ---------- toasts ----------
   var toastWrap = null;
   function toast(msg, kind){
+    // The snackbar (js/m3.js) shows every toast now; the old stack is the fallback.
+    if(window.hhSnack){ if(kind === 'error') complained++; return window.hhSnack(msg, { kind: kind === 'error' ? 'error' : 'ok' }); }
     if(!toastWrap){ toastWrap = document.createElement('div'); toastWrap.className = 'm-toast-wrap'; toastWrap.setAttribute('role', 'status'); toastWrap.setAttribute('aria-live', 'polite'); document.body.appendChild(toastWrap); }
     var ok = kind !== 'error';
     if(!ok) complained++;
@@ -269,7 +271,6 @@
     }
     rendering = false;
   }
-  window.hhRenderWidgets = function(){ lastRender = 0; return renderWidgets(); };
 
   // ---------- working today: one count for the ring, the welcome card and Manager overview ----------
   function teamToday(){
@@ -351,7 +352,6 @@
     (byId(root) || document).querySelectorAll('.m-skel-num').forEach(function(s){ var p = s.parentNode; if(p) p.textContent = '—'; });
   }
   window.hhSkeleton = skeleton;
-  window.hhSkeletonNum = skeletonNum;
   window.hhSkeletonClear = skeletonClear;
 
   // 02 Staggered reveal: cards and rows fade in and rise 8px, 36ms apart, at most 12 of them (about 600ms in all).
@@ -375,7 +375,6 @@
       setTimeout(done, 1200);
     });
   }
-  window.hhStagger = stagger;
 
   // 03 + 11 Numbers. A watched element tweens from the number it showed to the new one whenever anything writes its
   // text ("5/6", "1,284" and "$84.2k" animate their leading number; text without a number is set as is). The first
@@ -459,7 +458,6 @@
     });
     el.__hhWatch.observe(el, { childList: true, characterData: true, subtree: true });
   }
-  window.hhWatchNumber = watchNumber;
   window.hhSetNumber = function(el, v){ el = byId(el); if(!el) return; watchNumber(el); el.textContent = String(v); };
   var DASH_NUMBERS = ['ed-urgent-ann', 'ed-ack-needed', 'ed-my-tools', 'ed-timeoff', 'm-wel-1', 'm-wel-2', 'mcc-staffing-coverage', 'mcc-upcoming-pto',
     'ed-admin-pto', 'ed-admin-checked', 'ed-admin-repair', 'ed-admin-inspections', 'mcc-unread-msgs', 'mcc-jobs-at-risk', 'hh-v23-kpi-certs', 'home-milestone-count'];
@@ -496,9 +494,7 @@
       if(e.key in map){ e.preventDefault(); show(idx < 0 ? n - 1 : map[e.key]); }
       else if(e.key === 'Escape') hide();
     });
-    wrap.__hhShow = show;
   }
-  window.hhChartShow = function(i){ var w = document.querySelector('.m-chart-wrap'); if(w && w.__hhShow) w.__hhShow(i); };
 
   // 09 Live reflow (FLIP). hhLiveList(el, itemSelector, keyAttr) registers a list; hhMarkLive(el) is called just
   // before a live update re-renders it. New items slide in, kept items glide to their new place, changed ones glow.

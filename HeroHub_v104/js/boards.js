@@ -31,6 +31,13 @@
     sent: [], sentColumns: [], staff: [], filter: 'all', loaded: false, loading: false, loadErr: '', err: ''
   };
   var listeners = [], collapsed = {}, adding = null, editing = null, pendingRender = false;
+  // Quick filter chips (Mine / Due today / Overdue / Done): narrow what the board shows, on top of the filter menu.
+  // Not remembered, like the filter menu. showDone false hides finished items.
+  var quick = { mine: false, today: false, overdue: false, showDone: true };
+  // Selected items (id -> true) for the bulk actions in the floating toolbar.
+  var sel = {}, ftbKey = '';
+  // Deletes wait UNDO_MS behind an Undo snackbar before hub_board_delete_item runs (see hideItems).
+  var UNDO_MS = 6000, delQ = null, gone = {};
   var loading = null, loadingAll = null, reloadQueued = false, gen = 0, subscribed = false, dataGen = 0, writeSeq = {};
 
   // ---------- small helpers ----------
@@ -172,7 +179,7 @@
       safe(c.from('hub_board_items').select('*').eq('board_id', boardId).order('pos', { ascending: true }))
     ]);
     var e = errMsg(r[0]) || errMsg(r[1]) || errMsg(r[2]); if(e) throw new Error(e);
-    var items = rows(r[2]).map(function(i){ if(!i.vals || typeof i.vals !== 'object' || Array.isArray(i.vals)) i.vals = {}; return i; });
+    var items = rows(r[2]).filter(function(i){ return !gone[i.id]; }).map(function(i){ if(!i.vals || typeof i.vals !== 'object' || Array.isArray(i.vals)) i.vals = {}; return i; });
     var ids = items.map(function(i){ return i.id; }), comments = [];
     if(ids.length){
       // In chunks of 100 ids, so the request URL stays short on big boards.
@@ -185,7 +192,7 @@
     if(boardId === state.mine && me()){
       var sr = await safe(c.from('hub_board_items').select('*').eq('created_by', me()).order('created_at', { ascending: false }));
       var live = {}; state.boards.forEach(function(b){ live[b.id] = 1; });   // archived boards are left out
-      sent = rows(sr).filter(function(i){ return i.board_id !== boardId && live[i.board_id]; });
+      sent = rows(sr).filter(function(i){ return i.board_id !== boardId && live[i.board_id] && !gone[i.id]; });
       var bids = sent.map(function(i){ return i.board_id; }).filter(function(x, i, a){ return a.indexOf(x) === i; });
       if(bids.length) sentCols = rows(await safe(c.from('hub_board_columns').select('*').in('board_id', bids)));
     }
@@ -226,7 +233,7 @@
     await ensureLoaded();
     var b = boardId ? state.boards.filter(function(x){ return x.id === boardId; })[0] : state.boards.filter(function(x){ return x.id === state.mine; })[0];
     if(!b) return;
-    if(state.current && state.current.id !== b.id){ closePanel(true); adding = null; }
+    if(state.current && state.current.id !== b.id){ closePanel(true); adding = null; commitDeletes(); sel = {}; }
     state.current = b;
     if(state.filter === 'sent' && b.id !== state.mine) state.filter = 'all';
     var g = ++gen;
@@ -251,6 +258,7 @@
         : '<div class="m-card bd-empty"><p class="bd-muted">Loading boards…</p></div>';
       return;
     }
+    pruneSel();
     var html = '<div class="bd-page">' + headHtml();
     html += '<div class="bd-err bd-err-bar" id="bd-err" role="alert"' + (state.err ? '' : ' hidden') + '><span>' + esc(state.err) + '</span><button type="button" class="m-icon-btn" data-bd-err-x aria-label="Dismiss">' + icon('x', 18) + '</button></div>';
     if(state.loadErr) html += '<p class="bd-err">' + esc(state.loadErr) + '</p>';
@@ -266,6 +274,7 @@
     r.innerHTML = html;
     restoreView(keep);
     topAction();
+    paintSel();
     if(panelItem) paintPanel();
   }
   // Keep sideways scroll, focus and an open add box across re-renders.
@@ -273,7 +282,8 @@
     var sc = document.querySelector('#boards-root .bd-scroll'), kb = document.querySelector('#boards-root .bd-kanban'), a = document.activeElement, f = null;
     if(a && root() && root().contains(a)){
       var row = a.closest('[data-bd-item],[data-bd-card]');
-      f = { item: row && (row.getAttribute('data-bd-item') || row.getAttribute('data-bd-card')), attrs: ['data-bd-menu', 'data-bd-edit', 'data-bd-open', 'data-bd-title-edit', 'data-bd-fbtn', 'data-bd-more', 'data-bd-new', 'data-bd-add'].filter(function(k){ return a.hasAttribute(k); }), cell: a.closest('[data-bd-cell]') && a.closest('[data-bd-cell]').getAttribute('data-bd-cell'), val: a.getAttribute('data-bd-add'), id: a.id };
+      f = { item: row && (row.getAttribute('data-bd-item') || row.getAttribute('data-bd-card')), attrs: ['data-bd-menu', 'data-bd-edit', 'data-bd-open', 'data-bd-title-edit', 'data-bd-fbtn', 'data-bd-more', 'data-bd-new', 'data-bd-add', 'data-bd-quick', 'data-bd-sel', 'data-bd-selall'].filter(function(k){ return a.hasAttribute(k); }), cell: a.closest('[data-bd-cell]') && a.closest('[data-bd-cell]').getAttribute('data-bd-cell'), id: a.id };
+      f.val = f.attrs[0] ? a.getAttribute(f.attrs[0]) : '';
     }
     return { left: sc ? sc.scrollLeft : 0, kleft: kb ? kb.scrollLeft : 0, focus: f };
   }
@@ -286,7 +296,9 @@
     if(f.id) el = $(f.id);
     else if(f.item){
       var row = document.querySelector('#boards-root [data-bd-item="' + f.item + '"], #boards-root [data-bd-card="' + f.item + '"]');
-      if(row) el = f.cell ? row.querySelector('[data-bd-cell="' + f.cell + '"] [data-bd-edit], [data-bd-cell="' + f.cell + '"] input') : (f.attrs[0] ? row.querySelector('[' + f.attrs[0] + ']') : null) || (row.matches('[data-bd-card]') ? row : null);
+      if(!row && f.attrs[0] === 'data-bd-sel') row = document.querySelector('#boards-root [data-bd-sel="' + f.item + '"]');
+      if(row && row.matches('[data-bd-sel]')) el = row;
+      else if(row) el = f.cell ? row.querySelector('[data-bd-cell="' + f.cell + '"] [data-bd-edit], [data-bd-cell="' + f.cell + '"] input') : (f.attrs[0] ? row.querySelector('[' + f.attrs[0] + ']') : null) || (row.matches('[data-bd-card]') ? row : null);
     } else if(f.attrs[0]) el = document.querySelector('#boards-root [' + f.attrs[0] + (f.val ? '="' + f.val + '"' : '') + ']');
     if(el) try{ el.focus({ preventScroll: true }); }catch(e){}
   }
@@ -315,7 +327,11 @@
       '<span class="bd-fbtn-l">' + esc(f[1]) + '</span><span class="bd-tab-n">' + f[2] + '</span>' + icon('chevron-down', 16) + '</button>' : '';
     var more = moreItems().length ? '<button type="button" class="bd-tbtn bd-sq" data-bd-more aria-haspopup="menu" aria-expanded="false" aria-label="More board actions" title="More">' + icon('menu-dots', 20) + '</button>' : '';
     var nw = cur && state.filter !== 'sent' ? '<button type="button" class="btn-primary bd-new" data-bd-new>' + icon('plus', 18) + '<span>New</span></button>' : '';
-    return '<div class="bd-head"><div class="bd-bar">' + sel + view + fbtn + '<span class="bd-bar-sp"></span>' + more + nw + '</div>' + who + '</div>';
+    var selbar = cur && state.filter !== 'sent' ? '<div class="bd-selbar" role="region" aria-label="Selected items" hidden>' +
+      '<button type="button" class="m-icon-btn bd-selbar-x" data-bd-selclear aria-label="Clear selection" title="Clear selection">' + icon('x', 22) + '</button>' +
+      '<span class="bd-selbar-n" aria-live="polite"></span><span class="bd-bar-sp"></span>' +
+      '<button type="button" class="bd-selbar-all" data-bd-selall>Select all</button></div>' : '';
+    return '<div class="bd-head"><div class="bd-barwrap"><div class="bd-bar">' + sel + view + fbtn + '<span class="bd-bar-sp"></span>' + more + nw + '</div>' + selbar + '</div>' + chipsHtml() + who + '</div>';
   }
   // [key, label, count] for the filter menu. Sent to others is a view of my own board only.
   function filters(){
@@ -324,6 +340,184 @@
     if(cur && cur.id === state.mine) t.push(['sent', 'Sent to others', state.sent.length]);
     return t;
   }
+  // ---------- quick filter chips ----------
+  function isMine(it){ var u = me(); return !!u && peopleOf(it).some(function(p){ return p.uid === u; }); }
+  function dueOf(it){ var du = builtin(state.columns, 'due'); return du ? ymd((it.vals || {})[du.id]) : ''; }
+  function isOverdue(it){ var d = dueOf(it); return !!d && d < todayYmd() && !isDoneVal(state.columns, it); }
+  function isDueToday(it){ return dueOf(it) === todayYmd(); }
+  function quickOn(){ return quick.mine || quick.today || quick.overdue || !quick.showDone; }
+  // Due today + Overdue together show both kinds; every other chip narrows further.
+  function passQuick(it){
+    if(quick.mine && !isMine(it)) return false;
+    if(quick.today || quick.overdue){ if(!((quick.today && isDueToday(it)) || (quick.overdue && isOverdue(it)))) return false; }
+    if(!quick.showDone && isDoneVal(state.columns, it)) return false;
+    return true;
+  }
+  function shownItems(g){ return itemsIn(g).filter(passQuick); }
+  function chipsHtml(){
+    if(!state.current || state.filter === 'sent') return '';
+    var du = builtin(state.columns, 'due'), over = 0;
+    if(du) shownGroups().forEach(function(g){ over += itemsIn(g).filter(isOverdue).length; });
+    var chip = function(k, label, on, extra, aria){
+      return '<button type="button" class="m3-chip" data-bd-quick="' + k + '" aria-pressed="' + on + '"' + (aria ? ' aria-label="' + esc(aria) + '"' : '') + '><span class="m3-chip-ck" aria-hidden="true">' + icon('check', 18) + '</span><span>' + esc(label) + '</span>' + (extra || '') + '</button>';
+    };
+    return '<div class="m3-chips bd-chips" role="group" aria-label="Quick filters">' + chip('mine', 'Mine', quick.mine) +
+      (du ? chip('today', 'Due today', quick.today) + chip('overdue', 'Overdue', quick.overdue, over ? '<span class="m3-chip-n">' + over + '</span>' : '', over ? 'Overdue, ' + over : '') : '') +
+      chip('done', 'Done', quick.showDone, '', 'Show done items') + '</div>';
+  }
+  function toggleQuick(k){
+    if(k === 'done') quick.showDone = !quick.showDone;
+    else if(Object.prototype.hasOwnProperty.call(quick, k)) quick[k] = !quick[k];
+    else return;
+    adding = null; render();
+  }
+  function noneMatch(){ return '<span class="bd-muted">Nothing here matches the quick filters.</span>'; }
+
+  // ---------- selection and bulk actions ----------
+  function selIds(){ return Object.keys(sel).filter(function(id){ return !!itemById(id); }); }
+  function selBox(it){
+    if(!canEdit(it)) return '';
+    return '<label class="bd-sel"><input type="checkbox" class="bd-sel-cb" data-bd-sel="' + esc(it.id) + '"' + (sel[it.id] ? ' checked' : '') + ' aria-label="Select ' + esc(it.title) + '"></label>';
+  }
+  // Selected items stay selected only while they're on screen and editable (a filter or chip that hides one unselects it).
+  function pruneSel(){
+    var keep = {};
+    if(state.current && state.filter !== 'sent') shownGroups().forEach(function(g){ shownItems(g).forEach(function(it){ if(sel[it.id] && canEdit(it)) keep[it.id] = true; }); });
+    sel = keep;
+  }
+  function clearSel(){ sel = {}; paintSel(); }
+  function personCol(){ return state.columns.filter(function(c){ return c.type === 'person'; }).sort(function(a, b){ return (a.hidden ? 1 : 0) - (b.hidden ? 1 : 0) || byPos(a, b); })[0] || null; }
+  function paintSel(){
+    var ids = selIds(), n = ids.length, r = root();
+    if(r){
+      r.classList.toggle('bd-selecting', n > 0);
+      r.querySelectorAll('[data-bd-sel]').forEach(function(cb){
+        var on = !!sel[cb.getAttribute('data-bd-sel')]; cb.checked = on;
+        var host = cb.closest('tr[data-bd-item], .bd-kitem, .bd-citem'); if(host) host.classList.toggle('is-sel', on);
+      });
+      var sb = r.querySelector('.bd-selbar');
+      if(sb){ sb.hidden = !n; sb.querySelector('.bd-selbar-n').textContent = n + ' selected'; }
+    }
+    var on = n > 0 && !!state.current && state.filter !== 'sent';
+    document.body.classList.toggle('bd-selecting', on);
+    var key = on ? [state.current.id, !!personCol(), !!builtin(state.columns, 'status'), !!builtin(state.columns, 'due')].join() : '';
+    if(key !== ftbKey){ ftbKey = key; if(typeof window.hhToolbar === 'function') try{ window.hhToolbar(on ? toolbarItems() : null); }catch(e){} }
+  }
+  function toolbarItems(){
+    var a = [];
+    if(personCol()) a.push({ label: 'Assign', icon: 'user', run: function(e, b){ bulkPick('person', b); } });
+    if(builtin(state.columns, 'status')) a.push({ label: 'Status', icon: 'tag', run: function(e, b){ bulkPick('status', b); } });
+    if(builtin(state.columns, 'due')) a.push({ label: 'Due', icon: 'calendar-event', run: function(e, b){ bulkPick('due', b); } });
+    a.push({ label: 'Delete', icon: 'trash', danger: true, run: function(){ bulkDelete(); } });
+    return a;
+  }
+  function selectAll(){
+    if(!state.current || state.filter === 'sent') return;
+    shownGroups().forEach(function(g){ shownItems(g).forEach(function(it){ if(canEdit(it)) sel[it.id] = true; }); });
+    paintSel();
+  }
+  function snack(msg, o){
+    if(typeof window.hhSnack === 'function') try{ return window.hhSnack(msg, o); }catch(e){}
+    if(window.hhToast) try{ window.hhToast(msg); }catch(e){}
+    return null;
+  }
+  function plural(n, one, many){ return n + ' ' + (n === 1 ? one : many); }
+  // Status / Assign / Due for the selection: a picker over the toolbar button, then hub_board_set per item.
+  function bulkPick(kind, anchor){
+    var ids = selIds(); if(!ids.length) return;
+    var col = kind === 'person' ? personCol() : builtin(state.columns, kind);
+    if(!col) return;
+    var head = '<p class="bd-pop-h">' + esc(col.title) + ' \u00b7 ' + esc(plural(ids.length, 'item', 'items')) + '</p>';
+    var go = function(val){ closePop(); bulkSet(ids, col, val); };
+    var wirePicks = function(p){ p.querySelectorAll('[data-bd-pick]').forEach(function(b){ b.onclick = function(){ go(b.getAttribute('data-bd-pick') || null); }; }); };
+    if(kind === 'status'){
+      openPop(anchor, head + pickList(labelsOf(col).map(function(l){ return { id: l.id, html: '<span class="bd-label" style="background:' + color(l.color) + ';color:' + ink(l.color) + '">' + esc(l.name || '') + '</span>' }; }), null), wirePicks);
+    } else if(kind === 'person'){
+      openPop(anchor, head + pickList(managers().map(function(s){ return { id: s.user_id, html: '<span class="bd-person"><span class="bd-av" aria-hidden="true">' + esc(initials(s.display_name)) + '</span><span>' + esc(s.display_name) + '</span></span>' }; }), null) +
+        '<div class="bd-pick"><button type="button" role="menuitem" class="bd-pick-clear" data-bd-pick="">' + icon('x', 16) + '<span>Unassign</span></button></div>', wirePicks);
+    } else {
+      openPop(anchor, '<p class="bd-pop-h"><label for="bd-pop-date">' + esc(col.title) + ' \u00b7 ' + esc(plural(ids.length, 'item', 'items')) + '</label></p><div class="bd-pop-row"><input type="date" id="bd-pop-date"></div>' +
+        '<div class="bd-pop-acts"><button type="button" class="btn-secondary" data-bd-today>Today</button><button type="button" class="btn-secondary" data-bd-pick="">Clear</button></div>',
+        function(p){
+          var inp = p.querySelector('#bd-pop-date');
+          inp.addEventListener('change', function(){ var x = inp.value; if(ymd(x) && +x.slice(0, 4) >= 1900) go(x); });
+          inp.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); var x = inp.value; if(ymd(x)) go(x); } });
+          p.querySelector('[data-bd-today]').onclick = function(){ go(todayYmd()); };
+          p.querySelector('[data-bd-pick=""]').onclick = function(){ go(null); };
+        });
+    }
+  }
+  // Writes one field on several items through setField (hub_board_set, the same call a single edit makes), then
+  // offers Undo, which writes each item's old value back the same way.
+  async function bulkSet(ids, col, val){
+    var its = ids.map(itemById).filter(function(it){ return it && canEdit(it); });
+    var prev = its.map(function(it){ var v = (it.vals || {})[col.id]; return { id: it.id, v: v === undefined ? null : v }; });
+    sel = {}; paintSel();
+    if(!its.length) return;
+    var res = await Promise.all(its.map(function(it){ return setField(it.id, col.id, val); }));
+    var ok = prev.filter(function(p, i){ return res[i] !== false; }), bad = its.length - ok.length;
+    if(!ok.length){ snack(bad === 1 ? 'Couldn\u2019t change it.' : 'Couldn\u2019t change those items.', { kind: 'error' }); return; }
+    var what;
+    if(col.builtin === 'status'){ var l = labelOf(col, val); what = l ? 'set to ' + (l.name || '') : 'status cleared'; }
+    else if(col.type === 'person'){ var s = staffBy(val); what = s ? 'assigned to ' + s.display_name : 'unassigned'; }
+    else what = val ? 'due ' + fmtDay(val) : 'due date cleared';
+    var msg = plural(ok.length, 'item', 'items') + ' ' + what + (bad ? ' (' + bad + ' couldn\u2019t be changed)' : '');
+    snack(msg, { action: 'Undo', onAction: function(){ ok.forEach(function(p){ setField(p.id, col.id, p.v); }); } });
+  }
+  function bulkDelete(){
+    var its = selIds().map(itemById).filter(function(it){ return it && canDelete(it); });
+    sel = {}; paintSel();
+    if(its.length) hideItems(its);
+  }
+
+  // ---------- delete with Undo ----------
+  // Deleting hides the items at once and shows an Undo snackbar; hub_board_delete_item (a hard delete, comments
+  // included) only runs when the snackbar runs out, another delete starts, the board changes, you leave Boards or the
+  // page is hidden. Undo just puts the items back, so nothing has to be re-created.
+  function hideItems(list){
+    commitDeletes();
+    var ids = list.map(function(it){ return it.id; });
+    var batch = { items: list.slice(), board: state.current && state.current.id, sent: state.sent.filter(function(x){ return ids.indexOf(x.id) >= 0; }) };
+    ids.forEach(function(id){ gone[id] = true; delete sel[id]; });
+    state.items = state.items.filter(function(x){ return ids.indexOf(x.id) < 0; });
+    state.sent = state.sent.filter(function(x){ return ids.indexOf(x.id) < 0; });
+    if(panelItem && ids.indexOf(panelItem) >= 0) closePanel(true);
+    delQ = batch;
+    render(); notify();
+    batch.snack = snack(list.length === 1 ? 'Deleted \u201c' + list[0].title + '\u201d' : plural(list.length, 'item', 'items') + ' deleted', { action: 'Undo', ms: UNDO_MS, onAction: function(){ undoDelete(batch); } });
+    batch.timer = setTimeout(function(){ if(delQ === batch) commitDeletes(); }, UNDO_MS);
+  }
+  function putBack(batch, list){
+    var ids = list.map(function(it){ return it.id; });
+    ids.forEach(function(id){ delete gone[id]; });
+    if(state.current && state.current.id === batch.board) list.forEach(function(it){ if(!itemById(it.id)) state.items.push(it); });
+    batch.sent.forEach(function(it){ if(ids.indexOf(it.id) >= 0 && !state.sent.some(function(x){ return x.id === it.id; })) state.sent.push(it); });
+    render(); notify();
+  }
+  function undoDelete(batch){
+    if(delQ !== batch) return;
+    clearTimeout(batch.timer); delQ = null;
+    putBack(batch, batch.items);
+  }
+  async function commitDeletes(){
+    var b = delQ; if(!b) return;
+    delQ = null; clearTimeout(b.timer);
+    if(b.snack && b.snack.dismiss) try{ b.snack.dismiss(true); }catch(e){}
+    if(!db()) return;
+    var failed = [], why = '';
+    await Promise.all(b.items.map(function(it){
+      return safe(db().rpc('hub_board_delete_item', { p_item: it.id })).then(function(res){ var e = errMsg(res); if(e){ failed.push(it); why = e; } });
+    }));
+    var ok = b.items.filter(function(it){ return failed.indexOf(it) < 0; }).map(function(it){ return it.id; });
+    if(ok.length) state.comments = state.comments.filter(function(c){ return ok.indexOf(c.item_id) < 0; });
+    if(failed.length){
+      putBack(b, failed);
+      snack('Couldn\u2019t delete ' + (failed.length === 1 ? '\u201c' + failed[0].title + '\u201d' : plural(failed.length, 'item', 'items')) + ': ' + why, { kind: 'error' });
+    }
+  }
+  window.addEventListener('pagehide', function(){ commitDeletes(); });
+  document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'hidden') commitDeletes(); });
+
   function canSettings(){ return isOwner() && !!(window.hqBoardsAdmin && typeof window.hqBoardsAdmin.open === 'function'); }
   function moreItems(){ var a = []; if(otherManagers().length) a.push('addto'); if(canSettings()) a.push('settings'); return a; }
   // "+ New": same as the menu's New item, on the board that is showing.
@@ -351,11 +545,11 @@
     var colgroup = '<colgroup><col class="bd-col-title">' + cols.map(function(c){ return '<col style="width:' + (COLW[c.type] || 160) + 'px">'; }).join('') + '</colgroup>';
     var thead = '<thead><tr><th scope="col" class="bd-th-title">Item</th>' + cols.map(function(c){ return '<th scope="col" data-bd-col="' + esc(c.id) + '" class="bd-th bd-t-' + esc(c.type) + '">' + esc(c.title) + '</th>'; }).join('') + '</tr></thead>';
     return '<div class="bd-board">' + shownGroups().map(function(g){
-      var its = itemsIn(g), c = isCollapsed(g);
+      var its = shownItems(g), c = isCollapsed(g), hid = its.length < itemsIn(g).length;
       var body = '';
       if(!c){
         body = '<div class="bd-scroll"><table class="bd-table" data-bd-table="' + esc(g.id) + '">' + colgroup + thead + '<tbody>' +
-          (its.length ? its.map(function(it){ return rowHtml(it, cols); }).join('') : '<tr class="bd-empty-row" data-bd-drop-end="' + esc(g.id) + '"><td class="bd-td-title"><span class="bd-muted">' + (g.kind === 'inbox' ? 'Nothing from others right now.' : 'No items yet.') + '</span></td>' + cols.map(function(){ return '<td></td>'; }).join('') + '</tr>') +
+          (its.length ? its.map(function(it){ return rowHtml(it, cols); }).join('') : '<tr class="bd-empty-row" data-bd-drop-end="' + esc(g.id) + '"><td class="bd-td-title">' + (hid ? noneMatch() : '<span class="bd-muted">' + (g.kind === 'inbox' ? 'Nothing from others right now.' : 'No items yet.') + '</span>') + '</td>' + cols.map(function(){ return '<td></td>'; }).join('') + '</tr>') +
           '</tbody>' + (canAddTo(g) ? '<tfoot><tr data-bd-drop-end="' + esc(g.id) + '"><td class="bd-td-title bd-add-cell">' + addHtml(g) + '</td>' + cols.map(function(){ return '<td></td>'; }).join('') + '</tr></tfoot>' : '') + '</table></div>';
       }
       return '<section class="bd-group m-card' + (c ? ' is-collapsed' : '') + '" data-bd-group="' + esc(g.id) + '" style="--bd-gc:' + color(g.color) + '">' + groupHead(g, its.length) + body + '</section>';
@@ -381,7 +575,9 @@
     var title = ed
       ? '<button type="button" class="bd-title-text" data-bd-title-edit title="' + esc(it.title) + '"><span class="bd-tt">' + esc(it.title) + '</span></button>'
       : '<button type="button" class="bd-title-text" data-bd-open title="' + esc(it.title) + '"><span class="bd-tt">' + esc(it.title) + '</span></button>';
-    var h = '<tr data-bd-item="' + esc(it.id) + '"' + (isDoneVal(state.columns, it) ? ' class="is-done"' : '') + '><td class="bd-td-title"><div class="bd-title-wrap">' +
+    var cls = (isDoneVal(state.columns, it) ? ' is-done' : '') + (sel[it.id] ? ' is-sel' : '');
+    var h = '<tr data-bd-item="' + esc(it.id) + '"' + (cls ? ' class="' + cls.slice(1) + '"' : '') + '><td class="bd-td-title"><div class="bd-title-wrap">' +
+      (selBox(it) || '<span class="bd-sel-sp"></span>') +
       (mv ? '<span class="bd-drag" data-bd-drag draggable="true" title="Drag to move" aria-hidden="true"><i></i><i></i><i></i></span>' : '<span class="bd-drag-sp"></span>') +
       '<div class="bd-title-main">' + title + fromChip(it) + '</div>' + countHtml(it) +
       '<button type="button" class="m-icon-btn bd-menu-btn" data-bd-menu aria-haspopup="menu" aria-label="Actions for ' + esc(it.title) + '">' + icon('menu-dots', 18) + '</button>' +
@@ -403,15 +599,16 @@
   function cardsHtml(){
     var st = builtin(state.columns, 'status'), pr = builtin(state.columns, 'priority'), du = builtin(state.columns, 'due');
     return '<div class="bd-cards">' + shownGroups().map(function(g){
-      var its = itemsIn(g), c = isCollapsed(g);
+      var its = shownItems(g), c = isCollapsed(g), hid = its.length < itemsIn(g).length;
       var list = c ? '' : '<div class="bd-card-list">' + (its.length ? its.map(function(it){
         var v = it.vals || {};
         var s = st && !st.hidden ? fmtValue(st, v[st.id], it) : '', p = pr && !pr.hidden ? fmtValue(pr, v[pr.id], it) : '', d = du && !du.hidden ? fmtValue(du, v[du.id], it) : '';
         var n = commentsOf(it.id).length;
-        return '<button type="button" class="bd-card' + (isDoneVal(state.columns, it) ? ' is-done' : '') + '" data-bd-card="' + esc(it.id) + '">' +
+        var sb = selBox(it);
+        return '<div class="bd-citem' + (sb ? ' has-sel' : '') + (sel[it.id] ? ' is-sel' : '') + '">' + sb + '<button type="button" class="bd-card' + (isDoneVal(state.columns, it) ? ' is-done' : '') + '" data-bd-card="' + esc(it.id) + '">' +
           '<span class="bd-card-top"><span class="bd-card-title">' + esc(it.title) + '</span>' + (n ? '<span class="bd-card-n">' + icon('chat', 14) + n + '</span>' : '') + '</span>' +
-          '<span class="bd-card-meta"><span class="bd-card-status">' + s + '</span><span class="bd-card-pri">' + p + '</span><span class="bd-card-due">' + (d ? icon('calendar-event', 14) + d : '') + '</span>' + fromChip(it) + '</span></button>';
-      }).join('') : '<p class="bd-muted bd-card-empty">' + (g.kind === 'inbox' ? 'Nothing from others right now.' : 'No items yet.') + '</p>') +
+          '<span class="bd-card-meta"><span class="bd-card-status">' + s + '</span><span class="bd-card-pri">' + p + '</span><span class="bd-card-due">' + (d ? icon('calendar-event', 14) + d : '') + '</span>' + fromChip(it) + '</span></button></div>';
+      }).join('') : '<p class="bd-muted bd-card-empty">' + (hid ? 'Nothing here matches the quick filters.' : g.kind === 'inbox' ? 'Nothing from others right now.' : 'No items yet.') + '</p>') +
       (canAddTo(g) ? '<div class="bd-card-add">' + addHtml(g) + '</div>' : '') + '</div>';
       return '<section class="bd-group bd-cgroup m-card' + (c ? ' is-collapsed' : '') + '" data-bd-group="' + esc(g.id) + '" style="--bd-gc:' + color(g.color) + '">' + groupHead(g, its.length) + list + '</section>';
     }).join('') + '</div>';
@@ -466,7 +663,8 @@
     var ppl = peopleOf(it), shown = ppl.slice(0, 3);
     var avs = ppl.length ? '<span class="bd-kavs" title="' + esc(ppl.map(function(p){ return p.name; }).join(', ')) + '">' + shown.map(function(p){ return '<span class="bd-kav" style="background:' + avColor(p.uid) + '" aria-hidden="true">' + esc(initials(p.name)) + '</span>'; }).join('') +
       (ppl.length > 3 ? '<span class="bd-kav bd-kav-more" aria-hidden="true">+' + (ppl.length - 3) + '</span>' : '') + '<span class="m-sr">People: ' + esc(ppl.map(function(p){ return p.name; }).join(', ')) + '</span></span>' : '';
-    return '<div class="bd-kitem" role="listitem"><button type="button" class="bd-kcard' + (done ? ' is-done' : '') + '" data-bd-card="' + esc(it.id) + '">' +
+    var sb = selBox(it);
+    return '<div class="bd-kitem' + (sb ? ' has-sel' : '') + (sel[it.id] ? ' is-sel' : '') + '" role="listitem">' + sb + '<button type="button" class="bd-kcard' + (done ? ' is-done' : '') + '" data-bd-card="' + esc(it.id) + '">' +
       '<span class="bd-ktitle"><span class="bd-ksq" style="background:' + dot + '" aria-hidden="true"></span><span class="bd-card-title">' + esc(it.title) + '</span></span>' +
       (chips ? '<span class="bd-kchips">' + chips + (!left && !note ? avs : '') + '</span>' : '') +
       (note ? '<span class="bd-knote">' + esc(note) + '</span>' : '') +
@@ -476,13 +674,13 @@
     var x = { st: builtin(state.columns, 'status'), pr: builtin(state.columns, 'priority'), du: builtin(state.columns, 'due'), no: builtin(state.columns, 'notes') };
     var settings = isOwner() && window.hqBoardsAdmin && typeof window.hqBoardsAdmin.open === 'function';
     return '<div class="bd-kanban' + (canMove() ? ' can-drag' : '') + '">' + shownGroups().map(function(g){
-      var its = itemsIn(g), add = canAddTo(g);
+      var its = shownItems(g), add = canAddTo(g), hid = its.length < itemsIn(g).length;
       var head = '<div class="bd-kcol-head"><span class="bd-kcol-tag" title="' + esc(g.name) + '"><span class="bd-kdot" aria-hidden="true"></span><span class="bd-group-name">' + esc(g.name) + '</span></span>' +
         '<span class="bd-kcol-n">' + its.length + '<span class="m-sr">' + (its.length === 1 ? ' item' : ' items') + '</span></span><span class="bd-kcol-acts">' +
         (settings && g.kind !== 'none' ? '<button type="button" class="bd-kib" data-bd-gsettings="' + esc(g.id) + '" aria-label="Section options for ' + esc(g.name) + '" title="Rename, recolour or reorder sections">' + SVG.dots + '</button>' : '') +
         '</span></div>';
       var list = '<div class="bd-klist" role="list" aria-label="' + esc(g.name) + '" data-bd-klist="' + esc(g.id) + '">' + its.map(function(it){ return kcardHtml(it, x); }).join('') + '</div>';
-      var empty = its.length ? '' : '<p class="bd-kempty">' + (g.kind === 'inbox' ? 'Nothing from others right now.' : g.kind === 'none' ? 'Their section was deleted.' : 'No items yet.') + '</p>';
+      var empty = its.length ? '' : '<p class="bd-kempty">' + (hid ? 'Nothing here matches the quick filters.' : g.kind === 'inbox' ? 'Nothing from others right now.' : g.kind === 'none' ? 'Their section was deleted.' : 'No items yet.') + '</p>';
       var foot = add ? '<div class="bd-kadd">' + (adding && adding.group === g.id ? addHtml(g) : '<button type="button" class="bd-kadd-btn" data-bd-add="' + esc(g.id) + '">' + SVG.plus + '<span>New item</span></button>') + '</div>' : '';
       return '<section class="bd-kcol" data-bd-group="' + esc(g.id) + '" style="--bd-gc:' + color(g.color) + '">' + head + list + empty + foot + '</section>';
     }).join('') + '</div>';
@@ -648,11 +846,12 @@
     if(panelItem === id) paintPanel();
   }
   // One field of one item: hub_board_set(item, 'title' | column id, value). Shown at once; put back if refused.
+  // Resolves true when saved (or nothing changed), false when refused.
   async function setField(id, field, value){
-    var it = itemById(id); if(!it) return;
+    var it = itemById(id); if(!it) return false;
     if(value === undefined || value === '') value = null;
     var prev = field === 'title' ? it.title : (it.vals || {})[field];
-    if(JSON.stringify(prev == null ? null : prev) === JSON.stringify(value)) return;
+    if(JSON.stringify(prev == null ? null : prev) === JSON.stringify(value)) return true;
     if(field === 'title') it.title = value; else { it.vals = Object.assign({}, it.vals); if(value === null) delete it.vals[field]; else it.vals[field] = value; }
     repaintItem(id);
     // Roll back only if nothing newer touched this field meanwhile (a later write, or a reload); otherwise reload.
@@ -660,11 +859,14 @@
     var res = await safe(db().rpc('hub_board_set', { p_item: id, p_field: field, p_value: value }));
     var e = errMsg(res);
     var now = itemById(id);
-    if(e && (writeSeq[key] !== seq || dataGen !== startGen)){ showErr('Couldn\u2019t save: ' + e); load(); return; }
+    if(e && (writeSeq[key] !== seq || dataGen !== startGen)){ showErr('Couldn\u2019t save: ' + e); load(); return false; }
     if(e){
       if(now){ if(field === 'title') now.title = prev; else { now.vals = Object.assign({}, now.vals); if(prev == null) delete now.vals[field]; else now.vals[field] = prev; } }
       showErr('Couldn’t save: ' + e); repaintItem(id);
-    } else { if(state.err) setErr(''); panelErr(''); notify(); }
+      return false;
+    }
+    if(state.err) setErr(''); panelErr(''); notify();
+    return true;
   }
   async function moveItem(id, groupId, pos){
     var it = itemById(id); if(!it) return;
@@ -784,8 +986,19 @@
     var v = (it.vals || {})[col.id], t = col.type;
     var done = function(val){ closePop(); setField(id, col.id, val); refocus(anchor, id, colId); };
     if(t === 'label'){
+      // Status changes offer Undo, which writes the old value back through the same hub_board_set.
+      var pick = col.builtin !== 'status' ? done : function(val){
+        var before = v == null ? null : v;
+        closePop(); refocus(anchor, id, colId);
+        if(before === val) return;
+        setField(id, col.id, val).then(function(ok){
+          if(!ok) return;
+          var l = labelOf(col, val);
+          snack(l ? 'Status set to ' + (l.name || '') : 'Status cleared', { action: 'Undo', onAction: function(){ setField(id, col.id, before); } });
+        });
+      };
       openPop(anchor, '<p class="bd-pop-h">' + esc(col.title) + '</p>' + pickList(labelsOf(col).map(function(l){ return { id: l.id, html: '<span class="bd-label" style="background:' + color(l.color) + ';color:' + ink(l.color) + '">' + esc(l.name || '') + '</span>' }; }), v),
-        function(p){ p.querySelectorAll('[data-bd-pick]').forEach(function(b){ b.onclick = function(){ done(b.getAttribute('data-bd-pick') || null); }; }); });
+        function(p){ p.querySelectorAll('[data-bd-pick]').forEach(function(b){ b.onclick = function(){ pick(b.getAttribute('data-bd-pick') || null); }; }); });
     } else if(t === 'person'){
       openPop(anchor, '<p class="bd-pop-h">' + esc(col.title) + '</p>' + pickList(managers().map(function(s){ return { id: s.user_id, html: '<span class="bd-person"><span class="bd-av" aria-hidden="true">' + esc(initials(s.display_name)) + '</span><span>' + esc(s.display_name) + '</span></span>' }; }), v),
         function(p){ p.querySelectorAll('[data-bd-pick]').forEach(function(b){ b.onclick = function(){ done(b.getAttribute('data-bd-pick') || null); }; }); });
@@ -1008,19 +1221,12 @@
       setTimeout(function(){ var c = d.querySelector('.btn-secondary[data-bd-confirm-cancel]'); if(c) c.focus(); }, 30);
     });
   }
+  // Item delete: no confirm dialog; it goes at once with an Undo snackbar (hideItems). Focus moves to a neighbour.
   function confirmDelete(it){
-    var n = commentsOf(it.id).length, back = lastTrigger;
-    askConfirm('Delete item', 'Delete \u201c' + it.title + '\u201d' + (n ? ' and its ' + n + (n === 1 ? ' comment' : ' comments') : '') + '? This can\u2019t be undone.', 'Delete', async function(){
-      var res = await safe(db().rpc('hub_board_delete_item', { p_item: it.id }));
-      var e = errMsg(res); return e ? 'Couldn\u2019t delete it: ' + e : '';
-    }, back).then(function(r){
-      if(r !== '') return;
-      state.items = state.items.filter(function(x){ return x.id !== it.id; });
-      state.sent = state.sent.filter(function(x){ return x.id !== it.id; });
-      if(panelItem === it.id) closePanel(true);
-      render(); notify();
-      if(window.hhToast) try{ window.hhToast('Item deleted'); }catch(x){}
-    });
+    var g = groupOfItem(it), its = g ? shownItems(g) : [], i = its.indexOf(it);
+    var near = its[i + 1] || its[i - 1] || null;
+    hideItems([it]);
+    if(near) focusRow(near.id);
   }
 
 
@@ -1082,7 +1288,7 @@
     back.onclick = function(){ closePanel(); };
     p = document.createElement('aside'); p.id = 'bd-panel'; p.className = 'bd-panel'; p.hidden = true;
     p.setAttribute('role', 'dialog'); p.setAttribute('aria-modal', 'true'); p.setAttribute('aria-labelledby', 'bd-panel-h');
-    p.innerHTML = '<div class="bd-panel-head"><div class="bd-panel-crumb" id="bd-panel-crumb"></div><button type="button" class="m-icon-btn bd-panel-x" data-bd-panel-close aria-label="Close">' + icon('x', 22) + '</button><div class="bd-panel-titlebox" id="bd-panel-titlebox"></div></div>' +
+    p.innerHTML = '<div class="bd-grab" aria-hidden="true"></div><div class="bd-panel-head"><div class="bd-panel-crumb" id="bd-panel-crumb"></div><button type="button" class="m-icon-btn bd-panel-x" data-bd-panel-close aria-label="Close">' + icon('x', 22) + '</button><div class="bd-panel-titlebox" id="bd-panel-titlebox"></div></div>' +
       '<div class="bd-panel-scroll"><p class="bd-err" id="bd-panel-err" role="alert" hidden></p><div class="bd-panel-meta" id="bd-panel-meta"></div><div class="bd-fields" id="bd-fields"></div><div class="bd-panel-acts" id="bd-panel-acts"></div>' +
       '<h3 class="bd-updates-h">Updates</h3><div class="bd-comments" id="bd-comments" aria-live="polite"></div></div>' +
       '<div class="bd-composer"><div class="bd-cmt-tray" id="bd-cmt-tray" hidden></div>' +
@@ -1092,6 +1298,17 @@
         '<span class="bd-composer-hint">Ctrl+Enter to post</span><button type="button" class="btn-primary" id="bd-cmt-post" disabled>' + icon('send', 18) + '<span>Post</span></button></div></div>';
     document.body.appendChild(back); document.body.appendChild(p);
     p.addEventListener('click', panelClick);
+    // Phones (bottom sheet): drag the handle down to close.
+    (function(){
+      var g = p.querySelector('.bd-grab'), sy = 0, dy = 0, on = false;
+      g.addEventListener('touchstart', function(e){ sy = e.touches[0].clientY; dy = 0; on = true; p.style.transition = 'none'; }, { passive: true });
+      p.addEventListener('touchmove', function(e){ if(!on) return; dy = Math.max(0, e.touches[0].clientY - sy); p.style.transform = 'translateY(' + dy + 'px)'; }, { passive: true });
+      p.addEventListener('touchend', function(){
+        if(!on) return; on = false; p.style.transition = 'transform .2s ease';
+        if(dy > 110){ p.style.transform = 'translateY(100%)'; setTimeout(function(){ closePanel(); p.style.transform = ''; p.style.transition = ''; }, 180); }
+        else { p.style.transform = ''; setTimeout(function(){ p.style.transition = ''; }, 220); }
+      });
+    })();
     p.addEventListener('keydown', function(e){ if(e.key === 'Tab') trapFocus(e, p); });
     // Escape closes the panel (an open picker, menu, mention list or dialog takes it first), wherever focus is.
     document.addEventListener('keydown', function(e){
@@ -1591,6 +1808,7 @@
     r.addEventListener('change', function(e){
       var t = e.target;
       if(t.id === 'bd-switch'){ open(t.value); return; }
+      if(t.hasAttribute('data-bd-sel')){ var sid = t.getAttribute('data-bd-sel'); if(t.checked) sel[sid] = true; else delete sel[sid]; paintSel(); return; }
       if(t.hasAttribute('data-bd-check')){
         var row = t.closest('tr[data-bd-item]'), cell = t.closest('[data-bd-cell]');
         if(row && cell) setField(row.getAttribute('data-bd-item'), cell.getAttribute('data-bd-cell'), t.checked);
@@ -1606,6 +1824,13 @@
       }
     });
     r.addEventListener('input', function(e){ if(e.target.classList.contains('bd-add-input') && adding) adding.text = e.target.value; });
+    // Escape clears the selection when nothing else (picker, menu, panel, dialog) is open.
+    document.addEventListener('keydown', function(e){
+      if(e.key !== 'Escape' || e.defaultPrevented || !selIds().length || busy()) return;
+      if((tmenu && !tmenu.hidden) || panelItem || document.querySelector('.sa-dialog:not([hidden]), .m3-sheet')) return;
+      var scr = document.getElementById('boards'); if(!scr || !scr.classList.contains('active')) return;
+      e.preventDefault(); clearSel();
+    });
     r.addEventListener('focusout', function(e){
       var t = e.target;
       if(t.classList && t.classList.contains('bd-add-input')){
@@ -1617,6 +1842,9 @@
       var row = t.closest('[data-bd-item]'), id = row && row.getAttribute('data-bd-item');
       if(t.hasAttribute('data-bd-fbtn') || t.hasAttribute('data-bd-more')){ var k = t.hasAttribute('data-bd-fbtn') ? 'filter' : 'more'; if(tmenu && !tmenu.hidden && tKind === k) closeTmenu(); else openTmenu(t, k); }
       else if(t.hasAttribute('data-bd-new')) newHere();
+      else if(t.hasAttribute('data-bd-quick')) toggleQuick(t.getAttribute('data-bd-quick'));
+      else if(t.hasAttribute('data-bd-selclear')){ clearSel(); var cb = r.querySelector('[data-bd-sel]'); if(cb) try{ cb.focus({ preventScroll: true }); }catch(x){} }
+      else if(t.hasAttribute('data-bd-selall')) selectAll();
       else if(t.hasAttribute('data-bd-view')) setView(t.getAttribute('data-bd-view'));
       else if(t.hasAttribute('data-bd-gsettings')) openSectionSettings();
       else if(t.hasAttribute('data-bd-collapse')){ var g = anyGroup(t.getAttribute('data-bd-collapse')); if(g){ collapsed[g.id] = !isCollapsed(g); render(); var b = r.querySelector('[data-bd-collapse="' + g.id + '"]'); if(b) b.focus(); } }
@@ -1674,7 +1902,7 @@
     if(typeof window.goTo === 'function' && !window.goTo.__hqBoards){
       var prior = window.goTo;
       window.goTo = function(id){
-        if(id !== 'boards'){ closePop(); closeMenu(); closeTmenu(); closePanel(true); }
+        if(id !== 'boards'){ closePop(); closeMenu(); closeTmenu(); closePanel(true); commitDeletes(); if(selIds().length || ftbKey) clearSel(); }
         var r = prior.apply(this, arguments);
         var scr = document.getElementById('boards');
         if(id === 'boards' && scr && scr.classList.contains('active')) onScreen();
@@ -1690,6 +1918,8 @@
   window.hqBoards = {
     open: open, load: load, render: render, state: state, fmtValue: fmtValue, openItem: openItem, addItem: addItem, sendTo: sendTo,
     isOwner: isOwner, setError: function(m){ setErr(m); },
+    // Runs any delete still waiting behind its Undo snackbar now.
+    flushDeletes: function(){ return commitDeletes(); },
     // The menu's "New item": opens your own board with a new item started in its first section.
     newItem: async function(){
       if(!allowed()) return;

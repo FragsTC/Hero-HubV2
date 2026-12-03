@@ -51,11 +51,11 @@ html[data-theme="dark"] #boards-root [data-bd-group], html[data-theme="dark"] .b
 /* the table: scrolls sideways inside its card; the title column stays */
 .bd-scroll { overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; border-top: 1px solid var(--m-border); }
 .bd-table { border-collapse: separate; border-spacing: 0; table-layout: fixed; width: max-content; min-width: 100%; font-size: 14px; }
-.bd-col-title { width: 360px; }
+.bd-col-title { width: 390px; }
 .bd-table th, .bd-table td { padding: 0; border-bottom: 1px solid var(--m-border); border-right: 1px solid var(--m-border); height: 44px; vertical-align: middle; background: var(--m-surface); }
 .bd-table th:last-child, .bd-table td:last-child { border-right: 0; }
 .bd-table thead th { height: 38px; padding: 0 10px; font-size: 12.5px; font-weight: 600; color: var(--m-text-2); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: var(--m-surface-2); }
-.bd-table thead th.bd-th-title { text-align: left; padding-left: 40px; }
+.bd-table thead th.bd-th-title { text-align: left; padding-left: 80px; }
 .bd-table .bd-th-title, .bd-table .bd-td-title { position: sticky; left: 0; z-index: 2; box-shadow: 1px 0 0 var(--m-border); }
 .bd-table thead .bd-th-title { z-index: 3; }
 .bd-table tbody tr:hover td { background: var(--m-hover); }
@@ -355,15 +355,11 @@ h2.bd-panel-title { padding-left: 8px; }
 .bd-tray-chip button { position: absolute; top: 2px; right: 2px; width: 24px; height: 24px; margin: 0; padding: 0; border: 0; border-radius: 50%; background: rgba(17, 28, 45, .65); color: #fff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
 
 /* tablets: a narrower title column */
-@media (max-width: 1100px) { .bd-col-title { width: 280px; } }
+@media (max-width: 1100px) { .bd-col-title { width: 310px; } }
 /* phones */
 @media (max-width: 640px) {
   .bd-group-head { padding: 8px 10px 8px 4px; }
   .bd-group-hint { display: none; }
-  .bd-panel { width: 100vw; border-left: 0; }
-  .bd-panel-back { display: none; }
-  .bd-panel-head { padding: calc(12px + env(safe-area-inset-top)) 56px 10px 16px; }
-  .bd-panel-x { top: calc(6px + env(safe-area-inset-top)); }
   .bd-panel-scroll { padding: 12px 14px 16px; }
   .bd-field { grid-template-columns: 110px minmax(0, 1fr); }
   .bd-composer-hint { visibility: hidden; }
@@ -494,3 +490,82 @@ h2.bd-panel-title { padding-left: 8px; }
   .bd-new { margin-left: auto; }
 }
 @media (prefers-reduced-motion: reduce) { .bd-tmenu.is-sheet, .bd-tscrim { animation: none; } }
+
+/* ---------- item panel: Material 3 sheet ---------- */
+.bd-grab { display: none; }
+@media (min-width: 700px) {
+  .bd-panel { border-radius: 28px 0 0 28px; overflow: hidden; }
+}
+/* Phones: a bottom sheet (rounded top, grab handle, slides up) instead of a full-screen panel. */
+@media (max-width: 699px) {
+  .bd-panel { top: auto; left: 0; right: 0; bottom: 0; width: 100vw; height: auto; max-height: 92dvh; border: 0; border-radius: 28px 28px 0 0; overflow: hidden; animation: bd-sheet-up .3s cubic-bezier(.2, .8, .2, 1) both; touch-action: pan-y; }
+  .bd-panel-back { display: block; background: rgba(9, 15, 26, .5); }
+  .bd-panel-back[hidden] { display: none; }
+  .bd-grab { flex: none; display: grid; place-items: center; height: 24px; cursor: grab; touch-action: none; }
+  .bd-grab:before { content: ""; width: 36px; height: 4px; border-radius: 2px; background: var(--m-text-3); opacity: .55; }
+  .bd-panel-head { padding: 0 56px 10px 20px; }
+  .bd-panel-x { top: -4px; right: 8px; width: 48px; height: 48px; }
+  .bd-panel-scroll { min-height: 0; }
+  .bd-composer { padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
+}
+@keyframes bd-sheet-up { from { transform: translateY(100%); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .bd-panel { animation: none !important; } }
+
+/* ---------- quick filter chips (Mine / Due today / Overdue / Done) ---------- */
+#boards-root .bd-chips { align-self: stretch; padding: 2px 0; margin: -2px 0; }
+#boards-root .bd-chips .m3-chip { margin: 0; min-height: 0; width: auto; box-shadow: none; }
+#boards-root .bd-chips .m3-chip:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 2px; }
+#boards-root .bd-chips .m3-chip-ck .hh-icon { display: block; }
+@media (max-width: 699px) {
+  /* 48px tall touch targets on phones (the chip stays 36px to look like one) */
+  #boards-root .bd-chips { padding: 6px 0; margin: -6px 0; }
+  #boards-root .bd-chips .m3-chip { position: relative; }
+  #boards-root .bd-chips .m3-chip:after { content: ""; position: absolute; left: 0; right: 0; top: -6px; bottom: -6px; }
+}
+
+/* ---------- selection: a checkbox per row / card, a header bar and the floating toolbar (js/m3.js) ---------- */
+.bd-sel, .bd-sel-sp { flex: none; width: 40px; height: 40px; }
+.bd-sel { position: relative; display: inline-grid; place-items: center; margin: 0; border-radius: 20px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.bd-sel:hover { background: var(--m-hover); }
+.bd-sel-cb { -webkit-appearance: none; appearance: none; display: block; width: 20px; height: 20px; min-height: 0; margin: 0; padding: 0; border: 2px solid var(--m-text-3); border-radius: 5px; background: var(--m-surface) center / 14px 14px no-repeat; cursor: pointer; box-shadow: none; transition: background-color .12s, border-color .12s; }
+.bd-sel-cb:checked { border-color: var(--m-primary); background-color: var(--m-primary); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E"); }
+html[data-theme="dark"] .bd-sel-cb:checked { border-color: var(--m-primary-text); background-color: var(--m-primary-text); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230F1724' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E"); }
+.bd-sel-cb:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 3px; }
+/* Mouse: the checkbox shows on hover (or focus) until something is selected; touch screens always show it. */
+@media (hover: hover) and (pointer: fine) {
+  #boards-root:not(.bd-selecting) .bd-sel { opacity: 0; transition: opacity .12s; }
+  #boards-root tr:hover .bd-sel, #boards-root .bd-kitem:hover .bd-sel, #boards-root .bd-citem:hover .bd-sel, #boards-root .bd-sel:focus-within { opacity: 1; }
+}
+.bd-table tr.is-sel td { background: color-mix(in srgb, var(--m-primary) 9%, var(--m-surface)); }
+/* Cards: the checkbox sits in the top-right corner, outside the card button (so it never starts a drag). */
+.bd-kitem, .bd-citem { position: relative; }
+.bd-kitem > .bd-sel, .bd-citem > .bd-sel { position: absolute; z-index: 1; top: 2px; right: 2px; }
+.bd-kitem.has-sel .bd-ktitle, .bd-citem.has-sel .bd-card-top { padding-right: 30px; }
+.bd-kitem.is-sel .bd-kcard, .bd-citem.is-sel .bd-card { border-color: var(--m-primary); box-shadow: 0 0 0 1px var(--m-primary); background: color-mix(in srgb, var(--m-primary) 7%, var(--m-surface)); }
+html[data-theme="dark"] .bd-kitem.is-sel .bd-kcard, html[data-theme="dark"] .bd-citem.is-sel .bd-card { border-color: var(--m-primary-text); box-shadow: 0 0 0 1px var(--m-primary-text); }
+@media (max-width: 699px) {
+  .bd-kitem > .bd-sel, .bd-citem > .bd-sel { top: 0; right: 0; width: 48px; height: 48px; border-radius: 24px; }
+  .bd-kitem.has-sel .bd-ktitle, .bd-citem.has-sel .bd-card-top { padding-right: 32px; }
+}
+/* The header bar: overlays the board toolbar while items are selected. */
+.bd-barwrap { position: relative; align-self: stretch; min-width: 0; }
+.bd-selbar { position: absolute; z-index: 4; top: 0; left: 0; right: 0; height: 46px; display: flex; align-items: center; gap: 6px; padding: 0 6px 0 2px; border-radius: var(--m-radius-md); background: color-mix(in srgb, var(--m-primary) 16%, var(--m-surface)); color: var(--m-text); animation: m-fade .14s ease both; }
+.bd-selbar[hidden] { display: none; }
+.bd-selbar-x { flex: none; width: 42px; height: 42px; color: var(--m-text); }
+.bd-selbar-n { font-size: 16px; font-weight: 700; white-space: nowrap; }
+.bd-selbar-all { flex: none; height: 38px; margin: 0; padding: 0 14px; width: auto; min-height: 0; border: 0; border-radius: 19px; background: transparent; color: var(--m-primary-text); font: inherit; font-size: 14.5px; font-weight: 600; cursor: pointer; }
+.bd-selbar-all:hover { background: var(--m-hover); }
+.bd-selbar button:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 1px; }
+#boards-root.bd-selecting .bd-bar > * { visibility: hidden; }
+@media (max-width: 599px) {
+  /* Phones: the toolbar wraps onto two rows; the bar covers the first (the board picker) and the rest stays usable. */
+  .bd-selbar { height: 48px; top: -1px; }
+  .bd-selbar-x { width: 48px; height: 48px; }
+  .bd-selbar-all { height: 48px; border-radius: 24px; }
+  #boards-root.bd-selecting .bd-bar > * { visibility: visible; }
+  #boards-root.bd-selecting .bd-bar > .bd-switch-wrap { visibility: hidden; }
+}
+/* While selecting, the floating toolbar takes the FAB's place on phones, and the page leaves room to scroll past it. */
+body.bd-selecting #boards-root .bd-page { padding-bottom: 88px; }
+body.bd-selecting .m3-fab { display: none !important; }
+@media (prefers-reduced-motion: reduce) { .bd-selbar { animation: none; } }

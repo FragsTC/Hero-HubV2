@@ -138,5 +138,4 @@
     }).observe(scr, { attributes: true, attributeFilter: ['class'] });
   }
   watch();
-  window.hqDigest = { state: state, load: load, render: render };
 })();

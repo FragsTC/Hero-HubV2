@@ -484,5 +484,4 @@
     }).observe(scr, { attributes: true, attributeFilter: ['class'] });
   }
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watchScreen); else watchScreen();
-  window.hqResQuote = { go: go, save: save, state: function(){ return Q; } };
 })();
