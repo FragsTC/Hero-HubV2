@@ -427,6 +427,11 @@
 .fd.fd-lt800 .in-form-f .fx-btn { width: 100%; }
 .fd:not(.fd-lt800) .tk-sts, .fd:not(.fd-lt800) .fl-cs { display: contents; }
 .fd:not(.fd-lt800) .fl-id .fx-pill { display: none; }
+.fd.fd-lt520 .tl-mgr .fx-btn:not(.primary) .lbl { display: none; }
+.fd.fd-lt520 .tl-mgr .fx-btn:not(.primary) { width: 40px; padding: 0; }
+.fd.fd-lt520 .tl-bar .fx-search { flex-basis: 100%; }
+.fd.fd-lt520 .tl-foot span + span { display: none; }
+.fd.fd-lt520 .md-seg li > span { display: none; }
 .fd.fd-lt520 .ck-row { gap: 10px; padding: 10px 10px 10px 14px; min-height: 56px; }
 .fd.fd-lt520 .ck-tog button { width: 46px; height: 42px; padding: 0; justify-content: center; }
 .fd.fd-lt520 .ck-tog button .t { display: none; }
@@ -448,11 +453,14 @@
 .fd *, .fd *::before, .fd *::after { box-sizing: border-box; }
 #fo-myday-root.fd { max-width: none; }
 #fd-tl-side { display: contents; }
+#truckinspect.fd-insp #ti-stepper, #truckinspect.fd-insp .hq-text-intro { display: none !important; }
+#truckinspect.fd-insp #ti-history { margin-top: 28px; }
 /* The field screens use a little more of the width at desktop so the side panels fit beside the main card. */
 body.hh-desktop-ui #myday.screen, body.hh-desktop-ui #assets.screen, body.hh-desktop-ui #truckinspect.screen { padding-right: 40px; }
 #assets.fd-assets .hq-move-switch[hidden] { display: none !important; }
 .fd-tabs { display: flex; gap: 24px; border-bottom: 1px solid var(--m-border); margin: 0 0 20px; overflow-x: auto; scrollbar-width: none; background: none !important; padding: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
 .fd-tabs::-webkit-scrollbar { display: none; }
+#asset-tabs.fd-tabs { gap: 24px !important; flex-wrap: nowrap !important; }
 .fd-tabs .toggle-btn { flex: 0 0 auto; height: 44px; min-height: 44px; padding: 0 !important; display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: var(--m-text-3) !important; background: transparent !important; border: 0 !important; border-bottom: 2px solid transparent !important; border-radius: 0 !important; margin-bottom: -1px; white-space: nowrap; box-shadow: none !important; }
 .fd-tabs .toggle-btn.on { color: var(--m-text) !important; border-bottom-color: var(--m-primary) !important; }
 .fd-tabs .toggle-btn b { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--m-surface-2); color: var(--m-text-2); font-size: 11.5px; display: inline-grid; place-items: center; }

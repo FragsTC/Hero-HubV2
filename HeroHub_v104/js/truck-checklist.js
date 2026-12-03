@@ -36,6 +36,7 @@
       box.dispatchEvent(new Event('change', { bubbles: true }));
     }
     addEditButton();
+    if(window.hqOnChecklistChange) try{ window.hqOnChecklistChange(); }catch(e){}
   }
 
   async function load(){

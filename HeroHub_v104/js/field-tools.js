@@ -121,9 +121,9 @@
   function mgrHtml(){
     var scan = window.HHScan ? '<button type="button" class="fx-btn primary" onclick="HHScan.open(\'sheet\')">' + ic('qr-code', 18) + 'Scan tool</button>' : '';
     if(!mgr()) return scan;
-    return scan + '<button type="button" class="fx-btn" onclick="assetTab(\'add\')">' + ic('plus', 18) + 'Add tool</button>' +
-      '<button type="button" class="fx-btn" onclick="assetTab(\'maintenance\')">' + ic('settings', 18) + 'Maintenance</button>' +
-      (window.HHLabels ? '<button type="button" class="fx-btn" onclick="HHLabels.openBatch()">' + ic('qr-code', 18) + 'Print labels</button>' : '');
+    return scan + '<button type="button" class="fx-btn" onclick="assetTab(\'add\')" aria-label="Add tool">' + ic('plus', 18) + '<span class="lbl">Add tool</span></button>' +
+      '<button type="button" class="fx-btn" onclick="assetTab(\'maintenance\')" aria-label="Maintenance">' + ic('settings', 18) + '<span class="lbl">Maintenance</span></button>' +
+      (window.HHLabels ? '<button type="button" class="fx-btn" onclick="HHLabels.openBatch()" aria-label="Print labels">' + ic('qr-code', 18) + '<span class="lbl">Print labels</span></button>' : '');
   }
 
   // ---------- side panel ----------
