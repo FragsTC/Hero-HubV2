@@ -47,6 +47,23 @@ async function loadRequests() {
     const status = d.type === "sick" ? (r.status === "approved" ? "sick" : "") : r.status;
     return { ...d, staff_id: sid || "", employee: staffName(sid, d.employee), id: r.id, status, submittedTs: Date.parse(r.created_at) };
   }).filter(r => r.status);
+  // Staff can read only their own requests; everyone else's approved time off comes from hub_team_time_off
+  // (names and dates only, sick shown as plain "off"), so the team counts and calendars still work.
+  if (!isTimeOffManager()) {
+    try {
+      const t = new Date(), iso = d => d.toISOString().slice(0, 10);
+      const from = iso(new Date(t.getTime() - 35 * 864e5)), to = iso(new Date(t.getTime() + 360 * 864e5));
+      const tr = await DB.client.rpc("hub_team_time_off", { p_from: from, p_to: to });
+      if (tr && !tr.error && Array.isArray(tr.data)) {
+        const mine = new Set(allRequests.map(r => r.id));
+        tr.data.forEach(x => {
+          if (x.kind !== "off" || mine.has(x.ref) || (x.staff_id && x.staff_id === myStaffId())) return;
+          const dates = (x.dates || []).map(String);
+          allRequests.push({ id: "team-" + x.ref, teamOnly: true, staff_id: x.staff_id || "", employee: staffName(x.staff_id, x.name), status: "approved", dates, date: dates[0], hours: dates.length * 8, note: "" });
+        });
+      }
+    } catch (e) { console.warn("Hero HQ: team time off unavailable", e); }
+  }
   afterRequestsChanged();
 }
 

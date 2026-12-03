@@ -27,11 +27,20 @@
     try{
       var ev = await HubDB.list('hub_calendar_events');
       events = ev.filter(function(e){ return e && /^\d{4}-\d{2}-\d{2}$/.test(e.date || ''); });
+      if(!isManager()){
+        // Staff can't read other people's requests; the team function gives names and dates only.
+        var n0 = new Date(), iso = function(d){ return key(d); };
+        var tr = await HubDB.client.rpc('hub_team_time_off', { p_from: iso(new Date(n0.getFullYear(), n0.getMonth() - 2, 1)), p_to: iso(new Date(n0.getFullYear(), n0.getMonth() + 10, 0)) });
+        if(tr.error) throw tr.error;
+        reqs = (tr.data || []).filter(function(x){ return x.kind === 'off'; }).map(function(x){ return { id: x.ref, status: 'approved', sick: false, usePto: false,
+          staff_id: x.staff_id || '', employee: x.name || '', dates: (x.dates || []).map(String) }; });
+      } else {
       var r = await HubDB.client.from('hub_time_off_requests').select('id, status, data').in('status', ['approved', 'pending']);
       if(r.error) throw r.error;
       reqs = (r.data || []).map(function(x){ var d = x.data || {}; return { id: x.id, status: d.type === 'sick' ? (x.status === 'approved' ? 'sick' : '') : x.status, sick: d.type === 'sick', usePto: !!d.usePto,
         staff_id: d.staff_id || '', employee: d.employee || '', dates: Array.isArray(d.dates) ? d.dates : (d.date ? [d.date] : []) }; })
         .filter(function(x){ return x.status && (x.status !== 'pending' || isManager()); });
+      }
       try{ (await HubDB.staffDirectory()).forEach(function(s){ names[s.user_id] = s.display_name; }); }catch(e){}
       loaded = true;
     }catch(e){ if(!loaded) roots().forEach(function(rt){ var g = q(rt, 'hq-cal-body'); if(g) g.innerHTML = '<p class="hq-cal-err">The calendar couldn’t load. Check your signal and try again.</p>'; }); return; }

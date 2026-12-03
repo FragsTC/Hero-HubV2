@@ -23,7 +23,10 @@
   async function data(){
     var full = mgr();
     var jobs = [
-      HubDB.client.from('hub_time_off_requests').select('id, status, data').eq('status', 'approved'),
+      full ? HubDB.client.from('hub_time_off_requests').select('id, status, data').eq('status', 'approved')
+        : HubDB.client.rpc('hub_team_time_off', { p_from: today(), p_to: today() }).then(function(res){
+            return { data: ((res && res.data) || []).filter(function(x){ return x.kind === 'off'; }).map(function(x){ return { id: x.ref, status: 'approved', data: { staff_id: x.staff_id, employee: x.name, dates: (x.dates || []).map(String) } }; }) };
+          }),
       HubDB.staffDirectory ? HubDB.staffDirectory().catch(function(){ return []; }) : Promise.resolve([]),
       HubDB.getMap('hub_asset_events').catch(function(){ return null; })
     ];
