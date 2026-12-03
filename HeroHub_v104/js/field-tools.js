@@ -184,7 +184,6 @@
     grid.classList.toggle('no-panel', !FT.sel);
     document.body.classList.toggle('fd-sheet-open', !!FT.sel && root().classList.contains('fd-lt900'));
   }
-  window.fdToolsRender = render;
   function visible(){ var r = root(); return r && r.style.display !== 'none' && r.offsetParent !== null; }
 
   // ---------- actions ----------

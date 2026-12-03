@@ -289,5 +289,4 @@
   var prior = window.hhAfterSignIn;
   window.hhAfterSignIn = function(){ if(prior) try{ prior(); }catch(e){} load(); };
   if(me().uid) load();
-  window.hhDashLayout = function(){ return layout && clone(layout); };
 })();

@@ -21,7 +21,6 @@
     try{ localStorage.setItem('hh-theme', mode); }catch(e){}
     paintTopbar();
   }
-  window.hhApplyTheme = applyTheme;
   // Switching light/dark wipes the new theme in as a circle that grows from whatever was clicked (a View
   // Transition). `origin` may be an element, a click event or a {x, y} point; without one the wipe starts at the
   // top-right corner. Browsers without View Transitions, and people who ask for reduced motion, get an instant switch.
@@ -49,7 +48,6 @@
     }).catch(function(){});
     t.finished.catch(function(){}).then(function(){ root.classList.remove('m-theme-reveal'); });
   }
-  window.hhSwitchTheme = switchTheme;
   // Theme mode: 'light', 'dark' or 'system' (follow the phone or computer). 'system' is kept in hh-theme-mode; hh-theme
   // always holds the colours in use, so the first paint (index.html) is right. Flipping the top bar's sun / moon picks
   // light or dark outright.
@@ -91,7 +89,6 @@
     navCounts[key] = n;
     try{ paintNav(); }catch(e){}
   };
-  window.hhNavCounts = function(){ return Object.assign({}, navCounts, derivedCounts()); };
   function isMgrRole(){ var r = role(); return r === 'admin' || r === 'manager'; }
   function truckCounts(){
     var out = { repairs: 0, maint: 0 };
@@ -372,7 +369,6 @@
       mode = '';
     }, { passive: true });
   })();
-  window.hhOpenMenu = openDrawer; window.hhCloseMenu = closeDrawer;
   function setMini(on){
     document.body.classList.toggle('m-mini', !!on);
     try{ localStorage.setItem('hh-mini-sidebar', on ? '1' : '0'); }catch(e){}
@@ -705,7 +701,6 @@
       go.disabled = false; go.textContent = list.__mode === 'group' ? 'Create group' : list.__mode === 'team' ? 'Save team' : 'Add';
     }
   }
-  window.hhChatStartPick = startPick;
 
   // Make or edit a project channel (managers): a name and the job's address.
   function projectDialog(id){
@@ -878,7 +873,6 @@
     var top = body.getBoundingClientRect().top + (window.scrollY || 0);   // where the card starts with the page at the top
     root.style.setProperty('--hh-chat-h', Math.max(320, Math.round(vh - top - bottom)) + 'px');
   }
-  window.hhFitChat = fitChat;
   window.addEventListener('resize', fitChat);
   (function watch(){
     var root = document.getElementById('teamchat'); if(!root){ return setTimeout(watch, 500); }
@@ -1134,7 +1128,7 @@
     if(restoreFocus !== false && back && back.focus && document.contains(back) && back !== document.body) try{ back.focus({ preventScroll: true }); }catch(e){}
     else if(restoreFocus !== false && document.activeElement && pal.contains(document.activeElement)) document.activeElement.blur();
   }
-  window.hhOpenPalette = openPalette; window.hhClosePalette = closePalette;
+  window.hhOpenPalette = openPalette;
   function typingIn(el){
     if(!el || el === document.body) return false;
     var tag = (el.tagName || '').toLowerCase();

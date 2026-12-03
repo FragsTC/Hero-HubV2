@@ -345,13 +345,6 @@ function renderBothCalendars() {
   }
 }
 
-window.clearSelection = function() {
-  selectedDates.clear();
-  renderBothCalendars();
-  renderChips();
-  checkSubmitEnabled();
-};
-
 let calSlide = 0, lastToggled = "";
 window.changeMonth = function(dir) {
   calSlide = dir;
@@ -723,9 +716,6 @@ window.showManagerEntry = function() {
   setView("view-employee");
   showToast("Manager review is for admins and managers.");
 };
-window.checkPin = function() {
-  showToast("PIN access has been removed. Sign in with an admin account.");
-};
 window.showEmployee = function() { setView("view-employee"); };
 // Its own menu item ("Review time off") and where a time off request notification lands: always opens the review.
 window.hqOpenTimeoffReview = function() {
@@ -780,7 +770,6 @@ function closeRequestDialog() {
   if (requestOpener && requestOpener.focus && document.contains(requestOpener)) try { requestOpener.focus({ preventScroll: true }); } catch(e) {}
   requestOpener = null;
 }
-window.hqCloseTimeoffRequest = closeRequestDialog;
 function wireRequestDialog() {
   const d = requestDialog(); if (!d || d.dataset.wired) return;
   d.dataset.wired = "1";
@@ -1073,7 +1062,6 @@ function coverageAlertHtml(req){
   return `<div class="coverage-alert coverage-${cov.risk}"><strong>${cov.risk==="high"?"High":"Medium"} coverage risk:</strong> ${escapeHtml(detail)}</div>`;
 }
 function offCountOn(dk){ return requestsForDate(dk,["approved"]).length; }
-function pendingCountOn(dk){ return requestsForDate(dk,["pending"]).length; }
 function countRiskDays(rangeDays){
   let n=0;
   for(let i=0;i<=rangeDays;i++){

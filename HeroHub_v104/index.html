@@ -54,7 +54,6 @@
 <script src="js/outbox.js?v=8.41.2-materialm" defer></script>
 <script src="js/icons.js?v=8.41.2-materialm" defer></script>
 <script src="js/notice.js?v=8.41.2-materialm" defer></script>
-<!-- Updated preload script version for theme consistency -->
 <script src="js/preload.js?v=8.41.2-materialm" defer></script>
 <link rel="preload" href="/assets/fonts/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/materialm.css?v=8.41.2-materialm">
@@ -1169,29 +1168,6 @@ document.addEventListener("click",function(e){
             <button class="btn-primary hq-print-labels" onclick="assetTab('add')"><span data-sa-icon="plus" data-sa-icon-size="18"></span><span>Add tool</span></button>
           </div>
         </div>
-        <div id="asset-assignment-panel" class="asset-assignment-panel" style="display:none">
-          <div class="asset-assignment-head">
-            <div>
-              <div class="section-label">Assign Tool</div>
-              <strong id="asset-assign-title">Select an asset</strong>
-              <span id="asset-assign-meta">Assign scanned inventory to an employee profile.</span>
-            </div>
-            <button class="btn-secondary asset-mini-btn" onclick="assetCloseAssignPanel()">Close</button>
-          </div>
-          <input type="hidden" id="asset-assign-tag">
-          <div class="row2">
-            <div class="field-row">
-              <label class="field-label">Employee profile</label>
-              <select class="field-input" id="asset-assign-employee"></select>
-            </div>
-            <div class="field-row">
-              <label class="field-label">Assignment note</label>
-              <input class="field-input" id="asset-assign-note" placeholder="Optional note, truck, or job context">
-            </div>
-          </div>
-          <button class="btn-primary" onclick="assetSaveAssignment()">Assign to Employee</button>
-          <div class="log-meta asset-assignment-help">This uses the existing asset log path, marks the item Checked Out, and makes it appear in that employee's My Tools list when their profile/name matches.</div>
-        </div>
         <div id="asset-inventory-list"></div>
       </div>
     </div>
@@ -2126,19 +2102,6 @@ if ('serviceWorker' in navigator) {
 }
 </script>
 
-<div id="faceid-setup-modal" class="faceid-setup-modal" style="display:none">
-  <div class="faceid-setup-card">
-    <div class="faceid-setup-icon"><span class="m-ui-icon" data-icon="lock"></span></div>
-    <div class="faceid-setup-copy">
-      <div class="faceid-setup-title">Enable Face ID?</div>
-      <div class="faceid-setup-text">Sign in faster next time without typing your password.</div>
-    </div>
-    <div class="faceid-setup-actions">
-      <button type="button" onclick="faceIdSetupEnable()">Enable</button>
-      <button type="button" class="secondary" onclick="faceIdSetupDismiss()">Not Now</button>
-    </div>
-  </div>
-</div>
 
 
 

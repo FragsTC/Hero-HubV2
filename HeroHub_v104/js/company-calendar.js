@@ -48,7 +48,6 @@
     if(!live && HubDB.subscribe){ live = true; var t = 0; var again = function(){ clearTimeout(t); t = setTimeout(load, 400); };
       HubDB.subscribe('hub_calendar_events', again); HubDB.subscribe('hub_time_off_requests', again); }
   }
-  window.hqCalendarReload = load;
 
   function dayEvents(k){ return events.filter(function(e){ return e.date === k; }).sort(function(a, b){ return (a.type === 'weather' ? 0 : 1) - (b.type === 'weather' ? 0 : 1); }); }
   function dayOut(k){ return reqs.filter(function(r){ return r.dates.indexOf(k) >= 0; }); }

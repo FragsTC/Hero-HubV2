@@ -182,7 +182,6 @@
     window.scrollTo(0, y);
   }
   function renderForm(){ var f = $('fi-form'); if(!f){ render(); return; } var y = window.scrollY, tmp = document.createElement('div'); tmp.innerHTML = formHtml(); f.replaceWith(tmp.firstChild); window.scrollTo(0, y); }
-  window.fiRender = render;
   window.fiInspections = function(){ return FI.insp; };
   // Repairs: the fleet badge narrows the list to one truck; a notification opens one repair (#truckinspect:<id>).
   window.fiRepairsFor = function(t){

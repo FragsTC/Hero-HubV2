@@ -1,20 +1,6 @@
 // Extracted from original index.html inline script content inside an external script tag.
 
 // ══════════════════════════════════════════
-function toggleDarkMode(){
-  var dark=document.documentElement.getAttribute('data-theme')==='dark';
-  var nextTheme=dark?'light':'dark';
-  document.documentElement.setAttribute('data-theme',nextTheme);
-  var btn=document.getElementById('dark-mode-btn');
-  if(btn)btn.textContent=nextTheme==='dark'?'☀️':'🌙';
-  // Persist theme using hh-theme key for consistency across Hub
-  try{localStorage.setItem('hh-theme',nextTheme);}catch(e){}
-  // Re-render the chat thread so its theme-aware inline colors update live.
-  try{ if(typeof tcRenderMessages==='function'){ var b=document.getElementById('tc-messages'); if(b)b.dataset.tcRenderSig=''; tcRenderMessages(); } }catch(e){}
-  // NOTE: `linear-theme` is the app SHELL class (dock + tab system),
-  // not a dark-mode flag. It must stay on the body in BOTH themes.
-  // Colors are handled entirely by the data-theme attribute.
-}
 // Initialize theme from hh-theme storage key.  Default to light mode
 // instead of dark so that the hub loads in a light state on first visit.
 (function(){
@@ -23,10 +9,6 @@ function toggleDarkMode(){
   // If no saved value, start in light mode to avoid dark backgrounds by default.
   if(!saved) saved='light';
   document.documentElement.setAttribute('data-theme', saved);
-  window.addEventListener('load', function(){
-    var btn=document.getElementById('dark-mode-btn');
-    if(btn) btn.textContent = saved === 'dark' ? '☀️' : '🌙';
-  });
 })();
 
 // ══════════════════════════════════════════
@@ -414,10 +396,5 @@ async function annEnableNotifications(){
   }catch(e){alert('Notifications could not be enabled. On iPhone, add this site to your Home Screen and open it from there.');}
 }
 
-function annCheckUnread(){annEnsureLive();annUpdateBadge();}
 setInterval(function(){annEnsureLive();annUpdateBadge(); if(annIsViewing())annMarkVisibleRead();},30000);
-
-// ══════════════════════════════════════════
-// Direct messages were never reachable in the app and were removed with the move to Supabase.
-function hubUpdateDmBadge(){}
 

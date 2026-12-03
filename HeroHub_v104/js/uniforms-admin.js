@@ -96,7 +96,6 @@
   var cats = { list: null };   // managed category names, in order (null until the settings row loads)
   function catList(){ return (cats.list || DEFAULT_CATS).slice(); }
   function sameCat(a, b){ return String(a).trim().toLowerCase() === String(b).trim().toLowerCase(); }
-  function hasCat(list, name){ return list.some(function(c){ return sameCat(c, name); }); }
   // Checks one category name; returns an error message or ''.
   function catNameError(name){
     if(!name) return 'Enter a category name.';

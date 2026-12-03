@@ -158,7 +158,6 @@
     if(row) hqCalcOpen('/quotes/' + encodeURIComponent(row.getAttribute('data-quote')));
   });
   window.hqQuotesRefresh = loadQuotes;
-  window.hqQuotesRender = render;
 
   function init(){
     wire();

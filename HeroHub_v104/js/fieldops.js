@@ -185,7 +185,6 @@
     var p = list.filter(function(x){ return x && (x.staffId === me || x.userId === me || x.id === 'login-' + me) && x.role; })[0];
     return !!(p && /lead/i.test(p.role || ''));
   }
-  window.hqIsLeadTech = isLead;
   function leadDone(){ return leadChecks().filter(function(c){ return FO.lk[c] === 'pass'; }); }
 
   // ---------- rendering ----------
@@ -521,8 +520,6 @@
     // Must-pass items still go through the one-by-one confirmation (truckAllGood in app.js).
     if(rest.some(function(c){ return c.grounding; }) && typeof truckAllGood === 'function') truckAllGood('.fo-none', go); else go();
   };
-  window.foSyncChecks = function(){};
-  window.foSyncLead = function(){};
   window.foToggleGear = function(tag, on){ FO.gear[tag] = !!on; render(); };
   window.foSetCond = function(tag, c){ FO.cond[tag] = c; };
   window.foGearCat = function(c){ FO.gearCat = c; render(); };
@@ -762,7 +759,6 @@
   }
   window.foCloseSheet = function(){ var d = document.getElementById('fo-qr-sheet'); if(d) truckCloseDialog(d); };
   function openSheet(tag){ qrTag = tag; renderSheet(); var d = sheetEl(); d.hidden = false; document.body.classList.add('sa-dialog-open'); setTimeout(function(){ var b = d.querySelector('.fo-qr-actions button:not([disabled])'); if(b) b.focus(); }, 60); }
-  window.foOpenAssetSheet = openSheet;
   function renderSheet(showDamage){
     var d = sheetEl(), real = resolveTag(qrTag), item = real ? inventory()[real] : null, u = me();
     var head = '<div class="sa-dialog-head"><h5 id="fo-qr-title">' + (item ? esc(item.asset || 'Asset') : 'Asset not found') + '</h5><button type="button" class="m-icon-btn" aria-label="Close" onclick="foCloseSheet()">' + ic('x', 22) + '</button></div>';
