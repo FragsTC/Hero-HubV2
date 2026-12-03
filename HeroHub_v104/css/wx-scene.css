@@ -53,3 +53,26 @@
 [data-theme="dark"] .hqwx-card{background-color:var(--m-surface,#16212F);box-shadow:var(--m-shadow)}
 [data-theme="dark"] .hqwx-sep{background-color:var(--m-border,#33435E)}
 [data-theme="dark"] .hqwx-forecast>div{color:#9AA9C0}
+/* Hero HQ type and colour: Inter at the app's sizes, sentence case, app text and border tokens */
+.hqwx-info{padding:18px 18px 0;justify-content:space-between;text-align:left;text-shadow:0 1px 2px rgba(120,40,60,.25)}
+.hqwx-left{width:auto;font-size:14px;font-weight:600;line-height:1.3;display:flex;flex-direction:column;gap:4px;max-width:42%}
+.hqwx-icon{justify-content:flex-start}
+.hqwx-icon svg{width:36px;height:36px}
+.hqwx-right{text-align:right}
+.hqwx-loc span{font-size:14px;font-weight:600;text-transform:none;letter-spacing:0}
+.hqwx-right p:nth-child(2){font-size:12px;font-weight:500;opacity:.92;margin-top:2px}
+.hqwx-temp{font-size:40px;font-weight:600;letter-spacing:-.02em;line-height:1;margin-top:12px!important;font-variant-numeric:tabular-nums}
+.hqwx-card{background-color:var(--m-surface,#fff)}
+.hqwx-content{height:auto}
+.hqwx-forecast{padding:6px 18px 10px;gap:0}
+.hqwx-forecast>div{color:var(--m-text,#111C2D);font-size:13px;padding:7px 0}
+.hqwx-forecast>div.hqwx-sep{padding:0}
+.hqwx-day{display:flex;align-items:center;gap:8px;font-weight:500}
+.hqwx-dic{display:inline-flex;color:var(--m-primary,#0074BA)}
+.hqwx-dic svg{width:18px;height:18px}
+.hqwx-hl{display:flex;gap:10px;font-variant-numeric:tabular-nums}
+.hqwx-hl b{font-weight:600}
+.hqwx-hl span{color:var(--m-text-2,#4A6172);min-width:2.4em;text-align:right}
+.hqwx-sep{height:1px;background-color:var(--m-border,#DFE6EE)}
+[data-theme="dark"] .hqwx-forecast>div{color:var(--m-text,#EAEFF4)}
+[data-theme="dark"] .hqwx-dic{color:var(--m-primary-text,#5AB8F0)}
