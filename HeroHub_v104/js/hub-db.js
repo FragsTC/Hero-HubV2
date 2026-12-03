@@ -209,7 +209,7 @@
   async function staff(){
     if(staffInFlight) return staffInFlight;
     staffInFlight = (async function(){
-      var res = await client.from('hub_staff').select('user_id, email, display_name, role, active, created_at').order('display_name');
+      var res = await client.from('hub_staff').select('user_id, email, display_name, role, active, created_at, title').order('display_name');
       if(res.error) fail('reading staff', res.error);
       staffCache = res.data || []; staffCacheTs = Date.now();
       return staffCache;

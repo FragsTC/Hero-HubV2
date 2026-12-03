@@ -31,13 +31,13 @@
     var bar = $('tc-inputbar'); if(!bar || $('tc-attach-btn')) return;
     var btn = document.createElement('button');
     btn.type = 'button'; btn.id = 'tc-attach-btn'; btn.setAttribute('aria-label', 'Add photos or videos'); btn.title = 'Add photos or videos';
-    btn.innerHTML = ic('paperclip', 22);
+    btn.innerHTML = ic('paperclip', 20);
     var inp = document.createElement('input');
     inp.type = 'file'; inp.id = 'tc-attach-input'; inp.accept = 'image/*,video/*'; inp.multiple = true; inp.hidden = true;
     btn.onclick = function(){ inp.click(); };
     inp.onchange = function(){ add(Array.prototype.slice.call(inp.files || [])); inp.value = ''; };
-    var emoji = $('tc-emoji-btn');
-    bar.insertBefore(btn, emoji ? emoji.nextSibling : bar.firstChild); bar.appendChild(inp);
+    var input0 = $('tc-input');
+    bar.insertBefore(btn, input0 || bar.firstChild); bar.appendChild(inp);
     var tray = document.createElement('div'); tray.id = 'tc-attach-tray'; tray.hidden = true; tray.setAttribute('aria-label', 'Photos and videos to send');
     bar.parentNode.insertBefore(tray, bar);
     // Pasting a screenshot or dropping files on the conversation adds them too.
@@ -167,7 +167,7 @@
   }
   document.addEventListener('click', function(e){
     var b = e.target.closest && e.target.closest('.tc-media-item[data-media-i]'); if(!b) return;
-    var row = b.closest('.tc-row'), id = row && row.getAttribute('data-msgid');
+    var row = b.closest('[data-msgid]'), id = row && row.getAttribute('data-msgid');
     var msgs = ((window.tcMessages || {})[window.tcCurrentChannel] || []), m = msgs.filter(function(x){ return String(x.id) === String(id); })[0];
     if(m) openViewer(m.attachments || [], Number(b.getAttribute('data-media-i')));
   });

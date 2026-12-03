@@ -5,7 +5,7 @@
 /* Signed in already? Keep the sign-in page hidden until the saved session is checked, so it doesn't flash on every reload. */
 (function(){try{if(localStorage.getItem('hero-hub-auth')){var d=document.documentElement;d.classList.add('hh-boot');setTimeout(function(){d.classList.remove('hh-boot');},6000);}}catch(e){}})();
 </script>
-  <!-- HERO HUB BUILD VERSION: 8.37.2-materialm -->
+  <!-- HERO HUB BUILD VERSION: 8.37.7-materialm -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex, nofollow">
@@ -46,34 +46,38 @@
 
 <!-- Scripts are deferred so the sign-in screen paints without waiting for them. They still run in this order, before
      the deferred scripts further down and before DOMContentLoaded; nothing inline needs them earlier. -->
-<script src="js/vendor/supabase.min.js?v=8.37.2-materialm" defer></script>
-<script src="js/config.js?v=8.37.2-materialm" defer></script>
-<script src="js/hub-db.js?v=8.37.2-materialm" defer></script>
-<script src="js/icons.js?v=8.37.2-materialm" defer></script>
-<script src="js/notice.js?v=8.37.2-materialm" defer></script>
+<script src="js/vendor/supabase.min.js?v=8.37.7-materialm" defer></script>
+<script src="js/config.js?v=8.37.7-materialm" defer></script>
+<script src="js/hub-db.js?v=8.37.7-materialm" defer></script>
+<script src="js/icons.js?v=8.37.7-materialm" defer></script>
+<script src="js/notice.js?v=8.37.7-materialm" defer></script>
 <!-- Updated preload script version for theme consistency -->
-<script src="js/preload.js?v=8.37.2-materialm" defer></script>
+<script src="js/preload.js?v=8.37.7-materialm" defer></script>
 <link rel="preload" href="/assets/fonts/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/materialm.css?v=8.37.2-materialm">
+<link rel="stylesheet" href="css/materialm.css?v=8.37.7-materialm">
 <!-- The dashboard shows the shout-out, upsell and calendar cards, so those sheets load before the first paint. -->
-<link rel="stylesheet" href="css/page-leaderboard.css?v=8.37.2-materialm">
+<link rel="stylesheet" href="css/page-leaderboard.css?v=8.37.7-materialm">
 <!-- Sheets only other pages use load without holding up the first paint (they keep their place in the cascade). -->
-<link rel="stylesheet" href="css/page-announcements.css?v=8.37.2-materialm" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/page-timeoff.css?v=8.37.2-materialm" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/page-truck.css?v=8.37.2-materialm" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/page-quote.css?v=8.37.2-materialm" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/upsells.css?v=8.37.2-materialm">
-<link rel="stylesheet" href="css/company-calendar.css?v=8.37.2-materialm">
-<link rel="stylesheet" href="css/polish.css?v=8.37.2-materialm">
-<link rel="stylesheet" href="css/uniforms.css?v=8.37.2-materialm" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/boards.css?v=8.37.2-materialm" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/page-announcements.css?v=8.37.7-materialm" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/page-timeoff.css?v=8.37.7-materialm" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/page-truck.css?v=8.37.7-materialm" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/page-field.css?v=8.37.7-materialm" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/page-quote.css?v=8.37.7-materialm" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/page-chat.css?v=8.37.7-materialm" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/upsells.css?v=8.37.7-materialm">
+<link rel="stylesheet" href="css/company-calendar.css?v=8.37.7-materialm">
+<link rel="stylesheet" href="css/polish.css?v=8.37.7-materialm">
+<link rel="stylesheet" href="css/uniforms.css?v=8.37.7-materialm" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/boards.css?v=8.37.7-materialm" media="print" onload="this.media='all'">
 <noscript>
-<link rel="stylesheet" href="css/page-announcements.css?v=8.37.2-materialm">
-<link rel="stylesheet" href="css/page-timeoff.css?v=8.37.2-materialm">
-<link rel="stylesheet" href="css/page-truck.css?v=8.37.2-materialm">
-<link rel="stylesheet" href="css/page-quote.css?v=8.37.2-materialm">
-<link rel="stylesheet" href="css/uniforms.css?v=8.37.2-materialm">
-<link rel="stylesheet" href="css/boards.css?v=8.37.2-materialm">
+<link rel="stylesheet" href="css/page-announcements.css?v=8.37.7-materialm">
+<link rel="stylesheet" href="css/page-timeoff.css?v=8.37.7-materialm">
+<link rel="stylesheet" href="css/page-truck.css?v=8.37.7-materialm">
+<link rel="stylesheet" href="css/page-field.css?v=8.37.7-materialm">
+<link rel="stylesheet" href="css/page-quote.css?v=8.37.7-materialm">
+<link rel="stylesheet" href="css/page-chat.css?v=8.37.7-materialm">
+<link rel="stylesheet" href="css/uniforms.css?v=8.37.7-materialm">
+<link rel="stylesheet" href="css/boards.css?v=8.37.7-materialm">
 </noscript>
 </head>
 <body>
@@ -864,7 +868,7 @@ document.addEventListener("click",function(e){
 <!-- ═══════════════════════════════════════════════════ -->
 <!-- TOOL: ASSET TRACKER -->
 <!-- ═══════════════════════════════════════════════════ -->
-<div id="assets" class="screen tool-screen">
+<div id="assets" class="screen tool-screen fd-assets">
   <div class="tool-topbar">
     <button class="back-btn" onclick="goHome()"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></button>
     <span class="tool-topbar-name">Tools &amp; Equipment</span>
@@ -873,11 +877,12 @@ document.addEventListener("click",function(e){
   <div class="tool-body">
     <div class="asset-sync-bar" id="asset-sync-status"><span class="hub-status-dot"></span><span>Live asset sync ready</span></div>
 
-    <div class="toggle-row asset-tabs" id="asset-tabs">
-      <button class="toggle-btn on" data-at="move" onclick="assetTab('move')">Check Out / In</button>
-      <button class="toggle-btn" data-at="my-tools" onclick="assetTab('my-tools')">My Tools</button>
-      <button class="toggle-btn hq-mgr-tab" data-at="inventory" onclick="assetTab('inventory')">Inventory</button>
-      <button class="toggle-btn hq-mgr-tab" data-at="supplies" onclick="assetTab('supplies')">Supplies</button>
+    <div class="toggle-row asset-tabs fd-tabs" id="asset-tabs" role="tablist" aria-label="Tools and equipment">
+      <button class="toggle-btn on" data-at="all" role="tab" onclick="assetTab('all')">All equipment</button>
+      <button class="toggle-btn" data-at="my-tools" role="tab" onclick="assetTab('my-tools')">My tools <b id="fd-my-count"></b></button>
+      <button class="toggle-btn hq-mgr-tab" data-at="supplies" role="tab" onclick="assetTab('supplies')">Supplies</button>
+      <button class="toggle-btn hq-mgr-tab" data-at="log" role="tab" onclick="assetTab('log')">Activity log</button>
+      <button class="toggle-btn" data-at="rules" role="tab" onclick="assetTab('rules')">Tool rules</button>
     </div>
     <div class="hq-move-switch" id="asset-move-switch" role="tablist" aria-label="Check out or check in">
       <button type="button" role="tab" data-mode="out" class="is-on" aria-selected="true" onclick="assetMoveMode('out')">Check out</button>
@@ -885,6 +890,9 @@ document.addEventListener("click",function(e){
       <button type="button" class="hq-move-rules" onclick="assetTab('rules')">Tool rules</button>
     </div>
     <div class="hq-asset-subnav" id="asset-subnav" hidden><button type="button" class="hq-subnav-back" onclick="assetTab(window.assetSubParent||'inventory')"><span data-sa-icon="chevron-left" data-sa-icon-size="18"></span><span id="asset-subnav-back">Inventory</span></button><strong id="asset-subnav-title"></strong></div>
+
+    <!-- ALL EQUIPMENT: every tool, check out / return from its row (js/field-tools.js) -->
+    <div id="asset-all"></div>
 
     <!-- CHECK OUT: the template's Add-Product layout (main cards on the left, status cards on the right) -->
     <div id="asset-checkout" class="sa-addlayout">
@@ -1291,18 +1299,20 @@ document.addEventListener("click",function(e){
 </div>
 
 <!-- input bar -->
-<div id="tc-typing-bar" style="display:none;padding:4px 16px 0">
+<div id="tc-typing-bar" class="tc-typing" aria-live="polite" hidden>
+  <span class="tc-dots" id="tc-typing-dots" aria-hidden="true"><i></i><i></i><i></i></span>
   <span id="tc-typing-text"></span>
-  <span class="typing-dots" id="tc-typing-dots" style="display:inline-flex;align-items:center;gap:1px;margin-left:4px;vertical-align:middle"><span></span><span></span><span></span></span>
 </div>
+<div id="tc-reply-bar" class="tc-reply-bar" hidden></div>
 <div id="tc-inputbar">
   <div id="tc-emoji-panel"></div>
   <div id="tc-my-avatar" class="tc-avatar" style="width:36px;height:36px;min-width:36px;flex-shrink:0;margin-bottom:1px"></div>
-  <button onclick="tcToggleEmojiPanel()" id="tc-emoji-btn" aria-label="Emoji"><span class="m-ui-icon" data-icon="mood-smile"></span></button>
-  <textarea id="tc-input" rows="1" placeholder="Type a Message" onkeydown="tcKeyDown(event)" oninput="tcInputChange(this)" aria-label="Message"></textarea>
-  <button onclick="tcSend()" id="tc-send-btn" aria-label="Send" disabled><span class="m-ui-icon" data-icon="send" data-size="22"></span>
+  <textarea id="tc-input" rows="1" placeholder="Message" onkeydown="tcKeyDown(event)" oninput="tcInputChange(this)" aria-label="Message"></textarea>
+  <button type="button" onclick="tcToggleEmojiPanel()" id="tc-emoji-btn" aria-label="Emoji"><span class="m-ui-icon" data-icon="mood-smile"></span></button>
+  <button type="button" onclick="tcSend()" id="tc-send-btn" aria-label="Send" disabled><span class="m-ui-icon" data-icon="send" data-size="20"></span>
   </button>
 </div><!-- end inputbar -->
+<div class="tc-compose-hint" id="tc-compose-hint"><span><kbd>Enter</kbd> to send, <kbd>Shift + Enter</kbd> for a new line</span><span>Type <kbd>@</kbd> to mention</span></div>
 
 <!-- login overlay -->
 <div id="tc-login" style="position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:24px">
@@ -1478,28 +1488,30 @@ document.addEventListener("click",function(e){
 </div>
 
 <!-- Updated version identifier on app.js to ensure fresh load after theme background fixes -->
-<script src="js/vendor/qrcode.js?v=8.37.2-materialm" defer></script>
-<script src="js/asset-labels.js?v=8.37.2-materialm" defer></script>
-<script src="js/asset-scan.js?v=8.37.2-materialm" defer></script>
-<script src="js/shoutout.js?v=8.37.2-materialm" defer></script>
-<script src="js/weather-nws.js?v=8.37.2-materialm" defer></script>
-<script src="js/app.js?v=8.37.2-materialm" defer></script>
-<script src="js/asset-simple.js?v=8.37.2-materialm" defer></script>
-<script src="js/asset-trucks.js?v=8.37.2-materialm" defer></script>
-<script src="js/supplies.js?v=8.37.2-materialm" defer></script>
-<script src="js/content.js?v=8.37.2-materialm" defer></script>
-<script src="js/calc.js?v=8.37.2-materialm" defer></script>
-<script src="js/weather-days.js?v=8.37.2-materialm" defer></script>
-<script src="js/company-calendar.js?v=8.37.2-materialm" defer></script>
-<script src="js/reports.js?v=8.37.2-materialm" defer></script>
-<script src="js/upsells.js?v=8.37.2-materialm" defer></script>
-<script src="js/tech-month.js?v=8.37.2-materialm" defer></script>
-<script src="js/dashboard.js?v=8.37.2-materialm" defer></script>
-<script src="js/page-leaderboard.js?v=8.37.2-materialm" defer></script>
-<script src="js/page-announcements.js?v=8.37.2-materialm" defer></script>
-<script src="js/page-truck.js?v=8.37.2-materialm" defer></script>
-<script src="js/page-quote.js?v=8.37.2-materialm" defer></script>
-<script src="js/page-profiles.js?v=8.37.2-materialm" defer></script>
+<script src="js/vendor/qrcode.js?v=8.37.7-materialm" defer></script>
+<script src="js/asset-labels.js?v=8.37.7-materialm" defer></script>
+<script src="js/asset-scan.js?v=8.37.7-materialm" defer></script>
+<script src="js/shoutout.js?v=8.37.7-materialm" defer></script>
+<script src="js/weather-nws.js?v=8.37.7-materialm" defer></script>
+<script src="js/app.js?v=8.37.7-materialm" defer></script>
+<script src="js/asset-simple.js?v=8.37.7-materialm" defer></script>
+<script src="js/asset-trucks.js?v=8.37.7-materialm" defer></script>
+<script src="js/field-tools.js?v=8.37.7-materialm" defer></script>
+<script src="js/supplies.js?v=8.37.7-materialm" defer></script>
+<script src="js/content.js?v=8.37.7-materialm" defer></script>
+<script src="js/calc.js?v=8.37.7-materialm" defer></script>
+<script src="js/weather-days.js?v=8.37.7-materialm" defer></script>
+<script src="js/company-calendar.js?v=8.37.7-materialm" defer></script>
+<script src="js/reports.js?v=8.37.7-materialm" defer></script>
+<script src="js/upsells.js?v=8.37.7-materialm" defer></script>
+<script src="js/tech-month.js?v=8.37.7-materialm" defer></script>
+<script src="js/dashboard.js?v=8.37.7-materialm" defer></script>
+<script src="js/page-leaderboard.js?v=8.37.7-materialm" defer></script>
+<script src="js/page-announcements.js?v=8.37.7-materialm" defer></script>
+<script src="js/page-truck.js?v=8.37.7-materialm" defer></script>
+<script src="js/field-data.js?v=8.37.7-materialm" defer></script>
+<script src="js/page-quote.js?v=8.37.7-materialm" defer></script>
+<script src="js/page-profiles.js?v=8.37.7-materialm" defer></script>
 
 
 <!-- ADMIN PANEL -->
@@ -1635,7 +1647,7 @@ document.addEventListener("click",function(e){
     </div>
   </div>
 </div>
-<script src="js/auth.js?v=8.37.2-materialm" defer></script>
+<script src="js/auth.js?v=8.37.7-materialm" defer></script>
 
 <!-- ═══════════════════════════════════════════════════ -->
 <!-- TOOL: TIME OFF REQUESTS -->
@@ -1654,69 +1666,66 @@ document.addEventListener("click",function(e){
     <div class="sync-dot loading" id="sync-dot"></div>
     <span id="sync-label">Connecting to database...</span>
     <button class="btn-secondary timeoff-manager-shortcut" data-topbar-action onclick="showManagerEntry()" type="button">Review requests</button>
+    <button class="btn-primary to-request-btn" id="to-request-btn" data-topbar-action onclick="hqOpenTimeoffRequest()" type="button"><span class="to-ic" data-to-icon="plus"></span><span>Request time off</span></button>
   </div>
   <div class="form-section sa-card hq-text-intro" data-hq-text="timeoff.policy"><p>Send your time-off request here. A manager reviews it, and you’ll get a notification when it’s approved or declined.</p></div>
 
-  <!-- EMPLOYEE VIEW -->
+  <!-- EMPLOYEE VIEW: balance, your time off, and "Request time off" (a dialog on wide screens, a sheet on phones). -->
   <div id="view-employee" class="view active">
-    <div id="pto-balance-card" class="card pto-balance-card" style="display:none"></div>
-    <div class="pto-layout">
-    <div class="pto-cal-col">
-    <p class="section-title">Schedule</p>
-    <div class="card">
-      <div class="cal-nav">
-        <button class="cal-arrow" onclick="changeMonth(-1)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>
-        <span class="cal-month" id="cal-month-label"></span>
-        <button class="cal-arrow" onclick="changeMonth(1)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></button>
-      </div>
-      <div class="cal-grid" id="cal-grid"></div>
-      <div class="cal-legend">
-        <div class="cal-legend-item"><div class="legend-dot"></div>Approved off</div>
-        <div class="cal-legend-item"><div class="legend-dot"></div>Pending review</div>
-        <div class="cal-legend-item"><div class="legend-dot"></div>Blocked</div>
-      </div>
-    </div>
+    <section id="pto-balance-card" class="card to-bal" aria-label="PTO balance" style="display:none"></section>
+    <button type="button" class="btn-primary to-cta" onclick="hqOpenTimeoffRequest()"><span class="to-ic" data-to-icon="plus"></span>Request time off</button>
+    <div class="to-sec-h"><h2 id="to-list-title">Your time off</h2><small>8 hrs = 1 day</small></div>
+    <section id="my-requests-list" class="card to-list" aria-labelledby="to-list-title">
+      <div class="empty-state">Sign in to see your requests</div>
+    </section>
+    <p class="to-foot-note">A manager reviews each request. You’ll get a notification when it’s approved or declined.</p>
 
-    </div>
-    <div class="pto-form-col">
-    <p class="section-title">Submit a request</p>
-    <div class="card">
-      <div class="form-row">
-        <label class="form-label" for="emp-select">Your name</label>
-        <!-- Filled from the staff list by timeoff.js: your own name (fixed), or "On behalf of" for managers. -->
-        <select id="emp-select" onchange="onEmployeeChange()" disabled>
-          <option value="">Loading…</option>
-        </select>
-      </div>
-
-      <div class="selected-days-wrap">
-        <span class="selected-days-label">
-          Selected days
-          <span id="selected-count"></span>
-        </span>
-        <div class="chips" id="chips-container">
-          <span class="chips-empty" id="chips-empty">Tap days on the calendar — select as many as you need</span>
+    <!-- Request dialog. js/timeoff.js moves it to <body> so it sits above everything. -->
+    <div class="to-scrim" id="to-req-dlg" hidden>
+      <div class="to-dlg" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="to-dlg-title">
+        <div class="to-grab" aria-hidden="true"></div>
+        <div class="to-dlg-head">
+          <h2 id="to-dlg-title">Request time off</h2>
+          <button type="button" class="to-dlg-x" data-to-close aria-label="Close"><span data-to-icon="x" data-to-size="22"></span></button>
+        </div>
+        <div class="to-dlg-body">
+          <div class="to-dlg-cal">
+            <div class="to-field" id="to-for-row">
+              <label class="to-label" for="emp-select">For</label>
+              <!-- Filled from the staff list by timeoff.js: managers pick who it's for; everyone else asks for themselves. -->
+              <div class="to-sel"><span class="to-sel-lead" data-to-icon="user"></span>
+                <select id="emp-select" class="to-input" onchange="onEmployeeChange()" disabled><option value="">Loading…</option></select>
+                <span class="to-sel-chev" data-to-icon="chevron-right" data-to-size="18"></span></div>
+            </div>
+            <div class="to-cal-top">
+              <strong class="cal-month" id="cal-month-label" aria-live="polite"></strong>
+              <div>
+                <button type="button" class="to-nav" onclick="changeMonth(-1)" aria-label="Previous month"><span data-to-icon="chevron-left" data-to-size="18"></span></button>
+                <button type="button" class="to-nav" onclick="changeMonth(1)" aria-label="Next month"><span data-to-icon="chevron-right" data-to-size="18"></span></button>
+              </div>
+            </div>
+            <div class="to-grid" id="cal-grid" role="group" aria-labelledby="cal-month-label"></div>
+            <div class="to-cal-key" aria-hidden="true">
+              <span><i class="is-sel"></i>Selected</span><span><i class="is-pend"></i>Pending</span><span><i class="is-appr"></i>Approved</span><span><i class="is-hol"></i>Holiday</span>
+            </div>
+            <p class="to-hint">Tap days to add them, or drag across a run of days.</p>
+          </div>
+          <div class="to-dlg-side">
+            <p class="to-label">Selected days</p>
+            <div class="to-picked" id="chips-container"></div>
+            <div class="to-after" id="to-after"></div>
+            <div class="to-field">
+              <label class="to-label" for="req-note">Reason <small>(optional)</small></label>
+              <textarea id="req-note" class="to-input" rows="3" placeholder="e.g. family event, doctor’s appointment"></textarea>
+            </div>
+          </div>
+        </div>
+        <div class="to-dlg-foot">
+          <div class="to-total" id="selected-count"></div>
+          <button type="button" class="to-btn-text" id="to-cancel-btn">Cancel</button>
+          <button type="button" class="btn-primary" id="submit-btn" onclick="submitRequest()" disabled><span class="to-ic" data-to-icon="send" data-to-size="18"></span><span id="submit-label">Submit request</span></button>
         </div>
       </div>
-
-      <div class="form-row">
-        <label class="form-label" for="req-note">Reason (optional)</label>
-        <textarea id="req-note" placeholder="e.g. family event, doctor's appointment..."></textarea>
-      </div>
-      <div class="form-btns">
-        <button class="btn-primary" id="submit-btn" onclick="submitRequest()" disabled>
-          <i class="ti ti-send" aria-hidden="true"></i>
-          <span id="submit-label">Submit request</span>
-        </button>
-        <button class="btn-ghost" id="clear-btn" onclick="clearSelection()" style="display:none">✕ Clear selection</button>
-      </div>
-    </div>
-
-    </div>
-    </div>
-    <p class="section-title">My requests</p>
-    <div id="my-requests-list" class="req-list">
-      <div class="empty-state">Select your name above to see your requests</div>
     </div>
   </div>
 
@@ -1737,8 +1746,6 @@ document.addEventListener("click",function(e){
     </div>
     <div id="mgr-req-list" class="req-list"></div>
     <div class="hq-sick-bar"><button type="button" class="btn-secondary" onclick="markOutSick()">Mark someone out sick</button><span>Sick days don’t come out of PTO.</span></div>
-    <p class="section-title">At a glance</p>
-    <div id="manager-ops-dashboard" class="card ops-dashboard-card"></div>
     <div class="stat-row" id="stat-row" hidden></div>
     <p class="section-title">Team Calendar</p>
     <div class="card" style="margin-bottom:1.5rem">
@@ -1765,20 +1772,21 @@ document.addEventListener("click",function(e){
 
 <div class="toast" id="toast"></div>
 
-<script type="module" src="js/timeoff.js?v=8.37.2-materialm"></script>
-<script src="js/fieldops.js?v=8.37.2-materialm" defer></script>
-<script src="js/ui.js?v=8.37.2-materialm" defer></script>
-<script src="js/layout.js?v=8.37.2-materialm" defer></script>
-<script src="js/chat-media.js?v=8.37.2-materialm" defer></script>
-<script src="js/truck-checklist.js?v=8.37.2-materialm" defer></script>
-<script src="js/uniforms.js?v=8.37.2-materialm" defer></script>
-<script src="js/uniforms-admin.js?v=8.37.2-materialm" defer></script>
-<script src="js/uniforms-admin-ops.js?v=8.37.2-materialm" defer></script>
-<script src="js/boards.js?v=8.37.2-materialm" defer></script>
-<script src="js/boards-admin.js?v=8.37.2-materialm" defer></script>
-<script src="js/topbar-align.js?v=8.37.2-materialm" defer></script>
-<script src="js/notify.js?v=8.37.2-materialm" defer></script>
-<script src="js/polish.js?v=8.37.2-materialm" defer></script>
+<script type="module" src="js/timeoff.js?v=8.37.7-materialm"></script>
+<script src="js/fieldops.js?v=8.37.7-materialm" defer></script>
+<script src="js/ui.js?v=8.37.7-materialm" defer></script>
+<script src="js/layout.js?v=8.37.7-materialm" defer></script>
+<script src="js/chat-media.js?v=8.37.7-materialm" defer></script>
+<script src="js/truck-checklist.js?v=8.37.7-materialm" defer></script>
+<script src="js/field-inspect.js?v=8.37.7-materialm" defer></script>
+<script src="js/uniforms.js?v=8.37.7-materialm" defer></script>
+<script src="js/uniforms-admin.js?v=8.37.7-materialm" defer></script>
+<script src="js/uniforms-admin-ops.js?v=8.37.7-materialm" defer></script>
+<script src="js/boards.js?v=8.37.7-materialm" defer></script>
+<script src="js/boards-admin.js?v=8.37.7-materialm" defer></script>
+<script src="js/topbar-align.js?v=8.37.7-materialm" defer></script>
+<script src="js/notify.js?v=8.37.7-materialm" defer></script>
+<script src="js/polish.js?v=8.37.7-materialm" defer></script>
 
     </div>
   </div>
@@ -1986,7 +1994,7 @@ document.addEventListener("click",function(e){
   <div class="tool-body">
     <div class="ann-top">
       <div class="ann-top-main"><span id="ann-sync-status" class="ann-sync">Connecting…</span></div>
-      <button type="button" id="ann-new-btn" class="btn-primary ann-new" data-topbar-action hidden onclick="annOpenComposer()"><span data-sa-icon="plus" data-sa-icon-size="18"></span><span>New announcement</span></button>
+      <button type="button" id="ann-new-btn" class="btn-primary hq-topbar-action" data-topbar-action hidden onclick="annOpenComposer()"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>New announcement</span></button>
     </div>
     <div id="ann-notify-banner" class="ann-notify" hidden>
       <span data-sa-icon="bell" data-sa-icon-size="20"></span>
@@ -2031,14 +2039,14 @@ document.addEventListener("click",function(e){
 
 
 <script>
-window.HERO_HUB_VERSION = '8.37.2-materialm';
+window.HERO_HUB_VERSION = '8.37.7-materialm';
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function(){
     var versionKey = 'heroHubActiveVersion';
     var currentVersion = window.HERO_HUB_VERSION;
     var previousVersion = localStorage.getItem(versionKey);
 
-    navigator.serviceWorker.register('/service-worker.js?v=8.37.2-materialm', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('/service-worker.js?v=8.37.7-materialm', { updateViaCache: 'none' })
       .then(function(reg){
         if (reg && typeof reg.update === 'function') { reg.update().catch(function(){}); }
         if (previousVersion && previousVersion !== currentVersion && navigator.serviceWorker.controller) {

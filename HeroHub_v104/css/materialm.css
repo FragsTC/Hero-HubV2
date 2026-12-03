@@ -149,12 +149,15 @@ html[data-theme="dark"] .m-nav-label { color: var(--m-text-3); }
 /* content: under the header, beside the sidebar; the page itself is a 1200px boxed column */
 body.m-topbar-on .screen { padding-top: var(--m-topbar-h); }
 body.m-topbar-on #login { padding-top: 0; }
-body.hh-desktop-ui .m-topbar { left: var(--m-sidebar-w); padding: 0 calc(16px + 15px); }
+body.hh-desktop-ui .m-topbar { left: var(--m-sidebar-w); padding: 0 16px; }
 body.hh-desktop-ui .m-topbar-brand { visibility: hidden; }
-body.hh-desktop-ui .screen { margin-left: var(--m-sidebar-w); padding: calc(var(--m-topbar-h) + 16px) 84px 24px 68px; }
-body.hh-desktop-ui .screen > * { width: 100%; max-width: 1160px; margin-left: auto; margin-right: auto; }
+body.hh-desktop-ui .screen { margin-left: var(--m-sidebar-w); padding: calc(var(--m-topbar-h) + 8px) 16px 16px 16px; }
+/* Pages use the full work area at every screen size. */
+body.hh-desktop-ui .screen > * { width: 100%; max-width: none; margin-left: 0; margin-right: 0; }
+body.hh-desktop-ui #teamchat.screen { padding: calc(var(--m-topbar-h) + 4px) 16px 16px 16px; }
+body.hh-desktop-ui #teamchat.screen > * { max-width: none; }
 body.hh-desktop-ui .back-btn { display: none; }
-body:not(.hh-desktop-ui).m-topbar-on .screen:not(#login) { padding: calc(var(--m-topbar-h) + 12px) 20px 24px; }
+body:not(.hh-desktop-ui).m-topbar-on .screen:not(#login) { padding: calc(var(--m-topbar-h) + 8px) 16px 24px; }
 
 /* page breadcrumb card (BaseBreadcrumb: v-card elevation-10, px-6 py-6, mb-8, h5 title, home / chip) */
 .tool-topbar { display: flex; align-items: center; gap: 12px; margin: 0 0 32px; padding: 24px; background: var(--m-surface); border-radius: var(--m-radius); box-shadow: var(--m-shadow); }
@@ -1715,11 +1718,11 @@ html[data-theme="dark"] { --m-skel-base: #27344A; --m-skel-shine: #33435E; }
 .m-skel-card .m-skel-line { height: 14px; }
 .m-skel-block { flex: 1 1 auto; min-height: 110px; }
 /* Team Chat channel list before the first fetch: previews and times shimmer */
-html.m-tc-loading #m-tc-list .m-chat-li-main > span, html.m-tc-loading #m-tc-list .m-chat-li-meta time {
+html.m-tc-loading #m-tc-list .m-chat-li-pv, html.m-tc-loading #m-tc-list .m-chat-li-top time {
   display: block; min-height: 10px; margin-top: 6px; border-radius: 6px; color: transparent !important;
   background: var(--m-skel-base) linear-gradient(90deg, transparent 0, var(--m-skel-shine) 50%, transparent 100%) no-repeat; background-size: 40% 100%; animation: m-skel-shimmer 1.3s ease-in-out infinite; }
-html.m-tc-loading #m-tc-list .m-chat-li-main > span { width: 75%; }
-html.m-tc-loading #m-tc-list .m-chat-li-meta time { width: 32px; }
+html.m-tc-loading #m-tc-list .m-chat-li-pv { width: 75%; flex: 0 0 auto; }
+html.m-tc-loading #m-tc-list .m-chat-li-top time { width: 32px; }
 
 /* 02 staggered reveal: fade + 8px rise, 36ms apart (JS caps it at 12 items) */
 .m-rise { animation: m-rise .2s cubic-bezier(.2, .7, .3, 1) both; animation-delay: calc(var(--m-i, 0) * 36ms); }
@@ -1751,7 +1754,7 @@ html[data-theme="dark"] .m-chart-tip { background: var(--m-surface-2); color: va
 @keyframes m-live-upd { 0%, 40% { background-color: var(--m-primary-light); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .m-skel, html.m-tc-loading #m-tc-list .m-chat-li-main > span, html.m-tc-loading #m-tc-list .m-chat-li-meta time { animation: none; background-image: none; }
+  .m-skel, html.m-tc-loading #m-tc-list .m-chat-li-pv, html.m-tc-loading #m-tc-list .m-chat-li-top time { animation: none; background-image: none; }
   .m-rise, .m-tick, .m-tick-num, .m-live-in, .m-live-upd, #m-feed-box.is-settled .m-feed li.m-live-in { animation: none !important; }
   .m-chart-guide, .m-chart-hot, .m-chart-tip { transition: none; }
 }
@@ -1820,7 +1823,7 @@ html[data-theme="dark"] .m-chart-tip { background: var(--m-surface-2); color: va
 }
 
 /* My Day screen: start/end switch, big trucks, big inputs, gear tiles, result */
-.fo-myday-root { max-width: 880px; margin: 0 auto; }
+.fo-myday-root { max-width: none; margin: 0; }
 .fo-mode { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px; padding: 6px; border-radius: var(--m-pill); background: var(--m-surface); box-shadow: var(--m-shadow); border: 1px solid var(--m-border); }
 .fo-mode-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; border: 0; border-radius: var(--m-pill); background: transparent; color: var(--m-text-2); font-size: 15px; font-weight: 600; cursor: pointer; }
 .fo-mode-btn.is-on { background: var(--m-primary); color: #fff; }

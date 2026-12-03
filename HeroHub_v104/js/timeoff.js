@@ -28,6 +28,7 @@ function afterRequestsChanged() {
   renderMyRequests();
   if (typeof renderPtoBalances === "function") renderPtoBalances();
   if (document.getElementById("view-manager").classList.contains("active")) renderManagerView();
+  paintReviewBadge();
   if (typeof window.employeeDashboardLoad === "function") window.employeeDashboardLoad();
   if (typeof window.hh54RenderManagerCommandCenter === "function") window.hh54RenderManagerCommandCenter();
   if (typeof window.hhUpdateTeamToday === "function") window.hhUpdateTeamToday();
@@ -73,8 +74,12 @@ function renderEmployeePicker() {
   if (!sel) return;
   const label = document.querySelector('label[for="emp-select"]');
   const me = myStaffId();
+  const forRow = document.getElementById("to-for-row");
+  if (forRow) forRow.hidden = !isTimeOffManager();
+  // Reviewing requests is a manager's job; everyone else has only Request time off up top.
+  document.querySelectorAll(".timeoff-manager-shortcut").forEach(b => { b.hidden = !isTimeOffManager(); });
   if (isTimeOffManager()) {
-    if (label) label.textContent = "On behalf of";
+    if (label) label.textContent = "For";
     const keep = staffById(sel.value) ? sel.value : me;
     const list = TEAM_STAFF.some(x => x.id === me) || !me ? TEAM_STAFF : [{ id: me, name: staffName(me, window.authUser && authUser.username) }, ...TEAM_STAFF];
     sel.innerHTML = list.map(x => `<option value="${escapeHtml(x.id)}">${escapeHtml(x.name)}${x.id === me ? " (you)" : ""}</option>`).join("");
@@ -313,11 +318,11 @@ function renderCalendar(gridId, labelId, selectable, managerView) {
 }
 
 function renderBothCalendars() {
-  renderCalendar("cal-grid","cal-month-label",true,false);
+  renderPicker();
   if (document.getElementById("cal-grid-mgr"))
     renderCalendar("cal-grid-mgr","cal-month-label-mgr",false,true);
   if (calSlide) {
-    ["cal-grid","cal-grid-mgr"].forEach(id => { const g=document.getElementById(id); if(!g) return; g.classList.remove("slide-l","slide-r"); void g.offsetWidth; g.classList.add(calSlide>0?"slide-l":"slide-r"); });
+    ["cal-grid","cal-grid-mgr"].forEach(id => { const g=document.getElementById(id); if(!g || !g.offsetParent) return; g.classList.remove("slide-l","slide-r"); void g.offsetWidth; g.classList.add(calSlide>0?"slide-l":"slide-r"); });
     calSlide = 0;
   }
 }
@@ -338,59 +343,97 @@ window.changeMonth = function(dir) {
   renderBothCalendars();
 };
 
-// ── Multi-select logic ───────────────────────
-function toggleDate(dk) {
-  if (allRequests.find(r => {
-    const dates = requestDates(r);
-    return dates.includes(dk) && (r.status==="approved" || r.status==="sick");
-  })) return;
-
-  if (selectedDates.has(dk)) {
-    selectedDates.delete(dk);
-  } else {
-    selectedDates.add(dk);
+// ── Request picker (the month in the Request time off dialog) ──
+// Days are for the person in "For": their pending, approved or sick days and company holidays show as tinted days
+// with a status dot and can't be picked; past days can't either. Weekends can, as before. Tap a day to add or remove
+// it, or drag across a run of days (horizontal drags on touch; a vertical swipe still scrolls the sheet).
+const MONTH_NAMES = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+const HOURS_PER_DAY = 8;
+function holidayOn(dk) { try { return eventsForDate(dk).find(e => String(e.type || "").toLowerCase() === "holiday") || null; } catch(e) { return null; } }
+function myRequestsOn(dk) { return currentStaffId ? allRequests.filter(r => r.staff_id === currentStaffId && r.status !== "denied" && requestDates(r).includes(dk)) : []; }
+// "appr", "sick", "pend", "hol" or "" for the person in For.
+function pickerDayState(dk) {
+  const mine = myRequestsOn(dk);
+  if (mine.some(r => r.status === "approved")) return "appr";
+  if (mine.some(r => r.status === "sick")) return "sick";
+  if (mine.some(r => r.status === "pending")) return "pend";
+  return holidayOn(dk) ? "hol" : "";
+}
+function dayBlocked(dk) { return dk < todayKey() || !!pickerDayState(dk); }
+const STATE_WORDS = { appr: "Approved time off", sick: "Out sick", pend: "Pending request", hol: "Company holiday" };
+function renderPicker() {
+  const el = document.getElementById("cal-grid"), lbl = document.getElementById("cal-month-label");
+  if (!el) return;
+  if (lbl) lbl.textContent = `${MONTH_NAMES[calMonth]} ${calYear}`;
+  const first = new Date(calYear, calMonth, 1).getDay(), n = new Date(calYear, calMonth + 1, 0).getDate(), tk = todayKey();
+  const keyOf = d => { if (d < 1 || d > n) return ""; const dk = dateKey(calYear, calMonth, d), st = pickerDayState(dk); return st === "hol" ? "" : (st || (selectedDates.has(dk) ? "sel" : "")); };
+  let h = ["S","M","T","W","T","F","S"].map(x => `<div class="to-dow" aria-hidden="true">${x}</div>`).join("");
+  for (let i = 0; i < first; i++) h += `<div class="to-d is-empty" aria-hidden="true"></div>`;
+  for (let d = 1; d <= n; d++) {
+    const dk = dateKey(calYear, calMonth, d), wd = (first + d - 1) % 7, st = pickerDayState(dk), sel = !st && selectedDates.has(dk);
+    const cls = ["to-d"], key = keyOf(d), past = dk < tk;
+    if (wd % 6 === 0) cls.push("is-wk");
+    if (past) cls.push("is-past");
+    if (dk === tk) cls.push("is-today");
+    if (st) cls.push("is-st", "is-" + st);
+    if (sel) cls.push("is-sel");
+    if (key) {
+      const prev = wd !== 0 && keyOf(d - 1) === key, next = wd !== 6 && keyOf(d + 1) === key;
+      if (prev || next) { cls.push("is-run"); if (!prev) cls.push("is-run-s"); if (!next) cls.push("is-run-e"); }
+    }
+    let tip = "";
+    if (st === "hol") tip = `${holidayOn(dk).title || "Holiday"} (company holiday)`;
+    else if (st) { const r = myRequestsOn(dk)[0]; tip = STATE_WORDS[st] + (r && r.note ? `: ${r.note}` : ""); }
+    const aria = fmtDateFull(dk) + (st ? `, ${STATE_WORDS[st]}` : past ? ", past" : "");
+    h += `<button type="button" class="${cls.join(" ")}" data-dk="${dk}"${st || past ? ' aria-disabled="true"' : ""} aria-pressed="${sel}" aria-label="${escapeHtml(aria)}"${tip ? ` title="${escapeHtml(tip)}"` : ""}><b>${d}</b></button>`;
   }
-  lastToggled = dk;
-  renderBothCalendars();
-  lastToggled = "";
-  renderChips();
-  checkSubmitEnabled();
+  el.innerHTML = h;
+}
+
+let dragMode = null;
+function setPicked(dk, on) {
+  if (!dk || dayBlocked(dk) || selectedDates.has(dk) === on) return;
+  if (on) selectedDates.add(dk); else selectedDates.delete(dk);
+  renderPicker(); renderChips(); checkSubmitEnabled();
+}
+function toggleDate(dk) { setPicked(dk, !selectedDates.has(dk)); }
+function wirePicker() {
+  const grid = document.getElementById("cal-grid");
+  if (!grid || grid.dataset.wired) return;
+  grid.dataset.wired = "1";
+  const dayAt = (x, y) => { const t = document.elementFromPoint(x, y); const b = t && t.closest && t.closest(".to-d[data-dk]"); return b && grid.contains(b) ? b : null; };
+  grid.addEventListener("pointerdown", e => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    const b = e.target.closest(".to-d[data-dk]"); if (!b || b.getAttribute("aria-disabled")) return;
+    // Touch captures the pointer on the first day; let go so the drag can reach the next ones.
+    try { if (b.hasPointerCapture(e.pointerId)) b.releasePointerCapture(e.pointerId); } catch(err) {}
+    dragMode = selectedDates.has(b.dataset.dk) ? "off" : "on";
+    setPicked(b.dataset.dk, dragMode === "on");
+  });
+  grid.addEventListener("pointermove", e => { if (!dragMode) return; const b = dayAt(e.clientX, e.clientY); if (b) setPicked(b.dataset.dk, dragMode === "on"); });
+  const stop = () => { dragMode = null; };
+  window.addEventListener("pointerup", stop); window.addEventListener("pointercancel", stop);
+  // Keyboard (Enter / Space) arrives as a click with no pointer.
+  grid.addEventListener("click", e => { if (e.detail !== 0) return; const b = e.target.closest(".to-d[data-dk]"); if (b) toggleDate(b.dataset.dk); });
 }
 
 function renderChips() {
   const container = document.getElementById("chips-container");
   const countEl   = document.getElementById("selected-count");
-  const clearBtn  = document.getElementById("clear-btn");
   if (!container) return;
-
   const sorted = [...selectedDates].sort();
-
-  // Clear all children except chips-empty
-  Array.from(container.children).forEach(c => {
-    if (c.id !== "chips-empty") c.remove();
-  });
-
-  const emptyEl = document.getElementById("chips-empty");
-
-  if (sorted.length === 0) {
-    if (emptyEl) emptyEl.style.display = "";
-    if (countEl) countEl.textContent = "";
-    if (clearBtn) clearBtn.style.display = "none";
-    return;
+  const ic = (n, z) => (window.hhIcon ? window.hhIcon(n, z) : "×");
+  container.innerHTML = sorted.length ? sorted.map(dk => `<div class="to-picked-row"><span>${fmtDate(dk)}</span><em>${HOURS_PER_DAY} hrs</em><button type="button" data-rm="${dk}" aria-label="Remove ${escapeHtml(fmtDate(dk))}">${ic("x", 18)}</button></div>`).join("")
+    : `<div class="to-picked-empty">Pick days on the calendar.</div>`;
+  container.querySelectorAll("[data-rm]").forEach(b => b.onclick = () => { selectedDates.delete(b.dataset.rm); renderPicker(); renderChips(); checkSubmitEnabled(); });
+  const n = sorted.length, hrs = n * HOURS_PER_DAY;
+  if (countEl) countEl.innerHTML = n ? `<b>${n} day${n > 1 ? "s" : ""}</b> · ${hrs} hrs` : "No days picked";
+  const after = document.getElementById("to-after");
+  if (after) {
+    const left = currentStaffId ? getPtoBalance(currentStaffId).available - hrs : 0;
+    after.hidden = !currentStaffId;
+    after.innerHTML = `<span>Left after this request</span><b class="${left < 0 ? "is-over" : ""}">${left} hrs</b>`;
   }
-
-  if (emptyEl) emptyEl.style.display = "none";
-  if (countEl) countEl.textContent = `${sorted.length} day${sorted.length>1?"s":""} · ${sorted.length*8} hrs`;
-  if (clearBtn) clearBtn.style.display = "";
-
-  sorted.forEach(dk => {
-    const chip = document.createElement("div");
-    chip.className = "chip";
-    chip.innerHTML = fmtDate(dk) + " ×";
-    chip.title = "Click to remove";
-    chip.onclick = () => { selectedDates.delete(dk); renderBothCalendars(); renderChips(); checkSubmitEnabled(); };
-    container.appendChild(chip);
-  });
 }
 
 
@@ -430,8 +473,8 @@ function checkSubmitEnabled() {
   const ok = currentStaffId && selectedDates.size > 0;
   document.getElementById("submit-btn").disabled = !ok;
   const n = selectedDates.size;
-  document.getElementById("submit-label").textContent =
-    n > 1 ? `Submit ${n} days` : "Submit request";
+  document.getElementById("submit-label").textContent = "Submit request";
+  document.getElementById("submit-btn").setAttribute("aria-label", n ? `Submit request for ${n} day${n > 1 ? "s" : ""}` : "Submit request");
 }
 
 window.submitRequest = async function() {
@@ -464,6 +507,7 @@ window.submitRequest = async function() {
     renderBothCalendars();
     renderChips();
     checkSubmitEnabled();
+    closeRequestDialog();
     const plural = dates.length > 1 ? `${dates.length} days` : "1 day";
     showToast(`Request for ${plural} sent. A manager will review it, and you’ll get a notification when it’s approved or declined.`);
   } catch(e) {
@@ -476,32 +520,90 @@ function sendEmailNotification(){
   // Managers get a notification from the database (hub_notifications + phone push); no email draft opens.
 }
 
+// "Your time off": one card, grouped Coming up / Earlier this year / Earlier, each row a date tile, the days, hours,
+// reason and a status chip. Upcoming company holidays sit among them (no PTO needed). Your own pending requests can be
+// cancelled (hub_time_off_cancel removes them).
+const MON_SHORT = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const WD_SHORT = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+function dkParts(dk) { const [y,m,d] = dk.split("-").map(Number); return { y, m: m - 1, d, wd: new Date(y, m - 1, d).getDay() }; }
+function dateRuns(dates) {
+  const runs = [];
+  [...new Set(dates)].sort().forEach(dk => { const r = runs[runs.length - 1]; if (r && addDaysKey(r[r.length - 1], 1) === dk) r.push(dk); else runs.push([dk]); });
+  return runs;
+}
+function runTitle(run) {
+  const a = dkParts(run[0]), b = dkParts(run[run.length - 1]);
+  if (run.length === 1) return `${MON_SHORT[a.m]} ${a.d}`;
+  return a.m === b.m && a.y === b.y ? `${MON_SHORT[a.m]} ${a.d} – ${b.d}` : `${MON_SHORT[a.m]} ${a.d} – ${MON_SHORT[b.m]} ${b.d}`;
+}
+function daysText(dates) {
+  const runs = dateRuns(dates);
+  if (dates.length === 1) return WD_SHORT[dkParts(dates[0]).wd];
+  if (runs.length === 1 && dates.length < 7) return `${WD_SHORT[dkParts(runs[0][0]).wd]} – ${WD_SHORT[dkParts(runs[0][runs[0].length - 1]).wd]}`;
+  return `${dates.length} days`;
+}
+const CHIP = { pending: "Pending", approved: "Approved", denied: "Denied", sick: "Sick" };
+function timeOffRow({ first, title, meta, chip, chipClass, note, past, company, cancelId }) {
+  const p = dkParts(first);
+  const dot = '<span class="to-dot" aria-hidden="true">·</span>';
+  return `<div class="to-row${past ? " is-past" : ""}${company ? " is-co" : ""}">
+    <div class="to-tile" aria-hidden="true"><small>${MON_SHORT[p.m]}</small><strong>${p.d}</strong></div>
+    <div class="to-row-main">
+      <div class="to-row-title">${escapeHtml(title)}</div>
+      <div class="to-row-meta">${meta.filter(Boolean).map(escapeHtml).join(dot)}</div>
+      ${note ? `<div class="to-row-note">${escapeHtml(note)}</div>` : ""}
+    </div>
+    <div class="to-row-end"><span class="to-chip is-${chipClass}">${chipClass !== "closed" ? "<i></i>" : ""}${escapeHtml(chip)}</span>${cancelId ? `<button type="button" class="to-cancel" data-to-cancel="${escapeHtml(cancelId)}">Cancel</button>` : ""}</div>
+  </div>`;
+}
 function renderMyRequests() {
   const el = document.getElementById("my-requests-list");
-  if (!currentStaffId) {
-    el.innerHTML='<div class="empty-state">Sign in to see your requests</div>'; return;
-  }
-  const reqs = allRequests
-    .filter(r=>r.staff_id===currentStaffId)
-    .sort((a,b) => {
-      const ad = Array.isArray(a.dates) ? a.dates[0] : a.date;
-      const bd = Array.isArray(b.dates) ? b.dates[0] : b.date;
-      return bd.localeCompare(ad);
-    });
-  if (!reqs.length) { el.innerHTML='<div class="empty-state">No requests yet</div>'; return; }
-  el.innerHTML="";
-  reqs.forEach(r => {
-    const dates = requestDates(r);
-    const item=document.createElement("div"); item.className="req-item is-"+r.status;
-    const chips = dates.map(dk=>`<span class="req-date-chip">${fmtDate(dk)}</span>`).join("");
-    item.innerHTML=`
-      <div class="req-item-left">
-        <div class="req-dates">${chips}</div>
-        ${r.note?`<div class="req-note">"${escapeHtml(r.note)}"</div>`:""}${r.managerNote?`<div class="req-note"><strong>Manager:</strong> ${escapeHtml(r.managerNote)}</div>`:""}
-      </div>
-      <span class="badge badge-${r.status}">${r.status.charAt(0).toUpperCase()+r.status.slice(1)}</span>`;
-    el.appendChild(item);
+  if (!el) return;
+  const title = document.getElementById("to-list-title");
+  if (title) title.textContent = !currentStaffId || currentStaffId === myStaffId() ? "Your time off" : `${currentEmployee}’s time off`;
+  if (!currentStaffId) { el.innerHTML = '<div class="empty-state">Sign in to see your requests</div>'; return; }
+  const tk = todayKey(), year = tk.slice(0, 4);
+  const items = allRequests.filter(r => r.staff_id === currentStaffId && requestDates(r).length).map(r => {
+    const dates = [...requestDates(r)].sort(), last = dates[dates.length - 1];
+    return { first: dates[0], last, upcoming: last >= tk, html: timeOffRow({
+      first: dates[0], past: last < tk, title: dateRuns(dates).map(runTitle).join(", "),
+      meta: [daysText(dates), isSick(r) ? requestMeta(r) : `${requestHours(r)} hrs`, r.note],
+      chip: CHIP[r.status] || r.status, chipClass: r.status,
+      cancelId: r.status === "pending" && !isSick(r) && last >= tk ? r.id : "",
+      note: r.managerNote ? `Manager: ${r.managerNote}` : "" }) };
   });
+  // Company holidays in the next 90 days.
+  const until = addDaysKey(tk, 90);
+  companyEvents.filter(e => String(e.type || "").toLowerCase() === "holiday" && e.date >= tk && e.date <= until).forEach(e => {
+    items.push({ first: e.date, last: e.date, upcoming: true, html: timeOffRow({ first: e.date, company: true, title: e.title || "Company holiday",
+      meta: [WD_SHORT[dkParts(e.date).wd], "Company holiday, no PTO needed"], chip: "Closed", chipClass: "closed" }) });
+  });
+  const groups = [
+    ["Coming up", items.filter(x => x.upcoming).sort((a, b) => a.first.localeCompare(b.first))],
+    ["Earlier this year", items.filter(x => !x.upcoming && x.last.slice(0, 4) === year).sort((a, b) => b.first.localeCompare(a.first))],
+    ["Earlier", items.filter(x => !x.upcoming && x.last.slice(0, 4) !== year).sort((a, b) => b.first.localeCompare(a.first))]
+  ].filter(g => g[1].length);
+  if (!el.dataset.cancelWired) { el.dataset.cancelWired = "1"; el.addEventListener("click", e => { const b = e.target.closest("[data-to-cancel]"); if (b) cancelRequest(b.getAttribute("data-to-cancel"), b); }); }
+  el.innerHTML = groups.length
+    ? groups.map(([name, list]) => `<div class="to-grp">${name}</div>${list.map(x => x.html).join("")}`).join("")
+    : `<div class="to-empty"><strong>No time off yet</strong><span>Requests you send show up here.</span></div>`;
+}
+
+async function cancelRequest(id, btn) {
+  const r = allRequests.find(x => x.id === id); if (!r) return;
+  if (!confirm(`Cancel your request for ${dateRuns([...requestDates(r)].sort()).map(runTitle).join(", ")}?`)) return;
+  btn.disabled = true; btn.textContent = "Cancelling…";
+  try {
+    const res = await DB.client.rpc("hub_time_off_cancel", { p_id: id });
+    if (res.error) throw res.error;
+    if (!res.data) { showToast("That request was already decided, so it can't be cancelled."); }
+    else showToast("Request cancelled");
+    await loadRequests();
+  } catch (e) {
+    console.warn("Hero HQ: cancel failed", e);
+    showToast("Couldn't cancel. Check your connection and try again.");
+    btn.disabled = false; btn.textContent = "Cancel";
+  }
 }
 
 // ── Manager ──────────────────────────────────
@@ -606,6 +708,23 @@ window.checkPin = function() {
   showToast("PIN access has been removed. Sign in with an admin account.");
 };
 window.showEmployee = function() { setView("view-employee"); };
+// Its own menu item ("Review time off") and where a time off request notification lands: always opens the review.
+window.hqOpenTimeoffReview = function() {
+  if (typeof window.goTo === "function") window.goTo("timeoff");
+  var role = String((window.authUser && window.authUser.role) || "").toLowerCase();
+  if (role !== "admin" && role !== "manager") { setView("view-employee"); return; }
+  setView("view-manager"); renderManagerView();
+};
+// The menu item shows how many requests are waiting.
+function paintReviewBadge() {
+  const n = allRequests.filter(r => r.status === "pending").length;
+  document.querySelectorAll('#hh-desktop-sidebar button[data-go="timeoff-review"]').forEach(btn => {
+    let b = btn.querySelector(".m-nav-badge");
+    if (n && !b) { b = document.createElement("b"); b.className = "m-nav-badge"; btn.appendChild(b); }
+    if (b) { if (n) b.textContent = n > 99 ? "99+" : String(n); else b.remove(); }
+    btn.setAttribute("aria-label", "Review time off" + (n ? ", " + n + " waiting" : ""));
+  });
+}
 function setView(id) {
   ["view-employee","view-manager"]
     .forEach(v=>document.getElementById(v).classList.remove("active"));
@@ -616,7 +735,60 @@ function setView(id) {
     lbl.textContent = mgr ? "My time off" : "Review requests";
     if(b.hasAttribute("data-short")) b.setAttribute("data-short", mgr ? "Mine" : "Review");
   });
+  const rq = document.getElementById("to-request-btn"); if (rq) rq.hidden = mgr;
+  if (mgr) closeRequestDialog();
+  if (typeof window.hhMarkNav === "function") window.hhMarkNav();
   try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch(e) {}
+}
+
+// ── Request dialog (a centred dialog on wide screens, a bottom sheet on phones; see css/page-timeoff.css) ──
+let requestOpener = null;
+function requestDialog() {
+  const d = document.getElementById("to-req-dlg");
+  if (d && d.parentNode !== document.body) document.body.appendChild(d);
+  return d;
+}
+window.hqOpenTimeoffRequest = function() {
+  const d = requestDialog(); if (!d) return;
+  requestOpener = document.activeElement;
+  if (!selectedDates.size) { calYear = today.getFullYear(); calMonth = today.getMonth(); }
+  renderPicker(); renderChips(); checkSubmitEnabled();
+  d.hidden = false; document.body.classList.add("sa-dialog-open");
+  d.classList.remove("is-in"); void d.offsetWidth; d.classList.add("is-in");
+  const card = d.querySelector(".to-dlg"); setTimeout(() => { try { card.focus({ preventScroll: true }); } catch(e) {} }, 30);
+};
+function closeRequestDialog() {
+  const d = document.getElementById("to-req-dlg");
+  if (!d || d.hidden) return;
+  d.hidden = true;
+  if (!document.querySelector(".sa-dialog:not([hidden]), .to-scrim:not([hidden])")) document.body.classList.remove("sa-dialog-open");
+  if (requestOpener && requestOpener.focus && document.contains(requestOpener)) try { requestOpener.focus({ preventScroll: true }); } catch(e) {}
+  requestOpener = null;
+}
+window.hqCloseTimeoffRequest = closeRequestDialog;
+function wireRequestDialog() {
+  const d = requestDialog(); if (!d || d.dataset.wired) return;
+  d.dataset.wired = "1";
+  d.querySelectorAll("[data-to-close]").forEach(b => b.onclick = closeRequestDialog);
+  // Cancel drops the picked days and the reason; the X (or Esc, or a tap outside) keeps them for next time.
+  const cancel = document.getElementById("to-cancel-btn");
+  if (cancel) cancel.onclick = () => { selectedDates.clear(); const n = document.getElementById("req-note"); if (n) n.value = ""; renderPicker(); renderChips(); checkSubmitEnabled(); closeRequestDialog(); };
+  d.addEventListener("click", e => { if (e.target === d) closeRequestDialog(); });
+  d.addEventListener("keydown", e => {
+    if (e.key === "Escape") { e.preventDefault(); closeRequestDialog(); return; }
+    if (e.key !== "Tab") return;
+    const f = [...d.querySelectorAll('button:not([disabled]):not([aria-disabled]), select:not([disabled]), textarea, [tabindex]:not([tabindex="-1"])')].filter(x => x.offsetParent);
+    if (!f.length) return;
+    const first = f[0], last = f[f.length - 1];
+    if (e.shiftKey && (document.activeElement === first || document.activeElement === d.querySelector(".to-dlg"))) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  });
+  wirePicker();
+}
+// Icons in the static markup come from js/icons.js.
+function paintTimeoffIcons() {
+  if (!window.hhIcon) return;
+  document.querySelectorAll("[data-to-icon]").forEach(el => { if (!el.firstChild) el.innerHTML = window.hhIcon(el.dataset.toIcon, Number(el.dataset.toSize) || 20); });
 }
 
 // ── Toast ────────────────────────────────────
@@ -627,6 +799,8 @@ function showToast(msg) {
 }
 
 // Init
+paintTimeoffIcons();
+wireRequestDialog();
 renderBothCalendars();
 renderChips();
 
@@ -654,6 +828,9 @@ window.whTimeOffRequests = function(){ return allRequests.slice(); };
 window.onEmployeeChange = function() {
   currentStaffId = document.getElementById("emp-select").value || "";
   currentEmployee = staffName(currentStaffId, window.authUser && currentStaffId === myStaffId() ? authUser.username : "");
+  [...selectedDates].forEach(dk => { if (pickerDayState(dk)) selectedDates.delete(dk); });
+  renderPicker();
+  renderChips();
   renderPtoBalances();
   renderMyRequests();
   checkSubmitEnabled();
@@ -667,27 +844,21 @@ function renderPtoBalances() {
     } else {
       const b = getPtoBalance(currentStaffId);
       employeeCard.style.display = "";
-      const pct = b.annual ? Math.max(0, Math.min(100, b.available / b.annual * 100)) : 0;
-      const usedPct = b.annual ? Math.min(100, b.used / b.annual * 100) : 0, pendPct = b.annual ? Math.min(100 - usedPct, b.pending / b.annual * 100) : 0;
-      const C = 2 * Math.PI * 52;
+      const days = Math.floor(b.available / 8), sick = sickDaysThisYear(currentStaffId);
+      const other = currentStaffId !== myStaffId();
+      const seg = (n, c) => n > 0 ? `<i class="${c}" style="flex-grow:${n}"></i>` : "";
+      const left = Math.max(0, b.annual - b.used - b.pending);
+      employeeCard.setAttribute("aria-label", `${currentEmployee}’s PTO balance`);
       employeeCard.innerHTML = `
-        <div class="pto-hero">
-          <div class="pto-ring" style="--p:${pct}">
-            <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="pto-ring-bg"/><circle cx="60" cy="60" r="52" class="pto-ring-fg" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - pct / 100)}" style="--c:${C}"/></svg>
-            <div class="pto-ring-num"><strong>${b.available}</strong><span>hrs left</span></div>
-          </div>
-          <div class="pto-hero-main">
-            <div class="pto-balance-title">${escapeHtml(currentEmployee)}’s time off</div>
-            <p class="pto-hero-sub">About <b>${Math.floor(b.available / 8)}</b> day${Math.floor(b.available / 8) === 1 ? "" : "s"} available this year</p>
-            <div class="pto-stack" role="img" aria-label="${b.used} used, ${b.pending} pending, ${b.available} available of ${b.annual} hours">
-              <i class="is-used" style="width:${usedPct}%"></i><i class="is-pending" style="width:${pendPct}%"></i>
-            </div>
-            <div class="pto-balance-grid">
-              <div><span class="pto-key"></span><strong>${b.annual}</strong><span>Per year</span></div>
-              <div><span class="pto-key is-used"></span><strong>${b.used}</strong><span>Used</span></div>
-              <div><span class="pto-key is-pending"></span><strong>${b.pending}</strong><span>Pending</span></div>
-            </div>
-            ${sickDaysThisYear(currentStaffId) ? `<p class="pto-sick-line">${sickDaysThisYear(currentStaffId)} sick day${sickDaysThisYear(currentStaffId) === 1 ? "" : "s"} this year</p>` : ""}
+        <div class="to-bal-fig"><strong>${b.available}</strong><span>hrs left</span></div>
+        <div class="to-bal-sub">${other ? `${escapeHtml(currentEmployee)} · ` : ""}About ${days} day${days === 1 ? "" : "s"} this year${sick ? ` · ${sick} sick day${sick === 1 ? "" : "s"}` : ""}</div>
+        <div class="to-bal-right">
+          <div class="to-bar" role="img" aria-label="${b.used} used, ${b.pending} pending, ${b.available} left of ${b.annual} hours">${seg(b.used, "u")}${seg(b.pending, "p")}${seg(left, "a")}</div>
+          <div class="to-legend">
+            <span><i class="u"></i><b>${b.used}</b> used</span>
+            <span><i class="p"></i><b>${b.pending}</b> pending</span>
+            <span><i class="a"></i><b>${b.available}</b> left</span>
+            <span class="to-of">of ${b.annual} hrs a year</span>
           </div>
         </div>`;
     }
@@ -844,7 +1015,7 @@ async function loadCompanyEventsFromDb(){
   const rows = await DB.list("hub_calendar_events");
   companyEvents = removeSeededHolidayEvents(rows.map(r => ({ id: r.id, title: r.title, date: r.date, type: r.type, note: r.note, scope: r.scope, startTime: r.startTime })));
   saveCompanyEvents();
-  try { renderCompanyCalendarPanel(); renderOperationsDashboard(); renderBothCalendars(); } catch(e) {}
+  try { renderCompanyCalendarPanel(); renderOperationsDashboard(); renderBothCalendars(); renderMyRequests(); } catch(e) {}
 }
 function todayKey(){ return dateKey(today.getFullYear(), today.getMonth(), today.getDate()); }
 function datePlusKey(days){
