@@ -199,6 +199,12 @@
     render();
     var el = $('fi-maint'); if(el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
+  // The menu's "Repairs" link: the whole fleet's open repairs.
+  window.fiOpenRepairs = async function(){
+    if(!FI.loaded){ try{ await open(); }catch(e){} }
+    FI.repTruck = ''; render();
+    var el = $('fi-repairs'); if(el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
   window.fiOpenRepair = async function(id){
     if(!R() || !id) return;
     if(!FI.loaded){ try{ await open(); }catch(e){} }

@@ -1613,6 +1613,59 @@ html[data-theme="dark"] .sb-crud-divider { background: var(--m-text-3); opacity:
 .hh-desktop-nav button .m-nav-badge { margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--m-error); color: #fff; font-size: 11px; font-weight: 700; line-height: 20px; text-align: center; }
 body.hh-desktop-ui.m-mini .m-sidebar:not(:hover):not(:focus-within) .hh-desktop-nav button { position: relative; }
 body.hh-desktop-ui.m-mini .m-sidebar:not(:hover):not(:focus-within) .m-nav-badge { position: absolute; top: 2px; right: 6px; min-width: 16px; height: 16px; padding: 0 4px; font-size: 10px; line-height: 16px; }
+/* ---- menu: counts, folding sections, links under busy pages, quick "+" rows (js/layout.js paintNav) ---- */
+.hh-desktop-nav button[data-go] > span + span { opacity: .8; }
+.hh-desktop-nav button[data-go]:hover > span + span, .hh-desktop-nav button[data-go].active > span + span { opacity: 1; }
+.hh-desktop-nav button .m-nav-badge { background: var(--m-primary); }
+.hh-desktop-nav button .m-nav-badge.is-urgent { background: var(--m-error); }
+/* section caption: a button that folds the section; a chevron on the right */
+.m-nav-sec .m-nav-label { padding: 8px 0 2px; }
+.hh-desktop-nav button.m-nav-fold { width: 100%; min-height: 30px; margin: 0; padding: 0 10px 0 14px; gap: 8px; border-radius: var(--m-radius-sm, 8px); font-size: 13px; font-weight: 600; color: inherit; }
+.hh-desktop-nav button.m-nav-fold:hover { color: var(--m-primary-text); background: var(--m-surface-2); }
+.hh-desktop-nav button.m-nav-fold:focus-visible { outline: 2px solid var(--m-primary); outline-offset: -2px; }
+.hh-desktop-nav button.m-nav-fold[aria-disabled="true"] { cursor: default; }
+.hh-desktop-nav button.m-nav-fold[aria-disabled="true"]:hover { color: inherit; background: transparent; }
+.m-nav-fold-t { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.hh-desktop-nav .m-nav-fold > span.m-nav-chev { opacity: .7; }
+.m-nav-chev { display: inline-flex; color: var(--m-text-3); transition: transform .18s ease; }
+.m-nav-chev svg { width: 16px; height: 16px; }
+.m-nav-fold[aria-expanded="false"] .m-nav-chev { transform: rotate(-90deg); }
+.m-nav-fold[aria-disabled="true"] .m-nav-chev { visibility: hidden; }
+.m-nav-sec-badge { flex: 0 0 auto; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--m-primary-light); color: var(--m-primary-text); font-size: 11px; font-weight: 700; line-height: 20px; text-align: center; }
+.m-nav-sec-badge[hidden] { display: none; }
+.m-nav-sec.is-folded .m-nav-items { display: none; }
+/* an item with links under it: a small chevron at the row's end opens them without leaving the page */
+.m-nav-item { position: relative; }
+.hh-desktop-nav .m-nav-item > button[data-go], .hh-desktop-nav button.m-nav-sub { width: 100%; }
+.hh-desktop-nav .m-nav-item.has-subs > button[data-go] { padding-right: 42px; }
+.hh-desktop-nav button.m-nav-more { position: absolute; top: 4px; right: 6px; width: 30px; min-height: 0; height: 30px; margin: 0; padding: 0; justify-content: center; border-radius: 50%; color: var(--m-text-3); }
+.hh-desktop-nav button.m-nav-more[hidden] { display: none; }
+.hh-desktop-nav button.m-nav-more:hover { background: var(--m-surface-2); color: var(--m-primary-text); }
+.hh-desktop-nav button.m-nav-more svg { width: 16px; height: 16px; transform: rotate(-90deg); transition: transform .18s ease; }
+.hh-desktop-nav button.m-nav-more[aria-expanded="true"] svg { transform: none; }
+.m-nav-item > button.active ~ .m-nav-more { color: var(--m-primary-text); }
+.m-nav-subs { display: flex; flex-direction: column; gap: 1px; margin: 2px 0 6px 22px; padding-left: 10px; border-left: 1px solid var(--m-border); }
+.m-nav-subs[hidden] { display: none; }
+.hh-desktop-nav button.m-nav-sub { position: relative; gap: 6px; min-width: 0; min-height: 30px; margin: 0; padding: 0 10px 0 12px; border-radius: 30px; font-size: 13px; color: var(--m-text-2); }
+.hh-desktop-nav button.m-nav-sub:hover { background: var(--m-surface-2); color: var(--m-primary-text); }
+.hh-desktop-nav button.m-nav-sub > span:last-child, .hh-desktop-nav button.m-nav-sub:hover > span:last-child { opacity: 1; }
+.hh-desktop-nav button.m-nav-sub.is-current { color: var(--m-primary-text); font-weight: 600; }
+.hh-desktop-nav button.m-nav-sub.is-current::before { content: ""; position: absolute; left: -11px; top: 7px; bottom: 7px; width: 2px; border-radius: 2px; background: var(--m-primary); }
+.m-nav-sub-t { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.m-nav-sub-n { flex: 0 0 auto; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--m-error-light); color: var(--m-on-tint-error); font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; }
+.hh-desktop-nav button.m-nav-sub.is-add { color: var(--m-primary-text); opacity: .85; }
+.hh-desktop-nav button.m-nav-sub.is-add:hover { opacity: 1; }
+.m-nav-plus { display: inline-flex; flex: 0 0 auto; }
+.m-nav-plus svg { width: 15px; height: 15px; }
+/* mini (icons only): no folding, links or "+" rows; counts become a dot on the icon */
+body.hh-desktop-ui.m-mini .m-sidebar:not(:hover):not(:focus-within) .m-nav-sec.is-folded .m-nav-items { display: block; }
+body.hh-desktop-ui.m-mini .m-sidebar:not(:hover):not(:focus-within) .m-nav-more,
+body.hh-desktop-ui.m-mini .m-sidebar:not(:hover):not(:focus-within) .m-nav-subs,
+body.hh-desktop-ui.m-mini .m-sidebar:not(:hover):not(:focus-within) .m-nav-label .m-nav-chev,
+body.hh-desktop-ui.m-mini .m-sidebar:not(:hover):not(:focus-within) .m-nav-label .m-nav-sec-badge { display: none; }
+body.hh-desktop-ui.m-mini .m-sidebar:not(:hover):not(:focus-within) .m-nav-sec .m-nav-label { padding: 10px 0; }
+body.hh-desktop-ui.m-mini .m-sidebar:not(:hover):not(:focus-within) .hh-desktop-nav button.m-nav-fold { min-height: 0; padding: 0; pointer-events: none; background: none; }
+body.hh-desktop-ui.m-mini .m-sidebar:not(:hover):not(:focus-within) .hh-desktop-nav button .m-nav-badge { top: 6px; right: 13px; width: 9px; min-width: 0; height: 9px; padding: 0; border-radius: 50%; font-size: 0; box-shadow: 0 0 0 2px var(--m-surface); }
 .m-menu-btn { position: relative; }
 .m-menu-btn.has-unread::after { content: ""; position: absolute; top: 8px; right: 8px; width: 9px; height: 9px; border-radius: 50%; background: var(--m-error); box-shadow: 0 0 0 2px var(--m-surface); }
 @media (hover: none) { .tc-meta .tc-react-add { display: inline-flex; } }

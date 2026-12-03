@@ -1459,6 +1459,13 @@
   window.hqBoards = {
     open: open, load: load, render: render, state: state, fmtValue: fmtValue, openItem: openItem, addItem: addItem, sendTo: sendTo,
     isOwner: isOwner, setError: function(m){ setErr(m); },
+    // The menu's "New item": opens your own board with a new item started in its first section.
+    newItem: async function(){
+      if(!allowed()) return;
+      await open(null);
+      var g = sortedGroups().filter(function(x){ return x.kind !== 'inbox'; })[0];
+      if(g && isOwner()) addItem(g.id);
+    },
     onChange: function(fn){ if(typeof fn === 'function') listeners.push(fn); return function(){ var i = listeners.indexOf(fn); if(i >= 0) listeners.splice(i, 1); }; }
   };
 })();

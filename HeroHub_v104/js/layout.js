@@ -78,6 +78,195 @@
     ['Sales', [['tools', 'heroclub', 'Hero Club', 'star'], ['tools', 'upsells', 'Upsells', 'dollar'], ['tools', 'pricing', 'Residential Quote', 'calculator'], ['tools', 'calc', 'Commercial & Drone Quote', 'building-skyscraper'], ['tools', 'touchup', 'Touch-Up Quote', 'brush']]],
     ['Admin', [['admin', 'admin', 'Admin Panel', 'settings']]]
   ];
+  // ---------- menu extras: counts, folding sections, links under busy pages, quick "+" rows ----------
+  // Counts come from numbers other files already keep (hhNavCount(key, n)) or work out here from data already loaded:
+  // nothing here queries the database. A count shows only when it's above zero; manager-only counts only for managers.
+  var navCounts = {};
+  var COUNT_WORDS = { teamchat: 'unread', announcements: 'unread', 'timeoff-review': 'waiting', truckinspect: 'need attention', upsells: 'waiting for approval' };
+  var URGENT = { 'timeoff-review': 1, truckinspect: 1, upsells: 1 };   // red: someone is waiting on you
+  var MGR_COUNTS = { 'timeoff-review': 1, truckinspect: 1, upsells: 1 };
+  window.hhNavCount = function(key, n){
+    n = Math.max(0, Math.floor(Number(n) || 0));
+    if(navCounts[key] === n) return;
+    navCounts[key] = n;
+    try{ paintNav(); }catch(e){}
+  };
+  window.hhNavCounts = function(){ return Object.assign({}, navCounts, derivedCounts()); };
+  function isMgrRole(){ var r = role(); return r === 'admin' || r === 'manager'; }
+  function truckCounts(){
+    var out = { repairs: 0, maint: 0 };
+    if(!isMgrRole()) return out;
+    var insp = window.fiInspections ? window.fiInspections() || [] : [];
+    try{ if(window.HQRepairs && HQRepairs.loaded) out.repairs = HQRepairs.openItems(insp).length; }catch(e){}
+    try{ if(window.HQMaint && HQMaint.loaded) out.maint = HQMaint.attention(insp).length; }catch(e){}
+    return out;
+  }
+  // Worked out here each time the menu paints: announcements (same rule as the bell) and trucks (repairs + maintenance).
+  function derivedCounts(){
+    var out = {};
+    try{
+      var last = parseInt(localStorage.getItem('wh-ann-last') || '0', 10) || 0;
+      out.announcements = (window.annItems || []).filter(function(a){ return (a.ts || 0) > last; }).length;
+    }catch(e){ out.announcements = 0; }
+    var t = truckCounts(); out.truckinspect = t.repairs + t.maint;
+    Object.defineProperty(out, 'truck', { value: t, enumerable: false });
+    return out;
+  }
+  var dcCache = null;   // one pass of derivedCounts per paint
+  function countFor(key){
+    if(MGR_COUNTS[key] && !isMgrRole()) return 0;
+    var d = dcCache || derivedCounts();
+    return key in d ? d[key] : (navCounts[key] || 0);
+  }
+  function badgeText(n){ return n > 99 ? '99+' : String(n); }
+
+  // Folded sections, remembered per person on this device.
+  function foldKey(){ return 'hh-nav-folded:' + ((me() || {}).uid || ''); }
+  function foldedMap(){ try{ return JSON.parse(localStorage.getItem(foldKey()) || '{}') || {}; }catch(e){ return {}; } }
+  function setFolded(sec, on){ var m = foldedMap(); if(on) m[sec] = true; else delete m[sec]; try{ localStorage.setItem(foldKey(), JSON.stringify(m)); }catch(e){} }
+  // Links under a page: shown when that page is open, or when the person opens them with the row's chevron.
+  var subOpen = {};
+
+  function curScreen(){
+    var cur = document.querySelector('.screen.active'), id = cur ? cur.id : 'home';
+    var rv = document.getElementById('view-manager');
+    if(id === 'timeoff' && rv && rv.classList.contains('active')) id = 'timeoff-review';
+    return id;
+  }
+  function onScreen(id){ var s = document.getElementById(id); return !!(s && s.classList.contains('active')); }
+  function later(fn, wait){ setTimeout(function(){ try{ fn(); }catch(e){ if(window.console) console.warn(e); } }, wait || 120); }
+  function openTimeoff(pane){
+    window.goTo('timeoff');
+    if(window.showEmployee) window.showEmployee();
+    later(function(){ if(window.hqTimeoffPane) window.hqTimeoffPane(pane); }, 60);
+  }
+  // Each busy page's links: [{ key, label, run, current?, count?, add? }]. "add" rows are the quick "+" rows.
+  var SUBS = {
+    boards: function(){
+      var out = [], B = window.hqBoards, st = B && B.state;
+      if(!isMgrRole()) return out;
+      if(st && st.loaded && st.boards){
+        var list = st.boards, cur = onScreen('boards') && st.current ? st.current.id : '';
+        list.slice(0, 6).forEach(function(b){
+          out.push({ key: 'board:' + b.id, label: b.name || 'Board', current: b.id === cur, run: function(){ window.goTo('boards'); later(function(){ B.open(b.id); }, 60); } });
+        });
+        if(list.length > 6) out.push({ key: 'boards:all', label: 'All boards', run: function(){ window.goTo('boards'); } });
+      }
+      out.push({ key: 'boards:new', label: 'New item', add: true, run: function(){ window.goTo('boards'); later(function(){ if(B && B.newItem) B.newItem(); }, 80); } });
+      return out;
+    },
+    truckinspect: function(){
+      var t = dcCache ? dcCache.truck : truckCounts();
+      return [
+        { key: 'truck:repairs', label: 'Repairs', count: t.repairs, run: function(){ window.goTo('truckinspect'); later(function(){ if(window.fiOpenRepairs) window.fiOpenRepairs(); }, 150); } },
+        { key: 'truck:maint', label: 'Maintenance', count: t.maint, run: function(){ window.goTo('truckinspect'); later(function(){ if(window.fiOpenMaint) window.fiOpenMaint(); }, 150); } }
+      ];
+    },
+    timeoff: function(){
+      var on = onScreen('timeoff') && curScreen() === 'timeoff', tb = document.getElementById('to-tab-team');
+      var team = !!(tb && tb.getAttribute('aria-selected') === 'true');
+      var out = [
+        { key: 'timeoff:mine', label: 'Mine', current: on && !team, run: function(){ openTimeoff('mine'); } },
+        { key: 'timeoff:team', label: 'Team', current: on && team, run: function(){ openTimeoff('team'); } }
+      ];
+      if(isMgrRole()) out.push({ key: 'timeoff:review', label: 'Review', count: countFor('timeoff-review'), current: curScreen() === 'timeoff-review', run: function(){ if(window.hqOpenTimeoffReview) window.hqOpenTimeoffReview(); } });
+      out.push({ key: 'timeoff:request', label: 'Request time off', add: true, run: function(){
+        window.goTo('timeoff'); if(window.showEmployee) window.showEmployee();
+        later(function(){ if(window.hqOpenTimeoffRequest) window.hqOpenTimeoffRequest(); }, 80);
+      } });
+      return out;
+    },
+    forms: function(){
+      var F = window.hqForms, list = F && F.templates ? F.templates() : [], st = F && F.state;
+      var filling = onScreen('forms') && st && st.view === 'fill' && st.tpl ? st.tpl.id : '';
+      var out = list.map(function(t){ return { key: 'form:' + t.id, label: t.title || 'Form', current: t.id === filling, run: function(){ F.start(t.id); } }; });
+      out.push({ key: 'forms:start', label: 'Start a form', add: true, run: function(){ window.goTo('forms'); later(function(){ if(F && F.home) F.home(); }, 60); } });
+      return out;
+    }
+  };
+  var subRuns = {};
+  function subsHtml(list){
+    return list.map(function(s){
+      subRuns[s.key] = s.run;
+      var n = s.count || 0, lbl = s.label + (n ? ', ' + n : '');
+      return '<button type="button" class="m-nav-sub' + (s.add ? ' is-add' : '') + (s.current ? ' is-current' : '') + '" data-nav-sub="' + h(s.key) + '"' + (s.current ? ' aria-current="page"' : '') + (n ? ' aria-label="' + h(lbl) + '"' : '') + ' title="' + h(s.label) + '">' +
+        (s.add ? '<span class="m-nav-plus" aria-hidden="true">' + icon('plus', 16) + '</span>' : '') + '<span class="m-nav-sub-t">' + h(s.label) + '</span>' +
+        (n ? '<b class="m-nav-sub-n" aria-hidden="true">' + badgeText(n) + '</b>' : '') + '</button>';
+    }).join('');
+  }
+  function shown(el){ return el && el.style.display !== 'none'; }
+  // Keeps the menu's counts, folds and links in step with the page; cheap, so it runs on every tick.
+  function paintNav(){
+    var side = document.getElementById('hh-desktop-sidebar'); if(!side || !me()) return;
+    var cur = curScreen(), folded = foldedMap();
+    dcCache = derivedCounts();
+    try{ paintNavParts(side, cur, folded); } finally { dcCache = null; }
+  }
+  function paintNavParts(side, cur, folded){
+    // counts on the items
+    side.querySelectorAll('.m-nav-item > button[data-go]').forEach(function(btn){
+      var go = btn.getAttribute('data-go'), n = COUNT_WORDS[go] ? countFor(go) : 0;
+      var b = btn.querySelector('.m-nav-badge');
+      if(n && !b){ b = document.createElement('b'); b.className = 'm-nav-badge'; b.setAttribute('aria-hidden', 'true'); btn.appendChild(b); }
+      if(b){ if(n){ if(b.textContent !== badgeText(n)) b.textContent = badgeText(n); b.classList.toggle('is-urgent', !!URGENT[go]); } else b.remove(); }
+      var label = btn.getAttribute('title') + (n ? ', ' + n + ' ' + COUNT_WORDS[go] : '');
+      if(btn.getAttribute('aria-label') !== label) btn.setAttribute('aria-label', label);
+    });
+    // links under busy pages
+    subRuns = {};
+    side.querySelectorAll('.m-nav-item.has-subs').forEach(function(row){
+      var id = row.getAttribute('data-item'), box = row.querySelector('.m-nav-subs'), more = row.querySelector('.m-nav-more');
+      var list = SUBS[id] ? SUBS[id]() : [];
+      var html = subsHtml(list);
+      if(box.__html !== html){
+        var f = document.activeElement, fk = f && box.contains(f) ? f.getAttribute('data-nav-sub') : null;
+        box.innerHTML = html; box.__html = html;
+        if(fk){ var again = box.querySelector('[data-nav-sub="' + fk + '"]'); if(again) again.focus(); }
+      }
+      var open = !!list.length && (id in subOpen ? subOpen[id] : (id === cur));
+      row.classList.toggle('is-open', open);
+      if(box.hidden === open) box.hidden = !open;
+      more.hidden = !list.length;
+      more.setAttribute('aria-expanded', open ? 'true' : 'false');
+      var t = (open ? 'Hide ' : 'Show ') + (row.querySelector('button[data-go]').getAttribute('title')) + ' links';
+      if(more.getAttribute('aria-label') !== t){ more.setAttribute('aria-label', t); more.setAttribute('title', t); }
+    });
+    // folding sections; the one holding the page you're on stays open
+    side.querySelectorAll('.m-nav-sec').forEach(function(sec){
+      var name = sec.getAttribute('data-section'), btn = sec.querySelector('.m-nav-fold'); if(!btn) return;
+      var here = !!sec.querySelector('.m-nav-item > button[data-go="' + cur + '"]');
+      var isFolded = !!folded[name] && !here;
+      sec.classList.toggle('is-folded', isFolded);
+      sec.classList.toggle('is-here', here);
+      btn.setAttribute('aria-expanded', isFolded ? 'false' : 'true');
+      if(here && folded[name]) btn.setAttribute('aria-disabled', 'true'); else btn.removeAttribute('aria-disabled');
+      var total = 0;
+      if(isFolded) sec.querySelectorAll('.m-nav-item').forEach(function(it){ if(!shown(it)) return; var go = it.getAttribute('data-item'); if(COUNT_WORDS[go]) total += countFor(go); });
+      var sb = btn.querySelector('.m-nav-sec-badge');
+      sb.hidden = !total; if(total) sb.textContent = badgeText(total);
+      var lbl = name + (total ? ', ' + total + ' waiting inside' : '') + (here && folded[name] ? ', has the page you’re on' : '');
+      if(btn.getAttribute('aria-label') !== lbl) btn.setAttribute('aria-label', lbl);
+    });
+  }
+  window.hhPaintNav = function(){ try{ paintNav(); }catch(e){} };
+  function navClick(e){
+    var fold = e.target.closest('.m-nav-fold');
+    if(fold){
+      if(fold.getAttribute('aria-disabled') === 'true') return;
+      var sec = fold.getAttribute('data-fold');
+      setFolded(sec, fold.getAttribute('aria-expanded') === 'true');
+      paintNav(); return;
+    }
+    var more = e.target.closest('.m-nav-more');
+    if(more){ var id = more.getAttribute('data-more'); subOpen[id] = more.getAttribute('aria-expanded') !== 'true'; paintNav(); return; }
+    var sub = e.target.closest('[data-nav-sub]');
+    if(sub){
+      var run = subRuns[sub.getAttribute('data-nav-sub')];
+      closeDrawer(true);
+      if(run) try{ run(); }catch(err){ if(window.console) console.error(err); }
+      later(paintNav, 200);
+    }
+  }
   function ensureDesktopShell(){
     var side = document.getElementById('hh-desktop-sidebar');
     var wide = desktop() && signedIn();
@@ -89,10 +278,21 @@
       var html = '<div class="m-side-head"><a class="m-side-logo m-brand" href="#" aria-label="Hero HQ dashboard"><img src="assets/hero-hq-icon.svg" alt=""><span class="m-side-name">Hero HQ</span></a>' +
         '<button type="button" class="m-icon-btn m-drawer-close" id="m-drawer-close" aria-label="Close menu">' + icon('x', 22) + '</button></div><nav class="hh-desktop-nav">';
       NAV.forEach(function(group){
-        html += '<div class="m-nav-label" data-section="' + group[0] + '"><span>' + group[0] + '</span></div>';
+        // Each section (but Home) folds open/closed from its caption (paintNav keeps it right).
+        var sec = group[0], sid = 'm-nav-sec-' + sec.toLowerCase();
+        html += '<div class="m-nav-sec" data-section="' + sec + '">';
+        html += sec === 'Home' ? '<div class="m-nav-label" data-section="Home"><span>Home</span></div>' :
+          '<div class="m-nav-label" data-section="' + sec + '"><button type="button" class="m-nav-fold" data-fold="' + sec + '" aria-expanded="true" aria-controls="' + sid + '">' +
+            '<span class="m-nav-fold-t">' + sec + '</span><b class="m-nav-sec-badge" aria-hidden="true" hidden></b><span class="m-nav-chev" aria-hidden="true">' + icon('chevron-down', 16) + '</span></button></div>';
+        html += '<div class="m-nav-items" id="' + sid + '">';
         group[1].forEach(function(it){
-          html += '<button type="button" data-desk-tab="' + it[0] + '" data-go="' + it[1] + '" title="' + it[2] + '"><span class="hh-desktop-icon">' + icon(it[3], 20) + '</span><span>' + it[2] + '</span></button>';
+          var subs = SUBS[it[1]];
+          html += '<div class="m-nav-item' + (subs ? ' has-subs' : '') + '" data-item="' + it[1] + '">' +
+            '<button type="button" data-desk-tab="' + it[0] + '" data-go="' + it[1] + '" title="' + it[2] + '"><span class="hh-desktop-icon">' + icon(it[3], 20) + '</span><span>' + it[2] + '</span></button>' +
+            (subs ? '<button type="button" class="m-nav-more" data-more="' + it[1] + '" aria-expanded="false" aria-controls="m-nav-subs-' + it[1] + '" aria-label="Show ' + it[2] + ' links" title="Show ' + it[2] + ' links">' + icon('chevron-down', 16) + '</button>' +
+              '<div class="m-nav-subs" id="m-nav-subs-' + it[1] + '" role="group" aria-label="' + it[2] + '" hidden></div>' : '') + '</div>';
         });
+        html += '</div></div>';
       });
       html += '</nav>';
       side.innerHTML = html;
@@ -102,6 +302,7 @@
       document.body.appendChild(back);
       side.querySelector('.m-brand').onclick = function(e){ e.preventDefault(); closeDrawer(true); goHome(); };
       document.getElementById('m-drawer-close').onclick = function(){ closeDrawer(); };
+      side.addEventListener('click', navClick);
       side.querySelectorAll('button[data-go]').forEach(function(btn){
         btn.addEventListener('click', function(){
           var go = btn.getAttribute('data-go');
@@ -122,6 +323,7 @@
         }
       });
       if(typeof hubApplyRoleTabs === 'function') try{ hubApplyRoleTabs(); }catch(e){}
+      paintNav();
     }
     side.hidden = false;
     side.classList.toggle('m-drawer', !wide);
@@ -728,14 +930,13 @@
   function markNav(){
     paintCrumb();
     var side = document.getElementById('hh-desktop-sidebar'); if(!side) return;
-    var cur = document.querySelector('.screen.active'); var id = cur ? cur.id : 'home';
-    var rv = document.getElementById('view-manager');
-    if(id === 'timeoff' && rv && rv.classList.contains('active')) id = 'timeoff-review';
+    var id = curScreen();
     side.querySelectorAll('button[data-go]').forEach(function(b){
       var on = b.getAttribute('data-go') === id;
       b.classList.toggle('active', on);
       if(on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     });
+    paintNav();
   }
 
   // ---------- command palette (Ctrl+K / Cmd+K, "/" outside a field, or the top bar's search) ----------

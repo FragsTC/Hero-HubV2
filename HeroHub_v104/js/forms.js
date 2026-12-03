@@ -691,7 +691,19 @@
     saveTemplate: saveTemplate,
     archive: archive,
     clearFilter: function(){ state.q = ''; state.from = ''; state.to = ''; render(); },
-    load: loadAll, render: render, makePad: makePad
+    load: loadAll, render: render, makePad: makePad,
+    // For the menu (js/layout.js): the forms people can fill in, and opening one straight to filling it in.
+    templates: function(){
+      var list = state.templates || readCache() || [DEFAULT_WAIVER];
+      return list.filter(function(t){ return t && !t.archived; }).map(function(t){ return { id: t.id, title: t.title || 'Form' }; });
+    },
+    start: async function(id){
+      if(typeof window.goTo === 'function') window.goTo('forms');
+      if(!state.templates){ try{ await loadTemplates(); }catch(e){} }
+      var live = (state.templates || []).filter(function(t){ return !t.archived; });
+      var t = live.filter(function(x){ return x.id === id; })[0] || live[0];
+      if(t) window.hqForms.fill(t.id);
+    }
   });
 
   // Load when the screen opens, however it was opened; follow changes while it's open.

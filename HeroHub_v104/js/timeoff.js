@@ -737,12 +737,8 @@ window.hqOpenTimeoffReview = function() {
 // The menu item shows how many requests are waiting.
 function paintReviewBadge() {
   const n = allRequests.filter(r => r.status === "pending").length;
-  document.querySelectorAll('#hh-desktop-sidebar button[data-go="timeoff-review"]').forEach(btn => {
-    let b = btn.querySelector(".m-nav-badge");
-    if (n && !b) { b = document.createElement("b"); b.className = "m-nav-badge"; btn.appendChild(b); }
-    if (b) { if (n) b.textContent = n > 99 ? "99+" : String(n); else b.remove(); }
-    btn.setAttribute("aria-label", "Review time off" + (n ? ", " + n + " waiting" : ""));
-  });
+  // The menu paints the count (js/layout.js hhNavCount); it shows only for managers.
+  if (typeof window.hhNavCount === "function") window.hhNavCount("timeoff-review", n);
 }
 function setView(id) {
   ["view-employee","view-manager"]

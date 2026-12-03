@@ -126,8 +126,9 @@
 
   // ---------- dashboard widget: upsells waiting for approval (managers) ----------
   var queue = null;
+  // The waiting list for managers: the dashboard card and the count on the menu's Upsells item.
   async function loadQueue(){
-    if(!isManager() || !window.HubDB || !$('hq-upq-list')) return;
+    if(!isManager() || !window.HubDB) return;
     try{
       var r = await HubDB.client.from(TABLE).select('id, data, created_by, created_by_name, created_at').eq('data->>status', 'submitted').order('created_at', { ascending: false }).limit(50);
       if(r.error) throw r.error;
@@ -137,6 +138,7 @@
     renderWidget();
   }
   function renderWidget(){
+    if(queue && window.hhNavCount) window.hhNavCount('upsells', queue.length);
     var ul = $('hq-upq-list'), count = $('hq-upq-count'); if(!ul || !queue) return;
     var n = queue.length;
     if(count){ var was = count.textContent; count.textContent = n; count.hidden = !n; if(n && String(n) !== was){ count.classList.remove('rq-bump'); void count.offsetWidth; count.classList.add('rq-bump'); } }
