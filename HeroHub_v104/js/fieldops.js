@@ -507,6 +507,11 @@
       (extra || '') + '<div class="md-res-btns"><button type="button" class="fx-btn" onclick="goHome()">Dashboard</button>' +
       '<button type="button" class="fx-btn primary" onclick="foRestart()">' + (FO.mode === 'start' ? 'Start again' : 'Done') + '</button></div></div>';
   }
+  // Saved with no signal (js/outbox.js): the result says so, and that it sends by itself.
+  function offlineNote(since){
+    var n = window.HQOutbox ? HQOutbox.queuedSince(since) : 0;
+    return n ? '<p class="fo-offline-note">' + ic('w-cloud', 18) + '<span>Saved on this phone. It will send when you have signal.</span></p>' : '';
+  }
   window.foRestart = function(){ FO.done = null; if(FO.mode === 'end'){ goHome(); return; } init('start'); };
   function gearEvent(type, item, extra){
     var e = Object.assign({ id: HubDB.newId(), type: type, tag: item.tag, asset: item.asset || '', category: item.category || 'Other', employee: FO.person.employee,
@@ -538,7 +543,7 @@
     var t = chosenTruck(), n = num(FO.hours);
     if(!t || !isFinite(n) || n < 0){ hhToast('Truck and engine hours are needed.', 'error'); return; }
     var btn = document.getElementById('fo-submit'); if(btn){ btn.disabled = true; btn.innerHTML = 'Saving…'; }
-    var lines = [], saved, inspId = HubDB.newId(), files = {};
+    var lines = [], saved, inspId = HubDB.newId(), files = {}, t0 = Date.now();
     try{ files = await uploadIssuePhotos(inspId, t); }
     catch(e){ if(btn){ btn.disabled = false; render(); } alert('Couldn’t upload the photos: ' + e.message); return; }
     var iss = issueRecords('ck', issues(), files);
@@ -553,7 +558,7 @@
     if(lead){ var lm = leadChecks().filter(function(c){ return FO.lk[c] !== 'pass'; }); lines.push([!lm.length, lm.length ? 'Lead checks not done: ' + esc(lm.join(', ')) : 'Lead checks done' + (new Date().getDay() === 1 ? ', truck cleaned' : '')]); }
     lines.push([true, 'Inspection saved: <strong>' + esc(saved.status) + '</strong>' + (saved.failedItems.length ? ' (' + esc(saved.failedItems.join(', ')) + ')' : '')]);
     if(saved.grounded){
-      FO.done = resultHtml('bad', t + ' is out of service', lines.concat([[false, 'Hours and gear were not logged. Pick another truck, or ask a manager.']]));
+      FO.done = resultHtml('bad', t + ' is out of service', lines.concat([[false, 'Hours and gear were not logged. Pick another truck, or ask a manager.']]), offlineNote(t0));
       hhToast(t + ' is out of service: ' + saved.groundingFailed.join(', '), 'error');
       render(); refreshAfterSave(); return;
     }
@@ -575,7 +580,7 @@
       }catch(e){ failed = true; lines.push([false, 'Couldn’t check out ' + esc(tag) + ': ' + esc(e.message)]); }
     }
     var title = failed ? 'Day started, with problems' : (saved.status === 'Complete' ? 'You’re set. Have a good day!' : 'Day started. Inspection needs review');
-    FO.done = resultHtml(failed || saved.status !== 'Complete' ? 'warn' : 'ok', title, lines);
+    FO.done = resultHtml(failed || saved.status !== 'Complete' ? 'warn' : 'ok', title, lines, offlineNote(t0));
     render(); refreshAfterSave();
     if(!failed && window.hhConfetti) window.hhConfetti(document.querySelector('.fo-result-ic'));
   };
@@ -584,7 +589,7 @@
     if(!t || !isFinite(n) || n < 0){ hhToast('Truck and engine hours are needed.', 'error'); return; }
     if(s && n < num(s.start)){ hhToast('Ending hours are lower than today’s start. Check the meter.', 'error'); return; }
     var btn = document.getElementById('fo-submit'); if(btn){ btn.disabled = true; btn.innerHTML = 'Saving…'; }
-    var lines = [], failed = false;
+    var lines = [], failed = false, t0 = Date.now();
     try{
       var pwId = HubDB.newId();
       var pw = { id: pwId, type: 'End', truck: t, employee: FO.person.employee, start: null, end: n, notes: 'End my day' + (FO.notes ? ' · ' + String(FO.notes).trim() : ''), date: today(), ts: Date.now() };
@@ -600,7 +605,7 @@
         lines.push([true, 'Checked in ' + esc(item.asset || item.tag) + (cond !== 'Good' ? ' (' + esc(cond) + ')' : '')]);
       }catch(e){ failed = true; lines.push([false, 'Couldn’t check in ' + esc(item.tag) + ': ' + esc(e.message)]); }
     }
-    FO.done = resultHtml(failed ? 'warn' : 'ok', failed ? 'Day ended, with problems' : 'Day done. Thanks!', lines);
+    FO.done = resultHtml(failed ? 'warn' : 'ok', failed ? 'Day ended, with problems' : 'Day done. Thanks!', lines, offlineNote(t0));
     render(); refreshAfterSave();
     if(!failed && window.hhConfetti) window.hhConfetti(document.querySelector('.fo-result-ic'));
   };
