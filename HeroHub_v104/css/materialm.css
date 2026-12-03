@@ -2625,3 +2625,11 @@ html:not([data-theme="dark"]) .hq-w > #m-widgets, html:not([data-theme="dark"]) 
 @media (prefers-reduced-motion: reduce) { .m-outbox-pill.is-busy .m-outbox-ic { animation: none; } }
 .fo-offline-note { display: flex; align-items: center; gap: 10px; max-width: 520px; margin: -8px auto 20px; padding: 10px 14px; border-radius: var(--m-radius-md); background: var(--m-warning-light); color: var(--m-on-tint-warning); font-size: 14px; font-weight: 500; text-align: left; }
 .fo-offline-note svg { flex: 0 0 auto; }
+
+/* iOS Safari gives date/time inputs a fixed intrinsic width that ignores their box, so they spill out of narrow
+   cards (Forms From/To). Let them shrink to their container and keep the value left-aligned. */
+input[type="date"], input[type="time"], input[type="datetime-local"], input[type="month"] {
+  -webkit-appearance: none; appearance: none; min-width: 0; max-width: 100%; box-sizing: border-box;
+}
+input[type="date"].fx-input, input[type="time"].fx-input, input[type="datetime-local"].fx-input, input[type="month"].fx-input { width: 100%; }
+input::-webkit-date-and-time-value { text-align: left; }
