@@ -1118,7 +1118,7 @@ const CASES = {
     const cols = await page.$$eval('#boards-root .bd-kcol', els => els.map(c => ({ id: c.getAttribute('data-bd-group'), name: c.querySelector('.bd-group-name').innerText.trim(), n: c.querySelector('.bd-kcol-n').innerText.trim(), cards: c.querySelectorAll('[data-bd-card]').length, list: c.querySelector('[role=list]').getAttribute('aria-label'), items: c.querySelectorAll('[role=listitem]').length, add: !!c.querySelector('.bd-kadd-btn'), plus: !!c.querySelector('.bd-kcol-head [data-bd-add]'), dots: !!c.querySelector('[data-bd-gsettings]'), gc: c.style.getPropertyValue('--bd-gc') })));
     check(JSON.stringify(cols.map(c => c.name)) === JSON.stringify(['From others', 'To do', 'Waiting on', 'Done ✅']), 'columns ' + JSON.stringify(cols.map(c => c.name)));
     check(JSON.stringify(cols.map(c => c.n)) === JSON.stringify(['1 item', '2 items', '1 item', '1 item']) || JSON.stringify(cols.map(c => c.n.replace(/\D/g, ''))) === JSON.stringify(['1', '2', '1', '1']), 'counts ' + JSON.stringify(cols.map(c => c.n)));
-    check(cols.every(c => c.cards === c.items && c.list === c.name && c.add && c.plus && c.dots), 'column parts ' + JSON.stringify(cols));
+    check(cols.every(c => c.cards === c.items && c.list === c.name && c.add && !c.plus && c.dots), 'column parts ' + JSON.stringify(cols));
     check(cols[1].gc === '#00c875', 'column colour ' + cols[1].gc);
     const bg = await page.$eval('[data-bd-group="B1-g1"].bd-kcol', el => getComputedStyle(el).backgroundColor);
     check(bg !== 'rgba(0, 0, 0, 0)' && bg !== await page.$eval('body', el => getComputedStyle(el).backgroundColor), 'column not tinted ' + bg);

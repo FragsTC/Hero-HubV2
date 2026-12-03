@@ -459,18 +459,17 @@
       (ppl.length > 3 ? '<span class="bd-kav bd-kav-more" aria-hidden="true">+' + (ppl.length - 3) + '</span>' : '') + '<span class="m-sr">People: ' + esc(ppl.map(function(p){ return p.name; }).join(', ')) + '</span></span>' : '';
     return '<div class="bd-kitem" role="listitem"><button type="button" class="bd-kcard' + (done ? ' is-done' : '') + '" data-bd-card="' + esc(it.id) + '">' +
       '<span class="bd-ktitle"><span class="bd-ksq" style="background:' + dot + '" aria-hidden="true"></span><span class="bd-card-title">' + esc(it.title) + '</span></span>' +
-      (chips ? '<span class="bd-kchips">' + chips + '</span>' : '') +
+      (chips ? '<span class="bd-kchips">' + chips + (!left && !note ? avs : '') + '</span>' : '') +
       (note ? '<span class="bd-knote">' + esc(note) + '</span>' : '') +
-      (left || avs ? '<span class="bd-kfoot"><span class="bd-kfoot-l">' + left + '</span>' + avs + '</span>' : '') + '</button></div>';
+      (left || (avs && (note || !chips)) ? '<span class="bd-kfoot"><span class="bd-kfoot-l">' + left + '</span>' + avs + '</span>' : '') + '</button></div>';
   }
   function kanbanHtml(){
     var x = { st: builtin(state.columns, 'status'), pr: builtin(state.columns, 'priority'), du: builtin(state.columns, 'due'), no: builtin(state.columns, 'notes') };
     var settings = isOwner() && window.hqBoardsAdmin && typeof window.hqBoardsAdmin.open === 'function';
     return '<div class="bd-kanban' + (canMove() ? ' can-drag' : '') + '">' + shownGroups().map(function(g){
       var its = itemsIn(g), add = canAddTo(g);
-      var head = '<div class="bd-kcol-head"><span class="bd-kcol-tag"><span class="bd-kdot" aria-hidden="true"></span><span class="bd-group-name">' + esc(g.name) + '</span></span>' +
+      var head = '<div class="bd-kcol-head"><span class="bd-kcol-tag" title="' + esc(g.name) + '"><span class="bd-kdot" aria-hidden="true"></span><span class="bd-group-name">' + esc(g.name) + '</span></span>' +
         '<span class="bd-kcol-n">' + its.length + '<span class="m-sr">' + (its.length === 1 ? ' item' : ' items') + '</span></span><span class="bd-kcol-acts">' +
-        (add ? '<button type="button" class="bd-kib" data-bd-add="' + esc(g.id) + '" aria-label="New item in ' + esc(g.name) + '" title="New item">' + SVG.plus + '</button>' : '') +
         (settings && g.kind !== 'none' ? '<button type="button" class="bd-kib" data-bd-gsettings="' + esc(g.id) + '" aria-label="Section options for ' + esc(g.name) + '" title="Rename, recolour or reorder sections">' + SVG.dots + '</button>' : '') +
         '</span></div>';
       var list = '<div class="bd-klist" role="list" aria-label="' + esc(g.name) + '" data-bd-klist="' + esc(g.id) + '">' + its.map(function(it){ return kcardHtml(it, x); }).join('') + '</div>';
