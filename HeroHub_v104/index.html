@@ -46,6 +46,8 @@
 
 <!-- Scripts are deferred so the sign-in screen paints without waiting for them. They still run in this order, before
      the deferred scripts further down and before DOMContentLoaded; nothing inline needs them earlier. -->
+<!-- First, so it catches problems in every script after it (js/error-report.js). -->
+<script src="js/error-report.js?v=8.38.1-materialm" defer></script>
 <script src="js/vendor/supabase.min.js?v=8.38.1-materialm" defer></script>
 <script src="js/config.js?v=8.38.1-materialm" defer></script>
 <script src="js/hub-db.js?v=8.38.1-materialm" defer></script>

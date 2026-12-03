@@ -5,6 +5,7 @@ const CORE_ASSETS = [
   '/index.html',
   '/manifest.json',
   '/css/materialm.css?v=8.38.1-materialm',
+  '/js/error-report.js?v=8.38.1-materialm',
   '/js/vendor/supabase.min.js?v=8.38.1-materialm',
   '/js/config.js?v=8.38.1-materialm',
   '/js/preload.js?v=8.38.1-materialm',
