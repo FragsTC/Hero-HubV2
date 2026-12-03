@@ -38,7 +38,7 @@ async function signedInPage(browser, { role = 'admin', viewport = DEFAULT_VIEWPO
     HubDB.staffDirectory = async () => copy(window.__uniFx.staff || []);
     HubDB.staff = async () => copy(window.__uniFx.staff || []);
     HubDB.put = async (t, id, d) => d;
-    const OPS = ['select', 'in', 'eq', 'order', 'limit', 'like', 'gte', 'gt', 'is', 'upsert', 'update', 'insert', 'delete'];
+    const OPS = ['select', 'in', 'eq', 'neq', 'order', 'limit', 'like', 'gte', 'gt', 'is', 'upsert', 'update', 'insert', 'delete'];
     const o = {}; OPS.forEach(k => { o[k] = () => o; }); o.maybeSingle = async () => ({ data: null }); o.then = (r) => r({ data: [], error: null });
     HubDB.client.from = (t) => {
       const rows = (window.__uniFx.tables || {})[t];

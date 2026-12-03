@@ -32,7 +32,7 @@ async function signedInPage(browser, { role = 'field', viewport = DEFAULT_VIEWPO
     HubDB.fileUrl = async () => '';
     HubDB.staffDirectory = async () => []; HubDB.staff = async () => [];
     HubDB.put = async (t, id, d) => d;
-    const o = { select() { return o; }, in() { return o; }, eq() { return o; }, order() { return o; }, limit() { return o; }, like() { return o; }, gte() { return o; }, gt() { return o; }, is() { return o; },
+    const o = { select() { return o; }, in() { return o; }, eq() { return o; }, neq() { return o; }, order() { return o; }, limit() { return o; }, like() { return o; }, gte() { return o; }, gt() { return o; }, is() { return o; },
       maybeSingle: async () => ({ data: null }), then(r) { r({ data: [], error: null }); } };
     HubDB.client.from = (t) => {
       const rows = (window.__uniFx.tables || {})[t];
@@ -41,7 +41,7 @@ async function signedInPage(browser, { role = 'field', viewport = DEFAULT_VIEWPO
       const call = { kind: 'from', table: t, ops: [] };
       window.__uniCalls.push(call);
       const q = {};
-      ['select', 'in', 'eq', 'order', 'limit', 'like', 'gte', 'gt', 'is'].forEach(k => { q[k] = (...a) => { call.ops.push([k].concat(a)); return q; }; });
+      ['select', 'in', 'eq', 'neq', 'order', 'limit', 'like', 'gte', 'gt', 'is'].forEach(k => { q[k] = (...a) => { call.ops.push([k].concat(a)); return q; }; });
       q.maybeSingle = async () => ({ data: rows[0] || null, error: null });
       // Writes (admin catalog): recorded, then applied to the fixture rows when the query is awaited.
       // fx.writeError: { message } makes every insert/update/delete fail.

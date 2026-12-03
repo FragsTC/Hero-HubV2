@@ -362,6 +362,10 @@ function sbAdminFilter(){
 function sbAdminDialog(open){
   var d = document.getElementById('admin-add-dialog'); if(!d) return;
   d.style.display = open ? 'block' : 'none';
+  // The "<name> is added" note belongs to the last person; it goes when the dialog opens again or the next person is typed in.
+  var m = document.getElementById('admin-new-msg');
+  if(open && m){ m.innerHTML = ''; m.textContent = ''; }
+  if(!d._clearsNote){ d._clearsNote = true; d.addEventListener('input', function(e){ var mm = document.getElementById('admin-new-msg'); if(mm && mm.querySelector('.hq-login-send') && e.target && e.target.id !== 'admin-new-pass'){ mm.innerHTML = ''; } }); }
   if(open){ if(window.hhFillTruckList) try{ hhFillTruckList(); }catch(e){} var n = document.getElementById('admin-new-user'); if(n) setTimeout(function(){ n.focus(); }, 50); }
 }
 async function adminUpdate(uid, fields){

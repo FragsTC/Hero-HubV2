@@ -69,6 +69,7 @@
         return (co && co.staff_id && u.uid && co.staff_id === u.uid) || norm(i.employee) === norm(u.username);
       }).map(function(i){ return i.asset || i.tag; });
     }
+    window.hqTodayData = out; try{ document.dispatchEvent(new CustomEvent("hq:today", { detail: out })); }catch(e){}
     return out;
   }
 
