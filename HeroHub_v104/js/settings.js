@@ -1,0 +1,198 @@
+// Hero HQ Settings: the signed-in person's own settings, opened from the account menu (top right) or the search.
+//   Appearance    - light, dark or follow the device (window.hhSetThemeMode in js/layout.js).
+//   Notifications - phone notifications on this device (window.hhNotify in js/notify.js: the same subscribe / unsubscribe
+//                   as the account menu's toggle).
+//   Sign-in       - Face ID (Hero HQ has no Face ID sign-in of its own: the phone fills the saved password with Face ID)
+//                   and changing your password (HubDB.setPassword).
+//   Profile       - your name, email and role, read-only; your job title (hub_staff.title). Only admins may update
+//                   hub_staff (its RLS policy), so an admin edits their own title here and everyone else sees it read-only.
+//   About         - the app version and "Get latest version" (asks the service worker for a new release, then reloads).
+(function(){
+  'use strict';
+  function $(id){ return document.getElementById(id); }
+  function esc(v){ return String(v == null ? '' : v).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function ic(n, s){ return window.hhIcon ? window.hhIcon(n, s || 20) : ''; }
+  function me(){ return window.authUser || {}; }
+  function role(){ return String(me().role || '').toLowerCase(); }
+  function toast(msg, ok){ if(window.hhNotice) window.hhNotice(msg, ok === false ? 'error' : 'success'); else if(window.pwShowToast) window.pwShowToast(msg, ok === false ? 'red' : 'green'); }
+  var ROLE_LABELS = { admin: 'Administrator', manager: 'Manager', sales: 'Sales', field: 'Field tech' };
+
+  var S = { staff: null, staffLoaded: false, push: null, titleBusy: false, updating: false };
+
+  function version(){ return String(window.HERO_HUB_VERSION || '').replace(/-materialm$/, '') || 'Unknown'; }
+  // Right after a tap the new theme may still be fading in (a view transition), so the tapped choice wins for a moment.
+  function mode(){ if(S.pick) return S.pick; return typeof window.hhThemeMode === 'function' ? window.hhThemeMode() : (document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light'); }
+
+  // ---------- markup ----------
+  function section(id, icon, tone, title, sub, body){
+    return '<section class="fx-card st-sec" id="st-' + id + '" aria-labelledby="st-' + id + '-t"><header class="st-sec-h"><span class="st-sec-ic is-' + tone + '" aria-hidden="true">' + ic(icon, 22) + '</span><div><h3 id="st-' + id + '-t">' + esc(title) + '</h3><p>' + esc(sub) + '</p></div></header>' + body + '</section>';
+  }
+  function row(label, help, control, extra){
+    return '<div class="st-row' + (extra ? ' ' + extra : '') + '"><div class="st-row-l"><strong>' + label + '</strong>' + (help ? '<span>' + help + '</span>' : '') + '</div>' + (control ? '<div class="st-row-c">' + control + '</div>' : '') + '</div>';
+  }
+
+  function appearanceHtml(){
+    var m = mode(), opts = [['light', 'Light', 'sun'], ['dark', 'Dark', 'moon'], ['system', 'System', 'settings']];
+    return section('look', 'sun', 'warning', 'Appearance', 'How Hero HQ looks on this device.',
+      row('Theme', m === 'system' ? 'Follows your phone or computer’s setting.' : 'Applies on this device only.',
+        '<div class="fx-seg st-theme" role="radiogroup" aria-label="Theme">' + opts.map(function(o){
+          return '<button type="button" role="radio" aria-checked="' + (m === o[0]) + '" class="' + (m === o[0] ? 'on' : '') + '" data-st-theme="' + o[0] + '">' + ic(o[2], 18) + '<span>' + o[1] + '</span></button>';
+        }).join('') + '</div>', 'is-stack'));
+  }
+
+  function pushHtml(){
+    var p = S.push, pill, help, btn = '';
+    if(!p){ pill = '<span class="fx-pill">Checking…</span>'; help = 'Time off decisions, @mentions and urgent notices.'; }
+    else if(p.on){ pill = '<span class="fx-pill ok"><span class="d"></span>On</span>'; help = 'You get time off decisions, @mentions and urgent notices on this device, even when Hero HQ is closed.'; btn = '<button type="button" class="fx-btn" data-st-push="off">Turn off</button>'; }
+    else if(p.needsHomeScreen){ pill = '<span class="fx-pill warn"><span class="d"></span>Off</span>'; help = 'On iPhone, add Hero HQ to your Home Screen first: tap Share, then “Add to Home Screen”, and open it from there.'; }
+    else if(!p.supported){ pill = '<span class="fx-pill"><span class="d"></span>Not available</span>'; help = 'This browser can’t show phone notifications. You still see them under the bell.'; }
+    else if(p.permission === 'denied'){ pill = '<span class="fx-pill bad"><span class="d"></span>Blocked</span>'; help = 'Notifications are blocked for Hero HQ. Allow them in this browser’s site settings, then come back here.'; }
+    else { pill = '<span class="fx-pill"><span class="d"></span>Off</span>'; help = 'Turn them on to get time off decisions, @mentions and urgent notices on this device.'; btn = '<button type="button" class="fx-btn primary" data-st-push="on">' + ic('bell', 18) + 'Turn on</button>'; }
+    return section('push', 'bell', 'primary', 'Notifications', 'Phone notifications for this device.',
+      row('Phone notifications ' + pill, help, btn, 'is-stack-sm') +
+      row('In the app', 'Everything also shows under the bell at the top, on every device.', '<button type="button" class="fx-btn" data-st-bell>Open the list</button>', 'is-stack-sm'));
+  }
+
+  function signInHtml(){
+    return section('signin', 'lock', 'secondary', 'Sign-in', 'How you get into Hero HQ.',
+      row('Face ID', 'Hero HQ uses your phone’s saved passwords. Save your password when your phone offers, and Face ID fills it in next time you sign in.', '', 'is-stack-sm') +
+      row('Password', 'At least 8 characters. You stay signed in on this device.', '<button type="button" class="fx-btn" data-st-pass>' + ic('key', 18) + 'Change password</button>', 'is-stack-sm'));
+  }
+
+  function profileHtml(){
+    var u = me(), st = S.staff || {}, admin = role() === 'admin', title = st.title || '';
+    var titleCtl;
+    if(!S.staffLoaded) titleCtl = '<span class="st-ro fx-muted">Loading…</span>';
+    else if(admin) titleCtl = '<form class="st-title-form" data-st-title-form novalidate><input class="fx-input" id="st-title" maxlength="60" placeholder="e.g. Crew lead" value="' + esc(title) + '" aria-label="Job title"><button type="submit" class="fx-btn primary"' + (S.titleBusy ? ' disabled' : '') + '>' + (S.titleBusy ? 'Saving…' : 'Save') + '</button></form>';
+    else titleCtl = '<span class="st-ro">' + (title ? esc(title) : '<span class="fx-muted">Not set</span>') + '</span>';
+    return section('profile', 'user', 'success', 'Profile', 'How you show up to the team.',
+      row('Name', '', '<span class="st-ro">' + esc(u.username || '') + '</span>') +
+      row('Email', '', '<span class="st-ro">' + esc(u.email || '—') + '</span>') +
+      row('Role', '', '<span class="st-ro">' + esc(ROLE_LABELS[role()] || 'Team member') + '</span>') +
+      row('Job title', admin ? 'Shows in the Team Directory.' : 'Ask an admin to change this.', titleCtl, admin ? 'is-stack' : '') +
+      (admin ? '' : '<p class="st-note">' + ic('info', 16) + '<span>To change your name, email or role, ask an admin. Your photo, phone and sizes are on your profile in the <button type="button" class="fx-link" data-st-dir>Team Directory</button>.</span></p>'));
+  }
+
+  function aboutHtml(){
+    return section('about', 'info', 'primary', 'About', 'Hero HQ for Window Hero staff.',
+      row('Version', 'New versions install on their own when the app opens. Get it now if someone told you about a fix.', '<span class="st-ver">' + esc(version()) + '</span>') +
+      '<div class="st-row st-row-act"><button type="button" class="fx-btn" data-st-update' + (S.updating ? ' disabled' : '') + '>' + ic('refresh', 18) + (S.updating ? 'Getting the latest…' : 'Get latest version') + '</button></div>');
+  }
+
+  function render(){
+    var root = $('hq-settings'); if(!root) return;
+    if(window.HQField) window.HQField.watch(root); else root.classList.add('fd');
+    var focusId = document.activeElement && root.contains(document.activeElement) ? document.activeElement.getAttribute('data-st-theme') : null;
+    root.innerHTML = '<div class="st-grid"><div class="st-col">' + appearanceHtml() + pushHtml() + signInHtml() + '</div><div class="st-col">' + profileHtml() + aboutHtml() + '</div></div>';
+    if(focusId){ var f = root.querySelector('[data-st-theme="' + focusId + '"]'); if(f) f.focus(); }
+  }
+
+  // ---------- data ----------
+  async function loadPush(){
+    try{ S.push = window.hhNotify && window.hhNotify.status ? await window.hhNotify.status() : { supported: false }; }
+    catch(e){ S.push = { supported: false }; }
+    if(active()) render();
+  }
+  async function loadStaff(){
+    var u = me(); if(!u.uid || !window.HubDB){ S.staffLoaded = true; return; }
+    try{
+      var res = await HubDB.client.from('hub_staff').select('title, display_name, email, role').eq('user_id', u.uid).maybeSingle();
+      S.staff = (res && res.data) || {};
+    }catch(e){ S.staff = {}; }
+    S.staffLoaded = true;
+    if(active()) render();
+  }
+  function active(){ var s = $('settings'); return !!(s && s.classList.contains('active')); }
+  function open(){ S.push = S.push || null; render(); loadPush(); loadStaff(); }
+
+  // ---------- actions ----------
+  function passwordDialog(){
+    var d = $('st-pass-dlg');
+    if(!d){ d = document.createElement('div'); d.id = 'st-pass-dlg'; d.className = 'sa-dialog'; d.hidden = true; document.body.appendChild(d); }
+    var opener = document.activeElement;
+    d.innerHTML = '<div class="sa-dialog-card st-pass-card" role="dialog" aria-modal="true" aria-labelledby="st-pass-t"><div class="sa-dialog-head"><h5 id="st-pass-t">Change password</h5><button type="button" class="m-icon-btn" data-x aria-label="Close">' + ic('x', 22) + '</button></div>' +
+      '<form class="sa-dialog-body" novalidate><div class="field-row"><label class="field-label" for="st-pass1">New password</label><input class="field-input" id="st-pass1" type="password" autocomplete="new-password" minlength="8" required></div>' +
+      '<div class="field-row"><label class="field-label" for="st-pass2">Type it again</label><input class="field-input" id="st-pass2" type="password" autocomplete="new-password" minlength="8" required></div>' +
+      '<p class="sa-err" id="st-pass-err" role="alert" hidden></p>' +
+      '<div class="fo-dialog-actions"><button type="button" class="btn-secondary" data-x>Cancel</button><button type="submit" class="btn-primary">Save password</button></div></form></div>';
+    var close = function(){ d.hidden = true; if(!document.querySelector('.sa-dialog:not([hidden])')) document.body.classList.remove('sa-dialog-open'); if(opener && opener.focus) try{ opener.focus(); }catch(e){} };
+    d.querySelectorAll('[data-x]').forEach(function(b){ b.onclick = close; });
+    d.onclick = function(e){ if(e.target === d) close(); };
+    d.onkeydown = function(e){ if(e.key === 'Escape') close(); };
+    d.querySelector('form').onsubmit = async function(e){
+      e.preventDefault();
+      var a = $('st-pass1').value, b = $('st-pass2').value, er = $('st-pass-err'), btn = d.querySelector('[type=submit]');
+      var fail = function(m){ er.textContent = m; er.hidden = false; };
+      er.hidden = true;
+      if(a.length < 8) return fail('Use at least 8 characters.');
+      if(a !== b) return fail('The two passwords don’t match.');
+      btn.disabled = true; btn.textContent = 'Saving…';
+      try{ await HubDB.setPassword(a); close(); toast('Password changed'); }
+      catch(x){ btn.disabled = false; btn.textContent = 'Save password'; fail('Couldn’t save that password: ' + ((x && x.message) || 'try again') + '.'); }
+    };
+    d.hidden = false; document.body.classList.add('sa-dialog-open');
+    setTimeout(function(){ var f = $('st-pass1'); if(f) f.focus(); }, 50);
+  }
+
+  async function saveTitle(){
+    if(role() !== 'admin' || S.titleBusy) return;
+    var v = String(($('st-title') || {}).value || '').trim().slice(0, 60);
+    if(v === String((S.staff || {}).title || '')){ toast('Job title saved'); return; }
+    S.titleBusy = true; render();
+    try{ await HubDB.updateStaff(me().uid, { title: v || null }); S.staff = Object.assign({}, S.staff, { title: v }); toast('Job title saved'); }
+    catch(e){ toast('Couldn’t save your job title: ' + ((e && e.message) || 'try again'), false); }
+    S.titleBusy = false; render();
+  }
+
+  // Ask the service worker for the newest release; when one is waiting, switch to it, then reload either way.
+  async function getLatest(){
+    if(S.updating) return;
+    S.updating = true; render();
+    var reload = function(){ try{ location.reload(); }catch(e){} };
+    try{
+      var reg = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration() : null;
+      if(reg){
+        try{ await reg.update(); }catch(e){}
+        var w = reg.waiting || reg.installing;
+        if(w){
+          await new Promise(function(done){
+            var t = setTimeout(done, 6000);
+            var onState = function(){ if(w.state === 'installed' && w === reg.installing) w.postMessage({ type: 'HERO_HUB_SKIP_WAITING' }); if(w.state === 'activated' || w.state === 'redundant'){ clearTimeout(t); done(); } };
+            w.addEventListener('statechange', onState);
+            if(w.state === 'installed') w.postMessage({ type: 'HERO_HUB_SKIP_WAITING' });
+          });
+        }
+      }
+    }catch(e){}
+    reload();
+  }
+
+  document.addEventListener('click', function(e){
+    var root = $('hq-settings'); if(!root || !root.contains(e.target)) return;
+    var b = e.target.closest('button'); if(!b) return;
+    if(b.hasAttribute('data-st-theme')){ S.pick = b.getAttribute('data-st-theme'); var pt = { x: e.clientX || 0, y: e.clientY || 0 }; render(); if(window.hhSetThemeMode) window.hhSetThemeMode(S.pick, pt.x || pt.y ? pt : null); clearTimeout(S.pickT); S.pickT = setTimeout(function(){ S.pick = null; if(active()) render(); }, 900); return; }
+    if(b.hasAttribute('data-st-push')){
+      if(!window.hhNotify) return;
+      b.disabled = true; b.textContent = b.getAttribute('data-st-push') === 'on' ? 'Turning on…' : 'Turning off…';
+      (b.getAttribute('data-st-push') === 'on' ? window.hhNotify.enable() : window.hhNotify.disable()).then(loadPush, loadPush);
+      return;
+    }
+    if(b.hasAttribute('data-st-bell')){ if(window.hhNotify){ e.stopPropagation(); window.hhNotify.open(); } return; }
+    if(b.hasAttribute('data-st-pass')){ passwordDialog(); return; }
+    if(b.hasAttribute('data-st-update')){ getLatest(); return; }
+    if(b.hasAttribute('data-st-dir')){ window.goTo('profiles'); return; }
+  });
+  document.addEventListener('submit', function(e){ if(e.target && e.target.matches && e.target.matches('[data-st-title-form]')){ e.preventDefault(); saveTitle(); } });
+  document.addEventListener('hh-theme-change', function(){ if(active()) render(); });
+  document.addEventListener('hh-notify-change', function(){ if(active()) loadPush(); });
+
+  // Open: render whenever the Settings screen becomes the active one, however it was reached.
+  function watch(){
+    var s = $('settings'); if(!s || s.__stWatch) return; s.__stWatch = 1;
+    var was = s.classList.contains('active');
+    new MutationObserver(function(){ var now = s.classList.contains('active'); if(now && !was) open(); was = now; }).observe(s, { attributes: true, attributeFilter: ['class'] });
+    if(was) open();
+  }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watch); else watch();
+  window.hqSettingsRender = open;
+})();

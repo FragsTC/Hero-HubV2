@@ -104,4 +104,17 @@
     size = size || 20;
     return '<svg class="hh-icon" data-solar="' + SOLAR[name] + '" width="' + size + '" height="' + size + '" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + body + '</svg>';
   };
+  // One empty state for every list screen: an icon, a short heading, one plain sentence and, when the viewer may
+  // take the first step, a primary button. o = { icon, title, text, action: { label, onclick | attrs, icon }, card, compact }.
+  // `title` and `text` are plain text (escaped here); onclick / attrs are trusted markup written by the calling screen.
+  window.hqEmpty = function(o){
+    o = o || {};
+    var e = function(v){ return String(v == null ? '' : v).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+    var a = o.action, btn = '';
+    if(a && a.label) btn = '<button type="button" class="btn-primary hq-empty-btn"' + (a.onclick ? ' onclick="' + e(a.onclick) + '"' : '') + (a.attrs ? ' ' + a.attrs : '') + '>' + (a.icon === false ? '' : window.hhIcon(a.icon || 'plus', 18)) + '<span>' + e(a.label) + '</span></button>';
+    return '<div class="hq-empty' + (o.card ? ' is-card' : '') + (o.compact ? ' is-compact' : '') + '"' + (o.id ? ' id="' + e(o.id) + '"' : '') + '>' +
+      '<span class="hq-empty-ic" aria-hidden="true">' + window.hhIcon(o.icon || 'info', o.compact ? 22 : 28) + '</span>' +
+      (o.title ? '<strong class="hq-empty-t">' + e(o.title) + '</strong>' : '') +
+      (o.text ? '<p class="hq-empty-s">' + e(o.text) + '</p>' : '') + btn + '</div>';
+  };
 })();

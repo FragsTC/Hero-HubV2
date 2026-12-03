@@ -249,7 +249,12 @@
     var html = '<div class="bd-page">' + headHtml();
     html += '<div class="bd-err bd-err-bar" id="bd-err" role="alert"' + (state.err ? '' : ' hidden') + '><span>' + esc(state.err) + '</span><button type="button" class="m-icon-btn" data-bd-err-x aria-label="Dismiss">' + icon('x', 18) + '</button></div>';
     if(state.loadErr) html += '<p class="bd-err">' + esc(state.loadErr) + '</p>';
-    if(!state.current) html += '<div class="m-card bd-empty"><p class="bd-muted">No boards yet.</p></div>';
+    if(!state.current){
+      var mgrRole = myRole() === 'admin' || myRole() === 'manager';
+      html += window.hqEmpty({ icon: 'layout-kanban', card: true, title: 'No boards yet',
+        text: mgrRole ? 'Your board keeps your to-dos, and the team can send items to it.' : 'Managers’ boards show up here once they make one.',
+        action: mgrRole ? { label: 'Create a board', attrs: 'data-bd-retry' } : null });
+    }
     else if(state.filter === 'sent') html += sentHtml();
     else html += phone() ? cardsHtml() : tableHtml();
     html += '</div>';

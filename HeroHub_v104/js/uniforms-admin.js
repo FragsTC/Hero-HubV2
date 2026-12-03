@@ -226,8 +226,7 @@
     }
     var list = cat.items, body;
     if(cat.err && !list.length) body = '<div class="m-card m-empty uni-admin-empty"><strong>Couldn’t load the catalog</strong><span>' + esc(cat.err) + '</span><button type="button" class="btn-secondary uni-retry" data-uni-admin-retry>Try again</button></div>';
-    else if(!list.length) body = '<div class="m-card m-empty uni-admin-empty"><span class="m-chip">' + icon('shirt', 24) + '</span><strong>Add your first item</strong><span>Upload a mockup and set the price and sizes. Staff can order it right away.</span>'
-      + '<button type="button" class="btn-primary uni-admin-add" data-uni-admin-add>' + icon('plus', 18) + '<span>Add item</span></button></div>';
+    else if(!list.length) body = window.hqEmpty({ icon: 'shirt', card: true, title: 'No items in the catalog', text: 'Upload a mockup and set the price and sizes; staff can order it right away.', action: { label: 'Add your first item', attrs: 'data-uni-admin-add' } });
     else body = (cat.err ? '<div class="uni-err uni-load-err" role="alert"><span>Couldn’t refresh the catalog: ' + esc(cat.err) + '</span><button type="button" class="btn-secondary uni-retry" data-uni-admin-retry>Try again</button></div>' : '')
       + '<ul class="m-card uni-admin-list">' + list.map(function(it, i){ return rowHtml(it, i, list.length); }).join('') + '</ul>';
     panel.innerHTML = '<div class="uni-admin-bar"><p class="uni-admin-lead">Staff see shown items in this order. Prices should include tax.</p>'
@@ -787,6 +786,8 @@
     registerTab: registerTab,
     confirm: confirmAsk,
     openCategories: openCatManager,
+    // The staff catalog's empty state: jump to Catalog and start a new item.
+    addItem: function(){ selectTab('catalog'); openEditor(null); },
     get categories(){ return catList(); },
     reloadCatalog: loadItems,
     parseSizes: parseSizes

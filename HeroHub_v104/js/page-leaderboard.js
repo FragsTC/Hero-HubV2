@@ -85,7 +85,7 @@
       var how = '<p class="lb-how">' + ic('info', 16) + '<span>Points: job = 10 · 5★ review = 5 · upsell = 3 · every $100 = 1</span></p>';
       var html = hero(ranked, periodLabel) + you(ranked)
         + '<section class="lb-list-card"><div class="lb-list-head"><div><h3>Everyone</h3><span>' + ranked.length + ' on the board · ' + esc(periodLabel.toLowerCase()) + '</span></div>' + cats + '</div>'
-        + (ranked.length ? '<ol class="lb-list">' + rows(ranked, myKey) + '</ol>' : '<div class="lb-empty">' + ic('trophy', 40) + '<strong>No wins logged ' + esc(periodLabel.toLowerCase()) + '</strong><span>Be the first: tap <b>Log a win</b>.</span></div>') + how + '</section>';
+        + (ranked.length ? '<ol class="lb-list">' + rows(ranked, myKey) + '</ol>' : window.hqEmpty({ icon: 'trophy', title: 'No wins logged ' + periodLabel.toLowerCase(), text: 'Log a job, a 5-star review or an upsell to get on the board.', action: { label: 'Log a win', onclick: 'lbAddEntry()' } })) + how + '</section>';
       if(lbCanManage()){
         var recent = entries.slice().sort(function(a, b){ return (b.ts || 0) - (a.ts || 0); }).slice(0, 30);
         html += '<details class="lb-manage-card"><summary>Manage entries <span>' + recent.length + ' recent</span></summary>'

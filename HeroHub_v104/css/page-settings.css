@@ -1,0 +1,39 @@
+/* Hero HQ Settings (js/settings.js). Built from the field screens' fx-card / fx-btn / fx-seg / fx-pill (css/page-field.css). */
+#settings .tool-body { padding-top: 0; }
+.st-page { width: 100%; }
+.st-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+.st-col { display: grid; gap: 24px; min-width: 0; }
+.st-sec { padding: 22px 24px 8px; min-width: 0; }
+.st-sec-h { display: flex; align-items: center; gap: 14px; padding-bottom: 14px; border-bottom: 1px solid var(--m-border); }
+.st-sec-h h3 { margin: 0; font-size: 17px; font-weight: 600; color: var(--m-text); letter-spacing: -.01em; }
+.st-sec-h p { margin: 2px 0 0; font-size: 13px; color: var(--m-text-2); }
+.st-sec-ic { display: inline-flex; align-items: center; justify-content: center; width: 42px; height: 42px; flex: 0 0 42px; border-radius: 12px; background: var(--m-primary-light); color: var(--m-on-tint-primary); }
+.st-sec-ic.is-warning { background: var(--m-warning-light); color: var(--m-on-tint-warning); }
+.st-sec-ic.is-secondary { background: var(--m-secondary-light); color: var(--m-on-tint-secondary); }
+.st-sec-ic.is-success { background: var(--m-success-light); color: var(--m-on-tint-success); }
+.st-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--m-border); min-width: 0; }
+.st-row:last-child { border-bottom: 0; }
+.st-row-l { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.st-row-l strong { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 14.5px; font-weight: 600; color: var(--m-text); }
+.st-row-l > span { font-size: 13px; line-height: 1.5; color: var(--m-text-2); }
+.st-row-c { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex: 0 0 auto; min-width: 0; }
+.st-row.is-stack { flex-direction: column; align-items: stretch; }
+.st-row.is-stack .st-row-c { justify-content: flex-start; }
+.st-row-act { justify-content: flex-start; }
+.st-ro { font-size: 14px; color: var(--m-text); text-align: right; overflow-wrap: anywhere; }
+.st-ver { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--m-text); padding: 4px 10px; border-radius: var(--m-pill); background: var(--m-surface-2); }
+.st-theme button { min-width: 0; }
+.st-title-form { display: flex; gap: 8px; width: 100%; }
+.st-title-form .fx-input { flex: 1 1 auto; }
+.st-note { display: flex; gap: 8px; align-items: flex-start; margin: 4px 0 14px; padding: 10px 12px; border-radius: var(--m-radius-sm); background: var(--m-surface-2); font-size: 13px; line-height: 1.5; color: var(--m-text-2); }
+.st-note svg { flex: 0 0 16px; margin-top: 2px; }
+.st-pass-card { max-width: 440px; }
+@media (max-width: 1100px) { .st-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; } .st-col { gap: 16px; } }
+@media (max-width: 640px) {
+  .st-sec { padding: 18px 16px 4px; }
+  .st-row.is-stack-sm { flex-direction: column; align-items: stretch; gap: 10px; }
+  .st-row.is-stack-sm .st-row-c { justify-content: flex-start; }
+  .st-row.is-stack-sm .st-row-c:empty { display: none; }
+  .st-theme { display: flex; width: 100%; }
+  .st-theme button { flex: 1 1 0; padding: 0 8px; }
+}

@@ -76,7 +76,7 @@
     if(!k) return '';
     var d = new Date(k + 'T12:00:00'), evs = dayEvents(k), out = dayOut(k), mgr = isManager();
     var h = '<div class="hq-cal-d-head"><strong>' + (k === today() ? 'Today' : d.toLocaleDateString('en-US', { weekday: 'long' })) + '</strong><span>' + d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) + '</span></div>';
-    if(!evs.length && !out.length) return h + '<p class="hq-cal-none">' + ic('check-circle', 18) + 'Nothing on the calendar. Everyone’s working.</p>';
+    if(!evs.length && !out.length) return h + window.hqEmpty({ icon: 'calendar-event', compact: true, title: 'Nothing planned', text: 'No events, weather calls or time off. Everyone’s working.', action: mgr && k >= today() ? { label: 'Add an event', attrs: 'data-cal-add' } : null });
     h += '<ul class="hq-cal-list">';
     evs.forEach(function(e){
       var ty = TYPES[e.type] || TYPES.other;

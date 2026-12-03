@@ -21,13 +21,14 @@
     quotes:   ['Recent quotes', 'Latest quotes from the pricing calculator', '#hq-quotes-card', 'ml', 'mgr'],
     calendar: ['Company calendar', 'Events, weather calls and who’s out this month', '#hq-cal-card', 'ml', 'all'],
     upsellq:  ['Upsells to approve', 'Upsells your team logged that need a yes or no', '#hq-upsell-card', 'sml', 'mgr'],
+    today:    ['Today', 'Trucks out, who’s off, truck issues and tools to fix (your gear for field staff)', '#hq-today-card', 'sml', 'all'],
     certs:    ['Certifications', 'Certifications expiring soon', '#hh-v23-cert-alerts', 'sml', 'admin']
   };
   // Built-in starting layouts: the essentials only. Everything else is one tap away in "+ Add widget".
   var DEFAULTS = {
-    field:   { _v:2, order:['myday','shoutouts','calendar','mytools','weather','shortcuts','overview','herofeed','summary','action','maint'], hidden:['overview','herofeed','summary','action','maint'], size:{ myday:'m', shoutouts:'m', mytools:'m', weather:'m', calendar:'l' } },
-    manager: { _v:2, order:['myday','shoutouts','upsellq','calendar','manager','quotes','overview','weather','mytools','shortcuts','summary','action','maint','herofeed'], hidden:['mytools','shortcuts','summary','action','maint','herofeed'], size:{ myday:'m', shoutouts:'m', upsellq:'m', calendar:'l', weather:'l' } },
-    admin:   { _v:2, order:['myday','shoutouts','upsellq','calendar','manager','quotes','overview','weather','mytools','shortcuts','summary','action','maint','herofeed','certs'], hidden:['mytools','shortcuts','summary','action','maint','herofeed','certs'], size:{ myday:'m', shoutouts:'m', upsellq:'m', calendar:'l', weather:'l' } }
+    field:   { _v:2, order:['myday','shoutouts','today','calendar','mytools','weather','shortcuts','overview','herofeed','summary','action','maint'], hidden:['overview','herofeed','summary','action','maint'], size:{ myday:'m', shoutouts:'m', today:'l', mytools:'m', weather:'m', calendar:'l' } },
+    manager: { _v:2, order:['myday','shoutouts','upsellq','today','calendar','manager','quotes','overview','weather','mytools','shortcuts','summary','action','maint','herofeed'], hidden:['mytools','shortcuts','summary','action','maint','herofeed'], size:{ myday:'m', shoutouts:'m', upsellq:'m', today:'m', calendar:'l', weather:'l' } },
+    admin:   { _v:2, order:['myday','shoutouts','upsellq','today','calendar','manager','quotes','overview','weather','mytools','shortcuts','summary','action','maint','herofeed','certs'], hidden:['mytools','shortcuts','summary','action','maint','herofeed','certs'], size:{ myday:'m', shoutouts:'m', upsellq:'m', today:'m', calendar:'l', weather:'l' } }
   };
   var grid = null, layout = null, editing = false, saveT = 0, roleDefaults = {};
   function $(s, r){ return (r || document).querySelector(s); }
@@ -40,9 +41,17 @@
   function clean(l){
     l = l && typeof l === 'object' ? l : {};
     var order = (Array.isArray(l.order) ? l.order : []).filter(function(id, i, a){ return W[id] && a.indexOf(id) === i; });
-    Object.keys(W).forEach(function(id){ if(order.indexOf(id) < 0){ order.push(id); } });
     var hidden = (Array.isArray(l.hidden) ? l.hidden : []).filter(function(id){ return W[id]; });
     var size = {}; Object.keys(l.size || {}).forEach(function(id){ var v = { s: 'm', w: 'l' }[l.size[id]] && !l._v ? { s: 'm', w: 'l' }[l.size[id]] : l.size[id]; if(W[id] && W[id][3].indexOf(v) >= 0) size[id] = v; });
+    // Layouts saved before the Today widget existed: put it beside a Medium "Upsells to approve" (filling the gap
+    // that card used to leave), else after Start / End Day.
+    if(order.length && order.indexOf('today') < 0){
+      var up = order.indexOf('upsellq'), at;
+      if(up >= 0 && hidden.indexOf('upsellq') < 0 && size.upsellq === 'm'){ at = up + 1; size.today = 'm'; }
+      else { at = Math.max(0, order.indexOf('shoutouts'), order.indexOf('myday')) + 1; size.today = 'l'; }
+      order.splice(Math.min(at, order.length), 0, 'today');
+    }
+    Object.keys(W).forEach(function(id){ if(order.indexOf(id) < 0){ order.push(id); } });
     return { _v: 2, order: order, hidden: hidden, size: size };
   }
   function defaultFor(r){ return clean(roleDefaults[r] || DEFAULTS[r] || DEFAULTS.field); }

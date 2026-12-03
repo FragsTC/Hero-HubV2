@@ -82,7 +82,7 @@ function goTo(id){
   if(_navUser&&String(_navUser.role||'').toLowerCase()!=='admin'){
     var _navTiles=_navUser.tiles||[];
     // Always allow home, login, and the hub container
-    if(id!=='home'&&id!=='login'&&_navTiles.indexOf(id)<0){
+    if(id!=='home'&&id!=='login'&&id!=='settings'&&_navTiles.indexOf(id)<0){
       return; // silently block unauthorized navigation
     }
   }
@@ -296,7 +296,7 @@ function pwRenderList(){
     if(pwFilter==='week'&&!((p.date||'')>=wkKey))return false;
     return !needle||[p.truck,p.employee,p.notes,p.date,p.type].join(' ').toLowerCase().indexOf(needle)>=0;
   });
-  if(!rows.length){el.innerHTML='<div class="m-empty"><strong>No entries found</strong><span>'+(all.length?'Try another search or card.':'Log start-of-day hours to begin.')+'</span></div>';return;}
+  if(!rows.length){el.innerHTML=all.length?window.hqEmpty({icon:'search',title:'No entries match',text:'Try another search or card.'}):window.hqEmpty({icon:'clock-hour-4',title:'No engine hours logged yet',text:'Each truck’s hour meter is logged at the start and end of the day.',action:{label:'Log start-of-day hours',onclick:"pwTab('start')"}});return;}
   el.innerHTML='<div class="m-table-wrap"><table class="m-table sa-table"><thead><tr><th>Truck</th><th>Type</th><th>Employee</th><th>Date</th><th class="m-num">Hours</th><th class="m-num">Used</th></tr></thead><tbody>'+rows.map(function(p){
     var isStart=(p.type||'')==='Start', k=(p.truck||'')+'|'+(p.date||'');
     var hoursVal=isStart?(p.start!=null?p.start+' h':'—'):(p.end!=null?p.end+' h':'—');
@@ -1380,22 +1380,6 @@ function updateTokenStatus(){
 function loadTokenInputs(){
   updateTokenStatus();
 }
-async function settingsTestToken(){
-  const btn=document.querySelector('#settings .btn-primary');
-  const pwEl=document.getElementById('st-pw-status');
-  const assetEl=document.getElementById('st-asset-status');
-  const statusEl=document.getElementById('settings-token-status');
-  if(btn){btn.textContent='Checking…';btn.disabled=true;}
-  if(pwEl){pwEl.className='pill pill-green';pwEl.textContent='✓ Firebase';}
-  if(assetEl){assetEl.className='pill pill-green';assetEl.textContent='✓ Firebase';}
-  if(statusEl){
-    statusEl.textContent='External ServiceMinder/Notion/Anthropic integrations are intentionally removed. Operational modules use Firebase only.';
-    statusEl.style.color='var(--green)';
-  }
-  updateTokenStatus();
-  if(btn){btn.textContent='Check Configuration';btn.disabled=false;}
-}
-
 // ── PUSH NOTIFICATIONS ──
 // Phone push notifications were Firebase's and are switched off for now. Chat still shows unread badges.
 async function whSendPushNotif(sender,text,channel){}
@@ -3774,7 +3758,7 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(faceIdKillPer
     var loc=(document.getElementById('emp-profile-location')||{}).value||'';
     document.querySelectorAll('.emp-admin-only').forEach(function(el){el.style.display=isAdmin()?'':'none';});
     var rows=(window.empProfileData||[]).filter(function(x){var blob=[x.name,x.role,x.location,x.phone,x.email,x.notes].join(' ').toLowerCase();var locOk=!loc||x.location===loc||x.location==='Both'||!x.location;return (!q||blob.indexOf(q)>-1)&&locOk;});
-    if(!rows.length){grid.innerHTML='<div class="m-empty"><strong>No employee profiles yet</strong><span>'+(isAdmin()?'Add people from Admin Panel \u2192 Add User. They show up here automatically.':'Your teammates will show up here.')+'</span></div>';return;}
+    if(!rows.length){var filtered=(window.empProfileData||[]).length>0;grid.innerHTML=filtered?window.hqEmpty({icon:'search',title:'No one matches',text:'Try another name or location.'}):window.hqEmpty({icon:'users',title:'No employee profiles yet',text:isAdmin()?'Add a login for each person in the Admin Panel and they show up here.':'Your teammates will show up here.',action:isAdmin()?{label:'Add a person',onclick:"goTo('admin')",icon:'user-plus'}:null});return;}
     var roleTone=function(r){r=String(r||'').toLowerCase();return /manager|admin|owner/.test(r)?'pill-violet':/sales/.test(r)?'pill-amber':/field|tech/.test(r)?'pill-green':'';};
     var admin=isAdmin(), ic=function(n){return window.hhIcon?window.hhIcon(n,18):'';};
     grid.innerHTML='<table class="m-table"><thead><tr><th>Employee</th><th>Phone</th><th>Hire date</th><th>Truck</th><th>Role</th><th class="m-actions-col">'+(admin?'Actions':'<span class="m-sr">Shout out</span>')+'</th></tr></thead><tbody>'+rows.map(function(x){

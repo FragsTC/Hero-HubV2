@@ -48,7 +48,9 @@
     var items = annVisibleItems();
     if(!items.length){
       if(!annLoaded && window.authUser && window.hhSkeleton){ if(!feed.querySelector('.m-skel-list')) hhSkeleton(feed, 4); return; }
-      feed.innerHTML = '<div class="ann-empty">' + ic('speakerphone', 44) + '<strong>No announcements right now</strong><span>' + (annIsAdmin() ? 'Post one with <b>New announcement</b>.' : 'Company news will show up here.') + '</span></div>';
+      feed.innerHTML = window.hqEmpty({ icon: 'speakerphone', card: true, title: 'No announcements right now', text: annIsAdmin() ? 'Post news, schedule changes or reminders for the whole team.' : 'Company news will show up here.',
+        action: annIsAdmin() ? { label: 'Post an announcement', attrs: 'data-ann-empty-new' } : null });
+      var nb = feed.querySelector('[data-ann-empty-new]'); if(nb) nb.onclick = function(){ var b = document.getElementById('ann-new-btn'); if(b) b.click(); };
       return;
     }
     var pinned = items.filter(function(a){ return a.pinned; }), rest = items.filter(function(a){ return !a.pinned; }), i = 0;

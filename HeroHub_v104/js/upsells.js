@@ -93,9 +93,9 @@
           return '<button type="button" role="tab" class="up-filter' + (filter === f[0] ? ' is-on' : '') + '" aria-selected="' + (filter === f[0]) + '" data-up-filter="' + f[0] + '">' + f[1] + (counts[f[0]] ? ' <em>' + counts[f[0]] + '</em>' : '') + '</button>';
         }).join('') + '</div></div>'
       + (list.length ? '<ul class="up-list">' + list.map(function(x, i){ return item(x, false, i); }).join('') + '</ul>'
-        : '<div class="up-empty-big"><span class="up-empty-ic">' + ic('dollar', 28) + '</span><strong>' + (scope.length ? 'Nothing here' : 'No upsells in ' + esc(monthName(month)) + ' yet') + '</strong>'
-          + '<p>' + (mgr ? 'When a tech logs an upsell, it shows up here for you to approve.' : 'Sold a customer something extra on a job? Log it and earn ' + Math.round(RATE * 100) + '% once a manager approves it.') + '</p>'
-          + '<button type="button" class="btn-primary" onclick="hqUpsellLog()">' + ic('plus', 18) + '<span>Log an upsell</span></button></div>')
+        : window.hqEmpty({ icon: 'dollar', title: scope.length ? 'Nothing with this status' : 'No upsells in ' + monthName(month) + ' yet',
+            text: scope.length ? 'Pick another filter to see the rest.' : (mgr ? 'When a tech logs an upsell, it shows up here for you to approve.' : 'Sold a customer something extra on a job? Log it and earn ' + Math.round(RATE * 100) + '% once a manager approves it.'),
+            action: scope.length ? null : { label: 'Log an upsell', onclick: 'hqUpsellLog()' } }))
       + '</section>';
 
     host.innerHTML = html;

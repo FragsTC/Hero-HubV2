@@ -102,7 +102,7 @@
     }catch(e){
       console.warn('Hero HQ: turning on notifications failed', e);
       toast('Couldn’t turn on notifications: ' + ((e && e.message) || e), false);
-    }finally{ busy = false; paintToggle(); }
+    }finally{ busy = false; paintToggle(); changed(); }
   }
 
   // Removes this device from the person's list (and, when asked, stops the browser's subscription).
@@ -117,7 +117,13 @@
   async function disable(){
     if(busy) return; busy = true;
     try{ await forgetDevice(true); store(WANTED_KEY, null); store(DISMISS_KEY, String(Date.now())); toast('Notifications are off for this device'); }
-    finally{ busy = false; paintToggle(); }
+    finally{ busy = false; paintToggle(); changed(); }
+  }
+  // Settings (js/settings.js) repaints its Notifications row when this fires.
+  function changed(){ try{ document.dispatchEvent(new CustomEvent('hh-notify-change')); }catch(e){} }
+  // What the Settings page shows: can this device get them, is it on, is it blocked.
+  async function status(){
+    return { supported: pushSupported(), needsHomeScreen: needsHomeScreen(), permission: await permissionNow(), on: await isOn(), busy: busy };
   }
 
   // Safari and some desktop browsers can report "default" here after a reload even though the person said yes;
@@ -374,5 +380,5 @@
     if(e.target.closest && e.target.closest('#m-account-btn')) setTimeout(paintToggle, 0);
   }, true);
 
-  window.hhNotify = { start: start, togglePanel: togglePanel, paint: paintBell, enable: enable, disable: disable, toggle: toggle, isOn: isOn, open: openPanel, close: closePanel, unread: unread, go: go };
+  window.hhNotify = { status: status, start: start, togglePanel: togglePanel, paint: paintBell, enable: enable, disable: disable, toggle: toggle, isOn: isOn, open: openPanel, close: closePanel, unread: unread, go: go };
 })();
