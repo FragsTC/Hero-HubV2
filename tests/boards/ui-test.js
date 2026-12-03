@@ -1272,7 +1272,7 @@ const CASES = {
     const boxes = await page.evaluate((sels) => sels.map(q => { const el = document.querySelector('#boards-root ' + q); if (!el) return null; const r = el.getBoundingClientRect(); return { t: Math.round(r.top + r.height / 2), l: r.left, r: r.right }; }), sels);
     check(boxes.every(Boolean) && boxes.every(b => Math.abs(b.t - boxes[0].t) <= 2), 'not one row ' + JSON.stringify(boxes));
     check(boxes.every((b, i) => !i || b.l >= boxes[i - 1].r - 1), 'order ' + JSON.stringify(boxes));
-    check(await page.$eval('[data-bd-view="cards"]', el => el.getAttribute('aria-label') === 'Cards' && el.title === 'Cards' && !el.innerText.trim()), 'view buttons not icon-only with labels');
+    check(await page.$eval('[data-bd-view="cards"]', el => el.getAttribute('aria-label') === 'Cards' && el.title === 'Cards' && (innerWidth >= 700 ? el.innerText.trim() === 'Cards' : !el.innerText.trim())), 'view buttons: icon-only on phones, labelled on wider screens');
     check(/^All\s*5/.test(await page.$eval('[data-bd-fbtn]', el => el.innerText.trim())), 'filter button ' + await page.$eval('[data-bd-fbtn]', el => el.innerText));
     check(!(await page.$('#bd-new-top')) && await page.evaluate(() => ![...document.querySelectorAll('#m-crumb-actions .hq-topbar-action, #boards .hq-topbar-action')].some(e => e.offsetParent)), 'top bar New still shown');
     // Filter menu: radios, current one checked, keyboard, picks the filter.
