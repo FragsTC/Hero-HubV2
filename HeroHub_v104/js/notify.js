@@ -12,7 +12,7 @@
   'use strict';
   var LIST_LIMIT = 30;
   // #boards?item=<id> opens that item on its board.
-  var ROUTE = /^#(timeoff|teamchat|announcements|truckinspect|assets|pwlog|profiles|heroclub|home|reports|leaderboard|uniforms|boards|digest)(?::([\w-]{1,40})|\?item=([\w-]{1,40}))?$/;
+  var ROUTE = /^#(timeoff|teamchat|announcements|truckinspect|assets|pwlog|profiles|heroclub|home|reports|leaderboard|uniforms|boards|digest|checks)(?::([\w-]{1,40})|\?item=([\w-]{1,40}))?$/;
   var DISMISS_KEY = 'hh-notify-dismissed';
   var ENDPOINT_KEY = 'hh-push-endpoint';
   var WANTED_KEY = 'hh-push-wanted';   // set once the person turns notifications on here; cleared when they turn them off
@@ -329,6 +329,7 @@
     window.goTo(m[1]);
     if(m[1] === 'assets' && m[2]) setTimeout(function(){ try{ if(typeof assetTab === 'function') assetTab(m[2]); }catch(e){} }, 300);
     if(m[1] === 'reports' && m[2]) setTimeout(function(){ try{ if(window.hqReportsTab) window.hqReportsTab(m[2]); }catch(e){} }, 250);
+    if(m[1] === 'checks' && m[2]) setTimeout(function(){ try{ if(window.hqChecks) window.hqChecks.open(m[2]); }catch(e){} }, 50);
     if(m[1] === 'boards' && m[3]) setTimeout(function(){ try{ if(window.hqBoards) window.hqBoards.openItem(m[3]); }catch(e){} }, 50);
     // '#truckinspect:maint' is the maintenance reminder; any other id is a repair.
     if(m[1] === 'truckinspect' && m[2]) setTimeout(function(){ try{ if(m[2] === 'maint'){ if(window.fiOpenMaint) window.fiOpenMaint(); } else if(window.fiOpenRepair) window.fiOpenRepair(m[2]); }catch(e){} }, 300);
