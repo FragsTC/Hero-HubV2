@@ -16,7 +16,7 @@
     maint:    ['Maintenance alerts', 'Tools due for service', '.hh-v35-alerts-row > .ed-panel:nth-child(2)', 'sml', 'all'],
     manager:  ['Manager overview', 'Time off, announcements and team status', '#hh-manager-overview', 'ml', 'mgr'],
     shoutouts:['Shout outs', 'Recognize teammates and see the latest shout outs', '#hq-shoutouts', 'sml', 'all'],
-    weather:  ['Weather', 'Today and the next few days', '#ops-weather-card', 'sml', 'all'],
+    weather:  ['Weather', 'Today and the next few days', '#ops-weather-card', 's', 'all'],
     mytools:  ['My Tools', 'Tools checked out to you', '.hh-v23-secondary-grid > .hh-v23-panel:nth-of-type(1)', 'sml', 'all'],
     herofeed: ['Hero Feed', 'Company activity', '.hh-v23-secondary-grid > .hh-v23-panel:nth-of-type(2)', 'sml', 'all'],
     quotes:   ['Recent quotes', 'Latest quotes from the pricing calculator', '#hq-quotes-card', 'ml', 'mgr'],
