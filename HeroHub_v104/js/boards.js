@@ -319,7 +319,7 @@
     if(cur && state.filter !== 'sent'){
       var vw = viewOf();
       view = '<div class="bd-view" role="group" aria-label="View">' + [['table', 'Table', SVG.list], ['cards', 'Cards', SVG.cols]].map(function(x){
-        return '<button type="button" class="bd-view-btn' + (vw === x[0] ? ' on' : '') + '" data-bd-view="' + x[0] + '" aria-pressed="' + (vw === x[0]) + '" aria-label="' + x[1] + '" title="' + x[1] + '">' + x[2] + '</button>';
+        return '<button type="button" class="bd-view-btn' + (vw === x[0] ? ' on' : '') + '" data-bd-view="' + x[0] + '" aria-pressed="' + (vw === x[0]) + '" aria-label="' + x[1] + '" title="' + x[1] + '">' + x[2] + '<span class="bd-view-l">' + x[1] + '</span></button>';
       }).join('') + '</div>';
     }
     var f = filters().filter(function(t){ return t[0] === state.filter; })[0] || filters()[0];

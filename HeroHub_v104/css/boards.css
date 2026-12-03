@@ -569,3 +569,9 @@ html[data-theme="dark"] .bd-kitem.is-sel .bd-kcard, html[data-theme="dark"] .bd-
 body.bd-selecting #boards-root .bd-page { padding-bottom: 88px; }
 body.bd-selecting .m3-fab { display: none !important; }
 @media (prefers-reduced-motion: reduce) { .bd-selbar { animation: none; } }
+/* Wider screens: the view switch says "Table" and "Cards" next to its icons, so it's easy to find. */
+.bd-view-l { display: none; }
+@media (min-width: 700px) {
+  .bd-view-btn { width: auto !important; padding: 0 14px !important; gap: 6px; display: inline-flex; align-items: center; }
+  .bd-view-l { display: inline; font-size: 13.5px; font-weight: 600; }
+}
