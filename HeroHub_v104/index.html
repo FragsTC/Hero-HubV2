@@ -70,6 +70,7 @@
 <link rel="stylesheet" href="css/page-settings.css?v=8.37.9-materialm">
 <link rel="stylesheet" href="css/uniforms.css?v=8.37.9-materialm" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="css/boards.css?v=8.37.9-materialm" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/page-digest.css?v=8.37.9-materialm" media="print" onload="this.media='all'">
 <noscript>
 <link rel="stylesheet" href="css/page-announcements.css?v=8.37.9-materialm">
 <link rel="stylesheet" href="css/page-timeoff.css?v=8.37.9-materialm">
@@ -79,6 +80,7 @@
 <link rel="stylesheet" href="css/page-chat.css?v=8.37.9-materialm">
 <link rel="stylesheet" href="css/uniforms.css?v=8.37.9-materialm">
 <link rel="stylesheet" href="css/boards.css?v=8.37.9-materialm">
+<link rel="stylesheet" href="css/page-digest.css?v=8.37.9-materialm">
 </noscript>
 </head>
 <body>
@@ -545,6 +547,17 @@ document.addEventListener("click",function(e){
 <!-- ═══════════════════════════════════════════════════ -->
 <!-- SCREEN: BOARDS (management: admin + manager) -->
 <!-- ═══════════════════════════════════════════════════ -->
+<div id="digest" class="screen tool-screen">
+  <div class="tool-topbar">
+    <button class="back-btn" onclick="goHome()"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></button>
+    <span class="tool-topbar-name">Weekly summary</span>
+  </div>
+  <div class="tool-body">
+    <!-- Filled by js/digest.js: last week's numbers for managers (same as the Monday notification). -->
+    <div id="digest-root" class="fd"></div>
+  </div>
+</div>
+
 <div id="boards" class="screen tool-screen">
   <div class="tool-topbar">
     <button class="back-btn" onclick="goHome()"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></button>
@@ -1668,6 +1681,13 @@ document.addEventListener("click",function(e){
 
   <!-- EMPLOYEE VIEW: balance, your time off, and "Request time off" (a dialog on wide screens, a sheet on phones). -->
   <div id="view-employee" class="view active">
+    <!-- Mine: your balance and requests. Team: who is off (approved time off and holidays; pending too for managers). -->
+    <div class="to-seg" role="tablist" aria-label="Whose time off">
+      <button type="button" role="tab" id="to-tab-mine" aria-selected="true" aria-controls="to-mine-pane" onclick="hqTimeoffPane('mine')">Mine</button>
+      <button type="button" role="tab" id="to-tab-team" aria-selected="false" aria-controls="to-team-pane" tabindex="-1" onclick="hqTimeoffPane('team')">Team</button>
+    </div>
+    <div id="to-team-pane" class="to-team" role="tabpanel" aria-labelledby="to-tab-team" hidden></div>
+    <div id="to-mine-pane" role="tabpanel" aria-labelledby="to-tab-mine">
     <section id="pto-balance-card" class="card to-bal" aria-label="PTO balance" style="display:none"></section>
     <button type="button" class="btn-primary to-cta" onclick="hqOpenTimeoffRequest()"><span class="to-ic" data-to-icon="plus"></span>Request time off</button>
     <div class="to-sec-h"><h2 id="to-list-title">Your time off</h2><small>8 hrs = 1 day</small></div>
@@ -1675,6 +1695,7 @@ document.addEventListener("click",function(e){
       <div class="empty-state">Sign in to see your requests</div>
     </section>
     <p class="to-foot-note">A manager reviews each request. You’ll get a notification when it’s approved or declined.</p>
+    </div>
 
     <!-- Request dialog. js/timeoff.js moves it to <body> so it sits above everything. -->
     <div class="to-scrim" id="to-req-dlg" hidden>
@@ -1710,6 +1731,7 @@ document.addEventListener("click",function(e){
             <p class="to-label">Selected days</p>
             <div class="to-picked" id="chips-container"></div>
             <div class="to-after" id="to-after"></div>
+            <p class="to-also" id="to-also" role="status" aria-live="polite" hidden></p>
             <div class="to-field">
               <label class="to-label" for="req-note">Reason <small>(optional)</small></label>
               <textarea id="req-note" class="to-input" rows="3" placeholder="e.g. family event, doctor’s appointment"></textarea>
@@ -1782,6 +1804,7 @@ document.addEventListener("click",function(e){
 <script src="js/uniforms-admin.js?v=8.37.9-materialm" defer></script>
 <script src="js/uniforms-admin-ops.js?v=8.37.9-materialm" defer></script>
 <script src="js/boards.js?v=8.37.9-materialm" defer></script>
+<script src="js/digest.js?v=8.37.9-materialm" defer></script>
 <script src="js/boards-admin.js?v=8.37.9-materialm" defer></script>
 <script src="js/topbar-align.js?v=8.37.9-materialm" defer></script>
 <script src="js/notify.js?v=8.37.9-materialm" defer></script>

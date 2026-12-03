@@ -24,6 +24,7 @@ calMonth = today.getMonth();
 // ── Live data ────────────────────────────────
 function afterRequestsChanged() {
   setSyncStatus(true);
+  teamInvalidate();
   renderBothCalendars();
   renderMyRequests();
   if (typeof renderPtoBalances === "function") renderPtoBalances();
@@ -428,6 +429,7 @@ function renderChips() {
   container.querySelectorAll("[data-rm]").forEach(b => b.onclick = () => { selectedDates.delete(b.dataset.rm); renderPicker(); renderChips(); checkSubmitEnabled(); });
   const n = sorted.length, hrs = n * HOURS_PER_DAY;
   if (countEl) countEl.innerHTML = n ? `<b>${n} day${n > 1 ? "s" : ""}</b> · ${hrs} hrs` : "No days picked";
+  renderAlsoOff();
   const after = document.getElementById("to-after");
   if (after) {
     const left = currentStaffId ? getPtoBalance(currentStaffId).available - hrs : 0;
@@ -1015,7 +1017,7 @@ async function loadCompanyEventsFromDb(){
   const rows = await DB.list("hub_calendar_events");
   companyEvents = removeSeededHolidayEvents(rows.map(r => ({ id: r.id, title: r.title, date: r.date, type: r.type, note: r.note, scope: r.scope, startTime: r.startTime })));
   saveCompanyEvents();
-  try { renderCompanyCalendarPanel(); renderOperationsDashboard(); renderBothCalendars(); renderMyRequests(); } catch(e) {}
+  try { renderCompanyCalendarPanel(); renderOperationsDashboard(); renderBothCalendars(); renderMyRequests(); teamInvalidate(); } catch(e) {}
 }
 function todayKey(){ return dateKey(today.getFullYear(), today.getMonth(), today.getDate()); }
 function datePlusKey(days){
@@ -1424,3 +1426,201 @@ window.sickTakeBack = async function(id){
     showToast(`Took back ${r.employee}’s sick day`);
   } catch(err) { hhNotice(`Couldn’t take it back: ${err && err.message || ""}`); }
 };
+
+// ── Team: who's off ──────────────────────────
+// "Mine / Team" at the top of the page. Team shows approved time off for everyone (names and dates only; a sick day
+// is just "off") and company holidays, plus pending requests for managers, as a month on wide screens and a
+// "Coming up" list on phones. The Request time off dialog uses the same data for its "Also off" line.
+// Data comes from hub_team_time_off (migration 20261204010000), which never returns reasons, notes, denied requests
+// or the sick flag. Until that function exists it falls back to the requests already loaded, filtered the same way.
+// (var, not let: renderChips runs during start-up, before this part of the file has run.)
+var teamRows = null, teamSpans = [], teamLoads = {}, teamGen = 0, teamPaneOn = "mine", teamMonthY = null, teamMonthM = null;
+function teamDaysBetween(a, b) { return Math.round((new Date(b + "T12:00:00") - new Date(a + "T12:00:00")) / 864e5); }
+function teamCovered(from, to) { return !!teamRows && teamSpans.some(s => s[0] <= from && s[1] >= to); }
+function teamInvalidate() {
+  teamRows = null; teamSpans = []; teamLoads = {}; teamGen++;
+  const pane = document.getElementById("to-team-pane");
+  if (pane && !pane.hidden) renderTeamPane();
+  const dlg = document.getElementById("to-req-dlg");
+  if (dlg && !dlg.hidden) renderAlsoOff();
+}
+// The same rules as the database function, from the requests this page already has.
+function teamLocalRows(from, to) {
+  const mgr = isTimeOffManager(), out = [];
+  allRequests.forEach(r => {
+    const ok = r.status === "approved" || r.status === "sick" || (mgr && r.status === "pending");
+    if (!ok) return;
+    const dates = requestDates(r).filter(dk => dk >= from && dk <= to);
+    if (dates.length) out.push({ ref: r.id, staff_id: r.staff_id || null, name: r.employee || "Someone", kind: "off", status: r.status === "pending" ? "pending" : "approved", dates });
+  });
+  (typeof companyEvents !== "undefined" ? companyEvents : []).forEach(e => {
+    if (String(e.type || "").toLowerCase() === "holiday" && e.date >= from && e.date <= to) out.push({ ref: e.id, staff_id: null, name: e.title || "Company holiday", kind: "holiday", status: "approved", dates: [e.date] });
+  });
+  return out;
+}
+async function teamFetch(from, to) {
+  let rows = null; const gen = teamGen;
+  if (teamDaysBetween(from, to) <= 400) {
+    try {
+      const res = await DB.client.rpc("hub_team_time_off", { p_from: from, p_to: to });
+      if (res && !res.error && Array.isArray(res.data)) rows = res.data;
+      else if (res && res.error) console.warn("Hero HQ: team time off (using loaded requests instead)", res.error.message || res.error);
+    } catch (e) { console.warn("Hero HQ: team time off (using loaded requests instead)", e); }
+  }
+  if (gen !== teamGen) return; // the data changed while this was loading; a fresh load is on its way
+  if (!rows) rows = teamLocalRows(from, to);
+  if (!teamRows) teamRows = new Map();
+  rows.forEach(r => {
+    const key = (r.kind || "off") + ":" + r.ref;
+    const cur = teamRows.get(key) || { ref: r.ref, staff_id: r.staff_id || null, name: r.name || "Someone", kind: r.kind || "off", status: r.status === "pending" ? "pending" : "approved", dates: new Set() };
+    (r.dates || []).forEach(d => cur.dates.add(String(d).slice(0, 10)));
+    teamRows.set(key, cur);
+  });
+  teamSpans.push([from, to]);
+}
+function ensureTeam(from, to) {
+  if (teamCovered(from, to)) return Promise.resolve();
+  // Load a generous window around what was asked for, so paging months and picking days rarely waits.
+  const a = addDaysKey(from, -45) < from ? addDaysKey(from, -45) : from, b = teamDaysBetween(a, to) < 300 ? addDaysKey(a, 300) : to;
+  const k = a + "|" + b;
+  if (!teamLoads[k]) teamLoads[k] = teamFetch(a, b).finally(() => { delete teamLoads[k]; });
+  return teamLoads[k];
+}
+// First names, with a last initial when two people share one.
+function teamShortNames() {
+  const full = new Set();
+  if (teamRows) teamRows.forEach(r => { if (r.kind === "off") full.add(r.name); });
+  const firsts = {};
+  full.forEach(n => { const f = n.trim().split(/\s+/)[0]; (firsts[f] = firsts[f] || new Set()).add(n); });
+  const out = {};
+  full.forEach(n => { const p = n.trim().split(/\s+/); out[n] = firsts[p[0]].size > 1 && p[1] ? `${p[0]} ${p[1][0]}.` : p[0]; });
+  return out;
+}
+function compactRun(run) {
+  const a = dkParts(run[0]), b = dkParts(run[run.length - 1]);
+  if (run.length === 1) return `${MON_SHORT[a.m]} ${a.d}`;
+  return a.m === b.m ? `${MON_SHORT[a.m]} ${a.d}–${b.d}` : `${MON_SHORT[a.m]} ${a.d}–${MON_SHORT[b.m]} ${b.d}`;
+}
+// Who is off on a day: [{ name, status }] (one entry per person), and the holiday, if any.
+function teamOn(dk) {
+  const people = new Map(); let holiday = null;
+  if (teamRows) teamRows.forEach(r => {
+    if (!r.dates.has(dk)) return;
+    if (r.kind === "holiday") { holiday = holiday || r.name; return; }
+    const key = r.staff_id || r.name, cur = people.get(key);
+    if (!cur || (cur.status === "pending" && r.status !== "pending")) people.set(key, { name: r.name, status: r.status });
+  });
+  return { people: [...people.values()].sort((a, b) => (a.status === "pending") - (b.status === "pending") || a.name.localeCompare(b.name)), holiday };
+}
+
+window.hqTimeoffPane = function(which) {
+  teamPaneOn = which === "team" ? "team" : "mine";
+  const team = teamPaneOn === "team";
+  const tabs = { mine: document.getElementById("to-tab-mine"), team: document.getElementById("to-tab-team") };
+  Object.keys(tabs).forEach(k => { const b = tabs[k]; if (!b) return; const on = (k === "team") === team; b.setAttribute("aria-selected", on ? "true" : "false"); b.tabIndex = on ? 0 : -1; b.classList.toggle("on", on); });
+  const mine = document.getElementById("to-mine-pane"), tp = document.getElementById("to-team-pane");
+  if (mine) mine.hidden = team;
+  if (tp) tp.hidden = !team;
+  if (team) renderTeamPane();
+};
+(function wireTeamTabs() {
+  const box = document.querySelector("#timeoff .to-seg"); if (!box) return;
+  box.addEventListener("keydown", e => {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    e.preventDefault();
+    const next = teamPaneOn === "team" ? "mine" : "team";
+    window.hqTimeoffPane(next);
+    const b = document.getElementById("to-tab-" + next); if (b) b.focus();
+  });
+})();
+window.hqTeamMonth = function(dir) {
+  if (teamMonthY == null) { teamMonthY = today.getFullYear(); teamMonthM = today.getMonth(); }
+  if (dir === 0) { teamMonthY = today.getFullYear(); teamMonthM = today.getMonth(); }
+  else { teamMonthM += dir; if (teamMonthM > 11) { teamMonthM = 0; teamMonthY++; } if (teamMonthM < 0) { teamMonthM = 11; teamMonthY--; } }
+  renderTeamPane();
+};
+
+function renderTeamPane() {
+  const el = document.getElementById("to-team-pane"); if (!el || el.hidden) return;
+  if (teamMonthY == null) { teamMonthY = today.getFullYear(); teamMonthM = today.getMonth(); }
+  const y = teamMonthY, m = teamMonthM, tk = todayKey();
+  const first = dateKey(y, m, 1), last = dateKey(y, m, new Date(y, m + 1, 0).getDate());
+  const listTo = addDaysKey(tk, 60);
+  const lo = first < tk ? first : tk, hi = last > listTo ? last : listTo;
+  if (!teamCovered(lo, hi)) {
+    if (!el.firstChild) el.innerHTML = `<div class="to-team-wait">Loading who’s off…</div>`;
+    ensureTeam(lo, hi).then(() => { if (teamCovered(lo, hi)) renderTeamPane(); }).catch(e => { console.warn(e); el.innerHTML = `<div class="to-empty"><strong>Couldn’t load the team calendar</strong><span>Check your connection and try again.</span></div>`; });
+    return;
+  }
+  const mgr = isTimeOffManager(), names = teamShortNames(), ic = (n, z) => (window.hhIcon ? window.hhIcon(n, z) : "");
+  const isNow = y === today.getFullYear() && m === today.getMonth();
+  // Month (wide screens)
+  const startWd = new Date(y, m, 1).getDay(), n = new Date(y, m + 1, 0).getDate();
+  let cells = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map(d => `<div class="to-tc-dow" aria-hidden="true">${d}</div>`).join("");
+  for (let i = 0; i < startWd; i++) cells += `<div class="to-tc is-empty" aria-hidden="true"></div>`;
+  for (let d = 1; d <= n; d++) {
+    const dk = dateKey(y, m, d), wd = (startWd + d - 1) % 7, on = teamOn(dk);
+    const cls = ["to-tc"]; if (wd % 6 === 0) cls.push("is-wk"); if (dk === tk) cls.push("is-today"); if (dk < tk) cls.push("is-past"); if (on.holiday) cls.push("is-hol");
+    const shown = on.people.slice(0, 3), more = on.people.length - shown.length;
+    const label = fmtDateFull(dk) + (on.holiday ? `, ${on.holiday}` : "") + (on.people.length ? `: ${on.people.map(p => p.name + (p.status === "pending" ? " (pending)" : "")).join(", ")} off` : ", nobody off");
+    cells += `<div class="${cls.join(" ")}" role="gridcell" aria-label="${escapeHtml(label)}"${on.people.length > 3 ? ` title="${escapeHtml(on.people.map(p => p.name).join(", "))}"` : ""}><b>${d}</b>${on.holiday ? `<em>${escapeHtml(on.holiday)}</em>` : ""}${shown.map(p => `<span class="to-tp${p.status === "pending" ? " is-pend" : ""}">${escapeHtml(names[p.name] || p.name)}</span>`).join("")}${more > 0 ? `<span class="to-tp-more">+${more} more</span>` : ""}</div>`;
+  }
+  for (let i = (startWd + n) % 7; i && i < 7; i++) cells += `<div class="to-tc is-empty" aria-hidden="true"></div>`;
+  // Coming up (phones): the next 60 days, one row per person and run of days.
+  const items = [];
+  if (teamRows) teamRows.forEach(r => {
+    const ds = [...r.dates].filter(dk => dk >= tk && dk <= listTo).sort(); if (!ds.length) return;
+    dateRuns(ds).forEach(run => items.push({ first: run[0], html: r.kind === "holiday"
+      ? timeOffRow({ first: run[0], company: true, title: r.name, meta: [WD_SHORT[dkParts(run[0]).wd], "Company holiday"], chip: "Closed", chipClass: "closed" })
+      : timeOffRow({ first: run[0], title: r.name, meta: [compactRun(run), daysText(run)], chip: r.status === "pending" ? "Pending" : "Off", chipClass: r.status === "pending" ? "pending" : "approved" }) }));
+  });
+  items.sort((a, b) => a.first.localeCompare(b.first));
+  const wkEnd = addDaysKey(tk, 6 - today.getDay()), nextEnd = addDaysKey(wkEnd, 7);
+  const groups = [["This week", items.filter(x => x.first <= wkEnd)], ["Next week", items.filter(x => x.first > wkEnd && x.first <= nextEnd)], ["Later", items.filter(x => x.first > nextEnd)]].filter(g => g[1].length);
+  el.innerHTML = `
+    <div class="to-team-top">
+      <div class="to-team-nav">
+        <h2 id="to-team-title">${MONTH_NAMES[m]} ${y}</h2>
+        <button type="button" class="to-nav" onclick="hqTeamMonth(-1)" aria-label="Previous month">${ic("chevron-left", 18)}</button>
+        <button type="button" class="to-nav" onclick="hqTeamMonth(1)" aria-label="Next month">${ic("chevron-right", 18)}</button>
+        ${isNow ? "" : `<button type="button" class="to-today" onclick="hqTeamMonth(0)">Today</button>`}
+      </div>
+      <div class="to-cal-key to-team-key" aria-hidden="true"><span><i class="is-appr"></i>Off</span>${mgr ? `<span><i class="is-pend"></i>Pending</span>` : ""}<span><i class="is-hol"></i>Holiday</span></div>
+    </div>
+    <div class="card to-team-cal" role="grid" aria-labelledby="to-team-title">${cells}</div>
+    <div class="to-team-list">
+      <div class="to-sec-h"><h2>Coming up</h2><small>Next 60 days</small></div>
+      <section class="card to-list">${groups.length ? groups.map(([g, list]) => `<div class="to-grp">${g}</div>${list.map(x => x.html).join("")}`).join("") : `<div class="to-empty"><strong>Nobody’s off soon</strong><span>Approved time off and company holidays show up here.</span></div>`}</section>
+    </div>
+    <p class="to-foot-note">Shows approved time off and company holidays${mgr ? ", and pending requests (only managers see those)" : ""}. Reasons stay private.</p>`;
+}
+
+// "Also off: Ryan (Dec 22), Daniel (Dec 21–23)" under the picked days in the Request time off dialog.
+function renderAlsoOff() {
+  const el = document.getElementById("to-also"); if (!el) return;
+  const dates = [...selectedDates].sort();
+  if (!dates.length) { el.hidden = true; el.innerHTML = ""; return; }
+  el.hidden = false;
+  const from = dates[0], to = dates[dates.length - 1];
+  if (!teamCovered(from, to)) {
+    el.className = "to-also is-wait";
+    el.textContent = "Checking who else is off…";
+    ensureTeam(from, to).then(() => { if (teamCovered(from, to)) renderAlsoOff(); else el.hidden = true; }).catch(() => { el.hidden = true; });
+    return;
+  }
+  const sel = new Set(dates), people = new Map();
+  teamRows.forEach(r => {
+    if (r.kind !== "off" || (currentStaffId && r.staff_id === currentStaffId)) return;
+    const hit = [...r.dates].filter(d => sel.has(d)); if (!hit.length) return;
+    const key = r.staff_id || r.name, cur = people.get(key) || { name: r.name, dates: new Set(), pending: true };
+    hit.forEach(d => cur.dates.add(d));
+    if (r.status !== "pending") cur.pending = false;
+    people.set(key, cur);
+  });
+  const names = teamShortNames(), ic = window.hhIcon ? window.hhIcon("users", 16) : "";
+  const list = [...people.values()].sort((a, b) => [...a.dates].sort()[0].localeCompare([...b.dates].sort()[0]) || a.name.localeCompare(b.name));
+  el.className = "to-also" + (list.length ? " has-people" : "");
+  el.innerHTML = `<span class="to-also-ic" aria-hidden="true">${ic}</span><span>` + (list.length
+    ? `<b>Also off:</b> ` + list.map(p => `${escapeHtml(names[p.name] || p.name)} (${dateRuns([...p.dates]).map(compactRun).join(", ")}${p.pending ? ", pending" : ""})`).join(", ")
+    : `Nobody else is off ${dates.length > 1 ? "those days" : "that day"}.`) + `</span>`;
+}

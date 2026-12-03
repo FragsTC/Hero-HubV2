@@ -1,0 +1,55 @@
+/* Hero HQ Weekly summary (#digest, managers). Built on the field screens' pieces (.fd .fx-card, .fx-btn, .fx-h2 in
+   css/page-field.css): a week switcher, a row of stat cards, then three short lists. */
+#digest-root { display: block; }
+.dg-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 18px; }
+.dg-week { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.dg-week-t { display: flex; flex-direction: column; min-width: 0; padding: 0 4px; }
+.dg-week-t span { font-size: 13px; color: var(--m-text-3); }
+.fd .fx-btn.ico { width: 40px; padding: 0; }
+.fd .fx-btn:disabled { opacity: .4; cursor: default; }
+.dg-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
+.dg-grid.is-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.dg-grid[aria-busy="true"] { opacity: .6; transition: opacity .2s; }
+.fd .dg-stat { padding: 18px 20px 20px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.dg-stat-h { display: flex; align-items: center; gap: 10px; font-size: 13.5px; font-weight: 600; color: var(--m-text-2); }
+.dg-ic { width: 36px; height: 36px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; background: var(--m-primary-light); color: var(--m-on-tint-primary); flex: 0 0 36px; }
+.dg-stat.is-success .dg-ic { background: var(--m-success-light); color: var(--m-on-tint-success); }
+.dg-stat.is-warning .dg-ic { background: var(--m-warning-light); color: var(--m-on-tint-warning); }
+.dg-stat.is-error .dg-ic { background: var(--m-error-light); color: var(--m-on-tint-error); }
+.dg-stat strong { margin-top: 8px; font-size: 30px; font-weight: 700; line-height: 1.1; letter-spacing: -.02em; color: var(--m-text); }
+.dg-of { font-size: 14px; font-weight: 500; letter-spacing: 0; color: var(--m-text-3); }
+.dg-stat small { font-size: 13px; color: var(--m-text-2); }
+.dg-stat.is-skel { min-height: 136px; background: var(--m-surface-2); box-shadow: none; animation: dg-pulse 1.2s ease-in-out infinite alternate; }
+@keyframes dg-pulse { from { opacity: .55; } to { opacity: 1; } }
+.dg-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.fd .dg-list { padding: 4px 0 6px; min-width: 0; }
+.dg-list-h { display: flex; flex-direction: column; gap: 2px; padding: 14px 20px 8px; }
+.dg-list-h h3 { margin: 0; font-size: 15px; font-weight: 600; color: var(--m-text); }
+.dg-list-h small { font-size: 13px; color: var(--m-text-3); }
+.dg-list ul { list-style: none; margin: 0; padding: 0; }
+.dg-list li { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 11px 20px; font-size: 14px; color: var(--m-text); border-top: 1px solid var(--m-border); }
+.dg-list li > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dg-list li b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.dg-list li em { font-style: normal; font-size: 13px; color: var(--m-text-2); white-space: nowrap; flex: 0 0 auto; }
+.dg-list li em.is-warning { color: var(--m-on-tint-warning); }
+.dg-empty { margin: 0; padding: 4px 20px 14px; font-size: 13px; color: var(--m-text-3); }
+.fd .dg-msg { padding: 28px 24px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; font-size: 13.5px; color: var(--m-text-2); }
+.dg-msg strong { font-size: 15px; color: var(--m-text); }
+.dg-msg .fx-btn { margin-top: 8px; }
+.dg-foot { margin: 16px 4px 0; font-size: 13px; color: var(--m-text-3); }
+@media (max-width: 1179px) { .dg-grid, .dg-grid.is-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .dg-grid.is-3 > :last-child { grid-column: 1 / -1; } .dg-cols { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 640px) {
+  .dg-head { flex-wrap: wrap; margin-bottom: 14px; }
+  .dg-week { flex: 1; }
+  .dg-week-t .fx-h2 { font-size: 18px; }
+  .dg-grid, .dg-grid.is-3 { gap: 12px; }
+  .fd .dg-stat { padding: 14px 14px 16px; }
+  .dg-stat-h { flex-direction: column; align-items: flex-start; gap: 8px; font-size: 13px; }
+  .dg-stat strong { margin-top: 2px; font-size: 24px; }
+  .dg-of { display: block; font-size: 12.5px; }
+  .dg-cols { grid-template-columns: 1fr; gap: 12px; }
+  .dg-list li { flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 16px; }
+  .dg-list li > span { white-space: normal; }
+  .dg-list-h { padding: 12px 16px 8px; } .dg-empty { padding: 4px 16px 12px; }
+}
+@media (prefers-reduced-motion: reduce) { .dg-stat.is-skel { animation: none; } }
