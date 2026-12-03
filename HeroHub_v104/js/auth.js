@@ -304,13 +304,14 @@ async function adminLoad(){
   var tone = { admin: 'is-error', manager: 'is-warning', sales: 'is-secondary', field: 'is-primary' };
   // Crud table rows: avatar + name + email, role as a tonal chip (a select for everyone but yourself),
   // an on/off switch, then edit and reset-password icons.
-  list.innerHTML = '<div class="m-table-wrap"><table class="m-table sb-crud-grid"><thead><tr><th>User</th><th>Role</th><th>Hire date</th><th>Active</th><th class="m-actions-col">Actions</th></tr></thead><tbody>' + rows.map(function(u){
+  list.innerHTML = '<div class="m-table-wrap"><table class="m-table sb-crud-grid"><thead><tr><th>User</th><th>Role</th><th>Job title</th><th>Hire date</th><th>Active</th><th class="m-actions-col">Actions</th></tr></thead><tbody>' + rows.map(function(u){
     var me = u.user_id === authUser.uid;
-    return '<tr class="admin-user-row" data-uid="' + hhEsc(u.user_id) + '" data-search="' + hhEsc((u.display_name + ' ' + u.email + ' ' + (ROLE_LABELS[u.role] || u.role)).toLowerCase()) + '">'
+    return '<tr class="admin-user-row" data-uid="' + hhEsc(u.user_id) + '" data-search="' + hhEsc((u.display_name + ' ' + u.email + ' ' + (ROLE_LABELS[u.role] || u.role) + ' ' + (u.title || '')).toLowerCase()) + '">'
       + '<td><div class="m-user-cell"><span class="m-avatar sb-crud-avatar">' + hhEsc(initials(u.display_name)) + '</span><div><strong class="admin-user-name">' + hhEsc(u.display_name) + (me ? ' (you)' : '') + '</strong><span>' + hhEsc(u.email) + '</span></div></div></td>'
       + '<td><span class="sb-role-chip ' + (tone[u.role] || 'is-primary') + '"><select class="admin-role-sel" aria-label="Role for ' + hhEsc(u.display_name) + '"' + (me ? ' disabled' : '') + '>'
       + ['admin','manager','sales','field'].map(function(r){ return '<option value="' + r + '"' + (u.role === r ? ' selected' : '') + '>' + ROLE_LABELS[r] + '</option>'; }).join('')
       + '</select></span></td>'
+      + '<td class="admin-title-cell"><input type="text" class="field-input admin-title" maxlength="40" value="' + hhEsc(u.title || '') + '" placeholder="e.g. Crew lead" aria-label="Job title for ' + hhEsc(u.display_name) + '" title="Shown next to their name in Team Chat"></td>'
       + '<td class="admin-hire-cell"><input type="date" class="field-input admin-hire" data-uid="' + hhEsc(u.user_id) + '" data-name="' + hhEsc(u.display_name) + '" aria-label="Hire date for ' + hhEsc(u.display_name) + '"><small class="admin-hire-note"></small></td>'
       + '<td><button type="button" role="switch" aria-checked="' + (u.active ? 'true' : 'false') + '" aria-label="' + (u.active ? 'Turn off ' : 'Turn on ') + hhEsc(u.display_name) + '" class="sb-switch' + (me ? '' : ' admin-active-btn') + (u.active ? ' is-on' : '') + '" data-active="' + (u.active ? '1' : '0') + '"' + (me ? ' disabled title="You can’t turn yourself off"' : '') + '><span></span></button></td>'
       + '<td class="m-actions-col"><button class="m-icon-btn admin-rename-btn" aria-label="Rename ' + hhEsc(u.display_name) + '" title="Rename">' + ic('pen-square') + '</button>'
@@ -323,6 +324,13 @@ async function adminLoad(){
     var uid = row.dataset.uid;
     var sel = row.querySelector('.admin-role-sel');
     if(sel) sel.onchange = function(){ adminUpdate(uid, { role: sel.value }); };
+    // Job title: shown next to their name in Team Chat. Saved when the field is left (or Enter).
+    var ttl = row.querySelector('.admin-title');
+    if(ttl){
+      var was = ttl.value;
+      ttl.onkeydown = function(e){ if(e.key === 'Enter'){ e.preventDefault(); ttl.blur(); } if(e.key === 'Escape'){ ttl.value = was; ttl.blur(); } };
+      ttl.onchange = function(){ var v = ttl.value.replace(/\s+/g, ' ').trim().slice(0, 40); if(v === was) return; was = v; adminUpdate(uid, { title: v }); };
+    }
     var ren = row.querySelector('.admin-rename-btn');
     if(ren) ren.onclick = function(){
       var cur = row.querySelector('.admin-user-name').firstChild.textContent;

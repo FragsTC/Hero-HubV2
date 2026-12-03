@@ -1715,11 +1715,11 @@ html[data-theme="dark"] { --m-skel-base: #27344A; --m-skel-shine: #33435E; }
 .m-skel-card .m-skel-line { height: 14px; }
 .m-skel-block { flex: 1 1 auto; min-height: 110px; }
 /* Team Chat channel list before the first fetch: previews and times shimmer */
-html.m-tc-loading #m-tc-list .m-chat-li-main > span, html.m-tc-loading #m-tc-list .m-chat-li-meta time {
+html.m-tc-loading #m-tc-list .m-chat-li-pv, html.m-tc-loading #m-tc-list .m-chat-li-top time {
   display: block; min-height: 10px; margin-top: 6px; border-radius: 6px; color: transparent !important;
   background: var(--m-skel-base) linear-gradient(90deg, transparent 0, var(--m-skel-shine) 50%, transparent 100%) no-repeat; background-size: 40% 100%; animation: m-skel-shimmer 1.3s ease-in-out infinite; }
-html.m-tc-loading #m-tc-list .m-chat-li-main > span { width: 75%; }
-html.m-tc-loading #m-tc-list .m-chat-li-meta time { width: 32px; }
+html.m-tc-loading #m-tc-list .m-chat-li-pv { width: 75%; flex: 0 0 auto; }
+html.m-tc-loading #m-tc-list .m-chat-li-top time { width: 32px; }
 
 /* 02 staggered reveal: fade + 8px rise, 36ms apart (JS caps it at 12 items) */
 .m-rise { animation: m-rise .2s cubic-bezier(.2, .7, .3, 1) both; animation-delay: calc(var(--m-i, 0) * 36ms); }
@@ -1751,7 +1751,7 @@ html[data-theme="dark"] .m-chart-tip { background: var(--m-surface-2); color: va
 @keyframes m-live-upd { 0%, 40% { background-color: var(--m-primary-light); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .m-skel, html.m-tc-loading #m-tc-list .m-chat-li-main > span, html.m-tc-loading #m-tc-list .m-chat-li-meta time { animation: none; background-image: none; }
+  .m-skel, html.m-tc-loading #m-tc-list .m-chat-li-pv, html.m-tc-loading #m-tc-list .m-chat-li-top time { animation: none; background-image: none; }
   .m-rise, .m-tick, .m-tick-num, .m-live-in, .m-live-upd, #m-feed-box.is-settled .m-feed li.m-live-in { animation: none !important; }
   .m-chart-guide, .m-chart-hot, .m-chart-tip { transition: none; }
 }

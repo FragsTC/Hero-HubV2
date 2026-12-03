@@ -56,6 +56,7 @@ const CORE_ASSETS = [
   '/css/page-timeoff.css?v=8.37.3-materialm',
   '/css/page-truck.css?v=8.37.3-materialm',
   '/css/page-quote.css?v=8.37.3-materialm',
+  '/css/page-chat.css?v=8.37.3-materialm',
   '/css/upsells.css?v=8.37.3-materialm',
   '/css/company-calendar.css?v=8.37.3-materialm',
   '/assets/window-hero-monogram.svg', '/assets/fonts/inter-latin-var.woff2',
