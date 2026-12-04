@@ -1542,7 +1542,13 @@ body.hh-desktop-ui .m-search-btn { display: none; }
 html[data-theme="dark"] .m-cmdk { background: rgba(5, 10, 20, .55); }
 /* keep the panel clear of the notch, home bar and a side status bar (foldable iPhone outer screen) */
 .m-cmdk { padding-top: max(12vh, calc(env(safe-area-inset-top, 0px) + 12px)); padding-right: max(16px, calc(env(safe-area-inset-right, 0px) + 10px)); padding-bottom: max(16px, calc(env(safe-area-inset-bottom, 0px) + 10px)); padding-left: max(16px, calc(env(safe-area-inset-left, 0px) + 10px)); }
-@media (pointer: coarse) { .m-cmdk-foot { display: none !important; } }
+.m-cmdk-t { display: none; }
+@media (pointer: coarse), (max-width: 767px) {
+  .m-cmdk-foot { display: none !important; }
+  /* touch: a real Cancel button instead of the esc key */
+  .m-cmdk-head .m-cmdk-esc { min-height: 44px; padding: 0 6px 0 10px; border: 0; background: none; color: var(--m-primary); font: 600 16px/1 var(--m-font); }
+  .m-cmdk-k { display: none; } .m-cmdk-t { display: inline; }
+}
 .m-cmdk[hidden] { display: none; }
 .m-cmdk-panel { width: 100%; max-width: 620px; max-height: min(560px, 76vh); display: flex; flex-direction: column; overflow: hidden; background: var(--m-surface); color: var(--m-text); border: 1px solid var(--m-border); border-radius: var(--m-radius-md); box-shadow: var(--m-shadow-lift), 0 24px 60px -12px rgba(17, 28, 45, .3); transform-origin: 50% 0; animation: m-cmdk-pop .22s cubic-bezier(.2, .9, .3, 1.15) both; }
 .m-cmdk.is-closing { animation: m-cmdk-fade .14s ease reverse both; }

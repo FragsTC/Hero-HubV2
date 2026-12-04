@@ -1099,14 +1099,15 @@
     pal.innerHTML = '<div class="m-cmdk-panel" role="dialog" aria-modal="true" aria-label="Search and commands">' +
       '<div class="m-cmdk-head">' + icon('search', 22) +
         '<input type="text" id="m-cmdk-input" class="m-cmdk-input" placeholder="Type a command or search…" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" role="combobox" aria-expanded="true" aria-autocomplete="list" aria-controls="m-cmdk-list" aria-label="Type a command or search">' +
-        '<button type="button" class="m-cmdk-esc" aria-label="Close">esc</button></div>' +
+        '<button type="button" class="m-cmdk-esc" aria-label="Close"><span class="m-cmdk-k">esc</span><span class="m-cmdk-t">Cancel</span></button></div>' +
       '<ul class="m-cmdk-list" id="m-cmdk-list" role="listbox" aria-label="Results"></ul>' +
       '<div class="m-cmdk-foot" aria-hidden="true"><span><kbd>↑</kbd><kbd>↓</kbd> to move</span><span><kbd>↵</kbd> to select</span><span><kbd>esc</kbd> to close</span></div>' +
     '</div>';
     document.body.appendChild(pal);
     palInput = pal.querySelector('#m-cmdk-input'); palList = pal.querySelector('#m-cmdk-list');
+    if(window.matchMedia && matchMedia('(max-width: 767px)').matches) palInput.placeholder = 'Search…';   // the long hint cuts off on phones
     palInput.addEventListener('input', function(){ palActive = 0; renderPalette(); });
-    pal.addEventListener('mousedown', function(e){ if(e.target === pal){ e.preventDefault(); closePalette(); } });
+    pal.addEventListener('pointerdown', function(e){ if(e.target === pal){ e.preventDefault(); closePalette(); } });   // tap or click outside the panel
     pal.querySelector('.m-cmdk-esc').onclick = function(){ closePalette(); };
     palList.addEventListener('mousemove', function(e){ var o = e.target.closest('[role="option"]'); if(o){ var i = +o.getAttribute('data-i'); if(i !== palActive) setActive(i, false); } });
     palList.addEventListener('mousedown', function(e){ if(e.target.closest('[role="option"]')) e.preventDefault(); }); // keep focus in the input

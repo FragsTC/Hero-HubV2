@@ -418,7 +418,7 @@
     var a = b.getAttribute('data-md');
     if(a === 'search'){ var p = $('m-search-pill'); if(p) p.click(); else document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, metaKey: true, bubbles: true })); }
     else if(a === 'account'){ var ab = $('m-account-btn'); if(ab) ab.click(); }
-    else if(a === 'bell'){ if(window.hhNotify && window.hhNotify.open) window.hhNotify.open(); }
+    else if(a === 'bell'){ if(window.hhNotify && window.hhNotify.togglePanel) window.hhNotify.togglePanel(b); else go('announcements'); }
     else if(a === 'start' || a === 'end'){ if(typeof window.foOpenMyDay === 'function') window.foOpenMyDay(a); }
     else if(a === 'day'){ S.day = b.getAttribute('data-day'); render(); var nb = host.querySelector('[data-day="' + S.day + '"]'); if(nb) nb.focus(); }
     else if(a === 'calendar') go('calendar');

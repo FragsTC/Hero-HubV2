@@ -255,14 +255,18 @@
     });
     panel.querySelector('.hh-np-foot').onclick = function(){ closePanel(); if(window.goTo) window.goTo('announcements'); };
   }
-  function openPanel(){
-    var bell = document.getElementById('m-bell-top'); if(!bell) return;
+  // anchor: the bell that was tapped (the phone Home screen has its own; the top bar's is hidden there)
+  var anchorEl = null;
+  function openPanel(anchor){
+    var bell = anchor && anchor.getBoundingClientRect ? anchor : document.getElementById('m-bell-top');
+    if(bell && !bell.getClientRects().length) bell = document.querySelector('[data-md="bell"]') || bell;
+    if(!bell) return; anchorEl = bell;
     if(!panel){
       panel = document.createElement('div'); panel.id = 'hh-notify-panel'; panel.className = 'hh-notify-panel'; panel.hidden = true;
       panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', 'Notifications');
       document.body.appendChild(panel);
       document.addEventListener('click', function(e){
-        if(panel && !panel.hidden && !panel.contains(e.target) && !e.target.closest('#m-bell-top')) closePanel();
+        if(panel && !panel.hidden && !panel.contains(e.target) && !e.target.closest('#m-bell-top, [data-md="bell"]')) closePanel();
       });
       document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && panel && !panel.hidden) closePanel(); });
     }
@@ -280,7 +284,7 @@
     var first = panel.querySelector('button'); if(first) first.focus({ preventScroll: true });
   }
   function closePanel(){ if(panel && !panel.hidden){ panel.hidden = true; shownUnread = {}; paintBell(); } }
-  function togglePanel(){ if(panel && !panel.hidden) closePanel(); else openPanel(); }
+  function togglePanel(anchor){ if(panel && !panel.hidden) closePanel(); else openPanel(anchor); }
 
   async function markRead(ids, quiet){
     var now = new Date().toISOString(), set = ids ? ids.map(String) : null;
