@@ -208,7 +208,7 @@
     var d = state.draft;
     if(!editable) return photoTiles(d.photos.map(function(p){ return { url: p.url, label: p.label }; }));
     return d.photos.map(function(p, i){
-      return '<div class="fm-phe"><span class="fm-ph"><img src="' + esc(p.url) + '" alt="Photo ' + (i + 1) + '"><button type="button" class="fm-ph-x" aria-label="Remove photo ' + (i + 1) + '" data-rm="' + i + '">' + icon('x', 16) + '</button></span>' +
+      return '<div class="fm-phe"><span class="fm-ph"><img src="' + esc(p.url) + '" alt="Photo ' + (i + 1) + '" loading="lazy" decoding="async"><button type="button" class="fm-ph-x" aria-label="Remove photo ' + (i + 1) + '" data-rm="' + i + '">' + icon('x', 16) + '</button></span>' +
         '<input class="fx-input fm-ph-label" data-lbl="' + i + '" maxlength="120" placeholder="Where and what, e.g. back bedroom, cracked lower pane" aria-label="Label for photo ' + (i + 1) + '" value="' + esc(p.label || '') + '"></div>';
     }).join('') + (d.photos.length < MAX_PHOTOS ? '<label class="fm-ph-add">' + icon('camera', 22) + '<span>' + (d.photos.length ? 'Add another photo' : 'Add photo') + '</span><input type="file" accept="image/*" multiple id="fm-ph-in"></label>' : '');
   }
@@ -216,7 +216,7 @@
   function photoTiles(list){
     return '<ul class="fm-tiles">' + list.map(function(p, i){
       return '<li><button type="button" class="fm-tile" data-zoom="' + i + '" aria-label="Show photo ' + (i + 1) + (p.label ? ': ' + esc(p.label) : '') + ' larger">' +
-        (p.url ? '<img src="' + esc(p.url) + '" alt="">' : '<span class="fm-ph-load">Photo ' + (i + 1) + '</span>') + '</button>' +
+        (p.url ? '<img src="' + esc(p.url) + '" alt="" decoding="async">' : '<span class="fm-ph-load">Photo ' + (i + 1) + '</span>') + '</button>' +
         '<span class="fm-tile-l">' + (p.label ? esc(p.label) : '<span class="fx-muted">Photo ' + (i + 1) + '</span>') + '</span></li>';
     }).join('') + '</ul>';
   }
@@ -556,7 +556,7 @@
         ((r.photos || []).length ? '<h4>Already damaged before work (' + r.photos.length + (r.photos.length === 1 ? ' photo' : ' photos') + ')</h4><div id="fm-doc-photos">' + photoTiles(photoList(r).map(function(p){ return { label: p.label }; })) + '</div>' : '') +
         '<h4>Agreement</h4><div class="fm-doc-clause">' + parasHtml(r.clause) + '</div>' +
         '<p class="fm-doc-agree">' + icon('check', 18) + '<span>' + (r.agreed ? 'The customer ticked “' + esc(r.agreeText || agreeText((r.photos || []).length)) + '”' : 'Not agreed') + '</span></p>' +
-        '<div class="fm-doc-sign"><div class="fm-doc-sigbox">' + (r.signature ? '<img src="' + esc(r.signature) + '" alt="Signature of ' + esc(r.printedName || 'the customer') + '">' : '') + '</div>' +
+        '<div class="fm-doc-sign"><div class="fm-doc-sigbox">' + (r.signature ? '<img src="' + esc(r.signature) + '" alt="Signature of ' + esc(r.printedName || 'the customer') + '" decoding="async">' : '') + '</div>' +
           '<dl class="fm-dl">' + row('Printed name', r.printedName, true) + row('Signed', fmtWhen(r.signedAt), true) + row('Collected by', r.collectedBy, true) + row('Signed on', r.device === 'desktop' ? 'Computer' : r.device === 'phone' ? 'Phone or tablet' : '', false) + '</dl></div>' +
       '</article>';
     var ph = document.getElementById('fm-doc-photos');

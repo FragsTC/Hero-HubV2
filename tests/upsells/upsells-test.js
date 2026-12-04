@@ -233,29 +233,49 @@ const CASES = {
       check(!s.errors.length, tag + ' errors ' + s.errors.join('|')); await s.close();
     }
   },
-  // A month with nothing logged: honest empty states everywhere; clicking a month bar jumps there.
+  // A month with nothing logged: one empty card (no What's selling / Payroll / list), the summary and goal strip stay,
+  // waiting rows from other months are still pointed out; clicking a month bar jumps there.
   async empty_month(browser) {
+    const lm = (k) => new Date(k + '-15T12:00:00').toLocaleDateString('en-US', { month: 'long' });
     for (const vp of [VP.phone, WIDE]) {
       const s = await setup(browser, { viewport: vp, view: 'month' });
       const p = s.page;
       await p.click('#up-viz .up-mc[data-up-goto="' + mkey(-3) + '"]'); await wait(p, 600);
       check(await p.$eval('.up-month strong', e => e.textContent) === new Date(mkey(-3) + '-15T12:00:00').toLocaleDateString('en-US', { month: 'long', year: 'numeric' }), 'month jump');
-      check(await p.$('#up-viz .up-months'), 'month view still on');
-      await p.click('[data-up-view="type"]'); await wait(p, 500);
-      check(/Nothing approved in/.test(await txt(p, '#up-viz')), 'by type empty: ' + await txt(p, '#up-viz'));
+      check(!(await p.$('.up-sell')) && !(await p.$('.up-pay')) && !(await p.$('.up-all')), 'empty month still shows the three cards');
+      check(await p.$$eval('#up-body .hq-empty', l => l.length) === 1, 'more than one empty state');
+      const none = await txt(p, '.up-none');
+      check(new RegExp('No upsells in ' + lm(mkey(-3)) + '(?! yet)').test(none) && /When a tech logs an upsell it shows up here for you to approve\./.test(none), 'empty card ' + none);
+      // One Log button on screen: in the card on desktop, the floating button on phones.
+      const logBtns = await p.evaluate(() => [...document.querySelectorAll('.up-none .hq-empty-btn, .m3-fab')].filter(e => !e.hidden && e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden').length);
+      check(logBtns === 1, 'expected one Log button, saw ' + logBtns);
       check(/\$0\.00/.test(await txt(p, '.up-sum')), 'summary not zero');
-      check(/No upsells in/.test(await txt(p, '.up-all')) && await p.$('.up-all .hq-empty-btn'), 'list empty state');
-      check(/No approved upsells/.test(await txt(p, '.up-pay')), 'payroll empty state');
-      // waiting rows from other months are pointed out
-      check(/3 more upsells waiting from other months/.test(await txt(p, '.up-elsewhere')), 'elsewhere note ' + await txt(p, '.up-elsewhere'));
-      await shot(p, 'empty-month-' + vp.width + '.png');
-      // Six months with nothing at all
-      await p.click('[data-up-month="-1"]'); await wait(p, 200);
-      for (let i = 0; i < 6; i++) { await p.click('[data-up-month="-1"]'); await wait(p, 60); }
-      await p.click('[data-up-view="month"]'); await wait(p, 400);
-      check(/No approved upsells in these 6 months/.test(await txt(p, '#up-viz')), 'month view empty: ' + await txt(p, '#up-viz'));
+      check(/Set a goal/.test(await txt(p, '.up-sum')), 'goal strip missing for managers');
+      // waiting rows from other months are pointed out, and the link goes there
+      check(/3 more upsells waiting from other months/.test(await txt(p, '.up-none .up-elsewhere')), 'elsewhere note ' + await txt(p, '.up-elsewhere'));
+      if (vp === WIDE) {
+        const [a, c] = await p.$$eval('.up-sum, .up-none', l => l.map(e => e.getBoundingClientRect()).map(r => ({ top: Math.round(r.top), h: Math.round(r.height) })));
+        check(a.top === c.top && a.h === c.h, 'desktop: empty card not beside the summary ' + JSON.stringify([a, c]));
+      }
       check(await noHScroll(p), 'sideways scroll');
+      await shot(p, 'empty-month-' + vp.width + '.png');
+      await p.click('.up-none [data-up-wait]'); await wait(p, 400);
+      check(await p.$('.up-all .up-list') && await p.$('.up-sell #up-viz .up-months'), 'months with data look as before (month view kept)');
       check(!s.errors.length, 'errors ' + s.errors.join('|')); await s.close();
+    }
+    // Nobody has logged anything: no banner; techs get their own line. This month reads "yet".
+    for (const [role, uid, vp, theme] of [['admin', 'u1', WIDE, 'light'], ['field', 'u2', VP.phone, 'dark']]) {
+      const s = await setup(browser, { role, uid, viewport: vp, theme, rows: [] });
+      const p = s.page;
+      const none = await txt(p, '.up-none');
+      check(new RegExp('No upsells in ' + lm(mkeyNow()) + ' yet').test(none), role + ' title ' + none);
+      check(role === 'field' ? /Log one after a job and your manager approves it\./.test(none) : /for you to approve/.test(none), role + ' line ' + none);
+      check(!(await p.$('.up-elsewhere')) && !(await p.$('.up-sell')) && !(await p.$('.up-all')), role + ' extra cards');
+      check(await p.$$eval('#up-body .hq-empty', l => l.length) === 1, role + ' more than one empty state');
+      await p.click(vp === VP.phone ? '.m3-fab' : '.up-none .hq-empty-btn'); await wait(p, 400);
+      check(await p.$('.up-dialog-card'), role + ' log dialog did not open');
+      check(await noHScroll(p), role + ' sideways scroll');
+      check(!s.errors.length, role + ' errors ' + s.errors.join('|')); await s.close();
     }
   },
   // A tech sees only their own numbers, no payroll and no approve buttons.

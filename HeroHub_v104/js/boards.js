@@ -309,7 +309,8 @@
   function headHtml(){
     var cur = state.current, mineB = state.boards.filter(function(b){ return b.id === state.mine; }), others = state.boards.filter(function(b){ return b.id !== state.mine; });
     var opt = function(b){ return '<option value="' + esc(b.id) + '"' + (cur && cur.id === b.id ? ' selected' : '') + '>' + esc(boardLabel(b)) + '</option>'; };
-    var sel = '<label class="m-sr" for="bd-switch">Board</label><div class="bd-switch-wrap"><span class="bd-switch-ic" aria-hidden="true">' + icon('layout-kanban', 20) + '</span><select id="bd-switch">' +
+    // No boards yet: no empty switcher (the page body explains what to do).
+    var sel = !state.boards.length ? '' : '<label class="m-sr" for="bd-switch">Board</label><div class="bd-switch-wrap"><span class="bd-switch-ic" aria-hidden="true">' + icon('layout-kanban', 20) + '</span><select id="bd-switch">' +
       (mineB.length ? '<optgroup label="Your board">' + mineB.map(opt).join('') + '</optgroup>' : '') +
       (others.length ? '<optgroup label="Team boards">' + others.map(opt).join('') + '</optgroup>' : '') + '</select></div>';
     var who = '';
@@ -1455,7 +1456,7 @@
         '<div class="bd-comment-head"><strong>' + esc(c.author_name || 'Someone') + '</strong><time datetime="' + esc(c.created_at || '') + '">' + esc(fmtWhen(c.created_at)) + '</time>' + (c.edited_at ? '<span class="bd-muted">(edited)</span>' : '') +
         (mine ? '<span class="bd-comment-acts"><button type="button" class="bd-textbtn" data-bd-cmt-edit="' + esc(c.id) + '">Edit</button><button type="button" class="bd-textbtn" data-bd-cmt-del="' + esc(c.id) + '">Delete</button></span>' : '') + '</div>' +
         (c.body ? '<div class="bd-comment-body">' + mentionHtml(c) + '</div>' : '') +
-        (att.length ? '<div class="bd-comment-photos">' + att.map(function(a){ return '<a class="bd-photo" data-bd-path="' + esc(a.path) + '" target="_blank" rel="noopener"><img alt="Photo' + (a.name ? ': ' + esc(a.name) : '') + '" data-bd-path="' + esc(a.path) + '"' + (a.w ? ' width="' + (+a.w) + '" height="' + (+a.h) + '"' : '') + '></a>'; }).join('') + '</div>' : '') +
+        (att.length ? '<div class="bd-comment-photos">' + att.map(function(a){ return '<a class="bd-photo" data-bd-path="' + esc(a.path) + '" target="_blank" rel="noopener"><img alt="Photo' + (a.name ? ': ' + esc(a.name) : '') + '" data-bd-path="' + esc(a.path) + '"' + (a.w ? ' width="' + (+a.w) + '" height="' + (+a.h) + '"' : '') + ' loading="lazy" decoding="async"></a>'; }).join('') + '</div>' : '') +
         '</div></article>';
     }).join('') : '<p class="bd-muted bd-no-comments">No updates yet. Ask a question, share progress or add a photo.</p>';
     fillPhotos(box);

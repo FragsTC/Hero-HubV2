@@ -275,10 +275,10 @@ const CASES = {
   async nav_managers_only(browser) {
     for (const role of ['admin', 'manager']) {
       const s = await signedInPage(browser, { role, fixtures: teamFixtures() });
-      const btn = await s.page.$('#hh-desktop-sidebar [data-go="boards"]');
+      const btn = await s.page.$('#hh-desktop-sidebar .m-nav-item:not(.is-pinned) > [data-go="boards"]');
       check(btn && await btn.isVisible(), role + ': no visible Boards in the menu');
       check(/Boards/.test(await btn.innerText()), 'button text');
-      const after = await s.page.$$eval('#hh-desktop-sidebar button[data-go]', els => els.map(e => e.getAttribute('data-go')));
+      const after = await s.page.$$eval('#hh-desktop-sidebar .m-nav-item:not(.is-pinned) > button[data-go]', els => els.map(e => e.getAttribute('data-go')));
       check(after.indexOf('boards') === after.indexOf('uniforms') + 1, 'Boards is not right after Uniforms: ' + after.join());
       await btn.click();
       await s.page.waitForTimeout(500);

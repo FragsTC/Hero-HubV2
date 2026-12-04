@@ -259,6 +259,7 @@
         '<button type="button" class="btn-primary" data-eq-home="' + esc(r.id) + '">Open</button></div>';
     }).join('');
     box.hidden = !mineWaiting.length;
+    if(!box.hidden && box.parentNode === dash && window.hqMobDash && document.body.classList.contains('mdash-on')) window.hqMobDash.render();   // phones show it inside the phone dashboard
   }
 
   function refreshFab(){

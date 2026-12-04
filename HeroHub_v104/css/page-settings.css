@@ -26,6 +26,8 @@
 .st-title-form { display: flex; gap: 8px; width: 100%; }
 .st-title-form .fx-input { flex: 1 1 auto; }
 .st-note { display: flex; gap: 8px; align-items: flex-start; margin: 4px 0 14px; padding: 10px 12px; border-radius: var(--m-radius-sm); background: var(--m-surface-2); font-size: 13px; line-height: 1.5; color: var(--m-text-2); }
+/* Inline links in a note (Team Directory): 44px tall hit box; the negative margin keeps the line height. */
+.st-note .fx-link { display: inline-block; padding: 12px 2px; margin: -12px -2px; line-height: 20px; vertical-align: baseline; }
 .st-note svg { flex: 0 0 16px; margin-top: 2px; }
 .st-pass-card { max-width: 440px; }
 /* App errors (admins) */

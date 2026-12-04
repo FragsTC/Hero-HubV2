@@ -244,7 +244,7 @@
     if(ph && window.HubDB && HubDB.fileUrl){
       HubDB.fileUrl(BUCKET, r.photo).then(function(u){
         if(!u){ ph.innerHTML = '<span>Photo not available</span>'; return; }
-        ph.innerHTML = '<img src="' + esc(u) + '" alt="Photo of check #' + esc(r.check_no) + '">';
+        ph.innerHTML = '<img src="' + esc(u) + '" alt="Photo of check #' + esc(r.check_no) + '" loading="lazy" decoding="async">';
         ph.onclick = function(){ window.open(u, '_blank', 'noopener'); };
       });
     }

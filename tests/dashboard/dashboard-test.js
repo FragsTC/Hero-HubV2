@@ -1,6 +1,6 @@
 // Home dashboard cards (js/today.js, js/dashboard.js, js/dash-desk.js) against a faked database.
 // Run: BASE=http://127.0.0.1:8805/ node tests/dashboard/dashboard-test.js [case,...]
-// Covers: weekly truck inspections (Done Mon / Late / Failed / Missed / Due Mon / Not needed yet), Team today
+// Covers: weekly truck inspections (Done Mon / Late / Failed / Missed / Due Mon / Not due), Team today
 // (working with start times, off, not started), manager vs field, phone 390 + desktop 1440, light + dark.
 const { chromium } = require('playwright');
 const path = require('path');
@@ -9,6 +9,7 @@ const SHOTS = path.join(__dirname, 'shots');
 require('fs').mkdirSync(SHOTS, { recursive: true });
 function check(c, m) { if (!c) throw new Error(m); }
 const wait = (p, ms) => p.waitForTimeout(ms);
+// Phones (under 1024px) show the new phone dashboard instead of these cards; tests/mobdash covers it.
 const VP = { phone: { width: 390, height: 844 }, desktop: { width: 1440, height: 1000 } };
 
 const STAFF = [
@@ -84,14 +85,14 @@ const CASES = {
       const f = (t) => window.hqTruckWeek.compute(T, insp, pw, t).map(x => x.truck + ':' + x.label);
       return { fri: f('2026-12-04'), mon: f('2026-11-30'), sun: f('2026-12-06'), wk: window.hqTruckWeek.weekOf('2026-12-06') };
     });
-    check(JSON.stringify(r.fri) === JSON.stringify(['A:Done Mon', 'B:Late · Thu', 'C:Failed', 'D:Missed', 'E:Not needed yet']), 'friday ' + r.fri);
+    check(JSON.stringify(r.fri) === JSON.stringify(['A:Done Mon', 'B:Late · Thu', 'C:Failed', 'D:Missed', 'E:Not due']), 'friday ' + r.fri);
     check(JSON.stringify(r.mon) === JSON.stringify(['A:Done Mon', 'B:Due Mon', 'C:Done Mon', 'D:Due Mon', 'E:Due Mon']), 'monday ' + r.mon);
     check(r.sun[1] === 'B:Late · Thu' && r.wk.mon === '2026-11-30' && r.wk.sun === '2026-12-06', 'sunday belongs to the same week ' + JSON.stringify(r));
     check(!s.errors.length, 'errors ' + s.errors.join('|')); await s.close();
   },
 
   async manager_week(browser) {
-    for (const vp of ['desktop', 'phone']) for (const theme of ['light', 'dark']) {
+    for (const vp of ['desktop']) for (const theme of ['light', 'dark']) {
       const s = await setup(browser, { viewport: VP[vp], theme });
       const p = s.page;
       const w = await weekState(p);
@@ -100,7 +101,7 @@ const CASES = {
       check(by['Truck 2'].s === 'Late · Tue', 'T2 ' + JSON.stringify(by['Truck 2']));
       check(by['Truck 3'].s === 'Failed', 'T3 ' + JSON.stringify(by['Truck 3']));
       check(by['Truck 4'].s === 'Missed' && by['Truck 4'].who === 'KR', 'T4 ' + JSON.stringify(by['Truck 4']));
-      check(by['Truck 5'].s === 'Not needed yet' && by['Truck 5'].who === '—', 'T5 ' + JSON.stringify(by['Truck 5']));
+      check(by['Truck 5'].s === 'Not due' && by['Truck 5'].who === '—', 'T5 ' + JSON.stringify(by['Truck 5']));
       const head = await p.$eval('#hq-today-week .hq-tw-head', e => e.innerText);
       check(/Inspections this week/.test(head) && /2 of 4 done/.test(head), 'head ' + head);
       const text = await p.$eval('#employee-dashboard', e => e.innerText);
@@ -137,7 +138,7 @@ const CASES = {
   },
 
   async team_today(browser) {
-    for (const vp of ['desktop', 'phone']) for (const theme of ['light', 'dark']) {
+    for (const vp of ['desktop']) for (const theme of ['light', 'dark']) {
       const s = await setup(browser, { viewport: VP[vp], theme });
       const p = s.page;
       const info = await p.evaluate(() => {
@@ -173,7 +174,7 @@ const CASES = {
   },
 
   async field(browser) {
-    for (const vp of ['phone', 'desktop']) for (const theme of ['light', 'dark']) {
+    for (const vp of ['desktop']) for (const theme of ['light', 'dark']) {
       const s = await setup(browser, { role: 'field', viewport: VP[vp], theme });
       const p = s.page;
       const info = await p.evaluate(() => ({
@@ -197,12 +198,62 @@ const CASES = {
     const s = await setup(browser, { empty: true, today: '2026-12-04' });
     const p = s.page;
     const w = await weekState(p);
-    check(w.length === 5 && w.every(x => x.s === 'Not needed yet'), 'empty week ' + JSON.stringify(w));
+    check(w.length === 5 && w.every(x => x.s === 'Not due'), 'empty week ' + JSON.stringify(w));
     const head = await p.$eval('#hq-today-week .hq-tw-head', e => e.innerText);
     check(/Due Monday/.test(head), 'empty head ' + head);
     const team = await p.$eval('#hq-team-card', e => e.innerText);
     check(/No crew yet/.test(team), 'team empty ' + team);
     check(!s.errors.length, 'errors ' + s.errors.join('|')); await s.close();
+  },
+
+  // High priority card: the settings button has a name (and a visible word on desktop); the line under the title
+  // is plain English built from the saved filters.
+  async prio_card(browser) {
+    const SC = process.env.SHOTDIR || SHOTS;
+    for (const [vp, tag] of [[VP.desktop, 'desktop']]) {
+      const s = await setup(browser, { viewport: vp });
+      const p = s.page;
+      await p.waitForSelector('#hq-prio-card:not([hidden])');
+      const g = await p.$eval('#hq-prio-gear', b => ({ label: b.getAttribute('aria-label'), title: b.title, word: getComputedStyle(b.querySelector('.hq-prio-gear-t')).display !== 'none', vis: !b.hidden }));
+      check(g.vis && g.label === 'High priority settings' && g.title === 'High priority settings', tag + ' gear name ' + JSON.stringify(g));
+      check(g.word === (tag === 'desktop'), tag + ' gear word ' + JSON.stringify(g));
+      const sub = await p.$eval('#hq-prio-sub', e => e.textContent);
+      check(sub === 'Showing urgent and high items, plus anything overdue, from all boards', tag + ' sub ' + sub);
+      const head = await p.$eval('.hq-prio-head', e => { const r = e.getBoundingClientRect(), g = e.querySelector('#hq-prio-gear').getBoundingClientRect(); return g.right <= r.right + 0.5 && g.left >= r.left; });
+      check(head, tag + ' gear outside the header');
+      if (tag === 'desktop') {
+        const out = await p.evaluate(() => {
+          const S = window.hqDashDesk.prioSummary, B = 'all';
+          return [
+            S({ pri: ['high', 'urgent'], overdue: false, boards: B }),
+            S({ pri: ['urgent'], overdue: false, boards: B }),
+            S({ pri: ['urgent', 'high', 'medium'], soon: true, stuck: true, boards: B }),
+            S({ pri: ['urgent', 'high', 'medium', 'low'], boards: B }),
+            S({ pri: [], overdue: true, boards: B }),
+            S({ pri: [], overdue: true, soon: true, stuck: true, boards: B }),
+            S({ pri: [], boards: B }),
+            S({ pri: ['low'], boards: ['x1', 'x2'] }),
+            S({ pri: ['low'], boards: ['x1'] })
+          ];
+        });
+        const want = [
+          'Showing urgent and high items from all boards',
+          'Showing urgent items from all boards',
+          'Showing urgent, high and medium items, plus anything due in the next 3 days or stuck, from all boards',
+          'Showing items of every priority from all boards',
+          'Showing anything overdue from all boards',
+          'Showing anything overdue, due in the next 3 days or stuck from all boards',
+          'No filters set. Open Settings to choose what shows here.',
+          'Showing low items from 2 boards',
+          'Showing low items from 1 board'
+        ];
+        out.forEach((o, i) => check(o === want[i], 'summary ' + i + ': ' + o));
+      }
+      check(await noHScroll(p), tag + ' sideways scroll');
+      await p.$eval('#hq-prio-card', e => { e.scrollIntoView(); window.scrollBy(0, -120); });
+      await (await p.$('#hq-prio-card')).screenshot({ path: path.join(SC, 'prio-card-' + tag + '.png') });
+      check(!s.errors.length, 'errors ' + s.errors.join('|')); await s.close();
+    }
   },
 
   async widgets(browser) {

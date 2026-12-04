@@ -38,7 +38,7 @@
   //   bad  "Failed"          an inspection this week is still Needs Review / Out of Service
   //   bad  "Missed"          Monday has passed, the truck ran this week (a Start was logged) and has no inspection
   //   pri  "Due Mon"         it's Monday and the truck isn't inspected yet
-  //   idle "Not needed yet"  no inspection and the truck hasn't run since Monday
+  //   idle "Not due"         no inspection and the truck hasn't run since Monday
   function truckWeek(trucks, insp, pw, t){
     var w = weekOf(t || today());
     return (trucks || []).filter(function(tr){ return tr && tr.active !== false; }).map(function(tr){
@@ -60,7 +60,7 @@
       } else if(ran.length){
         out.key = 'missed'; out.tone = 'bad'; out.label = 'Missed'; out.detail = 'Ran ' + DAYS[dow(ran[ran.length - 1].date)] + ' with no inspection'; out.who = ran[0].employee || '';
       } else {
-        out.key = 'idle'; out.tone = 'idle'; out.label = 'Not needed yet'; out.detail = 'Hasn’t run this week';
+        out.key = 'idle'; out.tone = 'idle'; out.label = 'Not due'; out.detail = 'Hasn’t run this week';
       }
       return out;
     });

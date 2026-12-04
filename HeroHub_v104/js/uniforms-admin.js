@@ -198,7 +198,7 @@
   function rowHtml(it, i, n){
     var busy = !!cat.busy[it.id], dis = busy ? ' disabled' : '', url = thumbUrl(it.image_path), hidden = it.active === false;
     return '<li class="uni-admin-item' + (hidden ? ' is-hidden' : '') + '" data-uni-admin-item="' + esc(it.id) + '">'
-      + '<div class="uni-admin-thumb">' + (url ? '<img src="' + esc(url) + '" alt="">' : icon('shirt', 26)) + '</div>'
+      + '<div class="uni-admin-thumb">' + (url ? '<img src="' + esc(url) + '" alt="" loading="lazy" decoding="async">' : icon('shirt', 26)) + '</div>'
       + '<div class="uni-admin-info">'
       +   '<div class="uni-admin-name"><strong>' + esc(it.name) + '</strong>' + (hidden ? '<span class="pill uni-pill-muted">Hidden</span>' : '')
       +     (String(it.category || '').trim() ? '<span class="uni-admin-cat">' + esc(String(it.category).trim()) + '</span>' : '')

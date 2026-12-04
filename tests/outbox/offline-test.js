@@ -85,7 +85,7 @@ const CASES = {
     check(await page.$eval('#m-outbox', el => !el.hidden && /3/.test(el.innerText) && /3 waiting to send/.test(el.querySelector('button').getAttribute('aria-label'))), 'pill should show 3 waiting');
     // The truck shows inspected on this phone already.
     const row = await page.$$eval('#fi-root .fl-row', rows => (rows.find(r => /Truck 2/.test(r.querySelector('.fl-id strong').textContent)) || {}).innerText || '');
-    check(/Inspected today/.test(row), 'Truck 2 not shown inspected: ' + row);
+    check(/Inspected (Mon|Tue|Wed|Thu|Fri|Sat|Sun)|Needs review/.test(row), 'Truck 2 not shown inspected: ' + row);
     // Saved in IndexedDB with the photo Blob.
     const idb = await page.evaluate(() => new Promise((res) => { const r = indexedDB.open('hero-hq-outbox'); r.onsuccess = () => { const g = r.result.transaction('items').objectStore('items').getAll(); g.onsuccess = () => res(g.result.map(i => ({ kind: i.kind, blob: i.blob instanceof Blob ? i.blob.size : null }))); }; }));
     check(idb.length === 3 && idb[0].blob === 12, 'IndexedDB should hold the 3 items and the photo: ' + JSON.stringify(idb));

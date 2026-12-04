@@ -107,7 +107,27 @@
       w.hidden = !ok;
       controls(w, id);
     });
+    fillRows(); setTimeout(fillRows, 1500);
   }
+  // A row left part-empty (say a Medium card next to a Large one) would leave a hole. Stretch the row's last card to
+  // the edge instead. Only the visible layout changes; the saved size stays as the person chose it.
+  function fillRows(){
+    if(!grid) return;
+    var span = { s: 2, m: 3, l: 6 };
+    var ws = [].filter.call(grid.querySelectorAll('.hq-w'), function(w){ w.style.gridColumn = ''; return !w.hidden && getComputedStyle(w).display !== 'none'; });
+    if(editing || window.innerWidth <= 700) return;
+    // Mirror the grid's dense packing: each card goes in the first row with room. Then give each row's last card
+    // whatever room is left in that row.
+    var rows = [];
+    ws.forEach(function(w){
+      var m = w.className.match(/\bsz-([sml])\b/), n = span[m ? m[1] : 'l'], r = null;
+      for(var i = 0; i < rows.length; i++){ if(6 - rows[i].used >= n){ r = rows[i]; break; } }
+      if(!r){ r = { used: 0 }; rows.push(r); }
+      r.used += n; r.last = w; r.lastN = n;
+    });
+    rows.forEach(function(r){ if(r.used < 6) r.last.style.gridColumn = 'span ' + (r.lastN + 6 - r.used); });
+  }
+  var fillT = 0; window.addEventListener('resize', function(){ clearTimeout(fillT); fillT = setTimeout(fillRows, 150); });
   function sizeOf(id){ var ok = W[id][3], v = layout && layout.size[id]; if(v && ok.indexOf(v) >= 0) return v; return ok.indexOf('l') >= 0 ? 'l' : ok.charAt(ok.length - 1); }
   var SZN = { s: 'Small', m: 'Medium', l: 'Large' };
   function controls(w, id){

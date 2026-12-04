@@ -194,9 +194,7 @@
     var h = $('hq-desk-hello'); if(!h || !me().uid) return;
     h.textContent = partOfDay() + (first() ? ', ' + first() : '');
     var d = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
-    var temp = ($('ow-temp') || {}).textContent || '', cond = ($('ow-condition') || {}).textContent || '', call = ($('ow-status') || {}).textContent || '';
-    var wx = /\d/.test(temp) ? temp.trim() + (cond && !/^live/i.test(cond) ? ' ' + cond.trim().toLowerCase() : '') + (call && !/check/i.test(call) ? ', ' + call.trim().charAt(0).toLowerCase() + call.trim().slice(1) : '') : '';
-    $('hq-desk-sub').textContent = d + (wx ? ' · ' + wx : '');
+    $('hq-desk-sub').textContent = d;   // just the date: the forecast has its own card
   }
   function build(){
     var dash = $('employee-dashboard'); if(!dash || $('hq-desk-head')) return !!dash;
@@ -209,7 +207,7 @@
     $('hq-glance-tiles').addEventListener('click', function(e){ var b = e.target.closest('[data-tile]'); if(b && TILES[b.getAttribute('data-tile')]) TILES[b.getAttribute('data-tile')][5](); });
     // Numbers other parts of the dashboard already keep up to date.
     var mo = new MutationObserver(function(){ clearTimeout(mo.t); mo.t = setTimeout(function(){ paintTiles(); paintHead(); }, 120); });
-    ['hq-upq-count', 'ed-admin-pto', 'ed-admin-checked', 'ed-my-tools', 'ed-ack-needed', 'ow-temp', 'ow-status'].forEach(function(id){ var el = $(id); if(el) mo.observe(el, { childList: true, characterData: true, subtree: true }); });
+    ['hq-upq-count', 'ed-admin-pto', 'ed-admin-checked', 'ed-my-tools', 'ed-ack-needed'].forEach(function(id){ var el = $(id); if(el) mo.observe(el, { childList: true, characterData: true, subtree: true }); });
     document.addEventListener('hq:today', function(){ paintTiles(); });
     return true;
   }
@@ -241,15 +239,36 @@
     var x = new Date(d + 'T12:00:00'); if(d <= addDays(6)) return x.toLocaleDateString('en-US', { weekday: 'short' });
     return x.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   }
+  // The line under the title, in plain words. Items show when their priority is picked OR they match an extra
+  // (overdue / due in 3 days / stuck), from the picked boards: "Showing urgent and high items, plus anything overdue,
+  // from all boards"; "Showing anything stuck from the Field board".
+  function andList(a, w){ return a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' ' + (w || 'and') + ' ' + a[a.length - 1]; }
+  function prioSummary(st){
+    var pri = ['urgent', 'high', 'medium', 'low'].filter(function(p){ return (st.pri || []).map(function(x){ return String(x).toLowerCase(); }).indexOf(p) >= 0; });
+    var ex = []; if(st.overdue) ex.push('overdue'); if(st.soon) ex.push('due in the next 3 days'); if(st.stuck) ex.push('stuck');
+    var what;
+    if(pri.length === 4) what = 'items of every priority';
+    else if(pri.length) what = andList(pri) + ' items';
+    if(!what && !ex.length) return 'No filters set. Open Settings to choose what shows here.';
+    if(!what) what = 'anything ' + andList(ex, 'or');
+    else if(ex.length) what += ', plus anything ' + andList(ex, 'or') + ',';
+    var from;
+    if(st.boards === 'all' || !Array.isArray(st.boards) || !st.boards.length) from = 'all boards';
+    else {
+      var bs = D.board && D.board.boards, names = st.boards.map(function(id){ return bs && bs[id] && bs[id].name; });
+      if(names.every(Boolean) && names.length <= 3) from = 'the ' + andList(names) + ' board' + (names.length === 1 ? '' : 's');
+      else from = plural(st.boards.length, 'board');
+    }
+    return 'Showing ' + what + ' from ' + from;
+  }
   function paintPrio(){
     var card = $('hq-prio-card'); if(!card) return;
     card.hidden = !isMgr(); if(!isMgr()) return;
     $('hq-prio-title').textContent = pset.title || 'High priority';
-    var gear = $('hq-prio-gear'); gear.hidden = false; if(!gear.innerHTML) gear.innerHTML = ic('settings', 18);
+    var gear = $('hq-prio-gear'); gear.hidden = false;
+    if(!gear.innerHTML){ gear.innerHTML = ic('settings', 18) + '<span class="hq-prio-gear-t">Settings</span>'; gear.setAttribute('aria-label', 'High priority settings'); gear.title = 'High priority settings'; }
     card.querySelectorAll('[data-prio-who]').forEach(function(b){ b.setAttribute('aria-pressed', String(b.getAttribute('data-prio-who') === whoMode())); });
-    var pr = (pset.pri || []).map(function(p){ return p.charAt(0).toUpperCase() + p.slice(1); }).join(' + ');
-    var nb = pset.boards === 'all' ? 'all boards' : plural((pset.boards || []).length, 'board');
-    $('hq-prio-sub').textContent = (pr || 'No priorities') + (pset.overdue ? ' · overdue' : '') + ' · ' + nb;
+    $('hq-prio-sub').textContent = prioSummary(pset);
     var list = $('hq-prio-list'), items = prioItems();
     list.setAttribute('aria-busy', String(!items));
     if(!items){ list.innerHTML = '<div class="hq-prio-sk"><i></i><i></i><i></i></div>'; return; }
@@ -345,5 +364,5 @@
     var fab = document.querySelector('.m3-fab:not([hidden])');
     if(fab && fab.offsetParent !== null){ e.preventDefault(); fab.click(); }
   });
-  window.hqDashDesk = { refresh: refresh, tiles: TILES, openTiles: openTilePicker, openPrioSettings: openPrioSettings };
+  window.hqDashDesk = { refresh: refresh, tiles: TILES, openTiles: openTilePicker, openPrioSettings: openPrioSettings, prioSummary: prioSummary };
 })();

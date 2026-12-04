@@ -38,7 +38,7 @@
   #timeoff .cal-event { padding: 2px 6px; font-size: 13px; }
   #timeoff .cal-legend { margin-top: 10px; gap: 12px; }
 }
-@media (prefers-reduced-motion: reduce) { #timeoff *, .to-scrim, .to-scrim * { animation: none !important; transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { #timeoff *, .to-scrim, .to-scrim * { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-property: opacity, color, background-color, border-color !important; transition-duration: 120ms !important; } }   /* reduced motion: no movement, but state changes still fade */
 
 /* ===== Your time off ===== */
 #view-employee { max-width: none; margin: 0; }

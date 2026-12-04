@@ -349,7 +349,7 @@
 
   // ---------- rendering ----------
   function root(){ return document.getElementById('uni-root'); }
-  function imgHtml(item, url){ return '<img src="' + esc(url) + '" alt="' + esc(item.name + (item.back_image_path ? (faceOf(item) === 'back' ? ', back' : ', front') : '')) + '" loading="lazy">'; }
+  function imgHtml(item, url){ return '<img src="' + esc(url) + '" alt="' + esc(item.name + (item.back_image_path ? (faceOf(item) === 'back' ? ', back' : ', front') : '')) + '" loading="lazy" decoding="async">'; }
   function orderSummary(o){
     return (o.hub_uniform_order_lines || []).map(function(l){ return l.qty + '× ' + l.item_name + (l.size ? ' (' + l.size + ')' : ''); }).join(', ');
   }

@@ -120,7 +120,30 @@
 
   // Folded sections, remembered per person on this device.
   function foldKey(){ return 'hh-nav-folded:' + ((me() || {}).uid || ''); }
-  function foldedMap(){ try{ return JSON.parse(localStorage.getItem(foldKey()) || '{}') || {}; }catch(e){ return {}; } }
+  function navRole(){ var u = me(); return String((u && u.role) || '').toLowerCase(); }
+  function isLead(){ var r = navRole(); return r === 'manager' || r === 'admin'; }
+  // Nothing saved yet: groups people rarely open start folded (they still open with one click).
+  function foldedMap(){
+    var raw = null; try{ raw = localStorage.getItem(foldKey()); }catch(e){}
+    if(raw == null) return isLead() ? { Team: true, Sales: true } : { Team: true };
+    try{ return JSON.parse(raw) || {}; }catch(e){ return {}; }
+  }
+  // Pinned pages: a short list at the top of the menu, chosen per person on this device (pin icon on any row).
+  var PIN_MAX = 6;
+  function pinKey(){ return 'hh-nav-pins:' + ((me() || {}).uid || ''); }
+  function pinList(){
+    var raw = null; try{ raw = localStorage.getItem(pinKey()); }catch(e){}
+    if(raw == null) return isLead() ? ['upsells', 'checks', 'boards', 'timeoff'] : ['myday', 'assets', 'upsells', 'timeoff'];
+    try{ var l = JSON.parse(raw); return Array.isArray(l) ? l.slice(0, PIN_MAX) : []; }catch(e){ return []; }
+  }
+  function setPins(l){ try{ localStorage.setItem(pinKey(), JSON.stringify(l.slice(0, PIN_MAX))); }catch(e){} }
+  function togglePin(id){
+    var l = pinList(), i = l.indexOf(id);
+    if(i >= 0) l.splice(i, 1);
+    else { if(l.length >= PIN_MAX){ if(window.hhSnack) window.hhSnack('You can pin up to ' + PIN_MAX + ' pages. Unpin one first.'); return; } l.push(id); }
+    setPins(l);
+    if(window.hhSnack) window.hhSnack(i >= 0 ? 'Unpinned' : 'Pinned to the top of the menu');
+  }
   function setFolded(sec, on){ var m = foldedMap(); if(on) m[sec] = true; else delete m[sec]; try{ localStorage.setItem(foldKey(), JSON.stringify(m)); }catch(e){} }
   // Links under a page: shown when that page is open, or when the person opens them with the row's chevron.
   var subOpen = {};
@@ -149,6 +172,8 @@
         });
         if(list.length > 6) out.push({ key: 'boards:all', label: 'All boards', run: function(){ window.goTo('boards'); } });
       }
+      // "New item" needs a board to put it on: hidden until there is one (unknown while loading, so it shows then).
+      if(st && st.loaded && st.boards && !st.boards.length) return out;
       out.push({ key: 'boards:new', label: 'New item', add: true, run: function(){ window.goTo('boards'); later(function(){ if(B && B.newItem) B.newItem(); }, 80); } });
       return out;
     },
@@ -199,7 +224,32 @@
     dcCache = derivedCounts();
     try{ paintNavParts(side, cur, folded); } finally { dcCache = null; }
   }
+  function paintNavPins(side, cur){
+    var box = side.querySelector('#m-nav-sec-pinned'), sec = box && box.closest('.m-nav-sec'); if(!box) return;
+    var pins = pinList(), rows = [];
+    pins.forEach(function(id){
+      var b = side.querySelector('.m-nav-item[data-item="' + id + '"] > button[data-go]'), row = b && b.parentNode;   // the original row
+      if(!b || !shown(row) || row.hidden) return;
+      var sec0 = row.closest('.m-nav-sec'); if(sec0 && sec0.style.display === 'none') return;
+      rows.push({ id: id, t: b.getAttribute('title'), ic: b.querySelector('.hh-desktop-icon').innerHTML });
+    });
+    var html = rows.map(function(r){
+      var on = r.id === cur;
+      // Same button as the row below (data-go), so highlight, counts and role rules treat it alike; clicks go to the original.
+      return '<div class="m-nav-item is-pinned" data-pin-item="' + r.id + '"><button type="button" data-go="' + r.id + '" title="' + r.t + '"' + (on ? ' class="active" aria-current="page"' : '') + '>' +
+        '<span class="hh-desktop-icon">' + r.ic + '</span><span>' + r.t + '</span></button>' +
+        '<button type="button" class="m-nav-pin is-on" data-pin="' + r.id + '" aria-pressed="true" aria-label="Unpin ' + r.t + '" title="Unpin ' + r.t + '">' + icon('pin', 15) + '</button></div>';
+    }).join('');
+    if(box.__html !== html){ box.innerHTML = html; box.__html = html; }
+    sec.hidden = !rows.length; sec.style.display = '';
+    side.querySelectorAll('.m-nav-item > .m-nav-pin[data-pin]').forEach(function(p){
+      if(p.closest('.is-pinned')) return;
+      var id = p.getAttribute('data-pin'), on = pins.indexOf(id) >= 0, t = p.previousElementSibling.getAttribute('title');
+      if(p.getAttribute('aria-pressed') !== String(on)){ p.setAttribute('aria-pressed', String(on)); p.classList.toggle('is-on', on); p.setAttribute('aria-label', (on ? 'Unpin ' : 'Pin ') + t); p.setAttribute('title', (on ? 'Unpin ' : 'Pin ') + t); }
+    });
+  }
   function paintNavParts(side, cur, folded){
+    paintNavPins(side, cur);
     // counts on the items
     side.querySelectorAll('.m-nav-item > button[data-go]').forEach(function(btn){
       var go = btn.getAttribute('data-go'), n = COUNT_WORDS[go] ? countFor(go) : 0;
@@ -247,6 +297,10 @@
   }
   window.hhPaintNav = function(){ try{ paintNav(); }catch(e){} };
   function navClick(e){
+    var pin = e.target.closest('[data-pin]');
+    if(pin){ e.preventDefault(); togglePin(pin.getAttribute('data-pin')); paintNav(); return; }
+    var pgo = e.target.closest('.is-pinned > button[data-go]');
+    if(pgo){ var orig = this.querySelector('.m-nav-item[data-item="' + pgo.getAttribute('data-go') + '"] > button[data-go]'); if(orig) orig.click(); return; }
     var fold = e.target.closest('.m-nav-fold');
     if(fold){
       if(fold.getAttribute('aria-disabled') === 'true') return;
@@ -286,10 +340,12 @@
           var subs = SUBS[it[1]];
           html += '<div class="m-nav-item' + (subs ? ' has-subs' : '') + '" data-item="' + it[1] + '">' +
             '<button type="button" data-desk-tab="' + it[0] + '" data-go="' + it[1] + '" title="' + it[2] + '"><span class="hh-desktop-icon">' + icon(it[3], 20) + '</span><span>' + it[2] + '</span></button>' +
+            (sec === 'Home' || sec === 'Admin' ? '' : '<button type="button" class="m-nav-pin" data-pin="' + it[1] + '" aria-pressed="false" aria-label="Pin ' + it[2] + '" title="Pin ' + it[2] + '">' + icon('pin', 15) + '</button>') +
             (subs ? '<button type="button" class="m-nav-more" data-more="' + it[1] + '" aria-expanded="false" aria-controls="m-nav-subs-' + it[1] + '" aria-label="Show ' + it[2] + ' links" title="Show ' + it[2] + ' links">' + icon('chevron-down', 16) + '</button>' +
               '<div class="m-nav-subs" id="m-nav-subs-' + it[1] + '" role="group" aria-label="' + it[2] + '" hidden></div>' : '') + '</div>';
         });
         html += '</div></div>';
+        if(sec === 'Home') html += '<div class="m-nav-sec m-nav-pins" data-section="Pinned" hidden><div class="m-nav-label" data-section="Pinned"><span>Pinned</span></div><div class="m-nav-items" id="m-nav-sec-pinned"></div></div>';
       });
       html += '</nav>';
       side.innerHTML = html;
