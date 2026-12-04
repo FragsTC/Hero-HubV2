@@ -488,8 +488,8 @@
       document.getElementById('m-menu-settings').onclick = function(){ closeMenu(); window.goTo('settings'); };
       document.getElementById('m-menu-dash').onclick = function(){ closeMenu(); window.goTo('home'); setTimeout(function(){ if(window.hhDashEdit) window.hhDashEdit(true); }, 120); };
       var btn = document.getElementById('m-account-btn'), menu = document.getElementById('m-account-menu');
-      btn.onclick = function(e){ e.stopPropagation(); var open = menu.hidden; menu.hidden = !open; btn.setAttribute('aria-expanded', open ? 'true' : 'false'); };
-      document.addEventListener('click', function(e){ if(!menu.hidden && !menu.contains(e.target)) closeMenu(); });
+      btn.onclick = function(e){ e.stopPropagation(); if(menu.hidden) openMenuAt(btn); else closeMenu(); };
+      document.addEventListener('click', function(e){ if(!menu.hidden && !menu.contains(e.target) && !e.target.closest('[data-md="account"], #m-acct-pop')) closeMenu(); });
       document.addEventListener('keydown', function(e){ if(e.key === 'Escape'){ closeMenu(); closeDrawer(); } });
     }
     bar.hidden = false;
@@ -499,13 +499,73 @@
     paintCrumb();
     if(window.HQOutbox) window.HQOutbox.paint();
   }
-  function closeMenu(){ var m = document.getElementById('m-account-menu'), b = document.getElementById('m-account-btn'); if(m) m.hidden = true; if(b) b.setAttribute('aria-expanded', 'false'); }
+  var menuAnchor = null;
+  function closeMenu(){ var m = document.getElementById('m-account-menu'), b = document.getElementById('m-account-btn'), pop = document.getElementById('m-acct-pop'); if(m) m.hidden = true; if(pop){ pop.hidden = true; pop.classList.remove('is-open'); } if(b) b.setAttribute('aria-expanded', 'false'); if(menuAnchor){ menuAnchor.setAttribute('aria-expanded', 'false'); menuAnchor = null; } }
+  // The account menu floats under whichever avatar opened it: the top bar's, or the phone Home screen's own
+  // (the top bar is hidden there). It stays clear of a side status bar and scrolls when the screen is short.
+  function openMenuAt(anchor){
+    var menu = document.getElementById('m-account-menu'); if(!menu || !anchor) return;
+    if(anchor.matches && anchor.matches('[data-md="account"]')) return openPop(menu, anchor);
+    menu.classList.remove('is-pop'); menu.style.borderTopLeftRadius = '';
+    if(menu.parentNode !== document.body) document.body.appendChild(menu);
+    var r = anchor.getBoundingClientRect(), vw = window.innerWidth, vh = window.innerHeight;
+    var sc = document.querySelector('.screen.active'), cs = sc ? getComputedStyle(sc) : null;
+    var padL = cs ? parseFloat(cs.marginLeft) || 0 : 0, padR = cs ? parseFloat(cs.marginRight) || 0 : 0;
+    var room = vw - padL - padR - 20;
+    menu.classList.add('is-float');
+    var w = Math.min(360, room); menu.style.width = w + 'px';
+    menu.style.top = Math.round(r.bottom + 8) + 'px';
+    if(r.left + r.width / 2 < vw / 2){ menu.style.left = Math.max(padL + 10, Math.min(Math.round(r.left), vw - padR - 10 - w)) + 'px'; menu.style.right = 'auto'; }
+    else { menu.style.right = Math.max(padR + 10, Math.round(vw - r.right)) + 'px'; menu.style.left = 'auto'; }
+    menu.style.maxHeight = Math.max(200, vh - r.bottom - 18) + 'px';
+    menu.hidden = false; menuAnchor = anchor; anchor.setAttribute('aria-expanded', 'true');
+    var first = menu.querySelector('[role="menuitem"]'); if(first) first.focus({ preventScroll: true });
+  }
+  // Phone Home screen: the menu pops out of the initials. A ring forms round the avatar and the menu's top edge
+  // sits in it, joined by small curves (no neck), so the menu reads as one piece hanging from the initials.
+  // One SVG path draws the ring and its joins; the menu is the rest of the shape.
+  function openPop(menu, anchor){
+    var pop = document.getElementById('m-acct-pop');
+    if(!pop){
+      pop = document.createElement('div'); pop.id = 'm-acct-pop'; pop.hidden = true;
+      pop.innerHTML = '<div class="m-pop-scrim"></div><div class="m-pop-shape"><div class="m-pop-clip"><svg class="m-pop-ring" aria-hidden="true"><path/></svg></div></div><button type="button" class="m-pop-av" aria-label="Close account menu"></button>';
+      document.body.appendChild(pop);
+      pop.querySelector('.m-pop-scrim').addEventListener('click', function(){ closeMenu(); });
+      pop.querySelector('.m-pop-av').addEventListener('click', function(e){ e.stopPropagation(); closeMenu(); });
+    }
+    var clip = pop.querySelector('.m-pop-clip');
+    if(menu.parentNode !== clip) clip.appendChild(menu);
+    menu.classList.remove('is-float'); menu.classList.add('is-pop');
+    menu.style.top = menu.style.left = menu.style.right = menu.style.width = menu.style.maxHeight = '';
+    var r = anchor.getBoundingClientRect(), vw = window.innerWidth, vh = window.innerHeight;
+    var cx = r.left + r.width / 2, cy = r.top + r.height / 2, R = r.width / 2 + 9, f = 6;
+    var sc = document.querySelector('.screen.active'), cs = sc ? getComputedStyle(sc) : null;
+    var padL = cs ? parseFloat(cs.marginLeft) || 0 : 0, padR = cs ? parseFloat(cs.marginRight) || 0 : 0;
+    var w = Math.min(248, vw - padL - padR - 20);
+    var left = Math.max(padL + 10, Math.min(Math.round(cx - R - 7), vw - padR - 10 - w));
+    var T = Math.round(cy + R - 5);
+    var dy = (T - f) - cy, dx = Math.sqrt(Math.pow(R + f, 2) - dy * dy), k = R / (R + f), n = function(v){ return v.toFixed(2); };
+    pop.querySelector('.m-pop-ring path').setAttribute('d', 'M' + n(cx - dx) + ' ' + T + ' A' + f + ' ' + f + ' 0 0 0 ' + n(cx - dx * k) + ' ' + n(cy + dy * k) +
+      ' A' + n(R) + ' ' + n(R) + ' 0 1 1 ' + n(cx + dx * k) + ' ' + n(cy + dy * k) + ' A' + f + ' ' + f + ' 0 0 0 ' + n(cx + dx) + ' ' + T + ' Z');
+    menu.style.top = T + 'px'; menu.style.left = left + 'px'; menu.style.width = w + 'px';
+    menu.style.borderTopLeftRadius = Math.max(4, Math.min(22, Math.round(cx - dx - left))) + 'px';
+    menu.style.maxHeight = Math.max(200, vh - T - 18) + 'px';
+    clip.style.setProperty('--px', cx + 'px'); clip.style.setProperty('--py', cy + 'px'); clip.style.setProperty('--pr', (r.width / 2) + 'px');
+    var av = pop.querySelector('.m-pop-av');
+    av.innerHTML = anchor.innerHTML;
+    av.style.left = r.left + 'px'; av.style.top = r.top + 'px'; av.style.width = r.width + 'px'; av.style.height = r.height + 'px';
+    menu.hidden = false; pop.hidden = false; pop.classList.remove('is-open');
+    void pop.offsetWidth; pop.classList.add('is-open');
+    menuAnchor = anchor; anchor.setAttribute('aria-expanded', 'true');
+    var first = menu.querySelector('[role="menuitem"]'); if(first) first.focus({ preventScroll: true });
+  }
+  window.hhAccountMenu = function(anchor){ var m = document.getElementById('m-account-menu'); if(!m) return; if(!m.hidden) closeMenu(); else { if(typeof paintTopbar === 'function') paintTopbar(); openMenuAt(anchor); } };
   function paintTopbar(){
     var u = me(); if(!u) return;
     var dark = theme() === 'dark';
     var tb = document.getElementById('m-theme-btn');
     if(tb){ tb.innerHTML = icon(dark ? 'sun' : 'moon', 22); tb.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode'); }
-    var mt = document.getElementById('m-menu-theme'); if(mt) mt.innerHTML = '<span class="m-menu-ic is-secondary">' + icon(dark ? 'sun' : 'moon', 24) + '</span><span class="m-menu-item-text"><strong>' + (dark ? 'Light mode' : 'Dark mode') + '</strong><span>Switch the colour theme</span></span>';
+    var mt = document.getElementById('m-menu-theme'); if(mt) mt.innerHTML = '<span class="m-menu-ic is-secondary">' + icon(dark ? 'sun' : 'moon', 24) + '</span><span class="m-menu-item-text"><strong data-pop="Dark mode">' + (dark ? 'Light mode' : 'Dark mode') + '</strong><span>Switch the colour theme</span></span>';
     ['m-account-initials', 'm-menu-initials'].forEach(function(id){ var e = document.getElementById(id); if(e) e.textContent = initials(u.username); });
     var n = document.getElementById('m-menu-name'); if(n) n.textContent = u.username;
     var m = document.getElementById('m-menu-meta'); if(m) m.textContent = u.email || '';
@@ -1099,14 +1159,15 @@
     pal.innerHTML = '<div class="m-cmdk-panel" role="dialog" aria-modal="true" aria-label="Search and commands">' +
       '<div class="m-cmdk-head">' + icon('search', 22) +
         '<input type="text" id="m-cmdk-input" class="m-cmdk-input" placeholder="Type a command or search…" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" role="combobox" aria-expanded="true" aria-autocomplete="list" aria-controls="m-cmdk-list" aria-label="Type a command or search">' +
-        '<button type="button" class="m-cmdk-esc" aria-label="Close">esc</button></div>' +
+        '<button type="button" class="m-cmdk-esc" aria-label="Close"><span class="m-cmdk-k">esc</span><span class="m-cmdk-t">Cancel</span></button></div>' +
       '<ul class="m-cmdk-list" id="m-cmdk-list" role="listbox" aria-label="Results"></ul>' +
       '<div class="m-cmdk-foot" aria-hidden="true"><span><kbd>↑</kbd><kbd>↓</kbd> to move</span><span><kbd>↵</kbd> to select</span><span><kbd>esc</kbd> to close</span></div>' +
     '</div>';
     document.body.appendChild(pal);
     palInput = pal.querySelector('#m-cmdk-input'); palList = pal.querySelector('#m-cmdk-list');
+    if(window.matchMedia && matchMedia('(max-width: 767px)').matches) palInput.placeholder = 'Search…';   // the long hint cuts off on phones
     palInput.addEventListener('input', function(){ palActive = 0; renderPalette(); });
-    pal.addEventListener('mousedown', function(e){ if(e.target === pal){ e.preventDefault(); closePalette(); } });
+    pal.addEventListener('pointerdown', function(e){ if(e.target === pal){ e.preventDefault(); closePalette(); } });   // tap or click outside the panel
     pal.querySelector('.m-cmdk-esc').onclick = function(){ closePalette(); };
     palList.addEventListener('mousemove', function(e){ var o = e.target.closest('[role="option"]'); if(o){ var i = +o.getAttribute('data-i'); if(i !== palActive) setActive(i, false); } });
     palList.addEventListener('mousedown', function(e){ if(e.target.closest('[role="option"]')) e.preventDefault(); }); // keep focus in the input

@@ -159,7 +159,7 @@
   }
   function who(title, sub){
     var u = me(), name = u.username || u.displayName || '';
-    return '<div class="md-who"><button type="button" class="md-av" data-md="account" aria-label="Account and settings">' + esc(initials(name)) + '</button><div><b>' + esc(title) + '</b><span>' + esc(sub) + '</span></div></div>';
+    return '<div class="md-who"><button type="button" class="md-av" data-md="account" aria-haspopup="menu" aria-expanded="false" aria-label="Account and settings">' + esc(initials(name)) + '</button><div><b>' + esc(title) + '</b><span>' + esc(sub) + '</span></div></div>';
   }
   function greet(){ var h = new Date().getHours(); return (h < 12 ? 'Morning' : h < 17 ? 'Afternoon' : 'Evening') + ', ' + first(me().username); }
   function sh(title, link, act){ return '<div class="md-sh"><h3>' + esc(title) + '</h3>' + (link ? '<button type="button" data-md="' + act + '">' + esc(link) + '</button>' : '') + '</div>'; }
@@ -417,8 +417,8 @@
     var b = e.target.closest('[data-md]'); if(!b) return;
     var a = b.getAttribute('data-md');
     if(a === 'search'){ var p = $('m-search-pill'); if(p) p.click(); else document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, metaKey: true, bubbles: true })); }
-    else if(a === 'account'){ var ab = $('m-account-btn'); if(ab) ab.click(); }
-    else if(a === 'bell'){ if(window.hhNotify && window.hhNotify.open) window.hhNotify.open(); }
+    else if(a === 'account'){ if(window.hhAccountMenu) window.hhAccountMenu(b); else go('settings'); }
+    else if(a === 'bell'){ if(window.hhNotify && window.hhNotify.togglePanel) window.hhNotify.togglePanel(b); else go('announcements'); }
     else if(a === 'start' || a === 'end'){ if(typeof window.foOpenMyDay === 'function') window.foOpenMyDay(a); }
     else if(a === 'day'){ S.day = b.getAttribute('data-day'); render(); var nb = host.querySelector('[data-day="' + S.day + '"]'); if(nb) nb.focus(); }
     else if(a === 'calendar') go('calendar');

@@ -194,7 +194,7 @@
   async function paintToggle(){
     var b = document.getElementById('m-menu-notify'); if(!b) return;
     var on = await isOn(), denied = permission() === 'denied';
-    b.innerHTML = '<span class="m-menu-ic is-warning">' + icon('bell', 24) + '</span><span class="m-menu-item-text"><strong>Notifications: ' + (on ? 'on' : 'off') + '</strong><span>' +
+    b.innerHTML = '<span class="m-menu-ic is-warning">' + icon('bell', 24) + '</span><span class="m-menu-item-text"><strong data-pop="Notifications">Notifications: ' + (on ? 'on' : 'off') + '</strong><span>' +
       (on ? 'Tap to turn off on this device' : needsHomeScreen() ? 'Add Hero HQ to your Home Screen first' : denied ? 'Blocked in this browser’s settings' : 'Tap to get them on this device') + '</span></span>';
     b.setAttribute('aria-pressed', on ? 'true' : 'false');
   }
@@ -255,14 +255,18 @@
     });
     panel.querySelector('.hh-np-foot').onclick = function(){ closePanel(); if(window.goTo) window.goTo('announcements'); };
   }
-  function openPanel(){
-    var bell = document.getElementById('m-bell-top'); if(!bell) return;
+  // anchor: the bell that was tapped (the phone Home screen has its own; the top bar's is hidden there)
+  var anchorEl = null;
+  function openPanel(anchor){
+    var bell = anchor && anchor.getBoundingClientRect ? anchor : document.getElementById('m-bell-top');
+    if(bell && !bell.getClientRects().length) bell = document.querySelector('[data-md="bell"]') || bell;
+    if(!bell) return; anchorEl = bell;
     if(!panel){
       panel = document.createElement('div'); panel.id = 'hh-notify-panel'; panel.className = 'hh-notify-panel'; panel.hidden = true;
       panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', 'Notifications');
       document.body.appendChild(panel);
       document.addEventListener('click', function(e){
-        if(panel && !panel.hidden && !panel.contains(e.target) && !e.target.closest('#m-bell-top')) closePanel();
+        if(panel && !panel.hidden && !panel.contains(e.target) && !e.target.closest('#m-bell-top, [data-md="bell"]')) closePanel();
       });
       document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && panel && !panel.hidden) closePanel(); });
     }
@@ -280,7 +284,7 @@
     var first = panel.querySelector('button'); if(first) first.focus({ preventScroll: true });
   }
   function closePanel(){ if(panel && !panel.hidden){ panel.hidden = true; shownUnread = {}; paintBell(); } }
-  function togglePanel(){ if(panel && !panel.hidden) closePanel(); else openPanel(); }
+  function togglePanel(anchor){ if(panel && !panel.hidden) closePanel(); else openPanel(anchor); }
 
   async function markRead(ids, quiet){
     var now = new Date().toISOString(), set = ids ? ids.map(String) : null;
@@ -381,7 +385,7 @@
   document.addEventListener('click', function(e){
     var b = e.target.closest && e.target.closest('#m-menu-notify');
     if(b){ e.stopPropagation(); toggle(); return; }
-    if(e.target.closest && e.target.closest('#m-account-btn')) setTimeout(paintToggle, 0);
+    if(e.target.closest && e.target.closest('#m-account-btn, [data-md="account"]')) setTimeout(paintToggle, 0);
   }, true);
 
   window.hhNotify = { status: status, start: start, togglePanel: togglePanel, paint: paintBell, enable: enable, disable: disable, toggle: toggle, isOn: isOn, open: openPanel, close: closePanel, unread: unread, go: go };
