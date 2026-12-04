@@ -155,7 +155,7 @@ html[data-theme="dark"] .up-seg button.is-on { background: var(--m-hover); box-s
 @keyframes up-grow-y { from { transform: scaleY(0); } }
 @keyframes up-in-r { from { opacity: 0; transform: translateX(14px); } }
 @keyframes up-in-l { from { opacity: 0; transform: translateX(-14px); } }
-@media (prefers-reduced-motion: reduce) { #upsells *, .up-preview { animation: none !important; transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { #upsells *, .up-preview { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-property: opacity, color, background-color, border-color !important; transition-duration: 120ms !important; } }   /* reduced motion: no movement, but state changes still fade */
 
 @media (max-width: 600px) {
   .up-card { padding: 16px; }
@@ -187,7 +187,6 @@ html[data-theme="dark"] .up-seg button.is-on { background: var(--m-hover); box-s
 
 /* Dashboard widget: Upsells to approve (managers). */
 .hq-upq-card { padding: 22px; border-radius: var(--m-radius); background: var(--m-surface); box-shadow: var(--m-shadow); position: relative; overflow: hidden; }
-.hq-upq-card::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: linear-gradient(90deg, #00806F, #2DD4BF); }
 .hq-upq-card.has-waiting::before { background: linear-gradient(90deg, #E09400, #FFC24D); }
 .hq-upq-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
 .hq-upq-head h3 { margin: 0; font-size: 17px; font-weight: 700; display: flex; align-items: center; gap: 8px; }

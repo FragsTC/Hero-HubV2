@@ -1,7 +1,6 @@
 /* Company calendar dashboard widget (js/company-calendar.js). MaterialM tokens, so dark mode follows. */
 .hq-cal-card { --cal-event: #0074BA; --cal-meeting: #5D87FF; --cal-training: #0E9F8E; --cal-holiday: #E09400; --cal-weather: #1C9BC4; --cal-out: #E64980; --cal-other: #7B8893;
   position: relative; overflow: hidden; padding: 22px; border-radius: var(--m-radius); background: var(--m-surface); box-shadow: var(--m-shadow); font-variant-numeric: tabular-nums; }
-.hq-cal-card::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: linear-gradient(90deg, var(--cal-event), var(--cal-weather)); }
 .hq-cal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .hq-cal-titles h3 { margin: 0; font-size: 17px; font-weight: 700; }
 .hq-cal-nav { display: flex; align-items: center; gap: 2px; margin-top: 4px; margin-left: -8px; }
