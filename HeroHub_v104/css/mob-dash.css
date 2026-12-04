@@ -218,7 +218,7 @@
   .hq-dk-ft.is-t { top: -12px; }
   .hq-dk-ft.is-b { top: 50px; -webkit-mask: radial-gradient(circle at 0 100%, transparent 11.75px, #000 12px); mask: radial-gradient(circle at 0 100%, transparent 11.75px, #000 12px); }
   .m3-nav.is-held .hq-dk-ft { opacity: 1; transition: opacity .12s .1s; }
-  .m3-nav.is-tk .hq-dk-base { box-shadow: none; transition: box-shadow .12s; }
+  .m3-nav.is-tk .hq-dk-base { box-shadow: none; transition: box-shadow .12s; background: var(--dk-solid, #243347) !important; }
   /* one shadow for the bump and both fillets together, so it follows the curves instead of a box under the bump */
   .m3-nav .hq-dk-bp { box-shadow: none !important; }
   .m3-nav .hq-dk-ex { filter: drop-shadow(0 3px 5px rgba(0,0,0,.28)); clip-path: inset(-40px 0 -40px -400px); }
