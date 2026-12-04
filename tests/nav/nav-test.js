@@ -61,27 +61,29 @@ const CASES = {
   async fold_persists(browser) {
     const ctx = await browser.newContext();
     let s = await signedInPage(sharedContext(ctx), { role: 'manager', viewport: VP.desktop });
+    // Leads start with Team and Sales folded (rarely used); opening one is remembered.
     let st = await secState(s.page, 'Team');
-    check(!st.folded && st.expanded === 'true' && st.itemsShown, 'Team not open by default');
+    check(st.folded && st.expanded === 'false' && !st.itemsShown, 'Team not folded by default');
+    check((await secState(s.page, 'Sales')).folded, 'Sales not folded by default');
     await s.page.click('#hh-desktop-sidebar .m-nav-fold[data-fold="Team"]');
     st = await secState(s.page, 'Team');
-    check(st.folded && st.expanded === 'false' && !st.itemsShown, 'Team did not fold');
-    // Keyboard: Enter on the focused caption folds / unfolds.
-    await s.page.focus('#hh-desktop-sidebar .m-nav-fold[data-fold="Sales"]');
-    await s.page.keyboard.press('Enter');
-    check((await secState(s.page, 'Sales')).expanded === 'false', 'Enter did not fold Sales');
+    check(!st.folded && st.expanded === 'true' && st.itemsShown, 'Team did not open');
     await s.page.evaluate(() => hhNavCount('upsells', 5));
     await wait(s.page, 50);
     check((await secState(s.page, 'Sales')).badge === '5', 'folded Sales does not total its counts');
     check(/5 waiting inside/.test(await s.page.$eval('.m-nav-fold[data-fold="Sales"]', el => el.getAttribute('aria-label'))), 'folded total not in the label');
+    // Keyboard: Space / Enter on the focused caption unfolds / folds.
+    await s.page.focus('#hh-desktop-sidebar .m-nav-fold[data-fold="Sales"]');
     await s.page.keyboard.press('Space');
     check((await secState(s.page, 'Sales')).expanded === 'true', 'Space did not unfold Sales');
     check((await secState(s.page, 'Sales')).badge === '', 'open section still shows a total');
+    await s.page.keyboard.press('Enter');
+    check((await secState(s.page, 'Sales')).expanded === 'false', 'Enter did not fold Sales');
     noErrors(s); await s.close();
     s = await signedInPage(sharedContext(ctx), { role: 'manager', viewport: VP.desktop });
     st = await secState(s.page, 'Team');
-    check(st.folded && st.expanded === 'false' && !st.itemsShown, 'Team fold not remembered after reload');
-    check(!(await secState(s.page, 'Sales')).folded, 'Sales folded after reload');
+    check(!st.folded && st.expanded === 'true' && st.itemsShown, 'Team open not remembered after reload');
+    check((await secState(s.page, 'Sales')).folded, 'Sales fold not remembered after reload');
     noErrors(s); await s.close(); await ctx.close();
   },
 

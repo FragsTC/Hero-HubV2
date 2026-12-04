@@ -205,6 +205,56 @@ const CASES = {
     check(!s.errors.length, 'errors ' + s.errors.join('|')); await s.close();
   },
 
+  // High priority card: the settings button has a name (and a visible word on desktop); the line under the title
+  // is plain English built from the saved filters.
+  async prio_card(browser) {
+    const SC = process.env.SHOTDIR || SHOTS;
+    for (const [vp, tag] of [[VP.desktop, 'desktop'], [VP.phone, 'phone']]) {
+      const s = await setup(browser, { viewport: vp });
+      const p = s.page;
+      await p.waitForSelector('#hq-prio-card:not([hidden])');
+      const g = await p.$eval('#hq-prio-gear', b => ({ label: b.getAttribute('aria-label'), title: b.title, word: getComputedStyle(b.querySelector('.hq-prio-gear-t')).display !== 'none', vis: !b.hidden }));
+      check(g.vis && g.label === 'High priority settings' && g.title === 'High priority settings', tag + ' gear name ' + JSON.stringify(g));
+      check(g.word === (tag === 'desktop'), tag + ' gear word ' + JSON.stringify(g));
+      const sub = await p.$eval('#hq-prio-sub', e => e.textContent);
+      check(sub === 'Showing urgent and high items, plus anything overdue, from all boards', tag + ' sub ' + sub);
+      const head = await p.$eval('.hq-prio-head', e => { const r = e.getBoundingClientRect(), g = e.querySelector('#hq-prio-gear').getBoundingClientRect(); return g.right <= r.right + 0.5 && g.left >= r.left; });
+      check(head, tag + ' gear outside the header');
+      if (tag === 'desktop') {
+        const out = await p.evaluate(() => {
+          const S = window.hqDashDesk.prioSummary, B = 'all';
+          return [
+            S({ pri: ['high', 'urgent'], overdue: false, boards: B }),
+            S({ pri: ['urgent'], overdue: false, boards: B }),
+            S({ pri: ['urgent', 'high', 'medium'], soon: true, stuck: true, boards: B }),
+            S({ pri: ['urgent', 'high', 'medium', 'low'], boards: B }),
+            S({ pri: [], overdue: true, boards: B }),
+            S({ pri: [], overdue: true, soon: true, stuck: true, boards: B }),
+            S({ pri: [], boards: B }),
+            S({ pri: ['low'], boards: ['x1', 'x2'] }),
+            S({ pri: ['low'], boards: ['x1'] })
+          ];
+        });
+        const want = [
+          'Showing urgent and high items from all boards',
+          'Showing urgent items from all boards',
+          'Showing urgent, high and medium items, plus anything due in the next 3 days or stuck, from all boards',
+          'Showing items of every priority from all boards',
+          'Showing anything overdue from all boards',
+          'Showing anything overdue, due in the next 3 days or stuck from all boards',
+          'No filters set. Open Settings to choose what shows here.',
+          'Showing low items from 2 boards',
+          'Showing low items from 1 board'
+        ];
+        out.forEach((o, i) => check(o === want[i], 'summary ' + i + ': ' + o));
+      }
+      check(await noHScroll(p), tag + ' sideways scroll');
+      await p.$eval('#hq-prio-card', e => { e.scrollIntoView(); window.scrollBy(0, -120); });
+      await (await p.$('#hq-prio-card')).screenshot({ path: path.join(SC, 'prio-card-' + tag + '.png') });
+      check(!s.errors.length, 'errors ' + s.errors.join('|')); await s.close();
+    }
+  },
+
   async widgets(browser) {
     // The Team today widget is in the layout (manager default) and in "+ Add widget" naming; field can't have it.
     const s = await setup(browser, { viewport: VP.desktop });

@@ -233,7 +233,12 @@
       + '<button type="button" class="rq-icon-btn" data-up-month="1" aria-label="Next month"' + (month >= thisMonth ? ' disabled' : '') + '>' + ic('chevron-right', 20) + '</button>'
       + (month !== thisMonth ? '<button type="button" class="rq-link" data-up-month="0">This month</button>' : '') + '</div>';
 
-    html += '<div class="up-grid' + (mgr ? '' : ' is-me') + '">';
+    // Nothing at all in this month (logged, waiting, approved or declined): keep the summary (and the goal strip, so
+    // managers can still set a goal) and show one empty card in place of What's selling, Payroll and the list.
+    var none = !scope.length;
+    var newest = waitElsewhere.map(monthOf).sort().pop();
+    var elsewhere = waitElsewhere.length ? '<p class="up-elsewhere">' + ic('clock-hour-4', 18) + '<span>' + plural(waitElsewhere.length, 'more upsell') + ' waiting from other months.</span><button type="button" class="rq-link" data-up-goto="' + newest + '" data-up-wait>Show ' + esc(longMonth(newest)) + '</button></p>' : '';
+    html += '<div class="up-grid' + (mgr ? '' : ' is-me') + (none ? ' is-none' : '') + '">';
     // summary
     html += '<section class="up-card up-sum" style="--i:0"><span class="up-sum-ic" aria-hidden="true">' + ic('dollar', 34) + '</span>'
       + '<div class="up-sum-main"><span class="up-lbl">' + (mgr ? 'Commission owed' : 'You’ve earned') + '</span>'
@@ -242,6 +247,17 @@
       + '<div class="up-minis"><div><b>' + money(sold) + '</b><span>sold</span></div><div><b>' + appr.length + '</b><span>approved</span></div>'
       + '<div class="' + (waitingAll.length ? 'is-wait' : '') + '" title="' + (mgr ? 'From the team, all months' : 'Yours, all months') + '"><b>' + waitingAll.length + '</b><span>waiting</span></div></div></div>'
       + goalHtml() + '</section>';
+    if(none){
+      html += '<section class="up-card up-none" style="--i:1">' + elsewhere
+        + window.hqEmpty({ icon: 'dollar', title: 'No upsells in ' + longMonth(month) + (month === thisMonth ? ' yet' : ''),
+            text: mgr ? 'When a tech logs an upsell it shows up here for you to approve.' : 'Log one after a job and your manager approves it.',
+            action: { label: 'Log an upsell', onclick: 'hqUpsellLog()' } })
+        + '</section></div>';
+      host.innerHTML = html;
+      host.classList.toggle('up-anim', animNext);
+      animNext = false;
+      return;
+    }
     // what's selling
     html += '<section class="up-card up-sell" style="--i:1"><div class="up-card-head"><span class="up-ico" aria-hidden="true">' + ic('activity', 16) + '</span><h3>What’s selling</h3>'
       + seg('data-up-view', view, [['type', 'By type'], ['month', 'By month']], 'What’s selling view') + '</div>'
@@ -267,10 +283,9 @@
     var list = scope.filter(function(x){ return filter === 'all' || status(x) === filter; });
     if(mgr) list = list.filter(function(x){ return status(x) === 'submitted'; }).concat(list.filter(function(x){ return status(x) !== 'submitted'; }));
     var counts = { all: scope.length, submitted: 0, approved: 0, declined: 0 }; scope.forEach(function(x){ counts[status(x)] = (counts[status(x)] || 0) + 1; });
-    var newest = waitElsewhere.map(monthOf).sort().pop();
     html += '<section class="up-card up-all" style="--i:3"><div class="up-card-head"><h3>' + (mgr ? 'All upsells' : 'Your upsells') + '</h3>'
       + seg('data-up-filter', filter, [['all', 'All', counts.all], ['submitted', 'Waiting', counts.submitted], ['approved', 'Approved', counts.approved], ['declined', 'Declined', counts.declined]], 'Filter by status') + '</div>'
-      + (waitElsewhere.length ? '<p class="up-elsewhere">' + ic('clock-hour-4', 18) + '<span>' + plural(waitElsewhere.length, 'more upsell') + ' waiting from other months.</span><button type="button" class="rq-link" data-up-goto="' + newest + '" data-up-wait>Show ' + esc(longMonth(newest)) + '</button></p>' : '')
+      + elsewhere
       + (list.length ? '<ul class="up-list">' + list.map(function(x, i){ return item(x, i); }).join('') + '</ul>'
         : window.hqEmpty({ icon: 'dollar', title: scope.length ? 'Nothing with this status' : 'No upsells in ' + monthName(month) + ' yet',
             text: scope.length ? 'Pick another filter to see the rest.' : (mgr ? 'When a tech logs an upsell, it shows up here for you to approve.' : 'Sold a customer something extra on a job? Log it and earn ' + Math.round(RATE * 100) + '% once a manager approves it.'),
