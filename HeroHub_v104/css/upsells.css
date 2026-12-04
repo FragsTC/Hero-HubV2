@@ -237,3 +237,45 @@ html[data-theme="dark"] .up-seg button.is-on { background: var(--m-hover); box-s
 .size-card.selected .hc-sz-ck { background: var(--m-primary); box-shadow: none; }
 .size-card.selected .hc-sz-ck svg { opacity: 1; transform: none; }
 @media (prefers-reduced-motion: reduce) { #step1 .size-card.hc-sz, .hc-szi, .hc-szi svg, .hc-sz-ck, .hc-sz-ck svg { transition: none; } #step1 .size-card.hc-sz:hover, #step1 .size-card.hc-sz:active { transform: none; } }
+
+/* ---------- team goal (under the summary) ---------- */
+.up-sum .up-goal { grid-column: 1 / -1; }
+.up-goal { margin-top: 4px; padding-top: 16px; border-top: 1px solid var(--m-border); display: grid; gap: 8px; min-width: 0; }
+.up-goal.is-wait { min-height: 84px; }
+.up-goal[hidden] { display: none; }
+.up-goal.is-none { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; color: var(--m-text-2); font-size: 14px; }
+.up-goal-ic { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: var(--m-primary-light); color: var(--m-primary-text); }
+.up-goal-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.up-goal-edit { white-space: nowrap; }
+.up-goal-n { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+.up-goal-n b { font-size: 22px; font-weight: 700; letter-spacing: -.01em; color: var(--m-text); }
+.up-goal-n span { color: var(--m-text-2); font-size: 14px; }
+.up-goal-n em { margin-left: auto; font-style: normal; font-weight: 700; font-size: 14px; color: var(--m-primary-text); }
+.up-goal.is-hit .up-goal-n em { color: var(--m-on-tint-success); }
+.up-goal-bar { position: relative; height: 12px; border-radius: 6px; background: var(--up-track); overflow: hidden; }
+.up-goal-bar > i { position: absolute; top: 0; bottom: 0; transform-origin: left; box-shadow: inset -2px 0 0 var(--m-surface); }
+.up-goal-bar > i:first-child { border-radius: 6px 0 0 6px; }
+.up-anim .up-goal-bar > i, .up-goal-bar > i { animation: up-grow-x .7s var(--up-enter) both; animation-delay: calc(var(--i, 0) * 90ms + 120ms); }
+.up-goal-mark { position: absolute; top: -2px; bottom: -2px; width: 2px; margin-left: -1px; background: var(--m-text); opacity: .55; }
+.up-goal .k1, .up-goal-lg .k1 { background: #0074BA; } .up-goal .k2, .up-goal-lg .k2 { background: #4FA3E0; }
+.up-goal .k3, .up-goal-lg .k3 { background: #13A89E; } .up-goal .k4, .up-goal-lg .k4 { background: #8CC9EC; }
+.up-goal .kx, .up-goal-lg .kx { background: color-mix(in srgb, var(--m-text-3) 55%, var(--up-track)); }
+[data-theme="dark"] .up-goal .k1, [data-theme="dark"] .up-goal-lg .k1 { background: #2E93D6; }
+[data-theme="dark"] .up-goal .k4, [data-theme="dark"] .up-goal-lg .k4 { background: #5A7FA0; }
+.up-goal-f { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; font-size: 13px; color: var(--m-text-2); }
+.up-goal-st { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.up-goal-st b { color: var(--m-text); font-weight: 700; }
+.up-goal-lg { display: inline-flex; flex-wrap: wrap; gap: 4px 12px; }
+.up-goal-lg span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.up-goal-lg i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; }
+.up-goal-note { margin: 0; color: var(--m-text-2); font-size: 14px; }
+.up-goal-form { display: grid; gap: 10px; }
+.up-goal-help { margin: 0; color: var(--m-text-2); font-size: 14px; line-height: 1.45; }
+.m3-field.is-bad input { border-color: var(--m-error); box-shadow: 0 0 0 1px var(--m-error); }
+/* By month: a dash at each month's goal (managers). */
+.up-gtick { position: absolute; left: -4px; right: -4px; height: 0; border-top: 2px dashed color-mix(in srgb, var(--m-text) 55%, transparent); text-decoration: none; pointer-events: none; }
+.up-gtick.is-hit { border-top-color: var(--m-on-tint-success); }
+.up-gtick.is-key { position: static; display: inline-block; width: 18px; flex: none; }
+/* One log button: where the floating button shows (phones, tablet rail), the header button steps aside. */
+body.m3-has-fab .up-log-top { display: none; }
+@media (prefers-reduced-motion: reduce) { .up-goal-bar > i { animation: none; } }

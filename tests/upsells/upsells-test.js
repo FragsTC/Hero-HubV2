@@ -17,6 +17,7 @@ const NAMES = { u1: 'Tim Cook', u2: 'Dylan Harris', u3: 'Ryan Sheridan' };
 // A date on day d of the month n months from now (n <= 0).
 function md(n, d) { const t = new Date(); const x = new Date(t.getFullYear(), t.getMonth() + n, d); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); }
 const mkey = (n) => md(n, 1).slice(0, 7);
+const mkeyNow = () => mkey(0);
 let seq = 0;
 function up(n, uid, service, amount, status, extra) {
   seq++;
@@ -45,10 +46,10 @@ function fixtures() {
   ];
 }
 
-async function setup(browser, { role = 'admin', uid = 'u1', viewport = VP.phone, theme = null, rows = null, view = null } = {}) {
+async function setup(browser, { role = 'admin', uid = 'u1', viewport = VP.phone, theme = null, rows = null, view = null, goals = null } = {}) {
   const init = view ? new Function("try{localStorage.setItem('hq-up-view','" + view + "')}catch(e){}") : null;
   const s = await signedInPage(browser, { role, viewport, theme, init, fixtures: { staff: STAFF, tables: {}, rpc: {} } });
-  await s.page.evaluate(({ rows, role, uid, name }) => {
+  await s.page.evaluate(({ rows, role, uid, name, goals }) => {
     // The database only returns a tech's own rows (row-level security); managers get everyone's.
     window.__upRows = rows.filter(r => role !== 'field' || r.created_by === uid || r.data.staff_id === uid);
     window.__upCalls = [];
@@ -75,8 +76,27 @@ async function setup(browser, { role = 'admin', uid = 'u1', viewport = VP.phone,
       q.then = (res, rej) => Promise.resolve(run()).then(res, rej);
       return q;
     };
+    // Team goal (hub_upsell_goal / _save): goals carry forward; sold counts the whole team's approved rows.
+    window.__allUp = rows; window.__goals = goals || {}; window.__goalCalls = [];
+    const origRpc = HubDB.client.rpc;
+    const goalFor = (m) => {
+      const ks = Object.keys(window.__goals).filter(k => k <= m).sort();
+      const k = ks[ks.length - 1];
+      const sold = window.__allUp.filter(r => r.data.status === 'approved' && String(r.data.date).slice(0, 7) === m).reduce((t, r) => t + Number(r.data.amount), 0);
+      return { month: m, goal: k ? window.__goals[k] : null, set_in: k || null, sold, count: 0 };
+    };
+    HubDB.client.rpc = async (fn, args) => {
+      if (fn === 'hub_upsell_goal') { window.__goalCalls.push([fn, args]); return { data: goalFor(args.p_month), error: null }; }
+      if (fn === 'hub_upsell_goal_save') {
+        window.__goalCalls.push([fn, args]);
+        if (role === 'field') return { data: null, error: { message: 'Only managers can set the upsell goal.' } };
+        if (args.p_amount == null) delete window.__goals[args.p_month]; else window.__goals[args.p_month] = args.p_amount;
+        return { data: goalFor(args.p_month), error: null };
+      }
+      return origRpc(fn, args);
+    };
     hh50PersistUser({ uid, username: name, email: uid + '@hero-hub.test', role });
-  }, { rows: rows || fixtures(), role, uid, name: NAMES[uid] });
+  }, { rows: rows || fixtures(), role, uid, name: NAMES[uid], goals });
   await s.page.evaluate(() => goTo('upsells'));
   await wait(s.page, 1700);
   return s;
@@ -104,7 +124,81 @@ async function layoutOk(p) {
   });
 }
 
+const goalTxt = (p) => txt(p, '#up-goal');
 const CASES = {
+  // Managers: goal carried from last month, split by tech; edit it in a sheet; By month shows a dash per goal month.
+  async goal_manager(browser) {
+    for (const [vp, theme] of [[VP.phone, 'light'], [WIDE, 'dark']]) {
+      const tag = vp.width + '-' + theme;
+      const s = await setup(browser, { viewport: vp, theme, goals: { [mkey(-1)]: 1000 } });
+      const p = s.page;
+      let g = await goalTxt(p);
+      check(/\$580 of \$1,000/.test(g) && /58%/.test(g) && /\$420 to go/.test(g), tag + ' goal text: ' + g);
+      check(/Dylan/.test(g) && /Ryan/.test(g), tag + ' legend: ' + g);
+      check(await p.$$eval('#up-goal .up-goal-bar > i', is => is.length) === 2, tag + ' two tech segments');
+      if (vp === VP.phone) await shot(p, 'goal-manager-phone.png');
+      await p.click('#up-goal [data-up-goal-edit]'); await wait(p, 400);
+      check(/Edit team goal/.test(await txt(p, '.m3-sheet')), tag + ' sheet title');
+      check(/comes from/.test(await txt(p, '.m3-sheet')), tag + ' sheet says where the goal comes from');
+      check(!(await p.$('.m3-sheet .m3-btn:text("Clear goal")')), tag + ' clear offered for an inherited goal');
+      await p.fill('#up-goal-amt', 'abc');
+      await p.click('.m3-sheet .m3-btn:text("Save goal")'); await wait(p, 300);
+      check(await p.$('.m3-sheet .m3-field.is-bad'), tag + ' bad amount not flagged');
+      check(!(await p.evaluate(() => window.__goalCalls.some(c => c[0] === 'hub_upsell_goal_save'))), tag + ' saved a bad amount');
+      await p.fill('#up-goal-amt', '$500'); await p.click('.m3-sheet .m3-btn:text("Save goal")'); await wait(p, 900);
+      const save = await p.evaluate(() => window.__goalCalls.filter(c => c[0] === 'hub_upsell_goal_save'));
+      check(save.length === 1 && save[0][1].p_month === mkeyNow() && save[0][1].p_amount === 500, tag + ' save call ' + JSON.stringify(save));
+      g = await goalTxt(p);
+      check(/Goal hit/.test(g) && /\$80 over/.test(g) && await p.$('#up-goal .up-goal-mark'), tag + ' hit state: ' + g);
+      await p.click('#up-body [data-up-view="month"]'); await wait(p, 1200);
+      const ticks = await p.$$eval('#up-viz .up-gtick:not(.is-key)', t => t.length);
+      check(ticks === 2, tag + ' goal dashes ' + ticks);
+      check(/goal hit in 1 month of these 6/.test(await txt(p, '#up-viz')), tag + ' goal note: ' + await txt(p, '#up-viz .up-gnote'));
+      check((await layoutOk(p)).length === 0 && await noHScroll(p), tag + ' layout ' + (await layoutOk(p)).join(','));
+      await shot(p, 'goal-manager-' + tag + '.png');
+      check(!s.errors.length, tag + ' errors ' + s.errors.join('|')); await s.close();
+    }
+  },
+
+  // No goal: managers get "Set a goal"; techs see nothing. With a goal, a tech sees the team total and their part, no Edit.
+  async goal_none_and_tech(browser) {
+    let s = await setup(browser, { viewport: WIDE });
+    check(/No team goal/.test(await goalTxt(s.page)) && await s.page.$('#up-goal [data-up-goal-edit]'), 'manager without goal');
+    await s.page.click('#up-goal [data-up-goal-edit]'); await wait(s.page, 400);
+    check(/Set a team goal/.test(await txt(s.page, '.m3-sheet')), 'set sheet title');
+    await s.page.fill('#up-goal-amt', '3,000'); await s.page.click('.m3-sheet .m3-btn:text("Save goal")'); await wait(s.page, 900);
+    check(/\$580 of \$3,000/.test(await goalTxt(s.page)), 'after set: ' + await goalTxt(s.page));
+    await s.page.click('#up-goal [data-up-goal-edit]'); await wait(s.page, 400);
+    await s.page.click('.m3-sheet .m3-btn:text("Clear goal")'); await wait(s.page, 900);
+    check(/No team goal/.test(await goalTxt(s.page)), 'clear did not clear');
+    check(!s.errors.length, 'errors ' + s.errors.join('|')); await s.close();
+
+    s = await setup(browser, { role: 'field', uid: 'u3', viewport: VP.phone });
+    check(await s.page.$eval('#up-goal', e => e.hidden), 'tech sees an empty goal');
+    await s.close();
+    s = await setup(browser, { role: 'field', uid: 'u2', viewport: VP.phone, theme: 'dark', goals: { [mkey(0)]: 1000 } });
+    const g = await goalTxt(s.page);
+    check(/\$580 of \$1,000/.test(g) && /You \$300/.test(g) && /Rest of the team/.test(g), 'tech goal: ' + g);
+    check(!(await s.page.$('#up-goal [data-up-goal-edit]')), 'tech can edit the goal');
+    await shot(s.page, 'goal-tech-phone-dark.png');
+    await s.page.click('#up-body [data-up-view="month"]'); await wait(s.page, 900);
+    check(!(await s.page.$('#up-viz .up-gtick')), 'tech sees team goal dashes on their own bars');
+    check(!s.errors.length, 'errors ' + s.errors.join('|')); await s.close();
+  },
+
+  // One log button: the floating one on phones (header button hidden); the header one on desktop.
+  async one_log_button(browser) {
+    for (const [vp, want] of [[VP.phone, 'fab'], [WIDE, 'top']]) {
+      const s = await setup(browser, { viewport: vp });
+      const r = await s.page.evaluate(() => {
+        const vis = (e) => !!e && !e.hidden && getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().width > 0;
+        return { top: vis(document.querySelector('.up-log-top')), fab: vis(document.querySelector('.m3-fab')) };
+      });
+      check(want === 'fab' ? (r.fab && !r.top) : (r.top && !r.fab), vp.width + ' log buttons ' + JSON.stringify(r));
+      check(!s.errors.length, 'errors ' + s.errors.join('|')); await s.close();
+    }
+  },
+
   // By type / By month switching with numbers computed from the approved rows, for a manager.
   async manager_selling(browser) {
     for (const [vp, theme] of [[VP.phone, 'light'], [WIDE, 'light'], [VP.phone, 'dark'], [WIDE, 'dark']]) {

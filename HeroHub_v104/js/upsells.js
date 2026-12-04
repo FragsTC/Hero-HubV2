@@ -77,13 +77,15 @@
       }).join('') + '</div>'
       + (list.length > 1 || appr.length > 1 ? '<p class="up-vnote"><span class="up-pill is-ok">Top seller</span><span>' + esc(top.name) + ' is ' + (pct >= 100 ? 'all' : pct + '%') + ' of ' + esc(longMonth(month)) + (now ? ' so far' : '') + '.</span></p>' : '');
   }
-  // "What's selling", by month: approved dollars for the 6 months ending with the one picked. There is no upsell
-  // goal setting in Hero HQ, so there is no goal line.
+  // "What's selling", by month: approved dollars for the 6 months ending with the one picked, with a dash at each
+  // month's team goal (managers only; a tech's bars are their own sales).
   function vizMonth(){
     var keys = [-5, -4, -3, -2, -1, 0].map(function(n){ return shiftMonth(month, n); });
     var vals = keys.map(function(k){ var a = approvedIn(k); return { k: k, n: a.length, amt: sum(a, amt) }; });
-    var mx = Math.max.apply(null, vals.map(function(v){ return v.amt; }));
-    if(!mx) return window.hqEmpty({ icon: 'activity', compact: true, title: 'No approved upsells in these 6 months', text: 'Approved upsells add up here month by month.' });
+    // Goal dashes for managers only: a tech's bars are their own sales, which don't compare to a team goal.
+    var gl = keys.map(function(k){ var g = isManager() && goalOf(k); return g && g.goal ? g.goal : 0; });
+    var mx = Math.max.apply(null, vals.map(function(v){ return v.amt; }).concat(gl));
+    if(!Math.max.apply(null, vals.map(function(v){ return v.amt; }))) return window.hqEmpty({ icon: 'activity', compact: true, title: 'No approved upsells in these 6 months', text: 'Approved upsells add up here month by month.' });
     var best = vals.reduce(function(b, v){ return v.amt > b.amt ? v : b; }, vals[0]);
     var cur = vals[5], prev = vals[4], now = month === monthKey(new Date());
     var tail = '';
@@ -94,18 +96,129 @@
     return '<div class="up-months">' + vals.map(function(v, i){
         return '<button type="button" class="up-mc' + (i === 5 ? ' is-now' : '') + (v === best ? ' is-best' : '') + '" data-up-goto="' + v.k + '"'
           + ' aria-label="' + esc(monthName(v.k) + ': ' + money(v.amt) + ' from ' + plural(v.n, 'approved upsell')) + '" title="' + esc(monthName(v.k) + ' · ' + money(v.amt) + ' · ' + plural(v.n, 'upsell')) + '">'
-          + '<span class="up-mbp"><i style="--h:' + Math.max(v.amt / mx * 100, v.amt ? 4 : 0).toFixed(2) + '%;--i:' + i + '"></i></span>'
+          + '<span class="up-mbp"><i style="--h:' + Math.max(v.amt / mx * 100, v.amt ? 4 : 0).toFixed(2) + '%;--i:' + i + '"></i>'
+          + (gl[i] ? '<s class="up-gtick' + (v.amt >= gl[i] ? ' is-hit' : '') + '" style="bottom:' + (gl[i] / mx * 100).toFixed(2) + '%" title="Goal ' + esc(money(gl[i])) + '"></s>' : '') + '</span>'
           + '<b>' + kMoney(v.amt) + '</b><span>' + esc(shortMonth(v.k)) + '</span></button>';
       }).join('') + '</div>'
-      + '<p class="up-vnote"><span class="up-pill">Best month</span><span>' + esc(longMonth(best.k)) + ', ' + money(best.amt) + '.' + esc(tail) + '</span></p>';
+      + '<p class="up-vnote"><span class="up-pill">Best month</span><span>' + esc(longMonth(best.k)) + ', ' + money(best.amt) + '.' + esc(tail) + '</span></p>'
+      + (gl.some(Boolean) ? '<p class="up-vnote up-gnote"><s class="up-gtick is-key" aria-hidden="true"></s><span>Dashes mark each month’s team goal · goal hit in ' + plural(vals.filter(function(v, i){ return gl[i] && v.amt >= gl[i]; }).length, 'month') + ' of these 6.</span></p>' : '');
   }
   function vizHtml(){ return view === 'month' ? vizMonth() : vizType(); }
+
+  // ---------- team goal ----------
+  // One dollar goal a month for the whole team's approved upsells (table hub_upsell_goals, migration hq_upsell_goal).
+  // A goal carries forward to later months until a manager changes it. Techs only see their own upsell rows, so the
+  // team total comes from the database (hub_upsell_goal), not from `rows`.
+  var goals = {};   // 'YYYY-MM' -> { goal, sold, set_in } | 'loading' | 'error'
+  function goalOf(k){ var g = goals[k]; return g && typeof g === 'object' ? g : null; }
+  function loadGoal(k, force){
+    if(!window.HubDB || !HubDB.client || (!force && goals[k] && goals[k] !== 'error')) return Promise.resolve();
+    goals[k] = 'loading';
+    return HubDB.client.rpc('hub_upsell_goal', { p_month: k }).then(function(r){
+      if(r.error) throw r.error;
+      var d = r.data || {};
+      goals[k] = { goal: d.goal == null ? null : Number(d.goal), sold: Number(d.sold) || 0, set_in: d.set_in || null };
+    }).catch(function(){ goals[k] = 'error'; }).then(function(){ paintGoal(k); });
+  }
+  function loadGoals(keys, force){ return Promise.all(keys.map(function(k){ return loadGoal(k, force); })); }
+  function paintGoal(k){
+    if(k === month){ var el = $('up-goal'); if(el){ el.outerHTML = goalHtml(); countGoal(); } }
+    if(view === 'month'){ var v = $('up-viz'); if(v && [-5, -4, -3, -2, -1, 0].some(function(n){ return shiftMonth(month, n) === k; })) v.innerHTML = vizHtml(); }
+  }
+  function countGoal(){
+    var b = document.querySelector('#up-goal [data-up-count]'); if(!b || reduced() || !animNextGoal) return;
+    animNextGoal = false;
+    var to = +b.getAttribute('data-up-count'), t0 = performance.now();
+    (function step(t){ var p = Math.min(1, (t - t0) / 700), e = 1 - Math.pow(1 - p, 3); b.textContent = money(Math.round(to * e)); if(p < 1) requestAnimationFrame(step); })(t0);
+  }
+  var animNextGoal = true;
+  function daysLeft(k){
+    if(k !== monthKey(new Date())) return 0;
+    var d = new Date(), end = new Date(d.getFullYear(), d.getMonth() + 1, 0);
+    return end.getDate() - d.getDate() + 1;
+  }
+  // The goal strip under the summary. Managers see the bar split by tech; techs see their part and the rest of the team.
+  function goalHtml(){
+    var g = goals[month], mgr = isManager();
+    if(g === 'loading' || g == null) return '<div class="up-goal is-wait" id="up-goal" aria-hidden="true"></div>';
+    if(g === 'error') return '<div class="up-goal" id="up-goal"><p class="up-goal-note">The team goal couldn’t load. <button type="button" class="rq-link" data-up-goal-retry>Try again</button></p></div>';
+    if(g.goal == null) return mgr
+      ? '<div class="up-goal is-none" id="up-goal"><span class="up-goal-ic" aria-hidden="true">' + ic('trophy', 18) + '</span><span>No team goal for ' + esc(longMonth(month)) + '.</span><button type="button" class="rq-link" data-up-goal-edit>Set a goal</button></div>'
+      : '<div id="up-goal" hidden></div>';
+    var goal = g.goal, sold = g.sold, left = Math.max(goal - sold, 0), hit = sold >= goal, now = month === monthKey(new Date());
+    var segs = [], legend = [];
+    var appr = (Array.isArray(rows) ? rows : []).filter(function(x){ return monthOf(x) === month && status(x) === 'approved'; });
+    if(mgr){
+      var by = {};
+      appr.forEach(function(x){ var k = x.staff_id || who(x); var t = by[k] || (by[k] = { name: who(x), amt: 0 }); t.amt += amt(x); });
+      var list = Object.keys(by).map(function(k){ return by[k]; }).sort(function(a, b){ return b.amt - a.amt; });
+      var top = list.slice(0, 4), rest = sum(list.slice(4), function(t){ return t.amt; });
+      top.forEach(function(t, i){ segs.push({ amt: t.amt, cls: 'k' + (i + 1), tip: t.name + ' · ' + money(t.amt) }); legend.push('<span><i class="k' + (i + 1) + '"></i>' + esc(String(t.name).split(/\s+/)[0]) + '</span>'); });
+      if(rest > 0){ segs.push({ amt: rest, cls: 'kx', tip: 'Everyone else · ' + money(rest) }); legend.push('<span><i class="kx"></i>Everyone else</span>'); }
+    } else {
+      var mineAmt = sum(appr.filter(mine), amt), others = Math.max(sold - mineAmt, 0);
+      if(mineAmt > 0){ segs.push({ amt: mineAmt, cls: 'k1', tip: 'You · ' + money(mineAmt) }); legend.push('<span><i class="k1"></i>You ' + money(mineAmt) + '</span>'); }
+      if(others > 0){ segs.push({ amt: others, cls: 'kx', tip: 'Rest of the team · ' + money(others) }); legend.push('<span><i class="kx"></i>Rest of the team</span>'); }
+    }
+    var scale = Math.max(goal, sold) || 1, x = 0;
+    var bar = segs.map(function(sg, i){ var w = sg.amt / scale * 100, h = '<i class="' + sg.cls + '" style="left:' + x.toFixed(3) + '%;width:' + w.toFixed(3) + '%;--i:' + i + '" title="' + esc(sg.tip) + '"></i>'; x += w; return h; }).join('');
+    var dl = daysLeft(month);
+    var status_ = hit ? '<span class="up-pill is-ok">Goal hit</span><span>' + (sold > goal ? money(sold - goal) + ' over' : 'Right on target') + '</span>'
+      : '<b>' + money(left) + '</b><span> to go' + (now && dl ? ' · ' + dl + ' day' + (dl === 1 ? '' : 's') + ' left' : now ? '' : ' · ended') + '</span>';
+    return '<div class="up-goal' + (hit ? ' is-hit' : '') + '" id="up-goal">'
+      + '<div class="up-goal-h"><span class="up-lbl">' + esc(longMonth(month)) + ' team goal</span>'
+      + (mgr ? '<button type="button" class="rq-link up-goal-edit" data-up-goal-edit aria-label="Edit the ' + esc(longMonth(month)) + ' goal">Edit</button>' : '') + '</div>'
+      + '<div class="up-goal-n"><b data-up-count="' + Math.round(sold) + '">' + money(Math.round(sold)) + '</b><span>of ' + money(goal) + '</span><em>' + Math.min(Math.round(sold / goal * 100), 999) + '%</em></div>'
+      + '<div class="up-goal-bar" role="img" aria-label="' + esc(money(Math.round(sold)) + ' of a ' + money(goal) + ' goal') + '">' + bar + (sold > goal ? '<b class="up-goal-mark" style="left:' + (goal / scale * 100).toFixed(3) + '%"></b>' : '') + '</div>'
+      + '<div class="up-goal-f"><span class="up-goal-st">' + status_ + '</span>' + (legend.length ? '<span class="up-goal-lg">' + legend.join('') + '</span>' : '') + '</div></div>';
+  }
+  // Managers: set, change or clear the goal from the month on view onward.
+  function editGoal(){
+    if(!isManager()) return;
+    var g = goalOf(month) || {}, from = longMonth(month);
+    var body = document.createElement('div');
+    body.className = 'up-goal-form';
+    body.innerHTML = '<label class="m3-field"><span>Team goal for ' + esc(from) + '</span><input id="up-goal-amt" inputmode="decimal" autocomplete="off" placeholder="$3,000" value="' + (g.goal ? esc(String(g.goal)) : '') + '"></label>'
+      + '<p class="up-goal-help">Approved upsells from the whole team count toward it. It stays the goal for the months after ' + esc(from) + ' until you change it.</p>'
+      + (g.set_in && g.set_in !== month && g.goal ? '<p class="up-goal-help">Right now the goal comes from ' + esc(monthName(g.set_in)) + '.</p>' : '');
+    var input = body.querySelector('input');
+    input.addEventListener('input', function(){ input.closest('.m3-field').classList.remove('is-bad'); });
+    async function save(amount){
+      try{
+        var r = await HubDB.client.rpc('hub_upsell_goal_save', { p_month: month, p_amount: amount });
+        if(r.error) throw r.error;
+        var d = r.data || {};
+        goals[month] = { goal: d.goal == null ? null : Number(d.goal), sold: Number(d.sold) || 0, set_in: d.set_in || null };
+        Object.keys(goals).forEach(function(k){ if(k > month) delete goals[k]; });   // later months may inherit it
+        animNextGoal = true; paintGoal(month);
+        if(view === 'month') loadGoals([-5, -4, -3, -2, -1, 0].map(function(n){ return shiftMonth(month, n); }), true);
+        if(window.hhSnack) hhSnack(amount == null ? from + ' goal cleared' : from + ' goal set to ' + money(amount));
+        return true;
+      }catch(err){
+        var m = String(err && err.message || err).replace(/^.*?:\s*/, '');
+        if(window.hhSnack) hhSnack('Couldn’t save the goal: ' + m, { kind: 'error' }); else alert(m);
+        return false;
+      }
+    }
+    var actions = [{ label: 'Cancel', kind: 'text', run: function(){} }];
+    if(g.goal && g.set_in === month) actions.unshift({ label: 'Clear goal', kind: 'text', run: function(){ return save(null); } });
+    actions.push({ label: 'Save goal', kind: 'filled', run: function(){
+      var v = parseFloat(String(input.value).replace(/[$,\s]/g, ''));
+      if(!(v >= 1) || v >= 10000000){ input.closest('.m3-field').classList.add('is-bad'); if(window.hhSnack) hhSnack('Enter a goal in dollars, like 3000.', { kind: 'error' }); input.focus(); return false; }
+      return save(Math.round(v * 100) / 100);
+    } });
+    window.hhSheet({ title: g.goal ? 'Edit team goal' : 'Set a team goal', body: body, actions: actions });
+    setTimeout(function(){ input.focus(); input.select(); }, 250);
+  }
 
   function render(){
     var host = $('up-body'); if(!host) return;
     if(rows === null){ host.innerHTML = '<div class="up-loading">' + (window.hhSkeleton ? '' : 'Loading…') + '</div>'; if(window.hhSkeleton) hhSkeleton(host.firstChild, 4); return; }
     if(rows === 'error'){ host.innerHTML = '<div class="empty-state">Upsells couldn’t load. Check your signal and reopen this page.</div>'; return; }
     var mgr = isManager(), thisMonth = monthKey(new Date());
+    loadGoal(month);
+    if(view === 'month' && mgr) loadGoals([-5, -4, -3, -2, -1, 0].map(function(n){ return shiftMonth(month, n); }));
+    setTimeout(countGoal, 0);
     var inMonth = rows.filter(function(x){ return monthOf(x) === month; });
     var scope = mgr ? inMonth : inMonth.filter(mine);
     var appr = scope.filter(function(x){ return status(x) === 'approved'; });
@@ -127,7 +240,8 @@
       + '<b class="up-big" data-up-count="' + earn + '">' + money2(earn) + '</b>'
       + '<small>' + Math.round(RATE * 100) + '% of approved upsells</small>'
       + '<div class="up-minis"><div><b>' + money(sold) + '</b><span>sold</span></div><div><b>' + appr.length + '</b><span>approved</span></div>'
-      + '<div class="' + (waitingAll.length ? 'is-wait' : '') + '" title="' + (mgr ? 'From the team, all months' : 'Yours, all months') + '"><b>' + waitingAll.length + '</b><span>waiting</span></div></div></div></section>';
+      + '<div class="' + (waitingAll.length ? 'is-wait' : '') + '" title="' + (mgr ? 'From the team, all months' : 'Yours, all months') + '"><b>' + waitingAll.length + '</b><span>waiting</span></div></div></div>'
+      + goalHtml() + '</section>';
     // what's selling
     html += '<section class="up-card up-sell" style="--i:1"><div class="up-card-head"><span class="up-ico" aria-hidden="true">' + ic('activity', 16) + '</span><h3>What’s selling</h3>'
       + seg('data-up-view', view, [['type', 'By type'], ['month', 'By month']], 'What’s selling view') + '</div>'
@@ -182,6 +296,7 @@
     var box = $('up-viz'); if(!box){ render(); return; }
     document.querySelectorAll('#up-body [data-up-view]').forEach(function(b){ var on = b.getAttribute('data-up-view') === v; b.classList.toggle('is-on', on); b.setAttribute('aria-selected', String(on)); });
     box.innerHTML = vizHtml();
+    if(v === 'month' && isManager()) loadGoals([-5, -4, -3, -2, -1, 0].map(function(n){ return shiftMonth(month, n); }));
     box.classList.remove('is-in-l', 'is-in-r'); void box.offsetWidth; box.classList.add(dir > 0 ? 'is-in-r' : 'is-in-l');
   }
 
@@ -376,6 +491,8 @@
     if(t.hasAttribute('data-up-set')){ setStatus(t.getAttribute('data-id'), t.getAttribute('data-up-set')); return; }
     if(t.hasAttribute('data-up-del')){ remove(t.getAttribute('data-up-del')); return; }
     if(t.hasAttribute('data-up-copy')){ copyPayroll(); return; }
+    if(t.hasAttribute('data-up-goal-edit')){ editGoal(); return; }
+    if(t.hasAttribute('data-up-goal-retry')){ loadGoal(month, true); return; }
   });
   function wire(){
     var screen = $('upsells'); if(!screen || screen.__wired) return; screen.__wired = true;
