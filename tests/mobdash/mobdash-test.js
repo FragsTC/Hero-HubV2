@@ -158,7 +158,8 @@ const CASES = {
   }
 };
 
-(async () => {
+module.exports = { open, fixtures };
+if (require.main === module) (async () => {
   const want = (process.argv[2] || 'all') === 'all' ? Object.keys(CASES) : process.argv[2].split(',');
   const browser = await chromium.launch();
   let fail = 0;
