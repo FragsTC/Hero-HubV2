@@ -1,125 +1,194 @@
-// Hero HQ Leaderboard, redesigned as the app's focal point: a header card with a 1st/2nd/3rd podium, a "where you
-// stand" card, then everyone else as rows with progress bars. Replaces lbRender from preload.js; keeps its data,
-// scoring (jobs×10 + revenue/100 + 5★×5 + upsells×3), period tabs, log-entry dialog and manager clean-up.
+// Hero HQ Leaderboard (mockup V.lb, "leaderboard v3"): a blue hero card with the period tabs, the viewer's banner,
+// their stats and where their points came from, a countdown and a 3D podium; then a white list sheet with everyone.
+// Replaces lbRender from preload.js; keeps its data, period tabs, log-entry dialog and manager clean-up.
+// Points: 5★ review = 5, upsell = 3, every $100 of revenue = 1. Jobs are not scored (old 'jobs' rows just don't count).
 (function(){
   'use strict';
   var esc = function(v){ return lbEscape(v); };
   var ic = function(n, s){ return window.hhIcon ? window.hhIcon(n, s || 20) : ''; };
   var init = function(n){ return String(n || '?').trim().split(/\s+/).slice(0, 2).map(function(x){ return x[0] || ''; }).join('').toUpperCase() || '?'; };
-  var CATS = [['overall', 'Overall'], ['jobs', 'Jobs'], ['revenue', 'Revenue'], ['5star', '5★ Reviews'], ['upsells', 'Upsells']];
-  var PERIODS = [['week', 'This week'], ['month', 'This month'], ['all', 'All time']];
+  var reduced = function(){ return window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches; };
+  var CATS = [['overall', 'Overall'], ['5star', '5★'], ['upsells', 'Upsells'], ['revenue', 'Revenue']];
+  var PERIODS = [['week', 'Weekly'], ['month', 'Monthly'], ['all', 'All time']];
+  var PART = [['5star', '5★ reviews', '#F5C542'], ['upsells', 'Upsells', '#5ED3A6'], ['revenue', 'Revenue', '#FF9F6B']];
+  var AVC = ['#FFE1A8', '#C9EFE6', '#FBD3DD', '#D3E8FA', '#FFE7C2', '#DDE5EE', '#CDEBD3', '#FAD9C7'];
+  var CROWN_PATH = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z" fill="currentColor"/></svg>';
+  var PODY = { p2: 52, p1: 14, p3: 80 };
   var lastKey = '';
 
-  function catVal(p, c){ return c === '5star' ? ((p.stats['5star'] || 0) + (p.stats.star5 || 0)) : (p.stats[c] || 0); }
-  function fmt(p, c){ var v = c === 'overall' ? Math.round(p.score) : catVal(p, c); return c === 'revenue' ? lbMoney(v) : Number(v).toLocaleString(); }
-  function unit(c){ return { overall: 'pts', jobs: 'jobs', revenue: '', '5star': 'reviews', upsells: 'upsells' }[c]; }
-  function metric(p){ return lbSort === 'overall' ? p.score : catVal(p, lbSort); }
+  function avc(name){ var h = 0, s = String(name || ''); for(var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return AVC[h % AVC.length]; }
+  function avp(p, cls){ return '<span class="lb-avp' + (cls ? ' ' + cls : '') + '" style="--avc:' + avc(p.name) + '" aria-hidden="true">' + esc(init(p.name)) + '</span>'; }
+  function sortKey(){ return CATS.some(function(c){ return c[0] === lbSort; }) ? lbSort : 'overall'; }
+  function val(p, c){ return c === 'overall' ? p.t : p.p[c]; }
+  function n(v){ return Number(v || 0).toLocaleString(); }
 
-  function spot(p, place, delay){
-    var cls = 'lb-spot is-' + place;
-    if(!p) return '<div class="' + cls + ' is-empty" style="--d:' + delay + 's"><div class="lb-av"><span>?</span></div><strong>Open spot</strong><span class="lb-pts">Log a win</span><div class="lb-block"><b>' + place + '</b></div></div>';
-    return '<div class="' + cls + '" style="--d:' + delay + 's">'
-      + (place === 1 ? '<div class="lb-crown" aria-hidden="true">👑</div>' : '')
-      + '<div class="lb-av"><span>' + esc(init(p.name)) + '</span></div>'
-      + '<strong title="' + esc(p.name) + '">' + esc(p.name) + '</strong>'
-      + '<span class="lb-pts"><b data-lb-count="' + Math.round(metric(p)) + '">' + fmt(p, lbSort) + '</b> ' + unit(lbSort) + '</span>'
-      + '<div class="lb-block"><b>' + place + '</b></div></div>';
+  // Period windows: weeks start on Sunday (as before), months on the 1st. prev is the period before, for movement.
+  function windows(){
+    var now = new Date();
+    if(lbPeriod === 'week'){ var s = new Date(now); s.setHours(0, 0, 0, 0); s.setDate(s.getDate() - s.getDay()); var e = new Date(s); e.setDate(e.getDate() + 7); var ps = new Date(s); ps.setDate(ps.getDate() - 7); return { start: s.getTime(), end: e.getTime(), prev: [ps.getTime(), s.getTime()] }; }
+    if(lbPeriod === 'month'){ var m = new Date(now.getFullYear(), now.getMonth(), 1), me = new Date(now.getFullYear(), now.getMonth() + 1, 1), pm = new Date(now.getFullYear(), now.getMonth() - 1, 1); return { start: m.getTime(), end: me.getTime(), prev: [pm.getTime(), m.getTime()] }; }
+    return { start: 0, end: 0, prev: null };
   }
-  function hero(ranked, periodLabel){
-    var tabs = PERIODS.map(function(t){ return '<button type="button" class="lb-ptab' + (lbPeriod === t[0] ? ' on' : '') + '" aria-pressed="' + (lbPeriod === t[0]) + '" onclick="lbTab(\'' + t[0] + '\')">' + t[1] + '</button>'; }).join('');
-    return '<section class="lb-hero" aria-label="Top three ' + esc(periodLabel) + '">'
-      + '<div class="lb-hero-cover"><div class="lb-hero-title"><span>' + ic('trophy', 20) + ({ week: 'This week\u2019s top 3', month: 'This month\u2019s top 3', all: 'All-time top 3' }[lbPeriod] || 'Top 3') + '</span></div>'
-      + '<i class="lb-spark s1"></i><i class="lb-spark s2"></i><i class="lb-spark s3"></i><i class="lb-spark s4"></i>'
-      + '<div class="lb-podium">' + spot(ranked[1], 2, .15) + spot(ranked[0], 1, .3) + spot(ranked[2], 3, 0) + '</div></div>'
-      + '<div class="lb-hero-bar"><div class="lb-ptabs" role="group" aria-label="Period">' + tabs + '</div>'
-      + '<button type="button" class="btn-primary lb-log" onclick="lbAddEntry()">' + ic('plus', 18) + '<span>Log a win</span></button></div></section>';
+  // People with points in [from, to): { key, name, p: {5star, upsells, revenue} in points, t: total }. Nobody at 0.
+  function tally(entries, staffNames, from, to){
+    var totals = {}, names = {};
+    entries.forEach(function(e){
+      var ts = e.ts || 0; if(from && ts < from) return; if(to && ts >= to) return;
+      var c = e.category === 'star5' ? '5star' : e.category;
+      if(c !== '5star' && c !== 'upsells' && c !== 'revenue') return;
+      var k = e.staff_id ? ('id:' + e.staff_id) : ('name:' + (e.employee || 'Unknown'));
+      names[k] = (e.staff_id && staffNames[e.staff_id]) || e.employee || 'Unknown';
+      if(!totals[k]) totals[k] = { '5star': 0, upsells: 0, revenue: 0 };
+      totals[k][c] += Number(e.value) || 0;
+    });
+    return Object.keys(totals).map(function(k){
+      var s = totals[k], p = { '5star': Math.round(s['5star'] * 5), upsells: Math.round(s.upsells * 3), revenue: Math.floor(s.revenue / 100) };
+      return { key: k, name: names[k], p: p, t: p['5star'] + p.upsells + p.revenue };
+    }).filter(function(r){ return r.t > 0; });
   }
-  function you(ranked){
+  function rank(rows, c){ return rows.slice().sort(function(a, b){ return val(b, c) - val(a, c) || b.t - a.t || String(a.name).localeCompare(String(b.name)); }); }
+  function findMe(rows){
     var myId = (window.authUser && authUser.uid) || '', myName = (window.authUser && authUser.username) || '';
-    var i = -1; ranked.forEach(function(p, k){ if(i < 0 && (myId ? p.key === 'id:' + myId : p.name === myName)) i = k; });
-    var u = unit(lbSort);
-    if(i < 0) return '<div class="lb-you is-none"><div class="lb-you-rank">—</div><div class="lb-you-main"><strong>You’re not on the board yet</strong><span>Log a job, a 5★ review or an upsell to get on it.</span></div><button type="button" class="btn-secondary" onclick="lbAddEntry()">Log a win</button></div>';
-    var me = ranked[i], mine = metric(me);
-    var line, pct;
-    if(i === 0){ var next = ranked[1]; line = next ? 'You’re on top, ' + Math.round(mine - metric(next)).toLocaleString() + ' ' + u + ' ahead of ' + esc(next.name) : 'You’re on top. Keep it going!'; pct = 100; }
-    else { var ahead = ranked[i - 1], gap = Math.max(0, metric(ahead) - mine); line = Math.ceil(gap).toLocaleString() + ' ' + u + ' to pass ' + esc(ahead.name) + ' for #' + i; pct = metric(ahead) ? Math.round(mine / metric(ahead) * 100) : 0; }
-    return '<div class="lb-you"><div class="lb-you-rank">#' + (i + 1) + '</div><div class="lb-you-main"><strong>' + fmt(me, lbSort) + ' ' + u + ' · that’s you</strong><span>' + line + '</span><div class="lb-bar"><i style="--w:' + pct + '%"></i></div></div></div>';
+    for(var i = 0; i < rows.length; i++){ if(myId ? rows[i].key === 'id:' + myId : (myName && rows[i].name === myName)) return i; }
+    return -1;
   }
-  function rows(ranked, myKey){
-    var lead = Math.max(1, metric(ranked[0] || { score: 0, stats: {} }));
-    return ranked.map(function(p, i){
-      var w = Math.max(3, Math.round(metric(p) / lead * 100));
-      var chips = [['jobs', 'Jobs'], ['revenue', 'Revenue'], ['5star', '5★'], ['upsells', 'Upsells']].map(function(c){ return '<span class="lb-chip' + (lbSort === c[0] ? ' is-on' : '') + '">' + c[1] + ' <b>' + fmt(p, c[0]) + '</b></span>'; }).join('');
-      return '<li class="lb-row' + (i < 3 ? ' is-top' + (i + 1) : '') + (p.key === myKey ? ' is-me' : '') + '" style="--i:' + i + '" data-k="' + esc(p.key) + '">'
-        + '<span class="lb-rank">' + (i + 1) + '</span><span class="m-avatar lb-row-av">' + esc(init(p.name)) + '</span>'
-        + '<div class="lb-row-main"><div class="lb-row-top"><strong>' + esc(p.name) + (p.key === myKey ? ' <em>you</em>' : '') + '</strong><span class="lb-row-pts">' + fmt(p, lbSort) + ' <small>' + unit(lbSort) + '</small></span></div>'
-        + '<div class="lb-bar"><i style="--w:' + w + '%"></i></div><div class="lb-chips">' + chips + '</div></div></li>';
+  function moveOf(p, i, prevRank){
+    if(!prevRank) return null;
+    var was = prevRank[p.key]; if(!was) return 'new';
+    return was - (i + 1);
+  }
+
+  function countdown(){
+    if(lbPeriod === 'all') return ic('medal', 16) + '<span>Since Hero HQ started</span>';
+    var w = windows(), m = Math.max(0, Math.floor((w.end - Date.now()) / 60000)), d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60), mi = m % 60, z = function(x){ return String(x).padStart(2, '0'); };
+    return ic('clock-hour-4', 16) + '<span><span class="lb-cdl">' + (lbPeriod === 'week' ? 'Week' : 'Month') + ' ends in </span><b>' + z(d) + 'd ' + z(h) + 'h ' + z(mi) + 'm</b></span>';
+  }
+  if(!window.__lbCdTimer) window.__lbCdTimer = setInterval(function(){ var c = document.getElementById('lb-cd'); if(c && lbPeriod !== 'all') c.innerHTML = countdown(); }, 30000);
+
+  function podiumSVG(){
+    return '<svg class="lb-pods" viewBox="0 0 360 200" preserveAspectRatio="none" aria-hidden="true"><defs>'
+      + '<linearGradient id="lb-pf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".24"/><stop offset="1" stop-color="#fff" stop-opacity=".06"/></linearGradient>'
+      + '<linearGradient id="lb-pf1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".34"/><stop offset="1" stop-color="#fff" stop-opacity=".1"/></linearGradient></defs>'
+      + '<g class="lb-pbk" style="--j:1"><path d="M12 52H112L120 70H0Z" fill="#fff" fill-opacity=".34"/><path d="M0 70H120V200H0Z" fill="url(#lb-pf)"/><text x="60" y="128" text-anchor="middle">2</text></g>'
+      + '<g class="lb-pbk" style="--j:2"><path d="M248 80H348L360 96H240Z" fill="#fff" fill-opacity=".34"/><path d="M240 96H360V200H240Z" fill="url(#lb-pf)"/><text x="300" y="152" text-anchor="middle">3</text></g>'
+      + '<g class="lb-pbk" style="--j:0"><path d="M128 14H232L242 32H118Z" fill="#fff" fill-opacity=".5"/><path d="M118 32H242V200H118Z" fill="url(#lb-pf1)"/><text x="180" y="98" text-anchor="middle">1</text></g></svg>';
+  }
+  function podium(rows, c, prevRank){
+    var order = [[1, 'p2'], [0, 'p1'], [2, 'p3']];
+    return podiumSVG() + order.map(function(o, j){
+      var k = o[0], cls = o[1], p = rows[k], style = 'style="--j:' + [1, 0, 2][j] + ';--top:' + PODY[cls] + '"';
+      if(!p) return '<div class="lb-pc ' + cls + ' is-open" ' + style + '><div class="lb-pa"><span class="lb-avp is-open" aria-hidden="true">?</span></div><span class="lb-nm">Open spot</span><span class="lb-pt">0 pts</span></div>';
+      var mv = moveOf(p, k, prevRank), badge = '';
+      if(mv === 'new') badge = '<span class="lb-mvb is-new" title="New this period">New</span>';
+      else if(mv !== null) badge = '<span class="lb-mvb ' + (mv > 0 ? 'up' : mv < 0 ? 'dn' : 'eq') + '" title="' + (mv > 0 ? 'Up ' + mv : mv < 0 ? 'Down ' + (-mv) : 'Same place') + ' since last ' + lbPeriod + '">' + (mv > 0 ? '▲' + mv : mv < 0 ? '▼' + (-mv) : '–') + '</span>';
+      return '<div class="lb-pc ' + cls + '" ' + style + '><div class="lb-pa">' + (k === 0 ? '<span class="lb-crown" aria-hidden="true">' + CROWN_PATH + '</span>' : '') + avp(p) + badge + '</div>'
+        + '<span class="lb-nm" title="' + esc(p.name) + '">' + esc(p.name) + '</span><span class="lb-pt"><b>' + n(val(p, c)) + '</b> pts</span></div>';
     }).join('');
   }
 
+  var WHEN = { week: 'this week', month: 'this month', all: 'yet' };
+  function banner(rows, c, i){
+    if(i < 0) return '<div class="lb-you is-none" id="lb-you"><span class="lb-yb">' + ic('star', 22) + '</span><div><b>No points yet' + (lbPeriod === 'all' ? '' : ' ' + WHEN[lbPeriod]) + '</b><span>5★ reviews, upsells and revenue all earn you points.</span></div></div>';
+    var on = i < 3, pct = rows.length > 1 ? Math.round((rows.length - 1 - i) / (rows.length - 1) * 100) : 100;
+    var gap = on ? 0 : Math.max(1, val(rows[2], c) - val(rows[i], c) + 1);
+    return '<div class="lb-you" id="lb-you"><span class="lb-yb">#' + (i + 1) + '</span><div><b>' + (on ? 'You’re on the podium!' : 'You’re doing better than ' + pct + '% of the team!') + '</b><span>'
+      + (on ? 'Keep it up to hold your spot.' : n(gap) + ' more point' + (gap === 1 ? '' : 's') + ' gets you on the podium.') + '</span></div></div>';
+  }
+  function stats(rows, c, i, allRank){
+    var me = i >= 0 ? rows[i] : null;
+    var S = [['Your points', me ? val(me, c) : 0, 'star', ''], ['Rank', me ? i + 1 : null, 'trophy', '#'], ['All-time rank', allRank > 0 ? allRank : null, 'medal', '#']];
+    return '<div class="lb-stats">' + S.map(function(x, k){
+      return '<div>' + ic(x[2], 18) + '<span class="lb-lbl">' + x[0] + '</span><b id="lb-st-' + k + '"' + (x[1] != null ? ' data-count="' + x[1] + '" data-pre="' + x[3] + '"' : '') + '>' + (x[1] != null ? x[3] + n(x[1]) : '—') + '</b></div>';
+    }).join('') + '</div>';
+  }
+  function why(over){
+    var k = findMe(over), me = k >= 0 ? over[k] : null;
+    if(!me) return '<div class="lb-why" id="lb-why"><div class="lb-why-h">How points work</div><div class="lb-why-bar is-empty"></div><div class="lb-why-leg">'
+      + '<span><i style="background:' + PART[0][2] + '"></i>5★ review <b>5</b></span><span><i style="background:' + PART[1][2] + '"></i>Upsell <b>3</b></span><span><i style="background:' + PART[2][2] + '"></i>Every $100 <b>1</b></span></div></div>';
+    var t = me.t || 1;
+    var bar = PART.map(function(c){ return me.p[c[0]] ? '<i style="--w:' + (me.p[c[0]] / t * 100) + '%;background:' + c[2] + '"></i>' : ''; }).join('');
+    var leg = PART.map(function(c){ return '<span><i style="background:' + c[2] + '"></i>' + c[1] + ' <b>' + n(me.p[c[0]]) + '</b></span>'; }).join('');
+    var up = k > 0 ? over[k - 1] : null, chase;
+    if(up){ var need = up.t - me.t + 1; chase = avp(up) + '<div><b>Next up: ' + esc(up.name) + '</b><span>' + n(need) + ' point' + (need === 1 ? '' : 's') + ' to pass them for #' + k + '</span></div><div class="lb-why-r"><div class="lb-why-tr"><i style="--w:' + Math.min(100, me.t / Math.max(1, up.t) * 100) + '%"></i></div><span>' + n(me.t) + ' / ' + n(up.t) + '</span></div>'; }
+    else chase = '<span class="lb-hx">' + ic('trophy', 16) + '</span><div><b>You’re in first</b><span>' + (over[1] ? n(me.t - over[1].t) + ' points ahead of #2' : 'Nobody else on the board yet') + '</span></div>';
+    return '<div class="lb-why" id="lb-why"><div class="lb-why-h">Where your ' + n(me.t) + ' point' + (me.t === 1 ? '' : 's') + ' came from</div><div class="lb-why-bar">' + bar + '</div><div class="lb-why-leg">' + leg + '</div><div class="lb-why-c">' + chase + '</div></div>';
+  }
+  function rowsHTML(rows, c, i, prevRank){
+    return rows.map(function(p, k){
+      var isMe = k === i, mv = moveOf(p, k, prevRank), end;
+      if(k === 0) end = '<span class="lb-hx" role="img" aria-label="First place">' + CROWN_PATH + '</span>';
+      else if(mv === null) end = '';
+      else if(mv === 'new') end = '<span class="lb-mv is-new">New</span>';
+      else end = '<span class="lb-mv ' + (mv > 0 ? 'up' : mv < 0 ? 'dn' : 'eq') + '" aria-label="' + (mv > 0 ? 'Up ' + mv : mv < 0 ? 'Down ' + (-mv) : 'Same place') + '">' + (mv > 0 ? '▲ ' + mv : mv < 0 ? '▼ ' + (-mv) : '—') + '</span>';
+      return '<li class="lb-lr' + (isMe ? ' is-me' : '') + '" style="--i:' + k + '" data-k="' + esc(p.key) + '"><span class="lb-rk">' + (k + 1) + '</span>' + avp(p)
+        + '<div class="lb-lr-n"><b>' + esc(p.name) + (isMe ? ' <span class="lb-you-t">You</span>' : '') + '</b><span><b>' + n(val(p, c)) + '</b> point' + (val(p, c) === 1 ? '' : 's') + '</span></div><span class="lb-lr-e">' + end + '</span></li>';
+    }).join('');
+  }
+  function manage(entries, staffNames){
+    var recent = entries.slice().sort(function(a, b){ return (b.ts || 0) - (a.ts || 0); }).slice(0, 30);
+    return '<details class="lb-manage-card"><summary>Manage entries <span>' + recent.length + ' recent</span></summary>'
+      + (recent.length ? '<ul class="lb-manage">' + recent.map(function(e){
+        var who = (e.staff_id && staffNames[e.staff_id]) || e.employee || 'Unknown', label = who + ' - ' + lbEntryLabel(e) + ' - ' + (e.date || 'No date');
+        return '<li><div><strong>' + esc(who) + '</strong><span>' + esc(lbEntryLabel(e)) + ' · ' + esc(e.date || 'No date') + '</span></div><button class="m-icon-btn is-danger" aria-label="Remove ' + esc(label) + '" title="Remove" onclick="lbDeleteEntry(' + lbAttrArg(e.id || '') + ',' + lbAttrArg(label) + ')">' + ic('trash', 18) + '</button></li>';
+      }).join('') + '</ul>' : '<div class="m-empty">No entries for this period.</div>') + '</details>';
+  }
+  function countUp(root){
+    if(reduced()) return;
+    root.querySelectorAll('[data-count]').forEach(function(el){
+      var to = +el.getAttribute('data-count'), pre = el.getAttribute('data-pre') || '', t0 = performance.now(); if(!to) return;
+      (function step(t){ var k = Math.min(1, (t - t0) / 800), v = Math.round(to * (1 - Math.pow(1 - k, 3))); el.textContent = pre + v.toLocaleString(); if(k < 1) requestAnimationFrame(step); })(t0);
+    });
+  }
+  // Tech of the Month sits under the board, as in the mockup.
+  function placeTom(board){ var t = document.getElementById('hq-tom'); if(t && board.parentNode && t.nextElementSibling === board) board.parentNode.insertBefore(t, board.nextSibling); }
+
   window.lbRender = async function(quiet){
     var board = document.getElementById('lb-board'); if(!board) return;
-    lbStartLive();
-    var periodLabel = { week: 'This week', month: 'This month', all: 'All time' }[lbPeriod] || '';
-    if(quiet !== true && !board.querySelector('.lb-hero')) board.innerHTML = hero([], periodLabel) + '<div class="lb-loading">Loading…</div>';
+    lbStartLive(); placeTom(board);
+    if(sortKey() !== lbSort) lbSort = 'overall';
+    if(quiet !== true && !board.querySelector('.lb-hero')) board.innerHTML = '<div class="lb-loading">Loading…</div>';
     try{
       var data = await HubDB.getMap('hub_leaderboard');
       var staffNames = {}; try{ (await HubDB.staffDirectory()).forEach(function(x){ staffNames[x.user_id] = x.display_name; }); }catch(e){}
-      var myId = (window.authUser && authUser.uid) || '';
-      var entries = Object.values(data || {});
-      var cutoff = 0;
-      if(lbPeriod === 'week'){ var d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - d.getDay()); cutoff = d.getTime(); }
-      else if(lbPeriod === 'month'){ var m = new Date(); m.setHours(0, 0, 0, 0); m.setDate(1); cutoff = m.getTime(); }
-      if(cutoff) entries = entries.filter(function(e){ return (e.ts || 0) >= cutoff; });
-      var totals = {}, names = {};
-      entries.forEach(function(e){
-        var k = e.staff_id ? ('id:' + e.staff_id) : ('name:' + (e.employee || 'Unknown'));
-        names[k] = (e.staff_id && staffNames[e.staff_id]) || e.employee || 'Unknown';
-        if(!totals[k]) totals[k] = { jobs: 0, revenue: 0, '5star': 0, star5: 0, upsells: 0 };
-        totals[k][e.category] = (totals[k][e.category] || 0) + (Number(e.value) || 0);
-      });
-      var ranked = Object.keys(totals).map(function(k){ var s = totals[k]; return { key: k, name: names[k], stats: s, score: (s.jobs || 0) * 10 + (s.revenue || 0) / 100 + ((s['5star'] || 0) + (s.star5 || 0)) * 5 + (s.upsells || 0) * 3 }; });
-      ranked.sort(function(a, b){ return metric(b) - metric(a) || b.score - a.score; });
-      var myKey = myId ? 'id:' + myId : '';
-      var cats = '<div class="lb-cats" role="group" aria-label="Rank by">' + CATS.map(function(c){ return '<button type="button" class="lb-cat' + (lbSort === c[0] ? ' on' : '') + '" aria-pressed="' + (lbSort === c[0]) + '" onclick="lbSortBy(\'' + c[0] + '\')">' + c[1] + '</button>'; }).join('') + '</div>';
-      var how = '<p class="lb-how">' + ic('info', 16) + '<span>Points: job = 10 · 5★ review = 5 · upsell = 3 · every $100 = 1</span></p>';
-      var html = hero(ranked, periodLabel) + you(ranked)
-        + '<section class="lb-list-card"><div class="lb-list-head"><div><h3>Everyone</h3><span>' + ranked.length + ' on the board · ' + esc(periodLabel.toLowerCase()) + '</span></div>' + cats + '</div>'
-        + (ranked.length ? '<ol class="lb-list">' + rows(ranked, myKey) + '</ol>' : window.hqEmpty({ icon: 'trophy', title: 'No wins logged ' + periodLabel.toLowerCase(), text: 'Log a job, a 5-star review or an upsell to get on the board.', action: { label: 'Log a win', onclick: 'lbAddEntry()' } })) + how + '</section>';
-      if(lbCanManage()){
-        var recent = entries.slice().sort(function(a, b){ return (b.ts || 0) - (a.ts || 0); }).slice(0, 30);
-        html += '<details class="lb-manage-card"><summary>Manage entries <span>' + recent.length + ' recent</span></summary>'
-          + (recent.length ? '<ul class="lb-manage">' + recent.map(function(e){
-            var who = (e.staff_id && staffNames[e.staff_id]) || e.employee || 'Unknown', label = who + ' - ' + lbEntryLabel(e) + ' - ' + (e.date || 'No date');
-            return '<li><div><strong>' + esc(who) + '</strong><span>' + esc(lbEntryLabel(e)) + ' · ' + esc(e.date || 'No date') + '</span></div><button class="m-icon-btn is-danger" aria-label="Remove ' + esc(label) + '" title="Remove" onclick="lbDeleteEntry(' + lbAttrArg(e.id || '') + ',' + lbAttrArg(label) + ')">' + ic('trash', 18) + '</button></li>';
-          }).join('') + '</ul>' : '<div class="m-empty">No entries for this period.</div>') + '</details>';
-      }
-      var key = lbPeriod + '|' + lbSort, entering = key !== lastKey || quiet !== true;
-      // Live update of the same view: remember where each row sat so it can travel to its new place.
+      var all = Object.values(data || {}).filter(Boolean), w = windows(), c = lbSort;
+      var cur = tally(all, staffNames, w.start, 0);
+      var rows = rank(cur, c), over = rank(cur, 'overall');
+      var prevRank = null;
+      if(w.prev){ prevRank = {}; rank(tally(all, staffNames, w.prev[0], w.prev[1]), c).forEach(function(p, k){ prevRank[p.key] = k + 1; }); }
+      var allRank = findMe(rank(tally(all, staffNames, 0, 0), 'overall')) + 1;
+      var i = findMe(rows), canLog = lbCanManage();
+      var periodWord = { week: 'this week', month: 'this month', all: 'all time' }[lbPeriod];
+      var tabs = PERIODS.map(function(t){ return '<button type="button" class="' + (lbPeriod === t[0] ? 'on' : '') + '" aria-pressed="' + (lbPeriod === t[0]) + '" onclick="lbTab(\'' + t[0] + '\')">' + t[1] + '</button>'; }).join('');
+      var cats = CATS.map(function(x){ return '<button type="button" class="' + (c === x[0] ? 'on' : '') + '" aria-pressed="' + (c === x[0]) + '" aria-label="' + (x[0] === '5star' ? '5-star reviews' : x[1]) + '" onclick="lbSortBy(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join('');
+      var html = '<section class="lb-hero" aria-label="Leaderboard ' + periodWord + '"><div class="lb-hero-in"><div class="lb-hero-l">'
+        + '<div class="lb-hero-top"><h2>Leaderboard</h2><span class="lb-seg is-glass" role="group" aria-label="Period">' + tabs + '</span>'
+        + '</div>'
+        + banner(rows, c, i) + stats(rows, c, i, allRank) + why(over) + '</div>'
+        + '<div class="lb-hero-r"><div class="lb-hero-act">' + (canLog ? '<button type="button" class="lb-log" onclick="lbAddEntry()">' + ic('plus', 18) + '<span>Log a win</span></button>' : '') + '<span class="lb-cd" id="lb-cd">' + countdown() + '</span></div><div class="lb-pod" id="lb-pod">' + podium(rows, c, prevRank) + '</div></div></div></section>'
+        + '<section class="lb-sheet"><svg class="lb-notch" viewBox="0 0 140 22" aria-hidden="true"><path d="M0 22C30 22 38 2 70 2S110 22 140 22Z"/><circle cx="70" cy="12" r="4"/></svg>'
+        + '<div class="lb-sheet-h"><h3>Everyone</h3><span class="lb-sub">' + (rows.length ? rows.length + ' on the board' : 'Nobody yet') + '</span><span class="lb-seg" role="group" aria-label="Rank by">' + cats + '</span></div>'
+        + (rows.length ? '<ol class="lb-lrs">' + rowsHTML(rows, c, i, prevRank) + '</ol>'
+          : window.hqEmpty({ icon: 'trophy', title: 'No points ' + periodWord, text: 'Points come from 5★ reviews, upsells and revenue.' + (canLog ? '' : ' Your manager logs them.'), action: canLog ? { label: 'Log a win', onclick: 'lbAddEntry()' } : null }))
+        + '</section>';
+      if(canLog){ var list = w.start ? all.filter(function(e){ return (e.ts || 0) >= w.start; }) : all; html += manage(list, staffNames); }
+      var key = lbPeriod + '|' + c, entering = key !== lastKey || !board.querySelector('.lb-hero');
       var before = {};
-      if(!entering) board.querySelectorAll('.lb-row[data-k]').forEach(function(r){ before[r.getAttribute('data-k')] = r.getBoundingClientRect().top; });
+      if(!entering) board.querySelectorAll('.lb-lr[data-k]').forEach(function(r){ before[r.getAttribute('data-k')] = r.getBoundingClientRect().top; });
       board.innerHTML = html;
       board.classList.toggle('lb-animate', entering);
       lastKey = key;
-      if(!entering && !matchMedia('(prefers-reduced-motion: reduce)').matches){
+      if(entering) countUp(board);
+      else if(!reduced()){
         var moved = [];
-        board.querySelectorAll('.lb-row[data-k]').forEach(function(r){
+        board.querySelectorAll('.lb-lr[data-k]').forEach(function(r){
           var was = before[r.getAttribute('data-k')]; if(was == null) return;
           var dy = was - r.getBoundingClientRect().top; if(Math.abs(dy) < 1) return;
           r.style.transform = 'translateY(' + dy + 'px)'; moved.push(r);
         });
-        if(moved.length){
-          void board.offsetHeight;
-          moved.forEach(function(r){
-            r.classList.add('is-moving'); r.style.transform = '';
-            r.addEventListener('transitionend', function(){ r.classList.remove('is-moving'); }, { once: true });
-          });
-        }
+        if(moved.length){ void board.offsetHeight; moved.forEach(function(r){ r.classList.add('is-moving'); r.style.transform = ''; r.addEventListener('transitionend', function(){ r.classList.remove('is-moving'); }, { once: true }); }); }
       }
-      if(entering) board.querySelectorAll('[data-lb-count]').forEach(function(el){ var to = +el.getAttribute('data-lb-count'), txt = el.textContent; if(!to || matchMedia('(prefers-reduced-motion: reduce)').matches) return; var money = txt.charAt(0) === '$', t0 = performance.now(); (function step(t){ var k = Math.min(1, (t - t0) / 900), v = Math.round(to * (1 - Math.pow(1 - k, 3))); el.textContent = money ? '$' + v.toLocaleString() : v.toLocaleString(); if(k < 1) requestAnimationFrame(step); else el.textContent = txt; })(t0); });
     }catch(e){ console.warn('Leaderboard', e); board.innerHTML = '<div class="empty-state m-error-text">Couldn’t load the leaderboard.</div>'; }
   };
-  // The period and category buttons now live inside the board; keep lbTab's old buttons in sync if present.
   var oldTab = window.lbTab;
   window.lbTab = function(p){ lbPeriod = p; try{ oldTab(p); }catch(e){ window.lbRender(); } };
 })();
