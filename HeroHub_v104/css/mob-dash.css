@@ -207,7 +207,11 @@
   .hq-dk-ex, .hq-dk-rim { top: 0; right: 0; width: 240px; height: 100%; opacity: 0; }
   .hq-dk-ex { -webkit-mask-size: 100% 100%; mask-size: 100% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
   .hq-dk-rim { position: absolute; overflow: visible; pointer-events: none; z-index: -1; }
-  .hq-dk-rim path { fill: none; stroke: rgba(255,255,255,.2); stroke-width: 1; }
+  .hq-dk-rim .hq-dk-hl, .hq-dk-rim .hq-dk-ln { fill: none; }
+  .hq-dk-rim .hq-dk-hl { stroke: rgba(255,255,255,.22); stroke-width: 2; }
+  .hq-dk-rim .hq-dk-ln { stroke: rgba(255,255,255,.14); stroke-width: 1; }
+  .hq-dk-fds { flood-color: #10202E; flood-opacity: .28; }
+  html[data-theme="dark"] .hq-dk-fds { flood-color: #000; flood-opacity: .45; }
   .m3-nav.is-tk .hq-dk-ex, .m3-nav.is-tk .hq-dk-rim { opacity: 1; }
   .m3-nav.is-tk .hq-dk-base { opacity: 0; }
   body.hq-side-l .hq-dk-ex, body.hq-side-l .hq-dk-rim { right: auto; left: 0; transform: scaleX(-1); }
@@ -257,7 +261,9 @@
   html:not([data-theme="dark"]) .hq-dk-base, html:not([data-theme="dark"]) .hq-dk-ex {
     background: linear-gradient(180deg, rgba(255,255,255,.55), rgba(255,255,255,.12) 45%), rgba(255,255,255,calc(var(--dk-ga) + .14)); }
   html:not([data-theme="dark"]) .hq-dk-base { box-shadow: inset 0 0 0 1px rgba(255,255,255,.7), inset 0 1px 0 rgba(255,255,255,.95), 0 0 0 1px rgba(16,32,46,.07), 0 12px 30px rgba(16,32,46,.16); }
-  html:not([data-theme="dark"]) .hq-dk-rim path { stroke: rgba(16,32,46,.13); }
+  html:not([data-theme="dark"]) .hq-dk-rim .hq-dk-hl { stroke: rgba(255,255,255,.95); stroke-width: 2.5; }
+  html:not([data-theme="dark"]) .hq-dk-rim .hq-dk-ln { stroke: rgba(16,32,46,.08); }
+  html:not([data-theme="dark"]) .hq-dk-fds { flood-opacity: .16; }
   html:not([data-theme="dark"]) .hq-dk-r span { color: #10202E; text-shadow: 0 1px 2px rgba(255,255,255,.6); }
   html:not([data-theme="dark"]) .hq-dk-pill { box-shadow: 0 2px 8px rgba(16,32,46,.25); }
   html:not([data-theme="dark"]) body.hq-side .m3-nav.md-pillnav .m3-nav-i:not([aria-current]), html:not([data-theme="dark"]) body.hq-side .m3-nav.md-pillnav.is-held .m3-nav-i { color: #3E4D5E !important; }

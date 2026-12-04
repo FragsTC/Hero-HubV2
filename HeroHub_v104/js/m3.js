@@ -240,8 +240,12 @@
     var base = document.createElement('span'); base.className = 'hq-dk-base'; base.setAttribute('aria-hidden', 'true');
     var pill = document.createElement('span'); pill.className = 'hq-dk-pill'; pill.setAttribute('aria-hidden', 'true');
     var ex = document.createElement('span'); ex.className = 'hq-dk-ex'; ex.setAttribute('aria-hidden', 'true');
+    // the Ticker's edge: a drop shadow (masked to fall only outside the shape), a bright inner edge and a fine outline
     var rim = document.createElementNS(ns, 'svg'); rim.setAttribute('class', 'hq-dk-rim'); rim.setAttribute('aria-hidden', 'true');
-    var rp = document.createElementNS(ns, 'path'); rim.appendChild(rp);
+    rim.innerHTML = '<defs><filter id="hq-dk-shf" x="-60%" y="-60%" width="220%" height="220%"><feDropShadow class="hq-dk-fds" dx="0" dy="12" stdDeviation="15"/></filter>' +
+      '<mask id="hq-dk-shm" maskUnits="userSpaceOnUse" x="-120" y="-120" width="480" height="600"><rect class="hq-dk-mr" x="-120" y="-120" width="480" height="600" fill="#fff"/><path class="hq-dk-p" fill="#000"/></mask></defs>' +
+      '<g mask="url(#hq-dk-shm)"><path class="hq-dk-p hq-dk-sh" fill="#000" filter="url(#hq-dk-shf)"/></g><path class="hq-dk-p hq-dk-hl"/><path class="hq-dk-p hq-dk-ln"/>';
+    var rp = rim.querySelectorAll('.hq-dk-p'), mr = rim.querySelector('.hq-dk-mr');
     var tk = document.createElement('span'); tk.className = 'hq-dk-tk'; tk.setAttribute('aria-hidden', 'true');
     tk.innerHTML = '<span class="hq-dk-w"><span class="hq-dk-r">' + its.map(function(b){ return '<span>' + esc(b.getAttribute('data-tip')) + '</span>'; }).join('') + '</span></span>';
     [base, ex, rim, pill, tk].forEach(function(el){ nav.insertBefore(el, nav.firstChild); });
@@ -252,7 +256,7 @@
       ic.insertAdjacentHTML('afterbegin', '<svg class="hq-dk-f" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + f + '</svg>');
       b.classList.add('hq-dk-hasf');
     });
-    dk = { base: base, pill: pill, ex: ex, rim: rim, rp: rp, tk: tk, roll: tk.querySelector('.hq-dk-r'), pillY: null, shp: { y: 0, w: 0 }, anim: 0, off: 0, hold: null };
+    dk = { base: base, pill: pill, ex: ex, rim: rim, rp: rp, mr: mr, tk: tk, roll: tk.querySelector('.hq-dk-r'), pillY: null, shp: { y: 0, w: 0 }, anim: 0, off: 0, hold: null };
   }
   var yOf = function(b){ return b.offsetTop; };
   // the pill: glides to the current page, stretching tall on the way like a drop of water
@@ -293,7 +297,7 @@
     var H = nav.offsetHeight, d = shapePath(dk.shp.y, dk.shp.w);
     var url = 'url("data:image/svg+xml,' + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' width='240' height='" + H + "' viewBox='0 0 240 " + H + "'><path d='" + d + "'/></svg>") + '")';
     dk.ex.style.webkitMaskImage = url; dk.ex.style.maskImage = url;
-    dk.rim.setAttribute('viewBox', '0 0 240 ' + H); dk.rp.setAttribute('d', d);
+    dk.rim.setAttribute('viewBox', '0 0 240 ' + H); for(var i = 0; i < dk.rp.length; i++) dk.rp[i].setAttribute('d', d); dk.mr.setAttribute('height', H + 240);
   }
   function grow(y, w, done){
     cancelAnimationFrame(dk.anim);
