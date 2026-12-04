@@ -246,3 +246,45 @@ body.hh-desktop-ui.m-mini .m-sidebar:not(:hover):not(:focus-within) .hq-nav-ind 
   .hq-tw-truck, .hq-tm-stack .hq-av, .hq-team-card.is-enter .hq-tm-people li { animation: none; }
   .hq-tw-truck, .hq-tm-arc { transition: none; }
 }
+
+/* ============ Workspace direction: desktop shell (8.52.0, DESIGN.md) ============
+   The sidebar sits on the page colour behind a hairline; one filled Hero-blue pill marks the current page; section
+   names are quiet uppercase labels; the search field and page title follow the same shape and type scale. */
+.m-sidebar { background: var(--m-bg); box-shadow: none; }
+.hh-desktop-nav button { border-radius: var(--m-radius-md); color: var(--m-text-2); }
+.hh-desktop-nav button > span:last-child, .hh-desktop-nav button[data-go] > span + span { opacity: 1; }
+.hh-desktop-nav .m-nav-item > button[data-go] { min-height: 40px; }
+@media (max-height: 760px) { .hh-desktop-nav .m-nav-item > button[data-go] { min-height: 34px; } }
+@media (hover: hover) and (pointer: fine) {
+  .hh-desktop-nav .m-nav-item > button[data-go]:not(.active):hover { background: var(--m-hover); color: var(--m-text); }
+  .hh-desktop-nav .m-nav-item > button[data-go]:not(.active):hover > span { color: inherit; }
+}
+/* current page: filled pill, white label and icon */
+.hq-nav-ind { border-radius: var(--m-radius-md); background: var(--m-primary); }
+.hq-nav-ind::before { content: none; }
+.hh-desktop-nav .m-nav-item > button[data-go].active, .hh-desktop-nav .m-nav-item > button[data-go].active:hover,
+.hh-desktop-nav .m-nav-item > button[data-go].active > span, .hh-desktop-nav .m-nav-item > button[data-go].active:hover > span { color: #fff; font-weight: 500; }
+.hh-desktop-nav:not(.has-ind) .m-nav-item > button[data-go].active { background: var(--m-primary); }
+.hh-desktop-nav .m-nav-item > button[data-go].active .hh-icon { color: #fff; }
+.hh-desktop-nav .m-nav-item > button.active ~ .m-nav-more, .hh-desktop-nav .m-nav-item > button.active ~ .m-nav-more:hover { color: #fff; background: transparent; }
+.hh-desktop-nav .m-nav-item > button[data-go].active .m-nav-badge { background: #fff; color: var(--m-primary); }
+.hh-desktop-nav button .m-nav-badge, .m-nav-sec-badge, .m-nav-sub-n { min-width: 22px; height: 22px; border-radius: var(--m-pill); font-size: 13px; font-weight: 600; line-height: 22px; font-variant-numeric: tabular-nums; }
+/* section names */
+.hh-desktop-nav button.m-nav-fold, .m-nav-label, html[data-theme="dark"] .m-nav-label { font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--m-text-3); }
+.hh-desktop-nav button.m-nav-fold:hover { background: transparent; color: var(--m-text); }
+/* sub-pages: indented on a tree line */
+.hh-desktop-nav button.m-nav-sub { border-radius: var(--m-radius-sm); min-height: 32px; }
+.hh-desktop-nav button.m-nav-sub:hover, .hh-desktop-nav button.m-nav-more:hover { background: var(--m-hover); color: var(--m-text); }
+.hh-desktop-nav button.m-nav-sub.is-current, .hh-desktop-nav button.m-nav-sub.is-current:hover { color: var(--m-primary-text); }
+.hh-desktop-nav button:focus-visible { outline: 2px solid var(--m-primary-text); outline-offset: -2px; }
+
+/* top bar */
+.m-search-pill { border-radius: var(--m-radius-md); background: var(--m-surface); border-color: var(--m-border); }
+.m-search-pill:hover { border-color: var(--m-border-strong); color: var(--m-text-2); }
+.m-search-pill:focus-visible { outline-color: var(--m-primary-text); }
+.m-search-pill kbd { background: var(--m-surface-2); }
+@media (min-width: 1024px) {
+  .m-topbar-right .m-search-pill { flex: 0 1 340px; }
+  .m-crumb-root { font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--m-text-3); }
+  .m-crumb-title { font-size: 20px; font-weight: 600; letter-spacing: -.01em; }
+}

@@ -4,10 +4,11 @@ A dense, layered desktop workspace direction (dark and light) for Hero HQ, deriv
 Shakuro's "Team Management UI Design Concept"
 (https://layers.to/layers/clus1z4o8000gl60c7e6vg193-team-management-ui-design-concept).
 
-**Status: applied to the theme tokens and to Boards in 8.52.0.** Surface, border and text
-tokens live in the light and dark depth blocks at the end of `css/materialm.css`; the Boards
-styles are the "Workspace direction" block at the end of `css/boards.css`. The desktop shell
-and Team Directory have not been restyled yet.
+**Status: applied in 8.52.0 to the theme tokens, Boards and the desktop shell.** Tokens live in
+the light and dark depth blocks at the end of `css/materialm.css`; Boards styles are the
+"Workspace direction" block at the end of `css/boards.css`; the sidebar, search field and
+page title are the matching block at the end of `css/desk.css`. Team Directory has not been
+restyled yet.
 
 How the values were obtained: colours were sampled from the single angled mockup image, then
 nudged to pass contrast. Sizes and spacing are read by eye from the same image. Treat hex
@@ -218,7 +219,7 @@ this direction; the status values in section 2 are the existing ones.
 | Smallest text | 13px everywhere, uppercase labels included. |
 | First page | **Boards.** It is the closest match to the reference (grouped work items, status columns, an item side panel), so it tests the cards, pill tabs, filter row and details panel in one place. |
 
-Boards is done. Next: desktop shell (sidebar, search, page header), then Team
+Boards and the desktop shell are done. Next: Team
 Directory, which reuses the details panel and avatar stack. Surface and text tokens are
 global, so every page already sits on the new surfaces; only Boards has the new component
 styles.
