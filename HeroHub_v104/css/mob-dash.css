@@ -294,3 +294,41 @@
   body.hq-side .m3-fab { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
   body.hq-side .m3-snack-host, body.hq-side .m3-ftb, body.hq-side .hq-notices, body.hq-side .rq-bar { bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
 }
+
+/* ---------- Wide phones (a foldable's inner screen, 720 to 1023px): two cards across the top, two columns below ----------
+   The left card has its top-left corner cut out for the account button, the right card its top-right corner for search
+   and the bell, so neither sits under the status bar. The page keeps clear of the screen's curved or notched edge. */
+@media (min-width: 720px) and (max-width: 1023px) {
+  body.mdash-wide #mdash { padding-left: max(18px, env(safe-area-inset-left, 0px)); padding-right: max(18px, env(safe-area-inset-right, 0px)); padding-top: 4px; }
+  body.mdash-wide .md-top { display: grid; grid-template-columns: 1.1fr 1fr; gap: 14px; align-items: stretch; }
+  body.mdash-wide .md-top > .md-hero { min-width: 0; display: flex; flex-direction: column; }
+  body.mdash-wide .md-top > .md-hero > .md-spill { align-self: flex-start; }
+  body.mdash-wide .md-top > .md-hero > :last-child { margin-top: auto; padding-top: 0; }
+  body.mdash-wide .md-top > .md-hero > :nth-last-child(2) { margin-bottom: 16px; }
+  /* dark mode: the thin outline on the navy cards can't follow the cut-out corners, so it goes */
+  [data-theme="dark"] body.mdash-wide #mdash :is(.md-top > .md-hero.is-dark, .md-side > .md-trend), .dark body.mdash-wide #mdash :is(.md-top > .md-hero.is-dark, .md-side > .md-trend) { box-shadow: none; }
+  /* the left cut-out, a mirror of the right one */
+  .md-lnotch { position: absolute; top: 0; left: 0; width: 66px; height: 66px; background: var(--md-bg); border-bottom-right-radius: 26px; padding: 0 10px 10px 0; display: grid; }
+  .md-lnotch::before, .md-lnotch::after { content: ''; position: absolute; width: 26px; height: 26px;
+    background: radial-gradient(circle at 100% 100%, transparent 25.5px, var(--md-bg) 26px); }
+  .md-lnotch::before { top: 0; right: -26px; } .md-lnotch::after { bottom: -26px; left: 0; }
+  #mdash .md-lnotch .md-av { width: 56px; height: 56px; background: #10202E; color: #fff; font-size: 16px; }
+  [data-theme="dark"] #mdash .md-lnotch .md-av, .dark #mdash .md-lnotch .md-av { background: var(--md-card); color: var(--md-ink); }
+  .md-who.is-w { padding: 0 0 0 64px; min-height: 40px; margin-top: -4px; }
+  /* the right card: the team goal (managers) or My upsells (techs), with search and the bell in its corner */
+  .md-side { position: relative; display: flex; min-width: 0; }
+  .md-side .md-notch { z-index: 2; }
+  #mdash .md-side > .md-goal { margin-top: 0; border-radius: 30px; padding: 20px; display: flex; flex-direction: column; flex: 1; }
+  #mdash .md-side > .md-goal .l { padding-right: 120px; }
+  #mdash .md-side > .md-goal .v { font-size: 46px; margin-top: auto; padding-top: 16px; }
+  #mdash .md-side > .md-goal > .md-go { display: none; }
+  #mdash .md-side > .md-trend { border-radius: 30px; flex: 1; min-height: 236px; padding-top: 20px; }
+  #mdash .md-side > .md-trend :is(.l, .s) { padding-left: 20px; padding-right: 130px; }
+  #mdash .md-side > .md-trend .big { padding-left: 20px; font-size: 40px; }
+  #mdash .md-side > .md-trend .tag { margin-left: 20px; }
+  body.mdash-wide .md-cols { display: grid; grid-template-columns: 1.1fr 1fr; gap: 0 14px; align-items: start; }
+  body.mdash-wide .md-col { min-width: 0; }
+  body.mdash-wide .md-col > .md-sh:first-child { margin-top: 20px; }
+  body.mdash-wide .md-col > .md-eq-slot:first-child + .md-week, body.mdash-wide .md-col > .md-week:first-child { margin-top: 16px; }
+  body.mdash-wide .md-col .md-bento .md-t { min-height: 150px; }
+}

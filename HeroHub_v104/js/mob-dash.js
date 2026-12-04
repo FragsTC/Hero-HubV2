@@ -39,6 +39,10 @@
   }
   function snack(m, o){ if(window.hhSnack) window.hhSnack(m, o || {}); else if(window.pwShowToast) window.pwShowToast(m); }
   function phone(){ try{ return window.matchMedia(PHONE).matches; }catch(e){ return false; } }
+  // Wide phones (a foldable's inner screen): two cards across the top, each with a corner cut out of it (the account
+  // button in the left one, search and the bell in the right one), then two columns.
+  var WIDE = '(min-width: 720px) and (max-width: 1023px)', W = false;
+  function wideNow(){ try{ return window.matchMedia(WIDE).matches; }catch(e){ return false; } }
 
   // ---------- data ----------
   var S = { day: null, pw: null, insp: null, cal: null, off: null, lb: null, ups: null, goal: null, recog: null, quotes: null, board: null, at: 0 };
@@ -159,7 +163,9 @@
   }
   function who(title, sub){
     var u = me(), name = u.username || u.displayName || '';
-    return '<div class="md-who"><button type="button" class="md-av" data-md="account" aria-haspopup="menu" aria-expanded="false" aria-label="Account and settings">' + esc(initials(name)) + '</button><div><b>' + esc(title) + '</b><span>' + esc(sub) + '</span></div></div>';
+    var av = '<button type="button" class="md-av" data-md="account" aria-haspopup="menu" aria-expanded="false" aria-label="Account and settings">' + esc(initials(name)) + '</button>';
+    if(W) return '<div class="md-lnotch">' + av + '</div><div class="md-who is-w"><div><b>' + esc(title) + '</b><span>' + esc(sub) + '</span></div></div>';
+    return '<div class="md-who">' + av + '<div><b>' + esc(title) + '</b><span>' + esc(sub) + '</span></div></div>';
   }
   function greet(){ var h = new Date().getHours(); return (h < 12 ? 'Morning' : h < 17 ? 'Afternoon' : 'Evening') + ', ' + first(me().username); }
   function sh(title, link, act){ return '<div class="md-sh"><h3>' + esc(title) + '</h3>' + (link ? '<button type="button" data-md="' + act + '">' + esc(link) + '</button>' : '') + '</div>'; }
@@ -170,7 +176,7 @@
     var steps = [['Truck inspected', insp], ['Gear checked out', gear.length > 0], ['Start my day', false]];
     var done = steps.filter(function(s){ return s[1]; }).length, next = steps.filter(function(s){ return !s[1]; })[0];
     var pill = sh0.state === 'ended' ? '<span class="md-spill"><i></i>Day ended at ' + esc(hm(sh0.end.ts)) + '</span>' : '<span class="md-spill"><i></i>Not started yet</span>';
-    return '<section class="md-hero" aria-label="Morning checklist">' + notch() + who(greet(), truck ? truck + ' today' : dateLine()) + pill +
+    return '<section class="md-hero" aria-label="Morning checklist">' + (W ? '' : notch()) + who(greet(), truck ? truck + ' today' : dateLine()) + pill +
       '<div class="md-htitle">Morning checklist</div><div class="md-segs" role="img" aria-label="' + done + ' of ' + steps.length + ' done">' +
       steps.map(function(s){ return '<b' + (s[1] ? ' class="on"' : '') + '></b>'; }).join('') + '</div>' +
       '<div class="md-segl"><span>' + done + ' of ' + steps.length + ' done</span><span>' + esc(next ? 'Next: ' + next[0] : '') + '</span></div>' +
@@ -183,7 +189,7 @@
     var span = dayE - dayS, l = Math.max(0, (t0 - dayS) / span * 100), w = Math.max(1, (Date.now() - t0) / span * 100), now = Math.min(99.5, l + w);
     var hrs = st.start != null && st.start !== '' ? Number(st.start).toLocaleString('en-US') + ' hours' : '';
     var marks = [dayS, new Date(+dayS + span / 3), new Date(+dayS + span * 2 / 3), dayE].map(function(d){ return d.toLocaleTimeString([], { hour: 'numeric' }); });
-    return '<section class="md-hero" aria-label="On the clock">' + notch() + who(me().username || '', [st.truck, hrs].filter(Boolean).join(', ') || dateLine()) +
+    return '<section class="md-hero" aria-label="On the clock">' + (W ? '' : notch()) + who(me().username || '', [st.truck, hrs].filter(Boolean).join(', ') || dateLine()) +
       '<span class="md-spill is-live"><i></i>On the clock since ' + esc(hm(st.ts)) + '</span>' +
       '<div class="md-clock" data-md-clock="' + st.ts + '" aria-live="off">' + clockText(st.ts) + '</div>' +
       '<div class="md-tl" aria-hidden="true"><b style="left:' + l.toFixed(1) + '%;width:' + w.toFixed(1) + '%"></b><span class="now" style="left:' + now.toFixed(1) + '%"></span></div>' +
@@ -210,7 +216,7 @@
       }
     }
     var on = sh0.state === 'on';
-    return '<section class="md-hero is-dark" aria-label="My board">' + notch() + who(greet(), sub) + body +
+    return '<section class="md-hero is-dark" aria-label="My board">' + (W ? '' : notch()) + who(greet(), sub) + body +
       '<div class="md-hbtns"><button type="button" class="md-hbtn" data-md="board">Open my board</button>' +
       '<button type="button" class="md-hbtn is-blue" data-md="' + (on ? 'end' : 'start') + '">' + ic(on ? 'sunset' : 'sunrise', 20) + (on ? 'End day' : 'Start day') + '</button></div></section>';
   }
@@ -383,7 +389,20 @@
     // The "bring these items" card (js/equip-requests.js) is a tech's to-do: keep it, under the hero.
     if(eq && dash && h.contains(eq)) dash.appendChild(eq);
     var slot = '<div class="md-eq-slot"></div>';
-    if(isMgr()){
+    W = wideNow();
+    document.body.classList.toggle('mdash-wide', W);
+    function two(hero, side, left, right){
+      return '<div class="md-top">' + hero + '<div class="md-side">' + notch() + side + '</div></div>' +
+        '<div class="md-cols"><div class="md-col">' + left + '</div><div class="md-col">' + right + '</div></div>';
+    }
+    if(W){
+      if(isMgr()) html = two(heroMgr(sh0), goalCard(), checksCard() + gearCard(), quotesCard());
+      else if(sh0.state === 'on') html = two(heroClock(sh0), upsellTrend(), slot + week() + sh('Up next', 'Calendar', 'calendar') + timeline(today(), true),
+        sh('At a glance') + '<div class="md-bento">' + checksTile() + shoutTile() + '</div>');
+      else { var dw = S.day || today();
+        html = two(heroTechBefore(sh0), upsellTrend(), slot + week() + sh(dw === today() ? 'Today' : dayOf(dw).toLocaleDateString([], { weekday: 'long' }), 'Calendar', 'calendar') + timeline(dw, false),
+          sh('At a glance') + '<div class="md-bento">' + weatherTile() + rankTile() + '</div>'); }
+    } else if(isMgr()){
       html = heroMgr(sh0) + checksCard() + gearCard() + quotesCard() + goalCard();
     } else if(sh0.state === 'on'){
       html = heroClock(sh0) + slot + week() + sh('Up next', 'Calendar', 'calendar') + timeline(today(), true) +
@@ -462,7 +481,7 @@
   if(typeof ld === 'function'){ window.employeeDashboardLoad = function(){ var r = ld.apply(this, arguments); setTimeout(function(){ refresh(false); }, 400); return r; }; }
   function watchHome(){ var hs = $('home'); if(!hs || hs.__mdw) return; hs.__mdw = 1; try{ new MutationObserver(function(){ paintHome(); }).observe(hs, { attributes: true, attributeFilter: ['style', 'class'] }); }catch(e){} }
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watchHome); else watchHome();
-  try{ window.matchMedia(PHONE).addEventListener('change', function(){ refresh(false); }); }catch(e){}
+  try{ window.matchMedia(PHONE).addEventListener('change', function(){ refresh(false); }); window.matchMedia(WIDE).addEventListener('change', function(){ render(); }); }catch(e){}
   setInterval(function(){ if(document.visibilityState === 'visible' && host && host.isConnected && phone()) refresh(false); }, 60000);
   window.hqMobDash = { refresh: function(){ return refresh(true); }, render: render, state: S };
 })();

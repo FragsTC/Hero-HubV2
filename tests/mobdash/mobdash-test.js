@@ -151,6 +151,30 @@ const CASES = {
     const p2 = (await open(b, 'field', { theme: 'dark', onClock: true })).page;
     await p2.screenshot({ path: path.join(SHOTS, 'tech-dark.png'), fullPage: true });
   },
+  // A foldable's inner screen: two cards across the top (account button cut into the left one, search and the bell
+  // into the right one), two columns below, nothing under the status bar on the right edge.
+  async wide(b) {
+    for (const role of ['manager', 'field']) {
+      const { page } = await open(b, role, { viewport: { width: 1000, height: 703 } });
+      const cdp = await page.context().newCDPSession(page);
+      await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 0, right: 62, bottom: 0, left: 0 } });
+      await page.evaluate(() => window.hqMobDash.render()); await page.waitForTimeout(200);
+      const r = await page.evaluate(() => {
+        const box = (s) => { const e = document.querySelector('#mdash ' + s); if (!e) return null; const x = e.getBoundingClientRect(); return { l: x.left, r: x.right, t: x.top, b: x.bottom, w: x.width }; };
+        return { wide: document.body.classList.contains('mdash-wide'), hero: box('.md-top > .md-hero'), side: box('.md-top > .md-side'), av: box('.md-lnotch [data-md=account]'),
+          bell: box('.md-side [data-md=bell]'), heroNotch: !!document.querySelector('#mdash .md-hero .md-notch'), cols: document.querySelectorAll('#mdash .md-cols > .md-col').length, vw: innerWidth };
+      });
+      const tag = role + ' ' + JSON.stringify(r);
+      check(r.wide && r.hero && r.side && r.cols === 2, 'two cards and two columns: ' + tag);
+      check(Math.abs(r.hero.t - r.side.t) < 1 && r.side.l > r.hero.r, 'cards side by side: ' + tag);
+      check(r.av && Math.abs(r.av.l - r.hero.l) < 2 && Math.abs(r.av.t - r.hero.t) < 2, 'account button in the left card\'s corner: ' + tag);
+      check(r.bell && Math.abs(r.bell.r - r.side.r) < 2 && r.bell.r <= r.vw - 62, 'bell in the right card\'s corner, clear of the status bar: ' + tag);
+      check(!r.heroNotch, 'the left card has no search/bell cut-out: ' + tag);
+      await page.screenshot({ path: path.join(SHOTS, 'wide-' + role + '.png') });
+    }
+    const { page } = await open(b, 'field');
+    check(!(await page.evaluate(() => document.body.classList.contains('mdash-wide') || !!document.querySelector('#mdash .md-top'))), 'regular phones keep one column');
+  },
   async desktop(b) {
     const { page } = await open(b, 'manager', { viewport: { width: 1440, height: 1000 } });
     const on = await page.evaluate(() => document.body.classList.contains('mdash-on') || (document.getElementById('mdash') && getComputedStyle(document.getElementById('mdash')).display !== 'none'));
