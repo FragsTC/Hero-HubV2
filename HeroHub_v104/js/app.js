@@ -2867,10 +2867,6 @@ async function employeeDashboardLoad(){
     setText('hh-v34-maint-count',soon.length);
     setText('hh-v34-maint-meta',soon.length?soon.slice(0,2).map(function(x){return (x.overdue?'Overdue: ':'Due Soon: ')+(x.tag||'Asset');}).join(' · '):'No maintenance due');
 
-    // Daily completion: show today's truck inspections.
-    var dc=document.getElementById('daily-completion');
-    if(dc)dc.innerHTML=todaysInspections.length?todaysInspections.slice(0,6).map(function(x){return item(x.employee||'Employee', (x.truck||'Truck')+' · '+(x.status||'Complete'), x.status==='Out of Service'?'danger':x.status==='Needs Review'?'warn':'');}).join(''):'No inspections submitted today';
-
     // Recent activity: combine announcement, asset, and inspection activity.
     var recent=[];
     ann.slice(0,5).forEach(function(a){recent.push({ts:a.ts||0,title:'Announcement posted',meta:(a.title||'Untitled')+' · '+(a.author||'')});});

@@ -53,7 +53,7 @@ html body.m3-bnav .m3-nav.mn-dock { left: 12px; right: 12px; bottom: calc(var(--
   height: 72px; padding: 0; display: block; background: none; border: 0; box-shadow: none; overflow: visible; }
 body.m3-bnav.m3-nav-hide .m3-nav.mn-dock { transform: translateY(calc(100% + var(--mn-gap) + var(--mn-lift) + env(safe-area-inset-bottom, 0px))); }
 /* Bottom pieces sit above the bead as well as the bar. */
-body.m3-bnav .m3-fab { bottom: calc(var(--m3-bnav-h) + env(safe-area-inset-bottom, 0px) + var(--mn-lift) + 12px); }
+body.m3-bnav .m3-fab { bottom: calc(var(--m3-bnav-h) + env(safe-area-inset-bottom, 0px) + var(--mn-lift) + 22px); }
 body.m3-bnav .m3-snack-host { bottom: calc(var(--m3-bnav-h) + env(safe-area-inset-bottom, 0px) + var(--mn-lift) + 10px); }
 body.m3-bnav.m3-has-fab .m3-snack-host { bottom: calc(var(--m3-bnav-h) + env(safe-area-inset-bottom, 0px) + var(--mn-lift) + 80px); }
 body.m3-bnav .m3-ftb, body.m3-bnav .hq-notices { bottom: calc(var(--m3-bnav-h) + env(safe-area-inset-bottom, 0px) + var(--mn-lift) + 10px); }
