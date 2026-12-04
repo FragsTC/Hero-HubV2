@@ -1,6 +1,6 @@
 // Home dashboard cards (js/today.js, js/dashboard.js, js/dash-desk.js) against a faked database.
 // Run: BASE=http://127.0.0.1:8805/ node tests/dashboard/dashboard-test.js [case,...]
-// Covers: weekly truck inspections (Done Mon / Late / Failed / Missed / Due Mon / Not needed yet), Team today
+// Covers: weekly truck inspections (Done Mon / Late / Failed / Missed / Due Mon / Not due), Team today
 // (working with start times, off, not started), manager vs field, phone 390 + desktop 1440, light + dark.
 const { chromium } = require('playwright');
 const path = require('path');
@@ -84,7 +84,7 @@ const CASES = {
       const f = (t) => window.hqTruckWeek.compute(T, insp, pw, t).map(x => x.truck + ':' + x.label);
       return { fri: f('2026-12-04'), mon: f('2026-11-30'), sun: f('2026-12-06'), wk: window.hqTruckWeek.weekOf('2026-12-06') };
     });
-    check(JSON.stringify(r.fri) === JSON.stringify(['A:Done Mon', 'B:Late · Thu', 'C:Failed', 'D:Missed', 'E:Not needed yet']), 'friday ' + r.fri);
+    check(JSON.stringify(r.fri) === JSON.stringify(['A:Done Mon', 'B:Late · Thu', 'C:Failed', 'D:Missed', 'E:Not due']), 'friday ' + r.fri);
     check(JSON.stringify(r.mon) === JSON.stringify(['A:Done Mon', 'B:Due Mon', 'C:Done Mon', 'D:Due Mon', 'E:Due Mon']), 'monday ' + r.mon);
     check(r.sun[1] === 'B:Late · Thu' && r.wk.mon === '2026-11-30' && r.wk.sun === '2026-12-06', 'sunday belongs to the same week ' + JSON.stringify(r));
     check(!s.errors.length, 'errors ' + s.errors.join('|')); await s.close();
@@ -100,7 +100,7 @@ const CASES = {
       check(by['Truck 2'].s === 'Late · Tue', 'T2 ' + JSON.stringify(by['Truck 2']));
       check(by['Truck 3'].s === 'Failed', 'T3 ' + JSON.stringify(by['Truck 3']));
       check(by['Truck 4'].s === 'Missed' && by['Truck 4'].who === 'KR', 'T4 ' + JSON.stringify(by['Truck 4']));
-      check(by['Truck 5'].s === 'Not needed yet' && by['Truck 5'].who === '—', 'T5 ' + JSON.stringify(by['Truck 5']));
+      check(by['Truck 5'].s === 'Not due' && by['Truck 5'].who === '—', 'T5 ' + JSON.stringify(by['Truck 5']));
       const head = await p.$eval('#hq-today-week .hq-tw-head', e => e.innerText);
       check(/Inspections this week/.test(head) && /2 of 4 done/.test(head), 'head ' + head);
       const text = await p.$eval('#employee-dashboard', e => e.innerText);
@@ -197,7 +197,7 @@ const CASES = {
     const s = await setup(browser, { empty: true, today: '2026-12-04' });
     const p = s.page;
     const w = await weekState(p);
-    check(w.length === 5 && w.every(x => x.s === 'Not needed yet'), 'empty week ' + JSON.stringify(w));
+    check(w.length === 5 && w.every(x => x.s === 'Not due'), 'empty week ' + JSON.stringify(w));
     const head = await p.$eval('#hq-today-week .hq-tw-head', e => e.innerText);
     check(/Due Monday/.test(head), 'empty head ' + head);
     const team = await p.$eval('#hq-team-card', e => e.innerText);

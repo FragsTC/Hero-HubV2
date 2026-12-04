@@ -149,6 +149,8 @@
         });
         if(list.length > 6) out.push({ key: 'boards:all', label: 'All boards', run: function(){ window.goTo('boards'); } });
       }
+      // "New item" needs a board to put it on: hidden until there is one (unknown while loading, so it shows then).
+      if(st && st.loaded && st.boards && !st.boards.length) return out;
       out.push({ key: 'boards:new', label: 'New item', add: true, run: function(){ window.goTo('boards'); later(function(){ if(B && B.newItem) B.newItem(); }, 80); } });
       return out;
     },

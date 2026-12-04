@@ -1,5 +1,7 @@
-// Hero HQ Truck Inspections: "Fleet today" (every truck's status, last inspection, engine hours and open issues, from
-// hub_truck_inspections and hub_pw_logs), the inspection form with the grouped Pass / Issue checklist, open issues and
+// Hero HQ Truck Inspections: "Fleet this week" (every truck's status, last inspection, engine hours and open issues, from
+// hub_truck_inspections and hub_pw_logs). Inspections are weekly, due Monday, done by managers: a truck's status is
+// the dashboard's weekly rule (window.hqTruckWeek in js/today.js: Monday-to-Sunday week, Done Mon / Late / Failed /
+// Missed / Due), so this page and the dashboard's "Inspections this week" always agree. Also the inspection form with the grouped Pass / Issue checklist, open issues and
 // recent inspections. Saving goes through truckSaveInspection (app.js), so the must-pass rule (a failed must-pass check
 // takes the truck out of service), the Maintenance entry for failures and the admin-editable checklist
 // (js/truck-checklist.js, TRUCK_CHECKS) all work as before. Issues add [{label, note, files}] to the record.
@@ -32,11 +34,29 @@
 
   function trucks(){ return F().trucks(FI.insp); }
   function state(name){ return F().state(name, FI.pw, FI.insp); }
+  // This week's inspection status per truck, by the dashboard's rule (js/today.js); a local Monday-week fallback.
+  var DAY3 = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  function weekRows(list){
+    var t = assetToday(), out = {}, W = window.hqTruckWeek;
+    if(W && W.compute){
+      W.compute(list.map(function(d){ return { name: d.name }; }), FI.insp, FI.pw, t).forEach(function(r){ out[norm(r.truck)] = r; });
+      return out;
+    }
+    var d0 = new Date(t + 'T12:00:00'); d0.setDate(d0.getDate() - ((d0.getDay() + 6) % 7));
+    var mon = d0.getFullYear() + '-' + String(d0.getMonth() + 1).padStart(2, '0') + '-' + String(d0.getDate()).padStart(2, '0');
+    list.forEach(function(d){
+      var hit = FI.insp.filter(function(x){ return x && norm(x.truck) === norm(d.name) && x.date >= mon && x.date <= t; }).sort(function(a, b){ return String(a.date).localeCompare(String(b.date)); })[0];
+      out[norm(d.name)] = hit ? { key: hit.date === mon ? 'done' : 'late', label: hit.date === mon ? 'Done Mon' : 'Late · ' + DAY3[new Date(hit.date + 'T12:00:00').getDay()] } : { key: t === mon ? 'due' : 'idle', label: t === mon ? 'Due Mon' : '' };
+    });
+    return out;
+  }
+  function inspectedThisWeek(wk){ return !!wk && (wk.key === 'done' || wk.key === 'late' || wk.key === 'failed'); }
   function defaultTruck(){
     if(FI.truck) return;
     var u = F().usualTruck(FI.pw, FI.person) || (window.hhMyTruck ? window.hhMyTruck().truck : '');
     var list = trucks(), hit = list.filter(function(t){ return norm(t.name) === norm(u); })[0];
-    if(!hit) hit = list.filter(function(t){ var s = state(t.name); return !s.shop && !s.inspectedToday; })[0];
+    var wk = weekRows(list);
+    if(!hit) hit = list.filter(function(t){ var s = state(t.name); return !s.shop && !inspectedThisWeek(wk[norm(t.name)]); })[0];
     FI.truck = hit ? hit.name : (list[0] ? list[0].name : '');
   }
   async function load(){
@@ -65,8 +85,8 @@
     var photo = (ph.length ? '<label class="ck-photo has" title="Add another photo"><img src="' + esc(photoUrl(ph[0])) + '" alt="Photo of ' + esc(c.label) + '"><em>' + ic('camera', 10) + ' ' + ph.length + '</em>' : '<label class="ck-photo"><span>' + ic('camera', 20) + 'Photo</span>') +
       '<input type="file" accept="image/*" capture="environment" aria-label="Add a photo of ' + esc(c.label) + '" onchange="fiPhoto(' + i + ',this)"></label>';
     return '<div class="ck-item' + (c.grounding ? ' is-must' : '') + '"><div class="ck-row"><div class="ck-lbl"><strong>' + esc(c.label) + '</strong>' + (hint ? '<small>' + esc(hint) + '</small>' : '') + '</div>' +
-      '<div class="ck-tog" role="radiogroup" aria-label="' + esc(c.label) + '"><button type="button" role="radio" aria-checked="' + (s === 'pass') + '" class="pass' + (s === 'pass' ? ' on' : '') + '" onclick="fiCheck(' + i + ',\'pass\')">' + ic('tick', 16) + '<span class="t">Pass</span></button>' +
-      '<button type="button" role="radio" aria-checked="' + (s === 'issue') + '" class="issue' + (s === 'issue' ? ' on' : '') + '" onclick="fiCheck(' + i + ',\'issue\')">' + ic('alert-triangle', 16) + '<span class="t">' + (c.grounding ? 'Fail' : 'Issue') + '</span></button></div></div>' +
+      '<div class="ck-tog" role="radiogroup" aria-label="' + esc(c.label) + '"><button type="button" role="radio" aria-checked="' + (s === 'pass') + '" class="pass' + (s === 'pass' ? ' on' : '') + '" aria-label="' + esc(c.label) + ': Pass" onclick="fiCheck(' + i + ',\'pass\')">' + ic('tick', 16) + '<span class="t">Pass</span></button>' +
+      '<button type="button" role="radio" aria-checked="' + (s === 'issue') + '" class="issue' + (s === 'issue' ? ' on' : '') + '" aria-label="' + esc(c.label) + ': ' + (c.grounding ? 'Fail' : 'Issue') + '" onclick="fiCheck(' + i + ',\'issue\')">' + ic('alert-triangle', 16) + '<span class="t">' + (c.grounding ? 'Fail' : 'Issue') + '</span></button></div></div>' +
       (s === 'issue' ? '<div class="ck-issue">' + photo + '<textarea class="fx-input" id="fi-note-' + i + '" rows="2" aria-label="What’s wrong with ' + esc(c.label) + '?" placeholder="What’s wrong?" oninput="fiIssueNote(' + i + ',this.value)">' + esc(FI.notesBy[c.label] || '') + '</textarea></div>' : '') + '</div>';
   }
   function bannerHtml(){
@@ -80,21 +100,26 @@
 
   // ---------- markup ----------
   function fleetHtml(){
-    var f = F(), list = trucks(), t = assetToday(), done = 0, oos = 0, togo = 0;
+    var f = F(), list = trucks(), t = assetToday(), done = 0, oos = 0, togo = 0, wks = weekRows(list);
     var rows = list.map(function(d){
-      var st = state(d.name), lr = f.lastResult(st.last), reps = R() ? R().forTruck(FI.insp, d.name) : [], iss = st.issues.length, cur = FI.touched && norm(FI.truck) === norm(d.name) && !st.inspectedToday;
+      var wk = wks[norm(d.name)], inWeek = inspectedThisWeek(wk);
+      var st = state(d.name), lr = f.lastResult(st.last), reps = R() ? R().forTruck(FI.insp, d.name) : [], iss = st.issues.length, cur = FI.touched && norm(FI.truck) === norm(d.name) && !inWeek;
       var status;
       if(st.oos){ status = ['bad', 'Out of service']; oos++; }
       else if(st.inactive){ status = ['bad', 'In the shop']; oos++; }
-      else if(st.inspectedToday){ status = ['ok', 'Inspected today']; done++; }
+      else if(wk && wk.key === 'done'){ status = ['ok', 'Inspected Mon']; done++; }
+      else if(wk && wk.key === 'late'){ status = ['ok', wk.label.replace('Late · ', 'Inspected ')]; done++; }
+      else if(wk && wk.key === 'failed'){ status = ['warn', 'Needs review']; done++; }
       else if(cur){ status = ['pri', 'Inspecting now']; togo++; }
-      else { status = ['', 'Not yet today']; togo++; }
+      else if(wk && wk.key === 'missed'){ status = ['bad', 'Missed Monday']; togo++; }
+      else if(wk && wk.key === 'due'){ status = ['warn', 'Due today']; togo++; }
+      else { status = ['', 'Not yet this week']; togo++; }
       var who = st.last ? (isMe(st.last.employee, st.last.staff_id) ? 'You' : f.first(st.last.employee)) : '';
       var hrs = st.hours ? '<b>' + esc(f.fmtH(st.hours.value)) + ' h</b><small>' + (st.last && st.hours.ts === st.last.ts ? 'At last check' : 'Read ' + esc(f.when(st.hours.date))) + '</small>' : '<b>—</b><small>No reading</small>';
       var act;
       if(st.oos && mgr()) act = '<button type="button" class="fx-btn sm" onclick="fiReview(\'' + esc(String(st.oos.id)) + '\')">Review</button>';
       else if(cur) act = '<span class="prog">In progress</span>';
-      else if(st.inspectedToday || st.shop) act = st.last ? '<button type="button" class="fx-btn sm" onclick="fiView(\'' + esc(String(st.last.id)) + '\')">View</button>' : '';
+      else if(inWeek || st.shop) act = st.last ? '<button type="button" class="fx-btn sm" onclick="fiView(\'' + esc(String(st.last.id)) + '\')">View</button>' : '';
       else act = '<button type="button" class="fx-btn sm soft" onclick="fiInspect(this.getAttribute(\'data-t\'))" data-t="' + esc(d.name) + '">Inspect</button>';
       return '<div class="fl-row' + (st.shop ? ' bad' : '') + (cur ? ' me' : '') + '"><span class="fl-art">' + f.truckArt(d.name, d.kind, 72) + '</span>' +
         '<span class="fl-id"><strong>' + esc(d.name) + '</strong><small>' + esc(f.subtitle(d)) + '</small><span class="fx-pill ' + status[0] + '"><span class="d"></span>' + status[1] + '</span>' + (MT() ? MT().badge(d.name, FI.insp) : '') + '</span>' +
@@ -104,7 +129,7 @@
         '<span class="fl-c"><span class="lbl">Repairs</span>' + (R() ? R().badge(reps) : iss ? '<span class="fl-iss ' + (st.oos ? 'bad' : 'warn') + '">' + ic('alert-triangle', 16) + iss + ' open</span>' : '<span class="fl-iss zero">None</span>') + '</span></span>' +
         '<span class="fl-act">' + act + '</span></div>';
     }).join('');
-    return '<div class="in-sec-h"><h2>Fleet today</h2><div><div class="in-sum"><span><span class="fx-dot ok"></span><b>' + done + '</b> inspected</span><span><span class="fx-dot idle"></span><b>' + togo + '</b> to go</span><span><span class="fx-dot bad"></span><b>' + oos + '</b> out of service</span></div>' +
+    return '<div class="in-sec-h"><h2>Fleet this week<small class="in-due"> · Due Monday</small></h2><div><div class="in-sum"><span><span class="fx-dot ok"></span><b>' + done + '</b> inspected</span><span><span class="fx-dot idle"></span><b>' + togo + '</b> to go this week</span><span><span class="fx-dot bad"></span><b>' + oos + '</b> out of service</span></div>' +
       (F().canEditFleet() ? '<button type="button" class="fx-btn sm" onclick="HQField.editFleet()">' + ic('edit', 16) + 'Edit trucks</button>' : '') + '</div></div>' +
       '<div class="fx-card fl"><div class="fl-head" aria-hidden="true"><span></span><span>Truck</span><span>Status</span><span>Last inspection</span><span>Engine hours</span><span>Repairs</span><span></span></div>' + (rows || '<div class="fx-empty">No trucks yet.</div>') + '</div>';
   }

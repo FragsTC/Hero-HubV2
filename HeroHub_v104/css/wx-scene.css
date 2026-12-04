@@ -76,3 +76,5 @@
 .hqwx-sep{height:1px;background-color:var(--m-border,#DFE6EE)}
 [data-theme="dark"] .hqwx-forecast>div{color:var(--m-text,#EAEFF4)}
 [data-theme="dark"] .hqwx-dic{color:var(--m-primary-text,#5AB8F0)}
+/* Change weather location: 44px tall hit box (was 21px); the negative margin keeps the scene layout. */
+.hqwx-loc button{padding:12px 4px;margin:-12px -4px;box-sizing:border-box;min-height:44px}

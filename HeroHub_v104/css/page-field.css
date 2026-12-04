@@ -306,6 +306,7 @@
 .fd .tl-p-hist span { color: var(--m-text-3); }
 .fd .in-sec-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 12px; flex-wrap: wrap; }
 .fd .in-sec-h h2 { font-size: 16px; font-weight: 600; margin: 0; color: var(--m-text); }
+.fd .in-sec-h h2 .in-due { font-size: 13px; font-weight: 500; color: var(--m-text-2); }
 .fd .in-sec-h > div { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
 .fd .in-sum { display: flex; gap: 18px; font-size: 13px; color: var(--m-text-2); flex-wrap: wrap; }
 .fd .in-sum span { display: inline-flex; align-items: center; gap: 6px; }
@@ -350,6 +351,10 @@
 .fd .in-side { display: flex; flex-direction: column; gap: 20px; }
 .fd .is { overflow: hidden; }
 .fd .is-h { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; border-bottom: 1px solid var(--m-border); }
+/* Header links (History, All): 32px tall box with the same look (negative margin keeps the header height); on touch
+   screens an invisible ::before grows the hit area to 44px. */
+.fd .is-h .fx-link { position: relative; display: inline-flex; align-items: center; min-height: 32px; margin: -6px -6px; padding: 0 6px; border-radius: 8px; }
+@media (pointer: coarse) { .fd .is-h .fx-link::before { content: ""; position: absolute; left: -4px; right: -4px; top: 50%; height: 44px; transform: translateY(-50%); } }
 .fd .is-h h3 { font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 8px; margin: 0; color: var(--m-text); }
 .fd .is-h h3 b { min-width: 22px; height: 22px; padding: 0 7px; border-radius: 11px; display: inline-grid; place-items: center; background: var(--m-error-light); color: var(--m-on-tint-error); font-size: 13px; }
 .fd .is-i { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 12px; padding: 14px 18px; }
@@ -418,6 +423,8 @@
 .fd.fd-lt800 .fl-cs .fl-c.st { display: none; }
 .fd.fd-lt800 .fl-c .lbl { display: block; font-size: 13px; color: var(--m-text-3); margin-bottom: 2px; }
 .fd.fd-lt800 .fl-c b { font-size: 13px; }
+/* Phone cards: the Last inspection line ("No inspection yet", "Passed · Sam") wraps instead of cutting off. */
+.fd.fd-lt800 .fl-c small { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; line-height: 1.35; }
 .fd.fd-lt800 .fl-id .fx-pill { margin-top: 6px; }
 .fd.fd-lt800 .in-form-h { padding: 14px 16px; flex-wrap: wrap; }
 .fd.fd-lt800 .in-form-h .fx-pill { margin-left: 0; }
