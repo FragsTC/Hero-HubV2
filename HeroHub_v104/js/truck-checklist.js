@@ -1,7 +1,7 @@
 // Customisable pre-trip checklist. Admins add, remove, rename and reorder the truck checks, and choose which are
 // "Must pass" (an unchecked must-pass item takes the truck out of service). The list is saved in hub_content
-// (id "truck.checklist", data.items = [{label, grounding}]) and reaches everyone live; it drives both the Truck
-// Inspection form and the Start my day checklist (both read TRUCK_CHECKS from app.js). Past inspections keep the
+// (id "truck.checklist", data.items = [{label, grounding}]) and reaches everyone live; it drives the Truck
+// Inspection form (reads TRUCK_CHECKS from app.js). Past inspections keep the
 // items they were done with. Until an admin saves a list, the built-in six checks are used.
 (function(){
   'use strict';
@@ -69,7 +69,7 @@
     var d = $('ti-checks-dlg');
     if(!d){ d = document.createElement('div'); d.id = 'ti-checks-dlg'; d.className = 'sa-dialog'; d.hidden = true; document.body.appendChild(d); }
     d.innerHTML = '<div class="sa-dialog-card ti-ed-card" role="dialog" aria-modal="true" aria-labelledby="ti-ed-t"><div class="sa-dialog-head"><h5 id="ti-ed-t">Edit the pre-trip checklist</h5><button type="button" class="m-icon-btn" data-x aria-label="Close">' + ic('x', 22) + '</button></div>' +
-      '<div class="sa-dialog-body"><p class="sa-help">Changes apply to everyone’s next inspection and Start my day. Turn on <strong>Must pass</strong> for anything the truck can’t be driven without: if it isn’t checked, the truck goes out of service.</p>' +
+      '<div class="sa-dialog-body"><p class="sa-help">Changes apply to the next truck inspection. Turn on <strong>Must pass</strong> for anything the truck can’t be driven without: if it isn’t checked, the truck goes out of service.</p>' +
       '<ul class="ti-ed-list" id="ti-ed-list"></ul>' +
       '<form class="ti-ed-add" id="ti-ed-add"><input class="field-input" id="ti-ed-new" maxlength="60" placeholder="Add a check, e.g. Ladder racks secure" autocomplete="off" aria-label="New check"><button type="submit" class="btn-secondary">' + ic('plus', 18) + ' Add</button></form>' +
       '<p class="sa-err" id="ti-ed-err" hidden></p>' +

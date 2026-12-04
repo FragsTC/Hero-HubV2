@@ -158,3 +158,91 @@ body.hh-desktop-ui.m-mini .m-sidebar:not(:hover):not(:focus-within) .hq-nav-ind 
 @media (prefers-reduced-motion: reduce) {
   .hq-nav-ind, .hq-nav-ind.is-ready, .hh-desktop-nav .m-nav-item > button[data-go], .m-crumb-root { transition: none; }
 }
+
+/* ---------- Today card: truck inspections this week (js/today.js; managers, every size) ----------
+   Inspections are once a week, due Monday. One tile per truck: dot + name, the week's status, who inspected (or drove). */
+#hq-dash, .hq-today-card { --hq-track: var(--m-surface-2, #EEF2F6); --hq-idle: var(--m-border-strong, #D3DCE6); }
+.hq-tw[hidden] { display: none; }
+.hq-tw { margin: 10px 0 8px; }
+.hq-tw-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.hq-tw-head span { font-size: 13px; font-weight: 600; color: var(--m-text-2); white-space: nowrap; }
+.hq-tw-head small { font-size: 12.5px; color: var(--m-text-3, var(--m-text-2)); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.hq-tw-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+.hq-tw-truck { display: grid; gap: 5px; justify-items: start; align-content: start; min-width: 0; margin: 0; padding: 10px 11px; border: 1px solid var(--m-border); border-radius: 12px; background: var(--m-surface-2, var(--m-hover)); color: var(--m-text); font: inherit; text-align: left; cursor: pointer; box-shadow: none; transition: border-color var(--hq-t-out, 120ms) ease, transform var(--hq-t-out, 120ms) ease; animation: hq-tw-in .32s cubic-bezier(.22, 1, .36, 1) backwards; animation-delay: calc(var(--i, 0) * 40ms); }
+@media (hover: hover) and (pointer: fine) { .hq-tw-truck:hover { border-color: var(--m-primary); transform: translateY(-1px); } }
+.hq-tw-truck:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 1px; }
+.hq-tw-n { display: flex; align-items: center; gap: 6px; max-width: 100%; font-size: 13.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hq-tw-dot { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--hq-idle); }
+.hq-tw-s { font-size: 12.5px; line-height: 1.3; color: var(--m-text-2); }
+.hq-tw-truck:not(.is-idle) .hq-tw-s { white-space: nowrap; }
+.hq-tw-truck.is-ok .hq-tw-dot { background: var(--m-success); }
+.hq-tw-truck.is-warn .hq-tw-dot { background: var(--m-warning); }
+.hq-tw-truck.is-bad .hq-tw-dot { background: var(--m-error); }
+.hq-tw-truck.is-pri .hq-tw-dot { background: var(--m-primary); }
+.hq-tw-truck.is-bad .hq-tw-s { color: var(--m-on-tint-error); font-weight: 600; }
+.hq-tw-truck.is-warn .hq-tw-s { color: var(--m-on-tint-warning); font-weight: 600; }
+.hq-tw-truck.is-pri .hq-tw-s { color: var(--m-on-tint-primary); font-weight: 600; }
+.hq-tw-truck.is-idle { background: transparent; }
+.hq-tw-truck.is-idle .hq-tw-s { color: var(--m-text-3, var(--m-text-2)); }
+@keyframes hq-tw-in { from { opacity: 0; transform: translateY(6px); } }
+
+/* Small round initials (inspections, Team today). */
+.hq-av { width: 28px; height: 28px; flex: none; display: inline-grid; place-items: center; border-radius: 50%; border: 2px solid var(--m-surface); background: var(--m-primary-light); color: var(--m-on-tint-primary); font-size: 11.5px; font-weight: 700; line-height: 1; }
+.hq-av.is-none { background: var(--m-surface); color: var(--m-text-3, var(--m-text-2)); font-weight: 500; }
+.hq-av.is-more { background: var(--m-surface-2, var(--m-hover)); color: var(--m-text-2); }
+.hq-pill { display: inline-flex; align-items: center; height: 24px; padding: 0 9px; border-radius: 999px; font-size: 12.5px; font-weight: 600; white-space: nowrap; background: var(--m-surface-2, var(--m-hover)); color: var(--m-text-2); }
+.hq-pill.is-warn { background: var(--m-warning-light); color: var(--m-on-tint-warning); }
+
+/* ---------- Team today card (js/today.js, widget "team"; managers) ---------- */
+.hq-team-card[hidden] { display: none; }
+.hq-team-card .hq-today-head { align-items: center; margin-bottom: 14px; }
+.hq-tm-title { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.hq-tm-ic { width: 36px; height: 36px; flex: none; display: grid; place-items: center; border-radius: 10px; background: var(--m-primary-light); color: var(--m-on-tint-primary); }
+.hq-team-card .hq-today-head p.hq-tm-count { margin: 0; white-space: nowrap; }
+.hq-tm-wrap { container-type: inline-size; }
+.hq-tm-body { display: grid; gap: 16px; }
+.hq-tm-sum { display: flex; align-items: center; gap: 20px; }
+.hq-tm-donut { position: relative; width: 112px; height: 112px; flex: none; }
+.hq-tm-donut svg { transform: rotate(-90deg); display: block; }
+.hq-tm-arc { transition: stroke-dasharray 1.1s cubic-bezier(.22, 1, .36, 1); }
+.hq-tm-mid { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+.hq-tm-mid b { font-size: 26px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; color: var(--m-text); }
+.hq-tm-mid span { margin-top: 3px; font-size: 12px; color: var(--m-text-2); }
+.hq-tm-legend { flex: 1 1 auto; min-width: 0; display: grid; gap: 9px; font-size: 13.5px; color: var(--m-text); }
+.hq-tm-legend span { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.hq-tm-legend i { width: 10px; height: 10px; flex: none; border-radius: 3px; }
+.hq-tm-legend b { margin-left: auto; padding-left: 12px; font-variant-numeric: tabular-nums; }
+.hq-tm-lists { min-width: 0; display: grid; gap: 4px; align-content: start; }
+.hq-tm-work { display: flex; align-items: center; gap: 10px; min-height: 40px; padding-bottom: 10px; border-bottom: 1px solid var(--m-border); }
+.hq-tm-lbl { font-size: 13px; font-weight: 600; color: var(--m-text-2); white-space: nowrap; }
+.hq-tm-stack { display: flex; min-width: 0; }
+.hq-tm-stack .hq-av { margin-left: -7px; animation: hq-pop .3s cubic-bezier(.22, 1, .36, 1) backwards; animation-delay: calc(var(--i, 0) * 30ms + 150ms); cursor: default; }
+.hq-tm-stack .hq-av:first-child { margin-left: 0; }
+.hq-tm-first, .hq-tm-none { margin-left: auto; font-size: 12.5px; color: var(--m-text-3, var(--m-text-2)); white-space: nowrap; }
+.hq-tm-none { margin-left: 0; }
+.hq-tm-people { list-style: none; margin: 0; padding: 0; display: grid; }
+.hq-tm-people li { display: flex; align-items: center; gap: 10px; min-height: 40px; min-width: 0; }
+.hq-tm-people li b { min-width: 0; font-size: 13.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hq-tm-people li .hq-pill { margin-left: auto; }
+.hq-tm-people li.hq-tm-more { min-height: 30px; font-size: 12.5px; color: var(--m-text-2); }
+.hq-tm-all { display: flex; align-items: center; gap: 8px; margin: 8px 0 0; font-size: 13px; color: var(--m-text-2); }
+.hq-tm-all svg { color: var(--m-success); }
+.hq-team-card.is-enter .hq-tm-people li { animation: hq-tw-in .32s cubic-bezier(.22, 1, .36, 1) backwards; animation-delay: calc(var(--i, 0) * 40ms + 200ms); }
+@container (min-width: 620px) { .hq-tm-body { grid-template-columns: minmax(260px, 1fr) minmax(0, 1.2fr); gap: 28px; align-items: start; } }
+@keyframes hq-pop { from { opacity: 0; transform: scale(.85); } }
+/* Start time on hover / focus: the shared data-tip tooltip (js/hq-ui.js). */
+.hq-tm-stack .hq-av:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 1px; }
+@media (max-width: 420px) { .hq-tm-sum { gap: 14px; } .hq-tm-donut { width: 96px; height: 96px; } .hq-tm-donut svg { width: 96px; height: 96px; } .hq-tm-mid b { font-size: 22px; } }
+
+/* The Team today card replaces the ring in the Activity widget (js/ui.js) while it's on the dashboard. */
+.hq-dash:has(> .hq-w[data-w="team"]:not(.is-off):not([hidden]) > .hq-team-card:not([hidden])) #m-team-today { display: none; }
+@media (min-width: 1001px) { .hq-dash:has(> .hq-w[data-w="team"]:not(.is-off):not([hidden]) > .hq-team-card:not([hidden])) .m-widgets { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Manager overview: "Inspections this week" (js/today.js) instead of app.js's daily count. */
+.hq-insp-tile #ed-admin-inspections { display: none; }
+.hq-insp-tile.hq-insp-bad #hq-insp-week { color: var(--m-on-tint-error); }
+
+@media (prefers-reduced-motion: reduce) {
+  .hq-tw-truck, .hq-tm-stack .hq-av, .hq-team-card.is-enter .hq-tm-people li { animation: none; }
+  .hq-tw-truck, .hq-tm-arc { transition: none; }
+}

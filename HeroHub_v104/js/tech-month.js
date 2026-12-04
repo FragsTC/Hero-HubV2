@@ -1,5 +1,5 @@
 // Tech of the Month (handbook section 25): a card above the leaderboard. Managers name one (last month's top scorer
-// is suggested from the leaderboard points); it's saved in hub_recognition as kind "tech_of_month", and the database
+// is suggested from the leaderboard points; jobs are not scored); it's saved in hub_recognition as kind "tech_of_month", and the database
 // tells the whole team (migration hub_field_reports). Shout out lists leave these records out.
 (function(){
   'use strict';
@@ -12,16 +12,18 @@
   function monthName(k){ var p = String(k || '').split('-'); return p.length === 2 ? new Date(+p[0], +p[1] - 1, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) : ''; }
   var picks = [], staff = [];
 
-  // Leaderboard points for a month: job 10, 5-star review 5, upsell 3, every $100 1 (the leaderboard's own formula).
+  // Leaderboard points for a month: 5-star review 5, upsell 3, every $100 of revenue 1 (the leaderboard's own formula).
+  // Jobs are no longer scored; old 'jobs' rows count for nothing.
   async function topFor(month){
     var data = Object.values(await HubDB.getMap('hub_leaderboard') || {}), t = {};
     data.forEach(function(e){
       if(!e || !e.ts || monthKey(new Date(e.ts)) !== month) return;
       var k = e.staff_id || ('name:' + (e.employee || '')), v = Number(e.value) || 0;
-      if(!t[k]) t[k] = { id: e.staff_id || '', name: e.employee || '', pts: 0 };
-      t[k].pts += e.category === 'jobs' ? v * 10 : e.category === 'revenue' ? v / 100 : (e.category === '5star' || e.category === 'star5') ? v * 5 : e.category === 'upsells' ? v * 3 : 0;
+      if(!t[k]) t[k] = { id: e.staff_id || '', name: e.employee || '', s5: 0, up: 0, rev: 0 };
+      if(e.category === '5star' || e.category === 'star5') t[k].s5 += v; else if(e.category === 'upsells') t[k].up += v; else if(e.category === 'revenue') t[k].rev += v;
     });
-    return Object.values(t).sort(function(a, b){ return b.pts - a.pts; })[0] || null;
+    return Object.values(t).map(function(r){ r.pts = Math.round(r.s5 * 5) + Math.round(r.up * 3) + Math.floor(r.rev / 100); return r; })
+      .filter(function(r){ return r.pts > 0; }).sort(function(a, b){ return b.pts - a.pts; })[0] || null;
   }
   async function load(){
     if(!window.HubDB || !window.authUser) return;

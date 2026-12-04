@@ -338,9 +338,10 @@ let calcPlan = 'bronze';
 
 function selectSize(size) {
   selectedSize = size;
-  document.querySelectorAll('.size-card').forEach(c => c.classList.remove('selected'));
+  document.querySelectorAll('.size-card').forEach(c => { c.classList.remove('selected'); c.setAttribute('aria-checked', 'false'); });
   const idx = ['small','medium','large'].indexOf(size);
   document.querySelectorAll('.size-card')[idx].classList.add('selected');
+  document.querySelectorAll('.size-card')[idx].setAttribute('aria-checked', 'true');
 
   document.getElementById('step2').style.display = 'block';
   document.getElementById('step3').classList.remove('visible');
@@ -514,13 +515,41 @@ function calcCustom() {
 function startOver() {
   selectedSize = null;
   selectedPlan = null;
-  document.querySelectorAll('.size-card').forEach(c => c.classList.remove('selected'));
+  document.querySelectorAll('.size-card').forEach(c => { c.classList.remove('selected'); c.setAttribute('aria-checked', 'false'); });
   document.getElementById('step2').style.display = 'none';
   document.getElementById('step3').classList.remove('visible');
   window.scrollTo({top: 0, behavior: 'smooth'});
 }
 
 calcCustom();
+
+// Home-size picker: a filled house drawing per size (small one-storey, medium with windows, large two-storey with a
+// chimney; inline SVG in currentColor, walls at 32% opacity on a ground line), the starting monthly price from PLANS,
+// and a check. The picked card's tile fills blue with a white house (css/upsells.css, .hc-szi).
+const HC_HOUSES = {
+  small: '<path class="b" d="M14 22h12v12H14z"/><path d="M11.5 23.5L20 15l8.5 8.5z"/><path d="M18.5 28h3v6h-3z"/>',
+  medium: '<path class="b" d="M10 20h20v14H10z"/><path d="M7.5 21.5L20 10l12.5 11.5z"/><path d="M18 27h4v7h-4zM12.5 24h4v3.5h-4zM23.5 24h4v3.5h-4z"/>',
+  large: '<path class="b" d="M6 17h28v17H6z"/><path d="M27 8h3v6h-3z"/><path d="M3.5 18.5L20 5l16.5 13.5z"/><path d="M18 27h4v7h-4zM9 21h4.5v3.5H9zM26.5 21h4.5v3.5h-4.5zM9 27.5h4.5V31H9zM26.5 27.5h4.5V31h-4.5z"/>'
+};
+function hcSizeCards() {
+  const grid = document.querySelector('#step1 .size-grid'); if (!grid || grid.dataset.hcIcons) return;
+  grid.dataset.hcIcons = '1';
+  grid.setAttribute('role', 'radiogroup'); grid.setAttribute('aria-label', 'Home size');
+  grid.querySelectorAll('.size-card').forEach((card, i) => {
+    const size = ['small', 'medium', 'large'][i]; if (!size) return;
+    const from = PLANS[size] ? 'From $' + Math.min(...Object.values(PLANS[size]).map(p => p.monthly)) + '/mo' : 'Custom price';
+    card.classList.add('hc-sz');
+    card.setAttribute('role', 'radio'); card.setAttribute('tabindex', '0'); card.setAttribute('aria-checked', String(card.classList.contains('selected')));
+    const text = document.createElement('div'); text.className = 'hc-sz-text';
+    while (card.firstChild) text.appendChild(card.firstChild);
+    const price = document.createElement('div'); price.className = 'hc-sz-from'; price.textContent = from; text.appendChild(price);
+    card.insertAdjacentHTML('afterbegin', '<span class="hc-szi" aria-hidden="true"><svg viewBox="0 0 40 40" width="40" height="40" fill="currentColor"><path class="gr" d="M2 34h36v1.6H2z"/>' + HC_HOUSES[size] + '</svg></span>');
+    card.appendChild(text);
+    card.insertAdjacentHTML('beforeend', '<span class="hc-sz-ck" aria-hidden="true">' + (window.hhIcon ? window.hhIcon('check', 24) : '') + '</span>');
+    card.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectSize(size); } });
+  });
+}
+hcSizeCards();
 
 
 // ═══════════════════════════
@@ -2837,10 +2866,6 @@ async function employeeDashboardLoad(){
     if(ma)ma.innerHTML=soon.length?soon.slice(0,5).map(function(x){return item((x.overdue?'Overdue: ':'Due Soon: ')+x.tag,(x.asset?x.asset+' · ':'')+'Next service '+x.next,x.overdue?'danger':'warn');}).join(''):'<span class="m-ok-line">'+(window.hhIcon?hhIcon('check-circle',18):'')+'No maintenance due</span>';
     setText('hh-v34-maint-count',soon.length);
     setText('hh-v34-maint-meta',soon.length?soon.slice(0,2).map(function(x){return (x.overdue?'Overdue: ':'Due Soon: ')+(x.tag||'Asset');}).join(' · '):'No maintenance due');
-
-    // Daily completion: show today's truck inspections.
-    var dc=document.getElementById('daily-completion');
-    if(dc)dc.innerHTML=todaysInspections.length?todaysInspections.slice(0,6).map(function(x){return item(x.employee||'Employee', (x.truck||'Truck')+' · '+(x.status||'Complete'), x.status==='Out of Service'?'danger':x.status==='Needs Review'?'warn':'');}).join(''):'No inspections submitted today';
 
     // Recent activity: combine announcement, asset, and inspection activity.
     var recent=[];

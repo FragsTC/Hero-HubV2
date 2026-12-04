@@ -11,14 +11,16 @@
 //   the manager picks).
 // and one row per truck for mileage set by hand (id mtm-<truck>): { truck, kind: 'mileage', miles, date, at, by, byId }.
 //
-// Truck mileage (not the pressure-washer engine hours) is an optional field on inspections (record.mileage). A truck's
-// current mileage is the newest (by date, then time) of inspection mileage, the hand-set mileage and the mileage on its
-// last services. Status: Overdue (past the date or the mileage), Due soon (within 14 days or 500 miles), OK.
+// Truck mileage (not the pressure-washer engine hours) is an optional field on inspections (record.mileage) and on the
+// PW Hours "Start" entries Start my day writes (hub_pw_logs, record.mileage; js/fieldops.js). A truck's current mileage
+// is the newest (by date, then time) of inspection mileage, Start my day mileage, the hand-set mileage and the mileage
+// on its last services. Status: Overdue (past the date or the mileage), Due soon (within 14 days or 500 miles), OK.
 // The weekday 8am reminder to managers (hub_private.maintenance_due_alert) uses the same rules; keep them in step.
 (function(){
   'use strict';
   var TABLE = 'hub_truck_maintenance', BUCKET = 'hub-asset-uploads', SOON_DAYS = 14, SOON_MILES = 500;
-  var M = { recs: {}, loaded: false, loading: null, live: false, listeners: [], truck: '' };
+  // pw: PW Hours entries that carry a truck mileage (Start my day), loaded with the schedule.
+  var M = { recs: {}, pw: [], loaded: false, loading: null, live: false, listeners: [], truck: '' };
   var DEFAULTS = [
     { key: 'oil', name: 'Oil change', kind: 'interval', everyMiles: 5000, everyMonths: 6 },
     { key: 'tires', name: 'Tire rotation', kind: 'interval', everyMiles: 7500 },
@@ -60,6 +62,8 @@
     M.loading = (async function(){
       try{ var m = await HubDB.getMap(TABLE); M.recs = {}; Object.keys(m || {}).forEach(function(k){ if(m[k]) M.recs[m[k].id || k] = Object.assign({ id: k }, m[k]); }); }
       catch(e){ console.warn('Hero HQ: could not load truck maintenance', e); }
+      try{ var pw = await HubDB.getMap('hub_pw_logs'); M.pw = Object.values(pw || {}).filter(function(x){ return x && pos(x.mileage); }); }
+      catch(e){ console.warn('Hero HQ: could not load Start my day mileage', e); }
       M.loaded = true;
       if(!M.live && HubDB.subscribe){
         M.live = true;
@@ -74,10 +78,12 @@
   function itemsOf(truck){ return all().filter(function(r){ return r.kind !== 'mileage' && tag(r.truck) === tag(truck); }); }
   function mileageRow(truck){ return all().filter(function(r){ return r.kind === 'mileage' && tag(r.truck) === tag(truck); })[0] || null; }
 
-  // Newest mileage reading for a truck: { miles, date, src: 'inspection' | 'manual' | 'service', who }.
+  // Newest mileage reading for a truck: { miles, date, src: 'inspection' | 'start' | 'manual' | 'service', who }.
   function current(truck, insp){
     var out = [];
-    (insp || []).forEach(function(x){ var n = pos(x.mileage); if(n && tag(x.truck) === tag(truck)) out.push({ miles: n, date: isDate(x.date) ? x.date : (x.ts ? F().dateOf(x.ts) : ''), ts: x.ts || 0, src: 'inspection', who: x.employee || '' }); });
+    function add(list, src){ (list || []).forEach(function(x){ var n = pos(x.mileage); if(n && tag(x.truck) === tag(truck)) out.push({ miles: n, date: isDate(x.date) ? x.date : (x.ts ? F().dateOf(x.ts) : ''), ts: x.ts || 0, src: src, who: x.employee || '' }); }); }
+    add(insp, 'inspection');
+    add(M.pw, 'start');
     var mr = mileageRow(truck); if(mr && pos(mr.miles)) out.push({ miles: pos(mr.miles), date: mr.date || '', ts: mr.at || 0, src: 'manual', who: mr.by || '' });
     itemsOf(truck).forEach(function(r){ if(pos(r.lastMiles)) out.push({ miles: pos(r.lastMiles), date: r.lastDate || '', ts: r.lastAt || 0, src: 'service', who: r.name }); });
     out.sort(function(a, b){ return (a.date < b.date ? 1 : a.date > b.date ? -1 : 0) || (b.ts - a.ts); });
@@ -155,8 +161,8 @@
     return miles(cur.miles) + ' mi';
   }
   function curSub(cur){
-    if(!cur) return mgr() ? 'Set it here, or it comes from the next inspection.' : 'It comes from the next inspection.';
-    return (cur.src === 'inspection' ? 'From an inspection' : cur.src === 'manual' ? 'Set by ' + (cur.who || 'a manager') : 'At the last ' + String(cur.who || 'service').toLowerCase()) + (cur.date ? ', ' + (F() ? F().when(cur.date) : cur.date) : '');
+    if(!cur) return mgr() ? 'Set it here, or it comes from the next inspection or Start my day.' : 'It comes from the next inspection or Start my day.';
+    return (cur.src === 'inspection' ? 'From an inspection' : cur.src === 'start' ? 'From Start my day' : cur.src === 'manual' ? 'Set by ' + (cur.who || 'a manager') : 'At the last ' + String(cur.who || 'service').toLowerCase()) + (cur.date ? ', ' + (F() ? F().when(cur.date) : cur.date) : '');
   }
 
   // ---------- markup ----------

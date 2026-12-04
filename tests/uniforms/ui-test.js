@@ -133,7 +133,7 @@ async function openAdmin(browser, opts = {}) {
   const s = await openUniforms(browser, Object.assign({ role: 'admin' }, opts));
   await s.page.waitForSelector('#uni-admin-root [role=tab][data-uni-tab="catalog"]', { timeout: 4000 });
   await s.page.click('#uni-admin-root [role=tab][data-uni-tab="catalog"]');
-  await s.page.waitForSelector('#uni-admin-root [data-uni-admin-item], #uni-admin-root .uni-admin-empty', { timeout: 4000 });
+  await s.page.waitForSelector('#uni-admin-root [data-uni-admin-item], #uni-admin-root .uni-admin-empty, #uni-admin-root .hq-empty', { timeout: 4000 });
   return s;
 }
 // A PNG of w x h made by the browser, as { name, mimeType, buffer } for setInputFiles.
@@ -376,7 +376,7 @@ const CASES = {
   async empty_catalog(browser) {
     const s = await openUniforms(browser, { items: [] });
     const t = await rootText(s.page);
-    check(t.includes('No uniform items yet. Your manager will add them soon.'), 'empty state missing: ' + t.slice(0, 300));
+    check(/No uniform items yet\s+Your manager will add uniform items soon\./.test(t), 'empty state missing: ' + t.slice(0, 300));
     check(!s.errors.length, 'page errors: ' + s.errors.join(' | '));
     await s.close();
   },

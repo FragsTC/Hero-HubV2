@@ -1,0 +1,67 @@
+/* Liquid phone tab bar (see js/hq-meniscus.js). Colours come from the MaterialM tokens, so light and dark follow
+   the app theme. The bead is Hero HQ blue. */
+.mn-dock {
+  --mn-bead: 44px; --mn-rise: 28px; --mn-r: 18px;
+  --mn-blue: var(--m-primary, #0074BA); --mn-blue-hi: #4FA3E0;
+  --mn-plate-hi: var(--m-surface, #fff); --mn-plate-lo: color-mix(in srgb, var(--m-surface, #fff) 92%, var(--m-primary, #0074BA));
+  --mn-rim-hi: rgba(255,255,255,.95); --mn-rim-lo: rgba(17,28,45,.06);
+  --mn-off: var(--m-text-2, #4A6172); --mn-on-label: var(--m-primary-text, #0067A6);
+  --mn-shadow: rgba(17,28,45,.16); --mn-cast: rgba(17,28,45,.22);
+  position: relative; height: 72px; user-select: none; -webkit-user-select: none; touch-action: pan-y;
+  -webkit-tap-highlight-color: transparent;
+}
+[data-theme="dark"] .mn-dock, .dark .mn-dock, .mn-dock.is-dark {
+  --mn-blue: #2E93D6; --mn-blue-hi: #7CC6F4;
+  --mn-plate-lo: color-mix(in srgb, var(--m-surface, #1E2A3E) 86%, #000);
+  --mn-rim-hi: rgba(255,255,255,.22); --mn-rim-lo: rgba(255,255,255,.03);
+  --mn-shadow: rgba(0,0,0,.45); --mn-cast: rgba(0,0,0,.6);
+}
+.mn-ground { position: absolute; inset: 46% 7% 6% 7%; border-radius: 999px; background: var(--mn-plate-lo);
+  box-shadow: 0 10px 22px -8px var(--mn-cast), 0 28px 48px -22px var(--mn-cast); }
+.mn-plate { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 6px 14px var(--mn-shadow)); }
+.mn-p-hi { stop-color: var(--mn-plate-hi); } .mn-p-lo { stop-color: var(--mn-plate-lo); }
+.mn-r-hi { stop-color: var(--mn-rim-hi); } .mn-r-lo { stop-color: var(--mn-rim-lo); }
+.mn-bead { position: absolute; left: 0; top: 0; width: var(--mn-bead); height: var(--mn-bead); pointer-events: none;
+  margin: calc(var(--mn-bead) / -2) 0 0 calc(var(--mn-bead) / -2); border-radius: 50%; opacity: 0; will-change: transform;
+  background: linear-gradient(168deg, var(--mn-blue-hi), var(--mn-blue) 64%);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--mn-blue) 50%, transparent), 0 0 22px 1px color-mix(in srgb, var(--mn-blue) 30%, transparent),
+    0 10px 18px -8px rgba(0,0,0,.45), inset 0 0 0 1px rgba(255,255,255,.35), inset 0 -3px 6px -3px rgba(0,30,60,.25);
+  transition: opacity .3s ease; }
+.mn-dock.is-ready .mn-bead { opacity: 1; }
+.mn-dock.is-none:not(.is-drag) .mn-bead { opacity: 0; }
+.mn-tabs { position: absolute; inset: 0; display: flex; padding: 0 clamp(14px, 4.5%, 28px); }
+.mn-tab { --mn-t: 0; position: relative; flex: 1 1 0; min-width: 0; height: 100%; margin: 0; padding: 0; border: 0; background: none;
+  border-radius: 14px; color: var(--mn-off); cursor: pointer; outline: none; font: 600 12px/1.2 var(--m-font, system-ui); letter-spacing: .01em; }
+.mn-tab:focus-visible { box-shadow: inset 0 0 0 2px var(--mn-blue); }
+.mn-ic { position: absolute; left: 50%; top: 40%; width: 24px; height: 24px; will-change: transform;
+  transform: translate(-50%, -50%) translateY(calc(var(--mn-t) * var(--mn-rise) * -1));
+  color: color-mix(in srgb, var(--mn-off) calc((1 - var(--mn-t)) * 100%), #fff); }
+.mn-ic svg { display: block; width: 24px; height: 24px; }
+.mn-badge { position: absolute; top: -6px; left: 15px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
+  background: var(--m-error, #FF6692); color: #fff; font: 700 11px/18px var(--m-font, system-ui); text-align: center;
+  box-shadow: 0 0 0 2px var(--mn-plate-hi); }
+.mn-label { position: absolute; left: 2px; right: 2px; bottom: 13px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+.mn-tab[aria-current="page"] .mn-label { color: var(--mn-on-label); font-weight: 700; }
+html body .mn-dock .mn-tab .mn-label { font-size: 12px; }   /* beats the plain bar's 13px label rule in hq-ui.css */
+@media (max-width: 359px) { html body .mn-dock .mn-tab .mn-label { font-size: 11px; letter-spacing: 0; left: 0; right: 0; } }
+@media (prefers-reduced-motion: reduce) { .mn-bead { transition: none; } }
+
+/* ===== Hero HQ phone shell: the nav element becomes the floating liquid bar ===== */
+:root { --mn-gap: 10px; --mn-lift: 26px; }   /* gap under the bar; how far the bead stands above it */
+body.m3-bnav { --m3-bnav-h: calc(72px + var(--mn-gap)); }
+html body.m3-bnav .m3-nav.mn-dock { left: 12px; right: 12px; bottom: calc(var(--mn-gap) + env(safe-area-inset-bottom, 0px));
+  height: 72px; padding: 0; display: block; background: none; border: 0; box-shadow: none; overflow: visible; }
+body.m3-bnav.m3-nav-hide .m3-nav.mn-dock { transform: translateY(calc(100% + var(--mn-gap) + var(--mn-lift) + env(safe-area-inset-bottom, 0px))); }
+/* Bottom pieces sit above the bead as well as the bar. */
+body.m3-bnav .m3-fab { bottom: calc(var(--m3-bnav-h) + env(safe-area-inset-bottom, 0px) + var(--mn-lift) + 22px); }
+body.m3-bnav .m3-snack-host { bottom: calc(var(--m3-bnav-h) + env(safe-area-inset-bottom, 0px) + var(--mn-lift) + 10px); }
+body.m3-bnav.m3-has-fab .m3-snack-host { bottom: calc(var(--m3-bnav-h) + env(safe-area-inset-bottom, 0px) + var(--mn-lift) + 80px); }
+body.m3-bnav .m3-ftb, body.m3-bnav .hq-notices { bottom: calc(var(--m3-bnav-h) + env(safe-area-inset-bottom, 0px) + var(--mn-lift) + 10px); }
+body.m3-bnav .rq-bar { bottom: calc(var(--m3-bnav-h) + env(safe-area-inset-bottom, 0px) + var(--mn-lift) + 6px); }
+body.m3-bnav .uni-cart.m-card { bottom: calc(var(--m3-bnav-h) + env(safe-area-inset-bottom, 0px) + var(--mn-lift)); }
+body.m3-bnav.m-topbar-on .screen:not(#login) { padding-bottom: calc(var(--m3-bnav-h) + env(safe-area-inset-bottom, 0px) + var(--mn-lift) + 96px); }
+/* A soft fade under the floating bar, so page text never shows through the gap below it. */
+body.m3-bnav:has(.m3-nav.mn-dock)::after { content: ""; position: fixed; left: 0; right: 0; bottom: 0; z-index: 904; pointer-events: none;
+  height: calc(var(--m3-bnav-h) + env(safe-area-inset-bottom, 0px) + 18px);
+  background: linear-gradient(to bottom, transparent, var(--m-bg, #EEF2F7) 55%); transition: opacity .2s ease; }
+body.m3-bnav.m3-nav-hide::after { opacity: 0; }
