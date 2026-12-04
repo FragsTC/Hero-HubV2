@@ -199,6 +199,7 @@
     ['home', 'Home', 'home'], ['teamchat', 'Chat', 'messages'], ['boards', 'Boards', 'layout-kanban'], ['timeoff', 'Time Off', 'calendar-event'],
     ['myday', 'My Day', 'sunrise'], ['announcements', 'News', 'speakerphone'], ['upsells', 'Upsells', 'dollar'], ['truckinspect', 'Trucks', 'truck']
   ];
+  var DOCK_EXTRA = [['checks', 'Checks', 'dollar'], ['calendar', 'Calendar', 'calendar-days']];
   function sideItem(id){ var s = document.getElementById('hh-desktop-sidebar'); return s && s.querySelector('.m-nav-item[data-item="' + id + '"]'); }
   function allowed(id){
     if(id === 'home') return true;
@@ -224,6 +225,8 @@
       document.body.appendChild(nav);
     }
     var picks = DEST.filter(function(d){ return allowed(d[0]); }).slice(0, 4);
+    // The side dock (foldable iPhone, outer screen) has room for two more: Checks and Calendar.
+    if(sideNow) DOCK_EXTRA.forEach(function(d){ if(allowed(d[0]) && !picks.some(function(p){ return p[0] === d[0]; })) picks.push(d); });
     // Phones get the dark pill bar (css/mob-dash.css): plain buttons, the current one a white pill with its label.
     // The liquid bar (js/hq-meniscus.js) stays available but is no longer used; the tablet rail keeps plain buttons.
     var pill = mode() === 'phone';

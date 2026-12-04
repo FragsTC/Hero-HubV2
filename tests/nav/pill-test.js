@@ -131,15 +131,18 @@ const CASES = {
       const r = await s.page.evaluate(() => {
         const n = document.querySelector('.m3-nav'), nb = n && n.getBoundingClientRect(), sc = document.querySelector('.screen.active');
         return { side: window.hqSideStrip(), cls: document.body.classList.contains('hq-side'), nav: nb && { l: Math.round(nb.left), r: Math.round(nb.right), t: Math.round(nb.top), w: Math.round(nb.width), h: Math.round(nb.height) },
+          go: [...document.querySelectorAll('.m3-nav [data-m3-go]')].map(b => b.getAttribute('data-m3-go')).join(','),
           mr: parseFloat(getComputedStyle(sc).marginRight) || 0, hs: document.documentElement.scrollWidth > innerWidth + 1, vw: innerWidth };
       });
       check(r.side === want && r.cls === !!want, tag + ' side ' + JSON.stringify(r));
       if (want) {
         check(r.nav.w <= 54 && r.nav.h > 200 && r.nav.l >= r.vw - 54 && r.nav.t >= 250, tag + ' dock ' + JSON.stringify(r.nav));
         check(Math.round(r.mr) === 54 && !r.hs, tag + ' page edge ' + JSON.stringify(r));
+        check(/timeoff,checks,calendar/.test(r.go), tag + ' dock extras ' + r.go);
         await s.page.screenshot({ path: path.join(SHOTS, 'side-dock.png') });
       } else {
         check(r.mr === 0, tag + ' page spacing changed ' + JSON.stringify(r));
+        check(!/checks|calendar/.test(r.go), tag + ' extras leaked ' + r.go);
         if (vp.width < 700) check(r.nav.h < 90 && r.nav.w > 200, tag + ' bottom bar ' + JSON.stringify(r.nav));
       }
       noErrors(s); await s.close();
