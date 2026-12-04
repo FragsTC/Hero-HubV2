@@ -247,7 +247,7 @@
       '<g mask="url(#hq-dk-shm)"><path class="hq-dk-p hq-dk-sh" fill="#000" filter="url(#hq-dk-shf)"/></g><path class="hq-dk-p hq-dk-hl"/><path class="hq-dk-p hq-dk-ln"/>';
     var rp = rim.querySelectorAll('.hq-dk-p'), mr = rim.querySelector('.hq-dk-mr');
     var tk = document.createElement('span'); tk.className = 'hq-dk-tk'; tk.setAttribute('aria-hidden', 'true');
-    tk.innerHTML = '<span class="hq-dk-w"><span class="hq-dk-r">' + its.map(function(b){ return '<span>' + esc(b.getAttribute('data-tip')) + '</span>'; }).join('') + '</span></span>';
+    tk.innerHTML = '<span class="hq-dk-w"><span class="hq-dk-r">' + its.map(function(b){ return '<span>' + esc(b.getAttribute('data-name')) + '</span>'; }).join('') + '</span></span>';
     [base, ex, rim, pill, tk].forEach(function(el){ nav.insertBefore(el, nav.firstChild); });
     its.forEach(function(b){
       var ic = b.querySelector('.m3-nav-ic'), o = ic && ic.querySelector('svg'), name = b.getAttribute('data-ic'), f = DK_FILL[name];
@@ -419,8 +419,8 @@
       }
       nav.innerHTML = '<button type="button" class="m3-nav-logo" data-m3-go="home" aria-label="Hero HQ dashboard"><img src="assets/hero-hq-icon.svg" alt=""></button>' +
         '<button type="button" class="m3-nav-fab" id="m3-rail-fab" hidden></button>' +
-        picks.map(function(p){ return '<button type="button" class="m3-nav-i" data-m3-go="' + p[0] + '" data-tip="' + p[1] + '" data-ic="' + p[2] + '"><span class="m3-nav-ic">' + icon(p[2], 24) + '<b class="m3-nav-badge" hidden></b></span><span>' + p[1] + '</span></button>'; }).join('') +
-        '<button type="button" class="m3-nav-i" data-m3-go="more" data-tip="More" data-ic="apps" aria-label="More pages"><span class="m3-nav-ic">' + icon('apps', 24) + '</span><span>More</span></button>';
+        picks.map(function(p){ return '<button type="button" class="m3-nav-i" data-m3-go="' + p[0] + '" data-name="' + p[1] + '" data-ic="' + p[2] + '"><span class="m3-nav-ic">' + icon(p[2], 24) + '<b class="m3-nav-badge" hidden></b></span><span>' + p[1] + '</span></button>'; }).join('') +
+        '<button type="button" class="m3-nav-i" data-m3-go="more" data-name="More" data-ic="apps" aria-label="More pages"><span class="m3-nav-ic">' + icon('apps', 24) + '</span><span>More</span></button>';
       document.getElementById('m3-rail-fab').onclick = function(){ runFab(); };
       if(pill && sideNow) dockDecor();
     }
