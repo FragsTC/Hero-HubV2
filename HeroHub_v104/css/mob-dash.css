@@ -218,9 +218,11 @@
   .hq-dk-ft.is-t { top: -12px; }
   .hq-dk-ft.is-b { top: 50px; -webkit-mask: radial-gradient(circle at 0 100%, transparent 11.5px, #000 12px); mask: radial-gradient(circle at 0 100%, transparent 11.5px, #000 12px); }
   .m3-nav.is-held .hq-dk-ft { opacity: 1; transition: opacity .12s .1s; }
-  .m3-nav.is-tk .hq-dk-base { box-shadow: 0 12px 30px rgba(16,32,46,.28); }
-  .m3-nav .hq-dk-bp, .m3-nav .hq-dk-ft { background-image: linear-gradient(rgba(255,255,255,var(--dk-ov,.08)), rgba(255,255,255,var(--dk-ov,.08))) !important; }
-  html:not([data-theme="dark"]) body.hq-side { --dk-ov: .3; }
+  .m3-nav.is-tk .hq-dk-base { box-shadow: none; transition: box-shadow .12s; }
+  .m3-nav .hq-dk-bp { box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 14px 16px -12px rgba(0,0,0,.4) !important; }
+  /* the bump and fillets are solid, in the colour the dock shows at that row, so what is behind them cannot tint them */
+  .m3-nav .hq-dk-bp, .m3-nav .hq-dk-ft { background: var(--dk-solid, #243347) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  html:not([data-theme="dark"]) body.hq-side { --dk-solid: #F8FAFE; }
   body.hq-side-l .hq-dk-ex { right: auto; left: 100%; }
   body.hq-side-l .hq-dk-cl { right: auto; left: 0; }
   body.hq-side-l .hq-dk-bp { right: auto; left: 0; border-radius: 0 25px 25px 0; transform: translateX(-100%); }
@@ -270,7 +272,8 @@
     background: linear-gradient(180deg, rgba(255,255,255,.55), rgba(255,255,255,.12) 45%), rgba(255,255,255,calc(var(--dk-ga) + .14)); }
   html:not([data-theme="dark"]) .hq-dk-base { box-shadow: inset 0 0 0 1px rgba(255,255,255,.7), inset 0 1px 0 rgba(255,255,255,.95), 0 0 0 1px rgba(16,32,46,.07), 0 12px 30px rgba(16,32,46,.16); }
   html:not([data-theme="dark"]) .hq-dk-bp { box-shadow: inset 0 1px 0 rgba(255,255,255,.95), 0 10px 22px rgba(16,32,46,.16); }
-  html:not([data-theme="dark"]) .m3-nav.is-tk .hq-dk-base { box-shadow: 0 0 0 1px rgba(16,32,46,.07), 0 12px 30px rgba(16,32,46,.16); }
+  html:not([data-theme="dark"]) .m3-nav.is-tk .hq-dk-base { box-shadow: 0 0 0 1px rgba(16,32,46,.07); }
+  html:not([data-theme="dark"]) .m3-nav .hq-dk-bp { box-shadow: inset 0 1px 0 rgba(255,255,255,.95), 0 14px 16px -12px rgba(16,32,46,.22) !important; }
   html:not([data-theme="dark"]) .hq-dk-r span { color: #10202E; text-shadow: 0 1px 2px rgba(255,255,255,.6); }
   html:not([data-theme="dark"]) .hq-dk-pill { box-shadow: 0 2px 8px rgba(16,32,46,.25); }
   html:not([data-theme="dark"]) body.hq-side .m3-nav.md-pillnav .m3-nav-i:not([aria-current]), html:not([data-theme="dark"]) body.hq-side .m3-nav.md-pillnav.is-held .m3-nav-i { color: #3E4D5E !important; }
