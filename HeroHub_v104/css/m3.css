@@ -188,12 +188,11 @@ body.hh-desktop-ui .m3-ftb { left: calc(50% + var(--m-sidebar-w) / 2); }
   .m3-snack, .m3-sheet, .m3-scrim, .m3-ftb, body.m3-bnav .m3-nav { animation: none !important; transition: none !important; }
 }
 
-/* ---------- Side safe areas ----------
-   The foldable iPhone's outer screen runs the status bar and camera down one side (env(safe-area-inset-right/left)),
-   so pages, sheets and bars keep clear of that edge. Everywhere else these insets are 0 and nothing moves. */
-.screen { margin-right: env(safe-area-inset-right, 0px); }
-body:not(.m3-rail):not(.hh-desktop-ui) .screen { margin-left: env(safe-area-inset-left, 0px); }
-.m3-sheet.is-bottom { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
-.m3-sheet.is-side { padding-right: env(safe-area-inset-right, 0px); }
-.m3-snack-host { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
-@media (max-width: 767px) { .bd-panel { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); } }
+/* ---------- Side status bar (foldable iPhone, outer screen) ----------
+   That screen runs the status bar and camera down one side, and the phone reports a wide inset on that side only.
+   js/m3.js sets body.hq-side (+ hq-side-r / hq-side-l) only then, on phone widths; ordinary iPhones never match
+   (no side inset upright, both sides when turned), so none of this applies to them. The nav dock is in css/mob-dash.css. */
+body.hq-side .screen { margin-left: env(safe-area-inset-left, 0px); margin-right: env(safe-area-inset-right, 0px); }
+body.hq-side .m-topbar { padding-left: calc(env(safe-area-inset-left, 0px) + 12px); padding-right: calc(env(safe-area-inset-right, 0px) + 12px); }
+body.hq-side .m3-sheet.is-bottom, body.hq-side .m3-snack-host, body.hq-side .bd-panel { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
+body.hq-side .m3-sheet.is-side { padding-right: env(safe-area-inset-right, 0px); }

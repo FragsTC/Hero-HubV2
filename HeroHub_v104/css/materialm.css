@@ -2468,5 +2468,5 @@ input::-webkit-date-and-time-value { text-align: left; }
 
 /* Home Screen app (viewport-fit=cover, translucent status bar): the page draws to the top edge, and the top bar and
    sidebar head keep their 70px row below the status bar / window controls. --m-topbar-h already includes the inset. */
-.m-topbar, body.hh-desktop-ui .m-topbar { padding-top: env(safe-area-inset-top, 0px); padding-left: max(15px, calc(env(safe-area-inset-left, 0px) + 12px)); padding-right: max(15px, calc(env(safe-area-inset-right, 0px) + 12px)); }
+.m-topbar, body.hh-desktop-ui .m-topbar { padding-top: env(safe-area-inset-top, 0px); padding-left: max(15px, env(safe-area-inset-left, 0px)); padding-right: max(15px, env(safe-area-inset-right, 0px)); }
 .m-side-head { padding-top: env(safe-area-inset-top, 0px); }

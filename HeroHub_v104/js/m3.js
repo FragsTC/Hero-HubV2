@@ -301,7 +301,23 @@
   }
 
   // ================= wiring =================
+  // Foldable iPhone, outer screen: the status bar runs down one side and the phone reports a wide inset on that side only.
+  // Ordinary iPhones report no side inset upright and both sides when turned, so they never match.
+  var probe = null, sideNow = '';
+  function sideStrip(){
+    if(!probe){ probe = document.createElement('div'); probe.setAttribute('aria-hidden', 'true');
+      probe.style.cssText = 'position:fixed;top:0;left:0;width:0;height:0;visibility:hidden;pointer-events:none;padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)';
+      document.body.appendChild(probe); }
+    var cs = getComputedStyle(probe), l = parseFloat(cs.paddingLeft) || 0, r = parseFloat(cs.paddingRight) || 0;
+    var side = mode() !== 'phone' ? '' : (r >= 30 && l < 4) ? 'r' : (l >= 30 && r < 4) ? 'l' : '';
+    if(side === sideNow) return; sideNow = side;
+    document.body.classList.toggle('hq-side', !!side);
+    document.body.classList.toggle('hq-side-r', side === 'r');
+    document.body.classList.toggle('hq-side-l', side === 'l');
+  }
+  window.hqSideStrip = function(){ return sideNow; };
   function apply(){
+    sideStrip();
     var on = signedIn(), m = mode();
     document.body.classList.toggle('m3-bnav', on && m === 'phone');
     document.body.classList.toggle('m3-rail', on && m === 'rail');
