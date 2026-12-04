@@ -9,6 +9,7 @@ const SHOTS = path.join(__dirname, 'shots');
 require('fs').mkdirSync(SHOTS, { recursive: true });
 function check(c, m) { if (!c) throw new Error(m); }
 const wait = (p, ms) => p.waitForTimeout(ms);
+// Phones (under 1024px) show the new phone dashboard instead of these cards; tests/mobdash covers it.
 const VP = { phone: { width: 390, height: 844 }, desktop: { width: 1440, height: 1000 } };
 
 const STAFF = [
@@ -91,7 +92,7 @@ const CASES = {
   },
 
   async manager_week(browser) {
-    for (const vp of ['desktop', 'phone']) for (const theme of ['light', 'dark']) {
+    for (const vp of ['desktop']) for (const theme of ['light', 'dark']) {
       const s = await setup(browser, { viewport: VP[vp], theme });
       const p = s.page;
       const w = await weekState(p);
@@ -137,7 +138,7 @@ const CASES = {
   },
 
   async team_today(browser) {
-    for (const vp of ['desktop', 'phone']) for (const theme of ['light', 'dark']) {
+    for (const vp of ['desktop']) for (const theme of ['light', 'dark']) {
       const s = await setup(browser, { viewport: VP[vp], theme });
       const p = s.page;
       const info = await p.evaluate(() => {
@@ -173,7 +174,7 @@ const CASES = {
   },
 
   async field(browser) {
-    for (const vp of ['phone', 'desktop']) for (const theme of ['light', 'dark']) {
+    for (const vp of ['desktop']) for (const theme of ['light', 'dark']) {
       const s = await setup(browser, { role: 'field', viewport: VP[vp], theme });
       const p = s.page;
       const info = await p.evaluate(() => ({
@@ -209,7 +210,7 @@ const CASES = {
   // is plain English built from the saved filters.
   async prio_card(browser) {
     const SC = process.env.SHOTDIR || SHOTS;
-    for (const [vp, tag] of [[VP.desktop, 'desktop'], [VP.phone, 'phone']]) {
+    for (const [vp, tag] of [[VP.desktop, 'desktop']]) {
       const s = await setup(browser, { viewport: vp });
       const p = s.page;
       await p.waitForSelector('#hq-prio-card:not([hidden])');

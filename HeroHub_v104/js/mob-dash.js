@@ -379,18 +379,22 @@
     var h = ensureHost(); if(!h) return;
     document.body.classList.add('mdash-on');
     paintHome();
-    var sh0 = shift(), html;
+    var sh0 = shift(), html, eq = $('eq-home'), dash = $('employee-dashboard');
+    // The "bring these items" card (js/equip-requests.js) is a tech's to-do: keep it, under the hero.
+    if(eq && dash && h.contains(eq)) dash.appendChild(eq);
+    var slot = '<div class="md-eq-slot"></div>';
     if(isMgr()){
       html = heroMgr(sh0) + checksCard() + gearCard() + quotesCard() + goalCard();
     } else if(sh0.state === 'on'){
-      html = heroClock(sh0) + week() + sh('Up next', 'Calendar', 'calendar') + timeline(today(), true) +
+      html = heroClock(sh0) + slot + week() + sh('Up next', 'Calendar', 'calendar') + timeline(today(), true) +
         sh('At a glance') + '<div class="md-bento">' + checksTile() + upsellTrend() + shoutTile() + '</div>';
     } else {
       var d = S.day || today();
-      html = heroTechBefore(sh0) + week() + sh(d === today() ? 'Today' : dayOf(d).toLocaleDateString([], { weekday: 'long' }), 'Calendar', 'calendar') + timeline(d, false) +
+      html = heroTechBefore(sh0) + slot + week() + sh(d === today() ? 'Today' : dayOf(d).toLocaleDateString([], { weekday: 'long' }), 'Calendar', 'calendar') + timeline(d, false) +
         sh('At a glance') + '<div class="md-bento">' + weatherTile() + upsellTrend() + rankTile() + '</div>';
     }
     h.innerHTML = html;
+    var sl = h.querySelector('.md-eq-slot'); if(sl && eq) sl.appendChild(eq);
     clearInterval(tick); tick = null;
     var clk = h.querySelector('[data-md-clock]');
     if(clk) tick = setInterval(function(){ if(!clk.isConnected){ clearInterval(tick); return; } clk.innerHTML = clockText(+clk.getAttribute('data-md-clock')); }, 1000);
