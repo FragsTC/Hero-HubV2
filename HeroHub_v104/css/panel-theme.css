@@ -12,6 +12,7 @@
 
 /* The tiles' arrow only shows on wide screens. */
 .hq-tile-go { display: none; }
+#pt-rail { display: none; }
 
 @media (min-width: 1024px) {
   html {
@@ -44,14 +45,14 @@
 
   /* ---------- islands: the menu and the search bar each float on the canvas ---------- */
   /* The top bar now starts one gap down. Anything that sticks below it reads --m-topbar-h, so that grows by the gap. */
-  body.hh-desktop-ui { --pt-bar-h: 72px; --m-topbar-h: calc(var(--pt-bar-h) + var(--pt-gap)); }
+  body.hh-desktop-ui { --pt-rail: 0px; --pt-bar-h: 72px; --m-topbar-h: calc(var(--pt-bar-h) + var(--pt-gap)); }
   body.hh-desktop-ui .m-topbar, body.hh-desktop-ui .m-side-head { height: var(--pt-bar-h); min-height: var(--pt-bar-h); }
   body.hh-desktop-ui .m-sidebar:not(.m-drawer) {
-    top: var(--pt-gap); bottom: var(--pt-gap); left: var(--pt-gap);
+    top: var(--pt-gap); bottom: var(--pt-gap); left: calc(var(--pt-gap) + var(--pt-rail));
     border: 1px solid var(--pt-line); border-radius: var(--pt-r); background: var(--pt-card); box-shadow: var(--pt-lift);
   }
   body.hh-desktop-ui .m-topbar {
-    top: var(--pt-gap); right: var(--pt-gap); left: calc(var(--m-sidebar-w) + var(--pt-gap) * 2);
+    top: var(--pt-gap); right: var(--pt-gap); left: calc(var(--m-sidebar-w) + var(--pt-gap) * 2 + var(--pt-rail));
     padding: 0 14px 0 16px; background: transparent; border: 0;
   }
   /* Behind the bar: the canvas (so the page disappears as it scrolls up to it), then the island itself. */
@@ -65,7 +66,7 @@
     border: 1px solid var(--pt-line); border-radius: var(--pt-r); background: var(--pt-card); box-shadow: var(--pt-lift);
   }
   body.hh-desktop-ui .screen {
-    margin-left: calc(var(--m-sidebar-w) + var(--pt-gap) * 2); margin-right: var(--pt-gap);
+    margin-left: calc(var(--m-sidebar-w) + var(--pt-gap) * 2 + var(--pt-rail)); margin-right: var(--pt-gap);
     padding-top: calc(var(--m-topbar-h) + var(--pt-gap) + 6px); padding-bottom: calc(var(--pt-gap) + 16px);
   }
   body.hh-desktop-ui #home, body.hh-desktop-ui .tool-screen { padding-left: 0 !important; padding-right: 0 !important; }
@@ -165,8 +166,8 @@
 
   /* ---------- dashboard cards: flat, outlined, no colour strip (the strips come back while editing) ---------- */
   #hq-dash { gap: 20px; }
-  #hq-dash > .hq-w > :is(.hq-prio-card, .hq-shout-card, .hq-upq-card, .hq-today-card, .hq-cal-card, .hh-mo-card, .hq-quotes-card, .fo-myday-card, .ed-panel, .hh-v23-panel),
-  #hq-dash #m-widgets > .m-card, #hq-dash .ed-grid > .ed-card, #hq-dash .hh75-action-card {
+  /* .pt-card is put on by js/panel-fx.js, which owns the list of what counts as a card. */
+  #hq-dash > .hq-w > .pt-card, #hq-dash #m-widgets > .pt-card, #hq-dash .ed-grid > .pt-card {
     border: 1px solid var(--pt-line); border-radius: var(--pt-r-card); background: var(--pt-card); box-shadow: var(--pt-lift);
   }
   #hq-dash:not(.is-editing) > .hq-w > :not(.ops-weather-card)::after,
@@ -319,22 +320,18 @@
   body.hh-desktop-ui .hq-nav-ind::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, .28) 50%, transparent 65%); transform: translateX(-120%); animation: pt-sheen 5s cubic-bezier(.4, 0, .2, 1) infinite; }
 
   /* ---------- glass cards: translucent, blurred, lit edge, layered shadow, light that follows the pointer ---------- */
-  .hq-tile, .hq-pb-card,
-  #hq-dash > .hq-w > :is(.hq-prio-card, .hq-shout-card, .hq-upq-card, .hq-today-card, .hq-cal-card, .hh-mo-card, .hq-quotes-card, .fo-myday-card, .ed-panel, .hh-v23-panel),
-  #hq-dash #m-widgets > .m-card, #hq-dash .ed-grid > .ed-card, #hq-dash .hh75-action-cards {
+  .pt-card, #hq-dash .pt-card.pt-card {
     background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 0%), color-mix(in srgb, var(--pt-spot-c) calc(var(--spot) * 11%), transparent), transparent 64%), var(--pt-card);
     -webkit-backdrop-filter: var(--pt-glass); backdrop-filter: var(--pt-glass);
     transition: --spot .35s ease, transform var(--hq-t-in, 150ms) var(--hq-ease, ease), box-shadow .25s ease, border-color .25s ease;
   }
   @media (hover: hover) and (pointer: fine) {
-    .hq-tile:hover, .hq-pb-card:hover,
-    #hq-dash > .hq-w > :is(.hq-prio-card, .hq-shout-card, .hq-upq-card, .hq-today-card, .hq-cal-card, .hh-mo-card, .hq-quotes-card, .fo-myday-card, .ed-panel, .hh-v23-panel):hover,
-    #hq-dash #m-widgets > .m-card:hover { --spot: 1; }
+    .pt-card:hover { --spot: 1; }
     .hq-tile:hover, .hq-pb-card:hover { transform: translateY(-4px); box-shadow: var(--pt-lift-hi); }
-    #hq-dash > .hq-w > :is(.hq-prio-card, .hq-shout-card, .hq-upq-card, .hq-today-card, .hq-cal-card, .hh-mo-card, .hq-quotes-card):hover { border-color: color-mix(in srgb, var(--pt-spot-c) 22%, var(--pt-line)); }
+    #hq-dash > .hq-w > .pt-card:hover { border-color: color-mix(in srgb, var(--pt-spot-c) 22%, var(--pt-line)); }
   }
   /* A board card sits inside a glass card already: no second blur, a solid-ish fill instead. */
-  .hq-pb-card { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  #hq-dash .hq-pb-card.pt-card { -webkit-backdrop-filter: none; backdrop-filter: none; }
   .hq-pb-col { background: var(--pt-well); box-shadow: var(--pt-well-in); border-color: transparent; }
 
   /* Wells are pressed in. */
@@ -384,3 +381,36 @@
   body.hh-desktop-ui::before, body.hh-desktop-ui .hq-nav-ind::after, .hq-tile.is-hot, .pt-arrive > .hq-tile, .pt-arrive .hq-pb-col, .pt-arrive .hq-pb-card, .screen.active #hq-dash > .hq-w, .hq-pb-col:hover .hq-pb-tag::after { animation: none !important; }
   .hq-tile:hover .hq-tile-ic { transform: none; }
 }
+
+/* ---------- icon rail: a third island, left of the menu, one button per menu section (js/panel-rail.js) ---------- */
+@media (min-width: 1440px) {
+  body.hh-desktop-ui:not(.m-mini) { --pt-rail-w: 68px; --pt-rail: calc(var(--pt-rail-w) + var(--pt-gap)); }
+  body.hh-desktop-ui:not(.m-mini) #pt-rail:not([hidden]) {
+    display: flex; flex-direction: column; align-items: center; gap: 18px;
+    position: fixed; z-index: 920; top: var(--pt-gap); bottom: var(--pt-gap); left: var(--pt-gap); width: var(--pt-rail-w);
+    padding: 14px 0 16px; overflow: hidden auto; scrollbar-width: none;
+    border: 1px solid var(--pt-line); border-radius: var(--pt-r); background: var(--pt-card); box-shadow: var(--pt-lift);
+    -webkit-backdrop-filter: var(--pt-glass); backdrop-filter: var(--pt-glass);
+  }
+  #pt-rail button { display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--m-text-2); cursor: pointer; position: relative; transition: background .2s ease, color .2s ease, transform .2s ease, box-shadow .2s ease; }
+  #pt-rail .pt-rail-logo img { width: 34px; height: 34px; display: block; }
+  #pt-rail .pt-rail-list { display: flex; flex-direction: column; align-items: center; gap: 10px; padding-top: 16px; border-top: 1px solid var(--pt-line); width: 44px; }
+  #pt-rail .pt-rail-btn svg { width: 20px; height: 20px; }
+  #pt-rail .pt-rail-btn.is-here { background: var(--m-primary); color: #fff; box-shadow: 0 8px 20px -8px color-mix(in srgb, var(--m-primary) 80%, transparent), inset 0 1px 0 rgba(255, 255, 255, .28); }
+  #pt-rail .pt-rail-dot { position: absolute; top: 9px; right: 9px; width: 8px; height: 8px; border-radius: 50%; background: var(--m-primary); box-shadow: 0 0 0 2px var(--pt-card-solid); }
+  #pt-rail .pt-rail-btn.is-here .pt-rail-dot { background: #fff; box-shadow: none; }
+  #pt-rail button:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 2px; }
+  #pt-rail button:active { transform: scale(.94); }
+  @media (hover: hover) and (pointer: fine) {
+    #pt-rail .pt-rail-btn:not(.is-here):hover { background: var(--pt-well); color: var(--m-text); }
+    #pt-rail .pt-rail-logo:hover { transform: scale(1.06); }
+  }
+  /* The logo lives on the rail now; the menu island opens with its name alone, like a panel title. */
+  body.hh-desktop-ui:not(.m-mini) .m-side-logo img { display: none; }
+  body.hh-desktop-ui:not(.m-mini) .m-side-name { font-size: 21px; font-weight: 650; letter-spacing: -.01em; }
+  /* A rail button points at its section in the menu. */
+  .m-nav-sec.pt-rail-hit > .m-nav-label { animation: pt-rail-hit 1.1s ease; border-radius: var(--pt-r-ctl); }
+  @media (prefers-reduced-motion: reduce) { .m-nav-sec.pt-rail-hit > .m-nav-label { animation: none; } #pt-rail button { transition: none; } }
+}
+@keyframes pt-rail-hit { 0%, 100% { box-shadow: 0 0 0 0 transparent; } 25%, 60% { box-shadow: 0 0 0 2px color-mix(in srgb, var(--m-primary) 55%, transparent); } }
+
