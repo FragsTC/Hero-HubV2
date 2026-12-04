@@ -91,7 +91,7 @@
   window.empProfileLoadPhotos = function(root){
     (root || document).querySelectorAll('.m-avatar[data-photo]').forEach(function(el){
       var path = el.getAttribute('data-photo');
-      signed(path).then(function(url){ if(url && el.isConnected){ el.innerHTML = '<img alt="" src="' + hhEsc(url) + '">'; el.classList.add('is-photo'); } });
+      signed(path).then(function(url){ if(url && el.isConnected){ el.innerHTML = '<img alt="" loading="lazy" decoding="async" src="' + hhEsc(url) + '">'; el.classList.add('is-photo'); } });
     });
   };
 })();

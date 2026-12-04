@@ -81,6 +81,8 @@ function goTo(id){
       return; // silently block unauthorized navigation
     }
   }
+  // Pages loaded on first open (js/lazy.js): this opens the page once its files are in.
+  if(window.hqLazyGate&&window.hqLazyGate(id))return;
   // Apply backgrounds based on current theme
   var __hh_bg = hhGetBgColor();
   document.documentElement.style.backgroundColor = __hh_bg;

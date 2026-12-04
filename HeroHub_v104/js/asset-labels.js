@@ -70,6 +70,8 @@
 
   async function render(item){
     await loadMono();
+    // The QR library (js/vendor/qrcode.js) loads the first time a label is drawn (js/lazy.js).
+    if(typeof window.qrcode !== 'function' && window.hqLoadScript) await window.hqLoadScript('js/vendor/qrcode.js');
     var tag = String(item.tag||'').toUpperCase(), c = document.createElement('canvas');
     c.width = W; c.height = H;
     var ctx = c.getContext('2d');
