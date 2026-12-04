@@ -224,13 +224,16 @@
       document.body.appendChild(nav);
     }
     var picks = DEST.filter(function(d){ return allowed(d[0]); }).slice(0, 4);
-    // Phones get the liquid bar (js/hq-meniscus.js); the tablet rail keeps plain buttons.
-    var useLiquid = mode() === 'phone' && typeof window.hqMeniscus === 'function';
-    var key = (useLiquid ? 'liquid:' : 'rail:') + picks.map(function(p){ return p[0]; }).join(',');
+    // Phones get the dark pill bar (css/mob-dash.css): plain buttons, the current one a white pill with its label.
+    // The liquid bar (js/hq-meniscus.js) stays available but is no longer used; the tablet rail keeps plain buttons.
+    var pill = mode() === 'phone';
+    var useLiquid = false;
+    var key = (pill ? 'pill:' : 'rail:') + picks.map(function(p){ return p[0]; }).join(',');
     if(key !== lastKey){
       lastKey = key;
       if(liquid){ liquid.destroy(); liquid = null; }
-      nav.className = 'm3-nav';
+      nav.className = 'm3-nav' + (pill ? ' md-pillnav' : '');
+      document.body.classList.toggle('md-pill-on', pill);
       nav.style.cssText = '';
       if(useLiquid){
         nav.innerHTML = '';
