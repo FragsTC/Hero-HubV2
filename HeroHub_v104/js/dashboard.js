@@ -10,7 +10,7 @@
     prio:     ['High priority', 'Urgent and High items from your Boards', '#hq-prio-card', 'ml', 'mgr'],
     myday:    ['Start / End Day', 'Start or end your day in one tap', '#fo-myday-card', 'sml', 'all'],
     shortcuts:['Shortcuts', 'Quick buttons for Chat, Time Off, Tools and more', '.hh75-action-cards', 'ml', 'all'],
-    overview: ['Team today & activity', 'Who’s working, this week’s activity and the live feed', '#m-widgets', 'l', 'all'],
+    overview: ['Activity', 'This week’s activity and the live feed', '#m-widgets', 'l', 'all'],
     summary:  ['At a glance', 'Announcements, tools out and time off counts', '.ed-grid', 'ml', 'all'],
     action:   ['Action required', 'Things waiting on you', '.hh-v35-alerts-row > .ed-panel:nth-child(1)', 'sml', 'all'],
     maint:    ['Maintenance alerts', 'Tools due for service', '.hh-v35-alerts-row > .ed-panel:nth-child(2)', 'sml', 'all'],
@@ -22,14 +22,15 @@
     quotes:   ['Recent quotes', 'Latest quotes from the pricing calculator', '#hq-quotes-card', 'ml', 'mgr'],
     calendar: ['Company calendar', 'Events, weather calls and who’s out this month', '#hq-cal-card', 'ml', 'all'],
     upsellq:  ['Upsells to approve', 'Upsells your team logged that need a yes or no', '#hq-upsell-card', 'sml', 'mgr'],
-    today:    ['Today', 'Trucks out, who’s off, truck issues and tools to fix (your gear for field staff)', '#hq-today-card', 'sml', 'all'],
+    today:    ['Today', 'Truck inspections this week, trucks out, who’s off and tools to fix (your gear for field staff)', '#hq-today-card', 'sml', 'all'],
+    team:     ['Team today', 'Who’s working, who’s off and who hasn’t started', '#hq-team-card', 'ml', 'mgr'],
     certs:    ['Certifications', 'Certifications expiring soon', '#hh-v23-cert-alerts', 'sml', 'admin']
   };
   // Built-in starting layouts: the essentials only. Everything else is one tap away in "+ Add widget".
   var DEFAULTS = {
     field:   { _v:2, order:['myday','shoutouts','today','calendar','mytools','weather','shortcuts','overview','herofeed','summary','action','maint'], hidden:['overview','herofeed','summary','action','maint'], size:{ myday:'m', shoutouts:'m', today:'l', mytools:'m', weather:'m', calendar:'l' } },
-    manager: { _v:2, order:['prio','myday','shoutouts','upsellq','today','calendar','manager','quotes','overview','weather','mytools','shortcuts','summary','action','maint','herofeed'], hidden:['mytools','shortcuts','summary','action','maint','herofeed'], size:{ myday:'m', shoutouts:'m', upsellq:'m', today:'m', calendar:'l', weather:'l' } },
-    admin:   { _v:2, order:['prio','myday','shoutouts','upsellq','today','calendar','manager','quotes','overview','weather','mytools','shortcuts','summary','action','maint','herofeed','certs'], hidden:['mytools','shortcuts','summary','action','maint','herofeed','certs'], size:{ myday:'m', shoutouts:'m', upsellq:'m', today:'m', calendar:'l', weather:'l' } }
+    manager: { _v:2, order:['prio','myday','shoutouts','upsellq','today','team','calendar','manager','quotes','overview','weather','mytools','shortcuts','summary','action','maint','herofeed'], hidden:['mytools','shortcuts','summary','action','maint','herofeed'], size:{ myday:'m', shoutouts:'m', upsellq:'m', today:'m', team:'l', calendar:'l', weather:'l' } },
+    admin:   { _v:2, order:['prio','myday','shoutouts','upsellq','today','team','calendar','manager','quotes','overview','weather','mytools','shortcuts','summary','action','maint','herofeed','certs'], hidden:['mytools','shortcuts','summary','action','maint','herofeed','certs'], size:{ myday:'m', shoutouts:'m', upsellq:'m', today:'m', team:'l', calendar:'l', weather:'l' } }
   };
   var grid = null, layout = null, editing = false, saveT = 0, roleDefaults = {};
   function $(s, r){ return (r || document).querySelector(s); }
@@ -53,6 +54,8 @@
       else { at = Math.max(0, order.indexOf('shoutouts'), order.indexOf('myday')) + 1; size.today = 'l'; }
       order.splice(Math.min(at, order.length), 0, 'today');
     }
+    // Layouts saved before the Team today card existed: right after Today, Large.
+    if(order.length && order.indexOf('team') < 0){ var td = order.indexOf('today'); order.splice(td >= 0 ? td + 1 : order.length, 0, 'team'); if(!size.team) size.team = 'l'; }
     // Layouts saved before the High priority card existed: put it first.
     if(order.length && order.indexOf('prio') < 0) order.unshift('prio');
     Object.keys(W).forEach(function(id){ if(order.indexOf(id) < 0){ order.push(id); } });
@@ -61,10 +64,20 @@
   function defaultFor(r){ return clean(roleDefaults[r] || DEFAULTS[r] || DEFAULTS.field); }
   function cacheKey(){ return 'hq-dash-' + (me().uid || 'anon'); }
 
+  // The Team today card (filled by js/today.js) has no markup in index.html: it's made here, before the widgets are wrapped.
+  function teamCard(dash){
+    if(document.getElementById('hq-team-card')) return;
+    var c = document.createElement('section'); c.id = 'hq-team-card'; c.className = 'hq-today-card hq-team-card'; c.hidden = true; c.setAttribute('aria-labelledby', 'hq-team-title');
+    c.innerHTML = '<div class="hq-today-head"><div class="hq-tm-title"><span class="hq-tm-ic" aria-hidden="true">' + ic('users', 20) + '</span><h3 id="hq-team-title">Team today</h3></div><p id="hq-team-sub" class="hq-tm-count"></p></div>'
+      + '<div id="hq-team-body" class="hq-tm-wrap" aria-busy="true"><div class="hq-td-loading"><span></span><span></span></div></div>';
+    var today = document.getElementById('hq-today-card');
+    if(today && today.parentNode) today.parentNode.insertBefore(c, today.nextSibling); else dash.appendChild(c);
+  }
   // Wrap every widget once: <div class="hq-w" data-w="id"> ... </div> inside one grid after the welcome card.
   function build(){
     var dash = document.getElementById('employee-dashboard'); if(!dash) return false;
     if(grid) return true;
+    teamCard(dash);
     if(!document.getElementById('m-widgets')){ var mw = document.createElement('section'); mw.id = 'm-widgets'; mw.className = 'm-widgets'; mw.setAttribute('aria-label', 'Team overview'); var sc = $('.hh75-action-cards', dash); if(sc) sc.parentNode.insertBefore(mw, sc.nextSibling); }
     grid = document.createElement('div'); grid.className = 'hq-dash'; grid.id = 'hq-dash';
     var bar = document.createElement('div'); bar.className = 'hq-dash-bar'; bar.id = 'hq-dash-bar';

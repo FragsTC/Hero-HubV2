@@ -2090,7 +2090,7 @@ body.hq-dragging, body.hq-dragging * { cursor: grabbing !important; }
 .hq-w[data-w="shoutouts"], .hq-w[data-w="herofeed"] { --strip: linear-gradient(90deg, #F5B400, #FFD25A, #F59E0B); }
 .hq-w[data-w="overview"], .hq-w[data-w="summary"], .hq-w[data-w="weather"] { --strip: linear-gradient(90deg, #0FB9A0, var(--m-secondary), #5EEAD4); }
 .hq-w[data-w="action"], .hq-w[data-w="maint"], .hq-w[data-w="certs"] { --strip: linear-gradient(90deg, #F43F5E, #FB7185, #F97316); }
-.hq-w[data-w="manager"] { --strip: linear-gradient(90deg, #6D28D9, #8B5CF6, #A78BFA); }
+.hq-w[data-w="manager"] { --strip: linear-gradient(90deg, #0B5CAD, #0074BA, #4FA3E0); }
 .hq-w > .fo-myday-card::after, .hq-w > .hq-shout-card::after, .hq-w > .hh-mo-card::after, .hq-w > .ops-weather-card::after, .hq-w > .hh-v23-panel::after, .hq-w > .ed-panel::after,
 #m-widgets > .m-card::after, .hq-w .ed-grid > .ed-card::after, .hq-w .hh75-action-card::after { background: var(--strip); }
 .hq-dash.is-editing .hq-w { outline-color: color-mix(in srgb, var(--m-primary) 70%, transparent); }
