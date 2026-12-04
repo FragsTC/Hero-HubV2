@@ -4,11 +4,10 @@ A dense, layered desktop workspace direction (dark and light) for Hero HQ, deriv
 Shakuro's "Team Management UI Design Concept"
 (https://layers.to/layers/clus1z4o8000gl60c7e6vg193-team-management-ui-design-concept).
 
-**Status: applied in 8.52.0 to the theme tokens, Boards and the desktop shell.** Tokens live in
-the light and dark depth blocks at the end of `css/materialm.css`; Boards styles are the
-"Workspace direction" block at the end of `css/boards.css`; the sidebar, search field and
-page title are the matching block at the end of `css/desk.css`. Team Directory has not been
-restyled yet.
+**Status: proposal with mockups. Nothing in `HeroHub_v104` has been changed.** Mockup images
+of Boards, the item panel and the desktop shell in both themes are in `docs/design-mockups/`.
+They are screenshots of the app with trial styles applied to test data; the trial styles
+were not kept.
 
 How the values were obtained: colours were sampled from the single angled mockup image, then
 nudged to pass contrast. Sizes and spacing are read by eye from the same image. Treat hex
@@ -186,7 +185,7 @@ circle in `--m-surface-4`.
 - People: round photo avatars; fall back to initials on `--m-surface-4`.
 - No illustrations, gradients, glass blur or glow in this direction. Flat surfaces.
 
-## 8. Tokens as applied
+## 8. Tokens (as used in the mockups, not applied)
 
 ```css
 html[data-theme="dark"] {
@@ -219,7 +218,6 @@ this direction; the status values in section 2 are the existing ones.
 | Smallest text | 13px everywhere, uppercase labels included. |
 | First page | **Boards.** It is the closest match to the reference (grouped work items, status columns, an item side panel), so it tests the cards, pill tabs, filter row and details panel in one place. |
 
-Boards and the desktop shell are done. Next: Team
-Directory, which reuses the details panel and avatar stack. Surface and text tokens are
-global, so every page already sits on the new surfaces; only Boards has the new component
-styles.
+Mocked up so far: Boards and the desktop shell. Team Directory would come next; it reuses
+the details panel and avatar stack. Surface and text tokens are global, so applying section
+8 shifts every page; check the other pages in both themes before shipping.
