@@ -385,7 +385,7 @@
   document.addEventListener('click', function(e){
     var b = e.target.closest && e.target.closest('#m-menu-notify');
     if(b){ e.stopPropagation(); toggle(); return; }
-    if(e.target.closest && e.target.closest('#m-account-btn')) setTimeout(paintToggle, 0);
+    if(e.target.closest && e.target.closest('#m-account-btn, [data-md="account"]')) setTimeout(paintToggle, 0);
   }, true);
 
   window.hhNotify = { status: status, start: start, togglePanel: togglePanel, paint: paintBell, enable: enable, disable: disable, toggle: toggle, isOn: isOn, open: openPanel, close: closePanel, unread: unread, go: go };

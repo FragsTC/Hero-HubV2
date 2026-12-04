@@ -488,8 +488,8 @@
       document.getElementById('m-menu-settings').onclick = function(){ closeMenu(); window.goTo('settings'); };
       document.getElementById('m-menu-dash').onclick = function(){ closeMenu(); window.goTo('home'); setTimeout(function(){ if(window.hhDashEdit) window.hhDashEdit(true); }, 120); };
       var btn = document.getElementById('m-account-btn'), menu = document.getElementById('m-account-menu');
-      btn.onclick = function(e){ e.stopPropagation(); var open = menu.hidden; menu.hidden = !open; btn.setAttribute('aria-expanded', open ? 'true' : 'false'); };
-      document.addEventListener('click', function(e){ if(!menu.hidden && !menu.contains(e.target)) closeMenu(); });
+      btn.onclick = function(e){ e.stopPropagation(); if(menu.hidden) openMenuAt(btn); else closeMenu(); };
+      document.addEventListener('click', function(e){ if(!menu.hidden && !menu.contains(e.target) && !e.target.closest('[data-md="account"]')) closeMenu(); });
       document.addEventListener('keydown', function(e){ if(e.key === 'Escape'){ closeMenu(); closeDrawer(); } });
     }
     bar.hidden = false;
@@ -499,7 +499,27 @@
     paintCrumb();
     if(window.HQOutbox) window.HQOutbox.paint();
   }
-  function closeMenu(){ var m = document.getElementById('m-account-menu'), b = document.getElementById('m-account-btn'); if(m) m.hidden = true; if(b) b.setAttribute('aria-expanded', 'false'); }
+  var menuAnchor = null;
+  function closeMenu(){ var m = document.getElementById('m-account-menu'), b = document.getElementById('m-account-btn'); if(m) m.hidden = true; if(b) b.setAttribute('aria-expanded', 'false'); if(menuAnchor){ menuAnchor.setAttribute('aria-expanded', 'false'); menuAnchor = null; } }
+  // The account menu floats under whichever avatar opened it: the top bar's, or the phone Home screen's own
+  // (the top bar is hidden there). It stays clear of a side status bar and scrolls when the screen is short.
+  function openMenuAt(anchor){
+    var menu = document.getElementById('m-account-menu'); if(!menu || !anchor) return;
+    if(menu.parentNode !== document.body) document.body.appendChild(menu);
+    var r = anchor.getBoundingClientRect(), vw = window.innerWidth, vh = window.innerHeight;
+    var sc = document.querySelector('.screen.active'), cs = sc ? getComputedStyle(sc) : null;
+    var padL = cs ? parseFloat(cs.marginLeft) || 0 : 0, padR = cs ? parseFloat(cs.marginRight) || 0 : 0;
+    var room = vw - padL - padR - 20;
+    menu.classList.add('is-float');
+    var w = Math.min(360, room); menu.style.width = w + 'px';
+    menu.style.top = Math.round(r.bottom + 8) + 'px';
+    if(r.left + r.width / 2 < vw / 2){ menu.style.left = Math.max(padL + 10, Math.min(Math.round(r.left), vw - padR - 10 - w)) + 'px'; menu.style.right = 'auto'; }
+    else { menu.style.right = Math.max(padR + 10, Math.round(vw - r.right)) + 'px'; menu.style.left = 'auto'; }
+    menu.style.maxHeight = Math.max(200, vh - r.bottom - 18) + 'px';
+    menu.hidden = false; menuAnchor = anchor; anchor.setAttribute('aria-expanded', 'true');
+    var first = menu.querySelector('[role="menuitem"]'); if(first) first.focus({ preventScroll: true });
+  }
+  window.hhAccountMenu = function(anchor){ var m = document.getElementById('m-account-menu'); if(!m) return; if(!m.hidden) closeMenu(); else { if(typeof paintTopbar === 'function') paintTopbar(); openMenuAt(anchor); } };
   function paintTopbar(){
     var u = me(); if(!u) return;
     var dark = theme() === 'dark';

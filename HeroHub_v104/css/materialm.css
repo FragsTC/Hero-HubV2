@@ -99,6 +99,7 @@ h1 { font-size: 36px; } h2 { font-size: 20px; } h3 { font-size: 18px; }
 .m-avatar.is-xl { width: 90px; height: 90px; font-size: 28px; }
 /* profile menu (ProfileDD: 360 wide, rounded md, elevation-10, px-8 pt-6) */
 .m-menu { position: absolute; right: 0; top: calc(100% + 8px); width: 360px; max-width: calc(100vw - 20px); padding: 24px 0; background: var(--m-surface); border-radius: var(--m-radius-md); box-shadow: var(--m-shadow-lift); animation: m-pop .18s ease both; z-index: 950; }
+.m-menu.is-float { position: fixed; overflow-y: auto; overscroll-behavior: contain; max-width: none; }
 .m-menu-title { padding: 0 32px; font-size: 18px; font-weight: 600; }
 .m-menu-head { display: flex; align-items: center; gap: 20px; margin: 20px 32px 12px; padding-bottom: 24px; border-bottom: 1px solid var(--m-border); }
 .m-menu-head strong { display: block; font-size: 16px; font-weight: 600; }
