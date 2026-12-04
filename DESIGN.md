@@ -4,9 +4,10 @@ A dense, layered desktop workspace direction (dark and light) for Hero HQ, deriv
 Shakuro's "Team Management UI Design Concept"
 (https://layers.to/layers/clus1z4o8000gl60c7e6vg193-team-management-ui-design-concept).
 
-**Status: proposal. Nothing in `HeroHub_v104/css` has been changed.** The values below are
-written against the existing `--m-*` token names so they can be dropped into
-the light and dark depth blocks at the end of `css/materialm.css` when approved.
+**Status: applied to the theme tokens and to Boards in 8.52.0.** Surface, border and text
+tokens live in the light and dark depth blocks at the end of `css/materialm.css`; the Boards
+styles are the "Workspace direction" block at the end of `css/boards.css`. The desktop shell
+and Team Directory have not been restyled yet.
 
 How the values were obtained: colours were sampled from the single angled mockup image, then
 nudged to pass contrast. Sizes and spacing are read by eye from the same image. Treat hex
@@ -43,8 +44,8 @@ used. Token names are the same in each theme, so components never branch on them
 | `--m-surface-2` | `#182341` | `#F6F8FC` | Raised panel: board area, tab strip container |
 | `--m-surface-3` (new) | `#262D4F` | `#FFFFFF` | Cards, inputs inside panels |
 | `--m-surface-4` (new) | `#323A60` | `#E8EEF6` | Card hover, chips, count badges |
-| `--m-border` | `rgba(255,255,255,.08)` | `#DFE6EE` | Hairlines between panels, columns, rows |
-| `--m-border-strong` | `rgba(255,255,255,.16)` | `#C9D3DF` | Input and outlined-button borders |
+| `--m-border` | `#26314A` | `#DFE6EE` | Hairlines between panels, columns, rows |
+| `--m-border-strong` | `#3A4563` | `#C9D3DF` | Input and outlined-button borders |
 
 Dark layers get lighter as they rise. Light can't do that (white is the ceiling), so in light
 theme cards are white on the `#F6F8FC` board with a 1px `--m-border`; in dark the card border
@@ -57,7 +58,6 @@ is transparent. That one border is the only per-theme difference in the componen
 | `--m-text` | `#F2F4FB` | `#111C2D` | Titles, card titles, active nav |
 | `--m-text-2` | `#B4BBD3` | `#4A6172` | Body, nav items, people names |
 | `--m-text-3` | `#939CBA` | `#5F6F7D` | Labels, IDs, placeholders, done items |
-| `--m-icon` | `rgba(242,244,251,.6)` | `rgba(17,28,45,.55)` | Line icons at rest |
 
 All three text colours are chosen to clear 4.5:1 on the card surface of their theme. Light
 `--m-text-3` is darker than today's `#7B8893`, which is about 3.6:1 on white.
@@ -70,10 +70,9 @@ All three text colours are chosen to clear 4.5:1 on the card surface of their th
 | `--m-primary-dark` | `#00639F` | `#00639F` | Hover/pressed fill for the above |
 | `--m-primary-text` | `#5AB8F0` | `#0067A6` | Blue as text or outline: links, outlined-button label and border, focus ring |
 | `--m-primary-light` | `#1C324A` | `#E5F1F8` | Tint behind a selected row or hovered quiet button |
-| `--m-on-tint-success` | `#3DD6A3` | `#00806F` | Completed, approved |
-| `--m-on-tint-warning` | `#F5B74E` | `#9A5B00` | Due soon, needs attention |
-| `--m-on-tint-error` | `#FF6B8B` | `#C9306A` | Overdue, denied, destructive |
-| `--m-info` | `#5CC3F2` | `#0B7FA8` | Neutral notices |
+| `--m-on-tint-success` | `#4FE3D0` | `#00806F` | Completed, approved |
+| `--m-on-tint-warning` | `#FFC65C` | `#9A5B00` | Due soon, needs attention |
+| `--m-on-tint-error` | `#FF8FB0` | `#C9306A` | Overdue, denied, destructive |
 
 Rules:
 - Never use `--m-primary` as text on a dark surface; it is too dark to read. Use `--m-primary-text`.
@@ -186,39 +185,29 @@ circle in `--m-surface-4`.
 - People: round photo avatars; fall back to initials on `--m-surface-4`.
 - No illustrations, gradients, glass blur or glow in this direction. Flat surfaces.
 
-## 8. Token block (ready to apply, not applied)
+## 8. Tokens as applied
 
 ```css
 html[data-theme="dark"] {
   --m-bg: #0D1625;
   --m-surface: #131F3A; --m-surface-2: #182341; --m-surface-3: #262D4F; --m-surface-4: #323A60;
   --m-card-border: transparent;
-  --m-border: rgba(255, 255, 255, .08); --m-border-strong: rgba(255, 255, 255, .16);
+  --m-hover: #202B4C;
+  --m-border: #26314A; --m-border-strong: #3A4563;
   --m-text: #F2F4FB; --m-text-2: #B4BBD3; --m-text-3: #939CBA;
-  --m-icon: rgba(242, 244, 251, .6);
-  --m-primary: #0074BA; --m-primary-dark: #00639F; --m-primary-text: #5AB8F0; --m-primary-light: #1C324A;
-  --m-on-tint-success: #3DD6A3; --m-on-tint-warning: #F5B74E; --m-on-tint-error: #FF6B8B;
-  --m-info: #5CC3F2;
-  --m-shadow-lift: 0 12px 32px rgba(3, 8, 20, .5);
 }
-:root { /* light */
+html:not([data-theme="dark"]) {
   --m-bg: #EEF2F7;
-  --m-surface: #FFFFFF; --m-surface-2: #F6F8FC; --m-surface-3: #FFFFFF; --m-surface-4: #E8EEF6;
+  --m-surface-2: #F6F8FC; --m-surface-3: #FFFFFF; --m-surface-4: #E8EEF6;
   --m-card-border: var(--m-border);
   --m-border: #DFE6EE; --m-border-strong: #C9D3DF;
-  --m-text: #111C2D; --m-text-2: #4A6172; --m-text-3: #5F6F7D;
-  --m-icon: rgba(17, 28, 45, .55);
-  --m-primary: #0074BA; --m-primary-dark: #00639F; --m-primary-text: #0067A6; --m-primary-light: #E5F1F8;
-  --m-on-tint-success: #00806F; --m-on-tint-warning: #9A5B00; --m-on-tint-error: #C9306A;
-  --m-info: #0B7FA8;
-  --m-shadow-lift: 0 12px 32px rgba(17, 28, 45, .14);
+  --m-text-2: #4A6172; --m-text-3: #5F6F7D;
 }
-/* both themes */
-:root { --m-radius-lg: 16px; --m-radius-md: 12px; --m-radius-sm: 8px; }
 ```
 
-`--m-radius` (24px, used by today's large cards) is left alone; panels in this direction use
-`--m-radius-lg`.
+Borders are solid colours rather than translucent white, because some pages use the border
+token as a fill. Primary, status, icon, radius and shadow tokens are unchanged from before
+this direction; the status values in section 2 are the existing ones.
 
 ## 9. Decisions
 
@@ -229,7 +218,7 @@ html[data-theme="dark"] {
 | Smallest text | 13px everywhere, uppercase labels included. |
 | First page | **Boards.** It is the closest match to the reference (grouped work items, status columns, an item side panel), so it tests the cards, pill tabs, filter row and details panel in one place. |
 
-Rollout order after Boards: desktop shell (sidebar, search, page header), then Team
+Boards is done. Next: desktop shell (sidebar, search, page header), then Team
 Directory, which reuses the details panel and avatar stack. Surface and text tokens are
-global, so applying section 8 shifts every page slightly; do it in the Boards release and
-check the other pages in both themes before shipping.
+global, so every page already sits on the new surfaces; only Boards has the new component
+styles.
