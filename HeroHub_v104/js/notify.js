@@ -194,7 +194,7 @@
   async function paintToggle(){
     var b = document.getElementById('m-menu-notify'); if(!b) return;
     var on = await isOn(), denied = permission() === 'denied';
-    b.innerHTML = '<span class="m-menu-ic is-warning">' + icon('bell', 24) + '</span><span class="m-menu-item-text"><strong>Notifications: ' + (on ? 'on' : 'off') + '</strong><span>' +
+    b.innerHTML = '<span class="m-menu-ic is-warning">' + icon('bell', 24) + '</span><span class="m-menu-item-text"><strong data-pop="Notifications">Notifications: ' + (on ? 'on' : 'off') + '</strong><span>' +
       (on ? 'Tap to turn off on this device' : needsHomeScreen() ? 'Add Hero HQ to your Home Screen first' : denied ? 'Blocked in this browser’s settings' : 'Tap to get them on this device') + '</span></span>';
     b.setAttribute('aria-pressed', on ? 'true' : 'false');
   }

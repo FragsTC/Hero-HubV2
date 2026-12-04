@@ -100,6 +100,51 @@ h1 { font-size: 36px; } h2 { font-size: 20px; } h3 { font-size: 18px; }
 /* profile menu (ProfileDD: 360 wide, rounded md, elevation-10, px-8 pt-6) */
 .m-menu { position: absolute; right: 0; top: calc(100% + 8px); width: 360px; max-width: calc(100vw - 20px); padding: 24px 0; background: var(--m-surface); border-radius: var(--m-radius-md); box-shadow: var(--m-shadow-lift); animation: m-pop .18s ease both; z-index: 950; }
 .m-menu.is-float { position: fixed; overflow-y: auto; overscroll-behavior: contain; max-width: none; }
+/* Phone Home: the account menu pops out of the initials (js/layout.js openPop). The ring and its joins are one
+   SVG path in the menu's colour; the shape grows from the avatar as a circle. Dark mode adds a thin light edge. */
+#m-acct-pop { position: fixed; inset: 0; z-index: 949; --pop-bg: var(--m-surface); }
+html[data-theme="dark"] #m-acct-pop { --pop-bg: #26364C; }
+.m-pop-scrim { position: absolute; inset: 0; background: rgba(10, 18, 30, .18); opacity: 0; transition: opacity .25s; }
+html[data-theme="dark"] .m-pop-scrim { background: rgba(0, 0, 0, .4); }
+#m-acct-pop.is-open .m-pop-scrim { opacity: 1; }
+.m-pop-shape { position: absolute; inset: 0; pointer-events: none; filter: drop-shadow(0 16px 26px rgba(16, 32, 46, .24)) drop-shadow(0 2px 4px rgba(16, 32, 46, .12)); }
+html[data-theme="dark"] .m-pop-shape { filter: drop-shadow(0 0 .6px rgba(255, 255, 255, .55)) drop-shadow(0 0 .6px rgba(255, 255, 255, .35)) drop-shadow(0 18px 30px rgba(0, 0, 0, .6)); }
+.m-pop-clip { position: absolute; inset: 0; clip-path: circle(var(--pr, 22px) at var(--px, 0) var(--py, 0)); }
+#m-acct-pop.is-open .m-pop-clip { clip-path: circle(150vmax at var(--px, 0) var(--py, 0)); transition: clip-path .42s cubic-bezier(.2, .8, .2, 1); }
+.m-pop-ring { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.m-pop-ring path { fill: var(--pop-bg); }
+.m-pop-av { position: absolute; border-radius: 50%; display: grid; place-items: center; overflow: hidden; background: #10202E; color: #fff; font-weight: 700; font-size: 15px; z-index: 2; }
+.m-pop-av img { width: 100%; height: 100%; object-fit: cover; }
+.m-menu.is-pop { position: absolute; display: flex; flex-direction: column; padding: 8px; background: var(--pop-bg); border-radius: 22px; box-shadow: none; overflow-y: auto; overscroll-behavior: contain; max-width: none; pointer-events: auto; animation: none; }
+.m-menu.is-pop[hidden] { display: none; }
+.m-menu.is-pop .m-menu-title, .m-menu.is-pop .m-menu-credit, .m-menu.is-pop .m-menu-head .m-avatar, .m-menu.is-pop .m-menu-mail svg, .m-menu.is-pop .m-menu-item-text span { display: none; }
+.m-menu.is-pop .m-menu-head { order: -2; display: block; margin: 0; padding: 14px 12px 10px; border: 0; }
+.m-menu.is-pop .m-menu-head strong { font-size: 15px; font-weight: 700; line-height: 1.25; }
+.m-menu.is-pop .m-menu-head div > span, .m-menu.is-pop .m-menu-mail { display: inline; margin: 0; font-size: 12.5px; word-break: normal; overflow-wrap: anywhere; }
+.m-menu.is-pop .m-menu-head div span { display: inline; }
+.m-menu.is-pop #m-menu-role:not(:empty)::after { content: " \00B7 "; }
+.m-menu.is-pop #m-menu-settings { order: -1; }
+.m-menu.is-pop > button[role="menuitem"]:not(.m-menu-logout), .m-menu.is-pop .m-menu-logout { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; margin: 0; padding: 0 12px; border-radius: 14px; background: none; color: var(--m-text); font-size: 15px; font-weight: 600; text-align: left; }
+.m-menu.is-pop > button[role="menuitem"]:hover, .m-menu.is-pop > button[role="menuitem"]:focus-visible { background: var(--m-hover); }
+.m-menu.is-pop > button[role="menuitem"]:hover strong { color: inherit; }
+.m-menu.is-pop .m-menu-ic { width: 20px; height: 20px; flex: 0 0 20px; background: none; color: inherit; opacity: .85; }
+.m-menu.is-pop .m-menu-ic svg { width: 20px; height: 20px; }
+.m-menu.is-pop .m-menu-item-text { flex: 1; }
+.m-menu.is-pop .m-menu-item-text strong { font-size: 0; margin: 0; font-weight: 600; }
+.m-menu.is-pop .m-menu-item-text strong::before { content: attr(data-pop); font-size: 15px; }
+.m-menu.is-pop .m-menu-item-text strong:not([data-pop]) { font-size: 15px; }
+.m-menu.is-pop #m-menu-notify { position: relative; margin-top: 9px; }
+.m-menu.is-pop #m-menu-notify::before, .m-menu.is-pop .m-menu-logout::before { content: ""; position: absolute; left: 12px; right: 12px; top: -5px; height: 1px; background: var(--m-border); }
+.m-menu.is-pop .m-menu-logout { position: relative; margin-top: 9px; color: #C8372D; }
+html[data-theme="dark"] .m-menu.is-pop .m-menu-logout { color: #FF8A7A; }
+.m-menu.is-pop .m-menu-logout::after { content: ""; order: -1; width: 20px; height: 20px; flex: 0 0 20px; background: currentColor; -webkit-mask: var(--m-pop-out) center / 20px no-repeat; mask: var(--m-pop-out) center / 20px no-repeat; }
+.m-menu.is-pop { --m-pop-out: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 4h3a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3h-3'/%3E%3Cpath d='M10 8l-4 4 4 4M6 12h10'/%3E%3C/svg%3E"); }
+.m-menu.is-pop #m-menu-notify::after, .m-menu.is-pop #m-menu-theme::after { content: ""; flex: none; width: 36px; height: 22px; border-radius: 11px; background: #D5DEE7 radial-gradient(circle at 11px 11px, #fff 7.5px, transparent 8px); transition: background .2s; }
+html[data-theme="dark"] .m-menu.is-pop #m-menu-notify::after { background: rgba(255, 255, 255, .18) radial-gradient(circle at 11px 11px, #fff 7.5px, transparent 8px); }
+.m-menu.is-pop #m-menu-notify[aria-pressed="true"]::after, html[data-theme="dark"] .m-menu.is-pop #m-menu-theme::after { background: #0074BA radial-gradient(circle at 25px 11px, #fff 7.5px, transparent 8px); }
+.m-menu.is-pop > * { opacity: 0; transform: translateY(-6px); }
+#m-acct-pop.is-open .m-menu.is-pop > * { opacity: 1; transform: none; transition: opacity .25s .12s, transform .3s .12s cubic-bezier(.2, .8, .2, 1); }
+@media (prefers-reduced-motion: reduce){ #m-acct-pop.is-open .m-pop-clip, #m-acct-pop.is-open .m-menu.is-pop > * { transition: none; } }
 .m-menu-title { padding: 0 32px; font-size: 18px; font-weight: 600; }
 .m-menu-head { display: flex; align-items: center; gap: 20px; margin: 20px 32px 12px; padding-bottom: 24px; border-bottom: 1px solid var(--m-border); }
 .m-menu-head strong { display: block; font-size: 16px; font-weight: 600; }
