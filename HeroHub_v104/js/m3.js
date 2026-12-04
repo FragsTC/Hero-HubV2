@@ -384,9 +384,22 @@
         picks.map(function(p){ return '<button type="button" class="m3-nav-i" data-m3-go="' + p[0] + '" data-name="' + p[1] + '" data-ic="' + p[2] + '"><span class="m3-nav-ic">' + icon(p[2], 24) + '<b class="m3-nav-badge" hidden></b></span><span>' + p[1] + '</span></button>'; }).join('') +
         '<button type="button" class="m3-nav-i" data-m3-go="more" data-name="More" data-ic="apps" aria-label="More pages"><span class="m3-nav-ic">' + icon('apps', 24) + '</span><span>More</span></button>';
       document.getElementById('m3-rail-fab').onclick = function(){ runFab(); };
-      if(pill && sideNow) dockDecor();
+      if(pill && sideNow){ dockDecor(); dockFit(); if(document.fonts) document.fonts.ready.then(function(){ if(nav.classList.contains('md-pillnav')) dockFit(); }); }
     }
     paintNav();
+  }
+  // Side dock: the current page's name sits low in a round pill, where the curve leaves about 34px.
+  // All names share one size, shrunk just enough for the longest (Calendar, Time Off) to keep clear of the edge.
+  function dockFit(){
+    var c = dockFit.c || (dockFit.c = document.createElement('canvas').getContext('2d'));
+    var sps = [].slice.call(nav.querySelectorAll('.m3-nav-i > span:not(.m3-nav-ic)')), fs = 9.5, k = 1;
+    sps.forEach(function(sp){ sp.style.fontSize = ''; });
+    sps.forEach(function(sp){
+      var cs = getComputedStyle(sp); fs = parseFloat(cs.fontSize) || 9.5;
+      c.font = cs.fontWeight + ' ' + fs + 'px ' + cs.fontFamily;
+      k = Math.min(k, 34 / c.measureText(sp.textContent).width);
+    });
+    if(k < 1) sps.forEach(function(sp){ sp.style.fontSize = Math.max(7.5, fs * k).toFixed(2) + 'px'; });
   }
   // Which liquid-bar tab is current: the page's own tab, else More (a page reached from the list), none on sign-in.
   function navIndex(items){
