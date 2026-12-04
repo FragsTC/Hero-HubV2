@@ -206,25 +206,41 @@
     return it.style.display !== 'none' && !it.hidden;
   }
   function badge(id){ var it = sideItem(id), b = it && it.querySelector('.m-nav-badge'); return b && !b.hidden ? b.textContent.trim() : ''; }
-  var nav = null, lastKey = '';
+  var nav = null, lastKey = '', liquid = null;
+  function navGo(go){
+    if(go === 'more'){ if(window.hhOpenDrawer) window.hhOpenDrawer(); return false; }
+    if(go === 'home'){ if(typeof window.hubSwitchTab === 'function') window.hubSwitchTab('home'); else window.goTo('home'); }
+    else if(typeof window.goTo === 'function'){ window.goTo(go); if(go === 'timeoff' && window.showEmployee) window.showEmployee(); }
+    try{ window.scrollTo({ top: 0 }); }catch(err){}
+    setTimeout(paintNav, 0);
+  }
   function buildNav(){
     if(!nav){
       nav = document.createElement('nav'); nav.className = 'm3-nav'; nav.setAttribute('aria-label', 'Main');
       nav.addEventListener('click', function(e){
-        var b = e.target.closest('[data-m3-go]'); if(!b) return;
-        var go = b.getAttribute('data-m3-go');
-        if(go === 'more'){ if(window.hhOpenDrawer) window.hhOpenDrawer(); return; }
-        if(go === 'home'){ if(typeof window.hubSwitchTab === 'function') window.hubSwitchTab('home'); else window.goTo('home'); }
-        else if(typeof window.goTo === 'function'){ window.goTo(go); if(go === 'timeoff' && window.showEmployee) window.showEmployee(); }
-        try{ window.scrollTo({ top: 0 }); }catch(err){}
-        paintNav();
+        var b = e.target.closest('[data-m3-go]'); if(!b || b.classList.contains('mn-tab')) return; // the liquid bar calls navGo itself
+        navGo(b.getAttribute('data-m3-go'));
       });
       document.body.appendChild(nav);
     }
     var picks = DEST.filter(function(d){ return allowed(d[0]); }).slice(0, 4);
-    var key = picks.map(function(p){ return p[0]; }).join(',');
+    // Phones get the liquid bar (js/hq-meniscus.js); the tablet rail keeps plain buttons.
+    var useLiquid = mode() === 'phone' && typeof window.hqMeniscus === 'function';
+    var key = (useLiquid ? 'liquid:' : 'rail:') + picks.map(function(p){ return p[0]; }).join(',');
     if(key !== lastKey){
       lastKey = key;
+      if(liquid){ liquid.destroy(); liquid = null; }
+      nav.className = 'm3-nav';
+      nav.style.cssText = '';
+      if(useLiquid){
+        nav.innerHTML = '';
+        var items = picks.map(function(p){ return { id: p[0], label: p[1], icon: icon(p[2], 24) }; });
+        items.push({ id: 'more', label: 'More', icon: icon('apps', 24) });
+        liquid = window.hqMeniscus(nav, { items: items, index: navIndex(items), onSelect: function(i, it){ return navGo(it.id); } });
+        liquid.items = items;
+        paintNav();
+        return;
+      }
       nav.innerHTML = '<button type="button" class="m3-nav-logo" data-m3-go="home" aria-label="Hero HQ dashboard"><img src="assets/hero-hq-icon.svg" alt=""></button>' +
         '<button type="button" class="m3-nav-fab" id="m3-rail-fab" hidden></button>' +
         picks.map(function(p){ return '<button type="button" class="m3-nav-i" data-m3-go="' + p[0] + '"><span class="m3-nav-ic">' + icon(p[2], 24) + '<b class="m3-nav-badge" hidden></b></span><span>' + p[1] + '</span></button>'; }).join('') +
@@ -233,8 +249,20 @@
     }
     paintNav();
   }
+  // Which liquid-bar tab is current: the page's own tab, else More (a page reached from the list), none on sign-in.
+  function navIndex(items){
+    var cur = curScreen(), i;
+    for(i = 0; i < items.length; i++) if(items[i].id === cur) return i;
+    return cur === 'login' ? -1 : items.length - 1;
+  }
   function paintNav(){
     if(!nav) return;
+    if(liquid){
+      var li = navIndex(liquid.items);
+      liquid.set(li, true);   // no-op unless the page changed or the bead is off its tab
+      liquid.items.forEach(function(it, i){ if(it.id !== 'more') liquid.badge(i, badge(it.id)); });
+      return;
+    }
     var cur = curScreen(), inPicks = false;
     nav.querySelectorAll('[data-m3-go]').forEach(function(b){
       var go = b.getAttribute('data-m3-go'); if(b.classList.contains('m3-nav-logo')) return;

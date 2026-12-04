@@ -2,6 +2,8 @@
 
 - **Icons:** [Solar](https://github.com/480-Design/Solar-Icon-Set) by 480 Design, licensed under
   [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The icons Hero Hub uses are bundled in `js/icons.js`.
+- **Phone tab bar:** after "Meniscus" by Code and Chill (free piece, https://codeandchill.store/components/meniscus),
+  ported to plain JavaScript in `js/hq-meniscus.js`.
 - **Look and layout:** after the MaterialM admin template (WrapPixel), used under the owner's licence.
 - **Font:** Inter by Rasmus Andersson, SIL Open Font License 1.1. The latin subset is served from `assets/fonts/`.
 - **Supabase client:** supabase-js 2.49.4 (MIT), served from `js/vendor/supabase.min.js`.
