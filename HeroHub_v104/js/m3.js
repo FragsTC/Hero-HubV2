@@ -239,16 +239,12 @@
     var its = dkItems(), ns = 'http://www.w3.org/2000/svg';
     var base = document.createElement('span'); base.className = 'hq-dk-base'; base.setAttribute('aria-hidden', 'true');
     var pill = document.createElement('span'); pill.className = 'hq-dk-pill'; pill.setAttribute('aria-hidden', 'true');
+    // the Ticker: one glass piece slides out from under the dock at the held row, the name inside it, so the
+    // name and the glass always move together; only transforms animate, so the phone never redraws the shape
     var ex = document.createElement('span'); ex.className = 'hq-dk-ex'; ex.setAttribute('aria-hidden', 'true');
-    // the Ticker's edge: a drop shadow (masked to fall only outside the shape), a bright inner edge and a fine outline
-    var rim = document.createElementNS(ns, 'svg'); rim.setAttribute('class', 'hq-dk-rim'); rim.setAttribute('aria-hidden', 'true');
-    rim.innerHTML = '<defs><filter id="hq-dk-shf" x="-60%" y="-60%" width="220%" height="220%"><feDropShadow class="hq-dk-fds" dx="0" dy="12" stdDeviation="15"/></filter>' +
-      '<mask id="hq-dk-shm" maskUnits="userSpaceOnUse" x="-120" y="-120" width="480" height="600"><rect class="hq-dk-mr" x="-120" y="-120" width="480" height="600" fill="#fff"/><path class="hq-dk-p" fill="#000"/></mask></defs>' +
-      '<g mask="url(#hq-dk-shm)"><path class="hq-dk-p hq-dk-sh" fill="#000" filter="url(#hq-dk-shf)"/></g><path class="hq-dk-p hq-dk-hl"/><path class="hq-dk-p hq-dk-ln"/>';
-    var rp = rim.querySelectorAll('.hq-dk-p'), mr = rim.querySelector('.hq-dk-mr');
-    var tk = document.createElement('span'); tk.className = 'hq-dk-tk'; tk.setAttribute('aria-hidden', 'true');
-    tk.innerHTML = '<span class="hq-dk-w"><span class="hq-dk-r">' + its.map(function(b){ return '<span>' + esc(b.getAttribute('data-name')) + '</span>'; }).join('') + '</span></span>';
-    [base, ex, rim, pill, tk].forEach(function(el){ nav.insertBefore(el, nav.firstChild); });
+    ex.innerHTML = '<span class="hq-dk-ft is-t"></span><span class="hq-dk-ft is-b"></span><span class="hq-dk-cl"><span class="hq-dk-bp"><span class="hq-dk-w"><span class="hq-dk-r">' +
+      its.map(function(b){ return '<span>' + esc(b.getAttribute('data-name')) + '</span>'; }).join('') + '</span></span></span></span>';
+    [base, ex, pill].forEach(function(el){ nav.insertBefore(el, nav.firstChild); });
     its.forEach(function(b){
       var ic = b.querySelector('.m3-nav-ic'), o = ic && ic.querySelector('svg'), name = b.getAttribute('data-ic'), f = DK_FILL[name];
       if(!o || !f) return;
@@ -256,7 +252,7 @@
       ic.insertAdjacentHTML('afterbegin', '<svg class="hq-dk-f" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + f + '</svg>');
       b.classList.add('hq-dk-hasf');
     });
-    dk = { base: base, pill: pill, ex: ex, rim: rim, rp: rp, mr: mr, tk: tk, roll: tk.querySelector('.hq-dk-r'), pillY: null, shp: { y: 0, w: 0 }, anim: 0, off: 0, hold: null };
+    dk = { base: base, pill: pill, ex: ex, bp: ex.querySelector('.hq-dk-bp'), roll: ex.querySelector('.hq-dk-r'), pillY: null, off: 0, hold: null };
   }
   var yOf = function(b){ return b.offsetTop; };
   // the pill: glides to the current page, stretching tall on the way like a drop of water
@@ -275,40 +271,6 @@
     }
     dk.pillY = y1;
   }
-  // Ticker surface: the dock plus one row grown out sideways, as one path so colour and blur stay continuous.
-  // Drawn growing to the left; the left-hand dock flips it with CSS.
-  function shapePath(y0, w){
-    var EW = 240, H = nav.offsetHeight, L = EW - 52, R = EW, rd = 26, X = L - w;
-    var A = function(r, x, y, s){ return r > .3 ? ' A' + r + ',' + r + ' 0 0 ' + s + ' ' + x + ',' + y : ' L' + x + ',' + y; };
-    var top = 'M' + (L + rd) + ',0 H' + (R - rd) + A(rd, R, rd, 1) + ' V' + (H - rd) + A(rd, R - rd, H, 1);
-    if(w < .5) return top + ' H' + (L + rd) + A(rd, L, H - rd, 1) + ' V' + rd + A(rd, L + rd, 0, 1) + ' Z';
-    var yb = y0 + 50, f = Math.min(12, w / 2), c = Math.min(rd, Math.max(0, w - f));
-    if(y0 - rd < 12)   // first row: the bump runs flush with the dock's top edge
-      return 'M' + (X + rd) + ',0 H' + (R - rd) + A(rd, R, rd, 1) + ' V' + (H - rd) + A(rd, R - rd, H, 1) + ' H' + (L + rd) + A(rd, L, H - rd, 1)
-        + ' V' + (yb + f) + A(f, L - f, yb, 0) + ' H' + (X + c) + A(c, X, yb - c, 1) + ' V' + rd + A(rd, X + rd, 0, 1) + ' Z';
-    if(H - rd - yb < 12)   // last row: flush with the bottom edge
-      return top + ' H' + (X + rd) + A(rd, X, H - rd, 1) + ' V' + (y0 + c) + A(c, X + c, y0, 1) + ' H' + (L - f) + A(f, L, y0 - f, 0)
-        + ' V' + rd + A(rd, L + rd, 0, 1) + ' Z';
-    var er = Math.min(25, Math.max(0, w - f));
-    return top + ' H' + (L + rd) + A(rd, L, H - rd, 1) + ' V' + (yb + f) + A(f, L - f, yb, 0) + ' H' + (X + er)
-      + (er > .3 ? ' A' + er + ',25 0 0 1 ' + (X + er) + ',' + y0 : ' L' + X + ',' + y0) + ' H' + (L - f) + A(f, L, y0 - f, 0) + ' V' + rd + A(rd, L + rd, 0, 1) + ' Z';
-  }
-  function drawShape(){
-    var H = nav.offsetHeight, d = shapePath(dk.shp.y, dk.shp.w);
-    var url = 'url("data:image/svg+xml,' + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' width='240' height='" + H + "' viewBox='0 0 240 " + H + "'><path d='" + d + "'/></svg>") + '")';
-    dk.ex.style.webkitMaskImage = url; dk.ex.style.maskImage = url;
-    dk.rim.setAttribute('viewBox', '0 0 240 ' + H); for(var i = 0; i < dk.rp.length; i++) dk.rp[i].setAttribute('d', d); dk.mr.setAttribute('height', H + 240);
-  }
-  function grow(y, w, done){
-    cancelAnimationFrame(dk.anim);
-    var s = dk.shp, y0 = s.y, w0 = s.w, t0 = performance.now(), shrink = w < w0, dur = RM.matches ? 0 : (shrink ? 170 : 260);
-    var ease = shrink ? function(k){ return k * k; } : function(k){ return 1 - Math.pow(1 - k, 4); };
-    (function step(now){
-      var k = dur ? Math.min(1, (now - t0) / dur) : 1, e = ease(k);
-      s.y = y0 + (y - y0) * e; s.w = w0 + (w - w0) * e; drawShape();
-      if(k < 1) dk.anim = requestAnimationFrame(step); else if(done) dk.off = setTimeout(done, 0);
-    })(t0);
-  }
   function nearest(cy){
     var r = nav.getBoundingClientRect(), best = null, d = 1e9;
     dkItems().forEach(function(b){ var c = r.top + b.offsetTop + b.offsetHeight / 2, dd = Math.abs(c - cy); if(dd < d){ d = dd; best = b; } });
@@ -320,25 +282,25 @@
     if(!b) return;
     var i = dkItems().indexOf(b), nm = dk.roll.children[i];
     dk.roll.style.transform = 'translateY(' + (-i * 50) + 'px)';
-    dk.tk.style.transform = 'translateY(' + yOf(b) + 'px)';
-    grow(yOf(b), (nm ? nm.offsetWidth : 80) + 18);
+    dk.ex.style.transform = 'translateY(' + yOf(b) + 'px)';
+    dk.bp.style.width = ((nm ? nm.offsetWidth : 80) + 20) + 'px';
   }
   function beginHold(){
     var h = dk.hold; if(!h || h.on) return; h.on = true;
     try{ nav.setPointerCapture(h.id); }catch(err){}
     clearTimeout(dk.off);
-    nav.classList.add('is-held', 'is-tk');
-    dk.roll.style.transition = 'none'; dk.tk.style.transition = 'none';
-    dk.shp.y = yOf(h.start); dk.shp.w = 0; drawShape();
+    var still = [dk.roll, dk.ex, dk.bp];
+    if(!nav.classList.contains('is-tk')) still.forEach(function(el){ el.style.transition = 'none'; });
     overItem(h.start);
-    dk.roll.offsetWidth; dk.roll.style.transition = ''; dk.tk.style.transition = '';
+    dk.ex.offsetWidth; still.forEach(function(el){ el.style.transition = ''; });
+    nav.classList.add('is-tk', 'is-held');
   }
   function endHold(commit){
     var h = dk && dk.hold; if(!h) return; clearTimeout(h.t); dk.hold = null;
     if(!h.on) return;   // a quick tap: the click opens the page
     skipClick = true; setTimeout(function(){ skipClick = false; }, 350);
     nav.classList.remove('is-held');
-    grow(dk.shp.y, 0, function(){ nav.classList.remove('is-tk'); });
+    clearTimeout(dk.off); dk.off = setTimeout(function(){ nav.classList.remove('is-tk'); }, 220);
     var go = commit && h.over ? h.over.getAttribute('data-m3-go') : null;
     overItem(null);
     if(go) navGo(go);
