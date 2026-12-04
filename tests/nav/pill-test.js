@@ -133,7 +133,8 @@ const CASES = {
     check(/Home,Chat,Boards/.test(r.names) && /blur/.test(r.base), 'glass dock built ' + JSON.stringify(r));
     check(r.pillTop === r.curTop && r.fill === '1', 'pill on Home with filled icon ' + JSON.stringify(r));
     await p.mouse.move(...pos.home); await p.mouse.down(); await wait(p, 450);
-    r = await dk(); check(r.held && r.tk && r.over === 'home' && r.bump.out > 40 && Math.abs(r.bump.right) <= 1 && r.bump.name, 'hold grows the ticker ' + JSON.stringify(r));
+    // the bump runs 2px under the dock edge so no hairline shows at the join
+    r = await dk(); check(r.held && r.tk && r.over === 'home' && r.bump.out > 40 && Math.abs(r.bump.right - 2) <= 1 && r.bump.name, 'hold grows the ticker ' + JSON.stringify(r));
     await p.mouse.move(...pos.calendar, { steps: 8 }); await wait(p, 300);
     r = await dk(); check(r.over === 'calendar', 'bump follows the thumb ' + JSON.stringify(r));
     await p.screenshot({ path: path.join(SHOTS, 'side-ticker.png') });
