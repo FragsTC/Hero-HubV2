@@ -197,6 +197,29 @@
   html body.hq-side .m3-nav.md-pillnav .m3-nav-i[aria-current="page"] > span:not(.m3-nav-ic) { font-size: 10px; line-height: 1; }
   html body.hq-side .m3-nav.md-pillnav .m3-nav-i[aria-current="page"] .m3-nav-ic svg { width: 20px; height: 20px; }
   html body.hq-side .m3-nav.md-pillnav .m3-nav-badge { top: -4px; right: -8px; }
+  /* labels: touch the dock and they slide out to the left, staggered up from the thumb; the one under the thumb turns white */
+  html body.hq-side .m3-nav.md-pillnav { touch-action: none; overflow: visible; }
+  html body.hq-side .m3-nav.md-pillnav .m3-nav-i { position: relative; }
+  html body.hq-side .m3-nav.md-pillnav .m3-nav-i::after { content: attr(data-tip); position: absolute; top: 50%; right: calc(100% + 14px); z-index: 1;
+    padding: 8px 13px; border-radius: 99px; background: #10202E; color: #fff; font: 600 13px/1 var(--m-font, system-ui); white-space: nowrap; pointer-events: none;
+    box-shadow: 0 8px 20px rgba(16,32,46,.28); opacity: 0; transform: translate(12px, -50%) scale(.9); transform-origin: right center;
+    transition: opacity .14s ease, transform .24s cubic-bezier(.2,.8,.2,1), background-color .12s ease, color .12s ease; }
+  html body.hq-side-l .m3-nav.md-pillnav .m3-nav-i::after { right: auto; left: calc(100% + 14px); transform: translate(-12px, -50%) scale(.9); transform-origin: left center; }
+  html[data-theme="dark"] body.hq-side .m3-nav.md-pillnav .m3-nav-i::after, .dark body.hq-side .m3-nav.md-pillnav .m3-nav-i::after { background: #2A3B50; box-shadow: 0 8px 20px rgba(0,0,0,.45), inset 0 0 0 1px rgba(255,255,255,.08); }
+  html body.hq-side .m3-nav.md-pillnav.is-peek .m3-nav-i::after { opacity: 1; transform: translate(0, -50%) scale(1); transition-delay: calc(var(--i, 0) * 24ms); }
+  html body.hq-side .m3-nav.md-pillnav.is-peek .m3-nav-i.is-scrub::after { background: #fff; color: #10202E; transform: translate(-6px, -50%) scale(1.08); transition-delay: 0s; }
+  html body.hq-side .m3-nav.md-pillnav .m3-nav-i[aria-current="page"]::after { display: none; }
+  /* a soft fade behind the labels so they read over busy cards */
+  html body.hq-side .m3-nav.md-pillnav::before { content: ""; position: absolute; top: -24px; bottom: -24px; right: 100%; width: 150px; pointer-events: none; opacity: 0;
+    background: linear-gradient(to left, var(--m-bg, #EEF2F6) 35%, transparent); transition: opacity .18s ease; }
+  html body.hq-side-l .m3-nav.md-pillnav::before { right: auto; left: 100%; background: linear-gradient(to right, var(--m-bg, #EEF2F6) 35%, transparent); }
+  html body.hq-side .m3-nav.md-pillnav.is-peek::before { opacity: .94; }
+  html body.hq-side .m3-nav.md-pillnav .m3-nav-i .m3-nav-ic { transition: transform .18s cubic-bezier(.2,.8,.2,1); }
+  html body.hq-side .m3-nav.md-pillnav .m3-nav-i.is-scrub:not([aria-current]) .m3-nav-ic { transform: scale(1.15); }
+  @media (prefers-reduced-motion: reduce) {
+    html body.hq-side .m3-nav.md-pillnav .m3-nav-i::after, html body.hq-side .m3-nav.md-pillnav.is-peek .m3-nav-i::after { transform: translate(0, -50%); transition: opacity .12s ease; transition-delay: 0s; }
+    html body.hq-side .m3-nav.md-pillnav .m3-nav-i.is-scrub .m3-nav-ic { transform: none; }
+  }
   body.hq-side-r.md-pill-on.m3-nav-hide .m3-nav.md-pillnav { transform: translateX(90px); }
   body.hq-side-l.md-pill-on.m3-nav-hide .m3-nav.md-pillnav { transform: translateX(-90px); }
   body.hq-side .m3-fab { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }

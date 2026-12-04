@@ -215,13 +215,49 @@
     try{ window.scrollTo({ top: 0 }); }catch(err){}
     setTimeout(paintNav, 0);
   }
+  // ---------- Side dock labels (foldable iPhone, outer screen; css/mob-dash.css) ----------
+  // The dock is icons only, so touching it slides every label out to the left. Sliding the thumb along it lights up the
+  // label under the thumb, and lifting opens that page. The labels peek out once on their own the first time the dock shows.
+  var skipClick = false, peekT = 0, scrub = null;
+  function dockOn(){ return document.body.classList.contains('hq-side') && nav && nav.classList.contains('md-pillnav'); }
+  function peek(ms){ nav.classList.add('is-peek'); clearTimeout(peekT); if(ms) peekT = setTimeout(function(){ nav.classList.remove('is-peek'); }, ms); }
+  function dockAt(x, y){ var el = document.elementFromPoint(x, y); el = el && el.closest && el.closest('.m3-nav-i[data-m3-go]'); return el && nav.contains(el) ? el : null; }
+  function mark(b){ nav.querySelectorAll('.is-scrub').forEach(function(x){ if(x !== b) x.classList.remove('is-scrub'); }); if(b) b.classList.add('is-scrub'); }
+  function dockGestures(){
+    nav.addEventListener('pointerdown', function(e){
+      if(!dockOn()) return;
+      var b = dockAt(e.clientX, e.clientY); scrub = { start: b, cur: b, moved: false };
+      peek(0); mark(b);
+    });
+    nav.addEventListener('pointermove', function(e){
+      if(!scrub) return;
+      var b = dockAt(e.clientX, e.clientY); if(b === scrub.cur) return;
+      scrub.cur = b; if(b !== scrub.start) scrub.moved = true; mark(b);
+    });
+    function end(go){
+      if(!scrub) return; var s = scrub; scrub = null;
+      if(go && s.moved && s.cur){ skipClick = true; setTimeout(function(){ skipClick = false; }, 400); navGo(s.cur.getAttribute('data-m3-go')); }
+      else if(s.moved){ skipClick = true; setTimeout(function(){ skipClick = false; }, 400); }   // slid off the dock: open nothing
+      setTimeout(function(){ mark(null); }, 220); peek(650);
+    }
+    nav.addEventListener('pointerup', function(){ end(true); });
+    nav.addEventListener('pointercancel', function(){ end(false); });
+  }
+  var dockTaught = false;
+  function teachDock(){
+    if(dockTaught || !dockOn()) return; dockTaught = true;
+    try{ if(sessionStorage.getItem('hq-dock-peek')) return; sessionStorage.setItem('hq-dock-peek', '1'); }catch(err){}
+    setTimeout(function(){ if(dockOn()) peek(1800); }, 700);
+  }
   function buildNav(){
     if(!nav){
       nav = document.createElement('nav'); nav.className = 'm3-nav'; nav.setAttribute('aria-label', 'Main');
       nav.addEventListener('click', function(e){
+        if(skipClick){ skipClick = false; return; }   // a thumb slide already opened its page
         var b = e.target.closest('[data-m3-go]'); if(!b || b.classList.contains('mn-tab')) return; // the liquid bar calls navGo itself
         navGo(b.getAttribute('data-m3-go'));
       });
+      dockGestures();
       document.body.appendChild(nav);
     }
     var picks = DEST.filter(function(d){ return allowed(d[0]); }).slice(0, 4);
@@ -249,11 +285,12 @@
       }
       nav.innerHTML = '<button type="button" class="m3-nav-logo" data-m3-go="home" aria-label="Hero HQ dashboard"><img src="assets/hero-hq-icon.svg" alt=""></button>' +
         '<button type="button" class="m3-nav-fab" id="m3-rail-fab" hidden></button>' +
-        picks.map(function(p){ return '<button type="button" class="m3-nav-i" data-m3-go="' + p[0] + '"><span class="m3-nav-ic">' + icon(p[2], 24) + '<b class="m3-nav-badge" hidden></b></span><span>' + p[1] + '</span></button>'; }).join('') +
-        '<button type="button" class="m3-nav-i" data-m3-go="more" aria-label="More pages"><span class="m3-nav-ic">' + icon('apps', 24) + '</span><span>More</span></button>';
+        picks.map(function(p, i){ return '<button type="button" class="m3-nav-i" data-m3-go="' + p[0] + '" data-tip="' + p[1] + '" style="--i:' + (picks.length - i) + '"><span class="m3-nav-ic">' + icon(p[2], 24) + '<b class="m3-nav-badge" hidden></b></span><span>' + p[1] + '</span></button>'; }).join('') +
+        '<button type="button" class="m3-nav-i" data-m3-go="more" data-tip="More" style="--i:0" aria-label="More pages"><span class="m3-nav-ic">' + icon('apps', 24) + '</span><span>More</span></button>';
       document.getElementById('m3-rail-fab').onclick = function(){ runFab(); };
     }
     paintNav();
+    if(sideNow) teachDock();
   }
   // Which liquid-bar tab is current: the page's own tab, else More (a page reached from the list), none on sign-in.
   function navIndex(items){
