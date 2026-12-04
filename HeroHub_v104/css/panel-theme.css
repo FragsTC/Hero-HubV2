@@ -253,3 +253,134 @@
   body.hh-desktop-ui::before, body.hh-desktop-ui::after { transition: none; }
   .hq-tile:hover, .hq-tile:active, .hq-tile:hover .hq-tile-go, .hq-pb-card:hover, .hq-pb-card:active, #hq-dash .hq-td-row:hover, #hq-dash .hh75-action-card em { transform: none !important; }
 }
+
+/* =====================================================================================================================
+   Depth, glass and motion (wide screens). The canvas carries slow brand-coloured light and a fine dot grid; the menu,
+   the search bar and every card are frosted glass over it (translucent, blurred, lit along the top edge, with layered
+   shadows). A soft light follows the pointer across a card (js/panel-fx.js sets --mx / --my). Tiles and board cards
+   arrive one after another, numbers count up, and things that need attention glow. All of it rests with reduced motion.
+   ===================================================================================================================== */
+@property --spot { syntax: "<number>"; inherits: false; initial-value: 0; }
+
+@media (min-width: 1024px) {
+  html {
+    --pt-card: linear-gradient(180deg, rgba(255, 255, 255, .84), rgba(255, 255, 255, .62));
+    --pt-well: color-mix(in srgb, var(--m-bg) 62%, transparent);
+    --pt-well-in: 0 1px 2px rgba(17, 28, 45, .08) inset, 0 0 0 1px rgba(17, 28, 45, .05) inset;
+    --pt-line: rgba(255, 255, 255, .85);
+    --pt-lift: 0 1px 0 #fff inset, 0 0 0 1px rgba(17, 28, 45, .05), 0 1px 2px rgba(17, 28, 45, .06), 0 14px 26px -16px rgba(17, 28, 45, .22), 0 40px 60px -42px rgba(17, 28, 45, .34);
+    --pt-lift-hi: 0 1px 0 #fff inset, 0 0 0 1px color-mix(in srgb, var(--m-primary) 26%, transparent), 0 2px 4px rgba(17, 28, 45, .07), 0 22px 34px -16px rgba(17, 28, 45, .28), 0 50px 70px -40px color-mix(in srgb, var(--m-primary) 40%, transparent);
+    --pt-glass: blur(22px) saturate(160%);
+    --pt-spot-c: var(--m-primary);
+    --pt-orb-a: color-mix(in srgb, var(--m-primary) 26%, transparent);
+    --pt-orb-b: color-mix(in srgb, var(--m-secondary, #13DEB9) 22%, transparent);
+    --pt-dot: rgba(17, 28, 45, .07);
+  }
+  html[data-theme="dark"] {
+    --pt-canvas: #05080E;
+    --pt-card: linear-gradient(180deg, color-mix(in srgb, var(--m-surface) 64%, transparent), color-mix(in srgb, var(--m-bg) 50%, transparent));
+    --pt-well: rgba(3, 6, 11, .42);
+    --pt-well-in: 0 2px 6px rgba(0, 0, 0, .45) inset, 0 0 0 1px rgba(255, 255, 255, .035) inset, 0 -1px 0 rgba(255, 255, 255, .04) inset;
+    --pt-line: rgba(255, 255, 255, .075);
+    --pt-lift: 0 1px 0 rgba(255, 255, 255, .11) inset, 0 0 0 1px rgba(255, 255, 255, .012) inset, 0 1px 2px rgba(0, 0, 0, .4), 0 14px 28px -14px rgba(0, 0, 0, .6), 0 40px 70px -38px rgba(0, 0, 0, .85);
+    --pt-lift-hi: 0 1px 0 rgba(255, 255, 255, .16) inset, 0 0 0 1px color-mix(in srgb, var(--m-primary-text) 30%, transparent), 0 2px 4px rgba(0, 0, 0, .45), 0 24px 38px -16px rgba(0, 0, 0, .7), 0 50px 80px -36px color-mix(in srgb, var(--m-primary) 60%, transparent);
+    --pt-spot-c: var(--m-primary-text);
+    --pt-orb-a: color-mix(in srgb, var(--m-primary) 46%, transparent);
+    --pt-orb-b: color-mix(in srgb, var(--m-secondary, #47D7BC) 20%, transparent);
+    --pt-dot: rgba(255, 255, 255, .055);
+  }
+
+  /* ---------- the canvas: drifting light and a dot grid ---------- */
+  body.hh-desktop-ui::before {
+    inset: -12%; background:
+      radial-gradient(38% 34% at 74% 12%, var(--pt-orb-a), transparent 72%),
+      radial-gradient(30% 36% at 14% 88%, var(--pt-orb-b), transparent 72%),
+      radial-gradient(26% 26% at 48% 52%, color-mix(in srgb, var(--pt-orb-a) 45%, transparent), transparent 72%);
+    animation: pt-drift 36s ease-in-out infinite alternate; will-change: transform;
+  }
+  body.hh-desktop-ui::after {
+    content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    background: radial-gradient(var(--pt-dot) 1px, transparent 1.4px) 0 0 / 22px 22px;
+    -webkit-mask-image: radial-gradient(120% 90% at 60% 20%, #000 30%, transparent 85%); mask-image: radial-gradient(120% 90% at 60% 20%, #000 30%, transparent 85%);
+  }
+
+  /* ---------- glass islands ---------- */
+  body.hh-desktop-ui .m-sidebar:not(.m-drawer) { -webkit-backdrop-filter: var(--pt-glass); backdrop-filter: var(--pt-glass); }
+  /* The page now shows through the search bar as it scrolls under it; only the strip above the bar is covered. */
+  body.hh-desktop-ui .m-topbar::before { inset: calc(var(--pt-gap) * -1) calc(var(--pt-gap) * -1) auto calc(var(--pt-gap) * -1); height: calc(var(--pt-gap) + var(--pt-r)); background: linear-gradient(180deg, var(--pt-canvas) var(--pt-gap), transparent); }
+  body.hh-desktop-ui .m-topbar::after { -webkit-backdrop-filter: var(--pt-glass); backdrop-filter: var(--pt-glass); }
+
+  /* The current page: a lit pill with a glow under it and a slow sheen. */
+  body.hh-desktop-ui .hq-nav-ind {
+    background: linear-gradient(180deg, color-mix(in srgb, var(--m-primary) 78%, #fff), var(--m-primary) 55%, color-mix(in srgb, var(--m-primary) 86%, #000));
+    box-shadow: 0 1px 0 rgba(255, 255, 255, .35) inset, 0 -1px 0 rgba(0, 0, 0, .18) inset, 0 10px 22px -8px color-mix(in srgb, var(--m-primary) 85%, transparent), 0 0 0 1px color-mix(in srgb, var(--m-primary) 60%, transparent);
+    overflow: hidden;
+  }
+  body.hh-desktop-ui .hq-nav-ind::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, .28) 50%, transparent 65%); transform: translateX(-120%); animation: pt-sheen 5s cubic-bezier(.4, 0, .2, 1) infinite; }
+
+  /* ---------- glass cards: translucent, blurred, lit edge, layered shadow, light that follows the pointer ---------- */
+  .hq-tile, .hq-pb-card,
+  #hq-dash > .hq-w > :is(.hq-prio-card, .hq-shout-card, .hq-upq-card, .hq-today-card, .hq-cal-card, .hh-mo-card, .hq-quotes-card, .fo-myday-card, .ed-panel, .hh-v23-panel),
+  #hq-dash #m-widgets > .m-card, #hq-dash .ed-grid > .ed-card, #hq-dash .hh75-action-cards {
+    background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 0%), color-mix(in srgb, var(--pt-spot-c) calc(var(--spot) * 11%), transparent), transparent 64%), var(--pt-card);
+    -webkit-backdrop-filter: var(--pt-glass); backdrop-filter: var(--pt-glass);
+    transition: --spot .35s ease, transform var(--hq-t-in, 150ms) var(--hq-ease, ease), box-shadow .25s ease, border-color .25s ease;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .hq-tile:hover, .hq-pb-card:hover,
+    #hq-dash > .hq-w > :is(.hq-prio-card, .hq-shout-card, .hq-upq-card, .hq-today-card, .hq-cal-card, .hh-mo-card, .hq-quotes-card, .fo-myday-card, .ed-panel, .hh-v23-panel):hover,
+    #hq-dash #m-widgets > .m-card:hover { --spot: 1; }
+    .hq-tile:hover, .hq-pb-card:hover { transform: translateY(-4px); box-shadow: var(--pt-lift-hi); }
+    #hq-dash > .hq-w > :is(.hq-prio-card, .hq-shout-card, .hq-upq-card, .hq-today-card, .hq-cal-card, .hh-mo-card, .hq-quotes-card):hover { border-color: color-mix(in srgb, var(--pt-spot-c) 22%, var(--pt-line)); }
+  }
+  /* A board card sits inside a glass card already: no second blur, a solid-ish fill instead. */
+  .hq-pb-card { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .hq-pb-col { background: var(--pt-well); box-shadow: var(--pt-well-in); border-color: transparent; }
+
+  /* Wells are pressed in. */
+  .hq-tile-well, .hq-prio-seg, #hq-dash .hq-td-row, #hq-dash .hq-tm-people li:not(.hq-tm-more), #hq-dash .hq-tm-work, #hq-dash .hq-tw-truck,
+  body.hh-desktop-ui .m-search-pill, body.hh-desktop-ui .m-topbar .m-icon-btn:not(.m-menu-btn) { background: var(--pt-well); box-shadow: var(--pt-well-in); border-color: transparent; }
+  body.hh-desktop-ui .m-search-pill:hover { border-color: color-mix(in srgb, var(--m-primary) 60%, transparent); }
+
+  /* Icon chips glow in their own colour; the number has weight. */
+  .hq-tile .hq-tile-ic { box-shadow: 0 0 0 1px color-mix(in srgb, currentColor 30%, transparent) inset, 0 8px 20px -8px currentColor; transition: transform .3s cubic-bezier(.2, .8, .2, 1.2); }
+  .hq-tile .hq-tile-ic svg { filter: drop-shadow(0 0 6px color-mix(in srgb, currentColor 55%, transparent)); }
+  @media (hover: hover) and (pointer: fine) { .hq-tile:hover .hq-tile-ic { transform: scale(1.08) rotate(-4deg); } }
+  .hq-tile-well strong { text-shadow: 0 1px 0 rgba(255, 255, 255, .06), 0 10px 24px color-mix(in srgb, var(--m-text) 22%, transparent); }
+
+  /* A tile that needs a look breathes. */
+  .hq-tile.is-hot { animation: pt-hot 3s ease-in-out infinite; }
+  .hq-tile.is-hot .hq-tile-well { box-shadow: var(--pt-well-in), 0 0 0 1px color-mix(in srgb, var(--m-warning) 30%, transparent) inset; }
+
+  /* Priority tags: lit, with a sheen that crosses when you point at the column. */
+  .hq-pb-tag { position: relative; overflow: hidden; background: linear-gradient(180deg, color-mix(in srgb, var(--c) 82%, #fff), var(--c) 60%, color-mix(in srgb, var(--c) 88%, #000)); box-shadow: 0 1px 0 rgba(255, 255, 255, .35) inset, 0 10px 22px -8px var(--c), 0 0 0 1px color-mix(in srgb, var(--c) 70%, transparent); }
+  .hq-pb-tag i { box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 82%, #000) inset; }
+  .hq-pb-tag::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, .45) 50%, transparent 65%); transform: translateX(-120%); }
+  .hq-pb-col:hover .hq-pb-tag::after { animation: pt-sheen-once .8s cubic-bezier(.4, 0, .2, 1); }
+  .hq-pb-line.is-flag > svg { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--c) 70%, transparent)); }
+
+  /* Solid buttons on the dashboard get the same lit treatment. */
+  #hq-dash .btn-primary, #hq-dash .hq-shout-send, .hq-prio-seg button[aria-pressed="true"] { box-shadow: 0 1px 0 rgba(255, 255, 255, .28) inset, 0 10px 20px -10px color-mix(in srgb, var(--m-primary) 80%, transparent); }
+  .hq-prio-seg button[aria-pressed="true"] { box-shadow: 0 1px 0 rgba(255, 255, 255, .5) inset, 0 6px 14px -6px rgba(0, 0, 0, .5); }
+  .hq-glance-bar button, #hq-dash .mcc-refresh, #hq-dash .mcc-actions button, #hq-dash .hq-upq-open, #hq-dash .btn-secondary, .hq-prio-gear { background: var(--pt-well) !important; box-shadow: 0 1px 0 color-mix(in srgb, var(--m-text) 9%, transparent) inset; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+
+  /* ---------- arrival: tiles and board cards come in one after another (first paint only; js adds .pt-arrive) ---------- */
+  .pt-arrive > .hq-tile, .pt-arrive .hq-pb-col, .pt-arrive .hq-pb-card { animation: pt-in .6s cubic-bezier(.2, .8, .2, 1) backwards; animation-delay: calc(var(--i, 0) * 70ms + 60ms); }
+  .hq-tile.is-hot.pt-keep, .pt-arrive > .hq-tile.is-hot { animation: pt-in .6s cubic-bezier(.2, .8, .2, 1) backwards, pt-hot 3s ease-in-out .8s infinite; animation-delay: calc(var(--i, 0) * 70ms + 60ms), .8s; }
+  .screen.active #hq-dash > .hq-w { animation: pt-in .65s cubic-bezier(.2, .8, .2, 1) backwards; }
+  .screen.active #hq-dash > .hq-w:nth-child(2) { animation-delay: .07s; }
+  .screen.active #hq-dash > .hq-w:nth-child(3) { animation-delay: .14s; }
+  .screen.active #hq-dash > .hq-w:nth-child(4) { animation-delay: .2s; }
+  .screen.active #hq-dash > .hq-w:nth-child(n+5) { animation-delay: .26s; }
+  #hq-dash.is-editing > .hq-w { animation: hq-wiggle .32s ease-in-out infinite alternate; }
+}
+@keyframes pt-in { from { opacity: 0; transform: translateY(18px) scale(.975); filter: blur(8px); } }
+@keyframes pt-drift { from { transform: translate3d(-2%, -1.5%, 0) rotate(-2deg) scale(1); } to { transform: translate3d(3%, 2.5%, 0) rotate(3deg) scale(1.08); } }
+@keyframes pt-sheen { 0%, 62% { transform: translateX(-120%); } 100% { transform: translateX(120%); } }
+@keyframes pt-sheen-once { from { transform: translateX(-120%); } to { transform: translateX(120%); } }
+@keyframes pt-hot { 0%, 100% { box-shadow: var(--pt-lift), 0 0 0 0 color-mix(in srgb, var(--m-warning) 0%, transparent); } 50% { box-shadow: var(--pt-lift), 0 0 34px -6px color-mix(in srgb, var(--m-warning) 55%, transparent); } }
+
+@media (prefers-reduced-motion: reduce) {
+  body.hh-desktop-ui::before, body.hh-desktop-ui .hq-nav-ind::after, .hq-tile.is-hot, .pt-arrive > .hq-tile, .pt-arrive .hq-pb-col, .pt-arrive .hq-pb-card, .screen.active #hq-dash > .hq-w, .hq-pb-col:hover .hq-pb-tag::after { animation: none !important; }
+  .hq-tile:hover .hq-tile-ic { transform: none; }
+}

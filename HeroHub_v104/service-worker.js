@@ -48,6 +48,7 @@ const CORE_ASSETS = [
   '/js/tech-month.js?v=8.52.0-materialm',
   '/js/dashboard.js?v=8.52.0-materialm',
   '/js/dash-desk.js?v=8.52.0-materialm',
+  '/js/panel-fx.js?v=8.52.0-materialm',
   '/js/page-leaderboard.js?v=8.52.0-materialm',
   '/js/page-announcements.js?v=8.52.0-materialm',
   '/js/page-truck.js?v=8.52.0-materialm',

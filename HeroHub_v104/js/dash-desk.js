@@ -147,13 +147,41 @@
   function paintTiles(){
     var box = $('hq-glance-tiles'); if(!box || !me().uid) return;
     var list = myTiles();
-    box.innerHTML = list.map(function(id){
+    box.innerHTML = list.map(function(id, n){
       var t = TILES[id], val = null; try{ val = t[4](); }catch(e){}
-      return '<button type="button" class="hq-tile' + (val && val.hot ? ' is-hot' : '') + (val ? '' : ' is-loading') + '" data-tile="' + id + '">' +
+      return '<button type="button" class="hq-tile' + (val && val.hot ? ' is-hot' : '') + (val ? '' : ' is-loading') + '" data-tile="' + id + '" style="--i:' + n + '">' +
         '<span class="hq-tile-well"><span class="hq-tile-ic is-' + t[2] + '" aria-hidden="true">' + ic(t[1], 22) + '</span><strong>' + (val ? esc(val.v) : '<i class="hq-sk"></i>') + '</strong></span>' +
         '<span class="hq-tile-tx"><b>' + esc(t[0]) + '</b><small>' + esc(tileNote(t[0], val)) + '</small></span>' +
         '<span class="hq-tile-go" aria-hidden="true">' + ic('chevron-right', 18) + '</span></button>';
     }).join('');
+    arrive(box);
+    list.forEach(function(id){
+      var el = box.querySelector('[data-tile="' + id + '"] .hq-tile-well strong'), v = el && !el.querySelector('.hq-sk') ? el.textContent : null;
+      if(v == null) return;
+      if(shownVal[id] !== v) countUp(el, shownVal[id], v);
+      shownVal[id] = v;
+    });
+  }
+  // The first time a row of cards is painted it gets .pt-arrive, so the cards come in one after another
+  // (css/panel-theme.css). Later repaints, which happen whenever a number changes, don't replay it.
+  function calm(){ return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
+  function arrive(box){
+    if(box._arrived || calm()) return; box._arrived = true;
+    box.classList.add('pt-arrive'); setTimeout(function(){ box.classList.remove('pt-arrive'); }, 1400);
+  }
+  // A tile's number counts from what it showed before (or 0) to the new value. Plain counts and dollar amounts only.
+  var shownVal = {};
+  function countUp(el, from, to){
+    var m = /^(\$?)([\d,]+)$/.exec(to); if(!m || calm() || !wide()) return;
+    var end = parseInt(m[2].replace(/,/g, ''), 10), f = /^(\$?)([\d,]+)$/.exec(from || ''), start = f ? parseInt(f[2].replace(/,/g, ''), 10) : 0;
+    if(start === end) return;
+    var t0 = performance.now(), dur = 700;
+    (function step(now){
+      if(!el.isConnected) return;
+      var k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+      el.textContent = m[1] + Math.round(start + (end - start) * e).toLocaleString('en-US');
+      if(k < 1) requestAnimationFrame(step); else el.textContent = to;
+    })(t0);
   }
   function openTilePicker(){
     if(!window.hhSheet) return;
@@ -264,7 +292,7 @@
     var max = Math.max(1, Math.min(20, +pset.max || 5)), shown = items.slice(0, max);
     var more = items.length > max ? '<button type="button" class="hq-prio-more" data-prio-all>See all ' + items.length + ' on Boards</button>' : '';
     list.classList.toggle('is-board', wide());
-    if(wide()){ list.innerHTML = prioBoard(shown) + more; return; }
+    if(wide()){ list.innerHTML = prioBoard(shown) + more; arrive(list); return; }
     list.innerHTML = shown.map(function(i){
       var bar = i.priColor || (i.late ? '#D1345B' : '#8696AA'), who = i.who && staffNames[i.who];
       return '<button type="button" class="hq-prio-row" data-prio-item="' + esc(i.id) + '" style="--bar:' + esc(bar) + '">' +
@@ -294,12 +322,13 @@
       if(!by[key]){ by[key] = { name: i.pri || (i.late ? 'Overdue' : 'Other'), color: i.priColor || (i.late ? '#D1345B' : '#8696AA'), items: [] }; cols.push(by[key]); }
       by[key].items.push(i);
     });
-    return '<div class="hq-pb">' + cols.map(function(c){
-      return '<section class="hq-pb-col" style="--c:' + esc(c.color) + ';--on:' + onColor(c.color) + '" aria-label="' + esc(c.name) + '">' +
+    var n = 0;
+    return '<div class="hq-pb">' + cols.map(function(c, ci){
+      return '<section class="hq-pb-col" style="--c:' + esc(c.color) + ';--on:' + onColor(c.color) + ';--i:' + ci + '" aria-label="' + esc(c.name) + '">' +
         '<header class="hq-pb-head"><span class="hq-pb-tag"><i aria-hidden="true"></i>' + esc(c.name) + '</span><b>' + c.items.length + '</b></header>' +
         c.items.map(function(i){
           var who = i.who && staffNames[i.who], due = fmtDue(i.due);
-          return '<button type="button" class="hq-pb-card" data-prio-item="' + esc(i.id) + '">' +
+          return '<button type="button" class="hq-pb-card" data-prio-item="' + esc(i.id) + '" style="--i:' + (++n + 1) + '">' +
             '<span class="hq-pb-top"><strong>' + esc(i.title) + '</strong><span class="hq-pb-go" aria-hidden="true">' + ic('chevron-right', 16) + '</span></span>' +
             '<small class="hq-pb-crumb">' + esc([i.boardName, i.group, i.status].filter(Boolean).join(' / ')) + '</small>' +
             '<span class="hq-pb-line' + (i.late ? ' is-late' : i.due === todayYmd() ? ' is-today' : '') + '">' + ic('calendar-event', 18) + '<span>' + esc(due ? (i.late ? 'Overdue' : 'Due ' + due) : 'No due date') + '</span></span>' +
