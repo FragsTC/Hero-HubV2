@@ -222,14 +222,14 @@
   // A quick tap opens the page straight away. The dock tucks off the edge while scrolling down, and badges pop in.
   var skipClick = false, dk = null;
   var RM = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
-  var DK_W = '#fff';
+  // inner lines take the pill's colour (white pill in dark mode, navy pill in light mode) so they read as cut-outs
   var DK_FILL = {   // solid versions of the dock icons for the current page; inner lines are white on the dark fill
     'home': '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" fill="currentColor"/>',
-    'messages': '<path d="M12 21a9 9 0 1 0-8-4.9L3 21l4.9-1A9 9 0 0 0 12 21z" fill="currentColor"/><path d="M8 10.5h8M8 14h5" stroke="' + DK_W + '"/>',
-    'layout-kanban': '<rect x="3" y="3" width="18" height="18" rx="4" fill="currentColor"/><path d="M8 7v6M12 7v3M16 7v8" stroke="' + DK_W + '"/>',
-    'calendar-event': '<rect x="2.5" y="4" width="19" height="17" rx="4" fill="currentColor"/><path d="M7.5 2.5v3M16.5 2.5v3"/><path d="M2.5 9h19" stroke="' + DK_W + '"/><circle cx="16.5" cy="16" r="1.5" fill="' + DK_W + '" stroke="none"/>',
-    'dollar': '<circle cx="12" cy="12" r="9.5" fill="currentColor"/><path d="M12 6.5v11M15 9.2c0-1.3-1.3-2.2-3-2.2s-3 .9-3 2.2 1.3 2 3 2.3 3 1 3 2.3-1.3 2.2-3 2.2-3-.9-3-2.2" stroke="' + DK_W + '"/>',
-    'calendar-days': '<rect x="2.5" y="4" width="19" height="17" rx="4" fill="currentColor"/><path d="M7.5 2.5v3M16.5 2.5v3"/><path d="M2.5 9h19" stroke="' + DK_W + '"/><g fill="' + DK_W + '" stroke="none"><circle cx="7" cy="13" r="1"/><circle cx="12" cy="13" r="1"/><circle cx="17" cy="13" r="1"/><circle cx="7" cy="17" r="1"/><circle cx="12" cy="17" r="1"/></g>',
+    'messages': '<path d="M12 21a9 9 0 1 0-8-4.9L3 21l4.9-1A9 9 0 0 0 12 21z" fill="currentColor"/><path d="M8 10.5h8M8 14h5" class="hq-dk-in"/>',
+    'layout-kanban': '<rect x="3" y="3" width="18" height="18" rx="4" fill="currentColor"/><path d="M8 7v6M12 7v3M16 7v8" class="hq-dk-in"/>',
+    'calendar-event': '<rect x="2.5" y="4" width="19" height="17" rx="4" fill="currentColor"/><path d="M7.5 2.5v3M16.5 2.5v3"/><path d="M2.5 9h19" class="hq-dk-in"/><circle cx="16.5" cy="16" r="1.5" class="hq-dk-inf" stroke="none"/>',
+    'dollar': '<circle cx="12" cy="12" r="9.5" fill="currentColor"/><path d="M12 6.5v11M15 9.2c0-1.3-1.3-2.2-3-2.2s-3 .9-3 2.2 1.3 2 3 2.3 3 1 3 2.3-1.3 2.2-3 2.2-3-.9-3-2.2" class="hq-dk-in"/>',
+    'calendar-days': '<rect x="2.5" y="4" width="19" height="17" rx="4" fill="currentColor"/><path d="M7.5 2.5v3M16.5 2.5v3"/><path d="M2.5 9h19" class="hq-dk-in"/><g class="hq-dk-inf" stroke="none"><circle cx="7" cy="13" r="1"/><circle cx="12" cy="13" r="1"/><circle cx="17" cy="13" r="1"/><circle cx="7" cy="17" r="1"/><circle cx="12" cy="17" r="1"/></g>',
     'apps': '<g fill="currentColor"><rect x="3" y="3" width="7.5" height="18" rx="2.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2.5"/></g>'
   };
   function dockOn(){ return document.body.classList.contains('hq-side') && nav && nav.classList.contains('md-pillnav') && !!dk; }

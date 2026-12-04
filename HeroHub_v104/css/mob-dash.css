@@ -186,7 +186,7 @@
    as a glass dock, 52px wide like the Claude app's side buttons. A white pill marks the current page (icon filled, name
    under it). Ticker: hold the dock and its glass grows out sideways at that row with the name (js/m3.js draws the shape). */
 @media (max-width: 767px) {
-  body.hq-side { --m3-bnav-h: 0px; --mn-lift: 0px; --dk-ga: .3; --dk-gb: 12px; }
+  body.hq-side { --m3-bnav-h: 0px; --mn-lift: 0px; --dk-ga: .3; --dk-gb: 12px; --dk-pill: #fff; --dk-on: #10202E; }
   html body.hq-side.m3-bnav.m-topbar-on .screen:not(#login) { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 40px); }
   /* sits low for the thumb, centred under the status bar but never past the strip's inner edge */
   html body.hq-side .m3-nav.md-pillnav { top: auto; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); width: 52px; height: auto;
@@ -223,15 +223,15 @@
   body.hq-side-l .hq-dk-r span { padding: 0 12px 0 6px; }
   .m3-nav.is-held .hq-dk-tk { opacity: 1; }
   /* the white pill marks the current page and glides (js/m3.js stretches it) */
-  .hq-dk-pill { position: absolute; left: 3px; top: 0; width: 46px; height: 50px; border-radius: 23px; background: #fff; z-index: -1; pointer-events: none;
+  .hq-dk-pill { position: absolute; left: 3px; top: 0; width: 46px; height: 50px; border-radius: 23px; background: var(--dk-pill); z-index: -1; pointer-events: none;
     box-shadow: 0 2px 8px rgba(0,0,0,.18); transition: transform .32s cubic-bezier(.2,.8,.2,1), opacity .1s; }
   .m3-nav.is-held .hq-dk-pill { opacity: 0 !important; }
   /* items: 46x50, icon only; the current one shows its name small under a filled icon */
   html body.hq-side .m3-nav.md-pillnav .m3-nav-i, html body.hq-side .m3-nav.md-pillnav .m3-nav-i[aria-current="page"] { width: 46px; height: 50px; padding: 0; border-radius: 23px;
     background: none !important; color: #C9D4DE !important; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; position: relative;
     transition: color .16s ease-out; -webkit-tap-highlight-color: transparent; }
-  html:not([data-theme="dark"]) body.hq-side .m3-nav.md-pillnav .m3-nav-i { color: #DCE4EC !important; }
-  html body.hq-side .m3-nav.md-pillnav .m3-nav-i[aria-current="page"] { color: #10202E !important; }
+  html body.hq-side .m3-nav.md-pillnav .m3-nav-i[aria-current="page"] { color: var(--dk-on) !important; }
+  html body.hq-side .m3-nav.md-pillnav .m3-nav-i > .m3-nav-ic { color: inherit !important; }
   html body.hq-side .m3-nav.md-pillnav .m3-nav-i > span:not(.m3-nav-ic) { display: block; font: 700 9.5px/1 var(--m-font, system-ui); letter-spacing: -.01em; white-space: nowrap; max-height: 0; opacity: 0; overflow: hidden; color: inherit !important; }
   html body.hq-side .m3-nav.md-pillnav .m3-nav-i[aria-current="page"] > span:not(.m3-nav-ic) { max-height: 12px; opacity: 1; }
   html body.hq-side .m3-nav.md-pillnav .m3-nav-ic { width: 22px; height: 22px; transition: transform .14s cubic-bezier(.2,.8,.2,1), width .16s, height .16s; }
@@ -240,17 +240,29 @@
   html body.hq-side .m3-nav.md-pillnav .m3-nav-ic .hq-dk-f { opacity: 0; transform: scale(.8); }
   html body.hq-side .m3-nav.md-pillnav .m3-nav-i[aria-current="page"].hq-dk-hasf .hq-dk-o { opacity: 0; }
   html body.hq-side .m3-nav.md-pillnav .m3-nav-ic .hq-dk-f [fill="currentColor"] { fill: currentColor; }
-  html body.hq-side .m3-nav.md-pillnav .m3-nav-ic .hq-dk-f [fill="#fff"] { fill: #fff; }
+  html body.hq-side .m3-nav.md-pillnav .m3-nav-ic .hq-dk-f .hq-dk-in { stroke: var(--dk-pill); }
+  html body.hq-side .m3-nav.md-pillnav .m3-nav-ic .hq-dk-f .hq-dk-inf { fill: var(--dk-pill); }
   html body.hq-side .m3-nav.md-pillnav .m3-nav-i[aria-current="page"] .hq-dk-f { opacity: 1; transform: none; }
   html body.hq-side .m3-nav.md-pillnav .m3-nav-i:active .m3-nav-ic { transform: scale(.88); transition-duration: .08s; }
+  html body.hq-side .m3-nav.md-pillnav .m3-nav-ic::before { display: none !important; }
   /* while holding: the pill steps aside, the current page goes back to plain, the row under the thumb lights white */
   html body.hq-side .m3-nav.md-pillnav.is-held .m3-nav-i { color: #C9D4DE !important; }
-  html:not([data-theme="dark"]) body.hq-side .m3-nav.md-pillnav.is-held .m3-nav-i { color: #DCE4EC !important; }
   html body.hq-side .m3-nav.md-pillnav.is-held .m3-nav-i.is-over { color: #fff !important; }
   html body.hq-side .m3-nav.md-pillnav.is-held .m3-nav-i > span:not(.m3-nav-ic) { opacity: 0; }
   html body.hq-side .m3-nav.md-pillnav.is-held .m3-nav-i .hq-dk-f { opacity: 0; }
   html body.hq-side .m3-nav.md-pillnav.is-held .m3-nav-i .hq-dk-o { opacity: 1 !important; }
   html body.hq-side .m3-nav.md-pillnav .m3-nav-badge { position: absolute; top: -8px; right: -10px; box-shadow: 0 0 0 2px rgba(20,33,50,.9); }
+  /* light mode: the same glass, frosted white instead of smoked; navy pill, dark icons and names */
+  html:not([data-theme="dark"]) body.hq-side { --dk-pill: #10202E; --dk-on: #fff; }
+  html:not([data-theme="dark"]) .hq-dk-base, html:not([data-theme="dark"]) .hq-dk-ex {
+    background: linear-gradient(180deg, rgba(255,255,255,.55), rgba(255,255,255,.12) 45%), rgba(255,255,255,calc(var(--dk-ga) + .14)); }
+  html:not([data-theme="dark"]) .hq-dk-base { box-shadow: inset 0 0 0 1px rgba(255,255,255,.7), inset 0 1px 0 rgba(255,255,255,.95), 0 0 0 1px rgba(16,32,46,.07), 0 12px 30px rgba(16,32,46,.16); }
+  html:not([data-theme="dark"]) .hq-dk-rim path { stroke: rgba(16,32,46,.13); }
+  html:not([data-theme="dark"]) .hq-dk-r span { color: #10202E; text-shadow: 0 1px 2px rgba(255,255,255,.6); }
+  html:not([data-theme="dark"]) .hq-dk-pill { box-shadow: 0 2px 8px rgba(16,32,46,.25); }
+  html:not([data-theme="dark"]) body.hq-side .m3-nav.md-pillnav .m3-nav-i:not([aria-current]), html:not([data-theme="dark"]) body.hq-side .m3-nav.md-pillnav.is-held .m3-nav-i { color: #3E4D5E !important; }
+  html:not([data-theme="dark"]) body.hq-side .m3-nav.md-pillnav.is-held .m3-nav-i.is-over { color: #10202E !important; }
+  html:not([data-theme="dark"]) body.hq-side .m3-nav.md-pillnav .m3-nav-badge { box-shadow: 0 0 0 2px rgba(255,255,255,.95); }
   /* tuck off the edge while scrolling down (js/m3.js); also while typing */
   body.hq-side-r .m3-nav.md-pillnav.is-tuck, body.hq-side-r.md-pill-on.m3-nav-hide .m3-nav.md-pillnav { transform: translateX(90px); transition: transform .22s cubic-bezier(.4,0,1,1); }
   body.hq-side-l .m3-nav.md-pillnav.is-tuck, body.hq-side-l.md-pill-on.m3-nav-hide .m3-nav.md-pillnav { transform: translateX(-90px); transition: transform .22s cubic-bezier(.4,0,1,1); }
