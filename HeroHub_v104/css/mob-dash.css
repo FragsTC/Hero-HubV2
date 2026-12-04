@@ -178,3 +178,25 @@
   body.mdash-on.mdash-home #m-topbar { display: none !important; }
   html body.mdash-on.mdash-home #home.screen { padding-top: calc(env(safe-area-inset-top, 0px) + 10px) !important; padding-left: 0 !important; padding-right: 0 !important; }
 }
+
+/* ---------- Side dock (foldable iPhone, outer screen) ----------
+   When the status bar runs down one side (body.hq-side-r / hq-side-l, set by js/m3.js), the pill bar stands up in that
+   strip under the status bar instead of sitting at the bottom. The current page keeps its white pill, icon over label. */
+@media (max-width: 767px) {
+  body.hq-side { --m3-bnav-h: 0px; --mn-lift: 0px; }
+  html body.hq-side.m3-bnav.m-topbar-on .screen:not(#login) { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 40px); }
+  html body.hq-side .m3-nav.md-pillnav { top: var(--hq-dock-top, 262px); bottom: calc(14px + env(safe-area-inset-bottom, 0px)); width: 50px; height: auto;
+    flex-direction: column; justify-content: flex-start; padding: 6px 0; gap: 8px; }
+  html body.hq-side-r .m3-nav.md-pillnav { left: auto; right: max(2px, calc((env(safe-area-inset-right, 0px) - 50px) / 2)); }
+  html body.hq-side-l .m3-nav.md-pillnav { right: auto; left: max(2px, calc((env(safe-area-inset-left, 0px) - 50px) / 2)); }
+  html body.hq-side .m3-nav.md-pillnav .m3-nav-i { width: 42px; height: 42px; }
+  html body.hq-side .m3-nav.md-pillnav .m3-nav-i[aria-current="page"] { width: 42px; height: 52px; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+  html body.hq-side .m3-nav.md-pillnav .m3-nav-i[aria-current="page"] > span:not(.m3-nav-ic) { font-size: 10px; line-height: 1; }
+  html body.hq-side .m3-nav.md-pillnav .m3-nav-i[aria-current="page"] .m3-nav-ic svg { width: 20px; height: 20px; }
+  html body.hq-side .m3-nav.md-pillnav [data-m3-go="more"] { margin-top: auto; }
+  html body.hq-side .m3-nav.md-pillnav .m3-nav-badge { top: -4px; right: -8px; }
+  body.hq-side-r.md-pill-on.m3-nav-hide .m3-nav.md-pillnav { transform: translateX(90px); }
+  body.hq-side-l.md-pill-on.m3-nav-hide .m3-nav.md-pillnav { transform: translateX(-90px); }
+  body.hq-side .m3-fab { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
+  body.hq-side .m3-snack-host, body.hq-side .m3-ftb, body.hq-side .hq-notices, body.hq-side .rq-bar { bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
+}

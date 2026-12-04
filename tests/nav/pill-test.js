@@ -112,6 +112,38 @@ const CASES = {
       if (w === 320) await s.page.screenshot({ path: path.join(SHOTS, 'pill-320.png') });
       noErrors(s); await s.close();
     }
+  },
+
+  // Foldable iPhone outer screen: status bar down the right side (a wide inset on that side only) -> the bar docks there.
+  // Ordinary iPhones (no side inset upright, both sides when turned) keep the bottom bar and the old spacing.
+  async side_dock(browser) {
+    const cases = [
+      ['duo-outer', { width: 453, height: 667 }, { top: 0, right: 54, bottom: 0, left: 0 }, 'r'],
+      ['iphone-up', { width: 393, height: 852 }, { top: 59, right: 0, bottom: 34, left: 0 }, ''],
+      ['iphone-turned', { width: 852, height: 393 }, { top: 0, right: 59, bottom: 21, left: 59 }, ''],
+      ['iphone-turned-small', { width: 667, height: 375 }, { top: 0, right: 47, bottom: 21, left: 47 }, ''],
+    ];
+    for (const [tag, vp, insets, want] of cases) {
+      const s = await signedInPage(browser, { role: 'manager', viewport: vp });
+      const cdp = await s.page.context().newCDPSession(s.page);
+      await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets });
+      await s.page.evaluate(() => { window.dispatchEvent(new Event('resize')); window.goTo('home'); }); await wait(s.page, 900);
+      const r = await s.page.evaluate(() => {
+        const n = document.querySelector('.m3-nav'), nb = n && n.getBoundingClientRect(), sc = document.querySelector('.screen.active');
+        return { side: window.hqSideStrip(), cls: document.body.classList.contains('hq-side'), nav: nb && { l: Math.round(nb.left), r: Math.round(nb.right), t: Math.round(nb.top), w: Math.round(nb.width), h: Math.round(nb.height) },
+          mr: parseFloat(getComputedStyle(sc).marginRight) || 0, hs: document.documentElement.scrollWidth > innerWidth + 1, vw: innerWidth };
+      });
+      check(r.side === want && r.cls === !!want, tag + ' side ' + JSON.stringify(r));
+      if (want) {
+        check(r.nav.w <= 54 && r.nav.h > 200 && r.nav.l >= r.vw - 54 && r.nav.t >= 250, tag + ' dock ' + JSON.stringify(r.nav));
+        check(Math.round(r.mr) === 54 && !r.hs, tag + ' page edge ' + JSON.stringify(r));
+        await s.page.screenshot({ path: path.join(SHOTS, 'side-dock.png') });
+      } else {
+        check(r.mr === 0, tag + ' page spacing changed ' + JSON.stringify(r));
+        if (vp.width < 700) check(r.nav.h < 90 && r.nav.w > 200, tag + ' bottom bar ' + JSON.stringify(r.nav));
+      }
+      noErrors(s); await s.close();
+    }
   }
 };
 
