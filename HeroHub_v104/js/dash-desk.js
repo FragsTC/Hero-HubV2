@@ -138,14 +138,21 @@
       if(res.error) throw res.error;
     }catch(e){ snack('Couldn’t save your tiles. They’ll stay on this device.', 'error'); }
   }
+  // The line under a tile's name: its own detail when it says more than the name does, else whether it needs a look.
+  function tileNote(name, val){
+    if(!val) return 'Loading…';
+    if(val.sub && val.sub.toLowerCase() !== name.toLowerCase()) return val.sub;
+    return val.hot ? 'Needs a look' : /^\$?0$/.test(val.v) ? 'None right now' : 'View';
+  }
   function paintTiles(){
     var box = $('hq-glance-tiles'); if(!box || !me().uid) return;
     var list = myTiles();
     box.innerHTML = list.map(function(id){
       var t = TILES[id], val = null; try{ val = t[4](); }catch(e){}
       return '<button type="button" class="hq-tile' + (val && val.hot ? ' is-hot' : '') + (val ? '' : ' is-loading') + '" data-tile="' + id + '">' +
-        '<span class="hq-tile-ic is-' + t[2] + '" aria-hidden="true">' + ic(t[1], 20) + '</span>' +
-        '<span class="hq-tile-tx"><strong>' + (val ? esc(val.v) : '<i class="hq-sk"></i>') + '</strong><small>' + esc(val ? val.sub : t[0]) + '</small></span></button>';
+        '<span class="hq-tile-well"><span class="hq-tile-ic is-' + t[2] + '" aria-hidden="true">' + ic(t[1], 22) + '</span><strong>' + (val ? esc(val.v) : '<i class="hq-sk"></i>') + '</strong></span>' +
+        '<span class="hq-tile-tx"><b>' + esc(t[0]) + '</b><small>' + esc(tileNote(t[0], val)) + '</small></span>' +
+        '<span class="hq-tile-go" aria-hidden="true">' + ic('chevron-right', 18) + '</span></button>';
     }).join('');
   }
   function openTilePicker(){
@@ -254,8 +261,11 @@
     list.setAttribute('aria-busy', String(!items));
     if(!items){ list.innerHTML = '<div class="hq-prio-sk"><i></i><i></i><i></i></div>'; return; }
     if(!items.length){ list.innerHTML = '<div class="hq-prio-empty">' + ic('check-circle', 20) + '<span>' + (whoMode() === 'me' ? 'Nothing high priority assigned to you.' : 'Nothing high priority right now.') + '</span></div>'; return; }
-    var max = Math.max(1, Math.min(20, +pset.max || 5));
-    list.innerHTML = items.slice(0, max).map(function(i){
+    var max = Math.max(1, Math.min(20, +pset.max || 5)), shown = items.slice(0, max);
+    var more = items.length > max ? '<button type="button" class="hq-prio-more" data-prio-all>See all ' + items.length + ' on Boards</button>' : '';
+    list.classList.toggle('is-board', wide());
+    if(wide()){ list.innerHTML = prioBoard(shown) + more; return; }
+    list.innerHTML = shown.map(function(i){
       var bar = i.priColor || (i.late ? '#D1345B' : '#8696AA'), who = i.who && staffNames[i.who];
       return '<button type="button" class="hq-prio-row" data-prio-item="' + esc(i.id) + '" style="--bar:' + esc(bar) + '">' +
         '<span class="hq-prio-main"><strong>' + esc(i.title) + '</strong><small>' + esc(i.boardName + (i.group ? ' · ' + i.group : '')) + (i.pri ? ' · <b style="color:' + esc(bar) + '">' + esc(i.pri) + '</b>' : '') + '</small></span>' +
@@ -263,7 +273,41 @@
         '<span class="hq-prio-due' + (i.late ? ' is-late' : i.due === todayYmd() ? ' is-today' : '') + '">' + esc(fmtDue(i.due)) + '</span>' +
         '<span class="hq-prio-av" title="' + esc(who || 'Unassigned') + '">' + (who ? esc(initials(who)) : '') + '</span>' +
         '<span class="hq-prio-go" aria-hidden="true">' + ic('chevron-right', 16) + '</span></button>';
-    }).join('') + (items.length > max ? '<button type="button" class="hq-prio-more" data-prio-all>See all ' + items.length + ' on Boards</button>' : '');
+    }).join('') + more;
+  }
+  // Wide screens (css/panel-theme.css): the same items as a small board, one column per priority, each item a card
+  // with its board, due date, owner and priority on their own lines.
+  var wideMq = window.matchMedia ? window.matchMedia('(min-width: 1024px)') : null;
+  function wide(){ return !!(wideMq && wideMq.matches); }
+  if(wideMq){ var onWide = function(){ paintPrio(); }; if(wideMq.addEventListener) wideMq.addEventListener('change', onWide); else if(wideMq.addListener) wideMq.addListener(onWide); }
+  var FLAG = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 21V4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M5 5h11.2a.8.8 0 0 1 .62 1.3L14.6 9l2.22 2.7a.8.8 0 0 1-.62 1.3H5z" fill="currentColor"/></svg>';
+  // Dark or white text on a label colour, whichever reads better.
+  function onColor(hex){
+    var m = /^#?([0-9a-f]{6})$/i.exec(String(hex || '').trim()); if(!m) return '#fff';
+    var n = parseInt(m[1], 16), l = (0.299 * (n >> 16 & 255) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) / 255;
+    return l > 0.62 ? '#14202E' : '#fff';
+  }
+  function prioBoard(items){
+    var cols = [], by = {};
+    items.forEach(function(i){
+      var key = i.pri ? i.pri.toLowerCase() : (i.late ? '~overdue' : '~other');
+      if(!by[key]){ by[key] = { name: i.pri || (i.late ? 'Overdue' : 'Other'), color: i.priColor || (i.late ? '#D1345B' : '#8696AA'), items: [] }; cols.push(by[key]); }
+      by[key].items.push(i);
+    });
+    return '<div class="hq-pb">' + cols.map(function(c){
+      return '<section class="hq-pb-col" style="--c:' + esc(c.color) + ';--on:' + onColor(c.color) + '" aria-label="' + esc(c.name) + '">' +
+        '<header class="hq-pb-head"><span class="hq-pb-tag"><i aria-hidden="true"></i>' + esc(c.name) + '</span><b>' + c.items.length + '</b></header>' +
+        c.items.map(function(i){
+          var who = i.who && staffNames[i.who], due = fmtDue(i.due);
+          return '<button type="button" class="hq-pb-card" data-prio-item="' + esc(i.id) + '">' +
+            '<span class="hq-pb-top"><strong>' + esc(i.title) + '</strong><span class="hq-pb-go" aria-hidden="true">' + ic('chevron-right', 16) + '</span></span>' +
+            '<small class="hq-pb-crumb">' + esc([i.boardName, i.group, i.status].filter(Boolean).join(' / ')) + '</small>' +
+            '<span class="hq-pb-line' + (i.late ? ' is-late' : i.due === todayYmd() ? ' is-today' : '') + '">' + ic('calendar-event', 18) + '<span>' + esc(due ? (i.late ? 'Overdue' : 'Due ' + due) : 'No due date') + '</span></span>' +
+            '<span class="hq-pb-line">' + ic('user', 18) + (who ? '<span class="hq-prio-av">' + esc(initials(who)) + '</span><span>' + esc(who) + '</span>' : '<span>Unassigned</span>') + '</span>' +
+            (i.pri ? '<span class="hq-pb-line is-flag">' + FLAG + '<span>' + esc(i.pri) + ' priority</span></span>' : '') +
+            '</button>';
+        }).join('') + '</section>';
+    }).join('') + '</div>';
   }
   function openPrioSettings(){
     if(!window.hhSheet || !isMgr()) return;
