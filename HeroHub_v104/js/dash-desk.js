@@ -329,11 +329,11 @@
         c.items.map(function(i){
           var who = i.who && staffNames[i.who], due = fmtDue(i.due);
           return '<button type="button" class="hq-pb-card" data-prio-item="' + esc(i.id) + '" style="--i:' + (++n + 1) + '">' +
-            '<span class="hq-pb-top"><strong>' + esc(i.title) + '</strong><span class="hq-pb-go" aria-hidden="true">' + ic('chevron-right', 16) + '</span></span>' +
-            '<small class="hq-pb-crumb">' + esc([i.boardName, i.group, i.status].filter(Boolean).join(' / ')) + '</small>' +
-            '<span class="hq-pb-line' + (i.late ? ' is-late' : i.due === todayYmd() ? ' is-today' : '') + '">' + ic('calendar-event', 18) + '<span>' + esc(due ? (i.late ? 'Overdue' : 'Due ' + due) : 'No due date') + '</span></span>' +
-            '<span class="hq-pb-line">' + ic('user', 18) + (who ? '<span class="hq-prio-av">' + esc(initials(who)) + '</span><span>' + esc(who) + '</span>' : '<span>Unassigned</span>') + '</span>' +
-            (i.pri ? '<span class="hq-pb-line is-flag">' + FLAG + '<span>' + esc(i.pri) + ' priority</span></span>' : '') +
+            '<span class="hq-pb-top"><small class="hq-pb-crumb">' + esc([i.boardName, i.group].filter(Boolean).join(' / ')) + '</small><span class="hq-pb-go" aria-hidden="true">' + ic('chevron-right', 16) + '</span></span>' +
+            '<strong class="hq-pb-title">' + esc(i.title) + '</strong>' +
+            '<span class="hq-pb-chips">' + (i.status ? '<span class="hq-pb-chip">' + esc(i.status) + '</span>' : '') +
+              '<span class="hq-pb-chip' + (i.late ? ' is-late' : i.due === todayYmd() ? ' is-today' : '') + '">' + ic('calendar-event', 14) + esc(due ? (i.late ? 'Overdue' : 'Due ' + due) : 'No due date') + '</span></span>' +
+            '<span class="hq-pb-foot">' + (who ? '<span class="hq-prio-av">' + esc(initials(who)) + '</span><span>' + esc(who) + '</span>' : '<span class="hq-prio-av is-none" aria-hidden="true">' + ic('user', 14) + '</span><span>Unassigned</span>') + '</span>' +
             '</button>';
         }).join('') + '</section>';
     }).join('') + '</div>';
