@@ -949,7 +949,7 @@
   }
   var SCREEN_WORDS = {
     home: 'home dashboard overview start', teamchat: 'chat messages channels talk', timeoff: 'vacation pto leave holiday days off',
-    myday: 'start end day morning shift truck checklist hours gear field', announcements: 'news notices bell posts', calendar: 'company calendar events holidays meetings weather days who is out off', assets: 'tools equipment inventory check out check in', truckinspect: 'truck vehicle inspection checklist',
+    myday: 'start end day morning shift truck hours gear field', announcements: 'news notices bell posts', calendar: 'company calendar events holidays meetings weather days who is out off', assets: 'tools equipment inventory check out check in', truckinspect: 'truck vehicle inspection checklist',
     pwlog: 'pressure washer hours log engine start end', profiles: 'employees team directory contacts people staff', leaderboard: 'ranking scores points top',
     heroclub: 'members club membership customers', upsells: 'upsell add-on extra sold commission payroll approve', pricing: 'price quote calculator estimate residential', reports: 'damage injury accident incident report callback expense receipt reimbursement', calc: 'drone calculator 3d building saved quotes commercial quote business building',
     touchup: 'touch up paint calculator', uniforms: 'uniform shirt hoodie jacket clothing order allotment', boards: 'board management tasks to do items monday work list sent', settings: 'settings preferences theme dark light mode notifications push password face id profile job title version update', checks: 'checks check payment collected customer paid money turn in deposit received', forms: 'forms form waiver damage waiver sign signature customer agreement signed', digest: 'weekly summary digest last week report numbers upsells inspections repairs hours overdue tools monday', admin: 'admin settings staff users roles manage'
@@ -978,7 +978,7 @@
     if(canSee('uniforms')) items.push({ group: 'Actions', label: 'Order uniforms', icon: 'shirt', words: 'uniform shirt hoodie jacket clothing order allotment', run: function(){ window.goTo('uniforms'); } });
     if(canSee('assets')) items.push({ group: 'Actions', label: 'Check out a tool', icon: 'tool', words: 'borrow take equipment asset', run: function(){ window.goTo('assets'); if(typeof window.assetTab === 'function') afterNav(function(){ window.assetTab('check-out'); }); } });
     if(canSee('myday')){
-      items.push({ group: 'Actions', label: 'Start my day', icon: 'sunrise', words: 'morning begin shift truck inspection checklist engine hours check out gear', run: function(){ if(typeof window.foOpenMyDay === 'function') window.foOpenMyDay('start'); } });
+      items.push({ group: 'Actions', label: 'Start my day', icon: 'sunrise', words: 'morning begin shift truck engine hours mileage check out gear', run: function(){ if(typeof window.foOpenMyDay === 'function') window.foOpenMyDay('start'); } });
       items.push({ group: 'Actions', label: 'End my day', icon: 'sunset', words: 'evening finish shift engine hours check in gear return', run: function(){ if(typeof window.foOpenMyDay === 'function') window.foOpenMyDay('end'); } });
     }
     if(canSee('pwlog')) items.push({ group: 'Actions', label: 'Log start of day', icon: 'clock-hour-4', words: 'pressure washer hours engine morning pw', run: function(){ window.goTo('pwlog'); if(typeof window.pwTab === 'function') afterNav(function(){ window.pwTab('start'); }); } });
