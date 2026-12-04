@@ -215,39 +215,169 @@
     try{ window.scrollTo({ top: 0 }); }catch(err){}
     setTimeout(paintNav, 0);
   }
-  // ---------- Side dock labels (foldable iPhone, outer screen; css/mob-dash.css) ----------
-  // The dock is icons only, so touching it slides every label out to the left. Sliding the thumb along it lights up the
-  // label under the thumb, and lifting opens that page. The labels peek out once on their own the first time the dock shows.
-  var skipClick = false, peekT = 0, scrub = null;
-  function dockOn(){ return document.body.classList.contains('hq-side') && nav && nav.classList.contains('md-pillnav'); }
-  function peek(ms){ nav.classList.add('is-peek'); clearTimeout(peekT); if(ms) peekT = setTimeout(function(){ nav.classList.remove('is-peek'); }, ms); }
-  function dockAt(x, y){ var el = document.elementFromPoint(x, y); el = el && el.closest && el.closest('.m3-nav-i[data-m3-go]'); return el && nav.contains(el) ? el : null; }
-  function mark(b){ nav.querySelectorAll('.is-scrub').forEach(function(x){ if(x !== b) x.classList.remove('is-scrub'); }); if(b) b.classList.add('is-scrub'); }
+  // ---------- Side dock (foldable iPhone, outer screen; css/mob-dash.css) ----------
+  // Glass dock, icons only. A white pill marks the current page and stretches as it glides to the next one.
+  // Ticker: hold an icon (or slide off it) and the dock's own glass grows out sideways at that row, just wide enough
+  // for its name. Slide and the bump follows the thumb, the name rolling up or down; lift to open, slide off to cancel.
+  // A quick tap opens the page straight away. The dock tucks off the edge while scrolling down, and badges pop in.
+  var skipClick = false, dk = null;
+  var RM = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+  var DK_W = '#fff';
+  var DK_FILL = {   // solid versions of the dock icons for the current page; inner lines are white on the dark fill
+    'home': '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" fill="currentColor"/>',
+    'messages': '<path d="M12 21a9 9 0 1 0-8-4.9L3 21l4.9-1A9 9 0 0 0 12 21z" fill="currentColor"/><path d="M8 10.5h8M8 14h5" stroke="' + DK_W + '"/>',
+    'layout-kanban': '<rect x="3" y="3" width="18" height="18" rx="4" fill="currentColor"/><path d="M8 7v6M12 7v3M16 7v8" stroke="' + DK_W + '"/>',
+    'calendar-event': '<rect x="2.5" y="4" width="19" height="17" rx="4" fill="currentColor"/><path d="M7.5 2.5v3M16.5 2.5v3"/><path d="M2.5 9h19" stroke="' + DK_W + '"/><circle cx="16.5" cy="16" r="1.5" fill="' + DK_W + '" stroke="none"/>',
+    'dollar': '<circle cx="12" cy="12" r="9.5" fill="currentColor"/><path d="M12 6.5v11M15 9.2c0-1.3-1.3-2.2-3-2.2s-3 .9-3 2.2 1.3 2 3 2.3 3 1 3 2.3-1.3 2.2-3 2.2-3-.9-3-2.2" stroke="' + DK_W + '"/>',
+    'calendar-days': '<rect x="2.5" y="4" width="19" height="17" rx="4" fill="currentColor"/><path d="M7.5 2.5v3M16.5 2.5v3"/><path d="M2.5 9h19" stroke="' + DK_W + '"/><g fill="' + DK_W + '" stroke="none"><circle cx="7" cy="13" r="1"/><circle cx="12" cy="13" r="1"/><circle cx="17" cy="13" r="1"/><circle cx="7" cy="17" r="1"/><circle cx="12" cy="17" r="1"/></g>',
+    'apps': '<g fill="currentColor"><rect x="3" y="3" width="7.5" height="18" rx="2.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2.5"/></g>'
+  };
+  function dockOn(){ return document.body.classList.contains('hq-side') && nav && nav.classList.contains('md-pillnav') && !!dk; }
+  function dkItems(){ return [].slice.call(nav.querySelectorAll('.m3-nav-i[data-m3-go]')); }
+  // Adds the dock's glass, pill, the Ticker surface and the rolling names (after the buttons are built)
+  function dockDecor(){
+    var its = dkItems(), ns = 'http://www.w3.org/2000/svg';
+    var base = document.createElement('span'); base.className = 'hq-dk-base'; base.setAttribute('aria-hidden', 'true');
+    var pill = document.createElement('span'); pill.className = 'hq-dk-pill'; pill.setAttribute('aria-hidden', 'true');
+    var ex = document.createElement('span'); ex.className = 'hq-dk-ex'; ex.setAttribute('aria-hidden', 'true');
+    var rim = document.createElementNS(ns, 'svg'); rim.setAttribute('class', 'hq-dk-rim'); rim.setAttribute('aria-hidden', 'true');
+    var rp = document.createElementNS(ns, 'path'); rim.appendChild(rp);
+    var tk = document.createElement('span'); tk.className = 'hq-dk-tk'; tk.setAttribute('aria-hidden', 'true');
+    tk.innerHTML = '<span class="hq-dk-w"><span class="hq-dk-r">' + its.map(function(b){ return '<span>' + esc(b.getAttribute('data-tip')) + '</span>'; }).join('') + '</span></span>';
+    [base, ex, rim, pill, tk].forEach(function(el){ nav.insertBefore(el, nav.firstChild); });
+    its.forEach(function(b){
+      var ic = b.querySelector('.m3-nav-ic'), o = ic && ic.querySelector('svg'), name = b.getAttribute('data-ic'), f = DK_FILL[name];
+      if(!o || !f) return;
+      o.classList.add('hq-dk-o');
+      ic.insertAdjacentHTML('afterbegin', '<svg class="hq-dk-f" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + f + '</svg>');
+      b.classList.add('hq-dk-hasf');
+    });
+    dk = { base: base, pill: pill, ex: ex, rim: rim, rp: rp, tk: tk, roll: tk.querySelector('.hq-dk-r'), pillY: null, shp: { y: 0, w: 0 }, anim: 0, off: 0, hold: null };
+  }
+  var yOf = function(b){ return b.offsetTop; };
+  // the pill: glides to the current page, stretching tall on the way like a drop of water
+  function pillTo(b, animate){
+    if(!dk) return;
+    if(!b){ dk.pill.style.opacity = '0'; dk.pillY = null; return; }
+    var y1 = yOf(b), y0 = dk.pillY; dk.pill.style.opacity = '';
+    dk.pill.style.transform = 'translateY(' + y1 + 'px)';
+    if(animate && y0 != null && y0 !== y1 && !RM.matches && dk.pill.animate){
+      var k = (Math.abs(y1 - y0) + 50) / 50, mid = Math.min(y0, y1);
+      dk.pill.animate([
+        { transform: 'translateY(' + y0 + 'px) scaleY(1)', transformOrigin: 'top' },
+        { transform: 'translateY(' + mid + 'px) scaleY(' + k + ')', transformOrigin: 'top', offset: .42, easing: 'cubic-bezier(.3,.7,.2,1)' },
+        { transform: 'translateY(' + y1 + 'px) scaleY(1)', transformOrigin: 'top' }
+      ], { duration: 340, easing: 'cubic-bezier(.4,0,.2,1)' });
+    }
+    dk.pillY = y1;
+  }
+  // Ticker surface: the dock plus one row grown out sideways, as one path so colour and blur stay continuous.
+  // Drawn growing to the left; the left-hand dock flips it with CSS.
+  function shapePath(y0, w){
+    var EW = 240, H = nav.offsetHeight, L = EW - 52, R = EW, rd = 26, X = L - w;
+    var A = function(r, x, y, s){ return r > .3 ? ' A' + r + ',' + r + ' 0 0 ' + s + ' ' + x + ',' + y : ' L' + x + ',' + y; };
+    var top = 'M' + (L + rd) + ',0 H' + (R - rd) + A(rd, R, rd, 1) + ' V' + (H - rd) + A(rd, R - rd, H, 1);
+    if(w < .5) return top + ' H' + (L + rd) + A(rd, L, H - rd, 1) + ' V' + rd + A(rd, L + rd, 0, 1) + ' Z';
+    var yb = y0 + 50, f = Math.min(12, w / 2), c = Math.min(rd, Math.max(0, w - f));
+    if(y0 - rd < 12)   // first row: the bump runs flush with the dock's top edge
+      return 'M' + (X + rd) + ',0 H' + (R - rd) + A(rd, R, rd, 1) + ' V' + (H - rd) + A(rd, R - rd, H, 1) + ' H' + (L + rd) + A(rd, L, H - rd, 1)
+        + ' V' + (yb + f) + A(f, L - f, yb, 0) + ' H' + (X + c) + A(c, X, yb - c, 1) + ' V' + rd + A(rd, X + rd, 0, 1) + ' Z';
+    if(H - rd - yb < 12)   // last row: flush with the bottom edge
+      return top + ' H' + (X + rd) + A(rd, X, H - rd, 1) + ' V' + (y0 + c) + A(c, X + c, y0, 1) + ' H' + (L - f) + A(f, L, y0 - f, 0)
+        + ' V' + rd + A(rd, L + rd, 0, 1) + ' Z';
+    var er = Math.min(25, Math.max(0, w - f));
+    return top + ' H' + (L + rd) + A(rd, L, H - rd, 1) + ' V' + (yb + f) + A(f, L - f, yb, 0) + ' H' + (X + er)
+      + (er > .3 ? ' A' + er + ',25 0 0 1 ' + (X + er) + ',' + y0 : ' L' + X + ',' + y0) + ' H' + (L - f) + A(f, L, y0 - f, 0) + ' V' + rd + A(rd, L + rd, 0, 1) + ' Z';
+  }
+  function drawShape(){
+    var H = nav.offsetHeight, d = shapePath(dk.shp.y, dk.shp.w);
+    var url = 'url("data:image/svg+xml,' + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' width='240' height='" + H + "' viewBox='0 0 240 " + H + "'><path d='" + d + "'/></svg>") + '")';
+    dk.ex.style.webkitMaskImage = url; dk.ex.style.maskImage = url;
+    dk.rim.setAttribute('viewBox', '0 0 240 ' + H); dk.rp.setAttribute('d', d);
+  }
+  function grow(y, w, done){
+    cancelAnimationFrame(dk.anim);
+    var s = dk.shp, y0 = s.y, w0 = s.w, t0 = performance.now(), shrink = w < w0, dur = RM.matches ? 0 : (shrink ? 170 : 260);
+    var ease = shrink ? function(k){ return k * k; } : function(k){ return 1 - Math.pow(1 - k, 4); };
+    (function step(now){
+      var k = dur ? Math.min(1, (now - t0) / dur) : 1, e = ease(k);
+      s.y = y0 + (y - y0) * e; s.w = w0 + (w - w0) * e; drawShape();
+      if(k < 1) dk.anim = requestAnimationFrame(step); else if(done) dk.off = setTimeout(done, 0);
+    })(t0);
+  }
+  function nearest(cy){
+    var r = nav.getBoundingClientRect(), best = null, d = 1e9;
+    dkItems().forEach(function(b){ var c = r.top + b.offsetTop + b.offsetHeight / 2, dd = Math.abs(c - cy); if(dd < d){ d = dd; best = b; } });
+    return best;
+  }
+  function overItem(b){
+    var h = dk.hold; if(h) h.over = b;
+    dkItems().forEach(function(x){ x.classList.toggle('is-over', x === b); });
+    if(!b) return;
+    var i = dkItems().indexOf(b), nm = dk.roll.children[i];
+    dk.roll.style.transform = 'translateY(' + (-i * 50) + 'px)';
+    dk.tk.style.transform = 'translateY(' + yOf(b) + 'px)';
+    grow(yOf(b), (nm ? nm.offsetWidth : 80) + 18);
+  }
+  function beginHold(){
+    var h = dk.hold; if(!h || h.on) return; h.on = true;
+    try{ nav.setPointerCapture(h.id); }catch(err){}
+    clearTimeout(dk.off);
+    nav.classList.add('is-held', 'is-tk');
+    dk.roll.style.transition = 'none'; dk.tk.style.transition = 'none';
+    dk.shp.y = yOf(h.start); dk.shp.w = 0; drawShape();
+    overItem(h.start);
+    dk.roll.offsetWidth; dk.roll.style.transition = ''; dk.tk.style.transition = '';
+  }
+  function endHold(commit){
+    var h = dk && dk.hold; if(!h) return; clearTimeout(h.t); dk.hold = null;
+    if(!h.on) return;   // a quick tap: the click opens the page
+    skipClick = true; setTimeout(function(){ skipClick = false; }, 350);
+    nav.classList.remove('is-held');
+    grow(dk.shp.y, 0, function(){ nav.classList.remove('is-tk'); });
+    var go = commit && h.over ? h.over.getAttribute('data-m3-go') : null;
+    overItem(null);
+    if(go) navGo(go);
+  }
   function dockGestures(){
     nav.addEventListener('pointerdown', function(e){
-      if(!dockOn()) return;
-      var b = dockAt(e.clientX, e.clientY); scrub = { start: b, cur: b, moved: false };
-      peek(0); mark(b);
+      if(!dockOn() || e.button > 0) return;
+      var el = e.target.closest && e.target.closest('.m3-nav-i[data-m3-go]'); if(!el) return;
+      dk.hold = { id: e.pointerId, start: el, over: el, on: false, t: setTimeout(beginHold, 220) };
     });
     nav.addEventListener('pointermove', function(e){
-      if(!scrub) return;
-      var b = dockAt(e.clientX, e.clientY); if(b === scrub.cur) return;
-      scrub.cur = b; if(b !== scrub.start) scrub.moved = true; mark(b);
+      var h = dk && dk.hold; if(!h) return;
+      var b = nearest(e.clientY);
+      if(!h.on && b !== h.start){ clearTimeout(h.t); beginHold(); }
+      if(!h.on) return;
+      var r = nav.getBoundingClientRect(), off = e.clientY < r.top - 40 || e.clientY > r.bottom + 40;   // slid well off the dock: nothing picked
+      if(off) b = null;
+      if(b !== h.over) overItem(b);
     });
-    function end(go){
-      if(!scrub) return; var s = scrub; scrub = null;
-      if(go && s.moved && s.cur){ skipClick = true; setTimeout(function(){ skipClick = false; }, 400); navGo(s.cur.getAttribute('data-m3-go')); }
-      else if(s.moved){ skipClick = true; setTimeout(function(){ skipClick = false; }, 400); }   // slid off the dock: open nothing
-      setTimeout(function(){ mark(null); }, 220); peek(650);
-    }
-    nav.addEventListener('pointerup', function(){ end(true); });
-    nav.addEventListener('pointercancel', function(){ end(false); });
+    nav.addEventListener('pointerup', function(){ endHold(true); });
+    nav.addEventListener('pointercancel', function(){ endHold(false); });
+    nav.addEventListener('keydown', function(e){ if(e.key === 'Escape' && dk && dk.hold) endHold(false); });
+    nav.addEventListener('contextmenu', function(e){ if(dockOn()) e.preventDefault(); });   // a long press shouldn't open the phone's menu
   }
-  var dockTaught = false;
-  function teachDock(){
-    if(dockTaught || !dockOn()) return; dockTaught = true;
-    try{ if(sessionStorage.getItem('hq-dock-peek')) return; sessionStorage.setItem('hq-dock-peek', '1'); }catch(err){}
-    setTimeout(function(){ if(dockOn()) peek(1800); }, 700);
+  // tuck the dock off the edge while scrolling down; it comes back on scrolling up or stopping
+  var tuckY = 0, tuckStop = 0;
+  document.addEventListener('scroll', function(e){
+    if(!dockOn()) return;
+    var t = e.target, y = t === document || t === document.documentElement || t === document.body ? (window.scrollY || 0) : (t.scrollTop || 0), d = y - tuckY; tuckY = y;
+    if(dk.hold) return;
+    if(d > 4 && y > 40) nav.classList.add('is-tuck'); else if(d < -4) nav.classList.remove('is-tuck');
+    clearTimeout(tuckStop); tuckStop = setTimeout(function(){ nav.classList.remove('is-tuck'); }, 700);
+  }, { passive: true, capture: true });
+  // a badge that appears pops in; one that clears shrinks away
+  function badgeTo(bd, t){
+    var was = bd.hidden ? '' : bd.textContent;
+    if(t === was) return;
+    var anim = dockOn() && !RM.matches && bd.animate;
+    bd.__clear = false;
+    if(t){ bd.textContent = t; bd.hidden = false;
+      if(anim && !was) bd.animate([{ transform: 'scale(.4)', opacity: 0 }, { transform: 'scale(1.18)', opacity: 1, offset: .55 }, { transform: 'scale(1)' }], { duration: 380, easing: 'cubic-bezier(.2,.8,.2,1)' }); }
+    else if(anim){ bd.__clear = true; bd.animate([{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(.6)', opacity: 0 }], { duration: 140, easing: 'cubic-bezier(.4,0,1,1)' }).onfinish = function(){ if(bd.__clear){ bd.hidden = true; bd.textContent = ''; bd.__clear = false; } }; }
+    else { bd.hidden = true; bd.textContent = ''; }
   }
   function buildNav(){
     if(!nav){
@@ -267,11 +397,11 @@
     // The liquid bar (js/hq-meniscus.js) stays available but is no longer used; the tablet rail keeps plain buttons.
     var pill = mode() === 'phone';
     var useLiquid = false;
-    var key = (pill ? 'pill:' : 'rail:') + picks.map(function(p){ return p[0]; }).join(',');
+    var key = (pill ? 'pill:' : 'rail:') + (sideNow ? 'side:' : '') + picks.map(function(p){ return p[0]; }).join(',');
     if(key !== lastKey){
       lastKey = key;
       if(liquid){ liquid.destroy(); liquid = null; }
-      nav.className = 'm3-nav' + (pill ? ' md-pillnav' : '');
+      nav.className = 'm3-nav' + (pill ? ' md-pillnav' : ''); dk = null;
       document.body.classList.toggle('md-pill-on', pill);
       nav.style.cssText = '';
       if(useLiquid){
@@ -285,12 +415,12 @@
       }
       nav.innerHTML = '<button type="button" class="m3-nav-logo" data-m3-go="home" aria-label="Hero HQ dashboard"><img src="assets/hero-hq-icon.svg" alt=""></button>' +
         '<button type="button" class="m3-nav-fab" id="m3-rail-fab" hidden></button>' +
-        picks.map(function(p, i){ return '<button type="button" class="m3-nav-i" data-m3-go="' + p[0] + '" data-tip="' + p[1] + '" style="--i:' + (picks.length - i) + '"><span class="m3-nav-ic">' + icon(p[2], 24) + '<b class="m3-nav-badge" hidden></b></span><span>' + p[1] + '</span></button>'; }).join('') +
-        '<button type="button" class="m3-nav-i" data-m3-go="more" data-tip="More" style="--i:0" aria-label="More pages"><span class="m3-nav-ic">' + icon('apps', 24) + '</span><span>More</span></button>';
+        picks.map(function(p){ return '<button type="button" class="m3-nav-i" data-m3-go="' + p[0] + '" data-tip="' + p[1] + '" data-ic="' + p[2] + '"><span class="m3-nav-ic">' + icon(p[2], 24) + '<b class="m3-nav-badge" hidden></b></span><span>' + p[1] + '</span></button>'; }).join('') +
+        '<button type="button" class="m3-nav-i" data-m3-go="more" data-tip="More" data-ic="apps" aria-label="More pages"><span class="m3-nav-ic">' + icon('apps', 24) + '</span><span>More</span></button>';
       document.getElementById('m3-rail-fab').onclick = function(){ runFab(); };
+      if(pill && sideNow) dockDecor();
     }
     paintNav();
-    if(sideNow) teachDock();
   }
   // Which liquid-bar tab is current: the page's own tab, else More (a page reached from the list), none on sign-in.
   function navIndex(items){
@@ -312,10 +442,11 @@
       var on = go === cur; if(on) inPicks = true;
       if(on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
       var bd = b.querySelector('.m3-nav-badge');
-      if(bd){ var t = go === 'more' ? '' : badge(go); bd.hidden = !t; bd.textContent = t; if(t) b.setAttribute('aria-label', b.textContent.replace(t, '').trim() + ', ' + t + ' new'); else b.removeAttribute('aria-label'); }
+      if(bd){ var t = go === 'more' ? '' : badge(go); badgeTo(bd, t); if(t) b.setAttribute('aria-label', b.textContent.replace(t, '').trim() + ', ' + t + ' new'); else b.removeAttribute('aria-label'); }
     });
     var more = nav.querySelector('[data-m3-go="more"]');
     if(more){ if(!inPicks && cur !== 'login') more.setAttribute('aria-current', 'page'); else more.removeAttribute('aria-current'); }
+    if(dk) pillTo(nav.querySelector('.m3-nav-i[aria-current="page"]'), dk.pillY != null);
   }
 
   // ================= FAB =================

@@ -116,21 +116,33 @@ const CASES = {
 
   // Foldable iPhone outer screen: status bar down the right side (a wide inset on that side only) -> the bar docks there.
   // Ordinary iPhones (no side inset upright, both sides when turned) keep the bottom bar and the old spacing.
-  // Side dock labels: touching shows them all; sliding to another icon and lifting opens it; a plain tap still works.
+  // Side dock Ticker: a quick tap opens a page; holding grows the dock's glass out at that row with its name;
+  // sliding moves the bump and lifting opens that page; sliding well off the dock cancels. The pill follows the page.
   async dock_labels(browser) {
     const s = await signedInPage(browser, { role: 'manager', viewport: { width: 453, height: 667 } }); const p = s.page;
     const cdp = await p.context().newCDPSession(p);
     await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 0, right: 84, bottom: 0, left: 0 } });
-    await p.evaluate(() => { sessionStorage.setItem('hq-dock-peek', '1'); window.dispatchEvent(new Event('resize')); window.goTo('home'); }); await wait(p, 900);
+    await p.evaluate(() => { window.dispatchEvent(new Event('resize')); window.goTo('home'); }); await wait(p, 900);
     const pos = await p.evaluate(() => Object.fromEntries([...document.querySelectorAll('.m3-nav [data-m3-go]')].map(x => { const r = x.getBoundingClientRect(); return [x.getAttribute('data-m3-go'), [r.x + r.width / 2, r.y + r.height / 2]]; })));
-    await p.mouse.move(...pos.home); await p.mouse.down(); await wait(p, 300);
-    const shown = await p.evaluate(() => { const b = document.querySelector('.m3-nav [data-m3-go="boards"]'); return [document.querySelector('.m3-nav').classList.contains('is-peek'), getComputedStyle(b, '::after').content, +getComputedStyle(b, '::after').opacity]; });
-    check(shown[0] && shown[1] === '"Boards"' && shown[2] > 0.9, 'labels on touch ' + JSON.stringify(shown));
-    await p.mouse.move(...pos.calendar, { steps: 8 }); await wait(p, 100);
-    check(await p.evaluate(() => document.querySelector('.m3-nav [data-m3-go="calendar"]').classList.contains('is-scrub')), 'calendar lit while sliding');
+    const dk = () => p.evaluate(() => { const n = document.querySelector('.m3-nav'), pl = n.querySelector('.hq-dk-pill'), cur = n.querySelector('.m3-nav-i[aria-current="page"]');
+      return { held: n.classList.contains('is-held'), tk: n.classList.contains('is-tk'), over: (n.querySelector('.is-over') || {}).dataset ? n.querySelector('.is-over').getAttribute('data-m3-go') : null,
+        mask: getComputedStyle(n.querySelector('.hq-dk-ex')).maskImage || getComputedStyle(n.querySelector('.hq-dk-ex')).webkitMaskImage,
+        names: [...n.querySelectorAll('.hq-dk-r span')].map(x => x.textContent).join(','), pillTop: pl && Math.round(pl.getBoundingClientRect().top), curTop: cur && Math.round(cur.getBoundingClientRect().top),
+        fill: cur && cur.querySelector('.hq-dk-f') ? getComputedStyle(cur.querySelector('.hq-dk-f')).opacity : null, base: getComputedStyle(n.querySelector('.hq-dk-base')).backdropFilter }; });
+    let r = await dk();
+    check(/Home,Chat,Boards/.test(r.names) && /blur/.test(r.base), 'glass dock built ' + JSON.stringify(r));
+    check(r.pillTop === r.curTop && r.fill === '1', 'pill on Home with filled icon ' + JSON.stringify(r));
+    await p.mouse.move(...pos.home); await p.mouse.down(); await wait(p, 450);
+    r = await dk(); check(r.held && r.tk && r.over === 'home' && /svg/.test(r.mask), 'hold grows the ticker ' + JSON.stringify(r));
+    await p.mouse.move(...pos.calendar, { steps: 8 }); await wait(p, 300);
+    r = await dk(); check(r.over === 'calendar', 'bump follows the thumb ' + JSON.stringify(r));
+    await p.screenshot({ path: path.join(SHOTS, 'side-ticker.png') });
     await p.mouse.up(); await wait(p, 900);
     check(await p.evaluate(() => document.querySelector('.screen.active').id) === 'calendar', 'slide + lift opens calendar');
-    check(await p.evaluate(() => !document.querySelector('.m3-nav').classList.contains('is-peek')), 'labels tuck away');
+    r = await dk(); check(!r.held && !r.tk && r.pillTop === r.curTop, 'ticker folds, pill on calendar ' + JSON.stringify(r));
+    await p.mouse.move(...pos.boards); await p.mouse.down(); await wait(p, 400);
+    await p.mouse.move(pos.boards[0], 10, { steps: 6 }); await p.mouse.up(); await wait(p, 700);
+    check(await p.evaluate(() => document.querySelector('.screen.active').id) === 'calendar', 'slide off cancels');
     await p.mouse.click(...pos.teamchat); await wait(p, 700);
     check(await p.evaluate(() => document.querySelector('.screen.active').id) === 'teamchat', 'tap still opens chat');
     noErrors(s); await s.close();
