@@ -40,87 +40,172 @@
   }
 
   // ---------- page ----------
+  // Layout: month switcher; a summary card (commission, sold, approved, waiting) beside "What's selling" (approved
+  // upsells by service type for the month, or the last 6 months of approved dollars); then, for managers, payroll
+  // beside the month's list (waiting ones first, with Approve / Decline on each), and for techs their own list.
+  var view = 'type';
+  try{ if(localStorage.getItem('hq-up-view') === 'month') view = 'month'; }catch(e){}
+  function monthOf(x){ return String(x.date || x.at || '').slice(0, 7); }
+  function amt(x){ return Number(x.amount) || 0; }
+  function sum(list, f){ return list.reduce(function(t, x){ return t + f(x); }, 0); }
+  function shortMonth(k){ var p = k.split('-'); return new Date(+p[0], +p[1] - 1, 1).toLocaleDateString('en-US', { month: 'short' }); }
+  function longMonth(k){ var p = k.split('-'); return new Date(+p[0], +p[1] - 1, 1).toLocaleDateString('en-US', { month: 'long' }); }
+  function kMoney(n){ return n >= 1000 ? '$' + (Math.round(n / 100) / 10).toFixed(1) + 'k' : money(Math.round(n)); }
+  function plural(n, w){ return n + ' ' + w + (n === 1 ? '' : 's'); }
+  function visible(x){ return isManager() || mine(x); }
+  function approvedIn(k){ return (Array.isArray(rows) ? rows : []).filter(function(x){ return monthOf(x) === k && status(x) === 'approved' && visible(x); }); }
+  function reduced(){ try{ return window.matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){ return false; } }
+  function seg(attr, cur, opts, label){
+    return '<div class="up-seg" role="tablist" aria-label="' + esc(label) + '">' + opts.map(function(o){
+      return '<button type="button" role="tab" class="' + (cur === o[0] ? 'is-on' : '') + '" aria-selected="' + (cur === o[0]) + '" ' + attr + '="' + o[0] + '">' + o[1] + (o[2] ? ' <em>' + o[2] + '</em>' : '') + '</button>';
+    }).join('') + '</div>';
+  }
+
+  // "What's selling", by type: the month's approved upsells grouped by service, biggest dollars first.
+  function vizType(){
+    var appr = approvedIn(month);
+    if(!appr.length) return window.hqEmpty({ icon: 'activity', compact: true, title: 'Nothing approved in ' + monthName(month) + ' yet',
+      text: isManager() ? 'Approved upsells show here by service.' : 'Once a manager approves your upsells, they show here by service.' });
+    var by = {};
+    appr.forEach(function(x){ var k = x.service || 'Other'; var t = by[k] || (by[k] = { name: k, n: 0, amt: 0 }); t.n++; t.amt += amt(x); });
+    var list = Object.keys(by).map(function(k){ return by[k]; }).sort(function(a, b){ return b.amt - a.amt || b.n - a.n || (a.name < b.name ? -1 : 1); });
+    var mx = list[0].amt || 1, tot = sum(list, function(t){ return t.amt; }) || 1, top = list[0];
+    var pct = Math.round(top.amt / tot * 100), now = month === monthKey(new Date());
+    return '<div class="up-types">' + list.map(function(t, i){
+        return '<div class="up-tr" title="' + esc(t.name + ' · ' + plural(t.n, 'upsell') + ' · ' + money(t.amt)) + '"><span class="up-tn">' + esc(t.name) + '<span> · ' + t.n + '</span></span>'
+          + '<span class="up-track"><i style="--w:' + (t.amt / mx).toFixed(4) + ';--i:' + Math.min(i, 10) + '"></i></span><b>' + money(t.amt) + '</b></div>';
+      }).join('') + '</div>'
+      + (list.length > 1 || appr.length > 1 ? '<p class="up-vnote"><span class="up-pill is-ok">Top seller</span><span>' + esc(top.name) + ' is ' + (pct >= 100 ? 'all' : pct + '%') + ' of ' + esc(longMonth(month)) + (now ? ' so far' : '') + '.</span></p>' : '');
+  }
+  // "What's selling", by month: approved dollars for the 6 months ending with the one picked. There is no upsell
+  // goal setting in Hero HQ, so there is no goal line.
+  function vizMonth(){
+    var keys = [-5, -4, -3, -2, -1, 0].map(function(n){ return shiftMonth(month, n); });
+    var vals = keys.map(function(k){ var a = approvedIn(k); return { k: k, n: a.length, amt: sum(a, amt) }; });
+    var mx = Math.max.apply(null, vals.map(function(v){ return v.amt; }));
+    if(!mx) return window.hqEmpty({ icon: 'activity', compact: true, title: 'No approved upsells in these 6 months', text: 'Approved upsells add up here month by month.' });
+    var best = vals.reduce(function(b, v){ return v.amt > b.amt ? v : b; }, vals[0]);
+    var cur = vals[5], prev = vals[4], now = month === monthKey(new Date());
+    var tail = '';
+    if(best !== cur){
+      if(cur.amt > prev.amt) tail = ' ' + longMonth(cur.k) + ' is ahead of ' + longMonth(prev.k) + (now ? ' so far' : '') + '.';
+      else if(cur.amt < prev.amt && !now) tail = ' ' + longMonth(cur.k) + ' came in under ' + longMonth(prev.k) + '.';
+    }
+    return '<div class="up-months">' + vals.map(function(v, i){
+        return '<button type="button" class="up-mc' + (i === 5 ? ' is-now' : '') + (v === best ? ' is-best' : '') + '" data-up-goto="' + v.k + '"'
+          + ' aria-label="' + esc(monthName(v.k) + ': ' + money(v.amt) + ' from ' + plural(v.n, 'approved upsell')) + '" title="' + esc(monthName(v.k) + ' · ' + money(v.amt) + ' · ' + plural(v.n, 'upsell')) + '">'
+          + '<span class="up-mbp"><i style="--h:' + Math.max(v.amt / mx * 100, v.amt ? 4 : 0).toFixed(2) + '%;--i:' + i + '"></i></span>'
+          + '<b>' + kMoney(v.amt) + '</b><span>' + esc(shortMonth(v.k)) + '</span></button>';
+      }).join('') + '</div>'
+      + '<p class="up-vnote"><span class="up-pill">Best month</span><span>' + esc(longMonth(best.k)) + ', ' + money(best.amt) + '.' + esc(tail) + '</span></p>';
+  }
+  function vizHtml(){ return view === 'month' ? vizMonth() : vizType(); }
+
   function render(){
     var host = $('up-body'); if(!host) return;
     if(rows === null){ host.innerHTML = '<div class="up-loading">' + (window.hhSkeleton ? '' : 'Loading…') + '</div>'; if(window.hhSkeleton) hhSkeleton(host.firstChild, 4); return; }
     if(rows === 'error'){ host.innerHTML = '<div class="empty-state">Upsells couldn’t load. Check your signal and reopen this page.</div>'; return; }
-    var mgr = isManager();
-    var inMonth = rows.filter(function(x){ return String(x.date || x.at || '').slice(0, 7) === month; });
+    var mgr = isManager(), thisMonth = monthKey(new Date());
+    var inMonth = rows.filter(function(x){ return monthOf(x) === month; });
     var scope = mgr ? inMonth : inMonth.filter(mine);
     var appr = scope.filter(function(x){ return status(x) === 'approved'; });
-    var sold = appr.reduce(function(t, x){ return t + (Number(x.amount) || 0); }, 0);
-    var earn = appr.reduce(function(t, x){ return t + earned(x); }, 0);
+    var sold = sum(appr, amt);
+    var earn = sum(appr, earned);
     var waitingAll = rows.filter(function(x){ return status(x) === 'submitted' && (mgr || mine(x)); });
+    var waitElsewhere = waitingAll.filter(function(x){ return monthOf(x) !== month; });
     var html = '';
 
     html += '<div class="up-month"><button type="button" class="rq-icon-btn" data-up-month="-1" aria-label="Previous month">' + ic('chevron-left', 20) + '</button>'
       + '<strong>' + esc(monthName(month)) + '</strong>'
-      + '<button type="button" class="rq-icon-btn" data-up-month="1" aria-label="Next month"' + (month >= monthKey(new Date()) ? ' disabled' : '') + '>' + ic('chevron-right', 20) + '</button>'
-      + (month !== monthKey(new Date()) ? '<button type="button" class="rq-link" data-up-month="0">This month</button>' : '') + '</div>';
+      + '<button type="button" class="rq-icon-btn" data-up-month="1" aria-label="Next month"' + (month >= thisMonth ? ' disabled' : '') + '>' + ic('chevron-right', 20) + '</button>'
+      + (month !== thisMonth ? '<button type="button" class="rq-link" data-up-month="0">This month</button>' : '') + '</div>';
 
-    // headline numbers
-    html += '<section class="up-stats' + (mgr ? '' : ' is-me') + '">'
-      + '<div class="up-stat up-earn"><span>' + (mgr ? 'Commission owed' : 'You’ve earned') + '</span><b data-up-count="' + earn + '">' + money2(earn) + '</b><small>' + Math.round(RATE * 100) + '% of approved upsells</small></div>'
-      + '<div class="up-stat"><span>Upsells approved</span><b>' + appr.length + '</b><small>' + (appr.length ? 'each one counts on the Leaderboard' : 'approved ones count on the Leaderboard') + '</small></div>'
-      + '<div class="up-stat"><span>Upsells sold</span><b>' + money(sold) + '</b><small>approved this month</small></div>'
-      + '<div class="up-stat' + (waitingAll.length ? ' is-wait' : '') + '"><span>Waiting for approval</span><b>' + waitingAll.length + '</b><small>' + (mgr ? 'from the team' : 'yours, all months') + '</small></div>'
-      + '</section>';
-
-    // managers: approvals first
-    if(mgr && waitingAll.length){
-      html += '<section class="up-card up-queue"><div class="up-card-head"><h3>Waiting for your approval</h3><span class="badge badge-pending">' + waitingAll.length + '</span></div><ul class="up-list">'
-        + waitingAll.map(function(x, i){ return item(x, true, i); }).join('') + '</ul></section>';
-    }
+    html += '<div class="up-grid' + (mgr ? '' : ' is-me') + '">';
+    // summary
+    html += '<section class="up-card up-sum" style="--i:0"><span class="up-sum-ic" aria-hidden="true">' + ic('dollar', 34) + '</span>'
+      + '<div class="up-sum-main"><span class="up-lbl">' + (mgr ? 'Commission owed' : 'You’ve earned') + '</span>'
+      + '<b class="up-big" data-up-count="' + earn + '">' + money2(earn) + '</b>'
+      + '<small>' + Math.round(RATE * 100) + '% of approved upsells</small>'
+      + '<div class="up-minis"><div><b>' + money(sold) + '</b><span>sold</span></div><div><b>' + appr.length + '</b><span>approved</span></div>'
+      + '<div class="' + (waitingAll.length ? 'is-wait' : '') + '" title="' + (mgr ? 'From the team, all months' : 'Yours, all months') + '"><b>' + waitingAll.length + '</b><span>waiting</span></div></div></div></section>';
+    // what's selling
+    html += '<section class="up-card up-sell" style="--i:1"><div class="up-card-head"><span class="up-ico" aria-hidden="true">' + ic('activity', 16) + '</span><h3>What’s selling</h3>'
+      + seg('data-up-view', view, [['type', 'By type'], ['month', 'By month']], 'What’s selling view') + '</div>'
+      + '<div id="up-viz" class="up-viz">' + vizHtml() + '</div></section>';
 
     // managers: payroll by tech
     if(mgr){
       var byTech = {};
-      appr.forEach(function(x){ var k = x.staff_id || who(x); var t = byTech[k] || (byTech[k] = { name: who(x), n: 0, sold: 0, earn: 0 }); t.n++; t.sold += Number(x.amount) || 0; t.earn += earned(x); });
+      appr.forEach(function(x){ var k = x.staff_id || who(x); var t = byTech[k] || (byTech[k] = { name: who(x), n: 0, sold: 0, earn: 0 }); t.n++; t.sold += amt(x); t.earn += earned(x); });
       var techs = Object.keys(byTech).map(function(k){ return byTech[k]; }).sort(function(a, b){ return b.earn - a.earn; });
-      html += '<section class="up-card up-pay"><div class="up-card-head"><h3>Payroll · ' + esc(monthName(month)) + '</h3>' + (techs.length ? '<button type="button" class="btn-secondary up-copy" data-up-copy>' + ic('document', 16) + '<span>Copy for payroll</span></button>' : '') + '</div>'
-        + (techs.length ? '<div class="up-table-wrap"><table class="up-table"><thead><tr><th>Tech</th><th class="m-num">Upsells</th><th class="m-num">Sold</th><th class="m-num">Commission</th></tr></thead><tbody>'
-          + techs.map(function(t){ return '<tr><td><span class="up-who"><span class="rq-av">' + esc(initials(t.name)) + '</span>' + esc(t.name) + '</span></td><td class="m-num">' + t.n + '</td><td class="m-num">' + money(t.sold) + '</td><td class="m-num"><b>' + money2(t.earn) + '</b></td></tr>'; }).join('')
-          + '</tbody><tfoot><tr><td>Total</td><td class="m-num">' + appr.length + '</td><td class="m-num">' + money(sold) + '</td><td class="m-num"><b>' + money2(earn) + '</b></td></tr></tfoot></table></div>'
-          : '<p class="up-empty">No approved upsells in ' + esc(monthName(month)) + ' yet.</p>')
+      var top = techs.length ? techs[0].sold || 1 : 1;
+      html += '<section class="up-card up-pay" style="--i:2"><div class="up-card-head"><h3>Payroll · ' + esc(longMonth(month)) + '</h3>' + (techs.length ? '<button type="button" class="btn-secondary up-copy" data-up-copy>' + ic('document', 16) + '<span>Copy for payroll</span></button>' : '') + '</div>'
+        + (techs.length ? '<div class="up-table-wrap"><table class="up-table"><thead><tr><th>Tech</th><th class="up-share">Share</th><th class="m-num">Sold</th><th class="m-num">Commission</th></tr></thead><tbody>'
+          + techs.map(function(t, i){ return '<tr><td><span class="up-who"><span class="rq-av">' + esc(initials(t.name)) + '</span><span><span class="up-who-n">' + esc(t.name) + '</span><small>' + plural(t.n, 'upsell') + '</small></span></span></td>'
+            + '<td class="up-share"><span class="up-track is-p"><i style="--w:' + (t.sold / top).toFixed(4) + ';--i:' + Math.min(i, 10) + '"></i></span></td>'
+            + '<td class="m-num">' + money(t.sold) + '</td><td class="m-num"><b>' + money2(t.earn) + '</b></td></tr>'; }).join('')
+          + '</tbody><tfoot><tr><td>Total</td><td class="up-share"></td><td class="m-num">' + money(sold) + '</td><td class="m-num"><b>' + money2(earn) + '</b></td></tr></tfoot></table></div>'
+          : window.hqEmpty({ icon: 'dollar', compact: true, title: 'No approved upsells in ' + monthName(month) + ' yet', text: 'Commission per tech shows here once upsells are approved.' }))
         + '</section>';
     }
 
-    // the month's list
+    // the month's list (managers see waiting ones first)
     var list = scope.filter(function(x){ return filter === 'all' || status(x) === filter; });
+    if(mgr) list = list.filter(function(x){ return status(x) === 'submitted'; }).concat(list.filter(function(x){ return status(x) !== 'submitted'; }));
     var counts = { all: scope.length, submitted: 0, approved: 0, declined: 0 }; scope.forEach(function(x){ counts[status(x)] = (counts[status(x)] || 0) + 1; });
-    html += '<section class="up-card"><div class="up-card-head"><h3>' + (mgr ? 'All upsells' : 'Your upsells') + '</h3>'
-      + '<div class="up-filters" role="tablist" aria-label="Filter by status">' + [['all', 'All'], ['submitted', 'Waiting'], ['approved', 'Approved'], ['declined', 'Declined']].map(function(f){
-          return '<button type="button" role="tab" class="up-filter' + (filter === f[0] ? ' is-on' : '') + '" aria-selected="' + (filter === f[0]) + '" data-up-filter="' + f[0] + '">' + f[1] + (counts[f[0]] ? ' <em>' + counts[f[0]] + '</em>' : '') + '</button>';
-        }).join('') + '</div></div>'
-      + (list.length ? '<ul class="up-list">' + list.map(function(x, i){ return item(x, false, i); }).join('') + '</ul>'
+    var newest = waitElsewhere.map(monthOf).sort().pop();
+    html += '<section class="up-card up-all" style="--i:3"><div class="up-card-head"><h3>' + (mgr ? 'All upsells' : 'Your upsells') + '</h3>'
+      + seg('data-up-filter', filter, [['all', 'All', counts.all], ['submitted', 'Waiting', counts.submitted], ['approved', 'Approved', counts.approved], ['declined', 'Declined', counts.declined]], 'Filter by status') + '</div>'
+      + (waitElsewhere.length ? '<p class="up-elsewhere">' + ic('clock-hour-4', 18) + '<span>' + plural(waitElsewhere.length, 'more upsell') + ' waiting from other months.</span><button type="button" class="rq-link" data-up-goto="' + newest + '" data-up-wait>Show ' + esc(longMonth(newest)) + '</button></p>' : '')
+      + (list.length ? '<ul class="up-list">' + list.map(function(x, i){ return item(x, i); }).join('') + '</ul>'
         : window.hqEmpty({ icon: 'dollar', title: scope.length ? 'Nothing with this status' : 'No upsells in ' + monthName(month) + ' yet',
             text: scope.length ? 'Pick another filter to see the rest.' : (mgr ? 'When a tech logs an upsell, it shows up here for you to approve.' : 'Sold a customer something extra on a job? Log it and earn ' + Math.round(RATE * 100) + '% once a manager approves it.'),
             action: scope.length ? null : { label: 'Log an upsell', onclick: 'hqUpsellLog()' } }))
       + '</section>';
+    html += '</div>';
 
     host.innerHTML = html;
-    host.classList.toggle('up-anim', animNext); animNext = false;
-    var b = host.querySelector('.up-earn b'); if(b && window.hhCountUp) try{ hhCountUp(b); }catch(e){}
+    host.classList.toggle('up-anim', animNext);
+    var b = host.querySelector('.up-big[data-up-count]'); if(b && animNext) countUp(b, earn);
+    animNext = false;
+  }
+  function countUp(el, to){
+    if(!to || reduced() || !window.requestAnimationFrame) return;
+    var t0 = 0, dur = 700;
+    var step = function(t){ if(!t0) t0 = t; var k = Math.min(1, (t - t0) / dur); k = 1 - Math.pow(1 - k, 3); el.textContent = money2(to * k); if(k < 1) requestAnimationFrame(step); else el.textContent = money2(to); };
+    el.textContent = money2(0); requestAnimationFrame(step);
+  }
+  function setView(v){
+    if(v === view) return;
+    var dir = v === 'month' ? 1 : -1; view = v;
+    try{ localStorage.setItem('hq-up-view', v); }catch(e){}
+    var box = $('up-viz'); if(!box){ render(); return; }
+    document.querySelectorAll('#up-body [data-up-view]').forEach(function(b){ var on = b.getAttribute('data-up-view') === v; b.classList.toggle('is-on', on); b.setAttribute('aria-selected', String(on)); });
+    box.innerHTML = vizHtml();
+    box.classList.remove('is-in-l', 'is-in-r'); void box.offsetWidth; box.classList.add(dir > 0 ? 'is-in-r' : 'is-in-l');
   }
 
-  function item(x, queue, i){
-    var st = status(x), mgr = isManager();
-    var badge = { submitted: ['pending', 'Waiting'], approved: ['approved', 'Approved'], declined: ['denied', 'Declined'] }[st] || ['pending', 'Waiting'];
+  function item(x, i){
+    var st = status(x), mgr = isManager(), own = mine(x);
     var acts = '';
-    if(mgr && st === 'submitted' && queue) acts = '<button type="button" class="btn-primary up-approve" data-up-set="approved" data-id="' + esc(x.id) + '">' + ic('check', 16) + '<span>Approve</span></button><button type="button" class="btn-secondary" data-up-set="declined" data-id="' + esc(x.id) + '">Decline</button>';
+    if(mgr && st === 'submitted') acts = '<div class="up-acts"><button type="button" class="btn-secondary" data-up-set="declined" data-id="' + esc(x.id) + '">Decline</button><button type="button" class="btn-primary up-approve" data-up-set="approved" data-id="' + esc(x.id) + '">' + ic('check', 16) + '<span>Approve</span></button></div>';
     else if(mgr && st !== 'submitted') acts = '<button type="button" class="rq-link up-undo" data-up-set="submitted" data-id="' + esc(x.id) + '">Undo ' + (st === 'approved' ? 'approval' : 'decline') + '</button>';
-    var canDel = mgr || (mine(x) && st === 'submitted');
+    var canDel = mgr || (own && st === 'submitted');
+    var flow = st === 'approved' ? '<i></i>Logged<em></em><i></i>Approved'
+      : st === 'declined' ? '<i></i>Logged<em class="n"></em><i class="is-err"></i>Declined'
+      : '<i></i>Logged<em class="n"></em><i class="n is-wait"></i>' + (mgr ? 'Waiting for you' : 'Waiting for a manager');
+    var rate = x.rate != null ? Number(x.rate) : RATE;
     return '<li class="up-item is-' + st + '" style="--i:' + Math.min(i, 12) + '">'
-      + '<span class="up-item-ic">' + ic('dollar', 20) + '</span>'
-      + '<div class="up-item-main"><strong>' + esc(x.service || 'Upsell') + (x.customer ? ' <span class="up-for">for ' + esc(x.customer) + '</span>' : '') + '</strong>'
-        + '<span class="up-meta">' + esc(fmtDay(x.date)) + (mgr || !mine(x) ? ' · ' + esc(who(x)) : '') + (x.address ? ' · ' + esc(x.address) : '') + '</span>'
+      + (mgr || !own ? '<span class="rq-av up-av" aria-hidden="true">' + esc(initials(who(x))) + '</span>' : '<span class="up-item-ic" aria-hidden="true">' + ic('dollar', 18) + '</span>')
+      + '<div class="up-item-main"><strong>' + esc(x.service || 'Upsell') + (x.customer ? ' <span class="up-for">· for ' + esc(x.customer) + '</span>' : '') + '</strong>'
+        + '<span class="up-meta">' + esc(fmtDay(x.date)) + (mgr || !own ? ' · ' + esc(who(x)) : '') + (x.address ? ' · ' + esc(x.address) : '') + '</span>'
         + (x.notes ? '<p class="up-note">' + esc(x.notes) + '</p>' : '')
         + (x.managerNote ? '<p class="up-note is-mgr">' + ic('info', 14) + esc(x.managerNote) + '</p>' : '')
-        + (acts ? '<div class="up-acts">' + acts + '</div>' : '') + '</div>'
-      + '<div class="up-item-side"><b>' + money(x.amount) + '</b>'
-        + (st === 'approved' ? '<small class="up-earned">+' + money2(earned(x)) + '</small>' : st === 'submitted' ? '<small>earns ' + money2((Number(x.amount) || 0) * (x.rate != null ? Number(x.rate) : RATE)) + '</small>' : '')
-        + '<span class="badge badge-' + badge[0] + '">' + badge[1] + '</span>'
-        + (canDel ? '<button type="button" class="rq-icon-btn up-del" data-up-del="' + esc(x.id) + '" aria-label="Delete this upsell">' + ic('trash', 16) + '</button>' : '') + '</div>'
+        + '<div class="up-flow">' + flow + '</div></div>'
+      + '<div class="up-item-side"><span class="up-amt-row"><b>' + money(x.amount) + '</b>'
+        + (canDel ? '<button type="button" class="rq-icon-btn up-del" data-up-del="' + esc(x.id) + '" aria-label="Delete this upsell">' + ic('trash', 16) + '</button>' : '') + '</span>'
+        + (st === 'approved' ? '<span class="up-pill is-ok up-earned">+' + money2(earned(x)) + '</span>' : st === 'submitted' ? '<small>earns ' + money2(amt(x) * rate) + '</small>' : '<span class="up-pill is-err">Declined</span>')
+        + acts + '</div>'
       + '</li>';
   }
 
@@ -286,6 +371,8 @@
     var t = e.target.closest('button'); if(!t) return;
     if(t.hasAttribute('data-up-month')){ var n = +t.getAttribute('data-up-month'); month = n === 0 ? monthKey(new Date()) : shiftMonth(month, n); render(); return; }
     if(t.hasAttribute('data-up-filter')){ filter = t.getAttribute('data-up-filter'); render(); return; }
+    if(t.hasAttribute('data-up-view')){ setView(t.getAttribute('data-up-view')); return; }
+    if(t.hasAttribute('data-up-goto')){ month = t.getAttribute('data-up-goto'); if(t.hasAttribute('data-up-wait')) filter = 'submitted'; render(); return; }
     if(t.hasAttribute('data-up-set')){ setStatus(t.getAttribute('data-id'), t.getAttribute('data-up-set')); return; }
     if(t.hasAttribute('data-up-del')){ remove(t.getAttribute('data-up-del')); return; }
     if(t.hasAttribute('data-up-copy')){ copyPayroll(); return; }

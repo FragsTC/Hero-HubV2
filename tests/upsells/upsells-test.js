@@ -1,0 +1,262 @@
+// Upsells page (js/upsells.js) and the Hero Club home-size picker (js/app.js), against a faked database.
+// Run from the repo root: BASE=http://127.0.0.1:8804/ node tests/upsells/upsells-test.js [case,...]
+const { chromium } = require('playwright');
+const path = require('path');
+const { signedInPage, VP } = require('../boards/ui-test.js');
+const SHOTS = path.join(__dirname, 'shots');
+require('fs').mkdirSync(SHOTS, { recursive: true });
+function check(c, m) { if (!c) throw new Error(m); }
+const wait = (p, ms) => p.waitForTimeout(ms);
+const WIDE = { width: 1440, height: 1000 };
+const STAFF = [
+  { user_id: 'u1', display_name: 'Tim Cook', role: 'admin', active: true, email: 'tim@hero-hub.test' },
+  { user_id: 'u2', display_name: 'Dylan Harris', role: 'field', active: true, email: 'dylan@hero-hub.test' },
+  { user_id: 'u3', display_name: 'Ryan Sheridan', role: 'field', active: true, email: 'ryan@hero-hub.test' }
+];
+const NAMES = { u1: 'Tim Cook', u2: 'Dylan Harris', u3: 'Ryan Sheridan' };
+// A date on day d of the month n months from now (n <= 0).
+function md(n, d) { const t = new Date(); const x = new Date(t.getFullYear(), t.getMonth() + n, d); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); }
+const mkey = (n) => md(n, 1).slice(0, 7);
+let seq = 0;
+function up(n, uid, service, amount, status, extra) {
+  seq++;
+  const date = md(n, 1);
+  return { id: 'up-' + String(seq).padStart(3, '0'), created_by: uid, created_by_name: NAMES[uid], created_at: date + 'T15:00:00Z',
+    data: Object.assign({ staff_id: uid, employee: NAMES[uid], service, amount, customer: 'Customer ' + seq, address: seq + ' Oak St, Durham', date, rate: 0.1, status }, extra || {}) };
+}
+// This month (manager view): approved $580 (Screen detailing 2 x = $300, House washing $280); 2 waiting; 1 declined.
+// Months -1..-5 approved: $700, $400, $0, $1,000, $80. Month -6 ($9,999) is outside the 6-month window.
+function fixtures() {
+  seq = 0;
+  return [
+    up(0, 'u2', 'Screen detailing', 175, 'approved'),
+    up(0, 'u3', 'Gutter cleaning', 240, 'submitted', { notes: 'Back of house' }),
+    up(0, 'u2', 'Screen detailing', 125, 'approved'),
+    up(0, 'u3', 'House washing', 280, 'approved'),
+    up(0, 'u2', 'Interior windows', 90, 'declined', { managerNote: 'Already on the invoice' }),
+    up(0, 'u2', 'Solar panels', 60, 'submitted'),
+    up(-1, 'u2', 'Roof washing', 500, 'approved'),
+    up(-1, 'u3', 'Skylights', 200, 'approved'),
+    up(-1, 'u3', 'Pressure washing', 150, 'submitted'),
+    up(-2, 'u3', 'Gutter cleaning', 400, 'approved'),
+    up(-4, 'u2', 'Roof washing', 1000, 'approved'),
+    up(-5, 'u2', 'Sill detailing', 80, 'approved'),
+    up(-6, 'u2', 'Roof washing', 9999, 'approved')
+  ];
+}
+
+async function setup(browser, { role = 'admin', uid = 'u1', viewport = VP.phone, theme = null, rows = null, view = null } = {}) {
+  const init = view ? new Function("try{localStorage.setItem('hq-up-view','" + view + "')}catch(e){}") : null;
+  const s = await signedInPage(browser, { role, viewport, theme, init, fixtures: { staff: STAFF, tables: {}, rpc: {} } });
+  await s.page.evaluate(({ rows, role, uid, name }) => {
+    // The database only returns a tech's own rows (row-level security); managers get everyone's.
+    window.__upRows = rows.filter(r => role !== 'field' || r.created_by === uid || r.data.staff_id === uid);
+    window.__upCalls = [];
+    const orig = HubDB.client.from;
+    HubDB.client.from = (t) => {
+      if (t !== 'hub_upsells') return orig(t);
+      const call = { ops: [] }; window.__upCalls.push(call);
+      const q = {};
+      ['select', 'order', 'limit', 'eq'].forEach(k => { q[k] = (...a) => { call.ops.push([k].concat(a)); return q; }; });
+      q.update = (v) => { call.write = 'update'; call.values = JSON.parse(JSON.stringify(v)); return q; };
+      q.insert = (v) => { call.write = 'insert'; call.values = JSON.parse(JSON.stringify(v)); return q; };
+      q.delete = () => { call.write = 'delete'; return q; };
+      const run = () => {
+        const id = (call.ops.find(o => o[0] === 'eq' && o[1] === 'id') || [])[2];
+        if (call.write === 'update') { window.__upRows.filter(r => r.id === id).forEach(r => { r.data = call.values.data; }); return { data: null, error: null }; }
+        if (call.write === 'delete') { window.__upRows = window.__upRows.filter(r => r.id !== id); return { data: null, error: null }; }
+        if (call.write === 'insert') { window.__upRows.unshift({ id: call.values.id, data: call.values.data, created_by: uid, created_by_name: name, created_at: new Date().toISOString() }); return { data: null, error: null }; }
+        let out = window.__upRows.slice();
+        const st = call.ops.find(o => o[0] === 'eq' && o[1] === 'data->>status');
+        if (st) out = out.filter(r => r.data.status === st[2]);
+        out.sort((a, b) => a.created_at < b.created_at ? 1 : -1);
+        return { data: JSON.parse(JSON.stringify(out)), error: null };
+      };
+      q.then = (res, rej) => Promise.resolve(run()).then(res, rej);
+      return q;
+    };
+    hh50PersistUser({ uid, username: name, email: uid + '@hero-hub.test', role });
+  }, { rows: rows || fixtures(), role, uid, name: NAMES[uid] });
+  await s.page.evaluate(() => goTo('upsells'));
+  await wait(s.page, 1700);
+  return s;
+}
+const txt = (p, sel) => p.$eval(sel, e => e.innerText.replace(/\s+/g, ' ').trim()).catch(() => '');
+// Full-page shots resize the page, which restarts entrance animations; freeze them first (after they have run).
+async function shot(p, name) { await p.addStyleTag({ content: '*,*::before,*::after{animation:none!important;transition:none!important}' }); await p.screenshot({ path: path.join(SHOTS, name), fullPage: true }); }
+const noHScroll = (p) => p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
+async function typeRows(p) {
+  return p.$$eval('#up-viz .up-tr', rs => rs.map(r => ({ name: r.querySelector('.up-tn').firstChild.textContent, n: r.querySelector('.up-tn span').textContent.replace(/[^\d]/g, ''), amt: r.querySelector('b').textContent, w: r.querySelector('.up-track i').style.getPropertyValue('--w') })));
+}
+async function monthBars(p) {
+  return p.$$eval('#up-viz .up-mc', bs => bs.map(b => ({ k: b.getAttribute('data-up-goto'), v: b.querySelector('b').textContent, h: b.querySelector('i').style.getPropertyValue('--h'), now: b.classList.contains('is-now') })));
+}
+// Nothing overlaps or gets cut off inside the cards.
+async function layoutOk(p) {
+  return p.evaluate(() => {
+    const bad = [];
+    document.querySelectorAll('#up-body .up-card').forEach(c => {
+      const r = c.getBoundingClientRect();
+      c.querySelectorAll('button, b, .up-pill, .up-tn, strong').forEach(e => { const q = e.getBoundingClientRect(); if (q.width && (q.right > r.right + 1 || q.left < r.left - 1)) bad.push(e.className || e.tagName); });
+    });
+    document.querySelectorAll('#up-body .up-seg button, .up-pill, .up-acts button').forEach(b => { if (b.scrollWidth > b.clientWidth + 1) bad.push('squeezed ' + b.textContent); });
+    return bad;
+  });
+}
+
+const CASES = {
+  // By type / By month switching with numbers computed from the approved rows, for a manager.
+  async manager_selling(browser) {
+    for (const [vp, theme] of [[VP.phone, 'light'], [WIDE, 'light'], [VP.phone, 'dark'], [WIDE, 'dark']]) {
+      const tag = vp.width + ' ' + theme;
+      const s = await setup(browser, { viewport: vp, theme });
+      const p = s.page;
+      check(await p.evaluate(t => document.documentElement.getAttribute('data-theme') === t, theme), tag + ' theme');
+      const sum = await txt(p, '.up-sum');
+      check(/Commission owed/.test(sum) && /\$58\.00/.test(sum) && /\$580 sold/.test(sum) && /3 approved/.test(sum) && /3 waiting/.test(sum), tag + ' summary ' + sum);
+      check(!(await p.$('[data-up-view="day"], .up-days')), tag + ' a by-day view is on the page');
+      const t = await typeRows(p);
+      check(JSON.stringify(t.map(r => [r.name, r.n, r.amt])) === JSON.stringify([['Screen detailing', '2', '$300'], ['House washing', '1', '$280']]), tag + ' by type ' + JSON.stringify(t));
+      check(t[0].w === '1.0000' && Math.abs(parseFloat(t[1].w) - 280 / 300) < 0.001, tag + ' bar widths ' + JSON.stringify(t));
+      check(/Screen detailing is 52% of/.test(await txt(p, '#up-viz .up-vnote')), tag + ' top seller note');
+      if (theme === 'light') await shot(p, 'manager-type-' + vp.width + '.png');
+      await p.click('[data-up-view="month"]'); await wait(p, 900);
+      check(await p.$eval('[data-up-view="month"]', b => b.getAttribute('aria-selected') === 'true'), tag + ' tab state');
+      const m = await monthBars(p);
+      check(m.length === 6 && m[5].k === mkey(0) && m[0].k === mkey(-5) && m[5].now, tag + ' month keys ' + JSON.stringify(m));
+      check(JSON.stringify(m.map(x => x.v)) === JSON.stringify(['$80', '$1.0k', '$0', '$400', '$700', '$580']), tag + ' month values ' + JSON.stringify(m));
+      check(m[1].h === '100.00%' && m[2].h === '0.00%' && m[5].h === '58.00%', tag + ' bar heights ' + JSON.stringify(m));
+      check(!(await p.$('#up-viz .up-goal, #up-viz .gl')), tag + ' goal line without a goal setting');
+      check(/Best month/.test(await txt(p, '#up-viz .up-vnote')) && /\$1,000/.test(await txt(p, '#up-viz .up-vnote')), tag + ' best month note');
+      await shot(p, 'manager-month-' + vp.width + '-' + theme + '.png');
+      check(await noHScroll(p), tag + ' sideways scroll');
+      const bad = await layoutOk(p); check(!bad.length, tag + ' layout ' + bad.join(','));
+      // the choice sticks across a re-render, and going back to By type works
+      await p.click('[data-up-filter="approved"]'); await wait(p, 300);
+      check(await p.$('#up-viz .up-months'), tag + ' view lost on re-render');
+      await p.click('[data-up-view="type"]'); await wait(p, 500);
+      check((await typeRows(p)).length === 2, tag + ' back to by type');
+      check(!s.errors.length, tag + ' errors ' + s.errors.join('|')); await s.close();
+    }
+  },
+  // A month with nothing logged: honest empty states everywhere; clicking a month bar jumps there.
+  async empty_month(browser) {
+    for (const vp of [VP.phone, WIDE]) {
+      const s = await setup(browser, { viewport: vp, view: 'month' });
+      const p = s.page;
+      await p.click('#up-viz .up-mc[data-up-goto="' + mkey(-3) + '"]'); await wait(p, 600);
+      check(await p.$eval('.up-month strong', e => e.textContent) === new Date(mkey(-3) + '-15T12:00:00').toLocaleDateString('en-US', { month: 'long', year: 'numeric' }), 'month jump');
+      check(await p.$('#up-viz .up-months'), 'month view still on');
+      await p.click('[data-up-view="type"]'); await wait(p, 500);
+      check(/Nothing approved in/.test(await txt(p, '#up-viz')), 'by type empty: ' + await txt(p, '#up-viz'));
+      check(/\$0\.00/.test(await txt(p, '.up-sum')), 'summary not zero');
+      check(/No upsells in/.test(await txt(p, '.up-all')) && await p.$('.up-all .hq-empty-btn'), 'list empty state');
+      check(/No approved upsells/.test(await txt(p, '.up-pay')), 'payroll empty state');
+      // waiting rows from other months are pointed out
+      check(/3 more upsells waiting from other months/.test(await txt(p, '.up-elsewhere')), 'elsewhere note ' + await txt(p, '.up-elsewhere'));
+      await shot(p, 'empty-month-' + vp.width + '.png');
+      // Six months with nothing at all
+      await p.click('[data-up-month="-1"]'); await wait(p, 200);
+      for (let i = 0; i < 6; i++) { await p.click('[data-up-month="-1"]'); await wait(p, 60); }
+      await p.click('[data-up-view="month"]'); await wait(p, 400);
+      check(/No approved upsells in these 6 months/.test(await txt(p, '#up-viz')), 'month view empty: ' + await txt(p, '#up-viz'));
+      check(await noHScroll(p), 'sideways scroll');
+      check(!s.errors.length, 'errors ' + s.errors.join('|')); await s.close();
+    }
+  },
+  // A tech sees only their own numbers, no payroll and no approve buttons.
+  async field_role(browser) {
+    for (const [vp, theme] of [[VP.phone, 'light'], [WIDE, 'dark']]) {
+      const s = await setup(browser, { role: 'field', uid: 'u2', viewport: vp, theme });
+      const p = s.page;
+      const sum = await txt(p, '.up-sum');
+      check(/You’ve earned/.test(sum) && /\$30\.00/.test(sum) && /\$300 sold/.test(sum) && /2 approved/.test(sum) && /1 waiting/.test(sum), 'tech summary ' + sum);
+      check(!(await p.$('.up-pay')) && !(await p.$('[data-up-set]')), 'tech sees payroll or decisions');
+      const t = await typeRows(p);
+      check(t.length === 1 && t[0].name === 'Screen detailing' && t[0].amt === '$300', 'tech by type ' + JSON.stringify(t));
+      check(/Your upsells/.test(await txt(p, '.up-all')) && /Waiting for a manager/.test(await txt(p, '.up-all')), 'tech list');
+      check(await p.$$eval('.up-all .up-item', l => l.length) === 4, 'tech list count');
+      check(await p.$$eval('.up-del', l => l.length) === 1, 'tech can delete only the waiting one');
+      await shot(p, 'tech-type-' + vp.width + '-' + theme + '.png');
+      await p.click('[data-up-view="month"]'); await wait(p, 900);
+      const m = await monthBars(p);
+      check(JSON.stringify(m.map(x => x.v)) === JSON.stringify(['$80', '$1.0k', '$0', '$0', '$500', '$300']), 'tech months ' + JSON.stringify(m));
+      await shot(p, 'tech-month-' + vp.width + '-' + theme + '.png');
+      check(await noHScroll(p), 'sideways scroll');
+      const bad = await layoutOk(p); check(!bad.length, 'layout ' + bad.join(','));
+      check(!s.errors.length, 'errors ' + s.errors.join('|')); await s.close();
+    }
+  },
+  // Approve and decline from the list, and the numbers follow.
+  async manager_decide(browser) {
+    const s = await setup(browser, { viewport: VP.phone });
+    const p = s.page;
+    const first = await p.$eval('.up-all .up-item', li => li.className);
+    check(/is-submitted/.test(first), 'waiting not first: ' + first);
+    await p.click('.up-all [data-up-set="approved"]'); await wait(p, 900);
+    const upd = await p.evaluate(() => window.__upCalls.filter(c => c.write === 'update').map(c => c.values.data));
+    check(upd.length === 1 && upd[0].status === 'approved' && upd[0].decidedBy === 'Tim Cook', 'approve write ' + JSON.stringify(upd));
+    const sum = await txt(p, '.up-sum');
+    check(/2 waiting/.test(sum) && /4 approved/.test(sum), 'after approve ' + sum);
+    await p.click('.up-all [data-up-set="declined"]'); await wait(p, 900);
+    const upd2 = await p.evaluate(() => window.__upCalls.filter(c => c.write === 'update').map(c => c.values.data));
+    check(upd2.length === 2 && upd2[1].status === 'declined', 'decline write');
+    check(/1 waiting/.test(await txt(p, '.up-sum')), 'after decline');
+    await p.click('[data-up-filter="approved"]'); await wait(p, 300);
+    check(await p.$$eval('.up-all .up-item', l => l.every(x => x.classList.contains('is-approved'))), 'approved filter');
+    await p.click('.up-all .up-undo'); await wait(p, 900);
+    check(/2 waiting/.test(await txt(p, '.up-sum')), 'undo approval');
+    check(!s.errors.length, 'errors ' + s.errors.join('|')); await s.close();
+  },
+  // A tech logs one; it lands in the list as waiting.
+  async log_upsell(browser) {
+    const s = await setup(browser, { role: 'field', uid: 'u2', viewport: VP.phone });
+    const p = s.page;
+    await p.evaluate(() => hqUpsellLog()); await wait(p, 300);
+    await p.selectOption('#up-svc', 'Skylights'); await p.fill('#up-amt', '150'); await p.fill('#up-cust', 'Greg Patel'); await p.fill('#up-addr', '9 Elm Ct');
+    await p.click('#up-dialog [data-save]'); await wait(p, 600);
+    const ins = await p.evaluate(() => window.__upCalls.filter(c => c.write === 'insert').map(c => c.values.data));
+    check(ins.length === 1 && ins[0].status === 'submitted' && ins[0].amount === 150, 'insert ' + JSON.stringify(ins));
+    check(/2 waiting/.test(await txt(p, '.up-sum')), 'waiting count after log');
+    check(!s.errors.length, 'errors ' + s.errors.join('|')); await s.close();
+  },
+  // Hero Club: the home-size picker shows the three house drawings; the picked one is a filled blue tile.
+  async heroclub_sizes(browser) {
+    for (const [vp, theme] of [[VP.phone, 'light'], [WIDE, 'light'], [VP.phone, 'dark'], [WIDE, 'dark']]) {
+      const tag = vp.width + ' ' + theme;
+      const s = await signedInPage(browser, { viewport: vp, theme, fixtures: { staff: STAFF, tables: {}, rpc: {} } });
+      const p = s.page;
+      await p.evaluate(() => { goTo('heroclub'); }); await wait(p, 700);
+      const info = await p.$$eval('#step1 .size-card', cs => cs.map(c => ({ svg: !!c.querySelector('.hc-szi svg'), paths: Array.from(c.querySelectorAll('.hc-szi svg path')).reduce((t, x) => t + (x.getAttribute('d').match(/[MLHVZz]/g) || []).length, 0), b: c.querySelectorAll('.hc-szi svg .b').length, gr: c.querySelectorAll('.hc-szi svg .gr').length, role: c.getAttribute('role'), price: (c.querySelector('.hc-sz-from') || {}).textContent || '' })));
+      check(info.length === 3 && info.every(i => i.svg && i.b === 1 && i.gr === 1 && i.role === 'radio'), tag + ' icons ' + JSON.stringify(info));
+      check(info[0].paths < info[1].paths && info[1].paths < info[2].paths, tag + ' houses grow with size ' + JSON.stringify(info));
+      check(info[0].price === 'From $54/mo' && info[1].price === 'From $71/mo' && info[2].price === 'Custom price', tag + ' prices ' + JSON.stringify(info));
+      const op = await p.$eval('#step1 .size-card .hc-szi svg .b', e => getComputedStyle(e).opacity);
+      check(Math.abs(parseFloat(op) - 0.32) < 0.01, tag + ' .b opacity ' + op);
+      await p.click('#step1 .size-card:nth-child(2)'); await wait(p, 500);
+      const sel = await p.$$eval('#step1 .size-card', cs => cs.map(c => { const t = c.querySelector('.hc-szi'); const st = getComputedStyle(t); return { on: c.classList.contains('selected'), aria: c.getAttribute('aria-checked'), bg: st.backgroundColor, fg: st.color }; }));
+      check(sel[1].on && sel[1].aria === 'true' && sel[0].aria === 'false', tag + ' selected state ' + JSON.stringify(sel));
+      check(sel[1].fg === 'rgb(255, 255, 255)' && sel[1].bg !== sel[0].bg, tag + ' selected tile not filled ' + JSON.stringify(sel));
+      await p.evaluate(() => window.scrollTo(0, 0)); await p.$eval('#step1', e => e.scrollIntoView()); await wait(p, 300);
+      await p.screenshot({ path: path.join(SHOTS, 'heroclub-' + vp.width + '-' + theme + '.png') });
+      // keyboard: Enter on a focused card picks it
+      await p.focus('#step1 .size-card:nth-child(1)'); await p.keyboard.press('Enter'); await wait(p, 300);
+      check(await p.$eval('#step1 .size-card:nth-child(1)', c => c.classList.contains('selected') && c.getAttribute('aria-checked') === 'true'), tag + ' keyboard pick');
+      check(await noHScroll(p), tag + ' sideways scroll');
+      check(!s.errors.length, tag + ' errors ' + s.errors.join('|')); await s.close();
+    }
+  }
+};
+if (require.main === module) (async () => {
+  const want = process.argv[2] || 'all';
+  const names = want === 'all' ? Object.keys(CASES) : want.split(',');
+  const browser = await chromium.launch();
+  let failed = 0;
+  for (const n of names) {
+    try { await CASES[n](browser); console.log('PASS ' + n); }
+    catch (e) { console.log('FAIL ' + n + ': ' + e.message.split('\n')[0]); failed++; }
+  }
+  await browser.close();
+  process.exit(failed ? 1 : 0);
+})();
+module.exports = { setup, CASES };
