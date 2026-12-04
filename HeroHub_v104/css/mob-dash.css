@@ -145,7 +145,7 @@
 
 /* ===== dark pill tab bar (phones) ===== */
 @media (max-width: 767px) {
-  html body .m3-nav.md-pillnav { position: fixed; left: 16px; right: 16px; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); top: auto; width: auto; height: 66px;
+  html body .m3-nav.md-pillnav { position: fixed; left: calc(16px + env(safe-area-inset-left, 0px)); right: calc(16px + env(safe-area-inset-right, 0px)); bottom: calc(14px + env(safe-area-inset-bottom, 0px)); top: auto; width: auto; height: 66px;
     border-radius: 99px; background: #10202E; display: flex; align-items: center; justify-content: space-between; padding: 0 8px; gap: 2px;
     box-shadow: 0 12px 30px rgba(16,32,46,.28); z-index: 900; border: 0; flex-direction: row; }
   [data-theme="dark"] html body .m3-nav.md-pillnav, html[data-theme="dark"] body .m3-nav.md-pillnav, .dark .m3-nav.md-pillnav { background: #1F2D3E; box-shadow: 0 12px 30px rgba(0,0,0,.5), inset 0 0 0 1px #2E3E52; }
@@ -163,7 +163,7 @@
   body.m3-bnav.md-pill-on { --m3-bnav-h: 80px; }
   body.md-pill-on.m3-nav-hide .m3-nav.md-pillnav { transform: translateY(120px); }
   .m3-nav.md-pillnav { transition: transform .25s ease; }
-  @media (max-width: 359px){ html body .m3-nav.md-pillnav { left: 10px; right: 10px; padding: 0 6px; gap: 0; } .m3-nav.md-pillnav .m3-nav-i { width: 44px; height: 44px; } html body .m3-nav.md-pillnav .m3-nav-i[aria-current="page"] { padding: 0 12px; } .m3-nav.md-pillnav .m3-nav-i > span { font-size: 13px; } }
+  @media (max-width: 359px){ html body .m3-nav.md-pillnav { left: calc(10px + env(safe-area-inset-left, 0px)); right: calc(10px + env(safe-area-inset-right, 0px)); padding: 0 6px; gap: 0; } .m3-nav.md-pillnav .m3-nav-i { width: 44px; height: 44px; } html body .m3-nav.md-pillnav .m3-nav-i[aria-current="page"] { padding: 0 12px; } .m3-nav.md-pillnav .m3-nav-i > span { font-size: 13px; } }
 }
 
   /* nav icons: plain line icons, no tonal fills */
