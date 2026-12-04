@@ -66,32 +66,128 @@
   }
   function staffName(u){ var s = staffList.filter(function(x){ return x.user_id === u; })[0]; return s ? (s.display_name || s.email || '') : ''; }
 
+  // ---------- the overview cards ----------
+  // What matters is getting every check in, not how many came in: the cards show what is still out, what is past
+  // its reminder (the three that have waited longest), how long each one has been out, and who is holding them.
+  var WAY = 3;              // days past the reminder before a check counts as way overdue
+  var STRIP_MAX = 10;       // the timeline runs from today to 10+ days out
+  var BUCKETS = [['On time', 'Not at its reminder yet'], ['Past reminder', 'Past the reminder, up to ' + WAY + ' days'], ['Way overdue', 'More than ' + WAY + ' days past the reminder']];
+  var shown = {};           // last number painted per counter, so repaints count from there and not from 0
+  var animateNext = true;   // the first paint after loading grows the bars and counts up
+  function daysBetween(a, b){ return Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 864e5); }
+  function daysOut(r){ return Math.max(0, daysBetween(key(new Date(r.created_at)), today())); }
+  function daysOver(r){ return r.remind_on ? daysBetween(r.remind_on, today()) : 0; }
+  function bucket(r){ return !overdue(r) ? 0 : daysOver(r) > WAY ? 2 : 1; }
+  var TONE = ['ok', 'warn', 'err'];
+  function sumOf(a){ return a.reduce(function(t, r){ return t + Number(r.amount || 0); }, 0); }
+  function plural(n, one, many){ return n + ' ' + (n === 1 ? one : many); }
+  function reduced(){ return window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches; }
+  function counter(id, v, cls){ return '<div class="ck-big' + (cls ? ' ' + cls : '') + '" id="' + id + '" data-ck-count="' + v + '">' + moneyShort(reduced() ? v : id in shown ? shown[id] : animateNext ? 0 : v) + '</div>'; }
+  function countUp(){
+    document.querySelectorAll('#checks-root [data-ck-count]').forEach(function(el){
+      var to = +el.getAttribute('data-ck-count'), from = el.id in shown ? shown[el.id] : animateNext ? 0 : to; shown[el.id] = to;
+      if(from === to || reduced()){ el.textContent = moneyShort(to); return; }
+      var t0 = performance.now(), dur = 700;
+      (function step(now){
+        var k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+        el.textContent = moneyShort(k < 1 ? Math.round(from + (to - from) * e) : to);
+        if(k < 1 && el.isConnected) requestAnimationFrame(step);
+      })(t0);
+    });
+  }
+  function stillOutHtml(outs, mgr){
+    var b = [0, 0, 0]; outs.forEach(function(r){ b[bucket(r)] += Number(r.amount || 0); });
+    var tot = b[0] + b[1] + b[2];
+    var bar = '<div class="ck-aging' + (tot ? '' : ' is-empty') + '" id="aging" role="img" aria-label="' + esc(BUCKETS.map(function(x, k){ return x[0] + ' ' + moneyShort(b[k]); }).join(', ')) + '">' +
+      (tot ? b.map(function(v, k){ return v ? '<i class="ag' + k + '" style="flex-grow:' + v + '" data-tip="' + esc(BUCKETS[k][1] + ' · ' + moneyShort(v)) + '"></i>' : ''; }).join('') : '') + '</div>';
+    var legend = tot ? '<div class="ck-agl">' + BUCKETS.map(function(x, k){ return '<span><i class="ck-dot is-' + TONE[k] + '"></i>' + x[0] + '<b>' + moneyShort(b[k]) + '</b></span>'; }).join('') + '</div>'
+      : '<p class="ck-quiet">' + (mgr ? 'Every check is in.' : 'You\'re not holding any checks.') + '</p>';
+    return '<section class="ck-card ckt" id="ck-stillout"><div class="ck-ch"><span class="ck-ico is-warn">' + ic('dollar', 18) + '</span><h3>Still out</h3><span class="ck-r">' + plural(outs.length, 'check', 'checks') + '</span></div>' +
+      counter('ck-nr', tot) + bar + legend + (!mgr && tot ? '<p class="ck-quiet">Drop ' + (outs.length === 1 ? 'it' : 'them') + ' at the office. The office marks ' + (outs.length === 1 ? 'it' : 'them') + ' received.</p>' : '') + '</section>';
+  }
+  function chaseHTML(outs){
+    var late = outs.filter(overdue).sort(function(a, b){ return (daysOver(b) - daysOver(a)) || String(a.created_at).localeCompare(String(b.created_at)); });
+    if(!late.length) return '<p class="ck-quiet ck-chase-none">Nothing past the reminder. Nice.</p>';
+    return '<div class="ck-chs">' + late.slice(0, 3).map(function(r){
+      var d = daysOver(r), tip = d === 0 ? 'Reminder was today' : plural(d, 'day', 'days') + ' past the reminder';
+      return '<button type="button" class="ck-chr" data-ck-open="' + esc(r.id) + '" aria-label="' + esc(r.customer + ', ' + money(r.amount) + ', ' + tip + ', ' + (r.created_by_name || '')) + '">' +
+        '<span class="ck-av xs" aria-hidden="true">' + esc(initials(r.created_by_name)) + '</span>' +
+        '<span class="ck-chn"><b>' + esc(r.customer) + '</b>' + (isMgr() ? '<span> · ' + esc(first(r.created_by_name)) + '</span>' : '') + '</span>' +
+        '<span class="ck-pill is-' + (bucket(r) === 2 ? 'late' : 'wait') + '" data-tip="' + esc(tip) + '">' + (d === 0 ? 'Today' : d + 'd') + '</span>' +
+        '<b class="ck-cha">' + moneyShort(r.amount) + '</b></button>';
+    }).join('') + '</div>' + (late.length > 3 ? '<button type="button" class="ck-link ck-more" data-ck-filter="overdue">See all ' + late.length + ' overdue</button>' : '');
+  }
+  function pastHtml(outs){
+    var late = outs.filter(overdue);
+    return '<section class="ck-card ckt" id="ck-past"><div class="ck-ch"><span class="ck-ico is-err">' + ic('bell', 18) + '</span><h3>Past the reminder</h3><span class="ck-r">' + late.length + ' to chase</span></div>' +
+      counter('ck-od', sumOf(late), late.length ? 'is-late' : '') + '<div id="ck-chase">' + chaseHTML(outs) + '</div></section>';
+  }
+  // Dot timeline: across = days since the check was logged, size = amount, colour = where it stands with its reminder.
+  function stripHtml(outs){
+    var body;
+    if(!outs.length) body = '<p class="ck-quiet">Nothing out right now.</p>';
+    else {
+      var mx = Math.max.apply(null, outs.map(function(r){ return Number(r.amount || 0); }).concat([1]));
+      var p = function(v){ return v / STRIP_MAX * 100; };
+      body = '<div class="ck-strip" id="ck-strip">' + [2, 5, 8].map(function(t){ return '<i class="ck-gl" style="left:' + p(t) + '%"></i>'; }).join('') +
+        outs.slice().sort(function(a, b){ return daysOut(a) - daysOut(b); }).map(function(r, i){
+          var d = daysOut(r), k = bucket(r), sz = Math.round(30 + 24 * Math.sqrt(Number(r.amount || 0) / mx));
+          var tip = r.customer + ' · ' + moneyShort(r.amount) + ' · ' + (d === 0 ? 'logged today' : plural(d, 'day', 'days') + ' out') + ' · ' + (r.created_by_name || '');
+          return '<button type="button" class="ck-dotb is-' + TONE[k] + '" data-ck-open="' + esc(r.id) + '" data-days="' + d + '" data-size="' + sz + '" style="--x:' + p(Math.min(d, STRIP_MAX)) + '%;--y:50%;--s:' + sz + 'px;--i:' + i + '" data-tip="' + esc(tip) + '" aria-label="' + esc(tip) + '">' + esc(initials(r.created_by_name)) + '</button>';
+        }).join('') + '</div>' +
+        '<div class="ck-ax" aria-hidden="true">' + [0, 2, 5, 8, 10].map(function(t){ return '<span style="left:' + p(t) + '%">' + (t === 0 ? 'Today' : t === 10 ? '10+ days' : t + 'd') + '</span>'; }).join('') + '</div>';
+    }
+    return '<section class="ck-card ck-c8" id="ck-time"><div class="ck-ch"><span class="ck-ico">' + ic('clock-hour-4', 18) + '</span><h3>How long checks have been out</h3><span class="ck-sub">Each dot is a check. Bigger dot, bigger check.</span></div>' + body + '</section>';
+  }
+  // Spread the dots over three lanes so they don't sit on top of each other.
+  function layoutStrip(){
+    var st = $('ck-strip'); if(!st) return;
+    var W = st.clientWidth; if(!W) return;
+    var ys = [50, 24, 76], placed = [];
+    Array.prototype.forEach.call(st.querySelectorAll('.ck-dotb'), function(b){
+      var s = +b.getAttribute('data-size'), d = Math.min(+b.getAttribute('data-days'), STRIP_MAX);
+      var px = Math.min(Math.max(d / STRIP_MAX * W, s / 2 + 4), W - s / 2 - 4);
+      var gap = function(y){ return Math.min.apply(null, [Infinity].concat(placed.filter(function(q){ return q.y === y; }).map(function(q){ return Math.abs(q.px - px) - (q.s + s) / 2; }))); };
+      var y = ys.filter(function(v){ return gap(v) >= 4; })[0];
+      if(y == null) y = ys.reduce(function(a, v){ return gap(v) > gap(a) ? v : a; });
+      placed.push({ px: px, y: y, s: s }); b.style.setProperty('--y', y + '%');
+    });
+  }
+  var stripObs = window.ResizeObserver ? new ResizeObserver(function(){ layoutStrip(); }) : null;
+  window.addEventListener('resize', function(){ clearTimeout(layoutStrip.t); layoutStrip.t = setTimeout(layoutStrip, 120); });
+  function holdHtml(outs){
+    var m = {}, H = [];
+    outs.forEach(function(r){
+      var k = r.created_by || r.created_by_name;
+      if(!m[k]){ m[k] = { name: r.created_by_name || staffName(r.created_by) || 'Unknown', amt: 0, n: 0, od: 0, way: false }; H.push(m[k]); }
+      m[k].amt += Number(r.amount || 0); m[k].n++; if(overdue(r)) m[k].od++; if(bucket(r) === 2) m[k].way = true;
+    });
+    H.sort(function(a, b){ return b.amt - a.amt; });
+    var mx = Math.max.apply(null, H.map(function(h){ return h.amt; }).concat([1]));
+    var body = !H.length ? '<p class="ck-quiet">No one is holding a check.</p>' : H.map(function(h, i){
+      return '<div class="ck-hd"><span class="ck-av xs" aria-hidden="true">' + esc(initials(h.name)) + '</span><div class="ck-hdm"><div class="ck-hdt"><b>' + esc(h.name) + '</b><span>' +
+        (h.od ? '<em class="' + (h.way ? 'is-late' : 'is-wait') + '">' + h.od + ' overdue</em> · ' : '') + plural(h.n, 'check', 'checks') + ' · <b>' + moneyShort(h.amt) + '</b></span></div>' +
+        '<div class="ck-hdbar"><i class="' + (h.way ? 'is-err' : h.od ? 'is-warn' : '') + '" style="width:' + (h.amt / mx * 100).toFixed(1) + '%;--i:' + i + '"></i></div></div></div>';
+    }).join('');
+    return '<section class="ck-card ck-c4" id="ck-holding"><div class="ck-ch"><span class="ck-ico">' + ic('users', 18) + '</span><h3>Who’s holding checks</h3></div><div id="ck-hold">' + body + '</div></section>';
+  }
+
   // ---------- the page ----------
   function renderList(){
-    var box = $('checks-root'); if(!box) return;
+    var box = $('checks-root'); if(!box || !loaded) return;
     if(!filter) filter = isMgr() ? 'out' : 'all';
     var all = visible(), mgr = isMgr();
     var outs = all.filter(function(r){ return r.status === 'out'; }), late = outs.filter(overdue);
-    var sum = function(a){ return a.reduce(function(t, r){ return t + Number(r.amount || 0); }, 0); };
-    var month = today().slice(0, 7);
-    var gotMonth = all.filter(function(r){ return r.status === 'received' && r.received_at && key(new Date(r.received_at)).slice(0, 7) === month; });
-    var html = '';
-    if(mgr){
-      html += '<div class="ck-sum"><div><b class="is-wait">' + moneyShort(sum(outs)) + '</b><small>Not received · ' + outs.length + '</small></div>' +
-        '<div><b class="is-late">' + moneyShort(sum(late)) + '</b><small>Overdue · ' + late.length + '</small></div>' +
-        '<div><b>' + moneyShort(sum(gotMonth)) + '</b><small>Received this month</small></div></div>';
-    } else if(outs.length){
-      html += '<div class="ck-notice' + (late.length ? ' is-late' : '') + '"><span class="ck-lead">' + ic('dollar', 20) + '</span><span class="ck-tx"><b>' + outs.length + (outs.length === 1 ? ' check' : ' checks') + ' to turn in</b><small>' + money(sum(outs)) + ' · drop ' + (outs.length === 1 ? 'it' : 'them') + ' at the office</small></span></div>';
-    }
+    var html = '<div class="ck-grid' + (animateNext ? ' is-intro' : '') + '">' + stillOutHtml(outs, mgr) + pastHtml(outs) + (mgr ? stripHtml(outs) + holdHtml(outs) : '');
     var chips = mgr ? [['out', 'Not received'], ['overdue', 'Overdue'], ['received', 'Received'], ['all', 'All']] : [['all', 'All'], ['out', 'With me'], ['received', 'Received']];
-    html += '<div class="ck-head"><div class="m3-chips" role="group" aria-label="Show">' + chips.map(function(c){
+    html += '<section class="ck-card ck-c12 ck-listcard"><div class="ck-head"><div class="m3-chips" role="group" aria-label="Show">' + chips.map(function(c){
       var on = filter === c[0];
       return '<button type="button" class="m3-chip" data-ck-filter="' + c[0] + '" aria-pressed="' + on + '">' + (on ? '<span class="m3-chip-ck">' + ic('check', 16) + '</span>' : '') + c[1] + (c[0] === 'overdue' && late.length ? ' <span class="m3-chip-n ck-late-n">' + late.length + '</span>' : '') + '</button>';
     }).join('') + '</div><button type="button" class="btn-primary ck-new-btn" data-ck-new>' + ic('plus', 18) + '<span>Log a check</span></button></div>';
     var list = all.filter(function(r){ var s = stateOf(r); return filter === 'all' || (filter === 'out' ? r.status === 'out' : s === filter); });
     if(filter === 'out' || filter === 'overdue') list = list.slice().sort(function(a, b){ return (overdue(b) - overdue(a)) || a.created_at.localeCompare(b.created_at); });
     if(!list.length){
-      html += window.hqEmpty ? window.hqEmpty({ icon: 'dollar', card: true, title: filter === 'received' ? 'No received checks yet' : filter === 'overdue' ? 'Nothing overdue' : mgr && filter === 'out' ? 'Every check is in' : 'No checks', body: mgr ? 'When a tech logs a check at a job, you\'ll get a notification and it shows up here.' : 'Got a check at a job? Tap Log a check so the office knows it\'s coming.' })
+      html += window.hqEmpty ? window.hqEmpty({ icon: filter === 'received' ? 'dollar' : 'check', compact: true, title: filter === 'received' ? 'No received checks yet' : filter === 'overdue' ? 'Nothing overdue' : mgr && filter === 'out' ? 'Every check is in' : 'No checks', text: filter === 'overdue' ? 'Every check is still inside its reminder.' : mgr ? 'When a tech logs a check at a job, you\'ll get a notification and it shows up here.' : 'Got a check at a job? Tap Log a check so the office knows it\'s coming.' })
         : '<p class="ck-empty">No checks.</p>';
     } else if(mgr){
       html += '<div class="ck-list is-table"><div class="ck-row ck-th" aria-hidden="true"><span></span><span>Customer</span><span>Collected by</span><span>Check #</span><span>Logged</span><span class="ck-amt">Amount</span><span>Status</span></div>' + list.map(rowHtml).join('') + '</div>';
@@ -99,8 +195,13 @@
       var groups = [['With me', function(r){ return r.status === 'out'; }], ['Received', function(r){ return r.status === 'received'; }]];
       groups.forEach(function(g){ var gs = list.filter(g[1]); if(gs.length) html += '<section class="ck-group"><h3 class="ck-gh">' + g[0] + '</h3><div class="ck-list">' + gs.map(rowHtml).join('') + '</div></section>'; });
     }
+    html += '</section></div>';
     if(mgr && settings) html += '<p class="ck-setting">' + ic('bell', 16) + '<span>Monday summary of checks not turned in goes to <b>' + esc((settings.summary_to || []).map(function(u){ return staffName(u) || 'someone'; }).join(', ') || 'nobody') + '</b></span><button type="button" class="ck-link" data-ck-summary>Change</button></p>';
     box.innerHTML = html;
+    var st = $('ck-strip');
+    if(st){ layoutStrip(); if(stripObs){ stripObs.disconnect(); stripObs.observe(st); } }
+    countUp();
+    animateNext = false;
   }
   function rowHtml(r){
     var mgr = isMgr(), s = stateOf(r);
@@ -324,7 +425,7 @@
     var tries = 0;
     (function wait(){ if(window.authUser && db()){ if(isMgr()) staff().then(renderList); load(); } else if(tries++ < 120) setTimeout(wait, 500); })();
   }
-  window.addEventListener('hh:signed-in', function(){ rows = []; loaded = false; settings = null; filter = null; if(chan && db()){ try{ db().removeChannel(chan); }catch(e){} chan = null; } if(isMgr()) staff().then(renderList); load(); });
+  window.addEventListener('hh:signed-in', function(){ rows = []; loaded = false; shown = {}; animateNext = true; settings = null; filter = null; if(chan && db()){ try{ db().removeChannel(chan); }catch(e){} chan = null; } if(isMgr()) staff().then(renderList); load(); });
   // Overdue flips at midnight without a database change.
   setInterval(function(){ if(loaded) paint(); }, 60000);
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
