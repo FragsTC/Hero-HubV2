@@ -208,12 +208,12 @@
      curved fillets join it to the dock. Only transforms and opacity animate, so it keeps pace on the phone. */
   .hq-dk-ex { position: absolute; right: 100%; top: 0; width: 0; height: 50px; pointer-events: none; z-index: -1; visibility: hidden; transition: transform .24s cubic-bezier(.2,.8,.2,1); }
   .m3-nav.is-tk .hq-dk-ex { visibility: visible; }
-  .hq-dk-cl { position: absolute; right: 0; top: -40px; width: 300px; height: 130px; overflow: hidden; }
+  .hq-dk-cl { position: absolute; right: -2px; top: -40px; width: 302px; height: 130px; overflow: hidden; }
   .hq-dk-bp { position: absolute; right: 0; top: 40px; height: 50px; width: 80px; overflow: hidden; z-index: 0; border-radius: 25px 0 0 25px;
     background: rgba(14,28,44,calc(var(--dk-ga) + .32)); box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 10px 22px rgba(16,32,46,.28);
     transform: translateX(100%); transition: transform .17s cubic-bezier(.4,0,1,1), width .24s cubic-bezier(.2,.8,.2,1); }
   .m3-nav.is-held .hq-dk-bp { transform: none; transition: transform .26s cubic-bezier(.2,.8,.2,1), width .24s cubic-bezier(.2,.8,.2,1); }
-  .hq-dk-ft { right: 0; width: 12px; height: 12px; z-index: 0; opacity: 0; transition: opacity .1s;
+  .hq-dk-ft { right: -2px; width: 14px; height: 12px; z-index: 0; opacity: 0; transition: opacity .1s;
     -webkit-mask: radial-gradient(circle at 0 0, transparent 11.75px, #000 12px); mask: radial-gradient(circle at 0 0, transparent 11.75px, #000 12px); }
   .hq-dk-ft.is-t { top: -12px; }
   .hq-dk-ft.is-b { top: 50px; -webkit-mask: radial-gradient(circle at 0 100%, transparent 11.75px, #000 12px); mask: radial-gradient(circle at 0 100%, transparent 11.75px, #000 12px); }
@@ -221,16 +221,16 @@
   .m3-nav.is-tk .hq-dk-base { box-shadow: none; transition: box-shadow .12s; background: var(--dk-solid, #243347) !important; }
   /* one shadow for the bump and both fillets together, so it follows the curves instead of a box under the bump */
   .m3-nav .hq-dk-bp { box-shadow: none !important; }
-  .m3-nav .hq-dk-ex { filter: drop-shadow(0 3px 5px rgba(0,0,0,.28)); clip-path: inset(-40px 0 -40px -400px); }
-  body.hq-side-l .m3-nav .hq-dk-ex { clip-path: inset(-40px -400px -40px 0); }
+  .m3-nav .hq-dk-ex { filter: drop-shadow(0 3px 5px rgba(0,0,0,.28)); clip-path: polygon(-400px -40px, 0 -40px, 0 -12px, 2px -12px, 2px 62px, 0 62px, 0 90px, -400px 90px); }
+  body.hq-side-l .m3-nav .hq-dk-ex { clip-path: polygon(400px -40px, 0 -40px, 0 -12px, -2px -12px, -2px 62px, 0 62px, 0 90px, 400px 90px); }
   /* the bump and fillets are solid, in the colour the dock shows at that row, so what is behind them cannot tint them */
   .m3-nav .hq-dk-bp, .m3-nav .hq-dk-ft { background: var(--dk-solid, #243347) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
   html:not([data-theme="dark"]) body.hq-side { --dk-solid: #F8FAFE; }
   body.hq-side-l .hq-dk-ex { right: auto; left: 100%; }
-  body.hq-side-l .hq-dk-cl { right: auto; left: 0; }
+  body.hq-side-l .hq-dk-cl { right: auto; left: -2px; }
   body.hq-side-l .hq-dk-bp { right: auto; left: 0; border-radius: 0 25px 25px 0; transform: translateX(-100%); }
   body.hq-side-l .m3-nav.is-held .hq-dk-bp { transform: none; }
-  body.hq-side-l .hq-dk-ft { right: auto; left: 0; -webkit-mask: radial-gradient(circle at 100% 0, transparent 11.75px, #000 12px); mask: radial-gradient(circle at 100% 0, transparent 11.75px, #000 12px); }
+  body.hq-side-l .hq-dk-ft { right: auto; left: -2px; -webkit-mask: radial-gradient(circle at 100% 0, transparent 11.75px, #000 12px); mask: radial-gradient(circle at 100% 0, transparent 11.75px, #000 12px); }
   body.hq-side-l .hq-dk-ft.is-b { -webkit-mask: radial-gradient(circle at 100% 100%, transparent 11.75px, #000 12px); mask: radial-gradient(circle at 100% 100%, transparent 11.75px, #000 12px); }
   .hq-dk-w { position: absolute; right: 0; top: 0; width: 200px; height: 50px; overflow: hidden;
     -webkit-mask-image: linear-gradient(180deg, transparent, #000 30%, #000 70%, transparent); mask-image: linear-gradient(180deg, transparent, #000 30%, #000 70%, transparent); }

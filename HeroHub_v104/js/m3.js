@@ -283,7 +283,7 @@
     var i = dkItems().indexOf(b), nm = dk.roll.children[i];
     dk.roll.style.transform = 'translateY(' + (-i * 50) + 'px)';
     dk.ex.style.transform = 'translateY(' + yOf(b) + 'px)';
-    dk.bp.style.width = ((nm ? nm.offsetWidth : 80) + 18) + 'px';
+    dk.bp.style.width = ((nm ? nm.offsetWidth : 80) + 20) + 'px';
   }
   function beginHold(){
     var h = dk.hold; if(!h || h.on) return; h.on = true;
