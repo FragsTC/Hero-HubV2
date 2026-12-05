@@ -2,7 +2,7 @@
 //   Appearance    - light, dark or follow the device (window.hhSetThemeMode in js/layout.js).
 //   Notifications - phone notifications on this device (window.hhNotify in js/notify.js: the same subscribe / unsubscribe
 //                   as the account menu's toggle).
-//   Sign-in       - Face ID (Hero HQ has no Face ID sign-in of its own: the phone fills the saved password with Face ID)
+//   Sign-in       - Face ID / Touch ID sign-in for this device and the list of devices that have it (js/passkey.js),
 //                   and changing your password (HubDB.setPassword).
 //   Profile       - your name, email and role, read-only; your job title (hub_staff.title). Only admins may update
 //                   hub_staff (its RLS policy), so an admin edits their own title here and everyone else sees it read-only.
@@ -57,7 +57,7 @@
 
   function signInHtml(){
     return section('signin', 'lock', 'secondary', 'Sign-in', 'How you get into Hero HQ.',
-      row('Face ID', 'Hero HQ uses your phone’s saved passwords. Save your password when your phone offers, and Face ID fills it in next time you sign in.', '', 'is-stack-sm') +
+      (window.hqPasskey ? window.hqPasskey.settingsHtml(row) : '') +
       row('Password', 'At least 8 characters. You stay signed in on this device.', '<button type="button" class="fx-btn" data-st-pass>' + ic('key', 18) + 'Change password</button>', 'is-stack-sm'));
   }
 
@@ -181,7 +181,7 @@
     if(active()) render();
   }
   function active(){ var s = $('settings'); return !!(s && s.classList.contains('active')); }
-  function open(){ S.push = S.push || null; render(); loadPush(); loadStaff(); loadErrors(); }
+  function open(){ S.push = S.push || null; render(); loadPush(); loadStaff(); loadErrors(); if(window.hqPasskey) window.hqPasskey.load(); }
 
   // ---------- actions ----------
   function passwordDialog(){
@@ -278,6 +278,7 @@
   document.addEventListener('submit', function(e){ if(e.target && e.target.matches && e.target.matches('[data-st-title-form]')){ e.preventDefault(); saveTitle(); } });
   document.addEventListener('hh-theme-change', function(){ if(active()) render(); });
   document.addEventListener('hh-notify-change', function(){ if(active()) loadPush(); });
+  document.addEventListener('hq-passkey-change', function(){ if(active()) render(); });
 
   // Open: render whenever the Settings screen becomes the active one, however it was reached.
   function watch(){

@@ -1,0 +1,54 @@
+/* Sign in with Face ID / Touch ID (js/passkey.js): the sign-in screen, the turn-on sheet, and Settings. */
+#login-form-wrap.pk-mode > :not(#login-passkey) { display: none !important; }
+#login-form-wrap:not(.pk-mode) > #login-passkey { display: none; }
+.pk-login { display: flex; flex-direction: column; align-items: stretch; text-align: center; gap: 10px; padding: 8px 0 4px; }
+.pk-hi { margin: 6px 0 0; font-size: 1.6rem; font-weight: 800; letter-spacing: -0.01em; color: var(--m-text); text-wrap: balance; }
+.pk-msg { margin: 0; color: var(--m-text-2); font-size: .95rem; line-height: 1.45; min-height: 1.4em; }
+.pk-msg.is-err { color: var(--m-error); font-weight: 600; }
+.pk-go, .pk-alt, .pk-back { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 50px; border-radius: var(--m-pill); font: 700 1rem var(--m-font); cursor: pointer; border: 0; transition: transform .12s, background .18s, opacity .18s; }
+.pk-go { margin-top: 14px; background: var(--m-primary); color: #fff; }
+.pk-go:hover { background: var(--m-primary-dark); }
+.pk-go:active, .pk-alt:active, .pk-back:active { transform: scale(.98); }
+.pk-go:disabled { opacity: .6; cursor: default; }
+.pk-alt { background: var(--m-primary-light); color: var(--m-primary-text); }
+.pk-back { min-height: 44px; background: transparent; color: var(--m-primary-text); margin: -2px 0 8px; }
+.pk-go:focus-visible, .pk-alt:focus-visible, .pk-back:focus-visible, .pk-rm:focus-visible { outline: 3px solid var(--m-primary); outline-offset: 2px; }
+.pk-ic { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+/* The face frame: tightens while it looks, turns into a check, shakes when it fails. */
+.pk-scan { position: relative; width: 96px; height: 96px; margin: 0 auto; color: var(--m-primary); }
+.pk-scan svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
+.pk-scan .c { transform-origin: 12px 12px; }
+.pk-scan .f { transition: opacity .2s; }
+.pk-scan .k { stroke-dasharray: 14; stroke-dashoffset: 14; transition: stroke-dashoffset .4s .12s cubic-bezier(.2,.8,.2,1); }
+.pk-scan .pk-sw { position: absolute; left: 20%; right: 20%; top: 18%; height: 2px; border-radius: 2px; background: currentColor; opacity: 0; }
+.pk-scan.is-scan .c { animation: pk-pulse .6s ease-in-out infinite alternate; }
+.pk-scan.is-scan .pk-sw { opacity: .55; animation: pk-sweep .9s ease-in-out infinite alternate; }
+.pk-scan.is-ok { color: var(--m-success); }
+.pk-scan.is-ok .f { opacity: 0; }
+.pk-scan.is-ok .k { stroke-dashoffset: 0; }
+.pk-scan.is-ok .c { animation: pk-pop .35s cubic-bezier(.3,1.4,.5,1); }
+.pk-scan.is-bad { color: var(--m-error); animation: pk-shake .4s; }
+@keyframes pk-pulse { to { transform: scale(.86); } }
+@keyframes pk-sweep { to { transform: translateY(54px); } }
+@keyframes pk-pop { 50% { transform: scale(1.08); } }
+@keyframes pk-shake { 20%, 60% { transform: translateX(-7px); } 40%, 80% { transform: translateX(7px); } }
+@media (prefers-reduced-motion: reduce) { .pk-scan, .pk-scan * { animation: none !important; } }
+
+.pk-enrol { text-align: center; padding: 4px 0 8px; }
+.pk-enrol .pk-scan { width: 84px; height: 84px; margin-bottom: 12px; }
+
+/* Settings */
+.pk-devs { padding: 4px 0 10px; border-bottom: 1px solid var(--m-border); }
+.pk-devs-h { margin: 6px 0 2px; font-size: .8rem; font-weight: 700; color: var(--m-text-3); }
+.pk-dev { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--m-border); min-width: 0; }
+.pk-devs-h + .pk-dev { border-top: 0; }
+.pk-dev-ic { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; flex: none; background: var(--m-primary-light); color: var(--m-primary-text); }
+.pk-dev-ic svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.pk-dev-l { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.pk-dev-l strong { font-size: .95rem; color: var(--m-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pk-dev-l em { font-style: normal; font-size: .72rem; font-weight: 700; color: var(--m-on-tint-success); background: var(--m-success-light); border-radius: var(--m-pill); padding: 2px 8px; margin-left: 4px; vertical-align: 1px; }
+.pk-dev-l span { font-size: .8rem; color: var(--m-text-3); }
+.pk-rm { background: none; border: 0; color: var(--m-error); font: 700 .9rem var(--m-font); padding: 10px 6px; min-height: 44px; cursor: pointer; flex: none; }
+.pk-none { margin: 6px 0 0; font-size: .9rem; color: var(--m-text-3); }
+.pk-none.is-err { color: var(--m-error); }
