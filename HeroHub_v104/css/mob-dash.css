@@ -507,3 +507,61 @@ html .md-hero:is(*, .is-dark.is-dark) { background-image: var(--hq-sparkles); ba
   /* chat: a wider list column so the header's line and the search hint aren't cut off */
   body.hq-side #teamchat .m-chat-list { flex-basis: 352px; }
 }
+
+/* ---------- Side dock, Instagram style (foldable iPhone; js/m3.js) ----------
+   Dark navy capsules in both themes: a small one with Add and the bell, and the dock below it. The current page
+   sits in a darker circle with no name; counts are red bubbles; your initials close the dock and open the menu.
+   On the Duo, Add replaces the page's floating action button and the bell leaves the header cut-out. */
+@media (max-width: 1023px) {
+  html body.hq-side { --dk-pill: #08131D; --dk-on: #fff; --dk-solid: #1B2B3D; --dk-cap: linear-gradient(180deg, #2A3A4C, #18283A 40%, #132232); }
+  html body.hq-side .hq-dk-base { background: var(--dk-cap) !important; -webkit-backdrop-filter: none; backdrop-filter: none;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.10), inset 0 1px 0 rgba(255,255,255,.22), 0 10px 24px rgba(16,32,46,.32) !important; }
+  html[data-theme="dark"] body.hq-side .hq-dk-base { box-shadow: inset 0 0 0 1px rgba(255,255,255,.16), inset 0 1px 0 rgba(255,255,255,.26), 0 10px 24px rgba(0,0,0,.5) !important; }
+  html body.hq-side .m3-nav.is-tk .hq-dk-base { background: var(--dk-solid) !important; }
+  html body.hq-side .hq-dk-r span { color: #fff !important; text-shadow: none !important; }
+  html body.hq-side .hq-dk-pill { box-shadow: inset 0 1px 3px rgba(0,0,0,.55), 0 0 0 1px rgba(255,255,255,.04) !important; }
+  html body.hq-side .m3-nav.md-pillnav .m3-nav-i, html body.hq-side .m3-nav.md-pillnav.is-held .m3-nav-i,
+  html:not([data-theme="dark"]) body.hq-side .m3-nav.md-pillnav .m3-nav-i:not([aria-current]), html:not([data-theme="dark"]) body.hq-side .m3-nav.md-pillnav.is-held .m3-nav-i { color: rgba(255,255,255,.9) !important; }
+  html body.hq-side .m3-nav.md-pillnav.is-held .m3-nav-i.is-over, html:not([data-theme="dark"]) body.hq-side .m3-nav.md-pillnav.is-held .m3-nav-i.is-over { color: #fff !important; }
+  /* no name under the current icon; the icon keeps its full size */
+  html body.hq-side .m3-nav.md-pillnav .m3-nav-i[aria-current="page"] > span:not(.m3-nav-ic) { max-height: 0; opacity: 0; }
+  html body.hq-side .m3-nav.md-pillnav .m3-nav-i[aria-current="page"] .m3-nav-ic { width: 22px; height: 22px; }
+  /* counts: a red bubble with the number, ringed in the capsule's navy */
+  html body.hq-side .m3-nav.md-pillnav .m3-nav-badge, html:not([data-theme="dark"]) body.hq-side .m3-nav.md-pillnav .m3-nav-badge {
+    top: -8px !important; right: -11px !important; width: auto; min-width: 18px !important; height: 18px !important; padding: 0 5px !important; border-radius: 9px !important;
+    background: #E0533D !important; color: #fff !important; font: 700 11px/18px var(--m-font, system-ui) !important; text-align: center; font-feature-settings: 'tnum' 1; box-shadow: 0 0 0 2px #18283A !important; }
+  html body.hq-side .m3-nav.md-pillnav .m3-nav-badge.is-pulse::after { animation: dk-bub 1.6s ease-out 3; }
+  @keyframes dk-bub { 0% { transform: scale(1); opacity: .85; } 100% { transform: scale(1.5); opacity: 0; } }
+  /* your initials, last in the dock */
+  .hq-dk-av { position: absolute; inset: -4px; border-radius: 50%; background: #0074BA; color: #fff; display: grid; place-items: center;
+    font: 700 11.5px/1 var(--m-font, system-ui); letter-spacing: .01em; box-shadow: 0 0 0 1.5px rgba(255,255,255,.85); }
+  html body.hq-side .m3-nav.md-pillnav .hq-dk-me[aria-current="page"] .hq-dk-av { box-shadow: 0 0 0 2px #fff; }
+  /* the small capsule: Add and the bell */
+  .hq-dk-act { display: none; }
+  body.m3-bnav.hq-side .hq-dk-act { display: flex; position: fixed; z-index: 905; flex-direction: column; align-items: center; width: 52px; padding: 4px 0; border-radius: 26px;
+    background: var(--dk-cap); box-shadow: inset 0 0 0 1px rgba(255,255,255,.10), inset 0 1px 0 rgba(255,255,255,.22), 0 10px 24px rgba(16,32,46,.32);
+    transition: transform .32s cubic-bezier(.2,.8,.2,1); }
+  html[data-theme="dark"] body.m3-bnav.hq-side .hq-dk-act { box-shadow: inset 0 0 0 1px rgba(255,255,255,.16), inset 0 1px 0 rgba(255,255,255,.26), 0 10px 24px rgba(0,0,0,.5); }
+  body.hq-side-r .hq-dk-act { left: auto; right: max(1px, min(calc(env(safe-area-inset-right, 0px) * .56 - 26px), calc(env(safe-area-inset-right, 0px) - 53px))); }
+  body.hq-side-l .hq-dk-act { right: auto; left: max(1px, min(calc(env(safe-area-inset-left, 0px) * .56 - 26px), calc(env(safe-area-inset-left, 0px) - 53px))); }
+  body.hq-side-r .hq-dk-act.is-tuck, body.hq-side-r.m3-nav-hide .hq-dk-act { transform: translateX(90px); transition: transform .22s cubic-bezier(.4,0,1,1); }
+  body.hq-side-l .hq-dk-act.is-tuck, body.hq-side-l.m3-nav-hide .hq-dk-act { transform: translateX(-90px); transition: transform .22s cubic-bezier(.4,0,1,1); }
+  body.m3-sheet-open .hq-dk-act { z-index: 1; }
+  .hq-dk-a { position: relative; width: 46px; height: 46px; border-radius: 23px; border: 0; padding: 0; background: none; color: #fff; display: grid; place-items: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .hq-dk-a svg { width: 24px; height: 24px; transition: transform .14s cubic-bezier(.2,.8,.2,1); }
+  .hq-dk-a:active svg { transform: scale(.88); transition-duration: .08s; }
+  .hq-dk-a:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+  .hq-dk-dot { position: absolute; top: 10px; right: 10px; width: 10px; height: 10px; border-radius: 50%; background: #E0533D; box-shadow: 0 0 0 2px #18283A; }
+  /* on the Duo the dock's Add and bell stand in for the floating button and the header's bell */
+  body.hq-side .m3-fab { display: none !important; }
+  body.hq-side .pgh-rb[data-pgh="bell"], body.hq-side #mdash .md-rb[data-md="bell"] { display: none !important; }
+  body.hq-side .pgh-notch, body.hq-side .md-notch { width: auto; }
+  /* the Add list */
+  .hq-dk-add { display: grid; gap: 6px; padding-bottom: 6px; }
+  .hq-dk-add-i { display: flex; align-items: center; gap: 14px; min-height: 56px; padding: 8px 12px; border: 0; border-radius: 16px; background: var(--m-surface-2, #F2F6FB);
+    color: var(--m-text, #111C2D); font: 600 15px/1.2 var(--m-font, system-ui); text-align: left; cursor: pointer; transition: background .15s; }
+  .hq-dk-add-i:active { background: var(--m-hover, #EAF1F8); }
+  .hq-dk-add-i:focus-visible { outline: 2px solid #0074BA; outline-offset: 2px; }
+  .hq-dk-add-ic { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--m-primary-light, #E5F1F8); color: var(--m-primary-text, #0067A6); }
+  .hq-dk-add-none { margin: 0; color: var(--m-text-2, #4A6172); }
+}

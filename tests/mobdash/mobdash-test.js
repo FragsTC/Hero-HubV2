@@ -163,13 +163,13 @@ const CASES = {
       const r = await page.evaluate(() => {
         const box = (s) => { const e = document.querySelector('#mdash ' + s); if (!e) return null; const x = e.getBoundingClientRect(); return { l: x.left, r: x.right, t: x.top, b: x.bottom, w: x.width }; };
         return { wide: document.body.classList.contains('mdash-wide'), hero: box('.md-top > .md-hero'), side: box('.md-top > .md-side'), av: box('.md-lnotch [data-md=account]'),
-          bell: box('.md-side [data-md=bell]'), heroNotch: !!document.querySelector('#mdash .md-hero .md-notch'), cols: document.querySelectorAll('#mdash .md-cols > .md-col').length, vw: innerWidth };
+          bell: box('.md-side [data-md=search]'), dockBell: !!document.querySelector('.hq-dk-act [data-dk-act=bell]'), heroNotch: !!document.querySelector('#mdash .md-hero .md-notch'), cols: document.querySelectorAll('#mdash .md-cols > .md-col').length, vw: innerWidth };
       });
       const tag = role + ' ' + JSON.stringify(r);
       check(r.wide && r.hero && r.side && r.cols === 2, 'two cards and two columns: ' + tag);
       check(Math.abs(r.hero.t - r.side.t) < 1 && r.side.l > r.hero.r, 'cards side by side: ' + tag);
       check(r.av && Math.abs(r.av.l - r.hero.l) < 2 && Math.abs(r.av.t - r.hero.t) < 2, 'account button in the left card\'s corner: ' + tag);
-      check(r.bell && Math.abs(r.bell.r - r.side.r) < 2 && r.bell.r <= r.vw - 62, 'bell in the right card\'s corner, clear of the status bar: ' + tag);
+      check(r.bell && Math.abs(r.bell.r - r.side.r) < 2 && r.bell.r <= r.vw - 62, 'search in the right card\'s corner, clear of the status bar (the bell is in the dock): ' + tag);
       check(!r.heroNotch, 'the left card has no search/bell cut-out: ' + tag);
       if (role === 'manager') {
         const w = await page.evaluate(() => {

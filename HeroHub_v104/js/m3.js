@@ -201,7 +201,9 @@
     ['home', 'Home', 'home'], ['teamchat', 'Chat', 'messages'], ['boards', 'Boards', 'layout-kanban'], ['timeoff', 'Time Off', 'calendar-event'],
     ['myday', 'My Day', 'sunrise'], ['announcements', 'News', 'speakerphone'], ['upsells', 'Upsells', 'dollar'], ['truckinspect', 'Trucks', 'truck']
   ];
-  var DOCK_EXTRA = [['checks', 'Checks', 'cheque'], ['calendar', 'Calendar', 'calendar-days']];
+  // The side dock (foldable iPhone) adds Calendar; Checks sits behind your initials with the other pages, and Add
+  // (in the small capsule above the dock) logs a new check.
+  var DOCK_EXTRA = [['calendar', 'Calendar', 'calendar-days']];
   function sideItem(id){ var s = document.getElementById('hh-desktop-sidebar'); return s && s.querySelector('.m-nav-item[data-item="' + id + '"]'); }
   function allowed(id){
     if(id === 'home') return true;
@@ -337,7 +339,8 @@
     var t = e.target, y = t === document || t === document.documentElement || t === document.body ? (window.scrollY || 0) : (t.scrollTop || 0), d = y - tuckY; tuckY = y;
     if(dk.hold) return;
     if(d > 4 && y > 40) nav.classList.add('is-tuck'); else if(d < -4) nav.classList.remove('is-tuck');
-    clearTimeout(tuckStop); tuckStop = setTimeout(function(){ nav.classList.remove('is-tuck'); }, 700);
+    if(act) act.classList.toggle('is-tuck', nav.classList.contains('is-tuck'));
+    clearTimeout(tuckStop); tuckStop = setTimeout(function(){ nav.classList.remove('is-tuck'); if(act) act.classList.remove('is-tuck'); }, 700);
   }, { passive: true, capture: true });
   // a badge that appears pops in; one that clears shrinks away
   // Duo dock: a few soft pulses when a count arrives or goes up (css/mob-dash.css .is-pulse), then still.
@@ -395,12 +398,79 @@
       nav.innerHTML = '<button type="button" class="m3-nav-logo" data-m3-go="home" aria-label="Hero HQ dashboard"><img src="assets/hero-hq-icon.svg" alt=""></button>' +
         '<button type="button" class="m3-nav-fab" id="m3-rail-fab" hidden></button>' +
         picks.map(function(p){ return '<button type="button" class="m3-nav-i" data-m3-go="' + p[0] + '" data-name="' + p[1] + '" data-ic="' + p[2] + '"><span class="m3-nav-ic">' + icon(p[2], 24) + '<b class="m3-nav-badge" hidden></b></span><span>' + p[1] + '</span></button>'; }).join('') +
-        '<button type="button" class="m3-nav-i" data-m3-go="more" data-name="More" data-ic="apps" aria-label="More pages"><span class="m3-nav-ic">' + icon('apps', 24) + '</span><span>More</span></button>';
+        (pill && sideNow ? '<button type="button" class="m3-nav-i hq-dk-me" data-m3-go="more" data-name="You" data-ic="avatar" aria-label="Your account and more pages"><span class="m3-nav-ic"><span class="hq-dk-av">' + esc(meInitials()) + '</span></span><span>You</span></button>'
+          : '<button type="button" class="m3-nav-i" data-m3-go="more" data-name="More" data-ic="apps" aria-label="More pages"><span class="m3-nav-ic">' + icon('apps', 24) + '</span><span>More</span></button>');
       document.getElementById('m3-rail-fab').onclick = function(){ runFab(); };
       if(pill && sideNow){ dockDecor(); dockFit(); if(document.fonts) document.fonts.ready.then(function(){ if(nav.classList.contains('md-pillnav')) dockFit(); }); }
+      actDock(pill && sideNow);
     }
     paintNav();
   }
+  function meInitials(){
+    var u = window.authUser || {}, n = String(u.username || u.displayName || '').trim();
+    return n.split(/\s+/).map(function(p){ return p.charAt(0); }).join('').slice(0, 2).toUpperCase() || '?';
+  }
+  // ---------- Side dock actions (foldable iPhone): a small capsule above the dock, like Instagram's ----------
+  // Add opens a short list of things to start from any page (the open page's own action first); the bell opens
+  // notifications. On the Duo they replace the page's floating action button and the bell in the header cut-out.
+  var act = null;
+  function unreadN(){ try{ return window.hhNotify && typeof window.hhNotify.unread === 'function' ? window.hhNotify.unread() : 0; }catch(e){ return 0; } }
+  function actDock(on){
+    if(!on){ if(act){ act.remove(); act = null; } return; }
+    if(!act){
+      act = document.createElement('div'); act.className = 'hq-dk-act'; act.setAttribute('role', 'group'); act.setAttribute('aria-label', 'Quick actions');
+      act.innerHTML = '<button type="button" class="hq-dk-a" data-dk-act="add" aria-haspopup="dialog" aria-label="Add"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg></button>' +
+        '<button type="button" class="hq-dk-a" data-dk-act="bell" aria-label="Notifications">' + icon('bell', 24) + '<i class="hq-dk-dot" hidden></i></button>';
+      act.addEventListener('click', function(e){
+        var b = e.target.closest('[data-dk-act]'); if(!b) return;
+        if(b.getAttribute('data-dk-act') === 'add') openAdd();
+        else if(window.hhNotify && window.hhNotify.togglePanel){ e.stopPropagation(); window.hhNotify.togglePanel(b); }
+        else if(window.goTo) window.goTo('announcements');
+      });
+      document.body.appendChild(act);
+    }
+    paintAct(); placeAct();
+  }
+  function paintAct(){
+    if(!act) return;
+    var n = unreadN(), b = act.querySelector('[data-dk-act="bell"]');
+    b.querySelector('.hq-dk-dot').hidden = !n;
+    b.setAttribute('aria-label', 'Notifications' + (n ? ', ' + n + ' unread' : ''));
+  }
+  // sits 12px above the dock, whatever the dock's height
+  function placeAct(){
+    if(!act || !nav) return;
+    var r = nav.getBoundingClientRect(); if(!r.height) return;
+    act.style.bottom = Math.round(window.innerHeight - r.top + 12) + 'px';
+  }
+  document.addEventListener('hh-notify-change', paintAct);
+  window.addEventListener('resize', function(){ placeAct(); });
+  function isMgr(){ var r = String((window.authUser && window.authUser.role) || document.documentElement.dataset.role || '').toLowerCase(); return r === 'admin' || r === 'manager'; }
+  function addItems(){
+    var out = [], f = curFab();
+    if(f) out.push({ key: 'page', label: f.label, icon: f.icon || 'plus', run: runFab });
+    if(allowed('pricing')) out.push({ key: 'quote', label: 'Residential quote', icon: 'calculator', run: function(){ window.goTo('pricing'); } });
+    if(allowed('timeoff') && curScreen() !== 'timeoff') out.push({ key: 'timeoff', label: 'Request time off', icon: 'calendar-event', run: function(){
+      window.goTo('timeoff'); if(window.showEmployee) window.showEmployee();
+      setTimeout(function(){ if(window.hqOpenTimeoffRequest) window.hqOpenTimeoffRequest(); }, 80); } });
+    if(allowed('checks') && window.hqLogCheck) out.push({ key: 'check', label: 'Log a check', icon: 'cheque', run: function(){ window.hqLogCheck(); } });
+    if(isMgr() && allowed('assets') && window.hqEquipRequest) out.push({ key: 'equip', label: 'Equipment request', icon: 'tool', run: function(){ window.hqEquipRequest(); } });
+    var seen = {};
+    return out.filter(function(i){ var k = i.label.toLowerCase(); if(seen[k]) return false; seen[k] = 1; return true; });
+  }
+  function openAdd(){
+    if(!window.hhSheet) return;
+    var items = addItems(), body = document.createElement('div'); body.className = 'hq-dk-add';
+    body.innerHTML = items.length ? items.map(function(i){ return '<button type="button" class="hq-dk-add-i" data-k="' + i.key + '"><span class="hq-dk-add-ic" aria-hidden="true">' + icon(i.icon, 22) + '</span><span>' + esc(i.label) + '</span></button>'; }).join('')
+      : '<p class="hq-dk-add-none">Nothing to add from here.</p>';
+    var sh = window.hhSheet({ title: 'Add', body: body });
+    body.addEventListener('click', function(e){
+      var b = e.target.closest('[data-k]'); if(!b) return;
+      var it = items.filter(function(i){ return i.key === b.getAttribute('data-k'); })[0];
+      sh.close(); if(it) setTimeout(function(){ try{ it.run(); }catch(err){ if(window.console) console.error(err); } }, 60);
+    });
+  }
+  window.hqDockAdd = openAdd;
   // Side dock: the current page's name sits low in a round pill, where the curve leaves about 34px.
   // All names share one size, shrunk just enough for the longest (Calendar, Time Off) to keep clear of the edge.
   function dockFit(){
@@ -501,7 +571,7 @@
     document.body.classList.toggle('m3-bnav', on && m === 'phone');
     document.body.classList.toggle('m3-rail', on && m === 'rail');
     if(on && m !== 'desk') buildNav(); else if(nav) paintNav();
-    paintFab();
+    paintFab(); placeAct();
   }
   // Phones: the bar steps aside while the keyboard is up, so the field you're typing in has room.
   document.addEventListener('focusin', function(e){
