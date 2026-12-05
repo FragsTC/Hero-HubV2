@@ -336,4 +336,4 @@
 }
 
 /* Window Hero sparkles on the Home hero (the stars are defined in css/page-hero.css as --hq-sparkles). */
-html .md-hero:is(*, .is-dark.is-dark) { background-image: var(--hq-sparkles); background-position: right -6px top 52px; background-size: 250px 220px; background-repeat: no-repeat; }
+html .md-hero:is(*, .is-dark.is-dark) { background-image: var(--hq-sparkles); background-position: right 6px top 64px; background-size: 164px 64px; background-repeat: no-repeat; }
