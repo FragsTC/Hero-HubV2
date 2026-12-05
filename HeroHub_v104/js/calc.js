@@ -159,11 +159,27 @@
   });
   window.hqQuotesRefresh = loadQuotes;
 
+  // Phones: the same blue page header as every other page, kept short so the calculator gets the screen.
+  // "Quote" / "Commercial & drone" replaces the long name that the top bar cut to "Commercial & Drone ...".
+  var heroMQ = window.matchMedia ? window.matchMedia('(max-width: 1023px)') : null;
+  function paintHero(){
+    var scr = $('calc'); if(!scr || !window.hqHero) return;
+    var box = $('hq-calc-hero');
+    if(!box){ box = document.createElement('div'); box.id = 'hq-calc-hero'; scr.insertBefore(box, scr.firstChild); }
+    if(!window.hqHero.phone()){ if(box.innerHTML) box.innerHTML = ''; fit(); return; }
+    if(box.firstChild) { fit(); return; }   // already drawn
+    box.innerHTML = window.hqHero({ icon: 'building-skyscraper', title: 'Quote', sub: 'Commercial & drone', label: 'Commercial & Drone Quote', cls: 'hq-calc-pgh',
+      body: '<div class="pgh-chips"><button type="button" class="pgh-chip" onclick="hqCalcFull(true)">Full screen</button>' +
+        '<button type="button" class="pgh-chip" onclick="hqCalcNewTab()">Open in new tab</button></div>' });
+    fit();
+  }
   function init(){
     wire();
+    paintHero();
+    if(heroMQ){ if(heroMQ.addEventListener) heroMQ.addEventListener('change', paintHero); else if(heroMQ.addListener) heroMQ.addListener(paintHero); }
     var hook = setInterval(function(){
       if(typeof window.goTo !== 'function' || window.goTo.__hqCalc) return;
-      var prior = window.goTo; window.goTo = function(id){ return prior.apply(this, [id === 'commercial' ? 'calc' : id].concat([].slice.call(arguments, 1))); };
+      var prior = window.goTo; window.goTo = function(id){ var to = id === 'commercial' ? 'calc' : id, r = prior.apply(this, [to].concat([].slice.call(arguments, 1))); if(to === 'calc') paintHero(); return r; };
       window.goTo.__hqCalc = true; clearInterval(hook);
     }, 200);
   }

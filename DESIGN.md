@@ -22,7 +22,7 @@ Hero HQ is the staff app for Window Hero RDU: techs clock in, check out gear, lo
 - Pages sit on `m-bg`; content sits on `m-surface` cards with a 1px `m-border` edge and `m-shadow`. Rows inside a card use `m-surface-2`.
 - Text: `m-text` for headings and key figures, `m-text-2` for body copy, `m-text-3` for hints and timestamps. Blue text is always `m-primary-text`, never `m-primary`.
 - State colours come in pairs: a tint for the ground (`m-success-light`, `m-warning-light`, `m-error-light`, `m-primary-light`) and an `m-on-tint-*` for the text on it. The saturated fills (`m-success`, `m-warning`, `m-error`, `m-secondary`, `m-info`) are for dots, bars and chart marks, never for small text.
-- The phone tab bar is `hq-tabbar` with white icons; the current tab is a white pill with `hq-tabbar` text. The dark page header variant is `hq-navy`.
+- The phone tab bar is `hq-tabbar` with white icons; the current tab is a white pill with `hq-tabbar` text. The dark page header variant is `hq-navy`. It is used on one page only: the phone Home header for managers and admins. Techs' Home header stays `m-primary` blue, so at a glance the two dashboards read as different roles. Every other page header is blue for everyone.
 - Dark theme is the same layout at night: set `data-theme="dark"` on `<html>`; every token above has a dark value, so never hard-code a light colour.
 
 ## Type

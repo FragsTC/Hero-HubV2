@@ -91,8 +91,8 @@
   // id: [title, icon, tone, who ('all' | 'mgr' | 'field'), value() -> { v, sub, hot } | null, go()]
   function todayD(){ return window.hqTodayData || null; }
   var TILES = {
-    checks_out: ['Checks not received', 'dollar', 'wa', 'mgr', function(){ var c = D.checks; return c && { v: money(c.sum), sub: plural(c.n, 'check') + ' not received', hot: c.n > 0 }; }, function(){ go('checks'); }],
-    my_checks: ['My checks to turn in', 'dollar', 'wa', 'field', function(){ var c = D.checks; return c && { v: String(c.n), sub: c.n ? money(c.sum) + ' to bring to the office' : 'Checks to turn in', hot: c.late.length > 0 }; }, function(){ go('checks'); }],
+    checks_out: ['Checks not received', 'cheque', 'wa', 'mgr', function(){ var c = D.checks; return c && { v: money(c.sum), sub: plural(c.n, 'check') + ' not received', hot: c.n > 0 }; }, function(){ go('checks'); }],
+    my_checks: ['My checks to turn in', 'cheque', 'wa', 'field', function(){ var c = D.checks; return c && { v: String(c.n), sub: c.n ? money(c.sum) + ' to bring to the office' : 'Checks to turn in', hot: c.late.length > 0 }; }, function(){ go('checks'); }],
     checks_late: ['Overdue checks', 'alert-triangle', 'er', 'mgr', function(){ var c = D.checks; if(!c) return null; var s = c.late.reduce(function(a, x){ return a + Number(x.amount || 0); }, 0); return { v: String(c.late.length), sub: c.late.length ? money(s) + ' past reminder date' : 'Overdue checks', hot: c.late.length > 0 }; }, function(){ go('checks'); }],
     upsells: ['Upsells to approve', 'check-circle', 'ok', 'mgr', function(){ var n = num('hq-upq-count'); return n == null ? { v: '0', sub: 'Upsells to approve' } : { v: String(n), sub: 'Upsells to approve', hot: n > 0 }; }, function(){ go('upsells'); }],
     pto_review: ['Time off to review', 'calendar-event', 'pr', 'mgr', function(){ var n = num('ed-admin-pto'); return n == null ? null : { v: String(n), sub: 'Time off to review', hot: n > 0 }; }, function(){ go('timeoff', function(){ if(typeof window.showManagerEntry === 'function') window.showManagerEntry(); }); }],

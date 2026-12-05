@@ -118,15 +118,16 @@ html[data-theme="dark"] .lb-seg button.on { background: var(--m-hover, #2E3D5A);
 .lb-manage li div { display: flex; flex-direction: column; min-width: 0; } .lb-manage li span { font-size: 13px; color: var(--m-text-2); }
 
 /* entrance: one pass, nothing loops */
-.lb-animate .lb-hero { animation: lb-rise .45s var(--lb-ease) both; }
-.lb-animate .lb-you { animation: lb-rise .5s var(--lb-ease) .15s both; }
-.lb-animate .lb-why { animation: lb-rise .5s var(--lb-ease) .3s both; }
+/* Text and numbers land within ~0.35s so the page reads at once; only the podium keeps its longer moment. */
+.lb-animate .lb-hero { animation: lb-rise .3s var(--lb-ease) both; }
+.lb-animate .lb-you { animation: lb-rise .3s var(--lb-ease) .05s both; }
+.lb-animate .lb-why { animation: lb-rise .3s var(--lb-ease) .08s both; }
 .lb-animate .lb-why-bar i, .lb-animate .lb-why-tr i { animation: lb-grow .7s var(--lb-ease) .4s both; }
 .lb-animate .lb-pbk { animation: lb-up .7s var(--lb-ease) both; animation-delay: calc(.15s + var(--j) * .1s); }
 .lb-animate .lb-pa { animation: lb-pop .45s var(--lb-out) both; animation-delay: calc(.55s + var(--j) * .12s); }
 .lb-animate .lb-crown { animation: lb-crown .55s var(--lb-out) 1s both; }
-.lb-animate .lb-sheet { animation: lb-rise .45s var(--lb-ease) .1s both; }
-.lb-animate .lb-lr { animation: lb-rise .35s var(--lb-ease) both; animation-delay: calc(.2s + min(var(--i), 8) * .04s); }
+.lb-animate .lb-sheet { animation: lb-rise .3s var(--lb-ease) .05s both; }
+.lb-animate .lb-lr { animation: lb-rise .25s var(--lb-ease) both; animation-delay: calc(.08s + min(var(--i), 8) * .03s); }
 @keyframes lb-rise { from { opacity: 0; transform: translateY(8px); } }
 @keyframes lb-grow { from { transform: scaleX(0); } }
 @keyframes lb-up { from { transform: scaleY(0); } }

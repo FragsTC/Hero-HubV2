@@ -44,6 +44,10 @@ body.m3-rail .screen { margin-left: var(--m3-rail-w); }
 /* ---------- FAB (phones and tablets; desktops keep the page's own button) ---------- */
 .m3-fab { position: fixed; z-index: 904; right: calc(16px + env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); display: inline-flex; align-items: center; gap: 10px; height: 56px; padding: 0 20px 0 16px; border: 0; border-radius: 16px; background: var(--m-primary); color: #fff; font: 600 15px/1 var(--m-font); box-shadow: 0 6px 18px rgba(0, 76, 122, .35), 0 2px 4px rgba(17, 28, 45, .18); cursor: pointer; transition: transform .2s cubic-bezier(.2, .8, .2, 1), opacity .2s ease; -webkit-tap-highlight-color: transparent; }
 .m3-fab[hidden] { display: none; }
+.m3-fab > span { max-width: 180px; overflow: hidden; white-space: nowrap; transition: max-width .2s cubic-bezier(.2, .8, .2, 1), opacity .15s ease; }
+.m3-fab.is-mini { gap: 0; padding: 0 16px; }
+.m3-fab.is-mini > span { max-width: 0; opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .m3-fab > span { transition: none; } }
 .m3-fab:active { transform: scale(.96); }
 body.m3-bnav .m3-fab { bottom: calc(var(--m3-bnav-h) + env(safe-area-inset-bottom, 0px) + 16px); }
 body.m3-rail .m3-fab, body.hh-desktop-ui .m3-fab { display: none; }   /* rail has its own; desktop uses page buttons */

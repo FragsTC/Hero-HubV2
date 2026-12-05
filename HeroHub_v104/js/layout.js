@@ -71,7 +71,7 @@
   var NAV = [
     ['Home', [['home', 'home', 'Dashboard', 'home']]],
     ['Apps', [['chat', 'teamchat', 'Chat', 'messages'], ['operations', 'timeoff', 'Time Off', 'calendar-event'], ['operations', 'uniforms', 'Uniforms', 'shirt'], ['operations', 'boards', 'Boards', 'layout-kanban'], ['chat', 'announcements', 'Announcements', 'speakerphone'], ['chat', 'calendar', 'Calendar', 'calendar-event']]],
-    ['Operations', [['operations', 'myday', 'Start / End Day', 'sunrise'], ['operations', 'assets', 'Tools & Equipment', 'tool'], ['operations', 'truckinspect', 'Truck Inspections', 'truck'], ['operations', 'reports', 'Field Reports', 'clipboard-check'], ['operations', 'forms', 'Forms', 'document'], ['operations', 'checks', 'Checks', 'dollar'], ['tools', 'pwlog', 'Pressure Washer Hours', 'clock-hour-4']]],
+    ['Operations', [['operations', 'myday', 'Start / End Day', 'sunrise'], ['operations', 'assets', 'Tools & Equipment', 'tool'], ['operations', 'truckinspect', 'Truck Inspections', 'truck'], ['operations', 'reports', 'Field Reports', 'clipboard-check'], ['operations', 'forms', 'Forms', 'document'], ['operations', 'checks', 'Checks', 'cheque'], ['tools', 'pwlog', 'Pressure Washer Hours', 'clock-hour-4']]],
     ['Team', [['operations', 'profiles', 'Team Directory', 'users'], ['operations', 'leaderboard', 'Leaderboard', 'trophy'], ['operations', 'digest', 'Weekly summary', 'activity']]],
     ['Sales', [['tools', 'heroclub', 'Hero Club', 'star'], ['tools', 'upsells', 'Upsells', 'dollar'], ['tools', 'pricing', 'Residential Quote', 'calculator'], ['tools', 'calc', 'Commercial & Drone Quote', 'building-skyscraper'], ['tools', 'touchup', 'Touch-Up Quote', 'brush']]],
     ['Admin', [['admin', 'admin', 'Admin Panel', 'settings']]]
@@ -242,6 +242,17 @@
     }).join('');
     if(box.__html !== html){ box.innerHTML = html; box.__html = html; }
     sec.hidden = !rows.length; sec.style.display = '';
+    // A pinned page isn't listed a second time in its own group, unless that row opens sub-pages (Boards, Time Off).
+    var dup = {}; rows.forEach(function(r){ dup[r.id] = 1; });
+    side.querySelectorAll('.m-nav-item[data-item]').forEach(function(row){
+      var d = !!dup[row.getAttribute('data-item')] && !row.classList.contains('has-subs');
+      if(row.classList.contains('is-pin-dup') !== d) row.classList.toggle('is-pin-dup', d);
+    });
+    side.querySelectorAll('.m-nav-sec').forEach(function(sc){
+      if(sc === sec) return;
+      var items = [].filter.call(sc.querySelectorAll('.m-nav-item[data-item]'), function(r){ return shown(r) && !r.hidden; });
+      sc.classList.toggle('is-all-pinned', items.length > 0 && items.every(function(r){ return r.classList.contains('is-pin-dup'); }));
+    });
     side.querySelectorAll('.m-nav-item > .m-nav-pin[data-pin]').forEach(function(p){
       if(p.closest('.is-pinned')) return;
       var id = p.getAttribute('data-pin'), on = pins.indexOf(id) >= 0, t = p.previousElementSibling.getAttribute('title');

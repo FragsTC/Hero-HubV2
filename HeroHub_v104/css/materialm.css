@@ -1527,6 +1527,8 @@ body.hh-desktop-ui.m-mini .m-sidebar:not(:hover):not(:focus-within) .m-nav-badge
 .m-nav-sec.is-folded .m-nav-items { display: none; }
 /* an item with links under it: a small chevron at the row's end opens them without leaving the page */
 .m-nav-item { position: relative; }
+/* Pinned pages show once, at the top (js/layout.js paintNavPins); a group left empty by pinning hides its heading. */
+.m-nav-item.is-pin-dup, .m-nav-sec.is-all-pinned { display: none; }
 .hh-desktop-nav .m-nav-item > button[data-go], .hh-desktop-nav button.m-nav-sub { width: 100%; }
 .hh-desktop-nav .m-nav-item.has-subs > button[data-go] { padding-right: 42px; }
 .hh-desktop-nav button.m-nav-more { position: absolute; top: 4px; right: 6px; width: 30px; min-height: 0; height: 30px; margin: 0; padding: 0; justify-content: center; border-radius: 50%; color: var(--m-text-3); }
