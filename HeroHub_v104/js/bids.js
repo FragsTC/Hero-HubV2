@@ -7,7 +7,7 @@
   'use strict';
   var rows = [], loaded = false, loading = false, loadErr = '', chan = null, filter = 'open', staffList = [];
   var STATUS = [['new', 'New'], ['reviewing', 'Reviewing'], ['bidding', 'Bidding'], ['submitted', 'Submitted'], ['won', 'Won'], ['lost', 'Lost'], ['passed', 'Passed']];
-  var TONE = { 'new': 'is-new', reviewing: 'is-wait', bidding: 'is-wait', submitted: 'is-info', won: 'is-ok', lost: 'is-off', passed: 'is-off' };
+  var TONE = { 'new': 'is-info', reviewing: 'is-warn', bidding: 'is-warn', submitted: '', won: 'is-ok', lost: '', passed: '' };
   var SERVICES = [['windows', 'Windows'], ['pressure', 'Pressure washing'], ['gutters', 'Gutters'], ['janitorial', 'Janitorial']];
   function $(id){ return document.getElementById(id); }
   function db(){ return window.HubDB && window.HubDB.client; }
@@ -68,15 +68,17 @@
   }
 
   // ---------- pieces ----------
-  function duePill(r){
-    if(!r.due_date) return '<span class="bq-pill is-off">No due date</span>';
+  // short: the overview cards' rows, where the title needs the room ("Mon, Dec 7" instead of "Due Mon, Dec 7 · 2 days").
+  function duePill(r, short){
+    if(!r.due_date) return '<span class="hq-dot-badge bq-pill">No due date</span>';
     var d = daysTo(r.due_date);
-    if(closed(r) || r.status === 'submitted') return '<span class="bq-pill is-off">' + (d < 0 ? 'Was due ' : 'Due ') + esc(fmtDate(r.due_date)) + '</span>';
-    if(d < 0) return '<span class="bq-pill is-late">Closed ' + esc(fmtDate(r.due_date)) + '</span>';
+    if(closed(r) || r.status === 'submitted') return '<span class="hq-dot-badge bq-pill">' + (d < 0 ? 'Was due ' : 'Due ') + esc(fmtDate(r.due_date)) + '</span>';
+    if(d < 0) return '<span class="hq-dot-badge bq-pill is-bad">Closed ' + esc(fmtDate(r.due_date)) + '</span>';
+    if(short === true) return '<span class="hq-dot-badge bq-pill ' + (d <= 2 ? 'is-bad' : d <= 7 ? 'is-warn' : '') + '">' + esc(d === 0 ? 'Today' : d === 1 ? 'Tomorrow' : fmtDate(r.due_date)) + '</span>';
     var when = d === 0 ? 'Due today' : d === 1 ? 'Due tomorrow' : 'Due ' + fmtDate(r.due_date);
-    return '<span class="bq-pill ' + (d <= 2 ? 'is-late' : d <= 7 ? 'is-wait' : 'is-plain') + '">' + esc(when) + (d > 1 ? ' · ' + d + ' days' : '') + '</span>';
+    return '<span class="hq-dot-badge bq-pill ' + (d <= 2 ? 'is-bad' : d <= 7 ? 'is-warn' : '') + '">' + esc(when) + (d > 1 ? ' · ' + d + ' days' : '') + '</span>';
   }
-  function statusPill(r){ return '<span class="bq-pill ' + TONE[r.status] + '">' + esc(label(r.status)) + '</span>'; }
+  function statusPill(r){ return '<span class="hq-dot-badge bq-pill bq-st ' + (TONE[r.status] || '') + '">' + esc(label(r.status)) + '</span>'; }
   function tags(r){ return (r.services || []).map(function(s){ return '<span class="bq-tag">' + esc(svcName(s)) + '</span>'; }).join(''); }
   function sub(r){ return [r.agency, r.area && r.area.toLowerCase() !== String(r.agency || '').toLowerCase() ? r.area : ''].filter(Boolean).join(' · ') || 'No agency listed'; }
   function money(n){ return '$' + Math.round(Number(n || 0)).toLocaleString('en-US'); }
@@ -86,16 +88,15 @@
     }).join('') + '</div>';
   }
   function card(id, icon, tone, title, n, body){
-    return '<section class="bq-card" id="' + id + '"><div class="bq-ch"><span class="bq-ico ' + tone + '">' + ic(icon, 18) + '</span><h3>' + title + '</h3></div><div class="bq-big">' + n + '</div>' + body + '</section>';
+    return '<section class="bq-card" id="' + id + '"><div class="bq-ch"><span class="bq-ico ' + tone + '" aria-hidden="true">' + ic(icon, 20) + '</span><h3 class="m-card-title">' + title + '</h3></div>' + (n ? '<div class="bq-big">' + n + '</div>' : '') + body + '</section>';
   }
+  function zero(head, text){ return '<div class="bq-zero">' + head + '</div><p class="bq-quiet">' + text + '</p>'; }
   function overviewHtml(){
     var soon = rows.filter(dueSoon).sort(byDue), fresh = rows.filter(function(r){ return r.status === 'new' && !pastDue(r); }).sort(byDue), sent = rows.filter(function(r){ return r.status === 'submitted'; }).sort(byDue);
     var yr = String(new Date().getFullYear()), won = rows.filter(function(r){ return r.status === 'won' && String(r.status_at || '').slice(0, 4) === yr; }).length;
-    return '<div class="bq-grid">' +
-      card('bq-soon', 'calendar-event', 'is-warn', 'Due in the next 7 days', soon.length, soon.length ? miniRows(soon.slice(0, 3), duePill) : '<p class="bq-quiet">Nothing is due this week.</p>') +
-      card('bq-fresh', 'bell', '', 'New to review', fresh.length, fresh.length ? miniRows(fresh.slice(0, 3), duePill) : '<p class="bq-quiet">You’ve looked at everything the scan found.</p>') +
-      card('bq-sent', 'send', 'is-ok', 'Submitted, waiting to hear', sent.length, (sent.length ? miniRows(sent.slice(0, 3), function(r){ return r.amount != null ? '<span class="bq-pill is-off">' + money(r.amount) + '</span>' : ''; }) : '<p class="bq-quiet">No bids are out right now.</p>') + (won ? '<p class="bq-quiet">' + plural(won, 'bid', 'bids') + ' won this year.</p>' : '')) +
-      '</div>';
+    return { soon: card('bq-soon', 'calendar-event', 'is-warn', 'Due in the next 7 days', soon.length, soon.length ? miniRows(soon.slice(0, 3), function(r){ return duePill(r, true); }) : zero('A quiet week', 'Bids show here when they’re due within 7 days.')),
+      fresh: card('bq-fresh', 'bell', '', 'New to review', fresh.length, fresh.length ? miniRows(fresh.slice(0, 3), function(r){ return duePill(r, true); }) : zero('Nothing new', 'You’ve looked at everything the scan found.')),
+      sent: card('bq-sent', 'send', 'is-ok', 'Submitted, waiting to hear', sent.length, (sent.length ? miniRows(sent.slice(0, 3), function(r){ return r.amount != null ? '<span class="hq-dot-badge bq-pill">' + money(r.amount) + '</span>' : ''; }) : zero('No bids out', 'Bids you mark Submitted wait here until you hear back.')) + (won ? '<p class="bq-quiet">' + plural(won, 'bid', 'bids') + ' won this year.</p>' : '')) };
   }
   function heroHtml(){
     if(!window.hqHero) return '';
@@ -130,17 +131,18 @@
       : hqHero({ icon: 'clipboard-check', title: 'Bids', sub: 'Loading…', cls: 'pgx-bq', body: '<p class="pgh-sub" role="status">Loading bids…</p>' });
     var desk = err
       ? '<div class="bq-state" role="alert">' + (window.hqEmpty ? window.hqEmpty({ icon: 'alert-triangle', card: true, title: 'Couldn’t load bids', text: loadErr, action: { label: 'Try again', icon: 'refresh', attrs: 'data-bq-retry' } }) : '<p>Couldn’t load bids. <button type="button" data-bq-retry>Try again</button></p>') + '</div>'
-      : '<div class="bq-state" aria-busy="true"><span class="m-skel-sr">Loading bids…</span><div class="bq-grid"><section class="bq-card m-skel-card"><span class="m-skel m-skel-line" style="width:40%"></span><span class="m-skel m-skel-block"></span></section><section class="bq-card m-skel-card"><span class="m-skel m-skel-line" style="width:40%"></span><span class="m-skel m-skel-block"></span></section><section class="bq-card m-skel-card"><span class="m-skel m-skel-line" style="width:40%"></span><span class="m-skel m-skel-block"></span></section></div></div>';
-    box.innerHTML = hero + desk;
+      : '<div class="bq-state" aria-busy="true"><span class="m-skel-sr">Loading bids…</span><div class="bq-skel"><section class="bq-card m-skel-card"><span class="m-skel m-skel-line" style="width:40%"></span><span class="m-skel m-skel-block"></span></section><section class="bq-card m-skel-card"><span class="m-skel m-skel-line" style="width:40%"></span><span class="m-skel m-skel-block"></span></section><section class="bq-card m-skel-card"><span class="m-skel m-skel-line" style="width:40%"></span><span class="m-skel m-skel-block"></span></section></div></div>';
+    box.innerHTML = '<div class="bq-page">' + hero + desk + '</div>';
   }
   function render(){
     var box = $('bids-root'); if(!box || !loaded) return;
     var nNew = rows.filter(function(r){ return r.status === 'new'; }).length;
     var chips = [['open', 'Open'], ['new', 'New'], ['working', 'Working on'], ['submitted', 'Submitted'], ['closed', 'Closed'], ['all', 'All']];
-    var html = heroHtml() + overviewHtml() + '<section class="bq-card bq-listcard"><div class="bq-head"><div class="m3-chips" role="group" aria-label="Show">' + chips.map(function(c){
+    var ov = overviewHtml();
+    var html = '<div class="bq-top">' + heroHtml() + ov.soon + '</div><div class="bq-cols"><div class="bq-side">' + ov.fresh + ov.sent + '</div><section class="bq-card bq-listcard"><div class="bq-head"><div class="m3-chips" role="group" aria-label="Show">' + chips.map(function(c){
       var on = filter === c[0];
       return '<button type="button" class="m3-chip" data-bq-filter="' + c[0] + '" aria-pressed="' + on + '">' + (on ? '<span class="m3-chip-ck">' + ic('check', 16) + '</span>' : '') + c[1] + (c[0] === 'new' && nNew ? ' <span class="m3-chip-n">' + nNew + '</span>' : '') + '</button>';
-    }).join('') + '</div><button type="button" class="btn-primary bq-new-btn" data-bq-new>' + ic('plus', 18) + '<span>Add a bid</span></button></div>';
+    }).join('') + '</div><button type="button" class="btn-primary bq-new-btn" data-bq-new>' + ic('plus', 20) + '<span>Add a bid</span></button></div>';
     var list = rows.filter(matches);
     list = filter === 'closed' ? list.slice().sort(function(a, b){ return String(b.status_at).localeCompare(String(a.status_at)); })
       : list.slice().sort(function(a, b){ return (rank(a) - rank(b)) || byDue(a, b); });
@@ -153,8 +155,8 @@
     } else {
       html += '<div class="bq-list"><div class="bq-row bq-th" aria-hidden="true"><span>Bid</span><span>Owner</span><span>Due and status</span></div>' + list.map(rowHtml).join('') + '</div>';
     }
-    html += '</section><p class="bq-foot">' + ic('search', 16) + '<span>The scan looks every weekday morning for window cleaning, pressure washing, gutter and janitorial bids around the Triangle.</span></p>';
-    box.innerHTML = html;
+    html += '</section></div><p class="bq-foot">' + ic('search', 20) + '<span>The scan looks every weekday morning for window cleaning, pressure washing, gutter and janitorial bids around the Triangle.</span></p>';
+    box.innerHTML = '<div class="bq-page">' + html + '</div>';
   }
 
   // ---------- one bid ----------
@@ -168,10 +170,10 @@
       (r.area ? '<dt>Where</dt><dd>' + esc(r.area) + '</dd>' : '') +
       '<dt>Found</dt><dd>' + esc(r.found_by === 'scan' ? 'By the scan' + (r.source ? ' on ' + r.source : '') : (r.source || 'Added by hand')) + ' · ' + esc(fmtDate(key(new Date(r.created_at)))) + '</dd>';
     body.innerHTML = '<div class="bq-dh"><h3>' + esc(r.title) + '</h3><p>' + esc(r.agency || 'No agency listed') + '</p></div>' +
-      (r.scan_note ? '<p class="bq-change">' + ic('alert-triangle', 16) + '<span>' + esc(r.scan_note) + '</span></p>' : '') +
+      (r.scan_note ? '<div class="hq-alert is-warn bq-change" role="note">' + ic('alert-triangle', 20) + '<span>' + esc(r.scan_note) + '</span></div>' : '') +
       '<dl class="bq-kv">' + kv + '</dl>' +
       (r.summary ? '<p class="bq-sum">' + esc(r.summary) + '</p>' : '') +
-      (url ? '<a class="bq-link" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + ic('document', 18) + '<span>Open the posting<small>' + esc(host(url)) + '</small></span>' + ic('chevron-right', 18) + '</a>' : '') +
+      (url ? '<a class="bq-link" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + ic('document', 20) + '<span>Open the posting<small>' + esc(host(url)) + '</small></span>' + ic('chevron-right', 20) + '</a>' : '') +
       '<div class="bq-form"><div class="bq-lab" id="bq-st-lab">Status</div><div class="m3-chips bq-status" role="radiogroup" aria-labelledby="bq-st-lab">' + STATUS.map(function(s){
         return '<button type="button" class="m3-chip" role="radio" data-bq-st="' + s[0] + '" aria-checked="' + (r.status === s[0]) + '">' + s[1] + '</button>'; }).join('') + '</div>' +
       '<label class="m3-field"><span>Who’s on it</span><select id="bq-owner"><option value="">Nobody yet</option></select></label>' +

@@ -66,8 +66,10 @@ const CASES = {
   async overview_and_list(browser) {
     for (const vp of ['phone', 'ipad', 'desktop']) {
       const s = await setup(browser, { viewport: VP[vp] }), p = s.page;
-      const hidden = await p.evaluate(() => getComputedStyle(document.querySelector('#bids-root > .bq-grid')).display === 'none');
-      check(hidden === (vp !== 'desktop'), vp + ' overview cards are for laptops only');
+      const hidden = await p.evaluate(() => !document.querySelector('#bq-soon').offsetParent && !document.querySelector('#bq-fresh').offsetParent);
+      check(hidden === (vp === 'phone'), vp + ' overview cards show from 720px up');
+      const cs = await p.evaluate(() => { const c = getComputedStyle(document.querySelector('.bq-listcard')); return c.borderTopLeftRadius + ' ' + c.paddingLeft; });
+      check(cs === (vp === 'phone' ? '24px 20px' : '24px 24px'), vp + ' card shape ' + cs);
       if (vp !== 'desktop') check(/5/.test(await text(p, '#bids-root .pgh-big')) && /2 new/.test(await text(p, '#bids-root .pgh')) && /2 due this week/.test(await text(p, '#bids-root .pgh')), vp + ' header ' + await text(p, '#bids-root .pgh'));
       check(await p.evaluate(() => document.querySelector('#bq-soon .bq-big').textContent) === '2', vp + ' due soon ' + await text(p, '#bq-soon'));
       check(await p.evaluate(() => document.querySelector('#bq-fresh .bq-big').textContent) === '2', vp + ' new: past-due new bid must not count ' + await text(p, '#bq-fresh'));
@@ -149,6 +151,8 @@ const CASES = {
   },
   async empty_and_error(browser) {
     let s = await setup(browser, { rows: [] });
+    // A zero is a sentence, not a number: no card shows a bare 0.
+    check(await s.page.evaluate(() => !document.querySelector('#bids-root .bq-big') && document.querySelectorAll('#bids-root .bq-zero').length === 3), 'zero cards ' + await text(s.page, '#bids-root'));
     check(/No bids yet/.test(await text(s.page, '#bids-root')) && /every weekday morning/.test(await text(s.page, '#bids-root')), 'empty state');
     await s.page.screenshot({ path: path.join(SHOTS, 'empty-desktop.png') }); await s.close();
     s = await setup(browser, { rows: [], viewport: VP.phone });
@@ -167,6 +171,35 @@ const CASES = {
     s = await signedInPage(browser, { role: 'field', fixtures: { staff: STAFF, tables: {}, rpc: {} } });
     check(await s.page.evaluate(() => (window.authUser.tiles || []).indexOf('bids') < 0), 'field tech must not have Bids');
     await s.close();
+  },
+  // iPhone Duo (DESIGN.md "Mockups"): folded, the page stops at the right status strip and the side dock stands in it;
+  // unfolded, two cards across the top and two columns below on a 1.1 : 1 split, search and the bell in the screen corner.
+  async duo(browser) {
+    for (const [tag, vp] of [['duo-outer', { width: 453, height: 667 }], ['duo-inner', { width: 1000, height: 703 }]]) for (const theme of [null, 'dark']) {
+      const s = await setup(browser, { viewport: vp, theme }), p = s.page;
+      const cdp = await p.context().newCDPSession(p);
+      await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 0, right: 54, bottom: 0, left: 0 } });
+      await p.evaluate(() => window.dispatchEvent(new Event('resize'))); await wait(p, 900);
+      const r = await p.evaluate(() => {
+        const box = (q) => { const e = document.querySelector(q), b = e && e.offsetParent ? e.getBoundingClientRect() : null; return b && { l: Math.round(b.left), r: Math.round(b.right), t: Math.round(b.top), w: Math.round(b.width) }; };
+        return { side: document.body.classList.contains('hq-side'), hs: document.documentElement.scrollWidth > innerWidth + 1, vw: innerWidth,
+          hero: box('#bids-root .pgh'), soon: box('#bq-soon'), fresh: box('#bq-fresh'), list: box('.bq-listcard'), notch: box('#bids-root .pgh-notch'),
+          tiny: [...document.querySelectorAll('#bids-root *')].some(e => e.offsetParent && [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()) && parseFloat(getComputedStyle(e).fontSize) < 13) };
+      });
+      check(r.side && !r.hs && !r.tiny, tag + ' basics ' + JSON.stringify(r));
+      check(r.list.r <= r.vw - 54 && r.hero.r <= r.vw - 54, tag + ' content must stop at the status strip ' + JSON.stringify(r));
+      if (tag === 'duo-outer') check(!r.soon && !r.fresh && r.list.w > 330, tag + ' is the phone layout ' + JSON.stringify(r));
+      else {
+        check(r.soon && r.hero.t === r.soon.t && r.soon.l > r.hero.r && Math.abs(r.hero.w / r.soon.w - 1.1) < .03, tag + ' top row ' + JSON.stringify(r));
+        check(r.fresh && r.list.t === r.fresh.t && r.list.l === r.hero.l && r.fresh.l === r.soon.l && Math.abs(r.list.w / r.fresh.w - 1.1) < .03, tag + ' columns ' + JSON.stringify(r));
+        check(Math.abs(r.notch.r - r.soon.r) <= 1 && r.notch.t === r.soon.t, tag + ' search and bell sit in the screen corner ' + JSON.stringify(r));
+      }
+      await p.screenshot({ path: path.join(SHOTS, tag + (theme ? '-dark' : '') + '.png') });
+      await p.click('.bq-list [data-bq-open="' + ID(2) + '"]'); await wait(p, 600);
+      check(await p.evaluate(() => { const a = document.querySelector('.bq-detail .hq-alert.is-warn'); return !!a && a.getBoundingClientRect().right <= innerWidth; }), tag + ' change note is the shared alert');
+      await p.screenshot({ path: path.join(SHOTS, tag + '-detail' + (theme ? '-dark' : '') + '.png') });
+      check(!s.errors.length, 'errors ' + s.errors.join('|')); await s.close();
+    }
   },
   async shots(browser) {
     for (const [vp, theme] of [['phone', null], ['phone', 'dark'], ['desktop', 'dark']]) {
