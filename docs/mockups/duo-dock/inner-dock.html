@@ -508,6 +508,16 @@
   .hq-dock a iconify-icon{font-size:21px}
   .hq-dock a.on{height:50px;background:#10202E;color:#fff}
   .hq-dock a.on span{font:700 9px Inter,sans-serif;margin-top:1px}
+
+  .up-main{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-top:auto}
+  .up-val{display:flex;align-items:center;gap:8px}
+  .up-tag{display:inline-flex;align-items:center;gap:2px;background:var(--md-mint);color:#0F6143;font:700 12px Inter,sans-serif;padding:3px 8px;border-radius:99px}
+  .up-sub{font-size:13px;color:var(--md-ink2);margin-top:6px}.up-sub b{color:#7A5600;font-weight:700}
+  .up-chart{width:150px;height:54px;flex:none}
+  .up-people{display:flex;align-items:center;gap:6px;margin:12px 0 10px;padding-top:12px;border-top:1px solid var(--md-line)}
+  .up-p{display:inline-flex;align-items:center;gap:6px;padding:3px 10px 3px 3px;border-radius:99px;background:#F4F7FA;font:700 12.5px Inter,sans-serif}
+  .up-p i{font-style:normal;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:700 10px Inter,sans-serif}
+  .up-vs{margin-left:auto;font-size:12px;color:var(--md-ink2)}
 </style>
 </head>
 <body>
@@ -564,8 +574,24 @@
         </div>
         
         <div class="goal-label" data-sd-id="38">Team upsells, December</div>
-        <div class="goal-value" data-sd-id="39">$175</div>
-        <div class="goal-track" data-sd-id="82"></div>
+        <div class="up-main">
+          <div>
+            <div class="up-val"><span class="goal-value">$175</span><span class="up-tag"><iconify-icon icon="solar:arrow-right-up-linear"></iconify-icon>18%</span></div>
+            <div class="up-sub">4 approved &middot; <b>1 waiting</b> on you</div>
+          </div>
+          <svg class="up-chart" viewBox="0 0 150 54" preserveAspectRatio="none" aria-hidden="true">
+            <defs><linearGradient id="upg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0074BA" stop-opacity=".28"/><stop offset="1" stop-color="#0074BA" stop-opacity="0"/></linearGradient></defs>
+            <path d="M0 48 C12 48 18 40 30 40 S48 46 60 44 S78 22 90 24 S108 34 120 30 S138 10 150 8 L150 54 L0 54Z" fill="url(#upg)"/>
+            <path d="M0 48 C12 48 18 40 30 40 S48 46 60 44 S78 22 90 24 S108 34 120 30 S138 10 150 8" fill="none" stroke="#0074BA" stroke-width="2.5"/>
+            <circle cx="150" cy="8" r="3.5" fill="#0074BA"/>
+          </svg>
+        </div>
+        <div class="up-people">
+          <span class="up-p"><i style="background:var(--md-sky);color:var(--md-blue)">DM</i>$95</span>
+          <span class="up-p"><i style="background:var(--md-butter);color:#7A5600">FF</i>$50</span>
+          <span class="up-p"><i style="background:var(--md-mint);color:#0F6143">TC</i>$30</span>
+          <span class="up-vs">vs $148 by Nov 5</span>
+        </div>
         <div class="goal-footer" data-sd-id="40">
           <span data-sd-id="42">26 days left</span>
           <button class="btn-sm-outline" data-sd-id="83">Set a goal</button>
