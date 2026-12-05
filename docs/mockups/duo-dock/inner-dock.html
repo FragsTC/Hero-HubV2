@@ -518,6 +518,28 @@
   .up-p{display:inline-flex;align-items:center;gap:6px;padding:3px 10px 3px 3px;border-radius:99px;background:#F4F7FA;font:700 12.5px Inter,sans-serif}
   .up-p i{font-style:normal;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:700 10px Inter,sans-serif}
   .up-vs{margin-left:auto;font-size:12px;color:var(--md-ink2)}
+
+  /* Section panels: header lives inside the card */
+  .top-row{margin-bottom:14px !important}
+  .cols-row{align-items:stretch !important}
+  .col-left,.col-right{display:flex;flex-direction:column;gap:14px;min-height:0}
+  .panel{background:#fff;border:1px solid var(--md-line);border-radius:24px;padding:12px 14px 6px;display:flex;flex-direction:column}
+  .panel.grow{flex:1}
+  .pn-head{display:flex;align-items:center;gap:10px;padding:2px 0 10px}
+  .pn-ic{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;flex:none}
+  .pn-ic iconify-icon{font-size:18px}
+  .pn-head h3{font:700 15.5px Inter,sans-serif;margin:0;color:var(--md-ink);letter-spacing:-.01em}
+  .pn-count{font:700 11.5px Inter,sans-serif;min-width:22px;height:22px;padding:0 7px;border-radius:99px;background:#EEF2F6;color:var(--md-ink2);display:grid;place-items:center}
+  .pn-link{margin-left:auto;display:inline-flex;align-items:center;gap:2px;height:30px;padding:0 8px 0 12px;border-radius:99px;background:var(--md-sky);color:#0A5F96;font:600 12.5px Inter,sans-serif;text-decoration:none}
+  .pn-link iconify-icon{font-size:15px}
+  .pn-empty{display:flex;align-items:center;gap:8px;padding:10px 12px;margin-bottom:8px;border-radius:14px;background:#F4F7FA;font-size:13.5px;font-weight:500;color:var(--md-ink)}
+  .pn-empty iconify-icon{font-size:20px;color:#1F9D62}
+  .pn-list .list-row{padding:11px 0}
+  .pn-list .list-row:first-child{border-top:1px solid var(--md-line)}
+  .panel .stats-row{margin-bottom:6px}
+  .time-chip{font:600 12px Inter,sans-serif;color:var(--md-ink);background:#F4F7FA;padding:5px 10px;border-radius:99px;flex:none}
+  .pn-foot{margin-top:auto;margin-bottom:8px;display:flex;align-items:center;justify-content:center;gap:6px;height:40px;border-radius:14px;border:1.5px dashed #C9D5E2;color:#0A5F96;font:600 13.5px Inter,sans-serif;text-decoration:none}
+  .pn-foot iconify-icon{font-size:18px}
 </style>
 </head>
 <body>
@@ -600,118 +622,36 @@
     </div>
     
     <!-- Bottom Columns -->
-    <div class="cols-row" data-sd-id="43">
-      <!-- Left Col -->
-      <div class="col-left" data-sd-id="44">
-        <div class="section-head" data-sd-id="45">
-          <h3 data-sd-id="46">Checks to collect</h3>
-          <a href="#" id="link-checks" data-sd-id="47">Checks</a>
-        </div>
-        
-        <div class="empty-card" data-sd-id="48">
-          <div class="empty-icon" data-sd-id="84">
-             <iconify-icon icon="solar:check-read-linear"></iconify-icon>
+    <div class="cols-row">
+      <div class="col-left">
+        <section class="panel">
+          <div class="pn-head"><span class="pn-ic" style="background:var(--md-mint);color:#0F6143"><iconify-icon icon="solar:wallet-money-linear"></iconify-icon></span><h3>Checks to collect</h3><span class="pn-count">0</span><a href="#" id="link-checks" class="pn-link">Checks<iconify-icon icon="solar:alt-arrow-right-linear"></iconify-icon></a></div>
+          <div class="pn-empty"><iconify-icon icon="solar:check-circle-bold"></iconify-icon>Every check has been handed in.</div>
+        </section>
+        <section class="panel grow">
+          <div class="pn-head"><span class="pn-ic" style="background:var(--md-sky);color:var(--md-blue)"><iconify-icon icon="solar:calendar-linear"></iconify-icon></span><h3>Today's schedule</h3><span class="pn-count">3</span><a href="#" id="link-calendar" class="pn-link">Calendar<iconify-icon icon="solar:alt-arrow-right-linear"></iconify-icon></a></div>
+          <div class="pn-list">
+            <div class="list-row"><div class="avatar-sq" style="background:var(--md-sky);color:var(--md-blue);"><iconify-icon icon="solar:users-group-rounded-linear" style="font-size:19px"></iconify-icon></div><div class="row-content"><div class="row-title"><span class="row-title-text">Crew meeting</span></div><div class="row-sub">Shop, 15 min</div></div><span class="time-chip">7:30 AM</span></div>
+            <div class="list-row"><div class="avatar-sq" style="background:var(--md-mint);color:#0F6143;"><iconify-icon icon="solar:sun-2-linear" style="font-size:19px"></iconify-icon></div><div class="row-content"><div class="row-title"><span class="row-title-text">Ryan S. off</span></div><div class="row-sub">Approved time off</div></div><span class="time-chip">All day</span></div>
+            <div class="list-row"><div class="avatar-sq" style="background:var(--md-butter);color:#7A5600;"><iconify-icon icon="solar:cloud-rain-linear" style="font-size:19px"></iconify-icon></div><div class="row-content"><div class="row-title"><span class="row-title-text">Weather call</span></div><div class="row-sub">Rain after 2 PM, 70%</div></div><span class="time-chip">2:00 PM</span></div>
           </div>
-          <span data-sd-id="85">Every check has been handed in.</span>
-        </div>
-
-        <div class="section-head">
-          <h3>Today's schedule</h3>
-          <a href="#" id="link-calendar">Calendar</a>
-        </div>
-        <div class="list-card">
-          <div class="list-row">
-            <div class="avatar-sq" style="background:var(--md-sky);color:var(--md-blue);"><iconify-icon icon="solar:users-group-rounded-linear" style="font-size:20px"></iconify-icon></div>
-            <div class="row-content">
-              <div class="row-title"><span class="row-title-text">Crew meeting</span></div>
-              <div class="row-sub">Shop, 15 min</div>
-            </div>
-            <div class="tag-grey">7:30 AM</div>
-          </div>
-          <div class="list-row">
-            <div class="avatar-sq" style="background:var(--md-mint);color:#0F6143;"><iconify-icon icon="solar:sun-2-linear" style="font-size:20px"></iconify-icon></div>
-            <div class="row-content">
-              <div class="row-title"><span class="row-title-text">Ryan S. off</span></div>
-              <div class="row-sub">Approved time off</div>
-            </div>
-            <div class="tag-grey">All day</div>
-          </div>
-          <div class="list-row">
-            <div class="avatar-sq" style="background:var(--md-butter);color:#7A5600;"><iconify-icon icon="solar:cloud-rain-linear" style="font-size:20px"></iconify-icon></div>
-            <div class="row-content">
-              <div class="row-title"><span class="row-title-text">Weather call</span></div>
-              <div class="row-sub">Rain after 2 PM, 70%</div>
-            </div>
-            <div class="tag-grey">2:00 PM</div>
-          </div>
-        </div>
+        </section>
       </div>
-      
-      <!-- Right Col -->
-      <div class="col-right" data-sd-id="49">
-        <div class="section-head" data-sd-id="50">
-          <h3 data-sd-id="51">Recent quotes</h3>
-          <a href="#" id="link-quotes" data-sd-id="52">Quotes</a>
-        </div>
-        
-        <div class="stats-row" data-sd-id="53">
-          <div class="stat-tile sky" data-sd-id="54">
-            <b class="stat-val">1</b>
-            <span class="stat-lbl" data-sd-id="55">This week</span>
+      <div class="col-right">
+        <section class="panel grow">
+          <div class="pn-head"><span class="pn-ic" style="background:var(--md-butter);color:#7A5600"><iconify-icon icon="solar:document-text-linear"></iconify-icon></span><h3>Recent quotes</h3><a href="#" id="link-quotes" class="pn-link">Quotes<iconify-icon icon="solar:alt-arrow-right-linear"></iconify-icon></a></div>
+          <div class="stats-row">
+            <div class="stat-tile sky"><b class="stat-val">1</b><span class="stat-lbl">This week</span></div>
+            <div class="stat-tile mint"><b class="stat-val">$14.3k</b><span class="stat-lbl">Quoted</span></div>
+            <div class="stat-tile butter"><b class="stat-val">1</b><span class="stat-lbl">Over $1k</span></div>
           </div>
-          <div class="stat-tile mint" data-sd-id="56">
-            <b class="stat-val">$14.3k</b>
-            <span class="stat-lbl" data-sd-id="57">Quoted</span>
+          <div class="pn-list">
+            <div class="list-row"><div class="icon-sq"><iconify-icon icon="solar:dollar-linear"></iconify-icon></div><div class="row-content"><div class="row-title"><span class="row-title-text">Atlas Durham</span><span class="tag-com">Commercial</span></div><div class="row-sub">$14,250, daniel.james, Nov 30</div></div><button class="btn-open" id="open-q1">Open</button></div>
+            <div class="list-row"><div class="icon-sq"><iconify-icon icon="solar:dollar-linear"></iconify-icon></div><div class="row-content"><div class="row-title"><span class="row-title-text">MetLife 1 (101)</span><span class="tag-com">Commercial</span></div><div class="row-sub">$12,475, you, Nov 24</div></div><button class="btn-open" id="open-q2">Open</button></div>
+            <div class="list-row"><div class="icon-sq"><iconify-icon icon="solar:dollar-linear"></iconify-icon></div><div class="row-content"><div class="row-title"><span class="row-title-text">MetLife 3 (301)</span><span class="tag-com">Commercial</span></div><div class="row-sub">$12,475, you, Nov 24</div></div><button class="btn-open" id="open-q3">Open</button></div>
           </div>
-          <div class="stat-tile butter" data-sd-id="58">
-            <b class="stat-val">1</b>
-            <span class="stat-lbl" data-sd-id="59">Over $1k</span>
-          </div>
-        </div>
-        
-        <div class="list-card" data-sd-id="60">
-          <div class="list-row" data-sd-id="61">
-            <div class="icon-sq" data-sd-id="62">
-              <iconify-icon icon="solar:dollar-linear"></iconify-icon>
-            </div>
-            <div class="row-content" data-sd-id="63">
-              <div class="row-title" data-sd-id="64">
-                <span class="row-title-text" data-sd-id="108">Atlas Durham</span>
-                <span class="tag-com" data-sd-id="65">Commercial</span>
-              </div>
-              <div class="row-sub" data-sd-id="66">$14,250, daniel.james, Nov 30</div>
-            </div>
-            <button class="btn-open" data-sd-id="67">Open</button>
-          </div>
-          
-          <div class="list-row" data-sd-id="68">
-            <div class="icon-sq" data-sd-id="69">
-              <iconify-icon icon="solar:dollar-linear"></iconify-icon>
-            </div>
-            <div class="row-content" data-sd-id="70">
-              <div class="row-title" data-sd-id="71">
-                <span class="row-title-text" data-sd-id="109">MetLife 1 (101)</span>
-                <span class="tag-com" data-sd-id="72">Commercial</span>
-              </div>
-              <div class="row-sub" data-sd-id="73">$12,475, you, Nov 24</div>
-            </div>
-            <button class="btn-open" data-sd-id="74">Open</button>
-          </div>
-          
-          <div class="list-row" data-sd-id="75">
-            <div class="icon-sq" data-sd-id="76">
-              <iconify-icon icon="solar:dollar-linear"></iconify-icon>
-            </div>
-            <div class="row-content" data-sd-id="77">
-              <div class="row-title" data-sd-id="78">
-                <span class="row-title-text" data-sd-id="110">MetLife 3 (301)</span>
-                <span class="tag-com" data-sd-id="79">Commercial</span>
-              </div>
-              <div class="row-sub" data-sd-id="80">$12,475, you, Nov 24</div>
-            </div>
-            <button class="btn-open" data-sd-id="81">Open</button>
-          </div>
-        </div>
+          <a href="#" id="new-quote" class="pn-foot"><iconify-icon icon="solar:add-circle-linear"></iconify-icon>New quote</a>
+        </section>
       </div>
     </div>
   </main>
