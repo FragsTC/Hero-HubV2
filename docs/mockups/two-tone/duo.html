@@ -1,0 +1,110 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Two-tone on iPhone Duo</title>
+<style>
+@font-face{font-family:Inter;src:url(http://127.0.0.1:8791/fonts/inter-latin-var.woff2) format('woff2')}
+:root{--blue:#0074BA;--navy:#10202e;--bg:#eef2f7;--card:#fff;--t:#111c2d;--t2:#5a6a85;--R:30px}
+*{box-sizing:border-box;margin:0}
+body{background:#d9e1ea;font-family:Inter,system-ui,sans-serif;padding:36px;display:flex;gap:40px;align-items:flex-start}
+.col{display:flex;flex-direction:column;gap:12px;align-items:center}.cap{font:600 14px Inter;color:#3a4a60}
+.scr{position:relative;overflow:hidden;background:var(--bg);border-radius:34px;box-shadow:0 20px 50px rgba(16,32,46,.22);--tone:var(--navy)}
+.cover{width:453px;height:667px}.open{width:1000px;height:703px;border-radius:26px}
+.band{background:var(--tone);color:#fff;border-bottom-right-radius:var(--R);position:relative;z-index:2}
+.sheetwrap{background:linear-gradient(var(--tone) 0 var(--R),transparent var(--R))}
+.sheet{background:var(--bg);border-top-left-radius:var(--R)}
+.top{display:flex;align-items:center;gap:12px}
+.av{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.14);display:grid;place-items:center;font:700 14px Inter;flex:none}
+.tt b{display:block;font:700 19px Inter}.tt span{font-size:13px;opacity:.8}
+.rb{margin-left:auto;display:flex;gap:8px}.rb i{width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.12);display:grid;place-items:center}
+.rb svg{width:19px;height:19px;stroke:#fff;fill:none;stroke-width:1.7}
+.k{font-size:13px;opacity:.8;margin-top:18px}.big{font:800 30px/1.1 Inter;letter-spacing:-.02em;margin-top:4px}
+.segbar{display:flex;gap:4px;margin-top:14px}.segbar i{flex:1;height:9px;border-radius:9px}
+.lg{display:flex;gap:12px;font-size:12px;opacity:.85;margin-top:8px}.lg span:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--c);margin-right:5px}
+.btns{display:flex;gap:10px;margin-top:18px}.btns span{flex:1;height:48px;border-radius:24px;display:grid;place-items:center;font:700 15px Inter}
+.b1{background:#fff;color:var(--t)}.b2{background:var(--blue);color:#fff}
+.goal{background:#f8edc9;color:var(--t);border-radius:22px;padding:16px 18px;display:flex;flex-direction:column}
+.goal small{font-size:13px;color:#5a5130}.goal b{font:800 38px/1 Inter;letter-spacing:-.03em;margin-top:auto}.goal b u{text-decoration:none;font:600 14px Inter;color:#5a5130;margin-left:6px}
+.prog{height:8px;border-radius:8px;background:#e6dbb5;margin-top:12px;overflow:hidden}.prog i{display:block;height:100%;width:61%;background:var(--navy)}
+.gm{display:flex;justify-content:space-between;font-size:12px;color:#5a5130;margin-top:8px}
+.h{display:flex;justify-content:space-between;align-items:baseline;margin:0 4px 10px}.h b{font:700 17px Inter;color:var(--t)}.h a{font:600 13px Inter;color:var(--blue)}
+.card{background:var(--card);border-radius:20px;padding:4px 14px}
+.row{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid rgba(124,143,172,.15)}.row:last-child{border:0}
+.ava{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font:700 12.5px Inter;flex:none}
+.a1{background:#dcecf8;color:#0a5f96}.a2{background:#d7f5e6;color:#0f6143}.a3{background:#ffe1db;color:#9b2c1c}
+.rt{flex:1;min-width:0}.rt b{display:block;font:600 14.5px Inter;color:var(--t)}.rt span{font-size:12.5px;color:var(--t2)}
+.pill{font:700 11.5px Inter;padding:4px 9px;border-radius:99px;background:#ffe1db;color:#9b2c1c}
+.ob{font:600 13px Inter;border:1.5px solid var(--t);border-radius:99px;padding:7px 12px;color:var(--t)}
+.sum{font-size:13px;color:var(--t2);padding-top:10px}.sum b{display:block;font:800 26px Inter;color:var(--t);margin:2px 0 4px}
+/* folded: glass side dock in the status-bar strip */
+.cover .band{margin-right:54px;padding:22px 18px 22px;border-top-right-radius:0}
+.cover{--strip:54px}.cover .sheetwrap{margin-right:54px}.cover .sheet{padding:20px 14px 40px}
+.cover .bandbg{position:absolute;left:0;top:0;right:0;height:22px;background:var(--tone)}
+.dock{position:absolute;right:2px;bottom:18px;width:50px;padding:5px 3px;border-radius:26px;background:rgba(255,255,255,.72);backdrop-filter:blur(12px);box-shadow:0 6px 18px rgba(16,32,46,.16),inset 0 0 0 1px rgba(255,255,255,.8);display:flex;flex-direction:column;gap:3px;z-index:5}
+.dock i{height:44px;border-radius:22px;display:grid;place-items:center}.dock i svg{width:21px;height:21px;stroke:#10202e;fill:none;stroke-width:1.6}
+.dock i.on{background:#10202e;height:52px}.dock i.on svg{stroke:#fff}.dock i.on:after{content:"Home";font:700 8px Inter;color:#fff;margin-top:-6px}
+.dock i.on{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6px}
+/* unfolded: left rail, band across the content */
+.rail{position:absolute;left:0;top:0;bottom:0;width:88px;background:#f6f8fb;border-right:1px solid #e3e8ef;display:flex;flex-direction:column;align-items:center;padding-top:18px;gap:14px;z-index:3}
+.logo{width:40px;height:40px;border-radius:10px;background:#0b3b63;color:#fff;display:grid;place-items:center;font:800 italic 14px Inter;margin-bottom:8px}
+.rail div{display:flex;flex-direction:column;align-items:center;gap:4px;font:600 12.5px Inter;color:#3a4a60}.rail svg{width:22px;height:22px;stroke:#3a4a60;fill:none;stroke-width:1.6}
+.rail div.on span{background:#dcecf8;border-radius:16px;padding:4px 18px}.rail div.on{color:var(--t)}
+.open .main{position:absolute;left:88px;top:0;right:0;bottom:0}
+.open .band{padding:18px 24px 24px;border-top-left-radius:0}
+.open .bgrid{display:grid;grid-template-columns:1.1fr 1fr;gap:22px;margin-top:14px}
+.open .sheet{padding:20px 22px 30px;display:grid;grid-template-columns:1.1fr 1fr;gap:22px}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="s" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
+<symbol id="n" viewBox="0 0 24 24"><path d="M6 16V10a6 6 0 0 1 12 0v6l2 2H4z"/><path d="M10 21h4"/></symbol>
+<symbol id="h" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-5h4v5"/></symbol>
+<symbol id="c" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-13 8l-4 1 1-4a9 9 0 1 1 16-5z"/></symbol>
+<symbol id="b" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="4"/><path d="M9 8v5M15 8v8M12 8v3"/></symbol>
+<symbol id="t" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="4"/><path d="M3 10h18M16 15h2"/></symbol>
+<symbol id="d" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15 9h-4a1.5 1.5 0 0 0 0 3h2a1.5 1.5 0 0 1 0 3H9M12 7v10"/></symbol>
+<symbol id="k" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="4"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+<symbol id="m" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="18" rx="3"/><rect x="14" y="3" width="7" height="8" rx="3"/><rect x="14" y="14" width="7" height="7" rx="3"/></symbol>
+</defs></svg>
+
+<div class="col"><div class="cap">iPhone Duo folded: band ends at the side dock</div>
+<div class="scr cover">
+ <div class="band">
+  <div class="top"><div class="av">TC</div><div class="tt"><b>Morning, Tim</b><span>Saturday, December 5</span></div><div class="rb"><i><svg><use href="#s"/></svg></i><i><svg><use href="#n"/></svg></i></div></div>
+  <div class="k">Tim’s board, this week</div><div class="big">1 of 4 done</div>
+  <div class="segbar"><i style="background:#5fd39a"></i><i style="background:#4aa3e8"></i><i style="background:#ff7a66"></i><i style="background:rgba(255,255,255,.25)"></i></div>
+  <div class="btns"><span class="b1">Open my board</span><span class="b2">Start day</span></div>
+ </div>
+ <div class="sheetwrap"><div class="sheet">
+  <div class="h"><b>Checks to collect</b><a>Checks</a></div>
+  <div class="card"><div class="sum">Still with techs<b>$3,240</b></div>
+   <div class="row"><div class="ava a2">ML</div><div class="rt"><b>Marcus</b><span>1 check, $1,450</span></div><span class="pill">8 days</span></div>
+   <div class="row"><div class="ava a3">TC</div><div class="rt"><b>Tim</b><span>2 checks, $700</span></div><span class="ob">Mark received</span></div>
+  </div>
+ </div></div>
+ <div class="dock"><i class="on"><svg><use href="#h"/></svg></i><i><svg><use href="#c"/></svg></i><i><svg><use href="#b"/></svg></i><i><svg><use href="#t"/></svg></i><i><svg><use href="#d"/></svg></i><i><svg><use href="#k"/></svg></i><i><svg><use href="#m"/></svg></i></div>
+</div></div>
+
+<div class="col"><div class="cap">iPhone Duo unfolded: rail on the left, both top cards sit in the band</div>
+<div class="scr open">
+ <div class="rail"><span class="logo">HQ</span><div class="on"><span><svg><use href="#h"/></svg></span>Home</div><div><svg><use href="#c"/></svg>Chat</div><div><svg><use href="#b"/></svg>Boards</div><div><svg><use href="#t"/></svg>Time Off</div><div><svg><use href="#m"/></svg>More</div></div>
+ <div class="main">
+  <div class="band">
+   <div class="top"><div class="av">TC</div><div class="tt"><b>Morning, Tim</b><span>Saturday, December 5</span></div><div class="rb"><i><svg><use href="#s"/></svg></i><i><svg><use href="#n"/></svg></i></div></div>
+   <div class="bgrid">
+    <div><div class="k" style="margin-top:0">Tim’s board, this week</div><div class="big" style="font-size:34px">1 of 4 done</div>
+     <div class="segbar"><i style="background:#5fd39a"></i><i style="background:#4aa3e8"></i><i style="background:#ff7a66"></i><i style="background:rgba(255,255,255,.25)"></i></div>
+     <div class="lg"><span style="--c:#5fd39a">Done 1</span><span style="--c:#4aa3e8">Working 1</span><span style="--c:#ff7a66">Stuck 1</span><span style="--c:rgba(255,255,255,.4)">Not started 1</span></div>
+     <div class="btns"><span class="b1">Open my board</span><span class="b2">Start day</span></div></div>
+    <div class="goal"><small>Team upsells, December</small><b>$4,860<u>of $8,000</u></b><div class="prog"><i></i></div><div class="gm"><span>61% of goal</span><span>26 days left</span></div></div>
+   </div>
+  </div>
+  <div class="sheetwrap"><div class="sheet">
+   <div><div class="h"><b>Checks to collect</b><a>Checks</a></div>
+    <div class="card"><div class="sum">Still with techs<b>$3,240</b></div>
+     <div class="row"><div class="ava a2">ML</div><div class="rt"><b>Marcus</b><span>1 check, $1,450</span></div><span class="pill">8 days</span></div>
+     <div class="row"><div class="ava a3">TC</div><div class="rt"><b>Tim</b><span>2 checks, $700</span></div><span class="ob">Mark received</span></div></div></div>
+   <div><div class="h"><b>Recent quotes</b><a>Quotes</a></div>
+    <div class="card">
+     <div class="row"><div class="ava a2">$</div><div class="rt"><b>Whitfield, 3 Lake Dr</b><span>$1,480, Jordan, today</span></div><span class="ob">Open</span></div>
+     <div class="row"><div class="ava a1">$</div><div class="rt"><b>Oakridge Plaza</b><span>$4,950, you, yesterday</span></div><span class="ob">Open</span></div></div></div>
+  </div></div>
+ </div>
+</div></div>
+</body></html>
