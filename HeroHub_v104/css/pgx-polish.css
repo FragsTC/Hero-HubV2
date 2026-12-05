@@ -1,4 +1,4 @@
-/* Phone polish (8.70.0): labelled tab bar, clearer form hints, bigger tap targets, calmer role tags.
+/* Phone polish (8.71.0): labelled tab bar, clearer form hints, bigger tap targets, calmer role tags.
    Loaded last so it wins over the page files; phones only unless noted. */
 
 /* Form hints read as hints, not as filled-in values (all sizes). */

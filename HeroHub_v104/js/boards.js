@@ -374,9 +374,40 @@
         ? '<div class="bdh-cnts" aria-live="polite">' + tile('open', n.open, 'Open') + tile('today', n.today, 'Due today') + tile('late', n.late, 'Overdue', n.late ? 'is-late' : '') + '</div>'
         : '<div class="bdh-none" aria-live="polite"><div class="bdh-say">Nothing open</div><div class="pgh-sub">Items you add, or that others send you, show up here.</div></div>';
     }
+    // On the Duo (css/mob-dash.css) the hero shows "9 open" over a bar of the board's statuses instead of the three
+    // tiles, and a "Needs you today" card joins it: beside it on the inner screen, under it on the cover screen.
+    var aside = null;
+    if(cur && (n.open || n.today || n.late)){ body += duoBody(n.open); aside = needsAside(); }
     // The hero comes in once per visit; later re-renders (a filter, a tick, a reload) keep it still.
     var cls = 'bdh' + (heroSettled ? ' is-settled' : ''); heroSettled = true;
-    return window.hqHero({ icon: 'layout-kanban', title: 'Boards', sub: sub, subHtml: pick, body: body, cls: cls, label: 'Boards' });
+    return window.hqHero({ icon: 'layout-kanban', title: 'Boards', sub: sub, subHtml: pick, body: body, cls: cls, label: 'Boards', aside: aside });
+  }
+  function duoBody(open){
+    var st = builtin(state.columns, 'status'), segs = [], tot = state.items.length;
+    if(st && tot){
+      var m = {};
+      state.items.forEach(function(it){ var l = labelOf(st, (it.vals || {})[st.id]); var k = l ? l.id : ''; (m[k] = m[k] || { n: 0, l: l }).n++; });
+      labelsOf(st).forEach(function(l){ if(l && m[l.id]) segs.push({ name: l.name || '', c: color(l.color), n: m[l.id].n }); });
+      if(m['']) segs.push({ name: 'No status', c: 'rgba(255,255,255,.35)', n: m[''].n });
+    }
+    var bar = segs.length ? '<div class="bdh-sbar" role="img" aria-label="' + esc(segs.map(function(g){ return g.n + ' ' + g.name; }).join(', ')) + '">' +
+      segs.map(function(g){ return '<i style="flex:' + g.n + ';background:' + g.c + '"></i>'; }).join('') + '</div>' +
+      '<div class="bdh-slg" aria-hidden="true">' + segs.filter(function(g){ return g.name !== 'No status'; }).slice(0, 4).map(function(g){ return '<span><i style="background:' + g.c + '"></i>' + esc(g.name) + ' ' + g.n + '</span>'; }).join('') + '</div>' : '';
+    return '<div class="bdh-duo"><div class="bdh-big"><b>' + open + '</b> open</div>' + bar + '</div>';
+  }
+  // Not done and due today or overdue, overdue first.
+  function needsAside(){
+    var need = state.items.filter(function(it){ return !isDoneVal(state.columns, it) && (isDueToday(it) || isOverdue(it)); })
+      .sort(function(a, b){ return dueOf(a).localeCompare(dueOf(b)); });
+    var tickable = !!doneLabel();
+    var rows = need.slice(0, 3).map(function(it){
+      var late = isOverdue(it), g = groupOfItem(it);
+      return '<div class="pgh-ar bdn-row">' + (tickable && canEdit(it) ? '<button type="button" class="bdn-tick" data-bd-ntick="' + esc(it.id) + '" aria-label="Mark ' + esc(it.title) + ' done"></button>' : '<span class="bdn-tick is-off" aria-hidden="true"></span>') +
+        '<button type="button" class="pgh-am bdn-open" data-bd-need="' + esc(it.id) + '"><b>' + esc(it.title || 'Untitled') + '</b><small>' + esc((g && g.name) || '') + (late ? ' · due ' + esc(fmtDay(dueOf(it))) : '') + '</small></button>' +
+        '<span class="pgh-tag ' + (late ? 'is-red' : 'is-amber') + '">' + (late ? 'Overdue' : 'Today') + '</span></div>';
+    }).join('');
+    return { title: 'Needs you today', meta: need.length > 3 ? '3 of ' + need.length : '', label: 'Needs you today', cls: 'bdh-split',
+      html: rows ? '<div class="pgh-al">' + rows + '</div>' : '<p class="pgh-aq">Nothing due today or overdue.</p>' };
   }
   // The counts move from what was last shown on this board to the new number (a tick, a new item, a reload).
   var heroShown = { board: null }, heroSettled = false, vShown = null;
@@ -1997,6 +2028,8 @@
       if(t.hasAttribute('data-bd-fbtn') || t.hasAttribute('data-bd-more')){ var k = t.hasAttribute('data-bd-fbtn') ? 'filter' : 'more'; if(tmenu && !tmenu.hidden && tKind === k) closeTmenu(); else openTmenu(t, k); }
       else if(t.hasAttribute('data-bd-new')) newHere();
       else if(t.hasAttribute('data-bd-tick')) tickItem(t.getAttribute('data-bd-tick'), t);
+      else if(t.hasAttribute('data-bd-ntick')) tickItem(t.getAttribute('data-bd-ntick'), t);
+      else if(t.hasAttribute('data-bd-need')) openPanel(t.getAttribute('data-bd-need'), t);
       else if(t.hasAttribute('data-bd-quick')) toggleQuick(t.getAttribute('data-bd-quick'));
       else if(t.hasAttribute('data-bd-selclear')){ clearSel(); var cb = r.querySelector('[data-bd-sel]'); if(cb) try{ cb.focus({ preventScroll: true }); }catch(x){} }
       else if(t.hasAttribute('data-bd-selall')) selectAll();
