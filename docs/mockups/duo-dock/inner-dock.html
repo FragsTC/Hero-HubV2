@@ -540,6 +540,15 @@
   .time-chip{font:600 12px Inter,sans-serif;color:var(--md-ink);background:#F4F7FA;padding:5px 10px;border-radius:99px;flex:none}
   .pn-foot{margin-top:auto;margin-bottom:8px;display:flex;align-items:center;justify-content:center;gap:6px;height:40px;border-radius:14px;border:1.5px dashed #C9D5E2;color:#0A5F96;font:600 13.5px Inter,sans-serif;text-decoration:none}
   .pn-foot iconify-icon{font-size:18px}
+  .ck-sum{display:flex;align-items:baseline;gap:6px;font-size:13.5px;color:var(--md-ink2);padding:0 2px 10px}
+  .ck-sum b{font:800 20px Inter,sans-serif;color:var(--md-ink);letter-spacing:-.02em}
+  .ck-sum span{margin-left:auto;font-size:12.5px;color:#9B2C1C;font-weight:600}
+  .ck-r{display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex:none}
+  .ck-r b{font:700 14px Inter,sans-serif}
+  .age{font:600 11px Inter,sans-serif;padding:2px 8px;border-radius:99px;background:#F4F7FA;color:var(--md-ink2)}
+  .age.old{background:#FFE1DB;color:#9B2C1C}
+  .pn-list .list-row.ck{padding:9px 0}
+  .pn-more{display:block;text-align:center;font:600 12.5px Inter,sans-serif;color:var(--md-ink2);text-decoration:none;padding:9px 0 8px;border-top:1px solid var(--md-line)}
 </style>
 </head>
 <body>
@@ -624,21 +633,25 @@
     <!-- Bottom Columns -->
     <div class="cols-row">
       <div class="col-left">
-        <section class="panel">
-          <div class="pn-head"><span class="pn-ic" style="background:var(--md-mint);color:#0F6143"><iconify-icon icon="solar:wallet-money-linear"></iconify-icon></span><h3>Checks to collect</h3><span class="pn-count">0</span><a href="#" id="link-checks" class="pn-link">Checks<iconify-icon icon="solar:alt-arrow-right-linear"></iconify-icon></a></div>
-          <div class="pn-empty"><iconify-icon icon="solar:check-circle-bold"></iconify-icon>Every check has been handed in.</div>
+        <section class="panel" style="--pc:#1F9D62;--pt:#DCF2E8;--pk:#0F6143">
+          <div class="pn-head"><span class="pn-ic" style="background:var(--md-mint);color:#0F6143"><iconify-icon icon="solar:wallet-money-linear"></iconify-icon></span><h3>Checks to collect</h3><span class="pn-count">3</span><a href="#" id="link-checks" class="pn-link">Checks<iconify-icon icon="solar:alt-arrow-right-linear"></iconify-icon></a></div>
+          <div class="ck-sum"><b>$1,240</b> still out<span>Oldest 4 days</span></div>
+          <div class="pn-list">
+            <div class="list-row ck"><div class="avatar-sq" style="background:var(--md-sky);color:var(--md-blue)">DM</div><div class="row-content"><div class="row-title"><span class="row-title-text">Atlas Durham</span></div><div class="row-sub">Dylan M., check 4417</div></div><div class="ck-r"><b>$860</b><span class="age old">4 days</span></div></div>
+            <div class="list-row ck"><div class="avatar-sq" style="background:var(--md-butter);color:#7A5600">FF</div><div class="row-content"><div class="row-title"><span class="row-title-text">Sarah Klein</span></div><div class="row-sub">Field Fred, check 1203</div></div><div class="ck-r"><b>$265</b><span class="age">2 days</span></div></div>
+          </div>
+          <a href="#" id="ck-more" class="pn-more">1 more check</a>
         </section>
-        <section class="panel grow">
+        <section class="panel grow" style="--pc:#0074BA;--pt:#DCEBF7;--pk:#0A5F96">
           <div class="pn-head"><span class="pn-ic" style="background:var(--md-sky);color:var(--md-blue)"><iconify-icon icon="solar:calendar-linear"></iconify-icon></span><h3>Today's schedule</h3><span class="pn-count">3</span><a href="#" id="link-calendar" class="pn-link">Calendar<iconify-icon icon="solar:alt-arrow-right-linear"></iconify-icon></a></div>
           <div class="pn-list">
             <div class="list-row"><div class="avatar-sq" style="background:var(--md-sky);color:var(--md-blue);"><iconify-icon icon="solar:users-group-rounded-linear" style="font-size:19px"></iconify-icon></div><div class="row-content"><div class="row-title"><span class="row-title-text">Crew meeting</span></div><div class="row-sub">Shop, 15 min</div></div><span class="time-chip">7:30 AM</span></div>
             <div class="list-row"><div class="avatar-sq" style="background:var(--md-mint);color:#0F6143;"><iconify-icon icon="solar:sun-2-linear" style="font-size:19px"></iconify-icon></div><div class="row-content"><div class="row-title"><span class="row-title-text">Ryan S. off</span></div><div class="row-sub">Approved time off</div></div><span class="time-chip">All day</span></div>
-            <div class="list-row"><div class="avatar-sq" style="background:var(--md-butter);color:#7A5600;"><iconify-icon icon="solar:cloud-rain-linear" style="font-size:19px"></iconify-icon></div><div class="row-content"><div class="row-title"><span class="row-title-text">Weather call</span></div><div class="row-sub">Rain after 2 PM, 70%</div></div><span class="time-chip">2:00 PM</span></div>
-          </div>
+                      </div>
         </section>
       </div>
       <div class="col-right">
-        <section class="panel grow">
+        <section class="panel grow" style="--pc:#C98A0B;--pt:#F8EDC9;--pk:#7A5600">
           <div class="pn-head"><span class="pn-ic" style="background:var(--md-butter);color:#7A5600"><iconify-icon icon="solar:document-text-linear"></iconify-icon></span><h3>Recent quotes</h3><a href="#" id="link-quotes" class="pn-link">Quotes<iconify-icon icon="solar:alt-arrow-right-linear"></iconify-icon></a></div>
           <div class="stats-row">
             <div class="stat-tile sky"><b class="stat-val">1</b><span class="stat-lbl">This week</span></div>
