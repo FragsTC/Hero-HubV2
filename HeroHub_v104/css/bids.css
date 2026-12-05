@@ -79,7 +79,7 @@
   .bq-page > .bq-foot { margin: 14px 4px 8px; }
   .pgx-bq .bq-calm { font-size: 27px; line-height: 1.15; font-weight: 800; letter-spacing: -.02em; margin-top: 18px; }
 }
-/* Inside the page header: one bar split by stage with its legend, then the next bid due as a row you can open. */
+/* Inside the page header: one bar split by stage, with its legend. */
 .bq-lnotch { display: none; }
 @media (max-width: 1023px) {
   .pgx-bq { --bq-new: #fff; --bq-rev: #FFD88A; --bq-bid: #8FE3B8; --bq-sent: rgba(255,255,255,.42); --bq-past: #FFB4A6; }
@@ -90,17 +90,7 @@
   .bq-lg i { width: 8px; height: 8px; border-radius: 50%; }
   .pgx-bq :is(b, i).is-new { background: var(--bq-new); } .pgx-bq :is(b, i).is-rev { background: var(--bq-rev); } .pgx-bq :is(b, i).is-bid { background: var(--bq-bid); }
   .pgx-bq :is(b, i).is-sent { background: var(--bq-sent); } .pgx-bq :is(b, i).is-past { background: var(--bq-past); }
-  .bq-next { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; margin: 16px 0 0; padding: 8px 12px; border: 0; border-radius: 18px; background: rgba(255,255,255,.16); color: #fff; font: inherit; text-align: left; cursor: pointer; transition: background-color 120ms, transform 90ms; }
-  .bq-next:active { transform: translateY(1px); }
-  .bq-next:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-  .bq-next-ic { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.2); }
-  .bq-next .bq-grow { gap: 2px; }
-  .bq-next .bq-grow small { color: #fff; opacity: .85; font-size: 13px; }
-  .bq-next .bq-grow small { white-space: normal; }
-  .bq-next .bq-grow b { font-size: 15px; font-weight: 600; line-height: 1.3; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-  .bq-next .pgh-chip { flex: none; white-space: nowrap; }
 }
-@media (hover: hover) and (pointer: fine) and (max-width: 1023px) { .bq-next:hover { background: rgba(255,255,255,.24); transition-duration: 150ms; } }
 /* Phones skip the three overview cards: the header carries the counts and the list is sorted by due date. */
 @media (max-width: 719px) {
   .bq-top { display: block; } .bq-cols { display: block; }
@@ -122,8 +112,7 @@
   .bq-top > .pgh { display: flex; flex-direction: column; border-top-left-radius: 0; }
   .bq-top > .pgh .pgh-who { padding: 0 0 0 64px; min-height: 40px; margin-top: -4px; }
   .bq-top > .pgh .pgh-ic { display: none; }
-  .bq-top > .pgh .bq-next { margin-top: auto; }
-  .bq-top > .pgh .bq-lg { margin-bottom: 16px; }
+  .bq-top > .pgh .bq-segs { margin-top: auto; padding-top: 16px; }
   .bq-lnotch { display: grid; position: absolute; z-index: 2; top: 0; left: 0; width: 66px; height: 66px; padding: 0 10px 10px 0; background: var(--m-bg, #EEF2F6); border-bottom-right-radius: 26px; }
   .bq-lnotch::before, .bq-lnotch::after { content: ''; position: absolute; width: 26px; height: 26px; background: radial-gradient(circle at 100% 100%, transparent 25.5px, var(--m-bg, #EEF2F6) 26px); }
   .bq-lnotch::before { top: 0; right: -26px; } .bq-lnotch::after { bottom: -26px; left: 0; }
@@ -159,7 +148,7 @@
 .bq-svc legend { padding: 0; margin: 0 0 4px; font-size: 14px; line-height: 1.3; font-weight: 600; color: var(--m-text-2); }
 .bq-svc label { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: 15px; cursor: pointer; }
 .bq-svc input { width: 20px; height: 20px; accent-color: var(--m-primary); }
-@media (prefers-reduced-motion: reduce) { .bq-minirow, .bq-row, .bq-next { transition: none; } .bq-top { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .bq-minirow, .bq-row { transition: none; } .bq-top { animation: none; } }
 /* The owner picker: one arrow at the right edge in both themes (the shared field style clears the app's own). */
 .bq-form .m3-field select { padding-right: 40px; background-repeat: no-repeat; background-position: right 14px center; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%238a98a8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
 .bq-form .m3-field select:focus { padding-right: 39px; }

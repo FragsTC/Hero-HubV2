@@ -98,7 +98,7 @@
       fresh: card('bq-fresh', 'bell', '', 'New to review', fresh.length, fresh.length ? miniRows(fresh.slice(0, 3), function(r){ return duePill(r, true); }) : zero('Nothing new', 'You’ve looked at everything the scan found.')),
       sent: card('bq-sent', 'send', 'is-ok', 'Submitted, waiting to hear', sent.length, (sent.length ? miniRows(sent.slice(0, 3), function(r){ return r.amount != null ? '<span class="hq-dot-badge bq-pill">' + money(r.amount) + '</span>' : ''; }) : zero('No bids out', 'Bids you mark Submitted wait here until you hear back.')) + (won ? '<p class="bq-quiet">' + plural(won, 'bid', 'bids') + ' won this year.</p>' : '')) };
   }
-  // The phone page header: how many bids are open, where they stand (one bar, split by stage) and the next one due.
+  // The phone page header: how many bids are open, how many are due this week and where they stand (one bar, split by stage).
   var STAGES = [['is-new', 'New'], ['is-rev', 'Reviewing'], ['is-bid', 'Bidding'], ['is-sent', 'Submitted'], ['is-past', 'Deadline passed']];
   function stageOf(r){ return pastDue(r) ? 4 : r.status === 'new' ? 0 : r.status === 'reviewing' ? 1 : r.status === 'bidding' ? 2 : 3; }
   function initials(n){ return String(n || '').trim().split(/\s+/).map(function(p){ return p.charAt(0); }).join('').slice(0, 2).toUpperCase() || '?'; }
@@ -112,18 +112,13 @@
     var act = rows.filter(open), soon = rows.filter(dueSoon).length, body;
     if(act.length){
       var n = [0, 0, 0, 0, 0]; act.forEach(function(r){ n[stageOf(r)]++; });
-      var next = act.filter(function(r){ return todo(r) && r.due_date && daysTo(r.due_date) >= 0; }).sort(byDue)[0];
-      var d = next ? daysTo(next.due_date) : 0;
       body = '<div class="pgh-big">' + act.length + '<u>' + (act.length === 1 ? 'open bid' : 'open bids') + '</u></div>' +
         '<div class="bq-segs" aria-hidden="true">' + STAGES.map(function(s, i){ return n[i] ? '<b class="' + s[0] + '" style="flex-grow:' + n[i] + '"></b>' : ''; }).join('') + '</div>' +
-        '<div class="bq-lg">' + STAGES.map(function(s, i){ return n[i] ? '<span><i class="' + s[0] + '"></i>' + s[1] + ' ' + n[i] + '</span>' : ''; }).join('') + '</div>' +
-        (next ? '<button type="button" class="bq-next" data-bq-open="' + esc(next.id) + '"><span class="bq-next-ic" aria-hidden="true">' + ic('calendar-event', 20) + '</span>' +
-          '<span class="bq-grow"><small>Next due' + (soon > 1 ? ' · ' + soon + ' due this week' : '') + '</small><b>' + esc(next.title) + '</b></span>' +
-          '<span class="pgh-chip' + (d <= 2 ? ' red' : '') + '">' + esc(d === 0 ? 'Today' : d === 1 ? 'Tomorrow' : fmtDate(next.due_date)) + '</span></button>' : '');
+        '<div class="bq-lg">' + STAGES.map(function(s, i){ return n[i] ? '<span><i class="' + s[0] + '"></i>' + s[1] + ' ' + n[i] + '</span>' : ''; }).join('') + '</div>';
     } else {
       body = '<div class="pgh-big bq-calm">No open bids</div><p class="pgh-sub">The scan checks bid pages every weekday morning and adds what fits here.</p>';
     }
-    return hqHero({ icon: 'clipboard-check', title: 'Bids', sub: act.length ? 'Public bids and RFPs' : 'All caught up', body: body, cls: 'pgx-bq' });
+    return hqHero({ icon: 'clipboard-check', title: 'Bids', sub: !act.length ? 'All caught up' : soon ? soon + ' due this week' : 'Nothing due this week', body: body, cls: 'pgx-bq' });
   }
   function matches(r){
     if(filter === 'all') return true;

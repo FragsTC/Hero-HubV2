@@ -73,10 +73,8 @@ const CASES = {
       if (vp !== 'desktop') {
         const h = await text(p, '#bids-root .pgh');
         check(/5\s*open bids/.test(h) && /New 2/.test(h) && /Reviewing 1/.test(h) && /Submitted 1/.test(h) && /Deadline passed 1/.test(h) && !/Bidding/.test(h), vp + ' header stages ' + h);
-        check(/Next due · 2 due this week/.test(h) && /county office/.test(await text(p, '#bids-root .bq-next')), vp + ' header next due ' + h);
-        check(await p.evaluate(() => document.querySelectorAll('#bids-root .bq-segs b').length) === 4, vp + ' one bar segment per stage in use');
-        await p.click('#bids-root .bq-next'); await wait(p, 500);
-        check(/county office/.test(await text(p, '.bq-detail')), vp + ' next due opens the bid'); await p.keyboard.press('Escape'); await wait(p, 400);
+        check(/2 due this week/.test(h), vp + ' header sub ' + h);
+        check(await p.evaluate(() => document.querySelectorAll('#bids-root .bq-segs b').length === 4 && !document.querySelector('#bids-root .pgh [data-bq-open]')), vp + ' one bar segment per stage in use, no rows in the header');
       }
       check(await p.evaluate(() => document.querySelector('#bq-soon .bq-big').textContent) === '2', vp + ' due soon ' + await text(p, '#bq-soon'));
       check(await p.evaluate(() => document.querySelector('#bq-fresh .bq-big').textContent) === '2', vp + ' new: past-due new bid must not count ' + await text(p, '#bq-fresh'));
