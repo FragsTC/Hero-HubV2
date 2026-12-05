@@ -1,0 +1,49 @@
+/* Hero HQ page hero (js/page-hero.js): phones and small tablets only. */
+.pgh { display: none; }
+@media (max-width: 1023px) {
+  .pgh { --pgh-bg: var(--m-bg, #EEF2F6); --pgh-card: var(--m-surface, #fff);
+    display: block; position: relative; background: #0074BA; color: #fff; border-radius: 30px; padding: 16px; margin: 0 0 14px;
+    font-feature-settings: 'tnum' 1; }
+  .pgh.is-dark { background: #10202E; }
+  [data-theme="dark"] .pgh.is-dark, .dark .pgh.is-dark { background: #0B1520; box-shadow: inset 0 0 0 1px #24344A; }
+  .pgh * { box-sizing: border-box; }
+  .pgh-notch { position: absolute; top: 0; right: 0; width: 118px; height: 62px; background: var(--pgh-bg); border-bottom-left-radius: 26px;
+    display: flex; gap: 8px; justify-content: flex-end; padding: 0 0 8px 10px; }
+  .pgh-notch::before, .pgh-notch::after { content: ''; position: absolute; width: 26px; height: 26px; background: radial-gradient(circle at 0 100%, transparent 25.5px, var(--pgh-bg) 26px); }
+  .pgh-notch::before { top: 0; left: -26px; } .pgh-notch::after { bottom: -26px; right: 0; }
+  .pgh .pgh-rb { width: 52px; height: 52px; border-radius: 50%; background: var(--pgh-card); color: var(--m-text, #10202E); display: grid; place-items: center; position: relative; flex: none; border: 0; padding: 0; cursor: pointer; }
+  .pgh .pgh-rb svg { width: 20px; height: 20px; }
+  .pgh .pgh-rb:focus-visible { outline: 2px solid #0074BA; outline-offset: 2px; }
+  .pgh-dot { position: absolute; top: 13px; right: 14px; width: 9px; height: 9px; border-radius: 50%; background: #E0533D; border: 2px solid var(--pgh-card); }
+  .pgh-dot[hidden] { display: none; }
+  .pgh-who { display: flex; align-items: center; gap: 11px; padding-right: 120px; min-height: 46px; }
+  .pgh-ic { width: 44px; height: 44px; border-radius: 50%; background: rgba(255,255,255,.2); display: grid; place-items: center; flex: none; color: #fff; }
+  .pgh-ic svg { width: 22px; height: 22px; }
+  .pgh-tt { min-width: 0; }
+  .pgh .pgh-title { display: block; margin: 0; font-size: 19px; font-weight: 700; line-height: 1.2; letter-spacing: -.01em; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pgh-subt { display: block; font-size: 13px; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pgh-big { font-size: 46px; font-weight: 800; letter-spacing: -.03em; line-height: 1; margin-top: 22px; }
+  .pgh-big u { text-decoration: none; font-size: 17px; font-weight: 600; letter-spacing: 0; opacity: .85; margin-left: 6px; }
+  .pgh-sub { font-size: 14px; opacity: .88; margin-top: 6px; }
+  .pgh-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .pgh-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 99px; font-size: 13px; font-weight: 700; background: rgba(255,255,255,.18); color: #fff; border: 0; }
+  .pgh-chip.red { background: #FFE1DB; color: #9B2C1C; }
+  .pgh-chip.ok { background: #D7F5E6; color: #0F6143; }
+  .pgh .pgh-btn { display: flex; width: 100%; align-items: center; justify-content: center; gap: 9px; min-height: 52px; border-radius: 99px; background: #fff; color: #0074BA; font: 700 16px var(--m-font, Inter, sans-serif); margin-top: 16px; border: 0; cursor: pointer; }
+  .pgh .pgh-btn:active { transform: scale(.98); }
+  /* The open page's hero carries search and the bell, so the top bar steps aside. */
+  body:has(.screen.active .pgh) #m-topbar { display: none !important; }
+  html body.m-topbar-on .screen.active:has(.pgh):not(#login) { padding-top: calc(env(safe-area-inset-top, 0px) + 10px) !important; }
+}
+@media (max-width: 1023px) and (prefers-reduced-motion: no-preference) {
+  .pgh { animation: pgh-in .34s cubic-bezier(.2,.8,.2,1) both; }
+  @keyframes pgh-in { from { opacity: 0; transform: translateY(8px); } }
+}
+/* The "waiting to send" button (js/outbox.js) sits in the cut-out while the top bar is hidden (js/page-hero.js). */
+@media (max-width: 1023px) {
+  .pgh.has-ob .pgh-notch { width: auto; }
+  .pgh.has-ob .pgh-who { padding-right: 184px; }
+  .pgh-notch .m-outbox { margin: 0; height: 52px; }
+  .pgh-notch .m-outbox-pill { height: 52px; min-width: 52px; padding: 0 12px; gap: 4px; border-radius: 26px; font-size: 0; justify-content: center; }
+  .pgh-notch .m-outbox-pill .m-outbox-n { font-size: 14px; font-weight: 700; }
+}

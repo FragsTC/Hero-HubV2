@@ -264,7 +264,7 @@
 
   function refreshFab(){
     if(!window.hhFab) return;
-    window.hhFab('assets', onTab && isMgr() ? { label: 'Request', icon: 'plus', run: function(){ openForm(null); } } : null);
+    window.hhFab('assets', onTab ? (isMgr() ? { label: 'Request', icon: 'plus', run: function(){ openForm(null); } } : null) : (window.hqAssetsFab ? window.hqAssetsFab() : null));
   }
   function paint(){ ensureTab(); renderList(); renderHome(); }
 

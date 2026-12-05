@@ -39,6 +39,119 @@
       + receipts(ann) + '</article>';
   }
   window.annToggleMore = function(id){ open[id] = !open[id]; window.annRender(); };
+
+  // ---- Phones and small tablets (under 1024 px): the pinned post is the blue page hero (js/page-hero.js), with who has
+  // seen it as a row of initials and Got it; every other post is a card with a coloured tag that opens on a tap. ----
+  var acked = {};   // posts confirmed on this device just now: the initials pop in once
+  function phone(){ return !!(window.hqHero && window.hqHero.phone()); }
+  function heroHost(){
+    var h = document.getElementById('pgx-ann-hero'); if(h) return h;
+    var top = document.querySelector('#announcements .ann-top'); if(!top) return null;
+    h = document.createElement('div'); h.id = 'pgx-ann-hero'; top.parentNode.insertBefore(h, top);
+    return h;
+  }
+  var TAG = { urgent: ['Urgent', 'is-peach'], important: ['Important', 'is-butter'], normal: ['Update', 'is-sky'] };
+  function tagOf(ann){ return TAG[ann.priority] || TAG.normal; }
+  function seenOf(ann){
+    var poster = String(ann.author || '').toLowerCase(), not = function(n){ return String(n).toLowerCase() !== poster; };
+    var expected = annExpectedUsers().filter(not), read = annReadNames(ann).filter(not);
+    return { read: read, expected: expected, unread: expected.filter(function(n){ return read.indexOf(n) < 0; }) };
+  }
+  function adminTools(ann, cls){
+    if(!annIsAdmin()) return '';
+    var id = esc(ann.id);
+    return '<span class="' + cls + '"><button type="button" title="' + (ann.pinned ? 'Unpin' : 'Pin to top') + '" aria-label="' + (ann.pinned ? 'Unpin' : 'Pin to top') + '" onclick="annTogglePin(\'' + id + '\')">' + ic('pin', 18) + '</button>'
+      + '<button type="button" class="is-danger" title="Delete" aria-label="Delete" onclick="annDelete(\'' + id + '\')">' + ic('trash', 18) + '</button></span>';
+  }
+  // "today", "yesterday", "Tue" this week, else "Nov 30"
+  function dayWord(ts, cap){
+    var d = new Date(ts || Date.now()), t = new Date(); t.setHours(0, 0, 0, 0); var k = new Date(d); k.setHours(0, 0, 0, 0);
+    var n = Math.round((t - k) / 864e5), w = n <= 0 ? 'today' : n === 1 ? 'yesterday' : n < 7 ? d.toLocaleDateString('en-US', { weekday: 'short' }) : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    return cap ? w.charAt(0).toUpperCase() + w.slice(1) : w;
+  }
+  function hides(ann){ return ann.expiresTs && !annIsExpired(ann) ? 'Hides after ' + new Date(ann.expiresTs).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : ''; }
+  function heroHtml(ann){
+    var key = annUserKey(annCurrentUser()), me = annCurrentUser(), mine = !!(ann.acks && ann.acks[key]), t = tagOf(ann), admin = annIsAdmin();
+    var body = String(ann.body || ''), long = body.length > 220 || body.split('\n').length > 4, expired = annIsExpired(ann);
+    var row = '', s = admin ? seenOf(ann) : null, more = !!open['seen-' + ann.id];
+    if(admin){
+      var names = s.read.slice(0, 4);
+      if(acked[ann.id] && names.indexOf(me) < 0) names = names.slice(0, 3).concat(me);
+      row = (names.length ? '<span class="pgx-stk" aria-hidden="true">' + names.map(function(n, i){ return '<span class="' + (acked[ann.id] && n === me ? 'pgx-pop' : '') + '" style="--i:' + i + '">' + esc(initials(n)) + '</span>'; }).join('') + '</span>' : '')
+        + '<button type="button" class="pgx-seen-n" aria-expanded="' + more + '" data-ann-seen="' + esc(ann.id) + '">Seen by ' + s.read.length + ' of ' + s.expected.length + '</button>';
+    } else {
+      row = mine ? '<span class="pgx-stk" aria-hidden="true"><span class="' + (acked[ann.id] ? 'pgx-pop' : '') + '">' + esc(initials(me)) + '</span></span><small>You’ve read this</small>' : '<small>From ' + esc(ann.author || 'the office') + '</small>';
+    }
+    if(ann.requireAck && !mine) row += '<button type="button" class="pgx-gotit" data-ann-got="' + esc(ann.id) + '">Got it</button>';
+    // Who has seen it, when it hides, and (admins) pin and delete open under "Seen by".
+    var panel = admin && more ? '<div class="pgx-seen-who"><div><b>Seen</b>' + (s.read.length ? esc(s.read.join(', ')) : 'Nobody yet') + '</div><div><b>Not yet</b>' + (s.unread.length ? esc(s.unread.join(', ')) : 'Everyone has seen it') + '</div>'
+        + (ann.requireAck ? (function(c){ return '<div><b>Confirmed they read it</b>' + (c.length ? esc(c.join(', ')) : 'Nobody yet') + '</div>'; })(annAckNames(ann).filter(function(n){ return String(n).toLowerCase() !== String(ann.author || '').toLowerCase(); })) : '')
+        + '<div><b>Posted</b>' + esc(ann.author || 'Team') + ' · ' + when(ann.ts) + (hides(ann) ? ' · ' + hides(ann) : '') + '</div>'
+        + '<div class="pgx-pin-acts"><button type="button" onclick="annTogglePin(\'' + esc(ann.id) + '\')">' + ic('pin', 16) + (ann.pinned ? 'Unpin' : 'Pin to top') + '</button><button type="button" onclick="annDelete(\'' + esc(ann.id) + '\')">' + ic('trash', 16) + 'Delete</button></div></div>' : '';
+    return window.hqHero({ icon: 'speakerphone', title: 'News', sub: expired ? 'Hidden (expired)' : (ann.pinned ? 'Pinned ' : 'Posted ') + dayWord(ann.ts), cls: 'pgx-ann-hero', body:
+      '<div class="pgx-pin" data-key="' + esc(ann.id) + '"><span class="pgh-chip' + (ann.priority === 'urgent' ? ' red' : '') + '">' + t[0] + '</span>'
+      + '<h2>' + esc(ann.title) + '</h2><p class="pgx-pin-text' + (long && !open[ann.id] ? ' is-clamped' : '') + '">' + esc(body) + '</p>'
+      + (long ? '<button type="button" class="pgx-pin-more" onclick="annToggleMore(\'' + esc(ann.id) + '\')">' + (open[ann.id] ? 'Show less' : 'Read more') + '</button>' : '')
+      + '<div class="pgx-seen">' + row + '</div>' + panel + '</div>' });
+  }
+  // A post: its tag and day, the title, and who has seen it; a tap opens the text, Got it, pin and delete, and receipts.
+  function phoneCard(ann, i){
+    var key = annUserKey(annCurrentUser()), t = tagOf(ann), isOpen = !!open[ann.id], expired = annIsExpired(ann);
+    var mine = !!(ann.acks && ann.acks[key]), s = annIsAdmin() ? seenOf(ann) : null;
+    var line = expired ? 'Hidden (expired)' : s ? 'Seen by ' + s.read.length : 'From ' + (ann.author || 'the office');
+    return '<article class="pgx-nw' + (isOpen ? ' is-open' : '') + (expired ? ' is-expired' : '') + '" style="--i:' + i + '" data-key="' + esc(ann.id) + '">'
+      + '<div class="pgx-nw-top"><span class="pgx-tag ' + t[1] + '">' + t[0] + '</span>' + (ann.pinned ? '<span class="pgx-nw-pin">' + ic('pin', 14) + 'Pinned</span>' : '')
+      + '<span class="pgx-nw-when">' + dayWord(ann.ts, true) + '</span></div>'
+      + '<button type="button" class="pgx-nw-title" aria-expanded="' + isOpen + '" data-ann-open="' + esc(ann.id) + '">' + esc(ann.title) + '</button>'
+      + (isOpen ? '<div class="pgx-nw-text">' + esc(ann.body || '') + '</div>'
+        + (ann.requireAck ? (mine ? '<div class="ann-done">' + ic('check-circle', 18) + 'You confirmed you read this</div>' : '<button type="button" class="btn-primary ann-ack-btn" onclick="annAcknowledge(\'' + esc(ann.id) + '\')">' + ic('check', 18) + 'I’ve read this</button>') : '')
+        + '<div class="pgx-nw-foot"><small>' + esc(ann.author || 'Team') + ' · ' + when(ann.ts) + (hides(ann) ? ' · ' + hides(ann) : '') + '</small>' + adminTools(ann, 'pgx-nw-tools') + '</div>' + receipts(ann)
+        : '<small class="pgx-nw-seen">' + esc(line) + (ann.requireAck && !mine ? ' · Confirm you read it' : '') + '</small>')
+      + '</article>';
+  }
+  function phoneRender(feed, items){
+    var host = heroHost(); if(!host) return;
+    var admin = annIsAdmin();
+    if(!items.length){
+      if(!annLoaded && window.authUser){
+        host.innerHTML = window.hqHero({ icon: 'speakerphone', title: 'News', sub: 'Loading the latest posts', cls: 'pgx-ann-hero' });
+        if(window.hhSkeleton && !feed.querySelector('.m-skel-list')) hhSkeleton(feed, 3);
+        return;
+      }
+      host.innerHTML = window.hqHero({ icon: 'speakerphone', title: 'News', sub: 'Nothing pinned', cls: 'pgx-ann-hero', body:
+        '<div class="pgh-big pgx-ann-none">All quiet</div><div class="pgh-sub">' + (admin ? 'Post news, schedule changes or reminders for the whole team.' : 'Company news will show up here.') + '</div>'
+        + (admin ? '<button type="button" class="pgh-btn" data-ann-empty-new>' + ic('pen-new', 20) + 'Post an announcement</button>' : '') });
+      feed.innerHTML = '';
+      return;
+    }
+    var top = items.filter(function(a){ return a.pinned && !annIsExpired(a); })[0] || items.filter(function(a){ return !annIsExpired(a); })[0] || items[0];
+    var animate = !host.querySelector('.pgh');
+    host.innerHTML = heroHtml(top);
+    if(!animate){ var h = host.querySelector('.pgh'); if(h) h.classList.add('pgx-still'); }
+    var rest = items.filter(function(a){ return a !== top; }), list = !feed.querySelector('.pgx-nw');
+    feed.innerHTML = rest.length ? '<div class="pgx-nw-list' + (list ? ' is-in' : '') + '">' + rest.map(phoneCard).join('') + '</div>' : '';
+    var me = annUserKey(annCurrentUser());
+    Object.keys(acked).forEach(function(k){ var a = items.filter(function(x){ return x.id === k; })[0]; if(!a || (a.acks && a.acks[me])) delete acked[k]; });
+  }
+  // Taps on the phone cards and the hero: open a post, Got it, who has seen it, the empty-state Post button.
+  document.addEventListener('click', function(e){
+    var t = e.target, scr = t.closest && t.closest('#announcements'); if(!scr) return;
+    var b = t.closest('[data-ann-got]');
+    if(b){ var id = b.getAttribute('data-ann-got'); acked[id] = 1; b.disabled = true; window.annAcknowledge(id); return; }
+    b = t.closest('[data-ann-seen]');
+    if(b){ var k = 'seen-' + b.getAttribute('data-ann-seen'); open[k] = !open[k]; window.annRender(); return; }
+    if(t.closest('[data-ann-empty-new]')){ window.annOpenComposer(); return; }
+    var card = t.closest('.pgx-nw');
+    if(!card || (t.closest('button, a, summary, details, input') && !t.closest('[data-ann-open]'))) return;
+    var cid = card.getAttribute('data-key'); open[cid] = !open[cid]; window.annRender();
+  });
+  if(window.matchMedia){ var mq = window.matchMedia('(max-width: 1023px)'), again = function(){ if(window.annRender) window.annRender(); };
+    if(mq.addEventListener) mq.addEventListener('change', again); else if(mq.addListener) mq.addListener(again); }
+  // The phone's floating button reads "Post", as in the redesign; on wider screens the page's own button stays.
+  document.addEventListener('DOMContentLoaded', function(){
+    if(typeof window.hhFab === 'function') window.hhFab('announcements', { label: 'Post', icon: 'plus', show: function(){ var b = document.getElementById('ann-new-btn'); return !!(b && !b.hidden); }, run: function(){ if(window.annOpenComposer) window.annOpenComposer(); } });
+  });
+
   window.annRender = function(){
     var feed = document.getElementById('ann-feed'), btn = document.getElementById('ann-new-btn');
     if(btn) btn.hidden = !annIsAdmin();
@@ -46,6 +159,8 @@
     window.annNotifyBanner();
     if(!feed) return;
     var items = annVisibleItems();
+    if(phone()){ phoneRender(feed, items); return; }
+    var hh = document.getElementById('pgx-ann-hero'); if(hh) hh.innerHTML = '';
     if(!items.length){
       if(!annLoaded && window.authUser && window.hhSkeleton){ if(!feed.querySelector('.m-skel-list')) hhSkeleton(feed, 4); return; }
       feed.innerHTML = window.hqEmpty({ icon: 'speakerphone', card: true, title: 'No announcements right now', text: annIsAdmin() ? 'Post news, schedule changes or reminders for the whole team.' : 'Company news will show up here.',

@@ -53,7 +53,8 @@
     arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
     back: '<path d="M19 12H5M11 6l-6 6 6 6"/>',
     pencil: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4" opacity=".6"/>',
-    doc: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6" opacity=".6"/>'
+    doc: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6" opacity=".6"/>',
+    calc: '<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/>'
   };
   function ic(n, size){ return '<svg viewBox="0 0 24 24" width="' + (size || 22) + '" height="' + (size || 22) + '" ' + P + ' aria-hidden="true">' + (IC[n] || '') + '</svg>'; }
 
@@ -123,11 +124,43 @@
   // ---------- steps ----------
   var STEPS = [[1, 'Customer', 'Customer'], [2, 'Services', 'Services'], [3, 'Review & send', 'Review']];
   function paintSteps(){
+    paintHero();
     var nav = $('rq-steps'); if(!nav) return;
     nav.innerHTML = STEPS.map(function(s){
       var st = s[0] < step ? 'is-done' : s[0] === step ? 'is-on' : '';
       return '<button type="button" class="rq-step ' + st + '" data-step="' + s[0] + '"' + (s[0] === step ? ' aria-current="step"' : '') + '><i>' + (s[0] < step ? ic('check', 14) : s[0]) + '</i><span class="rq-long">' + s[1] + '</span><span class="rq-short">' + s[2] + '</span></button>';
     }).join('');
+  }
+  // ---------- page hero (phones and small tablets, under 1024px; js/page-hero.js) ----------
+  // The total leads and counts up as services go in; the three steps run across the card (tap one to jump to it).
+  // Built once and then updated in place, so it doesn't replay its entrance on every step.
+  function ph(){ return !!(window.hqHero && window.hqHero.phone && window.hqHero.phone()); }
+  function heroSub(){ return 'Residential'; }   // the customer's name heads the review card
+  function heroCount(){ var n = lines().length; return n === 1 ? '1 service' : n + ' services'; }
+  function heroSteps(){
+    return STEPS.map(function(x){
+      var st = x[0] < step ? ' is-done' : x[0] === step ? ' is-on' : '';
+      return '<button type="button" class="rq-step rqh-step' + st + '" data-step="' + x[0] + '"' + (x[0] === step ? ' aria-current="step"' : '') + '><i></i><small>' + x[2] + '</small></button>';
+    }).join('');
+  }
+  function paintHero(){
+    var body = $('pricing-body'); if(!body) return;
+    var w = $('rq-hero-wrap');
+    if(!ph()){ if(w) w.innerHTML = ''; return; }
+    if(!w){ w = document.createElement('div'); w.id = 'rq-hero-wrap'; body.insertBefore(w, body.firstChild); }
+    if(!w.querySelector('.pgh')){
+      w.innerHTML = window.hqHero({ icon: 'calculator', title: 'Quote', sub: heroSub(), cls: 'rqh', label: 'Residential quote',
+        body: '<div class="pgh-big"><span id="rq-h-total" data-count="hero">$0</span></div><div class="pgh-sub"><span class="rqh-n">' + heroCount() + '</span></div>' +
+          '<nav class="rqh-steps" aria-label="Quote steps">' + heroSteps() + '</nav>' });
+      shown.hero = 0;
+    } else {
+      var sb = w.querySelector('.pgh-subt'); if(sb) sb.textContent = heroSub();
+      var n = w.querySelector('.rqh-n'); if(n && n.textContent !== heroCount()){ n.textContent = heroCount(); }
+      var nav = w.querySelector('.rqh-steps'); if(nav && nav.getAttribute('data-s') !== String(step)) nav.innerHTML = heroSteps();
+    }
+    var nav2 = w.querySelector('.rqh-steps'); if(nav2) nav2.setAttribute('data-s', String(step));
+    if(shown.hero == null) shown.hero = Number(String((w.querySelector('#rq-h-total') || {}).textContent || '').replace(/[^\d.]/g, '')) || 0;
+    countTo($('rq-h-total'), total());
   }
   function go(n, opts){
     n = Math.min(3, Math.max(1, n));
@@ -138,7 +171,7 @@
 
   function render(dir){
     var stage = $('rq-stage'); if(!stage) return;
-    var html = step === 1 ? viewCustomer() : step === 2 ? viewServices() : viewReview();
+    var html = ph() ? (step === 1 ? pCustomer() : step === 2 ? pServices() : pReview()) + pSaved() : step === 1 ? viewCustomer() : step === 2 ? viewServices() : viewReview();
     stage.innerHTML = '<div class="rq-view rq-view-' + step + (dir && !reduced() ? ' rq-enter-' + dir : '') + '">' + html + '</div>';
     var v = stage.firstChild;
     if(dir && !reduced()) requestAnimationFrame(function(){ requestAnimationFrame(function(){ v.classList.remove('rq-enter-' + dir); }); });
@@ -147,9 +180,80 @@
   }
   function after(){
     paintBar();
-    if(step === 1){ paintSaved(); if(!savedLoaded) loadSaved(); }
+    if(step === 1 || ph()){ paintSaved(); if(!savedLoaded) loadSaved(); }
     if(step === 2){ paintReceipt(true); }
     if(step === 3){ var h = $('rq-rev-total'); if(h){ shown['rev'] = 0; countTo(h, total()); } }
+  }
+
+  // ---------- phones (under 1024px): the mockup's cards ----------
+  // Step 1 asks for name, address and phone (email, date and notes fold under them); step 2 lists the services as rows
+  // with − and +; step 3 lists what's in the quote. Back and Next sit under the card, and Saved quotes stays at the bottom.
+  var moreOpen = null;
+  function pHead(title, right){ return '<div class="rqp-ch"><h2 class="rq-h">' + title + '</h2>' + (right || '') + '</div>'; }
+  function pCustomer(){
+    if(moreOpen == null) moreOpen = !!(String(Q.email || '').trim() || String(Q.notes || '').trim());
+    return '<div class="rq-s1 rqp">' +
+      '<section class="rq-card rq-cust-card rqp-card">' + pHead('Who’s it for?', '<button type="button" class="rqp-skip" data-go="2">skip to price first</button>') +
+        '<div class="rqp-form">' +
+          field('rq-name', 'Customer name', 'text', Q.name, 'Sarah Miller', ' autocomplete="off" data-k="name"') +
+          field('rq-address', 'Address', 'text', Q.address, '123 Main St, Durham, NC', ' autocomplete="off" data-k="address"') +
+          field('rq-phone', 'Phone', 'tel', Q.phone, '(919) 555-0100', ' inputmode="tel" autocomplete="off" data-k="phone"') +
+          '<button type="button" class="rqp-more" data-act="more" aria-expanded="' + moreOpen + '" aria-controls="rqp-extra">' + ic('plus', 16) + '<span>Email, date and notes</span></button>' +
+          '<div class="rqp-extra" id="rqp-extra"' + (moreOpen ? '' : ' hidden') + '>' +
+            field('rq-email', 'Email', 'email', Q.email, 'Optional', ' inputmode="email" autocomplete="off" data-k="email"') +
+            field('rq-date', 'Date', 'date', Q.date, '', ' data-k="date"') +
+            '<div class="field-row"><label class="field-label" for="rq-notes">Notes</label><textarea class="field-input rq-notes" id="rq-notes" data-k="notes" rows="2" placeholder="Gate code, dog in the yard, second-story windows…">' + esc(Q.notes) + '</textarea></div>' +
+          '</div>' +
+        '</div>' +
+      '</section>' +
+      '<div class="rqp-two"><button type="button" class="rqp-go" data-go="2">Next: services</button></div>' +
+    '</div>';
+  }
+  function pSvc(s){
+    var q = Math.max(0, Number(Q.items[s.k]) || 0), on = !!(Q.on[s.k] || q > 0);
+    return '<div class="rq-svc rqp-svc' + (on ? ' is-on' : '') + '" data-k="' + s.k + '">' +
+      '<div class="rqp-svc-t"><b>' + esc(s.name) + '</b><small>' + rateText(s) + '</small></div>' +
+      '<div class="rq-stepper rqp-qty">' +
+        '<button type="button" class="rq-round" data-step="-1" aria-label="Less ' + esc(s.name) + '">' + ic('minus', 18) + '</button>' +
+        '<label class="rq-qty"><input type="number" inputmode="numeric" min="0" step="' + (s.sqft ? 100 : 1) + '" value="' + q + '" data-qty="' + s.k + '" aria-label="' + esc(s.sqft ? s.name + ' square feet' : s.name + ', number of ' + s.units) + '"></label>' +
+        '<button type="button" class="rq-round" data-step="1" aria-label="More ' + esc(s.name) + '">' + ic('plus', 18) + '</button></div></div>';
+  }
+  function pServices(){
+    return '<div class="rq-s2 rqp">' +
+      '<section class="rq-card rqp-card">' + pHead('Services', '<span>tap − or +</span>') + tabs() +
+        '<div class="rq-grid rqp-grid" id="rq-grid">' + SVCS.filter(function(s){ return s.g === group; }).map(pSvc).join('') + '</div>' +
+      '</section>' +
+      '<div class="rqp-two"><button type="button" class="rqp-back" data-go="1">Back</button><button type="button" class="rqp-go" data-go="3">Next: review</button></div>' +
+    '</div>';
+  }
+  function pReview(){
+    var ls = lines(), c = club(), ok = Q.savedAt && !Q.dirty;
+    var items = ls.length ? ls.map(function(l){ var s = BY[l.k]; return '<li><span><b>' + esc(l.name) + '</b><small>' + (s.sqft ? num(l.qty) + ' sq ft × $' + s.rate : num(l.qty) + ' ' + esc(s.units || '') + ' × ' + money(s.rate)) + '</small></span><b>' + money(l.amount) + '</b></li>'; }).join('')
+      : '<li class="rq-r-empty">No services yet. <button type="button" class="rq-link" data-go="2">Add services</button></li>';
+    return '<div class="rq-s3 rqp">' +
+      '<div class="rq-sheet" id="rq-sheet">' +
+        '<div class="rq-hero"><div class="rq-print-brand">Window Hero · Estimate</div>' +
+          '<small>' + (Q.name ? 'Estimate for ' + esc(Q.name) : 'Estimate') + '</small><b>' + money(total()) + '</b>' +
+          (Q.address ? '<span class="rq-hero-addr">' + esc(Q.address) + '</span>' : '') +
+          '<div class="rq-hero-pills"><span>' + (ls.length === 1 ? '1 service' : ls.length + ' services') + '</span><span>' + esc(niceDate(Q.date)) + '</span>' + (me() ? '<span>' + esc(me()) + '</span>' : '') + '</div></div>' +
+        '<section class="rq-card rq-incl rqp-card">' + pHead(esc(Q.name || 'Quote'), Q.address ? '<span>' + esc(Q.address) + '</span>' : '') +
+          '<ul class="rq-items rqp-items">' + items + '</ul>' +
+          (Q.notes ? '<p class="rq-rev-notes"><b>Notes</b> ' + esc(Q.notes) + '</p>' : '') + '</section>' +
+      '</div>' +
+      '<div class="rqp-two"><button type="button" class="rqp-back" data-go="2">Back</button><button type="button" class="rqp-go" data-act="save" id="rq-save-big"><span>' + (ok ? 'Saved' : Q.id ? 'Save changes' : 'Save quote') + '</span></button></div>' +
+      '<div class="rqp-acts">' +
+        '<button type="button" data-act="text">' + ic('send', 18) + '<span>Text it</span></button>' +
+        '<button type="button" data-act="print">' + ic('print', 18) + '<span>Print or PDF</span></button>' +
+        '<button type="button" data-act="club">' + ic('star', 18) + '<span>Hero Club from $' + c.monthly + '/mo</span></button>' +
+        '<button type="button" data-act="new">' + ic('plus', 18) + '<span>New quote</span></button>' +
+        (Q.id ? '<button type="button" class="is-del" data-del="' + esc(Q.id) + '">' + ic('trash', 18) + '<span>Delete</span></button>' : '') +
+      '</div>' +
+    '</div>';
+  }
+  function pSaved(){
+    return '<section class="rq-card rq-saved-card rqp-card">' + pHead('Saved quotes', '<span id="rq-saved-count"></span>') +
+      '<label class="rq-search" id="rqp-search" hidden>' + ic('search', 18) + '<input type="search" id="rq-saved-q" placeholder="Search name or address" value="' + esc(savedQuery) + '" aria-label="Search saved quotes"></label>' +
+      '<ul class="rq-saved rqp-saved" id="rq-saved"><li class="rq-saved-empty">Loading…</li></ul></section>';
   }
 
   // ---------- step 1: customer ----------
@@ -187,8 +291,19 @@
     var ul = $('rq-saved'); if(!ul || !savedLoaded) return;
     var q = savedQuery.trim().toLowerCase();
     var rows = saved.filter(function(s){ return !q || ((s.name || '') + ' ' + (s.address || '')).toLowerCase().indexOf(q) >= 0; });
-    var c = $('rq-saved-count'); if(c) c.textContent = saved.length ? saved.length + ' saved' : '';
+    var phn = ul.classList.contains('rqp-saved');
+    var c = $('rq-saved-count'); if(c) c.textContent = saved.length ? saved.length + (phn ? '' : ' saved') : '';
+    var sr = $('rqp-search'); if(sr) sr.hidden = !(saved.length > 6 || savedQuery);
     if(!rows.length){ ul.innerHTML = '<li class="rq-saved-empty">' + (saved.length ? 'No quotes match “' + esc(savedQuery) + '”.' : 'Quotes you save show up here, so anyone on the sales team can pick one back up.') + '</li>'; return; }
+    if(phn){
+      // Phones: tile, name, when it was saved, and the total. Delete is on the quote itself (open it, then Delete).
+      ul.innerHTML = rows.slice(0, 40).map(function(s, i){
+        var when = s.savedAt ? new Date(s.savedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : niceDate(s.date);
+        return '<li style="--i:' + Math.min(i, 10) + '"><button type="button" class="rq-saved-open rqp-row' + (s.id === Q.id ? ' is-current' : '') + '" data-open="' + esc(s.id) + '">' +
+          '<span class="rqp-tile">' + ic('calc', 21) + '</span><span class="rqp-row-t"><b>' + esc(s.name || s.address || 'No name') + '</b><small>Saved ' + esc(when) + (s.textedAt ? ' · texted' : '') + '</small></span><b class="rqp-amt">' + money(s.total || 0) + '</b></button></li>';
+      }).join('');
+      return;
+    }
     ul.innerHTML = rows.slice(0, 40).map(function(s, i){
       var when = s.savedAt ? new Date(s.savedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : niceDate(s.date);
       return '<li style="--i:' + Math.min(i, 10) + '"><button type="button" class="rq-saved-open' + (s.id === Q.id ? ' is-current' : '') + '" data-open="' + esc(s.id) + '">' +
@@ -213,6 +328,7 @@
     catch(e){ hhNotice(/permission|policy|denied|row-level/i.test(e.message || '') ? 'Only the person who saved it, or a manager, can delete this quote.' : 'That quote couldn’t be deleted. Check your signal and try again.', 'error'); return; }
     saved = saved.filter(function(x){ return x.id !== id; });
     if(Q.id === id){ Q.id = null; Q.savedAt = 0; Q.dirty = true; keep(); }
+    if(ph() && step === 3) render('');   // the Delete button goes once the quote is gone
     paintSaved(); hhNotice('Quote deleted.', 'success');
   }
   async function newQuote(){
@@ -267,8 +383,13 @@
   }
   var lastLines = {};
   function paintReceipt(initial){
-    var ul = $('rq-r-lines'); if(!ul) return;
-    var ls = lines(), now = {};
+    var ul = $('rq-r-lines'), ls = lines(), now = {};
+    if(!ul){
+      if(!ph()) return;
+      paintBar();
+      GROUPS.forEach(function(g){ var b = document.querySelector('#pricing [data-badge="' + g[0] + '"]'); if(!b) return; var n = groupCount(g[0]); var was = b.textContent; b.textContent = n || ''; b.hidden = !n; if(n && String(n) !== was) replay(b, 'rq-bump'); });
+      return;
+    }
     ul.innerHTML = ls.length ? ls.map(function(l){
       var s = BY[l.k], isNew = !initial && (lastLines[l.k] == null), changed = !initial && lastLines[l.k] != null && lastLines[l.k] !== l.qty;
       now[l.k] = l.qty;
@@ -281,6 +402,7 @@
     GROUPS.forEach(function(g){ var b = document.querySelector('#pricing [data-badge="' + g[0] + '"]'); if(!b) return; var n = groupCount(g[0]); var was = b.textContent; b.textContent = n || ''; b.hidden = !n; if(n && String(n) !== was) replay(b, 'rq-bump'); });
   }
   function paintBar(){
+    paintHero();
     var bar = $('rq-bar'); if(!bar) return;
     if(step !== 2){ bar.hidden = true; return; }
     var n = lines().length;
@@ -301,7 +423,7 @@
       c.classList.toggle('is-on', !!Q.on[k]);
       if(!wasOn && Q.on[k]) replay(c, 'rq-pop');
       var a = c.querySelector('[data-amt]'); if(a) a.textContent = money(v * s.rate);
-      var inp = c.querySelector('[data-qty]'); if(inp && why !== 'typing') inp.value = v || '';
+      var inp = c.querySelector('[data-qty]'); if(inp && why !== 'typing') inp.value = v || (c.classList.contains('rqp-svc') ? 0 : '');
       if(why === 'step') replay(c.querySelector('.rq-qty'), 'rq-tick');
     }
     paintReceipt(false);
@@ -315,7 +437,7 @@
   }
   function removeSvc(k){
     Q.on[k] = false; Q.items[k] = 0; touch();
-    var c = document.querySelector('#rq-grid .rq-svc[data-k="' + k + '"]'); if(c){ c.classList.remove('is-on'); var inp = c.querySelector('[data-qty]'); if(inp) inp.value = ''; var a = c.querySelector('[data-amt]'); if(a) a.textContent = '$0'; }
+    var c = document.querySelector('#rq-grid .rq-svc[data-k="' + k + '"]'); if(c){ c.classList.remove('is-on'); var inp = c.querySelector('[data-qty]'); if(inp) inp.value = c.classList.contains('rqp-svc') ? 0 : ''; var a = c.querySelector('[data-amt]'); if(a) a.textContent = '$0'; }
     paintReceipt(false);
   }
   function switchGroup(g){
@@ -324,7 +446,7 @@
     group = g;
     document.querySelectorAll('#pricing .rq-tab').forEach(function(t){ var on = t.dataset.group === g; t.classList.toggle('is-on', on); t.setAttribute('aria-selected', on); });
     var old = $('rq-grid'); if(!old) return;
-    var tmp = document.createElement('div'); tmp.innerHTML = grid(); var nu = tmp.firstChild;
+    var tmp = document.createElement('div'); tmp.innerHTML = ph() ? '<div class="rq-grid rqp-grid" id="rq-grid">' + SVCS.filter(function(s){ return s.g === group; }).map(pSvc).join('') + '</div>' : grid(); var nu = tmp.firstChild;
     if(!reduced()){ nu.classList.add('rq-enter-' + dir); }
     old.replaceWith(nu);
     if(!reduced()) requestAnimationFrame(function(){ requestAnimationFrame(function(){ nu.classList.remove('rq-enter-' + dir); }); });
@@ -442,10 +564,11 @@
       if(t.dataset.set){ setQty(k, Number(t.dataset.set), 'step'); replay(t, 'rq-tick'); return; }
     }
     var act = t.dataset.act;
-    if(act === 'save') save(false).then(function(ok){ if(ok && step === 1) paintSaved(); });
+    if(act === 'save') save(false).then(function(ok){ if(ok && ph() && step === 3) render(''); else if(ok && step === 1) paintSaved(); });
     else if(act === 'new') newQuote();
     else if(act === 'text') textCustomer();
     else if(act === 'print') printQuote();
+    else if(act === 'more'){ moreOpen = !moreOpen; t.setAttribute('aria-expanded', moreOpen); var ex = $('rqp-extra'); if(ex){ ex.hidden = !moreOpen; if(moreOpen){ var em = $('rq-email'); if(em) em.focus(); } } }
     else if(act === 'club'){ if(typeof window.goTo === 'function') window.goTo('heroclub'); }
   });
   // Tapping the body of a service that isn't added yet adds it.
@@ -484,4 +607,5 @@
     }).observe(scr, { attributes: true, attributeFilter: ['class'] });
   }
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watchScreen); else watchScreen();
+  if(window.matchMedia){ var hmq = window.matchMedia('(max-width: 1023px)'); var onH = function(){ paintHero(); render(''); }; if(hmq.addEventListener) hmq.addEventListener('change', onH); else if(hmq.addListener) hmq.addListener(onH); }
 })();

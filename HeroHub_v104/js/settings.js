@@ -27,7 +27,24 @@
 
   // ---------- markup ----------
   function section(id, icon, tone, title, sub, body){
-    return '<section class="fx-card st-sec" id="st-' + id + '" aria-labelledby="st-' + id + '-t"><header class="st-sec-h"><span class="st-sec-ic is-' + tone + '" aria-hidden="true">' + ic(icon, 22) + '</span><div><h3 id="st-' + id + '-t">' + esc(title) + '</h3><p>' + esc(sub) + '</p></div></header>' + body + '</section>';
+    return '<section class="fx-card st-sec" id="st-' + id + '" aria-labelledby="st-' + id + '-t"><header class="st-sec-h"><span class="st-sec-ic is-' + tone + '" aria-hidden="true">' + ic(icon, 22) + '</span><div><h3 id="st-' + id + '-t">' + esc(title) + '</h3>' + (ph() ? '' : '<p>' + esc(sub) + '</p>') + '</div></header>' + body + '</section>';
+  }
+  // Phones and small tablets (under 1024px, js/page-hero.js): the blue hero with your profile, a sliding theme toggle,
+  // switches with coloured icon tiles, and Sign out in red at the bottom. Laptops keep the layout below unchanged.
+  function ph(){ return !!(window.hqHero && window.hqHero.phone && window.hqHero.phone()); }
+  // Two tile icons the shared set doesn't have (Face ID, the bell list's speaker), drawn like the rest.
+  var TILE = { face: '<path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M9 10v.01M15 10v.01M9.5 15a3.5 3.5 0 0 0 5 0"/>',
+    news: '<path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>' };
+  function tileIc(n){ return TILE[n] ? '<svg class="st-tsvg" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + TILE[n] + '</svg>' : ic(n, 21); }
+  function tiled(html, icon, tone){ return ph() ? html.replace('<div class="st-row', '<div class="st-row has-tile').replace('<div class="st-row-l">', '<span class="st-tile is-' + tone + '" aria-hidden="true">' + tileIc(icon) + '</span><div class="st-row-l">') : html; }
+  function initialsOf(n){ var p = String(n || '').trim().split(/\s+/).filter(Boolean); return ((p[0] || '?')[0] + (p.length > 1 ? p[p.length - 1][0] : '')).toUpperCase(); }
+  function heroHtml(){
+    if(!ph()) return '';
+    var u = me(), st = S.staff || {}, name = st.display_name || u.username || 'You', title = st.title || ROLE_LABELS[role()] || 'Team member';
+    var cls = 'st-hero' + (S.heroIn ? ' is-settled' : ''); S.heroIn = true;   // comes in once per visit, not on every re-render
+    return window.hqHero({ icon: 'settings', title: 'Settings', sub: 'This device', cls: cls,
+      body: '<div class="st-me"><span class="st-me-av" aria-hidden="true">' + esc(initialsOf(name)) + '</span><div class="st-me-t"><b>' + esc(name) + '</b><small>' + esc(title) + '</small></div>' +
+        '<button type="button" class="st-me-edit" data-st-dir aria-label="Edit your profile in the Team Directory">Edit</button></div>' });
   }
   function row(label, help, control, extra){
     return '<div class="st-row' + (extra ? ' ' + extra : '') + '"><div class="st-row-l"><strong>' + label + '</strong>' + (help ? '<span>' + help + '</span>' : '') + '</div>' + (control ? '<div class="st-row-c">' + control + '</div>' : '') + '</div>';
@@ -35,9 +52,14 @@
 
   function appearanceHtml(){
     var m = mode(), opts = [['light', 'Light', 'sun'], ['dark', 'Dark', 'moon'], ['system', 'System', 'settings']];
+    var idx = Math.max(0, opts.map(function(o){ return o[0]; }).indexOf(m)), slide = ph();
+    if(slide) return section('look', 'sun', 'warning', 'Appearance', '',
+      '<div class="fx-seg st-theme st-seg" data-i="' + idx + '" style="--i:' + idx + '" role="radiogroup" aria-label="Theme"><i class="st-thumb" aria-hidden="true"></i>' + opts.map(function(o){
+        return '<button type="button" role="radio" aria-checked="' + (m === o[0]) + '" class="' + (m === o[0] ? 'on' : '') + '" data-st-theme="' + o[0] + '"><span>' + o[1] + '</span></button>';
+      }).join('') + '</div><p class="st-applies">Applies on this device only.</p>');
     return section('look', 'sun', 'warning', 'Appearance', 'How Hero HQ looks on this device.',
       row('Theme', m === 'system' ? 'Follows your phone or computer’s setting.' : 'Applies on this device only.',
-        '<div class="fx-seg st-theme" role="radiogroup" aria-label="Theme">' + opts.map(function(o){
+        '<div class="fx-seg st-theme' + (slide ? ' st-seg" data-i="' + idx + '" style="--i:' + idx : '') + '" role="radiogroup" aria-label="Theme">' + (slide ? '<i class="st-thumb" aria-hidden="true"></i>' : '') + opts.map(function(o){
           return '<button type="button" role="radio" aria-checked="' + (m === o[0]) + '" class="' + (m === o[0] ? 'on' : '') + '" data-st-theme="' + o[0] + '">' + ic(o[2], 18) + '<span>' + o[1] + '</span></button>';
         }).join('') + '</div>', 'is-stack'));
   }
@@ -50,15 +72,35 @@
     else if(!p.supported){ pill = '<span class="fx-pill"><span class="d"></span>Not available</span>'; help = 'This browser can’t show phone notifications. You still see them under the bell.'; }
     else if(p.permission === 'denied'){ pill = '<span class="fx-pill bad"><span class="d"></span>Blocked</span>'; help = 'Notifications are blocked for Hero HQ. Allow them in this browser’s site settings, then come back here.'; }
     else { pill = '<span class="fx-pill"><span class="d"></span>Off</span>'; help = 'Turn them on to get time off decisions, @mentions and urgent notices on this device.'; btn = '<button type="button" class="fx-btn primary" data-st-push="on">' + ic('bell', 18) + 'Turn on</button>'; }
+    var stack = 'is-stack-sm';
+    if(ph()){
+      // Phones: a sliding switch in place of the Turn on / Turn off button (same action). When it can't be turned on
+      // here, the switch shows off and disabled, and the line under the title says why.
+      pill = ''; stack = '';
+      if(p && btn) help = 'Pop up even when Hero HQ is closed';
+      else if(!p) help = 'Checking this device…';
+      else if(p.needsHomeScreen) help = 'Add Hero HQ to your Home Screen first, then open it from there';
+      else if(!p.supported) help = 'This browser can’t show them';
+      else if(p.permission === 'denied') help = 'Blocked. Allow them in this browser’s site settings';
+      btn = '<button type="button" role="switch" class="sb-switch st-sw' + (p && p.on ? ' is-on' : '') + '" aria-checked="' + !!(p && p.on) + '" aria-label="Phone notifications on this device"' + (p && btn ? ' data-st-push="' + (p.on ? 'off' : 'on') + '"' : ' disabled') + '><span></span></button>';
+      return section('push', 'bell', 'primary', 'Notifications', '',
+        tiled(row('Phone notifications', help, btn), 'bell', 'sky') +
+        tiled(row('Under the bell', 'Everything shows in the list too', '<button type="button" class="st-go" data-st-bell aria-label="Open the list">' + ic('chevron-right', 20) + '</button>'), 'news', 'mint'));
+    }
     return section('push', 'bell', 'primary', 'Notifications', 'Phone notifications for this device.',
-      row('Phone notifications ' + pill, help, btn, 'is-stack-sm') +
-      row('In the app', 'Everything also shows under the bell at the top, on every device.', '<button type="button" class="fx-btn" data-st-bell>Open the list</button>', 'is-stack-sm'));
+      tiled(row('Phone notifications ' + pill, help, btn, stack), 'bell', 'sky') +
+      tiled(row('In the app', 'Everything also shows under the bell at the top, on every device.', '<button type="button" class="fx-btn" data-st-bell>Open the list</button>', 'is-stack-sm'), 'apps', 'mint'));
   }
 
   function signInHtml(){
     return section('signin', 'lock', 'secondary', 'Sign-in', 'How you get into Hero HQ.',
-      (window.hqPasskey ? window.hqPasskey.settingsHtml(row) : '') +
-      row('Password', 'At least 8 characters. You stay signed in on this device.', '<button type="button" class="fx-btn" data-st-pass>' + ic('key', 18) + 'Change password</button>', 'is-stack-sm'));
+      (window.hqPasskey ? window.hqPasskey.settingsHtml(ph() ? function(l, h, c, x){
+        // Phones: "Face ID" and the first part of the line under it ("On for this iPhone").
+        var t = String(l).replace(/^Sign in with /, ''); t = t.charAt(0).toUpperCase() + t.slice(1);
+        return tiled(row(t, String(h || '').split(/[.:]/)[0], c, x), 'face', 'peach');
+      } : row) : '') +
+      (ph() ? tiled(row('Password', 'At least 8 characters', '<button type="button" class="st-go" data-st-pass aria-label="Change password">' + ic('chevron-right', 20) + '</button>'), 'key', 'butter')
+        : row('Password', 'At least 8 characters. You stay signed in on this device.', '<button type="button" class="fx-btn" data-st-pass>' + ic('key', 18) + 'Change password</button>', 'is-stack-sm')));
   }
 
   function profileHtml(){
@@ -68,9 +110,9 @@
     else if(admin) titleCtl = '<form class="st-title-form" data-st-title-form novalidate><input class="fx-input" id="st-title" maxlength="60" placeholder="e.g. Crew lead" value="' + esc(title) + '" aria-label="Job title"><button type="submit" class="fx-btn primary"' + (S.titleBusy ? ' disabled' : '') + '>' + (S.titleBusy ? 'Saving…' : 'Save') + '</button></form>';
     else titleCtl = '<span class="st-ro">' + (title ? esc(title) : '<span class="fx-muted">Not set</span>') + '</span>';
     return section('profile', 'user', 'success', 'Profile', 'How you show up to the team.',
-      row('Name', '', '<span class="st-ro">' + esc(u.username || '') + '</span>') +
+      row('Name', '', '<span class="st-ro">' + esc(u.username || '') + '</span>', ph() ? 'st-dup' : '') +
       row('Email', '', '<span class="st-ro">' + esc(u.email || '—') + '</span>') +
-      row('Role', '', '<span class="st-ro">' + esc(ROLE_LABELS[role()] || 'Team member') + '</span>') +
+      row('Role', '', '<span class="st-ro">' + esc(ROLE_LABELS[role()] || 'Team member') + '</span>', ph() ? 'st-dup' : '') +
       row('Job title', admin ? 'Shows in the Team Directory.' : 'Ask an admin to change this.', titleCtl, admin ? 'is-stack' : '') +
       (admin ? '' : '<p class="st-note">' + ic('info', 16) + '<span>To change your name, email or role, ask an admin. Your photo, phone and sizes are on your profile in the <button type="button" class="fx-link" data-st-dir>Team Directory</button>.</span></p>'));
   }
@@ -149,7 +191,18 @@
     var root = $('hq-settings'); if(!root) return;
     if(window.HQField) window.HQField.watch(root); else root.classList.add('fd');
     var focusId = document.activeElement && root.contains(document.activeElement) ? document.activeElement.getAttribute('data-st-theme') : null;
-    root.innerHTML = '<div class="st-grid"><div class="st-col">' + appearanceHtml() + pushHtml() + signInHtml() + '</div><div class="st-col">' + profileHtml() + aboutHtml() + '</div></div>' + errorsHtml();
+    if(ph()){
+      // Phones: the mockup's order. Profile, About and App errors open from the version line under Sign out.
+      root.innerHTML = heroHtml() + '<div class="st-list">' + appearanceHtml() + pushHtml() + signInHtml() + '</div>' +
+        '<button type="button" class="st-signout" data-st-signout>' + ic('logout', 20) + 'Sign out</button>' +
+        '<button type="button" class="st-verline" data-st-more aria-expanded="' + !!S.more + '" aria-controls="st-more">Hero HQ ' + esc(version()) + '<span>' + (S.more ? 'Hide details' : 'Profile, version and more') + '</span></button>' +
+        '<div class="st-list" id="st-more"' + (S.more ? '' : ' hidden') + '>' + profileHtml() + aboutHtml() + errorsHtml() + '</div>';
+    } else
+    root.innerHTML = heroHtml() + '<div class="st-grid"><div class="st-col">' + appearanceHtml() + pushHtml() + signInHtml() + '</div><div class="st-col">' + profileHtml() + aboutHtml() + '</div></div>' + errorsHtml() +
+      '';
+    // The theme toggle's thumb slides from the last choice shown to the new one.
+    var sg = root.querySelector('.st-seg');
+    if(sg){ var to = +sg.getAttribute('data-i'); if(S.segShown != null && S.segShown !== to){ sg.style.setProperty('--i', S.segShown); void sg.offsetWidth; sg.style.setProperty('--i', to); } S.segShown = to; }
     if(focusId){ var f = root.querySelector('[data-st-theme="' + focusId + '"]'); if(f) f.focus(); }
   }
 
@@ -181,7 +234,7 @@
     if(active()) render();
   }
   function active(){ var s = $('settings'); return !!(s && s.classList.contains('active')); }
-  function open(){ S.push = S.push || null; render(); loadPush(); loadStaff(); loadErrors(); if(window.hqPasskey) window.hqPasskey.load(); }
+  function open(){ S.push = S.push || null; S.heroIn = false; render(); loadPush(); loadStaff(); loadErrors(); if(window.hqPasskey) window.hqPasskey.load(); }
 
   // ---------- actions ----------
   function passwordDialog(){
@@ -264,7 +317,9 @@
     if(b.hasAttribute('data-st-theme')){ S.pick = b.getAttribute('data-st-theme'); var pt = { x: e.clientX || 0, y: e.clientY || 0 }; render(); if(window.hhSetThemeMode) window.hhSetThemeMode(S.pick, pt.x || pt.y ? pt : null); clearTimeout(S.pickT); S.pickT = setTimeout(function(){ S.pick = null; if(active()) render(); }, 900); return; }
     if(b.hasAttribute('data-st-push')){
       if(!window.hhNotify) return;
-      b.disabled = true; b.textContent = b.getAttribute('data-st-push') === 'on' ? 'Turning on…' : 'Turning off…';
+      b.disabled = true;
+      if(b.classList.contains('sb-switch')){ b.classList.toggle('is-on', b.getAttribute('data-st-push') === 'on'); b.setAttribute('aria-busy', 'true'); }
+      else b.textContent = b.getAttribute('data-st-push') === 'on' ? 'Turning on…' : 'Turning off…';
       (b.getAttribute('data-st-push') === 'on' ? window.hhNotify.enable() : window.hhNotify.disable()).then(loadPush, loadPush);
       return;
     }
@@ -272,6 +327,8 @@
     if(b.hasAttribute('data-st-pass')){ passwordDialog(); return; }
     if(b.hasAttribute('data-st-update')){ getLatest(); return; }
     if(b.hasAttribute('data-st-dir')){ window.goTo('profiles'); return; }
+    if(b.hasAttribute('data-st-more')){ S.more = !S.more; render(); if(S.more){ var mo = $('st-more'); if(mo && mo.scrollIntoView) mo.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); } return; }
+    if(b.hasAttribute('data-st-signout')){ if(typeof window.authSignOut === 'function') window.authSignOut(); return; }
     if(b.hasAttribute('data-st-err-reload')){ S.errs = null; render(); loadErrors(); return; }
     if(b.hasAttribute('data-st-err-copy')){ copyError(b); return; }
   });
@@ -279,6 +336,8 @@
   document.addEventListener('hh-theme-change', function(){ if(active()) render(); });
   document.addEventListener('hh-notify-change', function(){ if(active()) loadPush(); });
   document.addEventListener('hq-passkey-change', function(){ if(active()) render(); });
+  // Crossing 1024px swaps the phone layout (hero, switches) for the laptop one and back.
+  if(window.matchMedia){ var mq = window.matchMedia('(max-width: 1023px)'), onMq = function(){ if(active()) render(); }; if(mq.addEventListener) mq.addEventListener('change', onMq); else if(mq.addListener) mq.addListener(onMq); }
 
   // Open: render whenever the Settings screen becomes the active one, however it was reached.
   function watch(){

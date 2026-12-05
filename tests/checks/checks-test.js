@@ -49,6 +49,9 @@ async function setup(browser, { role = 'admin', uid = 'u1', name = 'Tim Cook', v
     hh50PersistUser({ uid, username: name, email: uid + '@hero-hub.test', role });
   }, { rows: rows || rowsFx(role === 'field' ? uid : null), role, uid, name });
   await s.page.evaluate(() => { goTo('checks'); return window.hqChecks.reload(); });
+  // Phones show the mockup's cards (.pgm, checked in overview_cards) and keep the laptop cards behind the "All checks"
+  // row; these tests drive the laptop cards, so they are shown on phones too.
+  if ((viewport.width || 0) < 1024) await s.page.addStyleTag({ content: '#checks-root > .ck-grid { display: grid !important; } #checks-root > .ck-setting { display: flex !important; } #checks-root > .pgm { display: none !important; }' });
   await wait(s.page, 500);
   return s;
 }
@@ -183,7 +186,17 @@ const CASES = {
       // Still out: 6 checks, $1,860. On time: Brooks $300. Past reminder (0-3 days): Lee 330 + Nguyen 180 + Patel 480 = $990. Way overdue (>3): Carter 310 + Gomez 260 = $570.
       check(ov.still === '$1,860' && /6 checks/.test(ov.stillHead), tag + 'still out ' + JSON.stringify(ov));
       check(JSON.stringify(ov.segs) === JSON.stringify([['ag0', 300], ['ag1', 990], ['ag2', 570]]), tag + 'aging ' + JSON.stringify(ov.segs));
-      check(/On time \$300/.test(ov.legend) && /Past reminder \$990/.test(ov.legend) && /Way overdue \$570/.test(ov.legend), tag + 'legend ' + ov.legend);
+      // (On phones the Still out card gives way to the page hero, so its text is read unrendered: no spaces.)
+      check(/On time ?\$300/.test(ov.legend) && /Past reminder ?\$990/.test(ov.legend) && /Way overdue ?\$570/.test(ov.legend), tag + 'legend ' + ov.legend);
+      if (vp === 'phone') {
+        const hero = await p.$eval('#checks .pgh', h => h.innerText.replace(/\s+/g, ' ')).catch(() => '');
+        check(/\$1,860/.test(hero) && /6 checks/.test(hero) && /5 past the reminder/.test(hero), tag + 'hero ' + hero);
+        // The phone cards: a dot per check (red past the reminder) with the reminder line, then who holds them.
+        const pm = await p.evaluate(() => ({ dots: [...document.querySelectorAll('#ck-pstrip .pgm-dot')].map(d => d.className.replace('pgm-dot ', '')), rem: !!document.querySelector('#ck-pstrip .pgm-rem'),
+          tip: document.querySelector('#ck-ptip').textContent, hold: [...document.querySelectorAll('#checks-root .pgm-hold')].map(h => h.querySelector('.pgm-nm').textContent + ' ' + h.querySelector('.pgm-amt').textContent) }));
+        check(pm.dots.length === 6 && pm.dots.filter(d => d === 'is-bad').length === 5 && pm.rem && /Tap a dot to see the check/.test(pm.tip), tag + 'phone strip ' + JSON.stringify(pm));
+        check(JSON.stringify(pm.hold) === JSON.stringify(['Dylan H. · 3 $870', 'Ryan S. · 2 $510', 'Daniel J. · 1 $480']), tag + 'phone holders ' + JSON.stringify(pm.hold));
+      }
       // Past the reminder: 5 checks, $1,560; the 3 that waited longest, with days past the reminder.
       check(ov.past === '$1,560' && /5 to chase/.test(ov.pastHead), tag + 'past ' + ov.past + ' ' + ov.pastHead);
       check(ov.chase.length === 3 && /Gomez residence.*Dylan.*7d.*\$260/.test(ov.chase[0]) && /Carter residence.*4d.*\$310/.test(ov.chase[1]) && /Patel residence.*Daniel.*2d.*\$480/.test(ov.chase[2]), tag + 'chase ' + JSON.stringify(ov.chase));

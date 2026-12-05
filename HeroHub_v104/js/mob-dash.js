@@ -30,6 +30,8 @@
   function first(n){ return String(n || '').trim().split(/\s+/)[0] || ''; }
   function hm(ts){ return new Date(ts).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); }
   function hm24(s){ if(!s) return ''; var p = String(s).split(':'), h = +p[0], m = +p[1] || 0; return (h % 12 || 12) + (m ? ':' + String(m).padStart(2, '0') : '') + (h < 12 ? ' AM' : ' PM'); }
+  // Timeline times, as in the approved Home: 7:30, 12:30, but 6 PM on the hour.
+  function tlTime(s){ var p = String(s).split(':'), h = +p[0], m = +p[1] || 0; return m ? (h % 12 || 12) + ':' + String(m).padStart(2, '0') : (h % 12 || 12) + (h < 12 ? ' AM' : ' PM'); }
   var DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   var TINTS = ['#CFE5F6', '#FBE4D6', '#DCF2E8', '#FAF0CC', '#DCEBF7'];
   function tint(s){ var h = 0; s = String(s || ''); for(var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return TINTS[h % TINTS.length]; }
@@ -224,11 +226,14 @@
   // Week strip (Mon to Sat) and the timeline of the chosen day.
   function dayEvents(key){
     var ev = (S.cal || []).filter(function(e){ return e && e.date === key; }).map(function(e){
-      return { time: e.startTime || '', sort: e.startTime || (e.scope === 'full' ? '00:00' : '99'), title: e.title || 'Event', sub: e.note || (e.type === 'weather' ? 'Weather call' : ''), tone: e.type === 'weather' ? 'md-butter' : 'md-sky' };
+      return { time: e.startTime || '', sort: e.startTime || (e.scope === 'full' ? '00:00' : '99'), title: e.title || 'Event', sub: e.note || (e.type === 'weather' ? 'Weather call' : ''), tone: e.type === 'weather' ? 'md-butter' : '' };
     });
+    // Calendar blocks alternate blue and green down the day, as in the approved Home; time off is peach, at the end.
+    ev.sort(function(a, b){ return String(a.sort).localeCompare(String(b.sort)); });
+    var n = 0; ev.forEach(function(e){ if(!e.tone) e.tone = n++ % 2 ? 'md-mint' : 'md-sky'; });
     var off = (S.off || []).filter(function(o){ return o && Array.isArray(o.dates) && o.dates.indexOf(key) >= 0; });
     if(key === today() && window.hqTodayData && Array.isArray(window.hqTodayData.off) && !off.length) off = window.hqTodayData.off.map(function(n){ return { name: n }; });
-    off.forEach(function(o){ ev.push({ time: '', sort: '00:01', title: first(o.name) + ' off', sub: 'Approved time off', tone: 'md-peach' }); });
+    off.forEach(function(o){ ev.push({ time: '', sort: '99:99', title: first(o.name) + ' off', sub: 'Approved time off', tone: 'md-peach' }); });
     return ev.sort(function(a, b){ return String(a.sort).localeCompare(String(b.sort)); });
   }
   function week(){
@@ -250,7 +255,7 @@
     if(!ev.length) return '<div class="md-empty">' + (upNext ? 'Nothing else on the calendar today.' : 'Nothing on the calendar ' + (key === today() ? 'today' : 'this day') + '.') + '</div>';
     return '<div class="md-tline">' + ev.map(function(e, i){
       var cls = 'md-blk ' + (upNext && i === 0 && e.time ? 'now' : e.tone);
-      return '<span class="tm">' + esc(e.label || (e.time ? hm24(e.time) : 'All day')) + '</span><button type="button" class="' + cls + '" data-md="' + (e.act || 'calendar') + '"><b>' + esc(e.title) + '</b>' + (e.sub ? '<span>' + esc(e.sub) + '</span>' : '') + '</button>';
+      return '<span class="tm">' + esc(e.label || (e.time ? tlTime(e.time) : 'All day')) + '</span><button type="button" class="' + cls + '" data-md="' + (e.act || 'calendar') + '"><b>' + esc(e.title) + '</b>' + (e.sub ? '<span>' + esc(e.sub) + '</span>' : '') + '</button>';
     }).join('') + '</div>';
   }
 
@@ -291,16 +296,21 @@
       if(k.slice(0, 7) === mo){ total += a; var d = +k.slice(8, 10); if(d >= 1 && d <= dom) byDay[d - 1] += a; }
       else if(k.slice(0, 7) === pm && +k.slice(8, 10) <= dom) prev += a;
     });
-    var cum = [], run = 0; byDay.forEach(function(v){ run += v; cum.push(run); });
-    var max = Math.max(1, run), W = 170, H = 120, pts = cum.length > 1 ? cum : [0, run];
-    var xy = pts.map(function(v, i){ return [(i / (pts.length - 1) * W).toFixed(1), (H - 12 - v / max * (H - 30)).toFixed(1)]; });
-    var line = 'M' + xy.map(function(p){ return p.join(' '); }).join(' L');
+    // Upsells per day this month as a smooth line, with a dot on the best day (the approved Home's trend tile).
+    var pts = byDay.length > 1 ? byDay : [0, total], W = 170, H = 120, max = Math.max(1, Math.max.apply(null, pts));
+    var xy = pts.map(function(v, i){ return [i / (pts.length - 1) * W, H - 12 - v / max * (H - 36)]; });
+    var f = function(n){ return n.toFixed(1); }, line = 'M' + f(xy[0][0]) + ' ' + f(xy[0][1]);
+    for(var i = 0; i < xy.length - 1; i++){
+      var p0 = xy[i - 1] || xy[i], p1 = xy[i], p2 = xy[i + 1], p3 = xy[i + 2] || p2;
+      line += ' C' + f(p1[0] + (p2[0] - p0[0]) / 6) + ' ' + f(Math.min(H, p1[1] + (p2[1] - p0[1]) / 6)) + ' ' + f(p2[0] - (p3[0] - p1[0]) / 6) + ' ' + f(Math.min(H, p2[1] - (p3[1] - p1[1]) / 6)) + ' ' + f(p2[0]) + ' ' + f(p2[1]);
+    }
+    var pk = pts.indexOf(Math.max.apply(null, pts)), dot = total > 0 ? '<i class="md-pk" style="left:' + f(xy[pk][0] / W * 100) + '%;top:' + f(xy[pk][1]) + 'px"></i>' : '';
     var tag = prev > 0 ? Math.round((total - prev) / prev * 100) : null;
     var month = new Date().toLocaleDateString([], { month: 'long' });
     return '<button type="button" class="md-t md-trend" data-md="upsells" aria-label="My upsells in ' + month + ': ' + money(total) + '"><div class="l">My upsells</div><div class="s">' + month + '</div><div class="big">' + money(total) + '</div>' +
-      (tag != null ? '<span class="tag">' + (tag >= 0 ? '+' : '') + tag + '% vs last month</span>' : '') +
-      '<svg class="area" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="md-up-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3FA2E8" stop-opacity=".55"/><stop offset="1" stop-color="#3FA2E8" stop-opacity="0"/></linearGradient></defs>' +
-      '<path d="' + line + ' L' + W + ' ' + H + ' L0 ' + H + 'Z" fill="url(#md-up-g)"/><path d="' + line + '" fill="none" stroke="#3FA2E8" stroke-width="3" vector-effect="non-scaling-stroke"/></svg></button>';
+      (tag != null ? '<span class="tag" title="Compared with this point last month">' + (tag >= 0 ? '+' : '') + tag + '%<span class="m-sr"> vs last month</span></span>' : '') +
+      '<div class="md-area">' + dot + '<svg class="area" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="md-up-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3FA2E8" stop-opacity=".55"/><stop offset="1" stop-color="#3FA2E8" stop-opacity="0"/></linearGradient></defs>' +
+      '<path d="' + line + ' L' + W + ' ' + H + ' L0 ' + H + 'Z" fill="url(#md-up-g)"/><path d="' + line + '" fill="none" stroke="#3FA2E8" stroke-width="3" vector-effect="non-scaling-stroke"/></svg></div></button>';
   }
   function checksTile(){
     var uid = me().uid, rows = (window.hqChecks && window.hqChecks.rows ? window.hqChecks.rows() : []) || [];

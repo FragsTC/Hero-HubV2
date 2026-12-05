@@ -633,7 +633,7 @@
         '<button type="button" class="m-chat-icon-btn" id="m-chat-find-btn" aria-label="Search in this conversation" title="Search in this conversation" aria-expanded="false">' + icon('search', 20) + '</button>' +
         '<button type="button" class="m-chat-icon-btn m-chat-pin-btn" id="m-chat-pin-btn" aria-label="Pinned messages" title="Pinned messages" aria-haspopup="true" aria-expanded="false">' + icon('pin', 20) + '<b id="m-chat-pin-n" hidden></b></button>' +
         '<div class="m-chat-head-actions" id="m-chat-head-actions"><button type="button" class="m-chat-icon-btn" id="m-chat-info-btn" aria-label="Conversation details" title="Details" aria-haspopup="true" aria-expanded="false">' + icon('info', 20) + '</button><div class="m-chat-pop m-chat-gmenu" id="m-chat-info" hidden></div><div class="m-chat-pop m-chat-pins" id="m-chat-pins" hidden></div></div>';
-      paneHead.querySelector('.m-chat-back').onclick = function(){ root.classList.remove('m-chat-reading'); };
+      paneHead.querySelector('.m-chat-back').onclick = function(){ root.classList.remove('m-chat-reading'); paintChatList(); };
       var emo = document.getElementById('tc-emoji-btn'); if(emo) emo.innerHTML = icon('mood-smile', 20);
       pane.insertBefore(paneHead, pane.firstChild);
       var find = document.createElement('div'); find.className = 'm-chat-find'; find.id = 'm-chat-find'; find.hidden = true;
@@ -654,7 +654,7 @@
   function sectionOf(id){ return /^gr-/.test(id) ? 'groups' : /^dm-/.test(id) ? 'dms' : /^pj-/.test(id) ? 'projects' : 'channels'; }
   function isMgr(){ var r = String((me() || {}).role || '').toLowerCase(); return r === 'admin' || r === 'manager'; }
   // Until someone folds or opens a section themselves, only the section holding the open conversation starts open.
-  function isCollapsed(sec, cur, q){ if(q) return false; var m = collapsedMap(); return (sec in m) ? !!m[sec] : sec !== sectionOf(cur); }
+  function isCollapsed(sec, cur, q, open){ if(q) return false; var m = collapsedMap(); return (sec in m) ? !!m[sec] : open ? false : sec !== sectionOf(cur); }
   function setCollapsed(sec, val){ var m = collapsedMap(); m[sec] = !!val; try{ localStorage.setItem(COLLAPSE_KEY, JSON.stringify(m)); }catch(e){} }
   // List times: "7:09" today, "Yesterday", a weekday this week, else "Nov 28".
   function listTime(ts){
@@ -687,6 +687,12 @@
   function groupAv(){ return tile('users'); }
   function who(m, myName){ return m.sender === myName ? 'You' : String(m.sender || '').split(' ')[0]; }
 
+  // Phones: the pencil in the hero's cut-out starts a new message, group or (managers) project channel.
+  function newMenu(b){
+    var items = [{ label: 'New message', icon: 'user', run: function(){ startPick('dm'); } }, { label: 'New group', icon: 'users', run: function(){ startPick('group'); } }];
+    if(isMgr()) items.push({ label: 'New project channel', icon: 'building-skyscraper', run: projectDialog });
+    if(window.hqMenu) window.hqMenu(b, items); else startPick('dm');
+  }
   function paintChatList(){
     var list = document.getElementById('m-tc-list'); if(!list) return;
     var chans = (window.TC_CHANNELS_REF || []).filter(function(c){ return !c.isSettings; });
@@ -695,9 +701,13 @@
     var q = (list.__q || '').toLowerCase();
     var mode = list.__mode || '';
     var mine = (window.tcStaffAll ? window.tcStaffAll() : []).filter(function(p){ return u && p.user_id === u.uid; })[0];
-    var html = '<div class="m-chat-me"><span class="m-chat-pav is-me is-40 is-on">' + esc(chatIni(myName)) + '</span><div class="m-chat-me-text"><strong>' + esc(myName || '') + '</strong><span>' + esc((mine && mine.title) || ROLE_LABELS[u && u.role] || '') + '</span></div>' +
+    var srch = '<label class="m-chat-search">' + icon('search', 18) + '<input type="search" id="m-tc-search" placeholder="' + (mode ? 'Search people' : 'Search chats and people') + '" aria-label="' + (mode ? 'Search people' : 'Search chats and people') + '" value="' + esc(list.__q || '') + '"></label>';
+    // Phones and small tablets: the blue page hero (js/page-hero.js) replaces the profile row; it holds the search,
+    // the unread count, and New message in the cut-out. Filled in below, once the unread total is known.
+    var heroOn = !mode && window.hqHero && window.hqHero.phone();
+    var html = heroOn ? '\u0001HERO\u0001<div class="m-chat-scroll">' : '<div class="m-chat-me"><span class="m-chat-pav is-me is-40 is-on">' + esc(chatIni(myName)) + '</span><div class="m-chat-me-text"><strong>' + esc(myName || '') + '</strong><span>' + esc((mine && mine.title) || ROLE_LABELS[u && u.role] || '') + '</span></div>' +
       (mode ? '' : '<button type="button" class="m-chat-icon-btn" data-new="dm" aria-label="New message" title="New message">' + icon('pen-new', 20) + '</button>') + '</div>' +
-      '<label class="m-chat-search">' + icon('search', 18) + '<input type="search" id="m-tc-search" placeholder="' + (mode ? 'Search people' : 'Search chats and people') + '" aria-label="' + (mode ? 'Search people' : 'Search chats and people') + '" value="' + esc(list.__q || '') + '"></label><div class="m-chat-scroll">';
+      srch + '<div class="m-chat-scroll">';
 
     if(mode){
       // Picking people: a new direct message, a new group, or more people for the open group.
@@ -723,8 +733,10 @@
     } else {
       // Channels
       var chRows = '', chUnread = 0;
+      // Phones (the list alone on screen), with the list showing: no conversation is open, so the last one counts its unread like the rest.
+      var listOnly = heroOn && window.matchMedia('(max-width: 860px)').matches && !(document.getElementById('teamchat') || { classList: { contains: function(){ return true; } } }).classList.contains('m-chat-reading');
       chans.forEach(function(c){
-        var m = lastMsg(c.id), isActive = c.id === cur;
+        var m = lastMsg(c.id), isActive = c.id === cur && !listOnly;
         var seen = (window.tcLastSeen || {})[c.id] || 0;
         var unread = isActive ? 0 : ((window.tcMessages || {})[c.id] || []).filter(function(x){ return x.ts > seen && x.sender !== myName; }).length;
         chUnread += unread;
@@ -732,7 +744,7 @@
         chRows += rowHtml('data-ch', c.id, isActive, tile(CH_ICONS[c.id] || 'messages'), c.label, m ? esc(who(m, myName) + ': ' + pv(m)) : 'No messages yet', m && m.ts, unread);
       });
       if(!chRows) chRows = '<li class="m-chat-dm-empty">No channels match.</li>';
-      html += sectionHtml('channels', 'Channels', chans.length, chUnread, isCollapsed('channels', cur, q), '', chRows);
+      html += sectionHtml('channels', 'Channels', chans.length, chUnread, isCollapsed('channels', cur, q, heroOn), '', chRows);
       // Projects: a channel per big job; archived ones tuck under "Show archived".
       var projects = window.tcProjectList ? window.tcProjectList() : [], pjRows = '', pjUnread = 0, archived = 0;
       var activeP = projects.filter(function(pj){ return pj.status === 'active' || pj.id === cur; });
@@ -745,7 +757,8 @@
       });
       if(!pjRows) pjRows = '<li class="m-chat-dm-empty">' + (q ? 'No projects match.' : isMgr() ? 'Make a channel for a big job: everyone on the team can follow it and post photos.' : 'Channels for big jobs show up here when a manager makes one.') + '</li>';
       if(archived && !q) pjRows += '<li><button type="button" class="m-chat-arch" data-arch>' + (list.__arch ? 'Hide archived' : 'Show archived (' + archived + ')') + '</button></li>';
-      html += sectionHtml('projects', 'Projects', activeP.filter(function(pj){ return pj.status === 'active'; }).length, pjUnread, isCollapsed('projects', cur, q),
+      // Phones: a section with nothing in it stays out of the list (New project and New group sit under the pencil).
+      if(!heroOn || q || projects.length) html += sectionHtml('projects', 'Projects', activeP.filter(function(pj){ return pj.status === 'active'; }).length, pjUnread, isCollapsed('projects', cur, q, heroOn),
         isMgr() ? '<button type="button" class="m-chat-dm-new" data-new="project" aria-label="New project channel" title="New project channel">' + icon('plus', 16) + 'New</button>' : '', pjRows);
       // Groups
       var groups = window.tcGroupList ? window.tcGroupList() : [], grRows = '', grUnread = 0;
@@ -755,7 +768,7 @@
         grRows += rowHtml('data-ch', g.id, g.id === cur, groupAv(), g.name, g.last ? esc(who(g.last, myName) + ': ' + pv(g.last)) : g.members.length + ' people', g.last && g.last.ts, g.unread);
       });
       if(!grRows) grRows = '<li class="m-chat-dm-empty">' + (q ? 'No groups match.' : 'Make a group to chat with a few people at once. Only its members can read it.') + '</li>';
-      html += sectionHtml('groups', 'Groups', groups.length, grUnread, isCollapsed('groups', cur, q), '<button type="button" class="m-chat-dm-new" data-new="group" aria-label="New group" title="New group">' + icon('plus', 16) + 'New</button>', grRows);
+      if(!heroOn || q || groups.length) html += sectionHtml('groups', 'Groups', groups.length, grUnread, isCollapsed('groups', cur, q, heroOn), '<button type="button" class="m-chat-dm-new" data-new="group" aria-label="New group" title="New group">' + icon('plus', 16) + 'New</button>', grRows);
       // Direct messages
       var dms = window.tcDmList ? window.tcDmList() : [], dmRows = '', dmUnread = 0;
       dms.forEach(function(d){
@@ -764,7 +777,14 @@
         dmRows += rowHtml('data-ch', d.id, d.id === cur, personAv(d.name, d.uid), d.name, d.last ? esc((d.last.sender === myName ? 'You: ' : '') + pv(d.last)) : 'No messages yet', d.last && d.last.ts, d.unread);
       });
       if(!dmRows) dmRows = '<li class="m-chat-dm-empty">' + (q ? 'No conversations match.' : 'Private conversations show up here. Only the two of you can read them.') + '</li>';
-      html += sectionHtml('dms', 'Direct messages', dms.length, dmUnread, isCollapsed('dms', cur, q), '<button type="button" class="m-chat-dm-new" data-new="dm" aria-label="New message" title="New message">' + icon('plus', 16) + 'New</button>', dmRows);
+      html += sectionHtml('dms', 'Direct messages', dms.length, dmUnread, isCollapsed('dms', cur, q, heroOn), '<button type="button" class="m-chat-dm-new" data-new="dm" aria-label="New message" title="New message">' + icon('plus', 16) + 'New</button>', dmRows);
+      if(heroOn){
+        var un = chUnread + pjUnread + grUnread + dmUnread;
+        var hero = window.hqHero({ icon: 'chat', title: 'Chat', sub: un ? un + ' unread' : 'All caught up', cls: 'pgx-chat-hero' + (list.__pgh ? ' pgx-still' : ''), body: srch })
+          .replace(/<button type="button" class="pgh-rb" data-pgh="search"[^>]*>[\s\S]*?<\/button>/, '<button type="button" class="pgh-rb" data-new="menu" aria-label="New chat" title="New chat">' + icon('edit', 20) + '</button>');
+        html = html.replace('\u0001HERO\u0001', hero);
+        list.__pgh = true;
+      }
     }
     html += '</div>';
 
@@ -783,7 +803,7 @@
         if(/^(dm|gr)-/.test(id)) setTimeout(function(){ var i = document.getElementById('tc-input'); if(i && window.matchMedia('(min-width: 861px)').matches) i.focus(); }, 120);
       }; });
       list.querySelectorAll('.m-chat-sec-toggle').forEach(function(b){ b.onclick = function(){ var sec = b.getAttribute('data-sec'); setCollapsed(sec, b.getAttribute('aria-expanded') === 'true'); paintChatList(); }; });
-      list.querySelectorAll('button[data-new]').forEach(function(b){ b.onclick = function(){ var k = b.getAttribute('data-new'); if(k === 'project') projectDialog(); else startPick(k); }; });
+      list.querySelectorAll('button[data-new]').forEach(function(b){ b.onclick = function(){ var k = b.getAttribute('data-new'); if(k === 'project') projectDialog(); else if(k === 'menu') newMenu(b); else startPick(k); }; });
       var ab = list.querySelector('[data-arch]'); if(ab) ab.onclick = function(){ list.__arch = !list.__arch; paintChatList(); };
       list.querySelectorAll('button[data-pick]').forEach(function(b){ b.onclick = function(){ var sel = list.__sel || (list.__sel = {}), id = b.getAttribute('data-pick'); sel[id] = !sel[id]; paintChatList(); }; });
       var cancel = document.getElementById('m-tc-pick-cancel'); if(cancel) cancel.onclick = function(){ list.__mode = ''; list.__q = ''; paintChatList(); };
@@ -999,6 +1019,9 @@
   })();
 
   window.hhPaintChatList = function(){ try{ paintChatList(); }catch(e){} };
+  // Crossing 1024 px swaps the phone hero and the desktop profile row at the top of the list.
+  if(window.matchMedia){ var heroMq = window.matchMedia('(max-width: 1023px)'), heroRepaint = function(){ window.hhPaintChatList(); };
+    if(heroMq.addEventListener) heroMq.addEventListener('change', heroRepaint); else if(heroMq.addListener) heroMq.addListener(heroRepaint); }
 
   // The top bar names the screen that is showing (each screen's own title row is hidden, see .tool-topbar in
   // css/materialm.css). The name and icon come from the menu (NAV); the dashboard shows the Hero HQ logo instead.

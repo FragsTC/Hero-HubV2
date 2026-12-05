@@ -152,6 +152,7 @@ const CASES = {
       await s.page.evaluate((rows) => { window.__erRows = rows; }, rows);
       await stubDb(s.page);
       await s.page.evaluate(() => window.goTo('settings'));
+      await s.page.evaluate(() => { const b = document.querySelector('[data-st-more]'); if (b && b.offsetParent && b.getAttribute('aria-expanded') !== 'true') b.click(); });
       await s.page.waitForSelector('#st-errors .st-err', { timeout: 4000 });
       const items = await s.page.$$eval('#st-errors .st-err', els => els.map(e => e.innerText));
       check(items.length === 3, 'groups: ' + items.length);

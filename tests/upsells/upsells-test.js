@@ -98,6 +98,9 @@ async function setup(browser, { role = 'admin', uid = 'u1', viewport = VP.phone,
     hh50PersistUser({ uid, username: name, email: uid + '@hero-hub.test', role });
   }, { rows: rows || fixtures(), role, uid, name: NAMES[uid], goals });
   await s.page.evaluate(() => goTo('upsells'));
+  // Phones open on the page hero and the mockup's cards (.pgm, checked in manager_selling); the laptop cards sit behind
+  // the "All upsells" row (css/pgx-money.css). The cases below drive the laptop cards, so show them here.
+  if ((viewport.width || 0) < 1024) await s.page.addStyleTag({ content: '#up-body > .up-month { display: flex !important; } #up-body > .up-grid { display: grid !important; } #up-body .up-sum { display: grid !important; } #up-body > .pgm { display: none !important; }' });
   await wait(s.page, 1700);
   return s;
 }
@@ -208,6 +211,13 @@ const CASES = {
       check(await p.evaluate(t => document.documentElement.getAttribute('data-theme') === t, theme), tag + ' theme');
       const sum = await txt(p, '.up-sum');
       check(/Commission owed/.test(sum) && /\$58\.00/.test(sum) && /\$580 sold/.test(sum) && /3 approved/.test(sum) && /3 waiting/.test(sum), tag + ' summary ' + sum);
+      if (vp.width < 1024) {
+        const hero = await txt(p, '#upsells .pgh');
+        check(/Commission owed/.test(hero) && await txt(p, '#up-hn') === '$58' && /\$580 sold/.test(hero) && /Set a goal|Goal \$/.test(hero), tag + ' hero ' + hero);
+        // The phone cards: what's waiting on the manager (with Approve) and who sold what this month.
+        const pm = await p.$$eval('#up-body .pgm .pgm-card', cs => cs.map(c => c.textContent.replace(/\s+/g, ' ').trim()));
+        check(/^Waiting on you3/.test(pm[0]) && (pm[0].match(/Approve/g) || []).length === 3 && /^Sold by techthis month/.test(pm[1]) && /Dylan H\.\$300/.test(pm[1]) && /Ryan S\.\$280/.test(pm[1]), tag + ' phone cards ' + JSON.stringify(pm));
+      }
       check(!(await p.$('[data-up-view="day"], .up-days')), tag + ' a by-day view is on the page');
       const t = await typeRows(p);
       check(JSON.stringify(t.map(r => [r.name, r.n, r.amt])) === JSON.stringify([['Screen detailing', '2', '$300'], ['House washing', '1', '$280']]), tag + ' by type ' + JSON.stringify(t));
@@ -341,6 +351,14 @@ const CASES = {
       const s = await signedInPage(browser, { viewport: vp, theme, fixtures: { staff: STAFF, tables: {}, rpc: {} } });
       const p = s.page;
       await p.evaluate(() => { goTo('heroclub'); }); await wait(p, 700);
+      // Phones: the sales tool opens from the last row, under the mockup's Home size and Visits a year cards.
+      if (vp.width < 1024) {
+        const ph = await p.evaluate(() => ({ price: document.getElementById('hc-hp').textContent, on: [...document.querySelectorAll('#hc-pgm [aria-checked="true"], #hc-pgm [aria-pressed="true"]')].map(b => b.textContent) }));
+        check(ph.price === '$54' && JSON.stringify(ph.on) === JSON.stringify(['SmallUnder 2,500 sq ftfrom $54', '2 visits']), tag + ' phone default ' + JSON.stringify(ph));
+        await p.click('#hc-pgm [data-hc-psize="medium"]'); await p.click('#hc-pgm [data-hc-ptier="gold"]'); await wait(p, 900);
+        check(await p.$eval('#hc-hp', e => e.textContent) === '$170' && /4 visits a year · saves 22%/.test(await p.$eval('#hc-hs', e => e.textContent)), tag + ' phone medium gold');
+        await p.click('#hc-pgm [data-hc-pmore]'); await wait(p, 300);
+      }
       const info = await p.$$eval('#step1 .size-card', cs => cs.map(c => ({ svg: !!c.querySelector('.hc-szi svg'), paths: Array.from(c.querySelectorAll('.hc-szi svg path')).reduce((t, x) => t + (x.getAttribute('d').match(/[MLHVZz]/g) || []).length, 0), b: c.querySelectorAll('.hc-szi svg .b').length, gr: c.querySelectorAll('.hc-szi svg .gr').length, role: c.getAttribute('role'), price: (c.querySelector('.hc-sz-from') || {}).textContent || '' })));
       check(info.length === 3 && info.every(i => i.svg && i.b === 1 && i.gr === 1 && i.role === 'radio'), tag + ' icons ' + JSON.stringify(info));
       check(info[0].paths < info[1].paths && info[1].paths < info[2].paths, tag + ' houses grow with size ' + JSON.stringify(info));

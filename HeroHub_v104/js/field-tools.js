@@ -40,8 +40,9 @@
   }
   function mine(){ var u = me(); return items().filter(function(i){ return (i.status === 'Checked Out' || (i.status === 'Needs Repair' && i.employee)) && isMe(i.employee, (lastOf(i, ['Check Out']) || {}).staff_id); }); }
   function shown(){
-    var q = norm(FT.q);
+    var q = norm(FT.q), my = FT.mine ? mine() : null;
     return items().filter(function(i){
+      if(my && my.indexOf(i) < 0) return false;
       if(FT.status && i.status !== FT.status) return false;
       if(FT.cat && group(i) !== FT.cat) return false;
       return !q || norm([i.tag, i.asset, i.category, i.employee, i.truck, window.hqAssetLocation(i)].join(' ')).indexOf(q) >= 0;
@@ -54,7 +55,7 @@
       '<div id="fd-tl-mine"></div>' +
       '<div class="tl-bar"><div class="fx-search">' + ic('search', 18) + '<input class="fx-input" id="fd-tl-q" type="search" placeholder="Search by name or tag, e.g. PW-004" aria-label="Search tools" oninput="fdToolsSearch(this.value)"></div><div class="tl-mgr" id="fd-tl-mgr"></div></div>' +
       '<div class="tl-chips" id="fd-tl-chips" role="group" aria-label="Filter tools"></div>' +
-      '<div class="fx-card tl-list" id="fd-tl-list"></div></div>' +
+      '<div class="fx-card tl-list" id="fd-tl-list"></div><div class="gx-only" id="fd-tl-more"></div></div>' +
       '<div id="fd-tl-side"></div></div>';
   }
   function mineHtml(){
@@ -96,10 +97,92 @@
   function actHtml(i){
     var t = esc(i.tag), co = lastOf(i, ['Check Out']), menu = '<button type="button" class="fx-btn ghost ico" aria-label="More for ' + t + '" aria-haspopup="menu" onclick="event.stopPropagation();fdToolsMenu(event,\'' + t + '\')">' + ic('menu-dots', 18) + '</button>';
     if(i.status === 'Available') return '<button type="button" class="fx-btn ' + (FT.sel === i.tag ? 'primary' : 'soft') + '" onclick="event.stopPropagation();fdToolsOpen(\'' + t + '\',\'out\')">Check out</button>';
-    if(i.status === 'Checked Out' && (isMe(i.employee, co && co.staff_id) || mgr())) return '<button type="button" class="fx-btn" onclick="event.stopPropagation();fdToolsOpen(\'' + t + '\',\'return\')">' + ic('swap', 16) + 'Return</button>';
+    if(i.status === 'Checked Out' && (isMe(i.employee, co && co.staff_id) || mgr())) return '<button type="button" class="fx-btn' + (isMe(i.employee, co && co.staff_id) ? '' : ' gx-notmine') + '" onclick="event.stopPropagation();fdToolsOpen(\'' + t + '\',\'return\')">' + ic('swap', 16) + 'Return</button>';
     if(i.status === 'Needs Repair') return '<button type="button" class="fx-btn ghost" aria-expanded="' + !!FT.open[i.tag] + '" onclick="event.stopPropagation();fdToolsDetail(\'' + t + '\')">Details</button>';
     return menu;
   }
+  // Phones (css/pgx-gear.css): a coloured tile per tool and one status line (status tag · who or where · tag).
+  var TILE = { washer: 'peach', ladder: 'butter', pole: 'sky', generator: 'peach', hose: 'mint', squeegee: 'mint', gutter: 'sky', harness: 'butter', tool: 'sky' };
+  var TAG = { 'Available': ['ok', 'In the yard'], 'Checked Out': ['warn', 'Out'], 'On Truck': ['pri', 'On a truck'], 'Needs Repair': ['r', 'Needs repair'] };
+  function tileHtml(i){ var g = F().itemIcon(i); return '<span class="gx-tl gx-' + (TILE[g] || 'sky') + '" aria-hidden="true">' + ic(g, 22) + '</span>'; }
+  // Phones: Check out on tools in the yard, Return only on your own; everything else opens from a row tap.
+  function phActHtml(i){
+    var t = esc(i.tag), co = lastOf(i, ['Check Out']);
+    if(i.status === 'Available') return '<button type="button" class="gx-pillb" onclick="event.stopPropagation();fdToolsOpen(\'' + t + '\',\'out\')">Check out</button>';
+    if(i.status === 'Checked Out' && isMe(i.employee, co && co.staff_id)) return '<button type="button" class="gx-pillb alt" onclick="event.stopPropagation();fdToolsOpen(\'' + t + '\',\'return\')">Return</button>';
+    return '';
+  }
+  function shortName(n){ var p = String(n || '').trim().split(/\s+/); return p[0] + (p[1] ? ' ' + p[1].charAt(0) + '.' : ''); }
+  function lineHtml(i){
+    var p = TAG[i.status] || ['pri', i.status || 'Unknown'], co = lastOf(i, ['Check Out']), where;
+    if(i.status === 'Checked Out') where = isMe(i.employee, co && co.staff_id) ? 'You' : shortName(i.employee || 'Someone');
+    else if(i.status === 'On Truck') where = i.truck || 'A truck';
+    else if(i.status === 'Needs Repair') where = '';
+    else where = i.tag;
+    return '<small class="gx-ln"><span class="gx-st ' + p[0] + '">' + esc(p[1]) + '</span>' + (where ? '<span class="gx-wh"> · ' + esc(where) + '</span>' : '') + '</small>';
+  }
+  // Phones: the blue hero card (js/page-hero.js) with the tool count, what's out or broken, and the All / My tools /
+  // Requests switch. The long tab row, scan, search and filters move into the More card under the list.
+  var heroLast = null;
+  function segOn(){ var rq = $('asset-requests'); if(rq && rq.style.display === 'block') return 2; var a = $('asset-all'); if(a && a.style.display === 'none') return -1; return FT.mine ? 1 : 0; }
+  function heroRender(){
+    if(!window.hqHero) return;
+    var body = document.querySelector('#assets .tool-body'), tabs = $('asset-tabs'); if(!body) return;
+    var h = $('gx-eq-hero');
+    if(!h){ h = document.createElement('div'); h.id = 'gx-eq-hero'; body.insertBefore(h, tabs || body.firstChild); }
+    var all = items(), out = 0, fix = 0;
+    all.forEach(function(i){ if(i.status === 'Checked Out') out++; else if(i.status === 'Needs Repair') fix++; });
+    var n = all.length, from = heroLast == null ? 0 : heroLast, on = segOn();
+    var seg = '<div class="gx-seg" role="tablist" aria-label="Show">' + [['all', 'All'], ['mine', 'My tools'], ['requests', 'Requests']].map(function(x, i){
+      return '<button type="button" role="tab" aria-selected="' + (on === i) + '" class="' + (on === i ? 'on' : '') + '" onclick="fdToolsSeg(\'' + x[0] + '\',this)">' + x[1] + '</button>'; }).join('') +
+      '<i class="gx-th" style="' + (on < 0 ? 'opacity:0' : 'transform:translateX(' + (on * 100) + '%)') + '"></i></div>';
+    h.innerHTML = window.hqHero({ icon: 'tool', title: 'Equipment', sub: 'Tools and supplies', cls: 'gx-hero',
+      body: '<div class="pgh-big"><span id="gx-eq-n">' + n + '</span><u>tool' + (n === 1 ? '' : 's') + '</u></div>' +
+        '<div class="pgh-chips"><span class="pgh-chip">' + out + ' checked out</span>' + (fix ? '<span class="pgh-chip red">' + fix + ' need' + (fix === 1 ? 's' : '') + ' repair</span>' : '') + '</div>' + seg });
+    if(from !== n && window.hqHero.phone()) window.hqHero.count($('gx-eq-n'), n, function(x){ return String(Math.round(x)); }, from);
+    heroLast = n;
+  }
+  window.fdToolsSeg = function(k, btn){
+    var th = btn && btn.parentNode.querySelector('.gx-th'), i = k === 'mine' ? 1 : k === 'requests' ? 2 : 0;
+    if(th){ th.style.opacity = ''; th.style.transform = 'translateX(' + (i * 100) + '%)'; }
+    if(btn) btn.parentNode.querySelectorAll('button').forEach(function(b, j){ b.classList.toggle('on', j === i); b.setAttribute('aria-selected', String(j === i)); });
+    setTimeout(function(){
+      if(k === 'requests'){ FT.mine = false; window.assetTab('requests'); return; }
+      FT.mine = k === 'mine'; window.assetTab('all');
+    }, 200);
+  };
+  // The More card: the app's other tool pages and actions, reachable on phones without a tab row.
+  function moreHtml(){
+    var m = mgr(), rows = [['search', 'Search and filter', 'By name, tag or status', "fdToolsFind()"]];
+    if(window.HHScan) rows.push(['qr-code', 'Scan a tool', 'Check it out or in from its label', "HHScan.open('sheet')"]);
+    if(m) rows.push(['tag', 'Supplies', 'Levels and reorders', "assetTab('supplies')"], ['history', 'Activity log', 'Every check out and return', "assetTab('log')"], ['settings', 'Maintenance', 'Service and repairs', "assetTab('maintenance')"]);
+    if(m && window.HHLabels) rows.push(['qr-code', 'Print labels', 'QR stickers for tools', 'HHLabels.openBatch()']);
+    rows.push(['info', 'Tool rules', 'How we look after the gear', "assetTab('rules')"]);
+    var open = !!FT.more;
+    return '<button type="button" class="gx-morebtn" aria-haspopup="dialog" aria-expanded="' + open + '" onclick="fdToolsMore(true)">' + ic('menu-dots', 18) + 'Scan, search, supplies and more</button>' +
+      '<div class="gx-scrim" onclick="fdToolsMore(false)"></div>' +
+      '<section class="gx-msheet" role="dialog" aria-modal="true" aria-label="More for equipment"><div class="gx-ch"><h3>Equipment</h3><button type="button" class="gx-x" aria-label="Close" onclick="fdToolsMore(false)">' + ic('x', 18) + '</button></div>' +
+      '<div class="gx-more">' + rows.map(function(r){
+      return '<button type="button" class="gx-mrow" onclick="fdToolsMore(false);' + r[3] + '"><span class="gx-tl gx-sky" aria-hidden="true">' + ic(r[0], 20) + '</span><span class="gx-mt"><b>' + r[1] + '</b><small>' + r[2] + '</small></span>' + ic('chevron-right', 18) + '</button>';
+    }).join('') + '</div></section>';
+  }
+  window.fdToolsMore = function(on){
+    FT.more = !!on; var r = root(); if(!r) return;
+    r.classList.toggle('gx-msheet-open', FT.more); document.body.classList.toggle('gx-sheet-open', FT.more);
+    var b = r.querySelector('.gx-morebtn'); if(b) b.setAttribute('aria-expanded', String(FT.more));
+    if(FT.more){ var x = r.querySelector('.gx-msheet .gx-mrow'); if(x) setTimeout(function(){ x.focus({ preventScroll: true }); }, 30); }
+  };
+  window.fdToolsFind = function(){
+    var r = root(); if(!r) return; r.classList.toggle('gx-find');
+    if(r.classList.contains('gx-find')){ var q = $('fd-tl-q'); if(q){ q.scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(function(){ q.focus({ preventScroll: true }); }, 250); } }
+  };
+  // Phones: the floating button adds a tool (managers) or scans one.
+  window.hqAssetsFab = function(){
+    try{ if(mgr()) return { label: 'Add tool', icon: 'plus', run: function(){ window.assetTab('add'); } }; }catch(e){}
+    return window.HHScan ? { label: 'Scan tool', icon: 'qr-code', run: function(){ HHScan.open('sheet'); } } : null;
+  };
+  var fabSet = '';
+  function fabPaint(){ var f = window.hqAssetsFab(), k = f ? f.label : ''; if(k === fabSet || !window.hhFab) return; fabSet = k; var rq = $('asset-requests'); if(rq && rq.style.display === 'block') return; window.hhFab('assets', f); }
   function detailHtml(i){
     var h = (i.history || []).slice(-6).reverse();
     return '<div class="tl-detail" id="fd-tl-d-' + esc(i.tag) + '">' + (i.notes ? '<div>' + esc(i.notes) + '</div>' : '') +
@@ -113,9 +196,9 @@
       (list.length ? list.map(function(i){
         var t = esc(i.tag);
         return '<div class="tl-row' + (FT.sel === i.tag ? ' sel' : '') + '" data-tag="' + t + '" role="button" tabindex="0" aria-label="' + esc((i.asset || i.tag) + ', ' + (PILL[i.status] || [0, i.status])[1]) + '" onclick="fdToolsRow(\'' + t + '\')" onkeydown="if(event.key===\'Enter\'&&event.target===this)fdToolsRow(\'' + t + '\')">' +
-          '<span class="tl-item"><span class="gl">' + ic(F().itemIcon(i), 22) + '</span><span><strong>' + esc(i.asset || 'Unnamed tool') + '</strong><small>' + t + ' · ' + esc(i.category || 'Other') + '</small></span></span>' +
-          '<span class="tl-st">' + pill(i.status) + '</span><span class="tl-where">' + whereHtml(i) + '</span><span class="tl-act">' + actHtml(i) + '</span></div>' + (FT.open[i.tag] ? detailHtml(i) : '');
-      }).join('') : '<div class="fx-empty"><strong>Nothing matches</strong>Try another search or filter.</div>') +
+          '<span class="tl-item">' + tileHtml(i) + '<span class="gl">' + ic(F().itemIcon(i), 22) + '</span><span><strong>' + esc(i.asset || 'Unnamed tool') + '</strong><small>' + t + ' · ' + esc(i.category || 'Other') + '</small>' + lineHtml(i) + '</span></span>' +
+          '<span class="tl-st">' + pill(i.status) + '</span><span class="tl-where">' + whereHtml(i) + '</span><span class="tl-act">' + actHtml(i) + '</span><span class="gx-act">' + phActHtml(i) + '</span></div>' + (FT.open[i.tag] ? detailHtml(i) : '');
+      }).join('') : FT.mine && !FT.q && !FT.status && !FT.cat ? '<div class="fx-empty gx-none">You don’t have any tools checked out.</div>' : '<div class="fx-empty"><strong>Nothing matches</strong>Try another search or filter.</div>') +
       '<div class="tl-foot"><span>Showing ' + list.length + ' of ' + total + '</span><span>Tap a row for details' + (mgr() ? '; ⋯ for edit, truck and QR' : '') + '</span></div>';
   }
   function mgrHtml(){
@@ -169,7 +252,9 @@
   function render(){
     var r = root(); if(!r || !F()) return;
     F().watch(r);
+    heroRender(); fabPaint();
     if(!$('fd-tl-grid')) shell(r);
+    $('fd-tl-more').innerHTML = moreHtml();
     $('fd-tl-mine').innerHTML = mineHtml();
     $('fd-tl-mgr').innerHTML = mgrHtml();
     $('fd-tl-chips').innerHTML = chipsHtml();
@@ -312,6 +397,7 @@
   // Older links (My Tools "Return", dashboard) open the return panel here.
   window.fdToolsReturn = function(tag){ if(typeof assetTab === 'function') assetTab('all'); window.fdToolsOpen(tag, 'return'); };
 
+  document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && FT.more){ window.fdToolsMore(false); return; } });
   document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && FT.sel && visible() && !document.querySelector('.sa-dialog:not([hidden])')) window.fdToolsClose(); });
   // Re-render with the rest of Tools & Equipment (assetRenderAll runs after every load and save).
   function hook(){
@@ -322,6 +408,29 @@
     try{ assetRenderAll = wrapped; }catch(e){}
   }
   hook();
+  // Phones: "My tools" is the same list filtered to yours, under the hero's switch; the hero follows every tab change.
+  function wrapTab(){
+    var prev = window.assetTab; if(typeof prev !== 'function' || prev.__gx) return;
+    var w = function(tab){
+      if(window.hqHero && window.hqHero.phone() && tab === 'my-tools'){ FT.mine = true; tab = 'all'; }
+      else if(tab !== 'all') FT.mine = false;
+      var out = prev.apply(this, [tab].concat([].slice.call(arguments, 1)));
+      setTimeout(heroRender, 0);
+      return out;
+    };
+    w.__gx = 1; w.__eq = prev.__eq; window.assetTab = w;
+  }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function(){ setTimeout(wrapTab, 0); }); else setTimeout(wrapTab, 0);
+  window.addEventListener('load', wrapTab);
+  // Phones: the rows rise in once each time the screen opens (css/pgx-gear.css .gx-in), not on every re-render.
+  (function(){
+    function go(){
+      var s = $('assets'); if(!s || !window.MutationObserver) return;
+      var was = s.classList.contains('active');
+      new MutationObserver(function(){ var now = s.classList.contains('active'); if(now && !was){ var l = $('fd-tl-list'); if(l){ l.classList.add('gx-in'); setTimeout(function(){ l.classList.remove('gx-in'); }, 900); } } was = now; }).observe(s, { attributes: true, attributeFilter: ['class'] });
+    }
+    if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
+  })();
   if(F()) F().onChange(function(){ if(visible()) render(); });
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function(){ hook(); render(); }); else render();
 })();

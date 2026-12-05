@@ -122,7 +122,7 @@
   }
   function loadGoals(keys, force){ return Promise.all(keys.map(function(k){ return loadGoal(k, force); })); }
   function paintGoal(k){
-    if(k === month){ var el = $('up-goal'); if(el){ el.outerHTML = goalHtml(); countGoal(); } }
+    if(k === month){ var el = $('up-goal'); if(el){ el.outerHTML = goalHtml(); countGoal(); } var hg = $('up-hgoal'); if(hg) hg.outerHTML = heroGoalHtml(); }
     if(view === 'month'){ var v = $('up-viz'); if(v && [-5, -4, -3, -2, -1, 0].some(function(n){ return shiftMonth(month, n) === k; })) v.innerHTML = vizHtml(); }
   }
   function countGoal(){
@@ -171,6 +171,58 @@
       + '<div class="up-goal-n"><b data-up-count="' + Math.round(sold) + '">' + money(Math.round(sold)) + '</b><span>of ' + money(goal) + '</span><em>' + Math.min(Math.round(sold / goal * 100), 999) + '%</em></div>'
       + '<div class="up-goal-bar" role="img" aria-label="' + esc(money(Math.round(sold)) + ' of a ' + money(goal) + ' goal') + '">' + bar + (sold > goal ? '<b class="up-goal-mark" style="left:' + (goal / scale * 100).toFixed(3) + '%"></b>' : '') + '</div>'
       + '<div class="up-goal-f"><span class="up-goal-st">' + status_ + '</span>' + (legend.length ? '<span class="up-goal-lg">' + legend.join('') + '</span>' : '') + '</div></div>';
+  }
+  // ---------- phones (js/page-hero.js; css/pgx-money.css), as the approved mockup ----------
+  // Hero: commission and the month's team goal as a white bar (managers tap it to set or change the goal). Then what's
+  // waiting (managers approve in one tap; the row opens the full list with Decline) and who sold what. Month switching,
+  // what's selling, payroll and the full list open from the last row.
+  // Each person gets a colour by where they rank this month, so neighbours never share one.
+  var TONES = ['mint', 'sky', 'peach', 'butter'], phoneMore = false, toneOf = {};
+  function tone(name){ if(!(name in toneOf)) toneOf[name] = TONES[Object.keys(toneOf).length % TONES.length]; return toneOf[name]; }
+  function shortName(n){ var p = String(n || '').trim().split(/\s+/).filter(Boolean); return p.length > 1 ? p[0] + ' ' + p[p.length - 1][0] + '.' : (p[0] || 'Someone'); }
+  function avc(name, z){ var t = tone(name); return '<span class="pgm-av pgm-t-' + t + '"' + (z ? ' style="width:' + z + 'px;height:' + z + 'px;font-size:' + Math.round(z * .36) + 'px"' : '') + ' aria-hidden="true">' + esc(initials(name)) + '</span>'; }
+  function heroGoalHtml(){
+    var g = goals[month], mgr = isManager();
+    if(g === 'loading' || g == null) return '<div id="up-hgoal" class="pgx-hgoal is-wait" aria-hidden="true"></div>';
+    if(g === 'error') return '<div id="up-hgoal" class="pgx-hgoal"><button type="button" class="pgh-chip" data-up-goal-retry>The team goal didn’t load. Try again</button></div>';
+    var sold = Math.round(g.sold || 0), pct = g.goal ? Math.min(100, sold / g.goal * 100) : 0;
+    var inner = '<span class="pgx-bar"><i style="--w:' + pct.toFixed(2) + '%"></i></span>'
+      + '<span class="pgx-barl"><span>' + money(sold) + ' sold</span><span>' + (g.goal != null ? 'Goal ' + money(g.goal) : mgr ? 'Set a goal' : 'No goal set') + '</span></span>';
+    return mgr ? '<button type="button" id="up-hgoal" class="pgx-hgoal pgx-hgbtn" data-up-goal-edit aria-label="' + esc(money(sold) + ' sold. ' + (g.goal != null ? 'Goal ' + money(g.goal) + '. Change the ' + longMonth(month) + ' goal' : 'Set a ' + longMonth(month) + ' goal')) + '">' + inner + '</button>'
+      : '<div id="up-hgoal" class="pgx-hgoal" role="img" aria-label="' + esc(money(sold) + ' sold' + (g.goal != null ? ' of a ' + money(g.goal) + ' team goal' : '')) + '">' + inner + '</div>';
+  }
+  function heroHtml(earn){
+    if(!window.hqHero) return '';
+    var mgr = isManager();
+    return hqHero({ icon: 'activity', title: 'Upsells', sub: monthName(month), cls: 'pgx-up', body:
+      '<div class="pgh-sub pgx-lbl">' + (mgr ? 'Commission owed' : 'You’ve earned') + '</div>'
+      + '<div class="pgh-big pgx-tight"><span id="up-hn">' + money(earn) + '</span><u>' + Math.round(RATE * 100) + '% of approved</u></div>'
+      + heroGoalHtml() });
+  }
+  function phoneHtml(scope, appr, waitingAll){
+    var mgr = isManager(), h = '<div class="pgm">';
+    toneOf = {};
+    var sold = {}; appr.forEach(function(x){ sold[who(x)] = (sold[who(x)] || 0) + amt(x); });
+    Object.keys(sold).sort(function(a, b){ return sold[b] - sold[a]; }).forEach(tone);
+    var wait = waitingAll.slice().sort(function(a, b){ return String(a.date || '').localeCompare(String(b.date || '')); });
+    h += '<section class="pgm-card"><div class="pgm-ch"><h3>' + (mgr ? 'Waiting on you' : 'Waiting for approval') + '</h3><span>' + wait.length + '</span></div>'
+      + (wait.length ? wait.map(function(x){
+        return '<div class="pgm-row" data-up-prow="' + esc(x.id) + '">' + avc(who(x)) + '<button type="button" class="pgm-grow pgm-rowb" data-up-pmore aria-label="' + esc((x.customer || x.service || 'Upsell') + ', see it in the full list') + '"><b>' + esc(x.customer || x.service || 'Upsell') + '</b><small>' + esc((x.customer ? (x.service || 'Upsell') + ' · ' : '') + money(x.amount)) + (mgr ? '' : ' · earns ' + money2(amt(x) * (x.rate != null ? Number(x.rate) : RATE))) + '</small></button>'
+          + (mgr ? '<button type="button" class="pgm-pillb" data-up-papprove="' + esc(x.id) + '">Approve</button>' : '') + '</div>';
+      }).join('') : '<p class="pgm-muted pgm-none">All caught up.</p>') + '</section>';
+    if(mgr){
+      var by = {};
+      appr.forEach(function(x){ var k = x.staff_id || who(x); var t = by[k] || (by[k] = { name: who(x), amt: 0 }); t.amt += amt(x); });
+      var list = Object.keys(by).map(function(k){ return by[k]; }).sort(function(a, b){ return b.amt - a.amt; }), mx = list.length ? list[0].amt || 1 : 1;
+      h += '<section class="pgm-card"><div class="pgm-ch"><h3>Sold by tech</h3><span>' + (month === monthKey(new Date()) ? 'this month' : esc(longMonth(month))) + '</span></div>'
+        + (list.length ? list.map(function(t){ return '<div class="pgm-hold pgm-static">' + avc(t.name) + '<div><div class="pgm-nm">' + esc(shortName(t.name)) + '</div><div class="pgm-bar"><i style="--w:' + (t.amt / mx * 100).toFixed(1) + '%;--c:var(--pgx-' + tone(t.name) + 'k)"></i></div></div><span class="pgm-amt">' + money(t.amt) + '</span></div>'; }).join('')
+          : '<p class="pgm-muted pgm-none">Nothing approved yet.</p>') + '</section>';
+    } else {
+      h += '<section class="pgm-card"><div class="pgm-ch"><h3>Approved</h3><span>' + (month === monthKey(new Date()) ? 'this month' : esc(longMonth(month))) + '</span></div>'
+        + (appr.length ? appr.map(function(x){ return '<div class="pgm-row"><span class="pgm-grow"><b>' + esc(x.customer || x.service || 'Upsell') + '</b><small>' + esc((x.customer ? (x.service || 'Upsell') + ' · ' : '') + fmtDay(x.date)) + '</small></span><b>+' + money2(earned(x)) + '</b></div>'; }).join('')
+          : '<p class="pgm-muted pgm-none">Nothing approved yet.</p>') + '</section>';
+    }
+    return h + '<button type="button" class="pgm-card pgm-morebtn" data-up-pmore aria-expanded="' + phoneMore + '"><span class="pgm-grow"><b>All upsells</b><small>Other months, what’s selling' + (mgr ? ', payroll' : '') + ' and every upsell</small></span>' + ic('chevron-down', 20) + '</button></div>';
   }
   // Managers: set, change or clear the goal from the month on view onward.
   function editGoal(){
@@ -226,7 +278,7 @@
     var earn = sum(appr, earned);
     var waitingAll = rows.filter(function(x){ return status(x) === 'submitted' && (mgr || mine(x)); });
     var waitElsewhere = waitingAll.filter(function(x){ return monthOf(x) !== month; });
-    var html = '';
+    var html = heroHtml(earn) + phoneHtml(scope, appr, waitingAll);
 
     html += '<div class="up-month"><button type="button" class="rq-icon-btn" data-up-month="-1" aria-label="Previous month">' + ic('chevron-left', 20) + '</button>'
       + '<strong>' + esc(monthName(month)) + '</strong>'
@@ -254,7 +306,8 @@
             action: { label: 'Log an upsell', onclick: 'hqUpsellLog()' } })
         + '</section></div>';
       host.innerHTML = html;
-      host.classList.toggle('up-anim', animNext);
+      host.classList.toggle('up-anim', animNext); host.classList.toggle('pgm-open', phoneMore);
+      if(animNext && window.hqHero && hqHero.phone() && earn) hqHero.count($('up-hn'), earn, money);
       animNext = false;
       return;
     }
@@ -294,8 +347,9 @@
     html += '</div>';
 
     host.innerHTML = html;
-    host.classList.toggle('up-anim', animNext);
+    host.classList.toggle('up-anim', animNext); host.classList.toggle('pgm-open', phoneMore);
     var b = host.querySelector('.up-big[data-up-count]'); if(b && animNext) countUp(b, earn);
+    if(animNext && window.hqHero && hqHero.phone() && earn) hqHero.count($('up-hn'), earn, money);
     animNext = false;
   }
   function countUp(el, to){
@@ -387,21 +441,22 @@
     if(st === 'submitted'){ delete data.decidedBy; delete data.decidedAt; delete data.managerNote; }
     else { data.decidedBy = me().username || ''; data.decidedAt = Date.now(); if(note) data.managerNote = note.trim(); }
     if(st === 'approved' && data.rate == null) data.rate = RATE;
-    var li = document.querySelector('#up-body [data-id="' + CSS.escape(id) + '"]'); li = li && li.closest('.up-item');
+    var li = document.querySelector('#up-body .up-item [data-id="' + CSS.escape(id) + '"]'); li = li && li.closest('.up-item');
+    var pli = document.querySelector('#up-body [data-up-prow="' + CSS.escape(id) + '"]'); if(pli) pli.classList.add('pgm-out');
     var wli = document.querySelector('#hq-upq-list [data-id="' + CSS.escape(id) + '"]'); wli = wli && wli.closest('li');
     if(wli) wli.classList.add(st === 'approved' ? 'is-leaving-ok' : 'is-leaving');
     if(li) li.classList.add(st === 'approved' ? 'is-leaving-ok' : 'is-leaving');
     try{
       var r = await HubDB.client.from(TABLE).update({ data: data }).eq('id', id);
       if(r.error) throw r.error;
-    }catch(e){ if(li) li.classList.remove('is-leaving', 'is-leaving-ok'); if(wli) wli.classList.remove('is-leaving', 'is-leaving-ok'); hhNotice('That didn’t save. Check your signal and try again.', 'error'); return; }
+    }catch(e){ if(pli) pli.classList.remove('pgm-out'); if(li) li.classList.remove('is-leaving', 'is-leaving-ok'); if(wli) wli.classList.remove('is-leaving', 'is-leaving-ok'); hhNotice('That didn’t save. Check your signal and try again.', 'error'); return; }
     Object.assign(x, data);
     if(Array.isArray(rows)){ var inRows = rows.filter(function(r){ return r.id === id; })[0]; if(inRows && inRows !== x) Object.assign(inRows, data); }
     queue = (queue || []).filter(function(r){ return r.id !== id; }).concat(st === 'submitted' ? [x] : []);
     setTimeout(renderWidget, wli ? 320 : 0);
     if(st === 'approved') hhNotice('Approved. ' + who(x) + ' earns ' + money2(earned(x)) + '.', 'success');
     else if(st === 'declined') hhNotice('Declined. ' + who(x) + ' has been told.', 'success');
-    if($('up-body') && document.querySelector('#upsells.active')) setTimeout(render, li ? 320 : 0);
+    if($('up-body') && document.querySelector('#upsells.active')) setTimeout(render, li || pli ? 320 : 0);
   }
   async function remove(id){
     var x = (rows || []).filter(function(r){ return r.id === id; })[0]; if(!x) return;
@@ -501,6 +556,11 @@
     var t = e.target.closest('button'); if(!t) return;
     if(t.hasAttribute('data-up-month')){ var n = +t.getAttribute('data-up-month'); month = n === 0 ? monthKey(new Date()) : shiftMonth(month, n); render(); return; }
     if(t.hasAttribute('data-up-filter')){ filter = t.getAttribute('data-up-filter'); render(); return; }
+    if(t.hasAttribute('data-up-papprove')){ setStatus(t.getAttribute('data-up-papprove'), 'approved'); return; }
+    if(t.hasAttribute('data-up-pmore')){
+      var row = t.closest('[data-up-prow]');
+      if(row){ phoneMore = true; filter = 'submitted'; render(); var l = host.querySelector('.up-all'); if(l) l.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'start' }); return; }
+      phoneMore = !phoneMore; t.setAttribute('aria-expanded', String(phoneMore)); host.classList.toggle('pgm-open', phoneMore); return; }
     if(t.hasAttribute('data-up-view')){ setView(t.getAttribute('data-up-view')); return; }
     if(t.hasAttribute('data-up-goto')){ month = t.getAttribute('data-up-goto'); if(t.hasAttribute('data-up-wait')) filter = 'submitted'; render(); return; }
     if(t.hasAttribute('data-up-set')){ setStatus(t.getAttribute('data-id'), t.getAttribute('data-up-set')); return; }

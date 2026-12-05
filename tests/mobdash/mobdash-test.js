@@ -110,9 +110,10 @@ const CASES = {
     const navOk = await page.evaluate(() => { const n = document.querySelector('.m3-nav'); return n && n.classList.contains('md-pillnav') && !!n.querySelector('[aria-current="page"]'); });
     check(navOk, 'phone nav should be the pill bar with Home current: ' + await page.evaluate(() => { const n = document.querySelector('.m3-nav'); return n ? n.className + ' ' + (document.querySelector('.screen.active') || {}).id + ' ' + [...n.querySelectorAll('[data-m3-go]')].map(b => b.getAttribute('data-m3-go') + ':' + b.getAttribute('aria-current')).join(',') : 'none'; }));
     await page.screenshot({ path: path.join(SHOTS, 'tech-before.png'), fullPage: true });
-    // tapping Sat in the week strip switches the timeline
-    await page.click('#mdash .md-week button:nth-child(6)');
-    check(/Saturday/.test(await text(page)), 'choosing a day should retitle the timeline');
+    // tapping another day in the week strip switches the timeline (any day but today, so this passes on every weekday)
+    const pick = await page.$eval('#mdash .md-week', w => { const bs = [...w.querySelectorAll('button')]; const i = bs.findIndex(x => !x.classList.contains('on')); return [i + 1, bs[i].getAttribute('aria-label').split(',')[0]]; });
+    await page.click('#mdash .md-week button:nth-child(' + pick[0] + ')');
+    check(new RegExp(pick[1]).test(await text(page)), 'choosing ' + pick[1] + ' should retitle the timeline');
   },
   async tech_on_clock(b) {
     const { page } = await open(b, 'field', { onClock: true });

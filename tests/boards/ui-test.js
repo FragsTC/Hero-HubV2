@@ -372,8 +372,9 @@ const CASES = {
   async phone_cards(browser) {
     const s = await openBoards(browser, { viewport: VP.phone, theme: 'dark' });
     check(!(await s.page.$('tr[data-bd-item]')), 'table rows on a phone');
-    const c = await s.page.$eval('[data-bd-card="i1"]', el => ({ t: el.querySelector('.bd-card-title').innerText, s: el.querySelector('.bd-card-status').innerText, d: el.querySelector('.bd-card-due').innerText, p: el.querySelector('.bd-card-pri').innerText }));
-    check(c.t === 'Call the Johnson HOA' && c.s.trim() === 'Working on it' && c.d.includes('Dec 10') && c.p.trim() === 'High', 'card ' + JSON.stringify(c));
+    // Phones: the redesigned card (title, then due, status or next step, priority, one face).
+    const c = await s.page.$eval('[data-bd-card="i1"]', el => ({ t: el.querySelector('.bd-card-title').innerText, s: el.querySelector('.bd-pst').textContent, d: el.querySelector('.bd-pdue').textContent, p: el.querySelector('.bd-ppri').textContent }));
+    check(c.t === 'Call the Johnson HOA' && c.s.trim() === 'Working on it' && c.d.includes('Dec 10') && /High$/.test(c.p.trim()), 'card ' + JSON.stringify(c));
     check(await noHScroll(s.page), 'horizontal page scroll at 390');
     check(JSON.stringify(await groupNames(s.page)) === JSON.stringify(['From others', 'To do', 'Waiting on', 'Done ✅']), 'phone sections');
     noErrors(s); await s.close();
@@ -1265,8 +1266,9 @@ const CASES = {
     noErrors(s); await s.close();
   },
   // One toolbar row: board, Table / Cards, filter menu, ⋯ and + New; the top bar has no New item on Boards.
+  // (Laptop width: under 1024px the board switcher is the page hero's title, see the phone part below.)
   async toolbar_compact(browser) {
-    const s = await openBoards(browser, { viewport: { width: 1000, height: 700 }, init: () => { try { localStorage.setItem('hq-bd-view:B1', 'cards'); } catch (e) {} } });
+    const s = await openBoards(browser, { viewport: { width: 1100, height: 700 }, init: () => { try { localStorage.setItem('hq-bd-view:B1', 'cards'); } catch (e) {} } });
     const { page } = s;
     const sels = ['#bd-switch', '[data-bd-view="table"]', '[data-bd-fbtn]', '[data-bd-more]', '[data-bd-new]'];
     const boxes = await page.evaluate((sels) => sels.map(q => { const el = document.querySelector('#boards-root ' + q); if (!el) return null; const r = el.getBoundingClientRect(); return { t: Math.round(r.top + r.height / 2), l: r.left, r: r.right }; }), sels);
@@ -1297,11 +1299,17 @@ const CASES = {
     await clickSettings(page);
     await page.waitForSelector('#bda:not([hidden])', { timeout: 3000 });
     noErrors(s); await s.close();
-    // Phone: board on its own row, then the rest with New at the right; menus are bottom sheets.
+    // Phone (approved redesign): the board name is the hero's title and switches boards (the select sits over it);
+    // under it one tools row (view, filter, ⋯ at the right). The FAB adds items, so + New stays in the page but hidden.
     const p = await openBoards(browser, { viewport: VP.phone });
+    check(await p.page.$eval('#bd-switch', el => !!el.closest('.pgh .pgh-title') && el.closest('.bdh-pick').querySelector('.bdh-name').innerText.trim() === 'Tim’s board'), 'phone switcher not the hero title');
     const pb = await p.page.evaluate((sels) => sels.map(q => { const r = document.querySelector('#boards-root ' + q).getBoundingClientRect(); return { t: Math.round(r.top + r.height / 2), r: Math.round(r.right), w: r.width }; }), sels);
-    check(pb.slice(2).every(b => Math.abs(b.t - pb[1].t) <= 2) && pb[1].t > pb[0].t + 20, 'phone rows ' + JSON.stringify(pb));
-    check(pb[0].w > 340 && pb[4].r >= 370, 'phone widths ' + JSON.stringify(pb));
+    check(pb.slice(1, 4).every(b => Math.abs(b.t - pb[1].t) <= 2) && pb[1].t > pb[0].t + 20, 'phone rows ' + JSON.stringify(pb));
+    const fabOn = await p.page.waitForSelector('.m3-fab:not([hidden])', { timeout: 3000 }).then(() => true, () => false);
+    check(pb[3].r >= 370 && pb[4].w === 0 && fabOn, 'phone tools row / New ' + JSON.stringify(pb) + ' fab ' + fabOn);
+    await p.page.selectOption('#bd-switch', 'B2'); await p.page.waitForTimeout(300);
+    check(await p.page.$eval('#boards-root .bdh-name', el => el.innerText.trim()) === 'Dylan’s board', 'hero title did not switch board');
+    await p.page.selectOption('#bd-switch', 'B1'); await p.page.waitForTimeout(300);
     await p.page.click('[data-bd-fbtn]');
     await p.page.waitForTimeout(300);
     const sh = await p.page.evaluate(() => { const m = document.querySelector('#bd-tmenu'), r = m.getBoundingClientRect(), sc = document.querySelector('.bd-tscrim'); return { sheet: m.classList.contains('is-sheet'), b: Math.round(r.bottom), w: Math.round(r.width), scrim: !!sc && !sc.hidden }; });
@@ -1320,7 +1328,7 @@ const CASES = {
         const k = document.querySelector('#boards-root .bd-kanban'), c = k.querySelector('.bd-kcol');
         return { snap: getComputedStyle(k).scrollSnapType, align: getComputedStyle(c).scrollSnapAlign, w: c.getBoundingClientRect().width, over: k.scrollWidth > k.clientWidth };
       });
-      check(/x/.test(r.snap) && /mandatory/.test(r.snap) && /start/.test(r.align) && Math.abs(r.w - 390 * 0.82) < 2 && r.over, theme + ' snap ' + JSON.stringify(r));
+      check(/x/.test(r.snap) && /mandatory/.test(r.snap) && /start/.test(r.align) && Math.abs(r.w - 268) < 2 && r.over, theme + ' snap ' + JSON.stringify(r));
       check(await noHScroll(page), theme + ': page scrolls sideways');
       noErrors(s); await s.close();
     }
@@ -1466,8 +1474,16 @@ const CASES = {
       const r = await page.evaluate(() => { const b = (q) => { const e = document.querySelector(q); return e ? e.getBoundingClientRect() : null; }; const fab = document.querySelector('.m3-fab'); return { ftb: b('.m3-ftb'), nav: b('.m3-nav'), fab: !!fab && !fab.hidden && getComputedStyle(fab).display !== 'none', n: document.querySelector('.bd-selbar-n').innerText }; });
       check(r.n === '2 selected' && r.ftb && r.nav && r.ftb.bottom <= r.nav.top && !r.fab, theme + ' phone toolbar ' + JSON.stringify(r));
       check(await noHScroll(page), theme + ' sideways scroll while selecting');
-      const chipH = await page.$eval('#boards-root .bd-chips', el => el.getBoundingClientRect().height);
-      check(chipH >= 48, theme + ' chip row ' + chipH);
+      // Phones: the quick filters live in the filter sheet (All ▾), as 48px rows.
+      check(!(await page.$('#boards-root .bd-chips')), theme + ' chip row should be in the filter sheet on phones');
+      await page.click('#boards-root [data-bd-selclear]'); await page.waitForTimeout(100);
+      await page.click('#boards-root [data-bd-fbtn]'); await page.waitForSelector('#bd-tmenu:not([hidden]) [data-bd-quick="overdue"]');
+      const qh = await page.$$eval('#bd-tmenu [data-bd-quick]', els => els.map(e => [e.getAttribute('data-bd-quick'), Math.round(e.getBoundingClientRect().height)]));
+      check(qh.map(q => q[0]).join() === 'mine,today,overdue,done' && qh.every(q => q[1] >= 44), theme + ' sheet quick filters ' + JSON.stringify(qh));
+      await page.click('#bd-tmenu [data-bd-quick="overdue"]'); await page.waitForTimeout(200);
+      check(await page.$eval('#boards-root [data-bd-fbtn] .is-q', e => e.textContent.trim().startsWith('1')).catch(() => false), theme + ' filter button shows the quick filter count');
+      await page.click('#boards-root [data-bd-fbtn]'); await page.click('#bd-tmenu [data-bd-quick="overdue"]'); await page.waitForTimeout(200);
+      await page.click('.bd-kitem:has([data-bd-sel="q1"]) .bd-sel'); await page.waitForTimeout(100);
       await page.click('#boards-root [data-bd-selclear]'); await page.waitForTimeout(100);
       await page.click('[data-bd-card="q1"]'); await page.waitForSelector('#bd-panel:not([hidden])'); await page.waitForTimeout(400);
       const p = await page.$eval('#bd-panel', el => { const r = el.getBoundingClientRect(), cs = getComputedStyle(el); return { top: r.top, bottom: r.bottom, w: r.width, rad: cs.borderTopLeftRadius, grab: getComputedStyle(el.querySelector('.bd-grab')).display }; });

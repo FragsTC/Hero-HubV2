@@ -81,7 +81,8 @@ async function openForms(browser, opts = {}) {
     try { localStorage.removeItem('hh-form-templates-v1'); } catch (e) {}
     goTo('forms');
   }, { subs: opts.subs || [], templates: opts.templates || [] });
-  await s.page.waitForSelector('#forms-root .fm-card:not(.is-skel)', { timeout: 5000 });
+  // On phones the first form's Fill in sits in the blue hero card and its card is hidden (approved redesign), so wait for it in the DOM.
+  await s.page.waitForSelector('#forms-root .fm-card:not(.is-skel)', { timeout: 5000, state: 'attached' });
   await s.page.waitForTimeout(150);
   return s;
 }
@@ -95,7 +96,7 @@ async function pngFile(page) {
   });
 }
 async function fill(page, { photo = false } = {}) {
-  await page.click('.fm-card');
+  await page.click('#forms-root .gx-fill:visible, #forms-root .fm-card:visible >> nth=0');
   await page.waitForSelector('#fm-f-customerName');
   await page.fill('#fm-f-customerName', 'Alex Morgan');
   await page.fill('#fm-f-address', '27 Birch Lane, Springfield');

@@ -113,16 +113,29 @@ async function openUniforms(browser, opts = {}) {
   return s;
 }
 // Adds an item through the card controls: size select, qty stepper, Add to order.
+// Under 1024 px (approved phone redesign) the card has size chips and no qty stepper: tap the size, then Add once per item.
+const isPhone = (page) => page.evaluate(() => window.innerWidth < 1024);
 async function addItem(page, id, size, qty) {
   const card = `[data-uni-item="${id}"]`;
+  if (await isPhone(page)) {
+    if (size) await page.click(card + ` [data-gx-sz="${size}"]`);
+    for (let i = 0; i < (qty || 1); i++) await page.click(card + ' [data-uni-add]');
+    return;
+  }
   if (size) await page.selectOption(card + ' select[data-uni-size]', size);
   for (let i = 1; i < qty; i++) await page.click(card + ' [data-uni-step="1"]');
   await page.click(card + ' [data-uni-add]');
 }
+// Phones: the order sheet stays closed until the floating "Review order (n)" button opens it.
+async function openCart(page) {
+  if (!(await isPhone(page))) return;
+  if (await page.$('#uni-cart.is-open')) return;
+  await page.click('.m3-fab:not([hidden])'); await page.waitForSelector('#uni-cart.is-open', { timeout: 3000 });
+}
 async function addStandardCart(page) { await addItem(page, 't1', 'L', 2); await addItem(page, 'h1', 'XL', 1); }
 const rootText = (page) => page.$eval('#uni-root', el => el.innerText);
 const calls = (page) => page.evaluate(() => window.__uniCalls);
-async function openConfirm(page) { await page.click('#uni-place'); await page.waitForSelector('#uni-confirm:not([hidden])', { timeout: 3000 }); }
+async function openConfirm(page) { await openCart(page); await page.click('#uni-place'); await page.waitForSelector('#uni-confirm:not([hidden])', { timeout: 3000 }); }
 const confirmText = (page) => page.$eval('#uni-confirm', el => el.innerText);
 async function noHScroll(page) { return page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1); }
 
@@ -196,8 +209,16 @@ const CASES = {
   async balance_header(browser) {
     const s = await openUniforms(browser);
     const t = await rootText(s.page);
-    check(t.includes('$250.00 / year'), 'no "$250.00 / year" in: ' + t.slice(0, 300));
-    check(t.includes('$162.00 left'), 'no "$162.00 left"');
+    // Under 1024 px the balance lives in the blue hero card (ring, "$162", "left of $250", whole dollars as in the
+    // mockup); the slim balance row is hidden there (approved phone redesign, css/pgx-gear.css).
+    const phone = await s.page.evaluate(() => window.innerWidth < 1024);
+    if (phone) {
+      check(t.includes('left of $250'), 'no "left of $250" in: ' + t.slice(0, 300));
+      check((await s.page.$eval('#gx-uni-left', e => e.textContent)) === '$162', 'hero does not show $162');
+    } else {
+      check(t.includes('$250.00 / year'), 'no "$250.00 / year" in: ' + t.slice(0, 300));
+      check(t.includes('$162.00 left'), 'no "$162.00 left"');
+    }
     check(await noHScroll(s.page), 'horizontal scroll');
     check(!s.errors.length, 'page errors: ' + s.errors.join(' | '));
     await s.close();
@@ -393,7 +414,7 @@ const CASES = {
   async confirm_balance_error(browser) {
     const s = await openUniforms(browser, { balanceRpc: { seq: [balance(250, 88), { error: { message: 'network down' } }] } });
     await addStandardCart(s.page);
-    await s.page.click('#uni-place');
+    await openCart(s.page); await s.page.click('#uni-place');
     await s.page.waitForTimeout(400);
     check(!(await s.page.$('#uni-confirm:not([hidden])')), 'confirmation opened without a fresh balance');
     check((await rootText(s.page)).includes('Couldn’t check your balance. Try again.'), 'no balance error shown');
@@ -916,6 +937,12 @@ const CASES = {
     const categories = ['Hats', 'T-shirts', 'Hoodies', 'Jackets'];
     const s = await openUniforms(browser, { items, categories, init: () => { try { localStorage.removeItem('hh-uniform-tab'); } catch (e) {} } });
     const { page } = s;
+    // Under 1024 px the catalog shows every item with no category tabs (approved phone mockup).
+    if (await isPhone(page)) {
+      check(!(await page.$('#uni-root [role=tablist]')), 'phone shows category tabs');
+      check((await page.$$eval('#uni-root .uni-grid [data-uni-item]', els => els.filter(e => !e.hidden).length)) === 7, 'phone does not show every item');
+      await s.close(); return;
+    }
     const tabs = await page.$$eval('#uni-root [role=tablist] [role=tab]', els => els.map(e => e.innerText.trim()));
     check(JSON.stringify(tabs) === JSON.stringify(['All', 'Hats', 'T-shirts', 'Hoodies', 'Aprons', 'Socks', 'Other']), 'tabs ' + JSON.stringify(tabs));
     const shown = () => page.$$eval('#uni-root .uni-grid [data-uni-item]', els => els.filter(e => !e.hidden && e.offsetParent !== null).map(e => e.getAttribute('data-uni-item')));
@@ -1107,7 +1134,7 @@ const CASES = {
     await page.waitForTimeout(400);
     check(await page.$eval('[data-uni-admin-item="h1"] .uni-admin-cat', el => el.innerText.trim()).catch(() => null) === 'Sweatshirts', 'list label not renamed');
     const tabs = await page.$$eval('#uni-root [role=tablist] [role=tab]', els => els.map(e => e.innerText.trim()));
-    check(JSON.stringify(tabs) === JSON.stringify(['All', 'T-shirts', 'Sweatshirts']), 'staff tabs ' + JSON.stringify(tabs));
+    if (!(await isPhone(page))) check(JSON.stringify(tabs) === JSON.stringify(['All', 'T-shirts', 'Sweatshirts']), 'staff tabs ' + JSON.stringify(tabs));   // phones: no tabs (approved mockup)
     // The editor uses the new list.
     await openEdit(page, 'h1');
     check(await page.$eval('#uni-f-category', el => el.value) === 'Sweatshirts', 'editor value');
@@ -1164,7 +1191,7 @@ const CASES = {
     check(await page.evaluate(() => window.__uniFx.tables.hub_uniform_items.find(i => i.id === 't1').category) === '', 't1 not cleared');
     await page.waitForTimeout(400);
     const tabs = await page.$$eval('#uni-root [role=tablist] [role=tab]', els => els.map(e => e.innerText.trim()));
-    check(JSON.stringify(tabs) === JSON.stringify(['All', 'Hoodies', 'Other']), 'staff tabs ' + JSON.stringify(tabs));
+    if (!(await isPhone(page))) check(JSON.stringify(tabs) === JSON.stringify(['All', 'Hoodies', 'Other']), 'staff tabs ' + JSON.stringify(tabs));   // phones: no tabs (approved mockup)
     check(await noHScroll(page), 'horizontal scroll');
     check(!s.errors.length, 'page errors: ' + s.errors.join(' | '));
     await s.close();

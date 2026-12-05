@@ -285,6 +285,7 @@ function pwRenderList(){
   var tiles=[['','Total',all.length+' entries',all.length?'All trucks':'','tag','primary'],['Start','Start of day',starts+' entries','Engine hours in','sun','success'],['End','End of day',(all.length-starts)+' entries','Engine hours out','moon','secondary'],['week','This week',weekH.toFixed(1)+' hrs',monthH.toFixed(1)+' hrs this month','clock-hour-4','warning']];
   var sum=document.getElementById('pw-summary');
   if(sum)sum.innerHTML=tiles.map(function(t){return '<button type="button" class="sa-inv-item'+(pwFilter===t[0]?' is-active':'')+'" onclick="pwSetFilter(&quot;'+t[0]+'&quot;)"><span class="sa-inv-av is-'+t[5]+'">'+saIcon(t[4],25)+'</span><span><strong>'+t[1]+'</strong><span>'+t[2]+'</span><b>'+t[3]+'</b></span></button>';}).join('');
+  if(window.pwPhoneHero)pwPhoneHero(all,used,wk);
   var needle=assetNormalize((document.getElementById('pw-search')||{}).value);
   var rows=all.filter(function(p){
     if((pwFilter==='Start'||pwFilter==='End')&&p.type!==pwFilter)return false;
@@ -301,6 +302,39 @@ function pwRenderList(){
       +'<td>'+hhEsc(p.employee||'—')+'</td><td class="sa-nowrap">'+saShortDate(p.date)+'</td><td class="m-num">'+hoursVal+'</td><td class="m-num">'+(u!=null?u.toFixed(1)+' hrs':'—')+'</td></tr>';
   }).join('')+'</tbody></table></div>';
 }
+
+// Phones (under 1024 px; css/pgx-time.css): the blue card with this week's hours and a bar per day, and the latest
+// readings (start, end and hours used per truck) under it. Laptops keep the tiles and the table.
+var pwHeroPrev=0;
+function pwPhoneHero(all,used,wk){
+  var scr=document.getElementById('pwlog'), body=scr&&scr.querySelector('.tool-body'); if(!body||!window.hqHero)return;
+  var box=document.getElementById('pw-hero');
+  if(!box){box=document.createElement('div');box.id='pw-hero';body.insertBefore(box,body.firstChild);}
+  if(!hqHero.phone()){box.innerHTML='';return;}
+  var dk=function(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+  var days=[],tk=assetToday();
+  for(var i=0;i<7;i++){var d=new Date(wk);d.setDate(d.getDate()+i);var k=dk(d),h=0;Object.keys(used).forEach(function(x){if(x.split('|')[1]===k)h+=used[x];});days.push({k:k,h:h,n:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][i]});}
+  days=days.filter(function(x,i){return i<5||x.h>0;});
+  var tot=days.reduce(function(a,b){return a+b.h;},0), mx=Math.max(1,Math.max.apply(null,days.map(function(x){return x.h;})));
+  var bars='<div class="pw-hb" role="img" aria-label="'+hhEsc(days.map(function(x){return x.n+' '+x.h.toFixed(1)+' hours';}).join(', '))+'">'+days.map(function(x,i){
+    return '<div class="'+(x.k===tk?'is-today':'')+'"><i style="--h:'+(x.h/mx*100).toFixed(1)+';animation-delay:'+(i*70)+'ms"></i><small>'+x.n+'</small></div>';}).join('')+'</div>';
+  // Latest readings: each End with the Start it closes (same truck and day).
+  var rows=[],asc=all.slice().sort(function(a,b){return a.ts-b.ts;}),open={};
+  asc.forEach(function(p){var k=(p.truck||'')+'|'+(p.date||'');if(p.type==='Start'&&p.start!=null)open[k]=p;else if(p.type==='End'&&p.end!=null){var s=open[k];rows.push({t:p.truck||'Truck',d:p.date,s:s?parseFloat(s.start):null,e:parseFloat(p.end),who:p.employee||''});delete open[k];}});
+  Object.keys(open).forEach(function(k){var s=open[k];if(s.date===tk)rows.push({t:s.truck||'Truck',d:s.date,s:parseFloat(s.start),e:null,who:s.employee||'',ts:s.ts});});
+  rows.sort(function(a,b){return (b.d||'').localeCompare(a.d||'')||(b.e==null)-(a.e==null);});
+  var tones=['sky','mint','peach','butter'],tn={};
+  var list=rows.slice(0,3).map(function(r){var t=tn[r.t]||(tn[r.t]=tones[Object.keys(tn).length%4]);
+    return '<div class="pw-lr"><span class="pw-lr-ic is-'+t+'">'+(window.hhIcon?hhIcon('pickup',22):'')+'</span><div class="pw-lr-m"><b>'+hhEsc(r.t)+'</b><small>'+(r.s!=null&&isFinite(r.s)?r.s.toFixed(1):'—')+' → '+(r.e!=null?r.e.toFixed(1):'on the road')+'</small></div><b class="pw-lr-h">'+(r.s!=null&&r.e!=null&&r.e>=r.s?(r.e-r.s).toFixed(1)+' hrs':'—')+'</b></div>';}).join('');
+  box.innerHTML=hqHero({icon:'gauge',title:'Engine hours',sub:'This week',cls:'pw-hero',body:'<div class="pgh-big"><span class="pw-hn">'+pwHeroPrev.toFixed(1)+'</span><u>hrs</u></div>'+bars})+
+    '<section class="pw-latest" aria-labelledby="pw-lr-t"><div class="pw-lr-h1"><h2 id="pw-lr-t">Latest readings</h2><small>start → end</small></div>'+(list||'<p class="pw-lr-none">No readings yet. Log the hour meter at the start and end of the day.</p>')+(all.length?'<button type="button" class="pw-lr-all" aria-expanded="'+scr.classList.contains('pw-all')+'" onclick="pwToggleAll(this)"><span>'+(scr.classList.contains('pw-all')?'Hide entries':'See all entries')+'</span><small>'+all.length+'</small>'+(window.hhIcon?hhIcon('chevron-down',18):'')+'</button>':'')+'</section>';
+  var n=box.querySelector('.pw-hn');
+  if(Math.abs(pwHeroPrev-tot)>.05)hqHero.count(n,tot,function(v){return v.toFixed(1);},pwHeroPrev);else n.textContent=tot.toFixed(1);
+  pwHeroPrev=tot;
+}
+// Phones: the tiles, search and table sit behind "See all entries" under the latest readings.
+function pwToggleAll(btn){var scr=document.getElementById('pwlog');if(!scr)return;var on=scr.classList.toggle('pw-all');btn.setAttribute('aria-expanded',on);btn.querySelector('span').textContent=on?'Hide entries':'See all entries';if(on){var c=scr.querySelector('.tool-body > .sa-card');if(c&&c.scrollIntoView)c.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});}}
+(function pwFab(n){if(window.hhFab)window.hhFab('pwlog',{label:'Log hours',icon:'plus',run:function(){pwTab('end');}});else if(n<40)setTimeout(function(){pwFab(n+1);},100);})(0);
 
 function pwShowToast(msg,color){
   var t=document.getElementById('pw-toast');
@@ -358,7 +392,8 @@ function selectSize(size) {
     document.getElementById('customCalc').style.display = 'none';
     renderPlans(size);
   }
-  document.getElementById('step2').scrollIntoView({behavior:'smooth', block:'start'});
+  hcHero();
+  if (!hcQuiet) document.getElementById('step2').scrollIntoView({behavior:'smooth', block:'start'});
 }
 
 function renderPlans(size) {
@@ -456,7 +491,8 @@ function showSummary(tier) {
   document.getElementById('pitchPoints').innerHTML = pitchMap[tier].map(pt => `<li>${pt}</li>`).join('');
 
   document.getElementById('step3').classList.add('visible');
-  document.getElementById('step3').scrollIntoView({behavior:'smooth', block:'start'});
+  hcHero();
+  if (!hcQuiet) document.getElementById('step3').scrollIntoView({behavior:'smooth', block:'start'});
 }
 
 const TIER_DETAILS = {
@@ -512,6 +548,7 @@ function calcCustom() {
   document.getElementById('cr-cost').textContent = annual > 0 ? '$' + cost.toLocaleString() : '—';
   document.getElementById('cr-deposit').textContent = annual > 0 ? '$' + deposit.toLocaleString() : '—';
   document.getElementById('cr-monthly').textContent = annual > 0 ? '$' + monthly.toLocaleString() : '—';
+  if (typeof hcHero === 'function') hcHero();
 }
 
 function startOver() {
@@ -520,6 +557,7 @@ function startOver() {
   document.querySelectorAll('.size-card').forEach(c => { c.classList.remove('selected'); c.setAttribute('aria-checked', 'false'); });
   document.getElementById('step2').style.display = 'none';
   document.getElementById('step3').classList.remove('visible');
+  hcHero();
   window.scrollTo({top: 0, behavior: 'smooth'});
 }
 
@@ -552,6 +590,88 @@ function hcSizeCards() {
   });
 }
 hcSizeCards();
+
+// Phones and small tablets (js/page-hero.js, css/pgx-money.css), as the approved mockup: the monthly price in the blue
+// card with a bar for the plan's saving, then Home size, Visits a year (2, 3 or 4 = Bronze, Silver, Gold) and what the
+// plan includes. They drive the sales tool below (opened from the last row), which keeps the plan cards, talking points
+// and the custom quote for large homes. Phones start on a small home, 2 visits.
+var hcHeroLast = null, hcQuiet = false, hcMore = false;
+function hcHero() {
+  const inner = document.getElementById('hc-inner'); if (!inner || !window.hqHero) return;
+  const TIERS = ['bronze', 'silver', 'gold'], CALC_OFF = { bronze: 10, silver: 15, gold: 20 }, TONES = ['mint', 'sky', 'butter'];
+  const all = Object.values(PLANS).flatMap(sz => Object.values(sz));
+  const maxPct = Math.round(Math.max(...all.map(p => p.discount)) * 100);
+  if (hqHero.phone() && !selectedSize && !hcQuiet) {
+    hcQuiet = true; try { selectSize('small'); selectPlan('bronze'); } finally { hcQuiet = false; } return;
+  }
+  const fmt = n => '$' + Math.round(n).toLocaleString('en-US');
+  let price, sub, pct, tier, items;
+  if (selectedSize === 'large') {
+    const t = document.getElementById('cr-monthly'), v = parseFloat(String(t ? t.textContent : '').replace(/[$,]/g, ''));
+    tier = calcPlan; price = isNaN(v) ? null : v; pct = CALC_OFF[tier];
+    sub = price == null ? 'Large home: enter its prices in the custom quote below' : PLANS.small[tier].visits + ' visits a year · saves ' + pct + '% vs. booking each visit';
+    items = TIER_DETAILS[tier].visits;
+  } else if (selectedSize) {
+    tier = selectedPlan || 'bronze';
+    const p = PLANS[selectedSize][tier];
+    price = p.monthly; pct = Math.round(p.discount * 100);
+    sub = p.visits + ' visits a year · saves ' + pct + '% vs. booking each visit';
+    items = [...p.services, ...p.extras, p.addonDiscount + ' off any add-on service'];
+  } else {
+    price = Math.min(...all.map(p => p.monthly)); pct = maxPct; tier = null;
+    sub = 'Pick a home size to see its plans'; items = [];
+  }
+  let h = document.getElementById('hc-hero');
+  if (!h) {
+    inner.insertAdjacentHTML('afterbegin', hqHero({ icon: 'star', title: 'Hero Club', sub: 'Membership plans', cls: 'pgx-hc',
+      body: '<div class="pgh-big"><span id="hc-hp"></span><u>a month</u></div><div class="pgh-sub" id="hc-hs"></div>' +
+        '<div class="pgx-bar" aria-hidden="true"><i id="hc-hb"></i></div>' }));
+    h = inner.firstElementChild; h.id = 'hc-hero';
+    const sizes = [['small', 'Small', 'Under 2,500 sq ft'], ['medium', 'Medium', '2,501 – 3,500'], ['large', 'Large', 'Over 3,500']];
+    h.insertAdjacentHTML('afterend', '<div class="pgm" id="hc-pgm">' +
+      '<section class="pgm-card"><div class="pgm-ch"><h3>Home size</h3></div><div class="pgm-opts" role="radiogroup" aria-label="Home size">' + sizes.map(z =>
+        '<button type="button" role="radio" aria-checked="false" data-hc-psize="' + z[0] + '"><b>' + z[1] + '</b><small>' + z[2] + '</small><em>' + (PLANS[z[0]] ? 'from ' + fmt(Math.min(...Object.values(PLANS[z[0]]).map(p => p.monthly))) : 'Custom') + '</em></button>').join('') + '</div></section>' +
+      '<section class="pgm-card"><div class="pgm-ch"><h3>Visits a year</h3></div><div class="pgx-seg is-lt" role="group" aria-label="Visits a year"><i class="pgx-th"></i>' +
+        TIERS.map((t, k) => '<button type="button" data-k="' + k + '" data-hc-ptier="' + t + '" aria-pressed="false" aria-label="' + PLANS.small[t].visits + ' visits a year, ' + PLAN_META[t].label + '">' + PLANS.small[t].visits + ' visits</button>').join('') + '</div></section>' +
+      '<section class="pgm-card"><div class="pgm-ch"><h3>What’s included</h3></div><div id="hc-pinc"></div></section>' +
+      '<button type="button" class="pgm-card pgm-morebtn" data-hc-pmore aria-expanded="false"><span class="pgm-grow"><b>Sales tool</b><small>Plan cards, talking points, the custom quote and printing</small></span>' + (window.hhIcon ? hhIcon('chevron-down', 20) : '') + '</button></div>');
+    const pg = document.getElementById('hc-pgm');
+    pg.addEventListener('click', e => {
+      const z = e.target.closest('[data-hc-psize]'), t = e.target.closest('[data-hc-ptier]'), m = e.target.closest('[data-hc-pmore]');
+      hcQuiet = true;
+      try {
+        if (z && z.dataset.hcPsize !== selectedSize) {
+          const keep = selectedSize === 'large' ? calcPlan : (selectedPlan || calcPlan); selectSize(z.dataset.hcPsize);
+          if (z.dataset.hcPsize === 'large') { if (calcPlan !== keep) setCalcPlan(keep); hcOpenMore(true); } else selectPlan(keep);
+        } else if (t) { if (selectedSize === 'large') setCalcPlan(t.dataset.hcPtier); else if (selectedSize) selectPlan(t.dataset.hcPtier); }
+      } finally { hcQuiet = false; }
+      if (m) hcOpenMore(!hcMore);
+    });
+  }
+  const el = document.getElementById('hc-hp');
+  if (price == null) el.textContent = '—';
+  else if (hcHeroLast != null && hcHeroLast !== price && hqHero.phone()) hqHero.count(el, price, fmt, hcHeroLast);
+  else el.textContent = fmt(price);
+  hcHeroLast = price;
+  document.getElementById('hc-hs').textContent = sub;
+  document.getElementById('hc-hb').style.width = Math.min(100, (pct || 0) / maxPct * 100) + '%';
+  document.querySelectorAll('#hc-pgm [data-hc-psize]').forEach(b => { const on = b.dataset.hcPsize === selectedSize; b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); });
+  const k = TIERS.indexOf(tier), th = document.querySelector('#hc-pgm .pgx-th');
+  if (th) th.style.cssText = k < 0 ? 'opacity:0' : 'transform:translateX(' + k * 100 + '%)';
+  document.querySelectorAll('#hc-pgm [data-hc-ptier]').forEach((b, i) => { b.classList.toggle('on', i === k); b.setAttribute('aria-pressed', String(i === k)); });
+  const inc = document.getElementById('hc-pinc');
+  if (inc) inc.innerHTML = items.length ? items.map((x, i) => '<div class="pgm-row"><span class="pgm-tl pgm-t-' + TONES[i % 3] + '" aria-hidden="true">' + (window.hhIcon ? hhIcon('tick', 20) : '') + '</span><span class="pgm-grow"><b class="pgm-w6">' + x.replace(/^./, c => c.toUpperCase()) + '</b></span></div>').join('') : '<p class="pgm-muted pgm-none">Pick a home size.</p>';
+  // No emoji on phones: the tier medals in the summary and the custom calculator's tier title.
+  if (hqHero.phone()) ['summaryPlanName', 'calc-tier-title'].forEach(id => {
+    const n = document.getElementById(id); if (!n) return;
+    n.childNodes.forEach(c => { if (c.nodeType === 3) c.textContent = c.textContent.replace(/[\u{1F947}-\u{1F949}]\uFE0F?\s*/gu, ''); });
+  });
+}
+function hcOpenMore(on) {
+  hcMore = on; const sc = document.getElementById('heroclub'); if (sc) sc.classList.toggle('pgm-open', on);
+  const b = document.querySelector('#hc-pgm [data-hc-pmore]'); if (b) b.setAttribute('aria-expanded', String(on));
+}
+if (document.readyState === 'complete') hcHero(); else document.addEventListener('DOMContentLoaded', hcHero);
 
 
 // ═══════════════════════════
