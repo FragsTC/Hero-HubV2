@@ -522,7 +522,10 @@
       html = heroTechBefore(sh0) + slot + week() + sh(d === today() ? 'Today' : dayOf(d).toLocaleDateString([], { weekday: 'long' }), 'Calendar', 'calendar') + timeline(d, false) +
         sh('At a glance') + '<div class="md-bento">' + weatherTile() + upsellTrend() + rankTile() + '</div>';
     }
+    // a refresh rebuilds the page; keep each inner-screen column where the user scrolled it
+    var keep = [].map.call(h.querySelectorAll('.md-cols > .md-col'), function(c){ return c.scrollTop; });
     h.innerHTML = html;
+    [].forEach.call(h.querySelectorAll('.md-cols > .md-col'), function(c, i){ if(keep[i]) c.scrollTop = keep[i]; });
     var sl = h.querySelector('.md-eq-slot'); if(sl && eq) sl.appendChild(eq);
     clearInterval(tick); tick = null;
     var clk = h.querySelector('[data-md-clock]');
