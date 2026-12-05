@@ -187,4 +187,6 @@ Each part's class names and the file that styles it. Previews of all of them are
 
 ## Mockups
 
-Every phone mockup also shows the iPhone Duo: folded (cover screen, about 466 x 678 pt) and unfolded (inner screen, about 626 x 890 pt). Unfolded is still under 1024px, so it gets the phone layout; use two columns in the content area there.
+Every phone mockup also shows the iPhone Duo, using the layouts already built for it:
+- Folded (outer screen, 453 x 667 with the status bar down the right side): no bottom tab bar; the glass side dock stands in that strip (css/mob-dash.css, "Side dock"), and holding it opens the Ticker. Content stops at the strip.
+- Unfolded (inner screen, about 1000 x 703): the left rail, two cards across the top (the hero and the team goal or My upsells, with corners cut out for the account button and for search and the bell), and two columns below (css/mob-dash.css, "Wide phones", body.mdash-wide).
