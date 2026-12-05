@@ -145,7 +145,7 @@
     var chips = '<div class="gx-fm-chips gx-only" role="group" aria-label="Signed when">' + [['week', 'This week', wk], ['month', 'This month', mo], ['all', 'All', '']].map(function(c){
       return '<button type="button" class="' + (rng === c[0] ? 'on' : '') + '" aria-pressed="' + (rng === c[0]) + '" onclick="hqForms.range(\'' + c[2] + '\')">' + c[1] + '</button>'; }).join('') + '</div>';
     var rows = filtered();
-    var tools = mgr ? '<div class="fm-tools">' +
+    var tools = mgr ? '<div class="fm-tools' + (state.find || state.q ? ' gx-find' : '') + '">' +
         '<label class="fx-search fm-q">' + icon('search', 18) + '<input type="search" class="fx-input" id="fm-q" placeholder="Search customer or address" aria-label="Search signed forms by customer or address" value="' + esc(state.q) + '"></label>' +
         '<label class="fm-date"><span>From</span><input type="date" class="fx-input" id="fm-from" value="' + esc(state.from) + '" aria-label="Signed from"></label>' +
         '<label class="fm-date"><span>To</span><input type="date" class="fx-input" id="fm-to" value="' + esc(state.to) + '" aria-label="Signed to"></label>' +
@@ -166,7 +166,7 @@
     el.innerHTML = hero + head + (state.err ? '<div class="fx-banner warn fm-msg">' + icon('alert-triangle', 20) + '<div><strong>Couldn’t load the forms</strong><span>' + esc(state.err) + '</span></div></div>' : '') +
       '<div class="fm-start' + (live.length === 1 ? ' gx-one' : '') + '"><h3 class="fm-sec">' + (live.length > 1 ? '<span class="gx-only">More forms</span><span class="gx-no">Start a form</span>' : 'Start a form') + '</h3>' + cards + '</div>' + chips +
       '<section class="fx-card fm-signed"><div class="fm-signed-h"><h3>' + (mgr ? 'Signed forms' : 'Forms you collected') + '</h3><span class="fx-muted"><span class="gx-no">' + rows.length + (rows.length === 1 ? ' form' : ' forms') + '</span><span class="gx-only">' + rows.length + '</span></span></div>' + tools + list + '</section>' +
-      (mgr ? '<button type="button" class="gx-morebtn gx-only" onclick="hqForms.manage()">' + icon('settings', 18) + '<span>Manage forms</span></button>' : '');
+      (mgr ? '<div class="gx-fm-more gx-only"><button type="button" class="gx-morebtn" onclick="hqForms.find()">' + icon('search', 18) + '<span>Search</span></button><button type="button" class="gx-morebtn" onclick="hqForms.manage()">' + icon('settings', 18) + '<span>Manage forms</span></button></div>' : '');
     fabSet(live);
     loadSigs(rows);
     var q = document.getElementById('fm-q');
@@ -746,6 +746,8 @@
     saveTemplate: saveTemplate,
     archive: archive,
     clearFilter: function(){ state.q = ''; state.from = ''; state.to = ''; render(); },
+    // Phones: managers open the search from under the list (it stays open while it has text).
+    find: function(){ state.find = true; render(); var q = document.getElementById('fm-q'); if(q){ q.focus({ preventScroll: true }); q.scrollIntoView({ behavior: 'smooth', block: 'center' }); } },
     range: function(from){ state.from = from || ''; state.to = ''; render(); },
     load: loadAll, render: render, makePad: makePad,
     // For the menu (js/layout.js): the forms people can fill in, and opening one straight to filling it in.

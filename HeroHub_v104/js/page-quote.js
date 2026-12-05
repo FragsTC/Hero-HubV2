@@ -135,7 +135,7 @@
   // The total leads and counts up as services go in; the three steps run across the card (tap one to jump to it).
   // Built once and then updated in place, so it doesn't replay its entrance on every step.
   function ph(){ return !!(window.hqHero && window.hqHero.phone && window.hqHero.phone()); }
-  function heroSub(){ return [Q.name, Q.address].filter(function(x){ return String(x || '').trim(); }).join(' · ') || 'Residential'; }
+  function heroSub(){ return 'Residential'; }   // the customer's name heads the review card
   function heroCount(){ var n = lines().length; return n === 1 ? '1 service' : n + ' services'; }
   function heroSteps(){
     return STEPS.map(function(x){
@@ -206,7 +206,7 @@
           '</div>' +
         '</div>' +
       '</section>' +
-      '<div class="rqp-two">' + (Q.id || lines().length ? '<button type="button" class="rqp-back" data-act="new">New quote</button>' : '') + '<button type="button" class="rqp-go" data-go="2">Next: services</button></div>' +
+      '<div class="rqp-two"><button type="button" class="rqp-go" data-go="2">Next: services</button></div>' +
     '</div>';
   }
   function pSvc(s){
@@ -238,7 +238,6 @@
           '<div class="rq-hero-pills"><span>' + (ls.length === 1 ? '1 service' : ls.length + ' services') + '</span><span>' + esc(niceDate(Q.date)) + '</span>' + (me() ? '<span>' + esc(me()) + '</span>' : '') + '</div></div>' +
         '<section class="rq-card rq-incl rqp-card">' + pHead(esc(Q.name || 'Quote'), Q.address ? '<span>' + esc(Q.address) + '</span>' : '') +
           '<ul class="rq-items rqp-items">' + items + '</ul>' +
-          (ls.length ? '<div class="rq-items-total"><span>Total</span><b>' + money(total()) + '</b></div>' : '') +
           (Q.notes ? '<p class="rq-rev-notes"><b>Notes</b> ' + esc(Q.notes) + '</p>' : '') + '</section>' +
       '</div>' +
       '<div class="rqp-two"><button type="button" class="rqp-back" data-go="2">Back</button><button type="button" class="rqp-go" data-act="save" id="rq-save-big"><span>' + (ok ? 'Saved' : Q.id ? 'Save changes' : 'Save quote') + '</span></button></div>' +
@@ -565,7 +564,7 @@
       if(t.dataset.set){ setQty(k, Number(t.dataset.set), 'step'); replay(t, 'rq-tick'); return; }
     }
     var act = t.dataset.act;
-    if(act === 'save') save(false).then(function(ok){ if(ok && step === 1) paintSaved(); });
+    if(act === 'save') save(false).then(function(ok){ if(ok && ph() && step === 3) render(''); else if(ok && step === 1) paintSaved(); });
     else if(act === 'new') newQuote();
     else if(act === 'text') textCustomer();
     else if(act === 'print') printQuote();

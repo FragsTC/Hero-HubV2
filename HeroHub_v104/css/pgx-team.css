@@ -57,7 +57,6 @@
   #m-tc-list:has(> .pgx-chat-hero) .m-chat-sec-n { margin-left: auto; font-weight: 700; color: var(--m-text-2); }
   #m-tc-list:has(> .pgx-chat-hero) .m-chat-sec ul { gap: 0; }
   #m-tc-list:has(> .pgx-chat-hero) .m-chat-row { gap: 12px; padding: 10px 12px; border-radius: 20px; }
-  #m-tc-list:has(> .pgx-chat-hero) .m-chat-row.is-active { background: none; }
   #m-tc-list:has(> .pgx-chat-hero) .m-chat-row .m-chat-tile { width: 46px; height: 46px; border-radius: 15px; background: var(--m-surface); color: var(--m-primary-text); }
   #m-tc-list:has(> .pgx-chat-hero) .m-chat-row .m-chat-tile svg { width: 22px; height: 22px; }
   #m-tc-list:has(> .pgx-chat-hero) .m-chat-row .m-chat-pav { width: 46px; height: 46px; font: 700 14px/1 var(--m-font, Inter, sans-serif); color: var(--m-text); }
@@ -86,7 +85,8 @@
 /* small tablets: the list sits beside the conversation in its card, so the cut-out takes the card's colour */
 @media (min-width: 861px) and (max-width: 1023px) {
   #m-tc-list .pgx-chat-hero { --pgh-bg: var(--m-surface); --pgh-card: var(--m-surface-2, #EEF2F6); margin: 12px 12px 8px; }
-  #m-tc-list .m-chat-row .m-chat-tile { background: var(--m-surface-2, #EEF2F6); }
+  #m-tc-list:has(> .pgx-chat-hero) .m-chat-row .m-chat-tile { background: var(--m-surface-2, #EEF2F6); }
+  #m-tc-list:has(> .pgx-chat-hero) .m-chat-row.is-active { background: var(--m-primary-light); }
 }
 
 @media (max-width: 1023px) {

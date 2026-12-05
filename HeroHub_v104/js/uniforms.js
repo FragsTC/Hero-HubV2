@@ -40,10 +40,14 @@
     var s = String(n);
     return /e/i.test(s) ? Math.round(n * 100) : Math.round(Number(s + 'e2'));
   }
+  function fmtD(n){ return fmt(n); }
   function fmt(n){
     var c = cents(n), neg = c < 0;
     return (neg ? '-' : '') + '$' + (Math.abs(c) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
+  // Phones (the mockup): whole dollars when there are no cents ("$140", "$28").
+  function phone(){ return !!(window.hqHero && window.hqHero.phone()); }
+  function fmtW(n){ var c = cents(n); return c % 100 ? fmt(n) : (c < 0 ? '-' : '') + '$' + Math.abs(c / 100).toLocaleString('en-US'); }
   function split(total, remaining){
     var t = Math.max(cents(total), 0), r = Math.max(cents(remaining), 0), from = Math.min(t, r);
     return { fromAllotment: from / 100, overage: (t - from) / 100 };
@@ -291,7 +295,7 @@
     state.items.forEach(function(it){
       var card = r.querySelector('[data-uni-item="' + cssId(it.id) + '"]'), sel = card && card.querySelector('select[data-uni-size]'); if(!sel) return;
       var p = pickFor(it); if(p.chosen || sel.value === p.size) return;
-      sel.value = p.size; card.querySelector('[data-uni-price]').textContent = cardPrice(it, p);
+      sel.value = p.size; card.querySelector('[data-uni-price]').textContent = cardPrice(it, p); syncSz(card, p.size);
     });
   }
 
@@ -381,8 +385,15 @@
         return '<option value="' + esc(z.label) + '"' + (z.label === p.size ? ' selected' : '') + '>' + esc(z.label) + (cents(pr) !== cents(base) ? ' · ' + fmt(pr) : '') + '</option>';
       }).join('') + '</select>';
   }
+  // Phones: the sizes as small chips (the mockup); a tap sets the card's size menu, which stays the source of truth.
+  function szChips(item, p){
+    var sz = sizesOf(item); if(!sz.length) return '';
+    return '<div class="gx-sz gx-only" role="group" aria-label="' + esc('Size for ' + item.name) + '">' + sz.map(function(z){
+      var on = z.label === p.size; return '<button type="button" data-gx-sz="' + esc(z.label) + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '">' + esc(z.label) + '</button>'; }).join('') + '</div>';
+  }
+  function syncSz(card, size){ card.querySelectorAll('[data-gx-sz]').forEach(function(b){ var on = b.getAttribute('data-gx-sz') === size; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }); }
   function cardPrice(item, p){
-    var sz = sizesOf(item);
+    var sz = sizesOf(item), fmt = phone() ? fmtW : fmtD;
     if(p.size || !sz.length) return fmt(priceFor(item, p.size));
     var prices = sz.map(function(z){ return cents(priceFor(item, z.label)); }), lo = Math.min.apply(null, prices), hi = Math.max.apply(null, prices);
     return lo === hi ? fmt(lo / 100) : fmt(lo / 100) + '–' + fmt(hi / 100);
@@ -394,7 +405,7 @@
       + '<div class="uni-item-body">'
       +   '<div class="uni-item-head"><h3 class="uni-item-name">' + esc(item.name) + '</h3><span class="uni-item-price" data-uni-price>' + cardPrice(item, p) + '</span></div>'
       +   (item.description ? '<p class="uni-item-desc">' + esc(item.description) + '</p>' : '')
-      +   '<div class="uni-item-controls">' + sizeSelectHtml(item, p) + '</div>'
+      +   '<div class="uni-item-controls">' + sizeSelectHtml(item, p) + '</div>' + szChips(item, p)
       +   '<p class="uni-item-hint" data-uni-hint hidden>Pick a size first.</p>'
       +   '<div class="uni-item-buy">'
       +     '<div class="uni-qty" role="group" aria-label="Quantity"><button type="button" class="m-icon-btn" data-uni-step="-1" aria-label="One fewer"' + (p.qty <= 1 ? ' disabled' : '') + '>−</button><span data-uni-qty aria-live="polite">' + p.qty + '</span><button type="button" class="m-icon-btn" data-uni-step="1" aria-label="One more"' + (p.qty >= MAX_QTY ? ' disabled' : '') + '>+</button></div>'
@@ -407,7 +418,7 @@
     if(!state.items.length){ var uAdmin = String((window.authUser || {}).role || '').toLowerCase() === 'admin';
       return window.hqEmpty({ icon: 'shirt', card: true, title: 'No uniform items yet', text: uAdmin ? 'Add shirts, hoodies and jackets so the team can order them.' : 'Your manager will add uniform items soon.',
         action: uAdmin && window.hqUniformAdmin ? { label: 'Add your first item', onclick: 'hqUniformAdmin.addItem()' } : null }); }
-    var tabs = catTabs();
+    var tabs = phone() ? [] : catTabs();
     if(!tabs.length) return '<div class="uni-grid">' + state.items.map(function(it){ return itemHtml(it); }).join('') + '</div>';
     var cur = currentTab(tabs), idx = tabs.map(function(t){ return t.key; }).indexOf(cur);
     return catTabsHtml(tabs, cur)
@@ -466,14 +477,15 @@
     var left = heroAfter(), has = !!lines0().length;
     return window.hqHero({ icon: 'shirt', title: 'Uniforms', sub: 'Resets January 1', cls: 'gx-hero',
       body: '<div class="gx-al"><svg class="gx-ring" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" class="tr"/><circle cx="32" cy="32" r="29" class="fg" id="gx-ring-fg" transform="rotate(-90 32 32)" style="stroke-dasharray:' + RING.toFixed(2) + ';stroke-dashoffset:' + heroOffset(left).toFixed(2) + '"/></svg>' +
-        '<div><div class="pgh-big gx-al-n"><span id="gx-uni-left">' + fmt(left) + '</span></div><div class="pgh-sub" id="gx-uni-sub">left of ' + fmt(b.allotment) + (has ? ' after this order' : ' this year') + '</div></div></div>' });
+        '<div><div class="pgh-big gx-al-n"><span id="gx-uni-left">' + fmtW(left) + '</span></div><div class="pgh-sub" id="gx-uni-sub">left of ' + fmtW(b.allotment) + (has ? ' after this order' : '') + '</div></div></div>' });
   }
   function heroSync(){
     var n = document.getElementById('gx-uni-left'); if(!n || !state.bal) return;
     var left = heroAfter(), has = !!lines0().length, fg = document.getElementById('gx-ring-fg'), sub = document.getElementById('gx-uni-sub');
     if(fg) fg.style.strokeDashoffset = heroOffset(left).toFixed(2);
-    if(sub) sub.textContent = 'left of ' + fmt(state.bal.allotment) + (has ? ' after this order' : ' this year');
-    if(heroLeft != null && heroLeft !== left && window.hqHero.phone()) window.hqHero.count(n, left, fmt, heroLeft); else n.textContent = fmt(left);
+    if(sub) sub.textContent = 'left of ' + fmtW(state.bal.allotment) + (has ? ' after this order' : '');
+    if(heroLeft != null && heroLeft !== left && window.hqHero.phone()) window.hqHero.count(n, left, function(x){ return '$' + Math.round(x).toLocaleString('en-US'); }, heroLeft); else n.textContent = fmtW(left);
+    if(heroLeft != null && heroLeft !== left) setTimeout(function(){ if(document.contains(n)) n.textContent = fmtW(left); }, 900);
     heroLeft = left;
   }
   function renderCart(){
@@ -481,11 +493,19 @@
     var empty = !lines0().length;
     el.className = 'm-card uni-cart' + (empty ? ' is-empty' : '') + (state.sheetOpen ? ' is-open' : '');
     el.innerHTML = cartHtml();
-    var page = el.closest('.uni-page'); if(page) page.classList.toggle('has-cart', !empty);
+    var page = el.closest('.uni-page'); if(page){ page.classList.toggle('has-cart', !empty); page.classList.toggle('gx-open', !!state.sheetOpen); }
     var cnt = cart.lines().reduce(function(t, l){ return t + l.qty; }, 0);
     if(cnt > heroCount && heroCount >= 0 && window.hqHero && window.hqHero.phone()){ el.classList.remove('gx-bump'); void el.offsetWidth; el.classList.add('gx-bump'); }
+    var bump = cnt > heroCount && heroCount >= 0;
     heroCount = cnt;
     heroSync();
+    fabSync(cnt, bump);
+  }
+  // Phones: "Review order (n)" floats over the catalog (js/m3.js) once something is in the order, and opens it.
+  function fabSync(n, bump){
+    if(!window.hhFab) return;
+    window.hhFab('uniforms', n ? { label: 'Review order (' + n + ')', icon: 'shirt', show: function(){ return !state.sheetOpen; }, run: function(){ state.sheetOpen = true; renderCart(); var c = document.getElementById('uni-cart'); if(c){ var h = c.querySelector('[data-uni-sheet]'); if(h) h.focus({ preventScroll: true }); } } } : null);
+    var f = bump && phone() && document.querySelector('.m3-fab'); if(f){ f.classList.remove('gx-bump'); void f.offsetWidth; f.classList.add('gx-bump'); }
   }
   function render(){
     var r = root(); if(!r) return;
@@ -496,7 +516,7 @@
       + (state.loadErr && state.items.length ? '<div class="uni-err uni-load-err" role="alert"><span>Couldn’t refresh uniforms: ' + esc(state.loadErr) + '</span><button type="button" class="btn-secondary uni-retry" data-uni-retry>Try again</button></div>' : '')
       + heroHtml() + balanceHtml()
       + '<div class="uni-layout"><div class="uni-main"><h2 class="section-title">Catalog</h2>' + catalogHtml() + ordersHtml() + '</div>'
-      + '<aside class="m-card uni-cart" id="uni-cart" aria-label="Your order"></aside></div></div>';
+      + '<aside class="m-card uni-cart" id="uni-cart" aria-label="Your order"></aside></div><button type="button" class="gx-scrim" data-gx-scrim tabindex="-1" aria-label="Close your order"></button></div>';
     renderCart();
   }
 
@@ -619,6 +639,7 @@
       var p = pickFor(it); p.size = sel.value; p.chosen = !!sel.value;
       card.querySelector('[data-uni-price]').textContent = cardPrice(it, p);
       if(sel.value) card.querySelector('[data-uni-hint]').hidden = true;
+      syncSz(card, sel.value);
     });
     // Category tabs: Left/Right (wrapping), Home and End select and focus a tab.
     r.addEventListener('keydown', function(e){
@@ -641,7 +662,11 @@
     r.addEventListener('click', function(e){
       var t = e.target.closest('button'); if(!t || !r.contains(t)) return;
       var card = t.closest('[data-uni-item]'), it = card && itemById(card.getAttribute('data-uni-item'));
-      if(t.hasAttribute('data-uni-cat')){
+      if(t.hasAttribute('data-gx-sz') && it){
+        var ss = card.querySelector('select[data-uni-size]'); if(ss){ ss.value = t.getAttribute('data-gx-sz'); ss.dispatchEvent(new Event('change', { bubbles: true })); }
+      } else if(t.hasAttribute('data-gx-scrim')){
+        state.sheetOpen = false; renderCart();
+      } else if(t.hasAttribute('data-uni-cat')){
         selectCat(t.getAttribute('data-uni-cat'), false);
       } else if(t.hasAttribute('data-uni-face') && it){
         setFace(it, t.getAttribute('data-uni-face'));
@@ -650,7 +675,7 @@
         card.querySelector('[data-uni-qty]').textContent = p.qty; qtyLimits(card, p.qty);
       } else if(t.hasAttribute('data-uni-add') && it){
         var q = pickFor(it);
-        if(sizesOf(it).length && !q.size){ card.querySelector('[data-uni-hint]').hidden = false; var s = card.querySelector('select'); if(s) s.focus(); return; }
+        if(sizesOf(it).length && !q.size){ card.querySelector('[data-uni-hint]').hidden = false; var s = phone() && card.querySelector('[data-gx-sz]') || card.querySelector('select'); if(s) s.focus(); return; }
         try{ cart.add(it.id, q.size, q.qty); }catch(err){ toast(err.message, 'error'); return; }
         q.qty = 1; card.querySelector('[data-uni-qty]').textContent = '1'; qtyLimits(card, 1);
         t.textContent = 'Added'; t.classList.add('is-added');
@@ -672,6 +697,9 @@
       }
     });
   }
+
+  // Phones and laptops lay the catalog out differently (sizes, tabs, prices), so crossing 1024 px draws it again.
+  try{ var gxMQ = window.matchMedia('(max-width: 1023px)'), gxRe = function(){ if(state.loaded && root()) render(); }; if(gxMQ.addEventListener) gxMQ.addEventListener('change', gxRe); else gxMQ.addListener(gxRe); }catch(e){}
 
   // ---------- screen activation and live updates ----------
   var liveTimer = null;

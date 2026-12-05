@@ -2,7 +2,7 @@
 /* Checks (js/checks.js), Upsells (js/upsells.js), Leaderboard (js/page-leaderboard.js), Hero Club (js/app.js, hcHero)
    and the Weekly summary (js/digest.js) open on the blue page hero under 1024 px; laptops keep their own layout.
    The phone-only pieces stay hidden on laptops. */
-#hc-visits, .pgx-card, .pgm { display: none; }
+.pgm { display: none; }
 
 @media (max-width: 1023px) {
   :root { --pgx-mint: #DCF2E8; --pgx-mintk: #0F6143; --pgx-sky: #DCEBF7; --pgx-skyk: #0B4F80; --pgx-butter: #FAF0CC; --pgx-butterk: #7A4D06; --pgx-peach: #FBE4D6; --pgx-peachk: #8A3A17; }
@@ -53,19 +53,10 @@
 
   /* Segmented switch with a sliding thumb: white on the blue card, blue on a white card (.is-light). */
   .pgx-seg { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: rgba(255,255,255,.16); border-radius: 99px; padding: 4px; margin-top: 16px; }
-  .pgx-seg button { position: relative; z-index: 1; min-height: 38px; border: 0; background: none; border-radius: 99px; color: #fff; font: 700 14px var(--m-font, Inter, sans-serif); cursor: pointer; transition: color .2s; }
+  .pgx-seg button { position: relative; z-index: 1; height: 36px; border: 0; background: none; border-radius: 99px; color: #fff; font: 700 14px var(--m-font, Inter, sans-serif); cursor: pointer; transition: color .2s; }
   .pgx-seg button.on { color: #0B4F80; }
   .pgx-seg button:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
   .pgx-seg .pgx-th { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / 3); border-radius: 99px; background: #fff; transition: transform .32s cubic-bezier(.2,.8,.2,1), opacity .2s; }
-  .pgx-seg.is-light { background: var(--m-bg, #EEF2F6); margin: 0; }
-  .pgx-seg.is-light button { color: var(--m-text-2); min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
-  .pgx-seg.is-light button b { font-size: 15px; } .pgx-seg.is-light button small { font-size: 12px; font-weight: 600; opacity: .8; }
-  .pgx-seg.is-light button.on { color: #fff; }
-  .pgx-seg.is-light button:focus-visible { outline-color: #0074BA; }
-  .pgx-seg.is-light .pgx-th { background: #0074BA; }
-  .pgx-card { display: block; background: var(--m-surface); border-radius: 24px; padding: 16px; margin: 0 0 14px; border: 1px solid var(--m-border); }
-  .pgx-card[hidden] { display: none; }
-  .pgx-card h3 { margin: 0 0 12px; font-size: 17px; font-weight: 700; letter-spacing: -.01em; color: var(--m-text); }
 
   /* ---------- Checks ---------- */
   /* Phones show the mockup's cards; the full list, filters and the Monday summary open from the last row. */
@@ -132,16 +123,26 @@
   .pgm-pts b { display: block; font-size: 24px; font-weight: 800; } .pgm-pts small { font-size: 12px; font-weight: 600; }
 
   /* ---------- Hero Club ---------- */
-  #heroclub .sb-hc-banner, #heroclub #planGrid { display: none; }
-  #hc-hpre:not(:empty) { font-size: 17px; font-weight: 600; letter-spacing: 0; opacity: .85; margin-right: 6px; }
+  #heroclub .sb-hc-banner, #heroclub #hc-tab-plans { display: none; }
+  #heroclub.pgm-open #hc-tab-plans { display: block; }
+  #heroclub #hc-inner { padding-left: 0; padding-right: 0; }
+  .pgx-hc #hc-hs { white-space: normal; }
   .pgx-hc .pgh-big u { white-space: nowrap; }
-  .pgx-hc #hc-hs { white-space: normal; text-wrap: balance; }
-  #hc-visits { display: block; }
-  #hc-visits[hidden] { display: none; }
-  #heroclub .ss-item { align-items: center; gap: 12px; padding: 6px 0; font-size: 15px; font-weight: 600; color: var(--m-text); }
-  #heroclub .ss-check { flex: none; width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; font-size: 15px; background: var(--pgx-mint); color: var(--pgx-mintk); }
-  #heroclub .ss-item:nth-child(3n+2) .ss-check { background: var(--pgx-sky); color: var(--pgx-skyk); }
-  #heroclub .ss-item:nth-child(3n+3) .ss-check { background: var(--pgx-butter); color: var(--pgx-butterk); }
+  .pgm-opts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .pgm-opts button { border-radius: 18px; background: var(--pgm-bg); padding: 12px 8px; text-align: left; border: 2px solid transparent; color: var(--pgm-i); font: inherit; cursor: pointer; transition: border-color .2s, background-color .2s; }
+  .pgm-opts b { display: block; font-size: 16px; font-weight: 700; }
+  .pgm-opts small { display: block; font-size: 11px; color: var(--pgm-i3); min-height: 28px; }
+  .pgm-opts em { font-style: normal; font-size: 12px; font-weight: 700; color: var(--pgm-blue); }
+  html[data-theme="dark"] .pgm-opts em { color: #5AB0E6; }
+  .pgm-opts button.on { border-color: var(--pgm-blue); background: var(--pgx-sky); }
+  .pgm-opts button:focus-visible { outline: 2px solid var(--pgm-blue); outline-offset: 2px; }
+  .pgx-seg.is-lt { background: var(--pgm-bg); margin: 0; }
+  .pgx-seg.is-lt button { color: var(--pgm-i2); min-height: 36px; }
+  .pgx-seg.is-lt button.on { color: #fff; }
+  .pgx-seg.is-lt button:focus-visible { outline-color: var(--pgm-blue); }
+  .pgx-seg.is-lt .pgx-th { background: var(--pgm-blue); }
+  .pgm-tl { width: 42px; height: 42px; border-radius: 14px; display: grid; place-items: center; flex: none; }
+  .pgm-w6 { font-weight: 600 !important; }
 
   /* ---------- Weekly summary ---------- */
   #digest-root .dg-head, #digest-root .dg-kup { display: none; }

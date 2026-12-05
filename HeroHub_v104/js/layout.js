@@ -733,8 +733,8 @@
     } else {
       // Channels
       var chRows = '', chUnread = 0;
-      // Phones, with the list showing: no conversation is open, so the last one counts its unread like the rest.
-      var listOnly = heroOn && !(document.getElementById('teamchat') || { classList: { contains: function(){ return true; } } }).classList.contains('m-chat-reading');
+      // Phones (the list alone on screen), with the list showing: no conversation is open, so the last one counts its unread like the rest.
+      var listOnly = heroOn && window.matchMedia('(max-width: 860px)').matches && !(document.getElementById('teamchat') || { classList: { contains: function(){ return true; } } }).classList.contains('m-chat-reading');
       chans.forEach(function(c){
         var m = lastMsg(c.id), isActive = c.id === cur && !listOnly;
         var seen = (window.tcLastSeen || {})[c.id] || 0;

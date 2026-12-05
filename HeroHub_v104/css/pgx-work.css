@@ -358,8 +358,9 @@
   #pricing .rqp-items li small { display: block; font-size: 13px; color: var(--m-text-3, #6B7A88); }
   #pricing .rqp-items li > b { flex: none; font-size: 15px; font-weight: 700; }
   #pricing .rqp .rq-items-total { border-top: 1px solid var(--m-border); padding-top: 10px; font-size: 15px; }
-  #pricing .rqp-acts { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
-  #pricing .rqp-acts button { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border: 1px solid var(--m-border); border-radius: 12px; background: var(--m-surface); color: var(--m-text-2); font: 600 14px var(--m-font, Inter, sans-serif); cursor: pointer; }
+  #pricing .rqp-acts { display: flex; gap: 8px; margin: 0 -16px 12px; padding: 0 16px; overflow-x: auto; scrollbar-width: none; }
+  #pricing .rqp-acts::-webkit-scrollbar { display: none; }
+  #pricing .rqp-acts button { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 14px; border: 1px solid var(--m-border); border-radius: 12px; white-space: nowrap; background: var(--m-surface); color: var(--m-text-2); font: 600 14px var(--m-font, Inter, sans-serif); cursor: pointer; }
   #pricing .rqp-acts button.is-del { color: #C2412D; }
   html[data-theme="dark"] #pricing .rqp-acts button.is-del { color: #FF8F7D; }
   #pricing .rqp-acts button:focus-visible { outline: 2px solid #0074BA; outline-offset: 2px; }

@@ -167,6 +167,9 @@ html[data-theme="dark"] { --gx-sky: #21405F; --gx-skyk: #9CCBF0; --gx-mint: #174
   #forms-root .fm-signed-h h3 { font-size: 17px; font-weight: 700; letter-spacing: -.01em; color: var(--gx-ink); }
   #forms-root .fm-signed-h span { color: var(--gx-ink3); }
   #forms-root .fm-tools { padding: 0 0 10px; }
+  #forms-root .fm-tools:not(.gx-find) { display: none; }
+  #forms-root .gx-fm-more { display: flex; justify-content: center; gap: 4px; }
+  #forms-root .gx-fm-more .gx-morebtn { width: auto; padding: 0 14px; }
   #forms-root .fm-tools .fm-date { display: none; }
   #forms-root .fm-tools .fm-q { flex: 1 1 100%; }
   #forms-root .fm-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; min-height: 0; border-top: 1px solid var(--gx-line); color: var(--gx-ink); }
@@ -203,14 +206,50 @@ html[data-theme="dark"] { --gx-sky: #21405F; --gx-skyk: #9CCBF0; --gx-mint: #174
   #uni-root .uni-item-ph.gx-sw-mint { background: var(--gx-mint); color: var(--gx-mintk); }
   #uni-root .uni-item-ph.gx-sw-butter { background: var(--gx-butter); color: var(--gx-butterk); }
   #uni-root .uni-item-ph.gx-sw-peach { background: var(--gx-peach); color: var(--gx-peachk); }
-  /* The order sheet shows up once something is in it. */
-  #uni-root .uni-cart.is-empty:not(.is-open) { display: none; }
+  #uni-root .gx-al-n { font-size: 46px; }
+  #uni-root .uni-page { gap: 12px; }
+  #uni-root .uni-page > .pgh, #uni-root .uni-page > section > .pgh { margin-bottom: 0; }
+  /* Catalog: two columns of mockup cards (swatch, name, muted price, size chips, Add). */
+  #uni-root .uni-main > .section-title:first-child, #uni-root .uni-cats { display: none; }
+  #uni-root .uni-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  #uni-root .uni-item.m-card { background: var(--gx-card); border: 0; box-shadow: none; border-radius: 24px; padding: 12px; gap: 4px; }
+  #uni-root .uni-item-media:has(> .uni-item-ph) { height: 70px; margin: 0 0 8px; }
+  #uni-root .uni-item-media:has(> img) { margin: 0 0 4px; border-radius: 16px; overflow: hidden; aspect-ratio: auto; height: 120px; }
+  #uni-root .uni-item-ph svg { width: 30px; height: 30px; }
+  #uni-root .uni-item-body { padding: 0; gap: 4px; }
+  #uni-root .uni-item-head { flex-direction: column; align-items: flex-start; gap: 4px; }
+  #uni-root .uni-item-name { font-size: 15px; font-weight: 700; color: var(--gx-ink); }
+  #uni-root .uni-item-price { font-size: 14px; font-weight: 400; color: var(--gx-ink2); }
+  #uni-root .uni-item-desc, #uni-root .uni-item-buy .uni-qty { display: none; }
+  #uni-root .uni-item-controls:has(select) { display: none; }
+  #uni-root .uni-item-controls { margin-top: 0; }
+  #uni-root .uni-onesize { font-size: 11px; font-weight: 700; color: var(--gx-ink2); margin: 4px 0 6px; }
+  #uni-root .gx-sz { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 6px; }
+  #uni-root .gx-sz button { min-width: 0; height: auto; padding: 3px 7px; border: 0; border-radius: 8px; background: var(--gx-bg); color: var(--gx-ink2); font: 700 11px/1.35 var(--m-font, Inter, sans-serif); cursor: pointer; position: relative; }
+  #uni-root .gx-sz button::after { content: ''; position: absolute; inset: -8px -2px; }
+  #uni-root .gx-sz button.on { background: var(--gx-ink); color: var(--gx-bg); }
+  #uni-root .uni-item-hint { margin: 0; font-size: 12px; }
+  #uni-root .uni-item-buy { margin-top: auto; }
+  #uni-root .uni-add.btn-primary { flex: 1 1 auto; width: 100%; height: 36px; min-height: 36px; padding: 0 14px; border: 0; border-radius: 18px; background: var(--gx-sky); color: var(--gx-skyk); font: 700 13px var(--m-font, Inter, sans-serif); box-shadow: none; }
+  #uni-root .uni-add.btn-primary.is-added { background: var(--gx-mint); color: var(--gx-mintk); }
+  #uni-root .uni-add.btn-primary:active { transform: scale(.97); }
+  /* My orders: a card of rows under the catalog. */
+  #uni-root .uni-orders { margin-top: 12px; gap: 0; background: var(--gx-card); border-radius: 24px; padding: 16px; }
+  #uni-root .uni-orders > .section-title { font-size: 17px; font-weight: 700; letter-spacing: -.01em; margin: 0 0 4px; color: var(--gx-ink); }
+  #uni-root .uni-order.m-card, #uni-root .uni-orders .uni-empty.m-card { background: none; border: 0; box-shadow: none; border-radius: 0; padding: 10px 0; margin: 0; border-top: 1px solid var(--gx-line); }
+  #uni-root .uni-orders .uni-empty.m-card { border-top: 0; text-align: left; align-items: flex-start; color: var(--gx-ink3); }
+  #uni-root .uni-page, #uni-root .uni-page.has-cart { padding-bottom: 24px; }
+  /* The order: hidden until "Review order" opens it, then a sheet over the page. */
+  #uni-root .uni-cart:not(.is-open) { display: none; }
+  #uni-root .uni-cart.is-open { left: 8px; right: 8px; bottom: 8px; z-index: 1201; border-radius: 28px; box-shadow: none; max-height: calc(100dvh - 40px); }
+  #uni-root .uni-page.gx-open > .gx-scrim { display: block; border: 0; padding: 0; width: 100%; }
 }
 @media (max-width: 1023px) and (prefers-reduced-motion: no-preference) {
   #uni-root .gx-ring .fg { animation: gx-ring 1s cubic-bezier(.2,.8,.2,1) both; }
   @keyframes gx-ring { from { stroke-dashoffset: 182.21; } }
-  #uni-root .uni-cart:not(.is-empty) { animation: gx-up .32s cubic-bezier(.2,.8,.2,1) both; }
-  #uni-root .uni-cart.gx-bump .uni-cart-head { animation: gx-bump .34s cubic-bezier(.3,1.6,.5,1); }
+  #uni-root .uni-cart.is-open { animation: gx-sheet .36s cubic-bezier(.2,.8,.2,1); }
+  #uni-root .uni-page.gx-open > .gx-scrim { animation: gx-fade .3s; }
+  .m3-fab.gx-bump { animation: gx-bump .34s cubic-bezier(.3,1.6,.5,1); }
   @keyframes gx-up { from { transform: translateY(24px); opacity: 0; } }
   @keyframes gx-bump { 50% { transform: scale(1.05); } }
   #uni-root .uni-grid > .uni-item { animation: gx-row .42s cubic-bezier(.2,.8,.2,1) both; }
