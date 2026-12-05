@@ -57,7 +57,7 @@ async function inspectOffline(s, { photo = true } = {}) {
   const { page } = s;
   await warmUp(page);
   await page.evaluate(() => goTo('truckinspect'));
-  await page.waitForSelector('#fi-form', { timeout: 5000 });
+  await page.waitForSelector('#fi-form', { timeout: 5000, state: 'attached' });   // phones keep the form in a closed sheet until fiInspect opens it
   await settle(page);
   await page.context().setOffline(true);
   await page.evaluate(() => { fiInspect('Truck 2'); TRUCK_CHECKS.forEach((c, i) => fiCheck(i, i === 0 ? 'issue' : 'pass')); fiIssueNote(0, 'Oil low, topped up half a quart'); });
@@ -228,7 +228,7 @@ const CASES = {
     const s = await openApp(browser);
     const { page } = s;
     await page.evaluate(() => goTo('truckinspect'));
-    await page.waitForSelector('#fi-form', { timeout: 5000 });
+    await page.waitForSelector('#fi-form', { timeout: 5000, state: 'attached' });   // phones keep the form in a closed sheet until fiInspect opens it
     await settle(page);
     await page.evaluate(() => { fiInspect('Truck 3'); TRUCK_CHECKS.forEach((c, i) => fiCheck(i, 'pass')); return fiSubmit(); });
     await settle(page, 600);

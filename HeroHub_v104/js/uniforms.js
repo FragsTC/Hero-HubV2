@@ -379,7 +379,7 @@
     var sz = sizesOf(item);
     if(!sz.length) return '<span class="uni-onesize">One size</span>';
     var base = Number(item.price);
-    return '<select data-uni-size aria-label="Size for ' + esc(item.name) + '"><option value="">Size</option>'
+    return '<select data-uni-size aria-label="Size for ' + esc(item.name) + '"' + (phone() ? ' tabindex="-1" aria-hidden="true"' : '') + '><option value="">Size</option>'
       + sz.map(function(z){
         var pr = priceFor(item, z.label);
         return '<option value="' + esc(z.label) + '"' + (z.label === p.size ? ' selected' : '') + '>' + esc(z.label) + (cents(pr) !== cents(base) ? ' · ' + fmt(pr) : '') + '</option>';

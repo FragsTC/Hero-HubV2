@@ -222,7 +222,9 @@ html[data-theme="dark"] { --gx-sky: #21405F; --gx-skyk: #9CCBF0; --gx-mint: #174
   #uni-root .uni-item-name { font-size: 15px; font-weight: 700; color: var(--gx-ink); }
   #uni-root .uni-item-price { font-size: 14px; font-weight: 400; color: var(--gx-ink2); }
   #uni-root .uni-item-desc, #uni-root .uni-item-buy .uni-qty { display: none; }
-  #uni-root .uni-item-controls:has(select) { display: none; }
+  /* The size menu stays in the card (the chips set it) but out of sight. */
+  #uni-root .uni-item-controls:has(select) { position: relative; height: 0; margin: 0; overflow: visible; }
+  #uni-root .uni-item-controls select { position: absolute; top: 0; left: 0; width: 1px; height: 1px; min-height: 0; padding: 0; border: 0; opacity: 0; pointer-events: none; }
   #uni-root .uni-item-controls { margin-top: 0; }
   #uni-root .uni-onesize { font-size: 11px; font-weight: 700; color: var(--gx-ink2); margin: 4px 0 6px; }
   #uni-root .gx-sz { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 6px; }
