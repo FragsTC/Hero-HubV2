@@ -91,6 +91,7 @@ const CORE_ASSETS = [
   '/js/forms.js?v=8.60.0-materialm',
   '/css/page-forms.css?v=8.60.0-materialm',
   '/css/hq-ui.css?v=8.60.0-materialm',
+  '/css/pgx-polish.css?v=8.60.0-materialm',
   '/css/hq-meniscus.css?v=8.60.0-materialm',
   '/js/boards-admin.js?v=8.60.0-materialm',
   '/css/page-leaderboard.css?v=8.60.0-materialm',

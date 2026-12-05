@@ -39,16 +39,31 @@
   }
 
   // ---------- data ----------
+  // Until the first load lands the page shows its header with a loading state; if that load fails (or takes over
+  // 20 s) it says so with a Try again button, and tries again by itself when the browser comes back online.
+  // Once checks have loaded, a failed refresh keeps what is on screen.
+  var loadErr = '', loading = false;
   async function load(){
     if(!db() || !window.authUser) return;
+    if(!loaded){ loading = true; loadErr = ''; paintStatus(); }
     var since = new Date(); since.setDate(since.getDate() - 120);
     var res;
-    try{ res = await db().from('hub_checks').select('*').or('status.eq.out,created_at.gte.' + since.toISOString()).order('created_at', { ascending: false }).limit(500); }
+    try{
+      res = await Promise.race([
+        db().from('hub_checks').select('*').or('status.eq.out,created_at.gte.' + since.toISOString()).order('created_at', { ascending: false }).limit(500),
+        new Promise(function(_, rej){ setTimeout(function(){ rej(new Error('It’s taking too long to reach Hero HQ.')); }, 20000); })
+      ]);
+    }
     catch(e){ res = { error: e }; }
-    if(res.error){ if(window.console) console.warn('Hero HQ: checks', res.error); return; }
-    rows = res.data || []; loaded = true;
+    if(res.error){
+      if(window.console) console.warn('Hero HQ: checks', res.error);
+      loading = false;
+      if(!loaded){ loadErr = navigator.onLine === false ? 'You’re offline. Checks will load when you’re back online.' : (errText(res.error) || 'Something went wrong.'); paintStatus(); }
+      return;
+    }
+    rows = res.data || []; loaded = true; loading = false; loadErr = '';
     if(isMgr() && !settings){
-      var s = await db().from('hub_check_settings').select('summary_to').eq('id', 1).maybeSingle();
+      var s = null; try{ s = await db().from('hub_check_settings').select('summary_to').eq('id', 1).maybeSingle(); }catch(e){}
       settings = (s && s.data) || { summary_to: [] };
     }
     paint();
@@ -190,6 +205,27 @@
     }
     return hqHero({ icon: 'dollar', title: 'Checks', sub: outs.length ? (mgr ? 'Still out' : 'With you') : 'All turned in', body: body, cls: 'pgx-ck' + (outs.length ? '' : ' is-calm') });
   }
+
+  // Before the first load: the phone hero with a loading line or the error and Try again; laptops get a skeleton
+  // or an error card in their own style (phones hide .ck-state).
+  function paintStatus(){
+    var box = $('checks-root'); if(!box || loaded) return;
+    var err = !loading && loadErr, hero = '';
+    if(window.hqHero) hero = err
+      ? hqHero({ icon: 'dollar', title: 'Checks', sub: 'Not loaded', cls: 'pgx-ck', body: '<div class="pgx-say">Couldn’t load checks</div><p class="pgh-sub">' + esc(loadErr) + '</p><button type="button" class="pgh-btn" data-ck-retry>' + ic('refresh', 20) + '<span>Try again</span></button>' })
+      : hqHero({ icon: 'dollar', title: 'Checks', sub: 'Loading…', cls: 'pgx-ck', body: '<div class="pgx-ck-wait" aria-hidden="true"></div><p class="pgh-sub" role="status">Loading checks…</p>' });
+    var desk = err
+      ? '<div class="ck-state" role="alert">' + (window.hqEmpty ? window.hqEmpty({ icon: 'alert-triangle', card: true, title: 'Couldn’t load checks', text: loadErr, action: { label: 'Try again', icon: 'refresh', attrs: 'data-ck-retry' } }) : '<p>Couldn’t load checks. <button type="button" data-ck-retry>Try again</button></p>') + '</div>'
+      : '<div class="ck-state" aria-busy="true"><span class="m-skel-sr">Loading checks…</span><div class="ck-grid"><section class="ck-card ck-c8 m-skel-card"><span class="m-skel m-skel-line" style="width:30%"></span><span class="m-skel m-skel-block"></span></section>'
+        + '<section class="ck-card ck-c4 m-skel-card"><span class="m-skel m-skel-line" style="width:50%"></span><span class="m-skel m-skel-block"></span></section>'
+        + '<section class="ck-card m-skel-card"><span class="m-skel m-skel-line" style="width:40%"></span><span class="m-skel m-skel-block"></span></section></div></div>';
+    box.innerHTML = hero + desk;
+  }
+  document.addEventListener('click', function(e){
+    var b = e.target.closest && e.target.closest('[data-ck-retry]'); if(!b || loading) return;
+    b.disabled = true; load();
+  });
+  window.addEventListener('online', function(){ if(!loaded && !loading && loadErr) load(); });
 
   // ---------- phone blocks (css/pgx-money.css, .pgm): as the approved mockup ----------
   var phoneMore = false;

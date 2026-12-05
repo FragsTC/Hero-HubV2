@@ -473,7 +473,7 @@
   function heroHtml(){
     if(!window.hqHero) return '';
     var b = state.bal;
-    if(!b) return window.hqHero({ icon: 'shirt', title: 'Uniforms', sub: 'Your allotment', cls: 'gx-hero', body: '<div class="pgh-sub" style="margin-top:18px">Couldn’t load your balance. Try again below.</div>' });
+    if(!b) return window.hqHero({ icon: 'shirt', title: 'Uniforms', sub: 'Your allotment', cls: 'gx-hero', body: '<div class="pgh-sub" style="margin-top:14px">Your balance shows here once it loads.</div>' });
     var left = heroAfter(), has = !!lines0().length;
     return window.hqHero({ icon: 'shirt', title: 'Uniforms', sub: 'Resets January 1', cls: 'gx-hero',
       body: '<div class="gx-al"><svg class="gx-ring" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" class="tr"/><circle cx="32" cy="32" r="29" class="fg" id="gx-ring-fg" transform="rotate(-90 32 32)" style="stroke-dasharray:' + RING.toFixed(2) + ';stroke-dashoffset:' + heroOffset(left).toFixed(2) + '"/></svg>' +

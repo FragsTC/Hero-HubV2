@@ -306,6 +306,12 @@
     var fresh = u && u.days && !u.shown; if(fresh) u.shown = true;
     var bars = '<div class="pgm-hb' + (fresh ? ' is-in' : '') + '" role="img" aria-label="' + esc('Approved upsells by the day they were logged: ' + WD7.slice(0, 5).map(function(x, i){ return x + ' ' + money(days[i]); }).join(', ')) + '">'
       + WD7.slice(0, 5).map(function(x, i){ return '<div><i class="pgx-rise" style="--h:' + (days[i] / mx * 70).toFixed(1) + 'px;animation-delay:' + i * 70 + 'ms"></i><small>' + x + '</small></div>'; }).join('') + '</div>';
+    // A week with no approved upsells says so in one sentence over a flat Monday-to-Friday strip, not an empty chart.
+    if(d && !Number(up.amount) && !Number(up.approved)){
+      var flat = '<div class="pgx-days" aria-hidden="true">' + WD7.slice(0, 5).map(function(x){ return '<div><i></i>' + x + '</div>'; }).join('') + '</div>';
+      return hqHero({ icon: 'activity', title: 'Summary', sub: 'Sent Mondays 8:00', label: 'Weekly summary', cls: 'pgx-dg is-quiet',
+        body: '<div class="pgx-small">' + esc(range(w, we)) + '</div><div class="pgx-say">A quiet week</div><p class="pgh-sub">No upsells were approved, so there’s nothing to chart.</p>' + flat });
+    }
     var body = '<div class="pgh-sub pgx-lbl">' + esc(range(w, we)) + ' · upsells</div>' +
       (d ? '<div class="pgh-big pgx-tight"><span id="dg-hn">' + money(Number(up.amount) || 0) + '</span></div>' : '<div class="pgh-big pgx-tight pgx-wait" aria-hidden="true">&nbsp;</div>') + bars;
     return hqHero({ icon: 'activity', title: 'Summary', sub: 'Sent Mondays 8:00', label: 'Weekly summary', cls: 'pgx-dg', body: body });

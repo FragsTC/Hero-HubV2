@@ -88,7 +88,7 @@
     var tl = function(icn, tone){ return '<span class="cal-p-tl is-' + tone + '">' + ic(icn, 20) + '</span>'; };
     var del = function(e, ty){ return mgr && e.id ? '<button type="button" class="hq-cal-del" data-cal-del="' + esc(e.id) + '" aria-label="Delete ' + esc(e.type === 'weather' ? 'this weather call' : (e.title || ty[0])) + '" title="Delete">' + ic('trash', 18) + '</button>' : ''; };
     var h = '<div class="cal-p-ch"><h3>' + esc(d.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })) + '</h3><span>' + (n ? n + ' event' + (n === 1 ? '' : 's') : 'No events') + '</span></div>';
-    if(!n) h += '<p class="cal-p-none">' + (mgr ? 'Nothing planned. Tap + Event to add one.' : 'Nothing planned. Everyone’s working.') + '</p>';
+    if(!n) h += '<p class="cal-p-none">' + (mgr ? 'Nothing planned yet.' : 'Nothing planned. Everyone’s working.') + '</p>';
     evs.forEach(function(e, i){
       var ty = TYPES[e.type] || TYPES.other, wx = e.type === 'weather';
       h += '<div class="cal-p-row" style="animation-delay:' + (i * 60) + 'ms">' + tl(wx ? 'cloud-rain' : e.type === 'holiday' ? 'star' : 'calendar-event', wx ? 'mint' : e.type === 'holiday' ? 'butter' : 'sky') +
