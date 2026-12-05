@@ -36,8 +36,13 @@
 .bq-tag { padding: 2px 10px; border-radius: var(--m-pill, 999px); border: 1px solid var(--m-border); color: var(--m-text-2); font-size: 13px; font-weight: 600; line-height: 1.35; white-space: nowrap; }
 /* The list */
 .bq-listcard { container: bqlist / inline-size; padding-bottom: 8px; }
-.bq-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 0 16px; }
-.bq-head .m3-chips { flex: 1; min-width: 0; }
+/* Filters are the shared Tabs part, flush with the top of the card; their underline is the list's first divider. */
+.bq-listcard { padding-top: 8px; }
+.bq-head { display: flex; align-items: center; gap: 12px; margin: 0 -24px; padding: 0 24px; border-bottom: 1px solid var(--m-border); }
+.bq-tabs { flex: 1; min-width: 0; margin: 0 0 -1px; border-bottom: 0; overflow: visible; }
+.bq-tabs .m3-tab-n { font-size: 13px; }
+.bq-head + .bq-list > .bq-row:first-child, .bq-head + .bq-list > .bq-th + .bq-row { border-top: 0; }
+.bq-new-btn { margin: 8px 0; }
 .bq-new-btn { display: inline-flex; align-items: center; gap: 8px; }
 .m3-has-fab .bq-new-btn { display: none; }
 .bq-list { margin: 0 -24px; }
@@ -60,16 +65,14 @@
   .bq-end { flex-direction: row; justify-content: flex-end; align-items: center; gap: 8px; }
 }
 @container bqlist (max-width: 560px) {
-  /* the filters wrap onto a second line rather than scroll sideways, so none is cut off at the card's edge */
-  .bq-head .m3-chips { flex: 1 1 100%; flex-wrap: wrap; overflow: visible; gap: 10px 8px; padding: 4px 0; }
   .bq-row { align-items: flex-start; flex-direction: column; gap: 10px; }
   .bq-row .bq-tx { width: 100%; } .bq-row .bq-tx b { white-space: normal; }
   .bq-end { flex-direction: row; flex-wrap: wrap; align-items: center; }
 }
 /* Chips are 36px tall; on touch screens their hit area reaches the 44px minimum without changing how they look. */
 @media (pointer: coarse) {
-  .bq .m3-chip, .bq-status .m3-chip { position: relative; }
-  .bq .m3-chip::after, .bq-status .m3-chip::after { content: ''; position: absolute; inset: -4px 0; }
+  .bq-status .m3-chip { position: relative; }
+  .bq-status .m3-chip::after { content: ''; position: absolute; inset: -4px 0; }
   .bq-status { row-gap: 10px; }
 }
 /* Phones and wide phones open on the blue page header; laptops show the loading and error cards instead. */
@@ -102,6 +105,8 @@
 @media (max-width: 599px) {
   .bq-card { padding: 20px; }
   .bq-list { margin: 0 -20px; } .bq-row { padding-left: 20px; padding-right: 20px; }
+  .bq-head { margin: 0 -20px; padding: 0 8px; }
+  .bq-tabs .m3-tab { padding: 0 4px; min-width: 0; }
 }
 /* Wide phones (a foldable's inner screen): two cards across the top, two columns below, both split 1.1 : 1.
    Search and the bell keep their cut-out in the page's top right corner, which is now the right card's corner. */

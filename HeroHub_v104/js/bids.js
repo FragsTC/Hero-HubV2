@@ -149,11 +149,12 @@
   function render(){
     var box = $('bids-root'); if(!box || !loaded) return;
     var nNew = rows.filter(function(r){ return r.status === 'new'; }).length;
-    var chips = [['open', 'Open'], ['new', 'New'], ['working', 'Working on'], ['submitted', 'Submitted'], ['closed', 'Closed'], ['all', 'All']];
+    // Four tabs across the top of the list (the shared Tabs part): they share the width on phones, so nothing scrolls or wraps.
+    var tabs = [['open', 'Open'], ['new', 'New'], ['submitted', 'Submitted'], ['closed', 'Closed']];
     var ov = overviewHtml();
-    var html = '<div class="bq-top">' + accountNotch() + heroHtml() + ov.soon + '</div><div class="bq-cols"><div class="bq-side">' + ov.fresh + ov.sent + '</div><section class="bq-card bq-listcard"><div class="bq-head"><div class="m3-chips" role="group" aria-label="Show">' + chips.map(function(c){
+    var html = '<div class="bq-top">' + accountNotch() + heroHtml() + ov.soon + '</div><div class="bq-cols"><div class="bq-side">' + ov.fresh + ov.sent + '</div><section class="bq-card bq-listcard"><div class="bq-head"><div class="m3-tabs is-fill bq-tabs" role="tablist" aria-label="Show">' + tabs.map(function(c){
       var on = filter === c[0];
-      return '<button type="button" class="m3-chip" data-bq-filter="' + c[0] + '" aria-pressed="' + on + '">' + (on ? '<span class="m3-chip-ck">' + ic('check', 16) + '</span>' : '') + c[1] + (c[0] === 'new' && nNew ? ' <span class="m3-chip-n">' + nNew + '</span>' : '') + '</button>';
+      return '<button type="button" class="m3-tab" role="tab" data-bq-filter="' + c[0] + '" aria-selected="' + on + '">' + c[1] + (c[0] === 'new' && nNew ? '<span class="m3-tab-n" aria-label="' + nNew + ' new">' + nNew + '</span>' : '') + '</button>';
     }).join('') + '</div><button type="button" class="btn-primary bq-new-btn" data-bq-new>' + ic('plus', 20) + '<span>Add a bid</span></button></div>';
     var list = rows.filter(matches);
     list = filter === 'closed' ? list.slice().sort(function(a, b){ return String(b.status_at).localeCompare(String(a.status_at)); })
@@ -161,7 +162,7 @@
     if(!list.length){
       var none = !rows.length;
       html += window.hqEmpty ? window.hqEmpty({ icon: 'clipboard-check', compact: true,
-        title: none ? 'No bids yet' : filter === 'new' ? 'Nothing new to review' : filter === 'open' ? 'No open bids' : 'No bids here',
+        title: none ? 'No bids yet' : filter === 'new' ? 'Nothing new to review' : filter === 'open' ? 'No open bids' : filter === 'submitted' ? 'No bids out' : 'No closed bids',
         text: none || filter === 'open' || filter === 'new' ? 'The scan checks state, federal, city, county and school bid pages every weekday morning. Anything in our scope shows up here.' : 'Bids move here as you update their status.' })
         : '<p class="bq-quiet">No bids.</p>';
     } else {
