@@ -1019,6 +1019,7 @@
     var vh = window.innerHeight, bottom = 16;
     var nav = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--m-bottom-nav-h')) || 0;
     if(nav) bottom += nav;
+    if(document.body.classList.contains('hq-side')) bottom = 10;   // the dock sits in the side strip, so the card runs to the bottom edge
     var top = body.getBoundingClientRect().top + (window.scrollY || 0);   // where the card starts with the page at the top
     root.style.setProperty('--hh-chat-h', Math.max(320, Math.round(vh - top - bottom)) + 'px');
   }

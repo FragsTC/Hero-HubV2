@@ -190,6 +190,7 @@
 @media (max-width: 1023px) {
   body.hq-side { --m3-bnav-h: 0px; --mn-lift: 0px; --dk-ga: .3; --dk-gb: 12px; --dk-pill: #fff; --dk-on: #10202E; }
   html body.hq-side.m3-bnav.m-topbar-on .screen:not(#login) { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 40px); }
+  html body.hq-side.m3-bnav.m-topbar-on #teamchat.screen { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 10px); }
   /* sits low for the thumb, centred under the status bar but never past the strip's inner edge */
   html body.hq-side .m3-nav.md-pillnav { top: auto; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); width: 52px; height: auto;
     flex-direction: column; justify-content: flex-start; padding: 5px 3px; gap: 3px; border-radius: 26px; isolation: isolate;
@@ -452,4 +453,13 @@ html .md-hero:is(*, .is-dark.is-dark) { background-image: var(--hq-sparkles); ba
   body.mdash-wide.mdash-home #mdash .md-pn.md-grow { flex: 1 0 auto; }
   /* the columns no longer stretch to match each other's content, they fill the space left on screen */
   body.mdash-wide.mdash-home #mdash .md-cols:has(.md-pn) { align-items: stretch; }
+}
+
+/* Duo inner screen, Boards: the view switch, filter and menu sit in the header beside the counts,
+   so the board starts higher and gets more room. */
+@media (min-width: 720px) and (max-width: 1023px) {
+  body.hq-side #boards-root .bd-page { position: relative; }
+  body.hq-side #boards-root .bd-page:has(> .bdh .bdh-cnts) > .bd-head { position: absolute; z-index: 2; top: 96px; left: 300px; right: auto; height: 44px; }
+  body.hq-side #boards-root .bd-page:has(> .bdh .bdh-cnts) > .bd-head .bd-bar { flex-wrap: nowrap; justify-content: flex-start; }
+  body.hq-side #boards-root .bd-page:has(> .bdh .bdh-cnts) > .bd-head .bd-sq { margin-left: 0 !important; }
 }
