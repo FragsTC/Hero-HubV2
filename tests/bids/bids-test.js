@@ -193,6 +193,9 @@ const CASES = {
       });
       check(r.side && !r.hs && !r.tiny, tag + ' basics ' + JSON.stringify(r));
       check(r.list.r <= r.vw - 54 && r.hero.r <= r.vw - 54, tag + ' content must stop at the status strip ' + JSON.stringify(r));
+      // The filters wrap (no sideways scrolling, nothing cut off) and can't be dragged up and down inside the card.
+      const ch = await p.evaluate(() => { const c = document.querySelector('.bq-head .m3-chips'), card = c.closest('.bq-card').getBoundingClientRect(); return { fit: c.scrollWidth <= c.clientWidth + 1 && c.scrollHeight <= c.clientHeight + 1, inside: [...c.children].every(b => b.getBoundingClientRect().left >= card.left && b.getBoundingClientRect().right <= card.right), n: c.children.length }; });
+      if (r.list.w < 560) check(ch.fit && ch.inside && ch.n === 6, tag + ' filter chips ' + JSON.stringify(ch));
       if (tag === 'duo-outer') check(!r.soon && !r.fresh && r.list.w > 330 && !(await p.evaluate(() => document.querySelector('.bq-lnotch').offsetParent)), tag + ' is the phone layout ' + JSON.stringify(r));
       else {
         check(r.soon && r.hero.t === r.soon.t && r.soon.l > r.hero.r && Math.abs(r.hero.w / r.soon.w - 1.1) < .03, tag + ' top row ' + JSON.stringify(r));
