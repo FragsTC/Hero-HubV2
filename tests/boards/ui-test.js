@@ -1302,7 +1302,7 @@ const CASES = {
     // Phone (approved redesign): the board name is the hero's title and switches boards (the select sits over it);
     // under it one tools row (view, filter, ⋯ at the right). The FAB adds items, so + New stays in the page but hidden.
     const p = await openBoards(browser, { viewport: VP.phone });
-    check(await p.page.$eval('#bd-switch', el => !!el.closest('.pgh .pgh-title') && el.closest('.bdh-pick').querySelector('.bdh-name').innerText.trim() === 'Tim’s board'), 'phone switcher not the hero title');
+    check(await p.page.$eval('#bd-switch', el => !!el.closest('.pgh .pgh-subt') && el.closest('.bdh-pick').querySelector('.bdh-name').innerText.trim() === 'Tim’s board'), 'phone switcher not under the hero title');
     const pb = await p.page.evaluate((sels) => sels.map(q => { const r = document.querySelector('#boards-root ' + q).getBoundingClientRect(); return { t: Math.round(r.top + r.height / 2), r: Math.round(r.right), w: r.width }; }), sels);
     check(pb.slice(1, 4).every(b => Math.abs(b.t - pb[1].t) <= 2) && pb[1].t > pb[0].t + 20, 'phone rows ' + JSON.stringify(pb));
     const fabOn = await p.page.waitForSelector('.m3-fab:not([hidden])', { timeout: 3000 }).then(() => true, () => false);
