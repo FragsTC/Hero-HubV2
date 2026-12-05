@@ -190,8 +190,9 @@
 @media (max-width: 1023px) {
   body.hq-side { --m3-bnav-h: 0px; --mn-lift: 0px; --dk-ga: .3; --dk-gb: 12px; --dk-pill: #fff; --dk-on: #10202E; }
   html body.hq-side.m3-bnav.m-topbar-on .screen:not(#login) { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 40px); }
-  /* sits low for the thumb, centred under the status bar but never past the strip's inner edge */
-  html body.hq-side .m3-nav.md-pillnav { top: auto; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); width: 52px; height: auto;
+  /* sits low for the thumb (8.69.1: lower still, so it stands clear of the status icons above it), centred under the
+     status bar but never past the strip's inner edge */
+  html body.hq-side .m3-nav.md-pillnav { top: auto; bottom: max(10px, calc(env(safe-area-inset-bottom, 0px) - 8px)); width: 52px; height: auto;
     flex-direction: column; justify-content: flex-start; padding: 5px 3px; gap: 3px; border-radius: 26px; isolation: isolate;
     background: transparent !important; box-shadow: none !important; touch-action: none; overflow: visible;
     -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;

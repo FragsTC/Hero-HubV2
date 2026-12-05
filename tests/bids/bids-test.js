@@ -72,7 +72,10 @@ const CASES = {
       check(cs === (vp === 'phone' ? '24px 20px' : '24px 24px'), vp + ' card shape ' + cs);
       if (vp !== 'desktop') {
         const h = await text(p, '#bids-root .pgh');
-        check(/5\s*open bids/.test(h) && /New 2/.test(h) && /Reviewing 1/.test(h) && /Submitted 1/.test(h) && /Deadline passed 1/.test(h) && !/Bidding/.test(h), vp + ' header stages ' + h);
+        // phones list the stages as a legend; wide phones show the same counts as tiles
+        const lg = await p.evaluate(() => { const q = (c) => document.querySelector('#bids-root .pgh ' + c); const tiles = !!q('.bq-tiles').offsetParent; return { tiles, legend: !!q('.bq-lg').offsetParent, t: (tiles ? [...q('.bq-tiles').children].map(d => d.querySelector('span').textContent + ' ' + d.querySelector('b').textContent).join(' | ') : q('.bq-lg').textContent) }; });
+        check(/5\s*open bids/.test(h) && /New 2/.test(lg.t) && /Reviewing 1/.test(lg.t) && /Submitted 1/.test(lg.t) && /Deadline passed 1/.test(lg.t) && !/Bidding/.test(lg.t), vp + ' header stages ' + JSON.stringify(lg));
+        check(lg.tiles === (vp === 'ipad') && lg.legend === (vp !== 'ipad'), vp + ' tiles on wide phones, legend on phones ' + JSON.stringify(lg));
         check(/2 due this week/.test(h), vp + ' header sub ' + h);
         check(await p.evaluate(() => document.querySelectorAll('#bids-root .bq-segs b').length === 4 && !document.querySelector('#bids-root .pgh [data-bq-open]')), vp + ' one bar segment per stage in use, no rows in the header');
       }
@@ -92,11 +95,10 @@ const CASES = {
   async filters(browser) {
     const s = await setup(browser), p = s.page;
     await p.click('[data-bq-filter="new"]'); check((await titles(p)).length === 3, 'new ' + JSON.stringify(await titles(p)));
-    await p.click('[data-bq-filter="working"]'); check((await titles(p)).join() === 'Parking deck pressure washing', 'working');
     await p.click('[data-bq-filter="submitted"]'); check((await titles(p)).length === 1, 'submitted');
     await p.click('[data-bq-filter="closed"]'); let t = await titles(p); check(t.length === 2 && /Terminal glass/.test(t[0]), 'closed newest first ' + JSON.stringify(t));
-    await p.click('[data-bq-filter="all"]'); check((await titles(p)).length === 7, 'all');
-    check(await p.$eval('[data-bq-filter="all"]', b => b.getAttribute('aria-pressed') === 'true'), 'chip pressed');
+    check(await p.$eval('[data-bq-filter="closed"]', b => b.getAttribute('aria-selected') === 'true' && b.getAttribute('role') === 'tab'), 'tab selected');
+    await p.click('[data-bq-filter="open"]'); check((await titles(p)).length === 5, 'back to open');
     check(!s.errors.length, 'errors ' + s.errors.join('|')); await s.close();
   },
   async detail_and_save(browser) {
@@ -193,6 +195,9 @@ const CASES = {
       });
       check(r.side && !r.hs && !r.tiny, tag + ' basics ' + JSON.stringify(r));
       check(r.list.r <= r.vw - 54 && r.hero.r <= r.vw - 54, tag + ' content must stop at the status strip ' + JSON.stringify(r));
+      // The filters are four tabs on one line: no sideways scrolling, nothing cut off, 44px tall.
+      const ch = await p.evaluate(() => { const c = document.querySelector('.bq-tabs'), card = c.closest('.bq-card').getBoundingClientRect(), k = [...c.children].map(b => b.getBoundingClientRect()); return { fit: c.scrollWidth <= c.clientWidth + 1, inside: k.every(b => b.left >= card.left && b.right <= card.right), oneRow: k.every(b => b.top === k[0].top), tall: k.every(b => b.height >= 44), n: k.length, clip: [...c.children].some(b => b.scrollWidth > b.clientWidth + 1) }; });
+      check(ch.fit && ch.inside && ch.oneRow && ch.tall && ch.n === 4 && !ch.clip, tag + ' filter tabs ' + JSON.stringify(ch));
       if (tag === 'duo-outer') check(!r.soon && !r.fresh && r.list.w > 330 && !(await p.evaluate(() => document.querySelector('.bq-lnotch').offsetParent)), tag + ' is the phone layout ' + JSON.stringify(r));
       else {
         check(r.soon && r.hero.t === r.soon.t && r.soon.l > r.hero.r && Math.abs(r.hero.w / r.soon.w - 1.1) < .03, tag + ' top row ' + JSON.stringify(r));
