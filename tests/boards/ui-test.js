@@ -1265,8 +1265,9 @@ const CASES = {
     noErrors(s); await s.close();
   },
   // One toolbar row: board, Table / Cards, filter menu, ⋯ and + New; the top bar has no New item on Boards.
+  // (Laptop width: under 1024px the board switcher is the page hero's title, see the phone part below.)
   async toolbar_compact(browser) {
-    const s = await openBoards(browser, { viewport: { width: 1000, height: 700 }, init: () => { try { localStorage.setItem('hq-bd-view:B1', 'cards'); } catch (e) {} } });
+    const s = await openBoards(browser, { viewport: { width: 1100, height: 700 }, init: () => { try { localStorage.setItem('hq-bd-view:B1', 'cards'); } catch (e) {} } });
     const { page } = s;
     const sels = ['#bd-switch', '[data-bd-view="table"]', '[data-bd-fbtn]', '[data-bd-more]', '[data-bd-new]'];
     const boxes = await page.evaluate((sels) => sels.map(q => { const el = document.querySelector('#boards-root ' + q); if (!el) return null; const r = el.getBoundingClientRect(); return { t: Math.round(r.top + r.height / 2), l: r.left, r: r.right }; }), sels);
@@ -1297,11 +1298,17 @@ const CASES = {
     await clickSettings(page);
     await page.waitForSelector('#bda:not([hidden])', { timeout: 3000 });
     noErrors(s); await s.close();
-    // Phone: board on its own row, then the rest with New at the right; menus are bottom sheets.
+    // Phone (approved redesign): the board name is the hero's title and switches boards (the select sits over it);
+    // under it one tools row (view, filter, ⋯ at the right). The FAB adds items, so + New stays in the page but hidden.
     const p = await openBoards(browser, { viewport: VP.phone });
+    check(await p.page.$eval('#bd-switch', el => !!el.closest('.pgh .pgh-title') && el.closest('.bdh-pick').querySelector('.bdh-name').innerText.trim() === 'Tim’s board'), 'phone switcher not the hero title');
     const pb = await p.page.evaluate((sels) => sels.map(q => { const r = document.querySelector('#boards-root ' + q).getBoundingClientRect(); return { t: Math.round(r.top + r.height / 2), r: Math.round(r.right), w: r.width }; }), sels);
-    check(pb.slice(2).every(b => Math.abs(b.t - pb[1].t) <= 2) && pb[1].t > pb[0].t + 20, 'phone rows ' + JSON.stringify(pb));
-    check(pb[0].w > 340 && pb[4].r >= 370, 'phone widths ' + JSON.stringify(pb));
+    check(pb.slice(1, 4).every(b => Math.abs(b.t - pb[1].t) <= 2) && pb[1].t > pb[0].t + 20, 'phone rows ' + JSON.stringify(pb));
+    const fabOn = await p.page.waitForSelector('.m3-fab:not([hidden])', { timeout: 3000 }).then(() => true, () => false);
+    check(pb[3].r >= 370 && pb[4].w === 0 && fabOn, 'phone tools row / New ' + JSON.stringify(pb) + ' fab ' + fabOn);
+    await p.page.selectOption('#bd-switch', 'B2'); await p.page.waitForTimeout(300);
+    check(await p.page.$eval('#boards-root .bdh-name', el => el.innerText.trim()) === 'Dylan’s board', 'hero title did not switch board');
+    await p.page.selectOption('#bd-switch', 'B1'); await p.page.waitForTimeout(300);
     await p.page.click('[data-bd-fbtn]');
     await p.page.waitForTimeout(300);
     const sh = await p.page.evaluate(() => { const m = document.querySelector('#bd-tmenu'), r = m.getBoundingClientRect(), sc = document.querySelector('.bd-tscrim'); return { sheet: m.classList.contains('is-sheet'), b: Math.round(r.bottom), w: Math.round(r.width), scrim: !!sc && !sc.hidden }; });

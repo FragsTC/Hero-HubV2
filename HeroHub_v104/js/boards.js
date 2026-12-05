@@ -18,6 +18,9 @@
   var PHONE_MQ = '(max-width: 640px)';
   // Table / Cards view: remembered per board (localStorage); until picked, Cards below 600px and Table above.
   var NARROW_MQ = '(max-width: 599px)', VIEW_KEY = 'hq-bd-view:';
+  // Phones and small tablets (under 1024px) get the page hero (js/page-hero.js): the board name is its title (tap to switch),
+  // with open / due today / overdue under it, coloured columns and a tick on each card. Laptops keep the toolbar switcher.
+  var HERO_MQ = '(max-width: 1023px)';
   var esc = function(v){ return window.hhEsc ? window.hhEsc(v) : String(v == null ? '' : v).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var icon = function(n, s){ return typeof window.hhIcon === 'function' ? window.hhIcon(n, s || 20) : ''; };
   function me(){ return (window.authUser && window.authUser.uid) || ''; }
@@ -253,13 +256,13 @@
     pendingRender = false;
     var keep = captureView();
     if(!state.loaded){
-      r.innerHTML = state.loadErr
+      r.innerHTML = heroHtml() + (state.loadErr
         ? '<div class="m-card bd-empty"><p class="bd-err">' + esc(state.loadErr) + '</p><button type="button" class="btn-secondary" data-bd-retry>Try again</button></div>'
-        : '<div class="m-card bd-empty"><p class="bd-muted">Loading boards…</p></div>';
+        : '<div class="m-card bd-empty"><p class="bd-muted">Loading boards…</p></div>');
       return;
     }
     pruneSel();
-    var html = '<div class="bd-page">' + headHtml();
+    var html = '<div class="bd-page">' + heroHtml() + headHtml();
     html += '<div class="bd-err bd-err-bar" id="bd-err" role="alert"' + (state.err ? '' : ' hidden') + '><span>' + esc(state.err) + '</span><button type="button" class="m-icon-btn" data-bd-err-x aria-label="Dismiss">' + icon('x', 18) + '</button></div>';
     if(state.loadErr) html += '<p class="bd-err">' + esc(state.loadErr) + '</p>';
     if(!state.current){
@@ -272,6 +275,8 @@
     else html += viewOf() === 'cards' ? kanbanHtml() : phone() ? cardsHtml() : tableHtml();
     html += '</div>';
     r.innerHTML = html;
+    paintHeroCounts();
+    landId = null;
     restoreView(keep);
     topAction();
     paintSel();
@@ -307,12 +312,9 @@
     return (b.name || 'Board') + (gone ? ' (inactive)' : '');
   }
   function headHtml(){
-    var cur = state.current, mineB = state.boards.filter(function(b){ return b.id === state.mine; }), others = state.boards.filter(function(b){ return b.id !== state.mine; });
-    var opt = function(b){ return '<option value="' + esc(b.id) + '"' + (cur && cur.id === b.id ? ' selected' : '') + '>' + esc(boardLabel(b)) + '</option>'; };
-    // No boards yet: no empty switcher (the page body explains what to do).
-    var sel = !state.boards.length ? '' : '<label class="m-sr" for="bd-switch">Board</label><div class="bd-switch-wrap"><span class="bd-switch-ic" aria-hidden="true">' + icon('layout-kanban', 20) + '</span><select id="bd-switch">' +
-      (mineB.length ? '<optgroup label="Your board">' + mineB.map(opt).join('') + '</optgroup>' : '') +
-      (others.length ? '<optgroup label="Team boards">' + others.map(opt).join('') + '</optgroup>' : '') + '</select></div>';
+    var cur = state.current;
+    // No boards yet: no empty switcher (the page body explains what to do). Phones: the switcher is the hero's title.
+    var sel = !state.boards.length || heroOn() ? '' : '<label class="m-sr" for="bd-switch">Board</label><div class="bd-switch-wrap"><span class="bd-switch-ic" aria-hidden="true">' + icon('layout-kanban', 20) + '</span><select id="bd-switch">' + boardOptions() + '</select></div>';
     var who = '';
     if(cur && !isOwner()) who = '<span class="bd-ro-chip">' + icon('users', 16) + '<span>' + (adminCare() ? 'Owner inactive: you can move items' : 'You can comment and add to From others') + '</span></span>';
     // One row: board, Table / Cards, filter menu, then ⋯ (Add to another board, Board settings) and + New.
@@ -333,6 +335,103 @@
       '<span class="bd-selbar-n" aria-live="polite"></span><span class="bd-bar-sp"></span>' +
       '<button type="button" class="bd-selbar-all" data-bd-selall>Select all</button></div>' : '';
     return '<div class="bd-head"><div class="bd-barwrap"><div class="bd-bar">' + sel + view + fbtn + '<span class="bd-bar-sp"></span>' + more + nw + '</div>' + selbar + '</div>' + chipsHtml() + who + '</div>';
+  }
+  function boardOptions(){
+    var cur = state.current, mineB = state.boards.filter(function(b){ return b.id === state.mine; }), others = state.boards.filter(function(b){ return b.id !== state.mine; });
+    var opt = function(b){ return '<option value="' + esc(b.id) + '"' + (cur && cur.id === b.id ? ' selected' : '') + '>' + esc(boardLabel(b)) + '</option>'; };
+    return (mineB.length ? '<optgroup label="Your board">' + mineB.map(opt).join('') + '</optgroup>' : '') +
+      (others.length ? '<optgroup label="Team boards">' + others.map(opt).join('') + '</optgroup>' : '');
+  }
+  // ---------- page hero (phones and small tablets) ----------
+  function heroOn(){ return !!(window.hqHero && window.hqHero.phone && window.hqHero.phone()); }
+  function reducedMotion(){ return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
+  function heroCounts(){
+    var n = { open: 0, today: 0, late: 0 };
+    state.items.forEach(function(it){ if(isDoneVal(state.columns, it)) return; n.open++; if(isDueToday(it)) n.today++; else if(isOverdue(it)) n.late++; });
+    return n;
+  }
+  function heroHtml(){
+    if(!heroOn()) return '';
+    var cur = state.current, name = cur ? boardLabel(cur) : 'Boards';
+    var title = cur && state.boards.length
+      ? '<span class="bdh-pick"><span class="bdh-name">' + esc(name) + '</span>' + icon('chevron-down', 20) +
+        '<select id="bd-switch" class="bdh-select" aria-label="Board: ' + esc(name) + '. Switch to another board">' + boardOptions() + '</select></span>'
+      : esc(name);
+    var sub = !state.loaded ? (state.loadErr ? 'Couldn’t load' : 'Loading…') : !cur ? 'No boards yet' : isOwner() ? 'Your board' : adminCare() ? 'Owner inactive' : 'Team board';
+    var body = '';
+    if(cur){
+      var n = heroCounts();
+      var tile = function(k, v, label, cls){ return '<div class="bdh-cnt' + (cls ? ' ' + cls : '') + '"><b data-bdh="' + k + '">' + v + '</b><small>' + label + '</small></div>'; };
+      body = '<div class="bdh-cnts" aria-live="polite">' + tile('open', n.open, 'Open') + tile('today', n.today, 'Due today', n.today ? 'is-today' : '') + tile('late', n.late, 'Overdue', n.late ? 'is-late' : '') + '</div>';
+    }
+    return window.hqHero({ icon: 'layout-kanban', title: name, titleHtml: title, sub: sub, body: body, cls: 'bdh', label: 'Boards' });
+  }
+  // The counts move from what was last shown on this board to the new number (a tick, a new item, a reload).
+  var heroShown = { board: null };
+  function paintHeroCounts(){
+    var els = document.querySelectorAll('#boards-root .bdh [data-bdh]'); if(!els.length) return;
+    var cur = state.current, fresh = !cur || heroShown.board !== cur.id;
+    heroShown.board = cur ? cur.id : null;
+    els.forEach(function(el){
+      var k = el.getAttribute('data-bdh'), to = Number(el.textContent) || 0, from = fresh ? 0 : heroShown[k];
+      heroShown[k] = to;
+      if(from == null || from === to || reducedMotion()) return;
+      el.textContent = String(from);
+      window.hqHero.count(el, to, function(v){ return String(Math.round(v)); }, from);
+      if(!fresh){ var t = el.parentNode; t.classList.remove('is-bump'); void t.offsetWidth; t.classList.add('is-bump'); }
+    });
+  }
+  // Each column gets a colour from Home's palette: From others blue, a Done section green, the rest butter, peach, blue.
+  function toneMap(){
+    var m = {}, k = 0, cyc = ['butter', 'peach', 'sky'];
+    sortedGroups().forEach(function(g){ m[g.id] = g.kind === 'inbox' ? 'sky' : isDoneGroup(g) ? 'mint' : cyc[k++ % cyc.length]; });
+    m[NONE] = 'grey';
+    return m;
+  }
+  function isDoneGroup(g){ return !!g && g.kind !== 'inbox' && g.kind !== 'none' && /\bdone\b|finished|complete/i.test(String(g.name || '')); }
+  // A section's dot on phones: violet becomes Hero blue (no violet on the phone pages).
+  function phoneDot(c){
+    var m = /^#([0-9a-f]{6})$/i.exec(color(c)); if(!m) return color(c);
+    var r = parseInt(m[1].slice(0, 2), 16) / 255, g = parseInt(m[1].slice(2, 4), 16) / 255, b = parseInt(m[1].slice(4, 6), 16) / 255;
+    var mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn, h = 0;
+    if(d < .12) return color(c);
+    if(mx === r) h = ((g - b) / d) % 6; else if(mx === g) h = (b - r) / d + 2; else h = (r - g) / d + 4;
+    h = (h * 60 + 360) % 360;
+    return h >= 250 && h <= 320 ? '#0074BA' : color(c);
+  }
+  function groupStyle(g, tones){ return 'style="--bd-gc:' + color(g.color) + (tones ? ';--bd-gp:' + phoneDot(g.color) : '') + '"' + (tones ? ' data-bd-tone="' + (tones[g.id] || 'sky') + '"' : ''); }
+  function avTone(uid){ var h = 0, s = String(uid || ''); for(var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return ['sky', 'mint', 'peach', 'butter'][h % 4]; }
+  // Tick an item: its status becomes the board's done label and, for the owner, it moves to the Done section.
+  var landId = null, holding = {};
+  function doneLabel(){ var st = builtin(state.columns, 'status'); if(!st || st.hidden) return null; var l = labelsOf(st).filter(function(x){ return x && x.done; })[0]; return l ? { col: st, label: l } : null; }
+  function tickHtml(it, done){
+    if(!heroOn()) return '';
+    if(done) return '<span class="bd-tick is-on" aria-hidden="true">' + SVG.tick + '</span>';
+    if(!doneLabel() || !canEdit(it)) return '';
+    return '<button type="button" class="bd-tick" data-bd-tick="' + esc(it.id) + '" aria-label="Mark ' + esc(it.title) + ' done">' + SVG.tick + '</button>';
+  }
+  async function tickItem(id, btn){
+    var it = itemById(id), d = doneLabel();
+    if(!it || !d || !canEdit(it) || isDoneVal(state.columns, it) || busy()) return;
+    var target = canMove() ? sortedGroups().filter(isDoneGroup)[0] : null;
+    if(target && target.id === it.group_id) target = null;
+    var host = btn && btn.closest('.bd-kitem, .bd-citem');
+    if(host && !reducedMotion()){
+      host.classList.add('is-ticking');
+      if(target) setTimeout(function(){ host.classList.add('is-leaving'); }, 380);
+      await new Promise(function(r){ setTimeout(r, target ? 760 : 420); });
+    }
+    // While the status saves, the card stays out of sight so it doesn't flash back into its old column.
+    if(target) holding[id] = true;
+    var ok = await setField(id, d.col.id, d.label.id);
+    if(!ok){ delete holding[id]; render(); return; }
+    if(target){
+      delete holding[id]; landId = id;
+      await moveItem(id, target.id, endPos(target.id));
+      var col = document.querySelector('#boards-root .bd-kanban [data-bd-group="' + target.id + '"]'), kb = col && col.closest('.bd-kanban');
+      if(kb && kb.scrollWidth > kb.clientWidth) try{ kb.scrollTo({ left: col.offsetLeft - parseFloat(getComputedStyle(kb).paddingLeft || 0), behavior: reducedMotion() ? 'auto' : 'smooth' }); }catch(e){}
+    }
+    snack(target ? 'Moved to ' + target.name + '.' : 'Marked done.');
   }
   // [key, label, count] for the filter menu. Sent to others is a view of my own board only.
   function filters(){
@@ -545,6 +644,7 @@
     var cols = visibleCols();
     var colgroup = '<colgroup><col class="bd-col-title">' + cols.map(function(c){ return '<col style="width:' + (COLW[c.type] || 160) + 'px">'; }).join('') + '</colgroup>';
     var thead = '<thead><tr><th scope="col" class="bd-th-title">Item</th>' + cols.map(function(c){ return '<th scope="col" data-bd-col="' + esc(c.id) + '" class="bd-th bd-t-' + esc(c.type) + '">' + esc(c.title) + '</th>'; }).join('') + '</tr></thead>';
+    var tones = heroOn() ? toneMap() : null;
     return '<div class="bd-board">' + shownGroups().map(function(g){
       var its = shownItems(g), c = isCollapsed(g), hid = its.length < itemsIn(g).length;
       var body = '';
@@ -553,7 +653,7 @@
           (its.length ? its.map(function(it){ return rowHtml(it, cols); }).join('') : '<tr class="bd-empty-row" data-bd-drop-end="' + esc(g.id) + '"><td class="bd-td-title">' + (hid ? noneMatch() : '<span class="bd-muted">' + (g.kind === 'inbox' ? 'Nothing from others right now.' : 'No items yet.') + '</span>') + '</td>' + cols.map(function(){ return '<td></td>'; }).join('') + '</tr>') +
           '</tbody>' + (canAddTo(g) ? '<tfoot><tr data-bd-drop-end="' + esc(g.id) + '"><td class="bd-td-title bd-add-cell">' + addHtml(g) + '</td>' + cols.map(function(){ return '<td></td>'; }).join('') + '</tr></tfoot>' : '') + '</table></div>';
       }
-      return '<section class="bd-group m-card' + (c ? ' is-collapsed' : '') + '" data-bd-group="' + esc(g.id) + '" style="--bd-gc:' + color(g.color) + '">' + groupHead(g, its.length) + body + '</section>';
+      return '<section class="bd-group m-card' + (c ? ' is-collapsed' : '') + '" data-bd-group="' + esc(g.id) + '" ' + groupStyle(g, tones) + '>' + groupHead(g, its.length) + body + '</section>';
     }).join('') + '</div>';
   }
   function addHtml(g){
@@ -599,19 +699,20 @@
   function plain(c, v){ var d = document.createElement('div'); d.innerHTML = fmtValue(c, v); return d.textContent.trim(); }
   function cardsHtml(){
     var st = builtin(state.columns, 'status'), pr = builtin(state.columns, 'priority'), du = builtin(state.columns, 'due');
+    var tones = heroOn() ? toneMap() : null;
     return '<div class="bd-cards">' + shownGroups().map(function(g){
       var its = shownItems(g), c = isCollapsed(g), hid = its.length < itemsIn(g).length;
       var list = c ? '' : '<div class="bd-card-list">' + (its.length ? its.map(function(it){
         var v = it.vals || {};
         var s = st && !st.hidden ? fmtValue(st, v[st.id], it) : '', p = pr && !pr.hidden ? fmtValue(pr, v[pr.id], it) : '', d = du && !du.hidden ? fmtValue(du, v[du.id], it) : '';
         var n = commentsOf(it.id).length;
-        var sb = selBox(it);
-        return '<div class="bd-citem' + (sb ? ' has-sel' : '') + (sel[it.id] ? ' is-sel' : '') + '">' + sb + '<button type="button" class="bd-card' + (isDoneVal(state.columns, it) ? ' is-done' : '') + '" data-bd-card="' + esc(it.id) + '">' +
+        var sb = selBox(it), dn = isDoneVal(state.columns, it), tk = tickHtml(it, dn);
+        return '<div class="bd-citem' + (sb ? ' has-sel' : '') + (tk ? ' has-tick' : '') + (sel[it.id] ? ' is-sel' : '') + (landId === it.id ? ' is-land' : '') + (holding[it.id] ? ' is-hold' : '') + '">' + sb + tk + '<button type="button" class="bd-card' + (dn ? ' is-done' : '') + '" data-bd-card="' + esc(it.id) + '">' +
           '<span class="bd-card-top"><span class="bd-card-title">' + esc(it.title) + '</span>' + (n ? '<span class="bd-card-n">' + icon('chat', 14) + n + '</span>' : '') + '</span>' +
           '<span class="bd-card-meta"><span class="bd-card-status">' + s + '</span><span class="bd-card-pri">' + p + '</span><span class="bd-card-due">' + (d ? icon('calendar-event', 14) + d : '') + '</span>' + fromChip(it) + '</span></button></div>';
       }).join('') : '<p class="bd-muted bd-card-empty">' + (hid ? 'Nothing here matches the quick filters.' : g.kind === 'inbox' ? 'Nothing from others right now.' : 'No items yet.') + '</p>') +
       (canAddTo(g) ? '<div class="bd-card-add">' + addHtml(g) + '</div>' : '') + '</div>';
-      return '<section class="bd-group bd-cgroup m-card' + (c ? ' is-collapsed' : '') + '" data-bd-group="' + esc(g.id) + '" style="--bd-gc:' + color(g.color) + '">' + groupHead(g, its.length) + list + '</section>';
+      return '<section class="bd-group bd-cgroup m-card' + (c ? ' is-collapsed' : '') + '" data-bd-group="' + esc(g.id) + '" ' + groupStyle(g, tones) + '>' + groupHead(g, its.length) + list + '</section>';
     }).join('') + '</div>';
   }
   // ---------- Cards (kanban) view: a column per section, cards you can drag between them ----------
@@ -629,6 +730,7 @@
   }
   var SVG = {
     plus: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+    tick: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.5l4 4L18 8.5"/></svg>',
     list: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>',
     cols: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16M15 4v16"/></svg>',
     dots: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg>',
@@ -662,10 +764,10 @@
     if(n) left += '<span class="bd-kmeta bd-kcount">' + SVG.chat + '<span>' + n + '<span class="m-sr">' + (n === 1 ? ' comment' : ' comments') + '</span></span></span>';
     if(!left && x.du && !x.du.hidden && !done) left = '<span class="bd-kmeta">No due date</span>';
     var ppl = peopleOf(it), shown = ppl.slice(0, 3);
-    var avs = ppl.length ? '<span class="bd-kavs" title="' + esc(ppl.map(function(p){ return p.name; }).join(', ')) + '">' + shown.map(function(p){ return '<span class="bd-kav" style="background:' + avColor(p.uid) + '" aria-hidden="true">' + esc(initials(p.name)) + '</span>'; }).join('') +
+    var avs = ppl.length ? '<span class="bd-kavs" title="' + esc(ppl.map(function(p){ return p.name; }).join(', ')) + '">' + shown.map(function(p){ return '<span class="bd-kav' + (heroOn() ? ' t-' + avTone(p.uid) : '') + '" style="background:' + avColor(p.uid) + '" aria-hidden="true">' + esc(initials(p.name)) + '</span>'; }).join('') +
       (ppl.length > 3 ? '<span class="bd-kav bd-kav-more" aria-hidden="true">+' + (ppl.length - 3) + '</span>' : '') + '<span class="m-sr">People: ' + esc(ppl.map(function(p){ return p.name; }).join(', ')) + '</span></span>' : '';
-    var sb = selBox(it);
-    return '<div class="bd-kitem' + (sb ? ' has-sel' : '') + (sel[it.id] ? ' is-sel' : '') + '" role="listitem">' + sb + '<button type="button" class="bd-kcard' + (done ? ' is-done' : '') + '" data-bd-card="' + esc(it.id) + '">' +
+    var sb = selBox(it), tk = tickHtml(it, done);
+    return '<div class="bd-kitem' + (sb ? ' has-sel' : '') + (tk ? ' has-tick' : '') + (sel[it.id] ? ' is-sel' : '') + (landId === it.id ? ' is-land' : '') + (holding[it.id] ? ' is-hold' : '') + '" role="listitem">' + sb + tk + '<button type="button" class="bd-kcard' + (done ? ' is-done' : '') + '" data-bd-card="' + esc(it.id) + '">' +
       '<span class="bd-ktitle"><span class="bd-ksq" style="background:' + dot + '" aria-hidden="true"></span><span class="bd-card-title">' + esc(it.title) + '</span></span>' +
       (chips ? '<span class="bd-kchips">' + chips + (!left && !note ? avs : '') + '</span>' : '') +
       (note ? '<span class="bd-knote">' + esc(note) + '</span>' : '') +
@@ -674,6 +776,7 @@
   function kanbanHtml(){
     var x = { st: builtin(state.columns, 'status'), pr: builtin(state.columns, 'priority'), du: builtin(state.columns, 'due'), no: builtin(state.columns, 'notes') };
     var settings = isOwner() && window.hqBoardsAdmin && typeof window.hqBoardsAdmin.open === 'function';
+    var tones = heroOn() ? toneMap() : null;
     return '<div class="bd-kanban' + (canMove() ? ' can-drag' : '') + '">' + shownGroups().map(function(g){
       var its = shownItems(g), add = canAddTo(g), hid = its.length < itemsIn(g).length;
       var head = '<div class="bd-kcol-head"><span class="bd-kcol-tag" title="' + esc(g.name) + '"><span class="bd-kdot" aria-hidden="true"></span><span class="bd-group-name">' + esc(g.name) + '</span></span>' +
@@ -683,7 +786,7 @@
       var list = '<div class="bd-klist" role="list" aria-label="' + esc(g.name) + '" data-bd-klist="' + esc(g.id) + '">' + its.map(function(it){ return kcardHtml(it, x); }).join('') + '</div>';
       var empty = its.length ? '' : '<p class="bd-kempty">' + (hid ? 'Nothing here matches the quick filters.' : g.kind === 'inbox' ? 'Nothing from others right now.' : g.kind === 'none' ? 'Their section was deleted.' : 'No items yet.') + '</p>';
       var foot = add ? '<div class="bd-kadd">' + (adding && adding.group === g.id ? addHtml(g) : '<button type="button" class="bd-kadd-btn" data-bd-add="' + esc(g.id) + '">' + SVG.plus + '<span>New item</span></button>') + '</div>' : '';
-      return '<section class="bd-kcol" data-bd-group="' + esc(g.id) + '" style="--bd-gc:' + color(g.color) + '">' + head + list + empty + foot + '</section>';
+      return '<section class="bd-kcol" data-bd-group="' + esc(g.id) + '" ' + groupStyle(g, tones) + '>' + head + list + empty + foot + '</section>';
     }).join('') + '</div>';
   }
   function openSectionSettings(){
@@ -1843,6 +1946,7 @@
       var row = t.closest('[data-bd-item]'), id = row && row.getAttribute('data-bd-item');
       if(t.hasAttribute('data-bd-fbtn') || t.hasAttribute('data-bd-more')){ var k = t.hasAttribute('data-bd-fbtn') ? 'filter' : 'more'; if(tmenu && !tmenu.hidden && tKind === k) closeTmenu(); else openTmenu(t, k); }
       else if(t.hasAttribute('data-bd-new')) newHere();
+      else if(t.hasAttribute('data-bd-tick')) tickItem(t.getAttribute('data-bd-tick'), t);
       else if(t.hasAttribute('data-bd-quick')) toggleQuick(t.getAttribute('data-bd-quick'));
       else if(t.hasAttribute('data-bd-selclear')){ clearSel(); var cb = r.querySelector('[data-bd-sel]'); if(cb) try{ cb.focus({ preventScroll: true }); }catch(x){} }
       else if(t.hasAttribute('data-bd-selall')) selectAll();
@@ -1897,7 +2001,7 @@
   }
   if(window.matchMedia){
     var onMq = function(){ closePop(); closeMenu(); closeTmenu(); if(state.loaded && document.getElementById('boards') && document.getElementById('boards').classList.contains('active')) render(); };
-    [PHONE_MQ, NARROW_MQ].forEach(function(q){ var mq = window.matchMedia(q); if(mq.addEventListener) mq.addEventListener('change', onMq); else if(mq.addListener) mq.addListener(onMq); });
+    [PHONE_MQ, NARROW_MQ, HERO_MQ].forEach(function(q){ var mq = window.matchMedia(q); if(mq.addEventListener) mq.addEventListener('change', onMq); else if(mq.addListener) mq.addListener(onMq); });
   }
   var hook = setInterval(function(){
     if(typeof window.goTo === 'function' && !window.goTo.__hqBoards){

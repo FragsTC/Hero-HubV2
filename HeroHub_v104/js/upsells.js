@@ -122,7 +122,7 @@
   }
   function loadGoals(keys, force){ return Promise.all(keys.map(function(k){ return loadGoal(k, force); })); }
   function paintGoal(k){
-    if(k === month){ var el = $('up-goal'); if(el){ el.outerHTML = goalHtml(); countGoal(); } }
+    if(k === month){ var el = $('up-goal'); if(el){ el.outerHTML = goalHtml(); countGoal(); } var hg = $('up-hgoal'); if(hg) hg.outerHTML = heroGoalHtml(); }
     if(view === 'month'){ var v = $('up-viz'); if(v && [-5, -4, -3, -2, -1, 0].some(function(n){ return shiftMonth(month, n) === k; })) v.innerHTML = vizHtml(); }
   }
   function countGoal(){
@@ -171,6 +171,27 @@
       + '<div class="up-goal-n"><b data-up-count="' + Math.round(sold) + '">' + money(Math.round(sold)) + '</b><span>of ' + money(goal) + '</span><em>' + Math.min(Math.round(sold / goal * 100), 999) + '%</em></div>'
       + '<div class="up-goal-bar" role="img" aria-label="' + esc(money(Math.round(sold)) + ' of a ' + money(goal) + ' goal') + '">' + bar + (sold > goal ? '<b class="up-goal-mark" style="left:' + (goal / scale * 100).toFixed(3) + '%"></b>' : '') + '</div>'
       + '<div class="up-goal-f"><span class="up-goal-st">' + status_ + '</span>' + (legend.length ? '<span class="up-goal-lg">' + legend.join('') + '</span>' : '') + '</div></div>';
+  }
+  // Phone hero (js/page-hero.js): the month's goal as a white bar, sold on the left and the goal on the right.
+  // Managers set or change it from here, as from the goal strip on laptops.
+  function heroGoalHtml(){
+    var g = goals[month], mgr = isManager();
+    if(g === 'loading' || g == null) return '<div id="up-hgoal" class="pgx-hgoal is-wait" aria-hidden="true"></div>';
+    if(g === 'error') return '<div id="up-hgoal" class="pgx-hgoal"><button type="button" class="pgh-chip" data-up-goal-retry>The team goal didn’t load. Try again</button></div>';
+    if(g.goal == null) return '<div id="up-hgoal" class="pgx-hgoal">' + (mgr ? '<button type="button" class="pgh-chip pgx-hgbtn" data-up-goal-edit>' + ic('trophy', 15) + 'Set a team goal for ' + esc(longMonth(month)) + '</button>' : '') + '</div>';
+    var pct = Math.min(100, g.sold / (g.goal || 1) * 100);
+    return '<div id="up-hgoal" class="pgx-hgoal"><div class="pgx-bar" role="img" aria-label="' + esc(money(Math.round(g.sold)) + ' of a ' + money(g.goal) + ' team goal') + '"><i style="--w:' + pct.toFixed(2) + '%"></i></div>'
+      + '<div class="pgx-barl"><span>' + money(Math.round(g.sold)) + ' sold by the team</span><span>Goal ' + money(g.goal) + (mgr ? ' · <button type="button" class="pgx-lnk" data-up-goal-edit aria-label="Edit the ' + esc(longMonth(month)) + ' goal">Edit</button>' : '') + '</span></div></div>';
+  }
+  function heroHtml(earn, apprN, waiting){
+    if(!window.hqHero) return '';
+    var mgr = isManager();
+    return hqHero({ icon: 'dollar', title: 'Upsells', sub: monthName(month), cls: 'pgx-up', body:
+      '<div class="pgh-sub pgx-lbl">' + (mgr ? 'Commission owed' : 'You’ve earned') + '</div>'
+      + '<div class="pgh-big pgx-tight"><span id="up-hn">' + money2(earn) + '</span><u>' + Math.round(RATE * 100) + '% of approved</u></div>'
+      + heroGoalHtml()
+      + '<div class="pgh-chips"><span class="pgh-chip">' + apprN + ' approved</span>'
+      + (waiting ? '<button type="button" class="pgh-chip red" data-up-see-wait>' + waiting + ' waiting' + (mgr ? ' on you' : '') + '</button>' : '<span class="pgh-chip ok">Nothing waiting</span>') + '</div>' });
   }
   // Managers: set, change or clear the goal from the month on view onward.
   function editGoal(){
@@ -226,7 +247,7 @@
     var earn = sum(appr, earned);
     var waitingAll = rows.filter(function(x){ return status(x) === 'submitted' && (mgr || mine(x)); });
     var waitElsewhere = waitingAll.filter(function(x){ return monthOf(x) !== month; });
-    var html = '';
+    var html = heroHtml(earn, appr.length, waitingAll.length);
 
     html += '<div class="up-month"><button type="button" class="rq-icon-btn" data-up-month="-1" aria-label="Previous month">' + ic('chevron-left', 20) + '</button>'
       + '<strong>' + esc(monthName(month)) + '</strong>'
@@ -255,6 +276,7 @@
         + '</section></div>';
       host.innerHTML = html;
       host.classList.toggle('up-anim', animNext);
+      if(animNext && window.hqHero && hqHero.phone() && earn) hqHero.count($('up-hn'), earn, money2);
       animNext = false;
       return;
     }
@@ -296,6 +318,7 @@
     host.innerHTML = html;
     host.classList.toggle('up-anim', animNext);
     var b = host.querySelector('.up-big[data-up-count]'); if(b && animNext) countUp(b, earn);
+    if(animNext && window.hqHero && hqHero.phone() && earn) hqHero.count($('up-hn'), earn, money2);
     animNext = false;
   }
   function countUp(el, to){
@@ -501,6 +524,7 @@
     var t = e.target.closest('button'); if(!t) return;
     if(t.hasAttribute('data-up-month')){ var n = +t.getAttribute('data-up-month'); month = n === 0 ? monthKey(new Date()) : shiftMonth(month, n); render(); return; }
     if(t.hasAttribute('data-up-filter')){ filter = t.getAttribute('data-up-filter'); render(); return; }
+    if(t.hasAttribute('data-up-see-wait')){ filter = 'submitted'; render(); var l = host.querySelector('.up-all'); if(l) l.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'start' }); return; }
     if(t.hasAttribute('data-up-view')){ setView(t.getAttribute('data-up-view')); return; }
     if(t.hasAttribute('data-up-goto')){ month = t.getAttribute('data-up-goto'); if(t.hasAttribute('data-up-wait')) filter = 'submitted'; render(); return; }
     if(t.hasAttribute('data-up-set')){ setStatus(t.getAttribute('data-id'), t.getAttribute('data-up-set')); return; }

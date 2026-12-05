@@ -285,6 +285,7 @@ function pwRenderList(){
   var tiles=[['','Total',all.length+' entries',all.length?'All trucks':'','tag','primary'],['Start','Start of day',starts+' entries','Engine hours in','sun','success'],['End','End of day',(all.length-starts)+' entries','Engine hours out','moon','secondary'],['week','This week',weekH.toFixed(1)+' hrs',monthH.toFixed(1)+' hrs this month','clock-hour-4','warning']];
   var sum=document.getElementById('pw-summary');
   if(sum)sum.innerHTML=tiles.map(function(t){return '<button type="button" class="sa-inv-item'+(pwFilter===t[0]?' is-active':'')+'" onclick="pwSetFilter(&quot;'+t[0]+'&quot;)"><span class="sa-inv-av is-'+t[5]+'">'+saIcon(t[4],25)+'</span><span><strong>'+t[1]+'</strong><span>'+t[2]+'</span><b>'+t[3]+'</b></span></button>';}).join('');
+  if(window.pwPhoneHero)pwPhoneHero(all,used,wk);
   var needle=assetNormalize((document.getElementById('pw-search')||{}).value);
   var rows=all.filter(function(p){
     if((pwFilter==='Start'||pwFilter==='End')&&p.type!==pwFilter)return false;
@@ -301,6 +302,37 @@ function pwRenderList(){
       +'<td>'+hhEsc(p.employee||'—')+'</td><td class="sa-nowrap">'+saShortDate(p.date)+'</td><td class="m-num">'+hoursVal+'</td><td class="m-num">'+(u!=null?u.toFixed(1)+' hrs':'—')+'</td></tr>';
   }).join('')+'</tbody></table></div>';
 }
+
+// Phones (under 1024 px; css/pgx-time.css): the blue card with this week's hours and a bar per day, and the latest
+// readings (start, end and hours used per truck) under it. Laptops keep the tiles and the table.
+var pwHeroPrev=0;
+function pwPhoneHero(all,used,wk){
+  var scr=document.getElementById('pwlog'), body=scr&&scr.querySelector('.tool-body'); if(!body||!window.hqHero)return;
+  var box=document.getElementById('pw-hero');
+  if(!box){box=document.createElement('div');box.id='pw-hero';body.insertBefore(box,body.firstChild);}
+  if(!hqHero.phone()){box.innerHTML='';return;}
+  var dk=function(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+  var days=[],tk=assetToday();
+  for(var i=0;i<7;i++){var d=new Date(wk);d.setDate(d.getDate()+i);var k=dk(d),h=0;Object.keys(used).forEach(function(x){if(x.split('|')[1]===k)h+=used[x];});days.push({k:k,h:h,n:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][i]});}
+  days=days.filter(function(x,i){return i<5||x.h>0;});
+  var tot=days.reduce(function(a,b){return a+b.h;},0), mx=Math.max(1,Math.max.apply(null,days.map(function(x){return x.h;})));
+  var bars='<div class="pw-hb" role="img" aria-label="'+hhEsc(days.map(function(x){return x.n+' '+x.h.toFixed(1)+' hours';}).join(', '))+'">'+days.map(function(x,i){
+    return '<div class="'+(x.k===tk?'is-today':'')+'"><em>'+(x.h?x.h.toFixed(1):'')+'</em><i style="--h:'+(x.h/mx*100).toFixed(1)+';animation-delay:'+(i*70)+'ms"></i><small>'+x.n+'</small></div>';}).join('')+'</div>';
+  // Latest readings: each End with the Start it closes (same truck and day).
+  var rows=[],asc=all.slice().sort(function(a,b){return a.ts-b.ts;}),open={};
+  asc.forEach(function(p){var k=(p.truck||'')+'|'+(p.date||'');if(p.type==='Start'&&p.start!=null)open[k]=p;else if(p.type==='End'&&p.end!=null){var s=open[k];rows.push({t:p.truck||'Truck',d:p.date,s:s?parseFloat(s.start):null,e:parseFloat(p.end),who:p.employee||''});delete open[k];}});
+  Object.keys(open).forEach(function(k){var s=open[k];if(s.date===tk)rows.push({t:s.truck||'Truck',d:s.date,s:parseFloat(s.start),e:null,who:s.employee||'',ts:s.ts});});
+  rows.sort(function(a,b){return (b.d||'').localeCompare(a.d||'')||(b.e==null)-(a.e==null);});
+  var tones=['sky','mint','peach','butter'],tn={};
+  var list=rows.slice(0,4).map(function(r){var t=tn[r.t]||(tn[r.t]=tones[Object.keys(tn).length%4]);
+    return '<div class="pw-lr"><span class="pw-lr-ic is-'+t+'">'+(window.hhIcon?hhIcon('truck',20):'')+'</span><div class="pw-lr-m"><b>'+hhEsc(r.t)+'</b><small>'+hhEsc(saShortDate(r.d))+' · '+(r.s!=null&&isFinite(r.s)?r.s.toFixed(1):'—')+' → '+(r.e!=null?r.e.toFixed(1):'on the road')+'</small></div><b class="pw-lr-h">'+(r.s!=null&&r.e!=null&&r.e>=r.s?(r.e-r.s).toFixed(1)+' hrs':'—')+'</b></div>';}).join('');
+  box.innerHTML=hqHero({icon:'gauge',title:'Engine hours',sub:'This week',cls:'pw-hero',body:'<div class="pgh-big"><span class="pw-hn">'+pwHeroPrev.toFixed(1)+'</span><u>hrs</u></div>'+bars})+
+    '<section class="pw-latest" aria-labelledby="pw-lr-t"><div class="pw-lr-h1"><h2 id="pw-lr-t">Latest readings</h2><small>start → end</small></div>'+(list||'<p class="pw-lr-none">No readings yet. Log the hour meter at the start and end of the day.</p>')+'</section>';
+  var n=box.querySelector('.pw-hn');
+  if(Math.abs(pwHeroPrev-tot)>.05)hqHero.count(n,tot,function(v){return v.toFixed(1);},pwHeroPrev);else n.textContent=tot.toFixed(1);
+  pwHeroPrev=tot;
+}
+(function pwFab(n){if(window.hhFab)window.hhFab('pwlog',{label:'Log hours',icon:'plus',run:function(){pwTab('end');}});else if(n<40)setTimeout(function(){pwFab(n+1);},100);})(0);
 
 function pwShowToast(msg,color){
   var t=document.getElementById('pw-toast');
@@ -358,6 +390,7 @@ function selectSize(size) {
     document.getElementById('customCalc').style.display = 'none';
     renderPlans(size);
   }
+  hcHero();
   document.getElementById('step2').scrollIntoView({behavior:'smooth', block:'start'});
 }
 
@@ -456,6 +489,7 @@ function showSummary(tier) {
   document.getElementById('pitchPoints').innerHTML = pitchMap[tier].map(pt => `<li>${pt}</li>`).join('');
 
   document.getElementById('step3').classList.add('visible');
+  hcHero();
   document.getElementById('step3').scrollIntoView({behavior:'smooth', block:'start'});
 }
 
@@ -512,6 +546,7 @@ function calcCustom() {
   document.getElementById('cr-cost').textContent = annual > 0 ? '$' + cost.toLocaleString() : '—';
   document.getElementById('cr-deposit').textContent = annual > 0 ? '$' + deposit.toLocaleString() : '—';
   document.getElementById('cr-monthly').textContent = annual > 0 ? '$' + monthly.toLocaleString() : '—';
+  if (typeof hcHero === 'function') hcHero();
 }
 
 function startOver() {
@@ -520,6 +555,7 @@ function startOver() {
   document.querySelectorAll('.size-card').forEach(c => { c.classList.remove('selected'); c.setAttribute('aria-checked', 'false'); });
   document.getElementById('step2').style.display = 'none';
   document.getElementById('step3').classList.remove('visible');
+  hcHero();
   window.scrollTo({top: 0, behavior: 'smooth'});
 }
 
@@ -552,6 +588,71 @@ function hcSizeCards() {
   });
 }
 hcSizeCards();
+
+// Phone hero for Hero Club (js/page-hero.js, css/pgx-money.css; phones and small tablets only): the monthly price
+// counts to the new number as the home size or visits change, and a bar fills toward the biggest plan saving.
+// Under it, a "Visits a year" switch (2, 3 or 4 visits = Bronze, Silver, Gold) stands in for the plan cards on phones.
+var hcHeroLast = null;
+function hcHero() {
+  const inner = document.getElementById('hc-inner'); if (!inner || !window.hqHero) return;
+  const all = Object.values(PLANS).flatMap(sz => Object.values(sz));
+  const maxPct = Math.round(Math.max(...all.map(p => p.discount)) * 100);
+  const TIERS = ['bronze', 'silver', 'gold'], CALC_OFF = { bronze: 10, silver: 15, gold: 20 };
+  let price, from = false, sub, pct;
+  if (selectedSize === 'large') {
+    const t = document.getElementById('cr-monthly'), v = parseFloat(String(t ? t.textContent : '').replace(/[$,]/g, ''));
+    price = isNaN(v) ? null : v; pct = CALC_OFF[calcPlan];
+    sub = 'Custom plan · ' + PLAN_META[calcPlan].label + ' · ' + pct + '% off';
+  } else if (selectedSize && selectedPlan) {
+    const p = PLANS[selectedSize][selectedPlan];
+    price = p.monthly; pct = Math.round(p.discount * 100);
+    sub = p.visits + ' visits a year · saves ' + pct + '% vs. booking each visit';
+  } else {
+    const list = selectedSize ? Object.values(PLANS[selectedSize]) : all;
+    price = Math.min(...list.map(p => p.monthly)); from = true; pct = Math.round(Math.max(...list.map(p => p.discount)) * 100);
+    const vs = list.map(p => p.visits), lo = Math.min(...vs), hi = Math.max(...vs);
+    sub = (lo === hi ? lo : lo + ' to ' + hi) + ' visits a year · saves up to ' + pct + '%';
+  }
+  let h = document.getElementById('hc-hero');
+  if (!h) {
+    inner.insertAdjacentHTML('afterbegin', hqHero({ icon: 'star', title: 'Hero Club', sub: 'Membership plans', cls: 'pgx-hc',
+      body: '<div class="pgh-big pgx-tight"><span id="hc-hpre"></span><span id="hc-hp"></span><u>a month</u></div><div class="pgh-sub" id="hc-hs"></div>' +
+        '<div class="pgx-bar" aria-hidden="true"><i id="hc-hb"></i></div><div class="pgx-barl"><span id="hc-hbl"></span><span>Most a plan saves: ' + maxPct + '%</span></div>' }));
+    h = inner.firstElementChild; h.id = 'hc-hero';
+  }
+  const fmt = n => '$' + Math.round(n).toLocaleString('en-US');
+  document.getElementById('hc-hpre').textContent = from ? 'From' : '';
+  const el = document.getElementById('hc-hp');
+  if (price == null) el.textContent = '—';
+  else if (hcHeroLast != null && hcHeroLast !== price && hqHero.phone()) hqHero.count(el, price, fmt, hcHeroLast);
+  else el.textContent = fmt(price);
+  hcHeroLast = price;
+  document.getElementById('hc-hs').textContent = sub;
+  document.getElementById('hc-hb').style.width = Math.min(100, (pct || 0) / maxPct * 100) + '%';
+  document.getElementById('hc-hbl').textContent = from ? 'Savings vary by plan' : 'Saves ' + (pct || 0) + '%';
+  // Visits a year (phones): sits under the step 2 title in place of the plan cards.
+  const step2 = document.getElementById('step2');
+  let seg = document.getElementById('hc-visits');
+  if (!seg && step2) {
+    const head = step2.querySelector('.step-header');
+    head.insertAdjacentHTML('afterend', '<div class="pgx-card" id="hc-visits"><h3>Visits a year</h3><div class="pgx-seg is-light" role="group" aria-label="Visits a year"><i class="pgx-th"></i>' +
+      TIERS.map((t, k) => '<button type="button" data-k="' + k + '" data-hc-tier="' + t + '" aria-pressed="false"><b>' + PLANS.small[t].visits + ' visits</b><small>' + PLAN_META[t].label + '</small></button>').join('') + '</div></div>');
+    seg = document.getElementById('hc-visits');
+    seg.addEventListener('click', e => { const b = e.target.closest('[data-hc-tier]'); if (b && selectedSize && selectedSize !== 'large') selectPlan(b.dataset.hcTier); });
+  }
+  if (seg) {
+    seg.hidden = selectedSize === 'large';
+    const k = TIERS.indexOf(selectedPlan);
+    seg.querySelector('.pgx-th').style.cssText = k < 0 ? 'opacity:0' : 'transform:translateX(' + k * 100 + '%)';
+    seg.querySelectorAll('button').forEach((b, i) => { b.classList.toggle('on', i === k); b.setAttribute('aria-pressed', String(i === k)); });
+  }
+  // No emoji on phones: the tier medals in the summary and the custom calculator's tier title.
+  if (hqHero.phone()) ['summaryPlanName', 'calc-tier-title'].forEach(id => {
+    const n = document.getElementById(id); if (!n) return;
+    n.childNodes.forEach(c => { if (c.nodeType === 3) c.textContent = c.textContent.replace(/[\u{1F947}-\u{1F949}]\uFE0F?\s*/gu, ''); });
+  });
+}
+if (document.readyState === 'complete') hcHero(); else document.addEventListener('DOMContentLoaded', hcHero);
 
 
 // ═══════════════════════════

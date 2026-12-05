@@ -204,7 +204,7 @@
   // ---------------- pieces ----------------
   function pill(tone, text){ return '<span class="dg-pill ' + tone + '">' + text + '</span>'; }
   function kpi(o, i){
-    return '<section class="fx-card dg-card dg-kpi dg-rise" style="--i:' + i + '"><div class="dg-kh"><span class="dg-kl"><span class="dg-ico ' + (o.tone || '') + '">' + ic(o.icon, 18) + '</span><span class="dg-lbl">' + esc(o.label) + '</span></span>' +
+    return '<section class="fx-card dg-card dg-kpi dg-rise' + (o.cls ? ' ' + o.cls : '') + '" style="--i:' + i + '"><div class="dg-kh"><span class="dg-kl"><span class="dg-ico ' + (o.tone || '') + '">' + ic(o.icon, 18) + '</span><span class="dg-lbl">' + esc(o.label) + '</span></span>' +
       '</div><div class="dg-kv">' +
       '<div class="dg-big" data-to="' + (Number(o.value) || 0) + '" data-money="' + (o.money ? 1 : 0) + '">' + (o.money ? money(o.value) : num(o.value)) + '</div>' +
       (o.pill ? pill(o.pill[0], esc(o.pill[1])) : '') + '</div>' +
@@ -273,8 +273,37 @@
     return '<section class="fx-card dg-card dg-c5 dg-rise" style="--i:7"><div class="dg-ch"><span class="dg-ico warn">' + ic('tool', 18) + '</span><h3>Tools still out</h3><span class="dg-r dg-mut">Checked out before ' + esc(short(d.next_start)) + '</span></div>' + body + '</section>';
   }
 
+  // ---------------- phone hero (js/page-hero.js; css/pgx-money.css) ----------------
+  // The week's approved upsells, counted up, with the week arrows inside the card. The other numbers sit under it
+  // as coloured tiles (the KPI cards, restyled on phones).
+  function heroHtml(w, we, label, d){
+    if(!window.hqHero) return '';
+    var cur = thisMonday(), up = (d && d.upsells) || {};
+    var nav = '<div class="pgx-wk"><button type="button" class="pgx-wkb" data-dg="wk" data-d="-1" aria-label="Earlier week">' + ic('chevron-left', 20) + '</button>' +
+      '<span class="pgx-wkt"><b>' + esc(range(w, we)) + '</b><small>Sent to managers Monday 8:00</small></span>' +
+      '<button type="button" class="pgx-wkb" data-dg="wk" data-d="1" aria-label="Later week"' + (w >= cur ? ' disabled' : '') + '>' + ic('chevron-right', 20) + '</button></div>';
+    var body = '<div class="pgh-sub pgx-lbl">Upsells approved</div>' +
+      (d ? '<div class="pgh-big pgx-tight"><span id="dg-hn">' + money(Number(up.amount) || 0) + '</span></div>' +
+        '<div class="pgh-chips"><span class="pgh-chip">' + esc(plural(up.approved || 0, 'upsell')) + '</span>' +
+        (Number(up.pending) ? '<span class="pgh-chip red">' + num(up.pending) + ' waiting</span>' : Number(up.approved) ? '<span class="pgh-chip ok">All decided</span>' : '') +
+        (w !== lastMonday() ? '<button type="button" class="pgh-chip" data-dg="wk" data-d="0">Back to last week</button>' : '') + '</div>'
+        : '<div class="pgh-big pgx-tight pgx-wait" aria-hidden="true">&nbsp;</div>') + nav;
+    return hqHero({ icon: 'activity', title: 'Summary', sub: label, label: 'Weekly summary', cls: 'pgx-dg', body: body });
+  }
+
   // ---------------- page ----------------
+  // The hero only plays its entrance once per visit; repaints (loading, then data, then washer edits) keep it still.
   function render(){
+    var el = root(), had = !!(el && el.querySelector('.pgh'));
+    renderPage();
+    var h = el && el.querySelector('.pgh'); if(h && had) h.classList.add('pgx-still');
+    var n = document.getElementById('dg-hn'), d = state.data, k = state.week || lastMonday();
+    if(n && d && state.heroCounted !== k){
+      state.heroCounted = k;
+      if(window.hqHero && hqHero.phone() && Number((d.upsells || {}).amount)) hqHero.count(n, Number(d.upsells.amount), function(v){ return money(Math.round(v)); });
+    }
+  }
+  function renderPage(){
     var el = root(); if(!el) return;
     if(!isMgr()){ el.innerHTML = '<div class="fx-card dg-msg"><strong>For managers</strong><span>The weekly summary is for managers and admins.</span></div>'; return; }
     var w = state.week || lastMonday(), we = addDays(w, 6), cur = thisMonday();
@@ -285,6 +314,7 @@
       '<button type="button" class="dg-nav" data-dg="wk" data-d="1" aria-label="Later week"' + (w >= cur ? ' disabled' : '') + '>' + ic('chevron-right', 20) + '</button>' +
       (w !== lastMonday() ? '<button type="button" class="fx-btn sm ghost" data-dg="wk" data-d="0">Last week</button>' : '') + '</div>' +
       '<span class="dg-pill n dg-sent">' + ic('bell', 15) + 'Sent to managers Monday 8:00</span></div>';
+    head = heroHtml(w, we, label, state.data) + head;
     var d = state.data;
     var fresh = state.anim; state.anim = false;
     el.classList.toggle('dg-anim', fresh && !reduced());
@@ -305,15 +335,15 @@
     else { var ws = d.washers || {}; wc = { overdue: Number(ws.overdue) || 0, soon: Number(ws.due_soon) || 0, unset: Number(ws.unset) || 0 }; }
     var noWashers = !!state.pw && !state.pw.length;
     var cards = [
-      { icon: 'dollar', tone: 'ok', label: 'Upsells approved', value: Number(up.amount) || 0, money: true,
+      { cls: 'dg-kup', icon: 'dollar', tone: 'ok', label: 'Upsells approved', value: Number(up.amount) || 0, money: true,
         sub: esc(plural(up.approved, 'upsell')),
         pill: Number(up.pending) ? ['warn', num(up.pending) + ' waiting'] : Number(up.approved) ? ['ok', 'All decided'] : ['n', 'None yet'] },
-      { icon: 'truck', tone: '', label: 'Trucks inspected', value: done,
+      { cls: 'dg-kt', icon: 'truck', tone: '', label: 'Trucks inspected', value: done,
         sub: needed ? esc('of ' + plural(needed, 'truck') + (notDone.length ? ' · ' + and(notDone) + ' not done' : failed ? ' · ' + plural(failed, 'failed', 'failed') : '')) : 'No trucks ran',
         pill: !needed ? ['n', 'None needed'] : done < needed ? ['warn', (needed - done) + ' left'] : failed ? ['err', failed + ' failed'] : ['ok', 'All done'] },
-      rep ? { icon: 'tool', tone: 'warn', label: 'Open truck repairs', value: Number(rep.open) || 0,
+      rep ? { cls: 'dg-kt', icon: 'tool', tone: 'warn', label: 'Open truck repairs', value: Number(rep.open) || 0,
         sub: Number(rep.open) ? 'Not marked fixed yet' : 'Nothing open', pill: Number(rep.open) ? ['warn', 'To fix'] : ['ok', 'None open'] } : null,
-      { icon: 'gauge', tone: wc.overdue ? 'err' : 'warn', label: 'Washer oil changes due', value: wc.overdue + wc.soon,
+      { cls: 'dg-kt', icon: 'gauge', tone: wc.overdue ? 'err' : 'warn', label: 'Washer oil changes due', value: wc.overdue + wc.soon,
         sub: esc(wc.overdue + wc.soon ? num(wc.overdue) + ' overdue · ' + num(wc.soon) + ' due soon' : wc.unset ? plural(wc.unset, 'washer') + ' with no interval' : noWashers ? 'No washers yet' : 'None due'),
         pill: wc.overdue ? ['err', wc.overdue + ' overdue'] : wc.soon ? ['warn', wc.soon + ' due soon'] : wc.unset ? ['n', 'Needs setup'] : noWashers ? ['n', 'No washers'] : ['ok', 'All good'] }
     ].filter(Boolean);
@@ -387,7 +417,7 @@
     var was = false;
     new MutationObserver(function(){
       var on = scr.classList.contains('active');
-      if(on && !was){ if(!state.data) load(state.week || lastMonday()); else { state.anim = true; render(); } if(isMgr()) loadPw(); }
+      if(on && !was){ state.heroCounted = ''; var oh = el.querySelector('.pgh'); if(oh) oh.remove(); if(!state.data) load(state.week || lastMonday()); else { state.anim = true; render(); } if(isMgr()) loadPw(); }
       was = on;
     }).observe(scr, { attributes: true, attributeFilter: ['class'] });
   }

@@ -98,6 +98,9 @@ async function setup(browser, { role = 'admin', uid = 'u1', viewport = VP.phone,
     hh50PersistUser({ uid, username: name, email: uid + '@hero-hub.test', role });
   }, { rows: rows || fixtures(), role, uid, name: NAMES[uid], goals });
   await s.page.evaluate(() => goTo('upsells'));
+  // Phones open on the page hero (commission, goal bar, waiting), and the summary card underneath is hidden as a
+  // duplicate (css/pgx-money.css). The cases below still check that card's numbers and goal strip, so show it here.
+  if (!s.page.__upKeepSum && (viewport.width || 0) < 1024) await s.page.addStyleTag({ content: '#up-body .up-sum { display: grid !important; }' });
   await wait(s.page, 1700);
   return s;
 }
@@ -208,6 +211,10 @@ const CASES = {
       check(await p.evaluate(t => document.documentElement.getAttribute('data-theme') === t, theme), tag + ' theme');
       const sum = await txt(p, '.up-sum');
       check(/Commission owed/.test(sum) && /\$58\.00/.test(sum) && /\$580 sold/.test(sum) && /3 approved/.test(sum) && /3 waiting/.test(sum), tag + ' summary ' + sum);
+      if (vp.width < 1024) {
+        const hero = await txt(p, '#upsells .pgh');
+        check(/Commission owed/.test(hero) && /\$58\.00/.test(hero) && /3 approved/.test(hero) && /3 waiting on you/.test(hero) && /No team goal|Set a team goal|Goal/.test(hero), tag + ' hero ' + hero);
+      }
       check(!(await p.$('[data-up-view="day"], .up-days')), tag + ' a by-day view is on the page');
       const t = await typeRows(p);
       check(JSON.stringify(t.map(r => [r.name, r.n, r.amt])) === JSON.stringify([['Screen detailing', '2', '$300'], ['House washing', '1', '$280']]), tag + ' by type ' + JSON.stringify(t));

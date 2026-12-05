@@ -1707,3 +1707,54 @@ function renderAlsoOff() {
     ? `<b>Also off:</b> ` + list.map(p => `${escapeHtml(names[p.name] || p.name)} (${dateRuns([...p.dates]).map(compactRun).join(", ")}${p.pending ? ", pending" : ""})`).join(", ")
     : `Nobody else is off ${dates.length > 1 ? "those days" : "that day"}.`) + `</span>`;
 }
+
+// ── Phone hero (under 1024 px; css/pgx-time.css) ──
+// The blue card at the top: hours left, a bar of used / pending / left that grows when it changes, and the
+// My requests / Team / Review toggle (the tab bar and the balance card step aside on phones).
+let toHeroPrev = null;
+function toHeroTab() {
+  const mv = document.getElementById("view-manager");
+  return mv && mv.classList.contains("active") ? "review" : (teamPaneOn === "team" ? "team" : "mine");
+}
+function paintToHero() {
+  const app = document.getElementById("timeoff-app"); if (!app || !window.hqHero) return;
+  let box = document.getElementById("to-hero");
+  if (!box) {
+    box = document.createElement("div"); box.id = "to-hero"; app.insertBefore(box, app.firstChild);
+    box.addEventListener("click", e => { const b = e.target.closest("[data-to-seg]"); if (b && b.getAttribute("aria-selected") !== "true") window.hqTimeoffPane(b.getAttribute("data-to-seg")); });
+  }
+  const mine = !!currentStaffId && allRequests.some(r => r.staff_id === currentStaffId);
+  app.classList.toggle("to-no-reqs", !mine);
+  if (!window.hqHero.phone()) { box.innerHTML = ""; toHeroPrev = null; return; }
+  const b = currentStaffId ? getPtoBalance(currentStaffId) : { annual: DEFAULT_ANNUAL_PTO_HOURS, used: 0, pending: 0, available: 0 };
+  const left = Math.max(0, b.annual - b.used - b.pending), tot = Math.max(1, b.annual, b.used + b.pending + left);
+  const w = { u: b.used / tot * 100, p: b.pending / tot * 100, a: left / tot * 100 };
+  const days = Math.floor(b.available / 8), other = currentStaffId && currentStaffId !== myStaffId();
+  const tabs = [["mine", "My requests"], ["team", "Team"]];
+  if (isTimeOffManager()) tabs.push(["review", "Review"]);
+  const on = toHeroTab(), idx = Math.max(0, tabs.findIndex(t => t[0] === on));
+  const waiting = allRequests.filter(r => r.status === "pending").length;
+  const prev = toHeroPrev || { w: { u: 0, p: 0, a: 0 }, avail: 0, idx, n: tabs.length };
+  const bar = k => `<i class="to-hb-${k}" style="width:${prev.w[k]}%" data-w="${w[k]}"></i>`;
+  const thumb = n => `transform:translateX(${n * 100}%)`;
+  box.innerHTML = window.hqHero({ icon: "calendar-days", title: "Time Off", cls: "to-hero",
+    sub: (other ? currentEmployee + " · " : "") + (currentStaffId ? `${days} day${days === 1 ? "" : "s"} left this year` : "Sign in to see your balance"),
+    body: `<div class="pgh-big"><span class="to-hb-n">${prev.avail}</span><u>hrs left</u></div>
+      <div class="to-hb" role="img" aria-label="${b.used} used, ${b.pending} pending, ${left} left of ${b.annual} hours">${bar("u")}${bar("p")}${bar("a")}</div>
+      <div class="to-hb-lg"><span class="u">${b.used} used</span><span class="p">${b.pending} pending</span><span class="a">${left} left of ${b.annual}</span></div>
+      <div class="to-hseg" role="tablist" aria-label="Time off" style="--n:${tabs.length}"><i class="to-hseg-th" style="${thumb(prev.n === tabs.length ? prev.idx : idx)}"></i>${tabs.map((t, i) =>
+        `<button type="button" role="tab" data-to-seg="${t[0]}" aria-selected="${i === idx}">${t[1]}${t[0] === "review" && waiting ? `<em>${waiting > 99 ? "99+" : waiting}</em>` : ""}</button>`).join("")}</div>` });
+  const num = box.querySelector(".to-hb-n");
+  if (prev.avail !== b.available) window.hqHero.count(num, b.available, n => String(Math.round(n)), prev.avail); else num.textContent = b.available;
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    box.querySelectorAll(".to-hb i").forEach(i => { i.style.width = i.getAttribute("data-w") + "%"; });
+    const th = box.querySelector(".to-hseg-th"); if (th) th.style.transform = `translateX(${idx * 100}%)`;
+  }));
+  toHeroPrev = { w, avail: b.available, idx, n: tabs.length };
+}
+(function wireToHero() {
+  const orig = renderPtoBalances, origTabs = paintTabs;
+  renderPtoBalances = function() { const r = orig.apply(this, arguments); paintToHero(); return r; };
+  paintTabs = function() { const r = origTabs.apply(this, arguments); paintToHero(); return r; };
+  if (window.matchMedia) { const mq = window.matchMedia("(max-width: 1023px)"); const f = () => paintToHero(); mq.addEventListener ? mq.addEventListener("change", f) : mq.addListener(f); }
+})();

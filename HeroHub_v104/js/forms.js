@@ -138,6 +138,11 @@
         '<span class="fm-card-go">' + icon('pen-new', 18) + '<span>Fill in</span></span></button>';
     }).join('') + '</div>' : (window.hqEmpty ? window.hqEmpty({ icon: 'document', title: 'No forms yet', text: mgr ? 'Add a form in Manage forms.' : 'A manager hasn’t added any forms yet.', card: true, compact: true }) : '');
 
+    // Phones and small tablets (css/pgx-gear.css): the blue hero card (js/page-hero.js) carries the first form with
+    // Fill in, and quick date chips sit over the signed list. Laptops keep the cards and date fields as they were.
+    var hero = heroHtml(live), wk = weekStart(), mo = today().slice(0, 8) + '01', rng = !state.from && !state.to ? 'all' : state.from === wk && !state.to ? 'week' : state.from === mo && !state.to ? 'month' : '';
+    var chips = '<div class="gx-fm-chips gx-only" role="group" aria-label="Signed when">' + [['week', 'This week', wk], ['month', 'This month', mo], ['all', 'All', '']].map(function(c){
+      return '<button type="button" class="' + (rng === c[0] ? 'on' : '') + '" aria-pressed="' + (rng === c[0]) + '" onclick="hqForms.range(\'' + c[2] + '\')">' + c[1] + '</button>'; }).join('') + '</div>';
     var rows = filtered();
     var tools = mgr ? '<div class="fm-tools">' +
         '<label class="fx-search fm-q">' + icon('search', 18) + '<input type="search" class="fx-input" id="fm-q" placeholder="Search customer or address" aria-label="Search signed forms by customer or address" value="' + esc(state.q) + '"></label>' +
@@ -155,12 +160,24 @@
         '<span class="fm-row-meta"><span>' + esc(r.templateTitle || 'Form') + (r.photoCount ? ' · <span class="fm-row-ph">' + icon('camera', 14) + r.photoCount + (r.photoCount === 1 ? ' photo' : ' photos') + '</span>' : '') + '</span><span>' + esc(fmtWhen(r.signedAt)) + (mgr && r.collectedBy ? ' · ' + esc(r.collectedBy) : '') + '</span></span>' +
         pill + '<span class="fm-row-chev">' + icon('chevron-right', 18) + '</span></button></li>';
     }).join('') + '</ul>';
-    el.innerHTML = head + (state.err ? '<div class="fx-banner warn fm-msg">' + icon('alert-triangle', 20) + '<div><strong>Couldn’t load the forms</strong><span>' + esc(state.err) + '</span></div></div>' : '') +
-      '<h3 class="fm-sec">Start a form</h3>' + cards +
+    el.innerHTML = hero + head + (state.err ? '<div class="fx-banner warn fm-msg">' + icon('alert-triangle', 20) + '<div><strong>Couldn’t load the forms</strong><span>' + esc(state.err) + '</span></div></div>' : '') +
+      '<div class="fm-start' + (live.length === 1 ? ' gx-one' : '') + '"><h3 class="fm-sec">' + (live.length > 1 ? '<span class="gx-only">More forms</span><span class="gx-no">Start a form</span>' : 'Start a form') + '</h3>' + cards + '</div>' + chips +
       '<section class="fx-card fm-signed"><div class="fm-signed-h"><h3>' + (mgr ? 'Signed forms' : 'Forms you collected') + '</h3><span class="fx-muted">' + rows.length + (rows.length === 1 ? ' form' : ' forms') + '</span></div>' + tools + list + '</section>';
     var q = document.getElementById('fm-q');
     if(q) q.oninput = function(){ state.q = q.value; var pos = q.selectionStart; renderHome(el); var n = document.getElementById('fm-q'); if(n){ n.focus(); try{ n.setSelectionRange(pos, pos); }catch(e){} } };
     ['from', 'to'].forEach(function(k){ var i = document.getElementById('fm-' + k); if(i) i.onchange = function(){ state[k] = i.value; renderHome(el); }; });
+  }
+  function weekStart(){ var d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  // A short line for the hero: the waiver's own, else the intro's first sentence (CSS clamps it to two lines).
+  function shortIntro(t){ if(t.id === 'damage-waiver') return 'For damage that was there before we arrived.'; var m = /^[^.!?]*[.!?]?/.exec(String(t.intro || '').trim()); return (m && m[0]) || 'Customer details and a signature.'; }
+  function heroHtml(live){
+    if(!window.hqHero) return '';
+    var t = live[0], wk = weekStart(), n = (state.subs || []).filter(function(r){ return r.status !== 'void' && localDay(r.signedAt) >= wk; }).length;
+    var body = t ? '<div class="gx-ftpl"><span class="gx-ftpl-ic" aria-hidden="true">' + icon(t.id === 'damage-waiver' ? 'shield-check' : 'document', 22) + '</span><span class="gx-ftpl-t"><b>' + esc(t.title || 'Untitled form') + '</b><small>' + esc(shortIntro(t)) + '</small></span>' +
+        '<button type="button" class="gx-fill" onclick="hqForms.fill(\'' + esc(t.id) + '\')">Fill in</button></div>'
+      : '<div class="pgh-sub" style="margin-top:18px">' + (isMgr() ? 'No forms yet. Add one in Manage forms.' : 'A manager hasn’t added any forms yet.') + '</div>';
+    body += '<div class="pgh-chips"><span class="pgh-chip">' + n + ' signed this week</span></div>';
+    return window.hqHero({ icon: 'pen-new', title: 'Forms', sub: 'Customer signs', body: body, cls: 'gx-hero' });
   }
   // Managers look a form up by address when a customer calls later, so the search ignores case, punctuation, extra
   // spaces and the usual street abbreviations ("123 Main Street" finds "123 main st.").
@@ -692,6 +709,7 @@
     saveTemplate: saveTemplate,
     archive: archive,
     clearFilter: function(){ state.q = ''; state.from = ''; state.to = ''; render(); },
+    range: function(from){ state.from = from || ''; state.to = ''; render(); },
     load: loadAll, render: render, makePad: makePad,
     // For the menu (js/layout.js): the forms people can fill in, and opening one straight to filling it in.
     templates: function(){

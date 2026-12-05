@@ -165,6 +165,51 @@
   }, true);
   document.addEventListener('keydown', function(e){ if(e.key === 'Enter' && e.target.closest && e.target.closest('#emp-profile-grid .hq-team-copy')) e.stopPropagation(); }, true);
 
+  // ---- Phones and small tablets (under 1024 px; css/pgx-team.css): everyone's initials in the blue page hero
+  // (js/page-hero.js), a coloured tag per person for their access, and a tap opens their phone, truck and status. ----
+  var TAGS = { field: ['Field tech', 'mint'], sales: ['Sales', 'butter'], manager: ['Manager', 'sky'], admin: ['Admin', 'sky'] };
+  function tagOf(x){
+    var uid = uidOf(x), st = uid && S.staff[uid];
+    if(st && TAGS[st.role]) return TAGS[st.role];
+    var r = String((x && x.role) || '').toLowerCase();
+    return /owner|manager|admin/.test(r) ? TAGS.manager : /sales/.test(r) ? TAGS.sales : /office/.test(r) ? ['Office', 'peach'] : /field|tech|crew/.test(r) ? TAGS.field : ['Team', 'plain'];
+  }
+  function ini(n){ return String(n || '?').trim().split(/\s+/).slice(0, 2).map(function(w){ return w[0] || ''; }).join('').toUpperCase() || '?'; }
+  function rowOfTr(tr){
+    var id = tr.getAttribute('data-team'); if(id) return rowById(id);
+    var b = tr.querySelector('.hq-shout-btn'), n = b && b.getAttribute('data-name');
+    return n ? (window.empProfileData || []).filter(function(r){ return (r.name || '') === n; })[0] : null;
+  }
+  function phoneTeam(){
+    var scr = document.getElementById('profiles'), body = scr && scr.querySelector('.tool-body'); if(!body) return;
+    var host = document.getElementById('pgx-team-hero');
+    if(!host){ host = document.createElement('div'); host.id = 'pgx-team-hero'; body.insertBefore(host, body.firstChild); }
+    // Each row: a coloured tag, the job title under the name, and the face tinted to match (all hidden on wide screens).
+    document.querySelectorAll('#emp-profile-grid tr.emp-row').forEach(function(tr){
+      var x = rowOfTr(tr); if(!x) return;
+      var t = tagOf(x), cell = tr.querySelector('.emp-c-user .m-user-cell > div');
+      if(!tr.querySelector('.pgx-c-tag')){ var td = document.createElement('td'); td.className = 'pgx-c-tag'; tr.insertBefore(td, tr.children[1] || null); }
+      tr.querySelector('.pgx-c-tag').innerHTML = '<span class="pgx-tag is-' + t[1] + '">' + esc(t[0]) + '</span>';
+      if(cell && !cell.querySelector('.pgx-job')){ var j = document.createElement('small'); j.className = 'pgx-job'; j.textContent = x.role || x.email || ''; cell.appendChild(j); }
+      var av = tr.querySelector('.emp-c-user .m-avatar'); if(av) av.classList.add('pgx-av', 'is-' + t[1]);
+    });
+    var all = (window.empProfileData || []).filter(function(x){ return !x.inactive; });
+    if(!all.length){ host.innerHTML = window.hqHero ? window.hqHero({ icon: 'users', title: 'Team', sub: 'No one here yet', cls: 'pgx-team-hero' }) : ''; return; }
+    var online = {}; try{ (window.tcOnlineList ? window.tcOnlineList() : []).forEach(function(o){ if(o && o.uid) online[o.uid] = 1; }); }catch(e){}
+    var on = all.filter(function(x){ return online[uidOf(x)]; }).length;
+    var never = isAdmin() && S.loaded ? all.filter(function(x){ return statusOf(uidOf(x)).key === 'never'; }).length : 0;
+    var still = !!host.querySelector('.pgh'), max = all.length > 8 ? 7 : 8;
+    var faces = all.slice(0, max).map(function(x, i){ var t = tagOf(x); return '<span class="pgx-face is-' + t[1] + '" style="--i:' + i + '" title="' + esc(x.name || '') + (online[uidOf(x)] ? ', online now' : '') + '">' + esc(ini(x.name)) + (online[uidOf(x)] ? '<i></i>' : '') + '</span>'; }).join('')
+      + (all.length > max ? '<span class="pgx-face is-more" style="--i:' + max + '">+' + (all.length - max) + '</span>' : '');
+    var chips = (on ? '<span class="pgh-chip ok">' + on + ' online now</span>' : '') + (never ? '<span class="pgh-chip">' + never + ' haven’t signed in yet</span>' : '');
+    host.innerHTML = window.hqHero ? window.hqHero({ icon: 'users', title: 'Team', sub: all.length + (all.length === 1 ? ' person' : ' people'), cls: 'pgx-team-hero' + (still ? ' pgx-still' : ''),
+      body: '<div class="pgx-faces" aria-hidden="true">' + faces + '</div>' + (chips ? '<div class="pgh-chips">' + chips + '</div>' : '') }) : '';
+  }
+  if(window.matchMedia){ var mq = window.matchMedia('(max-width: 1023px)'), again = function(){ var s = document.getElementById('profiles'); if(s && s.classList.contains('active') && window.empProfileRender) window.empProfileRender(); };
+    if(mq.addEventListener) mq.addEventListener('change', again); else if(mq.addListener) mq.addListener(again); }
+  // Phones: Add person is the floating button (admins only), as on the other pages.
+  if(typeof window.hhFab === 'function') window.hhFab('profiles', { label: 'Add person', icon: 'user-plus', show: isAdmin, run: function(){ window.hqTeamAdd(); } });
+
   var render0 = window.empProfileRender;
   if(typeof render0 === 'function'){
     window.empProfileRender = function(){
@@ -173,6 +218,7 @@
       var r;
       try{ r = render0.apply(this, arguments); } finally { if(admin) window.empProfileData = all; }
       try{ toolbar(); if(admin && S.loaded) decorate(); copyButtons(); }catch(e){ console.warn('team admin', e); }
+      try{ phoneTeam(); }catch(e){ console.warn('team hero', e); }
       // Empty-state action goes to Add person, not the Admin Panel.
       var empty = document.querySelector('#emp-profile-grid [onclick*="goTo(\'admin\')"]');
       if(empty){ empty.setAttribute('onclick', 'hqTeamAdd()'); }
@@ -305,6 +351,74 @@
       try{ await loadAdmin(); if(typeof window.empProfileLoad === 'function') window.empProfileLoad(); }catch(e){}
       return r;
     };
+  }
+
+  // ---- Admin Panel on phones and small tablets (css/pgx-team.css): today at a glance as four coloured tiles in the
+  // blue page hero that count up, what needs attention with one action per row, recent activity as a timeline, and
+  // Open Team. The numbers are the ones adminDashboardLoad (js/app.js) already works out; wide screens are unchanged. ----
+  var TONES = ['sky', 'mint', 'peach', 'butter'];
+  function toneOf(n){ var h = 0; n = String(n || ''); for(var i = 0; i < n.length; i++) h = (h * 31 + n.charCodeAt(i)) >>> 0; return TONES[h % 4]; }
+  function statCard(i){ var c = document.querySelectorAll('#admin-dashboard-section .admin-stat-card')[i]; if(c) c.click(); }
+  function num(id){ var t = ((document.getElementById(id) || {}).textContent || '').trim(); return /^\d+$/.test(t) ? +t : null; }
+  function dates(r){ var d = (r.dates && r.dates.length ? r.dates.slice().sort() : [r.date]).filter(Boolean), f = function(s){ return new Date(s + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); };
+    return !d.length ? 'time' : d.length === 1 ? f(d[0]) : f(d[0]) + ' – ' + f(d[d.length - 1]); }
+  var VERB = { 'Check Out': 'checked out', 'Check In': 'returned', 'New Asset': 'added', 'Edit Asset': 'updated', 'Assign Truck': 'put on a truck:' };
+  function verb(e){ return e.type === 'Maintenance' ? (e.status === 'Needs Repair' ? 'reported a problem with' : e.backInService ? 'put back in service' : 'serviced') : VERB[e.type]; }
+  // "Today", "Yesterday", or "Dec 3" for an entry's date (YYYY-MM-DD) or time stamp.
+  function day(v){
+    var d = typeof v === 'number' ? new Date(v) : /^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) ? new Date(v + 'T12:00:00') : null; if(!d || isNaN(d)) return String(v || '');
+    var t = new Date(); t.setHours(0, 0, 0, 0); var k = new Date(d); k.setHours(0, 0, 0, 0); var diff = Math.round((t - k) / 864e5);
+    return diff === 0 ? 'Today' : diff === 1 ? 'Yesterday' : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  }
+  function phoneAdmin(){
+    var scr = document.getElementById('admin'), anchor = document.getElementById('admin-dashboard-section'); if(!scr || !anchor || !window.hqHero) return;
+    var host = document.getElementById('pgx-admin');
+    if(!host){ host = document.createElement('div'); host.id = 'pgx-admin'; host.className = 'pgx-admin'; anchor.parentNode.insertBefore(host, anchor); }
+    var inv = [], log = [], reqs = [];
+    try{ if(typeof assetBuildInventory === 'function') inv = Object.values(assetBuildInventory()); }catch(e){}
+    try{ if(typeof assetEntriesNewest === 'function') log = assetEntriesNewest().filter(function(e){ return e.type !== 'Debug'; }).slice(0, 5); }catch(e){}
+    try{ reqs = (window.whTimeOffRequests ? window.whTimeOffRequests() : []).filter(function(r){ return r.status === 'pending' && !r.teamOnly; }); }catch(e){}
+    var g = [['ad-assets-out', 'Checked out', 'tool', 'sky'], ['ad-assets-repair', 'Needs repair', 'tool', 'peach'], ['ad-announcements', 'Unread news', 'speakerphone', 'butter'], ['ad-timeoff', 'Time off waiting', 'calendar-event', 'mint']];
+    var vals = g.map(function(x){ return num(x[0]); }), ready = vals.some(function(v){ return v != null; });
+    var count = ready && !host.__counted, still = !!host.querySelector('.pgh');
+    var glance = '<div class="pgx-glance">' + g.map(function(x, i){
+      return '<button type="button" class="pgx-gl" data-pgx-stat="' + i + '" style="--i:' + i + '"><span class="pgx-tl is-' + x[3] + '">' + ic(x[2], 18) + '</span><b data-n="' + (vals[i] == null ? '' : vals[i]) + '">' + (vals[i] == null ? '–' : count ? '0' : vals[i]) + '</b><small>' + x[1] + '</small></button>';
+    }).join('') + '</div>';
+    var repair = inv.filter(function(i){ return i.status === 'Needs Repair'; });
+    var att = repair.slice(0, 4).map(function(i){ return { ic: 'tool', tone: 'peach', t: (i.asset || i.tag) + ' needs repair', s: (function(h){ var by = h.employee || h.createdBy; return [i.notes || i.condition || 'Needs a look', by ? 'Reported by ' + by : '', i.lastDate ? day(i.lastDate) : ''].filter(Boolean).join(' · '); })((i.history || [])[(i.history || []).length - 1] || {}), a: 'Open', go: 'repair' }; })
+      .concat(reqs.slice(0, 4).map(function(r){ return { ic: 'calendar-event', tone: 'butter', t: (r.employee || 'Someone') + ' asked for ' + dates(r) + ' off', s: (r.hours ? r.hours + ' hrs' : 'Time off') + (r.submittedTs ? ' · sent ' + ago(r.submittedTs) : ''), a: 'Review', go: 'timeoff' }; }));
+    var attHtml = '<section class="pgx-card"><div class="pgx-ch"><h3>Needs attention</h3><span>' + (att.length || '') + '</span></div>'
+      + (att.length ? att.map(function(x, i){ return '<div class="pgx-row" style="--i:' + i + '"><span class="pgx-tl is-' + x.tone + '">' + ic(x.ic, 20) + '</span><div class="pgx-grow"><b>' + esc(x.t) + '</b><small>' + esc(x.s) + '</small></div><button type="button" class="pgx-pillb" data-pgx-att="' + x.go + '">' + x.a + '</button></div>'; }).join('')
+        : '<p class="pgx-none">' + ic('check-circle', 20) + 'Nothing needs you right now.</p>') + '</section>';
+    var actHtml = log.length ? '<section class="pgx-card"><div class="pgx-ch"><h3>Recent activity</h3><span>tools and equipment</span></div><div class="pgx-tline">' + log.map(function(e, i){
+      var who = e.employee || e.createdBy || 'Someone', tone = toneOf(who), v = verb(e), thing = String(e.asset || e.tag || 'equipment'), what = v ? v + (e.type === 'Assign Truck' ? ' ' + thing + (e.truck ? ' on ' + e.truck : '') : ' the ' + thing.charAt(0).toLowerCase() + thing.slice(1)) : String(e.type || 'Updated').toLowerCase() + ' · ' + thing;
+      return '<div style="--i:' + i + '"><i class="is-' + tone + '"></i><span class="pgx-av is-' + tone + '">' + esc(ini(who)) + '</span><div class="pgx-grow"><b>' + esc(who) + '</b> ' + esc(what) + '<small>' + esc(e.date || (e.ts ? ago(e.ts) : '')) + '</small></div></div>';
+    }).join('') + '</div></section>' : '';
+    host.innerHTML = window.hqHero({ icon: 'shield-check', title: 'Admin', sub: 'Today at a glance', cls: 'pgx-admin-hero' + (still ? ' pgx-still' : ''), body: glance })
+      + '<div class="pgx-admin-body' + (host.__body ? ' pgx-still' : '') + '">' + (ready ? attHtml + actHtml : '')
+      + '<button type="button" class="pgx-ghost" data-pgx-team>' + ic('users', 20) + 'Open Team</button></div>';
+    if(ready) host.__body = true;
+    if(count && window.hqHero.phone()){
+      host.__counted = true;
+      host.querySelectorAll('.pgx-gl b[data-n]').forEach(function(b, i){ var to = +b.getAttribute('data-n'); if(b.getAttribute('data-n') === '') return; setTimeout(function(){ window.hqHero.count(b, to, function(n){ return String(Math.round(n)); }); }, i * 90); });
+    } else if(ready) host.__counted = true;
+  }
+  document.addEventListener('click', function(e){
+    var b = e.target.closest && e.target.closest('#pgx-admin [data-pgx-stat], #pgx-admin [data-pgx-att], #pgx-admin [data-pgx-team]'); if(!b) return;
+    if(b.hasAttribute('data-pgx-team')){ window.goTo('profiles'); return; }
+    if(b.hasAttribute('data-pgx-stat')){ statCard(+b.getAttribute('data-pgx-stat')); return; }
+    if(b.getAttribute('data-pgx-att') === 'repair') statCard(1);
+    else { window.goTo('timeoff'); setTimeout(function(){ if(window.hqTimeoffPane) window.hqTimeoffPane('review'); }, 250); }
+  });
+  var dash0 = window.adminDashboardLoad;
+  if(typeof dash0 === 'function'){
+    window.adminDashboardLoad = async function(){ var r = await dash0.apply(this, arguments); try{ phoneAdmin(); }catch(e){ console.warn('admin hero', e); } return r; };
+  }
+  // Paint the hero the moment the page opens (numbers fill in once adminDashboardLoad has them).
+  var go0 = window.goTo;
+  if(typeof go0 === 'function'){
+    window.goTo = function(id){ var r = go0.apply(this, arguments); if(id === 'admin'){ try{ var h = document.getElementById('pgx-admin'); if(h){ h.__counted = h.__body = false; h.innerHTML = ''; } phoneAdmin(); }catch(e){} } return r; };
+    for(var gk in go0) if(Object.prototype.hasOwnProperty.call(go0, gk)) window.goTo[gk] = go0[gk];
   }
 
 })();

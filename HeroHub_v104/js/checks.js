@@ -161,15 +161,41 @@
       var k = r.created_by || r.created_by_name;
       if(!m[k]){ m[k] = { name: r.created_by_name || staffName(r.created_by) || 'Unknown', amt: 0, n: 0, od: 0, way: false }; H.push(m[k]); }
       m[k].amt += Number(r.amount || 0); m[k].n++; if(overdue(r)) m[k].od++; if(bucket(r) === 2) m[k].way = true;
+      (m[k].list = m[k].list || []).push(r);
     });
     H.sort(function(a, b){ return b.amt - a.amt; });
     var mx = Math.max.apply(null, H.map(function(h){ return h.amt; }).concat([1]));
+    var tap = !!(window.hqHero && hqHero.phone());
     var body = !H.length ? '<p class="ck-quiet">No one is holding a check.</p>' : H.map(function(h, i){
-      return '<div class="ck-hd"><span class="ck-av xs" aria-hidden="true">' + esc(initials(h.name)) + '</span><div class="ck-hdm"><div class="ck-hdt"><b>' + esc(h.name) + '</b><span>' +
+      // Phones: tap a holder to see their checks (css/pgx-money.css); the list stays hidden on laptops.
+      var mine = h.list.slice().sort(function(a, b){ return daysOut(b) - daysOut(a); }).map(function(r){
+        var d = daysOut(r);
+        return '<button type="button" class="ck-hdc" data-ck-open="' + esc(r.id) + '"><span>' + esc(r.customer) + '</span><span class="ck-hdd' + (overdue(r) ? ' is-late' : '') + '">' + (d === 0 ? 'today' : plural(d, 'day', 'days')) + '</span><b>' + moneyShort(r.amount) + '</b></button>';
+      }).join('');
+      return '<div class="ck-hd"' + (tap ? ' data-ck-hold role="button" tabindex="0" aria-expanded="false"' : '') + '><span class="ck-av xs" aria-hidden="true">' + esc(initials(h.name)) + '</span><div class="ck-hdm"><div class="ck-hdt"><b>' + esc(h.name) + '</b><span>' +
         (h.od ? '<em class="' + (h.way ? 'is-late' : 'is-wait') + '">' + h.od + ' overdue</em> · ' : '') + plural(h.n, 'check', 'checks') + ' · <b>' + moneyShort(h.amt) + '</b></span></div>' +
-        '<div class="ck-hdbar"><i class="' + (h.way ? 'is-err' : h.od ? 'is-warn' : '') + '" style="width:' + (h.amt / mx * 100).toFixed(1) + '%;--i:' + i + '"></i></div></div></div>';
+        '<div class="ck-hdbar"><i class="' + (h.way ? 'is-err' : h.od ? 'is-warn' : '') + '" style="width:' + (h.amt / mx * 100).toFixed(1) + '%;--i:' + i + '"></i></div></div><div class="ck-hdl">' + mine + '</div></div>';
     }).join('');
     return '<section class="ck-card ck-c4" id="ck-holding"><div class="ck-ch"><span class="ck-ico">' + ic('users', 18) + '</span><h3>Who’s holding checks</h3></div><div id="ck-hold">' + body + '</div></section>';
+  }
+
+  // ---------- phone hero (js/page-hero.js) ----------
+  // What's still out, counted up, and how many are past the reminder; when nothing is out, one calm card.
+  function heroHtml(outs, mgr){
+    if(!window.hqHero) return '';
+    var late = outs.filter(overdue).length, tot = sumOf(outs), body;
+    if(outs.length){
+      body = '<div class="pgh-big"><span data-ck-count="' + tot + '" id="ck-hn">' + moneyShort(reduced() ? tot : 'ck-hn' in shown ? shown['ck-hn'] : animateNext ? 0 : tot) + '</span></div>' +
+        '<div class="pgh-chips"><span class="pgh-chip">' + plural(outs.length, 'check', 'checks') + '</span>' +
+        (late ? '<span class="pgh-chip red">' + late + ' past the reminder</span>' : '<span class="pgh-chip ok">None past the reminder</span>') + '</div>' +
+        (mgr ? '' : '<p class="pgh-sub pgx-ck-note">Drop ' + (outs.length === 1 ? 'it' : 'them') + ' at the office. The office marks ' + (outs.length === 1 ? 'it' : 'them') + ' received.</p>');
+    } else {
+      var last = visible().filter(function(r){ return r.status === 'received' && r.received_at; }).sort(function(a, b){ return String(b.received_at).localeCompare(String(a.received_at)); })[0];
+      body = '<svg class="pgx-ring" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" transform="rotate(-90 32 32)"/><path d="m21 33 8 8 15-17"/></svg>' +
+        '<div class="pgh-big pgx-calm">' + (mgr ? 'Every check is in' : 'You’re not holding any checks') + '</div>' +
+        '<p class="pgh-sub">' + (last ? 'Last one turned in ' + esc(fmtShort(key(new Date(last.received_at)))) + (mgr && last.created_by_name ? ' by ' + esc(first(last.created_by_name)) : '') + '.' : mgr ? 'Nothing is waiting to come in.' : 'Got a check at a job? Tap Log a check.') + '</p>';
+    }
+    return hqHero({ icon: 'dollar', title: 'Checks', sub: outs.length ? (mgr ? 'Still out' : 'With you') : 'All turned in', body: body, cls: 'pgx-ck' + (outs.length ? '' : ' is-calm') });
   }
 
   // ---------- the page ----------
@@ -178,7 +204,7 @@
     if(!filter) filter = isMgr() ? 'out' : 'all';
     var all = visible(), mgr = isMgr();
     var outs = all.filter(function(r){ return r.status === 'out'; }), late = outs.filter(overdue);
-    var html = '<div class="ck-grid' + (animateNext ? ' is-intro' : '') + '">' + stillOutHtml(outs, mgr) + pastHtml(outs) + (mgr ? stripHtml(outs) + holdHtml(outs) : '');
+    var html = heroHtml(outs, mgr) + '<div class="ck-grid' + (animateNext ? ' is-intro' : '') + (outs.length ? '' : ' is-allin') + (late.length ? '' : ' is-nolate') + '">' + stillOutHtml(outs, mgr) + pastHtml(outs) + (mgr ? stripHtml(outs) + holdHtml(outs) : '');
     var chips = mgr ? [['out', 'Not received'], ['overdue', 'Overdue'], ['received', 'Received'], ['all', 'All']] : [['all', 'All'], ['out', 'With me'], ['received', 'Received']];
     html += '<section class="ck-card ck-c12 ck-listcard"><div class="ck-head"><div class="m3-chips" role="group" aria-label="Show">' + chips.map(function(c){
       var on = filter === c[0];
@@ -403,6 +429,15 @@
 
   function paint(){ renderList(); renderHome(); }
 
+  function toggleHold(h){ var on = !h.classList.contains('is-open'); h.classList.toggle('is-open', on); h.setAttribute('aria-expanded', String(on)); }
+  document.addEventListener('click', function(e){
+    var h = e.target.closest && e.target.closest('[data-ck-hold]');
+    if(h && !e.target.closest('[data-ck-open]')){ toggleHold(h); return; }
+  });
+  document.addEventListener('keydown', function(e){
+    var h = (e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('[data-ck-hold]') ? e.target : null;
+    if(h){ e.preventDefault(); toggleHold(h); }
+  });
   document.addEventListener('click', function(e){
     var t = e.target.closest('[data-ck-open],[data-ck-new],[data-ck-filter],[data-ck-go],[data-ck-summary]'); if(!t) return;
     if(t.hasAttribute('data-ck-filter')){ filter = t.getAttribute('data-ck-filter'); renderList(); return; }

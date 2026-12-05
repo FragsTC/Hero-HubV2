@@ -187,6 +187,7 @@
   function nowLine(){ var d = new Date(); return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) + ' · ' + (F() ? F().clock(Date.now()) : ''); }
   function render(){
     var root = rootEl(); if(!root) return;
+    mdHero(root);
     if(FO.done){ root.innerHTML = FO.done; return; }
     var names = STEPS[FO.mode], last = names.length, body = FO.mode === 'start' ? startPane() : endPane();
     var next = FO.step < last ? '<button type="button" class="fx-btn primary lg" id="fo-next" onclick="foStep(1)">Next: ' + esc(names[FO.step]) + ic('chevron-right', 18) + '</button>'
@@ -196,6 +197,45 @@
       '<div class="md-pane fo-pane">' + body + '</div>' +
       '<footer class="md-foot"><button type="button" class="fx-btn ghost" onclick="foStep(-1)"' + (FO.step === 1 ? ' disabled' : '') + ' aria-label="Back">' + ic('chevron-left', 18) + '<span class="lbl">Back</span></button>' +
       '<span class="md-foot-sum" id="fo-foot-sum">' + footSum() + '</span>' + next + '</footer></section>' + receipt() + '</div>';
+  }
+  // Phones (under 1024 px; css/pgx-time.css): the blue card on top. The four steps run across it and fill as you go;
+  // once your day is started it shows a check and a clock that keeps ticking.
+  var heroTimer = 0, heroDoneTs = 0;
+  var HEADS = { start: ['Pick your truck', 'Read the engine hours', 'Grab your gear', 'Start your day'], end: ['Pick your truck', 'Read the engine hours', 'Check your gear in', 'End your day'] };
+  function clockSince(ts){ var s = Math.max(0, Math.floor((Date.now() - ts) / 1000)); return Math.floor(s / 3600) + ':' + String(Math.floor(s / 60) % 60).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); }
+  function timeOf(ts){ return new Date(ts).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); }
+  function mdHero(root){
+    var box = document.getElementById('myd-hero');
+    if(!window.hqHero) return;
+    if(!box){ box = document.createElement('div'); box.id = 'myd-hero'; root.parentNode.insertBefore(box, root); }
+    clearInterval(heroTimer);
+    if(!window.hqHero.phone()){ box.innerHTML = ''; return; }
+    var names = STEPS[FO.mode], heads = HEADS[FO.mode], o = openShift(FO.person), body, sub, live = 0;
+    if(FO.done && FO.mode === 'start' && !/is-warn/.test(FO.done)){
+      if(!heroDoneTs) heroDoneTs = Date.now();
+      live = (o && o.ts) || heroDoneTs;
+      sub = 'On the clock';
+      body = '<div class="md-hclk"><svg class="md-ring" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" transform="rotate(-90 32 32)"/><path d="m21 33 8 8 15-17"/></svg>' +
+        '<div><div class="pgh-big md-hbig" id="md-hclk" role="timer">' + clockSince(live) + '</div><div class="pgh-sub">' + esc(chosenTruck() || (o && o.truck) || '') + ' · started ' + esc(timeOf(live)) + '</div></div></div>';
+    }else if(FO.done){
+      heroDoneTs = 0;
+      sub = FO.mode === 'end' ? 'Day done' : 'Day started';
+      body = '<div class="pgh-big md-hbig">' + (FO.mode === 'end' ? 'See you tomorrow' : 'Check the list below') + '</div>';
+    }else{
+      heroDoneTs = 0;
+      if(o && o.ts){ live = o.ts; sub = 'On the clock since ' + timeOf(o.ts); } else sub = FO.mode === 'end' ? 'Ending your day' : 'Not started';
+      body = '<div class="pgh-big md-hbig">' + esc(heads[FO.step - 1] || names[FO.step - 1]) + '</div>' +
+        '<ol class="md-hsteps" aria-label="Step ' + FO.step + ' of ' + names.length + '">' + names.map(function(n, i){
+          var k = i + 1, c = k < FO.step ? 'dn' : k === FO.step ? 'cur' : '';
+          return '<li class="' + c + '"' + (k === FO.step ? ' aria-current="step"' : '') + '><i></i><small>' + esc(n) + '</small></li>';
+        }).join('') + '</ol>';
+    }
+    box.innerHTML = window.hqHero({ icon: FO.mode === 'end' ? 'sunset' : 'sunrise', title: 'My Day', sub: sub, cls: 'myd-hero', body: body });
+    if(live && document.getElementById('md-hclk')) heroTimer = setInterval(function(){
+      var el = document.getElementById('md-hclk'), scr = document.getElementById('myday');
+      if(!el || !scr || !scr.classList.contains('active')){ clearInterval(heroTimer); return; }
+      el.textContent = clockSince(live);
+    }, 1000);
   }
   function plateOf(t){ var d = F() ? F().detail(t) : {}; return d.plate || ''; }
   function footSum(){

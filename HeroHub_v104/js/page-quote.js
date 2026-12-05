@@ -123,11 +123,43 @@
   // ---------- steps ----------
   var STEPS = [[1, 'Customer', 'Customer'], [2, 'Services', 'Services'], [3, 'Review & send', 'Review']];
   function paintSteps(){
+    paintHero();
     var nav = $('rq-steps'); if(!nav) return;
     nav.innerHTML = STEPS.map(function(s){
       var st = s[0] < step ? 'is-done' : s[0] === step ? 'is-on' : '';
       return '<button type="button" class="rq-step ' + st + '" data-step="' + s[0] + '"' + (s[0] === step ? ' aria-current="step"' : '') + '><i>' + (s[0] < step ? ic('check', 14) : s[0]) + '</i><span class="rq-long">' + s[1] + '</span><span class="rq-short">' + s[2] + '</span></button>';
     }).join('');
+  }
+  // ---------- page hero (phones and small tablets, under 1024px; js/page-hero.js) ----------
+  // The total leads and counts up as services go in; the three steps run across the card (tap one to jump to it).
+  // Built once and then updated in place, so it doesn't replay its entrance on every step.
+  function ph(){ return !!(window.hqHero && window.hqHero.phone && window.hqHero.phone()); }
+  function heroSub(){ return [Q.name, Q.address].filter(function(x){ return String(x || '').trim(); }).join(' · ') || 'Residential'; }
+  function heroCount(){ var n = lines().length; return n === 1 ? '1 service' : n + ' services'; }
+  function heroSteps(){
+    return STEPS.map(function(x){
+      var st = x[0] < step ? ' is-done' : x[0] === step ? ' is-on' : '';
+      return '<button type="button" class="rq-step rqh-step' + st + '" data-step="' + x[0] + '"' + (x[0] === step ? ' aria-current="step"' : '') + '><i></i><small>' + x[2] + '</small></button>';
+    }).join('');
+  }
+  function paintHero(){
+    var body = $('pricing-body'); if(!body) return;
+    var w = $('rq-hero-wrap');
+    if(!ph()){ if(w) w.innerHTML = ''; return; }
+    if(!w){ w = document.createElement('div'); w.id = 'rq-hero-wrap'; body.insertBefore(w, body.firstChild); }
+    if(!w.querySelector('.pgh')){
+      w.innerHTML = window.hqHero({ icon: 'calculator', title: 'Quote', sub: heroSub(), cls: 'rqh', label: 'Residential quote',
+        body: '<div class="pgh-big"><span id="rq-h-total" data-count="hero">$0</span></div><div class="pgh-sub"><span class="rqh-n">' + heroCount() + '</span></div>' +
+          '<nav class="rqh-steps" aria-label="Quote steps">' + heroSteps() + '</nav>' });
+      shown.hero = 0;
+    } else {
+      var sb = w.querySelector('.pgh-subt'); if(sb) sb.textContent = heroSub();
+      var n = w.querySelector('.rqh-n'); if(n && n.textContent !== heroCount()){ n.textContent = heroCount(); }
+      var nav = w.querySelector('.rqh-steps'); if(nav && nav.getAttribute('data-s') !== String(step)) nav.innerHTML = heroSteps();
+    }
+    var nav2 = w.querySelector('.rqh-steps'); if(nav2) nav2.setAttribute('data-s', String(step));
+    if(shown.hero == null) shown.hero = Number(String((w.querySelector('#rq-h-total') || {}).textContent || '').replace(/[^\d.]/g, '')) || 0;
+    countTo($('rq-h-total'), total());
   }
   function go(n, opts){
     n = Math.min(3, Math.max(1, n));
@@ -281,6 +313,7 @@
     GROUPS.forEach(function(g){ var b = document.querySelector('#pricing [data-badge="' + g[0] + '"]'); if(!b) return; var n = groupCount(g[0]); var was = b.textContent; b.textContent = n || ''; b.hidden = !n; if(n && String(n) !== was) replay(b, 'rq-bump'); });
   }
   function paintBar(){
+    paintHero();
     var bar = $('rq-bar'); if(!bar) return;
     if(step !== 2){ bar.hidden = true; return; }
     var n = lines().length;
@@ -484,4 +517,5 @@
     }).observe(scr, { attributes: true, attributeFilter: ['class'] });
   }
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watchScreen); else watchScreen();
+  if(window.matchMedia){ var hmq = window.matchMedia('(max-width: 1023px)'); var onH = function(){ paintHero(); }; if(hmq.addEventListener) hmq.addEventListener('change', onH); else if(hmq.addListener) hmq.addListener(onH); }
 })();

@@ -184,7 +184,8 @@
   function facePath(it){ return faceOf(it) === 'back' ? it.back_image_path : it.image_path; }
   function photoHtml(it){
     var url = cachedUrl(facePath(it));
-    return url ? imgHtml(it, url) : '<span class="uni-item-ph">' + icon('shirt', 44) + '</span>';
+    var sw = ['sky', 'mint', 'butter', 'peach'][Math.max(0, state.items.indexOf(it)) % 4];
+    return url ? imgHtml(it, url) : '<span class="uni-item-ph gx-sw-' + sw + '">' + icon('shirt', 44) + '</span>';
   }
   // Updates the photo and the Front/Back buttons in place (focus stays on the button that was pressed).
   function showFace(it){
@@ -453,20 +454,47 @@
       +   '<button type="button" class="btn-primary uni-place" id="uni-place"' + (lines.length ? '' : ' disabled') + '>Place order</button>'
       + '</div>';
   }
+  // Phones and small tablets (css/pgx-gear.css): the blue hero card (js/page-hero.js) with a ring of what's left of
+  // the allotment after the current order. The ring and the number follow the cart; the order sheet bumps on add.
+  var RING = 2 * Math.PI * 29, heroLeft = null, heroCount = 0;
+  function heroAfter(){ var b = state.bal; return b ? Math.max(0, cents(b.remaining) - cents(cart.total())) / 100 : 0; }
+  function heroOffset(left){ var b = state.bal; return b && b.allotment > 0 ? RING * (1 - Math.min(1, left / Number(b.allotment))) : RING; }
+  function heroHtml(){
+    if(!window.hqHero) return '';
+    var b = state.bal;
+    if(!b) return window.hqHero({ icon: 'shirt', title: 'Uniforms', sub: 'Your allotment', cls: 'gx-hero', body: '<div class="pgh-sub" style="margin-top:18px">Couldn’t load your balance. Try again below.</div>' });
+    var left = heroAfter(), has = !!lines0().length;
+    return window.hqHero({ icon: 'shirt', title: 'Uniforms', sub: 'Resets January 1', cls: 'gx-hero',
+      body: '<div class="gx-al"><svg class="gx-ring" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" class="tr"/><circle cx="32" cy="32" r="29" class="fg" id="gx-ring-fg" transform="rotate(-90 32 32)" style="stroke-dasharray:' + RING.toFixed(2) + ';stroke-dashoffset:' + heroOffset(left).toFixed(2) + '"/></svg>' +
+        '<div><div class="pgh-big gx-al-n"><span id="gx-uni-left">' + fmt(left) + '</span></div><div class="pgh-sub" id="gx-uni-sub">left of ' + fmt(b.allotment) + (has ? ' after this order' : ' this year') + '</div></div></div>' });
+  }
+  function heroSync(){
+    var n = document.getElementById('gx-uni-left'); if(!n || !state.bal) return;
+    var left = heroAfter(), has = !!lines0().length, fg = document.getElementById('gx-ring-fg'), sub = document.getElementById('gx-uni-sub');
+    if(fg) fg.style.strokeDashoffset = heroOffset(left).toFixed(2);
+    if(sub) sub.textContent = 'left of ' + fmt(state.bal.allotment) + (has ? ' after this order' : ' this year');
+    if(heroLeft != null && heroLeft !== left && window.hqHero.phone()) window.hqHero.count(n, left, fmt, heroLeft); else n.textContent = fmt(left);
+    heroLeft = left;
+  }
   function renderCart(){
     var el = document.getElementById('uni-cart'); if(!el) return;
     var empty = !lines0().length;
     el.className = 'm-card uni-cart' + (empty ? ' is-empty' : '') + (state.sheetOpen ? ' is-open' : '');
     el.innerHTML = cartHtml();
     var page = el.closest('.uni-page'); if(page) page.classList.toggle('has-cart', !empty);
+    var cnt = cart.lines().reduce(function(t, l){ return t + l.qty; }, 0);
+    if(cnt > heroCount && heroCount >= 0 && window.hqHero && window.hqHero.phone()){ el.classList.remove('gx-bump'); void el.offsetWidth; el.classList.add('gx-bump'); }
+    heroCount = cnt;
+    heroSync();
   }
   function render(){
     var r = root(); if(!r) return;
     bind(r);
     if(!state.loaded){ r.innerHTML = '<div class="m-card uni-loading" aria-busy="true">Loading uniforms…</div>'; return; }
+    heroLeft = null; heroCount = -1;
     r.innerHTML = '<div class="uni-page">'
       + (state.loadErr && state.items.length ? '<div class="uni-err uni-load-err" role="alert"><span>Couldn’t refresh uniforms: ' + esc(state.loadErr) + '</span><button type="button" class="btn-secondary uni-retry" data-uni-retry>Try again</button></div>' : '')
-      + balanceHtml()
+      + heroHtml() + balanceHtml()
       + '<div class="uni-layout"><div class="uni-main"><h2 class="section-title">Catalog</h2>' + catalogHtml() + ordersHtml() + '</div>'
       + '<aside class="m-card uni-cart" id="uni-cart" aria-label="Your order"></aside></div></div>';
     renderCart();
@@ -626,7 +654,7 @@
         try{ cart.add(it.id, q.size, q.qty); }catch(err){ toast(err.message, 'error'); return; }
         q.qty = 1; card.querySelector('[data-uni-qty]').textContent = '1'; qtyLimits(card, 1);
         t.textContent = 'Added'; t.classList.add('is-added');
-        setTimeout(function(){ t.textContent = 'Add to order'; t.classList.remove('is-added'); }, 1200);
+        setTimeout(function(){ t.textContent = 'Add'; t.classList.remove('is-added'); }, 1200);
       } else if(t.hasAttribute('data-uni-cart-step')){
         var i = Number(t.getAttribute('data-i')), cur = lines0()[i]; if(cur) cart.set(i, cur.qty + Number(t.getAttribute('data-uni-cart-step')));
       } else if(t.hasAttribute('data-uni-remove')){

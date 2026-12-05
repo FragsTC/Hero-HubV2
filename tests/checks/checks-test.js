@@ -183,7 +183,12 @@ const CASES = {
       // Still out: 6 checks, $1,860. On time: Brooks $300. Past reminder (0-3 days): Lee 330 + Nguyen 180 + Patel 480 = $990. Way overdue (>3): Carter 310 + Gomez 260 = $570.
       check(ov.still === '$1,860' && /6 checks/.test(ov.stillHead), tag + 'still out ' + JSON.stringify(ov));
       check(JSON.stringify(ov.segs) === JSON.stringify([['ag0', 300], ['ag1', 990], ['ag2', 570]]), tag + 'aging ' + JSON.stringify(ov.segs));
-      check(/On time \$300/.test(ov.legend) && /Past reminder \$990/.test(ov.legend) && /Way overdue \$570/.test(ov.legend), tag + 'legend ' + ov.legend);
+      // (On phones the Still out card gives way to the page hero, so its text is read unrendered: no spaces.)
+      check(/On time ?\$300/.test(ov.legend) && /Past reminder ?\$990/.test(ov.legend) && /Way overdue ?\$570/.test(ov.legend), tag + 'legend ' + ov.legend);
+      if (vp === 'phone') {
+        const hero = await p.$eval('#checks .pgh', h => h.innerText.replace(/\s+/g, ' ')).catch(() => '');
+        check(/\$1,860/.test(hero) && /6 checks/.test(hero) && /5 past the reminder/.test(hero), tag + 'hero ' + hero);
+      }
       // Past the reminder: 5 checks, $1,560; the 3 that waited longest, with days past the reminder.
       check(ov.past === '$1,560' && /5 to chase/.test(ov.pastHead), tag + 'past ' + ov.past + ' ' + ov.pastHead);
       check(ov.chase.length === 3 && /Gomez residence.*Dylan.*7d.*\$260/.test(ov.chase[0]) && /Carter residence.*4d.*\$310/.test(ov.chase[1]) && /Patel residence.*Daniel.*2d.*\$480/.test(ov.chase[2]), tag + 'chase ' + JSON.stringify(ov.chase));

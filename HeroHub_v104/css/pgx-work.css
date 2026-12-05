@@ -1,1 +1,167 @@
 /* Phone page redesign (work pages): see js/page-hero.js. Phones and small tablets only. */
+
+/* ===================== Boards (js/boards.js): hero, coloured columns, tick to done ===================== */
+@media (max-width: 1023px) {
+  /* Palette from the phone Home: a tint and its readable ink, per tone. */
+  #boards-root { --bdt-sky: #DCEBF7; --bdk-sky: #0B4F80; --bdt-butter: #FAF0CC; --bdk-butter: #7A4D06; --bdt-peach: #FBE4D6; --bdk-peach: #8A3A17; --bdt-mint: #DCF2E8; --bdk-mint: #0F6143; --bdt-grey: #E9EDF2; --bdk-grey: #4B5B6B; }
+  html[data-theme="dark"] #boards-root { --bdt-sky: #21405F; --bdk-sky: #9CCBF0; --bdt-butter: #463A16; --bdk-butter: #EBCF84; --bdt-peach: #4A2A1C; --bdk-peach: #F2B89A; --bdt-mint: #17402F; --bdk-mint: #8FD9B6; --bdt-grey: #243244; --bdk-grey: #B3C0CC; }
+
+  /* Hero: the board name is the title; tapping it opens the native board picker (the select sits over it). */
+  #boards-root .pgh.bdh { margin-bottom: 0; }
+  #boards-root .bdh .pgh-tt { flex: 1 1 auto; }
+  #boards-root .bdh .pgh-title { font-size: 21px; font-weight: 800; overflow: visible; }
+  #boards-root .bdh-pick { position: relative; display: inline-flex; align-items: center; gap: 6px; max-width: 100%; vertical-align: top; border-radius: 10px; }
+  #boards-root .bdh-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #boards-root .bdh-pick svg { flex: none; width: 20px; height: 20px; }
+  #boards-root .bdh-pick:focus-within { outline: 2px solid #fff; outline-offset: 3px; }
+  #boards-root .bdh #bd-switch { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; padding: 0; border: 0; opacity: 0; cursor: pointer; font-size: 16px; box-shadow: none; -webkit-appearance: none; appearance: none; }
+  #boards-root .bdh-cnts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 18px; }
+  #boards-root .bdh-cnt { min-width: 0; padding: 9px 12px 8px; border-radius: 16px; background: rgba(255, 255, 255, .16); color: #fff; transition: background-color .3s, color .3s; }
+  #boards-root .bdh-cnt b { display: block; font-size: 24px; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  #boards-root .bdh-cnt small { display: block; font-size: 12.5px; font-weight: 600; opacity: .88; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #boards-root .bdh-cnt.is-today { background: #FAF0CC; color: #7A4D06; }
+  #boards-root .bdh-cnt.is-late { background: #FFE1DB; color: #9B2C1C; }
+  #boards-root .bdh-cnt.is-today small, #boards-root .bdh-cnt.is-late small { opacity: 1; }
+
+  /* One tools row: view, filter and the menu. The page's FAB adds items, so the extra New button steps aside. */
+  body.m3-bnav #boards-root .bd-new, body.m3-rail #boards-root .bd-new { display: none; }
+  body.m3-bnav #boards-root .bd-bar > .bd-sq, body.m3-rail #boards-root .bd-bar > .bd-sq { margin-left: auto; }
+  #boards-root .bd-bar .bd-view { flex: none; }
+
+  /* Coloured columns, white cards on top. */
+  #boards-root [data-bd-tone="sky"] { --bdt: var(--bdt-sky); --bdk: var(--bdk-sky); }
+  #boards-root [data-bd-tone="butter"] { --bdt: var(--bdt-butter); --bdk: var(--bdk-butter); }
+  #boards-root [data-bd-tone="peach"] { --bdt: var(--bdt-peach); --bdk: var(--bdk-peach); }
+  #boards-root [data-bd-tone="mint"] { --bdt: var(--bdt-mint); --bdk: var(--bdk-mint); }
+  #boards-root [data-bd-tone="grey"] { --bdt: var(--bdt-grey); --bdk: var(--bdk-grey); }
+  #boards-root [data-bd-tone] { --bd-gi: var(--bdk); }
+  #boards-root .bd-kcol[data-bd-tone] { padding: 12px; border-radius: 24px; border-color: transparent; background: var(--bdt); }
+  #boards-root [data-bd-tone] .bd-kcol-head { padding: 2px 0 10px 2px; }
+  #boards-root [data-bd-tone] .bd-kcol-tag { padding: 4px 2px; background: transparent; }
+  #boards-root [data-bd-tone] .bd-kcol-tag .bd-group-name { font-size: 15px; font-weight: 700; color: var(--bdk); }
+  #boards-root [data-bd-tone] .bd-kdot { display: none; }
+  #boards-root [data-bd-tone] .bd-group-name::before { background: var(--bd-gp, var(--bd-gc)); }
+  #boards-root [data-bd-tone] .bd-group-head { background: transparent; }
+  #boards-root [data-bd-tone] .bd-chev, #boards-root [data-bd-tone] .bd-group-n { color: var(--bdk); }
+  #boards-root [data-bd-tone] .bd-kcol-n { padding: 2px 9px; border-radius: 99px; background: var(--m-surface); color: var(--bdk); font-size: 12px; }
+  #boards-root [data-bd-tone] .bd-kib { color: var(--bdk); }
+  #boards-root [data-bd-tone] .bd-kcard { border-color: transparent; border-radius: 18px; background: var(--m-surface); box-shadow: 0 1px 2px rgba(16, 32, 46, .07); }
+  #boards-root [data-bd-tone] .bd-kempty { color: var(--bdk); opacity: .85; }
+  #boards-root [data-bd-tone] .bd-kadd-btn { border-color: color-mix(in srgb, var(--bdk) 35%, transparent); border-radius: 16px; color: var(--bdk); }
+  /* List view (phones under 600px): the section card takes the tone, items sit on it in white. */
+  #boards-root .bd-cgroup[data-bd-tone] { border-color: transparent; background: var(--bdt); }
+  #boards-root .bd-cgroup[data-bd-tone] .bd-card { border-color: transparent; background: var(--m-surface); }
+  #boards-root .bd-cgroup[data-bd-tone] .bd-group-name { color: var(--bdk); }
+  /* Table view (small tablets): the section's header band takes its tone. */
+  #boards-root .bd-group:not(.bd-cgroup)[data-bd-tone] .bd-group-head { background: var(--bdt); }
+  #boards-root .bd-group[data-bd-tone] .bd-group-name { color: var(--bdk); }
+
+  /* Each person's initials in their own colour. */
+  #boards-root .bd-kav.t-sky { background: var(--bdt-sky) !important; color: var(--bdk-sky); }
+  #boards-root .bd-kav.t-mint { background: var(--bdt-mint) !important; color: var(--bdk-mint); }
+  #boards-root .bd-kav.t-peach { background: var(--bdt-peach) !important; color: var(--bdk-peach); }
+  #boards-root .bd-kav.t-butter { background: var(--bdt-butter) !important; color: var(--bdk-butter); }
+
+  /* Tick: a round check at the start of the card (outside the card button, so it never opens or drags it). */
+  #boards-root .bd-tick { position: absolute; z-index: 1; left: 2px; top: -1px; display: grid; place-items: center; width: 44px; height: 44px; margin: 0; padding: 0; border: 0; border-radius: 22px; background: transparent; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  #boards-root .bd-tick::before { content: ""; position: absolute; left: 10px; top: 10px; width: 24px; height: 24px; box-sizing: border-box; border-radius: 50%; border: 2px solid var(--m-text-3); background: var(--m-surface); transition: background-color .2s, border-color .2s, transform .2s; }
+  #boards-root .bd-tick svg { position: relative; width: 15px; height: 15px; fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 24; stroke-dashoffset: 24; transition: stroke-dashoffset .3s .05s; }
+  #boards-root .bd-tick:focus-visible { outline: 2px solid var(--m-primary); outline-offset: -4px; }
+  #boards-root .bd-tick:active::before { transform: scale(.88); }
+  #boards-root .bd-tick.is-on, #boards-root .is-ticking .bd-tick { pointer-events: none; }
+  #boards-root .bd-tick.is-on::before, #boards-root .is-ticking .bd-tick::before { border-color: #1F9D6B; background: #1F9D6B; }
+  #boards-root .bd-tick.is-on svg, #boards-root .is-ticking .bd-tick svg { stroke-dashoffset: 0; }
+  #boards-root .has-tick .bd-ksq { display: none; }
+  #boards-root .bd-kitem.has-tick .bd-ktitle { padding-left: 30px; }
+  #boards-root .bd-citem.has-tick .bd-card-top { padding-left: 30px; }
+  #boards-root .is-ticking .bd-card-title { color: var(--m-text-2); text-decoration: line-through; text-decoration-color: var(--m-text-3); }
+  #boards-root .is-hold { display: none; }
+}
+@media (max-width: 1023px) and (prefers-reduced-motion: no-preference) {
+  #boards-root .is-ticking.is-leaving { animation: bdx-leave .38s cubic-bezier(.4, 0, .2, 1) forwards; }
+  @keyframes bdx-leave { to { opacity: 0; transform: translateX(48px); } }
+  #boards-root .is-land { animation: bdx-land .5s cubic-bezier(.3, 1.5, .5, 1) both; }
+  @keyframes bdx-land { from { opacity: 0; transform: translateY(-14px) scale(.94); } }
+  #boards-root .bdh-cnt.is-bump { animation: bdx-bump .4s cubic-bezier(.3, 1.6, .5, 1); }
+  @keyframes bdx-bump { 40% { transform: scale(1.06); } }
+  #boards-root .bdh-pick svg { transition: transform .3s cubic-bezier(.2, .8, .2, 1); }
+  #boards-root .bdh-pick:focus-within svg { transform: rotate(180deg); }
+}
+
+/* ===================== Settings (js/settings.js) ===================== */
+.st-tile { display: none; }
+@media (max-width: 1023px) {
+  #hq-settings { --stt-sky: #DCEBF7; --stk-sky: #0B4F80; --stt-mint: #DCF2E8; --stk-mint: #0F6143; --stt-peach: #FBE4D6; --stk-peach: #8A3A17; --stt-butter: #FAF0CC; --stk-butter: #7A4D06; }
+  html[data-theme="dark"] #hq-settings { --stt-sky: #21405F; --stk-sky: #9CCBF0; --stt-mint: #17402F; --stk-mint: #8FD9B6; --stt-peach: #4A2A1C; --stk-peach: #F2B89A; --stt-butter: #463A16; --stk-butter: #EBCF84; }
+  /* Your profile is the blue card. */
+  #hq-settings .st-me { display: flex; align-items: center; gap: 12px; margin-top: 16px; padding: 10px; border-radius: 22px; background: rgba(255, 255, 255, .14); }
+  #hq-settings .st-me-av { flex: none; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: #fff; color: #0074BA; font-size: 18px; font-weight: 800; letter-spacing: -.01em; }
+  #hq-settings .st-me-t { flex: 1 1 auto; min-width: 0; }
+  #hq-settings .st-me-t b { display: block; font-size: 17px; font-weight: 700; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #hq-settings .st-me-t small { display: block; font-size: 13px; opacity: .88; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #hq-settings .st-me-edit { flex: none; height: 40px; min-height: 0; margin: 0; padding: 0 18px; border: 0; border-radius: 99px; background: #fff; color: #0074BA; font: 700 14px var(--m-font, Inter, sans-serif); cursor: pointer; }
+  #hq-settings .st-me-edit:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  #hq-settings .st-me-edit:active { transform: scale(.96); }
+  #hq-settings .st-dup { display: none; }
+  /* Section headers: the coloured tiles sit on the rows now, so the header is just its title and one line. */
+  #hq-settings .st-sec { border-radius: 24px; }
+  #hq-settings .st-sec-h { padding-bottom: 6px; border-bottom: 0; }
+  #hq-settings .st-sec-ic { display: none; }
+  #hq-settings .st-sec-h h3 { font-size: 17px; font-weight: 700; }
+  /* Appearance: a sliding Light / Dark / System toggle. */
+  #hq-settings .st-seg { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; width: 100%; padding: 4px; border: 0; border-radius: 99px; background: var(--m-surface-2); }
+  #hq-settings .st-seg button { position: relative; z-index: 1; height: 40px; padding: 0 6px; border-radius: 99px; background: transparent; box-shadow: none; color: var(--m-text-2); font-weight: 700; transition: color .2s; }
+  #hq-settings .st-seg button.on { background: transparent; box-shadow: none; color: #fff; }
+  #hq-settings .st-thumb { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / 3); border-radius: 99px; background: #0074BA; transform: translateX(calc(var(--i, 0) * 100%)); transition: transform .32s cubic-bezier(.2, .8, .2, 1); }
+  /* Rows with a coloured icon tile: tile, text, control; a button that doesn't fit drops under the text. */
+  #hq-settings .st-row.has-tile { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; column-gap: 12px; align-items: center; }
+  #hq-settings .st-row.has-tile.is-stack-sm .st-row-c { grid-column: 2 / -1; justify-content: flex-start; margin-top: 10px; }
+  #hq-settings .st-row.has-tile .st-row-c:empty { display: none; }
+  #hq-settings .st-tile { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 13px; align-self: start; }
+  #hq-settings .st-tile.is-sky { background: var(--stt-sky); color: var(--stk-sky); }
+  #hq-settings .st-tile.is-mint { background: var(--stt-mint); color: var(--stk-mint); }
+  #hq-settings .st-tile.is-peach { background: var(--stt-peach); color: var(--stk-peach); }
+  #hq-settings .st-tile.is-butter { background: var(--stt-butter); color: var(--stk-butter); }
+  #hq-settings .st-row .sb-switch { width: 52px; height: 32px; }
+  #hq-settings .st-row .sb-switch > span { top: 3px; left: 3px; width: 26px; height: 26px; }
+  #hq-settings .st-row .sb-switch.is-on > span { transform: translateX(20px); }
+  #hq-settings .st-row .sb-switch.is-on { background: #1F9D6B; }
+  #hq-settings .pk-devs { margin-left: 52px; }
+  /* Sign out sits at the bottom in red, away from everything else. */
+  #hq-settings .st-signout { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 52px; margin: 20px 0 8px; padding: 0 16px; border: 0; border-radius: 99px; background: var(--m-surface); color: #C2412D; font: 700 16px var(--m-font, Inter, sans-serif); box-shadow: var(--m-shadow); cursor: pointer; }
+  html[data-theme="dark"] #hq-settings .st-signout { color: #FF8F7D; }
+  #hq-settings .st-signout:focus-visible { outline: 2px solid #C2412D; outline-offset: 2px; }
+  #hq-settings .st-signout:active { transform: scale(.98); }
+}
+@media (max-width: 1023px) and (prefers-reduced-motion: reduce) {
+  #hq-settings .st-thumb, #hq-settings .st-seg button { transition: none; }
+}
+
+/* ===================== Residential quote (js/page-quote.js) ===================== */
+@media (max-width: 1023px) {
+  /* The hero carries the steps and the total, so the screen's own step bar and the review's blue total step aside. */
+  #pricing:has(.pgh) .rq-topbar { display: none; }
+  #pricing .rqh .pgh-big { min-height: 46px; }
+  #pricing .rqh .pgh-big span { display: inline-block; transform-origin: left center; }
+  #pricing .rqh-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 16px; }
+  #pricing .rqh-step { display: block; width: auto; min-height: 44px; margin: 0; padding: 8px 0 0; border: 0; border-radius: 0; background: transparent; color: #fff; font: inherit; text-align: left; cursor: pointer; box-shadow: none; }
+  #pricing .rqh-step i, #pricing .rqh-step.is-on i, #pricing .rqh-step.is-done i { position: relative; display: block; width: auto; height: 6px; border: 0; border-radius: 3px; background: rgba(255, 255, 255, .25); box-shadow: none; overflow: hidden; }
+  #pricing .rqh-step, #pricing .rqh-step.is-on { white-space: normal; box-shadow: none; background: transparent; color: #fff; }
+  #pricing .rqh-step i::after { content: ""; position: absolute; inset: 0; border-radius: 3px; background: #fff; transform: scaleX(0); transform-origin: left; transition: transform .5s cubic-bezier(.2, .8, .2, 1); }
+  #pricing .rqh-step.is-done i::after { transform: none; }
+  #pricing .rqh-step.is-on i::after { transform: scaleX(.4); }
+  #pricing .rqh-step small { display: block; margin-top: 6px; font-size: 12px; font-weight: 600; opacity: .8; }
+  #pricing .rqh-step.is-on small { opacity: 1; font-weight: 700; }
+  #pricing .rqh-step:focus-visible { outline: 2px solid #fff; outline-offset: 2px; border-radius: 6px; }
+  @media screen { #pricing .rq-s3 .rq-hero { display: none; } }
+  /* A service turns Hero blue once it's in the quote. */
+  #pricing .rq-svc.is-on { border-color: #0074BA; background: #DCEBF7; }
+  #pricing .rq-svc.is-on .rq-svc-amt { color: #0B4F80; }
+  #pricing .rq-svc.is-on .rq-round { background: var(--m-surface); }
+  html[data-theme="dark"] #pricing .rq-svc.is-on { border-color: #4DA3DB; background: #21405F; }
+  html[data-theme="dark"] #pricing .rq-svc.is-on .rq-svc-amt { color: #9CCBF0; }
+}
+@media (max-width: 1023px) and (prefers-reduced-motion: no-preference) {
+  #pricing .rqh-step.is-on i::after { animation: rqh-breathe 1.6s ease-in-out infinite; }
+  @keyframes rqh-breathe { 50% { transform: scaleX(.6); } }
+}

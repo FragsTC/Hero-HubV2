@@ -695,9 +695,13 @@
     var q = (list.__q || '').toLowerCase();
     var mode = list.__mode || '';
     var mine = (window.tcStaffAll ? window.tcStaffAll() : []).filter(function(p){ return u && p.user_id === u.uid; })[0];
-    var html = '<div class="m-chat-me"><span class="m-chat-pav is-me is-40 is-on">' + esc(chatIni(myName)) + '</span><div class="m-chat-me-text"><strong>' + esc(myName || '') + '</strong><span>' + esc((mine && mine.title) || ROLE_LABELS[u && u.role] || '') + '</span></div>' +
+    var srch = '<label class="m-chat-search">' + icon('search', 18) + '<input type="search" id="m-tc-search" placeholder="' + (mode ? 'Search people' : 'Search chats and people') + '" aria-label="' + (mode ? 'Search people' : 'Search chats and people') + '" value="' + esc(list.__q || '') + '"></label>';
+    // Phones and small tablets: the blue page hero (js/page-hero.js) replaces the profile row; it holds the search,
+    // the unread count, and New message in the cut-out. Filled in below, once the unread total is known.
+    var heroOn = !mode && window.hqHero && window.hqHero.phone();
+    var html = heroOn ? '\u0001HERO\u0001<div class="m-chat-scroll">' : '<div class="m-chat-me"><span class="m-chat-pav is-me is-40 is-on">' + esc(chatIni(myName)) + '</span><div class="m-chat-me-text"><strong>' + esc(myName || '') + '</strong><span>' + esc((mine && mine.title) || ROLE_LABELS[u && u.role] || '') + '</span></div>' +
       (mode ? '' : '<button type="button" class="m-chat-icon-btn" data-new="dm" aria-label="New message" title="New message">' + icon('pen-new', 20) + '</button>') + '</div>' +
-      '<label class="m-chat-search">' + icon('search', 18) + '<input type="search" id="m-tc-search" placeholder="' + (mode ? 'Search people' : 'Search chats and people') + '" aria-label="' + (mode ? 'Search people' : 'Search chats and people') + '" value="' + esc(list.__q || '') + '"></label><div class="m-chat-scroll">';
+      srch + '<div class="m-chat-scroll">';
 
     if(mode){
       // Picking people: a new direct message, a new group, or more people for the open group.
@@ -765,6 +769,13 @@
       });
       if(!dmRows) dmRows = '<li class="m-chat-dm-empty">' + (q ? 'No conversations match.' : 'Private conversations show up here. Only the two of you can read them.') + '</li>';
       html += sectionHtml('dms', 'Direct messages', dms.length, dmUnread, isCollapsed('dms', cur, q), '<button type="button" class="m-chat-dm-new" data-new="dm" aria-label="New message" title="New message">' + icon('plus', 16) + 'New</button>', dmRows);
+      if(heroOn){
+        var un = chUnread + pjUnread + grUnread + dmUnread;
+        var hero = window.hqHero({ icon: 'chat', title: 'Chat', sub: un ? un + ' unread' : 'All caught up', cls: 'pgx-chat-hero' + (list.__pgh ? ' pgx-still' : ''), body: srch })
+          .replace(/<button type="button" class="pgh-rb" data-pgh="search"[^>]*>[\s\S]*?<\/button>/, '<button type="button" class="pgh-rb" data-new="dm" aria-label="New message" title="New message">' + icon('pen-new', 20) + '</button>');
+        html = html.replace('\u0001HERO\u0001', hero);
+        list.__pgh = true;
+      }
     }
     html += '</div>';
 
@@ -999,6 +1010,9 @@
   })();
 
   window.hhPaintChatList = function(){ try{ paintChatList(); }catch(e){} };
+  // Crossing 1024 px swaps the phone hero and the desktop profile row at the top of the list.
+  if(window.matchMedia){ var heroMq = window.matchMedia('(max-width: 1023px)'), heroRepaint = function(){ window.hhPaintChatList(); };
+    if(heroMq.addEventListener) heroMq.addEventListener('change', heroRepaint); else if(heroMq.addListener) heroMq.addListener(heroRepaint); }
 
   // The top bar names the screen that is showing (each screen's own title row is hidden, see .tool-topbar in
   // css/materialm.css). The name and icon come from the menu (NAV); the dashboard shows the Hero HQ logo instead.

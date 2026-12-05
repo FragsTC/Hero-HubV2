@@ -96,9 +96,39 @@
   function actHtml(i){
     var t = esc(i.tag), co = lastOf(i, ['Check Out']), menu = '<button type="button" class="fx-btn ghost ico" aria-label="More for ' + t + '" aria-haspopup="menu" onclick="event.stopPropagation();fdToolsMenu(event,\'' + t + '\')">' + ic('menu-dots', 18) + '</button>';
     if(i.status === 'Available') return '<button type="button" class="fx-btn ' + (FT.sel === i.tag ? 'primary' : 'soft') + '" onclick="event.stopPropagation();fdToolsOpen(\'' + t + '\',\'out\')">Check out</button>';
-    if(i.status === 'Checked Out' && (isMe(i.employee, co && co.staff_id) || mgr())) return '<button type="button" class="fx-btn" onclick="event.stopPropagation();fdToolsOpen(\'' + t + '\',\'return\')">' + ic('swap', 16) + 'Return</button>';
+    if(i.status === 'Checked Out' && (isMe(i.employee, co && co.staff_id) || mgr())) return '<button type="button" class="fx-btn' + (isMe(i.employee, co && co.staff_id) ? '' : ' gx-notmine') + '" onclick="event.stopPropagation();fdToolsOpen(\'' + t + '\',\'return\')">' + ic('swap', 16) + 'Return</button>';
     if(i.status === 'Needs Repair') return '<button type="button" class="fx-btn ghost" aria-expanded="' + !!FT.open[i.tag] + '" onclick="event.stopPropagation();fdToolsDetail(\'' + t + '\')">Details</button>';
     return menu;
+  }
+  // Phones (css/pgx-gear.css): a coloured tile per tool and one status line (status tag · who or where · tag).
+  var TILE = { washer: 'peach', ladder: 'butter', pole: 'sky', generator: 'peach', hose: 'mint', squeegee: 'mint', gutter: 'sky', harness: 'butter', tool: 'sky' };
+  var TAG = { 'Available': ['ok', 'In the yard'], 'Checked Out': ['warn', 'Out'], 'On Truck': ['pri', 'On a truck'], 'Needs Repair': ['bad', 'Needs repair'] };
+  function tileHtml(i){ var g = F().itemIcon(i); return '<span class="gx-tl gx-' + (TILE[g] || 'sky') + '" aria-hidden="true">' + ic(g, 22) + '</span>'; }
+  function lineHtml(i){
+    var p = TAG[i.status] || ['pri', i.status || 'Unknown'], co = lastOf(i, ['Check Out']), where;
+    if(i.status === 'Checked Out') where = isMe(i.employee, co && co.staff_id) ? 'You' : (i.employee || 'Someone');
+    else if(i.status === 'On Truck') where = i.truck || 'A truck';
+    else if(i.status === 'Needs Repair') where = '';
+    else where = window.hqAssetLocation(i) || '';
+    return '<small class="gx-ln"><span class="gx-st ' + p[0] + '">' + esc(p[1]) + '</span><span class="gx-wh">' + (where ? esc(where) + ' · ' : '') + esc(i.tag) + '</span></small>';
+  }
+  // Phones: the blue hero card (js/page-hero.js) above the tabs, with the tool count and what's out or broken.
+  var heroLast = null;
+  function heroRender(){
+    if(!window.hqHero) return;
+    var body = document.querySelector('#assets .tool-body'), tabs = $('asset-tabs'); if(!body) return;
+    var h = $('gx-eq-hero');
+    if(!h){ h = document.createElement('div'); h.id = 'gx-eq-hero'; body.insertBefore(h, tabs || body.firstChild); }
+    var all = items(), out = 0, fix = 0, truck = 0;
+    all.forEach(function(i){ if(i.status === 'Checked Out') out++; else if(i.status === 'Needs Repair') fix++; else if(i.status === 'On Truck') truck++; });
+    var n = all.length, from = heroLast == null ? 0 : heroLast;
+    h.innerHTML = window.hqHero({ icon: 'tool', title: 'Equipment', sub: 'Tools and gear', cls: 'gx-hero',
+      body: '<div class="pgh-big"><span id="gx-eq-n">' + n + '</span><u>tool' + (n === 1 ? '' : 's') + '</u></div>' +
+        '<div class="pgh-chips"><span class="pgh-chip">' + out + ' checked out</span>' + (truck ? '<span class="pgh-chip">' + truck + ' on a truck</span>' : '') +
+        (fix ? '<span class="pgh-chip red">' + fix + ' need' + (fix === 1 ? 's' : '') + ' repair</span>' : '<span class="pgh-chip ok">Nothing needs repair</span>') +
+'</div>' });
+    if(from !== n && window.hqHero.phone()) window.hqHero.count($('gx-eq-n'), n, function(x){ return String(Math.round(x)); }, from);
+    heroLast = n;
   }
   function detailHtml(i){
     var h = (i.history || []).slice(-6).reverse();
@@ -113,7 +143,7 @@
       (list.length ? list.map(function(i){
         var t = esc(i.tag);
         return '<div class="tl-row' + (FT.sel === i.tag ? ' sel' : '') + '" data-tag="' + t + '" role="button" tabindex="0" aria-label="' + esc((i.asset || i.tag) + ', ' + (PILL[i.status] || [0, i.status])[1]) + '" onclick="fdToolsRow(\'' + t + '\')" onkeydown="if(event.key===\'Enter\'&&event.target===this)fdToolsRow(\'' + t + '\')">' +
-          '<span class="tl-item"><span class="gl">' + ic(F().itemIcon(i), 22) + '</span><span><strong>' + esc(i.asset || 'Unnamed tool') + '</strong><small>' + t + ' · ' + esc(i.category || 'Other') + '</small></span></span>' +
+          '<span class="tl-item">' + tileHtml(i) + '<span class="gl">' + ic(F().itemIcon(i), 22) + '</span><span><strong>' + esc(i.asset || 'Unnamed tool') + '</strong><small>' + t + ' · ' + esc(i.category || 'Other') + '</small>' + lineHtml(i) + '</span></span>' +
           '<span class="tl-st">' + pill(i.status) + '</span><span class="tl-where">' + whereHtml(i) + '</span><span class="tl-act">' + actHtml(i) + '</span></div>' + (FT.open[i.tag] ? detailHtml(i) : '');
       }).join('') : '<div class="fx-empty"><strong>Nothing matches</strong>Try another search or filter.</div>') +
       '<div class="tl-foot"><span>Showing ' + list.length + ' of ' + total + '</span><span>Tap a row for details' + (mgr() ? '; ⋯ for edit, truck and QR' : '') + '</span></div>';
@@ -169,6 +199,7 @@
   function render(){
     var r = root(); if(!r || !F()) return;
     F().watch(r);
+    heroRender();
     if(!$('fd-tl-grid')) shell(r);
     $('fd-tl-mine').innerHTML = mineHtml();
     $('fd-tl-mgr').innerHTML = mgrHtml();
@@ -322,6 +353,15 @@
     try{ assetRenderAll = wrapped; }catch(e){}
   }
   hook();
+  // Phones: the rows rise in once each time the screen opens (css/pgx-gear.css .gx-in), not on every re-render.
+  (function(){
+    function go(){
+      var s = $('assets'); if(!s || !window.MutationObserver) return;
+      var was = s.classList.contains('active');
+      new MutationObserver(function(){ var now = s.classList.contains('active'); if(now && !was){ var l = $('fd-tl-list'); if(l){ l.classList.add('gx-in'); setTimeout(function(){ l.classList.remove('gx-in'); }, 900); } } was = now; }).observe(s, { attributes: true, attributeFilter: ['class'] });
+    }
+    if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
+  })();
   if(F()) F().onChange(function(){ if(visible()) render(); });
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function(){ hook(); render(); }); else render();
 })();
