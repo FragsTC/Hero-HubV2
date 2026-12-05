@@ -46,6 +46,9 @@ async function setup(browser, { role = 'admin', uid = 'u1', name = 'Tim Cook', v
     hh50PersistUser({ uid, username: name, email: uid + '@hero-hub.test', role });
   }, { src: buildEntries.toString(), role, uid, name, empty });
   await s.page.evaluate(() => { goTo('leaderboard'); });
+  // Phones open on the mockup's podium hero and Everyone card (.pgm, checked in mid_table); the cards below sit behind
+  // the "More" row. These cases read those cards, so show them on phones.
+  if ((viewport.width || 0) < 1024) await s.page.addStyleTag({ content: '#leaderboard .lb-hero, #leaderboard .lb-sheet, #leaderboard .lb-manage-card, #leaderboard #hq-tom { display: block !important; } #leaderboard .pgm { display: none !important; }' });
   await wait(s.page, 1800);
   return s;
 }
@@ -93,6 +96,14 @@ const CASES = {
       check(/Week ends in|\dd \d\dh/.test(i.cd), 'countdown ' + i.cd);
       check(i.tomAfter && await p.$eval('#hq-tom', t => !t.hidden && /Tech of the Month/.test(t.innerText)), 'Tech of the Month should show under the board');
       check(i.noHScroll, vp + ' horizontal scroll');
+      if (vp === 'phone') {
+        // The phone blocks: podium (2, 1, 3) with points, Everyone with "You", and Log a win as the floating button.
+        const pm = await p.evaluate(() => ({ pod: [...document.querySelectorAll('#leaderboard .pgx-pc')].map(c => c.textContent), rows: [...document.querySelectorAll('#leaderboard .pgm-lbr')].map(r => r.textContent),
+          fab: (document.querySelector('.m3-fab:not([hidden])') || {}).textContent || '', inHero: !!document.querySelector('#leaderboard .pgh .pgh-btn') }));
+        check(JSON.stringify(pm.pod) === JSON.stringify(['RS242', 'DH301', 'DJ213']), 'phone podium ' + JSON.stringify(pm.pod));
+        check(pm.rows.length === 6 && pm.rows[0] === '1DHDylan H.30' && pm.rows[3] === '4TCYou12', 'phone rows ' + JSON.stringify(pm.rows));
+        check(/Log a win/.test(pm.fab) && !pm.inHero, 'phone Log a win ' + JSON.stringify(pm));
+      }
       await wait(p, 600);
       await shot(p, 'mid-' + vp + '-' + theme + '.png');
       check(!s.errors.length, 'errors ' + s.errors.join('|')); await s.close();

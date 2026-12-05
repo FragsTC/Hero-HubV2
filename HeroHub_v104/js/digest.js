@@ -76,6 +76,27 @@
     }
     state.busy = false; render();
   }
+  // Phones: the week's approved upsells by the day they were logged (hero bars) and who sold the most (Tech of the
+  // week), read from the upsells themselves. Kept per week; a failed read leaves the bars flat and the card out.
+  var upDays = {};
+  async function loadUpDays(week){
+    if(upDays[week] || !window.HubDB) return;
+    upDays[week] = 'loading';
+    try{
+      var r = await HubDB.client.from('hub_upsells').select('data, created_by_name').order('created_at', { ascending: false }).limit(2000);
+      if(r.error) throw r.error;
+      var end = addDays(week, 6), days = [0, 0, 0, 0, 0, 0, 0], by = {};
+      (r.data || []).forEach(function(x){
+        var u = x.data || {}, dk = String(u.date || '').slice(0, 10);
+        if(u.status !== 'approved' || dk < week || dk > end) return;
+        var a = Number(u.amount) || 0, who = u.employee || x.created_by_name || 'Someone';
+        days[daysBetween(week, dk)] += a; by[who] = (by[who] || 0) + a;
+      });
+      var top = Object.keys(by).sort(function(a, b){ return by[b] - by[a]; })[0];
+      upDays[week] = { days: days, top: top ? { name: top, amt: by[top] } : null };
+    }catch(e){ upDays[week] = 'error'; }
+    if(state.week === week || (!state.week && week === lastMonday())) render();
+  }
   async function loadPw(){
     var mine = ++state.pwSeq;
     state.pwErr = '';
@@ -273,22 +294,36 @@
     return '<section class="fx-card dg-card dg-c5 dg-rise" style="--i:7"><div class="dg-ch"><span class="dg-ico warn">' + ic('tool', 18) + '</span><h3>Tools still out</h3><span class="dg-r dg-mut">Checked out before ' + esc(short(d.next_start)) + '</span></div>' + body + '</section>';
   }
 
-  // ---------------- phone hero (js/page-hero.js; css/pgx-money.css) ----------------
-  // The week's approved upsells, counted up, with the week arrows inside the card. The other numbers sit under it
-  // as coloured tiles (the KPI cards, restyled on phones).
-  function heroHtml(w, we, label, d){
+  // ---------------- phones (js/page-hero.js; css/pgx-money.css), as the approved mockup ----------------
+  // Hero: the week's approved upsells over bars for Monday to Friday; chips for last week and the week before; three
+  // tiles (trucks inspected, open repairs, oil changes due); Tech of the week. Other weeks, the truck inspections,
+  // washer service, time off and tools open from the last row.
+  var phoneMore = false;
+  function shortName(n){ var p = String(n || '').trim().split(/\s+/).filter(Boolean); return p.length > 1 ? p[0] + ' ' + p[p.length - 1][0] + '.' : (p[0] || 'Someone'); }
+  function heroHtml(w, we, d){
     if(!window.hqHero) return '';
-    var cur = thisMonday(), up = (d && d.upsells) || {};
-    var nav = '<div class="pgx-wk"><button type="button" class="pgx-wkb" data-dg="hwk" data-d="-1" aria-label="Earlier week">' + ic('chevron-left', 20) + '</button>' +
-      '<span class="pgx-wkt"><b>' + esc(range(w, we)) + '</b><small>Sent to managers Monday 8:00</small></span>' +
-      '<button type="button" class="pgx-wkb" data-dg="hwk" data-d="1" aria-label="Later week"' + (w >= cur ? ' disabled' : '') + '>' + ic('chevron-right', 20) + '</button></div>';
-    var body = '<div class="pgh-sub pgx-lbl">Upsells approved</div>' +
-      (d ? '<div class="pgh-big pgx-tight"><span id="dg-hn">' + money(Number(up.amount) || 0) + '</span></div>' +
-        '<div class="pgh-chips"><span class="pgh-chip">' + esc(plural(up.approved || 0, 'upsell')) + '</span>' +
-        (Number(up.pending) ? '<span class="pgh-chip red">' + num(up.pending) + ' waiting</span>' : Number(up.approved) ? '<span class="pgh-chip ok">All decided</span>' : '') +
-        (w !== lastMonday() ? '<button type="button" class="pgh-chip" data-dg="hwk" data-d="0">Back to last week</button>' : '') + '</div>'
-        : '<div class="pgh-big pgx-tight pgx-wait" aria-hidden="true">&nbsp;</div>') + nav;
-    return hqHero({ icon: 'activity', title: 'Summary', sub: label, label: 'Weekly summary', cls: 'pgx-dg', body: body });
+    var up = (d && d.upsells) || {}, u = upDays[w], days = u && u.days ? u.days.slice(0, 5) : [0, 0, 0, 0, 0], mx = Math.max.apply(null, days.concat([1]));
+    var fresh = u && u.days && !u.shown; if(fresh) u.shown = true;
+    var bars = '<div class="pgm-hb' + (fresh ? ' is-in' : '') + '" role="img" aria-label="' + esc('Approved upsells by the day they were logged: ' + WD7.slice(0, 5).map(function(x, i){ return x + ' ' + money(days[i]); }).join(', ')) + '">'
+      + WD7.slice(0, 5).map(function(x, i){ return '<div><i class="pgx-rise" style="--h:' + (days[i] / mx * 70).toFixed(1) + 'px;animation-delay:' + i * 70 + 'ms"></i><small>' + x + '</small></div>'; }).join('') + '</div>';
+    var body = '<div class="pgh-sub pgx-lbl">' + esc(range(w, we)) + ' · upsells</div>' +
+      (d ? '<div class="pgh-big pgx-tight"><span id="dg-hn">' + money(Number(up.amount) || 0) + '</span></div>' : '<div class="pgh-big pgx-tight pgx-wait" aria-hidden="true">&nbsp;</div>') + bars;
+    return hqHero({ icon: 'activity', title: 'Summary', sub: 'Sent Mondays 8:00', label: 'Weekly summary', cls: 'pgx-dg', body: body });
+  }
+  function phoneHtml(w, d, kt){
+    var lw = lastMonday(), wb = addDays(lw, -7);
+    var h = '<div class="pgm"><div class="pgm-chips" role="group" aria-label="Week"><button type="button" class="' + (w === lw ? 'on' : '') + '" aria-pressed="' + (w === lw) + '" data-dg="pwk" data-w="' + lw + '">Last week</button>'
+      + '<button type="button" class="' + (w === wb ? 'on' : '') + '" aria-pressed="' + (w === wb) + '" data-dg="pwk" data-w="' + wb + '">Week before</button>'
+      + (w !== lw && w !== wb ? '<button type="button" class="on" aria-pressed="true">' + esc(range(w, addDays(w, 6))) + '</button>' : '') + '</div>';
+    if(d){
+      h += '<div class="pgm-kp">' + kt.map(function(k, i){
+        return '<div class="pgm-card" style="--i:' + i + '"><span class="pgm-tl pgm-t-' + k.t + '" aria-hidden="true">' + ic(k.icon, 18) + '</span><b>' + esc(k.v) + '</b><small>' + esc(k.l) + '</small><em class="' + k.e[0] + '">' + esc(k.e[1]) + '</em></div>';
+      }).join('') + '</div>';
+      var u = upDays[w];
+      if(u && u.top) h += '<section class="pgm-card"><div class="pgm-ch"><h3>Tech of the week</h3></div><div class="pgm-row pgm-row0"><span class="pgm-av pgm-t-mint" style="width:48px;height:48px;font-size:17px" aria-hidden="true">' + esc(initials(u.top.name)) + '</span>'
+        + '<span class="pgm-grow"><b>' + esc(shortName(u.top.name)) + '</b><small>Most in upsells: ' + esc(money(u.top.amt)) + ' approved</small></span><span class="pgm-tl pgm-t-butter" aria-hidden="true">' + ic('trophy', 20) + '</span></div></section>';
+    }
+    return h + '<button type="button" class="pgm-card pgm-morebtn" data-dg="pmore" aria-expanded="' + phoneMore + '"><span class="pgm-grow"><b>More this week</b><small>Other weeks, truck inspections, washer service, time off and tools</small></span>' + ic('chevron-down', 20) + '</button></div>';
   }
 
   // ---------------- page ----------------
@@ -314,8 +349,19 @@
       '<button type="button" class="dg-nav" data-dg="wk" data-d="1" aria-label="Later week"' + (w >= cur ? ' disabled' : '') + '>' + ic('chevron-right', 20) + '</button>' +
       (w !== lastMonday() ? '<button type="button" class="fx-btn sm ghost" data-dg="wk" data-d="0">Last week</button>' : '') + '</div>' +
       '<span class="dg-pill n dg-sent">' + ic('bell', 15) + 'Sent to managers Monday 8:00</span></div>';
-    head = heroHtml(w, we, label, state.data) + head;
     var d = state.data;
+    if(window.hqHero && hqHero.phone()) loadUpDays(w);
+    var kt = [];
+    if(d){
+      var ki = d.inspections || {}, kn = Number(ki.needed) || 0, kd = Number(ki.done) || 0, kf = Number(ki.failed) || 0, kr = d.repairs, ku = d.upsells || {};
+      var kw = state.pw ? (function(o){ return { overdue: o.overdue.length, soon: o.soon.length }; })(pwCounts()) : { overdue: Number((d.washers || {}).overdue) || 0, soon: Number((d.washers || {}).due_soon) || 0 };
+      kt.push({ t: 'sky', icon: 'truck', v: num(kd), l: 'Inspected', e: !kn ? ['', 'None needed'] : kd < kn ? ['dn', (kn - kd) + ' left'] : kf ? ['dn', kf + ' failed'] : ['up', 'All done'] });
+      kt.push(kr ? { t: 'mint', icon: 'tool', v: num(kr.open), l: 'Open repairs', e: Number(kr.open) ? ['dn', 'To fix'] : ['up', 'None open'] }
+        : { t: 'mint', icon: 'dollar', v: num(ku.approved), l: 'Upsells approved', e: Number(ku.pending) ? ['dn', num(ku.pending) + ' waiting'] : ['up', 'All decided'] });
+      kt.push({ t: 'butter', icon: 'gauge', v: num(kw.overdue + kw.soon), l: 'Oil changes', e: kw.overdue ? ['dn', kw.overdue + ' overdue'] : kw.soon ? ['dn', kw.soon + ' due soon'] : ['up', 'All good'] });
+    }
+    head = heroHtml(w, we, d) + phoneHtml(w, d, kt) + head;
+    el.classList.toggle('pgm-open', phoneMore);
     var fresh = state.anim; state.anim = false;
     el.classList.toggle('dg-anim', fresh && !reduced());
     if(state.err && !d){
@@ -391,7 +437,9 @@
     el.addEventListener('click', function(e){
       var b = e.target.closest('[data-dg]'); if(!b || b.disabled || !el.contains(b)) return;
       var a = b.dataset.dg, k = b.dataset.k;
-      if(a === 'wk' || a === 'hwk') go(Number(b.dataset.d));   // hwk: the week arrows in the phone hero
+      if(a === 'wk') go(Number(b.dataset.d));
+      else if(a === 'pwk'){ if(b.dataset.w !== (state.week || lastMonday())){ state.data = null; state.edit = ''; load(b.dataset.w); } }
+      else if(a === 'pmore'){ phoneMore = !phoneMore; b.setAttribute('aria-expanded', String(phoneMore)); el.classList.toggle('pgm-open', phoneMore); }
       else if(a === 'retry') window.hqDigestWeek(null);
       else if(a === 'pw-retry'){ state.pwErr = ''; state.anim = false; render(); loadPw(); }
       else if(a === 'iv'){ state.edit = k; state.editErr = ''; state.anim = false; render(); }
@@ -417,7 +465,7 @@
     var was = false;
     new MutationObserver(function(){
       var on = scr.classList.contains('active');
-      if(on && !was){ state.heroCounted = ''; var oh = el.querySelector('.pgh'); if(oh) oh.remove(); if(!state.data) load(state.week || lastMonday()); else { state.anim = true; render(); } if(isMgr()) loadPw(); }
+      if(on && !was){ state.heroCounted = ''; upDays = {}; var oh = el.querySelector('.pgh'); if(oh) oh.remove(); if(!state.data) load(state.week || lastMonday()); else { state.anim = true; render(); } if(isMgr()) loadPw(); }
       was = on;
     }).observe(scr, { attributes: true, attributeFilter: ['class'] });
   }

@@ -92,6 +92,7 @@ html[data-theme="dark"] { --gx-sky: #21405F; --gx-skyk: #9CCBF0; --gx-mint: #174
 /* ---------- Tools & equipment (#assets, js/field-tools.js) ---------- */
 @media (max-width: 1023px) {
   #gx-eq-hero .pgh { margin-bottom: 12px; }
+  #assets:has(#gx-eq-hero .pgh) > .tool-topbar { margin-bottom: 0; }
   /* The All / My tools / Requests switch inside the hero (mockup .seg). */
   #gx-eq-hero .gx-seg { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); background: rgba(255,255,255,.16); border-radius: 99px; padding: 4px; margin-top: 16px; }
   #gx-eq-hero .gx-seg button { position: relative; z-index: 1; height: 36px; border: 0; background: none; font: 700 14px var(--m-font, Inter, sans-serif); color: #fff; cursor: pointer; transition: color .2s; }

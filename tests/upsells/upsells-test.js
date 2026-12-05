@@ -213,10 +213,10 @@ const CASES = {
       check(/Commission owed/.test(sum) && /\$58\.00/.test(sum) && /\$580 sold/.test(sum) && /3 approved/.test(sum) && /3 waiting/.test(sum), tag + ' summary ' + sum);
       if (vp.width < 1024) {
         const hero = await txt(p, '#upsells .pgh');
-        check(/Commission owed/.test(hero) && /\$58\b/.test(hero) && /\$580 sold/.test(hero) && /Set a goal|Goal \$/.test(hero), tag + ' hero ' + hero);
+        check(/Commission owed/.test(hero) && await txt(p, '#up-hn') === '$58' && /\$580 sold/.test(hero) && /Set a goal|Goal \$/.test(hero), tag + ' hero ' + hero);
         // The phone cards: what's waiting on the manager (with Approve) and who sold what this month.
         const pm = await p.$$eval('#up-body .pgm .pgm-card', cs => cs.map(c => c.textContent.replace(/\s+/g, ' ').trim()));
-        check(/^Waiting on you 3/.test(pm[0]) && (pm[0].match(/Approve/g) || []).length === 3 && /^Sold by tech this month/.test(pm[1]) && /Dylan H\.\$300/.test(pm[1]) && /Ryan S\.\$280/.test(pm[1]), tag + ' phone cards ' + JSON.stringify(pm));
+        check(/^Waiting on you3/.test(pm[0]) && (pm[0].match(/Approve/g) || []).length === 3 && /^Sold by techthis month/.test(pm[1]) && /Dylan H\.\$300/.test(pm[1]) && /Ryan S\.\$280/.test(pm[1]), tag + ' phone cards ' + JSON.stringify(pm));
       }
       check(!(await p.$('[data-up-view="day"], .up-days')), tag + ' a by-day view is on the page');
       const t = await typeRows(p);

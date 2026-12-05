@@ -46,6 +46,9 @@ async function open(browser, { viewport = VP.desktop, theme = null, rpc = {}, re
   const s = await signedInPage(browser, { role: 'admin', viewport, theme, fixtures: fx, init: reduce ? null : null });
   if (reduce) await s.page.emulateMedia({ reducedMotion: 'reduce' });
   await s.page.evaluate(() => goTo('digest'));
+  // Phones open on the mockup's hero, tiles and Tech of the week (.pgm, checked in phone_light); the cards below sit
+  // behind the "More this week" row. These cases drive those cards, so show them on phones.
+  if (viewport.width < 1024) await s.page.addStyleTag({ content: '#digest-root > .dg-head { display: flex !important; } #digest-root > .dg-g { display: grid !important; } #digest-root > .dg-msg { display: flex !important; } #digest-root > .pgm { display: none !important; }' });
   await wait(s.page, 1300);
   return s;
 }
@@ -117,6 +120,11 @@ const CASES = {
       offl: [...document.querySelectorAll('.dg-offl li')].map(l => l.innerText.replace(/\s+/g, ' '))
     }));
     check(info.hist === 'none' && info.gantt === 'none' && info.list !== 'none', 'phone layout ' + JSON.stringify(info));
+    // The phone blocks: the week's upsells in the hero, week chips, three tiles.
+    const pm = await p.evaluate(() => ({ hero: document.querySelector('#digest .pgh').textContent.replace(/\s+/g, ' '), chips: [...document.querySelectorAll('#digest-root .pgm-chips button')].map(b => b.textContent + (b.classList.contains('on') ? '*' : '')),
+      tiles: [...document.querySelectorAll('#digest-root .pgm-kp .pgm-card')].map(c => c.textContent), bars: document.querySelectorAll('#digest-root .pgm-hb .pgx-rise').length }));
+    check(/Sent Mondays 8:00/.test(pm.hero) && /\$1,240/.test(pm.hero) && pm.bars === 5, 'phone hero ' + JSON.stringify(pm));
+    check(JSON.stringify(pm.chips) === JSON.stringify(['Last week*', 'Week before']) && JSON.stringify(pm.tiles) === JSON.stringify(['4Inspected1 left', '2Open repairsTo fix', '2Oil changes1 overdue']), 'phone tiles ' + JSON.stringify(pm));
     check(/Dana Ortiz Tue – Wed 2 days/.test(info.offl[0]) && /Marcus Lee Fri 1 day/.test(info.offl[1]), 'off list ' + info.offl.join('|'));
     check(await noHScroll(p), 'horizontal scroll');
     await shot(p, 'phone-390-light.png');

@@ -710,7 +710,7 @@
     return '<div class="bd-cards">' + shownGroups().map(function(g){
       var its = shownItems(g), c = isCollapsed(g), hid = its.length < itemsIn(g).length;
       var list = c ? '' : '<div class="bd-card-list">' + (its.length ? its.map(function(it){
-        if(tones) return pcardHtml(it, { st: st, du: du, no: builtin(state.columns, 'notes') }, 'bd-citem');
+        if(tones) return pcardHtml(it, { st: st, pr: pr, du: du, no: builtin(state.columns, 'notes') }, 'bd-citem');
         var v = it.vals || {};
         var s = st && !st.hidden ? fmtValue(st, v[st.id], it) : '', p = pr && !pr.hidden ? fmtValue(pr, v[pr.id], it) : '', d = du && !du.hidden ? fmtValue(du, v[du.id], it) : '';
         var n = commentsOf(it.id).length;
@@ -765,11 +765,12 @@
   function pcardHtml(it, x, wrap){
     var v = it.vals || {}, done = isDoneVal(state.columns, it);
     var due = x.du && !x.du.hidden ? ymd(v[x.du.id]) : '', meta = '';
-    if(due && !done){ var pd = pdue(due); meta += '<span class="bd-pdue ' + pd[1] + '">' + esc(pd[0]) + (pd[1] === 'is-late' ? '<span class="m-sr">, due ' + esc(fmtDay(due)) + '</span>' : '') + '</span>'; }
+    if(due && !done){ var pd = pdue(due); meta += '<span class="bd-pdue ' + pd[1] + '">' + esc(pd[0]) + (pd[0] !== fmtDay(due) ? '<span class="m-sr">, due ' + esc(fmtDay(due)) + '</span>' : '') + '</span>'; }
     var note = x.no && !x.no.hidden && typeof v[x.no.id] === 'string' ? v[x.no.id].trim().split('\n')[0] : '';
-    var sl = x.st && !x.st.hidden ? labelOf(x.st, v[x.st.id]) : null;
+    var sl = x.st && !x.st.hidden ? labelOf(x.st, v[x.st.id]) : null, pl = x.pr && !x.pr.hidden ? labelOf(x.pr, v[x.pr.id]) : null;
     if(note) meta += '<span class="bd-pctx">' + esc(note) + '</span>';
-    else if(sl && sl.name) meta += '<span class="bd-ptag" style="--k:' + color(sl.color) + '">' + esc(sl.name) + '</span>';
+    else if(sl && sl.name) meta += '<span class="bd-ptag bd-pst" style="--k:' + color(sl.color) + '">' + esc(sl.name) + '</span>';
+    if(pl && pl.name && !done) meta += '<span class="bd-ptag bd-ppri" style="--k:' + color(pl.color) + '"><span class="m-sr">Priority </span>' + esc(pl.name) + '</span>';
     if(sentBySomeoneElse(it)) meta += '<span class="m-sr">From ' + esc(it.created_by === me() ? 'you' : it.created_by_name || 'someone') + '.</span>';
     var n = commentsOf(it.id).length;
     if(n) meta += '<span class="bd-pn">' + SVG.chat + n + '<span class="m-sr">' + (n === 1 ? ' comment' : ' comments') + '</span></span>';
