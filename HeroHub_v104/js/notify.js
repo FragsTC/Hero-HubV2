@@ -276,6 +276,7 @@
     panel.hidden = false;
     var r = bell.getBoundingClientRect();
     panel.style.top = Math.round(r.bottom + 8) + 'px';
+    panel.style.setProperty('--np-top', Math.round(r.bottom + 8) + 'px'); // caps the height so it ends above the tab bar
     panel.style.right = Math.max(10, Math.round(window.innerWidth - r.right - 8)) + 'px';
     paintBell();
     // Opening the list counts as reading what's in it (they stay highlighted until it closes).

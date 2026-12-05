@@ -22,7 +22,7 @@ Hero HQ is the staff app for Window Hero RDU: techs clock in, check out gear, lo
 - Pages sit on `m-bg`; content sits on `m-surface` cards with a 1px `m-border` edge and `m-shadow`. Rows inside a card use `m-surface-2`.
 - Text: `m-text` for headings and key figures, `m-text-2` for body copy, `m-text-3` for hints and timestamps. Blue text is always `m-primary-text`, never `m-primary`.
 - State colours come in pairs: a tint for the ground (`m-success-light`, `m-warning-light`, `m-error-light`, `m-primary-light`) and an `m-on-tint-*` for the text on it. The saturated fills (`m-success`, `m-warning`, `m-error`, `m-secondary`, `m-info`) are for dots, bars and chart marks, never for small text.
-- The phone tab bar is `hq-tabbar` with white icons; the current tab is a white pill with `hq-tabbar` text. The dark page header variant is `hq-navy`.
+- The phone tab bar is `hq-tabbar` with white icons; the current tab is a white pill with `hq-tabbar` text. The dark page header variant is `hq-navy`. It is used on one page only: the phone Home header for managers and admins. Techs' Home header stays `m-primary` blue, so at a glance the two dashboards read as different roles. Every other page header is blue for everyone.
 - Dark theme is the same layout at night: set `data-theme="dark"` on `<html>`; every token above has a dark value, so never hard-code a light colour.
 
 ## Type
@@ -184,3 +184,13 @@ Each part's class names and the file that styles it. Previews of all of them are
 - Phone header changes stay under 1024px; check desktop at 1440px is unchanged.
 - Check light and dark at 390px before shipping, and keep the page's tests in `tests/` passing.
 - Bump the version in `index.html`, `service-worker.js` and `js/asset-scan.js` together.
+
+## Mockups
+
+Every phone mockup also shows the iPhone Duo, using the layouts already built for it:
+- Folded (outer screen, 453 x 667 with the status bar down the right side): no bottom tab bar; the glass side dock stands in that strip (css/mob-dash.css, "Side dock"), and holding it opens the Ticker. Content stops at the strip.
+- Unfolded (inner screen, about 1000 x 703): the same glass side dock as the folded screen, low in the right status strip (no left rail), two cards across the top (the hero and the team upsells card, with corners cut out for the account button and for search and the bell), and two columns below on the same 1.1 : 1 split. Manager sections are headed panels: each card's top is a band in its own colour (green Checks to collect, blue Today's schedule, amber Recent quotes, peach Gear for tomorrow). See css/mob-dash.css "Inner screen, manager Home" and docs/mockups/duo-dock/.
+
+## Parked ideas
+
+- Two-tone phone header (not built yet): a full-width band (navy on the manager/admin Home, blue elsewhere) holding the title, the key number and the tabs, with the light sheet curving into it. Mockups for regular phones and the iPhone Duo are in docs/mockups/two-tone/.

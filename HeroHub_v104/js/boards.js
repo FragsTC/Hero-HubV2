@@ -357,11 +357,13 @@
   function heroHtml(){
     if(!heroOn()) return '';
     var cur = state.current, name = cur ? boardLabel(cur) : 'Boards';
-    var title = cur && state.boards.length
-      ? '<span class="bdh-pick"><span class="bdh-name">' + esc(name) + '</span>' + icon('chevron-down', 20) +
+    // The page title is "Boards", like every other page; the board's own name sits under it as the switcher,
+    // where a long name ("Tim's board", "Sales pipeline") has room instead of being cut to "Tim's bo...".
+    var pick = cur && state.boards.length
+      ? '<span class="bdh-pick"><span class="bdh-name">' + esc(name) + '</span>' + icon('chevron-down', 16) +
         '<select id="bd-switch" class="bdh-select" aria-label="Board: ' + esc(name) + '. Switch to another board">' + boardOptions() + '</select></span>'
-      : esc(name);
-    var sub = !state.loaded ? (state.loadErr ? 'Couldn’t load' : 'Loading…') : !cur ? 'No boards yet' : '';
+      : '';
+    var sub = !state.loaded ? (state.loadErr ? 'Couldn’t load' : 'Loading…') : !cur ? 'No boards yet' : name;
     var body = '';
     if(cur){
       var n = heroCounts();
@@ -373,7 +375,7 @@
     }
     // The hero comes in once per visit; later re-renders (a filter, a tick, a reload) keep it still.
     var cls = 'bdh' + (heroSettled ? ' is-settled' : ''); heroSettled = true;
-    return window.hqHero({ icon: 'layout-kanban', title: name, titleHtml: title, sub: sub, body: body, cls: cls, label: 'Boards' });
+    return window.hqHero({ icon: 'layout-kanban', title: 'Boards', sub: sub, subHtml: pick, body: body, cls: cls, label: 'Boards' });
   }
   // The counts move from what was last shown on this board to the new number (a tick, a new item, a reload).
   var heroShown = { board: null }, heroSettled = false, vShown = null;

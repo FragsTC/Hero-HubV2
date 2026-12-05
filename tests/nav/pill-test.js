@@ -152,6 +152,7 @@ const CASES = {
   async side_dock(browser) {
     const cases = [
       ['duo-outer', { width: 453, height: 667 }, { top: 0, right: 54, bottom: 0, left: 0 }, 'r'],
+      ['duo-inner', { width: 1000, height: 703 }, { top: 0, right: 54, bottom: 0, left: 0 }, 'r'],
       ['iphone-up', { width: 393, height: 852 }, { top: 59, right: 0, bottom: 34, left: 0 }, ''],
       ['iphone-turned', { width: 852, height: 393 }, { top: 0, right: 59, bottom: 21, left: 59 }, ''],
       ['iphone-turned-small', { width: 667, height: 375 }, { top: 0, right: 47, bottom: 21, left: 47 }, ''],
@@ -170,6 +171,7 @@ const CASES = {
       check(r.side === want && r.cls === !!want, tag + ' side ' + JSON.stringify(r));
       if (want) {
         check(r.nav.w <= 54 && r.nav.h > 200 && r.nav.l >= r.vw - 54 && r.nav.t >= 250, tag + ' dock ' + JSON.stringify(r.nav));
+        check(!(await s.page.evaluate(() => document.body.classList.contains('m3-rail'))), tag + ' rail should give way to the dock');
         check(Math.round(r.mr) === 54 && !r.hs, tag + ' page edge ' + JSON.stringify(r));
         check(/timeoff,checks,calendar/.test(r.go), tag + ' dock extras ' + r.go);
         await s.page.screenshot({ path: path.join(SHOTS, 'side-dock.png') });

@@ -117,7 +117,7 @@
       (tot ? b.map(function(v, k){ return v ? '<i class="ag' + k + '" style="flex-grow:' + v + '" data-tip="' + esc(BUCKETS[k][1] + ' · ' + moneyShort(v)) + '"></i>' : ''; }).join('') : '') + '</div>';
     var legend = tot ? '<div class="ck-agl">' + BUCKETS.map(function(x, k){ return '<span><i class="ck-dot is-' + TONE[k] + '"></i>' + x[0] + '<b>' + moneyShort(b[k]) + '</b></span>'; }).join('') + '</div>'
       : '<p class="ck-quiet">' + (mgr ? 'Every check is in.' : 'You\'re not holding any checks.') + '</p>';
-    return '<section class="ck-card ckt" id="ck-stillout"><div class="ck-ch"><span class="ck-ico is-warn">' + ic('dollar', 18) + '</span><h3>Still out</h3><span class="ck-r">' + plural(outs.length, 'check', 'checks') + '</span></div>' +
+    return '<section class="ck-card ckt" id="ck-stillout"><div class="ck-ch"><span class="ck-ico is-warn">' + ic('cheque', 18) + '</span><h3>Still out</h3><span class="ck-r">' + plural(outs.length, 'check', 'checks') + '</span></div>' +
       counter('ck-nr', tot) + bar + legend + (!mgr && tot ? '<p class="ck-quiet">Drop ' + (outs.length === 1 ? 'it' : 'them') + ' at the office. The office marks ' + (outs.length === 1 ? 'it' : 'them') + ' received.</p>' : '') + '</section>';
   }
   function chaseHTML(outs){
@@ -203,7 +203,7 @@
         '<div class="pgh-big pgx-calm">' + (mgr ? 'Every check is in' : 'You’re not holding any checks') + '</div>' +
         '<p class="pgh-sub">' + (last ? 'Last one turned in ' + esc(fmtShort(key(new Date(last.received_at)))) + (mgr && last.created_by_name ? ' by ' + esc(first(last.created_by_name)) : '') + '.' : mgr ? 'Nothing is waiting to come in.' : 'Got a check at a job? Tap Log a check.') + '</p>';
     }
-    return hqHero({ icon: 'dollar', title: 'Checks', sub: outs.length ? (mgr ? 'Still out' : 'With you') : 'All turned in', body: body, cls: 'pgx-ck' + (outs.length ? '' : ' is-calm') });
+    return hqHero({ icon: 'cheque', title: 'Checks', sub: outs.length ? (mgr ? 'Still out' : 'With you') : 'All turned in', body: body, cls: 'pgx-ck' + (outs.length ? '' : ' is-calm') });
   }
 
   // Before the first load: the phone hero with a loading line or the error and Try again; laptops get a skeleton
@@ -212,8 +212,8 @@
     var box = $('checks-root'); if(!box || loaded) return;
     var err = !loading && loadErr, hero = '';
     if(window.hqHero) hero = err
-      ? hqHero({ icon: 'dollar', title: 'Checks', sub: 'Not loaded', cls: 'pgx-ck', body: '<div class="pgx-say">Couldn’t load checks</div><p class="pgh-sub">' + esc(loadErr) + '</p><button type="button" class="pgh-btn" data-ck-retry>' + ic('refresh', 20) + '<span>Try again</span></button>' })
-      : hqHero({ icon: 'dollar', title: 'Checks', sub: 'Loading…', cls: 'pgx-ck', body: '<div class="pgx-ck-wait" aria-hidden="true"></div><p class="pgh-sub" role="status">Loading checks…</p>' });
+      ? hqHero({ icon: 'cheque', title: 'Checks', sub: 'Not loaded', cls: 'pgx-ck', body: '<div class="pgx-say">Couldn’t load checks</div><p class="pgh-sub">' + esc(loadErr) + '</p><button type="button" class="pgh-btn" data-ck-retry>' + ic('refresh', 20) + '<span>Try again</span></button>' })
+      : hqHero({ icon: 'cheque', title: 'Checks', sub: 'Loading…', cls: 'pgx-ck', body: '<div class="pgx-ck-wait" aria-hidden="true"></div><p class="pgh-sub" role="status">Loading checks…</p>' });
     var desk = err
       ? '<div class="ck-state" role="alert">' + (window.hqEmpty ? window.hqEmpty({ icon: 'alert-triangle', card: true, title: 'Couldn’t load checks', text: loadErr, action: { label: 'Try again', icon: 'refresh', attrs: 'data-ck-retry' } }) : '<p>Couldn’t load checks. <button type="button" data-ck-retry>Try again</button></p>') + '</div>'
       : '<div class="ck-state" aria-busy="true"><span class="m-skel-sr">Loading checks…</span><div class="ck-grid"><section class="ck-card ck-c8 m-skel-card"><span class="m-skel m-skel-line" style="width:30%"></span><span class="m-skel m-skel-block"></span></section>'
@@ -301,7 +301,7 @@
     var list = all.filter(function(r){ var s = stateOf(r); return filter === 'all' || (filter === 'out' ? r.status === 'out' : s === filter); });
     if(filter === 'out' || filter === 'overdue') list = list.slice().sort(function(a, b){ return (overdue(b) - overdue(a)) || a.created_at.localeCompare(b.created_at); });
     if(!list.length){
-      html += window.hqEmpty ? window.hqEmpty({ icon: filter === 'received' ? 'dollar' : 'check', compact: true, title: filter === 'received' ? 'No received checks yet' : filter === 'overdue' ? 'Nothing overdue' : mgr && filter === 'out' ? 'Every check is in' : 'No checks', text: filter === 'overdue' ? 'Every check is still inside its reminder.' : mgr ? 'When a tech logs a check at a job, you\'ll get a notification and it shows up here.' : 'Got a check at a job? Tap Log a check so the office knows it\'s coming.' })
+      html += window.hqEmpty ? window.hqEmpty({ icon: filter === 'received' ? 'cheque' : 'check', compact: true, title: filter === 'received' ? 'No received checks yet' : filter === 'overdue' ? 'Nothing overdue' : mgr && filter === 'out' ? 'Every check is in' : 'No checks', text: filter === 'overdue' ? 'Every check is still inside its reminder.' : mgr ? 'When a tech logs a check at a job, you\'ll get a notification and it shows up here.' : 'Got a check at a job? Tap Log a check so the office knows it\'s coming.' })
         : '<p class="ck-empty">No checks.</p>';
     } else if(mgr){
       html += '<div class="ck-list is-table"><div class="ck-row ck-th" aria-hidden="true"><span></span><span>Customer</span><span>Collected by</span><span>Check #</span><span>Logged</span><span class="ck-amt">Amount</span><span>Status</span></div>' + list.map(rowHtml).join('') + '</div>';
@@ -324,7 +324,7 @@
     var sub = mgr ? first(r.created_by_name) + ' · #' + r.check_no + ' · ' + fmtShort(key(new Date(r.created_at)))
       : '#' + r.check_no + ' · ' + (r.status === 'received' ? 'received' + (r.received_by_name ? ' by ' + first(r.received_by_name) : '') + ', ' + fmtShort(key(new Date(r.received_at))) : 'logged ' + fmtTime(r.created_at));
     return '<button type="button" class="ck-row" data-ck-open="' + esc(r.id) + '">' +
-      (mgr ? '<span class="ck-av" aria-hidden="true">' + esc(initials(r.created_by_name)) + '</span>' : '<span class="ck-lead is-' + s + '" aria-hidden="true">' + ic('dollar', 20) + '</span>') +
+      (mgr ? '<span class="ck-av" aria-hidden="true">' + esc(initials(r.created_by_name)) + '</span>' : '<span class="ck-lead is-' + s + '" aria-hidden="true">' + ic('cheque', 20) + '</span>') +
       '<span class="ck-tx"><b>' + esc(r.customer) + '</b><small>' + esc(sub) + '</small></span>' +
       '<span class="ck-who">' + esc(r.created_by_name) + '</span><span class="ck-no">#' + esc(r.check_no) + '</span><span class="ck-when">' + esc(fmtShort(key(new Date(r.created_at)))) + '</span>' +
       '<span class="ck-amt"><b>' + money(r.amount) + '</b>' + pill(r) + '</span></button>';
@@ -513,7 +513,7 @@
     if(!box){ box = document.createElement('div'); box.id = 'ck-home'; box.className = 'ck-home'; var h = dash.querySelector('.ed-head'); dash.insertBefore(box, h ? h.nextSibling : dash.firstChild); }
     var late = mine().filter(function(r){ return overdue(r) && !pendingDelete[r.id]; });
     var total = late.reduce(function(t, r){ return t + Number(r.amount || 0); }, 0);
-    box.innerHTML = late.length ? '<div class="ck-notice is-late"><span class="ck-lead">' + ic('dollar', 20) + '</span><span class="ck-tx"><b>Turn in ' + late.length + (late.length === 1 ? ' check' : ' checks') + ' at the office</b><small>' + money(total) + ' · ' + esc(late.map(function(r){ return r.customer; }).join(', ')) + '</small></span><button type="button" class="btn-primary" data-ck-go>Open</button></div>' : '';
+    box.innerHTML = late.length ? '<div class="ck-notice is-late"><span class="ck-lead">' + ic('cheque', 20) + '</span><span class="ck-tx"><b>Turn in ' + late.length + (late.length === 1 ? ' check' : ' checks') + ' at the office</b><small>' + money(total) + ' · ' + esc(late.map(function(r){ return r.customer; }).join(', ')) + '</small></span><button type="button" class="btn-primary" data-ck-go>Open</button></div>' : '';
     box.hidden = !late.length;
   }
 

@@ -113,6 +113,10 @@
       q.push({ kind: 'r', id: r.id, title: [r.name, r.address].filter(Boolean).join(', ') || 'Residential quote', total: Number(r.total || 0), who: r.seller || r.createdBy || '', at: Number(r.savedAt || r.ts || 0) || Date.parse(r.savedAt) || 0 });
     });
     S.quotes = q.sort(function(a, b){ return b.at - a.at; });
+    if(W){   // the inner screen's team upsells card needs every upsell, not only mine
+      var u = await safe(c.from('hub_upsells').select('id, data, created_by, created_at').order('created_at', { ascending: false }).limit(1000));
+      if(u && !u.error) S.ups = (u.data || []).map(function(r){ var x = Object.assign({}, r.data || {}); x.by = r.created_by; x.at = r.created_at; return x; });
+    }
   }
 
   // Board items assigned to me: open ones by status, plus the ones finished this week.
@@ -361,6 +365,11 @@
         return '<div class="md-row"><span class="md-ra" style="background:' + tint(r.assignee_name) + '">' + esc(initials(r.assignee_name)) + '</span><div class="md-rt"><b>' + esc(items[0] || 'Equipment') + (items.length > 1 ? ' +' + (items.length - 1) : '') + '<span class="md-pill ' + (st === 'overdue' ? 'r' : 'y') + '">' + (st === 'overdue' ? 'Overdue' : 'Waiting') + '</span></b><span>' + esc([first(r.assignee_name), r.job].filter(Boolean).join(', ')) + '</span></div><button type="button" class="md-act" data-md="requests">Open</button></div>';
       }).join('') + '</div>' : '');
   }
+  // Inner screen: the same card as a headed panel (peach band).
+  function wGear(){
+    var h = gearCard(); if(!h) return '';
+    return '<section class="md-pn is-p" aria-label="Gear for tomorrow">' + pnHead('p', 'tool', 'Gear for tomorrow', '', 'Requests', 'requests') + h.replace(/^[\s\S]*?(<div class="md-seg3">)/, '$1') + '</section>';
+  }
   function quotesCard(){
     var q = S.quotes; if(!q) return sh('Recent quotes', 'Quotes', 'quotes') + '<div class="md-skel"></div>';
     if(!q.length) return sh('Recent quotes', 'Quotes', 'quotes') + '<div class="md-empty">No quotes saved yet.</div>';
@@ -382,6 +391,94 @@
     return '<button type="button" class="md-goal" data-md="upsells"><div class="l">Team upsells, ' + month + '</div><div class="v">' + money(sold) + (goal ? ' <small>of ' + money(goal) + '</small>' : '') + '</div>' +
       (goal ? '<div class="md-bar"><b style="width:' + pct + '%"></b></div><div class="md-barl"><span>' + pct + '% of goal</span><span>' + plural(left, 'day') + ' left</span></div>' : '<div class="md-barl" style="margin-top:8px"><span>No goal set this month</span><span>' + plural(left, 'day') + ' left</span></div>') +
       '<span class="md-go" aria-hidden="true">' + ic('chevron-right', 18) + '</span></button>';
+  }
+
+  // ---------- inner screen (manager): headed panels ----------
+  // Each section is one card whose top is a band in its own colour (green checks, blue schedule, amber quotes).
+  function pnHead(tone, icon, title, badge, link, act){
+    return '<div class="md-pnh"><span class="md-pni" aria-hidden="true">' + ic(icon, 18) + '</span><h3>' + esc(title) + '</h3>' + (badge || '') +
+      '<button type="button" class="md-pnl" data-md="' + act + '">' + esc(link) + ic('chevron-right', 15) + '</button></div>';
+  }
+  function daysOld(t){ return t ? Math.max(0, Math.floor((Date.now() - t) / 86400000)) : 0; }
+  function wChecks(){
+    var rows = ((window.hqChecks && window.hqChecks.rows ? window.hqChecks.rows() : []) || []).filter(function(r){ return r.status === 'out'; })
+      .sort(function(a, b){ return (Date.parse(a.created_at) || 0) - (Date.parse(b.created_at) || 0); });
+    var sum = rows.reduce(function(a, r){ return a + Number(r.amount || 0); }, 0);
+    var head = pnHead('g', 'cheque', 'Checks to collect', rows.length ? '<span class="md-pnb is-due">' + money(sum) + ' out</span>' : '<span class="md-pnb">0</span>', 'Checks', 'checks');
+    if(!rows.length) return '<section class="md-pn is-g" aria-label="Checks to collect">' + head + '<div class="md-pne">' + ic('check-circle', 20) + 'Every check has been handed in.</div></section>';
+    var list = rows.slice(0, 2).map(function(r){
+      var age = daysOld(Date.parse(r.created_at)), sub = [first(r.created_by_name || 'Someone'), r.check_no ? 'check ' + r.check_no : ''].filter(Boolean).join(', ');
+      return '<button type="button" class="md-pr2" data-md="checks"><span class="md-ra" style="background:' + tint(r.created_by_name || '') + '">' + esc(initials(r.created_by_name || '?')) + '</span>' +
+        '<span class="md-rt"><b>' + esc(r.customer || 'Check') + '</b><span>' + esc(sub) + '</span></span>' +
+        '<span class="md-pra"><b>' + money(r.amount) + '</b><span class="md-age' + (age >= 4 ? ' is-old' : '') + '">' + (age < 1 ? 'Today' : plural(age, 'day')) + '</span></span></button>';
+    }).join('');
+    var more = rows.length > 2 ? '<button type="button" class="md-pnm" data-md="checks">' + plural(rows.length - 2, 'more check') + '</button>' : '';
+    return '<section class="md-pn is-g" aria-label="Checks to collect">' + head + '<div class="md-pnlist">' + list + '</div>' + more + '</section>';
+  }
+  function wSchedule(max){
+    var ev = dayEvents(today());
+    var head = pnHead('b', 'calendar-event', 'Today’s schedule', '<span class="md-pnb">' + ev.length + '</span>', 'Calendar', 'calendar');
+    if(!ev.length) return '<section class="md-pn is-b md-grow" aria-label="Today’s schedule">' + head + '<div class="md-pne">' + ic('calendar-event', 20) + 'Nothing on the calendar today.</div></section>';
+    var icon = { 'md-butter': 'cloud-rain', 'md-peach': 'sun', 'md-mint': 'users', 'md-sky': 'users' };
+    var shown = ev.length > max ? ev.slice(0, max - 1) : ev;
+    var list = shown.map(function(e){
+      return '<button type="button" class="md-pr2" data-md="calendar"><span class="md-ri ' + (e.tone === 'md-peach' ? 'md-mint' : e.tone) + '">' + ic(icon[e.tone] || 'calendar-event', 19) + '</span>' +
+        '<span class="md-rt"><b>' + esc(e.title) + '</b>' + (e.sub ? '<span>' + esc(e.sub) + '</span>' : '') + '</span><span class="md-tchip">' + esc(e.time ? tlTime(e.time) : 'All day') + '</span></button>';
+    }).join('');
+    var more = ev.length > shown.length ? '<button type="button" class="md-pnm" data-md="calendar">' + (ev.length - shown.length) + ' more today</button>' : '';
+    return '<section class="md-pn is-b md-grow" aria-label="Today’s schedule">' + head + '<div class="md-pnlist">' + list + '</div>' + more + '</section>';
+  }
+  function wQuotes(){
+    var head = pnHead('y', 'document', 'Recent quotes', '', 'Quotes', 'quotes'), q = S.quotes;
+    var foot = '<button type="button" class="md-pnf" data-md="quotes">' + ic('plus', 18) + 'New quote</button>';
+    if(!q) return '<section class="md-pn is-y md-grow" aria-label="Recent quotes">' + head + '<div class="md-skel"></div></section>';
+    if(!q.length) return '<section class="md-pn is-y md-grow" aria-label="Recent quotes">' + head + '<div class="md-pne">' + ic('document', 20) + 'No quotes saved yet.</div>' + foot + '</section>';
+    var from = dayOf(monday(today())).getTime(), wk = q.filter(function(x){ return x.at >= from; });
+    var sum = wk.reduce(function(a, x){ return a + x.total; }, 0), big = wk.filter(function(x){ return x.total >= 1000; }).length;
+    function when(t){ var d = new Date(t), k = ymd(d); return k === today() ? 'today' : k === addDays(today(), -1) ? 'yesterday' : d.toLocaleDateString([], { month: 'short', day: 'numeric' }); }
+    return '<section class="md-pn is-y md-grow" aria-label="Recent quotes">' + head +
+      '<div class="md-seg3"><div class="md-sky"><b>' + wk.length + '</b><span>This week</span></div><div class="md-mint"><b>' + kmoney(sum) + '</b><span>Quoted</span></div><div class="md-butter"><b>' + big + '</b><span>Over $1k</span></div></div>' +
+      '<div class="md-pnlist">' + q.slice(0, 3).map(function(x){
+        var mineQ = norm(x.who) === norm(me().username) || norm(x.who) === norm(String(me().email || '').split('@')[0]);
+        return '<div class="md-pr2"><span class="md-ri ' + (x.kind === 'r' ? 'md-mint' : 'md-sky') + '">' + ic('dollar', 20) + '</span><span class="md-rt"><b><i>' + esc(x.title) + '</i><span class="md-pill ' + (x.kind === 'r' ? 'b' : 'y') + '">' + (x.kind === 'r' ? 'Residential' : 'Commercial') + '</span></b><span>' + esc([money(x.total), mineQ ? 'you' : first(x.who), x.at ? when(x.at) : ''].filter(Boolean).join(', ')) + '</span></span>' +
+          '<button type="button" class="md-act" data-md="quote" data-kind="' + x.kind + '" data-id="' + esc(x.id) + '">Open</button></div>';
+      }).join('') + '</div>' + foot + '</section>';
+  }
+  // Team upsells (inner screen): the month's total, change on last month, approved vs waiting, a daily line that runs
+  // off the card's right edge, the top three sellers, then the goal bar (or last month's total when no goal is set).
+  function wTeamUps(){
+    var t = today(), mo = t.slice(0, 7), td = dayOf(t), dom = td.getDate();
+    var pm = ymd(new Date(td.getFullYear(), td.getMonth() - 1, 1)).slice(0, 7), pmName = new Date(td.getFullYear(), td.getMonth() - 1, 1).toLocaleDateString([], { month: 'short' });
+    var all = S.ups || [], byDay = new Array(dom).fill(0), total = 0, prev = 0, ok = 0, wait = 0, who = {};
+    all.forEach(function(x){
+      var k = String(x.date || x.at || '').slice(0, 10), a = Number(x.amount || 0);
+      if(k.slice(0, 7) === mo){
+        if(x.status === 'approved'){ ok++; total += a; var d = +k.slice(8, 10); if(d >= 1 && d <= dom) byDay[d - 1] += a;
+          var n = x.employee || 'Someone'; who[n] = (who[n] || 0) + a; }
+        else if(x.status === 'submitted') wait++;
+      } else if(k.slice(0, 7) === pm && x.status === 'approved' && +k.slice(8, 10) <= dom) prev += a;
+    });
+    var g = S.goal || {}, goal = Number(g.goal || 0); if(!S.ups && g.sold) total = Number(g.sold);
+    var left = new Date(td.getFullYear(), td.getMonth() + 1, 0).getDate() - dom, month = td.toLocaleDateString([], { month: 'long' });
+    var tag = prev > 0 ? Math.round((total - prev) / prev * 100) : null;
+    // cumulative line, so it climbs through the month
+    var run = 0, pts = byDay.map(function(v){ run += v; return run; }); if(pts.length < 2) pts = [0, total];
+    var W2 = 172, H = 54, mx = Math.max(1, pts[pts.length - 1]);
+    var xy = pts.map(function(v, i){ return [i / (pts.length - 1) * W2, H - 6 - v / mx * (H - 14)]; }), f = function(n){ return n.toFixed(1); };
+    var line = 'M' + f(xy[0][0]) + ' ' + f(xy[0][1]);
+    for(var i = 0; i < xy.length - 1; i++){ var mxp = (xy[i][0] + xy[i + 1][0]) / 2; line += ' C' + f(mxp) + ' ' + f(xy[i][1]) + ' ' + f(mxp) + ' ' + f(xy[i + 1][1]) + ' ' + f(xy[i + 1][0]) + ' ' + f(xy[i + 1][1]); }
+    var top = Object.keys(who).sort(function(a, b){ return who[b] - who[a]; }).slice(0, 3);
+    var pct = goal ? Math.min(100, Math.round(total / goal * 100)) : 0;
+    return '<div class="md-tup"><button type="button" class="md-tup-hit" data-md="upsells" aria-label="Team upsells in ' + month + ': ' + money(total) + '"></button>' +
+      '<div class="l">Team upsells, ' + month + '</div>' +
+      '<div class="md-tup-m"><div><div class="md-tup-v"><span class="v">' + money(total) + '</span>' + (tag != null ? '<span class="md-tup-tag' + (tag < 0 ? ' is-down' : '') + '" title="Compared with this point last month">' + '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (tag < 0 ? '<path d="M7 7l10 10M17 9v8H9"/>' : '<path d="M7 17L17 7M9 7h8v8"/>') + '</svg>' + Math.abs(tag) + '%<span class="m-sr"> vs last month</span></span>' : '') + '</div>' +
+      '<div class="md-tup-s">' + ok + ' approved' + (wait ? ' · <button type="button" class="md-tup-w" data-md="upsells">' + wait + ' waiting</button> on you' : '') + '</div></div>' +
+      '<svg class="md-tup-c" viewBox="0 0 ' + W2 + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="md-tup-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0074BA" stop-opacity=".28"/><stop offset="1" stop-color="#0074BA" stop-opacity="0"/></linearGradient></defs>' +
+      '<path d="' + line + ' L' + W2 + ' ' + H + ' L0 ' + H + 'Z" fill="url(#md-tup-g)"/><path d="' + line + '" fill="none" stroke="#0074BA" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg></div>' +
+      '<div class="md-tup-p">' + (top.length ? top.map(function(n){ return '<span class="md-tup-who"><i style="background:' + tint(n) + '">' + esc(initials(n)) + '</i>' + money(who[n]) + '</span>'; }).join('') : '<span class="md-tup-none">No upsells approved yet this month</span>') +
+      (goal ? '' : (prev ? '<span class="md-tup-vs">vs ' + money(prev) + ' by ' + pmName + ' ' + dom + '</span>' : '')) + '</div>' +
+      (goal ? '<div class="md-bar"><b style="width:' + pct + '%"></b></div>' : '') +
+      '<div class="md-tup-f"><span>' + (goal ? pct + '% of ' + money(goal) + ' · ' : '') + plural(left, 'day') + ' left</span>' + (goal ? '' : '<button type="button" class="md-tup-goal" data-md="upsells">Set a goal</button>') + '</div></div>';
   }
 
   // ---------- render ----------
@@ -407,7 +504,9 @@
         '<div class="md-cols"><div class="md-col">' + left + '</div><div class="md-col">' + right + '</div></div>';
     }
     if(W){
-      if(isMgr()) html = two(heroMgr(sh0), goalCard(), checksCard() + gearCard(), quotesCard());
+      if(isMgr()){ var ckOut = ((window.hqChecks && window.hqChecks.rows ? window.hqChecks.rows() : []) || []).some(function(r){ return r.status === 'out'; });
+        var gr = wGear();   // gear sits under quotes; when it's there the left column has room for more of the day
+        html = two(heroMgr(sh0), wTeamUps(), wChecks() + wSchedule(gr ? 5 : ckOut ? 2 : 3), wQuotes() + gr); }
       else if(sh0.state === 'on') html = two(heroClock(sh0), upsellTrend(), slot + week() + sh('Up next', 'Calendar', 'calendar') + timeline(today(), true),
         sh('At a glance') + '<div class="md-bento">' + checksTile() + shoutTile() + '</div>');
       else { var dw = S.day || today();

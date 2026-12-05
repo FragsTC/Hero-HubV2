@@ -47,3 +47,16 @@
   .pgh-notch .m-outbox-pill { height: 52px; min-width: 52px; padding: 0 12px; gap: 4px; border-radius: 26px; font-size: 0; justify-content: center; }
   .pgh-notch .m-outbox-pill .m-outbox-n { font-size: 14px; font-weight: 700; }
 }
+/* Commercial & Drone Quote (js/calc.js): a short header, then the calculator; its own action row steps aside. */
+@media (max-width: 1023px) {
+  #calc:has(#hq-calc-hero .pgh) > .tool-topbar { display: none !important; }
+  #hq-calc-hero .pgh { margin-bottom: 12px; }
+  #hq-calc-hero .pgh-chip { min-height: 36px; padding: 6px 14px; cursor: pointer; }
+  #hq-calc-hero .pgh-chip svg { width: 16px; height: 16px; }
+  body.hq-calc-full #hq-calc-hero { display: none; }
+}
+
+/* Window Hero sparkles: four-pointed stars like the ones beside the logo, white at low opacity, tucked into the corner
+   just under the search and bell cut-out, small and faint so they never sit behind text or bars. One background layer, so nothing overflows. */
+:root { --hq-sparkles: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='164' height='64' viewBox='0 0 164 64'%3E%3Cpath fill='%23fff' fill-opacity='0.13' d='M112 12Q114.64 31.36 134 34Q114.64 36.64 112 56Q109.36 36.64 90 34Q109.36 31.36 112 12Z'/%3E%3Cpath fill='%23fff' fill-opacity='0.16' d='M146 3Q147.08 10.92 155 12Q147.08 13.08 146 21Q144.92 13.08 137 12Q144.92 10.92 146 3Z'/%3E%3Cpath fill='%23fff' fill-opacity='0.12' d='M72 16Q72.72 21.28 78 22Q72.72 22.72 72 28Q71.28 22.72 66 22Q71.28 21.28 72 16Z'/%3E%3Cpath fill='%23fff' fill-opacity='0.11' d='M150 46Q150.72 51.28 156 52Q150.72 52.72 150 58Q149.28 52.72 144 52Q149.28 51.28 150 46Z'/%3E%3C/svg%3E"); }
+@media (max-width: 1023px) { html .pgh:is(*, .is-dark.is-dark) { background-image: var(--hq-sparkles); background-position: right 6px top 64px; background-size: 164px 64px; background-repeat: no-repeat; } }

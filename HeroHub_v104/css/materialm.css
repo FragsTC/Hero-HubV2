@@ -1527,6 +1527,8 @@ body.hh-desktop-ui.m-mini .m-sidebar:not(:hover):not(:focus-within) .m-nav-badge
 .m-nav-sec.is-folded .m-nav-items { display: none; }
 /* an item with links under it: a small chevron at the row's end opens them without leaving the page */
 .m-nav-item { position: relative; }
+/* Pinned pages show once, at the top (js/layout.js paintNavPins); a group left empty by pinning hides its heading. */
+.m-nav-item.is-pin-dup, .m-nav-sec.is-all-pinned { display: none; }
 .hh-desktop-nav .m-nav-item > button[data-go], .hh-desktop-nav button.m-nav-sub { width: 100%; }
 .hh-desktop-nav .m-nav-item.has-subs > button[data-go] { padding-right: 42px; }
 .hh-desktop-nav button.m-nav-more { position: absolute; top: 4px; right: 6px; width: 30px; min-height: 0; height: 30px; margin: 0; padding: 0; justify-content: center; border-radius: 50%; color: var(--m-text-3); }
@@ -1831,7 +1833,7 @@ html[data-theme="dark"] .m-chart-tip { background: var(--m-surface-2); color: va
 .hh-bell-count { position: absolute; top: 4px; right: 2px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: var(--m-pill); background: var(--m-error); color: #fff; font: 600 11px/18px var(--m-font); text-align: center; box-shadow: 0 0 0 2px var(--m-bg); pointer-events: none; }
 .m-menu-ic.is-warning { background: var(--m-warning-light); color: var(--m-on-tint-warning); }
 
-.hh-notify-panel { position: fixed; z-index: 960; width: 380px; max-width: calc(100vw - 20px); max-height: min(560px, calc(100vh - 100px)); display: flex; flex-direction: column; background: var(--m-surface); border-radius: var(--m-radius-md); box-shadow: var(--m-shadow-lift); border: 1px solid var(--m-border); overflow: hidden; animation: m-pop .18s ease both; }
+.hh-notify-panel { position: fixed; z-index: 960; width: 380px; max-width: calc(100vw - 20px); max-height: min(560px, calc(100vh - 100px), calc(100dvh - var(--np-top, 80px) - var(--m-bottom-nav-h, 0px) - env(safe-area-inset-bottom, 0px) - 16px)); display: flex; flex-direction: column; background: var(--m-surface); border-radius: var(--m-radius-md); box-shadow: var(--m-shadow-lift); border: 1px solid var(--m-border); overflow: hidden; animation: m-pop .18s ease both; }
 .hh-notify-panel[hidden] { display: none; }
 .hh-np-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 20px 12px; }
 .hh-np-head strong { font-size: 18px; font-weight: 600; }
@@ -1864,7 +1866,7 @@ html[data-theme="dark"] .m-chart-tip { background: var(--m-surface-2); color: va
 .hh-notify-card-actions button { min-height: 40px; padding: 0 18px; }
 @media (max-width: 640px) {
   .hh-notify-card { left: 16px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px) + var(--m-bottom-nav-h, 0px)); width: auto; max-width: none; }
-  .hh-notify-panel { left: 10px; right: 10px !important; width: auto; }
+  .hh-notify-panel { left: calc(10px + env(safe-area-inset-left, 0px)); right: calc(10px + env(safe-area-inset-right, 0px)) !important; width: auto; }
 }
 @media (prefers-reduced-motion: reduce) { .hh-notify-panel, .hh-notify-card { animation: none; } }
 

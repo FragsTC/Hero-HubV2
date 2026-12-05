@@ -10,7 +10,9 @@
   function icon(n, s){ return typeof window.hhIcon === 'function' ? window.hhIcon(n, s || 22) : ''; }
   function esc(v){ return String(v == null ? '' : v).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function signedIn(){ return !!window.authUser && document.body.classList.contains('hub-authenticated'); }
-  function mode(){ var w = window.innerWidth; return w >= DESK ? 'desk' : w >= PHONE ? 'rail' : 'phone'; }
+  // A foldable iPhone's screens (status bar in a strip down one side) use the side dock at any width below desktop,
+  // so the inner screen keeps the same dock as the outer one instead of switching to the rail.
+  function mode(){ var w = window.innerWidth; return w >= DESK ? 'desk' : (w >= PHONE && !sideNow) ? 'rail' : 'phone'; }
   function curScreen(){ var s = document.querySelector('.screen.active'); return s ? s.id : 'home'; }
 
   // ================= snackbar =================
@@ -199,7 +201,7 @@
     ['home', 'Home', 'home'], ['teamchat', 'Chat', 'messages'], ['boards', 'Boards', 'layout-kanban'], ['timeoff', 'Time Off', 'calendar-event'],
     ['myday', 'My Day', 'sunrise'], ['announcements', 'News', 'speakerphone'], ['upsells', 'Upsells', 'dollar'], ['truckinspect', 'Trucks', 'truck']
   ];
-  var DOCK_EXTRA = [['checks', 'Checks', 'dollar'], ['calendar', 'Calendar', 'calendar-days']];
+  var DOCK_EXTRA = [['checks', 'Checks', 'cheque'], ['calendar', 'Calendar', 'calendar-days']];
   function sideItem(id){ var s = document.getElementById('hh-desktop-sidebar'); return s && s.querySelector('.m-nav-item[data-item="' + id + '"]'); }
   function allowed(id){
     if(id === 'home') return true;
@@ -443,12 +445,25 @@
     var f = signedIn() && mode() !== 'desk' ? curFab() : null;
     if(!fab){ fab = document.createElement('button'); fab.type = 'button'; fab.className = 'm3-fab'; fab.hidden = true; fab.onclick = runFab; document.body.appendChild(fab); }
     var html = f ? icon(f.icon || 'plus', 24) + '<span>' + esc(f.label) + '</span>' : '';
-    if(fab.__h !== html){ fab.innerHTML = html; fab.__h = html; }
+    if(fab.__h !== html){ fab.innerHTML = html; fab.__h = html; if(f) fab.setAttribute('aria-label', f.label); }
     fab.hidden = !f || mode() !== 'phone';
     document.body.classList.toggle('m3-has-fab', !!f && mode() !== 'desk');
     var rf = document.getElementById('m3-rail-fab');
     if(rf){ rf.hidden = !f; if(f){ var rh = icon(f.icon || 'plus', 24); if(rf.__h !== rh){ rf.innerHTML = rh; rf.__h = rh; } rf.setAttribute('aria-label', f.label); rf.title = f.label; } }
   }
+
+  // The action button floats over the page. Scrolling down shrinks it to its round icon so it covers less;
+  // scrolling up, stopping near the end of the page or switching page brings the label back.
+  var fabY = 0;
+  document.addEventListener('scroll', function(e){
+    if(!fab || fab.hidden) return;
+    var t = e.target, root = t === document || t === document.documentElement || t === document.body;
+    var y = root ? (window.scrollY || 0) : (t.scrollTop || 0), max = root ? document.documentElement.scrollHeight - innerHeight : t.scrollHeight - t.clientHeight;
+    var d = y - fabY; fabY = y;
+    if(y < 60 || max - y < 40 || d < -6) fab.classList.remove('is-mini'); else if(d > 6) fab.classList.add('is-mini');
+  }, { passive: true, capture: true });
+  window.addEventListener('hashchange', function(){ if(fab) fab.classList.remove('is-mini'); });
+  var _paintFab = paintFab; paintFab = function(){ _paintFab(); if(fab && fab.__s !== curScreen()){ fab.__s = curScreen(); fab.classList.remove('is-mini'); fabY = 0; } };
 
   // ================= wiring =================
   // Foldable iPhone, outer screen: the status bar runs down one side and the phone reports a wide inset on that side only.
@@ -459,7 +474,7 @@
       probe.style.cssText = 'position:fixed;top:0;left:0;width:0;height:0;visibility:hidden;pointer-events:none;padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)';
       document.body.appendChild(probe); }
     var cs = getComputedStyle(probe), l = parseFloat(cs.paddingLeft) || 0, r = parseFloat(cs.paddingRight) || 0;
-    var side = mode() !== 'phone' ? '' : (r >= 30 && l < 4) ? 'r' : (l >= 30 && r < 4) ? 'l' : '';
+    var side = window.innerWidth >= DESK ? '' : (r >= 30 && l < 4) ? 'r' : (l >= 30 && r < 4) ? 'l' : '';
     if(side === sideNow) return; sideNow = side;
     document.body.classList.toggle('hq-side', !!side);
     document.body.classList.toggle('hq-side-r', side === 'r');

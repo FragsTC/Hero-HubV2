@@ -527,6 +527,8 @@ h2.bd-panel-title { padding-left: 8px; }
 /* ---------- selection: a checkbox per row / card, a header bar and the floating toolbar (js/m3.js) ---------- */
 .bd-sel, .bd-sel-sp { flex: none; width: 40px; height: 40px; }
 .bd-sel { position: relative; display: inline-grid; place-items: center; margin: 0; border-radius: 20px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+/* The global "label with a checkbox" rule adds a 14px right margin; the select box must sit flush in its corner. */
+#boards-root label.bd-sel { margin: 0; }
 .bd-sel:hover { background: var(--m-hover); }
 .bd-sel-cb { -webkit-appearance: none; appearance: none; display: block; width: 20px; height: 20px; min-height: 0; margin: 0; padding: 0; border: 2px solid var(--m-text-3); border-radius: 5px; background: var(--m-surface) center / 14px 14px no-repeat; cursor: pointer; box-shadow: none; transition: background-color .12s, border-color .12s; }
 .bd-sel-cb:checked { border-color: var(--m-primary); background-color: var(--m-primary); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E"); }

@@ -9,10 +9,12 @@
   /* Hero: the board name is the title; tapping it opens the native board picker (the select sits over it). */
   #boards-root .pgh.bdh { margin-bottom: 0; }
   #boards-root .bdh .pgh-tt { flex: 1 1 auto; }
-  #boards-root .bdh .pgh-title { font-size: 21px; font-weight: 800; overflow: visible; }
-  #boards-root .bdh-pick { position: relative; display: inline-flex; align-items: center; gap: 6px; max-width: 100%; vertical-align: top; border-radius: 10px; }
-  #boards-root .bdh-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  #boards-root .bdh-pick svg { flex: none; width: 20px; height: 20px; }
+  #boards-root .bdh .pgh-title { font-size: 21px; font-weight: 800; }
+  /* The board switcher is the subtitle line: the name in full (wrapping to a second line if it must) and a chevron. */
+  #boards-root .bdh .pgh-subt:has(.bdh-pick) { opacity: 1; white-space: normal; overflow: visible; }
+  #boards-root .bdh-pick { position: relative; display: inline-flex; align-items: center; gap: 4px; max-width: 100%; min-height: 32px; margin: -6px 0 -6px -6px; padding: 0 6px; vertical-align: top; border-radius: 10px; font-size: 14px; font-weight: 600; color: #fff; }
+  #boards-root .bdh-name { min-width: 0; overflow-wrap: anywhere; opacity: .92; }
+  #boards-root .bdh-pick svg { flex: none; width: 16px; height: 16px; }
   #boards-root .bdh-pick:focus-within { outline: 2px solid #fff; outline-offset: 3px; }
   #boards-root .bdh #bd-switch { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; padding: 0; border: 0; opacity: 0; cursor: pointer; font-size: 16px; box-shadow: none; -webkit-appearance: none; appearance: none; }
   #boards-root .bdh-cnts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 18px; }
@@ -262,8 +264,10 @@
   #boards-root .bd-pcard { display: block; padding: 12px; border: 0; border-radius: 18px; background: var(--m-surface); box-shadow: 0 1px 2px rgba(16, 32, 46, .06); }
   #boards-root .bd-pitem.has-tick .bd-pcard { padding-left: 50px; }
   #boards-root .bd-pitem .bd-ktitle { display: block; padding: 0 !important; font-size: 15px; font-weight: 600; line-height: 1.3; color: var(--m-text); }
-  #boards-root .bd-pmeta { display: flex; align-items: center; gap: 6px; min-width: 0; margin-top: 6px; font-size: 12px; line-height: 1.5; color: var(--m-text-3, #6B7A88); }
-  #boards-root .bd-pmeta > span { flex: 0 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #boards-root .bd-pmeta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; margin-top: 6px; font-size: 12px; line-height: 1.5; color: var(--m-text-3, #6B7A88); }
+  /* Status and priority are short words: show them whole and let the row wrap rather than cut them to "Workin...". Only the note line may trim. */
+  #boards-root .bd-pmeta > span { flex: 0 0 auto; max-width: 100%; white-space: nowrap; }
+  #boards-root .bd-pmeta > .bd-pctx { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   #boards-root .bd-pdue { flex: none !important; padding: 2px 8px; border-radius: 99px; background: var(--m-border); color: var(--m-text-2); font-weight: 700; }
   #boards-root .bd-pdue.is-late { background: #FFE1DB; color: #9B2C1C; }
   #boards-root .bd-pdue.is-today { background: #FBEBCB; color: #7A4D06; }
@@ -281,7 +285,8 @@
   #boards-root .bd-pitem .bd-tick { left: 3px; top: 3px; }
   #boards-root .bd-pitem .bd-tick::before { left: 9px; top: 9px; width: 26px; height: 26px; border-color: var(--m-text-3, #6B7A88); }
   #boards-root .bd-pitem .bd-tick svg { width: 16px; height: 16px; }
-  #boards-root .bd-pitem.has-sel .bd-pcard { padding-right: 40px; }
+  /* Keep the title clear of the select box in the top corner. */
+  #boards-root .bd-pitem.has-sel .bd-ktitle { padding-right: 32px !important; }
   /* List view: a coloured section heading, then the same cards. */
   #boards-root .bd-cgroup[data-bd-tone] { padding: 0; border: 0; background: transparent; box-shadow: none; }
   #boards-root .bd-cgroup[data-bd-tone] .bd-card-list { display: flex; flex-direction: column; gap: 8px; padding: 0; }

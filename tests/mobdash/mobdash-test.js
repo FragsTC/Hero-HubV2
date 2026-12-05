@@ -171,6 +171,20 @@ const CASES = {
       check(r.av && Math.abs(r.av.l - r.hero.l) < 2 && Math.abs(r.av.t - r.hero.t) < 2, 'account button in the left card\'s corner: ' + tag);
       check(r.bell && Math.abs(r.bell.r - r.side.r) < 2 && r.bell.r <= r.vw - 62, 'bell in the right card\'s corner, clear of the status bar: ' + tag);
       check(!r.heroNotch, 'the left card has no search/bell cut-out: ' + tag);
+      if (role === 'manager') {
+        const w = await page.evaluate(() => {
+          const box = (e) => { const x = e.getBoundingClientRect(); return { l: x.left, r: x.right, t: x.top, b: x.bottom }; };
+          const pn = [...document.querySelectorAll('#mdash .md-pn')].map(e => ({ cls: e.className, head: (e.querySelector('.md-pnh h3') || {}).textContent, ...box(e) }));
+          const cols = [...document.querySelectorAll('#mdash .md-cols > .md-col')].map(box), hero = box(document.querySelector('#mdash .md-top > .md-hero')), side = box(document.querySelector('#mdash .md-top > .md-side'));
+          return { pn, cols, hero, side, tup: (document.querySelector('#mdash .md-tup') || {}).innerText || '', due: (document.querySelector('#mdash .md-pnb.is-due') || {}).textContent || '' };
+        });
+        const heads = w.pn.map(x => x.head).join('|');
+        check(/Checks to collect/.test(heads) && /Today.s schedule/.test(heads) && /Recent quotes/.test(heads) && /Gear for tomorrow/.test(heads), 'headed panels: ' + heads);
+        check(Math.abs(w.cols[0].r - w.hero.r) < 1.5 && Math.abs(w.cols[1].l - w.side.l) < 1.5, 'columns line up with the top cards: ' + JSON.stringify(w));
+        check(Math.abs(w.cols[0].b - w.cols[1].b) < 1.5, 'columns end together: ' + JSON.stringify(w.cols));
+        check(/\$3,240 out/.test(w.due), 'checks badge shows what is out: ' + w.due);
+        check(/Team upsells/.test(w.tup) && /\$1,380/.test(w.tup) && /approved/.test(w.tup), 'team upsells card: ' + w.tup);
+      }
       await page.screenshot({ path: path.join(SHOTS, 'wide-' + role + '.png') });
     }
     const { page } = await open(b, 'field');
