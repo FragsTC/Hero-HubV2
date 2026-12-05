@@ -72,7 +72,10 @@ const CASES = {
       check(cs === (vp === 'phone' ? '24px 20px' : '24px 24px'), vp + ' card shape ' + cs);
       if (vp !== 'desktop') {
         const h = await text(p, '#bids-root .pgh');
-        check(/5\s*open bids/.test(h) && /New 2/.test(h) && /Reviewing 1/.test(h) && /Submitted 1/.test(h) && /Deadline passed 1/.test(h) && !/Bidding/.test(h), vp + ' header stages ' + h);
+        // phones list the stages as a legend; wide phones show the same counts as tiles
+        const lg = await p.evaluate(() => { const q = (c) => document.querySelector('#bids-root .pgh ' + c); const tiles = !!q('.bq-tiles').offsetParent; return { tiles, legend: !!q('.bq-lg').offsetParent, t: (tiles ? [...q('.bq-tiles').children].map(d => d.querySelector('span').textContent + ' ' + d.querySelector('b').textContent).join(' | ') : q('.bq-lg').textContent) }; });
+        check(/5\s*open bids/.test(h) && /New 2/.test(lg.t) && /Reviewing 1/.test(lg.t) && /Submitted 1/.test(lg.t) && /Deadline passed 1/.test(lg.t) && !/Bidding/.test(lg.t), vp + ' header stages ' + JSON.stringify(lg));
+        check(lg.tiles === (vp === 'ipad') && lg.legend === (vp !== 'ipad'), vp + ' tiles on wide phones, legend on phones ' + JSON.stringify(lg));
         check(/2 due this week/.test(h), vp + ' header sub ' + h);
         check(await p.evaluate(() => document.querySelectorAll('#bids-root .bq-segs b').length === 4 && !document.querySelector('#bids-root .pgh [data-bq-open]')), vp + ' one bar segment per stage in use, no rows in the header');
       }

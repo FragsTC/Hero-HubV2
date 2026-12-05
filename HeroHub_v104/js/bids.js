@@ -114,7 +114,9 @@
       var n = [0, 0, 0, 0, 0]; act.forEach(function(r){ n[stageOf(r)]++; });
       body = '<div class="pgh-big">' + act.length + '<u>' + (act.length === 1 ? 'open bid' : 'open bids') + '</u></div>' +
         '<div class="bq-segs" aria-hidden="true">' + STAGES.map(function(s, i){ return n[i] ? '<b class="' + s[0] + '" style="flex-grow:' + n[i] + '"></b>' : ''; }).join('') + '</div>' +
-        '<div class="bq-lg">' + STAGES.map(function(s, i){ return n[i] ? '<span><i class="' + s[0] + '"></i>' + s[1] + ' ' + n[i] + '</span>' : ''; }).join('') + '</div>';
+        '<div class="bq-lg">' + STAGES.map(function(s, i){ return n[i] ? '<span><i class="' + s[0] + '"></i>' + s[1] + ' ' + n[i] + '</span>' : ''; }).join('') + '</div>' +
+        // wide phones show the same counts as tiles, which fill the taller card (css/bids.css)
+        '<div class="bq-tiles" aria-hidden="true">' + STAGES.map(function(s, i){ return n[i] ? '<div><b>' + n[i] + '</b><span><i class="' + s[0] + '"></i>' + s[1] + '</span></div>' : ''; }).join('') + '</div>';
     } else {
       body = '<div class="pgh-big bq-calm">No open bids</div><p class="pgh-sub">The scan checks bid pages every weekday morning and adds what fits here.</p>';
     }

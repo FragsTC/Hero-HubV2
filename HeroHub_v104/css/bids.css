@@ -92,6 +92,7 @@
   .bq-lg { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; font-weight: 600; line-height: 1.35; }
   .bq-lg span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
   .bq-lg i { width: 8px; height: 8px; border-radius: 50%; }
+  .bq-tiles { display: none; }
   .pgx-bq :is(b, i).is-new { background: var(--bq-new); } .pgx-bq :is(b, i).is-rev { background: var(--bq-rev); } .pgx-bq :is(b, i).is-bid { background: var(--bq-bid); }
   .pgx-bq :is(b, i).is-sent { background: var(--bq-sent); } .pgx-bq :is(b, i).is-past { background: var(--bq-past); }
 }
@@ -119,7 +120,15 @@
   .bq-top > .pgh { display: flex; flex-direction: column; border-top-left-radius: 0; }
   .bq-top > .pgh .pgh-who { padding: 0 0 0 64px; min-height: 40px; margin-top: -4px; }
   .bq-top > .pgh .pgh-ic { display: none; }
-  .bq-top > .pgh .bq-segs { margin-top: auto; padding-top: 16px; }
+  /* the taller header card: the stage counts become tiles under the bar and fill the card */
+  .bq-top > .pgh .pgh-big { margin-top: 14px; }
+  .bq-top > .pgh .bq-segs { margin: 14px 0 10px; }
+  .bq-top > .pgh .bq-lg { display: none; }
+  .bq-tiles { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; flex: 1; min-height: 76px; }
+  .bq-tiles > div { display: flex; flex-direction: column; justify-content: space-between; gap: 6px; min-width: 0; padding: 12px 12px 10px; border-radius: 18px; background: rgba(255,255,255,.16); }
+  .bq-tiles b { font-size: 26px; font-weight: 800; letter-spacing: -.02em; line-height: 1; }
+  .bq-tiles span { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; line-height: 1.25; }
+  .bq-tiles i { flex: none; width: 8px; height: 8px; border-radius: 50%; }
   .bq-lnotch { display: grid; position: absolute; z-index: 2; top: 0; left: 0; width: 66px; height: 66px; padding: 0 10px 10px 0; background: var(--m-bg, #EEF2F6); border-bottom-right-radius: 26px; }
   .bq-lnotch::before, .bq-lnotch::after { content: ''; position: absolute; width: 26px; height: 26px; background: radial-gradient(circle at 100% 100%, transparent 25.5px, var(--m-bg, #EEF2F6) 26px); }
   .bq-lnotch::before { top: 0; right: -26px; } .bq-lnotch::after { bottom: -26px; left: 0; }
