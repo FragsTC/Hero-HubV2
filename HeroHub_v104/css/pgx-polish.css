@@ -1,0 +1,25 @@
+/* Phone polish (8.61.0): labelled tab bar, clearer form hints, bigger tap targets, calmer role tags.
+   Loaded last so it wins over the page files; phones only unless noted. */
+
+/* Form hints read as hints, not as filled-in values (all sizes). */
+input::placeholder, textarea::placeholder { color: var(--m-text-3, #8A96A3); opacity: 1; }
+
+@media (max-width: 767px) {
+  /* Tab bar: every item keeps its label, so you can read it at a glance. The current page is the white pill. */
+  html body:not(.hq-side) .m3-nav.md-pillnav { padding: 0 6px; gap: 2px; }
+  html body:not(.hq-side) .m3-nav.md-pillnav .m3-nav-i,
+  html body:not(.hq-side) .m3-nav.md-pillnav .m3-nav-i[aria-current="page"] { flex: 1 1 0; width: auto; height: 54px; padding: 0 2px; flex-direction: column; gap: 3px; border-radius: 27px; }
+  html body:not(.hq-side) .m3-nav.md-pillnav .m3-nav-i > span:not(.m3-nav-ic) { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 12px/1.1 var(--m-font, system-ui); color: inherit; }
+  html body:not(.hq-side) .m3-nav.md-pillnav .m3-nav-i[aria-current="page"] > span:not(.m3-nav-ic) { font-weight: 700; }
+  html body:not(.hq-side) .m3-nav.md-pillnav .m3-nav-i .m3-nav-ic svg { width: 21px; height: 21px; }
+  html body:not(.hq-side) .m3-nav.md-pillnav .m3-nav-i:not([aria-current="page"]) { color: rgba(255,255,255,.9) !important; }
+
+  /* Quote: step labels and the small links are full-size touch targets, and no label is under 12px. */
+  #pricing .rqh-step { min-height: 44px; }
+  html body #pricing .rqh-step small { font-size: 12.5px; }
+  .rqp-skip, .rqp-more { min-height: 44px; }
+
+  /* Team list: the person's name leads, the role tag is a quiet label. */
+  #profiles #emp-profile-grid tr.emp-row strong { font-size: 16px; }
+  html body #profiles #emp-profile-grid .pgx-c-tag .pgx-tag { font-size: 12.5px; padding: 3px 10px; }
+}

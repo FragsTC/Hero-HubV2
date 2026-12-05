@@ -316,7 +316,8 @@ function pwPhoneHero(all,used,wk){
   for(var i=0;i<7;i++){var d=new Date(wk);d.setDate(d.getDate()+i);var k=dk(d),h=0;Object.keys(used).forEach(function(x){if(x.split('|')[1]===k)h+=used[x];});days.push({k:k,h:h,n:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][i]});}
   days=days.filter(function(x,i){return i<5||x.h>0;});
   var tot=days.reduce(function(a,b){return a+b.h;},0), mx=Math.max(1,Math.max.apply(null,days.map(function(x){return x.h;})));
-  var bars='<div class="pw-hb" role="img" aria-label="'+hhEsc(days.map(function(x){return x.n+' '+x.h.toFixed(1)+' hours';}).join(', '))+'">'+days.map(function(x,i){
+  var none=tot<.05;
+  var bars='<div class="pw-hb'+(none?' is-empty':'')+'" role="img" aria-label="'+hhEsc(days.map(function(x){return x.n+' '+x.h.toFixed(1)+' hours';}).join(', '))+'">'+days.map(function(x,i){
     return '<div class="'+(x.k===tk?'is-today':'')+'"><i style="--h:'+(x.h/mx*100).toFixed(1)+';animation-delay:'+(i*70)+'ms"></i><small>'+x.n+'</small></div>';}).join('')+'</div>';
   // Latest readings: each End with the Start it closes (same truck and day).
   var rows=[],asc=all.slice().sort(function(a,b){return a.ts-b.ts;}),open={};
@@ -326,9 +327,10 @@ function pwPhoneHero(all,used,wk){
   var tones=['sky','mint','peach','butter'],tn={};
   var list=rows.slice(0,3).map(function(r){var t=tn[r.t]||(tn[r.t]=tones[Object.keys(tn).length%4]);
     return '<div class="pw-lr"><span class="pw-lr-ic is-'+t+'">'+(window.hhIcon?hhIcon('pickup',22):'')+'</span><div class="pw-lr-m"><b>'+hhEsc(r.t)+'</b><small>'+(r.s!=null&&isFinite(r.s)?r.s.toFixed(1):'—')+' → '+(r.e!=null?r.e.toFixed(1):'on the road')+'</small></div><b class="pw-lr-h">'+(r.s!=null&&r.e!=null&&r.e>=r.s?(r.e-r.s).toFixed(1)+' hrs':'—')+'</b></div>';}).join('');
-  box.innerHTML=hqHero({icon:'gauge',title:'Engine hours',sub:'This week',cls:'pw-hero',body:'<div class="pgh-big"><span class="pw-hn">'+pwHeroPrev.toFixed(1)+'</span><u>hrs</u></div>'+bars})+
+  box.innerHTML=hqHero({icon:'gauge',title:'Engine hours',sub:'This week',cls:'pw-hero',body:(none?'<div class="pgh-big pw-none">No hours logged yet</div><div class="pgh-sub">Log the hour meter at the start and end of each day.</div>':'<div class="pgh-big"><span class="pw-hn">'+pwHeroPrev.toFixed(1)+'</span><u>hrs</u></div>')+bars})+
     '<section class="pw-latest" aria-labelledby="pw-lr-t"><div class="pw-lr-h1"><h2 id="pw-lr-t">Latest readings</h2><small>start → end</small></div>'+(list||'<p class="pw-lr-none">No readings yet. Log the hour meter at the start and end of the day.</p>')+(all.length?'<button type="button" class="pw-lr-all" aria-expanded="'+scr.classList.contains('pw-all')+'" onclick="pwToggleAll(this)"><span>'+(scr.classList.contains('pw-all')?'Hide entries':'See all entries')+'</span><small>'+all.length+'</small>'+(window.hhIcon?hhIcon('chevron-down',18):'')+'</button>':'')+'</section>';
   var n=box.querySelector('.pw-hn');
+  if(!n){pwHeroPrev=0;return;}
   if(Math.abs(pwHeroPrev-tot)>.05)hqHero.count(n,tot,function(v){return v.toFixed(1);},pwHeroPrev);else n.textContent=tot.toFixed(1);
   pwHeroPrev=tot;
 }

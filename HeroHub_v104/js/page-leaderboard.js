@@ -154,16 +154,20 @@
   }
   function heroHtml(rows, c){
     if(!window.hqHero) return '';
-    var H = [70, 96, 54];
-    var pod = '<div class="pgx-pod" aria-label="Top three">' + [[1, 0], [0, 1], [2, 2]].map(function(o){
+    // Places nobody holds yet are dashed outlines (2nd, 1st, 3rd): no "?" and no 0. With nobody on the board at all,
+    // one sentence says so above them.
+    var H = [70, 96, 54], ORD = ['1st', '2nd', '3rd'];
+    var say = rows.length ? '' : '<div class="pgx-say">Nobody’s on the board yet</div><p class="pgh-sub">The first 5★ review, upsell or $100 of revenue takes the top spot.</p>';
+    var pod = '<div class="pgx-pod' + (rows.length ? '' : ' is-empty') + '" aria-label="' + (rows.length ? 'Top three' : 'Top three: no one yet') + '">' + [[1, 0], [0, 1], [2, 2]].map(function(o){
       var p = rows[o[0]], d = [.15, 0, .3][o[1]];
-      return '<div class="pgx-pc' + (p ? '' : ' is-open') + '"' + (p ? ' title="' + esc(p.name) + '"' : '') + '><span class="pgx-pa">' + (p ? esc(init(p.name)) : '?') + '</span><b>' + (p ? n(val(p, c)) : 0) + '</b>'
+      if(!p) return '<div class="pgx-pc is-open"><i class="pgx-rise" style="--h:' + H[o[1]] + 'px;animation-delay:' + d + 's"><em>' + ORD[o[0]] + '</em></i></div>';
+      return '<div class="pgx-pc" title="' + esc(p.name) + '"><span class="pgx-pa">' + esc(init(p.name)) + '</span><b>' + n(val(p, c)) + '</b>'
         + '<i class="pgx-rise" style="--h:' + H[o[1]] + 'px;animation-delay:' + d + 's"><em>' + (o[0] + 1) + '</em></i></div>';
     }).join('') + '</div>';
     var on = PERIODS.map(function(t){ return t[0]; }).indexOf(lbPeriod);
     var seg = '<div class="pgx-seg" role="group" aria-label="Period"><i class="pgx-th" style="transform:translateX(' + (on * 100) + '%)"></i>' + PERIODS.map(function(t, k){
       return '<button type="button" class="' + (k === on ? 'on' : '') + '" aria-pressed="' + (k === on) + '" data-lb-hp="' + t[0] + '" data-k="' + k + '">' + t[1] + '</button>'; }).join('') + '</div>';
-    return hqHero({ icon: 'trophy', title: 'Leaderboard', sub: shortLeft(), cls: 'pgx-lb', body: pod + seg });
+    return hqHero({ icon: 'trophy', title: 'Leaderboard', sub: shortLeft(), cls: 'pgx-lb', body: say + pod + seg });
   }
   function phoneHtml(rows, c, i, canLog){
     var mx = rows.length ? val(rows[0], c) || 1 : 1;

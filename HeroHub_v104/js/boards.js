@@ -366,7 +366,10 @@
     if(cur){
       var n = heroCounts();
       var tile = function(k, v, label, cls){ return '<div class="bdh-cnt' + (cls ? ' ' + cls : '') + '"><b data-bdh="' + k + '">' + v + '</b><small>' + label + '</small></div>'; };
-      body = '<div class="bdh-cnts" aria-live="polite">' + tile('open', n.open, 'Open') + tile('today', n.today, 'Due today') + tile('late', n.late, 'Overdue', n.late ? 'is-late' : '') + '</div>';
+      // All three at 0: one sentence instead of three zero tiles. Any count above 0 brings all three back.
+      body = n.open || n.today || n.late
+        ? '<div class="bdh-cnts" aria-live="polite">' + tile('open', n.open, 'Open') + tile('today', n.today, 'Due today') + tile('late', n.late, 'Overdue', n.late ? 'is-late' : '') + '</div>'
+        : '<div class="bdh-none" aria-live="polite"><div class="bdh-say">Nothing open</div><div class="pgh-sub">Items you add, or that others send you, show up here.</div></div>';
     }
     // The hero comes in once per visit; later re-renders (a filter, a tick, a reload) keep it still.
     var cls = 'bdh' + (heroSettled ? ' is-settled' : ''); heroSettled = true;
@@ -375,7 +378,8 @@
   // The counts move from what was last shown on this board to the new number (a tick, a new item, a reload).
   var heroShown = { board: null }, heroSettled = false, vShown = null;
   function paintHeroCounts(){
-    var els = document.querySelectorAll('#boards-root .bdh [data-bdh]'); if(!els.length) return;
+    var els = document.querySelectorAll('#boards-root .bdh [data-bdh]');
+    if(!els.length){ heroShown.open = heroShown.today = heroShown.late = 0; return; }
     var cur = state.current, fresh = !cur || heroShown.board !== cur.id;
     heroShown.board = cur ? cur.id : null;
     els.forEach(function(el){

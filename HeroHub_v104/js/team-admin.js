@@ -418,9 +418,13 @@
     var g = [['ad-assets-out', 'Checked out', 'tool', 'sky'], ['ad-assets-repair', 'Needs repair', 'tool', 'peach'], ['ad-announcements', 'Unread news', 'speakerphone', 'butter'], ['ad-timeoff', 'Time off waiting', 'calendar-event', 'mint']];
     var vals = g.map(function(x){ return num(x[0]); }), ready = vals.some(function(v){ return v != null; });
     var count = ready && !host.__counted, still = !!host.querySelector('.pgh');
-    var glance = '<div class="pgx-glance">' + g.map(function(x, i){
+    // Once the numbers are in, only the counts above 0 show; all four at 0 become one sentence.
+    var show = g.map(function(x, i){ return !ready || vals[i] == null || vals[i] > 0; }), shown = show.filter(Boolean).length;
+    var glance = ready && !shown ? '<div class="pgx-gl-none"><div class="pgx-gl-say">All quiet today</div><div class="pgh-sub">No tools out, nothing needs repair, no unread news and no time off waiting.</div></div>'
+      : '<div class="pgx-glance">' + g.map(function(x, i){
+      if(!show[i]) return '';
       return '<button type="button" class="pgx-gl" data-pgx-stat="' + i + '" style="--i:' + i + '"><span class="pgx-tl is-' + x[3] + '">' + ic(x[2], 18) + '</span><b data-n="' + (vals[i] == null ? '' : vals[i]) + '">' + (vals[i] == null ? '–' : count ? '0' : vals[i]) + '</b><small>' + x[1] + '</small></button>';
-    }).join('') + '</div>';
+    }).join('') + '</div>' + (shown < g.length ? '<div class="pgh-sub pgx-gl-rest">Everything else is clear.</div>' : '');
     var repair = inv.filter(function(i){ return i.status === 'Needs Repair'; });
     var att = repair.slice(0, 4).map(function(i){ var h = (i.history || [])[(i.history || []).length - 1] || {}, by = h.employee || h.createdBy, d = i.lastDate || h.date;
         return { ic: 'tool', tone: 'peach', t: (i.asset || i.tag) + ' needs repair', s: [by ? 'Reported by ' + short(by) : (i.notes || 'Needs a look'), d ? dayShort(d) : ''].filter(Boolean).join(' · '), a: 'Fix', go: 'repair' }; })

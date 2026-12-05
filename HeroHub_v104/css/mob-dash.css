@@ -47,6 +47,8 @@
 .md-spill i { width: 7px; height: 7px; border-radius: 50%; background: #FFD166; }
 .md-spill.is-live i { background: #5EE3A1; box-shadow: 0 0 0 3px rgba(94,227,161,.3); }
 .md-htitle { font-size: 30px; font-weight: 700; letter-spacing: -.025em; line-height: 1.05; margin: 14px 0 6px; }
+.md-htitle.is-calm { font-size: 27px; font-weight: 800; letter-spacing: -.02em; line-height: 1.08; margin: 4px 0 6px; }
+.md-hsub { font-size: 14px; opacity: .88; margin: 0; }
 .md-segs { display: flex; gap: 5px; margin: 16px 0 8px; } .md-segs b { flex: 1; height: 10px; border-radius: 99px; background: rgba(255,255,255,.22); } .md-segs b.on { background: #fff; }
 .md-segl { display: flex; justify-content: space-between; gap: 10px; font-size: 12.5px; opacity: .9; }
 #mdash .md-hbtn { display: flex; width: 100%; align-items: center; justify-content: center; gap: 9px; height: 54px; border-radius: 99px; background: #fff; color: var(--md-blue); font-weight: 700; font-size: 16px; margin-top: 16px; text-align: center; }

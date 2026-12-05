@@ -207,7 +207,8 @@
       var total = b.done + b.working + b.stuck + b.todo;
       var parts = [['Done', b.done, '#5EE3A1'], ['Working', b.working, '#3FA2E8'], ['Stuck', b.stuck, '#FF6B55'], ['Not started', b.todo, 'rgba(255,255,255,.35)']];
       body = '<div class="md-blabel">' + esc(first(me().username)) + '’s board, this week</div>' +
-        '<div class="md-htitle" style="margin-top:4px">' + (b.failed ? 'Couldn\u2019t load your board' : total ? b.done + ' of ' + total + ' done' : 'Nothing assigned to you') + '</div>' +
+        (b.failed || total ? '<div class="md-htitle" style="margin-top:4px">' + (b.failed ? 'Couldn\u2019t load your board' : b.done + ' of ' + total + ' done') + '</div>'
+          : '<div class="md-htitle is-calm">You\u2019re all clear</div><div class="md-hsub">Nothing is assigned to you right now.</div>') +
         (total ? '<div class="md-sbar" role="img" aria-label="' + parts.map(function(p){ return p[1] + ' ' + p[0].toLowerCase(); }).join(', ') + '">' + parts.filter(function(p){ return p[1]; }).map(function(p){ return '<b style="flex:' + p[1] + ';background:' + p[2] + '"></b>'; }).join('') + '</div>' +
           '<div class="md-lg">' + parts.map(function(p){ return '<span><i style="background:' + p[2] + '"></i>' + p[0] + ' ' + p[1] + '</span>'; }).join('') + '</div>' : '');
       var top = b.items[0];

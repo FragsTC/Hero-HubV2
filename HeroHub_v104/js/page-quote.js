@@ -195,9 +195,9 @@
     return '<div class="rq-s1 rqp">' +
       '<section class="rq-card rq-cust-card rqp-card">' + pHead('Who’s it for?', '<button type="button" class="rqp-skip" data-go="2">skip to price first</button>') +
         '<div class="rqp-form">' +
-          field('rq-name', 'Customer name', 'text', Q.name, 'Sarah Miller', ' autocomplete="off" data-k="name"') +
-          field('rq-address', 'Address', 'text', Q.address, '123 Main St, Durham, NC', ' autocomplete="off" data-k="address"') +
-          field('rq-phone', 'Phone', 'tel', Q.phone, '(919) 555-0100', ' inputmode="tel" autocomplete="off" data-k="phone"') +
+          field('rq-name', 'Customer name', 'text', Q.name, 'Customer’s name', ' autocomplete="off" data-k="name"') +
+          field('rq-address', 'Address', 'text', Q.address, 'Street and city', ' autocomplete="off" data-k="address"') +
+          field('rq-phone', 'Phone', 'tel', Q.phone, 'Phone number', ' inputmode="tel" autocomplete="off" data-k="phone"') +
           '<button type="button" class="rqp-more" data-act="more" aria-expanded="' + moreOpen + '" aria-controls="rqp-extra">' + ic('plus', 16) + '<span>Email, date and notes</span></button>' +
           '<div class="rqp-extra" id="rqp-extra"' + (moreOpen ? '' : ' hidden') + '>' +
             field('rq-email', 'Email', 'email', Q.email, 'Optional', ' inputmode="email" autocomplete="off" data-k="email"') +
@@ -265,9 +265,9 @@
       '<section class="rq-card rq-cust-card">' +
         '<h2 class="rq-h">Who’s it for?</h2><p class="rq-sub">Fill in what you have. You can skip this to price a job first.</p>' +
         '<div class="rq-form">' +
-          field('rq-name', 'Customer name', 'text', Q.name, 'Sarah Miller', ' autocomplete="off" data-k="name"') +
-          field('rq-phone', 'Phone', 'tel', Q.phone, '(919) 555-0100', ' inputmode="tel" autocomplete="off" data-k="phone"') +
-          '<div class="rq-wide">' + field('rq-address', 'Address', 'text', Q.address, '123 Main St, Durham, NC', ' autocomplete="off" data-k="address"') + '</div>' +
+          field('rq-name', 'Customer name', 'text', Q.name, 'Customer’s name', ' autocomplete="off" data-k="name"') +
+          field('rq-phone', 'Phone', 'tel', Q.phone, 'Phone number', ' inputmode="tel" autocomplete="off" data-k="phone"') +
+          '<div class="rq-wide">' + field('rq-address', 'Address', 'text', Q.address, 'Street and city', ' autocomplete="off" data-k="address"') + '</div>' +
           field('rq-email', 'Email', 'email', Q.email, 'Optional', ' inputmode="email" autocomplete="off" data-k="email"') +
           field('rq-date', 'Date', 'date', Q.date, '', ' data-k="date"') +
           '<div class="rq-wide field-row"><label class="field-label" for="rq-notes">Notes</label><textarea class="field-input rq-notes" id="rq-notes" data-k="notes" rows="2" placeholder="Gate code, dog in the yard, second-story windows…">' + esc(Q.notes) + '</textarea></div>' +

@@ -137,9 +137,11 @@
       return '<button type="button" role="tab" aria-selected="' + (on === i) + '" class="' + (on === i ? 'on' : '') + '" onclick="fdToolsSeg(\'' + x[0] + '\',this)">' + x[1] + '</button>'; }).join('') +
       '<i class="gx-th" style="' + (on < 0 ? 'opacity:0' : 'transform:translateX(' + (on * 100) + '%)') + '"></i></div>';
     h.innerHTML = window.hqHero({ icon: 'tool', title: 'Equipment', sub: 'Tools and supplies', cls: 'gx-hero',
-      body: '<div class="pgh-big"><span id="gx-eq-n">' + n + '</span><u>tool' + (n === 1 ? '' : 's') + '</u></div>' +
-        '<div class="pgh-chips"><span class="pgh-chip">' + out + ' checked out</span>' + (fix ? '<span class="pgh-chip red">' + fix + ' need' + (fix === 1 ? 's' : '') + ' repair</span>' : '') + '</div>' + seg });
-    if(from !== n && window.hqHero.phone()) window.hqHero.count($('gx-eq-n'), n, function(x){ return String(Math.round(x)); }, from);
+      body: (n ? '<div class="pgh-big"><span id="gx-eq-n">' + n + '</span><u>tool' + (n === 1 ? '' : 's') + '</u></div>' +
+        '<div class="pgh-chips"><span class="pgh-chip">' + out + ' checked out</span>' + (fix ? '<span class="pgh-chip red">' + fix + ' need' + (fix === 1 ? 's' : '') + ' repair</span>' : '') + '</div>'
+        // No tools at all: a sentence in place of "0 tools" and the "0 checked out" pill.
+        : '<div class="gx-none"><div class="gx-say">No tools added yet</div><div class="pgh-sub">Add each tool once, then the team checks it out and back in here.</div></div>') + seg });
+    if(n && from !== n && window.hqHero.phone()) window.hqHero.count($('gx-eq-n'), n, function(x){ return String(Math.round(x)); }, from);
     heroLast = n;
   }
   window.fdToolsSeg = function(k, btn){

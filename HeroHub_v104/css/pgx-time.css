@@ -325,6 +325,11 @@
   #pwlog .pw-hero .pw-hb { height: 118px; }
   #pwlog .pw-hero .pw-hb i { height: max(4px, calc((100% - 22px) * var(--h, 0) / 100)); background: rgba(255,255,255,.86); }
   #pwlog .pw-hero .pw-hb .is-today i { background: #fff; }
+  /* No hours this week: a sentence and the Mon-Fri strip as flat bars. */
+  #pwlog .pw-hero .pgh-big.pw-none { font-size: 27px; font-weight: 800; letter-spacing: -.02em; line-height: 1.08; margin-top: 18px; }
+  #pwlog .pw-hero .pw-hb.is-empty { height: 40px; margin-top: 16px; }
+  #pwlog .pw-hero .pw-hb.is-empty i { height: 4px; border-radius: 2px; background: rgba(255,255,255,.35); animation: none; }
+  #pwlog .pw-hero .pw-hb.is-empty .is-today i { background: #fff; }
   #pwlog .pw-lr-h1 h2 { font-size: 17px; }
   #pwlog .pw-lr-all { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; padding: 0; border: 0; border-top: 1px solid var(--m-border); background: none; color: var(--m-primary, #0074BA); font: inherit; font-size: 15px; font-weight: 600; text-align: left; cursor: pointer; }
   #pwlog .pw-lr-all span { flex: 1; }
