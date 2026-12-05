@@ -367,7 +367,8 @@
     var body = '';
     if(cur){
       var n = heroCounts();
-      var tile = function(k, v, label, cls){ return '<div class="bdh-cnt' + (cls ? ' ' + cls : '') + '"><b data-bdh="' + k + '">' + v + '</b><small>' + label + '</small></div>'; };
+      var cic = { open: 'layout-kanban', today: 'calendar-event', late: 'alert-triangle' };   // icon chips show on the Duo's inner screen
+      var tile = function(k, v, label, cls){ return '<div class="bdh-cnt' + (cls ? ' ' + cls : '') + '"><span class="bdh-ci" aria-hidden="true">' + icon(cic[k], 20) + '</span><span class="bdh-cv"><b data-bdh="' + k + '">' + v + '</b><small>' + label + '</small></span></div>'; };
       // All three at 0: one sentence instead of three zero tiles. Any count above 0 brings all three back.
       body = n.open || n.today || n.late
         ? '<div class="bdh-cnts" aria-live="polite">' + tile('open', n.open, 'Open') + tile('today', n.today, 'Due today') + tile('late', n.late, 'Overdue', n.late ? 'is-late' : '') + '</div>'

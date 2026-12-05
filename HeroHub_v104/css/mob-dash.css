@@ -455,11 +455,28 @@ html .md-hero:is(*, .is-dark.is-dark) { background-image: var(--hq-sparkles); ba
   body.mdash-wide.mdash-home #mdash .md-cols:has(.md-pn) { align-items: stretch; }
 }
 
-/* Duo inner screen, Boards: the view switch, filter and menu sit in the header beside the counts,
-   so the board starts higher and gets more room. */
+/* Duo inner screen, Boards: the counts are one frosted panel with an icon chip per count (amber for due today,
+   coral for overdue); the view switch, filter and menu sit at the header's bottom right, so the board starts higher. */
+#boards-root .bdh-ci { display: none; }
+#boards-root .bdh-cv { display: contents; }
 @media (min-width: 720px) and (max-width: 1023px) {
   body.hq-side #boards-root .bd-page { position: relative; }
-  body.hq-side #boards-root .bd-page:has(> .bdh .bdh-cnts) > .bd-head { position: absolute; z-index: 2; top: 96px; left: 300px; right: auto; height: 44px; }
-  body.hq-side #boards-root .bd-page:has(> .bdh .bdh-cnts) > .bd-head .bd-bar { flex-wrap: nowrap; justify-content: flex-start; }
+  body.hq-side #boards-root .bdh:has(.bdh-cnts) { background-position: right 150px top 14px; min-height: 164px; }
+  body.hq-side #boards-root .bdh .bdh-cnts { display: inline-flex; gap: 0; margin-top: 18px; padding: 6px; border-radius: 22px; background: rgba(255,255,255,.14); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); }
+  body.hq-side #boards-root .bdh .bdh-cnt { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 6px 18px 6px 8px; border-radius: 16px; background: none; color: #fff; position: relative; }
+  body.hq-side #boards-root .bdh .bdh-cnt + .bdh-cnt::before { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 1px; background: rgba(255,255,255,.22); }
+  body.hq-side #boards-root .bdh .bdh-cnt + .bdh-cnt { padding-left: 16px; }
+  body.hq-side #boards-root .bdh .bdh-ci { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: rgba(255,255,255,.2); color: #fff; flex: none; }
+  body.hq-side #boards-root .bdh .bdh-cv { display: block; }
+  body.hq-side #boards-root .bdh .bdh-cnt b { font-size: 22px; line-height: 1.05; }
+  body.hq-side #boards-root .bdh .bdh-cnt small { font-size: 13px; font-weight: 600; opacity: .9; }
+  body.hq-side #boards-root .bdh .bdh-cnt:nth-child(2) .bdh-ci { background: #FAF0CC; color: #7A4D06; }
+  body.hq-side #boards-root .bdh .bdh-cnt.is-late .bdh-ci { background: #FFE1DB; color: #9B2C1C; }
+  body.hq-side #boards-root .bdh .bdh-cnt.is-late b { color: #FFD9D1; }
+  body.hq-side #boards-root .bdh .bdh-cnt.is-today, body.hq-side #boards-root .bdh .bdh-cnt.is-late { background: none; color: #fff; }
+  body.hq-side #boards-root .bd-page:has(> .bdh .bdh-cnts) > .bd-head { position: absolute; z-index: 2; top: 104px; right: 16px; left: auto; height: 44px; }
+  body.hq-side #boards-root .bd-page:has(> .bdh .bdh-cnts) > .bd-head .bd-bar { flex-wrap: nowrap; }
   body.hq-side #boards-root .bd-page:has(> .bdh .bdh-cnts) > .bd-head .bd-sq { margin-left: 0 !important; }
+  /* chat: a wider list column so the header's line and the search hint aren't cut off */
+  body.hq-side #teamchat .m-chat-list { flex-basis: 352px; }
 }
