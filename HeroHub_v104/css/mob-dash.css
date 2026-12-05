@@ -426,8 +426,15 @@ html .md-hero:is(*, .is-dark.is-dark) { background-image: var(--hq-sparkles); ba
   body.hq-side-r .m3-nav.is-tk.is-tk-last .hq-dk-base { border-bottom-left-radius: 0; }
   body.hq-side-l .m3-nav.is-tk.is-tk-first .hq-dk-base { border-top-right-radius: 0; }
   body.hq-side-l .m3-nav.is-tk.is-tk-last .hq-dk-base { border-bottom-right-radius: 0; }
-  .m3-nav .hq-dk-ex { clip-path: polygon(-400px -40px, 0 -40px, 0 -12px, 2px -12px, 2px 67px, 0 67px, 0 95px, -400px 95px); }
-  body.hq-side-l .m3-nav .hq-dk-ex { clip-path: polygon(400px -40px, 0 -40px, 0 -12px, -2px -12px, -2px 67px, 0 67px, 0 95px, 400px 95px); }
+  /* the 2px strip under the dock edge ends exactly where each fillet ends, so no shadow shows on the dock past the curve */
+  .m3-nav.is-tk-first .hq-dk-ft.is-b { top: 55px; }
+  .m3-nav.is-tk-first .hq-dk-ex { clip-path: polygon(-400px -40px, 0 -40px, 0 0, 2px 0, 2px 67px, 0 67px, 0 95px, -400px 95px); }
+  body.hq-side-l .m3-nav.is-tk-first .hq-dk-ex { clip-path: polygon(400px -40px, 0 -40px, 0 0, -2px 0, -2px 67px, 0 67px, 0 95px, 400px 95px); }
+  .m3-nav.is-tk-last .hq-dk-ex { clip-path: polygon(-400px -40px, 0 -40px, 0 -12px, 2px -12px, 2px 55px, 120px 55px, 120px 95px, -400px 95px); }
+  body.hq-side-l .m3-nav.is-tk-last .hq-dk-ex { clip-path: polygon(400px -40px, 0 -40px, 0 -12px, -2px -12px, -2px 55px, -120px 55px, -120px 95px, 400px 95px); }
+  /* holding More: the tab and the dock share one bottom edge, so they share one shadow along it */
+  .m3-nav.is-tk.is-tk-last .hq-dk-base { box-shadow: 0 6px 5px -3px rgba(0,0,0,.28) !important; }
+  html:not([data-theme="dark"]) .m3-nav.is-tk.is-tk-last .hq-dk-base { box-shadow: 0 6px 5px -3px rgba(16,32,46,.14) !important; }
   .hq-dk-cl { height: 135px; }
 }
 
