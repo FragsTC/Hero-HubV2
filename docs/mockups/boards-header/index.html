@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Boards header</title>
+<script src="../../../HeroHub_v104/js/icons.js"></script>
+<style>
+@font-face { font-family: Inter; src: url(../../../HeroHub_v104/assets/fonts/inter-latin-var.woff2) format('woff2'); font-weight: 400 800; }
+:root { --p:#0074BA; --bg:#EEF2F7; --s:#fff; --s2:#F2F6FB; --b:#DFE6EE; --t:#111C2D; --t2:#4A6172; --t3:#5F6B76; --pl:#E5F1F8; --pt:#0067A6;
+  --okl:#E6FFFA; --okt:#00806F; --wl:#FEF5E5; --wt:#9A5B00; --el:#FDEDE8; --et:#B8285F; }
+* { box-sizing: border-box; margin: 0; }
+body { font: 14px/1.5 Inter, system-ui, sans-serif; color: var(--t); background: #DCE3EC; padding: 32px; }
+h1 { font-size: 24px; margin-bottom: 6px; } .lede { color: var(--t2); max-width: 760px; margin-bottom: 28px; }
+h2 { font-size: 19px; margin: 36px 0 4px; } .why { color: var(--t2); margin-bottom: 14px; max-width: 900px; }
+.row { display: flex; gap: 28px; align-items: flex-start; flex-wrap: wrap; }
+.cap { font: 600 13px Inter; color: var(--t2); margin: 0 0 8px; }
+.dev { position: relative; background: var(--bg); border-radius: 22px; overflow: hidden; box-shadow: 0 0 0 10px #10202E, 0 20px 40px rgba(0,0,0,.25); margin: 10px; }
+.dev.in { width: 1000px; height: 703px; } .dev.out { width: 453px; height: 667px; }
+.strip { position: absolute; top: 0; right: 0; bottom: 0; width: 60px; display: flex; flex-direction: column; align-items: center; padding-top: 22px; gap: 8px; font: 700 15px Inter; }
+.dev.out .strip { width: 84px; }
+.strip .b { width: 40px; height: 40px; border-radius: 50%; background: #000; color: #FFC65C; display: grid; place-items: center; font-size: 13px; }
+.dock { position: absolute; right: 7px; bottom: 18px; width: 52px; padding: 14px 0; border-radius: 26px; background: #F8FAFE; box-shadow: 0 0 0 1px rgba(16,32,46,.07), 0 12px 30px rgba(16,32,46,.16); display: flex; flex-direction: column; align-items: center; gap: 22px; color: #3E4D5E; }
+.dev.out .dock { right: 16px; }
+.dock .on { width: 46px; height: 46px; margin: -12px 0; border-radius: 50%; background: #10202E; color: #fff; display: grid; place-items: center; }
+.pg { position: absolute; top: 10px; left: 16px; right: 76px; bottom: 0; display: flex; flex-direction: column; gap: 14px; }
+.dev.out .pg { right: 100px; }
+/* header */
+.hero { position: relative; background: var(--p); color: #fff; border-radius: 30px; padding: 16px 18px 18px; overflow: hidden; }
+.hero::after { content: ""; position: absolute; right: 10px; top: 58px; width: 120px; height: 60px; background: radial-gradient(circle at 70% 50%, rgba(255,255,255,.16) 0 9px, transparent 10px), radial-gradient(circle at 92% 15%, rgba(255,255,255,.14) 0 4px, transparent 5px); }
+.who { display: flex; gap: 11px; align-items: center; }
+.ic { width: 44px; height: 44px; border-radius: 50%; background: rgba(255,255,255,.18); display: grid; place-items: center; flex: none; }
+.tt b { display: block; font: 700 19px/1.2 Inter; } .tt span { font: 600 13px Inter; opacity: .9; }
+.notch { position: absolute; top: 0; right: 0; padding: 0 0 10px 10px; background: var(--bg); border-bottom-left-radius: 30px; display: flex; gap: 8px; z-index: 2; }
+.notch i { width: 52px; height: 52px; border-radius: 50%; background: #fff; color: var(--t); display: grid; place-items: center; }
+.big { font: 800 46px/1 Inter; letter-spacing: -.03em; margin-top: 16px; } .big u { text-decoration: none; font: 700 18px Inter; margin-left: 6px; opacity: .9; }
+.say { font: 800 27px/1.15 Inter; letter-spacing: -.02em; margin-top: 12px; } .sub { font: 600 13px Inter; opacity: .9; margin-top: 6px; }
+.bar { display: flex; gap: 3px; height: 12px; border-radius: 6px; background: rgba(255,255,255,.22); margin: 14px 0 8px; overflow: hidden; }
+.bar i { background: #fff; display: block; } .bar i.u { background: #9FD3F2; } .bar i.pd { background: #FFAE1F; }
+.lg { display: flex; gap: 14px; font: 600 13px Inter; } .lg span::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #fff; margin-right: 6px; }
+.lg .u::before { background: #9FD3F2; } .lg .pd::before { background: #FFAE1F; }
+.seg { display: flex; background: rgba(255,255,255,.16); border-radius: 99px; padding: 4px; margin-top: 14px; }
+.seg span { flex: 1; text-align: center; padding: 8px 0; border-radius: 99px; font: 700 14.5px Inter; }
+.seg .on { background: #fff; color: var(--pt); } .seg em { font-style: normal; background: #FF6692; color: #fff; border-radius: 99px; padding: 0 7px; margin-left: 6px; font-size: 12px; }
+.tiles { display: flex; gap: 8px; margin-top: 14px; } .tile { background: rgba(255,255,255,.16); border-radius: 16px; padding: 9px 12px; min-width: 84px; }
+.tile b { display: block; font: 800 22px/1.1 Inter; font-feature-settings: 'tnum' 1; } .tile span { font: 600 12.5px Inter; opacity: .92; }
+.tile.warn { background: #FEF5E5; color: var(--wt); } .tile.bad { background: #FDEDE8; color: var(--et); }
+.chips { display: flex; gap: 8px; margin-top: 10px; } .chip { background: rgba(255,255,255,.18); border-radius: 99px; padding: 5px 12px; font: 600 13px Inter; } .chip.red { background: #FDEDE8; color: var(--et); }
+.ring { width: 52px; height: 52px; border-radius: 50%; border: 3px solid #fff; display: grid; place-items: center; margin-top: 12px; }
+/* option B: info strip inside the header */
+.hinfo { position: absolute; right: 18px; top: 84px; width: 330px; background: rgba(255,255,255,.14); border-radius: 20px; padding: 12px 14px; }
+.hinfo h4 { font: 700 13px Inter; opacity: .92; margin-bottom: 6px; }
+.hr { display: flex; align-items: center; gap: 10px; padding: 5px 0; font: 600 13px Inter; } .hr .av { width: 28px; height: 28px; border-radius: 50%; background: rgba(255,255,255,.22); display: grid; place-items: center; font: 700 11px Inter; }
+.hr .m { flex: 1; } .hr small { opacity: .85; font: 600 12.5px Inter; } .hr .tag { background: #FEF5E5; color: var(--wt); border-radius: 99px; padding: 2px 8px; font: 600 12px Inter; }
+/* option A: split top */
+.top { display: grid; grid-template-columns: 1.1fr 1fr; gap: 14px; }
+.side { position: relative; background: var(--s); border: 1px solid var(--b); border-radius: 30px; padding: 16px 18px; box-shadow: 0 1px 2px rgba(17,28,45,.06), 0 6px 18px rgba(17,28,45,.06); }
+.side h3 { font: 700 15px Inter; color: var(--t2); margin: 2px 0 10px; max-width: calc(100% - 128px); }
+.lr { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--b); } .lr:first-of-type { border-top: 0; }
+.lr .av { width: 34px; height: 34px; border-radius: 50%; background: var(--pl); color: var(--pt); display: grid; place-items: center; font: 700 12px Inter; flex: none; }
+.lr .m { flex: 1; min-width: 0; } .lr .m b { display: block; font: 600 14px/1.3 Inter; } .lr .m small { color: var(--t3); font: 400 13px Inter; }
+.badge { border-radius: 99px; padding: 3px 10px; font: 600 13px Inter; white-space: nowrap; } .badge.ok { background: var(--okl); color: var(--okt); } .badge.w { background: var(--wl); color: var(--wt); } .badge.e { background: var(--el); color: var(--et); } .badge.n { background: var(--s2); color: var(--t2); }
+.btn { display: flex; justify-content: center; align-items: center; gap: 8px; border-radius: 99px; background: var(--p); color: #fff; font: 600 15px Inter; padding: 11px; margin-top: 10px; }
+.btn.lite { background: var(--pl); color: var(--pt); }
+.kpi { font: 800 34px/1 Inter; letter-spacing: -.02em; font-feature-settings: 'tnum' 1; } .kpis { color: var(--t2); font: 600 13px Inter; margin-top: 4px; }
+.week { display: flex; align-items: flex-end; gap: 8px; height: 92px; margin-top: 10px; } .week div { flex: 1; text-align: center; color: var(--t3); font: 600 12px Inter; }
+.week i { display: block; border-radius: 6px; background: var(--pl); margin-bottom: 4px; } .week i.f { background: var(--p); }
+/* body */
+.card { background: var(--s); border: 1px solid var(--b); border-radius: 24px; padding: 16px 20px; box-shadow: 0 1px 2px rgba(17,28,45,.06), 0 6px 18px rgba(17,28,45,.06); }
+.card h3 { font: 600 18px Inter; display: flex; justify-content: space-between; } .card h3 small { font: 400 13px Inter; color: var(--t3); }
+.card p { color: var(--t2); margin-top: 8px; }
+.fab { position: absolute; right: 76px; bottom: 20px; display: flex; align-items: center; gap: 8px; background: var(--p); color: #fff; border-radius: 16px; padding: 15px 22px; font: 600 15px Inter; box-shadow: 0 8px 20px rgba(0,116,186,.35); }
+.dev.out .fab { right: 100px; }
+.note { background: #fff; border-radius: 14px; padding: 14px 18px; max-width: 1000px; margin-top: 8px; color: var(--t2); }
+.note b { color: var(--t); }
+</style></head><body>
+<style>
+.bh-row { display: flex; align-items: center; gap: 12px; }
+.pick { display: inline-flex; align-items: center; gap: 4px; font: 600 13px Inter; opacity: .92; }
+.ctl { display: flex; gap: 8px; align-items: center; }
+.ctl .tg { display: flex; background: #fff; border-radius: 99px; padding: 4px; gap: 2px; color: var(--t2); }
+.ctl .tg span { width: 42px; height: 34px; border-radius: 99px; display: grid; place-items: center; } .ctl .tg .on { background: var(--p); color: #fff; }
+.ctl .pl { background: #fff; color: var(--t); border-radius: 99px; height: 42px; padding: 0 14px; display: flex; align-items: center; gap: 6px; font: 700 14px Inter; }
+.ctl .ci { background: #fff; color: var(--t); border-radius: 50%; width: 42px; height: 42px; display: grid; place-items: center; }
+.cnts { display: flex; gap: 8px; } .cnt { display: flex; align-items: center; gap: 8px; background: rgba(255,255,255,.14); border-radius: 99px; padding: 5px 12px 5px 5px; font: 600 13px Inter; }
+.cnt i { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.2); } .cnt b { font: 800 16px Inter; }
+.cnt.y i { background: #FAF0CC; color: #7A4D06; } .cnt.r i { background: #FFE1DB; color: #9B2C1C; }
+.sbar { display: flex; gap: 3px; height: 12px; border-radius: 6px; overflow: hidden; margin: 12px 0 8px; }
+.sbar i { display: block; } .sbar .d { background: #47D7BC; } .sbar .w { background: #4FA8E0; } .sbar .s { background: #FF8A73; } .sbar .n { background: rgba(255,255,255,.35); }
+.slg { display: flex; gap: 14px; font: 600 13px Inter; } .slg span::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; background: var(--c); }
+.tbl { background: #fff; border: 1px solid var(--b); border-radius: 24px; overflow: hidden; }
+.tbl .gh { background: #DDEBF7; padding: 12px 18px; font: 700 15px Inter; color: #0A5A8C; } .tbl .gh.y { background: #FAF0CC; color: #7A4D06; }
+.tbl .tr { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 8px; padding: 9px 18px; border-top: 1px solid var(--b); align-items: center; font-size: 14px; }
+.tbl .th { color: var(--t2); font: 600 13px Inter; background: var(--s2); }
+.pill { border-radius: 8px; padding: 6px; text-align: center; font: 600 13px Inter; background: #E8EBEF; color: #4A5562; } .pill.u { background: #F6DCE4; color: #9B2C4A; } .pill.m { background: #FBF3C8; color: #7A5A06; } .pill.wk { background: #FCE8D6; color: #8A4A12; }
+.dl { font: 600 13px Inter; color: #B8285F; } .dl.k { color: var(--t); }
+.need .lr .ck { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--t3); flex: none; }
+</style>
+</head><body>
+<h1>Boards header on the Duo</h1>
+<p class="lede">Three ways to use the header's space. A makes the header slim so the board gets the room. B fills the header with how the board is going. C splits the top like Home, with the items that need you today beside it.</p>
+<div id="app"></div>
+<script>
+const I = (n, s) => hhIcon(n, s || 20);
+const dock = on => `<div class="strip"><div class="b">73°</div><div class="b" style="background:#2a4a6a"></div><div>3:41</div></div>
+  <div class="dock">${['home','chat','layout-kanban','calendar-days','cheque','calendar-event','apps'].map(n => n === on ? `<span class="on">${I(n, 21)}</span>` : I(n, 21)).join('')}</div>`;
+const notch = `<div class="notch"><i>${I('search')}</i><i>${I('bell')}</i></div>`;
+const ctl = `<div class="ctl"><div class="tg"><span>${I('layout-grid', 18)}</span><span class="on">${I('menu-2', 18)}</span></div><div class="pl">All ${I('chevron-down', 16)}</div><div class="ci">${I('menu-dots', 18)}</div></div>`;
+const cnts = `<div class="cnts"><span class="cnt"><i>${I('layout-kanban', 16)}</i><b>9</b>Open</span><span class="cnt y"><i>${I('calendar-event', 16)}</i><b>1</b>Due today</span><span class="cnt r"><i>${I('alert-triangle', 16)}</i><b>3</b>Overdue</span></div>`;
+const who = `<div class="who"><span class="ic">${I('layout-kanban', 22)}</span><div class="tt"><b>Boards</b><span class="pick">Tim's board ${I('chevron-down', 14)}</span></div></div>`;
+const table = (rows) => `<div class="tbl"><div class="gh">From others · 3</div><div class="tr th"><span>Item</span><span>Status</span><span>Priority</span><span>Due date</span></div>
+  ${[['A really long title that keeps going', 'Not started', 'u', 'Urgent', 'Dec 1', 1], ['Item 4', 'Not started', 'm', 'Medium', 'Dec 5', 0], ['Item 8', 'Not started', 'u', 'Urgent', 'Dec 9', 0]].map(r => `<div class="tr"><span>${r[0]}</span><span class="pill">${r[1]}</span><span class="pill ${r[2]}">${r[3]}</span><span class="dl ${r[5] ? '' : 'k'}">${r[4]}</span></div>`).join('')}
+  <div class="gh y">To do · 3</div><div class="tr th"><span>Item</span><span>Status</span><span>Priority</span><span>Due date</span></div>
+  ${Array.from({ length: rows }, (_, i) => `<div class="tr"><span>Item ${i * 4 + 1}</span><span class="pill wk">Working on it</span><span class="pill u">Urgent</span><span class="dl">Dec ${i + 2}</span></div>`).join('')}</div>`;
+const fab = `<div class="fab">${I('plus')}New item</div>`;
+
+// A: slim one-row header
+const A = `<div class="dev in">${dock('layout-kanban')}<div class="pg">
+  <div class="hero" style="padding:12px 14px;margin-right:124px;border-radius:26px">${who.replace('<div class="who">', '<div class="bh-row"><div class="who">')}<div style="flex:1"></div>${cnts}<div style="width:8px"></div></div></div>
+  <div class="notch" style="top:0;right:0;background:none;padding:0"><i>${I('search')}</i><i>${I('bell')}</i></div>
+  <div class="bh-row" style="justify-content:space-between"><span style="font:700 15px Inter;color:var(--t2)">12 items · 3 groups</span>${ctl}</div>
+  ${table(6)}</div>${fab}</div>`;
+
+// B: board progress in the header
+const B = `<div class="dev in">${dock('layout-kanban')}<div class="pg">
+  <div class="hero">${notch}${who}
+    <div class="bh-row" style="margin-top:14px;align-items:flex-end;gap:24px">
+      <div style="flex:1;min-width:0"><div style="font:800 34px/1 Inter;letter-spacing:-.02em">3 of 12 done <span style="font:600 14px Inter;opacity:.9;letter-spacing:0">this week</span></div>
+        <div class="sbar"><i class="d" style="width:25%"></i><i class="w" style="width:33%"></i><i class="s" style="width:8%"></i><i class="n" style="flex:1"></i></div>
+        <div class="slg"><span style="--c:#47D7BC">Done 3</span><span style="--c:#4FA8E0">Working 4</span><span style="--c:#FF8A73">Stuck 1</span><span style="--c:rgba(255,255,255,.5)">Not started 4</span></div></div>
+      ${ctl}</div>
+    <div style="margin-top:12px">${cnts}</div></div>
+  ${table(4)}</div>${fab}</div>`;
+
+// C: split top
+const need = `<h3>Needs you today</h3>
+  <div class="lr"><span class="ck"></span><div class="m"><b>Item 1</b><small>To do · due Dec 2</small></div><span class="badge e">Overdue</span></div>
+  <div class="lr"><span class="ck"></span><div class="m"><b>A really long title that keeps…</b><small>From others · due Dec 1</small></div><span class="badge e">Overdue</span></div>
+  <div class="lr"><span class="ck"></span><div class="m"><b>Item 4</b><small>From others</small></div><span class="badge w">Today</span></div>`;
+const C = `<div class="dev in">${dock('layout-kanban')}<div class="pg">
+  <div class="top"><div class="hero">${who}
+      <div style="font:800 34px/1 Inter;letter-spacing:-.02em;margin-top:14px">9 open</div>
+      <div class="sbar"><i class="d" style="width:25%"></i><i class="w" style="width:33%"></i><i class="s" style="width:8%"></i><i class="n" style="flex:1"></i></div>
+      <div class="slg"><span style="--c:#47D7BC">Done 3</span><span style="--c:#4FA8E0">Working 4</span><span style="--c:#FF8A73">Stuck 1</span></div>
+      <div style="margin-top:14px">${ctl}</div></div>
+    <div class="side need">${notch}${need}</div></div>
+  ${table(2)}</div>${fab}</div>`;
+const Cout = `<div class="dev out">${dock('layout-kanban')}<div class="pg">
+  <div class="hero">${notch}${who}<div style="font:800 34px/1 Inter;margin-top:14px">9 open</div>
+    <div class="sbar"><i class="d" style="width:25%"></i><i class="w" style="width:33%"></i><i class="s" style="width:8%"></i><i class="n" style="flex:1"></i></div>
+    <div style="margin-top:12px">${ctl}</div></div>
+  <div class="side need" style="border-radius:24px">${need}</div></div>${fab}</div>`;
+
+const sec = (t, w, frames) => `<h2>${t}</h2><p class="why">${w}</p><div class="row">${frames.map(f => `<div><p class="cap">${f[0]}</p>${f[1]}</div>`).join('')}</div>`;
+document.getElementById('app').innerHTML =
+  sec('Option A: slim header, more board', 'Title, board picker and the three counts on one line, about 70px tall. The view switch, filter and menu sit on a thin row above the board. The board gets about 90px more height, roughly two more rows.', [['Unfolded', A]]) +
+  sec('Option B: how the board is going', 'The header shows progress for the week: how many items are done, and a bar split by status (done, working, stuck, not started), like the bar on Home. The counts and the controls stay in the header.', [['Unfolded', B]]) +
+  sec('Option C: split header like Home', 'The blue card has the open count, the status bar and the controls. The white card beside it lists what needs you today (overdue first), and you can tick items done right there. Folded, that list sits under the header.', [['Unfolded', C], ['Folded', Cout]]);
+</script>
+<div class="note"><b>Data.</b> Status, due dates and groups already exist on every board item. "This week" in B counts items marked done since Monday. Names here are examples.</div>
+</body></html>
