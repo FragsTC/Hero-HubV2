@@ -139,32 +139,51 @@
       (function step(t){ var k = Math.min(1, (t - t0) / 800), v = Math.round(to * (1 - Math.pow(1 - k, 3))); el.textContent = pre + v.toLocaleString(); if(k < 1) requestAnimationFrame(step); })(t0);
     });
   }
-  // ---------- phone hero (js/page-hero.js; css/pgx-money.css) ----------
-  // A podium rises in the blue card (second, first, then third) over the period tabs, which slide inside the card.
+  // ---------- phones (js/page-hero.js; css/pgx-money.css), as the approved mockup ----------
+  // Hero with a podium (second, first, third rise in turn) over the period switch; then Everyone with coloured bars and
+  // how points work. Logging a win is the floating button. Ranking by category, entries and Tech of the Month open
+  // from the last row.
+  // Colours follow the ranking, so neighbours never share one.
+  var TONES = ['mint', 'sky', 'peach', 'butter'], phoneMore = false;
+  function shortName(n){ var p = String(n || '').trim().split(/\s+/).filter(Boolean); return p.length > 1 ? p[0] + ' ' + p[p.length - 1][0] + '.' : (p[0] || 'Unknown'); }
   function shortLeft(){
     if(lbPeriod === 'all') return 'Since Hero HQ started';
+    if(lbPeriod === 'month') return new Date().toLocaleDateString('en-US', { month: 'long' });
     var m = Math.max(0, Math.floor((windows().end - Date.now()) / 60000)), d = Math.floor(m / 1440), h = Math.floor(m / 60);
-    return (lbPeriod === 'week' ? 'Week' : 'Month') + ' ends in ' + (d >= 1 ? d + ' day' + (d === 1 ? '' : 's') : h >= 1 ? h + ' hour' + (h === 1 ? '' : 's') : 'under an hour');
+    return 'Week ends in ' + (d >= 1 ? d + ' day' + (d === 1 ? '' : 's') : h >= 1 ? h + ' hour' + (h === 1 ? '' : 's') : 'under an hour');
   }
-  function heroHtml(rows, c, canLog){
+  function heroHtml(rows, c){
     if(!window.hqHero) return '';
-    var H = [70, 96, 54], first = function(nm){ return String(nm || '').split(/\s+/)[0]; };
+    var H = [70, 96, 54];
     var pod = '<div class="pgx-pod" aria-label="Top three">' + [[1, 0], [0, 1], [2, 2]].map(function(o){
       var p = rows[o[0]], d = [.15, 0, .3][o[1]];
-      return '<div class="pgx-pc' + (o[0] === 0 ? ' is-1' : '') + (p ? '' : ' is-open') + '">' + (p ? '<span class="pgx-pa" style="--avc:' + avc(p.name) + '">' + esc(init(p.name)) + '</span><b title="' + esc(p.name) + '">' + esc(first(p.name)) + '</b><small>' + n(val(p, c)) + ' pts</small>'
-        : '<span class="pgx-pa is-open">?</span><b>Open spot</b><small>0 pts</small>') + '<i class="pgx-rise" style="--h:' + H[o[1]] + 'px;animation-delay:' + d + 's"><em>' + (o[0] + 1) + '</em></i></div>';
+      return '<div class="pgx-pc' + (p ? '' : ' is-open') + '"' + (p ? ' title="' + esc(p.name) + '"' : '') + '><span class="pgx-pa">' + (p ? esc(init(p.name)) : '?') + '</span><b>' + (p ? n(val(p, c)) : 0) + '</b>'
+        + '<i class="pgx-rise" style="--h:' + H[o[1]] + 'px;animation-delay:' + d + 's"><em>' + (o[0] + 1) + '</em></i></div>';
     }).join('') + '</div>';
     var on = PERIODS.map(function(t){ return t[0]; }).indexOf(lbPeriod);
     var seg = '<div class="pgx-seg" role="group" aria-label="Period"><i class="pgx-th" style="transform:translateX(' + (on * 100) + '%)"></i>' + PERIODS.map(function(t, k){
       return '<button type="button" class="' + (k === on ? 'on' : '') + '" aria-pressed="' + (k === on) + '" data-lb-hp="' + t[0] + '" data-k="' + k + '">' + t[1] + '</button>'; }).join('') + '</div>';
-    return hqHero({ icon: 'trophy', title: 'Leaderboard', sub: shortLeft(), cls: 'pgx-lb', body: pod + seg
-      + (canLog ? '<button type="button" class="pgh-btn" onclick="lbAddEntry()">' + ic('plus', 20) + 'Log a win</button>' : '') });
+    return hqHero({ icon: 'trophy', title: 'Leaderboard', sub: shortLeft(), cls: 'pgx-lb', body: pod + seg });
   }
-  // How points work, as three coloured tiles (phones).
-  function ptsTiles(){
-    return '<div class="pgx-pts" role="group" aria-labelledby="pgx-pts-h"><h3 class="pgx-ptsh" id="pgx-pts-h">How points work</h3>' + [['5★ review', 5, 'mint'], ['Upsell', 3, 'butter'], ['Every $100 sold', 1, 'sky']].map(function(x){
-      return '<div class="pgx-t-' + x[2] + '"><b>' + x[1] + '</b><small>' + x[0] + '</small></div>'; }).join('') + '</div>';
+  function phoneHtml(rows, c, i, canLog){
+    var mx = rows.length ? val(rows[0], c) || 1 : 1;
+    var list = rows.length ? rows.map(function(p, k){
+      var t = TONES[k % TONES.length];
+      return '<div class="pgm-hold pgm-lbr"><span class="pgm-lbk"><small class="pgm-muted">' + (k + 1) + '</small><span class="pgm-av pgm-t-' + t + '" style="width:32px;height:32px;font-size:12px" aria-hidden="true">' + esc(init(p.name)) + '</span></span>'
+        + '<div><div class="pgm-nm">' + (k === i ? 'You' : esc(shortName(p.name))) + '</div><div class="pgm-bar"><i style="--w:' + (val(p, c) / mx * 100).toFixed(1) + '%;--c:var(--pgx-' + t + 'k)"></i></div></div><span class="pgm-amt">' + n(val(p, c)) + '</span></div>';
+    }).join('') : '<p class="pgm-muted pgm-none">No points yet. They come from 5★ reviews, upsells and revenue.' + (canLog ? '' : ' Your manager logs them.') + '</p>';
+    return '<div class="pgm"><section class="pgm-card"><div class="pgm-ch"><h3>Everyone</h3><span>points</span></div>' + list + '</section>'
+      + '<div class="pgm-pts">' + [['5★ review', 5, 'mint'], ['Upsell', 3, 'butter'], ['Every $100', 1, 'sky']].map(function(x){
+        return '<div class="pgm-t-' + x[2] + '"><b>' + x[1] + '</b><small>' + x[0] + '</small></div>'; }).join('') + '</div>'
+      + '<button type="button" class="pgm-card pgm-morebtn" data-lb-pmore aria-expanded="' + phoneMore + '"><span class="pgm-grow"><b>More</b><small>Rank by category' + (canLog ? ', recent entries' : '') + ' and Tech of the Month</small></span>' + ic('chevron-down', 20) + '</button></div>';
   }
+  document.addEventListener('click', function(e){
+    var b = e.target.closest && e.target.closest('[data-lb-pmore]'); if(!b) return;
+    phoneMore = !phoneMore; b.setAttribute('aria-expanded', String(phoneMore));
+    var sc = document.getElementById('leaderboard'); if(sc) sc.classList.toggle('pgm-open', phoneMore);
+  });
+  // js/m3.js loads after this file.
+  (function fab(n){ if(window.hhFab) hhFab('leaderboard', { label: 'Log a win', icon: 'plus', show: function(){ return typeof lbCanManage === 'function' && lbCanManage(); }, run: function(){ lbAddEntry(); } }); else if(n < 40) setTimeout(function(){ fab(n + 1); }, 100); })(0);
   document.addEventListener('click', function(e){
     var b = e.target.closest && e.target.closest('[data-lb-hp]'); if(!b) return;
     var seg = b.parentNode, th = seg.querySelector('.pgx-th'), p = b.getAttribute('data-lb-hp');
@@ -195,7 +214,7 @@
       var periodWord = { week: 'this week', month: 'this month', all: 'all time' }[lbPeriod];
       var tabs = PERIODS.map(function(t){ return '<button type="button" class="' + (lbPeriod === t[0] ? 'on' : '') + '" aria-pressed="' + (lbPeriod === t[0]) + '" onclick="lbTab(\'' + t[0] + '\')">' + t[1] + '</button>'; }).join('');
       var cats = CATS.map(function(x){ return '<button type="button" class="' + (c === x[0] ? 'on' : '') + '" aria-pressed="' + (c === x[0]) + '" aria-label="' + (x[0] === '5star' ? '5-star reviews' : x[1]) + '" onclick="lbSortBy(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join('');
-      var html = heroHtml(rows, c, canLog) + '<section class="lb-hero" aria-label="Leaderboard ' + periodWord + '"><div class="lb-hero-in"><div class="lb-hero-l">'
+      var html = heroHtml(rows, c) + phoneHtml(rows, c, i, canLog) + '<section class="lb-hero" aria-label="Leaderboard ' + periodWord + '"><div class="lb-hero-in"><div class="lb-hero-l">'
         + '<div class="lb-hero-top"><h2>Leaderboard</h2><span class="lb-seg is-glass" role="group" aria-label="Period">' + tabs + '</span>'
         + '</div>'
         + banner(rows, c, i) + stats(rows, c, i, allRank) + why(over) + '</div>'
@@ -204,12 +223,13 @@
         + '<div class="lb-sheet-h"><h3>Everyone</h3><span class="lb-sub">' + (rows.length ? rows.length + ' on the board' : 'Nobody yet') + '</span><span class="lb-seg" role="group" aria-label="Rank by">' + cats + '</span></div>'
         + (rows.length ? '<ol class="lb-lrs">' + rowsHTML(rows, c, i, prevRank) + '</ol>'
           : window.hqEmpty({ icon: 'trophy', title: 'No points ' + periodWord, text: 'Points come from 5★ reviews, upsells and revenue.' + (canLog ? '' : ' Your manager logs them.'), action: canLog ? { label: 'Log a win', onclick: 'lbAddEntry()' } : null }))
-        + '</section>' + ptsTiles();
+        + '</section>';
       if(canLog){ var list = w.start ? all.filter(function(e){ return (e.ts || 0) >= w.start; }) : all; html += manage(list, staffNames); }
       var key = lbPeriod + '|' + c, entering = key !== lastKey || !board.querySelector('.lb-hero');
       var before = {};
       if(!entering) board.querySelectorAll('.lb-lr[data-k]').forEach(function(r){ before[r.getAttribute('data-k')] = r.getBoundingClientRect().top; });
       board.innerHTML = html;
+      var scr = document.getElementById('leaderboard'); if(scr) scr.classList.toggle('pgm-open', phoneMore);
       board.classList.toggle('lb-animate', entering);
       var ph = board.querySelector('.pgh'); if(ph && !entering) ph.classList.add('pgx-still');
       lastKey = key;

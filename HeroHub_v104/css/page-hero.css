@@ -39,3 +39,11 @@
   .pgh { animation: pgh-in .34s cubic-bezier(.2,.8,.2,1) both; }
   @keyframes pgh-in { from { opacity: 0; transform: translateY(8px); } }
 }
+/* The "waiting to send" button (js/outbox.js) sits in the cut-out while the top bar is hidden (js/page-hero.js). */
+@media (max-width: 1023px) {
+  .pgh.has-ob .pgh-notch { width: auto; }
+  .pgh.has-ob .pgh-who { padding-right: 184px; }
+  .pgh-notch .m-outbox { margin: 0; height: 52px; }
+  .pgh-notch .m-outbox-pill { height: 52px; min-width: 52px; padding: 0 12px; gap: 4px; border-radius: 26px; font-size: 0; justify-content: center; }
+  .pgh-notch .m-outbox-pill .m-outbox-n { font-size: 14px; font-weight: 700; }
+}

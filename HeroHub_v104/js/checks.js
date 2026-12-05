@@ -161,20 +161,13 @@
       var k = r.created_by || r.created_by_name;
       if(!m[k]){ m[k] = { name: r.created_by_name || staffName(r.created_by) || 'Unknown', amt: 0, n: 0, od: 0, way: false }; H.push(m[k]); }
       m[k].amt += Number(r.amount || 0); m[k].n++; if(overdue(r)) m[k].od++; if(bucket(r) === 2) m[k].way = true;
-      (m[k].list = m[k].list || []).push(r);
     });
     H.sort(function(a, b){ return b.amt - a.amt; });
     var mx = Math.max.apply(null, H.map(function(h){ return h.amt; }).concat([1]));
-    var tap = !!(window.hqHero && hqHero.phone());
     var body = !H.length ? '<p class="ck-quiet">No one is holding a check.</p>' : H.map(function(h, i){
-      // Phones: tap a holder to see their checks (css/pgx-money.css); the list stays hidden on laptops.
-      var mine = h.list.slice().sort(function(a, b){ return daysOut(b) - daysOut(a); }).map(function(r){
-        var d = daysOut(r);
-        return '<button type="button" class="ck-hdc" data-ck-open="' + esc(r.id) + '"><span>' + esc(r.customer) + '</span><span class="ck-hdd' + (overdue(r) ? ' is-late' : '') + '">' + (d === 0 ? 'today' : plural(d, 'day', 'days')) + '</span><b>' + moneyShort(r.amount) + '</b></button>';
-      }).join('');
-      return '<div class="ck-hd"' + (tap ? ' data-ck-hold role="button" tabindex="0" aria-expanded="false"' : '') + '><span class="ck-av xs" aria-hidden="true">' + esc(initials(h.name)) + '</span><div class="ck-hdm"><div class="ck-hdt"><b>' + esc(h.name) + '</b><span>' +
+      return '<div class="ck-hd"><span class="ck-av xs" aria-hidden="true">' + esc(initials(h.name)) + '</span><div class="ck-hdm"><div class="ck-hdt"><b>' + esc(h.name) + '</b><span>' +
         (h.od ? '<em class="' + (h.way ? 'is-late' : 'is-wait') + '">' + h.od + ' overdue</em> · ' : '') + plural(h.n, 'check', 'checks') + ' · <b>' + moneyShort(h.amt) + '</b></span></div>' +
-        '<div class="ck-hdbar"><i class="' + (h.way ? 'is-err' : h.od ? 'is-warn' : '') + '" style="width:' + (h.amt / mx * 100).toFixed(1) + '%;--i:' + i + '"></i></div></div><div class="ck-hdl">' + mine + '</div></div>';
+        '<div class="ck-hdbar"><i class="' + (h.way ? 'is-err' : h.od ? 'is-warn' : '') + '" style="width:' + (h.amt / mx * 100).toFixed(1) + '%;--i:' + i + '"></i></div></div></div>';
     }).join('');
     return '<section class="ck-card ck-c4" id="ck-holding"><div class="ck-ch"><span class="ck-ico">' + ic('users', 18) + '</span><h3>Who’s holding checks</h3></div><div id="ck-hold">' + body + '</div></section>';
   }
@@ -187,7 +180,7 @@
     if(outs.length){
       body = '<div class="pgh-big"><span data-ck-count="' + tot + '" id="ck-hn">' + moneyShort(reduced() ? tot : 'ck-hn' in shown ? shown['ck-hn'] : animateNext ? 0 : tot) + '</span></div>' +
         '<div class="pgh-chips"><span class="pgh-chip">' + plural(outs.length, 'check', 'checks') + '</span>' +
-        (late ? '<span class="pgh-chip red">' + late + ' past the reminder</span>' : '<span class="pgh-chip ok">None past the reminder</span>') + '</div>' +
+        (late ? '<span class="pgh-chip red">' + late + ' past the reminder</span>' : '') + '</div>' +
         (mgr ? '' : '<p class="pgh-sub pgx-ck-note">Drop ' + (outs.length === 1 ? 'it' : 'them') + ' at the office. The office marks ' + (outs.length === 1 ? 'it' : 'them') + ' received.</p>');
     } else {
       var last = visible().filter(function(r){ return r.status === 'received' && r.received_at; }).sort(function(a, b){ return String(b.received_at).localeCompare(String(a.received_at)); })[0];
@@ -198,13 +191,72 @@
     return hqHero({ icon: 'dollar', title: 'Checks', sub: outs.length ? (mgr ? 'Still out' : 'With you') : 'All turned in', body: body, cls: 'pgx-ck' + (outs.length ? '' : ' is-calm') });
   }
 
+  // ---------- phone blocks (css/pgx-money.css, .pgm): as the approved mockup ----------
+  var phoneMore = false;
+  function shortName(n){ var p = String(n || '').trim().split(/\s+/).filter(Boolean); return p.length > 1 ? p[0] + ' ' + p[p.length - 1][0] + '.' : (p[0] || 'Unknown'); }
+  function moneyRound(n){ return '$' + Math.round(Number(n || 0)).toLocaleString('en-US'); }
+  // The reminder line sits at the reminder most checks get (days from logging to the reminder).
+  function reminderDays(){
+    var c = {}; rows.forEach(function(r){ if(!r.remind_on || !r.created_at) return; var d = daysBetween(key(new Date(r.created_at)), r.remind_on); if(d > 0) c[d] = (c[d] || 0) + 1; });
+    var best = null; Object.keys(c).forEach(function(d){ if(best == null || c[d] > c[best] || (c[d] === c[best] && +d > +best)) best = d; });
+    return best == null ? null : +best;
+  }
+  function phoneRows(list, sub){
+    return list.map(function(r){ return '<button type="button" class="pgm-row" data-ck-popen="' + esc(r.id) + '"><span class="pgm-grow"><b>' + esc(r.customer) + '</b><small>' + esc(sub(r)) + '</small></span><b>' + moneyRound(r.amount) + '</b></button>'; }).join('');
+  }
+  function phoneHtml(outs, mgr){
+    var h = '<div class="pgm">';
+    if(mgr && outs.length){
+      h += '<section class="pgm-card"><div class="pgm-ch"><h3>How long they’ve been out</h3><span>days</span></div><div class="pgm-strip" id="ck-pstrip"></div>' +
+        '<button type="button" class="pgm-tip" id="ck-ptip"><span class="pgm-muted">Tap a dot to see the check.</span></button></section>';
+      var m = {}, H = [];
+      outs.forEach(function(r){ var k = r.created_by || r.created_by_name; if(!m[k]){ m[k] = { name: r.created_by_name || staffName(r.created_by) || 'Unknown', amt: 0, list: [] }; H.push(m[k]); } m[k].amt += Number(r.amount || 0); m[k].list.push(r); });
+      H.sort(function(a, b){ return b.amt - a.amt; });
+      var mx = H[0].amt || 1;
+      h += '<section class="pgm-card"><div class="pgm-ch"><h3>Who’s holding checks</h3><span>' + plural(H.length, 'person', 'people') + '</span></div>' + H.map(function(p){
+        return '<div class="pgm-hold" data-ck-phold role="button" tabindex="0" aria-expanded="false"><span class="pgm-av" aria-hidden="true">' + esc(initials(p.name)) + '</span><div><div class="pgm-nm">' + esc(shortName(p.name)) + ' <span class="pgm-muted">· ' + p.list.length + '</span></div><div class="pgm-bar"><i style="--w:' + (p.amt / mx * 100).toFixed(1) + '%"></i></div></div><span class="pgm-amt">' + moneyRound(p.amt) + '</span>' +
+          '<div class="pgm-more">' + p.list.slice().sort(function(a, b){ return daysOut(b) - daysOut(a); }).map(function(r){ return '<button type="button" data-ck-popen="' + esc(r.id) + '">' + esc(r.customer) + ' · ' + moneyRound(r.amount) + ' · ' + plural(daysOut(r), 'day', 'days') + '</button>'; }).join('') + '</div></div>';
+      }).join('') + '</section>';
+    } else if(outs.length){
+      h += '<section class="pgm-card"><div class="pgm-ch"><h3>With you</h3><span>' + plural(outs.length, 'check', 'checks') + '</span></div>' + phoneRows(outs.slice().sort(function(a, b){ return daysOut(b) - daysOut(a); }), function(r){ return '#' + r.check_no + ' · ' + (overdue(r) ? 'past the reminder' : 'logged ' + fmtShort(key(new Date(r.created_at)))); }) + '</section>';
+    }
+    if(!outs.length || !mgr){
+      var wk = addDays(today(), -6), ins = visible().filter(function(r){ return r.status === 'received' && r.received_at && key(new Date(r.received_at)) >= wk; }).sort(function(a, b){ return String(b.received_at).localeCompare(String(a.received_at)); });
+      if(ins.length || !outs.length) h += '<section class="pgm-card"><div class="pgm-ch"><h3>Turned in this week</h3><span>' + plural(ins.length, 'check', 'checks') + '</span></div>' +
+        (ins.length ? phoneRows(ins, function(r){ return shortName(r.created_by_name) + ' · ' + fmtShort(key(new Date(r.received_at))); }) : '<p class="pgm-muted pgm-none">Nothing turned in this week.</p>') + '</section>';
+    }
+    h += '<button type="button" class="pgm-card pgm-morebtn" data-ck-pmore aria-expanded="' + phoneMore + '"><span class="pgm-grow"><b>All checks</b><small>Filters, received checks' + (mgr ? ' and the Monday summary' : '') + '</small></span>' + ic('chevron-down', 20) + '</button>';
+    return h + '</div>';
+  }
+  // Dot chart: across = days out (to 21+), size = amount, colour = past its reminder (red), within 3 days of it
+  // (amber) or not yet (blue). Dots stack upward where they would overlap.
+  function drawPhoneStrip(outs){
+    var s = $('ck-pstrip'); if(!s || !s.clientWidth) return;
+    var W = s.clientWidth, max = 21, x = function(d){ return 8 + Math.min(d, max) / max * (W - 16); };
+    var mxA = Math.max.apply(null, outs.map(function(r){ return Number(r.amount || 0); }).concat([1]));
+    var rd = reminderDays();
+    var h = '<div class="pgm-axis"></div>' + [0, 7, 14, 21].map(function(d){ return '<span class="pgm-tick" style="left:' + x(d) + 'px">' + (d === 21 ? '21+' : d) + '</span>'; }).join('') +
+      (rd != null ? '<div class="pgm-rem" style="left:' + x(rd) + 'px"><span>Reminder</span></div>' : '');
+    var placed = [];
+    outs.slice().sort(function(a, b){ return daysOut(a) - daysOut(b); }).forEach(function(r, i){
+      var d = daysOut(r), rr = 12 + Number(r.amount || 0) / mxA * 18, px = x(d), y = 26 + rr;
+      placed.forEach(function(p){ if(Math.abs(p.x - px) < p.r + rr && Math.abs(p.y - y) < p.r + rr) y = p.y + p.r + rr + 2; });
+      placed.push({ x: px, y: y, r: rr });
+      var tone = overdue(r) ? 'bad' : r.remind_on && daysBetween(today(), r.remind_on) <= 3 ? 'amb' : 'blue';
+      h += '<button type="button" class="pgm-dot is-' + tone + '" data-id="' + esc(r.id) + '" aria-label="' + esc(r.customer + ', ' + moneyRound(r.amount) + ', ' + plural(d, 'day', 'days') + ' out') + '" style="left:' + px + 'px;bottom:' + (y - rr + 18) + 'px;width:' + rr * 2 + 'px;height:' + rr * 2 + 'px;animation-delay:' + (.15 + i * .07) + 's"></button>';
+    });
+    s.innerHTML = h;
+    var top = Math.max.apply(null, placed.map(function(p){ return p.y; }).concat([0]));
+    s.style.height = Math.max(150, top + 22) + 'px';
+  }
+
   // ---------- the page ----------
   function renderList(){
     var box = $('checks-root'); if(!box || !loaded) return;
     if(!filter) filter = isMgr() ? 'out' : 'all';
     var all = visible(), mgr = isMgr();
     var outs = all.filter(function(r){ return r.status === 'out'; }), late = outs.filter(overdue);
-    var html = heroHtml(outs, mgr) + '<div class="ck-grid' + (animateNext ? ' is-intro' : '') + (outs.length ? '' : ' is-allin') + (late.length ? '' : ' is-nolate') + '">' + stillOutHtml(outs, mgr) + pastHtml(outs) + (mgr ? stripHtml(outs) + holdHtml(outs) : '');
+    var html = heroHtml(outs, mgr) + phoneHtml(outs, mgr) + '<div class="ck-grid' + (animateNext ? ' is-intro' : '') + (outs.length ? '' : ' is-allin') + (late.length ? '' : ' is-nolate') + '">' + stillOutHtml(outs, mgr) + pastHtml(outs) + (mgr ? stripHtml(outs) + holdHtml(outs) : '');
     var chips = mgr ? [['out', 'Not received'], ['overdue', 'Overdue'], ['received', 'Received'], ['all', 'All']] : [['all', 'All'], ['out', 'With me'], ['received', 'Received']];
     html += '<section class="ck-card ck-c12 ck-listcard"><div class="ck-head"><div class="m3-chips" role="group" aria-label="Show">' + chips.map(function(c){
       var on = filter === c[0];
@@ -224,6 +276,8 @@
     html += '</section></div>';
     if(mgr && settings) html += '<p class="ck-setting">' + ic('bell', 16) + '<span>Monday summary of checks not turned in goes to <b>' + esc((settings.summary_to || []).map(function(u){ return staffName(u) || 'someone'; }).join(', ') || 'nobody') + '</b></span><button type="button" class="ck-link" data-ck-summary>Change</button></p>';
     box.innerHTML = html;
+    box.classList.toggle('pgm-open', phoneMore);
+    drawPhoneStrip(outs);
     var st = $('ck-strip');
     if(st){ layoutStrip(); if(stripObs){ stripObs.disconnect(); stripObs.observe(st); } }
     countUp();
@@ -429,14 +483,24 @@
 
   function paint(){ renderList(); renderHome(); }
 
-  function toggleHold(h){ var on = !h.classList.contains('is-open'); h.classList.toggle('is-open', on); h.setAttribute('aria-expanded', String(on)); }
+  // Phone blocks: a dot shows its check in the tip (tap the tip to open it); a holder row opens their checks; the
+  // last row shows the full list, its filters and the Monday summary setting.
   document.addEventListener('click', function(e){
-    var h = e.target.closest && e.target.closest('[data-ck-hold]');
-    if(h && !e.target.closest('[data-ck-open]')){ toggleHold(h); return; }
+    var root = $('checks-root'); if(!root || !e.target.closest || !root.contains(e.target)) return;
+    var d = e.target.closest('.pgm-dot');
+    if(d){ var r = rows.filter(function(x){ return x.id === d.getAttribute('data-id'); })[0]; if(!r) return;
+      root.querySelectorAll('.pgm-dot.sel').forEach(function(x){ x.classList.remove('sel'); }); d.classList.add('sel');
+      var tip = $('ck-ptip'); if(tip){ tip.setAttribute('data-ck-popen', r.id); tip.innerHTML = '<span><b>' + esc(r.customer) + '</b> · ' + esc(shortName(r.created_by_name)) + '</span><span><b>' + moneyRound(r.amount) + '</b> · ' + daysOut(r) + 'd</span>'; }
+      return; }
+    var po = e.target.closest('[data-ck-popen]');
+    if(po){ var pr = rows.filter(function(x){ return x.id === po.getAttribute('data-ck-popen'); })[0]; if(pr) openCheck(pr); return; }
+    var h = e.target.closest('[data-ck-phold]');
+    if(h){ var on = !h.classList.contains('open'); h.classList.toggle('open', on); h.setAttribute('aria-expanded', String(on)); return; }
+    if(e.target.closest('[data-ck-pmore]')){ phoneMore = !phoneMore; root.classList.toggle('pgm-open', phoneMore); var b = e.target.closest('[data-ck-pmore]'); b.setAttribute('aria-expanded', String(phoneMore)); return; }
   });
   document.addEventListener('keydown', function(e){
-    var h = (e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('[data-ck-hold]') ? e.target : null;
-    if(h){ e.preventDefault(); toggleHold(h); }
+    var h = (e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('[data-ck-phold]') ? e.target : null;
+    if(h){ e.preventDefault(); h.click(); }
   });
   document.addEventListener('click', function(e){
     var t = e.target.closest('[data-ck-open],[data-ck-new],[data-ck-filter],[data-ck-go],[data-ck-summary]'); if(!t) return;

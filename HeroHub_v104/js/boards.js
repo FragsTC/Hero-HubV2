@@ -276,6 +276,9 @@
     html += '</div>';
     r.innerHTML = html;
     paintHeroCounts();
+    // Columns / List: the blue thumb slides from the last view shown to the new one.
+    var vt = document.querySelector('#boards-root .bdv');
+    if(vt){ var isL = vt.classList.contains('is-list'); if(vShown != null && vShown !== isL){ vt.classList.toggle('is-list', vShown); void vt.offsetWidth; vt.classList.toggle('is-list', isL); } vShown = isL; }
     landId = null;
     restoreView(keep);
     topAction();
@@ -321,13 +324,14 @@
     var view = '';
     if(cur && state.filter !== 'sent'){
       var vw = viewOf();
-      view = '<div class="bd-view" role="group" aria-label="View">' + [['table', 'Table', SVG.list], ['cards', 'Cards', SVG.cols]].map(function(x){
+      var hv = heroOn(), vs = hv ? [['cards', 'Columns', SVG.cols], ['table', 'List', SVG.list]] : [['table', 'Table', SVG.list], ['cards', 'Cards', SVG.cols]];
+      view = '<div class="bd-view' + (hv ? ' bdv' + (vw === 'table' ? ' is-list' : '') : '') + '" role="group" aria-label="View">' + (hv ? '<i class="bdv-th" aria-hidden="true"></i>' : '') + vs.map(function(x){
         return '<button type="button" class="bd-view-btn' + (vw === x[0] ? ' on' : '') + '" data-bd-view="' + x[0] + '" aria-pressed="' + (vw === x[0]) + '" aria-label="' + x[1] + '" title="' + x[1] + '">' + x[2] + '<span class="bd-view-l">' + x[1] + '</span></button>';
       }).join('') + '</div>';
     }
     var f = filters().filter(function(t){ return t[0] === state.filter; })[0] || filters()[0];
     var fbtn = cur ? '<button type="button" class="bd-tbtn bd-fbtn" data-bd-fbtn aria-haspopup="menu" aria-expanded="false" aria-label="Show: ' + esc(f[1]) + '">' +
-      '<span class="bd-fbtn-l">' + esc(f[1]) + '</span><span class="bd-tab-n">' + f[2] + '</span>' + icon('chevron-down', 16) + '</button>' : '';
+      '<span class="bd-fbtn-l">' + esc(f[1]) + '</span>' + (heroOn() ? (quickCount() ? '<span class="bd-tab-n is-q">' + quickCount() + '<span class="m-sr"> quick filters on</span></span>' : '') : '<span class="bd-tab-n">' + f[2] + '</span>') + icon('chevron-down', 16) + '</button>' : '';
     var more = moreItems().length ? '<button type="button" class="bd-tbtn bd-sq" data-bd-more aria-haspopup="menu" aria-expanded="false" aria-label="More board actions" title="More">' + icon('menu-dots', 20) + '</button>' : '';
     var nw = cur && state.filter !== 'sent' ? '<button type="button" class="btn-primary bd-new" data-bd-new>' + icon('plus', 18) + '<span>New</span></button>' : '';
     var selbar = cur && state.filter !== 'sent' ? '<div class="bd-selbar" role="region" aria-label="Selected items" hidden>' +
@@ -357,19 +361,19 @@
       ? '<span class="bdh-pick"><span class="bdh-name">' + esc(name) + '</span>' + icon('chevron-down', 20) +
         '<select id="bd-switch" class="bdh-select" aria-label="Board: ' + esc(name) + '. Switch to another board">' + boardOptions() + '</select></span>'
       : esc(name);
-    var sub = !state.loaded ? (state.loadErr ? 'Couldn’t load' : 'Loading…') : !cur ? 'No boards yet' : isOwner() ? 'Your board' : adminCare() ? 'Owner inactive' : 'Team board';
+    var sub = !state.loaded ? (state.loadErr ? 'Couldn’t load' : 'Loading…') : !cur ? 'No boards yet' : '';
     var body = '';
     if(cur){
       var n = heroCounts();
       var tile = function(k, v, label, cls){ return '<div class="bdh-cnt' + (cls ? ' ' + cls : '') + '"><b data-bdh="' + k + '">' + v + '</b><small>' + label + '</small></div>'; };
-      body = '<div class="bdh-cnts" aria-live="polite">' + tile('open', n.open, 'Open') + tile('today', n.today, 'Due today', n.today ? 'is-today' : '') + tile('late', n.late, 'Overdue', n.late ? 'is-late' : '') + '</div>';
+      body = '<div class="bdh-cnts" aria-live="polite">' + tile('open', n.open, 'Open') + tile('today', n.today, 'Due today') + tile('late', n.late, 'Overdue', n.late ? 'is-late' : '') + '</div>';
     }
     // The hero comes in once per visit; later re-renders (a filter, a tick, a reload) keep it still.
     var cls = 'bdh' + (heroSettled ? ' is-settled' : ''); heroSettled = true;
     return window.hqHero({ icon: 'layout-kanban', title: name, titleHtml: title, sub: sub, body: body, cls: cls, label: 'Boards' });
   }
   // The counts move from what was last shown on this board to the new number (a tick, a new item, a reload).
-  var heroShown = { board: null }, heroSettled = false;
+  var heroShown = { board: null }, heroSettled = false, vShown = null;
   function paintHeroCounts(){
     var els = document.querySelectorAll('#boards-root .bdh [data-bdh]'); if(!els.length) return;
     var cur = state.current, fresh = !cur || heroShown.board !== cur.id;
@@ -456,8 +460,9 @@
     return true;
   }
   function shownItems(g){ return itemsIn(g).filter(passQuick); }
+  function quickCount(){ return (quick.mine ? 1 : 0) + (quick.today ? 1 : 0) + (quick.overdue ? 1 : 0) + (quick.showDone ? 0 : 1); }
   function chipsHtml(){
-    if(!state.current || state.filter === 'sent') return '';
+    if(!state.current || state.filter === 'sent' || heroOn()) return '';   // phones: in the filter sheet (All ▾)
     var du = builtin(state.columns, 'due'), over = 0;
     if(du) shownGroups().forEach(function(g){ over += itemsIn(g).filter(isOverdue).length; });
     var chip = function(k, label, on, extra, aria){
@@ -636,7 +641,7 @@
       '<button type="button" class="bd-collapse" data-bd-collapse="' + esc(g.id) + '" aria-expanded="' + !c + '">' +
         '<span class="bd-chev" aria-hidden="true">' + icon('chevron-right', 18) + '</span>' +
         '<span class="bd-group-name">' + esc(g.name) + '</span>' +
-        '<span class="bd-group-n">' + n + (n === 1 ? ' item' : ' items') + '</span></button>' +
+        '<span class="bd-group-n">' + n + (heroOn() ? '<span class="m-sr">' + (n === 1 ? ' item' : ' items') + '</span>' : (n === 1 ? ' item' : ' items')) + '</span></button>' +
       (g.kind === 'none' ? '<span class="bd-group-hint">Their section was deleted' + (canMove() ? '. Use \u22ef \u203a Move to\u2026 to file them.' : '.') + '</span>' : '') +
       (g.kind === 'inbox' ? '<span class="bd-group-hint">Items other managers send ' + (isOwner() ? 'you' : esc(firstName(state.current && state.current.owner_name) || 'them')) + '</span>' : '') +
     '</div>';
@@ -705,6 +710,7 @@
     return '<div class="bd-cards">' + shownGroups().map(function(g){
       var its = shownItems(g), c = isCollapsed(g), hid = its.length < itemsIn(g).length;
       var list = c ? '' : '<div class="bd-card-list">' + (its.length ? its.map(function(it){
+        if(tones) return pcardHtml(it, { st: st, du: du, no: builtin(state.columns, 'notes') }, 'bd-citem');
         var v = it.vals || {};
         var s = st && !st.hidden ? fmtValue(st, v[st.id], it) : '', p = pr && !pr.hidden ? fmtValue(pr, v[pr.id], it) : '', d = du && !du.hidden ? fmtValue(du, v[du.id], it) : '';
         var n = commentsOf(it.id).length;
@@ -750,7 +756,33 @@
     return out.filter(function(p){ return p.name; });
   }
   function kchip(cls, c, text){ return '<span class="' + cls + '"><span class="bd-kchip" style="--k:' + color(c) + '">' + esc(text) + '</span></span>'; }
+  // Phones: the mockup's card. Tick, title, then due (Overdue / Today / Thu), the next step or status, and one face.
+  function pdue(due){
+    var t = todayYmd(); if(due < t) return ['Overdue', 'is-late']; if(due === t) return ['Today', 'is-today'];
+    var d = dateOf(due), n = d ? Math.round((d - dateOf(t)) / 864e5) : 99;
+    return [n > 0 && n < 7 ? d.toLocaleDateString('en-US', { weekday: 'short' }) : fmtDay(due), ''];
+  }
+  function pcardHtml(it, x, wrap){
+    var v = it.vals || {}, done = isDoneVal(state.columns, it);
+    var due = x.du && !x.du.hidden ? ymd(v[x.du.id]) : '', meta = '';
+    if(due && !done){ var pd = pdue(due); meta += '<span class="bd-pdue ' + pd[1] + '">' + esc(pd[0]) + (pd[1] === 'is-late' ? '<span class="m-sr">, due ' + esc(fmtDay(due)) + '</span>' : '') + '</span>'; }
+    var note = x.no && !x.no.hidden && typeof v[x.no.id] === 'string' ? v[x.no.id].trim().split('\n')[0] : '';
+    var sl = x.st && !x.st.hidden ? labelOf(x.st, v[x.st.id]) : null;
+    if(note) meta += '<span class="bd-pctx">' + esc(note) + '</span>';
+    else if(sl && sl.name) meta += '<span class="bd-ptag" style="--k:' + color(sl.color) + '">' + esc(sl.name) + '</span>';
+    if(sentBySomeoneElse(it)) meta += '<span class="m-sr">From ' + esc(it.created_by === me() ? 'you' : it.created_by_name || 'someone') + '.</span>';
+    var n = commentsOf(it.id).length;
+    if(n) meta += '<span class="bd-pn">' + SVG.chat + n + '<span class="m-sr">' + (n === 1 ? ' comment' : ' comments') + '</span></span>';
+    var ppl = peopleOf(it), pc = visibleCols().filter(function(c){ return c.type === 'person'; }).map(function(c){ return v[c.id]; });
+    ppl.sort(function(a, b){ return (pc.indexOf(b.uid) >= 0) - (pc.indexOf(a.uid) >= 0); });
+    if(ppl.length) meta += '<span class="bd-pav t-' + avTone(ppl[0].uid) + '" title="' + esc(ppl.map(function(p){ return p.name; }).join(', ')) + '">' + esc(initials(ppl[0].name)) + (ppl.length > 1 ? '<sup>+' + (ppl.length - 1) + '</sup>' : '') + '<span class="m-sr">People: ' + esc(ppl.map(function(p){ return p.name; }).join(', ')) + '</span></span>';
+    var sb = selBox(it), tk = tickHtml(it, done);
+    return '<div class="' + wrap + ' bd-pitem' + (sb ? ' has-sel' : '') + (tk ? ' has-tick' : '') + (sel[it.id] ? ' is-sel' : '') + (landId === it.id ? ' is-land' : '') + (holding[it.id] ? ' is-hold' : '') + '"' + (wrap === 'bd-kitem' ? ' role="listitem"' : '') + '>' + sb + tk +
+      '<button type="button" class="bd-kcard bd-pcard' + (done ? ' is-done' : '') + '" data-bd-card="' + esc(it.id) + '"><span class="bd-ktitle"><span class="bd-card-title">' + esc(it.title) + '</span></span>' +
+      (meta ? '<span class="bd-pmeta">' + meta + '</span>' : '') + '</button></div>';
+  }
   function kcardHtml(it, x){
+    if(heroOn()) return pcardHtml(it, x, 'bd-kitem');
     var v = it.vals || {}, done = isDoneVal(state.columns, it);
     var sl = x.st && !x.st.hidden ? labelOf(x.st, v[x.st.id]) : null, pl = x.pr && !x.pr.hidden ? labelOf(x.pr, v[x.pr.id]) : null;
     var dot = sl ? color(sl.color) : pl ? color(pl.color) : '#8a94a6';
@@ -1746,7 +1778,7 @@
   // One element for both, so only one is ever open. A popover under its button; a bottom sheet on phones.
   var tmenu = null, tscrim = null, tTrigger = null, tKind = null;
   function sheet(){ return !!(window.matchMedia && window.matchMedia(NARROW_MQ).matches); }
-  function tItems(){ return [].slice.call(tmenu.querySelectorAll('[role=menuitem]:not([aria-disabled="true"]), [role=menuitemradio]')); }
+  function tItems(){ return [].slice.call(tmenu.querySelectorAll('[role=menuitem]:not([aria-disabled="true"]), [role=menuitemradio], [role=menuitemcheckbox]')); }
   function ensureTmenu(){
     if(tmenu) return tmenu;
     tscrim = document.createElement('div'); tscrim.className = 'bd-tscrim'; tscrim.hidden = true;
@@ -1762,8 +1794,9 @@
       else if(e.key === 'Tab') closeTmenu();
     });
     tmenu.addEventListener('click', function(e){
-      var b = e.target.closest('[role=menuitem], [role=menuitemradio]'); if(!b || b.getAttribute('aria-disabled') === 'true') return;
+      var b = e.target.closest('[role=menuitem], [role=menuitemradio], [role=menuitemcheckbox]'); if(!b || b.getAttribute('aria-disabled') === 'true') return;
       var f = b.getAttribute('data-bd-filter'), u = b.getAttribute('data-bd-addto-user');
+      if(b.hasAttribute('data-bd-quick')){ closeTmenu(); toggleQuick(b.getAttribute('data-bd-quick')); var qb = document.querySelector('#boards-root [data-bd-fbtn]'); if(qb) try{ qb.focus({ preventScroll: true }); }catch(x){} return; }
       if(f){ closeTmenu(); setFilter(f); var fb = document.querySelector('#boards-root [data-bd-fbtn]'); if(fb) try{ fb.focus({ preventScroll: true }); }catch(x){} }
       else if(u){ closeTmenu(); sendTo(u); }
       else if(b.hasAttribute('data-bd-settings')){ closeTmenu(); if(canSettings()) window.hqBoardsAdmin.open(); }
@@ -1779,6 +1812,13 @@
         var on = state.filter === t[0];
         return '<button type="button" role="menuitemradio" aria-checked="' + on + '" class="bd-mi' + (on ? ' on' : '') + '" data-bd-filter="' + t[0] + '"><span>' + esc(t[1]) + '</span><span class="bd-mi-n">' + t[2] + '</span></button>';
       }).join('');
+      if(heroOn() && state.current && state.filter !== 'sent'){
+        var du = builtin(state.columns, 'due'), over = 0;
+        if(du) shownGroups().forEach(function(g){ over += itemsIn(g).filter(isOverdue).length; });
+        var qi = function(k, label, on, n){ return '<button type="button" role="menuitemcheckbox" aria-checked="' + on + '" class="bd-mi bd-mi-q' + (on ? ' on' : '') + '" data-bd-quick="' + k + '"><span>' + esc(label) + '</span>' + (n ? '<span class="bd-mi-n">' + n + '</span>' : '') + '<span class="bd-mi-ck" aria-hidden="true">' + SVG.tick + '</span></button>'; };
+        h += '<div class="bd-mi-sep" role="separator"></div><p class="bd-pop-h" role="presentation">Quick filters</p>' + qi('mine', 'Mine', quick.mine) +
+          (du ? qi('today', 'Due today', quick.today) + qi('overdue', 'Overdue', quick.overdue, over) : '') + qi('done', 'Show done items', quick.showDone);
+      }
       tmenu.setAttribute('aria-label', 'Show');
     } else {
       var its = moreItems();

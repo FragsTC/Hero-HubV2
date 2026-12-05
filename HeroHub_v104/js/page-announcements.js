@@ -63,42 +63,51 @@
     return '<span class="' + cls + '"><button type="button" title="' + (ann.pinned ? 'Unpin' : 'Pin to top') + '" aria-label="' + (ann.pinned ? 'Unpin' : 'Pin to top') + '" onclick="annTogglePin(\'' + id + '\')">' + ic('pin', 18) + '</button>'
       + '<button type="button" class="is-danger" title="Delete" aria-label="Delete" onclick="annDelete(\'' + id + '\')">' + ic('trash', 18) + '</button></span>';
   }
+  // "today", "yesterday", "Tue" this week, else "Nov 30"
+  function dayWord(ts, cap){
+    var d = new Date(ts || Date.now()), t = new Date(); t.setHours(0, 0, 0, 0); var k = new Date(d); k.setHours(0, 0, 0, 0);
+    var n = Math.round((t - k) / 864e5), w = n <= 0 ? 'today' : n === 1 ? 'yesterday' : n < 7 ? d.toLocaleDateString('en-US', { weekday: 'short' }) : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    return cap ? w.charAt(0).toUpperCase() + w.slice(1) : w;
+  }
+  function hides(ann){ return ann.expiresTs && !annIsExpired(ann) ? 'Hides after ' + new Date(ann.expiresTs).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : ''; }
   function heroHtml(ann){
     var key = annUserKey(annCurrentUser()), me = annCurrentUser(), mine = !!(ann.acks && ann.acks[key]), t = tagOf(ann), admin = annIsAdmin();
     var body = String(ann.body || ''), long = body.length > 220 || body.split('\n').length > 4, expired = annIsExpired(ann);
-    var row = '';
+    var row = '', s = admin ? seenOf(ann) : null, more = !!open['seen-' + ann.id];
     if(admin){
-      var s = seenOf(ann), names = s.read.slice(0, 4);
+      var names = s.read.slice(0, 4);
       if(acked[ann.id] && names.indexOf(me) < 0) names = names.slice(0, 3).concat(me);
-      row = (names.length ? '<span class="pgx-stk" aria-hidden="true">' + names.map(function(n, i){ return '<span class="' + (acked[ann.id] && n === me ? 'pgx-pop' : '') + '" style="--i:' + i + '">' + esc(initials(n)) + '</span>'; }).join('') + (s.read.length > 4 ? '<span>+' + (s.read.length - 4) + '</span>' : '') + '</span>' : '')
-        + '<button type="button" class="pgx-seen-n" aria-expanded="' + !!open['seen-' + ann.id] + '" data-ann-seen="' + esc(ann.id) + '">Seen by ' + s.read.length + ' of ' + s.expected.length + '</button>';
+      row = (names.length ? '<span class="pgx-stk" aria-hidden="true">' + names.map(function(n, i){ return '<span class="' + (acked[ann.id] && n === me ? 'pgx-pop' : '') + '" style="--i:' + i + '">' + esc(initials(n)) + '</span>'; }).join('') + '</span>' : '')
+        + '<button type="button" class="pgx-seen-n" aria-expanded="' + more + '" data-ann-seen="' + esc(ann.id) + '">Seen by ' + s.read.length + ' of ' + s.expected.length + '</button>';
     } else {
       row = mine ? '<span class="pgx-stk" aria-hidden="true"><span class="' + (acked[ann.id] ? 'pgx-pop' : '') + '">' + esc(initials(me)) + '</span></span><small>You’ve read this</small>' : '<small>From ' + esc(ann.author || 'the office') + '</small>';
     }
     if(ann.requireAck && !mine) row += '<button type="button" class="pgx-gotit" data-ann-got="' + esc(ann.id) + '">Got it</button>';
-    var s2 = admin ? seenOf(ann) : null;
-    return window.hqHero({ icon: 'speakerphone', title: 'News', sub: (expired ? 'Hidden (expired)' : ann.pinned ? 'Pinned' : 'Latest') + ' · ' + when(ann.ts), cls: 'pgx-ann-hero', body:
-      '<div class="pgx-pin" data-key="' + esc(ann.id) + '"><div class="pgx-pin-top"><span class="pgh-chip' + (ann.priority === 'urgent' ? ' red' : '') + '">' + t[0] + '</span>' + adminTools(ann, 'pgx-pin-tools') + '</div>'
+    // Who has seen it, when it hides, and (admins) pin and delete open under "Seen by".
+    var panel = admin && more ? '<div class="pgx-seen-who"><div><b>Seen</b>' + (s.read.length ? esc(s.read.join(', ')) : 'Nobody yet') + '</div><div><b>Not yet</b>' + (s.unread.length ? esc(s.unread.join(', ')) : 'Everyone has seen it') + '</div>'
+        + (ann.requireAck ? (function(c){ return '<div><b>Confirmed they read it</b>' + (c.length ? esc(c.join(', ')) : 'Nobody yet') + '</div>'; })(annAckNames(ann).filter(function(n){ return String(n).toLowerCase() !== String(ann.author || '').toLowerCase(); })) : '')
+        + '<div><b>Posted</b>' + esc(ann.author || 'Team') + ' · ' + when(ann.ts) + (hides(ann) ? ' · ' + hides(ann) : '') + '</div>'
+        + '<div class="pgx-pin-acts"><button type="button" onclick="annTogglePin(\'' + esc(ann.id) + '\')">' + ic('pin', 16) + (ann.pinned ? 'Unpin' : 'Pin to top') + '</button><button type="button" onclick="annDelete(\'' + esc(ann.id) + '\')">' + ic('trash', 16) + 'Delete</button></div></div>' : '';
+    return window.hqHero({ icon: 'speakerphone', title: 'News', sub: expired ? 'Hidden (expired)' : (ann.pinned ? 'Pinned ' : 'Posted ') + dayWord(ann.ts), cls: 'pgx-ann-hero', body:
+      '<div class="pgx-pin" data-key="' + esc(ann.id) + '"><span class="pgh-chip' + (ann.priority === 'urgent' ? ' red' : '') + '">' + t[0] + '</span>'
       + '<h2>' + esc(ann.title) + '</h2><p class="pgx-pin-text' + (long && !open[ann.id] ? ' is-clamped' : '') + '">' + esc(body) + '</p>'
       + (long ? '<button type="button" class="pgx-pin-more" onclick="annToggleMore(\'' + esc(ann.id) + '\')">' + (open[ann.id] ? 'Show less' : 'Read more') + '</button>' : '')
-      + (ann.expiresTs && !expired ? '<small class="pgx-pin-exp">Hides after ' + new Date(ann.expiresTs).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + '</small>' : '')
-      + '<div class="pgx-seen">' + row + '</div>'
-      + (s2 && open['seen-' + ann.id] ? '<div class="pgx-seen-who"><div><b>Seen</b>' + (s2.read.length ? esc(s2.read.join(', ')) : 'Nobody yet') + '</div><div><b>Not yet</b>' + (s2.unread.length ? esc(s2.unread.join(', ')) : 'Everyone has seen it') + '</div>'
-        + (ann.requireAck ? (function(c){ return '<div><b>Confirmed they read it</b>' + (c.length ? esc(c.join(', ')) : 'Nobody yet') + '</div>'; })(annAckNames(ann).filter(function(n){ return String(n).toLowerCase() !== String(ann.author || '').toLowerCase(); })) : '') + '</div>' : '')
-      + '</div>' });
+      + '<div class="pgx-seen">' + row + '</div>' + panel + '</div>' });
   }
+  // A post: its tag and day, the title, and who has seen it; a tap opens the text, Got it, pin and delete, and receipts.
   function phoneCard(ann, i){
-    var key = annUserKey(annCurrentUser()), t = tagOf(ann), isOpen = !!open[ann.id], isNew = (ann.ts || 0) > annLastSeen, expired = annIsExpired(ann);
+    var key = annUserKey(annCurrentUser()), t = tagOf(ann), isOpen = !!open[ann.id], expired = annIsExpired(ann);
     var mine = !!(ann.acks && ann.acks[key]), s = annIsAdmin() ? seenOf(ann) : null;
+    var line = expired ? 'Hidden (expired)' : s ? 'Seen by ' + s.read.length : 'From ' + (ann.author || 'the office');
     return '<article class="pgx-nw' + (isOpen ? ' is-open' : '') + (expired ? ' is-expired' : '') + '" style="--i:' + i + '" data-key="' + esc(ann.id) + '">'
-      + '<div class="pgx-nw-top"><span class="pgx-tag ' + t[1] + '">' + t[0] + '</span>' + (ann.pinned ? '<span class="pgx-nw-pin">' + ic('pin', 14) + 'Pinned</span>' : '') + (expired ? '<span class="pgx-nw-pin">Hidden (expired)</span>' : '')
-      + '<span class="pgx-nw-when">' + (isNew ? '<b>New</b> · ' : '') + when(ann.ts) + '</span></div>'
+      + '<div class="pgx-nw-top"><span class="pgx-tag ' + t[1] + '">' + t[0] + '</span>' + (ann.pinned ? '<span class="pgx-nw-pin">' + ic('pin', 14) + 'Pinned</span>' : '')
+      + '<span class="pgx-nw-when">' + dayWord(ann.ts, true) + '</span></div>'
       + '<button type="button" class="pgx-nw-title" aria-expanded="' + isOpen + '" data-ann-open="' + esc(ann.id) + '">' + esc(ann.title) + '</button>'
-      + '<div class="pgx-nw-text">' + esc(ann.body || '') + '</div>'
-      + (ann.requireAck ? (mine ? '<div class="ann-done">' + ic('check-circle', 18) + 'You confirmed you read this</div>' : '<button type="button" class="btn-primary ann-ack-btn" onclick="annAcknowledge(\'' + esc(ann.id) + '\')">' + ic('check', 18) + 'I’ve read this</button>') : '')
-      + (ann.expiresTs && !expired && isOpen ? '<div class="ann-exp">Hides after ' + new Date(ann.expiresTs).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + '</div>' : '')
-      + '<div class="pgx-nw-foot"><small>' + esc(ann.author || 'Team') + (s && !isOpen ? ' · Seen by ' + s.read.length + ' of ' + s.expected.length : '') + '</small>' + adminTools(ann, 'pgx-nw-tools') + '</div>'
-      + (isOpen ? receipts(ann) : '') + '</article>';
+      + (isOpen ? '<div class="pgx-nw-text">' + esc(ann.body || '') + '</div>'
+        + (ann.requireAck ? (mine ? '<div class="ann-done">' + ic('check-circle', 18) + 'You confirmed you read this</div>' : '<button type="button" class="btn-primary ann-ack-btn" onclick="annAcknowledge(\'' + esc(ann.id) + '\')">' + ic('check', 18) + 'I’ve read this</button>') : '')
+        + '<div class="pgx-nw-foot"><small>' + esc(ann.author || 'Team') + ' · ' + when(ann.ts) + (hides(ann) ? ' · ' + hides(ann) : '') + '</small>' + adminTools(ann, 'pgx-nw-tools') + '</div>' + receipts(ann)
+        : '<small class="pgx-nw-seen">' + esc(line) + (ann.requireAck && !mine ? ' · Confirm you read it' : '') + '</small>')
+      + '</article>';
   }
   function phoneRender(feed, items){
     var host = heroHost(); if(!host) return;
@@ -140,7 +149,7 @@
     if(mq.addEventListener) mq.addEventListener('change', again); else if(mq.addListener) mq.addListener(again); }
   // The phone's floating button reads "Post", as in the redesign; on wider screens the page's own button stays.
   document.addEventListener('DOMContentLoaded', function(){
-    if(typeof window.hhFab === 'function') window.hhFab('announcements', { label: 'Post', icon: 'pen-new', show: function(){ var b = document.getElementById('ann-new-btn'); return !!(b && !b.hidden); }, run: function(){ if(window.annOpenComposer) window.annOpenComposer(); } });
+    if(typeof window.hhFab === 'function') window.hhFab('announcements', { label: 'Post', icon: 'plus', show: function(){ var b = document.getElementById('ann-new-btn'); return !!(b && !b.hidden); }, run: function(){ if(window.annOpenComposer) window.annOpenComposer(); } });
   });
 
   window.annRender = function(){

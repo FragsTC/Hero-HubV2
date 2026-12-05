@@ -189,6 +189,7 @@
     var root = rootEl(); if(!root) return;
     mdHero(root);
     if(FO.done){ root.innerHTML = FO.done; return; }
+    if(window.hqHero && window.hqHero.phone()){ root.innerHTML = phoneView(); return; }
     var names = STEPS[FO.mode], last = names.length, body = FO.mode === 'start' ? startPane() : endPane();
     var next = FO.step < last ? '<button type="button" class="fx-btn primary lg" id="fo-next" onclick="foStep(1)">Next: ' + esc(names[FO.step]) + ic('chevron-right', 18) + '</button>'
       : '<button type="button" class="fx-btn primary lg fo-submit" id="fo-submit" onclick="' + (FO.mode === 'start' ? 'foStartSubmit()' : 'foEndSubmit()') + '">' + (FO.mode === 'start' ? 'Start my day' : 'End my day') + ic('check', 18) + '</button>';
@@ -201,7 +202,8 @@
   // Phones (under 1024 px; css/pgx-time.css): the blue card on top. The four steps run across it and fill as you go;
   // once your day is started it shows a check and a clock that keeps ticking.
   var heroTimer = 0, heroDoneTs = 0;
-  var HEADS = { start: ['Pick your truck', 'Read the engine hours', 'Grab your gear', 'Start your day'], end: ['Pick your truck', 'Read the engine hours', 'Check your gear in', 'End your day'] };
+  var SHORT = { start: ['Truck', 'Hours', 'Gear', 'Start'], end: ['Truck', 'Hours', 'Gear', 'End'] };
+  var HEADS = { start: ['Pick your truck', 'Log the hours', 'Grab your gear', 'Start your day'], end: ['Pick your truck', 'Log the hours', 'Check in your gear', 'End your day'] };
   function clockSince(ts){ var s = Math.max(0, Math.floor((Date.now() - ts) / 1000)); return Math.floor(s / 3600) + ':' + String(Math.floor(s / 60) % 60).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); }
   function timeOf(ts){ return new Date(ts).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); }
   function mdHero(root){
@@ -227,16 +229,67 @@
       body = '<div class="pgh-big md-hbig">' + esc(heads[FO.step - 1] || names[FO.step - 1]) + '</div>' +
         '<ol class="md-hsteps" aria-label="Step ' + FO.step + ' of ' + names.length + '">' + names.map(function(n, i){
           var k = i + 1, c = k < FO.step ? 'dn' : k === FO.step ? 'cur' : '';
-          return '<li class="' + c + '"' + (k === FO.step ? ' aria-current="step"' : '') + '><i></i><small>' + esc(n) + '</small></li>';
+          return '<li class="' + c + '"' + (k === FO.step ? ' aria-current="step"' : '') + '><i></i><small>' + esc(SHORT[FO.mode][i] || n) + '</small></li>';
         }).join('') + '</ol>';
     }
-    box.innerHTML = window.hqHero({ icon: FO.mode === 'end' ? 'sunset' : 'sunrise', title: 'My Day', sub: sub, cls: 'myd-hero', body: body });
+    box.innerHTML = window.hqHero({ icon: FO.mode === 'end' ? 'sunset' : 'sun', title: 'My Day', sub: sub, cls: 'myd-hero', body: body });
     if(live && document.getElementById('md-hclk')) heroTimer = setInterval(function(){
       var el = document.getElementById('md-hclk'), scr = document.getElementById('myday');
       if(!el || !scr || !scr.classList.contains('active')){ clearInterval(heroTimer); return; }
       el.textContent = clockSince(live);
     }, 1000);
   }
+  // Phones: the approved design. Step 1 is a card of big truck tiles, step 2 a stepper for the hour meter; the other
+  // steps keep their panes inside the same card. Who it's for, another vehicle, mileage and Start / End sit under
+  // "More options". The steps bar stays in the page for screen readers (the hero shows the steps).
+  function truckNo(t){ var m = /\d+/.exec(t || ''); return m ? m[0] : String(t || '?').trim().charAt(0).toUpperCase(); }
+  function tileState(t, u){
+    var st = truckState(t);
+    if(st.oos) return 'Out of service';
+    if(st.inactive) return 'In the shop';
+    if(st.inUse && mine(st.inUse)) return 'With you since ' + (F() ? F().clock(st.inUse.ts) : '');
+    if(st.inUse) return 'Out with ' + (F() ? F().first(st.inUse.employee) : (st.inUse.employee || 'someone'));
+    if(u && norm(u) === norm(t)) return 'Your usual';
+    return 'In the yard';
+  }
+  function phoneTrucks(){
+    var u = FO.mode === 'start' ? usual() : '';
+    return '<div class="myd-trk" role="radiogroup" aria-label="Truck">' + trucks().map(function(t){
+      var st = truckState(t), on = FO.truck === t, off = !!st.shop;
+      return '<button type="button" class="myd-tc tk-row' + (on ? ' on' : '') + (off ? ' off' : '') + '" role="radio" aria-checked="' + on + '"' + (off ? ' aria-disabled="true"' : '') + ' data-truck="' + esc(t) + '" onclick="foPickTruck(this.getAttribute(\'data-truck\'))">' +
+        '<b>' + esc(truckNo(t)) + '</b><span>' + esc(t) + '</span><small>' + esc(tileState(t, u)) + '</small><i aria-hidden="true">' + ic('tick', 14) + '</i></button>';
+    }).join('') + '</div>';
+  }
+  function phoneMore(){
+    var other = FO.truck === '__other';
+    return '<details class="myd-more"' + (other || FO.moreOpen ? ' open' : '') + ' ontoggle="foMoreToggle(this.open)"><summary>More options' + ic('chevron-down', 18) + '</summary><div class="myd-more-b">' + modeSwitch() + personBox() +
+      '<button type="button" class="tk-other' + (other ? ' on' : '') + '" role="radio" aria-checked="' + other + '" onclick="foPickTruck(\'__other\')"><span class="tk-plus">' + ic('plus', 22) + '</span><span><strong>Other vehicle</strong><small>Maverick, a rental, a personal truck…</small></span></button>' +
+      (other ? '<div class="fx-field tk-other-name"><label for="fo-other-truck">Vehicle name</label><input class="fx-input" id="fo-other-truck" maxlength="40" value="' + esc(FO.otherTruck) + '" placeholder="e.g. Maverick" oninput="foSetOther(this.value)"></div>' : '') +
+      (FO.mode === 'start' ? milesField() : '') + '</div></details>';
+  }
+  window.foMoreToggle = function(o){ FO.moreOpen = !!o; };
+  window.foBumpHours = function(d){
+    var n = num(FO.hours), lr = lastReading(chosenTruck());
+    var base = FO.hours !== '' && isFinite(n) ? n : (lr ? lr.value : 0);
+    window.foSetHours(Math.max(0, base + d).toFixed(1));
+    var el = document.getElementById('fo-hours'); if(el){ el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
+  };
+  function phoneView(){
+    var names = STEPS[FO.mode], last = names.length, t = chosenTruck(), lr = t ? lastReading(t) : null, card;
+    if(FO.step === 1) card = '<div class="myd-ch"><h3>' + (FO.mode === 'start' ? 'Which truck are you taking?' : 'Which truck are you bringing back?') + '</h3></div>' + phoneTrucks();
+    else if(FO.step === 2) card = '<div class="myd-ch"><h3>Engine hours, ' + esc(t) + '</h3><span>' + (lr ? 'last ' + esc(fmtH(lr.value)) : 'no reading yet') + '</span></div>' +
+      '<div class="myd-stp"><button type="button" onclick="foBumpHours(-0.5)" aria-label="Half an hour less">−</button>' +
+      '<input id="fo-hours" type="text" inputmode="decimal" autocomplete="off" aria-label="' + (FO.mode === 'start' ? 'Starting' : 'Ending') + ' engine hours" value="' + esc(FO.hours) + '" placeholder="' + (lr ? esc(fmtH(lr.value)) : '0.0') + '" oninput="foSetHours(this.value)">' +
+      '<button type="button" onclick="foBumpHours(0.5)" aria-label="Half an hour more">+</button></div>' +
+      '<p class="myd-muted">Read it off the hour meter on the dash.</p><div class="myd-chk" id="fo-used">' + hoursCheck() + '</div>';
+    else card = '<div class="myd-pane">' + (FO.mode === 'start' ? startPane() : endPane()) + '</div>';
+    var next = FO.step < last ? '<button type="button" class="myd-go" id="fo-next" onclick="foStep(1)">Next</button>'
+      : '<button type="button" class="myd-go fo-submit" id="fo-submit" onclick="' + (FO.mode === 'start' ? 'foStartSubmit()' : 'foEndSubmit()') + '">' + (FO.mode === 'start' ? 'Start my day' : 'End my day') + '</button>';
+    return '<div class="myd-p" data-mode="' + FO.mode + '">' + stepsBar() + '<section class="myd-card">' + card + '</section>' +
+      '<div class="myd-foot">' + (FO.step > 1 ? '<button type="button" class="myd-back" onclick="foStep(-1)" aria-label="Back">' + ic('chevron-left', 22) + '</button>' : '') + next + '</div>' +
+      (FO.step === 1 ? phoneMore() : '') + '</div>';
+  }
+  if(window.matchMedia){ var mqP = window.matchMedia('(max-width: 1023px)'), reP = function(){ var s = document.getElementById('myday'); if(s && s.classList.contains('active') && FO.loaded) render(); }; mqP.addEventListener ? mqP.addEventListener('change', reP) : mqP.addListener(reP); }
   function plateOf(t){ var d = F() ? F().detail(t) : {}; return d.plate || ''; }
   function footSum(){
     var t = chosenTruck(), lr = t ? lastReading(t) : null, sel = selectedGear().length;

@@ -117,6 +117,7 @@
   function render(){
     var el = root(); if(!el) return;
     var v = state.view;
+    if(v !== 'home' && window.hhFab) window.hhFab('forms', null);
     if(v === 'fill') return renderFill(el);
     if(v === 'detail') return renderDetail(el);
     if(v === 'manage') return renderManage(el);
@@ -156,27 +157,63 @@
     else list = '<ul class="fm-list">' + rows.map(function(r){
       var pill = r.waiting ? '<span class="fx-pill warn"><span class="d"></span>Waiting to send</span>' : r.status === 'void' ? '<span class="fx-pill bad">Void</span>' : '<span class="fx-pill ok">Signed</span>';
       return '<li><button type="button" class="fm-row' + (r.status === 'void' ? ' is-void' : '') + '" onclick="hqForms.open(\'' + esc(r.id) + '\')">' +
-        '<span class="fm-row-main"><strong>' + esc(r.customerName || 'Customer') + '</strong><span>' + esc(r.address || '') + '</span></span>' +
+        '<span class="fm-row-main"><strong>' + esc(r.customerName || 'Customer') + '</strong><span>' + esc(r.address || '') + '</span>' +
+          '<small class="gx-ln">' + esc(r.templateTitle || 'Form') + ' · ' + esc(shortDay(r.signedAt)) + (r.waiting ? ' <span class="gx-st warn">Waiting to send</span>' : r.status === 'void' ? ' <span class="gx-st r">Void</span>' : '') + '</small></span>' +
+        '<span class="gx-sig gx-only" data-sig="' + esc(r.id) + '" aria-hidden="true">' + sigImg(r) + '</span>' +
         '<span class="fm-row-meta"><span>' + esc(r.templateTitle || 'Form') + (r.photoCount ? ' · <span class="fm-row-ph">' + icon('camera', 14) + r.photoCount + (r.photoCount === 1 ? ' photo' : ' photos') + '</span>' : '') + '</span><span>' + esc(fmtWhen(r.signedAt)) + (mgr && r.collectedBy ? ' · ' + esc(r.collectedBy) : '') + '</span></span>' +
         pill + '<span class="fm-row-chev">' + icon('chevron-right', 18) + '</span></button></li>';
     }).join('') + '</ul>';
     el.innerHTML = hero + head + (state.err ? '<div class="fx-banner warn fm-msg">' + icon('alert-triangle', 20) + '<div><strong>Couldn’t load the forms</strong><span>' + esc(state.err) + '</span></div></div>' : '') +
       '<div class="fm-start' + (live.length === 1 ? ' gx-one' : '') + '"><h3 class="fm-sec">' + (live.length > 1 ? '<span class="gx-only">More forms</span><span class="gx-no">Start a form</span>' : 'Start a form') + '</h3>' + cards + '</div>' + chips +
-      '<section class="fx-card fm-signed"><div class="fm-signed-h"><h3>' + (mgr ? 'Signed forms' : 'Forms you collected') + '</h3><span class="fx-muted">' + rows.length + (rows.length === 1 ? ' form' : ' forms') + '</span></div>' + tools + list + '</section>';
+      '<section class="fx-card fm-signed"><div class="fm-signed-h"><h3>' + (mgr ? 'Signed forms' : 'Forms you collected') + '</h3><span class="fx-muted"><span class="gx-no">' + rows.length + (rows.length === 1 ? ' form' : ' forms') + '</span><span class="gx-only">' + rows.length + '</span></span></div>' + tools + list + '</section>' +
+      (mgr ? '<button type="button" class="gx-morebtn gx-only" onclick="hqForms.manage()">' + icon('settings', 18) + '<span>Manage forms</span></button>' : '');
+    fabSet(live);
+    loadSigs(rows);
     var q = document.getElementById('fm-q');
     if(q) q.oninput = function(){ state.q = q.value; var pos = q.selectionStart; renderHome(el); var n = document.getElementById('fm-q'); if(n){ n.focus(); try{ n.setSelectionRange(pos, pos); }catch(e){} } };
     ['from', 'to'].forEach(function(k){ var i = document.getElementById('fm-' + k); if(i) i.onchange = function(){ state[k] = i.value; renderHome(el); }; });
+  }
+  function shortDay(iso){ var d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString([], { month: 'short', day: 'numeric' }); }
+  // Phones: each signed row shows the customer's signature. The list query leaves signatures out (they are up to
+  // 60 KB each), so the first dozen rows on screen fetch theirs afterwards; a row without one just shows no image.
+  var SIGS = {}, SIG_ROWS = 12;
+  function sigImg(r){ var u = r.waiting ? (queued().filter(function(q){ return q.id === r.id; })[0] || {}).signature : SIGS[r.id]; return u ? sigInk(u) : ''; }
+  // The signature drawn in Hero HQ blue: the saved PNG is the mask, so it reads in light and dark.
+  function sigInk(u){ if(!/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/=]+$/.test(String(u))) return ''; var url = 'url(&quot;' + esc(u) + '&quot;)'; return '<i style="-webkit-mask-image:' + url + ';mask-image:' + url + '"></i>'; }
+  async function loadSigs(rows){
+    if(!window.hqHero || !window.hqHero.phone() || !db()) return;
+    var ids = rows.filter(function(r){ return !r.waiting && !(r.id in SIGS); }).slice(0, SIG_ROWS).map(function(r){ return r.id; });
+    if(!ids.length) return;
+    ids.forEach(function(id){ SIGS[id] = ''; });
+    try{
+      var q = db().client.from(SUB).select('id, sig:data->>signature');
+      if(typeof q.in === 'function'){
+        var res = await q.in('id', ids); if(res.error) throw res.error;
+        (res.data || []).forEach(function(r){ SIGS[r.id] = r.sig || ''; });
+      } else {
+        await Promise.all(ids.map(function(id){ return db().get(SUB, id).then(function(r){ SIGS[id] = (r && r.signature) || ''; }); }));
+      }
+    }catch(e){ ids.forEach(function(id){ if(!SIGS[id]) delete SIGS[id]; }); return; }
+    var box = root(); if(!box) return;
+    ids.forEach(function(id){ var u = SIGS[id], el = box.querySelector('.gx-sig[data-sig="' + id + '"]'); if(u && el && !el.firstChild){ el.innerHTML = sigInk(u); el.classList.add('gx-drawn'); } });
+  }
+  // Phones: "Start a form" floats over the home view (js/m3.js); one form opens straight to filling it in.
+  function fabSet(live){
+    if(!window.hhFab) return;
+    window.hhFab('forms', live.length ? { label: 'Start a form', icon: 'plus', show: function(){ return state.view === 'home'; }, run: function(){
+      if(live.length === 1) return window.hqForms.fill(live[0].id);
+      var s = root() && root().querySelector('.fm-start'); if(s) s.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } } : null);
   }
   function weekStart(){ var d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
   // A short line for the hero: the waiver's own, else the intro's first sentence (CSS clamps it to two lines).
   function shortIntro(t){ if(t.id === 'damage-waiver') return 'For damage that was there before we arrived.'; var m = /^[^.!?]*[.!?]?/.exec(String(t.intro || '').trim()); return (m && m[0]) || 'Customer details and a signature.'; }
   function heroHtml(live){
     if(!window.hqHero) return '';
-    var t = live[0], wk = weekStart(), n = (state.subs || []).filter(function(r){ return r.status !== 'void' && localDay(r.signedAt) >= wk; }).length;
+    var t = live[0];
     var body = t ? '<div class="gx-ftpl"><span class="gx-ftpl-ic" aria-hidden="true">' + icon(t.id === 'damage-waiver' ? 'shield-check' : 'document', 22) + '</span><span class="gx-ftpl-t"><b>' + esc(t.title || 'Untitled form') + '</b><small>' + esc(shortIntro(t)) + '</small></span>' +
         '<button type="button" class="gx-fill" onclick="hqForms.fill(\'' + esc(t.id) + '\')">Fill in</button></div>'
       : '<div class="pgh-sub" style="margin-top:18px">' + (isMgr() ? 'No forms yet. Add one in Manage forms.' : 'A manager hasn’t added any forms yet.') + '</div>';
-    body += '<div class="pgh-chips"><span class="pgh-chip">' + n + ' signed this week</span></div>';
     return window.hqHero({ icon: 'pen-new', title: 'Forms', sub: 'Customer signs', body: body, cls: 'gx-hero' });
   }
   // Managers look a form up by address when a customer calls later, so the search ignores case, punctuation, extra

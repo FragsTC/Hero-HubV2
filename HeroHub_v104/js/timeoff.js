@@ -575,7 +575,7 @@ function wireMyFilter() {
 }
 // Cancels wait a few seconds so "Undo" can take them back; the row is hidden meanwhile.
 const pendingCancels = new Map();
-function timeOffRow({ first, title, meta, chip, chipClass, note, past, company, cancelId }) {
+function timeOffRow({ first, title, meta, pmeta, chip, chipClass, note, past, company, cancelId }) {
   const p = dkParts(first);
   const dot = '<span class="to-dot" aria-hidden="true">·</span>';
   return `<div class="to-row${past ? " is-past" : ""}${company ? " is-co" : ""}">
@@ -583,6 +583,7 @@ function timeOffRow({ first, title, meta, chip, chipClass, note, past, company, 
     <div class="to-row-main">
       <div class="to-row-title">${escapeHtml(title)}</div>
       <div class="to-row-meta">${meta.filter(Boolean).map(escapeHtml).join(dot)}</div>
+      ${pmeta ? `<div class="to-row-pmeta">${escapeHtml(pmeta)}</div>` : ""}
       ${note ? `<div class="to-row-note">${escapeHtml(note)}</div>` : ""}
     </div>
     <div class="to-row-end"><span class="to-chip is-${chipClass}">${chipClass !== "closed" ? "<i></i>" : ""}${escapeHtml(chip)}</span>${cancelId ? `<button type="button" class="to-cancel" data-to-cancel="${escapeHtml(cancelId)}">Cancel</button>` : ""}</div>
@@ -602,22 +603,24 @@ function renderMyRequests() {
     return { first: dates[0], last, upcoming: last >= tk, html: timeOffRow({
       first: dates[0], past: last < tk, title: dateRuns(dates).map(runTitle).join(", "),
       meta: [kindWord(r), daysText(dates), isSick(r) ? requestMeta(r) : `${requestHours(r)} hrs`, r.note],
+      pmeta: isSick(r) ? requestMeta(r) : `${requestHours(r)} hrs · ${dates.length} day${dates.length === 1 ? "" : "s"}`,
       chip: CHIP[r.status] || r.status, chipClass: r.status,
       cancelId: r.status === "pending" && !isSick(r) && last >= tk ? r.id : "",
       note: r.managerNote ? `Manager: ${r.managerNote}` : "" }) };
   });
-  // Company holidays in the next 90 days.
+  // Company holidays in the next 90 days (laptops; phones show them on the calendar instead, as the approved design does).
   const until = addDaysKey(tk, 90);
-  if (myFilter === "all") companyEvents.filter(e => String(e.type || "").toLowerCase() === "holiday" && e.date >= tk && e.date <= until).forEach(e => {
+  if (myFilter === "all" && !(window.hqHero && hqHero.phone())) companyEvents.filter(e => String(e.type || "").toLowerCase() === "holiday" && e.date >= tk && e.date <= until).forEach(e => {
     items.push({ first: e.date, last: e.date, upcoming: true, html: timeOffRow({ first: e.date, company: true, title: e.title || "Company holiday",
-      meta: [WD_SHORT[dkParts(e.date).wd], "Company holiday, no PTO needed"], chip: "Closed", chipClass: "closed" }) });
+      meta: [WD_SHORT[dkParts(e.date).wd], "Company holiday, no PTO needed"], pmeta: "Company holiday · no PTO needed", chip: "Closed", chipClass: "closed" }) });
   });
   const groups = [
     ["Coming up", items.filter(x => x.upcoming).sort((a, b) => a.first.localeCompare(b.first))],
     ["Earlier this year", items.filter(x => !x.upcoming && x.last.slice(0, 4) === year).sort((a, b) => b.first.localeCompare(a.first))],
     ["Earlier", items.filter(x => !x.upcoming && x.last.slice(0, 4) !== year).sort((a, b) => b.first.localeCompare(a.first))]
   ].filter(g => g[1].length);
-  if (!el.dataset.cancelWired) { el.dataset.cancelWired = "1"; el.addEventListener("click", e => { const b = e.target.closest("[data-to-cancel]"); if (b) cancelRequest(b.getAttribute("data-to-cancel"), b); }); }
+  if (!el.dataset.cancelWired) { el.dataset.cancelWired = "1"; el.addEventListener("click", e => { const b = e.target.closest("[data-to-cancel]"); if (b) { cancelRequest(b.getAttribute("data-to-cancel"), b); return; }
+    const row = e.target.closest(".to-row"); if (row && row.querySelector("[data-to-cancel]")) row.classList.toggle("is-open"); }); }
   el.innerHTML = groups.length
     ? groups.map(([name, list]) => `<div class="to-grp">${name}</div>${list.map(x => x.html).join("")}`).join("")
     : myFilter === "all" ? `<div class="to-empty"><strong>No time off yet</strong><span>Requests you send show up here.</span></div>`
@@ -660,6 +663,7 @@ function renderManagerView() {
     <div class="stat-card"><div class="stat-val">${allRequests.length}</div><div class="stat-label">Total</div></div>`;
   renderManagerList();
   renderCalendar("cal-grid-mgr","cal-month-label-mgr",false,true);
+  paintToReview();
 }
 
 function renderManagerList() {
@@ -1660,7 +1664,7 @@ function renderTeamPane() {
   items.sort((a, b) => a.first.localeCompare(b.first));
   const wkEnd = addDaysKey(tk, 6 - today.getDay()), nextEnd = addDaysKey(wkEnd, 7);
   const groups = [["This week", items.filter(x => x.first <= wkEnd)], ["Next week", items.filter(x => x.first > wkEnd && x.first <= nextEnd)], ["Later", items.filter(x => x.first > nextEnd)]].filter(g => g[1].length);
-  el.innerHTML = `
+  el.innerHTML = toWeekCard() + `
     <div class="to-team-top">
       <div class="to-team-nav">
         <h2 id="to-team-title">${MONTH_NAMES[m]} ${y}</h2>
@@ -1756,5 +1760,49 @@ function paintToHero() {
   const orig = renderPtoBalances, origTabs = paintTabs;
   renderPtoBalances = function() { const r = orig.apply(this, arguments); paintToHero(); return r; };
   paintTabs = function() { const r = origTabs.apply(this, arguments); paintToHero(); return r; };
-  if (window.matchMedia) { const mq = window.matchMedia("(max-width: 1023px)"); const f = () => paintToHero(); mq.addEventListener ? mq.addEventListener("change", f) : mq.addListener(f); }
+  if (window.matchMedia) { const mq = window.matchMedia("(max-width: 1023px)"); const f = () => { paintToHero(); try { renderMyRequests(); } catch (e) {} }; mq.addEventListener ? mq.addEventListener("change", f) : mq.addListener(f); }
 })();
+
+// Phones: Team opens on "Who's off this week" (Mon to Fri; from Friday on, the week ahead), as in the approved design.
+function toInitials(n) { const p = String(n || "").trim().split(/\s+/); return ((p[0] || "")[0] || "").toUpperCase() + ((p[1] || "")[0] || "").toUpperCase(); }
+function toWeekCard() {
+  const d = new Date(today.getFullYear(), today.getMonth(), today.getDate()), wd = d.getDay();
+  d.setDate(d.getDate() + (wd >= 5 || wd === 0 ? (wd === 0 ? 1 : 8 - wd) : 1 - wd));
+  const days = [0, 1, 2, 3, 4].map(i => { const x = new Date(d); x.setDate(d.getDate() + i); return dateKey(x.getFullYear(), x.getMonth(), x.getDate()); });
+  const a = dkParts(days[0]), b = dkParts(days[4]);
+  const range = a.m === b.m ? `${MON_SHORT[a.m]} ${a.d} – ${b.d}` : `${MON_SHORT[a.m]} ${a.d} – ${MON_SHORT[b.m]} ${b.d}`;
+  let k = 0;
+  const cols = days.map((dk, j) => {
+    const on = teamOn(dk);
+    const av = on.people.map(p => `<span class="to-wk-av${p.status === "pending" ? " is-pend" : ""}" title="${escapeHtml(p.name + (p.status === "pending" ? " (pending)" : ""))}" style="animation-delay:${(.1 + j * .06 + (k++) * .05).toFixed(2)}s">${escapeHtml(toInitials(p.name))}</span>`).join("");
+    return `<div aria-label="${escapeHtml(fmtDateFull(dk) + ": " + (on.holiday ? on.holiday : on.people.length ? on.people.map(p => p.name).join(", ") + " off" : "all in"))}"><small>${WD_SHORT[dkParts(dk).wd]}</small>${on.holiday ? `<span class="to-wk-hol">Closed</span>` : av || `<span class="to-wk-in">All in</span>`}</div>`;
+  }).join("");
+  return `<section class="to-wk-card" aria-label="Who’s off this week"><div class="to-p-ch"><h3>Who’s off this week</h3><span>${range}</span></div><div class="to-wk">${cols}</div></section>`;
+}
+// Phones: Review opens on "Waiting on you": each pending request with Decline and Approve. The full review page
+// (all requests, notes, sick days, team calendar, balances, weather days) is one tap away under it.
+function paintToReview() {
+  const mv = document.getElementById("view-manager"); if (!mv) return;
+  let box = document.getElementById("to-rv");
+  if (!box) {
+    box = document.createElement("div"); box.id = "to-rv"; mv.insertBefore(box, mv.firstChild);
+    box.addEventListener("click", e => {
+      const b = e.target.closest("[data-to-rv]"); if (!b) return;
+      const id = b.getAttribute("data-to-rv-id"), act = b.getAttribute("data-to-rv");
+      if (act === "more") { mv.classList.toggle("to-more"); b.setAttribute("aria-expanded", mv.classList.contains("to-more") ? "true" : "false"); return; }
+      const card = b.closest(".to-rv-req"); b.disabled = true;
+      if (card && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) card.classList.add("is-out");
+      setTimeout(() => { (act === "approve" ? window.approveReq : window.denyReq)(id); }, card ? 300 : 0);
+    });
+  }
+  const pend = allRequests.filter(r => r.status === "pending").sort((a, b) => (requestDates(a)[0] || "").localeCompare(requestDates(b)[0] || ""));
+  const more = mv.classList.contains("to-more");
+  box.innerHTML = `<section class="to-p-card" aria-label="Waiting on you"><div class="to-p-ch"><h3>Waiting on you</h3><span>${pend.length ? `${pend.length} request${pend.length === 1 ? "" : "s"}` : ""}</span></div>` +
+    (pend.length ? pend.map(r => {
+      const ds = [...requestDates(r)].sort(), runs = dateRuns(ds).map(runTitle).join(", ");
+      return `<div class="to-rv-req"><div class="to-rv-who"><span class="to-wk-av">${escapeHtml(toInitials(r.employee))}</span><div><b>${escapeHtml(r.employee)}</b><small>${escapeHtml(runs)} · ${requestHours(r)} hrs</small></div></div>` +
+        (r.note ? `<p class="to-rv-note">${escapeHtml(r.note)}</p>` : "") +
+        `<div class="to-rv-acts"><button type="button" data-to-rv="deny" data-to-rv-id="${escapeHtml(r.id)}">Decline</button><button type="button" class="yes" data-to-rv="approve" data-to-rv-id="${escapeHtml(r.id)}">Approve</button></div></div>`;
+    }).join("") : `<p class="to-p-muted">Nothing waiting on you.</p>`) + `</section>` +
+    `<button type="button" class="to-rv-more" data-to-rv="more" aria-expanded="${more}">All requests, sick days and balances${window.hhIcon ? hhIcon("chevron-down", 18) : ""}</button>`;
+}

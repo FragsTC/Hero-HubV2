@@ -49,6 +49,9 @@ async function setup(browser, { role = 'admin', uid = 'u1', name = 'Tim Cook', v
     hh50PersistUser({ uid, username: name, email: uid + '@hero-hub.test', role });
   }, { rows: rows || rowsFx(role === 'field' ? uid : null), role, uid, name });
   await s.page.evaluate(() => { goTo('checks'); return window.hqChecks.reload(); });
+  // Phones show the mockup's cards (.pgm, checked in overview_cards) and keep the laptop cards behind the "All checks"
+  // row; these tests drive the laptop cards, so they are shown on phones too.
+  if ((viewport.width || 0) < 1024) await s.page.addStyleTag({ content: '#checks-root > .ck-grid { display: grid !important; } #checks-root > .ck-setting { display: flex !important; } #checks-root > .pgm { display: none !important; }' });
   await wait(s.page, 500);
   return s;
 }
@@ -188,6 +191,11 @@ const CASES = {
       if (vp === 'phone') {
         const hero = await p.$eval('#checks .pgh', h => h.innerText.replace(/\s+/g, ' ')).catch(() => '');
         check(/\$1,860/.test(hero) && /6 checks/.test(hero) && /5 past the reminder/.test(hero), tag + 'hero ' + hero);
+        // The phone cards: a dot per check (red past the reminder) with the reminder line, then who holds them.
+        const pm = await p.evaluate(() => ({ dots: [...document.querySelectorAll('#ck-pstrip .pgm-dot')].map(d => d.className.replace('pgm-dot ', '')), rem: !!document.querySelector('#ck-pstrip .pgm-rem'),
+          tip: document.querySelector('#ck-ptip').textContent, hold: [...document.querySelectorAll('#checks-root .pgm-hold')].map(h => h.querySelector('.pgm-nm').textContent + ' ' + h.querySelector('.pgm-amt').textContent) }));
+        check(pm.dots.length === 6 && pm.dots.filter(d => d === 'is-bad').length === 5 && pm.rem && /Tap a dot to see the check/.test(pm.tip), tag + 'phone strip ' + JSON.stringify(pm));
+        check(JSON.stringify(pm.hold) === JSON.stringify(['Dylan H. · 3 $870', 'Ryan S. · 2 $510', 'Daniel J. · 1 $480']), tag + 'phone holders ' + JSON.stringify(pm.hold));
       }
       // Past the reminder: 5 checks, $1,560; the 3 that waited longest, with days past the reminder.
       check(ov.past === '$1,560' && /5 to chase/.test(ov.pastHead), tag + 'past ' + ov.past + ' ' + ov.pastHead);

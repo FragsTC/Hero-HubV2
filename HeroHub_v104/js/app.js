@@ -317,21 +317,23 @@ function pwPhoneHero(all,used,wk){
   days=days.filter(function(x,i){return i<5||x.h>0;});
   var tot=days.reduce(function(a,b){return a+b.h;},0), mx=Math.max(1,Math.max.apply(null,days.map(function(x){return x.h;})));
   var bars='<div class="pw-hb" role="img" aria-label="'+hhEsc(days.map(function(x){return x.n+' '+x.h.toFixed(1)+' hours';}).join(', '))+'">'+days.map(function(x,i){
-    return '<div class="'+(x.k===tk?'is-today':'')+'"><em>'+(x.h?x.h.toFixed(1):'')+'</em><i style="--h:'+(x.h/mx*100).toFixed(1)+';animation-delay:'+(i*70)+'ms"></i><small>'+x.n+'</small></div>';}).join('')+'</div>';
+    return '<div class="'+(x.k===tk?'is-today':'')+'"><i style="--h:'+(x.h/mx*100).toFixed(1)+';animation-delay:'+(i*70)+'ms"></i><small>'+x.n+'</small></div>';}).join('')+'</div>';
   // Latest readings: each End with the Start it closes (same truck and day).
   var rows=[],asc=all.slice().sort(function(a,b){return a.ts-b.ts;}),open={};
   asc.forEach(function(p){var k=(p.truck||'')+'|'+(p.date||'');if(p.type==='Start'&&p.start!=null)open[k]=p;else if(p.type==='End'&&p.end!=null){var s=open[k];rows.push({t:p.truck||'Truck',d:p.date,s:s?parseFloat(s.start):null,e:parseFloat(p.end),who:p.employee||''});delete open[k];}});
   Object.keys(open).forEach(function(k){var s=open[k];if(s.date===tk)rows.push({t:s.truck||'Truck',d:s.date,s:parseFloat(s.start),e:null,who:s.employee||'',ts:s.ts});});
   rows.sort(function(a,b){return (b.d||'').localeCompare(a.d||'')||(b.e==null)-(a.e==null);});
   var tones=['sky','mint','peach','butter'],tn={};
-  var list=rows.slice(0,4).map(function(r){var t=tn[r.t]||(tn[r.t]=tones[Object.keys(tn).length%4]);
-    return '<div class="pw-lr"><span class="pw-lr-ic is-'+t+'">'+(window.hhIcon?hhIcon('truck',20):'')+'</span><div class="pw-lr-m"><b>'+hhEsc(r.t)+'</b><small>'+hhEsc(saShortDate(r.d))+' · '+(r.s!=null&&isFinite(r.s)?r.s.toFixed(1):'—')+' → '+(r.e!=null?r.e.toFixed(1):'on the road')+'</small></div><b class="pw-lr-h">'+(r.s!=null&&r.e!=null&&r.e>=r.s?(r.e-r.s).toFixed(1)+' hrs':'—')+'</b></div>';}).join('');
+  var list=rows.slice(0,3).map(function(r){var t=tn[r.t]||(tn[r.t]=tones[Object.keys(tn).length%4]);
+    return '<div class="pw-lr"><span class="pw-lr-ic is-'+t+'">'+(window.hhIcon?hhIcon('pickup',22):'')+'</span><div class="pw-lr-m"><b>'+hhEsc(r.t)+'</b><small>'+(r.s!=null&&isFinite(r.s)?r.s.toFixed(1):'—')+' → '+(r.e!=null?r.e.toFixed(1):'on the road')+'</small></div><b class="pw-lr-h">'+(r.s!=null&&r.e!=null&&r.e>=r.s?(r.e-r.s).toFixed(1)+' hrs':'—')+'</b></div>';}).join('');
   box.innerHTML=hqHero({icon:'gauge',title:'Engine hours',sub:'This week',cls:'pw-hero',body:'<div class="pgh-big"><span class="pw-hn">'+pwHeroPrev.toFixed(1)+'</span><u>hrs</u></div>'+bars})+
-    '<section class="pw-latest" aria-labelledby="pw-lr-t"><div class="pw-lr-h1"><h2 id="pw-lr-t">Latest readings</h2><small>start → end</small></div>'+(list||'<p class="pw-lr-none">No readings yet. Log the hour meter at the start and end of the day.</p>')+'</section>';
+    '<section class="pw-latest" aria-labelledby="pw-lr-t"><div class="pw-lr-h1"><h2 id="pw-lr-t">Latest readings</h2><small>start → end</small></div>'+(list||'<p class="pw-lr-none">No readings yet. Log the hour meter at the start and end of the day.</p>')+(all.length?'<button type="button" class="pw-lr-all" aria-expanded="'+scr.classList.contains('pw-all')+'" onclick="pwToggleAll(this)"><span>'+(scr.classList.contains('pw-all')?'Hide entries':'See all entries')+'</span><small>'+all.length+'</small>'+(window.hhIcon?hhIcon('chevron-down',18):'')+'</button>':'')+'</section>';
   var n=box.querySelector('.pw-hn');
   if(Math.abs(pwHeroPrev-tot)>.05)hqHero.count(n,tot,function(v){return v.toFixed(1);},pwHeroPrev);else n.textContent=tot.toFixed(1);
   pwHeroPrev=tot;
 }
+// Phones: the tiles, search and table sit behind "See all entries" under the latest readings.
+function pwToggleAll(btn){var scr=document.getElementById('pwlog');if(!scr)return;var on=scr.classList.toggle('pw-all');btn.setAttribute('aria-expanded',on);btn.querySelector('span').textContent=on?'Hide entries':'See all entries';if(on){var c=scr.querySelector('.tool-body > .sa-card');if(c&&c.scrollIntoView)c.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});}}
 (function pwFab(n){if(window.hhFab)window.hhFab('pwlog',{label:'Log hours',icon:'plus',run:function(){pwTab('end');}});else if(n<40)setTimeout(function(){pwFab(n+1);},100);})(0);
 
 function pwShowToast(msg,color){

@@ -41,6 +41,31 @@
     if(a === 'search'){ var p = document.getElementById('m-search-pill'); if(p) p.click(); else document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, metaKey: true, bubbles: true })); }
     else if(a === 'bell'){ if(window.hhNotify && window.hhNotify.togglePanel) window.hhNotify.togglePanel(b); else if(window.goTo) window.goTo('announcements'); }
   });
+  // Offline saves: the top bar's "waiting to send" button (js/outbox.js, #m-outbox) steps into the open page's hero
+  // cut-out while the top bar is hidden, and goes back when it's shown again. The node itself moves, so its id and
+  // its popover keep working; a hero that re-renders gets it again.
+  var ob = null, obHome = null, obNext = null, obBusy = false;
+  var obWatched = false;
+  function placeOutbox(){
+    if(obBusy) return;
+    ob = ob || document.getElementById('m-outbox'); if(!ob) return;
+    if(!obWatched && window.MutationObserver){ obWatched = true; new MutationObserver(placeOutbox).observe(ob, { attributes: true, attributeFilter: ['hidden'] }); }
+    if(!obHome){ obHome = ob.parentNode; obNext = ob.nextSibling; }
+    var h = MQ.matches && !ob.hidden ? document.querySelector('.screen.active .pgh') : null, n = h && h.querySelector('.pgh-notch');
+    var cur = document.querySelector('.pgh.has-ob');
+    if(cur && cur !== h) cur.classList.remove('has-ob');
+    if(n){ if(ob.parentNode !== n){ obBusy = true; n.insertBefore(ob, n.firstChild); obBusy = false; } if(!h.classList.contains('has-ob')) h.classList.add('has-ob'); }
+    else if(obHome && ob.parentNode !== obHome){ obBusy = true; obHome.insertBefore(ob, obNext && obNext.parentNode === obHome ? obNext : null); obBusy = false; }
+  }
+  function watchOutbox(){
+    if(!window.MutationObserver) return;
+    new MutationObserver(placeOutbox).observe(document.body, { childList: true, subtree: true });
+    var scr = document.querySelectorAll('.screen'); for(var i = 0; i < scr.length; i++) new MutationObserver(placeOutbox).observe(scr[i], { attributes: true, attributeFilter: ['class'] });
+    if(MQ.addEventListener) MQ.addEventListener('change', placeOutbox);
+    placeOutbox();
+  }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watchOutbox); else watchOutbox();
+
   // Keep every hero's bell dot in step with the unread count.
   document.addEventListener('hh-notify-change', function(){
     var n = unread();
