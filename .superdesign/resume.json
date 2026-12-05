@@ -1,0 +1,19 @@
+{
+  "projectId": "60015fab-a7da-4b37-971b-c4fe31c64644",
+  "targets": {
+    "home-duo-inner": {
+      "route": "#mdash (phone Home, body.mdash-wide, 1000x703)",
+      "baselineDraftId": "eeb12d7c-6fd8-414e-b954-fba86b621ead",
+      "activeDraftId": "eeb12d7c-6fd8-414e-b954-fba86b621ead",
+      "branches": {
+        "A-balanced-columns": "cf10a8ba-1ff4-409e-a11d-deb2c1b7a41a",
+        "B-hero-strip-three-columns": "5dddc46e-57e6-4d04-a88f-dbe60937ed75",
+        "C-summary-and-detail": "7cb7f850-5abe-4150-ab4d-1a1593562c30"
+      },
+      "references": ["b0c7f5aa-4662-41e5-b4d3-c76e70fb4983", "0f64f8e0-70a2-439f-a1b2-ca9d58f96f92"],
+      "contextFiles": [".superdesign/design-system.md", ".superdesign/init/theme.md", ".superdesign/init/pages.md", ".superdesign/init/components.md", ".superdesign/init/layouts.md:198:264", ".superdesign/init/layouts.md:602:649"],
+      "model": "gemini-3.1-pro"
+    }
+  },
+  "brandAssets": { "logo": { "assetKey": "HeroHub_v104-assets-hero-hq-icon.svg", "url": "https://vgbujcuwptvheqijyjbe.supabase.co/storage/v1/object/public/hmac-uploads/projects/60015fab-a7da-4b37-971b-c4fe31c64644/brand-assets/HeroHub_v104-assets-hero-hq-icon.svg/hero-hq-icon.svg" } }
+}
