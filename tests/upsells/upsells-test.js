@@ -353,10 +353,14 @@ const CASES = {
       await p.evaluate(() => { goTo('heroclub'); }); await wait(p, 700);
       // Phones: the sales tool opens from the last row, under the mockup's Home size and Visits a year cards.
       if (vp.width < 1024) {
-        const ph = await p.evaluate(() => ({ price: document.getElementById('hc-hp').textContent, on: [...document.querySelectorAll('#hc-pgm [aria-checked="true"], #hc-pgm [aria-pressed="true"]')].map(b => b.textContent) }));
+        // The blue card shows all three plans; the picked tier's tile is pressed.
+        const ph = await p.evaluate(() => ({ price: document.querySelector('#hc-hero [data-hc-htier][aria-pressed="true"] .hc-htv').textContent, on:[...document.querySelectorAll('#hc-pgm [aria-checked="true"], #hc-pgm [aria-pressed="true"]')].map(b => b.textContent) }));
         check(ph.price === '$54' && JSON.stringify(ph.on) === JSON.stringify(['SmallUnder 2,500 sq ftfrom $54', '2 visits']), tag + ' phone default ' + JSON.stringify(ph));
         await p.click('#hc-pgm [data-hc-psize="medium"]'); await p.click('#hc-pgm [data-hc-ptier="gold"]'); await wait(p, 900);
-        check(await p.$eval('#hc-hp', e => e.textContent) === '$170' && /4 visits a year · saves 22%/.test(await p.$eval('#hc-hs', e => e.textContent)), tag + ' phone medium gold');
+        check(await p.$eval('#hc-hero [data-hc-htier="gold"][aria-pressed="true"] .hc-htv', e => e.textContent) === '$170' && /Gold saves 22% vs\. booking each visit/.test(await p.$eval('#hc-hs', e => e.textContent)), tag + ' phone medium gold');
+        // tapping a plan tile in the blue card picks that tier in Visits a year too
+        await p.click('#hc-hero [data-hc-htier="silver"]'); await wait(p, 900);
+        check(await p.$eval('#hc-pgm [data-hc-ptier="silver"]', e => e.getAttribute('aria-pressed')) === 'true' && /Silver saves 13%/.test(await p.$eval('#hc-hs', e => e.textContent)), tag + ' phone tile picks tier');
         await p.click('#hc-pgm [data-hc-pmore]'); await wait(p, 300);
       }
       const info = await p.$$eval('#step1 .size-card', cs => cs.map(c => ({ svg: !!c.querySelector('.hc-szi svg'), paths: Array.from(c.querySelectorAll('.hc-szi svg path')).reduce((t, x) => t + (x.getAttribute('d').match(/[MLHVZz]/g) || []).length, 0), b: c.querySelectorAll('.hc-szi svg .b').length, gr: c.querySelectorAll('.hc-szi svg .gr').length, role: c.getAttribute('role'), price: (c.querySelector('.hc-sz-from') || {}).textContent || '' })));
