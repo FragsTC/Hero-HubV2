@@ -414,3 +414,42 @@ html .md-hero:is(*, .is-dark.is-dark) { background-image: var(--hq-sparkles); ba
   #mdash .md-tup-c { width: min(230px, 52%); height: auto; min-height: 54px; max-height: 150px; align-self: stretch; }
 }
 @media (min-width: 720px) and (max-width: 1023px) { #mdash .md-tup-m { padding-top: 30px; } }
+
+/* Ticker at the dock's ends (8.68.0): holding the first or last item no longer leaves a fillet hanging past the
+   dock; the bump runs flush to that end and the dock's corner on the bump's side squares off to meet it. */
+@media (max-width: 1023px) {
+  .m3-nav.is-tk-first .hq-dk-ft.is-t, .m3-nav.is-tk-last .hq-dk-ft.is-b { display: none; }
+  .m3-nav.is-tk-first .hq-dk-bp, .m3-nav.is-tk-last .hq-dk-bp { height: 55px; }
+  .m3-nav.is-tk-first .hq-dk-w { top: 5px; }
+  body.hq-side-r .m3-nav.is-tk-first .hq-dk-bp { border-top-left-radius: 26px; }
+  body.hq-side-r .m3-nav.is-tk.is-tk-first .hq-dk-base { border-top-left-radius: 0; }
+  body.hq-side-r .m3-nav.is-tk.is-tk-last .hq-dk-base { border-bottom-left-radius: 0; }
+  body.hq-side-l .m3-nav.is-tk.is-tk-first .hq-dk-base { border-top-right-radius: 0; }
+  body.hq-side-l .m3-nav.is-tk.is-tk-last .hq-dk-base { border-bottom-right-radius: 0; }
+  /* the 2px strip under the dock edge ends exactly where each fillet ends, so no shadow shows on the dock past the curve */
+  .m3-nav.is-tk-first .hq-dk-ft.is-b { top: 55px; }
+  .m3-nav.is-tk-first .hq-dk-ex { clip-path: polygon(-400px -40px, 0 -40px, 0 0, 2px 0, 2px 67px, 0 67px, 0 95px, -400px 95px); }
+  body.hq-side-l .m3-nav.is-tk-first .hq-dk-ex { clip-path: polygon(400px -40px, 0 -40px, 0 0, -2px 0, -2px 67px, 0 67px, 0 95px, 400px 95px); }
+  .m3-nav.is-tk-last .hq-dk-ex { clip-path: polygon(-400px -40px, 0 -40px, 0 -12px, 2px -12px, 2px 55px, 120px 55px, 120px 95px, -400px 95px); }
+  body.hq-side-l .m3-nav.is-tk-last .hq-dk-ex { clip-path: polygon(400px -40px, 0 -40px, 0 -12px, -2px -12px, -2px 55px, -120px 55px, -120px 95px, 400px 95px); }
+  /* holding More: the tab and the dock share one bottom edge, so they share one shadow along it */
+  .m3-nav.is-tk.is-tk-last .hq-dk-base { box-shadow: 0 6px 5px -3px rgba(0,0,0,.28) !important; }
+  html:not([data-theme="dark"]) .m3-nav.is-tk.is-tk-last .hq-dk-base { box-shadow: 0 6px 5px -3px rgba(16,32,46,.14) !important; }
+  .hq-dk-cl { height: 135px; }
+}
+
+/* Inner screen: the page stays put and each column scrolls on its own (8.68.0). The top cards stay in view; drag the
+   left column and only the left column moves. The page itself no longer scrolls on the Home. */
+@media (min-width: 720px) and (max-width: 1023px) {
+  html body.mdash-wide.mdash-home #home.screen { padding-bottom: 0 !important; }
+  body.mdash-wide.mdash-home #mdash { height: calc(100dvh - env(safe-area-inset-top, 0px) - 10px); display: flex; flex-direction: column; overflow: hidden; padding-bottom: 0; }
+  body.mdash-wide.mdash-home #mdash > .md-top { flex: none; }
+  body.mdash-wide.mdash-home #mdash > .md-cols { flex: 1; min-height: 0; }
+  body.mdash-wide.mdash-home #mdash .md-col { min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+    scrollbar-width: none; padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px)); border-radius: 24px 24px 0 0; }
+  body.mdash-wide.mdash-home #mdash .md-col::-webkit-scrollbar { display: none; }
+  body.mdash-wide.mdash-home #mdash .md-col > * { flex-shrink: 0; }
+  body.mdash-wide.mdash-home #mdash .md-pn.md-grow { flex: 1 0 auto; }
+  /* the columns no longer stretch to match each other's content, they fill the space left on screen */
+  body.mdash-wide.mdash-home #mdash .md-cols:has(.md-pn) { align-items: stretch; }
+}
