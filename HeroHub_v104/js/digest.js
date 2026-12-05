@@ -279,14 +279,14 @@
   function heroHtml(w, we, label, d){
     if(!window.hqHero) return '';
     var cur = thisMonday(), up = (d && d.upsells) || {};
-    var nav = '<div class="pgx-wk"><button type="button" class="pgx-wkb" data-dg="wk" data-d="-1" aria-label="Earlier week">' + ic('chevron-left', 20) + '</button>' +
+    var nav = '<div class="pgx-wk"><button type="button" class="pgx-wkb" data-dg="hwk" data-d="-1" aria-label="Earlier week">' + ic('chevron-left', 20) + '</button>' +
       '<span class="pgx-wkt"><b>' + esc(range(w, we)) + '</b><small>Sent to managers Monday 8:00</small></span>' +
-      '<button type="button" class="pgx-wkb" data-dg="wk" data-d="1" aria-label="Later week"' + (w >= cur ? ' disabled' : '') + '>' + ic('chevron-right', 20) + '</button></div>';
+      '<button type="button" class="pgx-wkb" data-dg="hwk" data-d="1" aria-label="Later week"' + (w >= cur ? ' disabled' : '') + '>' + ic('chevron-right', 20) + '</button></div>';
     var body = '<div class="pgh-sub pgx-lbl">Upsells approved</div>' +
       (d ? '<div class="pgh-big pgx-tight"><span id="dg-hn">' + money(Number(up.amount) || 0) + '</span></div>' +
         '<div class="pgh-chips"><span class="pgh-chip">' + esc(plural(up.approved || 0, 'upsell')) + '</span>' +
         (Number(up.pending) ? '<span class="pgh-chip red">' + num(up.pending) + ' waiting</span>' : Number(up.approved) ? '<span class="pgh-chip ok">All decided</span>' : '') +
-        (w !== lastMonday() ? '<button type="button" class="pgh-chip" data-dg="wk" data-d="0">Back to last week</button>' : '') + '</div>'
+        (w !== lastMonday() ? '<button type="button" class="pgh-chip" data-dg="hwk" data-d="0">Back to last week</button>' : '') + '</div>'
         : '<div class="pgh-big pgx-tight pgx-wait" aria-hidden="true">&nbsp;</div>') + nav;
     return hqHero({ icon: 'activity', title: 'Summary', sub: label, label: 'Weekly summary', cls: 'pgx-dg', body: body });
   }
@@ -391,7 +391,7 @@
     el.addEventListener('click', function(e){
       var b = e.target.closest('[data-dg]'); if(!b || b.disabled || !el.contains(b)) return;
       var a = b.dataset.dg, k = b.dataset.k;
-      if(a === 'wk') go(Number(b.dataset.d));
+      if(a === 'wk' || a === 'hwk') go(Number(b.dataset.d));   // hwk: the week arrows in the phone hero
       else if(a === 'retry') window.hqDigestWeek(null);
       else if(a === 'pw-retry'){ state.pwErr = ''; state.anim = false; render(); loadPw(); }
       else if(a === 'iv'){ state.edit = k; state.editErr = ''; state.anim = false; render(); }

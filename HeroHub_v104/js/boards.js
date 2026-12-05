@@ -364,10 +364,12 @@
       var tile = function(k, v, label, cls){ return '<div class="bdh-cnt' + (cls ? ' ' + cls : '') + '"><b data-bdh="' + k + '">' + v + '</b><small>' + label + '</small></div>'; };
       body = '<div class="bdh-cnts" aria-live="polite">' + tile('open', n.open, 'Open') + tile('today', n.today, 'Due today', n.today ? 'is-today' : '') + tile('late', n.late, 'Overdue', n.late ? 'is-late' : '') + '</div>';
     }
-    return window.hqHero({ icon: 'layout-kanban', title: name, titleHtml: title, sub: sub, body: body, cls: 'bdh', label: 'Boards' });
+    // The hero comes in once per visit; later re-renders (a filter, a tick, a reload) keep it still.
+    var cls = 'bdh' + (heroSettled ? ' is-settled' : ''); heroSettled = true;
+    return window.hqHero({ icon: 'layout-kanban', title: name, titleHtml: title, sub: sub, body: body, cls: cls, label: 'Boards' });
   }
   // The counts move from what was last shown on this board to the new number (a tick, a new item, a reload).
-  var heroShown = { board: null };
+  var heroShown = { board: null }, heroSettled = false;
   function paintHeroCounts(){
     var els = document.querySelectorAll('#boards-root .bdh [data-bdh]'); if(!els.length) return;
     var cur = state.current, fresh = !cur || heroShown.board !== cur.id;
@@ -1996,6 +1998,7 @@
   function onScreen(){
     if(!window.authUser || !allowed()){ var r = root(); if(r) r.innerHTML = ''; return; }
     wire(); subscribe();
+    heroSettled = false;
     if(!state.loaded) render();
     load();
   }

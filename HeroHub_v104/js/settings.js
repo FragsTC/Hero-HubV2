@@ -37,7 +37,8 @@
   function heroHtml(){
     if(!ph()) return '';
     var u = me(), st = S.staff || {}, name = st.display_name || u.username || 'You', title = st.title || ROLE_LABELS[role()] || 'Team member';
-    return window.hqHero({ icon: 'settings', title: 'Settings', sub: 'You and this device', cls: 'st-hero',
+    var cls = 'st-hero' + (S.heroIn ? ' is-settled' : ''); S.heroIn = true;   // comes in once per visit, not on every re-render
+    return window.hqHero({ icon: 'settings', title: 'Settings', sub: 'You and this device', cls: cls,
       body: '<div class="st-me"><span class="st-me-av" aria-hidden="true">' + esc(initialsOf(name)) + '</span><div class="st-me-t"><b>' + esc(name) + '</b><small>' + esc(title) + '</small></div>' +
         '<button type="button" class="st-me-edit" data-st-dir aria-label="Edit your profile in the Team Directory">Edit</button></div>' });
   }
@@ -204,7 +205,7 @@
     if(active()) render();
   }
   function active(){ var s = $('settings'); return !!(s && s.classList.contains('active')); }
-  function open(){ S.push = S.push || null; render(); loadPush(); loadStaff(); loadErrors(); if(window.hqPasskey) window.hqPasskey.load(); }
+  function open(){ S.push = S.push || null; S.heroIn = false; render(); loadPush(); loadStaff(); loadErrors(); if(window.hqPasskey) window.hqPasskey.load(); }
 
   // ---------- actions ----------
   function passwordDialog(){

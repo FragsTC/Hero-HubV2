@@ -100,7 +100,7 @@ async function setup(browser, { role = 'admin', uid = 'u1', viewport = VP.phone,
   await s.page.evaluate(() => goTo('upsells'));
   // Phones open on the page hero (commission, goal bar, waiting), and the summary card underneath is hidden as a
   // duplicate (css/pgx-money.css). The cases below still check that card's numbers and goal strip, so show it here.
-  if (!s.page.__upKeepSum && (viewport.width || 0) < 1024) await s.page.addStyleTag({ content: '#up-body .up-sum { display: grid !important; }' });
+  if ((viewport.width || 0) < 1024) await s.page.addStyleTag({ content: '#up-body .up-sum { display: grid !important; }' });
   await wait(s.page, 1700);
   return s;
 }

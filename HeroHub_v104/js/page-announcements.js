@@ -97,7 +97,7 @@
       + '<div class="pgx-nw-text">' + esc(ann.body || '') + '</div>'
       + (ann.requireAck ? (mine ? '<div class="ann-done">' + ic('check-circle', 18) + 'You confirmed you read this</div>' : '<button type="button" class="btn-primary ann-ack-btn" onclick="annAcknowledge(\'' + esc(ann.id) + '\')">' + ic('check', 18) + 'I’ve read this</button>') : '')
       + (ann.expiresTs && !expired && isOpen ? '<div class="ann-exp">Hides after ' + new Date(ann.expiresTs).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + '</div>' : '')
-      + '<div class="pgx-nw-foot"><small>' + esc(ann.author || 'Team') + (s ? ' · Seen by ' + s.read.length + ' of ' + s.expected.length : '') + '</small>' + adminTools(ann, 'pgx-nw-tools') + '</div>'
+      + '<div class="pgx-nw-foot"><small>' + esc(ann.author || 'Team') + (s && !isOpen ? ' · Seen by ' + s.read.length + ' of ' + s.expected.length : '') + '</small>' + adminTools(ann, 'pgx-nw-tools') + '</div>'
       + (isOpen ? receipts(ann) : '') + '</article>';
   }
   function phoneRender(feed, items){

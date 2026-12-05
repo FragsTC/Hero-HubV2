@@ -165,3 +165,6 @@
   #pricing .rqh-step.is-on i::after { animation: rqh-breathe 1.6s ease-in-out infinite; }
   @keyframes rqh-breathe { 50% { transform: scaleX(.6); } }
 }
+
+/* Boards and Settings re-render in place: their hero comes in once per visit, then stays still. */
+@media (max-width: 1023px) { #boards-root .pgh.is-settled, #hq-settings .pgh.is-settled { animation: none; } }

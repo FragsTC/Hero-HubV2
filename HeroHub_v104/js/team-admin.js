@@ -392,7 +392,7 @@
         : '<p class="pgx-none">' + ic('check-circle', 20) + 'Nothing needs you right now.</p>') + '</section>';
     var actHtml = log.length ? '<section class="pgx-card"><div class="pgx-ch"><h3>Recent activity</h3><span>tools and equipment</span></div><div class="pgx-tline">' + log.map(function(e, i){
       var who = e.employee || e.createdBy || 'Someone', tone = toneOf(who), v = verb(e), thing = String(e.asset || e.tag || 'equipment'), what = v ? v + (e.type === 'Assign Truck' ? ' ' + thing + (e.truck ? ' on ' + e.truck : '') : ' the ' + thing.charAt(0).toLowerCase() + thing.slice(1)) : String(e.type || 'Updated').toLowerCase() + ' · ' + thing;
-      return '<div style="--i:' + i + '"><i class="is-' + tone + '"></i><span class="pgx-av is-' + tone + '">' + esc(ini(who)) + '</span><div class="pgx-grow"><b>' + esc(who) + '</b> ' + esc(what) + '<small>' + esc(e.date || (e.ts ? ago(e.ts) : '')) + '</small></div></div>';
+      return '<div style="--i:' + i + '"><i class="is-' + tone + '"></i><span class="pgx-av is-' + tone + '">' + esc(ini(who)) + '</span><div class="pgx-grow"><b>' + esc(who) + '</b> ' + esc(what) + '<small>' + esc(e.date ? day(e.date) : e.ts ? day(e.ts) : '') + '</small></div></div>';
     }).join('') + '</div></section>' : '';
     host.innerHTML = window.hqHero({ icon: 'shield-check', title: 'Admin', sub: 'Today at a glance', cls: 'pgx-admin-hero' + (still ? ' pgx-still' : ''), body: glance })
       + '<div class="pgx-admin-body' + (host.__body ? ' pgx-still' : '') + '">' + (ready ? attHtml + actHtml : '')
