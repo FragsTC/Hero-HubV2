@@ -275,6 +275,8 @@
   body.hq-side .pgh-split.up-split > .pgh { display: flex; flex-direction: column; }
   body.hq-side .pgh-split.up-split > .pgh > .pgx-hgoal { margin-top: auto; }
 }
+/* laptops and desktops never show the page hero, so the side card goes with it */
+@media (min-width: 1024px) { #upsells .pgh-split.up-split { display: none; } }
 /* ==== end upsells ==== */
 /* ==== hero fill: heroclub ==== */
 /* Hero Club (js/app.js hcHero): all three plans across the blue card for the picked home size; the picked tier is a

@@ -624,7 +624,7 @@ function hcHero() {
   const inner = document.getElementById('hc-inner'); if (!inner || !window.hqHero) return;
   const TIERS = ['bronze', 'silver', 'gold'], CALC_OFF = { bronze: 10, silver: 15, gold: 20 }, TONES = ['mint', 'sky', 'butter'];
   // no-break spaces keep the size together when the line wraps beside the hero's cut-out
-  const SIZE_SUB = { small: 'Small home, under 2,500 sq ft', medium: 'Medium home, 2,501–3,500 sq ft', large: 'Large home, over 3,500 sq ft' };
+  const SIZE_SUB = { small: 'Small home, under\u00a02,500\u00a0sq\u00a0ft', medium: 'Medium home, 2,501\u2060–\u20603,500\u00a0sq\u00a0ft', large: 'Large home, over\u00a03,500\u00a0sq\u00a0ft' };
   if (hqHero.phone() && !selectedSize && !hcQuiet) {
     hcQuiet = true; try { selectSize('small'); selectPlan('bronze'); } finally { hcQuiet = false; } return;
   }
