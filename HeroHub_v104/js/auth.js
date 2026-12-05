@@ -172,7 +172,7 @@ async function authLogin(){
   try{
     await HubDB.signIn(email, pass);
     document.getElementById('login-pass').value = '';
-    await hhLoadStaffAndEnter();
+    if(await hhLoadStaffAndEnter() && window.hqPasskey) window.hqPasskey.offerAfterPassword();
   }catch(e){
     errEl.textContent = hhFriendlyAuthError(e);
   }
