@@ -659,6 +659,18 @@ document.addEventListener("click",function(e){
   </div>
 </div>
 
+<!-- SCREEN: BIDS (managers and admins): public bids the weekday scan finds, tracked to submitted, won or lost -->
+<div id="bids" class="screen tool-screen">
+  <div class="tool-topbar">
+    <button class="back-btn" onclick="goHome()"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></button>
+    <span class="tool-topbar-name">Bids</span>
+  </div>
+  <div class="tool-body">
+    <!-- Filled by js/bids.js -->
+    <div id="bids-root" class="bq"></div>
+  </div>
+</div>
+
 <div id="boards" class="screen tool-screen">
   <div class="tool-topbar">
     <button class="back-btn" onclick="goHome()"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></button>
