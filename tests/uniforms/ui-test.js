@@ -196,8 +196,16 @@ const CASES = {
   async balance_header(browser) {
     const s = await openUniforms(browser);
     const t = await rootText(s.page);
-    check(t.includes('$250.00 / year'), 'no "$250.00 / year" in: ' + t.slice(0, 300));
-    check(t.includes('$162.00 left'), 'no "$162.00 left"');
+    // Under 1024 px the balance lives in the blue hero card (ring, "$162.00", "left of $250.00 this year"); the slim
+    // balance row is hidden there (approved phone redesign, css/pgx-gear.css).
+    const phone = await s.page.evaluate(() => window.innerWidth < 1024);
+    if (phone) {
+      check(t.includes('left of $250.00 this year'), 'no "left of $250.00 this year" in: ' + t.slice(0, 300));
+      check((await s.page.$eval('#gx-uni-left', e => e.textContent)) === '$162.00', 'hero does not show $162.00');
+    } else {
+      check(t.includes('$250.00 / year'), 'no "$250.00 / year" in: ' + t.slice(0, 300));
+      check(t.includes('$162.00 left'), 'no "$162.00 left"');
+    }
     check(await noHScroll(s.page), 'horizontal scroll');
     check(!s.errors.length, 'page errors: ' + s.errors.join(' | '));
     await s.close();
