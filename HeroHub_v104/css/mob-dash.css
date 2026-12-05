@@ -271,9 +271,23 @@
   html body.hq-side .m3-nav.md-pillnav.is-held .m3-nav-i > span:not(.m3-nav-ic) { opacity: 0; }
   html body.hq-side .m3-nav.md-pillnav.is-held .m3-nav-i .hq-dk-f { opacity: 0; }
   html body.hq-side .m3-nav.md-pillnav.is-held .m3-nav-i .hq-dk-o { opacity: 1 !important; }
-  /* the count sits on the icon's top-right corner, inside the dock, so the screen edge never cuts it off */
+  /* Counts (option G): a red dot on the icon's corner for other tabs, a red ring around the open tab's pill;
+     both pulse a few times when a count arrives or goes up (js/m3.js pulse), then hold still. The number is
+     on the page itself and in the tab's label for screen readers. Everything stays inside the dock. */
   html body.hq-side .m3-nav.md-pillnav .m3-nav-ic { position: relative; }
-  html body.hq-side .m3-nav.md-pillnav .m3-nav-badge { position: absolute; top: -8px !important; right: -10px !important; left: auto !important; bottom: auto !important; transform: none !important; margin: 0 !important; z-index: 2; box-shadow: 0 0 0 2px rgba(20,33,50,.9); }
+  html body.hq-side .m3-nav.md-pillnav .m3-nav-badge { position: absolute; top: -4px !important; right: -5px !important; left: auto !important; bottom: auto !important; transform: none !important; margin: 0 !important; z-index: 2;
+    width: 10px; min-width: 10px !important; height: 10px !important; padding: 0 !important; border-radius: 50% !important; font-size: 0 !important; line-height: 0 !important; color: transparent !important; box-shadow: 0 0 0 2px rgba(20,33,50,.9); }
+  html body.hq-side .m3-nav.md-pillnav .m3-nav-i[aria-current="page"] .m3-nav-badge { display: none !important; }
+  body.hq-side .hq-dk-pill.has-n::before { content: ""; position: absolute; inset: -2.5px; border-radius: 26px; border: 2px solid #FF6B55; pointer-events: none; }
+  body.hq-side .hq-dk-pill::after, html body.hq-side .m3-nav.md-pillnav .m3-nav-badge::after { content: ""; position: absolute; border-radius: inherit; border: 2px solid #FF6B55; opacity: 0; pointer-events: none; }
+  body.hq-side .hq-dk-pill::after { inset: -2.5px; border-radius: 26px; }
+  html body.hq-side .m3-nav.md-pillnav .m3-nav-badge::after { inset: -2px; }
+  body.hq-side .hq-dk-pill.has-n.is-pulse::after { animation: dk-ring 1.6s ease-out 3; }
+  body.hq-side .hq-dk-pill.has-n.is-pulse::before { animation: dk-breathe 1.6s ease-in-out 3; }
+  html body.hq-side .m3-nav.md-pillnav .m3-nav-badge.is-pulse::after { animation: dk-dot 1.6s ease-out 3; }
+  @keyframes dk-ring { 0% { transform: scale(1); opacity: .75; } 100% { transform: scale(1.22); opacity: 0; } }
+  @keyframes dk-breathe { 0%, 100% { opacity: 1; } 50% { opacity: .5; } }
+  @keyframes dk-dot { 0% { transform: scale(1); opacity: .85; } 100% { transform: scale(2.6); opacity: 0; } }
   /* light mode: the same glass, frosted white instead of smoked; navy pill, dark icons and names */
   html:not([data-theme="dark"]) body.hq-side { --dk-pill: #10202E; --dk-on: #fff; }
   html:not([data-theme="dark"]) .hq-dk-base, html:not([data-theme="dark"]) .hq-dk-bp, html:not([data-theme="dark"]) .hq-dk-ft {

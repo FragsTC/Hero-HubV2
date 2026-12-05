@@ -340,15 +340,23 @@
     clearTimeout(tuckStop); tuckStop = setTimeout(function(){ nav.classList.remove('is-tuck'); }, 700);
   }, { passive: true, capture: true });
   // a badge that appears pops in; one that clears shrinks away
+  // Duo dock: a few soft pulses when a count arrives or goes up (css/mob-dash.css .is-pulse), then still.
+  function pulse(el){
+    if(!el || RM.matches) return;
+    el.classList.remove('is-pulse'); void el.offsetWidth; el.classList.add('is-pulse');
+    clearTimeout(el.__pt); el.__pt = setTimeout(function(){ el.classList.remove('is-pulse'); }, 5000);
+  }
   function badgeTo(bd, t){
     var was = bd.hidden ? '' : bd.textContent;
-    if(t === was) return;
+    if(t === was) return false;
+    var up = !!t && (!was || (parseInt(t, 10) || 0) > (parseInt(was, 10) || 0));
     var anim = dockOn() && !RM.matches && bd.animate;
     bd.__clear = false;
     if(t){ bd.textContent = t; bd.hidden = false;
       if(anim && !was) bd.animate([{ transform: 'scale(.4)', opacity: 0 }, { transform: 'scale(1.18)', opacity: 1, offset: .55 }, { transform: 'scale(1)' }], { duration: 380, easing: 'cubic-bezier(.2,.8,.2,1)' }); }
     else if(anim){ bd.__clear = true; bd.animate([{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(.6)', opacity: 0 }], { duration: 140, easing: 'cubic-bezier(.4,0,1,1)' }).onfinish = function(){ if(bd.__clear){ bd.hidden = true; bd.textContent = ''; bd.__clear = false; } }; }
     else { bd.hidden = true; bd.textContent = ''; }
+    return up;
   }
   function buildNav(){
     if(!nav){
@@ -426,7 +434,10 @@
       var on = go === cur; if(on) inPicks = true;
       if(on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
       var bd = b.querySelector('.m3-nav-badge');
-      if(bd){ var t = go === 'more' ? '' : badge(go); badgeTo(bd, t); if(t) b.setAttribute('aria-label', b.textContent.replace(t, '').trim() + ', ' + t + ' new'); else b.removeAttribute('aria-label'); }
+      if(bd){ var t = go === 'more' ? '' : badge(go), up = badgeTo(bd, t);
+        if(dk && on) dk.pill.classList.toggle('has-n', !!t);
+        if(up && dockOn()) pulse(on ? dk.pill : bd);
+        if(t) b.setAttribute('aria-label', b.textContent.replace(t, '').trim() + ', ' + t + ' new'); else b.removeAttribute('aria-label'); }
     });
     var more = nav.querySelector('[data-m3-go="more"]');
     if(more){ if(!inPicks && cur !== 'login') more.setAttribute('aria-current', 'page'); else more.removeAttribute('aria-current'); }
