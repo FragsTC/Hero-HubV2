@@ -12,7 +12,7 @@
   'use strict';
   var LIST_LIMIT = 30;
   // #boards?item=<id> opens that item on its board.
-  var ROUTE = /^#(timeoff|teamchat|announcements|truckinspect|assets|pwlog|profiles|heroclub|home|reports|leaderboard|uniforms|boards|digest|checks)(?::([\w-]{1,40})|\?item=([\w-]{1,40}))?$/;
+  var ROUTE = /^#(timeoff|teamchat|announcements|truckinspect|assets|pwlog|profiles|heroclub|home|reports|leaderboard|uniforms|boards|digest|checks|bids)(?::([\w-]{1,40})|\?item=([\w-]{1,40}))?$/;
   var DISMISS_KEY = 'hh-notify-dismissed';
   var ENDPOINT_KEY = 'hh-push-endpoint';
   var WANTED_KEY = 'hh-push-wanted';   // set once the person turns notifications on here; cleared when they turn them off
@@ -229,8 +229,8 @@
     if(s < 7 * 86400) return Math.floor(s / 86400) + 'd ago';
     return d.toLocaleDateString([], { month: 'short', day: 'numeric' });
   }
-  var KIND_TONE = { pto_request: 'is-primary', pto_decided: 'is-success', urgent_announcement: 'is-error', mention: 'is-secondary', dm: 'is-primary', group: 'is-success', project: 'is-warning', inspection: 'is-warning', shoutout: 'is-success', low_supply: 'is-warning', uniform_order: 'is-primary', uniform_update: 'is-success', board_item: 'is-primary', board_comment: 'is-secondary', board_done: 'is-success', board_due: 'is-warning', digest: 'is-primary', client_errors: 'is-error' };
-  var KIND_ICON = { pto_request: 'calendar-event', pto_decided: 'calendar-event', urgent_announcement: 'speakerphone', mention: 'chat', dm: 'messages', group: 'users', project: 'building-skyscraper', inspection: 'truck', shoutout: 'star', low_supply: 'tool', uniform_order: 'shirt', uniform_update: 'shirt', board_item: 'layout-kanban', board_comment: 'chat', board_done: 'check-circle', board_due: 'calendar-event', digest: 'activity', client_errors: 'alert-triangle' };
+  var KIND_TONE = { pto_request: 'is-primary', pto_decided: 'is-success', urgent_announcement: 'is-error', mention: 'is-secondary', dm: 'is-primary', group: 'is-success', project: 'is-warning', inspection: 'is-warning', shoutout: 'is-success', low_supply: 'is-warning', uniform_order: 'is-primary', uniform_update: 'is-success', board_item: 'is-primary', board_comment: 'is-secondary', board_done: 'is-success', board_due: 'is-warning', digest: 'is-primary', client_errors: 'is-error', bid_new: 'is-primary' };
+  var KIND_ICON = { pto_request: 'calendar-event', pto_decided: 'calendar-event', urgent_announcement: 'speakerphone', mention: 'chat', dm: 'messages', group: 'users', project: 'building-skyscraper', inspection: 'truck', shoutout: 'star', low_supply: 'tool', uniform_order: 'shirt', uniform_update: 'shirt', board_item: 'layout-kanban', board_comment: 'chat', board_done: 'check-circle', board_due: 'calendar-event', digest: 'activity', client_errors: 'alert-triangle', bid_new: 'clipboard-check' };
 
   function renderPanel(){
     if(!panel) return;
