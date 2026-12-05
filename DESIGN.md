@@ -184,3 +184,7 @@ Each part's class names and the file that styles it. Previews of all of them are
 - Phone header changes stay under 1024px; check desktop at 1440px is unchanged.
 - Check light and dark at 390px before shipping, and keep the page's tests in `tests/` passing.
 - Bump the version in `index.html`, `service-worker.js` and `js/asset-scan.js` together.
+
+## Mockups
+
+Every phone mockup also shows the iPhone Duo: folded (cover screen, about 466 x 678 pt) and unfolded (inner screen, about 626 x 890 pt). Unfolded is still under 1024px, so it gets the phone layout; use two columns in the content area there.
