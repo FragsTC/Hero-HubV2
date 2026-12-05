@@ -51,14 +51,14 @@
     try{
       res = await Promise.race([
         db().from('hub_checks').select('*').or('status.eq.out,created_at.gte.' + since.toISOString()).order('created_at', { ascending: false }).limit(500),
-        new Promise(function(_, rej){ setTimeout(function(){ rej(new Error('It’s taking too long to reach Hero HQ.')); }, 20000); })
+        new Promise(function(_, rej){ setTimeout(function(){ var e = new Error('It’s taking too long to reach Hero HQ. Try again in a moment.'); e.ckSlow = true; rej(e); }, 20000); })
       ]);
     }
     catch(e){ res = { error: e }; }
     if(res.error){
       if(window.console) console.warn('Hero HQ: checks', res.error);
       loading = false;
-      if(!loaded){ loadErr = navigator.onLine === false ? 'You’re offline. Checks will load when you’re back online.' : (errText(res.error) || 'Something went wrong.'); paintStatus(); }
+      if(!loaded){ loadErr = navigator.onLine === false ? 'You’re offline. Checks will load when you’re back online.' : (res.error && res.error.ckSlow ? res.error.message : 'Check your connection and try again.'); paintStatus(); }
       return;
     }
     rows = res.data || []; loaded = true; loading = false; loadErr = '';
