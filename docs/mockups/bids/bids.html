@@ -1,0 +1,50 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Bids on phones and the iPhone Duo</title>
+<!-- Bids page (HeroHub_v104/js/bids.js, css/bids.css) as built in 8.69.0. Every screen here is a capture of the real page
+     against test data (tests/bids/bids-test.js), at the sizes DESIGN.md "Mockups" asks for:
+     a regular phone (390 x 844), the iPhone Duo folded (453 x 667, status bar down the right side) and unfolded (1000 x 703). -->
+<style>
+@font-face{font-family:Inter;src:url(../../../HeroHub_v104/assets/fonts/inter-latin-var.woff2) format('woff2');font-weight:400 700}
+*{box-sizing:border-box;margin:0}
+body{background:#d9e1ea;font-family:Inter,system-ui,sans-serif;color:#10202e;padding:40px;width:max-content}
+h1{font:700 24px/1.2 Inter;letter-spacing:-.01em}
+.lede{font:400 15px/1.5 Inter;color:#3a4a60;margin:6px 0 0;max-width:900px}
+h2{font:600 18px/1.3 Inter;margin:44px 0 16px}
+.row{display:flex;gap:40px;align-items:flex-start}
+.col{display:flex;flex-direction:column;gap:12px;align-items:center}
+.cap{font:600 14px/1.35 Inter;color:#3a4a60;text-align:center;max-width:460px}
+.scr{display:block;overflow:hidden;border-radius:34px;box-shadow:0 20px 50px rgba(16,32,46,.22);background:#eef2f7}
+.scr img{display:block;width:100%;height:100%}
+.phone{width:390px;height:844px}.cover{width:453px;height:667px}.open{width:1000px;height:703px;border-radius:26px}
+ul{margin:10px 0 0;padding-left:20px;font:400 14px/1.6 Inter;color:#3a4a60;max-width:1000px}
+</style></head><body>
+<h1>Bids on phones and the iPhone Duo</h1>
+<p class="lede">The Bids page as built, in light and dark. Phones and the folded Duo show the blue page header and the list. The unfolded Duo adds the three overview cards beside them.</p>
+
+<h2>Regular phone, 390 x 844</h2>
+<div class="row">
+  <div class="col"><div class="cap">Light: the header shows open bids split by stage, then filter chips and the list</div><div class="scr phone"><img src="phone-light.png" alt="Bids page on a phone in light theme"></div></div>
+  <div class="col"><div class="cap">Dark</div><div class="scr phone"><img src="phone-dark.png" alt="Bids page on a phone in dark theme"></div></div>
+  <div class="col"><div class="cap">One bid: the posting, the scan's change note, status, owner and notes</div><div class="scr phone"><img src="phone-bid.png" alt="A bid open in a bottom sheet on a phone"></div></div>
+</div>
+
+<h2>iPhone Duo folded, 453 x 667</h2>
+<div class="row">
+  <div class="col"><div class="cap">Light: no bottom tab bar, the glass side dock stands in the status strip and the page stops at it</div><div class="scr cover"><img src="duo-folded-light.png" alt="Bids page on the folded iPhone Duo in light theme"></div></div>
+  <div class="col"><div class="cap">Dark</div><div class="scr cover"><img src="duo-folded-dark.png" alt="Bids page on the folded iPhone Duo in dark theme"></div></div>
+  <div class="col"><div class="cap">One bid</div><div class="scr cover"><img src="duo-folded-bid.png" alt="A bid open on the folded iPhone Duo"></div></div>
+</div>
+
+<h2>iPhone Duo unfolded, 1000 x 703</h2>
+<div class="row">
+  <div class="col"><div class="cap">Light: two cards across the top, the page header with the account button cut into its left corner and Due in the next 7 days with search and the bell cut into its right corner, then the list and the other two cards in two columns on the same 1.1 : 1 split as Home</div><div class="scr open"><img src="duo-unfolded-light.png" alt="Bids page on the unfolded iPhone Duo in light theme"></div></div>
+</div>
+<div class="row" style="margin-top:32px">
+  <div class="col"><div class="cap">Dark</div><div class="scr open"><img src="duo-unfolded-dark.png" alt="Bids page on the unfolded iPhone Duo in dark theme"></div></div>
+</div>
+<ul>
+  <li>Cards are 24px corners with 24px padding (20px under 600px); headings are the card title style.</li>
+  <li>Due dates and statuses are the shared status badge, the scan's change note is the shared alert, filters are the shared chips.</li>
+  <li>The header carries one bar split by stage with its legend, and how many are due this week.</li>
+  <li>A zero is a sentence: an empty card says "A quiet week" or "Nothing new" rather than 0, and the header says "No open bids".</li>
+</ul>
+</body></html>
