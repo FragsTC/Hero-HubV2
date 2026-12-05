@@ -130,7 +130,7 @@ const CASES = {
         names: [...n.querySelectorAll('.hq-dk-r span')].map(x => x.textContent).join(','), pillTop: pl && Math.round(pl.getBoundingClientRect().top), curTop: cur && Math.round(cur.getBoundingClientRect().top),
         fill: cur && cur.querySelector('.hq-dk-f') ? getComputedStyle(cur.querySelector('.hq-dk-f')).opacity : null, base: getComputedStyle(n.querySelector('.hq-dk-base')).backdropFilter }; });
     let r = await dk();
-    check(/Home,Chat,Boards/.test(r.names) && /blur/.test(r.base), 'glass dock built ' + JSON.stringify(r));
+    check(/Home,Chat,Boards/.test(r.names) && /You$/.test(r.names) && !!(await p.$('.hq-dk-act [data-dk-act="add"]')), 'dock built with Add capsule ' + JSON.stringify(r));
     check(r.pillTop === r.curTop && r.fill === '1', 'pill on Home with filled icon ' + JSON.stringify(r));
     await p.mouse.move(...pos.home); await p.mouse.down(); await wait(p, 450);
     // the bump runs 2px under the dock edge so no hairline shows at the join
@@ -183,7 +183,10 @@ const CASES = {
         check(r.nav.w <= 54 && r.nav.h > 200 && r.nav.l >= r.vw - 54 && r.nav.t >= 250, tag + ' dock ' + JSON.stringify(r.nav));
         check(!(await s.page.evaluate(() => document.body.classList.contains('m3-rail'))), tag + ' rail should give way to the dock');
         check(Math.round(r.mr) === 54 && !r.hs, tag + ' page edge ' + JSON.stringify(r));
-        check(/timeoff,checks,calendar/.test(r.go), tag + ' dock extras ' + r.go);
+        check(/timeoff,calendar,more$/.test(r.go) && !/checks/.test(r.go), tag + ' dock extras ' + r.go);
+        const a = await s.page.evaluate(() => { const x = document.querySelector('.hq-dk-act'), q = x && x.getBoundingClientRect(), n = document.querySelector('.m3-nav').getBoundingClientRect();
+          return q && { gap: Math.round(n.top - q.bottom), l: Math.round(q.left - n.left), fab: !!document.querySelector('.m3-fab:not([hidden])') && getComputedStyle(document.querySelector('.m3-fab')).display !== 'none' }; });
+        check(a && a.gap === 12 && Math.abs(a.l) <= 1 && !a.fab, tag + ' Add capsule above the dock ' + JSON.stringify(a));
         await s.page.screenshot({ path: path.join(SHOTS, 'side-dock.png') });
       } else {
         check(r.mr === 0, tag + ' page spacing changed ' + JSON.stringify(r));

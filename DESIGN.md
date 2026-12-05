@@ -47,6 +47,7 @@ Hero HQ is the staff app for Window Hero RDU: techs clock in, check out gear, lo
 
 - Phones (under 1024px): each page opens with the blue page header (`PageHero`), cards stacked below, the floating `TabBar` at the bottom, a `FAB` for the page's main action.
 - Page parts: the leaderboard header shows the top three as a `Podium`; the Residential Quote header shows `QuoteSteps`; short tasks open in a `BottomSheet` (a side sheet on desktop); dates and ranges are picked on a `RangeCalendar`.
+- Foldable iPhone (the status bar runs down one side): the tab bar becomes a side dock of dark navy capsules in both themes, like Instagram's. A small capsule holds Add (a sheet of things to start: the page's own action first, then quote, time off, check, equipment request) and the bell; the dock below holds the pages, the current one in a darker circle with no name, counts as red bubbles, and your initials last for the menu. There the FAB and the header bell give way to the dock.
 - Desktop: a 75px icon rail (`m-mini-w`) plus a 270px menu panel (`m-sidebar-w`), a 70px top bar, cards in a grid. The page header is phone-only; desktop must look unchanged when phone headers change.
 
 ## Iconography
