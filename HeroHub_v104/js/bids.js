@@ -98,15 +98,32 @@
       fresh: card('bq-fresh', 'bell', '', 'New to review', fresh.length, fresh.length ? miniRows(fresh.slice(0, 3), function(r){ return duePill(r, true); }) : zero('Nothing new', 'You’ve looked at everything the scan found.')),
       sent: card('bq-sent', 'send', 'is-ok', 'Submitted, waiting to hear', sent.length, (sent.length ? miniRows(sent.slice(0, 3), function(r){ return r.amount != null ? '<span class="hq-dot-badge bq-pill">' + money(r.amount) + '</span>' : ''; }) : zero('No bids out', 'Bids you mark Submitted wait here until you hear back.')) + (won ? '<p class="bq-quiet">' + plural(won, 'bid', 'bids') + ' won this year.</p>' : '')) };
   }
+  // The phone page header: how many bids are open, where they stand (one bar, split by stage) and the next one due.
+  var STAGES = [['is-new', 'New'], ['is-rev', 'Reviewing'], ['is-bid', 'Bidding'], ['is-sent', 'Submitted'], ['is-past', 'Deadline passed']];
+  function stageOf(r){ return pastDue(r) ? 4 : r.status === 'new' ? 0 : r.status === 'reviewing' ? 1 : r.status === 'bidding' ? 2 : 3; }
+  function initials(n){ return String(n || '').trim().split(/\s+/).map(function(p){ return p.charAt(0); }).join('').slice(0, 2).toUpperCase() || '?'; }
+  // Wide phones only (css/bids.css): the account button in a cut-out at the row's top left corner, as on Home.
+  function accountNotch(){
+    var u = window.authUser || {};
+    return '<div class="bq-lnotch"><button type="button" class="bq-av" data-bq-account aria-haspopup="menu" aria-expanded="false" aria-label="Account and settings">' + esc(initials(u.username || u.email)) + '</button></div>';
+  }
   function heroHtml(){
     if(!window.hqHero) return '';
-    var act = rows.filter(open), fresh = rows.filter(function(r){ return r.status === 'new' && !pastDue(r); }).length, soon = rows.filter(dueSoon).length, body;
+    var act = rows.filter(open), soon = rows.filter(dueSoon).length, body;
     if(act.length){
-      body = '<div class="pgh-big">' + act.length + '</div><div class="pgh-chips">' + (fresh ? '<span class="pgh-chip">' + fresh + ' new</span>' : '') + (soon ? '<span class="pgh-chip red">' + soon + ' due this week</span>' : '') + (!fresh && !soon ? '<span class="pgh-chip">Nothing due this week</span>' : '') + '</div>';
+      var n = [0, 0, 0, 0, 0]; act.forEach(function(r){ n[stageOf(r)]++; });
+      var next = act.filter(function(r){ return todo(r) && r.due_date && daysTo(r.due_date) >= 0; }).sort(byDue)[0];
+      var d = next ? daysTo(next.due_date) : 0;
+      body = '<div class="pgh-big">' + act.length + '<u>' + (act.length === 1 ? 'open bid' : 'open bids') + '</u></div>' +
+        '<div class="bq-segs" aria-hidden="true">' + STAGES.map(function(s, i){ return n[i] ? '<b class="' + s[0] + '" style="flex-grow:' + n[i] + '"></b>' : ''; }).join('') + '</div>' +
+        '<div class="bq-lg">' + STAGES.map(function(s, i){ return n[i] ? '<span><i class="' + s[0] + '"></i>' + s[1] + ' ' + n[i] + '</span>' : ''; }).join('') + '</div>' +
+        (next ? '<button type="button" class="bq-next" data-bq-open="' + esc(next.id) + '"><span class="bq-next-ic" aria-hidden="true">' + ic('calendar-event', 20) + '</span>' +
+          '<span class="bq-grow"><small>Next due' + (soon > 1 ? ' · ' + soon + ' due this week' : '') + '</small><b>' + esc(next.title) + '</b></span>' +
+          '<span class="pgh-chip' + (d <= 2 ? ' red' : '') + '">' + esc(d === 0 ? 'Today' : d === 1 ? 'Tomorrow' : fmtDate(next.due_date)) + '</span></button>' : '');
     } else {
       body = '<div class="pgh-big bq-calm">No open bids</div><p class="pgh-sub">The scan checks bid pages every weekday morning and adds what fits here.</p>';
     }
-    return hqHero({ icon: 'clipboard-check', title: 'Bids', sub: act.length ? (act.length === 1 ? 'Open bid' : 'Open bids') : 'All caught up', body: body, cls: 'pgx-bq' });
+    return hqHero({ icon: 'clipboard-check', title: 'Bids', sub: act.length ? 'Public bids and RFPs' : 'All caught up', body: body, cls: 'pgx-bq' });
   }
   function matches(r){
     if(filter === 'all') return true;
@@ -139,7 +156,7 @@
     var nNew = rows.filter(function(r){ return r.status === 'new'; }).length;
     var chips = [['open', 'Open'], ['new', 'New'], ['working', 'Working on'], ['submitted', 'Submitted'], ['closed', 'Closed'], ['all', 'All']];
     var ov = overviewHtml();
-    var html = '<div class="bq-top">' + heroHtml() + ov.soon + '</div><div class="bq-cols"><div class="bq-side">' + ov.fresh + ov.sent + '</div><section class="bq-card bq-listcard"><div class="bq-head"><div class="m3-chips" role="group" aria-label="Show">' + chips.map(function(c){
+    var html = '<div class="bq-top">' + accountNotch() + heroHtml() + ov.soon + '</div><div class="bq-cols"><div class="bq-side">' + ov.fresh + ov.sent + '</div><section class="bq-card bq-listcard"><div class="bq-head"><div class="m3-chips" role="group" aria-label="Show">' + chips.map(function(c){
       var on = filter === c[0];
       return '<button type="button" class="m3-chip" data-bq-filter="' + c[0] + '" aria-pressed="' + on + '">' + (on ? '<span class="m3-chip-ck">' + ic('check', 16) + '</span>' : '') + c[1] + (c[0] === 'new' && nNew ? ' <span class="m3-chip-n">' + nNew + '</span>' : '') + '</button>';
     }).join('') + '</div><button type="button" class="btn-primary bq-new-btn" data-bq-new>' + ic('plus', 20) + '<span>Add a bid</span></button></div>';
@@ -244,7 +261,8 @@
 
   // ---------- wiring ----------
   document.addEventListener('click', function(e){
-    var t = e.target.closest && e.target.closest('[data-bq-open],[data-bq-new],[data-bq-filter],[data-bq-retry]'); if(!t) return;
+    var t = e.target.closest && e.target.closest('[data-bq-open],[data-bq-new],[data-bq-filter],[data-bq-retry],[data-bq-account]'); if(!t) return;
+    if(t.hasAttribute('data-bq-account')){ if(window.hhAccountMenu) window.hhAccountMenu(t); else if(window.goTo) window.goTo('settings'); return; }
     if(t.hasAttribute('data-bq-retry')){ if(!loading){ t.disabled = true; load(); } return; }
     if(t.hasAttribute('data-bq-filter')){ filter = t.getAttribute('data-bq-filter'); render(); return; }
     if(t.hasAttribute('data-bq-new')){ openForm(null); return; }

@@ -70,7 +70,14 @@ const CASES = {
       check(hidden === (vp === 'phone'), vp + ' overview cards show from 720px up');
       const cs = await p.evaluate(() => { const c = getComputedStyle(document.querySelector('.bq-listcard')); return c.borderTopLeftRadius + ' ' + c.paddingLeft; });
       check(cs === (vp === 'phone' ? '24px 20px' : '24px 24px'), vp + ' card shape ' + cs);
-      if (vp !== 'desktop') check(/5/.test(await text(p, '#bids-root .pgh-big')) && /2 new/.test(await text(p, '#bids-root .pgh')) && /2 due this week/.test(await text(p, '#bids-root .pgh')), vp + ' header ' + await text(p, '#bids-root .pgh'));
+      if (vp !== 'desktop') {
+        const h = await text(p, '#bids-root .pgh');
+        check(/5\s*open bids/.test(h) && /New 2/.test(h) && /Reviewing 1/.test(h) && /Submitted 1/.test(h) && /Deadline passed 1/.test(h) && !/Bidding/.test(h), vp + ' header stages ' + h);
+        check(/Next due · 2 due this week/.test(h) && /county office/.test(await text(p, '#bids-root .bq-next')), vp + ' header next due ' + h);
+        check(await p.evaluate(() => document.querySelectorAll('#bids-root .bq-segs b').length) === 4, vp + ' one bar segment per stage in use');
+        await p.click('#bids-root .bq-next'); await wait(p, 500);
+        check(/county office/.test(await text(p, '.bq-detail')), vp + ' next due opens the bid'); await p.keyboard.press('Escape'); await wait(p, 400);
+      }
       check(await p.evaluate(() => document.querySelector('#bq-soon .bq-big').textContent) === '2', vp + ' due soon ' + await text(p, '#bq-soon'));
       check(await p.evaluate(() => document.querySelector('#bq-fresh .bq-big').textContent) === '2', vp + ' new: past-due new bid must not count ' + await text(p, '#bq-fresh'));
       check(await p.evaluate(() => document.querySelector('#bq-sent .bq-big').textContent === '1' && /1 bid won this year/.test(document.querySelector('#bq-sent').textContent) && /\$18,400/.test(document.querySelector('#bq-sent').textContent)), vp + ' sent ' + await text(p, '#bq-sent'));
@@ -188,11 +195,13 @@ const CASES = {
       });
       check(r.side && !r.hs && !r.tiny, tag + ' basics ' + JSON.stringify(r));
       check(r.list.r <= r.vw - 54 && r.hero.r <= r.vw - 54, tag + ' content must stop at the status strip ' + JSON.stringify(r));
-      if (tag === 'duo-outer') check(!r.soon && !r.fresh && r.list.w > 330, tag + ' is the phone layout ' + JSON.stringify(r));
+      if (tag === 'duo-outer') check(!r.soon && !r.fresh && r.list.w > 330 && !(await p.evaluate(() => document.querySelector('.bq-lnotch').offsetParent)), tag + ' is the phone layout ' + JSON.stringify(r));
       else {
         check(r.soon && r.hero.t === r.soon.t && r.soon.l > r.hero.r && Math.abs(r.hero.w / r.soon.w - 1.1) < .03, tag + ' top row ' + JSON.stringify(r));
         check(r.fresh && r.list.t === r.fresh.t && r.list.l === r.hero.l && r.fresh.l === r.soon.l && Math.abs(r.list.w / r.fresh.w - 1.1) < .03, tag + ' columns ' + JSON.stringify(r));
         check(Math.abs(r.notch.r - r.soon.r) <= 1 && r.notch.t === r.soon.t, tag + ' search and bell sit in the screen corner ' + JSON.stringify(r));
+        const ln = await p.evaluate(() => { const n = document.querySelector('.bq-lnotch'), h = document.querySelector('#bids-root .pgh'), a = n.getBoundingClientRect(), b = h.getBoundingClientRect(), t = document.querySelector('#bids-root .pgh-title').getBoundingClientRect(); return { ok: !!n.offsetParent && Math.round(a.left) === Math.round(b.left) && Math.round(a.top) === Math.round(b.top), clear: t.left >= a.right, av: document.querySelector('.bq-av').textContent }; });
+        check(ln.ok && ln.clear && ln.av === 'TC', tag + ' account button in the header corner ' + JSON.stringify(ln));
       }
       await p.screenshot({ path: path.join(SHOTS, tag + (theme ? '-dark' : '') + '.png') });
       await p.click('.bq-list [data-bq-open="' + ID(2) + '"]'); await wait(p, 600);
