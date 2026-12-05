@@ -1,0 +1,114 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Home progress card</title><style>
+@font-face{font-family:Inter;src:url(http://127.0.0.1:8791/fonts/inter-latin-var.woff2) format('woff2')}
+:root{--blue:#0074BA;--navy:#10202e}
+*{box-sizing:border-box;margin:0}
+body{background:#d9e1ea;font-family:Inter,system-ui,sans-serif;padding:36px;display:flex;flex-wrap:wrap;gap:36px;align-items:flex-start}
+.col{display:flex;flex-direction:column;gap:12px;align-items:center}.cap{font:600 14px Inter;color:#3a4a60}
+.br{flex-basis:100%;height:0}
+.scr{--bg:#eef2f7;--card:#fff;--t:#111c2d;--t2:#5a6a85;--line:rgba(124,143,172,.16);position:relative;overflow:hidden;background:var(--bg);border-radius:44px;box-shadow:0 20px 50px rgba(16,32,46,.22);color:var(--t)}
+.scr.dark{--bg:#0e1621;--card:#18222f;--t:#e8eef6;--t2:#9fb0c5;--line:rgba(255,255,255,.07)}
+.ph{width:390px;height:844px}.cover{width:453px;height:667px;border-radius:36px}.open{width:1000px;height:703px;border-radius:26px}
+.pad{padding:58px 20px 120px}
+.cover .pad{padding:22px 14px 30px 18px;margin-right:54px}
+.hd{display:flex;align-items:center;gap:10px}
+.hd .lbl{font:600 14px Inter;color:var(--t2)}
+.rb{margin-left:auto;display:flex;gap:8px;align-items:center}
+.rb i{width:42px;height:42px;border-radius:50%;background:var(--card);display:grid;place-items:center;position:relative}
+.rb i svg{width:19px;height:19px;stroke:var(--t);fill:none;stroke-width:1.7}
+.rb i.dot:after{content:"";position:absolute;top:9px;right:10px;width:8px;height:8px;border-radius:50%;background:#ff6b57;box-shadow:0 0 0 2px var(--card)}
+.me{width:42px;height:42px;border-radius:50%;background:#ffd9c8;color:#8a3b1a;display:grid;place-items:center;font:700 14px Inter}
+.hi{font:800 32px/1.08 Inter;letter-spacing:-.025em;margin-top:16px}
+.hi span{display:block;font-weight:600;font-size:15px;letter-spacing:0;color:var(--t2);margin-top:6px}
+.tabs{display:flex;gap:6px;margin-top:16px}.tabs span{font:600 13.5px Inter;padding:8px 16px;border-radius:99px;color:var(--t2)}.tabs span.on{background:var(--blue);color:#fff}
+.pri{position:relative;margin-top:18px;border-radius:26px;padding:20px 20px 18px;color:#fff;
+ background:radial-gradient(120% 140% at 0% 0%,#5cc8ff 0%,rgba(92,200,255,0) 55%),linear-gradient(135deg,#0a8fdc 0%,#0074BA 45%,#0b4f86 100%);
+ box-shadow:0 14px 28px -10px rgba(0,116,186,.55);overflow:hidden}
+.pri:before{content:"";position:absolute;right:-40px;top:-60px;width:190px;height:190px;border-radius:50%;background:rgba(255,255,255,.10)}
+.pri:after{content:"";position:absolute;right:30px;bottom:-80px;width:150px;height:150px;border-radius:50%;background:rgba(255,255,255,.07)}
+.pri small{font:600 13px Inter;opacity:.85}.pri b{display:block;font:800 23px/1.15 Inter;margin-top:4px}
+.pri .x{position:absolute;right:14px;top:14px;width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.2);display:grid;place-items:center;z-index:1}
+.pri .x svg{width:15px;height:15px;stroke:#fff;stroke-width:2.2}
+.bar{display:flex;align-items:center;gap:12px;margin-top:16px;position:relative;z-index:1}
+.bar .tr{flex:1;height:12px;border-radius:12px;background:rgba(255,255,255,.22);overflow:hidden}.bar .tr i{display:block;height:100%;width:25%;border-radius:12px;background:#fff}
+.bar em{font:700 15px Inter;font-style:normal}
+.pri .go{display:flex;gap:8px;margin-top:16px;position:relative;z-index:1}.pri .go span{font:700 13.5px Inter;padding:10px 16px;border-radius:99px;background:#fff;color:#0b4f86}.pri .go span.g{background:rgba(255,255,255,.18);color:#fff}
+.rows{display:flex;flex-direction:column;gap:10px;margin-top:18px}
+.st{display:flex;align-items:center;gap:14px;background:var(--card);border-radius:20px;padding:12px 14px 12px 12px}
+.ic{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;flex:none}
+.ic svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.7}
+.st .l{flex:1;min-width:0}.st .l b{display:block;font:600 15px Inter}.st .l span{font-size:12.5px;color:var(--t2)}
+.st .v{font:800 17px Inter}
+.st .chev{width:30px;height:30px;border-radius:50%;background:var(--bg);display:grid;place-items:center}
+.st .chev svg{width:15px;height:15px;stroke:var(--t2);fill:none;stroke-width:2}
+.g1{background:#d7f5e6;color:#0f7a52}.g2{background:#ffe1db;color:#c2412b}.g3{background:#fcefc7;color:#9a6a00}.g4{background:#dcecf8;color:#0a6aa8}
+.v1{color:#0f9a66}.v2{color:#e0533c}.v3{color:#c08a00}.v4{color:#0a7fc6}
+.dark .g1{background:#123a2d;color:#5fd39a}.dark .g2{background:#3d1e1a;color:#ff8c78}.dark .g3{background:#3a3014;color:#ffd166}.dark .g4{background:#132f47;color:#6cc0f5}
+.dark .v1{color:#5fd39a}.dark .v2{color:#ff8c78}.dark .v3{color:#ffd166}.dark .v4{color:#6cc0f5}
+.sh{display:flex;justify-content:space-between;align-items:baseline;margin:22px 4px 10px}.sh b{font:700 17px Inter}.sh a{font:600 13px Inter;color:var(--blue)}.dark .sh a{color:#5fb3ea}
+.jobs{display:flex;gap:12px}
+.job{flex:1;min-width:0;background:var(--card);border-radius:20px;padding:8px;overflow:hidden}
+.ph1{height:104px;border-radius:14px;position:relative;overflow:hidden;background:linear-gradient(180deg,#9fd2f2,#d9eefb 60%,#c7d3dd 60%)}
+.ph1:before{content:"";position:absolute;left:14%;right:14%;bottom:0;height:72%;background:#e9e2d6;border-radius:4px 4px 0 0;box-shadow:inset 0 -8px 0 #cfc5b4}
+.ph1:after{content:"";position:absolute;left:22%;right:22%;bottom:22%;height:34%;background:repeating-linear-gradient(90deg,#5aa9dc 0 22%,#e9e2d6 22% 28%);border-radius:2px;box-shadow:0 -26px 0 -2px #7cbbe5}
+.ph1.b{background:linear-gradient(180deg,#bfe3f7,#e6f4fc 55%,#a9b8c4 55%)}
+.ph1.b:before{left:8%;right:8%;height:86%;background:#5c6f80;box-shadow:none}
+.ph1.b:after{left:12%;right:12%;bottom:6%;height:72%;background:repeating-linear-gradient(0deg,#8fc6e8 0 18%,#5c6f80 18% 22%),#8fc6e8;box-shadow:none;mask:repeating-linear-gradient(90deg,#000 0 30%,transparent 30% 34%)}
+.ph1 .tg{position:absolute;left:8px;top:8px;z-index:1;font:700 11px Inter;padding:4px 8px;border-radius:99px;background:rgba(255,255,255,.92);color:#0a5f96}
+.job b{display:block;font:600 14px Inter;margin:10px 4px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.job span{display:block;font-size:12px;color:var(--t2);margin:0 4px 4px}
+.job span.ok{color:#0f9a66;font-weight:600}.dark .job span.ok{color:#5fd39a}
+.tab{position:absolute;left:14px;right:14px;bottom:18px;height:64px;border-radius:32px;background:#10202e;display:flex;justify-content:space-around;align-items:center;padding:0 6px;z-index:3}
+.dark .tab{background:#223144}
+.tab span{color:#fff;font:600 11.5px Inter;width:62px;text-align:center;padding:9px 0;border-radius:24px;opacity:.85}.tab span.on{background:#fff;color:#10202e;opacity:1}
+.fade{position:absolute;left:0;right:0;bottom:0;height:120px;background:linear-gradient(transparent,var(--bg) 60%);z-index:2}
+.dock{position:absolute;right:2px;bottom:18px;width:50px;padding:5px 3px;border-radius:26px;background:rgba(255,255,255,.72);backdrop-filter:blur(12px);box-shadow:0 6px 18px rgba(16,32,46,.16),inset 0 0 0 1px rgba(255,255,255,.8);display:flex;flex-direction:column;gap:3px;z-index:5}
+.dock i{height:44px;border-radius:22px;display:grid;place-items:center}.dock i svg{width:21px;height:21px;stroke:#10202e;fill:none;stroke-width:1.6}
+.dock i.on{background:#10202e;height:52px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px}.dock i.on svg{stroke:#fff}.dock i.on:after{content:"Home";font:700 8px Inter;color:#fff}
+.rail{position:absolute;left:0;top:0;bottom:0;width:88px;background:#f6f8fb;border-right:1px solid #e3e8ef;display:flex;flex-direction:column;align-items:center;padding-top:18px;gap:14px;z-index:3}
+.logo{width:40px;height:40px;border-radius:10px;background:#0b3b63;color:#fff;display:grid;place-items:center;font:800 italic 14px Inter;margin-bottom:8px}
+.rail div{display:flex;flex-direction:column;align-items:center;gap:4px;font:600 12.5px Inter;color:#3a4a60}.rail svg{width:22px;height:22px;stroke:#3a4a60;fill:none;stroke-width:1.6}
+.rail div.on span{background:#dcecf8;border-radius:16px;padding:4px 18px}
+.open .main{position:absolute;left:88px;top:0;right:0;bottom:0;padding:20px 26px}
+.open .grid{display:grid;grid-template-columns:1.05fr 1fr;gap:24px;margin-top:6px}
+.open .hi{margin-top:12px;font-size:30px}
+.cover .hi{font-size:27px;margin-top:12px}.cover .pri{margin-top:14px;padding:16px}.cover .pri b{font-size:20px}.cover .rows{gap:8px;margin-top:14px}.cover .st{padding:9px 12px 9px 10px}.cover .ic{width:40px;height:40px}
+</style></head><body><svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="s" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
+<symbol id="n" viewBox="0 0 24 24"><path d="M6 16V10a6 6 0 0 1 12 0v6l2 2H4z"/><path d="M10 21h4"/></symbol>
+<symbol id="h" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-5h4v5"/></symbol>
+<symbol id="c" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-13 8l-4 1 1-4a9 9 0 1 1 16-5z"/></symbol>
+<symbol id="b" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="4"/><path d="M9 8v5M15 8v8M12 8v3"/></symbol>
+<symbol id="t" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="4"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+<symbol id="m" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="18" rx="3"/><rect x="14" y="3" width="7" height="8" rx="3"/><rect x="14" y="14" width="7" height="7" rx="3"/></symbol>
+<symbol id="q" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="3"/><path d="M6 14.5c1.5-2 2.5 1 4-1s2 1 3 0" opacity=".55"/><path d="M15 10h4M6 10h5" opacity=".55"/></symbol>
+<symbol id="a" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.5"/></symbol>
+<symbol id="u" viewBox="0 0 24 24"><path d="M4 17l5-5 4 4 7-8"/><path d="M15 8h5v5"/></symbol>
+<symbol id="p" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+<symbol id="r" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+<symbol id="x" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></symbol>
+<symbol id="cam" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+</defs></svg>
+<div class="col"><div class="cap">Phone, light (default)</div><div class="scr ph"><div class="pad"><div class="hd"><span class="lbl">Home</span><div class="rb"><i><svg><use href="#s"/></svg></i><i class="dot"><svg><use href="#n"/></svg></i><span class="me">TC</span></div></div>
+<div class="hi">Hello, Tim<span>Saturday, December 5</span></div><div class="tabs"><span class="on">Today</span><span>Team</span><span>Money</span></div><div class="pri"><span class="x"><svg><use href="#x"/></svg></span><small>Tim’s board, this week</small><b>1 of 4 done</b>
+<div class="bar"><div class="tr"><i></i></div><em>25%</em></div>
+<div class="go"><span>Open my board</span><span class="g">Start day</span></div></div><div class="rows"><div class="st"><span class="ic g1"><svg><use href="#q"/></svg></span><span class="l"><b>Checks still out</b><span>4 checks with techs</span></span><span class="v v1">$3,240</span><span class="chev"><svg><use href="#r"/></svg></span></div><div class="st"><span class="ic g2"><svg><use href="#a"/></svg></span><span class="l"><b>Overdue board items</b><span>Oldest since Thu</span></span><span class="v v2">15</span><span class="chev"><svg><use href="#r"/></svg></span></div><div class="st"><span class="ic g3"><svg><use href="#u"/></svg></span><span class="l"><b>Upsells this month</b><span>61% of $8,000</span></span><span class="v v3">$4,860</span><span class="chev"><svg><use href="#r"/></svg></span></div><div class="st"><span class="ic g4"><svg><use href="#p"/></svg></span><span class="l"><b>Time off to review</b><span>Ryan, Dec 21 – 23</span></span><span class="v v4">2</span><span class="chev"><svg><use href="#r"/></svg></span></div></div><div class="sh"><b>Today’s jobs</b><a>Boards</a></div>
+<div class="jobs"><div class="job"><div class="ph1"><span class="tg">Residential</span></div><b>Whitfield, 3 Lake Dr</b><span class="ok">Done 9:40</span></div>
+<div class="job"><div class="ph1 b"><span class="tg">Commercial</span></div><b>Oakridge Plaza</b><span>Marcus · 1:30 PM</span></div></div></div><div class="fade"></div><div class="tab"><span class="on">Home</span><span>Chat</span><span>Boards</span><span>Time Off</span><span>More</span></div></div></div>
+<div class="col"><div class="cap">Phone, dark mode</div><div class="scr ph dark"><div class="pad"><div class="hd"><span class="lbl">Home</span><div class="rb"><i><svg><use href="#s"/></svg></i><i class="dot"><svg><use href="#n"/></svg></i><span class="me">TC</span></div></div>
+<div class="hi">Hello, Tim<span>Saturday, December 5</span></div><div class="tabs"><span class="on">Today</span><span>Team</span><span>Money</span></div><div class="pri"><span class="x"><svg><use href="#x"/></svg></span><small>Tim’s board, this week</small><b>1 of 4 done</b>
+<div class="bar"><div class="tr"><i></i></div><em>25%</em></div>
+<div class="go"><span>Open my board</span><span class="g">Start day</span></div></div><div class="rows"><div class="st"><span class="ic g1"><svg><use href="#q"/></svg></span><span class="l"><b>Checks still out</b><span>4 checks with techs</span></span><span class="v v1">$3,240</span><span class="chev"><svg><use href="#r"/></svg></span></div><div class="st"><span class="ic g2"><svg><use href="#a"/></svg></span><span class="l"><b>Overdue board items</b><span>Oldest since Thu</span></span><span class="v v2">15</span><span class="chev"><svg><use href="#r"/></svg></span></div><div class="st"><span class="ic g3"><svg><use href="#u"/></svg></span><span class="l"><b>Upsells this month</b><span>61% of $8,000</span></span><span class="v v3">$4,860</span><span class="chev"><svg><use href="#r"/></svg></span></div><div class="st"><span class="ic g4"><svg><use href="#p"/></svg></span><span class="l"><b>Time off to review</b><span>Ryan, Dec 21 – 23</span></span><span class="v v4">2</span><span class="chev"><svg><use href="#r"/></svg></span></div></div><div class="sh"><b>Today’s jobs</b><a>Boards</a></div>
+<div class="jobs"><div class="job"><div class="ph1"><span class="tg">Residential</span></div><b>Whitfield, 3 Lake Dr</b><span class="ok">Done 9:40</span></div>
+<div class="job"><div class="ph1 b"><span class="tg">Commercial</span></div><b>Oakridge Plaza</b><span>Marcus · 1:30 PM</span></div></div></div><div class="fade"></div><div class="tab"><span class="on">Home</span><span>Chat</span><span>Boards</span><span>Time Off</span><span>More</span></div></div></div>
+<div class="col"><div class="cap">iPhone Duo folded: side dock</div><div class="scr cover"><div class="pad"><div class="hd"><span class="lbl">Home</span><div class="rb"><i><svg><use href="#s"/></svg></i><i class="dot"><svg><use href="#n"/></svg></i><span class="me">TC</span></div></div>
+<div class="hi">Hello, Tim<span>Saturday, December 5</span></div><div class="pri"><span class="x"><svg><use href="#x"/></svg></span><small>Tim’s board, this week</small><b>1 of 4 done</b>
+<div class="bar"><div class="tr"><i></i></div><em>25%</em></div>
+<div class="go"><span>Open my board</span><span class="g">Start day</span></div></div><div class="rows"><div class="st"><span class="ic g1"><svg><use href="#q"/></svg></span><span class="l"><b>Checks still out</b><span>4 checks with techs</span></span><span class="v v1">$3,240</span><span class="chev"><svg><use href="#r"/></svg></span></div><div class="st"><span class="ic g2"><svg><use href="#a"/></svg></span><span class="l"><b>Overdue board items</b><span>Oldest since Thu</span></span><span class="v v2">15</span><span class="chev"><svg><use href="#r"/></svg></span></div><div class="st"><span class="ic g3"><svg><use href="#u"/></svg></span><span class="l"><b>Upsells this month</b><span>61% of $8,000</span></span><span class="v v3">$4,860</span><span class="chev"><svg><use href="#r"/></svg></span></div><div class="st"><span class="ic g4"><svg><use href="#p"/></svg></span><span class="l"><b>Time off to review</b><span>Ryan, Dec 21 – 23</span></span><span class="v v4">2</span><span class="chev"><svg><use href="#r"/></svg></span></div></div></div><div class="dock"><i class="on"><svg><use href="#h"/></svg></i><i><svg><use href="#c"/></svg></i><i><svg><use href="#b"/></svg></i><i><svg><use href="#t"/></svg></i><i><svg><use href="#q"/></svg></i><i><svg><use href="#m"/></svg></i></div></div></div>
+<div class="br"></div>
+<div class="col"><div class="cap">iPhone Duo unfolded: rail, two columns</div><div class="scr open"><div class="rail"><span class="logo">HQ</span><div class="on"><span><svg><use href="#h"/></svg></span>Home</div><div><svg><use href="#c"/></svg>Chat</div><div><svg><use href="#b"/></svg>Boards</div><div><svg><use href="#t"/></svg>Time Off</div><div><svg><use href="#m"/></svg>More</div></div><div class="main"><div class="hd"><span class="lbl">Home</span><div class="rb"><i><svg><use href="#s"/></svg></i><i class="dot"><svg><use href="#n"/></svg></i><span class="me">TC</span></div></div>
+<div class="hi">Hello, Tim<span>Saturday, December 5</span></div>
+<div class="grid"><div><div class="pri"><span class="x"><svg><use href="#x"/></svg></span><small>Tim’s board, this week</small><b>1 of 4 done</b>
+<div class="bar"><div class="tr"><i></i></div><em>25%</em></div>
+<div class="go"><span>Open my board</span><span class="g">Start day</span></div></div><div class="sh"><b>Today’s jobs</b><a>Boards</a></div>
+<div class="jobs"><div class="job"><div class="ph1"><span class="tg">Residential</span></div><b>Whitfield, 3 Lake Dr</b><span class="ok">Done 9:40</span></div>
+<div class="job"><div class="ph1 b"><span class="tg">Commercial</span></div><b>Oakridge Plaza</b><span>Marcus · 1:30 PM</span></div></div></div><div><div class="sh" style="margin-top:18px"><b>At a glance</b><a>Edit</a></div><div class="rows" style="margin-top:0"><div class="st"><span class="ic g1"><svg><use href="#q"/></svg></span><span class="l"><b>Checks still out</b><span>4 checks with techs</span></span><span class="v v1">$3,240</span><span class="chev"><svg><use href="#r"/></svg></span></div><div class="st"><span class="ic g2"><svg><use href="#a"/></svg></span><span class="l"><b>Overdue board items</b><span>Oldest since Thu</span></span><span class="v v2">15</span><span class="chev"><svg><use href="#r"/></svg></span></div><div class="st"><span class="ic g3"><svg><use href="#u"/></svg></span><span class="l"><b>Upsells this month</b><span>61% of $8,000</span></span><span class="v v3">$4,860</span><span class="chev"><svg><use href="#r"/></svg></span></div><div class="st"><span class="ic g4"><svg><use href="#p"/></svg></span><span class="l"><b>Time off to review</b><span>Ryan, Dec 21 – 23</span></span><span class="v v4">2</span><span class="chev"><svg><use href="#r"/></svg></span></div></div></div></div></div></div></div>
+</body></html>
