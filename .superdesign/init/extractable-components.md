@@ -6,7 +6,7 @@ repository-relative (`HeroHub_v104/...`). Full code is in layouts.md and compone
 ## Layout components
 
 ## NavRail
-- Source: `HeroHub_v104/js/m3.js` (`buildNav`, `paintNav`, lines 348-429; `DEST` 199-202), `HeroHub_v104/css/m3.css` (lines 31-42)
+- Source: `HeroHub_v104/js/m3.js` (`buildNav`, `paintNav`, lines 348-429; `DEST` 198-201), `HeroHub_v104/css/m3.css` (lines 31-42)
 - Category: layout
 - Description: Material 3 navigation rail down the left on 700-1179px (88px wide, white surface, 1px right border): app icon, optional FAB square, 4 destinations + More; current item gets a `--m-primary-light` pill behind its icon.
 - Extractable props: activeItem (string, default "home"; one of home, teamchat, boards, timeoff, more), showFab (boolean, default false), badgeCounts (object of id -> count, default {})
@@ -20,7 +20,7 @@ repository-relative (`HeroHub_v104/...`). Full code is in layouts.md and compone
 - Hardcoded: Home, Chat, Boards, Time Off, More labels and icons, colours, shadow `0 12px 30px rgba(16,32,46,.28)`
 
 ## SideDock
-- Source: `HeroHub_v104/css/mob-dash.css` (lines 186-298), `HeroHub_v104/js/m3.js` (`sideStrip` 466-480, `dockDecor` 238, `pillTo` 259, `dockGestures` 308)
+- Source: `HeroHub_v104/css/mob-dash.css` (lines 186-298), `HeroHub_v104/js/m3.js` (`sideStrip` 470-480, `dockDecor` 238, `pillTo` 259, `dockGestures` 308)
 - Category: layout
 - Description: Foldable outer-screen replacement for the tab bar: a 52px-wide glass column in the status-bar strip (right or left), icons only, the current page in a navy pill (light) / white pill (dark) with its name in 9.5px under a filled icon; adds Checks and Calendar.
 - Extractable props: side ("r" | "l", default "r"), activeItem (string, default "home"), badgeCounts (object, default {}), theme ("light" | "dark", default "light")
