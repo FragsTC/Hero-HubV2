@@ -593,42 +593,71 @@ function hcSizeCards() {
 }
 hcSizeCards();
 
-// Phones and small tablets (js/page-hero.js, css/pgx-money.css), as the approved mockup: the monthly price in the blue
-// card with a bar for the plan's saving, then Home size, Visits a year (2, 3 or 4 = Bronze, Silver, Gold) and what the
-// plan includes. They drive the sales tool below (opened from the last row), which keeps the plan cards, talking points
-// and the custom quote for large homes. Phones start on a small home, 2 visits.
-var hcHeroLast = null, hcQuiet = false, hcMore = false;
+// Phones and small tablets (js/page-hero.js, css/pgx-money.css, css/page-hero.css "heroclub"), as the approved mockup:
+// the blue card shows all three plans across (Bronze, Silver, Gold for the picked home size; tapping one picks that
+// tier, like Visits a year) and one line for the picked plan's saving, then Home size, Visits a year (2, 3 or 4 =
+// Bronze, Silver, Gold) and what the plan includes. They drive the sales tool below (opened from the last row), which
+// keeps the plan cards, talking points and the custom quote for large homes. Phones start on a small home, 2 visits.
+var hcHeroLast = {}, hcQuiet = false, hcMore = false;
+// Large homes: each tier's monthly price from the custom quote's per-visit prices (same sums as calcCustom).
+function hcLargeMonthly(tier) {
+  const v = id => { const n = document.getElementById(id); return n ? parseFloat(n.value) || 0 : 0; };
+  const m = { bronze: [2, 1, 0, 1], silver: [3, 2, 1, 1], gold: [4, 4, 2, 2] }[tier], d = { bronze: .10, silver: .15, gold: .20 }[tier];
+  const annual = m[0] * v('cc-gutters') + m[1] * v('cc-ext') + m[2] * v('cc-int') + m[3] * v('cc-hw');
+  if (!(annual > 0)) return null;
+  const cost = Math.round(annual * (1 - d)); return Math.round((cost - Math.round(cost * 0.10)) / 12);
+}
+// One pick from the hero's plan tiles or the cards under it (home size, visits a year, sales tool).
+function hcPick(target) {
+  const z = target.closest('[data-hc-psize]'), t = target.closest('[data-hc-ptier], [data-hc-htier]'), m = target.closest('[data-hc-pmore]');
+  const tv = t && (t.dataset.hcPtier || t.dataset.hcHtier);
+  hcQuiet = true;
+  try {
+    if (z && z.dataset.hcPsize !== selectedSize) {
+      const keep = selectedSize === 'large' ? calcPlan : (selectedPlan || calcPlan); selectSize(z.dataset.hcPsize);
+      if (z.dataset.hcPsize === 'large') { if (calcPlan !== keep) setCalcPlan(keep); hcOpenMore(true); } else selectPlan(keep);
+    } else if (tv) { if (selectedSize === 'large') setCalcPlan(tv); else if (selectedSize) selectPlan(tv); }
+  } finally { hcQuiet = false; }
+  if (m) hcOpenMore(!hcMore);
+}
 function hcHero() {
   const inner = document.getElementById('hc-inner'); if (!inner || !window.hqHero) return;
   const TIERS = ['bronze', 'silver', 'gold'], CALC_OFF = { bronze: 10, silver: 15, gold: 20 }, TONES = ['mint', 'sky', 'butter'];
-  const all = Object.values(PLANS).flatMap(sz => Object.values(sz));
-  const maxPct = Math.round(Math.max(...all.map(p => p.discount)) * 100);
+  // no-break spaces keep the size together when the line wraps beside the hero's cut-out
+  const SIZE_SUB = { small: 'Small home, under\u00a02,500\u00a0sq\u00a0ft', medium: 'Medium home, 2,501\u2060–\u20603,500\u00a0sq\u00a0ft', large: 'Large home, over\u00a03,500\u00a0sq\u00a0ft' };
   if (hqHero.phone() && !selectedSize && !hcQuiet) {
     hcQuiet = true; try { selectSize('small'); selectPlan('bronze'); } finally { hcQuiet = false; } return;
   }
   const fmt = n => '$' + Math.round(n).toLocaleString('en-US');
-  let price, sub, pct, tier, items;
+  // tiles: each tier's monthly price (null = not priced yet) and whether it's a "from" price (no home size yet)
+  let sub, pct, tier, items, prices = {}, from = false;
   if (selectedSize === 'large') {
-    const t = document.getElementById('cr-monthly'), v = parseFloat(String(t ? t.textContent : '').replace(/[$,]/g, ''));
-    tier = calcPlan; price = isNaN(v) ? null : v; pct = CALC_OFF[tier];
-    sub = price == null ? 'Large home: enter its prices in the custom quote below' : PLANS.small[tier].visits + ' visits a year · saves ' + pct + '% vs. booking each visit';
+    tier = calcPlan; pct = CALC_OFF[tier];
+    TIERS.forEach(t => { prices[t] = hcLargeMonthly(t); });
+    sub = prices[tier] == null ? 'Large home: enter its prices in the custom quote below' : PLAN_META[tier].label + ' saves ' + pct + '% vs. booking each visit';
     items = TIER_DETAILS[tier].visits;
   } else if (selectedSize) {
     tier = selectedPlan || 'bronze';
     const p = PLANS[selectedSize][tier];
-    price = p.monthly; pct = Math.round(p.discount * 100);
-    sub = p.visits + ' visits a year · saves ' + pct + '% vs. booking each visit';
+    pct = Math.round(p.discount * 100);
+    TIERS.forEach(t => { prices[t] = PLANS[selectedSize][t].monthly; });
+    sub = PLAN_META[tier].label + ' saves ' + pct + '% vs. booking each visit';
     items = [...p.services, ...p.extras, p.addonDiscount + ' off any add-on service'];
   } else {
-    price = Math.min(...all.map(p => p.monthly)); pct = maxPct; tier = null;
+    tier = null; from = true;
+    TIERS.forEach(t => { prices[t] = Math.min(...Object.values(PLANS).map(sz => sz[t].monthly)); });
     sub = 'Pick a home size to see its plans'; items = [];
   }
   let h = document.getElementById('hc-hero');
   if (!h) {
     inner.insertAdjacentHTML('afterbegin', hqHero({ icon: 'star', title: 'Hero Club', sub: 'Membership plans', cls: 'pgx-hc',
-      body: '<div class="pgh-big"><span id="hc-hp"></span><u>a month</u></div><div class="pgh-sub" id="hc-hs"></div>' +
-        '<div class="pgx-bar" aria-hidden="true"><i id="hc-hb"></i></div>' }));
+      body: '<div class="hc-htiles" role="group" aria-label="Plans">' + TIERS.map(t =>
+        '<button type="button" class="hc-ht" data-hc-htier="' + t + '" aria-pressed="false"><b class="hc-htn">' + PLAN_META[t].label + '</b>' +
+        '<span class="hc-htp"><i class="hc-htf">from </i><span class="hc-htv"></span></span><span class="hc-htm">a month</span>' +
+        '<span class="hc-htx">' + PLANS.small[t].visits + ' visits a year</span></button>').join('') + '</div>' +
+        '<div class="pgh-sub" id="hc-hs"></div>' }));
     h = inner.firstElementChild; h.id = 'hc-hero';
+    h.querySelector('.hc-htiles').addEventListener('click', e => { const b = e.target.closest('[data-hc-htier]'); if (b) hcPick(b); });
     const sizes = [['small', 'Small', 'Under 2,500 sq ft'], ['medium', 'Medium', '2,501 – 3,500'], ['large', 'Large', 'Over 3,500']];
     h.insertAdjacentHTML('afterend', '<div class="pgm" id="hc-pgm">' +
       '<section class="pgm-card"><div class="pgm-ch"><h3>Home size</h3></div><div class="pgm-opts" role="radiogroup" aria-label="Home size">' + sizes.map(z =>
@@ -638,25 +667,21 @@ function hcHero() {
       '<section class="pgm-card"><div class="pgm-ch"><h3>What’s included</h3></div><div id="hc-pinc"></div></section>' +
       '<button type="button" class="pgm-card pgm-morebtn" data-hc-pmore aria-expanded="false"><span class="pgm-grow"><b>Sales tool</b><small>Plan cards, talking points, the custom quote and printing</small></span>' + (window.hhIcon ? hhIcon('chevron-down', 20) : '') + '</button></div>');
     const pg = document.getElementById('hc-pgm');
-    pg.addEventListener('click', e => {
-      const z = e.target.closest('[data-hc-psize]'), t = e.target.closest('[data-hc-ptier]'), m = e.target.closest('[data-hc-pmore]');
-      hcQuiet = true;
-      try {
-        if (z && z.dataset.hcPsize !== selectedSize) {
-          const keep = selectedSize === 'large' ? calcPlan : (selectedPlan || calcPlan); selectSize(z.dataset.hcPsize);
-          if (z.dataset.hcPsize === 'large') { if (calcPlan !== keep) setCalcPlan(keep); hcOpenMore(true); } else selectPlan(keep);
-        } else if (t) { if (selectedSize === 'large') setCalcPlan(t.dataset.hcPtier); else if (selectedSize) selectPlan(t.dataset.hcPtier); }
-      } finally { hcQuiet = false; }
-      if (m) hcOpenMore(!hcMore);
-    });
+    pg.addEventListener('click', e => hcPick(e.target));
   }
-  const el = document.getElementById('hc-hp');
-  if (price == null) el.textContent = '—';
-  else if (hcHeroLast != null && hcHeroLast !== price && hqHero.phone()) hqHero.count(el, price, fmt, hcHeroLast);
-  else el.textContent = fmt(price);
-  hcHeroLast = price;
+  // Patch the hero in place: the sub line, each plan tile (price counts up on a change), the saving line.
+  const st = h.querySelector('.pgh-subt'); if (st) st.textContent = SIZE_SUB[selectedSize] || 'Membership plans';
+  h.classList.toggle('hc-from', from);
+  h.querySelectorAll('[data-hc-htier]').forEach(b => {
+    const t = b.dataset.hcHtier, on = t === tier, v = prices[t], el = b.querySelector('.hc-htv'), last = hcHeroLast[t];
+    b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
+    if (v == null) el.textContent = selectedSize === 'large' ? 'Custom' : '—';
+    else if (last != null && last !== v && hqHero.phone()) hqHero.count(el, v, fmt, last);
+    else el.textContent = fmt(v);
+    hcHeroLast[t] = v;
+    b.setAttribute('aria-label', PLAN_META[t].label + ', ' + (v == null ? 'price from the custom quote' : (from ? 'from ' : '') + fmt(v) + ' a month') + ', ' + PLANS.small[t].visits + ' visits a year');
+  });
   document.getElementById('hc-hs').textContent = sub;
-  document.getElementById('hc-hb').style.width = Math.min(100, (pct || 0) / maxPct * 100) + '%';
   document.querySelectorAll('#hc-pgm [data-hc-psize]').forEach(b => { const on = b.dataset.hcPsize === selectedSize; b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); });
   const k = TIERS.indexOf(tier), th = document.querySelector('#hc-pgm .pgx-th');
   if (th) th.style.cssText = k < 0 ? 'opacity:0' : 'transform:translateX(' + k * 100 + '%)';

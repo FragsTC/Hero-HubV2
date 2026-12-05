@@ -192,7 +192,7 @@
   html body.hq-side.m3-bnav.m-topbar-on .screen:not(#login) { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 40px); }
   html body.hq-side.m3-bnav.m-topbar-on #teamchat.screen { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 10px); }
   /* sits low for the thumb, centred under the status bar but never past the strip's inner edge */
-  html body.hq-side .m3-nav.md-pillnav { top: auto; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); width: 52px; height: auto;
+  html body.hq-side .m3-nav.md-pillnav { top: auto; bottom: max(10px, calc(env(safe-area-inset-bottom, 0px) - 8px)); width: 52px; height: auto;
     flex-direction: column; justify-content: flex-start; padding: 5px 3px; gap: 3px; border-radius: 26px; isolation: isolate;
     background: transparent !important; box-shadow: none !important; touch-action: none; overflow: visible;
     -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;

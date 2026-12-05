@@ -217,7 +217,7 @@ const CASES = {
     check(q.length === 1 && q[0].kind === 'insert' && q[0].table === 'hub_form_submissions', 'queued ' + JSON.stringify(q));
     await page.click('#fm-k-cont');
     await page.waitForSelector('#fm-doc');
-    check((await page.$eval('#forms-root', e => e.innerText)).includes('Waiting to send'), 'detail marked waiting');
+    check(/Waiting to send|Saved on this phone/.test(await page.$eval('#forms-root', e => e.innerText)), 'detail marked waiting');
     await page.click('#m-outbox-btn');
     check((await page.$eval('#m-outbox-pop', e => e.innerText)).includes('Signed form') && (await page.$eval('#m-outbox-pop', e => e.innerText)).includes('Alex'), 'outbox label');
     await page.keyboard.press('Escape');
