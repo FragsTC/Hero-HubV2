@@ -196,3 +196,8 @@ body.hq-side .screen { margin-left: env(safe-area-inset-left, 0px); margin-right
 body.hq-side .m-topbar { padding-left: calc(env(safe-area-inset-left, 0px) + 12px); padding-right: calc(env(safe-area-inset-right, 0px) + 12px); }
 body.hq-side .m3-sheet.is-bottom, body.hq-side .m3-snack-host, body.hq-side .bd-panel { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
 body.hq-side .m3-sheet.is-side { padding-right: env(safe-area-inset-right, 0px); }
+
+/* Phones: the floating action button matches the approved page mockup (round-ended pill). */
+@media (max-width: 1023.98px) {
+  .m3-fab { border-radius: 28px; gap: 8px; font: 700 16px/1 var(--m-font); box-shadow: 0 8px 20px rgba(0, 116, 186, .35); }
+}
