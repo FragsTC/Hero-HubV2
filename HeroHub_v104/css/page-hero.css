@@ -327,3 +327,8 @@
   .pgx-hc .hc-ht:active { transform: none; }
 }
 /* ==== end heroclub ==== */
+
+/* Side cards are an iPhone Duo part: never on laptops and desktops (pages that draw the header there too). */
+@media (min-width: 1024px) { .pgh-split > .pgh-aside, .pgh-split > .pgh .pgh-lnotch { display: none !important; } }
+/* Dark: the side card's meta and row sub lines read at the m-text-2 level. */
+[data-theme="dark"] .pgh-aside .pgh-ah span, .dark .pgh-aside .pgh-ah span, [data-theme="dark"] .pgh-aside .pgh-am small, .dark .pgh-aside .pgh-am small { color: var(--m-text-2, #a3b3cc); }
