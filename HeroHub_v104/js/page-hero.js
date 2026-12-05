@@ -19,12 +19,24 @@
     return '<div class="pgh-notch"><button type="button" class="pgh-rb" data-pgh="search" aria-label="Search">' + ic('search', 20) + '</button>' +
       '<button type="button" class="pgh-rb" data-pgh="bell" aria-label="Notifications' + (n ? ', ' + n + ' unread' : '') + '">' + ic('bell', 20) + '<i class="pgh-dot"' + (n ? '' : ' hidden') + '></i></button></div>';
   }
+  function initials(){
+    var u = window.authUser || {}, n = String(u.username || u.displayName || '').trim();
+    return n.split(/\s+/).map(function(p){ return p.charAt(0); }).join('').slice(0, 2).toUpperCase() || '?';
+  }
+  // The account button in a cut-out of the hero's top-left corner, like Home on a foldable's inner screen.
+  function lnotch(){ return '<div class="pgh-lnotch"><button type="button" class="pgh-av" data-pgh="account" aria-haspopup="menu" aria-expanded="false" aria-label="Account and settings">' + esc(initials()) + '</button></div>'; }
   function hero(o){
     o = o || {};
-    return '<section class="pgh' + (o.tone === 'dark' ? ' is-dark' : '') + (o.cls ? ' ' + o.cls : '') + '" aria-label="' + esc(o.label || o.title || '') + '">' + notch() +
+    var a = o.aside;
+    var h = '<section class="pgh' + (o.tone === 'dark' ? ' is-dark' : '') + (o.cls ? ' ' + o.cls : '') + (a ? ' has-aside' : '') + '" aria-label="' + esc(o.label || o.title || '') + '">' + notch() + (a ? lnotch() : '') +
       '<div class="pgh-who">' + (o.icon ? '<span class="pgh-ic" aria-hidden="true">' + ic(o.icon, 22) + '</span>' : '') +
       '<div class="pgh-tt"><h1 class="pgh-title">' + (o.titleHtml || esc(o.title || '')) + '</h1>' + (o.sub != null && o.sub !== '' ? '<span class="pgh-subt">' + (o.subHtml || esc(o.sub)) + '</span>' : '') + '</div></div>' +
       (o.body || '') + '</section>';
+    if(!a) return h;
+    // A second card beside the hero (Duo inner screen) or under it (Duo cover screen): { title, meta, html, label, cls }.
+    // Beside it, search and the bell move to its corner and the account button takes the hero's left corner.
+    return '<div class="pgh-split' + (a.cls ? ' ' + a.cls : '') + '">' + h + '<section class="pgh-aside" aria-label="' + esc(a.label || a.title || '') + '">' + notch().replace('pgh-notch', 'pgh-notch is-aside') +
+      '<div class="pgh-ah"><h2>' + esc(a.title || '') + '</h2>' + (a.meta ? '<span>' + esc(a.meta) + '</span>' : '') + '</div>' + (a.html || '') + '</section></div>';
   }
   hero.phone = function(){ return !!MQ.matches; };
   hero.count = function(el, to, fmt, from){
@@ -39,6 +51,7 @@
     var b = e.target.closest && e.target.closest('[data-pgh]'); if(!b) return;
     var a = b.getAttribute('data-pgh');
     if(a === 'search'){ var p = document.getElementById('m-search-pill'); if(p) p.click(); else document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, metaKey: true, bubbles: true })); }
+    else if(a === 'account'){ if(window.hhAccountMenu) window.hhAccountMenu(b); else if(window.goTo) window.goTo('settings'); }
     else if(a === 'bell'){ if(window.hhNotify && window.hhNotify.togglePanel) window.hhNotify.togglePanel(b); else if(window.goTo) window.goTo('announcements'); }
   });
   // Offline saves: the top bar's "waiting to send" button (js/outbox.js, #m-outbox) steps into the open page's hero
@@ -51,8 +64,11 @@
     ob = ob || document.getElementById('m-outbox'); if(!ob) return;
     if(!obWatched && window.MutationObserver){ obWatched = true; new MutationObserver(placeOutbox).observe(ob, { attributes: true, attributeFilter: ['hidden'] }); }
     if(!obHome){ obHome = ob.parentNode; obNext = ob.nextSibling; }
-    var h = MQ.matches && !ob.hidden ? document.querySelector('.screen.active .pgh') : null, n = h && h.querySelector('.pgh-notch');
-    var cur = document.querySelector('.pgh.has-ob');
+    // The visible cut-out: in a split header it's the side card's on the inner screen, the hero's otherwise.
+    var n = null;
+    if(MQ.matches && !ob.hidden){ var ns = document.querySelectorAll('.screen.active .pgh-notch'); for(var i = 0; i < ns.length && !n; i++) if(ns[i].getClientRects().length) n = ns[i]; }
+    var h = n && n.closest('.pgh, .pgh-aside');
+    var cur = document.querySelector('.pgh.has-ob, .pgh-aside.has-ob');
     if(cur && cur !== h) cur.classList.remove('has-ob');
     if(n){ if(ob.parentNode !== n){ obBusy = true; n.insertBefore(ob, n.firstChild); obBusy = false; } if(!h.classList.contains('has-ob')) h.classList.add('has-ob'); }
     else if(obHome && ob.parentNode !== obHome){ obBusy = true; obHome.insertBefore(ob, obNext && obNext.parentNode === obHome ? obNext : null); obBusy = false; }
@@ -61,7 +77,7 @@
     if(!window.MutationObserver) return;
     new MutationObserver(placeOutbox).observe(document.body, { childList: true, subtree: true });
     var scr = document.querySelectorAll('.screen'); for(var i = 0; i < scr.length; i++) new MutationObserver(placeOutbox).observe(scr[i], { attributes: true, attributeFilter: ['class'] });
-    if(MQ.addEventListener) MQ.addEventListener('change', placeOutbox);
+    if(MQ.addEventListener){ MQ.addEventListener('change', placeOutbox); var MW = window.matchMedia('(min-width: 720px)'); if(MW.addEventListener) MW.addEventListener('change', placeOutbox); }
     placeOutbox();
   }
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watchOutbox); else watchOutbox();

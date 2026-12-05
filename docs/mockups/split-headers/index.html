@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Time Off and Checks headers</title>
+<script src="../../../HeroHub_v104/js/icons.js"></script>
+<style>
+@font-face { font-family: Inter; src: url(../../../HeroHub_v104/assets/fonts/inter-latin-var.woff2) format('woff2'); font-weight: 400 800; }
+:root { --p:#0074BA; --bg:#EEF2F7; --s:#fff; --s2:#F2F6FB; --b:#DFE6EE; --t:#111C2D; --t2:#4A6172; --t3:#5F6B76; --pl:#E5F1F8; --pt:#0067A6;
+  --okl:#E6FFFA; --okt:#00806F; --wl:#FEF5E5; --wt:#9A5B00; --el:#FDEDE8; --et:#B8285F; }
+* { box-sizing: border-box; margin: 0; }
+body { font: 14px/1.5 Inter, system-ui, sans-serif; color: var(--t); background: #DCE3EC; padding: 32px; }
+h1 { font-size: 24px; margin-bottom: 6px; } .lede { color: var(--t2); max-width: 760px; margin-bottom: 28px; }
+h2 { font-size: 19px; margin: 36px 0 4px; } .why { color: var(--t2); margin-bottom: 14px; max-width: 900px; }
+.row { display: flex; gap: 28px; align-items: flex-start; flex-wrap: wrap; }
+.cap { font: 600 13px Inter; color: var(--t2); margin: 0 0 8px; }
+.dev { position: relative; background: var(--bg); border-radius: 22px; overflow: hidden; box-shadow: 0 0 0 10px #10202E, 0 20px 40px rgba(0,0,0,.25); margin: 10px; }
+.dev.in { width: 1000px; height: 703px; } .dev.out { width: 453px; height: 667px; }
+.strip { position: absolute; top: 0; right: 0; bottom: 0; width: 60px; display: flex; flex-direction: column; align-items: center; padding-top: 22px; gap: 8px; font: 700 15px Inter; }
+.dev.out .strip { width: 84px; }
+.strip .b { width: 40px; height: 40px; border-radius: 50%; background: #000; color: #FFC65C; display: grid; place-items: center; font-size: 13px; }
+.dock { position: absolute; right: 7px; bottom: 18px; width: 52px; padding: 14px 0; border-radius: 26px; background: #F8FAFE; box-shadow: 0 0 0 1px rgba(16,32,46,.07), 0 12px 30px rgba(16,32,46,.16); display: flex; flex-direction: column; align-items: center; gap: 22px; color: #3E4D5E; }
+.dev.out .dock { right: 16px; }
+.dock .on { width: 46px; height: 46px; margin: -12px 0; border-radius: 50%; background: #10202E; color: #fff; display: grid; place-items: center; }
+.pg { position: absolute; top: 10px; left: 16px; right: 76px; bottom: 0; display: flex; flex-direction: column; gap: 14px; }
+.dev.out .pg { right: 100px; }
+/* header */
+.hero { position: relative; background: var(--p); color: #fff; border-radius: 30px; padding: 16px 18px 18px; overflow: hidden; }
+.hero::after { content: ""; position: absolute; right: 10px; top: 58px; width: 120px; height: 60px; background: radial-gradient(circle at 70% 50%, rgba(255,255,255,.16) 0 9px, transparent 10px), radial-gradient(circle at 92% 15%, rgba(255,255,255,.14) 0 4px, transparent 5px); }
+.who { display: flex; gap: 11px; align-items: center; }
+.ic { width: 44px; height: 44px; border-radius: 50%; background: rgba(255,255,255,.18); display: grid; place-items: center; flex: none; }
+.tt b { display: block; font: 700 19px/1.2 Inter; } .tt span { font: 600 13px Inter; opacity: .9; }
+.notch { position: absolute; top: 0; right: 0; padding: 0 0 10px 10px; background: var(--bg); border-bottom-left-radius: 30px; display: flex; gap: 8px; z-index: 2; }
+.notch i { width: 52px; height: 52px; border-radius: 50%; background: #fff; color: var(--t); display: grid; place-items: center; }
+.big { font: 800 46px/1 Inter; letter-spacing: -.03em; margin-top: 16px; } .big u { text-decoration: none; font: 700 18px Inter; margin-left: 6px; opacity: .9; }
+.say { font: 800 27px/1.15 Inter; letter-spacing: -.02em; margin-top: 12px; } .sub { font: 600 13px Inter; opacity: .9; margin-top: 6px; }
+.bar { display: flex; gap: 3px; height: 12px; border-radius: 6px; background: rgba(255,255,255,.22); margin: 14px 0 8px; overflow: hidden; }
+.bar i { background: #fff; display: block; } .bar i.u { background: #9FD3F2; } .bar i.pd { background: #FFAE1F; }
+.lg { display: flex; gap: 14px; font: 600 13px Inter; } .lg span::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #fff; margin-right: 6px; }
+.lg .u::before { background: #9FD3F2; } .lg .pd::before { background: #FFAE1F; }
+.seg { display: flex; background: rgba(255,255,255,.16); border-radius: 99px; padding: 4px; margin-top: 14px; }
+.seg span { flex: 1; text-align: center; padding: 8px 0; border-radius: 99px; font: 700 14.5px Inter; }
+.seg .on { background: #fff; color: var(--pt); } .seg em { font-style: normal; background: #FF6692; color: #fff; border-radius: 99px; padding: 0 7px; margin-left: 6px; font-size: 12px; }
+.tiles { display: flex; gap: 8px; margin-top: 14px; } .tile { background: rgba(255,255,255,.16); border-radius: 16px; padding: 9px 12px; min-width: 84px; }
+.tile b { display: block; font: 800 22px/1.1 Inter; font-feature-settings: 'tnum' 1; } .tile span { font: 600 12.5px Inter; opacity: .92; }
+.tile.warn { background: #FEF5E5; color: var(--wt); } .tile.bad { background: #FDEDE8; color: var(--et); }
+.chips { display: flex; gap: 8px; margin-top: 10px; } .chip { background: rgba(255,255,255,.18); border-radius: 99px; padding: 5px 12px; font: 600 13px Inter; } .chip.red { background: #FDEDE8; color: var(--et); }
+.ring { width: 52px; height: 52px; border-radius: 50%; border: 3px solid #fff; display: grid; place-items: center; margin-top: 12px; }
+/* option B: info strip inside the header */
+.hinfo { position: absolute; right: 18px; top: 84px; width: 330px; background: rgba(255,255,255,.14); border-radius: 20px; padding: 12px 14px; }
+.hinfo h4 { font: 700 13px Inter; opacity: .92; margin-bottom: 6px; }
+.hr { display: flex; align-items: center; gap: 10px; padding: 5px 0; font: 600 13px Inter; } .hr .av { width: 28px; height: 28px; border-radius: 50%; background: rgba(255,255,255,.22); display: grid; place-items: center; font: 700 11px Inter; }
+.hr .m { flex: 1; } .hr small { opacity: .85; font: 600 12.5px Inter; } .hr .tag { background: #FEF5E5; color: var(--wt); border-radius: 99px; padding: 2px 8px; font: 600 12px Inter; }
+/* option A: split top */
+.top { display: grid; grid-template-columns: 1.1fr 1fr; gap: 14px; }
+.side { position: relative; background: var(--s); border: 1px solid var(--b); border-radius: 30px; padding: 16px 18px; box-shadow: 0 1px 2px rgba(17,28,45,.06), 0 6px 18px rgba(17,28,45,.06); }
+.side h3 { font: 700 15px Inter; color: var(--t2); margin: 2px 0 10px; max-width: calc(100% - 128px); }
+.lr { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--b); } .lr:first-of-type { border-top: 0; }
+.lr .av { width: 34px; height: 34px; border-radius: 50%; background: var(--pl); color: var(--pt); display: grid; place-items: center; font: 700 12px Inter; flex: none; }
+.lr .m { flex: 1; min-width: 0; } .lr .m b { display: block; font: 600 14px/1.3 Inter; } .lr .m small { color: var(--t3); font: 400 13px Inter; }
+.badge { border-radius: 99px; padding: 3px 10px; font: 600 13px Inter; white-space: nowrap; } .badge.ok { background: var(--okl); color: var(--okt); } .badge.w { background: var(--wl); color: var(--wt); } .badge.e { background: var(--el); color: var(--et); } .badge.n { background: var(--s2); color: var(--t2); }
+.btn { display: flex; justify-content: center; align-items: center; gap: 8px; border-radius: 99px; background: var(--p); color: #fff; font: 600 15px Inter; padding: 11px; margin-top: 10px; }
+.btn.lite { background: var(--pl); color: var(--pt); }
+.kpi { font: 800 34px/1 Inter; letter-spacing: -.02em; font-feature-settings: 'tnum' 1; } .kpis { color: var(--t2); font: 600 13px Inter; margin-top: 4px; }
+.week { display: flex; align-items: flex-end; gap: 8px; height: 92px; margin-top: 10px; } .week div { flex: 1; text-align: center; color: var(--t3); font: 600 12px Inter; }
+.week i { display: block; border-radius: 6px; background: var(--pl); margin-bottom: 4px; } .week i.f { background: var(--p); }
+/* body */
+.card { background: var(--s); border: 1px solid var(--b); border-radius: 24px; padding: 16px 20px; box-shadow: 0 1px 2px rgba(17,28,45,.06), 0 6px 18px rgba(17,28,45,.06); }
+.card h3 { font: 600 18px Inter; display: flex; justify-content: space-between; } .card h3 small { font: 400 13px Inter; color: var(--t3); }
+.card p { color: var(--t2); margin-top: 8px; }
+.fab { position: absolute; right: 76px; bottom: 20px; display: flex; align-items: center; gap: 8px; background: var(--p); color: #fff; border-radius: 16px; padding: 15px 22px; font: 600 15px Inter; box-shadow: 0 8px 20px rgba(0,116,186,.35); }
+.dev.out .fab { right: 100px; }
+.note { background: #fff; border-radius: 14px; padding: 14px 18px; max-width: 1000px; margin-top: 8px; color: var(--t2); }
+.note b { color: var(--t); }
+</style></head><body>
+<h1>Time Off and Checks headers</h1>
+<p class="lede">Two ways to use the empty space in these headers on the Duo's inner screen. A splits the top into two cards like Home. B keeps one blue header and adds an info panel inside it. The folded screen is shown under each.</p>
+<div id="app"></div>
+<script>
+const I = (n, s) => hhIcon(n, s || 20);
+const dock = on => `<div class="strip"><div class="b">73°</div><div class="b" style="background:#2a4a6a"></div><div>3:41</div></div>
+  <div class="dock">${['home','chat','layout-kanban','calendar-days','cheque','calendar-event','apps'].map(n => n === on ? `<span class="on">${I(n, 21)}</span>` : I(n, 21)).join('')}</div>`;
+const notch = `<div class="notch"><i>${I('search')}</i><i>${I('bell')}</i></div>`;
+const who = (icon, title, sub) => `<div class="who"><span class="ic">${I(icon, 22)}</span><div class="tt"><b>${title}</b><span>${sub}</span></div></div>`;
+
+// ---------- Time Off ----------
+const toLeft = (tabs = true) => `${who('calendar-days', 'Time Off', '5 days left this year')}
+  <div class="big">40<u>hrs left</u></div>
+  <div class="bar"><i class="u" style="width:10%"></i><i class="pd" style="width:10%"></i><i style="flex:1"></i></div>
+  <div class="lg"><span class="u">4 used</span><span class="pd">4 pending</span><span>40 left of 48</span></div>
+  ${tabs ? `<div class="seg"><span class="on">My requests</span><span>Team</span><span>Review<em>2</em></span></div>` : ''}`;
+const outRows = `
+  <div class="lr"><span class="av">MR</span><div class="m"><b>Marcus</b><small>Mon to Wed · vacation</small></div><span class="badge ok">Approved</span></div>
+  <div class="lr"><span class="av">DV</span><div class="m"><b>Devon</b><small>Fri · doctor</small></div><span class="badge w">Waiting</span></div>
+  <div class="lr"><span class="av">KW</span><div class="m"><b>Kyle</b><small>Dec 22 to 26</small></div><span class="badge w">Waiting</span></div>`;
+const toBody = `<div class="card"><h3>Your time off <small>8 hrs = 1 day</small></h3>
+  <div class="lr" style="margin-top:8px"><span class="av">TC</span><div class="m"><b>Dec 19</b><small>4 hrs · personal</small></div><span class="badge w">Waiting</span></div>
+  <div class="lr"><span class="av">TC</span><div class="m"><b>Nov 7</b><small>4 hrs · sick</small></div><span class="badge ok">Approved</span></div></div>`;
+
+const toA_in = `<div class="dev in">${dock('calendar-days')}<div class="pg">
+  <div class="top"><div class="hero">${toLeft(false)}</div>
+    <div class="side">${notch}<h3>Who's off this week</h3>${outRows}<div class="btn lite">${I('check', 18)}Review 2 requests</div></div></div>
+  <div class="seg" style="background:#fff;box-shadow:inset 0 0 0 1px var(--b);margin:0"><span class="on" style="background:var(--p);color:#fff">My requests</span><span style="color:var(--t2)">Team</span><span style="color:var(--t2)">Review<em>2</em></span></div>
+  ${toBody}</div><div class="fab">${I('plus')}Request</div></div>`;
+const toA_out = `<div class="dev out">${dock('calendar-days')}<div class="pg">
+  <div class="hero">${notch}${toLeft(true)}</div>
+  <div class="side" style="border-radius:24px"><h3 style="max-width:none">Who's off this week</h3>${outRows.split('</div>\n').slice(0, 2).join('</div>\n')}</div>
+  </div><div class="fab">${I('plus')}Request</div></div>`;
+
+const toB_in = `<div class="dev in">${dock('calendar-days')}<div class="pg">
+  <div class="hero">${notch}<div style="max-width:520px">${toLeft(true)}</div>
+    <div class="hinfo" style="top:84px"><h4>Who's off this week</h4>
+      <div class="hr"><span class="av">MR</span><span class="m">Marcus <small>Mon to Wed</small></span></div>
+      <div class="hr"><span class="av">DV</span><span class="m">Devon <small>Fri</small></span><span class="tag">Waiting</span></div>
+      <div class="hr"><span class="av">KW</span><span class="m">Kyle <small>Dec 22 to 26</small></span><span class="tag">Waiting</span></div></div></div>
+  ${toBody}</div><div class="fab">${I('plus')}Request</div></div>`;
+const toB_out = `<div class="dev out">${dock('calendar-days')}<div class="pg">
+  <div class="hero">${notch}${toLeft(false)}
+    <div class="chips"><span class="chip">2 off this week</span><span class="chip">2 to review</span></div>
+    <div class="seg"><span class="on">My requests</span><span>Team</span><span>Review<em>2</em></span></div></div>
+  </div><div class="fab">${I('plus')}Request</div></div>`;
+
+// ---------- Checks ----------
+const ckCalm = `${who('cheque', 'Checks', 'All turned in')}<div class="ring">${I('tick', 28)}</div>
+  <div class="say">Every check is in</div><div class="sub">Last one turned in Thu by Marcus.</div>`;
+const ckOut = `${who('cheque', 'Checks', 'Still out')}<div class="big">$3,240</div>
+  <div class="chips"><span class="chip">4 checks</span><span class="chip red">2 past the reminder</span></div>`;
+const weekCard = `<h3>Turned in this week</h3><div class="kpi">$2,860</div><div class="kpis">6 checks · 2 more than last week</div>
+  <div class="week">${[[30,'Mon'],[55,'Tue'],[0,'Wed'],[70,'Thu'],[20,'Fri'],[0,'Sat'],[0,'Sun']].map(([h, d]) => `<div><i class="${h ? 'f' : ''}" style="height:${Math.max(h, 4)}px"></i>${d}</div>`).join('')}</div>`;
+const holdCard = `<h3>Who's holding checks</h3>
+  <div class="lr"><span class="av">MR</span><div class="m"><b>Marcus</b><small>2 checks · 8 days</small></div><span class="badge e">$1,850</span></div>
+  <div class="lr"><span class="av">TC</span><div class="m"><b>Tim</b><small>1 check · 3 days</small></div><span class="badge n">$400</span></div>
+  <div class="lr"><span class="av">DV</span><div class="m"><b>Devon</b><small>1 check · today</small></div><span class="badge n">$990</span></div>`;
+const ckBody = `<div class="card"><h3>All checks <small>Filters, received checks and the Monday summary</small></h3></div>`;
+
+const ckA_in = (calm) => `<div class="dev in">${dock('cheque')}<div class="pg">
+  <div class="top"><div class="hero">${calm ? ckCalm : ckOut}</div><div class="side">${notch}${calm ? weekCard : holdCard}</div></div>
+  ${calm ? '' : `<div class="card">${weekCard.replace('<h3>', '<h3 style="font-size:16px">')}</div>`}
+  ${ckBody}</div><div class="fab">${I('plus')}Log a check</div></div>`;
+const ckA_out = `<div class="dev out">${dock('cheque')}<div class="pg">
+  <div class="hero">${notch}${ckCalm}</div>
+  <div class="side" style="border-radius:24px">${weekCard}</div></div><div class="fab">${I('plus')}Log a check</div></div>`;
+const ckB_in = `<div class="dev in">${dock('cheque')}<div class="pg">
+  <div class="hero">${notch}${ckCalm}
+    <div class="tiles" style="position:absolute;right:18px;bottom:18px"><div class="tile"><b>$2,860</b><span>This week</span></div><div class="tile"><b>6</b><span>Checks in</span></div><div class="tile"><b>$11.4k</b><span>December</span></div></div></div>
+  <div class="card"><h3>Turned in this week <small>6 checks</small></h3>
+    <div class="lr" style="margin-top:8px"><span class="av">MR</span><div class="m"><b>Marcus · Oak St</b><small>Thu</small></div><span class="badge ok">$1,450</span></div>
+    <div class="lr"><span class="av">DV</span><div class="m"><b>Devon · Maple Ridge</b><small>Tue</small></div><span class="badge ok">$620</span></div></div>
+  ${ckBody}</div><div class="fab">${I('plus')}Log a check</div></div>`;
+const ckB_out = `<div class="dev out">${dock('cheque')}<div class="pg">
+  <div class="hero">${notch}${ckCalm}
+    <div class="tiles"><div class="tile"><b>$2,860</b><span>This week</span></div><div class="tile"><b>6</b><span>Checks in</span></div></div></div>
+  </div><div class="fab">${I('plus')}Log a check</div></div>`;
+
+const sec = (t, w, inner, outer, cap) => `<h2>${t}</h2><p class="why">${w}</p><div class="row"><div><p class="cap">Unfolded</p>${inner}</div><div><p class="cap">Folded</p>${outer}</div></div>${cap ? `<div class="row" style="margin-top:20px"><div><p class="cap">${cap[0]}</p>${cap[1]}</div></div>` : ''}`;
+document.getElementById('app').innerHTML =
+  sec('Time Off, option A: split header', 'Your balance stays on the blue card. A second card shows who is off this week, with a button to review waiting requests. The My requests / Team / Review switch moves under both cards. Folded, the who\'s-off card sits under the header.', toA_in, toA_out) +
+  sec('Time Off, option B: info inside the header', 'One blue header, as now. The empty right side shows who is off this week. Folded, that becomes two chips in the header.', toB_in, toB_out) +
+  sec('Checks, option A: split header', 'The blue card keeps the main status. When every check is in, the second card shows what came in this week, by day. When checks are out, it shows who is holding them.', ckA_in(true), ckA_out, ['Unfolded, with checks out', ckA_in(false)]) +
+  sec('Checks, option B: totals inside the header', 'One blue header with three totals at the bottom right: this week, number of checks and the month so far. Folded, it shows two totals.', ckB_in, ckB_out);
+</script>
+<div class="note"><b>Data.</b> Everything shown already exists in the app: time off requests and their status, and checks with who logged them and when they were turned in. Names and amounts here are examples.</div>
+</body></html>

@@ -203,7 +203,48 @@
         '<div class="pgh-big pgx-calm">' + (mgr ? 'Every check is in' : 'You’re not holding any checks') + '</div>' +
         '<p class="pgh-sub">' + (last ? 'Last one turned in ' + esc(fmtShort(key(new Date(last.received_at)))) + (mgr && last.created_by_name ? ' by ' + esc(first(last.created_by_name)) : '') + '.' : mgr ? 'Nothing is waiting to come in.' : 'Got a check at a job? Tap Log a check.') + '</p>';
     }
-    return hqHero({ icon: 'cheque', title: 'Checks', sub: outs.length ? (mgr ? 'Still out' : 'With you') : 'All turned in', body: body, cls: 'pgx-ck' + (outs.length ? '' : ' is-calm') });
+    return hqHero({ icon: 'cheque', title: 'Checks', sub: outs.length ? (mgr ? 'Still out' : 'With you') : 'All turned in', body: body, cls: 'pgx-ck' + (outs.length ? '' : ' is-calm'), aside: heroAside(outs, mgr) });
+  }
+  // Duo (css/page-hero.css): beside the hero on the inner screen, under it on the cover screen. While checks are out,
+  // who is holding them (a tech: their own checks); when every check is in, what came in this week, by day.
+  function heroAside(outs, mgr){
+    if(outs.length){
+      var rows;
+      if(mgr){
+        var m = {}, H = [];
+        outs.forEach(function(r){
+          var k = r.created_by || r.created_by_name;
+          if(!m[k]){ m[k] = { name: r.created_by_name || staffName(r.created_by) || 'Unknown', amt: 0, n: 0, od: 0, old: 0 }; H.push(m[k]); }
+          m[k].amt += Number(r.amount || 0); m[k].n++; if(overdue(r)) m[k].od++; m[k].old = Math.max(m[k].old, daysOut(r));
+        });
+        H.sort(function(a, b){ return b.amt - a.amt; });
+        rows = H.slice(0, 3).map(function(h){
+          return '<div class="pgh-ar"><span class="pgh-aav" aria-hidden="true">' + esc(initials(h.name)) + '</span><span class="pgh-am"><b>' + esc(h.name) + '</b><small>' + plural(h.n, 'check', 'checks') + ' · ' + (h.old ? plural(h.old, 'day', 'days') : 'today') + '</small></span>' +
+            '<span class="pgh-tag' + (h.od ? ' is-red' : '') + '">' + esc(moneyShort(h.amt)) + '</span></div>';
+        }).join('');
+        return { title: 'Who’s holding checks', meta: H.length > 3 ? '3 of ' + H.length : '', label: 'Who’s holding checks', cls: 'ck-split', html: '<div class="pgh-al">' + rows + '</div>' };
+      }
+      var mineOut = outs.slice().sort(function(a, b){ return daysOut(b) - daysOut(a); });
+      rows = mineOut.slice(0, 3).map(function(r){
+        var d = daysOut(r);
+        return '<button type="button" class="pgh-ar" data-ck-aopen="' + esc(r.id) + '"><span class="pgh-aav" aria-hidden="true">' + ic('cheque', 16) + '</span><span class="pgh-am"><b>' + esc(r.customer || 'Check') + '</b><small>' + (d ? plural(d, 'day', 'days') + ' with you' : 'Logged today') + '</small></span>' +
+          '<span class="pgh-tag' + (overdue(r) ? ' is-red' : '') + '">' + esc(moneyShort(r.amount)) + '</span></button>';
+      }).join('');
+      return { title: 'Your checks', meta: mineOut.length > 3 ? '3 of ' + mineOut.length : '', label: 'Your checks', cls: 'ck-split', html: '<div class="pgh-al">' + rows + '</div>' };
+    }
+    // every check is in: this week (Monday on), by day
+    var t = today(), wd = new Date(t + 'T12:00:00').getDay(), mon = addDays(t, -((wd + 6) % 7)), lastMon = addDays(mon, -7);
+    var inWeek = function(r, a){ if(!r.received_at) return false; var k = key(new Date(r.received_at)); return k >= a && k < addDays(a, 7); };
+    var recv = visible().filter(function(r){ return r.status === 'received'; });
+    var wk = recv.filter(function(r){ return inWeek(r, mon); }), prevN = recv.filter(function(r){ return inWeek(r, lastMon); }).length;
+    var per = [0, 0, 0, 0, 0, 0, 0];
+    wk.forEach(function(r){ per[daysBetween(mon, key(new Date(r.received_at)))] += Number(r.amount || 0); });
+    var mx = Math.max.apply(null, per.concat([1])), diff = wk.length - prevN;
+    var cmp = !wk.length ? 'Nothing turned in yet this week' : plural(wk.length, 'check', 'checks') + (diff > 0 ? ' · ' + diff + ' more than last week' : diff < 0 ? ' · ' + (-diff) + ' fewer than last week' : ' · same as last week');
+    var names = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    var bars = '<div class="ckw-bars" role="img" aria-label="' + esc(names.map(function(n, i){ return n + ' ' + moneyShort(per[i]); }).join(', ')) + '">' + per.map(function(v, i){
+      return '<span><i style="height:' + (v ? Math.max(6, v / mx * 100) : 0).toFixed(1) + '%"></i><small>' + names[i] + '</small></span>'; }).join('') + '</div>';
+    return { title: 'Turned in this week', label: 'Turned in this week', cls: 'ck-split', html: '<div class="ckw-big">' + esc(moneyShort(sumOf(wk))) + '</div><p class="ckw-sub">' + esc(cmp) + '</p>' + bars };
   }
 
   // Before the first load: the phone hero with a loading line or the error and Try again; laptops get a skeleton
@@ -249,7 +290,7 @@
       outs.forEach(function(r){ var k = r.created_by || r.created_by_name; if(!m[k]){ m[k] = { name: r.created_by_name || staffName(r.created_by) || 'Unknown', amt: 0, list: [] }; H.push(m[k]); } m[k].amt += Number(r.amount || 0); m[k].list.push(r); });
       H.sort(function(a, b){ return b.amt - a.amt; });
       var mx = H[0].amt || 1;
-      h += '<section class="pgm-card"><div class="pgm-ch"><h3>Who’s holding checks</h3><span>' + plural(H.length, 'person', 'people') + '</span></div>' + H.map(function(p){
+      h += '<section class="pgm-card pgm-dup"><div class="pgm-ch"><h3>Who’s holding checks</h3><span>' + plural(H.length, 'person', 'people') + '</span></div>' + H.map(function(p){
         return '<div class="pgm-hold" data-ck-phold role="button" tabindex="0" aria-expanded="false"><span class="pgm-av" aria-hidden="true">' + esc(initials(p.name)) + '</span><div><div class="pgm-nm">' + esc(shortName(p.name)) + ' <span class="pgm-muted">· ' + p.list.length + '</span></div><div class="pgm-bar"><i style="--w:' + (p.amt / mx * 100).toFixed(1) + '%"></i></div></div><span class="pgm-amt">' + moneyRound(p.amt) + '</span>' +
           '<div class="pgm-more">' + p.list.slice().sort(function(a, b){ return daysOut(b) - daysOut(a); }).map(function(r){ return '<button type="button" data-ck-popen="' + esc(r.id) + '">' + esc(r.customer) + ' · ' + moneyRound(r.amount) + ' · ' + plural(daysOut(r), 'day', 'days') + '</button>'; }).join('') + '</div></div>';
       }).join('') + '</section>';
@@ -258,7 +299,7 @@
     }
     if(!outs.length || !mgr){
       var wk = addDays(today(), -6), ins = visible().filter(function(r){ return r.status === 'received' && r.received_at && key(new Date(r.received_at)) >= wk; }).sort(function(a, b){ return String(b.received_at).localeCompare(String(a.received_at)); });
-      if(ins.length || !outs.length) h += '<section class="pgm-card"><div class="pgm-ch"><h3>Turned in this week</h3><span>' + plural(ins.length, 'check', 'checks') + '</span></div>' +
+      if(ins.length || !outs.length) h += '<section class="pgm-card' + (outs.length ? '' : ' pgm-dup') + '"><div class="pgm-ch"><h3>Turned in this week</h3><span>' + plural(ins.length, 'check', 'checks') + '</span></div>' +
         (ins.length ? phoneRows(ins, function(r){ return shortName(r.created_by_name) + ' · ' + fmtShort(key(new Date(r.received_at))); }) : '<p class="pgm-muted pgm-none">Nothing turned in this week.</p>') + '</section>';
     }
     h += '<button type="button" class="pgm-card pgm-morebtn" data-ck-pmore aria-expanded="' + phoneMore + '"><span class="pgm-grow"><b>All checks</b><small>Filters, received checks' + (mgr ? ' and the Monday summary' : '') + '</small></span>' + ic('chevron-down', 20) + '</button>';
@@ -539,12 +580,12 @@
     if(h){ e.preventDefault(); h.click(); }
   });
   document.addEventListener('click', function(e){
-    var t = e.target.closest('[data-ck-open],[data-ck-new],[data-ck-filter],[data-ck-go],[data-ck-summary]'); if(!t) return;
+    var t = e.target.closest('[data-ck-open],[data-ck-aopen],[data-ck-new],[data-ck-filter],[data-ck-go],[data-ck-summary]'); if(!t) return;
     if(t.hasAttribute('data-ck-filter')){ filter = t.getAttribute('data-ck-filter'); renderList(); return; }
     if(t.hasAttribute('data-ck-new')){ openForm(null); return; }
     if(t.hasAttribute('data-ck-go')){ if(window.goTo) window.goTo('checks'); return; }
     if(t.hasAttribute('data-ck-summary')){ openSummary(); return; }
-    var r = rows.filter(function(x){ return x.id === t.getAttribute('data-ck-open'); })[0]; if(r) openCheck(r);
+    var r = rows.filter(function(x){ return x.id === (t.getAttribute('data-ck-open') || t.getAttribute('data-ck-aopen')); })[0]; if(r) openCheck(r);
   });
 
   // Opened from a notification: '#checks' or '#checks:<id>'.

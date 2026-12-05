@@ -60,3 +60,84 @@
    just under the search and bell cut-out, small and faint so they never sit behind text or bars. One background layer, so nothing overflows. */
 :root { --hq-sparkles: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='164' height='64' viewBox='0 0 164 64'%3E%3Cpath fill='%23fff' fill-opacity='0.13' d='M112 12Q114.64 31.36 134 34Q114.64 36.64 112 56Q109.36 36.64 90 34Q109.36 31.36 112 12Z'/%3E%3Cpath fill='%23fff' fill-opacity='0.16' d='M146 3Q147.08 10.92 155 12Q147.08 13.08 146 21Q144.92 13.08 137 12Q144.92 10.92 146 3Z'/%3E%3Cpath fill='%23fff' fill-opacity='0.12' d='M72 16Q72.72 21.28 78 22Q72.72 22.72 72 28Q71.28 22.72 66 22Q71.28 21.28 72 16Z'/%3E%3Cpath fill='%23fff' fill-opacity='0.11' d='M150 46Q150.72 51.28 156 52Q150.72 52.72 150 58Q149.28 52.72 144 52Q149.28 51.28 150 46Z'/%3E%3C/svg%3E"); }
 @media (max-width: 1023px) { html .pgh:is(*, .is-dark.is-dark) { background-image: var(--hq-sparkles); background-position: right 6px top 64px; background-size: 164px 64px; background-repeat: no-repeat; } }
+
+/* Split header (window.hqHero({ aside })): on the Duo (body.hq-side) a second white card joins the hero. On the inner
+   screen it sits beside the hero, with search and the bell in its top-right cut-out and the account button in the
+   hero's top-left one, like Home. On the cover screen it sits under the hero. Everywhere else it isn't shown. */
+@media (max-width: 1023px) {
+  .pgh-split { display: contents; }
+  .pgh-split > .pgh-aside, .pgh-lnotch { display: none; }
+  body.hq-side .pgh-split { display: block; margin: 0 0 14px; }
+  body.hq-side .pgh-split > .pgh { margin-bottom: 12px; }
+  body.hq-side .pgh-split > .pgh-aside { --pgh-bg: var(--m-bg, #EEF2F6); --pgh-card: var(--m-surface, #fff);
+    display: flex; flex-direction: column; position: relative; min-width: 0; background: var(--m-surface, #fff); color: var(--m-text, #10202E); border-radius: 30px; padding: 18px 18px 14px; }
+  .pgh-aside * { box-sizing: border-box; }
+  .pgh-aside > .pgh-notch.is-aside { display: none; }
+  .pgh-aside .pgh-rb { width: 52px; height: 52px; border-radius: 50%; background: var(--pgh-card); color: var(--m-text, #10202E); display: grid; place-items: center; position: relative; flex: none; border: 0; padding: 0; cursor: pointer; box-shadow: 0 1px 2px rgba(16,32,46,.08); }
+  .pgh-aside .pgh-rb svg { width: 20px; height: 20px; }
+  .pgh-aside .pgh-rb:focus-visible { outline: 2px solid #0074BA; outline-offset: 2px; }
+  .pgh-ah { display: flex; align-items: baseline; gap: 10px; justify-content: space-between; min-height: 24px; margin-bottom: 4px; }
+  .pgh-ah h2 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -.01em; color: var(--m-text, #10202E); }
+  .pgh-ah span { font-size: 13px; color: var(--m-muted, #5B6B7B); white-space: nowrap; }
+  /* rows: a round mark (initials or a tick), two lines, a tag on the right */
+  .pgh-al { display: flex; flex-direction: column; }
+  .pgh-ar { display: flex; align-items: center; gap: 12px; padding: 10px 0; min-height: 56px; border-top: 1px solid var(--m-border, #E3E9EF); text-align: left; width: 100%; background: none; border-left: 0; border-right: 0; border-bottom: 0; color: inherit; font: inherit; }
+  .pgh-ar:first-child { border-top: 0; }
+  .pgh-aav { flex: none; width: 34px; height: 34px; border-radius: 50%; background: #E6F1F9; color: #0074BA; display: grid; place-items: center; font-size: 12px; font-weight: 700; }
+  .pgh-am { flex: 1; min-width: 0; text-align: left; }
+  .pgh-am b { display: block; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pgh-am small { display: block; font-size: 13px; color: var(--m-muted, #5B6B7B); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pgh-tag { flex: none; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 99px; background: #EEF2F6; color: #3E4D5E; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .pgh-tag.is-red { background: #FFE1DB; color: #9B2C1C; }
+  .pgh-tag.is-amber { background: #FAF0CC; color: #7A4D06; }
+  .pgh-tag.is-ok { background: #D7F5E6; color: #0F6143; }
+  .pgh-aq { margin: 6px 0 0; font-size: 14px; color: var(--m-muted, #5B6B7B); }
+  .pgh-aside .pgh-abtn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 44px; margin-top: auto; border: 0; border-radius: 99px; background: #E6F1F9; color: #0074BA; font: 700 14px var(--m-font, Inter, sans-serif); cursor: pointer; }
+  .pgh-aside .pgh-abtn svg { width: 18px; height: 18px; }
+  .pgh-aside .pgh-al + .pgh-abtn { margin-top: 10px; }
+  [data-theme="dark"] .pgh-aav, .dark .pgh-aav, [data-theme="dark"] .pgh-aside .pgh-abtn, .dark .pgh-aside .pgh-abtn { background: #12324A; color: #8CCBF2; }
+  [data-theme="dark"] .pgh-tag, .dark .pgh-tag { background: #24344A; color: #C9D5E1; }
+  [data-theme="dark"] .pgh-tag.is-red, .dark .pgh-tag.is-red { background: #4A2018; color: #FFC9BD; }
+  [data-theme="dark"] .pgh-tag.is-amber, .dark .pgh-tag.is-amber { background: #45360F; color: #F6D98A; }
+  [data-theme="dark"] .pgh-tag.is-ok, .dark .pgh-tag.is-ok { background: #123D2C; color: #A8EBCB; }
+  [data-theme="dark"] body.hq-side .pgh-split > .pgh-aside, .dark body.hq-side .pgh-split > .pgh-aside { box-shadow: inset 0 0 0 1px #24344A; }
+}
+@media (min-width: 720px) and (max-width: 1023px) {
+  body.hq-side .pgh-split { display: grid; grid-template-columns: 1.1fr 1fr; gap: 14px; align-items: stretch; }
+  body.hq-side .pgh-split > .pgh { margin: 0; min-width: 0; }
+  body.hq-side .pgh-split > .pgh > .pgh-notch { display: none; }
+  body.hq-side .pgh-split > .pgh-aside { padding-top: 20px; }
+  body.hq-side .pgh-aside > .pgh-notch.is-aside { display: flex; z-index: 2; }
+  body.hq-side .pgh-aside > .pgh-ah { padding-right: 120px; }
+  body.hq-side .pgh-aside.has-ob > .pgh-ah { padding-right: 184px; }
+  /* the left cut-out, a mirror of the right one (as .md-lnotch on Home) */
+  body.hq-side .pgh-split .pgh-lnotch { display: grid; position: absolute; top: 0; left: 0; width: 66px; height: 66px; background: var(--pgh-bg); border-bottom-right-radius: 26px; padding: 0 10px 10px 0; z-index: 2; }
+  .pgh-lnotch::before, .pgh-lnotch::after { content: ''; position: absolute; width: 26px; height: 26px; background: radial-gradient(circle at 100% 100%, transparent 25.5px, var(--pgh-bg) 26px); }
+  .pgh-lnotch::before { top: 0; right: -26px; } .pgh-lnotch::after { bottom: -26px; left: 0; }
+  .pgh .pgh-av { width: 56px; height: 56px; border-radius: 50%; border: 0; padding: 0; background: #10202E; color: #fff; font: 700 16px var(--m-font, Inter, sans-serif); display: grid; place-items: center; cursor: pointer; }
+  .pgh .pgh-av:focus-visible { outline: 2px solid #0074BA; outline-offset: 2px; }
+  [data-theme="dark"] .pgh .pgh-av, .dark .pgh .pgh-av { background: var(--m-surface, #16222E); color: var(--m-text, #E8EEF3); }
+  body.hq-side .pgh-split > .pgh > .pgh-who { padding: 0 0 0 64px; margin-top: -4px; }
+  html body.hq-side .pgh-split > .pgh:is(*, .is-dark.is-dark) { background-position: right 10px top 12px; }
+}
+/* Checks: this week's total and a bar per day (js/checks.js, heroAside) */
+@media (max-width: 1023px) {
+  .pgh-aside .ckw-big { font-size: 30px; font-weight: 800; letter-spacing: -.02em; line-height: 1.05; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .pgh-aside .ckw-sub { margin: 4px 0 0; font-size: 13px; color: var(--m-muted, #5B6B7B); }
+  .pgh-aside .ckw-bars { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; flex: 1; min-height: 88px; margin-top: 12px; }
+  .pgh-aside .ckw-bars span { display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; gap: 6px; min-height: 0; }
+  .pgh-aside .ckw-bars i { display: block; border-radius: 6px 6px 3px 3px; background: #0074BA; border-bottom: 2px solid #0074BA; }
+  .pgh-aside .ckw-bars span:has(i[style*="height:0"]) i { background: none; border-bottom-color: var(--m-border, #E3E9EF); }
+  .pgh-aside .ckw-bars small { font-size: 12px; color: var(--m-muted, #5B6B7B); text-align: center; }
+  .pgh-aside button.pgh-ar { cursor: pointer; }
+}
+/* Duo: the cards below the header that the side card already covers step aside (js/checks.js .pgm-dup);
+   on the inner screen Time Off's tabs sit at the bottom of the blue card. */
+@media (max-width: 1023px) {
+  body.hq-side #checks-root:has(.pgh-split) .pgm-dup { display: none; }
+}
+@media (min-width: 720px) and (max-width: 1023px) {
+  body.hq-side .to-split > .pgh { display: flex; flex-direction: column; }
+  body.hq-side .to-split > .pgh > .to-hseg { margin-top: auto; }
+  body.hq-side .to-split > .pgh > .to-hb-lg { margin-bottom: 16px; }
+}

@@ -190,9 +190,9 @@
 @media (max-width: 1023px) {
   body.hq-side { --m3-bnav-h: 0px; --mn-lift: 0px; --dk-ga: .3; --dk-gb: 12px; --dk-pill: #fff; --dk-on: #10202E; }
   html body.hq-side.m3-bnav.m-topbar-on .screen:not(#login) { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 40px); }
-  /* sits low for the thumb (8.69.1: lower still, so it stands clear of the status icons above it), centred under the
-     status bar but never past the strip's inner edge */
-  html body.hq-side .m3-nav.md-pillnav { top: auto; bottom: max(10px, calc(env(safe-area-inset-bottom, 0px) - 8px)); width: 52px; height: auto;
+  html body.hq-side.m3-bnav.m-topbar-on #teamchat.screen { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 10px); }
+  /* sits low for the thumb, centred under the status bar but never past the strip's inner edge */
+  html body.hq-side .m3-nav.md-pillnav { top: auto; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); width: 52px; height: auto;
     flex-direction: column; justify-content: flex-start; padding: 5px 3px; gap: 3px; border-radius: 26px; isolation: isolate;
     background: transparent !important; box-shadow: none !important; touch-action: none; overflow: visible;
     -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
@@ -271,7 +271,23 @@
   html body.hq-side .m3-nav.md-pillnav.is-held .m3-nav-i > span:not(.m3-nav-ic) { opacity: 0; }
   html body.hq-side .m3-nav.md-pillnav.is-held .m3-nav-i .hq-dk-f { opacity: 0; }
   html body.hq-side .m3-nav.md-pillnav.is-held .m3-nav-i .hq-dk-o { opacity: 1 !important; }
-  html body.hq-side .m3-nav.md-pillnav .m3-nav-badge { position: absolute; top: -8px; right: -10px; box-shadow: 0 0 0 2px rgba(20,33,50,.9); }
+  /* Counts (option G): a red dot on the icon's corner for other tabs, a red ring around the open tab's pill;
+     both pulse a few times when a count arrives or goes up (js/m3.js pulse), then hold still. The number is
+     on the page itself and in the tab's label for screen readers. Everything stays inside the dock. */
+  html body.hq-side .m3-nav.md-pillnav .m3-nav-ic { position: relative; }
+  html body.hq-side .m3-nav.md-pillnav .m3-nav-badge { position: absolute; top: -4px !important; right: -5px !important; left: auto !important; bottom: auto !important; transform: none !important; margin: 0 !important; z-index: 2;
+    width: 10px; min-width: 10px !important; height: 10px !important; padding: 0 !important; border-radius: 50% !important; font-size: 0 !important; line-height: 0 !important; color: transparent !important; box-shadow: 0 0 0 2px rgba(20,33,50,.9); }
+  html body.hq-side .m3-nav.md-pillnav .m3-nav-i[aria-current="page"] .m3-nav-badge { display: none !important; }
+  body.hq-side .hq-dk-pill.has-n::before { content: ""; position: absolute; inset: -2.5px; border-radius: 26px; border: 2px solid #FF6B55; pointer-events: none; }
+  body.hq-side .hq-dk-pill::after, html body.hq-side .m3-nav.md-pillnav .m3-nav-badge::after { content: ""; position: absolute; border-radius: inherit; border: 2px solid #FF6B55; opacity: 0; pointer-events: none; }
+  body.hq-side .hq-dk-pill::after { inset: -2.5px; border-radius: 26px; }
+  html body.hq-side .m3-nav.md-pillnav .m3-nav-badge::after { inset: -2px; }
+  body.hq-side .hq-dk-pill.has-n.is-pulse::after { animation: dk-ring 1.6s ease-out 3; }
+  body.hq-side .hq-dk-pill.has-n.is-pulse::before { animation: dk-breathe 1.6s ease-in-out 3; }
+  html body.hq-side .m3-nav.md-pillnav .m3-nav-badge.is-pulse::after { animation: dk-dot 1.6s ease-out 3; }
+  @keyframes dk-ring { 0% { transform: scale(1); opacity: .75; } 100% { transform: scale(1.22); opacity: 0; } }
+  @keyframes dk-breathe { 0%, 100% { opacity: 1; } 50% { opacity: .5; } }
+  @keyframes dk-dot { 0% { transform: scale(1); opacity: .85; } 100% { transform: scale(2.6); opacity: 0; } }
   /* light mode: the same glass, frosted white instead of smoked; navy pill, dark icons and names */
   html:not([data-theme="dark"]) body.hq-side { --dk-pill: #10202E; --dk-on: #fff; }
   html:not([data-theme="dark"]) .hq-dk-base, html:not([data-theme="dark"]) .hq-dk-bp, html:not([data-theme="dark"]) .hq-dk-ft {
@@ -453,4 +469,41 @@ html .md-hero:is(*, .is-dark.is-dark) { background-image: var(--hq-sparkles); ba
   body.mdash-wide.mdash-home #mdash .md-pn.md-grow { flex: 1 0 auto; }
   /* the columns no longer stretch to match each other's content, they fill the space left on screen */
   body.mdash-wide.mdash-home #mdash .md-cols:has(.md-pn) { align-items: stretch; }
+}
+
+/* Duo, Boards (option C): the hero shows "9 open" over a bar of the board's statuses, with the view switch, filter
+   and menu at its bottom left; "Needs you today" sits beside it on the inner screen and under it on the cover screen.
+   Other phones keep the three count tiles. */
+#boards-root .bdh-ci { display: none; }
+#boards-root .bdh-cv { display: contents; }
+#boards-root .bdh-duo { display: none; }
+@media (max-width: 1023px) {
+  body.hq-side #boards-root .bd-page { position: relative; }
+  body.hq-side #boards-root .bdh:has(.bdh-duo) .bdh-cnts { display: none; }
+  body.hq-side #boards-root .bdh .bdh-duo { display: block; }
+  body.hq-side #boards-root .bdh:has(.bdh-duo) { min-height: 244px; }
+  body.hq-side #boards-root .bdh-big { font-size: 34px; font-weight: 800; letter-spacing: -.02em; line-height: 1; margin-top: 18px; }
+  body.hq-side #boards-root .bdh-big b { font-weight: 800; }
+  body.hq-side #boards-root .bdh-sbar { display: flex; gap: 3px; height: 10px; margin-top: 16px; border-radius: 99px; overflow: hidden; }
+  body.hq-side #boards-root .bdh-sbar i { min-width: 6px; }
+  body.hq-side #boards-root .bdh-slg { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; font-size: 13px; font-weight: 600; opacity: .95; }
+  body.hq-side #boards-root .bdh-slg span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  body.hq-side #boards-root .bdh-slg i { width: 8px; height: 8px; border-radius: 50%; box-shadow: 0 0 0 1.5px rgba(255,255,255,.5); }
+  @media (max-width: 719px) { body.hq-side #boards-root .bdh-slg { flex-wrap: nowrap; overflow: hidden; gap: 4px 10px; font-size: 12px; } }
+  /* the board's controls, at the hero's bottom left */
+  body.hq-side #boards-root .bd-page:has(.bdh-duo) > .bd-head { position: absolute; z-index: 2; top: 184px; left: 16px; right: auto; height: 44px; }
+  body.hq-side #boards-root .bd-page:has(.bdh-duo) > .bd-head .bd-bar { flex-wrap: nowrap; }
+  body.hq-side #boards-root .bd-page:has(.bdh-duo) > .bd-head .bd-bar-sp { display: none; }
+  body.hq-side #boards-root .bd-page:has(.bdh-duo) > .bd-head .bd-sq { margin-left: 0 !important; }
+  /* Needs you today */
+  #boards-root .bdn-row { padding: 6px 0; }
+  #boards-root .bdn-tick { flex: none; width: 26px; height: 26px; border-radius: 50%; border: 2px solid #9AA8B6; background: none; padding: 0; cursor: pointer; margin: 0 2px; }
+  #boards-root .bdn-tick:hover { border-color: #0074BA; background: #E6F1F9; }
+  #boards-root .bdn-tick.is-off { border-style: dashed; cursor: default; }
+  #boards-root .bdn-open { cursor: pointer; padding: 6px 0; }
+  #boards-root .bdn-open:focus-visible, #boards-root .bdn-tick:focus-visible { outline: 2px solid #0074BA; outline-offset: 2px; border-radius: 10px; }
+}
+@media (min-width: 720px) and (max-width: 1023px) {
+  /* chat: a wider list column so the header's line and the search hint aren't cut off */
+  body.hq-side #teamchat .m-chat-list { flex-basis: 352px; }
 }

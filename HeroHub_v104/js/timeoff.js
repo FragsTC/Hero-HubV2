@@ -1725,7 +1725,7 @@ function paintToHero() {
   let box = document.getElementById("to-hero");
   if (!box) {
     box = document.createElement("div"); box.id = "to-hero"; app.insertBefore(box, app.firstChild);
-    box.addEventListener("click", e => { const b = e.target.closest("[data-to-seg]"); if (b && b.getAttribute("aria-selected") !== "true") window.hqTimeoffPane(b.getAttribute("data-to-seg")); });
+    box.addEventListener("click", e => { if (e.target.closest("[data-to-areview]")) { window.hqTimeoffPane("review"); return; } const b = e.target.closest("[data-to-seg]"); if (b && b.getAttribute("aria-selected") !== "true") window.hqTimeoffPane(b.getAttribute("data-to-seg")); });
   }
   const mine = !!currentStaffId && allRequests.some(r => r.staff_id === currentStaffId);
   app.classList.toggle("to-no-reqs", !mine);
@@ -1747,7 +1747,8 @@ function paintToHero() {
       <div class="to-hb" role="img" aria-label="${b.used} used, ${b.pending} pending, ${left} left of ${b.annual} hours">${bar("u")}${bar("p")}${bar("a")}</div>
       <div class="to-hb-lg"><span class="u">${b.used} used</span><span class="p">${b.pending} pending</span><span class="a">${left} left of ${b.annual}</span></div>
       <div class="to-hseg" role="tablist" aria-label="Time off" style="--n:${tabs.length}"><i class="to-hseg-th" style="${thumb(prev.n === tabs.length ? prev.idx : idx)}"></i>${tabs.map((t, i) =>
-        `<button type="button" role="tab" data-to-seg="${t[0]}" aria-selected="${i === idx}">${t[1]}${t[0] === "review" && waiting ? `<em>${waiting > 99 ? "99+" : waiting}</em>` : ""}</button>`).join("")}</div>` });
+        `<button type="button" role="tab" data-to-seg="${t[0]}" aria-selected="${i === idx}">${t[1]}${t[0] === "review" && waiting ? `<em>${waiting > 99 ? "99+" : waiting}</em>` : ""}</button>`).join("")}</div>`,
+    aside: toOffAside(waiting) });
   const num = box.querySelector(".to-hb-n");
   if (prev.avail !== b.available) window.hqHero.count(num, b.available, n => String(Math.round(n)), prev.avail); else num.textContent = b.available;
   requestAnimationFrame(() => requestAnimationFrame(() => {
@@ -1755,6 +1756,29 @@ function paintToHero() {
     const th = box.querySelector(".to-hseg-th"); if (th) th.style.transform = `translateX(${idx * 100}%)`;
   }));
   toHeroPrev = { w, avail: b.available, idx, n: tabs.length };
+}
+// Duo (css/page-hero.css): "Who's off this week" beside the hero on the inner screen, under it on the cover screen.
+function toOffAside(waiting) {
+  const days = toWeekDays(), a = dkParts(days[0]), b = dkParts(days[4]);
+  const range = a.m === b.m ? `${MON_SHORT[a.m]} ${a.d} – ${b.d}` : `${MON_SHORT[a.m]} ${a.d} – ${MON_SHORT[b.m]} ${b.d}`;
+  const people = new Map();
+  teamLocalRows(days[0], days[4]).forEach(r => {
+    if (r.kind !== "off") return;
+    const k = r.staff_id || r.name, cur = people.get(k) || { name: r.name, dates: new Set(), approved: false };
+    r.dates.forEach(d => cur.dates.add(d)); if (r.status !== "pending") cur.approved = true;
+    people.set(k, cur);
+  });
+  const list = [...people.values()].map(p => ({ ...p, ds: [...p.dates].sort() })).sort((x, y) => x.ds[0].localeCompare(y.ds[0]) || x.name.localeCompare(y.name));
+  const wdName = dk => WD_SHORT[dkParts(dk).wd];
+  const rows = list.slice(0, 3).map(p => {
+    const when = dateRuns(p.ds).map(r => r.length === 1 ? wdName(r[0]) : `${wdName(r[0])} to ${wdName(r[r.length - 1])}`).join(", ");
+    return `<div class="pgh-ar"><span class="pgh-aav" aria-hidden="true">${escapeHtml(toInitials(p.name))}</span><span class="pgh-am"><b>${escapeHtml(p.name)}</b><small>${escapeHtml(when)}</small></span>` +
+      `<span class="pgh-tag ${p.approved ? "is-ok" : "is-amber"}">${p.approved ? "Approved" : "Waiting"}</span></div>`;
+  }).join("");
+  const more = list.length > 3 ? `<p class="pgh-aq">and ${list.length - 3} more</p>` : "";
+  const btn = isTimeOffManager() && waiting ? `<button type="button" class="pgh-abtn" data-to-areview>${window.hhIcon ? hhIcon("check-circle", 18) : ""}Review ${waiting} request${waiting === 1 ? "" : "s"}</button>` : "";
+  return { title: "Who’s off this week", meta: range, label: "Who’s off this week", cls: "to-split",
+    html: (rows ? `<div class="pgh-al">${rows}</div>${more}` : `<p class="pgh-aq">Everyone’s in this week.</p>`) + btn };
 }
 (function wireToHero() {
   const orig = renderPtoBalances, origTabs = paintTabs;
@@ -1765,10 +1789,13 @@ function paintToHero() {
 
 // Phones: Team opens on "Who's off this week" (Mon to Fri; from Friday on, the week ahead), as in the approved design.
 function toInitials(n) { const p = String(n || "").trim().split(/\s+/); return ((p[0] || "")[0] || "").toUpperCase() + ((p[1] || "")[0] || "").toUpperCase(); }
-function toWeekCard() {
+function toWeekDays() {
   const d = new Date(today.getFullYear(), today.getMonth(), today.getDate()), wd = d.getDay();
   d.setDate(d.getDate() + (wd >= 5 || wd === 0 ? (wd === 0 ? 1 : 8 - wd) : 1 - wd));
-  const days = [0, 1, 2, 3, 4].map(i => { const x = new Date(d); x.setDate(d.getDate() + i); return dateKey(x.getFullYear(), x.getMonth(), x.getDate()); });
+  return [0, 1, 2, 3, 4].map(i => { const x = new Date(d); x.setDate(d.getDate() + i); return dateKey(x.getFullYear(), x.getMonth(), x.getDate()); });
+}
+function toWeekCard() {
+  const days = toWeekDays();
   const a = dkParts(days[0]), b = dkParts(days[4]);
   const range = a.m === b.m ? `${MON_SHORT[a.m]} ${a.d} – ${b.d}` : `${MON_SHORT[a.m]} ${a.d} – ${MON_SHORT[b.m]} ${b.d}`;
   let k = 0;
