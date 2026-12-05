@@ -56,8 +56,13 @@
   body.hq-calc-full #hq-calc-hero { display: none; }
 }
 
-/* Faded circles: two soft rings of light on the blue and navy page cards (top right, under the search and bell cut-out,
-   and low on the right). Background layers only, so nothing overflows and the cut-out corners stay clean. */
-:root { --hq-orbs: radial-gradient(circle at calc(100% + 40px) 30px, rgba(255,255,255,.11) 0 130px, transparent 131px),
-  radial-gradient(circle at calc(100% - 70px) calc(100% + 70px), rgba(255,255,255,.075) 0 105px, transparent 106px); }
+/* Faded circles: overlapping soft circles of light on the blue and navy page cards, mostly on the right with a faint
+   glow top left. Background layers only, so nothing overflows and the cut-out corners stay clean. */
+:root { --hq-orbs:
+  radial-gradient(circle at calc(100% + 20px) -10px, rgba(255,255,255,.10) 0 150px, transparent 151px),
+  radial-gradient(circle at calc(100% - 130px) 46%, rgba(255,255,255,.06) 0 72px, transparent 73px),
+  radial-gradient(circle at calc(100% - 50px) calc(100% + 40px), rgba(255,255,255,.08) 0 120px, transparent 121px),
+  radial-gradient(circle at 58% calc(100% + 95px), rgba(255,255,255,.055) 0 135px, transparent 136px),
+  radial-gradient(circle at 12% -30px, rgba(255,255,255,.05) 0 90px, transparent 91px),
+  radial-gradient(120% 130% at 0 0, rgba(140,210,255,.16), transparent 55%); }
 @media (max-width: 1023px) { html .pgh:is(*, .is-dark.is-dark) { background-image: var(--hq-orbs); } }
