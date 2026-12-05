@@ -195,6 +195,12 @@ html[data-theme="dark"] { --gx-sky: #21405F; --gx-skyk: #9CCBF0; --gx-mint: #174
 /* ---------- Uniforms (#uniforms, js/uniforms.js) ---------- */
 @media (max-width: 1023px) {
   #uni-root .uni-balance:has(.uni-bal-figs) { display: none; }
+  /* balance failed to load: the header carries the message and Try again, so the card would only repeat it */
+  #uni-root:has(.gx-uerr) .uni-balance { display: none; }
+  #uni-root .gx-uerr { margin-top: 16px; }
+  #uni-root .gx-uerr-h { font-size: 27px; font-weight: 800; line-height: 1.08; letter-spacing: -.02em; margin-bottom: 6px; }
+  #uni-root .gx-uerr-btn { margin-top: 14px; min-height: 44px; padding: 0 22px; border: 0; border-radius: 22px; background: #fff; color: #0074BA; font: 700 15px/1 var(--m-font, Inter, sans-serif); cursor: pointer; }
+  #uni-root .gx-uerr-btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
   #uni-root .gx-al { display: flex; align-items: center; gap: 16px; margin-top: 18px; }
   #uni-root .gx-ring { width: 72px; height: 72px; flex: none; }
   #uni-root .gx-ring circle { fill: none; stroke-width: 7; }
