@@ -146,6 +146,16 @@ const CASES = {
     check(await p.evaluate(() => document.querySelector('.screen.active').id) === 'calendar', 'slide off cancels');
     await p.mouse.click(...pos.teamchat); await wait(p, 700);
     check(await p.evaluate(() => document.querySelector('.screen.active').id) === 'teamchat', 'tap still opens chat');
+    // holding the first or last item keeps the tab inside the dock, with no fillet past its end
+    const ends = () => p.evaluate(() => { const n = document.querySelector('.m3-nav'), nr = n.getBoundingClientRect(), b = n.querySelector('.hq-dk-bp').getBoundingClientRect();
+      const vis = s => getComputedStyle(n.querySelector(s)).display !== 'none';
+      return { top: Math.round(b.top - nr.top), bot: Math.round(nr.bottom - b.bottom), ftT: vis('.hq-dk-ft.is-t'), ftB: vis('.hq-dk-ft.is-b') }; });
+    for (const [k, end] of [[Object.keys(pos)[0], 'first'], [Object.keys(pos).slice(-1)[0], 'last']]) {
+      await p.mouse.move(...pos[k]); await p.mouse.down(); await wait(p, 450);
+      r = await ends();
+      check(end === 'first' ? r.top >= 0 && !r.ftT && r.ftB : r.bot >= 0 && !r.ftB && r.ftT, 'ticker stays inside the dock at the ' + end + ' item ' + JSON.stringify(r));
+      await p.mouse.move(pos[k][0], 10, { steps: 4 }); await p.mouse.up(); await wait(p, 600);
+    }
     noErrors(s); await s.close();
   },
 

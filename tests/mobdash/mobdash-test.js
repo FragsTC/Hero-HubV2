@@ -184,6 +184,18 @@ const CASES = {
         check(Math.abs(w.cols[0].b - w.cols[1].b) < 1.5, 'columns end together: ' + JSON.stringify(w.cols));
         check(/\$3,240 out/.test(w.due), 'checks badge shows what is out: ' + w.due);
         check(/Team upsells/.test(w.tup) && /\$1,380/.test(w.tup) && /approved/.test(w.tup), 'team upsells card: ' + w.tup);
+        // each column scrolls on its own; the page and the top cards stay put
+        const sc = await page.evaluate(() => { const c = [...document.querySelectorAll('#mdash .md-cols > .md-col')];
+          return { doc: document.scrollingElement.scrollHeight, vh: innerHeight, cols: c.map(x => [x.scrollHeight, x.clientHeight, getComputedStyle(x).overflowY]) }; });
+        check(sc.doc <= sc.vh + 1 && sc.cols.every(x => x[2] === 'auto'), 'page does not scroll, columns do: ' + JSON.stringify(sc));
+        const rc = await page.evaluate(() => { const r = document.querySelectorAll('#mdash .md-cols > .md-col')[1].getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+        const top0 = await page.evaluate(() => document.querySelector('#mdash .md-top > .md-side').getBoundingClientRect().top);
+        await page.mouse.move(...rc); await page.waitForTimeout(150); await page.mouse.wheel(0, 300); await page.waitForTimeout(900);
+        const after = await page.evaluate(() => { const c = document.querySelectorAll('#mdash .md-cols > .md-col'); return { y: scrollY, l: c[0].scrollTop, r: c[1].scrollTop, top: document.querySelector('#mdash .md-top > .md-side').getBoundingClientRect().top }; });
+        check(after.y === 0 && after.l === 0 && after.top === top0 && (after.r > 0 || sc.cols[1][0] <= sc.cols[1][1]), 'scrolling the right column moves only that column: ' + JSON.stringify({ after, rc, sc, hit: await page.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return e && (e.className + ' < ' + (e.closest('.md-col') ? 'col' : 'nocol')); }, rc) }));
+        const kept = await page.evaluate(() => { const c = () => document.querySelectorAll('#mdash .md-cols > .md-col')[1]; c().scrollTop = 120; const want = c().scrollTop; window.hqMobDash.render(); return [want, c().scrollTop]; });
+        check(kept[0] === kept[1], 'a refresh keeps the column where it was scrolled: ' + JSON.stringify(kept));
+        await page.evaluate(() => { document.querySelectorAll('#mdash .md-cols > .md-col')[1].scrollTop = 0; });
       }
       await page.screenshot({ path: path.join(SHOTS, 'wide-' + role + '.png') });
     }
