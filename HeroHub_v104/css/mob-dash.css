@@ -334,3 +334,6 @@
   body.mdash-wide .md-col > .md-eq-slot:first-child + .md-week, body.mdash-wide .md-col > .md-week:first-child { margin-top: 16px; }
   body.mdash-wide .md-col .md-bento .md-t { min-height: 150px; }
 }
+
+/* Faded circles on the Home hero (the rings are defined in css/page-hero.css as --hq-orbs). */
+html .md-hero:is(*, .is-dark.is-dark) { background-image: var(--hq-orbs); }

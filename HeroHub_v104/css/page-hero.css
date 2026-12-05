@@ -55,3 +55,9 @@
   #hq-calc-hero .pgh-chip svg { width: 16px; height: 16px; }
   body.hq-calc-full #hq-calc-hero { display: none; }
 }
+
+/* Faded circles: two soft rings of light on the blue and navy page cards (top right, under the search and bell cut-out,
+   and low on the right). Background layers only, so nothing overflows and the cut-out corners stay clean. */
+:root { --hq-orbs: radial-gradient(circle at calc(100% + 40px) 30px, rgba(255,255,255,.11) 0 130px, transparent 131px),
+  radial-gradient(circle at calc(100% - 70px) calc(100% + 70px), rgba(255,255,255,.075) 0 105px, transparent 106px); }
+@media (max-width: 1023px) { html .pgh:is(*, .is-dark.is-dark) { background-image: var(--hq-orbs); } }
