@@ -1,0 +1,700 @@
+<!DOCTYPE html><html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Hero HQ Manager Home</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://code.iconify.design/iconify-icon/1.0.7/iconify-icon.min.js"></script>
+<link href="https://api.fontshare.com/v2/css?f[]=inter@400,500,600,700,800&amp;display=swap" rel="stylesheet">
+<style>
+  :root {
+    --md-blue: #0074BA;
+    --md-ink: #10202E;
+    --md-ink2: #4B5B6B;
+    --md-bg: #EEF2F6;
+    --md-card: #FFFFFF;
+    --md-sky: #DCEBF7;
+    --md-mint: #DCF2E8;
+    --md-butter: #F8EDC9;
+    --md-line: #E3E8EE;
+    --hq-sparkles: url("data:image/svg+xml,%3Csvg width='164' height='64' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M20 0C20 11 11 20 0 20C11 20 20 29 20 40C20 29 29 20 40 20C29 20 20 11 20 0Z' fill='white' fill-opacity='0.16'/%3E%3Cpath d='M70 10C70 18 62 25 52 25C62 25 70 32 70 40C70 32 78 25 88 25C78 25 70 18 70 10Z' fill='white' fill-opacity='0.11'/%3E%3Cpath d='M130 5C130 14 121 21 110 21C121 21 130 28 130 37C130 28 139 21 150 21C139 21 130 14 130 5Z' fill='white' fill-opacity='0.14'/%3E%3C/svg%3E");
+  }
+  body {
+    font-family: 'Inter', system-ui, sans-serif;
+    background-color: var(--md-bg);
+    margin: 0;
+    padding: 0;
+    color: var(--md-ink);
+    font-feature-settings: 'tnum' 1, 'cv11' 1;
+    -webkit-font-smoothing: antialiased;
+  }
+  
+  /* Side rail (Desktop/Tablet) */
+  .nav-rail {
+    width: 72px;
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    background-color: #F6F8FB;
+    border-right: 1px solid var(--md-line);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-top: 14px;
+    z-index: 50;
+  }
+  .nav-rail-logo {
+    width: 48px;
+    height: 48px;
+    margin-bottom: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .nav-rail-logo img {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+  }
+  .nav-item {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 10px 0;
+    color: var(--md-ink2);
+    font-size: 11px;
+    font-weight: 600;
+    gap: 4px;
+    cursor: pointer;
+    text-decoration: none;
+  }
+  .nav-item:hover { color: var(--md-ink); }
+  .nav-icon {
+    width: 48px;
+    height: 30px;
+    border-radius: 15px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .nav-item.active {
+    color: var(--md-ink);
+  }
+  .nav-item.active .nav-icon {
+    background-color: var(--md-sky);
+    color: var(--md-blue);
+  }
+  .nav-icon iconify-icon {
+    font-size: 20px;
+  }
+
+  /* Main Layout */
+  .main-content {
+    margin-left: 0;
+    margin-right: 60px; /* Space for camera/status */
+    padding: 18px;
+    min-height: 100vh;
+  }
+  
+  /* Top Cards row */
+  .top-row {
+    display: grid;
+    grid-template-columns: 1.1fr 1fr;
+    gap: 14px;
+    margin-bottom: 24px;
+  }
+  
+  /* Navy Hero */
+  .hero-card {
+    position: relative;
+    background-color: var(--md-ink);
+    border-radius: 24px;
+    color: white;
+    padding: 16px 20px;
+    display: flex;
+    flex-direction: column;
+    box-shadow: inset 0 0 0 1px #24344A;
+    background-image: var(--hq-sparkles);
+    background-position: right 6px top 32px;
+    background-repeat: no-repeat;
+    min-height: 190px;
+  }
+  .hero-cutout {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 64px;
+    height: 64px;
+    background-color: var(--md-bg);
+    border-bottom-right-radius: 20px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: flex-start;
+    padding: 0 12px 12px 0;
+  }
+  .hero-cutout::before, .hero-cutout::after {
+    content: '';
+    position: absolute;
+    width: 20px;
+    height: 20px;
+    background: radial-gradient(circle at 100% 100%, transparent 19.5px, var(--md-bg) 20px);
+  }
+  .hero-cutout::before { top: 0; right: -20px; }
+  .hero-cutout::after { bottom: -20px; left: 0; }
+  
+  .avatar-lg {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background-color: var(--md-ink);
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    font-weight: 700;
+    position: relative;
+    z-index: 10;
+  }
+
+  .hero-header {
+    padding-left: 60px;
+    margin-bottom: 16px;
+    min-height: 48px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .hero-title {
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+  }
+  .hero-subtitle {
+    font-size: 13px;
+    color: rgba(255,255,255,0.8);
+  }
+  
+  .hero-body {
+    margin-top: auto;
+  }
+  .hero-label {
+    font-size: 13px;
+    color: rgba(255,255,255,0.8);
+    margin-bottom: 4px;
+  }
+  .hero-headline {
+    font-size: 26px;
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    margin-bottom: 4px;
+  }
+  .hero-desc {
+    font-size: 13px;
+    color: rgba(255,255,255,0.88);
+    margin-bottom: 16px;
+  }
+  .hero-actions {
+    display: flex;
+    gap: 8px;
+  }
+  .btn-pill {
+    height: 46px;
+    border-radius: 99px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-size: 15px;
+    font-weight: 700;
+    padding: 0 20px;
+    flex: 1;
+    cursor: pointer;
+    border: none;
+  }
+  .btn-white {
+    background-color: white;
+    color: var(--md-ink);
+  }
+  .btn-blue {
+    background-color: var(--md-blue);
+    color: white;
+  }
+
+  /* Goal Card */
+  .goal-card {
+    position: relative;
+    background-color: white;
+    border-radius: 24px;
+    padding: 16px 20px;
+    display: flex;
+    flex-direction: column;
+    min-height: 190px;
+    border: 1px solid var(--md-line);
+  }
+  .goal-cutout {
+    position: absolute;
+    top: -1px;
+    right: -1px;
+    width: 104px;
+    height: 64px;
+    background-color: var(--md-bg);
+    border-bottom-left-radius: 20px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: flex-end;
+    padding: 0 0 12px 12px;
+    gap: 8px;
+  }
+  .goal-cutout::before, .goal-cutout::after {
+    content: '';
+    position: absolute;
+    width: 20px;
+    height: 20px;
+    background: radial-gradient(circle at 0 100%, transparent 19.5px, var(--md-bg) 20px);
+  }
+  .goal-cutout::before { top: 0; left: -20px; }
+  .goal-cutout::after { bottom: -20px; right: 0; }
+  
+  .icon-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background-color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--md-ink);
+    position: relative;
+    z-index: 10;
+    border: 1px solid var(--md-line);
+    cursor: pointer;
+  }
+  .icon-btn iconify-icon {
+    font-size: 20px;
+  }
+  
+  .goal-label {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--md-ink2);
+    padding-right: 100px;
+  }
+  .goal-value {
+    font-size: 38px;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.03em;
+    margin-top: auto;
+  }
+  .goal-track {
+    height: 6px;
+    background-color: var(--md-line);
+    border-radius: 3px;
+    margin: 16px 0;
+    width: 100%;
+  }
+  .goal-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--md-ink2);
+  }
+
+  /* Columns */
+  .cols-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 14px;
+    align-items: start;
+  }
+  
+  .section-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin: 12px 6px 10px;
+  }
+  .section-head h3 {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--md-ink);
+    margin: 0;
+    letter-spacing: -0.01em;
+  }
+  .section-head a {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--md-blue);
+    text-decoration: none;
+  }
+  
+  .empty-card {
+    background-color: white;
+    border-radius: 20px;
+    padding: 14px 16px;
+    font-size: 14px;
+    color: var(--md-ink);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-weight: 500;
+  }
+  .empty-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background-color: var(--md-mint);
+    color: #11603F;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+  .stat-tile {
+    border-radius: 16px;
+    padding: 10px 12px;
+  }
+  .stat-tile.sky { background-color: var(--md-sky); }
+  .stat-tile.mint { background-color: var(--md-mint); }
+  .stat-tile.butter { background-color: var(--md-butter); }
+  .stat-val {
+    font-size: 20px;
+    font-weight: 650;
+    letter-spacing: -0.02em;
+    display: block;
+  }
+  .stat-lbl {
+    font-size: 12px;
+    color: var(--md-ink2);
+  }
+
+  .list-card {
+    background-color: white;
+    border-radius: 24px;
+    padding: 4px 14px;
+  }
+  .list-row {
+    display: flex;
+    align-items: center;
+    padding: 14px 0;
+    border-top: 1px solid var(--md-line);
+    gap: 12px;
+  }
+  .list-row:first-child {
+    border-top: none;
+  }
+  .icon-sq {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--md-sky);
+    color: var(--md-ink);
+    flex-shrink: 0;
+  }
+  .icon-sq iconify-icon {
+    font-size: 20px;
+  }
+  .avatar-sq {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+    font-size: 13px;
+    flex-shrink: 0;
+  }
+  .row-content {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .row-title {
+    font-size: 14px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 2px;
+  }
+  .row-title-text {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .tag-com {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 99px;
+    background-color: #FBEFD0;
+    color: #7A5600;
+    flex-shrink: 0;
+  }
+  .tag-time {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 99px;
+    background-color: var(--md-mint);
+    color: #11603F;
+    flex-shrink: 0;
+  }
+  .tag-grey {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--md-ink2);
+    flex-shrink: 0;
+  }
+  .row-sub {
+    font-size: 13px;
+    color: var(--md-ink2);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .btn-open {
+    padding: 6px 14px;
+    border-radius: 99px;
+    background-color: var(--md-ink);
+    color: white;
+    font-size: 13px;
+    font-weight: 600;
+    border: none;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .btn-sm-outline {
+    padding: 6px 12px;
+    border-radius: 99px;
+    background-color: transparent;
+    border: 1px solid var(--md-line);
+    color: var(--md-ink);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  /* Side dock in the right status strip, same as the outer screen */
+  .strip{position:fixed;top:0;right:0;bottom:0;width:60px;z-index:40}
+  .strip .cam{position:absolute;top:22px;left:50%;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:#10202E;opacity:.85}
+  .strip .stat{position:absolute;top:44px;left:0;right:0;text-align:center;font:600 11px Inter,sans-serif;color:#4B5B6B;line-height:1.5}
+  .hq-dock{position:fixed;right:4px;bottom:18px;width:52px;padding:6px 0;border-radius:26px;z-index:60;
+    background:rgba(255,255,255,.72);backdrop-filter:blur(18px) saturate(1.6);-webkit-backdrop-filter:blur(18px) saturate(1.6);
+    border:1px solid rgba(255,255,255,.9);box-shadow:0 8px 24px rgba(16,32,46,.16),0 1px 2px rgba(16,32,46,.08);
+    display:flex;flex-direction:column;align-items:center;gap:2px}
+  .hq-dock a{width:42px;height:42px;border-radius:21px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#10202E;text-decoration:none}
+  .hq-dock a iconify-icon{font-size:21px}
+  .hq-dock a.on{height:50px;background:#10202E;color:#fff}
+  .hq-dock a.on span{font:700 9px Inter,sans-serif;margin-top:1px}
+</style>
+</head>
+<body>
+  <div class="strip"><div class="cam"></div><div class="stat">9:41<br>5G<br>87%</div></div>
+  <nav class="hq-dock" aria-label="Main">
+    <a href="#" id="dock-home" class="on" aria-label="Home"><iconify-icon icon="solar:home-smile-bold"></iconify-icon><span>Home</span></a>
+    <a href="#" id="dock-chat" aria-label="Chat"><iconify-icon icon="solar:chat-line-linear"></iconify-icon></a>
+    <a href="#" id="dock-boards" aria-label="Boards"><iconify-icon icon="solar:align-bottom-linear"></iconify-icon></a>
+    <a href="#" id="dock-timeoff" aria-label="Time Off"><iconify-icon icon="solar:calendar-date-linear"></iconify-icon></a>
+    <a href="#" id="dock-checks" aria-label="Checks"><iconify-icon icon="solar:dollar-linear"></iconify-icon></a>
+    <a href="#" id="dock-calendar" aria-label="Calendar"><iconify-icon icon="solar:calendar-linear"></iconify-icon></a>
+    <a href="#" id="dock-more" aria-label="More"><iconify-icon icon="solar:hamburger-menu-linear"></iconify-icon></a>
+  </nav>
+
+  <!-- Main Content -->
+  <main class="main-content" data-sd-id="19">
+    <!-- Top Cards -->
+    <div class="top-row" data-sd-id="20">
+      <!-- Left Hero Card -->
+      <div class="hero-card" data-sd-id="21">
+        <div class="hero-cutout" data-sd-id="22">
+          <div class="avatar-lg" data-sd-id="23">TC</div>
+        </div>
+        
+        <div class="hero-header" data-sd-id="24">
+          <div class="hero-title" data-sd-id="25">Morning, Tim</div>
+          <div class="hero-subtitle" data-sd-id="26">Saturday, December 5</div>
+        </div>
+        
+        <div class="hero-body" data-sd-id="27">
+          <div class="hero-label" data-sd-id="28">Tim's board, this week</div>
+          <div class="hero-headline" data-sd-id="29">You're all clear</div>
+          <div class="hero-desc" data-sd-id="30">Nothing is assigned to you right now.</div>
+          
+          <div class="hero-actions" data-sd-id="31">
+            <button class="btn-pill btn-white" data-sd-id="32">Open my board</button>
+            <button class="btn-pill btn-blue" data-sd-id="33">
+              <iconify-icon icon="solar:sunrise-linear"></iconify-icon>
+              Start day
+            </button>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Right Goal Card -->
+      <div class="goal-card" data-sd-id="34">
+        <div class="goal-cutout" data-sd-id="35">
+          <button class="icon-btn" aria-label="Search" data-sd-id="36">
+            <iconify-icon icon="solar:magnifer-linear"></iconify-icon>
+          </button>
+          <button class="icon-btn" aria-label="Notifications" data-sd-id="37">
+            <iconify-icon icon="solar:bell-linear"></iconify-icon>
+          </button>
+        </div>
+        
+        <div class="goal-label" data-sd-id="38">Team upsells, December</div>
+        <div class="goal-value" data-sd-id="39">$175</div>
+        <div class="goal-track" data-sd-id="82"></div>
+        <div class="goal-footer" data-sd-id="40">
+          <span data-sd-id="42">26 days left</span>
+          <button class="btn-sm-outline" data-sd-id="83">Set a goal</button>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Bottom Columns -->
+    <div class="cols-row" data-sd-id="43">
+      <!-- Left Col -->
+      <div class="col-left" data-sd-id="44">
+        <div class="section-head" data-sd-id="45">
+          <h3 data-sd-id="46">Checks to collect</h3>
+          <a href="#" id="link-checks" data-sd-id="47">Checks</a>
+        </div>
+        
+        <div class="empty-card" data-sd-id="48">
+          <div class="empty-icon" data-sd-id="84">
+             <iconify-icon icon="solar:check-read-linear"></iconify-icon>
+          </div>
+          <span data-sd-id="85">Every check has been handed in.</span>
+        </div>
+
+        <div class="section-head" data-sd-id="86">
+          <h3 data-sd-id="87">Team today</h3>
+          <a href="#" id="link-roster" data-sd-id="88">Roster</a>
+        </div>
+        
+        <div class="list-card" data-sd-id="89">
+          <div class="list-row" data-sd-id="90">
+            <div class="avatar-sq" style="background: var(--md-sky); color: var(--md-blue);" data-sd-id="91">DM</div>
+            <div class="row-content" data-sd-id="92">
+              <div class="row-title" data-sd-id="93">
+                <span class="row-title-text" data-sd-id="94">Dylan M.</span>
+              </div>
+            </div>
+            <div class="tag-time" data-sd-id="95">7:28 AM</div>
+          </div>
+
+          <div class="list-row" data-sd-id="96">
+            <div class="avatar-sq" style="background: var(--md-butter); color: #7A5600;" data-sd-id="97">FF</div>
+            <div class="row-content" data-sd-id="98">
+              <div class="row-title" data-sd-id="99">
+                <span class="row-title-text" data-sd-id="100">Field Fred</span>
+              </div>
+            </div>
+            <div class="tag-time" data-sd-id="101">7:41 AM</div>
+          </div>
+
+          <div class="list-row" data-sd-id="102">
+            <div class="avatar-sq" style="background: #F2F6FB; color: var(--md-ink2);" data-sd-id="103">RS</div>
+            <div class="row-content" data-sd-id="104">
+              <div class="row-title" data-sd-id="105">
+                <span class="row-title-text" style="color: var(--md-ink2);" data-sd-id="106">Ryan S.</span>
+              </div>
+            </div>
+            <div class="tag-grey" data-sd-id="107">Not in yet</div>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Right Col -->
+      <div class="col-right" data-sd-id="49">
+        <div class="section-head" data-sd-id="50">
+          <h3 data-sd-id="51">Recent quotes</h3>
+          <a href="#" id="link-quotes" data-sd-id="52">Quotes</a>
+        </div>
+        
+        <div class="stats-row" data-sd-id="53">
+          <div class="stat-tile sky" data-sd-id="54">
+            <b class="stat-val">1</b>
+            <span class="stat-lbl" data-sd-id="55">This week</span>
+          </div>
+          <div class="stat-tile mint" data-sd-id="56">
+            <b class="stat-val">$14.3k</b>
+            <span class="stat-lbl" data-sd-id="57">Quoted</span>
+          </div>
+          <div class="stat-tile butter" data-sd-id="58">
+            <b class="stat-val">1</b>
+            <span class="stat-lbl" data-sd-id="59">Over $1k</span>
+          </div>
+        </div>
+        
+        <div class="list-card" data-sd-id="60">
+          <div class="list-row" data-sd-id="61">
+            <div class="icon-sq" data-sd-id="62">
+              <iconify-icon icon="solar:dollar-linear"></iconify-icon>
+            </div>
+            <div class="row-content" data-sd-id="63">
+              <div class="row-title" data-sd-id="64">
+                <span class="row-title-text" data-sd-id="108">Atlas Durham</span>
+                <span class="tag-com" data-sd-id="65">Commercial</span>
+              </div>
+              <div class="row-sub" data-sd-id="66">$14,250, daniel.james, Nov 30</div>
+            </div>
+            <button class="btn-open" data-sd-id="67">Open</button>
+          </div>
+          
+          <div class="list-row" data-sd-id="68">
+            <div class="icon-sq" data-sd-id="69">
+              <iconify-icon icon="solar:dollar-linear"></iconify-icon>
+            </div>
+            <div class="row-content" data-sd-id="70">
+              <div class="row-title" data-sd-id="71">
+                <span class="row-title-text" data-sd-id="109">MetLife 1 (101)</span>
+                <span class="tag-com" data-sd-id="72">Commercial</span>
+              </div>
+              <div class="row-sub" data-sd-id="73">$12,475, you, Nov 24</div>
+            </div>
+            <button class="btn-open" data-sd-id="74">Open</button>
+          </div>
+          
+          <div class="list-row" data-sd-id="75">
+            <div class="icon-sq" data-sd-id="76">
+              <iconify-icon icon="solar:dollar-linear"></iconify-icon>
+            </div>
+            <div class="row-content" data-sd-id="77">
+              <div class="row-title" data-sd-id="78">
+                <span class="row-title-text" data-sd-id="110">MetLife 3 (301)</span>
+                <span class="tag-com" data-sd-id="79">Commercial</span>
+              </div>
+              <div class="row-sub" data-sd-id="80">$12,475, you, Nov 24</div>
+            </div>
+            <button class="btn-open" data-sd-id="81">Open</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+</body>
+</html>
