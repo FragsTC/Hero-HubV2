@@ -1,0 +1,186 @@
+# Hero HQ design
+
+How Hero HQ looks, reads and behaves. Use it when you change or add any screen in `HeroHub_v104/`. Every value here is the one the app uses; the CSS custom properties (`var(--m-primary)` and so on) are the source of truth, mostly in `css/materialm.css`.
+
+The browsable version, with live previews of every part, the icon set and the logos, is the Hero HQ design system: https://claude.ai/artifact/UT1LJLWRuVVMTLGnX7mU2C
+
+Hero HQ is the staff app for Window Hero RDU: techs clock in, check out gear, log hours and see their board on a phone in the truck; managers run the day from a laptop. Every screen is a tool someone uses mid-job, so it reads at a glance, says plainly what is going on, and never makes anyone guess.
+
+## Voice and copy
+
+- Write like a shift lead talking to the crew: short, plain, second person. "You're all clear", "Couldn't load checks", "Check your signal, then try again."
+- Sentence case everywhere: titles, buttons, tabs. No ALL CAPS labels, no emoji, no exclamation marks.
+- Buttons name the action: "Request time off", "Start my day", "Try again", "Log hours". The snackbar that follows uses the same verb ("Request sent", with Undo).
+- A zero is a sentence, not a number. When every figure in a page header is 0, show an `empty-headline` ("Nothing open", "A quiet week", "No tools added yet") and one `body` sub line that says how things get there. When only some counts are above 0, show only those.
+- Errors say what failed and what to do next, and always offer a way back ("Try again").
+- Form hints describe the field ("Customer's name", "Street and city"), never a fake filled-in value.
+- Jobs and customers live in ServiceMinder; Hero HQ refers to them, it doesn't own them.
+
+## Colour
+
+- Hero HQ blue `m-primary` (#0074BA) is the brand. It fills the phone page header, primary buttons, the FAB and selected states. No violet or purple, anywhere.
+- Pages sit on `m-bg`; content sits on `m-surface` cards with a 1px `m-border` edge and `m-shadow`. Rows inside a card use `m-surface-2`.
+- Text: `m-text` for headings and key figures, `m-text-2` for body copy, `m-text-3` for hints and timestamps. Blue text is always `m-primary-text`, never `m-primary`.
+- State colours come in pairs: a tint for the ground (`m-success-light`, `m-warning-light`, `m-error-light`, `m-primary-light`) and an `m-on-tint-*` for the text on it. The saturated fills (`m-success`, `m-warning`, `m-error`, `m-secondary`, `m-info`) are for dots, bars and chart marks, never for small text.
+- The phone tab bar is `hq-tabbar` with white icons; the current tab is a white pill with `hq-tabbar` text. The dark page header variant is `hq-navy`.
+- Dark theme is the same layout at night: set `data-theme="dark"` on `<html>`; every token above has a dark value, so never hard-code a light colour.
+
+## Type
+
+- One family: Inter (`HeroHub_v104/assets/fonts/inter-latin-var.woff2`, weights 400–700, served from the site). Weight 800 in the display styles renders as the heaviest available.
+- Use the styles as named: `hero-number` for the one big figure in a header, `empty-headline` for the zero sentence, `page-title` for the header title, `card-title` for cards, `body` for text, `label` for field labels, `small` for badges, chips and compact buttons.
+- Nothing below 13px except `tab-bar-label` (12px). Figures in headers and tables use tabular numerals (`font-feature-settings: 'tnum' 1`).
+
+## Shape and space
+
+- Cards `m-radius` (24px); the phone page header `hq-radius-hero` (30px) with a concave notch cut in `m-bg` that holds the search and bell buttons; fields `m-radius-sm`; badges, tags, chips' counts and the tab bar `m-pill`.
+- Card padding `space-card`, `space-card-phone` under 600px. Form rows `space-row` apart, label to field `space-tight`.
+- Every tappable thing is at least `tap-min` (44px) tall on touch screens.
+
+## Motion
+
+- Calm and quick: hover in 150ms, out 120ms, press 90ms, panels 200ms, sliding indicators 240ms, easing `cubic-bezier(.2,.8,.2,1)`. Only transform and opacity move; no bounce or overshoot.
+- Buttons step up 1px on hover and sink 1px on press; hover effects only for a mouse.
+- Focus rings never animate. Respect `prefers-reduced-motion`.
+
+## Layout
+
+- Phones (under 1024px): each page opens with the blue page header (`PageHero`), cards stacked below, the floating `TabBar` at the bottom, a `FAB` for the page's main action.
+- Page parts: the leaderboard header shows the top three as a `Podium`; the Residential Quote header shows `QuoteSteps`; short tasks open in a `BottomSheet` (a side sheet on desktop); dates and ranges are picked on a `RangeCalendar`.
+- Desktop: a 75px icon rail (`m-mini-w`) plus a 270px menu panel (`m-sidebar-w`), a 70px top bar, cards in a grid. The page header is phone-only; desktop must look unchanged when phone headers change.
+
+## Iconography
+
+- Solar icons by 480 Design (CC BY 4.0), line-duotone: 1.5px strokes, the second tone at 50% opacity, drawn in `currentColor` so they take the text colour. `HeroHub_v104/js/icons.js` holds all 89 (call `hhIcon('name')`), by the app's own names (`w-*` are the weather icons; `washer`, `ladder`, `pole`, `squeegee`, `hose`, `gutter`, `harness`, `generator` are the gear icons).
+- Icons sit 20px in rows and buttons, 22px in the page header icon circle, 21px in the tab bar. No emoji or Unicode glyphs as icons.
+
+## Logos
+
+- `HeroHub_v104/assets/hero-hq-icon.svg` is the app icon. `hero-hq-mark-white.svg` and `window-hero-wordmark-white.svg` are white: place them only on `m-primary` or `hq-navy`. `window-hero-monogram.svg` is the parent company's mark.
+
+## Colour tokens
+
+Light values on `:root`, dark values under `html[data-theme="dark"]`. Tokens named `m-*` are CSS custom properties (`--m-primary`); the `hq-*` colours are written as literals in their stylesheets (page header, tab bar, snackbar).
+
+| Token | Light | Dark | Use |
+|---|---|---|---|
+| `m-primary` | `#0074ba` | `#0074ba` | Brand blue (Hero HQ blue). Primary buttons, the phone page header, the FAB, focus rings, selected states. White text on it. |
+| `m-primary-dark` | `#00639f` | `#00639f` | Primary button hover. |
+| `m-primary-light` | `#e5f1f8` | `#1c324a` | Primary tint: selected chips, info alerts, tag pills, icon chips. Text on it is m-primary-text. |
+| `m-primary-text` | `#0067a6` | `#5ab8f0` | Blue used as text and outlined-button labels; passes 4.5:1 on m-surface and m-primary-light in both themes. |
+| `m-secondary` | `#47d7bc` | `#47d7bc` | Teal accent for decoration and charts only; never text. |
+| `m-secondary-light` | `#edfbf7` | `#0c4339` | Teal tint behind m-on-tint-secondary text. |
+| `m-success` | `#00ceb6` | `#13deb9` | Success fill (approve buttons, done dots). Text on success tints is m-on-tint-success. |
+| `m-success-light` | `#e6fffa` | `#1b3c48` | Success tint: ok badges and alerts. |
+| `m-warning` | `#ffae1f` | `#ffae1f` | Warning fill for dots and bars; never text. |
+| `m-warning-light` | `#fef5e5` | `#4d3a2a` | Warning tint: warn badges and alerts. |
+| `m-error` | `#ff6692` | `#ff6692` | Error fill: deny buttons, tab count bubbles, chart marks. Text on error tints is m-on-tint-error. |
+| `m-error-light` | `#fdede8` | `#4b313d` | Error tint: bad badges and alerts, chip counts. |
+| `m-info` | `#46caeb` | `#3cacc8` | Info fill for charts and weather. |
+| `m-info-light` | `#ebf3fe` | `#274a60` | Info tint. |
+| `m-bg` | `#eef2f7` | `#111a28` | Page background behind cards; also the notch colour cut into the page header. |
+| `m-surface` | `#ffffff` | `#1e2a3e` | Cards, fields, sheets, menus. |
+| `m-surface-2` | `#f2f6fb` | `#283650` | Inner rows on a card, disabled fields, neutral badges. |
+| `m-hover` | `#eaf1f8` | `#2e3d5a` | Hover on chips, list rows and steppers. |
+| `m-grey100` | `#eaeff4` | `#333f55` | Neutral track behind progress bars. |
+| `m-border` | `#dfe6ee` | `#33435e` | Card edges, tab underline, dividers. |
+| `m-border-strong` | `#d3dce6` | `#3b4d6b` | Field and chip borders. |
+| `m-text` | `#111c2d` | `#eaeff4` | Main text and headings on m-surface and m-bg. |
+| `m-text-2` | `#4a6172` | `#a3b3cc` | Body copy and secondary text; unselected tabs and chips. |
+| `m-text-3` | `#5f6b76` | `#9aabc6` | Muted text: hints, timestamps, placeholders. |
+| `m-on-tint-primary` | `#0067a6` | `#6cc8ff` | Text on m-primary-light. |
+| `m-on-tint-secondary` | `#0b7a65` | `#47d7bc` | Text on m-secondary-light. |
+| `m-on-tint-success` | `#00806f` | `#4fe3d0` | Text on m-success-light. |
+| `m-on-tint-warning` | `#9a5b00` | `#ffc65c` | Text on m-warning-light. |
+| `m-on-tint-error` | `#b8285f` | `#ff8fb0` | Text on m-error-light; destructive text buttons. |
+| `m-icon` | `rgba(17, 28, 45, .5)` | `rgba(234, 239, 244, .5)` | Resting icon colour in toolbars. |
+| `hq-navy` | `#10202e` | `#0b1520` | Navy: the dark variant of the page header (.pgh.is-dark). |
+| `hq-tabbar` | `#10202e` | `#1f2d3e` | Phone tab bar ground; the current tab is a white pill with hq-navy text. |
+| `hq-snack` | `#283240` | `#eaeff4` | Snackbar ground (inverted against the theme). |
+| `hq-snack-text` | `#f2f5f8` | `#111c2d` | Snackbar text. |
+| `hq-dot` | `#e0533d` | `#e0533d` | Unread dot on the header bell. |
+
+## Text styles
+
+Inter for everything (`--m-font`). Sizes in px.
+
+| Style | Size / line height | Weight | Example | Use |
+|---|---|---|---|---|
+| `hero-number` | 46px / 1, -0.03em | 800 | 38.5 hrs | The one big figure in a phone page header, white on m-primary. |
+| `empty-headline` | 27px / 1.15, -0.02em | 800 | You're all clear | The sentence that replaces zeros in a page header. |
+| `page-title` | 19px / 1.2, -0.01em | 700 | Time Off | Title row of the page header. |
+| `card-title` | 18px / 1.3 | 600 | Trucks today | Card heading (.m-card-title). |
+| `hero-button` | 16px / 1.2 | 700 | Start my day | White pill button inside the page header. |
+| `button` | 15px / 1 | 600 | Request time off | m3-btn and FAB labels. |
+| `tab` | 14.5px / 1 | 600 | Requests | m3-tab labels. |
+| `body` | 14px / 1.5 | 400 | Ladder 2 is due back at the shop by 5 PM. | Default text, fields, alerts. |
+| `label` | 14px / 1.3 | 600 | Customer's name | Field labels. |
+| `small` | 13px / 1.35 | 600 | Due today | Badges, chips, page-header sub line, compact buttons (.btn-primary is 13px 600). |
+| `tab-bar-label` | 12px / 1.1 | 600 | Home | Phone tab bar labels only; the smallest text in the app. |
+
+## Spacing
+
+`m-mini-w` and `m-sidebar-w` are CSS custom properties; the other steps are the values the stylesheets use.
+
+| Token | Value | Use |
+|---|---|---|
+| `space-card` | 24px | Card padding and gap between cards on tablet and desktop. |
+| `space-card-phone` | 20px | Card padding under 600px. |
+| `space-row` | 16px | Gap between form rows; page-header padding; screen edge to tab bar. |
+| `space-group` | 12px | Gap inside a card head, alert padding. |
+| `space-inline` | 8px | Gap between chips, icon and label, buttons in a row. |
+| `space-tight` | 6px | Label to field, tags in a tag input. |
+| `tap-min` | 44px | Minimum height of anything tappable on a touch screen. |
+| `m-mini-w` | 75px | Desktop icon rail width. |
+| `m-sidebar-w` | 270px | Desktop menu panel width. |
+
+## Corners
+
+`m-radius*` and `m-pill` are CSS custom properties; 30px is written directly on the page header and `.btn-primary`.
+
+| Token | Value | Use |
+|---|---|---|
+| `m-radius` | 24px | Cards and sheets. |
+| `hq-radius-hero` | 30px | Phone page header; also .btn-primary pills (30px). |
+| `m-radius-lg` | 16px | FAB, large tiles. |
+| `m-radius-md` | 12px | Alerts, snackbar, icon chips. |
+| `m-radius-sm` | 8px | Fields and tag inputs. |
+| `m-pill` | 9999px | Badges, tags, tab bar, header buttons. |
+
+## Shadows
+
+| Token | Light | Dark | Use |
+|---|---|---|---|
+| `m-shadow` | `0 1px 2px rgba(17, 28, 45, .06), 0 6px 18px rgba(17, 28, 45, .06)` | `0 1px 0 rgba(255,255,255,.04) inset, 0 8px 22px rgba(0,0,0,.38)` | Every card, with a 1px m-border edge. |
+| `m-shadow-lift` | `rgba(145, 158, 171, .2) 0 0 2px 0, rgba(145, 158, 171, .12) 0 12px 24px -4px` | `0 12px 30px rgba(0, 0, 0, .35)` | Menus and popovers above the page. |
+| `hq-lift` | `0 1px 2px rgba(17, 28, 45, .05), 0 8px 24px rgba(17, 28, 45, .10)` | `0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px rgba(0, 0, 0, .4)` | A card under a mouse hover. |
+
+## Parts
+
+Each part's class names and the file that styles it. Previews of all of them are on the design-system page.
+
+| Part | Classes | Styles |
+|---|---|---|
+| Button | `.btn-primary`, `.btn-secondary`, `.m3-btn.is-filled/.is-outlined/.is-text`, `.btn-approve`, `.btn-deny` | `css/materialm.css`, `css/m3.css`, `css/hq-ui.css` |
+| Card | `.m-card`, `.m-card-head`, `.m-card-title`, icon chip `.m-chip` | `css/materialm.css` |
+| Field | `.field-row`, `.field-label`, `.field-input`, `.row2` | `css/materialm.css` |
+| Tabs | `.m3-tabs`, `.m3-tab[aria-selected]`, `.m3-tab-n` | `css/m3.css` |
+| Chip | `.m3-chips`, `.m3-chip[aria-pressed]`, `.m3-chip-n` | `css/m3.css` |
+| Status badge | `.hq-dot-badge.is-ok/.is-warn/.is-bad/.is-info` | `css/hq-ui.css` |
+| Alert | `.hq-alert.is-info/.is-warn/.is-bad/.is-ok` | `css/hq-ui.css` |
+| Tag input | `.hq-tags`, `.hq-tag` | `css/hq-ui.css` |
+| Snackbar | `window.hhSnack(msg, opts)` → `.m3-snack` | `css/m3.css` |
+| FAB | `window.hhFab(screen, opts)` → `.m3-fab` | `css/m3.css` |
+| Bottom / side sheet | `window.hhSheet(opts)` → `.m3-sheet.is-bottom` / `.is-side` | `css/m3.css` |
+| Range calendar | `window.hhDateRange(el, opts)` → `.m3-cal` | `js/m3.js`, `css/m3.css` |
+| Page header (phones) | `window.hqHero({icon, title, sub, cls, body})` → `.pgh` | `js/page-hero.js`, `css/page-hero.css`, `css/pgx-*.css` |
+| Tab bar (phones) | `.m3-nav.md-pillnav` | `css/mob-dash.css`, `css/pgx-polish.css` |
+| Leaderboard podium | `.pgx-pod`, `.pgx-pc(.is-open)`, `.pgx-rise`, `.pgx-seg` | `js/page-leaderboard.js`, `css/pgx-money.css` |
+| Quote steps | `.rqh-steps`, `.rqh-step.is-on/.is-done` | `js/page-quote.js`, `css/pgx-work.css` |
+
+## Shipping a change
+
+- New stylesheets load as `<link rel="stylesheet" href="…" media="print" onload="this.media='all'">` with a `<noscript>` copy, and go in the `service-worker.js` cache list.
+- Phone header changes stay under 1024px; check desktop at 1440px is unchanged.
+- Check light and dark at 390px before shipping, and keep the page's tests in `tests/` passing.
+- Bump the version in `index.html`, `service-worker.js` and `js/asset-scan.js` together.
