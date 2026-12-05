@@ -148,7 +148,7 @@
 @media (prefers-reduced-motion: no-preference) { #mdash .md-act:active, #mdash .md-rcv:active, #mdash .md-hbtn:active, #mdash .md-t:active { transform: scale(.98); } }
 
 /* ===== dark pill tab bar (phones) ===== */
-@media (max-width: 767px) {
+@media (max-width: 1023px) {
   html body .m3-nav.md-pillnav { position: fixed; left: 16px; right: 16px; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); top: auto; width: auto; height: 66px;
     border-radius: 99px; background: #10202E; display: flex; align-items: center; justify-content: space-between; padding: 0 8px; gap: 2px;
     box-shadow: 0 12px 30px rgba(16,32,46,.28); z-index: 900; border: 0; flex-direction: row; }
@@ -171,7 +171,7 @@
 }
 
   /* nav icons: plain line icons, no tonal fills */
-@media (max-width: 767px) {
+@media (max-width: 1023px) {
   .m3-nav.md-pillnav .m3-nav-i .m3-nav-ic, .m3-nav.md-pillnav .m3-nav-i .m3-nav-ic * { fill: none; }
   .m3-nav.md-pillnav .m3-nav-i .m3-nav-ic svg { color: currentColor; stroke: currentColor; }
   .m3-nav.md-pillnav .m3-nav-i[aria-current="page"] .m3-nav-ic::before { display: none; }
@@ -187,7 +187,7 @@
    When the status bar runs down one side (body.hq-side-r / hq-side-l, set by js/m3.js), the bar stands up in that strip
    as a glass dock, 52px wide like the Claude app's side buttons. A white pill marks the current page (icon filled, name
    under it). Ticker: hold the dock and its glass grows out sideways at that row with the name (js/m3.js draws the shape). */
-@media (max-width: 767px) {
+@media (max-width: 1023px) {
   body.hq-side { --m3-bnav-h: 0px; --mn-lift: 0px; --dk-ga: .3; --dk-gb: 12px; --dk-pill: #fff; --dk-on: #10202E; }
   html body.hq-side.m3-bnav.m-topbar-on .screen:not(#login) { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 40px); }
   /* sits low for the thumb, centred under the status bar but never past the strip's inner edge */
@@ -337,3 +337,80 @@
 
 /* Window Hero sparkles on the Home hero (the stars are defined in css/page-hero.css as --hq-sparkles). */
 html .md-hero:is(*, .is-dark.is-dark) { background-image: var(--hq-sparkles); background-position: right 6px top 64px; background-size: 164px 64px; background-repeat: no-repeat; }
+
+/* ---------- Inner screen, manager Home (8.67.0): headed panels and the team upsells card ----------
+   Approved mockup: docs/mockups/duo-dock/inner-dock.html. Each section is one card whose top is a band in its own
+   colour, so the sections stand out; the two columns share the top row's split, so the gutter runs straight down. */
+@media (min-width: 720px) and (max-width: 1023px) {
+  /* the page already keeps clear of the status strip (css/m3.css body.hq-side .screen), so only the usual 18px here */
+  body.hq-side.mdash-wide #mdash { padding-left: 18px; padding-right: 18px; }
+  body.mdash-wide .md-cols:has(.md-pn) { align-items: stretch; margin-top: 14px; }
+  body.mdash-wide .md-col:has(.md-pn) { display: flex; flex-direction: column; gap: 14px; }
+  body.mdash-wide .md-col:has(.md-pn) > .md-sh:first-child { margin-top: 0; }
+  #mdash .md-pn { --pc: #1F9D62; --pt: var(--md-mint); --pk: #0F6143;
+    background: var(--md-card); border: 1px solid var(--md-line); border-radius: 24px; padding: 0 14px 2px; display: flex; flex-direction: column; overflow: hidden; }
+  #mdash .md-pn.is-b { --pc: #0074BA; --pt: var(--md-sky); --pk: #0A5F96; }
+  #mdash .md-pn.is-y { --pc: #C98A0B; --pt: var(--md-butter); --pk: #7A5600; }
+  [data-theme="dark"] #mdash .md-pn, .dark #mdash .md-pn { --pk: #8FE3B8; } [data-theme="dark"] #mdash .md-pn.is-b, .dark #mdash .md-pn.is-b { --pk: #9CCFF2; }
+  [data-theme="dark"] #mdash .md-pn.is-y, .dark #mdash .md-pn.is-y { --pk: #F3D27A; }
+  #mdash .md-pn.md-grow { flex: 1; }
+  #mdash .md-pnh { display: flex; align-items: center; gap: 10px; margin: 0 -14px 6px; padding: 9px 14px; background: var(--pt); }
+  #mdash .md-pnh h3 { margin: 0; font-size: 16.5px; font-weight: 800; letter-spacing: -.01em; color: var(--pk); white-space: nowrap; }
+  #mdash .md-pni { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; flex: none; background: var(--pc); color: #fff; }
+  #mdash .md-pnb { min-width: 22px; height: 22px; padding: 0 7px; border-radius: 99px; display: grid; place-items: center; font-size: 11.5px; font-weight: 700; background: var(--md-card); color: var(--pk); white-space: nowrap; }
+  #mdash .md-pnb.is-due { background: #FFE1DB; color: #9B2C1C; }
+  #mdash .md-pnl { margin-left: auto; display: inline-flex; align-items: center; gap: 2px; min-height: 32px; padding: 0 8px 0 12px; border-radius: 99px; background: var(--md-card); color: var(--pk); font-size: 13px; font-weight: 600; flex: none; }
+  #mdash .md-pnlist > .md-pr2:not(:first-child) { border-top: 1px solid var(--md-line); }
+  #mdash .md-pr2 { width: 100%; display: flex; align-items: center; gap: 12px; padding: 8px 0; text-align: left; color: inherit; background: none; }
+  #mdash .md-pr2 .md-rt b { display: flex; align-items: center; gap: 6px; font-size: 14.5px; min-width: 0; }
+  #mdash .md-pr2 .md-rt b i { font-style: normal; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #mdash .md-pr2 .md-rt b .md-pill { margin-left: auto; flex: none; font-size: 11px; }
+  #mdash .md-pr2 .md-rt > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #mdash .md-pr2 .md-ri { width: 38px; height: 38px; border-radius: 12px; }
+  #mdash .md-pra { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; flex: none; }
+  #mdash .md-pra b { font-size: 14.5px; font-weight: 700; }
+  #mdash .md-age { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 99px; background: color-mix(in srgb, var(--md-ink) 7%, transparent); color: var(--md-ink2); }
+  #mdash .md-age.is-old { background: #FFE1DB; color: #9B2C1C; }
+  #mdash .md-tchip { font-size: 12px; font-weight: 600; padding: 5px 10px; border-radius: 99px; background: color-mix(in srgb, var(--md-ink) 7%, transparent); flex: none; white-space: nowrap; }
+  #mdash .md-pnm { width: 100%; padding: 8px 0 9px; border-top: 1px solid var(--md-line); font-size: 12.5px; font-weight: 600; color: var(--md-ink2); background: none; }
+  #mdash .md-pne { display: flex; align-items: center; gap: 8px; padding: 10px 12px; margin: 4px 0 12px; border-radius: 14px; background: color-mix(in srgb, var(--md-ink) 5%, transparent); font-size: 13.5px; font-weight: 500; }
+  #mdash .md-pne svg { color: #1F9D62; flex: none; }
+  #mdash .md-pn .md-seg3 { margin: 4px 0 6px; } #mdash .md-pn .md-seg3 b { font-size: 20px; }
+  #mdash .md-pnf { margin: auto 0 12px; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; border-radius: 14px; border: 1.5px dashed color-mix(in srgb, var(--md-blue) 35%, var(--md-line)); background: none; color: var(--pk); font-size: 13.5px; font-weight: 600; }
+  #mdash .md-pnlist + .md-pnf { margin-top: auto; }
+  /* team upsells, the right top card */
+  #mdash .md-side > .md-tup { position: relative; flex: 1; display: flex; flex-direction: column; background: var(--md-card); border-radius: 30px; padding: 18px 20px 14px; overflow: hidden; color: var(--md-ink); }
+  #mdash .md-tup-hit { position: absolute; inset: 0; z-index: 0; background: none; border-radius: inherit; }
+  #mdash .md-tup > :not(.md-tup-hit) { position: relative; z-index: 1; pointer-events: none; } #mdash .md-tup button:not(.md-tup-hit) { pointer-events: auto; }
+  #mdash .md-tup .l { font-size: 14px; font-weight: 600; color: var(--md-ink2); padding-right: 120px; }
+  #mdash .md-tup-m { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-top: auto; padding-top: 10px; }
+  #mdash .md-tup-v { display: flex; align-items: center; gap: 8px; } #mdash .md-tup-v .v { font-size: 40px; font-weight: 800; letter-spacing: -.03em; line-height: 1; }
+  #mdash .md-tup-tag { display: inline-flex; align-items: center; gap: 2px; padding: 3px 8px; border-radius: 99px; background: var(--md-mint); color: #0F6143; font-size: 12px; font-weight: 700; }
+  #mdash .md-tup-tag.is-down { background: #FFE1DB; color: #9B2C1C; }
+  [data-theme="dark"] #mdash .md-tup-tag:not(.is-down), .dark #mdash .md-tup-tag:not(.is-down) { color: #DCF2E8; }
+  #mdash .md-tup-s { font-size: 13px; color: var(--md-ink2); margin-top: 6px; }
+  #mdash .md-tup-w { font: inherit; font-weight: 700; color: #7A5600; background: none; padding: 0; }
+  [data-theme="dark"] #mdash .md-tup-w, .dark #mdash .md-tup-w { color: #F3D27A; }
+  #mdash .md-tup-c { width: 172px; height: 54px; flex: none; margin-right: -21px; display: block; }
+  #mdash .md-tup-p { display: flex; align-items: center; gap: 6px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--md-line); min-height: 30px; }
+  #mdash .md-tup-who { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 3px; border-radius: 99px; background: color-mix(in srgb, var(--md-ink) 5%, transparent); font-size: 12.5px; font-weight: 700; }
+  #mdash .md-tup-who i { font-style: normal; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 10px; font-weight: 700; color: #10202E; }
+  #mdash .md-tup-none { font-size: 12.5px; color: var(--md-ink2); }
+  #mdash .md-tup-vs { margin-left: auto; font-size: 12px; color: var(--md-ink2); white-space: nowrap; }
+  #mdash .md-tup .md-bar { margin: 12px 0 0; height: 8px; }
+  #mdash .md-tup-f { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-size: 13px; color: var(--md-ink2); min-height: 32px; }
+  #mdash .md-tup-goal { padding: 6px 12px; border-radius: 99px; border: 1px solid var(--md-line); background: none; color: var(--md-ink); font-size: 12px; font-weight: 600; }
+  @media (prefers-reduced-motion: no-preference) { #mdash .md-pr2:active, #mdash .md-pnl:active, #mdash .md-pnf:active { transform: scale(.98); } }
+}
+@media (min-width: 720px) and (max-width: 1023px) {
+  #mdash .md-pn.is-p { --pc: #D4693A; --pt: var(--md-peach); --pk: #8A3B17; }
+  [data-theme="dark"] #mdash .md-pn.is-p, .dark #mdash .md-pn.is-p { --pk: #F7B58F; }
+  #mdash .md-pn .md-card { background: none; padding: 0; border-radius: 0; box-shadow: none; }
+  #mdash .md-pnm { text-align: center; }
+}
+@media (min-width: 720px) and (max-width: 1023px) {
+  /* when the board card makes the top row tall, the upsell line grows into the space instead of leaving a gap */
+  #mdash .md-tup-m { flex: 1; align-items: flex-end; min-height: 0; }
+  #mdash .md-tup-c { width: min(230px, 52%); height: auto; min-height: 54px; max-height: 150px; align-self: stretch; }
+}
+@media (min-width: 720px) and (max-width: 1023px) { #mdash .md-tup-m { padding-top: 30px; } }

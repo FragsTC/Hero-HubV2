@@ -10,7 +10,9 @@
   function icon(n, s){ return typeof window.hhIcon === 'function' ? window.hhIcon(n, s || 22) : ''; }
   function esc(v){ return String(v == null ? '' : v).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function signedIn(){ return !!window.authUser && document.body.classList.contains('hub-authenticated'); }
-  function mode(){ var w = window.innerWidth; return w >= DESK ? 'desk' : w >= PHONE ? 'rail' : 'phone'; }
+  // A foldable iPhone's screens (status bar in a strip down one side) use the side dock at any width below desktop,
+  // so the inner screen keeps the same dock as the outer one instead of switching to the rail.
+  function mode(){ var w = window.innerWidth; return w >= DESK ? 'desk' : (w >= PHONE && !sideNow) ? 'rail' : 'phone'; }
   function curScreen(){ var s = document.querySelector('.screen.active'); return s ? s.id : 'home'; }
 
   // ================= snackbar =================
@@ -472,7 +474,7 @@
       probe.style.cssText = 'position:fixed;top:0;left:0;width:0;height:0;visibility:hidden;pointer-events:none;padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)';
       document.body.appendChild(probe); }
     var cs = getComputedStyle(probe), l = parseFloat(cs.paddingLeft) || 0, r = parseFloat(cs.paddingRight) || 0;
-    var side = mode() !== 'phone' ? '' : (r >= 30 && l < 4) ? 'r' : (l >= 30 && r < 4) ? 'l' : '';
+    var side = window.innerWidth >= DESK ? '' : (r >= 30 && l < 4) ? 'r' : (l >= 30 && r < 4) ? 'l' : '';
     if(side === sideNow) return; sideNow = side;
     document.body.classList.toggle('hq-side', !!side);
     document.body.classList.toggle('hq-side-r', side === 'r');
