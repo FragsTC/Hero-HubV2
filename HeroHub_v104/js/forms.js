@@ -214,8 +214,44 @@
     var body = t ? '<div class="gx-ftpl"><span class="gx-ftpl-ic" aria-hidden="true">' + icon(t.id === 'damage-waiver' ? 'shield-check' : 'document', 22) + '</span><span class="gx-ftpl-t"><b>' + esc(t.title || 'Untitled form') + '</b><small>' + esc(shortIntro(t)) + '</small></span>' +
         '<button type="button" class="gx-fill" onclick="hqForms.fill(\'' + esc(t.id) + '\')">Fill in</button></div>'
       : '<div class="pgh-sub" style="margin-top:18px">' + (isMgr() ? 'No forms yet. Add one in Manage forms.' : 'A manager hasn’t added any forms yet.') + '</div>';
-    return window.hqHero({ icon: 'pen-new', title: 'Forms', sub: 'Customer signs', body: body, cls: 'gx-hero' });
+    return window.hqHero({ icon: 'pen-new', title: 'Forms', sub: 'Customer signs', body: heroWeek() + body, cls: 'gx-hero fmh', aside: heroAside() });
   }
+  // The signed forms the header counts: the ones the viewer's own list shows (state.subs is already cut to a tech's
+  // own forms), not voided, newest first. Search and date filters on the list don't change it.
+  function heroSigned(){ return (state.subs || []).filter(function(r){ return r.status !== 'void'; }); }
+  function inThisWeek(r){ var d = localDay(r.signedAt); return !!d && d >= weekStart(); }
+  // "today 2:40 PM", "Wed" for this week, "Nov 20" before that.
+  function heroWhen(iso){
+    var d = new Date(iso); if(isNaN(d)) return '';
+    if(localDay(iso) === today()) return 'today ' + d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    return Date.now() - d.getTime() < 6 * 864e5 ? d.toLocaleDateString([], { weekday: 'short' }) : shortDay(iso);
+  }
+  function heroWeek(){
+    if(state.subsErr && !(state.subs || []).length) return '';
+    var all = heroSigned(), n = all.filter(inThisWeek).length, last = all[0];
+    if(n) return '<div class="pgh-big fmh-big">' + n + '<u>signed this week</u></div>' +
+      '<div class="pgh-sub fmh-sub">Last one ' + esc(heroWhen(last.signedAt)) + (isMgr() && last.collectedBy ? ', by ' + esc(first(last.collectedBy)) : '') + '</div>';
+    return '<div class="fmh-zero">A quiet week</div><div class="pgh-sub fmh-sub">No forms signed yet this week.' +
+      (last ? ' The last was ' + esc(shortDay(last.signedAt)) + '.' : '') + '</div>';
+  }
+  // Duo (css/page-hero.css): beside the hero on the inner screen, under it on the cover screen. The last three signed
+  // forms; each opens in the signed form view (click handling below, data-fm-aopen).
+  function heroAside(){
+    var all = heroSigned(), n = all.filter(inThisWeek).length;
+    var base = { title: 'Recently signed', label: 'Recently signed forms', cls: 'fmh-split', meta: n ? n + ' this week' : '' };
+    if(state.subsErr && !(state.subs || []).length) return Object.assign(base, { meta: '', html: '<p class="pgh-aq">Couldn’t load signed forms. Check your signal, then try again.</p>' });
+    if(!all.length) return Object.assign(base, { html: '<div class="fmh-none"><b>No forms signed yet</b><p class="pgh-aq">When a customer signs, the form shows up here.</p></div>' });
+    return Object.assign(base, { html: '<div class="pgh-al">' + all.slice(0, 3).map(function(r){
+      var who = first(r.collectedBy), when = heroWhen(r.signedAt);
+      return '<button type="button" class="pgh-ar" data-fm-aopen="' + esc(r.id) + '" aria-label="Open the signed form for ' + esc(r.address || r.customerName || 'this customer') + '"><span class="pgh-aav" aria-hidden="true">' + icon('pen-new', 16) + '</span>' +
+        '<span class="pgh-am"><b>' + esc(r.address || r.customerName || 'Customer') + '</b><small>' + esc(who ? who + ', ' + when : when) + '</small></span>' +
+        (r.waiting ? '<span class="pgh-tag is-amber">Waiting</span>' : '<span class="pgh-tag is-ok">Signed</span>') + '</button>';
+    }).join('') + '</div>' });
+  }
+  document.addEventListener('click', function(e){
+    var b = e.target.closest && e.target.closest('#forms-root [data-fm-aopen]'); if(!b) return;
+    e.preventDefault(); openDetail(b.getAttribute('data-fm-aopen'));
+  });
   // Managers look a form up by address when a customer calls later, so the search ignores case, punctuation, extra
   // spaces and the usual street abbreviations ("123 Main Street" finds "123 main st.").
   var ABBR = { street: 'st', avenue: 'ave', road: 'rd', drive: 'dr', lane: 'ln', court: 'ct', place: 'pl', boulevard: 'blvd', circle: 'cir', terrace: 'ter', highway: 'hwy', parkway: 'pkwy', apartment: 'apt', suite: 'ste', north: 'n', south: 's', east: 'e', west: 'w' };

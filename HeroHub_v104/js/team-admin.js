@@ -196,10 +196,11 @@
     row.innerHTML = list.map(function(c){ return '<button type="button" data-pgx-f="' + esc(c[0]) + '" class="' + (cur === c[0] ? 'is-on' : '') + '" aria-pressed="' + (cur === c[0]) + '">' + esc(c[1]) + '</button>'; }).join('');
   }
   document.addEventListener('click', function(e){
-    var b = e.target.closest && e.target.closest('#profiles [data-pgx-f], #profiles [data-pgx-find]'); if(!b) return;
-    if(b.hasAttribute('data-pgx-find')){
+    var b = e.target.closest && e.target.closest('#profiles [data-pgx-f], #profiles [data-pgx-find], #profiles [data-pgx-afind]'); if(!b) return;
+    if(b.hasAttribute('data-pgx-find') || b.hasAttribute('data-pgx-afind')){
       var scr = document.getElementById('profiles'), on = !scr.classList.contains('pgx-find');
-      scr.classList.toggle('pgx-find', on); b.setAttribute('aria-expanded', String(on));
+      scr.classList.toggle('pgx-find', on);
+      scr.querySelectorAll('[data-pgx-find], [data-pgx-afind]').forEach(function(x){ x.setAttribute('aria-expanded', String(on)); });
       var q = document.getElementById('emp-profile-search');
       if(on && q) q.focus(); else if(q && q.value){ q.value = ''; window.empProfileRender(); }
       return;
@@ -223,17 +224,119 @@
     });
     var everyone = window.empProfileData || [], all = everyone.filter(function(x){ return !x.inactive; });
     phoneChips(everyone);
-    var find = '<button type="button" class="pgh-rb" data-pgx-find aria-label="Search people" aria-expanded="' + scr.classList.contains('pgx-find') + '">' + ic('search', 20) + '</button>';
-    var swap = function(h){ return h.replace(/<button type="button" class="pgh-rb" data-pgh="search"[^>]*>[\s\S]*?<\/button>/, find); };
-    if(!all.length){ host.innerHTML = window.hqHero ? swap(window.hqHero({ icon: 'users', title: 'Team', sub: 'No one here yet', cls: 'pgx-team-hero' })) : ''; return; }
+    // Search people sits in the hero's cut-out; on the Duo's inner screen the side card's cut-out is the visible one,
+    // so its search button opens the same search (its own hook, data-pgx-afind).
+    var fx = scr.classList.contains('pgx-find');
+    var find = '<button type="button" class="pgh-rb" data-pgx-find aria-label="Search people" aria-expanded="' + fx + '">' + ic('search', 20) + '</button>';
+    var afind = '<button type="button" class="pgh-rb" data-pgx-afind aria-label="Search people" aria-expanded="' + fx + '">' + ic('search', 20) + '</button>';
+    var swap = function(h){ var k = 0; return h.replace(/<button type="button" class="pgh-rb" data-pgh="search"[^>]*>[\s\S]*?<\/button>/g, function(m){ return k++ === 0 ? find : afind; }); };
+    var still = !!host.querySelector('.pgh');
+    if(!all.length){ host.innerHTML = window.hqHero ? swap(window.hqHero({ icon: 'users', title: 'Team', cls: 'pgx-team-hero' + (still ? ' pgx-still' : ''),
+      body: '<div class="pgx-tm-eh">No one here yet</div><div class="pgx-hsub">' + (isAdmin() ? 'Add each person with Add person and they show up here.' : 'People show up here once an admin adds them.') + '</div>' })) : ''; return; }
     var online = {}; try{ (window.tcOnlineList ? window.tcOnlineList() : []).forEach(function(o){ if(o && o.uid) online[o.uid] = 1; }); }catch(e){}
     var on = all.filter(function(x){ return online[uidOf(x)]; }).length;
-    var still = !!host.querySelector('.pgh'), max = all.length > 7 ? 6 : 7;
-    var faces = all.slice(0, max).map(function(x, i){ var t = tagOf(x); return '<span class="pgx-face is-' + t[1] + '" style="--i:' + i + '" title="' + esc(x.name || '') + (online[uidOf(x)] ? ', online now' : '') + '">' + esc(ini(x.name)) + (online[uidOf(x)] ? '<i></i>' : '') + '</span>'; }).join('')
+    var ph = phoneOn(), wk = ph ? offWeek(all) : { today: {}, list: [], days: [] }, offNow = all.filter(function(x){ return wk.today[keyOf(x)]; });
+    var work = all.length - offNow.length, max = all.length > 7 ? 6 : 7;
+    var faces = all.slice(0, max).map(function(x, i){ var t = tagOf(x), o = wk.today[keyOf(x)]; return '<span class="pgx-face is-' + t[1] + (o ? ' pgx-is-off' : '') + '" style="--i:' + i + '" title="' + esc(x.name || '') + (o ? ', off today' : online[uidOf(x)] ? ', online now' : '') + '">' + esc(ini(x.name)) + (online[uidOf(x)] ? '<i></i>' : '') + '</span>'; }).join('')
       + (all.length > max ? '<span class="pgx-face is-more" style="--i:' + max + '">+' + (all.length - max) + '</span>' : '');
+    var big = work ? '<div class="pgh-big pgx-tm-big"><span>' + work + '</span><u>working today</u></div>' : '<div class="pgx-tm-eh">Everyone’s off today</div>';
+    var line = [on ? on + ' online now' : 'No one online right now'];
+    if(work && offNow.length) line.push(offNow.length + ' off today');
     host.innerHTML = window.hqHero ? swap(window.hqHero({ icon: 'users', title: 'Team', sub: all.length + (all.length === 1 ? ' person' : ' people'), cls: 'pgx-team-hero' + (still ? ' pgx-still' : ''),
-      body: '<div class="pgx-faces" aria-hidden="true">' + faces + '</div><div class="pgx-hsub">' + (on ? on + ' online now' : 'No one online right now') + '</div>' })) : '';
+      body: big + '<div class="pgx-faces" aria-hidden="true">' + faces + '</div><div class="pgx-hsub">' + esc(line.join(' · ')) + '</div>', aside: ph ? offAside(wk) : null })) : '';
   }
+
+  // ---- Who's off (Duo side card, css/page-hero.css "hero fill: team"): approved time off (and, for managers, requests
+  // still waiting) from today through the next six days, one row per person. The data is what Time Off has already
+  // loaded (js/timeoff.js, window.whTimeOffRequests); until it has any, one light read of hub_time_off_requests (staff:
+  // the hub_team_time_off function, names and dates only), refreshed when the table changes. ----
+  var TO = { rows: null, busy: false, live: false };
+  function isMgr(){ var u = me(); return /^(admin|manager)$/.test(String((u && u.role) || '').toLowerCase()); }
+  function norm(n){ return String(n || '').trim().toLowerCase(); }
+  function keyOf(x){ return uidOf(x) || ('n:' + norm(x && x.name)); }
+  function dk(d){ return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function weekKeys(){ var t = new Date(), out = []; for(var i = 0; i < 7; i++) out.push(dk(new Date(t.getFullYear(), t.getMonth(), t.getDate() + i))); return out; }
+  // [{ staff_id, name, status: approved|pending, dates }]
+  function toRows(){
+    var got = [];
+    liveOff();
+    try{ got = typeof window.whTimeOffRequests === 'function' ? window.whTimeOffRequests() || [] : []; }catch(e){ got = []; }
+    if(got.length) return got.map(function(r){ return { staff_id: r.staff_id || '', name: r.employee || '', status: r.status === 'sick' ? 'approved' : r.status,
+      dates: Array.isArray(r.dates) ? r.dates : (r.date ? [r.date] : []) }; });
+    if(!TO.rows) loadOff();
+    return TO.rows || [];
+  }
+  async function loadOff(){
+    if(TO.busy || !window.HubDB || !HubDB.client) return;
+    TO.busy = true;
+    try{
+      var w = weekKeys(), rows = [];
+      if(isMgr()){
+        var r = await HubDB.client.from('hub_time_off_requests').select('id, status, data').in('status', ['approved', 'pending']);
+        if(r && r.error) throw r.error;
+        rows = ((r && r.data) || []).map(function(x){ var d = x.data || {}; return { staff_id: d.staff_id || '', name: d.employee || '', status: x.status,
+          dates: Array.isArray(d.dates) ? d.dates : (d.date ? [d.date] : []) }; });
+      } else {
+        var t = await HubDB.client.rpc('hub_team_time_off', { p_from: w[0], p_to: w[6] });
+        if(t && t.error) throw t.error;
+        rows = ((t && t.data) || []).filter(function(x){ return x && x.kind === 'off'; }).map(function(x){ return { staff_id: x.staff_id || '', name: x.name || '', status: 'approved', dates: (x.dates || []).map(String) }; });
+      }
+      TO.rows = rows;
+    }catch(e){ TO.rows = TO.rows || []; console.warn('team: time off unavailable', e); }
+    TO.busy = false;
+    repaint();
+  }
+  // A change to time off repaints the header (after Time Off's own reload, which waits 250 ms).
+  function liveOff(){
+    if(TO.live || !window.HubDB || !HubDB.subscribe) return;
+    TO.live = true; var tm = 0;
+    try{ HubDB.subscribe('hub_time_off_requests', function(){ clearTimeout(tm); tm = setTimeout(function(){ TO.rows = null; repaint(); }, 700); }); }catch(e){}
+  }
+  function repaint(){ var s = document.getElementById('profiles'); if(s && s.classList.contains('active') && phoneOn()) try{ phoneTeam(); }catch(e){ console.warn('team hero', e); } }
+  // { today: { key: true } (approved off today), list: [{ name, ds, approved, today }] sorted today first, then by date }
+  function offWeek(all){
+    var w = weekKeys(), inW = {}, mgr = isMgr(), byUid = {}, byName = {};
+    w.forEach(function(k){ inW[k] = 1; });
+    (window.empProfileData || []).forEach(function(x){ if(uidOf(x)) byUid[uidOf(x)] = x; if(x.name) byName[norm(x.name)] = x; });
+    var act = {}; all.forEach(function(x){ act[keyOf(x)] = 1; });
+    var P = {}, today = {};
+    toRows().forEach(function(r){
+      if(r.status !== 'approved' && !(r.status === 'pending' && mgr)) return;
+      var hit = (r.dates || []).map(String).filter(function(d){ return inW[d]; }); if(!hit.length) return;
+      var x = (r.staff_id && byUid[r.staff_id]) || byName[norm(r.name)] || null;
+      var k = x ? keyOf(x) : (r.staff_id || ('n:' + norm(r.name)));
+      if(x && x.inactive) return;
+      var p = P[k] || (P[k] = { name: (x && x.name) || r.name || 'Someone', dates: {}, approved: false, today: false });
+      hit.forEach(function(d){ p.dates[d] = 1; });
+      if(r.status === 'approved'){ p.approved = true; if(hit.indexOf(w[0]) >= 0){ p.today = true; if(act[k]) today[k] = 1; } }
+    });
+    var list = Object.keys(P).map(function(k){ var p = P[k]; p.ds = Object.keys(p.dates).sort(); return p; })
+      .sort(function(a, b){ return (b.today - a.today) || a.ds[0].localeCompare(b.ds[0]) || a.name.localeCompare(b.name); });
+    return { today: today, list: list, days: w };
+  }
+  function whenOf(ds, days){
+    var idx = ds.map(function(d){ return days.indexOf(d); }).filter(function(i){ return i >= 0; }).sort(function(a, b){ return a - b; });
+    var name = function(i){ if(i === 0) return 'Today'; var p = days[i].split('-'); return new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString('en-US', { weekday: 'short' }); };
+    var runs = []; idx.forEach(function(i){ var r = runs[runs.length - 1]; if(r && i === r[1] + 1) r[1] = i; else runs.push([i, i]); });
+    return runs.map(function(r){ return r[0] === r[1] ? name(r[0]) : name(r[0]) + ' to ' + name(r[1]); }).join(', ');
+  }
+  function offAside(wk){
+    var rows = wk.list.slice(0, 3).map(function(p){
+      var first = String(p.name).trim().split(/\s+/)[0] || p.name;
+      var tag = p.today ? '<span class="pgh-tag is-amber">Off today</span>' : p.approved ? '<span class="pgh-tag">Approved</span>' : '<span class="pgh-tag pgx-tm-wait">Waiting</span>';
+      return '<button type="button" class="pgh-ar" data-pgx-toff aria-label="' + esc(p.name + ', ' + whenOf(p.ds, wk.days) + '. Open Time Off') + '"><span class="pgh-aav" aria-hidden="true">' + esc(ini(p.name)) + '</span>'
+        + '<span class="pgh-am"><b>' + esc(first) + '</b><small>' + esc(whenOf(p.ds, wk.days)) + '</small></span>' + tag + '</button>';
+    }).join('');
+    var more = wk.list.length > 3 ? '<p class="pgh-aq pgx-tm-more">and ' + (wk.list.length - 3) + ' more</p>' : '';
+    return { title: 'Who’s off', meta: 'This week', label: 'Who’s off this week', cls: 'pgx-tm-split',
+      html: rows ? '<div class="pgh-al">' + rows + '</div>' + more
+        : '<div class="pgx-tm-calm"><span class="pgx-tm-calm-ic" aria-hidden="true">' + ic('check-circle', 22) + '</span><b>Everyone’s in this week</b><small>Approved time off shows up here.</small></div>' };
+  }
+  document.addEventListener('click', function(e){
+    var b = e.target.closest && e.target.closest('#profiles [data-pgx-toff]'); if(!b) return;
+    if(typeof window.hubSwitchTab === 'function') try{ window.hubSwitchTab('operations'); }catch(err){}
+    setTimeout(function(){ if(typeof window.goTo === 'function') window.goTo('timeoff'); }, 120);
+  });
   if(window.matchMedia){ var mq = window.matchMedia('(max-width: 1023px)'), again = function(){ var s = document.getElementById('profiles'); if(s && s.classList.contains('active') && window.empProfileRender) window.empProfileRender(); };
     if(mq.addEventListener) mq.addEventListener('change', again); else if(mq.addListener) mq.addListener(again); }
   // Phones: Add person is the floating button (admins only), as on the other pages.

@@ -143,12 +143,185 @@
 }
 
 /* ==== hero fill: trucks ==== */
+/* Trucks (js/field-inspect.js heroHtml / needsAside): the count, a white track for done of total, a pill per count
+   above zero; on the Duo the "Needs a look" card beside or under it. */
+@media (max-width: 1023px) {
+  #fi-root .fi-htrack { position: relative; height: 10px; margin-top: 14px; border-radius: 99px; background: rgba(255,255,255,.26); overflow: hidden; }
+  #fi-root .fi-htrack i { display: block; height: 100%; min-width: 0; border-radius: 99px; background: #fff; }
+  #fi-root .fi-hchips:empty { display: none; }
+  #fi-root .fi-hchips .pgh-chip { font-weight: 600; }
+  #fi-root .fi-hd { flex: none; width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,.6); }
+  #fi-root .fi-hd.is-done { background: #47D7BC; }
+  #fi-root .fi-hnone { margin-top: 18px; }
+  #fi-root .fi-hsay { font-size: 27px; font-weight: 800; letter-spacing: -.02em; line-height: 1.15; }
+  /* side card rows */
+  #fi-root .fi-aav { font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  #fi-root .fi-aav.is-red { background: #FFE1DB; color: #9B2C1C; }
+  #fi-root .fi-aav.is-amber { background: #FAF0CC; color: #7A4D06; }
+  #fi-root .fi-aav.is-ok { background: #D7F5E6; color: #0F6143; }
+  #fi-root .fi-aav svg { width: 18px; height: 18px; }
+  #fi-root .fi-ar { cursor: pointer; border-radius: 0; }
+  #fi-root .fi-ar:focus-visible { outline: 2px solid #0074BA; outline-offset: -2px; border-radius: 12px; }
+  #fi-root .fi-acalm { display: flex; align-items: center; gap: 12px; padding: 10px 0; min-height: 56px; }
+  #fi-root .fi-acalm b { display: block; font-size: 14px; font-weight: 600; color: var(--m-text, #10202E); }
+  #fi-root .fi-acalm small { display: block; font-size: 13px; line-height: 1.35; color: var(--m-text-3, #5F6B76); }
+  html[data-theme="dark"] #fi-root .fi-aav.is-red { background: #4A2018; color: #FFC9BD; }
+  html[data-theme="dark"] #fi-root .fi-aav.is-amber { background: #45360F; color: #F6D98A; }
+  html[data-theme="dark"] #fi-root .fi-aav.is-ok { background: #123D2C; color: #A8EBCB; }
+  html[data-theme="dark"] #fi-root .fi-ar:focus-visible { outline-color: #5AB8F0; }
+}
+@media (max-width: 1023px) and (prefers-reduced-motion: no-preference) {
+  #fi-root .fi-htrack i { transform-origin: left center; animation: gx-fill .6s cubic-bezier(.2,.8,.2,1) both; }
+}
+/* Duo inner screen: the count, track and pills sit at the foot of the blue card, level with the side card's rows. */
+@media (min-width: 720px) and (max-width: 1023px) {
+  body.hq-side #fi-root .fi-split > .pgh { display: flex; flex-direction: column; }
+  body.hq-side #fi-root .fi-split .fi-hfoot, body.hq-side #fi-root .fi-split .fi-hnone { margin-top: auto; padding-top: 14px; }
+  body.hq-side #fi-root .fi-split .pgh-big { margin-top: 0; }
+}
+/* Desktop: no page header, so the side card goes too. */
+@media (min-width: 1024px) { #fi-root .fi-split { display: none; } }
 /* ==== end trucks ==== */
 /* ==== hero fill: team ==== */
+/* Team (js/team-admin.js phoneTeam / offAside): how many are working today, the faces, who's online; on the Duo a
+   "Who's off" card beside (inner screen) or under (cover screen) the hero. */
+@media (max-width: 1023px) {
+  #profiles .pgx-tm-big { margin-top: 18px; font-variant-numeric: tabular-nums; }
+  #profiles .pgx-tm-eh { margin-top: 18px; font-size: 27px; font-weight: 800; line-height: 1.15; letter-spacing: -.02em; }
+  #profiles .pgx-tm-eh + .pgx-hsub { margin-top: 6px; }
+  #profiles .pgx-team-hero .pgx-faces { margin-top: 14px; }
+  #profiles .pgh .pgx-faces .pgx-face.pgx-is-off { background: #5A9FD0; color: #fff; }
+  #profiles .pgx-tm-split .pgh-ar { cursor: pointer; border-radius: 0; -webkit-tap-highlight-color: transparent; transition: background-color .15s cubic-bezier(.2,.8,.2,1); }
+  #profiles .pgx-tm-split .pgh-ar:focus-visible { outline: 2px solid #0074BA; outline-offset: -2px; border-radius: 12px; }
+  #profiles .pgx-tm-split .pgh-am b { color: var(--m-text, #111C2D); }
+  #profiles .pgx-tm-split .pgh-am small { color: var(--m-text-3, #5F6B76); }
+  #profiles .pgx-tm-split .pgh-tag.pgx-tm-wait { background: var(--m-primary-light, #E5F1F8); color: var(--m-on-tint-primary, #0067A6); }
+  #profiles .pgx-tm-split .pgx-tm-more { margin: 2px 0 0; font-size: 13px; color: var(--m-text-3, #5F6B76); }
+  #profiles .pgx-tm-calm { flex: 1; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 4px; padding: 8px 0 6px; min-height: 120px; }
+  #profiles .pgx-tm-calm-ic { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; margin-bottom: 6px; background: var(--m-success-light, #E6FFFA); color: var(--m-on-tint-success, #00806F); }
+  #profiles .pgx-tm-calm-ic svg { width: 22px; height: 22px; }
+  #profiles .pgx-tm-calm b { font-size: 16px; font-weight: 700; color: var(--m-text, #111C2D); }
+  #profiles .pgx-tm-calm small { font-size: 13px; color: var(--m-text-3, #5F6B76); }
+  html[data-theme="dark"] #profiles .pgx-tm-split .pgh-tag.pgx-tm-wait { background: var(--m-primary-light, #1C324A); color: var(--m-on-tint-primary, #6CC8FF); }
+  html[data-theme="dark"] #profiles .pgx-tm-calm-ic { background: var(--m-success-light, #1B3C48); color: var(--m-on-tint-success, #4FE3D0); }
+}
+@media (max-width: 1023px) and (hover: hover) {
+  #profiles .pgx-tm-split .pgh-ar:hover { background: var(--m-hover, #EAF1F8); }
+}
+@media (min-width: 720px) and (max-width: 1023px) {
+  /* inner screen: the hero's figure and faces settle to the bottom so both cards end level */
+  body.hq-side #profiles .pgx-tm-split > .pgh { display: flex; flex-direction: column; }
+  body.hq-side #profiles .pgx-tm-split > .pgh > :is(.pgx-tm-big, .pgx-tm-eh) { margin-top: auto; padding-top: 16px; }
+  body.hq-side #profiles .pgx-tm-split > .pgh > .pgx-hsub { margin-bottom: 4px; }
+}
+/* Desktop: no page header, so the side card goes too. */
+@media (min-width: 1024px) { #profiles .pgx-tm-split { display: none; } }
 /* ==== end team ==== */
 /* ==== hero fill: forms ==== */
+/* Forms (js/forms.js heroHtml): this week's signed count over the first form's row; on the Duo a "Recently signed" card. */
+@media (max-width: 1023px) {
+  #forms-root .fmh-big { margin-top: 20px; font-feature-settings: 'tnum' 1; }
+  #forms-root .fmh-zero { margin-top: 20px; font-size: 27px; font-weight: 800; line-height: 1.15; letter-spacing: -.02em; }
+  #forms-root .fmh-sub { margin-top: 6px; font-size: 14px; line-height: 1.4; }
+  #forms-root .fmh-split .pgh-aside button.pgh-ar { cursor: pointer; border-radius: 12px; transition: background .15s cubic-bezier(.2,.8,.2,1); }
+  #forms-root .fmh-split .pgh-aside button.pgh-ar:focus-visible { outline: 2px solid #0074BA; outline-offset: 2px; }
+  #forms-root .fmh-split .pgh-aav svg { width: 16px; height: 16px; }
+  #forms-root .fmh-none { display: flex; flex-direction: column; justify-content: center; flex: 1; padding: 8px 0 6px; }
+  #forms-root .fmh-none b { display: block; font-size: 17px; font-weight: 700; color: var(--m-text, #111c2d); }
+  #forms-root .fmh-none .pgh-aq { margin-top: 4px; color: var(--m-text-2, #4a6172); }
+  html[data-theme="dark"] #forms-root .fmh-none .pgh-aq, html[data-theme="dark"] #forms-root .fmh-split .pgh-am small, html[data-theme="dark"] #forms-root .fmh-split .pgh-ah span { color: var(--m-text-2, #a3b3cc); }
+  html[data-theme="dark"] #forms-root .fmh-split .pgh-aside button.pgh-ar:focus-visible { outline-color: #5ab8f0; }
+}
+@media (hover: hover) and (max-width: 1023px) {
+  #forms-root .fmh-split .pgh-aside button.pgh-ar:hover { background: var(--m-hover, #eaf1f8); }
+}
+@media (min-width: 720px) and (max-width: 1023px) {
+  /* inner screen: the blue card stretches to the side card's height; its form row sits at the bottom */
+  body.hq-side #forms-root .fmh-split > .pgh { display: flex; flex-direction: column; }
+  body.hq-side #forms-root .fmh-split > .pgh > .gx-ftpl { margin-top: auto; }
+  body.hq-side #forms-root .fmh-split > .pgh > .fmh-sub { margin-bottom: 16px; }
+}
+/* laptops and desktops: no header at all, so the side card stays out too */
+@media (min-width: 1024px) { #forms-root .fmh-split { display: none; } }
 /* ==== end forms ==== */
 /* ==== hero fill: upsells ==== */
+/* Upsells (js/upsells.js heroAside): top sellers (managers) or "Your month" (techs) beside the hero on the Duo. */
+@media (max-width: 1023px) {
+  .up-split .pgh-al { margin-top: 2px; }
+  .up-split .pgh-al.up-ha-tight .pgh-ar { min-height: 48px; padding: 6px 0; }
+  .up-split .pgh-am small, .up-split .pgh-ah span { color: var(--m-text-3, #5F6B76); }
+  .up-split .pgh-ar.is-me { background: var(--m-primary-light, #E5F1F8); border-top-color: transparent; border-radius: 16px; margin: 0 -10px; padding: 10px; width: calc(100% + 20px); }
+  .up-split .pgh-ar.is-me + .pgh-ar { border-top-color: transparent; }
+  .up-split .pgh-aav.is-me { background: #0074BA; color: #fff; }
+  .up-split .pgh-aav svg { width: 16px; height: 16px; }
+  .up-split .pgh-am b { display: flex; align-items: center; gap: 6px; }
+  .up-split .up-ha-you { flex: none; font-style: normal; font-size: 12px; font-weight: 700; line-height: 1; padding: 3px 7px; border-radius: 99px; background: #0074BA; color: #fff; }
+  .up-split .pgh-tag.up-ha-1 { background: var(--m-primary-light, #E5F1F8); color: var(--m-on-tint-primary, #0067A6); }
+  .up-split .pgh-ar.is-me .pgh-tag { background: var(--m-surface, #fff); }
+  .up-split .up-ha-me { margin: 4px 0 0; padding-top: 8px; border-top: 1px solid var(--m-border, #DFE6EE); font-size: 13px; font-weight: 600; color: var(--m-text-2, #4A6172); font-variant-numeric: tabular-nums; }
+  .up-split .up-ha-calm { flex: 1; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 4px; padding: 10px 0 6px; }
+  .up-split .up-ha-ic { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--m-primary-light, #E5F1F8); color: var(--m-primary-text, #0067A6); margin-bottom: 6px; }
+  .up-split .up-ha-ic svg { width: 20px; height: 20px; }
+  .up-split .up-ha-calm b { font-size: 15px; font-weight: 700; color: var(--m-text, #111C2D); line-height: 1.3; }
+  .up-split .up-ha-calm small { font-size: 13px; line-height: 1.4; color: var(--m-text-2, #4A6172); }
+  html[data-theme="dark"] .up-split .pgh-tag.up-ha-1 { background: #12324A; color: #8CCBF2; }
+  html[data-theme="dark"] .up-split .pgh-ar.is-me .pgh-tag { background: #1E2A3E; }
+  html[data-theme="dark"] .up-split .pgh-ar.is-me .pgh-tag.up-ha-1 { background: #0F2840; }
+  html[data-theme="dark"] .up-split .pgh-aav.is-me { background: #0074BA; color: #fff; }
+  html[data-theme="dark"] .up-split .up-ha-ic { background: #12324A; color: #8CCBF2; }
+}
+@media (min-width: 720px) and (max-width: 1023px) {
+  /* the hero's goal bar sits at the foot of the blue card, level with the side card's last row */
+  body.hq-side .pgh-split.up-split > .pgh { display: flex; flex-direction: column; }
+  body.hq-side .pgh-split.up-split > .pgh > .pgx-hgoal { margin-top: auto; }
+}
 /* ==== end upsells ==== */
 /* ==== hero fill: heroclub ==== */
+/* Hero Club (js/app.js hcHero): all three plans across the blue card for the picked home size; the picked tier is a
+   white tile with blue text, the others translucent. Tapping a tile picks that tier, like Visits a year below. */
+@media (max-width: 1023px) {
+  .pgx-hc .hc-htiles { container-type: inline-size; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 18px; }
+  .pgx-hc .hc-ht { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; min-height: 44px; margin: 0; padding: 12px 12px 11px; border: 0; border-radius: 18px;
+    background: rgba(255,255,255,.14); box-shadow: inset 0 0 0 1px rgba(255,255,255,.22); color: #fff; font: inherit; text-align: left; cursor: pointer;
+    font-feature-settings: 'tnum' 1; -webkit-tap-highlight-color: transparent; transition: background-color .15s cubic-bezier(.2,.8,.2,1), color .15s cubic-bezier(.2,.8,.2,1), transform .09s cubic-bezier(.2,.8,.2,1); }
+  .pgx-hc .hc-ht > * { display: block; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pgx-hc .hc-htn { font-size: 14px; font-weight: 700; line-height: 1.2; }
+  .pgx-hc .hc-htp { margin-top: 8px; font-size: 26px; font-weight: 800; line-height: 1; letter-spacing: -.02em; }
+  .pgx-hc .hc-htf { display: none; font-style: normal; font-size: 13px; font-weight: 600; letter-spacing: 0; }
+  .pgx-hc.hc-from .hc-htf { display: inline; }
+  .pgx-hc .hc-htm { margin-top: 3px; font-size: 13px; font-weight: 600; line-height: 1.3; opacity: .85; }
+  .pgx-hc .hc-htx { margin-top: 6px; font-size: 13px; line-height: 1.3; opacity: .85; }
+  .pgx-hc .hc-ht.on { background: #fff; box-shadow: none; color: #0074BA; }
+  .pgx-hc .hc-ht.on .hc-htm, .pgx-hc .hc-ht.on .hc-htx { opacity: 1; color: #0067A6; }
+  .pgx-hc .hc-ht:active { transform: scale(.98); }
+  .pgx-hc .hc-ht:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  .pgx-hc #hc-hs { margin-top: 12px; font-size: 14px; }
+  /* the home size under the title may take two lines beside the cut-out ("Small home," / "under 2,500 sq ft") */
+  .pgx-hc .pgh-subt { white-space: normal; line-height: 1.35; }
+  /* narrow phones: three tiles still fit, so the type steps down (never under 12px) */
+  @container (max-width: 340px) {
+    .pgx-hc .hc-ht { padding: 10px 9px 9px; border-radius: 16px; }
+    .pgx-hc .hc-htn { font-size: 13px; }
+    .pgx-hc .hc-htp { font-size: 22px; }
+    .pgx-hc .hc-htf, .pgx-hc .hc-htm { font-size: 12px; }
+    .pgx-hc .hc-htx { font-size: 12px; }
+    .pgx-hc.hc-from .hc-htp { font-size: 19px; }
+  }
+  @container (max-width: 290px) {
+    .pgx-hc .hc-ht { padding: 9px 7px 8px; }
+    .pgx-hc .hc-htp { font-size: 19px; }
+    .pgx-hc.hc-from .hc-htf { display: block; }
+    .pgx-hc .hc-htx { white-space: normal; }
+  }
+  html[data-theme="dark"] .pgx-hc .hc-ht.on { background: #E5F1F8; color: #00578C; }
+  html[data-theme="dark"] .pgx-hc .hc-ht.on .hc-htm, html[data-theme="dark"] .pgx-hc .hc-ht.on .hc-htx { color: #00578C; }
+  html[data-theme="dark"] .pgx-hc .hc-ht:not(.on) { background: rgba(255,255,255,.12); box-shadow: inset 0 0 0 1px rgba(255,255,255,.2); }
+}
+@media (hover: hover) and (max-width: 1023px) {
+  .pgx-hc .hc-ht:not(.on):hover { background: rgba(255,255,255,.22); }
+}
+@media (max-width: 1023px) and (prefers-reduced-motion: reduce) {
+  .pgx-hc .hc-ht { transition: none; }
+  .pgx-hc .hc-ht:active { transform: none; }
+}
 /* ==== end heroclub ==== */

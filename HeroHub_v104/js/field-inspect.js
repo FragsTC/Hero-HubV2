@@ -118,6 +118,7 @@
       // Phones (css/pgx-gear.css): each truck is its own card, a coloured number tile, one line and a tag or Inspect.
       var tone = { ok: 'ok', bad: 'out', warn: 'rev', pri: 'due', '': 'due' }[status[0]] || 'due'; pills.push(tone);
       var why = (st.oos || st.shop) && st.issues.length ? (st.issues[0].note || st.issues[0].label) : '';
+      if(st.shop) pills.out = (pills.out || []).concat([{ name: d.name, why: why, shop: !st.oos }]);
       var phLine = (why || (inWeek && status[0] === 'ok' ? status[1] : status[1])) + (st.hours ? ' · ' + hrsTxt(st.hours.value) + ' hrs' : '');
       var phTile = '<span class="gx-tl gx-' + tone + '" aria-hidden="true">' + esc(f.truckNo(d.name)) + '</span>';
       var lastId = st.last ? esc(String(st.last.id)) : '', phAct;
@@ -172,15 +173,73 @@
     if(FI.show[k]){ var el = k === 'rep' ? $('fi-repairs') : k === 'mt' ? $('fi-maint') : k === 'rec' ? document.querySelector('#fi-root .in-side') : $('ti-history'); if(k === 'hist' && el) el.open = true; if(el && el.scrollIntoView) setTimeout(function(){ el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 30); }
   };
   window.fiSheetClose = function(){ FI.sheet = false; reset(); render(); };
-  // Phones and small tablets: the blue hero card (js/page-hero.js) with this week's count and a pill per truck.
+  // Phones and small tablets: the blue hero card (js/page-hero.js) with this week's count, a progress track and a pill
+  // per count above zero. It stands alone on phones; on the Duo (css/page-hero.css) the "Needs a look" card joins it.
   function heroHtml(done, total, togo, oos, pills){
     if(!window.hqHero) return '';
-    var from = FI.heroDone == null ? 0 : FI.heroDone;
-    var body = '<div class="pgh-big"><span id="gx-tdn" data-from="' + from + '" data-to="' + done + '">' + done + '</span><u>of ' + total + ' inspected</u></div>' +
-      (pills.length ? '<div class="gx-fleet" aria-hidden="true">' + pills.map(function(p, i){ return '<i class="gx-' + p + '" style="animation-delay:' + (i * 70) + 'ms"></i>'; }).join('') + '</div>' : '') +
-      (oos ? '<div class="pgh-chips"><span class="pgh-chip red">' + oos + ' out of service</span></div>' : '');
-    return window.hqHero({ icon: 'pickup', title: 'Trucks', sub: 'Due Monday', body: body, cls: 'gx-hero' });
+    var from = FI.heroDone == null ? 0 : FI.heroDone, body;
+    if(!done && !togo && !oos){
+      body = '<div class="fi-hnone"><div class="fi-hsay">No trucks yet</div><div class="pgh-sub">Add the fleet with Edit trucks and the weekly checks start here.</div></div>';
+    } else {
+      var pct = total ? Math.round(done / total * 100) : 0, chips = [];
+      if(done) chips.push('<span class="pgh-chip"><i class="fi-hd is-done"></i>' + done + ' done</span>');
+      if(togo) chips.push('<span class="pgh-chip"><i class="fi-hd is-togo"></i>' + togo + ' to go</span>');
+      if(oos) chips.push('<span class="pgh-chip red">' + oos + ' out of service</span>');
+      body = '<div class="fi-hfoot"><div class="pgh-big"><span id="gx-tdn" data-from="' + from + '" data-to="' + done + '">' + done + '</span><u>of ' + total + ' inspected</u></div>' +
+        '<div class="fi-htrack" role="progressbar" aria-label="Inspected this week" aria-valuemin="0" aria-valuemax="' + total + '" aria-valuenow="' + done + '" aria-valuetext="' + done + ' of ' + total + ' inspected"><i style="width:' + pct + '%"></i></div>' +
+        '<div class="pgh-chips fi-hchips">' + chips.join('') + '</div></div>';
+    }
+    return window.hqHero({ icon: 'pickup', title: 'Trucks', sub: 'Due Monday', body: body, cls: 'gx-hero fi-hero', aside: needsAside(pills.out || []) });
   }
+  // The Duo's side card: what needs a look, most urgent first (trucks out of service, open repairs, maintenance
+  // overdue then due soon), three at most. Each row opens its section below. Washer oil changes live on the digest, not here.
+  function needsAside(outs){
+    var f = F(), rows = [], seen = {};
+    outs.forEach(function(o){
+      seen[norm(o.name)] = 1;
+      var rep = R() ? R().openItems(FI.insp, o.name)[0] : null;
+      rows.push({ truck: o.name, line: o.why || (rep ? rep.label || rep.note : '') || (o.shop ? 'Parked in the shop' : 'Waiting on a repair'), tag: o.shop ? 'In the shop' : 'Out of service', tone: 'red', open: 'rep' });
+    });
+    if(R()){
+      var mine = mgr() ? null : (R().myTrucks(FI.pw) || []), by = {}, order = [];
+      try{
+        R().openItems(FI.insp).forEach(function(r){
+          var k = norm(r.truck); if(seen[k] || (mine && mine.indexOf(String(r.truck || '').trim().toUpperCase()) < 0)) return;
+          if(!by[k]){ by[k] = { truck: r.truck, list: [] }; order.push(by[k]); } by[k].list.push(r);
+        });
+      }catch(e){}
+      order.forEach(function(g){
+        var t = g.list[0].label || g.list[0].note || 'Repair';
+        rows.push({ truck: g.truck, line: t + (g.list.length > 1 ? ' + ' + (g.list.length - 1) + ' more' : ''), tag: g.list.length > 1 ? g.list.length + ' repairs' : 'Repair', tone: 'red', open: 'rep' });
+      });
+    }
+    if(MT()){
+      try{
+        MT().attention(FI.insp).forEach(function(x){
+          var s = x.s, over = s.state === 'overdue', d = s.daysLeft, m = s.milesLeft, left;
+          if(over) left = d != null && d < 0 ? -d + ' day' + (d === -1 ? '' : 's') + ' late' : m != null && m <= 0 ? MT().miles(-m) + ' mi over' : 'overdue';
+          else left = d != null && d <= 14 ? (d === 0 ? 'due today' : 'in ' + d + ' day' + (d === 1 ? '' : 's')) : m != null ? MT().miles(m) + ' mi to go' : 'due soon';
+          rows.push({ truck: x.r.truck, line: x.r.name + ' · ' + left, tag: over ? 'Overdue' : 'Due soon', tone: over ? 'red' : 'amber', open: 'mt' });
+        });
+      }catch(e){}
+    }
+    var html;
+    if(rows.length){
+      html = '<div class="pgh-al fi-al">' + rows.slice(0, 3).map(function(r){
+        return '<button type="button" class="pgh-ar fi-ar" data-fi-aopen="' + r.open + '" data-fi-atruck="' + esc(r.truck) + '" aria-label="' + esc(r.truck + ': ' + r.line + ', ' + r.tag.toLowerCase()) + '">' +
+          '<span class="pgh-aav fi-aav is-' + r.tone + '" aria-hidden="true">' + esc(f.truckNo(r.truck)) + '</span><span class="pgh-am"><b>' + esc(r.truck) + '</b><small>' + esc(r.line) + '</small></span>' +
+          '<span class="pgh-tag is-' + r.tone + '">' + esc(r.tag) + '</span></button>';
+      }).join('') + '</div>';
+    } else {
+      html = '<div class="fi-acalm"><span class="pgh-aav fi-aav is-ok" aria-hidden="true">' + ic('check', 18) + '</span><div><b>Nothing needs a look</b><small>No trucks out, no open repairs and no service due soon.</small></div></div>';
+    }
+    return { title: 'Needs a look', meta: rows.length > 3 ? '3 of ' + rows.length : '', label: 'Needs a look', cls: 'fi-split', html: html };
+  }
+  document.addEventListener('click', function(e){
+    var b = e.target.closest && e.target.closest('[data-fi-aopen]'); if(!b) return;
+    var t = b.getAttribute('data-fi-atruck') || '';
+    if(b.getAttribute('data-fi-aopen') === 'mt') window.fiMaintFor(t); else window.fiRepairsFor(t);
+  });
   function heroCount(r){
     var el = r.querySelector('#gx-tdn'); if(!el || !window.hqHero) return;
     var to = +el.getAttribute('data-to'), from = +el.getAttribute('data-from');
@@ -247,7 +306,7 @@
   }
   function render(){
     var r = root(); if(!r || !F()) return;
-    if(!FI.loaded){ r.innerHTML = (window.hqHero ? window.hqHero({ icon: 'pickup', title: 'Trucks', sub: 'Due Monday', body: '<div class="pgh-big">…</div><div class="pgh-sub">Loading the fleet</div>', cls: 'gx-hero' }) : '') + '<div class="fx-card"><div class="fx-empty">Loading the fleet…</div></div>'; return; }
+    if(!FI.loaded){ r.innerHTML = (window.hqHero ? window.hqHero({ icon: 'pickup', title: 'Trucks', sub: 'Due Monday', body: '<div class="fi-hfoot"><div class="pgh-big">…</div><div class="pgh-sub">Loading the fleet</div></div>', cls: 'gx-hero fi-hero', aside: { title: 'Needs a look', label: 'Needs a look', cls: 'fi-split', html: '<p class="pgh-aq">Checking the fleet…</p>' } }) : '') + '<div class="fx-card"><div class="fx-empty">Loading the fleet…</div></div>'; return; }
     defaultTruck();
     var y = window.scrollY, a = document.activeElement, aid = a && r.contains(a) ? a.id : '';
     r.innerHTML = fleetHtml() + (R() ? R().listHtml(FI.insp, { pw: FI.pw, truck: FI.repTruck }) : '') + (MT() ? MT().sectionHtml(FI.insp) : '') + '<div class="gx-scrim" onclick="fiSheetClose()"></div><div class="in-grid">' + formHtml() + '<div class="in-side">' + (R() ? '' : issuesHtml()) + recentHtml() + '</div></div>';

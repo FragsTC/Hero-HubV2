@@ -197,7 +197,48 @@
     return hqHero({ icon: 'activity', title: 'Upsells', sub: monthName(month), cls: 'pgx-up', body:
       '<div class="pgh-sub pgx-lbl">' + (mgr ? 'Commission owed' : 'You’ve earned') + '</div>'
       + '<div class="pgh-big pgx-tight"><span id="up-hn">' + money(earn) + '</span><u>' + Math.round(RATE * 100) + '% of approved</u></div>'
-      + heroGoalHtml() });
+      + heroGoalHtml(), aside: heroAside() });
+  }
+  // Duo only (css/page-hero.css .pgh-split): a side card beside the hero on the inner screen, under it on the cover.
+  // Managers: the month's top three sellers by approved dollars, the viewer's own row highlighted (or their rank under
+  // the three). Techs only get their own upsells from the database, so they can't be ranked: theirs is "Your month".
+  function ordinal(n){ var s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
+  function firstName(n){ return String(n || '').trim().split(/\s+/)[0] || 'Someone'; }
+  function heroAside(){
+    var mgr = isManager(), now = month === monthKey(new Date()), mo = longMonth(month);
+    var inMonth = (Array.isArray(rows) ? rows : []).filter(function(x){ return monthOf(x) === month && visible(x); });
+    var appr = inMonth.filter(function(x){ return status(x) === 'approved'; });
+    var calm = function(t, s){ return '<div class="up-ha-calm"><span class="up-ha-ic" aria-hidden="true">' + ic('trophy', 20) + '</span><b>' + esc(t) + '</b><small>' + esc(s) + '</small></div>'; };
+    var row = function(av, name, sub, tag, cls, tagCls){ return '<div class="pgh-ar' + (cls ? ' ' + cls : '') + '">' + av + '<span class="pgh-am"><b>' + name + '</b><small>' + esc(sub) + '</small></span><span class="pgh-tag' + (tagCls ? ' ' + tagCls : '') + '">' + esc(tag) + '</span></div>'; };
+    if(mgr){
+      var by = {}, meId = me().uid;
+      appr.forEach(function(x){ var k = x.staff_id || who(x); var t = by[k] || (by[k] = { k: k, name: who(x), amt: 0 }); t.amt += amt(x); });
+      var list = Object.keys(by).map(function(k){ return by[k]; }).sort(function(a, b){ return b.amt - a.amt || (a.name < b.name ? -1 : 1); });
+      var html;
+      if(!list.length) html = calm('No approved upsells yet ' + (now ? 'this month' : 'in ' + mo), 'Approve what the team logs and the top three show here.');
+      else {
+        var myI = -1; list.forEach(function(t, i){ if(t.k === meId) myI = i; });
+        html = '<div class="pgh-al' + (myI > 2 ? ' up-ha-tight' : '') + '">' + list.slice(0, 3).map(function(t, i){
+          var you = i === myI;
+          return row('<span class="pgh-aav' + (you ? ' is-me' : '') + '" aria-hidden="true">' + esc(initials(t.name)) + '</span>', esc(firstName(t.name)) + (you ? ' <em class="up-ha-you">You</em>' : ''),
+            money(t.amt) + ' approved', ordinal(i + 1), 'up-ha-r' + (you ? ' is-me' : ''), i === 0 ? 'up-ha-1' : '');
+        }).join('') + '</div>'
+          + (myI > 2 ? '<p class="up-ha-me">You’re ' + ordinal(myI + 1) + ' · ' + esc(money(list[myI].amt)) + ' approved</p>' : '');
+      }
+      return { title: 'Top sellers', meta: mo, label: 'Top sellers, ' + mo, cls: 'up-split', html: html };
+    }
+    var wait = inMonth.filter(function(x){ return status(x) === 'submitted'; });
+    var rowsH = [];
+    if(appr.length) rowsH.push(row('<span class="pgh-aav is-me" aria-hidden="true">' + ic('check', 16) + '</span>', 'Approved', money(sum(appr, amt)) + ' · ' + plural(appr.length, 'upsell'), '+' + money2(sum(appr, earned)), '', 'is-ok'));
+    if(wait.length) rowsH.push(row('<span class="pgh-aav" aria-hidden="true">' + ic('clock-hour-4', 16) + '</span>', 'Waiting on a manager', money(sum(wait, amt)) + ' · ' + plural(wait.length, 'upsell'), 'earns ' + money2(sum(wait, function(x){ return amt(x) * (x.rate != null ? Number(x.rate) : RATE); })), '', 'is-amber'));
+    if(appr.length){
+      var bs = {}; appr.forEach(function(x){ var k = x.service || 'Other'; var t = bs[k] || (bs[k] = { name: k, n: 0, amt: 0 }); t.n++; t.amt += amt(x); });
+      var top = Object.keys(bs).map(function(k){ return bs[k]; }).sort(function(a, b){ return b.amt - a.amt || b.n - a.n; })[0];
+      rowsH.push(row('<span class="pgh-aav" aria-hidden="true">' + ic('activity', 16) + '</span>', esc(top.name), money(top.amt) + ' · ' + plural(top.n, 'upsell'), 'Top', '', ''));
+    }
+    return { title: 'Your month', meta: mo, label: 'Your upsells, ' + mo, cls: 'up-split',
+      html: appr.length || wait.length ? '<div class="pgh-al">' + rowsH.slice(0, 3).join('') + '</div>'
+        : calm('No approved upsells yet ' + (now ? 'this month' : 'in ' + mo), 'Log one after a job. It counts once a manager approves it.') };
   }
   function phoneHtml(scope, appr, waitingAll){
     var mgr = isManager(), h = '<div class="pgm">';
