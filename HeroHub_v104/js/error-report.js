@@ -144,6 +144,8 @@
       if(r instanceof Error || (r && typeof r.message === 'string')) msg = r.message;
       else if(typeof r === 'string') msg = r;
       else msg = 'Promise rejected with ' + (r == null ? String(r) : (r.constructor && r.constructor.name) || typeof r);
+      // Realtime refuses an expired token for a moment after the device wakes; the session refreshes itself, so it isn't a fault.
+      if(/^InvalidJWTToken: Invalid value for JWT claim "exp"/.test(msg)) return;
       report('Unhandled rejection', msg, '', 0, 0, r && r.stack, r && r.name);
     }catch(x){}
   });
