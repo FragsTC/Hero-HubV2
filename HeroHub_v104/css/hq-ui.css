@@ -21,14 +21,14 @@ html[data-theme="dark"], body.dark-mode { --hq-lift: 0 1px 2px rgba(0, 0, 0, .3)
   box-shadow: none; filter: none;
   transition: background-color var(--hq-t-out) var(--hq-ease), color var(--hq-t-out) var(--hq-ease), border-color var(--hq-t-out) var(--hq-ease), transform var(--hq-t-out) var(--hq-ease);
 }
-.btn-primary:hover { background: var(--m-primary-dark); }
+.btn-primary:hover { background: var(--hq-btn-primary-hover); }
 /* Outlined buttons tint on hover instead of flooding with blue. */
 .btn-secondary:hover, .btn-ghost:hover, .mgr-btn:hover, .timeoff-manager-shortcut:hover { background: var(--m-primary-light); color: var(--m-primary-text); }
 .btn-ghost.is-danger:hover { background: var(--m-error-light); color: var(--m-on-tint-error); }
 .ed-refresh:hover, .mcc-refresh:hover, .ow-refresh:hover, .company-add-btn:hover { background: color-mix(in srgb, var(--m-primary) 16%, var(--m-primary-light)); color: var(--m-primary-text); }
 .btn-approve:hover, .btn-deny:hover { filter: none; }
-.btn-approve:hover { background: color-mix(in srgb, var(--m-success) 86%, #0B1220); }
-.btn-deny:hover { background: color-mix(in srgb, var(--m-error) 86%, #0B1220); }
+.btn-approve:hover { background: var(--hq-btn-primary-hover); }
+.btn-deny:hover { background: var(--m-error-light); color: var(--hq-btn-danger-text); }
 @media (hover: hover) and (pointer: fine) {
   :is(.btn-primary, .btn-secondary, .btn-ghost, .btn-approve, .btn-deny, .mgr-btn, .company-add-btn, .hq-btn):not(:disabled):hover { transform: translateY(-1px); transition-duration: var(--hq-t-in); }
   .hh-mo-tile:hover, .hq-lift:hover { transform: translateY(-2px); box-shadow: var(--hq-lift); }
@@ -103,8 +103,9 @@ html[data-theme="dark"], body.dark-mode { --hq-lift: 0 1px 2px rgba(0, 0, 0, .3)
 .hq-dlg h3 { margin: 0 0 6px; font-size: 18px; font-weight: 600; line-height: 1.3; }
 .hq-dlg p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--m-text-2); white-space: pre-line; }
 .hq-dlg-b { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; flex-wrap: wrap; }
-.hq-dlg.is-danger .hq-dlg-ok { background: var(--m-error); border-color: var(--m-error); color: #fff; }
-.hq-dlg.is-danger .hq-dlg-ok:hover { background: color-mix(in srgb, var(--m-error) 86%, #0B1220); }
+/* destructive confirm: outlined with error text, never filled (the button rule in css/materialm.css) */
+.hq-dlg.is-danger .hq-dlg-ok { background: transparent; border: 1px solid var(--hq-btn-danger-line); color: var(--hq-btn-danger-text); }
+.hq-dlg.is-danger .hq-dlg-ok:hover { background: var(--m-error-light); color: var(--hq-btn-danger-text); }
 @keyframes hq-fade-out { to { opacity: 0; } }
 
 /* ---------- help hints ([data-tip]) ---------- */

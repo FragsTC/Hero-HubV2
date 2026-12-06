@@ -186,19 +186,31 @@
     if(g === 'loading' || g == null) return '<div id="up-hgoal" class="pgx-hgoal is-wait" aria-hidden="true"></div>';
     if(g === 'error') return '<div id="up-hgoal" class="pgx-hgoal"><button type="button" class="pgh-chip" data-up-goal-retry>The team goal didn’t load. Try again</button></div>';
     var sold = Math.round(g.sold || 0), pct = g.goal ? Math.min(100, sold / g.goal * 100) : 0;
+    // The goal's state in one line (it used to sit in the summary card under the hero): what's left and the days to do it,
+    // the goal hit, or, for managers, that there's no goal yet.
+    var now = month === monthKey(new Date()), dl = daysLeft(month), st = '';
+    if(g.goal != null) st = sold >= g.goal ? 'Goal hit · ' + (sold > g.goal ? money(sold - g.goal) + ' over' : 'right on target')
+      : money(Math.max(g.goal - sold, 0)) + ' to go' + (now && dl ? ' · ' + dl + ' day' + (dl === 1 ? '' : 's') + ' left' : now ? '' : ' · ended');
+    else if(mgr) st = 'No team goal for ' + longMonth(month);
     var inner = '<span class="pgx-bar"><i style="--w:' + pct.toFixed(2) + '%"></i></span>'
-      + '<span class="pgx-barl"><span>' + money(sold) + ' sold</span><span>' + (g.goal != null ? 'Goal ' + money(g.goal) : mgr ? 'Set a goal' : 'No goal set') + '</span></span>';
+      + '<span class="pgx-barl"><span>' + (mgr ? '' : 'Team ') + money(sold) + ' sold</span><span>' + (g.goal != null ? 'Goal ' + money(g.goal) : mgr ? 'Set a goal' : 'No goal set') + '</span></span>'
+      + (st ? '<span class="pgx-gst">' + esc(st) + '</span>' : '');
     return mgr ? '<button type="button" id="up-hgoal" class="pgx-hgoal pgx-hgbtn" data-up-goal-edit aria-label="' + esc(money(sold) + ' sold. ' + (g.goal != null ? 'Goal ' + money(g.goal) + '. Change the ' + longMonth(month) + ' goal' : 'Set a ' + longMonth(month) + ' goal')) + '">' + inner + '</button>'
       : '<div id="up-hgoal" class="pgx-hgoal" role="img" aria-label="' + esc(money(sold) + ' sold' + (g.goal != null ? ' of a ' + money(g.goal) + ' team goal' : '')) + '">' + inner + '</div>';
   }
-  function heroHtml(earn){
+  // Phones: the hero is the one place for commission, sold, the goal and the approved / waiting counts (the laptop's
+  // summary card isn't drawn under it, so nothing shows twice).
+  function heroHtml(earn, nAppr, nWait, mySold){
     if(!window.hqHero) return '';
     var mgr = isManager();
     return hqHero({ icon: 'activity', title: 'Upsells', sub: monthName(month), cls: 'pgx-up', body:
       '<div class="pgh-sub pgx-lbl">' + (mgr ? 'Commission owed' : 'You’ve earned') + '</div>'
       + '<div class="pgh-big pgx-tight"><span id="up-hn">' + money(earn) + '</span><u>' + Math.round(RATE * 100) + '% of approved</u></div>'
-      + heroGoalHtml(), aside: heroAside() });
+      + heroGoalHtml()
+      + '<div class="pgx-upst">' + (mgr ? '' : '<span><b>' + money(mySold) + '</b> sold</span>') + '<span><b>' + nAppr + '</b> approved</span><span' + (nWait ? ' class="is-wait"' : '') + ' title="' + (mgr ? 'From the team, all months' : 'Yours, all months') + '"><b>' + nWait + '</b> waiting</span></div>',
+      aside: heroAside() });
   }
+  function phoneUi(){ return !!(window.hqHero && hqHero.phone && hqHero.phone()); }
   // Duo only (css/page-hero.css .pgh-split): a side card beside the hero on the inner screen, under it on the cover.
   // Managers: the month's top three sellers by approved dollars, the viewer's own row highlighted (or their rank under
   // the three). Techs only get their own upsells from the database, so they can't be ranked: theirs is "Your month".
@@ -319,7 +331,7 @@
     var earn = sum(appr, earned);
     var waitingAll = rows.filter(function(x){ return status(x) === 'submitted' && (mgr || mine(x)); });
     var waitElsewhere = waitingAll.filter(function(x){ return monthOf(x) !== month; });
-    var html = heroHtml(earn) + phoneHtml(scope, appr, waitingAll);
+    var html = heroHtml(earn, appr.length, waitingAll.length, sold) + phoneHtml(scope, appr, waitingAll), phone = phoneUi();
 
     html += '<div class="up-month"><button type="button" class="rq-icon-btn" data-up-month="-1" aria-label="Previous month">' + ic('chevron-left', 20) + '</button>'
       + '<strong>' + esc(monthName(month)) + '</strong>'
@@ -332,12 +344,12 @@
     var newest = waitElsewhere.map(monthOf).sort().pop();
     var elsewhere = waitElsewhere.length ? '<p class="up-elsewhere">' + ic('clock-hour-4', 18) + '<span>' + plural(waitElsewhere.length, 'more upsell') + ' waiting from other months.</span><button type="button" class="rq-link" data-up-goto="' + newest + '" data-up-wait>Show ' + esc(longMonth(newest)) + '</button></p>' : '';
     html += '<div class="up-grid' + (mgr ? '' : ' is-me') + (none ? ' is-none' : '') + '">';
-    // summary
-    html += '<section class="up-card up-sum" style="--i:0"><span class="up-sum-ic" aria-hidden="true">' + ic('dollar', 34) + '</span>'
+    // summary (laptops; on phones the hero above carries all of it)
+    if(!phone) html += '<section class="up-card up-sum" style="--i:0"><span class="up-sum-ic" aria-hidden="true">' + ic('dollar', 34) + '</span>'
       + '<div class="up-sum-main"><span class="up-lbl">' + (mgr ? 'Commission owed' : 'You’ve earned') + '</span>'
       + '<b class="up-big" data-up-count="' + earn + '">' + money2(earn) + '</b>'
       + '<small>' + Math.round(RATE * 100) + '% of approved upsells</small>'
-      + '<div class="up-minis"><div><b>' + money(sold) + '</b><span>sold</span></div><div><b>' + appr.length + '</b><span>approved</span></div>'
+      + '<div class="up-minis"><div class="up-mini-sold"><b>' + money(sold) + '</b><span>sold</span></div><div><b>' + appr.length + '</b><span>approved</span></div>'
       + '<div class="' + (waitingAll.length ? 'is-wait' : '') + '" title="' + (mgr ? 'From the team, all months' : 'Yours, all months') + '"><b>' + waitingAll.length + '</b><span>waiting</span></div></div></div>'
       + goalHtml() + '</section>';
     if(none){
@@ -413,7 +425,7 @@
   function item(x, i){
     var st = status(x), mgr = isManager(), own = mine(x);
     var acts = '';
-    if(mgr && st === 'submitted') acts = '<div class="up-acts"><button type="button" class="btn-secondary" data-up-set="declined" data-id="' + esc(x.id) + '">Decline</button><button type="button" class="btn-primary up-approve" data-up-set="approved" data-id="' + esc(x.id) + '">' + ic('check', 16) + '<span>Approve</span></button></div>';
+    if(mgr && st === 'submitted') acts = '<div class="up-acts"><button type="button" class="btn-deny" data-up-set="declined" data-id="' + esc(x.id) + '">Decline</button><button type="button" class="btn-primary up-approve" data-up-set="approved" data-id="' + esc(x.id) + '">' + ic('check', 16) + '<span>Approve</span></button></div>';
     else if(mgr && st !== 'submitted') acts = '<button type="button" class="rq-link up-undo" data-up-set="submitted" data-id="' + esc(x.id) + '">Undo ' + (st === 'approved' ? 'approval' : 'decline') + '</button>';
     var canDel = mgr || (own && st === 'submitted');
     var flow = st === 'approved' ? '<i></i>Logged<em></em><i></i>Approved'
@@ -447,6 +459,13 @@
     }catch(e){ if(!queue){ var ul = $('hq-upq-list'); if(ul) ul.innerHTML = '<li class="hq-upq-empty">Upsells couldn\u2019t load. Check your signal and tap Refresh on the dashboard.</li>'; } return; }
     renderWidget();
   }
+  // Crossing the phone / laptop line (rotating a tablet, the Duo unfolding) redraws, so the summary card comes and goes
+  // with the hero instead of showing twice or not at all.
+  try{
+    var upMq = window.matchMedia('(max-width: 1023px)');
+    var onMq = function(){ if($('up-body') && document.querySelector('#upsells.active') && Array.isArray(rows)) render(); };
+    if(upMq.addEventListener) upMq.addEventListener('change', onMq); else if(upMq.addListener) upMq.addListener(onMq);
+  }catch(e){}
   function renderWidget(){
     if(queue && window.hhNavCount) window.hhNavCount('upsells', queue.length);
     var ul = $('hq-upq-list'), count = $('hq-upq-count'); if(!ul || !queue) return;
@@ -461,7 +480,7 @@
         + '<small>' + esc(who(x)) + ' \u00b7 ' + esc(fmtDay(x.date)) + (x.notes ? ' \u00b7 ' + esc(String(x.notes).slice(0, 60)) : '') + '</small></div>'
         + '<div class="hq-upq-side"><b>' + money(x.amount) + '</b><small>earns ' + money2((Number(x.amount) || 0) * (x.rate != null ? Number(x.rate) : RATE)) + '</small></div>'
         + '<div class="hq-upq-acts"><button type="button" class="btn-primary hq-upq-yes" data-upq-set="approved" data-id="' + esc(x.id) + '" aria-label="Approve ' + esc((x.service || 'upsell') + ' from ' + who(x)) + '">' + ic('check', 16) + '<span>Approve</span></button>'
-        + '<button type="button" class="btn-secondary hq-upq-no" data-upq-set="declined" data-id="' + esc(x.id) + '" aria-label="Decline ' + esc((x.service || 'upsell') + ' from ' + who(x)) + '">Decline</button></div></li>';
+        + '<button type="button" class="btn-deny hq-upq-no" data-upq-set="declined" data-id="' + esc(x.id) + '" aria-label="Decline ' + esc((x.service || 'upsell') + ' from ' + who(x)) + '">Decline</button></div></li>';
     }).join('') + (n > show.length ? '<li class="hq-upq-more"><button type="button" class="rq-link" onclick="goTo(\'upsells\')">' + (n - show.length) + ' more waiting ' + ic('chevron-right', 16) + '</button></li>' : '');
   }
   document.addEventListener('click', function(e){

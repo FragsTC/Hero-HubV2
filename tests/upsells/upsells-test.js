@@ -127,7 +127,11 @@ async function layoutOk(p) {
   });
 }
 
-const goalTxt = (p) => txt(p, '#up-goal');
+// Phones have no summary card: the page hero is the one place for commission, sold, the goal and the counts (8.76.2).
+const isPhone = (p) => p.viewportSize().width < 1024;
+const goalSel = (p) => isPhone(p) ? '#up-hgoal' : '#up-goal';
+const goalTxt = (p) => txt(p, goalSel(p));
+const sumTxt = async (p) => isPhone(p) ? (await txt(p, '#up-hn')) + ' ' + (await txt(p, '#upsells .pgh')) : txt(p, '.up-sum');
 const CASES = {
   // Managers: goal carried from last month, split by tech; edit it in a sheet; By month shows a dash per goal month.
   async goal_manager(browser) {
@@ -136,11 +140,17 @@ const CASES = {
       const s = await setup(browser, { viewport: vp, theme, goals: { [mkey(-1)]: 1000 } });
       const p = s.page;
       let g = await goalTxt(p);
-      check(/\$580 of \$1,000/.test(g) && /58%/.test(g) && /\$420 to go/.test(g), tag + ' goal text: ' + g);
-      check(/Dylan/.test(g) && /Ryan/.test(g), tag + ' legend: ' + g);
-      check(await p.$$eval('#up-goal .up-goal-bar > i', is => is.length) === 2, tag + ' two tech segments');
-      if (vp === VP.phone) await shot(p, 'goal-manager-phone.png');
-      await p.click('#up-goal [data-up-goal-edit]'); await wait(p, 400);
+      if (vp === VP.phone) {
+        check(/\$580 sold/.test(g) && /Goal \$1,000/.test(g) && /\$420 to go/.test(g), tag + ' hero goal text: ' + g);
+        check(!(await p.$('#up-goal')) && !(await p.$('.up-sum')), tag + ' summary card drawn under the hero');
+        await shot(p, 'goal-manager-phone.png');
+        await p.click('#up-hgoal[data-up-goal-edit]'); await wait(p, 400);
+      } else {
+        check(/\$580 of \$1,000/.test(g) && /58%/.test(g) && /\$420 to go/.test(g), tag + ' goal text: ' + g);
+        check(/Dylan/.test(g) && /Ryan/.test(g), tag + ' legend: ' + g);
+        check(await p.$$eval('#up-goal .up-goal-bar > i', is => is.length) === 2, tag + ' two tech segments');
+        await p.click('#up-goal [data-up-goal-edit]'); await wait(p, 400);
+      }
       check(/Edit team goal/.test(await txt(p, '.m3-sheet')), tag + ' sheet title');
       check(/comes from/.test(await txt(p, '.m3-sheet')), tag + ' sheet says where the goal comes from');
       check(!(await p.$('.m3-sheet .m3-btn:text("Clear goal")')), tag + ' clear offered for an inherited goal');
@@ -152,7 +162,7 @@ const CASES = {
       const save = await p.evaluate(() => window.__goalCalls.filter(c => c[0] === 'hub_upsell_goal_save'));
       check(save.length === 1 && save[0][1].p_month === mkeyNow() && save[0][1].p_amount === 500, tag + ' save call ' + JSON.stringify(save));
       g = await goalTxt(p);
-      check(/Goal hit/.test(g) && /\$80 over/.test(g) && await p.$('#up-goal .up-goal-mark'), tag + ' hit state: ' + g);
+      check(/Goal hit/.test(g) && /\$80 over/.test(g) && (vp === VP.phone || await p.$('#up-goal .up-goal-mark')), tag + ' hit state: ' + g);
       await p.click('#up-body [data-up-view="month"]'); await wait(p, 1200);
       const ticks = await p.$$eval('#up-viz .up-gtick:not(.is-key)', t => t.length);
       check(ticks === 2, tag + ' goal dashes ' + ticks);
@@ -177,12 +187,12 @@ const CASES = {
     check(!s.errors.length, 'errors ' + s.errors.join('|')); await s.close();
 
     s = await setup(browser, { role: 'field', uid: 'u3', viewport: VP.phone });
-    check(await s.page.$eval('#up-goal', e => e.hidden), 'tech sees an empty goal');
+    check(/No goal set/.test(await goalTxt(s.page)) && !(await s.page.$('[data-up-goal-edit]')), 'tech sees no goal and no way to set one: ' + await goalTxt(s.page));
     await s.close();
     s = await setup(browser, { role: 'field', uid: 'u2', viewport: VP.phone, theme: 'dark', goals: { [mkey(0)]: 1000 } });
     const g = await goalTxt(s.page);
-    check(/\$580 of \$1,000/.test(g) && /You \$300/.test(g) && /Rest of the team/.test(g), 'tech goal: ' + g);
-    check(!(await s.page.$('#up-goal [data-up-goal-edit]')), 'tech can edit the goal');
+    check(/\$580 sold/.test(g) && /Goal \$1,000/.test(g) && /\$420 to go/.test(g), 'tech goal: ' + g);
+    check(!(await s.page.$('[data-up-goal-edit]')), 'tech can edit the goal');
     await shot(s.page, 'goal-tech-phone-dark.png');
     await s.page.click('#up-body [data-up-view="month"]'); await wait(s.page, 900);
     check(!(await s.page.$('#up-viz .up-gtick')), 'tech sees team goal dashes on their own bars');
@@ -209,8 +219,11 @@ const CASES = {
       const s = await setup(browser, { viewport: vp, theme });
       const p = s.page;
       check(await p.evaluate(t => document.documentElement.getAttribute('data-theme') === t, theme), tag + ' theme');
-      const sum = await txt(p, '.up-sum');
-      check(/Commission owed/.test(sum) && /\$58\.00/.test(sum) && /\$580 sold/.test(sum) && /3 approved/.test(sum) && /3 waiting/.test(sum), tag + ' summary ' + sum);
+      const sum = await sumTxt(p);
+      check(/Commission owed/.test(sum) && /\$58(\.00)?(?!\d)/.test(sum) && /\$580 sold/.test(sum) && /3 approved/.test(sum) && /3 waiting/.test(sum), tag + ' summary ' + sum);
+      // Said once: on phones the hero holds it and no summary card is drawn; on laptops there is no hero.
+      const heroShown = await p.$eval('#upsells .pgh', e => !!e.getClientRects().length).catch(() => false);
+      check(vp.width < 1024 ? heroShown && !(await p.$('.up-sum')) : !heroShown && !!(await p.$('.up-sum')), tag + ' summary should show once');
       if (vp.width < 1024) {
         const hero = await txt(p, '#upsells .pgh');
         check(/Commission owed/.test(hero) && await txt(p, '#up-hn') === '$58' && /\$580 sold/.test(hero) && /Set a goal|Goal \$/.test(hero), tag + ' hero ' + hero);
@@ -259,8 +272,8 @@ const CASES = {
       // One Log button on screen: in the card on desktop, the floating button on phones.
       const logBtns = await p.evaluate(() => [...document.querySelectorAll('.up-none .hq-empty-btn, .m3-fab')].filter(e => !e.hidden && e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden').length);
       check(logBtns === 1, 'expected one Log button, saw ' + logBtns);
-      check(/\$0\.00/.test(await txt(p, '.up-sum')), 'summary not zero');
-      check(/Set a goal/.test(await txt(p, '.up-sum')), 'goal strip missing for managers');
+      check(/\$0(\.00)?(?!\d)/.test(await sumTxt(p)), 'summary not zero');
+      check(/Set a goal/.test(await sumTxt(p)), 'goal strip missing for managers');
       // waiting rows from other months are pointed out, and the link goes there
       check(/3 more upsells waiting from other months/.test(await txt(p, '.up-none .up-elsewhere')), 'elsewhere note ' + await txt(p, '.up-elsewhere'));
       if (vp === WIDE) {
@@ -293,8 +306,8 @@ const CASES = {
     for (const [vp, theme] of [[VP.phone, 'light'], [WIDE, 'dark']]) {
       const s = await setup(browser, { role: 'field', uid: 'u2', viewport: vp, theme });
       const p = s.page;
-      const sum = await txt(p, '.up-sum');
-      check(/You’ve earned/.test(sum) && /\$30\.00/.test(sum) && /\$300 sold/.test(sum) && /2 approved/.test(sum) && /1 waiting/.test(sum), 'tech summary ' + sum);
+      const sum = await sumTxt(p);
+      check(/You’ve earned/.test(sum) && /\$30(\.00)?(?!\d)/.test(sum) && /\$300 sold/.test(sum) && /2 approved/.test(sum) && /1 waiting/.test(sum), 'tech summary ' + sum);
       check(!(await p.$('.up-pay')) && !(await p.$('[data-up-set]')), 'tech sees payroll or decisions');
       const t = await typeRows(p);
       check(t.length === 1 && t[0].name === 'Screen detailing' && t[0].amt === '$300', 'tech by type ' + JSON.stringify(t));
@@ -320,16 +333,16 @@ const CASES = {
     await p.click('.up-all [data-up-set="approved"]'); await wait(p, 900);
     const upd = await p.evaluate(() => window.__upCalls.filter(c => c.write === 'update').map(c => c.values.data));
     check(upd.length === 1 && upd[0].status === 'approved' && upd[0].decidedBy === 'Tim Cook', 'approve write ' + JSON.stringify(upd));
-    const sum = await txt(p, '.up-sum');
+    const sum = await sumTxt(p);
     check(/2 waiting/.test(sum) && /4 approved/.test(sum), 'after approve ' + sum);
     await p.click('.up-all [data-up-set="declined"]'); await wait(p, 900);
     const upd2 = await p.evaluate(() => window.__upCalls.filter(c => c.write === 'update').map(c => c.values.data));
     check(upd2.length === 2 && upd2[1].status === 'declined', 'decline write');
-    check(/1 waiting/.test(await txt(p, '.up-sum')), 'after decline');
+    check(/1 waiting/.test(await sumTxt(p)), 'after decline');
     await p.click('[data-up-filter="approved"]'); await wait(p, 300);
     check(await p.$$eval('.up-all .up-item', l => l.every(x => x.classList.contains('is-approved'))), 'approved filter');
     await p.click('.up-all .up-undo'); await wait(p, 900);
-    check(/2 waiting/.test(await txt(p, '.up-sum')), 'undo approval');
+    check(/2 waiting/.test(await sumTxt(p)), 'undo approval');
     check(!s.errors.length, 'errors ' + s.errors.join('|')); await s.close();
   },
   // A tech logs one; it lands in the list as waiting.
@@ -341,7 +354,7 @@ const CASES = {
     await p.click('#up-dialog [data-save]'); await wait(p, 600);
     const ins = await p.evaluate(() => window.__upCalls.filter(c => c.write === 'insert').map(c => c.values.data));
     check(ins.length === 1 && ins[0].status === 'submitted' && ins[0].amount === 150, 'insert ' + JSON.stringify(ins));
-    check(/2 waiting/.test(await txt(p, '.up-sum')), 'waiting count after log');
+    check(/2 waiting/.test(await sumTxt(p)), 'waiting count after log');
     check(!s.errors.length, 'errors ' + s.errors.join('|')); await s.close();
   },
   // Hero Club: the home-size picker shows the three house drawings; the picked one is a filled blue tile.

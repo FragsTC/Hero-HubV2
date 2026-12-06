@@ -15,7 +15,8 @@ const secState = (page, sec) => page.evaluate((n) => {
   return { folded: s.classList.contains('is-folded'), expanded: b.getAttribute('aria-expanded'), disabled: b.getAttribute('aria-disabled'), itemsShown: items.offsetParent !== null, badge: b.querySelector('.m-nav-sec-badge').hidden ? '' : b.querySelector('.m-nav-sec-badge').textContent };
 }, sec);
 const subs = (page, item) => page.evaluate((i) => {
-  const box = document.querySelector('#hh-desktop-sidebar .m-nav-item[data-item="' + i + '"] .m-nav-subs');
+  // A pinned page is listed once, at the top, and that row carries its links (8.76.2); otherwise its row in its group.
+  const box = document.querySelector('#hh-desktop-sidebar .m-nav-item[data-pin-item="' + i + '"] .m-nav-subs') || document.querySelector('#hh-desktop-sidebar .m-nav-item[data-item="' + i + '"] .m-nav-subs');
   return { open: !!box && !box.hidden && box.offsetParent !== null, labels: box ? [].map.call(box.querySelectorAll('[data-nav-sub]'), b => b.textContent.trim()) : [] };
 }, item);
 // Two pages that share a browser context (so localStorage survives a "reload").
@@ -150,6 +151,31 @@ const CASES = {
     await s.page.click('#hh-desktop-sidebar [data-nav-sub="form:damage-waiver"]');
     await wait(s.page, 500);
     check(await s.page.evaluate(() => hqForms.state.view === 'fill' && !!document.getElementById('fm-f-customerName')), 'waiver link did not open the fill-in form');
+    noErrors(s); await s.close();
+  },
+
+  // Pinned pages show once: the group copy hides, sub-page rows included; the pin icon shows only on hover or focus.
+  async pins_once(browser) {
+    const s = await signedInPage(browser, { role: 'admin', viewport: { width: 1440, height: 1000 } });
+    await wait(s.page, 300);
+    const r = await s.page.evaluate(() => {
+      const vis = (e) => !!e && e.offsetParent !== null;
+      const ids = [...document.querySelectorAll('#hh-desktop-sidebar .m-nav-pins [data-pin-item]')].map(e => e.getAttribute('data-pin-item'));
+      const twice = ids.filter(id => vis(document.querySelector('#hh-desktop-sidebar .m-nav-item[data-item="' + id + '"]')));
+      const pinRow = document.querySelector('#hh-desktop-sidebar .m-nav-pins [data-pin-item="boards"]');
+      return { ids, twice, chevron: vis(pinRow && pinRow.querySelector('.m-nav-more')), pinOpacity: getComputedStyle(pinRow.querySelector('.m-nav-pin')).opacity };
+    });
+    check(r.ids.join('|') === 'upsells|checks|boards|timeoff', 'default pins ' + r.ids.join('|'));
+    check(!r.twice.length, 'listed twice: ' + r.twice.join('|'));
+    check(r.chevron, 'pinned Boards row lost its chevron');
+    check(r.pinOpacity === '0', 'pin icon showing without hover: ' + r.pinOpacity);
+    await s.page.hover('#hh-desktop-sidebar .m-nav-pins [data-pin-item="boards"] > button[data-go]'); await wait(s.page, 300);
+    check(await s.page.$eval('#hh-desktop-sidebar .m-nav-pins [data-pin-item="boards"] > .m-nav-pin', e => getComputedStyle(e).opacity) === '1', 'pin icon hidden on hover');
+    await s.page.click('#hh-desktop-sidebar .m-nav-pins [data-pin-item="boards"] > .m-nav-more');
+    check((await subs(s.page, 'boards')).open, 'pinned Boards chevron did not open its links');
+    // Unpinning brings the row back in its group, links and all.
+    await s.page.click('#hh-desktop-sidebar .m-nav-pins [data-pin-item="boards"] > .m-nav-pin'); await wait(s.page, 300);
+    check(await s.page.$eval('#hh-desktop-sidebar .m-nav-item[data-item="boards"]', e => e.offsetParent !== null && !!e.querySelector('.m-nav-more')), 'Boards did not come back in its group');
     noErrors(s); await s.close();
   },
 

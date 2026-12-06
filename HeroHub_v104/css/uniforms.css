@@ -288,8 +288,8 @@
 .uni-op-done svg { flex: none; }
 .uni-op-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 2px; }
 .uni-op-btn.btn-primary, .uni-op-btn.btn-secondary { width: auto; min-height: 38px; padding: 6px 18px; margin: 0; }
-.uni-op-decline.btn-secondary { color: var(--m-error); border-color: var(--m-error); }
-@media (hover: hover) and (pointer: fine) { .uni-op-decline.btn-secondary:hover { background: var(--m-error); color: #fff; } }
+.uni-op-decline.btn-secondary { color: var(--hq-btn-danger-text); border-color: var(--hq-btn-danger-line); }
+@media (hover: hover) and (pointer: fine) { .uni-op-decline.btn-secondary:hover { background: var(--m-error-light); color: var(--hq-btn-danger-text); } }
 
 /* deductions */
 .uni-op-group { display: flex; flex-direction: column; gap: 12px; margin: 0; min-width: 0; }

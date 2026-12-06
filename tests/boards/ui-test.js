@@ -275,7 +275,8 @@ const CASES = {
   async nav_managers_only(browser) {
     for (const role of ['admin', 'manager']) {
       const s = await signedInPage(browser, { role, fixtures: teamFixtures() });
-      const btn = await s.page.$('#hh-desktop-sidebar .m-nav-item:not(.is-pinned) > [data-go="boards"]');
+      // Boards is pinned by default for managers, so it shows once, in Pinned; its Apps row is the hidden copy (8.76.2).
+      const btn = await s.page.$('#hh-desktop-sidebar .m-nav-item:not(.is-pin-dup) > [data-go="boards"]');
       check(btn && await btn.isVisible(), role + ': no visible Boards in the menu');
       check(/Boards/.test(await btn.innerText()), 'button text');
       const after = await s.page.$$eval('#hh-desktop-sidebar .m-nav-item:not(.is-pinned) > button[data-go]', els => els.map(e => e.getAttribute('data-go')));

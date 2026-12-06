@@ -19,6 +19,7 @@ Hero HQ is the staff app for Window Hero RDU: techs clock in, check out gear, lo
 ## Colour
 
 - Hero HQ blue `m-primary` (#0074BA) is the brand. It fills the phone page header, primary buttons, the FAB and selected states. No violet or purple, anywhere.
+- One button rule. Primary (the main thing to do on a row or card, Approve included): filled `m-primary`, white text. Secondary: outlined, `m-border-strong` edge, `m-primary-text` label. Destructive (Decline, Deny, Delete): outlined with `m-on-tint-error` text, never filled. No black or navy filled buttons; only the white and blue buttons inside the page headers differ. Page-local buttons take the `--hq-btn-*` tokens in `css/materialm.css`.
 - Pages sit on `m-bg`; content sits on `m-surface` cards with a 1px `m-border` edge and `m-shadow`. Rows inside a card use `m-surface-2`.
 - Text: `m-text` for headings and key figures, `m-text-2` for body copy, `m-text-3` for hints and timestamps. Blue text is always `m-primary-text`, never `m-primary`.
 - State colours come in pairs: a tint for the ground (`m-success-light`, `m-warning-light`, `m-error-light`, `m-primary-light`) and an `m-on-tint-*` for the text on it. The saturated fills (`m-success`, `m-warning`, `m-error`, `m-secondary`, `m-info`) are for dots, bars and chart marks, never for small text.
@@ -71,11 +72,11 @@ Light values on `:root`, dark values under `html[data-theme="dark"]`. Tokens nam
 | `m-primary-text` | `#0067a6` | `#5ab8f0` | Blue used as text and outlined-button labels; passes 4.5:1 on m-surface and m-primary-light in both themes. |
 | `m-secondary` | `#47d7bc` | `#47d7bc` | Teal accent for decoration and charts only; never text. |
 | `m-secondary-light` | `#edfbf7` | `#0c4339` | Teal tint behind m-on-tint-secondary text. |
-| `m-success` | `#00ceb6` | `#13deb9` | Success fill (approve buttons, done dots). Text on success tints is m-on-tint-success. |
+| `m-success` | `#00ceb6` | `#13deb9` | Success fill (done dots, ok marks). Text on success tints is m-on-tint-success. |
 | `m-success-light` | `#e6fffa` | `#1b3c48` | Success tint: ok badges and alerts. |
 | `m-warning` | `#ffae1f` | `#ffae1f` | Warning fill for dots and bars; never text. |
 | `m-warning-light` | `#fef5e5` | `#4d3a2a` | Warning tint: warn badges and alerts. |
-| `m-error` | `#ff6692` | `#ff6692` | Error fill: deny buttons, tab count bubbles, chart marks. Text on error tints is m-on-tint-error. |
+| `m-error` | `#ff6692` | `#ff6692` | Error fill: tab count bubbles, chart marks (never a button fill). Text on error tints is m-on-tint-error. |
 | `m-error-light` | `#fdede8` | `#4b313d` | Error tint: bad badges and alerts, chip counts. |
 | `m-info` | `#46caeb` | `#3cacc8` | Info fill for charts and weather. |
 | `m-info-light` | `#ebf3fe` | `#274a60` | Info tint. |
@@ -93,7 +94,7 @@ Light values on `:root`, dark values under `html[data-theme="dark"]`. Tokens nam
 | `m-on-tint-secondary` | `#0b7a65` | `#47d7bc` | Text on m-secondary-light. |
 | `m-on-tint-success` | `#00806f` | `#4fe3d0` | Text on m-success-light. |
 | `m-on-tint-warning` | `#9a5b00` | `#ffc65c` | Text on m-warning-light. |
-| `m-on-tint-error` | `#b8285f` | `#ff8fb0` | Text on m-error-light; destructive text buttons. |
+| `m-on-tint-error` | `#b8285f` | `#ff8fb0` | Text on m-error-light; destructive (outlined) buttons. |
 | `m-icon` | `rgba(17, 28, 45, .5)` | `rgba(234, 239, 244, .5)` | Resting icon colour in toolbars. |
 | `hq-navy` | `#10202e` | `#0b1520` | Navy: the dark variant of the page header (.pgh.is-dark). |
 | `hq-tabbar` | `#10202e` | `#1f2d3e` | Phone tab bar ground; the current tab is a white pill with hq-navy text. |

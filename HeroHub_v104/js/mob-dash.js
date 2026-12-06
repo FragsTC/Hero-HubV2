@@ -200,7 +200,7 @@
       '<div class="md-clock" data-md-clock="' + st.ts + '" aria-live="off">' + clockText(st.ts) + '</div>' +
       '<div class="md-tl" aria-hidden="true"><b style="left:' + l.toFixed(1) + '%;width:' + w.toFixed(1) + '%"></b><span class="now" style="left:' + now.toFixed(1) + '%"></span></div>' +
       '<div class="md-tlx" aria-hidden="true">' + marks.map(function(m){ return '<span>' + esc(m) + '</span>'; }).join('') + '</div>' +
-      '<button type="button" class="md-hbtn is-ink" data-md="end">' + ic('sunset', 20) + 'End my day</button></section>';
+      '<button type="button" class="md-hbtn" data-md="end">' + ic('sunset', 20) + 'End my day</button></section>';
   }
   function clockText(ts){ var s = Math.max(0, Math.floor((Date.now() - ts) / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h + ':' + String(m).padStart(2, '0') + '<span>:' + String(s % 60).padStart(2, '0') + '</span>'; }
 

@@ -94,7 +94,12 @@
   .pgx-up .pgx-hgoal .pgx-barl { font-size: 14px; opacity: .85; }
   .pgx-up .pgx-hgoal:focus-visible { outline: 2px solid #fff; outline-offset: 4px; border-radius: 8px; }
   .pgx-up .pgx-hgoal .pgh-chip { margin-top: 14px; }
-  .pgm-pillb { height: 36px; padding: 0 14px; border-radius: 18px; border: 0; background: var(--pgx-sky); color: var(--pgx-skyk); font: 700 13px var(--m-font, Inter, sans-serif); flex: none; cursor: pointer; }
+  .pgx-up .pgx-hgoal .pgx-gst { display: block; margin-top: 4px; font-size: 13px; font-weight: 600; }
+  .pgx-up .pgx-upst { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .pgx-up .pgx-upst span { display: inline-flex; align-items: baseline; gap: 5px; padding: 6px 12px; border-radius: 9999px; background: rgba(255,255,255,.16); font-size: 13px; font-weight: 600; }
+  .pgx-up .pgx-upst b { font-size: 15px; font-weight: 700; font-feature-settings: 'tnum' 1; }
+  .pgx-up .pgx-upst .is-wait { background: rgba(255,255,255,.26); }
+  .pgm-pillb { height: 36px; padding: 0 14px; border-radius: 18px; border: 0; background: var(--hq-btn-primary, #0074BA); color: var(--hq-btn-on-primary, #fff); font: 700 13px var(--m-font, Inter, sans-serif); flex: none; cursor: pointer; }
   .pgm-pillb:active { transform: scale(.96); }
   .pgm-rowb { border: 0; background: none; padding: 0; margin: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
   div.pgm-row { cursor: default; }
