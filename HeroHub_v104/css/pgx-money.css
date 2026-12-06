@@ -130,7 +130,7 @@
   .pgm-t-peach { background: var(--pgx-peach); color: var(--pgx-peachk); } .pgm-t-butter { background: var(--pgx-butter); color: var(--pgx-butterk); }
   .pgm-pts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
   .pgm-pts > * { border-radius: 18px; padding: 12px; text-align: center; }
-  .pgm-pts b { display: block; font-size: 24px; font-weight: 800; } .pgm-pts small { font-size: 12px; font-weight: 600; }
+  .pgm-pts b { display: block; font-size: 24px; font-weight: 800; } .pgm-pts small { font-size: 13px; font-weight: 600; }
 
   /* ---------- Hero Club ---------- */
   #heroclub .sb-hc-banner, #heroclub #hc-tab-plans { display: none; }

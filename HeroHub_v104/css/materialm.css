@@ -1353,7 +1353,6 @@ html[data-theme="dark"] .sb-inv-form { background: var(--m-bg); }
 /* Leaderboard, after the analytics Congratulation card (top performer), the eCommerce Top Performing table
    (avatar + name, chip, metric columns) and v-tabs for the period and category switches; the log form is a
    v-dialog like the Crud table's (primary title bar, error Cancel and primary Save on the right). */
-.sb-lb-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
 .sb-tabs { display: flex; gap: 0; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--m-border); }
 .sb-tabs::-webkit-scrollbar { display: none; }
 .sb-tab { flex: 0 0 auto; min-height: 48px; padding: 0 20px; color: var(--m-text-2); font-size: 15px; font-weight: 500; border-bottom: 2px solid transparent; margin-bottom: -1px; background: transparent; transition: color .15s, border-color .15s; }
@@ -1362,7 +1361,6 @@ html[data-theme="dark"] .sb-inv-form { background: var(--m-bg); }
 .sb-tabs.is-pills { gap: 4px; padding: 4px; border: 0; border-radius: var(--m-pill); background: var(--m-surface-2); }
 .sb-tabs.is-pills .sb-tab { min-height: 36px; padding: 0 16px; margin: 0; border: 0; border-radius: var(--m-pill); font-size: 14px; }
 .sb-tabs.is-pills .sb-tab.on { background: var(--m-primary); color: #fff; }
-.sb-lb-add { width: auto; margin: 0; flex: 0 0 auto; }
 .sb-lb-congrats { display: flex; align-items: center; gap: 24px; margin-bottom: 24px; padding: 24px 24px 24px 24px; border-radius: var(--m-radius); background: var(--m-surface); box-shadow: var(--m-shadow); }
 .sb-lb-congrats-main { flex: 1 1 auto; min-width: 0; }
 .sb-lb-congrats h5 { margin: 0 0 4px; font-size: 20px; font-weight: 600; color: var(--m-text); }
@@ -1396,8 +1394,6 @@ html[data-theme="dark"] .sb-inv-form { background: var(--m-bg); }
 .sb-dialog-actions { display: flex; justify-content: flex-end; gap: 12px; padding: 0 24px 24px; }
 .sb-dialog-actions .btn-primary { width: auto; margin: 0; }
 @media (max-width: 700px) {
-  .sb-lb-bar { flex-direction: column; align-items: stretch; }
-  .sb-lb-add { width: 100%; }
   .sb-lb-congrats { flex-direction: column-reverse; align-items: flex-start; padding: 20px; }
   .sb-lb-congrats-art { width: 96px; height: 96px; }
   .sb-lb-ring svg { width: 44px; height: 44px; }

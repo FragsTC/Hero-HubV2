@@ -8,7 +8,9 @@
   function ic(n, z){ return window.hhIcon ? window.hhIcon(n, z || 20) : ''; }
   function isManager(){ var r = String((window.authUser || {}).role || '').toLowerCase(); return r === 'admin' || r === 'manager'; }
   function monthKey(d){ return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); }
-  function lastMonth(){ var d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 1); return monthKey(d); }
+  // Today in New York (window.hqEtToday, js/preload.js), so the month turns over on the shop's clock.
+  function etToday(){ if(window.hqEtToday) return window.hqEtToday(); var d = new Date(); return { y: d.getFullYear(), m: d.getMonth() + 1, d: d.getDate() }; }
+  function lastMonth(){ var t = etToday(); return monthKey(new Date(t.y, t.m - 2, 1)); }
   function monthName(k){ var p = String(k || '').split('-'); return p.length === 2 ? new Date(+p[0], +p[1] - 1, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) : ''; }
   var picks = [], staff = [];
 
@@ -16,7 +18,7 @@
   // month is 'YYYY-MM'; the window runs from the 1st 00:00 to the next 1st, New York time.
   async function topFor(month){
     if(!window.hqPoints || !window.hqPointRange) return null;
-    var p = month.split('-'), now = new Date(), back = (now.getFullYear() - +p[0]) * 12 + now.getMonth() - (+p[1] - 1);
+    var p = month.split('-'), t = etToday(), back = (t.y - +p[0]) * 12 + (t.m - +p[1]);
     var r = window.hqPointRange('month', back), top = (await window.hqPoints(r.from, r.to))[0];
     return top ? { id: top.staff_id, name: top.name, pts: top.total } : null;
   }

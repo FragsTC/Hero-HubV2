@@ -24,7 +24,7 @@ function lbSortBy(c){lbSort=c;lbRender();}
 // here, not in the lazily loaded js/page-leaderboard.js, so Home and other pages can use them before anyone opens it.
 // window.hqPointKinds: the ways to score, in order: [key, label, points, colour variable].
 window.hqPointKinds=[['upsell','Approved upsell',3,'--m-success'],['dollar','Every $100 of upsell work',1,'--m-success'],['star5','Five-star review',5,'--m-warning'],
-  ['asked','Asked for by name',5,'--m-info'],['clean','No touch-ups all week',5,'--m-grey100'],['photo','Photo or video used',3,'--m-error'],['compliment','Customer compliment',2,'--m-secondary']];
+  ['asked','Asked for by name',5,'--m-info'],['clean','No touch-ups all week',5,'--m-text-3'],['photo','Photo or video used',3,'--m-on-tint-primary'],['compliment','Customer compliment',2,'--m-secondary']];
 // What a manager can log with Log a win (the rest are worked out from upsells and callbacks).
 var LB_WIN_KINDS=['star5','asked','photo','compliment'];
 // Periods follow the shop's clock (America/New_York): weeks run Monday 00:00 to Sunday 23:59, months from the 1st.
@@ -39,6 +39,8 @@ function hqEtMidnight(y,m,d){
   var off=function(ms){var p=hqEtParts(ms);return Date.UTC(p.y,p.m-1,p.d,p.h,p.mi,p.s)-Math.floor(ms/1000)*1000;};
   var guess=Date.UTC(y,m-1,d),t=guess-off(guess);return guess-off(t);
 }
+// hqEtToday(): { y, m (1-12), d } for today in New York.
+window.hqEtToday=function(){var p=hqEtParts(Date.now());return {y:p.y,m:p.m,d:p.d};};
 // hqPointRange('week'|'month'|'all', back): { from: Date, to: Date } for this period, or back periods before it.
 window.hqPointRange=function(period,back){
   back=back||0;var p=hqEtParts(Date.now());
@@ -91,14 +93,7 @@ async function lbDeleteEntry(id, label){
   }
 }
 
-function lbTab(period){
-  lbPeriod=period;
-  ['week','month','all'].forEach(function(t){
-    var btn=document.getElementById('lb-tab-'+t+'-btn');
-    if(btn)btn.classList.toggle('on',t===period);
-  });
-  lbRender();
-}
+function lbTab(period){lbPeriod=period;lbRender();}
 
 // Log a win (managers and admins only; the database refuses anyone else). A person, what it was for and an optional
 // note; each win counts once (value 1). Upsells aren't logged here: they count once a manager approves them.
@@ -119,7 +114,7 @@ function lbAddEntry(){
   HubDB.staffDirectory().then(function(rows){
     var list=rows.filter(function(x){return x.active!==false;}).sort(function(a,b){return String(a.display_name||'').localeCompare(String(b.display_name||''));});
     emp.innerHTML='<option value="">Pick a person</option>'+list.map(function(x){return '<option value="'+lbEscape(x.user_id)+'">'+lbEscape(x.display_name)+(x.user_id===me?' (you)':'')+'</option>';}).join('');
-  }).catch(function(){});
+  }).catch(function(){lbSnack('Couldn\u2019t load the team list.',{kind:'error'});});
   async function save(){
     var staffId=emp.value,kind=cat.value,note=body.querySelector('#lb-note').value.trim().slice(0,200);
     if(!staffId){lbSnack('Pick who the win is for.',{kind:'error'});emp.focus();return false;}

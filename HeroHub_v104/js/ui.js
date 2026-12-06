@@ -107,7 +107,7 @@
     wrapped.__m = true;
     window[name] = wrapped;
   }
-  var SAVES = ['annPost', 'lbSave', 'hhV18SaveRecognition', 'truckSubmitInspection', 'assetCheckOut', 'assetCheckIn', 'assetAddNew',
+  var SAVES = ['annPost', 'hhV18SaveRecognition', 'truckSubmitInspection', 'assetCheckOut', 'assetCheckIn', 'assetAddNew',
     'empProfileSave', 'adminAddUser', 'submitRequest', 'authSendReset', 'pwSaveStart', 'pwSaveEnd',
     'truckResolveInspection', 'foStartSubmit', 'foEndSubmit', 'foQrCheckOut', 'foQrCheckIn', 'foQrReportDamage'];
 
