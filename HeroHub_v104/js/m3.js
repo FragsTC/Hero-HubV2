@@ -437,11 +437,12 @@
     b.querySelector('.hq-dk-dot').hidden = !n;
     b.setAttribute('aria-label', 'Notifications' + (n ? ', ' + n + ' unread' : ''));
   }
-  // sits 12px above the dock, whatever the dock's height
+  // sits 12px above the dock: the CSS anchors it to the bottom like the dock, using the dock's height, so it
+  // never drifts when the page bounces or the window height changes
   function placeAct(){
     if(!act || !nav) return;
-    var r = nav.getBoundingClientRect(); if(!r.height) return;
-    act.style.bottom = Math.round(window.innerHeight - r.top + 12) + 'px';
+    var h = nav.offsetHeight; if(!h) return;
+    if(act.__h !== h){ act.__h = h; document.body.style.setProperty('--dk-h', h + 'px'); }
   }
   document.addEventListener('hh-notify-change', paintAct);
   window.addEventListener('resize', function(){ placeAct(); });
