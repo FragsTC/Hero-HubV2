@@ -301,7 +301,7 @@
   html:not([data-theme="dark"]) body.hq-side .m3-nav.md-pillnav .m3-nav-i:not([aria-current]), html:not([data-theme="dark"]) body.hq-side .m3-nav.md-pillnav.is-held .m3-nav-i { color: #3E4D5E !important; }
   html:not([data-theme="dark"]) body.hq-side .m3-nav.md-pillnav.is-held .m3-nav-i.is-over { color: #10202E !important; }
   html:not([data-theme="dark"]) body.hq-side .m3-nav.md-pillnav .m3-nav-badge { box-shadow: 0 0 0 2px rgba(255,255,255,.95); }
-  /* tuck off the edge while scrolling down (js/m3.js); also while typing */
+  /* step off the edge while typing; .is-tuck is no longer set (the dock stays put while scrolling) */
   body.hq-side-r .m3-nav.md-pillnav.is-tuck, body.hq-side-r.md-pill-on.m3-nav-hide .m3-nav.md-pillnav { transform: translateX(90px); transition: transform .22s cubic-bezier(.4,0,1,1); }
   body.hq-side-l .m3-nav.md-pillnav.is-tuck, body.hq-side-l.md-pill-on.m3-nav-hide .m3-nav.md-pillnav { transform: translateX(-90px); transition: transform .22s cubic-bezier(.4,0,1,1); }
   @media (prefers-reduced-motion: reduce) {
