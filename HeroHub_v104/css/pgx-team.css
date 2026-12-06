@@ -172,6 +172,10 @@
   html body #profiles #emp-profile-grid tr.emp-row > td { display: none !important; }
   html body #profiles #emp-profile-grid tr.emp-row > td.emp-c-user { display: block !important; grid-column: 1 / 3; grid-row: 1; align-self: center; }
   html body #profiles #emp-profile-grid tr.emp-row > td.pgx-c-tag { display: flex !important; grid-column: 3; grid-row: 1; align-self: center; justify-content: flex-end; }
+  /* The row is a grid of two cells with a gap; colour the row as one rounded shape, never the cells (they split at the gap). */
+  html body #profiles #emp-profile-grid tr.emp-row { margin: 0 -8px; padding: 10px 8px; }
+  html body #profiles #emp-profile-grid tr.emp-row > td { background: none !important; border: 0 !important; }
+  @media (hover: hover) and (pointer: fine) { html body #profiles #emp-profile-grid tr.emp-row:hover { background: var(--m-hover, rgba(127,127,127,.06)); border-radius: 12px; } }
   #profiles #emp-profile-grid .pgx-c-tag .pgx-tag { height: auto; padding: 2px 8px; font-size: 16px; line-height: 1.4; }
   #profiles #emp-profile-grid .emp-c-user .m-avatar { width: 42px; height: 42px; font-size: 14px; font-weight: 700; }
   #profiles #emp-profile-grid .m-avatar.pgx-av:not(.is-photo) { background: var(--pgx-plain); color: var(--pgx-plaink); }

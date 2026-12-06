@@ -1909,6 +1909,7 @@ function tcRenderOnline(){
   var el=document.getElementById('tc-online-count');
   if(el)el.textContent=tcOnline.length+(tcOnline.length===1?' Team Member Online':' Team Members Online');
   if(window.hhPaintChatList)window.hhPaintChatList();
+  try{document.dispatchEvent(new Event('hq-online'));}catch(e){}
 }
 window.tcOnlineList=function(){return tcOnline.slice();};
 
