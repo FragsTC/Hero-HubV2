@@ -515,9 +515,10 @@
       }).join('');
     }
     var pins = mcPins();
-    html += '<div class="mc-lbl">Pinned</div><div class="mc-pins">' + pins.map(function(id){ var it = navItem(id);
+    // "Edit" sits beside the Pinned heading, so a full set of pins doesn't push a lone tile onto its own row.
+    html += '<div class="mc-lbl mc-lbl-row"><span>Pinned</span>' + (pins.length ? '<button type="button" class="mc-edit" data-mc-act="pin" aria-label="Edit pins">' + icon('edit', 14) + '<span>Edit</span></button>' : '') + '</div><div class="mc-pins">' + pins.map(function(id){ var it = navItem(id);
       return '<button type="button" class="mc-pin" data-mc-go="' + h(id) + '"><span class="mc-pin-ic">' + icon(it[3], 20) + '</span><span>' + h(SCREEN_LABELS[id] || it[2]) + '</span></button>'; }).join('') +
-      '<button type="button" class="mc-pin is-add" data-mc-act="pin"><span class="mc-pin-ic">' + icon('pin', 18) + '</span><span>' + (pins.length ? 'Edit pins' : 'Pin a page') + '</span></button></div>';
+      (pins.length ? '' : '<button type="button" class="mc-pin is-add" data-mc-act="pin"><span class="mc-pin-ic">' + icon('pin', 18) + '</span><span>Pin a page</span></button>') + '</div>';
     html += '<button type="button" class="mc-sbar" data-mc-act="search">' + icon('search', 18) + '<span>Search or browse all pages</span></button>';
     return html;
   }

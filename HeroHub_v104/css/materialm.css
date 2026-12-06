@@ -2552,6 +2552,10 @@ html[data-theme="dark"] .mc-card { box-shadow: 0 0 0 1px rgba(255, 255, 255, .08
 .mc-ib { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: var(--m-text-3) !important; }
 .mc-ib:active { background: var(--m-hover, rgba(0, 0, 0, .06)) !important; }
 .mc-lbl { font-size: 13px; font-weight: 600; color: var(--m-text-3); margin: 14px 4px 4px; }
+.mc-lbl-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 2px; }
+.mc-edit { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 0 12px; margin-right: -6px; border: 0; border-radius: 999px; background: none; color: var(--m-primary, #0074BA); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.mc-edit:hover { background: color-mix(in srgb, var(--m-primary, #0074BA) 10%, transparent); }
+.mc-edit:focus-visible { outline: 2px solid var(--m-primary, #0074BA); outline-offset: 2px; }
 .mc-need { width: 100%; display: flex; align-items: center; gap: 12px; padding: 7px 8px; border-radius: 14px; min-height: 52px; }
 .mc-need:active, .mc-row:active, .mc-pin:active { background: var(--m-hover, rgba(0, 0, 0, .06)) !important; }
 .mc-need-ic { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--m-primary-light); color: var(--m-on-tint-primary); }
