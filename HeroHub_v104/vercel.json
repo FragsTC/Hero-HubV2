@@ -1,7 +1,5 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "node _tools/build.js",
-  "outputDirectory": "dist",
   "cleanUrls": false,
   "rewrites": [
     {

@@ -4,4 +4,3 @@ node_modules/
 .DS_Store
 tests/*/shots/
 .superdesign/tmp/
-HeroHub_v104/dist/
