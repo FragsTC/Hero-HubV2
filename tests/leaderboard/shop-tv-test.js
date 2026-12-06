@@ -21,7 +21,8 @@ const STAFF = [
   { user_id: 'u9', display_name: 'Field Fred', role: 'field', active: true, email: 'fred@hero-hub.test' }
 ];
 const CODE = 'TESTcode0123456789abcdEF';
-const LINK = 'https://hero-hub-window-hero-rdu1.vercel.app/tv.html#' + CODE;
+// The TV link is built from the site Hero HQ is open on (a preview gives a preview link), not a fixed domain.
+const LINK = new URL(process.env.BASE || 'http://127.0.0.1:8791/').origin + '/tv.html#' + CODE;
 
 // Signed in as uid/name/role. Ledger rows (one approved upsell mirror for Dylan, a win for Field Fred, a win for Daniel
 // whose name needs escaping), cheers kept in the page and toggled by the stubbed hub_cheer_toggle.
@@ -143,6 +144,26 @@ const CASES = {
     check(av.length >= 2, 'avatars ' + JSON.stringify(av));
     check(av.every(t => /^[A-Z]{1,2}$/.test(t) || t === '?'), 'initials ' + JSON.stringify(av));
     check(av.includes('DB') || av.includes('DJ'), 'Daniel\'s initials ' + JSON.stringify(av));
+    noErr(s); await s.close();
+  },
+  // Rotating an iPad or opening a Duo crosses the 1023 px breakpoint while a manager is typing a shout-out: the
+  // half-typed text, the chosen teammate and the counter stay; only the section header changes.
+  async shout_survives_resize(browser) {
+    const s = await setup(browser, { role: 'admin', uid: 'u1', name: 'Tim Cook', viewport: VP.desktop });
+    const p = s.page;
+    await openSettings(s);
+    await p.waitForSelector('#stv-shout-text', { timeout: 5000 });
+    await p.selectOption('#stv-shout-to', 'u2');
+    await p.fill('#stv-shout-text', 'Half typed shout');
+    const state = () => p.evaluate(() => ({ text: (document.querySelector('#stv-shout-text') || {}).value, to: (document.querySelector('#stv-shout-to') || {}).value,
+      n: (document.querySelector('#stv-shout-n') || {}).textContent, sub: !!document.querySelector('#st-shoptv .st-sec-h div p') }));
+    const before = await state();
+    check(before.sub, 'desktop header subtitle missing ' + JSON.stringify(before));
+    for (const vp of [VP.ipad, VP.desktop, VP.phone]) {
+      await p.setViewportSize(vp); await wait(p, 700);
+      const st = await state();
+      check(st.text === 'Half typed shout' && st.to === 'u2' && st.n === '16/120', vp.width + ': lost the draft ' + JSON.stringify(st));
+    }
     noErr(s); await s.close();
   },
   async feed_heart(browser) {

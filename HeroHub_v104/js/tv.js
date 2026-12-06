@@ -103,7 +103,9 @@ const list = (k) => Object.values(PP).filter((p) => p[k]);
 const sorted = (k) => list(k).sort((a, b) => pts(b, k) - pts(a, k) || a.n.localeCompare(b.n) || (a.id < b.id ? -1 : 1));
 const rankOf = (p, k, s) => { const v = pts(p, k); return { r: s.findIndex((q) => pts(q, k) === v) + 1, t: s.filter((q) => pts(q, k) === v).length > 1 }; };
 const todayIdx = (k) => Math.max(0, dayNo(now()) - dayNo(per(k).start));
-const evKey = (e) => e.ts + '|' + e.staff_id + '|' + e.kind + '|' + e.points;
+// An event's identity: its ref ('upsell:<id>' / 'win:<id>', since 8.76.0), so a re-scored event (new points) is not
+// celebrated twice. Older payloads without a ref fall back to time, person, kind and points.
+const evKey = (e) => (e.ref ? String(e.ref) : e.ts + '|' + e.staff_id + '|' + e.kind + '|' + e.points);
 function allEvents() {
   const m = new Map();
   [...(srv.week.events || []), ...(srv.month.events || [])].forEach((e) => { if (e && e.staff_id && KIND[e.kind]) m.set(evKey(e), e); });
@@ -624,6 +626,12 @@ function take(b) {
   // Nothing to play: show the new numbers now. Otherwise they land event by event and settle when the queue is done.
   if (!firstTime && !Q.length && !running && !play.length) load(); else if (!firstTime) meta();
   setNight(!open);
+  // Once a night, while the board sleeps, reload to clear memory: the first after-hours poll from 2 AM ET, once per
+  // date. Only when the date could be stored, so a TV without storage never reloads in a loop.
+  if (!open && p.h >= 2 && p.h < 7 && store.get('tvReload') !== isoDay(b.now)) {
+    store.set('tvReload', isoDay(b.now));
+    if (store.get('tvReload') === isoDay(b.now)) { location.reload(); return; }
+  }
   setFresh(open && p.wd === 1 && !(b.week.events || []).length);
   if (open) {
     if (p.wd === 1 && b.week.champion_last && store.get('tvChamp') !== isoDay(b.week.start)) { store.set('tvChamp', isoDay(b.week.start)); Q.unshift({ t: 'champ' }); }
@@ -660,7 +668,8 @@ async function poll() {
   if (expired) return;
   try {
     const ac = window.AbortController ? new AbortController() : null, to = ac ? setTimeout(() => ac.abort(), 12000) : 0;
-    const r = await fetch(ENDPOINT + '?code=' + encodeURIComponent(code), { cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', signal: ac ? ac.signal : undefined });
+    // The code goes in a header, never in the URL, where request logs would keep it. It stays in location.hash.
+    const r = await fetch(ENDPOINT, { cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', headers: { 'x-tv-code': code }, signal: ac ? ac.signal : undefined });
     clearTimeout(to);
     if (r.status === 401) { expire(); return; }
     if (!r.ok) throw new Error('tv-board ' + r.status);

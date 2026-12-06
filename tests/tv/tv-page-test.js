@@ -62,23 +62,24 @@ function board(o = {}) {
   const b = {
     now, mode: o.mode || 'w', open: o.open !== undefined ? o.open : true, shout: null, command: null,
     week: { start: WEEK[0], end: WEEK[1], pace: [20, 41, 55, 66, 78, 86, 90], champion_last: { staff_id: 's-jake', total: 90 }, clean_last: ['s-chris', 's-dana', 's-maria'],
-      events: ev.map((e) => ({ ...e })), people: PEOPLE.map((r) => person(r, 'w', now)) },
+      events: ev.map((e, i) => ({ ...e, ref: (e.kind === 'up' ? 'upsell:fx-' : 'win:fx-') + i })), people: PEOPLE.map((r) => person(r, 'w', now)) },
     month: { start: MONTH[0], end: MONTH[1], label_last: 'November', pace: Array.from({ length: 31 }, (_, d) => Math.round(290 * Math.pow((d + 1) / 31, 1.05))),
-      events: ev.map((e) => ({ ...e })), people: PEOPLE.map((r) => person(r, 'm', now)).sort((a, b) => b.total - a.total) }
+      events: ev.map((e, i) => ({ ...e, ref: (e.kind === 'up' ? 'upsell:fx-' : 'win:fx-') + i })), people: PEOPLE.map((r) => person(r, 'm', now)).sort((a, b) => b.total - a.total) }
   };
   return b;
 }
 const clone = (v) => JSON.parse(JSON.stringify(v));
 const sortP = (b) => ['week', 'month'].forEach((k) => b[k].people.sort((x, y) => y.total - x.total || x.name.localeCompare(y.name)));
 // Adds one event to a payload the way the server would: totals, counts, today's running total and the event lists.
+let refN = 0;
 function addEvent(b, id, kind, points, service, ts) {
-  ts = ts || b.now - 5e3;
+  ts = ts || b.now - 5e3; const ref = (kind === 'up' ? 'upsell:add-' : 'win:add-') + (++refN);
   for (const k of ['week', 'month']) {
     let p = b[k].people.find((x) => x.staff_id === id);
     if (!p) { p = person(PEOPLE.find((r) => r[0] === id), k === 'week' ? 'w' : 'm', b.now); Object.assign(p, { total: 0, upsells: 0, reviews: 0, days: p.days.map(() => 0) }); b[k].people.push(p); }
     p.total += points; p.days[p.days.length - 1] += points;
     if (kind === 'up') p.upsells++; if (kind === 'star5') p.reviews++;
-    b[k].events.unshift({ ts, kind, points, service: service || null, staff_id: id });
+    b[k].events.unshift({ ts, kind, points, service: service || null, staff_id: id, ref });
     b[k].events = b[k].events.slice(0, 20);
   }
   sortP(b); return b;
@@ -93,7 +94,7 @@ async function openTv(browser, o = {}) {
   const errors = [], live = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|ERR_/.test(m.text())) errors.push('console: ' + m.text()); });
-  const ctl = { answers: [], last: null, calls: 0, codes: [], next(...a) { this.answers.push(...a); return this; } };
+  const ctl = { answers: [], last: null, calls: 0, codes: [], query: [], next(...a) { this.answers.push(...a); return this; } };
   await ctx.route('**/*', async (route) => {
     const url = route.request().url();
     if (url.startsWith(BASE)) return route.continue();
@@ -103,8 +104,9 @@ async function openTv(browser, o = {}) {
       return route.fulfill({ status: 200, contentType: 'image/svg+xml', body: PHOTO(+(u.searchParams.get('h') || 200)) });
     }
     if (/\/functions\/v1\/tv-board$/.test(u.pathname)) {
-      ctl.calls++; ctl.codes.push(u.searchParams.get('code'));
-      if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: { 'Access-Control-Allow-Origin': '*' } });
+      ctl.calls++;
+      if (route.request().method() !== 'OPTIONS') { ctl.codes.push(route.request().headers()['x-tv-code'] || null); if (u.search) ctl.query.push(u.search); }
+      if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info, x-tv-code', 'Access-Control-Allow-Methods': 'GET, OPTIONS' } });
       const a = ctl.answers.length ? ctl.answers.shift() : ctl.last;
       ctl.last = a;
       if (a === 'fail' || !a) return route.abort('internetdisconnected');
@@ -189,7 +191,9 @@ const CASES = {
     });
     check(ph.maria && ph.mariaHp, 'Maria photo not shown ' + JSON.stringify(ph));
     check(!ph.jakeImg && ph.jakeText === 'JM' && !ph.jakeHp, 'Jake broken photo should fall back to initials ' + JSON.stringify(ph));
-    check(s.ctl.codes.every((c) => c === CODE), 'code sent ' + JSON.stringify(s.ctl.codes));
+    check(s.ctl.codes.length && s.ctl.codes.every((c) => c === CODE), 'code not sent in x-tv-code: ' + JSON.stringify(s.ctl.codes));
+    check(!s.ctl.query.length, 'the code (or anything) went in the URL, where request logs keep it: ' + JSON.stringify(s.ctl.query));
+    check(await p.evaluate((c) => location.hash === '#' + c, CODE), 'code no longer in location.hash');
     check(!s.live.length, 'outside requests ' + JSON.stringify(s.live));
     check(!s.errors.length, 'errors ' + s.errors.join(' | ')); await s.close();
   },
@@ -210,6 +214,25 @@ const CASES = {
     check(await shown(p, 's-tyler') === 39, 'Tyler after ' + await shown(p, 's-tyler'));
     check(!(await has(p, '#st .fly')), 'chip left behind');
     check(/Screens approved/.test(await txt(p, '#mq')), 'ticker missing the new event');
+    check(!s.errors.length, 'errors ' + s.errors.join(' | ')); await s.close();
+  },
+
+  // The server re-scores an event it already sent (an earlier upsell was rejected, so this one's dollar points drop):
+  // same ref, new points. The TV must not celebrate it again.
+  async rescore_no_replay(browser) {
+    const b1 = addEvent(tick(board(), 0), 's-tyler', 'up', 9, 'Screens');
+    const s = await openTv(browser, { first: b1 });
+    const p = s.page;
+    const b2 = tick(b1, 15e3);
+    for (const k of ['week', 'month']) { const e = b2[k].events.find((x) => x.staff_id === 's-tyler' && x.points === 9); e.points = 6; }
+    s.ctl.next(b2);
+    let flew = false, won = false; const n = s.ctl.calls;
+    for (let i = 0; i < 230; i++) {
+      await advance(p, 100, 100);
+      if (s.ctl.calls > n) { flew = flew || await has(p, '#st .fly'); won = won || await has(p, '#win.on'); }
+    }
+    check(s.ctl.calls > n, 'no second poll');
+    check(!flew && !won, 're-scored event was celebrated again (fly ' + flew + ', pop-up ' + won + ')');
     check(!s.errors.length, 'errors ' + s.errors.join(' | ')); await s.close();
   },
 
@@ -424,6 +447,33 @@ const CASES = {
     check(!s.errors.length, 'errors ' + s.errors.join(' | ')); await s.close();
   },
 
+  // Once a night, in after-hours mode, the page reloads itself to clear memory: the first after-hours poll from 2 AM ET,
+  // once per date (localStorage tvReload). Not in the evening, not twice, not while the board is open.
+  async nightly_reload(browser) {
+    const mark = (p) => p.evaluate(() => { window.__noReload = 1; });
+    const kept = (p) => p.evaluate(() => window.__noReload === 1);
+    const late = board({ now: ET(2026, 12, 9, 23, 30), open: false });
+    const s = await openTv(browser, { now: late.now, first: late });
+    const p = s.page;
+    await mark(p);
+    s.ctl.next(board({ now: ET(2026, 12, 10, 1, 50), open: false })); await nextPoll(s);
+    check(await kept(p), 'reloaded before 2 AM');
+    check(await p.evaluate(() => localStorage.getItem('tvReload')) === null, 'tvReload set before 2 AM');
+    s.ctl.next(board({ now: ET(2026, 12, 10, 2, 5), open: false }));
+    const n = s.ctl.calls; await untilPoll(s, n);
+    for (let i = 0; i < 20 && await kept(p).catch(() => false); i++) await advance(p, 250);
+    await p.waitForLoadState('domcontentloaded');
+    check(!(await kept(p).catch(() => false)), 'did not reload at the first after-hours poll after 2 AM');
+    check(await p.evaluate(() => localStorage.getItem('tvReload')) === '2026-12-10', 'tvReload ' + await p.evaluate(() => localStorage.getItem('tvReload')));
+    await advance(p, 2000); await mark(p);
+    s.ctl.next(board({ now: ET(2026, 12, 10, 2, 20), open: false })); await nextPoll(s);
+    s.ctl.next(board({ now: ET(2026, 12, 10, 3, 0), open: false })); await nextPoll(s);
+    check(await kept(p), 'reloaded twice in one night');
+    s.ctl.next(board({ now: ET(2026, 12, 10, 7, 0), open: true })); await nextPoll(s);
+    check(await kept(p) && !(await has(p, '#night.on')), 'board did not open at 7 without a reload');
+    check(!s.errors.length, 'errors ' + s.errors.join(' | ')); await s.close();
+  },
+
   async monday_fresh(browser) {
     const b = fresh();
     const s = await openTv(browser, { now: b.now, first: b });
@@ -510,6 +560,21 @@ const CASES = {
     seen = await slidesSeen(s, 40000);
     check(!seen.some((x) => /Tech of the Month/.test(x)), 'Tech of the Month without a winner');
     await s.close();
+  },
+
+  // An old (8.75.6) service worker answers a /tv.html navigation with its cached app page and stores the fresh HTML
+  // as the app page unless that HTML carries a different BUILD VERSION. tv.html carries the same marker as index.html,
+  // so an old worker sees a newer version and updates itself instead of caching the TV page as the app shell.
+  async build_marker() {
+    const ver = (html) => (/<!--\s*HERO HUB BUILD VERSION:\s*([^\s<]+)\s*-->/.exec(html) || [])[1] || null;
+    const app = path.join(__dirname, '..', '..', 'HeroHub_v104');
+    const idx = ver(fs.readFileSync(path.join(app, 'index.html'), 'utf8')), tv = ver(fs.readFileSync(path.join(app, 'tv.html'), 'utf8'));
+    check(idx, 'index.html has no marker');
+    check(tv === idx, 'tv.html marker ' + tv + ', index.html ' + idx);
+    const sw = /CACHE_NAME = 'hero-hub-([^']+)'/.exec(fs.readFileSync(path.join(app, 'service-worker.js'), 'utf8'));
+    check(sw && sw[1] === tv, 'service worker version ' + (sw && sw[1]) + ' vs tv.html ' + tv);
+    const served = await (await fetch(BASE + 'tv.html')).text();
+    check(ver(served) === tv, 'served tv.html marker ' + ver(served));
   },
 
   // With the app's service worker installed and in control, /tv.html still comes from the network (the TV page, not

@@ -11,7 +11,8 @@
 //              hub_tv_status says only the mode and whether a code exists, never the code.
 (function(){
   'use strict';
-  var TV_URL = 'https://hero-hub-window-hero-rdu1.vercel.app/tv.html#';
+  // The TV link is on the site Hero HQ is open on (production gives the production link, a preview a preview link).
+  function tvUrl(){ return location.origin + '/tv.html#'; }
   var SHOUT_MAX = 120, SHOUT_HINT = 'No prices or customer names — this shows on the TV.';
   function $(id){ return document.getElementById(id); }
   function esc(v){ return window.hhEsc ? window.hhEsc(v) : String(v == null ? '' : v).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -222,9 +223,12 @@
     var l = (S.staff || []).filter(function(s){ return s && s.active !== false && s.display_name; });
     return '<option value="">Choose a teammate…</option>' + l.map(function(s){ return '<option value="' + esc(s.user_id) + '">' + esc(s.display_name) + '</option>'; }).join('');
   }
-  function sectionHtml(){
+  function headHtml(){
     var sub = ph() ? '' : '<p>What the shop TV shows. Only managers and admins see this.</p>';
-    return '<header class="st-sec-h"><span class="st-sec-ic stv-ic" aria-hidden="true">' + TV_ICON + '</span><div><h3 id="st-shoptv-t">Shop TV</h3>' + sub + '</div></header>'
+    return '<header class="st-sec-h"><span class="st-sec-ic stv-ic" aria-hidden="true">' + TV_ICON + '</span><div><h3 id="st-shoptv-t">Shop TV</h3>' + sub + '</div></header>';
+  }
+  function sectionHtml(){
+    return headHtml()
       + row('Board', 'This week’s race or this month’s. It changes only when someone picks.', modeHtml(), 'is-stack-sm')
       + row('Morning huddle', 'Plays the huddle on the TV now.', '<button type="button" class="fx-btn" data-stv-huddle>' + ic('users', 18) + 'Start huddle</button>', 'is-stack-sm')
       + row('Send a shout-out', 'Shows full screen on the TV for a few seconds.',
@@ -300,7 +304,7 @@
       var code = await rpc('hub_tv_new_code');
       if(!code) throw new Error('no code came back');
       if(typeof window.qrcode !== 'function' && window.hqLoadScript) try{ await window.hqLoadScript('js/vendor/qrcode.js'); }catch(e){}
-      S.link = TV_URL + encodeURIComponent(String(code));
+      S.link = tvUrl() + encodeURIComponent(String(code));
       if(S.status) S.status.has_code = true;
       snack('New TV code made');
     }catch(e){ snack('Couldn’t make a code: ' + reason(e), 'error'); }
@@ -326,7 +330,12 @@
     var was = s.classList.contains('active');
     new MutationObserver(function(){ var now = s.classList.contains('active'); if(now && !was) open(); else if(!now && was) leave(); was = now; }).observe(s, { attributes: true, attributeFilter: ['class'] });
     if(was) open();
-    if(window.matchMedia){ var mq = window.matchMedia('(max-width: 1023px)'), f = function(){ if(S.sec){ var h = S.sec.querySelector('.st-sec-h div p'); place(); if(!!h === ph()) S.sec.innerHTML = sectionHtml(); } }; if(mq.addEventListener) mq.addEventListener('change', f); }
+    if(window.matchMedia){ var mq = window.matchMedia('(max-width: 1023px)'), f = function(){
+      // Crossing the breakpoint moves the section and swaps its header only, so a half-typed shout-out survives.
+      if(!S.sec) return;
+      var hd = S.sec.querySelector('.st-sec-h'), h = S.sec.querySelector('.st-sec-h div p'); place();
+      if(hd && !!h === ph()) hd.outerHTML = headHtml();
+    }; if(mq.addEventListener) mq.addEventListener('change', f); }
   }
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watch); else watch();
 
