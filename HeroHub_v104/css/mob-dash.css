@@ -513,7 +513,7 @@ html .md-hero:is(*, .is-dark.is-dark) { background-image: var(--hq-sparkles); ba
    sits in a darker circle with no name; counts are red bubbles; your initials close the dock and open the menu.
    On the Duo, Add replaces the page's floating action button and the bell leaves the header cut-out. */
 @media (max-width: 1023px) {
-  html body.hq-side { --dk-pill: #08131D; --dk-on: #fff; --dk-solid: #1B2B3D; --dk-cap: linear-gradient(180deg, #2A3A4C, #18283A 40%, #132232); }
+  html body.hq-side, html:not([data-theme="dark"]) body.hq-side { --dk-pill: #08131D; --dk-on: #fff; --dk-solid: #1B2B3D; --dk-cap: linear-gradient(180deg, #2A3A4C, #18283A 40%, #132232); }
   html body.hq-side .hq-dk-base { background: var(--dk-cap) !important; -webkit-backdrop-filter: none; backdrop-filter: none;
     box-shadow: inset 0 0 0 1px rgba(255,255,255,.10), inset 0 1px 0 rgba(255,255,255,.22), 0 10px 24px rgba(16,32,46,.32) !important; }
   html[data-theme="dark"] body.hq-side .hq-dk-base { box-shadow: inset 0 0 0 1px rgba(255,255,255,.16), inset 0 1px 0 rgba(255,255,255,.26), 0 10px 24px rgba(0,0,0,.5) !important; }
@@ -538,7 +538,7 @@ html .md-hero:is(*, .is-dark.is-dark) { background-image: var(--hq-sparkles); ba
   html body.hq-side .m3-nav.md-pillnav .hq-dk-me[aria-current="page"] .hq-dk-av { box-shadow: 0 0 0 2px #fff; }
   /* the small capsule: Add and the bell */
   .hq-dk-act { display: none; }
-  body.m3-bnav.hq-side .hq-dk-act { display: flex; position: fixed; z-index: 905; flex-direction: column; align-items: center; width: 52px; padding: 4px 0; border-radius: 26px;
+  body.m3-bnav.hq-side .hq-dk-act { display: flex; position: fixed; z-index: 905; top: auto; bottom: calc(max(10px, calc(env(safe-area-inset-bottom, 0px) - 8px)) + var(--dk-h, 325px) + 12px); flex-direction: column; align-items: center; width: 52px; padding: 4px 0; border-radius: 26px;
     background: var(--dk-cap); box-shadow: inset 0 0 0 1px rgba(255,255,255,.10), inset 0 1px 0 rgba(255,255,255,.22), 0 10px 24px rgba(16,32,46,.32);
     transition: transform .32s cubic-bezier(.2,.8,.2,1); }
   html[data-theme="dark"] body.m3-bnav.hq-side .hq-dk-act { box-shadow: inset 0 0 0 1px rgba(255,255,255,.16), inset 0 1px 0 rgba(255,255,255,.26), 0 10px 24px rgba(0,0,0,.5); }
