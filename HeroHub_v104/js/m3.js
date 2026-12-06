@@ -288,7 +288,7 @@
     // the first and last rows meet the dock's own end: the bump runs flush to that end and the fillet that
     // would hang past it is dropped, so no tab sticks out above or below the dock
     nav.classList.toggle('is-tk-first', first); nav.classList.toggle('is-tk-last', last);
-    dk.roll.style.transform = 'translateY(' + (-i * 50) + 'px)';
+    dk.roll.style.transform = 'translateY(' + (-i * ((nm && nm.offsetHeight) || 50)) + 'px)';
     dk.ex.style.transform = 'translateY(' + (first ? 0 : yOf(b)) + 'px)';
     dk.bp.style.width = ((nm ? nm.offsetWidth : 80) + 20) + 'px';
   }
