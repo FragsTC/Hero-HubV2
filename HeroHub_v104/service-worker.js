@@ -68,6 +68,7 @@ const CORE_ASSETS = [
   '/js/page-profiles.js?v=8.75.6-materialm',
   '/js/polish.js?v=8.75.6-materialm',
   '/js/settings.js?v=8.75.6-materialm',
+  '/js/shop-tv.js?v=8.75.6-materialm',
   '/js/today.js?v=8.75.6-materialm',
   '/css/page-settings.css?v=8.75.6-materialm',
   '/css/passkey.css?v=8.75.6-materialm',

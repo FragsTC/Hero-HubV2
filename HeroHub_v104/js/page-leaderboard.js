@@ -142,6 +142,27 @@
         return '<li><div><strong>' + esc(who) + '</strong><span>' + esc(lbEntryLabel(e)) + ' · ' + esc(e.date || 'No date') + (e.note ? ' · ' + esc(e.note) : '') + '</span></div><button class="m-icon-btn is-danger" aria-label="Remove ' + esc(label) + '" title="Remove" onclick="lbDeleteEntry(' + lbAttrArg(e.id || '') + ',' + lbAttrArg(label) + ')">' + ic('trash', 18) + '</button></li>';
       }).join('') + '</ul>' : '<div class="m-empty">No entries for this period.</div>') + '</details>';
   }
+  // Recent wins with a heart each (js/shop-tv.js): approved upsells and logged wins this period, newest first, for
+  // everyone. No heart on your own. Only the person and the kind of win show: never an amount, a customer or the note.
+  var WIN_KIND = { upsells: 'upsell', '5star': 'star5', star5: 'star5', asked: 'asked', photo: 'photo', compliment: 'compliment' };
+  function agoShort(ts){
+    var m = Math.max(0, Math.round((Date.now() - ts) / 60000));
+    if(m < 1) return 'just now'; if(m < 60) return m + 'm ago'; var h = Math.round(m / 60); if(h < 24) return h + 'h ago'; return Math.round(h / 24) + 'd ago';
+  }
+  function recentHtml(entries, from, staffNames){
+    var C = window.hqCheers; if(!C) return '';
+    var list = entries.filter(function(e){ return e && e.staff_id && WIN_KIND[e.category] && C.target(e) && (!from || (e.ts || 0) >= from); })
+      .sort(function(a, b){ return (b.ts || 0) - (a.ts || 0); }).slice(0, 8);
+    if(!list.length) return '';
+    var myId = (window.authUser && authUser.uid) || '';
+    return '<section class="hq-cheers" aria-labelledby="lb-cheers-t"><div class="hq-cheers-h"><h3 id="lb-cheers-t">Recent wins</h3><span>Tap the heart to cheer</span></div><ul>' + list.map(function(e){
+      var t = C.target(e), who = staffNames[e.staff_id] || e.employee || 'A teammate', k = kind(WIN_KIND[e.category]);
+      var what = (e.source === 'upsell' || e.category === 'upsells') ? 'Approved upsell' : k[1];
+      return '<li><span class="hq-cheers-av" aria-hidden="true">' + esc(init(who)) + '</span><div class="hq-cheers-t"><b>' + esc(e.staff_id === myId ? 'You' : who) + '</b><span>' + esc(what) + ' · ' + agoShort(e.ts || 0) + '</span>'
+        + '<span class="hq-cheer-who" data-hq-cheer-who="' + esc(t) + '">' + esc(C.who(t)) + '</span></div>'
+        + (e.staff_id === myId ? '' : C.button(t, e.staff_id)) + '</li>';
+    }).join('') + '</ul></section>';
+  }
   function countUp(root){
     if(reduced()) return;
     root.querySelectorAll('[data-count]').forEach(function(el){
@@ -179,7 +200,7 @@
       return '<button type="button" class="' + (k === on ? 'on' : '') + '" aria-pressed="' + (k === on) + '" data-lb-hp="' + t[0] + '" data-k="' + k + '">' + t[1] + '</button>'; }).join('') + '</div>';
     return hqHero({ icon: 'trophy', title: 'Leaderboard', sub: shortLeft(), cls: 'pgx-lb', body: say + pod + seg });
   }
-  function phoneHtml(rows, c, i, canLog){
+  function phoneHtml(rows, c, i, canLog, recent){
     var mx = rows.length ? val(rows[0], c) || 1 : 1;
     var list = rows.length ? rows.map(function(p, k){
       var t = TONES[k % TONES.length];
@@ -189,7 +210,7 @@
     var PT = ['mint', 'butter', 'sky', 'peach', 'sky', 'mint'];
     return '<div class="pgm"><section class="pgm-card"><div class="pgm-ch"><h3>Everyone</h3><span>points</span></div>' + list + '</section>'
       + '<div class="pgm-pts" aria-label="How points work">' + wayLines().map(function(w, k){
-        return '<div class="pgm-t-' + PT[k % PT.length] + '"><b>' + w[0][2] + '</b><small>' + esc(w[0][1]) + esc(w[1]) + '</small></div>'; }).join('') + '</div>' + ptsLink('pgm-ptlink')
+        return '<div class="pgm-t-' + PT[k % PT.length] + '"><b>' + w[0][2] + '</b><small>' + esc(w[0][1]) + esc(w[1]) + '</small></div>'; }).join('') + '</div>' + ptsLink('pgm-ptlink') + (recent || '')
       + '<button type="button" class="pgm-card pgm-morebtn" data-lb-pmore aria-expanded="' + phoneMore + '"><span class="pgm-grow"><b>More</b><small>Rank by category' + (canLog ? ', recent entries' : '') + ' and Tech of the Month</small></span>' + ic('chevron-down', 20) + '</button></div>';
   }
   document.addEventListener('click', function(e){
@@ -220,10 +241,12 @@
       var w = windows(), c = lbSort, canLog = lbCanManage(), allR = window.hqPointRange('all');
       // This period, the one before (for movement), all time (for the all-time rank), and for managers the ledger.
       var got = await Promise.all([points(w.start, w.end), w.prev ? points(w.prev[0], w.prev[1]) : null,
-        lbPeriod === 'all' ? null : points(allR.from, allR.to), canLog ? HubDB.getMap('hub_leaderboard') : null]);
+        lbPeriod === 'all' ? null : points(allR.from, allR.to), HubDB.getMap('hub_leaderboard').catch(function(){ return {}; }),
+        window.hqCheers ? window.hqCheers.ready().catch(function(){}) : null]);
       var cur = got[0], all = Object.values(got[3] || {}).filter(Boolean);
       var staffNames = {};
-      if(canLog) try{ (await HubDB.staffDirectory()).forEach(function(x){ staffNames[x.user_id] = x.display_name; }); }catch(e){}
+      try{ (await HubDB.staffDirectory()).forEach(function(x){ staffNames[x.user_id] = x.display_name; }); }catch(e){}
+      var phone = !!(window.hqHero && window.hqHero.phone && window.hqHero.phone()), recent = recentHtml(all, lbPeriod === 'all' ? 0 : w.start, staffNames);
       var rows = rank(cur, c), over = rank(cur, 'overall');
       var prevRank = null;
       if(got[1]){ prevRank = {}; rank(got[1], c).forEach(function(p, k){ prevRank[p.key] = k + 1; }); }
@@ -232,7 +255,7 @@
       var periodWord = { week: 'this week', month: 'this month', all: 'all time' }[lbPeriod];
       var tabs = PERIODS.map(function(t){ return '<button type="button" class="' + (lbPeriod === t[0] ? 'on' : '') + '" aria-pressed="' + (lbPeriod === t[0]) + '" onclick="lbTab(\'' + t[0] + '\')">' + t[1] + '</button>'; }).join('');
       var cats = CATS.map(function(x){ return '<button type="button" class="' + (c === x[0] ? 'on' : '') + '" aria-pressed="' + (c === x[0]) + '" aria-label="' + (CAT_ARIA[x[0]] || x[1]) + '" onclick="lbSortBy(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join('');
-      var html = heroHtml(rows, c) + phoneHtml(rows, c, i, canLog) + '<section class="lb-hero" aria-label="Leaderboard ' + periodWord + '"><div class="lb-hero-in"><div class="lb-hero-l">'
+      var html = heroHtml(rows, c) + phoneHtml(rows, c, i, canLog, phone ? recent : '') + '<section class="lb-hero" aria-label="Leaderboard ' + periodWord + '"><div class="lb-hero-in"><div class="lb-hero-l">'
         + '<div class="lb-hero-top"><h2>Leaderboard</h2><span class="lb-seg is-glass" role="group" aria-label="Period">' + tabs + '</span>'
         + '</div>'
         + banner(rows, c, i) + stats(rows, c, i, allRank) + why(over) + '</div>'
@@ -241,7 +264,7 @@
         + '<div class="lb-sheet-h"><h3>Everyone</h3><span class="lb-sub">' + (rows.length ? rows.length + ' on the board' : 'Nobody yet') + '</span><span class="lb-seg" role="group" aria-label="Rank by">' + cats + '</span></div>'
         + (rows.length ? '<ol class="lb-lrs">' + rowsHTML(rows, c, i, prevRank) + '</ol>'
           : window.hqEmpty({ icon: 'trophy', title: 'No points ' + periodWord, text: WAYS, action: canLog ? { label: 'Log a win', onclick: 'lbAddEntry()' } : null }))
-        + '</section>';
+        + '</section>' + (phone ? '' : recent);
       if(canLog){ var list = lbPeriod === 'all' ? all : all.filter(function(e){ return (e.ts || 0) >= w.start; }); html += manage(list, staffNames); }
       var key = lbPeriod + '|' + c, entering = key !== lastKey || !board.querySelector('.lb-hero');
       var before = {};

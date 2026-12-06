@@ -162,9 +162,15 @@
       hub_recognition: function(r){ return r.kind === 'tech_of_month' ? 'named <strong>' + esc(r.to || 'a teammate') + '</strong> Tech of the Month' : 'gave <strong>' + esc(r.to || 'a teammate') + '</strong> a shout out'; },
       hub_leaderboard: function(r){ return 'logged a win for <strong>' + esc(r.employee || 'the team') + '</strong>'; } };
     var lists = await Promise.all(Object.keys(map).map(function(t){
-      return HubDB.list(t, { limit: 12 }).then(function(rows){ return rows.map(function(r){ return { who: r.createdBy || r.employee || 'Someone', what: map[t](r), ts: r.ts || 0 }; }); }).catch(function(){ return []; });
+      return HubDB.list(t, { limit: 12 }).then(function(rows){ return rows.map(function(r){
+        // A logged win (or an approved upsell's ledger row) gets a heart (js/shop-tv.js); not on your own.
+        var cheer = t === 'hub_leaderboard' && window.hqCheers && r.staff_id ? { target: window.hqCheers.target(r), owner: r.staff_id } : null;
+        return { who: r.createdBy || r.employee || 'Someone', what: map[t](r), ts: r.ts || 0, cheer: cheer && cheer.target ? cheer : null };
+      }); }).catch(function(){ return []; });
     }));
-    return [].concat.apply([], lists).filter(function(e){ return e.ts; }).sort(function(a, b){ return b.ts - a.ts; });
+    var all = [].concat.apply([], lists).filter(function(e){ return e.ts; }).sort(function(a, b){ return b.ts - a.ts; });
+    if(window.hqCheers && all.slice(0, 5).some(function(e){ return e.cheer; })) try{ await window.hqCheers.ready(); }catch(e){}
+    return all;
   }
   function ringSvg(pct){
     var R = 38, C = 2 * Math.PI * R;
@@ -229,7 +235,7 @@
       days.forEach(function(d, i){ var end = i < 6 ? days[i + 1].getTime() : Infinity; counts.push(events.filter(function(e){ return e.ts >= d.getTime() && e.ts < end; }).length); });
       var weekTotal = counts.reduce(function(a, b){ return a + b; }, 0);
       var labels = days.map(function(d, i){ return i === 6 ? 'Today' : d.toLocaleDateString(undefined, { weekday: 'short' }); });
-      var feedHtml = events.length ? '<ul class="m-feed">' + events.slice(0, 5).map(function(e, i){ return '<li data-key="' + esc(e.ts + '|' + e.who) + '"' + (host.__painted ? '' : ' style="animation-delay:' + (i * 60) + 'ms"') + '>' + avatar(e.who) + '<span class="m-feed-text"><strong>' + esc(e.who) + '</strong> ' + e.what + '</span><time datetime="' + new Date(e.ts).toISOString() + '">' + ago(e.ts) + '</time></li>'; }).join('') + '</ul>'
+      var feedHtml = events.length ? '<ul class="m-feed">' + events.slice(0, 5).map(function(e, i){ return '<li data-key="' + esc(e.ts + '|' + e.who) + '"' + (host.__painted ? '' : ' style="animation-delay:' + (i * 60) + 'ms"') + '>' + avatar(e.who) + '<span class="m-feed-text"><strong>' + esc(e.who) + '</strong> ' + e.what + '</span>' + (e.cheer && window.hqCheers ? window.hqCheers.button(e.cheer.target, e.cheer.owner) : '') + '<time datetime="' + new Date(e.ts).toISOString() + '">' + ago(e.ts) + '</time></li>'; }).join('') + '</ul>'
         : (window.hqEmpty ? window.hqEmpty({ icon: 'activity', compact: true, title: 'No activity yet', text: 'Check-outs, inspections, hours and announcements will show up here as they happen.' })
           : '<p class="m-feed-empty">No activity yet. Check-outs, inspections, hours and announcements will show up here as they happen.</p>');
 
