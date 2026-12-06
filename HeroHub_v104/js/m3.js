@@ -223,7 +223,7 @@
   // Glass dock, icons only. A white pill marks the current page and stretches as it glides to the next one.
   // Ticker: hold an icon (or slide off it) and the dock's own glass grows out sideways at that row, just wide enough
   // for its name. Slide and the bump follows the thumb, the name rolling up or down; lift to open, slide off to cancel.
-  // A quick tap opens the page straight away. The dock tucks off the edge while scrolling down, and badges pop in.
+  // A quick tap opens the page straight away. Badges pop in.
   var skipClick = false, dk = null;
   var RM = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
   // inner lines take the pill's colour (white pill in dark mode, navy pill in light mode) so they read as cut-outs
@@ -332,16 +332,7 @@
     nav.addEventListener('keydown', function(e){ if(e.key === 'Escape' && dk && dk.hold) endHold(false); });
     nav.addEventListener('contextmenu', function(e){ if(dockOn()) e.preventDefault(); });   // a long press shouldn't open the phone's menu
   }
-  // tuck the dock off the edge while scrolling down; it comes back on scrolling up or stopping
-  var tuckY = 0, tuckStop = 0;
-  document.addEventListener('scroll', function(e){
-    if(!dockOn()) return;
-    var t = e.target, y = t === document || t === document.documentElement || t === document.body ? (window.scrollY || 0) : (t.scrollTop || 0), d = y - tuckY; tuckY = y;
-    if(dk.hold) return;
-    if(d > 4 && y > 40) nav.classList.add('is-tuck'); else if(d < -4) nav.classList.remove('is-tuck');
-    if(act) act.classList.toggle('is-tuck', nav.classList.contains('is-tuck'));
-    clearTimeout(tuckStop); tuckStop = setTimeout(function(){ nav.classList.remove('is-tuck'); if(act) act.classList.remove('is-tuck'); }, 700);
-  }, { passive: true, capture: true });
+  // The dock stays put while scrolling (it used to tuck off the edge); it still steps aside while typing (m3-nav-hide).
   // a badge that appears pops in; one that clears shrinks away
   // Duo dock: a few soft pulses when a count arrives or goes up (css/mob-dash.css .is-pulse), then still.
   function pulse(el){
