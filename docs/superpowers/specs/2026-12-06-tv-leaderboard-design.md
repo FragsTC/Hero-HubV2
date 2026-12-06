@@ -1,7 +1,7 @@
 # Shop TV leaderboard
 
 Date: 2026-12-06
-Status: design, waiting for approval
+Status: approved 2026-12-06
 Mockup: https://claude.ai/artifact/KcSrjdy7GLpH1vMTAE8Mt6 (version 14; buttons under the TV play every moment)
 
 ## Goal
@@ -13,7 +13,7 @@ A large animated points board on the shop TV that makes upsells (and the service
 | Person | What they do |
 |---|---|
 | Techs | Glance at the TV in the shop. Scan a QR code for their own stats or for how points work. Tap Cheer on a teammate's upsell in Hero HQ. |
-| Managers | Approve upsells (already done today). Log five-star reviews, compliments, photos used and asked-for-by-name in Hero HQ. Log touch-ups (the existing Callbacks log). Send a shout-out or start the morning huddle on the TV. |
+| Managers and admins | Approve upsells (already done today). Log five-star reviews, compliments, photos used and asked-for-by-name in Hero HQ. Log touch-ups (the existing Callbacks log). Send a shout-out or start the morning huddle on the TV. |
 | Owner | Sets up the TV once with a view-only link. Can switch the board between the week and the month. |
 
 ## Scoring
@@ -25,7 +25,7 @@ One scoring rule, used by both the TV and the Leaderboard page in Hero HQ, so th
 | Approved upsell | 3 | `hub_upsells` with status `approved` |
 | Upsell dollars | 1 per full $100 | Sum of that person's approved upsell `amount` for the period, then rounded down. $250 + $250 = 5 points. |
 | Five-star review | 5 | Manager logs it (Log a win) |
-| Asked for by name | 5 | Manager or office logs it (Log a win) |
+| Asked for by name | 5 | Manager logs it (Log a win) |
 | No touch-ups all week | 5 | Worked out on its own (see below) |
 | Photo or video used online | 3 | Manager logs it (Log a win) |
 | Customer compliment | 2 | Manager logs it (Log a win) |
@@ -195,9 +195,6 @@ Pop-ups never overlap. While one is showing, new events wait and play after it c
 - The week / month view changes only when someone picks.
 - Morning recap and morning huddle are one thing: the huddle.
 - The TV view is TV-only; no phone layout for the board itself.
-
-## Open questions
-
-- Business hours for after-hours mode (default: Monday to Saturday, 7 AM to 6 PM).
-- Who besides managers can log "asked for by name" (default: managers and anyone with the office role).
-- Whether Tech of the Month on the TV should follow the new points (default: yes, last month's total from `hub_points()`).
+- After-hours mode: Monday to Saturday, 7 AM to 6 PM is business hours; outside that the TV shows the after-hours screen.
+- Only managers and admins can log wins (five-star review, asked for by name, photo or video used, compliment) and touch-ups.
+- Tech of the Month follows the new points: last month's total from `hub_points()`.
