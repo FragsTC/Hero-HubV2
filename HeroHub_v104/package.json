@@ -1,0 +1,11 @@
+{
+  "name": "hero-hub",
+  "private": true,
+  "description": "Hero HQ static app. `npm run build` writes a minified copy to dist/ for Vercel; the source files run as they are too.",
+  "scripts": {
+    "build": "node _tools/build.js"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}
