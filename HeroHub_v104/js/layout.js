@@ -495,12 +495,11 @@
     if(!mcPinsSaved()) MC_FILL.forEach(function(id){ if(l.length < 4 && l.indexOf(id) < 0 && ok(id)) l.push(id); });
     return l;
   }
-  // First edit on the card: save what the card shows, keeping any dock pages pinned before (desktop still shows them).
+  // First edit on the card: save what the card shows (dock pages don't take up any of the 6 pin slots).
   function mcSeedPins(){
     if(mcPinsSaved()) return;
     var dock = mcDockIds(), l = mcPins();
-    pinList().forEach(function(id){ if(dock[id] && l.length < PIN_MAX && l.indexOf(id) < 0) l.push(id); });
-    setPins(l);
+    void dock; setPins(l);
   }
   function mcCardHtml(){
     var u = me() || {}, name = u.username || u.displayName || u.display_name || 'You', ini = String(name).trim().split(/\s+/).map(function(w){ return w[0] || ''; }).join('').slice(0, 2).toUpperCase();
@@ -655,6 +654,8 @@
     if(t.hasAttribute('data-mc-res')) return mcRun(+t.getAttribute('data-mc-res'));
     if(t.hasAttribute('data-mc-pin')){
       var id = t.getAttribute('data-mc-pin'), l = pinList(), on = l.indexOf(id) >= 0;
+      // Pages in the dock never show as pins here, so they don't use up a slot: drop them to make room.
+      if(!on && l.length >= PIN_MAX){ var dk = mcDockIds(); l = l.filter(function(x){ return !dk[x]; }); }
       if(!on && l.length >= PIN_MAX){ if(window.hhSnack) window.hhSnack('You can pin up to ' + PIN_MAX + ' pages. Unpin one first.'); return; }
       setPins(on ? l.filter(function(x){ return x !== id; }) : l.concat(id));
       t.setAttribute('aria-pressed', String(!on)); var pm = t.querySelector('.mc-pinmark'); if(pm) pm.classList.toggle('is-on', !on);
