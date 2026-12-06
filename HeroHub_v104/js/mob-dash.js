@@ -204,13 +204,16 @@
   }
   function clockText(ts){ var s = Math.max(0, Math.floor((Date.now() - ts) / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h + ':' + String(m).padStart(2, '0') + '<span>:' + String(s % 60).padStart(2, '0') + '</span>'; }
 
+  function onDot(uid, name){ return window.hqOnline ? window.hqOnline.dot(uid, name) : ''; }
   function heroMgr(sh0){
     var b = S.board, sub = dateLine(), body;
-    if(!b) body = '<div class="md-blabel">Your board, this week</div><div class="md-htitle" style="margin-top:4px">Loading…</div>';
+    var onl = window.hqOnline ? window.hqOnline.faces('is-hero') : '';
+    function brow(t){ return onl ? '<div class="md-brow"><div class="md-blabel">' + t + '</div>' + onl + '</div>' : '<div class="md-blabel">' + t + '</div>'; }
+    if(!b) body = brow('Your board, this week') + '<div class="md-htitle" style="margin-top:4px">Loading…</div>';
     else {
       var total = b.done + b.working + b.stuck + b.todo;
       var parts = [['Done', b.done, '#5EE3A1'], ['Working', b.working, '#3FA2E8'], ['Stuck', b.stuck, '#FF6B55'], ['Not started', b.todo, 'rgba(255,255,255,.35)']];
-      body = '<div class="md-blabel">' + esc(first(me().username)) + '’s board, this week</div>' +
+      body = brow(esc(first(me().username)) + '’s board, this week') +
         (b.failed || total ? '<div class="md-htitle" style="margin-top:4px">' + (b.failed ? 'Couldn\u2019t load your board' : b.done + ' of ' + total + ' done') + '</div>'
           : '<div class="md-htitle is-calm">You\u2019re all clear</div><div class="md-hsub">Nothing is assigned to you right now.</div>') +
         (total ? '<div class="md-sbar" role="img" aria-label="' + parts.map(function(p){ return p[1] + ' ' + p[0].toLowerCase(); }).join(', ') + '">' + parts.filter(function(p){ return p[1]; }).map(function(p){ return '<b style="flex:' + p[1] + ';background:' + p[2] + '"></b>'; }).join('') + '</div>' +
@@ -334,13 +337,13 @@
     var rows = ((window.hqChecks && window.hqChecks.rows ? window.hqChecks.rows() : []) || []).filter(function(r){ return r.status === 'out'; });
     if(!rows.length) return sh('Checks to collect', 'Checks', 'checks') + '<div class="md-empty">Every check has been handed in.</div>';
     var by = {};
-    rows.forEach(function(r){ var k = r.created_by || r.created_by_name; if(!by[k]) by[k] = { name: r.created_by_name || 'Someone', n: 0, amt: 0, oldest: 0, ids: [] }; var g = by[k], t = Date.parse(r.created_at) || 0; g.n++; g.amt += Number(r.amount || 0); g.ids.push(r.id); if(t && (!g.oldest || t < g.oldest)) g.oldest = t; });
+    rows.forEach(function(r){ var k = r.created_by || r.created_by_name; if(!by[k]) by[k] = { uid: r.created_by, name: r.created_by_name || 'Someone', n: 0, amt: 0, oldest: 0, ids: [] }; var g = by[k], t = Date.parse(r.created_at) || 0; g.n++; g.amt += Number(r.amount || 0); g.ids.push(r.id); if(t && (!g.oldest || t < g.oldest)) g.oldest = t; });
     var groups = Object.keys(by).map(function(k){ return by[k]; }).sort(function(a, b){ return a.oldest - b.oldest; });
     var sum = rows.reduce(function(a, r){ return a + Number(r.amount || 0); }, 0);
     return sh('Checks to collect', 'Checks', 'checks') + '<div class="md-ck"><div class="l">Still with techs</div><div class="v">' + money(sum) + ' <small>' + plural(rows.length, 'check') + '</small></div>' +
       groups.map(function(g){
         var age = g.oldest ? Math.floor((Date.now() - g.oldest) / 86400000) : 0;
-        return '<div class="md-row"><span class="md-ra" style="background:' + tint(g.name) + '">' + esc(initials(g.name)) + '</span><div class="md-rt"><b>' + esc(first(g.name)) + (age >= 5 ? '<span class="md-pill r">' + age + ' days</span>' : '') + '</b><span>' + plural(g.n, 'check') + ', ' + money(g.amt) + '</span></div>' +
+        return '<div class="md-row"><span class="md-ra" style="background:' + tint(g.name) + '">' + esc(initials(g.name)) + onDot(g.uid, g.name) + '</span><div class="md-rt"><b>' + esc(first(g.name)) + (age >= 5 ? '<span class="md-pill r">' + age + ' days</span>' : '') + '</b><span>' + plural(g.n, 'check') + ', ' + money(g.amt) + '</span></div>' +
           '<button type="button" class="md-rcv" data-md="receive" data-ids="' + esc(g.ids.join(',')) + '" aria-label="Mark ' + esc(first(g.name)) + '’s ' + plural(g.n, 'check') + ' received">Mark received</button></div>';
       }).join('') + '</div>';
   }
@@ -358,7 +361,7 @@
       '<div class="md-seg3"><div class="md-mint"><b>' + c.seen + '</b><span>Seen</span></div><div class="md-butter"><b>' + c.waiting + '</b><span>Waiting</span></div><div class="is-bad"><b>' + c.overdue + '</b><span>Overdue</span></div></div>' +
       (list.length ? '<div class="md-card">' + list.slice(0, 4).map(function(r){
         var st = equipState(r), items = (r.items || []).map(function(i){ return i && (i.name || i); }).filter(Boolean);
-        return '<div class="md-row"><span class="md-ra" style="background:' + tint(r.assignee_name) + '">' + esc(initials(r.assignee_name)) + '</span><div class="md-rt"><b>' + esc(items[0] || 'Equipment') + (items.length > 1 ? ' +' + (items.length - 1) : '') + '<span class="md-pill ' + (st === 'overdue' ? 'r' : 'y') + '">' + (st === 'overdue' ? 'Overdue' : 'Waiting') + '</span></b><span>' + esc([first(r.assignee_name), r.job].filter(Boolean).join(', ')) + '</span></div><button type="button" class="md-act" data-md="requests">Open</button></div>';
+        return '<div class="md-row"><span class="md-ra" style="background:' + tint(r.assignee_name) + '">' + esc(initials(r.assignee_name)) + onDot('', r.assignee_name) + '</span><div class="md-rt"><b>' + esc(items[0] || 'Equipment') + (items.length > 1 ? ' +' + (items.length - 1) : '') + '<span class="md-pill ' + (st === 'overdue' ? 'r' : 'y') + '">' + (st === 'overdue' ? 'Overdue' : 'Waiting') + '</span></b><span>' + esc([first(r.assignee_name), r.job].filter(Boolean).join(', ')) + '</span></div><button type="button" class="md-act" data-md="requests">Open</button></div>';
       }).join('') + '</div>' : '');
   }
   // Inner screen: the same card as a headed panel (peach band).
@@ -404,7 +407,7 @@
     if(!rows.length) return '<section class="md-pn is-g" aria-label="Checks to collect">' + head + '<div class="md-pne">' + ic('check-circle', 20) + 'Every check has been handed in.</div></section>';
     var list = rows.slice(0, 2).map(function(r){
       var age = daysOld(Date.parse(r.created_at)), sub = [first(r.created_by_name || 'Someone'), r.check_no ? 'check ' + r.check_no : ''].filter(Boolean).join(', ');
-      return '<button type="button" class="md-pr2" data-md="checks"><span class="md-ra" style="background:' + tint(r.created_by_name || '') + '">' + esc(initials(r.created_by_name || '?')) + '</span>' +
+      return '<button type="button" class="md-pr2" data-md="checks"><span class="md-ra" style="background:' + tint(r.created_by_name || '') + '">' + esc(initials(r.created_by_name || '?')) + onDot(r.created_by, r.created_by_name) + '</span>' +
         '<span class="md-rt"><b>' + esc(r.customer || 'Check') + '</b><span>' + esc(sub) + '</span></span>' +
         '<span class="md-pra"><b>' + money(r.amount) + '</b><span class="md-age' + (age >= 4 ? ' is-old' : '') + '">' + (age < 1 ? 'Today' : plural(age, 'day')) + '</span></span></button>';
     }).join('');

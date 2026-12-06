@@ -354,7 +354,8 @@
 }
 
 /* Window Hero sparkles on the Home hero (the stars are defined in css/page-hero.css as --hq-sparkles). */
-html .md-hero:is(*, .is-dark.is-dark) { background-image: var(--hq-sparkles); background-position: right 6px top 64px; background-size: 164px 64px; background-repeat: no-repeat; }
+/* Home's own cluster sits beside the big "1 of 4 done" line, below the Online now faces, so the two never overlap. */
+html .md-hero:is(*, .is-dark.is-dark) { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='144' height='48' viewBox='0 0 144 48'%3E%3Cpath fill='%23fff' fill-opacity='0.13' d='M92 5Q94.28 21.72 111 24Q94.28 26.28 92 43Q89.72 26.28 73 24Q89.72 21.72 92 5Z'/%3E%3Cpath fill='%23fff' fill-opacity='0.16' d='M126 1Q126.96 8.04 134 9Q126.96 9.96 126 17Q125.04 9.96 118 9Q125.04 8.04 126 1Z'/%3E%3Cpath fill='%23fff' fill-opacity='0.12' d='M52 6Q52.72 11.28 58 12Q52.72 12.72 52 18Q51.28 12.72 46 12Q51.28 11.28 52 6Z'/%3E%3Cpath fill='%23fff' fill-opacity='0.11' d='M132 33Q132.60 37.40 137 38Q132.60 38.60 132 43Q131.40 38.60 127 38Q131.40 37.40 132 33Z'/%3E%3Cpath fill='%23fff' fill-opacity='0.1' d='M22 28Q22.48 31.52 26 32Q22.48 32.48 22 36Q21.52 32.48 18 32Q21.52 31.52 22 28Z'/%3E%3Cpath fill='%23fff' fill-opacity='0.12' d='M66 37Q66.36 39.64 69 40Q66.36 40.36 66 43Q65.64 40.36 63 40Q65.64 39.64 66 37Z'/%3E%3C/svg%3E"); background-position: right 12px top 104px; background-size: 144px 48px; background-repeat: no-repeat; }
 
 /* ---------- Inner screen, manager Home (8.67.0): headed panels and the team upsells card ----------
    Approved mockup: docs/mockups/duo-dock/inner-dock.html. Each section is one card whose top is a band in its own
