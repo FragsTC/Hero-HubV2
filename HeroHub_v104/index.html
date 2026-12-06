@@ -8,7 +8,7 @@
 var r=sessionStorage.getItem('hq-screen')||'';if(r&&r!=='home'&&r!=='login'&&!/^#./.test(location.hash||'')){d.classList.add('hq-restoring');d.setAttribute('data-hq-restore',r);setTimeout(function(){d.classList.remove('hq-restoring');},4500);}}}catch(e){}})();
 </script>
 <style>html.hq-restoring .screen:not(#login){visibility:hidden!important}</style>
-  <!-- HERO HUB BUILD VERSION: 8.75.3-materialm -->
+  <!-- HERO HUB BUILD VERSION: 8.75.4-materialm -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
@@ -50,67 +50,67 @@ var r=sessionStorage.getItem('hq-screen')||'';if(r&&r!=='home'&&r!=='login'&&!/^
 <!-- Scripts are deferred so the sign-in screen paints without waiting for them. They still run in this order, before
      the deferred scripts further down and before DOMContentLoaded; nothing inline needs them earlier. -->
 <!-- First, so it catches problems in every script after it (js/error-report.js). -->
-<script src="js/error-report.js?v=8.75.3-materialm" defer></script>
-<script src="js/vendor/supabase.min.js?v=8.75.3-materialm" defer></script>
-<script src="js/config.js?v=8.75.3-materialm" defer></script>
-<script src="js/hub-db.js?v=8.75.3-materialm" defer></script>
-<script src="js/outbox.js?v=8.75.3-materialm" defer></script>
-<script src="js/icons.js?v=8.75.3-materialm" defer></script>
-<script src="js/notice.js?v=8.75.3-materialm" defer></script>
-<script src="js/preload.js?v=8.75.3-materialm" defer></script>
+<script src="js/error-report.js?v=8.75.4-materialm" defer></script>
+<script src="js/vendor/supabase.min.js?v=8.75.4-materialm" defer></script>
+<script src="js/config.js?v=8.75.4-materialm" defer></script>
+<script src="js/hub-db.js?v=8.75.4-materialm" defer></script>
+<script src="js/outbox.js?v=8.75.4-materialm" defer></script>
+<script src="js/icons.js?v=8.75.4-materialm" defer></script>
+<script src="js/notice.js?v=8.75.4-materialm" defer></script>
+<script src="js/preload.js?v=8.75.4-materialm" defer></script>
 <!-- Loads the scripts of pages few people open the first time they are opened (js/lazy.js). -->
-<script src="js/lazy.js?v=8.75.3-materialm" defer></script>
+<script src="js/lazy.js?v=8.75.4-materialm" defer></script>
 <link rel="preload" href="/assets/fonts/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/materialm.css?v=8.75.3-materialm">
+<link rel="stylesheet" href="css/materialm.css?v=8.75.4-materialm">
 <!-- The dashboard shows the shout-out, upsell and calendar cards, so those sheets load before the first paint. -->
-<link rel="stylesheet" href="css/page-leaderboard.css?v=8.75.3-materialm">
+<link rel="stylesheet" href="css/page-leaderboard.css?v=8.75.4-materialm">
 <!-- Sheets only other pages use load without holding up the first paint (they keep their place in the cascade). -->
-<link rel="stylesheet" href="css/page-announcements.css?v=8.75.3-materialm" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/page-timeoff.css?v=8.75.3-materialm" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/page-truck.css?v=8.75.3-materialm" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/page-field.css?v=8.75.3-materialm" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/page-quote.css?v=8.75.3-materialm" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/page-chat.css?v=8.75.3-materialm" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/upsells.css?v=8.75.3-materialm">
-<link rel="stylesheet" href="css/company-calendar.css?v=8.75.3-materialm">
-<link rel="stylesheet" href="css/polish.css?v=8.75.3-materialm">
-<link rel="stylesheet" href="css/page-settings.css?v=8.75.3-materialm">
-<link rel="stylesheet" href="css/passkey.css?v=8.75.3-materialm">
-<link rel="stylesheet" href="css/page-hero.css?v=8.75.3-materialm">
-<link rel="stylesheet" href="css/pgx-money.css?v=8.75.3-materialm">
-<link rel="stylesheet" href="css/pgx-time.css?v=8.75.3-materialm">
-<link rel="stylesheet" href="css/pgx-team.css?v=8.75.3-materialm">
-<link rel="stylesheet" href="css/pgx-gear.css?v=8.75.3-materialm">
-<link rel="stylesheet" href="css/pgx-work.css?v=8.75.3-materialm">
-<link rel="stylesheet" href="css/m3.css?v=8.75.3-materialm">
-<link rel="stylesheet" href="css/hq-meniscus.css?v=8.75.3-materialm">
-<link rel="stylesheet" href="css/equip-requests.css?v=8.75.3-materialm">
-<link rel="stylesheet" href="css/checks.css?v=8.75.3-materialm">
-<link rel="stylesheet" href="css/bids.css?v=8.75.3-materialm" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/desk.css?v=8.75.3-materialm">
-<link rel="stylesheet" href="css/mob-dash.css?v=8.75.3-materialm">
-<link rel="stylesheet" href="css/team.css?v=8.75.3-materialm">
-<link rel="stylesheet" href="css/wx-scene.css?v=8.75.3-materialm">
-<link rel="stylesheet" href="css/uniforms.css?v=8.75.3-materialm" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/boards.css?v=8.75.3-materialm" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/page-digest.css?v=8.75.3-materialm" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/page-forms.css?v=8.75.3-materialm" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/hq-ui.css?v=8.75.3-materialm" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/pgx-polish.css?v=8.75.3-materialm" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/page-announcements.css?v=8.75.4-materialm" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/page-timeoff.css?v=8.75.4-materialm" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/page-truck.css?v=8.75.4-materialm" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/page-field.css?v=8.75.4-materialm" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/page-quote.css?v=8.75.4-materialm" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/page-chat.css?v=8.75.4-materialm" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/upsells.css?v=8.75.4-materialm">
+<link rel="stylesheet" href="css/company-calendar.css?v=8.75.4-materialm">
+<link rel="stylesheet" href="css/polish.css?v=8.75.4-materialm">
+<link rel="stylesheet" href="css/page-settings.css?v=8.75.4-materialm">
+<link rel="stylesheet" href="css/passkey.css?v=8.75.4-materialm">
+<link rel="stylesheet" href="css/page-hero.css?v=8.75.4-materialm">
+<link rel="stylesheet" href="css/pgx-money.css?v=8.75.4-materialm">
+<link rel="stylesheet" href="css/pgx-time.css?v=8.75.4-materialm">
+<link rel="stylesheet" href="css/pgx-team.css?v=8.75.4-materialm">
+<link rel="stylesheet" href="css/pgx-gear.css?v=8.75.4-materialm">
+<link rel="stylesheet" href="css/pgx-work.css?v=8.75.4-materialm">
+<link rel="stylesheet" href="css/m3.css?v=8.75.4-materialm">
+<link rel="stylesheet" href="css/hq-meniscus.css?v=8.75.4-materialm">
+<link rel="stylesheet" href="css/equip-requests.css?v=8.75.4-materialm">
+<link rel="stylesheet" href="css/checks.css?v=8.75.4-materialm">
+<link rel="stylesheet" href="css/bids.css?v=8.75.4-materialm" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/desk.css?v=8.75.4-materialm">
+<link rel="stylesheet" href="css/mob-dash.css?v=8.75.4-materialm">
+<link rel="stylesheet" href="css/team.css?v=8.75.4-materialm">
+<link rel="stylesheet" href="css/wx-scene.css?v=8.75.4-materialm">
+<link rel="stylesheet" href="css/uniforms.css?v=8.75.4-materialm" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/boards.css?v=8.75.4-materialm" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/page-digest.css?v=8.75.4-materialm" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/page-forms.css?v=8.75.4-materialm" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/hq-ui.css?v=8.75.4-materialm" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/pgx-polish.css?v=8.75.4-materialm" media="print" onload="this.media='all'">
 <noscript>
-<link rel="stylesheet" href="css/page-announcements.css?v=8.75.3-materialm">
-<link rel="stylesheet" href="css/page-timeoff.css?v=8.75.3-materialm">
-<link rel="stylesheet" href="css/page-truck.css?v=8.75.3-materialm">
-<link rel="stylesheet" href="css/page-field.css?v=8.75.3-materialm">
-<link rel="stylesheet" href="css/page-quote.css?v=8.75.3-materialm">
-<link rel="stylesheet" href="css/page-chat.css?v=8.75.3-materialm">
-<link rel="stylesheet" href="css/uniforms.css?v=8.75.3-materialm">
-<link rel="stylesheet" href="css/boards.css?v=8.75.3-materialm">
-<link rel="stylesheet" href="css/bids.css?v=8.75.3-materialm">
-<link rel="stylesheet" href="css/page-digest.css?v=8.75.3-materialm">
-<link rel="stylesheet" href="css/page-forms.css?v=8.75.3-materialm">
-<link rel="stylesheet" href="css/hq-ui.css?v=8.75.3-materialm">
-<link rel="stylesheet" href="css/pgx-polish.css?v=8.75.3-materialm">
+<link rel="stylesheet" href="css/page-announcements.css?v=8.75.4-materialm">
+<link rel="stylesheet" href="css/page-timeoff.css?v=8.75.4-materialm">
+<link rel="stylesheet" href="css/page-truck.css?v=8.75.4-materialm">
+<link rel="stylesheet" href="css/page-field.css?v=8.75.4-materialm">
+<link rel="stylesheet" href="css/page-quote.css?v=8.75.4-materialm">
+<link rel="stylesheet" href="css/page-chat.css?v=8.75.4-materialm">
+<link rel="stylesheet" href="css/uniforms.css?v=8.75.4-materialm">
+<link rel="stylesheet" href="css/boards.css?v=8.75.4-materialm">
+<link rel="stylesheet" href="css/bids.css?v=8.75.4-materialm">
+<link rel="stylesheet" href="css/page-digest.css?v=8.75.4-materialm">
+<link rel="stylesheet" href="css/page-forms.css?v=8.75.4-materialm">
+<link rel="stylesheet" href="css/hq-ui.css?v=8.75.4-materialm">
+<link rel="stylesheet" href="css/pgx-polish.css?v=8.75.4-materialm">
 </noscript>
 </head>
 <body>
@@ -1589,32 +1589,30 @@ document.addEventListener("click",function(e){
 </div>
 
 <!-- Updated version identifier on app.js to ensure fresh load after theme background fixes -->
-<script src="js/asset-labels.js?v=8.75.3-materialm" defer></script>
-<script src="js/asset-scan.js?v=8.75.3-materialm" defer></script>
-<script src="js/shoutout.js?v=8.75.3-materialm" defer></script>
-<script src="js/weather-nws.js?v=8.75.3-materialm" defer></script>
-<script src="js/app.js?v=8.75.3-materialm" defer></script>
-<script src="js/asset-simple.js?v=8.75.3-materialm" defer></script>
-<script src="js/equip-requests.js?v=8.75.3-materialm" defer></script>
-<script src="js/checks.js?v=8.75.3-materialm" defer></script>
-<script src="js/bids.js?v=8.75.3-materialm" defer></script>
-<script src="js/asset-trucks.js?v=8.75.3-materialm" defer></script>
-<script src="js/field-tools.js?v=8.75.3-materialm" defer></script>
-<script src="js/supplies.js?v=8.75.3-materialm" defer></script>
-<script src="js/content.js?v=8.75.3-materialm" defer></script>
-<script src="js/calc.js?v=8.75.3-materialm" defer></script>
-<script src="js/weather-days.js?v=8.75.3-materialm" defer></script>
-<script src="js/company-calendar.js?v=8.75.3-materialm" defer></script>
-<script src="js/upsells.js?v=8.75.3-materialm" defer></script>
-<script src="js/tech-month.js?v=8.75.3-materialm" defer></script>
-<script src="js/dashboard.js?v=8.75.3-materialm" defer></script>
-<script src="js/dash-desk.js?v=8.75.3-materialm" defer></script>
-<script src="js/mob-dash.js?v=8.75.3-materialm" defer></script>
-<script src="js/page-leaderboard.js?v=8.75.3-materialm" defer></script>
-<script src="js/page-announcements.js?v=8.75.3-materialm" defer></script>
-<script src="js/page-truck.js?v=8.75.3-materialm" defer></script>
-<script src="js/field-data.js?v=8.75.3-materialm" defer></script>
-<script src="js/page-profiles.js?v=8.75.3-materialm" defer></script>
+<script src="js/asset-labels.js?v=8.75.4-materialm" defer></script>
+<script src="js/asset-scan.js?v=8.75.4-materialm" defer></script>
+<script src="js/shoutout.js?v=8.75.4-materialm" defer></script>
+<script src="js/weather-nws.js?v=8.75.4-materialm" defer></script>
+<script src="js/app.js?v=8.75.4-materialm" defer></script>
+<script src="js/asset-simple.js?v=8.75.4-materialm" defer></script>
+<script src="js/equip-requests.js?v=8.75.4-materialm" defer></script>
+<script src="js/checks.js?v=8.75.4-materialm" defer></script>
+<script src="js/asset-trucks.js?v=8.75.4-materialm" defer></script>
+<script src="js/field-tools.js?v=8.75.4-materialm" defer></script>
+<script src="js/supplies.js?v=8.75.4-materialm" defer></script>
+<script src="js/content.js?v=8.75.4-materialm" defer></script>
+<script src="js/calc.js?v=8.75.4-materialm" defer></script>
+<script src="js/weather-days.js?v=8.75.4-materialm" defer></script>
+<script src="js/company-calendar.js?v=8.75.4-materialm" defer></script>
+<script src="js/upsells.js?v=8.75.4-materialm" defer></script>
+<script src="js/tech-month.js?v=8.75.4-materialm" defer></script>
+<script src="js/dashboard.js?v=8.75.4-materialm" defer></script>
+<script src="js/dash-desk.js?v=8.75.4-materialm" defer></script>
+<script src="js/mob-dash.js?v=8.75.4-materialm" defer></script>
+<script src="js/page-announcements.js?v=8.75.4-materialm" defer></script>
+<script src="js/page-truck.js?v=8.75.4-materialm" defer></script>
+<script src="js/field-data.js?v=8.75.4-materialm" defer></script>
+<script src="js/page-profiles.js?v=8.75.4-materialm" defer></script>
 
 
 <!-- ADMIN PANEL -->
@@ -1744,9 +1742,9 @@ document.addEventListener("click",function(e){
     </div>
   </div>
 </div>
-<script src="js/auth.js?v=8.75.3-materialm" defer></script>
-<script src="js/passkey.js?v=8.75.3-materialm" defer></script>
-<script src="js/page-hero.js?v=8.75.3-materialm" defer></script>
+<script src="js/auth.js?v=8.75.4-materialm" defer></script>
+<script src="js/passkey.js?v=8.75.4-materialm" defer></script>
+<script src="js/page-hero.js?v=8.75.4-materialm" defer></script>
 
 <!-- ═══════════════════════════════════════════════════ -->
 <!-- TOOL: TIME OFF REQUESTS -->
@@ -1891,28 +1889,28 @@ document.addEventListener("click",function(e){
 
 <div class="toast" id="toast"></div>
 
-<script type="module" src="js/timeoff.js?v=8.75.3-materialm"></script>
-<script src="js/fieldops.js?v=8.75.3-materialm" defer></script>
-<script src="js/ui.js?v=8.75.3-materialm" defer></script>
-<script src="js/layout.js?v=8.75.3-materialm" defer></script>
-<script src="js/hq-meniscus.js?v=8.75.3-materialm" defer></script>
-<script src="js/m3.js?v=8.75.3-materialm" defer></script>
-<script src="js/hq-ui.js?v=8.75.3-materialm" defer></script>
-<script src="js/settings.js?v=8.75.3-materialm" defer></script>
-<script src="js/today.js?v=8.75.3-materialm" defer></script>
-<script src="js/chat-media.js?v=8.75.3-materialm" defer></script>
-<script src="js/truck-checklist.js?v=8.75.3-materialm" defer></script>
-<script src="js/truck-repairs.js?v=8.75.3-materialm" defer></script>
-<script src="js/truck-maint.js?v=8.75.3-materialm" defer></script>
-<script src="js/field-inspect.js?v=8.75.3-materialm" defer></script>
-<script src="js/uniforms.js?v=8.75.3-materialm" defer></script>
-<script src="js/team-admin.js?v=8.75.3-materialm" defer></script>
-<script src="js/wx-scene.js?v=8.75.3-materialm" defer></script>
-<script src="js/uniforms-admin.js?v=8.75.3-materialm" defer></script>
-<script src="js/uniforms-admin-ops.js?v=8.75.3-materialm" defer></script>
-<script src="js/topbar-align.js?v=8.75.3-materialm" defer></script>
-<script src="js/notify.js?v=8.75.3-materialm" defer></script>
-<script src="js/polish.js?v=8.75.3-materialm" defer></script>
+<script type="module" src="js/timeoff.js?v=8.75.4-materialm"></script>
+<script src="js/fieldops.js?v=8.75.4-materialm" defer></script>
+<script src="js/ui.js?v=8.75.4-materialm" defer></script>
+<script src="js/layout.js?v=8.75.4-materialm" defer></script>
+<script src="js/hq-meniscus.js?v=8.75.4-materialm" defer></script>
+<script src="js/m3.js?v=8.75.4-materialm" defer></script>
+<script src="js/hq-ui.js?v=8.75.4-materialm" defer></script>
+<script src="js/settings.js?v=8.75.4-materialm" defer></script>
+<script src="js/today.js?v=8.75.4-materialm" defer></script>
+<script src="js/chat-media.js?v=8.75.4-materialm" defer></script>
+<script src="js/truck-checklist.js?v=8.75.4-materialm" defer></script>
+<script src="js/truck-repairs.js?v=8.75.4-materialm" defer></script>
+<script src="js/truck-maint.js?v=8.75.4-materialm" defer></script>
+<script src="js/field-inspect.js?v=8.75.4-materialm" defer></script>
+<script src="js/uniforms.js?v=8.75.4-materialm" defer></script>
+<script src="js/team-admin.js?v=8.75.4-materialm" defer></script>
+<script src="js/wx-scene.js?v=8.75.4-materialm" defer></script>
+<script src="js/uniforms-admin.js?v=8.75.4-materialm" defer></script>
+<script src="js/uniforms-admin-ops.js?v=8.75.4-materialm" defer></script>
+<script src="js/topbar-align.js?v=8.75.4-materialm" defer></script>
+<script src="js/notify.js?v=8.75.4-materialm" defer></script>
+<script src="js/polish.js?v=8.75.4-materialm" defer></script>
 
     </div>
   </div>
@@ -2165,14 +2163,14 @@ document.addEventListener("click",function(e){
 
 
 <script>
-window.HERO_HUB_VERSION = '8.75.3-materialm';
+window.HERO_HUB_VERSION = '8.75.4-materialm';
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function(){
     var versionKey = 'heroHubActiveVersion';
     var currentVersion = window.HERO_HUB_VERSION;
     var previousVersion = localStorage.getItem(versionKey);
 
-    navigator.serviceWorker.register('/service-worker.js?v=8.75.3-materialm', { updateViaCache: 'none' })
+    navigator.serviceWorker.register('/service-worker.js?v=8.75.4-materialm', { updateViaCache: 'none' })
       .then(function(reg){
         if (reg && typeof reg.update === 'function') { reg.update().catch(function(){}); }
         // A new release waits in the background. Switch to it only while the app is in the background (then reload
