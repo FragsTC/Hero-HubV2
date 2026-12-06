@@ -481,6 +481,27 @@
     return '<button type="button" class="mc-row" data-mc-go="' + h(id) + '">' + icon(ic, 20) + '<span class="mc-row-t">' + label + '</span>' +
       (n ? '<b class="mc-n">' + badgeText(n) + '</b>' : '') + (extra || '') + '</button>';
   }
+  // Pins on the card skip pages already in the tab bar / dock. Until someone edits their pins, the gaps are filled
+  // from pages people reach for most that aren't in the dock, so the card always shows useful shortcuts.
+  var MC_FILL = ['upsells', 'checks', 'bids', 'truckinspect', 'myday', 'assets', 'pricing', 'leaderboard', 'announcements', 'profiles'];
+  function mcDockIds(){
+    var out = {}; document.querySelectorAll('.m3-nav [data-m3-go]').forEach(function(b){ out[b.getAttribute('data-m3-go')] = 1; });
+    out.home = 1; return out;
+  }
+  function mcPinsSaved(){ try{ return localStorage.getItem(pinKey()) != null; }catch(e){ return false; } }
+  function mcPins(){
+    var dock = mcDockIds(), ok = function(id){ return !dock[id] && canSee(id) && !!navItem(id); };
+    var l = pinList().filter(ok);
+    if(!mcPinsSaved()) MC_FILL.forEach(function(id){ if(l.length < 4 && l.indexOf(id) < 0 && ok(id)) l.push(id); });
+    return l;
+  }
+  // First edit on the card: save what the card shows, keeping any dock pages pinned before (desktop still shows them).
+  function mcSeedPins(){
+    if(mcPinsSaved()) return;
+    var dock = mcDockIds(), l = mcPins();
+    pinList().forEach(function(id){ if(dock[id] && l.length < PIN_MAX && l.indexOf(id) < 0) l.push(id); });
+    setPins(l);
+  }
   function mcCardHtml(){
     var u = me() || {}, name = u.username || u.displayName || u.display_name || 'You', ini = String(name).trim().split(/\s+/).map(function(w){ return w[0] || ''; }).join('').slice(0, 2).toUpperCase();
     var dark = theme() === 'dark';
@@ -494,7 +515,7 @@
           '<span class="mc-need-t"><b>' + h(x.it[2]) + '</b><small>' + x.n + ' ' + h(COUNT_WORDS[x.it[1]] || 'new') + '</small></span><b class="mc-n">' + badgeText(x.n) + '</b></button>';
       }).join('');
     }
-    var pins = pinList().filter(function(id){ return canSee(id) && navItem(id); });
+    var pins = mcPins();
     html += '<div class="mc-lbl">Pinned</div><div class="mc-pins">' + pins.map(function(id){ var it = navItem(id);
       return '<button type="button" class="mc-pin" data-mc-go="' + h(id) + '"><span class="mc-pin-ic">' + icon(it[3], 20) + '</span><span>' + h(SCREEN_LABELS[id] || it[2]) + '</span></button>'; }).join('') +
       '<button type="button" class="mc-pin is-add" data-mc-act="pin"><span class="mc-pin-ic">' + icon('pin', 18) + '</span><span>' + (pins.length ? 'Edit pins' : 'Pin a page') + '</span></button></div>';
@@ -510,7 +531,8 @@
     }
     html += '<div class="mc-cols">';
     NAV.forEach(function(g){
-      var rows = g[1].filter(function(it){ return it[1] !== 'home' && canSee(it[1]); });
+      var dockIds = mcPinning ? mcDockIds() : {};
+      var rows = g[1].filter(function(it){ return it[1] !== 'home' && canSee(it[1]) && !dockIds[it[1]]; });
       if(!rows.length) return;
       var title = g[0] === 'Apps' ? 'Everyday' : g[0];
       html += '<div class="mc-sec"><div class="mc-grp">' + h(title) + '</div>' + rows.map(function(it){
@@ -641,7 +663,7 @@
     }
     var act = t.getAttribute('data-mc-act');
     if(act === 'search'){ mcMode = 'search'; mcPinning = false; mcQ = ''; mcPaint(); }
-    else if(act === 'pin'){ mcMode = 'search'; mcPinning = true; mcQ = ''; mcPaint(); }
+    else if(act === 'pin'){ mcSeedPins(); mcMode = 'search'; mcPinning = true; mcQ = ''; mcPaint(); }
     else if(act === 'back'){ mcMode = 'card'; mcPinning = false; mcPaint(); var b = mc.querySelector('[data-mc-act="search"]'); if(b) try{ b.focus({ preventScroll: true }); }catch(err){} }
     else if(act === 'theme'){ window.hhToggleTheme(t); mcPaint(); }
   }
