@@ -54,6 +54,7 @@ const CORE_ASSETS = [
   '/js/dash-desk.js?v=8.75.6-materialm',
   '/js/mob-dash.js?v=8.75.6-materialm',
   '/js/page-leaderboard.js?v=8.75.6-materialm',
+  '/js/page-points.js?v=8.75.6-materialm',
   '/js/page-announcements.js?v=8.75.6-materialm',
   '/js/page-truck.js?v=8.75.6-materialm',
   '/js/field-data.js?v=8.75.6-materialm',

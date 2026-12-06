@@ -12,7 +12,7 @@
   'use strict';
   var LIST_LIMIT = 30;
   // #boards?item=<id> opens that item on its board.
-  var ROUTE = /^#(timeoff|teamchat|announcements|truckinspect|assets|pwlog|profiles|heroclub|home|reports|leaderboard|uniforms|boards|digest|checks|bids)(?::([\w-]{1,40})|\?item=([\w-]{1,40}))?$/;
+  var ROUTE = /^#(timeoff|teamchat|announcements|truckinspect|assets|pwlog|profiles|heroclub|home|reports|leaderboard|points|uniforms|boards|digest|checks|bids)(?::([\w-]{1,40})|\?item=([\w-]{1,40}))?$/;
   var DISMISS_KEY = 'hh-notify-dismissed';
   var ENDPOINT_KEY = 'hh-push-endpoint';
   var WANTED_KEY = 'hh-push-wanted';   // set once the person turns notifications on here; cleared when they turn them off

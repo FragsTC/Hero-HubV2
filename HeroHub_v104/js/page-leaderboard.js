@@ -109,9 +109,11 @@
       return '<div>' + ic(x[2], 18) + '<span class="lb-lbl">' + x[0] + '</span><b id="lb-st-' + k + '"' + (x[1] != null ? ' data-count="' + x[1] + '" data-pre="' + x[3] + '"' : '') + '>' + (x[1] != null ? x[3] + n(x[1]) : '—') + '</b></div>';
     }).join('') + '</div>';
   }
+  // The legend links to the full guide (#points, js/page-points.js).
+  function ptsLink(cls){ return '<a' + (cls ? ' class="' + cls + '"' : '') + ' href="#points" data-hq-points>How points work</a>'; }
   function why(over){
     var k = findMe(over), me = k >= 0 ? over[k] : null;
-    if(!me) return '<div class="lb-why" id="lb-why"><div class="lb-why-h">How points work</div><div class="lb-why-bar is-empty"></div><div class="lb-why-leg">'
+    if(!me) return '<div class="lb-why" id="lb-why"><div class="lb-why-h">' + ptsLink() + '</div><div class="lb-why-bar is-empty"></div><div class="lb-why-leg">'
       + wayLines().map(function(w){ return '<span><i style="background:var(' + w[0][3] + ')"></i>' + esc(w[0][1]) + ' <b>' + w[0][2] + '</b>' + esc(w[1]) + '</span>'; }).join('') + '</div></div>';
     var t = me.t || 1, P = parts();
     var bar = P.map(function(c){ return me.p[c[0]] ? '<i style="--w:' + (me.p[c[0]] / t * 100) + '%;background:' + c[2] + '"></i>' : ''; }).join('');
@@ -119,7 +121,7 @@
     var up = k > 0 ? over[k - 1] : null, chase;
     if(up){ var need = up.t - me.t + 1; chase = avp(up) + '<div><b>Next up: ' + esc(up.name) + '</b><span>' + n(need) + ' point' + (need === 1 ? '' : 's') + ' to pass them for #' + k + '</span></div><div class="lb-why-r"><div class="lb-why-tr"><i style="--w:' + Math.min(100, me.t / Math.max(1, up.t) * 100) + '%"></i></div><span>' + n(me.t) + ' / ' + n(up.t) + '</span></div>'; }
     else chase = '<span class="lb-hx">' + ic('trophy', 16) + '</span><div><b>You’re in first</b><span>' + (over[1] ? n(me.t - over[1].t) + ' points ahead of #2' : 'Nobody else on the board yet') + '</span></div>';
-    return '<div class="lb-why" id="lb-why"><div class="lb-why-h">Where your ' + n(me.t) + ' point' + (me.t === 1 ? '' : 's') + ' came from</div><div class="lb-why-bar">' + bar + '</div><div class="lb-why-leg">' + leg + '</div><div class="lb-why-c">' + chase + '</div></div>';
+    return '<div class="lb-why" id="lb-why"><div class="lb-why-h">Where your ' + n(me.t) + ' point' + (me.t === 1 ? '' : 's') + ' came from' + ptsLink('lb-why-more') + '</div><div class="lb-why-bar">' + bar + '</div><div class="lb-why-leg">' + leg + '</div><div class="lb-why-c">' + chase + '</div></div>';
   }
   function rowsHTML(rows, c, i, prevRank){
     return rows.map(function(p, k){
@@ -187,7 +189,7 @@
     var PT = ['mint', 'butter', 'sky', 'peach', 'sky', 'mint'];
     return '<div class="pgm"><section class="pgm-card"><div class="pgm-ch"><h3>Everyone</h3><span>points</span></div>' + list + '</section>'
       + '<div class="pgm-pts" aria-label="How points work">' + wayLines().map(function(w, k){
-        return '<div class="pgm-t-' + PT[k % PT.length] + '"><b>' + w[0][2] + '</b><small>' + esc(w[0][1]) + esc(w[1]) + '</small></div>'; }).join('') + '</div>'
+        return '<div class="pgm-t-' + PT[k % PT.length] + '"><b>' + w[0][2] + '</b><small>' + esc(w[0][1]) + esc(w[1]) + '</small></div>'; }).join('') + '</div>' + ptsLink('pgm-ptlink')
       + '<button type="button" class="pgm-card pgm-morebtn" data-lb-pmore aria-expanded="' + phoneMore + '"><span class="pgm-grow"><b>More</b><small>Rank by category' + (canLog ? ', recent entries' : '') + ' and Tech of the Month</small></span>' + ic('chevron-down', 20) + '</button></div>';
   }
   document.addEventListener('click', function(e){

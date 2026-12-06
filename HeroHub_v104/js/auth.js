@@ -11,10 +11,10 @@ function hh50ReadJSON(key){
 }
 
 const ROLE_TILES = {
-  admin:  ['dashboard','teamchat','timeoff','myday','assets','truckinspect','profiles','leaderboard','heroclub','upsells','pricing','calc','admin','reports','announcements','calendar','pwlog','touchup','uniforms','boards','digest','forms','checks','bids'],
-  manager:['dashboard','teamchat','timeoff','myday','assets','truckinspect','profiles','leaderboard','heroclub','upsells','pricing','calc','reports','announcements','calendar','pwlog','touchup','uniforms','boards','digest','forms','checks','bids'],
-  field:  ['dashboard','teamchat','timeoff','myday','assets','truckinspect','profiles','leaderboard','heroclub','upsells','reports','announcements','calendar','pwlog','uniforms','forms','checks'],
-  sales:  ['dashboard','teamchat','timeoff','profiles','leaderboard','heroclub','upsells','pricing','reports','announcements','calendar','uniforms','forms','checks']
+  admin:  ['dashboard','teamchat','timeoff','myday','assets','truckinspect','profiles','leaderboard','points','heroclub','upsells','pricing','calc','admin','reports','announcements','calendar','pwlog','touchup','uniforms','boards','digest','forms','checks','bids'],
+  manager:['dashboard','teamchat','timeoff','myday','assets','truckinspect','profiles','leaderboard','points','heroclub','upsells','pricing','calc','reports','announcements','calendar','pwlog','touchup','uniforms','boards','digest','forms','checks','bids'],
+  field:  ['dashboard','teamchat','timeoff','myday','assets','truckinspect','profiles','leaderboard','points','heroclub','upsells','reports','announcements','calendar','pwlog','uniforms','forms','checks'],
+  sales:  ['dashboard','teamchat','timeoff','profiles','leaderboard','points','heroclub','upsells','pricing','reports','announcements','calendar','uniforms','forms','checks']
 };
 
 const ALL_TILES = [
@@ -448,6 +448,7 @@ window.goTo = function(id){
   if(id==='home' && typeof employeeDashboardLoad==='function'){ setTimeout(employeeDashboardLoad,250); }
   if(id==='announcements' && typeof annLoad==='function'){ annLoad(); }
   if(id==='leaderboard' && typeof lbRender==='function'){ lbRender(); }
+  if(id==='points' && window.hqPointsGuide){ window.hqPointsGuide.render(); }
   if(id==='home') authBuildHomeGrid();
   if(typeof hubApplyRoleTabs==='function') hubApplyRoleTabs();
 };

@@ -1613,6 +1613,7 @@ document.addEventListener("click",function(e){
 <script src="js/page-truck.js?v=8.75.6-materialm" defer></script>
 <script src="js/field-data.js?v=8.75.6-materialm" defer></script>
 <script src="js/page-profiles.js?v=8.75.6-materialm" defer></script>
+<script src="js/page-points.js?v=8.75.6-materialm" defer></script>
 
 
 <!-- ADMIN PANEL -->
@@ -2059,6 +2060,18 @@ document.addEventListener("click",function(e){
     <!-- Board -->
     <section id="hq-tom" class="hq-tom" hidden aria-label="Tech of the Month"></section>
     <div id="lb-board"></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════ -->
+<!-- How to earn points (#points): the shop TV's QR code opens it; drawn by js/page-points.js -->
+<div id="points" class="screen tool-screen">
+  <div class="tool-topbar">
+    <button class="back-btn" onclick="goTo('leaderboard')" aria-label="Back to the leaderboard"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></button>
+    <span class="tool-topbar-name">How to earn points</span>
+  </div>
+  <div class="tool-body">
+    <div id="pp-root" class="pp"></div>
   </div>
 </div>
 
