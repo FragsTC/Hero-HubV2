@@ -187,11 +187,10 @@
     if(g === 'error') return '<div id="up-hgoal" class="pgx-hgoal"><button type="button" class="pgh-chip" data-up-goal-retry>The team goal didn’t load. Try again</button></div>';
     var sold = Math.round(g.sold || 0), pct = g.goal ? Math.min(100, sold / g.goal * 100) : 0;
     // The goal's state in one line (it used to sit in the summary card under the hero): what's left and the days to do it,
-    // the goal hit, or, for managers, that there's no goal yet.
+    // or the goal hit. With no goal the bar's own "Set a goal" says it, so nothing more is added.
     var now = month === monthKey(new Date()), dl = daysLeft(month), st = '';
     if(g.goal != null) st = sold >= g.goal ? 'Goal hit · ' + (sold > g.goal ? money(sold - g.goal) + ' over' : 'right on target')
       : money(Math.max(g.goal - sold, 0)) + ' to go' + (now && dl ? ' · ' + dl + ' day' + (dl === 1 ? '' : 's') + ' left' : now ? '' : ' · ended');
-    else if(mgr) st = 'No team goal for ' + longMonth(month);
     var inner = '<span class="pgx-bar"><i style="--w:' + pct.toFixed(2) + '%"></i></span>'
       + '<span class="pgx-barl"><span>' + (mgr ? '' : 'Team ') + money(sold) + ' sold</span><span>' + (g.goal != null ? 'Goal ' + money(g.goal) : mgr ? 'Set a goal' : 'No goal set') + '</span></span>'
       + (st ? '<span class="pgx-gst">' + esc(st) + '</span>' : '');
