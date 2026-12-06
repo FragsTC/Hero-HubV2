@@ -79,6 +79,8 @@ async function open(browser, role, { onClock = false, theme = null, viewport = P
     HubDB.client.rpc = async (n, a) => {
       if (n === 'hub_team_time_off') return { data: F.off, error: null };
       if (n === 'hub_upsell_goal') return { data: F.goal, error: null };
+      // This month's points (Marcus 30, Tim 18, Kevin 6), as hub_points() would work them out from F.lb.
+      if (n === 'hub_points') return { data: Object.values(F.lb).map(e => ({ staff_id: e.staff_id, name: e.employee, upsells: e.value, dollar_pts: 0, reviews: 0, asked: 0, photos: 0, compliments: 0, clean_weeks: 0, total: e.value * 3 })).sort((a, b) => b.total - a.total), error: null };
       if (n === 'hub_check_receive') { window.__mdRcv.push(a); const c = F.checks.find(x => x.id === a.p_id); if (c) c.status = a.p_undo ? 'out' : 'received'; return { data: null, error: null }; }
       return { data: null, error: null };
     };

@@ -181,3 +181,9 @@ html[data-theme="dark"] .lb-seg button.on { background: var(--m-hover, #2E3D5A);
 .hq-shout-more { display: none; }
 .hq-shout-list:has(> :nth-child(5)) + .hq-shout-more { display: block; }
 @media (max-width: 640px) { .hq-shout-card { padding: 16px; } .hq-shout-new { width: 100%; justify-content: center; } }
+/* Log a win sheet (lbAddEntry in js/preload.js) */
+.lb-win { display: grid; gap: 16px; }
+.lb-win .field-row { margin: 0; }
+.lb-win .lb-up-note { margin: 0; }
+.lb-win-pts { margin: 6px 0 0; font-size: 13px; color: var(--m-text-3); }
+.lb-win textarea { resize: vertical; min-height: 64px; }

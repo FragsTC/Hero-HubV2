@@ -18,26 +18,76 @@
 var lbPeriod='week';
 var lbSort='overall';
 function lbSortBy(c){lbSort=c;lbRender();}
-// Scored categories. Old 'jobs' rows stay in the database but no longer count.
-var CATEGORIES={jobs:{label:'jobs (not scored)'},revenue:{label:'revenue'},star5:{label:'5★ reviews'},'5star':{label:'5★ reviews'},upsells:{label:'upsells'}};
+
+// ── Points (one rule for the Leaderboard, Home, Tech of the Month, the Points guide and the shop TV) ──
+// The database works the totals out: hub_points(p_from, p_to) (migration 20261210010000_hub_points.sql). These are
+// here, not in the lazily loaded js/page-leaderboard.js, so Home and other pages can use them before anyone opens it.
+// window.hqPointKinds: the ways to score, in order: [key, label, points, colour variable].
+window.hqPointKinds=[['upsell','Approved upsell',3,'--m-success'],['dollar','Every $100 of upsell work',1,'--m-success'],['star5','Five-star review',5,'--m-warning'],
+  ['asked','Asked for by name',5,'--m-info'],['clean','No touch-ups all week',5,'--m-grey100'],['photo','Photo or video used',3,'--m-error'],['compliment','Customer compliment',2,'--m-secondary']];
+// What a manager can log with Log a win (the rest are worked out from upsells and callbacks).
+var LB_WIN_KINDS=['star5','asked','photo','compliment'];
+// Periods follow the shop's clock (America/New_York): weeks run Monday 00:00 to Sunday 23:59, months from the 1st.
+var HQ_TZ='America/New_York';
+function hqEtParts(ms){
+  var f=new Intl.DateTimeFormat('en-US',{timeZone:HQ_TZ,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(new Date(ms));
+  var g=function(t){var x=f.filter(function(p){return p.type===t;})[0];return x?+x.value:0;};
+  return {y:g('year'),m:g('month'),d:g('day'),h:g('hour')%24,mi:g('minute'),s:g('second')};
+}
+// The UTC instant of 00:00 New York time on y-m-d (month 1-12; days and months may overflow, as with Date.UTC).
+function hqEtMidnight(y,m,d){
+  var off=function(ms){var p=hqEtParts(ms);return Date.UTC(p.y,p.m-1,p.d,p.h,p.mi,p.s)-Math.floor(ms/1000)*1000;};
+  var guess=Date.UTC(y,m-1,d),t=guess-off(guess);return guess-off(t);
+}
+// hqPointRange('week'|'month'|'all', back): { from: Date, to: Date } for this period, or back periods before it.
+window.hqPointRange=function(period,back){
+  back=back||0;var p=hqEtParts(Date.now());
+  if(period==='week'){var dow=new Date(Date.UTC(p.y,p.m-1,p.d)).getUTCDay(),mon=p.d-(dow+6)%7-7*back;return {from:new Date(hqEtMidnight(p.y,p.m,mon)),to:new Date(hqEtMidnight(p.y,p.m,mon+7))};}
+  if(period==='month')return {from:new Date(hqEtMidnight(p.y,p.m-back,1)),to:new Date(hqEtMidnight(p.y,p.m-back+1,1))};
+  return {from:new Date(Date.UTC(2020,0,1)),to:new Date(Date.now()+864e5)};
+};
+// hqPoints(from, to) -> [{ staff_id, name, upsells, dollar_pts, reviews, asked, photos, compliments, clean_weeks, total }]:
+// counts per kind (dollar_pts is already points), total in points, best first. Nobody at 0. No dollar amounts.
+window.hqPoints=async function(from,to){
+  if(!window.HubDB||!HubDB.client)throw new Error('Not connected');
+  var iso=function(d){return new Date(d).toISOString();};
+  var res=await HubDB.client.rpc('hub_points',{p_from:iso(from),p_to:iso(to)});
+  if(res.error)throw res.error;
+  var N=function(v){return Number(v)||0;};
+  return (res.data||[]).map(function(r){
+    return {staff_id:String(r.staff_id||'').toLowerCase(),name:r.name||'Unknown',upsells:N(r.upsells),dollar_pts:N(r.dollar_pts),reviews:N(r.reviews),asked:N(r.asked),
+      photos:N(r.photos),compliments:N(r.compliments),clean_weeks:N(r.clean_weeks),total:N(r.total)};
+  }).filter(function(r){return r.total>0;}).sort(function(a,b){return b.total-a.total||String(a.name).localeCompare(String(b.name));});
+};
+function hqPointKind(k){return (window.hqPointKinds.filter(function(x){return x[0]===k;})[0])||null;}
+
+// Ledger labels for Manage entries. Old 'jobs', 'upsells' and 'revenue' rows stay in the database; jobs don't count.
+var CATEGORIES={jobs:{label:'jobs (not scored)'},revenue:{label:'revenue'},star5:{label:'Five-star review'},'5star':{label:'Five-star review'},upsells:{label:'upsells'},
+  asked:{label:'Asked for by name'},photo:{label:'Photo or video used'},compliment:{label:'Customer compliment'}};
 
 function lbCanManage(){var r=String((window.authUser&&authUser.role)||'').toLowerCase();return r==='admin'||r==='manager';}
-function lbEscape(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function lbEscape(v){return window.hhEsc?hhEsc(v):String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function lbMoney(v){var n=Number(v)||0;return '$'+n.toLocaleString();}
-function lbEntryLabel(e){var cat=CATEGORIES[e.category]||{label:e.category||'entry'};if(e.category==='revenue')return lbMoney(e.value)+' revenue';return Number(e.value||0).toLocaleString()+' '+cat.label;}
+function lbEntryLabel(e){
+  var cat=CATEGORIES[e.category]||{label:e.category||'entry'},n=Number(e.value||0);
+  if(e.category==='revenue')return lbMoney(e.value)+' revenue';
+  if(e.category==='jobs'||e.category==='upsells')return n.toLocaleString()+' '+cat.label;
+  return (n===1?'':n.toLocaleString()+' × ')+cat.label;
+}
 function lbAttrArg(v){return JSON.stringify(String(v==null?'':v)).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function lbSnack(msg,opts){if(window.hhSnack)return hhSnack(msg,opts||{});if(typeof pwShowToast==='function')pwShowToast(msg,(opts&&opts.kind)==='error'?'red':'green');}
 async function lbDeleteEntry(id, label){
-  if(!lbCanManage()){alert('Only admins and managers can remove leaderboard entries.');return;}
+  if(!lbCanManage()){lbSnack('Only managers can remove wins.',{kind:'error'});return;}
   if(!id)return;
   var ok=await hqConfirm('Remove this leaderboard entry?\n\n'+(label||'This cannot be undone.'));
   if(!ok)return;
   try{
     await HubDB.remove('hub_leaderboard',id);
-    if(typeof pwShowToast==='function')pwShowToast('✓ Leaderboard entry removed','green');
+    lbSnack('Entry removed');
     lbRender();
   }catch(e){
     console.error('Leaderboard delete error:',e);
-    alert('Could not remove this entry. Please check connection and try again.');
+    lbSnack('Couldn’t remove the entry. Check your signal, then try again.',{kind:'error'});
   }
 }
 
@@ -50,61 +100,61 @@ function lbTab(period){
   lbRender();
 }
 
-// Only managers and admins log wins (the database rejects inserts from other staff). They pick who it's for.
+// Log a win (managers and admins only; the database refuses anyone else). A person, what it was for and an optional
+// note; each win counts once (value 1). Upsells aren't logged here: they count once a manager approves them.
 function lbAddEntry(){
   if(!lbCanManage()){if(window.hhNotice)hhNotice('Only managers can log wins.');return;}
-  var form=document.getElementById('lb-log-form');
-  if(!form)return;
-  // Jobs are no longer scored: the dialog offers 5★ reviews and revenue (upsells come from the Upsells page).
-  var cat=document.getElementById('lb-cat');
-  if(cat){Array.prototype.slice.call(cat.options).forEach(function(o){if(o.value==='jobs')o.remove();});if(!cat.value)cat.value='5star';}
-  var v=document.getElementById('lb-value');if(v)v.placeholder='e.g. 2 reviews or $850';
-  form.style.display=form.style.display==='none'?'block':'none';
-  var sel=document.getElementById('lb-emp');
-  if(sel&&window.HubDB){
-    var me=(window.authUser&&authUser.uid)||'', myName=(window.authUser&&authUser.username)||'';
-    var label=document.querySelector('label[for="lb-emp"]');
-    if(label)label.textContent='On behalf of';
-    sel.disabled=false;
-    HubDB.staffDirectory().then(function(rows){
-      var list=rows.filter(function(x){return x.active;});
-      if(me&&!list.some(function(x){return x.user_id===me;}))list.unshift({user_id:me,display_name:myName});
-      sel.innerHTML=list.map(function(x){return '<option value="'+lbEscape(x.user_id)+'">'+lbEscape(x.display_name)+(x.user_id===me?' (you)':'')+'</option>';}).join('');
-      sel.value=me;
-    }).catch(function(){});
+  if(!window.hhSheet||!window.HubDB)return;
+  var me=String((window.authUser&&authUser.uid)||'');
+  var body=document.createElement('div');body.className='lb-win';
+  body.innerHTML='<p class="lb-up-note">Sold an upsell? Log it on the <button type="button" class="rq-link" data-lb-up>Upsells page</button>. Once a manager approves it, it counts here.</p>'
+    +'<div class="field-row"><label class="field-label" for="lb-emp">Who</label><select class="field-input" id="lb-emp"><option value="">Pick a person</option></select></div>'
+    +'<div class="field-row"><label class="field-label" for="lb-cat">What for</label><select class="field-input" id="lb-cat" aria-describedby="lb-win-pts">'
+    +LB_WIN_KINDS.map(function(k){var x=hqPointKind(k);return '<option value="'+k+'">'+lbEscape(x[1])+'</option>';}).join('')+'</select>'
+    +'<p class="lb-win-pts" id="lb-win-pts"></p></div>'
+    +'<div class="field-row"><label class="field-label" for="lb-note">Note <span class="m-muted">(optional)</span></label><textarea class="field-input" id="lb-note" rows="2" maxlength="200" placeholder="Where the win came from"></textarea></div>';
+  var emp=body.querySelector('#lb-emp'),cat=body.querySelector('#lb-cat'),pts=body.querySelector('#lb-win-pts');
+  var worth=function(){var x=hqPointKind(cat.value);pts.textContent=x?'Worth '+x[2]+' points':'';};
+  cat.onchange=worth;worth();
+  HubDB.staffDirectory().then(function(rows){
+    var list=rows.filter(function(x){return x.active!==false;}).sort(function(a,b){return String(a.display_name||'').localeCompare(String(b.display_name||''));});
+    emp.innerHTML='<option value="">Pick a person</option>'+list.map(function(x){return '<option value="'+lbEscape(x.user_id)+'">'+lbEscape(x.display_name)+(x.user_id===me?' (you)':'')+'</option>';}).join('');
+  }).catch(function(){});
+  async function save(){
+    var staffId=emp.value,kind=cat.value,note=body.querySelector('#lb-note').value.trim().slice(0,200);
+    if(!staffId){lbSnack('Pick who the win is for.',{kind:'error'});emp.focus();return false;}
+    if(LB_WIN_KINDS.indexOf(kind)<0)return false;
+    var name=String(emp.options[emp.selectedIndex].text||'').replace(/ \(you\)$/,'');
+    var id=Date.now()+'-'+Math.random().toString(36).slice(2);
+    var row={staff_id:staffId,employee:name,category:kind,value:1,date:new Date().toLocaleDateString('en-CA',{timeZone:HQ_TZ}),ts:Date.now()};
+    if(note)row.note=note;
+    try{await (HubDB.insert||HubDB.put).call(HubDB,'hub_leaderboard',id,row);}
+    catch(e){lbSnack('Couldn’t log the win. Check your signal, then try again.',{kind:'error'});return false;}
+    lbRender(true);
+    lbSnack('Win logged for '+name,{action:'Undo',onAction:async function(){
+      try{await HubDB.remove('hub_leaderboard',id);lbSnack('Win removed');}
+      catch(e){lbSnack('Couldn’t undo. Remove it under Manage entries.',{kind:'error'});}
+      lbRender(true);
+    }});
+    return true;
   }
-  var d=document.getElementById('lb-date');
-  if(d&&!d.value)d.value=new Date().toISOString().split('T')[0];
+  var sh=hhSheet({title:'Log a win',body:body,actions:[{label:'Cancel',kind:'text'},{label:'Log win',kind:'filled',run:function(){return save();}}]});
+  body.querySelector('[data-lb-up]').onclick=function(){sh.close();goTo('upsells');setTimeout(function(){if(window.hqUpsellLog)hqUpsellLog();},250);};
+  setTimeout(function(){try{emp.focus({preventScroll:true});}catch(e){}},250);
 }
 
-async function lbSave(){
-  if(!lbCanManage()){alert('Only managers can log wins.');return;}
-  var empSel=document.getElementById('lb-emp');
-  var staffId=empSel.value;
-  var emp=empSel.selectedIndex>=0?String(empSel.options[empSel.selectedIndex].text||'').replace(/ \(you\)$/,''):'';
-  var cat=document.getElementById('lb-cat').value;
-  var val=parseFloat(document.getElementById('lb-value').value);
-  var date=document.getElementById('lb-date').value||new Date().toISOString().split('T')[0];
-  if(!staffId||['5star','revenue','upsells'].indexOf(cat)<0||isNaN(val)||val<=0){alert('Please fill in all fields.');return;}
-  var id=Date.now()+'-'+Math.random().toString(36).slice(2);
-  try{await HubDB.put('hub_leaderboard',id,{id:id,staff_id:staffId,employee:emp,category:cat,value:val,date:date,ts:Date.now()});}
-  catch(e){alert('Couldn\u2019t save the entry: '+e.message);return;}
-  document.getElementById('lb-log-form').style.display='none';
-  document.getElementById('lb-value').value='';
-  lbRender();
-  pwShowToast('Logged for '+emp,'green');
-}
-
-// Live: while the Leaderboard is open, new or removed entries show up without a reload.
+// Live: while the Leaderboard is open, new or removed wins and upsell approvals show up without a reload.
 var lbLiveStarted=false, lbLiveTimer=null;
 function lbStartLive(){
   if(lbLiveStarted||!window.HubDB)return; lbLiveStarted=true;
-  HubDB.subscribe('hub_leaderboard',function(){
+  var again=function(){
     clearTimeout(lbLiveTimer);
     lbLiveTimer=setTimeout(function(){var s=document.getElementById('leaderboard');if(s&&s.classList.contains('active'))lbRender(true);},300);
-  });
+  };
+  HubDB.subscribe('hub_leaderboard',again);
+  HubDB.subscribe('hub_upsells',again);
 }
-// The board itself is drawn by js/page-leaderboard.js (it replaces this). Points: 5★ review 5, upsell 3, every $100 1.
+// The board itself is drawn by js/page-leaderboard.js (it replaces this), from hqPoints().
 async function lbRender(){var b=document.getElementById('lb-board');if(b&&!b.innerHTML)b.innerHTML='<div class="lb-loading">Loading…</div>';}
 
 // ══════════════════════════════════════════

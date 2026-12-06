@@ -1,5 +1,5 @@
 // Tech of the Month (handbook section 25): a card above the leaderboard. Managers name one (last month's top scorer
-// is suggested from the leaderboard points; jobs are not scored); it's saved in hub_recognition as kind "tech_of_month", and the database
+// is suggested from hub_points(), the same points as the Leaderboard and the shop TV); it's saved in hub_recognition as kind "tech_of_month", and the database
 // tells the whole team (migration hub_field_reports). Shout out lists leave these records out.
 (function(){
   'use strict';
@@ -12,18 +12,13 @@
   function monthName(k){ var p = String(k || '').split('-'); return p.length === 2 ? new Date(+p[0], +p[1] - 1, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) : ''; }
   var picks = [], staff = [];
 
-  // Leaderboard points for a month: 5-star review 5, upsell 3, every $100 of revenue 1 (the leaderboard's own formula).
-  // Jobs are no longer scored; old 'jobs' rows count for nothing.
+  // Last month's top scorer by hub_points() (window.hqPoints, js/preload.js): { id, name, pts } or null.
+  // month is 'YYYY-MM'; the window runs from the 1st 00:00 to the next 1st, New York time.
   async function topFor(month){
-    var data = Object.values(await HubDB.getMap('hub_leaderboard') || {}), t = {};
-    data.forEach(function(e){
-      if(!e || !e.ts || monthKey(new Date(e.ts)) !== month) return;
-      var k = e.staff_id || ('name:' + (e.employee || '')), v = Number(e.value) || 0;
-      if(!t[k]) t[k] = { id: e.staff_id || '', name: e.employee || '', s5: 0, up: 0, rev: 0 };
-      if(e.category === '5star' || e.category === 'star5') t[k].s5 += v; else if(e.category === 'upsells') t[k].up += v; else if(e.category === 'revenue') t[k].rev += v;
-    });
-    return Object.values(t).map(function(r){ r.pts = Math.round(r.s5 * 5) + Math.round(r.up * 3) + Math.floor(r.rev / 100); return r; })
-      .filter(function(r){ return r.pts > 0; }).sort(function(a, b){ return b.pts - a.pts; })[0] || null;
+    if(!window.hqPoints || !window.hqPointRange) return null;
+    var p = month.split('-'), now = new Date(), back = (now.getFullYear() - +p[0]) * 12 + now.getMonth() - (+p[1] - 1);
+    var r = window.hqPointRange('month', back), top = (await window.hqPoints(r.from, r.to))[0];
+    return top ? { id: top.staff_id, name: top.name, pts: top.total } : null;
   }
   async function load(){
     if(!window.HubDB || !window.authUser) return;
@@ -53,9 +48,9 @@
     d.innerHTML = '<div class="sa-dialog-card" role="dialog" aria-modal="true" aria-labelledby="hq-tom-t"><div class="sa-dialog-head"><h5 id="hq-tom-t">Tech of the Month</h5><button type="button" class="m-icon-btn" data-x aria-label="Close">' + ic('x', 22) + '</button></div>'
       + '<form class="sa-dialog-body hq-event-form" novalidate>'
       + '<div class="row2"><div class="field-row"><label class="field-label" for="hq-tom-month">Month</label><input class="field-input" id="hq-tom-month" type="month" value="' + month + '"></div>'
-      + '<div class="field-row"><label class="field-label" for="hq-tom-who">Who <span class="sa-req">*</span></label><select class="field-input" id="hq-tom-who"><option value="">Pick a person</option>' + staff.map(function(s){ return '<option value="' + esc(s.user_id) + '"' + (top && top.id === s.user_id ? ' selected' : '') + '>' + esc(s.display_name) + '</option>'; }).join('') + '</select></div></div>'
-      + (top ? '<p class="sa-help">Most points in ' + esc(monthName(month)) + ': <strong>' + esc(top.name) + '</strong> (' + Math.round(top.pts) + ' points). Points aren’t everything; pick who earned it.</p>' : '<p class="sa-help">No leaderboard points logged for ' + esc(monthName(month)) + '.</p>')
-      + '<div class="field-row"><label class="field-label" for="hq-tom-why">Why <span class="m-muted">(everyone sees this)</span></label><textarea class="field-input" id="hq-tom-why" rows="3" maxlength="300" placeholder="e.g. Most 5-star reviews and stepped up on the Brier Creek job"></textarea></div>'
+      + '<div class="field-row"><label class="field-label" for="hq-tom-who">Who <span class="sa-req">*</span></label><select class="field-input" id="hq-tom-who"><option value="">Pick a person</option>' + staff.map(function(s){ return '<option value="' + esc(s.user_id) + '"' + (top && top.id === String(s.user_id).toLowerCase() ? ' selected' : '') + '>' + esc(s.display_name) + '</option>'; }).join('') + '</select></div></div>'
+      + (top ? '<p class="sa-help">Most points in ' + esc(monthName(month)) + ': <strong>' + esc(top.name) + '</strong> (' + Math.round(top.pts) + ' points). Points aren’t everything; pick who earned it.</p>' : '<p class="sa-help">No points in ' + esc(monthName(month)) + '.</p>')
+      + '<div class="field-row"><label class="field-label" for="hq-tom-why">Why <span class="m-muted">(everyone sees this)</span></label><textarea class="field-input" id="hq-tom-why" rows="3" maxlength="300" placeholder="What they did that month"></textarea></div>'
       + '<div class="sb-dialog-actions hq-event-actions"><button type="button" class="btn-secondary" data-x>Cancel</button><button type="submit" class="btn-primary" data-save>Name them</button></div></form></div>';
     var close = function(){ d.hidden = true; if(!document.querySelector('.sa-dialog:not([hidden])')) document.body.classList.remove('sa-dialog-open'); if(opener && opener.focus) try{ opener.focus(); }catch(e){} };
     d.querySelectorAll('[data-x]').forEach(function(b){ b.onclick = close; });
