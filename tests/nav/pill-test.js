@@ -51,7 +51,16 @@ const CASES = {
     let st = await state(s.page);
     check(st.screen === target && st.cur === target, 'tap did not move ' + JSON.stringify(st));
     await s.page.click('.m3-nav .m3-nav-i[data-m3-go="more"]'); await wait(s.page, 900);
-    check(await s.page.evaluate(() => document.body.classList.contains('m-drawer-open') || document.getElementById('hh-desktop-sidebar').classList.contains('is-open')), 'More did not open the page list');
+    // Under 1024px More opens the menu card (account, needs you, pins, search) beside the tab bar, not the drawer.
+    check(await s.page.evaluate(() => !!(window.hhMenuCard && window.hhMenuCard.isOpen()) && !!document.querySelector('#m-menu-card .mc-sbar') && !document.body.classList.contains('m-drawer-open')), 'More did not open the menu card');
+    await s.page.click('#m-menu-card [data-mc-act="search"]'); await wait(s.page, 300);
+    check(await s.page.evaluate(() => document.querySelectorAll('#m-menu-card .mc-list [data-mc-go]').length > 8), 'search did not list every page');
+    await s.page.keyboard.type('leader'); await wait(s.page, 200); await s.page.keyboard.press('Enter'); await wait(s.page, 800);
+    st = await state(s.page);
+    check(st.screen === 'leaderboard' && !(await s.page.evaluate(() => window.hhMenuCard.isOpen())), 'search + Enter did not open Leaderboard ' + JSON.stringify(st));
+    await s.page.click('.m3-nav .m3-nav-i[data-m3-go="more"]'); await wait(s.page, 400);
+    await s.page.keyboard.press('Escape'); await wait(s.page, 200);
+    check(!(await s.page.evaluate(() => window.hhMenuCard.isOpen())), 'Escape did not close the menu card');
     noErrors(s); await s.close();
   },
 

@@ -162,11 +162,12 @@ const CASES = {
     check(await s.page.evaluate(() => { const d = document.getElementById('to-req-dlg'); return document.getElementById('timeoff').classList.contains('active') && d && !d.hidden; }), 'request dialog not open (desktop)');
     noErrors(s); await s.close();
     const p = await signedInPage(browser, { role: 'field', viewport: VP.phone });
+    // Phones: More opens the menu card; its search finds "Request time off" and opens the request dialog.
     await p.page.click('.m3-nav [data-m3-go="more"]'); await wait(p.page, 400);
-    await p.page.click('#hh-desktop-sidebar .m-nav-more[data-more="timeoff"]');
-    await p.page.click('#hh-desktop-sidebar [data-nav-sub="timeoff:request"]');
-    await wait(p.page, 600);
-    check(await p.page.evaluate(() => !document.getElementById('hh-desktop-sidebar').classList.contains('is-open') && !document.body.classList.contains('m-drawer-open')), 'drawer stayed open');
+    await p.page.click('#m-menu-card [data-mc-act="search"]'); await wait(p.page, 200);
+    await p.page.keyboard.type('request time off'); await wait(p.page, 200); await p.page.keyboard.press('Enter');
+    await wait(p.page, 700);
+    check(await p.page.evaluate(() => !window.hhMenuCard.isOpen() && !document.body.classList.contains('m-drawer-open')), 'menu stayed open');
     check(await p.page.evaluate(() => { const d = document.getElementById('to-req-dlg'); return d && !d.hidden; }), 'request dialog not open (phone)');
     check(await p.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'horizontal scroll on the phone');
     noErrors(p); await p.close();

@@ -176,6 +176,7 @@ Each part's class names and the file that styles it. Previews of all of them are
 | Range calendar | `window.hhDateRange(el, opts)` → `.m3-cal` | `js/m3.js`, `css/m3.css` |
 | Page header (phones) | `window.hqHero({icon, title, sub, cls, body})` → `.pgh` | `js/page-hero.js`, `css/page-hero.css`, `css/pgx-*.css` |
 | Tab bar (phones) | `.m3-nav.md-pillnav` | `css/mob-dash.css`, `css/pgx-polish.css` |
+| Menu card (phones, Duo) | `window.hhMenuCard.open(anchor)` → `#m-menu-card .mc-card`: account, Needs you (pages with a count), pins, a search bar that turns the card into search over every page and action | `js/layout.js`, `css/materialm.css` |
 | Leaderboard podium | `.pgx-pod`, `.pgx-pc(.is-open)`, `.pgx-rise`, `.pgx-seg` | `js/page-leaderboard.js`, `css/pgx-money.css` |
 | Quote steps | `.rqh-steps`, `.rqh-step.is-on/.is-done` | `js/page-quote.js`, `css/pgx-work.css` |
 
