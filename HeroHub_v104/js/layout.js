@@ -1339,7 +1339,7 @@
     heroclub: 'members club membership customers', upsells: 'upsell add-on extra sold commission payroll approve', pricing: 'price quote calculator estimate residential', reports: 'damage injury accident incident report callback expense receipt reimbursement', calc: 'drone calculator 3d building saved quotes commercial quote business building',
     touchup: 'touch up paint calculator', uniforms: 'uniform shirt hoodie jacket clothing order allotment', boards: 'board management tasks to do items monday work list sent', settings: 'settings preferences theme dark light mode notifications push password face id profile job title version update', checks: 'checks check payment collected customer paid money turn in deposit received', forms: 'forms form waiver damage waiver sign signature customer agreement signed', digest: 'weekly summary digest last week report numbers upsells inspections repairs hours overdue tools monday', bids: 'bids bid rfp rfq proposal solicitation public government contract tender scan', admin: 'admin settings staff users roles manage'
   };
-  var SCREEN_LABELS = { home: 'Dashboard', pricing: 'Pricing', touchup: 'Touch-Up' };
+  var SCREEN_LABELS = { home: 'Dashboard', pricing: 'Pricing', touchup: 'Touch-Up', calc: 'Commercial Quote' };
   var staffCache = null, staffLoading = null;
   function loadStaff(){
     if(staffCache || staffLoading || !window.HubDB || typeof window.HubDB.staff !== 'function') return staffLoading;
