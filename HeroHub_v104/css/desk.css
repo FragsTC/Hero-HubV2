@@ -269,16 +269,20 @@ body.hh-desktop-ui.m-mini .m-sidebar:not(:hover):not(:focus-within) .hq-nav-ind 
   .hq-dash > .hq-w[data-w="myday"] { order: -1; }
 }
 
-/* Pinned pages: a pin on each menu row (shown on hover or keyboard focus), and the Pinned list at the top. */
+/* Pinned pages: a pin on each menu row (shown on hover or keyboard focus, always on touch), and the Pinned list at the top. */
 .hh-desktop-nav .m-nav-item > .m-nav-pin { position: absolute; z-index: 2; top: 4px; right: 6px; display: inline-grid; place-items: center; width: 30px; height: 30px; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--m-text-3); cursor: pointer; opacity: 0; transition: opacity var(--hq-t-out, 120ms) var(--hq-ease, ease), background-color var(--hq-t-out, 120ms) var(--hq-ease, ease); }
 .hh-desktop-nav .m-nav-item.has-subs > .m-nav-pin { right: 38px; }
-.hh-desktop-nav .m-nav-item:hover > .m-nav-pin, .hh-desktop-nav .m-nav-item:focus-within > .m-nav-pin, .hh-desktop-nav .m-nav-item.is-pinned > .m-nav-pin { opacity: 1; }
+.hh-desktop-nav .m-nav-item:hover > .m-nav-pin, .hh-desktop-nav .m-nav-item:focus-within > .m-nav-pin { opacity: 1; }
 .hh-desktop-nav .m-nav-item > .m-nav-pin.is-on { color: var(--m-primary-text); }
 .hh-desktop-nav .m-nav-item > .m-nav-pin:hover { background: var(--m-surface-2); color: var(--m-primary-text); }
 .hh-desktop-nav .m-nav-item > .m-nav-pin:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 1px; }
-.hh-desktop-nav .m-nav-item:hover > button[data-go], .hh-desktop-nav .m-nav-item.is-pinned > button[data-go] { padding-right: 40px; }
-.hh-desktop-nav .m-nav-item.has-subs:hover > button[data-go] { padding-right: 74px; }
+.hh-desktop-nav .m-nav-item:is(:hover, :focus-within) > button[data-go] { padding-right: 40px; }
+.hh-desktop-nav .m-nav-item.has-subs:is(:hover, :focus-within) > button[data-go] { padding-right: 74px; }
 .m-nav-pins[hidden] { display: none !important; }
-/* Touch screens have no hover: keep the menu calm and allow unpinning from the Pinned list. */
-@media (hover: none) { .hh-desktop-nav .m-nav-item:not(.is-pinned) > .m-nav-pin { display: none; } }
+/* Touch screens have no hover, so the pin is always there to tap. */
+@media (hover: none) {
+  .hh-desktop-nav .m-nav-item > .m-nav-pin { opacity: 1; }
+  .hh-desktop-nav .m-nav-item > button[data-go] { padding-right: 40px; }
+  .hh-desktop-nav .m-nav-item.has-subs > button[data-go] { padding-right: 74px; }
+}
 body.m-mini .hh-desktop-nav .m-nav-pin { display: none; }

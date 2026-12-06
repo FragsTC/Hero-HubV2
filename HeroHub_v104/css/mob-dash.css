@@ -52,7 +52,6 @@
 .md-segs { display: flex; gap: 5px; margin: 16px 0 8px; } .md-segs b { flex: 1; height: 10px; border-radius: 99px; background: rgba(255,255,255,.22); } .md-segs b.on { background: #fff; }
 .md-segl { display: flex; justify-content: space-between; gap: 10px; font-size: 12.5px; opacity: .9; }
 #mdash .md-hbtn { display: flex; width: 100%; align-items: center; justify-content: center; gap: 9px; height: 54px; border-radius: 99px; background: #fff; color: var(--md-blue); font-weight: 700; font-size: 16px; margin-top: 16px; text-align: center; }
-#mdash .md-hbtn.is-ink { background: #10202E; color: #fff; }
 #mdash .md-hbtn.is-blue { background: var(--md-blue); color: #fff; }
 #mdash .md-hbtns { display: flex; gap: 8px; margin-top: 16px; } #mdash .md-hbtns .md-hbtn { margin-top: 0; width: auto; flex: 1 1 0; padding: 0 12px; white-space: nowrap; } #mdash .md-hbtns .md-hbtn:first-child { color: #10202E; flex-grow: 1.15; }
 .md-clock { font-size: 62px; font-weight: 650; letter-spacing: -.045em; line-height: 1; margin: 18px 0 4px; } .md-clock span { font-size: 24px; opacity: .6; margin-left: 3px; }
@@ -120,9 +119,11 @@
 .md-ri { width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; flex: none; color: #10202E; }
 .md-rt { flex: 1; min-width: 0; } .md-rt b { display: block; font-size: 15px; font-weight: 600; } .md-rt span { font-size: 13px; color: var(--md-ink2); }
 .md-ra { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 12px; color: #10202E; flex: none; }
-#mdash .md-act { padding: 8px 14px; border-radius: 99px; background: #10202E; color: #fff; font-weight: 600; font-size: 13px; flex: none; white-space: nowrap; }
-[data-theme="dark"] #mdash .md-act, .dark #mdash .md-act { background: #E8EEF4; color: #10202E; }
-#mdash .md-rcv { padding: 8px 12px; border-radius: 99px; border: 1.5px solid var(--md-ink); font-weight: 600; font-size: 13px; color: var(--md-ink); white-space: nowrap; flex: none; }
+/* A row's main action (Open, Mark received): the app's primary button, filled Hero HQ blue (css/materialm.css tokens). */
+#mdash .md-act, #mdash .md-rcv { padding: 8px 14px; border-radius: 99px; background: var(--hq-btn-primary, #0074BA); color: var(--hq-btn-on-primary, #fff); font-weight: 600; font-size: 13px; flex: none; white-space: nowrap; }
+/* Open only opens a page, so it is the outlined secondary button; Mark received stays filled. */
+#mdash .md-act { padding: 7px 14px; background: transparent; color: var(--hq-btn-text, #0067A6); border: 1px solid var(--hq-btn-line, #C9D3DE); }
+@media (hover: hover) and (pointer: fine) { #mdash .md-rcv:not(:disabled):hover { background: var(--hq-btn-primary-hover, #00639F); } #mdash .md-act:not(:disabled):hover { background: var(--m-primary-light, #E5F1F8); } }
 #mdash .md-act:disabled, #mdash .md-rcv:disabled { opacity: .5; }
 .md-pill { white-space: nowrap; display: inline-block; font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 99px; margin-left: 6px; vertical-align: 1px; }
 .md-pill.r { background: #FBE0DA; color: #9A2F1E; } .md-pill.y { background: #FBEFD0; color: #7A5600; } .md-pill.g { background: #DCF2E8; color: #11603F; } .md-pill.b { background: #DCEBF7; color: #0A4F80; }
@@ -140,7 +141,7 @@
 .md-goal .l { font-size: 14px; color: var(--md-ink2); } .md-goal .v { font-size: 30px; font-weight: 650; letter-spacing: -.03em; margin-top: 4px; } .md-goal .v small { font-size: 15px; color: var(--md-ink2); font-weight: 500; letter-spacing: 0; }
 .md-bar { height: 10px; border-radius: 99px; background: color-mix(in srgb, var(--md-ink) 12%, transparent); margin: 14px 0 7px; overflow: hidden; } .md-bar b { display: block; height: 100%; border-radius: 99px; background: var(--md-ink); }
 .md-barl { display: flex; justify-content: space-between; font-size: 13px; color: var(--md-ink2); }
-.md-goal .md-go { top: 14px; bottom: auto; background: var(--md-ink); border: 0; color: var(--md-bg); width: 40px; height: 40px; }
+.md-goal .md-go { top: 14px; bottom: auto; background: var(--hq-btn-primary, #0074BA); border: 0; color: var(--hq-btn-on-primary, #fff); width: 40px; height: 40px; }
 
 #mdash .md-sky { background: var(--md-sky); } #mdash .md-mint { background: var(--md-mint); } #mdash .md-peach { background: var(--md-peach); } #mdash .md-butter { background: var(--md-butter); }
 .md-sky, .md-mint, .md-peach, .md-butter { color: var(--md-ink); }

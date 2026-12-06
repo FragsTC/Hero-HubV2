@@ -57,6 +57,8 @@ html[data-theme="dark"] .up-seg button.is-on { background: var(--m-hover); box-s
 .up-minis b { font-size: 15px; font-weight: 700; color: var(--m-text); }
 .up-minis span { color: var(--m-text-3); font-size: 13px; }
 .up-minis .is-wait b { color: var(--m-on-tint-warning); }
+/* With a goal set, the goal row below already says what's been sold; don't say it twice. */
+.up-sum:has(.up-goal-n) .up-mini-sold { display: none; }
 
 /* what's selling */
 .up-viz { min-height: 120px; }
@@ -129,7 +131,7 @@ html[data-theme="dark"] .up-seg button.is-on { background: var(--m-hover); box-s
 .up-item-side b { font-size: 16px; font-weight: 700; }
 .up-item-side small { color: var(--m-text-3); font-size: 13px; white-space: nowrap; }
 .up-acts { display: flex; gap: 6px; }
-.up-acts .btn-primary, .up-acts .btn-secondary { width: auto; margin: 0; min-height: 36px; padding: 0 16px; font-size: 13.5px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: var(--m-pill) !important; white-space: nowrap; }
+.up-acts .btn-primary, .up-acts .btn-secondary, .up-acts .btn-deny { width: auto; margin: 0; min-height: 36px; padding: 0 16px; font-size: 13.5px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: var(--m-pill) !important; white-space: nowrap; }
 .up-undo { font-size: 13px; padding: 2px 0; white-space: nowrap; }
 .up-del { width: 32px; height: 32px; opacity: .5; color: var(--m-text-3); }
 .up-item:hover .up-del, .up-del:focus-visible { opacity: 1; }
@@ -185,7 +187,7 @@ html[data-theme="dark"] .up-seg button.is-on { background: var(--m-hover); box-s
   .up-item-side { width: 100%; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; padding-left: 44px; }
   .up-item-side .up-amt-row { margin-right: auto; }
   .up-acts { width: 100%; }
-  .up-acts .btn-primary, .up-acts .btn-secondary { flex: 1; }
+  .up-acts .btn-primary, .up-acts .btn-secondary, .up-acts .btn-deny { flex: 1; }
 }
 @media (max-width: 380px) { .up-table .up-share { display: none; } }
 

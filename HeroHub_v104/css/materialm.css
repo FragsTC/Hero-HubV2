@@ -228,22 +228,29 @@ body:not(.hh-desktop-ui).m-topbar-on .screen:not(#login) { padding: calc(var(--m
 .m-chip.is-warning { background: var(--m-warning-light); color: var(--m-on-tint-warning); }
 .m-chip.is-error { background: var(--m-error-light); color: var(--m-on-tint-error); }
 
-/* buttons: pills */
+/* buttons: pills. One rule everywhere (also used by page-local buttons through these tokens):
+   primary, the main thing to do on a row or card: filled Hero HQ blue, white text;
+   secondary: outlined, neutral edge, blue text; destructive (Decline, Delete): outlined, error text, never filled.
+   No black or navy filled buttons; the white and blue buttons inside dark page headers keep their own look. */
+:root {
+  --hq-btn-primary: var(--m-primary); --hq-btn-primary-hover: var(--m-primary-dark); --hq-btn-on-primary: #fff;
+  --hq-btn-line: var(--m-border-strong); --hq-btn-text: var(--m-primary-text);
+  --hq-btn-danger-text: var(--m-on-tint-error); --hq-btn-danger-line: color-mix(in srgb, var(--m-error) 45%, var(--m-border-strong));
+}
 .btn-primary, .btn-secondary, .btn-ghost, .btn-approve, .btn-deny, .mgr-btn, .ed-refresh, .mcc-refresh, .ow-refresh, .company-add-btn, .timeoff-manager-shortcut {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 20px; border-radius: 30px;
   font-size: 13px; font-weight: 600; line-height: 1.2; transition: background .15s, color .15s, box-shadow .15s; white-space: nowrap;
 }
-.btn-primary { background: var(--m-primary); color: #fff; }
-.btn-primary:hover { background: var(--m-primary-dark); }
+.btn-primary, .btn-approve { background: var(--hq-btn-primary); color: var(--hq-btn-on-primary); }
+.btn-primary:hover, .btn-approve:hover { background: var(--hq-btn-primary-hover); }
 .btn-primary:disabled { opacity: .45; cursor: not-allowed; }
 .form-section .btn-primary, .tool-body > .btn-primary { width: 100%; min-height: 44px; margin-top: 8px; font-size: 14px; }
-.btn-secondary, .btn-ghost, .mgr-btn, .timeoff-manager-shortcut { background: transparent; color: var(--m-primary-text); border: 1px solid var(--m-primary); }
+.btn-secondary, .btn-ghost, .mgr-btn, .timeoff-manager-shortcut { background: transparent; color: var(--hq-btn-text); border: 1px solid var(--hq-btn-line); }
 .btn-secondary:hover, .btn-ghost:hover, .mgr-btn:hover, .timeoff-manager-shortcut:hover { background: var(--m-primary); color: #fff; }
 .ed-refresh, .mcc-refresh, .ow-refresh, .company-add-btn { background: var(--m-primary-light); color: var(--m-primary-text); }
 .ed-refresh:hover, .mcc-refresh:hover, .ow-refresh:hover, .company-add-btn:hover { background: var(--m-primary); color: #fff; }
-.btn-approve { background: var(--m-success); color: #fff; }
-.btn-deny { background: var(--m-error); color: #fff; }
-.btn-approve:hover, .btn-deny:hover { filter: brightness(.94); }
+.btn-deny, .btn-ghost.is-danger { background: transparent; color: var(--hq-btn-danger-text); border: 1px solid var(--hq-btn-danger-line); }
+.btn-deny:hover, .btn-ghost.is-danger:hover { background: var(--m-error-light); color: var(--hq-btn-danger-text); }
 .form-btns { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 
 /* fields */
@@ -788,8 +795,6 @@ html[data-role="field"] #home [onclick*="goTo('pricing')"] { display: none !impo
 .m-muted { font-size: 13px; color: var(--m-text-2); }
 .m-error-text { font-size: 13px; color: var(--m-on-tint-error); }
 .pill-violet { background: var(--m-secondary-light); color: var(--m-on-tint-secondary); }
-.btn-ghost.is-danger { color: var(--m-on-tint-error); border-color: var(--m-error); }
-.btn-ghost.is-danger:hover { background: var(--m-error); color: #fff; }
 input[type=file] { padding: 8px; }
 input[type=file]::file-selector-button { margin-right: 12px; padding: 8px 16px; border: 0; border-radius: var(--m-pill); background: var(--m-primary-light); color: var(--m-primary-text); font: 500 13px/1.2 var(--m-font); cursor: pointer; }
 input[type=checkbox], input[type=radio] { width: 18px; height: 18px; accent-color: var(--m-primary); vertical-align: middle; }
@@ -1067,7 +1072,6 @@ html[data-theme="dark"] .m-table :is(th, td) { border-bottom-color: rgba(51, 63,
 
 /* AQUA: secondary (#47D7BC) and success (#00CEB6) are too light for white icons, so their pills take dark ink */
 .ed-card.is-secondary .m-pastel-icon, .ed-card.is-success .m-pastel-icon { color: #111C2D; }
-.btn-approve { color: #111C2D; }
 
 /* ==========================================================================
    Dashboard consolidation (branch claude/materialm-dashboard)
@@ -1331,8 +1335,8 @@ html[data-theme="dark"] .sb-inv-form { background: var(--m-bg); }
 .sb-inv-rec { flex: 1 1 auto; max-width: 460px; margin-right: auto; padding-top: 12px; }
 .sb-inv-rec .tu-rec { margin-top: 0; padding: 12px 16px; border-radius: var(--m-radius-md); background: var(--m-success-light); font-size: 14px; }
 .sb-inv-rec .tu-rec.is-warn { background: var(--m-warning-light); } .sb-inv-rec .tu-rec.is-bad { background: var(--m-error-light); }
-.sb-btn-error { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 8px 22px; border-radius: var(--m-pill); background: var(--m-error); color: #fff; font-size: 14px; font-weight: 500; transition: filter .15s; }
-.sb-btn-error:hover { filter: brightness(.94); }
+.sb-btn-error { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 8px 22px; border-radius: var(--m-pill); background: transparent; border: 1px solid var(--hq-btn-danger-line); color: var(--hq-btn-danger-text); font-size: 14px; font-weight: 500; transition: background-color .15s; }
+.sb-btn-error:hover { background: var(--m-error-light); }
 .sb-tonal { min-height: 40px; padding: 8px 18px; border-radius: var(--m-pill); background: var(--m-primary-light); color: var(--m-primary-text); font-size: 14px; font-weight: 500; }
 .sb-tonal:hover { background: var(--m-primary); color: #fff; }
 .sb-tracker-btns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
@@ -2564,6 +2568,7 @@ html[data-theme="dark"] .mc-card { box-shadow: 0 0 0 1px rgba(255, 255, 255, .08
 .mc-pin { display: flex; flex-direction: column; align-items: center; gap: 5px; min-height: 76px; padding: 10px 4px 8px; border-radius: 16px; background: var(--m-grey100, #F2F6FB) !important;
   font-size: 13px !important; font-weight: 600; text-align: center !important; line-height: 1.15; }
 .mc-pin-ic { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--m-primary-light); color: var(--m-on-tint-primary); }
+.mc-pin > span:last-child { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 .mc-pin.is-add { background: none !important; border: 1.5px dashed var(--m-border) !important; color: var(--m-text-3) !important; font-weight: 500; }
 .mc-pin.is-add .mc-pin-ic { background: none; color: var(--m-text-3); }
 .mc-sbar { width: 100%; display: flex; align-items: center; gap: 10px; margin-top: 12px; height: 46px; padding: 0 16px; border-radius: 23px;

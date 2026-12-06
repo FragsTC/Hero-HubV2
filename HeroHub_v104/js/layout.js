@@ -234,18 +234,21 @@
       rows.push({ id: id, t: b.getAttribute('title'), ic: b.querySelector('.hh-desktop-icon').innerHTML });
     });
     var html = rows.map(function(r){
-      var on = r.id === cur;
+      var on = r.id === cur, subs = !!SUBS[r.id];
       // Same button as the row below (data-go), so highlight, counts and role rules treat it alike; clicks go to the original.
-      return '<div class="m-nav-item is-pinned" data-pin-item="' + r.id + '"><button type="button" data-go="' + r.id + '" title="' + r.t + '"' + (on ? ' class="active" aria-current="page"' : '') + '>' +
+      // A page with sub-pages (Boards, Time Off) brings its chevron and links along: paintNavParts fills them like any row.
+      return '<div class="m-nav-item is-pinned' + (subs ? ' has-subs' : '') + '" data-pin-item="' + r.id + '"><button type="button" data-go="' + r.id + '" title="' + r.t + '"' + (on ? ' class="active" aria-current="page"' : '') + '>' +
         '<span class="hh-desktop-icon">' + r.ic + '</span><span>' + r.t + '</span></button>' +
-        '<button type="button" class="m-nav-pin is-on" data-pin="' + r.id + '" aria-pressed="true" aria-label="Unpin ' + r.t + '" title="Unpin ' + r.t + '">' + icon('pin', 15) + '</button></div>';
+        '<button type="button" class="m-nav-pin is-on" data-pin="' + r.id + '" aria-pressed="true" aria-label="Unpin ' + r.t + '" title="Unpin ' + r.t + '">' + icon('pin', 15) + '</button>' +
+        (subs ? '<button type="button" class="m-nav-more" data-more="' + r.id + '" aria-expanded="false" aria-controls="m-nav-subs-pin-' + r.id + '" aria-label="Show ' + r.t + ' links" title="Show ' + r.t + ' links">' + icon('chevron-down', 16) + '</button>' +
+          '<div class="m-nav-subs" id="m-nav-subs-pin-' + r.id + '" role="group" aria-label="' + r.t + '" hidden></div>' : '') + '</div>';
     }).join('');
     if(box.__html !== html){ box.innerHTML = html; box.__html = html; }
     sec.hidden = !rows.length; sec.style.display = '';
-    // A pinned page isn't listed a second time in its own group, unless that row opens sub-pages (Boards, Time Off).
+    // A pinned page is listed once: its row in its own group hides, sub-pages and all (the pinned row carries them).
     var dup = {}; rows.forEach(function(r){ dup[r.id] = 1; });
     side.querySelectorAll('.m-nav-item[data-item]').forEach(function(row){
-      var d = !!dup[row.getAttribute('data-item')] && !row.classList.contains('has-subs');
+      var d = !!dup[row.getAttribute('data-item')];
       if(row.classList.contains('is-pin-dup') !== d) row.classList.toggle('is-pin-dup', d);
     });
     side.querySelectorAll('.m-nav-sec').forEach(function(sc){
@@ -273,7 +276,8 @@
     // links under busy pages
     subRuns = {};
     side.querySelectorAll('.m-nav-item.has-subs').forEach(function(row){
-      var id = row.getAttribute('data-item'), box = row.querySelector('.m-nav-subs'), more = row.querySelector('.m-nav-more');
+      if(row.classList.contains('is-pin-dup')) return;   // hidden: its pinned copy at the top carries the links
+      var id = row.getAttribute('data-item') || row.getAttribute('data-pin-item'), box = row.querySelector('.m-nav-subs'), more = row.querySelector('.m-nav-more');
       var list = SUBS[id] ? SUBS[id]() : [];
       var html = subsHtml(list);
       if(box.__html !== html){
@@ -1339,7 +1343,7 @@
     heroclub: 'members club membership customers', upsells: 'upsell add-on extra sold commission payroll approve', pricing: 'price quote calculator estimate residential', reports: 'damage injury accident incident report callback expense receipt reimbursement', calc: 'drone calculator 3d building saved quotes commercial quote business building',
     touchup: 'touch up paint calculator', uniforms: 'uniform shirt hoodie jacket clothing order allotment', boards: 'board management tasks to do items monday work list sent', settings: 'settings preferences theme dark light mode notifications push password face id profile job title version update', checks: 'checks check payment collected customer paid money turn in deposit received', forms: 'forms form waiver damage waiver sign signature customer agreement signed', digest: 'weekly summary digest last week report numbers upsells inspections repairs hours overdue tools monday', bids: 'bids bid rfp rfq proposal solicitation public government contract tender scan', admin: 'admin settings staff users roles manage'
   };
-  var SCREEN_LABELS = { home: 'Dashboard', pricing: 'Pricing', touchup: 'Touch-Up' };
+  var SCREEN_LABELS = { home: 'Dashboard', pricing: 'Pricing', touchup: 'Touch-Up', calc: 'Drone Quote' };
   var staffCache = null, staffLoading = null;
   function loadStaff(){
     if(staffCache || staffLoading || !window.HubDB || typeof window.HubDB.staff !== 'function') return staffLoading;
