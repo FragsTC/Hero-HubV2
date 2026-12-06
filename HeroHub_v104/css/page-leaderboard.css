@@ -1,6 +1,5 @@
 /* Hero HQ Leaderboard (mockup V.lb, leaderboard v3): blue hero card (title + period tabs, your banner, stats, where your
    points came from, countdown, SVG podium), then the white list sheet whose notch overlaps the podium's foot. */
-#leaderboard .sb-lb-bar { display: none; }
 #lb-board { --lb-ease: cubic-bezier(.22,1,.36,1); --lb-out: cubic-bezier(.34,1.4,.64,1); --lb-gold: #F5C542; }
 .lb-loading { padding: 40px 20px; text-align: center; color: var(--m-text-2); }
 
@@ -47,10 +46,10 @@ html[data-theme="dark"] .lb-seg button.on { background: var(--m-hover, #2E3D5A);
 .lb-why { display: grid; gap: 10px; align-content: start; padding: 16px; border-radius: 18px; background: rgba(255,255,255,.1); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); }
 .lb-why-h { font-size: 13px; font-weight: 600; color: rgba(255,255,255,.88); }
 .lb-why-bar { display: flex; gap: 3px; height: 12px; border-radius: 99px; overflow: hidden; background: rgba(0,20,40,.25); }
-.lb-why-bar i { width: var(--w); border-radius: 3px; transform-origin: left; }
+.lb-why-bar i { width: var(--w); border-radius: 3px; transform-origin: left; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.85); }
 .lb-why-leg { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12.5px; color: rgba(255,255,255,.82); }
 .lb-why-leg span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
-.lb-why-leg b { color: #fff; } .lb-why-leg i { width: 8px; height: 8px; border-radius: 3px; }
+.lb-why-leg b { color: #fff; } .lb-why-leg i { width: 9px; height: 9px; border-radius: 3px; box-shadow: 0 0 0 1.5px rgba(255,255,255,.85); }
 .lb-why-c { display: flex; align-items: center; gap: 12px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,.14); }
 .lb-why-c .lb-avp { width: 38px; height: 38px; font-size: 12px; flex: none; }
 .lb-why-c > div:not(.lb-why-r) { display: grid; gap: 1px; flex: 1; min-width: 0; }
@@ -181,3 +180,9 @@ html[data-theme="dark"] .lb-seg button.on { background: var(--m-hover, #2E3D5A);
 .hq-shout-more { display: none; }
 .hq-shout-list:has(> :nth-child(5)) + .hq-shout-more { display: block; }
 @media (max-width: 640px) { .hq-shout-card { padding: 16px; } .hq-shout-new { width: 100%; justify-content: center; } }
+/* Log a win sheet (lbAddEntry in js/preload.js) */
+.lb-win { display: grid; gap: 16px; }
+.lb-win .field-row { margin: 0; }
+.lb-win .lb-up-note { margin: 0; }
+.lb-win-pts { margin: 6px 0 0; font-size: 13px; color: var(--m-text-3); }
+.lb-win textarea { resize: vertical; min-height: 64px; }

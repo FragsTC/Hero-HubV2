@@ -93,11 +93,11 @@
   async function loadTech(){
     var c = db(); if(!c) return;
     var res = await Promise.all([
-      safe(getMap('hub_leaderboard', { limit: 3000 })),
+      safe(window.hqPoints && window.hqPointRange ? (function(r){ return window.hqPoints(r.from, r.to); })(window.hqPointRange('month')) : null),
       safe(c.from('hub_upsells').select('id, data, created_by, created_at').order('created_at', { ascending: false }).limit(1000)),
       safe(getMap('hub_recognition', { limit: 300 }))
     ]);
-    S.lb = vals(res[0]);
+    S.pts = Array.isArray(res[0]) ? res[0] : (S.pts || []);
     S.ups = res[1] && !res[1].error ? (res[1].data || []).map(function(r){ var x = Object.assign({}, r.data || {}); x.by = r.created_by; x.at = r.created_at; return x; }) : (S.ups || []);
     S.recog = vals(res[2]);
   }
@@ -273,16 +273,12 @@
     var city = w && w.locationLabel ? String(w.locationLabel).split(',')[0] : '';
     return '<div class="md-t md-sky" role="group" aria-label="Weather now"><span class="md-ic">' + ic(iname || 'w-cloud', 20) + '</span><div class="n">' + esc(temp) + '</div><div class="m" style="padding-right:0">' + esc([city, cond.toLowerCase()].filter(Boolean).join(', ') || 'Weather') + '</div></div>';
   }
+  // This month's points from hub_points() (window.hqPoints, js/preload.js), best first.
   function rankInfo(){
-    var y = new Date(), from = new Date(y.getFullYear(), y.getMonth(), 1).getTime(), tot = {};
-    (S.lb || []).forEach(function(r){
-      if(!r || (r.ts || 0) < from) return;
-      var k = r.staff_id ? 'id:' + r.staff_id : 'n:' + norm(r.employee), v = Number(r.value || 0), c = r.category;
-      var p = c === '5star' || c === 'star5' ? v * 5 : c === 'upsells' ? v * 3 : c === 'revenue' ? Math.floor(v / 100) : 0;
-      if(!tot[k]) tot[k] = { k: k, n: r.employee, t: 0 }; tot[k].t += p;
-    });
-    var rows = Object.keys(tot).map(function(k){ return tot[k]; }).filter(function(r){ return r.t > 0; }).sort(function(a, b){ return b.t - a.t; });
-    var i = rows.findIndex(function(r){ return r.k === 'id:' + me().uid || r.k === 'n:' + norm(me().username); });
+    var rows = (S.pts || []).map(function(r){ return { k: 'id:' + r.staff_id, n: r.name, t: r.total }; }).filter(function(r){ return r.t > 0; });
+    var uid = norm(me().uid);
+    var i = rows.findIndex(function(r){ return uid && r.k === 'id:' + uid; });
+    if(i < 0) i = rows.findIndex(function(r){ return norm(r.n) === norm(me().username); });
     return { rows: rows, i: i };
   }
   function rankTile(){

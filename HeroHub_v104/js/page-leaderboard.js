@@ -1,16 +1,31 @@
 // Hero HQ Leaderboard (mockup V.lb, "leaderboard v3"): a blue hero card with the period tabs, the viewer's banner,
 // their stats and where their points came from, a countdown and a 3D podium; then a white list sheet with everyone.
-// Replaces lbRender from preload.js; keeps its data, period tabs, log-entry dialog and manager clean-up.
-// Points: 5★ review = 5, upsell = 3, every $100 of revenue = 1. Jobs are not scored (old 'jobs' rows just don't count).
+// Replaces lbRender from preload.js; keeps its period tabs, Log a win sheet and manager clean-up.
+// Points come from the database's hub_points() through window.hqPoints (js/preload.js), so the board, Home, Tech of
+// the Month and the shop TV agree. The ways to score are window.hqPointKinds.
 (function(){
   'use strict';
   var esc = function(v){ return lbEscape(v); };
   var ic = function(n, s){ return window.hhIcon ? window.hhIcon(n, s || 20) : ''; };
-  var init = function(n){ return String(n || '?').trim().split(/\s+/).slice(0, 2).map(function(x){ return x[0] || ''; }).join('').toUpperCase() || '?'; };
+  // Initials from letters only: each word loses anything that isn't a letter (markup, brackets, punctuation) first.
+  var init = function(n){ return String(n || '').trim().split(/\s+/).map(function(x){ return x.replace(/[^\p{L}]+/gu, ''); }).filter(Boolean).slice(0, 2).map(function(x){ return x[0]; }).join('').toUpperCase() || '?'; };
   var reduced = function(){ return window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches; };
-  var CATS = [['overall', 'Overall'], ['5star', '5★'], ['upsells', 'Upsells'], ['revenue', 'Revenue']];
+  var CATS = [['overall', 'Overall'], ['star5', '5★'], ['upsell', 'Upsells'], ['asked', 'Asked for']];
+  var CAT_ARIA = { star5: 'Five-star reviews', upsell: 'Upsells', asked: 'Asked for by name' };
   var PERIODS = [['week', 'Weekly'], ['month', 'Monthly'], ['all', 'All time']];
-  var PART = [['5star', '5★ reviews', '#F5C542'], ['upsells', 'Upsells', '#5ED3A6'], ['revenue', 'Revenue', '#FF9F6B']];
+  var WAYS = 'Points come from approved upsells, five-star reviews, customers asking for you, clean weeks, photos and compliments.';
+  function kinds(){ return window.hqPointKinds || []; }
+  function kind(k){ return kinds().filter(function(x){ return x[0] === k; })[0] || [k, k, 0, '--m-text-3']; }
+  // The parts of a total, upsell dollars counted with upsells: [key, short name, colour].
+  var SHORT = { upsell: 'Upsells', star5: '5★ reviews', asked: 'Asked for', clean: 'Clean weeks', photo: 'Photos', compliment: 'Compliments' };
+  function parts(){ return kinds().filter(function(x){ return x[0] !== 'dollar'; }).map(function(x){ return [x[0], SHORT[x[0]] || x[1], 'var(' + x[3] + ')']; }); }
+  // One "How points work" line per way to score; the upsell line carries the $100 point.
+  function wayLines(){
+    var d = kind('dollar');
+    return kinds().filter(function(x){ return x[0] !== 'dollar'; }).map(function(x){
+      return [x, x[0] === 'upsell' ? ' + ' + d[2] + ' per $100' : ''];
+    });
+  }
   var AVC = ['#FFE1A8', '#C9EFE6', '#FBD3DD', '#D3E8FA', '#FFE7C2', '#DDE5EE', '#CDEBD3', '#FAD9C7'];
   var CROWN_PATH = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z" fill="currentColor"/></svg>';
   var PODY = { p2: 52, p1: 14, p3: 80 };
@@ -22,33 +37,27 @@
   function val(p, c){ return c === 'overall' ? p.t : p.p[c]; }
   function n(v){ return Number(v || 0).toLocaleString(); }
 
-  // Period windows: weeks start on Sunday (as before), months on the 1st. prev is the period before, for movement.
+  // Period windows in New York time (window.hqPointRange): weeks Monday to Sunday, months from the 1st.
+  // prev is the period before, for movement; all time has none.
   function windows(){
-    var now = new Date();
-    if(lbPeriod === 'week'){ var s = new Date(now); s.setHours(0, 0, 0, 0); s.setDate(s.getDate() - s.getDay()); var e = new Date(s); e.setDate(e.getDate() + 7); var ps = new Date(s); ps.setDate(ps.getDate() - 7); return { start: s.getTime(), end: e.getTime(), prev: [ps.getTime(), s.getTime()] }; }
-    if(lbPeriod === 'month'){ var m = new Date(now.getFullYear(), now.getMonth(), 1), me = new Date(now.getFullYear(), now.getMonth() + 1, 1), pm = new Date(now.getFullYear(), now.getMonth() - 1, 1); return { start: m.getTime(), end: me.getTime(), prev: [pm.getTime(), m.getTime()] }; }
-    return { start: 0, end: 0, prev: null };
+    var r = window.hqPointRange(lbPeriod, 0);
+    if(lbPeriod === 'all') return { start: r.from.getTime(), end: r.to.getTime(), prev: null };
+    var b = window.hqPointRange(lbPeriod, 1);
+    return { start: r.from.getTime(), end: r.to.getTime(), prev: [b.from.getTime(), b.to.getTime()] };
   }
-  // People with points in [from, to): { key, name, p: {5star, upsells, revenue} in points, t: total }. Nobody at 0.
-  function tally(entries, staffNames, from, to){
-    var totals = {}, names = {};
-    entries.forEach(function(e){
-      var ts = e.ts || 0; if(from && ts < from) return; if(to && ts >= to) return;
-      var c = e.category === 'star5' ? '5star' : e.category;
-      if(c !== '5star' && c !== 'upsells' && c !== 'revenue') return;
-      var k = e.staff_id ? ('id:' + e.staff_id) : ('name:' + (e.employee || 'Unknown'));
-      names[k] = (e.staff_id && staffNames[e.staff_id]) || e.employee || 'Unknown';
-      if(!totals[k]) totals[k] = { '5star': 0, upsells: 0, revenue: 0 };
-      totals[k][c] += Number(e.value) || 0;
-    });
-    return Object.keys(totals).map(function(k){
-      var s = totals[k], p = { '5star': Math.round(s['5star'] * 5), upsells: Math.round(s.upsells * 3), revenue: Math.floor(s.revenue / 100) };
-      return { key: k, name: names[k], p: p, t: p['5star'] + p.upsells + p.revenue };
+  // hub_points rows as the board's people: { key, name, p: points per part (see parts()), t: total }.
+  function toRows(list){
+    var pts = function(k){ return kind(k)[2]; };
+    return (list || []).map(function(r){
+      var p = { upsell: r.upsells * pts('upsell') + r.dollar_pts * pts('dollar'), star5: r.reviews * pts('star5'), asked: r.asked * pts('asked'),
+        clean: r.clean_weeks * pts('clean'), photo: r.photos * pts('photo'), compliment: r.compliments * pts('compliment') };
+      return { key: 'id:' + r.staff_id, name: r.name, p: p, t: r.total };
     }).filter(function(r){ return r.t > 0; });
   }
+  function points(from, to){ return window.hqPoints(new Date(from), new Date(to)).then(toRows); }
   function rank(rows, c){ return rows.slice().sort(function(a, b){ return val(b, c) - val(a, c) || b.t - a.t || String(a.name).localeCompare(String(b.name)); }); }
   function findMe(rows){
-    var myId = (window.authUser && authUser.uid) || '', myName = (window.authUser && authUser.username) || '';
+    var myId = String((window.authUser && authUser.uid) || '').toLowerCase(), myName = (window.authUser && authUser.username) || '';
     for(var i = 0; i < rows.length; i++){ if(myId ? rows[i].key === 'id:' + myId : (myName && rows[i].name === myName)) return i; }
     return -1;
   }
@@ -88,7 +97,7 @@
 
   var WHEN = { week: 'this week', month: 'this month', all: 'yet' };
   function banner(rows, c, i){
-    if(i < 0) return '<div class="lb-you is-none" id="lb-you"><span class="lb-yb">' + ic('star', 22) + '</span><div><b>No points yet' + (lbPeriod === 'all' ? '' : ' ' + WHEN[lbPeriod]) + '</b><span>5★ reviews, upsells and revenue all earn you points.</span></div></div>';
+    if(i < 0) return '<div class="lb-you is-none" id="lb-you"><span class="lb-yb">' + ic('star', 22) + '</span><div><b>No points yet' + (lbPeriod === 'all' ? '' : ' ' + WHEN[lbPeriod]) + '</b><span>' + WAYS + '</span></div></div>';
     var on = i < 3, pct = rows.length > 1 ? Math.round((rows.length - 1 - i) / (rows.length - 1) * 100) : 100;
     var gap = on ? 0 : Math.max(1, val(rows[2], c) - val(rows[i], c) + 1);
     return '<div class="lb-you" id="lb-you"><span class="lb-yb">#' + (i + 1) + '</span><div><b>' + (on ? 'You’re on the podium!' : 'You’re doing better than ' + pct + '% of the team!') + '</b><span>'
@@ -101,17 +110,19 @@
       return '<div>' + ic(x[2], 18) + '<span class="lb-lbl">' + x[0] + '</span><b id="lb-st-' + k + '"' + (x[1] != null ? ' data-count="' + x[1] + '" data-pre="' + x[3] + '"' : '') + '>' + (x[1] != null ? x[3] + n(x[1]) : '—') + '</b></div>';
     }).join('') + '</div>';
   }
+  // The legend links to the full guide (#points, js/page-points.js).
+  function ptsLink(cls){ return '<a' + (cls ? ' class="' + cls + '"' : '') + ' href="#points" data-hq-points>How points work</a>'; }
   function why(over){
     var k = findMe(over), me = k >= 0 ? over[k] : null;
-    if(!me) return '<div class="lb-why" id="lb-why"><div class="lb-why-h">How points work</div><div class="lb-why-bar is-empty"></div><div class="lb-why-leg">'
-      + '<span><i style="background:' + PART[0][2] + '"></i>5★ review <b>5</b></span><span><i style="background:' + PART[1][2] + '"></i>Upsell <b>3</b></span><span><i style="background:' + PART[2][2] + '"></i>Every $100 <b>1</b></span></div></div>';
-    var t = me.t || 1;
-    var bar = PART.map(function(c){ return me.p[c[0]] ? '<i style="--w:' + (me.p[c[0]] / t * 100) + '%;background:' + c[2] + '"></i>' : ''; }).join('');
-    var leg = PART.map(function(c){ return '<span><i style="background:' + c[2] + '"></i>' + c[1] + ' <b>' + n(me.p[c[0]]) + '</b></span>'; }).join('');
+    if(!me) return '<div class="lb-why" id="lb-why"><div class="lb-why-h">' + ptsLink() + '</div><div class="lb-why-bar is-empty"></div><div class="lb-why-leg">'
+      + wayLines().map(function(w){ return '<span><i style="background:var(' + w[0][3] + ')"></i>' + esc(w[0][1]) + ' <b>' + w[0][2] + '</b>' + esc(w[1]) + '</span>'; }).join('') + '</div></div>';
+    var t = me.t || 1, P = parts();
+    var bar = P.map(function(c){ return me.p[c[0]] ? '<i style="--w:' + (me.p[c[0]] / t * 100) + '%;background:' + c[2] + '"></i>' : ''; }).join('');
+    var leg = P.filter(function(c){ return me.p[c[0]]; }).map(function(c){ return '<span><i style="background:' + c[2] + '"></i>' + c[1] + ' <b>' + n(me.p[c[0]]) + '</b></span>'; }).join('');
     var up = k > 0 ? over[k - 1] : null, chase;
     if(up){ var need = up.t - me.t + 1; chase = avp(up) + '<div><b>Next up: ' + esc(up.name) + '</b><span>' + n(need) + ' point' + (need === 1 ? '' : 's') + ' to pass them for #' + k + '</span></div><div class="lb-why-r"><div class="lb-why-tr"><i style="--w:' + Math.min(100, me.t / Math.max(1, up.t) * 100) + '%"></i></div><span>' + n(me.t) + ' / ' + n(up.t) + '</span></div>'; }
     else chase = '<span class="lb-hx">' + ic('trophy', 16) + '</span><div><b>You’re in first</b><span>' + (over[1] ? n(me.t - over[1].t) + ' points ahead of #2' : 'Nobody else on the board yet') + '</span></div>';
-    return '<div class="lb-why" id="lb-why"><div class="lb-why-h">Where your ' + n(me.t) + ' point' + (me.t === 1 ? '' : 's') + ' came from</div><div class="lb-why-bar">' + bar + '</div><div class="lb-why-leg">' + leg + '</div><div class="lb-why-c">' + chase + '</div></div>';
+    return '<div class="lb-why" id="lb-why"><div class="lb-why-h">Where your ' + n(me.t) + ' point' + (me.t === 1 ? '' : 's') + ' came from' + ptsLink('lb-why-more') + '</div><div class="lb-why-bar">' + bar + '</div><div class="lb-why-leg">' + leg + '</div><div class="lb-why-c">' + chase + '</div></div>';
   }
   function rowsHTML(rows, c, i, prevRank){
     return rows.map(function(p, k){
@@ -129,8 +140,29 @@
     return '<details class="lb-manage-card"><summary>Manage entries <span>' + recent.length + ' recent</span></summary>'
       + (recent.length ? '<ul class="lb-manage">' + recent.map(function(e){
         var who = (e.staff_id && staffNames[e.staff_id]) || e.employee || 'Unknown', label = who + ' - ' + lbEntryLabel(e) + ' - ' + (e.date || 'No date');
-        return '<li><div><strong>' + esc(who) + '</strong><span>' + esc(lbEntryLabel(e)) + ' · ' + esc(e.date || 'No date') + '</span></div><button class="m-icon-btn is-danger" aria-label="Remove ' + esc(label) + '" title="Remove" onclick="lbDeleteEntry(' + lbAttrArg(e.id || '') + ',' + lbAttrArg(label) + ')">' + ic('trash', 18) + '</button></li>';
+        return '<li><div><strong>' + esc(who) + '</strong><span>' + esc(lbEntryLabel(e)) + ' · ' + esc(e.date || 'No date') + (e.note ? ' · ' + esc(e.note) : '') + '</span></div><button class="m-icon-btn is-danger" aria-label="Remove ' + esc(label) + '" title="Remove" onclick="lbDeleteEntry(' + lbAttrArg(e.id || '') + ',' + lbAttrArg(label) + ')">' + ic('trash', 18) + '</button></li>';
       }).join('') + '</ul>' : '<div class="m-empty">No entries for this period.</div>') + '</details>';
+  }
+  // Recent wins with a heart each (js/shop-tv.js): approved upsells and logged wins this period, newest first, for
+  // everyone. No heart on your own. Only the person and the kind of win show: never an amount, a customer or the note.
+  var WIN_KIND = { upsells: 'upsell', '5star': 'star5', star5: 'star5', asked: 'asked', photo: 'photo', compliment: 'compliment' };
+  function agoShort(ts){
+    var m = Math.max(0, Math.round((Date.now() - ts) / 60000));
+    if(m < 1) return 'just now'; if(m < 60) return m + 'm ago'; var h = Math.round(m / 60); if(h < 24) return h + 'h ago'; return Math.round(h / 24) + 'd ago';
+  }
+  function recentHtml(entries, from, staffNames){
+    var C = window.hqCheers; if(!C) return '';
+    var list = entries.filter(function(e){ return e && e.staff_id && WIN_KIND[e.category] && C.target(e) && (!from || (e.ts || 0) >= from); })
+      .sort(function(a, b){ return (b.ts || 0) - (a.ts || 0); }).slice(0, 8);
+    if(!list.length) return '';
+    var myId = (window.authUser && authUser.uid) || '';
+    return '<section class="hq-cheers" aria-labelledby="lb-cheers-t"><div class="hq-cheers-h"><h3 id="lb-cheers-t">Recent wins</h3><span>Tap the heart to cheer</span></div><ul>' + list.map(function(e){
+      var t = C.target(e), who = staffNames[e.staff_id] || e.employee || 'A teammate', k = kind(WIN_KIND[e.category]);
+      var what = (e.source === 'upsell' || e.category === 'upsells') ? 'Approved upsell' : k[1];
+      return '<li><span class="hq-cheers-av" aria-hidden="true">' + esc(init(who)) + '</span><div class="hq-cheers-t"><b>' + esc(e.staff_id === myId ? 'You' : who) + '</b><span>' + esc(what) + ' · ' + agoShort(e.ts || 0) + '</span>'
+        + '<span class="hq-cheer-who" data-hq-cheer-who="' + esc(t) + '">' + esc(C.who(t)) + '</span></div>'
+        + (e.staff_id === myId ? '' : C.button(t, e.staff_id)) + '</li>';
+    }).join('') + '</ul></section>';
   }
   function countUp(root){
     if(reduced()) return;
@@ -148,7 +180,7 @@
   function shortName(n){ var p = String(n || '').trim().split(/\s+/).filter(Boolean); return p.length > 1 ? p[0] + ' ' + p[p.length - 1][0] + '.' : (p[0] || 'Unknown'); }
   function shortLeft(){
     if(lbPeriod === 'all') return 'Since Hero HQ started';
-    if(lbPeriod === 'month') return new Date().toLocaleDateString('en-US', { month: 'long' });
+    if(lbPeriod === 'month') return new Date().toLocaleDateString('en-US', { month: 'long', timeZone: 'America/New_York' });
     var m = Math.max(0, Math.floor((windows().end - Date.now()) / 60000)), d = Math.floor(m / 1440), h = Math.floor(m / 60);
     return 'Week ends in ' + (d >= 1 ? d + ' day' + (d === 1 ? '' : 's') : h >= 1 ? h + ' hour' + (h === 1 ? '' : 's') : 'under an hour');
   }
@@ -157,7 +189,7 @@
     // Places nobody holds yet are dashed outlines (2nd, 1st, 3rd): no "?" and no 0. With nobody on the board at all,
     // one sentence says so above them.
     var H = [70, 96, 54], ORD = ['1st', '2nd', '3rd'];
-    var say = rows.length ? '' : '<div class="pgx-say">Nobody’s on the board yet</div><p class="pgh-sub">The first 5★ review, upsell or $100 of revenue takes the top spot.</p>';
+    var say = rows.length ? '' : '<div class="pgx-say">Nobody’s on the board yet</div><p class="pgh-sub">The first approved upsell or logged win takes the top spot.</p>';
     var pod = '<div class="pgx-pod' + (rows.length ? '' : ' is-empty') + '" aria-label="' + (rows.length ? 'Top three' : 'Top three: no one yet') + '">' + [[1, 0], [0, 1], [2, 2]].map(function(o){
       var p = rows[o[0]], d = [.15, 0, .3][o[1]];
       if(!p) return '<div class="pgx-pc is-open"><i class="pgx-rise" style="--h:' + H[o[1]] + 'px;animation-delay:' + d + 's"><em>' + ORD[o[0]] + '</em></i></div>';
@@ -169,16 +201,17 @@
       return '<button type="button" class="' + (k === on ? 'on' : '') + '" aria-pressed="' + (k === on) + '" data-lb-hp="' + t[0] + '" data-k="' + k + '">' + t[1] + '</button>'; }).join('') + '</div>';
     return hqHero({ icon: 'trophy', title: 'Leaderboard', sub: shortLeft(), cls: 'pgx-lb', body: say + pod + seg });
   }
-  function phoneHtml(rows, c, i, canLog){
+  function phoneHtml(rows, c, i, canLog, recent){
     var mx = rows.length ? val(rows[0], c) || 1 : 1;
     var list = rows.length ? rows.map(function(p, k){
       var t = TONES[k % TONES.length];
       return '<div class="pgm-hold pgm-lbr"><span class="pgm-lbk"><small class="pgm-muted">' + (k + 1) + '</small><span class="pgm-av pgm-t-' + t + '" style="width:32px;height:32px;font-size:12px" aria-hidden="true">' + esc(init(p.name)) + '</span></span>'
         + '<div><div class="pgm-nm">' + (k === i ? 'You' : esc(shortName(p.name))) + '</div><div class="pgm-bar"><i style="--w:' + (val(p, c) / mx * 100).toFixed(1) + '%;--c:var(--pgx-' + t + 'k)"></i></div></div><span class="pgm-amt">' + n(val(p, c)) + '</span></div>';
-    }).join('') : '<p class="pgm-muted pgm-none">No points yet. They come from 5★ reviews, upsells and revenue.' + (canLog ? '' : ' Your manager logs them.') + '</p>';
+    }).join('') : '<p class="pgm-muted pgm-none">No points yet. ' + WAYS + '</p>';
+    var PT = ['mint', 'butter', 'sky', 'peach', 'sky', 'mint'];
     return '<div class="pgm"><section class="pgm-card"><div class="pgm-ch"><h3>Everyone</h3><span>points</span></div>' + list + '</section>'
-      + '<div class="pgm-pts">' + [['5★ review', 5, 'mint'], ['Upsell', 3, 'butter'], ['Every $100', 1, 'sky']].map(function(x){
-        return '<div class="pgm-t-' + x[2] + '"><b>' + x[1] + '</b><small>' + x[0] + '</small></div>'; }).join('') + '</div>'
+      + '<div class="pgm-pts" aria-label="How points work">' + wayLines().map(function(w, k){
+        return '<div class="pgm-t-' + PT[k % PT.length] + '"><b>' + w[0][2] + '</b><small>' + esc(w[0][1]) + esc(w[1]) + '</small></div>'; }).join('') + '</div>' + ptsLink('pgm-ptlink') + (recent || '')
       + '<button type="button" class="pgm-card pgm-morebtn" data-lb-pmore aria-expanded="' + phoneMore + '"><span class="pgm-grow"><b>More</b><small>Rank by category' + (canLog ? ', recent entries' : '') + ' and Tech of the Month</small></span>' + ic('chevron-down', 20) + '</button></div>';
   }
   document.addEventListener('click', function(e){
@@ -206,19 +239,24 @@
     if(sortKey() !== lbSort) lbSort = 'overall';
     if(quiet !== true && !board.querySelector('.lb-hero')) board.innerHTML = '<div class="lb-loading">Loading…</div>';
     try{
-      var data = await HubDB.getMap('hub_leaderboard');
-      var staffNames = {}; try{ (await HubDB.staffDirectory()).forEach(function(x){ staffNames[x.user_id] = x.display_name; }); }catch(e){}
-      var all = Object.values(data || {}).filter(Boolean), w = windows(), c = lbSort;
-      var cur = tally(all, staffNames, w.start, 0);
+      var w = windows(), c = lbSort, canLog = lbCanManage(), allR = window.hqPointRange('all');
+      // This period, the one before (for movement), all time (for the all-time rank), and for managers the ledger.
+      var got = await Promise.all([points(w.start, w.end), w.prev ? points(w.prev[0], w.prev[1]) : null,
+        lbPeriod === 'all' ? null : points(allR.from, allR.to), HubDB.getMap('hub_leaderboard').catch(function(){ return {}; }),
+        window.hqCheers ? window.hqCheers.ready().catch(function(){}) : null]);
+      var cur = got[0], all = Object.values(got[3] || {}).filter(Boolean);
+      var staffNames = {};
+      try{ (await HubDB.staffDirectory()).forEach(function(x){ staffNames[x.user_id] = x.display_name; }); }catch(e){}
+      var phone = !!(window.hqHero && window.hqHero.phone && window.hqHero.phone()), recent = recentHtml(all, lbPeriod === 'all' ? 0 : w.start, staffNames);
       var rows = rank(cur, c), over = rank(cur, 'overall');
       var prevRank = null;
-      if(w.prev){ prevRank = {}; rank(tally(all, staffNames, w.prev[0], w.prev[1]), c).forEach(function(p, k){ prevRank[p.key] = k + 1; }); }
-      var allRank = findMe(rank(tally(all, staffNames, 0, 0), 'overall')) + 1;
-      var i = findMe(rows), canLog = lbCanManage();
+      if(got[1]){ prevRank = {}; rank(got[1], c).forEach(function(p, k){ prevRank[p.key] = k + 1; }); }
+      var allRank = findMe(rank(got[2] || cur, 'overall')) + 1;
+      var i = findMe(rows);
       var periodWord = { week: 'this week', month: 'this month', all: 'all time' }[lbPeriod];
       var tabs = PERIODS.map(function(t){ return '<button type="button" class="' + (lbPeriod === t[0] ? 'on' : '') + '" aria-pressed="' + (lbPeriod === t[0]) + '" onclick="lbTab(\'' + t[0] + '\')">' + t[1] + '</button>'; }).join('');
-      var cats = CATS.map(function(x){ return '<button type="button" class="' + (c === x[0] ? 'on' : '') + '" aria-pressed="' + (c === x[0]) + '" aria-label="' + (x[0] === '5star' ? '5-star reviews' : x[1]) + '" onclick="lbSortBy(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join('');
-      var html = heroHtml(rows, c) + phoneHtml(rows, c, i, canLog) + '<section class="lb-hero" aria-label="Leaderboard ' + periodWord + '"><div class="lb-hero-in"><div class="lb-hero-l">'
+      var cats = CATS.map(function(x){ return '<button type="button" class="' + (c === x[0] ? 'on' : '') + '" aria-pressed="' + (c === x[0]) + '" aria-label="' + (CAT_ARIA[x[0]] || x[1]) + '" onclick="lbSortBy(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join('');
+      var html = heroHtml(rows, c) + phoneHtml(rows, c, i, canLog, phone ? recent : '') + '<section class="lb-hero" aria-label="Leaderboard ' + periodWord + '"><div class="lb-hero-in"><div class="lb-hero-l">'
         + '<div class="lb-hero-top"><h2>Leaderboard</h2><span class="lb-seg is-glass" role="group" aria-label="Period">' + tabs + '</span>'
         + '</div>'
         + banner(rows, c, i) + stats(rows, c, i, allRank) + why(over) + '</div>'
@@ -226,9 +264,9 @@
         + '<section class="lb-sheet"><svg class="lb-notch" viewBox="0 0 140 22" aria-hidden="true"><path d="M0 22C30 22 38 2 70 2S110 22 140 22Z"/><circle cx="70" cy="12" r="4"/></svg>'
         + '<div class="lb-sheet-h"><h3>Everyone</h3><span class="lb-sub">' + (rows.length ? rows.length + ' on the board' : 'Nobody yet') + '</span><span class="lb-seg" role="group" aria-label="Rank by">' + cats + '</span></div>'
         + (rows.length ? '<ol class="lb-lrs">' + rowsHTML(rows, c, i, prevRank) + '</ol>'
-          : window.hqEmpty({ icon: 'trophy', title: 'No points ' + periodWord, text: 'Points come from 5★ reviews, upsells and revenue.' + (canLog ? '' : ' Your manager logs them.'), action: canLog ? { label: 'Log a win', onclick: 'lbAddEntry()' } : null }))
-        + '</section>';
-      if(canLog){ var list = w.start ? all.filter(function(e){ return (e.ts || 0) >= w.start; }) : all; html += manage(list, staffNames); }
+          : window.hqEmpty({ icon: 'trophy', title: 'No points ' + periodWord, text: WAYS, action: canLog ? { label: 'Log a win', onclick: 'lbAddEntry()' } : null }))
+        + '</section>' + (phone ? '' : recent);
+      if(canLog){ var list = lbPeriod === 'all' ? all : all.filter(function(e){ return (e.ts || 0) >= w.start; }); html += manage(list, staffNames); }
       var key = lbPeriod + '|' + c, entering = key !== lastKey || !board.querySelector('.lb-hero');
       var before = {};
       if(!entering) board.querySelectorAll('.lb-lr[data-k]').forEach(function(r){ before[r.getAttribute('data-k')] = r.getBoundingClientRect().top; });

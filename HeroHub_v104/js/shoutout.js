@@ -43,22 +43,45 @@
 
   async function open(name){
     var d = dlg(), staff = await staffList(), pre = norm(name), found = false;
+    var tv = !!(window.hqShopTv && window.hqShopTv.canUse());
     var opts = staff.map(function(s){ var sel = pre && norm(s.display_name) === pre; if(sel) found = true; return '<option value="' + esc(s.user_id) + '"' + (sel ? ' selected' : '') + '>' + esc(s.display_name) + '</option>'; });
     if(name && !found) opts.unshift('<option value="" data-name="' + esc(name) + '" selected>' + esc(name) + '</option>');
     d.innerHTML = '<div class="sa-dialog-card"><div class="sa-dialog-head"><h5 id="hq-shout-title">Send a shout out</h5><button type="button" class="m-icon-btn" aria-label="Close">' + ic('x', 22) + '</button></div>'
       + '<div class="sa-dialog-body"><p class="sa-dialog-lead">Call out a teammate who helped out, led a crew, worked safely or looked after a customer. They\u2019ll get a notification.</p>'
       + '<div class="field-row"><label class="field-label" for="hq-shout-to">Teammate <span class="sa-req">*</span></label><select class="field-input" id="hq-shout-to"><option value="">Choose a teammate\u2026</option>' + opts.join('') + '</select></div>'
-      + '<div class="field-row"><label class="field-label" for="hq-shout-why">What did they do? <span class="sa-req">*</span></label><textarea class="field-input" id="hq-shout-why" rows="3" maxlength="400" placeholder="Stayed late to finish the Smith job and left it spotless"></textarea></div>'
+      + '<div class="field-row"><label class="field-label" for="hq-shout-why">What did they do? <span class="sa-req">*</span></label><textarea class="field-input" id="hq-shout-why" rows="3" maxlength="400" placeholder="Stayed late to finish the Smith job and left it spotless"></textarea>'
+      + (tv ? '<p class="stv-hint" id="hq-shout-tv-hint" hidden><span>' + esc(window.hqShopTv.hint) + '</span><em id="hq-shout-tv-n"></em></p>' : '') + '</div>'
+      // Managers: also show it full screen on the shop TV (js/shop-tv.js; hub_tv_command needs a teammate from the list).
+      + (tv ? '<div class="hq-shout-tv"><div><strong id="hq-shout-tv-l">Show on the shop TV</strong><span>Full screen on the TV for a few seconds</span></div><button type="button" role="switch" class="sb-switch" id="hq-shout-tv" aria-checked="false" aria-labelledby="hq-shout-tv-l"><span></span></button></div>' : '')
       + '<button type="button" class="btn-primary hq-shout-send">' + ic('star', 18) + '<span>Send shout out</span></button></div></div>';
     d.querySelector('.m-icon-btn').onclick = close;
+    var sw = d.querySelector('#hq-shout-tv'), why = d.querySelector('#hq-shout-why');
+    var tvOn = function(){ return !!(sw && sw.getAttribute('aria-checked') === 'true'); };
+    var count = function(){ var n = d.querySelector('#hq-shout-tv-n'); if(n) n.textContent = why.value.length + '/' + window.hqShopTv.maxShout; };
+    if(sw){
+      sw.onclick = function(){
+        var on = !tvOn(), max = window.hqShopTv.maxShout;
+        sw.setAttribute('aria-checked', String(on)); sw.classList.toggle('is-on', on);
+        why.maxLength = on ? max : 400;
+        if(on && why.value.length > max) why.value = why.value.slice(0, max);
+        d.querySelector('#hq-shout-tv-hint').hidden = !on; count();
+      };
+      why.addEventListener('input', count);
+    }
     d.querySelector('.hq-shout-send').onclick = async function(){
       var sel = d.querySelector('#hq-shout-to'), opt = sel.options[sel.selectedIndex], why = d.querySelector('#hq-shout-why').value.trim();
       var to = opt && (opt.getAttribute('data-name') || (sel.value ? opt.textContent : ''));
       if(!to){ sel.focus(); note('Choose a teammate.', 'error'); return; }
       if(!why){ d.querySelector('#hq-shout-why').focus(); note('Say what they did.', 'error'); return; }
       var b = this; b.disabled = true;
-      try{ await save(to, sel.value || await idForName(to), why); close(); }
-      catch(e){ note('Couldn\u2019t send the shout out: ' + e.message, 'error'); }
+      var toId = sel.value || await idForName(to), onTv = tvOn();
+      try{ await save(to, toId, why); close(); }
+      catch(e){ note('Couldn\u2019t send the shout out: ' + e.message, 'error'); b.disabled = false; return; }
+      if(onTv){
+        if(!toId) note('Shout out sent. It can\u2019t show on the TV: pick the teammate from the list.', 'error');
+        else try{ await window.hqShopTv.sendShout(toId, why); note('Shout out sent to ' + to + ' and the shop TV'); }
+        catch(e){ note('Shout out sent, but it couldn\u2019t show on the TV: ' + ((e && e.message) || 'try again'), 'error'); }
+      }
       b.disabled = false;
     };
     d.hidden = false; document.body.classList.add('sa-dialog-open');
