@@ -114,6 +114,37 @@ const CASES = {
     check(r === false, 'hqCheer result ' + r);
     noErr(s); await s.close();
   },
+  // Someone else cheers while the Leaderboard is open: the realtime change on hub_cheers updates the heart's count
+  // without a redraw or a tap (hub_cheers is in the realtime publication and in hub-db.js LIVE_TABLES).
+  async cheers_live(browser) {
+    const s = await setup(browser);
+    const p = s.page;
+    await openLb(s);
+    check(await p.evaluate(() => HubDB.isLive ? HubDB.isLive('hub_cheers') : null) !== false, 'hub_cheers not in LIVE_TABLES');
+    const subs = await p.evaluate(() => (window.__bdSubs.hub_cheers || []).length);
+    check(subs > 0, 'nobody follows hub_cheers');
+    const n0 = (await heart(p, '#leaderboard [data-hq-cheer="upsell:up-1"]'))[0];
+    check(n0 && n0.n === '0', 'start ' + JSON.stringify(n0));
+    await p.evaluate(() => { window.__cheers.push({ staff_id: 'u3', target: 'upsell:up-1', ts: Date.now() }); (window.__bdSubs.hub_cheers || []).forEach(f => f({ table: 'hub_cheers' })); });
+    let h = null;
+    for (let i = 0; i < 20; i++) { await wait(p, 150); h = (await heart(p, '#leaderboard [data-hq-cheer="upsell:up-1"]'))[0]; if (h.n === '1') break; }
+    check(h.n === '1' && h.on === 'false', 'live count ' + JSON.stringify(h));
+    const who = await p.evaluate(() => document.querySelector('#leaderboard [data-hq-cheer-who="upsell:up-1"]').textContent);
+    check(/Ryan Sheridan cheered/.test(who), 'live who ' + who);
+    check(!(await rpcs(p, 'hub_cheer_toggle')).length, 'no tap was made');
+    noErr(s); await s.close();
+  },
+  // Initials are letters only: a name with markup or punctuation never puts "<" or "(" in an avatar.
+  async initials_letters_only(browser) {
+    const s = await setup(browser);
+    const p = s.page;
+    await openLb(s);
+    const av = await p.evaluate(() => [...document.querySelectorAll('#leaderboard .hq-cheers-av')].map(e => e.textContent));
+    check(av.length >= 2, 'avatars ' + JSON.stringify(av));
+    check(av.every(t => /^[A-Z]{1,2}$/.test(t) || t === '?'), 'initials ' + JSON.stringify(av));
+    check(av.includes('DB') || av.includes('DJ'), 'Daniel\'s initials ' + JSON.stringify(av));
+    noErr(s); await s.close();
+  },
   async feed_heart(browser) {
     const s = await setup(browser, { viewport: VP.desktop });
     const p = s.page;

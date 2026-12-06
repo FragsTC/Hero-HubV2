@@ -144,7 +144,8 @@
     'hub_boards', 'hub_board_groups', 'hub_board_columns', 'hub_board_items', 'hub_board_comments',   // 20261202190000_hub_boards.sql
     'hub_truck_repairs',   // 20261204000000_hub_truck_repairs.sql
     'hub_truck_maintenance',   // 20261205000000_hub_truck_maintenance.sql
-    'hub_form_templates', 'hub_form_submissions'   // 20261205020000_hub_forms.sql
+    'hub_form_templates', 'hub_form_submissions',   // 20261205020000_hub_forms.sql
+    'hub_cheers'   // 20261210000000_hub_tv_board.sql
   ];
   var warnedNotLive = {};
   function isLive(table){ return LIVE_TABLES.indexOf(table) >= 0; }

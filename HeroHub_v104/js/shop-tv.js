@@ -109,7 +109,29 @@
   }
   function ready(force){
     if(force || !C.p || Date.now() - C.at > 10000) C.p = loadCheers();
+    live();
     return C.p;
+  }
+  // Live: another person's cheer (or un-cheer) changes the hearts on screen without a redraw.
+  var liveOn = false, liveT = 0;
+  function live(){
+    if(liveOn || !window.HubDB || typeof HubDB.subscribe !== 'function') return;
+    liveOn = true;
+    try{
+      HubDB.subscribe('hub_cheers', function(){
+        clearTimeout(liveT);
+        liveT = setTimeout(function(){
+          var p = C.p = loadCheers();
+          p.then(function(){
+            var seen = {};
+            document.querySelectorAll('[data-hq-cheer],[data-hq-cheer-who]').forEach(function(e){
+              var t = e.getAttribute('data-hq-cheer') || e.getAttribute('data-hq-cheer-who');
+              if(t && !seen[t] && !busy[t]){ seen[t] = 1; paint(t); }
+            });
+          }).catch(function(){});
+        }, 250);
+      });
+    }catch(e){ liveOn = false; }
   }
   function target(row){
     if(!row) return '';
@@ -166,7 +188,7 @@
     if(!was && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)){ b.classList.remove('is-pop'); void b.offsetWidth; b.classList.add('is-pop'); }
     window.hqCheer(t).catch(function(err){ setMine(t, was); paint(t); snack('Couldn’t cheer: ' + reason(err), 'error'); }).then(function(){ delete busy[t]; });
   }, true);
-  // (hub_cheers is not in js/hub-db.js LIVE_TABLES, so counts refresh when a page redraws, at most every 10 s.)
+  // hub_cheers is live (js/hub-db.js LIVE_TABLES): see live() above.
   window.hqCheers = { ready: ready, button: button, target: target, who: whoText };
 
   // ---------- Settings > Shop TV (managers and admins) ----------

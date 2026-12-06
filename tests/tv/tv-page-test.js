@@ -451,6 +451,104 @@ const CASES = {
     check(!s.errors.length, 'errors ' + s.errors.join(' | ')); await s.close();
   },
 
+  // Since migration 20261210030000 the payload names the people it points at: champion_last {staff_id, name, total},
+  // clean_last [{staff_id, name}], shout.name, month.champion_last. The TV uses those names, so people with no points
+  // this period (not in any people list) still show. (monday_fresh keeps the old id-only shape: the people-list fallback.)
+  async names_fresh_week(browser) {
+    const b = fresh();
+    b.week.champion_last = { staff_id: 's-old', name: 'Olga Champion', total: 88 };
+    b.week.clean_last = [{ staff_id: 's-chris', name: 'Chris Hall' }, { staff_id: 's-gone', name: 'Gina (Newman)' }];
+    const s = await openTv(browser, { now: b.now, first: b, champ: false });
+    const p = s.page;
+    check(await has(p, '#champ.on') && /Olga Champion/.test(await p.innerText('#champ')), 'champion moment without a people entry: ' + norm(await p.innerText('#champ')));
+    check(/88/.test(await p.innerText('#champ')), 'champion total');
+    await advance(p, 8000);
+    const t = norm(await p.innerText('#fresh'));
+    check(/Last week's champion\s*Olga Champion, 88 points/.test(t), 'fresh champion ' + t);
+    check(/No touch-ups last week/.test(t) && /Chris and Gina/.test(t), 'clean list ' + t);
+    const ini = await p.$$eval('#fresh .nt .who .av', (e) => e.map((x) => x.textContent.trim()));
+    check(JSON.stringify(ini) === '["CH","GN"]', 'clean avatars (letters only) ' + JSON.stringify(ini));
+    check(!s.errors.length, 'errors ' + s.errors.join(' | ')); await s.close();
+  },
+
+  async names_shout(browser) {
+    const b1 = board(), b2 = tick(b1, 15e3);
+    b2.command = { kind: 'shout', id: 'cmd-s2', at: b2.now - 2e3 };
+    b2.shout = { staff_id: 's-newhire', name: 'Nora Hale', text: 'First week and already on the board.', from: 'Tim' };
+    const s = await openTv(browser, { first: b1 });
+    const p = s.page; s.ctl.next(b2);
+    await untilPoll(s, s.ctl.calls);
+    for (let i = 0; i < 40 && !(await has(p, '#win.on')); i++) await advance(p, 100, 100);
+    const t = norm(await p.innerText('#win'));
+    check(/Shout-out from the managers/.test(t) && /Nora Hale/.test(t), 'shout name for someone with no points: ' + t);
+    check(await has(p, '#win .wav .av') && norm(await txt(p, '#win .wav .av')) === 'NH', 'shout avatar');
+    check(!s.errors.length, 'errors ' + s.errors.join(' | ')); await s.close();
+  },
+
+  async tech_of_month(browser) {
+    const slidesSeen = async (s, ms) => {
+      const seen = new Set();
+      await advance(s.page, ms, 500, async () => { const t = norm(await s.page.innerText('#spl').catch(() => '')); if (t) seen.add(t); });
+      return [...seen];
+    };
+    // Last month's winner is in this month's list: their photo card and the payload's total.
+    let b = board(); b.month.champion_last = { staff_id: 's-jake', name: 'Jake Miller', total: 161 };
+    let s = await openTv(browser, { first: b });
+    let seen = await slidesSeen(s, 60000);
+    let tm = seen.find((x) => /Tech of the Month/.test(x));
+    check(tm && /November/.test(tm) && /Jake Miller/.test(tm) && /161/.test(tm), 'Tech of the Month slide ' + JSON.stringify(seen));
+    check(!s.errors.length, 'errors ' + s.errors.join(' | ')); await s.close();
+    // Last month's winner has no points yet this month: the payload's name still shows.
+    b = board(); b.month.champion_last = { staff_id: 's-past', name: 'Petra Winters', total: 210 };
+    s = await openTv(browser, { first: b });
+    seen = await slidesSeen(s, 60000);
+    tm = seen.find((x) => /Tech of the Month/.test(x));
+    check(tm && /Petra Winters/.test(tm) && /210/.test(tm), 'Tech of the Month for someone off the board ' + JSON.stringify(seen));
+    check(!s.errors.length, 'errors ' + s.errors.join(' | ')); await s.close();
+    // No month.champion_last (an older payload, or nobody scored last month): no such slide.
+    b = board(); s = await openTv(browser, { first: b });
+    seen = await slidesSeen(s, 40000);
+    check(!seen.some((x) => /Tech of the Month/.test(x)), 'Tech of the Month without a winner');
+    await s.close();
+  },
+
+  // With the app's service worker installed and in control, /tv.html still comes from the network (the TV page, not
+  // the cached index.html), and neither tv.html nor its HTML is written into any cache.
+  async sw_bypass(browser) {
+    const ctx = await browser.newContext({ viewport: VP, serviceWorkers: 'allow' });
+    await ctx.route('**/*', (route) => route.request().url().startsWith(BASE) ? route.continue() : route.abort('blockedbyclient'));
+    const page = await ctx.newPage();
+    try {
+      await page.goto(BASE + 'manifest.json');
+      await page.evaluate(async () => {
+        await navigator.serviceWorker.register('/service-worker.js', { updateViaCache: 'none' });
+        await navigator.serviceWorker.ready;
+      });
+      // The worker does not claim open pages, so a fresh navigation is the first one it controls.
+      await page.goto(BASE + 'index.html'); await page.waitForTimeout(800);
+      check(await page.evaluate(() => !!navigator.serviceWorker.controller), 'service worker not in control');
+      check(await page.evaluate(() => caches.match('/index.html').then((r) => !!r)), 'index.html not precached');
+      for (const u of ['tv.html#' + CODE, 'tv.html?x=1#' + CODE]) {
+        await page.goto(BASE + u); await page.waitForTimeout(800);
+        check(await page.evaluate(() => !!navigator.serviceWorker.controller), 'tv page not under the worker (test would prove nothing)');
+        check(await page.title() === 'Hero HQ shop TV', u + ' served ' + JSON.stringify(await page.title()));
+        check(await has(page, '#pod') && !(await has(page, '#hq-settings')), u + ' is not the TV page');
+      }
+      const cached = await page.evaluate(async () => {
+        const out = [];
+        for (const k of await caches.keys()) {
+          const c = await caches.open(k);
+          for (const req of await c.keys()) {
+            const body = await (await c.match(req)).clone().text().catch(() => '');
+            if (/tv\.html/.test(req.url) || /<title>Hero HQ shop TV<\/title>/.test(body)) out.push(k + ' ' + req.url);
+          }
+        }
+        return out;
+      });
+      check(!cached.length, 'tv.html in the cache: ' + cached.join(', '));
+    } finally { await ctx.close(); }
+  },
+
   // Not a check: walks every state and saves 1920x1080 screenshots to tests/tv/shots/.
   async shots(browser) {
     const b1 = board();

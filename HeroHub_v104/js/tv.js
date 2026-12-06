@@ -17,7 +17,8 @@ const MAX_PLAY = 6;            // after a long gap, play only the newest few eve
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const words = (n) => String(n || '').trim().split(/\s+/).filter(Boolean);
-const ini = (n) => { const w = words(n); return ((w[0] || '?')[0] + (w.length > 1 ? w[w.length - 1][0] : '')).toUpperCase(); };
+const letters = (n) => words(n).map((w) => w.replace(/[^\p{L}]+/gu, '')).filter(Boolean);   // for initials: letters only
+const ini = (n) => { const w = letters(n); return ((w[0] || '?')[0] + (w.length > 1 ? w[w.length - 1][0] : '')).toUpperCase(); };
 const first = (n) => words(n)[0] || '';
 const pl = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
 const ord = (n) => n + (n % 10 === 1 && n % 100 !== 11 ? 'st' : n % 10 === 2 && n % 100 !== 12 ? 'nd' : n % 10 === 3 && n % 100 !== 13 ? 'rd' : 'th');
@@ -126,6 +127,16 @@ function MI(k) {
 
 // ---------- people ----------
 function photoUrl(p) { const c = PH[p.id]; return c && c.url && c.url !== c.bad ? c.url : ''; }
+// Someone the payload points at ({staff_id, name}, or a bare staff_id from an older payload): their card from the
+// people lists when they have one (photo, colour), with the payload's name; otherwise a card from the name alone,
+// for people with no points this period. Null when there is neither.
+function who(x) {
+  const o = x && typeof x === 'object', id = String((o ? x.staff_id : x) || ''), nm = o && x.name ? String(x.name) : '';
+  if (!id) return null;
+  const p = PP[id];
+  if (p) return nm && nm !== p.n ? { ...p, n: nm } : p;
+  return nm ? { id, n: nm, h: hue(id), w: null, m: null } : null;
+}
 function load() {
   ['w', 'm'].forEach((k) => {
     const got = new Set();
@@ -306,7 +317,7 @@ function races(n) { const s = sorted(mode), o = []; for (let i = 1; i < Math.min
 const slideAv = (p) => `<div class="sav"><span class="ring"></span>${av(p)}</div>`;
 const SL = [
   () => { // Tech of the Month: only when the board carries last month's winner (month.champion_last)
-    const c = srv.month.champion_last, p = c && PP[c.staff_id]; if (!p) return null;
+    const c = srv.month.champion_last, p = who(c); if (!p) return null;
     return { gold: 1, t: 'Tech of the Month', s: srv.month.label_last || 'Last month', h: `${slideAv(p)}<div><div class="nm">${esc(p.n)}</div><div class="big g"><b>${+c.total || 0}</b><span>points</span></div></div>` };
   },
   () => { const p = list(mode).filter((x) => x[mode].streak >= 2).sort((a, b) => b[mode].streak - a[mode].streak)[0]; if (!p) return null;
@@ -396,7 +407,7 @@ function winMoment(p, e, from, to, pb) {
   burst(w, pb); show('win', 5200);
 }
 function shout(sh) {
-  const p = PP[sh.staff_id];
+  const p = who(sh);
   $('win').classList.remove('gold');
   $('wi').innerHTML = `${p ? `<div class="wav"><span class="ring"></span>${av(p)}</div>` : ''}<div class="k">Shout-out from the managers</div>${p ? `<div class="n">${esc(p.n)}</div>` : ''}<div class="j" style="max-width:1100px">${esc(sh.text)}</div><div class="mv2" style="margin-top:40px">${I.mega.replace('<svg ', '<svg style="color:#8FCBF2" ')}Sent from Hero HQ by a manager</div>`;
   burst($('win'), false); show('win', 6500);
@@ -411,7 +422,7 @@ function overtake(p, q, place) {
   clearTimeout(o._t); o._t = setTimeout(() => o.classList.remove('on'), 5600);
 }
 function champion() {
-  const c = srv.week.champion_last, p = c && PP[c.staff_id]; if (!p) return false;
+  const c = srv.week.champion_last, p = who(c); if (!p) return false;
   $('ci').innerHTML = `<div class="wav"><span class="cr">${I.crown}</span><span class="ring"></span>${av(p)}</div><div class="k">Champion, week of ${monthDay(dayStart(dayNo(srv.week.start) - 7))}</div><div class="n">${esc(p.n)}</div><div class="j">Top of the board last week</div><div class="pl"><b>${+c.total || 0}</b><span>points</span></div><div class="mv2">A new week starts now. Everyone is back to 0.</div>`;
   burst($('champ'), true); show('champ', 7000); return true;
 }
@@ -450,7 +461,7 @@ function nightHtml() {
   return `<div class="tm">${c.t}<small>${c.ap}</small></div><h3>${h}</h3><div class="sm"><div><b>${up}</b>${up === 1 ? 'upsell' : 'upsells'} approved today</div><div><b>${rv}</b>five-star ${rv === 1 ? 'review' : 'reviews'}</div><div><b>${Math.max(0, earned)}</b>points earned</div></div><div class="wk">${s[0] ? `<b>${esc(s[0].n)}</b> leads the week with ${pl(pts(s[0], 'w'), 'point')}. ` : ''}${wake}</div>`;
 }
 function freshHtml() {
-  const n = now(), p = et(n), ppl = sorted('m').slice(0, 10), clean = (srv.week.clean_last || []).map((id) => PP[id]).filter(Boolean);
+  const n = now(), p = et(n), ppl = sorted('m').slice(0, 10), clean = (srv.week.clean_last || []).map(who).filter(Boolean);
   const bonusMonth = MONTHS[et(srv.week.start - 12 * 3600e3).m - 1];
   return `<div class="d">${DAYS[p.wd]}, ${MONTHS[p.m - 1]} ${p.d}</div><h2>New week. The board is open.</h2><div class="s">Everyone starts at 0. The first approved upsell takes the lead.</div>`
     + (ppl.length ? `<div class="row">${ppl.map((q) => `<div>${av(q)}<b>0</b></div>`).join('')}</div>` : '')
@@ -465,7 +476,7 @@ function setNight(on) {
 function setFresh(on) {
   if (on) {
     $('fr').innerHTML = freshHtml();
-    const c = srv.week.champion_last, p = c && PP[c.staff_id];
+    const c = srv.week.champion_last, p = who(c);
     $('frc').style.display = p ? '' : 'none';
     $('frc').innerHTML = p ? `${av(p)}<div><small>Last week's champion</small><b>${esc(p.n)}, ${pl(+c.total || 0, 'point')}</b></div>` : '';
     if (!freshOn) { freshOn = true; show('fresh', 0); }
@@ -605,7 +616,7 @@ function take(b) {
     cmdSeen = String(c.id); store.set('tvCmd', cmdSeen);
     if (!(b.now - (+c.at || 0) > CMD_FRESH)) {
       if (c.kind === 'huddle' && !Q.some((x) => x.t === 'huddle')) Q.push({ t: 'huddle' });
-      if (c.kind === 'shout' && b.shout && b.shout.text) Q.push({ t: 'shout', s: { staff_id: String(b.shout.staff_id || ''), text: String(b.shout.text) } });
+      if (c.kind === 'shout' && b.shout && b.shout.text) Q.push({ t: 'shout', s: { staff_id: String(b.shout.staff_id || ''), name: b.shout.name ? String(b.shout.name) : '', text: String(b.shout.text) } });
     }
   }
   // which screen: after hours, the fresh week (Monday, nothing logged yet), or the board

@@ -7,7 +7,8 @@
   'use strict';
   var esc = function(v){ return lbEscape(v); };
   var ic = function(n, s){ return window.hhIcon ? window.hhIcon(n, s || 20) : ''; };
-  var init = function(n){ return String(n || '?').trim().split(/\s+/).slice(0, 2).map(function(x){ return x[0] || ''; }).join('').toUpperCase() || '?'; };
+  // Initials from letters only: each word loses anything that isn't a letter (markup, brackets, punctuation) first.
+  var init = function(n){ return String(n || '').trim().split(/\s+/).map(function(x){ return x.replace(/[^\p{L}]+/gu, ''); }).filter(Boolean).slice(0, 2).map(function(x){ return x[0]; }).join('').toUpperCase() || '?'; };
   var reduced = function(){ return window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches; };
   var CATS = [['overall', 'Overall'], ['star5', '5★'], ['upsell', 'Upsells'], ['asked', 'Asked for']];
   var CAT_ARIA = { star5: 'Five-star reviews', upsell: 'Upsells', asked: 'Asked for by name' };
