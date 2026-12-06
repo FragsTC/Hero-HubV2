@@ -431,7 +431,7 @@
       if(!mode) return;
       var t = e.changedTouches[0], dx = t.clientX - sx, dy = Math.abs(t.clientY - sy);
       if(dy > Math.abs(dx) * 0.6){ mode = ''; return; }   // mostly vertical: a scroll, not a swipe
-      if(mode === 'open' && dx > MIN) openDrawer();
+      if(mode === 'open' && dx > MIN){ if(window.innerWidth < 1024 && mcAnchorEl()) return void (mode = ''); openDrawer(); }
       else if(mode === 'close' && dx < -MIN) closeDrawer(true);
       mode = '';
     }, { passive: true });
@@ -444,7 +444,217 @@
   }
   try{ if(localStorage.getItem('hh-mini-sidebar') === '1') document.body.classList.add('m-mini'); }catch(e){}
   window.ensureDesktopShell = ensureDesktopShell;
-  window.hhOpenDrawer = function(){ ensureDesktopShell(); openDrawer(); };
+  // ---------- the menu card (phones and the iPhone Duo, under 1024px) ----------
+  // Tapping More / your initials in the tab bar or the side dock opens a small card beside it: your account, what needs
+  // you (pages with a count), your pins, and a search bar. The search bar turns the card into search over every page
+  // and action (the same list as Ctrl K); with nothing typed it shows recent pages and every page by section.
+  var MC_RECENT_MAX = 4;
+  function mcRecentKey(){ return 'hh-menu-recent:' + ((me() || {}).uid || ''); }
+  function mcRecent(){ try{ var l = JSON.parse(localStorage.getItem(mcRecentKey()) || '[]'); return Array.isArray(l) ? l : []; }catch(e){ return []; } }
+  function mcRemember(id){
+    if(!id || id === 'home') return;
+    var l = mcRecent().filter(function(x){ return x !== id; }); l.unshift(id);
+    try{ localStorage.setItem(mcRecentKey(), JSON.stringify(l.slice(0, 8))); }catch(e){}
+  }
+  function navItem(id){ var f = null; NAV.forEach(function(g){ g[1].forEach(function(it){ if(it[1] === id) f = it; }); }); return f; }
+  function mcGo(id){
+    mcClose(true); mcRemember(id);
+    if(id === 'home') goHome();
+    else { window.goTo(id); if(id === 'timeoff' && window.showEmployee) window.showEmployee(); }
+    try{ window.scrollTo({ top: 0 }); }catch(e){}
+    if(window.hhPaintNav) window.hhPaintNav();
+  }
+  var mcNavRect = null, mcAnchorRect = null;
+  var mc = null, mcAnchor = null, mcMode = 'card', mcQ = '', mcPinning = false;
+  function mcNeeds(){
+    dcCache = derivedCounts();
+    var out = [];
+    NAV.forEach(function(g){ g[1].forEach(function(it){
+      if(!canSee(it[1]) || it[1] === 'home') return;
+      var n = countFor(it[1]); if(n > 0) out.push({ it: it, n: n, urgent: !!URGENT[it[1]] });
+    }); });
+    dcCache = null;
+    out.sort(function(a, b){ return (b.urgent - a.urgent) || (b.n - a.n); });
+    return out.slice(0, 4);
+  }
+  function mcRow(id, label, ic, n, extra){
+    return '<button type="button" class="mc-row" data-mc-go="' + h(id) + '">' + icon(ic, 20) + '<span class="mc-row-t">' + label + '</span>' +
+      (n ? '<b class="mc-n">' + badgeText(n) + '</b>' : '') + (extra || '') + '</button>';
+  }
+  function mcCardHtml(){
+    var u = me() || {}, name = u.username || u.displayName || u.display_name || 'You', ini = String(name).trim().split(/\s+/).map(function(w){ return w[0] || ''; }).join('').slice(0, 2).toUpperCase();
+    var dark = theme() === 'dark';
+    var html = '<div class="mc-acct"><span class="mc-av">' + h(ini) + '</span><span class="mc-who"><b>' + h(name) + '</b><small>' + h(ROLE_LABELS[role()] || '') + '</small></span>' +
+      '<button type="button" class="mc-ib" data-mc-act="theme" aria-label="' + (dark ? 'Switch to light mode' : 'Switch to dark mode') + '">' + icon(dark ? 'sun' : 'moon', 20) + '</button>' +
+      '<button type="button" class="mc-ib" data-mc-go="settings" aria-label="Settings">' + icon('settings', 20) + '</button></div>';
+    var needs = mcNeeds();
+    if(needs.length){
+      html += '<div class="mc-lbl">Needs you</div>' + needs.map(function(x){
+        return '<button type="button" class="mc-need' + (x.urgent ? ' is-urgent' : '') + '" data-mc-go="' + h(x.it[1]) + '"><span class="mc-need-ic">' + icon(x.it[3], 20) + '</span>' +
+          '<span class="mc-need-t"><b>' + h(x.it[2]) + '</b><small>' + x.n + ' ' + h(COUNT_WORDS[x.it[1]] || 'new') + '</small></span><b class="mc-n">' + badgeText(x.n) + '</b></button>';
+      }).join('');
+    }
+    var pins = pinList().filter(function(id){ return canSee(id) && navItem(id); });
+    html += '<div class="mc-lbl">Pinned</div><div class="mc-pins">' + pins.map(function(id){ var it = navItem(id);
+      return '<button type="button" class="mc-pin" data-mc-go="' + h(id) + '"><span class="mc-pin-ic">' + icon(it[3], 20) + '</span><span>' + h(SCREEN_LABELS[id] || it[2]) + '</span></button>'; }).join('') +
+      '<button type="button" class="mc-pin is-add" data-mc-act="pin"><span class="mc-pin-ic">' + icon('pin', 18) + '</span><span>' + (pins.length ? 'Edit pins' : 'Pin a page') + '</span></button></div>';
+    html += '<button type="button" class="mc-sbar" data-mc-act="search">' + icon('search', 18) + '<span>Search or browse all pages</span></button>';
+    return html;
+  }
+  function mcBrowseHtml(){
+    var pins = pinList(), html = '';
+    dcCache = derivedCounts();
+    if(!mcPinning){
+      var rec = mcRecent().filter(function(id){ return canSee(id) && navItem(id); }).slice(0, MC_RECENT_MAX);
+      if(rec.length) html += '<div class="mc-grp">Recent</div>' + rec.map(function(id){ var it = navItem(id); return mcRow(id, h(SCREEN_LABELS[id] || it[2]), it[3], countFor(id)); }).join('');
+    }
+    html += '<div class="mc-cols">';
+    NAV.forEach(function(g){
+      var rows = g[1].filter(function(it){ return it[1] !== 'home' && canSee(it[1]); });
+      if(!rows.length) return;
+      var title = g[0] === 'Apps' ? 'Everyday' : g[0];
+      html += '<div class="mc-sec"><div class="mc-grp">' + h(title) + '</div>' + rows.map(function(it){
+        var pinned = pins.indexOf(it[1]) >= 0;
+        return mcPinning ? '<button type="button" class="mc-row" data-mc-pin="' + h(it[1]) + '" aria-pressed="' + pinned + '">' + icon(it[3], 20) + '<span class="mc-row-t">' + h(it[2]) + '</span><span class="mc-pinmark' + (pinned ? ' is-on' : '') + '">' + icon('pin', 18) + '</span></button>'
+          : mcRow(it[1], h(it[2]), it[3], countFor(it[1]));
+      }).join('') + '</div>';
+    });
+    dcCache = null;
+    return html + '</div>';
+  }
+  var mcResults = [];
+  function mcResultsHtml(){
+    mcResults = matchItems(mcQ).slice(0, 30);
+    if(!mcResults.length) return '<p class="mc-none">Nothing matches “' + h(mcQ) + '”.</p>';
+    var html = '', grp = '', names = { 'Go to': 'Pages', 'Actions': 'Do something', 'People': 'People' };
+    mcResults.forEach(function(it, i){
+      if(it.group !== grp){ grp = it.group; html += '<div class="mc-grp">' + h(names[grp] || grp) + '</div>'; }
+      html += '<button type="button" class="mc-row' + (i === 0 ? ' is-first' : '') + '" data-mc-res="' + i + '">' + icon(it.icon || 'search', 20) + '<span class="mc-row-t">' + markLabel(it.label, mcQ) +
+        (it.sub ? ' <small>' + h(it.sub) + '</small>' : '') + '</span></button>';
+    });
+    return html;
+  }
+  function mcPaint(){
+    if(!mc) return;
+    var card = mc.querySelector('.mc-card');
+    card.classList.toggle('is-search', mcMode === 'search');
+    if(mcMode === 'card'){ card.innerHTML = '<div class="mc-body">' + mcCardHtml() + '</div>'; }
+    else {
+      var head = mc.querySelector('.mc-shead');
+      if(!head){
+        card.innerHTML = '<div class="mc-shead">' + icon('search', 22) + (mcPinning ? '<span class="mc-ptitle">Tap pages to pin or unpin</span>'
+          : '<input type="search" class="mc-in" placeholder="Search or browse all pages" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" aria-label="Search pages and actions">') +
+          '<button type="button" class="mc-ib" data-mc-act="back" aria-label="' + (mcPinning ? 'Done' : 'Back') + '">' + icon(mcPinning ? 'check' : 'chevron-down', 20) + '</button></div><div class="mc-body mc-list"></div>';
+        var inp = card.querySelector('.mc-in');
+        if(inp){
+          inp.value = mcQ;
+          inp.addEventListener('input', function(){ mcQ = inp.value; mcPaintList(); });
+          inp.addEventListener('keydown', function(e){
+            if(e.key === 'Enter'){ e.preventDefault(); if(mcQ.trim() && mcResults[0]) mcRun(0); }
+          });
+          setTimeout(function(){ try{ inp.focus({ preventScroll: true }); }catch(e){} }, 30);
+        }
+      }
+      mcPaintList();
+    }
+    mcPlace();
+  }
+  function mcPaintList(){
+    var list = mc && mc.querySelector('.mc-list'); if(!list) return;
+    list.innerHTML = mcQ.trim() && !mcPinning ? mcResultsHtml() : mcBrowseHtml();
+    list.scrollTop = 0;
+    mc.querySelector('.mc-card').classList.toggle('is-typed', !!mcQ.trim() && !mcPinning);
+    mcPlace();
+  }
+  function mcRun(i){
+    var it = mcResults[i]; if(!it) return;
+    if(it.keepFocus){ it.run(); mcPaintList(); return; }
+    mcClose(true);
+    var m = /^(Go to)$/.test(it.group) ? NAV.map(function(g){ return g[1]; }).reduce(function(a, b){ return a.concat(b); }, []).filter(function(x){ return (SCREEN_LABELS[x[1]] || x[2]) === it.label; })[0] : null;
+    if(m) mcRemember(m[1]);
+    it.run();
+  }
+  // The card sits beside the dock (side dock) or above the tab bar, its corner nearest the button that opened it.
+  function mcPlace(){
+    if(!mc || !mcAnchor) return;
+    // The dock hides while typing, so use where it was when the card opened (refreshed on resize while visible).
+    var card = mc.querySelector('.mc-card'), vw = window.innerWidth, vh = window.innerHeight, navEl = mcAnchor.closest('.m3-nav');
+    if((mcMode === 'card' || !mcAnchorRect) && mcAnchor.getClientRects().length && mcAnchor.getBoundingClientRect().width){ mcAnchorRect = mcAnchor.getBoundingClientRect(); mcNavRect = navEl ? navEl.getBoundingClientRect() : mcAnchorRect; }
+    var r = mcAnchorRect, nr = mcNavRect; if(!r) return;
+    var side = document.body.classList.contains('hq-side');
+    var safeTop = 10 + (parseFloat(getComputedStyle(mc).getPropertyValue('--mc-sat')) || 0);
+    var w = Math.min(side ? (mcMode === 'search' ? 560 : 340) : 380, (side ? nr.left : vw) - 24);
+    card.style.width = w + 'px';
+    if(side){
+      card.style.right = Math.round(vw - nr.left + 10) + 'px'; card.style.left = 'auto';
+      card.style.bottom = Math.max(10, Math.round(vh - r.bottom)) + 'px';
+      card.style.maxHeight = Math.round(Math.min(vh, (window.visualViewport ? window.visualViewport.height : vh)) - Math.max(10, vh - r.bottom) - safeTop) + 'px';
+      card.style.transformOrigin = '100% 100%';
+    } else {
+      card.style.right = Math.max(12, Math.round(vw - r.right - 6)) + 'px'; card.style.left = 'auto';
+      if(vw < 420){ card.style.left = '12px'; card.style.right = '12px'; card.style.width = 'auto'; }
+      card.style.bottom = Math.round(vh - nr.top + 10) + 'px';
+      card.style.maxHeight = Math.round(nr.top - 10 - safeTop) + 'px';
+      card.style.transformOrigin = (vw - r.left - r.width / 2 < 80 ? '100%' : '50%') + ' 100%';
+    }
+    // Keyboard up (search on a phone): sit above it.
+    var vv = window.visualViewport;
+    if(vv && mcMode === 'search' && vv.height < vh - 120){
+      card.style.bottom = Math.round(vh - vv.height - vv.offsetTop + 10) + 'px';
+      card.style.maxHeight = Math.round(vv.height - safeTop - 10) + 'px';
+    }
+  }
+  function mcOpen(anchor){
+    if(!mc){
+      mc = document.createElement('div'); mc.id = 'm-menu-card'; mc.className = 'mc'; mc.hidden = true;
+      mc.innerHTML = '<div class="mc-scrim"></div><div class="mc-card" role="dialog" aria-modal="true" aria-label="Menu"></div>';
+      document.body.appendChild(mc);
+      mc.querySelector('.mc-scrim').addEventListener('click', function(){ mcClose(); });
+      mc.addEventListener('click', mcClick);
+      mc.addEventListener('keydown', function(e){ if(e.key === 'Escape'){ e.preventDefault(); if(mcMode === 'search'){ mcMode = 'card'; mcPinning = false; mcPaint(); } else mcClose(); } });
+      window.addEventListener('resize', function(){ if(mc && !mc.hidden){ if(window.innerWidth >= 1024) mcClose(true); else mcPlace(); } });
+      if(window.visualViewport) window.visualViewport.addEventListener('resize', function(){ if(mc && !mc.hidden) mcPlace(); });
+    }
+    mcAnchorRect = mcNavRect = null; mcAnchor = anchor; mcMode = 'card'; mcQ = ''; mcPinning = false;
+    mc.hidden = false; mcPaint();
+    document.body.classList.add('mc-open');
+    if(anchor){ anchor.setAttribute('aria-expanded', 'true'); anchor.classList.add('is-mc'); }
+    requestAnimationFrame(function(){ mc.classList.add('is-open'); var f = mc.querySelector('.mc-card button'); if(f) try{ f.focus({ preventScroll: true }); }catch(e){} });
+  }
+  function mcClose(silent){
+    if(!mc || mc.hidden) return;
+    mc.classList.remove('is-open'); mc.hidden = true;
+    document.body.classList.remove('mc-open');
+    if(mcAnchor){ mcAnchor.setAttribute('aria-expanded', 'false'); mcAnchor.classList.remove('is-mc'); if(!silent) try{ mcAnchor.focus({ preventScroll: true }); }catch(e){} }
+  }
+  function mcClick(e){
+    var t = e.target.closest('[data-mc-go],[data-mc-act],[data-mc-res],[data-mc-pin]'); if(!t) return;
+    if(t.hasAttribute('data-mc-go')) return mcGo(t.getAttribute('data-mc-go'));
+    if(t.hasAttribute('data-mc-res')) return mcRun(+t.getAttribute('data-mc-res'));
+    if(t.hasAttribute('data-mc-pin')){
+      var id = t.getAttribute('data-mc-pin'), l = pinList(), on = l.indexOf(id) >= 0;
+      if(!on && l.length >= PIN_MAX){ if(window.hhSnack) window.hhSnack('You can pin up to ' + PIN_MAX + ' pages. Unpin one first.'); return; }
+      setPins(on ? l.filter(function(x){ return x !== id; }) : l.concat(id));
+      t.setAttribute('aria-pressed', String(!on)); var pm = t.querySelector('.mc-pinmark'); if(pm) pm.classList.toggle('is-on', !on);
+      try{ paintNav(); }catch(err){}
+      return;
+    }
+    var act = t.getAttribute('data-mc-act');
+    if(act === 'search'){ mcMode = 'search'; mcPinning = false; mcQ = ''; mcPaint(); }
+    else if(act === 'pin'){ mcMode = 'search'; mcPinning = true; mcQ = ''; mcPaint(); }
+    else if(act === 'back'){ mcMode = 'card'; mcPinning = false; mcPaint(); var b = mc.querySelector('[data-mc-act="search"]'); if(b) try{ b.focus({ preventScroll: true }); }catch(err){} }
+    else if(act === 'theme'){ window.hhToggleTheme(t); mcPaint(); }
+  }
+  function mcAnchorEl(){
+    var nav = document.querySelector('.m3-nav'); if(!nav || !nav.offsetParent && getComputedStyle(nav).position !== 'fixed') return null;
+    var b = nav.querySelector('[data-m3-go="more"]'); return b && b.getClientRects().length ? b : null;
+  }
+  window.hhMenuCard = { open: mcOpen, close: mcClose, isOpen: function(){ return !!(mc && !mc.hidden); } };
+  window.hhOpenDrawer = function(){
+    // Under 1024px the tab bar / side dock opens the menu card instead of the drawer.
+    if(window.innerWidth < 1024){ var a = mcAnchorEl(); if(a){ if(mc && !mc.hidden) mcClose(); else mcOpen(a); return; } }
+    ensureDesktopShell(); openDrawer();
+  };
   window.hhCloseDrawer = closeDrawer;
   function goHome(){ if(typeof hubSwitchTab === 'function') hubSwitchTab('home'); else window.goTo('home'); }
 
@@ -1125,7 +1335,7 @@
     }); });
     var mgr = role() === 'admin' || role() === 'manager';
     items.push({ group: 'Go to', label: 'Settings', icon: 'settings', words: SCREEN_WORDS.settings, run: function(){ window.goTo('settings'); } });
-    if(canSee('timeoff')) items.push({ group: 'Actions', label: 'Request time off', icon: 'calendar-event', words: 'vacation pto leave holiday new request', run: function(){ window.goTo('timeoff'); } });
+    if(canSee('timeoff')) items.push({ group: 'Actions', label: 'Request time off', icon: 'calendar-event', words: 'vacation pto leave holiday new request', run: function(){ window.goTo('timeoff'); if(window.showEmployee) window.showEmployee(); afterNav(function(){ if(window.hqOpenTimeoffRequest) window.hqOpenTimeoffRequest(); }, 80); } });
     if(canSee('uniforms')) items.push({ group: 'Actions', label: 'Order uniforms', icon: 'shirt', words: 'uniform shirt hoodie jacket clothing order allotment', run: function(){ window.goTo('uniforms'); } });
     if(canSee('assets')) items.push({ group: 'Actions', label: 'Check out a tool', icon: 'tool', words: 'borrow take equipment asset', run: function(){ window.goTo('assets'); if(typeof window.assetTab === 'function') afterNav(function(){ window.assetTab('check-out'); }); } });
     if(canSee('myday')){
