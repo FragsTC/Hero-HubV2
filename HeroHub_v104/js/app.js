@@ -176,6 +176,22 @@ function tuCalc(){
   else if(total<150){rec.textContent='Moderate cost. Document root cause to prevent repeat.';rec.className='tu-rec is-warn';}
   else{rec.textContent='High cost. Consider whether a redo at a discount is better.';rec.className='tu-rec is-bad';}
 }
+// Touch-Up cards in the Home look (css/pp-cards-field.css): each section card takes the pc surface, its title becomes
+// the small label at the top (sentence case).
+(function tuCards(){
+  var LABEL={'Touch-Up Visit Details':'Touch-up visit details','Service Type Tracker':'Service type tracker'};
+  function go(){
+    document.querySelectorAll('#touchup .sb-inv').forEach(function(c,i){
+      if(c.classList.contains('pc'))return;
+      c.classList.add('pc',i?'pc-y':'pc-b');
+      var h=c.querySelector('.sb-inv-title'); if(!h)return;
+      var top=document.createElement('div'); top.className='pc-top';
+      h.classList.add('pc-l'); if(LABEL[h.textContent.trim()])h.textContent=LABEL[h.textContent.trim()];
+      c.insertBefore(top,h); top.appendChild(h);
+    });
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();
+})();
 function tuTrack(type){
   tuTracker[type]=(tuTracker[type]||0)+1;
   const el=document.getElementById('tu-tracker');
@@ -324,11 +340,15 @@ function pwPhoneHero(all,used,wk){
   asc.forEach(function(p){var k=(p.truck||'')+'|'+(p.date||'');if(p.type==='Start'&&p.start!=null)open[k]=p;else if(p.type==='End'&&p.end!=null){var s=open[k];rows.push({t:p.truck||'Truck',d:p.date,s:s?parseFloat(s.start):null,e:parseFloat(p.end),who:p.employee||''});delete open[k];}});
   Object.keys(open).forEach(function(k){var s=open[k];if(s.date===tk)rows.push({t:s.truck||'Truck',d:s.date,s:parseFloat(s.start),e:null,who:s.employee||'',ts:s.ts});});
   rows.sort(function(a,b){return (b.d||'').localeCompare(a.d||'')||(b.e==null)-(a.e==null);});
-  var tones=['sky','mint','peach','butter'],tn={};
-  var list=rows.slice(0,3).map(function(r){var t=tn[r.t]||(tn[r.t]=tones[Object.keys(tn).length%4]);
-    return '<div class="pw-lr"><span class="pw-lr-ic is-'+t+'">'+(window.hhIcon?hhIcon('pickup',22):'')+'</span><div class="pw-lr-m"><b>'+hhEsc(r.t)+'</b><small>'+(r.s!=null&&isFinite(r.s)?r.s.toFixed(1):'—')+' → '+(r.e!=null?r.e.toFixed(1):'on the road')+'</small></div><b class="pw-lr-h">'+(r.s!=null&&r.e!=null&&r.e>=r.s?(r.e-r.s).toFixed(1)+' hrs':'—')+'</b></div>';}).join('');
+  // Latest readings as a Home card: how many trucks are on the road as the headline, then a soft panel per reading.
+  var road=rows.filter(function(r){return r.e==null;}).length;
+  var list=rows.slice(0,3).map(function(r){
+    return '<div class="pc-r pw-lr"><span class="pc-ic" aria-hidden="true">'+(window.hhIcon?hhIcon('pickup',20):'')+'</span><span class="pc-t"><b>'+hhEsc(r.t)+'</b><span>'+(r.s!=null&&isFinite(r.s)?r.s.toFixed(1):'—')+' → '+(r.e!=null?r.e.toFixed(1):'on the road')+'</span></span><span class="pc-amt pw-lr-h">'+(r.s!=null&&r.e!=null&&r.e>=r.s?(r.e-r.s).toFixed(1)+' hrs':'—')+'</span></div>';}).join('');
+  var lhead=!rows.length?'<div class="pc-h">No readings yet</div><div class="pc-s">Log the hour meter at the start and end of the day.</div>'
+    :road?'<div class="pc-h">'+road+' <small>'+(road===1?'truck':'trucks')+' on the road</small></div>'
+    :'<div class="pc-h">All trucks in</div>';
   box.innerHTML=hqHero({icon:'gauge',title:'Engine hours',sub:'This week',cls:'pw-hero',body:(none?'<div class="pgh-big pw-none">No hours logged yet</div><div class="pgh-sub">Log the hour meter at the start and end of each day.</div>':'<div class="pgh-big"><span class="pw-hn">'+pwHeroPrev.toFixed(1)+'</span><u>hrs</u></div>')+bars})+
-    '<section class="pw-latest" aria-labelledby="pw-lr-t"><div class="pw-lr-h1"><h2 id="pw-lr-t">Latest readings</h2><small>start → end</small></div>'+(list||window.hqEmpty({inline:true,title:'No readings yet',text:'Log the hour meter at the start and end of the day.'}))+(all.length?'<button type="button" class="pw-lr-all" aria-expanded="'+scr.classList.contains('pw-all')+'" onclick="pwToggleAll(this)"><span>'+(scr.classList.contains('pw-all')?'Hide entries':'See all entries')+'</span><small>'+all.length+'</small>'+(window.hhIcon?hhIcon('chevron-down',18):'')+'</button>':'')+'</section>';
+    '<section class="pc pc-b pw-latest" aria-labelledby="pw-lr-t"><div class="pc-top"><h2 class="pc-l" id="pw-lr-t">Latest readings</h2><span class="pw-lr-k">start → end</span></div>'+lhead+(list?'<div class="pc-rows">'+list+'</div>':'')+(all.length?'<button type="button" class="pw-lr-all" aria-expanded="'+scr.classList.contains('pw-all')+'" onclick="pwToggleAll(this)"><span>'+(scr.classList.contains('pw-all')?'Hide entries':'See all entries')+'</span><small>'+all.length+'</small>'+(window.hhIcon?hhIcon('chevron-down',18):'')+'</button>':'')+'</section>';
   var n=box.querySelector('.pw-hn');
   if(!n){pwHeroPrev=0;return;}
   if(Math.abs(pwHeroPrev-tot)>.05)hqHero.count(n,tot,function(v){return v.toFixed(1);},pwHeroPrev);else n.textContent=tot.toFixed(1);

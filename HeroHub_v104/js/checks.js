@@ -169,6 +169,8 @@
     });
   }
   var stripObs = window.ResizeObserver ? new ResizeObserver(function(){ layoutStrip(); }) : null;
+  // The phone dot chart is laid out in pixels, so it is drawn again when its card changes width (Duo, rotation).
+  var pstripW = 0, pstripObs = window.ResizeObserver ? new ResizeObserver(function(en){ var w = en[0] && en[0].contentRect.width; if(!w || Math.abs(w - pstripW) < 1) return; pstripW = w; drawPhoneStrip(visible().filter(function(r){ return r.status === 'out'; })); }) : null;
   window.addEventListener('resize', function(){ clearTimeout(layoutStrip.t); layoutStrip.t = setTimeout(layoutStrip, 120); });
   function holdHtml(outs){
     var m = {}, H = [];
@@ -278,31 +280,51 @@
     var best = null; Object.keys(c).forEach(function(d){ if(best == null || c[d] > c[best] || (c[d] === c[best] && +d > +best)) best = d; });
     return best == null ? null : +best;
   }
-  function phoneRows(list, sub){
-    return list.map(function(r){ return '<button type="button" class="pgm-row" data-ck-popen="' + esc(r.id) + '"><span class="pgm-grow"><b>' + esc(r.customer) + '</b><small>' + esc(sub(r)) + '</small></span><b>' + moneyRound(r.amount) + '</b></button>'; }).join('');
+  // Hero-style cards (css/pp-cards.css, css/pp-cards-field.css): a small label, one big headline, then rows in soft panels.
+  function pcTop(label, right){ return '<div class="pc-top"><span class="pc-l">' + esc(label) + '</span>' + (right ? '<span class="ckp-meta">' + esc(right) + '</span>' : '') + '</div>'; }
+  function chev(){ return ic('chevron-right', 16); }
+  function phoneRows(list, sub, lead){
+    return '<div class="pc-rows">' + list.map(function(r){ return '<button type="button" class="pc-r" data-ck-popen="' + esc(r.id) + '"><span class="pc-ic" aria-hidden="true">' + (lead ? lead(r) : ic('cheque', 20)) + '</span><span class="pc-t"><b>' + esc(r.customer) + '</b><span>' + sub(r) + '</span></span><span class="pc-amt">' + moneyRound(r.amount) + '</span>' + chev() + '</button>'; }).join('') + '</div>';
+  }
+  // How long a check has been out, red once it is past its reminder.
+  function ageHtml(r){ var d = daysOut(r), t = d ? plural(d, 'day', 'days') : 'today'; return overdue(r) ? '<em>' + t + '</em>' : t; }
+  // Managers: every check still out, one row each. The check circle marks it received (with Undo in the snackbar).
+  function collectHtml(outs){
+    var list = outs.slice().sort(function(a, b){ return (overdue(b) - overdue(a)) || (daysOut(b) - daysOut(a)); });
+    return '<section class="pc pc-g ckp-list" aria-label="Checks to collect">' + pcTop('Checks to collect') +
+      '<div class="pc-h">' + moneyRound(sumOf(outs)) + '</div><div class="pc-s">' + plural(outs.length, 'check', 'checks') + ' still with techs</div>' +
+      '<div class="pc-rows">' + list.map(function(r){
+        var who = first(r.created_by_name) || 'Someone';
+        return '<div class="pc-r ckp-r"><button type="button" class="ckp-open" data-ck-popen="' + esc(r.id) + '" aria-label="' + esc(r.customer + ', ' + moneyRound(r.amount) + ', ' + who + ', ' + (daysOut(r) ? plural(daysOut(r), 'day', 'days') + ' out' : 'logged today') + (overdue(r) ? ', past the reminder' : '')) + '">' +
+          '<span class="pc-ic ckp-av" aria-hidden="true">' + esc(initials(r.created_by_name)) + '</span><span class="pc-t"><b>' + esc(r.customer) + '</b><span>' + esc(who) + ', ' + ageHtml(r) + '</span></span><span class="pc-amt">' + moneyRound(r.amount) + '</span></button>' +
+          '<button type="button" class="ckp-chk" data-ck-receive="' + esc(r.id) + '" aria-label="Mark received: ' + esc(r.customer) + ', ' + moneyRound(r.amount) + '"><span aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></span></button></div>';
+      }).join('') + '</div></section>';
   }
   function phoneHtml(outs, mgr){
     var h = '<div class="pgm">';
     if(mgr && outs.length){
-      h += '<section class="pgm-card"><div class="pgm-ch"><h3>How long they’ve been out</h3><span>days</span></div><div class="pgm-strip" id="ck-pstrip"></div>' +
+      h += collectHtml(outs);
+      h += '<section class="pc pc-y ckp-strip" aria-label="How long they’ve been out">' + pcTop('How long they’ve been out', 'days') + '<div class="pgm-strip" id="ck-pstrip"></div>' +
         '<button type="button" class="pgm-tip" id="ck-ptip"><span class="pgm-muted">Tap a dot to see the check.</span></button></section>';
       var m = {}, H = [];
       outs.forEach(function(r){ var k = r.created_by || r.created_by_name; if(!m[k]){ m[k] = { name: r.created_by_name || staffName(r.created_by) || 'Unknown', amt: 0, list: [] }; H.push(m[k]); } m[k].amt += Number(r.amount || 0); m[k].list.push(r); });
       H.sort(function(a, b){ return b.amt - a.amt; });
       var mx = H[0].amt || 1;
-      h += '<section class="pgm-card pgm-dup"><div class="pgm-ch"><h3>Who’s holding checks</h3><span>' + plural(H.length, 'person', 'people') + '</span></div>' + H.map(function(p){
-        return '<div class="pgm-hold" data-ck-phold role="button" tabindex="0" aria-expanded="false"><span class="pgm-av" aria-hidden="true">' + esc(initials(p.name)) + '</span><div><div class="pgm-nm">' + esc(shortName(p.name)) + ' <span class="pgm-muted">· ' + p.list.length + '</span></div><div class="pgm-bar"><i style="--w:' + (p.amt / mx * 100).toFixed(1) + '%"></i></div></div><span class="pgm-amt">' + moneyRound(p.amt) + '</span>' +
+      h += '<section class="pc pc-b pgm-dup ckp-hold" aria-label="Who’s holding checks">' + pcTop('Who’s holding checks', plural(H.length, 'person', 'people')) + '<div class="pc-rows">' + H.map(function(p){
+        return '<div class="pgm-hold pc-r" data-ck-phold role="button" tabindex="0" aria-expanded="false"><span class="pgm-av" aria-hidden="true">' + esc(initials(p.name)) + '</span><div><div class="pgm-nm">' + esc(shortName(p.name)) + ' <span class="pgm-muted">· ' + p.list.length + '</span></div><div class="pgm-bar"><i style="--w:' + (p.amt / mx * 100).toFixed(1) + '%"></i></div></div><span class="pgm-amt">' + moneyRound(p.amt) + '</span>' +
           '<div class="pgm-more">' + p.list.slice().sort(function(a, b){ return daysOut(b) - daysOut(a); }).map(function(r){ return '<button type="button" data-ck-popen="' + esc(r.id) + '">' + esc(r.customer) + ' · ' + moneyRound(r.amount) + ' · ' + plural(daysOut(r), 'day', 'days') + '</button>'; }).join('') + '</div></div>';
-      }).join('') + '</section>';
+      }).join('') + '</div></section>';
     } else if(outs.length){
-      h += '<section class="pgm-card"><div class="pgm-ch"><h3>With you</h3><span>' + plural(outs.length, 'check', 'checks') + '</span></div>' + phoneRows(outs.slice().sort(function(a, b){ return daysOut(b) - daysOut(a); }), function(r){ return '#' + r.check_no + ' · ' + (overdue(r) ? 'past the reminder' : 'logged ' + fmtShort(key(new Date(r.created_at)))); }) + '</section>';
+      h += '<section class="pc pc-b ckp-list" aria-label="With you">' + pcTop('With you') + '<div class="pc-h">' + moneyRound(sumOf(outs)) + ' <small>to turn in</small></div><div class="pc-s">' + plural(outs.length, 'check', 'checks') + ' to drop at the office</div>' +
+        phoneRows(outs.slice().sort(function(a, b){ return daysOut(b) - daysOut(a); }), function(r){ return '#' + esc(r.check_no) + ', ' + (overdue(r) ? '<em>past the reminder</em>' : 'logged ' + esc(fmtShort(key(new Date(r.created_at))))); }) + '</section>';
     }
     if(!outs.length || !mgr){
       var wk = addDays(today(), -6), ins = visible().filter(function(r){ return r.status === 'received' && r.received_at && key(new Date(r.received_at)) >= wk; }).sort(function(a, b){ return String(b.received_at).localeCompare(String(a.received_at)); });
-      if(ins.length || !outs.length) h += '<section class="pgm-card' + (outs.length ? '' : ' pgm-dup') + '"><div class="pgm-ch"><h3>Turned in this week</h3><span>' + plural(ins.length, 'check', 'checks') + '</span></div>' +
-        (ins.length ? phoneRows(ins, function(r){ return shortName(r.created_by_name) + ' · ' + fmtShort(key(new Date(r.received_at))); }) : '<p class="pgm-muted pgm-none">Nothing turned in this week.</p>') + '</section>';
+      if(ins.length || !outs.length) h += '<section class="pc pc-g ckp-in' + (outs.length ? '' : ' pgm-dup') + '" aria-label="Turned in this week">' + pcTop('Turned in this week') +
+        (ins.length ? '<div class="pc-h">' + moneyRound(sumOf(ins)) + ' <small>turned in</small></div><div class="pc-s">' + plural(ins.length, 'check', 'checks') + ' in the last 7 days</div>' + phoneRows(ins, function(r){ return esc(shortName(r.created_by_name)) + ', ' + esc(fmtShort(key(new Date(r.received_at)))); }, function(){ return ic('check', 20); })
+          : '<div class="pc-h">None this week</div><div class="pc-s pgm-none">Nothing turned in this week.</div>') + '</section>';
     }
-    h += '<button type="button" class="pgm-card pgm-morebtn" data-ck-pmore aria-expanded="' + phoneMore + '"><span class="pgm-grow"><b>All checks</b><small>Filters, received checks' + (mgr ? ' and the Monday summary' : '') + '</small></span>' + ic('chevron-down', 20) + '</button>';
+    h += '<button type="button" class="pc pgm-morebtn ckp-more" data-ck-pmore aria-expanded="' + phoneMore + '"><span class="pgm-grow"><b>All checks</b><small>Filters, received checks' + (mgr ? ' and the Monday summary' : '') + '</small></span>' + ic('chevron-down', 20) + '</button>';
     return h + '</div>';
   }
   // Dot chart: across = days out (to 21+), size = amount, colour = past its reminder (red), within 3 days of it
@@ -355,6 +377,7 @@
     box.innerHTML = html;
     box.classList.toggle('pgm-open', phoneMore);
     drawPhoneStrip(outs);
+    var ps = $('ck-pstrip'); if(ps && pstripObs){ pstripW = ps.clientWidth; pstripObs.disconnect(); pstripObs.observe(ps); }
     var st = $('ck-strip');
     if(st){ layoutStrip(); if(stripObs){ stripObs.disconnect(); stripObs.observe(st); } }
     countUp();
@@ -569,6 +592,8 @@
       root.querySelectorAll('.pgm-dot.sel').forEach(function(x){ x.classList.remove('sel'); }); d.classList.add('sel');
       var tip = $('ck-ptip'); if(tip){ tip.setAttribute('data-ck-popen', r.id); tip.innerHTML = '<span><b>' + esc(r.customer) + '</b> · ' + esc(shortName(r.created_by_name)) + '</span><span><b>' + moneyRound(r.amount) + '</b> · ' + daysOut(r) + 'd</span>'; }
       return; }
+    var rc = e.target.closest('[data-ck-receive]');
+    if(rc){ var rr = rows.filter(function(x){ return x.id === rc.getAttribute('data-ck-receive'); })[0]; if(rr && rr.status === 'out' && isMgr()){ rc.disabled = true; receive(rr); } return; }
     var po = e.target.closest('[data-ck-popen]');
     if(po){ var pr = rows.filter(function(x){ return x.id === po.getAttribute('data-ck-popen'); })[0]; if(pr) openCheck(pr); return; }
     var h = e.target.closest('[data-ck-phold]');

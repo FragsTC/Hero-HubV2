@@ -114,3 +114,7 @@ html[data-theme="dark"] .pc-ic { background: rgba(255,255,255,.08); color: #6CB8
 html[data-theme="dark"] .pc-t em { color: #FF8A78; } html[data-theme="dark"] .pc-t em.is-y { color: #F0C35A; }
 html[data-theme="dark"] .md-goal.pc .md-bar { background: rgba(255,255,255,.1); }
 @media (prefers-reduced-motion: reduce) { .pc-r { transition: none; } button.pc-r:active { transform: none; } }
+
+/* Ink colours for cards off Home (Home defines them on #mdash). */
+.pc { --md-ink: #10202E; --md-ink2: #4B5B6B; --md-ink3: #6B7A88; --md-line: #E3EAF2; }
+html[data-theme="dark"] .pc { --md-ink: #E8EEF4; --md-ink2: #B3C0CC; --md-ink3: #93A2B0; --md-line: #2A3747; }

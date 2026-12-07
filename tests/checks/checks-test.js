@@ -131,6 +131,35 @@ const CASES = {
     check(await p.$$eval('#checks-root .ck-row:not(.ck-th)', r => r.length) === 3, 'undo did not restore');
     check(!s.errors.length, 'errors ' + s.errors.join('|')); await s.close();
   },
+  // Phones: the Home-style "Checks to collect" card (js/checks.js collectHtml): the total still with techs as the
+  // headline, a row per check, and the check circle marks one received with Undo in the snackbar.
+  async phone_collect(browser) {
+    for (const theme of ['light', 'dark']) {
+      const s = await setup(browser, { viewport: VP.phone, theme, rows: lateFx() });
+      const p = s.page;
+      await p.evaluate(() => document.querySelectorAll('style').forEach(st => { if (/#checks-root > \.pgm \{ display: none/.test(st.textContent)) st.remove(); }));
+      await wait(p, 300);
+      const card = await p.evaluate(() => { const c = document.querySelector('#checks-root .pgm .ckp-list'); return c && { h: c.querySelector('.pc-h').textContent, sub: c.querySelector('.pc-s').textContent, rows: [...c.querySelectorAll('.ckp-r')].map(r => r.innerText.replace(/\s+/g, ' ').trim()), btns: c.querySelectorAll('[data-ck-receive]').length, w: c.querySelector('[data-ck-receive]').getBoundingClientRect().height }; });
+      check(card && card.h === '$1,860' && /6 checks still with techs/.test(card.sub), theme + ' collect head ' + JSON.stringify(card));
+      check(card.rows.length === 6 && card.btns === 6 && /^DH Gomez residence Dylan, 9 days \$260$/.test(card.rows[0]) && /Brooks residence Dylan, today \$300/.test(card.rows[5]), theme + ' collect rows ' + JSON.stringify(card.rows));
+      check(card.w >= 44, theme + ' check circle under 44px: ' + card.w);
+      if (theme === 'light') {
+        await p.click('#checks-root .ckp-list [data-ck-popen="a0000000-0000-0000-0000-000000000003"]'); await wait(p, 500);
+        check(/Lee residence/.test(await p.$eval('.m3-sheet-h', h => h.innerText)), 'row did not open the check');
+        await p.keyboard.press('Escape'); await wait(p, 400);
+        await p.click('#checks-root [data-ck-receive="a0000000-0000-0000-0000-000000000003"]'); await wait(p, 600);
+        let c = await calls(p);
+        check(c.some(x => x.fn === 'hub_check_receive' && x.args.p_id === 'a0000000-0000-0000-0000-000000000003' && !x.args.p_undo), 'receive call ' + JSON.stringify(c));
+        check(await p.$eval('#checks-root .ckp-list .pc-h', h => h.textContent) === '$1,530' && !(await p.$('#checks-root [data-ck-receive="a0000000-0000-0000-0000-000000000003"]')), 'received check still listed');
+        await p.click('.m3-snack-a'); await wait(p, 700);
+        c = await calls(p);
+        check(c.some(x => x.fn === 'hub_check_receive' && x.args.p_undo), 'undo call ' + JSON.stringify(c));
+        check(await p.$eval('#checks-root .ckp-list .pc-h', h => h.textContent) === '$1,860', 'undo did not restore the card');
+      }
+      await p.screenshot({ path: path.join(SHOTS, 'collect-phone-' + theme + '.png'), fullPage: true });
+      check(!s.errors.length, theme + ' errors ' + s.errors.join('|')); await s.close();
+    }
+  },
   async tech_log(browser) {
     const s = await setup(browser, { role: 'field', uid: 'u2', name: 'Dylan Harris', viewport: VP.phone });
     const p = s.page;

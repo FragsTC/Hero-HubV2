@@ -293,8 +293,10 @@
   };
   function phoneView(){
     var names = STEPS[FO.mode], last = names.length, t = chosenTruck(), lr = t ? lastReading(t) : null, card;
-    if(FO.step === 1) card = '<div class="myd-ch"><h3>' + (FO.mode === 'start' ? 'Which truck are you taking?' : 'Which truck are you bringing back?') + '</h3></div>' + phoneTrucks();
-    else if(FO.step === 2) card = '<div class="myd-ch"><h3>Engine hours, ' + esc(t) + '</h3><span>' + (lr ? 'last ' + esc(fmtH(lr.value)) : 'no reading yet') + '</span></div>' +
+    // Home-style card: the question as the small label, the truck you picked as the headline, then the rows.
+    if(FO.step === 1) card = '<div class="pc-top myd-ch"><h3 class="pc-l">' + (FO.mode === 'start' ? 'Which truck are you taking?' : 'Which truck are you bringing back?') + '</h3></div>' +
+      '<div class="pc-h myd-pick" aria-live="polite">' + (t ? esc(t) : FO.truck === '__other' ? 'Other vehicle' : 'Pick a truck') + '</div>' + phoneTrucks();
+    else if(FO.step === 2) card = '<div class="pc-top myd-ch"><h3 class="pc-l">Engine hours, ' + esc(t) + '</h3><span>' + (lr ? 'last ' + esc(fmtH(lr.value)) : 'no reading yet') + '</span></div>' +
       '<div class="myd-stp"><button type="button" onclick="foBumpHours(-0.5)" aria-label="Half an hour less">−</button>' +
       '<input id="fo-hours" type="text" inputmode="decimal" autocomplete="off" aria-label="' + (FO.mode === 'start' ? 'Starting' : 'Ending') + ' engine hours" value="' + esc(FO.hours) + '" placeholder="' + (lr ? esc(fmtH(lr.value)) : '0.0') + '" oninput="foSetHours(this.value)">' +
       '<button type="button" onclick="foBumpHours(0.5)" aria-label="Half an hour more">+</button></div>' +
@@ -302,7 +304,7 @@
     else card = '<div class="myd-pane">' + (FO.mode === 'start' ? startPane() : endPane()) + '</div>';
     var next = FO.step < last ? '<button type="button" class="myd-go" id="fo-next" onclick="foStep(1)">Next</button>'
       : '<button type="button" class="myd-go fo-submit" id="fo-submit" onclick="' + (FO.mode === 'start' ? 'foStartSubmit()' : 'foEndSubmit()') + '">' + (FO.mode === 'start' ? 'Start my day' : 'End my day') + '</button>';
-    return '<div class="myd-p" data-mode="' + FO.mode + '">' + stepsBar() + '<section class="myd-card">' + card + '</section>' +
+    return '<div class="myd-p" data-mode="' + FO.mode + '">' + stepsBar() + '<section class="pc pc-b myd-card">' + card + '</section>' +
       '<div class="myd-foot">' + (FO.step > 1 ? '<button type="button" class="myd-back" onclick="foStep(-1)" aria-label="Back">' + ic('chevron-left', 22) + '</button>' : '') + next + '</div>' +
       (FO.step === 1 ? phoneMore() : '') + '</div>';
   }
