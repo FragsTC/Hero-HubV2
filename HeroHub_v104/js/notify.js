@@ -219,7 +219,10 @@
     bell.setAttribute('aria-expanded', panel && !panel.hidden ? 'true' : 'false');
     bell.setAttribute('aria-label', 'Notifications' + (n ? ', ' + n + ' unread' : ''));
     try{ if('setAppBadge' in navigator){ if(n) navigator.setAppBadge(n); else navigator.clearAppBadge(); } }catch(e){}
+    // The other bells (the Duo's side dock, page headers) repaint on this event; tell them when the count moves.
+    if(n !== lastN){ lastN = n; changed(); }
   }
+  var lastN = -1;
 
   function when(ts){
     var d = new Date(ts), s = (Date.now() - d.getTime()) / 1000;
@@ -274,10 +277,19 @@
     items.forEach(function(n){ if(!n.read_at) shownUnread[n.id] = 1; });
     renderPanel();
     panel.hidden = false;
-    var r = bell.getBoundingClientRect();
-    panel.style.top = Math.round(r.bottom + 8) + 'px';
-    panel.style.setProperty('--np-top', Math.round(r.bottom + 8) + 'px'); // caps the height so it ends above the tab bar
-    panel.style.right = Math.max(10, Math.round(window.innerWidth - r.right - 8)) + 'px';
+    var r = bell.getBoundingClientRect(), top;
+    if(bell.classList.contains('hq-dk-a')){
+      // The Duo's side dock: the bell sits halfway down the screen, so dropping the list below it left a sliver.
+      // Open it beside the dock instead, as tall as the screen allows, lined up with the bell where it fits.
+      var h = Math.min(560, window.innerHeight - 20);
+      top = Math.max(10, Math.min(Math.round(r.top - 16), window.innerHeight - h - 10));
+      panel.style.right = Math.max(10, Math.round(window.innerWidth - r.left + 10)) + 'px';
+    }else{
+      top = Math.round(r.bottom + 8);
+      panel.style.right = Math.max(10, Math.round(window.innerWidth - r.right - 8)) + 'px';
+    }
+    panel.style.top = top + 'px';
+    panel.style.setProperty('--np-top', top + 'px'); // caps the height so it ends above the tab bar
     paintBell();
     // Opening the list counts as reading what's in it (they stay highlighted until it closes).
     var ids = items.filter(function(n){ return !n.read_at; }).map(function(n){ return n.id; });
