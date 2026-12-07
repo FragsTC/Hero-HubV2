@@ -1,0 +1,246 @@
+/* Hero HQ "Shop" theme: the shop TV's look (css/tv.css) as an app theme. Picked in Settings > Appearance.
+   It rides on dark mode (html[data-theme="dark"]) and adds html[data-skin="shop"], so every dark rule still applies and
+   this file only changes what differs: near-black ground with slow blue light, glass cards with a hairline top edge,
+   thin big numbers, gold / silver / bronze for ranks, a see-through phone header. The Duo side dock is left as it is.
+   Loaded last so it wins over page styles at equal weight. */
+html[data-skin="shop"] {
+  --m-bg: #05090F;
+  --m-surface: #0D1622; --m-surface-2: #121D2B; --m-hover: #182536;
+  --m-border: rgba(255,255,255,.08); --m-border-strong: rgba(255,255,255,.14);
+  --m-text: #EEF3F8; --m-text-2: #9AACBF; --m-text-3: #8396AB;
+  --m-primary-text: #5AB8F0; --m-primary-light: rgba(0,116,186,.18);
+  --m-success: #4FE3C4; --m-on-tint-success: #4FE3C4; --m-on-tint-warning: #FFC65C; --m-on-tint-error: #FF8FB0; --m-error: #FF7FA2;
+  --m-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 24px 48px rgba(0,0,0,.35);
+  --m-shadow-lift: 0 24px 48px rgba(0,0,0,.45);
+  --shop-glass: linear-gradient(180deg, rgba(255,255,255,.055), rgba(255,255,255,.02));
+  --shop-glass-hi: linear-gradient(180deg, rgba(255,255,255,.075), rgba(255,255,255,.02) 60%);
+  --shop-line: rgba(255,255,255,.08);
+  --shop-gold: #E3B65B; --shop-gold2: #F1D08E; --shop-silver: #C9D2DC; --shop-bronze: #D09466;
+  --shop-blue2: #3BA3E6; --shop-up: #4FE3C4; --shop-down: #FF7FA2;
+  --shop-ease: cubic-bezier(.2,.8,.2,1);
+  background: #05090F;
+}
+/* The ground: near-black with two soft blue lights that drift (like the TV). Body goes clear so they show. */
+html[data-skin="shop"] body { background: transparent !important; }
+html[data-skin="shop"] body::before, html[data-skin="shop"] body::after { content: ""; position: fixed; z-index: -1; border-radius: 50%; pointer-events: none; }
+html[data-skin="shop"] body::before { width: 120vmax; height: 90vmax; left: -55vmax; top: -50vmax; background: radial-gradient(closest-side, rgba(0,116,186,.30), transparent); animation: shop-drift 38s ease-in-out infinite alternate; }
+html[data-skin="shop"] body::after { width: 100vmax; height: 80vmax; right: -50vmax; bottom: -45vmax; background: radial-gradient(closest-side, rgba(0,116,186,.15), transparent); animation: shop-drift 46s ease-in-out infinite alternate-reverse; }
+@keyframes shop-drift { to { transform: translate(8vmax, 4vmax) scale(1.12); } }
+@keyframes shop-sheen { 0% { left: -70%; } 35%, 100% { left: 130%; } }
+@keyframes shop-spin { to { transform: rotate(360deg); } }
+@keyframes shop-pulse { 0% { box-shadow: 0 0 0 0 rgba(224,83,61,.6); } 70%, 100% { box-shadow: 0 0 0 8px rgba(224,83,61,0); } }
+@keyframes shop-blink { 50% { opacity: .3; } }
+@keyframes shop-mq { to { transform: translateX(-50%); } }
+@keyframes shop-breathe { 50% { opacity: .55; } }
+html[data-skin="shop"] .screen, html[data-skin="shop"] #employee-dashboard, html[data-skin="shop"] main { background: transparent; }
+html[data-skin="shop"] ::selection { background: rgba(59,163,230,.35); color: #fff; }
+html[data-skin="shop"] { scrollbar-color: rgba(255,255,255,.16) transparent; }
+
+/* ---------- cards: glass with a soft top highlight ---------- */
+html[data-skin="shop"] :is(.m-card, .pc, .md-card, .md-trend, .md-t, #mdash .md-goal, .ed-card, .ed-panel, .hh-v23-panel, .hq-shout-card, .hh-mo-card, .fo-myday-card, .hh75-action-card, .md-pn) {
+  background: var(--shop-glass) !important; border: 1px solid var(--shop-line) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 24px 48px rgba(0,0,0,.35) !important; }
+html[data-skin="shop"] .hq-w > :not(.hq-w-ctl), html[data-skin="shop"] #m-widgets > .m-card { border: 1px solid var(--shop-line) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 24px 48px rgba(0,0,0,.35) !important; }
+html[data-skin="shop"] .hq-w > #m-widgets, html[data-skin="shop"] .hq-w > .ed-grid, html[data-skin="shop"] .hq-w > .hh75-action-cards { border: 0 !important; box-shadow: none !important; background: transparent !important; }
+html[data-skin="shop"] .pc { --pc-ring: rgba(255,255,255,.05); --pc-glow: rgba(0,116,186,.16); }
+html[data-skin="shop"] #mdash { --md-card: rgba(255,255,255,.04); --md-line: rgba(255,255,255,.07); --md-bg: var(--m-bg); --md-ink2: #9AACBF; --md-ink3: #8396AB;
+  --md-sky: rgba(59,163,230,.14); --md-mint: rgba(79,227,196,.12); --md-peach: rgba(255,127,162,.12); --md-butter: rgba(227,182,91,.13); }
+html[data-skin="shop"] .md-row, html[data-skin="shop"] .pc .md-row { border-color: var(--md-line); }
+/* rows inside cards: a faint glass of their own */
+html[data-skin="shop"] .pc :is(.md-row, .pc-r) { background: rgba(255,255,255,.03); border-color: rgba(255,255,255,.06); }
+
+/* ---------- the phone page header: see-through glass with the blue line along the top ---------- */
+html[data-skin="shop"] :is(.md-hero, .md-hero.is-dark, .pgh, .pgh.is-dark) {
+  background: radial-gradient(120% 90% at 0% 0%, rgba(0,116,186,.22), transparent 60%), var(--shop-glass-hi) !important;
+  -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.09), inset 0 1px 0 rgba(255,255,255,.08), 0 30px 60px rgba(0,0,0,.45) !important; }
+html[data-skin="shop"] :is(.md-hero, .pgh)::after { content: ""; position: absolute; left: 12%; right: 40%; top: 0; height: 1px; pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--shop-blue2), transparent); }
+html[data-skin="shop"] .pgh .pgh-rb, html[data-skin="shop"] #mdash .md-rb { background: rgba(255,255,255,.06); color: var(--m-text); box-shadow: inset 0 0 0 1px rgba(255,255,255,.10); }
+html[data-skin="shop"] .pgh-ic { background: rgba(0,116,186,.28); }
+html[data-skin="shop"] .pgh-chip { background: rgba(255,255,255,.07); box-shadow: inset 0 0 0 1px rgba(255,255,255,.10); }
+html[data-skin="shop"] #mdash .md-hbtn { background: rgba(255,255,255,.92); color: #0A1320; }
+html[data-skin="shop"] #mdash .md-hbtn.is-blue { background: linear-gradient(180deg, #0A80C9, #0074BA); color: #fff; box-shadow: 0 8px 22px rgba(0,116,186,.4); }
+html[data-skin="shop"] .md-segs b { background: rgba(255,255,255,.10); }
+html[data-skin="shop"] .md-spill { background: rgba(255,255,255,.07); box-shadow: inset 0 0 0 1px rgba(255,255,255,.10); }
+
+/* ---------- big numbers: thin, tight, tabular (the TV's weight 250) ---------- */
+html[data-skin="shop"] :is(.pgh-big, .md-htitle, .pc-h, #mdash .md-goal .v, .md-t .n, .md-trend .big, .md-clock, #mdash .md-tup-v .v, .hero-number, .lb-pts, .pd-pts) {
+  font-weight: 250 !important; letter-spacing: -.045em; font-feature-settings: 'tnum' 1; }
+html[data-skin="shop"] .md-htitle { font-size: 34px; }
+html[data-skin="shop"] .pc-h { font-size: 36px; }
+html[data-skin="shop"] :is(.pgh-big u, .pc-h small, .md-goal .v small, .md-t .n small) { font-weight: 500; letter-spacing: 0; }
+
+/* ---------- progress bars: blue with a glow, on a faint track ---------- */
+html[data-skin="shop"] .md-bar { height: 4px; background: rgba(255,255,255,.08); }
+html[data-skin="shop"] .md-bar b { background: linear-gradient(90deg, #0074BA, var(--shop-blue2)) !important; box-shadow: 0 0 12px rgba(59,163,230,.6); }
+html[data-skin="shop"] #mdash .md-goal { background: linear-gradient(150deg, rgba(227,182,91,.14), rgba(227,182,91,.02) 50%, rgba(255,255,255,.015)) !important; border-color: rgba(227,182,91,.28) !important; }
+
+/* ---------- initials circles: one hue per person, like the TV's avatars (--h is set by js/shop.js; blue if unset) ---------- */
+html[data-skin="shop"] :is(#mdash .md-av, .md-ra, .pc-ic.dg-pc-av) { color: hsl(var(--h, 210) 70% 88%) !important; background: linear-gradient(145deg, hsl(var(--h, 210) 42% 36%), hsl(var(--h, 210) 52% 17%)) !important; }
+
+/* ---------- buttons, pills and fields ---------- */
+html[data-skin="shop"] :is(.btn-primary, .m-btn-primary, .fx-btn.primary) { background: linear-gradient(180deg, #0A80C9, #0074BA); box-shadow: 0 6px 18px rgba(0,116,186,.35); }
+html[data-skin="shop"] :is(.pc-go, #mdash .md-sh button) { background: rgba(255,255,255,.04); border-color: rgba(255,255,255,.12); }
+html[data-skin="shop"] :is(input, select, textarea).field-input, html[data-skin="shop"] .m-search-pill { background: rgba(255,255,255,.04); border-color: rgba(255,255,255,.10); }
+
+/* ---------- phone tab bar: dark glass ---------- */
+@media (max-width: 1023px) {
+  html[data-skin="shop"] body:not(.hq-side) .m3-nav.md-pillnav { background: rgba(10,19,32,.72) !important; -webkit-backdrop-filter: blur(20px) saturate(1.4); backdrop-filter: blur(20px) saturate(1.4);
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.10), inset 0 1px 0 rgba(255,255,255,.08), 0 18px 40px rgba(0,0,0,.55) !important; }
+  html[data-skin="shop"] body:not(.hq-side) .m3-nav.md-pillnav .m3-nav-i[aria-current="page"] { background: linear-gradient(180deg, #0A80C9, #0074BA); color: #fff !important; box-shadow: 0 6px 18px rgba(0,116,186,.45); }
+}
+
+/* ---------- desktop shell: rail, menu and top bar sit on the glow ---------- */
+html[data-skin="shop"] .m-sidebar { background: rgba(5,9,15,.72); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); border-right: 1px solid rgba(255,255,255,.06); }
+html[data-skin="shop"] .m-topbar { background: rgba(5,9,15,.55); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+html[data-skin="shop"] #hh-desktop-sidebar button[data-go].active { background: linear-gradient(180deg, #0A80C9, #0074BA) !important; color: #fff !important; box-shadow: 0 6px 18px rgba(0,116,186,.35); }
+html[data-skin="shop"] #hh-desktop-sidebar button[data-go].active :is(svg, span, i) { color: #fff !important; }
+
+/* sheets, menus and dialogs stay solid so text over them reads */
+html[data-skin="shop"] :is(.m3-sheet, .m-menu, .m-account-menu, .hh-notify-panel, .m-cmdk-box, dialog) { background-color: #0D1622; }
+
+/* ---------- Shop-only parts on Home (js/shop.js): Live + countdown, podium, ticker ---------- */
+.shop-only { display: none; }
+html[data-skin="shop"] .shop-only { display: block; }
+.shop-live { display: flex; align-items: center; gap: 10px; margin: 14px 0 0; }
+.shop-pill { display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 11px; border-radius: 15px; background: rgba(224,83,61,.12); box-shadow: inset 0 0 0 1px rgba(224,83,61,.3); font-size: 13px; font-weight: 650; color: #FFB4A6; flex: none; }
+.shop-pill i { width: 8px; height: 8px; border-radius: 4px; background: #E0533D; animation: shop-pulse 2s infinite; }
+.shop-cd { display: flex; align-items: center; gap: 6px; margin-left: auto; font-size: 13px; color: var(--m-text-2); }
+.shop-cd b { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; min-width: 42px; height: 40px; border-radius: 12px; background: rgba(255,255,255,.05); box-shadow: inset 0 0 0 1px rgba(255,255,255,.09); color: var(--m-text); font-size: 17px; font-weight: 300; line-height: 1; font-feature-settings: 'tnum' 1; }
+.shop-cd b small { font-size: 10px; font-weight: 500; color: var(--m-text-2); margin-top: 3px; }
+
+.shop-pod { position: relative; margin-top: 14px; padding: 16px 16px 14px; border-radius: 30px; background: var(--shop-glass); box-shadow: inset 0 0 0 1px var(--shop-line), inset 0 1px 0 rgba(255,255,255,.06), 0 24px 48px rgba(0,0,0,.35); overflow: hidden; color: var(--m-text); }
+.shop-pod-h { display: flex; justify-content: space-between; align-items: baseline; }
+.shop-pod-h h3 { margin: 0; font-size: 17px; font-weight: 650; }
+.shop-pod-h button, #mdash .shop-pod-h button { border: 0; background: none; color: #5AB8F0; font: 600 13px var(--m-font); cursor: pointer; padding: 6px 0 6px 10px; min-height: 32px; }
+.shop-stage { position: relative; height: 206px; margin-top: 6px; }
+.shop-stage::before { content: ""; position: absolute; left: 50%; top: -12px; width: 220px; height: 230px; transform: translateX(-50%); pointer-events: none;
+  background: radial-gradient(closest-side at 50% 0%, rgba(227,182,91,.24), transparent), conic-gradient(from 160deg at 50% 0%, transparent 0deg, rgba(255,255,255,.07) 14deg, transparent 40deg); animation: shop-breathe 6s ease-in-out infinite; }
+.shop-stage::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: linear-gradient(90deg, transparent, rgba(255,255,255,.22), transparent); }
+.shop-pc { position: absolute; bottom: 0; width: calc((100% - 16px) / 3.15); border-radius: 22px; display: flex; flex-direction: column; align-items: center; box-sizing: border-box; padding-top: 12px; overflow: hidden;
+  background: linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.02) 55%); box-shadow: inset 0 0 0 1px rgba(255,255,255,.09), inset 0 1px 0 rgba(255,255,255,.08), 0 20px 40px rgba(0,0,0,.45); --rk: var(--shop-silver); }
+.shop-pc::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: linear-gradient(90deg, transparent, var(--rk), transparent); }
+.shop-pc.r2 { left: 0; height: 150px; } .shop-pc.r3 { right: 0; height: 136px; --rk: var(--shop-bronze); }
+.shop-pc.r1 { left: 50%; transform: translateX(-50%); width: calc((100% - 16px) / 2.75); height: 196px; --rk: var(--shop-gold);
+  background: linear-gradient(180deg, rgba(227,182,91,.16), rgba(255,255,255,.025) 50%, rgba(255,255,255,.015)); box-shadow: inset 0 0 0 1px rgba(227,182,91,.34), inset 0 1px 0 rgba(255,255,255,.08), 0 24px 48px rgba(0,0,0,.5); }
+.shop-pc.r1 .shop-sheen { position: absolute; top: 0; bottom: 0; width: 45%; left: -70%; background: linear-gradient(100deg, transparent, rgba(255,236,190,.12), transparent); transform: skewX(-12deg); animation: shop-sheen 8s var(--shop-ease) infinite 1s; pointer-events: none; }
+.shop-rk { position: absolute; left: 12px; top: 2px; font-size: 30px; font-weight: 200; color: var(--rk); line-height: 1.2; }
+.shop-pc.r1 .shop-rk { font-size: 36px; }
+.shop-crown { width: 24px; height: 16px; color: var(--shop-gold); filter: drop-shadow(0 3px 8px rgba(227,182,91,.4)); }
+.shop-av { position: relative; width: 50px; height: 50px; margin-top: 6px; flex: none; }
+.shop-pc.r1 .shop-av { width: 64px; height: 64px; margin-top: 2px; }
+.shop-av::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(var(--rk), rgba(255,255,255,.05) 35%, var(--rk) 55%, rgba(255,255,255,.05) 85%, var(--rk)); }
+.shop-pc.r1 .shop-av::before { animation: shop-spin 12s linear infinite; }
+.shop-av span { position: absolute; inset: 3px; border-radius: 50%; display: grid; place-items: center; font-size: 15px; font-weight: 650; color: hsl(var(--h) 70% 88%); background: linear-gradient(145deg, hsl(var(--h) 42% 36%), hsl(var(--h) 52% 17%)); }
+.shop-pc.r1 .shop-av span { font-size: 19px; }
+.shop-nm { margin-top: 6px; font-size: 13.5px; font-weight: 650; max-width: 92%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.shop-pt { font-size: 28px; font-weight: 250; letter-spacing: -.04em; line-height: 1.1; font-feature-settings: 'tnum' 1; }
+.shop-pc.r1 .shop-pt { font-size: 36px; color: var(--shop-gold2); }
+.shop-chase { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.shop-lr { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 16px; background: rgba(255,255,255,.03); box-shadow: inset 0 0 0 1px rgba(255,255,255,.05); }
+.shop-lr.me { background: rgba(0,116,186,.12); box-shadow: inset 0 0 0 1px rgba(59,163,230,.3); }
+.shop-lr .n { width: 18px; text-align: center; font-size: 17px; font-weight: 300; color: var(--m-text-2); }
+.shop-lr .a { width: 34px; height: 34px; border-radius: 17px; display: grid; place-items: center; flex: none; font-size: 12.5px; font-weight: 650; color: hsl(var(--h) 70% 88%); background: linear-gradient(145deg, hsl(var(--h) 42% 36%), hsl(var(--h) 52% 17%)); }
+.shop-lr .t { flex: 1; min-width: 0; font-size: 14px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.shop-lr .t small { display: block; font-size: 12px; font-weight: 600; color: var(--shop-up); }
+.shop-lr .p { width: 74px; text-align: right; font-size: 18px; font-weight: 500; font-feature-settings: 'tnum' 1; }
+.shop-lr .p i { display: block; height: 3px; border-radius: 2px; background: rgba(255,255,255,.08); margin-top: 5px; overflow: hidden; }
+.shop-lr .p i b { display: block; height: 100%; border-radius: 2px; background: linear-gradient(90deg, #0074BA, var(--shop-blue2)); }
+.shop-empty { padding: 18px 4px 6px; font-size: 14px; color: var(--m-text-2); }
+
+.shop-tk { position: relative; display: flex; align-items: center; height: 40px; margin-top: 14px; border-radius: 20px; overflow: hidden; background: linear-gradient(180deg, #0A1320, #08101A); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
+html[data-skin="shop"] .shop-tk { display: flex; }
+.shop-tk > b { flex: none; height: 100%; display: flex; align-items: center; gap: 7px; padding: 0 14px; background: #0074BA; color: #fff; font-size: 13px; font-weight: 700; }
+.shop-tk > b i { width: 7px; height: 7px; border-radius: 4px; background: #fff; animation: shop-blink 1.6s infinite; }
+.shop-tk-w { position: relative; flex: 1; height: 100%; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 30px, #000 calc(100% - 30px), transparent); mask-image: linear-gradient(90deg, transparent, #000 30px, #000 calc(100% - 30px), transparent); }
+.shop-tk-r { position: absolute; left: 0; top: 0; height: 100%; display: flex; align-items: center; white-space: nowrap; animation: shop-mq var(--tk-s, 40s) linear infinite; font-size: 13.5px; color: var(--m-text-2); }
+.shop-tk-r span { padding: 0 20px; } .shop-tk-r span b { color: var(--m-text); font-weight: 650; } .shop-tk-r span em { font-style: normal; color: var(--shop-up); font-weight: 700; }
+
+/* Spotlight: the week's leader, gold */
+.shop-spot { position: relative; padding: 16px 18px; border-radius: 24px; overflow: hidden; color: var(--m-text);
+  background: linear-gradient(150deg, rgba(227,182,91,.17), rgba(227,182,91,.03) 50%, rgba(255,255,255,.015)); box-shadow: inset 0 0 0 1px rgba(227,182,91,.32), inset 0 1px 0 rgba(255,255,255,.08), 0 24px 48px rgba(0,0,0,.4); }
+.shop-spot .shop-sheen { position: absolute; top: 0; bottom: 0; width: 45%; left: -70%; background: linear-gradient(100deg, transparent, rgba(255,236,190,.12), transparent); transform: skewX(-12deg); animation: shop-sheen 8s var(--shop-ease) infinite 1s; pointer-events: none; }
+.shop-spot h3 { margin: 0; font-size: 15px; font-weight: 650; color: var(--shop-gold2); }
+.shop-spot-b { display: flex; align-items: center; gap: 16px; margin-top: 12px; }
+.shop-spot .shop-av { width: 76px; height: 76px; margin: 0; --rk: var(--shop-gold); }
+.shop-spot .shop-av::before { animation: shop-spin 14s linear infinite; }
+.shop-spot .shop-av span { inset: 4px; font-size: 23px; }
+.shop-spot b { display: block; font-size: 19px; font-weight: 700; letter-spacing: -.02em; }
+.shop-spot small { display: block; font-size: 13px; color: var(--m-text-2); margin-top: 2px; }
+.shop-spot .pts { display: flex; align-items: baseline; gap: 7px; margin-top: 4px; font-size: 13px; color: var(--m-text-2); }
+.shop-spot .pts em { font-style: normal; font-size: 38px; font-weight: 250; letter-spacing: -.04em; line-height: 1; color: var(--shop-gold2); font-feature-settings: 'tnum' 1; }
+
+/* desktop Home: the parts sit in a row above the dashboard grid */
+.shop-desk { display: none; }
+html[data-skin="shop"] .shop-desk { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 20px; margin: 0 0 20px; }
+.shop-desk .shop-pod { margin-top: 0; }
+.shop-desk .shop-side { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.shop-desk .shop-live { margin: 0; padding: 16px 18px; border-radius: 24px; background: var(--shop-glass); box-shadow: inset 0 0 0 1px var(--shop-line), inset 0 1px 0 rgba(255,255,255,.06); }
+.shop-desk .shop-tk { margin-top: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-skin="shop"] body::before, html[data-skin="shop"] body::after, .shop-pill i, .shop-stage::before, .shop-pc.r1 .shop-sheen, .shop-pc.r1 .shop-av::before, .shop-spot .shop-sheen, .shop-spot .shop-av::before, .shop-tk > b i { animation: none; }
+  .shop-tk-r { animation: none; position: static; padding-left: 8px; }
+}
+
+/* ---------- Leaderboard page header podium: glass steps, gold / silver / bronze, thin rank numbers ---------- */
+@media (max-width: 1023px) {
+  html[data-skin="shop"] .pgx-pod > .pgx-pc { --rk: var(--shop-silver); }
+  html[data-skin="shop"] .pgx-pod > .pgx-pc:nth-child(2) { --rk: var(--shop-gold); }
+  html[data-skin="shop"] .pgx-pod > .pgx-pc:nth-child(3) { --rk: var(--shop-bronze); }
+  html[data-skin="shop"] .pgx-pod .pgx-pc:not(.is-open) .pgx-rise { overflow: hidden; background: linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.02) 70%) !important;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.10), inset 0 1px 0 rgba(255,255,255,.08), 0 16px 32px rgba(0,0,0,.4); }
+  html[data-skin="shop"] .pgx-pod .pgx-pc:not(.is-open) .pgx-rise::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: linear-gradient(90deg, transparent, var(--rk), transparent); }
+  html[data-skin="shop"] .pgx-pod > .pgx-pc:nth-child(2):not(.is-open) .pgx-rise { background: linear-gradient(180deg, rgba(227,182,91,.20), rgba(255,255,255,.03) 70%) !important;
+    box-shadow: inset 0 0 0 1px rgba(227,182,91,.36), inset 0 1px 0 rgba(255,255,255,.08), 0 0 40px rgba(227,182,91,.12), 0 16px 32px rgba(0,0,0,.45); }
+  html[data-skin="shop"] .pgx-pod > .pgx-pc:nth-child(2):not(.is-open) .pgx-rise::after { content: ""; position: absolute; top: 0; bottom: 0; width: 45%; left: -70%; background: linear-gradient(100deg, transparent, rgba(255,236,190,.14), transparent); transform: skewX(-12deg); animation: shop-sheen 8s var(--shop-ease) infinite 1.4s; pointer-events: none; }
+  html[data-skin="shop"] .pgx-pod .pgx-rise em { font-weight: 200 !important; font-size: 30px; color: var(--rk) !important; top: 4px; }
+  html[data-skin="shop"] .pgx-pod .pgx-pa { position: relative; color: hsl(var(--h, 210) 70% 88%); background: linear-gradient(145deg, hsl(var(--h, 210) 42% 36%), hsl(var(--h, 210) 52% 17%)); box-shadow: 0 0 0 2px var(--rk), 0 0 18px color-mix(in srgb, var(--rk) 35%, transparent); font-weight: 650; }
+  html[data-skin="shop"] .pgx-pod > .pgx-pc:nth-child(2) .pgx-pa { width: 48px; height: 48px; }
+  html[data-skin="shop"] .pgx-pod .pgx-pc b { font-size: 22px; font-weight: 250; letter-spacing: -.04em; }
+  html[data-skin="shop"] .pgx-pod > .pgx-pc:nth-child(2) b { color: var(--shop-gold2); font-size: 26px; }
+  html[data-skin="shop"] #hq-settings .st-thumb { background: linear-gradient(180deg, #0A80C9, #0074BA); box-shadow: 0 6px 18px rgba(0,116,186,.4); }
+  html[data-skin="shop"] #hq-settings .st-seg button.on { color: #fff; }
+}
+@media (prefers-reduced-motion: reduce) { html[data-skin="shop"] .pgx-pod .pgx-rise::after { animation: none; } }
+/* segmented controls: the selected part is a blue pill (the TV's Week / Month switch) */
+html[data-skin="shop"] { --pp-seg-thumb: linear-gradient(180deg, #0A80C9, #0074BA); --pp-seg-shadow: 0 6px 18px rgba(0,116,186,.4); --pp-seg-track: rgba(255,255,255,.04); }
+@media (max-width: 1023px) {
+  html[data-skin="shop"] body :is(.pgh .to-hseg .to-hseg-th, .pgh .pgx-seg .pgx-th, #gx-eq-hero .gx-seg .gx-th, .pgx-seg.is-lt .pgx-th, #hq-settings .st-seg .st-thumb) { background: linear-gradient(180deg, #0A80C9, #0074BA) !important; box-shadow: 0 6px 18px rgba(0,116,186,.4) !important; }
+  html[data-skin="shop"] body :is(.to-hseg, .pgx-seg, .gx-seg, .st-seg, .m3-tabs, .hq-seg) > :is(.on, .is-on, [aria-checked="true"], [aria-selected="true"]) { color: #fff !important; }
+}
+@media (max-width: 1023px) {
+  html[data-skin="shop"] body :is(.pgh .to-hseg, .pgh .pgx-seg:not(.is-lt), #gx-eq-hero .gx-seg) > :is(button, [role="tab"]):is(.on, [aria-selected="true"]) { color: #fff !important; }
+  html[data-skin="shop"] body .pgh .to-hseg [aria-selected="true"] :is(em, .m3-tab-n) { color: rgba(255,255,255,.8) !important; }
+  html[data-skin="shop"] body :is(.pgh .to-hseg, .pgh .pgx-seg, #gx-eq-hero .gx-seg) { background: rgba(255,255,255,.05) !important; box-shadow: inset 0 0 0 1px rgba(255,255,255,.09) !important; }
+}
+/* header bars (Time Off balance and the like): thin, on a faint track, the main part blue with a glow */
+@media (max-width: 1023px) {
+  html[data-skin="shop"] .to-hero .to-hb { height: 6px; background: rgba(255,255,255,.08); }
+  html[data-skin="shop"] .to-hero :is(.to-hb-a, .to-hb-lg .a::before) { background: linear-gradient(90deg, #0074BA, #3BA3E6) !important; }
+  html[data-skin="shop"] .to-hero .to-hb-a { box-shadow: 0 0 12px rgba(59,163,230,.6); }
+}
+
+/* ---------- every page: old navy cards and page-local colours become Shop glass ---------- */
+html[data-skin="shop"] { --gx-card: rgba(255,255,255,.045); --gx-bg: rgba(255,255,255,.05); --gx-line: rgba(255,255,255,.08);
+  --pgm-c: rgba(255,255,255,.045); --pgm-bg: #05090F; --pgm-l: rgba(255,255,255,.08); }
+html[data-skin="shop"] :is(#hq-settings .st-sec, #profiles .emp-profile-body > .m-table-card.pc, #fi-root.fd .fx-card.fl, #fi-root .gx-more,
+  #asset-all.fd .tl-list.pc, #forms-root .fm-signed.pc, .kc-aside > .pgh-aside, #uni-root .uni-item.kc-item, #uni-root .uni-orders.pc,
+  #bids-root .bq-listcard.pc, #leaderboard .pgm > .pgm-morebtn, #upsells .pgm > .pgm-morebtn, #heroclub .pgm > .pgm-morebtn, #pricing .rq-card.pc,
+  #calendar .hq-cal-card.is-page.cal-split .cal-pc-month, #calendar .hq-cal-card.is-page.cal-split .hq-cal-detail.pc, #digest .fx-card.dg-card,
+  #mdash > .pc, .pc, #st-shoptv) {
+  background: var(--shop-glass) !important; border-color: var(--shop-line) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 24px 48px rgba(0,0,0,.35) !important; }
+html[data-skin="shop"] .bd-kcol { background: color-mix(in srgb, var(--bd-gc) 8%, rgba(255,255,255,.03)); box-shadow: inset 0 0 0 1px var(--shop-line); }
+html[data-skin="shop"] .up-split .pgh-ar.is-me .pgh-tag { background: rgba(0,116,186,.25); }
+html[data-skin="shop"] .m-auth-art { background: #0D1622; }
+
+/* selected chips and segments: the blue pill, white text */
+html[data-skin="shop"] :is(.fd .fx-chip.on, .pgx-hc .hc-ht.on, .lb-seg button.on, .cal-hero .cal-wd.is-on) {
+  background: linear-gradient(180deg, #0A80C9, #0074BA) !important; border-color: transparent !important; color: #fff !important; box-shadow: 0 6px 18px rgba(0,116,186,.4) !important; }
+html[data-skin="shop"] :is(.pgx-hc .hc-ht.on .hc-htm, .pgx-hc .hc-ht.on .hc-htx, .fd .fx-chip.on b) { color: #fff !important; }
+html[data-skin="shop"] .cal-hero .cal-wd.is-sel { box-shadow: inset 0 0 0 2px #5AB8F0 !important; }
+html[data-skin="shop"] .lb-seg:not(.is-glass) { background: rgba(255,255,255,.04); box-shadow: inset 0 0 0 1px var(--shop-line); }
+html[data-skin="shop"] #boards-root { --bdt-grey: rgba(255,255,255,.05); }
+html[data-skin="shop"] #boards-root .bd-kcol[data-bd-tone] { box-shadow: inset 0 0 0 1px var(--shop-line); }
