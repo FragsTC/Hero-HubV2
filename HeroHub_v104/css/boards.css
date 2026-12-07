@@ -482,7 +482,15 @@ h2.bd-panel-title { padding-left: 8px; }
 .bd-mi-sep { height: 1px; margin: 6px 4px; background: var(--m-border); }
 .bd-tscrim { position: fixed; inset: 0; z-index: 2590; background: rgba(5, 10, 20, .5); animation: m-fade .14s ease both; }
 .bd-tscrim[hidden] { display: none; }
-.bd-tmenu.is-sheet { left: 0 !important; right: 0; top: auto !important; bottom: 0; width: 100%; max-width: none; max-height: 70vh; padding: 10px 10px calc(16px + env(safe-area-inset-bottom)); border-radius: 20px 20px 0 0; border-bottom: 0; animation: bd-sheet .18s ease both; }
+.bd-tscrim { cursor: pointer; touch-action: none; }
+/* While the filter sheet is open the page behind it doesn't scroll; only the sheet does. */
+html.bd-sheet-open, html.bd-sheet-open body { overflow: hidden; }
+/* Sheet top: a grab bar and a Close button, so it's clear how to get out. */
+.bd-tm-top { position: sticky; top: -10px; z-index: 1; display: flex; align-items: center; justify-content: center; min-height: 44px; margin: -10px -10px 0; padding: 0 6px; background: inherit; }
+.bd-tm-grab { width: 36px; height: 4px; border-radius: 2px; background: var(--m-border-strong, #C9D3DE); }
+.bd-tmenu .bd-tm-x { position: absolute; right: 6px; top: 2px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--m-text-2, #4a6172); cursor: pointer; }
+.bd-tmenu .bd-tm-x:hover, .bd-tmenu .bd-tm-x:focus-visible { background: var(--m-hover); outline: none; }
+.bd-tmenu.is-sheet { left: 0 !important; right: 0; top: auto !important; bottom: 0; width: 100%; max-width: none; max-height: 70vh; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 10px 10px calc(16px + env(safe-area-inset-bottom)); border-radius: 20px 20px 0 0; border-bottom: 0; animation: bd-sheet .18s ease both; }
 @keyframes bd-sheet { from { transform: translateY(24px); opacity: .6; } to { transform: none; opacity: 1; } }
 @media (max-width: 599px) {
   .bd-bar { flex-wrap: wrap; row-gap: 8px; }

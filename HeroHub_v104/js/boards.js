@@ -1823,6 +1823,9 @@
     tscrim = document.createElement('div'); tscrim.className = 'bd-tscrim'; tscrim.hidden = true;
     tmenu = document.createElement('div'); tmenu.id = 'bd-tmenu'; tmenu.className = 'bd-pop bd-menu bd-tmenu'; tmenu.setAttribute('role', 'menu'); tmenu.hidden = true;
     document.body.appendChild(tscrim); document.body.appendChild(tmenu);
+    // iPhones and the Duo send no mousedown for a tap on a plain div, so the scrim closes the sheet on its own tap.
+    tscrim.addEventListener('click', function(){ closeTmenu(true); });
+    tscrim.addEventListener('touchmove', function(e){ e.preventDefault(); }, { passive: false });
     document.addEventListener('mousedown', function(e){ if(tmenu && !tmenu.hidden && !tmenu.contains(e.target) && !(tTrigger && tTrigger.contains(e.target))) closeTmenu(); }, true);
     tmenu.addEventListener('keydown', function(e){
       var its = tItems(), i = its.indexOf(document.activeElement);
@@ -1834,6 +1837,7 @@
     });
     tmenu.addEventListener('click', function(e){
       var b = e.target.closest('[role=menuitem], [role=menuitemradio], [role=menuitemcheckbox]'); if(!b || b.getAttribute('aria-disabled') === 'true') return;
+      if(b.hasAttribute('data-bd-close')){ closeTmenu(true); return; }
       var f = b.getAttribute('data-bd-filter'), u = b.getAttribute('data-bd-addto-user');
       if(b.hasAttribute('data-bd-quick')){ closeTmenu(); toggleQuick(b.getAttribute('data-bd-quick')); var qb = document.querySelector('#boards-root [data-bd-fbtn]'); if(qb) try{ qb.focus({ preventScroll: true }); }catch(x){} return; }
       if(f){ closeTmenu(); setFilter(f); var fb = document.querySelector('#boards-root [data-bd-fbtn]'); if(fb) try{ fb.focus({ preventScroll: true }); }catch(x){} }
@@ -1868,16 +1872,18 @@
       if(its.indexOf('settings') >= 0) h += (h ? '<div class="bd-mi-sep" role="separator"></div>' : '') + '<button type="button" role="menuitem" data-bd-settings>' + icon('settings', 18) + '<span>Board settings</span></button>';
       tmenu.setAttribute('aria-label', 'More board actions');
     }
-    tmenu.innerHTML = h;
     var sh = sheet();
+    if(sh) h = '<div class="bd-tm-top"><span class="bd-tm-grab" aria-hidden="true"></span><button type="button" role="menuitem" class="bd-tm-x" data-bd-close aria-label="Close">' + icon('x', 20) + '</button></div>' + h;
+    tmenu.innerHTML = h;
     tmenu.classList.toggle('is-sheet', sh); tscrim.hidden = !sh;
+    document.documentElement.classList.toggle('bd-sheet-open', sh); // the page behind stays still while the sheet scrolls
     if(sh){ tmenu.style.left = ''; tmenu.style.top = ''; tmenu.hidden = false; }
     else placeFloat(tmenu, trigger);
-    var first = tmenu.querySelector('[aria-checked="true"]') || tItems()[0]; if(first) try{ first.focus({ preventScroll: true }); }catch(e){}
+    var first = tmenu.querySelector('[aria-checked="true"]') || tItems().filter(function(x){ return !x.hasAttribute('data-bd-close'); })[0] || tItems()[0]; if(first) try{ first.focus({ preventScroll: true }); }catch(e){}
   }
   function closeTmenu(refocus){
     if(!tmenu || tmenu.hidden) return;
-    tmenu.hidden = true; tmenu.innerHTML = ''; tscrim.hidden = true;
+    tmenu.hidden = true; tmenu.innerHTML = ''; tscrim.hidden = true; document.documentElement.classList.remove('bd-sheet-open');
     var t = tTrigger, k = tKind; tTrigger = null; tKind = null;
     if(t) t.setAttribute('aria-expanded', 'false');
     if(pendingRender) render();
