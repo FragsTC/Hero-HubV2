@@ -112,7 +112,7 @@ async function openUniforms(browser, opts = {}) {
   await s.page.waitForTimeout(150);
   return s;
 }
-// Adds an item through the card controls. Every size (8.76.48): size buttons and no qty stepper on the card, so tap the
+// Adds an item through the card controls. Every size (8.76.50): size buttons and no qty stepper on the card, so tap the
 // size, then Add once per item (the quantity is changed in the order).
 const isPhone = (page) => page.evaluate(() => window.innerWidth < 1024);
 async function addItem(page, id, size, qty) {
@@ -224,7 +224,7 @@ const CASES = {
   async cart_multi_line(browser) {
     const s = await openUniforms(browser);
     await addStandardCart(s.page);
-    // The total counts up to the new amount (8.76.48): let it finish.
+    // The total counts up to the new amount (8.76.50): let it finish.
     await s.page.waitForFunction(() => document.querySelector('#uni-cart-total').innerText.trim() === '$81.00', null, { timeout: 2000 }).catch(() => {});
     const total = await s.page.$eval('#uni-cart-total', el => el.innerText.trim());
     check(total === '$81.00', 'cart total is ' + total);
