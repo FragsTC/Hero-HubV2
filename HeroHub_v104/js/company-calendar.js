@@ -78,7 +78,10 @@
         + '<span class="hq-cal-dots" aria-hidden="true">' + evs.slice(0, 3).map(function(e){ return '<i class="' + (TYPES[e.type] || TYPES.other)[1] + '"></i>'; }).join('') + (out.length ? '<i class="is-out"></i>' : '') + '</span></button>';
     }
     var anim = root.__calAnim || ''; root.__calAnim = '';
-    body.innerHTML = '<div class="hq-cal-wrap"><div class="hq-cal-grid' + (anim ? ' ' + anim : '') + '" role="group" aria-label="' + MONTHS[view.m] + ' ' + view.y + '">' + cells + '</div><div class="hq-cal-detail" aria-live="polite">' + detail(sel, root) + '</div></div>';
+    body.innerHTML = '<div class="hq-cal-wrap"><div class="hq-cal-grid' + (anim ? ' ' + anim : '') + '" role="group" aria-label="' + MONTHS[view.m] + ' ' + view.y + '">' + cells + '</div>'
+      // Phones (css/pp-forms.css): the legend as dots and words under the grid; hidden elsewhere.
+      + (root.classList.contains('is-page') ? '<div class="hq-cal-key" aria-hidden="true"><span><i class="is-event"></i>Event</span><span><i class="is-holiday"></i>Holiday</span><span><i class="is-weather"></i>Weather</span><span><i class="is-out"></i>Out</span></div>' : '')
+      + '<div class="hq-cal-detail" aria-live="polite">' + detail(sel, root) + '</div></div>';
     if(root.classList.contains('is-page')) hero(root);
   }
 

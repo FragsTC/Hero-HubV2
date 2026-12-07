@@ -76,6 +76,27 @@
     ['Sales', [['tools', 'heroclub', 'Hero Club', 'star'], ['tools', 'upsells', 'Upsells', 'dollar'], ['tools', 'bids', 'Bids', 'clipboard-check'], ['tools', 'pricing', 'Residential Quote', 'calculator'], ['tools', 'calc', 'Commercial & Drone Quote', 'building-skyscraper'], ['tools', 'touchup', 'Touch-Up Quote', 'brush']]],
     ['Admin', [['admin', 'admin', 'Admin Panel', 'settings']]]
   ];
+  // Wide screens (1024px and up) show the menu in two short sections: Today (Dashboard and your pins) and Work (the
+  // pages people open most), then a "More pages" row that opens every other page in place, grouped as above. The rows
+  // themselves move between Work and their group (the same buttons, so role rules, counts and links carry over).
+  // Under 1024px (the drawer) the menu keeps its full grouped list.
+  var WORK = ['teamchat', 'calendar', 'myday', 'truckinspect', 'boards'];
+  var KEEP_CASE = /^(Hero Club)$/;
+  function sentenceLabel(t){ return KEEP_CASE.test(t) ? t : t.charAt(0) + t.slice(1).replace(/\b([A-Z])([a-z])/g, function(m, a, b){ return a.toLowerCase() + b; }); }
+  function wideMenu(){ return window.innerWidth >= 1024; }
+  function moreKey(){ return 'hh-nav-more-open:' + ((me() || {}).uid || ''); }
+  function moreOpen(){ try{ return localStorage.getItem(moreKey()) === '1'; }catch(e){ return false; } }
+  function setMoreOpen(on){ try{ localStorage.setItem(moreKey(), on ? '1' : '0'); }catch(e){} }
+  // Counts only the wide menu shows (managers): checks waiting and overdue board items, from the numbers the desktop
+  // Home already loads (js/dash-desk.js). Kept apart from hhNavCount so the phone menu card stays as it is.
+  var deskCounts = {};
+  var DESK_WORDS = { checks: 'waiting', boards: 'overdue' };
+  window.hhNavDeskCount = function(key, n){
+    n = Math.max(0, Math.floor(Number(n) || 0));
+    if(deskCounts[key] === n) return;
+    deskCounts[key] = n;
+    try{ paintNav(); }catch(e){}
+  };
   // ---------- menu extras: counts, folding sections, links under busy pages, quick "+" rows ----------
   // Counts come from numbers other files already keep (hhNavCount(key, n)) or work out here from data already loaded:
   // nothing here queries the database. A count shows only when it's above zero; manager-only counts only for managers.
@@ -218,8 +239,37 @@
   }
   function shown(el){ return el && el.style.display !== 'none'; }
   // Keeps the menu's counts, folds and links in step with the page; cheap, so it runs on every tick.
+  // Moves the Work rows into Work on wide screens and back into their groups under 1024px (only when that changes).
+  var placedWide = null;
+  function placeRows(side){
+    var wide = wideMenu(); if(placedWide === wide) return;
+    var first = placedWide === null; placedWide = wide;
+    side.classList.toggle('m-side-wide', wide);
+    var work = side.querySelector('#m-nav-sec-work'); if(!work) return;
+    NAV.forEach(function(g){
+      var box = side.querySelector('#m-nav-sec-' + g[0].toLowerCase()); if(!box) return;
+      g[1].forEach(function(it){
+        if(wide && WORK.indexOf(it[1]) >= 0) return;
+        var row = side.querySelector('.m-nav-item[data-item="' + it[1] + '"]'); if(row) box.appendChild(row);
+      });
+    });
+    if(wide) WORK.forEach(function(id){ var row = side.querySelector('.m-nav-item[data-item="' + id + '"]'); if(row) work.appendChild(row); });
+    // Sentence case on the wide menu (DESIGN.md); the drawer keeps its labels.
+    NAV.forEach(function(g){ g[1].forEach(function(it){
+      var b = side.querySelector('.m-nav-item[data-item="' + it[1] + '"] > button[data-go]'); if(!b) return;
+      var t = wide ? sentenceLabel(it[2]) : it[2], sp = b.querySelector('.hh-desktop-icon + span');
+      if(sp && sp.textContent !== t){ sp.textContent = t; b.setAttribute('title', t); b.removeAttribute('aria-label'); }
+    }); });
+    side.querySelector('.m-nav-work').hidden = !wide;
+    side.querySelector('.m-nav-morepages').hidden = !wide;
+    side.querySelector('.m-nav-today-h').hidden = !wide;
+    side.querySelector('.m-nav-pins-h').hidden = wide;
+    // Role rules hide a section with nothing left in it; rows just moved, so let them look again.
+    if(!first && typeof hubApplyRoleTabs === 'function') setTimeout(function(){ try{ hubApplyRoleTabs(); }catch(e){} }, 0);
+  }
   function paintNav(){
     var side = document.getElementById('hh-desktop-sidebar'); if(!side || !me()) return;
+    placeRows(side);
     var cur = curScreen(), folded = foldedMap();
     dcCache = derivedCounts();
     try{ paintNavParts(side, cur, folded); } finally { dcCache = null; }
@@ -255,6 +305,7 @@
       if(sc === sec) return;
       var items = [].filter.call(sc.querySelectorAll('.m-nav-item[data-item]'), function(r){ return shown(r) && !r.hidden; });
       sc.classList.toggle('is-all-pinned', items.length > 0 && items.every(function(r){ return r.classList.contains('is-pin-dup'); }));
+      sc.classList.toggle('is-empty', !items.length);
     });
     side.querySelectorAll('.m-nav-item > .m-nav-pin[data-pin]').forEach(function(p){
       if(p.closest('.is-pinned')) return;
@@ -266,11 +317,12 @@
     paintNavPins(side, cur);
     // counts on the items
     side.querySelectorAll('.m-nav-item > button[data-go]').forEach(function(btn){
-      var go = btn.getAttribute('data-go'), n = COUNT_WORDS[go] ? countFor(go) : 0;
+      var go = btn.getAttribute('data-go'), n = COUNT_WORDS[go] ? countFor(go) : 0, words = COUNT_WORDS[go];
+      if(!words && DESK_WORDS[go] && placedWide && isMgrRole()){ n = deskCounts[go] || 0; words = DESK_WORDS[go]; }
       var b = btn.querySelector('.m-nav-badge');
       if(n && !b){ b = document.createElement('b'); b.className = 'm-nav-badge'; b.setAttribute('aria-hidden', 'true'); btn.appendChild(b); }
-      if(b){ if(n){ if(b.textContent !== badgeText(n)) b.textContent = badgeText(n); b.classList.toggle('is-urgent', !!URGENT[go]); } else b.remove(); }
-      var label = btn.getAttribute('title') + (n ? ', ' + n + ' ' + COUNT_WORDS[go] : '');
+      if(b){ if(n){ if(b.textContent !== badgeText(n)) b.textContent = badgeText(n); b.classList.toggle('is-urgent', !!URGENT[go] || !!DESK_WORDS[go]); } else b.remove(); }
+      var label = btn.getAttribute('title') + (n ? ', ' + n + ' ' + words : '');
       if(btn.getAttribute('aria-label') !== label) btn.setAttribute('aria-label', label);
     });
     // links under busy pages
@@ -309,6 +361,29 @@
       var lbl = name + (total ? ', ' + total + ' waiting inside' : '') + (here && folded[name] ? ', has the page you’re on' : '');
       if(btn.getAttribute('aria-label') !== lbl) btn.setAttribute('aria-label', lbl);
     });
+    paintMore(side, cur);
+  }
+  // "More pages" (wide screens): every page outside Today and Work, opened in place. It stays open while you're on one
+  // of its pages; when closed it totals the counts inside.
+  function paintMore(side, cur){
+    var box = side.querySelector('.m-nav-morebox'), btn = side.querySelector('.m-nav-morepages'); if(!box || !btn) return;
+    var wide = !!placedWide, saved = moreOpen();
+    var live = function(r){ return shown(r) && !r.hidden && !r.classList.contains('is-pin-dup') && !r.closest('.m-nav-sec[style*="display: none"]'); };
+    var hereRow = box.querySelector('.m-nav-item > button[data-go="' + cur + '"]');
+    var here = wide && !!hereRow && live(hereRow.parentNode);
+    var open = !wide || saved || here;
+    if(box.hidden === open) box.hidden = !open;
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if(here && !saved) btn.setAttribute('aria-disabled', 'true'); else btn.removeAttribute('aria-disabled');
+    var total = 0;
+    if(!open) box.querySelectorAll('.m-nav-item[data-item]').forEach(function(r){
+      if(!live(r)) return; var go = r.getAttribute('data-item');
+      if(COUNT_WORDS[go]) total += countFor(go); else if(DESK_WORDS[go] && isMgrRole()) total += deskCounts[go] || 0;
+    });
+    var sb = btn.querySelector('.m-nav-sec-badge');
+    sb.hidden = !total; if(total && sb.textContent !== badgeText(total)) sb.textContent = badgeText(total);
+    var lbl = 'More pages' + (total ? ', ' + total + ' waiting inside' : '') + (here && !saved ? ', has the page you’re on' : '');
+    if(btn.getAttribute('aria-label') !== lbl) btn.setAttribute('aria-label', lbl);
   }
   window.hhPaintNav = function(){ try{ paintNav(); }catch(e){} };
   function navClick(e){
@@ -316,6 +391,8 @@
     if(pin){ e.preventDefault(); togglePin(pin.getAttribute('data-pin')); paintNav(); return; }
     var pgo = e.target.closest('.is-pinned > button[data-go]');
     if(pgo){ var orig = this.querySelector('.m-nav-item[data-item="' + pgo.getAttribute('data-go') + '"] > button[data-go]'); if(orig) orig.click(); return; }
+    var mp = e.target.closest('.m-nav-morepages');
+    if(mp){ if(mp.getAttribute('aria-disabled') !== 'true'){ setMoreOpen(mp.getAttribute('aria-expanded') !== 'true'); paintNav(); } return; }
     var fold = e.target.closest('.m-nav-fold');
     if(fold){
       if(fold.getAttribute('aria-disabled') === 'true') return;
@@ -347,7 +424,7 @@
         // Each section (but Home) folds open/closed from its caption (paintNav keeps it right).
         var sec = group[0], sid = 'm-nav-sec-' + sec.toLowerCase();
         html += '<div class="m-nav-sec" data-section="' + sec + '">';
-        html += sec === 'Home' ? '<div class="m-nav-label" data-section="Home"><span>Home</span></div>' :
+        html += sec === 'Home' ? '<div class="m-nav-label m-nav-today-h" data-section="Today" hidden><span>Today</span></div><div class="m-nav-label" data-section="Home"><span>Home</span></div>' :
           '<div class="m-nav-label" data-section="' + sec + '"><button type="button" class="m-nav-fold" data-fold="' + sec + '" aria-expanded="true" aria-controls="' + sid + '">' +
             '<span class="m-nav-fold-t">' + sec + '</span><b class="m-nav-sec-badge" aria-hidden="true" hidden></b><span class="m-nav-chev" aria-hidden="true">' + icon('chevron-down', 16) + '</span></button></div>';
         html += '<div class="m-nav-items" id="' + sid + '">';
@@ -360,9 +437,12 @@
               '<div class="m-nav-subs" id="m-nav-subs-' + it[1] + '" role="group" aria-label="' + it[2] + '" hidden></div>' : '') + '</div>';
         });
         html += '</div></div>';
-        if(sec === 'Home') html += '<div class="m-nav-sec m-nav-pins" data-section="Pinned" hidden><div class="m-nav-label" data-section="Pinned"><span>Pinned</span></div><div class="m-nav-items" id="m-nav-sec-pinned"></div></div>';
+        if(sec === 'Home') html += '<div class="m-nav-sec m-nav-pins" data-section="Pinned" hidden><div class="m-nav-label m-nav-pins-h" data-section="Pinned"><span>Pinned</span></div><div class="m-nav-items" id="m-nav-sec-pinned"></div></div>' +
+          '<div class="m-nav-sec m-nav-work" data-section="Work" hidden><div class="m-nav-label" data-section="Work"><span>Work</span></div><div class="m-nav-items" id="m-nav-sec-work"></div></div>' +
+          '<button type="button" class="m-nav-morepages" aria-expanded="false" aria-controls="m-nav-morebox" title="More pages" hidden><span class="hh-desktop-icon">' + icon('apps', 20) + '</span><span class="m-nav-more-t">More pages</span><b class="m-nav-sec-badge" aria-hidden="true" hidden></b><span class="m-nav-chev" aria-hidden="true">' + icon('chevron-down', 16) + '</span></button>' +
+          '<div class="m-nav-morebox" id="m-nav-morebox">';
       });
-      html += '</nav>';
+      html += '</div></nav>';
       side.innerHTML = html;
       document.body.appendChild(side);
       var back = document.createElement('div'); back.id = 'm-drawer-backdrop'; back.className = 'm-drawer-backdrop'; back.hidden = true;
@@ -390,9 +470,11 @@
           else if(!e.shiftKey && document.activeElement === f[f.length - 1]){ e.preventDefault(); f[0].focus(); }
         }
       });
+      placeRows(side);
       if(typeof hubApplyRoleTabs === 'function') try{ hubApplyRoleTabs(); }catch(e){}
       paintNav();
     }
+    else placeRows(side);
     side.hidden = false;
     side.classList.toggle('m-drawer', !wide);
     if(wide){ closeDrawer(true); side.inert = false; side.removeAttribute('aria-hidden'); }

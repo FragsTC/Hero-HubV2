@@ -328,7 +328,7 @@ function pwPhoneHero(all,used,wk){
   var list=rows.slice(0,3).map(function(r){var t=tn[r.t]||(tn[r.t]=tones[Object.keys(tn).length%4]);
     return '<div class="pw-lr"><span class="pw-lr-ic is-'+t+'">'+(window.hhIcon?hhIcon('pickup',22):'')+'</span><div class="pw-lr-m"><b>'+hhEsc(r.t)+'</b><small>'+(r.s!=null&&isFinite(r.s)?r.s.toFixed(1):'—')+' → '+(r.e!=null?r.e.toFixed(1):'on the road')+'</small></div><b class="pw-lr-h">'+(r.s!=null&&r.e!=null&&r.e>=r.s?(r.e-r.s).toFixed(1)+' hrs':'—')+'</b></div>';}).join('');
   box.innerHTML=hqHero({icon:'gauge',title:'Engine hours',sub:'This week',cls:'pw-hero',body:(none?'<div class="pgh-big pw-none">No hours logged yet</div><div class="pgh-sub">Log the hour meter at the start and end of each day.</div>':'<div class="pgh-big"><span class="pw-hn">'+pwHeroPrev.toFixed(1)+'</span><u>hrs</u></div>')+bars})+
-    '<section class="pw-latest" aria-labelledby="pw-lr-t"><div class="pw-lr-h1"><h2 id="pw-lr-t">Latest readings</h2><small>start → end</small></div>'+(list||'<p class="pw-lr-none">No readings yet. Log the hour meter at the start and end of the day.</p>')+(all.length?'<button type="button" class="pw-lr-all" aria-expanded="'+scr.classList.contains('pw-all')+'" onclick="pwToggleAll(this)"><span>'+(scr.classList.contains('pw-all')?'Hide entries':'See all entries')+'</span><small>'+all.length+'</small>'+(window.hhIcon?hhIcon('chevron-down',18):'')+'</button>':'')+'</section>';
+    '<section class="pw-latest" aria-labelledby="pw-lr-t"><div class="pw-lr-h1"><h2 id="pw-lr-t">Latest readings</h2><small>start → end</small></div>'+(list||window.hqEmpty({inline:true,title:'No readings yet',text:'Log the hour meter at the start and end of the day.'}))+(all.length?'<button type="button" class="pw-lr-all" aria-expanded="'+scr.classList.contains('pw-all')+'" onclick="pwToggleAll(this)"><span>'+(scr.classList.contains('pw-all')?'Hide entries':'See all entries')+'</span><small>'+all.length+'</small>'+(window.hhIcon?hhIcon('chevron-down',18):'')+'</button>':'')+'</section>';
   var n=box.querySelector('.pw-hn');
   if(!n){pwHeroPrev=0;return;}
   if(Math.abs(pwHeroPrev-tot)>.05)hqHero.count(n,tot,function(v){return v.toFixed(1);},pwHeroPrev);else n.textContent=tot.toFixed(1);
@@ -1200,7 +1200,7 @@ function assetRenderMyTools(){
   if(input&&!input.value)input.value=assetCurrentUserName();
   var name=assetNormalize(input?input.value:assetCurrentUserName());
   var inv=Object.values(assetBuildInventory()).filter(function(i){return i.status==='Checked Out'&&(!name||assetNormalize(i.employee).indexOf(name)>=0||name.indexOf(assetNormalize(i.employee))>=0);});
-  el.innerHTML=inv.length?saAssetRows(inv,{ret:true}):'<div class="m-empty"><strong>No tools checked out</strong><span>Nothing is currently checked out for this name.</span></div>';
+  el.innerHTML=inv.length?saAssetRows(inv,{ret:true}):window.hqEmpty({title:'No tools checked out',text:'Nothing is currently checked out for this name.'});
   // Tools that live on the truck this person drives (their truck is set in the Team Directory).
   var mine=window.hhMyTruck&&window.authUser?(window.hhMyTruck(authUser.uid,input?input.value:assetCurrentUserName()).truck||''):'';
   if(mine){

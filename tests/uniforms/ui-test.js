@@ -182,7 +182,10 @@ const CASES = {
   async nav(browser) {
     const s = await signedInPage(browser, { role: 'field', viewport: { width: 1366, height: 900 } });   // the sidebar is desktop-only
     const { page } = s;
-    const btn = await page.$('[data-go="uniforms"]');
+    // Uniforms lives under "More pages" in the desktop menu; open it first if it is closed.
+    await page.evaluate(() => { const m = document.querySelector('#hh-desktop-sidebar .m-nav-morepages'); if (m && m.getAttribute('aria-expanded') === 'false') m.click(); });
+    await page.waitForTimeout(200);
+    const btn = await page.$('#hh-desktop-sidebar [data-go="uniforms"]') || await page.$('[data-go="uniforms"]');
     check(btn, 'no [data-go=uniforms]');
     check(/Uniforms/.test(await btn.innerText()), 'sidebar button text is not "Uniforms"');
     await btn.click();

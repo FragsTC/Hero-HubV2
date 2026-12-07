@@ -19,6 +19,8 @@ const subs = (page, item) => page.evaluate((i) => {
   const box = document.querySelector('#hh-desktop-sidebar .m-nav-item[data-pin-item="' + i + '"] .m-nav-subs') || document.querySelector('#hh-desktop-sidebar .m-nav-item[data-item="' + i + '"] .m-nav-subs');
   return { open: !!box && !box.hidden && box.offsetParent !== null, labels: box ? [].map.call(box.querySelectorAll('[data-nav-sub]'), b => b.textContent.trim()) : [] };
 }, item);
+// Wide menu (1024px and up): the groups sit under "More pages", closed until opened (remembered per person).
+const openMore = (page) => page.evaluate(() => { const b = document.querySelector('#hh-desktop-sidebar .m-nav-morepages'); if (b && b.getAttribute('aria-expanded') !== 'true') b.click(); });
 // Two pages that share a browser context (so localStorage survives a "reload").
 function sharedContext(ctx) { return { newPage: (o) => ctx.newPage(o) }; }
 
@@ -62,6 +64,8 @@ const CASES = {
   async fold_persists(browser) {
     const ctx = await browser.newContext();
     let s = await signedInPage(sharedContext(ctx), { role: 'manager', viewport: VP.desktop });
+    check(await s.page.$eval('#hh-desktop-sidebar .m-nav-morepages', el => el.getAttribute('aria-expanded')) === 'false', 'More pages open by default');
+    await openMore(s.page);
     // Leads start with Team and Sales folded (rarely used); opening one is remembered.
     let st = await secState(s.page, 'Team');
     check(st.folded && st.expanded === 'false' && !st.itemsShown, 'Team not folded by default');
@@ -69,6 +73,7 @@ const CASES = {
     await s.page.click('#hh-desktop-sidebar .m-nav-fold[data-fold="Team"]');
     st = await secState(s.page, 'Team');
     check(!st.folded && st.expanded === 'true' && st.itemsShown, 'Team did not open');
+    await wait(s.page, 1300);   // let the app's own first counts (all zero here) land
     await s.page.evaluate(() => hhNavCount('upsells', 5));
     await wait(s.page, 50);
     check((await secState(s.page, 'Sales')).badge === '5', 'folded Sales does not total its counts');
@@ -91,13 +96,14 @@ const CASES = {
   // The section holding the page you're on is always open.
   async current_section_open(browser) {
     const s = await signedInPage(browser, { role: 'manager', viewport: VP.desktop });
+    await openMore(s.page);
     await s.page.click('#hh-desktop-sidebar .m-nav-fold[data-fold="Operations"]');
     check((await secState(s.page, 'Operations')).folded, 'Operations did not fold');
-    await s.page.evaluate(() => goTo('truckinspect'));
+    await s.page.evaluate(() => goTo('assets'));   // Truck inspections sits in Work on wide screens
     await wait(s.page, 400);
     let st = await secState(s.page, 'Operations');
     check(!st.folded && st.expanded === 'true' && st.itemsShown && st.disabled === 'true', 'current section not forced open: ' + JSON.stringify(st));
-    check(await s.page.$eval('[data-go="truckinspect"]', el => el.classList.contains('active') && el.getAttribute('aria-current') === 'page'), 'active item lost');
+    check(await s.page.$eval('[data-go="assets"]', el => el.classList.contains('active') && el.getAttribute('aria-current') === 'page'), 'active item lost');
     await s.page.click('#hh-desktop-sidebar .m-nav-fold[data-fold="Operations"]', { force: true });   // can't fold it while you're there
     check(!(await secState(s.page, 'Operations')).folded, 'folded the current section');
     await s.page.evaluate(() => goTo('home'));
@@ -179,6 +185,51 @@ const CASES = {
     noErrors(s); await s.close();
   },
 
+  // Wide menu: Today and Work, then "More pages" that opens in place, is remembered, stays open on one of its pages,
+  // and totals its counts while closed. Every page stays reachable.
+  async more_pages(browser) {
+    const ctx = await browser.newContext();
+    let s = await signedInPage(sharedContext(ctx), { role: 'manager', viewport: { width: 1440, height: 900 } });
+    await wait(s.page, 300);
+    const st = () => s.page.evaluate(() => {
+      const vis = (e) => !!e && e.offsetParent !== null, side = document.getElementById('hh-desktop-sidebar');
+      const btn = side.querySelector('.m-nav-morepages');
+      return { work: [...side.querySelectorAll('#m-nav-sec-work .m-nav-item')].filter(vis).map(e => e.getAttribute('data-item')),
+        open: btn.getAttribute('aria-expanded'), disabled: btn.getAttribute('aria-disabled'), uniforms: vis(side.querySelector('[data-item="uniforms"]')),
+        badge: btn.querySelector('.m-nav-sec-badge').hidden ? '' : btn.querySelector('.m-nav-sec-badge').textContent,
+        heads: [...side.querySelectorAll('.m-nav-label')].filter(vis).map(e => e.textContent.trim()) };
+    });
+    let r = await st();
+    check(r.work.join('|') === 'teamchat|calendar|myday|truckinspect', 'Work rows: ' + r.work.join('|'));
+    check(r.open === 'false' && !r.uniforms, 'More pages not closed by default');
+    check(r.heads.join('|') === 'Today|Work', 'headings: ' + r.heads.join('|'));
+    await s.page.evaluate(() => hhNavCount('announcements', 0));
+    await s.page.evaluate(() => { window.annItems = [{ ts: Date.now(), title: 'A' }]; localStorage.setItem('wh-ann-last', '1'); hhPaintNav(); });
+    check((await st()).badge === '1', 'closed More pages does not total its counts');
+    await s.page.evaluate(() => goTo('uniforms')); await wait(s.page, 300);
+    r = await st();
+    check(r.open === 'true' && r.disabled === 'true' && r.uniforms, 'More pages not open on one of its pages: ' + JSON.stringify(r));
+    await s.page.evaluate(() => goTo('home')); await wait(s.page, 300);
+    check((await st()).open === 'false', 'More pages stayed open after leaving');
+    await s.page.click('#hh-desktop-sidebar .m-nav-morepages');
+    r = await st();
+    check(r.open === 'true' && r.uniforms && r.badge === '', 'More pages did not open');
+    noErrors(s); await s.close();
+    s = await signedInPage(sharedContext(ctx), { role: 'manager', viewport: { width: 1440, height: 900 } });
+    check((await st()).open === 'true', 'More pages open not remembered');
+    // Desktop-only counts: checks waiting and overdue board items as red pills.
+    await s.page.evaluate(() => { hhNavDeskCount('checks', 4); hhNavDeskCount('boards', 2); });
+    check(await badge(s.page, 'checks') === '4' && await badge(s.page, 'boards') === '2', 'desk counts missing');
+    check(await label(s.page, 'checks') === 'Checks, 4 waiting', 'checks label: ' + await label(s.page, 'checks'));
+    noErrors(s); await s.close();
+    // Under 1024px the drawer keeps the full grouped list.
+    await ctx.close();
+    s = await signedInPage(browser, { role: 'manager', viewport: { width: 820, height: 1180 } });
+    r = await s.page.evaluate(() => { const side = document.getElementById('hh-desktop-sidebar'); return { wide: side.classList.contains('m-side-wide'), more: side.querySelector('.m-nav-morepages').hidden, box: side.querySelector('.m-nav-morebox').hidden, chatIn: side.querySelector('[data-item="teamchat"]').closest('.m-nav-sec').getAttribute('data-section') }; });
+    check(!r.wide && r.more && !r.box && r.chatIn === 'Apps', 'drawer changed: ' + JSON.stringify(r));
+    noErrors(s); await s.close();
+  },
+
   // "+ Request time off" opens the request dialog, on a computer and from the phone menu (which closes).
   async request_timeoff(browser) {
     const s = await signedInPage(browser, { role: 'field', viewport: VP.desktop });
@@ -219,6 +270,7 @@ const CASES = {
     check(!(await s.page.$('#hh-desktop-sidebar [data-nav-sub="boards:new"]')) || !(await s.page.$eval('#hh-desktop-sidebar [data-nav-sub="boards:new"]', el => el.offsetParent !== null)), 'field sees + New item');
     await s.page.click('#hh-desktop-sidebar .m-nav-more[data-more="truckinspect"]');
     check(await s.page.evaluate(() => !document.querySelector('#hh-desktop-sidebar [data-nav-sub^="truck:"] .m-nav-sub-n')), 'field sees truck link counts');
+    await openMore(s.page);
     await s.page.click('#hh-desktop-sidebar .m-nav-fold[data-fold="Sales"]');
     check((await secState(s.page, 'Sales')).badge === '', 'field sees a folded Sales total');
     noErrors(s); await s.close();

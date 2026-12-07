@@ -1,0 +1,173 @@
+/* Premium pass: pp-forms. See DESIGN.md. */
+
+/* =====================================================================
+   1. Form fields, app-wide: a white field with a 1px edge and the label
+   inside the top of the box (mockup t-fields). Done on the existing markup:
+     .field-row > .field-label + input.field-input / select.field-input
+     label.m3-field > span + input / select
+   The label sits over the control (pointer-events: none, so a tap still lands on
+   the control); hints and error lines after the control stay outside the box.
+   Textareas keep their label above (or notched) and only take the edge, radius
+   and focus halo. Checkboxes, toggles, chips, tag inputs, file pickers, compact
+   fleet fields and multi-control rows are not touched.
+   ===================================================================== */
+
+/* the row holds the label in place */
+.field-row:has(> .field-label:not(.m-sr):first-child + :is(input.field-input:not([type=file], [type=checkbox], [type=radio], [type=range], [type=color], [type=hidden]), select.field-input:not([multiple], [size]))),
+.m3-field:not(.hq-ps .m3-field):has(> span:first-child + :is(input:not([type=file], [type=checkbox], [type=radio], [type=range], [type=color], [type=hidden]), select:not([multiple], [size]))) { position: relative; }
+
+/* label: 12px 600, inside the top of the box */
+.field-row > .field-label:not(.m-sr):first-child:has(+ :is(input.field-input:not([type=file], [type=checkbox], [type=radio], [type=range], [type=color], [type=hidden]), select.field-input:not([multiple], [size]))),
+#pricing .rqp-form .field-row > .field-label:not(.m-sr):first-child:has(+ :is(input.field-input, select.field-input)),
+.m3-field:not(.hq-ps .m3-field) > span:first-child:has(+ :is(input:not([type=file], [type=checkbox], [type=radio], [type=range], [type=color], [type=hidden]), select:not([multiple], [size]))) {
+  position: absolute; z-index: 1; top: 9px; left: 15px; right: 15px; margin: 0; padding: 0; background: none;
+  font: 600 12px/15px var(--m-font, Inter, sans-serif); letter-spacing: 0; color: var(--m-text-3);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none;
+}
+.field-row > .field-label:not(.m-sr):first-child:has(+ :is(input.field-input, select.field-input)) :is(.sa-req, .m-muted, .up-opt) { font: inherit; }
+
+/* the control: white field, 1px strong edge, 14px radius, value 16px under the label */
+/* (:where keeps these low, so focus, error and disabled below still win) */
+:where(.field-row > .field-label:not(.m-sr):first-child) + input.field-input:not([type=file], [type=checkbox], [type=radio], [type=range], [type=color], [type=hidden]),
+:where(.field-row > .field-label:not(.m-sr):first-child) + select.field-input:not([multiple], [size]),
+#pricing .rqp-form :where(.field-row > .field-label:not(.m-sr):first-child) + :is(input.field-input, select.field-input),
+:where(.m3-field:not(.hq-ps .m3-field) > span:first-child) + input:not([type=file], [type=checkbox], [type=radio], [type=range], [type=color], [type=hidden]),
+:where(.m3-field:not(.hq-ps .m3-field) > span:first-child) + select:not([multiple], [size]) {
+  display: block; width: 100%; height: auto; min-height: 56px; margin: 0; padding: 26px 14px 8px;
+  border: 1px solid var(--m-border-strong); border-radius: 14px; background-color: var(--m-surface);
+  color: var(--m-text); font: 400 16px/20px var(--m-font, Inter, sans-serif); box-shadow: none;
+  transition: border-color var(--hq-t-out, 150ms) var(--hq-ease, cubic-bezier(.2, .8, .2, 1)), box-shadow var(--hq-t-out, 150ms) var(--hq-ease, cubic-bezier(.2, .8, .2, 1));
+}
+.field-row > .field-label:not(.m-sr):first-child + select.field-input:not([multiple], [size]),
+#pricing .rqp-form .field-row > .field-label:not(.m-sr):first-child + select.field-input,
+.m3-field:not(.hq-ps .m3-field) > span:first-child + select:not([multiple], [size]) { padding-right: 40px; background-position: right 15px center; }
+.m3-field:not(.hq-ps .m3-field) > span:first-child + input:focus,
+.m3-field:not(.hq-ps .m3-field) > span:first-child + select:focus { padding: 26px 14px 8px; }
+.m3-field:not(.hq-ps .m3-field) > span:first-child + select:focus { padding-right: 40px; }
+/* dates and times line up with the label */
+.field-row > .field-label:first-child + input.field-input:is([type=date], [type=time], [type=datetime-local], [type=month]),
+.m3-field > span:first-child + input:is([type=date], [type=time], [type=datetime-local], [type=month]) { text-align: left; height: 56px; }
+
+/* textareas and selects whose label stays put: same edge, radius, white field */
+.field-row > textarea.field-input,
+#pricing .rqp-form .field-row > textarea.field-input,
+.m3-field:not(.hq-ps .m3-field) > textarea {
+  border: 1px solid var(--m-border-strong); border-radius: 14px; background-color: var(--m-surface); color: var(--m-text); font-size: 16px; box-shadow: none;
+}
+.field-row > select.field-input:not(.field-label + select) { border-color: var(--m-border-strong); border-radius: 14px; background-color: var(--m-surface); }
+.m3-field:not(.hq-ps .m3-field) > textarea:focus { padding: 16px; }
+.m3-field:not(.hq-ps .m3-field):has(> textarea) > span { color: var(--m-text-3); }
+
+/* focus: blue edge and a 4px soft blue halo */
+.field-row > .field-input:not([type=file], [type=checkbox], [type=radio]):focus,
+#pricing .rqp-form .field-row > .field-input:focus,
+.m3-field:not(.hq-ps .m3-field) > :is(input, select, textarea):focus {
+  outline: none; border: 1px solid var(--m-primary); box-shadow: 0 0 0 4px var(--m-primary-light);
+}
+.m3-field:not(.hq-ps .m3-field):focus-within > span:first-child:has(+ :is(input, select)) { color: var(--m-text-3); }
+
+/* placeholders stay quieter than a typed value */
+.field-row > .field-input::placeholder, .m3-field > :is(input, textarea)::placeholder { color: var(--m-text-3); opacity: 1; }
+
+/* disabled and read-only: grey field, muted value, label still reads */
+.field-row > .field-input:is(:disabled, [readonly]):not([type=file], [type=checkbox], [type=radio]),
+#pricing .rqp-form .field-row > .field-input:is(:disabled, [readonly]),
+.m3-field > :is(input, select, textarea):is(:disabled, [readonly]) {
+  background-color: var(--m-surface-2); color: var(--m-text-2); -webkit-text-fill-color: var(--m-text-2); cursor: not-allowed;
+}
+.field-row > .field-input[readonly]:not(:disabled), .m3-field > :is(input, textarea)[readonly]:not(:disabled) { cursor: text; }
+
+/* errors: red edge, red label, red halo on focus */
+.field-row > .field-input:is(.is-invalid, [aria-invalid="true"]),
+#pricing .rqp-form .field-row > .field-input:is(.is-invalid, [aria-invalid="true"]),
+:is(.m3-field.is-error, .m3-field.is-bad) > :is(input, select, textarea),
+.m3-field > :is(input, select, textarea)[aria-invalid="true"] { border-color: var(--m-error); }
+.field-row > .field-input:is(.is-invalid, [aria-invalid="true"]):focus,
+#pricing .rqp-form .field-row > .field-input:is(.is-invalid, [aria-invalid="true"]):focus,
+:is(.m3-field.is-error, .m3-field.is-bad) > :is(input, select, textarea):focus { border-color: var(--m-error); box-shadow: 0 0 0 4px var(--m-error-light); }
+.field-row > .field-label:first-child:has(+ .field-input:is(.is-invalid, [aria-invalid="true"])),
+#pricing .rqp-form .field-row > .field-label:first-child:has(+ .field-input:is(.is-invalid, [aria-invalid="true"])),
+:is(.m3-field.is-error, .m3-field.is-bad) > span:first-child,
+.m3-field:has(> [aria-invalid="true"]) > span:first-child { color: var(--m-on-tint-error, var(--m-error)); }
+
+/* Log a check: Amount and Check # sit level (the first one had the form's smaller top margin) */
+.ck-form .ck-two { margin-top: 16px; }
+.ck-form .ck-two > .m3-field { margin-top: 0; }
+
+/* Residential quote (phones): the rows sit a little tighter, labels inside */
+@media (max-width: 1023px) {
+  #pricing .rqp-form .field-row:has(> .field-label:first-child + :is(input.field-input, select.field-input)) { margin-bottom: 10px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .field-row > .field-input, .m3-field > :is(input, select, textarea) { transition: none; }
+}
+
+/* =====================================================================
+   2. Calendar page, phones: the month as a plain grid (mockup t-cal).
+   No boxed days. Today is a filled blue circle, the selected day a 1.5px blue
+   ring, events small dots under the number, and the legend a row of dots and
+   words under the grid (js/company-calendar.js adds .hq-cal-key there).
+   ===================================================================== */
+.hq-cal-key { display: none; }
+
+@media (max-width: 1023px) {
+  #calendar .hq-cal-card.is-page { --cal-event: var(--m-primary); --cal-meeting: var(--m-primary); --cal-training: var(--m-primary); --cal-other: var(--m-primary);
+    --cal-holiday: var(--m-warning); --cal-weather: var(--m-success); --cal-out: var(--m-error); }
+
+  /* the coloured chips above the grid give way to the key below it */
+  #calendar .hq-cal-card.is-page > .hq-cal-legend { display: none; }
+  #calendar .hq-cal-card.is-page .hq-cal-head { padding-bottom: 14px; }
+
+  #calendar .hq-cal-card.is-page .hq-cal-grid { row-gap: 2px; column-gap: 0; padding: 0 12px 4px; border-radius: 0; font-variant-numeric: tabular-nums; }
+  #calendar .hq-cal-card.is-page .hq-cal-dow { padding: 0 0 6px; font-size: 12px; font-weight: 600; color: var(--m-text-3); }
+
+  #calendar .hq-cal-card.is-page .hq-cal-day,
+  #calendar .hq-cal-card.is-page .hq-cal-day:is(.t-ev, .t-hol, .t-wx, .t-out),
+  #calendar .hq-cal-card.is-page .hq-cal-day:is(.t-ev, .t-hol, .t-wx, .t-out).is-sel,
+  #calendar .hq-cal-card.is-page .hq-cal-day.is-today,
+  #calendar .hq-cal-card.is-page .hq-cal-day.is-sel,
+  #calendar .hq-cal-card.is-page .hq-cal-day.has-wx,
+  #calendar .hq-cal-card.is-page .hq-cal-day.is-weekend {
+    height: 48px; min-height: 44px; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none;
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 2px; color: var(--m-text);
+    -webkit-tap-highlight-color: transparent;
+  }
+  #calendar .hq-cal-card.is-page .hq-cal-day::after { content: none; display: none; }
+  #calendar .hq-cal-card.is-page .hq-cal-day:active { transform: none; }
+  #calendar .hq-cal-card.is-page .hq-cal-day:active .hq-cal-num { transform: scale(.9); }
+  #calendar .hq-cal-card.is-page .hq-cal-day:focus-visible { outline: 0; }
+  #calendar .hq-cal-card.is-page .hq-cal-day:focus-visible .hq-cal-num { outline: 2px solid var(--m-primary); outline-offset: 2px; }
+
+  /* the number in a 34px circle */
+  #calendar .hq-cal-card.is-page .hq-cal-day .hq-cal-num,
+  #calendar .hq-cal-card.is-page .hq-cal-day:is(.t-ev, .t-hol, .t-wx, .t-out, .is-past) .hq-cal-num {
+    flex: none; display: grid; place-items: center; width: 34px; height: 34px; margin: 2px 0 0; border-radius: 50%; background: transparent;
+    font: 500 15px/1 var(--m-font, Inter, sans-serif); font-variant-numeric: tabular-nums; font-feature-settings: 'tnum' 1; color: var(--m-text);
+    transition: transform 150ms cubic-bezier(.2, .8, .2, 1), background-color 150ms cubic-bezier(.2, .8, .2, 1);
+  }
+  #calendar .hq-cal-card.is-page .hq-cal-day.is-past:not(.is-today) .hq-cal-num { color: var(--m-text-2); }
+  /* selected (not today): a 1.5px blue ring */
+  #calendar .hq-cal-card.is-page .hq-cal-day.is-sel:not(.is-today) .hq-cal-num { box-shadow: inset 0 0 0 1.5px var(--m-primary); color: var(--m-primary-text, var(--m-primary)); font-weight: 600; }
+  /* today: filled Hero HQ blue, white bold number */
+  #calendar .hq-cal-card.is-page .hq-cal-day.is-today .hq-cal-num,
+  #calendar .hq-cal-card.is-page .hq-cal-day.is-today:is(.t-ev, .t-hol, .t-wx, .t-out) .hq-cal-num { background: #0074BA; color: #fff; font-weight: 700; }
+
+  /* events: small coloured dots under the number */
+  #calendar .hq-cal-card.is-page .hq-cal-day .hq-cal-dots { display: flex; flex: none; justify-content: center; gap: 3px; height: 5px; margin: 0; }
+  #calendar .hq-cal-card.is-page .hq-cal-dots i { width: 5px; height: 5px; border-radius: 50%; }
+
+  /* the key: dots and words in one row under the grid */
+  #calendar .hq-cal-card.is-page .hq-cal-key { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0; padding: 8px 16px 16px; background: var(--tp-card, var(--m-surface)); border-radius: 0 0 24px 24px;
+    font: 500 13px/18px var(--m-font, Inter, sans-serif); color: var(--m-text-2); }
+  #calendar .hq-cal-card.is-page .hq-cal-key span { display: inline-flex; align-items: center; gap: 6px; }
+  #calendar .hq-cal-card.is-page .hq-cal-key i { width: 7px; height: 7px; border-radius: 50%; flex: none; }
+  #calendar .hq-cal-card.is-page .hq-cal-key .is-event { background: var(--cal-event); }
+  #calendar .hq-cal-card.is-page .hq-cal-key .is-holiday { background: var(--cal-holiday); }
+  #calendar .hq-cal-card.is-page .hq-cal-key .is-weather { background: var(--cal-weather); }
+  #calendar .hq-cal-card.is-page .hq-cal-key .is-out { background: var(--cal-out); }
+}
+@media (max-width: 1023px) and (prefers-reduced-motion: reduce) {
+  #calendar .hq-cal-card.is-page .hq-cal-day .hq-cal-num { transition: none; }
+  #calendar .hq-cal-card.is-page .hq-cal-day:active .hq-cal-num { transform: none; }
+}

@@ -153,7 +153,7 @@
       '</div>' : '';
     var list;
     if(state.subsErr && !(state.subs || []).length) list = '<div class="fx-banner info fm-msg">' + icon('info', 20) + '<div><strong>Couldn’t load signed forms</strong><span>' + esc(state.subsErr) + '</span></div></div>';
-    else if(!rows.length) list = '<p class="fm-none">' + ((state.q || state.from || state.to) ? 'No signed forms match.' : mgr ? 'No forms have been signed yet.' : 'You haven’t collected any signed forms yet.') + '</p>';
+    else if(!rows.length) list = window.hqEmpty({ inline: true, title: (state.q || state.from || state.to) ? 'No signed forms match.' : mgr ? 'No forms have been signed yet.' : 'You haven’t collected any signed forms yet.' });
     else list = '<ul class="fm-list">' + rows.map(function(r){
       var pill = r.waiting ? '<span class="fx-pill warn"><span class="d"></span>Waiting to send</span>' : r.status === 'void' ? '<span class="fx-pill bad">Void</span>' : '<span class="fx-pill ok">Signed</span>';
       return '<li><button type="button" class="fm-row' + (r.status === 'void' ? ' is-void' : '') + '" onclick="hqForms.open(\'' + esc(r.id) + '\')">' +

@@ -623,8 +623,8 @@ function renderMyRequests() {
     const row = e.target.closest(".to-row"); if (row && row.querySelector("[data-to-cancel]")) row.classList.toggle("is-open"); }); }
   el.innerHTML = groups.length
     ? groups.map(([name, list]) => `<div class="to-grp">${name}</div>${list.map(x => x.html).join("")}`).join("")
-    : myFilter === "all" ? `<div class="to-empty"><strong>No time off yet</strong><span>Requests you send show up here.</span></div>`
-    : `<div class="to-empty"><strong>No ${escapeHtml((CHIP[myFilter] || myFilter).toLowerCase())} requests</strong><span>Tap All to see everything.</span></div>`;
+    : myFilter === "all" ? window.hqEmpty({ inline: true, title: "No time off yet", text: "Requests you send show up here." })
+    : window.hqEmpty({ inline: true, title: `No ${(CHIP[myFilter] || myFilter).toLowerCase()} requests`, text: "Tap All to see everything." });
 }
 
 function cancelRequest(id) {

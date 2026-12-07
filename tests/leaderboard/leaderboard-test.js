@@ -218,9 +218,11 @@ const CASES = {
       check(/How points work/.test((await info(p)).why) && JSON.stringify(leg) === JSON.stringify(LINES), 'legend ' + JSON.stringify(leg));
       if (vp === 'phone') {
         await p.addStyleTag({ content: '#leaderboard .pgm { display: block !important; }' });
-        const tiles = await p.evaluate(() => [...document.querySelectorAll('#leaderboard .pgm-pts > *')].map(x => x.textContent.replace(/\s+/g, ' ').trim()));
-        const want = ['3Approved upsell + 1 per $100', '5Five-star review', '5Asked for by name', '5No touch-ups all week', '3Photo or video used', '2Customer compliment'];
-        check(JSON.stringify(tiles.map(x => x.replace(/ /g, ''))) === JSON.stringify(want.map(x => x.replace(/ /g, ''))), 'phone tiles ' + JSON.stringify(tiles));
+        const tiles = await p.evaluate(() => [...document.querySelectorAll('#leaderboard .pgm-pts .pgm-way')].map(x => x.querySelector('b').textContent + '|' + x.querySelector('em').textContent));
+        const want = ['Approved upsell|3+', 'Five-star review|5', 'Asked for by name|5', 'No touch-ups all week|5', 'Photo or video used|3', 'Customer compliment|2'];
+        check(JSON.stringify(tiles) === JSON.stringify(want), 'phone points list ' + JSON.stringify(tiles));
+        const ew = await p.evaluate(() => [...new Set([...document.querySelectorAll('#leaderboard .pgm-pts .pgm-way em')].map(e => Math.round(e.getBoundingClientRect().width) + ':' + Math.round(e.getBoundingClientRect().right)))]);
+        check(ew.length === 1, 'points badges all the same width and lined up ' + JSON.stringify(ew));
       }
       check(!s.errors.length, 'errors ' + s.errors.join('|')); await s.close();
     }

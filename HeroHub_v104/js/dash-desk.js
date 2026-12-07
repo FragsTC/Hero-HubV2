@@ -138,9 +138,58 @@
       if(res.error) throw res.error;
     }catch(e){ snack('Couldn’t save your tiles. They’ll stay on this device.', 'error'); }
   }
+  // Calm summary: when the tiles are loaded, one card says what's clear in a sentence and shows only the figures above
+  // zero, as chips that open their pages. [chip text for n, the "clear" words for 0]
+  var SAY = {
+    checks_out: [function(n){ return plural(n, 'check') + ' not received'; }, 'no checks waiting'],
+    my_checks: [function(n){ return plural(n, 'check') + ' to turn in'; }, 'no checks to turn in'],
+    checks_late: [function(n){ return plural(n, 'overdue check'); }, 'no overdue checks'],
+    upsells: [function(n){ return plural(n, 'upsell') + ' to approve'; }, 'no upsells to approve'],
+    pto_review: [function(n){ return plural(n, 'time off request') + ' to review'; }, 'no time off to review'],
+    truck_issues: [function(n){ return plural(n, 'open truck issue'); }, 'no truck issues'],
+    insp_week: [function(n){ return plural(n, 'missed or failed inspection'); }, 'no missed inspections'],
+    trucks_out: [function(n){ return plural(n, 'truck') + ' out today'; }, 'no trucks out'],
+    tools_repair: [function(n){ return n === 1 ? '1 tool needs repair' : n + ' tools need repair'; }, 'no tools need repair'],
+    tools_out: [function(n){ return plural(n, 'tool') + ' checked out'; }, 'no tools checked out'],
+    equip: [function(n){ return plural(n, 'equipment request'); }, 'no equipment requests'],
+    off_today: [function(n){ return n + ' off today'; }, 'no one off today'],
+    my_tools: [function(n){ return plural(n, 'tool') + ' checked out to you'; }, 'no tools checked out to you'],
+    ack: [function(n){ return plural(n, 'announcement') + ' to read'; }, 'no announcements to read'],
+    board_urgent: [function(n){ return plural(n, 'urgent board item'); }, 'no urgent board items'],
+    board_late: [function(n){ return plural(n, 'overdue board item'); }, 'no overdue board items'],
+    board_week: [function(n){ return plural(n, 'board item') + ' due this week'; }, 'nothing due on boards this week'],
+    board_mine: [function(n){ return plural(n, 'board item') + ' for you'; }, 'no board items for you']
+  };
+  function tileCount(id, val){
+    if(id === 'checks_out' || id === 'my_checks') return D.checks ? D.checks.n : 0;
+    if(id === 'insp_week'){ var w = todayD() && todayD().weekSum; return w ? (w.failed || 0) + (w.missed || 0) : 0; }
+    var n = parseInt(String(val.v).replace(/[^\d-]/g, ''), 10); return isNaN(n) ? 0 : n;
+  }
+  var startedAt = 0, WAIT_MS = 6000;   // how long to show loading tiles before summing up what has loaded
+  function dayPart(){ var h = new Date().getHours(); return h < 12 ? 'this morning' : h < 17 ? 'this afternoon' : 'this evening'; }
+  function calmHtml(list){
+    var hot = [], clear = [];
+    list.forEach(function(x){ if(!x.val || !SAY[x.id]) return; var n = tileCount(x.id, x.val); if(n > 0) hot.push({ id: x.id, n: n }); else clear.push(SAY[x.id][1]); });
+    var head = !hot.length ? 'Nothing needs you ' + dayPart() : clear.length ? 'Nothing else needs you ' + dayPart() : 'A few things need you ' + dayPart();
+    var line = clear.length ? clear.join(', ') + '.' : 'Open one to get started.';
+    line = line.charAt(0).toUpperCase() + line.slice(1);
+    return '<div class="hq-calm' + (hot.length ? ' has-chips' : '') + '"><span class="hq-calm-ok" aria-hidden="true">' + ic('check', 22) + '</span>' +
+      '<div class="hq-calm-tx"><b>' + esc(head) + '</b><small>' + esc(line) + '</small></div>' +
+      (hot.length ? '<div class="hq-calm-chips">' + hot.map(function(x){ return '<button type="button" class="hq-calm-chip" data-tile="' + x.id + '">' + esc(SAY[x.id][0](x.n)) + '</button>'; }).join('') + '</div>' : '') + '</div>';
+  }
   function paintTiles(){
     var box = $('hq-glance-tiles'); if(!box || !me().uid) return;
     var list = myTiles();
+    var vals = list.map(function(id){ var v = null; try{ v = TILES[id][4](); }catch(e){} return { id: id, val: v }; });
+    var waiting = vals.some(function(x){ return !x.val; }) && (!startedAt || Date.now() - startedAt < WAIT_MS);
+    var any = vals.some(function(x){ return x.val && SAY[x.id]; });
+    if(list.length && !waiting && any){
+      var html = calmHtml(vals);
+      box.classList.add('is-calm');
+      if(box.__calm !== html){ box.innerHTML = html; box.__calm = html; }
+      return;
+    }
+    box.classList.remove('is-calm'); box.__calm = null;
     box.innerHTML = list.map(function(id){
       var t = TILES[id], val = null; try{ val = t[4](); }catch(e){}
       return '<button type="button" class="hq-tile' + (val && val.hot ? ' is-hot' : '') + (val ? '' : ' is-loading') + '" data-tile="' + id + '">' +
@@ -339,10 +388,16 @@
     try{
       await Promise.all([loadChecks(), loadEquip(), loadBoard(), isMgr() ? loadPrioSettings() : null]);
     }finally{ busy = false; }
+    // The wide menu's red counts: checks waiting and overdue board items (managers).
+    if(window.hhNavDeskCount && isMgr()){
+      if(D.checks) window.hhNavDeskCount('checks', D.checks.n);
+      if(D.board) window.hhNavDeskCount('boards', D.board.items.filter(function(i){ return i.late; }).length);
+    }
     paintHead(); paintTiles(); paintPrio();
   }
   function start(){
     if(!build()) return;
+    startedAt = Date.now(); setTimeout(paintTiles, WAIT_MS + 50);
     wirePrio(); paintHead(); paintTiles(); paintPrio();
     loadTiles(); refresh();
   }

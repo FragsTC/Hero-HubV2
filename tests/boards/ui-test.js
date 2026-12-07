@@ -271,7 +271,7 @@ function m3Fixtures() {
 
 const CASES = {
   // ---------------- Task 3 ----------------
-  // Admin and manager see Boards in the menu (Apps, after Uniforms); a field tech doesn't and goTo('boards') does nothing.
+  // Admin and manager see Boards in the menu (Work, after Truck inspections); a field tech doesn't and goTo('boards') does nothing.
   async nav_managers_only(browser) {
     for (const role of ['admin', 'manager']) {
       const s = await signedInPage(browser, { role, fixtures: teamFixtures() });
@@ -280,7 +280,8 @@ const CASES = {
       check(btn && await btn.isVisible(), role + ': no visible Boards in the menu');
       check(/Boards/.test(await btn.innerText()), 'button text');
       const after = await s.page.$$eval('#hh-desktop-sidebar .m-nav-item:not(.is-pinned) > button[data-go]', els => els.map(e => e.getAttribute('data-go')));
-      check(after.indexOf('boards') === after.indexOf('uniforms') + 1, 'Boards is not right after Uniforms: ' + after.join());
+      // Wide screens (1024px and up) list Boards last in Work, after Truck inspections (premium pass).
+      check(after.indexOf('boards') === after.indexOf('truckinspect') + 1, 'Boards is not last in Work: ' + after.join());
       await btn.click();
       await s.page.waitForTimeout(500);
       check(await s.page.evaluate(() => document.getElementById('boards').classList.contains('active')), role + ': #boards not active');
