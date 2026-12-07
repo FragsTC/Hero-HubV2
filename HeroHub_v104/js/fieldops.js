@@ -127,7 +127,7 @@
   // ---------- open / reset ----------
   function reset(mode){
     var u = me();
-    FO.mode = mode === 'end' ? 'end' : 'start'; FO.step = 1; FO.truck = ''; FO.otherTruck = ''; FO.hours = ''; FO.miles = ''; FO.notes = '';
+    FO.mode = mode === 'end' ? 'end' : 'start'; FO.step = 1; FO.truck = ''; FO.trkAll = false; FO.otherTruck = ''; FO.hours = ''; FO.miles = ''; FO.notes = '';
     FO.gear = {}; FO.cond = {}; FO.gearCat = ''; FO.gearQuery = ''; FO.done = null; FO.gearDone = []; FO.gearBusy = {};
     if(!FO.person || !isMgr()) FO.person = { employee: u.username || '', staff_id: u.uid || undefined };
   }
@@ -252,14 +252,31 @@
     if(u && norm(u) === norm(t)) return 'Your usual';
     return 'In the yard';
   }
-  function phoneTrucks(){
-    var u = FO.mode === 'start' ? usual() : '';
-    return '<div class="myd-trk" role="radiogroup" aria-label="Truck">' + trucks().map(function(t){
-      var st = truckState(t), on = FO.truck === t, off = !!st.shop;
-      return '<button type="button" class="myd-tc tk-row' + (on ? ' on' : '') + (off ? ' off' : '') + '" role="radio" aria-checked="' + on + '"' + (off ? ' aria-disabled="true"' : '') + ' data-truck="' + esc(t) + '" onclick="foPickTruck(this.getAttribute(\'data-truck\'))">' +
-        '<b>' + esc(truckNo(t)) + '</b><span>' + esc(t) + '</span><small>' + esc(tileState(t, u)) + '</small><i aria-hidden="true">' + ic('tick', 14) + '</i></button>';
-    }).join('') + '</div>';
+  // Rows: a drawn truck, "Truck N", its status ("Your usual · in the yard") and a radio. The usual truck sorts first;
+  // the first three show and the rest fold under "Show N more trucks" (opened for you when the pick is in there).
+  var TRUCK_SVG = '<svg class="myd-trsvg" width="44" height="26" viewBox="0 0 44 26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 5h24v14H2zM26 9h9l6 6v4H26"/><circle cx="10" cy="20" r="3"/><circle cx="33" cy="20" r="3"/></svg>';
+  function rowState(t, u){
+    var s = tileState(t, ''), isU = u && norm(u) === norm(t);
+    return isU ? 'Your usual · ' + s.charAt(0).toLowerCase() + s.slice(1) : s;
   }
+  function phoneTrucks(){
+    var u = FO.mode === 'start' ? usual() : '', list = trucks().slice(), SHOW = 3;
+    if(u){ var ui = -1; list.forEach(function(t, i){ if(ui < 0 && norm(t) === norm(u)) ui = i; }); if(ui > 0) list.unshift(list.splice(ui, 1)[0]); }
+    var extra = Math.max(0, list.length - SHOW), open = FO.trkAll = !!(FO.trkAll || list.indexOf(FO.truck) >= SHOW);
+    function row(t){
+      var st = truckState(t), on = FO.truck === t, off = !!st.shop;
+      return '<button type="button" class="myd-tr tk-row' + (on ? ' on' : '') + (off ? ' off' : '') + '" role="radio" aria-checked="' + on + '"' + (off ? ' aria-disabled="true"' : '') + ' data-truck="' + esc(t) + '" onclick="foPickTruck(this.getAttribute(\'data-truck\'))">' +
+        TRUCK_SVG + '<span class="myd-trm"><b>' + esc(t) + '</b><small>' + esc(rowState(t, u)) + '</small></span><span class="myd-trr" aria-hidden="true"></span></button>';
+    }
+    return '<div class="myd-trk myd-trl" role="radiogroup" aria-label="Truck">' + list.slice(0, SHOW).map(row).join('') +
+      (extra ? '<div class="myd-trx" id="fo-trk-more"' + (open ? '' : ' hidden') + '>' + list.slice(SHOW).map(row).join('') + '</div>' : '') + '</div>' +
+      (extra && !open ? '<button type="button" class="myd-trshow" aria-controls="fo-trk-more" aria-expanded="false" onclick="foShowTrucks()">Show ' + extra + ' more truck' + (extra === 1 ? '' : 's') + '</button>' : '');
+  }
+  window.foShowTrucks = function(){
+    FO.trkAll = true; var x = document.getElementById('fo-trk-more'); if(x) x.hidden = false;
+    var b = document.querySelector('#myday .myd-trshow'); if(b) b.remove();
+    var f = x && x.querySelector('.tk-row'); if(f) try{ f.focus({ preventScroll: true }); }catch(e){}
+  };
   function phoneMore(){
     var other = FO.truck === '__other';
     return '<details class="myd-more"' + (other || FO.moreOpen ? ' open' : '') + ' ontoggle="foMoreToggle(this.open)"><summary>More options' + ic('chevron-down', 18) + '</summary><div class="myd-more-b">' + modeSwitch() + personBox() +

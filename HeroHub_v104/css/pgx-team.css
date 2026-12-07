@@ -78,9 +78,23 @@
   #teamchat:not(.m-chat-reading) .m-chat-body:has(.pgx-chat-hero) { height: calc(100dvh - var(--pgx-chat-top, 10px) - env(safe-area-inset-top, 0px)); }
   #teamchat #m-tc-list:has(.pgx-chat-hero) .m-chat-scroll { padding-bottom: 120px; }
   body.m3-bnav.m-topbar-on #teamchat.screen:not(.m-chat-reading):has(.pgx-chat-hero) { padding-bottom: 0; }
-  /* an open conversation keeps its own header and the top bar, as before */
-  body:has(#teamchat.active.m-chat-reading) #m-topbar { display: flex !important; }
-  html body.m-topbar-on #teamchat.screen.active.m-chat-reading:not(#login) { padding-top: calc(var(--m-topbar-h) + 8px) !important; }
+  /* an open conversation: the same blue header as every other page, no white top bar above it */
+  body:has(#teamchat.active.m-chat-reading) #m-topbar { display: none !important; }
+  html body.m-topbar-on #teamchat.screen.active.m-chat-reading:not(#login) { padding-top: calc(env(safe-area-inset-top, 0px) + 10px) !important; }
+  #teamchat.m-chat-reading .m-chat-body { background: transparent; border-color: transparent; box-shadow: none; border-radius: 0; overflow: visible; }
+  #teamchat.m-chat-reading .m-chat-pane-head { background: #0074BA; color: #fff; border: 0; border-radius: 30px; min-height: 76px; padding: 0 10px 0 8px; margin-bottom: 8px; }
+  #teamchat.m-chat-reading .m-chat-pane-head .m-chat-head-text strong { color: #fff; font: 700 19px/1.2 var(--m-font, Inter, sans-serif); }
+  #teamchat.m-chat-reading .m-chat-pane-head .m-chat-head-sub, #teamchat.m-chat-reading .m-chat-pane-head .m-chat-head-sub * { color: rgba(255,255,255,.9); }
+  #teamchat.m-chat-reading .m-chat-pane-head .m-chat-icon-btn { color: #fff; width: 44px; height: 44px; border-radius: 50%; }
+  #teamchat.m-chat-reading .m-chat-pane-head .m-chat-icon-btn:hover, #teamchat.m-chat-reading .m-chat-pane-head .m-chat-icon-btn[aria-expanded="true"] { background: rgba(255,255,255,.18); }
+  #teamchat.m-chat-reading .m-chat-pane-head .m-chat-tile, #teamchat.m-chat-reading .m-chat-pane-head .m-chat-pav { background: rgba(255,255,255,.2); color: #fff; box-shadow: none; }
+  #teamchat.m-chat-reading .m-chat-pane-head .m-chat-vsep { background: rgba(255,255,255,.3); }
+  #teamchat.m-chat-reading .m-chat-pane-head .m-chat-pop { color: var(--m-text); }
+  #teamchat.m-chat-reading .m-chat-pane-head { gap: 6px; }
+  #teamchat.m-chat-reading .m-chat-pane-head .m-chat-stack, #teamchat.m-chat-reading .m-chat-pane-head .m-chat-vsep, #teamchat.m-chat-reading .m-chat-pane-head .m-chat-tile.is-head { display: none; }
+  #teamchat.m-chat-reading .m-chat-pane-head .m-chat-head-text { padding-left: 2px; }
+  #teamchat.m-chat-reading .m-chat-pane-head .m-chat-head-text { flex: 1 1 auto; min-width: 0; }
+  #teamchat.m-chat-reading .m-chat-pane-head .m-chat-icon-btn, #teamchat.m-chat-reading .m-chat-pane-head .m-chat-icon-btn svg { opacity: 1; }
 }
 /* small tablets: the list sits beside the conversation in its card, so the cut-out takes the card's colour */
 @media (min-width: 861px) and (max-width: 1023px) {

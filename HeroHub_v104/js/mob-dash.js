@@ -343,9 +343,13 @@
     return sh('Checks to collect', 'Checks', 'checks') + '<div class="md-ck"><div class="l">Still with techs</div><div class="v">' + money(sum) + ' <small>' + plural(rows.length, 'check') + '</small></div>' +
       groups.map(function(g){
         var age = g.oldest ? Math.floor((Date.now() - g.oldest) / 86400000) : 0;
-        return '<div class="md-row"><span class="md-ra" style="background:' + tint(g.name) + '">' + esc(initials(g.name)) + onDot(g.uid, g.name) + '</span><div class="md-rt"><b>' + esc(first(g.name)) + (age >= 5 ? '<span class="md-pill r">' + age + ' days</span>' : '') + '</b><span>' + plural(g.n, 'check') + ', ' + money(g.amt) + '</span></div>' +
-          '<button type="button" class="md-rcv" data-md="receive" data-ids="' + esc(g.ids.join(',')) + '" aria-label="Mark ' + esc(first(g.name)) + '’s ' + plural(g.n, 'check') + ' received">Mark received</button></div>';
+        return '<div class="md-row md-ckr"><span class="md-ra" style="background:' + tint(g.name) + '">' + esc(initials(g.name)) + onDot(g.uid, g.name) + '</span><div class="md-rt"><b>' + esc(first(g.name)) + '</b><span>' + plural(g.n, 'check') + '</span></div>' +
+          '<div class="md-amt">' + money(g.amt) + (age >= 5 ? '<small>' + plural(age, 'day') + '</small>' : '') + '</div>' + chkBtn(g.ids, first(g.name)) + '</div>';
       }).join('') + '</div>';
+  }
+  // Quiet outlined check circle (34px look, 44px tap area); data-md="receive" keeps the mark-received + Undo flow.
+  function chkBtn(ids, name){
+    return '<button type="button" class="md-chk" data-md="receive" data-ids="' + esc(ids.join(',')) + '" aria-label="Mark received for ' + esc(name) + '"><span aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></span></button>';
   }
   function equipState(r){
     if(r.status === 'seen') return 'seen';
@@ -407,9 +411,9 @@
     if(!rows.length) return '<section class="md-pn is-g" aria-label="Checks to collect">' + head + '<div class="md-pne">' + ic('check-circle', 20) + 'Every check has been handed in.</div></section>';
     var list = rows.slice(0, 2).map(function(r){
       var age = daysOld(Date.parse(r.created_at)), sub = [first(r.created_by_name || 'Someone'), r.check_no ? 'check ' + r.check_no : ''].filter(Boolean).join(', ');
-      return '<button type="button" class="md-pr2" data-md="checks"><span class="md-ra" style="background:' + tint(r.created_by_name || '') + '">' + esc(initials(r.created_by_name || '?')) + onDot(r.created_by, r.created_by_name) + '</span>' +
+      return '<div class="md-pr2 md-ckr"><button type="button" class="md-ckgo" data-md="checks"><span class="md-ra" style="background:' + tint(r.created_by_name || '') + '">' + esc(initials(r.created_by_name || '?')) + onDot(r.created_by, r.created_by_name) + '</span>' +
         '<span class="md-rt"><b>' + esc(r.customer || 'Check') + '</b><span>' + esc(sub) + '</span></span>' +
-        '<span class="md-pra"><b>' + money(r.amount) + '</b><span class="md-age' + (age >= 4 ? ' is-old' : '') + '">' + (age < 1 ? 'Today' : plural(age, 'day')) + '</span></span></button>';
+        '<span class="md-amt">' + money(r.amount) + '<small' + (age >= 4 ? ' class="is-old"' : '') + '>' + (age < 1 ? 'Today' : plural(age, 'day')) + '</small></span></button>' + chkBtn([r.id], r.customer || first(r.created_by_name || 'this check')) + '</div>';
     }).join('');
     var more = rows.length > 2 ? '<button type="button" class="md-pnm" data-md="checks">' + plural(rows.length - 2, 'more check') + '</button>' : '';
     return '<section class="md-pn is-g" aria-label="Checks to collect">' + head + '<div class="md-pnlist">' + list + '</div>' + more + '</section>';

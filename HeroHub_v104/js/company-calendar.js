@@ -78,7 +78,10 @@
         + '<span class="hq-cal-dots" aria-hidden="true">' + evs.slice(0, 3).map(function(e){ return '<i class="' + (TYPES[e.type] || TYPES.other)[1] + '"></i>'; }).join('') + (out.length ? '<i class="is-out"></i>' : '') + '</span></button>';
     }
     var anim = root.__calAnim || ''; root.__calAnim = '';
-    body.innerHTML = '<div class="hq-cal-wrap"><div class="hq-cal-grid' + (anim ? ' ' + anim : '') + '" role="group" aria-label="' + MONTHS[view.m] + ' ' + view.y + '">' + cells + '</div><div class="hq-cal-detail" aria-live="polite">' + detail(sel, root) + '</div></div>';
+    body.innerHTML = '<div class="hq-cal-wrap"><div class="hq-cal-grid' + (anim ? ' ' + anim : '') + '" role="group" aria-label="' + MONTHS[view.m] + ' ' + view.y + '">' + cells + '</div>'
+      // Phones (css/pp-forms.css): the legend as dots and words under the grid; hidden elsewhere.
+      + (root.classList.contains('is-page') ? '<div class="hq-cal-key" aria-hidden="true"><span><i class="is-event"></i>Event</span><span><i class="is-holiday"></i>Holiday</span><span><i class="is-weather"></i>Weather</span><span><i class="is-out"></i>Out</span></div>' : '')
+      + '<div class="hq-cal-detail" aria-live="polite">' + detail(sel, root) + '</div></div>';
     if(root.classList.contains('is-page')) hero(root);
   }
 
@@ -132,7 +135,12 @@
       var dir = (d2.getFullYear() - S2.view.y) * 12 + d2.getMonth() - S2.view.m;
       S2.sel = k2;
       if(dir){ S2.view = { y: d2.getFullYear(), m: d2.getMonth() }; card.__calAnim = dir > 0 ? 'is-slr' : 'is-sll'; render(card); }
-      else { render(card); var dt = q(card, 'hq-cal-detail'); if(dt){ dt.classList.remove('is-in'); void dt.offsetWidth; dt.classList.add('is-in'); } }
+      else {
+        // Same month: just move the selection, like tapping the day in the month grid. A full redraw here re-ran the
+        // page's entrance fade on every tap, so the whole screen flashed.
+        var db = card.querySelector('[data-cal-day="' + k2 + '"]');
+        if(db) db.click(); else render(card);
+      }
       var dt2 = q(card, 'hq-cal-detail'); if(dt2 && dt2.scrollIntoView) try{ dt2.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }catch(x){}
     }); }
   }

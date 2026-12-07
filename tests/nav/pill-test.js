@@ -83,15 +83,18 @@ const CASES = {
     await wait(s.page, 1200);
     await s.page.evaluate(() => window.goTo('upsells')); await wait(s.page, 1600);
     const r = await s.page.evaluate(() => {
-      const f = document.querySelector('.m3-fab');
-      return { fab: f && !f.hidden ? f.getBoundingClientRect().bottom : null, navTop: document.querySelector('.m3-nav').getBoundingClientRect().top };
+      const f = document.querySelector('.m3-fab'), n = document.querySelector('.m3-nav').getBoundingClientRect();
+      const b = f && !f.hidden ? f.getBoundingClientRect() : null;
+      return { fab: b && { l: b.left, r: b.right, t: b.top, b: b.bottom, w: b.width }, nav: { l: n.left, r: n.right, t: n.top, b: n.bottom }, title: f && f.title };
     });
-    check(r.fab === null || r.fab <= r.navTop - 4, 'button overlaps the bar ' + JSON.stringify(r));
+    // Docked: a 60px round + to the right of the bar, 10px gap, centred on the same row, never over the bar.
+    check(r.fab && Math.round(r.fab.w) === 60 && Math.round(r.fab.l - r.nav.r) === 10 && Math.abs((r.fab.t + r.fab.b) / 2 - (r.nav.t + r.nav.b) / 2) < 1.5 && r.title === 'Log upsell', 'button docked beside the bar ' + JSON.stringify(r));
     await s.page.screenshot({ path: path.join(SHOTS, 'pill-upsells-fab.png') });
     await s.page.evaluate(() => { const i = document.createElement('input'); i.id = 'lq-probe'; document.querySelector('.screen.active').prepend(i); i.focus(); });
     await wait(s.page, 500);
     const hidden = await s.page.evaluate(() => document.querySelector('.m3-nav').getBoundingClientRect().top >= window.innerHeight);
     check(hidden, 'bar did not step aside while typing');
+    check(await s.page.evaluate(() => { const f = document.querySelector('.m3-fab'); return getComputedStyle(f).opacity === '0' && getComputedStyle(f).pointerEvents === 'none'; }), 'button did not step aside with the bar while typing');
     noErrors(s); await s.close();
   },
 

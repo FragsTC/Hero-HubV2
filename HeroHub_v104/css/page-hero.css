@@ -37,6 +37,7 @@
 }
 @media (max-width: 1023px) and (prefers-reduced-motion: no-preference) {
   .pgh { animation: pgh-in .34s cubic-bezier(.2,.8,.2,1) both; }
+  .pgh.pgh-still { animation: none; }
   @keyframes pgh-in { from { opacity: 0; transform: translateY(8px); } }
 }
 /* The "waiting to send" button (js/outbox.js) sits in the cut-out while the top bar is hidden (js/page-hero.js). */

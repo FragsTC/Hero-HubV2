@@ -105,17 +105,21 @@
     size = size || 20;
     return '<svg class="hh-icon" data-solar="' + SOLAR[name] + '" width="' + size + '" height="' + size + '" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + body + '</svg>';
   };
-  // One empty state for every list screen: an icon, a short heading, one plain sentence and, when the viewer may
-  // take the first step, a primary button. o = { icon, title, text, action: { label, onclick | attrs, icon }, card, compact }.
+  // One empty state for every list screen: two faint ghost rows that hint at what will land here, a hairline, then one
+  // bold sentence, a short reason and, when the viewer may take the first step, a text action (the FAB stays the one
+  // filled button). o = { title, text, action: { label, onclick | attrs, icon }, card, compact, inline } (inline: inside a
+  // card that already has its own padding). `icon` is still accepted but no longer drawn.
   // `title` and `text` are plain text (escaped here); onclick / attrs are trusted markup written by the calling screen.
   window.hqEmpty = function(o){
     o = o || {};
     var e = function(v){ return String(v == null ? '' : v).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
-    var a = o.action, btn = '';
-    if(a && a.label) btn = '<button type="button" class="btn-primary hq-empty-btn"' + (a.onclick ? ' onclick="' + e(a.onclick) + '"' : '') + (a.attrs ? ' ' + a.attrs : '') + '>' + (a.icon === false ? '' : window.hhIcon(a.icon || 'plus', 18)) + '<span>' + e(a.label) + '</span></button>';
-    return '<div class="hq-empty' + (o.card ? ' is-card' : '') + (o.compact ? ' is-compact' : '') + '"' + (o.id ? ' id="' + e(o.id) + '"' : '') + '>' +
-      '<span class="hq-empty-ic" aria-hidden="true">' + window.hhIcon(o.icon || 'info', o.compact ? 22 : 28) + '</span>' +
+    var a = o.action, btn = '', text = o.text != null ? o.text : o.body;
+    if(a && a.label) btn = '<button type="button" class="hq-empty-btn"' + (a.onclick ? ' onclick="' + e(a.onclick) + '"' : '') + (a.attrs ? ' ' + a.attrs : '') + '>' + (a.icon === false ? '' : '<svg class="hh-icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>') + '<span>' + e(a.label) + '</span></button>';
+    var row = '<div class="hq-empty-gr"><i></i><div><s></s><s></s></div></div>';
+    return '<div class="hq-empty' + (o.card ? ' is-card' : '') + (o.compact ? ' is-compact' : '') + (o.inline ? ' is-inline' : '') + '"' + (o.id ? ' id="' + e(o.id) + '"' : '') + '>' +
+      '<div class="hq-empty-ghost" aria-hidden="true">' + row + row + '</div>' +
+      '<div class="hq-empty-body">' +
       (o.title ? '<strong class="hq-empty-t">' + e(o.title) + '</strong>' : '') +
-      (o.text ? '<p class="hq-empty-s">' + e(o.text) + '</p>' : '') + btn + '</div>';
+      (text ? '<p class="hq-empty-s">' + e(text) + '</p>' : '') + btn + '</div></div>';
   };
 })();

@@ -319,7 +319,8 @@
     // No boards yet: no empty switcher (the page body explains what to do). Phones: the switcher is the hero's title.
     var sel = !state.boards.length || heroOn() ? '' : '<label class="m-sr" for="bd-switch">Board</label><div class="bd-switch-wrap"><span class="bd-switch-ic" aria-hidden="true">' + icon('layout-kanban', 20) + '</span><select id="bd-switch">' + boardOptions() + '</select></div>';
     var who = '';
-    if(cur && !isOwner()) who = '<span class="bd-ro-chip">' + icon('users', 16) + '<span>' + (adminCare() ? 'Owner inactive: you can move items' : 'You can comment and add to From others') + '</span></span>';
+    // Someone else's board: no "you can comment" note (owner's call). Admins on an inactive owner's board still see why they can move items.
+    if(cur && !isOwner() && adminCare()) who = '<span class="bd-ro-chip">' + icon('users', 16) + '<span>Owner inactive: you can move items</span></span>';
     // One row: board, Table / Cards, filter menu, then ⋯ (Add to another board, Board settings) and + New.
     var view = '';
     if(cur && state.filter !== 'sent'){
@@ -800,15 +801,32 @@
     var d = dateOf(due), n = d ? Math.round((d - dateOf(t)) / 864e5) : 99;
     return [n > 0 && n < 7 ? d.toLocaleDateString('en-US', { weekday: 'short' }) : fmtDay(due), ''];
   }
+  // One status line instead of stacked pills: a coloured dot, then due, status (or the next step) and priority joined
+  // with " · ". Urgent becomes a small flag on the right of the card; done items say when they were finished.
+  var FLAG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h11l-2 4 2 4H7v9z"/></svg>';
+  function pdoneWhen(it){
+    var d = it.done_at ? new Date(it.done_at) : null; if(!d || isNaN(d)) return '';
+    var k = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'), t = todayYmd();
+    var n = Math.round((dateOf(t) - dateOf(k)) / 864e5);
+    return n <= 0 ? 'today' : n === 1 ? 'yesterday' : fmtDay(k);
+  }
   function pcardHtml(it, x, wrap){
     var v = it.vals || {}, done = isDoneVal(state.columns, it);
-    var due = x.du && !x.du.hidden ? ymd(v[x.du.id]) : '', meta = '';
-    if(due && !done){ var pd = pdue(due); meta += '<span class="bd-pdue ' + pd[1] + '">' + esc(pd[0]) + (pd[0] !== fmtDay(due) ? '<span class="m-sr">, due ' + esc(fmtDay(due)) + '</span>' : '') + '</span>'; }
+    var due = x.du && !x.du.hidden ? ymd(v[x.du.id]) : '', parts = [], tone = '', meta = '', flag = '';
+    var rank = { error: 4, warning: 3, primary: 2, success: 1 }, bump = function(t){ if((rank[t] || 0) > (rank[tone] || 0)) tone = t; };
+    if(due && !done){ var pd = pdue(due); parts.push('<span class="bd-pdue ' + pd[1] + '">' + esc(pd[0]) + (pd[0] !== fmtDay(due) ? '<span class="m-sr">, due ' + esc(fmtDay(due)) + '</span>' : '') + '</span>'); if(pd[1] === 'is-late') bump('error'); }
     var note = x.no && !x.no.hidden && typeof v[x.no.id] === 'string' ? v[x.no.id].trim().split('\n')[0] : '';
     var sl = x.st && !x.st.hidden ? labelOf(x.st, v[x.st.id]) : null, pl = x.pr && !x.pr.hidden ? labelOf(x.pr, v[x.pr.id]) : null;
-    if(note) meta += '<span class="bd-pctx">' + esc(note) + '</span>';
-    else if(sl && sl.name) meta += '<span class="bd-ptag bd-pst" style="--k:' + color(sl.color) + '">' + esc(sl.name) + '</span>';
-    if(pl && pl.name && !done) meta += '<span class="bd-ptag bd-ppri" style="--k:' + color(pl.color) + '"><span class="m-sr">Priority </span>' + esc(pl.name) + '</span>';
+    if(sl && sl.name){ var sn = sl.name.toLowerCase(); if(done) bump('success'); else if(/stuck|block/.test(sn)) bump('warning'); else if(/work|progress|doing/.test(sn)) bump('primary'); }
+    if(done && sl && sl.name){ var w = pdoneWhen(it); parts.push('<span class="bd-pst">' + esc(sl.name) + '</span>' + (w ? '<span class="bd-pwhen"> ' + esc(w) + '</span>' : '')); }
+    else if(note) parts.push('<span class="bd-pctx">' + esc(note) + '</span>');
+    else if(sl && sl.name) parts.push('<span class="bd-pst">' + esc(sl.name) + '</span>');
+    if(pl && pl.name && !done){
+      if(/urgent|critical/i.test(pl.name)){ bump('error'); flag = '<span class="bd-ppri bd-pflag" title="' + esc(pl.name) + '">' + FLAG + '<span class="m-sr">Priority ' + esc(pl.name) + '</span></span>'; }
+      else { if(/high/i.test(pl.name)) bump('warning'); parts.push('<span class="bd-ppri"><span class="m-sr">Priority </span>' + esc(pl.name) + '</span>'); }
+    }
+    if(!parts.length && x.du && !x.du.hidden && !done) parts.push('<span class="bd-pnone">No due date</span>');
+    if(parts.length) meta += '<span class="bd-pline">' + (tone ? '<span class="bd-pdot is-' + tone + '" aria-hidden="true"></span>' : '') + parts.join('<span class="bd-psep" aria-hidden="true"> · </span>') + '</span>';
     if(sentBySomeoneElse(it)) meta += '<span class="m-sr">From ' + esc(it.created_by === me() ? 'you' : it.created_by_name || 'someone') + '.</span>';
     var n = commentsOf(it.id).length;
     if(n) meta += '<span class="bd-pn">' + SVG.chat + n + '<span class="m-sr">' + (n === 1 ? ' comment' : ' comments') + '</span></span>';
@@ -816,9 +834,9 @@
     ppl.sort(function(a, b){ return (pc.indexOf(b.uid) >= 0) - (pc.indexOf(a.uid) >= 0); });
     if(ppl.length) meta += '<span class="bd-pav t-' + avTone(ppl[0].uid) + '" title="' + esc(ppl.map(function(p){ return p.name; }).join(', ')) + '">' + esc(initials(ppl[0].name)) + (ppl.length > 1 ? '<sup>+' + (ppl.length - 1) + '</sup>' : '') + '<span class="m-sr">People: ' + esc(ppl.map(function(p){ return p.name; }).join(', ')) + '</span></span>';
     var sb = selBox(it), tk = tickHtml(it, done);
-    return '<div class="' + wrap + ' bd-pitem' + (sb ? ' has-sel' : '') + (tk ? ' has-tick' : '') + (sel[it.id] ? ' is-sel' : '') + (landId === it.id ? ' is-land' : '') + (holding[it.id] ? ' is-hold' : '') + '"' + (wrap === 'bd-kitem' ? ' role="listitem"' : '') + '>' + sb + tk +
+    return '<div class="' + wrap + ' bd-pitem' + (sb ? ' has-sel' : '') + (tk ? ' has-tick' : '') + (flag ? ' has-flag' : '') + (sel[it.id] ? ' is-sel' : '') + (landId === it.id ? ' is-land' : '') + (holding[it.id] ? ' is-hold' : '') + '"' + (wrap === 'bd-kitem' ? ' role="listitem"' : '') + '>' + sb + tk +
       '<button type="button" class="bd-kcard bd-pcard' + (done ? ' is-done' : '') + '" data-bd-card="' + esc(it.id) + '"><span class="bd-ktitle"><span class="bd-card-title">' + esc(it.title) + '</span></span>' +
-      (meta ? '<span class="bd-pmeta">' + meta + '</span>' : '') + '</button></div>';
+      (meta ? '<span class="bd-pmeta">' + meta + '</span>' : '') + flag + '</button></div>';
   }
   function kcardHtml(it, x){
     if(heroOn()) return pcardHtml(it, x, 'bd-kitem');

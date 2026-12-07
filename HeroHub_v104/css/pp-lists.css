@@ -1,0 +1,69 @@
+/* Premium pass: pp-lists. See DESIGN.md. */
+
+/* ===================== Empty states (js/icons.js hqEmpty, app-wide) =====================
+   Two faint ghost rows hint at what will land here, a hairline, then one bold sentence, a short reason and a
+   text action (the FAB stays the one filled button). Left-aligned with the content around it. */
+.hq-empty { display: block; gap: 0; padding: 16px; text-align: left; color: var(--m-text-2); grid-column: 1 / -1; }
+.hq-empty.is-compact { padding: 12px 16px; }
+.hq-empty-ghost { display: block; max-width: 440px; }
+.hq-empty-gr { display: flex; align-items: center; gap: 12px; padding: 10px 0; }
+.hq-empty-gr + .hq-empty-gr { opacity: .6; }
+.hq-empty-gr > i { flex: none; width: 36px; height: 36px; border-radius: 12px; background: color-mix(in srgb, var(--m-text) 6%, transparent); }
+.hq-empty-gr > div { flex: 1; min-width: 0; }
+.hq-empty-gr s { display: block; width: 60%; height: 10px; margin-bottom: 6px; border-radius: 6px; background: color-mix(in srgb, var(--m-text) 5%, transparent); text-decoration: none; }
+.hq-empty-gr s + s { width: 35%; margin-bottom: 0; }
+.hq-empty-body { display: block; margin-top: 6px; padding-top: 14px; border-top: 1px solid var(--m-border); }
+.hq-empty-t { display: block; font-size: 17px; font-weight: 700; line-height: 1.3; letter-spacing: -.01em; color: var(--m-text); }
+.hq-empty-s { max-width: 60ch; margin: 4px 0 0; font-size: 14px; line-height: 1.45; color: var(--m-text-2); }
+.hq-empty-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin: 4px 0 -8px; padding: 0 2px; border: 0; border-radius: 8px; background: none; box-shadow: none; font: 600 14px/1.2 var(--m-font); color: var(--m-primary-text); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: opacity .15s cubic-bezier(.2, .8, .2, 1); }
+.hq-empty-btn:hover { text-decoration: underline; text-underline-offset: 3px; }
+.hq-empty-btn:active { opacity: .6; }
+.hq-empty-btn:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 2px; }
+.hq-empty-btn svg { flex: none; }
+@media (prefers-reduced-motion: reduce) { .hq-empty-btn { transition: none; } }
+
+/* ===================== Board cards on phones (js/boards.js pcardHtml) =====================
+   One status line (dot, then the words joined with " · ") in place of stacked pills, Urgent as a flag on the
+   right, done items as a filled teal check and a grey title. */
+@media (max-width: 1023px) {
+  #boards-root .bd-pcard { position: relative; }
+  #boards-root .bd-pitem.has-flag .bd-ktitle { padding-right: 26px !important; }
+  #boards-root .bd-pitem.has-flag.has-sel .bd-ktitle { padding-right: 56px !important; }
+  #boards-root .bd-pmeta { gap: 8px; margin-top: 3px; font-size: 13px; font-weight: 500; line-height: 1.45; color: var(--m-text-2); }
+  #boards-root .bd-pmeta > .bd-pline { flex: 1 1 auto; min-width: 0; white-space: normal; }
+  #boards-root .bd-pline > span { white-space: nowrap; }
+  #boards-root .bd-pline > .bd-pctx { white-space: normal; overflow-wrap: anywhere; }
+  #boards-root .bd-pdue, #boards-root .bd-pdue.is-late, #boards-root .bd-pdue.is-today, #boards-root .bd-ptag { padding: 0; border-radius: 0; background: none; font-weight: 500; color: inherit; }
+  #boards-root .bd-pdot { display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; vertical-align: 1px; background: var(--m-text-3); }
+  #boards-root .bd-pdot.is-error { background: var(--m-error); }
+  #boards-root .bd-pdot.is-warning { background: var(--m-warning); }
+  #boards-root .bd-pdot.is-primary { background: var(--m-primary); }
+  #boards-root .bd-pdot.is-success { background: var(--m-success); }
+  html[data-theme="dark"] #boards-root .bd-pdot.is-primary { background: var(--m-primary-text); }
+  #boards-root .bd-pflag { position: absolute; top: 12px; right: 12px; display: grid; place-items: center; width: 18px; height: 18px; color: var(--m-on-tint-error); }
+  #boards-root .bd-pitem.has-sel .bd-pflag { right: 42px; }
+  #boards-root .bd-pflag svg { width: 18px; height: 18px; fill: currentColor; }
+  /* Done: filled teal check, grey title, no strikethrough and no fade. */
+  #boards-root .bd-pcard.is-done, #boards-root .bd-cgroup[data-bd-tone] .bd-pcard.is-done { opacity: 1; }
+  #boards-root .bd-pcard.is-done .bd-card-title { color: var(--m-text-3); font-weight: 500; text-decoration: none; }
+  #boards-root .bd-pitem .bd-tick.is-on::before { border-color: var(--m-on-tint-success); background: var(--m-on-tint-success); }
+  html[data-theme="dark"] #boards-root .bd-pitem .bd-tick.is-on::before { border-color: var(--m-success); background: var(--m-success); }
+  html[data-theme="dark"] #boards-root .bd-pitem .bd-tick.is-on svg { stroke: var(--m-surface); }
+}
+
+/* Inside a card that already has its own padding (time off, signed forms, engine-hour readings, my orders). */
+.hq-empty.is-inline { padding: 2px 0 4px; }
+@media (min-width: 1024px) {
+  #timeoff .hq-empty.is-inline, .fm .hq-empty.is-inline { padding: 16px 20px; }
+  #uni-root .hq-empty.is-inline { padding: 16px; background: var(--m-surface); border: 1px solid var(--m-border); border-radius: var(--m-radius); box-shadow: var(--m-shadow); }
+}
+
+/* Boards on phones: a single section fills the width; with several, each column leaves a 40px peek of the next. */
+@media (max-width: 1023px) {
+  #boards-root .bd-kanban { grid-auto-columns: calc(100% - 40px); }
+  #boards-root .bd-kanban:not(:has(> .bd-kcol + .bd-kcol)) { grid-auto-columns: 100%; }
+}
+/* Phones and the Duo: no "You can comment…" note on someone else's board (owner's call). */
+@media (max-width: 1023px) {
+  #boards-root .bd-head .bd-ro-chip { display: none; }
+}

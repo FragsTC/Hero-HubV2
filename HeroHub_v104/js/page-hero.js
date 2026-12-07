@@ -47,6 +47,31 @@
   };
   window.hqHero = hero;
 
+  // The hero slides in once, when you arrive on a page. Pages redraw their hero when you tap something in it (a tab,
+  // a day, a filter), and that redraw used to replay the slide-in, so the header flashed on every tap. A hero drawn
+  // more than a moment after its page opened is marked still.
+  var shownAt = {};
+  function scrOf(el){ var s = el.closest && el.closest('.screen'); return s; }
+  new MutationObserver(function(recs){
+    var now = Date.now();
+    recs.forEach(function(r){
+      if(r.type === 'attributes'){
+        var t = r.target;
+        if(t.classList && t.classList.contains('screen') && t.classList.contains('active') && !(r.oldValue || '').split(/\s+/).includes('active')) shownAt[t.id] = now;
+        return;
+      }
+      r.addedNodes.forEach(function(n){
+        if(n.nodeType !== 1) return;
+        var list = n.classList && n.classList.contains('pgh') ? [n] : (n.querySelectorAll ? n.querySelectorAll('.pgh') : []);
+        Array.prototype.forEach.call(list, function(h){
+          var sc = scrOf(h); if(!sc || !sc.classList.contains('active')) return;
+          if(shownAt[sc.id] == null) shownAt[sc.id] = now;
+          if(now - shownAt[sc.id] > 600) h.classList.add('pgh-still');
+        });
+      });
+    });
+  }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'], attributeOldValue: true });
+
   document.addEventListener('click', function(e){
     var b = e.target.closest && e.target.closest('[data-pgh]'); if(!b) return;
     var a = b.getAttribute('data-pgh');

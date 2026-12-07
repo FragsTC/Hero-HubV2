@@ -26,6 +26,7 @@
       return [x, x[0] === 'upsell' ? ' + ' + d[2] + ' per $100' : ''];
     });
   }
+  var WAY_DESC = { star5: 'A customer names you in a five-star review', asked: 'A customer asks for you when they book', clean: 'No touch-ups on your jobs, 3 or more days worked', photo: 'Your before-and-after shots get posted', compliment: 'A customer calls or writes in to thank you' };
   var AVC = ['#FFE1A8', '#C9EFE6', '#FBD3DD', '#D3E8FA', '#FFE7C2', '#DDE5EE', '#CDEBD3', '#FAD9C7'];
   var CROWN_PATH = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z" fill="currentColor"/></svg>';
   var PODY = { p2: 52, p1: 14, p3: 80 };
@@ -208,10 +209,10 @@
       return '<div class="pgm-hold pgm-lbr"><span class="pgm-lbk"><small class="pgm-muted">' + (k + 1) + '</small><span class="pgm-av pgm-t-' + t + '" style="width:32px;height:32px;font-size:12px" aria-hidden="true">' + esc(init(p.name)) + '</span></span>'
         + '<div><div class="pgm-nm">' + (k === i ? 'You' : esc(shortName(p.name))) + '</div><div class="pgm-bar"><i style="--w:' + (val(p, c) / mx * 100).toFixed(1) + '%;--c:var(--pgx-' + t + 'k)"></i></div></div><span class="pgm-amt">' + n(val(p, c)) + '</span></div>';
     }).join('') : '<p class="pgm-muted pgm-none">No points yet. ' + WAYS + '</p>';
-    var PT = ['mint', 'butter', 'sky', 'peach', 'sky', 'mint'];
     return '<div class="pgm"><section class="pgm-card"><div class="pgm-ch"><h3>Everyone</h3><span>points</span></div>' + list + '</section>'
-      + '<div class="pgm-pts" aria-label="How points work">' + wayLines().map(function(w, k){
-        return '<div class="pgm-t-' + PT[k % PT.length] + '"><b>' + w[0][2] + '</b><small>' + esc(w[0][1]) + esc(w[1]) + '</small></div>'; }).join('') + '</div>' + ptsLink('pgm-ptlink') + (recent || '')
+      + '<section class="pgm-card pgm-pts" aria-label="How points work"><div class="pgm-ch"><h3>Ways to earn points</h3></div>' + wayLines().map(function(w){
+        var up = w[0][0] === 'upsell';
+        return '<div class="pgm-way"><span class="pgm-grow"><b>' + esc(w[0][1]) + '</b><small>' + esc(up ? w[0][2] + ' points, plus ' + kind('dollar')[2] + ' for every $100' : (WAY_DESC[w[0][0]] || '')) + '</small></span><em>' + w[0][2] + (up ? '+' : '') + '</em></div>'; }).join('') + '</section>' + ptsLink('pgm-ptlink') + (recent || '')
       + '<button type="button" class="pgm-card pgm-morebtn" data-lb-pmore aria-expanded="' + phoneMore + '"><span class="pgm-grow"><b>More</b><small>Rank by category' + (canLog ? ', recent entries' : '') + ' and Tech of the Month</small></span>' + ic('chevron-down', 20) + '</button></div>';
   }
   document.addEventListener('click', function(e){

@@ -1,0 +1,61 @@
+/* Premium pass: pp-rows. See DESIGN.md. */
+
+/* ---- Manager Home: Checks to collect rows (phone card + Duo inner panel) ----
+   Avatar, name + "N checks", a right-aligned tabular amount with the age under it, and a quiet outlined
+   check circle (34px look, 44px tap area) to mark them received. */
+#mdash .md-ckr { gap: 12px; }
+#mdash .md-ckr .md-rt { flex: 1; min-width: 0; }
+#mdash .md-ckr .md-rt b { display: block; font-size: 15px; font-weight: 600; line-height: 1.3; }
+#mdash .md-ckr .md-rt > span { font-size: 13px; line-height: 1.3; color: var(--md-ink2); }
+#mdash .md-amt { flex: none; text-align: right; font-size: 15px; font-weight: 700; line-height: 1.3; font-variant-numeric: tabular-nums; font-feature-settings: 'tnum' 1; color: var(--md-ink); }
+#mdash .md-amt small { display: block; font-size: 12px; font-weight: 600; color: var(--md-ink2); }
+#mdash .md-ck .md-amt small, #mdash .md-amt small.is-old { color: var(--m-on-tint-error, #B8285F); }
+#mdash .md-chk { position: relative; flex: none; width: 44px; height: 44px; margin: -5px -5px -5px -3px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; color: var(--m-primary-text, #0067A6); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+#mdash .md-chk > span { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; border: 1.5px solid var(--m-border-strong, #C3CFDB); background: transparent; transition: background-color .18s cubic-bezier(.2,.8,.2,1), border-color .18s cubic-bezier(.2,.8,.2,1), transform .18s cubic-bezier(.2,.8,.2,1); }
+#mdash .md-chk:focus-visible { outline: none; }
+#mdash .md-chk:focus-visible > span { outline: 2px solid var(--m-primary, #0074BA); outline-offset: 2px; }
+#mdash .md-chk:disabled { opacity: .5; cursor: default; }
+@media (hover: hover) and (pointer: fine) { #mdash .md-chk:not(:disabled):hover > span { border-color: var(--m-primary, #0074BA); background: var(--m-primary-light, #E5F1F8); } }
+@media (prefers-reduced-motion: no-preference) { #mdash .md-chk:not(:disabled):active > span { transform: scale(.92); background: var(--m-primary-light, #E5F1F8); } }
+
+/* Duo inner panel: the row is a div holding the "open Checks" button and the check circle. */
+#mdash .md-pnlist > .md-pr2.md-ckr { padding: 4px 0; }
+#mdash .md-ckgo { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 4px 0; border: 0; background: none; color: inherit; text-align: left; font: inherit; cursor: pointer; }
+#mdash .md-ckgo .md-rt { flex: 1; min-width: 0; }
+#mdash .md-ckgo .md-rt b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#mdash .md-pn .md-amt { font-size: 14.5px; }
+#mdash .md-pn .md-amt small { font-size: 11.5px; }
+@media (prefers-reduced-motion: no-preference) { #mdash .md-ckgo:active { transform: scale(.98); } }
+#mdash .md-pr2.md-ckr:active { transform: none; }
+
+/* ---- My Day (phones): "Which truck are you taking?" as rows ----
+   Drawn truck, "Truck N" bold, a status line, radio on the right. Picked row: blue border, pale blue fill, soft halo. */
+@media (max-width: 1023px) {
+  #myday .myd-trk.myd-trl { display: flex; flex-direction: column; gap: 4px; }
+  #myday .myd-trx { display: flex; flex-direction: column; gap: 4px; }
+  #myday .myd-trx[hidden] { display: none; }
+  #myday .myd-trl .tk-row.myd-tr, #myday .fd .myd-trl .tk-row.myd-tr {
+    position: relative; width: 100%; display: flex; align-items: center; gap: 14px; grid-template-columns: none;
+    min-height: 60px; padding: 12px 14px; border: 1px solid transparent; border-radius: 18px; background: transparent; box-shadow: none;
+    text-align: left; font: inherit; color: var(--tp-ink, var(--m-text)); cursor: pointer; -webkit-tap-highlight-color: transparent;
+    transition: border-color .18s cubic-bezier(.2,.8,.2,1), background-color .18s cubic-bezier(.2,.8,.2,1), box-shadow .18s cubic-bezier(.2,.8,.2,1);
+  }
+  #myday .myd-tr .myd-trsvg { flex: none; width: 44px; height: 26px; color: var(--tp-ink3, var(--m-text-3)); transition: color .18s cubic-bezier(.2,.8,.2,1); }
+  #myday .myd-tr .myd-trsvg circle { fill: var(--tp-card, var(--m-surface)); }
+  #myday .myd-trm { flex: 1; min-width: 0; display: block; }
+  #myday .myd-trm b { display: block; font-size: 16px; font-weight: 700; line-height: 1.3; color: var(--tp-ink, var(--m-text)); }
+  #myday .myd-trm small { display: block; font-size: 13px; line-height: 1.35; color: var(--tp-ink2, var(--m-text-2)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #myday .myd-trr { flex: none; width: 22px; height: 22px; box-sizing: border-box; border-radius: 50%; border: 1.5px solid var(--m-border-strong, #C3CFDB); background: var(--tp-card, var(--m-surface)); transition: border-color .18s cubic-bezier(.2,.8,.2,1); }
+  #myday .myd-trl .tk-row.myd-tr.on, #myday .fd .myd-trl .tk-row.myd-tr.on { border-color: var(--m-primary, #0074BA); background: color-mix(in srgb, var(--m-primary-light, #E5F1F8) 55%, var(--tp-card, #fff)); box-shadow: 0 0 0 3px var(--m-primary-light, #E5F1F8); }
+  #myday .myd-tr.on .myd-trsvg { color: var(--m-primary, #0074BA); }
+  #myday .myd-tr.on .myd-trr { border: 6px solid var(--m-primary, #0074BA); }
+  #myday .myd-trl .tk-row.myd-tr.off, #myday .fd .myd-trl .tk-row.myd-tr.off { opacity: .5; cursor: not-allowed; background: transparent; }
+  #myday .myd-tr.off .myd-trm small { color: var(--m-on-tint-error, #B8285F); }
+  #myday .myd-trl .tk-row.myd-tr:focus-visible { outline: 2px solid var(--m-primary, #0074BA); outline-offset: 2px; }
+  @media (hover: hover) and (pointer: fine) { #myday .myd-trl .tk-row.myd-tr:not(.on):not(.off):hover { background: color-mix(in srgb, var(--tp-ink, #10202E) 4%, transparent); } }
+  #myday .myd-trshow { display: flex; align-items: center; width: 100%; min-height: 44px; margin-top: 2px; padding: 0 14px; border: 0; border-radius: 14px; background: none; color: var(--m-primary-text, #0067A6); font: inherit; font-size: 14px; font-weight: 600; text-align: left; cursor: pointer; }
+  #myday .myd-trshow:focus-visible { outline: 2px solid var(--m-primary, #0074BA); outline-offset: 2px; }
+}
+@media (max-width: 1023px) and (prefers-reduced-motion: reduce) {
+  #myday .myd-trl .tk-row.myd-tr, #myday .myd-tr .myd-trsvg, #myday .myd-trr, #mdash .md-chk > span { transition: none; }
+}

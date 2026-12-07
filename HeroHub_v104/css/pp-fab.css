@@ -1,0 +1,37 @@
+/* Premium pass: pp-fab. See DESIGN.md.
+   Phones (not the Duo side dock): the page action is a round Hero HQ blue + docked to the right of the
+   pill tab bar, vertically centred with it. The bar shrinks to make room (10px gap). Nothing floats over content. */
+@media (max-width: 1023px) {
+  /* bar: 16px edge + 60px button + 10px gap */
+  html body.m3-bnav.md-pill-on.m3-has-fab:not(.hq-side):not(.bd-selecting) .m3-nav.md-pillnav { right: 86px; padding: 0 4px; gap: 0; }
+  /* the narrower bar keeps every tab name whole ("Time Off") */
+  html body.m3-bnav.md-pill-on.m3-has-fab:not(.hq-side):not(.bd-selecting) .m3-nav.md-pillnav .m3-nav-i > span:not(.m3-nav-ic) { font-size: 11px; letter-spacing: -.01em; }
+
+  body.m3-bnav.md-pill-on:not(.hq-side) .m3-fab {
+    right: 16px; bottom: calc(17px + env(safe-area-inset-bottom, 0px)); /* bar: 66px tall at 14px, so centre = 14 + 3 */
+    width: 60px; height: 60px; padding: 0; gap: 0; border-radius: 50%;
+    justify-content: center; background: var(--m-primary, #0074BA); color: #fff;
+    box-shadow: 0 8px 20px -6px color-mix(in srgb, var(--m-primary, #0074BA) 60%, transparent);
+    transition: transform .22s cubic-bezier(.2, .8, .2, 1), opacity .2s ease;
+  }
+  html[data-theme="dark"] body.m3-bnav.md-pill-on:not(.hq-side) .m3-fab { box-shadow: 0 8px 20px -6px rgba(0, 0, 0, .6), inset 0 0 0 1px rgba(255, 255, 255, .08); }
+  body.m3-bnav.md-pill-on:not(.hq-side) .m3-fab svg { width: 24px; height: 24px; }
+  /* label lives in aria-label + title now */
+  body.m3-bnav.md-pill-on:not(.hq-side) .m3-fab > .m3-fab-l { display: none; }
+  body.m3-bnav.md-pill-on:not(.hq-side) .m3-fab.is-mini,
+  body.m3-bnav.md-pill-on:not(.hq-side) .m3-fab.is-sd { padding: 0; gap: 0; }
+  body.m3-bnav.md-pill-on:not(.hq-side) .m3-fab:active { transform: scale(.94); }
+  body.m3-bnav.md-pill-on:not(.hq-side) .m3-fab:focus-visible { outline: 2px solid var(--m-primary, #0074BA); outline-offset: 3px; }
+  /* keyboard up: it steps aside with the bar */
+  body.m3-bnav.md-pill-on.m3-nav-hide:not(.hq-side) .m3-fab { transform: translateY(120px); opacity: 0; pointer-events: none; }
+  /* snackbars no longer need to clear a floating button */
+  body.m3-bnav.md-pill-on.m3-has-fab:not(.hq-side) .m3-snack-host { bottom: calc(var(--m3-bnav-h) + env(safe-area-inset-bottom, 0px) + 12px); }
+}
+@media (max-width: 359px) {
+  html body.m3-bnav.md-pill-on.m3-has-fab:not(.hq-side):not(.bd-selecting) .m3-nav.md-pillnav { right: 80px; }
+  body.m3-bnav.md-pill-on:not(.hq-side) .m3-fab { right: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body.m3-bnav.md-pill-on:not(.hq-side) .m3-fab { transition: opacity .15s ease; }
+  body.m3-bnav.md-pill-on.m3-nav-hide:not(.hq-side) .m3-fab { transform: none; }
+}

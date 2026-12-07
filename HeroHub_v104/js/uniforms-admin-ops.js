@@ -94,7 +94,7 @@
   }
   function loadErrHtml(){ return '<div class="uni-err uni-load-err" role="alert"><span>Couldn’t load uniform orders: ' + esc(ord.err) + '</span><button type="button" class="btn-secondary uni-retry" data-uni-op-retry="orders">Try again</button></div>'; }
   function loadingHtml(){ return '<div class="m-card uni-loading" aria-busy="true">Loading…</div>'; }
-  function emptyHtml(text){ return '<div class="m-card m-empty uni-empty"><span class="m-chip">' + icon('shirt', 24) + '</span><span>' + esc(text) + '</span></div>'; }
+  function emptyHtml(text){ return window.hqEmpty ? window.hqEmpty({ card: true, title: text }) : '<div class="m-card m-empty uni-empty"><span>' + esc(text) + '</span></div>'; }
 
   // ---------- Orders tab ----------
   var FILTERS = [['all', 'All'], ['pending', 'Pending'], ['ordered', 'Ordered'], ['delivered', 'Delivered'], ['declined', 'Declined']];

@@ -427,7 +427,7 @@
   }
   function ordersHtml(){
     var list = state.orders;
-    var body = !list.length ? '<div class="m-card m-empty uni-empty"><span>You haven’t ordered any uniforms yet.</span></div>'
+    var body = !list.length ? window.hqEmpty({ inline: true, title: 'You haven’t ordered any uniforms yet.' })
       : list.map(function(o){
         var st = STATUS[o.status] || [o.status, ''], over = Number(o.overage) || 0, gone = o.status === 'declined' || o.status === 'cancelled';
         var meta = '';
