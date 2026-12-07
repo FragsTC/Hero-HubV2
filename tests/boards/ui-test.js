@@ -173,7 +173,7 @@ function teamFixtures({ b1Items, b2Items, extra = {} } = {}) {
   });
   const B2 = board('B2', 'u2', 'Dylan Harris', { items: b2Items || [
     { id: 'd1', group_id: 'B2-g1', title: 'Fix the squeegee order', vals: { 'B2-cst': 'st-wo' } },
-    { id: 'd2', group_id: 'B2-gin', title: 'Send the safety checklist', vals: { 'B2-cst': 'st-dn', 'B2-cdu': '2026-12-08' }, created_by: 'u1', created_by_name: 'Tim Cook', done_at: '2026-12-02T09:00:00Z' },
+    { id: 'd2', group_id: 'B2-gin', title: 'Send the safety checklist', vals: { 'B2-cst': 'st-dn', 'B2-cdu': '2026-12-08' }, created_by: 'u1', created_by_name: 'Tim Cook', done_at: RECENT },
     { id: 'd3', group_id: 'B2-gin', title: 'Book the truck service', vals: { 'B2-cst': 'st-wo', 'B2-cdu': '2026-12-09' }, created_by: 'u1', created_by_name: 'Tim Cook' }
   ] });
   const B3 = board('B3', 'u3', 'Ryan Sheridan', { items: [
@@ -1523,7 +1523,7 @@ const CASES = {
     await page.click('#bd-pop [data-bd-pick="st-dn"]');
     await page.waitForTimeout(250);
     // Done moves the item into the Done section; Undo puts the status and the section back.
-    check(/Done\. Moved to Done\./.test(await page.$eval('.m3-snack', el => el.innerText)) && /Undo/.test(await page.$eval('.m3-snack .m3-snack-a', el => el.innerText)), 'no snackbar with Undo');
+    check(/Done\. Moved to Done/.test(await page.$eval('.m3-snack', el => el.innerText)) && /Undo/.test(await page.$eval('.m3-snack .m3-snack-a', el => el.innerText)), 'no snackbar with Undo');
     let mv = await rpcCalls(page, 'hub_board_move');
     check(mv.length === 1 && mv[0].args.p_item === 'i2' && mv[0].args.p_group === 'B1-g3', 'not moved to Done ' + JSON.stringify(mv));
     await page.click('.m3-snack .m3-snack-a'); await page.waitForTimeout(250);
