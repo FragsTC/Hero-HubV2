@@ -319,7 +319,8 @@
     // No boards yet: no empty switcher (the page body explains what to do). Phones: the switcher is the hero's title.
     var sel = !state.boards.length || heroOn() ? '' : '<label class="m-sr" for="bd-switch">Board</label><div class="bd-switch-wrap"><span class="bd-switch-ic" aria-hidden="true">' + icon('layout-kanban', 20) + '</span><select id="bd-switch">' + boardOptions() + '</select></div>';
     var who = '';
-    if(cur && !isOwner()) who = '<span class="bd-ro-chip">' + icon('users', 16) + '<span>' + (adminCare() ? 'Owner inactive: you can move items' : 'You can comment and add to From others') + '</span></span>';
+    // Someone else's board: no "you can comment" note (owner's call). Admins on an inactive owner's board still see why they can move items.
+    if(cur && !isOwner() && adminCare()) who = '<span class="bd-ro-chip">' + icon('users', 16) + '<span>Owner inactive: you can move items</span></span>';
     // One row: board, Table / Cards, filter menu, then ⋯ (Add to another board, Board settings) and + New.
     var view = '';
     if(cur && state.filter !== 'sent'){
