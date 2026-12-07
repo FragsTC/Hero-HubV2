@@ -303,7 +303,7 @@
     var sc = document.querySelector('#boards-root .bd-scroll'), kb = document.querySelector('#boards-root .bd-kanban'), a = document.activeElement, f = null;
     if(a && root() && root().contains(a)){
       var row = a.closest('[data-bd-item],[data-bd-card]');
-      f = { item: row && (row.getAttribute('data-bd-item') || row.getAttribute('data-bd-card')), attrs: ['data-bd-menu', 'data-bd-edit', 'data-bd-open', 'data-bd-title-edit', 'data-bd-fbtn', 'data-bd-more', 'data-bd-new', 'data-bd-add', 'data-bd-quick', 'data-bd-added-btn', 'data-bd-fx', 'data-bd-fclear', 'data-bd-sel', 'data-bd-selall'].filter(function(k){ return a.hasAttribute(k); }), cell: a.closest('[data-bd-cell]') && a.closest('[data-bd-cell]').getAttribute('data-bd-cell'), id: a.id };
+      f = { item: row && (row.getAttribute('data-bd-item') || row.getAttribute('data-bd-card')), attrs: ['data-bd-menu', 'data-bd-edit', 'data-bd-open', 'data-bd-title-edit', 'data-bd-fbtn', 'data-bd-more', 'data-bd-new', 'data-bd-add', 'data-bd-quick', 'data-bd-added-btn', 'data-bd-fx', 'data-bd-fclear', 'data-bd-thf', 'data-bd-sel', 'data-bd-selall'].filter(function(k){ return a.hasAttribute(k); }), cell: a.closest('[data-bd-cell]') && a.closest('[data-bd-cell]').getAttribute('data-bd-cell'), id: a.id };
       f.val = f.attrs[0] ? a.getAttribute(f.attrs[0]) : '';
     }
     return { left: sc ? sc.scrollLeft : 0, kleft: kb ? kb.scrollLeft : 0, focus: f };
@@ -758,7 +758,11 @@
   function tableHtml(){
     var cols = visibleCols();
     var colgroup = '<colgroup><col class="bd-col-title">' + cols.map(function(c){ return '<col style="width:' + (COLW[c.type] || 160) + 'px">'; }).join('') + '</colgroup>';
-    var thead = '<thead><tr><th scope="col" class="bd-th-title">Item</th>' + cols.map(function(c){ return '<th scope="col" data-bd-col="' + esc(c.id) + '" class="bd-th bd-t-' + esc(c.type) + '">' + esc(c.title) + '</th>'; }).join('') + '</tr></thead>';
+    var thead = '<thead><tr><th scope="col" class="bd-th-title">Item</th>' + cols.map(function(c){
+      var fc = filterCols().indexOf(c) >= 0 && state.filter !== 'sent', on = fc && !!(colf[c.id] && colf[c.id].length), lbl = esc(c.title);
+      // A filterable column's header opens that column's filter, so it can be reached from anywhere down the board.
+      if(fc) lbl = '<button type="button" class="bd-thf' + (on ? ' is-on' : '') + '" data-bd-thf="' + esc(c.id) + '" aria-haspopup="menu" aria-expanded="false" aria-label="Filter by ' + esc(c.title) + (on ? ', ' + esc(colSummary(c)) : '') + '"><span>' + esc(c.title) + '</span>' + icon('filter', 14) + '</button>';
+      return '<th scope="col" data-bd-col="' + esc(c.id) + '" class="bd-th bd-t-' + esc(c.type) + (fc ? ' has-f' : '') + '">' + lbl + '</th>'; }).join('') + '</tr></thead>';
     var tones = heroOn() ? toneMap() : null;
     return '<div class="bd-board">' + shownGroups().map(function(g){
       var its = shownItems(g), c = isCollapsed(g), hid = its.length < itemsIn(g).length;
@@ -1919,7 +1923,7 @@
   function boardOf(uid){ return state.boards.filter(function(b){ return b.owner === uid; })[0] || null; }
   // ---------- toolbar menus: the filter ("All ▾") and ⋯ (Add to another board, Board settings) ----------
   // One element for both, so only one is ever open. A popover under its button; a bottom sheet on phones.
-  var tmenu = null, tscrim = null, tTrigger = null, tKind = null;
+  var tmenu = null, tscrim = null, tTrigger = null, tKind = null, tmenuAt = 0;
   function sheet(){ return !!(window.matchMedia && window.matchMedia(NARROW_MQ).matches); }
   function tItems(){ return [].slice.call(tmenu.querySelectorAll('[role=menuitem]:not([aria-disabled="true"]), [role=menuitemradio], [role=menuitemcheckbox]')); }
   function ensureTmenu(){
@@ -1977,8 +1981,14 @@
   }
   // Re-render the board under an open Filter menu (ticking a column value shows the result straight away).
   function liveRender(){
+    var hf = tTrigger && tTrigger.getAttribute('data-bd-thf'), y = hf && tTrigger.getBoundingClientRect().top;
+    tmenuAt = Date.now();
     tmenuLive = true; try{ render(); } finally { tmenuLive = false; }
     var fb = document.querySelector('#boards-root [data-bd-fbtn]');
+    if(hf){   // stay on the column header it was opened from (the nearest one, as every section repeats the headers)
+      var best = null; [].slice.call(document.querySelectorAll('#boards-root [data-bd-thf="' + hf + '"]')).forEach(function(b){ var d = Math.abs(b.getBoundingClientRect().top - y); if(!best || d < best[0]) best = [d, b]; });
+      if(best) fb = best[1];
+    }
     if(fb){ tTrigger = fb; fb.setAttribute('aria-expanded', 'true'); }
   }
   function fillTmenu(kind, focusSel){
@@ -1992,6 +2002,7 @@
   function openTmenu(trigger, kind){
     ensureTmenu(); closePop(); closeMenu(); closeTmenu();
     if(!document.body.contains(trigger)) trigger = document.querySelector('#boards-root [data-bd-fbtn]') || trigger;   // closing can redraw the toolbar
+    tmenuAt = Date.now();
     tTrigger = trigger; tKind = kind; trigger.setAttribute('aria-expanded', 'true');
     var h = tmenuHtml(kind);
     var sh = sheet();
@@ -2045,7 +2056,7 @@
     if(t) t.setAttribute('aria-expanded', 'false');
     if(pendingRender) render();
     if(refocus){
-      if(!t || !document.body.contains(t)) t = document.querySelector('#boards-root [' + (k === 'filter' ? 'data-bd-fbtn' : 'data-bd-more') + ']');
+      if(!t || !document.body.contains(t)) t = document.querySelector('#boards-root [' + (k === 'filter' || (k && k.indexOf('col:') === 0) ? 'data-bd-fbtn' : 'data-bd-more') + ']');
       if(t) try{ t.focus({ preventScroll: true }); }catch(e){}
     }
   }
@@ -2188,7 +2199,8 @@
     r.addEventListener('click', function(e){
       var t = e.target.closest('button, [data-bd-card], a'); if(!t || !r.contains(t)) return;
       var row = t.closest('[data-bd-item]'), id = row && row.getAttribute('data-bd-item');
-      if(t.hasAttribute('data-bd-fbtn') || t.hasAttribute('data-bd-more') || t.hasAttribute('data-bd-added-btn')){ var k = t.hasAttribute('data-bd-fbtn') ? 'filter' : t.hasAttribute('data-bd-added-btn') ? 'added' : 'more'; if(tmenu && !tmenu.hidden && tKind === k) closeTmenu(); else openTmenu(t, k); }
+      if(t.hasAttribute('data-bd-thf')){ var hk = 'col:' + t.getAttribute('data-bd-thf'); if(tmenu && !tmenu.hidden && tKind === hk && tTrigger === t) closeTmenu(); else openTmenu(t, hk); }
+      else if(t.hasAttribute('data-bd-fbtn') || t.hasAttribute('data-bd-more') || t.hasAttribute('data-bd-added-btn')){ var k = t.hasAttribute('data-bd-fbtn') ? 'filter' : t.hasAttribute('data-bd-added-btn') ? 'added' : 'more'; if(tmenu && !tmenu.hidden && tKind === k) closeTmenu(); else openTmenu(t, k); }
       else if(t.hasAttribute('data-bd-new')) newHere();
       else if(t.hasAttribute('data-bd-tick')) tickItem(t.getAttribute('data-bd-tick'), t);
       else if(t.hasAttribute('data-bd-ntick')) tickItem(t.getAttribute('data-bd-ntick'), t);
@@ -2226,6 +2238,8 @@
       // Tapping a cell cut off at the table's edge makes the browser scroll it into view: that scroll comes with the tap
       // that opens the popup, so it must not close it again. Scrolling the table yourself afterwards still closes it.
       if(Date.now() - popOpenedAt < 600){ if(pop && !pop.hidden && popAnchor && popAnchor.isConnected) placeFloat(pop, popAnchor); return; }
+      // Same for a column filter: opening it from a header, or the live redraw after a tick, restores the sideways scroll.
+      if(Date.now() - tmenuAt < 600){ if(tmenu && !tmenu.hidden && tTrigger && tTrigger.isConnected && !tmenu.classList.contains('is-sheet')) placeFloat(tmenu, tTrigger); return; }
       closePop(); closeMenu(); closeTmenu();
     }, true);
   }
