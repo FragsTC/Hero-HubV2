@@ -7,6 +7,7 @@ const CORE_ASSETS = [
   '/css/materialm.css?v=8.76.31-materialm',
   '/js/error-report.js?v=8.76.31-materialm',
   '/js/vendor/supabase.min.js?v=8.76.31-materialm',
+  '/js/vendor/gsap.min.js?v=8.76.31-materialm',
   '/js/config.js?v=8.76.31-materialm',
   '/js/preload.js?v=8.76.31-materialm',
   '/js/lazy.js?v=8.76.31-materialm',   // loads the pages below that few people open on first open; they stay precached
