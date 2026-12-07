@@ -116,7 +116,7 @@
     var s = st(r), i = ICON[s];
     return '<button type="button" class="tu-row' + (late(r) ? ' is-late' : '') + '" data-tu-open="' + esc(r.id) + '">' +
       '<span class="tu-ri ' + i[1] + '" aria-hidden="true">' + ic(i[0], 20) + '</span>' +
-      '<span class="tu-rm"><b>' + esc(r.customer || 'Touch-up') + '</b><span class="tu-rs">' + whenLine(r) + '</span>' +
+      '<span class="tu-rm"><b>' + esc(r.customer || 'Touch-up') + '</b><span class="tu-rs">' + (r.address ? esc(r.address) + '<br>' : '') + whenLine(r) + '</span>' +
       '<span class="tu-rt">' + missTags(r) + verdictTag(r) + avs(r) + '</span></span></button>';
   }
 
@@ -211,7 +211,7 @@
     var mgr = isMgr(), s = st(r), body = document.createElement('div'); body.className = 'tu-detail';
     var step = function(lab, cls){ return '<div class="' + cls + '"><i></i>' + esc(lab) + '</div>'; };
     var src = name(SRC, r.source);
-    body.innerHTML = '<div class="tu-dh"><div><h3>' + esc(r.customer || 'Touch-up') + '</h3>' + (r.issue ? '<p>' + esc(r.issue) + '</p>' : '') + '</div>' + (late(r) ? '<span class="tu-tag is-bad">Overdue</span>' : '') + '</div>' +
+    body.innerHTML = '<div class="tu-dh"><div><h3>' + esc(r.customer || 'Touch-up') + '</h3>' + (r.address ? '<p>' + esc(r.address) + '</p>' : '') + (r.issue ? '<p>' + esc(r.issue) + '</p>' : '') + '</div>' + (late(r) ? '<span class="tu-tag is-bad">Overdue</span>' : '') + '</div>' +
       '<div class="tu-steps">' + step('Reported ' + fmtDate(reportedOn(r)), 'is-done') + step(s === 'open' ? 'Schedule' : 'Scheduled' + (r.schedDate ? ' ' + fmtDate(r.schedDate) : ''), s === 'open' ? 'is-now' : 'is-done') + step(s === 'fixed' ? 'Fixed' + (r.fixedOn ? ' ' + fmtDate(r.fixedOn) : '') : 'Fixed', s === 'fixed' ? 'is-done' : s === 'scheduled' ? 'is-now' : '') + '</div>' +
       '<div class="tu-rt">' + missTags(r) + '</div>' +
       '<dl class="tu-kv">' + (src ? '<dt>Came in by</dt><dd>' + esc(src) + '</dd>' : '') + (r.smJob ? '<dt>ServiceMinder</dt><dd>' + esc(r.smJob) + '</dd>' : '') +
@@ -256,7 +256,8 @@
   function openForm(){
     if(!window.hhSheet || !isMgr()) return;
     var body = document.createElement('div'); body.className = 'tu-form';
-    body.innerHTML = '<label class="m3-field"><span>Customer <i class="tu-req">*</i></span><input id="tu-customer" maxlength="120" autocomplete="off" placeholder="Name or street"></label>' +
+    body.innerHTML = '<label class="m3-field"><span>Customer name <i class="tu-req">*</i></span><input id="tu-customer" maxlength="120" autocomplete="off" placeholder="First and last name"></label>' +
+      '<label class="m3-field"><span>Address <i class="tu-req">*</i></span><input id="tu-address" maxlength="200" autocomplete="off" placeholder="Street, city"></label>' +
       '<div class="tu-lab" id="tu-miss-lab">What was missed <i class="tu-req">*</i></div>' + chipGroup('tu-miss', MISS, true) +
       '<label class="m3-field"><span>Details (optional)</span><textarea id="tu-issue" rows="2" maxlength="500" placeholder="Which windows, what the customer said"></textarea></label>' +
       '<div class="tu-lab">Came in by</div>' + chipGroup('tu-src', SRC, false, true) +
@@ -277,11 +278,11 @@
     });
     function on(id){ return Array.prototype.slice.call(body.querySelectorAll('#' + id + ' [aria-checked="true"]')); }
     function submit(){
-      var customer = body.querySelector('#tu-customer').value.trim(), miss = on('tu-miss').map(function(b){ return b.getAttribute('data-v'); });
-      if(!customer || !miss.length){ snack(!customer ? 'Add the customer.' : 'Pick what was missed.', { kind: 'error' }); return false; }
+      var customer = body.querySelector('#tu-customer').value.trim(), address = body.querySelector('#tu-address').value.trim(), miss = on('tu-miss').map(function(b){ return b.getAttribute('data-v'); });
+      if(!customer || !address || !miss.length){ snack(!customer ? 'Add the customer’s name.' : !address ? 'Add the address.' : 'Pick what was missed.', { kind: 'error' }); var f = body.querySelector(!customer ? '#tu-customer' : !address ? '#tu-address' : '#tu-miss [data-v]'); if(f) f.focus(); return false; }
       var crew = on('tu-crew'), src = on('tu-src')[0], files = body.querySelector('#tu-photos').files;
       return uploadPhotos(files).then(function(photos){
-        var data = { customer: customer, miss: miss, missNames: miss.map(function(k){ return name(MISS, k); }), issue: body.querySelector('#tu-issue').value.trim(),
+        var data = { customer: customer, address: address, miss: miss, missNames: miss.map(function(k){ return name(MISS, k); }), issue: body.querySelector('#tu-issue').value.trim(),
           source: src ? src.getAttribute('data-v') : '', smJob: body.querySelector('#tu-sm').value.trim(), jobDate: body.querySelector('#tu-job').value,
           reported: today(), crew: crew.map(function(b){ return b.getAttribute('data-v'); }), crewNames: crew.map(function(b){ return b.getAttribute('data-name'); }),
           status: 'open', verdict: '', photos: photos };

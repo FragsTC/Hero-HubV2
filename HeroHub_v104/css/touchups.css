@@ -110,3 +110,7 @@
 .tu-photo input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .tu-photo:focus-within { outline: 2px solid var(--m-primary); outline-offset: 2px; }
 .tu-photo small { font-weight: 400; color: var(--m-text-3); }
+
+/* Chosen chips in the sheets (these chips use aria-checked; the shared chip style keys off aria-pressed). */
+.tu-form .m3-chip[aria-checked="true"], .tu-detail .m3-chip[aria-checked="true"] { background: var(--m-primary); border-color: transparent; color: #fff; }
+.tu-form .m3-chip[aria-checked="true"] .tu-av { box-shadow: 0 0 0 2px #fff; }
