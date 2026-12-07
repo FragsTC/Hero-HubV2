@@ -493,7 +493,7 @@ html .md-hero:is(*, .is-dark.is-dark) { background-image: url("data:image/svg+xm
   body.hq-side #boards-root .bdh-slg i { width: 8px; height: 8px; border-radius: 50%; box-shadow: 0 0 0 1.5px rgba(255,255,255,.5); }
   /* one line at every width: the view buttons sit at a fixed height under it, so a second line ran under them.
      Statuses that don't fit scroll sideways, with a fade at the edge. */
-  body.hq-side #boards-root .bdh-slg { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 4px 12px; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); padding-right: 24px; }
+  body.hq-side #boards-root .bdh-slg { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 4px 12px; padding-left: 2px; margin-left: -2px; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); padding-right: 24px; }
   body.hq-side #boards-root .bdh-slg::-webkit-scrollbar { display: none; }
   @media (max-width: 719px) { body.hq-side #boards-root .bdh-slg { gap: 4px 10px; font-size: 12px; } }
   /* the board's controls, at the hero's bottom left */
