@@ -51,6 +51,18 @@ const CASES = {
     // Trucks: open repairs + maintenance due soon / overdue, from the modules' own lists.
     await s.page.evaluate(() => { window.HQRepairs = { loaded: true, openItems: () => [1, 2] }; window.HQMaint = { loaded: true, attention: () => [1] }; hhPaintNav(); });
     check(await badge(s.page, 'truckinspect') === '3', 'truck badge: ' + await badge(s.page, 'truckinspect'));
+    // Hovering a row with a count: the pin that fades in never sits on the count (a row with a sub-menu too).
+    await s.page.evaluate(() => hhNavCount('boards', 14));
+    let seen = 0;
+    for (const g of ['upsells', 'boards']) {
+      const sel = '#hh-desktop-sidebar .m-nav-item:has(> button[data-go="' + g + '"])';
+      if (!(await s.page.$(sel + ' > .m-nav-pin')) || !(await s.page.$(sel + ' .m-nav-badge'))) continue;
+      seen++;
+      await s.page.hover(sel + ' > button[data-go]'); await wait(s.page, 300);
+      const o = await s.page.evaluate((q) => { const r = (e) => e.getBoundingClientRect(), b = r(document.querySelector(q + ' .m-nav-badge')), p = r(document.querySelector(q + ' > .m-nav-pin')); return b.right <= p.left + 1 || b.left >= p.right - 1; }, sel);
+      check(o, g + ': pin overlaps the count on hover');
+    }
+    check(seen > 0, 'no row with both a pin and a count to check');
     // Mini mode: a dot on the icon.
     await s.page.click('#m-menu-btn'); await s.page.mouse.move(900, 600); await wait(s.page, 350);
     const dot = await s.page.$eval('[data-go="upsells"] .m-nav-badge', el => { const r = el.getBoundingClientRect(), c = getComputedStyle(el); return { w: Math.round(r.width), fs: c.fontSize }; });
