@@ -85,11 +85,28 @@
       btn = '<button type="button" role="switch" class="sb-switch st-sw' + (p && p.on ? ' is-on' : '') + '" aria-checked="' + !!(p && p.on) + '" aria-label="Phone notifications on this device"' + (p && btn ? ' data-st-push="' + (p.on ? 'off' : 'on') + '"' : ' disabled') + '><span></span></button>';
       return section('push', 'bell', 'primary', 'Notifications', '',
         tiled(row('Phone notifications', help, btn), 'bell', 'sky') +
-        tiled(row('Under the bell', 'Everything shows in the list too', '<button type="button" class="st-go" data-st-bell aria-label="Open the list">' + ic('chevron-right', 20) + '</button>'), 'news', 'mint'));
+        tiled(row('Under the bell', 'Everything shows in the list too', '<button type="button" class="st-go" data-st-bell aria-label="Open the list">' + ic('chevron-right', 20) + '</button>'), 'news', 'mint') +
+        tiled(row('Number on the icon', badgeHelp(), '<button type="button" class="fx-btn" data-st-badge>Test</button>'), 'apps', 'peach'));
     }
     return section('push', 'bell', 'primary', 'Notifications', 'Phone notifications for this device.',
       tiled(row('Phone notifications ' + pill, help, btn, stack), 'bell', 'sky') +
-      tiled(row('In the app', 'Everything also shows under the bell at the top, on every device.', '<button type="button" class="fx-btn" data-st-bell>Open the list</button>', 'is-stack-sm'), 'apps', 'mint'));
+      tiled(row('In the app', 'Everything also shows under the bell at the top, on every device.', '<button type="button" class="fx-btn" data-st-bell>Open the list</button>', 'is-stack-sm'), 'apps', 'mint') +
+      tiled(row('Number on the icon', badgeHelp(), '<button type="button" class="fx-btn" data-st-badge>Test</button>', 'is-stack-sm'), 'apps', 'peach'));
+  }
+
+  // "Number on the icon": puts a 3 on the Hero HQ icon so you can check your phone shows it, and says why not if it can't.
+  function badgeHelp(){ return S.badgeMsg || 'Puts a 3 on the Hero HQ icon. Close the app to check it.'; }
+  function testBadge(){
+    var why = '';
+    var standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+    var perm = typeof Notification === 'undefined' ? 'none' : Notification.permission;
+    if(!('setAppBadge' in navigator)) why = standalone ? 'This phone can’t put numbers on the icon (needs iOS 16.4 or later).' : 'Open Hero HQ from its Home Screen icon, then try again.';
+    else if(perm !== 'granted') why = 'Turn on phone notifications above first. The number needs them.';
+    if(why){ S.badgeMsg = why; render(); return; }
+    navigator.setAppBadge(3).then(function(){
+      S.badgeMsg = 'Sent a 3 to the icon. Close Hero HQ and look. No number? Check Settings › Notifications › Hero HQ › Badges, and that a Focus isn’t hiding badges.';
+      render();
+    }, function(e){ S.badgeMsg = 'Your phone refused it' + (e && e.name ? ' (' + e.name + ')' : '') + '.'; render(); });
   }
 
   function signInHtml(){
@@ -323,6 +340,7 @@
       (b.getAttribute('data-st-push') === 'on' ? window.hhNotify.enable() : window.hhNotify.disable()).then(loadPush, loadPush);
       return;
     }
+    if(b.hasAttribute('data-st-badge')){ testBadge(); return; }
     if(b.hasAttribute('data-st-bell')){ if(window.hhNotify){ e.stopPropagation(); window.hhNotify.open(); } return; }
     if(b.hasAttribute('data-st-pass')){ passwordDialog(); return; }
     if(b.hasAttribute('data-st-update')){ getLatest(); return; }
