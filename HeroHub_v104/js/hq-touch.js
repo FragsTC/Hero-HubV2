@@ -1,0 +1,168 @@
+// Two small pieces that work on every page:
+// 1. Pull down to refresh. The installed app (Home Screen icon) has no browser reload, so pulling the page down from
+//    the very top fills a small blue ring; let go once it's full and the app reloads on the same page (js/polish.js
+//    reopens it) and says "Up to date". In a browser tab the browser's own pull to refresh is left alone.
+// 2. Keyboard focus stays inside an open pop-up window. Tab and Shift+Tab cycle through the window's own controls,
+//    focus moves into a window when it opens, and goes back to where it was when it closes.
+(function(){
+  'use strict';
+
+  // ---------- shared: the pop-up window on top, if any ----------
+  var FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"]), [contenteditable="true"]';
+  function shown(el){
+    if(!el || !el.isConnected || el.closest('[hidden], [inert]')) return false;
+    if(!el.getClientRects().length) return false;
+    var cs = getComputedStyle(el);
+    if(cs.visibility === 'hidden' || cs.display === 'none') return false;
+    // Parked windows: faded out with clicks off, or moved off the screen.
+    if(cs.pointerEvents === 'none' && parseFloat(cs.opacity) === 0) return false;
+    var r = el.getBoundingClientRect();
+    return r.right > 0 && r.bottom > 0 && r.left < window.innerWidth && r.top < window.innerHeight;
+  }
+  function topModal(){
+    var l = document.querySelectorAll('[aria-modal="true"], dialog[open]');
+    for(var i = l.length - 1; i >= 0; i--) if(shown(l[i])) return l[i];
+    return null;
+  }
+  function focusables(root){
+    return Array.prototype.filter.call(root.querySelectorAll(FOCUSABLE), function(el){ return shown(el) && el.tabIndex >= 0; });
+  }
+  window.hqTopModal = topModal;
+
+  // ---------- 2. focus stays in the open window ----------
+  var lastOutside = null, current = null, pending = false;
+  document.addEventListener('focusin', function(e){
+    var m = topModal(), t = e.target;
+    if(!m){ if(t && t !== document.body) lastOutside = t; return; }
+    if(!m.contains(t)){
+      // Focus wandered behind the window (a click on the page under it, a script): put it back.
+      var f = focusables(m), to = f[0];
+      if(!to){ if(!m.hasAttribute('tabindex')) m.setAttribute('tabindex', '-1'); to = m; }
+      try{ to.focus({ preventScroll: true }); }catch(err){}
+    }
+  });
+  document.addEventListener('keydown', function(e){
+    if(e.key !== 'Tab' || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+    var m = topModal(); if(!m) return;
+    var f = focusables(m); if(!f.length){ e.preventDefault(); return; }
+    var a = document.activeElement, first = f[0], last = f[f.length - 1];
+    if(!m.contains(a)){ e.preventDefault(); (e.shiftKey ? last : first).focus(); }
+    else if(e.shiftKey && a === first){ e.preventDefault(); last.focus(); }
+    else if(!e.shiftKey && a === last){ e.preventDefault(); first.focus(); }
+  });
+  // Windows opening and closing: move focus in, and back out to where it was.
+  function check(){
+    pending = false;
+    var m = topModal();
+    if(m === current) return;
+    var was = current; current = m;
+    if(m){
+      if(!m.contains(document.activeElement)){
+        // Give the window's own code a moment to focus its first field.
+        setTimeout(function(){
+          if(topModal() !== m || m.contains(document.activeElement)) return;
+          var f = focusables(m); if(f[0]) try{ f[0].focus({ preventScroll: true }); }catch(err){}
+        }, 80);
+      }
+    } else if(was){
+      setTimeout(function(){
+        var a = document.activeElement;
+        if(topModal() || (a && a !== document.body && a.isConnected && shown(a))) return;
+        if(lastOutside && lastOutside.isConnected && shown(lastOutside)) try{ lastOutside.focus({ preventScroll: true }); }catch(err){}
+      }, 80);
+    }
+  }
+  function queue(){ if(!pending){ pending = true; requestAnimationFrame(check); } }
+  function startWatch(){
+    new MutationObserver(queue).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'open', 'class', 'aria-modal', 'inert'] });
+  }
+  if(document.body) startWatch(); else document.addEventListener('DOMContentLoaded', startWatch);
+
+  // ---------- 1. pull down to refresh ----------
+  var THRESH = 80, MAX = 130;
+  function standalone(){ try{ return !!((window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true); }catch(e){ return false; } }
+  function enabled(){ return standalone() || document.documentElement.hasAttribute('data-ptr-test'); }
+  function scrolledInside(el){
+    for(; el && el !== document.body && el !== document.documentElement; el = el.parentElement){
+      if(el.scrollTop > 0){ var oy = getComputedStyle(el).overflowY; if(oy === 'auto' || oy === 'scroll') return true; }
+    }
+    return false;
+  }
+  function blocked(t){
+    var b = document.body;
+    if(b.classList.contains('mc-open') || b.classList.contains('m-drawer-open')) return true;
+    if(topModal() || document.querySelector('.m3-sheet.is-open, .m3-scrim.is-open, .hq-dlg-scrim')) return true;
+    if(t && t.closest && t.closest('input, textarea, select, [contenteditable="true"], .mc, .m3-sheet, .bd-kanban, canvas, video, [data-no-ptr]')) return true;
+    return scrolledInside(t);
+  }
+  var ptr = null, ring = null, sx = 0, sy = 0, dist = 0, on = false, busy = false;
+  var CIRC = 2 * Math.PI * 9;
+  function build(){
+    if(ptr) return;
+    ptr = document.createElement('div'); ptr.className = 'hq-ptr'; ptr.setAttribute('aria-hidden', 'true');
+    ptr.innerHTML = '<span class="hq-ptr-dot"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round">' +
+      '<circle cx="12" cy="12" r="9" class="hq-ptr-track"/><circle cx="12" cy="12" r="9" class="hq-ptr-arc" transform="rotate(-90 12 12)" stroke-dasharray="' + CIRC.toFixed(2) + '" stroke-dashoffset="' + CIRC.toFixed(2) + '"/></svg></span>';
+    document.body.appendChild(ptr);
+    ring = ptr.querySelector('.hq-ptr-arc');
+  }
+  function paint(d){
+    build();
+    var p = Math.min(1, d / THRESH), y = Math.min(MAX, d) * 0.6;
+    ptr.classList.add('is-on');
+    ptr.classList.toggle('is-ready', p >= 1);
+    ptr.style.transform = 'translate(-50%, ' + Math.round(y) + 'px)';
+    ptr.style.opacity = String(Math.min(1, p * 1.6));
+    ring.setAttribute('stroke-dashoffset', (CIRC * (1 - p * 0.92)).toFixed(2));
+  }
+  function hide(){
+    if(!ptr) return;
+    ptr.classList.remove('is-on', 'is-ready', 'is-busy');
+    ptr.style.transform = ''; ptr.style.opacity = '';
+  }
+  function refresh(){
+    busy = true;
+    ptr.classList.add('is-busy');
+    ptr.style.transform = 'translate(-50%, ' + Math.round(THRESH * 0.6) + 'px)';
+    try{ sessionStorage.setItem('hq-ptr', '1'); }catch(e){}
+    var done = false, go = function(){ if(done) return; done = true; location.reload(); };
+    // Ask for a newer version of the app on the way, but never wait long for it.
+    setTimeout(go, 1200);
+    try{
+      if(navigator.serviceWorker && navigator.serviceWorker.getRegistration){
+        navigator.serviceWorker.getRegistration().then(function(r){ return r && r.update(); }).then(function(){ setTimeout(go, 250); }, function(){ setTimeout(go, 250); });
+      } else setTimeout(go, 400);
+    }catch(e){ setTimeout(go, 400); }
+  }
+  document.addEventListener('touchstart', function(e){
+    on = false; dist = 0;
+    if(busy || e.touches.length !== 1 || !enabled()) return;
+    if((window.scrollY || document.documentElement.scrollTop || 0) > 0) return;
+    if(blocked(e.target)) return;
+    sx = e.touches[0].clientX; sy = e.touches[0].clientY; on = true;
+  }, { passive: true });
+  document.addEventListener('touchmove', function(e){
+    if(!on) return;
+    var t = e.touches[0], dy = t.clientY - sy, dx = Math.abs(t.clientX - sx);
+    if(dist === 0 && (dy < 6 || dx > dy)){ if(dy < -4 || dx > 10) on = false; return; }   // not a pull down
+    if((window.scrollY || 0) > 0 && dist === 0){ on = false; return; }
+    dist = Math.max(0, dy);
+    paint(dist);
+  }, { passive: true });
+  function end(){
+    if(!on) return; on = false;
+    if(dist >= THRESH) refresh(); else hide();
+    dist = 0;
+  }
+  document.addEventListener('touchend', end, { passive: true });
+  document.addEventListener('touchcancel', function(){ on = false; dist = 0; hide(); }, { passive: true });
+  // After the reload: a short "Up to date".
+  var said = false; try{ said = sessionStorage.getItem('hq-ptr') === '1'; if(said) sessionStorage.removeItem('hq-ptr'); }catch(e){}
+  if(said){
+    var tries = 0;
+    (function say(){
+      if(typeof window.hhSnack === 'function' && document.body) return void setTimeout(function(){ window.hhSnack('Up to date'); }, 600);
+      if(++tries < 40) setTimeout(say, 150);
+    })();
+  }
+  window.hqPullRefresh = { threshold: THRESH };
+})();

@@ -628,3 +628,10 @@ body.bd-selecting .m3-fab { display: none !important; }
   .bd-sel, .bd-sel-sp { width: 44px; height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) { .bd-tmenu.is-sheet { animation: none; } .bd-kcard, .bd-card, .bd-table tbody td, .bd-table .bd-menu-btn { transition: none !important; } .bd-kcard:hover, .bd-card:hover { transform: none !important; } }
+
+/* Duo folded with the side dock: the board columns stop at the page edge and fade out there, instead of running right
+   up to the dock and being cut off hard beside it. The padding lets the last column finish clear of the fade. */
+@media (max-width: 599px) {
+  body.hq-side-r .bd-kanban { margin-right: 0; padding-right: 16px; scroll-padding-right: 16px; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 16px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 16px), transparent); }
+  body.hq-side-l .bd-kanban { margin-left: 0; padding-left: 16px; scroll-padding-left: 16px; -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 16px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 16px), transparent); }
+}

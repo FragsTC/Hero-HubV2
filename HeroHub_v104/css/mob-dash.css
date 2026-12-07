@@ -568,3 +568,7 @@ html .md-hero:is(*, .is-dark.is-dark) { background-image: url("data:image/svg+xm
   .hq-dk-add-ic { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--m-primary-light, #E5F1F8); color: var(--m-primary-text, #0067A6); }
   .hq-dk-add-none { margin: 0; color: var(--m-text-2, #4A6172); }
 }
+
+/* Side dock (Duo folded): the Home icon's outline is drawn at half strength in the icon set, which reads as greyed out
+   on the dark dock next to the other icons, so show it at full strength there. */
+html body.hq-side .m3-nav.md-pillnav .m3-nav-i[data-ic="home"] .hq-dk-o [opacity] { opacity: 1; }
