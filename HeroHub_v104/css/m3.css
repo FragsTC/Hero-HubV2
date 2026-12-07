@@ -224,3 +224,38 @@ html[data-theme="dark"] .hq-ptr-dot { box-shadow: 0 0 0 1px rgba(255, 255, 255, 
 .mc-card.mc-grab-y::before { top: 5px; left: 50%; width: 36px; height: 4px; margin-left: -18px; }
 .mc-card.mc-grab-r::before { right: 4px; top: 50%; width: 4px; height: 36px; margin-top: -18px; }
 .mc-card.mc-grab-l::before { left: 4px; top: 50%; width: 4px; height: 36px; margin-top: -18px; }
+
+/* ---------- Speed dial on + (js/m3.js openDial): labelled shortcuts fan out beside the button ---------- */
+.hq-sd { position: fixed; inset: 0; z-index: 950; }
+.hq-sd-scrim { position: absolute; inset: 0; background: rgba(9, 15, 26, .36); opacity: 0; transition: opacity .18s ease; }
+.hq-sd.is-open .hq-sd-scrim { opacity: 1; }
+.hq-sd-list { position: absolute; display: flex; flex-direction: column-reverse; align-items: flex-end; gap: 12px; max-width: calc(100vw - 32px); }
+.hq-sd.is-side .hq-sd-list { flex-direction: column; }
+.hq-sd.is-left .hq-sd-list { align-items: flex-start; }
+.hq-sd-i { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  opacity: 0; transform: translateY(8px) scale(.96); transition: opacity .16s ease, transform .22s cubic-bezier(.2, .8, .2, 1); transition-delay: calc(var(--sd-n, 0) * 30ms); }
+.hq-sd.is-side .hq-sd-i { transform: translateX(10px) scale(.96); }
+.hq-sd.is-left .hq-sd-i { flex-direction: row-reverse; transform: translateX(-10px) scale(.96); }
+.hq-sd.is-open .hq-sd-i { opacity: 1; transform: none; }
+.hq-sd.is-out .hq-sd-i { transition-delay: 0s; }
+.hq-sd-l { padding: 12px 16px; border-radius: 999px; background: var(--m-surface, #fff); color: var(--m-text, #111c2d); font: 600 15px/1.1 var(--m-font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 240px;
+  box-shadow: 0 1px 2px rgba(16, 32, 46, .12), 0 6px 16px rgba(16, 32, 46, .16); }
+.hq-sd-ic { flex: none; width: 48px; height: 48px; border-radius: 16px; display: grid; place-items: center; background: var(--m-surface, #fff); color: var(--m-primary, #0074BA);
+  box-shadow: 0 1px 2px rgba(16, 32, 46, .12), 0 6px 16px rgba(16, 32, 46, .16); }
+.hq-sd-i.is-page .hq-sd-l, .hq-sd-i.is-page .hq-sd-ic { background: color-mix(in srgb, var(--m-primary, #0074BA) 12%, var(--m-surface, #fff)); color: color-mix(in srgb, var(--m-primary, #0074BA) 82%, #000); }
+html[data-theme="dark"] .hq-sd-i.is-page .hq-sd-l, html[data-theme="dark"] .hq-sd-i.is-page .hq-sd-ic { color: color-mix(in srgb, var(--m-primary, #0074BA) 45%, #fff); }
+html[data-theme="dark"] .hq-sd-l, html[data-theme="dark"] .hq-sd-ic { box-shadow: 0 0 0 1px rgba(255, 255, 255, .08), 0 6px 16px rgba(0, 0, 0, .5); }
+.hq-sd-i:active .hq-sd-ic, .hq-sd-i:active .hq-sd-l { filter: brightness(.95); }
+.hq-sd-i:focus { outline: none; }
+.hq-sd-i:focus-visible .hq-sd-l { outline: 2px solid var(--m-primary, #0074BA); outline-offset: 2px; }
+/* The + stays above the scrim and becomes a close button. */
+body.hq-sd-open .m3-fab { z-index: 955; }
+body.m3-bnav.hq-side.hq-sd-open .hq-dk-act { z-index: 955; }
+.m3-fab.is-sd { gap: 0; padding: 0 16px; }
+.m3-fab.is-sd > * { display: none; }
+.m3-fab.is-sd::after { content: ""; width: 24px; height: 24px; background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6 6 18'/%3E%3C/svg%3E") center / 24px no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6 6 18'/%3E%3C/svg%3E") center / 24px no-repeat; }
+.hq-dk-a[data-dk-act="add"] svg { transition: transform .2s cubic-bezier(.2, .8, .2, 1); }
+.hq-dk-a[data-dk-act="add"].is-sd svg { transform: rotate(45deg); }
+@media (prefers-reduced-motion: reduce){ .hq-sd-scrim, .hq-sd-i, .hq-dk-a[data-dk-act="add"] svg { transition: none; } }

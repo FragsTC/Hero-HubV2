@@ -506,7 +506,7 @@
   // Phones: "Review order (n)" floats over the catalog (js/m3.js) once something is in the order, and opens it.
   function fabSync(n, bump){
     if(!window.hhFab) return;
-    window.hhFab('uniforms', n ? { label: 'Review order (' + n + ')', icon: 'shirt', show: function(){ return !state.sheetOpen; }, run: function(){ state.sheetOpen = true; renderCart(); var c = document.getElementById('uni-cart'); if(c){ var h = c.querySelector('[data-uni-sheet]'); if(h) h.focus({ preventScroll: true }); } } } : null);
+    window.hhFab('uniforms', n ? { label: 'Review order (' + n + ')', icon: 'shirt', direct: true, show: function(){ return !state.sheetOpen; }, run: function(){ state.sheetOpen = true; renderCart(); var c = document.getElementById('uni-cart'); if(c){ var h = c.querySelector('[data-uni-sheet]'); if(h) h.focus({ preventScroll: true }); } } } : null);
     var f = bump && phone() && document.querySelector('.m3-fab'); if(f){ f.classList.remove('gx-bump'); void f.offsetWidth; f.classList.add('gx-bump'); }
   }
   function render(){

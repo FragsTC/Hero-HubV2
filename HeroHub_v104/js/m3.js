@@ -414,7 +414,7 @@
         '<button type="button" class="hq-dk-a" data-dk-act="bell" aria-label="Notifications">' + icon('bell', 24) + '<i class="hq-dk-dot" hidden></i></button>';
       act.addEventListener('click', function(e){
         var b = e.target.closest('[data-dk-act]'); if(!b) return;
-        if(b.getAttribute('data-dk-act') === 'add') openAdd();
+        if(b.getAttribute('data-dk-act') === 'add') openAdd(b);
         else if(window.hhNotify && window.hhNotify.togglePanel){ e.stopPropagation(); window.hhNotify.togglePanel(b); }
         else if(window.goTo) window.goTo('announcements');
       });
@@ -450,18 +450,65 @@
     var seen = {};
     return out.filter(function(i){ var k = i.label.toLowerCase(); if(seen[k]) return false; seen[k] = 1; return true; });
   }
-  function openAdd(){
-    if(!window.hhSheet) return;
-    var items = addItems(), body = document.createElement('div'); body.className = 'hq-dk-add';
-    body.innerHTML = items.length ? items.map(function(i){ return '<button type="button" class="hq-dk-add-i" data-k="' + i.key + '"><span class="hq-dk-add-ic" aria-hidden="true">' + icon(i.icon, 22) + '</span><span>' + esc(i.label) + '</span></button>'; }).join('')
-      : '<p class="hq-dk-add-none">Nothing to add from here.</p>';
-    var sh = window.hhSheet({ title: 'Add', body: body });
-    body.addEventListener('click', function(e){
-      var b = e.target.closest('[data-k]'); if(!b) return;
-      var it = items.filter(function(i){ return i.key === b.getAttribute('data-k'); })[0];
-      sh.close(); if(it) setTimeout(function(){ try{ it.run(); }catch(err){ if(window.console) console.error(err); } }, 60);
-    });
+  // Speed dial: + opens the things you can start, each with its name, fanned out beside the button
+  // (above the floating button on a phone, to the side of the dock on the Duo). The + turns into a close button.
+  var sd = null, sdAnchor = null, sdItems = [];
+  function openAdd(anchor){
+    anchor = anchor || (act && act.querySelector('[data-dk-act="add"]')) || fab;
+    if(sd){ closeDial(); return; }
+    var items = addItems();
+    if(!items.length){ if(window.hhSnack) window.hhSnack('Nothing to add from here.'); return; }
+    if(items.length === 1){ items[0].run(); return; }
+    openDial(anchor, items);
   }
+  function openDial(anchor, items){
+    sdItems = items; sdAnchor = anchor;
+    var side = document.body.classList.contains('hq-side');
+    sd = document.createElement('div'); sd.className = 'hq-sd' + (side ? ' is-side' : '');
+    sd.innerHTML = '<div class="hq-sd-scrim"></div><div class="hq-sd-list" role="dialog" aria-modal="true" aria-label="Add">' +
+      items.map(function(i, n){ return '<button type="button" class="hq-sd-i' + (i.key === 'page' ? ' is-page' : '') + '" data-k="' + i.key + '" style="--sd-n:' + n + '">' +
+        '<span class="hq-sd-l">' + esc(i.label) + '</span><span class="hq-sd-ic" aria-hidden="true">' + icon(i.icon, 22) + '</span></button>'; }).join('') + '</div>';
+    document.body.appendChild(sd);
+    var list = sd.querySelector('.hq-sd-list'), r = anchor && anchor.getClientRects().length ? anchor.getBoundingClientRect() : null;
+    var vw = window.innerWidth, vh = window.innerHeight;
+    if(r && side){
+      var dock = anchor.closest('.hq-dk-act') || anchor, dr = dock.getBoundingClientRect(), right = dr.left > vw / 2;
+      if(right) list.style.right = Math.round(vw - dr.left + 12) + 'px'; else { list.style.left = Math.round(dr.right + 12) + 'px'; sd.classList.add('is-left'); }
+      list.style.top = Math.max(12, Math.round(r.top)) + 'px';
+    } else if(r){
+      list.style.right = Math.max(12, Math.round(vw - r.right)) + 'px';
+      list.style.bottom = Math.round(vh - r.top + 14) + 'px';
+    } else { list.style.right = '16px'; list.style.bottom = '96px'; }
+    // Keep the whole list on screen (a low + on the Duo).
+    var lr = list.getBoundingClientRect();
+    if(side && lr.bottom > vh - 12) list.style.top = Math.max(12, Math.round(vh - 12 - lr.height)) + 'px';
+    document.body.classList.add('hq-sd-open');
+    if(anchor){ anchor.classList.add('is-sd'); anchor.setAttribute('aria-expanded', 'true'); }
+    sd.querySelector('.hq-sd-scrim').addEventListener('click', function(){ closeDial(); });
+    list.addEventListener('click', function(e){
+      var b = e.target.closest('[data-k]'); if(!b) return;
+      var it = sdItems.filter(function(i){ return i.key === b.getAttribute('data-k'); })[0];
+      closeDial(true); if(it) setTimeout(function(){ try{ it.run(); }catch(err){ if(window.console) console.error(err); } }, 60);
+    });
+    sd.addEventListener('keydown', function(e){
+      if(e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); closeDial(); }
+      else if(e.key === 'ArrowDown' || e.key === 'ArrowUp'){
+        var bs = [].slice.call(list.querySelectorAll('.hq-sd-i')), i = bs.indexOf(document.activeElement);
+        e.preventDefault(); bs[(i + (e.key === 'ArrowDown' ? 1 : bs.length - 1)) % bs.length].focus();
+      }
+    });
+    requestAnimationFrame(function(){ if(!sd) return; sd.classList.add('is-open'); var f = list.querySelector('.hq-sd-i'); if(f) try{ f.focus({ preventScroll: true }); }catch(e){} });
+  }
+  function closeDial(silent){
+    if(!sd) return;
+    var el = sd; sd = null;
+    el.classList.remove('is-open'); el.classList.add('is-out');
+    setTimeout(function(){ el.remove(); }, 160);
+    document.body.classList.remove('hq-sd-open');
+    if(sdAnchor){ sdAnchor.classList.remove('is-sd'); sdAnchor.setAttribute('aria-expanded', 'false'); if(!silent) try{ sdAnchor.focus({ preventScroll: true }); }catch(e){} }
+    sdAnchor = null;
+  }
+  window.hqCloseDial = closeDial;
   window.hqDockAdd = openAdd;
   // Side dock: the current page's name sits low in a round pill, where the curve leaves about 34px.
   // All names share one size, shrunk just enough for the longest (Calendar, Time Off) to keep clear of the edge.
@@ -519,7 +566,7 @@
   function runFab(){ var f = curFab(); if(f) try{ f.run(); }catch(e){ if(window.console) console.error(e); } }
   function paintFab(){
     var f = signedIn() && mode() !== 'desk' ? curFab() : null;
-    if(!fab){ fab = document.createElement('button'); fab.type = 'button'; fab.className = 'm3-fab'; fab.hidden = true; fab.onclick = runFab; document.body.appendChild(fab); }
+    if(!fab){ fab = document.createElement('button'); fab.type = 'button'; fab.className = 'm3-fab'; fab.hidden = true; fab.onclick = function(){ if(sd) closeDial(); else if(addItems().length > 1 && !(curFab() || {}).direct) openAdd(fab); else runFab(); }; fab.setAttribute('aria-haspopup', 'dialog'); document.body.appendChild(fab); }
     var html = f ? icon(f.icon || 'plus', 24) + '<span>' + esc(f.label) + '</span>' : '';
     if(fab.__h !== html){ fab.innerHTML = html; fab.__h = html; if(f) fab.setAttribute('aria-label', f.label); }
     fab.hidden = !f || mode() !== 'phone';
@@ -539,6 +586,7 @@
     if(y < 60 || max - y < 40 || d < -6) fab.classList.remove('is-mini'); else if(d > 6) fab.classList.add('is-mini');
   }, { passive: true, capture: true });
   window.addEventListener('hashchange', function(){ if(fab) fab.classList.remove('is-mini'); });
+  window.addEventListener('hashchange', function(){ closeDial(true); });
   var _paintFab = paintFab; paintFab = function(){ _paintFab(); if(fab && fab.__s !== curScreen()){ fab.__s = curScreen(); fab.classList.remove('is-mini'); fabY = 0; } };
 
   // ================= wiring =================
