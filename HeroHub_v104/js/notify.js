@@ -412,5 +412,5 @@
     if(e.target.closest && e.target.closest('#m-account-btn, [data-md="account"]')) setTimeout(paintToggle, 0);
   }, true);
 
-  window.hhNotify = { setIconNumber: setIconNumber, status: status, start: start, togglePanel: togglePanel, paint: paintBell, enable: enable, disable: disable, toggle: toggle, isOn: isOn, open: openPanel, close: closePanel, unread: unread, go: go };
+  window.hhNotify = { setIconNumber: setIconNumber, status: status, start: start, togglePanel: togglePanel, paint: paintBell, enable: enable, disable: disable, toggle: toggle, isOn: isOn, open: openPanel, close: closePanel, unread: unread, go: go, reload: function(){ try{ return load(); }catch(e){} } };
 })();

@@ -82,7 +82,7 @@ const CASES = {
     const s = await setup(browser, { viewport: VP.phone });
     const p = s.page;
     await openRequests(p);
-    await p.click('.m3-fab'); await wait(p, 500);
+    await p.click('.m3-fab'); if (await p.$('.hq-sd-i.is-page')) { await wait(p, 250); await p.click('.hq-sd-i.is-page'); } await wait(p, 500);
     await p.click('[data-add="who"]'); await p.click('[data-pick-who="u2"]');
     await p.click('[data-add="item"]'); await p.fill('#eq-q', 'pole'); await p.click('[data-pick-asset="WFP-03"]');
     await p.click('[data-add="item"]'); await p.fill('#eq-q', 'Extension wand'); await p.keyboard.press('Enter');
@@ -94,7 +94,7 @@ const CASES = {
     check(c && c.args.p_assignees[0] === 'u2' && c.args.p_items.length === 2 && c.args.p_items[0].asset === 'WFP-03' && c.args.p_items[1].name === 'Extension wand' && c.args.p_job.startsWith('Johnson'), 'create args ' + JSON.stringify(c));
     check(!(await p.$('.m3-sheet')), 'sheet still open');
     // missing fields keep the sheet open
-    await p.click('.m3-fab'); await wait(p, 400);
+    await p.click('.m3-fab'); if (await p.$('.hq-sd-i.is-page')) { await wait(p, 250); await p.click('.hq-sd-i.is-page'); } await wait(p, 400);
     await p.click('.m3-sheet-f .m3-btn.is-filled'); await wait(p, 300);
     check(!!(await p.$('.m3-sheet')), 'empty form closed the sheet');
     check(!s.errors.length, 'errors ' + s.errors.join('|')); await s.close();

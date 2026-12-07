@@ -155,7 +155,7 @@ const CASES = {
       const s = await setup(browser, { uid: 'u3', name: 'Ryan Sheridan', role: 'manager', viewport: VP[vp], real: vp === 'phone' });
       const p = s.page;
       if (vp === 'desktop') { check(await p.$('.lb-log') && await p.$('.lb-manage-card'), 'manager has no log/manage'); await p.click('.lb-log'); }
-      else { const fab = await p.$('.m3-fab:not([hidden])'); check(fab && /Log a win/.test(await fab.textContent()), 'no Log a win button'); await fab.click(); }
+      else { const fab = await p.$('.m3-fab:not([hidden])'); check(fab && /Log a win/.test(await fab.textContent()), 'no Log a win button'); await fab.click(); if (await p.$('.hq-sd-i.is-page')) { await wait(p, 250); await p.click('.hq-sd-i.is-page'); } }
       await wait(p, 500);
       const sh = await sheetInfo(p);
       check(sh && sh.title === 'Log a win', 'sheet ' + JSON.stringify(sh));

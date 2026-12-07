@@ -1,7 +1,7 @@
 // Two small pieces that work on every page:
 // 1. Pull down to refresh. The installed app (Home Screen icon) has no browser reload, so pulling the page down from
-//    the very top fills a small blue ring; let go once it's full and the app reloads on the same page (js/polish.js
-//    reopens it) and says "Up to date". In a browser tab the browser's own pull to refresh is left alone.
+//    the very top fills a small blue ring; let go once it's full and the open page loads its data again in place
+//    and says "Up to date". In a browser tab the browser's own pull to refresh is left alone.
 // 2. Keyboard focus stays inside an open pop-up window. Tab and Shift+Tab cycle through the window's own controls,
 //    focus moves into a window when it opens, and goes back to where it was when it closes.
 (function(){
@@ -119,19 +119,45 @@
     ptr.classList.remove('is-on', 'is-ready', 'is-busy');
     ptr.style.transform = ''; ptr.style.opacity = '';
   }
+  // Refresh in place: the open page loads its data again without tearing the app down (a full reload blanked the
+  // screen, flashed other pages and jumped back). Only a newer version of the app waiting to install reloads.
+  function curScreen(){ var a = document.querySelector('.screen.active'); return a ? a.id : ''; }
+  function reloadPage(){
+    var id = curScreen(), y = window.scrollY || 0;
+    try{
+      if(id === 'home' && typeof window.hubSwitchTab === 'function') window.hubSwitchTab('home');
+      else if(id && id !== 'login' && typeof window.goTo === 'function') window.goTo(id);
+    }catch(e){ if(window.console) console.error(e); }
+    try{ window.scrollTo(0, y); }catch(e){}
+    try{ if(window.hhNotify && window.hhNotify.reload) window.hhNotify.reload(); }catch(e){}
+    try{ document.dispatchEvent(new CustomEvent('hq-refresh', { detail: { screen: id } })); }catch(e){}
+  }
+  function newVersion(){
+    return new Promise(function(res){
+      try{
+        if(!navigator.serviceWorker || !navigator.serviceWorker.getRegistration) return res(false);
+        var t = setTimeout(function(){ res(false); }, 1500);
+        navigator.serviceWorker.getRegistration().then(function(r){
+          if(!r) { clearTimeout(t); return res(false); }
+          return r.update().then(function(){ clearTimeout(t); res(!!(r.waiting || r.installing)); });
+        }).catch(function(){ clearTimeout(t); res(false); });
+      }catch(e){ res(false); }
+    });
+  }
   function refresh(){
     busy = true;
     ptr.classList.add('is-busy');
     ptr.style.transform = 'translate(-50%, ' + Math.round(THRESH * 0.6) + 'px)';
-    try{ sessionStorage.setItem('hq-ptr', '1'); }catch(e){}
-    var done = false, go = function(){ if(done) return; done = true; location.reload(); };
-    // Ask for a newer version of the app on the way, but never wait long for it.
-    setTimeout(go, 1200);
-    try{
-      if(navigator.serviceWorker && navigator.serviceWorker.getRegistration){
-        navigator.serviceWorker.getRegistration().then(function(r){ return r && r.update(); }).then(function(){ setTimeout(go, 250); }, function(){ setTimeout(go, 250); });
-      } else setTimeout(go, 400);
-    }catch(e){ setTimeout(go, 400); }
+    var t0 = Date.now();
+    newVersion().then(function(fresh){
+      if(fresh){ try{ sessionStorage.setItem('hq-ptr', '1'); }catch(e){} location.reload(); return; }
+      reloadPage();
+      // Keep the ring turning a moment so the refresh reads as one calm step.
+      setTimeout(function(){
+        hide(); busy = false;
+        if(typeof window.hhSnack === 'function') window.hhSnack('Up to date');
+      }, Math.max(0, 700 - (Date.now() - t0)));
+    });
   }
   document.addEventListener('touchstart', function(e){
     on = false; dist = 0;

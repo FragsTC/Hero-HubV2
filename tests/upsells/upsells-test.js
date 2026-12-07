@@ -295,7 +295,7 @@ const CASES = {
       check(role === 'field' ? /Log one after a job and your manager approves it\./.test(none) : /for you to approve/.test(none), role + ' line ' + none);
       check(!(await p.$('.up-elsewhere')) && !(await p.$('.up-sell')) && !(await p.$('.up-all')), role + ' extra cards');
       check(await p.$$eval('#up-body .hq-empty', l => l.length) === 1, role + ' more than one empty state');
-      await p.click(vp === VP.phone ? '.m3-fab' : '.up-none .hq-empty-btn'); await wait(p, 400);
+      await p.click(vp === VP.phone ? '.m3-fab' : '.up-none .hq-empty-btn'); if (await p.$('.hq-sd-i.is-page')) { await wait(p, 250); await p.click('.hq-sd-i.is-page'); } await wait(p, 400);
       check(await p.$('.up-dialog-card'), role + ' log dialog did not open');
       check(await noHScroll(p), role + ' sideways scroll');
       check(!s.errors.length, role + ' errors ' + s.errors.join('|')); await s.close();
