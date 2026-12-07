@@ -1285,7 +1285,7 @@ const CASES = {
     check(boxes.every(Boolean) && boxes.every(b => Math.abs(b.t - boxes[0].t) <= 2), 'not one row ' + JSON.stringify(boxes));
     check(boxes.every((b, i) => !i || b.l >= boxes[i - 1].r - 1), 'order ' + JSON.stringify(boxes));
     check(await page.$eval('[data-bd-view="cards"]', el => el.getAttribute('aria-label') === 'Cards' && el.title === 'Cards' && (innerWidth >= 700 ? el.innerText.trim() === 'Cards' : !el.innerText.trim())), 'view buttons: icon-only on phones, labelled on wider screens');
-    check(/^All\s*5/.test(await page.$eval('[data-bd-fbtn]', el => el.innerText.trim())), 'filter button ' + await page.$eval('[data-bd-fbtn]', el => el.innerText));
+    check(/^Filter$/.test(await page.$eval('[data-bd-fbtn]', el => el.innerText.trim())), 'filter button ' + await page.$eval('[data-bd-fbtn]', el => el.innerText));
     check(!(await page.$('#bd-new-top')) && await page.evaluate(() => ![...document.querySelectorAll('#m-crumb-actions .hq-topbar-action, #boards .hq-topbar-action')].some(e => e.offsetParent)), 'top bar New still shown');
     // Filter menu: radios, current one checked, keyboard, picks the filter.
     await page.click('[data-bd-fbtn]');
@@ -1298,7 +1298,7 @@ const CASES = {
     await page.keyboard.press('Escape');
     check(await page.$eval('#bd-tmenu', el => el.hidden) && await page.evaluate(() => document.activeElement && document.activeElement.hasAttribute('data-bd-fbtn')), 'Escape did not close and refocus');
     await page.click('[data-bd-fbtn]'); await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter'); await page.waitForTimeout(150);
-    check(await page.evaluate(() => hqBoards.state.filter) === 'inbox' && /^From others\s*1/.test(await page.$eval('[data-bd-fbtn]', el => el.innerText.trim())), 'keyboard filter pick');
+    check(await page.evaluate(() => hqBoards.state.filter) === 'inbox' && /^Filter\s*1/.test(await page.$eval('[data-bd-fbtn]', el => el.innerText.trim())), 'keyboard filter pick');
     check(JSON.stringify(await groupNames(page)) === JSON.stringify(['From others']) || (await page.$$eval('#boards-root .bd-kcol', els => els.length)) === 1, 'inbox filter not applied');
     // One menu at a time; click outside closes.
     await page.click('[data-bd-fbtn]'); await page.click('[data-bd-more]');
@@ -1343,6 +1343,51 @@ const CASES = {
       noErrors(s); await s.close();
     }
   },
+  // Filter by column: Filter ▸ Status ▸ tick a value narrows the board live; the "on" chip and Clear all undo it.
+  async column_filter(browser) {
+    const s = await openBoards(browser);
+    const { page } = s;
+    const rows = () => page.$$eval('#boards-root [data-bd-item]', e => e.length);
+    const all = await rows();
+    await page.click('[data-bd-fbtn]');
+    await page.click('#bd-tmenu [data-bd-fcol]');
+    const opts = await page.$$eval('#bd-tmenu [data-bd-fval]', e => e.map(x => [x.getAttribute('data-bd-fval'), +x.querySelector('.bd-mi-n').textContent]));
+    const pick = opts.find(o => o[1] > 0 && o[1] < all);
+    check(!!pick, 'a value to filter by ' + JSON.stringify(opts));
+    await page.click('#bd-tmenu [data-bd-fval="' + pick[0] + '"]');
+    check(await rows() === pick[1], 'live filter ' + await rows() + ' vs ' + pick[1]);
+    check(await page.$eval('#bd-tmenu', m => !m.hidden), 'menu stays open while ticking');
+    await page.keyboard.press('Escape'); await page.keyboard.press('Escape');
+    check(/Filter\s*1/.test(await page.$eval('[data-bd-fbtn]', b => b.innerText)), 'button count');
+    check(await page.$$eval('#boards-root [data-bd-fx^="c:"]', e => e.length) === 1, 'on chip');
+    await page.click('#boards-root [data-bd-fclear]');
+    check(await rows() === all, 'clear all ' + await rows());
+    check(s.errors.length === 0, 'errors ' + s.errors.join('; '));
+    await page.close();
+  },
+  // A filterable column's header opens that column's filter, wherever you are down the board.
+  async header_filter(browser) {
+    const s = await openBoards(browser);
+    const { page } = s;
+    const rows = () => page.$$eval('#boards-root [data-bd-item]', e => e.length);
+    const all = await rows();
+    const hs = await page.$$('#boards-root [data-bd-thf]');
+    check(hs.length > 0, 'filterable headers');
+    const h = hs[hs.length - 1]; const id = await h.getAttribute('data-bd-thf');
+    await h.scrollIntoViewIfNeeded(); await h.click();
+    check(await page.$eval('#bd-tmenu', m => !m.hidden), 'header opens the menu');
+    const opts = await page.$$eval('#bd-tmenu [data-bd-fval]', e => e.map(x => [x.getAttribute('data-bd-fval'), +x.querySelector('.bd-mi-n').textContent]));
+    const pick = opts.find(o => o[1] > 0 && o[1] < all);
+    check(!!pick, 'a value ' + JSON.stringify(opts));
+    await page.click('#bd-tmenu [data-bd-fval="' + pick[0] + '"]'); await page.waitForTimeout(200);
+    check(await rows() === pick[1], 'live filter ' + await rows());
+    check(await page.$eval('#bd-tmenu', m => !m.hidden), 'menu stays open after a tick');
+    await page.keyboard.press('Escape'); await page.keyboard.press('Escape');
+    check(await page.$$eval('#boards-root [data-bd-thf="' + id + '"]', e => e.length && e.every(x => x.classList.contains('is-on'))), 'headers show the filter is on');
+    check(/Filter\s*1/.test(await page.$eval('[data-bd-fbtn]', b => b.innerText)), 'filter button count');
+    check(s.errors.length === 0, 'errors ' + s.errors.join('; '));
+    await page.close();
+  },
   // ---------------- Material 3: quick filter chips, selection + bulk actions, Undo ----------------
   // Mine / Due today / Overdue (with a count) / Done narrow the board and combine with each other and the filter menu.
   async quick_chips_filter(browser) {
@@ -1350,8 +1395,9 @@ const CASES = {
     const s = await openBoards(browser, { fixtures: fx });
     const { page } = s;
     const shown = () => page.$$eval('#boards-root tr[data-bd-item]', els => els.map(e => e.getAttribute('data-bd-item')).sort().join(','));
-    const chips = await page.$$eval('#boards-root .bd-chips .m3-chip', els => els.map(e => [e.getAttribute('data-bd-quick'), e.getAttribute('aria-pressed'), e.innerText.replace(/\s+/g, ' ').trim()]));
+    const chips = await page.$$eval('#boards-root .bd-chips .m3-chip[data-bd-quick]', els => els.map(e => [e.getAttribute('data-bd-quick'), e.getAttribute('aria-pressed'), e.innerText.replace(/\s+/g, ' ').trim()]));
     check(JSON.stringify(chips) === JSON.stringify([['mine', 'false', 'Mine'], ['today', 'false', 'Due today'], ['overdue', 'false', 'Overdue 1'], ['done', 'true', 'Done']]), 'chips ' + JSON.stringify(chips));
+    check((await page.textContent('#boards-root [data-bd-added-btn]')).trim() === 'Date added', 'date added chip');
     check(await shown() === 'q1,q2,q3,q4', 'all ' + await shown());
     const chip = async (k) => { await page.click('#boards-root [data-bd-quick="' + k + '"]'); await page.waitForTimeout(120); };
     await chip('overdue');
@@ -1377,7 +1423,7 @@ const CASES = {
     check(await shown() === 'd2,d3', 'mine on B2 ' + await shown());
     // Nothing left in a section: says so.
     await chip('overdue');
-    check(/matches the quick filters/.test(await page.$eval('#boards-root', el => el.innerText)), 'no empty-state text');
+    check(/matches the filters/.test(await page.$eval('#boards-root', el => el.innerText)), 'no empty-state text');
     noErrors(s); await s.close();
   },
   // Select 2 rows: header "2 selected", the floating toolbar; Status writes hub_board_set per item, Undo writes them back.

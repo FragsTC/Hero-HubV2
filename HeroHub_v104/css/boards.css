@@ -656,3 +656,45 @@ body.bd-selecting .m3-fab { display: none !important; }
 .hdp-hint { margin: 2px 0 0; font-size: 13px; color: var(--m-text-2); text-align: center; }
 html[data-theme="dark"] .hdp-d.is-today { color: #5AB8F0; box-shadow: inset 0 0 0 1.5px #5AB8F0; }
 html[data-theme="dark"] .hdp-d.on { background: #0074BA; color: #fff; }
+
+/* New tag: items Claude's check-ins added that the board's owner hasn't opened yet. */
+#boards-root .bd-newtag { flex: none; align-self: center; display: inline-flex; align-items: center; height: 20px; padding: 0 7px; margin-left: 6px; border-radius: 10px; background: #0074BA; color: #fff; font: 700 11px/20px var(--m-font); letter-spacing: .02em; vertical-align: middle; }
+#boards-root .bd-title-text:has(.bd-newtag) { display: flex; align-items: center; gap: 0; }
+#boards-root .bd-title-text:has(.bd-newtag) .bd-tt { min-width: 0; }
+#boards-root .bd-ktitle .bd-newtag { margin-left: 4px; }
+html[data-theme="dark"] #boards-root .bd-newtag { background: #3BA3E6; color: #0B1A2B; }
+
+/* Filters: the Filter button, the chip row under the header, removable "on" chips, and Filter by column. */
+#boards-root .bd-fbtn .hh-icon:first-child { flex: none; }
+#boards-root .bd-fbtn.is-on { color: var(--m-primary); border-color: color-mix(in srgb, var(--m-primary) 45%, transparent); }
+#boards-root .bd-page > .bd-chips { margin: -4px 0 0; padding: 2px 0; flex-wrap: wrap; row-gap: 8px; }
+#boards-root .bd-achip { gap: 6px; padding-right: 8px; background: color-mix(in srgb, var(--m-primary) 12%, transparent); border-color: transparent; color: var(--m-primary); font-weight: 600; }
+#boards-root .bd-achip span:first-child { max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#boards-root .bd-achip-x { display: inline-flex; width: 18px; height: 18px; align-items: center; justify-content: center; border-radius: 50%; background: color-mix(in srgb, var(--m-primary) 18%, transparent); }
+#boards-root .bd-fclear { min-height: 32px; padding: 0 10px; border: 0; background: none; color: var(--m-primary); font: 600 13.5px var(--m-font); cursor: pointer; border-radius: 8px; }
+#boards-root .bd-fclear:hover { background: color-mix(in srgb, var(--m-primary) 8%, transparent); }
+#boards-root .bd-fclear:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 2px; }
+.bd-tmenu .bd-mi-col { gap: 8px; }
+.bd-tmenu .bd-mi-col > span:first-child { flex: none; }
+.bd-tmenu .bd-mi-sum { margin-left: auto; min-width: 0; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--m-primary); font-size: 13px; font-weight: 600; }
+.bd-tmenu .bd-mi-col > .hh-icon:last-child { flex: none; margin-left: auto; color: var(--m-text-3); }
+.bd-tmenu .bd-mi-sum + .hh-icon { margin-left: 0; }
+.bd-tmenu .bd-mi-back { gap: 6px; font-weight: 700; }
+.bd-tmenu .bd-mi-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; margin-right: 2px; }
+@media (pointer: coarse) { #boards-root .bd-fclear, #boards-root .bd-achip { min-height: 40px; } }
+
+/* The select box sits in the middle of its tap area on cards, clear of the Urgent flag beside it. */
+#boards-root .bd-kitem > .bd-sel, #boards-root .bd-citem > .bd-sel { justify-content: center; align-items: center; }
+
+/* Filterable column headers: tap to filter that column; the funnel turns blue while it's filtering. */
+.bd-table thead th.has-f { padding: 0 4px; }
+.bd-thf { display: inline-flex; align-items: center; justify-content: center; gap: 6px; max-width: 100%; height: 32px; padding: 0 8px; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; cursor: pointer; }
+.bd-thf > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bd-thf svg { flex: none; opacity: .55; }
+.bd-thf:hover { background: var(--m-hover); }
+.bd-thf:focus-visible { outline: 2px solid var(--m-primary); outline-offset: -2px; }
+.bd-thf[aria-expanded="true"] { background: var(--m-hover); }
+.bd-thf.is-on { color: #0074BA; background: rgba(0, 116, 186, .1); }
+.bd-thf.is-on svg { opacity: 1; }
+html[data-theme="dark"] #boards-root .bd-thf.is-on { color: #3BA3E6; background: rgba(59, 163, 230, .14); }
+@media (pointer: coarse) { .bd-thf { height: 36px; } }
