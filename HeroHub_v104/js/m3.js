@@ -616,7 +616,7 @@
   // Phones: the bar steps aside while the keyboard is up, so the field you're typing in has room.
   document.addEventListener('focusin', function(e){
     var t = e.target;
-    if(mode() === 'phone' && t && t.matches && t.matches('input:not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"]), textarea, select, [contenteditable="true"]'))
+    if(mode() === 'phone' && !document.body.classList.contains('hq-side') && t && t.matches && t.matches('input:not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"]), textarea, select, [contenteditable="true"]'))
       document.body.classList.add('m3-nav-hide');
   });
   document.addEventListener('focusout', function(){ setTimeout(function(){ var a = document.activeElement; if(!a || !a.matches || !a.matches('input, textarea, select, [contenteditable="true"]')) document.body.classList.remove('m3-nav-hide'); }, 60); });

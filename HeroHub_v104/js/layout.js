@@ -1109,6 +1109,8 @@
         if(focusId === 'm-tc-gname'){ gn.focus(); gn.setSelectionRange(gn.value.length, gn.value.length); } }
       list.querySelectorAll('button[data-ch], button[data-dm]').forEach(function(b){ b.onclick = function(){
         var id = b.getAttribute('data-ch') || b.getAttribute('data-dm');
+        // Close the keyboard first, so the chat doesn't open under it and then jump when it drops.
+        var ae = document.activeElement; if(ae && ae.id === 'm-tc-search' && ae.blur) ae.blur();
         if(list.__mode){ list.__mode = ''; list.__q = ''; }
         if(window._tcSetCh) window._tcSetCh(id); document.getElementById('teamchat').classList.add('m-chat-reading'); setTimeout(paintChatList, 50);
         if(/^(dm|gr)-/.test(id)) setTimeout(function(){ var i = document.getElementById('tc-input'); if(i && window.matchMedia('(min-width: 861px)').matches) i.focus(); }, 120);
