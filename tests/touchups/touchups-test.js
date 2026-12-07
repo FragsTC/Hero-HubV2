@@ -72,13 +72,18 @@ const CASES = {
     await sheetBtn(s.page, 'Log touch-up').click(); await wait(s.page, 300);
     check(!(await calls(s.page)).length, 'logged without a miss');
     await s.page.click('#tu-miss [data-v="screens"]');
+    await sheetBtn(s.page, 'Log touch-up').click(); await wait(s.page, 300);
+    check(!(await calls(s.page)).length, 'logged without an address');
+    await s.page.fill('#tu-address', '412 Oak St, Raleigh');
+    const bg = await s.page.evaluate(() => [getComputedStyle(document.querySelector('#tu-miss [data-v="screens"]')).backgroundColor, getComputedStyle(document.querySelector('#tu-miss [data-v="streaks"]')).backgroundColor]);
+    check(bg[0] !== bg[1], 'picked chip does not look picked ' + bg.join(' vs '));
     await s.page.click('#tu-src [data-v="cc"]');
     await s.page.waitForSelector('#tu-crew [data-v="' + T2 + '"]');
     await s.page.click('#tu-crew [data-v="' + T2 + '"]');
     await s.page.screenshot({ path: path.join(SHOTS, 'log-phone.png') });
     await sheetBtn(s.page, 'Log touch-up').click(); await wait(s.page, 800);
     const c = (await calls(s.page)).find(x => x.op === 'insert');
-    check(c && c.v.data.customer === 'Test Customer' && c.v.data.miss[0] === 'screens' && c.v.data.crew[0] === T2 && c.v.data.status === 'open' && c.v.data.source === 'cc', 'insert wrong ' + JSON.stringify(c));
+    check(c && c.v.data.customer === 'Test Customer' && c.v.data.address === '412 Oak St, Raleigh' && c.v.data.miss[0] === 'screens' && c.v.data.crew[0] === T2 && c.v.data.status === 'open' && c.v.data.source === 'cc', 'insert wrong ' + JSON.stringify(c));
     check(/Test Customer/.test(await s.page.innerText('#touchups-root')), 'new row not shown');
     check(!s.errors.length, 'errors ' + s.errors.join('|')); await s.close();
   },
