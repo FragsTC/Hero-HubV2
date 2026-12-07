@@ -179,7 +179,9 @@ document.addEventListener('error', (e) => {
 
 // New digit columns start at 0 and roll to the value. Their start is flushed once for the whole render (one style
 // pass), not with a forced layout per number, which froze a slow TV for a moment on every mode switch.
-let odoQ = null;
+let odoQ = null, odoWait = 0;
+// After a tab switch the numbers wait for the board to finish fading in (odoWait), so on a 4K TV they roll on a quiet
+// screen instead of competing with the redraw of the whole board.
 // A mode switch rolls every number up from 0 again: the columns it has are snapped to 0 (el._zero) and reused,
 // rather than rebuilt, so a slow TV does not have to build and style hundreds of new digit spans mid-fade.
 function odoSet(el) { const cols = el.querySelectorAll('.os'); [...el._s].forEach((d, i) => { if (cols[i]) { cols[i].style.transitionProperty = ''; cols[i].style.transform = `translateY(${-d}em)`; } }); }
@@ -195,7 +197,7 @@ function odo(el, val, pad) {
     if (odoQ && odoQ.has(el)) return;
     odoSet(el); return;
   }
-  if (!odoQ) { odoQ = new Set(); Promise.resolve().then(() => { const q = odoQ; odoQ = null; const f = el.querySelector('.os'); if (f) void getComputedStyle(f).opacity; q.forEach(odoSet); }); }
+  if (!odoQ) { odoQ = new Set(); Promise.resolve().then(() => { const q = odoQ; odoQ = null; const f = el.querySelector('.os'); if (f) void getComputedStyle(f).opacity; const w = odoWait - performance.now(); if (w > 0) setTimeout(() => q.forEach(odoSet), w); else q.forEach(odoSet); }); }
   odoQ.add(el);
 }
 
@@ -418,6 +420,7 @@ function setMode(k, instant) {
     mode = k; pg = 0;
     ['w', 'm'].forEach((x) => { const el = $('sg-' + x); el.classList.toggle('on', x === k); el.setAttribute('aria-selected', x === k); }); $('seg').classList.toggle('m', k === 'm');
     document.querySelectorAll('.pc .odo,.lr .odo').forEach((e) => { e._zero = true; });
+    if (!instant) odoWait = performance.now() + 500;
     render(); chart(true); clock(); spot();
   };
   // The new board is built while faded out; the fade back in starts on a later frame, after that work is painted,
