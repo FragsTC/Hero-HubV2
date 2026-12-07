@@ -36,7 +36,8 @@
   var listeners = [], collapsed = {}, adding = null, editing = null, pendingRender = false;
   // Quick filter chips (Mine / Due today / Overdue / Done): narrow what the board shows, on top of the filter menu.
   // Not remembered, like the filter menu. showDone false hides finished items.
-  var quick = { mine: false, today: false, overdue: false, showDone: true, added: '' };
+  // archived: show items that have sat in Done for over a day (see isArchived).
+  var quick = { mine: false, today: false, overdue: false, showDone: true, archived: false, added: '' };
   // Date added: '' (any time) or a number of days back, counted in whole local days (1 = added today).
   // Column filters: column id -> the values to show ('' = blank). Not remembered, cleared on switching boards.
   var colf = {}, tmenuLive = false;
@@ -496,6 +497,17 @@
     }
     snack(target ? 'Moved to ' + target.name + '.' : 'Marked done.');
   }
+  // Marking an item done (from the status picker, the panel or a bulk change) moves it to the board's Done section,
+  // like the tick does, when you may rearrange this board. Resolves with where it came from, for Undo; null if it
+  // didn't move.
+  async function toDone(id){
+    var it = itemById(id), g = canMove() ? sortedGroups().filter(isDoneGroup)[0] : null;
+    if(!it || !g || it.group_id === g.id) return null;
+    var from = { g: it.group_id, p: it.pos, to: g.name };
+    landId = id;
+    await moveItem(id, g.id, endPos(g.id));
+    return from;
+  }
   // [key, label, count] for the filter menu. Sent to others is a view of my own board only.
   function filters(){
     var cur = state.current, inb = inbox();
@@ -508,7 +520,7 @@
   function dueOf(it){ var du = builtin(state.columns, 'due'); return du ? ymd((it.vals || {})[du.id]) : ''; }
   function isOverdue(it){ var d = dueOf(it); return !!d && d < todayYmd() && !isDoneVal(state.columns, it); }
   function isDueToday(it){ return dueOf(it) === todayYmd(); }
-  function quickOn(){ return quick.mine || quick.today || quick.overdue || !quick.showDone || !!quick.added || colOn().length > 0; }
+  function quickOn(){ return quick.mine || quick.today || quick.overdue || !quick.showDone || quick.archived || !!quick.added || colOn().length > 0; }
   function localYmd(d){ return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
   function addedYmd(it){ var d = it && it.created_at ? new Date(it.created_at) : null; return d && !isNaN(d) ? localYmd(d) : ''; }
   function addedFrom(){ var d = new Date(); d.setDate(d.getDate() - (Number(quick.added) - 1)); return localYmd(d); }
@@ -519,11 +531,29 @@
     if(quick.mine && !isMine(it)) return false;
     if(quick.today || quick.overdue){ if(!((quick.today && isDueToday(it)) || (quick.overdue && isOverdue(it)))) return false; }
     if(!quick.showDone && isDoneVal(state.columns, it)) return false;
+    if(!quick.archived && isArchived(it)) return false;
     if(!passAdded(it)) return false;
     if(!passCols(it)) return false;
     return true;
   }
   function shownItems(g){ return itemsIn(g).filter(passQuick); }
+  // ---------- archive ----------
+  // A done item archives itself a day after it was finished (done_at, set by hub_board_set): it drops off the board
+  // but nothing is deleted. "N archived" at the foot of a section (or Show archived in the Filter menu) brings them
+  // back into view; marking one not done puts it back on the board for good.
+  var ARCHIVE_MS = 24 * 60 * 60 * 1000;
+  function isArchived(it){ if(!it || !it.done_at || !isDoneVal(state.columns, it)) return false; var t = Date.parse(it.done_at); return isFinite(t) && Date.now() - t > ARCHIVE_MS; }
+  function liveIn(g){ return quick.archived ? itemsIn(g) : itemsIn(g).filter(function(it){ return !isArchived(it); }); }
+  function archNote(g){
+    var n = itemsIn(g).filter(isArchived).length; if(!n) return '';
+    return '<button type="button" class="bd-arch" data-bd-quick="archived" aria-pressed="' + quick.archived + '">' + icon('history', 16) + '<span>' + (quick.archived ? 'Hide ' + plural(n, 'archived item', 'archived items') : plural(n, 'item', 'items') + ' archived after a day in ' + esc(g.name)) + '</span><b>' + (quick.archived ? 'Hide' : 'Show') + '</b></button>';
+  }
+  // When the board is open across the 24-hour mark, items archive without waiting for the next change.
+  var archSeen = -1;
+  setInterval(function(){
+    var scr = document.getElementById('boards'); if(!scr || !scr.classList.contains('active') || !state.loaded || busy()) return;
+    var n = state.items.filter(isArchived).length; if(archSeen >= 0 && n !== archSeen) render(); archSeen = n;
+  }, 5 * 60 * 1000);
   // ---------- column filters ----------
   function filterCols(){ return visibleCols().filter(function(c){ return (c.type === 'label' && labelsOf(c).length) || c.type === 'person'; }); }
   function colById(id){ return state.columns.filter(function(c){ return c.id === id; })[0] || null; }
@@ -551,6 +581,7 @@
     if(quick.today) out.push(['q:today', 'Due today']);
     if(quick.overdue) out.push(['q:overdue', 'Overdue']);
     if(!quick.showDone) out.push(['q:done', 'Done hidden']);
+    if(quick.archived) out.push(['q:archived', 'Archived shown']);
     if(quick.added) out.push(['added', 'Added: ' + addedLabel()]);
     colOn().forEach(function(k){ var c = colById(k); out.push(['c:' + k, c.title + ': ' + colSummary(c)]); });
     return out;
@@ -563,8 +594,8 @@
     else if(k.indexOf('c:') === 0) delete colf[k.slice(2)];
     adding = null; render();
   }
-  function clearFilters(){ quick = { mine: false, today: false, overdue: false, showDone: true, added: '' }; colf = {}; if(state.filter === 'inbox') state.filter = 'all'; adding = null; render(); }
-  function quickCount(){ return (quick.mine ? 1 : 0) + (quick.today ? 1 : 0) + (quick.overdue ? 1 : 0) + (quick.showDone ? 0 : 1) + (quick.added ? 1 : 0) + colOn().length; }
+  function clearFilters(){ quick = { mine: false, today: false, overdue: false, showDone: true, archived: false, added: '' }; colf = {}; if(state.filter === 'inbox') state.filter = 'all'; adding = null; render(); }
+  function quickCount(){ return (quick.mine ? 1 : 0) + (quick.today ? 1 : 0) + (quick.overdue ? 1 : 0) + (quick.showDone ? 0 : 1) + (quick.archived ? 1 : 0) + (quick.added ? 1 : 0) + colOn().length; }
   function chipsHtml(){
     if(!state.current || state.filter === 'sent') return '';
     // Phones (under 600px): the quick filters live in the Filter sheet; only what's on shows here, each removable.
@@ -674,13 +705,16 @@
     if(!its.length) return;
     var res = await Promise.all(its.map(function(it){ return setField(it.id, col.id, val); }));
     var ok = prev.filter(function(p, i){ return res[i] !== false; }), bad = its.length - ok.length;
+    // Setting a done status moves those items into the Done section too (one at a time, so each lands at its end).
+    var dl = col.builtin === 'status' && labelOf(col, val), moved = {};
+    if(dl && dl.done) for(var mi = 0; mi < ok.length; mi++){ var bk = await toDone(ok[mi].id); if(bk) moved[ok[mi].id] = bk; }
     if(!ok.length){ snack(bad === 1 ? 'Couldn\u2019t change it.' : 'Couldn\u2019t change those items.', { kind: 'error' }); return; }
     var what;
     if(col.builtin === 'status'){ var l = labelOf(col, val); what = l ? 'set to ' + (l.name || '') : 'status cleared'; }
     else if(col.type === 'person'){ var s = staffBy(val); what = s ? 'assigned to ' + s.display_name : 'unassigned'; }
     else what = val ? 'due ' + fmtDay(val) : 'due date cleared';
     var msg = plural(ok.length, 'item', 'items') + ' ' + what + (bad ? ' (' + bad + ' couldn\u2019t be changed)' : '');
-    snack(msg, { action: 'Undo', onAction: function(){ ok.forEach(function(p){ setField(p.id, col.id, p.v); }); } });
+    snack(msg, { action: 'Undo', onAction: function(){ ok.forEach(function(p){ setField(p.id, col.id, p.v); var bk = moved[p.id]; if(bk) moveItem(p.id, bk.g, bk.p); }); } });
   }
   function bulkDelete(){
     var its = selIds().map(itemById).filter(function(it){ return it && canDelete(it); });
@@ -768,14 +802,14 @@
       return '<th scope="col" data-bd-col="' + esc(c.id) + '" class="bd-th bd-t-' + esc(c.type) + (fc ? ' has-f' : '') + '">' + lbl + '</th>'; }).join('') + '</tr></thead>';
     var tones = heroOn() ? toneMap() : null;
     return '<div class="bd-board">' + shownGroups().map(function(g){
-      var its = shownItems(g), c = isCollapsed(g), hid = its.length < itemsIn(g).length;
+      var its = shownItems(g), c = isCollapsed(g), hid = its.length < liveIn(g).length;
       var body = '';
       if(!c){
         body = '<div class="bd-scroll"><table class="bd-table" data-bd-table="' + esc(g.id) + '">' + colgroup + thead + '<tbody>' +
           (its.length ? its.map(function(it){ return rowHtml(it, cols); }).join('') : '<tr class="bd-empty-row" data-bd-drop-end="' + esc(g.id) + '"><td class="bd-td-title">' + (hid ? noneMatch() : '<span class="bd-muted">' + (g.kind === 'inbox' ? 'Nothing from others right now.' : 'No items yet.') + '</span>') + '</td>' + cols.map(function(){ return '<td></td>'; }).join('') + '</tr>') +
           '</tbody>' + (canAddTo(g) ? '<tfoot><tr data-bd-drop-end="' + esc(g.id) + '"><td class="bd-td-title bd-add-cell">' + addHtml(g) + '</td>' + cols.map(function(){ return '<td></td>'; }).join('') + '</tr></tfoot>' : '') + '</table></div>';
       }
-      return '<section class="bd-group m-card' + (c ? ' is-collapsed' : '') + '" data-bd-group="' + esc(g.id) + '" ' + groupStyle(g, tones) + '>' + groupHead(g, its.length) + body + '</section>';
+      return '<section class="bd-group m-card' + (c ? ' is-collapsed' : '') + '" data-bd-group="' + esc(g.id) + '" ' + groupStyle(g, tones) + '>' + groupHead(g, its.length) + body + (c ? '' : archNote(g)) + '</section>';
     }).join('') + '</div>';
   }
   function addHtml(g){
@@ -823,7 +857,7 @@
     var st = builtin(state.columns, 'status'), pr = builtin(state.columns, 'priority'), du = builtin(state.columns, 'due');
     var tones = heroOn() ? toneMap() : null;
     return '<div class="bd-cards">' + shownGroups().map(function(g){
-      var its = shownItems(g), c = isCollapsed(g), hid = its.length < itemsIn(g).length;
+      var its = shownItems(g), c = isCollapsed(g), hid = its.length < liveIn(g).length;
       var list = c ? '' : '<div class="bd-card-list">' + (its.length ? its.map(function(it){
         if(tones) return pcardHtml(it, { st: st, pr: pr, du: du, no: builtin(state.columns, 'notes') }, 'bd-citem');
         var v = it.vals || {};
@@ -835,7 +869,7 @@
           '<span class="bd-card-meta"><span class="bd-card-status">' + s + '</span><span class="bd-card-pri">' + p + '</span><span class="bd-card-due">' + (d ? icon('calendar-event', 14) + d : '') + '</span>' + fromChip(it) + '</span></button></div>';
       }).join('') : '<p class="bd-muted bd-card-empty">' + (hid ? 'Nothing here matches the filters.' : g.kind === 'inbox' ? 'Nothing from others right now.' : 'No items yet.') + '</p>') +
       (canAddTo(g) ? '<div class="bd-card-add">' + addHtml(g) + '</div>' : '') + '</div>';
-      return '<section class="bd-group bd-cgroup m-card' + (c ? ' is-collapsed' : '') + '" data-bd-group="' + esc(g.id) + '" ' + groupStyle(g, tones) + '>' + groupHead(g, its.length) + list + '</section>';
+      return '<section class="bd-group bd-cgroup m-card' + (c ? ' is-collapsed' : '') + '" data-bd-group="' + esc(g.id) + '" ' + groupStyle(g, tones) + '>' + groupHead(g, its.length) + list + (c ? '' : archNote(g)) + '</section>';
     }).join('') + '</div>';
   }
   // ---------- Cards (kanban) view: a column per section, cards you can drag between them ----------
@@ -945,7 +979,7 @@
     var settings = isOwner() && window.hqBoardsAdmin && typeof window.hqBoardsAdmin.open === 'function';
     var tones = heroOn() ? toneMap() : null;
     return '<div class="bd-kanban' + (canMove() ? ' can-drag' : '') + '">' + shownGroups().map(function(g){
-      var its = shownItems(g), add = canAddTo(g), hid = its.length < itemsIn(g).length;
+      var its = shownItems(g), add = canAddTo(g), hid = its.length < liveIn(g).length;
       var head = '<div class="bd-kcol-head"><span class="bd-kcol-tag" title="' + esc(g.name) + '"><span class="bd-kdot" aria-hidden="true"></span><span class="bd-group-name">' + esc(g.name) + '</span></span>' +
         '<span class="bd-kcol-n">' + its.length + '<span class="m-sr">' + (its.length === 1 ? ' item' : ' items') + '</span></span><span class="bd-kcol-acts">' +
         (settings && g.kind !== 'none' ? '<button type="button" class="bd-kib" data-bd-gsettings="' + esc(g.id) + '" aria-label="Section options for ' + esc(g.name) + '" title="Rename, recolour or reorder sections">' + SVG.dots + '</button>' : '') +
@@ -953,7 +987,7 @@
       var list = '<div class="bd-klist" role="list" aria-label="' + esc(g.name) + '" data-bd-klist="' + esc(g.id) + '">' + its.map(function(it){ return kcardHtml(it, x); }).join('') + '</div>';
       var empty = its.length ? '' : '<p class="bd-kempty">' + (hid ? 'Nothing here matches the filters.' : g.kind === 'inbox' ? 'Nothing from others right now.' : g.kind === 'none' ? 'Their section was deleted.' : 'No items yet.') + '</p>';
       var foot = add ? '<div class="bd-kadd">' + (adding && adding.group === g.id ? addHtml(g) : '<button type="button" class="bd-kadd-btn" data-bd-add="' + esc(g.id) + '">' + SVG.plus + '<span>New item</span></button>') + '</div>' : '';
-      return '<section class="bd-kcol" data-bd-group="' + esc(g.id) + '" ' + groupStyle(g, tones) + '>' + head + list + empty + foot + '</section>';
+      return '<section class="bd-kcol" data-bd-group="' + esc(g.id) + '" ' + groupStyle(g, tones) + '>' + head + list + empty + archNote(g) + foot + '</section>';
     }).join('') + '</div>';
   }
   function openSectionSettings(){
@@ -1285,10 +1319,10 @@
         var before = v == null ? null : v;
         closePop(); refocus(anchor, id, colId);
         if(before === val) return;
-        setField(id, col.id, val).then(function(ok){
+        setField(id, col.id, val).then(async function(ok){
           if(!ok) return;
-          var l = labelOf(col, val);
-          snack(l ? 'Status set to ' + (l.name || '') : 'Status cleared', { action: 'Undo', onAction: function(){ setField(id, col.id, before); } });
+          var l = labelOf(col, val), back = l && l.done ? await toDone(id) : null;
+          snack(back ? 'Done. Moved to ' + back.to + '.' : l ? 'Status set to ' + (l.name || '') : 'Status cleared', { action: 'Undo', onAction: function(){ setField(id, col.id, before); if(back) moveItem(id, back.g, back.p); } });
         });
       };
       openPop(anchor, '<p class="bd-pop-h">' + esc(col.title) + '</p>' + pickList(labelsOf(col).map(function(l){ return { id: l.id, html: '<span class="bd-label" style="background:' + color(l.color) + ';color:' + ink(l.color) + '">' + esc(l.name || '') + '</span>' }; }), v),
@@ -2033,7 +2067,7 @@
         if(du) shownGroups().forEach(function(g){ over += itemsIn(g).filter(isOverdue).length; });
         var qi = function(k, label, on, n){ return '<button type="button" role="menuitemcheckbox" aria-checked="' + on + '" class="bd-mi bd-mi-q' + (on ? ' on' : '') + '" data-bd-quick="' + k + '"><span>' + esc(label) + '</span>' + (n ? '<span class="bd-mi-n">' + n + '</span>' : '') + '<span class="bd-mi-ck" aria-hidden="true">' + SVG.tick + '</span></button>'; };
         h += '<div class="bd-mi-sep" role="separator"></div><p class="bd-pop-h" role="presentation">Quick filters</p>' + qi('mine', 'Mine', quick.mine) +
-          (du ? qi('today', 'Due today', quick.today) + qi('overdue', 'Overdue', quick.overdue, over) : '') + qi('done', 'Show done items', quick.showDone) +
+          (du ? qi('today', 'Due today', quick.today) + qi('overdue', 'Overdue', quick.overdue, over) : '') + qi('done', 'Show done items', quick.showDone) + (function(n){ return n || quick.archived ? qi('archived', 'Show archived', quick.archived, n) : ''; })(state.items.filter(isArchived).length) +
           '<div class="bd-mi-sep" role="separator"></div><p class="bd-pop-h" role="presentation">Date added</p>' + addedItems();
       }
       if(state.current && state.filter !== 'sent') h += colsSectionHtml();

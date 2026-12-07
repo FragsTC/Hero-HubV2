@@ -167,7 +167,7 @@ function teamFixtures({ b1Items, b2Items, extra = {} } = {}) {
       { id: 'i1', group_id: 'B1-g1', title: 'Call the Johnson HOA', vals: { 'B1-cst': 'st-wo', 'B1-cpr': 'pr-h', 'B1-cdu': '2026-12-10', 'B1-cloc': 'lo-n', 'B1-csec': 'hush', 'B1-cnum': 1200 } },
       { id: 'i2', group_id: 'B1-g1', title: 'Order ladders', vals: { 'B1-cst': 'st-ns', 'B1-cpr': 'pr-l' } },
       { id: 'i3', group_id: 'B1-g2', title: 'Quote for Main St offices', vals: { 'B1-cst': 'st-st', 'B1-cdu': '2026-12-04' } },
-      { id: 'i4', group_id: 'B1-g3', title: 'Hire two techs', vals: { 'B1-cst': 'st-dn' }, done_at: '2026-12-01T15:00:00Z' },
+      { id: 'i4', group_id: 'B1-g3', title: 'Hire two techs', vals: { 'B1-cst': 'st-dn' }, done_at: RECENT },
       { id: 'i5', group_id: 'B1-gin', title: 'Review the van lease', vals: { 'B1-cst': 'st-ns', 'B1-cpr': 'pr-u', 'B1-cno': 'Needs a signature by Friday' }, created_by: 'u2', created_by_name: 'Dylan Harris' }
     ]
   });
@@ -265,13 +265,15 @@ async function openSettings(browser, tab, opts = {}) {
 }
 
 // Board B1 with a person column ("Owner") and items due yesterday / today / tomorrow, for the chips and bulk actions.
+// Done two hours ago: still on the board (done items archive a day after they're finished).
+const RECENT = new Date(Date.now() - 2 * 3600e3).toISOString();
 function m3Fixtures() {
   const d = (n) => { const x = new Date(); x.setDate(x.getDate() + n); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
   const fx = teamFixtures({ b1Items: [
     { id: 'q1', group_id: 'B1-g1', title: 'Overdue mine', vals: { 'B1-cst': 'st-wo', 'B1-cdu': d(-1) } },
     { id: 'q2', group_id: 'B1-g1', title: 'Due today, Dylan', vals: { 'B1-cst': 'st-ns', 'B1-cdu': d(0), 'B1-cown': 'u2' } },
     { id: 'q3', group_id: 'B1-gin', title: 'Sent by Dylan', vals: { 'B1-cst': 'st-ns', 'B1-cdu': d(1) }, created_by: 'u2', created_by_name: 'Dylan Harris' },
-    { id: 'q4', group_id: 'B1-g3', title: 'Finished late', vals: { 'B1-cst': 'st-dn', 'B1-cdu': d(-3) }, done_at: '2026-12-01T15:00:00Z' }
+    { id: 'q4', group_id: 'B1-g3', title: 'Finished late', vals: { 'B1-cst': 'st-dn', 'B1-cdu': d(-3) }, done_at: RECENT }
   ] });
   fx.tables.hub_board_columns.push({ id: 'B1-cown', board_id: 'B1', builtin: null, type: 'person', title: 'Owner', settings: {}, pos: 9, hidden: false });
   return fx;
@@ -1498,16 +1500,37 @@ const CASES = {
     noErrors(s); await s.close();
   },
   // A single status change (table cell) shows "Status set to …" with Undo, which writes the old value back.
+  // A done item archives a day after it was finished: off the board, with a line under its section that shows it.
+  async done_archives_after_a_day(browser) {
+    const old = new Date(Date.now() - 26 * 3600e3).toISOString();
+    const fx = m3Fixtures(); fx.tables.hub_board_items.find(i => i.id === 'q4').done_at = old;
+    const s = await openBoards(browser, { fixtures: fx });
+    const { page } = s;
+    check(!(await page.$('tr[data-bd-item="q4"]')), 'archived item still on the board');
+    const note = await page.$eval('[data-bd-group="B1-g3"] .bd-arch', el => el.innerText);
+    check(/1 item archived after a day in Done/.test(note) && /Show/.test(note), 'archive line ' + JSON.stringify(note));
+    await page.click('[data-bd-group="B1-g3"] .bd-arch'); await page.waitForTimeout(150);
+    check(!!(await page.$('tr[data-bd-item="q4"]')), 'Show did not bring it back');
+    check(/Hide/.test(await page.$eval('[data-bd-group="B1-g3"] .bd-arch', el => el.innerText)), 'no Hide');
+    await page.click('[data-bd-group="B1-g3"] .bd-arch'); await page.waitForTimeout(150);
+    check(!(await page.$('tr[data-bd-item="q4"]')), 'Hide did not archive it again');
+    noErrors(s); await s.close();
+  },
   async single_status_snack(browser) {
     const s = await openBoards(browser);
     const { page } = s;
     await page.click('tr[data-bd-item="i2"] td[data-bd-cell="B1-cst"] [data-bd-edit]');
     await page.click('#bd-pop [data-bd-pick="st-dn"]');
     await page.waitForTimeout(250);
-    check(/Status set to Done/.test(await page.$eval('.m3-snack', el => el.innerText)) && /Undo/.test(await page.$eval('.m3-snack .m3-snack-a', el => el.innerText)), 'no snackbar with Undo');
+    // Done moves the item into the Done section; Undo puts the status and the section back.
+    check(/Done\. Moved to Done\./.test(await page.$eval('.m3-snack', el => el.innerText)) && /Undo/.test(await page.$eval('.m3-snack .m3-snack-a', el => el.innerText)), 'no snackbar with Undo');
+    let mv = await rpcCalls(page, 'hub_board_move');
+    check(mv.length === 1 && mv[0].args.p_item === 'i2' && mv[0].args.p_group === 'B1-g3', 'not moved to Done ' + JSON.stringify(mv));
     await page.click('.m3-snack .m3-snack-a'); await page.waitForTimeout(250);
     const c = await rpcCalls(page, 'hub_board_set');
     check(c.length === 2 && JSON.stringify(c[1].args) === JSON.stringify({ p_item: 'i2', p_field: 'B1-cst', p_value: 'st-ns' }), 'undo ' + JSON.stringify(c));
+    mv = await rpcCalls(page, 'hub_board_move');
+    check(mv.length === 2 && mv[1].args.p_item === 'i2' && mv[1].args.p_group !== 'B1-g3', 'undo did not move it back ' + JSON.stringify(mv));
     check(/Not started/.test(await page.$eval('tr[data-bd-item="i2"] td[data-bd-cell="B1-cst"]', el => el.innerText)), 'cell not put back');
     // Priority (not status) changes don't show one.
     await page.evaluate(() => { const n = document.querySelector('.m3-snack'); if (n) n.remove(); });
