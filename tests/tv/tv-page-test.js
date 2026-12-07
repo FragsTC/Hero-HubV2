@@ -402,8 +402,9 @@ const CASES = {
   async expired_link(browser) {
     let s = await openTv(browser, { first: { status: 401, body: { error: 'expired' } } });
     let p = s.page;
-    check(await has(p, '#expired.on'), 'expired screen not shown');
-    check(/This TV link has expired\. Ask a manager for the new link\./.test(norm(await p.innerText('#expired'))), 'copy ' + norm(await p.innerText('#expired')));
+    // A dead link goes straight to pairing: the TV shows a code to type in Hero HQ, Settings, Shop TV.
+    check(await has(p, '#pair.on') && !(await has(p, '#expired.on')), 'pairing screen not shown');
+    check(/Connect this TV to the board/.test(norm(await p.innerText('#pair'))), 'copy ' + norm(await p.innerText('#pair')));
     check(!(await p.$$eval('#pod .pc, #rows .lr', (e) => e.length)), 'board was built');
     check(!(await p.isVisible('#main')) && !(await p.isVisible('#hd')) && !(await p.isVisible('#tk')), 'board chrome visible');
     await s.close();
@@ -411,7 +412,7 @@ const CASES = {
     s = await openTv(browser, { first: board() }); p = s.page;
     check(await p.$$eval('#pod .pc', (e) => e.length) > 0, 'no board on the good poll');
     s.ctl.next({ status: 401, body: { error: 'expired' } }); await nextPoll(s);
-    check(await has(p, '#expired.on'), 'expired screen not shown after rotation');
+    check(await has(p, '#pair.on'), 'pairing screen not shown after rotation');
     check(!(await p.$$eval('#pod .pc, #rows .lr', (e) => e.length)), 'stale board left in place');
     check(!/Maria/.test(await p.evaluate(() => document.body.innerText)), 'names still on screen');
     check(!s.errors.length, 'errors ' + s.errors.join(' | ')); await s.close();
