@@ -1141,6 +1141,15 @@
     pop = document.createElement('div'); pop.id = 'bd-pop'; pop.className = 'bd-pop'; pop.hidden = true;
     document.body.appendChild(pop);
     document.addEventListener('mousedown', function(e){ if(pop && !pop.hidden && !pop.contains(e.target) && !(popAnchor && popAnchor.contains(e.target))) closePop(); }, true);
+    // Scrolling the page (or anything but the table, which has its own rule) keeps the popup on its cell,
+    // and closes it once the cell has gone out of sight.
+    document.addEventListener('scroll', function(e){
+      if(!pop || pop.hidden || !popAnchor) return;
+      var t = e.target; if(t && t.nodeType === 1 && (pop.contains(t) || (t.classList && t.classList.contains('bd-scroll')))) return;
+      if(!popAnchor.isConnected){ closePop(); return; }
+      var r = popAnchor.getBoundingClientRect();
+      if(r.bottom < 0 || r.top > window.innerHeight) closePop(); else placeFloat(pop, popAnchor);
+    }, true);
     pop.addEventListener('keydown', function(e){
       if(e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); closePop(true); return; }
       var opts = [].slice.call(pop.querySelectorAll('[data-bd-pick], [data-bd-multi]'));
@@ -1180,7 +1189,8 @@
     pop.innerHTML = html;
     placeFloat(pop, anchor);
     if(setup){ setup(pop); placeFloat(pop, anchor); }   // setup can grow the popup (the date calendar): place it again
-    var f = pop.querySelector('[autofocus], [data-bd-pick], [data-bd-multi], input, textarea, button'); if(f) f.focus();
+    // The calendar starts on the chosen day (or today) so the arrow keys move between days straight away.
+    var f = pop.querySelector('[data-hdp][tabindex="0"]') || pop.querySelector('[autofocus], [data-bd-pick], [data-bd-multi], input, textarea, button'); if(f) f.focus();
   }
   function closePop(refocus){
     if(!pop || pop.hidden) return;
