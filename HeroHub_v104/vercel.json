@@ -4,6 +4,7 @@
   "outputDirectory": "dist",
   "cleanUrls": false,
   "rewrites": [
+    { "source": "/tv", "destination": "/tv.html" },
     { "source": "/((?!.*\\.).*)", "destination": "/index.html" }
   ],
   "headers": [

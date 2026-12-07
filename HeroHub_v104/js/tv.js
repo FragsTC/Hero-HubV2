@@ -9,6 +9,9 @@ const $ = (id) => document.getElementById(id);
 const ENDPOINT = 'https://nppnaqupnfxxfbnihcoy.supabase.co/functions/v1/tv-board';
 const APP = 'https://hero-hub-window-hero-rdu1.vercel.app/';
 const POLL = 15000;            // ask for the board this often
+const RPC = 'https://nppnaqupnfxxfbnihcoy.supabase.co/rest/v1/rpc/hub_tv_pair_start';
+const PUBKEY = 'sb_publishable_peAHpAh9Hcb-6A6jwkc9zQ_tgk7gVAL';   // the app's public key (js/config.js), not a secret
+const KEY = 'hqTvKey';         // this TV's own key (localStorage); it never leaves the TV except as the x-tv-code header
 const STALE = 45000;           // show Reconnecting when the last good answer is older than this
 const HUDDLE_STEP = 20000;     // each of the huddle's three screens
 const CMD_FRESH = 10 * 60e3;   // a huddle or shout-out older than this (say, after a restart) is not played
@@ -671,7 +674,7 @@ async function poll() {
     // The code goes in a header, never in the URL, where request logs would keep it. It stays in location.hash.
     const r = await fetch(ENDPOINT, { cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', headers: { 'x-tv-code': code }, signal: ac ? ac.signal : undefined });
     clearTimeout(to);
-    if (r.status === 401) { expire(); return; }
+    if (r.status === 401) { pair(); return; }
     if (!r.ok) throw new Error('tv-board ' + r.status);
     const b = await r.json();
     if (!b || typeof b !== 'object' || !b.week || !b.month || !b.now) throw new Error('tv-board shape');
@@ -682,6 +685,66 @@ async function poll() {
   }
   conn();
   if (!expired) pollT = setTimeout(poll, POLL);
+}
+
+
+// ---------- pairing (tv.html, or tv.html#old-link that stopped working) ----------
+// The TV makes its own random key and keeps it. It asks hub_tv_pair_start for a short code tied to sha256(key)
+// and shows it; when a manager types the code in Hero HQ, that hash becomes the TV's credential, tv-board answers
+// the key, and the page reloads into the board.
+let prKey = '', prCode = '', prT = 0, prPollT = 0, prEnds = 0, prTick = 0;
+const b64u = (u8) => btoa(String.fromCharCode.apply(null, Array.from(u8))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+async function sha256hex(t) { const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return Array.from(new Uint8Array(d)).map((x) => x.toString(16).padStart(2, '0')).join(''); }
+function pair() {
+  expire();
+  document.documentElement.classList.add('pairing');
+  $('expired').classList.remove('on'); $('pair').classList.add('on');
+  try { localStorage.removeItem(KEY); } catch (e) {}
+  if (!prKey) { const r = new Uint8Array(32); crypto.getRandomValues(r); prKey = b64u(r); }
+  newCode();
+}
+function showCode(c) {
+  $('pr-code').innerHTML = c ? c.split('').map((x, i) => (i === 3 ? '<span class="gap"></span>' : '') + `<span>${esc(x)}</span>`).join('') : '';
+  $('pr-code').setAttribute('aria-label', c ? 'TV code ' + c.split('').join(' ') : '');
+}
+function prWait(t, bad) { const w = $('pr-wait'); w.classList.toggle('bad', !!bad); w.lastChild.textContent = t; }
+async function newCode() {
+  clearTimeout(prT);
+  try {
+    const r = await fetch(RPC, { method: 'POST', cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer',
+      headers: { 'Content-Type': 'application/json', apikey: PUBKEY, Authorization: 'Bearer ' + PUBKEY }, body: JSON.stringify({ p_key_hash: await sha256hex(prKey) }) });
+    if (!r.ok) throw new Error('pair ' + r.status);
+    const j = await r.json();
+    if (!j || !/^[A-Z2-9]{6}$/.test(j.code || '')) throw new Error('pair shape');
+    prCode = j.code; showCode(prCode); prWait('Waiting for a manager');
+    prEnds = Date.now() + Math.max(60, (j.expires_in || 600) - 20) * 1000;
+    prT = setTimeout(newCode, prEnds - Date.now());
+  } catch (e) {
+    prCode = ''; showCode(''); prWait('Couldn’t get a code. Trying again.', true); prEnds = 0;
+    prT = setTimeout(newCode, 15000);
+  }
+  clearInterval(prTick); prTick = setInterval(prClock, 1000); prClock();
+  clearTimeout(prPollT); prPollT = setTimeout(prPoll, 3000);
+}
+function prClock() {
+  const left = Math.max(0, prEnds - Date.now()), s = Math.ceil(left / 1000);
+  $('pr-new').textContent = prEnds ? `New code in ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : '';
+  $('pr-bar').style.transform = `scaleX(${prEnds ? Math.min(1, left / 580000) : 0})`;
+}
+async function prPoll() {
+  clearTimeout(prPollT);
+  if (prCode) {
+    try {
+      const r = await fetch(ENDPOINT, { cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', headers: { 'x-tv-code': prKey } });
+      if (r.ok) {
+        store.set(KEY, prKey); clearTimeout(prT); clearInterval(prTick);
+        $('pair').classList.add('done');
+        setTimeout(() => { location.replace(location.pathname + location.search); }, 2200);
+        return;
+      }
+    } catch (e) {}
+  }
+  prPollT = setTimeout(prPoll, 3000);
 }
 
 // ---------- QR codes, the points guide, keys ----------
@@ -724,7 +787,7 @@ function frames(t) {
 
 function start() {
   fit(); window.addEventListener('resize', fit);
-  window.addEventListener('hashchange', () => location.reload());
+  window.addEventListener('hashchange', () => { if (location.hash.length > 1) location.reload(); });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'ArrowLeft') setMode('w'); else if (e.key === 'ArrowRight') setMode('m');
     else if ((e.key === 'Enter' || e.key === ' ') && /^sg-/.test((document.activeElement || {}).id || '')) setMode(document.activeElement.id.slice(3));
@@ -733,8 +796,10 @@ function start() {
   $('qr2').onclick = (e) => { e.stopPropagation(); if (!guideOn && srv) guide(); };
   $('guide').onclick = () => { if (guideOn) guide(); };
   requestAnimationFrame(frames);
+  // An old link (tv.html#<code>) still works; otherwise the key this TV was connected with; otherwise pair.
   try { code = decodeURIComponent(location.hash.slice(1)).trim(); } catch (e) { code = ''; }
-  if (!code || code.length > 200) { expire(); return; }
+  if (!code) code = store.get(KEY) || '';
+  if (!code || code.length > 200) { pair(); return; }
   poll();
 }
 start();

@@ -172,7 +172,7 @@ self.addEventListener('fetch', event => {
   // The shop TV page (tv.html) always comes from the network and is never cached: it is a different page from the
   // app, so the cached index.html must not stand in for it, and its HTML must never be stored as the app's page.
   const reqPath = new URL(request.url).pathname;
-  if (reqPath === '/tv.html' || reqPath.startsWith('/tv.html')) return;
+  if (reqPath === '/tv.html' || reqPath === '/tv' || reqPath === '/tv/' || reqPath.startsWith('/tv.html')) return;
   const isNavigation = request.mode === 'navigate' || (request.headers.get('accept') || '').includes('text/html');
 
   if (isNavigation) {
