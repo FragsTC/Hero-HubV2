@@ -1350,8 +1350,9 @@ const CASES = {
     const s = await openBoards(browser, { fixtures: fx });
     const { page } = s;
     const shown = () => page.$$eval('#boards-root tr[data-bd-item]', els => els.map(e => e.getAttribute('data-bd-item')).sort().join(','));
-    const chips = await page.$$eval('#boards-root .bd-chips .m3-chip', els => els.map(e => [e.getAttribute('data-bd-quick'), e.getAttribute('aria-pressed'), e.innerText.replace(/\s+/g, ' ').trim()]));
+    const chips = await page.$$eval('#boards-root .bd-chips .m3-chip[data-bd-quick]', els => els.map(e => [e.getAttribute('data-bd-quick'), e.getAttribute('aria-pressed'), e.innerText.replace(/\s+/g, ' ').trim()]));
     check(JSON.stringify(chips) === JSON.stringify([['mine', 'false', 'Mine'], ['today', 'false', 'Due today'], ['overdue', 'false', 'Overdue 1'], ['done', 'true', 'Done']]), 'chips ' + JSON.stringify(chips));
+    check((await page.textContent('#boards-root [data-bd-added-btn]')).trim() === 'Date added', 'date added chip');
     check(await shown() === 'q1,q2,q3,q4', 'all ' + await shown());
     const chip = async (k) => { await page.click('#boards-root [data-bd-quick="' + k + '"]'); await page.waitForTimeout(120); };
     await chip('overdue');

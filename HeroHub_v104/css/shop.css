@@ -82,7 +82,7 @@ html[data-skin="shop"] :is(#mdash .md-av, .md-ra, .pc-ic.dg-pc-av, #leaderboard 
 /* ---------- buttons, pills and fields ---------- */
 html[data-skin="shop"] :is(.btn-primary, .m-btn-primary, .fx-btn.primary) { background: linear-gradient(180deg, #0A80C9, #0074BA); box-shadow: 0 6px 18px rgba(0,116,186,.35); }
 html[data-skin="shop"] :is(.pc-go, #mdash .md-sh button) { background: rgba(255,255,255,.04); border-color: rgba(255,255,255,.12); }
-html[data-skin="shop"] :is(input, select, textarea).field-input, html[data-skin="shop"] .m-search-pill { background: rgba(255,255,255,.04); border-color: rgba(255,255,255,.10); }
+html[data-skin="shop"] :is(input, select, textarea).field-input, html[data-skin="shop"] .m-search-pill { background-color: rgba(255,255,255,.04); border-color: rgba(255,255,255,.10); }
 
 /* ---------- phone tab bar: dark glass ---------- */
 @media (max-width: 1023px) {
