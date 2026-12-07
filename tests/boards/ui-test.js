@@ -1365,6 +1365,29 @@ const CASES = {
     check(s.errors.length === 0, 'errors ' + s.errors.join('; '));
     await page.close();
   },
+  // A filterable column's header opens that column's filter, wherever you are down the board.
+  async header_filter(browser) {
+    const s = await openBoards(browser);
+    const { page } = s;
+    const rows = () => page.$$eval('#boards-root [data-bd-item]', e => e.length);
+    const all = await rows();
+    const hs = await page.$$('#boards-root [data-bd-thf]');
+    check(hs.length > 0, 'filterable headers');
+    const h = hs[hs.length - 1]; const id = await h.getAttribute('data-bd-thf');
+    await h.scrollIntoViewIfNeeded(); await h.click();
+    check(await page.$eval('#bd-tmenu', m => !m.hidden), 'header opens the menu');
+    const opts = await page.$$eval('#bd-tmenu [data-bd-fval]', e => e.map(x => [x.getAttribute('data-bd-fval'), +x.querySelector('.bd-mi-n').textContent]));
+    const pick = opts.find(o => o[1] > 0 && o[1] < all);
+    check(!!pick, 'a value ' + JSON.stringify(opts));
+    await page.click('#bd-tmenu [data-bd-fval="' + pick[0] + '"]'); await page.waitForTimeout(200);
+    check(await rows() === pick[1], 'live filter ' + await rows());
+    check(await page.$eval('#bd-tmenu', m => !m.hidden), 'menu stays open after a tick');
+    await page.keyboard.press('Escape'); await page.keyboard.press('Escape');
+    check(await page.$$eval('#boards-root [data-bd-thf="' + id + '"]', e => e.length && e.every(x => x.classList.contains('is-on'))), 'headers show the filter is on');
+    check(/Filter\s*1/.test(await page.$eval('[data-bd-fbtn]', b => b.innerText)), 'filter button count');
+    check(s.errors.length === 0, 'errors ' + s.errors.join('; '));
+    await page.close();
+  },
   // ---------------- Material 3: quick filter chips, selection + bulk actions, Undo ----------------
   // Mine / Due today / Overdue (with a count) / Done narrow the board and combine with each other and the filter menu.
   async quick_chips_filter(browser) {
