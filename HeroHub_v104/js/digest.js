@@ -321,15 +321,17 @@
     var h = '<div class="pgm"><div class="pgm-chips" role="group" aria-label="Week"><button type="button" class="' + (w === lw ? 'on' : '') + '" aria-pressed="' + (w === lw) + '" data-dg="pwk" data-w="' + lw + '">Last week</button>'
       + '<button type="button" class="' + (w === wb ? 'on' : '') + '" aria-pressed="' + (w === wb) + '" data-dg="pwk" data-w="' + wb + '">Week before</button>'
       + (w !== lw && w !== wb ? '<button type="button" class="on" aria-pressed="true">' + esc(range(w, addDays(w, 6))) + '</button>' : '') + '</div>';
-    if(d){
-      h += '<div class="pgm-kp">' + kt.map(function(k, i){
-        return '<div class="pgm-card" style="--i:' + i + '"><span class="pgm-tl pgm-t-' + k.t + '" aria-hidden="true">' + ic(k.icon, 18) + '</span><b>' + esc(k.v) + '</b><small>' + esc(k.l) + '</small><em class="' + k.e[0] + '">' + esc(k.e[1]) + '</em></div>';
-      }).join('') + '</div>';
+    if(d && kt.length){
+      // The week as one Hero card (css/pp-cards-time.css): trucks inspected as the headline, the rest as a dot legend.
+      var k0 = kt[0];
+      h += '<section class="pc pc-b dg-pc-wk" aria-label="This week’s trucks"><div class="pc-top"><span class="pc-l">' + esc(range(w, addDays(w, 6))) + '</span></div>'
+        + '<div class="pc-h">' + esc(k0.head) + (k0.l ? ' <small>' + esc(k0.l) + '</small>' : '') + '</div>'
+        + '<div class="pc-lg">' + kt.filter(function(k){ return k.lg; }).map(function(k){ return '<span><i class="pc-d ' + k.dot + '"></i>' + esc(k.lg) + '</span>'; }).join('') + '</div></section>';
       var u = upDays[w];
-      if(u && u.top) h += '<section class="pgm-card"><div class="pgm-ch"><h3>Tech of the week</h3></div><div class="pgm-row pgm-row0"><span class="pgm-av pgm-t-mint" style="width:48px;height:48px;font-size:17px" aria-hidden="true">' + esc(initials(u.top.name)) + '</span>'
-        + '<span class="pgm-grow"><b>' + esc(shortName(u.top.name)) + '</b><small>Most in upsells: ' + esc(money(u.top.amt)) + ' approved</small></span><span class="pgm-tl pgm-t-butter" aria-hidden="true">' + ic('trophy', 20) + '</span></div></section>';
+      if(u && u.top) h += '<section class="pc pc-g dg-pc-tech" aria-label="Tech of the week"><div class="pc-top"><span class="pc-l">Tech of the week</span></div>'
+        + '<div class="pc-rows"><div class="pc-r"><span class="pc-ic dg-pc-av" aria-hidden="true">' + esc(initials(u.top.name)) + '</span><span class="pc-t"><b>' + esc(shortName(u.top.name)) + '</b><span>Most in upsells</span></span><span class="pc-amt">' + esc(money(u.top.amt)) + '</span><span class="dg-pc-cup" aria-hidden="true">' + ic('trophy', 20) + '</span></div></div></section>';
     }
-    return h + '<button type="button" class="pgm-card pgm-morebtn" data-dg="pmore" aria-expanded="' + phoneMore + '"><span class="pgm-grow"><b>More this week</b><small>Other weeks, truck inspections, washer service, time off and tools</small></span>' + ic('chevron-down', 20) + '</button></div>';
+    return h + '<button type="button" class="pc pc-b pgm-morebtn" data-dg="pmore" aria-expanded="' + phoneMore + '"><span class="pc-ic" aria-hidden="true">' + ic('activity', 20) + '</span><span class="pc-t"><b>More this week</b><span>Other weeks, truck inspections, washer service, time off and tools</span></span>' + ic('chevron-down', 20) + '</button></div>';
   }
 
   // ---------------- page ----------------
@@ -361,10 +363,13 @@
     if(d){
       var ki = d.inspections || {}, kn = Number(ki.needed) || 0, kd = Number(ki.done) || 0, kf = Number(ki.failed) || 0, kr = d.repairs, ku = d.upsells || {};
       var kw = state.pw ? (function(o){ return { overdue: o.overdue.length, soon: o.soon.length }; })(pwCounts()) : { overdue: Number((d.washers || {}).overdue) || 0, soon: Number((d.washers || {}).due_soon) || 0 };
-      kt.push({ t: 'sky', icon: 'truck', v: num(kd), l: 'Inspected', e: !kn ? ['', 'None needed'] : kd < kn ? ['dn', (kn - kd) + ' left'] : kf ? ['dn', kf + ' failed'] : ['up', 'All done'] });
-      kt.push(kr ? { t: 'mint', icon: 'tool', v: num(kr.open), l: 'Open repairs', e: Number(kr.open) ? ['dn', 'To fix'] : ['up', 'None open'] }
-        : { t: 'mint', icon: 'dollar', v: num(ku.approved), l: 'Upsells approved', e: Number(ku.pending) ? ['dn', num(ku.pending) + ' waiting'] : ['up', 'All decided'] });
-      kt.push({ t: 'butter', icon: 'gauge', v: num(kw.overdue + kw.soon), l: 'Oil changes', e: kw.overdue ? ['dn', kw.overdue + ' overdue'] : kw.soon ? ['dn', kw.soon + ' due soon'] : ['up', 'All good'] });
+      // Each: the old tile's figure and words, plus a headline and a legend line for the phone's week card.
+      kt.push({ t: 'sky', icon: 'truck', v: num(kd), l: kn ? 'trucks inspected' : '', head: kn ? num(kd) + ' of ' + num(kn) : 'No trucks ran', e: !kn ? ['', 'None needed'] : kd < kn ? ['dn', (kn - kd) + ' left'] : kf ? ['dn', kf + ' failed'] : ['up', 'All done'],
+        dot: !kn ? '' : kd < kn || kf ? 'is-y' : 'is-g', lg: !kn ? '' : kd < kn ? (kn - kd) + ' left to inspect' : kf ? kf + ' failed' : 'All inspected' });
+      kt.push(kr ? { t: 'mint', icon: 'tool', v: num(kr.open), l: 'Open repairs', e: Number(kr.open) ? ['dn', 'To fix'] : ['up', 'None open'], dot: Number(kr.open) ? 'is-r' : 'is-g', lg: Number(kr.open) ? plural(kr.open, 'open repair') : 'No open repairs' }
+        : { t: 'mint', icon: 'dollar', v: num(ku.approved), l: 'Upsells approved', e: Number(ku.pending) ? ['dn', num(ku.pending) + ' waiting'] : ['up', 'All decided'], dot: Number(ku.pending) ? 'is-y' : 'is-g', lg: Number(ku.pending) ? num(ku.pending) + ' upsells waiting' : plural(ku.approved, 'upsell') + ' approved' });
+      kt.push({ t: 'butter', icon: 'gauge', v: num(kw.overdue + kw.soon), l: 'Oil changes', e: kw.overdue ? ['dn', kw.overdue + ' overdue'] : kw.soon ? ['dn', kw.soon + ' due soon'] : ['up', 'All good'],
+        dot: kw.overdue ? 'is-r' : kw.soon ? 'is-y' : 'is-g', lg: kw.overdue ? plural(kw.overdue, 'oil change') + ' overdue' + (kw.soon ? ', ' + kw.soon + ' due soon' : '') : kw.soon ? plural(kw.soon, 'oil change') + ' due soon' : 'Oil changes all good' });
     }
     head = heroHtml(w, we, d) + phoneHtml(w, d, kt) + head;
     el.classList.toggle('pgm-open', phoneMore);

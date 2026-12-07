@@ -122,9 +122,9 @@ const CASES = {
     check(info.hist === 'none' && info.gantt === 'none' && info.list !== 'none', 'phone layout ' + JSON.stringify(info));
     // The phone blocks: the week's upsells in the hero, week chips, three tiles.
     const pm = await p.evaluate(() => ({ hero: document.querySelector('#digest .pgh').textContent.replace(/\s+/g, ' '), chips: [...document.querySelectorAll('#digest-root .pgm-chips button')].map(b => b.textContent + (b.classList.contains('on') ? '*' : '')),
-      tiles: [...document.querySelectorAll('#digest-root .pgm-kp .pgm-card')].map(c => c.textContent), bars: document.querySelectorAll('#digest-root .pgm-hb .pgx-rise').length }));
+      head: (document.querySelector('#digest-root .dg-pc-wk .pc-h') || {}).textContent, legend: [...document.querySelectorAll('#digest-root .dg-pc-wk .pc-lg > span')].map(c => c.textContent), bars: document.querySelectorAll('#digest-root .pgm-hb .pgx-rise').length }));
     check(/Sent Mondays 8:00/.test(pm.hero) && /\$1,240/.test(pm.hero) && pm.bars === 5, 'phone hero ' + JSON.stringify(pm));
-    check(JSON.stringify(pm.chips) === JSON.stringify(['Last week*', 'Week before']) && JSON.stringify(pm.tiles) === JSON.stringify(['4Inspected1 left', '2Open repairsTo fix', '2Oil changes1 overdue']), 'phone tiles ' + JSON.stringify(pm));
+    check(JSON.stringify(pm.chips) === JSON.stringify(['Last week*', 'Week before']) && pm.head === '4 of 5 trucks inspected' && JSON.stringify(pm.legend) === JSON.stringify(['1 left to inspect', '2 open repairs', '1 oil change overdue, 1 due soon']), 'phone week card ' + JSON.stringify(pm));
     check(/Dana Ortiz Tue – Wed 2 days/.test(info.offl[0]) && /Marcus Lee Fri 1 day/.test(info.offl[1]), 'off list ' + info.offl.join('|'));
     check(await noHScroll(p), 'horizontal scroll');
     await shot(p, 'phone-390-light.png');

@@ -1,1 +1,190 @@
-/* Hero-style cards: page group "time". */
+/* Hero-style cards: page group "time" (Time Off, Calendar, News, Summary, Field Reports). */
+
+/* The card ink (pp-cards.css reads --md-ink*, which Home sets on #mdash only). */
+#timeoff, #calendar, #announcements, #digest, #reports { --md-ink: #10202E; --md-ink2: #4B5B6B; --md-ink3: #6B7A88; }
+html[data-theme="dark"] :is(#timeoff, #calendar, #announcements, #digest, #reports) { --md-ink: #E8EEF4; --md-ink2: #B3C0CC; --md-ink3: #93A2B0; }
+:is(#timeoff, #calendar, #announcements, #digest, #reports) .pc { font-family: var(--m-font, Inter, system-ui, sans-serif); }
+:is(#timeoff, #calendar, #announcements, #digest, #reports) :is(.pc, .pc-r, .pc-go):focus-visible { outline: 2px solid var(--m-primary, #0074BA); outline-offset: 2px; }
+/* A quiet line on the right of a card's label row ("Dec 7 – 11", "8 hrs = 1 day"). */
+.pc-top > .to-pc-aside { font-size: 13px; font-weight: 600; color: var(--md-ink3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* Status words in a row's second line: green, blue and muted next to the shared red and amber. */
+:is(#timeoff, #calendar, #announcements, #digest, #reports) .pc-t em.is-g { color: #0F6B45; }
+:is(#timeoff, #calendar, #announcements, #digest, #reports) .pc-t em.is-b { color: var(--m-primary-text, #0067A6); }
+:is(#timeoff, #calendar, #announcements, #digest, #reports) .pc-t em.is-n { color: var(--md-ink2); }
+html[data-theme="dark"] :is(#timeoff, #calendar, #announcements, #digest, #reports) .pc-t em.is-g { color: #7FD8AE; }
+html[data-theme="dark"] :is(#timeoff, #calendar, #announcements, #digest, #reports) .pc-t em.is-b { color: #6CB8EC; }
+html[data-theme="dark"] :is(#timeoff, #calendar, #announcements, #digest, #reports) .pc-t em.is-n { color: var(--md-ink2); }
+/* Initials in a row's icon square. */
+:is(#timeoff, #calendar, #announcements, #digest, #reports) .pc-ic.to-pav { border-radius: 50%; font-size: 12.5px; font-weight: 700; color: var(--md-ink); }
+/* A small group label between rows ("Coming up", "Earlier this year"). */
+:is(#timeoff, #reports) .to-pgrp { margin: 6px 4px 0; font-size: 12.5px; font-weight: 700; color: var(--md-ink3); }
+:is(#timeoff, #reports) .pc-rows > .to-pgrp:first-child { margin-top: 0; }
+
+/* ---------- Time Off (js/timeoff.js) ---------- */
+/* "Your time off": the old card and its heading make way for one Hero card. */
+#timeoff #my-requests-list.to-pcw { margin: 0; padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; overflow: visible; }
+#timeoff #my-requests-list.to-pcw > .pc { margin-top: 0; }
+#timeoff #to-mine-pane .to-sec-h { display: none !important; }
+#timeoff #to-mine-pane .to-foot-note { margin: 12px 4px 0; padding: 0; background: none; border-radius: 0; font-size: 13px; color: var(--md-ink3); }
+#timeoff .to-pc-chips:empty { display: none; }
+#timeoff .to-pc-chips #to-filter { margin: 14px 0 0 !important; order: 0; }
+#timeoff .to-pc-none { margin: 12px 0 0; font-size: 14px; color: var(--md-ink2); }
+/* A date tile in the row's icon square. */
+#timeoff .pc-ic.to-pd { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; line-height: 1; color: var(--md-ink); }
+#timeoff .to-pd small { font-size: 10.5px; font-weight: 700; color: var(--m-primary-text, #0067A6); text-transform: uppercase; letter-spacing: .02em; }
+#timeoff .to-pd b { margin-top: 2px; font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; }
+#timeoff .to-pr.is-past .pc-t b { color: var(--md-ink2); }
+#timeoff .to-pr .to-pr-note { white-space: normal; margin-top: 2px; color: var(--md-ink3); }
+#timeoff .to-pr-x { flex: none; position: relative; min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--m-border-strong, #C3CFDB); background: none; color: var(--m-on-tint-error, #B3261E); font: 600 13px var(--m-font, Inter, sans-serif); cursor: pointer; }
+#timeoff .to-pr-x::after { content: ""; position: absolute; inset: -4px; }
+@media (hover: hover) and (pointer: fine) { #timeoff .to-pr-x:hover { background: var(--m-error-light, #FDEDE8); } }
+#timeoff .to-pr-x:focus-visible { outline: 2px solid var(--m-primary, #0074BA); outline-offset: 2px; }
+/* PTO balance (laptops): the Hero surface over the existing figure and bar. */
+#timeoff .to-bal.pc { display: grid; border-radius: 30px; }
+#timeoff .to-bal.pc .to-bal-fig strong { font-weight: 800; letter-spacing: -.025em; }
+/* Team: "Who's off this week" (phones and the Duo; laptops keep the month). */
+#to-team-pane > .to-wk-card.pc { margin: 0 0 14px; padding: 18px 18px 16px; border-radius: 30px; }
+@media (min-width: 1024px) { #to-team-pane > .to-wk-card.pc { display: none; } }
+/* The Duo shows "Who's off this week" in the page header's side card already. */
+@media (max-width: 1023px) { body.hq-side #to-team-pane > .to-wk-card.pc { display: none; } }
+/* Review: "Waiting on you"; each request is a soft panel with Decline and Approve under it. */
+#to-rv > .pc.to-p-card { margin: 0 0 6px; padding: 18px 18px 16px; border-radius: 30px; }
+#to-rv .pc-r.to-rv-req { display: block; padding: 12px; }
+#to-rv .pc-r.to-rv-req + .pc-r.to-rv-req { margin-top: 0; padding-top: 12px; border-top: 1px solid rgba(220,229,238,.8); }
+#to-rv .to-rv-who { display: flex; align-items: center; gap: 12px; }
+#to-rv .to-rv-note { margin: 8px 2px 0; font-size: 14px; color: var(--md-ink2); }
+#to-rv .to-rv-acts { margin-top: 12px; }
+#to-rv .to-rv-acts button { min-height: 44px; height: auto; background: #fff; border: 1px solid #DCE5EE; color: var(--m-on-tint-error, #B3261E); }
+#to-rv .to-rv-acts button.yes { background: #0074BA; border-color: #0074BA; color: #fff; }
+html[data-theme="dark"] #to-rv .pc-r.to-rv-req + .pc-r.to-rv-req { border-top-color: rgba(255,255,255,.07); }
+html[data-theme="dark"] #to-rv .to-rv-acts button:not(.yes) { background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.1); color: #FF8A78; }
+@media (max-width: 1023px) {
+  /* Phones: the chips scroll edge to edge inside the card. */
+  #timeoff .to-pc-chips #to-filter { margin: 14px -18px 0 !important; padding: 0 18px; }
+  #timeoff .to-pc-chips #to-filter .m3-chip { background: rgba(255,255,255,.8); border-color: #DCE5EE; }
+  #timeoff .to-pc-chips #to-filter .m3-chip[aria-pressed="true"] { background: var(--m-primary-light, #E5F1F8); border-color: transparent; color: var(--m-primary-text, #0067A6); }
+  html[data-theme="dark"] #timeoff .to-pc-chips #to-filter .m3-chip { background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.1); }
+  html[data-theme="dark"] #timeoff .to-pc-chips #to-filter .m3-chip[aria-pressed="true"] { background: #1C324A; color: #6CB8EC; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #to-team-pane > .to-wk-card .pc-r { animation: tpc-in .35s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i, 0) * 50ms + 80ms); }
+  @keyframes tpc-in { from { opacity: 0; transform: translateY(6px); } }
+}
+
+/* ---------- Calendar page (js/company-calendar.js) ---------- */
+/* Laptops: the whole calendar card (grid and the day beside it) takes the Hero surface; the grid stays as it is. */
+#calendar .hq-cal-card.is-page.pc { margin-top: 0; padding: 20px; border-radius: 30px; }
+#calendar .hq-cal-card.is-page.pc > * { position: relative; }
+#calendar .hq-cal-card.is-page.pc .hq-cal-detail { background: rgba(240,245,250,.85); border: 1px solid rgba(220,229,238,.8); border-radius: 22px; }
+html[data-theme="dark"] #calendar .hq-cal-card.is-page.pc .hq-cal-detail { background: rgba(255,255,255,.04); border-color: rgba(255,255,255,.07); }
+/* Phones and the Duo: the month is one Hero card, the day under it another. */
+#calendar .hq-cal-card.is-page.cal-split :is(.cal-pc-month, .hq-cal-detail.pc) {
+  margin: 0; padding: 16px 16px 14px; border-radius: 30px; border: 1px solid #E3EAF2; overflow: hidden;
+  background: radial-gradient(130% 120% at 100% 0%, var(--pc-glow) 0, rgba(255,255,255,0) 55%), linear-gradient(180deg, #FFFFFF, #F7FAFD);
+  box-shadow: 0 1px 0 #fff inset, 0 1px 2px rgba(17,28,45,.05), 0 14px 34px -10px rgba(17,28,45,.18); }
+html[data-theme="dark"] #calendar .hq-cal-card.is-page.cal-split :is(.cal-pc-month, .hq-cal-detail.pc) {
+  background: radial-gradient(130% 120% at 100% 0%, var(--pc-glow) 0, rgba(0,0,0,0) 55%), linear-gradient(180deg, #213048, #1B2739); border-color: #2C3B52;
+  box-shadow: 0 1px 0 rgba(255,255,255,.05) inset, 0 16px 34px -8px rgba(0,0,0,.55); }
+#calendar .hq-cal-card.is-page.cal-split .hq-cal-detail.pc { margin-top: 14px; padding: 18px 18px 16px; min-height: 0; }
+#calendar .hq-cal-card.is-page.cal-split .cal-pc-month :is(.hq-cal-head, .hq-cal-legend, .hq-cal-grid, .hq-cal-key) { background: none; border-radius: 0; }
+#calendar .hq-cal-card.is-page.cal-split .cal-pc-month .hq-cal-head { padding: 0 0 10px; }
+#calendar .hq-cal-card.is-page.cal-split .cal-pc-month .hq-cal-legend { display: none; }
+#calendar .hq-cal-card.is-page.cal-split .cal-pc-month .hq-cal-grid { padding: 0; }
+#calendar .hq-cal-card.is-page.cal-split .cal-pc-month .hq-cal-key { padding: 12px 2px 2px; color: var(--md-ink2); }
+#calendar .hq-cal-card.is-page.cal-split .cal-pc-month .hq-cal-month { color: var(--md-ink); }
+#calendar .hq-cal-card.is-page.cal-split .cal-pc-month .hq-cal-nav .m-icon-btn { position: relative; width: 40px; height: 40px; background: rgba(255,255,255,.8); border: 1px solid #DCE5EE; box-shadow: 0 1px 2px rgba(17,28,45,.06); color: var(--md-ink); }
+#calendar .hq-cal-card.is-page.cal-split .cal-pc-month .hq-cal-nav .m-icon-btn::after { content: ""; position: absolute; inset: -3px; }
+html[data-theme="dark"] #calendar .hq-cal-card.is-page.cal-split .cal-pc-month .hq-cal-nav .m-icon-btn { background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.1); box-shadow: none; }
+/* The day: rows in soft panels, an icon square tinted by kind, Delete on the right, Weather call as a pill. */
+#calendar .hq-cal-detail.pc .pc-r { padding-top: 10px; padding-bottom: 10px; }
+#calendar .hq-cal-detail.pc .cal-p-note { white-space: normal; margin-top: 2px; color: var(--md-ink2); }
+#calendar .hq-cal-detail.pc .cal-pic.is-ev { color: #0067A6; }
+#calendar .hq-cal-detail.pc .cal-pic.is-hol { color: #9A6400; }
+#calendar .hq-cal-detail.pc .cal-pic.is-wx { color: #0F7A55; }
+#calendar .hq-cal-detail.pc .cal-pic.is-out { color: #B4386A; }
+html[data-theme="dark"] #calendar .hq-cal-detail.pc .cal-pic.is-ev { color: #6CB8EC; }
+html[data-theme="dark"] #calendar .hq-cal-detail.pc .cal-pic.is-hol { color: #F0C35A; }
+html[data-theme="dark"] #calendar .hq-cal-detail.pc .cal-pic.is-wx { color: #7FD8AE; }
+html[data-theme="dark"] #calendar .hq-cal-detail.pc .cal-pic.is-out { color: #F59BBE; }
+#calendar .hq-cal-detail.pc .hq-cal-del { flex: none; width: 44px; height: 44px; margin: -6px -6px -6px 0; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; color: var(--md-ink2); cursor: pointer; }
+@media (hover: hover) and (pointer: fine) { #calendar .hq-cal-detail.pc .hq-cal-del:hover { background: var(--m-error-light, #FDEDE8); color: var(--m-on-tint-error, #B3261E); } }
+#calendar .hq-cal-detail.pc .cal-p-acts { margin-top: 12px; }
+#calendar .hq-cal-detail.pc .cal-p-acts button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; height: auto; padding: 0 16px; border-radius: 999px; border: 1px solid #DCE5EE; background: rgba(255,255,255,.8); box-shadow: 0 1px 2px rgba(17,28,45,.06); color: var(--m-primary-text, #0067A6); font: 600 14px var(--m-font, Inter, sans-serif); }
+html[data-theme="dark"] #calendar .hq-cal-detail.pc .cal-p-acts button { background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.1); box-shadow: none; color: #6CB8EC; }
+@media (prefers-reduced-motion: no-preference) {
+  #calendar .hq-cal-detail.pc .cal-p-row { animation: tpc-in .35s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i, 0) * 50ms); }
+}
+
+/* ---------- News (js/page-announcements.js) ---------- */
+#announcements #ann-feed > .pc.ann-pc { margin-top: 0; }
+#announcements .ann-pc .pc-rows.pgx-nw-list { display: flex; flex-direction: column; gap: 6px; margin-top: 14px; }
+/* Phones: each post is a soft panel whose top line opens it. */
+#announcements .ann-pc .pc-r.pgx-nw { display: block; padding: 0; min-height: 0; border-radius: 18px; box-shadow: none; background: rgba(240,245,250,.85); border: 1px solid rgba(220,229,238,.8); cursor: default; }
+#announcements .ann-pc .pgx-nw-head { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 10px 12px; border: 0; border-radius: 18px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+#announcements .ann-pc .pgx-nw-head:focus-visible { outline: 2px solid var(--m-primary, #0074BA); outline-offset: -2px; }
+#announcements .ann-pc .pgx-nw-head > svg, #announcements .ann-pc .pgx-nw-head > .hh-icon { flex: none; color: var(--md-ink2); transition: transform .2s cubic-bezier(.2,.8,.2,1); }
+#announcements .ann-pc .pgx-nw.is-open .pgx-nw-head > svg, #announcements .ann-pc .pgx-nw.is-open .pgx-nw-head > .hh-icon { transform: rotate(180deg); }
+#announcements .ann-pc .pgx-nw.is-open .pc-t b { white-space: normal; }
+#announcements .ann-pc .pgx-nw-body { padding: 0 14px 12px 62px; }
+#announcements .ann-pc .pgx-nw-text { margin: 0; font-size: 15px; line-height: 1.5; color: var(--md-ink2); white-space: pre-wrap; overflow-wrap: anywhere; }
+#announcements .ann-pc .pgx-nw-foot small { color: var(--md-ink3); }
+#announcements .ann-pc .pgx-nw-tools button { width: 44px; height: 44px; }
+#announcements .ann-pic.is-urgent { color: #B3261E; }
+#announcements .ann-pic.is-important { color: #8A6100; }
+html[data-theme="dark"] #announcements .ann-pc .pc-r.pgx-nw { background: rgba(255,255,255,.04); border-color: rgba(255,255,255,.07); }
+html[data-theme="dark"] #announcements .ann-pic.is-urgent { color: #FF8A78; }
+html[data-theme="dark"] #announcements .ann-pic.is-important { color: #F0C35A; }
+@media (max-width: 420px) { #announcements .ann-pc .pgx-nw-body { padding-left: 14px; } }
+/* Laptops: the posts sit in the same card as soft panels; their tools, receipts and Read more stay. */
+#announcements .ann-pc .ann-stream { gap: 8px; margin-top: 14px; }
+#announcements .ann-pc .ann-group { margin: 6px 4px 0; font-size: 12.5px; font-weight: 700; text-transform: none; letter-spacing: 0; color: var(--md-ink3); }
+#announcements .ann-pc .ann-card { padding: 16px 18px; border-radius: 20px; box-shadow: none; background: rgba(240,245,250,.85); border: 1px solid rgba(220,229,238,.8) !important; }
+#announcements .ann-pc .ann-card.is-urgent { background: linear-gradient(90deg, rgba(253,237,232,.9), rgba(240,245,250,.85) 60%); border-color: rgba(229,83,61,.3) !important; }
+#announcements .ann-pc .ann-card h3 { margin-top: 12px; font-size: 17px; }
+html[data-theme="dark"] #announcements .ann-pc .ann-card { background: rgba(255,255,255,.04); border-color: rgba(255,255,255,.07) !important; }
+html[data-theme="dark"] #announcements .ann-pc .ann-card.is-urgent { background: linear-gradient(90deg, rgba(229,83,61,.14), rgba(255,255,255,.04) 60%); border-color: rgba(255,138,120,.3) !important; }
+@media (prefers-reduced-motion: reduce) { #announcements .ann-pc .pgx-nw-head > svg, #announcements .ann-pc .pgx-nw-head > .hh-icon { transition: none; } }
+
+/* ---------- Summary (js/digest.js) ---------- */
+/* Phones: the week card, Tech of the week, and "More this week" as a whole-card button. */
+#digest .pgm > .pc { margin: 0 0 14px; }
+#digest .dg-pc-av { border-radius: 50%; font-size: 13px; font-weight: 700; color: var(--md-ink); }
+#digest .dg-pc-cup { flex: none; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 11px; color: #8A6100; background: rgba(224,161,0,.14); }
+#digest .dg-pc-tech .pc-amt { color: #0F6B45; }
+#digest .pc.pgm-morebtn { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 14px 18px; font: inherit; cursor: pointer; }
+#digest .pc.pgm-morebtn .pc-t > span { white-space: normal; }
+#digest .pc.pgm-morebtn > svg, #digest .pc.pgm-morebtn > .hh-icon { flex: none; color: var(--md-ink2); transition: transform .25s cubic-bezier(.2,.8,.2,1); }
+#digest .pc.pgm-morebtn[aria-expanded="true"] > svg, #digest .pc.pgm-morebtn[aria-expanded="true"] > .hh-icon { transform: rotate(180deg); }
+#digest .pc.pgm-morebtn:active { transform: scale(.99); }
+html[data-theme="dark"] #digest .dg-pc-cup { color: #F0C35A; background: rgba(240,195,90,.14); }
+html[data-theme="dark"] #digest .dg-pc-tech .pc-amt { color: #7FD8AE; }
+@media (prefers-reduced-motion: reduce) { #digest .pc.pgm-morebtn > svg, #digest .pc.pgm-morebtn > .hh-icon { transition: none; } #digest .pc.pgm-morebtn:active { transform: none; } }
+/* Every size: the summary's cards take the Hero surface (their contents stay). */
+#digest .fx-card.dg-card { border-radius: 30px; border: 1px solid #E3EAF2;
+  background: radial-gradient(130% 120% at 100% 0%, rgba(0,116,186,.08) 0, rgba(255,255,255,0) 55%), linear-gradient(180deg, #FFFFFF, #F7FAFD);
+  box-shadow: 0 1px 0 #fff inset, 0 1px 2px rgba(17,28,45,.05), 0 14px 34px -10px rgba(17,28,45,.18); }
+html[data-theme="dark"] #digest .fx-card.dg-card { border-color: #2C3B52;
+  background: radial-gradient(130% 120% at 100% 0%, rgba(90,184,240,.12) 0, rgba(0,0,0,0) 55%), linear-gradient(180deg, #213048, #1B2739);
+  box-shadow: 0 1px 0 rgba(255,255,255,.05) inset, 0 16px 34px -8px rgba(0,0,0,.55); }
+#digest .fx-card.dg-card .dg-big { font-weight: 800; letter-spacing: -.025em; }
+
+/* ---------- Field Reports (js/reports.js): one Hero card per tab ---------- */
+#reports #hq-reports.pc { margin-top: 0; padding: 18px 18px 16px; border-radius: 30px; }
+#reports .rp-add { display: inline-flex; align-items: center; gap: 6px; width: auto; min-height: 44px; margin: 14px 0 0; }
+#reports .pc-rows { margin-top: 14px; }
+/* Each report: a soft panel (title row, then what happened, photos and notes, then its buttons). */
+#reports .pc-r.rp-r { display: block; padding: 10px 12px 12px; }
+#reports .pc-r.rp-r.is-late { border-color: rgba(229,83,61,.35); }
+#reports .rp-top { display: flex; align-items: center; gap: 12px; min-height: 40px; }
+#reports .rp-body { padding: 4px 0 0 50px; }
+#reports .rp-body p { margin: 4px 0 0; font-size: 14px; line-height: 1.45; color: var(--md-ink); overflow-wrap: anywhere; }
+#reports .rp-body p.rp-mut { font-size: 13px; color: var(--md-ink2); }
+#reports .rp-body .hq-rep-files { margin-top: 8px; }
+#reports .rp-body .hq-rep-file { min-height: 36px; }
+#reports .rp-acts { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+#reports .rp-acts .btn-ghost { min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid #DCE5EE; background: rgba(255,255,255,.8); color: var(--m-primary-text, #0067A6); font-size: 13px; font-weight: 600; position: relative; }
+#reports .rp-acts .btn-ghost::after { content: ""; position: absolute; inset: -2px; }
+#reports .rp-acts .btn-ghost.rp-yes { background: #0074BA; border-color: #0074BA; color: #fff; }
+html[data-theme="dark"] #reports .pc-r.rp-r.is-late { border-color: rgba(255,138,120,.35); }
+html[data-theme="dark"] #reports .rp-acts .btn-ghost:not(.rp-yes) { background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.1); color: #6CB8EC; }
+@media (max-width: 420px) { #reports .rp-body { padding-left: 0; } }

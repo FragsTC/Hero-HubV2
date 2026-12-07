@@ -78,28 +78,48 @@
         + '<span class="hq-cal-dots" aria-hidden="true">' + evs.slice(0, 3).map(function(e){ return '<i class="' + (TYPES[e.type] || TYPES.other)[1] + '"></i>'; }).join('') + (out.length ? '<i class="is-out"></i>' : '') + '</span></button>';
     }
     var anim = root.__calAnim || ''; root.__calAnim = '';
-    body.innerHTML = '<div class="hq-cal-wrap"><div class="hq-cal-grid' + (anim ? ' ' + anim : '') + '" role="group" aria-label="' + MONTHS[view.m] + ' ' + view.y + '">' + cells + '</div>'
+    // The Calendar page (css/pp-cards-time.css): on phones the month (its title row, grid and key) is one Hero card and
+    // the day under it another; on wider screens the whole calendar card takes the Hero surface.
+    var page = root.classList.contains('is-page'), split = page && !!(window.hqHero && window.hqHero.phone());
+    var head = page ? (root.__calHead || (root.__calHead = q(root, 'hq-cal-head'))) : null, leg = page ? (root.__calLeg || (root.__calLeg = q(root, 'hq-cal-legend'))) : null;
+    [head, leg].forEach(function(n){ if(n && n.parentNode) n.parentNode.removeChild(n); });
+    if(page){ root.classList.toggle('pc', !split); root.classList.toggle('pc-b', !split); root.classList.toggle('cal-split', split); }
+    var grid = '<div class="hq-cal-grid' + (anim ? ' ' + anim : '') + '" role="group" aria-label="' + MONTHS[view.m] + ' ' + view.y + '">' + cells + '</div>'
       // Phones (css/pp-forms.css): the legend as dots and words under the grid; hidden elsewhere.
-      + (root.classList.contains('is-page') ? '<div class="hq-cal-key" aria-hidden="true"><span><i class="is-event"></i>Event</span><span><i class="is-holiday"></i>Holiday</span><span><i class="is-weather"></i>Weather</span><span><i class="is-out"></i>Out</span></div>' : '')
-      + '<div class="hq-cal-detail" aria-live="polite">' + detail(sel, root) + '</div></div>';
-    if(root.classList.contains('is-page')) hero(root);
+      + (page ? '<div class="hq-cal-key" aria-hidden="true"><span><i class="is-event"></i>Event</span><span><i class="is-holiday"></i>Holiday</span><span><i class="is-weather"></i>Weather</span><span><i class="is-out"></i>Out</span></div>' : '');
+    body.innerHTML = '<div class="hq-cal-wrap">' + (split ? '<div class="pc pc-b cal-pc-month">' + grid + '</div>' : grid)
+      + '<div class="hq-cal-detail' + (split ? ' pc pc-b' : '') + '" aria-live="polite">' + detail(sel, root) + '</div></div>';
+    if(page){
+      var m = split ? body.querySelector('.cal-pc-month') : null;
+      if(m){ if(leg) m.insertBefore(leg, m.firstChild); if(head) m.insertBefore(head, m.firstChild); }
+      else { if(head) root.insertBefore(head, body); if(leg) root.insertBefore(leg, body); }
+      hero(root);
+    }
   }
 
-  // Phones: the day's plans as their own card under the month, tinted tiles like the month (css/pgx-time.css).
+  // Phones: the day's plans as their own Hero card under the month: the day, one headline (how many events, or
+  // "Nothing planned"), a dot legend by kind, then each event, weather call and who's out as a soft panel.
   function phoneDetail(k){
-    var d = new Date(k + 'T12:00:00'), evs = dayEvents(k), out = dayOut(k), mgr = isManager(), n = evs.length + (out.length ? 1 : 0);
-    var tl = function(icn, tone){ return '<span class="cal-p-tl is-' + tone + '">' + ic(icn, 20) + '</span>'; };
+    var d = new Date(k + 'T12:00:00'), evs = dayEvents(k), out = dayOut(k), mgr = isManager();
     var del = function(e, ty){ return mgr && e.id ? '<button type="button" class="hq-cal-del" data-cal-del="' + esc(e.id) + '" aria-label="Delete ' + esc(e.type === 'weather' ? 'this weather call' : (e.title || ty[0])) + '" title="Delete">' + ic('trash', 18) + '</button>' : ''; };
-    var h = '<div class="cal-p-ch"><h3>' + esc(d.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })) + '</h3><span>' + (n ? n + ' event' + (n === 1 ? '' : 's') : 'No events') + '</span></div>';
-    if(!n) h += '<p class="cal-p-none">' + (mgr ? 'Nothing planned yet.' : 'Nothing planned. Everyone’s working.') + '</p>';
+    var cnt = function(f){ return evs.filter(f).length; };
+    var nWx = cnt(function(e){ return e.type === 'weather'; }), nHol = cnt(function(e){ return e.type === 'holiday'; }), nEv = evs.length - nWx - nHol;
+    var day = (k === today() ? 'Today, ' : d.toLocaleDateString('en-US', { weekday: 'long' }) + ', ') + d.toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+    var h = '<div class="pc-top"><span class="pc-l">' + esc(day) + '</span></div>'
+      + '<div class="pc-h">' + (evs.length ? evs.length + ' <small>' + (evs.length === 1 ? 'event' : 'events') + '</small>' : out.length ? out.length + ' <small>out</small>' : 'Nothing planned') + '</div>';
+    var lg = [['is-b', nEv, 'event'], ['is-y', nHol, 'holiday'], ['is-g', nWx, 'weather'], ['is-r', out.length, 'out']].filter(function(x){ return x[1] > 0; });
+    if(!evs.length && !out.length) h += '<div class="pc-s">' + (mgr ? 'No events or weather calls yet. Everyone’s working.' : 'Nothing planned. Everyone’s working.') + '</div>';
+    else if(lg.length > 1) h += '<div class="pc-lg">' + lg.map(function(x){ return '<span><i class="pc-d ' + x[0] + '"></i>' + x[1] + ' ' + x[2] + (x[2] === 'event' && x[1] > 1 ? 's' : x[2] === 'holiday' && x[1] > 1 ? 's' : '') + '</span>'; }).join('') + '</div>';
+    var rows = '';
     evs.forEach(function(e, i){
       var ty = TYPES[e.type] || TYPES.other, wx = e.type === 'weather';
-      h += '<div class="cal-p-row" style="animation-delay:' + (i * 60) + 'ms">' + tl(wx ? 'cloud-rain' : e.type === 'holiday' ? 'star' : 'calendar-event', wx ? 'mint' : e.type === 'holiday' ? 'butter' : 'sky') +
-        '<div class="cal-p-m"><b>' + esc(wx ? weatherLine(e) : (e.title || ty[0])) + '</b><small>' + esc(wx ? (e.reasonLabel || 'Weather') + (e.calledBy ? ' · called by ' + first(e.calledBy) : '') : ty[0]) + '</small>' + (e.note ? '<p>' + esc(e.note) + '</p>' : '') + '</div>' + del(e, ty) + '</div>';
+      rows += '<div class="pc-r cal-p-row" style="--i:' + i + '"><span class="pc-ic cal-pic is-' + (wx ? 'wx' : e.type === 'holiday' ? 'hol' : 'ev') + '" aria-hidden="true">' + ic(wx ? 'cloud-rain' : e.type === 'holiday' ? 'star' : e.type === 'training' ? 'clipboard-check' : 'calendar-event', 20) + '</span>'
+        + '<span class="pc-t"><b>' + esc(wx ? weatherLine(e) : (e.title || ty[0])) + '</b><span>' + esc(wx ? (e.reasonLabel || 'Weather') + (e.calledBy ? ', called by ' + first(e.calledBy) : '') : ty[0]) + '</span>' + (e.note ? '<span class="cal-p-note">' + esc(e.note) + '</span>' : '') + '</span>' + del(e, ty) + '</div>';
     });
-    if(out.length) h += '<div class="cal-p-row" style="animation-delay:' + (evs.length * 60) + 'ms">' + tl('users', 'peach') + '<div class="cal-p-m"><b>' + out.length + ' out</b><small>' +
-      out.map(function(r){ return esc(who(r)) + (!mgr ? '' : r.status === 'pending' ? ' (pending)' : r.sick ? ' (sick)' : ''); }).join(', ') + '</small></div></div>';
-    if(mgr && k >= today()) h += '<div class="cal-p-acts"><button type="button" data-cal-wx>Weather call</button></div>';
+    if(out.length) rows += '<div class="pc-r cal-p-row" style="--i:' + evs.length + '"><span class="pc-ic cal-pic is-out" aria-hidden="true">' + ic('users', 20) + '</span><span class="pc-t"><b>' + out.length + ' out</b><span class="cal-p-note">' +
+      out.map(function(r){ return esc(who(r)) + (!mgr ? '' : r.status === 'pending' ? ' <em class="is-y">pending</em>' : r.sick ? ' (sick)' : ''); }).join(', ') + '</span></span></div>';
+    if(rows) h += '<div class="pc-rows">' + rows + '</div>';
+    if(mgr && k >= today()) h += '<div class="cal-p-acts"><button type="button" data-cal-wx>' + ic('cloud-rain', 18) + 'Weather call</button></div>';
     return h;
   }
 
