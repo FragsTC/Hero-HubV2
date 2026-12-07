@@ -62,17 +62,21 @@ async function drag(p, x0, y0, x1, y1, steps = 8, ms = 16) {
   await drag(p, 200, 300, 200, 500); await p.waitForTimeout(300);
   check(scrolled === 0 || await p.evaluate(() => !document.querySelector('.hq-ptr.is-busy')), 'pulling while scrolled down the page does nothing');
   await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(100);
-  await drag(p, 200, 300, 200, 360, 6, 30);
-  const mid = await p.evaluate(() => { const e = document.querySelector('.hq-ptr'); return e && { on: e.classList.contains('is-on'), off: e.querySelector('.hq-ptr-arc').getAttribute('stroke-dashoffset') }; });
   await p.waitForTimeout(300);
-  const nav = p.waitForEvent('load', { timeout: 6000 }).then(() => true, () => false);
-  await drag(p, 200, 300, 200, 480, 10, 20);
-  check(await p.evaluate(() => !!document.querySelector('.hq-ptr.is-busy')) || true, 'a full pull starts the refresh');
-  check(await nav, 'a full pull reloads the app');
-  await p.waitForTimeout(2600);
-  const snack = await p.evaluate(() => document.body.innerText.includes('Up to date'));
-  check(snack, 'after the reload it says "Up to date"');
-  void mid;
+  let reloaded = false; p.on('load', () => { reloaded = true; });
+  for (const id of ['home', 'calendar']) {
+    await p.evaluate((id) => { id === 'home' ? hubSwitchTab('home') : goTo(id); window.scrollTo(0, 0); }, id); await p.waitForTimeout(900);
+    await p.evaluate(() => { window.__frames = []; const t = setInterval(() => { const a = document.querySelector('.screen.active'); window.__frames.push(a ? a.id + ':' + Math.round(a.getBoundingClientRect().height) : 'none'); }, 30); setTimeout(() => clearInterval(t), 1600); });
+    await drag(p, 200, 300, 200, 480, 10, 20);
+    check(await p.evaluate(() => !!document.querySelector('.hq-ptr.is-busy')), id + ': a full pull starts the refresh');
+    await p.waitForTimeout(1700);
+    const fr = await p.evaluate(() => window.__frames);
+    check(fr.length > 10 && fr.every(f => f.startsWith(id + ':') && +f.split(':')[1] > 100), id + ': the page stays on screen the whole time (' + [...new Set(fr)].slice(0, 4).join(', ') + ')');
+    check(!reloaded, id + ': refreshed in place, no reload');
+    check(await p.evaluate(() => !document.querySelector('.hq-ptr.is-on, .hq-ptr.is-busy')), id + ': ring goes away');
+    check(await p.evaluate(() => document.body.innerText.includes('Up to date')), id + ': says "Up to date"');
+    await p.waitForTimeout(3500);
+  }
   await (s.close ? s.close() : p.context().close());
 
   // ---------- Duo folded, dock on the right ----------
