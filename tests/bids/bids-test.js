@@ -69,7 +69,8 @@ const CASES = {
       const hidden = await p.evaluate(() => !document.querySelector('#bq-soon').offsetParent && !document.querySelector('#bq-fresh').offsetParent);
       check(hidden === (vp === 'phone'), vp + ' overview cards show from 720px up');
       const cs = await p.evaluate(() => { const c = getComputedStyle(document.querySelector('.bq-listcard')); return c.borderTopLeftRadius + ' ' + c.paddingLeft; });
-      check(cs === (vp === 'phone' ? '24px 20px' : '24px 24px'), vp + ' card shape ' + cs);
+      // The list is a Home card (css/pp-cards.css): 30px corners and 18px padding at every size.
+      check(cs === '30px 18px', vp + ' card shape ' + cs);
       if (vp !== 'desktop') {
         const h = await text(p, '#bids-root .pgh');
         // phones list the stages as a legend; wide phones show the same counts as tiles

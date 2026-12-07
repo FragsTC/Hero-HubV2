@@ -166,42 +166,66 @@
   };
 
   // ---------- the page ----------
+  // One Hero card per tab (css/pp-cards.css, css/pp-cards-time.css): a small label, one headline (what's open), a dot
+  // legend, the tab's main button, then each report as a soft panel with its details and actions.
+  function legend(items){ var on = items.filter(function(x){ return x[1] > 0; }); return on.length ? '<div class="pc-lg">' + on.map(function(x){ return '<span><i class="pc-d ' + x[0] + '"></i>' + x[1] + ' ' + esc(x[2]) + '</span>'; }).join('') + '</div>' : ''; }
+  function row(icon, title, sub, body, side, amt, cls){
+    return '<div class="pc-r rp-r' + (cls ? ' ' + cls : '') + '"><div class="rp-top"><span class="pc-ic" aria-hidden="true">' + ic(icon, 20) + '</span><span class="pc-t"><b>' + esc(title) + '</b><span>' + sub + '</span></span>' + (amt ? '<span class="pc-amt">' + amt + '</span>' : '') + '</div>'
+      + (body ? '<div class="rp-body">' + body + '</div>' : '') + (side ? '<div class="rp-acts">' + side + '</div>' : '') + '</div>';
+  }
+  function bits(list){ return list.filter(Boolean).map(function(x){ return esc(x); }).join(', '); }
   function render(){
     var host = $('hq-reports'); if(!host) return;
+    host.classList.add('pc', 'pc-b');
     var mgr = isManager(), list = cache[tab];
     document.querySelectorAll('#reports [data-rtab]').forEach(function(b){ var on = b.getAttribute('data-rtab') === tab; b.classList.toggle('is-on', on); b.setAttribute('aria-selected', String(on)); });
     var head = { incidents: ['Damage & injury reports', mgr ? 'Everyone’s reports, newest first.' : 'Your reports. Managers see every report.', 'Report damage or an injury', 'hqReportIncident()'],
       callbacks: ['Callbacks', 'Jobs a crew goes back to fix, within a week.', mgr ? 'Log a callback' : '', 'hqReportCallback()'],
       expenses: ['Expenses', mgr ? 'Approve, then mark paid once it’s on payroll.' : 'Your expenses. Get approval before you buy, and keep the receipt.', 'Add an expense', 'hqReportExpense()'] }[tab];
-    var html = '<div class="hq-rep-head"><div><h3>' + esc(head[0]) + '</h3><p>' + esc(head[1]) + '</p></div>' + (head[2] && !(list && !list.length) ? '<button type="button" class="btn-primary" onclick="' + head[3] + '">' + esc(head[2]) + '</button>' : '') + '</div>';
-    if(list === null) html += '<div class="hq-quotes-empty"><strong>Couldn’t load these</strong><span>Check your signal, then come back to this tab.</span></div>';
-    else if(!list.length) html += window.hqEmpty({ icon: { incidents: 'shield-check', callbacks: 'refresh', expenses: 'dollar' }[tab],
-        title: { incidents: 'No damage or injuries reported', callbacks: 'No callbacks logged', expenses: 'No expenses yet' }[tab],
-        text: { incidents: 'If something breaks or someone gets hurt on a job, report it here the same day.', callbacks: mgr ? 'Log a job a crew needs to go back and fix.' : 'Jobs a crew goes back to fix show up here.', expenses: 'Get approval first, then send the receipt here to be paid back.' }[tab],
-        action: head[2] ? { label: head[2], onclick: head[3] } : null });
-    else if(tab === 'incidents') html += '<ul class="hq-rep-list">' + list.map(function(x){
-        var k = (KINDS.filter(function(k){ return k[0] === x.kind; })[0] || ['', 'Incident'])[1], open = x.status !== 'resolved';
-        return '<li class="' + (open ? 'is-open' : '') + '"><div><strong>' + esc(k) + ' · ' + esc(x.where || '') + '</strong><span>' + esc(fmt(x.when || x.at)) + ' · ' + esc(x.byName || '') + (x.hurt ? ' · someone hurt' : '') + (x.customerTold ? ' · customer told' : '') + '</span>'
-          + '<p>' + esc(x.what || '') + '</p>' + photoLinks(x.photos) + (x.resolution ? '<p class="hq-rep-res">Resolved' + (x.resolvedBy ? ' by ' + esc(x.resolvedBy) : '') + ': ' + esc(x.resolution) + '</p>' : '') + '</div>'
-          + '<div class="hq-rep-side"><span class="badge ' + (open ? 'badge-pending' : 'badge-approved') + '">' + (open ? 'Open' : 'Resolved') + '</span>' + (mgr && open ? '<button type="button" class="btn-ghost" onclick="hqIncidentResolve(\'' + esc(x.id) + '\')">Resolve</button>' : '') + '</div></li>';
-      }).join('') + '</ul>';
-    else if(tab === 'callbacks') html += '<ul class="hq-rep-list">' + list.map(function(x){
-        var open = x.status !== 'fixed', late = open && x.due && x.due < today(), days = x.due ? Math.round((new Date(x.due + 'T12:00:00') - new Date(today() + 'T12:00:00')) / 864e5) : null;
-        return '<li class="' + (late ? 'is-late' : open ? 'is-open' : '') + '"><div><strong>' + esc(x.customer || '') + '</strong><span>' + (open ? (late ? 'Overdue since ' : 'Fix by ') + esc(fmt(x.due)) + (days != null && days >= 0 ? ' (' + (days === 0 ? 'today' : days + ' day' + (days === 1 ? '' : 's') + ' left') + ')' : '') : 'Fixed ' + esc(fmt(x.fixedOn)) + (x.fixedBy ? ' · ' + esc(x.fixedBy) : '')) + '</span>'
-          + '<p>' + esc(x.issue || '') + '</p><span>Crew: ' + esc((x.crewNames || []).join(', ') || 'not set') + (x.differentCrew ? ' · customer asked for a different crew' : '') + (x.jobDate ? ' · job on ' + esc(fmt(x.jobDate)) : '') + '</span></div>'
-          + '<div class="hq-rep-side"><span class="badge ' + (late ? 'badge-denied' : open ? 'badge-pending' : 'badge-approved') + '">' + (late ? 'Overdue' : open ? 'Open' : 'Fixed') + '</span>' + (mgr && open ? '<button type="button" class="btn-ghost" onclick="hqCallbackFixed(\'' + esc(x.id) + '\')">Mark fixed</button>' : '') + '</div></li>';
-      }).join('') + '</ul>';
+    var top = '<div class="pc-top"><span class="pc-l">' + esc(head[0]) + '</span></div>';
+    var btn = head[2] ? '<button type="button" class="btn-primary rp-add" onclick="' + head[3] + '">' + ic('plus', 18) + esc(head[2]) + '</button>' : '';
+    var html;
+    if(list === null) html = top + '<div class="pc-h">Couldn’t load these</div><div class="pc-s">Check your signal, then come back to this tab.</div>';
+    else if(!list.length) html = top + '<div class="pc-h">' + esc({ incidents: 'No damage or injuries reported', callbacks: 'No callbacks logged', expenses: 'No expenses yet' }[tab]) + '</div>'
+        + '<div class="pc-s">' + esc({ incidents: 'If something breaks or someone gets hurt on a job, report it here the same day.', callbacks: mgr ? 'Log a job a crew needs to go back and fix.' : 'Jobs a crew goes back to fix show up here.', expenses: 'Get approval first, then send the receipt here to be paid back.' }[tab]) + '</div>' + btn;
+    else if(tab === 'incidents'){
+      var open = list.filter(function(x){ return x.status !== 'resolved'; }).length, hurt = list.filter(function(x){ return x.hurt && x.status !== 'resolved'; }).length;
+      html = top + '<div class="pc-h">' + (open ? open + ' <small>open</small>' : 'All resolved') + '</div>'
+        + legend([['is-r', hurt, 'with someone hurt'], ['is-g', list.length - open, 'resolved']]) + btn
+        + '<div class="pc-rows">' + list.map(function(x){
+          var k = (KINDS.filter(function(k){ return k[0] === x.kind; })[0] || ['', 'Incident'])[1], op = x.status !== 'resolved';
+          var sub = '<em class="' + (op ? 'is-y' : 'is-g') + '">' + (op ? 'Open' : 'Resolved') + '</em>, ' + bits([k, fmt(x.when || x.at)]) + (x.hurt ? ', <em>someone hurt</em>' : '');
+          var body = (x.what ? '<p>' + esc(x.what) + '</p>' : '') + (mgr && x.byName || x.customerTold ? '<p class="rp-mut">' + bits([mgr && x.byName ? 'Reported by ' + x.byName : '', x.customerTold ? (mgr && x.byName ? 'the customer has been told' : 'The customer has been told') : '']) + '</p>' : '') + photoLinks(x.photos)
+            + (x.resolution ? '<p class="rp-mut">Resolved' + (x.resolvedBy ? ' by ' + esc(x.resolvedBy) : '') + ': ' + esc(x.resolution) + '</p>' : '');
+          return row(x.kind === 'injury' ? 'user' : x.kind === 'vehicle' ? 'truck' : 'alert-triangle', x.where || k, sub, body,
+            mgr && op ? '<button type="button" class="btn-ghost" onclick="hqIncidentResolve(\'' + esc(x.id) + '\')">Resolve</button>' : '', '', op ? 'is-open' : '');
+        }).join('') + '</div>';
+    }
+    else if(tab === 'callbacks'){
+      var t0 = today(), late = list.filter(function(x){ return x.status !== 'fixed' && x.due && x.due < t0; }).length, opn = list.filter(function(x){ return x.status !== 'fixed'; }).length;
+      html = top + '<div class="pc-h">' + (late ? late + ' <small>overdue</small>' : opn ? opn + ' <small>open</small>' : 'All fixed') + '</div>'
+        + legend([['is-y', late ? opn - late : 0, 'open'], ['is-g', list.length - opn, 'fixed']]) + btn
+        + '<div class="pc-rows">' + list.map(function(x){
+          var op = x.status !== 'fixed', lt = op && x.due && x.due < t0, days = x.due ? Math.round((new Date(x.due + 'T12:00:00') - new Date(t0 + 'T12:00:00')) / 864e5) : null;
+          var sub = op ? (lt ? '<em>Overdue</em>, since ' + esc(fmt(x.due)) : '<em class="is-y">Fix by ' + esc(fmt(x.due)) + '</em>' + (days != null && days >= 0 ? ', ' + (days === 0 ? 'today' : days + ' day' + (days === 1 ? '' : 's') + ' left') : ''))
+            : '<em class="is-g">Fixed</em>, ' + bits([fmt(x.fixedOn), x.fixedBy]);
+          var body = (x.issue ? '<p>' + esc(x.issue) + '</p>' : '') + '<p class="rp-mut">Crew: ' + esc((x.crewNames || []).join(', ') || 'not set') + (x.differentCrew ? '. The customer asked for a different crew' : '') + (x.jobDate ? '. Job on ' + esc(fmt(x.jobDate)) : '') + '</p>';
+          return row('refresh', x.customer || 'Callback', sub, body, mgr && op ? '<button type="button" class="btn-ghost" onclick="hqCallbackFixed(\'' + esc(x.id) + '\')">Mark fixed</button>' : '', '', lt ? 'is-late' : op ? 'is-open' : '');
+        }).join('') + '</div>';
+    }
     else {
       var owed = list.filter(function(x){ return x.status === 'approved'; }).reduce(function(n, x){ return n + (Number(x.amount) || 0); }, 0);
       var waiting = list.filter(function(x){ return (x.status || 'submitted') === 'submitted'; }).length;
-      html += '<div class="hq-wx-stats"><div><strong>' + waiting + '</strong><span>Waiting for approval</span></div><div><strong>' + money(owed) + '</strong><span>Approved, to pay back</span></div></div>';
-      html += '<ul class="hq-rep-list">' + list.map(function(x){
-        var st = x.status || 'submitted', cat = (CATS.filter(function(c){ return c[0] === x.category; })[0] || ['', 'Other'])[1];
-        var acts = mgr ? (st === 'submitted' ? '<button type="button" class="btn-ghost" onclick="hqExpenseSet(\'' + esc(x.id) + '\',\'approved\')">Approve</button><button type="button" class="btn-ghost" onclick="hqExpenseSet(\'' + esc(x.id) + '\',\'declined\')">Decline</button>' : st === 'approved' ? '<button type="button" class="btn-ghost" onclick="hqExpenseSet(\'' + esc(x.id) + '\',\'paid\')">Mark paid</button>' : '') : '';
-        return '<li class="' + (st === 'submitted' ? 'is-open' : '') + '"><div><strong>' + money(x.amount) + ' · ' + esc(x.what || '') + '</strong><span>' + esc(fmt(x.date)) + ' · ' + esc(cat) + ' · ' + esc(x.byName || '') + (x.approvedBy ? ' · OK’d by ' + esc(x.approvedBy) : '') + '</span>'
-          + photoLinks(x.receipt, 'Receipt') + (x.managerNote ? '<p class="hq-rep-res">' + esc(x.managerNote) + '</p>' : '') + '</div>'
-          + '<div class="hq-rep-side"><span class="badge badge-' + ({ submitted: 'pending', approved: 'approved', paid: 'approved', declined: 'denied' }[st] || 'pending') + '">' + esc({ submitted: 'Waiting', approved: 'Approved', paid: 'Paid', declined: 'Declined' }[st] || st) + '</span>' + acts + '</div></li>';
-      }).join('') + '</ul>';
+      var declined = list.filter(function(x){ return x.status === 'declined'; }).length, paid = list.filter(function(x){ return x.status === 'paid'; }).length;
+      html = top + '<div class="pc-h">' + money(owed) + ' <small>approved, to pay back</small></div>'
+        + legend([['is-y', waiting, 'waiting for approval'], ['is-g', paid, 'paid'], ['is-r', declined, 'declined']]) + btn
+        + '<div class="pc-rows">' + list.map(function(x){
+          var st = x.status || 'submitted';
+          var acts = mgr ? (st === 'submitted' ? '<button type="button" class="btn-ghost" onclick="hqExpenseSet(\'' + esc(x.id) + '\',\'declined\')">Decline</button><button type="button" class="btn-ghost rp-yes" onclick="hqExpenseSet(\'' + esc(x.id) + '\',\'approved\')">Approve</button>' : st === 'approved' ? '<button type="button" class="btn-ghost" onclick="hqExpenseSet(\'' + esc(x.id) + '\',\'paid\')">Mark paid</button>' : '') : '';
+          var sub = '<em class="' + (st === 'declined' ? '' : { approved: 'is-b', paid: 'is-g' }[st] || 'is-y') + '">' + esc({ submitted: 'Waiting', approved: 'Approved', paid: 'Paid', declined: 'Declined' }[st] || st) + '</em>, ' + bits([fmt(x.date)]);
+          var body = (mgr && x.byName ? '<p class="rp-mut">From ' + esc(x.byName) + '</p>' : '') + photoLinks(x.receipt, 'Receipt') + (x.managerNote ? '<p class="rp-mut">' + esc(x.managerNote) + '</p>' : '');
+          return row('dollar', x.what || 'Expense', sub, body, acts, esc(money(x.amount)), st === 'submitted' ? 'is-open' : '');
+        }).join('') + '</div>';
     }
     host.innerHTML = html;
   }

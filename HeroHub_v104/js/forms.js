@@ -153,19 +153,27 @@
       '</div>' : '';
     var list;
     if(state.subsErr && !(state.subs || []).length) list = '<div class="fx-banner info fm-msg">' + icon('info', 20) + '<div><strong>Couldn’t load signed forms</strong><span>' + esc(state.subsErr) + '</span></div></div>';
-    else if(!rows.length) list = window.hqEmpty({ inline: true, title: (state.q || state.from || state.to) ? 'No signed forms match.' : mgr ? 'No forms have been signed yet.' : 'You haven’t collected any signed forms yet.' });
-    else list = '<ul class="fm-list">' + rows.map(function(r){
-      var pill = r.waiting ? '<span class="fx-pill warn"><span class="d"></span>Waiting to send</span>' : r.status === 'void' ? '<span class="fx-pill bad">Void</span>' : '<span class="fx-pill ok">Signed</span>';
-      return '<li><button type="button" class="fm-row' + (r.status === 'void' ? ' is-void' : '') + '" onclick="hqForms.open(\'' + esc(r.id) + '\')">' +
-        '<span class="fm-row-main"><strong>' + esc(r.customerName || 'Customer') + '</strong><span>' + esc(r.address || '') + '</span>' +
-          '<small class="gx-ln">' + esc(r.templateTitle || 'Form') + ' · ' + esc(shortDay(r.signedAt)) + (r.waiting ? ' <span class="gx-st warn">Waiting to send</span>' : r.status === 'void' ? ' <span class="gx-st r">Void</span>' : '') + '</small></span>' +
+    else if(!rows.length) list = (state.q || state.from || state.to) ? '<div class="pc-s fm-none">No signed forms match. Try another search or dates.</div>' : '';
+    // Soft rows (css/pp-cards.css): customer, where and when; Waiting to send and Void as coloured words. The whole row
+    // opens the form. Phones also draw the customer's signature at the right.
+    else list = '<ul class="fm-list pc-rows">' + rows.map(function(r){
+      var st = r.waiting ? '<em class="is-y">Waiting to send</em>, ' : r.status === 'void' ? '<em>Void</em>, ' : '';
+      var ph = r.photoCount ? ', <span class="fm-row-ph">' + r.photoCount + (r.photoCount === 1 ? ' photo' : ' photos') + '</span>' : '';
+      return '<li><button type="button" class="fm-row pc-r' + (r.status === 'void' ? ' is-void' : '') + '" onclick="hqForms.open(\'' + esc(r.id) + '\')">' +
+        '<span class="pc-ic" aria-hidden="true">' + icon('pen-new', 20) + '</span>' +
+        '<span class="pc-t fm-row-main"><b>' + esc(r.customerName || 'Customer') + '</b><span>' + st + esc([shortDay(r.signedAt), r.address].filter(Boolean).join(', ')) + ph + '</span></span>' +
         '<span class="gx-sig gx-only" data-sig="' + esc(r.id) + '" aria-hidden="true">' + sigImg(r) + '</span>' +
-        '<span class="fm-row-meta"><span>' + esc(r.templateTitle || 'Form') + (r.photoCount ? ' · <span class="fm-row-ph">' + icon('camera', 14) + r.photoCount + (r.photoCount === 1 ? ' photo' : ' photos') + '</span>' : '') + '</span><span>' + esc(fmtWhen(r.signedAt)) + (mgr && r.collectedBy ? ' · ' + esc(r.collectedBy) : '') + '</span></span>' +
-        pill + '<span class="fm-row-chev">' + icon('chevron-right', 18) + '</span></button></li>';
+        icon('chevron-right', 16) + '</button></li>';
     }).join('') + '</ul>';
+    // The card's headline: how many are signed in the list as filtered, with a dot legend of the rest.
+    var nSigned = rows.filter(function(r){ return !r.waiting && r.status !== 'void'; }).length, nWait = rows.filter(function(r){ return r.waiting; }).length, nVoid = rows.filter(function(r){ return !r.waiting && r.status === 'void'; }).length;
+    var filt = state.q || state.from || state.to;
+    var hd = state.subsErr && !(state.subs || []).length ? '' : rows.length ? '<div class="pc-h">' + (nWait || nVoid ? rows.length + ' <small>' + (rows.length === 1 ? 'form' : 'forms') : nSigned + ' <small>signed') + (filt ? ', filtered' : '') + '</small></div>' +
+        ((nWait || nVoid) ? '<div class="pc-lg"><span><i class="pc-d is-g"></i>' + nSigned + ' signed</span>' + (nWait ? '<span><i class="pc-d is-y"></i>' + nWait + ' waiting to send</span>' : '') + (nVoid ? '<span><i class="pc-d is-r"></i>' + nVoid + ' void</span>' : '') + '</div>' : '')
+      : filt ? '<div class="pc-h">No matches</div>' : '<div class="pc-h">' + (mgr ? 'No signed forms yet' : 'None collected yet') + '</div><div class="pc-s">When a customer signs, the form shows up here.</div>';
     el.innerHTML = hero + head + (state.err ? '<div class="fx-banner warn fm-msg">' + icon('alert-triangle', 20) + '<div><strong>Couldn’t load the forms</strong><span>' + esc(state.err) + '</span></div></div>' : '') +
       '<div class="fm-start' + (live.length === 1 ? ' gx-one' : '') + '"><h3 class="fm-sec">' + (live.length > 1 ? '<span class="gx-only">More forms</span><span class="gx-no">Start a form</span>' : 'Start a form') + '</h3>' + cards + '</div>' + chips +
-      '<section class="fx-card fm-signed"><div class="fm-signed-h"><h3>' + (mgr ? 'Signed forms' : 'Forms you collected') + '</h3><span class="fx-muted"><span class="gx-no">' + rows.length + (rows.length === 1 ? ' form' : ' forms') + '</span><span class="gx-only">' + rows.length + '</span></span></div>' + tools + list + '</section>' +
+      '<section class="fx-card fm-signed pc pc-g" aria-label="' + (mgr ? 'Signed forms' : 'Forms you collected') + '"><div class="pc-top fm-signed-h"><h3 class="pc-l">' + (mgr ? 'Signed forms' : 'Forms you collected') + '</h3></div>' + hd + tools + list + '</section>' +
       (mgr ? '<div class="gx-fm-more gx-only"><button type="button" class="gx-morebtn" onclick="hqForms.find()">' + icon('search', 18) + '<span>Search</span></button><button type="button" class="gx-morebtn" onclick="hqForms.manage()">' + icon('settings', 18) + '<span>Manage forms</span></button></div>' : '');
     fabSet(live);
     loadSigs(rows);
@@ -238,14 +246,17 @@
   // forms; each opens in the signed form view (click handling below, data-fm-aopen).
   function heroAside(){
     var all = heroSigned(), n = all.filter(inThisWeek).length;
-    var base = { title: 'Recently signed', label: 'Recently signed forms', cls: 'fmh-split', meta: n ? n + ' this week' : '' };
-    if(state.subsErr && !(state.subs || []).length) return Object.assign(base, { meta: '', html: '<p class="pgh-aq">Couldn’t load signed forms. Check your signal, then try again.</p>' });
-    if(!all.length) return Object.assign(base, { html: '<div class="fmh-none"><b>No forms signed yet</b><p class="pgh-aq">When a customer signs, the form shows up here.</p></div>' });
-    return Object.assign(base, { html: '<div class="pgh-al">' + all.slice(0, 3).map(function(r){
-      var who = first(r.collectedBy), when = heroWhen(r.signedAt);
-      return '<button type="button" class="pgh-ar" data-fm-aopen="' + esc(r.id) + '" aria-label="Open the signed form for ' + esc(r.address || r.customerName || 'this customer') + '"><span class="pgh-aav" aria-hidden="true">' + icon('pen-new', 16) + '</span>' +
-        '<span class="pgh-am"><b>' + esc(r.address || r.customerName || 'Customer') + '</b><small>' + esc(who ? who + ', ' + when : when) + '</small></span>' +
-        (r.waiting ? '<span class="pgh-tag is-amber">Waiting</span>' : '<span class="pgh-tag is-ok">Signed</span>') + '</button>';
+    var base = { title: 'Recently signed', label: 'Recently signed forms', cls: 'fmh-split kc-aside', meta: '' };
+    if(state.subsErr && !(state.subs || []).length) return Object.assign(base, { html: '<div class="pc-h">Not loaded</div><div class="pc-s">Couldn’t load signed forms. Check your signal, then try again.</div>' });
+    if(!all.length) return Object.assign(base, { html: '<div class="pc-h">None yet</div><div class="pc-s">When a customer signs, the form shows up here.</div>' });
+    var wait = all.filter(function(r){ return r.waiting; }).length;
+    // The same build as Home's cards: one headline, a dot legend, then soft rows that open the signed form (data-fm-aopen).
+    return Object.assign(base, { html: '<div class="pc-h">' + n + ' <small>this week</small></div>' +
+      '<div class="pc-lg"><span><i class="pc-d is-g"></i>' + (all.length - wait) + ' signed</span>' + (wait ? '<span><i class="pc-d is-y"></i>' + wait + ' waiting to send</span>' : '') + '</div>' +
+      '<div class="pc-rows">' + all.slice(0, 3).map(function(r){
+      var when = heroWhen(r.signedAt);
+      return '<button type="button" class="pc-r" data-fm-aopen="' + esc(r.id) + '" aria-label="Open the signed form for ' + esc(r.address || r.customerName || 'this customer') + '"><span class="pc-ic" aria-hidden="true">' + icon('pen-new', 18) + '</span>' +
+        '<span class="pc-t"><b>' + esc(r.address || r.customerName || 'Customer') + '</b><span>' + (r.waiting ? '<em class="is-y">Waiting</em>, ' : '') + esc(when.charAt(0).toUpperCase() + when.slice(1)) + '</span></span>' + icon('chevron-right', 16) + '</button>';
     }).join('') + '</div>' });
   }
   document.addEventListener('click', function(e){

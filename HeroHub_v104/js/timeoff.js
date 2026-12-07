@@ -589,42 +589,69 @@ function timeOffRow({ first, title, meta, pmeta, chip, chipClass, note, past, co
     <div class="to-row-end"><span class="to-chip is-${chipClass}">${chipClass !== "closed" ? "<i></i>" : ""}${escapeHtml(chip)}</span>${cancelId ? `<button type="button" class="to-cancel" data-to-cancel="${escapeHtml(cancelId)}">Cancel</button>` : ""}</div>
   </div>`;
 }
+// Hero-style cards (css/pp-cards.css, css/pp-cards-time.css): a small label, one big headline, a short line or a dot
+// legend, then rows in soft panels.
+const PC_EM = { pending: "is-y", approved: "is-g", denied: "", sick: "is-b", closed: "is-n" };
+function toPcIc(n, z) { return window.hhIcon ? window.hhIcon(n, z || 20) : ""; }
+function toLegend(items) { const on = items.filter(x => x[1] > 0); return on.length ? `<div class="pc-lg">${on.map(x => `<span><i class="pc-d ${x[0]}"></i>${x[1]} ${x[2]}</span>`).join("")}</div>` : ""; }
+function toDateTile(dk) { const p = dkParts(dk); return `<span class="pc-ic to-pd" aria-hidden="true"><small>${MON_SHORT[p.m]}</small><b>${p.d}</b></span>`; }
+// One row: the date tile, the days, then the status and hours in one line. Your own pending requests keep Cancel.
+function toPcRow({ first, title, status, chip, bits, note, past, cancelId }) {
+  return `<div class="pc-r to-pr${past ? " is-past" : ""}">${toDateTile(first)}<span class="pc-t"><b>${escapeHtml(title)}</b>` +
+    `<span><em class="${PC_EM[status] != null ? PC_EM[status] : ""}">${escapeHtml(chip)}</em>${bits.filter(Boolean).map(b => ", " + escapeHtml(b)).join("")}</span>` +
+    (note ? `<span class="to-pr-note">${escapeHtml(note)}</span>` : "") + `</span>` +
+    (cancelId ? `<button type="button" class="to-pr-x" data-to-cancel="${escapeHtml(cancelId)}">Cancel</button>` : "") + `</div>`;
+}
 function renderMyRequests() {
   const el = document.getElementById("my-requests-list");
   if (!el) return;
+  el.classList.add("to-pcw");
   const title = document.getElementById("to-list-title");
-  if (title) title.textContent = !currentStaffId || currentStaffId === myStaffId() ? "Your time off" : `${currentEmployee}’s time off`;
-  if (!currentStaffId) { el.innerHTML = '<div class="empty-state">Sign in to see your requests</div>'; return; }
+  const label = !currentStaffId || currentStaffId === myStaffId() ? "Your time off" : `${currentEmployee}’s time off`;
+  if (title) title.textContent = label;
+  // The All / Pending / Approved / Declined chips sit inside the card, under the headline.
+  const chips = document.getElementById("to-filter");
+  if (chips && chips.parentNode) chips.parentNode.removeChild(chips);
+  const card = (head, sub, inner) => `<div class="pc pc-b"><div class="pc-top"><span class="pc-l">${escapeHtml(label)}</span><span class="to-pc-aside">8 hrs = 1 day</span></div>` +
+    `<div class="pc-h">${head}</div>${sub || ""}<div class="to-pc-chips"></div>${inner || ""}</div>`;
+  const put = html => { el.innerHTML = html; const slot = el.querySelector(".to-pc-chips"); if (chips && slot) slot.appendChild(chips); };
+  if (!currentStaffId) { put(card("Sign in first", `<div class="pc-s">Sign in to see your requests</div>`)); return; }
   const tk = todayKey(), year = tk.slice(0, 4);
   wireMyFilter();
   const want = r => myFilter === "all" || r.status === myFilter || (myFilter === "approved" && r.status === "sick");
-  const items = allRequests.filter(r => r.staff_id === currentStaffId && requestDates(r).length && !pendingCancels.has(r.id) && want(r)).map(r => {
+  const mineAll = allRequests.filter(r => r.staff_id === currentStaffId && !r.teamOnly && requestDates(r).length && !pendingCancels.has(r.id));
+  const items = mineAll.filter(want).map(r => {
     const dates = [...requestDates(r)].sort(), last = dates[dates.length - 1];
-    return { first: dates[0], last, upcoming: last >= tk, html: timeOffRow({
-      first: dates[0], past: last < tk, title: dateRuns(dates).map(runTitle).join(", "),
-      meta: [kindWord(r), daysText(dates), isSick(r) ? requestMeta(r) : `${requestHours(r)} hrs`, r.note],
-      pmeta: isSick(r) ? requestMeta(r) : `${requestHours(r)} hrs · ${dates.length} day${dates.length === 1 ? "" : "s"}`,
-      chip: CHIP[r.status] || r.status, chipClass: r.status,
+    return { first: dates[0], last, upcoming: last >= tk, html: toPcRow({
+      first: dates[0], past: last < tk, title: dateRuns(dates).map(runTitle).join(", "), status: r.status,
+      chip: CHIP[r.status] || r.status, bits: [isSick(r) ? requestMeta(r).replace(/^Out sick · /, "") : `${requestHours(r)} hrs`, daysText(dates)],
       cancelId: r.status === "pending" && !isSick(r) && last >= tk ? r.id : "",
       note: r.managerNote ? `Manager: ${r.managerNote}` : "" }) };
   });
   // Company holidays in the next 90 days (laptops; phones show them on the calendar instead, as the approved design does).
   const until = addDaysKey(tk, 90);
   if (myFilter === "all" && !(window.hqHero && hqHero.phone())) companyEvents.filter(e => String(e.type || "").toLowerCase() === "holiday" && e.date >= tk && e.date <= until).forEach(e => {
-    items.push({ first: e.date, last: e.date, upcoming: true, html: timeOffRow({ first: e.date, company: true, title: e.title || "Company holiday",
-      meta: [WD_SHORT[dkParts(e.date).wd], "Company holiday, no PTO needed"], pmeta: "Company holiday · no PTO needed", chip: "Closed", chipClass: "closed" }) });
+    items.push({ first: e.date, last: e.date, upcoming: true, html: toPcRow({ first: e.date, title: e.title || "Company holiday", status: "closed", chip: "Closed",
+      bits: [WD_SHORT[dkParts(e.date).wd], "no PTO needed"] }) });
   });
   const groups = [
     ["Coming up", items.filter(x => x.upcoming).sort((a, b) => a.first.localeCompare(b.first))],
     ["Earlier this year", items.filter(x => !x.upcoming && x.last.slice(0, 4) === year).sort((a, b) => b.first.localeCompare(a.first))],
     ["Earlier", items.filter(x => !x.upcoming && x.last.slice(0, 4) !== year).sort((a, b) => b.first.localeCompare(a.first))]
   ].filter(g => g[1].length);
-  if (!el.dataset.cancelWired) { el.dataset.cancelWired = "1"; el.addEventListener("click", e => { const b = e.target.closest("[data-to-cancel]"); if (b) { cancelRequest(b.getAttribute("data-to-cancel"), b); return; }
-    const row = e.target.closest(".to-row"); if (row && row.querySelector("[data-to-cancel]")) row.classList.toggle("is-open"); }); }
-  el.innerHTML = groups.length
-    ? groups.map(([name, list]) => `<div class="to-grp">${name}</div>${list.map(x => x.html).join("")}`).join("")
-    : myFilter === "all" ? window.hqEmpty({ inline: true, title: "No time off yet", text: "Requests you send show up here." })
-    : window.hqEmpty({ inline: true, title: `No ${(CHIP[myFilter] || myFilter).toLowerCase()} requests`, text: "Tap All to see everything." });
+  if (!el.dataset.cancelWired) { el.dataset.cancelWired = "1"; el.addEventListener("click", e => { const b = e.target.closest("[data-to-cancel]"); if (b) cancelRequest(b.getAttribute("data-to-cancel"), b); }); }
+  // Headline: the next time off you have coming up; the legend counts your requests by state.
+  const n = s => mineAll.filter(r => s.includes(r.status)).length;
+  const next = mineAll.filter(r => r.status !== "denied" && [...requestDates(r)].sort().pop() >= tk).sort((a, b) => [...requestDates(a)].sort()[0].localeCompare([...requestDates(b)].sort()[0]))[0];
+  const head = !mineAll.length ? "No time off yet"
+    : next ? `${escapeHtml(dateRuns([...requestDates(next)].sort()).map(runTitle).join(", "))} <small>${next.status === "pending" ? "next, pending" : "next off"}</small>`
+    : "Nothing coming up";
+  const sub = !mineAll.length ? `<div class="pc-s">Requests you send show up here.</div>`
+    : toLegend([["is-g", n(["approved", "sick"]), "approved"], ["is-y", n(["pending"]), "pending"], ["is-r", n(["denied"]), "declined"]]);
+  const rows = groups.length
+    ? `<div class="pc-rows">${groups.map(([name, list]) => `<div class="to-pgrp">${name}</div>${list.map(x => x.html).join("")}`).join("")}</div>`
+    : mineAll.length && myFilter !== "all" ? `<p class="to-pc-none">No ${(CHIP[myFilter] || myFilter).toLowerCase()} requests. Tap All to see everything.</p>` : "";
+  put(card(head, sub, rows));
 }
 
 function cancelRequest(id) {
@@ -921,6 +948,7 @@ function renderPtoBalances() {
     } else {
       const b = getPtoBalance(currentStaffId);
       employeeCard.style.display = "";
+      employeeCard.classList.add("pc", "pc-b");
       const days = Math.floor(b.available / 8), sick = sickDaysThisYear(currentStaffId);
       const other = currentStaffId !== myStaffId();
       const seg = (n, c) => n > 0 ? `<i class="${c}" style="flex-grow:${n}"></i>` : "";
@@ -1664,7 +1692,7 @@ function renderTeamPane() {
   items.sort((a, b) => a.first.localeCompare(b.first));
   const wkEnd = addDaysKey(tk, 6 - today.getDay()), nextEnd = addDaysKey(wkEnd, 7);
   const groups = [["This week", items.filter(x => x.first <= wkEnd)], ["Next week", items.filter(x => x.first > wkEnd && x.first <= nextEnd)], ["Later", items.filter(x => x.first > nextEnd)]].filter(g => g[1].length);
-  el.innerHTML = toWeekCard() + `
+  el.innerHTML = toWeekCard() + toSoonCard(listTo) + `
     <div class="to-team-top">
       <div class="to-team-nav">
         <h2 id="to-team-title">${MONTH_NAMES[m]} ${y}</h2>
@@ -1758,27 +1786,20 @@ function paintToHero() {
   toHeroPrev = { w, avail: b.available, idx, n: tabs.length };
 }
 // Duo (css/page-hero.css): "Who's off this week" beside the hero on the inner screen, under it on the cover screen.
+// It reads the same list as the Team card (toWeekPeople), so the two always agree.
+let toAsideLoad = null;
 function toOffAside(waiting) {
   const days = toWeekDays(), a = dkParts(days[0]), b = dkParts(days[4]);
   const range = a.m === b.m ? `${MON_SHORT[a.m]} ${a.d} – ${b.d}` : `${MON_SHORT[a.m]} ${a.d} – ${MON_SHORT[b.m]} ${b.d}`;
-  const people = new Map();
-  teamLocalRows(days[0], days[4]).forEach(r => {
-    if (r.kind !== "off") return;
-    const k = r.staff_id || r.name, cur = people.get(k) || { name: r.name, dates: new Set(), approved: false };
-    r.dates.forEach(d => cur.dates.add(d)); if (r.status !== "pending") cur.approved = true;
-    people.set(k, cur);
-  });
-  const list = [...people.values()].map(p => ({ ...p, ds: [...p.dates].sort() })).sort((x, y) => x.ds[0].localeCompare(y.ds[0]) || x.name.localeCompare(y.name));
-  const wdName = dk => WD_SHORT[dkParts(dk).wd];
-  const rows = list.slice(0, 3).map(p => {
-    const when = dateRuns(p.ds).map(r => r.length === 1 ? wdName(r[0]) : `${wdName(r[0])} to ${wdName(r[r.length - 1])}`).join(", ");
-    return `<div class="pgh-ar"><span class="pgh-aav" aria-hidden="true">${escapeHtml(toInitials(p.name))}</span><span class="pgh-am"><b>${escapeHtml(p.name)}</b><small>${escapeHtml(when)}</small></span>` +
-      `<span class="pgh-tag ${p.approved ? "is-ok" : "is-amber"}">${p.approved ? "Approved" : "Waiting"}</span></div>`;
-  }).join("");
-  const more = list.length > 3 ? `<p class="pgh-aq">and ${list.length - 3} more</p>` : "";
+  if (!teamCovered(days[0], days[4]) && !toAsideLoad) toAsideLoad = ensureTeam(days[0], days[4]).then(() => { if (teamCovered(days[0], days[4])) paintToHero(); }).catch(() => {}).finally(() => { toAsideLoad = null; });
+  const { list, hols } = toWeekPeople(days), pend = list.filter(p => p.pending).length;
+  const rows = list.slice(0, 3).map(p => `<div class="pc-r"><span class="pc-ic to-pav" aria-hidden="true">${escapeHtml(toInitials(p.name))}</span><span class="pc-t"><b>${escapeHtml(p.name)}</b><span>${p.pending ? `<em class="is-y">Pending</em>, ` : ""}${escapeHtml(toWhen(p.days))}</span></span></div>`).join("");
+  const more = list.length > 3 ? `<div class="pc-s to-a-more">and ${list.length - 3} more</div>` : "";
   const btn = isTimeOffManager() && waiting ? `<button type="button" class="pgh-abtn" data-to-areview>${window.hhIcon ? hhIcon("check-circle", 18) : ""}Review ${waiting} request${waiting === 1 ? "" : "s"}</button>` : "";
+  const head = `<div class="pc-h">${list.length ? `${list.length} <small>${list.length === 1 ? "person" : "people"} off</small>` : "Everyone’s in"}</div>` +
+    (list.length ? toLegend([["is-g", list.length - pend, "approved"], ["is-y", pend, "pending"]]) : `<div class="pc-s">${hols.length ? `${escapeHtml(hols[0].name)} is a company holiday.` : "Nobody has time off Monday to Friday."}</div>`);
   return { title: "Who’s off this week", meta: range, label: "Who’s off this week", cls: "to-split",
-    html: (rows ? `<div class="pgh-al">${rows}</div>${more}` : `<p class="pgh-aq">Everyone’s in this week.</p>`) + btn };
+    html: `<div class="to-aside-pc">${head}${rows ? `<div class="pc-rows">${rows}</div>${more}` : ""}</div>` + btn };
 }
 (function wireToHero() {
   const orig = renderPtoBalances, origTabs = paintTabs;
@@ -1794,17 +1815,49 @@ function toWeekDays() {
   d.setDate(d.getDate() + (wd >= 5 || wd === 0 ? (wd === 0 ? 1 : 8 - wd) : 1 - wd));
   return [0, 1, 2, 3, 4].map(i => { const x = new Date(d); x.setDate(d.getDate() + i); return dateKey(x.getFullYear(), x.getMonth(), x.getDate()); });
 }
+// Who is off Monday to Friday: the team calendar's rows and the requests loaded here, one entry per person.
+// A person counts as pending only when none of their days this week is approved.
+function toWeekPeople(days) {
+  const people = new Map(), hols = new Map();
+  const add = (name, dk, pending) => {
+    const k = String(name || "Someone").trim().toLowerCase(), cur = people.get(k) || { name: String(name || "Someone").trim(), days: new Set(), pending: true };
+    cur.days.add(dk); if (!pending) cur.pending = false; people.set(k, cur);
+  };
+  if (teamCovered(days[0], days[4])) days.forEach(dk => { const on = teamOn(dk); if (on.holiday && !hols.has(dk)) hols.set(dk, on.holiday); on.people.forEach(p => add(p.name, dk, p.status === "pending")); });
+  teamLocalRows(days[0], days[4]).forEach(r => r.dates.forEach(dk => { if (r.kind === "holiday") { if (!hols.has(dk)) hols.set(dk, r.name); } else add(r.name, dk, r.status === "pending"); }));
+  const list = [...people.values()].map(p => ({ ...p, days: [...p.days].sort() })).sort((x, y) => x.days[0].localeCompare(y.days[0]) || x.name.localeCompare(y.name));
+  return { list, hols: [...hols.entries()].sort((x, y) => x[0].localeCompare(y[0])).map(([dk, name]) => ({ dk, name })) };
+}
+function toWhen(ds) { return dateRuns(ds).map(r => r.length === 1 ? WD_SHORT[dkParts(r[0]).wd] : `${WD_SHORT[dkParts(r[0]).wd]} – ${WD_SHORT[dkParts(r[r.length - 1]).wd]}`).join(", "); }
+// Phones and the Duo: "Coming up" after this week (the next 60 days), so the Team tab is never blank under the header.
+function toSoonCard(listTo) {
+  const after = toWeekDays()[4], rows = [];
+  if (teamRows) teamRows.forEach(r => {
+    const ds = [...r.dates].filter(dk => dk > after && dk <= listTo).sort(); if (!ds.length) return;
+    dateRuns(ds).forEach(run => rows.push({ first: run[0], hol: r.kind === "holiday", name: r.name, pending: r.status === "pending", run }));
+  });
+  rows.sort((a, b) => a.first.localeCompare(b.first) || a.name.localeCompare(b.name));
+  const pend = rows.filter(x => !x.hol && x.pending).length, hols = rows.filter(x => x.hol).length, people = new Set(rows.filter(x => !x.hol).map(x => x.name)).size;
+  const shown = rows.slice(0, 6), more = rows.length - shown.length;
+  const html = shown.map((x, i) => `<div class="pc-r" style="--i:${i}">${toDateTile(x.first)}<span class="pc-t"><b>${escapeHtml(x.name)}</b><span>${x.hol ? "Company holiday" : `${x.pending ? `<em class="is-y">Pending</em>, ` : ""}${escapeHtml(compactRun(x.run))}, ${escapeHtml(daysText(x.run))}`}</span></span></div>`).join("");
+  return `<section class="pc pc-b to-soon-card" aria-label="Coming up"><div class="pc-top"><span class="pc-l">Coming up</span><span class="to-pc-aside">Next 60 days</span></div>` +
+    `<div class="pc-h">${people ? `${people} <small>${people === 1 ? "person" : "people"} off</small>` : "Nobody’s off soon"}</div>` +
+    (rows.length ? toLegend([["is-g", rows.length - pend - hols, "approved"], ["is-y", pend, "pending"], ["", hols, hols === 1 ? "holiday" : "holidays"]]) : `<div class="pc-s">Approved time off and company holidays show up here.</div>`) +
+    (html ? `<div class="pc-rows">${html}</div>` : "") + (more > 0 ? `<div class="pc-s to-a-more">and ${more} more</div>` : "") + `</section>`;
+}
 function toWeekCard() {
   const days = toWeekDays();
   const a = dkParts(days[0]), b = dkParts(days[4]);
   const range = a.m === b.m ? `${MON_SHORT[a.m]} ${a.d} – ${b.d}` : `${MON_SHORT[a.m]} ${a.d} – ${MON_SHORT[b.m]} ${b.d}`;
-  let k = 0;
-  const cols = days.map((dk, j) => {
-    const on = teamOn(dk);
-    const av = on.people.map(p => `<span class="to-wk-av${p.status === "pending" ? " is-pend" : ""}" title="${escapeHtml(p.name + (p.status === "pending" ? " (pending)" : ""))}" style="animation-delay:${(.1 + j * .06 + (k++) * .05).toFixed(2)}s">${escapeHtml(toInitials(p.name))}</span>`).join("");
-    return `<div aria-label="${escapeHtml(fmtDateFull(dk) + ": " + (on.holiday ? on.holiday : on.people.length ? on.people.map(p => p.name).join(", ") + " off" : "all in"))}"><small>${WD_SHORT[dkParts(dk).wd]}</small>${on.holiday ? `<span class="to-wk-hol">Closed</span>` : av || `<span class="to-wk-in">All in</span>`}</div>`;
-  }).join("");
-  return `<section class="to-wk-card" aria-label="Who’s off this week"><div class="to-p-ch"><h3>Who’s off this week</h3><span>${range}</span></div><div class="to-wk">${cols}</div></section>`;
+  // One row per person (the days they're off this week), and a row for a company holiday.
+  const { list, hols } = toWeekPeople(days);
+  const pend = list.filter(p => p.pending).length;
+  const rows = list.map((p, i) => `<div class="pc-r" style="--i:${i}"><span class="pc-ic to-pav" aria-hidden="true">${escapeHtml(toInitials(p.name))}</span><span class="pc-t"><b>${escapeHtml(p.name)}</b><span>${p.pending ? `<em class="is-y">Pending</em>, ` : ""}${escapeHtml(toWhen(p.days))}</span></span></div>`)
+    .concat(hols.map(h => `<div class="pc-r"><span class="pc-ic" aria-hidden="true">${toPcIc("star")}</span><span class="pc-t"><b>${escapeHtml(h.name)}</b><span>${WD_SHORT[dkParts(h.dk).wd]}, company holiday</span></span></div>`)).join("");
+  return `<section class="pc pc-g to-wk-card" aria-label="Who’s off this week"><div class="pc-top"><span class="pc-l">Who’s off this week</span><span class="to-pc-aside">${range}</span></div>` +
+    `<div class="pc-h">${list.length ? `${list.length} <small>${list.length === 1 ? "person" : "people"} off</small>` : "Everyone’s in"}</div>` +
+    (list.length ? toLegend([["is-g", list.length - pend, "approved"], ["is-y", pend, "pending"]]) : `<div class="pc-s">${hols.length ? "No time off Monday to Friday." : "Nobody has time off Monday to Friday."}</div>`) +
+    (rows ? `<div class="pc-rows">${rows}</div>` : "") + `</section>`;
 }
 // Phones: Review opens on "Waiting on you": each pending request with Decline and Approve. The full review page
 // (all requests, notes, sick days, team calendar, balances, weather days) is one tap away under it.
@@ -1824,12 +1877,13 @@ function paintToReview() {
   }
   const pend = allRequests.filter(r => r.status === "pending").sort((a, b) => (requestDates(a)[0] || "").localeCompare(requestDates(b)[0] || ""));
   const more = mv.classList.contains("to-more");
-  box.innerHTML = `<section class="to-p-card" aria-label="Waiting on you"><div class="to-p-ch"><h3>Waiting on you</h3><span>${pend.length ? `${pend.length} request${pend.length === 1 ? "" : "s"}` : ""}</span></div>` +
-    (pend.length ? pend.map(r => {
+  box.innerHTML = `<section class="pc pc-y to-p-card" aria-label="Waiting on you"><div class="pc-top"><span class="pc-l">Waiting on you</span></div>` +
+    `<div class="pc-h">${pend.length ? `${pend.length} <small>request${pend.length === 1 ? "" : "s"}</small>` : "All caught up"}</div>` +
+    (pend.length ? `<div class="pc-rows">` + pend.map(r => {
       const ds = [...requestDates(r)].sort(), runs = dateRuns(ds).map(runTitle).join(", ");
-      return `<div class="to-rv-req"><div class="to-rv-who"><span class="to-wk-av">${escapeHtml(toInitials(r.employee))}</span><div><b>${escapeHtml(r.employee)}</b><small>${escapeHtml(runs)} · ${requestHours(r)} hrs</small></div></div>` +
+      return `<div class="pc-r to-rv-req"><div class="to-rv-who"><span class="pc-ic to-pav" aria-hidden="true">${escapeHtml(toInitials(r.employee))}</span><span class="pc-t"><b>${escapeHtml(r.employee)}</b><span>${escapeHtml(runs)}, ${requestHours(r)} hrs</span></span></div>` +
         (r.note ? `<p class="to-rv-note">${escapeHtml(r.note)}</p>` : "") +
         `<div class="to-rv-acts"><button type="button" data-to-rv="deny" data-to-rv-id="${escapeHtml(r.id)}">Decline</button><button type="button" class="yes" data-to-rv="approve" data-to-rv-id="${escapeHtml(r.id)}">Approve</button></div></div>`;
-    }).join("") : `<p class="to-p-muted">Nothing waiting on you.</p>`) + `</section>` +
+    }).join("") + `</div>` : `<div class="pc-s">Nothing waiting on you.</div>`) + `</section>` +
     `<button type="button" class="to-rv-more" data-to-rv="more" aria-expanded="${more}">All requests, sick days and balances${window.hhIcon ? hhIcon("chevron-down", 18) : ""}</button>`;
 }

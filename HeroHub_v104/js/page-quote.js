@@ -56,6 +56,8 @@
     doc: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6" opacity=".6"/>',
     calc: '<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/>'
   };
+  // The app's Solar icons where it has one (js/icons.js), else the local set.
+  function sic(n, size){ return window.hhIcon ? window.hhIcon(n, size || 20) : ic(n === 'chevron-right' ? 'arrow' : 'calc', size); }
   function ic(n, size){ return '<svg viewBox="0 0 24 24" width="' + (size || 22) + '" height="' + (size || 22) + '" ' + P + ' aria-hidden="true">' + (IC[n] || '') + '</svg>'; }
 
   function esc(v){ return window.hhEsc ? window.hhEsc(v) : String(v == null ? '' : v).replace(/[&<>"']/g, function(c){ return '&#' + c.charCodeAt(0) + ';'; }); }
@@ -189,11 +191,12 @@
   // Step 1 asks for name, address and phone (email, date and notes fold under them); step 2 lists the services as rows
   // with − and +; step 3 lists what's in the quote. Back and Next sit under the card, and Saved quotes stays at the bottom.
   var moreOpen = null;
-  function pHead(title, right){ return '<div class="rqp-ch"><h2 class="rq-h">' + title + '</h2>' + (right || '') + '</div>'; }
+  // Home-style card heads (css/pp-cards.css): a small label, with a link pill or a hint on the right.
+  function pHead(title, right){ return '<div class="pc-top"><h2 class="pc-l rq-h">' + title + '</h2>' + (right || '') + '</div>'; }
   function pCustomer(){
     if(moreOpen == null) moreOpen = !!(String(Q.email || '').trim() || String(Q.notes || '').trim());
     return '<div class="rq-s1 rqp">' +
-      '<section class="rq-card rq-cust-card rqp-card">' + pHead('Who’s it for?', '<button type="button" class="rqp-skip" data-go="2">skip to price first</button>') +
+      '<section class="rq-card rq-cust-card rqp-card pc pc-b" aria-label="Who’s it for?">' + pHead('Who’s it for?', '<button type="button" class="pc-go" data-go="2">Skip to price first' + sic('chevron-right', 15) + '</button>') +
         '<div class="rqp-form">' +
           field('rq-name', 'Customer name', 'text', Q.name, 'Customer’s name', ' autocomplete="off" data-k="name"') +
           field('rq-address', 'Address', 'text', Q.address, 'Street and city', ' autocomplete="off" data-k="address"') +
@@ -220,7 +223,7 @@
   }
   function pServices(){
     return '<div class="rq-s2 rqp">' +
-      '<section class="rq-card rqp-card">' + pHead('Services', '<span>tap − or +</span>') + tabs() +
+      '<section class="rq-card rqp-card pc pc-b" aria-label="Services">' + pHead('Services', '<span class="rqs-hint">Tap − or +</span>') + tabs() +
         '<div class="rq-grid rqp-grid" id="rq-grid">' + SVCS.filter(function(s){ return s.g === group; }).map(pSvc).join('') + '</div>' +
       '</section>' +
       '<div class="rqp-two"><button type="button" class="rqp-back" data-go="1">Back</button><button type="button" class="rqp-go" data-go="3">Next: review</button></div>' +
@@ -250,11 +253,15 @@
       '</div>' +
     '</div>';
   }
-  function pSaved(){
-    return '<section class="rq-card rq-saved-card rqp-card">' + pHead('Saved quotes', '<span id="rq-saved-count"></span>') +
-      '<label class="rq-search" id="rqp-search" hidden>' + ic('search', 18) + '<input type="search" id="rq-saved-q" placeholder="Search name or address" value="' + esc(savedQuery) + '" aria-label="Search saved quotes"></label>' +
-      '<ul class="rq-saved rqp-saved" id="rq-saved"><li class="rq-saved-empty">Loading…</li></ul></section>';
+  // Saved quotes (phones and laptops): the total quoted as the headline, then a whole-row button per quote with its
+  // name, the day it was saved and the amount. Delete is on the quote itself (open it, then Delete).
+  function savedCard(phone){
+    return '<section class="rq-card rq-saved-card pc pc-b' + (phone ? ' rqp-card' : '') + '" aria-label="Saved quotes">' + pHead('Saved quotes') +
+      '<div class="pc-h" id="rq-saved-h" hidden></div><div class="pc-s" id="rq-saved-count"></div>' +
+      '<label class="rq-search rqs-search" id="rqp-search" hidden>' + ic('search', 18) + '<input type="search" id="rq-saved-q" placeholder="Search name or address" value="' + esc(savedQuery) + '" aria-label="Search saved quotes"></label>' +
+      '<ul class="pc-rows rqs-list" id="rq-saved"><li class="rq-saved-empty">Loading…</li></ul></section>';
   }
+  function pSaved(){ return savedCard(true); }
 
   // ---------- step 1: customer ----------
   function field(id, label, type, val, ph, extra){
@@ -262,8 +269,8 @@
   }
   function viewCustomer(){
     return '<div class="rq-s1">' +
-      '<section class="rq-card rq-cust-card">' +
-        '<h2 class="rq-h">Who’s it for?</h2><p class="rq-sub">Fill in what you have. You can skip this to price a job first.</p>' +
+      '<section class="rq-card rq-cust-card pc pc-b" aria-label="Who’s it for?">' + pHead('Who’s it for?') +
+        '<p class="pc-s rq-sub">Fill in what you have. You can skip this to price a job first.</p>' +
         '<div class="rq-form">' +
           field('rq-name', 'Customer name', 'text', Q.name, 'Customer’s name', ' autocomplete="off" data-k="name"') +
           field('rq-phone', 'Phone', 'tel', Q.phone, 'Phone number', ' inputmode="tel" autocomplete="off" data-k="phone"') +
@@ -275,9 +282,7 @@
         '<div class="rq-row-end">' + (Q.id || lines().length ? '<button type="button" class="btn-secondary rq-new" data-act="new">New quote</button>' : '') +
           '<button type="button" class="btn-primary rq-next" data-go="2">Next: services ' + ic('arrow', 18) + '</button></div>' +
       '</section>' +
-      '<section class="rq-card rq-saved-card"><div class="rq-saved-head"><h2 class="rq-h">Saved quotes</h2><span class="rq-sub" id="rq-saved-count"></span></div>' +
-        '<label class="rq-search">' + ic('search', 18) + '<input type="search" id="rq-saved-q" placeholder="Search name or address" value="' + esc(savedQuery) + '" aria-label="Search saved quotes"></label>' +
-        '<ul class="rq-saved" id="rq-saved"><li class="rq-saved-empty">Loading…</li></ul></section>' +
+      savedCard(false) +
     '</div>';
   }
   async function loadSaved(){
@@ -291,26 +296,19 @@
     var ul = $('rq-saved'); if(!ul || !savedLoaded) return;
     var q = savedQuery.trim().toLowerCase();
     var rows = saved.filter(function(s){ return !q || ((s.name || '') + ' ' + (s.address || '')).toLowerCase().indexOf(q) >= 0; });
-    var phn = ul.classList.contains('rqp-saved');
-    var c = $('rq-saved-count'); if(c) c.textContent = saved.length ? saved.length + (phn ? '' : ' saved') : '';
+    var sum = saved.reduce(function(t, s){ return t + (Number(s.total) || 0); }, 0);
+    var h = $('rq-saved-h'), c = $('rq-saved-count');
+    if(h){ h.hidden = false; h.innerHTML = saved.length ? esc(money(sum)) + ' <small>quoted</small>' : 'No saved quotes yet'; }
+    if(c) c.textContent = saved.length ? (saved.length === 1 ? '1 saved quote' : saved.length + ' saved quotes') : 'Quotes you save show up here, so anyone on the sales team can pick one back up.';
+    // Search shows once the list is long (or while a search is on).
     var sr = $('rqp-search'); if(sr) sr.hidden = !(saved.length > 6 || savedQuery);
-    if(!rows.length){ ul.innerHTML = '<li class="rq-saved-empty">' + (saved.length ? 'No quotes match “' + esc(savedQuery) + '”.' : 'Quotes you save show up here, so anyone on the sales team can pick one back up.') + '</li>'; return; }
-    if(phn){
-      // Phones: tile, name, when it was saved, and the total. Delete is on the quote itself (open it, then Delete).
-      ul.innerHTML = rows.slice(0, 40).map(function(s, i){
-        var when = s.savedAt ? new Date(s.savedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : niceDate(s.date);
-        return '<li style="--i:' + Math.min(i, 10) + '"><button type="button" class="rq-saved-open rqp-row' + (s.id === Q.id ? ' is-current' : '') + '" data-open="' + esc(s.id) + '">' +
-          '<span class="rqp-tile">' + ic('calc', 21) + '</span><span class="rqp-row-t"><b>' + esc(s.name || s.address || 'No name') + '</b><small>Saved ' + esc(when) + (s.textedAt ? ' · texted' : '') + '</small></span><b class="rqp-amt">' + money(s.total || 0) + '</b></button></li>';
-      }).join('');
-      return;
-    }
-    ul.innerHTML = rows.slice(0, 40).map(function(s, i){
+    if(!rows.length){ ul.innerHTML = saved.length ? '<li class="rq-saved-empty">No quotes match “' + esc(savedQuery) + '”.</li>' : ''; return; }
+    var chev = sic('chevron-right', 16);
+    ul.innerHTML = rows.slice(0, 40).map(function(s){
       var when = s.savedAt ? new Date(s.savedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : niceDate(s.date);
-      return '<li style="--i:' + Math.min(i, 10) + '"><button type="button" class="rq-saved-open' + (s.id === Q.id ? ' is-current' : '') + '" data-open="' + esc(s.id) + '">' +
-        '<span class="rq-av">' + esc(initials(s.name || s.address || '?')) + '</span>' +
-        '<span class="rq-saved-main"><strong>' + esc(s.name || 'No name') + '</strong><small>' + esc(s.address || 'No address') + '</small></span>' +
-        '<span class="rq-saved-side"><b>' + money(s.total || 0) + '</b><small>' + esc(when) + (s.seller ? ' · ' + esc(firstName(s.seller)) : '') + (s.textedAt ? ' · texted' : '') + '</small></span></button>' +
-        '<button type="button" class="rq-icon-btn rq-saved-del" data-del="' + esc(s.id) + '" aria-label="Delete the quote for ' + esc(s.name || s.address || 'this customer') + '">' + ic('trash', 18) + '</button></li>';
+      return '<li><button type="button" class="pc-r rqs-row' + (s.id === Q.id ? ' is-current' : '') + '" data-open="' + esc(s.id) + '"' + (s.id === Q.id ? ' aria-current="true"' : '') + '>' +
+        '<span class="pc-ic">' + sic('calculator', 20) + '</span><span class="pc-t"><b>' + esc(s.name || s.address || 'No name') + '</b><span>' + (when ? 'Saved ' + esc(when) : 'Saved') + (s.textedAt ? ', texted' : '') + '</span></span>' +
+        '<span class="pc-amt">' + money(s.total || 0) + '</span>' + chev + '</button></li>';
     }).join('');
   }
   async function openSaved(id){
@@ -476,7 +474,8 @@
         '<button type="button" class="rq-send-btn" data-act="print"><i>' + ic('print', 22) + '</i><span>Print or PDF</span></button>' +
         '<button type="button" class="rq-send-btn" data-act="save" id="rq-save-big"><i>' + ic(Q.savedAt && !Q.dirty ? 'check' : 'save', 22) + '</i><span>' + (Q.savedAt && !Q.dirty ? 'Saved' : Q.id ? 'Save changes' : 'Save quote') + '</span></button>' +
       '</div>' +
-      '<div class="rq-row-end rq-s3-foot"><button type="button" class="btn-secondary" data-go="2">' + ic('back', 18) + ' Edit services</button><button type="button" class="btn-secondary" data-act="new">New quote</button></div>' +
+      '<div class="rq-row-end rq-s3-foot"><button type="button" class="btn-secondary" data-go="2">' + ic('back', 18) + ' Edit services</button><button type="button" class="btn-secondary" data-act="new">New quote</button>' +
+        (Q.id ? '<button type="button" class="btn-secondary rqs-del" data-del="' + esc(Q.id) + '">' + ic('trash', 18) + ' Delete</button>' : '') + '</div>' +
     '</div>';
   }
 

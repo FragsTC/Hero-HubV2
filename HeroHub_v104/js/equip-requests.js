@@ -100,37 +100,45 @@
     window.assetTab.__eq = true;
   }
 
+  // The list is one Home-style card (css/pp-cards.css, css/pp-cards-kit.css): a small label, one headline (the most
+  // urgent count), a dot legend, then the requests as soft rows grouped by when the job is.
+  var TINTS = ['#CFE5F6', '#FBE4D6', '#DCF2E8', '#FAF0CC', '#DCEBF7'];
+  function tint(s){ var h = 0; s = String(s || ''); for(var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return TINTS[h % TINTS.length]; }
+  function first(n){ return String(n || '').trim().split(/\s+/)[0] || ''; }
   function renderList(){
     var box = $('asset-requests'); if(!box || !onTab) return;
     var list = visible().filter(function(r){ var s = stateOf(r); return filter === 'all' || s === filter; });
     var counts = { waiting: 0, seen: 0, overdue: 0 }; visible().forEach(function(r){ counts[stateOf(r)]++; });
     var t = today();
-    var groups = [['Today & tomorrow', function(r){ return r.job_date >= t && r.job_date <= addDays(t, 1); }], ['Upcoming', function(r){ return r.job_date > addDays(t, 1); }], ['Earlier', function(r){ return r.job_date < t; }]];
+    var groups = [['Today and tomorrow', function(r){ return r.job_date >= t && r.job_date <= addDays(t, 1); }], ['Upcoming', function(r){ return r.job_date > addDays(t, 1); }], ['Earlier', function(r){ return r.job_date < t; }]];
     var head = '<div class="eq-head"><div class="m3-chips" role="group" aria-label="Show">' +
       [['all', 'All'], ['waiting', 'Waiting'], ['seen', 'Seen'], ['overdue', 'Overdue']].map(function(c){
         var on = filter === c[0], n = c[0] === 'all' ? 0 : counts[c[0]];
         return '<button type="button" class="m3-chip" data-eq-filter="' + c[0] + '" aria-pressed="' + on + '">' + (on ? '<span class="m3-chip-ck">' + ic('check', 16) + '</span>' : '') + c[1] + (n && c[0] === 'overdue' ? ' <span class="m3-chip-n eq-late-n">' + n + '</span>' : '') + '</button>';
       }).join('') + '</div>' + (isMgr() ? '<button type="button" class="btn-primary eq-new-btn" data-eq-new>' + ic('plus', 18) + '<span>Request equipment</span></button>' : '') + '</div>';
+    var total = counts.waiting + counts.seen + counts.overdue, mgr = isMgr();
+    var label = mgr ? 'Equipment requests' : 'What to bring';
+    var hd = counts.overdue ? counts.overdue + ' <small>overdue</small>' : counts.waiting ? counts.waiting + ' <small>waiting</small>' : total ? 'All seen' : (mgr ? 'No requests yet' : 'Nothing to bring');
+    var lg = total ? '<div class="pc-lg">' + [['is-g', counts.seen + ' seen'], ['is-y', counts.waiting + ' waiting'], ['is-r', counts.overdue + ' overdue']].map(function(x){ return '<span><i class="pc-d ' + x[0] + '"></i>' + x[1] + '</span>'; }).join('') + '</div>' : '';
     var html = '';
     if(!list.length){
-      html = window.hqEmpty ? window.hqEmpty({ icon: 'tool', card: true, title: filter === 'all' ? 'No equipment requests' : 'Nothing ' + filter, body: isMgr() ? 'Tell someone what to bring to a job and they\'ll get a notification.' : 'When a manager needs you to bring something, it shows up here.' })
-        : '<p class="eq-empty">No equipment requests.</p>';
+      html = '<div class="pc-s">' + (total ? 'Nothing ' + filter + ' right now.' : mgr ? 'Tell someone what to bring to a job and they\'ll get a notification.' : 'When a manager needs you to bring something, it shows up here.') + '</div>';
     } else {
       groups.forEach(function(g){
         var gs = list.filter(g[1]); if(!gs.length) return;
         if(g[0] === 'Earlier') gs = gs.slice().reverse();
-        html += '<section class="eq-group"><h3 class="eq-gh">' + g[0] + '</h3><div class="eq-list">' + gs.map(rowHtml).join('') + '</div></section>';
+        html += '<section class="eq-group"><h3 class="eq-gh">' + g[0] + '</h3><div class="eq-list pc-rows">' + gs.map(rowHtml).join('') + '</div></section>';
       });
     }
-    box.innerHTML = head + html;
+    box.innerHTML = head + '<section class="pc pc-p eq-card" aria-label="' + label + '"><div class="pc-top"><span class="pc-l">' + label + '</span></div><div class="pc-h">' + hd + '</div>' + lg + html + '</section>';
   }
   function rowHtml(r){
-    var who = isMgr() ? r.assignee_name : 'From ' + (r.created_by_name || 'a manager');
-    return '<button type="button" class="eq-row" data-eq-open="' + esc(r.id) + '">' +
-      '<span class="eq-av" aria-hidden="true">' + esc(initials(isMgr() ? r.assignee_name : r.created_by_name)) + '</span>' +
-      '<span class="eq-who">' + esc(isMgr() ? r.assignee_name : (r.created_by_name || '')) + '</span>' +
-      '<span class="eq-tx"><b>' + esc(itemNames(r)) + '</b><small>' + esc(who) + ' · ' + esc(r.job) + ' · ' + esc(fmtDate(r.job_date)) + '</small></span>' +
-      '<span class="eq-job">' + esc(r.job) + '</span><span class="eq-date">' + esc(fmtDate(r.job_date)) + '</span>' + pill(r) + '</button>';
+    var s = stateOf(r), who = isMgr() ? r.assignee_name : (r.created_by_name || 'a manager');
+    var st = s === 'seen' ? '<em class="eq-pill is-seen is-g">Seen ' + esc(fmtTime(r.seen_at)) + '</em>' : s === 'overdue' ? '<em class="eq-pill is-late">Overdue</em>' : '<em class="eq-pill is-wait is-y">Waiting</em>';
+    return '<button type="button" class="eq-row pc-r" data-eq-open="' + esc(r.id) + '">' +
+      '<span class="md-ra" style="background:' + tint(who) + '" aria-hidden="true">' + esc(initials(who)) + '</span>' +
+      '<span class="pc-t"><b>' + esc(itemNames(r)) + '</b><span>' + st + ', ' + esc([isMgr() ? first(who) : 'from ' + first(who), r.job, fmtDate(r.job_date)].filter(Boolean).join(', ')) + '</span></span>' +
+      ic('chevron-right', 16) + '</button>';
   }
 
   // ---------- one request ----------

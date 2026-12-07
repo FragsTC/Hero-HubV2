@@ -1,0 +1,143 @@
+/* Hero-style cards: page group "admin". Settings (js/settings.js, plus Shop TV from js/shop-tv.js restyled here only),
+   Team (js/team-admin.js over app.js's people table) and Admin (js/team-admin.js, phones). The card classes live in
+   css/pp-cards.css; this file supplies the ink colours outside Home, the soft panels for settings rows and people,
+   and beats the older page rules (page-settings.css, pgx-work.css, pgx-team.css) where they flatten the cards. */
+#settings, #profiles, #admin { --md-ink: #10202E; --md-ink2: #4B5B6B; --md-ink3: #6B7A88; }
+html[data-theme="dark"] :is(#settings, #profiles, #admin) { --md-ink: #E8EEF4; --md-ink2: #B3C0CC; --md-ink3: #93A2B0; }
+#admin .pc-d.is-p, #profiles .pc-d.is-p { background: #E08A5E; }
+#profiles .pc-d.is-n { background: #10202E; } #profiles .pc-d.is-m { background: #93A2B0; }
+html[data-theme="dark"] #profiles .pc-d.is-n { background: #9CCBF0; }
+
+/* ================= Settings ================= */
+/* The card surface for every section, Shop TV included (its markup is shop-tv.js's: .st-sec without .pc). */
+#hq-settings .st-sec { box-sizing: border-box; position: relative; overflow: hidden; isolation: isolate; min-width: 0; margin: 0; padding: 18px 18px 16px; border-radius: 30px;
+  --pc-glow: rgba(0,116,186,.10); --pc-ring: rgba(0,116,186,.14);
+  background: radial-gradient(130% 120% at 100% 0%, var(--pc-glow) 0, rgba(255,255,255,0) 55%), linear-gradient(180deg, #FFFFFF, #F7FAFD);
+  border: 1px solid #E3EAF2; box-shadow: 0 1px 0 #fff inset, 0 1px 2px rgba(17,28,45,.05), 0 14px 34px -10px rgba(17,28,45,.18); color: var(--md-ink); }
+#hq-settings .st-sec::before, #hq-settings .st-sec::after { content: ""; position: absolute; z-index: -1; border-radius: 50%; pointer-events: none; border: 1px solid var(--pc-ring); }
+#hq-settings .st-sec::before { width: 260px; height: 260px; right: -110px; top: -150px; }
+#hq-settings .st-sec::after { width: 380px; height: 380px; right: -170px; top: -210px; opacity: .6; }
+#hq-settings .st-sec.pc-g { --pc-glow: rgba(31,138,91,.12); --pc-ring: rgba(31,138,91,.16); }
+#hq-settings .st-sec.pc-p, #hq-settings #st-shoptv { --pc-glow: rgba(214,104,62,.11); --pc-ring: rgba(214,104,62,.15); }
+#hq-settings .st-sec.pc-y { --pc-glow: rgba(224,161,0,.14); --pc-ring: rgba(224,161,0,.18); }
+#hq-settings #st-errors { margin-top: 24px; }
+@media (max-width: 1100px) { #hq-settings #st-errors { margin-top: 16px; } }
+@media (max-width: 1023px) { #hq-settings #st-errors { margin-top: 0; } }
+
+/* The label on top (an h3 for the section's name), Shop TV's old header shaped the same. */
+#hq-settings .st-sec-top { min-height: 36px; }
+#hq-settings .st-sec .pc-l, #hq-settings #st-shoptv .st-sec-h h3 { margin: 0; font-size: 13.5px; font-weight: 600; line-height: 1.3; letter-spacing: 0; color: var(--md-ink2); }
+#hq-settings #st-shoptv .st-sec-h { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; text-align: left; min-height: 36px; margin: 0; padding: 0; border: 0; gap: 0; }
+#hq-settings #st-shoptv .st-sec-ic { display: none; }
+#hq-settings #st-shoptv .st-sec-h p { margin: 4px 0 0; font-size: 14px; color: var(--md-ink2); }
+#hq-settings .st-sec .pc-s { margin: 4px 0 0; }
+
+/* Rows in soft panels. */
+#hq-settings .st-rows { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
+#hq-settings .st-sec .st-row { min-height: 60px; padding: 12px 14px; border: 1px solid rgba(220,229,238,.8); border-radius: 18px; background: rgba(240,245,250,.85); box-sizing: border-box; }
+#hq-settings .st-sec .st-row:last-child { border-bottom: 1px solid rgba(220,229,238,.8); }
+#hq-settings #st-shoptv > .st-row, #hq-settings #st-shoptv #stv-code-box > .st-row { margin-top: 6px; }
+#hq-settings #st-shoptv > .st-sec-h + .st-row { margin-top: 12px; }
+#hq-settings #st-shoptv .stv-link { margin-top: 6px; padding: 12px 14px; border-radius: 18px; background: rgba(240,245,250,.85); border: 1px solid rgba(220,229,238,.8); }
+/* Get latest version: a plain button row under the panels. */
+#hq-settings .st-sec .st-row.st-row-act { min-height: 0; padding: 4px 0 0; border: 0; background: none; }
+/* Appearance on phones: the sliding toggle and its line sit straight on the card. */
+#hq-settings .st-rows > .st-seg { background: rgba(17,28,45,.06); }
+#hq-settings .st-rows > .st-applies { margin: 4px 0 0; }
+/* Sign-in: the devices list as its own panels. */
+#hq-settings .st-sec .pk-devs { margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 6px; }
+#hq-settings .st-sec .pk-devs-h { margin: 8px 2px 0; font-size: 13px; font-weight: 600; color: var(--md-ink2); }
+#hq-settings .st-sec .pk-dev { padding: 10px 12px; border: 1px solid rgba(220,229,238,.8); border-radius: 18px; background: rgba(240,245,250,.85); }
+#hq-settings .st-sec .pk-devs-h + .pk-dev { border-top: 1px solid rgba(220,229,238,.8); }
+#hq-settings .st-sec .pk-none { margin: 0 2px 4px; font-size: 14px; color: var(--md-ink2); }
+#hq-settings .st-sec .st-note { margin: 4px 0 0; border-radius: 18px; background: none; padding: 6px 2px 0; }
+/* App errors: each problem is a panel. */
+#hq-settings .st-sec .st-err-list { display: flex; flex-direction: column; gap: 6px; }
+#hq-settings .st-sec .st-err { padding: 12px 14px; border: 1px solid rgba(220,229,238,.8); border-radius: 18px; background: rgba(240,245,250,.85); }
+#hq-settings .st-sec .st-err:last-child { border-bottom: 1px solid rgba(220,229,238,.8); }
+#hq-settings .st-sec .st-err-empty { padding: 4px 2px; }
+#hq-settings .st-rows:empty { display: none; }
+/* Phones: cards a touch tighter; the phone header already shows who you are. */
+@media (max-width: 1023px) {
+  #hq-settings .st-sec { padding: 16px 16px 14px; }
+  #hq-settings .st-sec .st-row { border-top: 1px solid rgba(220,229,238,.8); padding: 10px 12px; }
+  #hq-settings .st-sec .st-row.st-row-act { border: 0; }
+}
+
+/* Dark */
+html[data-theme="dark"] #hq-settings .st-sec { background: radial-gradient(130% 120% at 100% 0%, var(--pc-glow) 0, rgba(0,0,0,0) 55%), linear-gradient(180deg, #213048, #1B2739); border-color: #2C3B52; box-shadow: 0 1px 0 rgba(255,255,255,.05) inset, 0 16px 34px -8px rgba(0,0,0,.55); --pc-ring: rgba(255,255,255,.07); --pc-glow: rgba(90,184,240,.14); }
+html[data-theme="dark"] #hq-settings .st-sec.pc-g { --pc-glow: rgba(95,209,155,.12); }
+html[data-theme="dark"] #hq-settings :is(.st-sec.pc-p, #st-shoptv) { --pc-glow: rgba(240,140,100,.12); }
+html[data-theme="dark"] #hq-settings .st-sec.pc-y { --pc-glow: rgba(240,195,90,.12); }
+html[data-theme="dark"] #hq-settings .st-sec :is(.st-row, .pk-dev, .st-err, .stv-link) { background: rgba(255,255,255,.04); border-color: rgba(255,255,255,.07); }
+html[data-theme="dark"] #hq-settings .st-sec .st-row.st-row-act { background: none; }
+html[data-theme="dark"] #hq-settings .st-rows > .st-seg { background: rgba(255,255,255,.06); }
+
+/* ================= Team ================= */
+/* The people card: Home's surface over app.js's table card, "6 people" and a dot per access level on top. */
+#profiles .emp-profile-body > .m-table-card.pc { position: relative; overflow: hidden; isolation: isolate; margin: 0 0 24px; padding: 18px 18px 16px; border-radius: 30px;
+  background: radial-gradient(130% 120% at 100% 0%, var(--pc-glow) 0, rgba(255,255,255,0) 55%), linear-gradient(180deg, #FFFFFF, #F7FAFD);
+  border: 1px solid #E3EAF2; box-shadow: 0 1px 0 #fff inset, 0 1px 2px rgba(17,28,45,.05), 0 14px 34px -10px rgba(17,28,45,.18); }
+#profiles .hq-team-head { margin-bottom: 14px; }
+#profiles .hq-team-head .pc-h { color: var(--md-ink); }
+#profiles .m-table-card.pc .m-table-toolbar { padding: 0 0 12px; }
+#profiles .m-table-card.pc .sync-bar { margin: 0 0 12px; }
+#profiles .m-table-card.pc .hq-team-chips { padding: 0 0 12px; margin: 0; }
+#profiles .m-table-card.pc #emp-profile-grid { background: transparent; }
+#profiles .m-table-card.pc .m-table { background: transparent; }
+/* No one matches a search or filter, or no one yet (the empty block keeps only its Add person button). */
+#profiles .hq-team-none { padding: 4px 2px 6px; }
+#profiles .hq-team-none .pc-h { font-size: 22px; }
+/* Add person is the toolbar button (laptops) or the floating button (phones), so the old empty block and the chips go. */
+#profiles #emp-profile-grid.hq-team-empty, #profiles .m-table-card.pc:has(#emp-profile-grid.hq-team-empty) :is(.hq-team-chips, .pgx-chips) { display: none !important; }
+#profiles .m-table-card.pc:has(#emp-profile-grid.hq-team-empty) .hq-team-head { margin-bottom: 6px; }
+/* Phones: the blue page header already says "No one here yet", so the card steps aside. */
+@media (max-width: 1023px) { #profiles .emp-profile-body > .m-table-card.pc:has(#emp-profile-grid.hq-team-empty) { display: none; } }
+html[data-theme="dark"] #profiles .emp-profile-body > .m-table-card.pc { background: radial-gradient(130% 120% at 100% 0%, var(--pc-glow) 0, rgba(0,0,0,0) 55%), linear-gradient(180deg, #213048, #1B2739); border-color: #2C3B52; box-shadow: 0 1px 0 rgba(255,255,255,.05) inset, 0 16px 34px -8px rgba(0,0,0,.55); --pc-ring: rgba(255,255,255,.07); --pc-glow: rgba(90,184,240,.14); }
+html[data-theme="dark"] #profiles .m-table-card.pc .m-table :is(th, td) { background: transparent; }
+
+/* Laptops: the table keeps its columns and runs edge to edge under the card's head, as before. */
+@media (min-width: 1024px) {
+  #profiles .emp-profile-body > .m-table-card.pc { padding: 18px 0 6px; }
+  #profiles .m-table-card.pc :is(.hq-team-head, .m-table-toolbar, .hq-team-chips) { padding-left: 24px; padding-right: 24px; }
+  #profiles .m-table-card.pc .sync-bar { margin: 0 24px 12px; }
+  #profiles .m-table-card.pc .hq-team-none { padding: 4px 24px 18px; }
+  #profiles .m-table-card.pc #emp-profile-grid.hq-team-empty { padding: 0 24px 18px; }
+}
+/* Phones and the Duo: each person is a soft panel with their face, name and title, and their access tag. */
+@media (max-width: 1023px) {
+  #profiles .emp-profile-body > .m-table-card.pc { padding: 16px 16px 14px; margin-bottom: 16px; }
+  #profiles .m-table-card.pc .pgx-chips { margin: 0 -16px 12px; }
+  html body #profiles .m-table-card.pc #emp-profile-grid { padding: 0; border-radius: 0; box-shadow: none; background: transparent; }
+  html body #profiles .m-table-card.pc #emp-profile-grid tbody { display: flex; flex-direction: column; gap: 6px; }
+  html body #profiles .m-table-card.pc #emp-profile-grid tr.emp-row { margin: 0; padding: 10px 12px; min-height: 60px; align-items: center; border: 1px solid rgba(220,229,238,.8); border-radius: 18px; background: rgba(240,245,250,.85); transition: transform .18s cubic-bezier(.2,.8,.2,1), background-color .18s; }
+  html body #profiles .m-table-card.pc #emp-profile-grid tr.emp-row:active { transform: scale(.985); }
+  html body #profiles .m-table-card.pc #emp-profile-grid tr.emp-row.is-open { border-bottom: 1px solid rgba(220,229,238,.8); border-radius: 18px 18px 0 0; border-bottom-color: transparent; }
+  html body #profiles .m-table-card.pc #emp-profile-grid tr.emp-row.is-open + tr.emp-detail { margin-top: -6px; padding: 0 12px; border: 1px solid rgba(220,229,238,.8); border-top: 0; border-radius: 0 0 18px 18px; background: rgba(240,245,250,.85); }
+  html body #profiles .m-table-card.pc #emp-profile-grid tr.emp-row.is-open > :is(td.emp-c-phone, td.emp-c-truck, td.emp-c-sign, td.emp-c-hire) { background: #fff; }
+  html body #profiles .m-table-card.pc #emp-profile-grid tr.emp-row > :is(td.emp-c-user, td.pgx-c-tag) { padding: 0 !important; }
+  #profiles .m-table-card.pc #emp-profile-grid .emp-c-user .m-avatar { width: 38px; height: 38px; font-size: 13px; }
+  @media (hover: hover) and (pointer: fine) { html body #profiles .m-table-card.pc #emp-profile-grid tr.emp-row:hover { background: rgba(232,240,248,.95); border-radius: 18px; } }
+  html[data-theme="dark"] body #profiles .m-table-card.pc #emp-profile-grid :is(tr.emp-row, tr.emp-row.is-open + tr.emp-detail) { background: rgba(255,255,255,.04); border-color: rgba(255,255,255,.07); }
+  html[data-theme="dark"] body #profiles .m-table-card.pc #emp-profile-grid tr.emp-row.is-open { border-bottom-color: transparent; }
+  html[data-theme="dark"] body #profiles .m-table-card.pc #emp-profile-grid tr.emp-row.is-open > :is(td.emp-c-phone, td.emp-c-truck, td.emp-c-sign, td.emp-c-hire) { background: rgba(255,255,255,.06) !important; }
+}
+@media (min-width: 641px) and (max-width: 1023px) {
+  html body #profiles .m-table-card.pc #emp-profile-grid tbody { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+}
+
+/* ================= Admin (phones) ================= */
+#admin .pgx-admin-body > .pc { margin: 0 0 14px; }
+#admin .pgx-admin-body > .pc .pc-h { color: var(--md-ink); }
+#admin .pc .pc-r.pgx-row { padding: 10px 12px; border: 1px solid rgba(220,229,238,.8); background: rgba(240,245,250,.85); cursor: pointer; }
+#admin .pc div.pc-r.pgx-row { cursor: default; }
+
+#admin .pc .pc-r .pgx-av { width: 38px; height: 38px; font-size: 13px; }
+#admin .pc .pc-r b { font-size: 15px; color: var(--md-ink); }
+#admin .pc .pc-t > span { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+#admin .pc .pgx-when { flex: none; font-size: 12.5px; color: var(--md-ink2); }
+#admin .pc .pc-r:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) { #admin .pc button.pc-r.pgx-row:hover { background: rgba(232,240,248,.95); } }
+html[data-theme="dark"] #admin .pc .pc-r.pgx-row { background: rgba(255,255,255,.04); border-color: rgba(255,255,255,.07); }
+@media (hover: hover) and (pointer: fine) { html[data-theme="dark"] #admin .pc button.pc-r.pgx-row:hover { background: rgba(255,255,255,.07); } }
+@media (prefers-reduced-motion: reduce) { html body #profiles .m-table-card.pc #emp-profile-grid tr.emp-row { transition: none; } html body #profiles .m-table-card.pc #emp-profile-grid tr.emp-row:active { transform: none; } }

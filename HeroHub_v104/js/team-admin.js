@@ -342,6 +342,35 @@
   // Phones: Add person is the floating button (admins only), as on the other pages.
   if(typeof window.hhFab === 'function') window.hhFab('profiles', { label: 'Add person', icon: 'plus', show: isAdmin, run: function(){ window.hqTeamAdd(); } });
 
+  // ---- The people list as a Home-style card (css/pp-cards.css, css/pp-cards-admin.css): "6 people" on top with a dot
+  // per access level, then the rows (soft panels under 1024 px). With no one in it, a headline and one line, and Add
+  // person kept for admins. ----
+  var DOT = { 'Field tech': 'is-g', 'Sales': 'is-y', 'Manager': 'is-b', 'Office': 'is-p', 'Admin': 'is-n', 'Team': 'is-m' };
+  function teamCard(){
+    var card = document.querySelector('#profiles .m-table-card'), grid = document.getElementById('emp-profile-grid'); if(!card || !grid) return;
+    card.classList.add('pc', 'pc-b', 'hq-team-pc');
+    var head = document.getElementById('hq-team-head');
+    if(!head){ head = document.createElement('div'); head.id = 'hq-team-head'; head.className = 'hq-team-head'; card.insertBefore(head, card.firstChild); }
+    var everyone = window.empProfileData || [], all = everyone.filter(function(x){ return !x.inactive; });
+    var lead = '<div class="pc-top"><span class="pc-l">Team</span></div>';
+    var empty = grid.querySelector('.hq-empty');
+    if(!everyone.length){
+      // No one at all: the headline says so; the empty block below keeps only its Add person button.
+      head.innerHTML = lead + '<div class="pc-h">No one here yet</div><div class="pc-s">' + (isAdmin() ? 'Add each person with Add person and they show up here.' : 'People show up here once an admin adds them.') + '</div>';
+      grid.classList.add('hq-team-empty');
+      return;
+    }
+    grid.classList.remove('hq-team-empty');
+    var n = {}; all.forEach(function(x){ var t = tagOf(x)[0]; n[t] = (n[t] || 0) + 1; });
+    var lg = ORDER.filter(function(r){ return n[r]; }).map(function(r){ return '<span><i class="pc-d ' + DOT[r] + '"></i>' + n[r] + ' ' + esc(r === 'Field tech' ? (n[r] === 1 ? 'field tech' : 'field techs') : r === 'Manager' ? (n[r] === 1 ? 'manager' : 'managers') : r === 'Admin' ? (n[r] === 1 ? 'admin' : 'admins') : r === 'Sales' ? 'in sales' : r === 'Office' ? 'in the office' : r.toLowerCase()) + '</span>'; }).join('');
+    head.innerHTML = lead + '<div class="pc-h">' + all.length + ' <small>' + (all.length === 1 ? 'person' : 'people') + '</small></div>' + (lg ? '<div class="pc-lg">' + lg + '</div>' : '');
+    // A search or filter with no match: a headline and a line in place of the empty block.
+    if(empty){
+      var t = empty.querySelector('.hq-empty-t'), p = empty.querySelector('p');
+      grid.innerHTML = '<div class="hq-team-none" role="status"><div class="pc-h">' + esc(t ? t.textContent : 'No one matches') + '</div><div class="pc-s">' + esc(p ? p.textContent : 'Try another name or location.') + '</div></div>';
+    }
+  }
+
   var render0 = window.empProfileRender;
   if(typeof render0 === 'function'){
     window.empProfileRender = function(){
@@ -357,6 +386,7 @@
       if(empty){ empty.setAttribute('onclick', 'hqTeamAdd()'); }
       var t = document.querySelector('#emp-profile-grid .hq-empty p, #emp-profile-grid .m-empty-text');
       if(t && /Admin Panel/.test(t.textContent)) t.textContent = 'Add each person with Add person and they show up here.';
+      try{ teamCard(); }catch(e){ console.warn('team card', e); }
       return r;
     };
     for(var k in render0) if(Object.prototype.hasOwnProperty.call(render0, k)) window.empProfileRender[k] = render0[k];
@@ -534,13 +564,19 @@
       .concat(reqs.slice(0, 4).map(function(r){ var w = r.submittedTs ? Math.floor((Date.now() - r.submittedTs) / 864e5) : -1;
         return { ic: 'calendar-event', tone: 'butter', t: short(r.employee || 'Someone') + ' asked for ' + dates(r) + ' off', s: [r.hours ? r.hours + ' hrs' : 'Time off', w < 0 ? '' : w < 1 ? 'sent today' : 'waiting ' + w + (w === 1 ? ' day' : ' days')].filter(Boolean).join(' · '), a: 'Review', go: 'timeoff' }; }))
       .concat(trucksOut.slice(0, 4).map(function(x){ return { ic: 'truck', tone: 'peach', t: x.truck + ' is out of service', s: String(x.notes || '').trim() || (x.groundingFailed || x.failedItems || []).join(', ') || 'Failed inspection', a: 'Open', go: 'truck' }; }));
-    var attHtml = '<section class="pgx-card"><div class="pgx-ch"><h3>Needs attention</h3><span>' + (att.length || '') + '</span></div>'
-      + (att.length ? att.map(function(x, i){ return '<div class="pgx-row" style="--i:' + i + '"><span class="pgx-tl is-' + x.tone + '">' + ic(x.ic, 20) + '</span><div class="pgx-grow"><b>' + esc(x.t) + '</b><small>' + esc(x.s) + '</small></div><button type="button" class="pgx-pillb" data-pgx-att="' + x.go + '">' + x.a + '</button></div>'; }).join('')
-        : '<p class="pgx-none">' + ic('check-circle', 20) + 'Nothing needs you right now.</p>') + '</section>';
+    // Needs attention and Recent activity as Home-style cards (css/pp-cards.css): a headline, a dot legend, then rows
+    // in soft panels; a row that does something is the whole row, with a chevron.
+    var chev = ic('chevron-right', 16);
+    var nRep = repair.length, nReq = reqs.length, nTr = trucksOut.length, nAll = nRep + nReq + nTr;
+    var attHtml = '<section class="pc pc-' + (att.length ? 'y' : 'g') + ' pgx-pc-att" aria-label="Needs attention"><div class="pc-top"><span class="pc-l">Needs attention</span></div>'
+      + (att.length ? '<div class="pc-h">' + nAll + ' <small>' + (nAll === 1 ? 'thing needs you' : 'things need you') + '</small></div>'
+        + '<div class="pc-lg">' + [[nRep, 'is-r', 'to fix'], [nReq, 'is-y', 'time off'], [nTr, 'is-r', nTr === 1 ? 'truck out' : 'trucks out']].filter(function(x){ return x[0]; }).map(function(x){ return '<span><i class="pc-d ' + x[1] + '"></i>' + x[0] + ' ' + x[2] + '</span>'; }).join('') + '</div>'
+        + '<div class="pc-rows">' + att.map(function(x, i){ return '<button type="button" class="pc-r pgx-row" style="--i:' + i + '" data-pgx-att="' + x.go + '" aria-label="' + esc(x.a + ': ' + x.t) + '"><span class="pc-ic">' + ic(x.ic, 20) + '</span><span class="pc-t"><b>' + esc(x.t) + '</b><span>' + esc(x.s) + '</span></span>' + chev + '</button>'; }).join('') + '</div>'
+        : '<div class="pc-h">Nothing needs you</div><div class="pc-s">Repairs, time off requests and trucks out of service show up here.</div>') + '</section>';
     var allToday = log.every(function(e){ return day(e.date || e.ts) === 'Today'; });
-    var actHtml = log.length ? '<section class="pgx-card"><div class="pgx-ch"><h3>Recent activity</h3><span>' + (allToday ? 'today' : 'latest') + '</span></div><div class="pgx-tline">' + log.map(function(e, i){
+    var actHtml = log.length ? '<section class="pc pc-b pgx-pc-act" aria-label="Recent activity"><div class="pc-top"><span class="pc-l">Recent activity, ' + (allToday ? 'today' : 'latest') + '</span></div><div class="pc-rows">' + log.map(function(e, i){
       var who = short(e.employee || e.createdBy || 'Someone'), tone = toneOf(who), v = verb(e), thing = String(e.asset || e.tag || 'equipment'), what = v ? v + (e.type === 'Assign Truck' ? ' ' + thing + (e.truck ? ' on ' + e.truck : '') : ' the ' + thing.charAt(0).toLowerCase() + thing.slice(1)) : String(e.type || 'Updated').toLowerCase() + ' · ' + thing;
-      return '<div style="--i:' + i + '"><i class="is-' + tone + '"></i><span class="pgx-av is-' + tone + '">' + esc(ini(who)) + '</span><div class="pgx-grow"><b>' + esc(who) + '</b> ' + esc(what) + '<small>' + esc(e.date ? day(e.date) : e.ts ? day(e.ts) : '') + '</small></div></div>';
+      return '<div class="pc-r pgx-row" style="--i:' + i + '"><span class="pgx-av is-' + tone + '">' + esc(ini(who)) + '</span><span class="pc-t"><b>' + esc(who) + '</b><span>' + esc(what.charAt(0).toUpperCase() + what.slice(1)) + '</span></span><span class="pgx-when">' + esc(e.date ? day(e.date) : e.ts ? day(e.ts) : '') + '</span></div>';
     }).join('') + '</div></section>' : '';
     host.innerHTML = window.hqHero({ icon: 'shield-check', title: 'Admin', sub: 'Today at a glance', cls: 'pgx-admin-hero' + (still ? ' pgx-still' : ''), body: glance })
       + '<div class="pgx-admin-body' + (host.__body ? ' pgx-still' : '') + '">' + (ready ? attHtml + actHtml : '')

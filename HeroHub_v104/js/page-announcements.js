@@ -94,20 +94,33 @@
       + (long ? '<button type="button" class="pgx-pin-more" onclick="annToggleMore(\'' + esc(ann.id) + '\')">' + (open[ann.id] ? 'Show less' : 'Read more') + '</button>' : '')
       + '<div class="pgx-seen">' + row + '</div>' + panel + '</div>' });
   }
-  // A post: its tag and day, the title, and who has seen it; a tap opens the text, Got it, pin and delete, and receipts.
+  // A post: a soft panel (css/pp-cards-time.css). The row says Urgent or Important when it is, the day and who has seen
+  // it; a tap opens the text, Got it, pin and delete, and receipts.
+  var PEM = { urgent: ['Urgent', ''], important: ['Important', 'is-y'] };
   function phoneCard(ann, i){
-    var key = annUserKey(annCurrentUser()), t = tagOf(ann), isOpen = !!open[ann.id], expired = annIsExpired(ann);
-    var mine = !!(ann.acks && ann.acks[key]), s = annIsAdmin() ? seenOf(ann) : null;
-    var line = expired ? 'Hidden (expired)' : s ? 'Seen by ' + s.read.length : 'From ' + (ann.author || 'the office');
-    return '<article class="pgx-nw' + (isOpen ? ' is-open' : '') + (expired ? ' is-expired' : '') + '" style="--i:' + i + '" data-key="' + esc(ann.id) + '">'
-      + '<div class="pgx-nw-top"><span class="pgx-tag ' + t[1] + '">' + t[0] + '</span>' + (ann.pinned ? '<span class="pgx-nw-pin">' + ic('pin', 14) + 'Pinned</span>' : '')
-      + '<span class="pgx-nw-when">' + dayWord(ann.ts, true) + '</span></div>'
-      + '<button type="button" class="pgx-nw-title" aria-expanded="' + isOpen + '" data-ann-open="' + esc(ann.id) + '">' + esc(ann.title) + '</button>'
-      + (isOpen ? '<div class="pgx-nw-text">' + esc(ann.body || '') + '</div>'
+    var key = annUserKey(annCurrentUser()), isOpen = !!open[ann.id], expired = annIsExpired(ann);
+    var mine = !!(ann.acks && ann.acks[key]), s = annIsAdmin() ? seenOf(ann) : null, em = PEM[ann.priority];
+    var line = [dayWord(ann.ts, true), expired ? 'hidden (expired)' : s ? 'seen by ' + s.read.length : 'from ' + (ann.author || 'the office')];
+    if(ann.requireAck && !mine && !expired) line = ['Confirm you read it', dayWord(ann.ts)];
+    if(ann.pinned) line.unshift('Pinned');
+    var sub = (em ? '<em class="' + em[1] + '">' + em[0] + '</em>, ' : '') + esc(line.join(', ').replace(/^./, function(c){ return em ? c.toLowerCase() : c; }));
+    return '<article class="pc-r pgx-nw' + (isOpen ? ' is-open' : '') + (expired ? ' is-expired' : '') + '" style="--i:' + i + '" data-key="' + esc(ann.id) + '">'
+      + '<button type="button" class="pgx-nw-head" aria-expanded="' + isOpen + '" data-ann-open="' + esc(ann.id) + '"><span class="pc-ic ann-pic is-' + esc(ann.priority || 'normal') + '" aria-hidden="true">' + ic(ann.pinned ? 'pin' : 'speakerphone', 20) + '</span>'
+      + '<span class="pc-t"><b>' + esc(ann.title) + '</b><span>' + sub + '</span></span>' + ic('chevron-down', 18) + '</button>'
+      + (isOpen ? '<div class="pgx-nw-body"><div class="pgx-nw-text">' + esc(ann.body || '') + '</div>'
         + (ann.requireAck ? (mine ? '<div class="ann-done">' + ic('check-circle', 18) + 'You confirmed you read this</div>' : '<button type="button" class="btn-primary ann-ack-btn" onclick="annAcknowledge(\'' + esc(ann.id) + '\')">' + ic('check', 18) + 'I’ve read this</button>') : '')
-        + '<div class="pgx-nw-foot"><small>' + esc(ann.author || 'Team') + ' · ' + when(ann.ts) + (hides(ann) ? ' · ' + hides(ann) : '') + '</small>' + adminTools(ann, 'pgx-nw-tools') + '</div>' + receipts(ann)
-        : '<small class="pgx-nw-seen">' + esc(line) + (ann.requireAck && !mine ? ' · Confirm you read it' : '') + '</small>')
+        + '<div class="pgx-nw-foot"><small>' + esc(ann.author || 'Team') + ' · ' + when(ann.ts) + (hides(ann) ? ' · ' + hides(ann) : '') + '</small>' + adminTools(ann, 'pgx-nw-tools') + '</div>' + receipts(ann) + '</div>' : '')
       + '</article>';
+  }
+  // The news list as one Hero card: a headline (how many need you to confirm, or are new), a dot legend by priority.
+  function listHead(list){
+    var key = annUserKey(annCurrentUser());
+    var confirm = list.filter(function(a){ return a.requireAck && !(a.acks && a.acks[key]) && !annIsExpired(a); }).length;
+    var fresh = list.filter(function(a){ return (a.ts || 0) > annLastSeen; }).length;
+    var n = function(p){ return list.filter(function(a){ return (a.priority || 'normal') === p; }).length; };
+    var lg = [['is-r', n('urgent'), 'urgent'], ['is-y', n('important'), 'important'], ['', n('normal'), n('normal') === 1 ? 'update' : 'updates']].filter(function(x){ return x[1] > 0; });
+    return '<div class="pc-h">' + (confirm ? confirm + ' <small>to confirm</small>' : fresh ? fresh + ' <small>new</small>' : list.length + ' <small>' + (list.length === 1 ? 'post' : 'posts') + '</small>') + '</div>'
+      + (lg.length ? '<div class="pc-lg">' + lg.map(function(x){ return '<span><i class="pc-d ' + x[0] + '"></i>' + x[1] + ' ' + x[2] + '</span>'; }).join('') + '</div>' : '');
   }
   function phoneRender(feed, items){
     var host = heroHost(); if(!host) return;
@@ -129,7 +142,8 @@
     host.innerHTML = heroHtml(top);
     if(!animate){ var h = host.querySelector('.pgh'); if(h) h.classList.add('pgx-still'); }
     var rest = items.filter(function(a){ return a !== top; }), list = !feed.querySelector('.pgx-nw');
-    feed.innerHTML = rest.length ? '<div class="pgx-nw-list' + (list ? ' is-in' : '') + '">' + rest.map(phoneCard).join('') + '</div>' : '';
+    feed.innerHTML = rest.length ? '<section class="pc pc-b ann-pc" aria-label="More news"><div class="pc-top"><span class="pc-l">More news</span></div>' + listHead(rest)
+      + '<div class="pc-rows pgx-nw-list' + (list ? ' is-in' : '') + '">' + rest.map(phoneCard).join('') + '</div></section>' : '';
     var me = annUserKey(annCurrentUser());
     Object.keys(acked).forEach(function(k){ var a = items.filter(function(x){ return x.id === k; })[0]; if(!a || (a.acks && a.acks[me])) delete acked[k]; });
   }
@@ -172,7 +186,8 @@
     var html = (pinned.length ? '<div class="ann-group">Pinned</div>' + pinned.map(function(a){ return card(a, i++); }).join('') : '')
       + (rest.length ? (pinned.length ? '<div class="ann-group">Latest</div>' : '') + rest.map(function(a){ return card(a, i++); }).join('') : '');
     var animate = !feed.querySelector('.ann-card');
-    feed.innerHTML = '<div class="ann-stream' + (animate ? ' is-in' : '') + '">' + html + '</div>';
+    feed.innerHTML = '<section class="pc pc-b ann-pc" aria-label="News"><div class="pc-top"><span class="pc-l">News</span></div>' + listHead(items)
+      + '<div class="ann-stream' + (animate ? ' is-in' : '') + '">' + html + '</div></section>';
   };
   window.annNotifyBanner = function(){
     var b = document.getElementById('ann-notify-banner'); if(!b) return;

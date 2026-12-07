@@ -333,19 +333,27 @@
   }
 
   // Manager sections.
+  // Hero-style cards (phone and Duo folded): a small label with a link pill, one big headline, a short line or a
+  // dot legend, then rows in soft panels. tone: g green, b blue, p peach, y amber.
+  function pcard(tone, label, link, act, head, sub, inner){
+    return '<section class="pc pc-' + tone + '" aria-label="' + esc(label) + '"><div class="pc-top"><span class="pc-l">' + esc(label) + '</span>' +
+      (link ? '<button type="button" class="pc-go" data-md="' + act + '">' + esc(link) + ic('chevron-right', 15) + '</button>' : '') + '</div>' +
+      '<div class="pc-h">' + head + '</div>' + (sub ? '<div class="pc-s">' + sub + '</div>' : '') + (inner || '') + '</section>';
+  }
+  function legend(items){ return '<div class="pc-lg">' + items.map(function(x){ return '<span><i class="pc-d ' + x[0] + '"></i>' + x[1] + '</span>'; }).join('') + '</div>'; }
   function checksCard(){
     var rows = ((window.hqChecks && window.hqChecks.rows ? window.hqChecks.rows() : []) || []).filter(function(r){ return r.status === 'out'; });
-    if(!rows.length) return sh('Checks to collect', 'Checks', 'checks') + '<div class="md-empty">Every check has been handed in.</div>';
+    if(!rows.length) return pcard('g', 'Checks to collect', 'Checks', 'checks', 'All checks are in', 'Every check has been handed in.');
     var by = {};
     rows.forEach(function(r){ var k = r.created_by || r.created_by_name; if(!by[k]) by[k] = { uid: r.created_by, name: r.created_by_name || 'Someone', n: 0, amt: 0, oldest: 0, ids: [] }; var g = by[k], t = Date.parse(r.created_at) || 0; g.n++; g.amt += Number(r.amount || 0); g.ids.push(r.id); if(t && (!g.oldest || t < g.oldest)) g.oldest = t; });
     var groups = Object.keys(by).map(function(k){ return by[k]; }).sort(function(a, b){ return a.oldest - b.oldest; });
     var sum = rows.reduce(function(a, r){ return a + Number(r.amount || 0); }, 0);
-    return sh('Checks to collect', 'Checks', 'checks') + '<div class="md-ck"><div class="l">Still with techs</div><div class="v">' + money(sum) + ' <small>' + plural(rows.length, 'check') + '</small></div>' +
-      groups.map(function(g){
+    return pcard('g', 'Checks to collect', 'Checks', 'checks', money(sum), plural(rows.length, 'check') + ' still with techs',
+      '<div class="pc-rows">' + groups.map(function(g){
         var age = g.oldest ? Math.floor((Date.now() - g.oldest) / 86400000) : 0;
-        return '<div class="md-row md-ckr"><span class="md-ra" style="background:' + tint(g.name) + '">' + esc(initials(g.name)) + onDot(g.uid, g.name) + '</span><div class="md-rt"><b>' + esc(first(g.name)) + '</b><span>' + plural(g.n, 'check') + '</span></div>' +
-          '<div class="md-amt">' + money(g.amt) + (age >= 5 ? '<small>' + plural(age, 'day') + '</small>' : '') + '</div>' + chkBtn(g.ids, first(g.name)) + '</div>';
-      }).join('') + '</div>';
+        return '<div class="pc-r"><span class="md-ra" style="background:' + tint(g.name) + '">' + esc(initials(g.name)) + onDot(g.uid, g.name) + '</span><div class="pc-t"><b>' + esc(first(g.name)) + '</b><span>' + plural(g.n, 'check') + (age >= 5 ? ', <em>' + plural(age, 'day') + '</em>' : '') + '</span></div>' +
+          '<span class="pc-amt">' + money(g.amt) + '</span>' + chkBtn(g.ids, first(g.name)) + '</div>';
+      }).join('') + '</div>');
   }
   // Quiet outlined check circle (34px look, 44px tap area); data-md="receive" keeps the mark-received + Undo flow.
   function chkBtn(ids, name){
@@ -356,11 +364,20 @@
     var cut = dayOf(addDays(r.job_date, -1)); cut.setHours(18, 0, 0, 0);
     return r.reminded_at || Date.now() >= cut.getTime() ? 'overdue' : 'waiting';
   }
-  function gearCard(){
+  function gearCard(old){
     var tm = addDays(today(), 1), rows = ((window.hqEquip && window.hqEquip.rows ? window.hqEquip.rows() : []) || []).filter(function(r){ return r.job_date === tm && r.status !== 'cancelled'; });
     if(!rows.length) return '';
     var c = { seen: 0, waiting: 0, overdue: 0 }; rows.forEach(function(r){ c[equipState(r)]++; });
     var list = rows.filter(function(r){ return equipState(r) !== 'seen'; }).sort(function(a, b){ return (equipState(a) === 'overdue' ? 0 : 1) - (equipState(b) === 'overdue' ? 0 : 1); });
+    if(!old){
+      var chev = ic('chevron-right', 16);
+      return pcard('p', 'Gear for tomorrow', 'Requests', 'requests', c.overdue ? c.overdue + ' <small>overdue</small>' : c.waiting ? c.waiting + ' <small>waiting</small>' : 'All seen', '',
+        legend([['is-g', c.seen + ' seen'], ['is-y', c.waiting + ' waiting'], ['is-r', c.overdue + ' overdue']]) +
+        (list.length ? '<div class="pc-rows">' + list.slice(0, 4).map(function(r){
+          var st = equipState(r), items = (r.items || []).map(function(i){ return i && (i.name || i); }).filter(Boolean);
+          return '<button type="button" class="pc-r" data-md="requests"><span class="md-ra" style="background:' + tint(r.assignee_name) + '">' + esc(initials(r.assignee_name)) + onDot('', r.assignee_name) + '</span><span class="pc-t"><b>' + esc(items[0] || 'Equipment') + (items.length > 1 ? ' +' + (items.length - 1) : '') + '</b><span><em class="' + (st === 'overdue' ? 'is-r' : 'is-y') + '">' + (st === 'overdue' ? 'Overdue' : 'Waiting') + '</em>, ' + esc([first(r.assignee_name), r.job].filter(Boolean).join(', ')) + '</span></span>' + chev + '</button>';
+        }).join('') + '</div>' : ''));
+    }
     return sh('Gear for tomorrow', 'Requests', 'requests') +
       '<div class="md-seg3"><div class="md-mint"><b>' + c.seen + '</b><span>Seen</span></div><div class="md-butter"><b>' + c.waiting + '</b><span>Waiting</span></div><div class="is-bad"><b>' + c.overdue + '</b><span>Overdue</span></div></div>' +
       (list.length ? '<div class="md-card">' + list.slice(0, 4).map(function(r){
@@ -370,28 +387,27 @@
   }
   // Inner screen: the same card as a headed panel (peach band).
   function wGear(){
-    var h = gearCard(); if(!h) return '';
+    var h = gearCard(true); if(!h) return '';
     return '<section class="md-pn is-p" aria-label="Gear for tomorrow">' + pnHead('p', 'tool', 'Gear for tomorrow', '', 'Requests', 'requests') + h.replace(/^[\s\S]*?(<div class="md-seg3">)/, '$1') + '</section>';
   }
   function quotesCard(){
     var q = S.quotes; if(!q) return sh('Recent quotes', 'Quotes', 'quotes') + '<div class="md-skel"></div>';
-    if(!q.length) return sh('Recent quotes', 'Quotes', 'quotes') + '<div class="md-empty">No quotes saved yet.</div>';
+    if(!q.length) return pcard('b', 'Recent quotes', 'Quotes', 'quotes', 'No quotes yet', 'Quotes you and the team save show up here.');
     var from = dayOf(monday(today())).getTime(), wk = q.filter(function(x){ return x.at >= from; });
     var sum = wk.reduce(function(a, x){ return a + x.total; }, 0), big = wk.filter(function(x){ return x.total >= 1000; }).length;
-    function when(t){ var d = new Date(t), k = ymd(d); return k === today() ? 'today' : k === addDays(today(), -1) ? 'yesterday' : d.toLocaleDateString([], { month: 'short', day: 'numeric' }); }
-    return sh('Recent quotes', 'Quotes', 'quotes') +
-      '<div class="md-seg3"><div class="md-sky"><b>' + wk.length + '</b><span>This week</span></div><div class="md-mint"><b>' + kmoney(sum) + '</b><span>Quoted</span></div><div class="md-butter"><b>' + big + '</b><span>Over $1k</span></div></div>' +
-      '<div class="md-card">' + q.slice(0, 3).map(function(x){
-        var mineQ = norm(x.who) === norm(me().username) || norm(x.who) === norm(String(me().email || '').split('@')[0]);
-        return '<div class="md-row"><span class="md-ri ' + (x.kind === 'r' ? 'md-mint' : 'md-sky') + '">' + ic('dollar', 20) + '</span><div class="md-rt"><b>' + esc(x.title) + '<span class="md-pill ' + (x.kind === 'r' ? 'b' : 'y') + '">' + (x.kind === 'r' ? 'Residential' : 'Commercial') + '</span></b><span>' + esc([money(x.total), mineQ ? 'you' : first(x.who), x.at ? when(x.at) : ''].filter(Boolean).join(', ')) + '</span></div>' +
-          '<button type="button" class="md-act" data-md="quote" data-kind="' + x.kind + '" data-id="' + esc(x.id) + '">Open</button></div>';
-      }).join('') + '</div>';
+    function when(t){ var d = new Date(t), k = ymd(d); return k === today() ? 'Today' : k === addDays(today(), -1) ? 'Yesterday' : d.toLocaleDateString([], { month: 'short', day: 'numeric' }); }
+    var chev = ic('chevron-right', 16);
+    return pcard('b', 'Recent quotes, this week', 'Quotes', 'quotes', kmoney(sum) + ' <small>quoted</small>', '',
+      legend([['is-b', plural(wk.length, 'quote')], ['is-y', big + ' over $1k']]) +
+      '<div class="pc-rows">' + q.slice(0, 3).map(function(x){
+        return '<button type="button" class="pc-r" data-md="quote" data-kind="' + x.kind + '" data-id="' + esc(x.id) + '"><span class="pc-ic">' + ic('dollar', 20) + '</span><span class="pc-t"><b>' + esc(x.title) + '</b><span>' + (x.at ? when(x.at) : '') + '</span></span><span class="pc-amt">' + money(x.total) + '</span>' + chev + '</button>';
+      }).join('') + '</div>');
   }
   function goalCard(){
     var g = S.goal || {}, sold = Number(g.sold || 0), goal = Number(g.goal || 0), t = dayOf(today());
     var left = new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate() - t.getDate(), pct = goal ? Math.min(100, Math.round(sold / goal * 100)) : 0;
     var month = t.toLocaleDateString([], { month: 'long' });
-    return '<button type="button" class="md-goal" data-md="upsells"><div class="l">Team upsells, ' + month + '</div><div class="v">' + money(sold) + (goal ? ' <small>of ' + money(goal) + '</small>' : '') + '</div>' +
+    return '<button type="button" class="md-goal pc pc-y" data-md="upsells"><div class="l">Team upsells, ' + month + '</div><div class="v">' + money(sold) + (goal ? ' <small>of ' + money(goal) + '</small>' : '') + '</div>' +
       (goal ? '<div class="md-bar"><b style="width:' + pct + '%"></b></div><div class="md-barl"><span>' + pct + '% of goal</span><span>' + plural(left, 'day') + ' left</span></div>' : '<div class="md-barl" style="margin-top:8px"><span>No goal set this month</span><span>' + plural(left, 'day') + ' left</span></div>') +
       '<span class="md-go" aria-hidden="true">' + ic('chevron-right', 18) + '</span></button>';
   }
@@ -442,8 +458,7 @@
     return '<section class="md-pn is-y md-grow" aria-label="Recent quotes">' + head +
       '<div class="md-seg3"><div class="md-sky"><b>' + wk.length + '</b><span>This week</span></div><div class="md-mint"><b>' + kmoney(sum) + '</b><span>Quoted</span></div><div class="md-butter"><b>' + big + '</b><span>Over $1k</span></div></div>' +
       '<div class="md-pnlist">' + q.slice(0, 3).map(function(x){
-        var mineQ = norm(x.who) === norm(me().username) || norm(x.who) === norm(String(me().email || '').split('@')[0]);
-        return '<div class="md-pr2"><span class="md-ri ' + (x.kind === 'r' ? 'md-mint' : 'md-sky') + '">' + ic('dollar', 20) + '</span><span class="md-rt"><b><i>' + esc(x.title) + '</i><span class="md-pill ' + (x.kind === 'r' ? 'b' : 'y') + '">' + (x.kind === 'r' ? 'Residential' : 'Commercial') + '</span></b><span>' + esc([money(x.total), mineQ ? 'you' : first(x.who), x.at ? when(x.at) : ''].filter(Boolean).join(', ')) + '</span></span>' +
+        return '<div class="md-pr2"><span class="md-ri ' + (x.kind === 'r' ? 'md-mint' : 'md-sky') + '">' + ic('dollar', 20) + '</span><span class="md-rt"><b><i>' + esc(x.title) + '</i></b><span>' + esc([money(x.total), x.at ? when(x.at) : ''].filter(Boolean).join(', ')) + '</span></span>' +
           '<button type="button" class="md-act" data-md="quote" data-kind="' + x.kind + '" data-id="' + esc(x.id) + '">Open</button></div>';
       }).join('') + '</div>' + foot + '</section>';
   }

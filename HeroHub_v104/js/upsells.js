@@ -251,28 +251,44 @@
       html: appr.length || wait.length ? '<div class="pgh-al">' + rowsH.slice(0, 3).join('') + '</div>'
         : calm('No approved upsells yet ' + (now ? 'this month' : 'in ' + mo), 'Log one after a job. It counts once a manager approves it.') };
   }
+  // Home-style cards (css/pp-cards.css; css/pp-cards-score.css): a small label, one headline with a dot legend, rows in
+  // soft panels. Each row opens the full list (filtered to what it shows); managers approve from the row's own button.
+  function pcard(tone, label, head, sub, inner, cls){
+    return '<section class="pc pc-' + tone + ' upp-card' + (cls ? ' ' + cls : '') + '" aria-label="' + esc(label) + '"><div class="pc-top"><span class="pc-l">' + esc(label) + '</span></div>'
+      + '<div class="pc-h">' + head + '</div>' + (sub || '') + (inner || '') + '</section>';
+  }
+  function legend(items){ return '<div class="pc-lg">' + items.map(function(x){ return '<span><i class="pc-d ' + x[0] + '"></i>' + x[1] + '</span>'; }).join('') + '</div>'; }
   function phoneHtml(scope, appr, waitingAll){
-    var mgr = isManager(), h = '<div class="pgm">';
+    var mgr = isManager(), h = '<div class="pgm">', chev = ic('chevron-right', 16);
     toneOf = {};
     var sold = {}; appr.forEach(function(x){ sold[who(x)] = (sold[who(x)] || 0) + amt(x); });
     Object.keys(sold).sort(function(a, b){ return sold[b] - sold[a]; }).forEach(tone);
     var wait = waitingAll.slice().sort(function(a, b){ return String(a.date || '').localeCompare(String(b.date || '')); });
-    h += '<section class="pgm-card"><div class="pgm-ch"><h3>' + (mgr ? 'Waiting on you' : 'Waiting for approval') + '</h3><span>' + wait.length + '</span></div>'
-      + (wait.length ? wait.map(function(x){
-        return '<div class="pgm-row" data-up-prow="' + esc(x.id) + '">' + avc(who(x)) + '<button type="button" class="pgm-grow pgm-rowb" data-up-pmore aria-label="' + esc((x.customer || x.service || 'Upsell') + ', see it in the full list') + '"><b>' + esc(x.customer || x.service || 'Upsell') + '</b><small>' + esc((x.customer ? (x.service || 'Upsell') + ' · ' : '') + money(x.amount)) + (mgr ? '' : ' · earns ' + money2(amt(x) * (x.rate != null ? Number(x.rate) : RATE))) + '</small></button>'
-          + (mgr ? '<button type="button" class="pgm-pillb" data-up-papprove="' + esc(x.id) + '">Approve</button>' : '') + '</div>';
-      }).join('') : '<p class="pgm-muted pgm-none">All caught up.</p>') + '</section>';
+    var when = month === monthKey(new Date()) ? 'this month' : longMonth(month);
+    var waitTechs = {}; wait.forEach(function(x){ waitTechs[x.staff_id || who(x)] = 1; });
+    var nWt = Object.keys(waitTechs).length;
+    var earns = function(x){ return amt(x) * (x.rate != null ? Number(x.rate) : RATE); };
+    h += pcard('y', mgr ? 'Waiting on you' : 'Waiting for approval',
+      wait.length ? esc(money(sum(wait, amt))) + ' <small>waiting</small>' : 'All caught up',
+      wait.length ? legend([['is-y', plural(wait.length, 'upsell') + ' to ' + (mgr ? 'approve' : 'be approved')], mgr ? ['', 'from ' + plural(nWt, 'tech')] : ['is-g', 'earns ' + esc(money2(sum(wait, earns)))]])
+        : '<div class="pc-s">' + (mgr ? 'Nothing waiting for approval.' : 'Nothing waiting on a manager.') + '</div>',
+      wait.length ? '<div class="pc-rows">' + wait.map(function(x){
+        var name = x.customer || x.service || 'Upsell', line = esc(x.customer ? (x.service || 'Upsell') : mgr ? shortName(who(x)) : fmtDay(x.date));
+        if(mgr) return '<div class="pc-r upp-r" data-up-prow="' + esc(x.id) + '"><button type="button" class="upp-open" data-up-pmore aria-label="' + esc(name + ', ' + money(x.amount) + ', see it in the full list') + '">' + avc(who(x)) + '<span class="pc-t"><b>' + esc(name) + '</b><span>' + line + ', ' + esc(money(x.amount)) + '</span></span></button>'
+          + '<button type="button" class="pgm-pillb upp-ok" data-up-papprove="' + esc(x.id) + '" aria-label="Approve ' + esc(name) + '">Approve</button></div>';
+        return '<button type="button" class="pc-r" data-up-prow="' + esc(x.id) + '" data-up-pmore aria-label="' + esc(name + ', ' + money(x.amount) + ', see it in the full list') + '"><span class="pc-ic">' + ic('clock-hour-4', 20) + '</span><span class="pc-t"><b>' + esc(name) + '</b><span>' + line + ', earns ' + esc(money2(earns(x))) + '</span></span><span class="pc-amt">' + money(x.amount) + '</span>' + chev + '</button>';
+      }).join('') + '</div>' : '');
     if(mgr){
       var by = {};
-      appr.forEach(function(x){ var k = x.staff_id || who(x); var t = by[k] || (by[k] = { name: who(x), amt: 0 }); t.amt += amt(x); });
+      appr.forEach(function(x){ var k = x.staff_id || who(x); var t = by[k] || (by[k] = { name: who(x), amt: 0, n: 0 }); t.amt += amt(x); t.n++; });
       var list = Object.keys(by).map(function(k){ return by[k]; }).sort(function(a, b){ return b.amt - a.amt; }), mx = list.length ? list[0].amt || 1 : 1;
-      h += '<section class="pgm-card"><div class="pgm-ch"><h3>Sold by tech</h3><span>' + (month === monthKey(new Date()) ? 'this month' : esc(longMonth(month))) + '</span></div>'
-        + (list.length ? list.map(function(t){ return '<div class="pgm-hold pgm-static">' + avc(t.name) + '<div><div class="pgm-nm">' + esc(shortName(t.name)) + '</div><div class="pgm-bar"><i style="--w:' + (t.amt / mx * 100).toFixed(1) + '%;--c:var(--pgx-' + tone(t.name) + 'k)"></i></div></div><span class="pgm-amt">' + money(t.amt) + '</span></div>'; }).join('')
-          : '<p class="pgm-muted pgm-none">Nothing approved yet.</p>') + '</section>';
+      h += pcard('g', 'Sold by tech, ' + when, list.length ? esc(money(sum(appr, amt))) + ' <small>approved</small>' : 'Nothing approved yet',
+        list.length ? legend([['is-g', plural(appr.length, 'upsell')], ['', plural(list.length, 'tech')]]) : '<div class="pc-s">Approve what the team logs and it adds up here.</div>',
+        list.length ? '<div class="pc-rows">' + list.map(function(t){ return '<button type="button" class="pc-r upp-tech" data-up-plist="approved" aria-label="' + esc(t.name + ', ' + money(t.amt) + ' approved, see the full list') + '">' + avc(t.name) + '<span class="pc-t"><b>' + esc(shortName(t.name)) + '</b><span class="upp-bar"><i style="--w:' + (t.amt / mx * 100).toFixed(1) + '%;--c:var(--pgx-' + tone(t.name) + 'k)"></i></span></span><span class="pc-amt">' + money(t.amt) + '</span>' + chev + '</button>'; }).join('') + '</div>' : '', 'upp-sold');
     } else {
-      h += '<section class="pgm-card"><div class="pgm-ch"><h3>Approved</h3><span>' + (month === monthKey(new Date()) ? 'this month' : esc(longMonth(month))) + '</span></div>'
-        + (appr.length ? appr.map(function(x){ return '<div class="pgm-row"><span class="pgm-grow"><b>' + esc(x.customer || x.service || 'Upsell') + '</b><small>' + esc((x.customer ? (x.service || 'Upsell') + ' · ' : '') + fmtDay(x.date)) + '</small></span><b>+' + money2(earned(x)) + '</b></div>'; }).join('')
-          : '<p class="pgm-muted pgm-none">Nothing approved yet.</p>') + '</section>';
+      h += pcard('g', 'Approved, ' + when, appr.length ? esc(money2(sum(appr, earned))) + ' <small>earned</small>' : 'Nothing approved yet',
+        appr.length ? legend([['is-g', plural(appr.length, 'upsell') + ' approved'], ['', esc(money(sum(appr, amt))) + ' sold']]) : '<div class="pc-s">Log one after a job. It counts once a manager approves it.</div>',
+        appr.length ? '<div class="pc-rows">' + appr.map(function(x){ return '<button type="button" class="pc-r" data-up-plist="approved" aria-label="' + esc((x.customer || x.service || 'Upsell') + ', see the full list') + '"><span class="pc-ic">' + ic('check', 20) + '</span><span class="pc-t"><b>' + esc(x.customer || x.service || 'Upsell') + '</b><span>' + esc((x.customer ? (x.service || 'Upsell') + ', ' : '') + (x.date ? new Date(String(x.date).slice(0, 10) + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '')) + '</span></span><span class="pc-amt">+' + money2(earned(x)) + '</span>' + chev + '</button>'; }).join('') + '</div>' : '');
     }
     return h + '<button type="button" class="pgm-card pgm-morebtn" data-up-pmore aria-expanded="' + phoneMore + '"><span class="pgm-grow"><b>All upsells</b><small>Other months, what’s selling' + (mgr ? ', payroll' : '') + ' and every upsell</small></span>' + ic('chevron-down', 20) + '</button></div>';
   }
@@ -616,6 +632,7 @@
     if(t.hasAttribute('data-up-month')){ var n = +t.getAttribute('data-up-month'); month = n === 0 ? monthKey(new Date()) : shiftMonth(month, n); render(); return; }
     if(t.hasAttribute('data-up-filter')){ filter = t.getAttribute('data-up-filter'); render(); return; }
     if(t.hasAttribute('data-up-papprove')){ setStatus(t.getAttribute('data-up-papprove'), 'approved'); return; }
+    if(t.hasAttribute('data-up-plist')){ phoneMore = true; filter = t.getAttribute('data-up-plist'); render(); var la = host.querySelector('.up-all'); if(la) la.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'start' }); return; }
     if(t.hasAttribute('data-up-pmore')){
       var row = t.closest('[data-up-prow]');
       if(row){ phoneMore = true; filter = 'submitted'; render(); var l = host.querySelector('.up-all'); if(l) l.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'start' }); return; }

@@ -1,0 +1,144 @@
+/* Hero-style cards: page group "field". */
+
+/* The card ink (pp-cards.css reads --md-ink*, which Home sets on #mdash only). */
+#checks, #truckinspect, #myday, #pwlog, #touchup { --md-ink: #10202E; --md-ink2: #4B5B6B; --md-ink3: #6B7A88; }
+html[data-theme="dark"] :is(#checks, #truckinspect, #myday, #pwlog, #touchup) { --md-ink: #E8EEF4; --md-ink2: #B3C0CC; --md-ink3: #93A2B0; }
+:is(#checks, #truckinspect, #myday, #pwlog, #touchup) .pc { font-family: var(--m-font, Inter, system-ui, sans-serif); }
+:is(#checks, #truckinspect, #myday, #pwlog, #touchup) .pc:focus-visible,
+:is(#checks, #truckinspect, #myday, #pwlog, #touchup) .pc-r:focus-visible { outline: 2px solid var(--m-primary, #0074BA); outline-offset: 2px; }
+/* A quiet line on the right of a card's label row ("days", "3 people"). */
+.pc-top > .ckp-meta, .pc-top > .fip-meta { font-size: 13px; font-weight: 600; color: var(--md-ink3); font-variant-numeric: tabular-nums; }
+
+/* ---------- Checks (js/checks.js, phones and the Duo: .pgm) ---------- */
+#checks-root .pgm > .pc { margin: 0 0 14px; }
+#checks-root .pc-r { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+/* One check: the row opens it, the circle on the right marks it received. */
+#checks-root .ckp-r { padding: 0 6px 0 0; gap: 4px; cursor: default; }
+#checks-root .ckp-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 10px 6px 10px 12px; border: 0; border-radius: 18px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+#checks-root .ckp-open:focus-visible { outline: 2px solid var(--m-primary, #0074BA); outline-offset: -2px; }
+#checks-root .ckp-av { border-radius: 50%; font-size: 12px; font-weight: 700; color: var(--md-ink); }
+#checks-root .ckp-chk { position: relative; flex: none; width: 44px; height: 44px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; color: var(--m-primary-text, #0067A6); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+#checks-root .ckp-chk > span { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; border: 1.5px solid var(--m-border-strong, #C3CFDB); transition: background-color .18s cubic-bezier(.2,.8,.2,1), border-color .18s cubic-bezier(.2,.8,.2,1), transform .18s cubic-bezier(.2,.8,.2,1); }
+#checks-root .ckp-chk:focus-visible { outline: none; }
+#checks-root .ckp-chk:focus-visible > span { outline: 2px solid var(--m-primary, #0074BA); outline-offset: 2px; }
+#checks-root .ckp-chk:disabled { opacity: .5; cursor: default; }
+@media (hover: hover) and (pointer: fine) { #checks-root .ckp-chk:not(:disabled):hover > span { border-color: var(--m-primary, #0074BA); background: var(--m-primary-light, #E5F1F8); } }
+#checks-root .ckp-chk:not(:disabled):active > span { transform: scale(.92); background: var(--m-primary-light, #E5F1F8); }
+/* The dot chart and its tip. */
+#checks-root .ckp-strip .pgm-strip { margin-top: 10px; }
+#checks-root .ckp-strip .pgm-dot { border-color: #fff; }
+#checks-root .ckp-strip .pgm-tip { min-height: 48px; border-radius: 18px; background: rgba(240,245,250,.85); border: 1px solid rgba(220,229,238,.8); color: var(--md-ink); }
+/* Who's holding checks: each person a soft panel; tap to see their checks. */
+#checks-root .ckp-hold .pgm-hold.pc-r { display: grid; grid-template-columns: 38px 1fr auto; gap: 4px 12px; align-items: center; padding: 10px 12px; }
+#checks-root .ckp-hold .pgm-av { width: 38px; height: 38px; font-size: 12px; background: #fff; box-shadow: 0 1px 2px rgba(17,28,45,.08); color: var(--md-ink); }
+#checks-root .ckp-hold .pgm-bar { background: rgba(17,28,45,.08); }
+#checks-root .ckp-hold .pgm-amt { font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; }
+#checks-root .ckp-hold .pgm-more { grid-column: 2 / 4; }
+#checks-root .ckp-hold .pgm-more button { min-height: 32px; }
+/* "All checks": the last card, a row that opens the full list. */
+#checks-root .pc.ckp-more { display: flex; align-items: center; gap: 10px; min-height: 64px; padding: 14px 18px; font: inherit; cursor: pointer; }
+#checks-root .ckp-more b { font-size: 15px; font-weight: 700; }
+#checks-root .ckp-more small { display: block; font-size: 13px; color: var(--md-ink2); }
+#checks-root .ckp-more > svg, #checks-root .ckp-more > .hh-icon { flex: none; color: var(--md-ink2); }
+html[data-theme="dark"] #checks-root .ckp-av, html[data-theme="dark"] #checks-root .ckp-hold .pgm-av { background: rgba(255,255,255,.08); box-shadow: none; color: var(--md-ink); }
+html[data-theme="dark"] #checks-root .ckp-chk > span { border-color: rgba(255,255,255,.22); }
+html[data-theme="dark"] #checks-root .ckp-chk { color: #6CB8EC; }
+html[data-theme="dark"] #checks-root .ckp-strip .pgm-dot { border-color: #1E2B3F; }
+html[data-theme="dark"] #checks-root .ckp-strip .pgm-tip { background: rgba(255,255,255,.04); border-color: rgba(255,255,255,.07); }
+html[data-theme="dark"] #checks-root .ckp-hold .pgm-bar { background: rgba(255,255,255,.1); }
+@media (prefers-reduced-motion: reduce) { #checks-root .ckp-chk > span { transition: none; } #checks-root .ckp-chk:active > span { transform: none; } }
+
+/* ---------- Trucks (js/field-inspect.js, phones and the Duo) ---------- */
+/* The fleet card and "More for trucks" take the Home card surface; each truck is a soft panel row. Laptops keep the table. */
+@media (max-width: 1023px) {
+  #fi-root.fd .fx-card.fl, #fi-root .gx-more { position: relative; overflow: hidden; isolation: isolate; padding: 18px 18px 16px; margin: 0 0 14px; border-radius: 30px;
+    --pc-glow: rgba(0,116,186,.10); --pc-ring: rgba(0,116,186,.14); color: var(--md-ink);
+    background: radial-gradient(130% 120% at 100% 0%, var(--pc-glow) 0, rgba(255,255,255,0) 55%), linear-gradient(180deg, #FFFFFF, #F7FAFD);
+    border: 1px solid #E3EAF2; box-shadow: 0 1px 0 #fff inset, 0 1px 2px rgba(17,28,45,.05), 0 14px 34px -10px rgba(17,28,45,.18); }
+  #fi-root.fd .fx-card.fl::before, #fi-root.fd .fx-card.fl::after, #fi-root .gx-more::before, #fi-root .gx-more::after { content: ""; position: absolute; z-index: -1; border-radius: 50%; pointer-events: none; border: 1px solid var(--pc-ring); }
+  #fi-root.fd .fx-card.fl::before, #fi-root .gx-more::before { width: 260px; height: 260px; right: -110px; top: -150px; }
+  #fi-root.fd .fx-card.fl::after, #fi-root .gx-more::after { width: 380px; height: 380px; right: -170px; top: -210px; opacity: .6; }
+  #fi-root.fd .fx-card.fl { --pc-glow: rgba(31,138,91,.12); --pc-ring: rgba(31,138,91,.16); }
+  #fi-root .fip-head { display: block; margin-bottom: 14px; }
+  #fi-root.fd .fl-row, #fi-root.fd .fl-row.me { display: flex; align-items: center; gap: 12px; min-height: 60px; margin: 0 0 6px; padding: 10px 12px; border-radius: 18px;
+    background: rgba(240,245,250,.85); border: 1px solid rgba(220,229,238,.8); }
+  #fi-root.fd .fl-row:last-of-type { margin-bottom: 0; }
+  #fi-root.fd .fl-row.me { border-color: rgba(0,116,186,.35); }
+  #fi-root .fl-row .gx-tl { width: 38px; height: 38px; flex: 0 0 38px; border-radius: 12px; font-size: 16px; }
+  #fi-root.fd .fl-id strong { font-size: 15px; font-weight: 650; color: var(--md-ink); }
+  #fi-root .fl-row .gx-ln { font-size: 12.5px; color: var(--md-ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* Inspect, Done, Review, Out: the same pills with a 44px tap area. */
+  #fi-root .gx-act .gx-pillb, #fi-root .gx-act button.gx-st { position: relative; }
+  #fi-root .gx-act .gx-pillb::after, #fi-root .gx-act button.gx-st::after { content: ""; position: absolute; inset: -6px -4px; }
+  #fi-root .gx-act .gx-pillb { height: 36px; background: var(--m-primary, #0074BA); color: #fff; }
+  #fi-root .gx-act button.gx-st { min-height: 28px; }
+  /* More for trucks: rows in soft panels. */
+  #fi-root .gx-more > .pc-top { margin-bottom: 10px; }
+  #fi-root .gx-mrow { gap: 12px; min-height: 60px; margin: 0 0 6px; padding: 10px 12px; border: 1px solid rgba(220,229,238,.8); border-radius: 18px; background: rgba(240,245,250,.85); color: var(--md-ink);
+    transition: transform .18s cubic-bezier(.2,.8,.2,1), background-color .18s; }
+  #fi-root .gx-mrow:first-of-type { border-top: 1px solid rgba(220,229,238,.8); }
+  #fi-root .gx-mrow:last-child { margin-bottom: 0; }
+  #fi-root .gx-mrow:active { transform: scale(.985); }
+  #fi-root .gx-mrow .gx-tl { width: 38px; height: 38px; flex: 0 0 38px; border-radius: 12px; background: #fff; color: var(--m-primary-text, #0067A6); box-shadow: 0 1px 2px rgba(17,28,45,.08); }
+  #fi-root .gx-mrow b { font-weight: 650; }
+  #fi-root .gx-mrow small { font-size: 12.5px; color: var(--md-ink2); }
+  #fi-root .gx-mrow > svg { color: var(--md-ink2); }
+  @media (hover: hover) and (pointer: fine) { #fi-root .gx-mrow:hover { background: rgba(232,240,248,.95); } }
+  /* Needs a look (the Duo's side card): a headline, then rows in soft panels. */
+  #fi-root .fi-split .fi-ah { margin-top: 2px; }
+  #fi-root .fi-split .pc-h small, #fi-root .fi-split .pc-s { color: var(--md-ink2); }
+  #fi-root .fi-split .fi-al { margin-top: 12px; }
+  #fi-root .fi-split .fi-ar { border-radius: 18px; cursor: pointer; }
+  #fi-root .fi-split .fi-ar:focus-visible { outline: 2px solid var(--m-primary, #0074BA); outline-offset: 2px; border-radius: 18px; }
+  #fi-root .fi-split .fi-aav { width: 38px; height: 38px; border-radius: 12px; }
+  html[data-theme="dark"] #fi-root.fd .fx-card.fl, html[data-theme="dark"] #fi-root .gx-more { background: radial-gradient(130% 120% at 100% 0%, var(--pc-glow) 0, rgba(0,0,0,0) 55%), linear-gradient(180deg, #213048, #1B2739); border-color: #2C3B52; box-shadow: 0 1px 0 rgba(255,255,255,.05) inset, 0 16px 34px -8px rgba(0,0,0,.55); --pc-ring: rgba(255,255,255,.07); }
+  html[data-theme="dark"] #fi-root .gx-more { --pc-glow: rgba(90,184,240,.14); }
+  html[data-theme="dark"] #fi-root.fd .fx-card.fl { --pc-glow: rgba(95,209,155,.12); }
+  html[data-theme="dark"] #fi-root.fd .fl-row, html[data-theme="dark"] #fi-root .gx-mrow, html[data-theme="dark"] #fi-root .gx-mrow:first-of-type { background: rgba(255,255,255,.04); border-color: rgba(255,255,255,.07); }
+  html[data-theme="dark"] #fi-root.fd .fl-row.me { border-color: rgba(90,184,240,.4); }
+  html[data-theme="dark"] #fi-root .gx-mrow .gx-tl { background: rgba(255,255,255,.08); color: #6CB8EC; box-shadow: none; }
+  @media (hover: hover) and (pointer: fine) { html[data-theme="dark"] #fi-root .gx-mrow:hover { background: rgba(255,255,255,.07); } }
+  @media (prefers-reduced-motion: reduce) { #fi-root .gx-mrow { transition: none; } #fi-root .gx-mrow:active { transform: none; } }
+}
+
+/* ---------- Engine hours (js/app.js pwPhoneHero, phones): Latest readings ---------- */
+#pw-hero .pc.pw-latest { margin: 0 0 14px; padding: 18px 18px 16px; border-radius: 30px; }
+#pw-hero .pw-latest h2.pc-l { margin: 0; font-size: 13.5px; font-weight: 600; letter-spacing: 0; color: var(--md-ink2); }
+#pw-hero .pw-latest .pw-lr-k { font-size: 13px; font-weight: 600; color: var(--md-ink3); }
+#pw-hero .pw-latest .pc-r.pw-lr { padding: 10px 12px; border-top: 1px solid rgba(220,229,238,.8); }
+#pw-hero .pw-latest .pc-amt { color: var(--md-ink); }
+#pwlog #pw-hero .pw-latest .pw-lr-all { margin: 6px 0 -8px; border-top: 0; color: var(--m-primary-text, #0067A6); }
+#pwlog #pw-hero .pw-latest .pw-lr-all small { color: var(--md-ink3); }
+html[data-theme="dark"] #pw-hero .pw-latest .pc-r.pw-lr { border-top-color: rgba(255,255,255,.07); }
+
+/* ---------- My Day (js/fieldops.js, phones): the step card ---------- */
+@media (max-width: 1023px) {
+  #myday .pc.myd-card { margin: 0 0 14px; padding: 18px 18px 16px; border-radius: 30px; }
+  #myday .pc.myd-card .myd-ch { margin-bottom: 0; }
+  #myday .pc.myd-card .myd-ch h3.pc-l { margin: 0; font-size: 13.5px; font-weight: 600; letter-spacing: 0; color: var(--md-ink2); }
+  #myday .pc.myd-card .myd-ch > span { font-size: 13px; font-weight: 600; color: var(--md-ink3); }
+  #myday .pc.myd-card .myd-pick { margin-bottom: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* Truck rows as soft panels; the picked one keeps its blue edge and halo. */
+  #myday .pc.myd-card .myd-trk.myd-trl, #myday .pc.myd-card .myd-trx { gap: 6px; }
+  #myday .pc.myd-card .myd-trl .tk-row.myd-tr { background: rgba(240,245,250,.85); border-color: rgba(220,229,238,.8); }
+  #myday .pc.myd-card .myd-trl .tk-row.myd-tr.on { border-color: var(--m-primary, #0074BA); background: color-mix(in srgb, var(--m-primary-light, #E5F1F8) 70%, #fff); }
+  #myday .pc.myd-card .myd-trl .tk-row.myd-tr.off { background: rgba(240,245,250,.5); }
+  #myday .pc.myd-card .myd-tr .myd-trsvg circle { fill: #F3F7FB; }
+  @media (hover: hover) and (pointer: fine) { #myday .pc.myd-card .myd-trl .tk-row.myd-tr:not(.on):not(.off):hover { background: rgba(232,240,248,.95); } }
+  html[data-theme="dark"] #myday .pc.myd-card .myd-trl .tk-row.myd-tr { background: rgba(255,255,255,.04); border-color: rgba(255,255,255,.07); }
+  html[data-theme="dark"] #myday .pc.myd-card .myd-trl .tk-row.myd-tr.on { border-color: var(--m-primary, #0074BA); background: rgba(90,184,240,.12); box-shadow: 0 0 0 3px rgba(90,184,240,.14); }
+  html[data-theme="dark"] #myday .pc.myd-card .myd-trl .tk-row.myd-tr.off { background: transparent; }
+  html[data-theme="dark"] #myday .pc.myd-card .myd-tr .myd-trsvg circle { fill: #232F44; }
+  @media (hover: hover) and (pointer: fine) { html[data-theme="dark"] #myday .pc.myd-card .myd-trl .tk-row.myd-tr:not(.on):not(.off):hover { background: rgba(255,255,255,.07); } }
+}
+
+/* ---------- Touch-Up Quote (#touchup; js/app.js tuCards) ---------- */
+#touchup .sb-inv.pc { margin: 0 0 16px; padding: 18px 18px 18px; border-radius: 30px; color: var(--md-ink); }
+#touchup .sb-inv.pc .pc-top .sb-inv-title.pc-l { margin: 0; font-size: 13.5px; font-weight: 600; line-height: 1.3; color: var(--md-ink2); }
+#touchup .sb-inv.pc .sb-inv-meta { margin-top: 2px; color: var(--md-ink2); }
+#touchup .sb-inv.pc .sb-inv-form { margin-top: 14px; border-radius: 18px; background: rgba(240,245,250,.85); border: 1px solid rgba(220,229,238,.8); }
+#touchup .sb-inv.pc .sb-inv-summary { border-top-color: rgba(220,229,238,.9); }
+#touchup .sb-inv.pc .sb-tracker-btns { margin-top: 14px; }
+html[data-theme="dark"] #touchup .sb-inv.pc .sb-inv-form { background: rgba(255,255,255,.04); border-color: rgba(255,255,255,.07); }
+html[data-theme="dark"] #touchup .sb-inv.pc .sb-inv-summary { border-top-color: rgba(255,255,255,.08); }
+@media (min-width: 1024px) { #touchup .sb-inv.pc { margin-bottom: 24px; padding: 24px; } }

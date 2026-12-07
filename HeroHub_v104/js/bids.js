@@ -129,11 +129,39 @@
     if(filter === 'closed') return closed(r);
     return r.status === filter;
   }
+  // The due date as a coloured word for the list rows (the same wording as the pills): red when it's close or gone,
+  // amber within the week.
+  function dueText(r){
+    if(!r.due_date) return ['No due date', 'is-m'];
+    var d = daysTo(r.due_date);
+    if(closed(r) || r.status === 'submitted') return [(d < 0 ? 'Was due ' : 'Due ') + fmtDate(r.due_date), 'is-m'];
+    if(d < 0) return ['Closed ' + fmtDate(r.due_date), ''];
+    return [(d === 0 ? 'Due today' : d === 1 ? 'Due tomorrow' : 'Due ' + fmtDate(r.due_date)) + (d > 1 ? ' · ' + d + ' days' : ''), d <= 2 ? '' : d <= 7 ? 'is-y' : 'is-m'];
+  }
+  // One soft row per bid (css/pp-cards.css): title, then the due date in colour, the agency and who's on it; the
+  // stage at the right. The whole row opens the bid.
   function rowHtml(r){
-    return '<button type="button" class="bq-row' + (pastDue(r) ? ' is-past' : '') + '" data-bq-open="' + esc(r.id) + '">' +
-      '<span class="bq-tx"><b>' + esc(r.title) + '</b><small>' + esc(sub(r)) + (r.solicitation_no ? ' · ' + esc(r.solicitation_no) : '') + '</small><span class="bq-tags">' + tags(r) + '</span></span>' +
-      '<span class="bq-who">' + esc(r.owner_name ? r.owner_name.split(' ')[0] : '') + '</span>' +
-      '<span class="bq-end">' + duePill(r) + statusPill(r) + '</span></button>';
+    var due = dueText(r);
+    return '<button type="button" class="bq-row pc-r' + (pastDue(r) ? ' is-past' : '') + '" data-bq-open="' + esc(r.id) + '">' +
+      '<span class="bq-tx pc-t"><b>' + esc(r.title) + '</b><span><em class="' + due[1] + '">' + esc(due[0]) + '</em>, <span class="bq-stx">' + esc(label(r.status)) + ', </span>' + esc(sub(r)) + '<span class="bq-who">' + (r.owner_name ? ', ' + esc(r.owner_name.split(' ')[0]) : '') + '</span></span></span>' +
+      '<span class="bq-end">' + statusPill(r) + '</span>' + ic('chevron-right', 16) + '</button>';
+  }
+  // The list card's headline and legend follow the tab: what's due this week on Open, what's left to read on New,
+  // what's out on Submitted, what was won on Closed.
+  function listHead(){
+    var act = rows.filter(open), soon = rows.filter(dueSoon).length, yr = String(new Date().getFullYear());
+    if(filter === 'new'){ var n = rows.filter(function(r){ return r.status === 'new'; }).length; return [n ? n + ' <small>to review</small>' : 'Nothing new', '']; }
+    if(filter === 'submitted'){ var sn = rows.filter(function(r){ return r.status === 'submitted'; }).length; return [sn ? sn + ' <small>waiting to hear</small>' : 'No bids out', '']; }
+    if(filter === 'closed'){
+      var won = rows.filter(function(r){ return r.status === 'won' && String(r.status_at || '').slice(0, 4) === yr; }).length, cl = rows.filter(closed).length;
+      return [won ? won + ' <small>won this year</small>' : cl + ' <small>closed</small>', ''];
+    }
+    if(!rows.length) return ['No bids yet', ''];
+    if(!act.length) return ['No open bids', ''];
+    var n5 = [0, 0, 0, 0, 0]; act.forEach(function(r){ n5[stageOf(r)]++; });
+    var DOT = ['', 'is-y', 'is-y', 'is-g', 'is-r'];
+    return [soon ? soon + ' <small>due this week</small>' : act.length + ' <small>open</small>',
+      '<div class="pc-lg">' + STAGES.map(function(st, i){ return n5[i] ? '<span><i class="pc-d ' + DOT[i] + '"></i>' + n5[i] + ' ' + st[1].toLowerCase() + '</span>' : ''; }).join('') + '</div>'];
   }
 
   // ---------- the page ----------
@@ -154,7 +182,7 @@
     // Four tabs across the top of the list (the shared Tabs part): they share the width on phones, so nothing scrolls or wraps.
     var tabs = [['open', 'Open'], ['new', 'New'], ['submitted', 'Submitted'], ['closed', 'Closed']];
     var ov = overviewHtml();
-    var html = '<div class="bq-top">' + accountNotch() + heroHtml() + ov.soon + '</div><div class="bq-cols"><div class="bq-side">' + ov.fresh + ov.sent + '</div><section class="bq-card bq-listcard"><div class="bq-head"><div class="m3-tabs is-fill bq-tabs" role="tablist" aria-label="Show">' + tabs.map(function(c){
+    var html = '<div class="bq-top">' + accountNotch() + heroHtml() + ov.soon + '</div><div class="bq-cols"><div class="bq-side">' + ov.fresh + ov.sent + '</div><section class="bq-card bq-listcard pc pc-b" aria-label="Bids"><div class="pc-top"><span class="pc-l">Bids</span></div><div class="pc-h">' + listHead()[0] + '</div>' + listHead()[1] + '<div class="bq-head"><div class="m3-tabs is-fill bq-tabs" role="tablist" aria-label="Show">' + tabs.map(function(c){
       var on = filter === c[0];
       return '<button type="button" class="m3-tab" role="tab" data-bq-filter="' + c[0] + '" aria-selected="' + on + '">' + c[1] + (c[0] === 'new' && nNew ? '<span class="m3-tab-n" aria-label="' + nNew + ' new">' + nNew + '</span>' : '') + '</button>';
     }).join('') + '</div><button type="button" class="btn-primary bq-new-btn" data-bq-new>' + ic('plus', 20) + '<span>Add a bid</span></button></div>';
@@ -163,12 +191,9 @@
       : list.slice().sort(function(a, b){ return (rank(a) - rank(b)) || byDue(a, b); });
     if(!list.length){
       var none = !rows.length;
-      html += window.hqEmpty ? window.hqEmpty({ icon: 'clipboard-check', compact: true,
-        title: none ? 'No bids yet' : filter === 'new' ? 'Nothing new to review' : filter === 'open' ? 'No open bids' : filter === 'submitted' ? 'No bids out' : 'No closed bids',
-        text: none || filter === 'open' || filter === 'new' ? 'The scan checks state, federal, city, county and school bid pages every weekday morning. Anything in our scope shows up here.' : 'Bids move here as you update their status.' })
-        : '<p class="bq-quiet">No bids.</p>';
+      html += '<p class="pc-s bq-none">' + (none || filter === 'open' || filter === 'new' ? 'The scan checks state, federal, city, county and school bid pages every weekday morning. Anything in our scope shows up here.' : 'Bids move here as you update their status.') + '</p>';
     } else {
-      html += '<div class="bq-list"><div class="bq-row bq-th" aria-hidden="true"><span>Bid</span><span>Owner</span><span>Due and status</span></div>' + list.map(rowHtml).join('') + '</div>';
+      html += '<div class="bq-list pc-rows">' + list.map(rowHtml).join('') + '</div>';
     }
     html += '</section></div><p class="bq-foot">' + ic('search', 20) + '<span>The scan looks every weekday morning for window cleaning, pressure washing, gutter and janitorial bids around the Triangle.</span></p>';
     box.innerHTML = '<div class="bq-page">' + html + '</div>';

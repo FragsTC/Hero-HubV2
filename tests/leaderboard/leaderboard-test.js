@@ -218,10 +218,10 @@ const CASES = {
       check(/How points work/.test((await info(p)).why) && JSON.stringify(leg) === JSON.stringify(LINES), 'legend ' + JSON.stringify(leg));
       if (vp === 'phone') {
         await p.addStyleTag({ content: '#leaderboard .pgm { display: block !important; }' });
-        const tiles = await p.evaluate(() => [...document.querySelectorAll('#leaderboard .pgm-pts .pgm-way')].map(x => x.querySelector('b').textContent + '|' + x.querySelector('em').textContent));
+        const tiles = await p.evaluate(() => [...document.querySelectorAll('#leaderboard .lbp-ways .lbp-way')].map(x => x.querySelector('b').textContent + '|' + x.querySelector('em').textContent));
         const want = ['Approved upsell|3+', 'Five-star review|5', 'Asked for by name|5', 'No touch-ups all week|5', 'Photo or video used|3', 'Customer compliment|2'];
         check(JSON.stringify(tiles) === JSON.stringify(want), 'phone points list ' + JSON.stringify(tiles));
-        const ew = await p.evaluate(() => [...new Set([...document.querySelectorAll('#leaderboard .pgm-pts .pgm-way em')].map(e => Math.round(e.getBoundingClientRect().width) + ':' + Math.round(e.getBoundingClientRect().right)))]);
+        const ew = await p.evaluate(() => [...new Set([...document.querySelectorAll('#leaderboard .lbp-ways .lbp-way em')].map(e => Math.round(e.getBoundingClientRect().width) + ':' + Math.round(e.getBoundingClientRect().right)))]);
         check(ew.length === 1, 'points badges all the same width and lined up ' + JSON.stringify(ew));
       }
       check(!s.errors.length, 'errors ' + s.errors.join('|')); await s.close();
@@ -281,7 +281,7 @@ const CASES = {
       check(i.noHScroll, vp + ' horizontal scroll');
       if (vp === 'phone') {
         // The phone blocks: podium (2, 1, 3) with points, Everyone with "You", and Log a win as the floating button.
-        const pm = await p.evaluate(() => ({ pod: [...document.querySelectorAll('#leaderboard .pgx-pc')].map(c => c.textContent), rows: [...document.querySelectorAll('#leaderboard .pgm-lbr')].map(r => r.textContent),
+        const pm = await p.evaluate(() => ({ pod: [...document.querySelectorAll('#leaderboard .pgx-pc')].map(c => c.textContent), rows: [...document.querySelectorAll('#leaderboard .lbp-row')].map(r => r.textContent),
           fab: (document.querySelector('.m3-fab:not([hidden])') || {}).textContent || '', inHero: !!document.querySelector('#leaderboard .pgh .pgh-btn') }));
         check(JSON.stringify(pm.pod) === JSON.stringify(['RS242', 'DH301', 'DJ213']), 'phone podium ' + JSON.stringify(pm.pod));
         check(pm.rows.length === 6 && pm.rows[0] === '1DHDylan H.30' && pm.rows[3] === '4TCYou12', 'phone rows ' + JSON.stringify(pm.rows));

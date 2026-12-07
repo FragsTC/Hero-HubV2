@@ -176,6 +176,22 @@ function tuCalc(){
   else if(total<150){rec.textContent='Moderate cost. Document root cause to prevent repeat.';rec.className='tu-rec is-warn';}
   else{rec.textContent='High cost. Consider whether a redo at a discount is better.';rec.className='tu-rec is-bad';}
 }
+// Touch-Up cards in the Home look (css/pp-cards-field.css): each section card takes the pc surface, its title becomes
+// the small label at the top (sentence case).
+(function tuCards(){
+  var LABEL={'Touch-Up Visit Details':'Touch-up visit details','Service Type Tracker':'Service type tracker'};
+  function go(){
+    document.querySelectorAll('#touchup .sb-inv').forEach(function(c,i){
+      if(c.classList.contains('pc'))return;
+      c.classList.add('pc',i?'pc-y':'pc-b');
+      var h=c.querySelector('.sb-inv-title'); if(!h)return;
+      var top=document.createElement('div'); top.className='pc-top';
+      h.classList.add('pc-l'); if(LABEL[h.textContent.trim()])h.textContent=LABEL[h.textContent.trim()];
+      c.insertBefore(top,h); top.appendChild(h);
+    });
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();
+})();
 function tuTrack(type){
   tuTracker[type]=(tuTracker[type]||0)+1;
   const el=document.getElementById('tu-tracker');
@@ -324,11 +340,15 @@ function pwPhoneHero(all,used,wk){
   asc.forEach(function(p){var k=(p.truck||'')+'|'+(p.date||'');if(p.type==='Start'&&p.start!=null)open[k]=p;else if(p.type==='End'&&p.end!=null){var s=open[k];rows.push({t:p.truck||'Truck',d:p.date,s:s?parseFloat(s.start):null,e:parseFloat(p.end),who:p.employee||''});delete open[k];}});
   Object.keys(open).forEach(function(k){var s=open[k];if(s.date===tk)rows.push({t:s.truck||'Truck',d:s.date,s:parseFloat(s.start),e:null,who:s.employee||'',ts:s.ts});});
   rows.sort(function(a,b){return (b.d||'').localeCompare(a.d||'')||(b.e==null)-(a.e==null);});
-  var tones=['sky','mint','peach','butter'],tn={};
-  var list=rows.slice(0,3).map(function(r){var t=tn[r.t]||(tn[r.t]=tones[Object.keys(tn).length%4]);
-    return '<div class="pw-lr"><span class="pw-lr-ic is-'+t+'">'+(window.hhIcon?hhIcon('pickup',22):'')+'</span><div class="pw-lr-m"><b>'+hhEsc(r.t)+'</b><small>'+(r.s!=null&&isFinite(r.s)?r.s.toFixed(1):'—')+' → '+(r.e!=null?r.e.toFixed(1):'on the road')+'</small></div><b class="pw-lr-h">'+(r.s!=null&&r.e!=null&&r.e>=r.s?(r.e-r.s).toFixed(1)+' hrs':'—')+'</b></div>';}).join('');
+  // Latest readings as a Home card: how many trucks are on the road as the headline, then a soft panel per reading.
+  var road=rows.filter(function(r){return r.e==null;}).length;
+  var list=rows.slice(0,3).map(function(r){
+    return '<div class="pc-r pw-lr"><span class="pc-ic" aria-hidden="true">'+(window.hhIcon?hhIcon('pickup',20):'')+'</span><span class="pc-t"><b>'+hhEsc(r.t)+'</b><span>'+(r.s!=null&&isFinite(r.s)?r.s.toFixed(1):'—')+' → '+(r.e!=null?r.e.toFixed(1):'on the road')+'</span></span><span class="pc-amt pw-lr-h">'+(r.s!=null&&r.e!=null&&r.e>=r.s?(r.e-r.s).toFixed(1)+' hrs':'—')+'</span></div>';}).join('');
+  var lhead=!rows.length?'<div class="pc-h">No readings yet</div><div class="pc-s">Log the hour meter at the start and end of the day.</div>'
+    :road?'<div class="pc-h">'+road+' <small>'+(road===1?'truck':'trucks')+' on the road</small></div>'
+    :'<div class="pc-h">All trucks in</div>';
   box.innerHTML=hqHero({icon:'gauge',title:'Engine hours',sub:'This week',cls:'pw-hero',body:(none?'<div class="pgh-big pw-none">No hours logged yet</div><div class="pgh-sub">Log the hour meter at the start and end of each day.</div>':'<div class="pgh-big"><span class="pw-hn">'+pwHeroPrev.toFixed(1)+'</span><u>hrs</u></div>')+bars})+
-    '<section class="pw-latest" aria-labelledby="pw-lr-t"><div class="pw-lr-h1"><h2 id="pw-lr-t">Latest readings</h2><small>start → end</small></div>'+(list||window.hqEmpty({inline:true,title:'No readings yet',text:'Log the hour meter at the start and end of the day.'}))+(all.length?'<button type="button" class="pw-lr-all" aria-expanded="'+scr.classList.contains('pw-all')+'" onclick="pwToggleAll(this)"><span>'+(scr.classList.contains('pw-all')?'Hide entries':'See all entries')+'</span><small>'+all.length+'</small>'+(window.hhIcon?hhIcon('chevron-down',18):'')+'</button>':'')+'</section>';
+    '<section class="pc pc-b pw-latest" aria-labelledby="pw-lr-t"><div class="pc-top"><h2 class="pc-l" id="pw-lr-t">Latest readings</h2><span class="pw-lr-k">start → end</span></div>'+lhead+(list?'<div class="pc-rows">'+list+'</div>':'')+(all.length?'<button type="button" class="pw-lr-all" aria-expanded="'+scr.classList.contains('pw-all')+'" onclick="pwToggleAll(this)"><span>'+(scr.classList.contains('pw-all')?'Hide entries':'See all entries')+'</span><small>'+all.length+'</small>'+(window.hhIcon?hhIcon('chevron-down',18):'')+'</button>':'')+'</section>';
   var n=box.querySelector('.pw-hn');
   if(!n){pwHeroPrev=0;return;}
   if(Math.abs(pwHeroPrev-tot)>.05)hqHero.count(n,tot,function(v){return v.toFixed(1);},pwHeroPrev);else n.textContent=tot.toFixed(1);
@@ -622,7 +642,7 @@ function hcPick(target) {
 }
 function hcHero() {
   const inner = document.getElementById('hc-inner'); if (!inner || !window.hqHero) return;
-  const TIERS = ['bronze', 'silver', 'gold'], CALC_OFF = { bronze: 10, silver: 15, gold: 20 }, TONES = ['mint', 'sky', 'butter'];
+  const TIERS = ['bronze', 'silver', 'gold'], CALC_OFF = { bronze: 10, silver: 15, gold: 20 };
   // no-break spaces keep the size together when the line wraps beside the hero's cut-out
   const SIZE_SUB = { small: 'Small home, under\u00a02,500\u00a0sq\u00a0ft', medium: 'Medium home, 2,501\u2060–\u20603,500\u00a0sq\u00a0ft', large: 'Large home, over\u00a03,500\u00a0sq\u00a0ft' };
   if (hqHero.phone() && !selectedSize && !hcQuiet) {
@@ -660,11 +680,11 @@ function hcHero() {
     h.querySelector('.hc-htiles').addEventListener('click', e => { const b = e.target.closest('[data-hc-htier]'); if (b) hcPick(b); });
     const sizes = [['small', 'Small', 'Under 2,500 sq ft'], ['medium', 'Medium', '2,501 – 3,500'], ['large', 'Large', 'Over 3,500']];
     h.insertAdjacentHTML('afterend', '<div class="pgm" id="hc-pgm">' +
-      '<section class="pgm-card"><div class="pgm-ch"><h3>Home size</h3></div><div class="pgm-opts" role="radiogroup" aria-label="Home size">' + sizes.map(z =>
+      '<section class="pc pc-b hcp-card" aria-label="Home size"><div class="pc-top"><span class="pc-l">Home size</span></div><div class="pgm-opts" role="radiogroup" aria-label="Home size">' + sizes.map(z =>
         '<button type="button" role="radio" aria-checked="false" data-hc-psize="' + z[0] + '"><b>' + z[1] + '</b><small>' + z[2] + '</small><em>' + (PLANS[z[0]] ? 'from ' + fmt(Math.min(...Object.values(PLANS[z[0]]).map(p => p.monthly))) : 'Custom') + '</em></button>').join('') + '</div></section>' +
-      '<section class="pgm-card"><div class="pgm-ch"><h3>Visits a year</h3></div><div class="pgx-seg is-lt" role="group" aria-label="Visits a year"><i class="pgx-th"></i>' +
+      '<section class="pc pc-b hcp-card" aria-label="Visits a year"><div class="pc-top"><span class="pc-l">Visits a year</span></div><div class="pgx-seg is-lt" role="group" aria-label="Visits a year"><i class="pgx-th"></i>' +
         TIERS.map((t, k) => '<button type="button" data-k="' + k + '" data-hc-ptier="' + t + '" aria-pressed="false" aria-label="' + PLANS.small[t].visits + ' visits a year, ' + PLAN_META[t].label + '">' + PLANS.small[t].visits + ' visits</button>').join('') + '</div></section>' +
-      '<section class="pgm-card"><div class="pgm-ch"><h3>What’s included</h3></div><div id="hc-pinc"></div></section>' +
+      '<section class="pc pc-g hcp-card" aria-label="What’s included"><div class="pc-top"><span class="pc-l" id="hc-pil">What’s included</span></div><div class="pc-h" id="hc-pih"></div><div class="pc-s" id="hc-pis"></div><div class="pc-rows" id="hc-pinc"></div></section>' +
       '<button type="button" class="pgm-card pgm-morebtn" data-hc-pmore aria-expanded="false"><span class="pgm-grow"><b>Sales tool</b><small>Plan cards, talking points, the custom quote and printing</small></span>' + (window.hhIcon ? hhIcon('chevron-down', 20) : '') + '</button></div>');
     const pg = document.getElementById('hc-pgm');
     pg.addEventListener('click', e => hcPick(e.target));
@@ -687,7 +707,12 @@ function hcHero() {
   if (th) th.style.cssText = k < 0 ? 'opacity:0' : 'transform:translateX(' + k * 100 + '%)';
   document.querySelectorAll('#hc-pgm [data-hc-ptier]').forEach((b, i) => { b.classList.toggle('on', i === k); b.setAttribute('aria-pressed', String(i === k)); });
   const inc = document.getElementById('hc-pinc');
-  if (inc) inc.innerHTML = items.length ? items.map((x, i) => '<div class="pgm-row"><span class="pgm-tl pgm-t-' + TONES[i % 3] + '" aria-hidden="true">' + (window.hhIcon ? hhIcon('tick', 20) : '') + '</span><span class="pgm-grow"><b class="pgm-w6">' + x.replace(/^./, c => c.toUpperCase()) + '</b></span></div>').join('') : '<p class="pgm-muted pgm-none">Pick a home size.</p>';
+  // What's included (Home-style card): the picked plan's monthly price as the headline, its visits and saving under it.
+  const pil = document.getElementById('hc-pil'), pih = document.getElementById('hc-pih'), pis = document.getElementById('hc-pis');
+  if (pil) pil.textContent = tier ? 'What’s included, ' + PLAN_META[tier].label : 'What’s included';
+  if (pih) pih.innerHTML = !tier ? 'Pick a home size' : prices[tier] == null ? 'Custom price' : fmt(prices[tier]) + ' <small>a month</small>';
+  if (pis) pis.textContent = !tier ? 'Each size has three plans.' : prices[tier] == null ? 'Enter its prices in the custom quote under Sales tool.' : PLANS.small[tier].visits + ' visits a year, saves ' + pct + '%';
+  if (inc) inc.innerHTML = items.map(x => '<div class="pc-r hcp-r"><span class="pc-ic" aria-hidden="true">' + (window.hhIcon ? hhIcon('tick', 20) : '') + '</span><span class="pc-t"><b>' + x.replace(/^./, c => c.toUpperCase()) + '</b></span></div>').join('');
   // No emoji on phones: the tier medals in the summary and the custom calculator's tier title.
   if (hqHero.phone()) ['summaryPlanName', 'calc-tier-title'].forEach(id => {
     const n = document.getElementById(id); if (!n) return;

@@ -144,7 +144,17 @@
     }).join('');
     return heroHtml(done, list.length, togo, oos, pills) + '<div class="in-sec-h"><h2>Fleet this week<small class="in-due"> · Due Monday</small></h2><div><div class="in-sum"><span><span class="fx-dot ok"></span><b>' + done + '</b> inspected</span><span><span class="fx-dot idle"></span><b>' + togo + '</b> to go this week</span><span><span class="fx-dot bad"></span><b>' + oos + '</b> out of service</span></div>' +
       (F().canEditFleet() ? '<button type="button" class="fx-btn sm" onclick="HQField.editFleet()">' + ic('edit', 16) + 'Edit trucks</button>' : '') + '</div></div>' +
-      '<div class="fx-card fl"><div class="fl-head" aria-hidden="true"><span></span><span>Truck</span><span>Status</span><span>Last inspection</span><span>Engine hours</span><span>Repairs</span><span></span></div>' + (rows || '<div class="fx-empty">No trucks yet.</div>') + '</div>' + moreHtml();
+      '<div class="fx-card fl">' + fleetHead(done, list.length, togo, oos) + '<div class="fl-head" aria-hidden="true"><span></span><span>Truck</span><span>Status</span><span>Last inspection</span><span>Engine hours</span><span>Repairs</span><span></span></div>' + (rows || '<div class="fx-empty">No trucks yet.</div>') + '</div>' + moreHtml();
+  }
+  // Phones: the fleet card opens like the Home cards (a small label, one big headline, a dot legend); the trucks under it
+  // are soft panel rows (css/pp-cards-field.css).
+  function fleetHead(done, total, togo, oos){
+    if(!total) return '';
+    var lg = [['is-g', done + ' inspected'], ['is-b', togo + ' to go']];
+    if(oos) lg.push(['is-r', oos + ' out of service']);
+    return '<div class="fip-head gx-only"><div class="pc-top"><span class="pc-l">Fleet this week</span><span class="fip-meta">Due Monday</span></div>' +
+      '<div class="pc-h">' + (done >= total ? 'All inspected' : done + ' <small>of ' + total + ' inspected</small>') + '</div>' +
+      '<div class="pc-lg">' + lg.map(function(x){ return '<span><i class="pc-d ' + x[0] + '"></i>' + x[1] + '</span>'; }).join('') + '</div></div>';
   }
   function hrsTxt(v){ var n = num(v); return isFinite(n) ? n.toLocaleString('en-US', { maximumFractionDigits: 1 }) : '—'; }
   // Phones: everything past the truck cards (repairs, maintenance, recent inspections, history, editing the fleet, a new
@@ -154,7 +164,7 @@
     var nRep = 0; try{ nRep = R() ? R().openItems(FI.insp).length : 0; }catch(e){}
     var rows = [['plus', 'New inspection', 'Pick any truck', 'new'], ['tool', 'Open repairs', nRep ? nRep + ' open' : 'None open', 'rep'], ['settings', 'Maintenance', 'Oil, tires and service', 'mt'], ['history', 'Recent inspections', 'The last five', 'rec'], ['clipboard-check', 'Inspection history', truckRowsN() + ' total', 'hist']];
     if(F().canEditFleet()) rows.push(['edit', 'Edit trucks', 'Names, models and plates', 'edit']);
-    return '<section class="gx-more gx-only" aria-label="More for trucks">' + rows.map(function(r){
+    return '<section class="gx-more gx-only" aria-label="More for trucks"><div class="pc-top"><span class="pc-l">More for trucks</span></div>' + rows.map(function(r){
       var on = FI.show[r[3]];
       return '<button type="button" class="gx-mrow' + (on ? ' on' : '') + '" onclick="fiMore(\'' + r[3] + '\')"' + (r[3] === 'new' || r[3] === 'edit' ? '' : ' aria-expanded="' + !!on + '"') + '><span class="gx-tl gx-sky" aria-hidden="true">' + ic(r[0], 20) + '</span><span class="gx-mt"><b>' + r[1] + '</b><small>' + esc(r[2]) + '</small></span>' + ic('chevron-right', 18) + '</button>';
     }).join('') + '</section>';
@@ -225,13 +235,15 @@
     }
     var html;
     if(rows.length){
-      html = '<div class="pgh-al fi-al">' + rows.slice(0, 3).map(function(r){
-        return '<button type="button" class="pgh-ar fi-ar" data-fi-aopen="' + r.open + '" data-fi-atruck="' + esc(r.truck) + '" aria-label="' + esc(r.truck + ': ' + r.line + ', ' + r.tag.toLowerCase()) + '">' +
-          '<span class="pgh-aav fi-aav is-' + r.tone + '" aria-hidden="true">' + esc(f.truckNo(r.truck)) + '</span><span class="pgh-am"><b>' + esc(r.truck) + '</b><small>' + esc(r.line) + '</small></span>' +
-          '<span class="pgh-tag is-' + r.tone + '">' + esc(r.tag) + '</span></button>';
+      var nT = {}; rows.forEach(function(r){ nT[norm(r.truck)] = 1; }); nT = Object.keys(nT).length;
+      html = '<div class="pc-h fi-ah">' + nT + ' <small>' + (nT === 1 ? 'truck' : 'trucks') + ' to sort out</small></div>' +
+        '<div class="pc-rows fi-al">' + rows.slice(0, 3).map(function(r){
+        return '<button type="button" class="pc-r fi-ar" data-fi-aopen="' + r.open + '" data-fi-atruck="' + esc(r.truck) + '" aria-label="' + esc(r.truck + ': ' + r.line + ', ' + r.tag.toLowerCase()) + '">' +
+          '<span class="pc-ic fi-aav is-' + r.tone + '" aria-hidden="true">' + esc(f.truckNo(r.truck)) + '</span><span class="pc-t"><b>' + esc(r.truck) + '</b><span><em' + (r.tone === 'amber' ? ' class="is-y"' : '') + '>' + esc(r.tag) + '</em>, ' + esc(r.line) + '</span></span>' +
+          ic('chevron-right', 16) + '</button>';
       }).join('') + '</div>';
     } else {
-      html = '<div class="fi-acalm"><span class="pgh-aav fi-aav is-ok" aria-hidden="true">' + ic('check', 18) + '</span><div><b>Nothing needs a look</b><small>No trucks out, no open repairs and no service due soon.</small></div></div>';
+      html = '<div class="pc-h fi-ah">All clear</div><div class="pc-s fi-calm">No trucks out, no open repairs and no service due soon.</div>';
     }
     return { title: 'Needs a look', meta: rows.length > 3 ? '3 of ' + rows.length : '', label: 'Needs a look', cls: 'fi-split', html: html };
   }
