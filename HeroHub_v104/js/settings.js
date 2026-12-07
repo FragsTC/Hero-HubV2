@@ -103,6 +103,7 @@
     if(!('setAppBadge' in navigator)) why = standalone ? 'This phone can’t put numbers on the icon (needs iOS 16.4 or later).' : 'Open Hero HQ from its Home Screen icon, then try again.';
     else if(perm !== 'granted') why = 'Turn on phone notifications above first. The number needs them.';
     if(why){ S.badgeMsg = why; render(); return; }
+    try{ if(navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.controller.postMessage({ type: 'hh-badge', n: 3 }); }catch(e){}
     navigator.setAppBadge(3).then(function(){
       S.badgeMsg = 'Sent a 3 to the icon. Close Hero HQ and look. No number? Check Settings › Notifications › Hero HQ › Badges, and that a Focus isn’t hiding badges.';
       render();

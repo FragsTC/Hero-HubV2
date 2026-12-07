@@ -218,11 +218,19 @@
     bell.setAttribute('aria-haspopup', 'true');
     bell.setAttribute('aria-expanded', panel && !panel.hidden ? 'true' : 'false');
     bell.setAttribute('aria-label', 'Notifications' + (n ? ', ' + n + ' unread' : ''));
-    try{ if('setAppBadge' in navigator){ if(n) navigator.setAppBadge(n); else navigator.clearAppBadge(); } }catch(e){}
+    // The top bar repaints every second, so only touch the icon number when the count really changes. Setting it on
+    // every repaint wiped any number set elsewhere (a push, the Settings test) and asked iOS for a new badge each second.
+    // Wait for the first load, so opening the app doesn't clear a number a push just set.
+    if(loaded && n !== lastBadge){ lastBadge = n; setIconNumber(n); }
     // The other bells (the Duo's side dock, page headers) repaint on this event; tell them when the count moves.
     if(n !== lastN){ lastN = n; changed(); }
   }
-  var lastN = -1;
+  var lastN = -1, lastBadge = -1, loaded = false;
+  // Asks the phone to show n on the Hero HQ icon (0 clears it), from the page and from the service worker.
+  function setIconNumber(n){
+    try{ if('setAppBadge' in navigator){ (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(function(){}); } }catch(e){}
+    try{ if(navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.controller.postMessage({ type: 'hh-badge', n: n }); }catch(e){}
+  }
 
   function when(ts){
     var d = new Date(ts), s = (Date.now() - d.getTime()) / 1000;
@@ -315,7 +323,7 @@
     var res = await db().from('hub_notifications').select('id, kind, title, body, url, ref, created_at, read_at')
       .order('created_at', { ascending: false }).limit(LIST_LIMIT);
     if(res.error){ console.warn('Hero HQ: loading notifications failed', res.error.message); return; }
-    items = res.data || [];
+    items = res.data || []; loaded = true;
     paintBell(); if(panel && !panel.hidden) renderPanel();
   }
 
@@ -401,5 +409,5 @@
     if(e.target.closest && e.target.closest('#m-account-btn, [data-md="account"]')) setTimeout(paintToggle, 0);
   }, true);
 
-  window.hhNotify = { status: status, start: start, togglePanel: togglePanel, paint: paintBell, enable: enable, disable: disable, toggle: toggle, isOn: isOn, open: openPanel, close: closePanel, unread: unread, go: go };
+  window.hhNotify = { setIconNumber: setIconNumber, status: status, start: start, togglePanel: togglePanel, paint: paintBell, enable: enable, disable: disable, toggle: toggle, isOn: isOn, open: openPanel, close: closePanel, unread: unread, go: go };
 })();
