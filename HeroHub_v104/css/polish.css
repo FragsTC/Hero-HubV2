@@ -562,3 +562,11 @@ html body .m3-fab:active, html body.m3-rail .m3-nav-fab:active { transform: tran
   html body .m3-fab, html body.m3-rail .m3-nav-fab:not([hidden]) { transition: none; }
   .ed-card:hover, .hh75-action-card:hover, .hh-mo-tile:hover, .ed-card:active, .hh75-action-card:active, .hh-mo-tile:active, html body .m3-fab:active { transform: none; }
 }
+
+/* ---------- iPhone and iPad: no surprise zooming ----------
+   Turning the device: iOS enlarges text in landscape unless text-size-adjust is fixed at 100%.
+   Tapping: a quick double tap zooms the page; manipulation keeps pinch-zoom but drops double-tap zoom (and the tap delay).
+   Sideways drift: anything a few pixels too wide after a rotation would let the page slide left and right; clip (not
+   hidden) cuts that off without breaking sticky headers. */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+html, body { touch-action: manipulation; overflow-x: clip; }

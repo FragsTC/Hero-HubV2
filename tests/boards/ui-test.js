@@ -8,6 +8,14 @@ const VP = { phone: { width: 390, height: 844 }, ipad: { width: 820, height: 118
 
 // Opens a page signed in as u1 ("Tim Cook") with the given role and the data layer faked. Returns { page, errors, close }.
 // fixtures: { tables: { hub_boards: [...], ... }, rpc: { name: { data, error, delay } | { seq: [...] } }, staff: [...] }
+// The date popups are a month calendar (js/hq-datepick.js): step to the day's month, then tap the day.
+async function pickDay(page, ymd) {
+  for (let i = 0; i < 24 && !(await page.$('#bd-pop [data-hdp="' + ymd + '"]')); i++) {
+    const cur = await page.$eval('#bd-pop [data-hdp]', (b) => b.getAttribute('data-hdp'));
+    await page.click('#bd-pop [data-hdp-step="' + (ymd < cur ? -1 : 1) + '"]');
+  }
+  await page.click('#bd-pop [data-hdp="' + ymd + '"]');
+}
 async function signedInPage(browser, { role = 'admin', viewport = VP.desktop, fixtures = null, init = null, theme = null } = {}) {
   const page = await browser.newPage({ viewport });
   if (init) await page.addInitScript(init);
@@ -447,8 +455,8 @@ const CASES = {
     check(c.length === 2 && c[1].args.p_field === 'B1-cpr' && c[1].args.p_value === 'pr-h', 'keyboard pick ' + JSON.stringify(c[1]));
     // Date.
     await page.click('tr[data-bd-item="i2"] td[data-bd-cell="B1-cdu"] [data-bd-edit]');
-    await page.waitForSelector('#bd-pop:not([hidden]) #bd-pop-date');
-    await page.fill('#bd-pop-date', '2026-12-10');
+    await page.waitForSelector('#bd-pop:not([hidden]) .hdp');
+    await pickDay(page, '2026-12-10');
     await page.waitForTimeout(200);
     c = await rpcCalls(page, 'hub_board_set');
     check(c.length === 3 && JSON.stringify(c[2].args) === JSON.stringify({ p_item: 'i2', p_field: 'B1-cdu', p_value: '2026-12-10' }), 'date set ' + JSON.stringify(c[2]));
@@ -1418,8 +1426,8 @@ const CASES = {
     check(c.length === 2 && c.every(x => x.args.p_field === 'B1-cown' && x.args.p_value === 'u3') && c.map(x => x.args.p_item).sort().join() === 'q1,q3', 'assign ' + JSON.stringify(c));
     await pick2();
     await page.click('.m3-ftb .m3-ftb-b:nth-child(3)');
-    await page.waitForSelector('#bd-pop:not([hidden]) #bd-pop-date');
-    await page.fill('#bd-pop-date', '2026-12-24'); await page.waitForTimeout(250);
+    await page.waitForSelector('#bd-pop:not([hidden]) .hdp');
+    await pickDay(page, '2026-12-24'); await page.waitForTimeout(250);
     c = (await rpcCalls(page, 'hub_board_set')).slice(2);
     check(c.length === 2 && c.every(x => x.args.p_field === 'B1-cdu' && x.args.p_value === '2026-12-24'), 'due ' + JSON.stringify(c));
     noErrors(s); await s.close();
