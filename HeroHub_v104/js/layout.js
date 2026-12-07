@@ -608,6 +608,7 @@
     if((mcMode === 'card' || !mcAnchorRect) && mcAnchor.getClientRects().length && mcAnchor.getBoundingClientRect().width){ mcAnchorRect = mcAnchor.getBoundingClientRect(); mcNavRect = navEl ? navEl.getBoundingClientRect() : mcAnchorRect; }
     var r = mcAnchorRect, nr = mcNavRect; if(!r) return;
     var side = document.body.classList.contains('hq-side');
+    card.classList.toggle('mc-grab-y', !side); card.classList.toggle('mc-grab-r', side && nr.left >= vw / 2); card.classList.toggle('mc-grab-l', side && nr.left < vw / 2);
     var safeTop = 10 + (parseFloat(getComputedStyle(mc).getPropertyValue('--mc-sat')) || 0);
     var w = Math.min(side ? (mcMode === 'search' ? 560 : 340) : 380, (side ? nr.left : vw) - 24);
     card.style.width = w + 'px';
@@ -640,7 +641,9 @@
       mc.addEventListener('keydown', function(e){ if(e.key === 'Escape'){ e.preventDefault(); if(mcMode === 'search'){ mcMode = 'card'; mcPinning = false; mcPaint(); } else mcClose(); } });
       window.addEventListener('resize', function(){ if(mc && !mc.hidden){ if(window.innerWidth >= 1024) mcClose(true); else mcPlace(); } });
       if(window.visualViewport) window.visualViewport.addEventListener('resize', function(){ if(mc && !mc.hidden) mcPlace(); });
+      mcSwipe(mc.querySelector('.mc-card'));
     }
+    mcDragReset();
     mcAnchorRect = mcNavRect = null; mcAnchor = anchor; mcMode = 'card'; mcQ = ''; mcPinning = false;
     mc.hidden = false; mcPaint();
     document.body.classList.add('mc-open');
@@ -652,6 +655,65 @@
     mc.classList.remove('is-open'); mc.hidden = true;
     document.body.classList.remove('mc-open');
     if(mcAnchor){ mcAnchor.setAttribute('aria-expanded', 'false'); mcAnchor.classList.remove('is-mc'); if(!silent) try{ mcAnchor.focus({ preventScroll: true }); }catch(e){} }
+  }
+  // Swipe the card shut: it follows your thumb back toward the tab bar (down) or toward the side dock (sideways).
+  // Let go past a third of the way, or flick it, and it closes; otherwise it springs back.
+  function mcDir(){
+    if(!document.body.classList.contains('hq-side')) return 'y';
+    return mcNavRect && mcNavRect.left < window.innerWidth / 2 ? 'x-' : 'x';
+  }
+  function mcDragReset(){
+    if(!mc) return; var card = mc.querySelector('.mc-card'), scrim = mc.querySelector('.mc-scrim');
+    card.style.transition = card.style.transform = card.style.animation = card.style.opacity = ''; scrim.style.opacity = scrim.style.transition = '';
+  }
+  function mcSwipe(card){
+    var sx = 0, sy = 0, st = 0, d = 0, mode = '', dir = 'y';
+    var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function size(){ return dir === 'y' ? card.offsetHeight : card.offsetWidth; }
+    function put(v){
+      var sign = dir === 'x-' ? -1 : 1;
+      card.style.transform = dir === 'y' ? 'translateY(' + v + 'px)' : 'translateX(' + (sign * v) + 'px)';
+      mc.querySelector('.mc-scrim').style.opacity = String(Math.max(0, 1 - v / size()));
+    }
+    card.addEventListener('touchstart', function(e){
+      mode = ''; d = 0;
+      if(e.touches.length !== 1 || e.target.closest('input, textarea')) return;
+      var t = e.touches[0]; sx = t.clientX; sy = t.clientY; st = Date.now(); dir = mcDir(); mode = 'wait';
+    }, { passive: true });
+    card.addEventListener('touchmove', function(e){
+      if(!mode) return;
+      var t = e.touches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+      var along = dir === 'y' ? dy : dir === 'x' ? dx : -dx, across = dir === 'y' ? Math.abs(dx) : Math.abs(dy);
+      if(mode === 'wait'){
+        if(Math.abs(along) < 8 && across < 8) return;
+        // Only a move toward the dock / tab bar, and (going down) only once the list is scrolled to its top.
+        var body = e.target.closest('.mc-body');
+        if(along <= 0 || across > along || (dir === 'y' && body && body.scrollTop > 0)){ mode = ''; return; }
+        mode = 'drag'; sx = t.clientX; sy = t.clientY;
+        card.style.animation = 'none'; card.style.transition = 'none'; mc.querySelector('.mc-scrim').style.transition = 'none';
+        return;
+      }
+      if(e.cancelable) e.preventDefault();
+      d = Math.max(0, dir === 'y' ? t.clientY - sy : dir === 'x' ? t.clientX - sx : sx - t.clientX);
+      put(d);
+    }, { passive: false });
+    function end(){
+      if(mode !== 'drag'){ mode = ''; return; }
+      mode = '';
+      var fast = d / Math.max(1, Date.now() - st) > 0.6 && d > 24;
+      var ease = reduce ? 'none' : 'transform .2s cubic-bezier(.2, .8, .2, 1)';
+      card.style.transition = ease; mc.querySelector('.mc-scrim').style.transition = reduce ? 'none' : 'opacity .2s ease';
+      if(d > size() / 3 || fast){
+        put(size() + 24);
+        setTimeout(function(){ mcClose(); mcDragReset(); }, reduce ? 0 : 190);
+      } else {
+        put(0);
+        setTimeout(function(){ if(mode !== 'drag') mcDragReset(); }, 220);
+      }
+      d = 0;
+    }
+    card.addEventListener('touchend', end, { passive: true });
+    card.addEventListener('touchcancel', end, { passive: true });
   }
   function mcClick(e){
     var t = e.target.closest('[data-mc-go],[data-mc-act],[data-mc-res],[data-mc-pin]'); if(!t) return;
