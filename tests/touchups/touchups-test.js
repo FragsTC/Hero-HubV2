@@ -51,6 +51,13 @@ async function setup(browser, { role = 'admin', uid = 'u1', name = 'Tim Cook', v
 }
 const calls = (p) => p.evaluate(() => window.__tuCalls);
 const VPX = { ...VP, duoF: { width: 453, height: 667 }, duoU: { width: 1000, height: 703 }, ipad: { width: 820, height: 1180 }, wide: { width: 1440, height: 900 } };
+async function pickDay(p, id, k) {
+  await p.click('#' + id + '-show'); await wait(p, 200);
+  if (!(await p.$('#' + id + '-cal [data-hdp="' + k + '"]'))) { await p.click('#' + id + '-cal [data-hdp-step="1"]'); await wait(p, 150); }
+  await p.click('#' + id + '-cal [data-hdp="' + k + '"]'); await wait(p, 200);
+  check((await p.$eval('#' + id, e => e.value)) === k, id + ' value not set');
+  check(await p.$eval('#' + id + '-cal', e => e.hidden), id + ' calendar did not close');
+}
 const sheetBtn = (p, label) => p.locator('.hh-sheet button, [role="dialog"] button').filter({ hasText: new RegExp('^' + label + '$') }).last();
 
 const CASES = {
@@ -75,6 +82,10 @@ const CASES = {
     await sheetBtn(s.page, 'Log touch-up').click(); await wait(s.page, 300);
     check(!(await calls(s.page)).length, 'logged without an address');
     await s.page.fill('#tu-address', '412 Oak St, Raleigh');
+    await s.page.click('#tu-job-show'); await wait(s.page, 300);
+    await s.page.screenshot({ path: path.join(SHOTS, 'log-calendar.png') });
+    await s.page.click('#tu-job-show'); await wait(s.page, 100);
+    await pickDay(s.page, 'tu-job', day(0));
     const bg = await s.page.evaluate(() => [getComputedStyle(document.querySelector('#tu-miss [data-v="screens"]')).backgroundColor, getComputedStyle(document.querySelector('#tu-miss [data-v="streaks"]')).backgroundColor]);
     check(bg[0] !== bg[1], 'picked chip does not look picked ' + bg.join(' vs '));
     await s.page.click('#tu-src [data-v="cc"]');
@@ -83,7 +94,7 @@ const CASES = {
     await s.page.screenshot({ path: path.join(SHOTS, 'log-phone.png') });
     await sheetBtn(s.page, 'Log touch-up').click(); await wait(s.page, 800);
     const c = (await calls(s.page)).find(x => x.op === 'insert');
-    check(c && c.v.data.customer === 'Test Customer' && c.v.data.address === '412 Oak St, Raleigh' && c.v.data.miss[0] === 'screens' && c.v.data.crew[0] === T2 && c.v.data.status === 'open' && c.v.data.source === 'cc', 'insert wrong ' + JSON.stringify(c));
+    check(c && c.v.data.customer === 'Test Customer' && c.v.data.address === '412 Oak St, Raleigh' && c.v.data.jobDate === day(0) && c.v.data.miss[0] === 'screens' && c.v.data.crew[0] === T2 && c.v.data.status === 'open' && c.v.data.source === 'cc', 'insert wrong ' + JSON.stringify(c));
     check(/Test Customer/.test(await s.page.innerText('#touchups-root')), 'new row not shown');
     check(!s.errors.length, 'errors ' + s.errors.join('|')); await s.close();
   },
@@ -92,7 +103,8 @@ const CASES = {
     await s.page.click('[data-tu-open="' + A + '"]'); await wait(s.page, 600);
     await s.page.screenshot({ path: path.join(SHOTS, 'detail-duo-unfolded.png') });
     await s.page.click('[data-tu-v="not"]');
-    await s.page.fill('#tu-sched', day(3));
+    await pickDay(s.page, 'tu-sched', day(3));
+    check(await s.page.$eval('#tu-sched-show', e => e.value.length > 5), 'return visit not shown');
     await sheetBtn(s.page, 'Save').click(); await wait(s.page, 600);
     let u = (await calls(s.page)).filter(x => x.op === 'update').pop();
     check(u && u.id === A && u.v.data.status === 'scheduled' && u.v.data.verdict === 'not' && u.v.data.schedDate === day(3), 'schedule wrong ' + JSON.stringify(u));
@@ -132,6 +144,9 @@ const CASES = {
   async dark(browser) {
     const s = await setup(browser, { viewport: VPX.phone, theme: 'dark' });
     await s.page.screenshot({ path: path.join(SHOTS, 'mgr-phone-dark.png') });
+    await s.page.evaluate(() => window.hqTouchups.add()); await wait(s.page, 600);
+    await s.page.click('#tu-job-show'); await wait(s.page, 400);
+    await s.page.locator('#tu-job-cal').screenshot({ path: path.join(SHOTS, 'calendar-dark.png') });
     check(!s.errors.length, 'errors ' + s.errors.join('|')); await s.close();
   }
 };

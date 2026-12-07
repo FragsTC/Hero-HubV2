@@ -114,3 +114,10 @@
 /* Chosen chips in the sheets (these chips use aria-checked; the shared chip style keys off aria-pressed). */
 .tu-form .m3-chip[aria-checked="true"], .tu-detail .m3-chip[aria-checked="true"] { background: var(--m-primary); border-color: transparent; color: #fff; }
 .tu-form .m3-chip[aria-checked="true"] .tu-av { box-shadow: 0 0 0 2px #fff; }
+
+/* Date fields open the app's month calendar (js/hq-datepick.js) under the row. */
+.tu-datef input[readonly] { cursor: pointer; caret-color: transparent; }
+.tu-cal { padding: 12px 14px 10px; border-radius: 16px; border: 1px solid var(--m-border); background: var(--m-surface); box-shadow: var(--m-shadow); }
+.tu-cal[hidden] { display: none; }
+.tu-cal .hdp { max-width: 340px; margin: 0 auto; }
+.tu-clear { display: block; margin: 8px auto 0; }

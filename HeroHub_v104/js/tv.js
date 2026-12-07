@@ -153,7 +153,7 @@ function load() {
       const c = PH[id], url = typeof x.photo === 'string' && /^https:\/\//.test(x.photo) ? x.photo : '';
       if (!url) PH[id] = null;
       else if (!c || !c.url || Date.now() - c.at > PHOTO_TTL) PH[id] = { url, at: Date.now(), bad: c ? c.bad : null };
-      p[k] = { total: +x.total || 0, up: +x.upsells || 0, s5: +x.reviews || 0, days: Array.isArray(x.days) ? x.days.map((v) => +v || 0) : [],
+      p[k] = { total: +x.total || 0, up: +x.upsells || 0, s5: +x.reviews || 0, usd: Math.max(0, Math.round(+x.earned || 0)), days: Array.isArray(x.days) ? x.days.map((v) => +v || 0) : [],
         streak: +x.streak || 0, best: +x.best_week || 0, cheers: +x.cheers_today || 0 };
       got.add(id);
     });
@@ -177,11 +177,26 @@ document.addEventListener('error', (e) => {
   im.remove(); a.classList.remove('hp');
 }, true);
 
+// New digit columns start at 0 and roll to the value. Their start is flushed once for the whole render (one style
+// pass), not with a forced layout per number, which froze a slow TV for a moment on every mode switch.
+let odoQ = null;
+// A mode switch rolls every number up from 0 again: the columns it has are snapped to 0 (el._zero) and reused,
+// rather than rebuilt, so a slow TV does not have to build and style hundreds of new digit spans mid-fade.
+function odoSet(el) { const cols = el.querySelectorAll('.os'); [...el._s].forEach((d, i) => { if (cols[i]) { cols[i].style.transitionProperty = ''; cols[i].style.transform = `translateY(${-d}em)`; } }); }
 function odo(el, val, pad) {
   let s = String(val); if (pad) s = s.padStart(pad, '0');
-  el.dataset.v = val;
-  if (el.dataset.len != s.length) { el.innerHTML = [...s].map((_, i) => `<span class="oc"><span class="os" style="transition-delay:${i * 70}ms">${'0123456789'.split('').map((d) => `<span>${d}</span>`).join('')}</span></span>`).join(''); el.dataset.len = s.length; void el.offsetWidth; }
-  const cols = el.querySelectorAll('.os'); [...s].forEach((d, i) => { cols[i].style.transform = `translateY(${-d}em)`; });
+  el.dataset.v = val; el._s = s;
+  const zero = el._zero; el._zero = false;
+  if (el.dataset.len != s.length) {
+    el.innerHTML = [...s].map((_, i) => `<span class="oc"><span class="os" style="transition-delay:${i * 70}ms">${'0123456789'.split('').map((d) => `<span>${d}</span>`).join('')}</span></span>`).join(''); el.dataset.len = s.length;
+  } else if (zero) {
+    el.querySelectorAll('.os').forEach((c) => { c.style.transitionProperty = 'none'; c.style.transform = 'translateY(0)'; });
+  } else {
+    if (odoQ && odoQ.has(el)) return;
+    odoSet(el); return;
+  }
+  if (!odoQ) { odoQ = new Set(); Promise.resolve().then(() => { const q = odoQ; odoQ = null; const f = el.querySelector('.os'); if (f) void getComputedStyle(f).opacity; q.forEach(odoSet); }); }
+  odoQ.add(el);
 }
 
 const SLOT = [{ x: 441, s: 1 }, { x: 31, s: .88 }, { x: 851, s: .88 }], TOP = 158, MED = ['var(--gold)', 'var(--silver)', 'var(--bronze)'];
@@ -248,7 +263,7 @@ function render() {
       c.className = 'pc r' + (i + 1) + (c.classList.contains('hit') ? ' hit' : ''); c.style.setProperty('--md', MED[i]);
       c.querySelector('.pc-rk').innerHTML = rk.t ? `<small>T</small>${rk.r}` : rk.r; c.querySelector('.pc-mv').innerHTML = mvHtml(d);
       odo(c.querySelector('.odo'), v);
-      c.querySelector('.pc-st').innerHTML = `<span>${I.sell}${pl(p[k].up, 'upsell')}</span><span>${I.star}${pl(p[k].s5, 'review')}</span>`;
+      c.querySelector('.pc-st').innerHTML = `<span>${I.sell}${pl(p[k].up, 'upsell')}</span><span>${I.star}${pl(p[k].s5, 'review')}</span>${p[k].usd ? `<span class="usd">$${p[k].usd.toLocaleString('en-US')} earned</span>` : ''}`;
       const tg = [i === 0 ? (s[1] ? `<span class="tag gd">Leads by ${v - pts(s[1], k)}</span>` : '') : tie ? `<span class="tag ch">Tied with ${esc(tie)}</span>` : chase ? `<span class="tag ch">${chase}</span>` : ''];
       if (mk[0]) tg.push(`<span class="tag ${mk[0][0]}">${mk[0][2]}${mk[0][1]}</span>`);
       c.querySelector('.pc-ft').innerHTML = tg.join('');
@@ -258,10 +273,11 @@ function render() {
       c.style.opacity = 0; c.style.zIndex = 1; place(c, HIDE_C);
       r.style.opacity = vis ? 1 : 0; place(r, `translateY(${slot * 82 + (vis ? 0 : page < pg ? -24 : 24)}px)`);
       const rkEl = r.querySelector('.lr-rk'); rkEl.textContent = rk.t ? 'T-' + rk.r : rk.r; rkEl.classList.toggle('t', rk.t); r.querySelector('.lr-mv').innerHTML = mvHtml(d);
-      odo(r.querySelector('.odo'), v); r.querySelector('.bar i').style.width = (lead ? v / lead * 100 : 0) + '%';
+      odo(r.querySelector('.odo'), v); r.querySelector('.bar i').style.transform = `scaleX(${lead ? v / lead : 0})`;
       const sub = []; if (tie) sub.push(`<span class="s">Tied with ${esc(tie)}</span>`); else if (chase && i < 8) sub.push(`<span class="c">${chase}</span>`);
       r.querySelector('.nbx').innerHTML = mk.slice(0, 2).map((m) => `<span class="nb ${m[0]}" title="${esc(m[1])}">${m[2]}${m[0] === 'st' ? p.w.streak : ''}</span>`).join('');
       if (!sub.length) sub.push(`<span class="q">${pl(p[k].up, 'upsell')}, ${pl(p[k].s5, 'review')}</span>`);
+      if (p[k].usd) sub.push(`<span class="usd">$${p[k].usd.toLocaleString('en-US')}</span>`);
       r.querySelector('.lr-sub').innerHTML = sub.join('');
     }
   });
@@ -401,10 +417,12 @@ function setMode(k, instant) {
   const go = () => {
     mode = k; pg = 0;
     ['w', 'm'].forEach((x) => { const el = $('sg-' + x); el.classList.toggle('on', x === k); el.setAttribute('aria-selected', x === k); }); $('seg').classList.toggle('m', k === 'm');
-    document.querySelectorAll('.pc .odo,.lr .odo').forEach((e) => { e.dataset.len = ''; });
+    document.querySelectorAll('.pc .odo,.lr .odo').forEach((e) => { e._zero = true; });
     render(); chart(true); clock(); spot();
   };
-  if (instant) go(); else { $('main').classList.add('fade'); setTimeout(() => { go(); $('main').classList.remove('fade'); }, 450); }
+  // The new board is built while faded out; the fade back in starts on a later frame, after that work is painted,
+  // so a slow TV does not drop the first frames of it.
+  if (instant) go(); else { $('main').classList.add('fade'); setTimeout(() => { go(); requestAnimationFrame(() => requestAnimationFrame(() => $('main').classList.remove('fade'))); }, 450); }
 }
 
 // ---------- moments ----------
@@ -792,14 +810,15 @@ function fit() {
   const st = $('st'), w = window.innerWidth, h = window.innerHeight, k = Math.min(w / 1920, h / 1080);
   st.style.transform = `translate(${(w - 1920 * k) / 2}px,${(h - 1080 * k) / 2}px) scale(${k})`;
 }
-// Low-power mode: if the median frame takes over 25 ms across 10 seconds, drop the heavier motion for good.
+// Low-power mode: if across 10 seconds the median frame takes over 25 ms, or more than one frame in 12 stalls
+// (over 50 ms, a visible stutter), drop the heavier motion for good. tv.html?lite (or ?full) forces it either way.
 let fr = [], frLast = 0, frT0 = 0;
 function frames(t) {
   if (document.hidden) { fr = []; frLast = 0; frT0 = 0; }
   else { if (frLast) fr.push(t - frLast); frLast = t; if (!frT0) frT0 = t; }
   if (frT0 && t - frT0 >= 10000) {
-    const a = fr.slice().sort((x, y) => x - y), med = a[a.length >> 1] || 0;
-    if (a.length >= 20 && med > 25) { document.documentElement.classList.add('lite'); return; }
+    const a = fr.slice().sort((x, y) => x - y), med = a[a.length >> 1] || 0, stalls = a.filter((x) => x > 50 && x < 1000).length;
+    if (a.length >= 20 && (med > 25 || stalls * 12 > a.length)) { document.documentElement.classList.add('lite'); return; }
     fr = []; frT0 = t;
   }
   requestAnimationFrame(frames);
@@ -815,7 +834,8 @@ function start() {
   $('sg-w').onclick = () => setMode('w'); $('sg-m').onclick = () => setMode('m');
   $('qr2').onclick = (e) => { e.stopPropagation(); if (!guideOn && srv) guide(); };
   $('guide').onclick = () => { if (guideOn) guide(); };
-  requestAnimationFrame(frames);
+  if (/[?&]lite\b/.test(location.search)) document.documentElement.classList.add('lite');
+  else if (!/[?&]full\b/.test(location.search)) requestAnimationFrame(frames);
   // An old link (tv.html#<code>) still works; otherwise the key this TV was connected with; otherwise pair.
   try { code = decodeURIComponent(location.hash.slice(1)).trim(); } catch (e) { code = ''; }
   if (!code) code = store.get(KEY) || '';
