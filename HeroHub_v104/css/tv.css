@@ -128,7 +128,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;cursor:none}
 @keyframes draw{from{stroke-dashoffset:var(--L)}to{stroke-dashoffset:0}}
 .gl{stroke:rgba(255,255,255,.06);stroke-width:1}
 .ax{fill:var(--t2);font:500 17px Inter,sans-serif}
-.lbl{font:650 19px Inter,sans-serif}
+.lbl{font:650 19px Inter,sans-serif;paint-order:stroke;stroke:#12171d;stroke-width:10px;stroke-linejoin:round}   /* the halo cuts the pace line where it crosses a name */
 
 /* spotlight */
 #spl{left:1276px;top:666px;width:588px;height:318px;overflow:hidden;transition:border-color .6s,background .6s}
@@ -441,3 +441,17 @@ html.pairing #hd,html.pairing #main,html.pairing #tk,html.pairing #ovt,html.pair
 #pair .pok h2{font-size:116px}#pair .pok p{font-size:48px;color:var(--t2);margin-top:26px}
 @keyframes prp{50%{opacity:.25}}
 @media (prefers-reduced-motion:reduce){#pair .wait em{animation:none}#pair .bar i{transition:none}}
+
+/* spotlight slides from Hero HQ */
+.sl .earn{display:grid;grid-template-columns:1fr 1fr;gap:10px 24px;width:100%;margin-top:-6px}
+.sl .earn div{display:flex;align-items:baseline;gap:12px;min-width:0}
+.sl .earn b{flex:none;min-width:44px;font-size:30px;font-weight:300;color:var(--gold2);letter-spacing:-.03em}
+.sl .earn span{font-size:18px;color:var(--t1);line-height:1.25}
+.sl .ann{min-width:0}
+.sl .ann .nm,.sl .sho .nm{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:30px}
+.sl .ann .tx,.sl .sho .tx{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;margin-top:10px}
+.sl .sho{min-width:0}
+.sl .up{display:flex;flex-direction:column;gap:12px;width:100%}
+.sl .up div{display:flex;align-items:baseline;gap:18px;min-width:0}
+.sl .up b{flex:none;width:130px;font-size:19px;font-weight:600;color:var(--blue2)}
+.sl .up span{font-size:22px;color:var(--t1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

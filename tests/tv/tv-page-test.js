@@ -474,31 +474,13 @@ const CASES = {
     check(!s.errors.length, 'errors ' + s.errors.join(' | ')); await s.close();
   },
 
-  // a quiet Monday: the fresh screen takes turns with the board instead of sitting there all day
-  async monday_fresh_rotates(browser) {
+  // a quiet Monday: the board shows all the time (the fresh-week screen is retired)
+  async monday_board_always(browser) {
     const b = fresh();
     const s = await openTv(browser, { now: b.now, first: b });
     const p = s.page;
-    check(await has(p, '#fresh.on'), 'fresh-week screen not shown at first');
-    s.ctl.next(tick(b, 60e3)); await nextPoll(s, 3000);
-    check(!(await has(p, '#fresh.on')), 'fresh screen did not give way to the board');
-    s.ctl.next(tick(b, 180e3)); await nextPoll(s, 3000);
-    check(await has(p, '#fresh.on'), 'fresh screen did not come back');
-    check(!s.errors.length, 'errors ' + s.errors.join(' | ')); await s.close();
-  },
-  async monday_fresh(browser) {
-    const b = fresh();
-    const s = await openTv(browser, { now: b.now, first: b });
-    const p = s.page;
-    check(await has(p, '#fresh.on'), 'fresh-week screen not shown');
-    const t = norm(await p.innerText('#fresh'));
-    check(/New week\. The board is open\./.test(t), 'heading ' + t);
-    check(/Monday, December 7/.test(t), 'date ' + t);
-    check(/Last week's champion\s*Jake Miller, 90 points/.test(t), 'champion ' + t);
-    check(/No touch-ups last week/.test(t) && /Chris, Dana and Maria/.test(t), 'clean list ' + t);
-    const b2 = tick(b, 15e3); addEvent(b2, 's-dana', 'up', 6, 'Screens'); s.ctl.next(b2);
-    await nextPoll(s, 3000);
-    check(!(await has(p, '#fresh.on')), 'fresh screen stayed after the first upsell');
+    check(!(await has(p, '#fresh.on')), 'fresh-week screen shown at first');
+    for (const ms of [60e3, 180e3, 360e3]) { s.ctl.next(tick(b, ms)); await nextPoll(s, 3000); check(!(await has(p, '#fresh.on')), 'fresh-week screen shown at +' + ms / 1000 + ' s'); }
     check(!s.errors.length, 'errors ' + s.errors.join(' | ')); await s.close();
   },
 
@@ -509,7 +491,7 @@ const CASES = {
     check(await has(p, '#champ.on') && /Jake Miller/.test(await p.innerText('#champ')), 'champion moment did not play');
     check(await p.evaluate(() => localStorage.getItem('tvChamp')) === '2026-12-07', 'tvChamp not stored');
     await advance(p, 8000);
-    check(!(await has(p, '#champ.on')) && await has(p, '#fresh.on'), 'champion did not hand back to the fresh screen');
+    check(!(await has(p, '#champ.on')) && !(await has(p, '#fresh.on')), 'champion did not hand back to the board');
     check(!s.errors.length, 'errors ' + s.errors.join(' | ')); await s.close();
   },
 
@@ -525,11 +507,7 @@ const CASES = {
     check(await has(p, '#champ.on') && /Olga Champion/.test(await p.innerText('#champ')), 'champion moment without a people entry: ' + norm(await p.innerText('#champ')));
     check(/88/.test(await p.innerText('#champ')), 'champion total');
     await advance(p, 8000);
-    const t = norm(await p.innerText('#fresh'));
-    check(/Last week's champion\s*Olga Champion, 88 points/.test(t), 'fresh champion ' + t);
-    check(/No touch-ups last week/.test(t) && /Chris and Gina/.test(t), 'clean list ' + t);
-    const ini = await p.$$eval('#fresh .nt .who .av', (e) => e.map((x) => x.textContent.trim()));
-    check(JSON.stringify(ini) === '["CH","GN"]', 'clean avatars (letters only) ' + JSON.stringify(ini));
+    check(!(await has(p, '#fresh.on')), 'fresh-week screen is retired');
     check(!s.errors.length, 'errors ' + s.errors.join(' | ')); await s.close();
   },
 
@@ -627,6 +605,31 @@ const CASES = {
   },
 
   // Not a check: walks every state and saves 1920x1080 screenshots to tests/tv/shots/.
+  // the spotlight card also rotates through Hero HQ: how to earn points, the latest announcement, shout-outs, coming up
+  async hq_spotlight(browser) {
+    const b = board();
+    const d2 = new Date(NOW + 2 * 864e5).toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
+    b.hq = { announcement: { title: 'Holiday party on the 19th', body: 'Bring your family. Food at 6 at the shop.', author: 'Tim Cook', ts: NOW - 3600e3 },
+      shouts: [{ to: 'Dana Reed', to_id: 's-dana', from: 'Tyler Brooks', reason: 'Stayed late to finish the Johnson job', ts: '1' }],
+      upcoming: [{ title: 'Safety meeting', date: d2, type: 'meeting' }] };
+    const s = await openTv(browser, { first: b }); const p = s.page;
+    const seen = new Map();
+    await advance(p, 110000, 500, async () => { const t = norm(await p.innerText('#spl').catch(() => '')); const k = t.split(' ')[0] + ' ' + t.split(' ')[1];
+      if (t && !seen.has(k)) seen.set(k, t); });
+    const all = [...seen.values()];
+    const f = (re) => all.find((x) => re.test(x));
+    check(f(/^How to earn points/) && /\+3/.test(f(/^How to earn points/)) && /Five-star review/.test(f(/^How to earn points/)), 'earn slide ' + JSON.stringify(all));
+    check(f(/^Announcement/) && /From Tim Cook/.test(f(/^Announcement/)) && /Holiday party/.test(f(/^Announcement/)), 'announcement slide');
+    check(f(/^Shout-out/) && /From Tyler Brooks/.test(f(/^Shout-out/)) && /Dana Reed/.test(f(/^Shout-out/)) && /Johnson job/.test(f(/^Shout-out/)), 'shout-out slide');
+    check(f(/^Coming up/) && /Safety meeting/.test(f(/^Coming up/)) && /\b(Wed|Thu|Fri|Sat|Sun|Mon|Tue), (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d+/.test(f(/^Coming up/)), 'coming up slide');
+    // a settled picture of each new slide
+    for (const [re, nm] of [[/^How to earn/, 'earn'], [/^Announcement/, 'ann'], [/^Shout-out/, 'shout'], [/^Coming up/, 'up']]) {
+      for (let i = 0; i < 60 && !re.test(norm(await txt(p, '#slt'))); i++) await advance(p, 500, 500);
+      await advance(p, 1500, 1500); await p.waitForTimeout(700); await p.locator('#spl').screenshot({ path: path.join(SHOTS, 'tv-spl-' + nm + '.png') });
+    }
+    check(!s.errors.length, 'errors ' + s.errors.join(' | ')); await s.close();
+  },
+
   async shots(browser) {
     const b1 = board();
     let s = await openTv(browser, { first: b1 }); let p = s.page;
