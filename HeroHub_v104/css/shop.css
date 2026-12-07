@@ -221,3 +221,26 @@ html[data-skin="shop"] { --pp-seg-thumb: linear-gradient(180deg, #0A80C9, #0074B
   html[data-skin="shop"] .to-hero :is(.to-hb-a, .to-hb-lg .a::before) { background: linear-gradient(90deg, #0074BA, #3BA3E6) !important; }
   html[data-skin="shop"] .to-hero .to-hb-a { box-shadow: 0 0 12px rgba(59,163,230,.6); }
 }
+
+/* ---------- every page: old navy cards and page-local colours become Shop glass ---------- */
+html[data-skin="shop"] { --gx-card: rgba(255,255,255,.045); --gx-bg: rgba(255,255,255,.05); --gx-line: rgba(255,255,255,.08);
+  --pgm-c: rgba(255,255,255,.045); --pgm-bg: #05090F; --pgm-l: rgba(255,255,255,.08); }
+html[data-skin="shop"] :is(#hq-settings .st-sec, #profiles .emp-profile-body > .m-table-card.pc, #fi-root.fd .fx-card.fl, #fi-root .gx-more,
+  #asset-all.fd .tl-list.pc, #forms-root .fm-signed.pc, .kc-aside > .pgh-aside, #uni-root .uni-item.kc-item, #uni-root .uni-orders.pc,
+  #bids-root .bq-listcard.pc, #leaderboard .pgm > .pgm-morebtn, #upsells .pgm > .pgm-morebtn, #heroclub .pgm > .pgm-morebtn, #pricing .rq-card.pc,
+  #calendar .hq-cal-card.is-page.cal-split .cal-pc-month, #calendar .hq-cal-card.is-page.cal-split .hq-cal-detail.pc, #digest .fx-card.dg-card,
+  #mdash > .pc, .pc, #st-shoptv) {
+  background: var(--shop-glass) !important; border-color: var(--shop-line) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 24px 48px rgba(0,0,0,.35) !important; }
+html[data-skin="shop"] .bd-kcol { background: color-mix(in srgb, var(--bd-gc) 8%, rgba(255,255,255,.03)); box-shadow: inset 0 0 0 1px var(--shop-line); }
+html[data-skin="shop"] .up-split .pgh-ar.is-me .pgh-tag { background: rgba(0,116,186,.25); }
+html[data-skin="shop"] .m-auth-art { background: #0D1622; }
+
+/* selected chips and segments: the blue pill, white text */
+html[data-skin="shop"] :is(.fd .fx-chip.on, .pgx-hc .hc-ht.on, .lb-seg button.on, .cal-hero .cal-wd.is-on) {
+  background: linear-gradient(180deg, #0A80C9, #0074BA) !important; border-color: transparent !important; color: #fff !important; box-shadow: 0 6px 18px rgba(0,116,186,.4) !important; }
+html[data-skin="shop"] :is(.pgx-hc .hc-ht.on .hc-htm, .pgx-hc .hc-ht.on .hc-htx, .fd .fx-chip.on b) { color: #fff !important; }
+html[data-skin="shop"] .cal-hero .cal-wd.is-sel { box-shadow: inset 0 0 0 2px #5AB8F0 !important; }
+html[data-skin="shop"] .lb-seg:not(.is-glass) { background: rgba(255,255,255,.04); box-shadow: inset 0 0 0 1px var(--shop-line); }
+html[data-skin="shop"] #boards-root { --bdt-grey: rgba(255,255,255,.05); }
+html[data-skin="shop"] #boards-root .bd-kcol[data-bd-tone] { box-shadow: inset 0 0 0 1px var(--shop-line); }
