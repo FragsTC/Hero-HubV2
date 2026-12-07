@@ -26,8 +26,12 @@
   function mode(){ if(S.pick) return S.pick; return typeof window.hhThemeMode === 'function' ? window.hhThemeMode() : (document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light'); }
 
   // ---------- markup ----------
-  function section(id, icon, tone, title, sub, body){
-    return '<section class="fx-card st-sec" id="st-' + id + '" aria-labelledby="st-' + id + '-t"><header class="st-sec-h"><span class="st-sec-ic is-' + tone + '" aria-hidden="true">' + ic(icon, 22) + '</span><div><h3 id="st-' + id + '-t">' + esc(title) + '</h3>' + (ph() ? '' : '<p>' + esc(sub) + '</p>') + '</div></header>' + body + '</section>';
+  // Each section is a Home-style card (css/pp-cards.css): a small label on top, an optional headline (head) and line
+  // (sub, laptops only unless there's a headline), then its rows in soft panels (css/pp-cards-admin.css).
+  var TONE = { warning: 'y', primary: 'b', secondary: 'b', success: 'g', error: 'p' };
+  function section(id, icon, tone, title, sub, body, head){
+    return '<section class="pc pc-' + (TONE[tone] || 'b') + ' st-sec" id="st-' + id + '" aria-labelledby="st-' + id + '-t"><div class="pc-top st-sec-top"><h3 class="pc-l" id="st-' + id + '-t">' + esc(title) + '</h3></div>' +
+      (head ? '<div class="pc-h">' + head + '</div>' : '') + (sub && (head || !ph()) ? '<p class="pc-s">' + esc(sub) + '</p>' : '') + '<div class="pc-rows st-rows">' + body + '</div></section>';
   }
   // Phones and small tablets (under 1024px, js/page-hero.js): the blue hero with your profile, a sliding theme toggle,
   // switches with coloured icon tiles, and Sign out in red at the bottom. Laptops keep the layout below unchanged.
@@ -186,10 +190,10 @@
   }
   function errorsHtml(){
     if(role() !== 'admin') return '';
-    var e = S.errs, body;
+    var e = S.errs, body, head = '', sub = '';
     if(!e) body = '<p class="st-err-empty fx-muted">Loading…</p>';
     else if(e.error) body = '<p class="st-err-empty">Couldn’t load app errors. <button type="button" class="fx-link" data-st-err-reload>Try again</button></p>';
-    else if(!e.groups.length) body = '<p class="st-err-empty fx-muted">No app errors in the last 7 days.</p>';
+    else if(!e.groups.length){ body = ''; head = 'No app errors'; sub = 'Nothing went wrong on staff devices in the last 7 days.'; }
     else body = '<ul class="st-err-list">' + e.groups.map(function(g, i){
       var r = g.latest || {}, meta = [
         '<span class="st-err-n">' + g.count + (g.count === 1 ? ' time' : ' times') + '</span>',
@@ -202,7 +206,9 @@
         '<button type="button" class="fx-btn st-err-copy" data-st-err-copy="' + i + '">Copy details</button></li>';
     }).join('') + '</ul>';
     var total = e && e.groups ? e.groups.reduce(function(n, g){ return n + g.count; }, 0) : 0;
-    return section('errors', 'alert-triangle', 'error', 'App errors', 'Problems Hero HQ hit on staff devices in the last 7 days. Only admins see this.' + (total ? ' ' + total + ' in total.' : ''), body);
+    if(total){ head = total + ' <small>' + (total === 1 ? 'error' : 'errors') + ' this week</small>'; sub = 'Problems Hero HQ hit on staff devices. Only admins see this.'; }
+    else if(!head) sub = 'Problems Hero HQ hit on staff devices in the last 7 days. Only admins see this.';
+    return section('errors', 'alert-triangle', 'error', 'App errors', sub, body, head);
   }
 
   function render(){
