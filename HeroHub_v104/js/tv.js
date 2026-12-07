@@ -341,17 +341,18 @@ const SL = [
   () => { const f = firstToday(); if (!f) return null; const p = PP[f.id];
     return { t: 'First on the board today', s: 'First approved upsell this morning', h: `${slideAv(p)}<div><div class="nm">${esc(p.n)}</div><div class="big b"><b>${esc(f.time)}</b><span>${f.ap}${f.job ? ', ' + esc(f.job) : ''}</span></div></div>` }; },
   // ---- from Hero HQ (hub_tv_board.hq): always has something, so the card keeps moving on a quiet day ----
-  () => ({ t: 'How to earn points', s: 'Every way to score this week', h: `<div class="earn">${CHIPS.map((c, i) => `<div><b>+${c[0]}</b><span>${esc(EARN[i] || c[1])}</span></div>`).join('')}</div>` }),
+  () => ({ t: 'How to earn points', s: 'Upsells also earn +1 for every $100', h: `<div class="earn">${CHIPS.map((c, i) => `<div><b>+${c[0]}</b><span>${esc(EARN[i] || c[1])}</span></div>`).join('')}</div>` }),
   () => { const a = hq().announcement; if (!a || !a.title) return null;
     return { t: 'Announcement', s: [a.author ? 'From ' + a.author : '', a.ts > 1e11 ? monthDay(+a.ts) : ''].filter(Boolean).join(', ') || 'Latest from Hero HQ',
-      h: `<div class="ann"><div class="nm">${esc(a.title)}</div>${a.body ? `<div class="tx">${esc(a.body)}</div>` : ''}</div>` }; },
+      h: `<div class="ann"><span class="ai">${MEGA}</span><div><div class="nm">${esc(a.title)}</div>${a.body ? `<div class="tx">${esc(a.body)}</div>` : ''}</div></div>` }; },
   ...[0, 1, 2].map((i) => () => { const x = (hq().shouts || [])[i]; if (!x || !x.to) return null;
     const p = who({ staff_id: x.to_id || 'shout-' + x.to, name: x.to });
-    return { t: 'Shout-out', s: x.from ? 'From ' + x.from : 'From the team', h: `${slideAv(p)}<div class="sho"><div class="nm">${esc(x.to)}</div><div class="tx">\u201c${esc(x.reason)}\u201d</div></div>` }; }),
+    return { t: 'Shout-out', s: x.from ? 'From ' + x.from : 'From the team', h: `${slideAv(p).replace('sav', 'sav sm')}<div class="sho"><div class="nm">${esc(x.to)}</div><div class="tx">\u201c${esc(x.reason)}\u201d</div></div>` }; }),
   () => { const u = (hq().upcoming || []).filter((e) => e && e.title && /^\d{4}-\d{2}-\d{2}$/.test(e.date)); if (!u.length) return null;
-    return { t: 'Coming up', s: 'The next seven days', h: `<div class="up">${u.map((e) => `<div><b>${esc(dayLabel(e.date))}</b><span>${esc(e.title)}</span></div>`).join('')}</div>` }; }
+    return { t: 'Coming up', s: 'The next seven days', h: `<div class="up${u.length === 1 ? ' one' : ''}">${u.map((e) => `<div><b>${esc(dayLabel(e.date))}</b><span>${esc(e.title)}</span></div>`).join('')}</div>` }; }
 ];
-const EARN = ['Approved upsell, +1 per $100', 'Five-star review', 'Asked for by name', 'No touch-ups all week', 'Photo or video used', 'Customer compliment'];
+const EARN = ['Approved upsell', 'Five-star review', 'Asked for by name', 'No touch-ups', 'Photo or video', 'Compliment'];
+const MEGA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 10.5v3a1 1 0 0 0 1 1H7l6 4.5V5L7 9.5H4.5a1 1 0 0 0-1 1Z"/><path d="M16.5 9a4 4 0 0 1 0 6"/><path d="M19 6.5a7.5 7.5 0 0 1 0 11"/></svg>';
 const hq = () => (srv && srv.hq && typeof srv.hq === 'object' ? srv.hq : {});
 function dayLabel(iso) {   // "Today", "Tomorrow", else "Wed, Dec 9" (calendar dates are ET days)
   const [y, m, d] = iso.split('-').map(Number), dn = Math.round(Date.UTC(y, m - 1, d) / 864e5), t = dayNo(srv.now);
