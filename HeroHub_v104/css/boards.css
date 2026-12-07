@@ -698,3 +698,12 @@ html[data-theme="dark"] #boards-root .bd-newtag { background: #3BA3E6; color: #0
 .bd-thf.is-on svg { opacity: 1; }
 html[data-theme="dark"] #boards-root .bd-thf.is-on { color: #3BA3E6; background: rgba(59, 163, 230, .14); }
 @media (pointer: coarse) { .bd-thf { height: 36px; } }
+
+/* Archive line under a section: items a day past done (js/boards.js isArchived). Quiet, one tap to show or hide. */
+.bd-arch { display: flex; align-items: center; gap: 8px; width: 100%; margin: 6px 0 2px; padding: 10px 12px; border: 0; border-radius: 12px; background: none; color: var(--m-text-3, #5F6B76); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+.bd-arch span { flex: 1; min-width: 0; }
+.bd-arch b { flex: none; color: var(--m-primary-text, #0067A6); font-weight: 700; }
+.bd-arch:hover { background: rgba(17, 28, 45, .04); }
+.bd-arch:focus-visible { outline: 2px solid var(--m-primary, #0074BA); outline-offset: 2px; }
+html[data-theme="dark"] .bd-arch:hover { background: rgba(255, 255, 255, .05); }
+html[data-theme="dark"] .bd-arch b { color: #5AB8F0; }
