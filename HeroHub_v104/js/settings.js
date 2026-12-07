@@ -1,5 +1,5 @@
 // Hero HQ Settings: the signed-in person's own settings, opened from the account menu (top right) or the search.
-//   Appearance    - light, dark or follow the device (window.hhSetThemeMode in js/layout.js).
+//   Appearance    - light, dark, shop (the shop TV's look, always dark) or follow the device (window.hhSetThemeMode in js/layout.js).
 //   Notifications - phone notifications on this device (window.hhNotify in js/notify.js: the same subscribe / unsubscribe
 //                   as the account menu's toggle).
 //   Sign-in       - Face ID / Touch ID sign-in for this device and the list of devices that have it (js/passkey.js),
@@ -55,14 +55,14 @@
   }
 
   function appearanceHtml(){
-    var m = mode(), opts = [['light', 'Light', 'sun'], ['dark', 'Dark', 'moon'], ['system', 'System', 'settings']];
+    var m = mode(), opts = [['light', 'Light', 'sun'], ['dark', 'Dark', 'moon'], ['shop', 'Shop', 'trophy'], ['system', 'System', 'settings']];
     var idx = Math.max(0, opts.map(function(o){ return o[0]; }).indexOf(m)), slide = ph();
     if(slide) return section('look', 'sun', 'warning', 'Appearance', '',
       '<div class="fx-seg st-theme st-seg" data-i="' + idx + '" style="--i:' + idx + '" role="radiogroup" aria-label="Theme"><i class="st-thumb" aria-hidden="true"></i>' + opts.map(function(o){
         return '<button type="button" role="radio" aria-checked="' + (m === o[0]) + '" class="' + (m === o[0] ? 'on' : '') + '" data-st-theme="' + o[0] + '"><span>' + o[1] + '</span></button>';
-      }).join('') + '</div><p class="st-applies">Applies on this device only.</p>');
+      }).join('') + '</div><p class="st-applies">' + (m === 'shop' ? 'The shop TV’s look. Stays dark day and night.' : 'Applies on this device only.') + '</p>');
     return section('look', 'sun', 'warning', 'Appearance', 'How Hero HQ looks on this device.',
-      row('Theme', m === 'system' ? 'Follows your phone or computer’s setting.' : 'Applies on this device only.',
+      row('Theme', m === 'system' ? 'Follows your phone or computer’s setting.' : m === 'shop' ? 'The shop TV’s look. Stays dark day and night, on this device only.' : 'Applies on this device only.',
         '<div class="fx-seg st-theme' + (slide ? ' st-seg" data-i="' + idx + '" style="--i:' + idx : '') + '" role="radiogroup" aria-label="Theme">' + (slide ? '<i class="st-thumb" aria-hidden="true"></i>' : '') + opts.map(function(o){
           return '<button type="button" role="radio" aria-checked="' + (m === o[0]) + '" class="' + (m === o[0] ? 'on' : '') + '" data-st-theme="' + o[0] + '">' + ic(o[2], 18) + '<span>' + o[1] + '</span></button>';
         }).join('') + '</div>', 'is-stack'));

@@ -14,9 +14,12 @@
 
   // ---------- theme (light unless the person picked dark) ----------
   function theme(){ return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light'; }
+  function shopOn(){ var m = null; try{ m = localStorage.getItem('hh-theme-mode'); }catch(e){} return m === 'shop'; }
   function applyTheme(mode){
     mode = mode === 'dark' ? 'dark' : 'light';
     document.documentElement.setAttribute('data-theme', mode);
+    // Shop: the shop TV's look (always dark). It rides on dark mode, plus data-skin="shop" (css/shop.css).
+    if(mode === 'dark' && shopOn()) document.documentElement.setAttribute('data-skin', 'shop'); else document.documentElement.removeAttribute('data-skin');
     document.documentElement.style.colorScheme = mode;
     try{ localStorage.setItem('hh-theme', mode); }catch(e){}
     paintTopbar();
@@ -35,7 +38,8 @@
   function switchTheme(mode, origin){
     mode = mode === 'dark' ? 'dark' : 'light';
     var reduce = false; try{ reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){}
-    if(mode === theme() || reduce || typeof document.startViewTransition !== 'function'){ applyTheme(mode); return; }
+    var skinNow = document.documentElement.getAttribute('data-skin') === 'shop', skinNext = mode === 'dark' && shopOn();
+    if((mode === theme() && skinNow === skinNext) || reduce || typeof document.startViewTransition !== 'function'){ applyTheme(mode); return; }
     var p = revealPoint(origin), root = document.documentElement;
     var radius = Math.hypot(Math.max(p.x, window.innerWidth - p.x), Math.max(p.y, window.innerHeight - p.y));
     root.classList.add('m-theme-reveal');
@@ -52,12 +56,12 @@
   // always holds the colours in use, so the first paint (index.html) is right. Flipping the top bar's sun / moon picks
   // light or dark outright.
   var sysMq = null; try{ sysMq = window.matchMedia('(prefers-color-scheme: dark)'); }catch(e){}
-  function themeMode(){ var m = null; try{ m = localStorage.getItem('hh-theme-mode'); }catch(e){} return m === 'system' ? 'system' : theme(); }
+  function themeMode(){ var m = null; try{ m = localStorage.getItem('hh-theme-mode'); }catch(e){} return m === 'system' || m === 'shop' ? m : theme(); }
   function systemTheme(){ return sysMq && sysMq.matches ? 'dark' : 'light'; }
   window.hhThemeMode = themeMode;
   window.hhSetThemeMode = function(mode, origin){
-    try{ if(mode === 'system') localStorage.setItem('hh-theme-mode', 'system'); else localStorage.removeItem('hh-theme-mode'); }catch(e){}
-    switchTheme(mode === 'system' ? systemTheme() : mode, origin);
+    try{ if(mode === 'system' || mode === 'shop') localStorage.setItem('hh-theme-mode', mode); else localStorage.removeItem('hh-theme-mode'); }catch(e){}
+    switchTheme(mode === 'system' ? systemTheme() : mode === 'shop' ? 'dark' : mode, origin);
     try{ document.dispatchEvent(new CustomEvent('hh-theme-change')); }catch(e){}
   };
   if(sysMq){

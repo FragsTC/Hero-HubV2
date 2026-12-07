@@ -111,10 +111,10 @@
   #hq-settings .st-sec-ic { display: none; }
   #hq-settings .st-sec-h h3 { font-size: 17px; font-weight: 700; }
   /* Appearance: a sliding Light / Dark / System toggle. */
-  #hq-settings .st-seg { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; width: 100%; padding: 4px; border: 0; border-radius: 99px; background: var(--m-surface-2); }
+  #hq-settings .st-seg { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0; width: 100%; padding: 4px; border: 0; border-radius: 99px; background: var(--m-surface-2); }
   #hq-settings .st-seg button { position: relative; z-index: 1; height: 40px; padding: 0 6px; border-radius: 99px; background: transparent; box-shadow: none; color: var(--m-text-2); font-weight: 700; transition: color .2s; }
   #hq-settings .st-seg button.on { background: transparent; box-shadow: none; color: #fff; }
-  #hq-settings .st-thumb { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / 3); border-radius: 99px; background: #0074BA; transform: translateX(calc(var(--i, 0) * 100%)); transition: transform .32s cubic-bezier(.2, .8, .2, 1); }
+  #hq-settings .st-thumb { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / var(--n, 4)); border-radius: 99px; background: #0074BA; transform: translateX(calc(var(--i, 0) * 100%)); transition: transform .32s cubic-bezier(.2, .8, .2, 1); }
   /* Rows with a coloured icon tile: tile, text, control; a button that doesn't fit drops under the text. */
   #hq-settings .st-row.has-tile { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; column-gap: 12px; align-items: center; }
   #hq-settings .st-row.has-tile.is-stack-sm .st-row-c { grid-column: 2 / -1; justify-content: flex-start; margin-top: 10px; }
