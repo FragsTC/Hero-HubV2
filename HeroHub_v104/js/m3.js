@@ -476,7 +476,8 @@
       if(right) list.style.right = Math.round(vw - dr.left + 12) + 'px'; else { list.style.left = Math.round(dr.right + 12) + 'px'; sd.classList.add('is-left'); }
       list.style.top = Math.max(12, Math.round(r.top)) + 'px';
     } else if(r){
-      list.style.right = Math.max(12, Math.round(vw - r.right)) + 'px';
+      // icons line up on the button's centre (48px icons over the 60px docked +)
+      list.style.right = Math.max(12, Math.round(vw - r.right + Math.max(0, (r.width - 48) / 2))) + 'px';
       list.style.bottom = Math.round(vh - r.top + 14) + 'px';
     } else { list.style.right = '16px'; list.style.bottom = '96px'; }
     // Keep the whole list on screen (a low + on the Duo).
@@ -567,8 +568,10 @@
   function paintFab(){
     var f = signedIn() && mode() !== 'desk' ? curFab() : null;
     if(!fab){ fab = document.createElement('button'); fab.type = 'button'; fab.className = 'm3-fab'; fab.hidden = true; fab.onclick = function(){ if(sd) closeDial(); else if(addItems().length > 1 && !(curFab() || {}).direct) openAdd(fab); else runFab(); }; fab.setAttribute('aria-haspopup', 'dialog'); document.body.appendChild(fab); }
-    var html = f ? icon(f.icon || 'plus', 24) + '<span>' + esc(f.label) + '</span>' : '';
-    if(fab.__h !== html){ fab.innerHTML = html; fab.__h = html; if(f) fab.setAttribute('aria-label', f.label); }
+    // Phones dock it beside the tab bar as a round + (css/pp-fab.css); the label stays as its accessible name and tip.
+    var ic = !f ? '' : !f.icon || f.icon === 'plus' ? '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>' : icon(f.icon, 24);
+    var html = f ? ic + '<span class="m3-fab-l">' + esc(f.label) + '</span>' : '';
+    if(fab.__h !== html){ fab.innerHTML = html; fab.__h = html; if(f){ fab.setAttribute('aria-label', f.label); fab.title = f.label; } }
     fab.hidden = !f || mode() !== 'phone';
     document.body.classList.toggle('m3-has-fab', !!f && mode() !== 'desk');
     var rf = document.getElementById('m3-rail-fab');
@@ -596,7 +599,9 @@
   function sideStrip(){
     if(!probe){ probe = document.createElement('div'); probe.setAttribute('aria-hidden', 'true');
       probe.style.cssText = 'position:fixed;top:0;left:0;width:0;height:0;visibility:hidden;pointer-events:none;padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)';
-      document.body.appendChild(probe); }
+      document.body.appendChild(probe);
+      // A safe-area change (the Duo folding or unfolding) fires no resize: the probe's padding follows the inset, so watch its size.
+      if(window.ResizeObserver) try{ new ResizeObserver(function(){ if(probe.__seen) apply(); probe.__seen = 1; }).observe(probe, { box: 'border-box' }); }catch(e){} }
     var cs = getComputedStyle(probe), l = parseFloat(cs.paddingLeft) || 0, r = parseFloat(cs.paddingRight) || 0;
     var side = window.innerWidth >= DESK ? '' : (r >= 30 && l < 4) ? 'r' : (l >= 30 && r < 4) ? 'l' : '';
     if(side === sideNow) return; sideNow = side;
