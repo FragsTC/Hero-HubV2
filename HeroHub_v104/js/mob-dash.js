@@ -382,8 +382,7 @@
     return sh('Recent quotes', 'Quotes', 'quotes') +
       '<div class="md-seg3"><div class="md-sky"><b>' + wk.length + '</b><span>This week</span></div><div class="md-mint"><b>' + kmoney(sum) + '</b><span>Quoted</span></div><div class="md-butter"><b>' + big + '</b><span>Over $1k</span></div></div>' +
       '<div class="md-card">' + q.slice(0, 3).map(function(x){
-        var mineQ = norm(x.who) === norm(me().username) || norm(x.who) === norm(String(me().email || '').split('@')[0]);
-        return '<div class="md-row"><span class="md-ri ' + (x.kind === 'r' ? 'md-mint' : 'md-sky') + '">' + ic('dollar', 20) + '</span><div class="md-rt"><b>' + esc(x.title) + '<span class="md-pill ' + (x.kind === 'r' ? 'b' : 'y') + '">' + (x.kind === 'r' ? 'Residential' : 'Commercial') + '</span></b><span>' + esc([money(x.total), mineQ ? 'you' : first(x.who), x.at ? when(x.at) : ''].filter(Boolean).join(', ')) + '</span></div>' +
+        return '<div class="md-row"><span class="md-ri ' + (x.kind === 'r' ? 'md-mint' : 'md-sky') + '">' + ic('dollar', 20) + '</span><div class="md-rt"><b>' + esc(x.title) + '</b><span>' + esc([money(x.total), x.at ? when(x.at) : ''].filter(Boolean).join(', ')) + '</span></div>' +
           '<button type="button" class="md-act" data-md="quote" data-kind="' + x.kind + '" data-id="' + esc(x.id) + '">Open</button></div>';
       }).join('') + '</div>';
   }
@@ -442,8 +441,7 @@
     return '<section class="md-pn is-y md-grow" aria-label="Recent quotes">' + head +
       '<div class="md-seg3"><div class="md-sky"><b>' + wk.length + '</b><span>This week</span></div><div class="md-mint"><b>' + kmoney(sum) + '</b><span>Quoted</span></div><div class="md-butter"><b>' + big + '</b><span>Over $1k</span></div></div>' +
       '<div class="md-pnlist">' + q.slice(0, 3).map(function(x){
-        var mineQ = norm(x.who) === norm(me().username) || norm(x.who) === norm(String(me().email || '').split('@')[0]);
-        return '<div class="md-pr2"><span class="md-ri ' + (x.kind === 'r' ? 'md-mint' : 'md-sky') + '">' + ic('dollar', 20) + '</span><span class="md-rt"><b><i>' + esc(x.title) + '</i><span class="md-pill ' + (x.kind === 'r' ? 'b' : 'y') + '">' + (x.kind === 'r' ? 'Residential' : 'Commercial') + '</span></b><span>' + esc([money(x.total), mineQ ? 'you' : first(x.who), x.at ? when(x.at) : ''].filter(Boolean).join(', ')) + '</span></span>' +
+        return '<div class="md-pr2"><span class="md-ri ' + (x.kind === 'r' ? 'md-mint' : 'md-sky') + '">' + ic('dollar', 20) + '</span><span class="md-rt"><b><i>' + esc(x.title) + '</i></b><span>' + esc([money(x.total), x.at ? when(x.at) : ''].filter(Boolean).join(', ')) + '</span></span>' +
           '<button type="button" class="md-act" data-md="quote" data-kind="' + x.kind + '" data-id="' + esc(x.id) + '">Open</button></div>';
       }).join('') + '</div>' + foot + '</section>';
   }
