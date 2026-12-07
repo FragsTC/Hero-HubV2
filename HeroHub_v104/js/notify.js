@@ -226,6 +226,9 @@
     if(n !== lastN){ lastN = n; changed(); }
   }
   var lastN = -1, lastBadge = -1, loaded = false;
+  // Coming back to the app: set the icon number again from the real count, so a number left from elsewhere (the
+  // Settings test, or reading alerts on another device) doesn't stay on the icon.
+  document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'visible'){ lastBadge = -1; paintBell(); } });
   // Asks the phone to show n on the Hero HQ icon (0 clears it), from the page and from the service worker.
   function setIconNumber(n){
     try{ if('setAppBadge' in navigator){ (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(function(){}); } }catch(e){}
