@@ -663,3 +663,22 @@ html[data-theme="dark"] .hdp-d.on { background: #0074BA; color: #fff; }
 #boards-root .bd-title-text:has(.bd-newtag) .bd-tt { min-width: 0; }
 #boards-root .bd-ktitle .bd-newtag { margin-left: 4px; }
 html[data-theme="dark"] #boards-root .bd-newtag { background: #3BA3E6; color: #0B1A2B; }
+
+/* Filters: the Filter button, the chip row under the header, removable "on" chips, and Filter by column. */
+#boards-root .bd-fbtn .hh-icon:first-child { flex: none; }
+#boards-root .bd-fbtn.is-on { color: var(--m-primary); border-color: color-mix(in srgb, var(--m-primary) 45%, transparent); }
+#boards-root .bd-page > .bd-chips { margin: -4px 0 0; padding: 2px 0; flex-wrap: wrap; row-gap: 8px; }
+#boards-root .bd-achip { gap: 6px; padding-right: 8px; background: color-mix(in srgb, var(--m-primary) 12%, transparent); border-color: transparent; color: var(--m-primary); font-weight: 600; }
+#boards-root .bd-achip span:first-child { max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#boards-root .bd-achip-x { display: inline-flex; width: 18px; height: 18px; align-items: center; justify-content: center; border-radius: 50%; background: color-mix(in srgb, var(--m-primary) 18%, transparent); }
+#boards-root .bd-fclear { min-height: 32px; padding: 0 10px; border: 0; background: none; color: var(--m-primary); font: 600 13.5px var(--m-font); cursor: pointer; border-radius: 8px; }
+#boards-root .bd-fclear:hover { background: color-mix(in srgb, var(--m-primary) 8%, transparent); }
+#boards-root .bd-fclear:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 2px; }
+.bd-tmenu .bd-mi-col { gap: 8px; }
+.bd-tmenu .bd-mi-col > span:first-child { flex: none; }
+.bd-tmenu .bd-mi-sum { margin-left: auto; min-width: 0; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--m-primary); font-size: 13px; font-weight: 600; }
+.bd-tmenu .bd-mi-col > .hh-icon:last-child { flex: none; margin-left: auto; color: var(--m-text-3); }
+.bd-tmenu .bd-mi-sum + .hh-icon { margin-left: 0; }
+.bd-tmenu .bd-mi-back { gap: 6px; font-weight: 700; }
+.bd-tmenu .bd-mi-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; margin-right: 2px; }
+@media (pointer: coarse) { #boards-root .bd-fclear, #boards-root .bd-achip { min-height: 40px; } }
