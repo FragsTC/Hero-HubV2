@@ -642,7 +642,7 @@ function hcPick(target) {
 }
 function hcHero() {
   const inner = document.getElementById('hc-inner'); if (!inner || !window.hqHero) return;
-  const TIERS = ['bronze', 'silver', 'gold'], CALC_OFF = { bronze: 10, silver: 15, gold: 20 }, TONES = ['mint', 'sky', 'butter'];
+  const TIERS = ['bronze', 'silver', 'gold'], CALC_OFF = { bronze: 10, silver: 15, gold: 20 };
   // no-break spaces keep the size together when the line wraps beside the hero's cut-out
   const SIZE_SUB = { small: 'Small home, under\u00a02,500\u00a0sq\u00a0ft', medium: 'Medium home, 2,501\u2060–\u20603,500\u00a0sq\u00a0ft', large: 'Large home, over\u00a03,500\u00a0sq\u00a0ft' };
   if (hqHero.phone() && !selectedSize && !hcQuiet) {
@@ -680,11 +680,11 @@ function hcHero() {
     h.querySelector('.hc-htiles').addEventListener('click', e => { const b = e.target.closest('[data-hc-htier]'); if (b) hcPick(b); });
     const sizes = [['small', 'Small', 'Under 2,500 sq ft'], ['medium', 'Medium', '2,501 – 3,500'], ['large', 'Large', 'Over 3,500']];
     h.insertAdjacentHTML('afterend', '<div class="pgm" id="hc-pgm">' +
-      '<section class="pgm-card"><div class="pgm-ch"><h3>Home size</h3></div><div class="pgm-opts" role="radiogroup" aria-label="Home size">' + sizes.map(z =>
+      '<section class="pc pc-b hcp-card" aria-label="Home size"><div class="pc-top"><span class="pc-l">Home size</span></div><div class="pgm-opts" role="radiogroup" aria-label="Home size">' + sizes.map(z =>
         '<button type="button" role="radio" aria-checked="false" data-hc-psize="' + z[0] + '"><b>' + z[1] + '</b><small>' + z[2] + '</small><em>' + (PLANS[z[0]] ? 'from ' + fmt(Math.min(...Object.values(PLANS[z[0]]).map(p => p.monthly))) : 'Custom') + '</em></button>').join('') + '</div></section>' +
-      '<section class="pgm-card"><div class="pgm-ch"><h3>Visits a year</h3></div><div class="pgx-seg is-lt" role="group" aria-label="Visits a year"><i class="pgx-th"></i>' +
+      '<section class="pc pc-b hcp-card" aria-label="Visits a year"><div class="pc-top"><span class="pc-l">Visits a year</span></div><div class="pgx-seg is-lt" role="group" aria-label="Visits a year"><i class="pgx-th"></i>' +
         TIERS.map((t, k) => '<button type="button" data-k="' + k + '" data-hc-ptier="' + t + '" aria-pressed="false" aria-label="' + PLANS.small[t].visits + ' visits a year, ' + PLAN_META[t].label + '">' + PLANS.small[t].visits + ' visits</button>').join('') + '</div></section>' +
-      '<section class="pgm-card"><div class="pgm-ch"><h3>What’s included</h3></div><div id="hc-pinc"></div></section>' +
+      '<section class="pc pc-g hcp-card" aria-label="What’s included"><div class="pc-top"><span class="pc-l" id="hc-pil">What’s included</span></div><div class="pc-h" id="hc-pih"></div><div class="pc-s" id="hc-pis"></div><div class="pc-rows" id="hc-pinc"></div></section>' +
       '<button type="button" class="pgm-card pgm-morebtn" data-hc-pmore aria-expanded="false"><span class="pgm-grow"><b>Sales tool</b><small>Plan cards, talking points, the custom quote and printing</small></span>' + (window.hhIcon ? hhIcon('chevron-down', 20) : '') + '</button></div>');
     const pg = document.getElementById('hc-pgm');
     pg.addEventListener('click', e => hcPick(e.target));
@@ -707,7 +707,12 @@ function hcHero() {
   if (th) th.style.cssText = k < 0 ? 'opacity:0' : 'transform:translateX(' + k * 100 + '%)';
   document.querySelectorAll('#hc-pgm [data-hc-ptier]').forEach((b, i) => { b.classList.toggle('on', i === k); b.setAttribute('aria-pressed', String(i === k)); });
   const inc = document.getElementById('hc-pinc');
-  if (inc) inc.innerHTML = items.length ? items.map((x, i) => '<div class="pgm-row"><span class="pgm-tl pgm-t-' + TONES[i % 3] + '" aria-hidden="true">' + (window.hhIcon ? hhIcon('tick', 20) : '') + '</span><span class="pgm-grow"><b class="pgm-w6">' + x.replace(/^./, c => c.toUpperCase()) + '</b></span></div>').join('') : '<p class="pgm-muted pgm-none">Pick a home size.</p>';
+  // What's included (Home-style card): the picked plan's monthly price as the headline, its visits and saving under it.
+  const pil = document.getElementById('hc-pil'), pih = document.getElementById('hc-pih'), pis = document.getElementById('hc-pis');
+  if (pil) pil.textContent = tier ? 'What’s included, ' + PLAN_META[tier].label : 'What’s included';
+  if (pih) pih.innerHTML = !tier ? 'Pick a home size' : prices[tier] == null ? 'Custom price' : fmt(prices[tier]) + ' <small>a month</small>';
+  if (pis) pis.textContent = !tier ? 'Each size has three plans.' : prices[tier] == null ? 'Enter its prices in the custom quote under Sales tool.' : PLANS.small[tier].visits + ' visits a year, saves ' + pct + '%';
+  if (inc) inc.innerHTML = items.map(x => '<div class="pc-r hcp-r"><span class="pc-ic" aria-hidden="true">' + (window.hhIcon ? hhIcon('tick', 20) : '') + '</span><span class="pc-t"><b>' + x.replace(/^./, c => c.toUpperCase()) + '</b></span></div>').join('');
   // No emoji on phones: the tier medals in the summary and the custom calculator's tier title.
   if (hqHero.phone()) ['summaryPlanName', 'calc-tier-title'].forEach(id => {
     const n = document.getElementById(id); if (!n) return;

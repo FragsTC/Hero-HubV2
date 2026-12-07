@@ -227,9 +227,12 @@ const CASES = {
       if (vp.width < 1024) {
         const hero = await txt(p, '#upsells .pgh');
         check(/Commission owed/.test(hero) && await txt(p, '#up-hn') === '$58' && /\$580 sold/.test(hero) && /Set a goal|Goal \$/.test(hero), tag + ' hero ' + hero);
-        // The phone cards: what's waiting on the manager (with Approve) and who sold what this month.
-        const pm = await p.$$eval('#up-body .pgm .pgm-card', cs => cs.map(c => c.textContent.replace(/\s+/g, ' ').trim()));
-        check(/^Waiting on you3/.test(pm[0]) && (pm[0].match(/Approve/g) || []).length === 3 && /^Sold by techthis month/.test(pm[1]) && /Dylan H\.\$300/.test(pm[1]) && /Ryan S\.\$280/.test(pm[1]), tag + ' phone cards ' + JSON.stringify(pm));
+        // The phone cards (Home style): what's waiting on the manager, its total as the headline, with Approve on each
+        // row; then who sold what this month, the approved total as the headline.
+        const pm = await p.$$eval('#up-body .pgm .pc', cs => cs.map(c => c.textContent.replace(/\s+/g, ' ').trim()));
+        const ph = await p.$$eval('#up-body .pgm .pc .pc-h', hs => hs.map(h => h.textContent.replace(/\s+/g, ' ').trim()));
+        check(/^Waiting on you/.test(pm[0]) && ph[0] === '$450 waiting' && /3 upsells to approve/.test(pm[0]) && (pm[0].match(/Approve/g) || []).length === 3
+          && /^Sold by tech, this month/.test(pm[1]) && ph[1] === '$580 approved' && /Dylan H\.\$300/.test(pm[1]) && /Ryan S\.\$280/.test(pm[1]), tag + ' phone cards ' + JSON.stringify(pm));
       }
       check(!(await p.$('[data-up-view="day"], .up-days')), tag + ' a by-day view is on the page');
       const t = await typeRows(p);
