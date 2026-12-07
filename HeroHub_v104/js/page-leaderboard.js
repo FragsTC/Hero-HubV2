@@ -202,17 +202,34 @@
       return '<button type="button" class="' + (k === on ? 'on' : '') + '" aria-pressed="' + (k === on) + '" data-lb-hp="' + t[0] + '" data-k="' + k + '">' + t[1] + '</button>'; }).join('') + '</div>';
     return hqHero({ icon: 'trophy', title: 'Leaderboard', sub: shortLeft(), cls: 'pgx-lb', body: say + pod + seg });
   }
+  // Home-style cards (css/pp-cards.css, css/pp-cards-score.css): a small label, one headline, rows in soft panels.
+  var WAY_IC = { upsell: 'dollar', asked: 'user', star5: 'star', clean: 'shield-check', photo: 'camera', compliment: 'chat' };
+  function everyoneHead(rows, c, i){
+    var when = { week: 'this week', month: 'this month', all: 'yet' }[lbPeriod];
+    if(!rows.length) return '<div class="pc-h">No points ' + when + '</div><div class="pc-s">' + WAYS + '</div>';
+    var pl = function(v){ return n(v) + ' point' + (v === 1 ? '' : 's'); };
+    if(i < 0) return '<div class="pc-h">' + esc(shortName(rows[0].name)) + ' <small>leads with ' + pl(val(rows[0], c)) + '</small></div>'
+      + '<div class="pc-s">You haven’t scored ' + when + '. Your first win puts you on the board.</div>';
+    var me = val(rows[i], c), sub;
+    if(i === 0) sub = rows[1] ? pl(me - val(rows[1], c)) + ' ahead of ' + esc(shortName(rows[1].name)) : 'Nobody else on the board yet';
+    else sub = pl(val(rows[i - 1], c) - me + 1) + ' to pass ' + esc(shortName(rows[i - 1].name));
+    return '<div class="pc-h">You’re #' + (i + 1) + ' <small>with ' + pl(me) + '</small></div><div class="pc-s">' + sub + '</div>';
+  }
   function phoneHtml(rows, c, i, canLog, recent){
     var mx = rows.length ? val(rows[0], c) || 1 : 1;
-    var list = rows.length ? rows.map(function(p, k){
+    var label = 'Everyone, ' + { week: 'this week', month: 'this month', all: 'all time' }[lbPeriod];
+    var list = rows.length ? '<div class="pc-rows">' + rows.map(function(p, k){
       var t = TONES[k % TONES.length];
-      return '<div class="pgm-hold pgm-lbr"><span class="pgm-lbk"><small class="pgm-muted">' + (k + 1) + '</small><span class="pgm-av pgm-t-' + t + '" style="width:32px;height:32px;font-size:12px" aria-hidden="true">' + esc(init(p.name)) + '</span></span>'
-        + '<div><div class="pgm-nm">' + (k === i ? 'You' : esc(shortName(p.name))) + '</div><div class="pgm-bar"><i style="--w:' + (val(p, c) / mx * 100).toFixed(1) + '%;--c:var(--pgx-' + t + 'k)"></i></div></div><span class="pgm-amt">' + n(val(p, c)) + '</span></div>';
-    }).join('') : '<p class="pgm-muted pgm-none">No points yet. ' + WAYS + '</p>';
-    return '<div class="pgm"><section class="pgm-card"><div class="pgm-ch"><h3>Everyone</h3><span>points</span></div>' + list + '</section>'
-      + '<section class="pgm-card pgm-pts" aria-label="How points work"><div class="pgm-ch"><h3>Ways to earn points</h3></div>' + wayLines().map(function(w){
+      return '<div class="pc-r lbp-row' + (k === i ? ' is-me' : '') + '"><span class="lbp-rk">' + (k + 1) + '</span><span class="lbp-av pgm-t-' + t + '" aria-hidden="true">' + esc(init(p.name)) + '</span>'
+        + '<span class="pc-t"><b>' + (k === i ? 'You' : esc(shortName(p.name))) + '</b><span class="lbp-bar"><i style="--w:' + (val(p, c) / mx * 100).toFixed(1) + '%;--c:var(--pgx-' + t + 'k)"></i></span></span><span class="pc-amt">' + n(val(p, c)) + '</span></div>';
+    }).join('') + '</div>' : '';
+    var ways = wayLines();
+    return '<div class="pgm"><section class="pc pc-b lbp-every" aria-label="' + label + '"><div class="pc-top"><span class="pc-l">' + label + '</span></div>' + everyoneHead(rows, c, i) + list + '</section>'
+      + '<section class="pc pc-y lbp-ways" aria-label="Ways to earn points"><div class="pc-top"><span class="pc-l">Ways to earn points</span>'
+      + '<a class="pc-go" href="#points" data-hq-points>How points work' + ic('chevron-right', 15) + '</a></div>'
+      + '<div class="pc-h">' + ways.length + ' ways <small>to score</small></div><div class="pc-rows">' + ways.map(function(w){
         var up = w[0][0] === 'upsell';
-        return '<div class="pgm-way"><span class="pgm-grow"><b>' + esc(w[0][1]) + '</b><small>' + esc(up ? w[0][2] + ' points, plus ' + kind('dollar')[2] + ' for every $100' : (WAY_DESC[w[0][0]] || '')) + '</small></span><em>' + w[0][2] + (up ? '+' : '') + '</em></div>'; }).join('') + '</section>' + ptsLink('pgm-ptlink') + (recent || '')
+        return '<div class="pc-r lbp-way"><span class="pc-ic" aria-hidden="true">' + ic(WAY_IC[w[0][0]] || 'star', 20) + '</span><span class="pc-t"><b>' + esc(w[0][1]) + '</b><span>' + esc(up ? w[0][2] + ' points, plus ' + kind('dollar')[2] + ' for every $100' : (WAY_DESC[w[0][0]] || '')) + '</span></span><em class="lbp-pts">' + w[0][2] + (up ? '+' : '') + '</em></div>'; }).join('') + '</div></section>' + (recent || '')
       + '<button type="button" class="pgm-card pgm-morebtn" data-lb-pmore aria-expanded="' + phoneMore + '"><span class="pgm-grow"><b>More</b><small>Rank by category' + (canLog ? ', recent entries' : '') + ' and Tech of the Month</small></span>' + ic('chevron-down', 20) + '</button></div>';
   }
   document.addEventListener('click', function(e){

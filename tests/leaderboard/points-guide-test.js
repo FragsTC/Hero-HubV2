@@ -12,7 +12,7 @@ const VP = {
   ipad: { width: 820, height: 1180 }, desktop: { width: 1440, height: 1000 }
 };
 // The cards, in order, as the mockup's RULES (tv4.src.html).
-const CARDS = [['Approved upsell', '3 + $'], ['Asked for by name', '5'], ['Five-star review', '5'],
+const CARDS = [['Approved upsell', '3'], ['Asked for by name', '5'], ['Five-star review', '5'],
   ['No touch-ups all week', '5'], ['Photo or video used', '3'], ['Customer compliment', '2']];
 
 async function open(browser, { role = 'field', viewport = VP.phone, theme = null } = {}) {
