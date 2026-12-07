@@ -287,6 +287,8 @@
     else if(state.filter === 'sent') html += sentHtml();
     else html += viewOf() === 'cards' ? kanbanHtml() : phone() ? cardsHtml() : tableHtml();
     html += '</div>';
+    // js/hq-motion.js: cards that stay on the board glide to their new spots (a done card leaving, a new one landing).
+    var glide = window.hqMotion && window.hqMotion.boardBefore ? window.hqMotion.boardBefore(r) : null;
     r.innerHTML = html;
     paintHeroCounts();
     // Columns / List: the blue thumb slides from the last view shown to the new one.
@@ -294,6 +296,7 @@
     if(vt){ var isL = vt.classList.contains('is-list'); if(vShown != null && vShown !== isL){ vt.classList.toggle('is-list', vShown); void vt.offsetWidth; vt.classList.toggle('is-list', isL); } vShown = isL; }
     landId = null;
     restoreView(keep);
+    if(glide) window.hqMotion.boardAfter(r, glide);
     topAction();
     paintSel();
     if(panelItem) paintPanel();

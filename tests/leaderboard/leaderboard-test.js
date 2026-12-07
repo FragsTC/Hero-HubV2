@@ -284,7 +284,8 @@ const CASES = {
         const pm = await p.evaluate(() => ({ pod: [...document.querySelectorAll('#leaderboard .pgx-pc')].map(c => c.textContent), rows: [...document.querySelectorAll('#leaderboard .lbp-row')].map(r => r.textContent),
           fab: (document.querySelector('.m3-fab:not([hidden])') || {}).textContent || '', inHero: !!document.querySelector('#leaderboard .pgh .pgh-btn') }));
         check(JSON.stringify(pm.pod) === JSON.stringify(['RS242', 'DH301', 'DJ213']), 'phone podium ' + JSON.stringify(pm.pod));
-        check(pm.rows.length === 6 && pm.rows[0] === '1DHDylan H.30' && pm.rows[3] === '4TCYou12', 'phone rows ' + JSON.stringify(pm.rows));
+        // Rows carry an arrow for who moved since last week (Dylan was 3rd, now 1st; Tim was 5th, now 4th; Sam is new).
+        check(pm.rows.length === 6 && pm.rows[0] === '1DHDylan H.▲230' && pm.rows[3] === '4TCYou▲112' && pm.rows[5] === '6SCSam C.6', 'phone rows ' + JSON.stringify(pm.rows));
         check(/Log a win/.test(pm.fab) && !pm.inHero, 'phone Log a win ' + JSON.stringify(pm));
       }
       await wait(p, 600);

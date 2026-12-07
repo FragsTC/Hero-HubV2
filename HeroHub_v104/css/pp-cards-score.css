@@ -14,6 +14,12 @@
 #leaderboard .pc-t > .lbp-bar { display: block; height: 6px; margin-top: 6px; border-radius: 3px; overflow: hidden; background: rgba(17,28,45,.07); }
 #leaderboard .lbp-bar i { display: block; height: 100%; width: var(--w, 0); border-radius: 3px; background: var(--c, #0074BA); }
 #leaderboard .lbp-row .pc-amt { min-width: 28px; text-align: right; }
+#leaderboard .lbp-mv { flex: none; font-size: 11px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#leaderboard .lbp-mv.up { color: #0A8F7E; } #leaderboard .lbp-mv.dn { color: #D6455D; }
+html[data-theme="dark"] #leaderboard .lbp-mv.up { color: #13DEB9; } html[data-theme="dark"] #leaderboard .lbp-mv.dn { color: #FF7A90; }
+#leaderboard .pgx-pod .pgx-pc { position: relative; }
+#leaderboard .pgx-crown { position: absolute; top: -17px; left: 50%; width: 22px; height: 18px; margin-left: -11px; color: #FFC83D; display: grid; place-items: center; }
+#leaderboard .pgx-crown svg { width: 22px; height: 22px; }
 #leaderboard .lbp-way { align-items: flex-start; }
 #leaderboard .lbp-way .pc-ic { margin-top: 1px; }
 #leaderboard .lbp-way .pc-t > span { white-space: normal; line-height: 1.4; margin-top: 2px; font-size: 13px; }

@@ -561,8 +561,11 @@
   window.foGearSearch = function(q){ FO.gearQuery = q; render(); var el = document.getElementById('fo-gear-q'); if(el){ el.focus(); el.setSelectionRange(q.length, q.length); } };
   window.foStep = function(delta){
     if(delta > 0 && !validate()) return;
+    var was = FO.step;
     FO.step = Math.max(1, Math.min(STEPS[FO.mode].length, FO.step + delta));
     render();
+    // js/hq-motion.js: the step bar fills and the next step slides in from the side you're heading.
+    if(FO.step !== was && window.hqMotion && window.hqMotion.mydayStep) window.hqMotion.mydayStep(was, FO.step);
     var root = document.getElementById('fo-myday-root'); if(root && root.getBoundingClientRect().top < 0) root.scrollIntoView({ block: 'start' });
     setTimeout(function(){ var el = document.getElementById('fo-hours'); if(el && !el.value) el.focus(); }, 40);
   };
