@@ -1328,9 +1328,9 @@ const CASES = {
       const { page } = s;
       const r = await page.evaluate(() => {
         const k = document.querySelector('#boards-root .bd-kanban'), c = k.querySelector('.bd-kcol');
-        return { snap: getComputedStyle(k).scrollSnapType, align: getComputedStyle(c).scrollSnapAlign, w: c.getBoundingClientRect().width, over: k.scrollWidth > k.clientWidth };
+        return { snap: getComputedStyle(k).scrollSnapType, align: getComputedStyle(c).scrollSnapAlign, w: c.getBoundingClientRect().width, want: k.clientWidth - parseFloat(getComputedStyle(k).paddingLeft) - parseFloat(getComputedStyle(k).paddingRight) - 40, over: k.scrollWidth > k.clientWidth };
       });
-      check(/x/.test(r.snap) && /mandatory/.test(r.snap) && /start/.test(r.align) && Math.abs(r.w - 268) < 2 && r.over, theme + ' snap ' + JSON.stringify(r));
+      check(/x/.test(r.snap) && /mandatory/.test(r.snap) && /start/.test(r.align) && Math.abs(r.w - r.want) < 2 && r.over, theme + ' snap (columns fill the width, leaving a 40px peek of the next) ' + JSON.stringify(r));
       check(await noHScroll(page), theme + ': page scrolls sideways');
       noErrors(s); await s.close();
     }
