@@ -41,6 +41,10 @@
 .m-sidebar.m-side-wide .hh-desktop-nav .m-nav-item.has-subs > button[data-go] { padding-right: 42px; }
 .m-sidebar.m-side-wide .hh-desktop-nav .m-nav-item > .m-nav-pin,
 .m-sidebar.m-side-wide .hh-desktop-nav button.m-nav-more { top: 4px; }
+/* The pin fades in over the row's right end on hover: the count steps left so the two never overlap. */
+@media (hover: hover) {
+  .m-sidebar.m-side-wide .hh-desktop-nav .m-nav-item:has(> .m-nav-pin):is(:hover, :focus-within) > button[data-go] .m-nav-badge { margin-right: 30px; }
+}
 
 /* "More pages": a row like the others; opens every other page in place. */
 .m-sidebar.m-side-wide .hh-desktop-nav button.m-nav-morepages { width: 100%; margin-top: 10px; }
