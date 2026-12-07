@@ -682,3 +682,6 @@ html[data-theme="dark"] #boards-root .bd-newtag { background: #3BA3E6; color: #0
 .bd-tmenu .bd-mi-back { gap: 6px; font-weight: 700; }
 .bd-tmenu .bd-mi-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; margin-right: 2px; }
 @media (pointer: coarse) { #boards-root .bd-fclear, #boards-root .bd-achip { min-height: 40px; } }
+
+/* The select box sits in the middle of its tap area on cards, clear of the Urgent flag beside it. */
+#boards-root .bd-kitem > .bd-sel, #boards-root .bd-citem > .bd-sel { justify-content: center; align-items: center; }
