@@ -53,6 +53,7 @@ async function openRequests(page) {
   await page.evaluate(() => window.assetTab('requests'));
   await wait(page, 400);
 }
+module.exports = { setup, openRequests, rowsFx };
 const eqCalls = (p) => p.evaluate(() => window.__eqCalls);
 
 const CASES = {

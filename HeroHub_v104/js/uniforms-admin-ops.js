@@ -109,7 +109,7 @@
   }
   function orderHtml(o){
     var over = !gone(o) && o.overage > 0, acts = actionsFor(o);
-    return '<article class="m-card uni-op-order" data-uni-op-order="' + esc(o.id) + '">'
+    return '<article class="pc-r kc-stack uni-op-order" data-uni-op-order="' + esc(o.id) + '">'
       + '<div class="uni-op-top">' + whoHtml(o) + '<div class="uni-op-right">' + statusPill(o) + '<strong class="uni-op-total">' + fmt(o.total) + '</strong></div></div>'
       + '<p class="uni-order-lines">' + esc(summary(o)) + '</p>'
       + (over || o.deducted_at ? '<div class="uni-op-meta">'
@@ -135,8 +135,18 @@
           var n = f[0] === 'all' ? ord.list.length : (counts[f[0]] || 0), on = filter === f[0];
           return '<button type="button" class="uni-op-chip' + (on ? ' on' : '') + '" data-uni-op-filter="' + f[0] + '" aria-pressed="' + on + '">' + esc(f[1]) + '<span class="uni-op-count">' + n + '</span></button>';
         }).join('') + '</div>'
-      + (list.length ? '<div class="uni-op-list">' + list.map(orderHtml).join('') + '</div>' : (ord.err ? '' : emptyHtml(EMPTY[filter])))
+      + (ord.err && !list.length ? '' : ordersCard(list, counts, EMPTY[filter]))
       + '</div>';
+  }
+  // The list is one Home-style card (css/pp-cards.css): what's waiting on a manager as the headline, then the orders
+  // as soft panels with their actions.
+  function ordersCard(list, counts, empty){
+    var pend = counts.pending || 0, f = (FILTERS.filter(function(x){ return x[0] === filter; })[0] || [0, 'All'])[1];
+    var hd = pend ? pend + ' <small>waiting for you</small>' : 'Nothing waiting';
+    return '<section class="pc pc-y uni-op-card" aria-label="Uniform orders"><div class="pc-top"><span class="pc-l">Orders' + (filter === 'all' ? '' : ', ' + esc(f.toLowerCase())) + '</span></div>'
+      + '<div class="pc-h">' + hd + '</div>'
+      + (list.length ? '<div class="pc-rows uni-op-list">' + list.map(orderHtml).join('') + '</div>' : '<div class="pc-s">' + esc(empty) + '</div>')
+      + '</section>';
   }
   async function setStatus(id, status, note){
     var res = await safe(HubDB.client.rpc('hub_uniform_set_status', { p_order: id, p_status: status, p_note: note }));
@@ -153,7 +163,7 @@
   // ---------- Deductions tab ----------
   var historyOpen = false;
   function deductRowHtml(o, kind){
-    return '<article class="m-card uni-op-order uni-op-ded" data-uni-op-order="' + esc(o.id) + '">'
+    return '<article class="pc-r kc-stack uni-op-order uni-op-ded" data-uni-op-order="' + esc(o.id) + '">'
       + '<div class="uni-op-top">' + whoHtml(o) + '<div class="uni-op-right">' + statusPill(o) + '<strong class="uni-op-total">' + fmt(o.overage) + '</strong></div></div>'
       + '<p class="uni-order-lines">' + esc(summary(o)) + '</p>'
       + '<p class="uni-order-meta">Order ' + fmt(o.total) + ' · ' + fmt(o.allotment_used) + ' from the allotment · ' + fmt(o.overage) + ' payroll deduction</p>'
@@ -175,20 +185,20 @@
     var sum = todo.reduce(function(s, o){ return s + Math.round(o.overage * 100); }, 0) / 100;
     el.innerHTML = '<div class="uni-op">'
       + (ord.err ? loadErrHtml() : '')
-      + '<section class="uni-op-group" data-uni-op-group="todo" aria-labelledby="uni-op-todo-h">'
-      +   '<div class="m-card uni-op-sum"><span class="m-chip is-warning">' + icon('dollar', 24) + '</span><div class="uni-op-sum-main">'
-      +     '<div class="uni-bal-label" id="uni-op-todo-h">To deduct</div><strong class="uni-op-sum-amt">' + fmt(sum) + '</strong>'
-      +     '<p class="uni-bal-sub">' + (todo.length ? todo.length + (todo.length === 1 ? ' order' : ' orders') + ' ordered or delivered and not yet taken from payroll. Mark each one once payroll has run it.' : 'Nothing to take from payroll right now.') + '</p>'
-      +   '</div></div>'
-      +   todo.map(function(o){ return deductRowHtml(o, 'todo'); }).join('')
+      + '<section class="pc pc-y uni-op-group" data-uni-op-group="todo" aria-labelledby="uni-op-todo-h">'
+      +   '<div class="pc-top"><h3 class="pc-l" id="uni-op-todo-h">To deduct</h3></div>'
+      +   '<div class="pc-h uni-op-sum-amt">' + (todo.length ? fmt(sum) : 'All taken') + '</div>'
+      +   '<div class="pc-s">' + (todo.length ? todo.length + (todo.length === 1 ? ' order' : ' orders') + ' ordered or delivered and not yet taken from payroll. Mark each one once payroll has run it.' : 'Nothing to take from payroll right now.') + '</div>'
+      +   (todo.length ? '<div class="pc-rows">' + todo.map(function(o){ return deductRowHtml(o, 'todo'); }).join('') + '</div>' : '')
       + '</section>'
-      + '<section class="uni-op-group" data-uni-op-group="upcoming" aria-labelledby="uni-op-up-h">'
-      +   '<h3 class="uni-op-h" id="uni-op-up-h">Upcoming <span>' + (upcoming.length ? fmt(upcoming.reduce(function(s, o){ return s + Math.round(o.overage * 100); }, 0) / 100) + ' in pending orders' : 'No pending orders go over an allotment') + '</span></h3>'
-      +   upcoming.map(function(o){ return deductRowHtml(o, 'upcoming'); }).join('')
+      + '<section class="pc pc-b uni-op-group" data-uni-op-group="upcoming" aria-labelledby="uni-op-up-h">'
+      +   '<div class="pc-top"><h3 class="pc-l" id="uni-op-up-h">Upcoming</h3></div>'
+      +   (upcoming.length ? '<div class="pc-h">' + fmt(upcoming.reduce(function(s, o){ return s + Math.round(o.overage * 100); }, 0) / 100) + ' <small>in pending orders</small></div>' : '<div class="pc-h">None</div><div class="pc-s">No pending orders go over an allotment.</div>')
+      +   (upcoming.length ? '<div class="pc-rows">' + upcoming.map(function(o){ return deductRowHtml(o, 'upcoming'); }).join('') + '</div>' : '')
       + '</section>'
-      + '<details class="uni-op-group uni-op-history" data-uni-op-group="done"' + (historyOpen ? ' open' : '') + '>'
-      +   '<summary class="uni-op-h">' + icon('chevron-right', 18) + 'Deducted <span>' + done.length + '</span></summary>'
-      +   (done.length ? done.map(function(o){ return deductRowHtml(o, 'done'); }).join('') : '<p class="uni-op-none">No deductions marked yet.</p>')
+      + '<details class="pc pc-g uni-op-group uni-op-history" data-uni-op-group="done"' + (historyOpen ? ' open' : '') + '>'
+      +   '<summary class="pc-top uni-op-h"><span class="pc-l">Deducted</span><span class="kc-sum">' + done.length + icon('chevron-right', 18) + '</span></summary>'
+      +   (done.length ? '<div class="pc-rows">' + done.map(function(o){ return deductRowHtml(o, 'done'); }).join('') + '</div>' : '<p class="pc-s uni-op-none">No deductions marked yet.</p>')
       + '</details>'
       + '</div>';
   }
@@ -301,14 +311,14 @@
     var y = nyYear();
     el.innerHTML = '<div class="uni-op">'
       + (al.err ? '<div class="uni-err uni-load-err" role="alert"><span>Couldn’t load allotments: ' + esc(al.err) + '</span><button type="button" class="btn-secondary uni-retry" data-uni-op-retry="allotments">Try again</button></div>' : '')
-      + '<section class="m-card uni-op-default" aria-labelledby="uni-op-default-h">'
-      +   '<div class="uni-op-default-main"><h3 class="uni-op-h" id="uni-op-default-h">Company default</h3><p class="uni-bal-sub">Everyone gets this each calendar year unless they have their own amount below.</p></div>'
+      + '<section class="pc pc-g uni-op-default" aria-labelledby="uni-op-default-h">'
+      +   '<div class="uni-op-default-main"><h3 class="pc-l uni-op-h" id="uni-op-default-h">Company default</h3><p class="uni-bal-sub">Everyone gets this each calendar year unless they have their own amount below.</p></div>'
       +   '<div class="uni-op-default-form"><label class="m-sr" for="uni-op-default">Default yearly allotment</label><div class="uni-op-money"><span aria-hidden="true">$</span><input type="text" inputmode="decimal" id="uni-op-default" value="' + esc(defDraft != null ? defDraft : amountText(al.def)) + '" autocomplete="off"></div>'
       +   '<button type="button" class="btn-primary uni-op-btn" data-uni-op-save-default>Save</button></div>'
       +   (defMsg ? '<p class="uni-err" role="alert">' + esc(defMsg) + '</p>' : '')
       + '</section>'
-      + '<section class="m-card uni-op-people" aria-labelledby="uni-op-people-h">'
-      +   '<div class="uni-op-people-head"><h3 class="uni-op-h" id="uni-op-people-h">Per person · ' + y + '</h3><p class="uni-bal-sub"><strong>Yearly</strong> replaces the default every year. <strong>This year only</strong> replaces both for ' + y + ' and falls away on Jan 1. Leave a field blank to clear it.</p></div>'
+      + '<section class="pc pc-b uni-op-people" aria-labelledby="uni-op-people-h">'
+      +   '<div class="uni-op-people-head"><h3 class="pc-l uni-op-h" id="uni-op-people-h">Per person · ' + y + '</h3><p class="uni-bal-sub"><strong>Yearly</strong> replaces the default every year. <strong>This year only</strong> replaces both for ' + y + ' and falls away on Jan 1. Leave a field blank to clear it.</p></div>'
       +   (al.staff.length ? al.staff.map(staffRowHtml).join('') : '<p class="uni-op-none">No active staff.</p>')
       + '</section>'
       + '</div>';

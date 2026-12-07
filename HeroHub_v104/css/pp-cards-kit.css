@@ -1,1 +1,204 @@
-/* Hero-style cards: page group "kit". */
+/* Hero-style cards: page group "kit" (Equipment, Forms, Uniforms, Bids). The cards are built with the shared classes
+   in css/pp-cards.css (pc, pc-top, pc-h, pc-lg, pc-rows, pc-r). This file only (1) gives those classes the text
+   colours they read from Home outside #mdash, (2) undoes each page's older card and row rules where they would win,
+   and (3) adds the few pieces these pages need (a verb on a row, stacked order panels, coloured status words). */
+
+/* (1) The ink pp-cards.css reads (defined on #mdash only). */
+#assets, #forms, #uniforms, #bids, #forms-root, #uni-root, #uni-admin-root, #bids-root { --md-ink: var(--m-text, #10202E); --md-ink2: var(--m-text-2, #4B5B6B); }
+
+/* (3) Shared bits. Status words inside a row's second line: red (default), amber, green, blue, muted. */
+:is(#assets, #forms, #uniforms, #bids) .pc-t em.is-g { color: #1F7A4D; }
+:is(#assets, #forms, #uniforms, #bids) .pc-t em.is-b { color: var(--m-primary-text, #0067A6); }
+:is(#assets, #forms, #uniforms, #bids) .pc-t em.is-m { color: var(--m-text-2); font-weight: 600; }
+html[data-theme="dark"] :is(#assets, #forms, #uniforms, #bids) .pc-t em.is-g { color: #5FD19B; }
+/* A quiet verb before a row's chevron ("Return", "Check out"): the row itself is the button. */
+.kc-go { flex: none; font-size: 13px; font-weight: 700; color: var(--m-primary-text, #0067A6); white-space: nowrap; }
+html[data-theme="dark"] .kc-go { color: #6CB8EC; }
+/* A soft panel whose content runs in lines (an order with its lines, payroll and buttons). */
+.pc-r.kc-stack { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
+.pc-r :focus-visible, button.pc-r:focus-visible { outline: 2px solid var(--m-primary, #0074BA); outline-offset: 2px; }
+.pc h2.pc-l, .pc h3.pc-l { margin: 0; line-height: 1.3; }
+.pc .pc-rows:first-child { margin-top: 0; }
+
+/* ---------- Equipment: Requests ---------- */
+#asset-requests .eq-card { margin-top: 4px; }
+#asset-requests .eq-group { margin: 16px 0 0; }
+#asset-requests .eq-group + .eq-group { margin-top: 14px; }
+#asset-requests .eq-gh { margin: 0 0 8px 2px; font-size: 13px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--m-text-2); }
+#asset-requests .eq-list.pc-rows { margin: 0; border: 0; border-radius: 0; overflow: visible; background: none; }
+#asset-requests .eq-row.pc-r { display: flex; grid-template-columns: none; gap: 12px; min-height: 60px; padding: 10px 12px; border: 1px solid rgba(220,229,238,.8); border-radius: 18px; background: rgba(240,245,250,.85); }
+@media (hover: hover) and (pointer: fine) { #asset-requests .eq-row.pc-r:hover { background: rgba(232,240,248,.95); } }
+#asset-requests .eq-row .md-ra { width: 38px; height: 38px; }
+#asset-requests .pc-t em.eq-pill { display: inline; padding: 0; border-radius: 0; background: none; font-size: inherit; font-weight: 700; white-space: nowrap; }
+#asset-requests .pc-t em.is-wait { color: #8A6100; } #asset-requests .pc-t em.is-late { color: #B3261E; }
+html[data-theme="dark"] #asset-requests .eq-row.pc-r { background: rgba(255,255,255,.04); border-color: rgba(255,255,255,.07); }
+@media (hover: hover) and (pointer: fine) { html[data-theme="dark"] #asset-requests .eq-row.pc-r:hover { background: rgba(255,255,255,.07); } }
+html[data-theme="dark"] #asset-requests .pc-t em.is-wait { color: #F0C35A; } html[data-theme="dark"] #asset-requests .pc-t em.is-late { color: #FF8A78; }
+html[data-theme="dark"] #asset-requests .pc-t em.is-seen { color: #5FD19B; }
+html[data-theme="dark"] #asset-requests .eq-row .md-ra { filter: saturate(.9) brightness(.92); }
+
+/* ---------- Equipment: the tools list ---------- */
+/* The card: page-field.css (.fd .fx-card) and the phone rules (css/pgx-gear.css) both restyle .tl-list. */
+#asset-all.fd .tl-list.pc { overflow: hidden; padding: 18px 18px 16px; margin: 0 0 14px; border-radius: 30px; border: 1px solid #E3EAF2;
+  background: radial-gradient(130% 120% at 100% 0%, var(--pc-glow) 0, rgba(255,255,255,0) 55%), linear-gradient(180deg, #FFFFFF, #F7FAFD);
+  box-shadow: 0 1px 0 #fff inset, 0 1px 2px rgba(17,28,45,.05), 0 14px 34px -10px rgba(17,28,45,.18); }
+html[data-theme="dark"] #asset-all.fd .tl-list.pc { background: radial-gradient(130% 120% at 100% 0%, var(--pc-glow) 0, rgba(0,0,0,0) 55%), linear-gradient(180deg, #213048, #1B2739); border-color: #2C3B52; box-shadow: 0 1px 0 rgba(255,255,255,.05) inset, 0 16px 34px -8px rgba(0,0,0,.55); }
+#asset-all .tl-rows { margin-top: 14px; }
+/* Each tool a soft panel. Laptops keep the four columns inside it. */
+#asset-all.fd .tl-rows > .tl-row { min-height: 60px; padding: 10px 12px; border: 1px solid rgba(220,229,238,.8); border-radius: 18px; background: rgba(240,245,250,.85); transition: transform .18s cubic-bezier(.2,.8,.2,1), background-color .18s; }
+#asset-all.fd .tl-rows > .tl-row:active { transform: scale(.985); }
+@media (hover: hover) and (pointer: fine) { #asset-all.fd .tl-rows > .tl-row:hover { background: rgba(232,240,248,.95); } }
+#asset-all.fd .tl-rows > .tl-row.sel { background: color-mix(in srgb, var(--m-primary-light, #E5F1F8) 80%, transparent); border-color: color-mix(in srgb, var(--m-primary, #0074BA) 35%, transparent); }
+#asset-all.fd .tl-rows > .tl-row:focus-visible { outline: 2px solid var(--m-primary, #0074BA); outline-offset: 2px; }
+#asset-all.fd .tl-rows > .tl-detail { margin: -2px 0 2px; border: 0; border-radius: 14px; background: var(--m-surface-2); }
+html[data-theme="dark"] #asset-all.fd .tl-rows > .tl-row { background: rgba(255,255,255,.04); border-color: rgba(255,255,255,.07); }
+@media (hover: hover) and (pointer: fine) { html[data-theme="dark"] #asset-all.fd .tl-rows > .tl-row:hover { background: rgba(255,255,255,.07); } }
+html[data-theme="dark"] #asset-all.fd .tl-rows > .tl-row.sel { background: rgba(90,184,240,.12); border-color: rgba(90,184,240,.3); }
+#asset-all.fd .tl-list.pc > .tl-head { margin-top: 14px; height: 28px; padding: 0 13px; background: none; border: 0; font-size: 13px; }
+#asset-all.fd .tl-list.pc > .tl-head + .tl-rows { margin-top: 4px; }
+#asset-all.fd .tl-list.pc > .tl-foot { padding: 12px 4px 0; border: 0; }
+#asset-all .tl-none { margin-top: 14px; }
+/* Phones: the coloured tile, the name, one line with the status as a coloured word; a verb and a chevron at the right. */
+#asset-all .gx-ln em { font-style: normal; font-weight: 700; color: #B3261E; flex: none; }
+#asset-all .gx-ln em.is-y { color: #8A6100; } #asset-all .gx-ln em.is-g { color: #1F7A4D; } #asset-all .gx-ln em.is-b { color: var(--m-primary-text, #0067A6); }
+html[data-theme="dark"] #asset-all .gx-ln em { color: #FF8A78; }
+html[data-theme="dark"] #asset-all .gx-ln em.is-y { color: #F0C35A; } html[data-theme="dark"] #asset-all .gx-ln em.is-g { color: #5FD19B; } html[data-theme="dark"] #asset-all .gx-ln em.is-b { color: #6CB8EC; }
+#asset-all .gx-wh { padding-left: 0; color: var(--m-text-2); }
+#asset-all .gx-act { align-items: center; gap: 4px; color: var(--m-text-2); }
+@media (max-width: 1023px) {
+  #asset-all.fd .tl-rows > .tl-row { gap: 12px; }
+  #asset-all.fd .tl-rows .gx-tl { width: 38px; height: 38px; flex-basis: 38px; border-radius: 12px; }
+  #asset-all.fd .tl-rows .tl-item strong { font-weight: 650; }
+}
+/* "With you today" (laptops). */
+#asset-all .tl-mine.pc { display: block; margin: 0 0 14px; overflow: hidden; }
+#asset-all .tl-mine .pc-r.tl-mi { display: flex; grid-template-columns: none; gap: 12px; margin: 0; padding: 10px 12px; border: 1px solid rgba(220,229,238,.8); border-left-width: 1px; cursor: pointer; }
+html[data-theme="dark"] #asset-all .tl-mine .pc-r.tl-mi { border-color: rgba(255,255,255,.07); }
+@media (min-width: 1180px) { #asset-all .tl-mine .pc-rows { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 6px; } }
+
+/* ---------- Forms ---------- */
+/* Signed forms: page-forms.css (.fm .fm-signed, .fm .fm-row grid) and the phone rules (#forms-root) restyle it. */
+#forms-root .fm-signed.pc { padding: 18px 18px 16px; margin: 14px 0 16px; border-radius: 30px; border: 1px solid #E3EAF2;
+  background: radial-gradient(130% 120% at 100% 0%, var(--pc-glow) 0, rgba(255,255,255,0) 55%), linear-gradient(180deg, #FFFFFF, #F7FAFD);
+  box-shadow: 0 1px 0 #fff inset, 0 1px 2px rgba(17,28,45,.05), 0 14px 34px -10px rgba(17,28,45,.18); }
+html[data-theme="dark"] #forms-root .fm-signed.pc { background: radial-gradient(130% 120% at 100% 0%, var(--pc-glow) 0, rgba(0,0,0,0) 55%), linear-gradient(180deg, #213048, #1B2739); border-color: #2C3B52; box-shadow: 0 1px 0 rgba(255,255,255,.05) inset, 0 16px 34px -8px rgba(0,0,0,.55); }
+#forms-root .fm-signed.pc > .fm-signed-h { display: flex; padding: 0; margin: 0; align-items: center; }
+#forms-root .fm-signed.pc > .fm-signed-h h3 { font-size: 13.5px; font-weight: 600; letter-spacing: 0; color: var(--m-text-2); }
+#forms-root .fm-signed.pc .fm-tools { padding: 14px 0 0; }
+#forms-root .fm-signed.pc .fm-list { margin-top: 14px; }
+#forms-root .fm-signed.pc .fm-list > li { display: block; }
+#forms-root .fm-signed .fm-row.pc-r { display: flex; grid-template-columns: none; gap: 12px; min-height: 60px; padding: 10px 12px; border: 1px solid rgba(220,229,238,.8); border-radius: 18px; background: rgba(240,245,250,.85); color: inherit; }
+@media (hover: hover) and (pointer: fine) { #forms-root .fm-signed .fm-row.pc-r:hover { background: rgba(232,240,248,.95); } }
+html[data-theme="dark"] #forms-root .fm-signed .fm-row.pc-r { background: rgba(255,255,255,.04); border-color: rgba(255,255,255,.07); }
+@media (hover: hover) and (pointer: fine) { html[data-theme="dark"] #forms-root .fm-signed .fm-row.pc-r:hover { background: rgba(255,255,255,.07); } }
+#forms-root .fm-row .pc-t { gap: 0; }
+#forms-root .fm-row .pc-t > b { font-size: 15px; font-weight: 650; }
+#forms-root .fm-row .pc-t > span { display: block; font-size: 12.5px; color: var(--m-text-2); }
+#forms-root .fm-row.is-void .pc-t > b { text-decoration: line-through; color: var(--m-text-2); }
+#forms-root .fm-row .fm-row-ph { display: inline !important; }
+#forms-root .fm-row > svg { color: var(--m-text-2); flex: none; }
+#forms-root .fm-row .gx-sig { width: 56px; height: 24px; }
+#forms-root .fm-none { margin-top: 14px; }
+/* Recently signed (beside the header on a foldable's screens): the same build inside the header's second card. */
+.kc-aside > .pgh-aside { background: radial-gradient(130% 120% at 100% 0%, rgba(31,138,91,.12) 0, rgba(255,255,255,0) 55%), linear-gradient(180deg, #FFFFFF, #F7FAFD); border: 1px solid #E3EAF2; box-shadow: 0 1px 0 #fff inset, 0 1px 2px rgba(17,28,45,.05), 0 14px 34px -10px rgba(17,28,45,.18); }
+html[data-theme="dark"] .kc-aside > .pgh-aside { background: radial-gradient(130% 120% at 100% 0%, rgba(95,209,155,.12) 0, rgba(0,0,0,0) 55%), linear-gradient(180deg, #213048, #1B2739); border-color: #2C3B52; box-shadow: 0 1px 0 rgba(255,255,255,.05) inset, 0 16px 34px -8px rgba(0,0,0,.55); }
+.kc-aside > .pgh-aside > .pgh-ah h2 { font-size: 13.5px; font-weight: 600; color: var(--m-text-2); letter-spacing: 0; }
+.kc-aside > .pgh-aside .pc-h { margin-top: 2px; }
+.kc-aside > .pgh-aside .pc-rows { margin-top: 12px; }
+
+/* ---------- Uniforms ---------- */
+/* Balance (laptops; phones show it in the header). */
+#uni-root .uni-balance.pc { margin: 0 0 16px; }
+#uni-root .uni-balance .uni-bal-figs { display: block; }
+#uni-root .uni-balance .uni-bal-left { font-size: inherit; font-weight: inherit; color: inherit; letter-spacing: inherit; }
+#uni-root .uni-balance small.uni-bal-allot { font-size: 15px; font-weight: 600; color: var(--m-text-2); white-space: nowrap; }
+#uni-root .uni-balance .uni-bal-used { font-size: inherit; color: inherit; margin: 0; }
+#uni-root .uni-balance .uni-bal-bar { flex: none; width: auto; height: 8px; margin-top: 12px; border-radius: 99px; overflow: hidden; background: rgba(17,28,45,.08); }
+#uni-root .uni-balance .uni-bal-bar > span { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #2FAE74, #5FD19B); }
+html[data-theme="dark"] #uni-root .uni-balance .uni-bal-bar { background: rgba(255,255,255,.1); }
+/* Items: the card surface, its photo in a soft panel. */
+#uni-root .uni-item.kc-item { border-radius: 24px; border: 1px solid #E3EAF2; background: linear-gradient(180deg, #FFFFFF, #F7FAFD); box-shadow: 0 1px 0 #fff inset, 0 1px 2px rgba(17,28,45,.05), 0 14px 34px -14px rgba(17,28,45,.18); }
+#uni-root .uni-item.kc-item .uni-item-media { margin: 8px 8px 0; border-radius: 18px; overflow: hidden; }
+html[data-theme="dark"] #uni-root .uni-item.kc-item { background: linear-gradient(180deg, #213048, #1B2739); border-color: #2C3B52; box-shadow: 0 1px 0 rgba(255,255,255,.05) inset, 0 16px 34px -12px rgba(0,0,0,.55); }
+@media (max-width: 1023px) {
+  #uni-root .uni-item.kc-item { border: 1px solid #E3EAF2; background: linear-gradient(180deg, #FFFFFF, #F7FAFD); box-shadow: 0 1px 0 #fff inset, 0 1px 2px rgba(17,28,45,.05), 0 10px 24px -12px rgba(17,28,45,.16); }
+  #uni-root .uni-item.kc-item .uni-item-media { margin: 0 0 8px; border-radius: 16px; }
+  html[data-theme="dark"] #uni-root .uni-item.kc-item { background: linear-gradient(180deg, #213048, #1B2739); border-color: #2C3B52; box-shadow: none; }
+}
+/* My orders: one card, each order a soft panel. uniforms.css and the phone rules restyle .uni-orders / .uni-order. */
+#uni-root .uni-orders.pc { display: block; gap: 0; margin-top: 24px; padding: 18px 18px 16px; border-radius: 30px; border: 1px solid #E3EAF2;
+  background: radial-gradient(130% 120% at 100% 0%, var(--pc-glow) 0, rgba(255,255,255,0) 55%), linear-gradient(180deg, #FFFFFF, #F7FAFD);
+  box-shadow: 0 1px 0 #fff inset, 0 1px 2px rgba(17,28,45,.05), 0 14px 34px -10px rgba(17,28,45,.18); }
+html[data-theme="dark"] #uni-root .uni-orders.pc { background: radial-gradient(130% 120% at 100% 0%, var(--pc-glow) 0, rgba(0,0,0,0) 55%), linear-gradient(180deg, #213048, #1B2739); border-color: #2C3B52; box-shadow: 0 1px 0 rgba(255,255,255,.05) inset, 0 16px 34px -8px rgba(0,0,0,.55); }
+#uni-root .uni-orders.pc .pc-l { font-size: 13.5px; font-weight: 600; letter-spacing: 0; color: var(--m-text-2); }
+#uni-root .uni-orders .uni-order.pc-r { display: flex; flex-direction: column; align-items: stretch; gap: 8px; margin: 0; padding: 10px 12px; border: 1px solid rgba(220,229,238,.8); border-radius: 18px; background: rgba(240,245,250,.85); box-shadow: none; }
+html[data-theme="dark"] #uni-root .uni-orders .uni-order.pc-r { background: rgba(255,255,255,.04); border-color: rgba(255,255,255,.07); }
+#uni-root .uni-order .uni-order-top { display: flex; align-items: center; gap: 12px; flex-wrap: nowrap; }
+#uni-root .uni-order .pc-t b.uni-order-lines { margin: 0; white-space: normal; font-size: 15px; line-height: 1.3; }
+#uni-root .uni-order .uni-order-date { font-size: inherit; color: inherit; }
+#uni-root .uni-order .pc-t em.uni-status.is-y { color: #8A6100; } html[data-theme="dark"] #uni-root .uni-order .pc-t em.uni-status.is-y { color: #F0C35A; }
+#uni-root .uni-order .uni-order-total { margin-left: 0; font-size: 15px; font-weight: 800; }
+#uni-root .uni-order .uni-order-meta, #uni-root .uni-order .uni-order-note, #uni-root .uni-order .uni-order-actions { margin: 0 0 0 50px; }
+#uni-root .uni-order .uni-order-note { background: rgba(255,255,255,.7); }
+html[data-theme="dark"] #uni-root .uni-order .uni-order-note { background: rgba(255,255,255,.05); }
+#uni-root .uni-order .uni-order-actions { justify-content: flex-start; }
+#uni-root .uni-order .uni-cancel { min-height: 44px; }
+@media (max-width: 420px) { #uni-root .uni-order .uni-order-meta, #uni-root .uni-order .uni-order-note, #uni-root .uni-order .uni-order-actions { margin-left: 0; } }
+
+/* ---------- Uniforms: admin tabs ---------- */
+#uni-admin-root .pc { margin: 14px 0 0; }
+#uni-admin-root .pc .pc-l { font-size: 13.5px; font-weight: 600; color: var(--m-text-2); letter-spacing: 0; text-transform: none; }
+#uni-admin-root .uni-op-list.pc-rows { display: flex; flex-direction: column; gap: 6px; margin-top: 14px; }
+#uni-admin-root .uni-op-order.pc-r { margin: 0; padding: 12px; border-radius: 18px; box-shadow: none; }
+#uni-admin-root .uni-op-order .uni-op-top { display: flex; align-items: center; gap: 12px; }
+#uni-admin-root .uni-op-order .uni-op-right { margin-left: auto; }
+#uni-admin-root .uni-op-order .uni-op-total { font-weight: 800; font-variant-numeric: tabular-nums; }
+#uni-admin-root .uni-op-order .uni-op-actions { margin-top: 2px; }
+#uni-admin-root .uni-op-order .uni-op-btn { min-height: 44px; }
+#uni-admin-root .uni-op-history > summary { cursor: pointer; list-style: none; }
+#uni-admin-root .uni-op-history > summary::-webkit-details-marker { display: none; }
+#uni-admin-root .uni-op-history .kc-sum { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: var(--m-text-2); font-variant-numeric: tabular-nums; }
+#uni-admin-root .uni-op-history .kc-sum svg { transition: transform .2s cubic-bezier(.2,.8,.2,1); }
+#uni-admin-root .uni-op-history[open] .kc-sum svg { transform: rotate(90deg); }
+#uni-admin-root .uni-op-history > summary:focus-visible { outline: 2px solid var(--m-primary, #0074BA); outline-offset: 2px; border-radius: 12px; }
+#uni-admin-root .uni-op-default.pc, #uni-admin-root .uni-op-people.pc { padding: 18px; border-radius: 30px; }
+#uni-admin-root .uni-op-people.pc .uni-op-staff { border-radius: 18px; }
+@media (prefers-reduced-motion: reduce) { #uni-admin-root .uni-op-history .kc-sum svg { transition: none; } #asset-all.fd .tl-rows > .tl-row { transition: none; } #asset-all.fd .tl-rows > .tl-row:active { transform: none; } }
+
+/* ---------- Bids: the list card ---------- */
+/* bids.css sizes .bq-card (24px corners, 20/24px padding) and lays the rows out as a table; the card takes the Home build. */
+#bids-root .bq-listcard.pc { padding: 18px 18px 16px; border-radius: 30px; border: 1px solid #E3EAF2;
+  background: radial-gradient(130% 120% at 100% 0%, var(--pc-glow) 0, rgba(255,255,255,0) 55%), linear-gradient(180deg, #FFFFFF, #F7FAFD);
+  box-shadow: 0 1px 0 #fff inset, 0 1px 2px rgba(17,28,45,.05), 0 14px 34px -10px rgba(17,28,45,.18); }
+html[data-theme="dark"] #bids-root .bq-listcard.pc { background: radial-gradient(130% 120% at 100% 0%, var(--pc-glow) 0, rgba(0,0,0,0) 55%), linear-gradient(180deg, #213048, #1B2739); border-color: #2C3B52; box-shadow: 0 1px 0 rgba(255,255,255,.05) inset, 0 16px 34px -8px rgba(0,0,0,.55); }
+#bids-root .bq-listcard.pc { margin-top: 0; }
+/* The tabs: a soft segmented track under the headline. */
+#bids-root .bq-listcard.pc > .bq-head { margin: 14px 0 0; padding: 0; border: 0; gap: 10px; }
+#bids-root .bq-listcard.pc .bq-tabs { margin: 0; }
+#bids-root .bq-listcard.pc .bq-new-btn { margin: 0; }
+#bids-root .bq-list.pc-rows { margin: 14px 0 0; }
+#bids-root .bq-list .bq-row.pc-r { display: flex; flex-direction: row; grid-template-columns: none; align-items: center; gap: 12px; min-height: 60px; padding: 10px 12px; border: 1px solid rgba(220,229,238,.8); border-radius: 18px; background: rgba(240,245,250,.85); }
+@media (hover: hover) and (pointer: fine) { #bids-root .bq-list .bq-row.pc-r:hover { background: rgba(232,240,248,.95); } }
+html[data-theme="dark"] #bids-root .bq-list .bq-row.pc-r { background: rgba(255,255,255,.04); border-color: rgba(255,255,255,.07); }
+@media (hover: hover) and (pointer: fine) { html[data-theme="dark"] #bids-root .bq-list .bq-row.pc-r:hover { background: rgba(255,255,255,.07); } }
+#bids-root .bq-list .bq-row.pc-r:focus-visible { outline: 2px solid var(--m-primary, #0074BA); outline-offset: 2px; }
+#bids-root .bq-row .bq-tx.pc-t { display: block; width: auto; }
+#bids-root .bq-row .bq-tx.pc-t > b { font-size: 15px; font-weight: 650; white-space: nowrap; }
+#bids-root .bq-row .bq-tx.pc-t > span { display: block; font-size: 13px; /* the bids page keeps text at 13px+ */ color: var(--m-text-2); }
+#bids-root .bq-row .pc-t .bq-who { display: inline; font-size: inherit; color: inherit; }
+#bids-root .bq-row .bq-end { flex: none; flex-direction: row; gap: 0; }
+#bids-root .bq-row > svg { flex: none; color: var(--m-text-2); }
+#bids-root .bq-row.is-past .bq-tx b { color: var(--m-text-2); }
+#bids-root .bq-none { margin: 14px 2px 4px; }
+#bids-root .bq-row .bq-stx { display: none; }
+/* Phones: the header above already shows the stage legend; the stage moves into the row's second line. */
+@media (max-width: 719px) { #bids-root .bq-listcard.pc > .pc-lg { display: none; } }
+@media (max-width: 599px) {
+  #bids-root .bq-row .bq-end { display: none; }
+  #bids-root .bq-row .bq-stx { display: inline; }
+  /* The tabs sit inside the card's padding now, so they size to their labels to fit one line. */
+  #bids-root .bq-listcard.pc .bq-tabs { grid-auto-columns: auto; }
+  #bids-root .bq-listcard.pc .bq-tabs .m3-tab { padding: 0 4px; }
+}
+/* Phones: the title may take two lines so long bid names stay readable. */
+@media (max-width: 599px) { #bids-root .bq-row .bq-tx.pc-t > b { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; } }

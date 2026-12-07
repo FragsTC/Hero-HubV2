@@ -363,16 +363,16 @@
   }
   var STATUS = { pending: ['Pending', 'pill-amber'], ordered: ['Ordered', ''], delivered: ['Delivered', 'pill-green'], declined: ['Declined', 'pill-red'], cancelled: ['Cancelled', 'uni-pill-muted'] };
 
+  // Laptops (phones show it in the blue header): a Home-style card (css/pp-cards.css) with what's left as the headline,
+  // the year's allotment as the line under it and a thin bar of what's used. The paycheck rule is spelled out at checkout.
   function balanceHtml(){
     var b = state.bal;
-    if(!b) return '<section class="m-card uni-balance"><span class="m-chip is-warning">' + icon('alert-triangle', 24) + '</span><div class="uni-bal-main"><div class="uni-bal-label">Uniform allotment</div><p class="uni-bal-sub">' + esc(state.balErr || 'Couldn’t load your uniform balance.') + '</p></div><button type="button" class="btn-secondary uni-retry" data-uni-retry>Try again</button></section>';
+    if(!b) return '<section class="pc pc-y uni-balance" aria-label="Uniform allotment"><div class="pc-top"><span class="pc-l">Uniform allotment</span><button type="button" class="pc-go uni-retry" data-uni-retry>Try again' + icon('chevron-right', 15) + '</button></div><div class="pc-h">Not loaded</div><div class="pc-s">' + esc(state.balErr || 'Couldn’t load your uniform balance.') + '</div></section>';
     var pct = b.allotment > 0 ? Math.min(100, Math.round(b.used / b.allotment * 100)) : 100;
-    // One slim row: what's left, the yearly amount, a thin bar. The paycheck rule is spelled out at checkout.
-    return '<section class="m-card uni-balance" aria-label="Uniform allotment">'
-      + '<span class="uni-bal-ic" aria-hidden="true">' + icon('shirt', 18) + '</span>'
-      + '<div class="uni-bal-figs"><strong class="uni-bal-left">' + fmt(b.remaining) + ' left</strong><span class="uni-bal-allot">of ' + fmt(b.allotment) + ' / year</span></div>'
+    return '<section class="pc pc-g uni-balance" aria-label="Uniform allotment"><div class="pc-top"><span class="pc-l">Uniform allotment, ' + esc(b.year || '') + '</span></div>'
+      + '<div class="pc-h uni-bal-figs"><span class="uni-bal-left">' + fmt(b.remaining) + ' left</span> <small class="uni-bal-allot">of ' + fmt(b.allotment) + ' / year</small></div>'
       + '<div class="uni-bal-bar" role="progressbar" aria-label="Allotment used" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '" title="' + esc(fmt(b.used) + ' used in ' + b.year) + '"><span style="width:' + pct + '%"></span></div>'
-      + '<span class="uni-bal-used">' + fmt(b.used) + ' used</span>'
+      + '<div class="pc-lg"><span><i class="pc-d"></i><span class="uni-bal-used">' + fmt(b.used) + ' used</span></span><span>Resets January 1</span></div>'
       + '</section>';
   }
   function sizeSelectHtml(item, p){
@@ -400,7 +400,7 @@
   }
   function itemHtml(item, show){
     var p = pickFor(item);
-    return '<article class="m-card uni-item" data-uni-item="' + esc(item.id) + '"' + (show === false ? ' hidden' : '') + '>'
+    return '<article class="m-card uni-item kc-item" data-uni-item="' + esc(item.id) + '"' + (show === false ? ' hidden' : '') + '>'
       + '<div class="uni-item-media">' + photoHtml(item) + faceToggleHtml(item) + '</div>'
       + '<div class="uni-item-body">'
       +   '<div class="uni-item-head"><h3 class="uni-item-name">' + esc(item.name) + '</h3><span class="uni-item-price" data-uni-price>' + cardPrice(item, p) + '</span></div>'
@@ -425,24 +425,27 @@
       + '<div class="uni-grid" id="uni-cat-panel" role="tabpanel" aria-labelledby="uni-cat-' + idx + '">'
       + state.items.map(function(it){ return itemHtml(it, inTab(it, cur)); }).join('') + '</div>';
   }
+  // My orders: one Home-style card. The headline is what's still open, the legend counts each status, and each order
+  // is a soft panel: what was ordered, its status in colour and the date, the total; a payroll line, the manager's
+  // note and Cancel only where they apply.
+  var TONE = { pending: 'is-y', ordered: 'is-b', delivered: 'is-g', declined: '', cancelled: 'is-m' };
   function ordersHtml(){
-    var list = state.orders;
-    var body = !list.length ? window.hqEmpty({ inline: true, title: 'You haven’t ordered any uniforms yet.' })
-      : list.map(function(o){
+    var list = state.orders, c = { pending: 0, ordered: 0, delivered: 0, declined: 0, cancelled: 0 };
+    list.forEach(function(o){ if(o.status in c) c[o.status]++; });
+    var hd = c.pending ? c.pending + ' <small>waiting for approval</small>' : c.ordered ? c.ordered + ' <small>on the way</small>' : list.length ? 'All delivered' : 'No orders yet';
+    var lg = list.length ? '<div class="pc-lg">' + [['is-y', c.pending + ' pending'], ['', c.ordered + ' ordered'], ['is-g', c.delivered + ' delivered'], ['is-r', c.declined + ' declined']].filter(function(x, i){ return i < 3 || c.declined; })
+      .map(function(x){ return '<span><i class="pc-d ' + x[0] + '"></i>' + x[1] + '</span>'; }).join('') + '</div>' : '<div class="pc-s">Pick a size above and tap Add. Your orders show up here.</div>';
+    var body = list.map(function(o){
         var st = STATUS[o.status] || [o.status, ''], over = Number(o.overage) || 0, gone = o.status === 'declined' || o.status === 'cancelled';
-        var meta = '';
-        if(!gone && over > 0) meta = fmt(o.allotment_used) + ' from your allotment · ' + fmt(over) + ' payroll deduction' + (o.deducted_at ? ' · Deducted ' + fmtDate(o.deducted_at) : '');
-        else if(!gone) meta = 'Covered by your allotment';
-        else meta = 'Nothing was charged';
-        return '<article class="m-card uni-order" data-uni-order="' + esc(o.id) + '">'
-          + '<div class="uni-order-top"><span class="pill uni-status ' + st[1] + '">' + esc(st[0]) + '</span><span class="uni-order-date">' + esc(fmtDate(o.created_at)) + '</span><strong class="uni-order-total">' + fmt(o.total) + '</strong></div>'
-          + '<p class="uni-order-lines">' + esc(orderSummary(o)) + '</p>'
-          + '<p class="uni-order-meta">' + esc(meta) + '</p>'
+        var meta = !gone && over > 0 ? fmt(o.allotment_used) + ' from your allotment, ' + fmt(over) + ' payroll deduction' + (o.deducted_at ? ', deducted ' + fmtDate(o.deducted_at) : '') : '';
+        return '<article class="pc-r uni-order" data-uni-order="' + esc(o.id) + '">'
+          + '<div class="uni-order-top"><span class="pc-ic" aria-hidden="true">' + icon('shirt', 20) + '</span><span class="pc-t"><b class="uni-order-lines">' + esc(orderSummary(o)) + '</b><span><em class="uni-status ' + (TONE[o.status] || '') + '">' + esc(st[0]) + '</em>, <span class="uni-order-date">' + esc(fmtDate(o.created_at)) + '</span></span></span><strong class="pc-amt uni-order-total">' + fmt(o.total) + '</strong></div>'
+          + (meta ? '<p class="uni-order-meta">' + esc(meta) + '</p>' : '')
           + (o.note ? '<p class="uni-order-note"><span>Note:</span> ' + esc(o.note) + '</p>' : '')
           + (o.status === 'pending' ? '<div class="uni-order-actions"><button type="button" class="btn-secondary uni-cancel" data-uni-cancel="' + esc(o.id) + '">Cancel</button></div>' : '')
           + '</article>';
       }).join('');
-    return '<section class="uni-orders" aria-labelledby="uni-orders-title"><h2 class="section-title" id="uni-orders-title">My orders</h2>' + body + '</section>';
+    return '<section class="pc pc-b uni-orders" aria-labelledby="uni-orders-title"><div class="pc-top"><h2 class="pc-l" id="uni-orders-title">My orders</h2></div><div class="pc-h">' + hd + '</div>' + lg + (body ? '<div class="pc-rows">' + body + '</div>' : '') + '</section>';
   }
   function cartHtml(){
     var lines = cart.lines(), total = cart.total(), n = lines.reduce(function(s, l){ return s + l.qty; }, 0);

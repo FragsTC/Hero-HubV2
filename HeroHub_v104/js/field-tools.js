@@ -40,9 +40,9 @@
   }
   function mine(){ var u = me(); return items().filter(function(i){ return (i.status === 'Checked Out' || (i.status === 'Needs Repair' && i.employee)) && isMe(i.employee, (lastOf(i, ['Check Out']) || {}).staff_id); }); }
   function shown(){
-    var q = norm(FT.q), my = FT.mine ? mine() : null;
+    var q = norm(FT.q), my = FT.mine ? mine().map(function(i){ return i.tag; }) : null;
     return items().filter(function(i){
-      if(my && my.indexOf(i) < 0) return false;
+      if(my && my.indexOf(i.tag) < 0) return false;
       if(FT.status && i.status !== FT.status) return false;
       if(FT.cat && group(i) !== FT.cat) return false;
       return !q || norm([i.tag, i.asset, i.category, i.employee, i.truck, window.hqAssetLocation(i)].join(' ')).indexOf(q) >= 0;
@@ -55,17 +55,21 @@
       '<div id="fd-tl-mine"></div>' +
       '<div class="tl-bar"><div class="fx-search">' + ic('search', 18) + '<input class="fx-input" id="fd-tl-q" type="search" placeholder="Search by name or tag, e.g. PW-004" aria-label="Search tools" oninput="fdToolsSearch(this.value)"></div><div class="tl-mgr" id="fd-tl-mgr"></div></div>' +
       '<div class="tl-chips" id="fd-tl-chips" role="group" aria-label="Filter tools"></div>' +
-      '<div class="fx-card tl-list" id="fd-tl-list"></div><div class="gx-only" id="fd-tl-more"></div></div>' +
+      '<section class="fx-card tl-list pc pc-b" id="fd-tl-list" aria-label="Tools"></section><div class="gx-only" id="fd-tl-more"></div></div>' +
       '<div id="fd-tl-side"></div></div>';
   }
+  // "With you today" (laptops; phones use the My tools switch): a Home-style card (css/pp-cards.css), one row per tool
+  // you have out. The whole row opens its return panel.
   function mineHtml(){
     var list = mine();
     if(!list.length) return '';
-    return '<section class="fx-card tl-mine" aria-label="With you today"><div class="tl-mine-h"><h3>With you today</h3><span>Return at end of day</span></div>' + list.map(function(i){
+    return '<section class="pc pc-y tl-mine" aria-label="With you today"><div class="pc-top"><span class="pc-l">With you today</span></div>' +
+      '<div class="pc-h">' + list.length + ' <small>' + (list.length === 1 ? 'tool' : 'tools') + ' to return</small></div><div class="pc-s">Bring ' + (list.length === 1 ? 'it' : 'them') + ' back at the end of the day.</div><div class="pc-rows">' + list.map(function(i){
       var co = lastOf(i, ['Check Out']);
-      return '<div class="tl-mi"><span class="gl">' + ic(F().itemIcon(i), 22) + '</span><strong>' + esc(i.asset || i.tag) + '</strong><small>' + esc(i.tag) + (co && co.ts ? ' · since ' + esc(F().clock(co.ts)) : '') + (co && co.goingOn ? ' · ' + esc(co.goingOn) : '') + '</small>' +
-        '<button type="button" class="fx-btn sm" onclick="fdToolsOpen(\'' + esc(i.tag) + '\',\'return\')">' + ic('swap', 16) + 'Return</button></div>';
-    }).join('') + '</section>';
+      return '<button type="button" class="pc-r tl-mi" onclick="fdToolsOpen(\'' + esc(i.tag) + '\',\'return\')" aria-label="' + esc('Return ' + (i.asset || i.tag)) + '"><span class="pc-ic" aria-hidden="true">' + ic(F().itemIcon(i), 20) + '</span>' +
+        '<span class="pc-t"><b>' + esc(i.asset || i.tag) + '</b><span>' + esc([i.tag, co && co.ts ? 'since ' + F().clock(co.ts) : '', co && co.goingOn].filter(Boolean).join(', ')) + '</span></span>' +
+        '<span class="kc-go">Return</span>' + ic('chevron-right', 16) + '</button>';
+    }).join('') + '</div></section>';
   }
   function chipsHtml(){
     var all = items(), c = {}, g = {};
@@ -107,19 +111,19 @@
   function tileHtml(i){ var g = F().itemIcon(i); return '<span class="gx-tl gx-' + (TILE[g] || 'sky') + '" aria-hidden="true">' + ic(g, 22) + '</span>'; }
   // Phones: Check out on tools in the yard, Return only on your own; everything else opens from a row tap.
   function phActHtml(i){
-    var t = esc(i.tag), co = lastOf(i, ['Check Out']);
-    if(i.status === 'Available') return '<button type="button" class="gx-pillb" onclick="event.stopPropagation();fdToolsOpen(\'' + t + '\',\'out\')">Check out</button>';
-    if(i.status === 'Checked Out' && isMe(i.employee, co && co.staff_id)) return '<button type="button" class="gx-pillb alt" onclick="event.stopPropagation();fdToolsOpen(\'' + t + '\',\'return\')">Return</button>';
-    return '';
+    var co = lastOf(i, ['Check Out']);
+    var verb = i.status === 'Available' ? 'Check out' : i.status === 'Checked Out' && isMe(i.employee, co && co.staff_id) ? 'Return' : '';
+    return (verb ? '<span class="kc-go">' + verb + '</span>' : '') + ic('chevron-right', 16);
   }
   function shortName(n){ var p = String(n || '').trim().split(/\s+/); return p[0] + (p[1] ? ' ' + p[1].charAt(0) + '.' : ''); }
+  var EM = { ok: 'is-g', warn: 'is-y', pri: 'is-b', r: '' };
   function lineHtml(i){
     var p = TAG[i.status] || ['pri', i.status || 'Unknown'], co = lastOf(i, ['Check Out']), where;
     if(i.status === 'Checked Out') where = isMe(i.employee, co && co.staff_id) ? 'You' : shortName(i.employee || 'Someone');
     else if(i.status === 'On Truck') where = i.truck || 'A truck';
-    else if(i.status === 'Needs Repair') where = '';
-    else where = i.tag;
-    return '<small class="gx-ln"><span class="gx-st ' + p[0] + '">' + esc(p[1]) + '</span>' + (where ? '<span class="gx-wh"> · ' + esc(where) + '</span>' : '') + '</small>';
+    else if(i.status === 'Needs Repair') where = ((lastOf(i, ['Maintenance', 'Check In', 'Edit Asset']) || {}).notes || '');
+    else where = window.hqAssetLocation(i) || i.tag;
+    return '<small class="gx-ln"><em class="' + EM[p[0]] + '">' + esc(p[1]) + '</em>' + (where ? '<span class="gx-wh">, ' + esc(where) + '</span>' : '') + '</small>';
   }
   // Phones: the blue hero card (js/page-hero.js) with the tool count, what's out or broken, and the All / My tools /
   // Requests switch. The long tab row, scan, search and filters move into the More card under the list.
@@ -191,16 +195,33 @@
       '<ul>' + h.map(function(e){ return '<li><strong>' + esc(e.type || 'Update') + '</strong> <span>' + esc(F().when(e.date, e.ts, true)) + (e.employee ? ' · ' + esc(e.employee) : '') + (e.condition ? ' · ' + esc(e.condition) : '') + (e.location ? ' · kept at ' + esc(e.location) : '') + (e.notes ? ' · ' + esc(e.notes) : '') + '</span></li>'; }).join('') + '</ul>' +
       (typeof assetFileLinks === 'function' ? assetFileLinks(i.files) : '') + '</div>';
   }
+  // The list card (Home style, css/pp-cards.css): a label, one headline (what needs attention), a dot legend of where
+  // the tools are, then the tools as soft rows. Laptops keep the column heads and the row actions inside it.
+  function cardHead(){
+    var all = items(), c = { 'Available': 0, 'Checked Out': 0, 'On Truck': 0, 'Needs Repair': 0 };
+    all.forEach(function(i){ if(i.status in c) c[i.status]++; });
+    var go = mgr() ? '<button type="button" class="pc-go" onclick="assetTab(\'add\')">Add tool' + ic('chevron-right', 15) + '</button>' : '';
+    if(!all.length) return '<div class="pc-top"><span class="pc-l">All tools</span>' + go + '</div><div class="pc-h">No tools yet</div><div class="pc-s">' + (mgr() ? 'Add each tool once, then the team checks it out and back in here.' : 'A manager adds the company’s tools here.') + '</div>';
+    if(FT.mine){
+      var n = mine().length;
+      return '<div class="pc-top"><span class="pc-l">My tools</span></div><div class="pc-h">' + (n ? n + ' <small>with you</small>' : 'Nothing checked out') + '</div><div class="pc-s">' + (n ? 'Return ' + (n === 1 ? 'it' : 'them') + ' at the end of the day.' : 'Tools you check out show up here.') + '</div>';
+    }
+    var fix = c['Needs Repair'], out = c['Checked Out'];
+    var head = fix ? fix + ' <small>need' + (fix === 1 ? 's' : '') + ' repair</small>' : out ? out + ' <small>checked out</small>' : 'All in the yard';
+    var lg = [['is-g', c['Available'] + ' in the yard'], ['', c['On Truck'] + ' on a truck'], ['is-y', out + ' out'], ['is-r', fix + ' to fix']].filter(function(x, k){ return k !== 1 || c['On Truck']; });
+    return '<div class="pc-top"><span class="pc-l">All tools</span></div><div class="pc-h">' + head + '</div>' +
+      '<div class="pc-lg">' + lg.map(function(x){ return '<span><i class="pc-d ' + x[0] + '"></i>' + x[1] + '</span>'; }).join('') + '</div>';
+  }
   function listHtml(){
     var list = shown(), total = items().length;
-    if(!total) return window.hqEmpty({ icon: 'tool', title: 'No tools yet', text: mgr() ? 'Add each tool once, then the team checks it out and back in here.' : 'A manager adds the company’s tools here.', action: mgr() ? { label: 'Add your first tool', onclick: "assetTab('add')" } : null });
-    return '<div class="tl-head" aria-hidden="true"><span>Item</span><span>Status</span><span>Where / who</span><span></span></div>' +
-      (list.length ? list.map(function(i){
+    if(!total) return cardHead();
+    return cardHead() + '<div class="tl-head" aria-hidden="true"><span>Item</span><span>Status</span><span>Where / who</span><span></span></div>' +
+      (list.length ? '<div class="pc-rows tl-rows">' + list.map(function(i){
         var t = esc(i.tag);
         return '<div class="tl-row' + (FT.sel === i.tag ? ' sel' : '') + '" data-tag="' + t + '" role="button" tabindex="0" aria-label="' + esc((i.asset || i.tag) + ', ' + (PILL[i.status] || [0, i.status])[1]) + '" onclick="fdToolsRow(\'' + t + '\')" onkeydown="if(event.key===\'Enter\'&&event.target===this)fdToolsRow(\'' + t + '\')">' +
           '<span class="tl-item">' + tileHtml(i) + '<span class="gl">' + ic(F().itemIcon(i), 22) + '</span><span><strong>' + esc(i.asset || 'Unnamed tool') + '</strong><small>' + t + ' · ' + esc(i.category || 'Other') + '</small>' + lineHtml(i) + '</span></span>' +
           '<span class="tl-st">' + pill(i.status) + '</span><span class="tl-where">' + whereHtml(i) + '</span><span class="tl-act">' + actHtml(i) + '</span><span class="gx-act">' + phActHtml(i) + '</span></div>' + (FT.open[i.tag] ? detailHtml(i) : '');
-      }).join('') : FT.mine && !FT.q && !FT.status && !FT.cat ? '<div class="fx-empty gx-none">You don’t have any tools checked out.</div>' : '<div class="fx-empty"><strong>Nothing matches</strong>Try another search or filter.</div>') +
+      }).join('') + '</div>' : FT.mine && !FT.q && !FT.status && !FT.cat ? '' : '<div class="pc-s tl-none"><b>Nothing matches.</b> Try another search or filter.</div>') +
       '<div class="tl-foot"><span>Showing ' + list.length + ' of ' + total + '</span><span>Tap a row for details' + (mgr() ? '; ⋯ for edit, truck and QR' : '') + '</span></div>';
   }
   function mgrHtml(){
