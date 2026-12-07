@@ -656,3 +656,10 @@ body.bd-selecting .m3-fab { display: none !important; }
 .hdp-hint { margin: 2px 0 0; font-size: 13px; color: var(--m-text-2); text-align: center; }
 html[data-theme="dark"] .hdp-d.is-today { color: #5AB8F0; box-shadow: inset 0 0 0 1.5px #5AB8F0; }
 html[data-theme="dark"] .hdp-d.on { background: #0074BA; color: #fff; }
+
+/* New tag: items Claude's check-ins added that the board's owner hasn't opened yet. */
+#boards-root .bd-newtag { flex: none; align-self: center; display: inline-flex; align-items: center; height: 20px; padding: 0 7px; margin-left: 6px; border-radius: 10px; background: #0074BA; color: #fff; font: 700 11px/20px var(--m-font); letter-spacing: .02em; vertical-align: middle; }
+#boards-root .bd-title-text:has(.bd-newtag) { display: flex; align-items: center; gap: 0; }
+#boards-root .bd-title-text:has(.bd-newtag) .bd-tt { min-width: 0; }
+#boards-root .bd-ktitle .bd-newtag { margin-left: 4px; }
+html[data-theme="dark"] #boards-root .bd-newtag { background: #3BA3E6; color: #0B1A2B; }

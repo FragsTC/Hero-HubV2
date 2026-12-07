@@ -97,6 +97,15 @@
 
   // ---------- permissions (the server decides; these only shape the page) ----------
   function isOwner(){ return !!(state.current && state.current.owner && state.current.owner === me()); }
+  // Items the check-in routines added that the board's owner hasn't opened yet carry a New tag (only the owner sees it).
+  function isNew(it){ return !!(it && it.checkin_new && isOwner()); }
+  function newTag(it){ return isNew(it) ? '<span class="bd-newtag" data-bd-newtag="' + esc(it.id) + '">New<span class="m-sr"> from Claude</span></span>' : ''; }
+  function markSeen(it){
+    if(!isNew(it)) return;
+    it.checkin_new = false;
+    [].forEach.call(document.querySelectorAll('#boards-root [data-bd-newtag="' + it.id + '"]'), function(t){ t.remove(); });
+    safe(db().rpc('hub_board_seen', { p_item: it.id }));
+  }
   // A board whose owner left management: admins can move and remove its items.
   function ownerGone(){
     if(!state.current || !state.staff.length) return false;
@@ -729,8 +738,8 @@
   function rowHtml(it, cols){
     var ed = canEdit(it), mv = canMove();
     var title = ed
-      ? '<button type="button" class="bd-title-text" data-bd-title-edit title="' + esc(it.title) + '"><span class="bd-tt">' + esc(it.title) + '</span></button>'
-      : '<button type="button" class="bd-title-text" data-bd-open title="' + esc(it.title) + '"><span class="bd-tt">' + esc(it.title) + '</span></button>';
+      ? '<button type="button" class="bd-title-text" data-bd-title-edit title="' + esc(it.title) + '"><span class="bd-tt">' + esc(it.title) + '</span>' + newTag(it) + '</button>'
+      : '<button type="button" class="bd-title-text" data-bd-open title="' + esc(it.title) + '"><span class="bd-tt">' + esc(it.title) + '</span>' + newTag(it) + '</button>';
     var cls = (isDoneVal(state.columns, it) ? ' is-done' : '') + (sel[it.id] ? ' is-sel' : '');
     var h = '<tr data-bd-item="' + esc(it.id) + '"' + (cls ? ' class="' + cls.slice(1) + '"' : '') + '><td class="bd-td-title"><div class="bd-title-wrap">' +
       (selBox(it) || '<span class="bd-sel-sp"></span>') +
@@ -764,7 +773,7 @@
         var n = commentsOf(it.id).length;
         var sb = selBox(it), dn = isDoneVal(state.columns, it), tk = tickHtml(it, dn);
         return '<div class="bd-citem' + (sb ? ' has-sel' : '') + (tk ? ' has-tick' : '') + (sel[it.id] ? ' is-sel' : '') + (landId === it.id ? ' is-land' : '') + (holding[it.id] ? ' is-hold' : '') + '">' + sb + tk + '<button type="button" class="bd-card' + (dn ? ' is-done' : '') + '" data-bd-card="' + esc(it.id) + '">' +
-          '<span class="bd-card-top"><span class="bd-card-title">' + esc(it.title) + '</span>' + (n ? '<span class="bd-card-n">' + icon('chat', 14) + n + '</span>' : '') + '</span>' +
+          '<span class="bd-card-top"><span class="bd-card-title">' + esc(it.title) + '</span>' + newTag(it) + (n ? '<span class="bd-card-n">' + icon('chat', 14) + n + '</span>' : '') + '</span>' +
           '<span class="bd-card-meta"><span class="bd-card-status">' + s + '</span><span class="bd-card-pri">' + p + '</span><span class="bd-card-due">' + (d ? icon('calendar-event', 14) + d : '') + '</span>' + fromChip(it) + '</span></button></div>';
       }).join('') : '<p class="bd-muted bd-card-empty">' + (hid ? 'Nothing here matches the quick filters.' : g.kind === 'inbox' ? 'Nothing from others right now.' : 'No items yet.') + '</p>') +
       (canAddTo(g) ? '<div class="bd-card-add">' + addHtml(g) + '</div>' : '') + '</div>';
@@ -844,7 +853,7 @@
     if(ppl.length) meta += '<span class="bd-pav t-' + avTone(ppl[0].uid) + '" title="' + esc(ppl.map(function(p){ return p.name; }).join(', ')) + '">' + esc(initials(ppl[0].name)) + (ppl.length > 1 ? '<sup>+' + (ppl.length - 1) + '</sup>' : '') + '<span class="m-sr">People: ' + esc(ppl.map(function(p){ return p.name; }).join(', ')) + '</span></span>';
     var sb = selBox(it), tk = tickHtml(it, done);
     return '<div class="' + wrap + ' bd-pitem' + (sb ? ' has-sel' : '') + (tk ? ' has-tick' : '') + (flag ? ' has-flag' : '') + (sel[it.id] ? ' is-sel' : '') + (landId === it.id ? ' is-land' : '') + (holding[it.id] ? ' is-hold' : '') + '"' + (wrap === 'bd-kitem' ? ' role="listitem"' : '') + '>' + sb + tk +
-      '<button type="button" class="bd-kcard bd-pcard' + (done ? ' is-done' : '') + '" data-bd-card="' + esc(it.id) + '"><span class="bd-ktitle"><span class="bd-card-title">' + esc(it.title) + '</span></span>' +
+      '<button type="button" class="bd-kcard bd-pcard' + (done ? ' is-done' : '') + '" data-bd-card="' + esc(it.id) + '"><span class="bd-ktitle"><span class="bd-card-title">' + esc(it.title) + '</span>' + newTag(it) + '</span>' +
       (meta ? '<span class="bd-pmeta">' + meta + '</span>' : '') + flag + '</button></div>';
   }
   function kcardHtml(it, x){
@@ -868,7 +877,7 @@
       (ppl.length > 3 ? '<span class="bd-kav bd-kav-more" aria-hidden="true">+' + (ppl.length - 3) + '</span>' : '') + '<span class="m-sr">People: ' + esc(ppl.map(function(p){ return p.name; }).join(', ')) + '</span></span>' : '';
     var sb = selBox(it), tk = tickHtml(it, done);
     return '<div class="bd-kitem' + (sb ? ' has-sel' : '') + (tk ? ' has-tick' : '') + (sel[it.id] ? ' is-sel' : '') + (landId === it.id ? ' is-land' : '') + (holding[it.id] ? ' is-hold' : '') + '" role="listitem">' + sb + tk + '<button type="button" class="bd-kcard' + (done ? ' is-done' : '') + '" data-bd-card="' + esc(it.id) + '">' +
-      '<span class="bd-ktitle"><span class="bd-ksq" style="background:' + dot + '" aria-hidden="true"></span><span class="bd-card-title">' + esc(it.title) + '</span></span>' +
+      '<span class="bd-ktitle"><span class="bd-ksq" style="background:' + dot + '" aria-hidden="true"></span><span class="bd-card-title">' + esc(it.title) + '</span>' + newTag(it) + '</span>' +
       (chips ? '<span class="bd-kchips">' + chips + (!left && !note ? avs : '') + '</span>' : '') +
       (note ? '<span class="bd-knote">' + esc(note) + '</span>' : '') +
       (left || (avs && (note || !chips)) ? '<span class="bd-kfoot"><span class="bd-kfoot-l">' + left + '</span>' + avs + '</span>' : '') + '</button></div>';
@@ -1564,6 +1573,7 @@
     panelReturn = from || document.activeElement;
     paintPanel();
     p.hidden = false; $('bd-panel-back').hidden = false;
+    markSeen(it);
     document.body.classList.add('bd-panel-open');
     var ht = $('bd-panel-h'); if(ht && ht.tagName === 'TEXTAREA') autoGrow(ht);
     panelErr('');
