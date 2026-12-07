@@ -339,8 +339,25 @@ const SL = [
   () => { const p = list('w').sort((a, b) => b.w.s5 - a.w.s5)[0]; if (!p || p.w.s5 < 1) return null;
     return { t: 'Most five-star reviews', s: 'This week, 5 points each', h: `${slideAv(p)}<div><div class="nm">${esc(p.n)}</div><div class="big g"><b>${p.w.s5}</b><span>five-star reviews</span></div></div>` }; },
   () => { const f = firstToday(); if (!f) return null; const p = PP[f.id];
-    return { t: 'First on the board today', s: 'First approved upsell this morning', h: `${slideAv(p)}<div><div class="nm">${esc(p.n)}</div><div class="big b"><b>${esc(f.time)}</b><span>${f.ap}${f.job ? ', ' + esc(f.job) : ''}</span></div></div>` }; }
+    return { t: 'First on the board today', s: 'First approved upsell this morning', h: `${slideAv(p)}<div><div class="nm">${esc(p.n)}</div><div class="big b"><b>${esc(f.time)}</b><span>${f.ap}${f.job ? ', ' + esc(f.job) : ''}</span></div></div>` }; },
+  // ---- from Hero HQ (hub_tv_board.hq): always has something, so the card keeps moving on a quiet day ----
+  () => ({ t: 'How to earn points', s: 'Every way to score this week', h: `<div class="earn">${CHIPS.map((c, i) => `<div><b>+${c[0]}</b><span>${esc(EARN[i] || c[1])}</span></div>`).join('')}</div>` }),
+  () => { const a = hq().announcement; if (!a || !a.title) return null;
+    return { t: 'Announcement', s: [a.author ? 'From ' + a.author : '', a.ts > 1e11 ? monthDay(+a.ts) : ''].filter(Boolean).join(', ') || 'Latest from Hero HQ',
+      h: `<div class="ann"><div class="nm">${esc(a.title)}</div>${a.body ? `<div class="tx">${esc(a.body)}</div>` : ''}</div>` }; },
+  ...[0, 1, 2].map((i) => () => { const x = (hq().shouts || [])[i]; if (!x || !x.to) return null;
+    const p = who({ staff_id: x.to_id || 'shout-' + x.to, name: x.to });
+    return { t: 'Shout-out', s: x.from ? 'From ' + x.from : 'From the team', h: `${slideAv(p)}<div class="sho"><div class="nm">${esc(x.to)}</div><div class="tx">\u201c${esc(x.reason)}\u201d</div></div>` }; }),
+  () => { const u = (hq().upcoming || []).filter((e) => e && e.title && /^\d{4}-\d{2}-\d{2}$/.test(e.date)); if (!u.length) return null;
+    return { t: 'Coming up', s: 'The next seven days', h: `<div class="up">${u.map((e) => `<div><b>${esc(dayLabel(e.date))}</b><span>${esc(e.title)}</span></div>`).join('')}</div>` }; }
 ];
+const EARN = ['Approved upsell, +1 per $100', 'Five-star review', 'Asked for by name', 'No touch-ups all week', 'Photo or video used', 'Customer compliment'];
+const hq = () => (srv && srv.hq && typeof srv.hq === 'object' ? srv.hq : {});
+function dayLabel(iso) {   // "Today", "Tomorrow", else "Wed, Dec 9" (calendar dates are ET days)
+  const [y, m, d] = iso.split('-').map(Number), dn = Math.round(Date.UTC(y, m - 1, d) / 864e5), t = dayNo(srv.now);
+  if (dn === t) return 'Today'; if (dn === t + 1) return 'Tomorrow';
+  return DAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()].slice(0, 3) + ', ' + MONTHS[m - 1].slice(0, 3) + ' ' + d;
+}
 let si = -1;
 function spot() {
   if (!srv || expired) return;
@@ -636,8 +653,8 @@ function take(b) {
     store.set('tvReload', isoDay(b.now));
     if (store.get('tvReload') === isoDay(b.now)) { location.reload(); return; }
   }
-  // The fresh-week screen takes turns with the board (45 s of every 3 min) so the TV keeps moving on a quiet Monday.
-  setFresh(open && p.wd === 1 && !(b.week.events || []).length && b.now % FRESH_CYCLE < FRESH_ON);
+  // The board always shows: the fresh-week screen that used to take turns with it on a quiet Monday is retired.
+  setFresh(false);
   if (open) {
     if (p.wd === 1 && b.week.champion_last && store.get('tvChamp') !== isoDay(b.week.start)) { store.set('tvChamp', isoDay(b.week.start)); Q.unshift({ t: 'champ' }); }
     if (store.get('tvHuddle') !== isoDay(b.now)) { store.set('tvHuddle', isoDay(b.now)); if (!Q.some((x) => x.t === 'huddle')) Q.push({ t: 'huddle' }); }
