@@ -8,7 +8,8 @@
 const $ = (id) => document.getElementById(id);
 const ENDPOINT = 'https://nppnaqupnfxxfbnihcoy.supabase.co/functions/v1/tv-board';
 const APP = 'https://hero-hub-window-hero-rdu1.vercel.app/';
-const POLL = 15000;            // ask for the board this often
+const POLL = 15000;
+const FRESH_CYCLE = 180000, FRESH_ON = 45000;   // Monday before the first point: fresh screen 45 s of every 3 min            // ask for the board this often
 const RPC = 'https://nppnaqupnfxxfbnihcoy.supabase.co/rest/v1/rpc/hub_tv_pair_start';
 const PUBKEY = 'sb_publishable_peAHpAh9Hcb-6A6jwkc9zQ_tgk7gVAL';   // the app's public key (js/config.js), not a secret
 const KEY = 'hqTvKey';         // this TV's own key (localStorage); it never leaves the TV except as the x-tv-code header
@@ -635,7 +636,8 @@ function take(b) {
     store.set('tvReload', isoDay(b.now));
     if (store.get('tvReload') === isoDay(b.now)) { location.reload(); return; }
   }
-  setFresh(open && p.wd === 1 && !(b.week.events || []).length);
+  // The fresh-week screen takes turns with the board (45 s of every 3 min) so the TV keeps moving on a quiet Monday.
+  setFresh(open && p.wd === 1 && !(b.week.events || []).length && b.now % FRESH_CYCLE < FRESH_ON);
   if (open) {
     if (p.wd === 1 && b.week.champion_last && store.get('tvChamp') !== isoDay(b.week.start)) { store.set('tvChamp', isoDay(b.week.start)); Q.unshift({ t: 'champ' }); }
     if (store.get('tvHuddle') !== isoDay(b.now)) { store.set('tvHuddle', isoDay(b.now)); if (!Q.some((x) => x.t === 'huddle')) Q.push({ t: 'huddle' }); }

@@ -474,6 +474,18 @@ const CASES = {
     check(!s.errors.length, 'errors ' + s.errors.join(' | ')); await s.close();
   },
 
+  // a quiet Monday: the fresh screen takes turns with the board instead of sitting there all day
+  async monday_fresh_rotates(browser) {
+    const b = fresh();
+    const s = await openTv(browser, { now: b.now, first: b });
+    const p = s.page;
+    check(await has(p, '#fresh.on'), 'fresh-week screen not shown at first');
+    s.ctl.next(tick(b, 60e3)); await nextPoll(s, 3000);
+    check(!(await has(p, '#fresh.on')), 'fresh screen did not give way to the board');
+    s.ctl.next(tick(b, 180e3)); await nextPoll(s, 3000);
+    check(await has(p, '#fresh.on'), 'fresh screen did not come back');
+    check(!s.errors.length, 'errors ' + s.errors.join(' | ')); await s.close();
+  },
   async monday_fresh(browser) {
     const b = fresh();
     const s = await openTv(browser, { now: b.now, first: b });
