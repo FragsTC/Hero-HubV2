@@ -42,8 +42,10 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;cursor:none}
 .seg span:focus-visible{box-shadow:0 0 0 3px rgba(143,203,242,.7)}
 @keyframes fill{to{transform:scaleX(1)}}
 .live{flex:none;display:flex;align-items:center;gap:10px;padding:10px 18px;border-radius:999px;background:rgba(224,83,61,.12);border:1px solid rgba(224,83,61,.3);font-size:19px;font-weight:650;color:#FFB4A6}
-.live i{width:10px;height:10px;border-radius:50%;background:#e0533d;animation:pulse 2s infinite}
-@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(224,83,61,.6)}70%,100%{box-shadow:0 0 0 11px rgba(224,83,61,0)}}
+/* The live dot's ripple is a scaled ring (transform and opacity run on the GPU; an animated box-shadow repaints every frame). */
+.live i{width:10px;height:10px;border-radius:50%;background:#e0533d}
+.live i::after{content:"";position:absolute;inset:0;border-radius:50%;background:rgba(224,83,61,.6);animation:pulse 2s infinite}
+@keyframes pulse{0%{transform:scale(1);opacity:1}70%,100%{transform:scale(3.2);opacity:0}}
 .cd{flex:none;display:flex;align-items:flex-end;gap:6px}
 .cd>small{font-size:18px;color:var(--t2);margin-right:10px;padding-bottom:8px;text-align:right;line-height:1.25}
 .cd .u{width:74px;text-align:center;padding:7px 0 7px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08)}
@@ -63,9 +65,11 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;cursor:none}
   display:flex;flex-direction:column;align-items:center;padding:28px 24px 26px;overflow:hidden}
 .pc::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:linear-gradient(90deg,transparent,var(--md),transparent)}
 .pc::after{content:"";position:absolute;top:0;bottom:0;width:55%;left:-70%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.07),transparent);transform:skewX(-12deg);opacity:0}
+/* The sheens sweep with transform (moving left would re-run layout every frame): -70% to 130% of the card is 200/55 of the sheen's own width. */
 .pc.r1{border-color:rgba(227,182,91,.34);background:linear-gradient(180deg,rgba(227,182,91,.14),rgba(255,255,255,.025) 50%,rgba(255,255,255,.015))}
 .pc.r1::after{opacity:1;animation:sheen 7s var(--e) infinite 1s}
-@keyframes sheen{0%{left:-70%}35%,100%{left:130%}}
+@keyframes sheen{0%{transform:translateX(0) skewX(-12deg)}35%,100%{transform:translateX(363.6%) skewX(-12deg)}}
+@keyframes sheen2{0%{transform:translateX(0) skewX(-14deg)}35%,100%{transform:translateX(450%) skewX(-14deg)}}
 .pc-rk{position:absolute!important;left:28px;top:18px;font-size:64px;font-weight:250;line-height:1;color:var(--md);letter-spacing:-.04em}
 .pc-mv{position:absolute!important;right:26px;top:28px}
 .pc-av{width:140px;height:140px;margin-top:30px;flex:none}
@@ -82,6 +86,9 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;cursor:none}
 .pc-st{margin-top:8px;display:flex;gap:20px;font-size:20px;color:var(--t2)}
 .pc-st span{display:flex;align-items:center;gap:8px}
 .pc-st svg{width:21px;height:21px;color:var(--blue2)}
+.pc-st{flex-wrap:wrap;justify-content:center;row-gap:4px}.pc-st span{white-space:nowrap}
+.pc-st .usd{flex-basis:100%;justify-content:center;font-size:22px}
+.pc-st .usd,.lr-sub .usd{color:#5EE6A8;font-weight:800}
 .pc-ft{margin-top:auto;display:flex;gap:8px;flex-wrap:nowrap;justify-content:center;min-height:40px}
 
 .av{display:flex;align-items:center;justify-content:center;border-radius:50%;overflow:hidden;font-weight:650;letter-spacing:.01em;color:hsl(var(--h) 70% 88%);background:linear-gradient(145deg,hsl(var(--h) 42% 36%),hsl(var(--h) 52% 17%));box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
@@ -92,6 +99,9 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;cursor:none}
 .tag.st{background:rgba(255,174,31,.10);border-color:rgba(255,174,31,.22);color:var(--warm)}
 .tag.gd{background:rgba(227,182,91,.13);border-color:rgba(227,182,91,.3);color:var(--gold2)}
 .tag.fb{background:rgba(59,163,230,.13);border-color:rgba(59,163,230,.3);color:#8FCBF2}
+/* On the podium cards the tags read like the stats line above them (icon and words, no pill), so the card stays calm. */
+.pc-ft{gap:22px;min-height:30px;align-items:center}
+.pc-ft .tag{height:auto;padding:0;border:0;background:none;font-size:20px;font-weight:600;gap:8px}
 .mv{display:inline-flex;align-items:center;gap:3px;font-size:19px;font-weight:650}
 .mv svg{width:20px;height:20px}
 .mv.up{color:var(--up)}.mv.dn{color:var(--dn)}.mv.eq{color:var(--t3)}
@@ -114,7 +124,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;cursor:none}
 .lr-pt{text-align:right}
 .lr-pt .odo{font-size:34px;font-weight:600;letter-spacing:-.02em}
 .lr-pt .bar{display:block;height:4px;border-radius:4px;background:rgba(255,255,255,.08);margin-top:8px;overflow:hidden}
-.lr-pt .bar i{position:absolute!important;inset:0 auto 0 0;border-radius:4px;background:linear-gradient(90deg,#0074BA,var(--blue2));transition:width .9s var(--e)}
+.lr-pt .bar i{position:absolute!important;inset:0;border-radius:4px;background:linear-gradient(90deg,#0074BA,var(--blue2));transform-origin:0 50%;transform:scaleX(0);transition:transform .9s var(--e)}
 .hit{border-color:rgba(59,163,230,.6)!important;background:rgba(59,163,230,.13)!important}
 .pc.hit{box-shadow:0 0 0 1px rgba(59,163,230,.6),0 0 50px rgba(59,163,230,.25),0 30px 60px rgba(0,0,0,.45)}
 .pop{position:absolute!important;font-size:34px;font-weight:700;color:var(--up);animation:pop 1.6s var(--e) forwards;pointer-events:none}
@@ -133,7 +143,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;cursor:none}
 /* spotlight */
 #spl{left:1276px;top:666px;width:588px;height:318px;overflow:hidden;transition:border-color .6s,background .6s}
 #spl.gold{border-color:rgba(227,182,91,.32);background:linear-gradient(150deg,rgba(227,182,91,.17),rgba(227,182,91,.03) 50%,rgba(255,255,255,.015))}
-#spl.gold::after{content:"";position:absolute;top:0;bottom:0;width:40%;left:-50%;background:linear-gradient(100deg,transparent,rgba(255,236,190,.10),transparent);transform:skewX(-14deg);animation:sheen 9s var(--e) infinite 1s}
+#spl.gold::after{content:"";position:absolute;top:0;bottom:0;width:40%;left:-50%;background:linear-gradient(100deg,transparent,rgba(255,236,190,.10),transparent);transform:skewX(-14deg);animation:sheen2 9s var(--e) infinite 1s}
 #spl .ph{transition:color .4s}
 #spl.gold .ph{color:var(--gold2)}
 #dots{position:absolute!important;right:28px;top:34px;display:flex;gap:7px}
@@ -317,6 +327,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;cursor:none}
 #qr b,#qr2 b{display:block;color:var(--t1);font-weight:650}
 /* connection */
 .live.off{background:rgba(255,174,31,.12);border-color:rgba(255,174,31,.35);color:var(--warm)}
+.live.off i::after{display:none}
 .live.off i{background:var(--warm);animation:none;border-radius:50%;box-shadow:none;width:14px;height:14px;border:2px solid var(--warm);border-right-color:transparent;background:none;animation:spin 1s linear infinite}
 #main.stale{opacity:.5;filter:saturate(.5)}
 #stale{position:absolute!important;left:50%;top:116px;transform:translateX(-50%);z-index:7;display:none;align-items:center;gap:10px;height:48px;padding:0 22px;border-radius:999px;background:rgba(20,16,8,.92);border:1px solid rgba(255,174,31,.35);color:var(--warm);font-size:20px;font-weight:600}
@@ -410,10 +421,23 @@ html.pairing #hd,html.pairing #main,html.pairing #tk,html.pairing #ovt,html.pair
 .empty{position:absolute!important;font-size:24px;color:var(--t3);text-align:center}
 #pod .empty{left:56px;width:1180px;top:330px;font-size:34px;color:var(--t2)}
 #rows .empty{left:0;right:0;top:150px}
-/* Low-power mode: a slow TV box drops the ambient light and the chart's line draw. */
-.lite #st .blob{animation:none!important;display:none}
+/* A hidden full-screen moment keeps no motion running behind the board (its rays are a 1800px masked layer). */
+.ov:not(.on) *{animation-play-state:paused}
+/* The drifting light is three big soft layers: each gets its own GPU layer once, and nothing else repaints with it. */
+.blob,.ring,#mq{backface-visibility:hidden}
+/* The points race redraws its lines on a mode switch: on its own layer, that repaint stays inside the chart instead of
+   re-rasterizing the whole board while it fades back in. */
+#ch{will-change:transform}
+/* Low-power mode: a slow TV box keeps the light but stops it drifting, and drops the sheens, spinning rings, breathing
+   spotlight, ripples and the chart's line draw. Moves between places (rows, cards, slides, tabs) still animate. */
+.lite #st .blob{animation:none!important}
+.lite #st .b3{display:none}
 .lite #st .ln.draw{animation:none!important;stroke-dasharray:none!important}
 .lite #st #spot{animation:none}
+.lite #st .pc.r1::after,.lite #st #spl.gold::after{animation:none;display:none}
+.lite #st .ring,.lite #st .rays{animation:none!important}
+.lite #st .live i::after{animation:none;display:none}
+.lite #st .pc,.lite #st .panel{box-shadow:inset 0 1px 0 rgba(255,255,255,.07)}
 
 /* Pairing: the TV shows a short code; a manager types it in Hero HQ (Settings, Shop TV, Connect a TV). */
 #pair{z-index:31;background:radial-gradient(1100px 620px at 50% 42%,rgba(0,116,186,.22),transparent 70%),#04070C}

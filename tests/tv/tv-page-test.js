@@ -44,7 +44,7 @@ function cum(total, n) { const o = []; for (let i = 0; i < n; i++) o.push(i === 
 function person(r, period, now) {
   const week = period === 'w', total = week ? r[2] : r[3], up = week ? r[4] : r[4] * 3, rev = week ? r[5] : r[5] * 2;
   const n = etDay(now) - etDay(week ? WEEK[0] : MONTH[0]) + 1;
-  return { staff_id: r[0], name: r[1], photo: r[7], total, upsells: up, reviews: rev,
+  return { staff_id: r[0], name: r[1], photo: r[7], total, upsells: up, reviews: rev, earned: total * 7,
     by: { upsell: up * 3, dollar: Math.max(0, total - up * 3 - rev * 5), star5: rev * 5, asked: 0, photo: 0, compliment: 0, clean: 0 },
     days: cum(total, n), streak: r[6], best_week: 100, cheers_today: 0 };
 }
@@ -181,7 +181,10 @@ const CASES = {
     check(await has(p, '#sg-w.on') && !(await has(p, '#seg.m')), 'week tab not on');
     check(/Ranks 4 to 8 this week/.test(await txt(p, '#chs')), 'chase heading ' + await txt(p, '#chs'));
     const body = await p.evaluate(() => document.body.textContent + [...document.querySelectorAll('[title],[aria-label],[alt]')].map((e) => e.title + e.getAttribute('aria-label') + e.alt).join(' '));
-    check(body.indexOf('$') < 0, 'page text has a $: ' + body.slice(Math.max(0, body.indexOf('$') - 60), body.indexOf('$') + 20));
+    const usd = await p.evaluate(() => [...document.querySelectorAll('.pc')].filter((c) => c.style.opacity !== '0').map((c) => (c.querySelector('.pc-st .usd') || {}).textContent));
+    check(JSON.stringify(usd) === JSON.stringify(['$434 earned', '$385 earned', '$336 earned']), 'podium dollars ' + JSON.stringify(usd));
+    const cusd = await p.evaluate(() => (document.querySelector('.lr .lr-sub .usd') || {}).textContent || '');
+    check(/^\$\d+$/.test(cusd), 'chase row dollars ' + cusd);
     check(/Gutters approved/.test(await txt(p, '#mq')), 'ticker ' + (await txt(p, '#mq')).slice(0, 200));
     check(await has(p, '#qrc svg') && await has(p, '#qrc2 svg'), 'QR codes missing');
     const ph = await p.evaluate(() => {
