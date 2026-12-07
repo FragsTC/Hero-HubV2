@@ -403,7 +403,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;cursor:none}
 #expired .xi .ic svg{width:56px;height:56px}
 #expired h2{font-size:76px;font-weight:700;letter-spacing:-.035em;line-height:1.08}
 #expired p{font-size:34px;color:var(--t2);margin-top:22px}
-html.expired #hd,html.expired #main,html.expired #tk,html.expired #ovt,html.expired #stale,html.expired .blob{display:none!important}
+html.pairing #hd,html.pairing #main,html.pairing #tk,html.pairing #ovt,html.pairing #stale,html.pairing .blob,html.expired #hd,html.expired #main,html.expired #tk,html.expired #ovt,html.expired #stale,html.expired .blob{display:none!important}
 /* The mockup's ".race span" rule also reaches the avatars inside a race card (initials pushed to the top); undo it there. */
 .race .duo2 .av{display:flex;margin-top:0;color:hsl(var(--h) 70% 88%);font-size:34px}
 /* Nobody on the board yet (a quiet start to the week or month). */
@@ -414,3 +414,30 @@ html.expired #hd,html.expired #main,html.expired #tk,html.expired #ovt,html.expi
 .lite #st .blob{animation:none!important;display:none}
 .lite #st .ln.draw{animation:none!important;stroke-dasharray:none!important}
 .lite #st #spot{animation:none}
+
+/* Pairing: the TV shows a short code; a manager types it in Hero HQ (Settings, Shop TV, Connect a TV). */
+#pair{z-index:31;background:radial-gradient(1100px 620px at 50% 42%,rgba(0,116,186,.22),transparent 70%),#04070C}
+#pair .pin{display:grid;grid-template-columns:1.15fr 1fr;align-items:center;gap:80px;width:1660px}
+#pair h2{font-size:80px;line-height:1.06;letter-spacing:-.035em;font-weight:700}
+#pair .how{margin-top:46px;display:grid;gap:24px;font-size:34px;color:#C9D5E1}
+#pair .how div{display:flex;gap:22px;align-items:center}
+#pair .how i{font-style:normal;flex:none;width:50px;height:50px;border-radius:50%;display:grid;place-items:center;background:rgba(59,163,230,.16);color:var(--blue2);font-size:24px;font-weight:700}
+#pair .how b{color:#fff;font-weight:600}
+#pair .box{border-radius:42px;padding:56px 48px 46px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.10);text-align:center}
+#pair .lbl{font-size:28px;color:var(--t2);font-weight:600}
+#pair .code{margin-top:24px;display:flex;justify-content:center;gap:14px;font-weight:800;font-size:116px;min-height:164px}
+#pair .code span{width:116px;height:164px;border-radius:22px;background:rgba(255,255,255,.07);display:grid;place-items:center}
+#pair .code .gap{width:28px;background:none}
+#pair .wait{margin-top:40px;display:flex;align-items:center;justify-content:center;gap:16px;font-size:29px;color:var(--t2)}
+#pair .wait em{width:18px;height:18px;border-radius:50%;background:var(--blue2);animation:prp 1.6s ease-in-out infinite}
+#pair .wait.bad em{background:var(--warm);animation:none}
+#pair .bar{margin:34px auto 0;width:70%;height:8px;border-radius:9px;background:rgba(255,255,255,.08);overflow:hidden}
+#pair .bar i{display:block;height:100%;width:100%;background:var(--blue2);border-radius:9px;transform-origin:0 50%;transition:transform 1s linear}
+#pair .new{margin-top:18px;font-size:25px;color:var(--t3);font-variant-numeric:tabular-nums}
+#pair .pok{display:none;text-align:center}
+#pair.done .pin{display:none}#pair.done .pok{display:block}
+#pair .pok .ok{width:172px;height:172px;margin:0 auto 46px;border-radius:50%;display:grid;place-items:center;background:rgba(79,227,196,.12);border:1px solid rgba(79,227,196,.35);color:var(--up)}
+#pair .pok .ok svg{width:84px;height:84px}
+#pair .pok h2{font-size:116px}#pair .pok p{font-size:48px;color:var(--t2);margin-top:26px}
+@keyframes prp{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){#pair .wait em{animation:none}#pair .bar i{transition:none}}

@@ -12,7 +12,7 @@
 (function(){
   'use strict';
   // The TV link is on the site Hero HQ is open on (production gives the production link, a preview a preview link).
-  function tvUrl(){ return location.origin + '/tv.html#'; }
+  function tvAddr(){ return location.host + '/tv'; }
   var SHOUT_MAX = 120, SHOUT_HINT = 'No prices or customer names — this shows on the TV.';
   function $(id){ return document.getElementById(id); }
   function esc(v){ return window.hhEsc ? window.hhEsc(v) : String(v == null ? '' : v).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -75,15 +75,25 @@
       '.stv-hint { display: flex; justify-content: space-between; gap: 12px; margin: -4px 0 0; font-size: 13px; color: var(--m-text-2); }',
       '.stv-hint em { font-style: normal; color: var(--m-text-3); font-feature-settings: "tnum" 1; white-space: nowrap; }',
       '.stv-shout .fx-btn { justify-self: start; }',
-      '.stv-none { font-size: 13px; color: var(--m-text-2); }',
-      '.stv-link { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 16px; align-items: center; width: 100%; padding: 14px; border-radius: var(--m-radius-md, 12px); background: var(--m-surface-2); }',
-      '.stv-qr { width: 132px; height: 132px; padding: 6px; border-radius: 10px; background: #fff; }',
-      '.stv-qr svg { display: block; width: 100%; height: 100%; }',
-      '.stv-link-t { display: grid; gap: 8px; min-width: 0; }',
-      '.stv-link-t b { font-size: 14px; font-weight: 600; color: var(--m-text); }',
-      '.stv-url { font-size: 13px; line-height: 1.45; color: var(--m-text); word-break: break-all; user-select: all; -webkit-user-select: all; font-feature-settings: "tnum" 1; }',
-      '.stv-link-t span { font-size: 13px; color: var(--m-text-2); }',
-      '.stv-link-t .fx-btn { justify-self: start; }',
+      // Settings > Shop TV: connection (Home card style) and the Connect a TV sheet
+      '.stv-conn { width: 100%; padding: 16px; border-radius: 22px; background: var(--m-surface-2); border: 1px solid var(--m-border); }',
+      '.stv-conn-l { font-size: 13.5px; font-weight: 600; color: var(--m-text-2); }',
+      '.stv-conn-h { margin-top: 2px; font-size: 24px; line-height: 1.15; font-weight: 800; letter-spacing: -.025em; color: var(--m-text); }',
+      '.stv-conn-s { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; font-size: 13px; font-weight: 600; color: var(--m-text-2); }',
+      '.stv-conn-s i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; background: #2FAE74; }',
+      '.stv-conn-s .is-off { background: var(--m-text-3); }',
+      '.stv-conn-a { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }',
+      '.stv-conn-a .fx-btn { min-height: 44px; }',
+      '.stv-conn-a .is-danger { color: var(--m-on-tint-error); }',
+      '.stv-err { font-size: 13px; color: var(--m-text-2); }',
+      '.stv-pair p { margin: 0; font-size: 14px; color: var(--m-text-2); }',
+      '.stv-boxes { display: flex; align-items: center; gap: 7px; margin-top: 16px; }',
+      '.stv-boxes input { flex: 1 1 0; min-width: 0; width: 100%; height: 60px; padding: 0; border-radius: 12px; border: 1.5px solid var(--m-border-strong); background: var(--m-surface-2); color: var(--m-text); text-align: center; font: 700 26px var(--m-font, Inter, sans-serif); text-transform: uppercase; caret-color: var(--m-primary); }',
+      '.stv-boxes input:focus { outline: none; border-color: var(--m-primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--m-primary) 22%, transparent); }',
+      '.stv-boxes .stv-dash { flex: none; width: 10px; height: 2px; border-radius: 2px; background: var(--m-border-strong); }',
+      '.stv-pair.is-bad .stv-boxes input { border-color: var(--m-error); }',
+      '.stv-pair-n { margin-top: 10px !important; font-size: 13px !important; color: var(--m-text-3) !important; }',
+      '.stv-pair.is-bad .stv-pair-n { color: var(--m-on-tint-error) !important; }',
       '.stv-ic svg { width: 22px; height: 22px; }',
       '@media (max-width: 520px) { .stv-link { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; } .stv-link-t, .stv-link-t .fx-btn { justify-self: stretch; } .stv-qr { width: 168px; height: 168px; } }'
     ].join('\n');
@@ -205,19 +215,26 @@
       return '<button type="button" role="radio" data-stv-mode="' + o[0] + '" aria-checked="' + (m === o[0]) + '" class="' + (m === o[0] ? 'on' : '') + '"' + (S.status ? '' : ' disabled') + '>' + o[1] + '</button>';
     }).join('') + '</div>';
   }
-  function codeHelp(){
-    if(S.statusErr) return 'Couldn’t check the TV link. <button type="button" class="fx-link" data-stv-retry>Try again</button>';
-    if(!S.status) return 'Checking…';
-    if(S.link) return 'Open this link on the TV. It shows only this once.';
-    if(!S.status.has_code) return '<span class="stv-none">No TV link yet. Make one to set up the shop TV.</span>';
-    return 'The TV link is set. It shows only once, when it’s made. If you need it again, make a new code; the old link stops working.';
+  function when(iso){
+    var d = new Date(iso); if(isNaN(d)) return '';
+    var t = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }), today = new Date();
+    return d.toDateString() === today.toDateString() ? 'since ' + t : 'since ' + d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   }
-  function linkHtml(){
-    if(!S.link) return '';
-    var qr = '';
-    try{ var q = qrcode(0, 'M'); q.addData(S.link); q.make(); qr = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true, alt: 'QR code for the TV link' }); }catch(e){ qr = ''; }
-    return '<div class="stv-link"><div class="stv-qr">' + qr + '</div><div class="stv-link-t"><b>TV link</b><span class="stv-url">' + esc(S.link) + '</span>'
-      + '<button type="button" class="fx-btn" data-copy="' + esc(S.link) + '">Copy</button><span>Scan it with the TV’s browser or type it in. Keep it to the shop TV.</span></div></div>';
+  function connHtml(){
+    var head, sub, acts;
+    if(S.statusErr){ head = 'Couldn’t check the TV'; sub = '<span class="stv-err">Check your signal. <button type="button" class="fx-link" data-stv-retry>Try again</button></span>'; acts = ''; }
+    else if(!S.status){ head = 'Checking…'; sub = ''; acts = ''; }
+    else if(S.status.has_code){
+      head = 'TV connected';
+      var by = S.status.connected_by ? 'Connected by ' + esc(String(S.status.connected_by).split(/\s+/)[0]) : (S.status.connected_at ? '' : 'Connected with a TV link');
+      sub = '<span><i></i>Showing the board</span>' + (S.status.connected_at ? '<span>' + esc(when(S.status.connected_at)) + '</span>' : '') + (by ? '<span>' + by + '</span>' : '');
+      acts = '<button type="button" class="fx-btn" data-stv-connect>Connect a different TV</button><button type="button" class="fx-btn is-danger" data-stv-disc' + (S.busy.disc ? ' disabled' : '') + '>Disconnect</button>';
+    } else {
+      head = 'No TV connected';
+      sub = '<span>Open ' + esc(tvAddr()) + ' on the TV to get a code.</span>';
+      acts = '<button type="button" class="fx-btn primary" data-stv-connect>' + TV_ICON + 'Connect a TV</button>';
+    }
+    return '<div class="stv-conn" aria-live="polite"><div class="stv-conn-l">TV</div><div class="stv-conn-h">' + head + '</div>' + (sub ? '<div class="stv-conn-s">' + sub + '</div>' : '') + (acts ? '<div class="stv-conn-a">' + acts + '</div>' : '') + '</div>';
   }
   function staffOpts(){
     var l = (S.staff || []).filter(function(s){ return s && s.active !== false && s.display_name; });
@@ -238,9 +255,7 @@
         + '<button type="submit" class="fx-btn primary" data-stv-shout>' + ic('star', 18) + 'Send to the TV</button></form>', 'is-stack')
       + '<div id="stv-code-box">' + codeBox() + '</div>';
   }
-  function codeBox(){
-    return row('TV link', codeHelp(), '<button type="button" class="fx-btn" data-stv-code' + (S.busy.code ? ' disabled' : '') + '>' + ic('qr-code', 18) + (S.busy.code ? 'Making…' : 'Make a new code') + '</button>', 'is-stack-sm') + linkHtml();
-  }
+  function codeBox(){ return connHtml(); }
   function paintCode(){ var b = S.sec && S.sec.querySelector('#stv-code-box'); if(b) b.innerHTML = codeBox(); }
   function paintMode(){ var c = S.sec && S.sec.querySelector('.stv-mode'); if(c) c.outerHTML = modeHtml(); }
 
@@ -254,7 +269,7 @@
   function open(){
     if(!isMgr()){ if(S.sec && S.sec.parentNode) S.sec.parentNode.removeChild(S.sec); S.sec = null; return; }
     addCss();
-    S.link = ''; S.status = null; S.statusErr = false;
+    S.status = null; S.statusErr = false;
     if(!S.sec){ S.sec = document.createElement('section'); S.sec.className = 'fx-card st-sec stv'; S.sec.id = 'st-shoptv'; S.sec.setAttribute('aria-labelledby', 'st-shoptv-t'); }
     S.sec.innerHTML = sectionHtml(); place();
     loadStatus();
@@ -265,7 +280,7 @@
     catch(e){ S.status = null; S.statusErr = true; }
     paintMode(); paintCode();
   }
-  function leave(){ S.link = ''; if(S.sec){ var l = S.sec.querySelector('.stv-link'); if(l) l.remove(); paintCode(); } }
+  function leave(){}
 
   async function setMode(m){
     if(!S.status || S.status.mode === m || S.busy.mode) return;
@@ -294,22 +309,56 @@
     catch(e){ snack('Couldn’t send the shout-out: ' + reason(e), 'error'); }
     S.busy.shout = 0; b.disabled = false;
   }
-  async function newCode(){
-    if(S.busy.code) return;
-    var ok = window.hqConfirm ? await window.hqConfirm('The TV will stop showing the board until you open the new link on it.', { title: 'Make a new TV code?', ok: 'Make a new code', danger: false })
-      : window.confirm('Make a new TV code? The TV will stop showing the board until you open the new link on it.');
-    if(!ok) return;
-    S.busy.code = 1; paintCode();
-    try{
-      var code = await rpc('hub_tv_new_code');
-      if(!code) throw new Error('no code came back');
-      if(typeof window.qrcode !== 'function' && window.hqLoadScript) try{ await window.hqLoadScript('js/vendor/qrcode.js'); }catch(e){}
-      S.link = tvUrl() + encodeURIComponent(String(code));
-      if(S.status) S.status.has_code = true;
-      snack('New TV code made');
-    }catch(e){ snack('Couldn’t make a code: ' + reason(e), 'error'); }
-    S.busy.code = 0; paintCode();
-    var l = S.sec && S.sec.querySelector('.stv-link'); if(l && l.scrollIntoView) l.scrollIntoView({ block: 'nearest' });
+  // Connect a TV: the TV shows a six-character code (tv.html); typing it here makes that TV the shop TV.
+  var OK = /[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]/;
+  function connect(){
+    if(!window.hhSheet) return;
+    var body = document.createElement('div'); body.className = 'stv-pair';
+    body.innerHTML = '<p>Type the code on the TV screen.</p><div class="stv-boxes" role="group" aria-label="TV code">'
+      + [0, 1, 2, 3, 4, 5].map(function(i){ return (i === 3 ? '<span class="stv-dash" aria-hidden="true"></span>' : '') + '<input type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="1" aria-label="Character ' + (i + 1) + ' of 6" id="stv-pc-' + i + '">'; }).join('')
+      + '</div><p class="stv-pair-n" id="stv-pair-n">' + (S.status && S.status.has_code ? 'Connecting replaces the TV that’s on now.' : 'Letters and numbers. Capitals don’t matter.') + '</p>';
+    var ins = [].slice.call(body.querySelectorAll('input'));
+    function val(){ return ins.map(function(x){ return x.value; }).join(''); }
+    function note(t, bad){ body.classList.toggle('is-bad', !!bad); body.querySelector('#stv-pair-n').textContent = t; }
+    function fill(from, text){
+      var ch = String(text || '').toUpperCase().split('').filter(function(c){ return OK.test(c); });
+      var i = from; ch.forEach(function(c){ if(i < 6){ ins[i].value = c; i++; } });
+      (ins[Math.min(i, 5)]).focus();
+      if(val().length === 6) submit();
+    }
+    ins.forEach(function(inp, i){
+      inp.addEventListener('input', function(){ var v = inp.value; inp.value = ''; if(body.classList.contains('is-bad')) note('Letters and numbers. Capitals don’t matter.'); fill(i, v); });
+      inp.addEventListener('keydown', function(e){
+        if(e.key === 'Backspace' && !inp.value && i > 0){ e.preventDefault(); ins[i - 1].value = ''; ins[i - 1].focus(); }
+        else if(e.key === 'ArrowLeft' && i > 0){ e.preventDefault(); ins[i - 1].focus(); }
+        else if(e.key === 'ArrowRight' && i < 5){ e.preventDefault(); ins[i + 1].focus(); }
+        else if(e.key === 'Enter'){ e.preventDefault(); submit(); }
+      });
+      inp.addEventListener('paste', function(e){ var t = (e.clipboardData || window.clipboardData).getData('text'); if(t){ e.preventDefault(); fill(i, t); } });
+    });
+    var busy = false, sheet;
+    async function submit(){
+      var c = val();
+      if(c.length < 6){ note('Type all six characters.', true); ins[c.length].focus(); return false; }
+      if(busy) return false; busy = true; sheet.setBusy(true); note('Connecting…');
+      try{
+        S.status = (await rpc('hub_tv_pair_claim', { p_code: c })) || S.status; S.statusErr = false;
+        paintCode(); snack('TV connected'); sheet.close(); return true;
+      }catch(e){
+        note(reason(e), true); ins.forEach(function(x){ x.value = ''; }); ins[0].focus(); return false;
+      }finally{ busy = false; try{ sheet.setBusy(false); }catch(e2){} }
+    }
+    sheet = window.hhSheet({ title: 'Connect a TV', body: body, wide: 440, actions: [{ label: 'Connect', run: function(){ submit(); return false; } }] });
+    setTimeout(function(){ ins[0].focus(); }, 60);
+  }
+  async function disconnect(){
+    var ok = window.hqConfirm ? await window.hqConfirm('The TV stops showing the board and goes back to its code screen.', { title: 'Disconnect the shop TV?', ok: 'Disconnect', danger: true })
+      : window.confirm('Disconnect the shop TV? It goes back to its code screen.');
+    if(!ok || S.busy.disc) return;
+    S.busy.disc = 1; paintCode();
+    try{ S.status = (await rpc('hub_tv_disconnect')) || S.status; snack('TV disconnected'); }
+    catch(e){ snack('Couldn’t disconnect the TV: ' + reason(e), 'error'); }
+    S.busy.disc = 0; paintCode();
   }
 
   document.addEventListener('click', function(e){
@@ -317,7 +366,8 @@
     var b = e.target.closest('button'); if(!b || b.disabled) return;
     if(b.hasAttribute('data-stv-mode')) setMode(b.getAttribute('data-stv-mode'));
     else if(b.hasAttribute('data-stv-huddle')) huddle(b);
-    else if(b.hasAttribute('data-stv-code')) newCode();
+    else if(b.hasAttribute('data-stv-connect')) connect();
+    else if(b.hasAttribute('data-stv-disc')) disconnect();
     else if(b.hasAttribute('data-stv-retry')){ S.statusErr = false; paintCode(); loadStatus(); }
   });
   document.addEventListener('submit', function(e){ if(S.sec && e.target && e.target.matches && e.target.matches('[data-stv-form]')){ e.preventDefault(); shout(); } });
