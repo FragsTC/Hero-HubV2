@@ -14,12 +14,13 @@ async function run(browser, name, vp, inset) {
     const h = document.querySelector('#teamchat .m-chat-pane-head'), tb = document.getElementById('m-topbar');
     const cs = getComputedStyle(h), b = h.getBoundingClientRect();
     return { reading: document.getElementById('teamchat').classList.contains('m-chat-reading'), bg: cs.backgroundColor, color: getComputedStyle(h.querySelector('strong')).color,
-      top: Math.round(b.top), topbar: tb ? getComputedStyle(tb).display : 'none', name: h.querySelector('strong').textContent };
+      top: Math.round(b.top), cut: [...h.querySelectorAll('.m-chat-head-text strong, #m-chat-ch-sub')].some(e => e.scrollWidth > e.clientWidth + 1), topbar: tb ? getComputedStyle(tb).display : 'none', name: h.querySelector('strong').textContent };
   });
   check(r.reading, name + ': chat opened (' + r.name + ')');
   check(r.bg === 'rgb(0, 116, 186)', name + ': header is Hero HQ blue (' + r.bg + ')');
   check(r.color === 'rgb(255, 255, 255)', name + ': title is white');
   check(r.topbar === 'none', name + ': white top bar hidden (' + r.topbar + ')');
+  check(!r.cut, name + ': name and member line fit without being cut off');
   check(r.top < 30, name + ': header sits at the top (' + r.top + 'px)');
   await p.screenshot({ path: path.join(__dirname, 'shots', 'chat-head-' + name + '.png') });
   await p.click('#teamchat .m-chat-back'); await p.waitForTimeout(600);

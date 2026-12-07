@@ -91,7 +91,8 @@
   #teamchat.m-chat-reading .m-chat-pane-head .m-chat-vsep { background: rgba(255,255,255,.3); }
   #teamchat.m-chat-reading .m-chat-pane-head .m-chat-pop { color: var(--m-text); }
   #teamchat.m-chat-reading .m-chat-pane-head { gap: 6px; }
-  #teamchat.m-chat-reading .m-chat-pane-head .m-chat-stack, #teamchat.m-chat-reading .m-chat-pane-head .m-chat-vsep { display: none; }
+  #teamchat.m-chat-reading .m-chat-pane-head .m-chat-stack, #teamchat.m-chat-reading .m-chat-pane-head .m-chat-vsep, #teamchat.m-chat-reading .m-chat-pane-head .m-chat-tile.is-head { display: none; }
+  #teamchat.m-chat-reading .m-chat-pane-head .m-chat-head-text { padding-left: 2px; }
   #teamchat.m-chat-reading .m-chat-pane-head .m-chat-head-text { flex: 1 1 auto; min-width: 0; }
   #teamchat.m-chat-reading .m-chat-pane-head .m-chat-icon-btn, #teamchat.m-chat-reading .m-chat-pane-head .m-chat-icon-btn svg { opacity: 1; }
 }
