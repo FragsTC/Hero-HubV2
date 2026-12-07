@@ -220,7 +220,18 @@ function els(p) {
   return e;
 }
 // New cards start where they belong (no sweep across the screen) and fade in.
-function place(el, tf) { if (el._new) { el.style.transition = 'none'; el.style.transform = tf; void el.offsetWidth; el.style.transition = ''; el._new = false; } el.style.transform = tf; }
+function place(el, tf) {
+  if (el._new) { el.style.transition = 'none'; el.style.transform = tf; void el.offsetWidth; el.style.transition = ''; el._new = false; }
+  // A podium card that moves or resizes holds its raster (will-change) until its numbers have stopped rolling: at 4K
+  // the re-raster at the new size otherwise lands mid-roll and the digits stutter. Dropping it afterwards sharpens
+  // the card once, on a still screen.
+  if (el.classList.contains('pc') && el._tf !== tf) {
+    el._tf = tf;
+    el.style.willChange = 'transform'; clearTimeout(el._wc);
+    el._wc = setTimeout(() => { el.style.willChange = ''; }, Math.max(0, odoWait - performance.now()) + 1900);
+  }
+  el.style.transform = tf;
+}
 const mvHtml = (d) => `<span class="mv ${d > 0 ? 'up' : d < 0 ? 'dn' : 'eq'}">${d > 0 ? I.up + d : d < 0 ? I.dn + (-d) : I.eq}</span>`;
 
 // The first approved upsell today (from the latest events).
