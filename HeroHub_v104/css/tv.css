@@ -128,7 +128,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;cursor:none}
 @keyframes draw{from{stroke-dashoffset:var(--L)}to{stroke-dashoffset:0}}
 .gl{stroke:rgba(255,255,255,.06);stroke-width:1}
 .ax{fill:var(--t2);font:500 17px Inter,sans-serif}
-.lbl{font:650 19px Inter,sans-serif}
+.lbl{font:650 19px Inter,sans-serif;paint-order:stroke;stroke:#12171d;stroke-width:10px;stroke-linejoin:round}   /* the halo cuts the pace line where it crosses a name */
 
 /* spotlight */
 #spl{left:1276px;top:666px;width:588px;height:318px;overflow:hidden;transition:border-color .6s,background .6s}
