@@ -460,10 +460,12 @@ html[data-theme="dark"] .m-topbar.is-scrolled { box-shadow: 0 8px 18px -12px rgb
 .hh-desktop-nav::-webkit-scrollbar, #hh-desktop-sidebar::-webkit-scrollbar { display: none; width: 0; height: 0; }
 
 /* ---------- accessibility: pinch-zoom is allowed again (no maximum-scale), so on phones every text field uses 16px
-   type: iOS zooms the page in when a field under 16px gets focus. ---------- */
-@media (max-width: 600px) {
+   type: iOS zooms the page in when a field under 16px gets focus.
+   Every touch screen, whatever its width (the unfolded Duo and iPads zoom too), and !important so page rules such as
+   #teamchat #tc-input (15px) can't undercut it. */
+@media (max-width: 600px), (pointer: coarse), (hover: none) {
   :root body input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=hidden]):not([type=color]),
-  :root body select, :root body textarea, :root body #tc-input { font-size: 16px; }
+  :root body select, :root body textarea, :root body [contenteditable="true"] { font-size: 16px !important; }
 }
 
 /* the main landmark wraps the screens without adding a box, so the layout is unchanged */
