@@ -635,3 +635,24 @@ body.bd-selecting .m3-fab { display: none !important; }
   body.hq-side-r .bd-kanban { margin-right: 0; padding-right: 16px; scroll-padding-right: 16px; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 16px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 16px), transparent); }
   body.hq-side-l .bd-kanban { margin-left: 0; padding-left: 16px; scroll-padding-left: 16px; -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 16px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 16px), transparent); }
 }
+
+/* ---------- date picker in the date popups (js/hq-datepick.js) ---------- */
+.bd-pop-cal { width: 292px; max-width: 100%; }
+.hdp { display: grid; gap: 6px; }
+.hdp-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.hdp-h b { font-size: 15px; font-weight: 700; color: var(--m-text); }
+.hdp-nav { display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: transparent; color: var(--m-text-2); cursor: pointer; }
+.hdp-nav:hover { background: var(--m-hover); color: var(--m-text); }
+.hdp-w, .hdp-g { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.hdp-w span { text-align: center; font-size: 12px; font-weight: 600; color: var(--m-text-3); padding: 2px 0; }
+.hdp-g { row-gap: 2px; }
+.hdp-d { position: relative; height: 40px; border: 0; border-radius: 50%; background: transparent; color: var(--m-text); font: 500 14px var(--m-font, Inter, sans-serif); font-variant-numeric: tabular-nums; cursor: pointer; }
+.hdp-d:hover { background: var(--m-hover); }
+.hdp-d.is-today { color: #0074BA; font-weight: 700; box-shadow: inset 0 0 0 1.5px #0074BA; }
+.hdp-d.on { background: #0074BA; color: #fff; font-weight: 700; box-shadow: none; }
+.hdp-d.in { border-radius: 0; background: color-mix(in srgb, #0074BA 14%, transparent); }
+.hdp-d.rs { border-radius: 50% 0 0 50%; } .hdp-d.re { border-radius: 0 50% 50% 0; }
+.hdp-d:focus-visible, .hdp-nav:focus-visible { outline: 2px solid #0074BA; outline-offset: 1px; }
+.hdp-hint { margin: 2px 0 0; font-size: 13px; color: var(--m-text-2); text-align: center; }
+html[data-theme="dark"] .hdp-d.is-today { color: #5AB8F0; box-shadow: inset 0 0 0 1.5px #5AB8F0; }
+html[data-theme="dark"] .hdp-d.on { background: #0074BA; color: #fff; }

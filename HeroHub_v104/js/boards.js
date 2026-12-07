@@ -582,12 +582,10 @@
       openPop(anchor, head + pickList(managers().map(function(s){ return { id: s.user_id, html: '<span class="bd-person"><span class="bd-av" aria-hidden="true">' + esc(initials(s.display_name)) + '</span><span>' + esc(s.display_name) + '</span></span>' }; }), null) +
         '<div class="bd-pick"><button type="button" role="menuitem" class="bd-pick-clear" data-bd-pick="">' + icon('x', 16) + '<span>Unassign</span></button></div>', wirePicks);
     } else {
-      openPop(anchor, '<p class="bd-pop-h"><label for="bd-pop-date">' + esc(col.title) + ' \u00b7 ' + esc(plural(ids.length, 'item', 'items')) + '</label></p><div class="bd-pop-row"><input type="date" id="bd-pop-date"></div>' +
+      openPop(anchor, '<p class="bd-pop-h">' + esc(col.title) + ' \u00b7 ' + esc(plural(ids.length, 'item', 'items')) + '</p><div class="bd-pop-cal"></div>' +
         '<div class="bd-pop-acts"><button type="button" class="btn-secondary" data-bd-today>Today</button><button type="button" class="btn-secondary" data-bd-pick="">Clear</button></div>',
         function(p){
-          var inp = p.querySelector('#bd-pop-date');
-          inp.addEventListener('change', function(){ var x = inp.value; if(ymd(x) && +x.slice(0, 4) >= 1900) go(x); });
-          inp.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); var x = inp.value; if(ymd(x)) go(x); } });
+          window.hqDatePick(p.querySelector('.bd-pop-cal'), { onPick: function(x){ go(x); } });
           p.querySelector('[data-bd-today]').onclick = function(){ go(todayYmd()); };
           p.querySelector('[data-bd-pick=""]').onclick = function(){ go(null); };
         });
@@ -1157,7 +1155,7 @@
     popAnchor = anchor; popClose = onClose || null;
     pop.innerHTML = html;
     placeFloat(pop, anchor);
-    if(setup) setup(pop);
+    if(setup){ setup(pop); placeFloat(pop, anchor); }   // setup can grow the popup (the date calendar): place it again
     var f = pop.querySelector('[autofocus], [data-bd-pick], [data-bd-multi], input, textarea, button'); if(f) f.focus();
   }
   function closePop(refocus){
@@ -1208,28 +1206,21 @@
         }; });
       });
     } else if(t === 'date'){
-      openPop(anchor, '<p class="bd-pop-h"><label for="bd-pop-date">' + esc(col.title) + '</label></p><div class="bd-pop-row"><input type="date" id="bd-pop-date" value="' + esc(ymd(v)) + '"></div>' +
+      // A month calendar: tap a day to save it (js/hq-datepick.js).
+      openPop(anchor, '<p class="bd-pop-h">' + esc(col.title) + '</p><div class="bd-pop-cal"></div>' +
         '<div class="bd-pop-acts"><button type="button" class="btn-secondary" data-bd-today>Today</button>' + (ymd(v) ? '<button type="button" class="btn-secondary" data-bd-pick="">Clear</button>' : '') + '</div>',
         function(p){
-          var inp = p.querySelector('#bd-pop-date');
-          // Typing a date fires change on every complete value (year 0002, 0020, 0202, 2026): only a real year saves.
-          inp.addEventListener('change', function(){ var x = inp.value; if(ymd(x) && +x.slice(0, 4) >= 1900) done(x); });
-          inp.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); var x = inp.value; if(ymd(x)) done(x); } });
+          window.hqDatePick(p.querySelector('.bd-pop-cal'), { value: ymd(v) || '', onPick: function(x){ done(x); } });
           p.querySelector('[data-bd-today]').onclick = function(){ done(todayYmd()); };
           var c = p.querySelector('[data-bd-pick=""]'); if(c) c.onclick = function(){ done(null); };
         });
     } else if(t === 'daterange'){
       var f = v && ymd(v.from), to = v && ymd(v.to);
-      openPop(anchor, '<p class="bd-pop-h">' + esc(col.title) + '</p><div class="bd-pop-grid"><label>From<input type="date" id="bd-pop-from" value="' + esc(f || '') + '"></label><label>To<input type="date" id="bd-pop-to" value="' + esc(to || '') + '"></label></div>' +
-        '<p class="bd-pop-err" hidden></p><div class="bd-pop-acts">' + (f || to ? '<button type="button" class="btn-secondary" data-bd-pick="">Clear</button>' : '') + '<button type="button" class="btn-primary" data-bd-save>Save</button></div>',
+      // A month calendar: tap the first day, then the last; the second tap saves the range.
+      openPop(anchor, '<p class="bd-pop-h">' + esc(col.title) + '</p><div class="bd-pop-cal"></div>' +
+        '<div class="bd-pop-acts">' + (f || to ? '<button type="button" class="btn-secondary" data-bd-pick="">Clear</button>' : '') + '</div>',
         function(p){
-          p.querySelector('[data-bd-save]').onclick = function(){
-            var a = p.querySelector('#bd-pop-from').value, b = p.querySelector('#bd-pop-to').value, er = p.querySelector('.bd-pop-err');
-            if(!a && !b){ done(null); return; }
-            if(!a || !b){ er.textContent = 'Pick both dates.'; er.hidden = false; return; }
-            if(b < a){ er.textContent = 'The end is before the start.'; er.hidden = false; return; }
-            done({ from: a, to: b });
-          };
+          window.hqDatePick(p.querySelector('.bd-pop-cal'), { range: true, value: { from: f || '', to: to || '' }, onPick: function(r){ done(r); } });
           var c = p.querySelector('[data-bd-pick=""]'); if(c) c.onclick = function(){ done(null); };
         });
     } else if(t === 'link'){

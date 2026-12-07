@@ -223,7 +223,10 @@ html[data-theme="dark"] { --gx-sky: #21405F; --gx-skyk: #9CCBF0; --gx-mint: #174
   #uni-root .uni-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   #uni-root .uni-item.m-card { background: var(--gx-card); border: 0; box-shadow: none; border-radius: 24px; padding: 12px; gap: 4px; }
   #uni-root .uni-item-media:has(> .uni-item-ph) { height: 70px; margin: 0 0 8px; }
-  #uni-root .uni-item-media:has(> img) { margin: 0 0 4px; border-radius: 16px; overflow: hidden; aspect-ratio: auto; height: 120px; }
+  /* The photo box follows the card's width (a fixed 120px showed a thin strip of the shirt on the Duo's wide cards),
+     and the crop sits high so the chest logo stays in view. */
+  #uni-root .uni-item-media:has(> img) { margin: 0 0 4px; border-radius: 16px; overflow: hidden; aspect-ratio: 4 / 3; height: auto; max-height: 300px; }
+  #uni-root .uni-item-media > img { object-position: center 30%; }
   #uni-root .uni-item-ph svg { width: 30px; height: 30px; }
   #uni-root .uni-item-body { padding: 0; gap: 4px; }
   #uni-root .uni-item-head { flex-direction: column; align-items: flex-start; gap: 4px; }
