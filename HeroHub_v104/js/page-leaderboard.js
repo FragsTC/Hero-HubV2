@@ -194,7 +194,7 @@
     var pod = '<div class="pgx-pod' + (rows.length ? '' : ' is-empty') + '" aria-label="' + (rows.length ? 'Top three' : 'Top three: no one yet') + '">' + [[1, 0], [0, 1], [2, 2]].map(function(o){
       var p = rows[o[0]], d = [.15, 0, .3][o[1]];
       if(!p) return '<div class="pgx-pc is-open"><i class="pgx-rise" style="--h:' + H[o[1]] + 'px;animation-delay:' + d + 's"><em>' + ORD[o[0]] + '</em></i></div>';
-      return '<div class="pgx-pc" title="' + esc(p.name) + '"><span class="pgx-pa" style="--avc:' + avc(p.name) + '">' + esc(init(p.name)) + '</span><b>' + n(val(p, c)) + '</b>'
+      return '<div class="pgx-pc" data-k="' + esc(p.key) + '" title="' + esc(p.name) + '"><span class="pgx-pa" style="--avc:' + avc(p.name) + '">' + esc(init(p.name)) + '</span><b>' + n(val(p, c)) + '</b>'
         + '<i class="pgx-rise" style="--h:' + H[o[1]] + 'px;animation-delay:' + d + 's"><em>' + (o[0] + 1) + '</em></i></div>';
     }).join('') + '</div>';
     var on = PERIODS.map(function(t){ return t[0]; }).indexOf(lbPeriod);
@@ -222,7 +222,7 @@
       // bars follow the ranking (neighbours never share a colour); the avatar takes the podium's colour for this person
       // (from their name), so nobody changes colour between the podium and the list
       var t = TONES[k % TONES.length];
-      return '<div class="pc-r lbp-row' + (k === i ? ' is-me' : '') + '" title="' + esc(p.name) + '"><span class="lbp-rk">' + (k + 1) + '</span><span class="lbp-av" style="background:' + avc(p.name) + ';color:#1B2B3E" aria-hidden="true">' + esc(init(p.name)) + '</span>'
+      return '<div class="pc-r lbp-row' + (k === i ? ' is-me' : '') + '" data-k="' + esc(p.key) + '" title="' + esc(p.name) + '"><span class="lbp-rk">' + (k + 1) + '</span><span class="lbp-av" style="background:' + avc(p.name) + ';color:#1B2B3E" aria-hidden="true">' + esc(init(p.name)) + '</span>'
         + '<span class="pc-t"><b>' + (k === i ? 'You' : esc(shortName(p.name))) + '</b><span class="lbp-bar"><i style="--w:' + (val(p, c) / mx * 100).toFixed(1) + '%;--c:var(--pgx-' + t + 'k)"></i></span></span><span class="pc-amt">' + n(val(p, c)) + '</span></div>';
     }).join('') + '</div>' : '';
     var ways = wayLines();
@@ -290,11 +290,15 @@
       var key = lbPeriod + '|' + c, entering = key !== lastKey || !board.querySelector('.lb-hero');
       var before = {};
       if(!entering) board.querySelectorAll('.lb-lr[data-k]').forEach(function(r){ before[r.getAttribute('data-k')] = r.getBoundingClientRect().top; });
+      // js/hq-motion.js: on phones the list glides to its new order instead of being redrawn from scratch.
+      var mo = phone && window.hqMotion ? window.hqMotion.lbBefore(board) : null;
+      if(mo && mo.rows) entering = false;
       board.innerHTML = html;
       var scr = document.getElementById('leaderboard'); if(scr) scr.classList.toggle('pgm-open', phoneMore);
       board.classList.toggle('lb-animate', entering);
       var ph = board.querySelector('.pgh'); if(ph && !entering) ph.classList.add('pgx-still');
       lastKey = key;
+      if(phone && window.hqMotion) window.hqMotion.lbAfter(board, mo, entering);
       if(entering) countUp(board);
       else if(!reduced()){
         var moved = [];
