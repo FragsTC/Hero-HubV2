@@ -35,6 +35,7 @@
     var cur = picks[0];
     if(!cur && !isManager()){ host.hidden = true; return; }
     host.hidden = false;
+    host.setAttribute('data-month', cur ? String(cur.month || '') : '');   // js/hq-motion.js plays a reveal once per month
     host.innerHTML = cur
       ? '<div class="hq-tom-medal" aria-hidden="true">' + ic('medal', 26) + '</div><div class="hq-tom-main"><span class="hq-tom-label">Tech of the Month · ' + esc(monthName(cur.month)) + '</span><strong>' + esc(cur.to || '') + '</strong>' + (cur.reason ? '<p>' + esc(cur.reason) + '</p>' : '') + '</div>'
         + (isManager() ? '<button type="button" class="btn-secondary" onclick="hqTechOfMonth()">' + (cur.month === lastMonth() ? 'Change' : 'Name ' + esc(monthName(lastMonth()).split(' ')[0])) + '</button>' : '')

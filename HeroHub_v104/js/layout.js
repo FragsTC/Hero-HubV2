@@ -1187,7 +1187,10 @@
 
     if(list.__html !== html){
       var focusId = document.activeElement && document.activeElement.id;
+      // js/hq-motion.js: a conversation that moves glides to its new place and a new unread count pops.
+      var glide = !q && !mode && window.hqMotion && window.hqMotion.chatBefore ? window.hqMotion.chatBefore(list) : null;
       list.innerHTML = html; list.__html = html;
+      if(glide) window.hqMotion.chatAfter(list, glide);
       var sb = document.getElementById('m-tc-search');
       if(sb){ sb.oninput = function(){ list.__q = sb.value; paintChatList(); }; if(focusId === 'm-tc-search'){ sb.focus(); sb.setSelectionRange(sb.value.length, sb.value.length); } }
       var gn = document.getElementById('m-tc-gname');
