@@ -208,7 +208,7 @@
   // ---------- one touch-up ----------
   function openOne(r){
     if(!window.hhSheet || !r) return;
-    var mgr = isMgr(), s = st(r), body = document.createElement('div'); body.className = 'tu-detail';
+    var mgr = isMgr(), s = st(r), body = document.createElement('div'); body.className = 'tu-detail'; wireDates(body);
     var step = function(lab, cls){ return '<div class="' + cls + '"><i></i>' + esc(lab) + '</div>'; };
     var src = name(SRC, r.source);
     body.innerHTML = '<div class="tu-dh"><div><h3>' + esc(r.customer || 'Touch-up') + '</h3>' + (r.address ? '<p>' + esc(r.address) + '</p>' : '') + (r.issue ? '<p>' + esc(r.issue) + '</p>' : '') + '</div>' + (late(r) ? '<span class="tu-tag is-bad">Overdue</span>' : '') + '</div>' +
@@ -219,7 +219,7 @@
         (r.byName && mgr ? '<dt>Logged by</dt><dd>' + esc(r.byName) + '</dd>' : '') +
         ((r.photos || []).length ? '<dt>Photos</dt><dd>' + r.photos.map(function(p, i){ return '<button type="button" class="tu-link" data-tu-photo="' + esc(p) + '">Photo ' + (i + 1) + '</button>'; }).join(' ') + '</dd>' : '') + '</dl>' +
       (mgr ? '<div class="tu-form"><div class="tu-lab" id="tu-v-lab">Verdict <small>Only “Our miss” costs the crew the +5 no touch-ups bonus.</small></div><div class="m3-chips" role="radiogroup" aria-labelledby="tu-v-lab">' + VERDICT.map(function(v){ return '<button type="button" class="m3-chip" role="radio" data-tu-v="' + v[0] + '" aria-checked="' + (r.verdict === v[0]) + '">' + v[1] + '</button>'; }).join('') + '</div>' +
-        (s !== 'fixed' ? '<div class="tu-two"><label class="m3-field"><span>Return visit</span><input type="date" id="tu-sched" value="' + esc(r.schedDate || '') + '" min="' + today() + '"></label><label class="m3-field"><span>Who’s going (optional)</span><select id="tu-who"><option value="">Not set</option></select></label></div>' : '') + '</div>'
+        (s !== 'fixed' ? '<div class="tu-two">' + dateField('tu-sched', 'Return visit', r.schedDate || '', 'Pick a day', { min: today() }) + '<label class="m3-field"><span>Who’s going (optional)</span><select id="tu-who"><option value="">Not set</option></select></label></div>' + calBox('tu-sched') : '') + '</div>'
         : '<p class="tu-quiet">' + (r.verdict === 'not' || r.verdict === 'good' ? 'This one doesn’t count against your bonus.' : r.verdict === 'our' ? 'Marked “Our miss”, so it counts against the +5 for that week.' : 'A manager hasn’t given a verdict yet.') + '</p>');
     body.addEventListener('click', function(e){
       var p = e.target.closest('[data-tu-photo]'); if(p){ HubDB.fileUrl(BUCKET, p.getAttribute('data-tu-photo')).then(function(u){ if(u) window.open(u, '_blank', 'noopener'); else snack('That photo couldn’t be opened.', { kind: 'error' }); }); return; }
@@ -248,6 +248,43 @@
     rows = rows.filter(function(x){ return x !== r; }); paint(); if(sheet) sheet.close(); snack('Touch-up deleted');
   }
 
+
+  // ---------- date fields: the app's own month calendar (js/hq-datepick.js), not the browser's ----------
+  // A read-only field shows the day; the chosen YYYY-MM-DD sits in a hidden input with the field's id, so .value works as before.
+  function dateField(id, label, val, ph, lim){
+    return '<label class="m3-field tu-datef"><span>' + esc(label) + '</span><input type="text" readonly id="' + id + '-show" data-tu-date="' + id + '" value="' + esc(val ? fmtLong(val) : '') + '" placeholder="' + esc(ph) + '" aria-haspopup="dialog" aria-expanded="false"' +
+      (lim.min ? ' data-min="' + lim.min + '"' : '') + (lim.max ? ' data-max="' + lim.max + '"' : '') + '></label><input type="hidden" id="' + id + '" value="' + esc(val) + '">';
+  }
+  function calBox(id){ return '<div class="tu-cal" id="' + id + '-cal" hidden></div>'; }
+  function fmtLong(k){ return new Date(k + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }); }
+  function wireDates(body){
+    body.addEventListener('click', function(e){
+      var f = e.target.closest('[data-tu-date]'); if(f){ toggleCal(body, f); return; }
+      var c = e.target.closest('[data-tu-clear]'); if(c){ var id = c.getAttribute('data-tu-clear'); setDate(body, id, ''); }
+    });
+    body.addEventListener('keydown', function(e){ var f = e.target.closest && e.target.closest('[data-tu-date]'); if(f && (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown')){ e.preventDefault(); toggleCal(body, f); } });
+  }
+  function setDate(body, id, k){
+    var h = body.querySelector('#' + id), show = body.querySelector('#' + id + '-show'), cal = body.querySelector('#' + id + '-cal');
+    h.value = k; show.value = k ? fmtLong(k) : ''; if(cal){ cal.hidden = true; cal.innerHTML = ''; } show.setAttribute('aria-expanded', 'false'); show.focus();
+  }
+  function toggleCal(body, f){
+    var id = f.getAttribute('data-tu-date'), cal = body.querySelector('#' + id + '-cal'); if(!cal || !window.hqDatePick) return;
+    body.querySelectorAll('.tu-cal').forEach(function(x){ if(x !== cal){ x.hidden = true; x.innerHTML = ''; } });
+    body.querySelectorAll('[data-tu-date]').forEach(function(x){ if(x !== f) x.setAttribute('aria-expanded', 'false'); });
+    if(!cal.hidden){ cal.hidden = true; cal.innerHTML = ''; f.setAttribute('aria-expanded', 'false'); return; }
+    cal.hidden = false; f.setAttribute('aria-expanded', 'true');
+    var pick = document.createElement('div'), min = f.getAttribute('data-min'), max = f.getAttribute('data-max'), cur = body.querySelector('#' + id).value;
+    cal.appendChild(pick);
+    window.hqDatePick(pick, { value: cur, onPick: function(k){
+      if(min && k < min){ snack('Pick today or a later day.', { kind: 'error' }); return; }
+      if(max && k > max){ snack('The job can’t be in the future.', { kind: 'error' }); return; }
+      setDate(body, id, k);
+    } });
+    if(cur){ var b = document.createElement('button'); b.type = 'button'; b.className = 'tu-link tu-clear'; b.setAttribute('data-tu-clear', id); b.textContent = 'Clear date'; cal.appendChild(b); }
+    setTimeout(function(){ var d = pick.querySelector('[tabindex="0"]'); if(d) d.focus(); cal.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, 30);
+  }
+
   // ---------- log a touch-up ----------
   function chipGroup(id, list, multi, icons){
     return '<div class="m3-chips tu-chips" id="' + id + '" role="' + (multi ? 'group' : 'radiogroup') + '">' + list.map(function(x, i){
@@ -255,13 +292,13 @@
   }
   function openForm(){
     if(!window.hhSheet || !isMgr()) return;
-    var body = document.createElement('div'); body.className = 'tu-form';
+    var body = document.createElement('div'); body.className = 'tu-form'; wireDates(body);
     body.innerHTML = '<label class="m3-field"><span>Customer name <i class="tu-req">*</i></span><input id="tu-customer" maxlength="120" autocomplete="off" placeholder="First and last name"></label>' +
       '<label class="m3-field"><span>Address <i class="tu-req">*</i></span><input id="tu-address" maxlength="200" autocomplete="off" placeholder="Street, city"></label>' +
       '<div class="tu-lab" id="tu-miss-lab">What was missed <i class="tu-req">*</i></div>' + chipGroup('tu-miss', MISS, true) +
       '<label class="m3-field"><span>Details (optional)</span><textarea id="tu-issue" rows="2" maxlength="500" placeholder="Which windows, what the customer said"></textarea></label>' +
       '<div class="tu-lab">Came in by</div>' + chipGroup('tu-src', SRC, false, true) +
-      '<div class="tu-two"><label class="m3-field"><span>Original job</span><input type="date" id="tu-job" max="' + today() + '"></label><label class="m3-field"><span>ServiceMinder job (optional)</span><input id="tu-sm" maxlength="40" autocomplete="off" placeholder="Job number"></label></div>' +
+      '<div class="tu-two">' + dateField('tu-job', 'Original job', '', 'Pick a day', { max: today() }) + '<label class="m3-field"><span>ServiceMinder job (optional)</span><input id="tu-sm" maxlength="40" autocomplete="off" placeholder="Job number"></label></div>' + calBox('tu-job') +
       '<div class="tu-lab">Crew</div><div class="m3-chips tu-chips" id="tu-crew" role="group"><span class="tu-quiet">Loading the team…</span></div>' +
       '<label class="tu-photo"><input type="file" id="tu-photos" accept="image/*" multiple>' + ic('camera', 20) + '<span>Add a photo</span><small>optional</small></label>';
     body.addEventListener('click', function(e){
