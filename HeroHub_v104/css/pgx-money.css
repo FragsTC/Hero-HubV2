@@ -114,7 +114,7 @@
   #leaderboard .lb-notch { display: none; }
   .pgx-pod { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: end; margin-top: 14px; text-align: center; }
   .pgx-pc { min-width: 0; }
-  .pgx-pa { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: #fff; color: #0B4F80; font-weight: 800; font-size: 13px; margin: 0 auto 4px; }
+  .pgx-pa { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--avc, #fff); color: #1B2B3E; box-shadow: 0 0 0 2px #fff; font-weight: 800; font-size: 13px; margin: 0 auto 4px; }
   /* Empty places: dashed outlines labelled 2nd / 1st / 3rd, no avatar and no score. */
   .pgx-pod .pgx-pc.is-open .pgx-rise { background: none; border: 1.5px dashed rgba(255,255,255,.5); border-bottom: 0; border-radius: 12px 12px 0 0; }
   .pgx-pod .pgx-pc.is-open .pgx-rise em { top: 50%; transform: translateY(-50%); font-size: 13px; font-weight: 700; color: rgba(255,255,255,.75); }
@@ -128,6 +128,9 @@
   .pgx-pod > :nth-child(2) .pgx-rise { background: #fff; }
   .pgx-rise em { position: absolute; top: 8px; left: 0; right: 0; font-style: normal; font-weight: 800; font-size: 20px; color: #fff; }
   .pgx-pod > :nth-child(2) .pgx-rise em { color: #0B4F80; }
+  /* dark: first place is the brightest of the three see-through blocks (it fades down like the others), not a flat white box */
+  [data-theme="dark"] .pgx-pod > :nth-child(2) .pgx-rise { background: linear-gradient(180deg, rgba(255,255,255,.55), rgba(255,255,255,.2)); box-shadow: inset 0 1px 0 rgba(255,255,255,.6); }
+  [data-theme="dark"] .pgx-pod > :nth-child(2) .pgx-rise em { color: #fff; }
   .pgx-lb .pgx-seg { margin-top: 16px; }
   .pgm-lbr { grid-template-columns: auto 1fr auto; cursor: default; }
   .pgm-lbk { display: flex; align-items: center; gap: 8px; } .pgm-lbk small { width: 12px; }

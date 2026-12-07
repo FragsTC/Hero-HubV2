@@ -108,8 +108,8 @@
       var od = grid.parentNode.querySelector(':scope > .shop-desk');
       if(force || !od){ if(od) od.remove(); grid.parentNode.insertBefore(deskBlock(), grid); }
     }
-    // initials circles elsewhere on Home take one hue per person, like the podium's
-    [].forEach.call(document.querySelectorAll('#mdash .md-ra:not([data-shop-h]), .pgx-pod .pgx-pa:not([data-shop-h])'), function(el){ el.setAttribute('data-shop-h', ''); el.style.setProperty('--h', hue(el.closest('[title]') ? el.closest('[title]').getAttribute('title') : el.textContent)); });
+    // initials circles elsewhere on Home and in the Leaderboard list take one hue per person, like the podium's
+    [].forEach.call(document.querySelectorAll('#mdash .md-ra:not([data-shop-h]), .pgx-pod .pgx-pa:not([data-shop-h]), #leaderboard .lbp-av:not([data-shop-h])'), function(el){ el.setAttribute('data-shop-h', ''); el.style.setProperty('--h', hue(el.closest('[title]') ? el.closest('[title]').getAttribute('title') : el.textContent)); });
     if(!S.rows) load();
     notches();
   }
