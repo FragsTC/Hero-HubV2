@@ -194,7 +194,7 @@
     var pod = '<div class="pgx-pod' + (rows.length ? '' : ' is-empty') + '" aria-label="' + (rows.length ? 'Top three' : 'Top three: no one yet') + '">' + [[1, 0], [0, 1], [2, 2]].map(function(o){
       var p = rows[o[0]], d = [.15, 0, .3][o[1]];
       if(!p) return '<div class="pgx-pc is-open"><i class="pgx-rise" style="--h:' + H[o[1]] + 'px;animation-delay:' + d + 's"><em>' + ORD[o[0]] + '</em></i></div>';
-      return '<div class="pgx-pc" title="' + esc(p.name) + '"><span class="pgx-pa">' + esc(init(p.name)) + '</span><b>' + n(val(p, c)) + '</b>'
+      return '<div class="pgx-pc" title="' + esc(p.name) + '"><span class="pgx-pa" style="--avc:' + avc(p.name) + '">' + esc(init(p.name)) + '</span><b>' + n(val(p, c)) + '</b>'
         + '<i class="pgx-rise" style="--h:' + H[o[1]] + 'px;animation-delay:' + d + 's"><em>' + (o[0] + 1) + '</em></i></div>';
     }).join('') + '</div>';
     var on = PERIODS.map(function(t){ return t[0]; }).indexOf(lbPeriod);
@@ -219,8 +219,10 @@
     var mx = rows.length ? val(rows[0], c) || 1 : 1;
     var label = 'Everyone, ' + { week: 'this week', month: 'this month', all: 'all time' }[lbPeriod];
     var list = rows.length ? '<div class="pc-rows">' + rows.map(function(p, k){
+      // bars follow the ranking (neighbours never share a colour); the avatar takes the podium's colour for this person
+      // (from their name), so nobody changes colour between the podium and the list
       var t = TONES[k % TONES.length];
-      return '<div class="pc-r lbp-row' + (k === i ? ' is-me' : '') + '"><span class="lbp-rk">' + (k + 1) + '</span><span class="lbp-av pgm-t-' + t + '" aria-hidden="true">' + esc(init(p.name)) + '</span>'
+      return '<div class="pc-r lbp-row' + (k === i ? ' is-me' : '') + '" title="' + esc(p.name) + '"><span class="lbp-rk">' + (k + 1) + '</span><span class="lbp-av" style="background:' + avc(p.name) + ';color:#1B2B3E" aria-hidden="true">' + esc(init(p.name)) + '</span>'
         + '<span class="pc-t"><b>' + (k === i ? 'You' : esc(shortName(p.name))) + '</b><span class="lbp-bar"><i style="--w:' + (val(p, c) / mx * 100).toFixed(1) + '%;--c:var(--pgx-' + t + 'k)"></i></span></span><span class="pc-amt">' + n(val(p, c)) + '</span></div>';
     }).join('') + '</div>' : '';
     var ways = wayLines();

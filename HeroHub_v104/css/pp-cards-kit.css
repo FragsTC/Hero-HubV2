@@ -105,6 +105,10 @@ html[data-theme="dark"] .kc-aside > .pgh-aside { background: radial-gradient(130
 .kc-aside > .pgh-aside > .pgh-ah h2 { font-size: 13.5px; font-weight: 600; color: var(--m-text-2); letter-spacing: 0; }
 .kc-aside > .pgh-aside .pc-h { margin-top: 2px; }
 .kc-aside > .pgh-aside .pc-rows { margin-top: 12px; }
+/* On the Duo the search button cuts a notch into this card's corner: a real border and outer shadow would run straight
+   past the notch (a square box around it), so draw the edge as an inset line the notch patch covers. */
+body.hq-side .kc-aside > .pgh-aside { border: 0; box-shadow: inset 0 0 0 1px #E3EAF2; }
+html[data-theme="dark"] body.hq-side .kc-aside > .pgh-aside { box-shadow: inset 0 0 0 1px #2C3B52; }
 
 /* ---------- Uniforms ---------- */
 /* Balance (laptops; phones show it in the header). */

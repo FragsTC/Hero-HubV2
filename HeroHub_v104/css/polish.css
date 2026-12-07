@@ -150,6 +150,8 @@ input.is-invalid,select.is-invalid,textarea.is-invalid{border-color:var(--m-erro
 
 /* Commercial & Drone Quote page: the calculator gets the room */
 #calc.screen{padding-left:24px!important;padding-right:24px!important;padding-bottom:16px!important}
+/* beside the side dock (the Duo) every other page sits 16px in: the calculator matches, so switching pages doesn't jump */
+@media (min-width:641px){body.hq-side #calc.screen{padding-left:16px!important;padding-right:16px!important}}
 @media (min-width:641px){body.m-topbar-on #calc.screen{padding-top:calc(var(--m-topbar-h, 70px) + 14px)!important}}
 body.hh-desktop-ui #calc.screen > *{max-width:none}
 #calc .tool-topbar{padding:10px 12px 10px 16px;margin:0 0 12px}
@@ -570,3 +572,13 @@ html body .m3-fab:active, html body.m3-rail .m3-nav-fab:active { transform: tran
    hidden) cuts that off without breaking sticky headers. */
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 html, body { touch-action: manipulation; overflow-x: clip; }
+
+/* Touch screens: small controls keep their size and look but take at least a 44px tap (an invisible ring around them).
+   Found by the Duo review: Home panel links and Open, Boards Open / view / title, header chips, the "go" chips,
+   Pricing steps, Settings version line, Team Chat icon buttons, field pills and Uniforms chips. */
+@media (pointer:coarse),(hover:none){
+  :is(.md-pnl,.md-act,.md-pnm,.bd-open,.bd-title-text,.bd-view-btn,.pgh-chip,.pc-go,.rq-step,.rqp-more,.st-verline,.m-chat-icon-btn,.gx-pillb,.uni-op-chip):not([hidden]){position:relative}
+  :is(.md-pnl,.md-act,.md-pnm,.bd-open,.bd-title-text,.bd-view-btn,.pgh-chip,.pc-go,.rq-step,.rqp-more,.st-verline,.m-chat-icon-btn,.gx-pillb,.uni-op-chip)::after{
+    content:""!important;position:absolute!important;inset:auto!important;left:50%!important;top:50%!important;
+    width:max(100%,44px)!important;height:max(100%,44px)!important;transform:translate(-50%,-50%)!important;background:none!important}
+}

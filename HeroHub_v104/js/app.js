@@ -1937,6 +1937,29 @@ function tcRenderOnline(){
   try{document.dispatchEvent(new Event('hq-online'));}catch(e){}
 }
 window.tcOnlineList=function(){return tcOnline.slice();};
+// Presence drops people for a few seconds when a tab sleeps or a connection blips (and our own reconnect empties the list
+// for a moment), which made the online dots blink. Someone joins the list at once but only leaves it after a minute
+// away, so a blip never shows; closing the app still clears them a minute later.
+var tcOnlineSeen={},tcOnlineTimer=null,TC_ONLINE_GRACE=60000;
+function tcPresenceSync(){
+  var st=tcPresenceChannel?tcPresenceChannel.presenceState():{},now=Date.now();
+  Object.keys(st).forEach(function(k){tcOnlineSeen[k]={name:((st[k]||[])[0]||{}).name||(tcOnlineSeen[k]||{}).name||'',live:true,ts:now};});
+  Object.keys(tcOnlineSeen).forEach(function(k){var o=tcOnlineSeen[k];if(!st[k]&&o.live){o.live=false;o.ts=now;}});
+  tcOnlineRefresh();
+}
+function tcOnlineRefresh(){
+  var now=Date.now(),next=0,list=[];
+  Object.keys(tcOnlineSeen).forEach(function(k){
+    var o=tcOnlineSeen[k],left=o.live?0:o.ts+TC_ONLINE_GRACE-now;
+    if(!o.live&&left<=0){delete tcOnlineSeen[k];return;}
+    if(left>0)next=next?Math.min(next,left):left;
+    list.push({uid:k,name:o.name});
+  });
+  clearTimeout(tcOnlineTimer);tcOnlineTimer=next?setTimeout(tcOnlineRefresh,next+50):null;
+  var sig=function(l){return l.map(function(o){return o.uid+':'+o.name;}).sort().join('|');};
+  if(sig(list)===sig(tcOnline))return;
+  tcOnline=list;tcRenderOnline();
+}
 
 function tcStartPolling(){
   if(tcDbChannel||!tcUser)return;
@@ -1969,11 +1992,7 @@ function tcStartPolling(){
   tcSubscribeTyping(tcChannel);
   var key=(window.authUser&&window.authUser.uid)||tcUser;
   tcPresenceChannel=HubDB.client.channel('hub-chat-presence',{config:{presence:{key:key}}})
-    .on('presence',{event:'sync'},function(){
-      var st=tcPresenceChannel?tcPresenceChannel.presenceState():{};
-      tcOnline=Object.keys(st).map(function(k){return {uid:k,name:((st[k]||[])[0]||{}).name||''};});
-      tcRenderOnline();
-    })
+    .on('presence',{event:'sync'},tcPresenceSync)
     .subscribe(function(status){
       if(status==='SUBSCRIBED'&&tcPresenceChannel)tcPresenceChannel.track({name:tcUser});
     });

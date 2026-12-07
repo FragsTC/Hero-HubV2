@@ -253,6 +253,9 @@
   .up-split .pgh-am small, .up-split .pgh-ah span { color: var(--m-text-3, #5F6B76); }
   .up-split .pgh-ar.is-me { background: var(--m-primary-light, #E5F1F8); border-top-color: transparent; border-radius: 16px; margin: 0 -10px; padding: 10px; width: calc(100% + 20px); }
   .up-split .pgh-ar.is-me + .pgh-ar { border-top-color: transparent; }
+  /* the first row sits beside the search button's cut-out: stop it short of the notch and its curve */
+  body.hq-side .up-split .pgh-al > .pgh-ar:first-child { width: calc(100% - 52px); }
+  body.hq-side .up-split .pgh-al > .pgh-ar.is-me:first-child { width: calc(100% - 42px); }
   .up-split .pgh-aav.is-me { background: #0074BA; color: #fff; }
   .up-split .pgh-aav svg { width: 16px; height: 16px; }
   .up-split .pgh-am b { display: flex; align-items: center; gap: 6px; }

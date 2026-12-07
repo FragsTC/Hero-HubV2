@@ -67,6 +67,11 @@ html[data-theme="dark"] #teamchat, html[data-theme="dark"] .tc-more-menu { --hc-
 #teamchat .m-chat-arch { width: auto; min-height: 28px; margin: 4px 0 0 58px; padding: 0; font: 500 13px/1 var(--m-font); color: var(--m-text-3); background: none; }
 #teamchat .m-chat-arch:hover { color: var(--m-primary-text); background: none; }
 #teamchat .m-chat-dm-empty { padding: 4px 10px 10px; font-size: 13px; line-height: 1.45; color: var(--m-text-3); }
+/* the chat list (beside the open chat): the help text lines up with its heading and keeps room above the panel's edge */
+#teamchat #m-tc-list .m-chat-dm-empty { padding: 4px 8px 18px 4px; }
+/* section toggles stay 20px tall to look like headings, but take a 44px tap */
+#teamchat .m-chat-sec-toggle { position: relative; }
+#teamchat .m-chat-sec-toggle::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 44px; transform: translateY(-50%); }
 #teamchat .m-chat-pick-head { border-top: 0; padding: 8px 4px 6px 10px; }
 #teamchat .m-chat-gname, #teamchat .m-chat-pick-help { margin-left: 10px; margin-right: 10px; }
 #teamchat .m-chat-pick-foot { margin: 8px -8px -16px; padding: 12px 16px; }
