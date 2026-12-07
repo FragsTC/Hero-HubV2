@@ -491,7 +491,7 @@ const CASES = {
     check(await has(p, '#champ.on') && /Jake Miller/.test(await p.innerText('#champ')), 'champion moment did not play');
     check(await p.evaluate(() => localStorage.getItem('tvChamp')) === '2026-12-07', 'tvChamp not stored');
     await advance(p, 8000);
-    check(!(await has(p, '#champ.on')) && await has(p, '#fresh.on'), 'champion did not hand back to the fresh screen');
+    check(!(await has(p, '#champ.on')) && !(await has(p, '#fresh.on')), 'champion did not hand back to the board');
     check(!s.errors.length, 'errors ' + s.errors.join(' | ')); await s.close();
   },
 
@@ -507,11 +507,7 @@ const CASES = {
     check(await has(p, '#champ.on') && /Olga Champion/.test(await p.innerText('#champ')), 'champion moment without a people entry: ' + norm(await p.innerText('#champ')));
     check(/88/.test(await p.innerText('#champ')), 'champion total');
     await advance(p, 8000);
-    const t = norm(await p.innerText('#fresh'));
-    check(/Last week's champion\s*Olga Champion, 88 points/.test(t), 'fresh champion ' + t);
-    check(/No touch-ups last week/.test(t) && /Chris and Gina/.test(t), 'clean list ' + t);
-    const ini = await p.$$eval('#fresh .nt .who .av', (e) => e.map((x) => x.textContent.trim()));
-    check(JSON.stringify(ini) === '["CH","GN"]', 'clean avatars (letters only) ' + JSON.stringify(ini));
+    check(!(await has(p, '#fresh.on')), 'fresh-week screen is retired');
     check(!s.errors.length, 'errors ' + s.errors.join(' | ')); await s.close();
   },
 
