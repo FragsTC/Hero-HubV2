@@ -9,6 +9,11 @@
 //             a new period or new points: rows glide to their new rank, bars and points move from the old values,
 //             and points you just earned float up off your row.
 //   Cheers    a small burst around the heart when you cheer (js/shop-tv.js already pops the heart).
+//   Leaderboard extras: a crown on first place that drops onto a new leader, arrows on rows for who moved since the
+//             last period, and a one-time reveal the first time you see a new Tech of the Month.
+//   Boards    cards that stay glide into the gap a done card leaves, or make room for a new one (js/boards.js).
+//   Chat      a conversation that moves glides to its new place; a new unread count pops (js/layout.js).
+//   My Day    the step bar fills from the last step and the next step slides in (js/fieldops.js).
 //
 // window.hqMotion = { lbBefore(board), lbAfter(board, before, entering), burst(el, colours), reduced() }
 (function(){
@@ -100,8 +105,8 @@
     rows.forEach(function(r){ var k = r.getAttribute('data-k'), b = r.querySelector('.lbp-bar i'); r.setAttribute('data-flip-id', 'lb-' + k); vals[k] = num(r.querySelector('.pc-amt')); bars[k] = b ? b.style.getPropertyValue('--w') : ''; });
     board.querySelectorAll('.pgx-pc[data-k]').forEach(function(p){ pod[p.getAttribute('data-k')] = num(p.querySelector('b')); });
     var me = board.querySelector('.lbp-row.is-me');
-    var h = board.querySelector('.lbp-every .pc-h');
-    return { rows: true, state: F.getState(rows), vals: vals, bars: bars, pod: pod, me: me && me.getAttribute('data-k'), head: h ? h.textContent : '' };
+    var h = board.querySelector('.lbp-every .pc-h'), cr = board.querySelector('.pgx-crown');
+    return { leader: cr ? cr.parentNode.getAttribute('data-k') : null, rows: true, state: F.getState(rows), vals: vals, bars: bars, pod: pod, me: me && me.getAttribute('data-k'), head: h ? h.textContent : '' };
   }
   function lbEnter(board){
     var rows = rowsOf(board); if(!rows.length) return;
@@ -111,6 +116,9 @@
       if(b) G.from(b, { width: 0, duration: .9, ease: EASE, delay: .3 + i * .05, clearProps: 'width' });
       if(a){ var to = num(a); a.textContent = '0'; countTo(a, 0, to, .3 + i * .05); }
     });
+    G.from(board.querySelectorAll('.lbp-every .lbp-mv'), { opacity: 0, x: -6, duration: .3, ease: 'power2.out', delay: .7, stagger: .04, clearProps: 'opacity,transform' });
+    var cr = board.querySelector('.pgx-crown');
+    if(cr) G.from(cr, { y: -16, opacity: 0, duration: .55, ease: 'bounce.out', delay: .75, clearProps: 'opacity,transform' });
   }
   function lbUpdate(board, mo){
     var rows = rowsOf(board);
@@ -134,6 +142,10 @@
       var gain = num(me.querySelector('.pc-amt')) - mo.vals[k];
       if(gain > 0) setTimeout(function(){ floatUp(me.querySelector('.pc-amt'), '+' + gain); burstIfFirst(board, mo); }, 60);
     }
+    G.from(board.querySelectorAll('.lbp-every .lbp-mv'), { opacity: 0, x: -6, duration: .3, ease: 'power2.out', delay: .45, stagger: .03, clearProps: 'opacity,transform' });
+    // A new leader: the crown drops onto them.
+    var cr = board.querySelector('.pgx-crown');
+    if(cr && mo.leader && cr.parentNode.getAttribute('data-k') !== mo.leader) G.fromTo(cr, { y: -26, opacity: 0, rotate: 12 }, { y: 0, opacity: 1, rotate: 0, duration: .6, delay: .25, ease: 'bounce.out', clearProps: 'opacity,transform' });
     var h = board.querySelector('.lbp-every .pc-h');
     if(h && h.textContent !== mo.head) G.fromTo(h, { scale: 1.06 }, { scale: 1, duration: .45, ease: 'back.out(3)', transformOrigin: '0 70%', clearProps: 'transform' });
   }
@@ -155,16 +167,93 @@
     else if(entering) lbEnter(board);
   }
 
+  // ---------- Boards (js/boards.js calls boardBefore and boardAfter around each render) ----------
+  // The tick and the landing card already animate in CSS (is-ticking, is-leaving, is-land). This adds the rest: the
+  // cards that stay glide into the gap a done card leaves, or make room for a new one, instead of jumping.
+  function boardItems(r){ return r.querySelectorAll('.bd-kitem, .bd-citem'); }
+  function tagItems(list){ var ids = {}; list.forEach(function(x){ var c = x.querySelector('[data-bd-card]'); if(c){ var id = c.getAttribute('data-bd-card'); x.setAttribute('data-flip-id', 'bd-' + id); ids[id] = 1; } }); return ids; }
+  function boardBefore(r){
+    if(!F || reduced()) return null;
+    var list = boardItems(r); if(!list.length) return null;
+    var ids = tagItems(list);
+    return { state: F.getState(list), ids: ids, view: r.querySelector('.bd-kanban') ? 'k' : 'c' };
+  }
+  function boardAfter(r, b){
+    if(!b || reduced()) return;
+    var list = boardItems(r); if(!list.length || (r.querySelector('.bd-kanban') ? 'k' : 'c') !== b.view) return;
+    var ids = tagItems(list), same = 0;
+    for(var k in ids) if(b.ids[k]) same++;
+    if(!same) return;
+    F.from(b.state, { targets: list, duration: .32, ease: EASE, absolute: false, prune: true });
+  }
+
+  // ---------- Chat list (js/layout.js calls chatBefore and chatAfter when the list changes) ----------
+  function chatRows(list){ return list.querySelectorAll('.m-chat-row[data-ch]'); }
+  function pillN(row){ var p = row.querySelector('.m-chat-pill'); return p ? (parseInt(p.textContent, 10) || 99) : 0; }
+  function chatBefore(list){
+    if(!F || reduced()) return null;
+    var rows = chatRows(list); if(!rows.length) return null;
+    var pills = {};
+    rows.forEach(function(r){ var id = r.getAttribute('data-ch'); r.setAttribute('data-flip-id', 'ch-' + id); pills[id] = pillN(r); });
+    return { state: F.getState(rows), pills: pills };
+  }
+  function chatAfter(list, b){
+    if(!b || reduced()) return;
+    var rows = chatRows(list); if(!rows.length) return;
+    rows.forEach(function(r){ r.setAttribute('data-flip-id', 'ch-' + r.getAttribute('data-ch')); });
+    F.from(b.state, { targets: rows, duration: .4, ease: 'power3.inOut', absolute: false });
+    rows.forEach(function(r){
+      var id = r.getAttribute('data-ch'), was = b.pills[id] || 0, now = pillN(r), p = r.querySelector('.m-chat-pill');
+      if(p && now > was) G.fromTo(p, { scale: .5, opacity: 0 }, { scale: 1, opacity: 1, duration: .4, ease: 'back.out(3)', clearProps: 'transform,opacity' });
+    });
+  }
+
+  // ---------- My Day steps (js/fieldops.js calls mydayStep after each Next or Back) ----------
+  // The hero's step bar is redrawn each step, so its CSS fill never gets to transition. Start the bars where they
+  // were, then let css/pgx-time.css carry them to where they are now; the step's own panel slides in.
+  function mydayStep(was, now){
+    if(reduced()) return;
+    var dir = now > was ? 1 : -1, lis = document.querySelectorAll('#myd-hero .md-hsteps li');
+    if(lis.length){
+      var keep = [].map.call(lis, function(li){ return li.className; });
+      lis.forEach(function(li, i){ var k = i + 1; li.className = k < was ? 'dn' : k === was ? 'cur' : ''; });
+      void lis[0].offsetWidth;
+      lis.forEach(function(li, i){ li.className = keep[i]; });
+    }
+    var big = document.querySelector('#myd-hero .md-hbig');
+    if(big) G.fromTo(big, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: .3, ease: EASE, clearProps: 'transform,opacity' });
+    var root = document.getElementById('fo-myday-root');
+    if(root && root.children.length) G.fromTo(root.children, { opacity: 0, x: 24 * dir }, { opacity: 1, x: 0, duration: .32, ease: EASE, stagger: .03, clearProps: 'transform,opacity' });
+  }
+
+  // ---------- Tech of the Month (js/tech-month.js) ----------
+  // Named once a month, so the first time each person sees the new name it gets a short reveal: the medal turns in,
+  // the name rises, a small burst. Seen months are remembered on this phone only.
+  var TOM_KEY = 'hq-tom-seen';
+  function tomSeen(){ try{ return localStorage.getItem(TOM_KEY) || ''; }catch(e){ return ''; } }
+  function tomReveal(host){
+    var m = host.getAttribute('data-month'), name = host.querySelector('.hq-tom-main strong'), medal = host.querySelector('.hq-tom-medal');
+    if(!m || !name || !medal || tomSeen() === m) return;
+    try{ localStorage.setItem(TOM_KEY, m); }catch(e){}
+    if(reduced()) return;
+    G.timeline()
+      .fromTo(medal, { scale: .4, rotate: -40, opacity: 0 }, { scale: 1, rotate: 0, opacity: 1, duration: .6, ease: 'back.out(2.2)', clearProps: 'transform,opacity' })
+      .fromTo(host.querySelectorAll('.hq-tom-main > *'), { y: 10, opacity: 0 }, { y: 0, opacity: 1, duration: .4, ease: EASE, stagger: .06, clearProps: 'transform,opacity' }, '-=.3')
+      .add(function(){ burst(medal, ['#0074BA', '#13DEB9', '#FFC83D', '#E5484D'], 18, 48); }, .35);
+  }
+  var tomObs = window.IntersectionObserver ? new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting && e.intersectionRatio > .6) tomReveal(e.target); }); }, { threshold: [.6] }) : null;
+  function watchTom(){ var t = document.getElementById('hq-tom'); if(t && tomObs && !t.__hqm){ t.__hqm = 1; tomObs.observe(t); } }
+
   // ---------- cheers ----------
   document.addEventListener('click', function(e){
     var b = e.target.closest && e.target.closest('[data-hq-cheer]'); if(!b) return;
     setTimeout(function(){ if(b.classList.contains('is-pop')) burst(b, ['#E5484D', '#FF8A8E', '#FFC83D'], 8, 22); }, 0);
   });
 
-  function boot(){ watchScreens(); watchBar(); booted = true; }
+  function boot(){ watchScreens(); watchBar(); watchTom(); booted = true; }
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function(){ setTimeout(boot, 0); }); else setTimeout(boot, 0);
   // The tab bar is built after sign-in; pick it up when it appears.
-  var tries = 0, t = setInterval(function(){ watchBar(); watchScreens(); if(++tries > 40 || document.querySelector('.m3-nav.md-pillnav')) clearInterval(t); }, 500);
+  var tries = 0, t = setInterval(function(){ watchBar(); watchScreens(); watchTom(); if(++tries > 40 || document.querySelector('.m3-nav.md-pillnav')) clearInterval(t); }, 500);
 
-  window.hqMotion = { lbBefore: lbBefore, lbAfter: lbAfter, burst: burst, reduced: reduced };
+  window.hqMotion = { lbBefore: lbBefore, lbAfter: lbAfter, boardBefore: boardBefore, boardAfter: boardAfter, chatBefore: chatBefore, chatAfter: chatAfter, mydayStep: mydayStep, burst: burst, reduced: reduced };
 })();

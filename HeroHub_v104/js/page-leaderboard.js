@@ -68,6 +68,11 @@
     return was - (i + 1);
   }
 
+  // Phone rows: an arrow when someone moved since the last period (nothing for the same place or someone new).
+  function moveChip(mv){
+    if(typeof mv !== 'number' || !mv) return '';
+    return '<span class="lbp-mv ' + (mv > 0 ? 'up' : 'dn') + '" title="' + (mv > 0 ? 'Up ' + mv : 'Down ' + (-mv)) + ' since last ' + lbPeriod + '">' + (mv > 0 ? '▲' + mv : '▼' + (-mv)) + '</span>';
+  }
   function countdown(){
     if(lbPeriod === 'all') return ic('medal', 16) + '<span>Since Hero HQ started</span>';
     var w = windows(), m = Math.max(0, Math.floor((w.end - Date.now()) / 60000)), d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60), mi = m % 60, z = function(x){ return String(x).padStart(2, '0'); };
@@ -194,7 +199,7 @@
     var pod = '<div class="pgx-pod' + (rows.length ? '' : ' is-empty') + '" aria-label="' + (rows.length ? 'Top three' : 'Top three: no one yet') + '">' + [[1, 0], [0, 1], [2, 2]].map(function(o){
       var p = rows[o[0]], d = [.15, 0, .3][o[1]];
       if(!p) return '<div class="pgx-pc is-open"><i class="pgx-rise" style="--h:' + H[o[1]] + 'px;animation-delay:' + d + 's"><em>' + ORD[o[0]] + '</em></i></div>';
-      return '<div class="pgx-pc" data-k="' + esc(p.key) + '" title="' + esc(p.name) + '"><span class="pgx-pa" style="--avc:' + avc(p.name) + '">' + esc(init(p.name)) + '</span><b>' + n(val(p, c)) + '</b>'
+      return '<div class="pgx-pc" data-k="' + esc(p.key) + '" title="' + esc(p.name) + '">' + (o[0] === 0 ? '<span class="pgx-crown" aria-hidden="true">' + CROWN_PATH + '</span>' : '') + '<span class="pgx-pa" style="--avc:' + avc(p.name) + '">' + esc(init(p.name)) + '</span><b>' + n(val(p, c)) + '</b>'
         + '<i class="pgx-rise" style="--h:' + H[o[1]] + 'px;animation-delay:' + d + 's"><em>' + (o[0] + 1) + '</em></i></div>';
     }).join('') + '</div>';
     var on = PERIODS.map(function(t){ return t[0]; }).indexOf(lbPeriod);
@@ -215,7 +220,7 @@
     else sub = pl(val(rows[i - 1], c) - me + 1) + ' to pass ' + esc(shortName(rows[i - 1].name));
     return '<div class="pc-h">You’re #' + (i + 1) + ' <small>with ' + pl(me) + '</small></div><div class="pc-s">' + sub + '</div>';
   }
-  function phoneHtml(rows, c, i, canLog, recent){
+  function phoneHtml(rows, c, i, canLog, recent, prevRank){
     var mx = rows.length ? val(rows[0], c) || 1 : 1;
     var label = 'Everyone, ' + { week: 'this week', month: 'this month', all: 'all time' }[lbPeriod];
     var list = rows.length ? '<div class="pc-rows">' + rows.map(function(p, k){
@@ -223,7 +228,7 @@
       // (from their name), so nobody changes colour between the podium and the list
       var t = TONES[k % TONES.length];
       return '<div class="pc-r lbp-row' + (k === i ? ' is-me' : '') + '" data-k="' + esc(p.key) + '" title="' + esc(p.name) + '"><span class="lbp-rk">' + (k + 1) + '</span><span class="lbp-av" style="background:' + avc(p.name) + ';color:#1B2B3E" aria-hidden="true">' + esc(init(p.name)) + '</span>'
-        + '<span class="pc-t"><b>' + (k === i ? 'You' : esc(shortName(p.name))) + '</b><span class="lbp-bar"><i style="--w:' + (val(p, c) / mx * 100).toFixed(1) + '%;--c:var(--pgx-' + t + 'k)"></i></span></span><span class="pc-amt">' + n(val(p, c)) + '</span></div>';
+        + '<span class="pc-t"><b>' + (k === i ? 'You' : esc(shortName(p.name))) + '</b><span class="lbp-bar"><i style="--w:' + (val(p, c) / mx * 100).toFixed(1) + '%;--c:var(--pgx-' + t + 'k)"></i></span></span>' + moveChip(moveOf(p, k, prevRank)) + '<span class="pc-amt">' + n(val(p, c)) + '</span></div>';
     }).join('') + '</div>' : '';
     var ways = wayLines();
     return '<div class="pgm"><section class="pc pc-b lbp-every" aria-label="' + label + '"><div class="pc-top"><span class="pc-l">' + label + '</span></div>' + everyoneHead(rows, c, i) + list + '</section>'
@@ -276,7 +281,7 @@
       var periodWord = { week: 'this week', month: 'this month', all: 'all time' }[lbPeriod];
       var tabs = PERIODS.map(function(t){ return '<button type="button" class="' + (lbPeriod === t[0] ? 'on' : '') + '" aria-pressed="' + (lbPeriod === t[0]) + '" onclick="lbTab(\'' + t[0] + '\')">' + t[1] + '</button>'; }).join('');
       var cats = CATS.map(function(x){ return '<button type="button" class="' + (c === x[0] ? 'on' : '') + '" aria-pressed="' + (c === x[0]) + '" aria-label="' + (CAT_ARIA[x[0]] || x[1]) + '" onclick="lbSortBy(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join('');
-      var html = heroHtml(rows, c) + phoneHtml(rows, c, i, canLog, phone ? recent : '') + '<section class="lb-hero" aria-label="Leaderboard ' + periodWord + '"><div class="lb-hero-in"><div class="lb-hero-l">'
+      var html = heroHtml(rows, c) + phoneHtml(rows, c, i, canLog, phone ? recent : '', prevRank) + '<section class="lb-hero" aria-label="Leaderboard ' + periodWord + '"><div class="lb-hero-in"><div class="lb-hero-l">'
         + '<div class="lb-hero-top"><h2>Leaderboard</h2><span class="lb-seg is-glass" role="group" aria-label="Period">' + tabs + '</span>'
         + '</div>'
         + banner(rows, c, i) + stats(rows, c, i, allRank) + why(over) + '</div>'
