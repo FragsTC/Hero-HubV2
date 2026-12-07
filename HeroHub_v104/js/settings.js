@@ -105,7 +105,7 @@
     if(why){ S.badgeMsg = why; render(); return; }
     try{ if(navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.controller.postMessage({ type: 'hh-badge', n: 3 }); }catch(e){}
     navigator.setAppBadge(3).then(function(){
-      S.badgeMsg = 'Sent a 3 to the icon. Close Hero HQ and look. No number? Check Settings › Notifications › Hero HQ › Badges, and that a Focus isn’t hiding badges.';
+      S.badgeMsg = 'Sent a 3 to the icon. Go to your Home Screen and look; it goes back to your real count when you return. No number? Check Settings › Notifications › Hero HQ › Badges, and that a Focus isn’t hiding badges.';
       render();
     }, function(e){ S.badgeMsg = 'Your phone refused it' + (e && e.name ? ' (' + e.name + ')' : '') + '.'; render(); });
   }
