@@ -188,3 +188,13 @@ html[data-theme="dark"] #digest .fx-card.dg-card { border-color: #2C3B52;
 html[data-theme="dark"] #reports .pc-r.rp-r.is-late { border-color: rgba(255,138,120,.35); }
 html[data-theme="dark"] #reports .rp-acts .btn-ghost:not(.rp-yes) { background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.1); color: #6CB8EC; }
 @media (max-width: 420px) { #reports .rp-body { padding-left: 0; } }
+
+/* Duo: "Who's off this week" beside or under the Time Off hero, in the Home card style and fed by the same list as the Team card. */
+.pgh-aside .to-aside-pc { display: flex; flex-direction: column; min-width: 0; color: var(--md-ink); }
+.pgh-aside .to-aside-pc .pc-h { margin-top: 2px; font-size: 26px; }
+.pgh-aside .to-aside-pc .pc-lg { margin-top: 6px; }
+.pgh-aside .to-aside-pc .pc-rows { margin-top: 10px; gap: 5px; }
+.pgh-aside .to-aside-pc .pc-r { min-height: 48px; padding: 6px 10px; border-radius: 16px; }
+.pgh-aside .to-aside-pc .pc-ic.to-pav { width: 34px; height: 34px; }
+.pgh-aside .to-aside-pc .to-a-more { margin-top: 6px; font-size: 13px; }
+.pgh-aside .to-aside-pc + .pgh-abtn { margin-top: 10px; }

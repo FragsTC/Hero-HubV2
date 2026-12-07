@@ -1786,27 +1786,20 @@ function paintToHero() {
   toHeroPrev = { w, avail: b.available, idx, n: tabs.length };
 }
 // Duo (css/page-hero.css): "Who's off this week" beside the hero on the inner screen, under it on the cover screen.
+// It reads the same list as the Team card (toWeekPeople), so the two always agree.
+let toAsideLoad = null;
 function toOffAside(waiting) {
   const days = toWeekDays(), a = dkParts(days[0]), b = dkParts(days[4]);
   const range = a.m === b.m ? `${MON_SHORT[a.m]} ${a.d} – ${b.d}` : `${MON_SHORT[a.m]} ${a.d} – ${MON_SHORT[b.m]} ${b.d}`;
-  const people = new Map();
-  teamLocalRows(days[0], days[4]).forEach(r => {
-    if (r.kind !== "off") return;
-    const k = r.staff_id || r.name, cur = people.get(k) || { name: r.name, dates: new Set(), approved: false };
-    r.dates.forEach(d => cur.dates.add(d)); if (r.status !== "pending") cur.approved = true;
-    people.set(k, cur);
-  });
-  const list = [...people.values()].map(p => ({ ...p, ds: [...p.dates].sort() })).sort((x, y) => x.ds[0].localeCompare(y.ds[0]) || x.name.localeCompare(y.name));
-  const wdName = dk => WD_SHORT[dkParts(dk).wd];
-  const rows = list.slice(0, 3).map(p => {
-    const when = dateRuns(p.ds).map(r => r.length === 1 ? wdName(r[0]) : `${wdName(r[0])} to ${wdName(r[r.length - 1])}`).join(", ");
-    return `<div class="pgh-ar"><span class="pgh-aav" aria-hidden="true">${escapeHtml(toInitials(p.name))}</span><span class="pgh-am"><b>${escapeHtml(p.name)}</b><small>${escapeHtml(when)}</small></span>` +
-      `<span class="pgh-tag ${p.approved ? "is-ok" : "is-amber"}">${p.approved ? "Approved" : "Waiting"}</span></div>`;
-  }).join("");
-  const more = list.length > 3 ? `<p class="pgh-aq">and ${list.length - 3} more</p>` : "";
+  if (!teamCovered(days[0], days[4]) && !toAsideLoad) toAsideLoad = ensureTeam(days[0], days[4]).then(() => { if (teamCovered(days[0], days[4])) paintToHero(); }).catch(() => {}).finally(() => { toAsideLoad = null; });
+  const { list, hols } = toWeekPeople(days), pend = list.filter(p => p.pending).length;
+  const rows = list.slice(0, 3).map(p => `<div class="pc-r"><span class="pc-ic to-pav" aria-hidden="true">${escapeHtml(toInitials(p.name))}</span><span class="pc-t"><b>${escapeHtml(p.name)}</b><span>${p.pending ? `<em class="is-y">Pending</em>, ` : ""}${escapeHtml(toWhen(p.days))}</span></span></div>`).join("");
+  const more = list.length > 3 ? `<div class="pc-s to-a-more">and ${list.length - 3} more</div>` : "";
   const btn = isTimeOffManager() && waiting ? `<button type="button" class="pgh-abtn" data-to-areview>${window.hhIcon ? hhIcon("check-circle", 18) : ""}Review ${waiting} request${waiting === 1 ? "" : "s"}</button>` : "";
+  const head = `<div class="pc-h">${list.length ? `${list.length} <small>${list.length === 1 ? "person" : "people"} off</small>` : "Everyone’s in"}</div>` +
+    (list.length ? toLegend([["is-g", list.length - pend, "approved"], ["is-y", pend, "pending"]]) : `<div class="pc-s">${hols.length ? `${escapeHtml(hols[0].name)} is a company holiday.` : "Nobody has time off Monday to Friday."}</div>`);
   return { title: "Who’s off this week", meta: range, label: "Who’s off this week", cls: "to-split",
-    html: (rows ? `<div class="pgh-al">${rows}</div>${more}` : `<p class="pgh-aq">Everyone’s in this week.</p>`) + btn };
+    html: `<div class="to-aside-pc">${head}${rows ? `<div class="pc-rows">${rows}</div>${more}` : ""}</div>` + btn };
 }
 (function wireToHero() {
   const orig = renderPtoBalances, origTabs = paintTabs;
@@ -1822,21 +1815,28 @@ function toWeekDays() {
   d.setDate(d.getDate() + (wd >= 5 || wd === 0 ? (wd === 0 ? 1 : 8 - wd) : 1 - wd));
   return [0, 1, 2, 3, 4].map(i => { const x = new Date(d); x.setDate(d.getDate() + i); return dateKey(x.getFullYear(), x.getMonth(), x.getDate()); });
 }
+// Who is off Monday to Friday: the team calendar's rows and the requests loaded here, one entry per person.
+// A person counts as pending only when none of their days this week is approved.
+function toWeekPeople(days) {
+  const people = new Map(), hols = new Map();
+  const add = (name, dk, pending) => {
+    const k = String(name || "Someone").trim().toLowerCase(), cur = people.get(k) || { name: String(name || "Someone").trim(), days: new Set(), pending: true };
+    cur.days.add(dk); if (!pending) cur.pending = false; people.set(k, cur);
+  };
+  if (teamCovered(days[0], days[4])) days.forEach(dk => { const on = teamOn(dk); if (on.holiday && !hols.has(dk)) hols.set(dk, on.holiday); on.people.forEach(p => add(p.name, dk, p.status === "pending")); });
+  teamLocalRows(days[0], days[4]).forEach(r => r.dates.forEach(dk => { if (r.kind === "holiday") { if (!hols.has(dk)) hols.set(dk, r.name); } else add(r.name, dk, r.status === "pending"); }));
+  const list = [...people.values()].map(p => ({ ...p, days: [...p.days].sort() })).sort((x, y) => x.days[0].localeCompare(y.days[0]) || x.name.localeCompare(y.name));
+  return { list, hols: [...hols.entries()].sort((x, y) => x[0].localeCompare(y[0])).map(([dk, name]) => ({ dk, name })) };
+}
+function toWhen(ds) { return dateRuns(ds).map(r => r.length === 1 ? WD_SHORT[dkParts(r[0]).wd] : `${WD_SHORT[dkParts(r[0]).wd]} – ${WD_SHORT[dkParts(r[r.length - 1]).wd]}`).join(", "); }
 function toWeekCard() {
   const days = toWeekDays();
   const a = dkParts(days[0]), b = dkParts(days[4]);
   const range = a.m === b.m ? `${MON_SHORT[a.m]} ${a.d} – ${b.d}` : `${MON_SHORT[a.m]} ${a.d} – ${MON_SHORT[b.m]} ${b.d}`;
   // One row per person (the days they're off this week), and a row for a company holiday.
-  const people = new Map(), hols = [];
-  days.forEach(dk => {
-    const on = teamOn(dk);
-    if (on.holiday) hols.push({ dk, name: on.holiday });
-    on.people.forEach(p => { const cur = people.get(p.name) || { name: p.name, days: [], pending: true }; cur.days.push(dk); if (p.status !== "pending") cur.pending = false; people.set(p.name, cur); });
-  });
-  const list = [...people.values()].sort((x, y) => x.days[0].localeCompare(y.days[0]) || x.name.localeCompare(y.name));
-  const when = ds => dateRuns(ds).map(r => r.length === 1 ? WD_SHORT[dkParts(r[0]).wd] : `${WD_SHORT[dkParts(r[0]).wd]} – ${WD_SHORT[dkParts(r[r.length - 1]).wd]}`).join(", ");
+  const { list, hols } = toWeekPeople(days);
   const pend = list.filter(p => p.pending).length;
-  const rows = list.map((p, i) => `<div class="pc-r" style="--i:${i}"><span class="pc-ic to-pav" aria-hidden="true">${escapeHtml(toInitials(p.name))}</span><span class="pc-t"><b>${escapeHtml(p.name)}</b><span>${p.pending ? `<em class="is-y">Pending</em>, ` : ""}${escapeHtml(when(p.days))}</span></span></div>`)
+  const rows = list.map((p, i) => `<div class="pc-r" style="--i:${i}"><span class="pc-ic to-pav" aria-hidden="true">${escapeHtml(toInitials(p.name))}</span><span class="pc-t"><b>${escapeHtml(p.name)}</b><span>${p.pending ? `<em class="is-y">Pending</em>, ` : ""}${escapeHtml(toWhen(p.days))}</span></span></div>`)
     .concat(hols.map(h => `<div class="pc-r"><span class="pc-ic" aria-hidden="true">${toPcIc("star")}</span><span class="pc-t"><b>${escapeHtml(h.name)}</b><span>${WD_SHORT[dkParts(h.dk).wd]}, company holiday</span></span></div>`)).join("");
   return `<section class="pc pc-g to-wk-card" aria-label="Who’s off this week"><div class="pc-top"><span class="pc-l">Who’s off this week</span><span class="to-pc-aside">${range}</span></div>` +
     `<div class="pc-h">${list.length ? `${list.length} <small>${list.length === 1 ? "person" : "people"} off</small>` : "Everyone’s in"}</div>` +
