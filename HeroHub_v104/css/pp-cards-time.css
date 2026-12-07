@@ -198,3 +198,7 @@ html[data-theme="dark"] #reports .rp-acts .btn-ghost:not(.rp-yes) { background: 
 .pgh-aside .to-aside-pc .pc-ic.to-pav { width: 34px; height: 34px; }
 .pgh-aside .to-aside-pc .to-a-more { margin-top: 6px; font-size: 13px; }
 .pgh-aside .to-aside-pc + .pgh-abtn { margin-top: 10px; }
+/* "Coming up" (phones and the Duo); wide screens have the month calendar and list instead. */
+#to-team-pane > .to-soon-card.pc { margin: 0 0 14px; padding: 18px 18px 16px; border-radius: 30px; }
+#to-team-pane > .to-soon-card .to-a-more { margin-top: 8px; font-size: 13px; }
+@media (min-width: 1024px) { #to-team-pane > .to-soon-card.pc { display: none; } }

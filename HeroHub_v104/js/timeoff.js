@@ -1692,7 +1692,7 @@ function renderTeamPane() {
   items.sort((a, b) => a.first.localeCompare(b.first));
   const wkEnd = addDaysKey(tk, 6 - today.getDay()), nextEnd = addDaysKey(wkEnd, 7);
   const groups = [["This week", items.filter(x => x.first <= wkEnd)], ["Next week", items.filter(x => x.first > wkEnd && x.first <= nextEnd)], ["Later", items.filter(x => x.first > nextEnd)]].filter(g => g[1].length);
-  el.innerHTML = toWeekCard() + `
+  el.innerHTML = toWeekCard() + toSoonCard(listTo) + `
     <div class="to-team-top">
       <div class="to-team-nav">
         <h2 id="to-team-title">${MONTH_NAMES[m]} ${y}</h2>
@@ -1829,6 +1829,22 @@ function toWeekPeople(days) {
   return { list, hols: [...hols.entries()].sort((x, y) => x[0].localeCompare(y[0])).map(([dk, name]) => ({ dk, name })) };
 }
 function toWhen(ds) { return dateRuns(ds).map(r => r.length === 1 ? WD_SHORT[dkParts(r[0]).wd] : `${WD_SHORT[dkParts(r[0]).wd]} – ${WD_SHORT[dkParts(r[r.length - 1]).wd]}`).join(", "); }
+// Phones and the Duo: "Coming up" after this week (the next 60 days), so the Team tab is never blank under the header.
+function toSoonCard(listTo) {
+  const after = toWeekDays()[4], rows = [];
+  if (teamRows) teamRows.forEach(r => {
+    const ds = [...r.dates].filter(dk => dk > after && dk <= listTo).sort(); if (!ds.length) return;
+    dateRuns(ds).forEach(run => rows.push({ first: run[0], hol: r.kind === "holiday", name: r.name, pending: r.status === "pending", run }));
+  });
+  rows.sort((a, b) => a.first.localeCompare(b.first) || a.name.localeCompare(b.name));
+  const pend = rows.filter(x => !x.hol && x.pending).length, hols = rows.filter(x => x.hol).length, people = new Set(rows.filter(x => !x.hol).map(x => x.name)).size;
+  const shown = rows.slice(0, 6), more = rows.length - shown.length;
+  const html = shown.map((x, i) => `<div class="pc-r" style="--i:${i}">${toDateTile(x.first)}<span class="pc-t"><b>${escapeHtml(x.name)}</b><span>${x.hol ? "Company holiday" : `${x.pending ? `<em class="is-y">Pending</em>, ` : ""}${escapeHtml(compactRun(x.run))}, ${escapeHtml(daysText(x.run))}`}</span></span></div>`).join("");
+  return `<section class="pc pc-b to-soon-card" aria-label="Coming up"><div class="pc-top"><span class="pc-l">Coming up</span><span class="to-pc-aside">Next 60 days</span></div>` +
+    `<div class="pc-h">${people ? `${people} <small>${people === 1 ? "person" : "people"} off</small>` : "Nobody’s off soon"}</div>` +
+    (rows.length ? toLegend([["is-g", rows.length - pend - hols, "approved"], ["is-y", pend, "pending"], ["", hols, hols === 1 ? "holiday" : "holidays"]]) : `<div class="pc-s">Approved time off and company holidays show up here.</div>`) +
+    (html ? `<div class="pc-rows">${html}</div>` : "") + (more > 0 ? `<div class="pc-s to-a-more">and ${more} more</div>` : "") + `</section>`;
+}
 function toWeekCard() {
   const days = toWeekDays();
   const a = dkParts(days[0]), b = dkParts(days[4]);
