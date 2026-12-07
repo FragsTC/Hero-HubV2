@@ -36,7 +36,9 @@
   var listeners = [], collapsed = {}, adding = null, editing = null, pendingRender = false;
   // Quick filter chips (Mine / Due today / Overdue / Done): narrow what the board shows, on top of the filter menu.
   // Not remembered, like the filter menu. showDone false hides finished items.
-  var quick = { mine: false, today: false, overdue: false, showDone: true };
+  var quick = { mine: false, today: false, overdue: false, showDone: true, added: '' };
+  // Date added: '' (any time) or a number of days back, counted in whole local days (1 = added today).
+  var ADDED = [['', 'Any time'], ['1', 'Today'], ['7', 'Last 7 days'], ['30', 'Last 30 days'], ['90', 'Last 90 days']];
   // Selected items (id -> true) for the bulk actions in the floating toolbar.
   var sel = {}, ftbKey = '';
   // Deletes wait UNDO_MS behind an Undo snackbar before hub_board_delete_item runs (see hideItems).
@@ -290,7 +292,7 @@
     var sc = document.querySelector('#boards-root .bd-scroll'), kb = document.querySelector('#boards-root .bd-kanban'), a = document.activeElement, f = null;
     if(a && root() && root().contains(a)){
       var row = a.closest('[data-bd-item],[data-bd-card]');
-      f = { item: row && (row.getAttribute('data-bd-item') || row.getAttribute('data-bd-card')), attrs: ['data-bd-menu', 'data-bd-edit', 'data-bd-open', 'data-bd-title-edit', 'data-bd-fbtn', 'data-bd-more', 'data-bd-new', 'data-bd-add', 'data-bd-quick', 'data-bd-sel', 'data-bd-selall'].filter(function(k){ return a.hasAttribute(k); }), cell: a.closest('[data-bd-cell]') && a.closest('[data-bd-cell]').getAttribute('data-bd-cell'), id: a.id };
+      f = { item: row && (row.getAttribute('data-bd-item') || row.getAttribute('data-bd-card')), attrs: ['data-bd-menu', 'data-bd-edit', 'data-bd-open', 'data-bd-title-edit', 'data-bd-fbtn', 'data-bd-more', 'data-bd-new', 'data-bd-add', 'data-bd-quick', 'data-bd-added-btn', 'data-bd-sel', 'data-bd-selall'].filter(function(k){ return a.hasAttribute(k); }), cell: a.closest('[data-bd-cell]') && a.closest('[data-bd-cell]').getAttribute('data-bd-cell'), id: a.id };
       f.val = f.attrs[0] ? a.getAttribute(f.attrs[0]) : '';
     }
     return { left: sc ? sc.scrollLeft : 0, kleft: kb ? kb.scrollLeft : 0, focus: f };
@@ -490,16 +492,22 @@
   function dueOf(it){ var du = builtin(state.columns, 'due'); return du ? ymd((it.vals || {})[du.id]) : ''; }
   function isOverdue(it){ var d = dueOf(it); return !!d && d < todayYmd() && !isDoneVal(state.columns, it); }
   function isDueToday(it){ return dueOf(it) === todayYmd(); }
-  function quickOn(){ return quick.mine || quick.today || quick.overdue || !quick.showDone; }
+  function quickOn(){ return quick.mine || quick.today || quick.overdue || !quick.showDone || !!quick.added; }
+  function localYmd(d){ return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function addedYmd(it){ var d = it && it.created_at ? new Date(it.created_at) : null; return d && !isNaN(d) ? localYmd(d) : ''; }
+  function addedFrom(){ var d = new Date(); d.setDate(d.getDate() - (Number(quick.added) - 1)); return localYmd(d); }
+  function addedLabel(){ var a = ADDED.filter(function(x){ return x[0] === quick.added; })[0]; return a ? a[1] : 'Any time'; }
+  function passAdded(it){ if(!quick.added) return true; var y = addedYmd(it); return !!y && y >= addedFrom(); }
   // Due today + Overdue together show both kinds; every other chip narrows further.
   function passQuick(it){
     if(quick.mine && !isMine(it)) return false;
     if(quick.today || quick.overdue){ if(!((quick.today && isDueToday(it)) || (quick.overdue && isOverdue(it)))) return false; }
     if(!quick.showDone && isDoneVal(state.columns, it)) return false;
+    if(!passAdded(it)) return false;
     return true;
   }
   function shownItems(g){ return itemsIn(g).filter(passQuick); }
-  function quickCount(){ return (quick.mine ? 1 : 0) + (quick.today ? 1 : 0) + (quick.overdue ? 1 : 0) + (quick.showDone ? 0 : 1); }
+  function quickCount(){ return (quick.mine ? 1 : 0) + (quick.today ? 1 : 0) + (quick.overdue ? 1 : 0) + (quick.showDone ? 0 : 1) + (quick.added ? 1 : 0); }
   function chipsHtml(){
     if(!state.current || state.filter === 'sent' || heroOn()) return '';   // phones: in the filter sheet (All ▾)
     var du = builtin(state.columns, 'due'), over = 0;
@@ -509,7 +517,8 @@
     };
     return '<div class="m3-chips bd-chips" role="group" aria-label="Quick filters">' + chip('mine', 'Mine', quick.mine) +
       (du ? chip('today', 'Due today', quick.today) + chip('overdue', 'Overdue', quick.overdue, over ? '<span class="m3-chip-n">' + over + '</span>' : '', over ? 'Overdue, ' + over : '') : '') +
-      chip('done', 'Done', quick.showDone, '', 'Show done items') + '</div>';
+      chip('done', 'Done', quick.showDone, '', 'Show done items') +
+      '<button type="button" class="m3-chip bd-chip-added" data-bd-added-btn aria-haspopup="menu" aria-expanded="false" aria-pressed="' + !!quick.added + '" aria-label="Date added: ' + esc(addedLabel()) + '"><span class="m3-chip-ck" aria-hidden="true">' + icon('check', 18) + '</span><span>' + (quick.added ? 'Added: ' + esc(addedLabel()) : 'Date added') + '</span>' + icon('chevron-down', 16) + '</button></div>';
   }
   function toggleQuick(k){
     if(k === 'done') quick.showDone = !quick.showDone;
@@ -517,6 +526,8 @@
     else return;
     adding = null; render();
   }
+  function setAdded(v){ quick.added = ADDED.some(function(x){ return x[0] === v; }) ? v : ''; adding = null; render(); }
+  function addedItems(){ return ADDED.map(function(a){ var on = quick.added === a[0]; return '<button type="button" role="menuitemradio" aria-checked="' + on + '" class="bd-mi bd-mi-q' + (on ? ' on' : '') + '" data-bd-added="' + a[0] + '"><span>' + esc(a[1]) + '</span><span class="bd-mi-ck" aria-hidden="true">' + SVG.tick + '</span></button>'; }).join(''); }
   function noneMatch(){ return '<span class="bd-muted">Nothing here matches the quick filters.</span>'; }
 
   // ---------- selection and bulk actions ----------
@@ -1124,7 +1135,7 @@
   }
 
   // ---------- popover editors ----------
-  var pop = null, popAnchor = null, popClose = null;
+  var pop = null, popAnchor = null, popClose = null, popOpenedAt = 0;
   function ensurePop(){
     if(pop) return pop;
     pop = document.createElement('div'); pop.id = 'bd-pop'; pop.className = 'bd-pop'; pop.hidden = true;
@@ -1138,21 +1149,34 @@
         e.preventDefault(); opts[(i + (e.key === 'ArrowDown' ? 1 : -1) + opts.length) % opts.length].focus();
       }
     });
-    window.addEventListener('resize', function(){ closePop(); closeMenu(); closeTmenu(); });
+    // Only a real width change (rotating, unfolding the Duo) closes the popups: iPhone Safari fires resize whenever its
+    // toolbar slides in or out, which used to shut the date calendar the moment it opened or was tapped.
+    var lastW = window.innerWidth;
+    window.addEventListener('resize', function(){ if(Math.abs(window.innerWidth - lastW) < 2) return; lastW = window.innerWidth; closePop(); closeMenu(); closeTmenu(); });
     return pop;
   }
+  // The safe-area insets (on the Duo the right one is the side dock), read once from a hidden probe.
+  var insetProbe = null;
+  function insets(){
+    if(!insetProbe){ insetProbe = document.createElement('div'); insetProbe.setAttribute('aria-hidden', 'true');
+      insetProbe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)';
+      document.body.appendChild(insetProbe); }
+    var cs = getComputedStyle(insetProbe);
+    return { t: parseFloat(cs.paddingTop) || 0, r: parseFloat(cs.paddingRight) || 0, b: parseFloat(cs.paddingBottom) || 0, l: parseFloat(cs.paddingLeft) || 0 };
+  }
+  // Places a popup under (or above) its anchor, inside the screen and clear of the side dock and notches.
   function placeFloat(el, anchor){
-    var r = anchor.getBoundingClientRect();
+    var r = anchor.getBoundingClientRect(), ins = insets();
     el.style.left = '0px'; el.style.top = '0px'; el.hidden = false;
-    var w = el.offsetWidth, h = el.offsetHeight, vw = window.innerWidth, vh = window.innerHeight;
-    var left = Math.min(Math.max(8, r.left), Math.max(8, vw - w - 8)), top = r.bottom + 6;
-    if(top + h > vh - 8 && r.top - h - 6 > 8) top = r.top - h - 6;
-    el.style.left = left + 'px'; el.style.top = Math.max(8, Math.min(top, vh - h - 8)) + 'px';
+    var w = el.offsetWidth, h = el.offsetHeight, x0 = ins.l + 8, x1 = window.innerWidth - ins.r - 8, y0 = ins.t + 8, y1 = window.innerHeight - ins.b - 8;
+    var left = Math.min(Math.max(x0, r.left), Math.max(x0, x1 - w)), top = r.bottom + 6;
+    if(top + h > y1 && r.top - h - 6 > y0) top = r.top - h - 6;
+    el.style.left = left + 'px'; el.style.top = Math.max(y0, Math.min(top, y1 - h)) + 'px';
   }
   function openPop(anchor, html, setup, onClose){
     ensurePop(); closeMenu(); closeTmenu();
     if(!pop.hidden) closePop();
-    popAnchor = anchor; popClose = onClose || null;
+    popAnchor = anchor; popClose = onClose || null; popOpenedAt = Date.now();
     pop.innerHTML = html;
     placeFloat(pop, anchor);
     if(setup){ setup(pop); placeFloat(pop, anchor); }   // setup can grow the popup (the date calendar): place it again
@@ -1848,6 +1872,7 @@
       var b = e.target.closest('[role=menuitem], [role=menuitemradio], [role=menuitemcheckbox]'); if(!b || b.getAttribute('aria-disabled') === 'true') return;
       if(b.hasAttribute('data-bd-close')){ closeTmenu(true); return; }
       var f = b.getAttribute('data-bd-filter'), u = b.getAttribute('data-bd-addto-user');
+      if(b.hasAttribute('data-bd-added')){ var wasK = tKind; closeTmenu(); setAdded(b.getAttribute('data-bd-added')); var ab = document.querySelector('#boards-root ' + (wasK === 'added' ? '[data-bd-added-btn]' : '[data-bd-fbtn]')); if(ab) try{ ab.focus({ preventScroll: true }); }catch(x){} return; }
       if(b.hasAttribute('data-bd-quick')){ closeTmenu(); toggleQuick(b.getAttribute('data-bd-quick')); var qb = document.querySelector('#boards-root [data-bd-fbtn]'); if(qb) try{ qb.focus({ preventScroll: true }); }catch(x){} return; }
       if(f){ closeTmenu(); setFilter(f); var fb = document.querySelector('#boards-root [data-bd-fbtn]'); if(fb) try{ fb.focus({ preventScroll: true }); }catch(x){} }
       else if(u){ closeTmenu(); sendTo(u); }
@@ -1869,9 +1894,13 @@
         if(du) shownGroups().forEach(function(g){ over += itemsIn(g).filter(isOverdue).length; });
         var qi = function(k, label, on, n){ return '<button type="button" role="menuitemcheckbox" aria-checked="' + on + '" class="bd-mi bd-mi-q' + (on ? ' on' : '') + '" data-bd-quick="' + k + '"><span>' + esc(label) + '</span>' + (n ? '<span class="bd-mi-n">' + n + '</span>' : '') + '<span class="bd-mi-ck" aria-hidden="true">' + SVG.tick + '</span></button>'; };
         h += '<div class="bd-mi-sep" role="separator"></div><p class="bd-pop-h" role="presentation">Quick filters</p>' + qi('mine', 'Mine', quick.mine) +
-          (du ? qi('today', 'Due today', quick.today) + qi('overdue', 'Overdue', quick.overdue, over) : '') + qi('done', 'Show done items', quick.showDone);
+          (du ? qi('today', 'Due today', quick.today) + qi('overdue', 'Overdue', quick.overdue, over) : '') + qi('done', 'Show done items', quick.showDone) +
+          '<div class="bd-mi-sep" role="separator"></div><p class="bd-pop-h" role="presentation">Date added</p>' + addedItems();
       }
       tmenu.setAttribute('aria-label', 'Show');
+    } else if(kind === 'added'){
+      h = '<p class="bd-pop-h" role="presentation">Date added</p>' + addedItems();
+      tmenu.setAttribute('aria-label', 'Date added');
     } else {
       var its = moreItems();
       if(its.indexOf('addto') >= 0) h += '<p class="bd-pop-h" role="presentation">' + icon('send', 14) + 'Add to another board</p>' + otherManagers().map(function(s){
@@ -2040,7 +2069,7 @@
     r.addEventListener('click', function(e){
       var t = e.target.closest('button, [data-bd-card], a'); if(!t || !r.contains(t)) return;
       var row = t.closest('[data-bd-item]'), id = row && row.getAttribute('data-bd-item');
-      if(t.hasAttribute('data-bd-fbtn') || t.hasAttribute('data-bd-more')){ var k = t.hasAttribute('data-bd-fbtn') ? 'filter' : 'more'; if(tmenu && !tmenu.hidden && tKind === k) closeTmenu(); else openTmenu(t, k); }
+      if(t.hasAttribute('data-bd-fbtn') || t.hasAttribute('data-bd-more') || t.hasAttribute('data-bd-added-btn')){ var k = t.hasAttribute('data-bd-fbtn') ? 'filter' : t.hasAttribute('data-bd-added-btn') ? 'added' : 'more'; if(tmenu && !tmenu.hidden && tKind === k) closeTmenu(); else openTmenu(t, k); }
       else if(t.hasAttribute('data-bd-new')) newHere();
       else if(t.hasAttribute('data-bd-tick')) tickItem(t.getAttribute('data-bd-tick'), t);
       else if(t.hasAttribute('data-bd-ntick')) tickItem(t.getAttribute('data-bd-ntick'), t);
@@ -2073,6 +2102,9 @@
       if(scrollLead && scrollLead.isConnected && s !== scrollLead) return;
       var x = s.scrollLeft;
       document.querySelectorAll('#boards-root .bd-scroll').forEach(function(o){ if(o !== s && o.scrollLeft !== x) o.scrollLeft = x; });
+      // Tapping a cell cut off at the table's edge makes the browser scroll it into view: that scroll comes with the tap
+      // that opens the popup, so it must not close it again. Scrolling the table yourself afterwards still closes it.
+      if(Date.now() - popOpenedAt < 600){ if(pop && !pop.hidden && popAnchor && popAnchor.isConnected) placeFloat(pop, popAnchor); return; }
       closePop(); closeMenu(); closeTmenu();
     }, true);
   }
