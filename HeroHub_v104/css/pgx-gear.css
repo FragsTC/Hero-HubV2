@@ -223,10 +223,9 @@ html[data-theme="dark"] { --gx-sky: #21405F; --gx-skyk: #9CCBF0; --gx-mint: #174
   #uni-root .uni-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   #uni-root .uni-item.m-card { background: var(--gx-card); border: 0; box-shadow: none; border-radius: 24px; padding: 12px; gap: 4px; }
   #uni-root .uni-item-media:has(> .uni-item-ph) { height: 70px; margin: 0 0 8px; }
-  /* The photo box follows the card's width (a fixed 120px showed a thin strip of the shirt on the Duo's wide cards),
-     and the crop sits high so the chest logo stays in view. */
-  #uni-root .uni-item-media:has(> img) { margin: 0 0 4px; border-radius: 16px; overflow: hidden; aspect-ratio: 4 / 3; height: auto; max-height: 300px; }
-  #uni-root .uni-item-media > img { object-position: center 30%; }
+  /* The photo box is square and follows the card's width; the whole photo shows (no crop). */
+  #uni-root .uni-item-media:has(> img) { margin: 0; border-radius: 16px; overflow: hidden; aspect-ratio: 1 / 1; height: auto; }
+  #uni-root .uni-fb { margin: 8px auto 4px; }
   #uni-root .uni-item-ph svg { width: 30px; height: 30px; }
   #uni-root .uni-item-body { padding: 0; gap: 4px; }
   #uni-root .uni-item-head { flex-direction: column; align-items: flex-start; gap: 4px; }
@@ -239,9 +238,10 @@ html[data-theme="dark"] { --gx-sky: #21405F; --gx-skyk: #9CCBF0; --gx-mint: #174
   #uni-root .uni-item-controls { margin-top: 0; }
   #uni-root .uni-onesize { font-size: 11px; font-weight: 700; color: var(--gx-ink2); margin: 4px 0 6px; }
   #uni-root .gx-sz { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 6px; }
-  #uni-root .gx-sz button { min-width: 0; height: auto; padding: 3px 7px; border: 0; border-radius: 8px; background: var(--gx-bg); color: var(--gx-ink2); font: 700 11px/1.35 var(--m-font, Inter, sans-serif); cursor: pointer; position: relative; }
+  #uni-root .gx-sz button { min-width: 0; height: auto; padding: 3px 7px; border: 0; border-radius: 8px; background: var(--gx-bg); color: var(--gx-ink2); font: 700 11px/1.35 var(--m-font, Inter, sans-serif); cursor: pointer; position: relative; z-index: 1; }
   #uni-root .gx-sz button::after { content: ''; position: absolute; inset: -8px -2px; }
-  #uni-root .gx-sz button.on { background: var(--gx-ink); color: var(--gx-bg); }
+  #uni-root .gx-sz button.on { background: transparent; color: var(--gx-bg); }
+  #uni-root .gx-sz .uni-szp { background: var(--gx-ink); }
   #uni-root .uni-item-hint { margin: 0; font-size: 12px; }
   #uni-root .uni-item-buy { margin-top: auto; }
   #uni-root .uni-add.btn-primary { flex: 1 1 auto; width: 100%; height: 36px; min-height: 36px; padding: 0 14px; border: 0; border-radius: 18px; background: var(--gx-sky); color: var(--gx-skyk); font: 700 13px var(--m-font, Inter, sans-serif); box-shadow: none; }

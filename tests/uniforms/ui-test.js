@@ -112,19 +112,13 @@ async function openUniforms(browser, opts = {}) {
   await s.page.waitForTimeout(150);
   return s;
 }
-// Adds an item through the card controls: size select, qty stepper, Add to order.
-// Under 1024 px (approved phone redesign) the card has size chips and no qty stepper: tap the size, then Add once per item.
+// Adds an item through the card controls. Every size (8.76.48): size buttons and no qty stepper on the card, so tap the
+// size, then Add once per item (the quantity is changed in the order).
 const isPhone = (page) => page.evaluate(() => window.innerWidth < 1024);
 async function addItem(page, id, size, qty) {
   const card = `[data-uni-item="${id}"]`;
-  if (await isPhone(page)) {
-    if (size) await page.click(card + ` [data-gx-sz="${size}"]`);
-    for (let i = 0; i < (qty || 1); i++) await page.click(card + ' [data-uni-add]');
-    return;
-  }
-  if (size) await page.selectOption(card + ' select[data-uni-size]', size);
-  for (let i = 1; i < qty; i++) await page.click(card + ' [data-uni-step="1"]');
-  await page.click(card + ' [data-uni-add]');
+  if (size) await page.click(card + ` [data-gx-sz="${size}"]`);
+  for (let i = 0; i < (qty || 1); i++) await page.click(card + ' [data-uni-add]');
 }
 // Phones: the order sheet stays closed until the floating "Review order (n)" button opens it.
 async function openCart(page) {
@@ -230,6 +224,8 @@ const CASES = {
   async cart_multi_line(browser) {
     const s = await openUniforms(browser);
     await addStandardCart(s.page);
+    // The total counts up to the new amount (8.76.48): let it finish.
+    await s.page.waitForFunction(() => document.querySelector('#uni-cart-total').innerText.trim() === '$81.00', null, { timeout: 2000 }).catch(() => {});
     const total = await s.page.$eval('#uni-cart-total', el => el.innerText.trim());
     check(total === '$81.00', 'cart total is ' + total);
     check((await s.page.$eval('#uni-place', el => el.innerText.trim())) === 'Place order', 'button text is not "Place order"');
@@ -539,7 +535,7 @@ const CASES = {
   async profile_sizes_late(browser) {
     const s = await openUniforms(browser);
     check(await s.page.$eval('[data-uni-item="t1"] select', el => el.value === ''), 'tee preselected without a profile');
-    await s.page.selectOption('[data-uni-item="h1"] select', 'M');
+    await s.page.click('[data-uni-item="h1"] [data-gx-sz="M"]');
     await s.page.evaluate(() => { window.empProfileData = [{ staffId: 'u1', shirtSize: 'L', jacketSize: 'XL' }]; if (window.empProfileRender) empProfileRender(); });
     await s.page.waitForTimeout(200);
     const v = await s.page.evaluate(() => ['t1', 'h1'].map(id => document.querySelector('[data-uni-item="' + id + '"] select').value));

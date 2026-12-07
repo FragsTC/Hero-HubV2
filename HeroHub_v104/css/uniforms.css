@@ -24,7 +24,7 @@
 .uni-layout { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 16px; align-items: start; }
 .uni-main { min-width: 0; display: flex; flex-direction: column; }
 .uni-main > .section-title { margin-bottom: 12px; }
-.uni-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.uni-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(184px, 1fr)); gap: 12px; }
 .uni-item.m-card[hidden] { display: none; }
 /* category tabs above the grid: one row of compact pills; scrolls sideways (no visible bar) when it doesn't fit */
 .uni-cats { display: flex; flex-wrap: wrap; gap: 8px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch; padding: 4px; margin: -4px -4px 6px; scroll-padding-inline: 4px; }
@@ -37,23 +37,41 @@
 .uni-empty .m-chip { margin-bottom: 4px; }
 
 .uni-item.m-card { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
-.uni-item-media { aspect-ratio: 5 / 6; background: var(--m-surface-2); display: flex; align-items: center; justify-content: center; color: var(--m-text-3); }
-.uni-item-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
-/* Front | Back toggle over the bottom of the photo (only on items with a back image) */
-.uni-item-media { position: relative; }
-.uni-fb { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); display: inline-flex; padding: 3px; gap: 2px; border-radius: var(--m-pill); background: var(--m-surface); border: 1px solid var(--m-border); box-shadow: var(--m-shadow); }
-.uni-fb-btn { min-width: 46px; min-height: 24px; margin: 0; padding: 3px 10px; border: 0; border-radius: var(--m-pill); background: transparent; color: var(--m-text-2); font: inherit; font-size: 13px; font-weight: 600; line-height: 1; cursor: pointer; transition: background .15s, color .15s; }
-@media (hover: hover) and (pointer: fine) { .uni-fb-btn:hover { background: var(--m-hover); color: var(--m-text); } }
-.uni-fb-btn[aria-pressed="true"] { background: var(--m-primary); color: #fff; }
+/* The photo: a square tile in the photos' own warm white, showing the whole photo (contain), so collars, hems and
+   sleeves are never cut off whatever the card's width. */
+.uni-item-media { position: relative; aspect-ratio: 1 / 1; background: #F6F3EE; display: flex; align-items: center; justify-content: center; color: var(--m-text-3); overflow: hidden; }
+.uni-item-media img { width: 100%; height: 100%; object-fit: contain; display: block; }
+/* Front | Back under the photo (only on items with a back image). The white highlight lives inside the pressed button. */
+.uni-fb { align-self: center; display: inline-flex; padding: 3px; gap: 2px; margin: 8px auto 0; border-radius: var(--m-pill); background: var(--m-surface-2); }
+.uni-fb-btn { position: relative; z-index: 1; min-width: 46px; min-height: 26px; margin: 0; padding: 4px 12px; border: 0; border-radius: var(--m-pill); background: transparent; color: var(--m-text-2); font: inherit; font-size: 12.5px; font-weight: 700; line-height: 1; cursor: pointer; transition: color .15s; }
+@media (hover: hover) and (pointer: fine) { .uni-fb-btn:hover { color: var(--m-text); } }
+.uni-fb-btn[aria-pressed="true"] { color: var(--m-text); }
+.uni-fbp { position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--m-surface); box-shadow: 0 1px 2px rgba(17,28,45,.14); pointer-events: none; }
 .uni-fb-btn:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 2px; }
+.uni-fly { position: fixed; z-index: 2100; width: 44px; height: 44px; border-radius: 50%; overflow: hidden; background: #F6F3EE; box-shadow: 0 6px 16px -6px rgba(10,30,60,.5); pointer-events: none; }
+.uni-fly img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .uni-item-body { display: flex; flex-direction: column; gap: 8px; padding: 12px; flex: 1 1 auto; }
 .uni-item-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 2px 8px; }
 .uni-item-name { margin: 0; font-size: 14.5px; font-weight: 600; color: var(--m-text); line-height: 1.3; min-width: 0; overflow-wrap: break-word; }
 .uni-item-price { flex: none; font-size: 14px; font-weight: 700; color: var(--m-primary-text); white-space: nowrap; }
 .uni-item-desc { margin: 0; font-size: 13px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; color: var(--m-text-2); overflow-wrap: break-word; }
 .uni-item-controls { display: flex; align-items: center; gap: 8px; margin-top: auto; }
+/* The size menu stays in the card (the size buttons set it) but out of sight. */
+.uni-item-controls:has(select) { position: relative; height: 0; margin: 0; overflow: visible; }
+.uni-item-controls select { position: absolute; top: 0; left: 0; width: 1px; height: 1px; min-height: 0; padding: 0; border: 0; opacity: 0; pointer-events: none; }
+/* Sizes: one row of equal buttons, big enough to hit. The dark highlight is an element inside the picked button. */
+.uni-sz { display: grid; grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr)); gap: 4px; margin-top: auto; }
+.uni-sz > .uni-szp { display: none; }
+.uni-sz button { position: relative; z-index: 1; min-width: 0; height: 32px; margin: 0; padding: 0 2px; border: 0; border-radius: 10px; background: var(--m-surface-2); color: var(--m-text-2); font: inherit; font-size: 13px; font-weight: 700; line-height: 1; cursor: pointer; transition: color .15s; }
+@media (hover: hover) and (pointer: fine) { .uni-sz button:hover:not(.on) { color: var(--m-text); } }
+.uni-sz button.on { background: transparent; color: var(--m-surface); }
+.uni-szp { position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--m-text); pointer-events: none; }
+.uni-sz button:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 2px; }
+.uni-add-ck { flex: none; }
+.uni-add.btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.uni-bal-bar span { transition: width .6s cubic-bezier(.2,.8,.2,1), background .3s; }
 .uni-item-buy { display: flex; align-items: center; gap: 8px; }
-.uni-item-buy .uni-add { flex: 1 1 auto; min-width: 0; }
+.uni-item-buy .uni-add { flex: 1 1 auto; min-width: 0; width: 100%; }
 .uni-item-controls select { flex: 1 1 auto; min-width: 0; width: auto; min-height: 36px; padding-top: 6px; padding-bottom: 6px; }
 .uni-onesize { flex: 1 1 auto; font-size: 13px; color: var(--m-text-2); }
 .uni-item-hint { margin: -2px 0 0; font-size: 13px; color: var(--m-on-tint-error); }
@@ -189,7 +207,8 @@
 .uni-admin-item { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; align-items: center; gap: 16px; padding: 14px 20px; border-bottom: 1px solid var(--m-border); }
 .uni-admin-item:last-child { border-bottom: 0; }
 .uni-admin-thumb { width: 64px; aspect-ratio: 4 / 5; border-radius: var(--m-radius-sm); overflow: hidden; background: var(--m-surface-2); color: var(--m-text-3); display: flex; align-items: center; justify-content: center; }
-.uni-admin-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.uni-admin-thumb { background: #F6F3EE; }
+.uni-admin-thumb img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .uni-admin-item.is-hidden .uni-admin-thumb, .uni-admin-item.is-hidden .uni-admin-info { opacity: .55; }
 .uni-admin-info { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .uni-admin-name { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; }
@@ -222,7 +241,8 @@
 .uni-admin-fb { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 600; color: var(--m-text-2); }
 .uni-admin-fb svg { color: var(--m-icon); }
 .uni-admin-preview { aspect-ratio: 4 / 5; border-radius: var(--m-radius-md); overflow: hidden; background: var(--m-surface-2); border: 1px dashed var(--m-border-strong); color: var(--m-text-3); display: flex; align-items: center; justify-content: center; }
-.uni-admin-preview img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.uni-admin-preview.has-img { background: #F6F3EE; }
+.uni-admin-preview img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .uni-admin-preview > span { display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .uni-admin-preview em { font-style: normal; font-size: 13px; }
 .uni-admin-pick.btn-secondary { display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 40px; margin: 0; cursor: pointer; }
