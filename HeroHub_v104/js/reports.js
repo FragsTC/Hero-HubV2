@@ -108,7 +108,9 @@
   };
 
   // ---------- callbacks ----------
-  window.hqReportCallback = function(){
+  // Callbacks moved to their own page (js/touchups.js); old links and buttons go there.
+  window.hqReportCallback = function(){ if(window.hqLogTouchup) return window.hqLogTouchup(); if(window.goTo) window.goTo('touchups'); };
+  window.hqReportCallbackOld = function(){
     if(!isManager()){ hhNotice('Only managers can log a callback.'); return; }
     var staff = []; try{ staff = (window.__hqStaff || []); }catch(e){}
     dialog('hq-cb-dlg', 'Log a callback',
@@ -180,14 +182,14 @@
     var mgr = isManager(), list = cache[tab];
     document.querySelectorAll('#reports [data-rtab]').forEach(function(b){ var on = b.getAttribute('data-rtab') === tab; b.classList.toggle('is-on', on); b.setAttribute('aria-selected', String(on)); });
     var head = { incidents: ['Damage & injury reports', mgr ? 'Everyone’s reports, newest first.' : 'Your reports. Managers see every report.', 'Report damage or an injury', 'hqReportIncident()'],
-      callbacks: ['Callbacks', 'Jobs a crew goes back to fix, within a week.', mgr ? 'Log a callback' : '', 'hqReportCallback()'],
+      callbacks: ['Touch-ups', 'Touch-ups have their own page now.', 'Open Touch-ups', 'goTo(\'touchups\')'],
       expenses: ['Expenses', mgr ? 'Approve, then mark paid once it’s on payroll.' : 'Your expenses. Get approval before you buy, and keep the receipt.', 'Add an expense', 'hqReportExpense()'] }[tab];
     var top = '<div class="pc-top"><span class="pc-l">' + esc(head[0]) + '</span></div>';
     var btn = head[2] ? '<button type="button" class="btn-primary rp-add" onclick="' + head[3] + '">' + ic('plus', 18) + esc(head[2]) + '</button>' : '';
     var html;
     if(list === null) html = top + '<div class="pc-h">Couldn’t load these</div><div class="pc-s">Check your signal, then come back to this tab.</div>';
-    else if(!list.length) html = top + '<div class="pc-h">' + esc({ incidents: 'No damage or injuries reported', callbacks: 'No callbacks logged', expenses: 'No expenses yet' }[tab]) + '</div>'
-        + '<div class="pc-s">' + esc({ incidents: 'If something breaks or someone gets hurt on a job, report it here the same day.', callbacks: mgr ? 'Log a job a crew needs to go back and fix.' : 'Jobs a crew goes back to fix show up here.', expenses: 'Get approval first, then send the receipt here to be paid back.' }[tab]) + '</div>' + btn;
+    else if(!list.length) html = top + '<div class="pc-h">' + esc({ incidents: 'No damage or injuries reported', callbacks: 'Touch-ups have their own page', expenses: 'No expenses yet' }[tab]) + '</div>'
+        + '<div class="pc-s">' + esc({ incidents: 'If something breaks or someone gets hurt on a job, report it here the same day.', callbacks: 'Log them, set the return visit, give the verdict and mark them fixed on the Touch-ups page.', expenses: 'Get approval first, then send the receipt here to be paid back.' }[tab]) + '</div>' + btn;
     else if(tab === 'incidents'){
       var open = list.filter(function(x){ return x.status !== 'resolved'; }).length, hurt = list.filter(function(x){ return x.hurt && x.status !== 'resolved'; }).length;
       html = top + '<div class="pc-h">' + (open ? open + ' <small>open</small>' : 'All resolved') + '</div>'
@@ -202,6 +204,9 @@
         }).join('') + '</div>';
     }
     else if(tab === 'callbacks'){
+      html = top + '<div class="pc-h">Touch-ups have their own page</div><div class="pc-s">Log them, set the return visit, give the verdict and mark them fixed on the Touch-ups page.</div><button type="button" class="btn-primary rp-add" onclick="goTo(\'touchups\')">' + ic('brush', 18) + 'Open Touch-ups</button>';
+    }
+    else if(false){
       var t0 = today(), late = list.filter(function(x){ return x.status !== 'fixed' && x.due && x.due < t0; }).length, opn = list.filter(function(x){ return x.status !== 'fixed'; }).length;
       html = top + '<div class="pc-h">' + (late ? late + ' <small>overdue</small>' : opn ? opn + ' <small>open</small>' : 'All fixed') + '</div>'
         + legend([['is-y', late ? opn - late : 0, 'open'], ['is-g', list.length - opn, 'fixed']]) + btn
