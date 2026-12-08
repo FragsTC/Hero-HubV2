@@ -428,7 +428,7 @@
     // On the Duo (css/mob-dash.css) the hero shows "9 open" over a bar of the board's statuses instead of the three
     // tiles, and a "Needs you today" card joins it: beside it on the inner screen, under it on the cover screen.
     var aside = null;
-    if(cur && (n.open || n.today || n.late)){ body += duoBody(n.open); aside = needsAside(); }
+    // The Duo used to add a status bar and a "Needs you today" card here; dropped so the board shows first.
     // The hero comes in once per visit; later re-renders (a filter, a tick, a reload) keep it still.
     var cls = 'bdh' + (heroSettled ? ' is-settled' : ''); heroSettled = true;
     return window.hqHero({ icon: 'layout-kanban', title: 'Boards', sub: sub, subHtml: pick, body: body, cls: cls, label: 'Boards', aside: aside });
@@ -1222,9 +1222,9 @@
       (g.kind === 'inbox' ? '<span class="bd-group-hint">Items other managers send ' + (isOwner() ? 'you' : esc(firstName(state.current && state.current.owner_name) || 'them')) + '</span>' : '') +
     '</div>';
   }
-  var COLW = { label: 150, dropdown: 200, person: 170, date: 120, daterange: 190, number: 110, checkbox: 96, link: 180, text: 180, longtext: 240 };
+  var COLW = { label: 130, dropdown: 180, person: 150, date: 110, daterange: 190, number: 110, checkbox: 96, link: 180, text: 180, longtext: 240 };
   // Two read-only columns after the board's own: Checklist (when any item has steps) and Updated.
-  function extraCols(){ var a = []; if(state.items.some(function(it){ return !!checklistOf(it); })) a.push(['ck', 'Checklist', 150]); a.push(['up', 'Updated', 140]); return a; }
+  function extraCols(){ var a = []; if(state.items.some(function(it){ return !!checklistOf(it); })) a.push(['ck', 'Checklist', 120]); a.push(['up', 'Updated', 110]); return a; }
   function agoText(iso){
     var t = Date.parse(iso || ''); if(!isFinite(t)) return '';
     var m = Math.floor((Date.now() - t) / 6e4);
@@ -1238,7 +1238,8 @@
     return '<td class="bd-td bd-t-x"><div class="bd-cell is-ro">' + (s ? '<span class="bd-stale">Untouched ' + s + 'd</span>' : '<span class="bd-ago">' + esc(agoText(it.updated_at || it.created_at)) + '</span>') + '</div></td>';
   }
   function tableHtml(){
-    var cols = visibleCols(), ex = extraCols();
+    // The notes (Next step) column stays in the item panel, not the table, so the table fits without scrolling sideways.
+    var cols = visibleCols().filter(function(c){ return c.builtin !== 'notes'; }), ex = extraCols();
     var colgroup = '<colgroup><col class="bd-col-title">' + cols.map(function(c){ return '<col style="width:' + (COLW[c.type] || 160) + 'px">'; }).join('') + ex.map(function(x){ return '<col style="width:' + x[2] + 'px">'; }).join('') + '</colgroup>';
     var thead = '<thead><tr><th scope="col" class="bd-th-title">Item</th>' + cols.map(function(c){
       var fc = filterCols().indexOf(c) >= 0 && state.filter !== 'sent', on = fc && !!(colf[c.id] && colf[c.id].length), lbl = esc(c.title);
