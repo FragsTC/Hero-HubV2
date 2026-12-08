@@ -15,6 +15,45 @@
   var esc = function(v){ return window.hhEsc ? window.hhEsc(v) : String(v == null ? '' : v); };
   var icon = function(n, s){ return typeof window.hhIcon === 'function' ? window.hhIcon(n, s || 20) : ''; };
   var toast = function(m, k){ if(typeof window.hhToast === 'function') window.hhToast(m, k); };
+  // Motion (GSAP + Flip, js/vendor). Every helper is a no-op without GSAP or with Reduce Motion on: the page then
+  // changes at once, exactly as before.
+  function mo(){ var G = window.gsap; if(!G) return null; try{ if(matchMedia('(prefers-reduced-motion: reduce)').matches) return null; }catch(e){} if(window.Flip && !mo.reg){ G.registerPlugin(window.Flip); mo.reg = true; } return G; }
+  function flipFn(){ return mo() && window.Flip ? window.Flip : null; }
+  // Moves a highlight element into its new button; with motion it glides there from where it was.
+  function moveInto(hl, btn, anim){
+    if(!hl || !btn || hl.parentNode === btn) return;
+    var F = anim && flipFn(), st = F && hl.parentNode && hl.parentNode.nodeName === 'BUTTON' ? F.getState(hl) : null;
+    btn.insertBefore(hl, btn.firstChild);
+    if(st) F.from(st, { duration: .28, ease: 'power3.out' });
+    else if(anim && mo()) mo().fromTo(hl, { scale: .7 }, { scale: 1, duration: .3, ease: 'back.out(3)' });
+  }
+  // Counts a money figure from what it shows now to the new amount.
+  function tickMoney(el, to, f){
+    if(!el) return; f = f || fmt;
+    var G = mo(), from = Number(el.getAttribute('data-v'));
+    el.setAttribute('data-v', String(to));
+    if(!G || !isFinite(from) || from === to){ el.textContent = f(to); return; }
+    var o = { v: from }; G.killTweensOf(el);
+    G.to(o, { v: to, duration: .55, ease: 'power2.out', onUpdate: function(){ el.textContent = f(Math.round(o.v * 100) / 100); }, onComplete: function(){ el.textContent = f(to); } });
+  }
+  // A small copy of the photo flies from the card into the order (the Review order button on phones).
+  function flyToOrder(fromEl){
+    var G = mo(); if(!G || !fromEl) return;
+    var fab = document.querySelector('.m3-fab'), cartEl = document.getElementById('uni-cart');
+    var to = phone() && fab && fab.offsetParent ? fab : cartEl && cartEl.offsetParent ? (cartEl.querySelector('.uni-cart-head') || cartEl) : null;
+    if(!to) return;
+    var a = fromEl.getBoundingClientRect(), b = to.getBoundingClientRect(); if(!a.width || !b.width) return;
+    var img = fromEl.querySelector('img'), f = document.createElement('div');
+    f.className = 'uni-fly'; f.setAttribute('aria-hidden', 'true');
+    if(img) f.innerHTML = '<img alt="" src="' + esc(img.currentSrc || img.src) + '">';
+    var x0 = a.left + a.width / 2 - 22, y0 = a.top + a.height / 2 - 22, x1 = b.left + b.width / 2 - 22, y1 = b.top + b.height / 2 - 22;
+    f.style.left = x0 + 'px'; f.style.top = y0 + 'px'; document.body.appendChild(f);
+    var tl = G.timeline({ onComplete: function(){ f.remove(); G.fromTo(to, { scale: 1 }, { scale: to === fab ? 1.1 : 1.02, duration: .12, yoyo: true, repeat: 1, ease: 'power2.out', clearProps: 'transform' }); } });
+    tl.fromTo(f, { scale: 2 }, { scale: .5, duration: .6, ease: 'power2.in' }, 0)
+      .to(f, { x: x1 - x0, duration: .6, ease: 'power1.inOut' }, 0)
+      .to(f, { y: y1 - y0, duration: .6, ease: 'back.in(1.4)' }, 0)
+      .to(f, { opacity: 0, duration: .1 }, .52);
+  }
 
   var state = { categories: DEFAULT_CATS.slice(), items: [], orders: [], bal: null, loaded: false, loadErr: '', balErr: '', cartErr: '', notice: '', sheetOpen: false };
   var pick = {};           // per catalog card: { size, qty }
@@ -60,7 +99,6 @@
   function itemById(id){ return state.items.filter(function(i){ return i.id === id; })[0] || null; }
 
   // ---------- cart (localStorage "hh-uniform-cart:<uid>", saved as [{item_id, size, qty}]) ----------
-  function qtyLimits(card, q){ var m = card.querySelector('[data-uni-step="-1"]'), pl = card.querySelector('[data-uni-step="1"]'); if(m) m.disabled = q <= 1; if(pl) pl.disabled = q >= MAX_QTY; }
   function clampQty(q){ q = Math.round(Number(q) || 0); return Math.max(1, Math.min(MAX_QTY, q)); }
   function cartKey(){ return CART_KEY + ':' + ((window.authUser && window.authUser.uid) || 'anon'); }
   // Whatever is saved is only trusted after it is reshaped: bad rows are dropped, quantities clamped.
@@ -192,17 +230,29 @@
     return url ? imgHtml(it, url) : '<span class="uni-item-ph gx-sw-' + sw + '">' + icon('shirt', 44) + '</span>';
   }
   // Updates the photo and the Front/Back buttons in place (focus stays on the button that was pressed).
-  function showFace(it){
+  function showFace(it, anim){
     var face = faceOf(it);
-    document.querySelectorAll('[data-uni-item="' + cssId(it.id) + '"] .uni-item-media').forEach(function(m){
-      m.querySelectorAll(':scope > img, :scope > .uni-item-ph').forEach(function(x){ x.remove(); });
-      m.insertAdjacentHTML('afterbegin', photoHtml(it));
-      m.querySelectorAll('[data-uni-face]').forEach(function(b){ b.setAttribute('aria-pressed', String(b.getAttribute('data-uni-face') === face)); });
+    document.querySelectorAll('[data-uni-item="' + cssId(it.id) + '"]').forEach(function(card){
+      var m = card.querySelector('.uni-item-media'); if(!m) return;
+      var swap = function(){
+        m.querySelectorAll(':scope > img, :scope > .uni-item-ph').forEach(function(x){ x.remove(); });
+        m.insertAdjacentHTML('afterbegin', photoHtml(it));
+      };
+      var G = anim && mo(), old = m.querySelector(':scope > img, :scope > .uni-item-ph');
+      // A flat turn: the photo narrows to a sliver, the other side opens back up. (A 3D turn flashed on Safari.)
+      if(G && old){ G.killTweensOf(old); G.to(old, { scaleX: 0, duration: .14, ease: 'power2.in', onComplete: function(){ swap(); var n = m.querySelector(':scope > img, :scope > .uni-item-ph'); if(n) G.fromTo(n, { scaleX: 0 }, { scaleX: 1, duration: .2, ease: 'power2.out', clearProps: 'transform' }); } }); }
+      else swap();
+      var on = null;
+      card.querySelectorAll('[data-uni-face]').forEach(function(b){ var p = b.getAttribute('data-uni-face') === face; b.setAttribute('aria-pressed', String(p)); if(p) on = b; });
+      moveInto(card.querySelector('.uni-fbp'), on, !!anim);
     });
   }
   function setFace(it, face){
     if(face === 'back' && it.back_image_path) faces[it.id] = 'back'; else delete faces[it.id];
-    showFace(it);
+    // Decode the other side first so the turn never shows an empty frame.
+    var url = cachedUrl(facePath(it));
+    if(url && mo()){ var pre = new Image(); pre.src = url; (pre.decode ? pre.decode().catch(function(){}) : Promise.resolve()).then(function(){ showFace(it, true); }); }
+    else showFace(it, !!url);
     var path = facePath(it);
     if(path && !cachedUrl(path)) signed(path).then(function(url){ if(url && facePath(it) === path) showFace(it); });
   }
@@ -211,7 +261,7 @@
     var face = faceOf(it);
     return '<div class="uni-fb" role="group" aria-label="Photo of ' + esc(it.name) + '">'
       + ['front', 'back'].map(function(f){
-        return '<button type="button" class="uni-fb-btn" data-uni-face="' + f + '" aria-pressed="' + (face === f) + '">' + (f === 'front' ? 'Front' : 'Back') + '</button>';
+        return '<button type="button" class="uni-fb-btn" data-uni-face="' + f + '" aria-pressed="' + (face === f) + '">' + (face === f ? '<i class="uni-fbp" aria-hidden="true"></i>' : '') + (f === 'front' ? 'Front' : 'Back') + '</button>';
       }).join('') + '</div>';
   }
   function cssId(id){ return String(id).replace(/["\\]/g, '\\$&'); }
@@ -342,9 +392,14 @@
       b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1;
       if(on) sel = b;
     });
-    r.querySelectorAll('.uni-grid [data-uni-item]').forEach(function(card){
+    var cards = Array.prototype.slice.call(r.querySelectorAll('.uni-grid [data-uni-item]')), F = flipFn(), st = F ? F.getState(cards) : null;
+    cards.forEach(function(card){
       var it = itemById(card.getAttribute('data-uni-item')); card.hidden = !(it && inTab(it, key));
     });
+    // Cards that stay glide to their new spots; the ones joining fade in.
+    // (No absolute positioning: the grid keeps its real height, so My orders never slides under the cards.)
+    if(st) F.from(st, { duration: .4, ease: 'power3.inOut',
+      onEnter: function(els){ return window.gsap.fromTo(els, { opacity: 0, scale: .92 }, { opacity: 1, scale: 1, duration: .3, ease: 'power2.out', clearProps: 'transform,opacity' }); } });
     var panel = document.getElementById('uni-cat-panel'); if(panel && sel) panel.setAttribute('aria-labelledby', sel.id);
     if(sel){
       if(focus) sel.focus();
@@ -379,37 +434,45 @@
     var sz = sizesOf(item);
     if(!sz.length) return '<span class="uni-onesize">One size</span>';
     var base = Number(item.price);
-    return '<select data-uni-size aria-label="Size for ' + esc(item.name) + '"' + (phone() ? ' tabindex="-1" aria-hidden="true"' : '') + '><option value="">Size</option>'
+    return '<select data-uni-size aria-label="Size for ' + esc(item.name) + '" tabindex="-1" aria-hidden="true"><option value="">Size</option>'
       + sz.map(function(z){
         var pr = priceFor(item, z.label);
         return '<option value="' + esc(z.label) + '"' + (z.label === p.size ? ' selected' : '') + '>' + esc(z.label) + (cents(pr) !== cents(base) ? ' · ' + fmt(pr) : '') + '</option>';
       }).join('') + '</select>';
   }
-  // Phones: the sizes as small chips (the mockup); a tap sets the card's size menu, which stays the source of truth.
+  // The sizes as buttons (phones and laptops); a tap sets the card's hidden size menu, which stays the source of truth.
+  // The dark highlight is an element inside the picked button, so it can never drift when the layout reflows.
   function szChips(item, p){
     var sz = sizesOf(item); if(!sz.length) return '';
-    return '<div class="gx-sz gx-only" role="group" aria-label="' + esc('Size for ' + item.name) + '">' + sz.map(function(z){
-      var on = z.label === p.size; return '<button type="button" data-gx-sz="' + esc(z.label) + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '">' + esc(z.label) + '</button>'; }).join('') + '</div>';
+    var hasOn = sz.some(function(z){ return z.label === p.size; });
+    return '<div class="uni-sz gx-sz" style="--n:' + Math.min(sz.length, 6) + '" role="group" aria-label="' + esc('Size for ' + item.name) + '">' + (hasOn ? '' : '<i class="uni-szp" aria-hidden="true"></i>') + sz.map(function(z){
+      var on = z.label === p.size; return '<button type="button" data-gx-sz="' + esc(z.label) + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '">' + (on ? '<i class="uni-szp" aria-hidden="true"></i>' : '') + esc(z.label) + '</button>'; }).join('') + '</div>';
   }
-  function syncSz(card, size){ card.querySelectorAll('[data-gx-sz]').forEach(function(b){ var on = b.getAttribute('data-gx-sz') === size; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }); }
+  function syncSz(card, size, anim){
+    var on = null;
+    card.querySelectorAll('[data-gx-sz]').forEach(function(b){ var p = b.getAttribute('data-gx-sz') === size; b.classList.toggle('on', p); b.setAttribute('aria-pressed', String(p)); if(p) on = b; });
+    var hl = card.querySelector('.uni-szp'), box = card.querySelector('.uni-sz');
+    if(on) moveInto(hl, on, anim); else if(hl && box && hl.parentNode !== box) box.insertBefore(hl, box.firstChild);
+  }
   function cardPrice(item, p){
     var sz = sizesOf(item), fmt = phone() ? fmtW : fmtD;
     if(p.size || !sz.length) return fmt(priceFor(item, p.size));
     var prices = sz.map(function(z){ return cents(priceFor(item, z.label)); }), lo = Math.min.apply(null, prices), hi = Math.max.apply(null, prices);
     return lo === hi ? fmt(lo / 100) : fmt(lo / 100) + '–' + fmt(hi / 100);
   }
+  var CHECK = '<svg class="uni-add-ck" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5l3 3 6-6.5" stroke-dasharray="20" stroke-dashoffset="0"/></svg>';
+  var ADD_HTML = '<span>Add</span>';
   function itemHtml(item, show){
     var p = pickFor(item);
     return '<article class="m-card uni-item kc-item" data-uni-item="' + esc(item.id) + '"' + (show === false ? ' hidden' : '') + '>'
-      + '<div class="uni-item-media">' + photoHtml(item) + faceToggleHtml(item) + '</div>'
+      + '<div class="uni-item-media">' + photoHtml(item) + '</div>' + faceToggleHtml(item)
       + '<div class="uni-item-body">'
-      +   '<div class="uni-item-head"><h3 class="uni-item-name">' + esc(item.name) + '</h3><span class="uni-item-price" data-uni-price>' + cardPrice(item, p) + '</span></div>'
+      +   '<div class="uni-item-head"><h3 class="uni-item-name">' + esc(item.name).replace(/(\w)-(\w)/g, '$1\u2011$2') + '</h3><span class="uni-item-price" data-uni-price>' + cardPrice(item, p) + '</span></div>'
       +   (item.description ? '<p class="uni-item-desc">' + esc(item.description) + '</p>' : '')
       +   '<div class="uni-item-controls">' + sizeSelectHtml(item, p) + '</div>' + szChips(item, p)
       +   '<p class="uni-item-hint" data-uni-hint hidden>Pick a size first.</p>'
       +   '<div class="uni-item-buy">'
-      +     '<div class="uni-qty" role="group" aria-label="Quantity"><button type="button" class="m-icon-btn" data-uni-step="-1" aria-label="One fewer"' + (p.qty <= 1 ? ' disabled' : '') + '>−</button><span data-uni-qty aria-live="polite">' + p.qty + '</span><button type="button" class="m-icon-btn" data-uni-step="1" aria-label="One more"' + (p.qty >= MAX_QTY ? ' disabled' : '') + '>+</button></div>'
-      +     '<button type="button" class="btn-primary uni-add" data-uni-add aria-label="' + esc('Add ' + item.name + ' to order') + '">Add</button>'
+      +     '<button type="button" class="btn-primary uni-add" data-uni-add aria-label="' + esc('Add ' + item.name + ' to order') + '">' + ADD_HTML + '</button>'
       +   '</div>'
       + '</div></article>';
   }
@@ -452,7 +515,7 @@
     var b = state.bal, sp = b ? split(total, b.remaining) : null;
     var body = lines.length
       ? '<ul class="uni-cart-lines">' + lines.map(function(l, i){
-          return '<li class="uni-cart-line"><div class="uni-cart-line-main"><strong>' + esc(l.name) + '</strong><span>' + (l.size ? esc(l.size) + ' · ' : '') + fmt(l.unit) + ' each</span></div>'
+          return '<li class="uni-cart-line" data-flip-id="' + esc(l.item_id + '|' + (l.size || '')) + '"><div class="uni-cart-line-main"><strong>' + esc(l.name) + '</strong><span>' + (l.size ? esc(l.size) + ' · ' : '') + fmt(l.unit) + ' each</span></div>'
             + '<div class="uni-qty is-small" role="group" aria-label="Quantity of ' + esc(l.name) + '"><button type="button" class="m-icon-btn" data-uni-cart-step="-1" data-i="' + i + '" aria-label="One fewer"' + (l.qty <= 1 ? ' disabled' : '') + '>−</button><span>' + l.qty + '</span><button type="button" class="m-icon-btn" data-uni-cart-step="1" data-i="' + i + '" aria-label="One more"' + (l.qty >= MAX_QTY ? ' disabled' : '') + '>+</button></div>'
             + '<span class="uni-cart-line-total">' + fmt(cents(l.unit) * l.qty / 100) + '</span>'
             + '<button type="button" class="m-icon-btn uni-cart-remove" data-uni-remove="' + i + '" aria-label="Remove ' + esc(l.name) + '">' + icon('trash', 18) + '</button></li>';
@@ -493,11 +556,39 @@
     if(heroLeft != null && heroLeft !== left) setTimeout(function(){ if(document.contains(n)) n.textContent = fmtW(left); }, 900);
     heroLeft = left;
   }
+  // Laptops: the allotment card follows the order like the phone ring does: what's left after it, the bar filling
+  // with it, and amber once the order goes past what's left.
+  function balSync(){
+    var r = root(), b = state.bal; if(!r || !b) return;
+    var card = r.querySelector('.uni-balance'), left = card && card.querySelector('.uni-bal-left'); if(!left) return;
+    var t = cart.total(), sp = split(t, b.remaining), after = Math.max(0, cents(b.remaining) - cents(t)) / 100;
+    var usedNow = Number(b.used) + sp.fromAllotment, pct = b.allotment > 0 ? Math.min(100, Math.round(usedNow / b.allotment * 100)) : 100;
+    if(!left.hasAttribute('data-v')) left.setAttribute('data-v', String(b.remaining));
+    tickMoney(left, after, function(v){ return fmt(v) + ' left'; });
+    var al = card.querySelector('.uni-bal-allot'); if(al) al.textContent = 'of ' + fmt(b.allotment) + ' / year' + (t ? ', after this order' : '');
+    var bar = card.querySelector('.uni-bal-bar'), fill = bar && bar.querySelector('span');
+    if(bar){ bar.setAttribute('aria-valuenow', String(pct)); bar.classList.toggle('is-over', sp.overage > 0); }
+    if(fill) fill.style.width = pct + '%';
+    var u = card.querySelector('.uni-bal-used'); if(u) u.textContent = fmt(b.used) + ' used' + (sp.overage > 0 ? ', ' + fmt(sp.overage) + ' from payroll' : '');
+  }
+  var lineIds = null;   // the order's lines as last drawn (null: draw without motion)
   function renderCart(){
     var el = document.getElementById('uni-cart'); if(!el) return;
     var empty = !lines0().length;
     el.className = 'm-card uni-cart' + (empty ? ' is-empty' : '') + (state.sheetOpen ? ' is-open' : '');
+    var F = flipFn(), live = F && lineIds && el.offsetParent && (!phone() || state.sheetOpen);
+    var st = live ? F.getState(el.querySelectorAll('.uni-cart-line')) : null;
+    var totEl = el.querySelector('#uni-cart-total'), oldTot = totEl ? cart._shown : null;
     el.innerHTML = cartHtml();
+    var ids = lines0().map(function(l){ return l.item_id + '|' + (l.size || ''); });
+    if(st){
+      // Lines that stay glide to their new place; a new line slides in; the total counts to the new amount.
+      F.from(st, { duration: .35, ease: 'power3.out', targets: el.querySelectorAll('.uni-cart-line') });
+      el.querySelectorAll('.uni-cart-line').forEach(function(li){ if(lineIds.indexOf(li.getAttribute('data-flip-id')) < 0) window.gsap.from(li, { opacity: 0, x: -16, duration: .35, ease: 'power3.out' }); });
+      var nt = el.querySelector('#uni-cart-total'); if(nt && oldTot != null){ nt.setAttribute('data-v', String(oldTot)); tickMoney(nt, cart.total()); }
+    }
+    cart._shown = cart.total(); lineIds = ids;
+    balSync();
     var page = el.closest('.uni-page'); if(page){ page.classList.toggle('has-cart', !empty); page.classList.toggle('gx-open', !!state.sheetOpen); }
     var cnt = cart.lines().reduce(function(t, l){ return t + l.qty; }, 0);
     if(cnt > heroCount && heroCount >= 0 && window.hqHero && window.hqHero.phone()){ el.classList.remove('gx-bump'); void el.offsetWidth; el.classList.add('gx-bump'); }
@@ -516,13 +607,26 @@
     var r = root(); if(!r) return;
     bind(r);
     if(!state.loaded){ r.innerHTML = '<div class="m-card uni-loading" aria-busy="true">Loading uniforms…</div>'; return; }
-    heroLeft = null; heroCount = -1;
+    heroLeft = null; heroCount = -1; lineIds = null;
     r.innerHTML = '<div class="uni-page">'
       + (state.loadErr && state.items.length ? '<div class="uni-err uni-load-err" role="alert"><span>Couldn’t refresh uniforms: ' + esc(state.loadErr) + '</span><button type="button" class="btn-secondary uni-retry" data-uni-retry>Try again</button></div>' : '')
       + heroHtml() + balanceHtml()
       + '<div class="uni-layout"><div class="uni-main"><h2 class="section-title">Catalog</h2>' + catalogHtml() + ordersHtml() + '</div>'
       + '<aside class="m-card uni-cart" id="uni-cart" aria-label="Your order"></aside></div><button type="button" class="gx-scrim" data-gx-scrim tabindex="-1" aria-label="Close your order"></button></div>';
     renderCart();
+    landOrders(r);
+    lineIds = [];
+  }
+  // An order that wasn't on the page before (it was just placed) drops into My orders with a small burst.
+  var knownOrders = null;
+  function landOrders(r){
+    var ids = state.orders.map(function(o){ return String(o.id); }), G = mo();
+    if(knownOrders && G) ids.filter(function(id){ return knownOrders.indexOf(id) < 0; }).forEach(function(id){
+      var row = r.querySelector('[data-uni-order="' + cssId(id) + '"]'); if(!row) return;
+      G.fromTo(row, { opacity: 0, y: -12, scale: .98 }, { opacity: 1, y: 0, scale: 1, duration: .45, ease: 'back.out(1.6)', clearProps: 'transform,opacity' });
+      setTimeout(function(){ if(window.hqMotion && window.hqMotion.burst) window.hqMotion.burst(row.querySelector('.pc-ic') || row, ['#0074BA', '#13DEB9', '#FFC83D', '#E5484D'], 14, 36); }, 250);
+    });
+    knownOrders = ids;
   }
 
   // ---------- confirmation dialog ----------
@@ -644,7 +748,7 @@
       var p = pickFor(it); p.size = sel.value; p.chosen = !!sel.value;
       card.querySelector('[data-uni-price]').textContent = cardPrice(it, p);
       if(sel.value) card.querySelector('[data-uni-hint]').hidden = true;
-      syncSz(card, sel.value);
+      syncSz(card, sel.value, !!e.isTrusted || !!card.__szTap); card.__szTap = false;
     });
     // Category tabs: Left/Right (wrapping), Home and End select and focus a tab.
     r.addEventListener('keydown', function(e){
@@ -668,23 +772,29 @@
       var t = e.target.closest('button'); if(!t || !r.contains(t)) return;
       var card = t.closest('[data-uni-item]'), it = card && itemById(card.getAttribute('data-uni-item'));
       if(t.hasAttribute('data-gx-sz') && it){
-        var ss = card.querySelector('select[data-uni-size]'); if(ss){ ss.value = t.getAttribute('data-gx-sz'); ss.dispatchEvent(new Event('change', { bubbles: true })); }
+        var ss = card.querySelector('select[data-uni-size]'); if(ss){ ss.value = t.getAttribute('data-gx-sz'); card.__szTap = true; ss.dispatchEvent(new Event('change', { bubbles: true })); }
       } else if(t.hasAttribute('data-gx-scrim')){
         state.sheetOpen = false; renderCart();
       } else if(t.hasAttribute('data-uni-cat')){
         selectCat(t.getAttribute('data-uni-cat'), false);
       } else if(t.hasAttribute('data-uni-face') && it){
         setFace(it, t.getAttribute('data-uni-face'));
-      } else if(t.hasAttribute('data-uni-step') && it){
-        var p = pickFor(it); p.qty = clampQty(p.qty + Number(t.getAttribute('data-uni-step')));
-        card.querySelector('[data-uni-qty]').textContent = p.qty; qtyLimits(card, p.qty);
       } else if(t.hasAttribute('data-uni-add') && it){
         var q = pickFor(it);
-        if(sizesOf(it).length && !q.size){ card.querySelector('[data-uni-hint]').hidden = false; var s = phone() && card.querySelector('[data-gx-sz]') || card.querySelector('select'); if(s) s.focus(); return; }
+        if(sizesOf(it).length && !q.size){
+          card.querySelector('[data-uni-hint]').hidden = false; var s = card.querySelector('[data-gx-sz]') || card.querySelector('select'); if(s) s.focus();
+          var G0 = mo(), row = card.querySelector('.uni-sz'); if(G0 && row) G0.fromTo(row, { x: 0 }, { x: 4, duration: .06, yoyo: true, repeat: 3, clearProps: 'transform' });
+          return;
+        }
         try{ cart.add(it.id, q.size, q.qty); }catch(err){ toast(err.message, 'error'); return; }
-        q.qty = 1; card.querySelector('[data-uni-qty]').textContent = '1'; qtyLimits(card, 1);
-        t.textContent = 'Added'; t.classList.add('is-added');
-        setTimeout(function(){ t.textContent = 'Add'; t.classList.remove('is-added'); }, 1200);
+        q.qty = 1;
+        flyToOrder(card.querySelector('.uni-item-media'));
+        // "Added" draws its check, then goes back to "Add" so the same item can be added again.
+        clearTimeout(t.__undo);
+        t.innerHTML = CHECK + '<span>Added</span>'; t.classList.add('is-added');
+        var G = mo(), ck = t.querySelector('.uni-add-ck path');
+        if(G && ck){ G.fromTo(ck, { strokeDashoffset: 20 }, { strokeDashoffset: 0, duration: .3, ease: 'power2.out', delay: .05 }); G.fromTo(t, { scale: .94 }, { scale: 1, duration: .35, ease: 'back.out(3)', clearProps: 'transform' }); }
+        t.__undo = setTimeout(function(){ t.innerHTML = ADD_HTML; t.classList.remove('is-added'); }, 1400);
       } else if(t.hasAttribute('data-uni-cart-step')){
         var i = Number(t.getAttribute('data-i')), cur = lines0()[i]; if(cur) cart.set(i, cur.qty + Number(t.getAttribute('data-uni-cart-step')));
       } else if(t.hasAttribute('data-uni-remove')){
