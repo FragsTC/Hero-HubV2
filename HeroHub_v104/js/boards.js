@@ -304,7 +304,7 @@
     else {
       var vw = viewOf(), body = vw === 'cards' ? kanbanHtml() : phone() ? cardsHtml() : tableHtml();
       html += qaHtml() + body;
-      if((vw === 'cards' || phone()) && coarse() && doneLabel()) html += '<p class="bd-swipe-hint">Swipe a card right for Done, left for Tomorrow.</p>';
+      if((vw === 'cards' || phone()) && coarse() && doneLabel() && !swipedOnce()) html += '<p class="bd-swipe-hint">Swipe a card right for Done, left for Tomorrow.</p>';
     }
     html += '</div>';
     // js/hq-motion.js: cards that stay on the board glide to their new spots (a done card leaving, a new one landing).
@@ -984,10 +984,19 @@
     s.w.style.setProperty('--swp', Math.min(1, Math.abs(s.dx) / SW_AT).toFixed(2));
   }
   function swClean(s){ s.w.classList.remove('is-swiping'); s.w.removeAttribute('data-sw'); s.w.style.removeProperty('--swp'); s.face.style.transform = ''; s.face.style.transition = ''; }
+  // The "Swipe a card right for Done" hint shows until the first real swipe on this device.
+  var SWIPED_KEY = 'hq-bd-swiped', swipedMem = false;
+  function swipedOnce(){ if(swipedMem) return true; try{ swipedMem = localStorage.getItem(SWIPED_KEY) === '1'; }catch(e){} return swipedMem; }
+  function noteSwiped(){
+    if(swipedOnce()) return;
+    swipedMem = true; try{ localStorage.setItem(SWIPED_KEY, '1'); }catch(e){}
+    var h = document.querySelector('#boards-root .bd-swipe-hint'); if(h && h.parentNode) h.parentNode.removeChild(h);
+  }
   function swEnd(){
     var s = sw; sw = null; if(!s || !s.on) return;
     swSuppress = true; setTimeout(function(){ swSuppress = false; }, 400);
     var dir = s.dx >= SW_AT && s.acts.right ? 'right' : s.dx <= -SW_AT && s.acts.left ? 'left' : '';
+    if(dir) noteSwiped();
     var after = function(){
       swClean(s);
       if(dir === 'right') tickItem(s.id, s.w.querySelector('[data-bd-tick]') || s.face);
