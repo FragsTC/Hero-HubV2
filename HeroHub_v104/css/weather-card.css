@@ -1,0 +1,110 @@
+/* Hero HQ Weather card (js/weather-card.js): the dashboard widget (#ops-weather-card) and the phone dashboard's
+   At a glance card. A plain Hero HQ card from the m-* tokens, so Light and Dark follow the theme; the Shop theme
+   makes it glass (css/shop.css adds .hqw to its glass cards; the tints inside are below). */
+.hqw {
+  --hqw-pad: 24px;
+  position: relative; display: flex; flex-direction: column; gap: 16px; min-width: 0; box-sizing: border-box;
+  padding: var(--hqw-pad); border-radius: var(--m-radius, 24px); background: var(--m-surface); color: var(--m-text);
+  border: 1px solid var(--m-border); box-shadow: var(--m-shadow);
+  font-feature-settings: 'tnum' 1; container-type: inline-size; container-name: hqw;
+}
+@media (max-width: 599px) { .hqw { --hqw-pad: 20px; } }
+.hq-w > .ops-weather-card.hqw { padding: var(--hqw-pad); }
+
+/* header: title, place and age, location and update buttons (a manager's Weather call sits before update) */
+.hqw-head { display: flex; align-items: center; gap: 4px; }
+.hqw-title { flex: 1; min-width: 0; }
+.hqw-title h3 { margin: 0; font-size: 18px; line-height: 1.3; font-weight: 600; color: var(--m-text); }
+.hqw-sub { margin: 2px 0 0; font-size: 13px; line-height: 1.35; color: var(--m-text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hqw-actions { flex: none; display: flex; align-items: center; gap: 4px; }
+.hqw-btn { width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--m-pill, 9999px); display: inline-flex; align-items: center; justify-content: center;
+  background: transparent; color: var(--m-text-2); cursor: pointer; transition: background .15s cubic-bezier(.2,.8,.2,1); }
+.hqw-btn.is-tint { background: var(--m-surface-2); }
+.hqw-btn svg, .hqw-btn [data-hh-icon] { display: block; }
+@media (hover: hover) and (pointer: fine) { .hqw-btn:hover { background: var(--m-hover); } }
+.hqw-btn:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 2px; }
+.hqw-btn.is-busy svg { animation: hqw-spin .9s linear infinite; }
+@keyframes hqw-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .hqw-btn.is-busy svg { animation: none; } }
+.hqw .hq-wx-call { margin: 0 4px 0 0; white-space: nowrap; }
+
+.hqw-body { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+
+/* now */
+.hqw-now { display: flex; align-items: flex-end; gap: 16px; }
+.hqw-temp { flex: none; font-size: 72px; line-height: .9; font-weight: 200; letter-spacing: -.04em; color: var(--m-text); }
+.hqw-nowtx { flex: 1; min-width: 0; padding-bottom: 4px; }
+.hqw-cond { display: flex; align-items: center; gap: 8px; font-size: 15px; line-height: 1.3; font-weight: 600; color: var(--m-text); }
+.hqw-cond > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+.hqw-ic, .hqw-h .i, .hqw-days .i { display: inline-flex; flex: none; color: var(--m-text-2); }
+.hqw-meta { margin-top: 4px; font-size: 13px; line-height: 1.35; color: var(--m-text-2); }
+.hqw-meta + .hqw-meta { margin-top: 2px; }
+
+/* the amber strip: only when rain is likely */
+.hqw-alert { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 16px; background: var(--m-warning-light); }
+.hqw-alert i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--m-warning); }
+.hqw-alert span { min-width: 0; font-size: 14px; line-height: 1.4; font-weight: 600; color: var(--m-on-tint-warning); }
+
+/* next 8 hours: two rows of four in a narrow tile, one row when there's room, a sideways strip on phones */
+.hqw-hrs-head { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; line-height: 1.35; }
+.hqw-hrs-head span:first-child { font-weight: 600; color: var(--m-text-2); }
+.hqw-hrs-head span:last-child { color: var(--m-text-3); text-align: right; }
+.hqw-strip { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.hqw-strip:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 2px; border-radius: 16px; }
+.hqw-h { min-width: 0; box-sizing: border-box; padding: 10px 4px; border-radius: 16px; background: var(--m-surface-2);
+  display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.hqw-h .t { font-size: 13px; line-height: 1.35; color: var(--m-text-3); white-space: nowrap; }
+.hqw-h.is-now .t { font-weight: 600; color: var(--m-text); }
+.hqw-h .v { font-size: 15px; line-height: 1.2; font-weight: 500; color: var(--m-text); }
+.hqw-h .p { font-size: 13px; line-height: 1.35; color: var(--m-text-3); }
+.hqw-h .p.is-hi { font-weight: 600; color: var(--m-primary-text); }
+@container hqw (min-width: 600px) { .hqw-strip { grid-template-columns: repeat(8, minmax(0, 1fr)); } }
+.hqw.is-strip .hqw-strip { display: flex; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch;
+  scrollbar-width: none; margin: 10px calc(-1 * var(--hqw-pad)) 0; padding: 0 var(--hqw-pad) 2px; scroll-padding: 0 var(--hqw-pad); }
+.hqw.is-strip .hqw-strip::-webkit-scrollbar { display: none; }
+.hqw.is-strip .hqw-h { flex: 1 0 60px; scroll-snap-align: start; }
+
+/* next 4 days */
+.hqw-days { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; text-align: center; }
+.hqw-days li { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+.hqw-days .t { font-size: 13px; line-height: 1.35; font-weight: 600; color: var(--m-text-2); }
+.hqw-days .v { font-size: 15px; line-height: 1.2; font-weight: 500; color: var(--m-text); }
+.hqw-days .l { font-size: 13px; line-height: 1.2; color: var(--m-text-3); }
+
+/* a wide tile (Large): now, the strip and the days on the left, the hours on the right */
+@container hqw (min-width: 860px) {
+  .hqw-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr); gap: 16px 32px; align-items: start; }
+  .hqw-body > :not(.hqw-hrs) { grid-column: 1; }
+  .hqw-body > .hqw-hrs { grid-column: 2; grid-row: 1 / span 3; }
+  .hqw-body > .hqw-empty, .hqw-body > .hqw-skel { grid-column: 1 / -1; }
+}
+
+/* loading and could-not-load */
+.hqw-skel { display: flex; flex-direction: column; gap: 12px; }
+.hqw-skel span { display: block; height: 56px; border-radius: 16px; background: var(--m-surface-2); }
+.hqw-skel span:first-child { width: 55%; height: 64px; }
+.hqw-skel span:last-child { height: 92px; }
+.hqw-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.hqw-empty { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.hqw-empty b { font-size: 15px; font-weight: 600; color: var(--m-text); }
+.hqw-empty span { font-size: 14px; line-height: 1.5; color: var(--m-text-2); }
+.hqw-empty .btn-secondary { margin-top: 6px; min-height: 44px; }
+
+/* dashboard widget: the card fills its tile; the old coloured strip stays off */
+.hq-w > .ops-weather-card.hqw::after { content: none; }
+
+/* phone dashboard (js/mob-dash.js) */
+#mdash .hqw { margin-bottom: 10px; }
+#mdash .hqw .hqw-btn { color: var(--m-text-2); }
+#mdash .hqw .hqw-btn.is-tint { background: var(--m-surface-2); }
+html[data-skin="shop"] #mdash .hqw .hqw-btn.is-tint { background: rgba(255,255,255,.06); }
+#mdash .hqw .btn-secondary { padding: 0 20px; border: 1px solid var(--hq-btn-line); color: var(--hq-btn-text); }
+#mdash .md-bento > :only-child { grid-column: 1 / -1; }
+#mdash .md-bento.is-two .md-trend { grid-row: auto; }
+
+/* Shop theme: glass (css/shop.css), with the inner tints in glass too */
+html[data-skin="shop"] .hqw { -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+html[data-skin="shop"] .hqw :is(.hqw-h, .hqw-btn.is-tint, .hqw-skel span) { background: rgba(255,255,255,.06); }
+html[data-skin="shop"] .hqw .hqw-alert { background: rgba(255,198,92,.10); }
+html[data-skin="shop"] .hqw .hqw-alert i { background: #FFC65C; }
+@media (hover: hover) and (pointer: fine) { html[data-skin="shop"] .hqw .hqw-btn:hover { background: rgba(255,255,255,.10); } }

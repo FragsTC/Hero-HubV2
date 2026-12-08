@@ -142,7 +142,7 @@
   // A manager button on the Weather card.
   function weatherCardButton(){
     var card = $('ops-weather-card'); if(!card || !isManager() || card.querySelector('.hq-wx-call')) return;
-    var upd = [].filter.call(card.querySelectorAll('button'), function(b){ return /update/i.test(b.textContent); })[0];
+    var upd = card.querySelector('[data-hqw="refresh"]') || [].filter.call(card.querySelectorAll('button'), function(b){ return /update/i.test(b.textContent); })[0];
     var b = document.createElement('button'); b.type = 'button'; b.className = 'hq-wx-call'; b.textContent = 'Weather call'; b.onclick = window.callWeatherDay;
     if(upd && upd.parentNode) upd.parentNode.insertBefore(b, upd); else card.appendChild(b);
   }

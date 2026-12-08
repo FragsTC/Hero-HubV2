@@ -1,7 +1,7 @@
 // Hero HQ phone dashboard (under 1024 px; css/mob-dash.css). Replaces the old phone home sections with:
 //  Techs and sales, before Start my day: a blue hero with the morning checklist (truck inspected this week, gear
 //    checked out, Start my day), the week strip, the chosen day's timeline (company calendar + who's off), then
-//    At a glance: weather, leaderboard rank and the My upsells trend.
+//    At a glance: the Weather card (js/weather-card.js), leaderboard rank and the My upsells trend.
 //  Techs on the clock: the hero becomes a live clock and day bar with End my day; "Up next" lists the rest of today;
 //    At a glance: checks to hand in, shout outs this week and My upsells.
 //  Managers and admins: a dark hero with how their board is moving this week and the one item that most needs them,
@@ -268,13 +268,11 @@
   }
 
   // At a glance tiles.
-  function weatherTile(){
-    var w = null; try{ w = JSON.parse(localStorage.getItem('wh-ops-weather-cache') || 'null'); }catch(e){}
-    var cur = w && w.current, temp = cur && cur.temperature_2m != null ? Math.round(cur.temperature_2m) + '°' : '—';
-    var cond = cur && typeof window.wh541WeatherCode === 'function' ? window.wh541WeatherCode(cur.weather_code) : '';
-    var iname = cur && typeof window.hh36WeatherIconName === 'function' ? window.hh36WeatherIconName(cur.weather_code) : 'w-cloud';
-    var city = w && w.locationLabel ? String(w.locationLabel).split(',')[0] : '';
-    return '<div class="md-t md-sky" role="group" aria-label="Weather now"><span class="md-ic">' + ic(iname || 'w-cloud', 20) + '</span><div class="n">' + esc(temp) + '</div><div class="m" style="padding-right:0">' + esc([city, cond.toLowerCase()].filter(Boolean).join(', ') || 'Weather') + '</div></div>';
+  // The Weather card (js/weather-card.js): the same card as the desktop widget, its hours swiping sideways.
+  function weatherCard(){
+    var W = window.hqWeatherCard; if(!W) return '';
+    var st = W.current();
+    return W.html(st.p, { strip: true, offline: st.offline, id: 'md-wx-title' });
   }
   // This month's points from hub_points() (window.hqPoints, js/preload.js), best first.
   function rankInfo(){
@@ -529,7 +527,7 @@
         sh('At a glance') + '<div class="md-bento">' + checksTile() + shoutTile() + '</div>');
       else { var dw = S.day || today();
         html = two(heroTechBefore(sh0), upsellTrend(), slot + week() + sh(dw === today() ? 'Today' : dayOf(dw).toLocaleDateString([], { weekday: 'long' }), 'Calendar', 'calendar') + timeline(dw, false),
-          sh('At a glance') + '<div class="md-bento">' + weatherTile() + rankTile() + '</div>'); }
+          sh('At a glance') + weatherCard() + '<div class="md-bento">' + rankTile() + '</div>'); }
     } else if(isMgr()){
       html = heroMgr(sh0) + checksCard() + gearCard() + quotesCard() + goalCard();
     } else if(sh0.state === 'on'){
@@ -538,7 +536,7 @@
     } else {
       var d = S.day || today();
       html = heroTechBefore(sh0) + slot + week() + sh(d === today() ? 'Today' : dayOf(d).toLocaleDateString([], { weekday: 'long' }), 'Calendar', 'calendar') + timeline(d, false) +
-        sh('At a glance') + '<div class="md-bento">' + weatherTile() + upsellTrend() + rankTile() + '</div>';
+        sh('At a glance') + weatherCard() + '<div class="md-bento is-two">' + upsellTrend() + rankTile() + '</div>';
     }
     // a refresh rebuilds the page; keep each inner-screen column where the user scrolled it
     var keep = [].map.call(h.querySelectorAll('.md-cols > .md-col'), function(c){ return c.scrollTop; });
@@ -606,7 +604,7 @@
   document.addEventListener('hq:today', function(){ render(); });
   var reTimer = null;
   function soon(){ clearTimeout(reTimer); reTimer = setTimeout(render, 150); }
-  ['hq:checks', 'hq:equip'].forEach(function(n){ document.addEventListener(n, soon); });
+  ['hq:checks', 'hq:equip', 'hq:weather'].forEach(function(n){ document.addEventListener(n, soon); });
   var og = window.goTo;
   if(typeof og === 'function'){ window.goTo = function(s){ var r = og.apply(this, arguments); setTimeout(paintHome, 0); if(s === 'home') setTimeout(function(){ refresh(false); }, 260); return r; }; }
   var ld = window.employeeDashboardLoad;
