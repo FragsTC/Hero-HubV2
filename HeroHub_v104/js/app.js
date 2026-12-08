@@ -2853,42 +2853,10 @@ function hh36ForecastCityLabel(label){
   if(!label||/^current location$/i.test(label)||/^current weather location$/i.test(label))return 'Near you';
   return label.replace(/,\s*United States$/i,'').replace(/,\s*USA$/i,'');
 }
-function hh36RenderForecast(payload){
-  var card=document.getElementById('hh-v36-weather-forecast-card');
-  if(!card||!payload)return;
-  var c=payload.current||{}, daily=payload.daily||{}, hourly=payload.hourly||{};
-  var code=(c.weather_code!=null?c.weather_code:c.weathercode);
-  var temp=Math.round(Number(c.temperature_2m));
-  var forecastLoc=hh36ForecastCityLabel(payload.locationLabel||'Durham, NC');
-  hh23DashSet('hh-v36-forecast-location', forecastLoc);
-  hh23DashSet('hh-v36-forecast-source','Source: '+(payload.source||'Open-Meteo')+' live forecast for '+forecastLoc+'. ');
-  (function(el){if(el)el.innerHTML=hh36WeatherIcon(code,40);})(document.getElementById('hh-v36-forecast-icon'));
-  var hi=daily.temperature_2m_max&&daily.temperature_2m_max.length?Math.round(Number(daily.temperature_2m_max[0])):NaN;
-  var lo=daily.temperature_2m_min&&daily.temperature_2m_min.length?Math.round(Number(daily.temperature_2m_min[0])):NaN;
-  hh23DashSet('hh-v36-forecast-range','H:'+(isFinite(hi)?hi:'—')+'° L:'+(isFinite(lo)?lo:'—')+'°');
-  var hours=hourly.time||[], htemps=hourly.temperature_2m||[], hcodes=hourly.weather_code||[];
-  var now=Date.now(), picks=[];
-  for(var i=0;i<hours.length;i++){
-    var t=new Date(hours[i]).getTime();
-    if(!isNaN(t)&&t>=now&&picks.length<5){picks.push(i);}
-  }
-  var hourlyEl=document.getElementById('hh-v36-hourly-forecast');
-  if(hourlyEl){
-    hourlyEl.innerHTML=(picks.length?picks:[0,1,2,3,4]).map(function(i){
-      var tv=Math.round(Number(htemps[i]));
-      return '<div><b>'+hh23DashHtml(hh36HourLabel(hours[i]))+'</b><span>'+hh36HourIcon(hcodes[i]!=null?hcodes[i]:code,hours[i])+'</span><strong>'+(isFinite(tv)?tv:'—')+'°</strong></div>';
-    }).join('');
-  }
-  var days=daily.time||[], mins=daily.temperature_2m_min||[], maxs=daily.temperature_2m_max||[], dcodes=daily.weather_code||[], winds=daily.wind_speed_10m_max||[], gusts=daily.wind_gusts_10m_max||[];
-  var dailyEl=document.getElementById('hh-v36-daily-forecast');
-  if(dailyEl){
-    dailyEl.innerHTML=(days.length?days.slice(0,5):[0,1,2,3,4]).map(function(day,idx){
-      var mn=Math.round(Number(mins[idx])), mx=Math.round(Number(maxs[idx]));
-      var dayCode=(dcodes[idx]!=null?dcodes[idx]:code);
-      var condition=hh36Condition(dayCode);
-      return '<div class="hh-v38-day-card"><div class="hh-v38-day-main"><b>'+hh23DashHtml(hh36DayName(day,idx))+'</b><span>'+hh36WeatherIcon(dayCode,20)+'</span><small>'+hh23DashHtml(condition)+'</small></div><div class="hh-v38-day-temps">'+(function(){var w=Math.round(Number(winds[idx])),g=Math.round(Number(gusts[idx]));return isFinite(w)&&winds[idx]!=null?'<span class="hh-wx-wind'+(w>=15||g>=25?' is-windy':'')+'" title="'+(isFinite(g)&&gusts[idx]!=null?'Gusts up to '+g+' mph':'Max wind')+'">'+'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 8h11a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7"/></svg>'+w+' mph</span>':'';})()+'<em>Low '+(isFinite(mn)?mn:'—')+'°</em><strong>High '+(isFinite(mx)?mx:'—')+'°</strong></div></div>';
-    }).join('');
-  }
+// The Weather card itself is drawn by js/weather-card.js (the dashboard widget and the phone At a glance card).
+function hh36RenderForecast(payload,offline){
+  if(!payload)return;
+  if(window.hqWeatherCard&&typeof window.hqWeatherCard.paint==='function')window.hqWeatherCard.paint(payload,!!offline);
 }
 try{window.hh36RenderForecast=hh36RenderForecast;}catch(e){}
 
@@ -3491,6 +3459,7 @@ document.addEventListener('DOMContentLoaded',function(){
       card.dataset.status='offline';
       wh541SetText('ow-summary','Weather unavailable');wh541SetText('ow-status',navigator.onLine===false?'Offline':'Unavailable');wh541SetText('ow-updated',navigator.onLine===false?'You\u2019re offline. Weather returns when you reconnect.':'The weather service didn\u2019t answer. Tap Update to try again.');
       HH541_LAST_EXPLANATIONS={source:wh541MetricHtml('Weather source','Offline','Hero HQ could not reach the weather service and no cached weather was available.','Sources tried: Open-Meteo, then the National Weather Service.')};
+      try{ if(window.hqWeatherCard)window.hqWeatherCard.paint(null,true); }catch(e){}
       return;
     }
     var c=payload.current||{};
@@ -3546,7 +3515,7 @@ document.addEventListener('DOMContentLoaded',function(){
     };
     if(HH541_ACTIVE_EXPLANATION){var panel=document.getElementById('ow-explain-panel');if(panel&&panel.style.display!=='none')panel.innerHTML=HH541_LAST_EXPLANATIONS[HH541_ACTIVE_EXPLANATION]||panel.innerHTML;}
     try{ if(typeof window.hh23UpdateWeatherSnapshot==='function') window.hh23UpdateWeatherSnapshot(); else if(typeof hh23UpdateWeatherSnapshot==='function') hh23UpdateWeatherSnapshot(); }catch(e){}
-    try{ if(typeof window.hh36RenderForecast==='function') window.hh36RenderForecast(payload); else if(typeof hh36RenderForecast==='function') hh36RenderForecast(payload); }catch(e){}
+    try{ if(typeof window.hh36RenderForecast==='function') window.hh36RenderForecast(payload,offline); else if(typeof hh36RenderForecast==='function') hh36RenderForecast(payload,offline); }catch(e){}
   }
   async function wh541ResolveCityLabel(c){
     c=c||{};

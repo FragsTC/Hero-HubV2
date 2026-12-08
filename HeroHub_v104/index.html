@@ -96,7 +96,7 @@ var r=sessionStorage.getItem('hq-screen')||'';if(r&&r!=='home'&&r!=='login'&&!/^
 <link rel="stylesheet" href="css/mob-dash.css?v=8.76.64-materialm">
 <link rel="stylesheet" href="css/online-now.css?v=8.76.64-materialm">
 <link rel="stylesheet" href="css/team.css?v=8.76.64-materialm">
-<link rel="stylesheet" href="css/wx-scene.css?v=8.76.64-materialm">
+<link rel="stylesheet" href="css/weather-card.css?v=8.76.64-materialm">
 <link rel="stylesheet" href="css/uniforms.css?v=8.76.64-materialm" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="css/boards.css?v=8.76.64-materialm" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="css/boards-item.css?v=8.76.64-materialm" media="print" onload="this.media='all'">
@@ -426,89 +426,13 @@ document.addEventListener("click",function(e){
       <ul id="hq-today-list" class="hq-today-list" aria-busy="true"><li class="hq-td-loading"><span></span><span></span><span></span></li></ul>
     </section>
 
-    <section id="ops-weather-card" class="ops-weather-card hh-wx-card" data-status="loading" aria-labelledby="hh-wx-title">
-      <div class="ow-head">
-        <div>
-          <h3 id="hh-wx-title" class="ow-label">Weather</h3>
-          <div class="hh-v36-location" id="hh-v36-forecast-location">Durham</div>
-        </div>
-        <div class="ow-actions"><button type="button" class="hh-weather-settings-btn" aria-label="Weather location settings" title="Weather location settings" onclick="window.hh41OpenWeatherSettings&&window.hh41OpenWeatherSettings()"><span data-hh-icon="settings" data-hh-icon-size="18" aria-hidden="true"></span></button><button type="button" class="ow-refresh" onclick="if(window.hh541LoadOperationsWeather)window.hh541LoadOperationsWeather(true);">Update</button></div>
+    <!-- Weather: now, an amber strip when rain is likely, the next 8 hours and the next 4 days (js/weather-card.js). -->
+    <section id="ops-weather-card" class="ops-weather-card hqw" data-status="loading" aria-labelledby="hh-wx-title">
+      <div class="hqw-head">
+        <div class="hqw-title"><h3 id="hh-wx-title">Weather</h3><p class="hqw-sub">Loading…</p></div>
+        <div class="hqw-actions"><button type="button" class="hqw-btn" data-hqw="loc" aria-label="Change weather location" title="Change weather location"><span data-hh-icon="settings" data-hh-icon-size="20" aria-hidden="true"></span></button><button type="button" class="hqw-btn is-tint" data-hqw="refresh" aria-label="Update weather" title="Update weather"><span data-hh-icon="refresh" data-hh-icon-size="20" aria-hidden="true"></span></button></div>
       </div>
-      <div class="hqwx-row">
-      <div class="hqwx-card" id="hqwx-card">
-        <section class="hqwx-land" aria-hidden="true">
-          <div class="hqwx-sky"></div>
-          <div class="hqwx-sun"></div>
-          <div class="hqwx-hill-1"></div>
-          <div class="hqwx-hill-2"></div>
-          <div class="hqwx-ocean">
-            <div class="hqwx-ref"></div><div class="hqwx-ref"></div><div class="hqwx-ref"></div><div class="hqwx-ref"></div><div class="hqwx-ref"></div>
-            <div class="hqwx-shadow-hill-1"></div>
-            <div class="hqwx-shadow-hill-2"></div>
-          </div>
-          <div class="hqwx-hill-3"></div>
-          <div class="hqwx-hill-4"></div>
-          <div class="hqwx-tree-1"><svg viewBox="0 0 64 64" aria-hidden="true"><path fill="#b77873" d="M32,0C18.148,0,12,23.188,12,32c0,9.656,6.883,17.734,16,19.594V60c0,2.211,1.789,4,4,4s4-1.789,4-4v-8.406 C45.117,49.734,52,41.656,52,32C52,22.891,46.051,0,32,0z"/></svg></div>
-          <div class="hqwx-tree-2"><svg viewBox="0 0 64 64" aria-hidden="true"><path fill="#b77873" d="M32,0C18.148,0,12,23.188,12,32c0,9.656,6.883,17.734,16,19.594V60c0,2.211,1.789,4,4,4s4-1.789,4-4v-8.406 C45.117,49.734,52,41.656,52,32C52,22.891,46.051,0,32,0z"/></svg></div>
-          <div class="hqwx-tree-3"><svg viewBox="0 0 64 64" aria-hidden="true"><path fill="#a16773" d="M32,0C18.148,0,12,23.188,12,32c0,9.656,6.883,17.734,16,19.594V60c0,2.211,1.789,4,4,4s4-1.789,4-4v-8.406 C45.117,49.734,52,41.656,52,32C52,22.891,46.051,0,32,0z"/></svg></div>
-          <div class="hqwx-filter"></div>
-        </section>
-        <section class="hqwx-content">
-          <div class="hqwx-info">
-            <div class="hqwx-left">
-              <div class="hqwx-icon" id="hqwx-icon"><svg fill="none" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-width="1.5" stroke="#ffffff" d="M22 14.3529C22 17.4717 19.4416 20 16.2857 20H11M14.381 9.02721C14.9767 8.81911 15.6178 8.70588 16.2857 8.70588C16.9404 8.70588 17.5693 8.81468 18.1551 9.01498M7.11616 11.6089C6.8475 11.5567 6.56983 11.5294 6.28571 11.5294C3.91878 11.5294 2 13.4256 2 15.7647C2 18.1038 3.91878 20 6.28571 20H7M7.11616 11.6089C6.88706 10.9978 6.7619 10.3369 6.7619 9.64706C6.7619 6.52827 9.32028 4 12.4762 4C15.4159 4 17.8371 6.19371 18.1551 9.01498M7.11616 11.6089C7.68059 11.7184 8.20528 11.9374 8.66667 12.2426M18.1551 9.01498C18.8381 9.24853 19.4623 9.60648 20 10.0614"/></svg></div>
-              <p id="hqwx-cond">Loading</p>
-            </div>
-            <div class="hqwx-right">
-              <div class="hqwx-loc"><button type="button" title="Change weather location" aria-label="Change weather location" onclick="window.hh41OpenWeatherSettings&&window.hh41OpenWeatherSettings()"><svg viewBox="0 0 64 64" aria-hidden="true"><path fill="#ffffff" d="M32,0C18.746,0,8,10.746,8,24c0,5.219,1.711,10.008,4.555,13.93c0.051,0.094,0.059,0.199,0.117,0.289l16,24 C29.414,63.332,30.664,64,32,64s2.586-0.668,3.328-1.781l16-24c0.059-0.09,0.066-0.195,0.117-0.289C54.289,34.008,56,29.219,56,24 C56,10.746,45.254,0,32,0z M32,32c-4.418,0-8-3.582-8-8s3.582-8,8-8s8,3.582,8,8S36.418,32,32,32z"/></svg><span id="hqwx-place">Durham</span></button></div>
-              <p id="hqwx-date">Today</p>
-              <p class="hqwx-temp" id="hqwx-temp">—°</p>
-            </div>
-          </div>
-          <div class="hqwx-forecast" id="hqwx-forecast">
-            <div><p>Tomorrow</p><p>—°</p></div>
-            <div class="hqwx-sep"></div>
-            <div><p>—</p><p>—°</p></div>
-            <div class="hqwx-sep"></div>
-            <div><p>—</p><p>—°</p></div>
-          </div>
-        </section>
-      </div>
-      <div class="hqwx-side">
-      <div class="ow-main">
-        <div class="hh-wx-now">
-          <div class="hh-v36-weather-icon" id="hh-v36-forecast-icon" aria-hidden="true"></div>
-          <div class="ow-temp"><span id="ow-temp">—</span><small id="ow-condition">Live conditions</small><small id="hh-v36-forecast-range">H:—° L:—°</small></div>
-        </div>
-        <div class="ow-status"><b id="ow-status">Checking…</b><small id="ow-summary">Loading live weather…</small><small id="ow-updated">Open-Meteo live data</small></div>
-      </div>
-      <div class="ow-metrics">
-        <button type="button" class="ow-metric" data-ow-explain="work" onclick="window.hh541ToggleWeatherExplain&&hh541ToggleWeatherExplain('work')"><b id="ow-work-metric">—</b><span>Good to work</span></button>
-        <button type="button" class="ow-metric" data-ow-explain="drone" onclick="window.hh541ToggleWeatherExplain&&hh541ToggleWeatherExplain('drone')"><b id="ow-drone">—</b><span>Drone flight</span></button>
-        <button type="button" class="ow-metric" data-ow-explain="risk" onclick="window.hh541ToggleWeatherExplain&&hh541ToggleWeatherExplain('risk')"><b id="ow-risk-score">—</b><span>Risk score</span></button>
-        <button type="button" class="ow-metric" data-ow-explain="rain" onclick="window.hh541ToggleWeatherExplain&&hh541ToggleWeatherExplain('rain')"><b id="ow-rain">—</b><span>Rain risk</span></button>
-        <button type="button" class="ow-metric" data-ow-explain="wind" onclick="window.hh541ToggleWeatherExplain&&hh541ToggleWeatherExplain('wind')"><b id="ow-wind">—</b><span>Wind</span></button>
-        <button type="button" class="ow-metric" data-ow-explain="condition" onclick="window.hh541ToggleWeatherExplain&&hh541ToggleWeatherExplain('condition')"><b id="ow-condition-metric">—</b><span>Cloud cover</span></button>
-      </div>
-      <div id="ow-explain-panel" class="ow-explain-panel" aria-live="polite" style="display:none"></div>
-      <div id="hh-v36-weather-forecast-card" class="hh-wx-forecast">
-        <div class="hh-wx-sub">Next hours</div>
-        <div class="hh-v36-hourly" id="hh-v36-hourly-forecast">
-          <div><b>—</b><span>—</span><strong>—°</strong></div>
-          <div><b>—</b><span>—</span><strong>—°</strong></div>
-          <div><b>—</b><span>—</span><strong>—°</strong></div>
-          <div><b>—</b><span>—</span><strong>—°</strong></div>
-          <div><b>—</b><span>—</span><strong>—°</strong></div>
-        </div>
-        <div class="hh-wx-sub">5-day forecast</div>
-        <div class="hh-v36-daily" id="hh-v36-daily-forecast">
-          <div><b>Today</b><span></span><em>—°</em><i></i><strong>—°</strong></div>
-          <div><b>Tomorrow</b><span></span><em>—°</em><i></i><strong>—°</strong></div>
-        </div>
-      </div>
-      <p class="ow-source" id="hh-v36-forecast-source">Source: Open-Meteo live forecast. Uses device location when allowed; defaults to Durham, NC.</p>
-      </div>
-      </div>
+      <div class="hqw-body" aria-busy="true"><div class="hqw-skel" aria-hidden="true"><span></span><span></span><span></span></div></div>
     </section>
 
     <section id="hq-shoutouts" class="hq-shout-card" aria-labelledby="hq-shout-h">
@@ -1969,7 +1893,7 @@ document.addEventListener("click",function(e){
 <script src="js/field-inspect.js?v=8.76.64-materialm" defer></script>
 <script src="js/uniforms.js?v=8.76.64-materialm" defer></script>
 <script src="js/team-admin.js?v=8.76.64-materialm" defer></script>
-<script src="js/wx-scene.js?v=8.76.64-materialm" defer></script>
+<script src="js/weather-card.js?v=8.76.64-materialm" defer></script>
 <script src="js/uniforms-admin.js?v=8.76.64-materialm" defer></script>
 <script src="js/uniforms-admin-ops.js?v=8.76.64-materialm" defer></script>
 <script src="js/topbar-align.js?v=8.76.64-materialm" defer></script>
