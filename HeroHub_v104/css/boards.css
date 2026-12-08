@@ -878,7 +878,7 @@ html[data-theme="dark"] #boards-root .bd-view:not(.bdv) .bd-view-btn.on { backgr
   #boards-root .bd-bci.has-sel:not(.has-photo) .bd-bc-flag { transition: opacity .12s; }
   #boards-root .bd-bci.has-sel:not(.has-photo):is(:hover, :focus-within) .bd-bc-flag, #boards-root.bd-selecting .bd-bci.has-sel:not(.has-photo) .bd-bc-flag { opacity: 0; }
 }
-#boards-root .bd-bc-title { flex: 1; min-width: 0; padding-top: 2px; font-size: 15px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+#boards-root .bd-bc-title { flex: 1; min-width: 0; padding-top: 2px; font-size: 15px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
 #boards-root .bd-bc-row .bd-newtag { margin-top: 3px; }
 #boards-root .bd-bc-flag { flex: none; display: grid; place-items: center; width: 18px; height: 18px; margin-top: 3px; color: var(--m-on-tint-error); }
 #boards-root .bd-bc-flag.is-high { color: var(--m-on-tint-warning); }
@@ -933,7 +933,7 @@ html[data-theme="dark"] #boards-root .bd-view:not(.bdv) .bd-view-btn.on { backgr
 /* ---------- columns (Cards view): neutral tinted ground, heading, mix bar, empty state, ghost Add item ---------- */
 #boards-root .bd-kcol { padding: 14px 12px 12px; border: 0; border-radius: 24px; background: var(--bd-ground); box-shadow: none; transition: background-color .15s var(--bd-ease), box-shadow .15s var(--bd-ease); }
 #boards-root .bd-kcol .bd-kcol-head { display: flex; align-items: center; gap: 8px; padding: 0 4px 8px; }
-#boards-root .bd-kcol-name { flex: 0 1 auto; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; font-weight: 700; color: var(--m-text); }
+#boards-root .bd-kcol-name { flex: 0 1 auto; min-width: 0; margin: 0; overflow: hidden; overflow-wrap: anywhere; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: 15px; font-weight: 700; color: var(--m-text); }
 #boards-root .bd-kcol .bd-kcol-n { flex: none; padding: 1px 8px; border-radius: var(--m-pill); background: var(--m-surface); color: var(--m-text-2); font-size: 13px; font-weight: 600; line-height: 1.4; }
 #boards-root .bd-kcol .bd-kcol-acts { display: inline-flex; margin-left: auto; }
 #boards-root .bd-kcol .bd-kib { width: 32px; height: 32px; border-radius: 50%; color: var(--m-text-3); }
@@ -952,7 +952,7 @@ html[data-theme="dark"] #boards-root .bd-view:not(.bdv) .bd-view-btn.on { backgr
 #boards-root .bd-kempty-s { font-size: 14px; line-height: 1.4; color: var(--m-text-2); }
 #boards-root .bd-empty-btn { min-height: 44px; margin: 0; padding: 0 12px; border: 0; border-radius: 8px; background: none; color: var(--m-primary-text); font: 600 14px var(--m-font, inherit); cursor: pointer; }
 #boards-root .bd-empty-btn:hover { background: var(--m-hover); }
-@media (min-width: 600px) { #boards-root .bd-kanban:not(.is-one) { grid-auto-columns: minmax(240px, 1fr); gap: 16px; margin: 0; padding: 0 0 8px; scroll-snap-type: none; } }
+@media (min-width: 600px) { #boards-root .bd-kanban:not(.is-one) { grid-auto-columns: minmax(280px, 1fr); gap: 16px; margin: 0; padding: 0 0 8px; scroll-snap-type: none; } }
 @media (min-width: 600px) and (max-width: 1023px) { #boards-root .bd-kanban:not(.is-one) { gap: 12px; } #boards-root .bd-kcol { padding: 12px 10px 10px; border-radius: 22px; } }
 
 /* drag: the card stays as a faint placeholder; a lifted, tilted copy follows; a dashed slot shows where it lands */
