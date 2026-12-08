@@ -23,9 +23,27 @@
   function fmtDay(k){ return k ? new Date(String(k).slice(0, 10) + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : ''; }
   function initials(n){ var p = String(n || '').trim().split(/\s+/).filter(Boolean); return ((p[0] || '?')[0] + (p.length > 1 ? p[p.length - 1][0] : '')).toUpperCase(); }
   function status(x){ return x.status || 'submitted'; }
-  function earned(x){ return status(x) === 'approved' ? (Number(x.amount) || 0) * (x.rate != null ? Number(x.rate) : RATE) : 0; }
+  // Product lines: a record may hold a service and products (data.products, filled by hub_upsell_log on the server:
+  // product_id, name, qty, price, earn, place, with price and earn as they were at the sale). amount = the service part
+  // plus the products. A tech earns 10% (data.rate) of the service part plus each product's fixed earning per unit.
+  // Records saved before products existed have no data.products, so they earn 10% of the amount exactly as before.
+  function lines(x){ return x && Array.isArray(x.products) ? x.products.filter(function(p){ return p && Number(p.qty) > 0; }) : []; }
+  function prodTotal(x){ return lines(x).reduce(function(t, p){ return t + (Number(p.qty) || 0) * (Number(p.price) || 0); }, 0); }
+  function prodEarn(x){ return lines(x).reduce(function(t, p){ return t + (Number(p.qty) || 0) * (Number(p.earn) || 0); }, 0); }
+  function svcAmt(x){ return Math.max((Number(x.amount) || 0) - prodTotal(x), 0); }
+  function earnsOf(x){ return svcAmt(x) * (x.rate != null ? Number(x.rate) : RATE) + prodEarn(x); }
+  function earned(x){ return status(x) === 'approved' ? earnsOf(x) : 0; }
+  function lineText(p){ return (p.name || 'Product') + ' × ' + (Number(p.qty) || 0); }
+  function prodText(x){ return lines(x).map(lineText).join(', '); }
+  function label(x){ return x.service || prodText(x) || 'Upsell'; }
+  function anyProducts(list){ return (list || []).some(function(x){ return lines(x).length > 0; }); }
   function mine(x){ return x.staff_id === me().uid || x.by === me().uid; }
   function who(x){ return x.employee || x.byName || 'Someone'; }
+  // The upsell RPCs (hub_upsell_log / _status / _delete) arrive with the products migration. Until it has run, the
+  // old direct writes keep every flow working; a missing function reads as PGRST202 (or 42883 from Postgres).
+  function rpcMissing(err){ var c = err && err.code, m = String(err && err.message || ''); return c === 'PGRST202' || c === '42883' || /could not find the function|function .* does not exist/i.test(m); }
+  // A sentence the server raised on purpose (raise exception ... P0001), like "Pick where the products came from."
+  function serverSays(err){ var m = String(err && err.message || '').trim(); return err && err.code === 'P0001' && m && m.length < 160 ? m : ''; }
 
   async function load(){
     if(!window.HubDB || !me().uid || loading) return;
@@ -62,13 +80,22 @@
   }
 
   // "What's selling", by type: the month's approved upsells grouped by service, biggest dollars first.
+  // Dollars by type: the service part under its service, product lines under "Products" (a mixed sale counts in both).
+  function byType(list){
+    var by = {};
+    var add = function(k, a){ var t = by[k] || (by[k] = { name: k, n: 0, amt: 0 }); t.n++; t.amt += a; };
+    list.forEach(function(x){
+      var p = prodTotal(x);
+      if(x.service || !p) add(x.service || 'Other', p ? svcAmt(x) : amt(x));
+      if(p) add('Products', p);
+    });
+    return Object.keys(by).map(function(k){ return by[k]; }).sort(function(a, b){ return b.amt - a.amt || b.n - a.n || (a.name < b.name ? -1 : 1); });
+  }
   function vizType(){
     var appr = approvedIn(month);
     if(!appr.length) return window.hqEmpty({ icon: 'activity', compact: true, title: 'Nothing approved in ' + monthName(month) + ' yet',
       text: isManager() ? 'Approved upsells show here by service.' : 'Once a manager approves your upsells, they show here by service.' });
-    var by = {};
-    appr.forEach(function(x){ var k = x.service || 'Other'; var t = by[k] || (by[k] = { name: k, n: 0, amt: 0 }); t.n++; t.amt += amt(x); });
-    var list = Object.keys(by).map(function(k){ return by[k]; }).sort(function(a, b){ return b.amt - a.amt || b.n - a.n || (a.name < b.name ? -1 : 1); });
+    var list = byType(appr);
     var mx = list[0].amt || 1, tot = sum(list, function(t){ return t.amt; }) || 1, top = list[0];
     var pct = Math.round(top.amt / tot * 100), now = month === monthKey(new Date());
     return '<div class="up-types">' + list.map(function(t, i){
@@ -199,12 +226,12 @@
   }
   // Phones: the hero is the one place for commission, sold, the goal and the approved / waiting counts (the laptop's
   // summary card isn't drawn under it, so nothing shows twice).
-  function heroHtml(earn, nAppr, nWait, mySold){
+  function heroHtml(earn, nAppr, nWait, mySold, prods){
     if(!window.hqHero) return '';
     var mgr = isManager();
     return hqHero({ icon: 'activity', title: 'Upsells', sub: monthName(month), cls: 'pgx-up', body:
       '<div class="pgh-sub pgx-lbl">' + (mgr ? 'Commission owed' : 'You’ve earned') + '</div>'
-      + '<div class="pgh-big pgx-tight"><span id="up-hn">' + money(earn) + '</span><u>' + Math.round(RATE * 100) + '% of approved</u></div>'
+      + '<div class="pgh-big pgx-tight"><span id="up-hn">' + money(earn) + '</span><u>' + Math.round(RATE * 100) + (prods ? '% + product pay' : '% of approved') + '</u></div>'
       + heroGoalHtml()
       + '<div class="pgx-upst">' + (mgr ? '' : '<span><b>' + money(mySold) + '</b> sold</span>') + '<span><b>' + nAppr + '</b> approved</span><span' + (nWait ? ' class="is-wait"' : '') + ' title="' + (mgr ? 'From the team, all months' : 'Yours, all months') + '"><b>' + nWait + '</b> waiting</span></div>',
       aside: heroAside() });
@@ -241,10 +268,9 @@
     var wait = inMonth.filter(function(x){ return status(x) === 'submitted'; });
     var rowsH = [];
     if(appr.length) rowsH.push(row('<span class="pgh-aav is-me" aria-hidden="true">' + ic('check', 16) + '</span>', 'Approved', money(sum(appr, amt)) + ' · ' + plural(appr.length, 'upsell'), '+' + money2(sum(appr, earned)), '', 'is-ok'));
-    if(wait.length) rowsH.push(row('<span class="pgh-aav" aria-hidden="true">' + ic('clock-hour-4', 16) + '</span>', 'Waiting on a manager', money(sum(wait, amt)) + ' · ' + plural(wait.length, 'upsell'), 'earns ' + money2(sum(wait, function(x){ return amt(x) * (x.rate != null ? Number(x.rate) : RATE); })), '', 'is-amber'));
+    if(wait.length) rowsH.push(row('<span class="pgh-aav" aria-hidden="true">' + ic('clock-hour-4', 16) + '</span>', 'Waiting on a manager', money(sum(wait, amt)) + ' · ' + plural(wait.length, 'upsell'), 'earns ' + money2(sum(wait, earnsOf)), '', 'is-amber'));
     if(appr.length){
-      var bs = {}; appr.forEach(function(x){ var k = x.service || 'Other'; var t = bs[k] || (bs[k] = { name: k, n: 0, amt: 0 }); t.n++; t.amt += amt(x); });
-      var top = Object.keys(bs).map(function(k){ return bs[k]; }).sort(function(a, b){ return b.amt - a.amt || b.n - a.n; })[0];
+      var top = byType(appr)[0];
       rowsH.push(row('<span class="pgh-aav" aria-hidden="true">' + ic('activity', 16) + '</span>', esc(top.name), money(top.amt) + ' · ' + plural(top.n, 'upsell'), 'Top', '', ''));
     }
     return { title: 'Your month', meta: mo, label: 'Your upsells, ' + mo, cls: 'up-split',
@@ -267,16 +293,15 @@
     var when = month === monthKey(new Date()) ? 'this month' : longMonth(month);
     var waitTechs = {}; wait.forEach(function(x){ waitTechs[x.staff_id || who(x)] = 1; });
     var nWt = Object.keys(waitTechs).length;
-    var earns = function(x){ return amt(x) * (x.rate != null ? Number(x.rate) : RATE); };
     h += pcard('y', mgr ? 'Waiting on you' : 'Waiting for approval',
       wait.length ? esc(money(sum(wait, amt))) + ' <small>waiting</small>' : 'All caught up',
-      wait.length ? legend([['is-y', plural(wait.length, 'upsell') + ' to ' + (mgr ? 'approve' : 'be approved')], mgr ? ['', 'from ' + plural(nWt, 'tech')] : ['is-g', 'earns ' + esc(money2(sum(wait, earns)))]])
+      wait.length ? legend([['is-y', plural(wait.length, 'upsell') + ' to ' + (mgr ? 'approve' : 'be approved')], mgr ? ['', 'from ' + plural(nWt, 'tech')] : ['is-g', 'earns ' + esc(money2(sum(wait, earnsOf)))]])
         : '<div class="pc-s">' + (mgr ? 'Nothing waiting for approval.' : 'Nothing waiting on a manager.') + '</div>',
       wait.length ? '<div class="pc-rows">' + wait.map(function(x){
-        var name = x.customer || x.service || 'Upsell', line = esc(x.customer ? (x.service || 'Upsell') : mgr ? shortName(who(x)) : fmtDay(x.date));
+        var name = x.customer || label(x), line = esc(x.customer ? label(x) : mgr ? shortName(who(x)) : fmtDay(x.date));
         if(mgr) return '<div class="pc-r upp-r" data-up-prow="' + esc(x.id) + '"><button type="button" class="upp-open" data-up-pmore aria-label="' + esc(name + ', ' + money(x.amount) + ', see it in the full list') + '">' + avc(who(x)) + '<span class="pc-t"><b>' + esc(name) + '</b><span>' + line + ', ' + esc(money(x.amount)) + '</span></span></button>'
           + '<button type="button" class="pgm-pillb upp-ok" data-up-papprove="' + esc(x.id) + '" aria-label="Approve ' + esc(name) + '">Approve</button></div>';
-        return '<button type="button" class="pc-r" data-up-prow="' + esc(x.id) + '" data-up-pmore aria-label="' + esc(name + ', ' + money(x.amount) + ', see it in the full list') + '"><span class="pc-ic">' + ic('clock-hour-4', 20) + '</span><span class="pc-t"><b>' + esc(name) + '</b><span>' + line + ', earns ' + esc(money2(earns(x))) + '</span></span><span class="pc-amt">' + money(x.amount) + '</span>' + chev + '</button>';
+        return '<button type="button" class="pc-r" data-up-prow="' + esc(x.id) + '" data-up-pmore aria-label="' + esc(name + ', ' + money(x.amount) + ', see it in the full list') + '"><span class="pc-ic">' + ic('clock-hour-4', 20) + '</span><span class="pc-t"><b>' + esc(name) + '</b><span>' + line + ', earns ' + esc(money2(earnsOf(x))) + '</span></span><span class="pc-amt">' + money(x.amount) + '</span>' + chev + '</button>';
       }).join('') + '</div>' : '');
     if(mgr){
       var by = {};
@@ -288,7 +313,7 @@
     } else {
       h += pcard('g', 'Approved, ' + when, appr.length ? esc(money2(sum(appr, earned))) + ' <small>earned</small>' : 'Nothing approved yet',
         appr.length ? legend([['is-g', plural(appr.length, 'upsell') + ' approved'], ['', esc(money(sum(appr, amt))) + ' sold']]) : '<div class="pc-s">Log one after a job. It counts once a manager approves it.</div>',
-        appr.length ? '<div class="pc-rows">' + appr.map(function(x){ return '<button type="button" class="pc-r" data-up-plist="approved" aria-label="' + esc((x.customer || x.service || 'Upsell') + ', see the full list') + '"><span class="pc-ic">' + ic('check', 20) + '</span><span class="pc-t"><b>' + esc(x.customer || x.service || 'Upsell') + '</b><span>' + esc((x.customer ? (x.service || 'Upsell') + ', ' : '') + (x.date ? new Date(String(x.date).slice(0, 10) + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '')) + '</span></span><span class="pc-amt">+' + money2(earned(x)) + '</span>' + chev + '</button>'; }).join('') + '</div>' : '');
+        appr.length ? '<div class="pc-rows">' + appr.map(function(x){ return '<button type="button" class="pc-r" data-up-plist="approved" aria-label="' + esc((x.customer || label(x)) + ', see the full list') + '"><span class="pc-ic">' + ic('check', 20) + '</span><span class="pc-t"><b>' + esc(x.customer || label(x)) + '</b><span>' + esc((x.customer ? label(x) + ', ' : '') + (x.date ? new Date(String(x.date).slice(0, 10) + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '')) + '</span></span><span class="pc-amt">+' + money2(earned(x)) + '</span>' + chev + '</button>'; }).join('') + '</div>' : '');
     }
     return h + '<button type="button" class="pgm-card pgm-morebtn" data-up-pmore aria-expanded="' + phoneMore + '"><span class="pgm-grow"><b>All upsells</b><small>Other months, what’s selling' + (mgr ? ', payroll' : '') + ' and every upsell</small></span>' + ic('chevron-down', 20) + '</button></div>';
   }
@@ -346,7 +371,8 @@
     var earn = sum(appr, earned);
     var waitingAll = rows.filter(function(x){ return status(x) === 'submitted' && (mgr || mine(x)); });
     var waitElsewhere = waitingAll.filter(function(x){ return monthOf(x) !== month; });
-    var html = heroHtml(earn, appr.length, waitingAll.length, sold) + phoneHtml(scope, appr, waitingAll), phone = phoneUi();
+    var prods = anyProducts(scope);
+    var html = heroHtml(earn, appr.length, waitingAll.length, sold, prods) + phoneHtml(scope, appr, waitingAll), phone = phoneUi();
 
     html += '<div class="up-month"><button type="button" class="rq-icon-btn" data-up-month="-1" aria-label="Previous month">' + ic('chevron-left', 20) + '</button>'
       + '<strong>' + esc(monthName(month)) + '</strong>'
@@ -363,7 +389,7 @@
     if(!phone) html += '<section class="up-card up-sum" style="--i:0"><span class="up-sum-ic" aria-hidden="true">' + ic('dollar', 34) + '</span>'
       + '<div class="up-sum-main"><span class="up-lbl">' + (mgr ? 'Commission owed' : 'You’ve earned') + '</span>'
       + '<b class="up-big" data-up-count="' + earn + '">' + money2(earn) + '</b>'
-      + '<small>' + Math.round(RATE * 100) + '% of approved upsells</small>'
+      + '<small>' + Math.round(RATE * 100) + (prods ? '% of approved services, plus product pay' : '% of approved upsells') + '</small>'
       + '<div class="up-minis"><div class="up-mini-sold"><b>' + money(sold) + '</b><span>sold</span></div><div><b>' + appr.length + '</b><span>approved</span></div>'
       + '<div class="' + (waitingAll.length ? 'is-wait' : '') + '" title="' + (mgr ? 'From the team, all months' : 'Yours, all months') + '"><b>' + waitingAll.length + '</b><span>waiting</span></div></div></div>'
       + goalHtml() + '</section>';
@@ -446,19 +472,32 @@
     var flow = st === 'approved' ? '<i></i>Logged<em></em><i></i>Approved'
       : st === 'declined' ? '<i></i>Logged<em class="n"></em><i class="is-err"></i>Declined'
       : '<i></i>Logged<em class="n"></em><i class="n is-wait"></i>' + (mgr ? 'Waiting for you' : 'Waiting for a manager');
-    var rate = x.rate != null ? Number(x.rate) : RATE;
     return '<li class="up-item is-' + st + '" style="--i:' + Math.min(i, 12) + '">'
       + (mgr || !own ? '<span class="rq-av up-av" aria-hidden="true">' + esc(initials(who(x))) + '</span>' : '<span class="up-item-ic" aria-hidden="true">' + ic('dollar', 18) + '</span>')
-      + '<div class="up-item-main"><strong>' + esc(x.service || 'Upsell') + (x.customer ? ' <span class="up-for">· for ' + esc(x.customer) + '</span>' : '') + '</strong>'
+      + '<div class="up-item-main"><strong>' + esc(x.service || (lines(x).length ? 'Products' : 'Upsell')) + (x.customer ? ' <span class="up-for">· for ' + esc(x.customer) + '</span>' : '') + '</strong>'
         + '<span class="up-meta">' + esc(fmtDay(x.date)) + (mgr || !own ? ' · ' + esc(who(x)) : '') + (x.address ? ' · ' + esc(x.address) : '') + '</span>'
+        + prodLinesHtml(x)
         + (x.notes ? '<p class="up-note">' + esc(x.notes) + '</p>' : '')
         + (x.managerNote ? '<p class="up-note is-mgr">' + ic('info', 14) + esc(x.managerNote) + '</p>' : '')
         + '<div class="up-flow">' + flow + '</div></div>'
       + '<div class="up-item-side"><span class="up-amt-row"><b>' + money(x.amount) + '</b>'
         + (canDel ? '<button type="button" class="rq-icon-btn up-del" data-up-del="' + esc(x.id) + '" aria-label="Delete this upsell">' + ic('trash', 16) + '</button>' : '') + '</span>'
-        + (st === 'approved' ? '<span class="up-pill is-ok up-earned">+' + money2(earned(x)) + '</span>' : st === 'submitted' ? '<small>earns ' + money2(amt(x) * rate) + '</small>' : '<span class="up-pill is-err">Declined</span>')
+        + (st === 'approved' ? '<span class="up-pill is-ok up-earned">+' + money2(earned(x)) + '</span>' : st === 'submitted' ? '<small>earns ' + money2(earnsOf(x)) + '</small>' : '<span class="up-pill is-err">Declined</span>')
         + acts + '</div>'
       + '</li>';
+  }
+
+  // The product lines on a list row: "Faucet cover × 3  $45", the service part first when the sale has both, and the
+  // place the units came off (they go back there if it's declined or deleted).
+  function prodLinesHtml(x){
+    var ls = lines(x); if(!ls.length) return '';
+    var from = ls.map(function(p){ return p.place; }).filter(function(v, i, a){ return v && a.indexOf(v) === i; });
+    var row = function(name, val){ return '<li><span>' + esc(name) + '</span><b>' + esc(val) + '</b></li>'; };
+    return '<ul class="up-plines" aria-label="Products sold">'
+      + (x.service ? row(x.service, money(svcAmt(x))) : '')
+      + ls.map(function(p){ return row(lineText(p), money((Number(p.qty) || 0) * (Number(p.price) || 0))); }).join('')
+      + '</ul>'
+      + (from.length ? '<span class="up-pfrom">' + ic('truck', 14) + 'From ' + esc(from.map(placeName).join(', ')) + '</span>' : '');
   }
 
   // ---------- dashboard widget: upsells waiting for approval (managers) ----------
@@ -491,11 +530,11 @@
     var show = queue.slice(0, 4);
     ul.innerHTML = show.map(function(x){
       return '<li><span class="rq-av">' + esc(initials(who(x))) + '</span>'
-        + '<div class="hq-upq-main"><strong>' + esc(x.service || 'Upsell') + (x.customer ? ' <span>for ' + esc(x.customer) + '</span>' : '') + '</strong>'
+        + '<div class="hq-upq-main"><strong>' + esc(label(x)) + (x.customer ? ' <span>for ' + esc(x.customer) + '</span>' : '') + '</strong>'
         + '<small>' + esc(who(x)) + ' \u00b7 ' + esc(fmtDay(x.date)) + (x.notes ? ' \u00b7 ' + esc(String(x.notes).slice(0, 60)) : '') + '</small></div>'
-        + '<div class="hq-upq-side"><b>' + money(x.amount) + '</b><small>earns ' + money2((Number(x.amount) || 0) * (x.rate != null ? Number(x.rate) : RATE)) + '</small></div>'
-        + '<div class="hq-upq-acts"><button type="button" class="btn-primary hq-upq-yes" data-upq-set="approved" data-id="' + esc(x.id) + '" aria-label="Approve ' + esc((x.service || 'upsell') + ' from ' + who(x)) + '">' + ic('check', 16) + '<span>Approve</span></button>'
-        + '<button type="button" class="btn-deny hq-upq-no" data-upq-set="declined" data-id="' + esc(x.id) + '" aria-label="Decline ' + esc((x.service || 'upsell') + ' from ' + who(x)) + '">Decline</button></div></li>';
+        + '<div class="hq-upq-side"><b>' + money(x.amount) + '</b><small>earns ' + money2(earnsOf(x)) + '</small></div>'
+        + '<div class="hq-upq-acts"><button type="button" class="btn-primary hq-upq-yes" data-upq-set="approved" data-id="' + esc(x.id) + '" aria-label="Approve ' + esc(label(x) + ' from ' + who(x)) + '">' + ic('check', 16) + '<span>Approve</span></button>'
+        + '<button type="button" class="btn-deny hq-upq-no" data-upq-set="declined" data-id="' + esc(x.id) + '" aria-label="Decline ' + esc(label(x) + ' from ' + who(x)) + '">Decline</button></div></li>';
     }).join('') + (n > show.length ? '<li class="hq-upq-more"><button type="button" class="rq-link" onclick="goTo(\'upsells\')">' + (n - show.length) + ' more waiting ' + ic('chevron-right', 16) + '</button></li>' : '');
   }
   document.addEventListener('click', function(e){
@@ -513,8 +552,8 @@
     }
     var data = Object.assign({}, x); ['id', 'by', 'byName', 'at'].forEach(function(k){ delete data[k]; });
     data.status = st;
-    if(st === 'submitted'){ delete data.decidedBy; delete data.decidedAt; delete data.managerNote; }
-    else { data.decidedBy = me().username || ''; data.decidedAt = Date.now(); if(note) data.managerNote = note.trim(); }
+    if(st === 'submitted'){ delete data.decidedBy; delete data.decidedByName; delete data.decidedAt; delete data.managerNote; }
+    else { data.decidedBy = me().uid || me().username || ''; data.decidedByName = me().username || ''; data.decidedAt = Date.now(); if(note) data.managerNote = note.trim(); }
     if(st === 'approved' && data.rate == null) data.rate = RATE;
     var li = document.querySelector('#up-body .up-item [data-id="' + CSS.escape(id) + '"]'); li = li && li.closest('.up-item');
     var pli = document.querySelector('#up-body [data-up-prow="' + CSS.escape(id) + '"]'); if(pli) pli.classList.add('pgm-out');
@@ -522,9 +561,16 @@
     if(wli) wli.classList.add(st === 'approved' ? 'is-leaving-ok' : 'is-leaving');
     if(li) li.classList.add(st === 'approved' ? 'is-leaving-ok' : 'is-leaving');
     try{
-      var r = await HubDB.client.from(TABLE).update({ data: data }).eq('id', id);
-      if(r.error) throw r.error;
-    }catch(e){ if(pli) pli.classList.remove('pgm-out'); if(li) li.classList.remove('is-leaving', 'is-leaving-ok'); if(wli) wli.classList.remove('is-leaving', 'is-leaving-ok'); hhNotice('That didn’t save. Check your signal and try again.', 'error'); return; }
+      // Every status change goes through hub_upsell_status, which also moves product units (a decline puts them back
+      // on the place they came off; undoing it takes them off again). Who decided and the note ride on the record
+      // afterwards. Before the products migration has run, the old direct update does all of it.
+      var r = await HubDB.client.rpc('hub_upsell_status', { p_id: id, p_status: st, p_note: (st === 'declined' && data.managerNote) ? data.managerNote : null });
+      if(r.error && rpcMissing(r.error)){
+        r = await HubDB.client.from(TABLE).update({ data: data }).eq('id', id);
+        if(r.error) throw r.error;
+      } else if(r.error) throw r.error;
+      // hub_upsell_status writes who decided (decidedBy uid, decidedByName, decidedAt, managerNote) itself.
+    }catch(e){ if(pli) pli.classList.remove('pgm-out'); if(li) li.classList.remove('is-leaving', 'is-leaving-ok'); if(wli) wli.classList.remove('is-leaving', 'is-leaving-ok'); hhNotice(serverSays(e) || 'That didn’t save. Check your signal and try again.', 'error'); return; }
     Object.assign(x, data);
     if(Array.isArray(rows)){ var inRows = rows.filter(function(r){ return r.id === id; })[0]; if(inRows && inRows !== x) Object.assign(inRows, data); }
     queue = (queue || []).filter(function(r){ return r.id !== id; }).concat(st === 'submitted' ? [x] : []);
@@ -533,49 +579,126 @@
     else if(st === 'declined') hhNotice('Declined. ' + who(x) + ' has been told.', 'success');
     if($('up-body') && document.querySelector('#upsells.active')) setTimeout(render, li || pli ? 320 : 0);
   }
+  // After hub_upsell_status: who decided, when, and the decline note, merged into the record as it is now on the
+  // server (so nothing the server wrote is overwritten). The status itself is not touched here.
+  async function patchMeta(id, data){
+    try{
+      var cur = await HubDB.client.from(TABLE).select('data').eq('id', id).limit(1);
+      var d = cur && !cur.error && cur.data && cur.data[0] && cur.data[0].data; if(!d) return;
+      var next = Object.assign({}, d);
+      ['decidedBy', 'decidedAt', 'managerNote'].forEach(function(k){ if(data[k] === undefined) delete next[k]; else next[k] = data[k]; });
+      if(JSON.stringify(next) === JSON.stringify(d)) return;
+      await HubDB.client.from(TABLE).update({ data: next }).eq('id', id);
+    }catch(e){}
+  }
   async function remove(id){
     var x = (rows || []).filter(function(r){ return r.id === id; })[0]; if(!x) return;
-    if(!await hqConfirm('Delete this upsell (' + (x.service || 'upsell') + ', ' + money(x.amount) + ')?' + (status(x) === 'approved' ? ' It also comes off the Leaderboard and payroll.' : ''))) return;
-    try{ var r = await HubDB.client.from(TABLE).delete().eq('id', id); if(r.error) throw r.error; }
-    catch(e){ hhNotice('That upsell couldn’t be deleted. Check your signal and try again.', 'error'); return; }
+    var back = lines(x).length && status(x) !== 'declined' ? ' The products go back to ' + lines(x).map(function(p){ return placeName(p.place); }).filter(function(v, i, a){ return v && a.indexOf(v) === i; }).join(' and ') + '.' : '';
+    if(!await hqConfirm('Delete this upsell (' + label(x) + ', ' + money(x.amount) + ')?' + (status(x) === 'approved' ? ' It also comes off the Leaderboard and payroll.' : '') + back)) return;
+    try{
+      // hub_upsell_delete puts product units back first (unless it was declined); the old direct delete before the
+      // products migration has run.
+      var r = await HubDB.client.rpc('hub_upsell_delete', { p_id: id });
+      if(r.error && rpcMissing(r.error)) r = await HubDB.client.from(TABLE).delete().eq('id', id);
+      if(r.error) throw r.error;
+    }
+    catch(e){ hhNotice(serverSays(e) || 'That upsell couldn’t be deleted. Check your signal and try again.', 'error'); return; }
     rows = rows.filter(function(r){ return r.id !== id; }); render(); hhNotice('Upsell deleted.', 'success');
   }
   function copyPayroll(){
     var appr = (rows || []).filter(function(x){ return String(x.date || x.at || '').slice(0, 7) === month && status(x) === 'approved'; });
     var byTech = {};
-    appr.forEach(function(x){ var k = who(x); var t = byTech[k] || (byTech[k] = { n: 0, sold: 0, earn: 0 }); t.n++; t.sold += Number(x.amount) || 0; t.earn += earned(x); });
-    var lines = ['Upsell commission, ' + monthName(month) + ' (' + Math.round(RATE * 100) + '% of approved upsells)'];
-    Object.keys(byTech).sort().forEach(function(k){ var t = byTech[k]; lines.push(k + ': ' + money2(t.earn) + ' (' + t.n + ' upsell' + (t.n === 1 ? '' : 's') + ', ' + money2(t.sold) + ' sold)'); });
+    appr.forEach(function(x){ var k = who(x); var t = byTech[k] || (byTech[k] = { n: 0, sold: 0, earn: 0, units: 0 }); t.n++; t.sold += Number(x.amount) || 0; t.earn += earned(x); t.units += lines(x).reduce(function(u, p){ return u + (Number(p.qty) || 0); }, 0); });
+    var out = ['Upsell commission, ' + monthName(month) + ' (' + Math.round(RATE * 100) + (anyProducts(appr) ? '% of approved services, plus the set pay per product' : '% of approved upsells') + ')'];
+    Object.keys(byTech).sort().forEach(function(k){ var t = byTech[k]; out.push(k + ': ' + money2(t.earn) + ' (' + t.n + ' upsell' + (t.n === 1 ? '' : 's') + ', ' + money2(t.sold) + ' sold' + (t.units ? ', ' + t.units + ' product' + (t.units === 1 ? '' : 's') : '') + ')'); });
     var total = appr.reduce(function(t, x){ return t + earned(x); }, 0);
-    lines.push('Total: ' + money2(total));
-    var text = lines.join('\n');
+    out.push('Total: ' + money2(total));
+    var text = out.join('\n');
     (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(function(){ hhNotice('Copied. Paste it into payroll or a message.', 'success'); }, function(){ prompt('Copy this for payroll:', text); });
   }
 
+  // ---------- products (hub_products; js/products.js edits them) ----------
+  // Active products in their set order, read when the log dialog opens (kept for a minute). Before the products
+  // migration has run the table isn't there: the list is empty and the dialog is the service-only form it always was.
+  var products = null, productsTs = 0;
+  async function loadProducts(){
+    if(products && Date.now() - productsTs < 60000) return products;
+    try{
+      var r = await HubDB.client.from('hub_products').select('id, name, photo, price, earn, pos').eq('active', true).order('pos', { ascending: true });
+      if(r.error) throw r.error;
+      products = (r.data || []).filter(function(p){ return p && p.id && p.name; }); productsTs = Date.now();
+    }catch(e){ products = products || []; }
+    return products;
+  }
+  // A product photo: a full URL as is; a path in the private photo store through a signed link (js/products.js may
+  // offer its own resolver as hqProducts.photoUrl).
+  var PHOTO_BUCKET = 'hub-asset-uploads';
+  function photoUrl(path){
+    path = String(path || ''); if(!path) return Promise.resolve('');
+    if(/^(https?:|data:|blob:)/.test(path)) return Promise.resolve(path);
+    try{ if(window.hqProducts && typeof hqProducts.photoUrl === 'function') return Promise.resolve(hqProducts.photoUrl(path)).catch(function(){ return ''; }); }catch(e){}
+    return window.HubDB && HubDB.fileUrl ? HubDB.fileUrl(PHOTO_BUCKET, path).catch(function(){ return ''; }) : Promise.resolve('');
+  }
+  // Trucks: the one a person drives (Team Directory, js/app.js empProfileData) and every truck Hero HQ knows, as
+  // js/asset-trucks.js lists them. Stock places are 'shop' or a truck name exactly as written there.
+  function truckOf(uid){
+    var p = (window.empProfileData || []).filter(function(r){ return r && uid && (r.staffId === uid || r.id === 'login-' + uid); })[0];
+    return p ? String(p.truck || '').trim() : '';
+  }
+  function truckNames(){
+    var seen = {}, out = [];
+    var add = function(t){ t = String(t || '').trim(); var k = t.toLowerCase(); if(!t || seen[k]) return; seen[k] = 1; out.push(t); };
+    (window.TRUCK_DEFAULTS || ['Truck 1', 'Truck 2', 'Truck 3', 'Truck 4', 'Truck 5']).forEach(add);
+    (window.empProfileData || []).forEach(function(p){ if(p) add(p.truck); });
+    return out.sort(function(a, b){ return a.localeCompare(b, undefined, { numeric: true }); });
+  }
+  function placeName(pl){ return pl === 'shop' ? 'the shop' : String(pl || ''); }
+  var MINUS = '<svg class="hh-icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 12h12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+  var PLUS = '<svg class="hh-icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 6v12M6 12h12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+
   // ---------- log dialog ----------
+  // What was sold: a service (with its amount) and / or products at their set price, picked with a stepper. The total
+  // is the service plus the products. Products come off the truck of the person it's for; when they have no truck in
+  // the Team Directory, or a manager logs it for someone else, "Came from" asks which truck (or the shop).
   window.hqUpsellLog = async function(){
     var mgr = isManager(), uid = me().uid, name = me().username || '';
     var d = document.getElementById('up-dialog');
     if(!d){ d = document.createElement('div'); d.id = 'up-dialog'; d.className = 'sa-dialog'; d.hidden = true; document.body.appendChild(d); }
     var opener = document.activeElement;
     var staffSel = '';
+    var listP = mgr ? HubDB.staffDirectory().catch(function(){ return []; }) : Promise.resolve([]);
+    var prodP = loadProducts();
+    var list = [], prods = [];
+    try{ list = (await listP || []).filter(function(s){ return s.active !== false; }); }catch(e){}
+    try{ prods = (await prodP || []).slice(); }catch(e){}
     if(mgr){
-      var list = [];
-      try{ list = (await HubDB.staffDirectory()).filter(function(s){ return s.active !== false; }); }catch(e){}
       if(!list.some(function(s){ return s.user_id === uid; })) list.unshift({ user_id: uid, display_name: name });
       staffSel = '<div class="field-row"><label class="field-label" for="up-staff">Who sold it?</label><select class="field-input" id="up-staff">' + list.map(function(s){ return '<option value="' + esc(s.user_id) + '"' + (s.user_id === uid ? ' selected' : '') + '>' + esc(s.display_name) + (s.user_id === uid ? ' (you)' : '') + '</option>'; }).join('') + '</select></div>';
     }
+    var hasP = prods.length > 0, qty = {};
+    var prodHtml = hasP ? '<fieldset class="up-prods" id="up-prods"><legend class="field-label">Products <span class="up-opt">(set price)</span></legend><ul class="up-pl">'
+      + prods.map(function(p){
+        var nm = esc(p.name);
+        return '<li class="up-p" data-pid="' + esc(p.id) + '"><span class="up-p-img" aria-hidden="true">' + ic('tag', 20) + '</span>'
+          + '<span class="up-p-t"><b>' + nm + '</b><small>' + money2(p.price) + ' each</small></span>'
+          + '<span class="up-step" role="group" aria-label="' + nm + ' quantity"><button type="button" class="up-step-b" data-up-dec aria-label="One fewer ' + nm + '" disabled>' + MINUS + '</button>'
+          + '<output class="up-step-n" aria-live="polite" aria-label="' + nm + ' quantity">0</output>'
+          + '<button type="button" class="up-step-b" data-up-inc aria-label="One more ' + nm + '">' + PLUS + '</button></span></li>';
+      }).join('') + '</ul></fieldset>'
+      + '<div class="field-row up-from" id="up-from-row" hidden><label class="field-label" for="up-from">Came from</label><select class="field-input" id="up-from"></select><p class="up-from-h" id="up-from-h"></p></div>' : '';
     d.innerHTML = '<div class="sa-dialog-card up-dialog-card" role="dialog" aria-modal="true" aria-labelledby="up-dialog-t"><div class="sa-dialog-head"><h5 id="up-dialog-t">Log an upsell</h5><button type="button" class="m-icon-btn" data-x aria-label="Close">' + ic('x', 22) + '</button></div>'
       + '<form class="sa-dialog-body hq-event-form" novalidate>'
       + staffSel
-      + '<div class="field-row"><label class="field-label" for="up-svc">What did you sell?</label><select class="field-input" id="up-svc"><option value="" selected disabled>Choose a service</option>'
+      + '<div class="row2"><div class="field-row"><label class="field-label" for="up-svc">What did you sell?</label><select class="field-input" id="up-svc"><option value="" selected disabled>Choose a service</option>'
+        + (hasP ? '<option value="__none">None, products only</option>' : '')
         + SERVICES.map(function(s){ return '<option value="' + esc(s) + '">' + esc(s) + '</option>'; }).join('') + '</select>'
         + '<input class="field-input up-other" id="up-other" type="text" maxlength="80" placeholder="What was it?" hidden></div>'
-      + '<div class="row2"><div class="field-row"><label class="field-label" for="up-amt">Upsell amount</label><div class="up-amt"><span>$</span><input class="field-input" id="up-amt" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0"></div></div>'
-        + '<div class="field-row"><label class="field-label" for="up-date">Job date</label><input class="field-input" id="up-date" type="date" value="' + dkey(new Date()) + '" max="' + dkey(new Date()) + '"></div></div>'
+        + '<div class="field-row" id="up-amt-row"><label class="field-label" for="up-amt">' + (hasP ? 'Service amount' : 'Upsell amount') + '</label><div class="up-amt"><span>$</span><input class="field-input" id="up-amt" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0"></div></div></div>'
+      + prodHtml
       + '<p class="up-preview" id="up-preview" aria-live="polite"></p>'
       + '<div class="row2"><div class="field-row"><label class="field-label" for="up-cust">Customer name <span class="sa-req" aria-hidden="true">*</span></label><input class="field-input" id="up-cust" type="text" maxlength="80" placeholder="Customer’s name" required aria-required="true" autocomplete="off"></div>'
-        + '<div class="field-row"><label class="field-label" for="up-addr">Customer address <span class="sa-req" aria-hidden="true">*</span></label><input class="field-input" id="up-addr" type="text" maxlength="120" placeholder="412 Hope Valley Rd, Durham" required aria-required="true" autocomplete="off"></div></div>'
+        + '<div class="field-row"><label class="field-label" for="up-date">Job date</label><input class="field-input" id="up-date" type="date" value="' + dkey(new Date()) + '" max="' + dkey(new Date()) + '"></div></div>'
+      + '<div class="field-row"><label class="field-label" for="up-addr">Customer address <span class="sa-req" aria-hidden="true">*</span></label><input class="field-input" id="up-addr" type="text" maxlength="120" placeholder="Street and city" required aria-required="true" autocomplete="off"></div>'
       + '<div class="field-row"><label class="field-label" for="up-notes">Notes <span class="up-opt">(optional)</span></label><textarea class="field-input" id="up-notes" rows="2" maxlength="400" placeholder="Anything the manager should know, like the invoice number"></textarea></div>'
       + '<p class="up-err" id="up-err" role="alert" hidden></p>'
       + '<div class="sb-dialog-actions hq-event-actions"><button type="button" class="btn-secondary" data-x>Cancel</button><button type="submit" class="btn-primary" data-save>' + (mgr ? 'Save upsell' : 'Send for approval') + '</button></div></form></div>';
@@ -583,43 +706,109 @@
     d.querySelectorAll('[data-x]').forEach(function(b){ b.onclick = close; });
     d.onclick = function(e){ if(e.target === d) close(); };
     d.onkeydown = function(e){ if(e.key === 'Escape') close(); };
+    // photos fill in as their links arrive
+    prods.forEach(function(p){
+      if(!p.photo) return;
+      photoUrl(p.photo).then(function(u){
+        var box = u && d.querySelector('.up-p[data-pid="' + CSS.escape(p.id) + '"] .up-p-img'); if(!box) return;
+        var im = new Image(); im.alt = ''; im.decoding = 'async'; im.onload = function(){ box.innerHTML = ''; box.appendChild(im); box.classList.add('has-img'); }; im.src = u;
+      });
+    });
     var svc = '';
-    var preview = function(){
-      var a = parseFloat($('up-amt').value) || 0, p = $('up-preview');
-      p.innerHTML = a > 0 ? ic('dollar', 16) + '<span>' + (mgr && $('up-staff') && $('up-staff').value !== uid ? 'They earn ' : 'You earn ') + '<b>' + money2(a * RATE) + '</b> (' + Math.round(RATE * 100) + '%)' + (mgr ? '' : ' once a manager approves it') + '.</span>' : '';
-      p.classList.toggle('is-on', a > 0);
+    var staffId = function(){ return mgr && $('up-staff') ? $('up-staff').value : uid; };
+    var units = function(){ return prods.reduce(function(t, p){ return t + (qty[p.id] || 0); }, 0); };
+    var pTotal = function(){ return prods.reduce(function(t, p){ return t + (qty[p.id] || 0) * (Number(p.price) || 0); }, 0); };
+    var pEarn = function(){ return prods.reduce(function(t, p){ return t + (qty[p.id] || 0) * (Number(p.earn) || 0); }, 0); };
+    var svcAmount = function(){ return svc === '__none' ? 0 : Math.round((parseFloat($('up-amt').value) || 0) * 100) / 100; };
+    // "Came from": only with products, and only when the person has no truck or a manager logs for someone else.
+    var fromKey = '';
+    var syncFrom = function(){
+      var row = $('up-from-row'); if(!row) return;
+      var who_ = staffId(), truck = truckOf(who_), need = units() > 0 && (!truck || (mgr && who_ !== uid));
+      row.hidden = !need;
+      var key = who_ + '|' + truck; if(key === fromKey) return; fromKey = key;
+      var sel = $('up-from'), keep = sel.value;
+      var opts = (truck ? [truck] : []).concat(['shop']).concat(truckNames().filter(function(t){ return t.toLowerCase() !== truck.toLowerCase(); }));
+      sel.innerHTML = (truck ? '' : '<option value="" selected disabled>Pick a truck or the shop</option>')
+        + opts.map(function(o){ return '<option value="' + esc(o) + '">' + esc(o === 'shop' ? 'Shop' : o) + (o === truck ? ' (their truck)' : '') + '</option>'; }).join('');
+      if(keep && opts.indexOf(keep) >= 0) sel.value = keep; else if(truck) sel.value = truck;
+      $('up-from-h').textContent = truck ? 'The units come off this place. They go back if it’s declined.' : 'No truck in the Team Directory for them, so say where the units came from.';
     };
-    $('up-svc').onchange = function(){ svc = this.value; var o = $('up-other'); o.hidden = svc !== 'Other'; if(!o.hidden) o.focus(); };
+    var preview = function(){
+      var s = svcAmount(), pt = pTotal(), tot = s + pt, p = $('up-preview');
+      var earn = s * RATE + pEarn(), them = mgr && staffId() !== uid;
+      var parts = pt > 0 && s > 0 ? ' (' + money2(s) + ' service + ' + money2(pt) + ' products)' : '';
+      p.innerHTML = tot > 0 ? ic('dollar', 16) + '<span>' + (pt > 0 ? 'Total <b>' + money2(tot) + '</b>' + esc(parts) + '. ' : '') + (them ? 'They earn ' : 'You earn ') + '<b>' + money2(earn) + '</b>'
+        + (pt > 0 ? '' : ' (' + Math.round(RATE * 100) + '%)') + (mgr ? '' : ' once a manager approves it') + '.</span>' : '';
+      p.classList.toggle('is-on', tot > 0);
+      syncFrom();
+    };
+    var setQty = function(li, n){
+      var id = li.getAttribute('data-pid'); n = Math.max(0, Math.min(99, n)); qty[id] = n;
+      li.querySelector('.up-step-n').textContent = n; li.classList.toggle('is-on', n > 0);
+      li.querySelector('[data-up-dec]').disabled = n <= 0; li.querySelector('[data-up-inc]').disabled = n >= 99;
+      preview();
+    };
+    d.querySelectorAll('.up-p').forEach(function(li){
+      li.querySelector('[data-up-inc]').onclick = function(){ setQty(li, (qty[li.getAttribute('data-pid')] || 0) + 1); };
+      li.querySelector('[data-up-dec]').onclick = function(){ setQty(li, (qty[li.getAttribute('data-pid')] || 0) - 1); };
+    });
+    $('up-svc').onchange = function(){
+      svc = this.value; var o = $('up-other'); o.hidden = svc !== 'Other'; if(!o.hidden) o.focus();
+      var none = svc === '__none'; $('up-amt-row').hidden = none; if(none) $('up-amt').value = '';
+      preview();
+    };
     $('up-amt').oninput = preview; if($('up-staff')) $('up-staff').onchange = preview;
     d.querySelector('form').onsubmit = async function(e){
       e.preventDefault();
       var err = $('up-err'), fail = function(m, f){ err.textContent = m; err.hidden = false; if(f && $(f)) $(f).focus(); return false; };
       err.hidden = true;
-      var service = svc === 'Other' ? $('up-other').value.trim() : svc;
-      var amount = Math.round((parseFloat($('up-amt').value) || 0) * 100) / 100;
+      var none = svc === '__none';
+      var service = none ? '' : svc === 'Other' ? $('up-other').value.trim() : svc;
+      var amount = svcAmount();
       var customer = $('up-cust').value.trim();
-      if(!service) return fail(svc === 'Other' ? 'Say what you sold.' : 'Pick what you sold.', svc === 'Other' ? 'up-other' : 'up-svc');
-      if(!(amount > 0)) return fail('Enter the upsell amount in dollars.', 'up-amt');
+      var picked = prods.filter(function(p){ return (qty[p.id] || 0) > 0; });
+      if(none && !picked.length) return fail('Add at least one product, or pick the service you sold.', 'up-svc');
+      if(!none && !service) return fail(svc === 'Other' ? 'Say what you sold.' : 'Pick what you sold.', svc === 'Other' ? 'up-other' : 'up-svc');
+      if(!none && !(amount > 0)) return fail(hasP ? 'Enter the service amount in dollars.' : 'Enter the upsell amount in dollars.', 'up-amt');
       if(!customer) return fail('Add the customer’s name so a manager can check the invoice.', 'up-cust');
       if(!$('up-addr').value.trim()) return fail('Add the customer’s address so a manager can match it to the job.', 'up-addr');
-      var staff = mgr && $('up-staff') ? $('up-staff').value : uid;
+      var fromRow = $('up-from-row'), place = fromRow && !fromRow.hidden ? $('up-from').value : '';
+      if(picked.length && fromRow && !fromRow.hidden && !place) return fail('Pick where the products came from.', 'up-from');
+      var staff = staffId();
       var staffName = mgr && $('up-staff') ? $('up-staff').options[$('up-staff').selectedIndex].text.replace(/ \(you\)$/, '') : name;
       var data = { staff_id: staff, employee: staffName, service: service, amount: amount, customer: customer, address: $('up-addr').value.trim(),
         date: $('up-date').value || dkey(new Date()), notes: $('up-notes').value.trim(), rate: RATE, status: mgr ? 'approved' : 'submitted', ts: Date.now() };
       if(mgr){ data.decidedBy = name; data.decidedAt = Date.now(); }
-      var btn = d.querySelector('[data-save]'), label = btn.textContent; btn.disabled = true; btn.textContent = 'Saving…';
+      if(picked.length){ data.products = picked.map(function(p){ return { product_id: p.id, qty: qty[p.id] }; }); if(place) data.place = place; }
+      var btn = d.querySelector('[data-save]'), label_ = btn.textContent; btn.disabled = true; btn.textContent = 'Saving…';
       try{
-        var id = HubDB.newId();
-        var r = await HubDB.client.from(TABLE).insert({ id: id, data: data });
-        if(r.error) throw r.error;
+        // hub_upsell_log saves it, fills each product's name, price and pay as they are now, adds them to the amount
+        // and takes the units off the truck. Before the products migration has run, a service-only upsell is
+        // inserted directly as it always was.
+        var id = null, r = await HubDB.client.rpc('hub_upsell_log', { p_data: data });
+        if(r.error && rpcMissing(r.error) && !picked.length){
+          id = HubDB.newId();
+          r = await HubDB.client.from(TABLE).insert({ id: id, data: data });
+          if(r.error) throw r.error;
+        } else if(r.error) throw r.error;
+        else id = typeof r.data === 'string' ? r.data : (r.data && (r.data.id || r.data.hub_upsell_log)) || HubDB.newId();
+        // What the server stored, drawn now; the next load brings the record exactly as saved.
+        var truck = truckOf(staff), pl = place || truck || '';
+        if(picked.length){
+          data.products = picked.map(function(p){ return { product_id: p.id, name: p.name, qty: qty[p.id], price: Number(p.price) || 0, earn: Number(p.earn) || 0, place: pl }; });
+          data.amount = Math.round((amount + pTotal()) * 100) / 100;
+          delete data.place;
+        }
         data.id = id; data.by = uid; data.byName = name; data.at = new Date().toISOString();
         if(Array.isArray(rows)) rows.unshift(data);
         month = String(data.date).slice(0, 7); filter = 'all';
         close(); render();
-        hhNotice(mgr ? 'Saved and approved. ' + staffName + ' earns ' + money2(amount * RATE) + '.' : 'Sent to a manager for approval. You’ll get a notification when it’s decided.', 'success');
+        if(picked.length) setTimeout(load, 800);
+        hhNotice(mgr ? 'Saved and approved. ' + staffName + ' earns ' + money2(earnsOf(data)) + '.' : 'Sent to a manager for approval. You’ll get a notification when it’s decided.', 'success');
         var first = document.querySelector('#up-body .up-item'); if(first) first.classList.add('is-new');
-      }catch(ex){ fail('That didn’t save. Check your signal and try again.'); }
-      btn.disabled = false; btn.textContent = label;
+      }catch(ex){ fail(serverSays(ex) || (rpcMissing(ex) ? 'Products can’t be logged yet. Log the service on its own for now.' : 'That didn’t save. Check your signal and try again.')); }
+      btn.disabled = false; btn.textContent = label_;
     };
     d.hidden = false; document.body.classList.add('sa-dialog-open');
     setTimeout(function(){ var f = mgr ? $('up-staff') : $('up-svc'); if(f) f.focus(); }, 60);

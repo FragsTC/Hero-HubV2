@@ -1,0 +1,134 @@
+/* Hero HQ Boards: item panel extras (js/boards-item.js). Field tiles, repeat note, checklist, cover photo, activity
+   lines in the comment thread with the All / Comments switch, and the panel's mockup look (title, close, composer).
+   Loads after css/boards.css. Tokens only, so dark and the Shop skin follow. */
+
+#bd-panel { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
+#bd-panel [hidden] { display: none !important; }
+#bd-panel .bd-panel-scroll { gap: 18px; }
+#bd-panel .bd-panel-head .bd-panel-title { font-size: 21px; letter-spacing: -0.01em; line-height: 1.25; }
+#bd-panel .bd-panel-x { width: 44px; height: 44px; border-radius: 50%; background: var(--m-surface-2); color: var(--m-text-2); }
+#bd-panel .bd-panel-x:hover { background: var(--m-hover); color: var(--m-text); }
+
+/* ---------- field tiles ---------- */
+.bdi-top { display: flex; flex-direction: column; gap: 8px; }
+.bdi-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.bdi-tilebox { min-width: 0; display: flex; }
+.bdi-tile { flex: 1 1 auto; min-width: 0; min-height: 60px; margin: 0; padding: 10px 12px; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; border: 0; border-radius: 14px; background: var(--m-surface-2); color: var(--m-text); font: inherit; text-align: left; cursor: pointer; transition: background-color 150ms cubic-bezier(.2, .8, .2, 1), transform 90ms cubic-bezier(.2, .8, .2, 1); }
+.bdi-tile.is-ro { cursor: default; }
+@media (hover: hover) { button.bdi-tile:hover { background: var(--m-hover); } }
+button.bdi-tile:active { transform: translateY(1px); }
+.bdi-tile:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 2px; }
+.bdi-tile-l { font-size: 13px; line-height: 1.3; color: var(--m-text-3); }
+.bdi-tile-v { max-width: 100%; min-width: 0; display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; line-height: 1.3; color: var(--m-text); }
+.bdi-tx { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bdi-none { font-weight: 500; color: var(--m-text-3); }
+.bdi-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; }
+.bdi-tile.is-on { background: var(--m-primary-light); }
+.bdi-tile.is-on .bdi-tile-l, .bdi-tile.is-on .bdi-tile-v { color: var(--m-on-tint-primary); }
+.bdi-tile .hh-icon { flex: none; }
+.bdi-pill { padding: 2px 9px; border-radius: var(--m-pill, 999px); font-size: 13px; font-weight: 600; white-space: nowrap; background: var(--m-surface); color: var(--m-text-2); }
+.bdi-pill.is-today { background: var(--m-primary-light); color: var(--m-on-tint-primary); }
+.bdi-pill.is-late { background: var(--m-error-light); color: var(--m-on-tint-error); }
+.bdi-faces { display: flex; flex: none; }
+.bdi-face { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-size: 12px; font-weight: 700; box-shadow: 0 0 0 2px var(--m-surface-2); }
+.bdi-face + .bdi-face { margin-left: -6px; }
+.bdi-name { font-weight: 600; }
+.bdi-note-next { margin: -2px 0 0; font-size: 13px; line-height: 1.4; color: var(--m-text-3); }
+.bdi-rep-opt { min-height: 44px; padding: 6px 10px; justify-content: space-between; font-size: 14px; }
+.bdi-rep-ck { color: var(--m-primary-text); display: flex; }
+.bdi-mi { min-height: 44px; padding: 6px 10px; font-size: 14px; }
+.bdi-mi .hh-icon { flex: none; color: var(--m-text-2); }
+.bdi-mi.is-bad, .bdi-mi.is-bad .hh-icon { color: var(--m-on-tint-error); }
+
+/* ---------- section heads ---------- */
+.bdi-sec-head, .bdi-acthead { display: flex; align-items: center; gap: 10px; }
+.bdi-h, .bdi-acthead .bd-updates-h { flex: 1 1 auto; margin: 0; font-size: 16px; font-weight: 700; color: var(--m-text); }
+.bdi-count { font-size: 13px; font-weight: 600; color: var(--m-text-2); font-feature-settings: 'tnum' 1; }
+
+/* ---------- checklist ---------- */
+.bdi-check { display: flex; flex-direction: column; gap: 10px; }
+.bdi-bar { display: block; height: 6px; border-radius: 999px; background: var(--m-grey100); overflow: hidden; }
+.bdi-bar > span { display: block; height: 100%; width: 0; border-radius: 999px; background: var(--m-primary); transition: width 240ms cubic-bezier(.2, .8, .2, 1); }
+.bdi-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.bdi-step { display: flex; align-items: center; min-height: 46px; border-bottom: 1px solid var(--m-border); }
+.bdi-step-main { flex: 1 1 auto; min-width: 0; min-height: 46px; margin: 0; padding: 0 2px; display: flex; align-items: center; gap: 12px; border: 0; background: none; color: var(--m-text); font: 400 15px/1.35 var(--m-font, Inter, sans-serif); text-align: left; cursor: pointer; }
+.bdi-step-main.is-ro { cursor: default; }
+.bdi-step-main:focus-visible, .bdi-step-more:focus-visible, .bdi-add-btn:focus-visible { outline: 2px solid var(--m-primary); outline-offset: -2px; border-radius: 8px; }
+.bdi-step-t { min-width: 0; padding: 6px 0; overflow-wrap: anywhere; }
+.bdi-step.is-done .bdi-step-t { color: var(--m-text-3); text-decoration: line-through; }
+.bdi-step-more { flex: none; width: 44px; height: 44px; margin: 0; padding: 0; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; color: var(--m-text-3); cursor: pointer; }
+@media (hover: hover) { .bdi-step-more:hover { background: var(--m-hover); color: var(--m-text); } }
+.bdi-box { flex: none; width: 22px; height: 22px; border-radius: 7px; border: 1.5px solid var(--m-border-strong); background: var(--m-surface); color: #fff; display: grid; place-items: center; transition: background-color 200ms cubic-bezier(.2, .8, .2, 1), border-color 200ms cubic-bezier(.2, .8, .2, 1); }
+.bdi-box.is-on { background: var(--m-primary); border-color: var(--m-primary); }
+.bdi-ck path { stroke-dashoffset: 14; transition: stroke-dashoffset 280ms cubic-bezier(.2, .8, .2, 1); }
+.bdi-box.is-on .bdi-ck path { stroke-dashoffset: 0; }
+.bdi-box.is-pop { animation: bdi-pop 300ms cubic-bezier(.2, .8, .2, 1) both; }
+.bdi-box.is-pop .bdi-ck path { animation: bdi-draw 280ms cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes bdi-pop { from { transform: scale(.82); } to { transform: none; } }
+@keyframes bdi-draw { from { stroke-dashoffset: 14; } to { stroke-dashoffset: 0; } }
+.bdi-add-btn { width: 100%; min-height: 46px; margin: 0; padding: 0 2px; display: flex; align-items: center; gap: 12px; border: 0; background: none; color: var(--m-primary-text); font: 600 14px var(--m-font, Inter, sans-serif); cursor: pointer; text-align: left; }
+.bdi-add-row, .bdi-step:has(.bdi-rename) { display: flex; align-items: center; gap: 12px; min-height: 46px; padding: 0 2px; }
+.bdi-input { flex: 1 1 auto; min-width: 0; min-height: 40px; margin: 0; padding: 6px 10px; border: 1px solid var(--m-primary); border-radius: var(--m-radius-sm, 8px); background: var(--m-surface); color: var(--m-text); font: 400 15px var(--m-font, Inter, sans-serif); box-shadow: 0 0 0 3px var(--m-primary-light); outline: none; }
+.bdi-input::placeholder { color: var(--m-text-3); }
+.bdi-hint { margin: 0; font-size: 13px; color: var(--m-text-3); }
+
+/* ---------- cover photo ---------- */
+.bdi-cover { display: flex; flex-direction: column; gap: 10px; }
+.bdi-cover-row { display: flex; align-items: center; gap: 12px; }
+.bdi-cover-th { flex: none; width: 88px; height: 60px; border-radius: 12px; overflow: hidden; background: var(--m-surface-2); display: grid; place-items: center; color: var(--m-text-3); }
+.bdi-cover-th img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.bdi-cover-sub { margin: 0; min-width: 0; font-size: 13px; line-height: 1.4; color: var(--m-text-2); }
+.bdi-cover-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.bdi-btn { min-height: 44px; margin: 0; padding: 0 14px; width: auto; display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--m-border-strong); border-radius: var(--m-pill, 999px); background: var(--m-surface); color: var(--m-primary-text); font: 600 13px var(--m-font, Inter, sans-serif); cursor: pointer; transition: background-color 150ms cubic-bezier(.2, .8, .2, 1), transform 90ms cubic-bezier(.2, .8, .2, 1); }
+.bdi-btn.is-quiet { border-color: transparent; background: var(--m-surface-2); color: var(--m-text-2); }
+@media (hover: hover) { .bdi-btn:hover { background: var(--m-hover); } }
+.bdi-btn:active { transform: translateY(1px); }
+.bdi-btn:disabled { opacity: .6; cursor: default; transform: none; }
+.bdi-btn:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 2px; }
+
+/* "Use as cover" under each comment photo */
+.bdi-ph { display: flex; flex-direction: column; gap: 2px; width: 96px; }
+.bdi-usecover { width: 100%; min-height: 32px; margin: 0; padding: 2px 4px; border: 0; border-radius: 8px; background: transparent; color: var(--m-primary-text); font: 600 12.5px var(--m-font, Inter, sans-serif); cursor: pointer; }
+.bdi-usecover:hover { background: var(--m-hover); }
+.bdi-usecover:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 1px; }
+.bdi-usecover.is-on { color: var(--m-on-tint-success); cursor: default; background: transparent; }
+@media (pointer: coarse) { .bdi-usecover { min-height: 44px; } }
+
+/* ---------- activity ---------- */
+.bdi-acthead { margin-top: 4px; }
+.bdi-seg { flex: none; display: flex; padding: 3px; border-radius: 999px; background: var(--m-surface-2); }
+.bdi-seg button { height: 34px; margin: 0; padding: 0 12px; width: auto; min-height: 0; border: 0; border-radius: 999px; background: transparent; color: var(--m-text-2); font: 600 13px var(--m-font, Inter, sans-serif); cursor: pointer; transition: background-color 150ms cubic-bezier(.2, .8, .2, 1), color 150ms cubic-bezier(.2, .8, .2, 1); }
+.bdi-seg button[aria-pressed="true"] { background: var(--m-surface); color: var(--m-text); box-shadow: 0 1px 3px rgba(17, 28, 45, .12); }
+html[data-theme="dark"] .bdi-seg button[aria-pressed="true"] { background: var(--m-hover); box-shadow: none; }
+.bdi-seg button:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 1px; }
+@media (pointer: coarse) { .bdi-seg { padding: 0; } .bdi-seg button { height: 44px; } }
+.bdi-note { display: flex; align-items: center; gap: 10px; font-size: 13px; line-height: 1.35; color: var(--m-text-3); }
+.bdi-note-ic { flex: none; width: 26px; height: 26px; margin: 0 4px; border-radius: 50%; background: var(--m-surface-2); display: grid; place-items: center; }
+.bdi-note-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--m-text-3); }
+.bdi-note-dot.is-ok { background: var(--m-success); }
+.bdi-note-dot.is-warn { background: var(--m-warning); }
+.bdi-note-dot.is-info { background: var(--m-info); }
+.bdi-note-dot.is-blue { background: var(--m-primary); }
+.bdi-note-tx { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.bdi-note-tx b { font-weight: 600; color: var(--m-text-2); }
+.bdi-note-when { flex: none; font-size: 13px; color: var(--m-text-3); white-space: nowrap; }
+.bd-comments.bdi-only-com .bdi-note { display: none; }
+#bd-comments .bd-av.bdi-av { width: 30px; height: 30px; color: #fff; font-size: 12px; }
+#bd-comments .bd-comment-main { border-radius: 4px 16px 16px 16px; }
+
+/* ---------- composer: photo, pill field, round send (the mockup's bar) ---------- */
+#bd-panel .bd-composer { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; grid-template-areas: "tray tray tray" "photo box send"; align-items: end; column-gap: 8px; padding-left: 14px; padding-right: 14px; }
+#bd-panel .bd-cmt-tray { grid-area: tray; }
+#bd-panel .bd-composer-box { grid-area: box; }
+#bd-panel .bd-composer-row { display: contents; }
+#bd-panel .bd-composer-hint { display: none; }
+#bd-panel #bd-cmt-photo-btn { grid-area: photo; width: 44px; height: 44px; margin: 0; border-radius: 50%; background: var(--m-surface-2); color: var(--m-text-2); }
+#bd-panel #bd-cmt-input { display: block; min-height: 44px; padding: 11px 16px; border-radius: 22px; font-size: 15px; line-height: 1.4; }
+#bd-panel #bd-cmt-post { grid-area: send; width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 50%; justify-content: center; }
+#bd-panel #bd-cmt-post > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+@media (max-width: 380px) { .bdi-tile { padding: 9px 10px; } .bdi-seg button { padding: 0 10px; } }
+@media (prefers-reduced-motion: reduce) {
+  .bdi-tile, .bdi-btn, .bdi-bar > span, .bdi-box, .bdi-ck path, .bdi-seg button { transition: none !important; }
+  .bdi-box.is-pop, .bdi-box.is-pop .bdi-ck path { animation: none !important; }
+}

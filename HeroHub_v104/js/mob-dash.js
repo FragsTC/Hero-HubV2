@@ -545,6 +545,7 @@
     h.innerHTML = html;
     [].forEach.call(h.querySelectorAll('.md-cols > .md-col'), function(c, i){ if(keep[i]) c.scrollTop = keep[i]; });
     var sl = h.querySelector('.md-eq-slot'); if(sl && eq) sl.appendChild(eq);
+    if(window.hqProducts) window.hqProducts.homeCard(sl);   // morning truck top-up (js/products.js); techs only have the slot
     clearInterval(tick); tick = null;
     var clk = h.querySelector('[data-md-clock]');
     if(clk) tick = setInterval(function(){ if(!clk.isConnected){ clearInterval(tick); return; } clk.innerHTML = clockText(+clk.getAttribute('data-md-clock')); }, 1000);

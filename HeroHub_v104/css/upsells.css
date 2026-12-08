@@ -151,6 +151,38 @@ html[data-theme="dark"] .up-seg button.is-on { background: var(--m-hover); box-s
 /* The space opens at once; only the note itself fades in (heights don't animate). */
 .up-preview.is-on { max-height: 60px; padding: 10px 12px; margin: 2px 0 12px; opacity: 1; transform: none; transition-duration: var(--hq-t-panel, 200ms); }
 .up-err { margin: 0 0 8px; color: var(--m-on-tint-error); font-weight: 600; font-size: 13.5px; }
+.up-dialog-card [hidden] { display: none !important; }
+/* Products in the log dialog: photo, name, set price and a quantity stepper per product. */
+.up-prods { margin: 0 0 16px; padding: 0; border: 0; min-width: 0; }
+.up-prods > legend { padding: 0; margin-bottom: 6px; }
+.up-pl { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.up-p { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 8px 8px 8px; border-radius: var(--m-radius-md, 12px); background: var(--m-surface-2); box-shadow: inset 0 0 0 1px transparent; transition: box-shadow var(--hq-t-out, 120ms) var(--up-ease, ease), background-color var(--hq-t-out, 120ms) var(--up-ease, ease); }
+.up-p.is-on { background: var(--m-primary-light); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--m-primary) 40%, transparent); }
+.up-p-img { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 10px; overflow: hidden; background: var(--m-surface); color: var(--m-text-3); }
+.up-p-img.has-img { background: var(--m-surface); }
+.up-p-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.up-p.is-on .up-p-img:not(.has-img) { color: var(--m-primary-text); }
+.up-p-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.up-p-t b { font-size: 14px; font-weight: 600; line-height: 1.3; color: var(--m-text); overflow-wrap: anywhere; }
+.up-p-t small { font-size: 13px; color: var(--m-text-3); font-variant-numeric: tabular-nums; }
+.up-p.is-on .up-p-t small { color: var(--m-on-tint-primary); }
+.up-step { flex: none; display: inline-flex; align-items: center; gap: 2px; padding: 2px; border-radius: var(--m-pill, 9999px); background: var(--m-surface); box-shadow: inset 0 0 0 1px var(--m-border-strong); }
+.up-step-b { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--m-primary-text); cursor: pointer; transition: background-color var(--hq-t-out, 120ms) var(--up-ease, ease), transform 90ms var(--up-ease, ease); }
+.up-step-b:disabled { color: var(--m-text-3); opacity: .45; cursor: default; }
+.up-step-b:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 1px; }
+@media (hover: hover) and (pointer: fine) { .up-step-b:not(:disabled):hover { background: var(--m-hover); } }
+.up-step-b:not(:disabled):active { transform: scale(.94); }
+.up-step-n { min-width: 26px; text-align: center; font-size: 15px; font-weight: 700; color: var(--m-text); font-variant-numeric: tabular-nums; }
+@media (pointer: coarse) { .up-step-b { width: 44px; height: 44px; } }
+.up-from-h { margin: 6px 0 0; font-size: 13px; color: var(--m-text-3); }
+.up-preview b { font-weight: 700; }
+/* Product lines on a list row: "Faucet cover × 3   $45", then the place the units came off. */
+.up-plines { list-style: none; margin: 6px 0 0; padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; border-radius: 10px; background: var(--m-surface-2); font-size: 13px; color: var(--m-text-2); max-width: 420px; }
+.up-plines li { display: flex; justify-content: space-between; gap: 12px; }
+.up-plines li span { min-width: 0; overflow-wrap: anywhere; }
+.up-plines b { font-weight: 600; color: var(--m-text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.up-pfrom { display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 13px; color: var(--m-text-3); }
+.up-pfrom svg { flex: none; }
 .lb-up-note { margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; background: var(--m-success-light); color: var(--m-on-tint-success); font-size: 13px; }
 .lb-up-note .rq-link { padding: 0; font-size: 13px; color: inherit; text-decoration: underline; }
 
@@ -288,3 +320,5 @@ body.m3-has-fab .up-log-top { display: none; }
 @media (prefers-reduced-motion: reduce) { .up-goal-bar > i { animation: none; } }
 /* Phones already have the floating Log upsell button: don't show a second one in the empty month. */
 body.m3-has-fab .up-none button[onclick="hqUpsellLog()"] { display: none; }
+/* The log dialog's paired fields stack on narrow phones: keep a row gap between them. */
+@media (max-width: 420px) { #up-dialog .row2 { gap: 16px 0; } #up-dialog .row2 + .row2, #up-dialog .row2 + .field-row { margin-top: 16px; } }

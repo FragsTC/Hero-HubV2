@@ -93,6 +93,22 @@ async function setup(browser, { role = 'admin', uid = 'u1', viewport = VP.phone,
         if (args.p_amount == null) delete window.__goals[args.p_month]; else window.__goals[args.p_month] = args.p_amount;
         return { data: goalFor(args.p_month), error: null };
       }
+      // The products RPCs: every new upsell and every status change goes through them now.
+      window.__rpcCalls = window.__rpcCalls || [];
+      if (fn === 'hub_upsell_log') {
+        window.__rpcCalls.push([fn, args]);
+        const d = Object.assign({}, args.p_data, { status: role === 'field' ? 'submitted' : 'approved', rate: 0.10 });
+        const id = 'ms-t' + window.__rpcCalls.length;
+        window.__allUp.push({ id, data: d, created_by: uid, created_by_name: name, created_at: new Date().toISOString() });
+        return { data: id, error: null };
+      }
+      if (fn === 'hub_upsell_status') {
+        window.__rpcCalls.push([fn, args]);
+        const r = window.__allUp.find(x => x.id === args.p_id);
+        if (r) { r.data.status = args.p_status; if (args.p_status === 'submitted') { delete r.data.decidedBy; delete r.data.decidedByName; } else { r.data.decidedBy = uid; r.data.decidedByName = name; } }
+        return { data: null, error: null };
+      }
+      if (fn === 'hub_upsell_delete') { window.__rpcCalls.push([fn, args]); window.__allUp = window.__allUp.filter(x => x.id !== args.p_id); return { data: null, error: null }; }
       return origRpc(fn, args);
     };
     hh50PersistUser({ uid, username: name, email: uid + '@hero-hub.test', role });
@@ -334,13 +350,13 @@ const CASES = {
     const first = await p.$eval('.up-all .up-item', li => li.className);
     check(/is-submitted/.test(first), 'waiting not first: ' + first);
     await p.click('.up-all [data-up-set="approved"]'); await wait(p, 900);
-    const upd = await p.evaluate(() => window.__upCalls.filter(c => c.write === 'update').map(c => c.values.data));
-    check(upd.length === 1 && upd[0].status === 'approved' && upd[0].decidedBy === 'Tim Cook', 'approve write ' + JSON.stringify(upd));
+    const upd = await p.evaluate(() => (window.__rpcCalls || []).filter(c => c[0] === 'hub_upsell_status').map(c => c[1]));
+    check(upd.length === 1 && upd[0].p_status === 'approved', 'approve write ' + JSON.stringify(upd));
     const sum = await sumTxt(p);
     check(/2 waiting/.test(sum) && /4 approved/.test(sum), 'after approve ' + sum);
     await p.click('.up-all [data-up-set="declined"]'); await wait(p, 900);
-    const upd2 = await p.evaluate(() => window.__upCalls.filter(c => c.write === 'update').map(c => c.values.data));
-    check(upd2.length === 2 && upd2[1].status === 'declined', 'decline write');
+    const upd2 = await p.evaluate(() => (window.__rpcCalls || []).filter(c => c[0] === 'hub_upsell_status').map(c => c[1]));
+    check(upd2.length === 2 && upd2[1].p_status === 'declined', 'decline write');
     check(/1 waiting/.test(await sumTxt(p)), 'after decline');
     await p.click('[data-up-filter="approved"]'); await wait(p, 300);
     check(await p.$$eval('.up-all .up-item', l => l.every(x => x.classList.contains('is-approved'))), 'approved filter');
@@ -355,8 +371,8 @@ const CASES = {
     await p.evaluate(() => hqUpsellLog()); await wait(p, 300);
     await p.selectOption('#up-svc', 'Skylights'); await p.fill('#up-amt', '150'); await p.fill('#up-cust', 'Greg Patel'); await p.fill('#up-addr', '9 Elm Ct');
     await p.click('#up-dialog [data-save]'); await wait(p, 600);
-    const ins = await p.evaluate(() => window.__upCalls.filter(c => c.write === 'insert').map(c => c.values.data));
-    check(ins.length === 1 && ins[0].status === 'submitted' && ins[0].amount === 150, 'insert ' + JSON.stringify(ins));
+    const ins = await p.evaluate(() => (window.__rpcCalls || []).filter(c => c[0] === 'hub_upsell_log').map(c => c[1].p_data));
+    check(ins.length === 1 && ins[0].service === 'Skylights' && ins[0].amount === 150, 'log ' + JSON.stringify(ins));
     check(/2 waiting/.test(await sumTxt(p)), 'waiting count after log');
     check(!s.errors.length, 'errors ' + s.errors.join('|')); await s.close();
   },
