@@ -1,6 +1,6 @@
 # Product upsells with truck stock
 
-Date: 2026-12-08. Status: draft for approval.
+Date: 2026-12-08. Status: ready for approval.
 
 ## Why
 
@@ -74,6 +74,8 @@ them on the product).
 - A tech is on one truck 99% of the time; low alerts go to the tech assigned to that truck.
 - Product sales count toward the upsell goal and leaderboard points.
 - Earnings per product unit are a fixed dollar amount set per product.
+- Product prices are locked to the set price; techs can't change them when logging. The record stores the unit price
+  at the time of sale so a later price change doesn't rewrite history.
 
 ## Builder's calls (proposed, owner can correct)
 
