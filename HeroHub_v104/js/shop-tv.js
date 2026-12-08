@@ -9,6 +9,8 @@
 //              (hub_tv_command), Make a new code (hub_tv_new_code). The new code is shown once, as the TV link, a QR
 //              code and Copy; it is never stored on this device and is gone when you leave Settings.
 //              hub_tv_status says only the mode and whether a code exists, never the code.
+//   Crew goal - managers and admins, a section right under Shop TV: the crew's weekly or monthly target and up to 4
+//              rewards along the bar (hub_tv_goal_get / hub_tv_goal_save), with a live preview of the TV's goal bar.
 (function(){
   'use strict';
   // The TV link is on the site Hero HQ is open on (production gives the production link, a preview a preview link).
@@ -265,10 +267,13 @@
     var root = $('hq-settings'); if(!root || !S.sec) return;
     var at = ph() ? root.querySelector('.st-list') : (root.querySelectorAll('.st-col')[1] || root.querySelector('.st-grid') || root);
     if(at && S.sec.parentNode !== at) at.appendChild(S.sec);
+    // Crew goal sits right under Shop TV.
+    if(G.sec && S.sec.parentNode && S.sec.nextSibling !== G.sec){ S.sec.parentNode.insertBefore(G.sec, S.sec.nextSibling); if(G.loaded) requestAnimationFrame(gLabels); }
   }
   function open(){
-    if(!isMgr()){ if(S.sec && S.sec.parentNode) S.sec.parentNode.removeChild(S.sec); S.sec = null; return; }
+    if(!isMgr()){ if(S.sec && S.sec.parentNode) S.sec.parentNode.removeChild(S.sec); S.sec = null; gOpen(); return; }
     addCss();
+    gOpen();
     S.status = null; S.statusErr = false;
     if(!S.sec){ S.sec = document.createElement('section'); S.sec.className = 'fx-card st-sec stv'; S.sec.id = 'st-shoptv'; S.sec.setAttribute('aria-labelledby', 'st-shoptv-t'); }
     S.sec.innerHTML = sectionHtml(); place();
@@ -360,6 +365,253 @@
     catch(e){ snack('Couldn’t disconnect the TV: ' + reason(e), 'error'); }
     S.busy.disc = 0; paintCode();
   }
+
+  // ---------- Settings > Crew goal (managers and admins, under Shop TV) ----------
+  // One target the whole crew fills together, with up to 4 rewards along the bar; the shop TV shows it. Stored in
+  // hub_tv (id 'tv', data.goal) through hub_tv_goal_get / hub_tv_goal_save; the database checks the same rules as here:
+  // period 'w' | 'm', target 50..100000, 1..4 rewards going up, each under the target, the last one at the target,
+  // names 1..40 characters, icon one of GOAL_ICONS (picked from the name; the TV draws it).
+  var GOAL_MIN = 50, GOAL_MAX = 100000, GOAL_NAME = 40, GOAL_REWARDS = 4;
+  var GOAL_ICONS = ['cup', 'box', 'pizza', 'gift', 'trophy', 'star'];
+  var GOAL_DEF = {
+    w: { target: 500, r: [[200, 'Coffee run', 'cup'], [350, 'Donut Friday', 'box'], [500, 'Pizza lunch', 'pizza']] },
+    m: { target: 4000, r: [[1500, 'Coffee run', 'cup'], [2500, 'Donut Friday', 'box'], [4000, 'Shop cookout', 'trophy']] }
+  };
+  var G = { sec: null, loaded: false, err: false, busy: false, st: null, saved: null, have: { w: null, m: null }, hint: { w: '', m: '' } };
+  function gClone(v){ return JSON.parse(JSON.stringify(v)); }
+  function gFmt(n){ return (Number(n) || 0).toLocaleString('en-US'); }
+  function gDef(p){ var d = GOAL_DEF[p]; return { target: d.target, r: d.r.map(function(x){ return { at: x[0], name: x[1], icon: x[2] }; }) }; }
+  // The icon follows the name; a name with no match gets the trophy on the goal and a gift before it.
+  function gIcon(name, last){
+    var n = String(name || '').toLowerCase();
+    if(/coffee|latte|espresso|tea\b|drink|smoothie|cup|starbucks/.test(n)) return 'cup';
+    if(/pizza/.test(n)) return 'pizza';
+    if(/donut|doughnut|bagel|cookie|biscuit|breakfast|pastr|cake|treat|snack|box/.test(n)) return 'box';
+    if(/trophy|champion|cookout|party|bbq|barbecue|dinner|lunch|outing|day off/.test(n)) return 'trophy';
+    if(/star|shout/.test(n)) return 'star';
+    if(/gift|card|voucher|bonus|cash|swag|shirt|hat|prize/.test(n)) return 'gift';
+    return last ? 'trophy' : 'gift';
+  }
+  // Stored goal (or null) -> the editor's state: both periods kept, so flipping This week / This month keeps what you typed.
+  function gFromStored(g){
+    var st = { on: false, p: 'w', w: gDef('w'), m: gDef('m') };
+    if(g && typeof g === 'object'){
+      var p = g.period === 'm' ? 'm' : 'w', t = Math.round(Number(g.target)) || 0;
+      var r = (Array.isArray(g.rewards) ? g.rewards : []).filter(function(x){ return x && typeof x === 'object'; }).slice(0, GOAL_REWARDS).map(function(x){
+        return { at: Math.round(Number(x.at)) || 0, name: String(x.name == null ? '' : x.name).slice(0, GOAL_NAME), icon: GOAL_ICONS.indexOf(x.icon) >= 0 ? x.icon : '' };
+      });
+      st.on = g.on !== false; st.p = p;
+      if(t > 0 && r.length){ r[r.length - 1].at = t; st[p] = { target: t, r: r }; }
+    }
+    return st;
+  }
+  function gCur(){ return G.st[G.st.p]; }
+  function gPayload(){
+    var c = gCur(), n = c.r.length;
+    return { on: !!G.st.on, period: G.st.p, target: c.target, rewards: c.r.map(function(x, i){
+      var name = String(x.name || '').trim();
+      return { at: i === n - 1 ? c.target : x.at, name: name, icon: x.icon && GOAL_ICONS.indexOf(x.icon) >= 0 ? x.icon : gIcon(name, i === n - 1) };
+    }) };
+  }
+  function gDirty(){
+    if(!G.saved) return false;
+    var a = G.saved;
+    return JSON.stringify(gPayload()) !== JSON.stringify({ on: !!a.on, period: a.p, target: a[a.p].target, rewards: a[a.p].r.map(function(x, i, l){ return { at: i === l.length - 1 ? a[a.p].target : x.at, name: String(x.name || '').trim(), icon: x.icon && GOAL_ICONS.indexOf(x.icon) >= 0 ? x.icon : gIcon(x.name, i === l.length - 1) }; }) });
+  }
+  // { msg, bad: [selectors of the fields it's about] } or null when the goal can be saved.
+  function gCheck(){
+    var c = gCur(), t = c.target, r = c.r;
+    if(!(t >= GOAL_MIN && t <= GOAL_MAX)) return { msg: 'Set a target from ' + gFmt(GOAL_MIN) + ' to ' + gFmt(GOAL_MAX) + ' pts.', bad: ['[data-gk="target"]'] };
+    for(var i = 0; i < r.length - 1; i++){
+      if(!(r[i].at >= 1) || r[i].at >= t) return { msg: 'Each reward needs a number under the target (' + gFmt(t) + ').', bad: ['[data-gf="v"][data-gi="' + i + '"]'] };
+      if(i && r[i].at <= r[i - 1].at) return { msg: 'Rewards need to go up in order.', bad: ['[data-gf="v"][data-gi="' + i + '"]'] };
+    }
+    for(var j = 0; j < r.length; j++) if(!String(r[j].name || '').trim()) return { msg: 'Give each reward a name.', bad: ['[data-gf="n"][data-gi="' + j + '"]'] };
+    return null;
+  }
+  function gq(k){ return G.sec && G.sec.querySelector('[data-gk="' + k + '"]'); }
+  function gHeadHtml(){
+    return '<header class="st-sec-h"><span class="st-sec-ic is-warning" aria-hidden="true">' + ic('trophy', 22) + '</span><div><h3 id="st-goal-t">Crew goal</h3><p>One target the whole crew fills together. It shows on the shop TV.</p></div></header>';
+  }
+  function gNum(attrs, val, label, ro){
+    return '<label class="stg-num' + (ro ? ' is-ro' : '') + '"><input type="text" inputmode="numeric" autocomplete="off" maxlength="6" ' + attrs + ' value="' + esc(val) + '" aria-label="' + esc(label) + '"' + (ro ? ' readonly aria-readonly="true"' : '') + '><span aria-hidden="true">pts</span></label>';
+  }
+  function gRowsHtml(){
+    var c = gCur(), n = c.r.length;
+    return c.r.map(function(x, i){
+      var last = i === n - 1, nm = String(x.name || '');
+      return '<div class="stg-r' + (last ? ' is-goal' : '') + '">'
+        + gNum('data-gf="v" data-gi="' + i + '"', last ? c.target : x.at, 'Reward ' + (i + 1) + ' points' + (last ? ', the same as the target' : ''), last)
+        + '<input type="text" class="fx-input stg-name" data-gf="n" data-gi="' + i + '" value="' + esc(nm) + '" maxlength="' + GOAL_NAME + '" placeholder="What the crew gets" aria-label="Reward ' + (i + 1) + ' name">'
+        + (last ? '<span class="stg-tag" title="The last reward is the goal">Goal</span>'
+          : '<button type="button" class="stg-del" data-gdel="' + i + '" aria-label="Remove ' + esc(nm.trim() || 'this reward') + '">' + ic('trash', 20) + '</button>')
+        + '</div>';
+    }).join('');
+  }
+  function gFormHtml(){
+    var st = G.st, p = st.p;
+    return gHeadHtml()
+      + row('Show on the TV', 'The goal bar sits under the podium.',
+        '<button type="button" role="switch" class="sb-switch' + (st.on ? ' is-on' : '') + '" aria-checked="' + st.on + '" aria-label="Show the crew goal on the TV" data-gk="on"><span></span></button>', 'is-stack-sm')
+      + row('Goal for', 'The bar fills over the week or the month.',
+        '<div class="fx-seg stg-seg" role="radiogroup" aria-label="Goal for">' + [['w', 'This week'], ['m', 'This month']].map(function(o){
+          return '<button type="button" role="radio" data-gp="' + o[0] + '" aria-checked="' + (p === o[0]) + '" class="' + (p === o[0] ? 'on' : '') + '">' + o[1] + '</button>';
+        }).join('') + '</div>', 'is-stack-sm')
+      + row('Target', '<span data-gk="tsub">' + (p === 'w' ? 'Points the crew needs by Sunday night.' : 'Points the crew needs by the end of the month.') + '</span>',
+        gNum('data-gk="target"', gCur().target, 'Target in points'), 'is-stack-sm')
+      + '<div class="st-row is-stack stg-rewards"><div class="st-row-l"><strong>Rewards</strong><span>They unlock as the bar fills. The last one is the goal.</span></div>'
+        + '<div class="stg-list" data-gk="list">' + gRowsHtml() + '</div>'
+        + '<p class="stg-err" data-gk="err" role="alert" hidden></p>'
+        + '<button type="button" class="stg-add" data-gk="add">' + ic('plus', 20) + '<span>Add a reward</span></button></div>'
+      + '<div class="st-row is-stack stg-tvrow"><div class="st-row-l"><strong>On the TV</strong><span data-gk="hint">' + esc(G.hint[p] || 'The bar fills as the crew scores.') + '</span></div>'
+        + '<div class="stg-tv" aria-hidden="true"><div class="stg-tv-t"><span data-gk="pl"></span><b><span data-gk="pv"></span> <small data-gk="pg"></small></b></div><div class="stg-tv-bar" data-gk="bar"></div></div></div>'
+      + '<div class="st-row st-row-act stg-foot"><button type="button" class="fx-btn primary" data-gk="save">Save goal</button><button type="button" class="fx-btn" data-gk="undo">Discard changes</button></div>';
+  }
+  function gStateHtml(){
+    if(G.err) return gHeadHtml() + '<div class="st-row"><div class="st-row-l"><strong>Couldn’t load the crew goal</strong><span>Check your signal, then try again.</span></div><div class="st-row-c"><button type="button" class="fx-btn" data-gk="retry">Try again</button></div></div>';
+    return gHeadHtml() + '<div class="st-row"><div class="st-row-l"><strong>Loading the goal…</strong></div></div>';
+  }
+  function gDraw(){
+    if(!G.sec) return;
+    if(!G.loaded){ G.sec.innerHTML = gStateHtml(); return; }
+    G.sec.innerHTML = gFormHtml(); gPreview();
+  }
+  // The TV preview bar, the add button and the Save / Discard state follow every keystroke.
+  function gPreview(){
+    if(!G.sec || !G.loaded) return;
+    var p = G.st.p, c = gCur(), t = c.target || 0, have = G.have[p], n = c.r.length;
+    var now = new Date(), mon = now.toLocaleDateString('en-US', { month: 'long', timeZone: 'America/New_York' });
+    gq('pl').textContent = p === 'w' ? 'Shop goal' : 'Shop goal, ' + mon;
+    gq('pv').textContent = have == null ? '0' : gFmt(have);
+    gq('pg').textContent = '/ ' + gFmt(t) + ' pts';
+    var base = t > 0 ? t : 1, h = Math.max(0, Math.min(have || 0, base));
+    gq('bar').innerHTML = '<i class="stg-tv-fill" style="width:' + (h / base * 100).toFixed(2) + '%"></i>' + c.r.map(function(x, i){
+      var at = i === n - 1 ? t : x.at, pos = Math.min(100, Math.max(0, at / base * 100));
+      var al = pos < 14 ? ' is-l' : pos > 86 ? ' is-r' : '';
+      return '<i class="stg-mk' + ((have || 0) >= at && at > 0 ? ' on' : '') + al + '" style="left:' + pos.toFixed(2) + '%"><em>' + esc(String(x.name || '').trim() || 'Reward') + '</em></i>';
+    }).join('');
+    gLabels();
+    var add = gq('add');
+    if(add){ var full = n >= GOAL_REWARDS; add.disabled = full; add.lastChild.textContent = full ? GOAL_REWARDS + ' rewards is the most' : 'Add a reward'; }
+    var bad = gCheck(), e = gq('err');
+    G.sec.querySelectorAll('[aria-invalid="true"]').forEach(function(x){ x.removeAttribute('aria-invalid'); });
+    if(e){ e.hidden = !bad; e.textContent = bad ? bad.msg : ''; }
+    if(bad) bad.bad.forEach(function(s){ var f = G.sec.querySelector(s); if(f){ f.setAttribute('aria-invalid', 'true'); if(e){ e.id = 'stg-err'; f.setAttribute('aria-describedby', 'stg-err'); } } });
+    var dirty = gDirty();
+    gq('save').disabled = !!bad || G.busy || !dirty;
+    gq('undo').disabled = G.busy || !dirty;
+  }
+  // Names under the markers that would run into each other on a narrow bar: the goal's name always shows, then the
+  // earliest ones that fit.
+  function gLabels(){
+    var ems = [].slice.call(G.sec.querySelectorAll('.stg-mk em')); if(ems.length < 2) return;
+    ems.forEach(function(e){ e.style.visibility = ''; });
+    var last = ems[ems.length - 1].getBoundingClientRect(), prev = null;
+    if(!last.width) return;
+    ems.slice(0, -1).forEach(function(e){
+      var r = e.getBoundingClientRect();
+      if((prev && r.left < prev.right + 6) || r.right > last.left - 6){ e.style.visibility = 'hidden'; return; }
+      prev = r;
+    });
+  }
+  async function gLoad(){
+    G.err = false;
+    try{
+      var g = await rpc('hub_tv_goal_get');
+      G.saved = gFromStored(g); G.st = gClone(G.saved); G.loaded = true;
+    }catch(e){ if(!G.loaded){ G.err = true; } }
+    gDraw();
+    gLoadPoints();
+  }
+  // Crew points so far this week and month (hub_points, the same totals the TV uses) and a line for the hint.
+  async function gLoadPoints(){
+    if(!window.hqPoints || !window.hqPointRange) return;
+    var sum = function(l){ return (l || []).reduce(function(a, r){ return a + (Number(r.total) || 0); }, 0); };
+    var get = function(per, back){ var r = window.hqPointRange(per, back); return window.hqPoints(r.from, r.to).then(sum); };
+    try{
+      var res = await Promise.all([get('week', 0), get('month', 0), get('week', 1), get('week', 2), get('week', 3), get('week', 4), get('month', 1)]);
+      G.have.w = res[0]; G.have.m = res[1];
+      var weeks = res.slice(2, 6), avg = Math.round(weeks.reduce(function(a, b){ return a + b; }, 0) / 4), lm = res[6];
+      var r1 = window.hqPointRange('month', 1), lmName = new Date(r1.from.getTime() + 864e5).toLocaleDateString('en-US', { month: 'long', timeZone: 'America/New_York' });
+      G.hint.w = avg > 0 ? 'The crew averaged ' + gFmt(avg) + ' pts a week over the last 4 weeks.' : 'The bar fills as the crew scores.';
+      G.hint.m = lm > 0 ? 'The crew made ' + gFmt(lm) + ' pts in ' + lmName + '.' : 'The bar fills as the crew scores.';
+    }catch(e){ return; }
+    var h = gq('hint'); if(h && G.st) h.textContent = G.hint[G.st.p];
+    gPreview();
+  }
+  function gOpen(){
+    if(!isMgr()){ if(G.sec && G.sec.parentNode) G.sec.parentNode.removeChild(G.sec); G.sec = null; return; }
+    if(!G.sec){ G.sec = document.createElement('section'); G.sec.className = 'fx-card st-sec stg'; G.sec.id = 'st-goal'; G.sec.setAttribute('aria-labelledby', 'st-goal-t'); }
+    // A half-edited goal survives leaving Settings and coming back; otherwise read it fresh.
+    if(G.loaded && gDirty()){ gDraw(); return; }
+    if(!G.loaded) gDraw();
+    gLoad();
+  }
+  async function gSave(){
+    if(G.busy || gCheck()) return;
+    var payload = gPayload();
+    G.busy = true; gPreview();
+    try{
+      var g = await rpc('hub_tv_goal_save', { p_goal: payload });
+      // Keep the other period's draft; the stored one replaces this period's.
+      var other = G.st.p === 'w' ? 'm' : 'w', keep = gClone(G.st[other]);
+      G.saved = gFromStored(g || payload); G.saved[other] = keep; G.st = gClone(G.saved);
+      G.busy = false; gDraw();
+      snack(payload.on ? 'Goal saved. The TV shows it now' : 'Goal saved. It’s off the TV for now');
+    }catch(e){
+      G.busy = false; gPreview();
+      snack('Couldn’t save the goal: ' + reason(e), 'error');
+    }
+  }
+  function gClick(b){
+    var st = G.st;
+    if(b.hasAttribute('data-gp')){ var p = b.getAttribute('data-gp'); if(p === st.p) return; st.p = p; gDraw(); var nb = G.sec.querySelector('[data-gp="' + p + '"]'); if(nb) nb.focus(); }
+    else if(b.getAttribute('data-gk') === 'on'){ st.on = !st.on; b.classList.toggle('is-on', st.on); b.setAttribute('aria-checked', String(st.on)); gPreview(); }
+    else if(b.hasAttribute('data-gdel')){
+      var c = gCur(), i = +b.getAttribute('data-gdel'); if(i >= c.r.length - 1) return;
+      c.r.splice(i, 1); gq('list').innerHTML = gRowsHtml(); gPreview();
+      var f = G.sec.querySelector('[data-gf="n"][data-gi="' + Math.max(0, i - 1) + '"]') || gq('add'); if(f) f.focus();
+    }
+    else if(b.getAttribute('data-gk') === 'add'){
+      var r = gCur().r; if(r.length >= GOAL_REWARDS) return;
+      var prev = r.length > 1 ? r[r.length - 2].at : 0, at = Math.round((prev + gCur().target) / 2 / 10) * 10;
+      r.splice(r.length - 1, 0, { at: at, name: '', icon: '' });
+      gq('list').innerHTML = gRowsHtml(); gPreview();
+      var nf = G.sec.querySelector('[data-gf="n"][data-gi="' + (r.length - 2) + '"]'); if(nf) nf.focus();
+    }
+    else if(b.getAttribute('data-gk') === 'save') gSave();
+    else if(b.getAttribute('data-gk') === 'undo'){ G.st = gClone(G.saved); gDraw(); snack('Changes discarded'); }
+    else if(b.getAttribute('data-gk') === 'retry'){ G.err = false; gDraw(); gLoad(); }
+  }
+  function gInput(t){
+    if(!G.st) return;
+    var c = gCur(), digits = function(){ var v = t.value.replace(/\D/g, '').slice(0, 6); if(v !== t.value) t.value = v; return +v || 0; };
+    if(t.getAttribute('data-gk') === 'target'){
+      c.target = digits(); c.r[c.r.length - 1].at = c.target;
+      var lastIn = G.sec.querySelector('.stg-r.is-goal [data-gf="v"]'); if(lastIn) lastIn.value = c.target;
+    }
+    else if(t.getAttribute('data-gf') === 'v'){ var i = +t.getAttribute('data-gi'); if(i < c.r.length - 1) c.r[i].at = digits(); }
+    else if(t.getAttribute('data-gf') === 'n'){
+      var k = +t.getAttribute('data-gi'), x = c.r[k]; if(!x) return;
+      x.name = t.value.slice(0, GOAL_NAME); x.icon = gIcon(x.name, k === c.r.length - 1);
+      var del = G.sec.querySelector('[data-gdel="' + k + '"]'); if(del) del.setAttribute('aria-label', 'Remove ' + (x.name.trim() || 'this reward'));
+    }
+    else return;
+    gPreview();
+  }
+  document.addEventListener('click', function(e){
+    if(!G.sec || !G.sec.contains(e.target)) return;
+    var b = e.target.closest('button'); if(!b || b.disabled) return;
+    gClick(b);
+  });
+  document.addEventListener('input', function(e){ if(G.sec && G.sec.contains(e.target)) gInput(e.target); });
+  var gRz = 0;
+  window.addEventListener('resize', function(){ clearTimeout(gRz); gRz = setTimeout(function(){ if(G.sec && G.loaded && G.sec.isConnected) gLabels(); }, 150); });
+  // Enter in a field saves, as in a form.
+  document.addEventListener('keydown', function(e){
+    if(e.key !== 'Enter' || !G.sec || !G.sec.contains(e.target) || e.target.tagName !== 'INPUT') return;
+    e.preventDefault(); var s = gq('save'); if(s && !s.disabled) gSave();
+  });
 
   document.addEventListener('click', function(e){
     if(!S.sec || !S.sec.contains(e.target)) return;

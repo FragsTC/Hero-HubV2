@@ -40,7 +40,7 @@ Hero HQ is the staff app for Window Hero RDU: techs clock in, check out gear, lo
 
 ## Motion
 
-- Calm and quick: hover in 150ms, out 120ms, press 90ms, panels 200ms, sliding indicators 240ms, easing `cubic-bezier(.2,.8,.2,1)`. Only transform and opacity move; no bounce or overshoot.
+- Calm and quick: hover in 150ms, out 120ms, press 90ms, panels 200ms, sliding indicators 240ms, easing `cubic-bezier(.2,.8,.2,1)`. Only transform and opacity move; no bounce or overshoot. (The shop TV has its own motion rules; see Shop TV.)
 - Buttons step up 1px on hover and sink 1px on press; hover effects only for a mouse.
 - Focus rings never animate. Respect `prefers-reduced-motion`.
 
@@ -59,6 +59,30 @@ Hero HQ is the staff app for Window Hero RDU: techs clock in, check out gear, lo
 ## Logos
 
 - `HeroHub_v104/assets/hero-hq-icon.svg` is the app icon. `hero-hq-mark-white.svg` and `window-hero-wordmark-white.svg` are white: place them only on `m-primary` or `hq-navy`. `window-hero-monogram.svg` is the parent company's mark.
+
+## Shop TV
+
+The leaderboard TV (`HeroHub_v104/tv.html`, `css/tv.css`, `js/tv.js`) is not a tool: it hangs in the shop on a 4K screen, nobody touches it, and people read it from across the room. Its job is to make wins visible and get the crew competing. These rules apply to the TV only; where they differ from the rest of this file, they win there. The app on phones and desktops keeps every rule above.
+
+Look
+- A dark navy board (its own palette in css/tv.css). Gold, silver and bronze mark 1st, 2nd and 3rd; green `#5EE6A8` is money ("$434 earned"); Hero HQ blue for everything else. Still no violet or purple.
+- Cards and panels have real depth: a solid navy fill, a 1px top highlight and a shadow from the shadow scale (Open Props' dark set), the leader's card highest. A faint grain over the dark gradients is allowed, so they do not band on a 4K panel. Podium cards take their medal colour on the top of their edge.
+- Corners: 24px cards and panels, 16px rows.
+- Sizes are set on a 1920 x 1080 stage that scales to the screen. Names, points, dollars and headings are large enough to read across the shop (19px and up on the stage).
+
+Motion
+- At rest the board is still. Only the Live dot, the ticker and the slow background drift loop; no looping shines, spinning rings or pulsing glows.
+- Motion marks something that happened: a win landing, a rank change, a new leader, a tab switch. These moments may:
+  - take longer than the app: moves 400–1200ms, numbers roll for about 1.2s;
+  - land softly, with one small overshoot (GSAP `back.out(1.4)` or Open Props `--ease-spring-2`), for the crown, the coin and a card settling into a new rank. Nothing wobbles or bounces more than once;
+  - bring the headline in letter by letter, send a coin along a path from the ticker into the card, lift "+3 pts +$45" off the card, trace a light once around the card, and dim the rest of the board a little.
+- One moment at a time, about 3 seconds, then back to rest; later ones wait their turn. A new leader is the only full takeover.
+- Only transform and opacity move (one traced outline is the exception); nothing that changes layout. Numbers start rolling once the board has stopped moving. Check every new moment at 4K with the CPU slowed before shipping.
+- `tv.html?lite`, and the low-power check that turns it on, swap moments for an instant change and a short fade.
+- GSAP (`js/vendor/`) runs the moments: a timeline per moment, Flip for rank changes, SplitText for the headline, MotionPath for the coin.
+
+Copy
+- Same voice as the app: sentence case, no emoji, no exclamation marks. The moment headline is large and letter-spaced but still sentence case: "Maria takes the lead".
 
 ## Colour tokens
 
