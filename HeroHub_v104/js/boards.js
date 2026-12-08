@@ -965,6 +965,7 @@
         '<span class="bd-bc-body"><span class="bd-bc-row"><span class="bd-bc-title">' + esc(it.title) + '</span>' + newTag(it) + flag + '</span>' +
         (meta ? '<span class="bd-bc-meta">' + meta + '</span>' : '') +
         (ck ? '<span class="bd-bc-ck"><b>' + ck.done + ' of ' + ck.total + '</b><span class="bd-bc-bar"><i style="width:' + Math.round(ck.done / ck.total * 100) + '%"></i></span><span class="m-sr"> checklist steps done</span></span>' : '') +
+        (it.done_by_name ? '<span class="bd-bc-stale"><span class="bd-doneby">' + esc(doneByTxt(it)) + '</span></span>' : '') +
         (stale ? '<span class="bd-bc-stale"><span class="bd-stale">Untouched ' + stale + 'd</span></span>' : '') +
         (hasFoot ? '<span class="bd-bc-foot">' + foot + '</span>' : '') +
       '</span></button></div></div>';
@@ -1100,6 +1101,36 @@
     if(typeof window.hhSnack === 'function') try{ return window.hhSnack(msg, o); }catch(e){}
     if(window.hhToast) try{ window.hhToast(msg); }catch(e){}
     return null;
+  }
+  // "I did this": finish an item on someone else's board. The owner is told and can undo it.
+  function ownerFirst(){ var o = state.current && state.current.owner, s = (state.staff || []).filter(function(x){ return x.user_id === o; })[0]; var n = s && (s.display_name || s.name) || ''; return n.split(' ')[0] || 'their'; }
+  function canDidIt(it){ return !!it && !!state.current && !isOwner() && !it.done_at && !isDoneVal(state.columns, it) && !!builtin(state.columns, 'status'); }
+  function canUndoDone(it){ return !!it && !!it.done_by && (isOwner() || it.done_by === me()); }
+  function doneByTxt(it){ if(!it || !it.done_by_name) return ''; var t = it.done_at ? new Date(it.done_at) : null; return 'Done by ' + it.done_by_name + (t && !isNaN(t) ? ' · ' + t.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : ''); }
+  function didIt(it){
+    if(!window.hhSheet || !canDidIt(it)) return;
+    var who = ownerFirst();
+    var body = document.createElement('div'); body.className = 'bd-did';
+    body.innerHTML = '<div class="bd-did-item"><strong>' + esc(it.title) + '</strong><span>On ' + esc(who) + '’s board</span></div>' +
+      '<label class="m3-field"><span>What did you do? (optional)</span><textarea id="bd-did-note" rows="3" maxlength="1000"></textarea></label>' +
+      '<p class="bd-did-hint">' + esc(who) + ' gets a notification and can undo it. Your note goes in the item’s comments.</p>';
+    window.hhSheet({ title: 'Mark Done for ' + who, body: body, wide: 480, actions: [
+      { label: 'Cancel', kind: 'text', run: function(){} },
+      { label: 'Mark Done', kind: 'filled', run: async function(){
+        var note = body.querySelector('#bd-did-note').value.trim();
+        var res = await safe(db().rpc('hub_board_done_for', { p_item: it.id, p_note: note || null }));
+        var e = errMsg(res);
+        if(e){ snack('Couldn’t mark it done: ' + e, { kind: 'error' }); return false; }
+        snack('Marked done on ' + who + '’s board', { action: 'Undo', onAction: function(){ undoDone(it.id); } });
+        load(); return true;
+      } }
+    ] });
+  }
+  async function undoDone(id){
+    var res = await safe(db().rpc('hub_board_done_undo', { p_item: id }));
+    var e = errMsg(res);
+    if(e){ snack('Couldn’t undo: ' + e, { kind: 'error' }); return; }
+    snack('Reopened'); load();
   }
   function plural(n, one, many){ return n + ' ' + (n === 1 ? one : many); }
   // Status / Assign / Due for the selection: a picker over the toolbar button, then hub_board_set per item.
@@ -1876,6 +1907,7 @@
       if(act === 'open') openPanel(it.id, menuTriggerRef());
       else if(act === 'up' || act === 'down'){ var p = stepPos(it, act === 'up' ? -1 : 1); if(p != null) moveItem(it.id, groupOfItem(it).id, p); focusRow(it.id); }
       else if(act === 'delete') confirmDelete(it);
+      else if(act === 'didit') didIt(it);
     });
     return menu;
   }
@@ -1889,6 +1921,7 @@
     if(mv && targets) h += '<button type="button" role="menuitem" data-bd-act="move" aria-haspopup="menu">' + icon('chevron-right', 18) + '<span>Move to…</span></button>';
     if(mv && i > 0) h += '<button type="button" role="menuitem" data-bd-act="up">' + icon('chevron-right', 18) + '<span>Move up</span></button>';
     if(mv && i >= 0 && i < its.length - 1) h += '<button type="button" role="menuitem" data-bd-act="down">' + icon('chevron-right', 18) + '<span>Move down</span></button>';
+    if(canDidIt(it)) h += '<button type="button" role="menuitem" data-bd-act="didit">' + icon('check', 18) + '<span>I Did This</span></button>';
     if(canDelete(it)) h += '<button type="button" role="menuitem" class="is-danger" data-bd-act="delete">' + icon('trash', 18) + '<span>Delete</span></button>';
     menu.innerHTML = h;
     menu.setAttribute('aria-label', 'Actions for ' + it.title);
@@ -2119,6 +2152,7 @@
     else if(it.created_by_name) meta.push('<span>Added by ' + esc(it.created_by_name) + '</span>');
     if(it.created_at) meta.push('<span>Created ' + esc(fmtWhen(it.created_at)) + '</span>');
     if(it.updated_at && it.updated_at !== it.created_at) meta.push('<span>Updated ' + esc(fmtWhen(it.updated_at)) + '</span>');
+    if(it.done_by_name) meta.push('<span class="bd-doneby">' + esc(doneByTxt(it)) + '</span>' + (canUndoDone(it) ? '<button type="button" class="bd-undo-done" data-bd-panel-undo>Undo, Not Done</button>' : ''));
     if(!ed) meta.push('<span class="bd-ro-note">' + icon('lock', 14) + 'Read only</span>');
     $('bd-panel-meta').innerHTML = meta.join('');
     var fields = $('bd-fields');
@@ -2129,6 +2163,7 @@
     if(canMove() && (state.groups.length > 1 || g.kind === 'none')){
       acts += '<label class="bd-move-sel"><span>Section</span><select data-bd-panel-move>' + (g.kind === 'none' ? '<option value="" selected disabled>No section</option>' : '') + sortedGroups().map(function(x){ return '<option value="' + esc(x.id) + '"' + (g && g.id === x.id ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '</select></label>';
     }
+    if(canDidIt(it)) acts += '<button type="button" class="btn-primary bd-did-btn" data-bd-panel-didit>' + icon('check', 18) + '<span>I Did This</span></button>';
     if(canDelete(it)) acts += '<button type="button" class="btn-secondary bd-del-btn" data-bd-panel-delete>' + icon('trash', 18) + '<span>Delete</span></button>';
     $('bd-panel-acts').innerHTML = acts;
     $('bd-panel-acts').hidden = !acts;
@@ -2155,6 +2190,8 @@
     if(t.hasAttribute('data-bd-panel-close')) closePanel();
     else if(t.hasAttribute('data-bd-edit')){ var f = t.closest('[data-bd-field]'); if(f) editField(it.id, f.getAttribute('data-bd-field'), t); }
     else if(t.hasAttribute('data-bd-panel-delete')){ lastTrigger = t; confirmDelete(it); }
+    else if(t.hasAttribute('data-bd-panel-didit')) didIt(it);
+    else if(t.hasAttribute('data-bd-panel-undo')) undoDone(it.id);
     else if(t.hasAttribute('data-bd-cmt-del')) deleteComment(t.getAttribute('data-bd-cmt-del'));
     else if(t.hasAttribute('data-bd-cmt-edit')) editComment(t.getAttribute('data-bd-cmt-edit'));
     else if(t.hasAttribute('data-bd-tray-x')){ var id = t.getAttribute('data-bd-tray-x'); staged = staged.filter(function(s){ if(s.id === id){ URL.revokeObjectURL(s.url); return false; } return true; }); paintTray(); composerState(); }
