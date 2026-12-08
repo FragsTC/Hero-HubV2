@@ -1014,3 +1014,14 @@ html[data-skin="shop"] #boards-root .bd-kseg, html[data-skin="shop"] #boards-roo
   #boards-root .bd-bc:hover { transform: none !important; }
   .bd-kghost.bd-bc-face.is-lifted { rotate: none; scale: none; }
 }
+
+/* "I did this": done by someone else */
+.bd-doneby { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; background: var(--m-success-light); color: var(--m-on-tint-success, var(--m-text)); font-size: 13px; font-weight: 600; line-height: 1.3; }
+.bd-undo-done { min-height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--m-border-strong); background: none; color: var(--m-primary-text); font: 600 13px/1 var(--m-font, Inter, sans-serif); cursor: pointer; }
+.bd-undo-done:hover { background: var(--m-hover); }
+.bd-did-btn { display: inline-flex; align-items: center; gap: 8px; }
+.bd-did { display: flex; flex-direction: column; gap: 16px; }
+.bd-did-item { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: 14px; background: var(--m-surface-2); }
+.bd-did-item strong { font-size: 15px; color: var(--m-text); }
+.bd-did-item span { font-size: 13px; color: var(--m-text-3); }
+.bd-did-hint { margin: 0; font-size: 13px; line-height: 1.45; color: var(--m-text-3); }
