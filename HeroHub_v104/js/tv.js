@@ -778,15 +778,28 @@ function drawHall() {
 // ---------- countdown: split-flap tiles ----------
 const CD = {};
 let tiles = null;
+// The four halves are built once per tile and kept: each change only swaps their numbers and resets the two flaps.
+// (Rebuilding them after every flip made the TV re-raster the tile, which showed as a dim flash once a second.)
 function cdSet(t, txt, anim) {
-  const w = t.querySelector('.w'), old = w.dataset.v || txt, half = (cls, v) => `<span class="hf ${cls}"><b>${v}</b></span>`, g = G();
+  const w = t.querySelector('.w'), old = w.dataset.v || txt, g = G();
   w.dataset.v = txt;
-  if (!anim || !g) { w.innerHTML = half('tp', txt) + half('bt', txt); return; }
-  w.innerHTML = half('tp', txt) + half('bt', old) + half('tp fl', old) + half('bt fl', txt);
-  const [ft, fb] = w.querySelectorAll('.fl');
-  g.timeline({ onComplete: () => { if (w.dataset.v === txt) w.innerHTML = half('tp', txt) + half('bt', txt); } })
-    .fromTo(ft, { rotationX: 0 }, { rotationX: -90, duration: .22, ease: 'power2.in' })
-    .fromTo(fb, { rotationX: 90 }, { rotationX: 0, duration: .26, ease: 'power2.out' });
+  if (!w.__h) {
+    w.innerHTML = '<span class="hf tp"><b></b></span><span class="hf bt"><b></b></span><span class="hf tp fl"><b></b></span><span class="hf bt fl"><b></b></span>';
+    const hs = w.querySelectorAll('.hf');
+    w.__h = { tp: hs[0].firstChild, bt: hs[1].firstChild, ft: hs[2], fb: hs[3] };
+  }
+  const h = w.__h;
+  if (h.tl) { h.tl.kill(); h.tl = null; }
+  if (!anim || !g) {
+    h.tp.textContent = h.bt.textContent = h.ft.firstChild.textContent = h.fb.firstChild.textContent = txt;
+    if (g) g.set([h.ft, h.fb], { rotationX: 0 }); else { h.ft.style.transform = h.fb.style.transform = ''; }
+    return;
+  }
+  // Under the flaps: the new top, the old bottom. The top flap shows the old number and falls; the bottom flap brings the new one.
+  h.tp.textContent = txt; h.bt.textContent = old; h.ft.firstChild.textContent = old; h.fb.firstChild.textContent = txt;
+  h.tl = g.timeline({ onComplete: () => { h.bt.textContent = w.dataset.v; h.tl = null; } })
+    .fromTo(h.ft, { rotationX: 0 }, { rotationX: -90, duration: .22, ease: 'power2.in' })
+    .fromTo(h.fb, { rotationX: 90 }, { rotationX: 0, duration: .26, ease: 'power2.out' });
 }
 function cdTick(x) {
   if (!tiles) tiles = [...document.querySelectorAll('.cd .tile')];
