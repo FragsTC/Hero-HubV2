@@ -322,3 +322,18 @@ body.m3-has-fab .up-log-top { display: none; }
 body.m3-has-fab .up-none button[onclick="hqUpsellLog()"] { display: none; }
 /* The log dialog's paired fields stack on narrow phones: keep a row gap between them. */
 @media (max-width: 420px) { #up-dialog .row2 { gap: 16px 0; } #up-dialog .row2 + .row2, #up-dialog .row2 + .field-row { margin-top: 16px; } }
+
+/* Amount field: label inside the box like the other form fields (pp-forms), $ on the value line */
+#up-amt-row { position: relative; }
+#up-amt-row > .field-label {
+  position: absolute; z-index: 2; top: 9px; left: 15px; right: 15px; margin: 0; padding: 0; background: none;
+  font: 600 12px/15px var(--m-font, Inter, sans-serif); letter-spacing: 0; color: var(--m-text-3);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none;
+}
+#up-amt-row .up-amt span { top: auto; bottom: 9px; transform: none; font: 600 16px/20px var(--m-font, Inter, sans-serif); z-index: 1; }
+#up-amt-row .up-amt .field-input {
+  display: block; width: 100%; height: auto; min-height: 56px; margin: 0; padding: 26px 14px 8px 28px;
+  border: 1px solid var(--m-border-strong); border-radius: 14px; background-color: var(--m-surface);
+  color: var(--m-text); font: 700 16px/20px var(--m-font, Inter, sans-serif); box-shadow: none;
+}
+#up-amt-row .up-amt .field-input:focus { outline: none; border-color: var(--m-primary); box-shadow: 0 0 0 4px var(--m-primary-light); }
