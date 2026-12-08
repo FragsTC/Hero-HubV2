@@ -68,21 +68,23 @@ function lateFx() {
     mk('a0000000-0000-0000-0000-000000000004', 'u3', 'Ryan Sheridan', 'Nguyen residence', 180, 0, 2),
     mk('a0000000-0000-0000-0000-000000000005', 'u9', 'Daniel James', 'Patel residence', 480, 2, 4),
     mk('a0000000-0000-0000-0000-000000000006', 'u2', 'Dylan Harris', 'Brooks residence', 300, -2, 0),
-    { ...mk('a0000000-0000-0000-0000-000000000007', 'u3', 'Ryan Sheridan', 'Hillcrest Apts', 900, 3, 5), status: 'received', received_at: ago(1), received_by_name: 'Tim Cook' }
+    { ...mk('a0000000-0000-0000-0000-000000000007', 'u3', 'Ryan Sheridan', 'Hillcrest Apts', 900, 3, 5), status: 'received', received_at: ago(0), received_by_name: 'Tim Cook' }
   ];
 }
 const overview = (p) => p.evaluate(() => {
-  const t = (s) => ((document.querySelector(s) || {}).innerText || '').replace(/\s+/g, ' ').trim();
+  // Text with a space between pieces, read even where the page hides it (phones keep the laptop top hidden).
+  const tx = (e) => { const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT), a = []; let n; while ((n = w.nextNode())) a.push(n.textContent); return a.join(' ').replace(/\s+/g, ' ').trim(); };
+  const t = (s) => { const e = document.querySelector(s); return e ? tx(e) : ''; };
   return {
-    still: t('#ck-nr'), stillHead: t('#ck-stillout .ck-r'), legend: t('#ck-stillout .ck-agl'), stillText: t('#ck-stillout'),
-    segs: [...document.querySelectorAll('#aging i')].map(i => [i.className, +i.style.flexGrow]),
-    past: t('#ck-od'), pastHead: t('#ck-past .ck-r'), pastText: t('#ck-past'),
-    chase: [...document.querySelectorAll('#ck-chase .ck-chr')].map(r => r.innerText.replace(/\s+/g, ' ').trim()),
-    dots: document.querySelectorAll('#ck-strip .ck-dotb').length, timeText: t('#ck-time'),
-    hold: [...document.querySelectorAll('#ck-hold .ck-hd')].map(r => r.innerText.replace(/\s+/g, ' ').trim()), holdText: t('#ck-holding'),
+    figs: [...document.querySelectorAll('#checks-root .ck-fig')].map(tx), top: t('#checks-root .ck-top'),
+    hold: [...document.querySelectorAll('#checks-root .ck-holding .ck-hd')].map(tx), holdText: t('#checks-root .ck-holding'),
+    holdBars: [...document.querySelectorAll('#checks-root .ck-hdbar i')].map(i => i.className),
+    weeks: [...document.querySelectorAll('#checks-root .ck-wk')].map(w => [w.className.replace('ck-wk', '').trim(), w.textContent.trim(), w.getAttribute('data-tip')]), weeksText: t('#checks-root .ck-weeks'),
+    rows: [...document.querySelectorAll('#checks-root .ck-row:not(.ck-th)')].map(tx), count: t('#checks-root .ck-count'),
     page: t('#checks-root'), hscroll: document.documentElement.scrollWidth > innerWidth + 1
   };
 });
+const listRows = (p) => p.$$eval('#checks-root .ck-row:not(.ck-th)', r => r.length);
 
 const CASES = {
   async manager_list(browser) {
@@ -92,43 +94,45 @@ const CASES = {
       const info = await p.evaluate(() => ({
         vis: getComputedStyle(document.getElementById('checks')).display !== 'none',
         rows: document.querySelectorAll('#checks-root .ck-row:not(.ck-th)').length,
-        late: document.querySelectorAll('#checks-root .ck-pill.is-late').length,
-        sum: ((document.querySelector('#ck-stillout') || {}).innerText || '') + ' | ' + ((document.querySelector('#ck-past') || {}).innerText || ''),
-        month: /received this month/i.test(document.getElementById('checks-root').innerText),
-        setting: (document.querySelector('.ck-setting') || {}).innerText || '',
+        late: document.querySelectorAll('#checks-root .ck-row .ck-pill.is-late').length,
+        setting: (document.querySelector('.ck-setting') || {}).textContent || '',
+        summaryBtn: (document.querySelector('#checks-root .ck-top [data-ck-summary]') || {}).title || '',
         fab: !!document.querySelector('.m3-fab:not([hidden])')
       }));
-      check(info.vis && info.rows === 3 && info.late === 1, vp + ' list wrong ' + JSON.stringify(info));
+      // All (this week): the three out and the one received today.
+      check(info.vis && info.rows === 4 && info.late === 1, vp + ' list wrong ' + JSON.stringify(info));
       await wait(p, 800);
       const ov = await overview(p);
-      check(ov.still === '$1,925' && /3 checks/.test(ov.stillHead) && ov.past === '$240' && /1 to chase/.test(ov.pastHead), 'summary ' + JSON.stringify(ov));
-      check(!info.month && !/received this month/i.test(ov.page), 'received-this-month card is back');
-      check(ov.chase.length === 1 && /Oak Ridge Church/.test(ov.chase[0]) && /1d/.test(ov.chase[0]), 'chase ' + ov.chase);
-      check(ov.dots === 3 && ov.hold.length === 2 && /Dylan Harris/.test(ov.hold[1]) && /Ryan Sheridan/.test(ov.hold[0]), 'strip/hold ' + JSON.stringify(ov));
+      check(ov.figs.some(f => /^\$1,925 Still out · 3 checks$/.test(f)) && ov.figs.some(f => /^\$240 Past the reminder · 1 check$/.test(f)) && /^\$1,150 Received this week · 1 check$/.test(ov.figs[0]), vp + ' figures ' + JSON.stringify(ov.figs));
+      check(ov.hold.length === 2 && /Ryan S\. 1 check \$1,200/.test(ov.hold[0]) && /Dylan H\. 2 checks · 1 overdue \$725/.test(ov.hold[1]), vp + ' holders ' + JSON.stringify(ov.hold));
+      check(ov.weeks.length === 8 && ov.weeks[7][0] === 'is-now' && /Now/.test(ov.weeks[7][1]) && /\$1,150 · 1 check/.test(ov.weeks[7][2]), vp + ' weeks ' + JSON.stringify(ov.weeks));
       check(!ov.hscroll, vp + ' scrolls sideways');
-      check(/Daniel James/.test(info.setting), 'summary setting ' + info.setting);
+      check(/Daniel James/.test(info.setting) && /Daniel James/.test(info.summaryBtn), 'summary setting ' + info.setting + ' / ' + info.summaryBtn);
       if (vp === 'phone') check(info.fab, 'no FAB on phone');
-      check(await p.$eval('#checks-root .ck-row:not(.ck-th)', r => /Oak Ridge/.test(r.innerText)), 'overdue not first');
       await p.screenshot({ path: path.join(SHOTS, 'office-' + vp + '.png') });
+      await p.click('[data-ck-filter="out"]'); await wait(p, 150);
+      check(await listRows(p) === 3, 'still out filter');
+      check(await p.$eval('#checks-root .ck-row:not(.ck-th)', r => /Oak Ridge/.test(r.textContent)), 'overdue not first');
       await p.click('[data-ck-filter="received"]'); await wait(p, 150);
-      check(await p.$$eval('#checks-root .ck-row:not(.ck-th)', r => r.length) === 1, 'received filter');
+      check(await listRows(p) === 1, 'received filter');
       check(!s.errors.length, 'errors ' + s.errors.join('|')); await s.close();
     }
   },
   async receive_undo(browser) {
     const s = await setup(browser, { viewport: VP.desktop });
     const p = s.page;
+    await p.click('[data-ck-filter="out"]'); await wait(p, 150);
     await p.click('[data-ck-open="' + A + '"]'); await wait(p, 500);
     await p.screenshot({ path: path.join(SHOTS, 'detail-desktop.png') });
     await p.click('.m3-sheet [data-ck-remind="' + day(7) + '"]'); await wait(p, 300);
     let c = await calls(p);
     check(c.some(x => x.fn === 'hub_check_remind' && x.args.p_date === day(7)), 'remind call ' + JSON.stringify(c));
     await p.click('.m3-sheet-f .m3-btn.is-filled'); await wait(p, 500);
-    check(await p.$$eval('#checks-root .ck-row:not(.ck-th)', r => r.length) === 2, 'not removed from Not received');
+    check(await listRows(p) === 2, 'not removed from Still out');
     await p.click('.m3-snack-a'); await wait(p, 600);
     c = await calls(p);
     check(c.some(x => x.fn === 'hub_check_receive' && !x.args.p_undo) && c.some(x => x.fn === 'hub_check_receive' && x.args.p_undo), 'receive/undo ' + JSON.stringify(c));
-    check(await p.$$eval('#checks-root .ck-row:not(.ck-th)', r => r.length) === 3, 'undo did not restore');
+    check(await listRows(p) === 3, 'undo did not restore');
     check(!s.errors.length, 'errors ' + s.errors.join('|')); await s.close();
   },
   // Phones: the Home-style "Checks to collect" card (js/checks.js collectHtml): the total still with techs as the
@@ -145,7 +149,7 @@ const CASES = {
       check(card.w >= 44, theme + ' check circle under 44px: ' + card.w);
       if (theme === 'light') {
         await p.click('#checks-root .ckp-list [data-ck-popen="a0000000-0000-0000-0000-000000000003"]'); await wait(p, 500);
-        check(/Lee residence/.test(await p.$eval('.m3-sheet-h', h => h.innerText)), 'row did not open the check');
+        check(/Lee residence/i.test(await p.$eval('.m3-sheet-h', h => h.innerText)), 'row did not open the check');
         await p.keyboard.press('Escape'); await wait(p, 400);
         await p.click('#checks-root [data-ck-receive="a0000000-0000-0000-0000-000000000003"]'); await wait(p, 600);
         let c = await calls(p);
@@ -164,9 +168,9 @@ const CASES = {
     const s = await setup(browser, { role: 'field', uid: 'u2', name: 'Dylan Harris', viewport: VP.phone });
     const p = s.page;
     await wait(p, 800);
-    const info = await p.evaluate(() => ({ still: (document.querySelector('#ck-stillout') || {}).innerText || '', rows: document.querySelectorAll('#checks-root .ck-row').length, strip: !!document.querySelector('#ck-time'), hold: !!document.querySelector('#ck-holding') }));
-    // A tech sees only their own checks: $485 + $240 out, no team timeline or holder list.
-    check(/\$725/.test(info.still) && /2 checks/.test(info.still) && /Drop them at the office/.test(info.still) && info.rows === 3 && !info.strip && !info.hold, 'tech view ' + JSON.stringify(info));
+    const ov = await overview(p);
+    // A tech sees only their own checks: $485 + $240 out, no holder list.
+    check(ov.figs.some(f => /^\$725 With you · 2 checks$/.test(f)) && ov.rows.length === 3 && !(await p.$('#checks-root .ck-holding')), 'tech view ' + JSON.stringify(ov));
     await p.screenshot({ path: path.join(SHOTS, 'tech-phone.png') });
     await p.evaluate(() => window.hqLogCheck()); await wait(p, 500);
     await p.click('.m3-sheet-f .m3-btn.is-filled'); await wait(p, 300);
@@ -186,15 +190,15 @@ const CASES = {
     const p = s.page;
     await p.click('[data-ck-open="' + A + '"]'); await wait(p, 500);
     check(!(await p.$('.m3-sheet [data-ck-remind]')), 'tech sees reminder controls');
-    check(!(await p.$$eval('.m3-sheet-f .m3-btn', b => b.some(x => /Mark received/.test(x.innerText)))), 'tech can mark received');
+    check(!(await p.$$eval('.m3-sheet-f .m3-btn', b => b.some(x => /Mark received/i.test(x.innerText)))), 'tech can mark received');
     await p.click('.m3-sheet-f .m3-btn.is-danger'); await wait(p, 400);
-    check(await p.$$eval('#checks-root .ck-row', r => r.length) === 2, 'not hidden on delete');
+    check(await listRows(p) === 2, 'not hidden on delete');
     await p.click('.m3-snack-a'); await wait(p, 300);
-    check(await p.$$eval('#checks-root .ck-row', r => r.length) === 3, 'undo delete');
+    check(await listRows(p) === 3, 'undo delete');
     check(!(await calls(p)).some(x => x.fn === 'hub_check_delete'), 'deleted despite Undo');
     await p.evaluate(() => goTo('home')); await wait(p, 500);
     const home = await p.$eval('#ck-home', h => h.innerText).catch(() => '');
-    check(/Turn in 1 check/.test(home), 'home card: ' + home);
+    check(/Turn in 1 check/i.test(home), 'home card: ' + home);
     await p.screenshot({ path: path.join(SHOTS, 'home-phone.png') });
     check(!s.errors.length, 'errors ' + s.errors.join('|')); await s.close();
   },
@@ -203,48 +207,56 @@ const CASES = {
     const p = s.page;
     await p.evaluate((id) => { goTo('home'); location.hash = ''; window.hqChecks.open(id); goTo('checks'); }, C); await wait(p, 800);
     const t = await p.$eval('.m3-sheet-h', h => h.innerText).catch(() => '');
-    check(/Main St Offices/.test(t), 'deep link did not open: ' + t);
+    check(/Main St Offices/i.test(t), 'deep link did not open: ' + t);
     check(!s.errors.length, 'errors ' + s.errors.join('|')); await s.close();
   },
+  // The laptop page: thin figures, the period switch, the list, Received by Week and Who's Holding Checks.
   async overview_cards(browser) {
-    for (const [vp, theme] of [['phone', 'light'], ['phone', 'dark'], ['wide', 'light'], ['wide', 'dark']]) {
+    for (const [vp, theme] of [['phone', 'light'], ['wide', 'light'], ['wide', 'dark']]) {
       const s = await setup(browser, { viewport: VPX[vp], theme, rows: lateFx() });
-      const p = s.page; await wait(p, 1600);
+      const p = s.page; await wait(p, 1200);
       const ov = await overview(p);
       const tag = vp + ' ' + theme + ': ';
-      // Still out: 6 checks, $1,860. On time: Brooks $300. Past reminder (0-3 days): Lee 330 + Nguyen 180 + Patel 480 = $990. Way overdue (>3): Carter 310 + Gomez 260 = $570.
-      check(ov.still === '$1,860' && /6 checks/.test(ov.stillHead), tag + 'still out ' + JSON.stringify(ov));
-      check(JSON.stringify(ov.segs) === JSON.stringify([['ag0', 300], ['ag1', 990], ['ag2', 570]]), tag + 'aging ' + JSON.stringify(ov.segs));
-      // (On phones the Still out card gives way to the page hero, so its text is read unrendered: no spaces.)
-      check(/On time ?\$300/.test(ov.legend) && /Past reminder ?\$990/.test(ov.legend) && /Way overdue ?\$570/.test(ov.legend), tag + 'legend ' + ov.legend);
+      // Received this week: Hillcrest $900. Still out: 6 checks, $1,860. Past the reminder: 5, $1,560.
+      check(/^\$900 Received this week · 1 check$/.test(ov.figs[0]) && ov.figs.includes('$1,860 Still out · 6 checks') && ov.figs.includes('$1,560 Past the reminder · 5 checks'), tag + 'figures ' + JSON.stringify(ov.figs));
+      check(ov.hold.length === 3 && /^DH Dylan H\. 3 checks · 2 overdue \$870$/.test(ov.hold[0]) && /Ryan S\. 2 checks · 2 overdue \$510/.test(ov.hold[1]) && /Daniel J\. 1 check · 1 overdue \$480/.test(ov.hold[2]) && /\$1,860 out/.test(ov.holdText), tag + 'hold ' + JSON.stringify(ov.hold));
+      check(ov.holdBars.every(c => c === 'is-late'), tag + 'holder bars ' + ov.holdBars);
+      check(ov.rows.length === 7 && /^DH Brooks residence Dylan H\. · #400/.test(ov.rows[0]) && /Remind/.test(ov.rows[0]), tag + 'rows ' + JSON.stringify(ov.rows));
+      check(ov.rows.some(r => /Gomez residence.*\$260\.00 7 days overdue/.test(r)) && ov.rows.some(r => /Nguyen residence.*\$180\.00 Overdue$/.test(r)) && ov.rows.some(r => /Hillcrest Apts.*Received$/.test(r)), tag + 'chips ' + JSON.stringify(ov.rows));
+      check(!ov.hscroll, tag + 'scrolls sideways');
+      check(await p.evaluate(() => document.documentElement.getAttribute('data-theme')) === theme, tag + 'theme');
       if (vp === 'phone') {
         const hero = await p.$eval('#checks .pgh', h => h.innerText.replace(/\s+/g, ' ')).catch(() => '');
         check(/\$1,860/.test(hero) && /6 checks/.test(hero) && /5 past the reminder/.test(hero), tag + 'hero ' + hero);
+        await p.evaluate(() => document.querySelectorAll('style').forEach(st => { if (/#checks-root > \.pgm \{ display: none/.test(st.textContent)) st.remove(); }));
+        await wait(p, 300);
         // The phone cards: a dot per check (red past the reminder) with the reminder line, then who holds them.
         const pm = await p.evaluate(() => ({ dots: [...document.querySelectorAll('#ck-pstrip .pgm-dot')].map(d => d.className.replace('pgm-dot ', '')), rem: !!document.querySelector('#ck-pstrip .pgm-rem'),
           tip: document.querySelector('#ck-ptip').textContent, hold: [...document.querySelectorAll('#checks-root .pgm-hold')].map(h => h.querySelector('.pgm-nm').textContent + ' ' + h.querySelector('.pgm-amt').textContent) }));
         check(pm.dots.length === 6 && pm.dots.filter(d => d === 'is-bad').length === 5 && pm.rem && /Tap a dot to see the check/.test(pm.tip), tag + 'phone strip ' + JSON.stringify(pm));
         check(JSON.stringify(pm.hold) === JSON.stringify(['Dylan H. · 3 $870', 'Ryan S. · 2 $510', 'Daniel J. · 1 $480']), tag + 'phone holders ' + JSON.stringify(pm.hold));
       }
-      // Past the reminder: 5 checks, $1,560; the 3 that waited longest, with days past the reminder.
-      check(ov.past === '$1,560' && /5 to chase/.test(ov.pastHead), tag + 'past ' + ov.past + ' ' + ov.pastHead);
-      check(ov.chase.length === 3 && /Gomez residence.*Dylan.*7d.*\$260/.test(ov.chase[0]) && /Carter residence.*4d.*\$310/.test(ov.chase[1]) && /Patel residence.*Daniel.*2d.*\$480/.test(ov.chase[2]), tag + 'chase ' + JSON.stringify(ov.chase));
-      check(await p.$$eval('#ck-chase .ck-pill', e => e.map(x => x.className).join()) === 'ck-pill is-late,ck-pill is-late,ck-pill is-wait', tag + 'chase tones');
-      check(/See all 5 overdue/.test(ov.pastText), tag + 'see all ' + ov.pastText);
-      check(ov.dots === 6, tag + 'dots ' + ov.dots);
-      check(ov.hold.length === 3 && /^DH Dylan Harris 2 overdue · 3 checks · \$870/.test(ov.hold[0]) && /Ryan Sheridan 2 overdue · 2 checks · \$510/.test(ov.hold[1]) && /Daniel James 1 overdue · 1 check · \$480/.test(ov.hold[2]), tag + 'hold ' + JSON.stringify(ov.hold));
-      check(!ov.hscroll, tag + 'scrolls sideways');
-      check(await p.evaluate(() => document.documentElement.getAttribute('data-theme')) === theme, tag + 'theme');
-      // Dots must not overlap each other.
-      const overlap = await p.$$eval('#ck-strip .ck-dotb', ds => { const r = ds.map(d => d.getBoundingClientRect()); for (let i = 0; i < r.length; i++) for (let j = i + 1; j < r.length; j++) { const a = r[i], b = r[j]; const dx = (a.x + a.width / 2) - (b.x + b.width / 2), dy = (a.y + a.height / 2) - (b.y + b.height / 2); if (Math.hypot(dx, dy) < (a.width + b.width) / 2 - 2) return true; } return false; });
-      check(!overlap, tag + 'dots overlap');
       await p.screenshot({ path: path.join(SHOTS, 'overview-' + vp + '-' + theme + '.png'), fullPage: true });
       if (vp === 'wide' && theme === 'light') {
-        await p.click('#ck-chase .ck-chr'); await wait(p, 500);
-        check(/Gomez residence/.test(await p.$eval('.m3-sheet-h', h => h.innerText)), 'chase row did not open the check');
+        // Period: this month, then the last 90 days, lead the figures; the list follows.
+        await p.click('.ck-top [data-ck-period="month"]'); await wait(p, 200);
+        let o = await overview(p);
+        check(/^\$900 Received in [A-Z][a-z]+ · 1 check$/.test(o.figs[0]) && /^\$900 Received this week · 1 check$/.test(o.figs[1]), 'month figures ' + JSON.stringify(o.figs));
+        check(await p.$eval('.ck-top [data-ck-period="month"]', b => b.getAttribute('aria-pressed')) === 'true', 'period not pressed');
+        await p.click('.ck-top [data-ck-period="90"]'); await wait(p, 200);
+        o = await overview(p);
+        check(/^\$900 Received in the last 90 days · 1 check$/.test(o.figs[0]), '90 day figures ' + JSON.stringify(o.figs));
+        await p.click('[data-ck-filter="overdue"]'); await wait(p, 200);
+        o = await overview(p);
+        check(o.rows.length === 5 && /Gomez residence/.test(o.rows[0]) && /Showing 5 of 7/.test(o.count), 'overdue filter ' + JSON.stringify(o));
+        await p.click('#checks-root .ck-row:not(.ck-th)'); await wait(p, 500);
+        check(/Gomez residence/i.test(await p.$eval('.m3-sheet-h', h => h.innerText)), 'row did not open the check');
         await p.keyboard.press('Escape'); await wait(p, 400);
-        await p.click('#ck-past .ck-more'); await wait(p, 200);
-        check(await p.$$eval('#checks-root .ck-row:not(.ck-th)', r => r.length) === 5, 'see all overdue filter');
+        await p.click('.ck-top [data-ck-summary]'); await wait(p, 600);
+        check(/Monday check summary/i.test(await p.$eval('.m3-sheet-h', h => h.innerText).catch(() => '')), 'Monday Summary did not open');
+        await p.keyboard.press('Escape'); await wait(p, 400);
+        await p.click('.ck-top [data-ck-new]'); await wait(p, 500);
+        check(await p.$('.m3-sheet #ck-customer'), 'Log a Check did not open the form');
       }
       check(!s.errors.length, tag + 'errors ' + s.errors.join('|')); await s.close();
     }
@@ -253,45 +265,84 @@ const CASES = {
     const got = rowsFx(null).filter(r => r.id === D);
     for (const [vp, theme] of [['phone', 'light'], ['wide', 'dark']]) {
       const s = await setup(browser, { viewport: VPX[vp], theme, rows: got });
-      const p = s.page; await wait(p, 1600);
+      const p = s.page; await wait(p, 1200);
       const ov = await overview(p);
-      check(ov.still === '$0' && /0 checks/.test(ov.stillHead) && /Every check is in\./.test(ov.stillText) && !ov.legend && ov.segs.length === 0, 'nothing out ' + JSON.stringify(ov));
-      check(ov.past === '$0' && /0 to chase/.test(ov.pastHead) && /Nothing past the reminder\. Nice\./.test(ov.pastText) && !ov.chase.length, 'nothing overdue ' + ov.pastText);
-      check(/Nothing out right now/.test(ov.timeText) && ov.dots === 0 && /No one is holding a check/.test(ov.holdText), 'empty strip/hold');
-      check(/Every check is in/.test(ov.page), 'empty list');
+      // Only figures above zero: what came in. Nothing out, nothing overdue.
+      check(ov.figs.length === 2 && /^\$1,150 Received this week · 1 check$/.test(ov.figs[0]) && !/Still out|Past the reminder/.test(ov.top), 'nothing out ' + JSON.stringify(ov.figs));
+      check(/No one is holding a check/.test(ov.holdText) && ov.hold.length === 0, 'empty hold');
+      await p.click('[data-ck-filter="out"]'); await wait(p, 150);
+      check(/Every check is in/.test(await p.$eval('#checks-root .ck-listcard', e => e.textContent)), 'empty list');
       check(!ov.hscroll, 'scrolls sideways');
       await p.screenshot({ path: path.join(SHOTS, 'empty-' + vp + '-' + theme + '.png'), fullPage: true });
       check(!s.errors.length, 'errors ' + s.errors.join('|')); await s.close();
     }
+    // No checks at all: one sentence instead of zeros.
+    let s = await setup(browser, { viewport: VPX.wide, rows: [] });
+    let ov = await overview(s.page);
+    check(!ov.figs.length && /No checks yet/.test(ov.top) && ov.weeks.length === 8 && /Weekly average \$0/.test(ov.weeksText), 'no checks ' + JSON.stringify(ov));
+    check(!s.errors.length, 'errors ' + s.errors.join('|')); await s.close();
     // Some out, none past the reminder.
-    const s = await setup(browser, { viewport: VP.phone, rows: rowsFx(null).filter(r => r.id !== B) });
+    s = await setup(browser, { viewport: VP.phone, rows: rowsFx(null).filter(r => r.id !== B) });
     await wait(s.page, 900);
-    const ov = await overview(s.page);
-    check(ov.still === '$1,685' && ov.past === '$0' && /Nothing past the reminder/.test(ov.pastText) && JSON.stringify(ov.segs) === '[["ag0",1685]]', 'none overdue ' + JSON.stringify(ov));
+    ov = await overview(s.page);
+    check(ov.figs.includes('$1,685 Still out · 2 checks') && !ov.figs.some(f => /Past the reminder/.test(f)), 'none overdue ' + JSON.stringify(ov.figs));
     await s.page.click('[data-ck-filter="overdue"]'); await wait(s.page, 150);
-    check(/Nothing overdue/.test(await s.page.$eval('#checks-root', e => e.innerText)), 'overdue empty state');
+    check(/Nothing overdue/.test(await s.page.$eval('#checks-root', e => e.textContent)), 'overdue empty state');
     check(!s.errors.length, 'errors ' + s.errors.join('|')); await s.close();
   },
   async receive_updates_cards(browser) {
     const s = await setup(browser, { viewport: VP.desktop, rows: lateFx() });
     const p = s.page; await wait(p, 900);
-    await p.click('#ck-chase .ck-chr'); await wait(p, 500);
+    await p.click('[data-ck-filter="overdue"]'); await wait(p, 150);
+    await p.click('#checks-root .ck-row:not(.ck-th)'); await wait(p, 500);
     await p.click('.m3-sheet-f .m3-btn.is-filled'); await wait(p, 1400);
     const ov = await overview(p);
-    check(ov.still === '$1,600' && ov.past === '$1,300' && /4 to chase/.test(ov.pastHead) && /Carter residence/.test(ov.chase[0]) && ov.dots === 5, 'after receive ' + JSON.stringify(ov));
+    check(/^\$1,160 Received this week · 2 checks$/.test(ov.figs[0]) && ov.figs.includes('$1,600 Still out · 5 checks') && ov.figs.includes('$1,300 Past the reminder · 4 checks') && /Carter residence/.test(ov.rows[0]) && ov.rows.length === 4, 'after receive ' + JSON.stringify(ov));
+    check(/^DH Dylan H\. 2 checks · 1 overdue \$610$/.test(ov.hold[0]), 'holders after receive ' + JSON.stringify(ov.hold));
     check(!s.errors.length, 'errors ' + s.errors.join('|')); await s.close();
   },
   async widths(browser) {
-    for (const w of [375, 768, 1024, 1280]) {
-      const s = await setup(browser, { viewport: { width: w, height: 900 }, rows: lateFx() });
+    for (const w of [375, 768, 1024, 1280, 1440]) for (const role of ['admin', 'field']) {
+      const s = await setup(browser, { viewport: { width: w, height: 900 }, rows: role === 'admin' ? lateFx() : lateFx().filter(r => r.created_by === 'u2'), role, uid: role === 'admin' ? 'u1' : 'u2', name: role === 'admin' ? 'Tim Cook' : 'Dylan Harris' });
       await wait(s.page, 1200);
       const bad = await s.page.evaluate(() => {
         if (document.documentElement.scrollWidth > innerWidth + 1) return 'page scrolls sideways';
-        const clipped = [...document.querySelectorAll('#checks-root .ck-ch h3, #checks-root .ck-pill, #checks-root .ck-agl span, #checks-root .ck-hdt > span')].filter(e => e.scrollWidth > e.clientWidth + 1);
-        return clipped.length ? 'clipped: ' + clipped.map(e => e.innerText).join('|') : '';
+        const clipped = [...document.querySelectorAll('#checks-root .ck-ch h2, #checks-root .ck-pill, #checks-root .ck-fig b, #checks-root .ck-fig small, #checks-root .ck-btn, #checks-root .ck-per button, #checks-root .ck-row .ck-amt, #checks-root .ck-hda')].filter(e => e.offsetParent && e.scrollWidth > e.clientWidth + 1);
+        const root = document.getElementById('checks-root').getBoundingClientRect();
+        const out = [...document.querySelectorAll('#checks-root .ck-card, #checks-root .ck-btn, #checks-root .ck-fig')].filter(e => e.offsetParent && e.getBoundingClientRect().right > root.right + 1);
+        return clipped.length ? 'clipped: ' + clipped.map(e => e.textContent).join('|') : out.length ? 'past the page edge: ' + out.map(e => e.className).join('|') : '';
       });
-      check(!bad, w + ': ' + bad);
+      check(!bad, w + ' ' + role + ': ' + bad);
       check(!s.errors.length, 'errors ' + s.errors.join('|')); await s.close();
+    }
+  },
+  // iPhone Duo (1000 x 703 inner screen, 453 x 667 cover screen, the status strip on the right): the hero shows what came
+  // in this week, the side card what is still out; on the inner screen the list and Received by Week sit two across.
+  async duo(browser) {
+    for (const [w, h, inset, theme] of [[1000, 703, 84, 'light'], [1000, 703, 84, 'dark'], [453, 667, 40, 'light']]) {
+      const s = await setup(browser, { viewport: { width: w, height: h }, theme, rows: lateFx() });
+      const p = s.page;
+      await p.evaluate(() => document.querySelectorAll('style').forEach(st => { if (/#checks-root > \.pgm \{ display: none/.test(st.textContent)) st.remove(); }));
+      const cdp = await p.context().newCDPSession(p); await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 0, right: inset, bottom: 0, left: 0 } });
+      await p.evaluate(() => dispatchEvent(new Event('resize'))); await wait(p, 1200);
+      const tag = w + ' ' + theme + ': ';
+      const d = await p.evaluate((inset) => {
+        const vis = (s) => { const e = document.querySelector(s); return !!(e && e.offsetParent && e.getBoundingClientRect().height > 0); };
+        const dock = innerWidth - inset;
+        const under = [...document.querySelectorAll('#checks-root .ck-card, #checks-root .pgh, #checks-root .pgh-aside, #checks-root .pc')].filter(e => e.offsetParent && e.getBoundingClientRect().right > dock + 2).map(e => e.className);
+        const L = document.querySelector('#checks-root .ck-listcard').getBoundingClientRect(), W = document.querySelector('#checks-root .ck-weeks').getBoundingClientRect();
+        return { side: document.body.classList.contains('hq-side'), hero: (document.querySelector('#checks-root .pgh') || {}).innerText || '', aside: (document.querySelector('#checks-root .pgh-aside') || {}).innerText || '',
+          top: vis('#checks-root .ck-top'), list: vis('#checks-root .ck-listcard'), weeks: vis('#checks-root .ck-weeks'), pgm: vis('#checks-root .pgm .ckp-list'), hold: vis('#checks-root .ck-holding'),
+          twoUp: Math.abs(L.top - W.top) < 2 && W.left > L.right, under, hscroll: document.documentElement.scrollWidth > innerWidth + 1 };
+      }, inset);
+      check(d.side, tag + 'not in Duo mode');
+      check(/Received this week/.test(d.hero) && /\$900/.test(d.hero) && !/Still out/i.test(d.hero.split('\n').slice(0, 3).join(' ')), tag + 'hero ' + JSON.stringify(d.hero));
+      check(/Still Out/.test(d.aside) && /\$1,860/.test(d.aside) && /5 past the reminder/.test(d.aside) && /Dylan H\./.test(d.aside), tag + 'side card ' + JSON.stringify(d.aside));
+      if (w === 1000) check(!d.top && d.list && d.weeks && d.twoUp && !d.pgm && !d.hold, tag + 'inner layout ' + JSON.stringify(d));
+      else check(d.pgm && !d.top, tag + 'cover layout ' + JSON.stringify(d));
+      check(!d.under.length && !d.hscroll, tag + 'under the dock ' + JSON.stringify(d.under));
+      await p.screenshot({ path: path.join(SHOTS, 'duo-' + w + '-' + theme + '.png') });
+      check(!s.errors.length, tag + 'errors ' + s.errors.join('|')); await s.close();
     }
   },
   async dark_shots(browser) {
