@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<!-- HERO HUB BUILD VERSION: 8.76.51-materialm -->
+<!-- HERO HUB BUILD VERSION: 8.76.52-materialm -->
 <!-- (Same marker as index.html. An older Hero HQ service worker sees a newer version here and updates itself instead of
      storing this page as the app.) -->
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -12,9 +12,9 @@
 <title>Hero HQ shop TV</title>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="assets/fonts/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/tv.css?v=8.76.51-materialm">
+<link rel="stylesheet" href="css/tv.css?v=8.76.52-materialm">
 <!-- The shop TV board. Opened as tv.html#<code>; it loads no app scripts and no Supabase client, and asks the
-     tv-board edge function for the board every 15 seconds (js/tv.js). Built from docs/mockups/tv-board-mockup.src.html. -->
+     tv-board edge function for the board every 15 seconds (js/tv.js); GSAP (js/vendor) runs the moments. Built from docs/mockups/tv-board-mockup.src.html. -->
 </head>
 <body>
 <div id="tv"><div id="st">
@@ -22,23 +22,25 @@
   <div id="hd">
     <svg class="mark" role="img" aria-label="Hero HQ" xmlns="http://www.w3.org/2000/svg" viewBox="83 -982 2350 1106"><path fill="#fff" stroke="#fff" stroke-miterlimit="8" stroke-width="44" d="M312.2 0H110.6l226.8-720H539l-89.46 284h347.2l89.46-284h201.6L861 0H659.4l94.5-300H406.7zm1173.06-724h343q88.2 0 131.06 39.5 42.85 39.5 23.01 102.5l-139.86 444q-17.96 57-74.57 94.5T1633.17 2l17.99 94h-158.2l-17.22-92h-219.8q-88.2 0-131.06-39.5T1101.87-138l139.86-444q19.84-63 87.59-102.5 67.74-39.5 155.94-39.5Zm-60.62 468h158.2l24.25 123q34.09-6 42.6-33l122.22-388q10.71-34-36.89-34h-242.2q-47.6 0-58.31 34l-122.22 388q-10.71 34 36.89 34h99.4z"/><path fill="#fff" d="M2234.998-937.2c-.285.44-.518 3.668-.518 7.173 0 6.158-.054 6.401-1.6 7.178-1.564.786-1.607 1-1.92 9.609-.313 8.612-.355 8.823-1.92 9.6-1.59.79-1.602.858-1.92 11.52s-.33 10.73-1.92 11.52c-1.565.777-1.607.988-1.92 9.6s-.355 8.823-1.92 9.6-1.607.988-1.92 9.6-.355 8.823-1.92 9.596c-1.286.637-1.663 1.394-1.92 3.858-.244 2.343-.644 3.208-1.695 3.67-.756.332-1.853 1.412-2.436 2.4l-1.061 1.796h-16.53l-1.42 1.92-1.419 1.92h-20.2l-1.42 1.92-1.42 1.92h-16.36l-1.42 1.92-1.42 1.92h-16.36l-1.42 1.92c-1.402 1.896-1.495 1.92-7.418 1.92-5.982 0-6.004.006-8.84 2.376-4.74 3.963-3.668 6.043 2.843 5.507 4.166-.343 4.26-.315 5.695 1.644l1.46 1.993h16.36l1.42 1.92 1.42 1.92h16.36l1.42 1.92 1.42 1.92h16.36l1.42 1.92 1.42 1.92h16.36l1.42 1.92c1.41 1.907 1.461 1.92 7.721 1.92 7.357 0 7.931.367 7.718 4.938-.243 5.199-.077 5.825 1.782 6.714l1.76.842.32 8.816c.313 8.623.355 8.833 1.92 9.61s1.607.988 1.92 9.6.355 8.823 1.92 9.6 1.607.988 1.92 9.6.355 8.823 1.92 9.6 1.607.988 1.92 9.6.355 8.823 1.92 9.6c1.528.757 1.614 1.109 1.92 7.817l.32 7.023h7.04l.32-7.023c.306-6.708.392-7.06 1.92-7.817 1.565-.777 1.607-.987 1.92-9.6s.355-8.823 1.92-9.6 1.607-.988 1.92-9.6.355-8.823 1.92-9.6 1.607-.988 1.92-9.6.355-8.823 1.92-9.6 1.607-.987 1.92-9.61l.32-8.816 1.76-.842c1.859-.89 2.025-1.515 1.782-6.714-.2-4.3.548-4.938 5.798-4.938 4.126 0 4.464-.112 5.801-1.92l1.42-1.92h20.2l1.42-1.92 1.42-1.92h16.36l1.42-1.92 1.42-1.92h16.36l1.42-1.92 1.42-1.92h16.36l1.46-1.993c1.435-1.959 1.53-1.987 5.695-1.644 6.51.536 7.584-1.544 2.842-5.507-2.835-2.37-2.857-2.376-8.84-2.376-5.922 0-6.015-.024-7.417-1.92l-1.42-1.92h-16.36l-1.42-1.92-1.42-1.92h-16.36l-1.42-1.92-1.42-1.92h-20.2l-1.42-1.92-1.42-1.92h-16.529l-1.06-1.796c-.584-.988-1.68-2.068-2.437-2.4-1.051-.462-1.45-1.327-1.695-3.67-.257-2.464-.634-3.221-1.92-3.858-1.565-.773-1.607-.983-1.92-9.596s-.355-8.823-1.92-9.6-1.607-.988-1.92-9.6-.355-8.823-1.92-9.6-1.607-.988-1.92-9.6-.355-8.823-1.92-9.6-1.607-.988-1.92-9.6-.355-8.823-1.92-9.6c-1.53-.76-1.608-1.079-1.782-7.36l-.183-6.565-2.537-2.537c-2.626-2.626-4.009-3.116-4.9-1.738m-38.277 257.246c-.169.459-.381 4.57-.473 9.136-.165 8.143-.199 8.318-1.768 9.097-1.565.778-1.607.989-1.92 9.6-.313 8.613-.355 8.824-1.92 9.6-1.565.778-1.607.989-1.92 9.6-.313 8.613-.355 8.824-1.92 9.6-1.565.778-1.607.989-1.92 9.6-.313 8.613-.355 8.824-1.92 9.6-1.565.778-1.607.989-1.92 9.6-.313 8.613-.355 8.824-1.92 9.6-1.565.778-1.607.989-1.92 9.6-.313 8.613-.355 8.824-1.92 9.6-1.565.778-1.607.989-1.92 9.6-.313 8.613-.355 8.824-1.92 9.6-1.565.778-1.607.988-1.92 9.61l-.32 8.817-1.76.842c-1.512.723-1.76 1.226-1.76 3.56 0 3.392-.839 4.252-4.15 4.252-2.226 0-2.782.285-3.748 1.92l-1.134 1.92h-16.53l-1.42 1.92-1.419 1.92h-16.36l-1.42 1.92-1.42 1.92h-16.36l-1.42 1.92-1.42 1.92h-16.36l-1.42 1.92-1.42 1.92h-16.36l-1.42 1.92-1.42 1.92h-16.36l-1.42 1.92-1.42 1.92h-16.36l-1.42 1.92-1.42 1.92h-17.071l-.67 1.76c-.41 1.078-.458 2.504-.122 3.68l.548 1.92 6.803.32c6.487.305 6.867.402 8.185 2.08 1.378 1.756 1.401 1.76 9.534 1.76h8.153l1.42 1.92 1.42 1.92h16.36l1.42 1.92 1.42 1.92h16.36l1.42 1.92 1.42 1.92h16.36l1.42 1.92 1.42 1.92h16.36l1.42 1.92 1.42 1.92h16.36l1.42 1.92 1.42 1.92h16.36l1.42 1.92c1.334 1.805 1.68 1.92 5.752 1.92 5.095 0 5.869.561 5.869 4.253 0 2.333.248 2.836 1.76 3.559l1.76.842.32 8.816c.313 8.623.355 8.833 1.92 9.61s1.607.988 1.92 9.6.355 8.823 1.92 9.6 1.607.988 1.92 9.6.355 8.823 1.92 9.6 1.607.988 1.92 9.6.355 8.823 1.92 9.6 1.607.988 1.92 9.6.355 8.823 1.92 9.6c1.524.756 1.615 1.118 1.92 7.68s.396 6.924 1.92 7.681c1.565.776 1.607.987 1.92 9.6.313 8.611.355 8.822 1.92 9.6 1.567.777 1.606.977 1.92 9.736l.32 8.943h7.04l.32-8.943c.314-8.759.353-8.958 1.92-9.736 1.524-.757 1.615-1.119 1.92-7.68.305-6.563.396-6.925 1.92-7.681 1.565-.777 1.607-.987 1.92-9.6s.355-8.823 1.92-9.6 1.607-.988 1.92-9.6.355-8.823 1.92-9.6 1.607-.988 1.92-9.6.355-8.823 1.92-9.6 1.607-.988 1.92-9.6.355-8.823 1.92-9.6 1.607-.988 1.92-9.6.355-8.823 1.92-9.6 1.607-.987 1.92-9.61l.32-8.816 1.76-.842c1.512-.723 1.76-1.226 1.76-3.56 0-3.392.839-4.252 4.15-4.252 2.226 0 2.782-.285 3.748-1.92l1.134-1.92h16.53l1.42-1.92 1.419-1.92h16.36l1.42-1.92 1.42-1.92h16.36l1.42-1.92 1.42-1.92h16.36l1.42-1.92c1.41-1.906 1.466-1.92 7.68-1.92s6.271-.014 7.68-1.92l1.42-1.92h16.36l1.42-1.92 1.42-1.92h8.153c8.133 0 8.156-.004 9.534-1.76 1.318-1.678 1.698-1.775 8.185-2.08l6.803-.32.548-1.92c.336-1.176.288-2.602-.123-3.68l-.669-1.76h-17.071l-1.42-1.92-1.42-1.92h-16.36l-1.42-1.92-1.42-1.92h-16.36l-1.42-1.92c-1.409-1.906-1.466-1.92-7.68-1.92s-6.27-.014-7.68-1.92l-1.42-1.92h-16.36l-1.42-1.92-1.42-1.92h-16.36l-1.42-1.92-1.42-1.92h-16.36l-1.42-1.92-1.42-1.92h-16.529l-1.06-1.796c-.584-.988-1.68-2.068-2.437-2.4-1.051-.462-1.45-1.327-1.695-3.67-.257-2.464-.634-3.221-1.92-3.858-1.565-.773-1.607-.983-1.92-9.596s-.355-8.823-1.92-9.6-1.607-.988-1.92-9.6-.355-8.823-1.92-9.6-1.607-.988-1.92-9.6-.355-8.823-1.92-9.6-1.607-.988-1.92-9.6-.355-8.823-1.92-9.6-1.607-.988-1.92-9.6-.355-8.823-1.92-9.6-1.607-.988-1.92-9.6-.355-8.823-1.92-9.6-1.607-.988-1.92-9.6-.355-8.823-1.92-9.6c-1.567-.778-1.606-.978-1.92-9.737l-.32-8.943-3.367-.194c-2.328-.134-3.462.064-3.672.64"/></svg>
     <span class="vr"></span>
-    <div class="ttl"><b>HeroHQ Leaderboard</b><span id="sub"></span></div>
+    <div class="ttl"><b>HeroHQ Leaderboard</b></div>
     <div class="seg" id="seg" role="tablist" aria-label="Standings view"><b></b><span id="sg-w" class="on" role="tab" tabindex="0" aria-selected="true">This week</span><span id="sg-m" role="tab" tabindex="0" aria-selected="false">This month</span></div>
     <span class="live" id="live"><i></i>Live</span>
-    <div class="cd"><small id="cdl">Resets<br>Monday in</small><div class="u"><b class="odo" id="cd-d"></b><span>days</span></div><span class="sep">:</span><div class="u"><b class="odo" id="cd-h"></b><span>hrs</span></div><span class="sep">:</span><div class="u"><b class="odo" id="cd-m"></b><span>min</span></div><span class="sep">:</span><div class="u"><b class="odo" id="cd-s"></b><span>sec</span></div></div>
+    <div class="cd"><p class="cdl" id="cdl">Week ends in</p><div class="cdt"><div class="tile" data-u="d"><span class="w"></span><small>Days</small></div><div class="tile" data-u="h"><span class="w"></span><small>Hrs</small></div><div class="tile" data-u="m"><span class="w"></span><small>Min</small></div><div class="tile s" data-u="s"><span class="w"></span><small>Sec</small></div></div></div>
   </div>
   <div id="main">
     <div id="spot"></div><div id="floor"></div>
     <div id="pod" class="abs" style="left:0;top:0;width:1240px;height:660px"></div>
     <div class="panel" id="chase"><div class="ph">The chase<small id="chs">Ranks 4 to 8 this week</small></div><div id="pgd"></div><div id="rows"></div></div>
-    <div class="panel" id="race"><div class="ph">Points race<small id="rcs">Top five, Monday to today</small></div><svg id="ch" width="1150" height="226" viewBox="0 0 1150 226"></svg></div>
+    <div class="panel lo" id="goal"><div class="ph">Shop goal<small id="gsub"></small></div><div class="gtot"><b id="gnum">0</b><span id="gof"></span><small id="gleft"></small></div><div class="gbar"><i class="gfill" id="gfill"></i><i class="gshine" id="gshine"></i></div><div id="gms"></div><div class="gst" id="gst"></div></div>
+    <div class="panel lo" id="hall"><div class="ph">Hall of fame<small>Weekly champions and shop records, kept for good</small></div><div class="hb"><div class="cts" id="cts"></div><div class="rcs" id="rcs"></div></div></div>
+    <div class="panel lo" id="race"><div class="ph">Points race<small id="rcs">Top five, Monday to today</small></div><svg id="ch" width="1150" height="226" viewBox="0 0 1150 226"></svg></div>
     <div class="panel" id="spl"><div class="ph" id="slt">Spotlight<small id="sls"></small></div><div id="dots"></div><div id="slides"></div></div>
   </div>
+  <div id="mo"><div id="dim"></div><div id="hl"></div><div id="ovbg"></div><div class="mov" id="rv"></div><div class="mov" id="sp"></div><div class="mov" id="cw"></div><div class="mov" id="bgo"></div><div class="mov" id="rco"></div><div id="fx"></div></div>
   <div id="ovt"><div class="ok" id="ovt-k"></div></div>
   <div id="stale"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M5 12.5a10 10 0 0 1 14 0"/><path d="M8.5 15.5a5 5 0 0 1 7 0" opacity=".55"/><circle cx="12" cy="18.5" r="1" fill="currentColor"/></svg><span id="stt">Reconnecting to Hero HQ.</span></div>
-  <div id="tk"><div class="tl"><i></i>Latest</div><div id="mqw"><div id="mq"></div></div><div id="qr"><div class="code" id="qrc"></div><span><b>Scan for your stats</b>Your rank and points</span></div><div id="qr2"><div class="code" id="qrc2"></div><span><b>How to earn points</b>Every way to score</span></div></div>
+  <div id="tk"><div class="tl"><i></i>Latest</div><div id="mqw"><div id="mq"></div></div><div id="qr"><div class="code" id="qrc"></div><span><b>Scan for your stats</b>Your rank and points</span></div><div id="ck"></div><div id="qr2"><div class="code" id="qrc2"></div><span><b>How to earn points</b>Every way to score</span></div></div>
   <div class="ov" id="win"><div class="rays"></div><div class="abs burst" style="inset:0"></div><div class="wi" id="wi"></div></div>
-  <div class="ov gold" id="champ"><div class="rays"></div><div class="abs burst" style="inset:0"></div><div class="wi" id="ci"></div></div>
   <div class="ov" id="night"><div class="nb" id="nb"></div></div>
   <div class="ov" id="fresh"><div class="lc" id="frc"></div><div class="fi" id="fr"></div></div>
   <div class="ov" id="guide"><div class="cap"><b>What the QR opens</b>A page in Hero HQ on your phone that lists every way to earn points. Tap anywhere to go back.</div><div class="gp"><div class="scr"><div class="sbar"><span id="gtm"></span><span>&#9679;&#9679;&#9679;</span></div><div class="gs" id="gs"></div></div></div></div>
@@ -50,8 +52,14 @@
       <div class="wait" id="pr-wait"><em></em><span>Waiting for a manager</span></div><div class="bar"><i id="pr-bar"></i></div><div class="new" id="pr-new"></div></div>
   </div><div class="pok" id="pr-ok"><div class="ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><h2>Connected</h2><p>Loading the board</p></div></div>
   <div class="ov" id="expired"><div class="xi"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="9.5" rx="2.2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 6.6-1.6"/><path d="M12 14.2v2.2"/></svg></div><h2>This TV link has expired.</h2><p>Ask a manager for the new link.</p></div></div>
+  <svg width="0" height="0" class="abs" style="left:0;top:0" aria-hidden="true"><defs>
+    <linearGradient id="fo" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#FF8A3D"/><stop offset=".55" stop-color="#E8452C" stop-opacity=".85"/><stop offset="1" stop-color="#B8281C" stop-opacity="0"/></linearGradient>
+    <linearGradient id="fi" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#FFF4C8"/><stop offset=".5" stop-color="#FFD166"/><stop offset="1" stop-color="#FF9A3C" stop-opacity="0"/></linearGradient>
+    <radialGradient id="fg"><stop offset="0" stop-color="#FF8A3D" stop-opacity=".5"/><stop offset="1" stop-color="#FF8A3D" stop-opacity="0"/></radialGradient>
+  </defs></svg>
 </div></div>
-<script src="js/vendor/qrcode.js?v=8.76.51-materialm" defer></script>
-<script src="js/tv.js?v=8.76.51-materialm" defer></script>
+<script src="js/vendor/qrcode.js?v=8.76.52-materialm" defer></script>
+<script src="js/vendor/gsap.min.js?v=8.76.52-materialm" defer></script>
+<script src="js/tv.js?v=8.76.52-materialm" defer></script>
 </body>
 </html>

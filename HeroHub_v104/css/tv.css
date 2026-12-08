@@ -32,7 +32,6 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;cursor:none}
 .mark{height:32px;width:auto;flex:none}
 .vr{width:1px;height:48px;background:rgba(255,255,255,.14);flex:none}
 .ttl b{display:block;font-size:38px;font-weight:700;letter-spacing:-.02em;line-height:1.05}
-.ttl span{font-size:21px;color:var(--t2)}
 .seg{margin-left:auto;flex:none;position:relative;display:flex;height:56px;padding:5px;border-radius:28px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);box-shadow:inset 0 1px 0 rgba(255,255,255,.04)}
 .seg b{position:absolute!important;top:5px;bottom:5px;left:5px;width:200px;border-radius:23px;background:linear-gradient(180deg,#0A80C9,#0074BA);box-shadow:0 6px 18px rgba(0,116,186,.35),inset 0 1px 0 rgba(255,255,255,.2);transition:transform .45s var(--e)}
 .seg.m b{transform:translateX(200px)}
@@ -46,13 +45,24 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;cursor:none}
 .live i{width:10px;height:10px;border-radius:50%;background:#e0533d}
 .live i::after{content:"";position:absolute;inset:0;border-radius:50%;background:rgba(224,83,61,.6);animation:pulse 2s infinite}
 @keyframes pulse{0%{transform:scale(1);opacity:1}70%,100%{transform:scale(3.2);opacity:0}}
-.cd{flex:none;display:flex;align-items:flex-end;gap:6px}
-.cd>small{font-size:18px;color:var(--t2);margin-right:10px;padding-bottom:8px;text-align:right;line-height:1.25}
-.cd .u{width:74px;text-align:center;padding:7px 0 7px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08)}
-.cd .u b{display:block;font-size:34px;font-weight:600;line-height:1;letter-spacing:-.02em}
-.cd .u>span{font-size:16px;color:var(--t2);font-weight:600}
-.cd .sep{color:var(--t3);font-size:26px;padding-bottom:24px}
-
+/* Countdown: split-flap tiles. Each change flips the top half down over the new number (js/tv.js cdSet); ?lite just swaps it. */
+.cd{flex:none;align-self:flex-start;margin-top:-6px}
+.cd .cdl{text-align:right;font-size:13px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--t2);line-height:16px;white-space:nowrap}
+.cd .cdt{display:flex;justify-content:flex-end;gap:8px;margin-top:5px}
+.cd .tile{width:84px;height:62px;border-radius:14px;text-align:center;background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 10px 24px rgba(0,0,0,.35)}
+.cd .tile::after{content:"";position:absolute;left:5px;right:5px;top:31px;height:1px;background:rgba(0,0,0,.6);z-index:3}
+.cd .tile .w{position:absolute!important;left:5px;right:5px;top:5px;height:52px;border-radius:8px;perspective:260px}
+.cd .tile .hf{position:absolute!important;left:0;right:0;height:26px;overflow:hidden;backface-visibility:hidden}
+.cd .tile .hf.tp{top:0;transform-origin:50% 100%;background:linear-gradient(180deg,#1E2A3E,#172234);border-radius:8px 8px 0 0}
+.cd .tile .hf.bt{top:26px;transform-origin:50% 0;background:linear-gradient(180deg,#121B2A,#172133);border-radius:0 0 8px 8px}
+.cd .tile .hf b{position:absolute!important;left:-5px;right:-5px;top:0;display:block;font-size:40px;font-weight:300;line-height:52px;letter-spacing:-.02em;color:#fff;font-variant-numeric:tabular-nums}
+.cd .tile .hf.bt b{top:-26px}
+.cd .tile .hf.fl{z-index:2}
+.cd .tile .hf.fl.tp{box-shadow:0 1px 0 rgba(0,0,0,.5)}
+.cd .tile small{position:absolute!important;left:0;right:0;bottom:-19px;font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--t2)}
+.cd .tile.s{border-color:rgba(227,182,91,.45);box-shadow:inset 0 1px 0 rgba(241,208,142,.3),0 0 22px rgba(227,182,91,.18),0 10px 24px rgba(0,0,0,.35)}
+.cd .tile.s b{color:var(--gold2)}
+.cd .tile.urgent b{color:#FF9A7A}
 /* Kept on its own GPU layer: without it every tab-switch fade re-rasters the whole board at 4K. */
 #main{position:absolute;inset:0;transition:opacity .45s var(--e);will-change:opacity}
 #main.fade{opacity:0}
@@ -243,9 +253,6 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;cursor:none}
 .wi .pl span{font-size:36px;color:var(--t2);font-weight:500}
 .wi .mv2{margin-top:26px;display:inline-flex;align-items:center;gap:10px;height:56px;padding:0 26px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);font-size:24px;font-weight:600}
 .wi .mv2 svg{width:24px;height:24px;color:var(--up)}
-#champ .wav{width:230px;height:230px}
-#champ .wav .av{font-size:72px}
-#champ .cr{position:absolute!important;left:50%;top:-58px;width:72px;margin-left:-36px;color:var(--gold);filter:drop-shadow(0 6px 16px rgba(227,182,91,.45))}
 
 #recap .ri{width:1540px}
 .ri>*{opacity:0;transform:translateY(24px)}
@@ -405,7 +412,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;cursor:none}
 
 /* ---------- additions for the live page ---------- */
 /* Full-screen moments sit above the after-hours and fresh-week screens; the expired screen sits above everything. */
-#win,#champ,#huddle{z-index:22}
+#win,#huddle{z-index:22}
 #guide{z-index:24}
 #guide .gb{pointer-events:none}
 /* Expired or missing TV link: no board at all. */
@@ -415,7 +422,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;cursor:none}
 #expired .xi .ic svg{width:56px;height:56px}
 #expired h2{font-size:76px;font-weight:700;letter-spacing:-.035em;line-height:1.08}
 #expired p{font-size:34px;color:var(--t2);margin-top:22px}
-html.pairing #hd,html.pairing #main,html.pairing #tk,html.pairing #ovt,html.pairing #stale,html.pairing .blob,html.expired #hd,html.expired #main,html.expired #tk,html.expired #ovt,html.expired #stale,html.expired .blob{display:none!important}
+html.pairing #mo,html.expired #mo,html.pairing #hd,html.pairing #main,html.pairing #tk,html.pairing #ovt,html.pairing #stale,html.pairing .blob,html.expired #hd,html.expired #main,html.expired #tk,html.expired #ovt,html.expired #stale,html.expired .blob{display:none!important}
 /* The mockup's ".race span" rule also reaches the avatars inside a race card (initials pushed to the top); undo it there. */
 .race .duo2 .av{display:flex;margin-top:0;color:hsl(var(--h) 70% 88%);font-size:34px}
 /* Nobody on the board yet (a quiet start to the week or month). */
@@ -489,3 +496,187 @@ html.pairing #hd,html.pairing #main,html.pairing #tk,html.pairing #ovt,html.pair
 .sl .up span{font-size:26px;font-weight:500;color:var(--t1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sl .up.one div{flex-direction:column;align-items:flex-start;gap:6px}
 .sl .up.one b{width:auto;font-size:24px}.sl .up.one span{font-size:38px;font-weight:700;letter-spacing:-.02em;white-space:normal}
+
+/* ---------- shop goal, hall of fame, badges, flames and moments (approved mockup: tv-moments) ---------- */
+/* Podium card info: one size, one weight, all caps; icons dropped so the lines read like labels. */
+.pc-nm{text-transform:uppercase;letter-spacing:.02em}
+.pc-pts>span{text-transform:uppercase;letter-spacing:.06em}
+.pc-st,.pc-st .usd,.pc-ft .tag{font-size:21px!important;font-weight:600!important;line-height:32px;text-transform:uppercase;letter-spacing:.04em}
+.pc-st{column-gap:16px;row-gap:0;margin-top:6px}
+.pc-st span,.pc-ft .tag{gap:0}
+.pc-st svg,.pc-ft svg{display:none}
+.pc-ft{gap:16px}
+/* A 5-day streak lights the card: warm edge and name, flames behind its top edge (.fire). */
+.pc.lit,.pc.r1.lit{border-color:rgba(255,154,74,.55);background:radial-gradient(120% 60% at 50% 0%,rgba(255,138,61,.2),transparent 60%),linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.015));box-shadow:inset 0 1px 0 rgba(255,200,150,.12),0 -16px 50px -10px rgba(255,120,40,.55),0 30px 60px rgba(0,0,0,.45)}
+.pc.lit .pc-nm{color:#FFC98A;text-shadow:0 0 24px rgba(255,130,40,.55)}
+.fire{position:absolute!important;left:0;top:0;width:410px;height:480px;transform-origin:50% 100%;z-index:1;pointer-events:none;opacity:0;transition:transform .85s var(--e),opacity .5s var(--e)}
+.fire.on{opacity:1}
+.fire .fin{position:absolute!important;inset:0;transform-origin:50% 0}
+.fire svg{position:absolute!important;left:-20px;top:-130px;width:450px;height:190px;overflow:visible}
+.fire .bl{filter:blur(1.5px)}
+.lite #st .fire .bl{filter:none}
+/* Badges: a small disc in the badge's colour (--bc, with --bcs/--bcr/--bcg tints set from js). */
+.bd{display:inline-flex;align-items:center;justify-content:center;flex:none;width:26px;height:26px;border-radius:50%;background:var(--bcs);box-shadow:inset 0 0 0 1.5px var(--bcr),0 0 12px var(--bcg);color:var(--bc)}
+.bd svg{width:15px;height:15px}
+.pc-bd{position:absolute!important;right:22px;top:68px;display:flex;flex-direction:column;gap:7px}
+.pc-bd .bd{width:32px;height:32px}.pc-bd .bd svg{width:18px;height:18px}
+.lr-nm .lbd{display:inline-flex;gap:5px;margin-left:10px;vertical-align:-4px}
+.bd.pop{animation:bdpop .6s cubic-bezier(.34,1.56,.64,1)}
+@keyframes bdpop{from{transform:scale(0)}to{transform:scale(1)}}
+
+/* Lower-left panel: the shop goal and the hall of fame take turns (every 12 s); the points race only when neither has data. */
+.panel.lo{left:56px;top:666px;width:1180px;height:318px;opacity:0;visibility:hidden;transition:opacity .45s var(--e),visibility 0s .45s}
+.panel.lo.on{opacity:1;visibility:visible;transition:opacity .5s var(--e) .15s,visibility 0s}
+.lite #st .panel.lo{transition-duration:.25s,0s}
+#goal .gtot{position:absolute!important;right:34px;top:20px;text-align:right;white-space:nowrap}
+#goal .gtot b{font-size:64px;font-weight:200;line-height:1;letter-spacing:-.03em;color:#fff;font-variant-numeric:tabular-nums}
+#goal .gtot span{font-size:24px;color:var(--t2);margin-left:8px}
+#goal .gtot small{display:block;font-size:19px;color:var(--gold2);font-weight:600;margin-top:4px}
+#goal .gbar{position:absolute!important;left:30px;top:150px;width:1120px;height:30px;border-radius:15px;background:rgba(255,255,255,.07);box-shadow:inset 0 1px 3px rgba(0,0,0,.5);overflow:hidden}
+#goal .gfill{position:absolute!important;left:0;top:0;width:1120px;height:30px;border-radius:15px;background:linear-gradient(90deg,#0074BA,#3BA3E6 55%,var(--gold));box-shadow:0 0 22px rgba(59,163,230,.45);transform:translateX(-100%)}
+#goal .gshine{position:absolute!important;left:-200px;top:0;width:160px;height:30px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent)}
+#goal .ms{position:absolute!important;top:151px;width:0;height:0}
+#goal .ms .pin{position:absolute!important;left:-22px;top:-8px;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#1A2A44;border:2px solid rgba(255,255,255,.18);color:var(--t2);box-shadow:0 4px 14px rgba(0,0,0,.5)}
+#goal .ms .pin svg{width:24px;height:24px}
+#goal .ms .lb{position:absolute!important;top:44px;left:-110px;width:220px;text-align:center;line-height:1.2;font-size:19px;font-weight:600;color:var(--t2);white-space:nowrap}
+#goal .ms .lb small{display:block;font-size:16px;font-weight:500;margin-top:2px}
+#goal .ms.st .lb{left:-22px;text-align:left}
+#goal .ms.end .lb{left:-200px;text-align:right}
+#goal .ms.on .pin{background:radial-gradient(circle at 35% 30%,var(--gold2),var(--gold) 55%,#8a6420);border-color:var(--gold2);color:#0B1524;box-shadow:0 0 24px rgba(227,182,91,.55)}
+#goal .ms.on .lb{color:#fff}
+#goal .ms.on .lb small{color:var(--gold2)}
+#goal .gst{position:absolute!important;left:30px;top:268px;width:1120px;display:flex;gap:44px;font-size:19px;color:var(--t2);white-space:nowrap}
+#goal .gst b{color:#fff;font-weight:650;margin-right:6px;font-variant-numeric:tabular-nums}
+#goal .gst .ok b{color:#5EE6A8}
+#hall .hb{position:absolute!important;left:30px;top:94px;right:30px;bottom:20px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:30px}
+#hall .cts{display:flex;gap:12px}
+#hall .ct{width:128px;height:204px;border-radius:18px;background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.015));border:1px solid rgba(255,255,255,.07);display:flex;flex-direction:column;align-items:center;padding-top:14px;gap:8px}
+#hall .ct .cw{font-size:15px;color:var(--t2);font-weight:600;white-space:nowrap}
+#hall .ct .av{width:70px;height:70px;font-size:24px;margin-top:2px;box-shadow:0 0 0 3px #0B1524,0 0 0 5px var(--gold)}
+#hall .ct .cn{font-size:19px;font-weight:700;white-space:nowrap;margin-top:4px;max-width:118px;overflow:hidden;text-overflow:ellipsis}
+#hall .ct .cpt{font-size:28px;font-weight:300;color:var(--gold2);font-variant-numeric:tabular-nums;line-height:1}
+#hall .ct .cpt small{font-size:15px;color:var(--t2)}
+#hall .ct.last{border-color:rgba(227,182,91,.5);background:linear-gradient(180deg,rgba(227,182,91,.18),rgba(227,182,91,.03))}
+#hall .ct.last .cw{color:var(--gold2)}
+#hall .ct .glw{position:absolute!important;inset:-1px;border-radius:18px;box-shadow:0 0 40px 6px rgba(227,182,91,.6);opacity:0;pointer-events:none}
+#hall .rcs:empty{display:none}
+#hall .rcs{display:flex;flex-direction:column;border-left:1px solid rgba(255,255,255,.07);padding-left:28px;min-width:0}
+#hall .rc{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;height:51px;border-bottom:1px solid rgba(255,255,255,.05);padding:0 10px;border-radius:10px}
+#hall .rc:last-child{border-bottom:0}
+#hall .rc small{display:block;font-size:15px;color:var(--t2);white-space:nowrap;line-height:1.2}
+#hall .rc b{display:block;font-size:20px;font-weight:650;white-space:nowrap;line-height:1.25;overflow:hidden;text-overflow:ellipsis}
+#hall .rc em{font-style:normal;font-size:30px;font-weight:300;color:var(--gold2);white-space:nowrap;font-variant-numeric:tabular-nums}
+#hall .rc em small{display:inline;font-size:17px;color:var(--t2);margin-left:4px}
+#hall .rc .hi{position:absolute!important;inset:0;border-radius:10px;background:rgba(227,182,91,.35);opacity:0;pointer-events:none}
+
+/* Checks handed in today: a gold strip over the QR corner of the ticker for a few seconds. */
+#ck{position:absolute!important;top:0;right:0;bottom:0;z-index:3;display:flex;align-items:center;gap:14px;padding:0 24px;background:linear-gradient(90deg,#2B2214,#15120C);box-shadow:inset 0 1px 0 rgba(255,236,190,.2);border-left:1px solid rgba(241,208,142,.35);overflow:hidden;opacity:0;visibility:hidden}
+#ck .ckl{font-size:19px;font-weight:700;color:#D9BE85;white-space:nowrap;line-height:1.15}
+#ck .ckc{display:inline-flex;align-items:center;gap:9px;flex:none;height:50px;padding:0 16px 0 6px;border-radius:999px;background:rgba(241,208,142,.08);border:1px solid rgba(241,208,142,.35);color:#F3E7CF;font-size:20px;font-weight:700;white-space:nowrap}
+#ck .ckc .av{width:38px;height:38px;font-size:14px;box-shadow:0 0 0 2px rgba(241,208,142,.45)}
+#ck .ckc em{font-style:normal;font-weight:600;color:#F6DFA8}
+#ck .ckc.done{background:rgba(94,230,168,.14);border-color:rgba(94,230,168,.45)}
+#ck .ckc.done em{color:#5EE6A8}
+#ck .ckt{margin-left:auto;font-size:34px;font-weight:300;letter-spacing:-.02em;color:#F6DFA8;white-space:nowrap}
+#ck .ckt small{font-size:19px;font-weight:500;color:#B9A27A;margin-left:6px;letter-spacing:0}
+
+/* Moments layer: above the board, under the full screens (.ov). Everything in it is placed by GSAP. */
+#mo{position:absolute!important;inset:0;z-index:9;pointer-events:none}
+#mo>*{position:absolute!important}
+#dim{inset:0;background:radial-gradient(55% 55% at 34% 40%,transparent 35%,rgba(3,8,16,.62));opacity:0}
+#hl{left:56px;top:40px;width:1180px;text-align:center;font-size:52px;font-weight:700;letter-spacing:.06em;color:var(--gold2);text-shadow:0 2px 14px rgba(0,0,0,.6);white-space:nowrap;opacity:0}
+#hl span{display:inline-block}
+#ovbg{inset:0;background:radial-gradient(70% 70% at 50% 45%,rgba(3,8,16,.72),rgba(3,8,16,.9));opacity:0}
+.mov{visibility:hidden;opacity:0}
+#fx{inset:0;overflow:visible}
+#fx>*{position:absolute!important;left:0;top:0}
+#mo .rk{font-size:24px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--gold2)}
+.cf{width:12px;height:18px;border-radius:2px}
+.emb{width:7px;height:7px;margin:-3px 0 0 -3px;border-radius:50%;background:#FFB45E;box-shadow:0 0 8px #FF8A3D}
+.gdust{clip-path:polygon(50% 0,100% 80%,0 100%);background:linear-gradient(135deg,#fff,rgba(190,225,255,.5));margin:-5px 0 0 -5px}
+.chip{padding:8px 18px;border-radius:999px;background:rgba(10,20,36,.92);border:1px solid rgba(227,182,91,.5);box-shadow:0 10px 24px rgba(0,0,0,.4);font-size:26px;font-weight:800;white-space:nowrap}
+.chip em{font-style:normal;color:var(--gold);margin-left:10px}
+/* five-star review: no review text or customer names (the payload carries neither) */
+#rv{left:360px;top:230px;width:1200px;padding:56px 80px 54px;border-radius:32px;background:linear-gradient(180deg,#14284A,#0C1729);border:1px solid rgba(227,182,91,.4);box-shadow:0 40px 80px rgba(0,0,0,.55),0 0 90px rgba(227,182,91,.2);text-align:center}
+#rv .rvk{font-size:26px;font-weight:600;color:var(--gold2)}
+#rv .stars{display:flex;justify-content:center;gap:18px;margin-top:20px}
+#rv .stars svg{width:84px;height:84px;color:var(--gold);filter:drop-shadow(0 4px 14px rgba(227,182,91,.45))}
+#rv .rvw{display:flex;align-items:center;justify-content:center;gap:28px;margin-top:40px}
+#rv .rvw .av{width:120px;height:120px;font-size:40px;box-shadow:0 0 0 4px #0C1729,0 0 0 7px var(--gold)}
+#rv .rvn{font-size:76px;font-weight:700;letter-spacing:-.025em;line-height:1.05;text-align:left}
+#rv .rvs{font-size:28px;color:var(--t2);margin-top:6px;text-align:left}
+/* spotlight: every person gets airtime */
+#sp{left:250px;top:180px;width:1420px;height:600px;border-radius:36px;background:linear-gradient(180deg,#152A4A,#0B1628);border:1px solid rgba(59,163,230,.35);box-shadow:0 40px 80px rgba(0,0,0,.55),0 0 120px rgba(59,163,230,.18);display:flex;align-items:center;gap:70px;padding:0 80px}
+#sp .sp-av{flex:none;width:340px;height:340px;border-radius:50%;padding:10px;background:conic-gradient(from 200deg,var(--blue2),rgba(255,255,255,.08) 40%,var(--blue2) 70%,rgba(255,255,255,.08),var(--blue2));box-shadow:0 30px 60px -20px rgba(0,0,0,.8)}
+#sp .sp-av .av{width:100%;height:100%;font-size:110px;font-weight:700}
+#sp .sp-r{flex:1;min-width:0}
+#sp .sp-k{font-size:22px;font-weight:800;color:var(--blue2);letter-spacing:.16em;text-transform:uppercase}
+#sp .sp-n{font-size:78px;font-weight:700;letter-spacing:-.02em;margin-top:4px;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sp .sp-s{font-size:28px;color:var(--t2);margin-top:8px}
+#sp .sp-g{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:30px}
+#sp .sp-g div{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);border-radius:18px;padding:18px 22px}
+#sp .sp-g b{display:block;font-size:54px;font-weight:300;font-variant-numeric:tabular-nums;line-height:1}
+#sp .sp-g .usd{color:#5EE6A8}
+#sp .sp-g small{display:block;font-size:19px;color:var(--t2);margin-top:8px}
+#sp .sp-best{font-size:23px;color:var(--gold2);margin-top:22px;font-weight:600}
+#sp .sp-b{display:flex;gap:12px;margin-top:18px;flex-wrap:wrap}
+#sp .sp-b span{display:inline-flex;align-items:center;gap:10px;font-size:20px;font-weight:600;padding:7px 16px 7px 7px;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08)}
+#sp .sp-b span.none{padding:7px 16px;color:var(--t2)}
+#sp .sp-b .bd{width:34px;height:34px}#sp .sp-b .bd svg{width:19px;height:19px}
+/* Monday: last week's champion is crowned, then joins the hall of fame */
+#cw{left:510px;top:120px;width:900px;height:760px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+#cw>div{text-wrap:balance}
+#cw .cw-k{font-size:30px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:var(--gold2);margin-bottom:18px}
+#cw .cwn{width:110px;height:84px;color:var(--gold);filter:drop-shadow(0 6px 18px rgba(227,182,91,.6));margin-bottom:-4px}
+#cw .cw-av{width:300px;height:300px;border-radius:50%;padding:10px;background:conic-gradient(from 200deg,var(--gold),#7a5a1e 30%,var(--gold2) 55%,#7a5a1e 80%,var(--gold));box-shadow:0 0 90px rgba(227,182,91,.45)}
+#cw .cw-av .av{width:100%;height:100%;font-size:100px;font-weight:700}
+#cw .cw-n{font-size:74px;font-weight:700;color:var(--gold2);margin-top:26px;letter-spacing:-.02em;line-height:1.05}
+#cw .cw-s{font-size:30px;color:var(--t2);margin-top:8px}
+/* badge earned, shop goal hit */
+#bgo{left:460px;top:190px;width:1000px;height:620px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+#bgo .med{width:240px;height:240px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin-top:28px;color:#0B1524;background:radial-gradient(circle at 35% 30%,var(--bcl),var(--bc) 45%,var(--bcd));box-shadow:0 0 0 10px var(--bcs),0 0 0 12px var(--bcr),0 0 90px var(--bcg)}
+#bgo .med svg{width:120px;height:120px}
+#bgo h3{font-size:66px;font-weight:700;margin:44px 0 0;letter-spacing:-.015em;line-height:1.1}
+#bgo .sub{font-size:28px;color:var(--t2);margin:10px 0 0}
+/* shop record broken: the record card takes the stage, cracks and shatters */
+#rco{inset:0;overflow:hidden;background:radial-gradient(60% 60% at 50% 45%,#0E1A2C,#03080F)}
+#rco>*,#rco .win>*{position:absolute!important}
+#rco .lb{left:0;width:1920px;height:120px;background:#000;z-index:5}
+#rco .lb.t{top:0}#rco .lb.b{bottom:0}
+#rco .rays{left:410px;top:-30px;width:1100px;height:1100px;border-radius:50%;opacity:0;background:repeating-conic-gradient(from 0deg,rgba(241,208,142,.16) 0 6deg,transparent 6deg 18deg);-webkit-mask:radial-gradient(closest-side,#000 25%,transparent 100%);mask:radial-gradient(closest-side,#000 25%,transparent 100%)}
+#rco .win{left:0;top:0;width:1920px;height:1080px;opacity:0}
+#rco .win .rk{left:0;top:262px;width:1920px;text-align:center;font-size:26px;letter-spacing:.2em}
+#rco .win .ttl{left:0;top:302px;width:1920px;text-align:center;font-size:52px;font-weight:700;letter-spacing:-.015em}
+#rco .hero{left:0;top:400px;width:1920px;height:240px;display:flex;align-items:center;justify-content:center;gap:48px}
+#rco .hero .hav{width:170px;height:170px;border-radius:50%;padding:7px;background:conic-gradient(from 200deg,var(--gold),#7a5a1e 30%,var(--gold2) 55%,#7a5a1e 80%,var(--gold))}
+#rco .hero .hav .av{width:100%;height:100%;font-size:62px;font-weight:700}
+#rco .hero .num{display:block;min-width:170px;font-size:240px;font-weight:200;line-height:1;letter-spacing:-.04em;font-variant-numeric:tabular-nums;color:var(--gold2);text-shadow:0 0 60px rgba(227,182,91,.6);text-align:center}
+#rco .who{left:0;top:676px;width:1920px;text-align:center;font-size:48px;font-weight:700}
+#rco .who small{display:block;font-size:28px;font-weight:500;color:var(--gold2);margin-top:8px}
+#rco .rcard{left:680px;top:190px;width:560px;height:620px;border-radius:32px;border:2px solid rgba(241,208,142,.7);background:radial-gradient(90% 60% at 50% 0%,rgba(227,182,91,.16),transparent 70%),linear-gradient(180deg,#1A2C48,#0C1729);box-shadow:0 30px 80px rgba(0,0,0,.6),0 0 80px rgba(227,182,91,.22);text-align:center;overflow:hidden;transform-origin:50% 50%}
+#rco .rglow{left:680px;top:190px;width:560px;height:620px;border-radius:32px;box-shadow:0 0 120px rgba(227,182,91,.55);opacity:0}
+#rco .rcard>*{position:absolute!important}
+#rco .rcard .rl{left:0;top:44px;width:100%;font-size:22px;font-weight:800;letter-spacing:.2em;text-transform:uppercase;color:var(--gold2)}
+#rco .rcard .rt{left:20px;top:86px;width:520px;font-size:31px;font-weight:700;line-height:1.2}
+#rco .rcard .rnum{display:block;left:0;top:140px;width:100%;font-size:300px;font-weight:200;line-height:1;letter-spacing:-.04em;color:#fff;font-variant-numeric:tabular-nums}
+#rco .rcard .rh{left:0;bottom:44px;width:100%;display:flex;align-items:center;justify-content:center;gap:14px;font-size:26px;color:var(--t2);white-space:nowrap}
+#rco .rcard .rh .av{width:48px;height:48px;font-size:18px}
+#rco .rcard .rh b{color:#fff;font-weight:600}
+#rco .rcard svg{left:0;top:0;width:560px;height:620px;overflow:visible}
+#rco .rcard svg path{fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1}
+#rco .rcard.glint svg path{filter:drop-shadow(0 0 6px rgba(255,255,255,.8))}
+#rco .shard{overflow:hidden}
+#rco .shard>*{position:absolute!important}
+#rco .shard .rcard{left:0;top:0;box-shadow:none}
+#rco .shard .gl{left:0;top:0}
+#rco .rchip{left:0;top:840px;width:1920px;display:flex;justify-content:center}
+#rco .rchip>div{display:flex;align-items:center;gap:16px;height:76px;padding:0 30px 0 12px;border-radius:38px;background:rgba(255,255,255,.07);border:1.5px solid rgba(255,255,255,.14);transition:border-color .25s,background .25s}
+#rco .rchip>div.tie{border-color:var(--gold2);background:rgba(227,182,91,.14)}
+#rco .rchip .av{width:52px;height:52px;font-size:20px}
+#rco .rchip p{font-size:28px;font-weight:700}
+#rco .rchip small{font-size:24px;font-weight:500;color:var(--t2);min-width:190px}
+#rco .rchip .tie small{color:var(--gold2)}
+#rco .rchip b{font-size:48px;font-weight:300;font-variant-numeric:tabular-nums;min-width:40px;text-align:right}
+#rco .flash{inset:0;opacity:0;background:radial-gradient(700px 560px at 960px 490px,rgba(255,226,160,.95),rgba(227,182,91,.3) 45%,transparent 75%)}
+/* While the record takes the whole screen, the board behind it is not drawn (a slow 4K TV composites less). */
+html.rec #main,html.rec .blob,html.rec #hd,html.rec #tk{visibility:hidden}

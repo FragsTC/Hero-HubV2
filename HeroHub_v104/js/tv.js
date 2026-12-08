@@ -44,7 +44,8 @@ const I = {
  usr:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c.8-3.6 3.6-5.6 7-5.6s6.2 2 7 5.6"/></svg>',
  chat:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5h14v10H10l-4 4v-4H5z"/><path d="M9 9.5h6M9 12h4"/></svg>',
  shld:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M8.8 12l2.2 2.2 4.2-4.4"/></svg>',
- crown:'<svg viewBox="0 0 44 32"><path d="M3 9l10 8L22 3l9 14 10-8-4 20H7z" fill="currentColor"/></svg>'
+ crown:'<svg viewBox="0 0 44 32"><path d="M3 9l10 8L22 3l9 14 10-8-4 20H7z" fill="currentColor"/></svg>',
+ chk:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h6M7 14h4M15.5 13l1.5 1.5 3-3"/></svg>'
 };
 
 // The ways to score. Labels are window.hqPointKinds' (js/preload.js), copied because the TV loads no app scripts.
@@ -127,8 +128,8 @@ function MI(k) {
   let trail = Array.isArray(P.pace) ? P.pace.map(Number) : [];
   trail = Array.from({ length: len }, (_, i) => (i < trail.length ? trail[i] : trail.length ? trail[trail.length - 1] : 0) || 0);
   return k === 'w'
-    ? { len, today, xl, trail, sub: 'Week of ' + monthDay(s), cs: 'this week', rcs: 'Top five, Monday to today', cdl: 'Resets<br>Monday in', tl: "Last week's best", pc: "last week's best pace", secs: Math.max(0, Math.floor((P.end - n) / 1000)) }
-    : { len, today, xl, trail, sub: mon + ' race', cs: 'in ' + mon, rcs: 'Top five, ' + mon + ' 1 to today', cdl: 'Month<br>ends in', tl: (last ? last + ' best' : 'Last month'), pc: (last ? last + "'s best pace" : "last month's best pace"), secs: Math.max(0, Math.floor((P.end - n) / 1000)) };
+    ? { len, today, xl, trail, sub: 'Week of ' + monthDay(s), cs: 'this week', rcs: 'Top five, Monday to today', cdl: 'Week ends in', tl: "Last week's best", pc: "last week's best pace", secs: Math.max(0, Math.floor((P.end - n) / 1000)) }
+    : { len, today, xl, trail, sub: mon + ' race', cs: 'in ' + mon, rcs: 'Top five, ' + mon + ' 1 to today', cdl: mon + ' race ends in', tl: (last ? last + ' best' : 'Last month'), pc: (last ? last + "'s best pace" : "last month's best pace"), secs: Math.max(0, Math.floor((P.end - n) / 1000)) };
 }
 
 // ---------- people ----------
@@ -208,7 +209,7 @@ function els(p) {
   const key = p.n + '|' + photoUrl(p);
   if (!e) {
     const pod = $('pod'), rows = $('rows');
-    pod.insertAdjacentHTML('beforeend', `<div class="pc" data-id="${esc(p.id)}" style="opacity:0"><span class="pc-rk"></span><span class="pc-mv"></span><div class="pc-av"><span class="crown">${I.crown}</span><span class="ring"></span>${av(p)}</div><div class="pc-nm">${esc(p.n)}</div><div class="pc-pts"><b class="odo"></b><span>pts</span></div><div class="pc-st"></div><div class="pc-ft"></div></div>`);
+    pod.insertAdjacentHTML('beforeend', `<div class="pc" data-id="${esc(p.id)}" style="opacity:0"><span class="pc-rk"></span><span class="pc-mv"></span><div class="pc-av"><span class="crown">${I.crown}</span><span class="ring"></span>${av(p)}</div><div class="pc-nm">${esc(p.n)}</div><div class="pc-pts"><b class="odo"></b><span>pts</span></div><div class="pc-st"></div><div class="pc-ft"></div><div class="pc-bd"></div></div>`);
     rows.insertAdjacentHTML('beforeend', `<div class="lr" data-id="${esc(p.id)}" style="opacity:0"><span class="lr-rk"></span><span class="lr-mv"></span>${av(p)}<div class="lr-tx"><div class="lr-nm"><span class="nmt">${esc(p.n)}</span><span class="nbx"></span></div><div class="lr-sub"></div></div><div class="lr-pt"><b class="odo"></b><i class="bar"><i></i></i></div></div>`);
     e = EL[p.id] = { c: pod.lastElementChild, r: rows.lastElementChild, key };
     e.c._new = e.r._new = true;
@@ -253,12 +254,12 @@ function marks(p, k) {
 const pages = (n) => Math.max(1, Math.ceil((n - 3) / 5));
 function labels() {
   const M = MI(mode);
-  $('sub').textContent = M.sub; $('cdl').innerHTML = M.cdl;
+  $('cdl').textContent = M.cdl;
   $('sg-m').textContent = MI('m').sub;
 }
 function render() {
   if (!srv || expired) return;
-  labels();
+  labels(); litNow.clear();
   const k = mode, M = MI(k), s = sorted(k), lead = s.length ? pts(s[0], k) : 0, np = pages(s.length);
   if (pg >= np) pg = 0;
   const on = new Set(s.map((p) => p.id));
@@ -268,18 +269,19 @@ function render() {
   });
   s.forEach((p, i) => {
     const { c, r } = els(p), v = pts(p, k), d = (PREV[k][p.id] != null ? PREV[k][p.id] : i) - i, mk = marks(p, k), rk = rankOf(p, k, s);
-    const ahead = s.slice(0, i).reverse().find((q) => pts(q, k) > v);
-    const chase = i === 0 ? '' : ahead ? `${pts(ahead, k) - v + 1} to pass ${esc(first(ahead.n))}` : '';
     const tie = rk.t ? s.filter((q) => q !== p && pts(q, k) === v).map((q) => first(q.n))[0] : '';
     if (i < 3) {
-      const S = SLOT[i]; c.style.opacity = 1; c.style.zIndex = i === 0 ? 3 : 2; place(c, `translate(${S.x}px,${TOP}px) scale(${S.s})`); c.style.setProperty('--tf', c.style.transform);
-      c.className = 'pc r' + (i + 1) + (c.classList.contains('hit') ? ' hit' : ''); c.style.setProperty('--md', MED[i]);
+      const S = SLOT[i], tf = `translate(${S.x}px,${TOP}px) scale(${S.s})`, lit = strk(p) >= 5 && !igniting.has(p.id); c.style.opacity = 1; c.style.zIndex = i === 0 ? 3 : 2; place(c, tf); c.style.setProperty('--tf', c.style.transform);
+      c.className = 'pc r' + (i + 1) + (c.classList.contains('hit') ? ' hit' : '') + (lit ? ' lit' : ''); c.style.setProperty('--md', MED[i]);
+      if (lit) { fireOn(p.id, tf); litNow.add(p.id); }
       c.querySelector('.pc-rk').innerHTML = rk.t ? `<small>T</small>${rk.r}` : rk.r; c.querySelector('.pc-mv').innerHTML = mvHtml(d);
       odo(c.querySelector('.odo'), v);
       c.querySelector('.pc-st').innerHTML = `<span>${I.sell}${pl(p[k].up, 'upsell')}</span><span>${I.star}${pl(p[k].s5, 'review')}</span>${p[k].usd ? `<span class="usd">$${p[k].usd.toLocaleString('en-US')} earned</span>` : ''}`;
-      const tg = [i === 0 ? (s[1] ? `<span class="tag gd">Leads by ${v - pts(s[1], k)}</span>` : '') : tie ? `<span class="tag ch">Tied with ${esc(tie)}</span>` : chase ? `<span class="tag ch">${chase}</span>` : ''];
-      if (mk[0]) tg.push(`<span class="tag ${mk[0][0]}">${mk[0][2]}${mk[0][1]}</span>`);
+      // Tags: a tie, then the marks (a lit card's streak first). No "Leads by" or "N to pass" (the owner's call).
+      const tg = tie ? [`<span class="tag ch">Tied with ${esc(tie)}</span>`] : [];
+      (lit ? [...mk.filter((m) => m[0] === 'st'), ...mk.filter((m) => m[0] !== 'st')] : mk).slice(0, tie ? 1 : 2).forEach((m) => tg.push(`<span class="tag ${m[0]}">${m[2]}${m[1]}</span>`));
       c.querySelector('.pc-ft').innerHTML = tg.join('');
+      setHtml(c.querySelector('.pc-bd'), badgesOf(p.id).slice(0, 5).map((b) => bdOne(b, bdPop === p.id + '|' + b ? 'pop' : '')).join(''));
       r.style.opacity = 0; r.style.pointerEvents = 'none'; place(r, 'translateY(-40px)');
     } else {
       const page = Math.floor((i - 3) / 5), slot = (i - 3) % 5, vis = page === pg;
@@ -287,8 +289,10 @@ function render() {
       r.style.opacity = vis ? 1 : 0; place(r, `translateY(${slot * 82 + (vis ? 0 : page < pg ? -24 : 24)}px)`);
       const rkEl = r.querySelector('.lr-rk'); rkEl.textContent = rk.t ? 'T-' + rk.r : rk.r; rkEl.classList.toggle('t', rk.t); r.querySelector('.lr-mv').innerHTML = mvHtml(d);
       odo(r.querySelector('.odo'), v); r.querySelector('.bar i').style.transform = `scaleX(${lead ? v / lead : 0})`;
-      const sub = []; if (tie) sub.push(`<span class="s">Tied with ${esc(tie)}</span>`); else if (chase && i < 8) sub.push(`<span class="c">${chase}</span>`);
-      r.querySelector('.nbx').innerHTML = mk.slice(0, 2).map((m) => `<span class="nb ${m[0]}" title="${esc(m[1])}">${m[2]}${m[0] === 'st' ? p.w.streak : ''}</span>`).join('');
+      const sub = []; if (tie) sub.push(`<span class="s">Tied with ${esc(tie)}</span>`);
+      const bds = badgesOf(p.id);
+      setHtml(r.querySelector('.nbx'), mk.slice(0, bds.length ? 1 : 2).map((m) => `<span class="nb ${m[0]}" title="${esc(m[1])}">${m[2]}${m[0] === 'st' ? p.w.streak : ''}</span>`).join('')
+        + (bds.length ? `<span class="lbd">${bds.slice(0, 3).map((b) => bdOne(b, bdPop === p.id + '|' + b ? 'pop' : '')).join('')}</span>` : ''));
       if (!sub.length) sub.push(`<span class="q">${pl(p[k].up, 'upsell')}, ${pl(p[k].s5, 'review')}</span>`);
       if (p[k].usd) sub.push(`<span class="usd">$${p[k].usd.toLocaleString('en-US')}</span>`);
       r.querySelector('.lr-sub').innerHTML = sub.join('');
@@ -298,7 +302,8 @@ function render() {
   emptyNote($('rows'), s.length > 3 ? '' : 'Ranks 4 and down show here.');
   const a = 4 + pg * 5, b = Math.min(Math.max(s.length, 8), a + 4); $('chs').textContent = `Ranks ${a} to ${b} ${M.cs}`;
   $('pgd').innerHTML = np > 1 ? Array.from({ length: np }, (_, j) => `<i class="${j === pg ? 'on' : ''}"></i>`).join('') : '';
-  chart(false);
+  Object.keys(FIRE).forEach((id) => { if (!litNow.has(id)) fireOff(id); });
+  lower();
 }
 function emptyNote(box, t) {
   let e = box.querySelector(':scope > .empty');
@@ -420,7 +425,7 @@ function seedTicker() {
 // ---------- countdown and the 1-second clock ----------
 function clock() {
   if (!srv || expired) return;
-  const x = MI(mode).secs; odo($('cd-d'), Math.floor(x / 86400), 2); odo($('cd-h'), Math.floor(x % 86400 / 3600), 2); odo($('cd-m'), Math.floor(x % 3600 / 60), 2); odo($('cd-s'), x % 60, 2);
+  cdTick(MI(mode).secs);
   if (nightOn) { const tm = $('nb').querySelector('.tm'), c = clock12(now()); if (tm) tm.innerHTML = `${c.t}<small>${c.ap}</small>`; }
 }
 setInterval(() => { clock(); conn(); }, 1000);
@@ -432,7 +437,8 @@ function setMode(k, instant) {
     ['w', 'm'].forEach((x) => { const el = $('sg-' + x); el.classList.toggle('on', x === k); el.setAttribute('aria-selected', x === k); }); $('seg').classList.toggle('m', k === 'm');
     document.querySelectorAll('.pc .odo,.lr .odo').forEach((e) => { e._zero = true; });
     if (!instant) odoWait = performance.now() + 500;
-    render(); chart(true); clock(); spot();
+    Object.keys(CD).forEach((u) => { delete CD[u]; });
+    render(); if (low === 'race') chart(true); clock(); spot();
   };
   // The new board is built while faded out; the fade back in starts on a later frame, after that work is painted,
   // so a slow TV does not drop the first frames of it.
@@ -477,11 +483,6 @@ function overtake(p, q, place) {
   clearTimeout(o._g); o._g = setTimeout(() => o.classList.add('go'), 550);
   clearTimeout(o._t); o._t = setTimeout(() => o.classList.remove('on'), 5600);
 }
-function champion() {
-  const c = srv.week.champion_last, p = who(c); if (!p) return false;
-  $('ci').innerHTML = `<div class="wav"><span class="cr">${I.crown}</span><span class="ring"></span>${av(p)}</div><div class="k">Champion, week of ${monthDay(dayStart(dayNo(srv.week.start) - 7))}</div><div class="n">${esc(p.n)}</div><div class="j">Top of the board last week</div><div class="pl"><b>${+c.total || 0}</b><span>points</span></div><div class="mv2">A new week starts now. Everyone is back to 0.</div>`;
-  burst($('champ'), true); show('champ', 7000); return true;
-}
 // The last work day (yesterday, or Saturday on a Monday): its points per person, and counts from the latest events.
 function lastDay() {
   const today = dayNo(now()); let dn = today - 1; if (new Date(dn * 864e5).getUTCDay() === 0) dn--;
@@ -499,7 +500,7 @@ function recapHtml() {
   const n = (a) => a.length + (L.cut ? '+' : '');
   const date = (L.label === 'Yesterday' ? 'Yesterday, ' + DAYS[new Date(L.dn * 864e5).getUTCDay()] + ' ' : L.label + ', ') + monthDay(L.t0);
   const tu = top ? L.ups.filter((e) => e.staff_id === top.p.id).length : 0;
-  const foot = s.length > 1 ? (pts(s[0], 'w') > pts(s[1], 'w') ? `Today: <b>${esc(first(s[0].n))}</b> leads by <b>${pl(pts(s[0], 'w') - pts(s[1], 'w'), 'point')}</b>. The week resets Monday.` : `Today: <b>${esc(first(s[0].n))}</b> and <b>${esc(first(s[1].n))}</b> are level at the top. The week resets Monday.`)
+  const foot = s.length > 1 ? (pts(s[0], 'w') > pts(s[1], 'w') ? `Today: <b>${esc(first(s[0].n))}</b> is on top. The week resets Monday.` : `Today: <b>${esc(first(s[0].n))}</b> and <b>${esc(first(s[1].n))}</b> are level at the top. The week resets Monday.`)
     : s.length ? `Today: <b>${esc(first(s[0].n))}</b> leads. The week resets Monday.` : 'Today: the first approved upsell takes the lead.';
   return `<div class="d">${esc(date)}</div><h2>Good work ${when}, crew</h2>
    <div class="cols"><div class="col"><small>Top seller</small>${top ? `<div class="who"><div class="wv"><span class="ring"></span>${av(top.p)}</div><div><b>${esc(top.p.n)}</b><div class="sub">${tu ? pl(tu, 'upsell') + ' approved, ' : ''}${pl(top.v, 'point')}</div></div></div>` : '<div class="sub" style="margin-top:20px">Nobody on the board</div>'}</div>
@@ -526,7 +527,7 @@ function freshHtml() {
 function setNight(on) {
   if (on) {
     $('nb').innerHTML = nightHtml();
-    if (!nightOn) { nightOn = true; for (let i = Q.length - 1; i >= 0; i--) if (Q[i].t === 'ev' || Q[i].t === 'cheer') Q.splice(i, 1); show('night', 0); }
+    if (!nightOn) { nightOn = true; for (let i = Q.length - 1; i >= 0; i--) if (BOARD.has(Q[i].t)) release(Q.splice(i, 1)[0]); show('night', 0); }
   } else if (nightOn) { nightOn = false; $('night').classList.remove('on'); }
 }
 function setFresh(on) {
@@ -611,14 +612,14 @@ function playEvent(e, done) {
   if (from < 0) render();                                      // new on the board: put their card in place first
   if (at >= 3) { const page = Math.floor((at - 3) / 5); if (page !== pg) { pg = page; render(); } }
   const tgt = at < 3 ? els(p).c : els(p).r;
-  fly(+e.points || 0, tgt, () => {
+  (e.kind === 'star5' && G() ? reviewFly : fly)(+e.points || 0, tgt, () => {
     render();
     const el = to < 3 ? EL[p.id].c : EL[p.id].r; el.classList.add('hit'); setTimeout(() => el.classList.remove('hit'), 1800);
     evCount++;
     let wait = 900;
     if (!quiet()) {
       if (from >= 0 && to < from && !pb) { setTimeout(() => overtake(p, sb[to], to + 1), 500); wait = 1200; }
-      else if (pb || evCount % 3 === 0 || (from >= 0 && from - to >= 2)) { setTimeout(() => winMoment(p, e, fromW, sorted('w').indexOf(p), pb), 700); wait = 1400; }
+      else if (pb || (e.kind !== 'star5' && (evCount % 3 === 0 || (from >= 0 && from - to >= 2)))) { setTimeout(() => winMoment(p, e, fromW, sorted('w').indexOf(p), pb), 700); wait = 1400; }
     }
     setTimeout(() => idle(done), wait);
   });
@@ -629,7 +630,7 @@ function idle(done) { if (busy || $('ovt').classList.contains('on')) setTimeout(
 function later() { clearTimeout(pumpT); pumpT = setTimeout(pump, 300); }
 function pump() {
   if (running || !Q.length || expired) return;
-  const it = Q[0], ok = it.t === 'ev' || it.t === 'cheer' ? !quiet() : cmdGate();
+  const it = Q[0], ok = BOARD.has(it.t) ? !quiet() : cmdGate();
   if (!ok) return later();
   Q.shift(); running = true;
   const done = () => { running = false; if (!Q.length && srv) { load(); render(); } pump(); };
@@ -638,10 +639,599 @@ function pump() {
     else if (it.t === 'cheer') { if (PP[it.id]) cheers(PP[it.id], it.n); setTimeout(done, 2400); }
     else if (it.t === 'huddle') huddle(done);
     else if (it.t === 'shout') { shout(it.s); setTimeout(done, 6600); }
-    else if (it.t === 'champ') { if (champion()) setTimeout(done, 7100); else done(); }
+    else if (it.t === 'champ') { if (who(srv.week.champion_last)) runM(mCrown, it, done); else done(); }
+    else if (MOM[it.t]) runM(MOM[it.t], it, done);
     else done();
   } catch (err) { flying = false; done(); }
 }
+
+// ---------- shop goal, hall of fame, badges, flames, countdown and the moments that go with them ----------
+// From the approved mockup (tv-moments). Data per the build contract: goal, records, badges, champions, checks_today.
+const RM = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+const lite = () => RM || document.documentElement.classList.contains('lite');
+const G = () => window.gsap || null;
+const D = (s) => (lite() ? 0 : s);                 // a flourish: none in low-power mode
+const wait = (s) => new Promise((r) => setTimeout(r, s * 1000));
+const play = (tl) => new Promise((r) => { tl.eventCallback('onComplete', r); if (!tl.duration()) r(); });
+const fmtN = (n) => Math.round(+n || 0).toLocaleString('en-US');
+const HD = '#hd .mark, #hd .vr, #hd .ttl, #hd .seg';
+const setHtml = (el, h) => { if (el && el._h !== h) { el._h = h; el.innerHTML = h; } };
+// A box's place on the 1920 x 1080 stage, whatever the screen's scale.
+function srect(el) { const sr = $('st').getBoundingClientRect(), k = sr.width / 1920 || 1, r = el.getBoundingClientRect(); return { x: (r.left - sr.left) / k, y: (r.top - sr.top) / k, w: r.width / k, h: r.height / k }; }
+const SV = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const IC = {
+  up: SV('<path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/>'),
+  star: SV('<path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/>'),
+  flame: SV('<path d="M12 3c.8 3.2 4.8 5.2 4.8 10.2a4.8 4.8 0 0 1-9.6 0c0-2.2 1-3.7 2.1-4.8.3 1.5 1 2.5 2.1 2.9-.3-3 .1-5.7.6-8.3z"/>'),
+  flag: SV('<path d="M6 21V4M6 4h11l-2.2 4L17 12H6"/>'),
+  usd: SV('<path d="M12 3v18M16.3 7.6C15.8 6 14.2 5 12 5c-2.6 0-4.3 1.3-4.3 3.1 0 4.3 8.6 2.4 8.6 6.8 0 1.9-1.7 3.3-4.3 3.3-2.4 0-4.1-1-4.6-2.7"/>'),
+  cup: SV('<path d="M5 8h11v6a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 10h1.5a2.5 2.5 0 0 1 0 5H16M8 3v2M11 3v2"/>'),
+  box: SV('<path d="M4 10h16v10H4zM3 7h18v3H3zM12 7v13M12 7c-1.5-3.5-5.5-3.5-5.5-1.2S10 7 12 7c2 0 5.5-.9 5.5-1.2S13.5 3.5 12 7"/>'),
+  pizza: SV('<path d="M3.5 7.5C9 3 15 3 20.5 7.5L12 21z"/><circle cx="10" cy="10" r="1.2"/><circle cx="14" cy="13" r="1.2"/><circle cx="12" cy="16.5" r=".9"/>'),
+  gift: SV('<rect x="3.5" y="8" width="17" height="4" rx="1"/><path d="M5 12v8h14v-8M12 8v12M12 8S10.6 4.2 8.4 4.4C6.5 4.6 7 8 12 8zm0 0s1.4-3.8 3.6-3.6C17.5 4.6 17 8 12 8z"/>'),
+  trophy: SV('<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5.5a2.5 2.5 0 0 0 2.6 3.9M16 6h2.5a2.5 2.5 0 0 1-2.6 3.9M12 13v3.5M8.5 20h7M10 16.5h4V20h-4z"/>')
+};
+const STAR = '<svg viewBox="0 0 24 24"><path fill="currentColor" d="m12 2.8 2.8 5.7 6.3.9-4.6 4.4 1.1 6.2L12 17l-5.6 3 1.1-6.2-4.6-4.4 6.3-.9z"/></svg>';
+const CROWN = '<svg class="cwn" viewBox="0 0 46 36"><path fill="currentColor" d="M3 30 0 8l12 9L23 0l11 17 12-9-3 22z"/><rect fill="currentColor" x="3" y="31" width="40" height="5" rx="2"/></svg>';
+// Badge keys from the contract, in the order they show on a card.
+const BD = { first: { ic: 'flag', c: '#3BA3E6', t: 'First on the board', d: 'First approved upsell of the week' },
+  stars: { ic: 'star', c: '#E3B65B', t: 'Five stars', d: '5 five-star reviews in a week' },
+  streak: { ic: 'flame', c: '#F5A35C', t: 'On a roll', d: '10-day upsell streak' },
+  grand: { ic: 'usd', c: '#5EE6A8', t: 'Grand month', d: '$1,000 earned in a month' },
+  ace: { ic: 'up', c: '#4FE3C4', t: 'Upsell ace', d: '10 approved upsells in a month' } };
+// Tints of a badge colour, as custom properties (no color-mix, which an older TV browser may not have).
+function tint(hex) {
+  const n = parseInt(hex.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255], a = (x) => `rgba(${c.join(',')},${x})`;
+  const mix = (t, f) => 'rgb(' + c.map((v) => Math.round(v + (t - v) * f)).join(',') + ')';
+  return { '--bc': hex, '--bcs': a(.18), '--bcr': a(.7), '--bcg': a(.3), '--bcl': mix(255, .4), '--bcd': mix(0, .5) };
+}
+const tintCss = (hex) => Object.entries(tint(hex)).map(([k, v]) => k + ':' + v).join(';');
+const bdOne = (k, cls) => `<i class="bd ${cls || ''}" style="${tintCss(BD[k].c)}" title="${esc(BD[k].t)}">${IC[BD[k].ic]}</i>`;
+const bdHold = new Set();   // badges whose moment hasn't played yet: they land on the card when it does
+let bdPop = '';             // person|badge to pop in on the next render
+function badgesOf(id) {
+  const has = new Set(); (srv && Array.isArray(srv.badges) ? srv.badges : []).forEach((b) => { if (b && String(b.staff_id) === id && BD[b.key] && !bdHold.has(String(b.ref))) has.add(b.key); });
+  return Object.keys(BD).filter((k) => has.has(k));
+}
+
+// Flames behind a card's top edge at a 5-day streak. Drawn once and still at rest; they rise when the streak lights.
+const FIRE = {}, litNow = new Set(), igniting = new Set();
+const strk = (p) => (p.w && p.w.streak) || (p.m && p.m.streak) || 0;
+function fireFor(id) {
+  if (FIRE[id]) return FIRE[id];
+  let outer = '', inner = '';
+  for (let k = 0; k < 12; k++) {
+    const x = 78 + k * 26.5 + (rnd() - .5) * 6, h = 48 + 62 * Math.sin(Math.PI * (k + .5) / 12) + rnd() * 14, w = 34 + rnd() * 14, b = 168;
+    const pth = (w, h) => `M${(x - w / 2).toFixed(1)},${b} C${(x - w / 2).toFixed(1)},${(b - h * .45).toFixed(1)} ${(x - w * .12).toFixed(1)},${(b - h * .7).toFixed(1)} ${x.toFixed(1)},${(b - h).toFixed(1)} C${(x + w * .16).toFixed(1)},${(b - h * .66).toFixed(1)} ${(x + w / 2).toFixed(1)},${(b - h * .42).toFixed(1)} ${(x + w / 2).toFixed(1)},${b} Z`;
+    outer += `<path fill="url(#fo)" d="${pth(w, h)}"/>`; inner += `<path fill="url(#fi)" d="${pth(w * .55, h * .62)}"/>`;
+  }
+  const el = document.createElement('div'); el.className = 'fire';
+  el.innerHTML = `<div class="fin"><svg viewBox="0 0 450 190" aria-hidden="true"><ellipse cx="225" cy="160" rx="180" ry="60" fill="url(#fg)"/><g class="bl">${outer}</g><g>${inner}</g></svg></div>`;
+  $('pod').insertBefore(el, $('pod').firstChild);
+  return (FIRE[id] = el);
+}
+function fireOn(id, tf) {
+  const f = fireFor(id);
+  if (!f._tf) { f.style.transition = 'none'; f.style.transform = tf; void f.offsetWidth; f.style.transition = ''; }
+  if (f._tf !== tf) { f._tf = tf; f.style.transform = tf; }
+  f.classList.add('on');
+}
+function fireOff(id) { const f = FIRE[id]; if (f) f.classList.remove('on'); }
+
+// ---------- the lower-left panel: shop goal and hall of fame take turns; the old points race when neither has data ----------
+let low = '', gTot = null, gPend = false, gKey = '';
+const goalOK = () => !!(srv && srv.goal && typeof srv.goal === 'object' && +srv.goal.target > 0 && Array.isArray(srv.goal.rewards) && srv.goal.rewards.length);
+const hallOK = () => !!(srv && ((Array.isArray(srv.champions) && srv.champions.length) || (Array.isArray(srv.records) && srv.records.length)));
+function lowList() { const a = []; if (goalOK()) a.push('goal'); if (hallOK()) a.push('hall'); return a.length ? a : ['race']; }
+function setLow(n) {
+  if (n === low) return;
+  low = n; ['goal', 'hall', 'race'].forEach((x) => $(x).classList.toggle('on', x === n));
+  if (n === 'race') chart(false);
+  if (n === 'goal') drawGoal();
+  if (n === 'hall') { drawHall(); const g = G(); if (g && !lite()) g.from('#hall .ct, #hall .rc', { y: 16, opacity: 0, duration: .45, stagger: .05, ease: 'power3.out', delay: .2, clearProps: 'transform,opacity' }); }
+}
+function lower() {
+  const a = lowList(); if (!a.includes(low)) setLow(a[0]);
+  if (goalOK()) drawGoal(); if (hallOK()) drawHall(); if (low === 'race') chart(false);
+}
+// Every 12 seconds, never while a moment is showing.
+setInterval(() => { if (!srv || expired || quiet() || running) return; const a = lowList(); if (a.length > 1) setLow(a[(a.indexOf(low) + 1) % a.length]); }, 12000);
+
+function goalRewards() { return srv.goal.rewards.filter((r) => r && +r.at > 0).map((r) => ({ at: +r.at, name: String(r.name || ''), icon: IC[r.icon] ? r.icon : 'gift' })).sort((a, b) => a.at - b.at); }
+const gx = (v) => Math.min(1, Math.max(0, v / Math.max(1, +srv.goal.target))) * 1120;
+const lc1 = (t) => (/^[A-Z][a-z]/.test(t) ? t[0].toLowerCase() + t.slice(1) : t);
+// Everything but the rolling number and the bar: labels, pins (lit up to `tot`), the stats row.
+function goalStatic(tot) {
+  const g = srv.goal, T = Math.max(1, +g.target), rw = goalRewards(), prize = rw.length ? rw[rw.length - 1].name : '', pk = g.period === 'm' ? 'm' : 'w';
+  const mon = MONTHS[et(per('m').start).m - 1];
+  $('gsub').textContent = `Hit ${fmtN(T)} as a crew ${pk === 'w' ? 'this week' : 'in ' + mon}${prize ? ': ' + lc1(prize) + ' on us' : ''}`;
+  $('gof').textContent = `/ ${fmtN(T)} pts`;
+  const left = Math.max(0, +g.days_left || 0), togo = T - tot;
+  $('gleft').textContent = togo > 0 ? `${fmtN(togo)} to go${left ? ' · ' + pl(left, 'day') + ' left' : ''}` : `Goal hit. ${prize ? cap(prize) + ' is on us' : 'Nice work, crew'}`;
+  setHtml($('gms'), rw.map((r, i) => { const x = gx(r.at), on = tot >= r.at, end = i === rw.length - 1;
+    return `<div class="ms${on ? ' on' : ''}${end ? ' end' : x < 110 ? ' st' : ''}" data-v="${r.at}" style="left:${(30 + x - (end ? 12 : 0)).toFixed(1)}px"><i class="pin">${IC[r.icon]}</i><p class="lb">${esc(r.name)}<small>${on ? 'Unlocked' : fmtN(r.at) + ' pts'}</small></p></div>`; }).join(''));
+  const M = MI(pk), el = Math.max(1, todayIdx(pk) + 1), pace = Math.round(tot / el * M.len), b = g.best && +g.best.total > 0 ? g.best : null;
+  setHtml($('gst'), `<span><b>+${fmtN(Math.max(0, +g.today || 0))}</b>pts today</span><span class="${pace >= T ? 'ok' : ''}"><b>${fmtN(pace)}</b>on pace for this ${pk === 'w' ? 'week' : 'month'}</span>`
+    + (b ? `<span><b>${fmtN(b.total)}</b>best crew ${pk === 'w' ? 'week' : 'month'}, ${esc(b.label || '')}</span>` : ''));
+}
+function goalNum(v) { $('gnum').textContent = fmtN(v); $('gfill').style.transform = `translateX(${(gx(v) / 11.2 - 100).toFixed(2)}%)`; }
+function drawGoal() { if (!goalOK()) return; const t = gTot == null ? Math.max(0, +srv.goal.total || 0) : gTot; goalStatic(t); goalNum(t); }
+// The total moved without crossing a prize: roll the number, run the bar's light along once.
+function goalRoll(to) {
+  const g = G(), from = gTot; gTot = to;
+  if (!goalOK()) return;
+  if (!g || lite() || low !== 'goal' || from == null || to <= from) { drawGoal(); return; }
+  goalStatic(to); const o = { v: from };
+  g.to(o, { v: to, duration: 1, ease: 'power2.out', onUpdate: () => goalNum(o.v) });
+  g.fromTo('#gshine', { x: 0 }, { x: gx(to) + 200, duration: 1.1, ease: 'power2.out' });
+}
+
+function drawHall() {
+  if (!hallOK()) return;
+  const lw = (() => { const p = et(dayStart(dayNo(srv.week.start) - 7) + 12 * 3600e3); return MONTHS[p.m - 1].slice(0, 3) + ' ' + p.d; })();
+  setHtml($('cts'), (srv.champions || []).slice(0, 5).map((c, k) => { const p = who(c); if (!p) return '';
+    const w = words(p.n), nm = w.length > 1 ? w[0] + ' ' + w[w.length - 1][0] + '.' : p.n;
+    return `<div class="ct${k === 0 ? ' last' : ''}"><span class="cw">${k === 0 && c.label === lw ? 'Last week' : 'Week of ' + esc(c.label || '')}</span>${av(p)}<b class="cn">${esc(nm)}</b><span class="cpt">${fmtN(c.total)}<small> pts</small></span><i class="glw"></i></div>`; }).join(''));
+  setHtml($('rcs'), (srv.records || []).slice(0, 4).map((r) => r && r.t ? `<div class="rc" data-k="${esc(r.k)}"><i class="hi"></i><div><small>${esc(r.t)}</small><b>${esc(r.name || '')}</b></div><em>${fmtN(r.v)}${r.unit ? `<small>${esc(r.unit)}</small>` : ''}</em></div>` : '').join(''));
+}
+
+// ---------- countdown: split-flap tiles ----------
+const CD = {};
+let tiles = null;
+function cdSet(t, txt, anim) {
+  const w = t.querySelector('.w'), old = w.dataset.v || txt, half = (cls, v) => `<span class="hf ${cls}"><b>${v}</b></span>`, g = G();
+  w.dataset.v = txt;
+  if (!anim || !g) { w.innerHTML = half('tp', txt) + half('bt', txt); return; }
+  w.innerHTML = half('tp', txt) + half('bt', old) + half('tp fl', old) + half('bt fl', txt);
+  const [ft, fb] = w.querySelectorAll('.fl');
+  g.timeline({ onComplete: () => { if (w.dataset.v === txt) w.innerHTML = half('tp', txt) + half('bt', txt); } })
+    .fromTo(ft, { rotationX: 0 }, { rotationX: -90, duration: .22, ease: 'power2.in' })
+    .fromTo(fb, { rotationX: 90 }, { rotationX: 0, duration: .26, ease: 'power2.out' });
+}
+function cdTick(x) {
+  if (!tiles) tiles = [...document.querySelectorAll('.cd .tile')];
+  const v = { d: Math.min(99, Math.floor(x / 86400)), h: Math.floor(x % 86400 / 3600), m: Math.floor(x % 3600 / 60), s: x % 60 }, flip = !lite() && !document.hidden;
+  tiles.forEach((t) => { const u = t.dataset.u, txt = String(v[u]).padStart(2, '0'); if (CD[u] === txt) return; cdSet(t, txt, flip && CD[u] != null); CD[u] = txt; t.classList.toggle('urgent', v.d === 0 && v.h < 6); });
+}
+
+// ---------- moment helpers ----------
+const BOARD = new Set(['ev', 'cheer', 'rec', 'badge', 'goal', 'check', 'ignite', 'spot']);   // wait for a quiet board
+// A queued moment that will never play (the board went to sleep, or GSAP is missing) gives back what it held.
+function release(it) {
+  if (!it) return;
+  if (it.t === 'badge') bdHold.delete(it.ref);
+  if (it.t === 'ignite') igniting.delete(it.id);
+  if (it.t === 'goal') { gPend = false; gTot = Math.max(gTot || 0, it.to); }
+}
+// Runs one moment: the board counts as busy while it plays, and a stuck one gives up after 30 seconds.
+function runM(fn, it, done) {
+  const g = G();
+  if (!g) { release(it); done(); return; }
+  busy = true; let fin = false;
+  const end = () => {
+    if (fin) return; fin = true; clearTimeout(t);
+    release(it); document.documentElement.classList.remove('rec');
+    g.set(['#ovbg', '#dim', '#hl'], { opacity: 0 }); g.set(HD, { opacity: 1 }); g.set('.mov', { autoAlpha: 0 });
+    busy = false; render(); done();
+  };
+  const t = setTimeout(end, 30000);
+  Promise.resolve().then(() => fn(it)).catch(() => {}).then(end);
+}
+function ovIn(o) {
+  const g = G(), L = lite();
+  return g.timeline().to('#ovbg', { opacity: 1, duration: L ? .25 : .45 })
+    .fromTo(o, { autoAlpha: 0, scale: L ? 1 : .92, x: 0, y: 0 }, { autoAlpha: 1, scale: 1, duration: L ? .25 : .55, ease: L ? 'none' : 'back.out(1.4)' }, '<.1');
+}
+const ovOut = (o) => G().timeline().to(o, { autoAlpha: 0, scale: lite() ? 1 : .96, duration: .4, ease: 'power1.in' }).to('#ovbg', { opacity: 0, duration: .5 }, '<.1');
+let cheap = false;   // set by a shatter that drops frames: no more extras in it
+function confetti(x, y, n) {
+  const g = G(); if (!g || lite() || cheap) return;
+  const cols = ['#E3B65B', '#F1D08E', '#ffffff', '#3BA3E6', '#5EE6A8'], fx = $('fx');
+  for (let k = 0; k < Math.round(n * .7); k++) {
+    const d = document.createElement('i'); d.className = 'cf'; d.style.background = cols[k % cols.length]; fx.appendChild(d);
+    const a = Math.random() * Math.PI * 2, v = 160 + Math.random() * 420, dx = Math.cos(a) * v, dy = Math.sin(a) * v * .6 - 240;
+    g.set(d, { x, y, rotation: Math.random() * 360 });
+    g.timeline({ onComplete: () => d.remove() }).to(d, { x: x + dx, y: y + dy, rotation: '+=300', duration: .7, ease: 'power2.out' })
+      .to(d, { x: x + dx * 1.25, y: y + dy + 440, rotation: '+=520', opacity: 0, duration: 1.7, ease: 'power1.in' });
+  }
+}
+// "+5 pts" lifts off a card and fades.
+function chip(x, y, html) {
+  const g = G(), c = document.createElement('div'); c.className = 'chip'; c.innerHTML = html; $('fx').appendChild(c);
+  const w = c.offsetWidth;
+  g.set(c, { x: x - w / 2, y: y - 40, opacity: 0 });
+  g.timeline({ onComplete: () => c.remove() }).to(c, { y: y - 110, opacity: 1, duration: .5, ease: 'back.out(1.4)' }).to(c, { y: y - 170, opacity: 0, duration: .6, delay: .9, ease: 'power1.in' });
+}
+// Where someone is on the board: their podium card, or their chase row (turning the chase to their page).
+function tgtOf(id) {
+  const p = PP[id]; if (!p || !EL[id]) return null;
+  const i = sorted(mode).indexOf(p); if (i < 0) return null;
+  if (i >= 3) { const page = Math.floor((i - 3) / 5); if (page !== pg) { pg = page; render(); } }
+  const r = srect(i < 3 ? EL[id].c : EL[id].r);
+  return { x: r.x + r.w / 2, y: r.y + Math.min(r.h / 2, 120), card: i < 3 };
+}
+const splitHl = (t) => [...t].map((ch) => `<span>${ch === ' ' ? '&nbsp;' : esc(ch)}</span>`).join('');
+
+// ---------- five-star review: the stars take the stage, then fly into the card. No review text or customer names. ----------
+function reviewFly(plus, target, cb) {
+  const p = PP[target.dataset.id]; if (!p) { fly(plus, target, cb); return; }
+  const g = G(), o = $('rv'), L = lite();
+  busy = true; flying = true;
+  o.innerHTML = `<div class="rvk">Five-star review</div><div class="stars">${STAR.repeat(5)}</div><div class="rvw">${av(p)}<div><div class="rvn">${esc(p.n)}</div><div class="rvs">A customer named ${esc(first(p.n))} in a five-star review</div></div></div>`;
+  g.set(o, { x: 0, y: 0, scale: L ? 1 : .94, autoAlpha: 0 });
+  const tl = g.timeline().to('#ovbg', { opacity: 1, duration: L ? .25 : .5 })
+    .to(o, { autoAlpha: 1, scale: 1, duration: L ? .25 : .6, ease: L ? 'none' : 'back.out(1.4)' }, '<.1')
+    .from('#rv .stars svg', { scale: 0, rotation: -40, opacity: 0, duration: D(.5), stagger: D(.12), ease: 'back.out(2.2)' }, '<.3')
+    .from('#rv .rvw', { y: 24, opacity: 0, duration: D(.45), ease: 'power3.out' }, '>-0.1');
+  let fin = false;
+  const end = () => { if (fin) return; fin = true; g.set(o, { autoAlpha: 0 }); g.set('#ovbg', { opacity: 0 }); busy = false; flying = false; cb(); };
+  const safe = setTimeout(end, 12000);
+  play(tl).then(() => wait(2.6)).then(() => {
+    const r = srect(target), tx = r.x + r.w / 2, ty = r.y + Math.min(r.h / 2, 120), cx = 960, cy = 230 + o.offsetHeight / 2;
+    return play(L ? g.timeline().to(o, { autoAlpha: 0, duration: .3 }).to('#ovbg', { opacity: 0, duration: .3 }, '<')
+      : g.timeline().to(o, { x: tx - cx, y: ty - cy, scale: .06, autoAlpha: 0, duration: .8, ease: 'power3.in' }).to('#ovbg', { opacity: 0, duration: .5 }, '<.3'))
+      .then(() => chip(tx, ty, `+${plus} pts<em>Five-star review</em>`));
+  }).catch(() => {}).then(() => { clearTimeout(safe); end(); });
+}
+
+// ---------- badge earned: the medal, then it flies into the card ----------
+async function mBadge(it) {
+  const b = BD[it.key], p = who({ staff_id: it.id }) || null; if (!b || !p) return;
+  const g = G(), o = $('bgo'); Object.entries(tint(b.c)).forEach(([k, v]) => o.style.setProperty(k, v));
+  o.innerHTML = `<p class="rk">New badge</p><div class="med">${IC[b.ic]}</div><h3>${esc(b.t)}</h3><p class="sub">${esc(p.n)} · ${esc(b.d)}</p>`;
+  const tl = ovIn(o).from('#bgo .med', { scale: 0, rotation: -120, duration: D(.8), ease: 'back.out(1.8)' }, '<.15')
+    .call(() => confetti(960, 400, 40), null, '<.35')
+    .from('#bgo h3, #bgo .sub', { y: 20, opacity: 0, duration: D(.45), stagger: D(.1), ease: 'power3.out' }, '<.1');
+  await play(tl); await wait(1.8);
+  const t = tgtOf(it.id);
+  if (t && !lite()) await play(g.timeline().to(o, { x: t.x - 960, y: t.y - 500, scale: .07, duration: .8, ease: 'power3.in' }).to('#ovbg', { opacity: 0, duration: .5 }, '<.3').set(o, { autoAlpha: 0 }));
+  else await play(ovOut(o));
+  bdHold.delete(it.ref); bdPop = it.id + '|' + it.key; render(); bdPop = '';
+  tick.push({ n: p.n, ms: `earns the ${b.t.toLowerCase()} badge`, icon: IC[b.ic] }); ticker();
+  await wait(1);
+}
+
+// ---------- the crew passes a prize on the shop goal (pins pop), and hits the goal ("Pizza lunch is on us") ----------
+async function mGoal(it) {
+  if (!goalOK()) return;
+  const g = G(), L = lite();
+  if (low !== 'goal') { setLow('goal'); await wait(.9); }
+  const from = gTot == null ? it.from : Math.min(gTot, it.to); gTot = it.to;
+  goalStatic(from); goalNum(from);
+  const o = { v: from };
+  g.to(o, { v: it.to, duration: L ? .01 : 1.1, ease: 'power2.out', onUpdate: () => goalNum(o.v) });
+  if (!L) g.fromTo('#gshine', { x: 0 }, { x: gx(it.to) + 200, duration: 1.1, ease: 'power2.out' });
+  await wait(L ? .3 : .9);
+  goalStatic(it.to);
+  it.crossed.forEach((r) => {
+    const m = $('gms').querySelector(`.ms[data-v="${r.at}"]`);
+    if (m) g.fromTo(m.querySelector('.pin'), { scale: L ? 1 : .4 }, { scale: 1, duration: D(.7), ease: 'back.out(3)' });
+    confetti(56 + 30 + gx(r.at), 666 + 165, 50);
+    tick.push({ n: 'The crew', ms: `unlocks ${r.name}`, icon: IC[r.icon] });
+  });
+  ticker();
+  await wait(2.2);
+  if (!it.hit) return;
+  const rw = goalRewards(), last = rw[rw.length - 1], ob = $('bgo'), pk = srv.goal.period === 'm' ? 'm' : 'w';
+  Object.entries(tint('#E3B65B')).forEach(([k, v]) => ob.style.setProperty(k, v));
+  ob.innerHTML = `<p class="rk">Shop goal hit</p><div class="med">${IC[last.icon]}</div><h3>${esc(cap(last.name))} is on us</h3><p class="sub">The crew made ${fmtN(srv.goal.target)} points ${pk === 'w' ? 'this week' : 'in ' + MONTHS[et(per('m').start).m - 1]}. Nice work, everyone.</p>`;
+  const tl = ovIn(ob).from('#bgo .med', { scale: 0, rotation: -120, duration: D(.8), ease: 'back.out(1.8)' }, '<.15')
+    .call(() => { confetti(700, 420, 70); confetti(1220, 420, 70); }, null, '<.35')
+    .from('#bgo h3, #bgo .sub', { y: 20, opacity: 0, duration: D(.45), stagger: D(.1), ease: 'power3.out' }, '<.1');
+  await play(tl); await wait(3); await play(ovOut(ob));
+}
+
+// ---------- checks handed in today: a gold strip over the QR corner. Names only, never amounts. ----------
+async function mCheck(it) {
+  const g = G(), ck = $('ck'), n = (srv.checks_today || []).length, news = it.list.slice(-2);
+  ck.style.left = $('qr').offsetLeft + 'px';
+  ck.innerHTML = `<span class="ckl">Checks<br>handed in</span>${news.map((c) => { const p = who(c) || { id: String(c.staff_id), n: String(c.name || ''), h: hue(c.staff_id) };
+    return `<span class="ckc done">${av(p)}${esc(first(p.n))} <em>handed in</em></span>`; }).join('')}<span class="ckt">${n}<small>today</small></span>`;
+  it.list.forEach((c) => { const p = who(c); if (p) tick.push({ n: p.n, ms: 'handed in a check', icon: I.chk }); }); ticker();
+  await play(g.timeline().fromTo(ck, { autoAlpha: 0, y: lite() ? 0 : 80 }, { autoAlpha: 1, y: 0, duration: lite() ? .25 : .5, ease: 'power3.out' })
+    .from('#ck .ckc', { scale: .8, opacity: 0, duration: D(.4), stagger: D(.1), ease: 'back.out(2)' }, '<.25'));
+  await wait(5.5);
+  await play(g.timeline().to(ck, { autoAlpha: 0, y: lite() ? 0 : 80, duration: .4, ease: 'power2.in' }));
+}
+
+// ---------- a streak reaches 5 days: the headline, and the flames rise behind the card ----------
+function embers(id, n) {
+  const g = G(); if (lite() || !EL[id]) return;
+  const r = srect(EL[id].c), fx = $('fx');
+  for (let k = 0; k < n; k++) setTimeout(() => {
+    const d = document.createElement('div'); d.className = 'emb'; fx.appendChild(d);
+    const x = r.x + r.w / 2 + (Math.random() - .5) * r.w * .75, y = r.y - 30 - Math.random() * 40;
+    g.set(d, { x, y, scale: .6 + Math.random() * .8 });
+    g.to(d, { x: x + (Math.random() - .5) * 160, y: y - 160 - Math.random() * 120, opacity: 0, duration: 1.2 + Math.random() * 1.1, ease: 'power1.out', onComplete: () => d.remove() });
+  }, k * 25);
+}
+async function mIgnite(it) {
+  const p = PP[it.id], n = Math.max(5, +it.n || 5); igniting.delete(it.id);
+  if (!p) return;
+  tick.push({ n: p.n, ms: `hits a ${n}-day streak`, icon: I.flame }); ticker();
+  const i = sorted(mode).indexOf(p);
+  if (i < 0 || i > 2) { render(); return; }
+  const g = G(), L = lite(), f = fireFor(p.id), fin = f.querySelector('.fin'), hl = $('hl');
+  g.set(fin, { scaleY: 0, opacity: 0 }); render();
+  hl.style.color = '#FFB45E'; hl.innerHTML = splitHl(`${first(p.n)} hits a ${n}-day streak`);
+  const tl = g.timeline().to('#dim', { opacity: .7, duration: .4 }).to(HD, { opacity: 0, duration: .3 }, '<').set(hl, { opacity: 1 }, '<')
+    .from('#hl span', { y: 34, opacity: 0, duration: L ? .3 : .6, stagger: D(.035), ease: L ? 'none' : 'back.out(1.4)' }, '<.1')
+    .to(fin, { scaleY: 1, opacity: 1, duration: L ? .3 : .9, ease: L ? 'none' : 'back.out(1.6)' }, '<.15')
+    .call(() => embers(p.id, 36), null, '<.2')
+    .to(['#dim', hl], { opacity: 0, duration: .6 }, '+=1.6').to(HD, { opacity: 1, duration: .4 }, '<.3');
+  await play(tl); hl.style.color = ''; g.set(fin, { clearProps: 'transform,opacity' });
+}
+
+// ---------- spotlight: every person gets airtime, one every few minutes ----------
+const SPOT_EVERY = 5 * 60e3;
+let spotI = -1;
+async function mSpot(it) {
+  const p = PP[it.id]; if (!p || !p.w) return;
+  const g = G(), o = $('sp'), s = sorted('w'), x = p.w, bds = badgesOf(p.id);
+  o.innerHTML = `<div class="sp-av">${av(p)}</div><div class="sp-r"><div class="sp-k">Spotlight</div><div class="sp-n">${esc(p.n)}</div>
+    <div class="sp-s">#${s.indexOf(p) + 1} this week · ${fmtN(x.total)} pts</div>
+    <div class="sp-g"><div><b data-v="${x.up}">0</b><small>${x.up === 1 ? 'upsell' : 'upsells'}</small></div><div><b data-v="${x.s5}">0</b><small>5-star ${x.s5 === 1 ? 'review' : 'reviews'}</small></div><div><b class="usd" data-v="${x.usd}" data-usd="1">$0</b><small>earned</small></div><div><b data-v="${x.streak}">0</b><small>day streak</small></div></div>
+    ${x.best > 0 ? `<div class="sp-best">${x.total > x.best ? `Best week yet, past ${fmtN(x.best)} pts` : `Best week ever: ${fmtN(x.best)} pts`}</div>` : ''}
+    <div class="sp-b">${bds.map((k) => `<span>${bdOne(k)}${esc(BD[k].t)}</span>`).join('') || '<span class="none">No badges yet</span>'}</div></div>`;
+  const tl = ovIn(o).from('#sp .sp-av', { scale: .6, opacity: 0, duration: D(.6), ease: 'back.out(1.6)' }, '<.15')
+    .from('#sp .sp-k, #sp .sp-n, #sp .sp-s', { y: 24, opacity: 0, duration: D(.45), stagger: D(.08), ease: 'power3.out' }, '<.1')
+    .from('#sp .sp-g > div', { y: 20, opacity: 0, duration: D(.4), stagger: D(.07), ease: 'power3.out' }, '<.2')
+    .from('#sp .sp-best, #sp .sp-b span', { opacity: 0, duration: D(.4), stagger: D(.06) }, '>-.1');
+  o.querySelectorAll('.sp-g b').forEach((el) => { const v = { n: 0 }, to = +el.dataset.v || 0, usd = el.dataset.usd, f = () => { el.textContent = (usd ? '$' : '') + fmtN(v.n); };
+    if (lite()) { v.n = to; f(); } else tl.to(v, { n: to, duration: 1.1, ease: 'power2.out', onUpdate: f }, 1); });
+  await play(tl); await wait(3.6); await play(ovOut(o));
+}
+setInterval(() => {
+  if (!srv || expired || !srv.open || nightOn || Q.length || running || quiet()) return;
+  const s = sorted('w').filter((p) => pts(p, 'w') > 0); if (!s.length) return;
+  spotI = (spotI + 1) % s.length; Q.push({ t: 'spot', id: s[spotI].id }); pump();
+}, SPOT_EVERY);
+
+// ---------- Monday: last week's champion is crowned, then joins the hall of fame ----------
+async function mCrown() {
+  const c = srv.week.champion_last, p = who(c); if (!p) return;
+  const g = G(), o = $('cw'), L = lite();
+  o.innerHTML = `<div class="cw-k">Champion, week of ${esc(monthDay(dayStart(dayNo(srv.week.start) - 7) + 12 * 3600e3))}</div>${CROWN}<div class="cw-av">${av(p)}</div><div class="cw-n">${esc(p.n)}</div><div class="cw-s">${pl(+c.total || 0, 'point')} last week. A new week starts now, everyone is back to 0.</div>`;
+  const tl = ovIn(o).from('#cw .cw-k', { y: -20, opacity: 0, duration: D(.5), ease: 'power3.out' }, '<.1')
+    .from('#cw .cw-av', { scale: 0, duration: D(.7), ease: 'back.out(1.6)' }, '<.1')
+    .from('#cw .cwn', { y: -200, opacity: 0, rotation: -18, duration: D(.9), ease: 'back.out(1.4)' }, '>-.2')
+    .call(() => confetti(960, 470, 110), null, '>-.4')
+    .from('#cw .cw-n, #cw .cw-s', { y: 20, opacity: 0, duration: D(.5), stagger: D(.12), ease: 'power3.out' }, '<');
+  await play(tl); await wait(3);
+  const tile = hallOK() && (setLow('hall'), $('cts').querySelector('.ct'));
+  if (!tile || L) { await play(ovOut(o)); return; }
+  await wait(.7);
+  const r = srect(tile), glw = tile.querySelector('.glw');
+  await play(g.timeline().to('#cw .cw-k, #cw .cw-n, #cw .cw-s, #cw .cwn', { opacity: 0, duration: .3 })
+    .to(o, { x: r.x + r.w / 2 - 960, y: r.y + 74 - 500, scale: .24, duration: .9, ease: 'power3.inOut' }, '<.1')
+    .to('#ovbg', { opacity: 0, duration: .6 }, '<.3').set(o, { autoAlpha: 0 })
+    .fromTo(glw, { opacity: 0 }, { opacity: 1, duration: .4, yoyo: true, repeat: 1 }, '<'));
+  g.set('#cw .cw-k, #cw .cw-n, #cw .cw-s, #cw .cwn', { clearProps: 'opacity' });
+  await wait(1.2);
+}
+
+// ---------- shop record broken: the record card takes the stage, the challenger counts up, it cracks and shatters ----------
+function cracks(x, y) {
+  let d = '';
+  for (let k = 0; k < 9; k++) {
+    const a = k / 9 * Math.PI * 2 + (Math.random() - .5) * .5; let cx = x, cy = y; d += `M${x} ${y}`;
+    const n = 5 + Math.floor(Math.random() * 3);
+    for (let j = 0; j < n; j++) { const r = 34 + Math.random() * 44, b = a + (Math.random() - .5) * .7; cx += Math.cos(b) * r; cy += Math.sin(b) * r; d += `L${cx.toFixed(1)} ${cy.toFixed(1)}`; }
+  }
+  return d;
+}
+async function mRecord(it) {
+  const r = it.r, pv = r.prev && +r.prev.v > 0 ? r.prev : null, p = who(r); if (!p) return;
+  const g = G(), L = lite(), TVQ = !L, o = $('rco'), mo = r.k === 'mpts', nv = +r.v || 0, IX = 290, IY = 300;
+  const when = (x) => (mo ? 'in ' : 'week of ') + (x.label || '');
+  const ph = pv ? who(pv) || { id: 'prev', n: String(pv.name || ''), h: 0 } : null;
+  tick.push({ n: p.n, ms: 'sets a new shop record', icon: IC.trophy }); ticker();
+  cheap = false;
+  const pace = paceWatch();   // how this screen is keeping up, measured on the build-up before the break
+  o.innerHTML = `<i class="rays"></i>
+    <div class="win"><p class="rk">New shop record</p><h3 class="ttl">${esc(r.t)}</h3>
+      <div class="hero"><div class="hav">${av(p)}</div><b class="num">${fmtN(nv)}</b></div>
+      <p class="who">${esc(p.n)}<small>${pv ? `Beat ${esc(first(ph.n))}'s ${fmtN(pv.v)} from ${esc(when(pv))}` : 'The first to set it'}</small></p></div>
+    ${pv ? `<div class="rglow"></div><div class="rcard${TVQ ? ' glint' : ''}"><p class="rl">Shop record</p><p class="rt">${esc(r.t)}</p><b class="rnum">${fmtN(pv.v)}</b>
+      <div class="rh">${av(ph)}<b>${esc(ph.n)}</b>· set ${esc(when(pv))}</div>
+      <svg viewBox="0 0 560 620" aria-hidden="true"><path pathLength="1" d="${cracks(IX, IY)}"/><path pathLength="1" d="${cracks(IX + 20, IY - 10)}" style="stroke-width:2;opacity:.7"/></svg></div>
+    <div class="rchip"><div>${av(p)}<p>${esc(p.n)}</p><small>${mo ? 'this month' : 'this week'}</small><b>0</b></div></div>` : ''}
+    <i class="lb t"></i><i class="lb b"></i><i class="flash"></i>`;
+  const q = (s) => o.querySelector(s);
+  g.set(o, { autoAlpha: 0, scale: 1, x: 0, y: 0 });
+  const tl = g.timeline().to('#ovbg', { opacity: 1, duration: .35 })
+    .to(o, { autoAlpha: 1, duration: .3, ease: 'power1.out' }, '<')
+    .call(() => document.documentElement.classList.add('rec'))
+    .from('#rco .lb.t', { y: -120, duration: .55, ease: 'power3.out' }, '<').from('#rco .lb.b', { y: 120, duration: .55, ease: 'power3.out' }, '<');
+  if (pv) {
+    const card = q('.rcard'), glow = q('.rglow'), chipEl = q('.rchip div'), cn = q('.rchip b'), cs = q('.rchip small'), cr = o.querySelectorAll('.rcard svg path'), top = +pv.v;
+    tl.from(card, { scale: .4, y: 120, opacity: 0, ...(TVQ ? { rotationX: 35, transformPerspective: 1400 } : {}), duration: .8, ease: 'back.out(1.5)' }, '<.1')
+      .from('#rco .rcard .rnum', { scale: .6, opacity: 0, duration: .6, ease: 'back.out(2)' }, '<.3')
+      .from('#rco .rchip div', { y: 60, opacity: 0, duration: .5, ease: 'power3.out' }, '>.2');
+    // the challenger counts up to the record; the card feels each step (a long count runs as one roll)
+    if (top <= 10) for (let v = 1; v <= top; v++) {
+      const d = Math.max(.2, .42 - v * .05);
+      tl.call(() => { cn.textContent = fmtN(v); }, null, '>+.12')
+        .fromTo(cn, { scale: 1.35 }, { scale: 1, duration: d, ease: 'power2.out' }, '<')
+        .fromTo(card, { y: 0 }, { y: v === top ? 0 : 3, duration: .06, yoyo: true, repeat: 1, ease: 'none' }, '<');
+    } else {
+      const c = { v: 0 };
+      tl.to(c, { v: top, duration: 2.4, ease: 'power1.in', onUpdate: () => { cn.textContent = fmtN(c.v); } }, '>+.12')
+        .fromTo(card, { y: 0 }, { y: 3, duration: .06, yoyo: true, repeat: 9, repeatDelay: .18, ease: 'none' }, '<.6');
+    }
+    // tied: hold your breath
+    // The glass is cut while the tie holds (a few pieces a frame), so the break itself costs almost nothing.
+    let glass = null;
+    tl.call(() => { chipEl.classList.add('tie'); cs.textContent = 'tied the record'; const ms = pace(); if (ms > 40) cheap = true; if (!RM && ms <= 70) glass = shatter(o, card, IX, IY, TVQ && !cheap); }, null, '>+.1')
+      .fromTo(chipEl, { scale: 1.08 }, { scale: 1, duration: .4, ease: 'back.out(3)' }, '<')
+      .to(glow, { opacity: 1, duration: .5 }, '<')
+      .to([card, glow], { scale: 1.03, duration: .9, ease: 'sine.inOut' }, '<');
+    // one more: it cracks
+    tl.call(() => { cn.textContent = fmtN(nv); cs.textContent = 'breaking it'; }, null, '>+.2')
+      .fromTo(cn, { scale: 1.5 }, { scale: 1, duration: .35, ease: 'back.out(3)' }, '<')
+      .to(cr[0], { strokeDashoffset: 0, duration: .25, ease: 'power3.out' }, '<.05')
+      .to(card, { x: 8, duration: .04, repeat: 7, yoyo: true, ease: 'none' }, '<')
+      .to(cr[1], { strokeDashoffset: 0, duration: .2, ease: 'power3.out' }, '>+.25')
+      .to(card, { x: -10, rotation: -1, duration: .04, repeat: 5, yoyo: true, ease: 'none' }, '<');
+    // the break
+    tl.addLabel('smash', '>+.15')
+      .call(() => {
+        // A screen already dropping frames got the light glass (over 40 ms a frame) or none at all (over 70 ms): the card just falls.
+        if (glass) { glass(); g.set([card, glow], { autoAlpha: 0 }); }
+        else if (RM) g.set([card, glow], { autoAlpha: 0 });
+        else { g.to(card, { y: 260, rotation: 6, autoAlpha: 0, duration: .6, ease: 'power2.in' }); g.to(glow, { autoAlpha: 0, duration: .3 }); }
+      }, null, 'smash')
+      .to('#rco .rchip', { y: 40, opacity: 0, duration: .3, ease: 'power2.in' }, 'smash')
+      .to('#rco .flash', { opacity: 1, duration: .06 }, 'smash').to('#rco .flash', { opacity: 0, duration: .8, ease: 'power2.out' })
+      .to(o, { keyframes: { x: [0, -14, 12, -9, 6, -3, 0], y: [0, 8, -6, 4, -2, 0, 0] }, duration: .45, ease: 'none' }, 'smash');
+  } else tl.addLabel('smash', '>+.2');
+  tl.to('#rco .win', { opacity: 1, duration: .4 }, 'smash+=.28')
+    .from('#rco .hero', { scale: .7, duration: .8, ease: 'back.out(2)' }, '<')
+    .from('#rco .hero .num', { scale: 1.5, duration: .8, ease: 'back.out(2.2)' }, '<')
+    .from('#rco .win .rk, #rco .win .ttl, #rco .who', { y: 24, opacity: 0, duration: .5, stagger: .08, ease: 'power3.out' }, '<.15')
+    .call(() => { confetti(960, 480, 60); }, null, 'smash+=.75')   // one burst: the glass is still falling
+    .to('#rco .rays', { opacity: 1, duration: .6 }, 'smash+=.4')
+    .call(() => { if (!L && !cheap) g.to('#rco .rays', { rotation: 40, duration: 6, ease: 'none' }); }, null, '<');
+  await play(tl); await wait(3);
+  document.documentElement.classList.remove('rec');
+  await play(g.timeline().to(o, { autoAlpha: 0, duration: .45, ease: 'power1.in' }).to('#ovbg', { opacity: 0, duration: .5 }, '<.1'));
+  o.innerHTML = '';
+  if (!hallOK()) return;
+  setLow('hall'); drawHall();
+  const hi = $('rcs').querySelector(`.rc[data-k="${CSS.escape ? CSS.escape(String(r.k)) : r.k}"] .hi`);
+  if (hi) g.fromTo(hi, { opacity: 1 }, { opacity: 0, duration: 2.4, ease: 'power1.in', delay: .5 });
+  await wait(2.8);
+}
+// The card breaks like glass: radial pieces from the impact, small near it, big further out. The TV version tumbles
+// them in 3D with more pieces and dust; the light one (?lite, low power) fakes the tilt with scaleX. If frames drop
+// during the break, the rest of it skips the extras (tumble, glints, dust, confetti).
+// Median frame time (ms) from now until the returned function is called; 0 if too few frames were seen.
+function paceWatch() {
+  const d = []; let last = 0, on = true, n = 0;
+  const f = (t) => { if (!on || ++n > 900) return; if (last) d.push(t - last); last = t; if (d.length > 40) d.shift(); requestAnimationFrame(f); };
+  requestAnimationFrame(f);
+  return () => { on = false; if (d.length < 5) return 0; const s = d.slice().sort((a, b) => a - b); return s[s.length >> 1]; };
+}
+// Cuts the old record card into glass, hidden and paused, a few pieces a frame (about 6 ms of work each), and returns go():
+// go() finishes anything still uncut, then shows the pieces and plays them.
+function shatter(o, card, ix, iy, TVQ) {
+  const g = G(), W = 560, H = 620, X = 680, Y = 190, N = TVQ ? 12 : 9, RAD = TVQ ? [0, 28, 70, 130, 210, 310, 440, 700] : [0, 36, 90, 170, 280, 430, 700];
+  const off = Math.random() * Math.PI * 2, rays = [...Array(N)].map((_, k) => off + (k + (Math.random() - .5) * .55) / N * Math.PI * 2);
+  const P = (ri, k) => { if (!ri) return [ix, iy]; const a = rays[k % N] + (Math.random() - .5) * .12, r = RAD[ri] * (.85 + Math.random() * .3); return [ix + Math.cos(a) * r, iy + Math.sin(a) * r]; };
+  const grid = RAD.map((_, ri) => [...Array(N)].map((_, k) => P(ri, k)));
+  const jobs = [], shown = [], main = [], extras = [], dust = [];
+  for (let k = 0; k < N; k++) jobs.push([grid[0][0], grid[1][k], grid[1][(k + 1) % N]]);
+  for (let ri = 1; ri < RAD.length - 1; ri++) for (let k = 0; k < N; k++) {
+    const a = grid[ri][k], b = grid[ri][(k + 1) % N], c = grid[ri + 1][(k + 1) % N], d = grid[ri + 1][k];
+    if (Math.random() < .5) jobs.push([a, b, c], [a, c, d]); else jobs.push([a, b, d], [b, c, d]);
+  }
+  const extra = !cheap;   // decided once, before cutting
+  for (let k = 0; extra && k < (TVQ ? 80 : 46); k++) jobs.push(null);   // glass dust
+  const face = card.cloneNode(true);
+  face.removeAttribute('style'); face.classList.remove('glint');   // no filters on the pieces: each one would paint its own face.querySelectorAll('svg path').forEach((p) => { p.style.strokeDashoffset = 0; });
+  const ref = o.querySelector('.lb'), fx = $('fx');
+  const cut = (tri) => {
+    const cx = (tri[0][0] + tri[1][0] + tri[2][0]) / 3, cy = (tri[0][1] + tri[1][1] + tri[2][1]) / 3;
+    if (cx < -10 || cy < -10 || cx > W + 10 || cy > H + 10) return;
+    const mx = Math.max(0, Math.min(...tri.map((t) => t[0]))), my = Math.max(0, Math.min(...tri.map((t) => t[1])));
+    const w = Math.ceil(Math.min(W, Math.max(...tri.map((t) => t[0]))) - mx), h = Math.ceil(Math.min(H, Math.max(...tri.map((t) => t[1]))) - my);
+    if (w < 4 || h < 4) return;
+    const poly = tri.map(([x, y]) => `${(x - mx).toFixed(1)},${(y - my).toFixed(1)}`).join(' ');
+    const s = document.createElement('div'); s.className = 'shard';
+    s.style.cssText = `visibility:hidden;left:${X + mx}px;top:${Y + my}px;width:${w}px;height:${h}px;clip-path:polygon(${tri.map(([x, y]) => `${(x - mx).toFixed(1)}px ${(y - my).toFixed(1)}px`).join(',')})`;
+    const f = face.cloneNode(true); f.style.cssText = `left:${-mx}px;top:${-my}px`; s.appendChild(f);
+    s.insertAdjacentHTML('beforeend', `<svg class="gl" width="${w}" height="${h}"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".5" stop-color="#fff" stop-opacity=".04"/><stop offset="1" stop-color="#bfe0ff" stop-opacity=".18"/></linearGradient></defs><polygon points="${poly}" fill="url(#gg)" stroke="#fff" stroke-opacity=".85" stroke-width="2.5"/></svg>`);
+    o.insertBefore(s, ref); shown.push(s);
+    const gl = s.querySelector('.gl'), dx = cx - ix, dy = cy - iy, dist = Math.hypot(dx, dy) || 1, ux = dx / dist, uy = dy / dist;
+    const push = 14 + Math.random() * 18, v = 160 + Math.random() * 260 + Math.max(0, 300 - dist) * .8;
+    g.set(s, { transformOrigin: `${cx - mx}px ${cy - my}px`, ...(TVQ ? { transformPerspective: 900 } : {}) });
+    main.push(g.timeline({ paused: true, onComplete: () => s.remove() })
+      .to(s, { x: ux * push, y: uy * push, rotation: (Math.random() - .5) * 8, duration: .14, ease: 'power2.out' })     // it breaks in place
+      .fromTo(gl, { opacity: 1 }, { opacity: .5, duration: .14 }, 0)
+      .to(s, { x: ux * (push + v), y: uy * v * .7 - 60, rotation: (Math.random() - .5) * 260, duration: .7, ease: 'power2.out' }, .26 + dist / 2600)   // and falls apart
+      .to(s, { y: '+=820', opacity: 0, rotation: '+=' + ((Math.random() - .5) * 200), duration: 1.3, ease: 'power2.in' }, '-=.35'));
+    if (!extra) return;
+    extras.push(g.timeline({ paused: true }).to(gl, { opacity: .15, duration: .16 + Math.random() * .2, repeat: 7, yoyo: true, ease: 'none' }, .3));
+    extras.push(TVQ ? g.timeline({ paused: true }).to(s, { rotationX: (Math.random() - .5) * 720, rotationY: (Math.random() - .5) * 720, duration: 2, ease: 'power1.out' }, .26)
+      : g.timeline({ paused: true }).to(s, { scaleX: -1, duration: .3 + Math.random() * .35, repeat: 5, yoyo: true, ease: 'sine.inOut' }, .3));
+  };
+  const grain = () => {
+    const d = document.createElement('i'), sz = 6 + Math.random() * 12;
+    d.className = 'gdust'; d.style.cssText = `visibility:hidden;left:${X + ix}px;top:${Y + iy}px;width:${sz}px;height:${sz}px`; fx.appendChild(d); dust.push(d); shown.push(d);
+    const a = Math.random() * Math.PI * 2, v = 200 + Math.random() * 600;
+    extras.push(g.timeline({ paused: true, onComplete: () => d.remove() })
+      .to(d, { x: Math.cos(a) * v, y: Math.sin(a) * v * .75 - 80, rotation: Math.random() * 720, duration: .6, ease: 'power3.out' }, .22)
+      .to(d, { y: '+=500', opacity: 0, duration: .9, ease: 'power2.in' }, '-=.1'));
+  };
+  let i = 0, gone = false;
+  const live = () => ref && ref.parentNode === o;   // the moment was not cleared meanwhile
+  const job = () => { const j = jobs[i++]; if (j) cut(j); else grain(); };
+  const step = () => { if (gone || !live()) { if (!live()) dust.forEach((d) => d.remove()); return; } const t = performance.now(); while (i < jobs.length && performance.now() - t < 6) job(); if (i < jobs.length) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+  return () => {
+    gone = true; if (!live()) { dust.forEach((d) => d.remove()); return; }
+    while (i < jobs.length) job();
+    shown.forEach((e) => { e.style.visibility = ''; });
+    main.forEach((t) => t.play()); extras.forEach((t) => t.play());
+    // Frame watch: after the first few frames, two frames over 50 ms drop the extras.
+    let last = 0, n = 0, slow = 0;
+    const watch = (t) => {
+      if (last && ++n > 3 && t - last > 50) slow++;
+      last = t;
+      if (slow >= 2) { cheap = true; extras.forEach((x) => x.kill()); dust.forEach((d) => d.remove()); o.querySelectorAll('.shard .gl').forEach((e) => { e.style.opacity = .5; }); return; }
+      if (n < 160 && o.querySelector('.shard')) requestAnimationFrame(watch);
+    };
+    requestAnimationFrame(watch);
+  };
+}
+
+// ---------- what changed in the data since the last answer: records, badges, checks, the shop goal, streaks ----------
+// Seen-state lives in localStorage; the first answer after a load only records what is there (no moments).
+const jget = (k, d) => { try { const v = JSON.parse(store.get(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } };
+const jset = (k, v) => store.set(k, JSON.stringify(v));
+let stPrev = null;
+function dataMoments(b, firstTime, open) {
+  const out = [], live = !firstTime && open;
+  // a streak reaches 5 days
+  const st = {}; (b.week.people || []).forEach((x) => { const id = String(x.staff_id || ''); if (id) st[id] = +x.streak || 0; });
+  if (live && stPrev) Object.keys(st).forEach((id) => { if (st[id] >= 5 && (stPrev[id] || 0) < 5 && out.filter((x) => x.t === 'ignite').length < 2) { igniting.add(id); out.push({ t: 'ignite', id, n: st[id] }); } });
+  stPrev = st;
+  // shop records: a new holder or value, set this period. The holder raising their own record again plays once.
+  const R = jget('tvRec', {}), nr = {};
+  (Array.isArray(b.records) ? b.records : []).forEach((r) => {
+    if (!r || !r.k || !r.staff_id) return;
+    const k = String(r.k), cur = { s: String(r.staff_id), v: +r.v || 0, tp: !!r.this_period }, last = R[k];
+    if (live && cur.tp && (!last || last.s !== cur.s || last.v !== cur.v) && !(last && last.tp && last.s === cur.s) && !out.some((x) => x.t === 'rec')) out.push({ t: 'rec', r });
+    nr[k] = cur;
+  });
+  if (Array.isArray(b.records)) jset('tvRec', nr);
+  // badges earned (at most three moments at once; the rest just show)
+  const SB = new Set(jget('tvBadge', []));
+  (Array.isArray(b.badges) ? b.badges : []).forEach((x) => {
+    if (!x || !x.ref || !x.staff_id || !BD[x.key]) return; const ref = String(x.ref);
+    if (SB.has(ref)) return; SB.add(ref);
+    if (live && out.filter((y) => y.t === 'badge').length < 3) { bdHold.add(ref); out.push({ t: 'badge', id: String(x.staff_id), key: x.key, ref }); }
+  });
+  jset('tvBadge', [...SB].slice(-300));
+  // the shop goal: prizes passed since the last answer (each celebrated once per period)
+  const g = b.goal && typeof b.goal === 'object' && +b.goal.target > 0 && Array.isArray(b.goal.rewards) ? b.goal : null;
+  if (g) {
+    const key = (g.period === 'm' ? 'm' : 'w') + '|' + (g.period === 'm' ? b.month : b.week).start, tot = Math.max(0, +g.total || 0);
+    const rw = g.rewards.filter((r) => r && +r.at > 0).map((r) => ({ at: +r.at, name: String(r.name || ''), icon: IC[r.icon] ? r.icon : 'gift' })).sort((x, y) => x.at - y.at);
+    const sv = jget('tvGoal', {}), had = sv.k === key ? +sv.at || 0 : 0, crossed = rw.filter((r) => r.at > had && r.at <= tot);
+    const at = Math.max(had, 0, ...rw.filter((r) => r.at <= tot).map((r) => r.at));
+    if (live && sv.k === key && gKey === key && crossed.length && gTot != null && !gPend) { gPend = true; out.push({ t: 'goal', from: gTot, to: tot, crossed, hit: crossed.some((r) => r.at >= +g.target) }); }
+    else if (!gPend) { if (gKey === key && !firstTime) goalRoll(tot); else gTot = tot; }
+    gKey = key; jset('tvGoal', { k: key, at });
+  }
+  // checks handed in today
+  const SC = new Set(jget('tvChk', [])), nc = [];
+  (Array.isArray(b.checks_today) ? b.checks_today : []).forEach((x) => { if (!x || !x.ref || !x.staff_id) return; const ref = String(x.ref); if (!SC.has(ref)) { SC.add(ref); if (live) nc.push(x); } });
+  jset('tvChk', [...SC].slice(-300));
+  if (nc.length) out.push({ t: 'check', list: nc });
+  return out;
+}
+const MOM = { rec: mRecord, badge: mBadge, goal: mGoal, check: mCheck, ignite: mIgnite, spot: mSpot };
 
 // ---------- polling ----------
 function take(b) {
@@ -666,6 +1256,7 @@ function take(b) {
   [...(b.week.people || []), ...(b.month.people || [])].forEach((x) => { const id = String(x.staff_id || ''); if (id) cur[id] = Math.max(cur[id] || 0, +x.cheers_today || 0); });
   if (!firstTime) Object.keys(cur).forEach((id) => { if (cur[id] > (cheersSeen[id] || 0)) ch.push({ id, n: cur[id] }); });
   cheersSeen = cur;
+  const dm = dataMoments(b, firstTime, !!b.open);
   // a new command from Hero HQ (Start huddle, or a shout-out), played once per id
   const c = b.command;
   if (c && c.id && String(c.id) !== cmdSeen) {
@@ -695,15 +1286,16 @@ function take(b) {
   if (open) {
     play.forEach((e) => Q.push({ t: 'ev', e }));
     ch.forEach((x) => Q.push({ t: 'cheer', id: x.id, n: x.n }));
-  }
+    dm.forEach((x) => Q.push(x));
+  } else dm.forEach(release);
   if (!firstTime && !Q.length && !running) render();
   pump();
 }
 function expire() {
   expired = true; clearTimeout(pollT); clearTimeout(pumpT); Q.length = 0; hT.forEach(clearTimeout);
-  document.documentElement.classList.add('expired');
+  document.documentElement.classList.add('expired'); document.documentElement.classList.remove('rec');
   $('pod').innerHTML = ''; $('rows').innerHTML = ''; $('mq').innerHTML = ''; $('slides').innerHTML = ''; $('ch').innerHTML = '';
-  Object.keys(EL).forEach((k) => delete EL[k]); Object.keys(PP).forEach((k) => delete PP[k]);
+  Object.keys(EL).forEach((k) => delete EL[k]); Object.keys(PP).forEach((k) => delete PP[k]); Object.keys(FIRE).forEach((k) => delete FIRE[k]);
   document.querySelectorAll('#st .ov.on').forEach((o) => o.classList.remove('on'));
   nightOn = freshOn = guideOn = busy = false;
   $('expired').classList.add('on');
