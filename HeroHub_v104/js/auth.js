@@ -11,9 +11,9 @@ function hh50ReadJSON(key){
 }
 
 const ROLE_TILES = {
-  admin:  ['dashboard','teamchat','timeoff','myday','assets','truckinspect','profiles','leaderboard','points','heroclub','upsells','pricing','calc','admin','reports','announcements','calendar','pwlog','touchup','uniforms','boards','digest','forms','checks','touchups','bids'],
-  manager:['dashboard','teamchat','timeoff','myday','assets','truckinspect','profiles','leaderboard','points','heroclub','upsells','pricing','calc','reports','announcements','calendar','pwlog','touchup','uniforms','boards','digest','forms','checks','touchups','bids'],
-  field:  ['dashboard','teamchat','timeoff','myday','assets','truckinspect','profiles','leaderboard','points','heroclub','upsells','reports','announcements','calendar','pwlog','uniforms','forms','checks','touchups'],
+  admin:  ['dashboard','teamchat','timeoff','myday','assets','truckinspect','profiles','leaderboard','points','heroclub','upsells','products','pricing','calc','admin','reports','announcements','calendar','pwlog','touchup','uniforms','boards','digest','forms','checks','touchups','bids'],
+  manager:['dashboard','teamchat','timeoff','myday','assets','truckinspect','profiles','leaderboard','points','heroclub','upsells','products','pricing','calc','reports','announcements','calendar','pwlog','touchup','uniforms','boards','digest','forms','checks','touchups','bids'],
+  field:  ['dashboard','teamchat','timeoff','myday','assets','truckinspect','profiles','leaderboard','points','heroclub','upsells','products','reports','announcements','calendar','pwlog','uniforms','forms','checks','touchups'],
   sales:  ['dashboard','teamchat','timeoff','profiles','leaderboard','points','heroclub','upsells','pricing','reports','announcements','calendar','uniforms','forms','checks']
 };
 
@@ -27,6 +27,7 @@ const ALL_TILES = [
   {id:'leaderboard', label:'Leaderboard'},
   {id:'heroclub',  label:'Hero Club'},
   {id:'upsells',   label:'Upsells'},
+  {id:'products',  label:'Products'},
   {id:'pricing',   label:'Residential Quote'},
   {id:'reports',   label:'Field Reports'},
   {id:'calc',      label:'Commercial & Drone Quote'},

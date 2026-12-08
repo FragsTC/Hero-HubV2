@@ -136,7 +136,7 @@
   function photoUrl(p){ var v = p && p.photo; if(!v) return ''; return /^(https?:|data:|blob:)/.test(v) ? v : (S.urls[v] || ''); }
   function thumb(p, cls){
     var u = photoUrl(p);
-    return '<span class="pr-thumb' + (cls ? ' ' + cls : '') + '" aria-hidden="true">' + (u ? '<img src="' + esc(u) + '" alt="" loading="lazy">' : ic('tag', 20)) + '</span>';
+    return '<span class="pr-thumb' + (cls ? ' ' + cls : '') + '" aria-hidden="true">' + (u ? '<img src="' + esc(u) + '" alt="" loading="lazy" onerror="this.remove()">' : '') + ic('tag', 20) + '</span>';
   }
   function listen(){
     if(chan || !db() || !db().channel) return;

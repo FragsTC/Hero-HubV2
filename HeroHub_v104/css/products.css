@@ -28,7 +28,8 @@
 .pr-ph:focus-visible, .pr-cnt:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 2px; }
 .pr-ph > svg, .pr-ph > .hh-icon { flex: none; color: var(--m-text-3); }
 .pr-thumb { flex: none; width: 48px; height: 48px; border-radius: 14px; overflow: hidden; display: grid; place-items: center; background: var(--m-primary-light); color: var(--m-primary-text); }
-.pr-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pr-thumb { position: relative; }
+.pr-thumb img { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; object-fit: cover; display: block; background: var(--m-surface-2); }
 .pr-thumb.is-sm { width: 36px; height: 36px; border-radius: 10px; }
 .pr-thumb.is-sm svg { width: 16px; height: 16px; }
 .pr-thumb.is-lg { width: 88px; height: 88px; border-radius: 20px; }
@@ -91,6 +92,8 @@
 .pr-on.is-low b, .pr-on.is-low small { color: var(--m-on-tint-warning); }
 
 /* The morning top-up card (Home, and the top of a tech's page) */
+/* css/mob-dash.css hides the Home slot while the equipment card in it is hidden; the top-up card keeps it open. */
+#mdash .md-eq-slot.md-eq-slot:has(> .pr-home > .pr-top) { display: block; }
 .pr-home { margin: 0 0 10px; }
 .pr-home:last-child { margin-bottom: 0; }
 .pr-top.pc { margin-top: 0; }
