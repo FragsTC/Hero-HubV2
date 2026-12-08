@@ -14,7 +14,7 @@
   var V = m ? m[1] : '';
   function url(p){ return p + (V ? '?v=' + V : ''); }
   var PAGES = {
-    boards: { js: ['js/boards.js', 'js/boards-admin.js'],
+    boards: { js: ['js/boards.js', 'js/boards-item.js', 'js/boards-admin.js'],
       // The page opens at once, as before; js/boards.js fills it when it loads (its goTo hook, added within 100 ms,
       // starts a page that is already open). Stand-in calls wait for that hook.
       openNow: true, ready: function(){ return !!(window.goTo && window.goTo.__hqBoards); } },
