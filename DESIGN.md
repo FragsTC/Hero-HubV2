@@ -9,7 +9,7 @@ Hero HQ is the staff app for Window Hero RDU: techs clock in, check out gear, lo
 ## Voice and copy
 
 - Write like a shift lead talking to the crew: short, plain, second person. "You're all clear", "Couldn't load checks", "Check your signal, then try again."
-- Sentence case everywhere: titles, buttons, tabs. No ALL CAPS labels, no emoji, no exclamation marks.
+- Title Case for headings, buttons, tabs, menus and navigation ("Add Item", "Log an Upsell"; small words like a, an, the, of stay lower case). Sentences, field labels, hints and status chips stay sentence case. js/title-case.js applies it on screen; mark an element data-no-tc to opt out. No ALL CAPS labels, no emoji, no exclamation marks.
 - Buttons name the action: "Request time off", "Start my day", "Try again", "Log hours". The snackbar that follows uses the same verb ("Request sent", with Undo).
 - A zero is a sentence, not a number. When every figure in a page header is 0, show an `empty-headline` ("Nothing open", "A quiet week", "No tools added yet") and one `body` sub line that says how things get there. When only some counts are above 0, show only those.
 - Errors say what failed and what to do next, and always offer a way back ("Try again").
