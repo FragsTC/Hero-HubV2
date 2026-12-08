@@ -237,9 +237,9 @@ html[data-theme="dark"] { --gx-sky: #21405F; --gx-skyk: #9CCBF0; --gx-mint: #174
   #uni-root .uni-item-controls select { position: absolute; top: 0; left: 0; width: 1px; height: 1px; min-height: 0; padding: 0; border: 0; opacity: 0; pointer-events: none; }
   #uni-root .uni-item-controls { margin-top: 0; }
   #uni-root .uni-onesize { font-size: 11px; font-weight: 700; color: var(--gx-ink2); margin: 4px 0 6px; }
-  #uni-root .gx-sz { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 6px; }
-  #uni-root .gx-sz button { min-width: 0; height: auto; padding: 3px 7px; border: 0; border-radius: 8px; background: var(--gx-bg); color: var(--gx-ink2); font: 700 11px/1.35 var(--m-font, Inter, sans-serif); cursor: pointer; position: relative; z-index: 1; }
-  #uni-root .gx-sz button::after { content: ''; position: absolute; inset: -8px -2px; }
+  /* Sizes: one row of equal, finger-sized buttons across the card (the small chips were hard to read and hit). */
+  #uni-root .gx-sz { display: grid; grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr)); gap: 6px; margin: 8px 0 10px; }
+  #uni-root .gx-sz button { min-width: 0; height: 40px; padding: 0; border: 0; border-radius: 12px; background: var(--gx-bg); color: var(--gx-ink2); font: 700 14px/1 var(--m-font, Inter, sans-serif); cursor: pointer; position: relative; z-index: 1; }
   #uni-root .gx-sz button.on { background: transparent; color: var(--gx-bg); }
   #uni-root .gx-sz .uni-szp { background: var(--gx-ink); }
   #uni-root .uni-item-hint { margin: 0; font-size: 12px; }
