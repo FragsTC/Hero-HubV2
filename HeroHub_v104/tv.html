@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<!-- HERO HUB BUILD VERSION: 8.76.65-materialm -->
+<!-- HERO HUB BUILD VERSION: 8.76.66-materialm -->
 <!-- (Same marker as index.html. An older Hero HQ service worker sees a newer version here and updates itself instead of
      storing this page as the app.) -->
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -12,7 +12,7 @@
 <title>Hero HQ shop TV</title>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="assets/fonts/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/tv.css?v=8.76.65-materialm">
+<link rel="stylesheet" href="css/tv.css?v=8.76.66-materialm">
 <!-- The shop TV board. Opened as tv.html#<code>; it loads no app scripts and no Supabase client, and asks the
      tv-board edge function for the board every 15 seconds (js/tv.js); GSAP (js/vendor) runs the moments. Built from docs/mockups/tv-board-mockup.src.html. -->
 </head>
@@ -38,6 +38,7 @@
   </div>
   <div id="mo"><div id="dim"></div><div id="hl"></div><div id="ovbg"></div><div class="mov" id="rv"></div><div class="mov" id="sp"></div><div class="mov" id="cw"></div><div class="mov" id="bgo"></div><div class="mov" id="rco"></div><div id="fx"></div></div>
   <div id="ovt"><div class="ok" id="ovt-k"></div></div>
+  <div id="demo-tag" aria-label="Demo mode: made-up people, not the real board">Demo</div>
   <div id="stale"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M5 12.5a10 10 0 0 1 14 0"/><path d="M8.5 15.5a5 5 0 0 1 7 0" opacity=".55"/><circle cx="12" cy="18.5" r="1" fill="currentColor"/></svg><span id="stt">Reconnecting to Hero HQ.</span></div>
   <div id="tk"><div class="tl"><i></i>Latest</div><div id="mqw"><div id="mq"></div></div><div id="qr"><div class="code" id="qrc"></div><span><b>Scan for your stats</b>Your rank and points</span></div><div id="ck"></div><div id="qr2"><div class="code" id="qrc2"></div><span><b>How to earn points</b>Every way to score</span></div></div>
   <div class="ov" id="win"><div class="rays"></div><div class="abs burst" style="inset:0"></div><div class="wi" id="wi"></div></div>
@@ -58,8 +59,8 @@
     <radialGradient id="fg"><stop offset="0" stop-color="#FF8A3D" stop-opacity=".5"/><stop offset="1" stop-color="#FF8A3D" stop-opacity="0"/></radialGradient>
   </defs></svg>
 </div></div>
-<script src="js/vendor/qrcode.js?v=8.76.65-materialm" defer></script>
-<script src="js/vendor/gsap.min.js?v=8.76.65-materialm" defer></script>
-<script src="js/tv.js?v=8.76.65-materialm" defer></script>
+<script src="js/vendor/qrcode.js?v=8.76.66-materialm" defer></script>
+<script src="js/vendor/gsap.min.js?v=8.76.66-materialm" defer></script>
+<script src="js/tv.js?v=8.76.66-materialm" defer></script>
 </body>
 </html>

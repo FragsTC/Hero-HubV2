@@ -680,3 +680,7 @@ html.pairing #mo,html.expired #mo,html.pairing #hd,html.pairing #main,html.pairi
 #rco .flash{inset:0;opacity:0;background:radial-gradient(700px 560px at 960px 490px,rgba(255,226,160,.95),rgba(227,182,91,.3) 45%,transparent 75%)}
 /* While the record takes the whole screen, the board behind it is not drawn (a slow 4K TV composites less). */
 html.rec #main,html.rec .blob,html.rec #hd,html.rec #tk{visibility:hidden}
+/* Demo Mode (8.76.66): a small tag in the top left corner, over everything, while the board shows made-up people. */
+#demo-tag{position:absolute!important;z-index:60;top:10px;left:18px;display:none;padding:3px 12px;border-radius:999px;background:rgba(0,116,186,.22);border:1px solid rgba(59,163,230,.45);color:#BFE0F7;font-size:15px;font-weight:650;letter-spacing:.08em;text-transform:uppercase;pointer-events:none;opacity:.85}
+html.demo #demo-tag{display:block}
+html.pairing #demo-tag,html.expired #demo-tag{display:none!important}

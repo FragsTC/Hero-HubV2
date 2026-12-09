@@ -2,6 +2,7 @@
 // It asks the tv-board edge function for the board every 15 seconds and plays what changed, one moment at a time.
 // The look and motion are the approved mockup's (docs/mockups/tv-board-mockup.src.html, v14): its sample data and
 // bump() are replaced by polling, and its demo buttons and notes are gone. Everything from the data is escaped (esc).
+// Demo mode (8.76.66) brings the mockup's sample people and bump() back, made up in this page only: see "demo mode".
 // Never on the TV: dollar amounts, customer names, addresses or phone numbers (the payload carries none of them).
 (function () {
 'use strict';
@@ -83,7 +84,13 @@ function dayStart(dn) {                             // ms of 00:00 ET on day num
 const isoDay = (ms) => { const p = et(ms); return p.y + '-' + String(p.m).padStart(2, '0') + '-' + String(p.d).padStart(2, '0'); };
 const clock12 = (ms) => { const p = et(ms); return { t: ((p.h + 11) % 12 + 1) + ':' + String(p.mi).padStart(2, '0'), ap: p.h < 12 ? 'AM' : 'PM' }; };
 const monthDay = (ms) => { const p = et(ms); return MONTHS[p.m - 1] + ' ' + p.d; };
-const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+// While the demo runs, what the board has seen (tvCmd, tvBadge, tvRec ...) lives in memory, never in localStorage,
+// so a demo leaves nothing behind. The TV's key and the demo flag always use the real storage.
+const DEMO_FLAG = 'tvDemo';
+let demoOn = false; const mem = {};
+const real = (k) => !demoOn || k === KEY || k === DEMO_FLAG;
+const store = { get(k) { if (!real(k)) return k in mem ? mem[k] : null; try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { if (!real(k)) { mem[k] = String(v); return; } try { localStorage.setItem(k, v); } catch (e) {} } };
 
 // ---------- state ----------
 let code = '';
@@ -1246,6 +1253,169 @@ function dataMoments(b, firstTime, open) {
 }
 const MOM = { rec: mRecord, badge: mBadge, goal: mGoal, check: mCheck, ignite: mIgnite, spot: mSpot };
 
+// ---------- demo mode ----------
+// Settings > Shop TV > Demo Mode (hub_tv.data.demo, sent as settings.demo), or tv.html?demo in one browser only.
+// Fake people (the approved mockup's sample crew) and every feature on a loop: points arriving with overtakes and big
+// moments, cheers, shout-outs, the huddle, badges, records, the shop goal, checks, streaks catching fire, the champion,
+// week and month. It is all made up here, as tv-board answers fed to take(): nothing is written to the database, the
+// seen-state stays in memory (store), and tv.html?demo makes no network calls at all, so it shows nothing real even
+// with no code. Turning the setting on or off reloads the page (after a real answer has been drawn), so no demo
+// timer or number carries over and no real number flashes before the demo: the demo flag in localStorage starts the
+// demo straight away after that reload.
+const DEMO_URL = /[?&]demo(?:[=&]|$)/.test(location.search);
+const DEMO_STEP = 7000;           // one beat
+const DEMO_CYCLE = 20 * 60e3;     // then a fresh crew (a reload), so the numbers never run away
+// name, week [upsells, reviews, dollars, streak, best week], month [upsells, reviews, dollars], extra points week, month
+const DEMO_RAW = [
+  ['Maria Lopez', [8, 3, 3360, 5, 70], [27, 8, 11200], 4, 16],
+  ['Jake Miller', [7, 2, 2940, 3, 74], [24, 6, 10100], 2, 9],
+  ['Dana Reed', [5, 4, 2300, 0, 60], [29, 10, 12400], 0, 14],
+  ['Chris Hall', [6, 1, 2650, 2, 66], [19, 4, 8300], 5, 11],
+  ['Tyler Brooks', [4, 2, 1700, 4, 40], [15, 5, 6200], 3, 10],
+  ['Sam Ortiz', [3, 2, 1500, 0, 50], [16, 3, 6900], 2, 7],
+  ['Andre Wells', [3, 1, 1350, 1, 30], [11, 4, 4600], 0, 5],
+  ['Kayla Ford', [2, 1, 1000, 0, 45], [9, 2, 3800], 2, 6],
+  ['Luis Garcia', [2, 1, 1000, 0, 38], [10, 2, 3900], 2, 6],
+  ['Priya Shah', [2, 0, 800, 0, 30], [8, 3, 3300], 0, 4],
+  ['Marcus Bell', [1, 1, 500, 0, 25], [7, 1, 2600], 3, 6],
+  ['Erin Cole', [1, 0, 400, 0, 20], [5, 1, 1900], 0, 2]];
+const DEMO_SERV = ['gutter cleaning', 'screen repair', 'pressure washing', 'solar panel cleaning', 'track detailing', 'hard water treatment'];
+const DEMO_SHOUT = ['Stayed late to finish a big screen job so the customer could have guests over.',
+  'Spotted a cracked gutter and walked the customer through the fix. Five stars.',
+  'Covered two extra jobs on Saturday so the rest of the crew could finish early.',
+  'Left the truck spotless for the morning crew. Thank you!'];
+const DEMO_BEATS = ['ev', 'ev', 'cheer', 'ev', 'badge', 'ev', 'shout', 'ev', 'check', 'ev', 'spot', 'ev', 'ignite', 'ev', 'cheer',
+  'badge', 'ev', 'ev', 'champ', 'ev', 'cheer', 'ev', 'mode', 'ev', 'check', 'ev', 'shout', 'ev', 'mode', 'ev', 'huddle', 'ev',
+  'cheer', 'badge', 'ev', 'ev', 'ignite', 'ev', 'check', 'ev'];
+const KPTS = { star5: 5, compliment: 2, photo: 3, asked: 5 };
+let DW = null, demoT = 0;
+const dPts = (x) => x.up * 3 + Math.floor(x.dol / 100) + x.s5 * 5 + x.x;
+const shortDay = (ms) => { const p = et(ms + 12 * 3600e3); return MONTHS[p.m - 1].slice(0, 3) + ' ' + p.d; };
+function demoPeriods() {
+  const n = Date.now(), p = et(n), t = dayNo(n), wd = t - (p.wd + 6) % 7, md = Math.round(Date.UTC(p.y, p.m - 1, 1) / 864e5), me = Math.round(Date.UTC(p.y, p.m, 1) / 864e5);
+  return { n, t, w: { s: dayStart(wd), e: dayStart(wd + 7), dn: wd, len: 7 }, m: { s: dayStart(md), e: dayStart(me), dn: md, len: me - md } };
+}
+// The crew as the mockup had it, with running totals by day (spread over the days so far) for the points race.
+function demoWorld() {
+  const P = demoPeriods(), W = { n: 0, beat: 0, mode: 'w', cmd: null, shout: null, events: [], badges: [], checks: [], born: Date.now() };
+  W.people = DEMO_RAW.map((r, i) => {
+    let id = 'demo-' + (i + 1) + '-' + r[0].split(' ')[0].toLowerCase();
+    while (hue(id) >= 245 && hue(id) <= 335) id += 'x';   // avatar colours: no violet or purple (DESIGN.md)
+    const q = { id, n: r[0], streak: r[1][3], best: r[1][4], cheers: 0,
+      w: { up: r[1][0], s5: r[1][1], dol: r[1][2], x: r[3] }, m: { up: r[2][0], s5: r[2][1], dol: r[2][2], x: r[4] } };
+    ['w', 'm'].forEach((k) => {
+      const x = q[k], T = P.t - P[k].dn, tot = dPts(x), ws = []; for (let d = 0; d <= T; d++) ws.push(.4 + rnd());
+      const sum = ws.reduce((a, b) => a + b, 0); let acc = 0;
+      x.days = ws.map((v) => { acc += v; return Math.round(tot * acc / sum); }); x.days[T] = tot; x.total = tot;
+    });
+    return q;
+  });
+  const ppl = W.people, by = (f) => ppl.slice().sort((a, b) => f(b) - f(a))[0];
+  // A few earlier today, for the ticker and "first today" (already in the totals).
+  for (let i = 6; i >= 1; i--) {
+    const q = ppl[[3, 0, 2, 1, 4, 5][i - 1]], ts = P.n - i * 11 * 60e3, kind = i === 4 ? 'star5' : 'up';
+    if (ts >= dayStart(P.t)) W.events.push({ ts, kind, points: kind === 'up' ? 3 + 4 + i : 5, service: kind === 'up' ? DEMO_SERV[i % DEMO_SERV.length] : null, staff_id: q.id, ref: 'demo:seed' + i });
+  }
+  // Shop records to beat, a little above the best this week, so they fall during the demo.
+  const lw = (k) => shortDay(P.w.s - k * 7 * 864e5), lm = MONTHS[(et(P.m.s).m + 9) % 12];
+  W.rec = { pts: { q: ppl[9], v: by((q) => q.w.total).w.total + 6, label: lw(9) }, rev: { q: ppl[2], v: by((q) => q.w.s5).w.s5 + 1, label: lw(5) },
+    up: { q: ppl[1], v: by((q) => q.w.up).w.up + 1, label: lw(3) }, mpts: { q: ppl[0], v: by((q) => q.m.total).m.total + 18, label: lm } };
+  W.champs = [[1, 88], [0, 81], [2, 77], [3, 70], [1, 74]].map(([i, v], k) => ({ staff_id: ppl[i].id, name: ppl[i].n, total: v, label: lw(k + 1) }));
+  W.badges = [{ staff_id: ppl[3].id, key: 'first', ref: 'demo-b:first' }, { staff_id: ppl[2].id, key: 'ace', ref: 'demo-b:ace' }, { staff_id: ppl[0].id, key: 'grand', ref: 'demo-b:grand' }];
+  const crew = ppl.reduce((a, q) => a + q.w.total, 0), r10 = (v) => Math.round(v / 10) * 10;
+  W.goal = { target: Math.ceil((crew + 200) / 50) * 50, rewards: [[r10(crew * .6), 'Coffee run', 'cup'], [r10(crew + 90), 'Team breakfast', 'box']], pre: crew - 30 };
+  W.goal.rewards = W.goal.rewards.map(([at, name, icon]) => ({ at, name, icon })).concat([{ at: W.goal.target, name: 'Pizza lunch', icon: 'pizza' }]);
+  const iso = (d) => isoDay(P.n + d * 864e5);
+  W.hq = { announcement: { title: 'Ladder safety refresher on Friday', body: 'Ten minutes at the shop before the first job. Coffee and donuts on us.', author: 'The office', ts: P.n - 3 * 3600e3 },
+    shouts: [{ to: ppl[2].n, to_id: ppl[2].id, from: ppl[0].n, reason: 'Helped me finish a two-story screen job before the rain came in.', ts: String(P.n - 864e5) },
+      { to: ppl[4].n, to_id: ppl[4].id, from: ppl[1].n, reason: 'Always the first one loading the trucks in the morning.', ts: String(P.n - 2 * 864e5) }],
+    upcoming: [{ date: iso(1), title: 'Truck inspections' }, { date: iso(3), title: 'Crew cookout at the shop' }] };
+  return W;
+}
+function demoBoard() {
+  const W = DW, P = demoPeriods(), ppl = W.people;
+  const people = (k) => ppl.map((q) => {
+    const x = q[k], len = P.t - P[k].dn + 1, d = x.days.slice(0, len); while (d.length < len) d.push(d.length ? d[d.length - 1] : 0);
+    return { staff_id: q.id, name: q.n, photo: null, total: x.total, upsells: x.up, reviews: x.s5, earned: Math.round(x.dol * .12), days: d, streak: q.streak, best_week: q.best, cheers_today: q.cheers };
+  });
+  const evs = (k) => W.events.filter((e) => e.ts >= P[k].s && e.ts < P[k].e).slice(-20).reverse();
+  const crew = ppl.reduce((a, q) => a + q.w.total, 0);
+  const best = (f) => ppl.slice().sort((a, b) => f(b) - f(a))[0];
+  const T = { pts: ['Most points in a week', (q) => q.w.total, 'pts'], rev: ['Most 5-star reviews in a week', (q) => q.w.s5, ''], up: ['Most upsells in a week', (q) => q.w.up, ''], mpts: ['Most points in a month', (q) => q.m.total, 'pts'] };
+  const records = Object.keys(T).map((k) => {
+    const [t, f, unit] = T[k], h = W.rec[k], c = best(f);
+    return f(c) > h.v ? { k, t, v: f(c), unit, staff_id: c.id, name: c.n, label: k === 'mpts' ? MONTHS[et(P.m.s).m - 1] : shortDay(P.w.s), this_period: true, prev: { v: h.v, staff_id: h.q.id, name: h.q.n, label: h.label } }
+      : { k, t, v: h.v, unit, staff_id: h.q.id, name: h.q.n, label: h.label, this_period: false, prev: null };
+  });
+  const pace = { w: [14, 29, 42, 55, 67, 80, 90], m: Array.from({ length: P.m.len }, (_, d) => Math.round(290 * Math.pow((d + 1) / P.m.len, 1.05))) };
+  return { now: P.n, mode: W.mode, open: true, settings: { demo: true }, command: W.cmd, shout: W.shout, hq: W.hq,
+    week: { start: P.w.s, end: P.w.e, people: people('w'), events: evs('w'), pace: pace.w, champion_last: { staff_id: W.champs[0].staff_id, name: W.champs[0].name, total: W.champs[0].total }, clean_last: [ppl[3].id, ppl[2].id, ppl[0].id] },
+    month: { start: P.m.s, end: P.m.e, people: people('m'), events: evs('m'), pace: pace.m, champion_last: { staff_id: ppl[2].id, name: ppl[2].n, total: 268 }, label_last: MONTHS[(et(P.m.s).m + 10) % 12] },
+    goal: { period: 'w', target: W.goal.target, rewards: W.goal.rewards, total: crew, today: Math.max(0, crew - W.goal.pre), days_left: 7 - (P.t - P.w.dn), best: { total: 520, label: shortDay(P.w.s - 3 * 7 * 864e5) } },
+    records, badges: W.badges.slice(), champions: W.champs, checks_today: W.checks.slice() };
+}
+// One point-scoring moment, the mockup's bump(): usually someone from 2nd to 8th, now and then sized to pass the one above.
+function demoEvent() {
+  const W = DW, k = W.mode, s = W.people.slice().sort((a, b) => b[k].total - a[k].total), i = 1 + Math.floor(rnd() * 7), q = s[i];
+  const roll = rnd(), kind = roll < .14 ? 'star5' : roll < .21 ? 'compliment' : roll < .27 ? 'photo' : roll < .31 ? 'asked' : 'up';
+  let dol = 0, pts = KPTS[kind] || 0;
+  if (kind === 'up') {
+    dol = 300 + Math.floor(rnd() * 7) * 100;
+    const gap = s[i - 1][k].total - q[k].total;
+    if (rnd() < .4 && gap < 18) dol = Math.max(300, (gap - 1) * 100);   // one upsell to pass
+    pts = 3 + Math.floor(dol / 100);
+  }
+  ['w', 'm'].forEach((p) => { const x = q[p]; x.total += pts; x.days[x.days.length - 1] += pts; if (kind === 'up') { x.up++; x.dol += dol; } else if (kind === 'star5') x.s5++; else x.x += pts; });
+  if (kind === 'up' && !q.streak) q.streak = 1;
+  W.events.push({ ts: Date.now() - 1000, kind, points: pts, service: kind === 'up' ? DEMO_SERV[Math.floor(rnd() * DEMO_SERV.length)] : null, staff_id: q.id, ref: 'demo:' + (++W.n) });
+  if (W.events.length > 40) W.events.shift();
+}
+function demoBeat(b) {
+  const W = DW, ppl = W.people, any = (n) => ppl[Math.floor(rnd() * Math.min(n || ppl.length, ppl.length))], top = (k) => ppl.slice().sort((a, x) => x[k].total - a[k].total);
+  if (b === 'ev') demoEvent();
+  else if (b === 'cheer') any(10).cheers += 1 + Math.floor(rnd() * 3);
+  else if (b === 'badge') {
+    const has = new Set(W.badges.map((x) => x.staff_id + '|' + x.key)), opts = [];
+    top(W.mode).slice(0, 8).forEach((q) => Object.keys(BD).forEach((key) => { if (!has.has(q.id + '|' + key)) opts.push([q, key]); }));
+    const o = opts[Math.floor(rnd() * opts.length)]; if (o) W.badges.push({ staff_id: o[0].id, key: o[1], ref: 'demo-b:' + (++W.n) });
+  } else if (b === 'check') { const q = any(); W.checks.push({ staff_id: q.id, name: q.n, ts: Date.now(), ref: 'demo-check:' + (++W.n) }); }
+  else if (b === 'shout' || b === 'huddle') {
+    W.cmd = { kind: b, id: 'demo-cmd:' + (++W.n), at: Date.now() };
+    if (b === 'shout') { const q = any(8); W.shout = { staff_id: q.id, name: q.n, text: DEMO_SHOUT[W.n % DEMO_SHOUT.length], from: 'The office' }; }
+  } else if (b === 'ignite') {   // a streak on the podium reaches 5 (one already lit cools off, to light again later)
+    const t3 = top('w').slice(0, 3), q = t3.filter((x) => x.streak < 5).sort((a, x) => x.streak - a.streak)[0];
+    if (q) q.streak = 5; else t3[2].streak = 2;
+  } else if (b === 'mode') W.mode = W.mode === 'w' ? 'm' : 'w';
+  else if (b === 'champ') { if (!Q.some((x) => x.t === 'champ')) Q.push({ t: 'champ' }); }
+  else if (b === 'spot') { const s = sorted('w'); if (s.length && !Q.some((x) => x.t === 'spot')) Q.push({ t: 'spot', id: s[Math.floor(rnd() * Math.min(5, s.length))].id }); }
+  // The shop goal: once it is hit and celebrated, the crew gets a new one above it.
+  const crew = ppl.reduce((a, q) => a + q.w.total, 0), g = W.goal;
+  if (crew >= g.target) { if (!g.hitAt) g.hitAt = Date.now(); else if (Date.now() - g.hitAt > 60e3) {
+    const t = Math.ceil((crew + 220) / 50) * 50; g.hitAt = 0;   // two prizes, far enough apart for their labels
+    g.rewards = [{ at: Math.round((crew + 100) / 10) * 10, name: 'Shop shirts', icon: 'gift' }, { at: t, name: 'Crew cookout', icon: 'trophy' }]; g.target = t;
+  } }
+}
+function demoStep() {
+  clearTimeout(demoT);
+  if (!demoOn || expired) return;
+  if (Date.now() - DW.born > DEMO_CYCLE && !running && !busy) { location.reload(); return; }
+  // Like bump(), wait for a quiet board: nothing queued and no moment up.
+  if (Q.length || running || busy || flying) { demoT = setTimeout(demoStep, 1500); return; }
+  demoBeat(DEMO_BEATS[DW.beat++ % DEMO_BEATS.length]);
+  take(demoBoard());
+  demoT = setTimeout(demoStep, DEMO_STEP);
+}
+function demoStart() {
+  if (demoOn) return;
+  demoOn = true; cmdSeen = '';
+  document.documentElement.classList.add('demo');
+  DW = demoWorld();
+  const P = demoPeriods(); mem.tvHuddle = isoDay(P.n); mem.tvChamp = isoDay(P.w.s);   // these come round in the loop instead
+  lastGood = Date.now();
+  take(demoBoard());
+  demoT = setTimeout(demoStep, 2500);
+}
+
 // ---------- polling ----------
 function take(b) {
   const firstTime = !srv;
@@ -1305,8 +1475,8 @@ function take(b) {
   pump();
 }
 function expire() {
-  expired = true; clearTimeout(pollT); clearTimeout(pumpT); Q.length = 0; hT.forEach(clearTimeout);
-  document.documentElement.classList.add('expired'); document.documentElement.classList.remove('rec');
+  expired = true; clearTimeout(pollT); clearTimeout(pumpT); clearTimeout(demoT); Q.length = 0; hT.forEach(clearTimeout);
+  demoOn = false; document.documentElement.classList.add('expired'); document.documentElement.classList.remove('rec', 'demo');
   $('pod').innerHTML = ''; $('rows').innerHTML = ''; $('mq').innerHTML = ''; $('slides').innerHTML = ''; $('ch').innerHTML = '';
   Object.keys(EL).forEach((k) => delete EL[k]); Object.keys(PP).forEach((k) => delete PP[k]); Object.keys(FIRE).forEach((k) => delete FIRE[k]);
   document.querySelectorAll('#st .ov.on').forEach((o) => o.classList.remove('on'));
@@ -1336,7 +1506,15 @@ async function poll() {
     const b = await r.json();
     if (!b || typeof b !== 'object' || !b.week || !b.month || !b.now) throw new Error('tv-board shape');
     lastGood = Date.now();
-    take(b);
+    // Demo Mode switched in Settings: start it on the first answer; after that, reload into the other mode (a clean
+    // page, with the flag telling it to start the demo at once). While the demo runs the real board is not drawn.
+    const want = !!(b.settings && b.settings.demo === true);
+    if (want !== demoOn) {
+      store.set(DEMO_FLAG, want ? '1' : '');
+      if (srv) { location.reload(); return; }
+      if (want) demoStart();
+    }
+    if (!demoOn) take(b);
   } catch (e) {
     lastFail = Date.now();
   }
@@ -1356,7 +1534,7 @@ function pair() {
   expire();
   document.documentElement.classList.add('pairing');
   $('expired').classList.remove('on'); $('pair').classList.add('on');
-  try { localStorage.removeItem(KEY); } catch (e) {}
+  try { localStorage.removeItem(KEY); localStorage.removeItem(DEMO_FLAG); } catch (e) {}
   if (!prKey) { const r = new Uint8Array(32); crypto.getRandomValues(r); prKey = b64u(r); }
   newCode();
 }
@@ -1455,10 +1633,13 @@ function start() {
   $('guide').onclick = () => { if (guideOn) guide(); };
   if (/[?&]lite\b/.test(location.search)) document.documentElement.classList.add('lite');
   else if (!/[?&]full\b/.test(location.search)) requestAnimationFrame(frames);
+  // tv.html?demo (with or without a code): the demo in this browser only. No polling, no pairing, no network at all.
+  if (DEMO_URL) { demoStart(); return; }
   // An old link (tv.html#<code>) still works; otherwise the key this TV was connected with; otherwise pair.
   try { code = decodeURIComponent(location.hash.slice(1)).trim(); } catch (e) { code = ''; }
   if (!code) code = store.get(KEY) || '';
   if (!code || code.length > 200) { pair(); return; }
+  if (store.get(DEMO_FLAG) === '1') demoStart();   // Demo Mode was on when this page last loaded: no real board first
   poll();
 }
 start();

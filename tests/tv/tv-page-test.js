@@ -128,7 +128,13 @@ async function openTv(browser, o = {}) {
   if (o.first !== undefined) ctl.next(o.first);
   await page.clock.install({ time: (o.now || NOW) - 1000 });
   await page.clock.pauseAt(o.now || NOW);            // time moves only when a test advances it
-  await page.goto(BASE + 'tv.html#' + CODE);
+  // For the demo checks: notes if a real (fixture) person is ever drawn on the board, in each page load.
+  await page.addInitScript(() => {
+    window.__realSeen = 0;
+    new MutationObserver(() => { if (document.querySelector('#pod .pc[data-id^="s-"],#rows .lr[data-id^="s-"]')) window.__realSeen++; })
+      .observe(document, { childList: true, subtree: true });
+  });
+  await page.goto(BASE + (o.path || 'tv.html#' + CODE));
   await advance(page, o.settle || 1500);
   return { page, ctx, ctl, errors, live, close: () => ctx.close() };
 }
@@ -166,7 +172,101 @@ const shown = (p, id) => p.evaluate((id) => {
 const txt = (p, sel) => p.$eval(sel, (e) => e.textContent).catch(() => '');
 const has = (p, sel) => p.$(sel).then((e) => !!e);
 
+const demoBoard = (b, on) => { const c = clone(b); c.settings = { demo: on }; return c; };
+const isDemo = (p) => p.evaluate(() => {
+  const ids = [...document.querySelectorAll('#pod .pc,#rows .lr')].filter((e) => e.style.opacity === '1').map((e) => e.dataset.id);
+  const tag = document.getElementById('demo-tag');
+  return { cls: document.documentElement.classList.contains('demo'), tag: !!tag && getComputedStyle(tag).display !== 'none' && tag.textContent.trim(), ids,
+    demoIds: ids.length > 0 && ids.every((i) => /^demo-\d+-[a-z]+$/.test(i)), realIds: ids.some((i) => /^s-/.test(i)) };
+});
+// Plays the demo for a while and notes which features showed.
+async function watchDemo(p, ms) {
+  const saw = new Set();
+  await advance(p, ms, 250, async () => {
+    const f = await p.evaluate(() => {
+      const on = (sel) => !!document.querySelector(sel);
+      const vis = (id) => { const e = document.getElementById(id); return !!e && getComputedStyle(e).visibility !== 'hidden' && +getComputedStyle(e).opacity > .05; };
+      return { fly: on('.fly'), overtake: on('#ovt.on'), win: on('#win.on'), cheers: on('.chr,.cbadge'), huddle: on('#huddle.on'), badge: vis('bgo'), record: vis('rco'), check: vis('ck'),
+        spot: vis('sp'), crown: vis('cw'), review: vis('rv'), month: on('#seg.m'), flames: on('.fire.on') };
+    });
+    Object.entries(f).forEach(([k, v]) => { if (v) saw.add(k); });
+  });
+  return saw;
+}
+
 const CASES = {
+  // tv.html?demo with no code: the fake board, the Demo tag, and nothing leaves the browser (no Supabase, no pairing)
+  async demo_url_no_code(browser) {
+    const s = await openTv(browser, { path: 'tv.html?demo' });
+    const p = s.page, reqs = [];
+    p.on('request', (r) => { if (!r.url().startsWith(BASE)) reqs.push(r.url()); });
+    const d = await isDemo(p);
+    check(d.cls && d.tag === 'Demo', 'no Demo tag ' + JSON.stringify(d));
+    check(d.demoIds && d.ids.length >= 8, 'not the demo board ' + JSON.stringify(d.ids));
+    const names = await p.$$eval('#pod .pc .pc-nm', (e) => e.map((x) => x.textContent));
+    check(names.every((n) => ['Maria Lopez', 'Jake Miller', 'Dana Reed', 'Chris Hall', 'Tyler Brooks', 'Sam Ortiz', 'Andre Wells', 'Kayla Ford', 'Luis Garcia', 'Priya Shah', 'Marcus Bell', 'Erin Cole'].includes(n)), 'names ' + names);
+    check(!(await has(p, '#pair.on')) && !(await has(p, 'html.pairing')), 'pairing screen on ?demo');
+    const saw = await watchDemo(p, 150000);
+    check(saw.has('fly'), 'no points arrived in 150 s: ' + [...saw]);
+    check(saw.size >= 4, 'too few features played: ' + [...saw]);
+    check(s.ctl.calls === 0 && !s.live.length && !reqs.length, 'network calls on ?demo: ' + JSON.stringify([s.ctl.calls, s.live, reqs]));
+    const ls = await p.evaluate(() => Object.keys(localStorage));
+    check(!ls.length || ls.every((k) => k === 'tvHuddle' || k === 'tvChamp'), 'the demo wrote to localStorage: ' + ls);
+    check(!s.errors.length, 'errors ' + s.errors.join(' | '));
+    console.log('    demo features seen: ' + [...saw].join(', '));
+    await s.close();
+    // ?demo with a code: still the demo in this browser only, and tv-board is never asked
+    const t = await openTv(browser, { path: 'tv.html?demo#' + CODE, first: demoBoard(board(), false) });
+    await advance(t.page, 20000);
+    check((await isDemo(t.page)).demoIds && t.ctl.calls === 0 && !t.live.length, '?demo#code polled or showed the real board');
+    await t.close();
+  },
+
+  // settings.demo true from tv-board: the board switches to the demo (a clean reload, no real person drawn after it)
+  async demo_setting_on(browser) {
+    const s = await openTv(browser, { first: demoBoard(board(), false) });
+    const p = s.page;
+    let d = await isDemo(p);
+    check(d.realIds && !d.cls && !d.tag, 'real board first ' + JSON.stringify(d));
+    s.ctl.next(demoBoard(board(), true));
+    const n = s.ctl.calls; await untilPoll(s, n);
+    for (let i = 0; i < 20 && await p.evaluate(() => !document.documentElement.classList.contains('demo')).catch(() => true); i++) await advance(p, 250);
+    await p.waitForLoadState('domcontentloaded'); await advance(p, 1500);
+    d = await isDemo(p);
+    check(d.cls && d.tag === 'Demo' && d.demoIds, 'not in demo after settings.demo ' + JSON.stringify(d));
+    check(await p.evaluate(() => window.__realSeen) === 0, 'a real person was drawn after switching to demo');
+    check(await p.evaluate(() => localStorage.getItem('tvDemo')) === '1', 'demo flag not kept');
+    const saw = await watchDemo(p, 40000);
+    check(saw.has('fly'), 'demo not playing ' + [...saw]);
+    d = await isDemo(p);
+    check(d.demoIds && await p.evaluate(() => window.__realSeen) === 0, 'real data drawn during demo polls ' + JSON.stringify(d));
+    check(!s.errors.length, 'errors ' + s.errors.join(' | '));
+    await s.close();
+  },
+
+  // settings.demo false again: back to the real board, the tag gone, no demo timer left
+  async demo_setting_off(browser) {
+    const s = await openTv(browser, { first: demoBoard(board(), true) });
+    const p = s.page;
+    let d = await isDemo(p);
+    check(d.cls && d.demoIds, 'demo did not start on the first answer ' + JSON.stringify(d));
+    check(await p.evaluate(() => window.__realSeen) === 0, 'real board drawn before the demo');
+    await watchDemo(p, 20000);
+    s.ctl.next(demoBoard(board(), false));
+    const n = s.ctl.calls; await untilPoll(s, n);
+    for (let i = 0; i < 20 && await p.evaluate(() => document.documentElement.classList.contains('demo')).catch(() => true); i++) await advance(p, 250);
+    await p.waitForLoadState('domcontentloaded'); await advance(p, 2500);
+    d = await isDemo(p);
+    check(!d.cls && !d.tag && d.realIds && !d.ids.some((i) => /^demo-/.test(i)), 'not back to real ' + JSON.stringify(d));
+    check(JSON.stringify((await podium(p)).map((x) => x.v)) === '[62,55,48]', 'real totals ' + JSON.stringify(await podium(p)));
+    check(!(await p.evaluate(() => localStorage.getItem('tvDemo'))), 'demo flag left on');
+    await advance(p, 30000);
+    d = await isDemo(p);
+    check(!d.cls && !d.ids.some((i) => /^demo-/.test(i)) && !/demo|Erin Cole|Marcus Bell/.test(await txt(p, '#mq')), 'demo still running after off ' + JSON.stringify(d));
+    check(!s.errors.length, 'errors ' + s.errors.join(' | '));
+    await s.close();
+  },
+
   async renders_board(browser) {
     const s = await openTv(browser, { first: board() });
     const p = s.page;
