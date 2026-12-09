@@ -27,6 +27,71 @@ const CASES = {
       await again.close();
     } finally { await ctx.close(); }
   },
+  // The demo banner shows its copy and never covers the top bar, the bottom nav or the Duo dock.
+  async banner_clear(browser, base) {
+    const COPY = 'Demo: sample data. Nothing you do here is saved.';
+    const vps = [['phone', { width: 390, height: 844 }, 0], ['duo-fold', { width: 453, height: 667 }, 84], ['duo-open', { width: 1000, height: 703 }, 84], ['desktop', { width: 1440, height: 900 }, 0]];
+    for (const [name, vp, right] of vps) {
+      const d = await openDemo(browser, { base, path: '/?demo', viewport: vp, wait: 1800 });
+      if (right) {
+        const cdp = await d.page.context().newCDPSession(d.page);
+        await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 0, right, bottom: 0, left: 0 } });
+        await d.page.evaluate(() => window.dispatchEvent(new Event('resize'))); await d.page.waitForTimeout(700);
+      }
+      const st = await d.page.evaluate(() => {
+        const b = document.getElementById('hq-demo-banner');
+        if (!b) return { missing: true };
+        const r = b.getBoundingClientRect(), vis = r.width > 0 && r.height > 0 && getComputedStyle(b).visibility !== 'hidden';
+        const hit = [];
+        for (const sel of ['.m-topbar', '.m3-nav', '#hh-desktop-sidebar']) {
+          const e = document.querySelector(sel); if (!e) continue;
+          const c = e.getBoundingClientRect(); if (!c.width || !c.height || getComputedStyle(e).display === 'none') continue;
+          if (r.left < c.right - 1 && r.right > c.left + 1 && r.top < c.bottom - 1 && r.bottom > c.top + 1) hit.push(sel);
+        }
+        return { vis, text: b.textContent, hit, hscroll: document.documentElement.scrollWidth > innerWidth + 1, right: Math.round(r.right), vw: innerWidth };
+      });
+      await d.page.screenshot({ path: require('path').join(__dirname, 'shots', 'banner-' + name + '.png') });
+      await d.close();
+      check(!st.missing, name + ': #hq-demo-banner missing');
+      check(st.vis, name + ': banner not visible');
+      check(st.text.includes(COPY), name + ': banner copy wrong: ' + st.text);
+      check(!st.hit.length, name + ': banner overlaps ' + st.hit.join(','));
+      check(!st.hscroll, name + ': page scrolls sideways');
+      check(!d.errors.length, name + ': errors ' + d.errors.join(' | '));
+    }
+  },
+  // View as Tech reloads to ?demo=tech (tech dashboard), the button flips; Shop TV opens tv.html?demo; Exit Demo stays in the demo.
+  async persona_switch(browser, base) {
+    const d = await openDemo(browser, { base, path: '/?demo', viewport: { width: 390, height: 844 }, wait: 1800 });
+    const p = d.page;
+    check(await p.evaluate(() => { const b = document.querySelector('#hq-demo-banner [data-demo-persona]'); return b && b.textContent.trim(); }) === 'View as Tech', 'button should read View as Tech');
+    const tv = await p.evaluate(() => { const a = document.querySelector('#hq-demo-banner a[href*="tv.html"]'); return a && { href: a.getAttribute('href'), target: a.target, text: a.textContent.trim() }; });
+    check(tv && tv.href === 'tv.html?demo' && tv.target === '_blank' && tv.text === 'Shop TV', 'Shop TV link wrong ' + JSON.stringify(tv));
+    await Promise.all([p.waitForNavigation(), p.click('#hq-demo-banner [data-demo-persona]')]);
+    await p.waitForTimeout(2200);
+    check(await p.evaluate(() => location.search) === '?demo=tech', 'URL search not ?demo=tech');
+    check(await p.evaluate(() => document.querySelector('#hq-demo-banner [data-demo-persona]').textContent.trim()) === 'View as Manager', 'button should read View as Manager');
+    await p.screenshot({ path: require('path').join(__dirname, 'shots', 'persona-tech-390.png') });
+    // Depends on the sample crew (Task 2): the tech phone dashboard has the day button ("Start My Day", or "End My Day" while the sample tech is clocked in).
+    check(/(start|end) my day/i.test(await p.evaluate(() => document.body.innerText)), 'tech phone dashboard lacks "Start My Day": ' + (await p.evaluate(() => document.body.innerText)).slice(0, 200).replace(/\n/g, '/'));
+    // Exit Demo: relabelled, lands back on the tech demo, never on the real sign-in.
+    check(await p.evaluate(() => { const b = document.querySelector('.m3-nav'); return !!b; }), 'no bottom nav');
+    await p.evaluate(() => window.authSignOut());
+    await p.waitForTimeout(900);
+    check(await p.evaluate(() => location.search) === '?demo=tech', 'Exit Demo left the demo: ' + await p.evaluate(() => location.href));
+    check(!supabaseHits(d.requests).length, 'contacted Supabase');
+    await d.close();
+  },
+  // The pricing calculator page shows a card, no iframe request.
+  async calc_guard(browser, base) {
+    const d = await openDemo(browser, { base, path: '/?demo', wait: 1500 });
+    await d.page.evaluate(() => window.goTo('calc')); await d.page.waitForTimeout(800);
+    const st = await d.page.evaluate(() => ({ text: document.getElementById('calc').innerText, frames: !!document.getElementById('hq-calc-frame'), src: (document.getElementById('hq-calc-frame') || {}).src || '' }));
+    await d.close();
+    check(/The Pricing Calculator Isn.t Part of the Demo/.test(st.text), 'calc card missing: ' + st.text.slice(0, 80));
+    check(!st.src, 'calculator iframe has a src');
+    check(!d.requests.some(u => /drone-quote-calculator/.test(u)), 'requested the calculator');
+  },
   // /?demo opens the app signed in, with no request to Supabase; / without demo is untouched.
   async boots_offline(browser, base) {
     const d = await openDemo(browser, { base, path: '/?demo', wait: 2500 });

@@ -114,6 +114,10 @@
     PushManager.prototype.subscribe = function(){ return Promise.reject(new Error('Not available in the demo')); };
   }
 
+  // The demo never installs the offline worker: it would cache demo pages on the guest's device, and a page served by it
+  // crashed the browser tab when View as Tech reloaded the demo.
+  try{ if(navigator.serviceWorker) navigator.serviceWorker.register = function(){ return new Promise(function(){}); }; }catch(e){}
+
   // ---------- styles ----------
   var ver = '';
   try{ var me = document.currentScript; ver = me && /\?v=([^&#]+)/.exec(me.src) ? /\?v=([^&#]+)/.exec(me.src)[1] : ''; }catch(e){}

@@ -103,6 +103,13 @@
 
   function wire(){
     var f = $('hq-calc-frame'), screen = $('calc'); if(!f || !screen || f.__wired) return;
+    // Guest demo: the calculator is its own app on its own login, so the page shows a card and never loads the iframe.
+    if(window.HQDemo){
+      f.__wired = true;
+      var wrap = $('hq-calc-wrap');
+      if(wrap){ wrap.classList.remove('is-loading'); wrap.innerHTML = '<div class="hqd-card"><h3>The Pricing Calculator Isn\u2019t Part of the Demo</h3><p>It runs as its own app with its own sign-in. Everything else in Hero HQ is open to try.</p></div>'; }
+      return;
+    }
     f.__wired = true;
     // The cover comes off when the calculator reports in (signed in), not on load, so its sign-in page never flashes.
     // Hero HQ switched light/dark: the calculator follows.
