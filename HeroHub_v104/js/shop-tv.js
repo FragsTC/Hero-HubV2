@@ -6,7 +6,8 @@
 //              Cheers never notify, so phones don't buzz all day.
 //   Shop TV  - managers and admins only, in Settings (js/settings.js draws the page; this adds its own section and
 //              puts it back after each redraw). Week | Month (hub_tv_set_mode), Start huddle and Send a shout-out
-//              (hub_tv_command), Make a new code (hub_tv_new_code). The new code is shown once, as the TV link, a QR
+//              (hub_tv_command), Demo Mode (hub_tv_set_demo: the TV shows made-up people with every feature on a
+//              loop; nothing fake is saved), Make a new code (hub_tv_new_code). The new code is shown once, as the TV link, a QR
 //              code and Copy; it is never stored on this device and is gone when you leave Settings.
 //              hub_tv_status says only the mode and whether a code exists, never the code.
 //   Crew goal - managers and admins, a section right under Shop TV: the crew's weekly or monthly target and up to 4
@@ -77,6 +78,11 @@
       '.stv-hint { display: flex; justify-content: space-between; gap: 12px; margin: -4px 0 0; font-size: 13px; color: var(--m-text-2); }',
       '.stv-hint em { font-style: normal; color: var(--m-text-3); font-feature-settings: "tnum" 1; white-space: nowrap; }',
       '.stv-shout .fx-btn { justify-self: start; }',
+      '.stv-demo-sw { border: 0; padding: 0; cursor: pointer; }',
+      '.stv-demo-sw:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 2px; }',
+      '.stv-demo-sw[disabled] { opacity: .5; cursor: default; }',
+      '.stv-demo-try { display: inline-block; margin-top: 2px; color: var(--m-primary-text, var(--m-primary)); font-weight: 600; text-decoration: none; }',
+      '.stv-demo-try:hover { text-decoration: underline; }',
       // Settings > Shop TV: connection (Home card style) and the Connect a TV sheet
       '.stv-conn { width: 100%; padding: 16px; border-radius: 22px; background: var(--m-surface-2); border: 1px solid var(--m-border); }',
       '.stv-conn-l { font-size: 13.5px; font-weight: 600; color: var(--m-text-2); }',
@@ -217,6 +223,11 @@
       return '<button type="button" role="radio" data-stv-mode="' + o[0] + '" aria-checked="' + (m === o[0]) + '" class="' + (m === o[0] ? 'on' : '') + '"' + (S.status ? '' : ' disabled') + '>' + o[1] + '</button>';
     }).join('') + '</div>';
   }
+  // Demo Mode: the TV picks it up on its next update (about 15 seconds). tv.html?demo previews it on this device only.
+  function demoHtml(){
+    var on = !!(S.status && S.status.demo);
+    return '<span class="stv-demo-c"><button type="button" role="switch" class="sb-switch stv-demo-sw' + (on ? ' is-on' : '') + '" aria-checked="' + on + '" aria-label="Demo Mode on the shop TV" data-stv-demo' + (S.status && !S.busy.demo ? '' : ' disabled') + '><span></span></button></span>';
+  }
   function when(iso){
     var d = new Date(iso); if(isNaN(d)) return '';
     var t = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }), today = new Date();
@@ -249,6 +260,7 @@
   function sectionHtml(){
     return headHtml()
       + row('Board', 'This week’s race or this month’s. It changes only when someone picks.', modeHtml(), 'is-stack-sm')
+      + row('Demo Mode', 'Made-up people on the TV, with every feature playing on a loop. Nothing fake is saved. Turn it off to go back to the real board. <a class="stv-demo-try" href="/tv.html?demo" target="_blank" rel="noopener">Preview on this device</a>', demoHtml(), 'is-stack-sm')
       + row('Morning huddle', 'Plays the huddle on the TV now.', '<button type="button" class="fx-btn" data-stv-huddle>' + ic('users', 18) + 'Start huddle</button>', 'is-stack-sm')
       + row('Send a shout-out', 'Shows full screen on the TV for a few seconds.',
         '<form class="stv-shout" data-stv-form novalidate><select class="fx-input" id="stv-shout-to" aria-label="Teammate">' + staffOpts() + '</select>'
@@ -260,6 +272,7 @@
   function codeBox(){ return connHtml(); }
   function paintCode(){ var b = S.sec && S.sec.querySelector('#stv-code-box'); if(b) b.innerHTML = codeBox(); }
   function paintMode(){ var c = S.sec && S.sec.querySelector('.stv-mode'); if(c) c.outerHTML = modeHtml(); }
+  function paintDemo(){ var c = S.sec && S.sec.querySelector('.stv-demo-c'); if(c) c.outerHTML = demoHtml(); }
 
   // js/settings.js redraws #hq-settings whenever something changes; put the section back each time, after Sign-in on
   // phones and in the second column on laptops.
@@ -283,7 +296,7 @@
   async function loadStatus(){
     try{ S.status = (await rpc('hub_tv_status')) || { mode: 'w', has_code: false }; S.statusErr = false; }
     catch(e){ S.status = null; S.statusErr = true; }
-    paintMode(); paintCode();
+    paintMode(); paintDemo(); paintCode();
   }
   function leave(){}
 
@@ -293,6 +306,13 @@
     try{ await rpc('hub_tv_set_mode', { p_mode: m }); snack(m === 'm' ? 'The TV shows the month' : 'The TV shows the week'); }
     catch(e){ S.status.mode = was; paintMode(); snack('Couldn’t change the TV: ' + reason(e), 'error'); }
     S.busy.mode = 0;
+  }
+  async function setDemo(){
+    if(!S.status || S.busy.demo) return;
+    var on = !S.status.demo; S.status.demo = on; S.busy.demo = 1; paintDemo();
+    try{ await rpc('hub_tv_set_demo', { p_on: on }); snack(on ? 'Demo Mode is on. The TV switches in a few seconds.' : 'Demo Mode is off. The TV goes back to the real board.'); }
+    catch(e){ S.status.demo = !on; snack('Couldn’t change Demo Mode: ' + reason(e), 'error'); }
+    S.busy.demo = 0; paintDemo();
   }
   async function huddle(b){
     if(S.busy.huddle) return; S.busy.huddle = 1; b.disabled = true;
@@ -617,6 +637,7 @@
     if(!S.sec || !S.sec.contains(e.target)) return;
     var b = e.target.closest('button'); if(!b || b.disabled) return;
     if(b.hasAttribute('data-stv-mode')) setMode(b.getAttribute('data-stv-mode'));
+    else if(b.hasAttribute('data-stv-demo')) setDemo();
     else if(b.hasAttribute('data-stv-huddle')) huddle(b);
     else if(b.hasAttribute('data-stv-connect')) connect();
     else if(b.hasAttribute('data-stv-disc')) disconnect();
