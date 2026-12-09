@@ -146,7 +146,7 @@
               step('fixed', casey, rec.resolvedAt, { note: prob.fix }); rep.fixedAt = rec.resolvedAt; rep.fixedBy = casey.display_name; rep.fixedById = casey.user_id;
             }else if(open){
               rep.ownerId = d3.user_id; rep.ownerName = d3.display_name; step('assigned', casey, when + 3 * 36e5, { owner: d3.display_name });
-              rep.part = { part: 'Tail light assembly', vendor: 'AutoZone', expected: ctx.day(off + 4) };
+              rep.part = { part: 'Tail light assembly', vendor: 'Northline Auto Parts', expected: ctx.day(off + 4) };
               step('ordered', casey, when + 5 * 36e5, { note: 'Part ordered. Truck stays parked until it is in.' });
             }else{
               rep.ownerId = casey.user_id; rep.ownerName = casey.display_name; step('assigned', casey, when + 4 * 36e5, { owner: casey.display_name });
