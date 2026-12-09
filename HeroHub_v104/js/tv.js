@@ -701,25 +701,34 @@ function badgesOf(id) {
   return Object.keys(BD).filter((k) => has.has(k));
 }
 
-// Flames behind a card's top edge at a 5-day streak. Drawn once and still at rest; they rise when the streak lights.
+// Flames behind a card's top edge at a 5-day streak. They rise when the streak lights and then keep flickering, gently,
+// for as long as the card stays lit (the approved mockup's per-tongue flicker, css/tv.css .fire .tg).
+// Each tongue is its own small layer moved by CSS keyframes on transform only, so the GPU just moves the 12 pictures
+// it already has: the blur and gradients are painted once, never per frame. ?lite slows and calms it; reduced motion stops it.
+// The flames stand on the card's top edge (their base is the card's top line): the card is see-through glass, so a base
+// drawn inside the card used to show through it as a flat bright band across the rank, crown and avatar.
 const FIRE = {}, litNow = new Set(), igniting = new Set();
 const strk = (p) => (p.w && p.w.streak) || (p.m && p.m.streak) || 0;
 function fireFor(id) {
   if (FIRE[id]) return FIRE[id];
-  let outer = '', inner = '';
+  let tg = '';
   for (let k = 0; k < 12; k++) {
-    const x = 78 + k * 26.5 + (rnd() - .5) * 6, h = 48 + 62 * Math.sin(Math.PI * (k + .5) / 12) + rnd() * 14, w = 34 + rnd() * 14, b = 168;
-    const pth = (w, h) => `M${(x - w / 2).toFixed(1)},${b} C${(x - w / 2).toFixed(1)},${(b - h * .45).toFixed(1)} ${(x - w * .12).toFixed(1)},${(b - h * .7).toFixed(1)} ${x.toFixed(1)},${(b - h).toFixed(1)} C${(x + w * .16).toFixed(1)},${(b - h * .66).toFixed(1)} ${(x + w / 2).toFixed(1)},${(b - h * .42).toFixed(1)} ${(x + w / 2).toFixed(1)},${b} Z`;
-    outer += `<path fill="url(#fo)" d="${pth(w, h)}"/>`; inner += `<path fill="url(#fi)" d="${pth(w * .55, h * .62)}"/>`;
+    const x = 78 + k * 26.5 + (rnd() - .5) * 6, h = 48 + 62 * Math.sin(Math.PI * (k + .5) / 12) + rnd() * 14, w = 34 + rnd() * 14;
+    // a tongue in its own box (x from the 450-wide strip, base at the box bottom); the inner core sits inside the outer
+    const bw = Math.ceil(w + 8), bh = Math.ceil(h + 6), cx = bw / 2, b = bh;
+    const pth = (w, h) => `M${(cx - w / 2).toFixed(1)},${b} C${(cx - w / 2).toFixed(1)},${(b - h * .45).toFixed(1)} ${(cx - w * .12).toFixed(1)},${(b - h * .7).toFixed(1)} ${cx.toFixed(1)},${(b - h).toFixed(1)} C${(cx + w * .16).toFixed(1)},${(b - h * .66).toFixed(1)} ${(cx + w / 2).toFixed(1)},${(b - h * .42).toFixed(1)} ${(cx + w / 2).toFixed(1)},${b} Z`;
+    const d = (.75 + rnd() * .65).toFixed(2), dl = (-rnd() * 1.4).toFixed(2), kf = 'f' + (k % 3);
+    tg += `<span class="tg ${kf}" style="left:${(x - cx - 20).toFixed(1)}px;width:${bw}px;height:${bh}px;animation-duration:${d}s;animation-delay:${dl}s"><svg viewBox="0 0 ${bw} ${bh}" width="${bw}" height="${bh}" aria-hidden="true"><path class="bl" fill="url(#fo)" d="${pth(w, h)}"/><path fill="url(#fi)" d="${pth(w * .55, h * .62)}"/></svg></span>`;
   }
   const el = document.createElement('div'); el.className = 'fire';
-  el.innerHTML = `<div class="fin"><svg viewBox="0 0 450 190" aria-hidden="true"><ellipse cx="225" cy="160" rx="180" ry="60" fill="url(#fg)"/><g class="bl">${outer}</g><g>${inner}</g></svg></div>`;
+  el.innerHTML = `<div class="fin"><svg class="fgl" viewBox="0 0 450 120" aria-hidden="true"><ellipse cx="225" cy="60" rx="180" ry="60" fill="url(#fg)"/></svg>${tg}</div>`;
   $('pod').insertBefore(el, $('pod').firstChild);
   return (FIRE[id] = el);
 }
 function fireOn(id, tf) {
   const f = fireFor(id);
-  if (!f._tf) { f.style.transition = 'none'; f.style.transform = tf; void f.offsetWidth; f.style.transition = ''; }
+  // Lighting up (again): start at the card, never slide in from where it last burned.
+  if (!f._tf || !f.classList.contains('on')) { f._tf = tf; f.style.transition = 'none'; f.style.transform = tf; void f.offsetWidth; f.style.transition = ''; }
   if (f._tf !== tf) { f._tf = tf; f.style.transform = tf; }
   f.classList.add('on');
 }
@@ -1052,7 +1061,7 @@ async function mRecord(it) {
     <div class="win"><p class="rk">New shop record</p><h3 class="ttl">${esc(r.t)}</h3>
       <div class="hero"><div class="hav">${av(p)}</div><b class="num">${fmtN(nv)}</b></div>
       <p class="who">${esc(p.n)}<small>${pv ? `Beat ${esc(first(ph.n))}'s ${fmtN(pv.v)} from ${esc(when(pv))}` : 'The first to set it'}</small></p></div>
-    ${pv ? `<div class="rglow"></div><div class="rcard${TVQ ? ' glint' : ''}"><p class="rl">Shop record</p><p class="rt">${esc(r.t)}</p><b class="rnum">${fmtN(pv.v)}</b>
+    ${pv ? `<div class="rglow"></div><div class="rcard"><p class="rl">Shop record</p><p class="rt">${esc(r.t)}</p><b class="rnum">${fmtN(pv.v)}</b>
       <div class="rh">${av(ph)}<b>${esc(ph.n)}</b>· set ${esc(when(pv))}</div>
       <svg viewBox="0 0 560 620" aria-hidden="true"><path pathLength="1" d="${cracks(IX, IY)}"/><path pathLength="1" d="${cracks(IX + 20, IY - 10)}" style="stroke-width:2;opacity:.7"/></svg></div>
     <div class="rchip"><div>${av(p)}<p>${esc(p.n)}</p><small>${mo ? 'this month' : 'this week'}</small><b>0</b></div></div>` : ''}
@@ -1065,7 +1074,7 @@ async function mRecord(it) {
     .from('#rco .lb.t', { y: -120, duration: .55, ease: 'power3.out' }, '<').from('#rco .lb.b', { y: 120, duration: .55, ease: 'power3.out' }, '<');
   if (pv) {
     const card = q('.rcard'), glow = q('.rglow'), chipEl = q('.rchip div'), cn = q('.rchip b'), cs = q('.rchip small'), cr = o.querySelectorAll('.rcard svg path'), top = +pv.v;
-    tl.from(card, { scale: .4, y: 120, opacity: 0, ...(TVQ ? { rotationX: 35, transformPerspective: 1400 } : {}), duration: .8, ease: 'back.out(1.5)' }, '<.1')
+    tl.from(card, { scale: .4, y: 120, opacity: 0, duration: .8, ease: 'back.out(1.5)' }, '<.1')
       .from('#rco .rcard .rnum', { scale: .6, opacity: 0, duration: .6, ease: 'back.out(2)' }, '<.3')
       .from('#rco .rchip div', { y: 60, opacity: 0, duration: .5, ease: 'power3.out' }, '>.2');
     // the challenger counts up to the record; the card feels each step (a long count runs as one roll)
@@ -1082,7 +1091,7 @@ async function mRecord(it) {
     // tied: hold your breath
     // The glass is cut while the tie holds (a few pieces a frame), so the break itself costs almost nothing.
     let glass = null;
-    tl.call(() => { chipEl.classList.add('tie'); cs.textContent = 'tied the record'; const ms = pace(); if (ms > 40) cheap = true; if (!RM && ms <= 70) glass = shatter(o, card, IX, IY, TVQ && !cheap); }, null, '>+.1')
+    tl.call(() => { chipEl.classList.add('tie'); cs.textContent = 'tied the record'; const ms = pace(); if (ms > 40) slowTv(); if (!RM) glass = shatter(o, card, IX, IY, TVQ && !cheap && !lite()); }, null, '>+.1')
       .fromTo(chipEl, { scale: 1.08 }, { scale: 1, duration: .4, ease: 'back.out(3)' }, '<')
       .to(glow, { opacity: 1, duration: .5 }, '<')
       .to([card, glow], { scale: 1.03, duration: .9, ease: 'sine.inOut' }, '<');
@@ -1096,7 +1105,7 @@ async function mRecord(it) {
     // the break
     tl.addLabel('smash', '>+.15')
       .call(() => {
-        // A screen already dropping frames got the light glass (over 40 ms a frame) or none at all (over 70 ms): the card just falls.
+        // A screen already dropping frames (over 40 ms a frame) gets the light glass; reduced motion just cuts to the result.
         if (glass) { glass(); g.set([card, glow], { autoAlpha: 0 }); }
         else if (RM) g.set([card, glow], { autoAlpha: 0 });
         else { g.to(card, { y: 260, rotation: 6, autoAlpha: 0, duration: .6, ease: 'power2.in' }); g.to(glow, { autoAlpha: 0, duration: .3 }); }
@@ -1109,7 +1118,7 @@ async function mRecord(it) {
     .from('#rco .hero', { scale: .7, duration: .8, ease: 'back.out(2)' }, '<')
     .from('#rco .hero .num', { scale: 1.5, duration: .8, ease: 'back.out(2.2)' }, '<')
     .from('#rco .win .rk, #rco .win .ttl, #rco .who', { y: 24, opacity: 0, duration: .5, stagger: .08, ease: 'power3.out' }, '<.15')
-    .call(() => { confetti(960, 480, 60); }, null, 'smash+=.75')   // one burst: the glass is still falling
+    .call(() => { confetti(960, 480, 40); }, null, 'smash+=.75')   // one burst: the glass is still falling
     .to('#rco .rays', { opacity: 1, duration: .6 }, 'smash+=.4')
     .call(() => { if (!L && !cheap) g.to('#rco .rays', { rotation: 40, duration: 6, ease: 'none' }); }, null, '<');
   await play(tl); await wait(3);
@@ -1122,9 +1131,11 @@ async function mRecord(it) {
   if (hi) g.fromTo(hi, { opacity: 1 }, { opacity: 0, duration: 2.4, ease: 'power1.in', delay: .5 });
   await wait(2.8);
 }
-// The card breaks like glass: radial pieces from the impact, small near it, big further out. The TV version tumbles
-// them in 3D with more pieces and dust; the light one (?lite, low power) fakes the tilt with scaleX. If frames drop
-// during the break, the rest of it skips the extras (tumble, glints, dust, confetti).
+// The card breaks like glass: radial pieces from the impact, small near it, big further out. Built for a weak TV box at
+// 4K: each piece is a small box holding one SVG triangle (the card's navy glass with a bright edge), painted once and
+// then only moved (transform and opacity on its own small layer). No copies of the card face, no clip-paths, no 3D, no
+// filters: the old version cut ~100 full copies of the card and stalled a TV stick for seconds. ?lite gets fewer pieces
+// and no glass dust. A screen that still drops frames during the break skips the extras (spin, dust, confetti).
 // Median frame time (ms) from now until the returned function is called; 0 if too few frames were seen.
 function paceWatch() {
   const d = []; let last = 0, on = true, n = 0;
@@ -1132,78 +1143,71 @@ function paceWatch() {
   requestAnimationFrame(f);
   return () => { on = false; if (d.length < 5) return 0; const s = d.slice().sort((a, b) => a - b); return s[s.length >> 1]; };
 }
-// Cuts the old record card into glass, hidden and paused, a few pieces a frame (about 6 ms of work each), and returns go():
-// go() finishes anything still uncut, then shows the pieces and plays them.
-function shatter(o, card, ix, iy, TVQ) {
-  const g = G(), W = 560, H = 620, X = 680, Y = 190, N = TVQ ? 12 : 9, RAD = TVQ ? [0, 28, 70, 130, 210, 310, 440, 700] : [0, 36, 90, 170, 280, 430, 700];
+// Builds the pieces hidden and paused (a few dozen small elements, well under a frame of work) and returns go():
+// go() shows the pieces and plays them.
+function shatter(o, card, ix, iy, full) {
+  const g = G(), W = 560, H = 620, X = 680, Y = 190, N = full ? 8 : 6, RAD = full ? [0, 80, 220, 700] : [0, 130, 700];
   const off = Math.random() * Math.PI * 2, rays = [...Array(N)].map((_, k) => off + (k + (Math.random() - .5) * .55) / N * Math.PI * 2);
   const P = (ri, k) => { if (!ri) return [ix, iy]; const a = rays[k % N] + (Math.random() - .5) * .12, r = RAD[ri] * (.85 + Math.random() * .3); return [ix + Math.cos(a) * r, iy + Math.sin(a) * r]; };
   const grid = RAD.map((_, ri) => [...Array(N)].map((_, k) => P(ri, k)));
-  const jobs = [], shown = [], main = [], extras = [], dust = [];
-  for (let k = 0; k < N; k++) jobs.push([grid[0][0], grid[1][k], grid[1][(k + 1) % N]]);
+  const tris = [], shown = [], main = [], extras = [];
+  for (let k = 0; k < N; k++) tris.push([grid[0][0], grid[1][k], grid[1][(k + 1) % N]]);
   for (let ri = 1; ri < RAD.length - 1; ri++) for (let k = 0; k < N; k++) {
     const a = grid[ri][k], b = grid[ri][(k + 1) % N], c = grid[ri + 1][(k + 1) % N], d = grid[ri + 1][k];
-    if (Math.random() < .5) jobs.push([a, b, c], [a, c, d]); else jobs.push([a, b, d], [b, c, d]);
+    if (Math.random() < .5) tris.push([a, b, c], [a, c, d]); else tris.push([a, b, d], [b, c, d]);
   }
-  const extra = !cheap;   // decided once, before cutting
-  for (let k = 0; extra && k < (TVQ ? 80 : 46); k++) jobs.push(null);   // glass dust
-  const face = card.cloneNode(true);
-  face.removeAttribute('style'); face.classList.remove('glint');   // no filters on the pieces: each one would paint its own face.querySelectorAll('svg path').forEach((p) => { p.style.strokeDashoffset = 0; });
-  const ref = o.querySelector('.lb'), fx = $('fx');
-  const cut = (tri) => {
+  const ref = o.querySelector('.lb'), fx = $('fx'), cl = (v, m) => Math.max(0, Math.min(m, v));
+  tris.forEach((tri0) => {
+    const tri = tri0.map(([x, y]) => [cl(x, W), cl(y, H)]);   // inside the card
     const cx = (tri[0][0] + tri[1][0] + tri[2][0]) / 3, cy = (tri[0][1] + tri[1][1] + tri[2][1]) / 3;
-    if (cx < -10 || cy < -10 || cx > W + 10 || cy > H + 10) return;
-    const mx = Math.max(0, Math.min(...tri.map((t) => t[0]))), my = Math.max(0, Math.min(...tri.map((t) => t[1])));
-    const w = Math.ceil(Math.min(W, Math.max(...tri.map((t) => t[0]))) - mx), h = Math.ceil(Math.min(H, Math.max(...tri.map((t) => t[1]))) - my);
-    if (w < 4 || h < 4) return;
+    const mx = Math.min(...tri.map((t) => t[0])), my = Math.min(...tri.map((t) => t[1]));
+    const w = Math.ceil(Math.max(...tri.map((t) => t[0])) - mx), h = Math.ceil(Math.max(...tri.map((t) => t[1])) - my);
+    if (w < 6 || h < 6) return;
     const poly = tri.map(([x, y]) => `${(x - mx).toFixed(1)},${(y - my).toFixed(1)}`).join(' ');
     const s = document.createElement('div'); s.className = 'shard';
-    s.style.cssText = `visibility:hidden;left:${X + mx}px;top:${Y + my}px;width:${w}px;height:${h}px;clip-path:polygon(${tri.map(([x, y]) => `${(x - mx).toFixed(1)}px ${(y - my).toFixed(1)}px`).join(',')})`;
-    const f = face.cloneNode(true); f.style.cssText = `left:${-mx}px;top:${-my}px`; s.appendChild(f);
-    s.insertAdjacentHTML('beforeend', `<svg class="gl" width="${w}" height="${h}"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".5" stop-color="#fff" stop-opacity=".04"/><stop offset="1" stop-color="#bfe0ff" stop-opacity=".18"/></linearGradient></defs><polygon points="${poly}" fill="url(#gg)" stroke="#fff" stroke-opacity=".85" stroke-width="2.5"/></svg>`);
+    s.style.cssText = `visibility:hidden;left:${(X + mx).toFixed(1)}px;top:${(Y + my).toFixed(1)}px;width:${w}px;height:${h}px`;
+    // the glass: the card's navy (lighter towards the top, as the card is), a sheen and a bright cut edge
+    const shade = Math.round(14 + 16 * (1 - cy / H));
+    s.innerHTML = `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><polygon points="${poly}" fill="hsl(215 46% ${shade}%)" stroke="#F1D08E" stroke-opacity=".55" stroke-width="2"/><polygon points="${poly}" fill="url(#rgg)" stroke="#fff" stroke-opacity=".8" stroke-width="1.2"/></svg>`;
     o.insertBefore(s, ref); shown.push(s);
-    const gl = s.querySelector('.gl'), dx = cx - ix, dy = cy - iy, dist = Math.hypot(dx, dy) || 1, ux = dx / dist, uy = dy / dist;
+    const dx = cx - ix, dy = cy - iy, dist = Math.hypot(dx, dy) || 1, ux = dx / dist, uy = dy / dist;
     const push = 14 + Math.random() * 18, v = 160 + Math.random() * 260 + Math.max(0, 300 - dist) * .8;
-    g.set(s, { transformOrigin: `${cx - mx}px ${cy - my}px`, ...(TVQ ? { transformPerspective: 900 } : {}) });
+    g.set(s, { transformOrigin: `${cx - mx}px ${cy - my}px` });
     main.push(g.timeline({ paused: true, onComplete: () => s.remove() })
       .to(s, { x: ux * push, y: uy * push, rotation: (Math.random() - .5) * 8, duration: .14, ease: 'power2.out' })     // it breaks in place
-      .fromTo(gl, { opacity: 1 }, { opacity: .5, duration: .14 }, 0)
       .to(s, { x: ux * (push + v), y: uy * v * .7 - 60, rotation: (Math.random() - .5) * 260, duration: .7, ease: 'power2.out' }, .26 + dist / 2600)   // and falls apart
       .to(s, { y: '+=820', opacity: 0, rotation: '+=' + ((Math.random() - .5) * 200), duration: 1.3, ease: 'power2.in' }, '-=.35'));
-    if (!extra) return;
-    extras.push(g.timeline({ paused: true }).to(gl, { opacity: .15, duration: .16 + Math.random() * .2, repeat: 7, yoyo: true, ease: 'none' }, .3));
-    extras.push(TVQ ? g.timeline({ paused: true }).to(s, { rotationX: (Math.random() - .5) * 720, rotationY: (Math.random() - .5) * 720, duration: 2, ease: 'power1.out' }, .26)
-      : g.timeline({ paused: true }).to(s, { scaleX: -1, duration: .3 + Math.random() * .35, repeat: 5, yoyo: true, ease: 'sine.inOut' }, .3));
-  };
-  const grain = () => {
-    const d = document.createElement('i'), sz = 6 + Math.random() * 12;
-    d.className = 'gdust'; d.style.cssText = `visibility:hidden;left:${X + ix}px;top:${Y + iy}px;width:${sz}px;height:${sz}px`; fx.appendChild(d); dust.push(d); shown.push(d);
+    // the tumble: a flat flip (scaleX), no 3D
+    if (full && !cheap) extras.push(g.timeline({ paused: true }).to(s, { scaleX: -1, duration: .3 + Math.random() * .35, repeat: 3, yoyo: true, ease: 'sine.inOut' }, .3));
+  });
+  // glass dust: a dozen grains, full version only
+  for (let k = 0; full && !cheap && k < 12; k++) {
+    const d = document.createElement('i'), sz = 6 + Math.random() * 10;
+    d.className = 'gdust'; d.style.cssText = `visibility:hidden;left:${X + ix}px;top:${Y + iy}px;width:${sz}px;height:${sz}px`; fx.appendChild(d); shown.push(d);
     const a = Math.random() * Math.PI * 2, v = 200 + Math.random() * 600;
     extras.push(g.timeline({ paused: true, onComplete: () => d.remove() })
       .to(d, { x: Math.cos(a) * v, y: Math.sin(a) * v * .75 - 80, rotation: Math.random() * 720, duration: .6, ease: 'power3.out' }, .22)
       .to(d, { y: '+=500', opacity: 0, duration: .9, ease: 'power2.in' }, '-=.1'));
-  };
-  let i = 0, gone = false;
+  }
   const live = () => ref && ref.parentNode === o;   // the moment was not cleared meanwhile
-  const job = () => { const j = jobs[i++]; if (j) cut(j); else grain(); };
-  const step = () => { if (gone || !live()) { if (!live()) dust.forEach((d) => d.remove()); return; } const t = performance.now(); while (i < jobs.length && performance.now() - t < 6) job(); if (i < jobs.length) requestAnimationFrame(step); };
-  requestAnimationFrame(step);
+  const drop = () => { shown.forEach((e) => { if (e.parentNode === fx) e.remove(); }); };
   return () => {
-    gone = true; if (!live()) { dust.forEach((d) => d.remove()); return; }
-    while (i < jobs.length) job();
+    if (!live()) { drop(); return; }
     shown.forEach((e) => { e.style.visibility = ''; });
     main.forEach((t) => t.play()); extras.forEach((t) => t.play());
-    // Frame watch: after the first few frames, two frames over 50 ms drop the extras.
+    // Frame watch: after the first few frames, two frames over 50 ms drop the extras, and the board goes low-power.
     let last = 0, n = 0, slow = 0;
     const watch = (t) => {
       if (last && ++n > 3 && t - last > 50) slow++;
       last = t;
-      if (slow >= 2) { cheap = true; extras.forEach((x) => x.kill()); dust.forEach((d) => d.remove()); o.querySelectorAll('.shard .gl').forEach((e) => { e.style.opacity = .5; }); return; }
+      if (slow >= 2) { slowTv(); extras.forEach((x) => x.kill()); drop(); return; }
       if (n < 160 && o.querySelector('.shard')) requestAnimationFrame(watch);
     };
     requestAnimationFrame(watch);
   };
 }
+// A screen that cannot keep up with a big moment: lighter extras for the rest of it, and low-power mode from now on.
+function slowTv() { cheap = true; document.documentElement.classList.add('lite'); }
 
 // ---------- what changed in the data since the last answer: records, badges, checks, the shop goal, streaks ----------
 // Seen-state lives in localStorage; the first answer after a load only records what is there (no moments).
@@ -1263,7 +1267,13 @@ const MOM = { rec: mRecord, badge: mBadge, goal: mGoal, check: mCheck, ignite: m
 // timer or number carries over and no real number flashes before the demo: the demo flag in localStorage starts the
 // demo straight away after that reload.
 const DEMO_URL = /[?&]demo(?:[=&]|$)/.test(location.search);
-const DEMO_STEP = 7000;           // one beat
+// Pacing: a calm board, not a highlight reel. A beat comes at most every DEMO_STEP, and only once the board has been
+// quiet (no moment up, nothing queued, no points flying) for DEMO_REST. A point bump or two (which can bring their own
+// overtake or big-win card), then one featured moment: about one featured moment every 25 to 30 seconds, each played to
+// the end with the board at rest after it. Week and month swap twice per round of 20 features (about every 5 minutes);
+// the real board swaps only when the office does.
+const DEMO_STEP = 8000;           // at least this long from one beat to the next
+const DEMO_REST = 5000;           // and the board at rest this long after any moment
 const DEMO_CYCLE = 20 * 60e3;     // then a fresh crew (a reload), so the numbers never run away
 // name, week [upsells, reviews, dollars, streak, best week], month [upsells, reviews, dollars], extra points week, month
 const DEMO_RAW = [
@@ -1284,11 +1294,11 @@ const DEMO_SHOUT = ['Stayed late to finish a big screen job so the customer coul
   'Spotted a cracked gutter and walked the customer through the fix. Five stars.',
   'Covered two extra jobs on Saturday so the rest of the crew could finish early.',
   'Left the truck spotless for the morning crew. Thank you!'];
-const DEMO_BEATS = ['ev', 'ev', 'cheer', 'ev', 'badge', 'ev', 'shout', 'ev', 'check', 'ev', 'spot', 'ev', 'ignite', 'ev', 'cheer',
-  'badge', 'ev', 'ev', 'champ', 'ev', 'cheer', 'ev', 'mode', 'ev', 'check', 'ev', 'shout', 'ev', 'mode', 'ev', 'huddle', 'ev',
-  'cheer', 'badge', 'ev', 'ev', 'ignite', 'ev', 'check', 'ev'];
+const DEMO_FEATURES = ['cheer', 'badge', 'shout', 'check', 'spot', 'ignite', 'champ', 'cheer', 'mode', 'badge', 'check', 'shout',
+  'huddle', 'cheer', 'spot', 'badge', 'ignite', 'check', 'mode', 'cheer'];
+const DEMO_BEATS = DEMO_FEATURES.reduce((a, f, i) => a.concat(i % 3 === 2 ? ['ev', 'ev', f] : ['ev', f]), []);
 const KPTS = { star5: 5, compliment: 2, photo: 3, asked: 5 };
-let DW = null, demoT = 0;
+let DW = null, demoT = 0, demoAt = 0, demoQuiet = 0;
 const dPts = (x) => x.up * 3 + Math.floor(x.dol / 100) + x.s5 * 5 + x.x;
 const shortDay = (ms) => { const p = et(ms + 12 * 3600e3); return MONTHS[p.m - 1].slice(0, 3) + ' ' + p.d; };
 function demoPeriods() {
@@ -1399,11 +1409,15 @@ function demoStep() {
   clearTimeout(demoT);
   if (!demoOn || expired) return;
   if (Date.now() - DW.born > DEMO_CYCLE && !running && !busy) { location.reload(); return; }
-  // Like bump(), wait for a quiet board: nothing queued and no moment up.
-  if (Q.length || running || busy || flying) { demoT = setTimeout(demoStep, 1500); return; }
+  // Like bump(), wait for a quiet board (nothing queued, no moment up, no points flying), then let it rest a while.
+  const t = Date.now(), up = Q.length || running || busy || flying || $('ovt').classList.contains('on');
+  if (up) demoQuiet = 0; else if (!demoQuiet) demoQuiet = t;
+  const wait = up ? 1000 : Math.max(demoAt + DEMO_STEP - t, demoQuiet + DEMO_REST - t);
+  if (wait > 0) { demoT = setTimeout(demoStep, Math.min(wait, 1000)); return; }
+  demoAt = t; demoQuiet = 0;
   demoBeat(DEMO_BEATS[DW.beat++ % DEMO_BEATS.length]);
   take(demoBoard());
-  demoT = setTimeout(demoStep, DEMO_STEP);
+  demoT = setTimeout(demoStep, 1000);
 }
 function demoStart() {
   if (demoOn) return;
@@ -1413,6 +1427,7 @@ function demoStart() {
   const P = demoPeriods(); mem.tvHuddle = isoDay(P.n); mem.tvChamp = isoDay(P.w.s);   // these come round in the loop instead
   lastGood = Date.now();
   take(demoBoard());
+  demoAt = 0; demoQuiet = Date.now() - DEMO_REST + 2500;   // the first points arrive about 2.5 s in
   demoT = setTimeout(demoStep, 2500);
 }
 
