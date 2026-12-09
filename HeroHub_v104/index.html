@@ -52,6 +52,16 @@ var r=sessionStorage.getItem('hq-screen')||'';if(r&&r!=='home'&&r!=='login'&&!/^
 <!-- First, so it catches problems in every script after it (js/error-report.js). -->
 <script src="js/error-report.js?v=8.76.67-materialm" defer></script>
 <script src="js/vendor/supabase.min.js?v=8.76.67-materialm" defer></script>
+<!-- Demo mode (?demo): every js/demo file returns at once unless the address asks for the demo. -->
+<script src="js/demo/demo-boot.js?v=8.76.67-materialm" defer></script>
+<script src="js/demo/demo-client.js?v=8.76.67-materialm" defer></script>
+<script src="js/demo/demo-seed.js?v=8.76.67-materialm" defer></script>
+<script src="js/demo/seed-people.js?v=8.76.67-materialm" defer></script>
+<script src="js/demo/seed-boards.js?v=8.76.67-materialm" defer></script>
+<script src="js/demo/seed-money.js?v=8.76.67-materialm" defer></script>
+<script src="js/demo/seed-ops.js?v=8.76.67-materialm" defer></script>
+<script src="js/demo/seed-uniforms.js?v=8.76.67-materialm" defer></script>
+<script src="js/demo/seed-chat.js?v=8.76.67-materialm" defer></script>
 <script src="js/vendor/gsap.min.js?v=8.76.67-materialm" defer></script>
 <script src="js/vendor/Flip.min.js?v=8.76.67-materialm" defer></script>
 <script src="js/config.js?v=8.76.67-materialm" defer></script>
@@ -1902,6 +1912,7 @@ document.addEventListener("click",function(e){
 <script src="js/hq-touch.js?v=8.76.67-materialm" defer></script>
 <script src="js/hq-datepick.js?v=8.76.67-materialm" defer></script>
 <script src="js/shop.js?v=8.76.67-materialm" defer></script>
+<script src="js/demo/demo-ui.js?v=8.76.67-materialm" defer></script>
 
     </div>
   </div>
