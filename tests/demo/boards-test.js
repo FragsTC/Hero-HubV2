@@ -129,7 +129,10 @@ const CASES = {
     check(again.error, 'second done_for should be refused');
     await p.waitForTimeout(600);
     const shown = await p.evaluate(i => { const row = document.querySelector('[data-bd-item="' + i + '"],[data-bd-card="' + i + '"]'); return row ? row.innerText : null; }, t.item);
-    check(shown === null || /Done/.test(shown), 'page did not show the item done: ' + shown);
+    check(shown !== null, 'item row not found on the board page');
+    check(/Done/.test(shown), 'page did not show the item done: ' + shown);
+    const owner = await p.evaluate(b => HQDemo.store.hub_boards.find(x => x.id === b).owner, t.board);
+    check(await p.evaluate(([i, o]) => (HQDemo.store.hub_notifications || []).some(n => n.user_id === o && n.kind === 'board_done' && n.ref === i), [t.item, owner]), 'owner not notified');
     const u = await rpc(p, 'hub_board_done_undo', { p_item: t.item });
     check(!u.error, 'undo ' + JSON.stringify(u));
     it = await p.evaluate(i => ({ ...HQDemo.store.hub_board_items.find(x => x.id === i) }), t.item);

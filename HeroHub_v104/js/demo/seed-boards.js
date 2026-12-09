@@ -399,6 +399,12 @@
       var c = { id: ctx.id(), item_id: it.id, author: m.user_id, author_name: myName(ctx), body: note, attachments: [], mentions: [], created_at: nowIso(ctx), edited_at: null };
       rows(ctx, T.m).push(c); D.emit(T.m, 'INSERT', c, null);
     }
+    // The live rpc tells the board's owner (same row shape as seed-chat.js's hub_notifications).
+    if(b && b.owner){
+      var n = { id: ctx.id(), user_id: b.owner, kind: 'board_done', title: myName(ctx) + ' marked ' + it.title + ' done',
+        body: note || ('On the ' + (b.name || 'board') + ' board.'), url: '#boards?item=' + it.id, ref: it.id, created_at: nowIso(ctx), read_at: null };
+      rows(ctx, 'hub_notifications').push(n); D.emit('hub_notifications', 'INSERT', n, null);
+    }
     return null;
   };
   D.rpcs.hub_board_done_undo = function(args, ctx){
