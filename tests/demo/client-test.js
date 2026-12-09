@@ -190,7 +190,7 @@ const CASES = {
     assert.ok(pts.data.length === 9 && pts.data.every(r => r.total > 0 && r.staff_id && r.name));
   },
   async seed_fills_this_week() {
-    const D = fresh(); load('demo-seed.js'); load('seed-people.js');
+    const D = fresh(); load('demo-seed.js'); load('seed-people.js'); load('seed-money.js');
     const now = new Date(2027, 1, 1); // a Monday and the 1st of a month
     const st = D.seedFor(now);
     const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (now.getDay() + 6) % 7).getTime();
@@ -200,7 +200,8 @@ const CASES = {
       checked++;
       assert.ok(rows.some(r => Date.parse(r.created_at || (r.data && r.data.date)) >= monday), t + ' has a row this week');
     });
-    assert.ok(checked >= 0);
+    assert.ok(st.hub_upsells.length && st.hub_checks.length, 'money tables are seeded');
+    assert.ok(checked >= 2, 'checked ' + checked + ' tables');
   },
   async build_store_runs_seeders() {
     const D = fresh();
