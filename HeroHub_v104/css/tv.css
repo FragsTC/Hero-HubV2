@@ -535,7 +535,8 @@ html.pairing #mo,html.expired #mo,html.pairing #hd,html.pairing #main,html.pairi
 .pc-bd{position:absolute!important;right:22px;top:68px;display:flex;flex-direction:column;gap:7px}
 .pc-bd .bd{width:32px;height:32px}.pc-bd .bd svg{width:18px;height:18px}
 .lr-nm .lbd{display:inline-flex;gap:5px;margin-left:10px;vertical-align:-4px}
-.bd.pop{animation:bdpop .6s cubic-bezier(.34,1.56,.64,1)}
+/* (Its own class: the mockup's .pop, the floating "+N" text, is absolutely placed and used to throw the new badge to the card edge.) */
+.bd.bdp{animation:bdpop .6s cubic-bezier(.34,1.56,.64,1)}
 @keyframes bdpop{from{transform:scale(0)}to{transform:scale(1)}}
 
 /* Lower-left panel: the shop goal and the hall of fame take turns (every 12 s); the points race only when neither has data. */
@@ -700,3 +701,28 @@ html.rec #main,html.rec .blob,html.rec #hd,html.rec #tk{visibility:hidden}
 #demo-tag{position:absolute!important;z-index:60;top:10px;left:18px;display:none;padding:3px 12px;border-radius:999px;background:rgba(0,116,186,.22);border:1px solid rgba(59,163,230,.45);color:#BFE0F7;font-size:15px;font-weight:650;letter-spacing:.08em;text-transform:uppercase;pointer-events:none;opacity:.85}
 html.demo #demo-tag{display:block}
 html.pairing #demo-tag,html.expired #demo-tag{display:none!important}
+/* 8.76.68 layout audit. Long names fit their boxes (js/tv.js fit(): a little smaller, then an ellipsis), the podium
+   tag line drops a tag rather than run past the card, and a chase row's name keeps its marks and badges in view. */
+.pc-nm{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.pc-ft{max-width:100%;overflow:hidden}
+.lr-nm{display:flex;align-items:center}
+.lr-nm .nmt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lr-nm .nbx{flex:none;display:inline-flex;align-items:center}
+#ovt .pp .nm{max-width:300px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#rco .rcard .rh{padding:0 30px}
+#rco .rcard .rh b{min-width:0;overflow:hidden;text-overflow:ellipsis}
+#rco .rcard .rh .av,#rco .rcard .rh span{flex:none}
+/* Cheers on a chase row: a short pill on that row's own points, not floating over the row above. */
+.lr-tx{position:relative}
+.cbadge.rw{left:12px;top:auto;bottom:-1px;height:27px;padding:0 12px;gap:6px;font-size:16px;animation-name:cbr}
+.cbadge.rw svg{width:17px;height:17px}
+.lr .lr-sub{transition:opacity .3s}.lr.chg .lr-sub{opacity:0}
+@keyframes cbr{0%{opacity:0;transform:translateX(-8px)}12%,85%{opacity:1;transform:none}100%{opacity:0;transform:none}}
+/* A chase row's stats line: the dollars always show; a long "21 upsells, 6 reviews" (a month's totals) gives way. */
+.lr-sub>span{flex:none}
+.lr-sub .q,.lr-sub .s{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.fm{justify-content:flex-start!important}.fm>*{flex:none!important}  /* measuring: a centred line hides half its overflow at negative x */
+/* Cheers on a podium card: a ribbon across the foot of the photo, clear of the rank, the crown and the arrow. */
+.pc .cbadge{top:158px}
+/* The spotlight name's descenders (g, y, p) stay inside its box. */
+#sp .sp-n{line-height:1.15;margin-top:-1px}

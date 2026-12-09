@@ -1,0 +1,27 @@
+/* Guest demo (?demo): the banner strip. Tokens come from materialm.css, so light, dark and the Shop theme all follow. */
+#hq-demo-banner { position: fixed; top: 0; left: 0; right: 0; z-index: 1200; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 14px;
+  min-height: var(--hq-demo-h); padding: calc(env(safe-area-inset-top, 0px) + 4px) calc(env(safe-area-inset-right, 0px) + 12px) 4px calc(env(safe-area-inset-left, 0px) + 12px);
+  background: var(--m-primary-light); color: var(--m-on-tint-primary); border-bottom: 1px solid var(--m-border); font-size: 13px; line-height: 20px; }
+#hq-demo-banner .hqd-copy { font-weight: 500; text-align: center; }
+#hq-demo-banner .hqd-act { display: inline-flex; align-items: center; gap: 8px; }
+#hq-demo-banner .hqd-b { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-height: 26px; padding: 0 12px; border: 1px solid var(--m-primary); border-radius: 999px; background: transparent;
+  color: var(--m-primary-text); font: inherit; font-weight: 600; text-decoration: none; white-space: nowrap; cursor: pointer; transition: transform .15s cubic-bezier(.2, .8, .2, 1), background-color .15s; }
+#hq-demo-banner .hqd-b:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 2px; transition: none; }
+@media (hover: hover) { #hq-demo-banner .hqd-b:hover { transform: translateY(-1px); background: var(--m-primary-light); } }
+#hq-demo-banner .hqd-b:active { transform: translateY(1px); transition-duration: .09s; }
+@media (pointer: coarse) { #hq-demo-banner .hqd-b { min-height: 36px; } }
+@media (prefers-reduced-motion: reduce) { #hq-demo-banner .hqd-b { transition: none; transform: none !important; } }
+
+/* Make room: the fixed top bar and desktop sidebar sit below the banner; every page's top padding grows by its height. */
+/* --hq-demo-h includes the status-bar inset (the banner draws under it); the top bar's own inset is then not needed. */
+body.hq-demo-on { --hq-demo-h: calc(34px + env(safe-area-inset-top, 0px)); --m-topbar-h: calc(70px + var(--hq-demo-h)); }
+@media (max-width: 760px) { body.hq-demo-on { --hq-demo-h: calc(74px + env(safe-area-inset-top, 0px)); } }
+body.hq-demo-on .m-topbar { top: var(--hq-demo-h); height: calc(var(--m-topbar-h) - var(--hq-demo-h)); }
+body.hq-demo-on .m-sidebar { top: var(--hq-demo-h); }
+body.hq-demo-on .m-side-head { min-height: calc(var(--m-topbar-h) - var(--hq-demo-h)); }
+body.hq-demo-on.hq-calc-full #hq-demo-banner { display: none; }
+.hqd-card { max-width: 520px; margin: 24px auto; padding: 24px; background: var(--m-surface); border: 1px solid var(--m-border); border-radius: var(--m-radius, 24px); box-shadow: var(--m-shadow); text-align: center; }
+.hqd-card h3 { margin: 0 0 8px; font-size: 18px; font-weight: 600; color: var(--m-text); }
+.hqd-card p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--m-text-2); }
+/* Phones and the Duo have no top bar: the page itself starts below the banner. */
+body.hq-demo-on:not(.hh-desktop-ui) { padding-top: var(--hq-demo-h); }

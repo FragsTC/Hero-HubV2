@@ -209,6 +209,36 @@ function odo(el, val, pad) {
   odoQ.add(el);
 }
 
+// Long names: a name that does not fit its box is set a little smaller, down to a floor, then cut with an ellipsis.
+// Only boxes whose text changed are measured, all in one frame (reset, read, then write), so a render never forces
+// a layout per row. A podium tag line that still does not fit drops its last tags (data-drop).
+const fitQ = new Set(); let fitRaf = 0;
+// fitTx, not fit: fit() further down scales the stage, and the later declaration would win.
+function fitTx(el, min) { if (!el) return; el.dataset.fit = min; fitQ.add(el); if (!fitRaf) fitRaf = requestAnimationFrame(fitRun); }
+function fitRun() {
+  fitRaf = 0; const a = [...fitQ]; fitQ.clear();
+  // .fm measures at full width (a chase stats line's parts normally shrink to an ellipsis, which would hide the overflow).
+  a.forEach((e) => { if (!e.dataset.drop) e.style.fontSize = ''; e.classList.add('fm'); });
+  // The width to fit is the content box's right edge: scrollWidth leaves the right padding out.
+  const m = a.map((e) => { const cs = getComputedStyle(e); return [e, e.scrollWidth, e.clientWidth - (parseFloat(cs.paddingRight) || 0), e.dataset.drop ? 0 : parseFloat(cs.fontSize)]; });
+  a.forEach((e) => e.classList.remove('fm'));
+  m.forEach(([e, sw, cw, f]) => {
+    if (!cw || sw <= cw + 1) return;
+    if (e.dataset.drop) { while (e.children.length > 1 && e.scrollWidth > e.clientWidth + 1) e.lastElementChild.remove(); }
+    else {
+      // Padding and fixed parts (an avatar, a date) do not shrink with the font, so one ratio undershoots: refine a
+      // couple of times. Only runs when the text changed, so the extra layout reads are rare.
+      // Width is linear in the font size (w = a + b * f): the first step is the plain ratio, the next solves for it.
+      let pf = f, pw = sw, fs = f, w = sw;
+      for (let k = 0; k < 3 && w > cw + 1 && fs > +e.dataset.fit; k++) {
+        const t = k && pw !== w ? fs + (cw - 1 - w) * (pf - fs) / (pw - w) : fs * cw / w;
+        pf = fs; pw = w; fs = Math.max(+e.dataset.fit, Math.floor(t * 2) / 2); e.style.fontSize = fs + 'px';
+        e.classList.add('fm'); w = e.scrollWidth; e.classList.remove('fm');
+      }
+    }
+  });
+}
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => document.querySelectorAll('#st [data-fit]').forEach((e) => fitTx(e, +e.dataset.fit)));
 const SLOT = [{ x: 441, s: 1 }, { x: 31, s: .88 }, { x: 851, s: .88 }], TOP = 158, MED = ['var(--gold)', 'var(--silver)', 'var(--bronze)'];
 const HIDE_C = `translate(${SLOT[2].x + 120}px,${TOP + 80}px) scale(.7)`;
 function els(p) {
@@ -220,9 +250,10 @@ function els(p) {
     rows.insertAdjacentHTML('beforeend', `<div class="lr" data-id="${esc(p.id)}" style="opacity:0"><span class="lr-rk"></span><span class="lr-mv"></span>${av(p)}<div class="lr-tx"><div class="lr-nm"><span class="nmt">${esc(p.n)}</span><span class="nbx"></span></div><div class="lr-sub"></div></div><div class="lr-pt"><b class="odo"></b><i class="bar"><i></i></i></div></div>`);
     e = EL[p.id] = { c: pod.lastElementChild, r: rows.lastElementChild, key };
     e.c._new = e.r._new = true;
+    fitTx(e.c.querySelector('.pc-nm'), 22);
   } else if (e.key !== key) {
     e.key = key;
-    e.c.querySelector('.pc-av .av').outerHTML = av(p); e.c.querySelector('.pc-nm').textContent = p.n;
+    e.c.querySelector('.pc-av .av').outerHTML = av(p); e.c.querySelector('.pc-nm').textContent = p.n; fitTx(e.c.querySelector('.pc-nm'), 22);
     e.r.querySelector('.av').outerHTML = av(p); e.r.querySelector('.nmt').textContent = p.n;
   }
   return e;
@@ -280,15 +311,15 @@ function render() {
     if (i < 3) {
       const S = SLOT[i], tf = `translate(${S.x}px,${TOP}px) scale(${S.s})`, lit = strk(p) >= 5 && !igniting.has(p.id); c.style.opacity = 1; c.style.zIndex = i === 0 ? 3 : 2; place(c, tf); c.style.setProperty('--tf', c.style.transform);
       c.className = 'pc r' + (i + 1) + (c.classList.contains('hit') ? ' hit' : '') + (lit ? ' lit' : ''); c.style.setProperty('--md', MED[i]);
-      if (lit) { fireOn(p.id, tf); litNow.add(p.id); }
+      if (lit) { fireOn(p.id, tf, i); litNow.add(p.id); }
       c.querySelector('.pc-rk').innerHTML = rk.t ? `<small>T</small>${rk.r}` : rk.r; c.querySelector('.pc-mv').innerHTML = mvHtml(d);
       odo(c.querySelector('.odo'), v);
       c.querySelector('.pc-st').innerHTML = `<span>${I.sell}${pl(p[k].up, 'upsell')}</span><span>${I.star}${pl(p[k].s5, 'review')}</span>${p[k].usd ? `<span class="usd">$${p[k].usd.toLocaleString('en-US')} earned</span>` : ''}`;
       // Tags: a tie, then the marks (a lit card's streak first). No "Leads by" or "N to pass" (the owner's call).
       const tg = tie ? [`<span class="tag ch">Tied with ${esc(tie)}</span>`] : [];
       (lit ? [...mk.filter((m) => m[0] === 'st'), ...mk.filter((m) => m[0] !== 'st')] : mk).slice(0, tie ? 1 : 2).forEach((m) => tg.push(`<span class="tag ${m[0]}">${m[2]}${m[1]}</span>`));
-      c.querySelector('.pc-ft').innerHTML = tg.join('');
-      setHtml(c.querySelector('.pc-bd'), badgesOf(p.id).slice(0, 5).map((b) => bdOne(b, bdPop === p.id + '|' + b ? 'pop' : '')).join(''));
+      const ft = c.querySelector('.pc-ft'); ft.dataset.drop = 1; if (setHtml(ft, tg.join(''))) fitTx(ft, 0);
+      setHtml(c.querySelector('.pc-bd'), badgesOf(p.id).slice(0, 5).map((b) => bdOne(b, bdPop === p.id + '|' + b ? 'bdp' : '')).join(''));
       r.style.opacity = 0; r.style.pointerEvents = 'none'; place(r, 'translateY(-40px)');
     } else {
       const page = Math.floor((i - 3) / 5), slot = (i - 3) % 5, vis = page === pg;
@@ -298,11 +329,12 @@ function render() {
       odo(r.querySelector('.odo'), v); r.querySelector('.bar i').style.transform = `scaleX(${lead ? v / lead : 0})`;
       const sub = []; if (tie) sub.push(`<span class="s">Tied with ${esc(tie)}</span>`);
       const bds = badgesOf(p.id);
-      setHtml(r.querySelector('.nbx'), mk.slice(0, bds.length ? 1 : 2).map((m) => `<span class="nb ${m[0]}" title="${esc(m[1])}">${m[2]}${m[0] === 'st' ? p.w.streak : ''}</span>`).join('')
-        + (bds.length ? `<span class="lbd">${bds.slice(0, 3).map((b) => bdOne(b, bdPop === p.id + '|' + b ? 'pop' : '')).join('')}</span>` : ''));
+      const nbOk = !setHtml(r.querySelector('.nbx'), mk.slice(0, bds.length ? 1 : 2).map((m) => `<span class="nb ${m[0]}" title="${esc(m[1])}">${m[2]}${m[0] === 'st' ? p.w.streak : ''}</span>`).join('')
+        + (bds.length ? `<span class="lbd">${bds.slice(0, 3).map((b) => bdOne(b, bdPop === p.id + '|' + b ? 'bdp' : '')).join('')}</span>` : ''));
+      if (!nbOk || r._fn !== p.n) { r._fn = p.n; fitTx(r.querySelector('.nmt'), 18); }
       if (!sub.length) sub.push(`<span class="q">${pl(p[k].up, 'upsell')}, ${pl(p[k].s5, 'review')}</span>`);
       if (p[k].usd) sub.push(`<span class="usd">$${p[k].usd.toLocaleString('en-US')}</span>`);
-      r.querySelector('.lr-sub').innerHTML = sub.join('');
+      const sb = r.querySelector('.lr-sub'); if (setHtml(sb, sub.join(''))) fitTx(sb, 15);
     }
   });
   emptyNote($('pod'), s.length ? '' : 'The first approved upsell takes the lead.');
@@ -318,8 +350,9 @@ function emptyNote(box, t) {
   if (!e) { e = document.createElement('div'); e.className = 'empty'; box.appendChild(e); }
   e.textContent = t;
 }
-// The chase pages through ranks 4 to 8, then 9 to 12, every 8 seconds; never while a moment is showing.
-setInterval(() => { if (!srv || expired || quiet()) return; const np = pages(sorted(mode).length); if (np < 2) return; pg = (pg + 1) % np; render(); }, 8000);
+// The chase pages through ranks 4 to 8, then 9 to 12, every 8 seconds; never while a moment is showing, and never
+// mid-moment on a row (cheers, points landing), which would page the row being celebrated off the screen.
+setInterval(() => { if (!srv || expired || quiet() || running || flying) return; const np = pages(sorted(mode).length); if (np < 2) return; pg = (pg + 1) % np; render(); }, 8000);
 
 const LC = ['#E3B65B', '#3BA3E6', '#4FE3C4', '#8FC6EC', '#8293A8'];
 function chart(anim) {
@@ -355,8 +388,8 @@ function chart(anim) {
   labs.forEach((l) => { g += `<text class="lbl" x="${tx + 18}" y="${l.y - shift + 6}" fill="${l.col}">${esc(l.t)}</text>`; });
   $('ch').innerHTML = g;
   const ld = s[0];
-  if (ld && hasPace) { const dv = pts(ld, k) - tr[M.today]; $('rcs').textContent = `${M.rcs}. ${first(ld.n)} is ${pl(Math.abs(dv), 'point')} ${dv >= 0 ? 'ahead of' : 'behind'} ${M.pc}`; }
-  else $('rcs').textContent = M.rcs;
+  if (ld && hasPace) { const dv = pts(ld, k) - tr[M.today]; $('rcsub').textContent = `${M.rcs}. ${first(ld.n)} is ${pl(Math.abs(dv), 'point')} ${dv >= 0 ? 'ahead of' : 'behind'} ${M.pc}`; }
+  else $('rcsub').textContent = M.rcs;
 }
 
 // ---------- spotlight: rotates every 9 seconds through the slides that have something to say ----------
@@ -405,8 +438,10 @@ function spot() {
   if (!srv || expired) return;
   const ok = SL.map((f) => { try { return f(); } catch (e) { return null; } }).filter(Boolean);
   if (!ok.length) ok.push({ t: 'Spotlight', s: 'Fills in as the day goes', h: '<div><div class="nm">The first approved upsell takes the spotlight</div><div class="tx">Streaks, close races and five-star reviews show here.</div></div>' });
-  si = (si + 1) % ok.length; const d = ok[si], box = $('slides'), old = box.querySelector('.sl.on');
-  if (old) { old.classList.remove('on'); old.classList.add('out'); setTimeout(() => old.remove(), 650); }
+  // Every slide not already leaving goes, including one added a moment ago that has not got its "on" yet (two calls
+  // within two frames, as a mode switch next to the 9-second tick on a slow 4K TV, used to leave two slides stacked).
+  si = (si + 1) % ok.length; const d = ok[si], box = $('slides');
+  box.querySelectorAll('.sl:not(.out)').forEach((old) => { old.classList.remove('on'); old.classList.add('out'); setTimeout(() => old.remove(), 650); });
   $('spl').classList.toggle('gold', !!d.gold); $('slt').firstChild.textContent = d.t; $('sls').textContent = d.s;
   const el = document.createElement('div'); el.className = 'sl'; el.innerHTML = d.h; box.appendChild(el); requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('on')));
   $('dots').innerHTML = ok.length > 1 ? ok.map((_, j) => `<i class="${j === si ? 'on' : ''}"></i>`).join('') : '';
@@ -486,6 +521,7 @@ function overtake(p, q, place) {
   const o = $('ovt'), gap = pts(p, mode) - pts(q, mode);
   const card = (x, c, r) => `<div class="pp ${c}">${av(x)}<span class="rk">${r}</span><div class="nm">${esc(x.n)}</div><div class="ps">${pts(x, mode)} pts</div></div>`;
   $('ovt-k').innerHTML = `<span class="kk">${I.pass}Overtake</span><div class="hh">${card(p, 'a', place)}<div class="mid"><i>${I.pass}</i></div>${card(q, 'b', place + 1)}</div><h3>${esc(first(p.n))} passes ${esc(first(q.n))}</h3><p>Now <b>${ord(place)}</b> ${MI(mode).cs}${gap > 0 ? `, ${pl(gap, 'point')} clear` : ''}</p>`;
+  o.querySelectorAll('.pp .nm').forEach((e) => fitTx(e, 18));
   o.classList.remove('on', 'go'); void o.offsetWidth; o.classList.add('on');
   clearTimeout(o._g); o._g = setTimeout(() => o.classList.add('go'), 550);
   clearTimeout(o._t); o._t = setTimeout(() => o.classList.remove('on'), 5600);
@@ -552,8 +588,11 @@ function cheers(p, n) {
   if (i < 0) return;
   if (i >= 3) { const page = Math.floor((i - 3) / 5); if (page !== pg) { pg = page; render(); } }
   const el = i < 3 ? EL[p.id].c : EL[p.id].r, row = i >= 3;
-  const b = document.createElement('div'); b.className = 'cbadge'; b.innerHTML = `${I.heart}${pl(n, 'cheer')} from the crew`; if (row) b.style.top = '-54px';
-  el.appendChild(b); setTimeout(() => b.remove(), 3700);
+  // On a chase row the badge takes the stats line's place under the name for a moment (it used to float 54px up,
+  // over the row above), so it covers neither the next row nor this row's points.
+  const b = document.createElement('div'); b.className = 'cbadge' + (row ? ' rw' : ''); b.innerHTML = `${I.heart}${pl(n, 'cheer')}${row ? '' : ' from the crew'}`;
+  (row ? el.querySelector('.lr-tx') : el).appendChild(b); if (row) el.classList.add('chg');
+  setTimeout(() => { b.remove(); if (row && !el.querySelector('.cbadge')) el.classList.remove('chg'); }, 3700);
   for (let j = 0; j < Math.min(n + 4, 14); j++) {
     const h = document.createElement('span'); h.className = 'chr'; h.innerHTML = I.heart;
     h.style.cssText = `left:${60 + rnd() * (row ? 300 : 250)}px;top:${row ? 14 : 330}px;--dx:${Math.round(rnd() * 80 - 40)}px;animation-delay:${(j * .18).toFixed(2)}s`;
@@ -662,7 +701,7 @@ const wait = (s) => new Promise((r) => setTimeout(r, s * 1000));
 const play = (tl) => new Promise((r) => { tl.eventCallback('onComplete', r); if (!tl.duration()) r(); });
 const fmtN = (n) => Math.round(+n || 0).toLocaleString('en-US');
 const HD = '#hd .mark, #hd .vr, #hd .ttl, #hd .seg';
-const setHtml = (el, h) => { if (el && el._h !== h) { el._h = h; el.innerHTML = h; } };
+const setHtml = (el, h) => { if (el && el._h !== h) { el._h = h; el.innerHTML = h; return true; } return false; };
 // A box's place on the 1920 x 1080 stage, whatever the screen's scale.
 function srect(el) { const sr = $('st').getBoundingClientRect(), k = sr.width / 1920 || 1, r = el.getBoundingClientRect(); return { x: (r.left - sr.left) / k, y: (r.top - sr.top) / k, w: r.width / k, h: r.height / k }; }
 const SV = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
@@ -709,24 +748,52 @@ function badgesOf(id) {
 // drawn inside the card used to show through it as a flat bright band across the rank, crown and avatar.
 const FIRE = {}, litNow = new Set(), igniting = new Set();
 const strk = (p) => (p.w && p.w.streak) || (p.m && p.m.streak) || 0;
-function fireFor(id) {
-  if (FIRE[id]) return FIRE[id];
-  let tg = '';
-  for (let k = 0; k < 12; k++) {
-    const x = 78 + k * 26.5 + (rnd() - .5) * 6, h = 48 + 62 * Math.sin(Math.PI * (k + .5) / 12) + rnd() * 14, w = 34 + rnd() * 14;
-    // a tongue in its own box (x from the 450-wide strip, base at the box bottom); the inner core sits inside the outer
-    const bw = Math.ceil(w + 8), bh = Math.ceil(h + 6), cx = bw / 2, b = bh;
-    const pth = (w, h) => `M${(cx - w / 2).toFixed(1)},${b} C${(cx - w / 2).toFixed(1)},${(b - h * .45).toFixed(1)} ${(cx - w * .12).toFixed(1)},${(b - h * .7).toFixed(1)} ${cx.toFixed(1)},${(b - h).toFixed(1)} C${(cx + w * .16).toFixed(1)},${(b - h * .66).toFixed(1)} ${(cx + w / 2).toFixed(1)},${(b - h * .42).toFixed(1)} ${(cx + w / 2).toFixed(1)},${b} Z`;
-    const d = (.75 + rnd() * .65).toFixed(2), dl = (-rnd() * 1.4).toFixed(2), kf = 'f' + (k % 3);
-    tg += `<span class="tg ${kf}" style="left:${(x - cx - 20).toFixed(1)}px;width:${bw}px;height:${bh}px;animation-duration:${d}s;animation-delay:${dl}s"><svg viewBox="0 0 ${bw} ${bh}" width="${bw}" height="${bh}" aria-hidden="true"><path class="bl" fill="url(#fo)" d="${pth(w, h)}"/><path fill="url(#fi)" d="${pth(w * .55, h * .62)}"/></svg></span>`;
-  }
-  const el = document.createElement('div'); el.className = 'fire';
-  el.innerHTML = `<div class="fin"><svg class="fgl" viewBox="0 0 450 120" aria-hidden="true"><ellipse cx="225" cy="60" rx="180" ry="60" fill="url(#fg)"/></svg>${tg}</div>`;
-  $('pod').insertBefore(el, $('pod').firstChild);
-  return (FIRE[id] = el);
+// The header sits just above the podium (48px over the leader's card), so a tongue under the title, the week/month
+// switch, Live or the countdown is kept short enough that even its tallest flicker (scale 1.16, a little skew) stays
+// below that text. The cap is worked out per podium place from where the header text really is, and mirrored, so the
+// fire stays symmetrical: on the leader's card the outer tongues are lower and the middle ones keep their full height.
+let hdBoxes = null;
+function fireCaps(si, T) {
+  if (!hdBoxes) hdBoxes = ['#hd .mark', '#hd .ttl b', '#seg', '#live', '#hd .cd'].map((s) => document.querySelector(s)).filter(Boolean).map(srect).filter((r) => r.w > 0);
+  const S = SLOT[si] || SLOT[0], s = S.s, X = (xl) => S.x + 205 + (xl - 205) * s;
+  const cap = T.map((t) => {
+    let m = t.h; const sw = .07 * t.h + 6, x0 = X(t.l - sw), x1 = X(t.l + t.bw + sw);
+    hdBoxes.forEach((r) => { if (x1 > r.x && x0 < r.x + r.w) m = Math.min(m, (2 - 480 + (TOP + 480 - (r.y + r.h) - 8) / s) / 1.16); });
+    return Math.max(24, m);
+  });
+  const n = cap.length, out = cap.map((c, k) => Math.min(c, cap[n - 1 - k]));
+  for (let pass = 0; pass < 3; pass++) for (let k = 0; k < n; k++) out[k] = Math.min(out[k], (k ? out[k - 1] : 1e9) + 26, (k < n - 1 ? out[k + 1] : 1e9) + 26);
+  return out;
 }
-function fireOn(id, tf) {
-  const f = fireFor(id);
+function fireFor(id, si) {
+  let el = FIRE[id];
+  if (!el) {
+    el = document.createElement('div'); el.className = 'fire';
+    el.innerHTML = '<div class="fin"><svg class="fgl" viewBox="0 0 450 120" aria-hidden="true"><ellipse cx="225" cy="60" rx="180" ry="60" fill="url(#fg)"/></svg></div>';
+    // each tongue's own shape and timing, picked once per person (only its height cap depends on the podium place)
+    el._t = Array.from({ length: 12 }, (_, k) => { const x = 78 + k * 26.5 + (rnd() - .5) * 6, h = 48 + 62 * Math.sin(Math.PI * (k + .5) / 12) + rnd() * 14, w = 34 + rnd() * 14, bw = Math.ceil(w + 8);
+      return { x, h, w, bw, l: x - bw / 2 - 20, d: (.75 + rnd() * .65).toFixed(2), dl: (-rnd() * 1.4).toFixed(2), kf: 'f' + (k % 3) }; });
+    $('pod').insertBefore(el, $('pod').firstChild);
+    FIRE[id] = el;
+  }
+  si = si == null ? 0 : si;
+  if (el._si === si) return el;
+  el._si = si;
+  const caps = fireCaps(si, el._t), fin = el.firstChild;
+  fin.querySelectorAll('.tg').forEach((t) => t.remove());
+  let tg = '';
+  el._t.forEach((t, k) => {
+    const w = t.w, h = Math.min(t.h, caps[k]), wd = h < t.h ? w * (.8 + .2 * h / t.h) : w;
+    // a tongue in its own box (x from the 450-wide strip, base at the box bottom); the inner core sits inside the outer
+    const bw = t.bw, bh = Math.ceil(h + 6), cx = bw / 2, b = bh;
+    const pth = (w, h) => `M${(cx - w / 2).toFixed(1)},${b} C${(cx - w / 2).toFixed(1)},${(b - h * .45).toFixed(1)} ${(cx - w * .12).toFixed(1)},${(b - h * .7).toFixed(1)} ${cx.toFixed(1)},${(b - h).toFixed(1)} C${(cx + w * .16).toFixed(1)},${(b - h * .66).toFixed(1)} ${(cx + w / 2).toFixed(1)},${(b - h * .42).toFixed(1)} ${(cx + w / 2).toFixed(1)},${b} Z`;
+    tg += `<span class="tg ${t.kf}" style="left:${t.l.toFixed(1)}px;width:${bw}px;height:${bh}px;animation-duration:${t.d}s;animation-delay:${t.dl}s"><svg viewBox="0 0 ${bw} ${bh}" width="${bw}" height="${bh}" aria-hidden="true"><path class="bl" fill="url(#fo)" d="${pth(wd, h)}"/><path fill="url(#fi)" d="${pth(wd * .55, h * .62)}"/></svg></span>`;
+  });
+  fin.insertAdjacentHTML('beforeend', tg);
+  return el;
+}
+function fireOn(id, tf, si) {
+  const f = fireFor(id, si);
   // Lighting up (again): start at the card, never slide in from where it last burned.
   if (!f._tf || !f.classList.contains('on')) { f._tf = tf; f.style.transition = 'none'; f.style.transform = tf; void f.offsetWidth; f.style.transition = ''; }
   if (f._tf !== tf) { f._tf = tf; f.style.transform = tf; }
@@ -785,9 +852,10 @@ function goalRoll(to) {
 function drawHall() {
   if (!hallOK()) return;
   const lw = (() => { const p = et(dayStart(dayNo(srv.week.start) - 7) + 12 * 3600e3); return MONTHS[p.m - 1].slice(0, 3) + ' ' + p.d; })();
-  setHtml($('cts'), (srv.champions || []).slice(0, 5).map((c, k) => { const p = who(c); if (!p) return '';
+  const ctNew = setHtml($('cts'), (srv.champions || []).slice(0, 5).map((c, k) => { const p = who(c); if (!p) return '';
     const w = words(p.n), nm = w.length > 1 ? w[0] + ' ' + w[w.length - 1][0] + '.' : p.n;
     return `<div class="ct${k === 0 ? ' last' : ''}"><span class="cw">${k === 0 && c.label === lw ? 'Last week' : 'Week of ' + esc(c.label || '')}</span>${av(p)}<b class="cn">${esc(nm)}</b><span class="cpt">${fmtN(c.total)}<small> pts</small></span><i class="glw"></i></div>`; }).join(''));
+  if (ctNew) $('cts').querySelectorAll('.cn').forEach((e) => fitTx(e, 14));
   setHtml($('rcs'), (srv.records || []).slice(0, 4).map((r) => r && r.t ? `<div class="rc" data-k="${esc(r.k)}"><i class="hi"></i><div><small>${esc(r.t)}</small><b>${esc(r.name || '')}</b></div><em>${fmtN(r.v)}${r.unit ? `<small>${esc(r.unit)}</small>` : ''}</em></div>` : '').join(''));
 }
 
@@ -980,15 +1048,19 @@ async function mIgnite(it) {
   tick.push({ n: p.n, ms: `hits a ${n}-day streak`, icon: I.flame }); ticker();
   const i = sorted(mode).indexOf(p);
   if (i < 0 || i > 2) { render(); return; }
-  const g = G(), L = lite(), f = fireFor(p.id), fin = f.querySelector('.fin'), hl = $('hl');
+  const g = G(), L = lite(), f = fireFor(p.id, i), fin = f.querySelector('.fin'), hl = $('hl');
   g.set(fin, { scaleY: 0, opacity: 0 }); render();
   hl.style.color = '#FFB45E'; hl.innerHTML = splitHl(`${first(p.n)} hits a ${n}-day streak`);
-  const tl = g.timeline().to('#dim', { opacity: .7, duration: .4 }).to(HD, { opacity: 0, duration: .3 }, '<').set(hl, { opacity: 1 }, '<')
+  // The headline runs across the top of the podium, where the flames stand: it shows first (other lit cards' flames
+  // dimmed under it), then clears, and only then do this card's flames rise, so the words never sit on fire.
+  const others = [...document.querySelectorAll('#pod .fire.on')].filter((e) => e !== f);
+  const tl = g.timeline().to('#dim', { opacity: .7, duration: .4 }).to(HD, { opacity: 0, duration: .3 }, '<').to(others, { opacity: .08, duration: .3 }, '<').set(hl, { opacity: 1 }, '<')
     .from('#hl span', { y: 34, opacity: 0, duration: L ? .3 : .6, stagger: D(.035), ease: L ? 'none' : 'back.out(1.4)' }, '<.1')
-    .to(fin, { scaleY: 1, opacity: 1, duration: L ? .3 : .9, ease: L ? 'none' : 'back.out(1.6)' }, '<.15')
+    .to(hl, { opacity: 0, duration: .4 }, '+=1.4').to(others, { opacity: 1, duration: .4 }, '<')
+    .to(fin, { scaleY: 1, opacity: 1, duration: L ? .3 : .9, ease: L ? 'none' : 'back.out(1.6)' }, '<.1')
     .call(() => embers(p.id, 36), null, '<.2')
-    .to(['#dim', hl], { opacity: 0, duration: .6 }, '+=1.6').to(HD, { opacity: 1, duration: .4 }, '<.3');
-  await play(tl); hl.style.color = ''; g.set(fin, { clearProps: 'transform,opacity' });
+    .to('#dim', { opacity: 0, duration: .6 }, '+=1.4').to(HD, { opacity: 1, duration: .4 }, '<.3');
+  await play(tl); hl.style.color = ''; g.set(fin, { clearProps: 'transform,opacity' }); if (others.length) g.set(others, { clearProps: 'opacity' });
 }
 
 // ---------- spotlight: every person gets airtime, one every few minutes ----------
@@ -1002,6 +1074,7 @@ async function mSpot(it) {
     <div class="sp-g"><div><b data-v="${x.up}">0</b><small>${x.up === 1 ? 'upsell' : 'upsells'}</small></div><div><b data-v="${x.s5}">0</b><small>5-star ${x.s5 === 1 ? 'review' : 'reviews'}</small></div><div><b class="usd" data-v="${x.usd}" data-usd="1">$0</b><small>earned</small></div><div><b data-v="${x.streak}">0</b><small>day streak</small></div></div>
     ${x.best > 0 ? `<div class="sp-best">${x.total > x.best ? `Best week yet, past ${fmtN(x.best)} pts` : `Best week ever: ${fmtN(x.best)} pts`}</div>` : ''}
     <div class="sp-b">${bds.map((k) => `<span>${bdOne(k)}${esc(BD[k].t)}</span>`).join('') || '<span class="none">No badges yet</span>'}</div></div>`;
+  fitTx(o.querySelector('.sp-n'), 52);
   const tl = ovIn(o).from('#sp .sp-av', { scale: .6, opacity: 0, duration: D(.6), ease: 'back.out(1.6)' }, '<.15')
     .from('#sp .sp-k, #sp .sp-n, #sp .sp-s', { y: 24, opacity: 0, duration: D(.45), stagger: D(.08), ease: 'power3.out' }, '<.1')
     .from('#sp .sp-g > div', { y: 20, opacity: 0, duration: D(.4), stagger: D(.07), ease: 'power3.out' }, '<.2')
@@ -1062,11 +1135,12 @@ async function mRecord(it) {
       <div class="hero"><div class="hav">${av(p)}</div><b class="num">${fmtN(nv)}</b></div>
       <p class="who">${esc(p.n)}<small>${pv ? `Beat ${esc(first(ph.n))}'s ${fmtN(pv.v)} from ${esc(when(pv))}` : 'The first to set it'}</small></p></div>
     ${pv ? `<div class="rglow"></div><div class="rcard"><p class="rl">Shop record</p><p class="rt">${esc(r.t)}</p><b class="rnum">${fmtN(pv.v)}</b>
-      <div class="rh">${av(ph)}<b>${esc(ph.n)}</b>· set ${esc(when(pv))}</div>
+      <div class="rh">${av(ph)}<b>${esc(ph.n)}</b><span>· set ${esc(when(pv))}</span></div>
       <svg viewBox="0 0 560 620" aria-hidden="true"><path pathLength="1" d="${cracks(IX, IY)}"/><path pathLength="1" d="${cracks(IX + 20, IY - 10)}" style="stroke-width:2;opacity:.7"/></svg></div>
     <div class="rchip"><div>${av(p)}<p>${esc(p.n)}</p><small>${mo ? 'this month' : 'this week'}</small><b>0</b></div></div>` : ''}
     <i class="lb t"></i><i class="lb b"></i><i class="flash"></i>`;
   const q = (s) => o.querySelector(s);
+  fitTx(q('.rcard .rh'), 18); // a long name and the date share the line: the line shrinks, the name ellipsis is the last resort
   g.set(o, { autoAlpha: 0, scale: 1, x: 0, y: 0 });
   const tl = g.timeline().to('#ovbg', { opacity: 1, duration: .35 })
     .to(o, { autoAlpha: 1, duration: .3, ease: 'power1.out' }, '<')
