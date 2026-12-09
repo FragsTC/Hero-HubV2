@@ -7,7 +7,7 @@ const PORT = +(process.env.PORT || 8833);
 const CASES = {
   // The demo has its own storage: it never sees the real sign-in and never leaves anything behind.
   async storage_isolated(browser, base) {
-    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'block' });
     // Block the live project so opening "/" can't reach it.
     await ctx.route(/supabase\.co/, r => r.abort());
     try {
@@ -127,8 +127,7 @@ const CASES = {
     check(!d.errors.length, 'errors: ' + d.errors.join(' | '));
 
     const ctx = await browser.newContext();
-    let hits = 0;
-    await ctx.route(/supabase\.co/, r => { hits++; r.abort(); });
+    await ctx.route(/supabase\.co/, r => r.abort());
     const n = await openDemo(browser, { base, path: '/', context: ctx, wait: 1500 });
     const plain = await n.page.evaluate(() => ({ demo: typeof window.HQDemo, client: !!(window.HubDB && HubDB.client && HubDB.client.auth && HubDB.client.supabaseUrl), ls: typeof localStorage.setItem }));
     await ctx.close();
