@@ -512,9 +512,23 @@ html.pairing #mo,html.expired #mo,html.pairing #hd,html.pairing #main,html.pairi
 .fire{position:absolute!important;left:0;top:0;width:410px;height:480px;transform-origin:50% 100%;z-index:1;pointer-events:none;opacity:0;transition:transform .85s var(--e),opacity .5s var(--e)}
 .fire.on{opacity:1}
 .fire .fin{position:absolute!important;inset:0;transform-origin:50% 0}
-.fire svg{position:absolute!important;left:-20px;top:-130px;width:450px;height:190px;overflow:visible}
+/* The flames stand on the card's top line (y 0 of .fin); the warm glow spills a little onto the card. */
+.fire .fgl{position:absolute!important;left:-20px;top:-60px;width:450px;height:120px}
+.fire .tg{position:absolute!important;bottom:100%;margin-bottom:-2px;transform-origin:50% 100%;will-change:transform;backface-visibility:hidden;
+  animation:fl0 1s ease-in-out infinite alternate}
+.fire .tg.f1{animation-name:fl1}.fire .tg.f2{animation-name:fl2}
+.fire .tg svg{display:block;overflow:visible}
 .fire .bl{filter:blur(1.5px)}
+.fire:not(.on) .tg{animation-play-state:paused}
+/* A gentle flicker and sway, three shapes so neighbouring tongues never move together. Transform only. */
+@keyframes fl0{0%{transform:scale(1,1)}35%{transform:scale(.93,1.13) skewX(2.5deg)}70%{transform:scale(1.05,.86) skewX(-1.5deg)}100%{transform:scale(.97,1.07) skewX(-3deg)}}
+@keyframes fl1{0%{transform:scale(1.03,.9) skewX(-2deg)}40%{transform:scale(.95,1.16)}75%{transform:scale(1.02,.94) skewX(3deg)}100%{transform:scale(.96,1.1) skewX(1deg)}}
+@keyframes fl2{0%{transform:scale(.96,1.08) skewX(2deg)}30%{transform:scale(1.04,.88) skewX(-2.5deg)}65%{transform:scale(.94,1.14)}100%{transform:scale(1,.95) skewX(-1deg)}}
+@keyframes fll{0%{transform:scale(1,.96)}100%{transform:scale(.98,1.05)}}
+/* Low power: no blur, and a slower, smaller breathing instead of the flicker. */
 .lite #st .fire .bl{filter:none}
+.lite #st .fire .tg{animation-name:fll!important}
+@media (prefers-reduced-motion:reduce){#st .fire .tg{animation:none!important}}
 /* Badges: a small disc in the badge's colour (--bc, with --bcs/--bcr/--bcg tints set from js). */
 .bd{display:inline-flex;align-items:center;justify-content:center;flex:none;width:26px;height:26px;border-radius:50%;background:var(--bcs);box-shadow:inset 0 0 0 1.5px var(--bcr),0 0 12px var(--bcg);color:var(--bc)}
 .bd svg{width:15px;height:15px}
@@ -664,11 +678,8 @@ html.pairing #mo,html.expired #mo,html.pairing #hd,html.pairing #main,html.pairi
 #rco .rcard .rh b{color:#fff;font-weight:600}
 #rco .rcard svg{left:0;top:0;width:560px;height:620px;overflow:visible}
 #rco .rcard svg path{fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1}
-#rco .rcard.glint svg path{filter:drop-shadow(0 0 6px rgba(255,255,255,.8))}
-#rco .shard{overflow:hidden}
-#rco .shard>*{position:absolute!important}
-#rco .shard .rcard{left:0;top:0;box-shadow:none}
-#rco .shard .gl{left:0;top:0}
+#rco .shard{will-change:transform;backface-visibility:hidden}
+#rco .shard svg{position:absolute!important;left:0;top:0;overflow:visible}
 #rco .rchip{left:0;top:840px;width:1920px;display:flex;justify-content:center}
 #rco .rchip>div{display:flex;align-items:center;gap:16px;height:76px;padding:0 30px 0 12px;border-radius:38px;background:rgba(255,255,255,.07);border:1.5px solid rgba(255,255,255,.14);transition:border-color .25s,background .25s}
 #rco .rchip>div.tie{border-color:var(--gold2);background:rgba(227,182,91,.14)}
@@ -677,7 +688,12 @@ html.pairing #mo,html.expired #mo,html.pairing #hd,html.pairing #main,html.pairi
 #rco .rchip small{font-size:24px;font-weight:500;color:var(--t2);min-width:190px}
 #rco .rchip .tie small{color:var(--gold2)}
 #rco .rchip b{font-size:48px;font-weight:300;font-variant-numeric:tabular-nums;min-width:40px;text-align:right}
-#rco .flash{inset:0;opacity:0;background:radial-gradient(700px 560px at 960px 490px,rgba(255,226,160,.95),rgba(227,182,91,.3) 45%,transparent 75%)}
+#rco .flash{left:260px;top:-70px;width:1400px;height:1120px;opacity:0;background:radial-gradient(700px 560px at 700px 560px,rgba(255,226,160,.95),rgba(227,182,91,.3) 45%,transparent 75%)}
+/* What moves in the record moment gets its own layer, so a weak TV only moves pictures it already has (transform and
+   opacity) instead of repainting the 4K screen; the cracks repaint only their own SVG layer while they draw. */
+#rco,#rco .rcard,#rco .rglow,#rco .win,#rco .hero,#rco .hero .num,#rco .win .rk,#rco .win .ttl,#rco .who,#rco .rchip>div,#rco .flash,#rco .lb,#rco .rays,#rco .rcard svg,#fx .cf,#fx .gdust{will-change:transform,opacity;backface-visibility:hidden}
+/* Low power: no light rays and no soft glow around the record card. */
+.lite #rco .rays,.lite #rco .rglow{display:none}
 /* While the record takes the whole screen, the board behind it is not drawn (a slow 4K TV composites less). */
 html.rec #main,html.rec .blob,html.rec #hd,html.rec #tk{visibility:hidden}
 /* Demo Mode (8.76.66): a small tag in the top left corner, over everything, while the board shows made-up people. */

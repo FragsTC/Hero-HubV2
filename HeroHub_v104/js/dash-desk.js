@@ -252,7 +252,7 @@
     var glance = document.createElement('section'); glance.id = 'hq-glance'; glance.className = 'hq-glance'; glance.setAttribute('aria-label', 'At a glance');
     glance.innerHTML = '<div class="hq-glance-bar"><span>At a glance</span><button type="button" id="hq-glance-edit">' + ic('edit', 14) + 'Customize</button></div><div id="hq-glance-tiles" class="hq-glance-tiles"></div>';
     dash.insertBefore(glance, dash.firstChild); dash.insertBefore(head, glance);
-    $('hq-glance-edit').onclick = openTilePicker;
+    $('hq-glance-edit').onclick = function(){ if(typeof window.hhDashEdit === 'function' && document.querySelector('.hq-w')) window.hhDashEdit(true); else openTilePicker(); };
     $('hq-glance-tiles').addEventListener('click', function(e){ var b = e.target.closest('[data-tile]'); if(b && TILES[b.getAttribute('data-tile')]) TILES[b.getAttribute('data-tile')][5](); });
     // Numbers other parts of the dashboard already keep up to date.
     var mo = new MutationObserver(function(){ clearTimeout(mo.t); mo.t = setTimeout(function(){ paintTiles(); paintHead(); }, 120); });

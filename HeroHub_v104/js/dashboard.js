@@ -227,6 +227,7 @@
     if(!editing){ bar.innerHTML = ''; return; }
     var off = layout ? layout.order.filter(function(id){ return allowed(id) && layout.hidden.indexOf(id) >= 0 && $('.hq-w[data-w="' + id + '"]', grid); }) : [];
     bar.innerHTML = '<div class="hq-dash-edit-tools"><button type="button" class="btn-secondary" onclick="hhDashAdd()" ' + (off.length ? '' : 'disabled') + '>+ Add widget' + (off.length ? ' (' + off.length + ')' : '') + '</button>'
+      + (window.hqDashDesk && window.hqDashDesk.openTiles ? '<button type="button" class="btn-secondary" onclick="hqDashDesk.openTiles()">At a Glance Tiles</button>' : '')
       + '<button type="button" class="btn-secondary" onclick="hhDashReset()">Reset</button>'
       + (role() === 'admin' ? '<span class="hq-dash-def"><button type="button" class="btn-secondary" onclick="hhDashSaveDefault()">Save as default for…</button>' + help('Sets the layout everyone in a role starts with. People who already arranged their own dashboard keep theirs.') + '</span>' : '')
       + '<button type="button" class="btn-primary" onclick="hhDashEdit(false)">Done</button></div>'
