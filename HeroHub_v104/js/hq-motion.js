@@ -190,18 +190,27 @@
   // ---------- Chat list (js/layout.js calls chatBefore and chatAfter when the list changes) ----------
   function chatRows(list){ return list.querySelectorAll('.m-chat-row[data-ch]'); }
   function pillN(row){ var p = row.querySelector('.m-chat-pill'); return p ? (parseInt(p.textContent, 10) || 99) : 0; }
+  // Rows only glide up or down (no scaling), and only when the list is on screen. Flip's scale tweens started from
+  // rows measured while the list was hidden (0 tall), which left them squashed on top of each other and cost
+  // seconds of layout work on phones on every repaint.
+  function chatShown(list){ if(!list || list.offsetParent === null) return false; var r = list.getBoundingClientRect(); return r.height > 0 && r.width > 0; }
   function chatBefore(list){
-    if(!F || reduced()) return null;
+    if(!G || reduced() || !chatShown(list)) return null;
     var rows = chatRows(list); if(!rows.length) return null;
-    var pills = {};
-    rows.forEach(function(r){ var id = r.getAttribute('data-ch'); r.setAttribute('data-flip-id', 'ch-' + id); pills[id] = pillN(r); });
-    return { state: F.getState(rows), pills: pills };
+    var tops = {}, pills = {};
+    rows.forEach(function(r){ var id = r.getAttribute('data-ch'), b = r.getBoundingClientRect(); if(b.height > 0) tops[id] = b.top; pills[id] = pillN(r); });
+    return { tops: tops, pills: pills };
   }
   function chatAfter(list, b){
-    if(!b || reduced()) return;
+    if(!b || reduced() || !chatShown(list)) return;
     var rows = chatRows(list); if(!rows.length) return;
-    rows.forEach(function(r){ r.setAttribute('data-flip-id', 'ch-' + r.getAttribute('data-ch')); });
-    F.from(b.state, { targets: rows, duration: .4, ease: 'power3.inOut', absolute: false });
+    rows.forEach(function(r){
+      var id = r.getAttribute('data-ch'), was = b.tops[id];
+      if(was == null) return;
+      var box = r.getBoundingClientRect(); if(!box.height) return;
+      var dy = was - box.top;
+      if(Math.abs(dy) > 1 && Math.abs(dy) < 2000) G.fromTo(r, { y: dy }, { y: 0, duration: .4, ease: 'power3.inOut', clearProps: 'transform' });
+    });
     rows.forEach(function(r){
       var id = r.getAttribute('data-ch'), was = b.pills[id] || 0, now = pillN(r), p = r.querySelector('.m-chat-pill');
       if(p && now > was) G.fromTo(p, { scale: .5, opacity: 0 }, { scale: 1, opacity: 1, duration: .4, ease: 'back.out(3)', clearProps: 'transform,opacity' });
