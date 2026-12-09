@@ -98,7 +98,20 @@ const CASES = {
       check(!bad.length, 'real Storage read in demo: ' + bad.join(','));
       check(navs === 1 && stillHere, 'page reloaded');
     } finally { await ctx.close(); }
-  }
+  },
+  // If js/demo/demo-boot.js fails to load, a demo address must fail closed: no real client, no Supabase request.
+  async demo_boot_missing_fails_closed(browser, base) {
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'block' });
+    await ctx.addInitScript(() => { try { localStorage.setItem('hero-hub-auth', JSON.stringify({ access_token: 'x', refresh_token: 'y', expires_at: 9999999999, user: { id: 'u' } })); } catch (e) {} });
+    await ctx.route(/demo-boot\.js/, r => r.abort());
+    const page = await ctx.newPage(); const reqs = [];
+    page.on('request', r => reqs.push(r.url()));
+    await page.goto(base + '?demo'); await page.waitForTimeout(2500);
+    const txt = await page.evaluate(() => document.body.innerText);
+    await ctx.close();
+    check(!supabaseHits(reqs).length, 'supabase contacted: ' + supabaseHits(reqs).slice(0, 3).join(' '));
+    check(/Demo Didn.t Load/.test(txt), 'no fail-closed message: ' + txt.slice(0, 120));
+  },
 };
 
 if (require.main === module) (async () => {

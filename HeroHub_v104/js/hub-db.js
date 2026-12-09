@@ -9,6 +9,12 @@
 (function(){
   'use strict';
 
+  // Fail closed: a demo address whose demo files didn't load must never reach the real database or a real sign-in.
+  if(/[?&]demo(?:[=&]|$)/.test(location.search) && !(window.HQDemo && window.HQDemo.active)){
+    var stop = function(){ document.body.innerHTML = '<div style="font:16px/1.5 system-ui,sans-serif;max-width:420px;margin:20vh auto;padding:0 20px;text-align:center"><h1 style="font-size:22px">The Demo Didn\u2019t Load</h1><p>Check your connection, then reload this page.</p></div>'; };
+    if(document.body) stop(); else document.addEventListener('DOMContentLoaded', stop);
+    throw new Error('Hero HQ demo: demo files did not load; the real app was not started');
+  }
   var cfg = window.WH_CONFIG || {};
   var client = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey, {
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: 'hero-hub-auth' }
