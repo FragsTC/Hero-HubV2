@@ -3,9 +3,9 @@
 <head>
 <script>
 /* Signed in already? Keep the sign-in page hidden until the saved session is checked, so it doesn't flash on every reload. */
-(function(){try{if(localStorage.getItem('hero-hub-auth')){var d=document.documentElement;d.classList.add('hh-boot');setTimeout(function(){d.classList.remove('hh-boot');},6000);
+(function(){try{var dm=/[?&]demo(?:[=&]|$)/.test(location.search);if(dm||localStorage.getItem('hero-hub-auth')){var d=document.documentElement;d.classList.add('hh-boot');setTimeout(function(){d.classList.remove('hh-boot');},6000);
 /* A refresh reopens the page you were on (js/polish.js). Keep pages hidden until it is back, so the dashboard never flashes first. */
-var r=sessionStorage.getItem('hq-screen')||'';if(r&&r!=='home'&&r!=='login'&&!/^#./.test(location.hash||'')){d.classList.add('hq-restoring');d.setAttribute('data-hq-restore',r);setTimeout(function(){d.classList.remove('hq-restoring');},4500);}}}catch(e){}})();
+var r=dm?'':sessionStorage.getItem('hq-screen')||'';if(r&&r!=='home'&&r!=='login'&&!/^#./.test(location.hash||'')){d.classList.add('hq-restoring');d.setAttribute('data-hq-restore',r);setTimeout(function(){d.classList.remove('hq-restoring');},4500);}}}catch(e){}})();
 </script>
 <style>html.hq-restoring .screen:not(#login){visibility:hidden!important}</style>
   <!-- HERO HUB BUILD VERSION: 8.76.67-materialm -->
@@ -17,7 +17,7 @@ var r=sessionStorage.getItem('hq-screen')||'';if(r&&r!=='home'&&r!=='login'&&!/^
 /* Set theme attribute as early as possible (before critical styles paint)
    so the launch background matches the user's theme and there is no
    dark->light flash. App defaults to light. */
-(function(){try{var t=localStorage.getItem('hh-theme');if(localStorage.getItem('hh-theme-mode')==='system'&&window.matchMedia)t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';t=(t==='dark')?'dark':'light';var sk=localStorage.getItem('hh-theme-mode')==='shop';if(sk)t='dark';document.documentElement.setAttribute('data-theme',t);if(sk)document.documentElement.setAttribute('data-skin','shop');document.documentElement.style.colorScheme=t;}catch(e){document.documentElement.setAttribute('data-theme','light');}})();
+(function(){try{if(/[?&]demo(?:[=&]|$)/.test(location.search)){document.documentElement.setAttribute('data-theme','light');document.documentElement.style.colorScheme='light';return;}var t=localStorage.getItem('hh-theme');if(localStorage.getItem('hh-theme-mode')==='system'&&window.matchMedia)t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';t=(t==='dark')?'dark':'light';var sk=localStorage.getItem('hh-theme-mode')==='shop';if(sk)t='dark';document.documentElement.setAttribute('data-theme',t);if(sk)document.documentElement.setAttribute('data-skin','shop');document.documentElement.style.colorScheme=t;}catch(e){document.documentElement.setAttribute('data-theme','light');}})();
 </script>
 <link rel="manifest" href="/manifest.json">
 <meta name="apple-mobile-web-app-capable" content="yes">

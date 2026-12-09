@@ -7,6 +7,19 @@
 (function(){
   if(!/[?&]demo(?:[=&]|$)/.test(location.search)) return;
 
+  // ---------- network backstop ----------
+  // A Content-Security-Policy for this page only, so even a load the JS guard below can't see (an <iframe>, an <img>,
+  // a worker, code that kept the real fetch) can't reach the live database. Script and style sources stay open: the
+  // app's own inline scripts must run.
+  var HOSTS = 'https://api.weather.gov https://api.open-meteo.com https://geocoding-api.open-meteo.com https://fonts.googleapis.com https://fonts.gstatic.com';
+  try{
+    var csp = document.createElement('meta');
+    csp.httpEquiv = 'Content-Security-Policy';
+    csp.content = "connect-src 'self' data: blob: " + HOSTS + "; frame-src 'self'; worker-src 'self' blob:; " +
+      "img-src 'self' data: blob: " + HOSTS + ' https://api.qrserver.com';
+    (document.head || document.documentElement).appendChild(csp);
+  }catch(e){}
+
   var D = window.HQDemo = {
     active: true,
     persona: /[?&]demo=tech(?:&|$)/.test(location.search) ? 'tech' : 'manager',
@@ -50,7 +63,7 @@
   var ALLOW = ['api.weather.gov', 'api.open-meteo.com', 'geocoding-api.open-meteo.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
   function allowed(url){
     var u;
-    try{ u = new URL(String(url), location.href); }catch(e){ return true; } // not a URL the browser could fetch either
+    try{ u = new URL(String(url), location.href); }catch(e){ return false; } // fail closed
     if(u.protocol === 'data:' || u.protocol === 'blob:') return true;
     if(u.origin === location.origin) return true;
     return ALLOW.indexOf(u.hostname) >= 0;
@@ -94,6 +107,11 @@
       if(!allowed(url)){ block(url); return false; }
       return realBeacon.apply(null, arguments);
     };
+  }
+
+  // Phone notifications would register with the browser's push service; not in the demo.
+  if(window.PushManager && PushManager.prototype.subscribe){
+    PushManager.prototype.subscribe = function(){ return Promise.reject(new Error('Not available in the demo')); };
   }
 
   // ---------- styles ----------
