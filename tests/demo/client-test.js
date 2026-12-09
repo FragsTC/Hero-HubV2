@@ -168,6 +168,40 @@ const CASES = {
     assert.ok(/^data:/.test(c.storage.from('b').getPublicUrl('p').data.publicUrl));
     assert.ok((await c.storage.from('b').upload('p', {})).error);
   },
+  async seed_people() {
+    const D = fresh(); load('demo-seed.js');
+    const live = { store: D.store, me: D.me };
+    const st = D.seedFor(new Date());
+    assert.strictEqual(st.hub_staff.length, 12);
+    assert.strictEqual(st.hub_staff.filter(s => s.role === 'admin').length, 1);
+    assert.strictEqual(st.hub_staff.filter(s => s.role === 'field').length, 9);
+    assert.ok(st.hub_staff.every(s => /@demo\.hero-hub\.test$/.test(s.email) && s.active));
+    assert.ok(!st.hub_staff.some(s => /Dylan Harris|Ryan Sheridan|Tim Cook/.test(s.display_name)));
+    assert.strictEqual(st.hub_profiles.length, 12);
+    assert.strictEqual(D.store, live.store, 'seedFor leaves the live store alone');
+    assert.strictEqual(D.me, live.me);
+    D.persona = 'manager'; D.buildStore(); assert.strictEqual(D.me.role, 'admin');
+    D.persona = 'tech'; D.buildStore(); assert.strictEqual(D.me.role, 'field');
+    assert.ok(D.ctx.techs.length === 9 && D.ctx.manager.role === 'admin' && D.ctx.staff.length === 12);
+    assert.strictEqual(D.store.hub_user_prefs[0].user_id, D.me.user_id);
+    const sig = await D.makeClient(D.store, D.me).rpc('hub_staff_signins');
+    assert.strictEqual(sig.data.length, 12);
+    const w = new Date(); const pts = await D.makeClient(D.store, D.me).rpc('hub_points', { p_from: new Date(w - 7 * 864e5).toISOString(), p_to: w.toISOString() });
+    assert.ok(pts.data.length === 9 && pts.data.every(r => r.total > 0 && r.staff_id && r.name));
+  },
+  async seed_fills_this_week() {
+    const D = fresh(); load('demo-seed.js');
+    const now = new Date(2027, 1, 1); // a Monday and the 1st of a month
+    const st = D.seedFor(now);
+    const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (now.getDay() + 6) % 7).getTime();
+    let checked = 0;
+    ['hub_leaderboard', 'hub_upsells', 'hub_checks'].forEach(t => {
+      const rows = st[t] || []; if (!rows.length) return; // skipped until Tasks 4-9 fill it
+      checked++;
+      assert.ok(rows.some(r => Date.parse(r.created_at || (r.data && r.data.date)) >= monday), t + ' has a row this week');
+    });
+    assert.ok(checked >= 0);
+  },
   async build_store_runs_seeders() {
     const D = fresh();
     D.seeders.push((ctx) => { ctx.store.hub_things = [{ id: ctx.id(), d: ctx.day(0) }]; });

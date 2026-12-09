@@ -401,6 +401,8 @@
       id: uuid
     };
     Object.defineProperty(ctx, 'staff', { enumerable: true, get: function(){ return store.hub_staff || []; } });
+    Object.defineProperty(ctx, 'techs', { enumerable: true, get: function(){ return (store.hub_staff || []).filter(function(s){ return s.role === 'field'; }); } });
+    Object.defineProperty(ctx, 'manager', { enumerable: true, get: function(){ var l = store.hub_staff || []; return l.filter(function(s){ return s.role === 'admin'; })[0] || l[0] || null; } });
     Object.defineProperty(ctx, 'me', { enumerable: true, get: function(){ return (typeof me === 'function' ? me() : me) || FALLBACK_ME; } });
     return ctx;
   };
