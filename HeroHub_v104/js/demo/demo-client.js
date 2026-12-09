@@ -32,7 +32,9 @@
     if(Date.now() - lastSnack < 1500) return;
     lastSnack = Date.now();
     try{
-      if(typeof root.pwShowToast === 'function') root.pwShowToast(NA);
+      // An info snack, not an error: nothing went wrong, the demo just has no server.
+      if(typeof root.hhSnack === 'function') root.hhSnack(NA, { kind: 'info' });
+      else if(typeof root.pwShowToast === 'function') root.pwShowToast(NA);
       else if(typeof root.hhNotice === 'function') root.hhNotice(NA, 'info');
     }catch(e){}
   };
@@ -214,6 +216,19 @@
 
   // ---------- the query builder ----------
   var warned = {};
+  var SENDER_TABLES = { hub_messages: 1, hub_direct_messages: 1, hub_group_messages: 1 };
+  // The live database's row rules, where they hide other people's rows from staff (field techs and sales): their own
+  // time off requests (everyone else's dates come from the hub_team_time_off rpc) and the signed forms they collected.
+  // Managers and admins read every row.
+  var OWN_ROWS = {
+    hub_time_off_requests: function(r, uid){ return r.created_by === uid || (r.data && r.data.staff_id === uid); },
+    hub_form_submissions: function(r, uid){ return r.created_by === uid || (r.data && r.data.collectedById === uid); }
+  };
+  function visible(client, table, row){
+    var rule = OWN_ROWS[table];
+    if(!rule || /^(admin|manager)$/.test(String(client.me.role || ''))) return true;
+    return rule(row || {}, client.me.user_id);
+  }
   var NOOPS = ['throwOnError', 'abortSignal', 'returns', 'explain', 'csv', 'geojson', 'overrideTypes', 'setHeader'];
   function builder(client, table){
     var st = { filters: [], orders: [], limit: null, range: null, single: 0, cols: '*', count: null, head: false, write: null, rows: null, patch: null, opts: {}, selectAfter: false };
@@ -221,6 +236,7 @@
     function rowsOf(){ return client.store[table] || (client.store[table] = []); }
     function add(op){ return function(col, val){ st.filters.push({ op: op, col: col, val: val }); return proxy; }; }
     function matches(row){
+      if(!visible(client, table, row)) return false;
       return st.filters.every(function(f){
         if(f.op === 'or') return orTest(row, f.col);
         if(f.op === 'not') return !test(row, f.col, f.notCol, textVal(f.col, f.val));
@@ -233,6 +249,11 @@
       if(!r.created_at) r.created_at = new Date().toISOString();
       if(r.created_by == null) r.created_by = client.me.user_id;
       if(r.created_by_name == null) r.created_by_name = client.me.display_name || '';
+      // Team Chat's live insert triggers stamp the sender; the app sends only the text.
+      if(SENDER_TABLES[table]){
+        if(r.sender_id == null) r.sender_id = client.me.user_id;
+        if(r.sender == null) r.sender = client.me.display_name || '';
+      }
       return r;
     }
     function keysOf(){ return String(st.opts.onConflict || 'id').split(',').map(function(s){ return s.trim(); }); }
@@ -434,13 +455,21 @@
     var user = { id: me.user_id, email: me.email, aud: 'authenticated', role: 'authenticated', user_metadata: { name: me.display_name || '' }, app_metadata: {} };
     var session = { access_token: 'demo', token_type: 'bearer', expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 86400, refresh_token: 'demo', user: user };
     function ok(data){ return Promise.resolve({ data: data, error: null }); }
+    // The real client reads the saved session asynchronously, so by the time it answers every deferred app script
+    // (js/auth.js defines authUser near the end) has run. Answering at once let early callers such as the Tools &
+    // Equipment log render before authUser existed. Wait for the page's scripts, then one more tick.
+    function pageReady(){
+      if(typeof document === 'undefined' || document.readyState !== 'loading') return new Promise(function(r){ setTimeout(r, 0); });
+      return new Promise(function(r){ document.addEventListener('DOMContentLoaded', function(){ setTimeout(r, 0); }, { once: true }); });
+    }
+    function okReady(data){ return pageReady().then(function(){ return { data: data, error: null }; }); }
 
     var auth = {
-      getSession: function(){ return ok({ session: session }); },
-      getUser: function(){ return ok({ user: user }); },
+      getSession: function(){ return okReady({ session: session }); },
+      getUser: function(){ return okReady({ user: user }); },
       onAuthStateChange: function(cb){
         var live = true;
-        Promise.resolve().then(function(){ if(live) try{ cb('SIGNED_IN', session); }catch(e){ console.warn('Hero HQ demo: auth listener threw', e); } });
+        pageReady().then(function(){ if(live) try{ cb('SIGNED_IN', session); }catch(e){ console.warn('Hero HQ demo: auth listener threw', e); } });
         return { data: { subscription: { id: uuid(), unsubscribe: function(){ live = false; } } } };
       },
       signInWithPassword: function(){ return ok({ user: user, session: session }); },
@@ -452,7 +481,7 @@
       },
       updateUser: function(){ return Promise.resolve({ data: { user: null }, error: naErr() }); },
       resetPasswordForEmail: function(){ return Promise.resolve({ data: null, error: naErr() }); },
-      refreshSession: function(){ return ok({ session: session, user: user }); },
+      refreshSession: function(){ return okReady({ session: session, user: user }); },
       setSession: function(){ return ok({ session: session, user: user }); }
     };
     var authProxy = new Proxy(auth, {

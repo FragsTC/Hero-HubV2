@@ -158,7 +158,7 @@ const CASES = {
     let ev = null;
     const sub = c.auth.onAuthStateChange((e) => { ev = e; });
     assert.strictEqual(typeof sub.data.subscription.unsubscribe, 'function');
-    await Promise.resolve(); await Promise.resolve();
+    await new Promise(r => setTimeout(r, 5)); // fires after the page's scripts have run (a timer tick in Node)
     assert.strictEqual(ev, 'SIGNED_IN');
     assert.strictEqual((await c.auth.updateUser({})).error.message, 'Not available in the demo');
     assert.strictEqual((await c.auth.resetPasswordForEmail('a')).error.message, 'Not available in the demo');

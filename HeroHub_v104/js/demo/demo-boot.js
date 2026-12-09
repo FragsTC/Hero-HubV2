@@ -133,6 +133,7 @@
     D.ensureStore();
     return D.makeClient(D.store, D.me);
   }
+  createClient.__demo = true; // tests tell the fake from the vendor's createClient by this
   if(!window.supabase) window.supabase = {};
   try{ window.supabase.createClient = createClient; }catch(e){}
   // The bundle's exports can be read-only; then put a copy in front of it that has the fake createClient.

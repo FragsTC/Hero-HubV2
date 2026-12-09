@@ -2,21 +2,7 @@
 // Run: node tests/demo/ops-test.js [case,...]   (PORT defaults to 8844)
 const { chromium } = require('playwright');
 const lib = require('./lib.js');
-const { startServer, supabaseHits } = lib;
-const fs = require('fs'), path = require('path');
-// KNOWN demo-client bug (Task 1): getSession resolves before the deferred scripts have run, so the asset log's first load
-// fails ("authUser is not defined") and the Tools & Equipment page shows "Couldn't load the asset log". Until demo-client
-// waits for the window load event, FIX_SESSION=1 serves a copy that does, to check the rest of this area.
-async function openDemo(browser, o) {
-  if (!process.env.FIX_SESSION) return lib.openDemo(browser, o);
-  const ctx = await browser.newContext({ viewport: o.viewport || { width: 1440, height: 900 } });
-  const src = fs.readFileSync(path.join(lib.APP, 'js/demo/demo-client.js'), 'utf8').replace('getSession: function(){ return ok({ session: session }); }',
-    "getSession: function(){ return new Promise(function(r){ var go = function(){ setTimeout(function(){ r({ data: { session: session }, error: null }); }, 0); }; if(document.readyState === 'complete') go(); else window.addEventListener('load', go, { once: true }); }); }");
-  await ctx.route(/demo-client\.js/, r => r.fulfill({ contentType: 'text/javascript', body: src }));
-  const d = await lib.openDemo(browser, Object.assign({}, o, { context: ctx }));
-  const close = d.close; d.close = async () => { await close(); await ctx.close(); };
-  return d;
-}
+const { startServer, supabaseHits, openDemo } = lib;
 function check(c, m) { if (!c) throw new Error(m); }
 const PORT = +(process.env.PORT || 8844);
 const BAD_TEXT = /Couldn.t|Not signed in|Try again/;
@@ -117,7 +103,7 @@ const CASES = {
     check(!r.ack.err && r.ack.status === 'seen' && r.ack.seen, 'ack ' + JSON.stringify(r.ack));
     check(!r.create.err && r.create.added === 1 && r.create.who === 'Jake Miller', 'create ' + JSON.stringify(r.create));
     check(!r.pack.err && r.pack.packed === true, 'pack ' + JSON.stringify(r.pack));
-    check(!r.cancel.err && r.cancel.status === 'cancelled' && r.undo.status === 'seen' || r.undo.status === 'waiting', 'cancel/undo ' + JSON.stringify([r.cancel, r.undo]));
+    check(!r.cancel.err && r.cancel.status === 'cancelled' && (r.undo.status === 'seen' || r.undo.status === 'waiting'), 'cancel/undo ' + JSON.stringify([r.cancel, r.undo]));
     check(!r.tcancel.err && r.tcancel.data === true && r.tcancel.gone, 'time off cancel ' + JSON.stringify(r.tcancel));
     check(!r.tcancelDecided.err && r.tcancelDecided.data === false && r.tcancelDecided.kept, 'cancel of a decided request ' + JSON.stringify(r.tcancelDecided));
     check(!d.errors.length, 'errors ' + d.errors.join(' | '));
