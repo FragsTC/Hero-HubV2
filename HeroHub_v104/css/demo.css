@@ -1,6 +1,6 @@
 /* Guest demo (?demo): the banner strip. Tokens come from materialm.css, so light, dark and the Shop theme all follow. */
 #hq-demo-banner { position: fixed; top: 0; left: 0; right: 0; z-index: 1200; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 14px;
-  min-height: var(--hq-demo-h); padding: 4px calc(env(safe-area-inset-right, 0px) + 12px) 4px calc(env(safe-area-inset-left, 0px) + 12px);
+  min-height: var(--hq-demo-h); padding: calc(env(safe-area-inset-top, 0px) + 4px) calc(env(safe-area-inset-right, 0px) + 12px) 4px calc(env(safe-area-inset-left, 0px) + 12px);
   background: var(--m-primary-light); color: var(--m-on-tint-primary); border-bottom: 1px solid var(--m-border); font-size: 13px; line-height: 20px; }
 #hq-demo-banner .hqd-copy { font-weight: 500; text-align: center; }
 #hq-demo-banner .hqd-act { display: inline-flex; align-items: center; gap: 8px; }
@@ -13,9 +13,9 @@
 @media (prefers-reduced-motion: reduce) { #hq-demo-banner .hqd-b { transition: none; transform: none !important; } }
 
 /* Make room: the fixed top bar and desktop sidebar sit below the banner; every page's top padding grows by its height. */
-body.hq-demo-on { --hq-demo-h: 34px; --m-topbar-h: calc(70px + env(safe-area-inset-top, 0px) + var(--hq-demo-h)); }
-@media (max-width: 640px) { body.hq-demo-on { --hq-demo-h: 34px; } }
-@media (max-width: 760px) { body.hq-demo-on { --hq-demo-h: 74px; } }
+/* --hq-demo-h includes the status-bar inset (the banner draws under it); the top bar's own inset is then not needed. */
+body.hq-demo-on { --hq-demo-h: calc(34px + env(safe-area-inset-top, 0px)); --m-topbar-h: calc(70px + var(--hq-demo-h)); }
+@media (max-width: 760px) { body.hq-demo-on { --hq-demo-h: calc(74px + env(safe-area-inset-top, 0px)); } }
 body.hq-demo-on .m-topbar { top: var(--hq-demo-h); height: calc(var(--m-topbar-h) - var(--hq-demo-h)); }
 body.hq-demo-on .m-sidebar { top: var(--hq-demo-h); }
 body.hq-demo-on .m-side-head { min-height: calc(var(--m-topbar-h) - var(--hq-demo-h)); }
