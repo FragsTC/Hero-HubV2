@@ -3,8 +3,8 @@
    phones) and its comments. MaterialM tokens only, so light and dark both work. Markup: js/boards.js. */
 #boards-root .m-card { margin-bottom: 0; }
 /* A section's colour as readable text (4.5:1 on its own tint) in either theme. */
-#boards-root [data-bd-group], .bd-kghost { --bd-gi: color-mix(in srgb, var(--bd-gc, var(--m-primary)) 52%, var(--m-text)); }
-html[data-theme="dark"] #boards-root [data-bd-group], html[data-theme="dark"] .bd-kghost { --bd-gi: color-mix(in srgb, var(--bd-gc, var(--m-primary)) 62%, #fff); }
+#boards-root [data-bd-group] { --bd-gi: color-mix(in srgb, var(--bd-gc, var(--m-primary)) 52%, var(--m-text)); }
+html[data-theme="dark"] #boards-root [data-bd-group] { --bd-gi: color-mix(in srgb, var(--bd-gc, var(--m-primary)) 62%, #fff); }
 .bd-page { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .bd-muted { color: var(--m-text-3); font-size: 13.5px; }
 .bd-empty { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
@@ -61,17 +61,7 @@ html[data-theme="dark"] #boards-root [data-bd-group], html[data-theme="dark"] .b
 .bd-table thead .bd-th-title { z-index: 3; }
 .bd-table tbody tr:hover td { background: var(--m-hover); }
 .bd-table tfoot td { border-bottom: 0; height: 44px; }
-.bd-table tr.is-dragging td { opacity: .45; }
-.bd-table tr.is-drop-before td { box-shadow: inset 0 2px 0 var(--m-primary); }
-.bd-table tr.is-drop-before td.bd-td-title { box-shadow: inset 0 2px 0 var(--m-primary), 1px 0 0 var(--m-border); }
-.bd-table tr.is-drop-end td { box-shadow: inset 0 2px 0 var(--m-primary); }
-.bd-group-head.is-drop-before, .bd-group-head.is-drop-end { box-shadow: inset 0 -2px 0 var(--m-primary); }
 .bd-title-wrap { display: flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 4px 0 4px; }
-.bd-drag, .bd-drag-sp { flex: none; width: 22px; height: 30px; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border-radius: 6px; color: var(--m-text-3); }
-.bd-drag { cursor: grab; opacity: .55; }
-.bd-drag i { display: block; width: 12px; height: 2px; border-radius: 2px; background: currentColor; }
-tr:hover .bd-drag, .bd-drag:focus-visible { opacity: 1; background: var(--m-surface-2); }
-.bd-drag:active { cursor: grabbing; }
 .bd-title-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; padding: 3px 0; }
 .bd-title-main .bd-from { margin-left: 6px; }
 .bd-title-text { min-width: 0; margin: 0; padding: 6px 6px; width: auto; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--m-text); font: inherit; font-size: 14px; font-weight: 500; text-align: left; line-height: 1.3; cursor: pointer; }
@@ -168,7 +158,7 @@ html[data-theme="dark"] .bd-kcol-tag { background: color-mix(in srgb, var(--bd-g
 .bd-kib { display: inline-grid; place-items: center; width: 26px; height: 30px; margin: 0; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--m-text-3); cursor: pointer; }
 .bd-kib:hover { background: color-mix(in srgb, var(--bd-gc) 14%, transparent); color: var(--m-text); }
 .bd-kib:focus-visible, .bd-kadd-btn:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 1px; }
-.bd-kanban svg, .bd-kghost svg { width: 15px; height: 15px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.bd-kanban svg { width: 15px; height: 15px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .bd-kib svg { width: 16px; height: 16px; }
 .bd-kib svg circle { fill: currentColor; stroke: none; }
 .bd-klist { display: flex; flex-direction: column; gap: 8px; min-height: 8px; }
@@ -203,19 +193,10 @@ html[data-theme="dark"] .bd-kmeta.is-today { color: #FFB547; }
 .bd-kav-more { background: var(--m-surface-2); color: var(--m-text-2); }
 .bd-kcard.is-done { opacity: .78; }
 .bd-kcard.is-done .bd-card-title { color: var(--m-text-2); text-decoration: line-through; text-decoration-color: var(--m-text-3); }
-/* dragging: the card stays as a faded placeholder, a tilted copy follows the pointer, a line shows where it lands */
-.bd-kcard.is-dragging { opacity: .35; }
-.bd-kghost { position: fixed; left: 0; top: 0; z-index: 3000; margin: 0; pointer-events: none; opacity: 1 !important; outline: 2px solid var(--m-primary); outline-offset: 0; box-shadow: 0 14px 30px rgba(17, 28, 45, .28); will-change: transform; }
-html[data-theme="dark"] .bd-kghost { outline-color: var(--m-primary-text); box-shadow: 0 14px 30px rgba(0, 0, 0, .5); }
-.bd-kdrop { flex: none; height: 3px; margin: 0 6px; border-radius: 3px; background: var(--m-primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--m-primary) 25%, transparent); }
-html[data-theme="dark"] .bd-kdrop { background: var(--m-primary-text); }
-.bd-kanban.is-dragging { scroll-snap-type: none !important; }
-body.bd-kdragging, body.bd-kdragging * { cursor: grabbing !important; -webkit-user-select: none; user-select: none; }
 @media (max-width: 599px) {
   .bd-kanban { grid-auto-columns: 82vw; gap: 12px; margin: 0 -16px; padding: 0 16px 8px; scroll-snap-type: x mandatory; scroll-padding: 0 16px; }
   .bd-kcol { scroll-snap-align: start; }
 }
-@media (prefers-reduced-motion: reduce) { .bd-kghost { transform: none; } }
 
 /* Sent to others */
 .bd-sent.m-card { padding: 8px; }
@@ -602,15 +583,12 @@ body.bd-selecting .m3-fab { display: none !important; }
   #boards-root .bd-table .bd-menu-btn { opacity: 0; transition: opacity var(--hq-t-out) var(--hq-ease); }
   #boards-root .bd-table tr:hover .bd-menu-btn, #boards-root .bd-table tr:focus-within .bd-menu-btn, #boards-root .bd-table .bd-menu-btn[aria-expanded="true"] { opacity: 1; transition-duration: var(--hq-t-in); }
 }
-/* Board cards: a flat card that lifts 2px under a mouse; the drag copy follows the pointer without tilting. */
+/* Board cards: a flat card that lifts 2px under a mouse. */
 .bd-kcard, .bd-card { transition: border-color var(--hq-t-out) var(--hq-ease), box-shadow var(--hq-t-out) var(--hq-ease), transform var(--hq-t-out) var(--hq-ease); }
 .bd-card:hover { border-color: var(--m-border); }
 @media (hover: hover) and (pointer: fine) {
   .bd-kcard:hover, .bd-card:hover { transform: translateY(-2px); box-shadow: var(--hq-lift); border-color: color-mix(in srgb, var(--m-primary) 55%, var(--m-border)); transition-duration: var(--hq-t-in); }
-  .bd-kanban.can-drag .bd-kcard:active { transform: translateY(-2px); }
 }
-.bd-kcard.is-dragging { transform: none; box-shadow: none; }
-.bd-kghost { box-shadow: var(--hq-lift); }
 /* Status, priority and label chips: one soft-pill family, 13px text */
 .bd-kchip { min-height: 24px; padding: 2px 8px; font-size: 13px; }
 .bd-card-meta .bd-label, .bd-chip, .bd-from, .bd-tab-n, .bd-ro-chip, .bd-open { font-size: 13px; }
@@ -859,7 +837,6 @@ html[data-theme="dark"] #boards-root .bd-view:not(.bdv) .bd-view-btn.on { backgr
 #boards-root .bd-bci.is-stale .bd-bc { border-color: color-mix(in srgb, var(--m-warning) 60%, var(--m-border)); }
 #boards-root .bd-bci.is-done .bd-bc { opacity: .62; }
 #boards-root .bd-bci.is-done .bd-bc-title, #boards-root .is-ticking .bd-bc-title { text-decoration: line-through; text-decoration-color: var(--m-text-3); }
-#boards-root .bd-kanban.can-drag .bd-bc { cursor: grab; }
 @media (hover: hover) and (pointer: fine) {
   #boards-root .bd-bc:hover { transform: translateY(-2px); box-shadow: var(--hq-lift, var(--m-shadow-lift)); border-color: color-mix(in srgb, var(--m-primary) 45%, var(--m-border)); transition-duration: var(--hq-t-in, 150ms); }
 }
@@ -943,7 +920,6 @@ html[data-theme="dark"] #boards-root .bd-view:not(.bdv) .bd-view-btn.on { backgr
 #boards-root .bd-kadd-btn, #boards-root .bd-kcol .bd-kadd-btn { height: 46px; min-height: 0; border: 1.5px dashed color-mix(in srgb, var(--m-text-3) 45%, transparent); border-radius: 16px; background: transparent; color: var(--m-primary-text); font-size: 14px; font-weight: 600; }
 #boards-root .bd-kadd-btn:hover { background: color-mix(in srgb, var(--m-primary) 6%, transparent); }
 #boards-root .bd-kadd-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
-#boards-root .bd-kcol.is-drop-target { background: var(--m-primary-light); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--m-primary) 45%, transparent); }
 #boards-root .bd-kempty-st { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 28px 12px; text-align: center; }
 #boards-root .bd-empty-art { width: 72px; height: 56px; fill: none; stroke: color-mix(in srgb, var(--m-text-3) 60%, transparent); stroke-width: 1.6; stroke-linecap: round; }
 #boards-root .bd-empty-art .o { fill: var(--m-success-light); stroke: var(--m-success); }
@@ -955,29 +931,6 @@ html[data-theme="dark"] #boards-root .bd-view:not(.bdv) .bd-view-btn.on { backgr
 @media (min-width: 600px) { #boards-root .bd-kanban:not(.is-one) { grid-auto-columns: minmax(280px, 1fr); gap: 16px; margin: 0; padding: 0 0 8px; scroll-snap-type: none; } }
 @media (min-width: 600px) and (max-width: 1023px) { #boards-root .bd-kanban:not(.is-one) { gap: 12px; } #boards-root .bd-kcol { padding: 12px 10px 10px; border-radius: 22px; } }
 
-/* drag: the card stays as a faint placeholder; a lifted, tilted copy follows; a dashed slot shows where it lands */
-#boards-root .bd-bc-face.is-dragging { opacity: .35; }
-#boards-root .bd-bc-face.is-dragging .bd-bc { transform: none; box-shadow: none; }
-.bd-kghost.bd-bc-face { outline: 0; border-radius: 18px; box-shadow: none; transition: rotate .18s cubic-bezier(.2, .8, .2, 1), scale .18s cubic-bezier(.2, .8, .2, 1); }
-.bd-kghost.bd-bc-face.is-lifted { rotate: 2.5deg; scale: 1.03; }
-.bd-kghost.bd-bc-face .bd-bc { box-shadow: 0 18px 30px rgba(17, 28, 45, .22); border-color: var(--m-border); }
-html[data-theme="dark"] .bd-kghost.bd-bc-face .bd-bc { box-shadow: 0 18px 30px rgba(0, 0, 0, .5); }
-/* the copy lives outside #boards-root, so it carries the card's look with it */
-.bd-kghost.bd-bc-face .bd-bc { display: block; width: 100%; overflow: hidden; border: 1px solid var(--m-border); border-radius: 18px; background: var(--m-surface); color: var(--m-text); text-align: left; font: inherit; padding: 0; }
-.bd-kghost .bd-bc-photo { display: block; height: 72px; overflow: hidden; } .bd-kghost .bd-bc-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.bd-kghost .bd-bc-body { display: flex; flex-direction: column; gap: 8px; padding: 14px 14px 12px; }
-.bd-kghost .bd-bc-title { font-size: 15px; font-weight: 600; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.bd-kghost .bd-bc-meta, .bd-kghost .bd-bc-foot, .bd-kghost .bd-bc-ck { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: 13px; color: var(--m-text-3); }
-.bd-kghost .bd-bc-row, .bd-kghost .bd-bc-meta, .bd-kghost .bd-bc-ck, .bd-kghost .bd-bc-foot, .bd-kghost .bd-bc-stale { display: flex; padding-left: 36px; }
-.bd-kghost .bd-due { padding: 2px 9px; border-radius: 999px; background: var(--m-surface-2); color: var(--m-text-2); font-weight: 600; }
-.bd-kghost .bd-face { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; color: #fff; font-size: 12px; font-weight: 700; }
-.bd-kghost .bd-bt { position: absolute; left: 14px; top: 14px; width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid var(--m-border-strong); background: none; padding: 0; }
-.bd-kghost .bd-bc-under, .bd-kghost .m-sr { display: none; }
-.bd-kghost svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; }
-.bd-kghost .bd-bt svg, .bd-kghost .bd-bc-bar { display: none; }
-#boards-root .bd-kdrop { flex: none; display: grid; place-items: center; height: 118px; margin: 0; border: 2px dashed color-mix(in srgb, var(--m-primary) 45%, transparent); border-radius: 18px; background: color-mix(in srgb, var(--m-primary-light) 70%, transparent); box-shadow: none; color: var(--m-primary-text); font-size: 13px; font-weight: 600; }
-html[data-theme="dark"] #boards-root .bd-kdrop { background: color-mix(in srgb, var(--m-primary-light) 70%, transparent); }
-
 /* ---------- narrow screens (phones, Duo cover): one section at a time from a segmented control ---------- */
 #boards-root .bd-kseg { position: relative; display: flex; gap: 6px; padding: 4px; border-radius: var(--m-pill); background: var(--m-border); overflow-x: auto; scrollbar-width: none; }
 #boards-root .bd-kseg::-webkit-scrollbar { display: none; }
@@ -986,11 +939,9 @@ html[data-theme="dark"] #boards-root .bd-kdrop { background: color-mix(in srgb, 
 #boards-root .bd-kseg-b:focus-visible { outline: 2px solid var(--m-primary); outline-offset: -2px; }
 #boards-root .bd-kseg-n { min-width: 20px; padding: 1px 6px; border-radius: var(--m-pill); background: color-mix(in srgb, var(--m-surface) 55%, transparent); font-size: 13px; }
 #boards-root .bd-kseg-b.on .bd-kseg-n { background: var(--m-primary-light); color: var(--m-on-tint-primary); }
-#boards-root .bd-kseg-b.is-drop-target { background: var(--m-primary-light); color: var(--m-on-tint-primary); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--m-primary) 45%, transparent); }
 html[data-theme="dark"] #boards-root .bd-kseg-b.on { background: var(--m-surface-2); }
 #boards-root .bd-kanban.is-one { display: block; margin: 0; padding: 0; overflow: visible; -webkit-mask-image: none; mask-image: none; }
 #boards-root .bd-kanban.is-one .bd-kcol { padding: 0; border-radius: 0; background: none; }
-#boards-root .bd-kanban.is-one .bd-kcol.is-drop-target { background: none; box-shadow: none; }
 #boards-root .bd-kanban.is-one .bd-kcol-head, #boards-root .bd-kanban.is-one .bd-mix-col { display: none; }
 #boards-root .bd-swipe-hint { margin: -4px 0 0; font-size: 13px; color: var(--m-text-3); text-align: center; }
 
@@ -1005,14 +956,12 @@ html[data-theme="dark"] #boards-root .bd-kseg-b.on { background: var(--m-surface
 /* ---------- Shop theme: glass cards and columns ---------- */
 html[data-skin="shop"] #boards-root .bd-bc { background: var(--shop-glass-hi), var(--m-surface); border-color: var(--shop-line); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .10), 0 8px 22px rgba(0, 0, 0, .38); }
 html[data-skin="shop"] #boards-root .bd-kcol { background: rgba(255, 255, 255, .03); box-shadow: inset 0 0 0 1px var(--shop-line); }
-html[data-skin="shop"] #boards-root .bd-kcol.is-drop-target { background: var(--m-primary-light); }
 html[data-skin="shop"] #boards-root .bd-qa, html[data-skin="shop"] #boards-root .bd-search, html[data-skin="shop"] #boards-root .bd-vchip:not([aria-pressed="true"]):not(.bd-vsave) { background: rgba(255, 255, 255, .05); border-color: var(--shop-line); }
 html[data-skin="shop"] #boards-root .bd-kseg, html[data-skin="shop"] #boards-root .bd-view:not(.bdv) { background: rgba(255, 255, 255, .06); }
 
 @media (prefers-reduced-motion: reduce) {
-  #boards-root .bd-bc, #boards-root .bd-bt::before, #boards-root .bd-bt svg, #boards-root .bd-kcol, #boards-root .bd-vchip, #boards-root .bd-kseg-b, .bd-kghost.bd-bc-face { transition: none !important; }
+  #boards-root .bd-bc, #boards-root .bd-bt::before, #boards-root .bd-bt svg, #boards-root .bd-kcol, #boards-root .bd-vchip, #boards-root .bd-kseg-b { transition: none !important; }
   #boards-root .bd-bc:hover { transform: none !important; }
-  .bd-kghost.bd-bc-face.is-lifted { rotate: none; scale: none; }
 }
 
 /* "I did this": done by someone else */
@@ -1025,3 +974,68 @@ html[data-skin="shop"] #boards-root .bd-kseg, html[data-skin="shop"] #boards-roo
 .bd-did-item strong { font-size: 15px; color: var(--m-text); }
 .bd-did-item span { font-size: 13px; color: var(--m-text-3); }
 .bd-did-hint { margin: 0; font-size: 13px; line-height: 1.45; color: var(--m-text-3); }
+
+/* ---------- drag and drop (js/boards.js wireDnd): grip, lifted copy, drop line, drop zone ---------- */
+/* The grip: six dots. Drags start only here; the rest of the row or card still opens it. */
+#boards-root .bd-drag { flex: none; display: inline-grid; place-items: center; width: 24px; height: 32px; margin: 0; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--m-text-3); cursor: grab; touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; opacity: .7; transition: opacity var(--hq-t-out, 120ms), background-color var(--hq-t-out, 120ms), color var(--hq-t-out, 120ms); }
+#boards-root .bd-drag-sp { flex: none; width: 24px; }
+#boards-root .bd-drag svg { display: block; width: 16px; height: 16px; fill: currentColor; stroke: none; }
+#boards-root .bd-drag:hover, #boards-root tr:hover .bd-drag, #boards-root .bd-bci:hover .bd-drag { opacity: 1; color: var(--m-text-2); }
+#boards-root .bd-drag:hover { background: var(--m-hover); }
+#boards-root .bd-drag:active { cursor: grabbing; }
+#boards-root .bd-drag:focus-visible { opacity: 1; outline: 2px solid var(--m-primary); outline-offset: -2px; }
+/* On a card the grip is a strip down the left edge (under the photo when there is one); the tick and text move over. */
+#boards-root .bd-bci .bd-cdrag { position: absolute; z-index: 2; left: 1px; top: 1px; bottom: 1px; width: 24px; height: auto; border-radius: 17px 0 0 17px; }
+#boards-root .bd-bci.has-photo .bd-cdrag { top: 73px; border-radius: 0 0 0 17px; }
+#boards-root .bd-bci.has-dd .bd-bc-body { padding-left: 30px; }
+#boards-root .bd-bci.has-dd .bd-bt { left: 21px; }
+@media (pointer: coarse) {
+  #boards-root .bd-drag { width: 30px; height: 44px; opacity: .85; }
+  #boards-root .bd-drag-sp { width: 30px; }
+  #boards-root .bd-bci .bd-cdrag { width: 28px; height: auto; min-height: 44px; }
+  #boards-root .bd-bci.has-dd .bd-bc-body { padding-left: 34px; }
+  #boards-root .bd-bci.has-dd .bd-bt { left: 25px; }
+}
+/* While dragging: the item stays in place, faded, with a dashed outline */
+#boards-root tr.is-dd-src td { opacity: .35; }
+#boards-root tr.is-dd-src { outline: 1.5px dashed var(--m-primary); outline-offset: -2px; }
+#boards-root .bd-bci.is-dd-src .bd-bc-face { opacity: .35; }
+#boards-root .bd-bci.is-dd-src .bd-bc-face .bd-bc { transform: none; box-shadow: none; }
+#boards-root .bd-bci.is-dd-src::after { content: ""; position: absolute; inset: 0; border: 1.5px dashed var(--m-primary); border-radius: 18px; pointer-events: none; }
+#boards-root tr.is-dd-landing, #boards-root .bd-bci.is-dd-landing { opacity: 0; }
+html[data-theme="dark"] #boards-root tr.is-dd-src, html[data-theme="dark"] #boards-root .bd-bci.is-dd-src::after { outline-color: var(--m-primary-text); border-color: var(--m-primary-text); }
+body.bd-dd-on #boards-root .bd-kanban { scroll-snap-type: none !important; scroll-behavior: auto; }
+body.bd-dd-ptr, body.bd-dd-ptr * { cursor: grabbing !important; -webkit-user-select: none; user-select: none; }
+/* The lifted copy that follows the pointer (moved with translate; lifted with scale and rotate) */
+#boards-root .bd-dghost { position: fixed !important; left: 0; top: 0; z-index: 3000; margin: 0; pointer-events: none; will-change: translate; transition: scale .18s cubic-bezier(.2, .8, .2, 1), rotate .18s cubic-bezier(.2, .8, .2, 1); }
+#boards-root .bd-dghost.is-lifted { scale: 1.03; rotate: 2deg; }
+#boards-root .bd-dghost.is-card .bd-bc { box-shadow: 0 18px 32px rgba(17, 28, 45, .24); border-color: var(--m-border); transform: none; }
+#boards-root .bd-dghost.is-row { overflow: hidden; border-radius: 10px; background: var(--m-surface); box-shadow: 0 0 0 1px var(--m-border), 0 16px 30px rgba(17, 28, 45, .24); }
+#boards-root .bd-dghost.is-row.is-lifted { scale: 1.01; rotate: .6deg; }
+#boards-root .bd-dghost.is-row .bd-table { border-collapse: separate; }
+#boards-root .bd-dghost.is-row td { border-bottom: 0; background: var(--m-surface); }
+#boards-root .bd-dghost.is-row .bd-drag { opacity: 1; color: var(--m-text-2); }
+html[data-theme="dark"] #boards-root .bd-dghost.is-card .bd-bc, html[data-theme="dark"] #boards-root .bd-dghost.is-row { box-shadow: 0 0 0 1px var(--m-border), 0 18px 32px rgba(0, 0, 0, .55); }
+/* Where it will land: a 3px Hero HQ blue line with round ends */
+#boards-root .bd-dd-probe { position: fixed; left: 0; top: 0; width: 0; height: 0; pointer-events: none; visibility: hidden; }
+#boards-root .bd-dd-line { position: fixed; left: 0; top: 0; z-index: 3001; height: 3px; margin-top: -1.5px; border-radius: 3px; background: #0074ba; box-shadow: 0 0 0 2px var(--m-surface); pointer-events: none; }
+#boards-root .bd-dd-line::before, #boards-root .bd-dd-line::after { content: ""; position: absolute; top: -2.5px; width: 8px; height: 8px; box-sizing: border-box; border: 2px solid #0074ba; border-radius: 50%; background: var(--m-surface); }
+#boards-root .bd-dd-line::before { left: -4px; } #boards-root .bd-dd-line::after { right: -4px; }
+html[data-theme="dark"] #boards-root .bd-dd-line { background: var(--m-primary-text); }
+html[data-theme="dark"] #boards-root .bd-dd-line::before, html[data-theme="dark"] #boards-root .bd-dd-line::after { border-color: var(--m-primary-text); }
+/* An empty section: a dashed Drop Here area */
+#boards-root .bd-dd-empty { position: fixed; left: 0; top: 0; z-index: 2998; display: grid; place-items: center; box-sizing: border-box; padding-top: 10px; border: 2px dashed color-mix(in srgb, var(--m-primary) 55%, transparent); border-radius: 16px; background: color-mix(in srgb, var(--m-primary-light) 82%, transparent); color: var(--m-primary-text); font: 600 14px var(--m-font, inherit); pointer-events: none; }
+#boards-root .bd-dd-line[hidden], #boards-root .bd-dd-empty[hidden] { display: none; }
+/* The section under the pointer: a tint and a 1.5px inset ring */
+#boards-root { --bd-dd-tint: var(--m-primary-light); --bd-dd-ring: color-mix(in srgb, var(--m-primary) 55%, transparent); }
+html[data-theme="dark"] #boards-root { --bd-dd-ring: color-mix(in srgb, var(--m-primary-text) 60%, transparent); }
+#boards-root .bd-kcol.is-dd-zone, #boards-root .bd-kanban.is-one .bd-kcol.is-dd-zone, #boards-root .bd-group.is-dd-zone:not(.bd-cgroup) { background: var(--bd-dd-tint); box-shadow: inset 0 0 0 1.5px var(--bd-dd-ring); }
+#boards-root .bd-group.is-dd-zone:not(.bd-cgroup) .bd-table td, #boards-root .bd-group.is-dd-zone:not(.bd-cgroup) .bd-table th { background-color: color-mix(in srgb, var(--bd-dd-tint) 55%, var(--m-surface)); }
+#boards-root .bd-kanban.is-one .bd-kcol.is-dd-zone { border-radius: 20px; box-shadow: 0 0 0 8px var(--bd-dd-tint), 0 0 0 9.5px var(--bd-dd-ring); }
+#boards-root .bd-cgroup.is-dd-zone { border-radius: 20px; background: var(--bd-dd-tint); box-shadow: 0 0 0 8px var(--bd-dd-tint), 0 0 0 9.5px var(--bd-dd-ring); }
+#boards-root .bd-kseg-b.is-dd-zone { background: var(--bd-dd-tint); color: var(--m-on-tint-primary); box-shadow: inset 0 0 0 1.5px var(--bd-dd-ring); }
+html[data-skin="shop"] #boards-root .bd-kcol.is-dd-zone { background: var(--bd-dd-tint); }
+@media (prefers-reduced-motion: reduce) {
+  #boards-root .bd-dghost, #boards-root .bd-drag { transition: none !important; }
+  #boards-root .bd-dghost.is-lifted, #boards-root .bd-dghost.is-row.is-lifted { scale: none; rotate: none; }
+}

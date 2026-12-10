@@ -1210,58 +1210,41 @@ const CASES = {
     check((await rpcCalls(page, 'hub_board_move')).some(c => c.args.p_item === 'i2' && c.args.p_group === 'B1-g3'), 'section picker did not move');
     noErrors(s); await s.close();
   },
-  // Drag with the mouse to another column (and within one); Escape cancels; touch needs a long press; read-only boards don't drag.
+  // Cards drag from the grip only (js/boards.js wireDnd; the full suite is tests/boards/drag-test.js): the mouse drags a
+  // card to another column and within one; a press on the card body opens it; Escape cancels; read-only boards have no grip.
   async cards_drag_moves(browser) {
     const s = await openBoards(browser, { init: () => { try { localStorage.setItem('hq-bd-view:B1', 'cards'); localStorage.setItem('hq-bd-view:B2', 'cards'); } catch (e) {} } });
     const { page } = s;
     const box = (sel) => page.$eval(sel, el => { const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; });
-    let a = await box('[data-bd-card="i1"]'), b = await box('[data-bd-card="i3"]');
-    await page.mouse.move(a.x + 30, a.y + 15); await page.mouse.down();
-    await page.mouse.move(a.x + 60, a.y + 40, { steps: 3 });
-    await page.mouse.move(b.x + 40, b.y + 6, { steps: 6 });
-    const mid = await page.evaluate(() => ({ ghost: !!document.querySelector('.bd-kghost'), tf: (document.querySelector('.bd-kghost') || {}).style.transform, drop: !!document.querySelector('[data-bd-group="B1-g2"] .bd-kdrop'), h: document.querySelector('.bd-kdrop') && document.querySelector('.bd-kdrop').getBoundingClientRect().height, faded: document.querySelector('[data-bd-card="i1"]').classList.contains('is-dragging') }));
-    check(mid.ghost && !/rotate/.test(mid.tf || '') && mid.drop && mid.h === 3 && mid.faded, 'while dragging ' + JSON.stringify(mid));
-    await page.mouse.up(); await page.waitForTimeout(250);
+    check(await page.$('[data-bd-drag="i1"]') && !(await page.$('[data-bd-card] [data-bd-drag]')), 'grip missing or inside the card button');
+    let a = await box('[data-bd-drag="i1"]'), b = await box('.bd-kitem[data-bd-sw="i3"]');
+    await page.mouse.move(a.x + a.w / 2, a.y + a.h / 2); await page.mouse.down();
+    await page.mouse.move(b.x + 40, b.y + 10, { steps: 8 }); await page.waitForTimeout(150);
+    const mid = await page.evaluate(() => ({ ghost: !!document.querySelector('.bd-dghost'), line: (() => { const l = document.querySelector('.bd-dd-line'); return l && !l.hidden ? l.getBoundingClientRect().height : 0; })(), zone: !!document.querySelector('[data-bd-group="B1-g2"].is-dd-zone'), faded: document.querySelector('.bd-kitem[data-bd-sw="i1"]').classList.contains('is-dd-src') }));
+    check(mid.ghost && mid.line === 3 && mid.zone && mid.faded, 'while dragging ' + JSON.stringify(mid));
+    await page.mouse.up(); await page.waitForTimeout(400);
     let mv = await rpcCalls(page, 'hub_board_move');
     check(mv.length === 1 && mv[0].args.p_item === 'i1' && mv[0].args.p_group === 'B1-g2', 'move ' + JSON.stringify(mv));
     const order = await page.$$eval('[data-bd-group="B1-g2"] [data-bd-card]', els => els.map(e => e.getAttribute('data-bd-card')));
     check(JSON.stringify(order) === JSON.stringify(['i1', 'i3']), 'landed in the wrong place ' + JSON.stringify(order));
-    check(!(await page.$('#bd-panel:not([hidden])')), 'drop opened the panel');
-    check(!(await page.$('.bd-kghost, .bd-kdrop')), 'drag leftovers');
-    // Reorder within a column: i3 above i1.
-    a = await box('[data-bd-card="i3"]'); b = await box('[data-bd-card="i1"]');
-    await page.mouse.move(a.x + 30, a.y + 15); await page.mouse.down();
-    await page.mouse.move(b.x + 30, b.y + 4, { steps: 8 }); await page.mouse.up(); await page.waitForTimeout(250);
-    mv = await rpcCalls(page, 'hub_board_move');
-    check(mv.length === 2 && mv[1].args.p_group === 'B1-g2' && mv[1].args.p_pos < (await page.evaluate(() => hqBoards.state.items.find(i => i.id === 'i1').pos)), 'reorder ' + JSON.stringify(mv[1]));
+    check(!(await page.$('#bd-panel:not([hidden])')) && !(await page.$('.bd-dghost, .is-dd-src')), 'drop opened the panel or left bits');
+    // Pressing and moving on the card body (not the grip) doesn't drag.
+    a = await box('[data-bd-card="i2"]');
+    await page.mouse.move(a.x + a.w / 2, a.y + 15); await page.mouse.down(); await page.mouse.move(a.x + a.w / 2, a.y + 120, { steps: 6 });
+    check(!(await page.$('.bd-dghost')), 'the card body started a drag');
+    await page.mouse.up(); await page.waitForTimeout(200);
+    check((await rpcCalls(page, 'hub_board_move')).length === 1, 'a body press moved it');
+    await page.keyboard.press('Escape'); await page.waitForTimeout(200);
     // Escape cancels a drag.
-    a = await box('[data-bd-card="i2"]'); b = await box('[data-bd-group="B1-g3"] .bd-kcol-head');
-    await page.mouse.move(a.x + 30, a.y + 15); await page.mouse.down();
+    a = await box('[data-bd-drag="i2"]'); b = await box('[data-bd-group="B1-g3"] .bd-kcol-head');
+    await page.mouse.move(a.x + a.w / 2, a.y + a.h / 2); await page.mouse.down();
     await page.mouse.move(b.x + 30, b.y + 60, { steps: 6 });
-    await page.keyboard.press('Escape'); await page.mouse.up(); await page.waitForTimeout(200);
-    check((await rpcCalls(page, 'hub_board_move')).length === 2 && !(await page.$('.bd-kghost')), 'Escape did not cancel');
+    await page.keyboard.press('Escape'); await page.mouse.up(); await page.waitForTimeout(400);
+    check((await rpcCalls(page, 'hub_board_move')).length === 1 && !(await page.$('.bd-dghost')), 'Escape did not cancel');
     check(!(await page.$('#bd-panel:not([hidden])')), 'cancelled drag opened the panel');
-    // Touch: a quick swipe doesn't drag; a long press then move does.
-    const touch = (id, to, wait, swipe) => page.evaluate(async ([id, to, wait, swipe]) => {
-      const card = document.querySelector('[data-bd-card="' + id + '"]'), r = card.getBoundingClientRect(), t = document.querySelector(to).getBoundingClientRect();
-      const ev = (type, x, y, el) => (el || card).dispatchEvent(new PointerEvent(type, { pointerId: 7, pointerType: 'touch', isPrimary: true, bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0 }));
-      ev('pointerdown', r.left + 20, r.top + 10);
-      if (swipe) ev('pointermove', r.left + 60, r.top + 10, document);
-      await new Promise(res => setTimeout(res, wait));
-      ev('pointermove', t.left + 30, t.top + t.height - 6, document);
-      ev('pointerup', t.left + 30, t.top + t.height - 6, document);
-    }, [id, to, wait, swipe]);
-    await touch('i2', '[data-bd-group="B1-g3"] .bd-klist', 300, true); await page.waitForTimeout(200);
-    check((await rpcCalls(page, 'hub_board_move')).length === 2, 'a swipe dragged');
-    await touch('i2', '[data-bd-group="B1-g3"] .bd-klist', 320, false); await page.waitForTimeout(250);
-    mv = await rpcCalls(page, 'hub_board_move');
-    check(mv.length === 3 && mv[2].args.p_item === 'i2' && mv[2].args.p_group === 'B1-g3', 'long-press drag ' + JSON.stringify(mv[2]));
-    // On someone else's board cards don't drag.
+    // On someone else's board cards have no grip.
     await switchTo(page, 'B2');
-    a = await box('[data-bd-card="d3"]'); b = await box('[data-bd-group="B2-g1"] .bd-kcol-head');
-    await page.mouse.move(a.x + 30, a.y + 15); await page.mouse.down();
-    await page.mouse.move(b.x + 30, b.y + 40, { steps: 6 }); await page.mouse.up(); await page.waitForTimeout(200);
-    check((await rpcCalls(page, 'hub_board_move')).length === 3 && !(await page.$('.bd-kghost')), 'dragged on a read-only board');
+    check(!(await page.$('[data-bd-drag]')), 'grip on a read-only board');
     noErrors(s); await s.close();
   },
   // Done cards are faded with a struck-through title and say when they finished; overdue dates are flagged.
@@ -1549,7 +1532,7 @@ const CASES = {
       check(sz[0] >= 48 && sz[1] >= 48, theme + ' checkbox target ' + sz);
       await page.click('.bd-kitem:has([data-bd-sel="q1"]) .bd-sel'); await page.click('.bd-kitem:has([data-bd-sel="q2"]) .bd-sel');
       await page.waitForTimeout(300);
-      check(!(await page.$('#bd-panel:not([hidden])')) && !(await page.$('.bd-kghost')), theme + ' checkbox opened or dragged a card');
+      check(!(await page.$('#bd-panel:not([hidden])')) && !(await page.$('.bd-dghost')), theme + ' checkbox opened or dragged a card');
       const r = await page.evaluate(() => { const b = (q) => { const e = document.querySelector(q); return e ? e.getBoundingClientRect() : null; }; const fab = document.querySelector('.m3-fab'); return { ftb: b('.m3-ftb'), nav: b('.m3-nav'), fab: !!fab && !fab.hidden && getComputedStyle(fab).display !== 'none', n: document.querySelector('.bd-selbar-n').innerText }; });
       check(r.n === '2 selected' && r.ftb && r.nav && r.ftb.bottom <= r.nav.top && !r.fab, theme + ' phone toolbar ' + JSON.stringify(r));
       check(await noHScroll(page), theme + ' sideways scroll while selecting');

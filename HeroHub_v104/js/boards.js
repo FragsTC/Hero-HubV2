@@ -277,7 +277,7 @@
   // ---------- rendering ----------
   function root(){ return $('boards-root'); }
   function phone(){ return !!(window.matchMedia && window.matchMedia(PHONE_MQ).matches); }
-  function busy(){ return !!(editing || (pop && !pop.hidden) || (menu && !menu.hidden) || (tmenu && !tmenu.hidden && !tmenuLive) || drag || kd || (sw && sw.on)); }
+  function busy(){ return !!(editing || (pop && !pop.hidden) || (menu && !menu.hidden) || (tmenu && !tmenu.hidden && !tmenuLive) || dd || (sw && sw.on)); }
   function render(){
     var r = root(); if(!r) return;
     if(!allowed()){ r.innerHTML = ''; return; }
@@ -327,7 +327,7 @@
     var sc = document.querySelector('#boards-root .bd-scroll'), kb = document.querySelector('#boards-root .bd-kanban'), a = document.activeElement, f = null;
     if(a && root() && root().contains(a)){
       var row = a.closest('[data-bd-item],[data-bd-card]');
-      f = { item: row && (row.getAttribute('data-bd-item') || row.getAttribute('data-bd-card')), attrs: ['data-bd-menu', 'data-bd-edit', 'data-bd-open', 'data-bd-title-edit', 'data-bd-fbtn', 'data-bd-more', 'data-bd-new', 'data-bd-add', 'data-bd-quick', 'data-bd-added-btn', 'data-bd-fx', 'data-bd-fclear', 'data-bd-thf', 'data-bd-sel', 'data-bd-selall'].filter(function(k){ return a.hasAttribute(k); }), cell: a.closest('[data-bd-cell]') && a.closest('[data-bd-cell]').getAttribute('data-bd-cell'), id: a.id };
+      f = { item: row && (row.getAttribute('data-bd-item') || row.getAttribute('data-bd-card')), attrs: ['data-bd-menu', 'data-bd-edit', 'data-bd-open', 'data-bd-title-edit', 'data-bd-fbtn', 'data-bd-more', 'data-bd-new', 'data-bd-add', 'data-bd-quick', 'data-bd-added-btn', 'data-bd-fx', 'data-bd-fclear', 'data-bd-thf', 'data-bd-sel', 'data-bd-selall', 'data-bd-drag'].filter(function(k){ return a.hasAttribute(k); }), cell: a.closest('[data-bd-cell]') && a.closest('[data-bd-cell]').getAttribute('data-bd-cell'), id: a.id };
       f.val = f.attrs[0] ? a.getAttribute(f.attrs[0]) : '';
       if(a.tagName === 'INPUT' && /^(text|search)$/.test(a.type)) try{ f.caret = [a.selectionStart, a.selectionEnd]; }catch(e){}
     }
@@ -955,11 +955,11 @@
     var foot = faces + '<span class="bd-bar-sp"></span>' +
       (cn.comments ? '<span class="bd-bc-n">' + ICO.chat + cn.comments + '<span class="m-sr">' + (cn.comments === 1 ? ' comment' : ' comments') + '</span></span>' : '') +
       (cn.photos ? '<span class="bd-bc-n">' + ICO.photo + cn.photos + '<span class="m-sr">' + (cn.photos === 1 ? ' photo' : ' photos') + '</span></span>' : '');
-    var cls = wrap + ' bd-bci' + (done ? ' is-done' : '') + (stale ? ' is-stale' : '') + (cover ? ' has-photo' : '') + (tk ? ' has-bt' : '') + (sb ? ' has-sel' : '') +
+    var cls = wrap + ' bd-bci' + (done ? ' is-done' : '') + (stale ? ' is-stale' : '') + (cover ? ' has-photo' : '') + (tk ? ' has-bt' : '') + (sb ? ' has-sel' : '') + (canMove() ? ' has-dd' : '') +
       (sel[it.id] ? ' is-sel' : '') + (landId === it.id ? ' is-land' : '') + (holding[it.id] ? ' is-hold' : '');
     return '<div class="' + cls + '" data-bd-sw="' + esc(it.id) + '"' + (wrap === 'bd-kitem' ? ' role="listitem"' : '') + '>' +
       '<div class="bd-bc-under" aria-hidden="true"><span class="bd-bc-ul">' + ICO.done + 'Done</span><span class="bd-bc-ur">Tomorrow' + ICO.cal + '</span></div>' +
-      '<div class="bd-bc-face">' + tk + sb +
+      '<div class="bd-bc-face">' + (canMove() ? gripHtml(it, 'bd-cdrag') : '') + tk + sb +
       '<button type="button" class="bd-bc' + (done ? ' is-done' : '') + '" data-bd-card="' + esc(it.id) + '">' +
         (cover ? '<span class="bd-bc-photo"><img alt="" data-bd-cover="' + esc(cover) + '" decoding="async"></span>' : '') +
         '<span class="bd-bc-body"><span class="bd-bc-row"><span class="bd-bc-title">' + esc(it.title) + '</span>' + newTag(it) + flag + '</span>' +
@@ -1021,7 +1021,7 @@
     r.addEventListener('touchstart', function(e){
       sw = null;
       if(e.touches.length !== 1) return;
-      var w = e.target.closest && e.target.closest('.bd-bci'); if(!w || !r.contains(w) || e.target.closest('.bd-sel')) return;
+      var w = e.target.closest && e.target.closest('.bd-bci'); if(!w || !r.contains(w) || e.target.closest('.bd-sel, [data-bd-drag]')) return;
       if(editing || (pop && !pop.hidden) || (menu && !menu.hidden)) return;
       var it = itemById(w.getAttribute('data-bd-sw')); if(!it) return;
       var acts = swipeActs(it); if(!acts.right && !acts.left) return;
@@ -1031,14 +1031,13 @@
     }, { passive: true });
     document.addEventListener('touchmove', function(e){
       var s = sw; if(!s || s.dead) return;
-      if(kd && kd.started){ if(s.on){ swClean(s); } sw = null; return; }
+      if(dd && dd.started){ if(s.on){ swClean(s); } sw = null; return; }
       var t = e.touches[0], dx = t.clientX - s.sx, dy = t.clientY - s.sy;
       if(!s.on){
         if(Math.abs(dy) > 10 && Math.abs(dy) >= Math.abs(dx)){ s.dead = true; return; }
         if(Math.abs(dx) < 12 || Math.abs(dx) < Math.abs(dy) * 1.6) return;
         if(!s.ok){ s.dead = true; return; }
         s.on = true; s.x0 = dx > 0 ? 12 : -12;
-        if(kd && !kd.started) kEnd();
         s.w.classList.add('is-swiping');
       }
       if(e.cancelable) e.preventDefault();
@@ -1314,7 +1313,7 @@
     var cls = (done ? ' is-done' : '') + (sel[it.id] ? ' is-sel' : '') + (staleDays(it) ? ' is-stale' : '');
     var h = '<tr data-bd-item="' + esc(it.id) + '"' + (cls ? ' class="' + cls.slice(1) + '"' : '') + '><td class="bd-td-title"><div class="bd-title-wrap">' +
       (selBox(it) || '<span class="bd-sel-sp"></span>') +
-      (mv ? '<span class="bd-drag" data-bd-drag draggable="true" title="Drag to move" aria-hidden="true"><i></i><i></i><i></i></span>' : '<span class="bd-drag-sp"></span>') +
+      (mv ? gripHtml(it) : '<span class="bd-drag-sp"></span>') +
       (tickHtml(it, done) || '<span class="bd-bt-sp"></span>') +
       '<div class="bd-title-main">' + title + (tm || fromChip(it) ? '<span class="bd-tmeta">' + fromChip(it) + tm + '</span>' : '') + '</div>' + countHtml(it) +
       '<button type="button" class="m-icon-btn bd-menu-btn" data-bd-menu aria-haspopup="menu" aria-label="Actions for ' + esc(it.title) + '">' + icon('menu-dots', 18) + '</button>' +
@@ -1419,142 +1418,358 @@
     setTimeout(function(){ var t = document.querySelector('#bda [data-bda-tab="sections"]'); if(t) t.click(); }, 0);
   }
 
-  // Drag and drop between columns with pointer events (mouse, pen and touch). Touch starts after a ~250 ms press so a
-  // swipe still scrolls. Drops go through moveItem (hub_board_move), as the table does. Escape cancels.
-  var kd = null, kdSuppress = false;
-  function kTarget(){
-    var el = document.elementFromPoint(kd.x, kd.y), tab = el && el.closest && el.closest('#boards-root [data-bd-coltab]');
-    // Narrow screens: dropping on a section's tab sends the card to the end of that section.
-    if(tab){ var tg = tab.getAttribute('data-bd-coltab'); return groupById(tg) ? { gid: tg, list: null, before: null, el: null, tab: tab } : null; }
-    var col = el && el.closest && el.closest('#boards-root .bd-kcol');
-    if(!col) return null;
-    var gid = col.getAttribute('data-bd-group'); if(!groupById(gid)) return null;
-    var list = col.querySelector('.bd-klist'), cards = [].slice.call(list.querySelectorAll('[data-bd-card]')).filter(function(c){ return c !== kd.card; });
-    for(var i = 0; i < cards.length; i++){ var r = cards[i].getBoundingClientRect(); if(kd.y < r.top + r.height / 2) return { gid: gid, list: list, before: cards[i].getAttribute('data-bd-card'), el: kChildOf(list, cards[i]) }; }
-    return { gid: gid, list: list, before: null, el: null, col: col };
+  // ---------- drag and drop: one pointer engine (mouse, touch, pen) for table rows, Cards columns and the phone list ----------
+  // A drag starts only from an item's grip ([data-bd-drag]); the rest of the row or card still opens it. Touch on the grip
+  // drags at once (the grip has touch-action:none, so the page doesn't scroll). A lifted copy follows the pointer while
+  // the item stays in place, faded; a 3px line shows where it will land; the section under the pointer lights up (an
+  // empty one shows a dashed Drop Here area). Near an edge of the page, the columns or any inner scroller, one rAF loop
+  // scrolls, faster the closer you get, and repaints the line as it goes. Keyboard: Space / Enter on the grip picks the
+  // item up, the arrows move it, Space / Enter drops, Escape cancels; moves are announced in #bd-dd-live.
+  // Nothing holds on to DOM nodes between frames: rows, cards, lists and sections are found again by item and section id
+  // each frame, so a repaint mid-drag can't leave it working on nodes that are gone (it cancels instead). Drops go
+  // through moveItem (hub_board_move), like the Move to… menu.
+  var dd = null, ddSuppress = false;
+  var DD_ITEM = 'tr[data-bd-item], .bd-kitem[data-bd-sw], .bd-citem[data-bd-sw]';
+  var DD_GRIP = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>';
+  function gripHtml(it, cls){
+    return '<button type="button" class="bd-drag' + (cls ? ' ' + cls : '') + '" data-bd-drag="' + esc(it.id) + '" aria-label="Move ' + esc(it.title) + '" aria-roledescription="drag handle" aria-describedby="bd-dd-help" title="Drag to move">' + DD_GRIP + '</button>';
   }
-  // The list's own child that holds a card (cards can sit inside a wrapper), so insertBefore always gets a direct child.
-  function kChildOf(list, el){ while(el && el.parentNode !== list) el = el.parentNode; return el || null; }
-  function kRing(el){
-    if(kd.ring === el) return;
-    if(kd.ring) kd.ring.classList.remove('is-drop-target');
-    kd.ring = el || null; if(el) el.classList.add('is-drop-target');
+  function ddId(n){ return n.getAttribute('data-bd-item') || n.getAttribute('data-bd-sw'); }
+  function ddNode(id){ var r = root(); return r ? r.querySelector('tr[data-bd-item="' + id + '"], .bd-kitem[data-bd-sw="' + id + '"], .bd-citem[data-bd-sw="' + id + '"]') : null; }
+  function ddZone(gid){ var r = root(); return r ? r.querySelector('section[data-bd-group="' + gid + '"]') : null; }
+  function ddTab(gid){ var r = root(); return r ? r.querySelector('[data-bd-coltab="' + gid + '"]') : null; }
+  function ddList(z){ return z ? z.querySelector('.bd-klist, .bd-card-list, table[data-bd-table] > tbody') : null; }
+  function ddNodes(list){ return list ? [].slice.call(list.querySelectorAll(DD_ITEM)) : []; }
+  function ddOk(gid){ var g = groupById(gid); return !!g && g.kind !== 'none'; }
+  function ddView(){ var r = root(); return !r ? '' : r.querySelector('.bd-kanban') ? 'k' : r.querySelector('.bd-cards') ? 'c' : 't'; }
+  // The lifted copy's face: the card, or the part of a table row you can see (its scroller clips it).
+  function ddFace(n){
+    if(n.tagName !== 'TR'){ var f = n.querySelector('.bd-bc-face') || n; return f.getBoundingClientRect(); }
+    var r = n.getBoundingClientRect(), sc = n.closest('.bd-scroll'), s = sc ? sc.getBoundingClientRect() : r;
+    var left = Math.max(r.left, s.left), right = Math.min(r.right, s.right);
+    return { left: left, top: r.top, width: Math.max(0, right - left), height: r.height, right: right, bottom: r.bottom };
   }
-  function kPaint(){
-    if(!kd || !kd.started) return;
-    kd.ghost.style.translate = Math.round(kd.x - kd.ox) + 'px ' + Math.round(kd.y - kd.oy) + 'px';
-    var t = kTarget(); kd.target = t;
-    kRing(t ? (t.tab || t.col) : null);
-    if(!t || t.tab){ if(kd.marker.parentNode) kd.marker.parentNode.removeChild(kd.marker); return; }
-    if(t.el && t.el.parentNode === t.list){ if(kd.marker.nextSibling !== t.el || kd.marker.parentNode !== t.list) t.list.insertBefore(kd.marker, t.el); }
-    else if(kd.marker.parentNode !== t.list || kd.marker.nextSibling) t.list.appendChild(kd.marker);
+  function ddLiveEl(){
+    var l = $('bd-dd-live'); if(l) return l;
+    var w = document.createElement('div'); w.className = 'm-sr';
+    w.innerHTML = '<span id="bd-dd-help">Press Space or Enter to pick it up. Arrow keys move it, Space or Enter drops it, Escape cancels.</span><span id="bd-dd-live" aria-live="assertive" aria-atomic="true"></span>';
+    document.body.appendChild(w);
+    return $('bd-dd-live');
   }
-  function kAuto(){
-    if(!kd || !kd.started) return;
-    var sc = kd.scroller, edge = 56, moved = false;
-    if(sc){
-      var r = sc.getBoundingClientRect(), dx = 0;
-      if(kd.x < r.left + edge) dx = -Math.ceil((r.left + edge - kd.x) / 4);
-      else if(kd.x > r.right - edge) dx = Math.ceil((kd.x - (r.right - edge)) / 4);
-      if(dx){ var before = sc.scrollLeft; sc.scrollLeft += dx; moved = sc.scrollLeft !== before; }
-    }
-    var dy = 0, vh = window.innerHeight;
-    if(kd.y < 64) dy = -Math.ceil((64 - kd.y) / 4); else if(kd.y > vh - 48) dy = Math.ceil((kd.y - (vh - 48)) / 4);
-    if(dy){ var y0 = window.scrollY; window.scrollBy(0, dy); moved = moved || window.scrollY !== y0; }
-    if(moved) kPaint();
-    kd.raf = requestAnimationFrame(kAuto);
-  }
-  function kStart(){
-    var c = kd.card; if(!document.body.contains(c)){ kEnd(); return; }
-    var rc = c.getBoundingClientRect();
-    kd.started = true; clearTimeout(kd.timer);
-    kd.ox = kd.sx - rc.left; kd.oy = kd.sy - rc.top;
-    // The copy that follows the pointer: the whole card face (tick and all), lifted and tilted a little.
-    var face = c.closest('.bd-bc-face') || c, fr = face.getBoundingClientRect();
-    kd.ox = kd.sx - fr.left; kd.oy = kd.sy - fr.top;
-    var g = face.cloneNode(true); g.setAttribute('aria-hidden', 'true');
-    [g].concat([].slice.call(g.querySelectorAll('*'))).forEach(function(x){ ['data-bd-card', 'data-bd-tick', 'data-bd-sel', 'id'].forEach(function(a){ x.removeAttribute(a); }); if(x.tabIndex >= 0) x.tabIndex = -1; });
-    g.querySelectorAll('.bd-sel').forEach(function(x){ x.remove(); });
-    g.className += ' bd-kghost'; g.style.width = fr.width + 'px';
-    var col = c.closest('.bd-kcol'); if(col) g.style.setProperty('--bd-gc', col.style.getPropertyValue('--bd-gc'));
-    document.body.appendChild(g); kd.ghost = g;
-    if(!reducedMotion()) requestAnimationFrame(function(){ g.classList.add('is-lifted'); });
-    c.classList.add('is-dragging'); if(face !== c) face.classList.add('is-dragging');
-    kd.scroller = c.closest('.bd-kanban'); if(kd.scroller) kd.scroller.classList.add('is-dragging');
-    document.body.classList.add('bd-kdragging');
-    // Where it will land: a dashed slot the size of the card.
-    kd.marker = document.createElement('div'); kd.marker.className = 'bd-kdrop'; kd.marker.setAttribute('aria-hidden', 'true');
-    kd.marker.style.height = Math.round(Math.min(Math.max(fr.height, 56), 150)) + 'px'; kd.marker.innerHTML = '<span>Drop to move here</span>';
-    if(kd.touch && navigator.vibrate) try{ navigator.vibrate(12); }catch(e){}
-    kPaint(); kd.raf = requestAnimationFrame(kAuto);
-  }
-  function kEnd(){
-    if(!kd) return;
-    var k = kd; kd = null;
-    clearTimeout(k.timer); if(k.raf) cancelAnimationFrame(k.raf);
-    document.removeEventListener('pointermove', kMove, true); document.removeEventListener('pointerup', kUp, true); document.removeEventListener('pointercancel', kCancel, true);
-    if(k.started){
-      if(k.ghost && k.ghost.parentNode) k.ghost.parentNode.removeChild(k.ghost);
-      if(k.marker && k.marker.parentNode) k.marker.parentNode.removeChild(k.marker);
-      if(k.ring) k.ring.classList.remove('is-drop-target');
-      k.card.classList.remove('is-dragging');
-      var kf = k.card.closest('.bd-bc-face'); if(kf) kf.classList.remove('is-dragging');
-      if(k.scroller) k.scroller.classList.remove('is-dragging');
-      document.body.classList.remove('bd-kdragging');
-      kdSuppress = true; setTimeout(function(){ kdSuppress = false; }, 60);
-    }
-    return k;
-  }
-  function kMove(e){
-    if(!kd || e.pointerId !== kd.pid) return;
-    kd.x = e.clientX; kd.y = e.clientY;
-    if(!kd.started){
-      var dist = Math.abs(kd.x - kd.sx) + Math.abs(kd.y - kd.sy);
-      if(kd.touch){ if(dist > 10){ kEnd(); if(pendingRender) render(); } return; }   // a swipe: let it scroll
-      if(dist < 6) return;
-      kStart(); if(!kd) return;
-    }
-    e.preventDefault();
-    kPaint();
-  }
-  function kCancel(e){ if(!kd || (e && e.pointerId !== kd.pid)) return; kEnd(); if(pendingRender) render(); }
-  function kUp(e){
-    if(!kd || e.pointerId !== kd.pid) return;
-    if(kd.started){ kd.x = e.clientX; kd.y = e.clientY; kPaint(); }
-    var t = kd.started ? kd.target : null, id = kd.id, was = kd.started;
-    kEnd();
-    if(was && t) kDrop(id, t);
-    else if(pendingRender) render();
-  }
-  function kDrop(id, t){
-    var it = itemById(id), g = groupById(t.gid);
-    if(!it || !g || !canMove()){ if(pendingRender) render(); return; }
-    if(t.tab && it.group_id === g.id){ if(pendingRender) render(); return; }
-    var its = itemsIn(g);
-    if(t.before){
-      var target = itemById(t.before), i = its.indexOf(target);
-      if(!target || t.before === id || its[i - 1] === it){ if(pendingRender) render(); return; }
-      moveItem(id, g.id, beforePos(target));
-    } else {
-      if(its.length && its[its.length - 1] === it){ if(pendingRender) render(); return; }
-      moveItem(id, g.id, endPos(g.id));
-    }
-  }
-  function wireKanban(r){
-    r.addEventListener('pointerdown', function(e){
-      if(kd || (e.pointerType === 'mouse' && e.button !== 0)) return;
-      var card = e.target.closest && e.target.closest('.bd-kanban [data-bd-card]');
-      if(!card || !canMove() || !itemById(card.getAttribute('data-bd-card'))) return;
-      kd = { id: card.getAttribute('data-bd-card'), card: card, pid: e.pointerId, touch: e.pointerType !== 'mouse', sx: e.clientX, sy: e.clientY, x: e.clientX, y: e.clientY, started: false };
-      if(kd.touch) kd.timer = setTimeout(function(){ if(kd && !kd.started) kStart(); }, 250);
-      document.addEventListener('pointermove', kMove, true); document.addEventListener('pointerup', kUp, true); document.addEventListener('pointercancel', kCancel, true);
+  function ddSay(msg){ var l = ddLiveEl(); l.textContent = ''; setTimeout(function(){ l.textContent = msg; }, 30); }
+  // The fixed-position bits live inside #boards-root (so its styles reach them); this finds what they are fixed to.
+  function ddCb(){ var p = root() && root().querySelector('.bd-dd-probe'); if(!p) return { x: 0, y: 0 }; var r = p.getBoundingClientRect(); return { x: r.left, y: r.top }; }
+  function ddEnsure(){
+    var r = root(); if(!r) return;
+    [['bd-dd-probe', ''], ['bd-dd-line', ''], ['bd-dd-empty', '<span>Drop Here</span>']].forEach(function(x){
+      if(r.querySelector('.' + x[0])) return;
+      var e = document.createElement('div'); e.className = x[0]; e.setAttribute('aria-hidden', 'true'); e.innerHTML = x[1]; e.hidden = x[0] !== 'bd-dd-probe';
+      r.appendChild(e);
     });
-    // Once a touch drag has started, the finger moves the card, not the page.
-    document.addEventListener('touchmove', function(e){ if(kd && kd.started) e.preventDefault(); }, { passive: false });
-    r.addEventListener('contextmenu', function(e){ if(kd) e.preventDefault(); });
-    r.addEventListener('click', function(e){ if(kdSuppress){ e.preventDefault(); e.stopPropagation(); kdSuppress = false; } }, true);
+  }
+  function ddPlace(el, x, y, w, h){
+    var cb = ddCb();
+    el.style.translate = Math.round(x - cb.x) + 'px ' + Math.round((y - cb.y) * 2) / 2 + 'px';
+    if(w != null) el.style.width = Math.round(w) + 'px';
+    if(h != null) el.style.height = Math.round(h) + 'px';
+  }
+  function ddGhost(n){
+    var r = ddFace(n), g;
+    if(n.tagName === 'TR'){
+      var tr = n.cloneNode(true), cells = n.children, i;
+      g = document.createElement('div'); g.className = 'bd-dghost is-row';
+      g.innerHTML = '<table class="bd-table"><tbody></tbody></table>';
+      var tb = g.querySelector('table'); tb.style.width = Math.round(n.getBoundingClientRect().width) + 'px';
+      for(i = 0; i < cells.length; i++) if(tr.children[i]) tr.children[i].style.width = Math.round(cells[i].getBoundingClientRect().width) + 'px';
+      tr.className = (n.className || '').replace(/\bis-dd-src\b/g, '');
+      g.querySelector('tbody').appendChild(tr);
+    } else {
+      g = n.cloneNode(true);
+      g.className = (n.className || '').replace(/\b(bd-kitem|bd-citem|is-dd-src|is-land|is-swiping)\b/g, '') + ' bd-dghost is-card';
+      g.querySelectorAll('.bd-bc-under, .bd-sel').forEach(function(x){ x.remove(); });
+      var z = n.closest('section[data-bd-group]'); if(z) g.style.setProperty('--bd-gc', z.style.getPropertyValue('--bd-gc'));
+    }
+    [g].concat([].slice.call(g.querySelectorAll('*'))).forEach(function(x){
+      ['id', 'data-bd-item', 'data-bd-sw', 'data-bd-card', 'data-bd-drag', 'data-bd-tick', 'data-bd-sel', 'data-flip-id', 'role'].forEach(function(a){ x.removeAttribute(a); });
+      if(x.tabIndex >= 0 && x !== g) x.tabIndex = -1;
+    });
+    g.setAttribute('aria-hidden', 'true'); g.style.width = Math.round(r.width) + 'px';
+    root().appendChild(g);
+    return g;
+  }
+
+  // ----- where it would land -----
+  // Pointer: the section under it (or a section tab on narrow screens), then before the first item whose middle is below.
+  function ddHit(x, y){
+    var r = root(), el = document.elementFromPoint(x, y);
+    if(!r || !el || !r.contains(el)) return null;
+    var tab = el.closest('[data-bd-coltab]');
+    if(tab){ var tg = tab.getAttribute('data-bd-coltab'); return ddOk(tg) ? { gid: tg, before: null, tab: true } : null; }
+    var z = el.closest('section[data-bd-group]'); if(!z) return null;
+    var gid = z.getAttribute('data-bd-group'); if(!ddOk(gid)) return null;
+    var ns = ddNodes(ddList(z));
+    for(var i = 0; i < ns.length; i++){
+      var id = ddId(ns[i]); if(id === dd.id) continue;
+      var b = ns[i].getBoundingClientRect(); if(y < b.top + b.height / 2) return { gid: gid, before: id };
+    }
+    return { gid: gid, before: null };
+  }
+  // Keyboard: a section and an index among its other items.
+  function ddKbGroups(){ return shownGroups().filter(function(g){ return ddOk(g.id); }); }
+  function ddOthers(gid){ var g = groupById(gid); return g ? shownItems(g).filter(function(i){ return i.id !== dd.id; }) : []; }
+  function ddKbTarget(){ var o = ddOthers(dd.kgid); dd.kidx = Math.max(0, Math.min(dd.kidx, o.length)); return { gid: dd.kgid, before: o[dd.kidx] ? o[dd.kidx].id : null }; }
+
+  // ----- painting: the section ring, the line, the Drop Here area -----
+  function ddPaint(t){
+    var r = root(); if(!r) return;
+    var zone = null, line = r.querySelector('.bd-dd-line'), box = r.querySelector('.bd-dd-empty');
+    if(t){ zone = t.tab ? ddTab(t.gid) : (ddZone(t.gid) || ddTab(t.gid)); }
+    r.querySelectorAll('.is-dd-zone').forEach(function(x){ if(x !== zone) x.classList.remove('is-dd-zone'); });
+    if(zone) zone.classList.add('is-dd-zone');
+    var ln = null, bx = null;
+    if(t && zone && !t.tab && zone.matches('section')){
+      var list = ddList(zone), all = ddNodes(list), others = all.filter(function(n){ return ddId(n) !== dd.id; });
+      var lr = list ? list.getBoundingClientRect() : zone.getBoundingClientRect(), table = !!(list && list.tagName === 'TBODY');
+      if(table){ var sc = list.closest('.bd-scroll'); if(sc){ var s = sc.getBoundingClientRect(); lr = { left: Math.max(lr.left, s.left), right: Math.min(lr.right, s.right), top: lr.top, bottom: lr.bottom }; } }
+      var gap = table ? 0 : 6, inset = table ? 0 : 2;
+      if(!list) ln = { x: lr.left + 12, w: lr.right - lr.left - 24, y: lr.bottom - 6 };
+      else if(!others.length && !all.length){
+        var ph = zone.querySelector('.bd-kempty-st, .bd-empty-row'), pr = ph ? ph.getBoundingClientRect() : lr;
+        if(table) pr = { left: lr.left, right: lr.right, top: pr.top, bottom: pr.bottom };
+        var h = Math.max(56, pr.bottom - pr.top);
+        bx = { x: pr.left + 4, y: pr.top + 2, w: pr.right - pr.left - 8, h: h - 4 };
+        ln = { x: bx.x + 12, w: bx.w - 24, y: bx.y + 10 };
+      } else {
+        var at = t.before ? all.map(ddId).indexOf(t.before) : -1, y;
+        if(at >= 0){ var nb = all[at].getBoundingClientRect(); y = at > 0 ? (all[at - 1].getBoundingClientRect().bottom + nb.top) / 2 : nb.top - gap / 2; }
+        else { var last = all[all.length - 1]; y = last ? last.getBoundingClientRect().bottom + gap / 2 : lr.top; }
+        ln = { x: lr.left + inset, w: lr.right - lr.left - inset * 2, y: y };
+      }
+    }
+    if(line){ line.hidden = !ln; if(ln) ddPlace(line, ln.x, ln.y, Math.max(12, ln.w)); }
+    if(box){ box.hidden = !bx; if(bx) ddPlace(box, bx.x, bx.y, bx.w, bx.h); }
+  }
+
+  // ----- autoscroll: the innermost scroller that can still move, the page last -----
+  function ddCanScroll(el, ax){
+    var cs = getComputedStyle(el), ov = ax === 'y' ? cs.overflowY : cs.overflowX;
+    if(!/(auto|scroll)/.test(ov)) return false;
+    return ax === 'y' ? el.scrollHeight > el.clientHeight + 1 : el.scrollWidth > el.clientWidth + 1;
+  }
+  function ddSpeed(p, a, b){
+    var band = Math.max(32, Math.min(96, (b - a) * .18)), t = 0;
+    if(p < a + band) t = -Math.min(1, (a + band - p) / band);
+    else if(p > b - band) t = Math.min(1, (p - (b - band)) / band);
+    return t < 0 ? -26 * t * t : 26 * t * t;
+  }
+  function ddAuto(dt){
+    if(dd.kb || dd.travel < 24) return;
+    var k = Math.min(3, dt / 16.7), x = dd.x, y = dd.y, el = document.elementFromPoint(x, y), cands = [], r = root();
+    for(var e = el; e && e !== document.body && e !== document.documentElement; e = e.parentElement) cands.push(e);
+    var kb = r && r.querySelector('.bd-kanban');
+    if(kb && cands.indexOf(kb) < 0){ var kr = kb.getBoundingClientRect(); if(y >= kr.top && y <= kr.bottom) cands.push(kb); }
+    var page = document.scrollingElement || document.documentElement, doneX = false, doneY = false;
+    cands.forEach(function(c){
+      var b = c.getBoundingClientRect();
+      if(!doneY && ddCanScroll(c, 'y')){ var vy = ddSpeed(y, b.top, b.bottom); if(vy && (vy < 0 ? c.scrollTop > 0 : c.scrollTop + c.clientHeight < c.scrollHeight - 1)){ c.scrollTop += vy * k; doneY = true; } }
+      // Table sections scroll sideways together; moving a row never needs that, and the grips sit at their left edge.
+      if(!doneX && !c.classList.contains('bd-scroll') && ddCanScroll(c, 'x')){ var vx = ddSpeed(x, b.left, b.right); if(vx && (vx < 0 ? c.scrollLeft > 0 : c.scrollLeft + c.clientWidth < c.scrollWidth - 1)){ c.scrollLeft += vx * k; doneX = true; } }
+    });
+    if(!doneY){ var v = ddSpeed(y, 0, window.innerHeight); if(v && (v < 0 ? page.scrollTop > 0 : page.scrollTop + window.innerHeight < page.scrollHeight - 1)) window.scrollBy(0, v * k); }
+  }
+
+  // ----- the loop -----
+  function ddFrame(ts){
+    if(!dd || !dd.started) return;
+    var dt = dd.ts ? ts - dd.ts : 16.7; dd.ts = ts;
+    // A repaint swapped the DOM, or the item went away: cancel rather than carry on with what's left.
+    var n = ddNode(dd.id);
+    if(!itemById(dd.id) || !n || !n.classList.contains('is-dd-src')){ ddCancel(true); return; }
+    if(!dd.kb){
+      ddAuto(dt);
+      var r = root(), g = r && r.querySelector('.bd-dghost');
+      // The copy eases from where it was grabbed to hang just below and right of the pointer, so the line stays clear.
+      var ease = reducedMotion() ? 1 : Math.min(1, .22 * dt / 16.7);
+      dd.ox += (dd.oxT - dd.ox) * ease; dd.oy += (dd.oyT - dd.oy) * ease;
+      if(g) ddPlace(g, dd.x - dd.ox, dd.y - dd.oy);
+      dd.target = ddHit(dd.x, dd.y);
+    } else dd.target = ddKbTarget();
+    ddPaint(dd.target);
+    dd.raf = requestAnimationFrame(ddFrame);
+  }
+  function ddStart(){
+    var n = ddNode(dd.id), it = itemById(dd.id);
+    if(!n || !it){ ddStop(); return; }
+    dd.started = true; dd.from = it.group_id;
+    ddEnsure(); ddLiveEl();
+    n.classList.add('is-dd-src');
+    document.body.classList.add('bd-dd-on');
+    if(!dd.kb){
+      var f = ddFace(n); dd.ox = dd.sx - f.left; dd.oy = dd.sy - f.top; dd.oxT = Math.min(dd.ox, 20); dd.oyT = -10;
+      document.body.classList.add('bd-dd-ptr');
+      var g = ddGhost(n); ddPlace(g, f.left, f.top);
+      if(!reducedMotion()) requestAnimationFrame(function(){ g.classList.add('is-lifted'); });
+      if(dd.ptr === 'touch' && navigator.vibrate) try{ navigator.vibrate(10); }catch(e){}
+      ddSay('Picked up ' + it.title + '.');
+    }
+    dd.raf = requestAnimationFrame(ddFrame);
+  }
+  // Takes the drag down: listeners, the frame loop, the faded item, the ring and line. The lifted copy is handed back
+  // (detached) so it can glide to where the item ends up.
+  function ddStop(){
+    if(!dd) return null;
+    var d = dd; dd = null;
+    if(d.raf) cancelAnimationFrame(d.raf);
+    document.removeEventListener('pointermove', ddMove, true); document.removeEventListener('pointerup', ddUp, true); document.removeEventListener('pointercancel', ddPCancel, true);
+    var r = root(), g = r && r.querySelector('.bd-dghost');
+    if(r){
+      r.querySelectorAll('.is-dd-zone').forEach(function(x){ x.classList.remove('is-dd-zone'); });
+      r.querySelectorAll('.bd-dd-line, .bd-dd-empty').forEach(function(x){ x.hidden = true; });
+    }
+    if(g) g.parentNode.removeChild(g);
+    document.body.classList.remove('bd-dd-on', 'bd-dd-ptr');
+    if(d.started && !d.kb){ ddSuppress = true; setTimeout(function(){ ddSuppress = false; }, 80); }
+    d.ghost = g;
+    return d;
+  }
+  function ddUnfade(id){ var r = root(); if(r) r.querySelectorAll('.is-dd-src').forEach(function(x){ if(!id || ddId(x) === id) x.classList.remove('is-dd-src'); }); }
+  // The copy glides (transform only) onto the item's node, looked up by id every frame, then goes; the node shows again.
+  function ddLand(g, id, after){
+    var done = function(){ if(g && g.parentNode) g.parentNode.removeChild(g); ddUnfade(id); var n = ddNode(id); if(n) n.classList.remove('is-dd-landing'); if(after) after(); };
+    var r = root(), n = ddNode(id);
+    if(!g || !r || !n || reducedMotion()){ done(); return; }
+    ddEnsure(); r.appendChild(g); n.classList.add('is-dd-landing');
+    g.classList.remove('is-lifted'); g.classList.add('is-landing');
+    var cb = ddCb(), m = /(-?[\d.]+)px (-?[\d.]+)px/.exec(g.style.translate || '') || [0, 0, 0];
+    var x0 = +m[1] + cb.x, y0 = +m[2] + cb.y, t0 = 0, DUR = 200;
+    (function step(ts){
+      if(!t0) t0 = ts;
+      var p = Math.min(1, (ts - t0) / DUR), e = 1 - Math.pow(1 - p, 3), nn = ddNode(id);
+      if(!nn || !g.isConnected){ done(); return; }
+      var f = ddFace(nn); ddPlace(g, x0 + (f.left - x0) * e, y0 + (f.top - y0) * e);
+      if(p < 1) requestAnimationFrame(step); else done();
+    })(performance.now());
+  }
+  function ddCancel(quiet){
+    var d = ddStop(); if(!d) return;
+    if(!d.started){ if(pendingRender) render(); return; }
+    var it = itemById(d.id);
+    if(!quiet && it) ddSay('Move cancelled. ' + it.title + ' is back where it was.');
+    ddLand(d.ghost, d.id, function(){
+      if(pendingRender) render();
+      if(d.kb){ var h = root() && root().querySelector('[data-bd-drag="' + d.id + '"]'); if(h) try{ h.focus({ preventScroll: true }); }catch(e){} }
+    });
+  }
+  // Table rows glide to their new places (the cards view's glide is js/hq-motion.js, run by render()).
+  function ddFlipBefore(){
+    if(reducedMotion() || ddView() !== 't') return null;
+    var m = {}; root().querySelectorAll('tr[data-bd-item]').forEach(function(tr){ m[tr.getAttribute('data-bd-item')] = tr.getBoundingClientRect().top; }); return m;
+  }
+  function ddFlipAfter(m, skip){
+    if(!m) return;
+    var moved = [];
+    root().querySelectorAll('tr[data-bd-item]').forEach(function(tr){
+      var id = tr.getAttribute('data-bd-item'); if(id === skip || m[id] == null) return;
+      var dy = m[id] - tr.getBoundingClientRect().top; if(Math.abs(dy) < 1 || Math.abs(dy) > window.innerHeight) return;
+      tr.style.transition = 'none'; tr.style.transform = 'translateY(' + dy + 'px)'; moved.push(tr);
+    });
+    if(!moved.length) return;
+    void document.body.offsetHeight;
+    moved.forEach(function(tr){
+      tr.style.transition = 'transform .24s cubic-bezier(.2, .8, .2, 1)'; tr.style.transform = '';
+      setTimeout(function(){ tr.style.transition = ''; }, 280);
+    });
+  }
+  function ddDrop(){
+    var t = dd && dd.started ? (dd.kb ? ddKbTarget() : ddHit(dd.x, dd.y)) : null;
+    var id = dd && dd.id, it = id && itemById(id), g = t && groupById(t.gid);
+    if(!dd || !dd.started || !t || !it || !g || !canMove()){ ddCancel(); return; }
+    var its = itemsIn(g), pos = null, kb = dd.kb;
+    if(t.before){
+      var target = itemById(t.before);
+      if(!target){ ddCancel(); return; }
+      if(t.before !== id && its[its.indexOf(target) - 1] !== it) pos = beforePos(target);
+    } else if(!(its.length && its[its.length - 1] === it)) pos = endPos(g.id);
+    var others = shownItems(g).filter(function(i){ return i.id !== id; }), at = t.before ? others.map(function(i){ return i.id; }).indexOf(t.before) : others.length;
+    var where = g.name + ', position ' + (at + 1) + ' of ' + (others.length + 1);
+    var flip = pos == null ? null : ddFlipBefore(), prev = { g: it.group_id, p: it.pos }, d = ddStop();
+    if(pos == null){ ddSay(it.title + ' dropped. No change.'); ddLand(d.ghost, id, function(){ if(pendingRender) render(); if(kb) ddFocus(id); }); return; }
+    moveItem(id, g.id, pos);
+    ddFlipAfter(flip, id);
+    ddSay(it.title + ' moved to ' + where + '.');
+    if(prev.g !== g.id) snack('Moved to ' + g.name, { action: 'Undo', onAction: function(){ if(itemById(id)) moveItem(id, prev.g, prev.p); } });
+    ddLand(d.ghost, id, function(){ if(kb) ddFocus(id); });
+    if(kb) ddFocus(id);
+  }
+  function ddFocus(id){ var h = root() && root().querySelector('[data-bd-drag="' + id + '"]'); if(h) try{ h.focus({ preventScroll: true }); }catch(e){} }
+
+  // ----- pointer -----
+  function ddMove(e){
+    if(!dd || dd.kb || e.pointerId !== dd.pid) return;
+    dd.travel = Math.max(dd.travel, Math.abs(e.clientX - dd.sx) + Math.abs(e.clientY - dd.sy));
+    dd.x = e.clientX; dd.y = e.clientY;
+    if(!dd.started){ if(dd.travel < 4) return; ddStart(); if(!dd) return; }
+    if(e.cancelable) e.preventDefault();
+  }
+  function ddUp(e){ if(!dd || dd.kb || e.pointerId !== dd.pid) return; dd.x = e.clientX; dd.y = e.clientY; if(dd.started) ddDrop(); else ddCancel(); }
+  function ddPCancel(e){ if(dd && !dd.kb && e.pointerId === dd.pid) ddCancel(); }
+  // ----- keyboard -----
+  function ddKbStart(id){
+    var it = itemById(id); if(!it || !canMove()) return;
+    dd = { id: id, kb: true, started: false, travel: 0 };
+    dd.kgid = groupOfItem(it).id;
+    if(!ddOk(dd.kgid)) dd.kgid = (ddKbGroups()[0] || {}).id;
+    var o = ddOthers(dd.kgid), mine = shownItems(groupOfItem(it)).map(function(i){ return i.id; }).indexOf(id);
+    dd.kidx = mine >= 0 && groupOfItem(it).id === dd.kgid ? mine : o.length;
+    ddStart(); if(!dd) return;
+    var g = groupById(dd.kgid);
+    ddSay('Picked up ' + it.title + '. ' + (g ? g.name + ', position ' + (dd.kidx + 1) + ' of ' + (o.length + 1) + '. ' : '') + 'Use the arrow keys to move it, Space or Enter to drop it, Escape to cancel.');
+  }
+  function ddKbKey(e){
+    var k = e.key, gs = ddKbGroups(), gi = gs.map(function(g){ return g.id; }).indexOf(dd.kgid), n = ddOthers(dd.kgid).length, cards = ddView() === 'k';
+    if(k === 'ArrowUp'){ if(dd.kidx > 0) dd.kidx--; else if(!cards && gi > 0){ dd.kgid = gs[gi - 1].id; dd.kidx = ddOthers(dd.kgid).length; } }
+    else if(k === 'ArrowDown'){ if(dd.kidx < n) dd.kidx++; else if(!cards && gi < gs.length - 1){ dd.kgid = gs[gi + 1].id; dd.kidx = 0; } }
+    else if((k === 'ArrowLeft' || k === 'ArrowRight') && cards){ var to = gs[gi + (k === 'ArrowLeft' ? -1 : 1)]; if(to){ dd.kgid = to.id; dd.kidx = Math.min(dd.kidx, ddOthers(to.id).length); } }
+    else return false;
+    var t = ddKbTarget(), g = groupById(t.gid), m = ddOthers(t.gid).length;
+    ddPaint(t);
+    var tgt = t.before ? ddNode(t.before) : (ddList(ddZone(t.gid)) || ddZone(t.gid) || ddTab(t.gid));
+    if(tgt && tgt.scrollIntoView) try{ tgt.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }catch(x){}
+    ddSay(g.name + ', position ' + (dd.kidx + 1) + ' of ' + (m + 1) + '.');
+    return true;
+  }
+  function wireDnd(r){
+    r.addEventListener('pointerdown', function(e){
+      if(dd || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      var h = e.target.closest && e.target.closest('[data-bd-drag]'); if(!h || !r.contains(h)) return;
+      var id = h.getAttribute('data-bd-drag'); if(!canMove() || !itemById(id)) return;
+      e.preventDefault();
+      dd = { id: id, pid: e.pointerId, ptr: e.pointerType || 'mouse', sx: e.clientX, sy: e.clientY, x: e.clientX, y: e.clientY, started: false, travel: 0 };
+      document.addEventListener('pointermove', ddMove, true); document.addEventListener('pointerup', ddUp, true); document.addEventListener('pointercancel', ddPCancel, true);
+    });
+    r.addEventListener('keydown', function(e){
+      if(dd || (e.key !== ' ' && e.key !== 'Enter') || e.repeat || e.altKey || e.ctrlKey || e.metaKey) return;
+      var h = e.target.closest && e.target.closest('[data-bd-drag]'); if(!h) return;
+      e.preventDefault(); ddKbStart(h.getAttribute('data-bd-drag'));
+    });
     document.addEventListener('keydown', function(e){
-      if(e.key === 'Escape' && kd){ e.preventDefault(); e.stopPropagation(); var k = kEnd(); if(k && k.started) try{ k.card.focus({ preventScroll: true }); }catch(x){} if(pendingRender) render(); }
+      if(!dd) return;
+      if(e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); ddCancel(); return; }
+      if(!dd.kb || !dd.started) return;
+      if(e.key === ' ' || e.key === 'Enter'){ e.preventDefault(); e.stopPropagation(); if(!e.repeat) ddDrop(); return; }
+      if(e.key === 'Tab'){ ddCancel(); return; }
+      if(/^Arrow/.test(e.key)){ e.preventDefault(); e.stopPropagation(); ddKbKey(e); }
+    }, true);
+    // A click or tap anywhere ends a keyboard move; leaving the page ends any drag.
+    document.addEventListener('pointerdown', function(e){ if(dd && dd.kb && !(e.target.closest && e.target.closest('[data-bd-drag="' + dd.id + '"]'))) ddCancel(); }, true);
+    window.addEventListener('blur', function(){ if(dd && !dd.kb) ddCancel(); });
+    document.addEventListener('visibilitychange', function(){ if(document.hidden && dd) ddCancel(); });
+    // Once a drag has started the finger moves the item, not the page.
+    document.addEventListener('touchmove', function(e){ if(dd && dd.started && e.cancelable) e.preventDefault(); }, { passive: false });
+    r.addEventListener('contextmenu', function(e){ if(dd || (e.target.closest && e.target.closest('[data-bd-drag]'))) e.preventDefault(); });
+    r.addEventListener('click', function(e){
+      if(ddSuppress){ e.preventDefault(); e.stopPropagation(); ddSuppress = false; return; }
+      if(e.target.closest && e.target.closest('[data-bd-drag]')){ e.preventDefault(); e.stopPropagation(); }
     }, true);
   }
 
@@ -1998,56 +2213,6 @@
     if(near) focusRow(near.id);
   }
 
-
-  // ---------- drag and drop (owner; the menu is the keyboard / touch alternative) ----------
-  var drag = null;
-  function dropTarget(e){
-    var row = e.target.closest && e.target.closest('#boards-root tr[data-bd-item]');
-    if(row) return { before: row.getAttribute('data-bd-item'), el: row };
-    var end = e.target.closest && e.target.closest('#boards-root [data-bd-drop-end]');
-    if(end) return { end: end.getAttribute('data-bd-drop-end'), el: end };
-    var head = e.target.closest && e.target.closest('#boards-root [data-bd-group] .bd-group-head');
-    if(head){ var g = head.closest('[data-bd-group]').getAttribute('data-bd-group'), first = itemsIn(groupById(g))[0]; return first ? { before: first.id, el: head } : { end: g, el: head }; }
-    return null;
-  }
-  function clearDropMarks(){ document.querySelectorAll('#boards-root .is-drop-before, #boards-root .is-drop-end').forEach(function(x){ x.classList.remove('is-drop-before', 'is-drop-end'); }); }
-  function wireDrag(r){
-    r.addEventListener('dragstart', function(e){
-      var h = e.target.closest && e.target.closest('[data-bd-drag]'); if(!h){ return; }
-      var row = h.closest('tr[data-bd-item]'); if(!row || !canMove()) return;
-      drag = { id: row.getAttribute('data-bd-item') };
-      try{ e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', drag.id); e.dataTransfer.setDragImage(row, 20, 20); }catch(x){}
-      row.classList.add('is-dragging');
-    });
-    r.addEventListener('dragover', function(e){
-      if(!drag) return;
-      var t = dropTarget(e); if(!t) return;
-      e.preventDefault(); try{ e.dataTransfer.dropEffect = 'move'; }catch(x){}
-      clearDropMarks(); t.el.classList.add(t.before ? 'is-drop-before' : 'is-drop-end');
-    });
-    r.addEventListener('drop', function(e){
-      if(!drag) return;
-      var t = dropTarget(e), id = drag.id; e.preventDefault();
-      clearDropMarks(); drag = null;
-      var row = document.querySelector('#boards-root tr.is-dragging'); if(row) row.classList.remove('is-dragging');
-      if(!t) { if(pendingRender) render(); return; }
-      if(t.before){
-        if(t.before === id) { if(pendingRender) render(); return; }
-        var target = itemById(t.before); if(!target) return;
-        var it = itemById(id), g = groupOfItem(target);
-        if(g.kind === 'none'){ if(pendingRender) render(); return; }
-        // Dropping on the row just below where it already is changes nothing.
-        var its = itemsIn(g), i = its.indexOf(target);
-        if(it && its[i - 1] === it){ if(pendingRender) render(); return; }
-        moveItem(id, g.id, beforePos(target));
-      } else if(groupById(t.end)) moveItem(id, t.end, endPos(t.end));
-    });
-    r.addEventListener('dragend', function(){
-      clearDropMarks();
-      var row = document.querySelector('#boards-root tr.is-dragging'); if(row) row.classList.remove('is-dragging');
-      if(drag){ drag = null; if(pendingRender) render(); }
-    });
-  }
 
   // ---------- item panel ----------
   var panelItem = null, panelReturn = null, staged = [], mentionPick = {}, posting = false;
@@ -2662,7 +2827,7 @@
   var wired = false;
   function wire(){
     var r = root(); if(!r || wired) return; wired = true;
-    wireDrag(r); wireKanban(r); wireSwipe(r);
+    wireDnd(r); wireSwipe(r);
     // "/" jumps to the search box (laptops), like the hint in it says.
     document.addEventListener('keydown', function(e){
       if(e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || busy() || panelItem) return;
