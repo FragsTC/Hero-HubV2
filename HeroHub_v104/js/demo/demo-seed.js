@@ -47,6 +47,11 @@
   // Explicit ordering: this seeder goes to the front, ahead of anything registered before or after it.
   D.seeders.unshift(seedPeople);
 
+  // Shop TV settings read these on open: no TV paired in the demo and no shop goal set (the TV's own demo is tv.html?demo).
+  // Answering them quietly keeps Settings from flashing "Not available in the demo" just for being opened.
+  D.rpcs.hub_tv_status = function(){ return { mode: 'w', has_code: false }; };
+  D.rpcs.hub_tv_goal_get = function(){ return null; };
+
   // Sign-in times: recent for most, a few days back for others, one person never signed in.
   D.rpcs.hub_staff_signins = function(args, ctx){
     var hours = [1, 3, 5, 26, 30, 52, 77, 120, 200, null, 8, 4];

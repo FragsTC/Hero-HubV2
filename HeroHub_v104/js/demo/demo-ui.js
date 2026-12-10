@@ -2,9 +2,8 @@
 (function(){
   if(!window.HQDemo) return;
   var tech = HQDemo.persona === 'tech';
-  function home(){ return location.pathname + (tech ? '?demo=tech' : '?demo'); }
-  function exitDemo(){ location.replace(home()); }
-  // auth.js signs out and then replaces the URL with ?signedout; in the demo Sign Out just restarts the demo.
+  // Exit Demo leaves the demo for the normal sign-in page (a fresh page load, so the demo's memory-only storage is gone).
+  function exitDemo(){ location.replace(location.pathname); }
   window.authSignOut = function(){ exitDemo(); return Promise.resolve(); };
 
   // The chat list repaints on a timer even while its page is hidden; GSAP Flip over hidden rows ate seconds per repaint

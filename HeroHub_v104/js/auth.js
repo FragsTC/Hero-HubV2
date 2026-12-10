@@ -267,6 +267,8 @@ function authBuildHomeGrid(){
 }
 
 async function authSignOut(){
+  // Demo mode: Sign Out (shown as Exit Demo) leaves the demo for the normal sign-in page.
+  if(window.HQDemo && window.HQDemo.active){ window.location.replace(window.location.pathname); return; }
   await HubDB.signOut();
   hh50ClearUser();
   try{ document.body.classList.remove('hub-authenticated'); document.body.classList.add('hub-needs-login'); }catch(e){}
