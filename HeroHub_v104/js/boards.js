@@ -1430,9 +1430,11 @@
     if(!col) return null;
     var gid = col.getAttribute('data-bd-group'); if(!groupById(gid)) return null;
     var list = col.querySelector('.bd-klist'), cards = [].slice.call(list.querySelectorAll('[data-bd-card]')).filter(function(c){ return c !== kd.card; });
-    for(var i = 0; i < cards.length; i++){ var r = cards[i].getBoundingClientRect(); if(kd.y < r.top + r.height / 2) return { gid: gid, list: list, before: cards[i].getAttribute('data-bd-card'), el: cards[i].parentNode }; }
+    for(var i = 0; i < cards.length; i++){ var r = cards[i].getBoundingClientRect(); if(kd.y < r.top + r.height / 2) return { gid: gid, list: list, before: cards[i].getAttribute('data-bd-card'), el: kChildOf(list, cards[i]) }; }
     return { gid: gid, list: list, before: null, el: null, col: col };
   }
+  // The list's own child that holds a card (cards can sit inside a wrapper), so insertBefore always gets a direct child.
+  function kChildOf(list, el){ while(el && el.parentNode !== list) el = el.parentNode; return el || null; }
   function kRing(el){
     if(kd.ring === el) return;
     if(kd.ring) kd.ring.classList.remove('is-drop-target');
@@ -1444,7 +1446,7 @@
     var t = kTarget(); kd.target = t;
     kRing(t ? (t.tab || t.col) : null);
     if(!t || t.tab){ if(kd.marker.parentNode) kd.marker.parentNode.removeChild(kd.marker); return; }
-    if(t.el){ if(kd.marker.nextSibling !== t.el || kd.marker.parentNode !== t.list) t.list.insertBefore(kd.marker, t.el); }
+    if(t.el && t.el.parentNode === t.list){ if(kd.marker.nextSibling !== t.el || kd.marker.parentNode !== t.list) t.list.insertBefore(kd.marker, t.el); }
     else if(kd.marker.parentNode !== t.list || kd.marker.nextSibling) t.list.appendChild(kd.marker);
   }
   function kAuto(){
