@@ -475,7 +475,7 @@
       signInWithPassword: function(){ return ok({ user: user, session: session }); },
       signOut: function(){
         try{
-          if(typeof location !== 'undefined' && location.replace) location.replace(location.pathname + (D.persona === 'tech' ? '?demo=tech' : '?demo'));
+          if(typeof location !== 'undefined' && location.replace) location.replace(location.pathname);
         }catch(e){}
         return Promise.resolve({ error: null });
       },
