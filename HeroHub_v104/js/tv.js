@@ -106,6 +106,11 @@ const Q = []; let running = false, flying = false, pumpT = 0, pollT = 0;
 let busy = false, nightOn = false, freshOn = false, guideOn = false, expired = false;
 let lastGood = 0, lastFail = 0, goodAt = 0, offline = false; const started = Date.now();
 let evCount = 0, rseed = 11;
+// When the last big moment (an overtake or win card, a shout-out, a huddle, any featured moment) began. The demo keeps
+// them about DEMO_GAP apart; the real board plays them as they come.
+let bigAt = 0;
+const markBig = () => { bigAt = Date.now(); };
+const bigReady = () => !demoOn || Date.now() - bigAt >= DEMO_GAP;
 const rnd = () => (rseed = rseed * 16807 % 2147483647) / 2147483647;
 const now = () => (srv ? srv.now + (Date.now() - recvAt) : Date.now());
 const per = (k) => srv[k === 'w' ? 'week' : 'month'];
@@ -508,13 +513,13 @@ function winMoment(p, e, from, to, pb) {
     : e.kind === 'up' ? (e.service ? cap(e.service) : 'Approved in Hero HQ') : e.kind === 'asked' ? 'A customer asked for ' + first(p.n) + ' by name' : JOB[e.kind] || '';
   const mv = to >= 0 && from >= 0 && to < from ? `${I.up}Moves up to ${ord(to + 1)}` : to >= 0 ? `Holds ${ord(to + 1)} place` : '';
   $('wi').innerHTML = `<div class="wav"><span class="ring"></span>${av(p)}</div><div class="k">${k}</div><div class="n">${esc(p.n)}</div><div class="j">${esc(j)}</div><div class="pl"><b>+${+e.points || 0}</b><span>points</span></div>${mv ? `<div class="mv2">${mv}</div>` : ''}`;
-  burst(w, pb); show('win', 5200);
+  burst(w, pb); markBig(); show('win', 5200);
 }
 function shout(sh) {
   const p = who(sh);
   $('win').classList.remove('gold');
   $('wi').innerHTML = `${p ? `<div class="wav"><span class="ring"></span>${av(p)}</div>` : ''}<div class="k">Shout-out from the managers</div>${p ? `<div class="n">${esc(p.n)}</div>` : ''}<div class="j" style="max-width:1100px">${esc(sh.text)}</div><div class="mv2" style="margin-top:40px">${I.mega.replace('<svg ', '<svg style="color:#8FCBF2" ')}Sent from Hero HQ by a manager</div>`;
-  burst($('win'), false); show('win', 6500);
+  burst($('win'), false); markBig(); show('win', 6500);
 }
 function overtake(p, q, place) {
   document.querySelectorAll('.fly').forEach((e) => e.classList.add('gone'));
@@ -522,7 +527,7 @@ function overtake(p, q, place) {
   const card = (x, c, r) => `<div class="pp ${c}">${av(x)}<span class="rk">${r}</span><div class="nm">${esc(x.n)}</div><div class="ps">${pts(x, mode)} pts</div></div>`;
   $('ovt-k').innerHTML = `<span class="kk">${I.pass}Overtake</span><div class="hh">${card(p, 'a', place)}<div class="mid"><i>${I.pass}</i></div>${card(q, 'b', place + 1)}</div><h3>${esc(first(p.n))} passes ${esc(first(q.n))}</h3><p>Now <b>${ord(place)}</b> ${MI(mode).cs}${gap > 0 ? `, ${pl(gap, 'point')} clear` : ''}</p>`;
   o.querySelectorAll('.pp .nm').forEach((e) => fitTx(e, 18));
-  o.classList.remove('on', 'go'); void o.offsetWidth; o.classList.add('on');
+  o.classList.remove('on', 'go'); void o.offsetWidth; o.classList.add('on'); markBig();
   clearTimeout(o._g); o._g = setTimeout(() => o.classList.add('go'), 550);
   clearTimeout(o._t); o._t = setTimeout(() => o.classList.remove('on'), 5600);
 }
@@ -603,7 +608,7 @@ function cheers(p, n) {
 let hT = [];
 function huddle(done) {
   hT.forEach(clearTimeout); hT = []; const D = HUDDLE_STEP, o = $('huddle'), s = sorted('w'), L = lastDay();
-  busy = true;
+  busy = true; markBig();
   const rows = s.slice(0, 5).map((p) => `<div class="hrow">${((r) => r.t ? `<span class="r t">T-${r.r}</span>` : `<span class="r">${r.r}</span>`)(rankOf(p, 'w', s))}${av(p)}<span class="n">${esc(p.n)}</span><span class="bar"><i style="width:${pts(s[0], 'w') ? pts(p, 'w') / pts(s[0], 'w') * 100 : 0}%"></i></span><span class="p">${pts(p, 'w')}</span></div>`).join('');
   const rc = races(3);
   const steps = [
@@ -663,9 +668,10 @@ function playEvent(e, done) {
     const el = to < 3 ? EL[p.id].c : EL[p.id].r; el.classList.add('hit'); setTimeout(() => el.classList.remove('hit'), 1800);
     evCount++;
     let wait = 900;
-    if (!quiet()) {
+    // A demo filler event (e.big unset while the last big moment is recent) moves the board without a card.
+    if (!quiet() && (bigReady() || e.big)) {
       if (from >= 0 && to < from && !pb) { setTimeout(() => overtake(p, sb[to], to + 1), 500); wait = 1200; }
-      else if (pb || (e.kind !== 'star5' && (evCount % 3 === 0 || (from >= 0 && from - to >= 2)))) { setTimeout(() => winMoment(p, e, fromW, sorted('w').indexOf(p), pb), 700); wait = 1400; }
+      else if (pb || (e.kind !== 'star5' && (e.big || evCount % 3 === 0 || (from >= 0 && from - to >= 2)))) { setTimeout(() => winMoment(p, e, fromW, sorted('w').indexOf(p), pb), 700); wait = 1400; }
     }
     setTimeout(() => idle(done), wait);
   });
@@ -676,7 +682,7 @@ function idle(done) { if (busy || $('ovt').classList.contains('on')) setTimeout(
 function later() { clearTimeout(pumpT); pumpT = setTimeout(pump, 300); }
 function pump() {
   if (running || !Q.length || expired) return;
-  const it = Q[0], ok = BOARD.has(it.t) ? !quiet() : cmdGate();
+  const it = Q[0], ok = (BOARD.has(it.t) ? !quiet() : cmdGate()) && (it.t === 'ev' || it.t === 'cheer' || bigReady());
   if (!ok) return later();
   Q.shift(); running = true;
   const done = () => { running = false; if (!Q.length && srv) { load(); render(); } pump(); };
@@ -904,7 +910,7 @@ function release(it) {
 function runM(fn, it, done) {
   const g = G();
   if (!g) { release(it); done(); return; }
-  busy = true; let fin = false;
+  busy = true; markBig(); let fin = false;
   const end = () => {
     if (fin) return; fin = true; clearTimeout(t);
     release(it); document.documentElement.classList.remove('rec');
@@ -953,7 +959,7 @@ const splitHl = (t) => [...t].map((ch) => `<span>${ch === ' ' ? '&nbsp;' : esc(c
 function reviewFly(plus, target, cb) {
   const p = PP[target.dataset.id]; if (!p) { fly(plus, target, cb); return; }
   const g = G(), o = $('rv'), L = lite();
-  busy = true; flying = true;
+  busy = true; flying = true; markBig();
   o.innerHTML = `<div class="rvk">Five-star review</div><div class="stars">${STAR.repeat(5)}</div><div class="rvw">${av(p)}<div><div class="rvn">${esc(p.n)}</div><div class="rvs">A customer named ${esc(first(p.n))} in a five-star review</div></div></div>`;
   g.set(o, { x: 0, y: 0, scale: L ? 1 : .94, autoAlpha: 0 });
   const tl = g.timeline().to('#ovbg', { opacity: 1, duration: L ? .25 : .5 })
@@ -981,7 +987,7 @@ async function mBadge(it) {
     .from('#bgo h3, #bgo .sub', { y: 20, opacity: 0, duration: D(.45), stagger: D(.1), ease: 'power3.out' }, '<.1');
   await play(tl); await wait(1.8);
   const t = tgtOf(it.id);
-  if (t && !lite()) await play(g.timeline().to(o, { x: t.x - 960, y: t.y - 500, scale: .07, duration: .8, ease: 'power3.in' }).to('#ovbg', { opacity: 0, duration: .5 }, '<.3').set(o, { autoAlpha: 0 }));
+  if (t && !lite()) { o.classList.add('fly'); await play(g.timeline().to(o, { x: t.x - 960, y: t.y - 500, scale: .07, duration: .8, ease: 'power3.in' }).to('#ovbg', { opacity: 0, duration: .5 }, '<.3').set(o, { autoAlpha: 0 })); o.classList.remove('fly'); }
   else await play(ovOut(o));
   bdHold.delete(it.ref); bdPop = it.id + '|' + it.key; render(); bdPop = '';
   tick.push({ n: p.n, ms: `earns the ${b.t.toLowerCase()} badge`, icon: IC[b.ic] }); ticker();
@@ -1093,7 +1099,7 @@ setInterval(() => {
 async function mCrown() {
   const c = srv.week.champion_last, p = who(c); if (!p) return;
   const g = G(), o = $('cw'), L = lite();
-  o.innerHTML = `<div class="cw-k">Champion, week of ${esc(monthDay(dayStart(dayNo(srv.week.start) - 7) + 12 * 3600e3))}</div>${CROWN}<div class="cw-av">${av(p)}</div><div class="cw-n">${esc(p.n)}</div><div class="cw-s">${pl(+c.total || 0, 'point')} last week. A new week starts now, everyone is back to 0.</div>`;
+  o.innerHTML = `<div class="cw-k">Champion, week of ${esc(monthDay(dayStart(dayNo(srv.week.start) - 7) + 12 * 3600e3))}</div>${CROWN}<div class="cw-av">${av(p)}</div><div class="cw-n">${esc(p.n)}</div><div class="cw-s">${pl(+c.total || 0, 'point')} last week. ${dayNo(now()) === dayNo(srv.week.start) ? 'A new week starts now, everyone is back to 0.' : 'Now in the hall of fame.'}</div>`;
   const tl = ovIn(o).from('#cw .cw-k', { y: -20, opacity: 0, duration: D(.5), ease: 'power3.out' }, '<.1')
     .from('#cw .cw-av', { scale: 0, duration: D(.7), ease: 'back.out(1.6)' }, '<.1')
     .from('#cw .cwn', { y: -200, opacity: 0, rotation: -18, duration: D(.9), ease: 'back.out(1.4)' }, '>-.2')
@@ -1104,11 +1110,12 @@ async function mCrown() {
   if (!tile || L) { await play(ovOut(o)); return; }
   await wait(.7);
   const r = srect(tile), glw = tile.querySelector('.glw');
+  o.classList.add('fly');
   await play(g.timeline().to('#cw .cw-k, #cw .cw-n, #cw .cw-s, #cw .cwn', { opacity: 0, duration: .3 })
     .to(o, { x: r.x + r.w / 2 - 960, y: r.y + 74 - 500, scale: .24, duration: .9, ease: 'power3.inOut' }, '<.1')
     .to('#ovbg', { opacity: 0, duration: .6 }, '<.3').set(o, { autoAlpha: 0 })
     .fromTo(glw, { opacity: 0 }, { opacity: 1, duration: .4, yoyo: true, repeat: 1 }, '<'));
-  g.set('#cw .cw-k, #cw .cw-n, #cw .cw-s, #cw .cwn', { clearProps: 'opacity' });
+  g.set('#cw .cw-k, #cw .cw-n, #cw .cw-s, #cw .cwn', { clearProps: 'opacity' }); o.classList.remove('fly');
   await wait(1.2);
 }
 
@@ -1342,12 +1349,14 @@ const MOM = { rec: mRecord, badge: mBadge, goal: mGoal, check: mCheck, ignite: m
 // demo straight away after that reload.
 const DEMO_URL = /[?&]demo(?:[=&]|$)/.test(location.search);
 // Pacing: a calm board, not a highlight reel. A beat comes at most every DEMO_STEP, and only once the board has been
-// quiet (no moment up, nothing queued, no points flying) for DEMO_REST. A point bump or two (which can bring their own
-// overtake or big-win card), then one featured moment: about one featured moment every 25 to 30 seconds, each played to
-// the end with the board at rest after it. Week and month swap twice per round of 20 features (about every 5 minutes);
-// the real board swaps only when the office does.
+// quiet (no moment up, nothing queued, no points flying) for DEMO_REST. Big moments (an overtake or win card, a
+// shout-out, the huddle, every featured moment) start at least DEMO_GAP apart, about one every 30 seconds; in between,
+// points still come in and move the board, without a card. The week and month views swap on a clock: the month race
+// shows for the last 90 seconds of every 5 minutes. The real board swaps only when the office does.
 const DEMO_STEP = 8000;           // at least this long from one beat to the next
 const DEMO_REST = 5000;           // and the board at rest this long after any moment
+const DEMO_GAP = 26000;           // from the start of one big moment to the start of the next
+const DEMO_MODE_EVERY = 300e3, DEMO_MODE_WEEK = 210e3;   // week for 3.5 minutes, then the month race for 1.5
 const DEMO_CYCLE = 20 * 60e3;     // then a fresh crew (a reload), so the numbers never run away
 // name, week [upsells, reviews, dollars, streak, best week], month [upsells, reviews, dollars], extra points week, month
 const DEMO_RAW = [
@@ -1368,9 +1377,11 @@ const DEMO_SHOUT = ['Stayed late to finish a big screen job so the customer coul
   'Spotted a cracked gutter and walked the customer through the fix. Five stars.',
   'Covered two extra jobs on Saturday so the rest of the crew could finish early.',
   'Left the truck spotless for the morning crew. Thank you!'];
-const DEMO_FEATURES = ['cheer', 'badge', 'shout', 'check', 'spot', 'ignite', 'champ', 'cheer', 'mode', 'badge', 'check', 'shout',
-  'huddle', 'cheer', 'spot', 'badge', 'ignite', 'check', 'mode', 'cheer'];
-const DEMO_BEATS = DEMO_FEATURES.reduce((a, f, i) => a.concat(i % 3 === 2 ? ['ev', 'ev', f] : ['ev', f]), []);
+const DEMO_FEATURES = ['cheer', 'badge', 'shout', 'check', 'spot', 'ignite', 'champ', 'cheer', 'badge', 'check', 'shout',
+  'huddle', 'cheer', 'spot', 'badge', 'ignite', 'check', 'cheer'];
+// The big beats in order: every other one is a point-scoring moment that earns a card ('big': an overtake or a win).
+// A cheer is small, so it comes with the next big beat.
+const DEMO_BEATS = DEMO_FEATURES.reduce((a, f, i) => a.concat(i % 2 === 0 ? ['big', f] : [f]), []);
 const KPTS = { star5: 5, compliment: 2, photo: 3, asked: 5 };
 let DW = null, demoT = 0, demoAt = 0, demoQuiet = 0;
 const dPts = (x) => x.up * 3 + Math.floor(x.dol / 100) + x.s5 * 5 + x.x;
@@ -1439,24 +1450,35 @@ function demoBoard() {
     records, badges: W.badges.slice(), champions: W.champs, checks_today: W.checks.slice() };
 }
 // One point-scoring moment, the mockup's bump(): usually someone from 2nd to 8th, now and then sized to pass the one above.
-function demoEvent() {
-  const W = DW, k = W.mode, s = W.people.slice().sort((a, b) => b[k].total - a[k].total), i = 1 + Math.floor(rnd() * 7), q = s[i];
-  const roll = rnd(), kind = roll < .14 ? 'star5' : roll < .21 ? 'compliment' : roll < .27 ? 'photo' : roll < .31 ? 'asked' : 'up';
+// big: this one earns a card. It's an upsell, sized to pass the one above when the gap is small (an overtake), else
+// a big win. A filler (not big) never passes anyone, so the board moves without a card between big moments.
+function demoEvent(big) {
+  const W = DW, k = W.mode, s = W.people.slice().sort((a, b) => b[k].total - a[k].total), n = Math.min(8, s.length);
+  const gapAt = (j) => s[j - 1][k].total - s[j][k].total;
+  // (a five-star review lands with its own card, so the filler never brings one; the big beats and features do)
+  // A big five-star review is its own card (it never passes anyone, so no overtake card follows it).
+  const all = []; for (let j = 1; j < n; j++) all.push(j);
+  const roll = rnd(), r5 = all.filter((j) => gapAt(j) > KPTS.star5);
+  const kind = big ? (roll < .25 && r5.length ? 'star5' : 'up') : roll < .1 ? 'compliment' : roll < .18 ? 'photo' : roll < .23 ? 'asked' : 'up';
+  const least = kind === 'up' ? 6 : KPTS[kind] || 0;   // the fewest points it brings (an upsell: 3 plus at least $300)
+  let pool = kind === 'star5' ? r5 : big ? all.filter((j) => gapAt(j) < 14).sort((a, b) => gapAt(a) - gapAt(b)).slice(0, 3) : all.filter((j) => gapAt(j) > least);
+  if (!pool.length) { if (!big) return; pool = all; }
+  const i = pool[Math.floor(rnd() * pool.length)], q = s[i], gap = gapAt(i);
   let dol = 0, pts = KPTS[kind] || 0;
   if (kind === 'up') {
     dol = 300 + Math.floor(rnd() * 7) * 100;
-    const gap = s[i - 1][k].total - q[k].total;
-    if (rnd() < .4 && gap < 18) dol = Math.max(300, (gap - 1) * 100);   // one upsell to pass
+    if (big && gap < 14) dol = Math.max(300, (gap - 1) * 100);                     // one upsell to pass
+    else if (!big) dol = Math.min(dol, Math.max(300, (gap - 4) * 100));            // stays behind
     pts = 3 + Math.floor(dol / 100);
   }
   ['w', 'm'].forEach((p) => { const x = q[p]; x.total += pts; x.days[x.days.length - 1] += pts; if (kind === 'up') { x.up++; x.dol += dol; } else if (kind === 'star5') x.s5++; else x.x += pts; });
   if (kind === 'up' && !q.streak) q.streak = 1;
-  W.events.push({ ts: Date.now() - 1000, kind, points: pts, service: kind === 'up' ? DEMO_SERV[Math.floor(rnd() * DEMO_SERV.length)] : null, staff_id: q.id, ref: 'demo:' + (++W.n) });
+  W.events.push({ ts: Date.now() - 1000, kind, points: pts, service: kind === 'up' ? DEMO_SERV[Math.floor(rnd() * DEMO_SERV.length)] : null, staff_id: q.id, ref: 'demo:' + (++W.n), big: !!big });
   if (W.events.length > 40) W.events.shift();
 }
 function demoBeat(b) {
   const W = DW, ppl = W.people, any = (n) => ppl[Math.floor(rnd() * Math.min(n || ppl.length, ppl.length))], top = (k) => ppl.slice().sort((a, x) => x[k].total - a[k].total);
-  if (b === 'ev') demoEvent();
+  if (b === 'ev' || b === 'big') demoEvent(b === 'big');
   else if (b === 'cheer') any(10).cheers += 1 + Math.floor(rnd() * 3);
   else if (b === 'badge') {
     const has = new Set(W.badges.map((x) => x.staff_id + '|' + x.key)), opts = [];
@@ -1489,7 +1511,14 @@ function demoStep() {
   const wait = up ? 1000 : Math.max(demoAt + DEMO_STEP - t, demoQuiet + DEMO_REST - t);
   if (wait > 0) { demoT = setTimeout(demoStep, Math.min(wait, 1000)); return; }
   demoAt = t; demoQuiet = 0;
-  demoBeat(DEMO_BEATS[DW.beat++ % DEMO_BEATS.length]);
+  const want = (t - DW.born) % DEMO_MODE_EVERY >= DEMO_MODE_WEEK ? 'm' : 'w';
+  if (want !== DW.mode) DW.mode = want;                                   // the week and month swap, on the clock
+  else if (bigReady()) {
+    let b = DEMO_BEATS[DW.beat++ % DEMO_BEATS.length];
+    if (b === 'cheer') { demoBeat(b); b = DEMO_BEATS[DW.beat++ % DEMO_BEATS.length]; }   // a cheer is small: the big one comes with it
+    demoBeat(b);
+  }
+  else demoBeat('ev');                                                    // points between big moments, no card
   take(demoBoard());
   demoT = setTimeout(demoStep, 1000);
 }
@@ -1617,6 +1646,13 @@ async function poll() {
 // and shows it; when a manager types the code in Hero HQ, that hash becomes the TV's credential, tv-board answers
 // the key, and the page reloads into the board.
 let prKey = '', prCode = '', prT = 0, prPollT = 0, prEnds = 0, prTick = 0;
+// The code on screen, kept on this TV until it runs out, so a reload (a power cut, someone pressing F5) shows the same
+// code again instead of asking hub_tv_pair_start for a new one, which adds a pairing row each time.
+const PAIR = 'hqTvPair';
+function pairPending() {
+  try { const j = JSON.parse(store.get(PAIR) || 'null'); return j && typeof j.key === 'string' && j.key.length >= 20 && /^[A-Z2-9]{6}$/.test(j.code || '') && +j.ends > 0 ? j : null; } catch (e) { return null; }
+}
+function pairKeep(v) { try { if (v) store.set(PAIR, JSON.stringify(v)); else localStorage.removeItem(PAIR); } catch (e) {} }
 const b64u = (u8) => btoa(String.fromCharCode.apply(null, Array.from(u8))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 async function sha256hex(t) { const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return Array.from(new Uint8Array(d)).map((x) => x.toString(16).padStart(2, '0')).join(''); }
 function pair() {
@@ -1624,8 +1660,20 @@ function pair() {
   document.documentElement.classList.add('pairing');
   $('expired').classList.remove('on'); $('pair').classList.add('on');
   try { localStorage.removeItem(KEY); localStorage.removeItem(DEMO_FLAG); } catch (e) {}
+  const pend = pairPending();
+  if (!prKey && pend) prKey = pend.key;   // the same key keeps a code it already has, or asks for the next one
   if (!prKey) { const r = new Uint8Array(32); crypto.getRandomValues(r); prKey = b64u(r); }
+  if (pend && pend.key === prKey && pend.ends - Date.now() > 60e3) { useCode(pend.code, pend.ends); return; }
   newCode();
+}
+// Shows a code until `ends`, then asks for the next one; meanwhile checks whether a manager has typed it.
+function useCode(c, ends) {
+  clearTimeout(prT);
+  prCode = c; showCode(prCode); prWait('Waiting for a manager');
+  prEnds = ends;
+  prT = setTimeout(newCode, Math.max(0, prEnds - Date.now()));
+  clearInterval(prTick); prTick = setInterval(prClock, 1000); prClock();
+  clearTimeout(prPollT); prPollT = setTimeout(prPoll, 3000);
 }
 function showCode(c) {
   $('pr-code').innerHTML = c ? c.split('').map((x, i) => (i === 3 ? '<span class="gap"></span>' : '') + `<span>${esc(x)}</span>`).join('') : '';
@@ -1640,9 +1688,10 @@ async function newCode() {
     if (!r.ok) throw new Error('pair ' + r.status);
     const j = await r.json();
     if (!j || !/^[A-Z2-9]{6}$/.test(j.code || '')) throw new Error('pair shape');
-    prCode = j.code; showCode(prCode); prWait('Waiting for a manager');
-    prEnds = Date.now() + Math.max(60, (j.expires_in || 600) - 20) * 1000;
-    prT = setTimeout(newCode, prEnds - Date.now());
+    const ends = Date.now() + Math.max(60, (j.expires_in || 600) - 20) * 1000;
+    pairKeep({ key: prKey, code: j.code, ends });
+    useCode(j.code, ends);
+    return;
   } catch (e) {
     prCode = ''; showCode(''); prWait('Couldn’t get a code. Trying again.', true); prEnds = 0;
     prT = setTimeout(newCode, 15000);
@@ -1661,7 +1710,7 @@ async function prPoll() {
     try {
       const r = await fetch(ENDPOINT, { cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', headers: { 'x-tv-code': prKey } });
       if (r.ok) {
-        store.set(KEY, prKey); clearTimeout(prT); clearInterval(prTick);
+        store.set(KEY, prKey); pairKeep(null); clearTimeout(prT); clearInterval(prTick);
         $('pair').classList.add('done');
         setTimeout(() => { location.replace(location.pathname + location.search); }, 2200);
         return;

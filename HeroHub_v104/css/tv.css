@@ -639,7 +639,9 @@ html.pairing #mo,html.expired #mo,html.pairing #hd,html.pairing #main,html.pairi
 #sp .sp-b span.none{padding:7px 16px;color:var(--t2)}
 #sp .sp-b .bd{width:34px;height:34px}#sp .sp-b .bd svg{width:19px;height:19px}
 /* Monday: last week's champion is crowned, then joins the hall of fame */
-#cw{left:510px;top:120px;width:900px;height:760px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+/* The champion and badge cards sit on a solid navy card, like the review and spotlight cards, so nothing on the dimmed
+   board behind (the chase header, the shop goal's numbers, the hall of fame) shows through their text. */
+#cw{left:460px;top:96px;width:1000px;height:808px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 60px;isolation:isolate}
 #cw>div{text-wrap:balance}
 #cw .cw-k{font-size:30px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:var(--gold2);margin-bottom:18px}
 #cw .cwn{width:110px;height:84px;color:var(--gold);filter:drop-shadow(0 6px 18px rgba(227,182,91,.6));margin-bottom:-4px}
@@ -648,7 +650,11 @@ html.pairing #mo,html.expired #mo,html.pairing #hd,html.pairing #main,html.pairi
 #cw .cw-n{font-size:74px;font-weight:700;color:var(--gold2);margin-top:26px;letter-spacing:-.02em;line-height:1.05}
 #cw .cw-s{font-size:30px;color:var(--t2);margin-top:8px}
 /* badge earned, shop goal hit */
-#bgo{left:460px;top:190px;width:1000px;height:620px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+#bgo{left:410px;top:200px;width:1100px;height:600px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 60px;isolation:isolate}
+#cw::before,#bgo::before{content:'';position:absolute;inset:0;z-index:-1;border-radius:36px;background:linear-gradient(180deg,#14284A,#0C1729);border:1px solid rgba(227,182,91,.4);box-shadow:0 40px 80px rgba(0,0,0,.55),0 0 90px rgba(227,182,91,.2);transition:opacity .3s}
+#bgo::before{border-color:var(--bcr,rgba(227,182,91,.4));box-shadow:0 40px 80px rgba(0,0,0,.55),0 0 90px var(--bcg,rgba(227,182,91,.2))}
+/* flying into the board: only the avatar or medal travels, the card behind it fades */
+#cw.fly::before,#bgo.fly::before{opacity:0}
 #bgo .med{width:240px;height:240px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin-top:28px;color:#0B1524;background:radial-gradient(circle at 35% 30%,var(--bcl),var(--bc) 45%,var(--bcd));box-shadow:0 0 0 10px var(--bcs),0 0 0 12px var(--bcr),0 0 90px var(--bcg)}
 #bgo .med svg{width:120px;height:120px}
 #bgo h3{font-size:66px;font-weight:700;margin:44px 0 0;letter-spacing:-.015em;line-height:1.1}

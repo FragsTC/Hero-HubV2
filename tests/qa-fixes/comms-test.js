@@ -155,6 +155,66 @@ const CASES = {
     }
   },
 
+  // The TV pairing screen (tv.html with no key) reuses the code it already holds after a reload instead of asking
+  // hub_tv_pair_start for a new one. Every request off this machine is answered here or blocked: nothing reaches
+  // the live database.
+  async tv_pair_reuse(browser, base) {
+    const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
+    const starts = [], other = [];
+    await ctx.route(/.*/, (r) => {
+      const u = r.request().url();
+      if (/^http:\/\/127\.0\.0\.1/.test(u)) return r.continue();
+      if (/\/rest\/v1\/rpc\/hub_tv_pair_start$/.test(u)) { starts.push(u); return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ code: 'AB' + (starts.length + 2) + 'CDE'.slice(0, 3), expires_in: 600 }) }); }
+      if (/\/functions\/v1\/tv-board/.test(u)) return r.fulfill({ status: 401, contentType: 'application/json', body: '{"error":"not paired"}' });
+      other.push(u); return r.abort();
+    });
+    const page = await ctx.newPage();
+    await page.goto(base + 'tv.html'); await wait(page, 1500);
+    const c1 = await page.evaluate(() => document.getElementById('pr-code').textContent);
+    await page.reload(); await wait(page, 1500);
+    const c2 = await page.evaluate(() => document.getElementById('pr-code').textContent);
+    await page.reload(); await wait(page, 1500);
+    const c3 = await page.evaluate(() => document.getElementById('pr-code').textContent);
+    // A stored code with under a minute left is replaced.
+    await page.evaluate(() => { const j = JSON.parse(localStorage.getItem('hqTvPair')); j.ends = Date.now() + 30e3; localStorage.setItem('hqTvPair', JSON.stringify(j)); });
+    await page.reload(); await wait(page, 1500);
+    const c4 = await page.evaluate(() => document.getElementById('pr-code').textContent);
+    await ctx.close();
+    check(starts.length === 2, 'hub_tv_pair_start called ' + starts.length + ' times (want 2: first load, then the nearly expired code)');
+    check(c1 && c1 === c2 && c2 === c3 && c4 && c4 !== c1, 'codes ' + [c1, c2, c3, c4].join(' / '));
+    check(!other.length, 'other hosts: ' + other.join(', '));
+  },
+
+  // Slow (about 5.5 minutes), so only by name: the TV demo keeps big moments about 30 s apart (overtake and win cards
+  // count) and swaps to the month race on its 5-minute clock. Nothing leaves this machine (demo mode makes no requests).
+  async tv_demo_pacing(browser, base) {
+    const secs = +(process.env.TV_SECS || 330);
+    const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+    const ext = [], errs = [];
+    page.on('request', (r) => { if (!/^http:\/\/127\.0\.0\.1/.test(r.url())) ext.push(r.url()); });
+    page.on('pageerror', (e) => errs.push(e.message));
+    await page.goto(base + 'tv.html?demo&full');
+    const t0 = Date.now(), starts = [], modes = []; let prev = {};
+    while (Date.now() - t0 < secs * 1000) {
+      const st = await page.evaluate(() => {
+        const vis = (id) => { const e = document.getElementById(id), cs = e && getComputedStyle(e); return !!cs && cs.visibility !== 'hidden' && +cs.opacity > 0.05 && cs.display !== 'none'; };
+        const o = { mode: document.getElementById('sg-m').classList.contains('on') ? 'm' : 'w' };
+        ['win', 'huddle', 'ovt'].forEach((id) => { o[id] = document.getElementById(id).classList.contains('on'); });
+        ['bgo', 'cw', 'sp', 'rv', 'rco', 'ck', 'hl'].forEach((id) => { o[id] = vis(id); });
+        return o;
+      });
+      const at = (Date.now() - t0) / 1000;
+      if (prev.mode && st.mode !== prev.mode) modes.push([Math.round(at), st.mode]);
+      if (Object.keys(st).some((k) => k !== 'mode' && st[k] && !prev[k]) && (!starts.length || at - starts[starts.length - 1] > 3)) starts.push(at);
+      prev = st; await wait(page, 250);
+    }
+    await page.close();
+    const gaps = starts.slice(1).map((x, i) => x - starts[i]), sorted = gaps.slice().sort((a, b) => a - b), med = sorted[sorted.length >> 1];
+    check(!errs.length && !ext.length, 'errors ' + errs.join(' | ') + ' requests ' + ext.join(', '));
+    check(gaps.length >= 6 && sorted[0] >= 20 && med >= 25 && med <= 40, 'moment gaps (s) ' + gaps.map(Math.round).join(', '));
+    check(modes.length && modes[0][1] === 'm' && Math.abs(modes[0][0] - 210) < 25, 'week/month swap ' + JSON.stringify(modes));
+  },
+
   // A weather call writes the team's notifications in the demo too (everyone active but the caller).
   async weather_day_notifies(browser, base) {
     const d = await demo(browser, base);
@@ -175,7 +235,7 @@ const CASES = {
 
 (async () => {
   const want = process.argv.slice(2).filter(Boolean);
-  const names = want.length ? want : Object.keys(CASES);
+  const names = want.length ? want : Object.keys(CASES).filter((n) => n !== 'tv_demo_pacing');
   const srv = await startServer(PORT);
   const browser = await chromium.launch();
   let failed = 0;
