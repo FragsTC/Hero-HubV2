@@ -40,7 +40,7 @@
   function weekRows(list){
     var t = assetToday(), out = {}, W = window.hqTruckWeek;
     if(W && W.compute){
-      W.compute(list.map(function(d){ return { name: d.name }; }), FI.insp, FI.pw, t).forEach(function(r){ out[norm(r.truck)] = r; });
+      W.compute(list.map(function(d){ return { name: d.name, active: d.active }; }), FI.insp, FI.pw, t).forEach(function(r){ out[norm(r.truck)] = r; });
       return out;
     }
     var d0 = new Date(t + 'T12:00:00'); d0.setDate(d0.getDate() - ((d0.getDay() + 6) % 7));
@@ -106,15 +106,19 @@
       var wk = wks[norm(d.name)], inWeek = inspectedThisWeek(wk);
       var st = state(d.name), lr = f.lastResult(st.last), reps = R() ? R().forTruck(FI.insp, d.name) : [], iss = st.issues.length, cur = FI.touched && norm(FI.truck) === norm(d.name) && !inWeek;
       var status;
-      if(st.oos){ status = ['bad', 'Out of service']; oos++; }
-      else if(st.inactive){ status = ['bad', 'In the shop']; oos++; }
-      else if(wk && wk.key === 'done'){ status = ['ok', 'Inspected Mon']; done++; }
-      else if(wk && wk.key === 'late'){ status = ['ok', wk.label.replace('Late · ', 'Inspected ')]; done++; }
-      else if(wk && wk.key === 'failed'){ status = ['warn', 'Needs review']; done++; }
-      else if(cur){ status = ['pri', 'Inspecting now']; togo++; }
-      else if(wk && wk.key === 'missed'){ status = ['bad', 'Missed Monday']; togo++; }
-      else if(wk && wk.key === 'due'){ status = ['warn', 'Due today']; togo++; }
-      else { status = ['', 'Not yet this week']; togo++; }
+      // The counts come from the week's summary below (the same one Home shows); a truck out of service still counts
+      // as inspected when it was inspected this week.
+      if(st.oos || st.inactive) oos++;
+      if(st.oos){ status = ['bad', 'Out of service']; }
+      else if(st.inactive){ status = ['bad', 'In the shop']; }
+      else if(wk && wk.key === 'done'){ status = ['ok', 'Inspected Mon']; }
+      else if(wk && wk.key === 'late'){ status = ['ok', wk.label.replace('Late · ', 'Inspected ')]; }
+      else if(wk && wk.key === 'failed'){ status = ['warn', 'Needs review']; }
+      else if(cur){ status = ['pri', 'Inspecting now']; }
+      else if(wk && wk.key === 'missed'){ status = ['bad', 'Missed Monday']; }
+      else if(wk && wk.key === 'due'){ status = ['warn', 'Due today']; }
+      else if(wk && wk.key === 'idle'){ status = ['', 'Not due']; }
+      else { status = ['', 'Not yet this week']; }
       // Phones (css/pgx-gear.css): each truck is its own card, a coloured number tile, one line and a tag or Inspect.
       var tone = { ok: 'ok', bad: 'out', warn: 'rev', pri: 'due', '': 'due' }[status[0]] || 'due'; pills.push(tone);
       var why = (st.oos || st.shop) && st.issues.length ? (st.issues[0].note || st.issues[0].label) : '';
@@ -142,9 +146,14 @@
         '<span class="fl-c"><span class="lbl">Repairs</span>' + (R() ? R().badge(reps) : iss ? '<span class="fl-iss ' + (st.oos ? 'bad' : 'warn') + '">' + ic('alert-triangle', 16) + iss + ' open</span>' : '<span class="fl-iss zero">None</span>') + '</span></span>' +
         '<span class="fl-act">' + act + '</span><span class="gx-act">' + phAct + '</span></div>';
     }).join('');
-    return heroHtml(done, list.length, togo, oos, pills) + '<div class="in-sec-h"><h2>Fleet this week<small class="in-due"> · Due Monday</small></h2><div><div class="in-sum"><span><span class="fx-dot ok"></span><b>' + done + '</b> inspected</span><span><span class="fx-dot idle"></span><b>' + togo + '</b> to go this week</span><span><span class="fx-dot bad"></span><b>' + oos + '</b> out of service</span></div>' +
+    // One count for the week, shared with Home (window.hqTruckWeek.summary in js/today.js).
+    var total = list.length, wkList = Object.keys(wks).map(function(k){ return wks[k]; });
+    if(window.hqTruckWeek && window.hqTruckWeek.summary && wkList.length){ var sm = window.hqTruckWeek.summary(wkList); done = sm.done; total = sm.need; }
+    else done = list.filter(function(d){ return inspectedThisWeek(wks[norm(d.name)]); }).length;
+    togo = Math.max(0, total - done);
+    return heroHtml(done, total, togo, oos, pills, list.length) + '<div class="in-sec-h"><h2>Fleet this week<small class="in-due"> · Due Monday</small></h2><div><div class="in-sum"><span><span class="fx-dot ok"></span><b>' + done + '</b> inspected</span><span><span class="fx-dot idle"></span><b>' + togo + '</b> to go this week</span><span><span class="fx-dot bad"></span><b>' + oos + '</b> out of service</span></div>' +
       (F().canEditFleet() ? '<button type="button" class="fx-btn sm" onclick="HQField.editFleet()">' + ic('edit', 16) + 'Edit trucks</button>' : '') + '</div></div>' +
-      '<div class="fx-card fl">' + fleetHead(done, list.length, togo, oos) + '<div class="fl-head" aria-hidden="true"><span></span><span>Truck</span><span>Status</span><span>Last inspection</span><span>Engine hours</span><span>Repairs</span><span></span></div>' + (rows || '<div class="fx-empty">No trucks yet.</div>') + '</div>' + moreHtml();
+      '<div class="fx-card fl">' + fleetHead(done, total, togo, oos) + '<div class="fl-head" aria-hidden="true"><span></span><span>Truck</span><span>Status</span><span>Last inspection</span><span>Engine hours</span><span>Repairs</span><span></span></div>' + (rows || '<div class="fx-empty">No trucks yet.</div>') + '</div>' + moreHtml();
   }
   // Phones: the fleet card opens like the Home cards (a small label, one big headline, a dot legend); the trucks under it
   // are soft panel rows (css/pp-cards-field.css).
@@ -185,10 +194,10 @@
   window.fiSheetClose = function(){ FI.sheet = false; reset(); render(); };
   // Phones and small tablets: the blue hero card (js/page-hero.js) with this week's count, a progress track and a pill
   // per count above zero. It stands alone on phones; on the Duo (css/page-hero.css) the "Needs a look" card joins it.
-  function heroHtml(done, total, togo, oos, pills){
+  function heroHtml(done, total, togo, oos, pills, fleetSize){
     if(!window.hqHero) return '';
     var from = FI.heroDone == null ? 0 : FI.heroDone, body;
-    if(!done && !togo && !oos){
+    if(!fleetSize){
       body = '<div class="fi-hnone"><div class="fi-hsay">No trucks yet</div><div class="pgh-sub">Add the fleet with Edit trucks and the weekly checks start here.</div></div>';
     } else {
       var pct = total ? Math.round(done / total * 100) : 0, chips = [];
@@ -429,6 +438,17 @@
     if(noNote){ hhToast('Add a note or photo for “' + noNote + '”.', 'error'); return; }
     var odo = String(FI.odo || '').trim();
     if(odo && !isFinite(num(odo))){ hhToast('Engine hours should be a number.', 'error'); return; }
+    // Unanswered checks are saved as not passed (an unanswered must-pass item grounds the truck), so ask first, the way
+    // "Mark the rest passed" does.
+    var left = TRUCK_CHECKS.filter(function(c){ return !FI.ck[c.label]; });
+    if(left.length){
+      var t = FI.truck, grounds = left.some(function(c){ return c.grounding; }), none = left.length === TRUCK_CHECKS.length;
+      var head = none ? 'Nothing is checked yet. Submit anyway?' : left.length + ' of ' + TRUCK_CHECKS.length + ' checks aren’t answered. Submit anyway?';
+      var body = (none ? 'Every check' : 'Those checks') + ' will be saved as not passed' + (grounds ? ', and ' + t + ' goes out of service until a manager clears it.' : ' and sent to a manager for review.');
+      FI.busy = true;
+      var go = false; try{ go = await hqConfirm(head + '\n\n' + body, { ok: 'Submit Anyway', cancel: 'Keep Checking', danger: grounds }); }finally{ FI.busy = false; }
+      if(!go) return;
+    }
     var btn = $('fi-submit'); FI.busy = true; if(btn){ btn.disabled = true; btn.textContent = 'Saving…'; }
     try{
       var id = HubDB.newId(), files = await uploadPhotos(id, FI.truck), who = mgr() ? FI.person : { employee: me().username, staff_id: me().uid || undefined };

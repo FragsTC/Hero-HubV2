@@ -216,18 +216,54 @@ async function pwTab(tab){
   });
   var today=assetToday();
   fieldLockPersonInputs(['pw-emp-start','pw-emp-end']);
+  pwFillTrucks();
+  // The checks on save compare with earlier readings, so have them on hand.
+  if(!pwEntriesCache){try{var v=await HubDB.getMap('hub_pw_logs');pwEntriesCache=Object.values(v||{}).filter(Boolean).sort(function(a,b){return b.ts-a.ts;});}catch(e){}}
   ['pw-start-date','pw-end-date'].forEach(function(id){var el=document.getElementById(id);if(el&&!el.value)el.value=today;});
   if(dlg){saFillIcons(dlg);dlg.hidden=false;document.body.classList.add('sa-dialog-open');}
 }
 
+// Truck # lists the fleet (Edit trucks, js/field-data.js), the same trucks as Truck Inspections; trucks in the shop are marked.
+function pwFillTrucks(){
+  var F=window.HQField;
+  var paint=function(){
+    var list=[];try{list=F?F.trucks([]):[];}catch(e){}
+    if(!list.length)list=(window.TRUCK_DEFAULTS||['Truck 1','Truck 2','Truck 3','Truck 4','Truck 5']).map(function(n){return {name:n};});
+    if(!list.length)return;
+    ['pw-truck-start','pw-truck-end'].forEach(function(id){
+      var sel=document.getElementById(id);if(!sel)return;
+      var keep=sel.value,names=list.map(function(t){return t.name;});
+      sel.innerHTML='<option value="">Pick a truck</option>'+list.map(function(t){return '<option value="'+hhEsc(t.name)+'">'+hhEsc(t.name)+(t.active===false?' (in the shop)':'')+'</option>';}).join('')
+        +(keep&&names.indexOf(keep)<0?'<option>'+hhEsc(keep)+'</option>':'');
+      sel.value=keep;
+    });
+  };
+  paint();
+  if(F&&F.loadFleet)Promise.resolve(F.loadFleet()).then(paint).catch(function(){});
+}
+// The latest hour-meter reading logged for a truck on or before a day (Start or End), from the entries on hand.
+function pwLastReading(truck,date){
+  var T=String(truck||'').trim().toUpperCase();
+  return (pwEntriesCache||[]).filter(function(p){return String(p.truck||'').trim().toUpperCase()===T&&(p.date||'')<=date&&isFinite(parseFloat(p.type==='End'?p.end:p.start));})
+    .sort(function(a,b){return String(b.date||'').localeCompare(String(a.date||''))||(b.ts||0)-(a.ts||0);})[0]||null;
+}
 function pwSaveStart(){
   var truck=document.getElementById('pw-truck-start').value;
   var emp=document.getElementById('pw-emp-start').value.trim();
   var start=parseFloat(document.getElementById('pw-start-hours').value);
-  var date=document.getElementById('pw-start-date').value||new Date().toISOString().split('T')[0];
+  var date=document.getElementById('pw-start-date').value||assetToday();
   var notes=document.getElementById('pw-start-notes').value.trim();
-  if(!truck||!emp||isNaN(start)){alert('Please fill in Truck, Employee, and Starting Hours.');return;}
-  if(start<0){alert('Starting hours can\'t be negative. Check the engine hour meter.');return;}
+  if(!truck||!emp||isNaN(start)){hhNotice('Fill in the truck, your name and the starting hours.');return;}
+  if(start<0){hhNotice('Starting hours can\u2019t be negative. Check the engine hour meter.');return;}
+  // One start per truck per shift: a second start the same day needs an end logged after the first.
+  var T=truck.trim().toUpperCase(),same=function(p){return String(p.truck||'').trim().toUpperCase()===T&&p.date===date;};
+  var open=(pwEntriesCache||[]).filter(function(p){return p.type==='Start'&&same(p);}).sort(function(a,b){return (b.ts||0)-(a.ts||0);})[0];
+  if(open&&!(pwEntriesCache||[]).some(function(p){return p.type==='End'&&same(p)&&(p.ts||0)>(open.ts||0);})){
+    hhNotice(truck+' already has starting hours for '+saShortDate(date)+' ('+open.start+' h'+(open.employee?', '+open.employee:'')+'). Log the end of day first.');return;
+  }
+  // The meter only goes up: a start below the truck's last reading is a misread.
+  var last=pwLastReading(truck,date),lastV=last?parseFloat(last.type==='End'?last.end:last.start):NaN;
+  if(isFinite(lastV)&&start<lastV){hhNotice('Starting hours ('+start+') are lower than '+truck+'\u2019s last reading ('+lastV+' h on '+saShortDate(last.date)+'). Check the engine hour meter.');return;}
   var btn=document.getElementById('pw-start-btn');
   btn.textContent='Saving…';btn.disabled=true;
   var entryId=Date.now()+'-'+Math.random().toString(36).slice(2);
@@ -245,12 +281,12 @@ function pwSaveEnd(){
   var truck=document.getElementById('pw-truck-end').value;
   var emp=document.getElementById('pw-emp-end').value.trim();
   var end=parseFloat(document.getElementById('pw-end-hours').value);
-  var date=document.getElementById('pw-end-date').value||new Date().toISOString().split('T')[0];
+  var date=document.getElementById('pw-end-date').value||assetToday();
   var notes=document.getElementById('pw-end-notes').value.trim();
-  if(!truck||!emp||isNaN(end)){alert('Please fill in Truck, Employee, and Ending Hours.');return;}
-  if(end<0){alert('Ending hours can\'t be negative. Check the engine hour meter.');return;}
+  if(!truck||!emp||isNaN(end)){hhNotice('Fill in the truck, your name and the ending hours.');return;}
+  if(end<0){hhNotice('Ending hours can\u2019t be negative. Check the engine hour meter.');return;}
   var lastStart=(pwEntriesCache||[]).filter(function(p){return p.type==='Start'&&p.truck===truck&&p.date===date;}).sort(function(a,b){return b.ts-a.ts;})[0];
-  if(lastStart&&end<parseFloat(lastStart.start)){alert('Ending hours ('+end+') are lower than this truck\'s starting hours today ('+lastStart.start+'). Check the reading.');return;}
+  if(lastStart&&end<parseFloat(lastStart.start)){hhNotice('Ending hours ('+end+') are lower than this truck\u2019s starting hours today ('+lastStart.start+'). Check the reading.');return;}
   var btn=document.getElementById('pw-end-btn');
   btn.textContent='Saving…';btn.disabled=true;
   var entryId=Date.now()+'-'+Math.random().toString(36).slice(2);
@@ -3894,7 +3930,7 @@ function hhV18RenderRecognition(data){
   var all=Object.values(data||{}).filter(function(r){return r&&r.kind!=='tech_of_month';});
   var cnt=document.getElementById('hc-shout-count'); if(cnt)cnt.textContent=all.length.toLocaleString();
   var init=function(n){return String(n||'?').trim().split(/\s+/).slice(0,2).map(function(x){return x[0]||'';}).join('').toUpperCase();};
-  el.innerHTML=rows.length?rows.map(function(r){var d=r.date||'';return '<article class="sb-hc-post"><div class="sb-hc-post-head"><span class="m-avatar">'+hhV18Html(init(r.to||'Teammate'))+'</span><div><strong>'+hhV18Html(r.to||'Teammate')+'</strong><small>'+hhV18Html((r.from?'From '+r.from:'Hero HQ')+(d?' · '+d:''))+'</small></div><span class="sb-hc-post-star" aria-hidden="true">'+(window.hhIcon?window.hhIcon('star',18):'★')+'</span></div><p>'+hhV18Html(r.reason||'Great job')+'</p></article>';}).join(''):'<div class="m-empty"><strong>No shout outs yet.</strong><span>Recognize a teammate for helping, leading, safety, or customer care.</span></div>';
+  el.innerHTML=rows.length?rows.map(function(r){var d=r.date?(window.hqDayLabel?hqDayLabel(r.date):r.date):'';return '<article class="sb-hc-post"><div class="sb-hc-post-head"><span class="m-avatar">'+hhV18Html(init(r.to||'Teammate'))+'</span><div><strong>'+hhV18Html(r.to||'Teammate')+'</strong><small>'+hhV18Html((r.from?'From '+r.from:'Hero HQ')+(d?' · '+d:''))+'</small></div><span class="sb-hc-post-star" aria-hidden="true">'+(window.hhIcon?window.hhIcon('star',18):'★')+'</span></div><p>'+hhV18Html(r.reason||'Great job')+'</p></article>';}).join(''):'<div class="m-empty"><strong>No shout outs yet.</strong><span>Recognize a teammate for helping, leading, safety, or customer care.</span></div>';
   if(typeof window.hhShoutRenderDash==='function')window.hhShoutRenderDash(data);
 }
 // Hero Club tabs (profile-style): the sales tool, or the recognition feed.

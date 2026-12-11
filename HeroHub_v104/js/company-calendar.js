@@ -69,13 +69,15 @@
       var chips = '', shown = 0;
       evs.forEach(function(e){ if(shown >= 2) return; var ty = TYPES[e.type] || TYPES.other; shown++;
         chips += '<span class="hq-cal-chip ' + ty[1] + '">' + (e.type === 'weather' ? ic('cloud-rain', 12) + '<b>' + (e.scope === 'delay' ? 'Late start' : esc(String(e.reasonLabel || 'Weather').split(/[ /]/)[0])) + '</b>' : '<b>' + esc(e.title || ty[0]) + '</b>') + '</span>'; });
-      if(out.length && shown < 2){ shown++; chips += '<span class="hq-cal-chip is-out"><b>' + out.length + ' out</b></span>'; }
+      // Approved time off is "N out"; a day with only pending requests (managers) says so, in the pending style.
+      var outOk = out.filter(function(r){ return r.status !== 'pending'; }).length, outPend = out.length - outOk;
+      if(out.length && shown < 2){ shown++; chips += outOk ? '<span class="hq-cal-chip is-out"><b>' + outOk + ' out</b>' + (outPend ? '<i class="hq-cal-pn">+' + outPend + '</i>' : '') + '</span>' : '<span class="hq-cal-chip is-pend"><b>' + outPend + ' pending</b></span>'; }
       var more = evs.length + (out.length ? 1 : 0) - shown;
       var label = new Date(view.y, view.m, d).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })
-        + (evs.length ? ', ' + evs.length + ' event' + (evs.length === 1 ? '' : 's') : '') + (out.length ? ', ' + out.length + ' out' : '');
+        + (evs.length ? ', ' + evs.length + ' event' + (evs.length === 1 ? '' : 's') : '') + (outOk ? ', ' + outOk + ' out' : '') + (outPend ? ', ' + outPend + ' pending time off' : '');
       cells += '<button type="button" class="hq-cal-day' + (k === t ? ' is-today' : '') + (k === sel ? ' is-sel' : '') + (k < t ? ' is-past' : '') + (wx ? ' has-wx' : '') + tint(evs, out) + ([0, 6].indexOf(new Date(view.y, view.m, d).getDay()) >= 0 ? ' is-weekend' : '') + '" style="--i:' + d + '" data-cal-day="' + k + '" aria-label="' + esc(label) + '" aria-pressed="' + (k === sel) + '">'
         + '<span class="hq-cal-num">' + d + '</span><span class="hq-cal-chips">' + chips + (more > 0 ? '<span class="hq-cal-more">+' + more + '</span>' : '') + '</span>'
-        + '<span class="hq-cal-dots" aria-hidden="true">' + evs.slice(0, 3).map(function(e){ return '<i class="' + (TYPES[e.type] || TYPES.other)[1] + '"></i>'; }).join('') + (out.length ? '<i class="is-out"></i>' : '') + '</span></button>';
+        + '<span class="hq-cal-dots" aria-hidden="true">' + evs.slice(0, 3).map(function(e){ return '<i class="' + (TYPES[e.type] || TYPES.other)[1] + '"></i>'; }).join('') + (outOk ? '<i class="is-out"></i>' : outPend ? '<i class="is-pend"></i>' : '') + '</span></button>';
     }
     var anim = root.__calAnim || ''; root.__calAnim = '';
     // The Calendar page (css/pp-cards-time.css): on phones the month (its title row, grid and key) is one Hero card and
@@ -86,7 +88,7 @@
     if(page){ root.classList.toggle('pc', !split); root.classList.toggle('pc-b', !split); root.classList.toggle('cal-split', split); }
     var grid = '<div class="hq-cal-grid' + (anim ? ' ' + anim : '') + '" role="group" aria-label="' + MONTHS[view.m] + ' ' + view.y + '">' + cells + '</div>'
       // Phones (css/pp-forms.css): the legend as dots and words under the grid; hidden elsewhere.
-      + (page ? '<div class="hq-cal-key" aria-hidden="true"><span><i class="is-event"></i>Event</span><span><i class="is-holiday"></i>Holiday</span><span><i class="is-weather"></i>Weather</span><span><i class="is-out"></i>Out</span></div>' : '');
+      + (page ? '<div class="hq-cal-key" aria-hidden="true"><span><i class="is-event"></i>Event</span><span><i class="is-holiday"></i>Holiday</span><span><i class="is-weather"></i>Weather</span><span><i class="is-out"></i>Out</span>' + (isManager() ? '<span><i class="is-pend"></i>Pending</span>' : '') + '</div>' : '');
     body.innerHTML = '<div class="hq-cal-wrap">' + (split ? '<div class="pc pc-b cal-pc-month">' + grid + '</div>' : grid)
       + '<div class="hq-cal-detail' + (split ? ' pc pc-b' : '') + '" aria-live="polite">' + detail(sel, root) + '</div></div>';
     if(page){
@@ -129,7 +131,7 @@
     if(evs.some(function(e){ return e.type === 'weather'; })) return ' t-wx';
     if(evs.some(function(e){ return e.type === 'holiday'; })) return ' t-hol';
     if(evs.length) return ' t-ev';
-    return out.length ? ' t-out' : '';
+    return out.some(function(r){ return r.status !== 'pending'; }) ? ' t-out' : '';
   }
   function hero(root){
     var host = root.parentNode, box = $('cal-hero');

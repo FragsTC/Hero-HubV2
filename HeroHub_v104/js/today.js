@@ -52,7 +52,8 @@
         var bad = mine.filter(function(x){ return x.status === 'Needs Review' || x.status === 'Out of Service'; }).pop();
         var firstI = mine[0];
         out.who = (bad || firstI).employee || ''; out.date = (bad || firstI).date;
-        if(bad){ out.key = 'failed'; out.tone = 'bad'; out.label = 'Failed'; out.detail = bad.status === 'Out of Service' ? 'Out of service' : 'Needs review'; }
+        // Inspected, but a check failed: named the way the Truck Inspections page names it.
+        if(bad){ out.key = 'failed'; out.tone = 'bad'; out.label = bad.status === 'Out of Service' ? 'Out of service' : 'Needs review'; out.detail = 'Inspected ' + DAYS[dow(bad.date)] + ', ' + out.label.toLowerCase(); }
         else if(firstI.date === w.mon){ out.key = 'done'; out.tone = 'ok'; out.label = 'Done Mon'; out.detail = 'Inspected Monday'; }
         else { out.key = 'late'; out.tone = 'warn'; out.label = 'Late · ' + DAYS[dow(firstI.date)]; out.detail = 'Inspected ' + DAYS[dow(firstI.date)] + ', due Monday'; }
       } else if(w.today === w.mon){
@@ -65,8 +66,10 @@
       return out;
     });
   }
+  // The one count of the week, shared by Home and the Truck Inspections page: `need` is every truck due an inspection
+  // (all but "Not due"), `done` every truck inspected this week, including ones whose inspection found a problem.
   function weekSummary(rows){
-    var need = rows.filter(function(r){ return r.key !== 'idle'; }).length, done = rows.filter(function(r){ return r.key === 'done' || r.key === 'late'; }).length;
+    var need = rows.filter(function(r){ return r.key !== 'idle'; }).length, done = rows.filter(function(r){ return r.key === 'done' || r.key === 'late' || r.key === 'failed'; }).length;
     return { need: need, done: done, failed: rows.filter(function(r){ return r.key === 'failed'; }).length, missed: rows.filter(function(r){ return r.key === 'missed'; }).length };
   }
   window.hqTruckWeek = { compute: truckWeek, summary: weekSummary, weekOf: weekOf };
@@ -188,7 +191,7 @@
   function weekHtml(d){
     var rows = d.week || [];
     if(!rows.length) return '';
-    var s = d.weekSum, sub = s.need ? s.done + ' of ' + s.need + ' done' : 'Due Monday';
+    var s = d.weekSum, sub = s.need ? s.done + ' of ' + s.need + ' inspected' : 'Due Monday';
     return '<div class="hq-tw-head"><span>Inspections this week</span><small>' + esc(sub) + '</small></div>' +
       '<div class="hq-tw-grid">' + rows.map(function(x, i){
         var tip = x.truck + ' · ' + x.label + (x.who ? ' · ' + x.who : '');
@@ -208,7 +211,7 @@
     var lab = mine.parentNode.querySelector(':scope > span:not(.hh-mo-ic)'); if(lab) lab.textContent = 'Inspections this week';
     var bad = d.weekSum.failed + d.weekSum.missed, meta = $('hh-mo-oos-meta');
     tile.classList.toggle('hq-insp-bad', bad > 0);
-    tile.setAttribute('data-hq-insp', bad ? [d.weekSum.failed ? d.weekSum.failed + ' failed' : '', d.weekSum.missed ? d.weekSum.missed + ' missed' : ''].filter(Boolean).join(' · ') : '');
+    tile.setAttribute('data-hq-insp', bad ? [d.weekSum.failed ? d.weekSum.failed + ' with issues' : '', d.weekSum.missed ? d.weekSum.missed + ' missed' : ''].filter(Boolean).join(' · ') : '');
     if(meta && !meta.textContent && bad) meta.textContent = tile.getAttribute('data-hq-insp');
   }
 

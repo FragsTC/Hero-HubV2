@@ -1,6 +1,6 @@
 // Home dashboard cards (js/today.js, js/dashboard.js, js/dash-desk.js) against a faked database.
 // Run: BASE=http://127.0.0.1:8805/ node tests/dashboard/dashboard-test.js [case,...]
-// Covers: weekly truck inspections (Done Mon / Late / Failed / Missed / Due Mon / Not due), Team today
+// Covers: weekly truck inspections (Done Mon / Late / Needs review or Out of service / Missed / Due Mon / Not due), Team today
 // (working with start times, off, not started), manager vs field, phone 390 + desktop 1440, light + dark.
 const { chromium } = require('playwright');
 const path = require('path');
@@ -85,7 +85,7 @@ const CASES = {
       const f = (t) => window.hqTruckWeek.compute(T, insp, pw, t).map(x => x.truck + ':' + x.label);
       return { fri: f('2026-12-04'), mon: f('2026-11-30'), sun: f('2026-12-06'), wk: window.hqTruckWeek.weekOf('2026-12-06') };
     });
-    check(JSON.stringify(r.fri) === JSON.stringify(['A:Done Mon', 'B:Late · Thu', 'C:Failed', 'D:Missed', 'E:Not due']), 'friday ' + r.fri);
+    check(JSON.stringify(r.fri) === JSON.stringify(['A:Done Mon', 'B:Late · Thu', 'C:Out of service', 'D:Missed', 'E:Not due']), 'friday ' + r.fri);
     check(JSON.stringify(r.mon) === JSON.stringify(['A:Done Mon', 'B:Due Mon', 'C:Done Mon', 'D:Due Mon', 'E:Due Mon']), 'monday ' + r.mon);
     check(r.sun[1] === 'B:Late · Thu' && r.wk.mon === '2026-11-30' && r.wk.sun === '2026-12-06', 'sunday belongs to the same week ' + JSON.stringify(r));
     check(!s.errors.length, 'errors ' + s.errors.join('|')); await s.close();
@@ -99,17 +99,17 @@ const CASES = {
       const by = Object.fromEntries(w.map(x => [x.t, x]));
       check(by['Truck 1'].s === 'Done Mon' && by['Truck 1'].who === 'DO', 'T1 ' + JSON.stringify(by['Truck 1']));
       check(by['Truck 2'].s === 'Late · Tue', 'T2 ' + JSON.stringify(by['Truck 2']));
-      check(by['Truck 3'].s === 'Failed', 'T3 ' + JSON.stringify(by['Truck 3']));
+      check(/^needs review$/i.test(by['Truck 3'].s), 'T3 ' + JSON.stringify(by['Truck 3']));
       check(by['Truck 4'].s === 'Missed' && by['Truck 4'].who === 'KR', 'T4 ' + JSON.stringify(by['Truck 4']));
       check(by['Truck 5'].s === 'Not due' && by['Truck 5'].who === '—', 'T5 ' + JSON.stringify(by['Truck 5']));
       const head = await p.$eval('#hq-today-week .hq-tw-head', e => e.innerText);
-      check(/Inspections this week/.test(head) && /2 of 4 done/.test(head), 'head ' + head);
+      check(/Inspections this week/.test(head) && /3 of 4 inspected/.test(head), 'head ' + head);
       const text = await p.$eval('#employee-dashboard', e => e.innerText);
       check(!/not inspected today|inspections today/i.test(text), 'daily inspection wording left: ' + (text.match(/.*inspect.*today.*/i) || [])[0]);
       check(!/log a win/i.test(text), 'Log a win on the dashboard');
       // Manager overview tile now weekly
       const ov = await p.evaluate(() => { const t = document.querySelector('.hq-insp-tile'); return t ? { v: t.querySelector('#hq-insp-week').textContent, lab: t.innerText } : null; });
-      check(ov && ov.v === '2/4' && /Inspections this week/.test(ov.lab), 'overview tile ' + JSON.stringify(ov));
+      check(ov && ov.v === '3/4' && /Inspections this week/.test(ov.lab), 'overview tile ' + JSON.stringify(ov));
       check(await noHScroll(p), vp + ' horizontal scroll');
       // Tiles fit: no clipped labels.
       const clipped = await p.$$eval('#hq-today-week .hq-tw-s', ss => ss.filter(x => x.scrollWidth > x.clientWidth + 1).map(x => x.textContent));
@@ -128,7 +128,7 @@ const CASES = {
   async monday(browser) {
     const s = await setup(browser, { today: '2026-11-30' });
     const w = await weekState(s.page), by = Object.fromEntries(w.map(x => [x.t, x.s]));
-    check(by['Truck 1'] === 'Done Mon' && by['Truck 2'] === 'Due Mon' && by['Truck 3'] === 'Failed' && by['Truck 4'] === 'Due Mon' && by['Truck 5'] === 'Due Mon', 'monday ' + JSON.stringify(by));
+    check(by['Truck 1'] === 'Done Mon' && by['Truck 2'] === 'Due Mon' && /^needs review$/i.test(by['Truck 3']) && by['Truck 4'] === 'Due Mon' && by['Truck 5'] === 'Due Mon', 'monday ' + JSON.stringify(by));
     const due = await s.page.$eval('[data-week="due"]', b => getComputedStyle(b.querySelector('.hq-tw-dot')).backgroundColor);
     check(due && due !== 'rgba(0, 0, 0, 0)', 'due dot colour');
     // Clicking a truck opens truck inspections.
