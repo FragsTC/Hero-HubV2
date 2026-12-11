@@ -199,27 +199,36 @@
     rd(m1, maria, 0, 9); rd(m1, jordan, 0, 8.6);
 
     // ---- Notifications for the persona: a few unread, the rest read ----
+    // Links as the database's triggers write them (hub_private.notify in the migrations): a chat notification names
+    // its conversation, '#teamchat:<channel>', 'dm-<sender id>', 'gr-<group id>' or 'pj-<project id>'; a board one
+    // names its item, '#boards?item=<id>'. Boards are for managers, so only they get board notifications.
+    var chat = function(conv){ return '#teamchat:' + conv; };
+    var boardItem = (st.hub_board_items || []).filter(function(i){ return i.title === 'Callback About Skylight Cleaning Quote'; })[0]
+      || (st.hub_board_items || []).filter(function(i){ return !i.done_at; })[0];
     var notes = isTech ? [
-      ['mention', jordan.display_name + ' mentioned you in #jobs', '@' + myFirst + ' can you take the Cedar Lane job Saturday?', '#teamchat', 0, 1.2, false],
-      ['dm', 'New message from ' + p1.display_name, 'Also bring the extra cones please. Thanks ' + myFirst + '!', '#teamchat', 0, 7.1, false],
+      ['mention', jordan.display_name + ' mentioned you in #jobs', '@' + myFirst + ' can you take the Cedar Lane job Saturday?', chat('jobs'), 0, 1.2, false],
+      ['dm', 'New message from ' + p1.display_name, 'Also bring the extra cones please. Thanks ' + myFirst + '!', chat('dm-' + p1.user_id), 0, 7.1, false],
       ['shoutout', 'Shout out from ' + jordan.display_name, 'Five-star review from the Hendricks family. Great work.', '#heroclub', 1, 9.5, false],
       ['pto_decided', 'Time off approved', 'Your request for next Friday was approved by ' + casey.display_name + '.', '#timeoff', 2, 10, true],
-      ['board_item', 'Assigned to you: Restock ladder straps', 'On the Shop Tasks board, due this week.', '#boards', 3, 11, true],
-      ['group', 'New message in Saturday Crew', gOther[2].display_name + ': Weather looks clear for Saturday.', '#teamchat', 0, 6.6, true],
+      ['uniform_update', 'Uniform order delivered', '2 T-shirts, 1 hat · Pick them up in the shop.', '#uniforms', 3, 11, true],
+      ['group', 'New message in Saturday Crew', gOther[2].display_name + ': Weather looks clear for Saturday.', chat('gr-' + gId), 0, 6.6, true],
       ['digest', 'Your weekly digest is ready', 'Points, reviews and upsells for the week.', '#digest', 5, 7, true],
-      ['project', 'Added to Maple Ridge HOA', casey.display_name + ' added you to a project channel.', '#teamchat', 9, 9.3, true]
+      ['project', 'Added to Maple Ridge HOA', casey.display_name + ' added you to a project channel.', chat(m1), 9, 9.3, true]
     ] : [
       ['pto_request', 'Time off request from ' + maria.display_name, 'Friday, one day. Waiting for your review.', '#timeoff', 0, 8.2, false],
-      ['mention', riley.display_name + ' mentioned you in #sales', '@' + myFirst + ' can you approve the Willow Drive pricing?', '#teamchat', 0, 8.6, false],
-      ['dm', 'New message from ' + p1.display_name, 'Also bring the extra cones please. Thanks ' + myFirst + '!', '#teamchat', 0, 7.1, false],
+      ['mention', riley.display_name + ' mentioned you in #sales', '@' + myFirst + ' can you approve the Willow Drive pricing?', chat('sales'), 0, 8.6, false],
+      ['dm', 'New message from ' + p1.display_name, 'Also bring the extra cones please. Thanks ' + myFirst + '!', chat('dm-' + p1.user_id), 0, 7.1, false],
       ['inspection', 'Truck 3 inspection needs review', 'Low tire pressure flagged on the morning check.', '#truckinspect', 1, 7.8, false],
       ['low_supply', 'Low on window soap', 'Down to one jug in the shop.', '#teamchat', 5, 10.1, true],
       ['bid_new', 'New bid request', 'Willow Drive Property Group asked for a six-building quote.', '#bids', 2, 15.2, true],
       ['urgent_announcement', 'Team meeting Friday at 7:30', 'In the shop. Coffee is on us.', '#announcements', 3, 8.6, true],
       ['shoutout', 'Shout out for ' + dana.display_name, 'Five-star review from the Hendricks family.', '#heroclub', 10, 9.6, true],
       ['digest', 'Your weekly digest is ready', 'Points, reviews and upsells for the week.', '#digest', 5, 7, true],
-      ['group', 'New message in Leads Huddle', gOther[2].display_name + ': Weather looks clear for Saturday.', '#teamchat', 0, 6.6, true]
-    ];
+      ['group', 'New message in Leads Huddle', gOther[2].display_name + ': Weather looks clear for Saturday.', chat('gr-' + gId), 0, 6.6, true],
+      ['project', 'New message in Maple Ridge HOA', jordan.display_name + ': Thanks everyone. Great job, this one could turn into a yearly contract.', chat(m1), 0, 8.5, true]
+    ].concat(boardItem ? [
+      ['board_item', firstName(boardItem.created_by_name) + ' added: ' + boardItem.title, 'In From others on your board', '#boards?item=' + boardItem.id, 0, 9.4, false]
+    ] : []);
     var notifs = notes.map(function(n){
       var created = at(n[4], n[5]);
       return { id: ctx.id(), user_id: me.user_id, kind: n[0], title: n[1], body: n[2], url: n[3], ref: null, created_at: created,
@@ -329,6 +338,27 @@
     });
     return null;
   };
+  // ---------- triggers ----------
+  // A weather call (hub_calendar_events, type 'weather') tells every active staff member but the caller, as the live
+  // trigger hub_private.on_calendar_event does (migrations hub_weather_days / hub_weather_delays).
+  D.afterInsert = D.afterInsert || {};
+  D.afterInsert.hub_calendar_events = function(row, ctx){
+    var d = (row && row.data) || {};
+    if(d.type !== 'weather' || !ctx) return;
+    var reason = String(d.reasonLabel || '').trim() || 'Weather', title;
+    var hm = /^(\d{2}):(\d{2})$/.exec(d.startTime || '');
+    if(d.scope === 'delay' && hm){ var h = +hm[1]; title = 'Delayed start: work starts at ' + ((h % 12) || 12) + ':' + hm[2] + ' ' + (h >= 12 ? 'PM' : 'AM'); }
+    else if(d.scope === 'half') title = 'Weather: work called off for the rest of the day';
+    else title = 'Weather day: work called off';
+    var day = /^\d{4}-\d{2}-\d{2}$/.test(d.date || '') ? new Date(d.date + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }).replace(',', '') : 'some days';
+    var body = day + ' · ' + reason + (String(d.note || '').trim() ? ' · ' + String(d.note).trim().slice(0, 140) : '');
+    var rows = tbl(ctx, 'hub_notifications'), t = stamp();
+    uniq(ctx.staff.filter(function(s){ return s.active !== false && s.user_id !== row.created_by; }).map(function(s){ return s.user_id; })).forEach(function(uid){
+      var n = { id: ctx.id(), user_id: uid, kind: 'weather_day', title: title.slice(0, 200), body: body.slice(0, 500), url: '#home', ref: String(row.id || ''), created_at: t, read_at: null };
+      rows.push(n); D.emit('hub_notifications', 'INSERT', n, null);
+    });
+  };
+
   // Server-only: phone push needs a real browser subscription and removing a person needs the real login system.
   D.rpcs.hub_push_subscribe = function(){ D.unavailable('phone notifications'); fail('Not available in the demo'); };
   D.rpcs.hub_delete_staff = function(){ D.unavailable('removing people'); fail('Not available in the demo'); };

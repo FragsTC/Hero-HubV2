@@ -1589,7 +1589,8 @@ function hubUpdateChatBadge(){
   if(!window.tcMessages)return;
   var me=(window.authUser&&window.authUser.username)||window.tcUser||'';
   var root=document.getElementById('teamchat');
-  var onChat=!!(root&&root.classList.contains('active')&&document.visibilityState!=='hidden');
+  // The conversation itself on screen, not just the chat list (tcChatVisible below).
+  var onChat=window.tcChatVisible?window.tcChatVisible():!!(root&&root.classList.contains('active')&&document.visibilityState!=='hidden');
   var total=0;
   (window.TC_CHANNELS_REF||[]).forEach(function(ch){
     if(ch.isSettings)return;
@@ -1779,8 +1780,29 @@ window.TC_CHANNELS_REF=TC_CHANNELS;
 Object.defineProperty(window,'tcCurrentChannel',{get:function(){return tcChannel;},configurable:true});
 
 function tcEsc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-// Is the chat screen open and the page in front of the person? Only then do arriving messages count as read.
-function tcChatVisible(){var r=document.getElementById('teamchat');return !!(r&&r.classList.contains('active')&&document.visibilityState!=='hidden');}
+// Is the conversation on screen and the page in front of the person? Only then do arriving messages count as read.
+// On a phone, a folded Duo or an iPad the chat screen shows either the list or the conversation (#teamchat.m-chat-reading,
+// js/layout.js); while the list is up the conversation pane is hidden, so nothing in it has been seen.
+function tcChatVisible(){
+  var r=document.getElementById('teamchat');
+  if(!(r&&r.classList.contains('active')&&document.visibilityState!=='hidden'))return false;
+  var pane=r.querySelector('.m-chat-pane');
+  return !pane||pane.getClientRects().length>0;
+}
+window.tcChatVisible=tcChatVisible;
+// Opens one conversation in front of the person, from anywhere (a notification, the in-app toast): the chat screen,
+// that conversation, and on narrow screens the conversation view instead of the list.
+window.tcOpenConv=function(chId){
+  if(!chId)return;
+  var r=document.getElementById('teamchat');
+  if(typeof window.goTo==='function'&&!(r&&r.classList.contains('active')))window.goTo('teamchat');
+  r=document.getElementById('teamchat');
+  if(!(r&&r.classList.contains('active')))return;
+  if(window._tcSetCh)window._tcSetCh(chId);
+  r.classList.add('m-chat-reading');
+  if(window.hhPaintChatList)try{window.hhPaintChatList();}catch(e){}
+  if(tcChatVisible()){tcMarkRead(chId);if(tcIsDm(chId))tcDmMarkRead(chId);}
+};
 // Read markers survive a reload, per person, so the unread counts are real.
 function tcSeenKey(){return 'hh-chat-seen-'+(((window.authUser||{}).uid)||tcUser||'');}
 function tcSaveSeen(){try{localStorage.setItem(tcSeenKey(),JSON.stringify(tcLastSeen));}catch(e){}}
@@ -2009,7 +2031,7 @@ function tcShowNotif(text,chId,title){
   var t=document.createElement('div');t.className='tc-notif-title';t.textContent=title||'Team Chat';
   var b=document.createElement('div');b.className='tc-notif-body';b.textContent=text;
   div.appendChild(t);div.appendChild(b);
-  div.onclick=function(){if(typeof window.goTo==='function'&&!tcChatVisible())window.goTo('teamchat');window._tcSetCh(chId);div.remove();};
+  div.onclick=function(){window.tcOpenConv(chId);div.remove();};
   tray.appendChild(div);
   setTimeout(function(){div.remove();},5000);
 }
@@ -2066,7 +2088,9 @@ window._tcSetCh=function(id){
   var switched=id!==window.__tcPrevCh;window.__tcPrevCh=id;
   if(switched){tcTypingUsers={};tcReplyTo=null;tcPaintReply();tcFindQ='';tcFindAt=-1;}
   tcRenderTyping();tcApplyArchived();
-  if(id!=='settings'){tcMarkRead(id);if(tcIsDm(id))tcDmMarkRead(id);tcQueueFetch(id);tcSubscribeTyping(id);tcLoadReads(id);tcLoadPins(id);}
+  if(id!=='settings'){tcMarkRead(id);if(tcIsDm(id))tcDmMarkRead(id);tcQueueFetch(id);tcSubscribeTyping(id);tcLoadReads(id);tcLoadPins(id);
+    // The phone list opens the conversation view just after this call: tell the others it was read once it's on screen.
+    setTimeout(function(){if(tcChannel===id&&tcChatVisible())tcSendRead(id);},0);}
   tcRenderTabs();
   if(id==='settings'){
     tcRenderSettings();
@@ -2361,7 +2385,8 @@ window._tcReact=async function(msgId,emoji){
   var me=(window.authUser&&window.authUser.uid)||null;
   var mine=msgIdx>=0&&((tcMessages[tcChannel][msgIdx].reactions||{})[emoji]||[]).indexOf(tcUser)>=0;
   var res=mine
-    ?await HubDB.client.from('hub_message_reactions').insert({message_id:msgId,emoji:emoji,user_name:tcUser})
+    // user_id goes with the row so removing it (matched on user_id) finds it; the database stamps the same value.
+    ?await HubDB.client.from('hub_message_reactions').insert(me?{message_id:msgId,emoji:emoji,user_id:me,user_name:tcUser}:{message_id:msgId,emoji:emoji,user_name:tcUser})
     :await HubDB.client.from('hub_message_reactions').delete().match({message_id:msgId,emoji:emoji,user_id:me});
   if(res.error&&!/duplicate/i.test(res.error.message||''))console.warn('Hero HQ: reaction not saved',res.error.message);
   tcQueueFetch(tcChannel);
@@ -3517,7 +3542,18 @@ document.addEventListener('DOMContentLoaded',function(){
     try{ if(typeof window.hh23UpdateWeatherSnapshot==='function') window.hh23UpdateWeatherSnapshot(); else if(typeof hh23UpdateWeatherSnapshot==='function') hh23UpdateWeatherSnapshot(); }catch(e){}
     try{ if(typeof window.hh36RenderForecast==='function') window.hh36RenderForecast(payload,offline); else if(typeof hh36RenderForecast==='function') hh36RenderForecast(payload,offline); }catch(e){}
   }
-  async function wh541ResolveCityLabel(c){
+  // One city-name lookup at a time per place: the weather callers below all ask at start-up.
+  var wxLabelInflight={};
+  function wh541ResolveCityLabel(c){
+    c=c||{};
+    var k=Number(c.lat).toFixed(2)+','+Number(c.lon).toFixed(2)+'|'+(c.label||'');
+    if(wxLabelInflight[k])return wxLabelInflight[k];
+    var p=wxLabelInflight[k]=wh541ResolveCityLabelNow(c);
+    var clear=function(){delete wxLabelInflight[k];};
+    p.then(clear,clear);
+    return p;
+  }
+  async function wh541ResolveCityLabelNow(c){
     c=c||{};
     if(c.label&&c.label!=='Current location')return c.label;
     try{
@@ -3569,7 +3605,42 @@ document.addEventListener('DOMContentLoaded',function(){
       },function(){resolve(HH541_DEFAULT_COORDS);},{maximumAge:12*60*60*1000,timeout:2500,enableHighAccuracy:false});
     });
   }
-  window.hh541LoadOperationsWeather=async function(force,askLocation){
+  // ── One shared forecast fetch ──
+  // The dashboard, the manager overview, sign-in and the start-up refreshes all ask for the weather within a second or
+  // two of each other. They share one fetch: a call while one is running gets the same answer, an answer is kept for
+  // 10 minutes (in memory, and in sessionStorage so a reload doesn't fetch again), and after a failure that source
+  // rests for 2, then 5, then 10 minutes instead of being asked again by every caller (Open-Meteo answers a burst
+  // with 429s). At most one request per source per page load, unless someone taps Refresh after the answer is a
+  // minute old.
+  var WX_SS='hh-weather-fetch-v1', WX_BACKOFF=[2,5,10], WX_MEM=null, WX_FRESH_FORCE=60*1000;
+  function wxLoadState(){
+    if(WX_MEM)return WX_MEM;
+    WX_MEM={ok:{},fail:{}};
+    try{var s=JSON.parse(sessionStorage.getItem(WX_SS)||'null');if(s&&s.ok&&s.fail)WX_MEM=s;}catch(e){}
+    return WX_MEM;
+  }
+  function wxSaveState(){try{sessionStorage.setItem(WX_SS,JSON.stringify(WX_MEM));}catch(e){}}
+  var wxInflight={};
+  // source: 'om' (Open-Meteo) or 'nws'; key: the coordinates; run: makes the request. Returns the forecast or throws.
+  function wxGet(source,key,force,run){
+    var st=wxLoadState(),k=source+'|'+key,hit=st.ok[k],now=Date.now();
+    if(hit&&now-hit.at<(force?WX_FRESH_FORCE:HH541_WEATHER_TTL))return Promise.resolve(hit.data);
+    if(wxInflight[k])return wxInflight[k];
+    var f=st.fail[source];
+    if(f&&now<f.until)return Promise.reject(new Error('weather: '+source+' is resting after a failure'));
+    var p=Promise.resolve().then(run).then(function(data){
+      st.ok={};st.ok[k]={at:Date.now(),data:data};delete st.fail[source];wxSaveState();return data;
+    },function(err){
+      var n=Math.min(((st.fail[source]||{}).n||0)+1,WX_BACKOFF.length);
+      st.fail[source]={n:n,until:Date.now()+WX_BACKOFF[n-1]*60*1000};wxSaveState();throw err;
+    });
+    wxInflight[k]=p;
+    var clear=function(){if(wxInflight[k]===p)delete wxInflight[k];};
+    p.then(clear,clear);
+    return p;
+  }
+  window.hhWeatherFetchState=function(){return JSON.parse(JSON.stringify(wxLoadState()));};
+  async function wh541Load(force,askLocation){
     var card=document.getElementById('ops-weather-card'); if(!card)return;
     try{
       var cached=JSON.parse(localStorage.getItem('wh-ops-weather-cache')||'null');
@@ -3590,11 +3661,17 @@ document.addEventListener('DOMContentLoaded',function(){
       }
       card.dataset.status='loading'; wh541SetText('ow-summary','Loading live weather…'); wh541SetText('ow-status','Checking…');
       var c=await wh541Coords(!!askLocation);
+      var key=Number(c.lat).toFixed(3)+','+Number(c.lon).toFixed(3);
       var url='https://api.open-meteo.com/v1/forecast?latitude='+encodeURIComponent(c.lat)+'&longitude='+encodeURIComponent(c.lon)+'&current=temperature_2m,relative_humidity_2m,weather_code,cloud_cover,wind_speed_10m&hourly=temperature_2m,weather_code,precipitation_probability,wind_gusts_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,wind_speed_10m_max,wind_gusts_10m_max&temperature_unit=fahrenheit&wind_speed_unit=mph&forecast_days=5&timezone=auto';
       // Open-Meteo first; when it's down or overloaded, the National Weather Service (see weather-nws.js).
       var data=null;
-      try{ var res=await fetch(url,{cache:'no-store'}); if(!res.ok)throw new Error('weather '+res.status); data=await res.json(); if(!data||!data.current)throw new Error('weather: empty'); data.source='Open-Meteo'; }
-      catch(primaryErr){ if(!window.hqWeatherFromNws)throw primaryErr; data=await window.hqWeatherFromNws(c.lat,c.lon); }
+      try{
+        data=await wxGet('om',key,force,async function(){var res=await fetch(url,{cache:'no-store'}); if(!res.ok)throw new Error('weather '+res.status); var d=await res.json(); if(!d||!d.current)throw new Error('weather: empty'); d.source='Open-Meteo'; return d;});
+      }catch(primaryErr){
+        if(!window.hqWeatherFromNws)throw primaryErr;
+        data=await wxGet('nws',key,force,function(){return window.hqWeatherFromNws(c.lat,c.lon);});
+      }
+      data=JSON.parse(JSON.stringify(data));
       data.savedAt=Date.now(); data.locationLabel=(c&&c.label&&!/^current location$/i.test(String(c.label)))?c.label:(await wh541ResolveCityLabel(c));
       try{localStorage.setItem('wh-ops-weather-cache',JSON.stringify(data));}catch(e){}
       wh541RenderWeather(data,false);
@@ -3602,6 +3679,17 @@ document.addEventListener('DOMContentLoaded',function(){
       try{var last=JSON.parse(localStorage.getItem('wh-ops-weather-cache')||'null');if(last){wh541RenderWeather(last,true);return;}}catch(e){}
       wh541RenderWeather(null,true);
     }
+  }
+  // Every caller gets the run already going; a forced one (Refresh, a new location) waits for it, then runs itself.
+  var wxRun=null;
+  window.hh541LoadOperationsWeather=function(force,askLocation){
+    if(wxRun){
+      if(!force)return wxRun;
+      return wxRun.then(function(){return window.hh541LoadOperationsWeather(force,askLocation);});
+    }
+    var p=wxRun=wh541Load(force,askLocation).catch(function(){});
+    p.then(function(){if(wxRun===p)wxRun=null;});
+    return p;
   };
   document.addEventListener('DOMContentLoaded',function(){setTimeout(function(){if(window.hh541LoadOperationsWeather)window.hh541LoadOperationsWeather(false);},1200);});
   setInterval(function(){if(window.hh541LoadOperationsWeather)window.hh541LoadOperationsWeather(false);},HH541_WEATHER_TTL);
