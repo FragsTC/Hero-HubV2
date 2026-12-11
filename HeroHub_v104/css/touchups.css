@@ -176,9 +176,16 @@ html[data-theme="dark"] #touchups-root .tu-seg button.on { background: var(--m-s
 .v-not { background: var(--tu-neu); }
 html[data-theme="dark"] .v-pend { background: color-mix(in srgb, var(--m-primary-text) 55%, var(--m-surface)); }
 .v-good { background: var(--m-secondary); }
-.tu-fix { position: absolute; left: -4px; top: -28px; bottom: 0; border-left: 2px dashed var(--m-primary-text); pointer-events: none; z-index: 1; }
-.tu-fix span { position: absolute; top: -4px; left: 6px; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: 4px; background: var(--m-surface); font-size: 13px; font-weight: 600; line-height: 1.3; color: var(--m-primary-text); }
+.tu-fix { position: absolute; left: -4px; top: -28px; bottom: 0; border-left: 2px dashed var(--m-primary-text); pointer-events: none; }
+.tu-fix span { position: absolute; z-index: 2; top: -4px; left: 6px; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: 4px; background: var(--m-surface); font-size: 13px; font-weight: 600; line-height: 1.3; color: var(--m-primary-text); }
 .tu-chart.is-phone .tu-fix span { max-width: 110px; }
+/* A label never runs past the next fix in its lane (--room columns away) or the end of the chart. */
+.tu-cols-w { container-type: inline-size; }
+@supports (width: 1cqw) {
+  .tu-fix span { max-width: min(150px, calc(var(--room, 99) * (100cqw + 6px) / var(--n) - 10px)); }
+  .tu-chart.is-phone .tu-fix span { max-width: min(110px, calc(var(--room, 99) * (100cqw + 5px) / var(--n) - 10px)); }
+}
+.tu-fix.is-lane2 span { top: 16px; }
 .tu-xl { margin: 8px 0 0 34px; font-size: 13px; color: var(--m-text-3); }
 .tu-xl span { white-space: nowrap; overflow: visible; }
 .tu-chart.is-phone .tu-xl { margin-left: 30px; }
@@ -329,11 +336,12 @@ button.tu-tr { cursor: pointer; min-height: 0; }
   #touchups-root .tu-ptabs button { width: auto; min-height: 44px; margin: 0; padding: 0 6px; border: 0; border-radius: var(--m-pill); background: transparent; color: var(--m-text-2); font: 600 14px var(--m-font, inherit); white-space: nowrap; cursor: pointer; box-shadow: none; }
   #touchups-root .tu-ptabs button[aria-selected="true"] { background: var(--m-primary); color: #fff; }
   .tu-ptn { font-feature-settings: 'tnum' 1; opacity: .9; }
-  .tu-ptools { flex-direction: column; gap: 12px; min-width: 0; }
-  .tu-ptools > .tu-seg { align-self: stretch; }
-  #touchups-root .tu-ptools > .tu-seg button { flex: 1 1 0; min-height: 40px; }
-  .tu-ptools .tu-tools { gap: 8px 10px; }
-  .tu-ptools .tu-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: -3px -16px; padding: 3px 16px; flex: 1 1 100%; }
+  .tu-ptools { flex-direction: column; gap: 12px; min-width: 0; align-self: stretch; }
+  .tu-ptools > .tu-seg { align-self: stretch; min-width: 0; }
+  /* Each range button shrinks to share the row (a 390px phone fits 12 Months); the crew chips scroll in their own row. */
+  #touchups-root .tu-ptools > .tu-seg button { flex: 1 1 0; min-width: 0; min-height: 40px; padding: 0 8px; overflow: hidden; text-overflow: ellipsis; }
+  .tu-ptools .tu-tools { gap: 8px 10px; min-width: 0; max-width: 100%; }
+  .tu-ptools .tu-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: -3px -16px; padding: 3px 16px; flex: 1 1 100%; min-width: 0; max-width: calc(100% + 32px); }
   .tu-ptools .tu-chips::-webkit-scrollbar { display: none; }
   #touchups-root .tu-vchip, #touchups-root .tu-sbtn, #touchups-root .tu-ratebtn { height: 44px; min-height: 44px; }
   .tu-ptools .tu-cost { white-space: normal; }
@@ -386,7 +394,8 @@ button.tu-tr { cursor: pointer; min-height: 0; }
   .tu-hub[data-pane="overview"] { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: start; }
   .tu-hub[data-pane="overview"] > .tu-ptools, .tu-hub[data-pane="overview"] > .tu-kpis, .tu-hub[data-pane="overview"] > .tu-a-week, .tu-hub[data-pane="overview"] > .tu-a-tech { grid-column: 1 / -1; }
   .tu-ptools { flex-direction: row; flex-wrap: wrap; align-items: center; }
-  .tu-ptools > .tu-seg { align-self: auto; }
+  .tu-ptools > .tu-seg { align-self: auto; flex: none; }
+  #touchups-root .tu-ptools > .tu-seg button { flex: 0 0 auto; min-width: auto; padding: 0 14px; }
   .tu-ptools .tu-chips { flex: 1 1 auto; margin: -3px 0; padding: 3px 2px; }
   .tu-hub[data-pane="problems"] .tu-pats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

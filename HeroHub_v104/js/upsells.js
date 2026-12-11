@@ -138,15 +138,29 @@
   // team total comes from the database (hub_upsell_goal), not from `rows`.
   var goals = {};   // 'YYYY-MM' -> { goal, sold, set_in } | 'loading' | 'error'
   function goalOf(k){ var g = goals[k]; return g && typeof g === 'object' ? g : null; }
+  // A forced reload keeps the goal on screen until the new numbers land (no skeleton flash); only the newest
+  // request for a month is painted.
+  var goalSeq = {};
   function loadGoal(k, force){
     if(!window.HubDB || !HubDB.client || (!force && goals[k] && goals[k] !== 'error')) return Promise.resolve();
-    goals[k] = 'loading';
+    var had = goalOf(k), seq = goalSeq[k] = (goalSeq[k] || 0) + 1;
+    if(!had) goals[k] = 'loading';
     return HubDB.client.rpc('hub_upsell_goal', { p_month: k }).then(function(r){
       if(r.error) throw r.error;
+      if(seq !== goalSeq[k]) return;
       var d = r.data || {};
       goals[k] = { goal: d.goal == null ? null : Number(d.goal), sold: Number(d.sold) || 0, set_in: d.set_in || null };
-    }).catch(function(){ goals[k] = 'error'; }).then(function(){ paintGoal(k); });
+    }).catch(function(){ if(seq === goalSeq[k] && !had) goals[k] = 'error'; }).then(function(){ if(seq === goalSeq[k]) paintGoal(k); });
   }
+  // After an upsell is logged, approved, declined or deleted, the team total for its month changes on the server.
+  function refreshGoal(x){ var k = x && String(x.date || x.at || '').slice(0, 7); if(k && goals[k]) loadGoal(k, true); }
+  // Dollars typed as text: an optional $, commas only as thousands separators, at most two decimals. NaN otherwise.
+  function parseMoney(v){
+    var t = String(v == null ? '' : v).replace(/\s+/g, '').replace(/^\$/, '');
+    if(!/^(\d{1,3}(,\d{3})+|\d+)(\.\d{0,2})?$|^\.\d{1,2}$/.test(t)) return NaN;
+    return Math.round(parseFloat(t.replace(/,/g, '')) * 100) / 100;
+  }
+  var MAX_AMOUNT = 1000000;   // the same cap as Checks
   function loadGoals(keys, force){ return Promise.all(keys.map(function(k){ return loadGoal(k, force); })); }
   function paintGoal(k){
     if(k === month){ var el = $('up-goal'); if(el){ el.outerHTML = goalHtml(); countGoal(); } var hg = $('up-hgoal'); if(hg) hg.outerHTML = heroGoalHtml(); }
@@ -572,6 +586,7 @@
       // hub_upsell_status writes who decided (decidedBy uid, decidedByName, decidedAt, managerNote) itself.
     }catch(e){ if(pli) pli.classList.remove('pgm-out'); if(li) li.classList.remove('is-leaving', 'is-leaving-ok'); if(wli) wli.classList.remove('is-leaving', 'is-leaving-ok'); hhNotice(serverSays(e) || 'That didn’t save. Check your signal and try again.', 'error'); return; }
     Object.assign(x, data);
+    refreshGoal(x);
     if(Array.isArray(rows)){ var inRows = rows.filter(function(r){ return r.id === id; })[0]; if(inRows && inRows !== x) Object.assign(inRows, data); }
     queue = (queue || []).filter(function(r){ return r.id !== id; }).concat(st === 'submitted' ? [x] : []);
     setTimeout(renderWidget, wli ? 320 : 0);
@@ -603,7 +618,7 @@
       if(r.error) throw r.error;
     }
     catch(e){ hhNotice(serverSays(e) || 'That upsell couldn’t be deleted. Check your signal and try again.', 'error'); return; }
-    rows = rows.filter(function(r){ return r.id !== id; }); render(); hhNotice('Upsell deleted.', 'success');
+    rows = rows.filter(function(r){ return r.id !== id; }); render(); refreshGoal(x); hhNotice('Upsell deleted.', 'success');
   }
   function copyPayroll(){
     var appr = (rows || []).filter(function(x){ return String(x.date || x.at || '').slice(0, 7) === month && status(x) === 'approved'; });
@@ -693,7 +708,7 @@
         + (hasP ? '<option value="__none">None, products only</option>' : '')
         + SERVICES.map(function(s){ return '<option value="' + esc(s) + '">' + esc(s) + '</option>'; }).join('') + '</select>'
         + '<input class="field-input up-other" id="up-other" type="text" maxlength="80" placeholder="What was it?" hidden></div>'
-        + '<div class="field-row" id="up-amt-row"><label class="field-label" for="up-amt">' + (hasP ? 'Service amount' : 'Upsell amount') + '</label><div class="up-amt"><span>$</span><input class="field-input" id="up-amt" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0"></div></div></div>'
+        + '<div class="field-row" id="up-amt-row"><label class="field-label" for="up-amt">' + (hasP ? 'Service amount' : 'Upsell amount') + '</label><div class="up-amt"><span>$</span><input class="field-input" id="up-amt" type="text" inputmode="decimal" autocomplete="off" maxlength="16" placeholder="0"></div></div></div>'
       + prodHtml
       + '<p class="up-preview" id="up-preview" aria-live="polite"></p>'
       + '<div class="row2"><div class="field-row"><label class="field-label" for="up-cust">Customer name <span class="sa-req" aria-hidden="true">*</span></label><input class="field-input" id="up-cust" type="text" maxlength="80" placeholder="Customer’s name" required aria-required="true" autocomplete="off"></div>'
@@ -719,7 +734,7 @@
     var units = function(){ return prods.reduce(function(t, p){ return t + (qty[p.id] || 0); }, 0); };
     var pTotal = function(){ return prods.reduce(function(t, p){ return t + (qty[p.id] || 0) * (Number(p.price) || 0); }, 0); };
     var pEarn = function(){ return prods.reduce(function(t, p){ return t + (qty[p.id] || 0) * (Number(p.earn) || 0); }, 0); };
-    var svcAmount = function(){ return svc === '__none' ? 0 : Math.round((parseFloat($('up-amt').value) || 0) * 100) / 100; };
+    var svcAmount = function(){ if(svc === '__none') return 0; var v = parseMoney($('up-amt').value); return isNaN(v) ? 0 : v; };
     // "Came from": only with products, and only when the person has no truck or a manager logs for someone else.
     var fromKey = '';
     var syncFrom = function(){
@@ -770,7 +785,11 @@
       var picked = prods.filter(function(p){ return (qty[p.id] || 0) > 0; });
       if(none && !picked.length) return fail('Add at least one product, or pick the service you sold.', 'up-svc');
       if(!none && !service) return fail(svc === 'Other' ? 'Say what you sold.' : 'Pick what you sold.', svc === 'Other' ? 'up-other' : 'up-svc');
-      if(!none && !(amount > 0)) return fail(hasP ? 'Enter the service amount in dollars.' : 'Enter the upsell amount in dollars.', 'up-amt');
+      var amtRaw = none ? '' : $('up-amt').value.trim(), amtVal = parseMoney(amtRaw);
+      if(!none && !amtRaw) return fail(hasP ? 'Enter the service amount in dollars.' : 'Enter the upsell amount in dollars.', 'up-amt');
+      if(!none && isNaN(amtVal)) return fail('Type the amount in dollars and cents, like 250.00.', 'up-amt');
+      if(!none && amtVal < 0.01) return fail('The amount has to be at least $0.01.', 'up-amt');
+      if(amount + pTotal() >= MAX_AMOUNT) return fail('That amount looks too big. An upsell has to be under ' + money(MAX_AMOUNT) + '.', 'up-amt');
       if(!customer) return fail('Add the customer’s name so a manager can check the invoice.', 'up-cust');
       if(!$('up-addr').value.trim()) return fail('Add the customer’s address so a manager can match it to the job.', 'up-addr');
       var fromRow = $('up-from-row'), place = fromRow && !fromRow.hidden ? $('up-from').value : '';
@@ -803,7 +822,7 @@
         data.id = id; data.by = uid; data.byName = name; data.at = new Date().toISOString();
         if(Array.isArray(rows)) rows.unshift(data);
         month = String(data.date).slice(0, 7); filter = 'all';
-        close(); render();
+        close(); render(); refreshGoal(data);
         if(picked.length) setTimeout(load, 800);
         hhNotice(mgr ? 'Saved and approved. ' + staffName + ' earns ' + money2(earnsOf(data)) + '.' : 'Sent to a manager for approval. You’ll get a notification when it’s decided.', 'success');
         var first = document.querySelector('#up-body .up-item'); if(first) first.classList.add('is-new');
@@ -848,7 +867,7 @@
     }
     var s = $('upsells'); if(!(s && s.classList.contains('active'))) return;
     load();
-    if(!live && window.HubDB && HubDB.subscribe){ live = true; HubDB.subscribe(TABLE, function(){ clearTimeout(liveT); liveT = setTimeout(function(){ var s = $('upsells'); if(s && s.classList.contains('active')) load(); else rows = rows && rows !== 'error' ? rows : null; }, 400); }); }
+    if(!live && window.HubDB && HubDB.subscribe){ live = true; HubDB.subscribe(TABLE, function(){ clearTimeout(liveT); liveT = setTimeout(function(){ var s = $('upsells'), on = s && s.classList.contains('active'); Object.keys(goals).forEach(function(k){ if((k !== month || !on) && goals[k] !== 'loading') delete goals[k]; }); if(on){ load(); loadGoal(month, true); } else rows = rows && rows !== 'error' ? rows : null; }, 400); }); }
   }
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire); else wire();
   var prior = window.hhAfterSignIn;
