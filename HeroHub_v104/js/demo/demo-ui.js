@@ -46,13 +46,25 @@
       }
     }
   }
-  // Menus are drawn when opened, so look after clicks and key presses instead of watching every DOM change.
-  function schedule(){ setTimeout(relabel, 40); setTimeout(relabel, 350); }
+  // Menus are drawn when opened, so look after clicks, key presses and page changes (goTo, also when code calls it,
+  // and the hash) instead of watching every DOM change. Pages that draw late (Settings) get a later pass too.
+  function schedule(){ setTimeout(relabel, 40); setTimeout(relabel, 350); setTimeout(relabel, 900); }
+  function hookGo(){
+    var g = window.goTo;
+    if(typeof g !== 'function' || g.__demoRelabel) return;
+    var w = function(){ var r = g.apply(this, arguments); schedule(); return r; };
+    for(var k in g) if(Object.prototype.hasOwnProperty.call(g, k)) w[k] = g[k];
+    w.__demoRelabel = true;
+    window.goTo = w;
+  }
 
   function start(){
     build();
     document.addEventListener('click', schedule, true);
     document.addEventListener('keydown', schedule, true);
+    window.addEventListener('hashchange', schedule);
+    // Other files wrap goTo as they load; wrap the newest one so a page opened from code is relabelled too.
+    hookGo(); var n = 0, t = setInterval(function(){ hookGo(); if(++n > 40) clearInterval(t); }, 500);
     schedule();
   }
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();

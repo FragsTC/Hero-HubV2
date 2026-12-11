@@ -187,3 +187,19 @@ html[data-theme="dark"], body.dark-mode { --hq-lift: 0 1px 2px rgba(0, 0, 0, .3)
   .hq-dlg, .hq-dlg-scrim, .hq-menu, .hq-tip, .hq-tags .hq-tag, .m3-tab[aria-selected="true"]:after, .hq-swipe-face, .m-modal-card { animation: none !important; transition: none !important; }
   :is(.btn-primary, .btn-secondary, .btn-ghost, .btn-approve, .btn-deny, .hh-mo-tile):hover, :is(.btn-primary, .btn-secondary, .btn-ghost):active { transform: none !important; }
 }
+/* Account menu email: breaks only before the @ (js/layout.js adds the break point); a part too long for the line still
+   wraps rather than running off the menu. */
+.m-menu .m-menu-mail, .m-menu.is-pop .m-menu-mail, .m-menu #m-menu-meta { word-break: normal; overflow-wrap: break-word; }
+.m-menu-head > div { min-width: 0; }
+/* Field Reports (js/reports.js) and Touch-Up Quote (js/calc.js): the blue page header on phones and the Duo; the
+   screen's own title row steps aside, as on Commercial & Drone Quote. */
+@media (max-width: 1023px) {
+  #reports:has(#hq-rep-hero .pgh) > .tool-topbar, #touchup:has(#hq-tu-hero .pgh) > .tool-topbar { display: none !important; }
+  #hq-rep-hero .pgh, #hq-tu-hero .pgh { margin-bottom: 12px; }
+}
+/* Page header titles use the page's full menu name (one name per page), so a long one wraps to a second line instead
+   of being cut short ("Touch-Up Quote", "Commercial & Drone Quote"). Names that fit stay on one line. */
+@media (max-width: 1023px) {
+  .pgh .pgh-title { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: normal; }
+  .pgx-ann-hero .pgh-title { font-size: 17px; }   /* "Announcements" is one long word: a size that fits beside the search and bell */
+}

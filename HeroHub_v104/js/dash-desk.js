@@ -91,26 +91,26 @@
   // id: [title, icon, tone, who ('all' | 'mgr' | 'field'), value() -> { v, sub, hot } | null, go()]
   function todayD(){ return window.hqTodayData || null; }
   var TILES = {
-    checks_out: ['Checks not received', 'cheque', 'wa', 'mgr', function(){ var c = D.checks; return c && { v: money(c.sum), sub: plural(c.n, 'check') + ' not received', hot: c.n > 0 }; }, function(){ go('checks'); }],
-    my_checks: ['My checks to turn in', 'cheque', 'wa', 'field', function(){ var c = D.checks; return c && { v: String(c.n), sub: c.n ? money(c.sum) + ' to bring to the office' : 'Checks to turn in', hot: c.late.length > 0 }; }, function(){ go('checks'); }],
-    checks_late: ['Overdue checks', 'alert-triangle', 'er', 'mgr', function(){ var c = D.checks; if(!c) return null; var s = c.late.reduce(function(a, x){ return a + Number(x.amount || 0); }, 0); return { v: String(c.late.length), sub: c.late.length ? money(s) + ' past reminder date' : 'Overdue checks', hot: c.late.length > 0 }; }, function(){ go('checks'); }],
-    upsells: ['Upsells to approve', 'check-circle', 'ok', 'mgr', function(){ var n = num('hq-upq-count'); return n == null ? { v: '0', sub: 'Upsells to approve' } : { v: String(n), sub: 'Upsells to approve', hot: n > 0 }; }, function(){ go('upsells'); }],
-    pto_review: ['Time off to review', 'calendar-event', 'pr', 'mgr', function(){ var n = num('ed-admin-pto'); return n == null ? null : { v: String(n), sub: 'Time off to review', hot: n > 0 }; }, function(){ go('timeoff', function(){ if(typeof window.showManagerEntry === 'function') window.showManagerEntry(); }); }],
-    truck_issues: ['Open truck issues', 'truck', 'er', 'mgr', function(){ var d = todayD(); return d && d.issues ? { v: String(d.issues.length), sub: 'Open truck issues', hot: d.issues.length > 0 } : null; }, function(){ go('truckinspect'); }],
-    insp_week: ['Truck inspections this week', 'clipboard-check', 'ok', 'mgr', function(){ var d = todayD(), w = d && d.weekSum; if(!w) return null; var bad = w.failed + w.missed; return { v: w.need ? w.done + '/' + w.need : '0', sub: bad ? [w.failed ? w.failed + ' failed' : '', w.missed ? w.missed + ' missed' : ''].filter(Boolean).join(' · ') : 'Inspections done this week', hot: bad > 0 }; }, function(){ go('truckinspect'); }],
-    trucks_out: ['Trucks out today', 'truck', 'pr', 'mgr', function(){ var d = todayD(); return d && d.rolling ? { v: String(d.rolling.length), sub: 'Trucks out today' } : null; }, function(){ go('truckinspect'); }],
-    tools_repair: ['Tools that need repair', 'tool', 'wa', 'mgr', function(){ var d = todayD(); return d && d.repair ? { v: String(d.repair.length), sub: 'Tools need repair', hot: d.repair.length > 0 } : null; }, function(){ go('assets'); }],
-    tools_out: ['Tools checked out', 'tool', 'pr', 'mgr', function(){ var n = num('ed-admin-checked'); return n == null ? null : { v: String(n), sub: 'Tools checked out' }; }, function(){ go('assets'); }],
-    equip: ['Equipment requests', 'clipboard-check', 'pr', 'all', function(){ return D.equip == null ? null : { v: String(D.equip), sub: isMgr() ? 'Requests waiting' : 'Requests for you', hot: D.equip > 0 }; }, function(){ go('assets', function(){ if(typeof window.assetTab === 'function') window.assetTab('requests'); }); }],
-    off_today: ['Off today', 'calendar-event', 'pr', 'all', function(){ var d = todayD(); return d && d.off ? { v: String(d.off.length), sub: d.off.length === 1 ? 'Person off today' : 'People off today' } : null; }, function(){ go('calendar'); }],
-    my_tools: ['My tools out', 'tool', 'pr', 'all', function(){ var n = num('ed-my-tools'); return n == null ? null : { v: String(n), sub: 'Tools checked out to me' }; }, function(){ go('assets', function(){ if(typeof window.assetTab === 'function') window.assetTab('my-tools'); }); }],
-    ack: ['Announcements to read', 'speakerphone', 'pr', 'all', function(){ var n = num('ed-ack-needed'); return n == null ? null : { v: String(n), sub: 'Announcements to acknowledge', hot: n > 0 }; }, function(){ if(typeof window.hubSwitchTab === 'function') window.hubSwitchTab('chat'); setTimeout(function(){ window.goTo && window.goTo('announcements'); }, 120); }],
-    board_urgent: ['Urgent board items', 'layout-kanban', 'er', 'mgr', function(){ var b = D.board; if(!b) return null; var n = b.items.filter(function(i){ return priRank(i.pri) === 0; }).length; return { v: String(n), sub: 'Urgent board items', hot: n > 0 }; }, function(){ go('boards'); }],
-    board_late: ['Overdue board items', 'clock-hour-4', 'er', 'mgr', function(){ var b = D.board; if(!b) return null; var n = b.items.filter(function(i){ return i.late; }).length; return { v: String(n), sub: 'Overdue board items', hot: n > 0 }; }, function(){ go('boards'); }],
-    board_week: ['Board items due this week', 'clock-hour-4', 'wa', 'mgr', function(){ var b = D.board; if(!b) return null; var t = todayYmd(), e = addDays(7), n = b.items.filter(function(i){ return i.due && i.due >= t && i.due <= e; }).length; return { v: String(n), sub: 'Due in the next 7 days' }; }, function(){ go('boards'); }],
-    board_mine: ['Board items assigned to me', 'user', 'pr', 'mgr', function(){ var b = D.board; if(!b) return null; var u = me().uid, n = b.items.filter(function(i){ return i.who === u; }).length; return { v: String(n), sub: 'Assigned to me' }; }, function(){ go('boards'); }]
+    checks_out: ['Checks Not Received', 'cheque', 'wa', 'mgr', function(){ var c = D.checks; return c && { v: money(c.sum), sub: plural(c.n, 'check') + ' not received', hot: c.n > 0 }; }, function(){ go('checks'); }],
+    my_checks: ['My Checks to Turn In', 'cheque', 'wa', 'field', function(){ var c = D.checks; return c && { v: String(c.n), sub: c.n ? money(c.sum) + ' to bring to the office' : 'Checks to turn in', hot: c.late.length > 0 }; }, function(){ go('checks'); }],
+    checks_late: ['Overdue Checks', 'alert-triangle', 'er', 'mgr', function(){ var c = D.checks; if(!c) return null; var s = c.late.reduce(function(a, x){ return a + Number(x.amount || 0); }, 0); return { v: String(c.late.length), sub: c.late.length ? money(s) + ' past reminder date' : 'Overdue checks', hot: c.late.length > 0 }; }, function(){ go('checks'); }],
+    upsells: ['Upsells to Approve', 'check-circle', 'ok', 'mgr', function(){ var n = num('hq-upq-count'); return n == null ? { v: '0', sub: 'Upsells to approve' } : { v: String(n), sub: 'Upsells to approve', hot: n > 0 }; }, function(){ go('upsells'); }],
+    pto_review: ['Time Off to Review', 'calendar-event', 'pr', 'mgr', function(){ var n = num('ed-admin-pto'); return n == null ? null : { v: String(n), sub: 'Time off to review', hot: n > 0 }; }, function(){ go('timeoff', function(){ if(typeof window.showManagerEntry === 'function') window.showManagerEntry(); }); }],
+    truck_issues: ['Open Truck Issues', 'truck', 'er', 'mgr', function(){ var d = todayD(); return d && d.issues ? { v: String(d.issues.length), sub: 'Open truck issues', hot: d.issues.length > 0 } : null; }, function(){ go('truckinspect'); }],
+    insp_week: ['Truck Inspections This Week', 'clipboard-check', 'ok', 'mgr', function(){ var d = todayD(), w = d && d.weekSum; if(!w) return null; var bad = w.failed + w.missed; return { v: w.need ? w.done + '/' + w.need : '0', sub: bad ? [w.failed ? w.failed + ' failed' : '', w.missed ? w.missed + ' missed' : ''].filter(Boolean).join(' · ') : 'Inspections done this week', hot: bad > 0 }; }, function(){ go('truckinspect'); }],
+    trucks_out: ['Trucks Out Today', 'truck', 'pr', 'mgr', function(){ var d = todayD(); return d && d.rolling ? { v: String(d.rolling.length), sub: 'Trucks out today' } : null; }, function(){ go('truckinspect'); }],
+    tools_repair: ['Tools That Need Repair', 'tool', 'wa', 'mgr', function(){ var d = todayD(); return d && d.repair ? { v: String(d.repair.length), sub: 'Tools need repair', hot: d.repair.length > 0 } : null; }, function(){ go('assets'); }],
+    tools_out: ['Tools Checked Out', 'tool', 'pr', 'mgr', function(){ var n = num('ed-admin-checked'); return n == null ? null : { v: String(n), sub: 'Tools checked out' }; }, function(){ go('assets'); }],
+    equip: ['Equipment Requests', 'clipboard-check', 'pr', 'all', function(){ return D.equip == null ? null : { v: String(D.equip), sub: isMgr() ? 'Requests waiting' : 'Requests for you', hot: D.equip > 0 }; }, function(){ go('assets', function(){ if(typeof window.assetTab === 'function') window.assetTab('requests'); }); }],
+    off_today: ['Off Today', 'calendar-event', 'pr', 'all', function(){ var d = todayD(); return d && d.off ? { v: String(d.off.length), sub: d.off.length === 1 ? 'Person off today' : 'People off today' } : null; }, function(){ go('calendar'); }],
+    my_tools: ['My Tools Out', 'tool', 'pr', 'all', function(){ var n = num('ed-my-tools'); return n == null ? null : { v: String(n), sub: 'Tools checked out to me' }; }, function(){ go('assets', function(){ if(typeof window.assetTab === 'function') window.assetTab('my-tools'); }); }],
+    ack: ['Announcements to Read', 'speakerphone', 'pr', 'all', function(){ var n = num('ed-ack-needed'); return n == null ? null : { v: String(n), sub: 'Announcements to acknowledge', hot: n > 0 }; }, function(){ if(typeof window.hubSwitchTab === 'function') window.hubSwitchTab('chat'); setTimeout(function(){ window.goTo && window.goTo('announcements'); }, 120); }],
+    board_urgent: ['Urgent Board Items', 'layout-kanban', 'er', 'mgr', function(){ var b = D.board; if(!b) return null; var n = b.items.filter(function(i){ return priRank(i.pri) === 0; }).length; return { v: String(n), sub: 'Urgent board items', hot: n > 0 }; }, function(){ go('boards'); }],
+    board_late: ['Overdue Board Items', 'clock-hour-4', 'er', 'mgr', function(){ var b = D.board; if(!b) return null; var n = b.items.filter(function(i){ return i.late; }).length; return { v: String(n), sub: 'Overdue board items', hot: n > 0 }; }, function(){ go('boards'); }],
+    board_week: ['Board Items Due This Week', 'clock-hour-4', 'wa', 'mgr', function(){ var b = D.board; if(!b) return null; var t = todayYmd(), e = addDays(7), n = b.items.filter(function(i){ return i.due && i.due >= t && i.due <= e; }).length; return { v: String(n), sub: 'Due in the next 7 days' }; }, function(){ go('boards'); }],
+    board_mine: ['Board Items Assigned to Me', 'user', 'pr', 'mgr', function(){ var b = D.board; if(!b) return null; var u = me().uid, n = b.items.filter(function(i){ return i.who === u; }).length; return { v: String(n), sub: 'Assigned to me' }; }, function(){ go('boards'); }]
   };
-  var GROUPS = [['Money & office', ['checks_out', 'my_checks', 'checks_late', 'upsells']], ['Boards', ['board_urgent', 'board_late', 'board_week', 'board_mine']], ['Team & equipment', ['pto_review', 'off_today', 'insp_week', 'truck_issues', 'trucks_out', 'tools_repair', 'tools_out', 'my_tools', 'equip', 'ack']]];
+  var GROUPS = [['Money & Office', ['checks_out', 'my_checks', 'checks_late', 'upsells']], ['Boards', ['board_urgent', 'board_late', 'board_week', 'board_mine']], ['Team & Equipment', ['pto_review', 'off_today', 'insp_week', 'truck_issues', 'trucks_out', 'tools_repair', 'tools_out', 'my_tools', 'equip', 'ack']]];
   function tileOk(id){ var t = TILES[id]; if(!t) return false; return t[3] === 'all' || (t[3] === 'mgr' ? isMgr() : !isMgr()); }
   function defaultTiles(){ return isMgr() ? ['checks_out', 'board_urgent', 'pto_review', 'truck_issues'] : ['my_checks', 'my_tools', 'ack', 'off_today']; }
   var tiles = null;
@@ -229,8 +229,8 @@
     body.addEventListener('drop', function(e){ var li = e.target.closest('li[data-i]'); if(!li || dragI < 0) return; e.preventDefault(); var to = +li.getAttribute('data-i'); pick.splice(to, 0, pick.splice(dragI, 1)[0]); dragI = -1; render(); });
     body.addEventListener('dragend', function(){ dragI = -1; render(); });
     render();
-    window.hhSheet({ title: 'Customize your tiles', body: body, wide: 560, actions: [
-      { label: 'Reset to default', kind: 'text', run: function(){ saveTiles(null); snack('Tiles reset'); } },
+    window.hhSheet({ title: 'Customize Your Tiles', body: body, wide: 560, actions: [
+      { label: 'Reset to Default', kind: 'text', run: function(){ saveTiles(null); snack('Tiles reset'); } },
       { label: 'Cancel', kind: 'text' },
       { label: 'Save', kind: 'filled', run: function(){ if(!pick.length){ snack('Pick at least one tile', 'error'); return false; } saveTiles(pick.slice()); snack('Tiles saved'); } }
     ] });
@@ -250,7 +250,7 @@
     var head = document.createElement('header'); head.id = 'hq-desk-head'; head.className = 'hq-desk-head';
     head.innerHTML = '<div><h1 id="hq-desk-hello">' + partOfDay() + '</h1><p id="hq-desk-sub"></p></div>';
     var glance = document.createElement('section'); glance.id = 'hq-glance'; glance.className = 'hq-glance'; glance.setAttribute('aria-label', 'At a glance');
-    glance.innerHTML = '<div class="hq-glance-bar"><span>At a glance</span><button type="button" id="hq-glance-edit">' + ic('edit', 14) + 'Customize</button></div><div id="hq-glance-tiles" class="hq-glance-tiles"></div>';
+    glance.innerHTML = '<div class="hq-glance-bar"><span>At a Glance</span><button type="button" id="hq-glance-edit">' + ic('edit', 14) + 'Customize</button></div><div id="hq-glance-tiles" class="hq-glance-tiles"></div>';
     dash.insertBefore(glance, dash.firstChild); dash.insertBefore(head, glance);
     $('hq-glance-edit').onclick = function(){ if(typeof window.hhDashEdit === 'function' && document.querySelector('.hq-w')) window.hhDashEdit(true); else openTilePicker(); };
     $('hq-glance-tiles').addEventListener('click', function(e){ var b = e.target.closest('[data-tile]'); if(b && TILES[b.getAttribute('data-tile')]) TILES[b.getAttribute('data-tile')][5](); });
@@ -402,7 +402,18 @@
     loadTiles(); refresh();
   }
   setInterval(function(){ if(document.visibilityState === 'visible' && Date.now() - lastAt > 120000) refresh(); }, 30000);
-  document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'visible' && Date.now() - lastAt > 60000) refresh(); });
+  document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'visible' && Date.now() - lastAt > 10000) refresh(); });
+  // A check logged or marked received (js/checks.js sends hq:checks-changed): the tiles and the menu's Checks count
+  // follow right away. Coming back to Home refreshes too, so they are right even without the event.
+  var again = false;
+  function refreshNow(){ if(busy){ again = true; return; } refresh().then(function(){ if(again){ again = false; refreshNow(); } }); }
+  document.addEventListener('hq:checks-changed', function(){ clearTimeout(refreshNow.t); refreshNow.t = setTimeout(refreshNow, 150); });
+  (function watchHome(){
+    var hs = $('home'); if(!hs){ if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watchHome); return; }
+    var was = hs.classList.contains('active');
+    new MutationObserver(function(){ var on = hs.classList.contains('active'); if(on && !was && me().uid && Date.now() - lastAt > 3000) refreshNow(); was = on; })
+      .observe(hs, { attributes: true, attributeFilter: ['class'] });
+  })();
   if(window.hqBoards && window.hqBoards.onChange) window.hqBoards.onChange(function(){ clearTimeout(refresh.t); refresh.t = setTimeout(refresh, 800); });
   var prior = window.hhAfterSignIn;
   window.hhAfterSignIn = function(){ if(prior) try{ prior(); }catch(e){} tiles = null; start(); };

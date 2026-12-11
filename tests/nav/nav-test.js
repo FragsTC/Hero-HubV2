@@ -143,8 +143,8 @@ const CASES = {
     await wait(s.page, 900);
     const b = await subs(s.page, 'boards');
     check(b.open, 'Boards links not open on Boards');
-    check(b.labels.slice(0, 4).join('|') === 'Tim’s board|Daniel’s board|Dylan’s board|Ryan’s board', 'board links: ' + b.labels.join('|'));
-    check(b.labels[b.labels.length - 1] === 'New item', '+ row missing: ' + b.labels.join('|'));
+    check(b.labels.slice(0, 4).join('|') === 'Tim’s Board|Daniel’s Board|Dylan’s Board|Ryan’s Board', 'board links: ' + b.labels.join('|'));
+    check(b.labels[b.labels.length - 1] === 'New Item', '+ row missing: ' + b.labels.join('|'));
     check(await s.page.$eval('[data-nav-sub="board:B1"]', el => el.classList.contains('is-current')), 'current board not marked');
     await s.page.click('#hh-desktop-sidebar [data-nav-sub="board:B2"]');
     await wait(s.page, 700);
@@ -165,7 +165,7 @@ const CASES = {
     // Forms: the damage waiver opens straight to filling it in.
     await s.page.evaluate(() => goTo('forms'));
     await wait(s.page, 500);
-    check((await subs(s.page, 'forms')).labels.join('|') === 'Damage waiver|Start a form', 'form links: ' + (await subs(s.page, 'forms')).labels.join('|'));
+    check((await subs(s.page, 'forms')).labels.join('|') === 'Damage Waiver|Start a Form', 'form links: ' + (await subs(s.page, 'forms')).labels.join('|'));
     await s.page.click('#hh-desktop-sidebar [data-nav-sub="form:damage-waiver"]');
     await wait(s.page, 500);
     check(await s.page.evaluate(() => hqForms.state.view === 'fill' && !!document.getElementById('fm-f-customerName')), 'waiver link did not open the fill-in form');
@@ -278,7 +278,7 @@ const CASES = {
     check(await label(s.page, 'upsells') === 'Upsells', 'upsells label for field');
     await s.page.click('#hh-desktop-sidebar .m-nav-more[data-more="timeoff"]');
     const t = await subs(s.page, 'timeoff');
-    check(t.labels.join('|') === 'Mine|Team|Request time off', 'field time off links: ' + t.labels.join('|'));
+    check(t.labels.join('|') === 'Mine|Team|Request Time Off', 'field time off links: ' + t.labels.join('|'));
     check(!(await s.page.$('#hh-desktop-sidebar [data-nav-sub="boards:new"]')) || !(await s.page.$eval('#hh-desktop-sidebar [data-nav-sub="boards:new"]', el => el.offsetParent !== null)), 'field sees + New item');
     await s.page.click('#hh-desktop-sidebar .m-nav-more[data-more="truckinspect"]');
     check(await s.page.evaluate(() => !document.querySelector('#hh-desktop-sidebar [data-nav-sub^="truck:"] .m-nav-sub-n')), 'field sees truck link counts');

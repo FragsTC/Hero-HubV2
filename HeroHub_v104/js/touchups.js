@@ -128,12 +128,12 @@
     if(!window.hqHero) return '';
     if(!isMgr()){
       var wk = weekMine();
-      return hqHero({ icon: 'squeegee', title: 'Touch-ups', sub: 'Your jobs', cls: 'pgx-tu', body: wk.length
+      return hqHero({ icon: 'squeegee', title: 'Touch-Ups', sub: 'Your jobs', cls: 'pgx-tu', body: wk.length
         ? '<div class="pgh-big">' + wk.length + '<u>' + 'this week' + '</u></div><p class="pgh-sub">The +5 no touch-ups bonus is off for this week. A new week starts Monday.</p>'
         : '<div class="pgh-big tu-calm">None this week</div><p class="pgh-sub">Your +5 no touch-ups bonus is on track.</p>' });
     }
     var op = rows.filter(function(r){ return st(r) !== 'fixed'; }), lt = rows.filter(late).length, sc = rows.filter(function(r){ return st(r) === 'scheduled'; }).length;
-    return hqHero({ icon: 'squeegee', title: 'Touch-ups', sub: op.length ? (lt ? lt + ' overdue for a date' : 'Nothing overdue') : 'All caught up', cls: 'pgx-tu', body: op.length
+    return hqHero({ icon: 'squeegee', title: 'Touch-Ups', sub: op.length ? (lt ? lt + ' overdue for a date' : 'Nothing overdue') : 'All caught up', cls: 'pgx-tu', body: op.length
       ? '<div class="pgh-big">' + op.length + '<u>open</u></div><div class="pgh-chips">' + (op.length - sc ? '<span class="pgh-chip' + (lt ? ' red' : '') + '">' + plural(op.length - sc, 'needs a date', 'need a date') + '</span>' : '') + (sc ? '<span class="pgh-chip">' + sc + ' scheduled</span>' : '') + (function(){ var K = kpis(), t = trend(K.n, K.prev); return t ? '<span class="pgh-chip">' + esc(t) + '</span>' : ''; })() + '</div>'
       : '<div class="pgh-big tu-calm">Nothing open</div><p class="pgh-sub">When the call center or a customer reports a miss, log it here.</p>' });
   }
@@ -580,8 +580,8 @@
     var box = $('touchups-root'); if(!box || loaded) return;
     var err = !loading && loadErr;
     var hero = window.hqHero ? (err
-      ? hqHero({ icon: 'squeegee', title: 'Touch-ups', sub: 'Not loaded', cls: 'pgx-tu', body: '<div class="pgh-big tu-calm">Couldn’t load touch-ups</div><p class="pgh-sub">' + esc(loadErr) + '</p><button type="button" class="pgh-btn" data-tu-retry>' + ic('refresh', 20) + '<span>Try again</span></button>' })
-      : hqHero({ icon: 'squeegee', title: 'Touch-ups', sub: 'Loading…', cls: 'pgx-tu', body: '<p class="pgh-sub" role="status">Loading touch-ups…</p>' })) : '';
+      ? hqHero({ icon: 'squeegee', title: 'Touch-Ups', sub: 'Not loaded', cls: 'pgx-tu', body: '<div class="pgh-big tu-calm">Couldn’t load touch-ups</div><p class="pgh-sub">' + esc(loadErr) + '</p><button type="button" class="pgh-btn" data-tu-retry>' + ic('refresh', 20) + '<span>Try again</span></button>' })
+      : hqHero({ icon: 'squeegee', title: 'Touch-Ups', sub: 'Loading…', cls: 'pgx-tu', body: '<p class="pgh-sub" role="status">Loading touch-ups…</p>' })) : '';
     box.innerHTML = '<div class="tu-page">' + hero + (err ? '<section class="tu-card tu-state" role="alert"><b>Couldn’t load touch-ups</b><p>' + esc(loadErr) + '</p><button type="button" class="btn-secondary" data-tu-retry>Try again</button></section>'
       : '<section class="tu-card m-skel-card tu-state" aria-busy="true"><span class="m-skel m-skel-line" style="width:40%"></span><span class="m-skel m-skel-block"></span></section>') + '</div>';
   }

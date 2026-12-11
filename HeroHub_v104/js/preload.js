@@ -290,8 +290,15 @@ function annMarkVisibleRead(){
   });
 }
 
+// Unread announcements: the one count the menu, the bell, the Home tiles, Admin and this page all use. A post is
+// unread when it is newer than the last time you opened Announcements and hasn't expired.
+function annUnreadCount(){
+  var last=Math.max(annLastSeen||0,parseInt(localStorage.getItem('wh-ann-last')||'0',10)||0);
+  return annItems.filter(function(a){return a&&!annIsExpired(a)&&(a.ts||0)>last;}).length;
+}
+window.hhAnnUnread=annUnreadCount;
 function annUpdateBadge(){
-  var unread=annVisibleItems().filter(function(a){return (a.ts||0)>annLastSeen;}).length;
+  var unread=annUnreadCount();
   var badge=document.getElementById('home-ann-badge');
   if(badge){if(unread>0){badge.textContent=unread>9?'!':unread;badge.style.display='flex';}else badge.style.display='none';}
 }
@@ -300,7 +307,8 @@ async function annLoad(){
   annEnsureLive();
   annRender();
   setTimeout(annMarkVisibleRead,400);
-  if(annVisibleItems().length){annLastSeen=annVisibleItems()[0].ts||Date.now();localStorage.setItem('wh-ann-last',annLastSeen);annUpdateBadge();}
+  // Seen up to the newest post (the list starts with pinned ones, which can be older).
+  if(annVisibleItems().length){annLastSeen=Math.max(annLastSeen||0,annVisibleItems().reduce(function(m,a){return Math.max(m,a.ts||0);},0))||Date.now();localStorage.setItem('wh-ann-last',annLastSeen);annUpdateBadge();if(window.hhPaintNav)window.hhPaintNav();}
 }
 
 async function annPost(){

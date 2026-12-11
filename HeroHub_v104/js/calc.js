@@ -136,33 +136,54 @@
     return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   }
   function who(email){ var n = String(email || '').split('@')[0]; return n ? n.charAt(0).toUpperCase() + n.slice(1) : 'Someone'; }
+  // Recent quotes, one list for the desktop widget and the phone Home (js/mob-dash.js): commercial and drone quotes
+  // (quotes) and residential quotes (hub_res_quotes, the Residential Quote page), newest first.
+  // Each: { kind: 'c' | 'r', id, title, sub, total, who, at (ms) }.
+  async function recentQuotes(limit){
+    var c = window.HubDB && HubDB.client; if(!c) return [];
+    var res = await Promise.all([
+      c.from('quotes').select('id,name,customer,city,st,price,annual,updated_by_email,created_by_email,updated_at').order('updated_at', { ascending: false }).limit(25),
+      HubDB.list ? Promise.resolve(HubDB.list('hub_res_quotes', { limit: 200 })).catch(function(){ return null; }) : null
+    ]);
+    if(res[0] && res[0].error && !res[1]) throw res[0].error;
+    var q = [];
+    if(res[0] && !res[0].error) (res[0].data || []).forEach(function(r){
+      var place = [r.city, r.st].filter(Boolean).join(', ');
+      q.push({ kind: 'c', id: r.id, title: r.name || r.customer || 'Commercial quote', sub: [r.customer && r.name ? r.customer : '', place].filter(Boolean).join(' · '), total: Number(r.price || 0), who: who(r.updated_by_email || r.created_by_email), at: Date.parse(r.updated_at) || 0 });
+    });
+    var rq = res[1]; (Array.isArray(rq) ? rq : rq ? Object.keys(rq).map(function(k){ var x = rq[k]; if(x && !x.id) x.id = k; return x; }) : []).forEach(function(r){
+      if(!r) return;
+      q.push({ kind: 'r', id: r.id, title: r.name || 'Residential quote', sub: r.address || 'Residential', total: Number(r.total || 0), who: r.seller || r.createdBy || '', at: Number(r.savedAt || r.ts || 0) || Date.parse(r.savedAt) || 0 });
+    });
+    q.sort(function(x, y){ return y.at - x.at; });
+    return limit ? q.slice(0, limit) : q;
+  }
+  window.hqRecentQuotes = recentQuotes;
   async function loadQuotes(){
     var list = $('hq-quotes-list'); if(!list || !window.HubDB || !HubDB.client) return;
     // Only admins and managers have the widget (and may read quotes).
     var role = String((window.authUser || {}).role || '').toLowerCase(); if(role !== 'admin' && role !== 'manager') return;
-    try{
-      var r = await HubDB.client.from('quotes').select('id,name,customer,city,st,price,annual,updated_by_email,created_by_email,updated_at').order('updated_at', { ascending: false }).limit(5);
-      if(r.error) throw r.error;
-      render(r.data || []);
-    }catch(e){
+    try{ render(await recentQuotes(5)); }
+    catch(e){
       list.innerHTML = '<div class="hq-quotes-empty"><strong>Couldn’t load quotes</strong><span>Check your signal, then tap Refresh.</span></div>';
     }
   }
   function render(rows){
     var list = $('hq-quotes-list'); if(!list) return;
-    if(!rows.length){ list.innerHTML = '<div class="hq-quotes-empty"><strong>No quotes yet</strong><span>Quotes saved in the calculator show up here.</span></div>'; return; }
+    var lead = document.querySelector('#hq-quotes-card .hq-quotes-head p'); if(lead) lead.textContent = 'Residential, commercial and drone quotes, newest first.';
+    if(!rows.length){ list.innerHTML = '<div class="hq-quotes-empty"><strong>No quotes yet</strong><span>Quotes saved in Residential Quote or the calculator show up here.</span></div>'; return; }
     list.innerHTML = rows.map(function(q){
-      var place = [q.city, q.st].filter(Boolean).join(', ');
-      return '<button type="button" class="hq-quote-row" data-quote="' + esc(q.id) + '">'
-        + '<span class="hq-quote-ic">' + ic('building-skyscraper', 18) + '</span>'
-        + '<span class="hq-quote-main"><strong>' + esc(q.name || q.customer || 'Untitled quote') + '</strong><span>' + esc([q.customer && q.name ? q.customer : '', place].filter(Boolean).join(' · ') || 'No address yet') + '</span></span>'
-        + '<span class="hq-quote-side"><strong>' + money(q.price) + '</strong><span>' + esc([who(q.updated_by_email || q.created_by_email), ago(q.updated_at)].filter(Boolean).join(' · ')) + '</span></span>'
+      return '<button type="button" class="hq-quote-row" data-quote="' + esc(q.id) + '" data-kind="' + q.kind + '">'
+        + '<span class="hq-quote-ic">' + ic(q.kind === 'r' ? 'calculator' : 'building-skyscraper', 18) + '</span>'
+        + '<span class="hq-quote-main"><strong>' + esc(q.title) + '</strong><span>' + esc(q.sub || 'No address yet') + '</span></span>'
+        + '<span class="hq-quote-side"><strong>' + money(q.total) + '</strong><span>' + esc([q.who, q.at ? ago(new Date(q.at).toISOString()) : ''].filter(Boolean).join(' · ')) + '</span></span>'
         + '</button>';
     }).join('');
   }
   document.addEventListener('click', function(e){
     var row = e.target.closest && e.target.closest('.hq-quote-row[data-quote]');
-    if(row) hqCalcOpen('/quotes/' + encodeURIComponent(row.getAttribute('data-quote')));
+    if(row && row.getAttribute('data-kind') === 'r'){ if(window.goTo) window.goTo('pricing'); }
+    else if(row) hqCalcOpen('/quotes/' + encodeURIComponent(row.getAttribute('data-quote')));
   });
   window.hqQuotesRefresh = loadQuotes;
 
@@ -175,18 +196,28 @@
     if(!box){ box = document.createElement('div'); box.id = 'hq-calc-hero'; scr.insertBefore(box, scr.firstChild); }
     if(!window.hqHero.phone()){ if(box.innerHTML) box.innerHTML = ''; fit(); return; }
     if(box.firstChild) { fit(); return; }   // already drawn
-    box.innerHTML = window.hqHero({ icon: 'building-skyscraper', title: 'Quote', sub: 'Commercial & drone', label: 'Commercial & Drone Quote', cls: 'hq-calc-pgh',
+    box.innerHTML = window.hqHero({ icon: 'building-skyscraper', title: 'Commercial & Drone Quote', sub: 'Saved quotes and the 3D drone measure', label: 'Commercial & Drone Quote', cls: 'hq-calc-pgh',
       body: '<div class="pgh-chips"><button type="button" class="pgh-chip" onclick="hqCalcFull(true)">Full screen</button>' +
         '<button type="button" class="pgh-chip" onclick="hqCalcNewTab()">Open in new tab</button></div>' });
     fit();
   }
+  // Touch-Up Quote (the calculator in js/app.js, tuCalc): the same blue page header on phones and the Duo.
+  function paintTuHero(){
+    var scr = $('touchup'); if(!scr || !window.hqHero) return;
+    var box = $('hq-tu-hero');
+    if(!box){ box = document.createElement('div'); box.id = 'hq-tu-hero'; scr.insertBefore(box, scr.firstChild); }
+    if(!window.hqHero.phone()){ if(box.innerHTML) box.innerHTML = ''; return; }
+    if(box.firstChild) return;
+    box.innerHTML = window.hqHero({ icon: 'brush', title: 'Touch-Up Quote', sub: 'What a return visit really costs' });
+  }
   function init(){
     wire();
-    paintHero();
+    paintHero(); paintTuHero();
+    if(heroMQ){ if(heroMQ.addEventListener) heroMQ.addEventListener('change', paintTuHero); else if(heroMQ.addListener) heroMQ.addListener(paintTuHero); }
     if(heroMQ){ if(heroMQ.addEventListener) heroMQ.addEventListener('change', paintHero); else if(heroMQ.addListener) heroMQ.addListener(paintHero); }
     var hook = setInterval(function(){
       if(typeof window.goTo !== 'function' || window.goTo.__hqCalc) return;
-      var prior = window.goTo; window.goTo = function(id){ var to = id === 'commercial' ? 'calc' : id, r = prior.apply(this, [to].concat([].slice.call(arguments, 1))); if(to === 'calc') paintHero(); return r; };
+      var prior = window.goTo; window.goTo = function(id){ var to = id === 'commercial' ? 'calc' : id, r = prior.apply(this, [to].concat([].slice.call(arguments, 1))); if(to === 'calc') paintHero(); if(to === 'touchup') paintTuHero(); return r; };
       window.goTo.__hqCalc = true; clearInterval(hook);
     }, 200);
   }

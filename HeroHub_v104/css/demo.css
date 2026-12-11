@@ -25,3 +25,6 @@ body.hq-demo-on.hq-calc-full #hq-demo-banner { display: none; }
 .hqd-card p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--m-text-2); }
 /* Phones and the Duo have no top bar: the page itself starts below the banner. */
 body.hq-demo-on:not(.hh-desktop-ui) { padding-top: var(--hq-demo-h); }
+/* Tablets and the unfolded Duo without a side status bar: the navigation rail (css/m3.css) starts below the banner,
+   so its logo isn't covered. The banner already draws under the status bar, so the rail's own inset isn't needed. */
+body.hq-demo-on.m3-rail .m3-nav { top: var(--hq-demo-h); padding-top: 14px; }

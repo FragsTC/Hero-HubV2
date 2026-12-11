@@ -17,6 +17,7 @@
   function me(){ return window.authUser || {}; }
   function role(){ return String(me().role || '').toLowerCase(); }
   function toast(msg, ok){ if(window.hhNotice) window.hhNotice(msg, ok === false ? 'error' : 'success'); else if(window.pwShowToast) window.pwShowToast(msg, ok === false ? 'red' : 'green'); }
+  function snack(msg, kind){ if(window.hhSnack) window.hhSnack(msg, { kind: kind || 'ok' }); else toast(msg, kind !== 'error'); }
   var ROLE_LABELS = { admin: 'Administrator', manager: 'Manager', sales: 'Sales', field: 'Field tech' };
 
   var S = { staff: null, staffLoaded: false, push: null, titleBusy: false, updating: false, errs: null };
@@ -106,12 +107,12 @@
     var perm = typeof Notification === 'undefined' ? 'none' : Notification.permission;
     if(!('setAppBadge' in navigator)) why = standalone ? 'This phone can’t put numbers on the icon (needs iOS 16.4 or later).' : 'Open Hero HQ from its Home Screen icon, then try again.';
     else if(perm !== 'granted') why = 'Turn on phone notifications above first. The number needs them.';
-    if(why){ S.badgeMsg = why; render(); return; }
+    if(why){ S.badgeMsg = why; render(); snack(why, 'info'); return; }
     try{ if(navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.controller.postMessage({ type: 'hh-badge', n: 3 }); }catch(e){}
     navigator.setAppBadge(3).then(function(){
       S.badgeMsg = 'Sent a 3 to the icon. Go to your Home Screen and look; it goes back to your real count when you return. No number? Check Settings › Notifications › Hero HQ › Badges, and that a Focus isn’t hiding badges.';
-      render();
-    }, function(e){ S.badgeMsg = 'Your phone refused it' + (e && e.name ? ' (' + e.name + ')' : '') + '.'; render(); });
+      render(); snack('Sent a 3 to the Hero HQ icon. Check your Home Screen.');
+    }, function(e){ S.badgeMsg = 'Your phone refused it' + (e && e.name ? ' (' + e.name + ')' : '') + '.'; render(); snack(S.badgeMsg, 'error'); });
   }
 
   function signInHtml(){
@@ -142,7 +143,7 @@
   function aboutHtml(){
     return section('about', 'info', 'primary', 'About', 'Hero HQ for Window Hero staff.',
       row('Version', 'New versions install on their own when the app opens. Get it now if someone told you about a fix.', '<span class="st-ver">' + esc(version()) + '</span>') +
-      '<div class="st-row st-row-act"><button type="button" class="fx-btn" data-st-update' + (S.updating ? ' disabled' : '') + '>' + ic('refresh', 18) + (S.updating ? 'Getting the latest…' : 'Get latest version') + '</button></div>');
+      '<div class="st-row st-row-act"><button type="button" class="fx-btn" data-st-update' + (S.updating ? ' disabled' : '') + '>' + ic('refresh', 18) + (S.updating ? 'Getting the Latest…' : 'Get Latest Version') + '</button></div>');
   }
 
   // ---------- app errors (admins) ----------
@@ -218,7 +219,7 @@
     if(ph()){
       // Phones: the mockup's order. Profile, About and App errors open from the version line under Sign out.
       root.innerHTML = heroHtml() + '<div class="st-list">' + appearanceHtml() + pushHtml() + signInHtml() + '</div>' +
-        '<button type="button" class="st-signout" data-st-signout>' + ic('logout', 20) + 'Sign out</button>' +
+        '<button type="button" class="st-signout" data-st-signout>' + ic('logout', 20) + 'Sign Out</button>' +
         '<button type="button" class="st-verline" data-st-more aria-expanded="' + !!S.more + '" aria-controls="st-more">Hero HQ ' + esc(version()) + '<span>' + (S.more ? 'Hide details' : 'Profile, version and more') + '</span></button>' +
         '<div class="st-list" id="st-more"' + (S.more ? '' : ' hidden') + '>' + profileHtml() + aboutHtml() + errorsHtml() + '</div>';
     } else
@@ -315,6 +316,8 @@
   // Ask the service worker for the newest release; when one is waiting, switch to it, then reload either way.
   async function getLatest(){
     if(S.updating) return;
+    // The demo lives only in this page: a reload would wipe everything tried so far, so it says so and stays put.
+    if(window.HQDemo){ snack('Not Available in the Demo. The demo always runs the latest version.', 'info'); return; }
     S.updating = true; render();
     var reload = function(){ try{ location.reload(); }catch(e){} };
     try{

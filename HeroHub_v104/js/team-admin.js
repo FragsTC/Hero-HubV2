@@ -231,7 +231,7 @@
     var afind = '<button type="button" class="pgh-rb" data-pgx-afind aria-label="Search people" aria-expanded="' + fx + '">' + ic('search', 20) + '</button>';
     var swap = function(h){ var k = 0; return h.replace(/<button type="button" class="pgh-rb" data-pgh="search"[^>]*>[\s\S]*?<\/button>/g, function(m){ return k++ === 0 ? find : afind; }); };
     var still = !!host.querySelector('.pgh');
-    if(!all.length){ host.innerHTML = window.hqHero ? swap(window.hqHero({ icon: 'users', title: 'Team', cls: 'pgx-team-hero' + (still ? ' pgx-still' : ''),
+    if(!all.length){ host.innerHTML = window.hqHero ? swap(window.hqHero({ icon: 'users', title: 'Team Directory', cls: 'pgx-team-hero' + (still ? ' pgx-still' : ''),
       body: '<div class="pgx-tm-eh">No one here yet</div><div class="pgx-hsub">' + (isAdmin() ? 'Add each person with Add person and they show up here.' : 'People show up here once an admin adds them.') + '</div>' })) : ''; return; }
     var online = {}; try{ (window.tcOnlineList ? window.tcOnlineList() : []).forEach(function(o){ if(o && o.uid) online[o.uid] = 1; }); }catch(e){}
     var on = all.filter(function(x){ return online[uidOf(x)]; }).length;
@@ -242,7 +242,7 @@
     var big = work ? '<div class="pgh-big pgx-tm-big"><span>' + work + '</span><u>working today</u></div>' : '<div class="pgx-tm-eh">Everyone’s off today</div>';
     var line = [on ? on + ' online now' : 'No one online right now'];
     if(work && offNow.length) line.push(offNow.length + ' off today');
-    host.innerHTML = window.hqHero ? swap(window.hqHero({ icon: 'users', title: 'Team', sub: all.length + (all.length === 1 ? ' person' : ' people'), cls: 'pgx-team-hero' + (still ? ' pgx-still' : ''),
+    host.innerHTML = window.hqHero ? swap(window.hqHero({ icon: 'users', title: 'Team Directory', sub: all.length + (all.length === 1 ? ' person' : ' people'), cls: 'pgx-team-hero' + (still ? ' pgx-still' : ''),
       body: big + '<div class="pgx-faces" aria-hidden="true">' + faces + '</div><div class="pgx-hsub">' + esc(line.join(' · ')) + '</div>', aside: ph ? offAside(wk) : null })) : '';
   }
 

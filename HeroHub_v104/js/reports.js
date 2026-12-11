@@ -176,7 +176,20 @@
       + (body ? '<div class="rp-body">' + body + '</div>' : '') + (side ? '<div class="rp-acts">' + side + '</div>' : '') + '</div>';
   }
   function bits(list){ return list.filter(Boolean).map(function(x){ return esc(x); }).join(', '); }
+  // Phones and the Duo: the same blue page header as every other page (js/page-hero.js), so the page starts at the top
+  // instead of under an empty top bar. Laptops keep their top bar.
+  var heroMQ = window.matchMedia ? window.matchMedia('(max-width: 1023px)') : null;
+  function paintHero(){
+    var scr = $('reports'); if(!scr || !window.hqHero) return;
+    var box = $('hq-rep-hero');
+    if(!box){ box = document.createElement('div'); box.id = 'hq-rep-hero'; scr.insertBefore(box, scr.firstChild); }
+    if(!window.hqHero.phone()){ if(box.innerHTML) box.innerHTML = ''; return; }
+    if(box.firstChild) return;
+    box.innerHTML = window.hqHero({ icon: 'clipboard-check', title: 'Field Reports', sub: 'Damage, injuries and expenses' });
+  }
+  if(heroMQ){ if(heroMQ.addEventListener) heroMQ.addEventListener('change', paintHero); else if(heroMQ.addListener) heroMQ.addListener(paintHero); }
   function render(){
+    paintHero();
     var host = $('hq-reports'); if(!host) return;
     host.classList.add('pc', 'pc-b');
     var mgr = isManager(), list = cache[tab];

@@ -559,8 +559,8 @@
   window.foSetCond = function(tag, c){ FO.cond[tag] = c; };
   window.foGearCat = function(c){ FO.gearCat = c; render(); };
   window.foGearSearch = function(q){ FO.gearQuery = q; render(); var el = document.getElementById('fo-gear-q'); if(el){ el.focus(); el.setSelectionRange(q.length, q.length); } };
-  window.foStep = function(delta){
-    if(delta > 0 && !validate()) return;
+  window.foStep = async function(delta){
+    if(delta > 0){ var ok = validate(); if(ok && typeof ok.then === 'function') ok = await ok; if(!ok) return; }
     var was = FO.step;
     FO.step = Math.max(1, Math.min(STEPS[FO.mode].length, FO.step + delta));
     render();
@@ -569,13 +569,28 @@
     var root = document.getElementById('fo-myday-root'); if(root && root.getBoundingClientRect().top < 0) root.scrollIntoView({ block: 'start' });
     setTimeout(function(){ var el = document.getElementById('fo-hours'); if(el && !el.value) el.focus(); }, 40);
   };
+  var HOURS_MAX = 99999;   // no engine hour meter on the fleet reads anywhere near this; a typo usually adds digits
+  function ask(msg, okLabel){ return typeof window.hqConfirm === 'function' ? window.hqConfirm(msg, { ok: okLabel }) : Promise.resolve(true); }
+  // Returns true / false, or a promise of one when it has to ask first.
   function validate(){
     var t = chosenTruck();
-    if(FO.step === 1){ if(!t){ hhToast(FO.truck === '__other' ? 'Type the vehicle’s name.' : 'Pick a truck first.', 'error'); return false; } return true; }
+    if(FO.step === 1){
+      if(!t){ hhToast(FO.truck === '__other' ? 'Type the vehicle’s name.' : 'Pick a truck first.', 'error'); return false; }
+      // Starting a truck someone else has out today: say who, and go on only if they mean it.
+      var st = FO.mode === 'start' && FO.truck !== '__other' ? truckState(t) : null;
+      if(st && st.inUse && !mine(st.inUse)){
+        var who = st.inUse.employee || 'someone', since = st.inUse.ts ? ' since ' + new Date(st.inUse.ts).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
+        return ask(t + ' is out with ' + who + since + '. Start your day on it anyway?', 'Use ' + t);
+      }
+      return true;
+    }
     if(FO.step === 2){
       var n = num(FO.hours);
       if(!isFinite(n)){ hhToast('Enter the engine hour reading.', 'error'); return false; }
       if(n < 0){ hhToast('Engine hours can’t be negative.', 'error'); return false; }
+      if(n > HOURS_MAX){ hhToast('That reading looks too high. Check the hour meter and enter it again.', 'error'); return false; }
+      var lr = lastReading(t), last = lr ? num(lr.value) : NaN;
+      if(FO.mode === 'start' && isFinite(last) && n - last > 500) return ask('That’s ' + fmtH(n - last) + ' h more than the last reading for ' + t + ' (' + fmtH(last) + ' h). Is the meter right?', 'Yes, It’s Right');
       if(FO.mode === 'end'){ var s = startToday(t); if(s && n < num(s.start)){ hhToast('Ending hours (' + fmtH(n) + ') are lower than today’s start (' + fmtH(num(s.start)) + '). Check the meter.', 'error'); return false; } }
     }
     return true;
@@ -605,6 +620,7 @@
   window.foStartSubmit = async function(){
     var t = chosenTruck(), n = num(FO.hours);
     if(!t || !isFinite(n) || n < 0){ hhToast('Truck and engine hours are needed.', 'error'); return; }
+    if(n > HOURS_MAX){ hhToast('That reading looks too high. Check the hour meter and enter it again.', 'error'); FO.step = 2; render(); return; }
     if(FO.truck !== '__other' && truckState(t).shop){ hhToast(t + ' is out of service. Pick another truck.', 'error'); FO.step = 1; render(); return; }
     var btn = document.getElementById('fo-submit'); if(btn){ btn.disabled = true; btn.innerHTML = 'Saving…'; }
     var lines = [], failed = false, t0 = Date.now(), mil = milesValue();

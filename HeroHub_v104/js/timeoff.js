@@ -1441,7 +1441,7 @@ window.hh54RenderManagerCommandCenter = function(){
     const todayEvents=eventsForDate(start);
     const rows=[];
     todayEvents.forEach(e=>rows.push(hh54Item(e.title, e.note || eventTypeLabel(e.type), eventTypeLabel(e.type))));
-    todayReqs.forEach(r=>rows.push(hh54Item(r.employee, isSick(r) ? requestMeta(r) : `${r.status.toUpperCase()} · ${requestHours(r)} hrs`, r.status)));
+    todayReqs.forEach(r=>rows.push(hh54Item(r.employee, isSick(r) ? requestMeta(r) : `${r.status.charAt(0).toUpperCase()+r.status.slice(1)} · ${requestHours(r)} hrs`, r.status)));
     todayList.innerHTML=rows.length?rows.join(''):'No PTO or company events today.';
   }
 

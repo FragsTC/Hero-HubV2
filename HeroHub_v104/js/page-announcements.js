@@ -88,7 +88,7 @@
         + (ann.requireAck ? (function(c){ return '<div><b>Confirmed they read it</b>' + (c.length ? esc(c.join(', ')) : 'Nobody yet') + '</div>'; })(annAckNames(ann).filter(function(n){ return String(n).toLowerCase() !== String(ann.author || '').toLowerCase(); })) : '')
         + '<div><b>Posted</b>' + esc(ann.author || 'Team') + ' · ' + when(ann.ts) + (hides(ann) ? ' · ' + hides(ann) : '') + '</div>'
         + '<div class="pgx-pin-acts"><button type="button" onclick="annTogglePin(\'' + esc(ann.id) + '\')">' + ic('pin', 16) + (ann.pinned ? 'Unpin' : 'Pin to top') + '</button><button type="button" onclick="annDelete(\'' + esc(ann.id) + '\')">' + ic('trash', 16) + 'Delete</button></div></div>' : '';
-    return window.hqHero({ icon: 'speakerphone', title: 'News', sub: expired ? 'Hidden (expired)' : (ann.pinned ? 'Pinned ' : 'Posted ') + dayWord(ann.ts), cls: 'pgx-ann-hero', body:
+    return window.hqHero({ icon: 'speakerphone', title: 'Announcements', sub: expired ? 'Hidden (expired)' : (ann.pinned ? 'Pinned ' : 'Posted ') + dayWord(ann.ts), cls: 'pgx-ann-hero', body:
       '<div class="pgx-pin" data-key="' + esc(ann.id) + '"><span class="pgh-chip' + (ann.priority === 'urgent' ? ' red' : '') + '">' + t[0] + '</span>'
       + '<h2>' + esc(ann.title) + '</h2><p class="pgx-pin-text' + (long && !open[ann.id] ? ' is-clamped' : '') + '">' + esc(body) + '</p>'
       + (long ? '<button type="button" class="pgx-pin-more" onclick="annToggleMore(\'' + esc(ann.id) + '\')">' + (open[ann.id] ? 'Show less' : 'Read more') + '</button>' : '')
@@ -127,11 +127,11 @@
     var admin = annIsAdmin();
     if(!items.length){
       if(!annLoaded && window.authUser){
-        host.innerHTML = window.hqHero({ icon: 'speakerphone', title: 'News', sub: 'Loading the latest posts', cls: 'pgx-ann-hero' });
+        host.innerHTML = window.hqHero({ icon: 'speakerphone', title: 'Announcements', sub: 'Loading the latest posts', cls: 'pgx-ann-hero' });
         if(window.hhSkeleton && !feed.querySelector('.m-skel-list')) hhSkeleton(feed, 3);
         return;
       }
-      host.innerHTML = window.hqHero({ icon: 'speakerphone', title: 'News', sub: 'Nothing pinned', cls: 'pgx-ann-hero', body:
+      host.innerHTML = window.hqHero({ icon: 'speakerphone', title: 'Announcements', sub: 'Nothing pinned', cls: 'pgx-ann-hero', body:
         '<div class="pgh-big pgx-ann-none">All quiet</div><div class="pgh-sub">' + (admin ? 'Post news, schedule changes or reminders for the whole team.' : 'Company news will show up here.') + '</div>'
         + (admin ? '<button type="button" class="pgh-btn" data-ann-empty-new>' + ic('pen-new', 20) + 'Post an announcement</button>' : '') });
       feed.innerHTML = '';

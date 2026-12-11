@@ -1478,9 +1478,12 @@ async function adminDashboardLoad(){
 
     var unread='0';
     try{
+      if(typeof window.hhAnnUnread==='function'&&window.annItems&&window.annItems.length)unread=window.hhAnnUnread();
+      else{
       var ann=await hh51FetchJsonCached('ann','hub_announcements',30000);
       var last=parseInt(localStorage.getItem('wh-ann-last')||'0');
-      unread=Object.values(ann||{}).filter(function(a){return (a.ts||0)>last;}).length;
+      unread=Object.values(ann||{}).filter(function(a){return (a.ts||0)>last&&!(a.expiresTs&&a.expiresTs<Date.now());}).length;
+      }
     }catch(e){unread='—';}
     adminDashSet('ad-announcements',unread);
 
@@ -2942,7 +2945,7 @@ async function employeeDashboardLoad(){
     var urgent=ann.filter(function(a){return a.priority==='urgent';}).length;
     var key=(typeof annUserKey==='function')?annUserKey(name):norm(name).replace(/[^a-z0-9]/g,'_');
     var ack=ann.filter(function(a){return a.requireAck&&(!a.acks||!a.acks[key]);}).length;
-    var unread=ann.filter(function(a){return a.ts>((parseInt(localStorage.getItem('wh-ann-last')||'0'))||0);}).length;
+    var unread=typeof window.hhAnnUnread==='function'?window.hhAnnUnread():ann.filter(function(a){return a.ts>((parseInt(localStorage.getItem('wh-ann-last')||'0'))||0);}).length;
 
     var tos={};
     try{tos=(window.whTimeOffStats&&await window.whTimeOffStats())||{};}catch(e){}
@@ -2987,7 +2990,7 @@ async function employeeDashboardLoad(){
     if(typeof window.hhUpdateTeamToday==='function')window.hhUpdateTeamToday();
     var isManagerView=hhApplyManagerOverview();
     if(isManagerView){
-      setText('mcc-unread-msgs', unread+ack);
+      setText('mcc-unread-msgs', unread+' / '+ack);   // the label reads "Unread / acknowledgements": the same two numbers the menu and News show
       setText('hh-mo-review-meta', inspectionNeedsReview>0?(inspectionNeedsReview+' inspection'+(inspectionNeedsReview===1?'':'s')+' to review'):'');
       setText('hh-mo-oos-meta', trucksOut.length?(trucksOut.length+' truck'+(trucksOut.length===1?'':'s')+' out of service'):'');
       // Jobs at risk (high-risk coverage days) is filled in by hh54RenderManagerCommandCenter in timeoff.js.

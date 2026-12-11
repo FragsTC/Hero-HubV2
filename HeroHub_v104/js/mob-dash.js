@@ -103,16 +103,9 @@
   }
   async function loadMgr(){
     var c = db(); if(!c) return;
-    var res = await Promise.all([loadBoard(), safe(c.from('quotes').select('id,name,customer,city,st,price,annual,updated_by_email,created_by_email,updated_at').order('updated_at', { ascending: false }).limit(25)),
-      safe(window.HubDB.list ? window.HubDB.list('hub_res_quotes', { limit: 200 }) : null)]);
-    var q = [];
-    if(res[1] && !res[1].error) (res[1].data || []).forEach(function(r){
-      q.push({ kind: 'c', id: r.id, title: r.name || r.customer || 'Commercial quote', total: Number(r.price || 0), who: String(r.updated_by_email || r.created_by_email || '').split('@')[0], at: Date.parse(r.updated_at) || 0 });
-    });
-    (Array.isArray(res[2]) ? res[2] : vals(res[2])).forEach(function(r){
-      q.push({ kind: 'r', id: r.id, title: [r.name, r.address].filter(Boolean).join(', ') || 'Residential quote', total: Number(r.total || 0), who: r.seller || r.createdBy || '', at: Number(r.savedAt || r.ts || 0) || Date.parse(r.savedAt) || 0 });
-    });
-    S.quotes = q.sort(function(a, b){ return b.at - a.at; });
+    // Recent quotes: the same list as the desktop widget (js/calc.js hqRecentQuotes).
+    var res = await Promise.all([loadBoard(), safe(window.hqRecentQuotes ? window.hqRecentQuotes() : null)]);
+    S.quotes = Array.isArray(res[1]) ? res[1] : (S.quotes || []);
     if(W){   // the inner screen's team upsells card needs every upsell, not only mine
       var u = await safe(c.from('hub_upsells').select('id, data, created_by, created_at').order('created_at', { ascending: false }).limit(1000));
       if(u && !u.error) S.ups = (u.data || []).map(function(r){ var x = Object.assign({}, r.data || {}); x.by = r.created_by; x.at = r.created_at; return x; });
@@ -179,14 +172,14 @@
 
   function heroTechBefore(sh0){
     var truck = lastTruck(), gear = myGear(), insp = truckInspected(truck);
-    var steps = [['Truck inspected', insp], ['Gear checked out', gear.length > 0], ['Start my day', false]];
+    var steps = [['Truck inspected', insp], ['Gear checked out', gear.length > 0], ['Start My Day', false]];
     var done = steps.filter(function(s){ return s[1]; }).length, next = steps.filter(function(s){ return !s[1]; })[0];
     var pill = sh0.state === 'ended' ? '<span class="md-spill"><i></i>Day ended at ' + esc(hm(sh0.end.ts)) + '</span>' : '<span class="md-spill"><i></i>Not started yet</span>';
     return '<section class="md-hero" aria-label="Morning checklist">' + (W ? '' : notch()) + who(greet(), truck ? truck + ' today' : dateLine()) + pill +
       '<div class="md-htitle">Morning checklist</div><div class="md-segs" role="img" aria-label="' + done + ' of ' + steps.length + ' done">' +
       steps.map(function(s){ return '<b' + (s[1] ? ' class="on"' : '') + '></b>'; }).join('') + '</div>' +
       '<div class="md-segl"><span>' + done + ' of ' + steps.length + ' done</span><span>' + esc(next ? 'Next: ' + next[0] : '') + '</span></div>' +
-      '<button type="button" class="md-hbtn" data-md="start">' + ic('sunrise', 20) + 'Start my day</button></section>';
+      '<button type="button" class="md-hbtn" data-md="start">' + ic('sunrise', 20) + 'Start My Day</button></section>';
   }
   function dateLine(){ return new Date().toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' }); }
   function heroClock(sh0){
@@ -200,7 +193,7 @@
       '<div class="md-clock" data-md-clock="' + st.ts + '" aria-live="off">' + clockText(st.ts) + '</div>' +
       '<div class="md-tl" aria-hidden="true"><b style="left:' + l.toFixed(1) + '%;width:' + w.toFixed(1) + '%"></b><span class="now" style="left:' + now.toFixed(1) + '%"></span></div>' +
       '<div class="md-tlx" aria-hidden="true">' + marks.map(function(m){ return '<span>' + esc(m) + '</span>'; }).join('') + '</div>' +
-      '<button type="button" class="md-hbtn" data-md="end">' + ic('sunset', 20) + 'End my day</button></section>';
+      '<button type="button" class="md-hbtn" data-md="end">' + ic('sunset', 20) + 'End My Day</button></section>';
   }
   function clockText(ts){ var s = Math.max(0, Math.floor((Date.now() - ts) / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h + ':' + String(m).padStart(2, '0') + '<span>:' + String(s % 60).padStart(2, '0') + '</span>'; }
 
@@ -227,8 +220,8 @@
     }
     var on = sh0.state === 'on';
     return '<section class="md-hero is-dark" aria-label="My board">' + (W ? '' : notch()) + who(greet(), sub) + body +
-      '<div class="md-hbtns"><button type="button" class="md-hbtn" data-md="board">Open my board</button>' +
-      '<button type="button" class="md-hbtn is-blue" data-md="' + (on ? 'end' : 'start') + '">' + ic(on ? 'sunset' : 'sunrise', 20) + (on ? 'End day' : 'Start day') + '</button></div></section>';
+      '<div class="md-hbtns"><button type="button" class="md-hbtn" data-md="board">Open My Board</button>' +
+      '<button type="button" class="md-hbtn is-blue" data-md="' + (on ? 'end' : 'start') + '">' + ic(on ? 'sunset' : 'sunrise', 20) + (on ? 'End My Day' : 'Start My Day') + '</button></div></section>';
   }
 
   // Week strip (Mon to Sat) and the timeline of the chosen day.
@@ -309,7 +302,7 @@
     var pk = pts.indexOf(Math.max.apply(null, pts)), dot = total > 0 ? '<i class="md-pk" style="left:' + f(xy[pk][0] / W * 100) + '%;top:' + f(xy[pk][1]) + 'px"></i>' : '';
     var tag = prev > 0 ? Math.round((total - prev) / prev * 100) : null;
     var month = new Date().toLocaleDateString([], { month: 'long' });
-    return '<button type="button" class="md-t md-trend" data-md="upsells" aria-label="My upsells in ' + month + ': ' + money(total) + '"><div class="l">My upsells</div><div class="s">' + month + '</div><div class="big">' + money(total) + '</div>' +
+    return '<button type="button" class="md-t md-trend" data-md="upsells" aria-label="My upsells in ' + month + ': ' + money(total) + '"><div class="l">My Upsells</div><div class="s">' + month + '</div><div class="big">' + money(total) + '</div>' +
       (tag != null ? '<span class="tag" title="Compared with this point last month">' + (tag >= 0 ? '+' : '') + tag + '%<span class="m-sr"> vs last month</span></span>' : '') +
       '<div class="md-area">' + dot + '<svg class="area" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="md-up-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3FA2E8" stop-opacity=".55"/><stop offset="1" stop-color="#3FA2E8" stop-opacity="0"/></linearGradient></defs>' +
       '<path d="' + line + ' L' + W + ' ' + H + ' L0 ' + H + 'Z" fill="url(#md-up-g)"/><path d="' + line + '" fill="none" stroke="#3FA2E8" stroke-width="3" vector-effect="non-scaling-stroke"/></svg></div></button>';
@@ -321,7 +314,7 @@
     var oldest = out.reduce(function(a, r){ var t = Date.parse(r.created_at) || 0; return !a || (t && t < a) ? t : a; }, 0);
     var age = oldest ? Math.floor((Date.now() - oldest) / 86400000) : 0;
     var sub = !out.length ? 'All handed in' : 'Oldest ' + (age < 1 ? 'today' : plural(age, 'day'));
-    return '<button type="button" class="md-t md-butter" data-md="checks"><div class="ttl">Checks to hand in</div><div class="sub">' + esc(sub) + '</div><div class="n">' + money(sum) + '</div>' +
+    return '<button type="button" class="md-t md-butter" data-md="checks"><div class="ttl">Checks to Hand In</div><div class="sub">' + esc(sub) + '</div><div class="n">' + money(sum) + '</div>' +
       '<div class="md-ckshape">' + out.slice(0, 4).map(function(){ return '<i aria-hidden="true"></i>'; }).join('') + '<span>' + plural(out.length, 'check') + '</span></div>' + goArrow() + '</button>';
   }
   function shoutTile(){
@@ -341,12 +334,12 @@
   function legend(items){ return '<div class="pc-lg">' + items.map(function(x){ return '<span><i class="pc-d ' + x[0] + '"></i>' + x[1] + '</span>'; }).join('') + '</div>'; }
   function checksCard(){
     var rows = ((window.hqChecks && window.hqChecks.rows ? window.hqChecks.rows() : []) || []).filter(function(r){ return r.status === 'out'; });
-    if(!rows.length) return pcard('g', 'Checks to collect', 'Checks', 'checks', 'All checks are in', 'Every check has been handed in.');
+    if(!rows.length) return pcard('g', 'Checks to Collect', 'Checks', 'checks', 'All checks are in', 'Every check has been handed in.');
     var by = {};
     rows.forEach(function(r){ var k = r.created_by || r.created_by_name; if(!by[k]) by[k] = { uid: r.created_by, name: r.created_by_name || 'Someone', n: 0, amt: 0, oldest: 0, ids: [] }; var g = by[k], t = Date.parse(r.created_at) || 0; g.n++; g.amt += Number(r.amount || 0); g.ids.push(r.id); if(t && (!g.oldest || t < g.oldest)) g.oldest = t; });
     var groups = Object.keys(by).map(function(k){ return by[k]; }).sort(function(a, b){ return a.oldest - b.oldest; });
     var sum = rows.reduce(function(a, r){ return a + Number(r.amount || 0); }, 0);
-    return pcard('g', 'Checks to collect', 'Checks', 'checks', money(sum), plural(rows.length, 'check') + ' still with techs',
+    return pcard('g', 'Checks to Collect', 'Checks', 'checks', money(sum), plural(rows.length, 'check') + ' still with techs',
       '<div class="pc-rows">' + groups.map(function(g){
         var age = g.oldest ? Math.floor((Date.now() - g.oldest) / 86400000) : 0;
         return '<div class="pc-r"><span class="md-ra" style="background:' + tint(g.name) + '">' + esc(initials(g.name)) + onDot(g.uid, g.name) + '</span><div class="pc-t"><b>' + esc(first(g.name)) + '</b><span>' + plural(g.n, 'check') + (age >= 5 ? ', <em>' + plural(age, 'day') + '</em>' : '') + '</span></div>' +
@@ -369,14 +362,14 @@
     var list = rows.filter(function(r){ return equipState(r) !== 'seen'; }).sort(function(a, b){ return (equipState(a) === 'overdue' ? 0 : 1) - (equipState(b) === 'overdue' ? 0 : 1); });
     if(!old){
       var chev = ic('chevron-right', 16);
-      return pcard('p', 'Gear for tomorrow', 'Requests', 'requests', c.overdue ? c.overdue + ' <small>overdue</small>' : c.waiting ? c.waiting + ' <small>waiting</small>' : 'All seen', '',
+      return pcard('p', 'Gear for Tomorrow', 'Requests', 'requests', c.overdue ? c.overdue + ' <small>overdue</small>' : c.waiting ? c.waiting + ' <small>waiting</small>' : 'All seen', '',
         legend([['is-g', c.seen + ' seen'], ['is-y', c.waiting + ' waiting'], ['is-r', c.overdue + ' overdue']]) +
         (list.length ? '<div class="pc-rows">' + list.slice(0, 4).map(function(r){
           var st = equipState(r), items = (r.items || []).map(function(i){ return i && (i.name || i); }).filter(Boolean);
           return '<button type="button" class="pc-r" data-md="requests"><span class="md-ra" style="background:' + tint(r.assignee_name) + '">' + esc(initials(r.assignee_name)) + onDot('', r.assignee_name) + '</span><span class="pc-t"><b>' + esc(items[0] || 'Equipment') + (items.length > 1 ? ' +' + (items.length - 1) : '') + '</b><span><em class="' + (st === 'overdue' ? 'is-r' : 'is-y') + '">' + (st === 'overdue' ? 'Overdue' : 'Waiting') + '</em>, ' + esc([first(r.assignee_name), r.job].filter(Boolean).join(', ')) + '</span></span>' + chev + '</button>';
         }).join('') + '</div>' : ''));
     }
-    return sh('Gear for tomorrow', 'Requests', 'requests') +
+    return sh('Gear for Tomorrow', 'Requests', 'requests') +
       '<div class="md-seg3"><div class="md-mint"><b>' + c.seen + '</b><span>Seen</span></div><div class="md-butter"><b>' + c.waiting + '</b><span>Waiting</span></div><div class="is-bad"><b>' + c.overdue + '</b><span>Overdue</span></div></div>' +
       (list.length ? '<div class="md-card">' + list.slice(0, 4).map(function(r){
         var st = equipState(r), items = (r.items || []).map(function(i){ return i && (i.name || i); }).filter(Boolean);
@@ -386,16 +379,16 @@
   // Inner screen: the same card as a headed panel (peach band).
   function wGear(){
     var h = gearCard(true); if(!h) return '';
-    return '<section class="md-pn is-p" aria-label="Gear for tomorrow">' + pnHead('p', 'tool', 'Gear for tomorrow', '', 'Requests', 'requests') + h.replace(/^[\s\S]*?(<div class="md-seg3">)/, '$1') + '</section>';
+    return '<section class="md-pn is-p" aria-label="Gear for Tomorrow">' + pnHead('p', 'tool', 'Gear for Tomorrow', '', 'Requests', 'requests') + h.replace(/^[\s\S]*?(<div class="md-seg3">)/, '$1') + '</section>';
   }
   function quotesCard(){
-    var q = S.quotes; if(!q) return sh('Recent quotes', 'Quotes', 'quotes') + '<div class="md-skel"></div>';
-    if(!q.length) return pcard('b', 'Recent quotes', 'Quotes', 'quotes', 'No quotes yet', 'Quotes you and the team save show up here.');
+    var q = S.quotes; if(!q) return sh('Recent Quotes', 'Quotes', 'quotes') + '<div class="md-skel"></div>';
+    if(!q.length) return pcard('b', 'Recent Quotes', 'Quotes', 'quotes', 'No quotes yet', 'Quotes you and the team save show up here.');
     var from = dayOf(monday(today())).getTime(), wk = q.filter(function(x){ return x.at >= from; });
     var sum = wk.reduce(function(a, x){ return a + x.total; }, 0), big = wk.filter(function(x){ return x.total >= 1000; }).length;
     function when(t){ var d = new Date(t), k = ymd(d); return k === today() ? 'Today' : k === addDays(today(), -1) ? 'Yesterday' : d.toLocaleDateString([], { month: 'short', day: 'numeric' }); }
     var chev = ic('chevron-right', 16);
-    return pcard('b', 'Recent quotes, this week', 'Quotes', 'quotes', kmoney(sum) + ' <small>quoted</small>', '',
+    return pcard('b', 'Recent Quotes, This Week', 'Quotes', 'quotes', kmoney(sum) + ' <small>quoted</small>', '',
       legend([['is-b', plural(wk.length, 'quote')], ['is-y', big + ' over $1k']]) +
       '<div class="pc-rows">' + q.slice(0, 3).map(function(x){
         return '<button type="button" class="pc-r" data-md="quote" data-kind="' + x.kind + '" data-id="' + esc(x.id) + '"><span class="pc-ic">' + ic('dollar', 20) + '</span><span class="pc-t"><b>' + esc(x.title) + '</b><span>' + (x.at ? when(x.at) : '') + '</span></span><span class="pc-amt">' + money(x.total) + '</span>' + chev + '</button>';
@@ -405,7 +398,7 @@
     var g = S.goal || {}, sold = Number(g.sold || 0), goal = Number(g.goal || 0), t = dayOf(today());
     var left = new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate() - t.getDate(), pct = goal ? Math.min(100, Math.round(sold / goal * 100)) : 0;
     var month = t.toLocaleDateString([], { month: 'long' });
-    return '<button type="button" class="md-goal pc pc-y" data-md="upsells"><div class="l">Team upsells, ' + month + '</div><div class="v">' + money(sold) + (goal ? ' <small>of ' + money(goal) + '</small>' : '') + '</div>' +
+    return '<button type="button" class="md-goal pc pc-y" data-md="upsells"><div class="l">Team Upsells, ' + month + '</div><div class="v">' + money(sold) + (goal ? ' <small>of ' + money(goal) + '</small>' : '') + '</div>' +
       (goal ? '<div class="md-bar"><b style="width:' + pct + '%"></b></div><div class="md-barl"><span>' + pct + '% of goal</span><span>' + plural(left, 'day') + ' left</span></div>' : '<div class="md-barl" style="margin-top:8px"><span>No goal set this month</span><span>' + plural(left, 'day') + ' left</span></div>') +
       '<span class="md-go" aria-hidden="true">' + ic('chevron-right', 18) + '</span></button>';
   }
@@ -421,8 +414,8 @@
     var rows = ((window.hqChecks && window.hqChecks.rows ? window.hqChecks.rows() : []) || []).filter(function(r){ return r.status === 'out'; })
       .sort(function(a, b){ return (Date.parse(a.created_at) || 0) - (Date.parse(b.created_at) || 0); });
     var sum = rows.reduce(function(a, r){ return a + Number(r.amount || 0); }, 0);
-    var head = pnHead('g', 'cheque', 'Checks to collect', rows.length ? '<span class="md-pnb is-due">' + money(sum) + ' out</span>' : '<span class="md-pnb">0</span>', 'Checks', 'checks');
-    if(!rows.length) return '<section class="md-pn is-g" aria-label="Checks to collect">' + head + '<div class="md-pne">' + ic('check-circle', 20) + 'Every check has been handed in.</div></section>';
+    var head = pnHead('g', 'cheque', 'Checks to Collect', rows.length ? '<span class="md-pnb is-due">' + money(sum) + ' out</span>' : '<span class="md-pnb">0</span>', 'Checks', 'checks');
+    if(!rows.length) return '<section class="md-pn is-g" aria-label="Checks to Collect">' + head + '<div class="md-pne">' + ic('check-circle', 20) + 'Every check has been handed in.</div></section>';
     var list = rows.slice(0, 2).map(function(r){
       var age = daysOld(Date.parse(r.created_at)), sub = [first(r.created_by_name || 'Someone'), r.check_no ? 'check ' + r.check_no : ''].filter(Boolean).join(', ');
       return '<div class="md-pr2 md-ckr"><button type="button" class="md-ckgo" data-md="checks"><span class="md-ra" style="background:' + tint(r.created_by_name || '') + '">' + esc(initials(r.created_by_name || '?')) + onDot(r.created_by, r.created_by_name) + '</span>' +
@@ -430,11 +423,11 @@
         '<span class="md-amt">' + money(r.amount) + '<small' + (age >= 4 ? ' class="is-old"' : '') + '>' + (age < 1 ? 'Today' : plural(age, 'day')) + '</small></span></button>' + chkBtn([r.id], r.customer || first(r.created_by_name || 'this check')) + '</div>';
     }).join('');
     var more = rows.length > 2 ? '<button type="button" class="md-pnm" data-md="checks">' + plural(rows.length - 2, 'more check') + '</button>' : '';
-    return '<section class="md-pn is-g" aria-label="Checks to collect">' + head + '<div class="md-pnlist">' + list + '</div>' + more + '</section>';
+    return '<section class="md-pn is-g" aria-label="Checks to Collect">' + head + '<div class="md-pnlist">' + list + '</div>' + more + '</section>';
   }
   function wSchedule(max){
     var ev = dayEvents(today());
-    var head = pnHead('b', 'calendar-event', 'Today’s schedule', '<span class="md-pnb">' + ev.length + '</span>', 'Calendar', 'calendar');
+    var head = pnHead('b', 'calendar-event', 'Today’s Schedule', '<span class="md-pnb">' + ev.length + '</span>', 'Calendar', 'calendar');
     if(!ev.length) return '<section class="md-pn is-b md-grow" aria-label="Today’s schedule">' + head + '<div class="md-pne">' + ic('calendar-event', 20) + 'Nothing on the calendar today.</div></section>';
     var icon = { 'md-butter': 'cloud-rain', 'md-peach': 'sun', 'md-mint': 'users', 'md-sky': 'users' };
     var shown = ev.length > max ? ev.slice(0, max - 1) : ev;
@@ -446,14 +439,14 @@
     return '<section class="md-pn is-b md-grow" aria-label="Today’s schedule">' + head + '<div class="md-pnlist">' + list + '</div>' + more + '</section>';
   }
   function wQuotes(){
-    var head = pnHead('y', 'document', 'Recent quotes', '', 'Quotes', 'quotes'), q = S.quotes;
+    var head = pnHead('y', 'document', 'Recent Quotes', '', 'Quotes', 'quotes'), q = S.quotes;
     var foot = '<button type="button" class="md-pnf" data-md="quotes">' + ic('plus', 18) + 'New quote</button>';
-    if(!q) return '<section class="md-pn is-y md-grow" aria-label="Recent quotes">' + head + '<div class="md-skel"></div></section>';
-    if(!q.length) return '<section class="md-pn is-y md-grow" aria-label="Recent quotes">' + head + '<div class="md-pne">' + ic('document', 20) + 'No quotes saved yet.</div>' + foot + '</section>';
+    if(!q) return '<section class="md-pn is-y md-grow" aria-label="Recent Quotes">' + head + '<div class="md-skel"></div></section>';
+    if(!q.length) return '<section class="md-pn is-y md-grow" aria-label="Recent Quotes">' + head + '<div class="md-pne">' + ic('document', 20) + 'No quotes saved yet.</div>' + foot + '</section>';
     var from = dayOf(monday(today())).getTime(), wk = q.filter(function(x){ return x.at >= from; });
     var sum = wk.reduce(function(a, x){ return a + x.total; }, 0), big = wk.filter(function(x){ return x.total >= 1000; }).length;
     function when(t){ var d = new Date(t), k = ymd(d); return k === today() ? 'today' : k === addDays(today(), -1) ? 'yesterday' : d.toLocaleDateString([], { month: 'short', day: 'numeric' }); }
-    return '<section class="md-pn is-y md-grow" aria-label="Recent quotes">' + head +
+    return '<section class="md-pn is-y md-grow" aria-label="Recent Quotes">' + head +
       '<div class="md-seg3"><div class="md-sky"><b>' + wk.length + '</b><span>This week</span></div><div class="md-mint"><b>' + kmoney(sum) + '</b><span>Quoted</span></div><div class="md-butter"><b>' + big + '</b><span>Over $1k</span></div></div>' +
       '<div class="md-pnlist">' + q.slice(0, 3).map(function(x){
         return '<div class="md-pr2"><span class="md-ri ' + (x.kind === 'r' ? 'md-mint' : 'md-sky') + '">' + ic('dollar', 20) + '</span><span class="md-rt"><b><i>' + esc(x.title) + '</i></b><span>' + esc([money(x.total), x.at ? when(x.at) : ''].filter(Boolean).join(', ')) + '</span></span>' +
@@ -486,7 +479,7 @@
     var top = Object.keys(who).sort(function(a, b){ return who[b] - who[a]; }).slice(0, 3);
     var pct = goal ? Math.min(100, Math.round(total / goal * 100)) : 0;
     return '<div class="md-tup"><button type="button" class="md-tup-hit" data-md="upsells" aria-label="Team upsells in ' + month + ': ' + money(total) + '"></button>' +
-      '<div class="l">Team upsells, ' + month + '</div>' +
+      '<div class="l">Team Upsells, ' + month + '</div>' +
       '<div class="md-tup-m"><div><div class="md-tup-v"><span class="v">' + money(total) + '</span>' + (tag != null ? '<span class="md-tup-tag' + (tag < 0 ? ' is-down' : '') + '" title="Compared with this point last month">' + '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (tag < 0 ? '<path d="M7 7l10 10M17 9v8H9"/>' : '<path d="M7 17L17 7M9 7h8v8"/>') + '</svg>' + Math.abs(tag) + '%<span class="m-sr"> vs last month</span></span>' : '') + '</div>' +
       '<div class="md-tup-s">' + ok + ' approved' + (wait ? ' · <button type="button" class="md-tup-w" data-md="upsells">' + wait + ' waiting</button> on you' : '') + '</div></div>' +
       '<svg class="md-tup-c" viewBox="0 0 ' + W2 + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="md-tup-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0074BA" stop-opacity=".28"/><stop offset="1" stop-color="#0074BA" stop-opacity="0"/></linearGradient></defs>' +
@@ -495,6 +488,113 @@
       (goal ? '' : (prev ? '<span class="md-tup-vs">vs ' + money(prev) + ' by ' + pmName + ' ' + dom + '</span>' : '')) + '</div>' +
       (goal ? '<div class="md-bar"><b style="width:' + pct + '%"></b></div>' : '') +
       '<div class="md-tup-f"><span>' + (goal ? pct + '% of ' + money(goal) + ' · ' : '') + plural(left, 'day') + ' left</span>' + (goal ? '' : '<button type="button" class="md-tup-goal" data-md="upsells">Set a goal</button>') + '</div></div>';
+  }
+
+  // ---------- Edit Home: which sections show and in what order ----------
+  // Phones and the Duo have their own Home (this file), so "Edit Dashboard" opens this picker there: add, remove and
+  // reorder the sections under the header, like Customize on the desktop dashboard. Saved per person
+  // (hub_user_prefs.data.mdash, cached in localStorage). The header (hero) always stays first.
+  // id: [name, what it shows, icon, tone]
+  var SEC = {
+    checks:   ['Checks', 'Checks still out', 'cheque', 'wa'],
+    gear:     ['Gear for Tomorrow', 'Equipment requests for tomorrow (shows when there are some)', 'tool', 'pr'],
+    quotes:   ['Recent Quotes', 'Residential and commercial quotes', 'dollar', 'pr'],
+    goal:     ['Team Upsells', 'The month’s upsells and the team goal', 'trophy', 'ok'],
+    schedule: ['Today’s Schedule', 'Calendar and who’s off today', 'calendar-event', 'pr'],
+    day:      ['My Day', 'The week strip and the day’s calendar', 'calendar-event', 'pr'],
+    weather:  ['Weather', 'Now and the next hours (before you start your day)', 'w-partly', 'pr'],
+    upsells:  ['My Upsells', 'Your upsells this month', 'dollar', 'ok'],
+    rank:     ['Leaderboard Rank', 'Where you stand this month (before you start your day)', 'trophy', 'wa'],
+    shout:    ['Shout Outs', 'Shout outs you got this week (while you’re on the clock)', 'star', 'ok']
+  };
+  function secIds(){
+    if(isMgr()) return W ? ['checks', 'schedule', 'quotes', 'gear', 'goal'] : ['checks', 'gear', 'quotes', 'goal'];
+    return ['day', 'weather', 'upsells', 'rank', 'checks', 'shout'];
+  }
+  function secName(id){ return id === 'checks' && !isMgr() ? 'Checks to Hand In' : id === 'checks' ? 'Checks to Collect' : SEC[id][0]; }
+  var L = null;
+  function layKey(){ return 'hq-mdash-' + (me().uid || 'anon'); }
+  function cleanLay(l){
+    l = l && typeof l === 'object' ? l : {};
+    var ok = function(id, i, a){ return !!SEC[id] && a.indexOf(id) === i; };
+    return { order: (Array.isArray(l.order) ? l.order : []).filter(ok), hidden: (Array.isArray(l.hidden) ? l.hidden : []).filter(ok) };
+  }
+  function lay(){
+    if(L && L.uid === me().uid) return L;
+    var c = null; try{ c = JSON.parse(localStorage.getItem(layKey()) || 'null'); }catch(e){}
+    L = cleanLay(c); L.uid = me().uid; return L;
+  }
+  // The ids given, in the saved order (ones never moved keep their built-in place), without the hidden ones.
+  function arrange(ids){
+    var l = lay(), at = function(id){ var i = l.order.indexOf(id); return i < 0 ? 1000 + ids.indexOf(id) : i; };
+    return ids.filter(function(id){ return l.hidden.indexOf(id) < 0; }).sort(function(a, b){ return at(a) - at(b); });
+  }
+  function shows(id){ return lay().hidden.indexOf(id) < 0; }
+  var laySaveT = 0, layLoaded = false;
+  function saveLay(reset){
+    var l = lay(), out = reset ? null : { order: l.order.slice(), hidden: l.hidden.slice() };
+    try{ localStorage.setItem(layKey(), JSON.stringify(out)); }catch(e){}
+    clearTimeout(laySaveT);
+    laySaveT = setTimeout(async function(){
+      var c = db(); if(!c || !me().uid) return;
+      try{
+        var cur = await c.from('hub_user_prefs').select('data').eq('user_id', me().uid).maybeSingle();
+        var data = (cur.data && cur.data.data) || {};
+        if(out) data.mdash = out; else delete data.mdash;
+        var res = await c.from('hub_user_prefs').upsert({ user_id: me().uid, data: data, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
+        if(res.error) throw res.error;
+      }catch(e){ console.warn('Hero HQ: could not save your Home layout', e); }
+    }, 500);
+  }
+  async function loadLay(){
+    if(layLoaded || !db() || !me().uid) return; layLoaded = true;
+    try{
+      var r = await db().from('hub_user_prefs').select('data').eq('user_id', me().uid).maybeSingle();
+      var saved = r.data && r.data.data && r.data.data.mdash;
+      if(saved && !editor){ L = cleanLay(saved); L.uid = me().uid; try{ localStorage.setItem(layKey(), JSON.stringify(saved)); }catch(e){} render(); }
+    }catch(e){}
+  }
+  var editor = null;
+  function openEditor(){
+    if(!window.hhSheet || !phone()) return;
+    if(editor) return;
+    var body = document.createElement('div'); body.className = 'hq-tp md-edit';
+    function paint(){
+      var ids = secIds(), l = lay(), on = arrange(ids), off = ids.filter(function(id){ return l.hidden.indexOf(id) >= 0; });
+      body.innerHTML = '<p class="hq-tp-lead">Choose what shows on your Home and in what order. The header always stays at the top.</p>' +
+        '<ol class="hq-tp-slots">' + on.map(function(id, i){ var t = SEC[id], nm = secName(id);
+          return '<li data-id="' + id + '"><span class="hq-tile-ic is-' + t[3] + '" aria-hidden="true">' + ic(t[2], 17) + '</span><span class="hq-tp-n">' + esc(nm) + '</span>' +
+            '<span class="hq-tp-mv"><button type="button" data-up="' + id + '" aria-label="Move ' + esc(nm) + ' up"' + (i ? '' : ' disabled') + '>' + ic('chevron-down', 18).replace('<svg', '<svg style="transform:rotate(180deg)"') + '</button>' +
+            '<button type="button" data-down="' + id + '" aria-label="Move ' + esc(nm) + ' down"' + (i < on.length - 1 ? '' : ' disabled') + '>' + ic('chevron-down', 18) + '</button></span>' +
+            '<button type="button" class="hq-tp-x" data-rm="' + id + '" aria-label="Remove ' + esc(nm) + '">' + ic('x', 18) + '</button></li>'; }).join('') +
+        (on.length ? '' : '<li class="is-empty">Only the header shows. Add a section below.</li>') + '</ol>' +
+        (off.length ? '<h4 class="hq-tp-h">Add a Section</h4><div class="hq-tp-opts">' + off.map(function(id){ var t = SEC[id];
+          return '<button type="button" class="hq-tp-opt" data-add="' + id + '"><span class="hq-tile-ic is-' + t[3] + '">' + ic(t[2], 16) + '</span><span>' + esc(secName(id)) + '<small class="md-edit-d" data-no-tc>' + esc(t[1]) + '</small></span>' + ic('plus', 16) + '</button>'; }).join('') + '</div>' : '');
+    }
+    function change(fn, focusSel){
+      var l = lay(), ids = secIds();
+      // Moves work on the full list, so a section shown only at some times keeps its place.
+      l.order = arrange(ids).concat(l.order.filter(function(id){ return ids.indexOf(id) < 0 || l.hidden.indexOf(id) >= 0; }));
+      ids.forEach(function(id){ if(l.order.indexOf(id) < 0) l.order.push(id); });
+      fn(l); saveLay(); paint(); render();
+      var f = focusSel && body.querySelector(focusSel); if(f && !f.disabled) try{ f.focus(); }catch(e){}
+    }
+    body.addEventListener('click', function(e){
+      var b = e.target.closest('button'); if(!b) return;
+      var id;
+      if((id = b.getAttribute('data-rm'))) change(function(l){ l.hidden.push(id); }, '[data-add="' + id + '"]');
+      else if((id = b.getAttribute('data-add'))) change(function(l){ l.hidden = l.hidden.filter(function(x){ return x !== id; }); var v = arrange(secIds()), o = l.order.filter(function(x){ return x !== id; }), last = v.filter(function(x){ return x !== id; }).pop(); o.splice(last ? o.indexOf(last) + 1 : 0, 0, id); l.order = o; }, '[data-rm="' + id + '"]');
+      else if((id = b.getAttribute('data-up') || b.getAttribute('data-down'))){
+        var up = b.hasAttribute('data-up');
+        change(function(l){ var v = arrange(secIds()), i = v.indexOf(id), j = up ? i - 1 : i + 1; if(j < 0 || j >= v.length) return; var a = l.order.indexOf(id), c = l.order.indexOf(v[j]); l.order[a] = v[j]; l.order[c] = id; }, '[data-' + (up ? 'up' : 'down') + '="' + id + '"]');
+      }
+    });
+    paint();
+    editor = window.hhSheet({ title: 'Edit Home', body: body, wide: 520, onClose: function(){ editor = null; document.body.classList.remove('mdash-editing'); }, actions: [
+      { label: 'Reset', kind: 'text', run: function(){ L = cleanLay(null); L.uid = me().uid; saveLay(true); paint(); render(); snack('Home reset'); return false; } },
+      { label: 'Done', kind: 'filled', run: function(){ snack('Home saved'); } }
+    ] });
+    document.body.classList.add('mdash-editing');
   }
 
   // ---------- render ----------
@@ -519,24 +619,37 @@
       return '<div class="md-top">' + hero + '<div class="md-side">' + notch() + side + '</div></div>' +
         '<div class="md-cols"><div class="md-col">' + left + '</div><div class="md-col">' + right + '</div></div>';
     }
+    // The sections under the header follow the person's Edit Home choices (arrange); tiles that sit side by side share
+    // one bento, under one "At a glance" heading.
+    var MG = { checks: checksCard, gear: function(){ return gearCard(); }, quotes: quotesCard, goal: goalCard };
+    var TILE = { checks: checksTile, upsells: upsellTrend, shout: shoutTile, rank: rankTile };
+    function techBody(ids, dayHtml){
+      var out = '', run = [], glance = false;
+      function flush(){ if(run.length) out += '<div class="md-bento' + (run.length === 2 ? ' is-two' : '') + '">' + run.join('') + '</div>'; run = []; }
+      arrange(ids).forEach(function(id){
+        if(id === 'day'){ flush(); out += dayHtml; glance = false; return; }
+        if(!glance){ flush(); out += sh('At a Glance'); glance = true; }
+        if(id === 'weather'){ flush(); out += weatherCard(); return; }
+        run.push(TILE[id]());
+      });
+      flush(); return out;
+    }
+    var on = sh0.state === 'on', dw = S.day || today();
+    var dayHtml = on ? week() + sh('Up Next', 'Calendar', 'calendar') + timeline(today(), true)
+      : week() + sh(dw === today() ? 'Today' : dayOf(dw).toLocaleDateString([], { weekday: 'long' }), 'Calendar', 'calendar') + timeline(dw, false);
+    var techIds = on ? ['day', 'checks', 'upsells', 'shout'] : ['day', 'weather', 'upsells', 'rank'];
     if(W){
-      if(isMgr()){ var ckOut = ((window.hqChecks && window.hqChecks.rows ? window.hqChecks.rows() : []) || []).some(function(r){ return r.status === 'out'; });
-        var gr = wGear();   // gear sits under quotes; when it's there the left column has room for more of the day
-        html = two(heroMgr(sh0), wTeamUps(), wChecks() + wSchedule(gr ? 5 : ckOut ? 2 : 3), wQuotes() + gr); }
-      else if(sh0.state === 'on') html = two(heroClock(sh0), upsellTrend(), slot + week() + sh('Up next', 'Calendar', 'calendar') + timeline(today(), true),
-        sh('At a glance') + '<div class="md-bento">' + checksTile() + shoutTile() + '</div>');
-      else { var dw = S.day || today();
-        html = two(heroTechBefore(sh0), upsellTrend(), slot + week() + sh(dw === today() ? 'Today' : dayOf(dw).toLocaleDateString([], { weekday: 'long' }), 'Calendar', 'calendar') + timeline(dw, false),
-          sh('At a glance') + weatherCard() + '<div class="md-bento">' + rankTile() + '</div>'); }
+      if(isMgr()){ var ckOut = shows('checks') && ((window.hqChecks && window.hqChecks.rows ? window.hqChecks.rows() : []) || []).some(function(r){ return r.status === 'out'; });
+        var gr = shows('gear') ? wGear() : '';   // gear sits under quotes; when it's there the left column has room for more of the day
+        var WM = { checks: wChecks, schedule: function(){ return wSchedule(gr ? 5 : ckOut ? 2 : 3); }, quotes: wQuotes, gear: function(){ return gr; } };
+        var col = function(ids){ return arrange(ids).map(function(id){ return WM[id](); }).join(''); };
+        html = two(heroMgr(sh0), shows('goal') ? wTeamUps() : '', col(['checks', 'schedule']), col(['quotes', 'gear'])); }
+      else html = two(on ? heroClock(sh0) : heroTechBefore(sh0), shows('upsells') ? upsellTrend() : '', slot + (shows('day') ? dayHtml : ''),
+        techBody(techIds.filter(function(id){ return id !== 'day' && id !== 'upsells'; }), ''));
     } else if(isMgr()){
-      html = heroMgr(sh0) + checksCard() + gearCard() + quotesCard() + goalCard();
-    } else if(sh0.state === 'on'){
-      html = heroClock(sh0) + slot + week() + sh('Up next', 'Calendar', 'calendar') + timeline(today(), true) +
-        sh('At a glance') + '<div class="md-bento">' + checksTile() + upsellTrend() + shoutTile() + '</div>';
+      html = heroMgr(sh0) + arrange(['checks', 'gear', 'quotes', 'goal']).map(function(id){ return MG[id](); }).join('');
     } else {
-      var d = S.day || today();
-      html = heroTechBefore(sh0) + slot + week() + sh(d === today() ? 'Today' : dayOf(d).toLocaleDateString([], { weekday: 'long' }), 'Calendar', 'calendar') + timeline(d, false) +
-        sh('At a glance') + weatherCard() + '<div class="md-bento is-two">' + upsellTrend() + rankTile() + '</div>';
+      html = (on ? heroClock(sh0) : heroTechBefore(sh0)) + slot + techBody(techIds, dayHtml);
     }
     // a refresh rebuilds the page; keep each inner-screen column where the user scrolled it
     var keep = [].map.call(h.querySelectorAll('.md-cols > .md-col'), function(c){ return c.scrollTop; });
@@ -552,6 +665,7 @@
   var loading = null;
   function refresh(force){
     if(!me().uid || !phone()){ render(); return; }
+    loadLay();
     if(loading) return loading;
     if(!force && Date.now() - S.at < 20000){ render(); return; }
     render();
@@ -605,13 +719,24 @@
   var reTimer = null;
   function soon(){ clearTimeout(reTimer); reTimer = setTimeout(render, 150); }
   ['hq:checks', 'hq:equip', 'hq:weather'].forEach(function(n){ document.addEventListener(n, soon); });
+  // Checks: a check logged or marked received (js/checks.js sends hq:checks-changed) shows on Home right away; coming
+  // back to Home or to the app reloads them too, so the tiles are right even without the event.
+  var ckAt = 0;
+  function checksAgain(force){
+    var C = window.hqChecks; if(!C || !C.reload || !me().uid) return;
+    if(!force && Date.now() - ckAt < 10000) return;
+    ckAt = Date.now();
+    Promise.resolve(C.reload()).then(soon, function(){});
+  }
+  document.addEventListener('hq:checks-changed', function(){ soon(); setTimeout(function(){ checksAgain(true); }, 300); });
+  document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'visible' && host && host.isConnected && phone()){ checksAgain(); refresh(false); } });
   var og = window.goTo;
-  if(typeof og === 'function'){ window.goTo = function(s){ var r = og.apply(this, arguments); setTimeout(paintHome, 0); if(s === 'home') setTimeout(function(){ refresh(false); }, 260); return r; }; }
+  if(typeof og === 'function'){ window.goTo = function(s){ var r = og.apply(this, arguments); setTimeout(paintHome, 0); if(s === 'home') setTimeout(function(){ refresh(false); checksAgain(); }, 260); return r; }; }
   var ld = window.employeeDashboardLoad;
   if(typeof ld === 'function'){ window.employeeDashboardLoad = function(){ var r = ld.apply(this, arguments); setTimeout(function(){ refresh(false); }, 400); return r; }; }
   function watchHome(){ var hs = $('home'); if(!hs || hs.__mdw) return; hs.__mdw = 1; try{ new MutationObserver(function(){ paintHome(); }).observe(hs, { attributes: true, attributeFilter: ['style', 'class'] }); }catch(e){} }
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watchHome); else watchHome();
   try{ window.matchMedia(PHONE).addEventListener('change', function(){ refresh(false); }); window.matchMedia(WIDE).addEventListener('change', function(){ render(); }); }catch(e){}
   setInterval(function(){ if(document.visibilityState === 'visible' && host && host.isConnected && phone()) refresh(false); }, 60000);
-  window.hqMobDash = { refresh: function(){ return refresh(true); }, render: render, state: S };
+  window.hqMobDash = { refresh: function(){ return refresh(true); }, render: render, state: S, edit: openEditor, layout: function(){ return lay(); } };
 })();

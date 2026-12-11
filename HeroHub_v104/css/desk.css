@@ -286,3 +286,15 @@ body.hh-desktop-ui.m-mini .m-sidebar:not(:hover):not(:focus-within) .hq-nav-ind 
   .hh-desktop-nav .m-nav-item.has-subs > button[data-go] { padding-right: 74px; }
 }
 body.m-mini .hh-desktop-nav .m-nav-pin { display: none; }
+/* Edit Home (phones and the Duo, js/mob-dash.js) reuses the tile picker; each section to add says what it shows. */
+.md-edit-d { display: block; margin-top: 2px; font-size: 13px; font-weight: 400; color: var(--m-text-2); }
+.md-edit .hq-tp-opt { min-height: 56px; }
+@media (pointer: coarse) { .hq-tp-mv button, .hq-tp-x { width: 44px; height: 44px; border-radius: 10px; } }
+/* Manager Overview: Today and Next Up rows (js/timeoff.js hh54Item) - name over its detail line, the status as a chip. */
+.hh-mo-lists .mcc-list { display: grid; gap: 8px; }
+.hh-mo-lists .mcc-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border-radius: 12px; background: var(--m-surface); border: 1px solid var(--m-border); }
+.hh-mo-lists .mcc-item > div { min-width: 0; }
+.hh-mo-lists .mcc-item strong { display: block; font-size: 14px; font-weight: 600; color: var(--m-text); overflow-wrap: anywhere; }
+.hh-mo-lists .mcc-item small { display: block; margin-top: 2px; font-size: 13px; color: var(--m-text-2); }
+.hh-mo-lists .mcc-pill { display: inline-block; flex: none; padding: 3px 10px; border-radius: 99px; background: var(--m-primary-light); color: var(--m-on-tint-primary, var(--m-primary-text)); font-size: 13px; font-weight: 600; }
+.hh-mo-lists .mcc-pill::first-letter { text-transform: uppercase; }

@@ -151,7 +151,7 @@
     if(!ph()){ if(w) w.innerHTML = ''; return; }
     if(!w){ w = document.createElement('div'); w.id = 'rq-hero-wrap'; body.insertBefore(w, body.firstChild); }
     if(!w.querySelector('.pgh')){
-      w.innerHTML = window.hqHero({ icon: 'calculator', title: 'Quote', sub: heroSub(), cls: 'rqh', label: 'Residential quote',
+      w.innerHTML = window.hqHero({ icon: 'calculator', title: 'Residential Quote', sub: heroSub(), cls: 'rqh', label: 'Residential Quote',
         body: '<div class="pgh-big"><span id="rq-h-total" data-count="hero">$0</span></div><div class="pgh-sub"><span class="rqh-n">' + heroCount() + '</span></div>' +
           '<nav class="rqh-steps" aria-label="Quote steps">' + heroSteps() + '</nav>' });
       shown.hero = 0;

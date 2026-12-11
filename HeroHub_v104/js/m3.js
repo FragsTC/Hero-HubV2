@@ -526,8 +526,10 @@
     if(k < 1) sps.forEach(function(sp){ sp.style.fontSize = Math.max(7.5, fs * k).toFixed(2) + 'px'; });
   }
   // Which liquid-bar tab is current: the page's own tab, else More (a page reached from the list), none on sign-in.
+  // While the menu card is open (js/layout.js, body.mc-open) More is the current tab.
+  function navCur(){ return document.body.classList.contains('mc-open') ? '\u0000menu' : curScreen(); }
   function navIndex(items){
-    var cur = curScreen(), i;
+    var cur = navCur(), i;
     for(i = 0; i < items.length; i++) if(items[i].id === cur) return i;
     return cur === 'login' ? -1 : items.length - 1;
   }
@@ -539,7 +541,7 @@
       liquid.items.forEach(function(it, i){ if(it.id !== 'more') liquid.badge(i, badge(it.id)); });
       return;
     }
-    var cur = curScreen(), inPicks = false;
+    var cur = navCur(), inPicks = false;
     nav.querySelectorAll('[data-m3-go]').forEach(function(b){
       var go = b.getAttribute('data-m3-go'); if(b.classList.contains('m3-nav-logo')) return;
       var on = go === cur; if(on) inPicks = true;
