@@ -446,7 +446,7 @@
       window.goTo('timeoff'); if(window.showEmployee) window.showEmployee();
       setTimeout(function(){ if(window.hqOpenTimeoffRequest) window.hqOpenTimeoffRequest(); }, 80); } });
     if(allowed('checks') && window.hqLogCheck) out.push({ key: 'check', label: 'Log a check', icon: 'cheque', run: function(){ window.hqLogCheck(); } });
-    if(isMgr() && allowed('touchups') && window.hqLogTouchup && curScreen() !== 'touchups') out.push({ key: 'touchup', label: 'Log a touch-up', icon: 'squeegee', run: function(){ window.hqLogTouchup(); } });
+    if(isMgr() && allowed('touchups') && window.hqLogTouchup && curScreen() !== 'touchups') out.push({ key: 'touchup', label: 'Log a Touch-Up', icon: 'squeegee', run: function(){ window.hqLogTouchup(); } });
     if(isMgr() && allowed('assets') && window.hqEquipRequest) out.push({ key: 'equip', label: 'Equipment request', icon: 'tool', run: function(){ window.hqEquipRequest(); } });
     var seen = {};
     return out.filter(function(i){ var k = i.label.toLowerCase(); if(seen[k]) return false; seen[k] = 1; return true; });

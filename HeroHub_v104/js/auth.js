@@ -41,7 +41,7 @@ const ALL_TILES = [
   {id:'digest',     label:'Weekly summary'},
   {id:'forms',      label:'Forms'},
   {id:'checks',     label:'Checks'},
-  {id:'touchups',   label:'Touch-ups'},
+  {id:'touchups',   label:'Touch-Ups'},
   {id:'bids',       label:'Bids'}
 ];
 
