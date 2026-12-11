@@ -17,7 +17,8 @@
   function me(){ return window.authUser || {}; }
   function role(){ return String(me().role || '').toLowerCase(); }
   function toast(msg, ok){ if(window.hhNotice) window.hhNotice(msg, ok === false ? 'error' : 'success'); else if(window.pwShowToast) window.pwShowToast(msg, ok === false ? 'red' : 'green'); }
-  var ROLE_LABELS = { admin: 'Administrator', manager: 'Manager', sales: 'Sales', field: 'Field tech' };
+  function snack(msg, kind){ if(window.hhSnack) window.hhSnack(msg, { kind: kind || 'ok' }); else toast(msg, kind !== 'error'); }
+  var ROLE_LABELS = { admin: 'Administrator', manager: 'Manager', sales: 'Sales', field: 'Field Tech' };
 
   var S = { staff: null, staffLoaded: false, push: null, titleBusy: false, updating: false, errs: null };
 
@@ -88,14 +89,14 @@
       else if(p.permission === 'denied') help = 'Blocked. Allow them in this browser’s site settings';
       btn = '<button type="button" role="switch" class="sb-switch st-sw' + (p && p.on ? ' is-on' : '') + '" aria-checked="' + !!(p && p.on) + '" aria-label="Phone notifications on this device"' + (p && btn ? ' data-st-push="' + (p.on ? 'off' : 'on') + '"' : ' disabled') + '><span></span></button>';
       return section('push', 'bell', 'primary', 'Notifications', '',
-        tiled(row('Phone notifications', help, btn), 'bell', 'sky') +
-        tiled(row('Under the bell', 'Everything shows in the list too', '<button type="button" class="st-go" data-st-bell aria-label="Open the list">' + ic('chevron-right', 20) + '</button>'), 'news', 'mint') +
-        tiled(row('Number on the icon', badgeHelp(), '<button type="button" class="fx-btn" data-st-badge>Test</button>'), 'apps', 'peach'));
+        tiled(row('Phone Notifications', help, btn), 'bell', 'sky') +
+        tiled(row('Under the Bell', 'Everything shows in the list too', '<button type="button" class="st-go" data-st-bell aria-label="Open the list">' + ic('chevron-right', 20) + '</button>'), 'news', 'mint') +
+        tiled(row('Number on the Icon', badgeHelp(), '<button type="button" class="fx-btn" data-st-badge>Test</button>'), 'apps', 'peach'));
     }
     return section('push', 'bell', 'primary', 'Notifications', 'Phone notifications for this device.',
-      tiled(row('Phone notifications ' + pill, help, btn, stack), 'bell', 'sky') +
-      tiled(row('In the app', 'Everything also shows under the bell at the top, on every device.', '<button type="button" class="fx-btn" data-st-bell>Open the list</button>', 'is-stack-sm'), 'apps', 'mint') +
-      tiled(row('Number on the icon', badgeHelp(), '<button type="button" class="fx-btn" data-st-badge>Test</button>', 'is-stack-sm'), 'apps', 'peach'));
+      tiled(row('Phone Notifications ' + pill, help, btn, stack), 'bell', 'sky') +
+      tiled(row('In the App', 'Everything also shows under the bell at the top, on every device.', '<button type="button" class="fx-btn" data-st-bell>Open the List</button>', 'is-stack-sm'), 'apps', 'mint') +
+      tiled(row('Number on the Icon', badgeHelp(), '<button type="button" class="fx-btn" data-st-badge>Test</button>', 'is-stack-sm'), 'apps', 'peach'));
   }
 
   // "Number on the icon": puts a 3 on the Hero HQ icon so you can check your phone shows it, and says why not if it can't.
@@ -106,25 +107,26 @@
     var perm = typeof Notification === 'undefined' ? 'none' : Notification.permission;
     if(!('setAppBadge' in navigator)) why = standalone ? 'This phone can’t put numbers on the icon (needs iOS 16.4 or later).' : 'Open Hero HQ from its Home Screen icon, then try again.';
     else if(perm !== 'granted') why = 'Turn on phone notifications above first. The number needs them.';
-    if(why){ S.badgeMsg = why; render(); return; }
+    if(why){ S.badgeMsg = why; render(); snack(why, 'info'); return; }
     try{ if(navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.controller.postMessage({ type: 'hh-badge', n: 3 }); }catch(e){}
     navigator.setAppBadge(3).then(function(){
       S.badgeMsg = 'Sent a 3 to the icon. Go to your Home Screen and look; it goes back to your real count when you return. No number? Check Settings › Notifications › Hero HQ › Badges, and that a Focus isn’t hiding badges.';
-      render();
-    }, function(e){ S.badgeMsg = 'Your phone refused it' + (e && e.name ? ' (' + e.name + ')' : '') + '.'; render(); });
+      render(); snack('Sent a 3 to the Hero HQ icon. Check your Home Screen.');
+    }, function(e){ S.badgeMsg = 'Your phone refused it' + (e && e.name ? ' (' + e.name + ')' : '') + '.'; render(); snack(S.badgeMsg, 'error'); });
   }
 
   function signInHtml(){
-    return section('signin', 'lock', 'secondary', 'Sign-in', 'How you get into Hero HQ.',
+    return section('signin', 'lock', 'secondary', 'Sign-In', 'How you get into Hero HQ.',
       (window.hqPasskey ? window.hqPasskey.settingsHtml(ph() ? function(l, h, c, x){
         // Phones: "Face ID" and the first part of the line under it ("On for this iPhone").
-        var t = String(l).replace(/^Sign in with /, ''); t = t.charAt(0).toUpperCase() + t.slice(1);
+        var t = String(l).replace(/^Sign in with /i, ''); t = t.charAt(0).toUpperCase() + t.slice(1);
         return tiled(row(t, String(h || '').split(/[.:]/)[0], c, x), 'face', 'peach');
       } : row) : '') +
       (ph() ? tiled(row('Password', 'At least 8 characters', '<button type="button" class="st-go" data-st-pass aria-label="Change password">' + ic('chevron-right', 20) + '</button>'), 'key', 'butter')
-        : row('Password', 'At least 8 characters. You stay signed in on this device.', '<button type="button" class="fx-btn" data-st-pass>' + ic('key', 18) + 'Change password</button>', 'is-stack-sm')));
+        : row('Password', 'At least 8 characters. You stay signed in on this device.', '<button type="button" class="fx-btn" data-st-pass>' + ic('key', 18) + 'Change Password</button>', 'is-stack-sm')));
   }
 
+  function demoOn(){ return !!(document.body && document.body.classList.contains('hq-demo-on')) || /[?&]demo\b/.test(location.search); }
   function profileHtml(){
     var u = me(), st = S.staff || {}, admin = role() === 'admin', title = st.title || '';
     var titleCtl;
@@ -135,14 +137,18 @@
       row('Name', '', '<span class="st-ro">' + esc(u.username || '') + '</span>', ph() ? 'st-dup' : '') +
       row('Email', '', '<span class="st-ro">' + esc(u.email || '—') + '</span>') +
       row('Role', '', '<span class="st-ro">' + esc(ROLE_LABELS[role()] || 'Team member') + '</span>', ph() ? 'st-dup' : '') +
-      row('Job title', admin ? 'Shows in the Team Directory.' : 'Ask an admin to change this.', titleCtl, admin ? 'is-stack' : '') +
+      row('Job Title', admin ? 'Shows in the Team Directory.' : 'Ask an admin to change this.', titleCtl, admin ? 'is-stack' : '') +
+      // Laptops and tablets: Sign Out (Exit Demo in the demo) as the profile's last row, in view without scrolling and
+      // clear of the demo banner. Phones have their own Sign Out button under the list.
+      (ph() ? '' : row(demoOn() ? 'Exit Demo' : 'Sign Out', demoOn() ? 'Leave the demo for the sign-in page. Nothing you did here is kept.' : 'Signs you out of Hero HQ on this device.',
+        '<button type="button" class="fx-btn st-signout-row" data-st-signout>' + ic('logout', 18) + (demoOn() ? 'Exit Demo' : 'Sign Out') + '</button>', 'is-stack-sm')) +
       (admin ? '' : '<p class="st-note">' + ic('info', 16) + '<span>To change your name, email or role, ask an admin. Your photo, phone and sizes are on your profile in the <button type="button" class="fx-link" data-st-dir>Team Directory</button>.</span></p>'));
   }
 
   function aboutHtml(){
     return section('about', 'info', 'primary', 'About', 'Hero HQ for Window Hero staff.',
       row('Version', 'New versions install on their own when the app opens. Get it now if someone told you about a fix.', '<span class="st-ver">' + esc(version()) + '</span>') +
-      '<div class="st-row st-row-act"><button type="button" class="fx-btn" data-st-update' + (S.updating ? ' disabled' : '') + '>' + ic('refresh', 18) + (S.updating ? 'Getting the latest…' : 'Get latest version') + '</button></div>');
+      '<div class="st-row st-row-act"><button type="button" class="fx-btn" data-st-update' + (S.updating ? ' disabled' : '') + '>' + ic('refresh', 18) + (S.updating ? 'Getting the Latest…' : 'Get Latest Version') + '</button></div>');
   }
 
   // ---------- app errors (admins) ----------
@@ -203,12 +209,12 @@
         r.route ? esc(r.route) : ''
       ].filter(Boolean);
       return '<li class="st-err"><div class="st-err-l"><p class="st-err-msg" title="' + esc(g.message) + '">' + esc(g.message) + '</p><p class="st-err-meta">' + meta.join('<span aria-hidden="true"> · </span>') + '</p></div>' +
-        '<button type="button" class="fx-btn st-err-copy" data-st-err-copy="' + i + '">Copy details</button></li>';
+        '<button type="button" class="fx-btn st-err-copy" data-st-err-copy="' + i + '">Copy Details</button></li>';
     }).join('') + '</ul>';
     var total = e && e.groups ? e.groups.reduce(function(n, g){ return n + g.count; }, 0) : 0;
     if(total){ head = total + ' <small>' + (total === 1 ? 'error' : 'errors') + ' this week</small>'; sub = 'Problems Hero HQ hit on staff devices. Only admins see this.'; }
     else if(!head) sub = 'Problems Hero HQ hit on staff devices in the last 7 days. Only admins see this.';
-    return section('errors', 'alert-triangle', 'error', 'App errors', sub, body, head);
+    return section('errors', 'alert-triangle', 'error', 'App Errors', sub, body, head);
   }
 
   function render(){
@@ -218,7 +224,7 @@
     if(ph()){
       // Phones: the mockup's order. Profile, About and App errors open from the version line under Sign out.
       root.innerHTML = heroHtml() + '<div class="st-list">' + appearanceHtml() + pushHtml() + signInHtml() + '</div>' +
-        '<button type="button" class="st-signout" data-st-signout>' + ic('logout', 20) + 'Sign out</button>' +
+        '<button type="button" class="st-signout" data-st-signout>' + ic('logout', 20) + 'Sign Out</button>' +
         '<button type="button" class="st-verline" data-st-more aria-expanded="' + !!S.more + '" aria-controls="st-more">Hero HQ ' + esc(version()) + '<span>' + (S.more ? 'Hide details' : 'Profile, version and more') + '</span></button>' +
         '<div class="st-list" id="st-more"' + (S.more ? '' : ' hidden') + '>' + profileHtml() + aboutHtml() + errorsHtml() + '</div>';
     } else
@@ -265,7 +271,7 @@
     var d = $('st-pass-dlg');
     if(!d){ d = document.createElement('div'); d.id = 'st-pass-dlg'; d.className = 'sa-dialog'; d.hidden = true; document.body.appendChild(d); }
     var opener = document.activeElement;
-    d.innerHTML = '<div class="sa-dialog-card st-pass-card" role="dialog" aria-modal="true" aria-labelledby="st-pass-t"><div class="sa-dialog-head"><h5 id="st-pass-t">Change password</h5><button type="button" class="m-icon-btn" data-x aria-label="Close">' + ic('x', 22) + '</button></div>' +
+    d.innerHTML = '<div class="sa-dialog-card st-pass-card" role="dialog" aria-modal="true" aria-labelledby="st-pass-t"><div class="sa-dialog-head"><h5 id="st-pass-t">Change Password</h5><button type="button" class="m-icon-btn" data-x aria-label="Close">' + ic('x', 22) + '</button></div>' +
       '<form class="sa-dialog-body" novalidate><div class="field-row"><label class="field-label" for="st-pass1">New password</label><input class="field-input" id="st-pass1" type="password" autocomplete="new-password" minlength="8" required aria-describedby="st-pass-err"></div>' +
       '<div class="field-row"><label class="field-label" for="st-pass2">Type it again</label><input class="field-input" id="st-pass2" type="password" autocomplete="new-password" minlength="8" required aria-describedby="st-pass-err"></div>' +
       '<p class="sa-err hq-field-hint is-error" id="st-pass-err" role="alert" hidden></p>' +
@@ -294,7 +300,7 @@
   function copyError(b){
     var g = S.errs && S.errs.groups && S.errs.groups[+b.getAttribute('data-st-err-copy')]; if(!g) return;
     var text = errorDetails(g);
-    var done = function(){ b.textContent = 'Copied'; setTimeout(function(){ b.textContent = 'Copy details'; }, 1600); };
+    var done = function(){ b.textContent = 'Copied'; setTimeout(function(){ b.textContent = 'Copy Details'; }, 1600); };
     var fallback = function(){
       try{ var t = document.createElement('textarea'); t.value = text; t.setAttribute('readonly', ''); t.style.position = 'fixed'; t.style.opacity = '0'; document.body.appendChild(t); t.select(); var ok = document.execCommand('copy'); t.remove(); if(ok) done(); else toast('Couldn’t copy. Try again.', false); }
       catch(e){ toast('Couldn’t copy. Try again.', false); }
@@ -315,6 +321,8 @@
   // Ask the service worker for the newest release; when one is waiting, switch to it, then reload either way.
   async function getLatest(){
     if(S.updating) return;
+    // The demo lives only in this page: a reload would wipe everything tried so far, so it says so and stays put.
+    if(window.HQDemo){ snack('Not Available in the Demo. The demo always runs the latest version.', 'info'); return; }
     S.updating = true; render();
     var reload = function(){ try{ location.reload(); }catch(e){} };
     try{

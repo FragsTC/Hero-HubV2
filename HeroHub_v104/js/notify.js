@@ -82,7 +82,10 @@
       var perm = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
       if(perm !== 'granted'){
         hideCard();
-        toast(perm === 'denied' ? 'Notifications are blocked. Turn them on in this browser’s site settings.' : 'Notifications were not turned on.', false);
+        // Say what to do next, with a way there (Settings > Notifications).
+        var nextMsg = perm === 'denied' ? 'Notifications are blocked in this browser. Allow them in its site settings, then tap Notifications again.' : 'Notifications are still off. Turn them on any time from the menu or Settings.';
+        if(window.hhSnack) window.hhSnack(nextMsg, { kind: 'info', action: 'Settings', onAction: function(){ if(window.goTo) window.goTo('settings'); } });
+        else toast(nextMsg, false);
         return;
       }
       var key = await publicKey();
@@ -194,18 +197,19 @@
   async function paintToggle(){
     var b = document.getElementById('m-menu-notify'); if(!b) return;
     var on = await isOn(), denied = permission() === 'denied';
-    b.innerHTML = '<span class="m-menu-ic is-warning">' + icon('bell', 24) + '</span><span class="m-menu-item-text"><strong data-pop="Notifications">Notifications: ' + (on ? 'on' : 'off') + '</strong><span>' +
+    b.innerHTML = '<span class="m-menu-ic is-warning">' + icon('bell', 24) + '</span><span class="m-menu-item-text"><strong data-pop="Notifications">Notifications: ' + (on ? 'On' : 'Off') + '</strong><span>' +
       (on ? 'Tap to turn off on this device' : needsHomeScreen() ? 'Add Hero HQ to your Home Screen first' : denied ? 'Blocked in this browser’s settings' : 'Tap to get them on this device') + '</span></span>';
     b.setAttribute('aria-pressed', on ? 'true' : 'false');
   }
   window.hhPaletteExtras = function(){
-    return [{ group: 'Actions', label: 'Turn notifications on/off', icon: 'bell', words: 'notifications push alerts phone bell mute', run: function(){ toggle(); } },
+    return [{ group: 'Actions', label: 'Turn Notifications On/Off', icon: 'bell', words: 'notifications push alerts phone bell mute', run: function(){ toggle(); } },
             { group: 'Actions', label: 'Show notifications', icon: 'bell', words: 'notifications inbox alerts bell unread', run: function(){ setTimeout(openPanel, 60); } }];
   };
 
   // ---------- the bell's list ----------
   function unread(){ return items.filter(function(n){ return !n.read_at; }).length; }
   function annUnread(){
+    if(typeof window.hhAnnUnread === 'function') return window.hhAnnUnread();   // the shared count (js/preload.js)
     var list = window.annItems || [], last = parseInt(read('wh-ann-last') || '0', 10);
     return list.filter(function(a){ return (a.ts || 0) > last; }).length;
   }
@@ -243,14 +247,15 @@
     if(s < 7 * 86400) return Math.floor(s / 86400) + 'd ago';
     return d.toLocaleDateString([], { month: 'short', day: 'numeric' });
   }
-  var KIND_TONE = { pto_request: 'is-primary', pto_decided: 'is-success', urgent_announcement: 'is-error', mention: 'is-secondary', dm: 'is-primary', group: 'is-success', project: 'is-warning', inspection: 'is-warning', shoutout: 'is-success', low_supply: 'is-warning', uniform_order: 'is-primary', uniform_update: 'is-success', board_item: 'is-primary', board_comment: 'is-secondary', board_done: 'is-success', board_due: 'is-warning', digest: 'is-primary', client_errors: 'is-error', bid_new: 'is-primary' };
-  var KIND_ICON = { pto_request: 'calendar-event', pto_decided: 'calendar-event', urgent_announcement: 'speakerphone', mention: 'chat', dm: 'messages', group: 'users', project: 'building-skyscraper', inspection: 'truck', shoutout: 'star', low_supply: 'tool', uniform_order: 'shirt', uniform_update: 'shirt', board_item: 'layout-kanban', board_comment: 'chat', board_done: 'check-circle', board_due: 'calendar-event', digest: 'activity', client_errors: 'alert-triangle', bid_new: 'clipboard-check' };
+  var KIND_TONE = { pto_request: 'is-primary', pto_decided: 'is-success', urgent_announcement: 'is-error', mention: 'is-secondary', dm: 'is-primary', group: 'is-success', project: 'is-warning', inspection: 'is-warning', shoutout: 'is-success', low_supply: 'is-warning', uniform_order: 'is-primary', uniform_update: 'is-success', board_item: 'is-primary', board_comment: 'is-secondary', board_done: 'is-success', board_due: 'is-warning', digest: 'is-primary', client_errors: 'is-error', bid_new: 'is-primary', weather_day: 'is-warning', callback: 'is-warning' };
+  var KIND_ICON = { pto_request: 'calendar-event', pto_decided: 'calendar-event', urgent_announcement: 'speakerphone', mention: 'chat', dm: 'messages', group: 'users', project: 'building-skyscraper', inspection: 'truck', shoutout: 'star', low_supply: 'tool', uniform_order: 'shirt', uniform_update: 'shirt', board_item: 'layout-kanban', board_comment: 'chat', board_done: 'check-circle', board_due: 'calendar-event', digest: 'activity', client_errors: 'alert-triangle', bid_new: 'clipboard-check', weather_day: 'cloud-rain', callback: 'tool' };
 
   function renderPanel(){
     if(!panel) return;
     var annN = annUnread();
     panel.innerHTML = '<div class="hh-np-head"><strong>Notifications</strong>' +
-      (unread() ? '<button type="button" class="hh-np-readall">Mark all read</button>' : '') + '</div>' +
+      // Opening the list already marks it read on the server; the button stays while rows are still highlighted.
+      (unread() || Object.keys(shownUnread).length ? '<button type="button" class="hh-np-readall">Mark All Read</button>' : '') + '</div>' +
       (items.length ? '<ul class="hh-np-list">' + items.map(function(n){
         return '<li><button type="button" class="hh-np-item' + (n.read_at && !shownUnread[n.id] ? '' : ' is-unread') + '" data-id="' + esc(n.id) + '">' +
           '<span class="hh-np-ic ' + (KIND_TONE[n.kind] || 'is-primary') + '">' + icon(KIND_ICON[n.kind] || 'bell', 20) + '</span>' +
@@ -349,9 +354,25 @@
   }
 
   // ---------- going to the right place ----------
+  // Can this person open that page? goTo() (js/app.js) quietly refuses pages outside their role's tiles.
+  function canOpen(id){
+    if(id === 'home' || id === 'settings') return true;
+    var u = window.currentUser || window.authUser; if(!u) return true;
+    if(String(u.role || '').toLowerCase() === 'admin') return true;
+    return (u.tiles || []).indexOf(id) >= 0;
+  }
+  function say(msg){
+    try{ if(typeof window.hhSnack === 'function') return window.hhSnack(msg, { kind: 'info' }); }catch(e){}
+    toast(msg, false);
+  }
+  var PAGE_NAME = { boards: 'Boards', bids: 'Bids', reports: 'Reports', profiles: 'Profiles', products: 'Products', upsells: 'Upsells', touchups: 'Touch-Ups', checks: 'Checks', truckinspect: 'Truck Inspections', assets: 'Tools & Equipment', digest: 'Digest' };
   function go(url){
     var m = ROUTE.exec(url || ''); if(!m || typeof window.goTo !== 'function') return;
     if(m[1] === 'home'){ window.goTo('home'); return; }
+    if(!canOpen(m[1])){ say((PAGE_NAME[m[1]] || 'That page') + ' isn\u2019t available for your role.'); return; }
+    // A chat notification names its conversation (#teamchat:<channel>, dm-<sender>, gr-<group>, pj-<project>): open
+    // that conversation itself, on a phone too (not just the chat list).
+    if(m[1] === 'teamchat' && m[2] && window.tcOpenConv){ window.tcOpenConv(m[2]); return; }
     if(m[1] === 'timeoff' && m[2] === 'review' && window.hqOpenTimeoffReview){ window.hqOpenTimeoffReview(); return; }
     if(m[1] === 'digest' && window.hqOpenDigest){ window.hqOpenDigest(m[2] || ''); return; }
     window.goTo(m[1]);
@@ -409,7 +430,8 @@
   // The account menu's button is drawn by layout.js; paint it whenever the menu opens.
   document.addEventListener('click', function(e){
     var b = e.target.closest && e.target.closest('#m-menu-notify');
-    if(b){ e.stopPropagation(); toggle(); return; }
+    // The menu closes first, so the browser's question and the answer that follows aren't hidden behind it.
+    if(b){ e.stopPropagation(); if(window.hhCloseAccountMenu) window.hhCloseAccountMenu(); toggle(); return; }
     if(e.target.closest && e.target.closest('#m-account-btn, [data-md="account"]')) setTimeout(paintToggle, 0);
   }, true);
 

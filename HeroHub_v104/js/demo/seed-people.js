@@ -147,7 +147,7 @@
 
     // ---------- announcements and who has read them ----------
     var ANN = [
-      { t: 'Safety First: Ladder Check Every Morning', b: 'Before you roll out, check every ladder foot, strap and lock. If anything looks off, tag it and tell a manager before the truck leaves the yard.\n\nPlease tap "I have read this" so we know everyone has seen it.', p: 'urgent', pin: true, ack: true, n: -3, by: 'Jordan Avery', exp: null, read: 10, acked: 8 },
+      { t: 'Safety First: Ladder Check Every Morning', b: 'Before you roll out, check every ladder foot, strap and lock. If anything looks off, tag it and tell a manager before the truck leaves the yard.\n\nPlease tap "Got It" so we know everyone has seen it.', p: 'urgent', pin: true, ack: true, n: -3, by: 'Jordan Avery', exp: null, read: 10, acked: 8 },
       { t: 'Schedule Change: Early Start Thursday', b: 'We are starting at 6:30 AM this Thursday to beat the heat. Trucks loaded by 6:15, please.', p: 'important', pin: false, ack: false, n: -1, by: 'Casey Morgan', exp: 3, read: 7, acked: 0 },
       { t: 'Welcome Our Newest Crew Members', b: 'Please say hello and show them how we do things. Pair up for the first two weeks.', p: 'normal', pin: false, ack: false, n: -6, by: 'Jordan Avery', exp: null, read: 11, acked: 0 },
       { t: 'New Upsell Checklist Is Live', b: 'The Upsells page now has a short checklist for every job. Ask, photograph, log it. Approved upsells count toward your points.', p: 'important', pin: false, ack: true, n: -9, by: 'Casey Morgan', exp: null, read: 11, acked: 9 },

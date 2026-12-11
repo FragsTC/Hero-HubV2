@@ -51,8 +51,9 @@ html[data-theme="dark"] #boards-root [data-bd-group] { --bd-gi: color-mix(in srg
 
 /* the table: scrolls sideways inside its card; the title column stays */
 .bd-scroll { overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; border-top: 1px solid var(--m-border); }
-.bd-table { border-collapse: separate; border-spacing: 0; table-layout: fixed; width: max-content; min-width: 100%; font-size: 14px; }
-.bd-col-title { width: 340px; }
+/* The Item column has no set width: it takes the room the other columns leave; the table's inline min-width keeps
+   it from going under 300px, and only then does the table scroll sideways inside .bd-scroll. */
+.bd-table { border-collapse: separate; border-spacing: 0; table-layout: fixed; width: 100%; font-size: 14px; }
 .bd-table th, .bd-table td { padding: 0; border-bottom: 1px solid var(--m-border); border-right: 1px solid var(--m-border); height: 44px; vertical-align: middle; background: var(--m-surface); }
 .bd-table th:last-child, .bd-table td:last-child { border-right: 0; }
 .bd-table thead th { height: 38px; padding: 0 10px; font-size: 12.5px; font-weight: 600; color: var(--m-text-2); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: var(--m-surface-2); }
@@ -64,6 +65,7 @@ html[data-theme="dark"] #boards-root [data-bd-group] { --bd-gi: color-mix(in srg
 .bd-title-wrap { display: flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 4px 0 4px; }
 .bd-title-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; padding: 3px 0; }
 .bd-title-main .bd-from { margin-left: 6px; }
+.bd-title-main > .bd-title-text { max-width: 100%; }
 .bd-title-text { min-width: 0; margin: 0; padding: 6px 6px; width: auto; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--m-text); font: inherit; font-size: 14px; font-weight: 500; text-align: left; line-height: 1.3; cursor: pointer; }
 .bd-tt { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 .bd-title-text:hover { border-color: var(--m-border-strong); }
@@ -337,7 +339,6 @@ h2.bd-panel-title { padding-left: 8px; }
 .bd-tray-chip button { position: absolute; top: 2px; right: 2px; width: 24px; height: 24px; margin: 0; padding: 0; border: 0; border-radius: 50%; background: rgba(17, 28, 45, .65); color: #fff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
 
 /* tablets: a narrower title column */
-@media (max-width: 1100px) { .bd-col-title { width: 250px; } }
 /* phones */
 @media (max-width: 640px) {
   .bd-group-head { padding: 8px 10px 8px 4px; }
@@ -815,8 +816,8 @@ html[data-theme="dark"] #boards-root .bd-view:not(.bdv) .bd-view-btn.on { backgr
 #boards-root .bd-tmeta .bd-from { margin: 0; }
 #boards-root .bd-t-x .bd-cell { justify-content: flex-start; padding-left: 12px; font-size: 13px; }
 #boards-root .bd-ago { color: var(--m-text-3); }
-#boards-root .bd-xck { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; color: var(--m-text-2); }
-#boards-root .bd-xck .bd-bc-bar { width: 56px; flex: none; }
+#boards-root .bd-xck { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: var(--m-text-2); white-space: nowrap; }
+#boards-root .bd-xck .bd-bc-bar { width: 40px; flex: none; }
 #boards-root .bd-stale { display: inline-block; padding: 2px 9px; border-radius: var(--m-pill); background: var(--m-warning-light); color: var(--m-on-tint-warning); font-size: 13px; font-weight: 600; white-space: nowrap; }
 #boards-root .bd-add-btn { margin-left: 74px; }
 #boards-root .bd-add-form { padding-left: 74px; }
@@ -1026,6 +1027,8 @@ html[data-theme="dark"] #boards-root .bd-dd-line::before, html[data-theme="dark"
 /* An empty section: a dashed Drop Here area */
 #boards-root .bd-dd-empty { position: fixed; left: 0; top: 0; z-index: 2998; display: grid; place-items: center; box-sizing: border-box; padding-top: 10px; border: 2px dashed color-mix(in srgb, var(--m-primary) 55%, transparent); border-radius: 16px; background: color-mix(in srgb, var(--m-primary-light) 82%, transparent); color: var(--m-primary-text); font: 600 14px var(--m-font, inherit); pointer-events: none; }
 #boards-root .bd-dd-line[hidden], #boards-root .bd-dd-empty[hidden] { display: none; }
+/* The empty-state text under it hides (keeping its size) so Drop Here never sits on top of words */
+#boards-root .is-dd-under > *, #boards-root .bd-empty-row.is-dd-under td > * { visibility: hidden; }
 /* The section under the pointer: a tint and a 1.5px inset ring */
 #boards-root { --bd-dd-tint: var(--m-primary-light); --bd-dd-ring: color-mix(in srgb, var(--m-primary) 55%, transparent); }
 html[data-theme="dark"] #boards-root { --bd-dd-ring: color-mix(in srgb, var(--m-primary-text) 60%, transparent); }

@@ -309,12 +309,12 @@
     // A week with no approved upsells says so in one sentence over a flat Monday-to-Friday strip, not an empty chart.
     if(d && !Number(up.amount) && !Number(up.approved)){
       var flat = '<div class="pgx-days" aria-hidden="true">' + WD7.slice(0, 5).map(function(x){ return '<div><i></i>' + x + '</div>'; }).join('') + '</div>';
-      return hqHero({ icon: 'activity', title: 'Summary', sub: 'Sent Mondays 8:00', label: 'Weekly summary', cls: 'pgx-dg is-quiet',
+      return hqHero({ icon: 'activity', title: 'Weekly Summary', sub: 'Sent Mondays 8:00', label: 'Weekly Summary', cls: 'pgx-dg is-quiet',
         body: '<div class="pgx-small">' + esc(range(w, we)) + '</div><div class="pgx-say">A quiet week</div><p class="pgh-sub">No upsells were approved, so there’s nothing to chart.</p>' + flat });
     }
     var body = '<div class="pgh-sub pgx-lbl">' + esc(range(w, we)) + ' · upsells</div>' +
       (d ? '<div class="pgh-big pgx-tight"><span id="dg-hn">' + money(Number(up.amount) || 0) + '</span></div>' : '<div class="pgh-big pgx-tight pgx-wait" aria-hidden="true">&nbsp;</div>') + bars;
-    return hqHero({ icon: 'activity', title: 'Summary', sub: 'Sent Mondays 8:00', label: 'Weekly summary', cls: 'pgx-dg', body: body });
+    return hqHero({ icon: 'activity', title: 'Weekly Summary', sub: 'Sent Mondays 8:00', label: 'Weekly Summary', cls: 'pgx-dg', body: body });
   }
   function phoneHtml(w, d, kt){
     var lw = lastMonday(), wb = addDays(lw, -7);
@@ -331,7 +331,7 @@
       if(u && u.top) h += '<section class="pc pc-g dg-pc-tech" aria-label="Tech of the week"><div class="pc-top"><span class="pc-l">Tech of the week</span></div>'
         + '<div class="pc-rows"><div class="pc-r"><span class="pc-ic dg-pc-av" aria-hidden="true">' + esc(initials(u.top.name)) + '</span><span class="pc-t"><b>' + esc(shortName(u.top.name)) + '</b><span>Most in upsells</span></span><span class="pc-amt">' + esc(money(u.top.amt)) + '</span><span class="dg-pc-cup" aria-hidden="true">' + ic('trophy', 20) + '</span></div></div></section>';
     }
-    return h + '<button type="button" class="pc pc-b pgm-morebtn" data-dg="pmore" aria-expanded="' + phoneMore + '"><span class="pc-ic" aria-hidden="true">' + ic('activity', 20) + '</span><span class="pc-t"><b>More this week</b><span>Other weeks, truck inspections, washer service, time off and tools</span></span>' + ic('chevron-down', 20) + '</button></div>';
+    return h + '<button type="button" class="pc pc-b pgm-morebtn" data-dg="pmore" aria-expanded="' + phoneMore + '"><span class="pc-ic" aria-hidden="true">' + ic('activity', 20) + '</span><span class="pc-t"><b>More This Week</b><span>Other weeks, truck inspections, washer service, time off and tools</span></span>' + ic('chevron-down', 20) + '</button></div>';
   }
 
   // ---------------- page ----------------

@@ -989,7 +989,7 @@ const CASES = {
     await pickFilter(page, 'sent');
     await page.waitForTimeout(200);
     check(!(await page.$eval('[data-bd-sent="d3"]', el => el.classList.contains('is-done'))), 'd3 done too early');
-    check(/Working on it/.test(await page.$eval('[data-bd-sent="d3"]', el => el.innerText)), 'status not shown');
+    check(/Working on It/.test(await page.$eval('[data-bd-sent="d3"]', el => el.innerText)), 'status not shown');
     check(await page.$('.bd-sent-done [data-bd-sent="d2"] .bd-sent-tick svg'), 'done row not collapsed with a tick');
     await page.evaluate(() => {
       const d3 = window.__bdFx.tables.hub_board_items.find(i => i.id === 'd3');
@@ -1115,7 +1115,7 @@ const CASES = {
     await page.press('[data-bda-group="B1-g2"] .bda-gname', 'Enter');
     await page.waitForTimeout(200);
     check(await page.$eval('#bda-err', el => !el.hidden && /already a section/.test(el.innerText)), 'rename to the inbox name allowed');
-    check(await page.$eval('[data-bda-group="B1-g2"] .bda-gname', el => el.value) === 'Waiting on', 'name not put back');
+    check(await page.$eval('[data-bda-group="B1-g2"] .bda-gname', el => el.value) === 'Waiting On', 'name not put back');
     check((await writes(page, 'hub_board_groups')).length === 0, 'section written');
     await page.click('#bda [data-bda-tab="columns"]');
     await page.fill('#bda-new-col', ' STATUS ');

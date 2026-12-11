@@ -44,6 +44,9 @@
   var HINTS = { 'Tires inspected': 'Tread, sidewalls, pressure', 'Lights working': 'Head, brake, turn, hazards', 'Oil checked': 'Dipstick between the marks',
     'Fuel checked': 'Half a tank or more', 'Water tank / hoses ready': 'Tank full, no leaks', 'Surface cleaner / reels ready': 'Reels wind freely' };
   window.hqCheckHint = function(l){ return HINTS[l] || ''; };
+  // A check's name as shown (Title Case: "Lights Working"). The saved label ("Lights working", also in old
+  // inspections and the admin-edited list) stays the key everywhere.
+  window.hqCheckName = function(l){ l = String(l == null ? '' : l); return window.hqTitleCase ? window.hqTitleCase(l) : l; };
 
   async function loadData(){
     var res = await Promise.all([
@@ -280,7 +283,7 @@
   function phoneMore(){
     var other = FO.truck === '__other';
     return '<details class="myd-more"' + (other || FO.moreOpen ? ' open' : '') + ' ontoggle="foMoreToggle(this.open)"><summary>More options' + ic('chevron-down', 18) + '</summary><div class="myd-more-b">' + modeSwitch() + personBox() +
-      '<button type="button" class="tk-other' + (other ? ' on' : '') + '" role="radio" aria-checked="' + other + '" onclick="foPickTruck(\'__other\')"><span class="tk-plus">' + ic('plus', 22) + '</span><span><strong>Other vehicle</strong><small>Maverick, a rental, a personal truck…</small></span></button>' +
+      '<button type="button" class="tk-other' + (other ? ' on' : '') + '" role="radio" aria-checked="' + other + '" onclick="foPickTruck(\'__other\')"><span class="tk-plus">' + ic('plus', 22) + '</span><span><strong>Other Vehicle</strong><small>Maverick, a rental, a personal truck…</small></span></button>' +
       (other ? '<div class="fx-field tk-other-name"><label for="fo-other-truck">Vehicle name</label><input class="fx-input" id="fo-other-truck" maxlength="40" value="' + esc(FO.otherTruck) + '" placeholder="e.g. Maverick" oninput="foSetOther(this.value)"></div>' : '') +
       (FO.mode === 'start' ? milesField() : '') + '</div></details>';
   }
@@ -295,7 +298,7 @@
     var names = STEPS[FO.mode], last = names.length, t = chosenTruck(), lr = t ? lastReading(t) : null, card;
     // Home-style card: the question as the small label, the truck you picked as the headline, then the rows.
     if(FO.step === 1) card = '<div class="pc-top myd-ch"><h3 class="pc-l">' + (FO.mode === 'start' ? 'Which truck are you taking?' : 'Which truck are you bringing back?') + '</h3></div>' +
-      '<div class="pc-h myd-pick" aria-live="polite">' + (t ? esc(t) : FO.truck === '__other' ? 'Other vehicle' : 'Pick a truck') + '</div>' + phoneTrucks();
+      '<div class="pc-h myd-pick" aria-live="polite">' + (t ? esc(t) : FO.truck === '__other' ? 'Other Vehicle' : 'Pick a Truck') + '</div>' + phoneTrucks();
     else if(FO.step === 2) card = '<div class="pc-top myd-ch"><h3 class="pc-l">Engine hours, ' + esc(t) + '</h3><span>' + (lr ? 'last ' + esc(fmtH(lr.value)) : 'no reading yet') + '</span></div>' +
       '<div class="myd-stp"><button type="button" onclick="foBumpHours(-0.5)" aria-label="Half an hour less">−</button>' +
       '<input id="fo-hours" type="text" inputmode="decimal" autocomplete="off" aria-label="' + (FO.mode === 'start' ? 'Starting' : 'Ending') + ' engine hours" value="' + esc(FO.hours) + '" placeholder="' + (lr ? esc(fmtH(lr.value)) : '0.0') + '" oninput="foSetHours(this.value)">' +
@@ -384,7 +387,7 @@
   // Optional truck mileage (odometer). Never blocks a step or the submit; a value that isn't a number is left off.
   function milesField(){
     var t = chosenTruck(), M = window.HQMaint, lm = t && M ? M.current(t, FO.insp) : null;
-    return '<div class="fx-field tk-miles"><label for="fo-miles">Truck mileage <span class="fx-muted">· optional' + (lm ? ', last ' + esc(M.miles(lm.miles)) + ' mi' : '') + '</span></label>' +
+    return '<div class="fx-field tk-miles"><label for="fo-miles">Truck Mileage <span class="fx-muted">· optional' + (lm ? ', last ' + esc(M.miles(lm.miles)) + ' mi' : '') + '</span></label>' +
       '<span class="fx-suffix"><input class="fx-input" id="fo-miles" inputmode="numeric" autocomplete="off" placeholder="' + (lm ? esc(M.miles(lm.miles)) : 'Odometer reading') + '" value="' + esc(FO.miles) + '" oninput="foSetMiles(this.value)"><span>mi</span></span>' +
       '<small class="fx-muted">From the dashboard odometer. It keeps oil changes and tire rotations on schedule.</small></div>';
   }
@@ -393,7 +396,7 @@
     var list = trucks(), u = FO.mode === 'start' ? usual() : '';
     var other = FO.truck === '__other';
     return '<div class="tk-list" role="radiogroup" aria-label="Truck">' + list.map(function(t){ return truckRow(t, u); }).join('') +
-      '<button type="button" class="tk-other' + (other ? ' on' : '') + '" role="radio" aria-checked="' + other + '" onclick="foPickTruck(\'__other\')"><span class="tk-plus">' + ic('plus', 22) + '</span><span><strong>Other vehicle</strong><small>Maverick, a rental, a personal truck…</small></span></button></div>' +
+      '<button type="button" class="tk-other' + (other ? ' on' : '') + '" role="radio" aria-checked="' + other + '" onclick="foPickTruck(\'__other\')"><span class="tk-plus">' + ic('plus', 22) + '</span><span><strong>Other Vehicle</strong><small>Maverick, a rental, a personal truck…</small></span></button></div>' +
       (other ? '<div class="fx-field tk-other-name"><label for="fo-other-truck">Vehicle name</label><input class="fx-input" id="fo-other-truck" maxlength="40" value="' + esc(FO.otherTruck) + '" placeholder="e.g. Maverick" oninput="foSetOther(this.value)"></div>' : '');
   }
   function meterHtml(id, last){
@@ -454,7 +457,7 @@
     return '<h2 class="fx-h2">Ready to roll</h2><p class="fx-help">One submit logs your start on PW Hours and checks out your gear.</p>' +
       '<div class="rv">' + row('Truck', esc(t) + (d.plate ? ' · ' + esc(d.plate) : ''), 1) + row('Who', esc(FO.person.employee), 1) +
       row('Starting engine hours', esc(fmtHc(num(FO.hours))) + ' h', 2) +
-      (milesValue() ? row('Truck mileage', esc(HQMaint.miles(milesValue())) + ' mi', 1) : '') +
+      (milesValue() ? row('Truck Mileage', esc(HQMaint.miles(milesValue())) + ' mi', 1) : '') +
       row('Gear checked out', sel.length ? sel.map(function(tg){ return esc(tg) + ' ' + esc(String((inv[tg] && inv[tg].asset) || '').split(/[ ,]/).slice(-1)[0]); }).join(' · ') : 'None', 3) + '</div>' +
       '<div class="fx-field" style="margin-top:18px"><label for="fo-notes">Notes <span class="fx-muted">Optional</span></label><textarea class="fx-input" id="fo-notes" rows="2" placeholder="Saved with your PW Hours start" oninput="foSetNotes(this.value)">' + esc(FO.notes) + '</textarea></div>';
   }
@@ -559,8 +562,8 @@
   window.foSetCond = function(tag, c){ FO.cond[tag] = c; };
   window.foGearCat = function(c){ FO.gearCat = c; render(); };
   window.foGearSearch = function(q){ FO.gearQuery = q; render(); var el = document.getElementById('fo-gear-q'); if(el){ el.focus(); el.setSelectionRange(q.length, q.length); } };
-  window.foStep = function(delta){
-    if(delta > 0 && !validate()) return;
+  window.foStep = async function(delta){
+    if(delta > 0){ var ok = validate(); if(ok && typeof ok.then === 'function') ok = await ok; if(!ok) return; }
     var was = FO.step;
     FO.step = Math.max(1, Math.min(STEPS[FO.mode].length, FO.step + delta));
     render();
@@ -569,13 +572,28 @@
     var root = document.getElementById('fo-myday-root'); if(root && root.getBoundingClientRect().top < 0) root.scrollIntoView({ block: 'start' });
     setTimeout(function(){ var el = document.getElementById('fo-hours'); if(el && !el.value) el.focus(); }, 40);
   };
+  var HOURS_MAX = 99999;   // no engine hour meter on the fleet reads anywhere near this; a typo usually adds digits
+  function ask(msg, okLabel){ return typeof window.hqConfirm === 'function' ? window.hqConfirm(msg, { ok: okLabel }) : Promise.resolve(true); }
+  // Returns true / false, or a promise of one when it has to ask first.
   function validate(){
     var t = chosenTruck();
-    if(FO.step === 1){ if(!t){ hhToast(FO.truck === '__other' ? 'Type the vehicle’s name.' : 'Pick a truck first.', 'error'); return false; } return true; }
+    if(FO.step === 1){
+      if(!t){ hhToast(FO.truck === '__other' ? 'Type the vehicle’s name.' : 'Pick a truck first.', 'error'); return false; }
+      // Starting a truck someone else has out today: say who, and go on only if they mean it.
+      var st = FO.mode === 'start' && FO.truck !== '__other' ? truckState(t) : null;
+      if(st && st.inUse && !mine(st.inUse)){
+        var who = st.inUse.employee || 'someone', since = st.inUse.ts ? ' since ' + new Date(st.inUse.ts).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
+        return ask(t + ' is out with ' + who + since + '. Start your day on it anyway?', 'Use ' + t);
+      }
+      return true;
+    }
     if(FO.step === 2){
       var n = num(FO.hours);
       if(!isFinite(n)){ hhToast('Enter the engine hour reading.', 'error'); return false; }
       if(n < 0){ hhToast('Engine hours can’t be negative.', 'error'); return false; }
+      if(n > HOURS_MAX){ hhToast('That reading looks too high. Check the hour meter and enter it again.', 'error'); return false; }
+      var lr = lastReading(t), last = lr ? num(lr.value) : NaN;
+      if(FO.mode === 'start' && isFinite(last) && n - last > 500) return ask('That’s ' + fmtH(n - last) + ' h more than the last reading for ' + t + ' (' + fmtH(last) + ' h). Is the meter right?', 'Yes, It’s Right');
       if(FO.mode === 'end'){ var s = startToday(t); if(s && n < num(s.start)){ hhToast('Ending hours (' + fmtH(n) + ') are lower than today’s start (' + fmtH(num(s.start)) + '). Check the meter.', 'error'); return false; } }
     }
     return true;
@@ -605,6 +623,7 @@
   window.foStartSubmit = async function(){
     var t = chosenTruck(), n = num(FO.hours);
     if(!t || !isFinite(n) || n < 0){ hhToast('Truck and engine hours are needed.', 'error'); return; }
+    if(n > HOURS_MAX){ hhToast('That reading looks too high. Check the hour meter and enter it again.', 'error'); FO.step = 2; render(); return; }
     if(FO.truck !== '__other' && truckState(t).shop){ hhToast(t + ' is out of service. Pick another truck.', 'error'); FO.step = 1; render(); return; }
     var btn = document.getElementById('fo-submit'); if(btn){ btn.disabled = true; btn.innerHTML = 'Saving…'; }
     var lines = [], failed = false, t0 = Date.now(), mil = milesValue();

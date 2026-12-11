@@ -2,28 +2,28 @@
 // "Edit dashboard" (or a long press on a phone) wiggles the widgets: remove (−), move (drag, or ↑/↓), Small/Wide,
 // "+ Add widget", "Reset". Layouts are saved per person (hub_user_prefs.data.dash, cached in localStorage so the page
 // doesn't jump). Someone who never customized gets their role's default, which an admin sets with
-// "Save as default for…" (hub_content 'dash.default.<role>'), falling back to the built-in defaults below.
+// "Save as Default for…" (hub_content 'dash.default.<role>'), falling back to the built-in defaults below.
 (function(){
   'use strict';
   // id: [name, description, selector, sizes allowed ('w' wide, 's' small), who can have it]
   var W = {
-    prio:     ['High priority', 'Urgent and High items from your Boards', '#hq-prio-card', 'ml', 'mgr'],
-    myday:    ['Start / End Day', 'Start or end your day in one tap', '#fo-myday-card', 'sml', 'all'],
+    prio:     ['High Priority', 'Urgent and High items from your Boards', '#hq-prio-card', 'ml', 'mgr'],
+    myday:    ['My Day', 'Start or end your day in one tap', '#fo-myday-card', 'sml', 'all'],
     shortcuts:['Shortcuts', 'Quick buttons for Chat, Time Off, Tools and more', '.hh75-action-cards', 'ml', 'all'],
     overview: ['Activity', 'This week’s activity and the live feed', '#m-widgets', 'l', 'all'],
-    summary:  ['At a glance', 'Announcements, tools out and time off counts', '.ed-grid', 'ml', 'all'],
-    action:   ['Action required', 'Things waiting on you', '.hh-v35-alerts-row > .ed-panel:nth-child(1)', 'sml', 'all'],
-    maint:    ['Maintenance alerts', 'Tools due for service', '.hh-v35-alerts-row > .ed-panel:nth-child(2)', 'sml', 'all'],
-    manager:  ['Manager overview', 'Time off, announcements and team status', '#hh-manager-overview', 'ml', 'mgr'],
-    shoutouts:['Shout outs', 'Recognize teammates and see the latest shout outs', '#hq-shoutouts', 'sml', 'all'],
+    summary:  ['At a Glance', 'Announcements, tools out and time off counts', '.ed-grid', 'ml', 'all'],
+    action:   ['Action Required', 'Things waiting on you', '.hh-v35-alerts-row > .ed-panel:nth-child(1)', 'sml', 'all'],
+    maint:    ['Maintenance Alerts', 'Tools due for service', '.hh-v35-alerts-row > .ed-panel:nth-child(2)', 'sml', 'all'],
+    manager:  ['Manager Overview', 'Time off, announcements and team status', '#hh-manager-overview', 'ml', 'mgr'],
+    shoutouts:['Shout Outs', 'Recognize teammates and see the latest shout outs', '#hq-shoutouts', 'sml', 'all'],
     weather:  ['Weather', 'Now, the next 8 hours and the next 4 days', '#ops-weather-card', 'ml', 'all'],
     mytools:  ['My Tools', 'Tools checked out to you', '.hh-v23-secondary-grid > .hh-v23-panel:nth-of-type(1)', 'sml', 'all'],
     herofeed: ['Hero Feed', 'Company activity', '.hh-v23-secondary-grid > .hh-v23-panel:nth-of-type(2)', 'sml', 'all'],
-    quotes:   ['Recent quotes', 'Latest quotes from the pricing calculator', '#hq-quotes-card', 'ml', 'mgr'],
-    calendar: ['Company calendar', 'Events, weather calls and who’s out this month', '#hq-cal-card', 'ml', 'all'],
-    upsellq:  ['Upsells to approve', 'Upsells your team logged that need a yes or no', '#hq-upsell-card', 'sml', 'mgr'],
+    quotes:   ['Recent Quotes', 'Latest residential and commercial quotes', '#hq-quotes-card', 'ml', 'mgr'],
+    calendar: ['Company Calendar', 'Events, weather calls and who’s out this month', '#hq-cal-card', 'ml', 'all'],
+    upsellq:  ['Upsells to Approve', 'Upsells your team logged that need a yes or no', '#hq-upsell-card', 'sml', 'mgr'],
     today:    ['Today', 'Truck inspections this week, trucks out, who’s off and tools to fix (your gear for field staff)', '#hq-today-card', 'sml', 'all'],
-    team:     ['Team today', 'Who’s working, who’s off and who hasn’t started', '#hq-team-card', 'ml', 'mgr'],
+    team:     ['Team Today', 'Who’s working, who’s off and who hasn’t started', '#hq-team-card', 'ml', 'mgr'],
     certs:    ['Certifications', 'Certifications expiring soon', '#hh-v23-cert-alerts', 'sml', 'admin']
   };
   // Built-in starting layouts: the essentials only. Everything else is one tap away in "+ Add widget".
@@ -226,10 +226,10 @@
     // Not editing: nothing on the page (Edit dashboard lives in the account menu; a long press on a widget works on phones).
     if(!editing){ bar.innerHTML = ''; return; }
     var off = layout ? layout.order.filter(function(id){ return allowed(id) && layout.hidden.indexOf(id) >= 0 && $('.hq-w[data-w="' + id + '"]', grid); }) : [];
-    bar.innerHTML = '<div class="hq-dash-edit-tools"><button type="button" class="btn-secondary" onclick="hhDashAdd()" ' + (off.length ? '' : 'disabled') + '>+ Add widget' + (off.length ? ' (' + off.length + ')' : '') + '</button>'
+    bar.innerHTML = '<div class="hq-dash-edit-tools"><button type="button" class="btn-secondary" onclick="hhDashAdd()" ' + (off.length ? '' : 'disabled') + '>+ Add Widget' + (off.length ? ' (' + off.length + ')' : '') + '</button>'
       + (window.hqDashDesk && window.hqDashDesk.openTiles ? '<button type="button" class="btn-secondary" onclick="hqDashDesk.openTiles()">At a Glance Tiles</button>' : '')
       + '<button type="button" class="btn-secondary" onclick="hhDashReset()">Reset</button>'
-      + (role() === 'admin' ? '<span class="hq-dash-def"><button type="button" class="btn-secondary" onclick="hhDashSaveDefault()">Save as default for…</button>' + help('Sets the layout everyone in a role starts with. People who already arranged their own dashboard keep theirs.') + '</span>' : '')
+      + (role() === 'admin' ? '<span class="hq-dash-def"><button type="button" class="btn-secondary" onclick="hhDashSaveDefault()">Save as Default for…</button>' + help('Sets the layout everyone in a role starts with. People who already arranged their own dashboard keep theirs.') + '</span>' : '')
       + '<button type="button" class="btn-primary" onclick="hhDashEdit(false)">Done</button></div>'
       + '<div class="hq-dash-key" aria-label="Strip colours"><span><i style="background:linear-gradient(90deg,#0A4F86,#0074BA,#3B9BD6)"></i>Your work today</span><span><i style="background:linear-gradient(90deg,#F5B400,#FFD25A,#F59E0B)"></i>People &amp; recognition</span><span><i style="background:linear-gradient(90deg,#0FB9A0,#47D7BC,#5EEAD4)"></i>Team &amp; info</span><span><i style="background:linear-gradient(90deg,#F43F5E,#FB7185,#F97316)"></i>Needs attention</span>' + (role() !== 'field' ? '<span><i style="background:linear-gradient(90deg,#6D28D9,#8B5CF6,#A78BFA)"></i>Managers</span>' : '') + '</div>'
       + '<p class="hq-dash-hint">' + (window.matchMedia && matchMedia('(pointer: coarse)').matches ? 'Hold \u2807 and drag to move a widget, or use \u2191 \u2193.' : 'Drag a widget to move it (or use \u2191 \u2193).') + ' Tap \u2212 to remove.</p>';
@@ -256,7 +256,7 @@
   function closeSheet(){ var d = document.getElementById('hq-dash-sheet'); if(d) d.hidden = true; if(!document.querySelector('.sa-dialog:not([hidden])')) document.body.classList.remove('sa-dialog-open'); }
   window.hhDashAdd = function(){
     var off = layout.order.filter(function(id){ return allowed(id) && layout.hidden.indexOf(id) >= 0 && $('.hq-w[data-w="' + id + '"]', grid); });
-    var d = sheet('<div class="sa-dialog-card"><div class="sa-dialog-head"><h5>Add a widget</h5><button type="button" class="m-icon-btn" data-x aria-label="Close">' + ic('x', 22) + '</button></div><div class="sa-dialog-body hq-add-list">'
+    var d = sheet('<div class="sa-dialog-card"><div class="sa-dialog-head"><h5>Add a Widget</h5><button type="button" class="m-icon-btn" data-x aria-label="Close">' + ic('x', 22) + '</button></div><div class="sa-dialog-body hq-add-list">'
       + (off.length ? off.map(function(id){ return '<button type="button" class="hq-add-item" data-id="' + id + '"><span class="hq-add-plus">+</span><span><strong>' + esc(W[id][0]) + '</strong><small>' + esc(W[id][1]) + '</small></span></button>'; }).join('') : '<p class="m-muted">Every widget is already on your dashboard.</p>')
       + '</div></div>');
     d.querySelectorAll('.hq-add-item').forEach(function(b){ b.onclick = function(){
@@ -267,14 +267,14 @@
     }; });
   };
   window.hhDashReset = async function(){
-    if(!await hqConfirm('Put your dashboard back to the default layout?', { ok: 'Reset layout' })) return;
+    if(!await hqConfirm('Put your dashboard back to the default layout?', { ok: 'Reset Layout' })) return;
     layout = defaultFor(role()); apply(); paintBar(); save(true);
   };
   window.hhDashSaveDefault = function(){
     if(role() !== 'admin') return;
-    var d = sheet('<div class="sa-dialog-card"><div class="sa-dialog-head"><h5>Save as a default layout</h5><button type="button" class="m-icon-btn" data-x aria-label="Close">' + ic('x', 22) + '</button></div><div class="sa-dialog-body">'
+    var d = sheet('<div class="sa-dialog-card"><div class="sa-dialog-head"><h5>Save as a Default Layout</h5><button type="button" class="m-icon-btn" data-x aria-label="Close">' + ic('x', 22) + '</button></div><div class="sa-dialog-body">'
       + '<p class="sa-dialog-lead">People who haven’t arranged their own dashboard will see this layout. Widgets their role can’t use are skipped.</p>'
-      + '<div class="hq-def-roles"><button type="button" class="btn-secondary" data-r="field">Field techs</button><button type="button" class="btn-secondary" data-r="manager">Managers</button><button type="button" class="btn-secondary" data-r="admin">Admins</button></div></div></div>');
+      + '<div class="hq-def-roles"><button type="button" class="btn-secondary" data-r="field">Field Techs</button><button type="button" class="btn-secondary" data-r="manager">Managers</button><button type="button" class="btn-secondary" data-r="admin">Admins</button></div></div></div>');
     d.querySelectorAll('[data-r]').forEach(function(b){ b.onclick = async function(){
       var r = b.getAttribute('data-r');
       try{ await HubDB.put('hub_content', 'dash.default.' + r, { body: JSON.stringify(layout) }); roleDefaults[r] = clone(layout); closeSheet(); if(typeof pwShowToast === 'function') pwShowToast('✓ Default saved for ' + b.textContent, 'green'); }

@@ -216,18 +216,54 @@ async function pwTab(tab){
   });
   var today=assetToday();
   fieldLockPersonInputs(['pw-emp-start','pw-emp-end']);
+  pwFillTrucks();
+  // The checks on save compare with earlier readings, so have them on hand.
+  if(!pwEntriesCache){try{var v=await HubDB.getMap('hub_pw_logs');pwEntriesCache=Object.values(v||{}).filter(Boolean).sort(function(a,b){return b.ts-a.ts;});}catch(e){}}
   ['pw-start-date','pw-end-date'].forEach(function(id){var el=document.getElementById(id);if(el&&!el.value)el.value=today;});
   if(dlg){saFillIcons(dlg);dlg.hidden=false;document.body.classList.add('sa-dialog-open');}
 }
 
+// Truck # lists the fleet (Edit trucks, js/field-data.js), the same trucks as Truck Inspections; trucks in the shop are marked.
+function pwFillTrucks(){
+  var F=window.HQField;
+  var paint=function(){
+    var list=[];try{list=F?F.trucks([]):[];}catch(e){}
+    if(!list.length)list=(window.TRUCK_DEFAULTS||['Truck 1','Truck 2','Truck 3','Truck 4','Truck 5']).map(function(n){return {name:n};});
+    if(!list.length)return;
+    ['pw-truck-start','pw-truck-end'].forEach(function(id){
+      var sel=document.getElementById(id);if(!sel)return;
+      var keep=sel.value,names=list.map(function(t){return t.name;});
+      sel.innerHTML='<option value="">Pick a truck</option>'+list.map(function(t){return '<option value="'+hhEsc(t.name)+'">'+hhEsc(t.name)+(t.active===false?' (in the shop)':'')+'</option>';}).join('')
+        +(keep&&names.indexOf(keep)<0?'<option>'+hhEsc(keep)+'</option>':'');
+      sel.value=keep;
+    });
+  };
+  paint();
+  if(F&&F.loadFleet)Promise.resolve(F.loadFleet()).then(paint).catch(function(){});
+}
+// The latest hour-meter reading logged for a truck on or before a day (Start or End), from the entries on hand.
+function pwLastReading(truck,date){
+  var T=String(truck||'').trim().toUpperCase();
+  return (pwEntriesCache||[]).filter(function(p){return String(p.truck||'').trim().toUpperCase()===T&&(p.date||'')<=date&&isFinite(parseFloat(p.type==='End'?p.end:p.start));})
+    .sort(function(a,b){return String(b.date||'').localeCompare(String(a.date||''))||(b.ts||0)-(a.ts||0);})[0]||null;
+}
 function pwSaveStart(){
   var truck=document.getElementById('pw-truck-start').value;
   var emp=document.getElementById('pw-emp-start').value.trim();
   var start=parseFloat(document.getElementById('pw-start-hours').value);
-  var date=document.getElementById('pw-start-date').value||new Date().toISOString().split('T')[0];
+  var date=document.getElementById('pw-start-date').value||assetToday();
   var notes=document.getElementById('pw-start-notes').value.trim();
-  if(!truck||!emp||isNaN(start)){alert('Please fill in Truck, Employee, and Starting Hours.');return;}
-  if(start<0){alert('Starting hours can\'t be negative. Check the engine hour meter.');return;}
+  if(!truck||!emp||isNaN(start)){hhNotice('Fill in the truck, your name and the starting hours.');return;}
+  if(start<0){hhNotice('Starting hours can\u2019t be negative. Check the engine hour meter.');return;}
+  // One start per truck per shift: a second start the same day needs an end logged after the first.
+  var T=truck.trim().toUpperCase(),same=function(p){return String(p.truck||'').trim().toUpperCase()===T&&p.date===date;};
+  var open=(pwEntriesCache||[]).filter(function(p){return p.type==='Start'&&same(p);}).sort(function(a,b){return (b.ts||0)-(a.ts||0);})[0];
+  if(open&&!(pwEntriesCache||[]).some(function(p){return p.type==='End'&&same(p)&&(p.ts||0)>(open.ts||0);})){
+    hhNotice(truck+' already has starting hours for '+saShortDate(date)+' ('+open.start+' h'+(open.employee?', '+open.employee:'')+'). Log the end of day first.');return;
+  }
+  // The meter only goes up: a start below the truck's last reading is a misread.
+  var last=pwLastReading(truck,date),lastV=last?parseFloat(last.type==='End'?last.end:last.start):NaN;
+  if(isFinite(lastV)&&start<lastV){hhNotice('Starting hours ('+start+') are lower than '+truck+'\u2019s last reading ('+lastV+' h on '+saShortDate(last.date)+'). Check the engine hour meter.');return;}
   var btn=document.getElementById('pw-start-btn');
   btn.textContent='Saving…';btn.disabled=true;
   var entryId=Date.now()+'-'+Math.random().toString(36).slice(2);
@@ -245,12 +281,12 @@ function pwSaveEnd(){
   var truck=document.getElementById('pw-truck-end').value;
   var emp=document.getElementById('pw-emp-end').value.trim();
   var end=parseFloat(document.getElementById('pw-end-hours').value);
-  var date=document.getElementById('pw-end-date').value||new Date().toISOString().split('T')[0];
+  var date=document.getElementById('pw-end-date').value||assetToday();
   var notes=document.getElementById('pw-end-notes').value.trim();
-  if(!truck||!emp||isNaN(end)){alert('Please fill in Truck, Employee, and Ending Hours.');return;}
-  if(end<0){alert('Ending hours can\'t be negative. Check the engine hour meter.');return;}
+  if(!truck||!emp||isNaN(end)){hhNotice('Fill in the truck, your name and the ending hours.');return;}
+  if(end<0){hhNotice('Ending hours can\u2019t be negative. Check the engine hour meter.');return;}
   var lastStart=(pwEntriesCache||[]).filter(function(p){return p.type==='Start'&&p.truck===truck&&p.date===date;}).sort(function(a,b){return b.ts-a.ts;})[0];
-  if(lastStart&&end<parseFloat(lastStart.start)){alert('Ending hours ('+end+') are lower than this truck\'s starting hours today ('+lastStart.start+'). Check the reading.');return;}
+  if(lastStart&&end<parseFloat(lastStart.start)){hhNotice('Ending hours ('+end+') are lower than this truck\u2019s starting hours today ('+lastStart.start+'). Check the reading.');return;}
   var btn=document.getElementById('pw-end-btn');
   btn.textContent='Saving…';btn.disabled=true;
   var entryId=Date.now()+'-'+Math.random().toString(36).slice(2);
@@ -298,7 +334,7 @@ function pwRenderList(){
   var wkKey=wk.getFullYear()+'-'+String(wk.getMonth()+1).padStart(2,'0')+'-'+String(wk.getDate()).padStart(2,'0'), monthKey=assetToday().slice(0,7);
   var weekH=0, monthH=0; Object.keys(used).forEach(function(k){var d=k.split('|')[1]||'';if(d>=wkKey)weekH+=used[k];if(d.slice(0,7)===monthKey)monthH+=used[k];});
   var starts=all.filter(function(p){return p.type==='Start';}).length;
-  var tiles=[['','Total',all.length+' entries',all.length?'All trucks':'','tag','primary'],['Start','Start of day',starts+' entries','Engine hours in','sun','success'],['End','End of day',(all.length-starts)+' entries','Engine hours out','moon','secondary'],['week','This week',weekH.toFixed(1)+' hrs',monthH.toFixed(1)+' hrs this month','clock-hour-4','warning']];
+  var tiles=[['','Total',all.length+' entries',all.length?'All trucks':'','tag','primary'],['Start','Start of Day',starts+' entries','Engine hours in','sun','success'],['End','End of Day',(all.length-starts)+' entries','Engine hours out','moon','secondary'],['week','This Week',weekH.toFixed(1)+' hrs',monthH.toFixed(1)+' hrs this month','clock-hour-4','warning']];
   var sum=document.getElementById('pw-summary');
   if(sum)sum.innerHTML=tiles.map(function(t){return '<button type="button" class="sa-inv-item'+(pwFilter===t[0]?' is-active':'')+'" onclick="pwSetFilter(&quot;'+t[0]+'&quot;)"><span class="sa-inv-av is-'+t[5]+'">'+saIcon(t[4],25)+'</span><span><strong>'+t[1]+'</strong><span>'+t[2]+'</span><b>'+t[3]+'</b></span></button>';}).join('');
   if(window.pwPhoneHero)pwPhoneHero(all,used,wk);
@@ -685,7 +721,7 @@ function hcHero() {
       '<section class="pc pc-b hcp-card" aria-label="Visits a year"><div class="pc-top"><span class="pc-l">Visits a year</span></div><div class="pgx-seg is-lt" role="group" aria-label="Visits a year"><i class="pgx-th"></i>' +
         TIERS.map((t, k) => '<button type="button" data-k="' + k + '" data-hc-ptier="' + t + '" aria-pressed="false" aria-label="' + PLANS.small[t].visits + ' visits a year, ' + PLAN_META[t].label + '">' + PLANS.small[t].visits + ' visits</button>').join('') + '</div></section>' +
       '<section class="pc pc-g hcp-card" aria-label="What’s included"><div class="pc-top"><span class="pc-l" id="hc-pil">What’s included</span></div><div class="pc-h" id="hc-pih"></div><div class="pc-s" id="hc-pis"></div><div class="pc-rows" id="hc-pinc"></div></section>' +
-      '<button type="button" class="pgm-card pgm-morebtn" data-hc-pmore aria-expanded="false"><span class="pgm-grow"><b>Sales tool</b><small>Plan cards, talking points, the custom quote and printing</small></span>' + (window.hhIcon ? hhIcon('chevron-down', 20) : '') + '</button></div>');
+      '<button type="button" class="pgm-card pgm-morebtn" data-hc-pmore aria-expanded="false"><span class="pgm-grow"><b>Sales Tool</b><small>Plan cards, talking points, the custom quote and printing</small></span>' + (window.hhIcon ? hhIcon('chevron-down', 20) : '') + '</button></div>');
     const pg = document.getElementById('hc-pgm');
     pg.addEventListener('click', e => hcPick(e.target));
   }
@@ -711,7 +747,7 @@ function hcHero() {
   const pil = document.getElementById('hc-pil'), pih = document.getElementById('hc-pih'), pis = document.getElementById('hc-pis');
   if (pil) pil.textContent = tier ? 'What’s included, ' + PLAN_META[tier].label : 'What’s included';
   if (pih) pih.innerHTML = !tier ? 'Pick a home size' : prices[tier] == null ? 'Custom price' : fmt(prices[tier]) + ' <small>a month</small>';
-  if (pis) pis.textContent = !tier ? 'Each size has three plans.' : prices[tier] == null ? 'Enter its prices in the custom quote under Sales tool.' : PLANS.small[tier].visits + ' visits a year, saves ' + pct + '%';
+  if (pis) pis.textContent = !tier ? 'Each size has three plans.' : prices[tier] == null ? 'Enter its prices in the custom quote under Sales Tool.' : PLANS.small[tier].visits + ' visits a year, saves ' + pct + '%';
   if (inc) inc.innerHTML = items.map(x => '<div class="pc-r hcp-r"><span class="pc-ic" aria-hidden="true">' + (window.hhIcon ? hhIcon('tick', 20) : '') + '</span><span class="pc-t"><b>' + x.replace(/^./, c => c.toUpperCase()) + '</b></span></div>').join('');
   // No emoji on phones: the tier medals in the summary and the custom calculator's tier title.
   if (hqHero.phone()) ['summaryPlanName', 'calc-tier-title'].forEach(id => {
@@ -1478,9 +1514,12 @@ async function adminDashboardLoad(){
 
     var unread='0';
     try{
+      if(typeof window.hhAnnUnread==='function'&&window.annItems&&window.annItems.length)unread=window.hhAnnUnread();
+      else{
       var ann=await hh51FetchJsonCached('ann','hub_announcements',30000);
       var last=parseInt(localStorage.getItem('wh-ann-last')||'0');
-      unread=Object.values(ann||{}).filter(function(a){return (a.ts||0)>last;}).length;
+      unread=Object.values(ann||{}).filter(function(a){return (a.ts||0)>last&&!(a.expiresTs&&a.expiresTs<Date.now());}).length;
+      }
     }catch(e){unread='—';}
     adminDashSet('ad-announcements',unread);
 
@@ -1589,7 +1628,8 @@ function hubUpdateChatBadge(){
   if(!window.tcMessages)return;
   var me=(window.authUser&&window.authUser.username)||window.tcUser||'';
   var root=document.getElementById('teamchat');
-  var onChat=!!(root&&root.classList.contains('active')&&document.visibilityState!=='hidden');
+  // The conversation itself on screen, not just the chat list (tcChatVisible below).
+  var onChat=window.tcChatVisible?window.tcChatVisible():!!(root&&root.classList.contains('active')&&document.visibilityState!=='hidden');
   var total=0;
   (window.TC_CHANNELS_REF||[]).forEach(function(ch){
     if(ch.isSettings)return;
@@ -1779,8 +1819,29 @@ window.TC_CHANNELS_REF=TC_CHANNELS;
 Object.defineProperty(window,'tcCurrentChannel',{get:function(){return tcChannel;},configurable:true});
 
 function tcEsc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-// Is the chat screen open and the page in front of the person? Only then do arriving messages count as read.
-function tcChatVisible(){var r=document.getElementById('teamchat');return !!(r&&r.classList.contains('active')&&document.visibilityState!=='hidden');}
+// Is the conversation on screen and the page in front of the person? Only then do arriving messages count as read.
+// On a phone, a folded Duo or an iPad the chat screen shows either the list or the conversation (#teamchat.m-chat-reading,
+// js/layout.js); while the list is up the conversation pane is hidden, so nothing in it has been seen.
+function tcChatVisible(){
+  var r=document.getElementById('teamchat');
+  if(!(r&&r.classList.contains('active')&&document.visibilityState!=='hidden'))return false;
+  var pane=r.querySelector('.m-chat-pane');
+  return !pane||pane.getClientRects().length>0;
+}
+window.tcChatVisible=tcChatVisible;
+// Opens one conversation in front of the person, from anywhere (a notification, the in-app toast): the chat screen,
+// that conversation, and on narrow screens the conversation view instead of the list.
+window.tcOpenConv=function(chId){
+  if(!chId)return;
+  var r=document.getElementById('teamchat');
+  if(typeof window.goTo==='function'&&!(r&&r.classList.contains('active')))window.goTo('teamchat');
+  r=document.getElementById('teamchat');
+  if(!(r&&r.classList.contains('active')))return;
+  if(window._tcSetCh)window._tcSetCh(chId);
+  r.classList.add('m-chat-reading');
+  if(window.hhPaintChatList)try{window.hhPaintChatList();}catch(e){}
+  if(tcChatVisible()){tcMarkRead(chId);if(tcIsDm(chId))tcDmMarkRead(chId);}
+};
 // Read markers survive a reload, per person, so the unread counts are real.
 function tcSeenKey(){return 'hh-chat-seen-'+(((window.authUser||{}).uid)||tcUser||'');}
 function tcSaveSeen(){try{localStorage.setItem(tcSeenKey(),JSON.stringify(tcLastSeen));}catch(e){}}
@@ -2009,7 +2070,7 @@ function tcShowNotif(text,chId,title){
   var t=document.createElement('div');t.className='tc-notif-title';t.textContent=title||'Team Chat';
   var b=document.createElement('div');b.className='tc-notif-body';b.textContent=text;
   div.appendChild(t);div.appendChild(b);
-  div.onclick=function(){if(typeof window.goTo==='function'&&!tcChatVisible())window.goTo('teamchat');window._tcSetCh(chId);div.remove();};
+  div.onclick=function(){window.tcOpenConv(chId);div.remove();};
   tray.appendChild(div);
   setTimeout(function(){div.remove();},5000);
 }
@@ -2066,7 +2127,9 @@ window._tcSetCh=function(id){
   var switched=id!==window.__tcPrevCh;window.__tcPrevCh=id;
   if(switched){tcTypingUsers={};tcReplyTo=null;tcPaintReply();tcFindQ='';tcFindAt=-1;}
   tcRenderTyping();tcApplyArchived();
-  if(id!=='settings'){tcMarkRead(id);if(tcIsDm(id))tcDmMarkRead(id);tcQueueFetch(id);tcSubscribeTyping(id);tcLoadReads(id);tcLoadPins(id);}
+  if(id!=='settings'){tcMarkRead(id);if(tcIsDm(id))tcDmMarkRead(id);tcQueueFetch(id);tcSubscribeTyping(id);tcLoadReads(id);tcLoadPins(id);
+    // The phone list opens the conversation view just after this call: tell the others it was read once it's on screen.
+    setTimeout(function(){if(tcChannel===id&&tcChatVisible())tcSendRead(id);},0);}
   tcRenderTabs();
   if(id==='settings'){
     tcRenderSettings();
@@ -2361,7 +2424,8 @@ window._tcReact=async function(msgId,emoji){
   var me=(window.authUser&&window.authUser.uid)||null;
   var mine=msgIdx>=0&&((tcMessages[tcChannel][msgIdx].reactions||{})[emoji]||[]).indexOf(tcUser)>=0;
   var res=mine
-    ?await HubDB.client.from('hub_message_reactions').insert({message_id:msgId,emoji:emoji,user_name:tcUser})
+    // user_id goes with the row so removing it (matched on user_id) finds it; the database stamps the same value.
+    ?await HubDB.client.from('hub_message_reactions').insert(me?{message_id:msgId,emoji:emoji,user_id:me,user_name:tcUser}:{message_id:msgId,emoji:emoji,user_name:tcUser})
     :await HubDB.client.from('hub_message_reactions').delete().match({message_id:msgId,emoji:emoji,user_id:me});
   if(res.error&&!/duplicate/i.test(res.error.message||''))console.warn('Hero HQ: reaction not saved',res.error.message);
   tcQueueFetch(tcChannel);
@@ -2942,7 +3006,7 @@ async function employeeDashboardLoad(){
     var urgent=ann.filter(function(a){return a.priority==='urgent';}).length;
     var key=(typeof annUserKey==='function')?annUserKey(name):norm(name).replace(/[^a-z0-9]/g,'_');
     var ack=ann.filter(function(a){return a.requireAck&&(!a.acks||!a.acks[key]);}).length;
-    var unread=ann.filter(function(a){return a.ts>((parseInt(localStorage.getItem('wh-ann-last')||'0'))||0);}).length;
+    var unread=typeof window.hhAnnUnread==='function'?window.hhAnnUnread():ann.filter(function(a){return a.ts>((parseInt(localStorage.getItem('wh-ann-last')||'0'))||0);}).length;
 
     var tos={};
     try{tos=(window.whTimeOffStats&&await window.whTimeOffStats())||{};}catch(e){}
@@ -2987,7 +3051,7 @@ async function employeeDashboardLoad(){
     if(typeof window.hhUpdateTeamToday==='function')window.hhUpdateTeamToday();
     var isManagerView=hhApplyManagerOverview();
     if(isManagerView){
-      setText('mcc-unread-msgs', unread+ack);
+      setText('mcc-unread-msgs', unread+' / '+ack);   // the label reads "Unread / acknowledgements": the same two numbers the menu and News show
       setText('hh-mo-review-meta', inspectionNeedsReview>0?(inspectionNeedsReview+' inspection'+(inspectionNeedsReview===1?'':'s')+' to review'):'');
       setText('hh-mo-oos-meta', trucksOut.length?(trucksOut.length+' truck'+(trucksOut.length===1?'':'s')+' out of service'):'');
       // Jobs at risk (high-risk coverage days) is filled in by hh54RenderManagerCommandCenter in timeoff.js.
@@ -3517,7 +3581,18 @@ document.addEventListener('DOMContentLoaded',function(){
     try{ if(typeof window.hh23UpdateWeatherSnapshot==='function') window.hh23UpdateWeatherSnapshot(); else if(typeof hh23UpdateWeatherSnapshot==='function') hh23UpdateWeatherSnapshot(); }catch(e){}
     try{ if(typeof window.hh36RenderForecast==='function') window.hh36RenderForecast(payload,offline); else if(typeof hh36RenderForecast==='function') hh36RenderForecast(payload,offline); }catch(e){}
   }
-  async function wh541ResolveCityLabel(c){
+  // One city-name lookup at a time per place: the weather callers below all ask at start-up.
+  var wxLabelInflight={};
+  function wh541ResolveCityLabel(c){
+    c=c||{};
+    var k=Number(c.lat).toFixed(2)+','+Number(c.lon).toFixed(2)+'|'+(c.label||'');
+    if(wxLabelInflight[k])return wxLabelInflight[k];
+    var p=wxLabelInflight[k]=wh541ResolveCityLabelNow(c);
+    var clear=function(){delete wxLabelInflight[k];};
+    p.then(clear,clear);
+    return p;
+  }
+  async function wh541ResolveCityLabelNow(c){
     c=c||{};
     if(c.label&&c.label!=='Current location')return c.label;
     try{
@@ -3569,8 +3644,58 @@ document.addEventListener('DOMContentLoaded',function(){
       },function(){resolve(HH541_DEFAULT_COORDS);},{maximumAge:12*60*60*1000,timeout:2500,enableHighAccuracy:false});
     });
   }
-  window.hh541LoadOperationsWeather=async function(force,askLocation){
-    var card=document.getElementById('ops-weather-card'); if(!card)return;
+  // ── One shared forecast fetch ──
+  // The dashboard, the manager overview, sign-in and the start-up refreshes all ask for the weather within a second or
+  // two of each other. They share one fetch: a call while one is running gets the same answer, an answer is kept for
+  // 10 minutes (in memory, and in sessionStorage so a reload doesn't fetch again), and after a failure that source
+  // rests for 2, then 5, then 10 minutes instead of being asked again by every caller (Open-Meteo answers a burst
+  // with 429s). At most one request per source per page load, unless someone taps Refresh after the answer is a
+  // minute old.
+  var WX_SS='hh-weather-fetch-v1', WX_BACKOFF=[2,5,10], WX_MEM=null, WX_FRESH_FORCE=60*1000;
+  function wxLoadState(){
+    if(WX_MEM)return WX_MEM;
+    WX_MEM={ok:{},fail:{}};
+    try{var s=JSON.parse(sessionStorage.getItem(WX_SS)||'null');if(s&&s.ok&&s.fail)WX_MEM=s;}catch(e){}
+    return WX_MEM;
+  }
+  function wxSaveState(){try{sessionStorage.setItem(WX_SS,JSON.stringify(WX_MEM));}catch(e){}}
+  var wxInflight={};
+  // source: 'om' (Open-Meteo) or 'nws'; key: the coordinates; run: makes the request. Returns the forecast or throws.
+  // manual: someone tapped Refresh or Try Again. That one request skips the rest after a failure (unless one is
+  // already in flight, which it then shares), so a tap always really asks; automatic calls still wait it out. Taps are
+  // at most one real request per source every WX_TAP_GAP, so a stuck finger can't hammer the service.
+  var WX_TAP_GAP=10*1000;
+  function wxGet(source,key,force,run,manual){
+    var st=wxLoadState(),k=source+'|'+key,hit=st.ok[k],now=Date.now();
+    if(hit&&now-hit.at<(force?WX_FRESH_FORCE:HH541_WEATHER_TTL))return Promise.resolve(hit.data);
+    if(wxInflight[k])return wxInflight[k];
+    var f=st.fail[source];
+    if(f&&now<f.until&&!(manual&&now-(f.tapAt||0)>=WX_TAP_GAP))return Promise.reject(new Error('weather: '+source+' is resting after a failure'));
+    var tapAt=manual?now:(f&&f.tapAt)||0;
+    var p=Promise.resolve().then(run).then(function(data){
+      st.ok={};st.ok[k]={at:Date.now(),data:data};delete st.fail[source];wxSaveState();return data;
+    },function(err){
+      var n=Math.min(((st.fail[source]||{}).n||0)+1,WX_BACKOFF.length);
+      st.fail[source]={n:n,tapAt:tapAt,until:Date.now()+WX_BACKOFF[n-1]*60*1000};wxSaveState();throw err;
+    });
+    wxInflight[k]=p;
+    var clear=function(){if(wxInflight[k]===p)delete wxInflight[k];};
+    p.then(clear,clear);
+    return p;
+  }
+  window.hhWeatherFetchState=function(){return JSON.parse(JSON.stringify(wxLoadState()));};
+  // When the next automatic try may go: the latest end of the sources' rests (both have to be resting for a call to fail).
+  function wxNextTry(){var st=wxLoadState(),t=0;Object.keys(st.fail).forEach(function(s){t=Math.max(t,st.fail[s].until||0);});return t>Date.now()?t:0;}
+  window.hhWeatherNextTry=wxNextTry;
+  // After a failure with nothing fresh on screen, one automatic try when the rest ends (not one per caller).
+  var wxRetryT=0;
+  function wxScheduleRetry(){
+    clearTimeout(wxRetryT);var t=wxNextTry();if(!t)return;
+    wxRetryT=setTimeout(function(){if(window.hh541LoadOperationsWeather)window.hh541LoadOperationsWeather(false);},t-Date.now()+1000);
+  }
+  // Returns true when fresh weather was drawn, false when it fell back to the saved forecast or the error card.
+  async function wh541Load(force,askLocation,manual){
+    var card=document.getElementById('ops-weather-card'); if(!card)return false;
     try{
       var cached=JSON.parse(localStorage.getItem('wh-ops-weather-cache')||'null');
       if(cached&&!force&&(Date.now()-(cached.savedAt||0)<HH541_WEATHER_TTL)){
@@ -3586,22 +3711,44 @@ document.addEventListener('DOMContentLoaded',function(){
             });
           }catch(e){}
         }
-        return;
+        return true;
       }
       card.dataset.status='loading'; wh541SetText('ow-summary','Loading live weather…'); wh541SetText('ow-status','Checking…');
       var c=await wh541Coords(!!askLocation);
+      var key=Number(c.lat).toFixed(3)+','+Number(c.lon).toFixed(3);
       var url='https://api.open-meteo.com/v1/forecast?latitude='+encodeURIComponent(c.lat)+'&longitude='+encodeURIComponent(c.lon)+'&current=temperature_2m,relative_humidity_2m,weather_code,cloud_cover,wind_speed_10m&hourly=temperature_2m,weather_code,precipitation_probability,wind_gusts_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,wind_speed_10m_max,wind_gusts_10m_max&temperature_unit=fahrenheit&wind_speed_unit=mph&forecast_days=5&timezone=auto';
       // Open-Meteo first; when it's down or overloaded, the National Weather Service (see weather-nws.js).
       var data=null;
-      try{ var res=await fetch(url,{cache:'no-store'}); if(!res.ok)throw new Error('weather '+res.status); data=await res.json(); if(!data||!data.current)throw new Error('weather: empty'); data.source='Open-Meteo'; }
-      catch(primaryErr){ if(!window.hqWeatherFromNws)throw primaryErr; data=await window.hqWeatherFromNws(c.lat,c.lon); }
+      try{
+        data=await wxGet('om',key,force,async function(){var res=await fetch(url,{cache:'no-store'}); if(!res.ok)throw new Error('weather '+res.status); var d=await res.json(); if(!d||!d.current)throw new Error('weather: empty'); d.source='Open-Meteo'; return d;},manual);
+      }catch(primaryErr){
+        if(!window.hqWeatherFromNws)throw primaryErr;
+        data=await wxGet('nws',key,force,function(){return window.hqWeatherFromNws(c.lat,c.lon);},manual);
+      }
+      data=JSON.parse(JSON.stringify(data));
       data.savedAt=Date.now(); data.locationLabel=(c&&c.label&&!/^current location$/i.test(String(c.label)))?c.label:(await wh541ResolveCityLabel(c));
       try{localStorage.setItem('wh-ops-weather-cache',JSON.stringify(data));}catch(e){}
       wh541RenderWeather(data,false);
+      clearTimeout(wxRetryT);
+      return true;
     }catch(err){
-      try{var last=JSON.parse(localStorage.getItem('wh-ops-weather-cache')||'null');if(last){wh541RenderWeather(last,true);return;}}catch(e){}
+      wxScheduleRetry();
+      try{var last=JSON.parse(localStorage.getItem('wh-ops-weather-cache')||'null');if(last){wh541RenderWeather(last,true);return false;}}catch(e){}
       wh541RenderWeather(null,true);
+      return false;
     }
+  }
+  // Every caller gets the run already going; a forced one (Refresh, a new location) waits for it, then runs itself.
+  var wxRun=null;
+  // manual (a tap on Refresh / Try Again): resolves true or false, so the card can say when a retry failed too.
+  window.hh541LoadOperationsWeather=function(force,askLocation,manual){
+    if(wxRun){
+      if(!force)return wxRun;
+      return wxRun.then(function(){return window.hh541LoadOperationsWeather(force,askLocation,manual);});
+    }
+    var p=wxRun=wh541Load(force,askLocation,manual).catch(function(){return false;});
+    p.then(function(){if(wxRun===p)wxRun=null;});
+    return p;
   };
   document.addEventListener('DOMContentLoaded',function(){setTimeout(function(){if(window.hh541LoadOperationsWeather)window.hh541LoadOperationsWeather(false);},1200);});
   setInterval(function(){if(window.hh541LoadOperationsWeather)window.hh541LoadOperationsWeather(false);},HH541_WEATHER_TTL);
@@ -3765,7 +3912,7 @@ document.addEventListener('DOMContentLoaded',function(){
     try{setSync('Syncing employee profiles...','loading');var data=await HubDB.getMap('hub_profiles');var priv={};try{priv=await HubDB.getMap('hub_profile_private');}catch(e){}var rows=Object.keys(data).map(function(k){var x=data[k]||{};x.id=x.id||k;var p=priv[x.id]||{};PRIVATE_FIELDS.forEach(function(f){if(p[f])x[f]=p[f];});return x;});
       // Everyone with a login shows up, even before anyone fills in their profile; Edit turns it into a full profile.
       try{var staff=await HubDB.staffDirectory();var key=function(v){return String(v||'').trim().toLowerCase();};var have={};rows.forEach(function(x){if(x.name)have['n:'+key(x.name)]=1;if(x.email)have['e:'+key(x.email)]=1;});
-        var ROLE={admin:'Admin',manager:'Manager',field:'Field tech'};
+        var ROLE={admin:'Admin',manager:'Manager',field:'Field Tech'};
         (staff||[]).forEach(function(st){if(!st.active||!st.display_name)return;var match=rows.filter(function(x){return x.staffId===st.user_id||key(x.name)===key(st.display_name)||(st.email&&key(x.email)===key(st.email));})[0];if(match){if(!match.staffId)match.staffId=st.user_id;return;}
           rows.push({id:'login-'+st.user_id,name:st.display_name,email:st.email||'',role:ROLE[st.role]||'Team member',fromLogin:true});});}catch(e){}
       rows.sort(function(a,b){return String(a.name||'').localeCompare(String(b.name||''));});window.empProfileData=rows;saveLocal(rows);setSync('Employee profiles loaded','ok');empProfileRender();}
@@ -3780,7 +3927,7 @@ document.addEventListener('DOMContentLoaded',function(){
     if(!rows.length){var filtered=(window.empProfileData||[]).length>0;grid.innerHTML=filtered?window.hqEmpty({icon:'search',title:'No one matches',text:'Try another name or location.'}):window.hqEmpty({icon:'users',title:'No employee profiles yet',text:isAdmin()?'Add a login for each person in the Admin Panel and they show up here.':'Your teammates will show up here.',action:isAdmin()?{label:'Add a person',onclick:"goTo('admin')",icon:'user-plus'}:null});return;}
     var roleTone=function(r){r=String(r||'').toLowerCase();return /manager|admin|owner/.test(r)?'pill-violet':/sales/.test(r)?'pill-amber':/field|tech/.test(r)?'pill-green':'';};
     var admin=isAdmin(), ic=function(n){return window.hhIcon?window.hhIcon(n,18):'';};
-    grid.innerHTML='<table class="m-table"><thead><tr><th>Employee</th><th>Phone</th><th>Hire date</th><th>Truck</th><th>Role</th><th class="m-actions-col">'+(admin?'Actions':'<span class="m-sr">Shout out</span>')+'</th></tr></thead><tbody>'+rows.map(function(x){
+    grid.innerHTML='<table class="m-table"><thead><tr><th>Employee</th><th>Phone</th><th>Hire Date</th><th>Truck</th><th>Role</th><th class="m-actions-col">'+(admin?'Actions':'<span class="m-sr">Shout out</span>')+'</th></tr></thead><tbody>'+rows.map(function(x){
       var extra=[];
       if(x.emergencyName||x.emergencyPhone||x.emergencyEmail)extra.push('<div><strong>Emergency:</strong> '+esc([x.emergencyName+(x.emergencyRel?' ('+x.emergencyRel+')':''),x.emergencyPhone,x.emergencyEmail].filter(Boolean).join(' · '))+'</div>');
       if(Array.isArray(x.skills)&&x.skills.length)extra.push('<div><strong>Skills:</strong> '+x.skills.map(function(k){return '<span class="emp-skill">'+esc(k)+'</span>';}).join(' ')+'</div>');if(x.shirtSize||x.jacketSize)extra.push('<div><strong>Sizes:</strong> '+esc([x.shirtSize?'Shirt '+x.shirtSize:'',x.jacketSize?'Jacket '+x.jacketSize:''].filter(Boolean).join(' \u00b7 '))+'</div>');try{var uniLine=window.hqUniformProfileLine&&hqUniformProfileLine(x);if(uniLine)extra.push(uniLine);}catch(e){}if(x.birthday)extra.push('<div><strong>Birthday:</strong> '+esc(x.birthday)+'</div>');if(x.hireDate)extra.push('<div class="emp-hire-line"><strong>Hired:</strong> '+esc(x.hireDate)+'</div>');
@@ -3894,7 +4041,7 @@ function hhV18RenderRecognition(data){
   var all=Object.values(data||{}).filter(function(r){return r&&r.kind!=='tech_of_month';});
   var cnt=document.getElementById('hc-shout-count'); if(cnt)cnt.textContent=all.length.toLocaleString();
   var init=function(n){return String(n||'?').trim().split(/\s+/).slice(0,2).map(function(x){return x[0]||'';}).join('').toUpperCase();};
-  el.innerHTML=rows.length?rows.map(function(r){var d=r.date||'';return '<article class="sb-hc-post"><div class="sb-hc-post-head"><span class="m-avatar">'+hhV18Html(init(r.to||'Teammate'))+'</span><div><strong>'+hhV18Html(r.to||'Teammate')+'</strong><small>'+hhV18Html((r.from?'From '+r.from:'Hero HQ')+(d?' · '+d:''))+'</small></div><span class="sb-hc-post-star" aria-hidden="true">'+(window.hhIcon?window.hhIcon('star',18):'★')+'</span></div><p>'+hhV18Html(r.reason||'Great job')+'</p></article>';}).join(''):'<div class="m-empty"><strong>No shout outs yet.</strong><span>Recognize a teammate for helping, leading, safety, or customer care.</span></div>';
+  el.innerHTML=rows.length?rows.map(function(r){var d=r.date?(window.hqDayLabel?hqDayLabel(r.date):r.date):'';return '<article class="sb-hc-post"><div class="sb-hc-post-head"><span class="m-avatar">'+hhV18Html(init(r.to||'Teammate'))+'</span><div><strong>'+hhV18Html(r.to||'Teammate')+'</strong><small>'+hhV18Html((r.from?'From '+r.from:'Hero HQ')+(d?' · '+d:''))+'</small></div><span class="sb-hc-post-star" aria-hidden="true">'+(window.hhIcon?window.hhIcon('star',18):'★')+'</span></div><p>'+hhV18Html(r.reason||'Great job')+'</p></article>';}).join(''):'<div class="m-empty"><strong>No shout outs yet.</strong><span>Recognize a teammate for helping, leading, safety, or customer care.</span></div>';
   if(typeof window.hhShoutRenderDash==='function')window.hhShoutRenderDash(data);
 }
 // Hero Club tabs (profile-style): the sales tool, or the recognition feed.

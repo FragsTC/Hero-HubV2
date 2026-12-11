@@ -85,6 +85,13 @@
   }
   function staffBy(uid){ return state.staff.filter(function(s){ return s.user_id === uid; })[0] || null; }
   function managers(){ return state.staff.filter(function(s){ return s && s.active !== false && (s.role === 'admin' || s.role === 'manager'); }); }
+  // Section names and label names (Status, Priority, label columns) are names on screen, so every view (Table, Cards,
+  // phone list, item sheet, filters, Sent to others) shows them in Title Case: they are mapped once as they load,
+  // whatever case they were typed or seeded in ("Working on it" shows as "Working on It").
+  function tcName(s){ return typeof s === 'string' && s && window.hqTitleCase ? window.hqTitleCase(s) : s; }
+  function titled(groups){ groups.forEach(function(g){ if(g) g.name = tcName(g.name); }); return groups; }
+  function titledCols(cols){ cols.forEach(function(c){ labelsOf(c).forEach(function(l){ if(l) l.name = tcName(l.name); }); }); return cols; }
+  var TITLE_MAX = 200;   // the longest item name (createItem, every name field's maxlength)
   function labelsOf(col){ return (col && col.settings && Array.isArray(col.settings.labels)) ? col.settings.labels : []; }
   function labelOf(col, id){ return labelsOf(col).filter(function(l){ return l && l.id === id; })[0] || null; }
   function visibleCols(){ return state.columns.filter(function(c){ return !c.hidden; }).sort(byPos); }
@@ -230,8 +237,8 @@
     if(myGen !== gen) return false;   // a newer load (another board) took over
     dataGen++;
     counts = cmap;
-    state.groups = rows(r[0]); state.columns = rows(r[1]); state.items = items; state.comments = comments;
-    state.sent = sent; state.sentColumns = sentCols;
+    state.groups = titled(rows(r[0])); state.columns = titledCols(rows(r[1])); state.items = items; state.comments = comments;
+    state.sent = sent; state.sentColumns = titledCols(sentCols);
     return true;
   }
   function load(){
@@ -388,8 +395,8 @@
   function thinCounts(){
     var n = heroCounts();
     if(!n.open && !n.today && !n.late) return '<span class="bd-thin is-none">Nothing open</span>';
-    var c = function(v, l, cls){ return '<span class="bd-thin-c' + (cls ? ' ' + cls : '') + '"><b>' + v + '</b><small>' + l + '</small></span>'; };
-    return '<span class="bd-thin" aria-live="polite">' + c(n.open, 'open') + c(n.today, 'due today', n.today ? 'is-today' : '') + c(n.late, 'overdue', n.late ? 'is-late' : '') + '</span>';
+    var c = function(v, l, cls){ return '<span class="bd-thin-c' + (cls ? ' ' + cls : '') + '" title="' + v + ' ' + l + ' on this board, anyone’s"><b>' + v + '</b><small>' + l + '</small></span>'; };
+    return '<span class="bd-thin" aria-live="polite" aria-label="On this board, anyone’s: ' + n.open + ' open, ' + n.today + ' due today, ' + n.late + ' overdue">' + c(n.open, 'open') + c(n.today, 'due today', n.today ? 'is-today' : '') + c(n.late, 'overdue', n.late ? 'is-late' : '') + '</span>';
   }
   function boardOptions(){
     var cur = state.current, mineB = state.boards.filter(function(b){ return b.id === state.mine; }), others = state.boards.filter(function(b){ return b.id !== state.mine; });
@@ -419,7 +426,7 @@
     if(cur){
       var n = heroCounts();
       // Thin numbers, as in the mockup: "6 open  1 due today  1 overdue".
-      var tile = function(k, v, label, cls){ return '<div class="bdh-tc' + (cls ? ' ' + cls : '') + '"><b data-bdh="' + k + '">' + v + '</b><small>' + label + '</small></div>'; };
+      var tile = function(k, v, label, cls){ return '<div class="bdh-tc' + (cls ? ' ' + cls : '') + '" title="' + label + ' on this board, anyone’s"><b data-bdh="' + k + '">' + v + '</b><small>' + label + '</small></div>'; };
       // All three at 0: one sentence instead of three zero tiles. Any count above 0 brings all three back.
       body = n.open || n.today || n.late
         ? '<div class="bdh-cnts bdh-thin" aria-live="polite">' + tile('open', n.open, 'open') + tile('today', n.today, 'due today') + tile('late', n.late, 'overdue', n.late ? 'is-late' : '') + '</div>'
@@ -542,8 +549,8 @@
   // [key, label, count] for the filter menu. Sent to others is a view of my own board only.
   function filters(){
     var cur = state.current, inb = inbox();
-    var t = [['all', 'All', state.items.length], ['inbox', 'From others', inb ? itemsIn(inb).length : 0]];
-    if(cur && cur.id === state.mine) t.push(['sent', 'Sent to others', state.sent.length]);
+    var t = [['all', 'All', state.items.length], ['inbox', 'From Others', inb ? itemsIn(inb).length : 0]];
+    if(cur && cur.id === state.mine) t.push(['sent', 'Sent to Others', state.sent.length]);
     return t;
   }
   // ---------- quick filter chips ----------
@@ -608,7 +615,7 @@
   // Everything that narrows the board, for the Filter button's count and the removable chips.
   function activeFilters(){
     var out = [];
-    if(state.filter === 'inbox') out.push(['view', 'From others']);
+    if(state.filter === 'inbox') out.push(['view', 'From Others']);
     if(quick.mine) out.push(['q:mine', 'Mine']);
     if(quick.today) out.push(['q:today', 'Due today']);
     if(quick.overdue) out.push(['q:overdue', 'Overdue']);
@@ -652,7 +659,7 @@
   // The search box narrows the board by item name (and notes). The view chips: All, My overdue (assigned to me and past
   // due), This week (due in the next 7 days, overdue included, not done), Urgent. "Save view" keeps the search, the view
   // and the filters under a name, in localStorage per user per board.
-  var VIEWS = [['all', 'All'], ['overdue', 'My overdue'], ['week', 'This week'], ['urgent', 'Urgent']];
+  var VIEWS = [['all', 'All', 'Every item on this board'], ['overdue', 'My Overdue', 'Past due and assigned to you (the counts at the top are the whole board)'], ['week', 'This Week', 'Due in the next 7 days, overdue included'], ['urgent', 'Urgent', 'Urgent priority, not done']];
   function passSearch(it){
     var q = search.trim().toLowerCase(); if(!q) return true;
     var no = builtin(state.columns, 'notes'), nv = no ? (it.vals || {})[no.id] : '';
@@ -732,7 +739,7 @@
     return '<div class="bd-tools"><label class="bd-search">' + SEARCH_SVG + '<span class="m-sr">Search this board</span>' +
         '<input type="search" id="bd-search" value="' + esc(search) + '" placeholder="Search this board" autocomplete="off" enterkeyhint="search" maxlength="80">' +
         (search ? '<button type="button" class="bd-search-x" data-bd-search-x aria-label="Clear the search">' + icon('x', 16) + '</button>' : (heroOn() ? '' : '<kbd class="bd-kbd" aria-hidden="true">/</kbd>')) + '</label>' +
-      '<div class="bd-views" role="group" aria-label="Views">' + VIEWS.map(function(v){ return chip('data-bd-bview="' + v[0] + '"', v[1], bview === v[0]); }).join('') + saved +
+      '<div class="bd-views" role="group" aria-label="Views">' + VIEWS.map(function(v){ return chip('data-bd-bview="' + v[0] + '" title="' + esc(v[2]) + '"', v[1], bview === v[0]); }).join('') + saved +
         '<button type="button" class="bd-vchip bd-vsave" data-bd-vsave>Save view</button></div></div>';
   }
   var searchTimer = null;
@@ -801,7 +808,7 @@
     if(!heroOn() || !state.current || state.filter === 'sent' || !qaGroup()) return '';
     var p = parseQuick(qaText), has = !!qaText.trim();
     return '<div class="bd-qa"><label class="bd-qa-row"><span class="bd-qa-plus" aria-hidden="true">' + SVG.plus + '</span><span class="m-sr">Add an item</span>' +
-      '<input type="text" id="bd-qa-input" class="bd-qa-input" value="' + esc(qaText) + '" maxlength="240" placeholder="Add an item" autocomplete="off" enterkeyhint="done" aria-describedby="bd-qa-hint"></label>' +
+      '<input type="text" id="bd-qa-input" class="bd-qa-input" value="' + esc(qaText) + '" maxlength="' + TITLE_MAX + '" placeholder="Add an item" autocomplete="off" enterkeyhint="done" aria-describedby="bd-qa-hint"></label>' +
       '<div class="bd-qa-pv"' + (has ? '' : ' hidden') + '><div class="bd-qa-title">' + (p.title ? esc(p.title) : '<span class="bd-muted">Add a name</span>') + '</div>' +
         '<div class="bd-qa-chips"><span class="bd-qa-cs" aria-live="polite">' + previewHtml(p) + '</span><span class="bd-bar-sp"></span><button type="button" class="btn-primary bd-qa-add" data-bd-qa-add>Add</button></div></div>' +
       '<p class="bd-qa-hint" id="bd-qa-hint"' + (has ? ' hidden' : '') + '>Add a day, !urgent or @name and it fills those in.</p></div>';
@@ -1252,9 +1259,12 @@
       (g.kind === 'inbox' ? '<span class="bd-group-hint">Items other managers send ' + (isOwner() ? 'you' : esc(firstName(state.current && state.current.owner_name) || 'them')) + '</span>' : '') +
     '</div>';
   }
-  var COLW = { label: 130, dropdown: 180, person: 150, date: 110, daterange: 190, number: 110, checkbox: 96, link: 180, text: 180, longtext: 240 };
+  // Column widths are kept tight so a laptop (1440 wide, sidebar open) shows every column, Checklist and Updated
+  // included, without scrolling sideways; the Item column takes what is left (at least TITLE_COL_MIN).
+  var COLW = { label: 124, dropdown: 170, person: 136, date: 96, daterange: 180, number: 90, checkbox: 90, link: 170, text: 170, longtext: 230 };
+  var TITLE_COL_MIN = 300;
   // Two read-only columns after the board's own: Checklist (when any item has steps) and Updated.
-  function extraCols(){ var a = []; if(state.items.some(function(it){ return !!checklistOf(it); })) a.push(['ck', 'Checklist', 120]); a.push(['up', 'Updated', 110]); return a; }
+  function extraCols(){ var a = []; if(state.items.some(function(it){ return !!checklistOf(it); })) a.push(['ck', 'Checklist', 108]); a.push(['up', 'Updated', 104]); return a; }
   function agoText(iso){
     var t = Date.parse(iso || ''); if(!isFinite(t)) return '';
     var m = Math.floor((Date.now() - t) / 6e4);
@@ -1267,9 +1277,13 @@
     var s = staleDays(it);
     return '<td class="bd-td bd-t-x"><div class="bd-cell is-ro">' + (s ? '<span class="bd-stale">Untouched ' + s + 'd</span>' : '<span class="bd-ago">' + esc(agoText(it.updated_at || it.created_at)) + '</span>') + '</div></td>';
   }
+  // The Table's own columns: the notes (Next step) column stays in the item panel. A row repainted on its own uses the
+  // same list, so it never gains a cell the header and colgroup don't have.
+  function tableCols(){ return visibleCols().filter(function(c){ return c.builtin !== 'notes'; }); }
   function tableHtml(){
     // The notes (Next step) column stays in the item panel, not the table, so the table fits without scrolling sideways.
-    var cols = visibleCols().filter(function(c){ return c.builtin !== 'notes'; }), ex = extraCols();
+    var cols = tableCols(), ex = extraCols();
+    var fixedW = cols.reduce(function(t, c){ return t + (COLW[c.type] || 160); }, 0) + ex.reduce(function(t, x){ return t + x[2]; }, 0);
     var colgroup = '<colgroup><col class="bd-col-title">' + cols.map(function(c){ return '<col style="width:' + (COLW[c.type] || 160) + 'px">'; }).join('') + ex.map(function(x){ return '<col style="width:' + x[2] + 'px">'; }).join('') + '</colgroup>';
     var thead = '<thead><tr><th scope="col" class="bd-th-title">Item</th>' + cols.map(function(c){
       var fc = filterCols().indexOf(c) >= 0 && state.filter !== 'sent', on = fc && !!(colf[c.id] && colf[c.id].length), lbl = esc(c.title);
@@ -1282,7 +1296,7 @@
       var its = shownItems(g), c = isCollapsed(g), hid = its.length < liveIn(g).length;
       var body = '';
       if(!c){
-        body = '<div class="bd-scroll"><table class="bd-table" data-bd-table="' + esc(g.id) + '">' + colgroup + thead + '<tbody>' +
+        body = '<div class="bd-scroll"><table class="bd-table" data-bd-table="' + esc(g.id) + '" style="min-width:' + (fixedW + TITLE_COL_MIN) + 'px">' + colgroup + thead + '<tbody>' +
           (its.length ? its.map(function(it){ return rowHtml(it, cols); }).join('') : '<tr class="bd-empty-row" data-bd-drop-end="' + esc(g.id) + '"><td class="bd-td-title">' + (hid ? noneMatch() : '<span class="bd-muted">' + (g.kind === 'inbox' ? 'Nothing waiting on you. Items others send land here.' : 'Nothing waiting here.') + '</span>') + '</td>' + blank() + '</tr>') +
           '</tbody>' + (canAddTo(g) ? '<tfoot><tr data-bd-drop-end="' + esc(g.id) + '"><td class="bd-td-title bd-add-cell">' + addHtml(g) + '</td>' + blank() + '</tr></tfoot>' : '') + '</table></div>';
       }
@@ -1291,7 +1305,7 @@
   }
   function addHtml(g){
     if(adding && adding.group === g.id){
-      return '<div class="bd-add-form"><label class="m-sr" for="bd-add-' + esc(g.id) + '">New item in ' + esc(g.name) + '</label><input type="text" id="bd-add-' + esc(g.id) + '" class="bd-add-input" maxlength="240" placeholder="Name, then Enter. Add a day, !urgent or @name" autocomplete="off" enterkeyhint="done"><div class="bd-add-pv" aria-live="polite" hidden></div></div>';
+      return '<div class="bd-add-form"><label class="m-sr" for="bd-add-' + esc(g.id) + '">New item in ' + esc(g.name) + '</label><input type="text" id="bd-add-' + esc(g.id) + '" class="bd-add-input" maxlength="' + TITLE_MAX + '" placeholder="Name, then Enter. Add a day, !urgent or @name" autocomplete="off" enterkeyhint="done"><div class="bd-add-pv" aria-live="polite" hidden></div></div>';
     }
     return '<button type="button" class="bd-add-btn" data-bd-add="' + esc(g.id) + '">' + icon('plus', 18) + '<span>Add item</span></button>';
   }
@@ -1526,7 +1540,7 @@
     if(t){ zone = t.tab ? ddTab(t.gid) : (ddZone(t.gid) || ddTab(t.gid)); }
     r.querySelectorAll('.is-dd-zone').forEach(function(x){ if(x !== zone) x.classList.remove('is-dd-zone'); });
     if(zone) zone.classList.add('is-dd-zone');
-    var ln = null, bx = null;
+    var ln = null, bx = null, under = null;
     if(t && zone && !t.tab && zone.matches('section')){
       var list = ddList(zone), all = ddNodes(list), others = all.filter(function(n){ return ddId(n) !== dd.id; });
       var lr = list ? list.getBoundingClientRect() : zone.getBoundingClientRect(), table = !!(list && list.tagName === 'TBODY');
@@ -1535,6 +1549,7 @@
       if(!list) ln = { x: lr.left + 12, w: lr.right - lr.left - 24, y: lr.bottom - 6 };
       else if(!others.length && !all.length){
         var ph = zone.querySelector('.bd-kempty-st, .bd-empty-row'), pr = ph ? ph.getBoundingClientRect() : lr;
+        under = ph;   // the empty-state text steps aside while the Drop Here area sits on it
         if(table) pr = { left: lr.left, right: lr.right, top: pr.top, bottom: pr.bottom };
         var h = Math.max(56, pr.bottom - pr.top);
         bx = { x: pr.left + 4, y: pr.top + 2, w: pr.right - pr.left - 8, h: h - 4 };
@@ -1548,6 +1563,8 @@
     }
     if(line){ line.hidden = !ln; if(ln) ddPlace(line, ln.x, ln.y, Math.max(12, ln.w)); }
     if(box){ box.hidden = !bx; if(bx) ddPlace(box, bx.x, bx.y, bx.w, bx.h); }
+    r.querySelectorAll('.is-dd-under').forEach(function(x){ if(x !== under) x.classList.remove('is-dd-under'); });
+    if(under && bx) under.classList.add('is-dd-under');
   }
 
   // ----- autoscroll: the innermost scroller that can still move, the page last -----
@@ -1624,6 +1641,7 @@
     var r = root(), g = r && r.querySelector('.bd-dghost');
     if(r){
       r.querySelectorAll('.is-dd-zone').forEach(function(x){ x.classList.remove('is-dd-zone'); });
+      r.querySelectorAll('.is-dd-under').forEach(function(x){ x.classList.remove('is-dd-under'); });
       r.querySelectorAll('.bd-dd-line, .bd-dd-empty').forEach(function(x){ x.hidden = true; });
     }
     if(g) g.parentNode.removeChild(g);
@@ -1803,7 +1821,7 @@
   function showErr(msg){ setErr(msg); if(panelItem) panelErr(msg); }
   function repaintItem(id){
     if(busy()){ pendingRender = true; return; }
-    var it = itemById(id), cols = visibleCols();
+    var it = itemById(id), cols = tableCols();
     var row = document.querySelector('#boards-root tr[data-bd-item="' + id + '"]');
     if(row && it){ var keep = captureView(); var t = document.createElement('tbody'); t.innerHTML = rowHtml(it, cols); row.parentNode.replaceChild(t.firstChild, row); restoreView(keep); }
     else render();
@@ -1873,11 +1891,26 @@
     return Promise.resolve(null);
   }
   var creating = false;
+  // An item name is one line of up to TITLE_MAX characters: every field that takes a name stops typing at the same
+  // limit the error names, and a pasted line break becomes a space instead of the browser gluing the lines together.
+  function oneLine(t){ return String(t || '').replace(/\s*[\r\n]+\s*/g, ' ').replace(/[ \t]{2,}/g, ' ').trim(); }
+  document.addEventListener('paste', function(e){
+    var t = e.target;
+    if(!t || !t.matches || !t.matches('#boards-root .bd-add-input, #bd-qa-input, .bd-title-input, #bd-panel-h, #bd-send-title')) return;
+    var txt = e.clipboardData && e.clipboardData.getData('text/plain');
+    if(!txt || !/[\r\n]/.test(txt) || typeof t.setRangeText !== 'function') return;
+    e.preventDefault();
+    var put = txt.replace(/\s*[\r\n]+\s*/g, ' ');
+    // setRangeText isn't held to maxlength, so a long paste stays whole and Save says it's too long.
+    t.setRangeText(put, t.selectionStart, t.selectionEnd, 'end');
+    t.dispatchEvent(new Event('input', { bubbles: true }));
+  }, true);
   async function createItem(g, title, vals){
     title = String(title || '').trim();
     vals = vals && typeof vals === 'object' ? vals : {};
     if(!title || creating || !state.current) return null;
-    if(title.length > 200){ setErr('Item names can be up to 200 characters.'); return null; }
+    title = oneLine(title);
+    if(title.length > TITLE_MAX){ setErr('Item names can be up to ' + TITLE_MAX + ' characters. This one has ' + title.length + '.'); return null; }
     creating = true;
     var board = state.current;
     var res = await safe(db().rpc('hub_board_add_item', { p_board: board.id, p_title: title, p_group: isOwner() ? g.id : null, p_vals: vals }));
@@ -2063,7 +2096,7 @@
     inp.type = !isTitle && col.type === 'number' ? 'number' : 'text';
     if(inp.type === 'number'){ inp.step = 'any'; inp.inputMode = 'decimal'; }
     inp.className = isTitle ? 'bd-title-input' : 'bd-cell-input';
-    inp.maxLength = isTitle ? 200 : 500;
+    inp.maxLength = isTitle ? TITLE_MAX : 500;
     inp.value = v == null ? '' : String(v);
     inp.setAttribute('aria-label', isTitle ? 'Item name' : col.title);
     editing = { id: id, field: isTitle ? 'title' : col.id };
@@ -2310,7 +2343,7 @@
     var focusedTitle = document.activeElement && document.activeElement.id === 'bd-panel-h';
     if(!focusedTitle){
       tb.innerHTML = ed
-        ? '<label class="m-sr" for="bd-panel-h">Item name</label><textarea id="bd-panel-h" class="bd-panel-title" rows="1" maxlength="200">' + esc(it.title) + '</textarea>'
+        ? '<label class="m-sr" for="bd-panel-h">Item name</label><textarea id="bd-panel-h" class="bd-panel-title" rows="1" maxlength="' + TITLE_MAX + '">' + esc(it.title) + '</textarea>'
         : '<h2 id="bd-panel-h" class="bd-panel-title">' + esc(it.title) + '</h2>';
       var ht = $('bd-panel-h'); if(ed){ ht.value = it.title; autoGrow(ht); ht.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); ht.blur(); } else if(e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); ht.value = it.title; ht.blur(); } }); ht.addEventListener('input', function(){ autoGrow(ht); }); ht.addEventListener('blur', function(){ var t = ht.value.replace(/\s+/g, ' ').trim(); if(!t){ ht.value = it.title; panelErr('An item needs a name.'); return; } var cur = itemById(it.id); if(cur && t !== cur.title) setField(it.id, 'title', t); }); }
     }

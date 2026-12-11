@@ -42,6 +42,8 @@
   .pgh.pgx-still { animation: none !important; }
   .pgh .pgx-lbl { margin-top: 18px; }
   .pgh .pgx-tight { margin-top: 4px; }
+  /* Upsells hero: "10% + product pay" never splits; when the amount leaves no room it moves under it as a whole. */
+  #upsells .pgh .pgx-tight u { white-space: nowrap; display: inline-block; }
   .pgh .pgx-bar { height: 12px; border-radius: 6px; background: rgba(255,255,255,.22); margin: 16px 0 8px; overflow: hidden; }
   .pgh .pgx-bar i { display: block; height: 100%; width: var(--w, 0); border-radius: 6px; background: #fff; transition: width .5s cubic-bezier(.2,.8,.2,1); }
   .pgh .pgx-barl { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; opacity: .9; }

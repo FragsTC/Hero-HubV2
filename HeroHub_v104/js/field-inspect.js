@@ -11,6 +11,7 @@
 // Truck mileage (optional) is saved on the inspection as `mileage`; the engine-hours field ("odometer" on the record) is the pressure washer's hour meter.
 (function(){
   'use strict';
+  function cn(l){ return window.hqCheckName ? window.hqCheckName(l) : String(l == null ? '' : l); }
   var F = function(){ return window.HQField; };
   var R = function(){ return window.HQRepairs; };
   var MT = function(){ return window.HQMaint; };
@@ -40,7 +41,7 @@
   function weekRows(list){
     var t = assetToday(), out = {}, W = window.hqTruckWeek;
     if(W && W.compute){
-      W.compute(list.map(function(d){ return { name: d.name }; }), FI.insp, FI.pw, t).forEach(function(r){ out[norm(r.truck)] = r; });
+      W.compute(list.map(function(d){ return { name: d.name, active: d.active }; }), FI.insp, FI.pw, t).forEach(function(r){ out[norm(r.truck)] = r; });
       return out;
     }
     var d0 = new Date(t + 'T12:00:00'); d0.setDate(d0.getDate() - ((d0.getDay() + 6) % 7));
@@ -85,7 +86,7 @@
     var s = FI.ck[c.label] || '', ph = FI.photos[c.label] || [], hint = window.hqCheckHint ? window.hqCheckHint(c.label) : '';
     var photo = (ph.length ? '<label class="ck-photo has" title="Add another photo"><img src="' + esc(photoUrl(ph[0])) + '" alt="Photo of ' + esc(c.label) + '"><em>' + ic('camera', 10) + ' ' + ph.length + '</em>' : '<label class="ck-photo"><span>' + ic('camera', 20) + 'Photo</span>') +
       '<input type="file" accept="image/*" capture="environment" aria-label="Add a photo of ' + esc(c.label) + '" onchange="fiPhoto(' + i + ',this)"></label>';
-    return '<div class="ck-item' + (c.grounding ? ' is-must' : '') + '"><div class="ck-row"><div class="ck-lbl"><strong>' + esc(c.label) + '</strong>' + (hint ? '<small>' + esc(hint) + '</small>' : '') + '</div>' +
+    return '<div class="ck-item' + (c.grounding ? ' is-must' : '') + '"><div class="ck-row"><div class="ck-lbl"><strong>' + esc(cn(c.label)) + '</strong>' + (hint ? '<small>' + esc(hint) + '</small>' : '') + '</div>' +
       '<div class="ck-tog" role="radiogroup" aria-label="' + esc(c.label) + '"><button type="button" role="radio" aria-checked="' + (s === 'pass') + '" class="pass' + (s === 'pass' ? ' on' : '') + '" aria-label="' + esc(c.label) + ': Pass" onclick="fiCheck(' + i + ',\'pass\')">' + ic('tick', 16) + '<span class="t">Pass</span></button>' +
       '<button type="button" role="radio" aria-checked="' + (s === 'issue') + '" class="issue' + (s === 'issue' ? ' on' : '') + '" aria-label="' + esc(c.label) + ': ' + (c.grounding ? 'Fail' : 'Issue') + '" onclick="fiCheck(' + i + ',\'issue\')">' + ic('alert-triangle', 16) + '<span class="t">' + (c.grounding ? 'Fail' : 'Issue') + '</span></button></div></div>' +
       (s === 'issue' ? '<div class="ck-issue">' + photo + '<textarea class="fx-input" id="fi-note-' + i + '" rows="2" aria-label="What’s wrong with ' + esc(c.label) + '?" placeholder="What’s wrong?" oninput="fiIssueNote(' + i + ',this.value)">' + esc(FI.notesBy[c.label] || '') + '</textarea></div>' : '') + '</div>';
@@ -106,15 +107,19 @@
       var wk = wks[norm(d.name)], inWeek = inspectedThisWeek(wk);
       var st = state(d.name), lr = f.lastResult(st.last), reps = R() ? R().forTruck(FI.insp, d.name) : [], iss = st.issues.length, cur = FI.touched && norm(FI.truck) === norm(d.name) && !inWeek;
       var status;
-      if(st.oos){ status = ['bad', 'Out of service']; oos++; }
-      else if(st.inactive){ status = ['bad', 'In the shop']; oos++; }
-      else if(wk && wk.key === 'done'){ status = ['ok', 'Inspected Mon']; done++; }
-      else if(wk && wk.key === 'late'){ status = ['ok', wk.label.replace('Late · ', 'Inspected ')]; done++; }
-      else if(wk && wk.key === 'failed'){ status = ['warn', 'Needs review']; done++; }
-      else if(cur){ status = ['pri', 'Inspecting now']; togo++; }
-      else if(wk && wk.key === 'missed'){ status = ['bad', 'Missed Monday']; togo++; }
-      else if(wk && wk.key === 'due'){ status = ['warn', 'Due today']; togo++; }
-      else { status = ['', 'Not yet this week']; togo++; }
+      // The counts come from the week's summary below (the same one Home shows); a truck out of service still counts
+      // as inspected when it was inspected this week.
+      if(st.oos || st.inactive) oos++;
+      if(st.oos){ status = ['bad', 'Out of service']; }
+      else if(st.inactive){ status = ['bad', 'In the shop']; }
+      else if(wk && wk.key === 'done'){ status = ['ok', 'Inspected Mon']; }
+      else if(wk && wk.key === 'late'){ status = ['ok', wk.label.replace('Late · ', 'Inspected ')]; }
+      else if(wk && wk.key === 'failed'){ status = ['warn', 'Needs review']; }
+      else if(cur){ status = ['pri', 'Inspecting now']; }
+      else if(wk && wk.key === 'missed'){ status = ['bad', 'Missed Monday']; }
+      else if(wk && wk.key === 'due'){ status = ['warn', 'Due today']; }
+      else if(wk && wk.key === 'idle'){ status = ['', 'Not due']; }
+      else { status = ['', 'Not yet this week']; }
       // Phones (css/pgx-gear.css): each truck is its own card, a coloured number tile, one line and a tag or Inspect.
       var tone = { ok: 'ok', bad: 'out', warn: 'rev', pri: 'due', '': 'due' }[status[0]] || 'due'; pills.push(tone);
       var why = (st.oos || st.shop) && st.issues.length ? (st.issues[0].note || st.issues[0].label) : '';
@@ -142,9 +147,14 @@
         '<span class="fl-c"><span class="lbl">Repairs</span>' + (R() ? R().badge(reps) : iss ? '<span class="fl-iss ' + (st.oos ? 'bad' : 'warn') + '">' + ic('alert-triangle', 16) + iss + ' open</span>' : '<span class="fl-iss zero">None</span>') + '</span></span>' +
         '<span class="fl-act">' + act + '</span><span class="gx-act">' + phAct + '</span></div>';
     }).join('');
-    return heroHtml(done, list.length, togo, oos, pills) + '<div class="in-sec-h"><h2>Fleet this week<small class="in-due"> · Due Monday</small></h2><div><div class="in-sum"><span><span class="fx-dot ok"></span><b>' + done + '</b> inspected</span><span><span class="fx-dot idle"></span><b>' + togo + '</b> to go this week</span><span><span class="fx-dot bad"></span><b>' + oos + '</b> out of service</span></div>' +
+    // One count for the week, shared with Home (window.hqTruckWeek.summary in js/today.js).
+    var total = list.length, wkList = Object.keys(wks).map(function(k){ return wks[k]; });
+    if(window.hqTruckWeek && window.hqTruckWeek.summary && wkList.length){ var sm = window.hqTruckWeek.summary(wkList); done = sm.done; total = sm.need; }
+    else done = list.filter(function(d){ return inspectedThisWeek(wks[norm(d.name)]); }).length;
+    togo = Math.max(0, total - done);
+    return heroHtml(done, total, togo, oos, pills, list.length) + '<div class="in-sec-h"><h2>Fleet this week<small class="in-due"> · Due Monday</small></h2><div><div class="in-sum"><span><span class="fx-dot ok"></span><b>' + done + '</b> inspected</span><span><span class="fx-dot idle"></span><b>' + togo + '</b> to go this week</span><span><span class="fx-dot bad"></span><b>' + oos + '</b> out of service</span></div>' +
       (F().canEditFleet() ? '<button type="button" class="fx-btn sm" onclick="HQField.editFleet()">' + ic('edit', 16) + 'Edit trucks</button>' : '') + '</div></div>' +
-      '<div class="fx-card fl">' + fleetHead(done, list.length, togo, oos) + '<div class="fl-head" aria-hidden="true"><span></span><span>Truck</span><span>Status</span><span>Last inspection</span><span>Engine hours</span><span>Repairs</span><span></span></div>' + (rows || '<div class="fx-empty">No trucks yet.</div>') + '</div>' + moreHtml();
+      '<div class="fx-card fl">' + fleetHead(done, total, togo, oos) + '<div class="fl-head" aria-hidden="true"><span></span><span>Truck</span><span>Status</span><span>Last inspection</span><span>Engine hours</span><span>Repairs</span><span></span></div>' + (rows || '<div class="fx-empty">No trucks yet.</div>') + '</div>' + moreHtml();
   }
   // Phones: the fleet card opens like the Home cards (a small label, one big headline, a dot legend); the trucks under it
   // are soft panel rows (css/pp-cards-field.css).
@@ -185,10 +195,10 @@
   window.fiSheetClose = function(){ FI.sheet = false; reset(); render(); };
   // Phones and small tablets: the blue hero card (js/page-hero.js) with this week's count, a progress track and a pill
   // per count above zero. It stands alone on phones; on the Duo (css/page-hero.css) the "Needs a look" card joins it.
-  function heroHtml(done, total, togo, oos, pills){
+  function heroHtml(done, total, togo, oos, pills, fleetSize){
     if(!window.hqHero) return '';
     var from = FI.heroDone == null ? 0 : FI.heroDone, body;
-    if(!done && !togo && !oos){
+    if(!fleetSize){
       body = '<div class="fi-hnone"><div class="fi-hsay">No trucks yet</div><div class="pgh-sub">Add the fleet with Edit trucks and the weekly checks start here.</div></div>';
     } else {
       var pct = total ? Math.round(done / total * 100) : 0, chips = [];
@@ -271,14 +281,14 @@
     return '<section class="fx-card in-form" id="fi-form" aria-labelledby="fi-form-t"><div class="in-form-h">' + f.truckArt(FI.truck || 'Truck', d.kind, 76) + '<div><h3 id="fi-form-t">New inspection' + (FI.truck ? ' · ' + esc(FI.truck) : '') + '</h3><p>Weekly vehicle / equipment inspection</p></div><span class="fx-pill" id="fi-count">' + answered() + ' of ' + n + ' checked</span><button type="button" class="gx-x gx-only" aria-label="Close" onclick="fiSheetClose()">' + ic('x', 20) + '</button></div>' +
       '<div class="in-form-b"><div class="in-fields n5">' +
       '<div class="fx-field"><label for="fi-emp">Employee</label>' + (mgr() ? staffSelect() : '<input class="fx-input" id="fi-emp" value="' + esc(FI.person.employee) + '" readonly title="Records are filed under your login">') + '</div>' +
-      '<div class="fx-field"><label for="fi-truck">Truck / vehicle</label><select class="fx-input" id="fi-truck" onchange="fiTruck(this.value)">' + list.map(function(t){ var st = state(t.name); return '<option value="' + esc(t.name) + '"' + (t.name === FI.truck ? ' selected' : '') + '>' + esc(t.name) + (st.oos ? ' (out of service)' : st.inactive ? ' (in the shop)' : '') + '</option>'; }).join('') + (FI.truck && !inList ? '<option selected>' + esc(FI.truck) + '</option>' : '') + '<option value="__other">Other vehicle…</option></select></div>' +
+      '<div class="fx-field"><label for="fi-truck">Truck / Vehicle</label><select class="fx-input" id="fi-truck" onchange="fiTruck(this.value)">' + list.map(function(t){ var st = state(t.name); return '<option value="' + esc(t.name) + '"' + (t.name === FI.truck ? ' selected' : '') + '>' + esc(t.name) + (st.oos ? ' (out of service)' : st.inactive ? ' (in the shop)' : '') + '</option>'; }).join('') + (FI.truck && !inList ? '<option selected>' + esc(FI.truck) + '</option>' : '') + '<option value="__other">Other Vehicle…</option></select></div>' +
       '<div class="fx-field"><label for="fi-date">Date</label><input class="fx-input" type="date" id="fi-date" value="' + esc(FI.date) + '" onchange="fiSet(\'date\',this.value)"></div>' +
       '<div class="fx-field"><label for="fi-odo">Engine hours' + (lr ? ' <span class="fx-muted">· last ' + esc(f.fmtH(lr.value)) + ' h, ' + esc(f.when(lr.date)) + '</span>' : '') + '</label><span class="fx-suffix"><input class="fx-input" id="fi-odo" inputmode="decimal" placeholder="' + (lr ? esc(f.fmtH(lr.value)) : 'Optional') + '" value="' + esc(FI.odo) + '" oninput="fiSet(\'odo\',this.value)"><span>h</span></span></div>' +
-      '<div class="fx-field"><label for="fi-miles">Truck mileage <span class="fx-muted">· ' + (lm ? 'last ' + esc(MT().miles(lm.miles)) : 'optional') + '</span></label><span class="fx-suffix"><input class="fx-input" id="fi-miles" inputmode="numeric" autocomplete="off" placeholder="' + (lm ? esc(MT().miles(lm.miles)) : 'Optional') + '" value="' + esc(FI.miles) + '" oninput="fiSet(\'miles\',this.value)"><span>mi</span></span></div></div>' +
+      '<div class="fx-field"><label for="fi-miles">Truck Mileage <span class="fx-muted">· ' + (lm ? 'last ' + esc(MT().miles(lm.miles)) : 'optional') + '</span></label><span class="fx-suffix"><input class="fx-input" id="fi-miles" inputmode="numeric" autocomplete="off" placeholder="' + (lm ? esc(MT().miles(lm.miles)) : 'Optional') + '" value="' + esc(FI.miles) + '" oninput="fiSet(\'miles\',this.value)"><span>mi</span></span></div></div>' +
       '<div class="in-ck-top"><h4>Pre-trip checklist</h4><div>' + (isAdmin() && window.hqTruckChecklistEdit ? '<button type="button" class="fx-btn sm ghost" onclick="hqTruckChecklistEdit()">' + ic('edit', 16) + 'Edit checklist</button>' : '') + '<button type="button" class="fx-btn sm" onclick="fiRestPassed()">' + ic('check', 16) + 'Mark the rest passed</button></div></div>' +
-      (must.length ? '<div class="ck-group-h"><h4>Must pass</h4><span>A fail takes the truck out of service</span></div><div class="ck-list">' + must.join('') + '</div>' : '') +
-      (rig.length ? '<div class="ck-group-h"><h4>Truck &amp; rig</h4><span>Issues go to a manager</span></div><div class="ck-list">' + rig.join('') + '</div>' : '') +
-      '<div class="fx-field" style="margin-top:20px"><label for="fi-notes">Issues / notes</label><textarea class="fx-input" id="fi-notes" rows="3" placeholder="Anything damaged, missing, low, or unsafe?" oninput="fiSet(\'notes\',this.value)">' + esc(FI.notes) + '</textarea></div></div>' +
+      (must.length ? '<div class="ck-group-h"><h4>Must Pass</h4><span>A fail takes the truck out of service</span></div><div class="ck-list">' + must.join('') + '</div>' : '') +
+      (rig.length ? '<div class="ck-group-h"><h4>Truck &amp; Rig</h4><span>Issues go to a manager</span></div><div class="ck-list">' + rig.join('') + '</div>' : '') +
+      '<div class="fx-field" style="margin-top:20px"><label for="fi-notes">Issues / Notes</label><textarea class="fx-input" id="fi-notes" rows="3" placeholder="Anything damaged, missing, low, or unsafe?" oninput="fiSet(\'notes\',this.value)">' + esc(FI.notes) + '</textarea></div></div>' +
       '<div class="in-form-f">' + bannerHtml() + '<button type="button" class="fx-btn primary lg' + (outcome().grounded && TRUCK_CHECKS.some(function(c){ return c.grounding && FI.ck[c.label] === 'issue'; }) ? ' danger' : '') + '" id="fi-submit" onclick="fiSubmit()">Submit inspection</button></div></section>';
   }
   function issuesHtml(){
@@ -294,7 +304,7 @@
         var x = i.insp, file = (i.files || [])[0];
         var tag = x.status === 'Out of Service' && i.must ? '<span class="fx-pill bad"><span class="d"></span>Grounded</span>' : '<span class="fx-pill warn"><span class="d"></span>Open</span>';
         var by = String(x.employee || '').split(/\s+/); by = by[0] + (by[1] ? ' ' + by[1].charAt(0) + '.' : '');
-        return '<div class="is-i"><span class="is-ph"' + (file && file.path ? ' data-b="' + esc(file.bucket || 'hub-asset-uploads') + '" data-p="' + esc(file.path) + '"' : '') + '>' + ic(file ? 'camera' : 'alert-triangle', 20) + '</span><div><strong>' + esc(i.note || i.label || 'Note on inspection') + '</strong><small>' + esc(x.truck) + (i.label ? ' · ' + esc(i.label) + (i.must ? ' · must pass' : '') : ' · note on inspection') + '</small>' +
+        return '<div class="is-i"><span class="is-ph"' + (file && file.path ? ' data-b="' + esc(file.bucket || 'hub-asset-uploads') + '" data-p="' + esc(file.path) + '"' : '') + '>' + ic(file ? 'camera' : 'alert-triangle', 20) + '</span><div><strong>' + esc(i.note || i.label || 'Note on inspection') + '</strong><small>' + esc(x.truck) + (i.label ? ' · ' + esc(cn(i.label)) + (i.must ? ' · must pass' : '') : ' · note on inspection') + '</small>' +
           '<div class="meta">' + tag + '<small>' + esc(by) + ', ' + esc(f.when(x.date)) + '</small>' + (mgr() ? '<button type="button" class="fx-link" onclick="fiReview(\'' + esc(String(x.id)) + '\')">Resolve</button>' : '') + '</div></div></div>';
       }).join('') : '<div class="fx-empty"><strong>No open issues</strong>Every truck’s last inspection passed or was resolved.</div>') + '</section>';
   }
@@ -402,9 +412,9 @@
     if(!d){ d = document.createElement('div'); d.id = 'fd-insp-view'; d.className = 'sa-dialog fd-view'; d.hidden = true; document.body.appendChild(d); d.addEventListener('click', function(e){ if(e.target === d) truckCloseDialog(d); }); }
     var issues = f.issueList(x), lr = f.lastResult(x);
     d.innerHTML = '<div class="sa-dialog-card" role="dialog" aria-modal="true" aria-labelledby="fd-iv-t"><div class="sa-dialog-head"><h5 id="fd-iv-t">' + esc(x.truck) + ' · ' + esc(f.when(x.date, x.ts, true)) + '</h5><button type="button" class="m-icon-btn" aria-label="Close" data-x>' + ic('x', 22) + '</button></div><div class="sa-dialog-body">' +
-      '<dl><dt>Result</dt><dd><span class="fx-dot ' + lr.dot + '"></span> ' + esc(x.status || 'Complete') + '</dd><dt>Employee</dt><dd>' + esc(x.employee || '—') + '</dd><dt>Engine hours</dt><dd>' + esc(x.odometer || '—') + '</dd>' + (x.mileage ? '<dt>Truck mileage</dt><dd>' + esc(MT() ? MT().miles(x.mileage) : x.mileage) + ' mi</dd>' : '') +
+      '<dl><dt>Result</dt><dd><span class="fx-dot ' + lr.dot + '"></span> ' + esc(x.status || 'Complete') + '</dd><dt>Employee</dt><dd>' + esc(x.employee || '—') + '</dd><dt>Engine Hours</dt><dd>' + esc(x.odometer || '—') + '</dd>' + (x.mileage ? '<dt>Truck Mileage</dt><dd>' + esc(MT() ? MT().miles(x.mileage) : x.mileage) + ' mi</dd>' : '') +
       '<dt>Checklist</dt><dd>' + (x.checks || []).length + ' passed' + ((x.failedItems || []).length ? ', ' + x.failedItems.length + ' not passed' : '') + '</dd>' + (x.status === 'Resolved' ? '<dt>Resolved</dt><dd>' + esc(x.resolvedBy || '') + (x.resolutionNote ? ' · ' + esc(x.resolutionNote) : '') + '</dd>' : '') + '</dl>' +
-      (issues.length ? '<ul>' + issues.map(function(i){ return '<li>' + (i.label ? '<strong>' + esc(i.label) + '</strong>' + (i.must ? ' (must pass)' : '') + (i.note ? ': ' : '') : '') + esc(i.note) + (i.files && i.files.length && typeof assetFileLinks === 'function' ? assetFileLinks(i.files) : '') + '</li>'; }).join('') + '</ul>' : '<p class="fx-help">No issues noted.</p>') +
+      (issues.length ? '<ul>' + issues.map(function(i){ return '<li>' + (i.label ? '<strong>' + esc(cn(i.label)) + '</strong>' + (i.must ? ' (must pass)' : '') + (i.note ? ': ' : '') : '') + esc(i.note) + (i.files && i.files.length && typeof assetFileLinks === 'function' ? assetFileLinks(i.files) : '') + '</li>'; }).join('') + '</ul>' : '<p class="fx-help">No issues noted.</p>') +
       '<div class="fo-dialog-actions">' + (mgr() && truckOpenStatus(x.status) ? '<button type="button" class="btn-secondary" data-r>Mark resolved</button>' : '') + '<button type="button" class="btn-primary" data-x>Close</button></div></div></div>';
     d.querySelectorAll('[data-x]').forEach(function(b){ b.onclick = function(){ truckCloseDialog(d); }; });
     var r = d.querySelector('[data-r]'); if(r) r.onclick = function(){ truckCloseDialog(d); window.fiReview(x.id); };
@@ -429,6 +439,17 @@
     if(noNote){ hhToast('Add a note or photo for “' + noNote + '”.', 'error'); return; }
     var odo = String(FI.odo || '').trim();
     if(odo && !isFinite(num(odo))){ hhToast('Engine hours should be a number.', 'error'); return; }
+    // Unanswered checks are saved as not passed (an unanswered must-pass item grounds the truck), so ask first, the way
+    // "Mark the rest passed" does.
+    var left = TRUCK_CHECKS.filter(function(c){ return !FI.ck[c.label]; });
+    if(left.length){
+      var t = FI.truck, grounds = left.some(function(c){ return c.grounding; }), none = left.length === TRUCK_CHECKS.length;
+      var head = none ? 'Nothing is checked yet. Submit anyway?' : left.length + ' of ' + TRUCK_CHECKS.length + ' checks aren’t answered. Submit anyway?';
+      var body = (none ? 'Every check' : 'Those checks') + ' will be saved as not passed' + (grounds ? ', and ' + t + ' goes out of service until a manager clears it.' : ' and sent to a manager for review.');
+      FI.busy = true;
+      var go = false; try{ go = await hqConfirm(head + '\n\n' + body, { ok: 'Submit Anyway', cancel: 'Keep Checking', danger: grounds }); }finally{ FI.busy = false; }
+      if(!go) return;
+    }
     var btn = $('fi-submit'); FI.busy = true; if(btn){ btn.disabled = true; btn.textContent = 'Saving…'; }
     try{
       var id = HubDB.newId(), files = await uploadPhotos(id, FI.truck), who = mgr() ? FI.person : { employee: me().username, staff_id: me().uid || undefined };

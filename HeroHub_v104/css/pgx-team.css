@@ -165,7 +165,9 @@
   /* search and My profile wait behind the hero's search button; access chips replace the admin filter row */
   #profiles:not(.pgx-find) .m-table-card .m-table-toolbar, #profiles .hq-team-chips { display: none !important; }
   #profiles.pgx-find .m-table-card .m-table-toolbar { animation: pgx-rise .25s var(--pgx-ease) both; }
-  #profiles .pgx-chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px 12px; padding: 0 16px; -webkit-mask: linear-gradient(90deg, #000 85%, transparent); mask: linear-gradient(90deg, #000 85%, transparent); }
+  /* The role chips wrap onto a second line rather than scroll off the card's edge (no chip is ever cut). */
+  #profiles .pgx-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; padding: 0; }
+  html body #profiles .m-table-card.pc .pgx-chips { margin: 0 0 12px; }
   #profiles .pgx-chips::-webkit-scrollbar { display: none; }
   #profiles .pgx-chips button { flex: none; height: 38px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--m-border); background: var(--m-surface); color: var(--m-text-2); font: 600 14px/1 var(--m-font, Inter, sans-serif); cursor: pointer; transition: background-color .2s, color .2s; }
   #profiles .pgx-chips button.is-on { background: var(--pgx-sky); border-color: transparent; color: var(--m-text); }
@@ -276,4 +278,12 @@
 @media (prefers-reduced-motion: reduce) {
   #teamchat .pgx-chat-hero, #announcements, #profiles, #admin { --pgx-ease: linear; }
   :is(#teamchat, #announcements, #profiles, #admin) :is(.pgx-stk span, .pgx-seen-who, .pgx-nw, .pgx-nw-text, .ann-rx, .pgx-face, .pgx-gl, .pgx-row, .pgx-tline > div, .pgx-card, td, .m-chat-pill) { animation: none !important; transition: none !important; }
+}
+
+/* Desktop: the directory table fits its card, so the Sign-in and Actions columns aren't cut off at the right edge.
+   Tighter cell padding, and Role / Sign-in wrap to two lines when they must. */
+@media (min-width: 1024px) {
+  #profiles .m-table-card .m-table th, #profiles .m-table-card .m-table td { padding-left: 10px; padding-right: 10px; }
+  #profiles .m-table-card .m-table td.emp-c-sign { min-width: 120px; }
+  #profiles .m-table-card .m-table td.emp-c-sign * { white-space: normal; }
 }

@@ -1,16 +1,21 @@
-/* Title Case for headings, buttons, tabs, menus and navigation (owner's call, 2026-12-08).
-   Sentences, labels, hints, status chips and anything people type stay as written.
+/* Title Case for headings, buttons, tabs, menus and navigation (owner's call, 2026-12-08), and since 2026-12-11 for
+   field labels, table headers, legends, card kickers and chips too (the owner's rule: every UI label in Title Case).
+   The source strings are written in Title Case; this is the safety net for labels drawn from data (a check list an
+   admin typed, a board section). Sentences, hints, questions and anything people type stay as written.
    Works on the rendered page, so every screen follows without touching its markup:
    a short text in a heading or button gets each word capitalised, except small words
    (a, an, the, and, of, to, in ...) in the middle. Words that already carry a capital
    inside (iPad, HQ) or a digit are left alone. Opt out with data-no-tc on any element. */
 (function(){
   'use strict';
-  var TARGET = 'h1,h2,h3,h4,h5,button,[role="tab"],[role="menuitem"],[role="menuitemradio"],.m-nav-label,.m-nav-sub-t,.m-nav-more-t,.m-crumb-title,.m-menu-title,.bd-kcol-name';
+  var TARGET = 'h1,h2,h3,h4,h5,button,[role="tab"],[role="menuitem"],[role="menuitemradio"],.m-nav-label,.m-nav-sub-t,.m-nav-more-t,.m-crumb-title,.m-menu-title,.bd-kcol-name,' +
+    'label,legend,th,.field-label,.m-card-title,.pc-l,.m3-chip,.m-chip';
   var SKIP = '[data-no-tc],[contenteditable],textarea,input,select,option,script,style,svg,.bd-bc-title,.bd-tt';
   var SMALL = /^(a|an|the|and|but|or|nor|for|so|yet|of|to|in|on|at|by|as|per|via|vs|from|into|with)$/;
 
   function word(w, edge){
+    // "on/off", "In/Out": each side of a slash is a word of its own ("On/Off").
+    if(/[A-Za-z]\/[A-Za-z]/.test(w)) return w.split('/').map(function(x){ return word(x, true); }).join('/');
     var m = /^([^A-Za-z]*)([A-Za-z][\w’'-]*)(.*)$/.exec(w);
     if(!m) return w;
     var core = m[2];

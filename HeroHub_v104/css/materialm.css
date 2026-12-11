@@ -1598,6 +1598,8 @@ html.m-theme-reveal *, html.m-theme-reveal *::before, html.m-theme-reveal *::aft
 html.m-theme-reveal::view-transition-old(root), html.m-theme-reveal::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 html.m-theme-reveal::view-transition-old(root) { z-index: 1; }
 html.m-theme-reveal::view-transition-new(root) { z-index: 2; }
+/* The reveal's overlay must never swallow a tap or the start of a drag while it plays. */
+html.m-theme-reveal::view-transition { pointer-events: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .m-cmdk, .m-cmdk-panel, .m-cmdk.is-closing, .m-cmdk.is-closing .m-cmdk-panel { animation: none; }

@@ -224,7 +224,21 @@
     hub_time_off_requests: function(r, uid){ return r.created_by === uid || (r.data && r.data.staff_id === uid); },
     hub_form_submissions: function(r, uid){ return r.created_by === uid || (r.data && r.data.collectedById === uid); }
   };
+  // Rows that are private to their owner for every role, managers included.
+  var ALWAYS_OWN = {
+    hub_notifications: function(r, uid){ return r.user_id === uid; },
+    hub_push_subscriptions: function(r, uid){ return r.user_id === uid; }
+  };
+  // What the database fills in on insert, whatever the browser sent. hub_message_reactions: user_id defaults to
+  // auth.uid() and the hub_stamp_reaction trigger sets it and user_name from the reacting person's staff record.
+  var STAMP = {
+    hub_message_reactions: function(r, me){ r.user_id = me.user_id; r.user_name = me.display_name || ''; }
+  };
+  // The live table's primary key, where it isn't just id (a second identical row is a duplicate-key error there).
+  var PKEY = { hub_message_reactions: ['message_id', 'emoji', 'user_id'] };
   function visible(client, table, row){
+    var own = ALWAYS_OWN[table];
+    if(own && !own(row || {}, client.me.user_id)) return false;
     var rule = OWN_ROWS[table];
     if(!rule || /^(admin|manager)$/.test(String(client.me.role || ''))) return true;
     return rule(row || {}, client.me.user_id);
@@ -260,8 +274,9 @@
     function exec(){
       var rows = rowsOf(), out = [], error = null, count = null;
       if(st.write === 'insert' || st.write === 'upsert'){
-        var keys = keysOf();
+        var keys = st.write === 'insert' && PKEY[table] ? PKEY[table] : keysOf();
         [].concat(st.rows || []).forEach(function(r){
+          if(STAMP[table]){ r = clone(r) || {}; STAMP[table](r, client.me); }
           var have = rows.filter(function(x){ return keys.every(function(k){ return r[k] != null && same(x[k], r[k]); }); })[0];
           if(have && st.write === 'insert'){ error = error || { message: 'duplicate key value violates unique constraint', code: '23505' }; return; }
           if(have){
@@ -276,6 +291,9 @@
           rows.push(row);
           out.push(clone(row));
           D.emit(table, 'INSERT', row, null);
+          // AFTER INSERT triggers the live database runs (e.g. a weather call notifies the team; see seed-chat.js).
+          var after = D.afterInsert && D.afterInsert[table];
+          if(after) try{ after(clone(row), client.ctx); }catch(e){ console.warn('Hero HQ demo: ' + table + ' trigger threw', e); }
         });
       }else if(st.write === 'update'){
         rows.forEach(function(x){
@@ -452,6 +470,7 @@
     me = me || D.me || FALLBACK_ME;
     var client = { store: store, me: me };
     var ctx = D.makeCtx(store, me);
+    client.ctx = ctx;
     var user = { id: me.user_id, email: me.email, aud: 'authenticated', role: 'authenticated', user_metadata: { name: me.display_name || '' }, app_metadata: {} };
     var session = { access_token: 'demo', token_type: 'bearer', expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 86400, refresh_token: 'demo', user: user };
     function ok(data){ return Promise.resolve({ data: data, error: null }); }

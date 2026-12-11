@@ -75,8 +75,8 @@
   var NAV = [
     ['Home', [['home', 'home', 'Dashboard', 'home']]],
     ['Apps', [['chat', 'teamchat', 'Chat', 'messages'], ['operations', 'timeoff', 'Time Off', 'calendar-event'], ['operations', 'uniforms', 'Uniforms', 'shirt'], ['operations', 'boards', 'Boards', 'layout-kanban'], ['chat', 'announcements', 'Announcements', 'speakerphone'], ['chat', 'calendar', 'Calendar', 'calendar-event']]],
-    ['Operations', [['operations', 'myday', 'Start / End Day', 'sunrise'], ['operations', 'assets', 'Tools & Equipment', 'tool'], ['operations', 'truckinspect', 'Truck Inspections', 'truck'], ['operations', 'reports', 'Field Reports', 'clipboard-check'], ['operations', 'forms', 'Forms', 'document'], ['operations', 'checks', 'Checks', 'cheque'], ['operations', 'touchups', 'Touch-ups', 'squeegee'], ['tools', 'pwlog', 'Pressure Washer Hours', 'clock-hour-4']]],
-    ['Team', [['operations', 'profiles', 'Team Directory', 'users'], ['operations', 'leaderboard', 'Leaderboard', 'trophy'], ['operations', 'digest', 'Weekly summary', 'activity']]],
+    ['Operations', [['operations', 'myday', 'My Day', 'sunrise'], ['operations', 'assets', 'Equipment', 'tool'], ['operations', 'truckinspect', 'Trucks', 'truck'], ['operations', 'reports', 'Field Reports', 'clipboard-check'], ['operations', 'forms', 'Forms', 'document'], ['operations', 'checks', 'Checks', 'cheque'], ['operations', 'touchups', 'Touch-Ups', 'squeegee'], ['tools', 'pwlog', 'Pressure Washer Hours', 'clock-hour-4']]],
+    ['Team', [['operations', 'profiles', 'Team Directory', 'users'], ['operations', 'leaderboard', 'Leaderboard', 'trophy'], ['operations', 'digest', 'Weekly Summary', 'activity']]],
     ['Sales', [['tools', 'heroclub', 'Hero Club', 'star'], ['tools', 'upsells', 'Upsells', 'dollar'], ['tools', 'products', 'Products', 'box'], ['tools', 'bids', 'Bids', 'clipboard-check'], ['tools', 'pricing', 'Residential Quote', 'calculator'], ['tools', 'calc', 'Commercial & Drone Quote', 'building-skyscraper'], ['tools', 'touchup', 'Touch-Up Quote', 'brush']]],
     ['Admin', [['admin', 'admin', 'Admin Panel', 'settings']]]
   ];
@@ -85,8 +85,6 @@
   // themselves move between Work and their group (the same buttons, so role rules, counts and links carry over).
   // Under 1024px (the drawer) the menu keeps its full grouped list.
   var WORK = ['teamchat', 'calendar', 'myday', 'truckinspect', 'boards'];
-  var KEEP_CASE = /^(Hero Club)$/;
-  function sentenceLabel(t){ return KEEP_CASE.test(t) ? t : t.charAt(0) + t.slice(1).replace(/\b([A-Z])([a-z])/g, function(m, a, b){ return a.toLowerCase() + b; }); }
   function wideMenu(){ return window.innerWidth >= 1024; }
   function moreKey(){ return 'hh-nav-more-open:' + ((me() || {}).uid || ''); }
   function moreOpen(){ try{ return localStorage.getItem(moreKey()) === '1'; }catch(e){ return false; } }
@@ -115,21 +113,47 @@
     try{ paintNav(); }catch(e){}
   };
   function isMgrRole(){ var r = role(); return r === 'admin' || r === 'manager'; }
+  // The Trucks count needs repairs, maintenance and inspections, which the Trucks page loads when it opens. For
+  // managers, load them once in the background after sign-in, so the count is right on Home before anyone visits.
+  var truckInsp = null, truckPrimed = false;
+  function primeTrucks(){
+    if(truckPrimed || !isMgrRole() || !window.HubDB || typeof window.HubDB.getMap !== 'function' || !window.HQRepairs || !window.HQMaint) return;
+    truckPrimed = true;
+    var again = function(){ try{ paintNav(); }catch(e){} };
+    Promise.all([
+      window.HubDB.getMap('hub_truck_inspections').then(function(m){ truckInsp = Object.keys(m || {}).map(function(k){ return m[k]; }).filter(Boolean); }).catch(function(){}),
+      window.HQRepairs && HQRepairs.load ? HQRepairs.load().catch(function(){}) : null,
+      window.HQMaint && HQMaint.load ? HQMaint.load().catch(function(){}) : null
+    ]).then(again);
+    try{ if(window.HQRepairs && HQRepairs.onChange) HQRepairs.onChange(again); if(window.HQMaint && HQMaint.onChange) HQMaint.onChange(again); }catch(e){}
+  }
+  // Inspections: the Trucks page's list once it has one (it has the newest saves), else the one loaded above.
+  function truckInspections(){
+    var page = window.fiInspections ? window.fiInspections() || [] : [];
+    if(!truckInsp || !truckInsp.length) return page;
+    if(!page.length) return truckInsp;
+    var by = {}; truckInsp.forEach(function(x){ by[x.id] = x; }); page.forEach(function(x){ by[x.id] = x; });
+    return Object.keys(by).map(function(k){ return by[k]; });
+  }
   function truckCounts(){
     var out = { repairs: 0, maint: 0 };
     if(!isMgrRole()) return out;
-    var insp = window.fiInspections ? window.fiInspections() || [] : [];
+    primeTrucks();
+    var insp = truckInspections();
     try{ if(window.HQRepairs && HQRepairs.loaded) out.repairs = HQRepairs.openItems(insp).length; }catch(e){}
     try{ if(window.HQMaint && HQMaint.loaded) out.maint = HQMaint.attention(insp).length; }catch(e){}
     return out;
   }
+  // Unread announcements: the one count from js/preload.js (hhAnnUnread) that the bell, Home, Admin and the page use.
+  function annUnread(){
+    if(typeof window.hhAnnUnread === 'function') return window.hhAnnUnread();
+    var last = parseInt(localStorage.getItem('wh-ann-last') || '0', 10) || 0, now = Date.now();
+    return (window.annItems || []).filter(function(a){ return (a.ts || 0) > last && !(a.expiresTs && a.expiresTs < now); }).length;
+  }
   // Worked out here each time the menu paints: announcements (same rule as the bell) and trucks (repairs + maintenance).
   function derivedCounts(){
     var out = {};
-    try{
-      var last = parseInt(localStorage.getItem('wh-ann-last') || '0', 10) || 0;
-      out.announcements = (window.annItems || []).filter(function(a){ return (a.ts || 0) > last; }).length;
-    }catch(e){ out.announcements = 0; }
+    try{ out.announcements = annUnread(); }catch(e){ out.announcements = 0; }
     var t = truckCounts(); out.truckinspect = t.repairs + t.maint;
     Object.defineProperty(out, 'truck', { value: t, enumerable: false });
     return out;
@@ -195,11 +219,11 @@
         list.slice(0, 6).forEach(function(b){
           out.push({ key: 'board:' + b.id, label: b.name || 'Board', current: b.id === cur, run: function(){ window.goTo('boards'); later(function(){ B.open(b.id); }, 60); } });
         });
-        if(list.length > 6) out.push({ key: 'boards:all', label: 'All boards', run: function(){ window.goTo('boards'); } });
+        if(list.length > 6) out.push({ key: 'boards:all', label: 'All Boards', run: function(){ window.goTo('boards'); } });
       }
       // "New item" needs a board to put it on: hidden until there is one (unknown while loading, so it shows then).
       if(st && st.loaded && st.boards && !st.boards.length) return out;
-      out.push({ key: 'boards:new', label: 'New item', add: true, run: function(){ window.goTo('boards'); later(function(){ if(B && B.newItem) B.newItem(); }, 80); } });
+      out.push({ key: 'boards:new', label: 'New Item', add: true, run: function(){ window.goTo('boards'); later(function(){ if(B && B.newItem) B.newItem(); }, 80); } });
       return out;
     },
     truckinspect: function(){
@@ -217,7 +241,7 @@
         { key: 'timeoff:team', label: 'Team', current: on && team, run: function(){ openTimeoff('team'); } }
       ];
       if(isMgrRole()) out.push({ key: 'timeoff:review', label: 'Review', count: countFor('timeoff-review'), current: onReviewView(), run: function(){ if(window.hqOpenTimeoffReview) window.hqOpenTimeoffReview(); } });
-      out.push({ key: 'timeoff:request', label: 'Request time off', add: true, run: function(){
+      out.push({ key: 'timeoff:request', label: 'Request Time Off', add: true, run: function(){
         window.goTo('timeoff'); if(window.showEmployee) window.showEmployee();
         later(function(){ if(window.hqOpenTimeoffRequest) window.hqOpenTimeoffRequest(); }, 80);
       } });
@@ -227,7 +251,7 @@
       var F = window.hqForms, list = F && F.templates ? F.templates() : [], st = F && F.state;
       var filling = onScreen('forms') && st && st.view === 'fill' && st.tpl ? st.tpl.id : '';
       var out = list.map(function(t){ return { key: 'form:' + t.id, label: t.title || 'Form', current: t.id === filling, run: function(){ F.start(t.id); } }; });
-      out.push({ key: 'forms:start', label: 'Start a form', add: true, run: function(){ window.goTo('forms'); later(function(){ if(F && F.home) F.home(); }, 60); } });
+      out.push({ key: 'forms:start', label: 'Start a Form', add: true, run: function(){ window.goTo('forms'); later(function(){ if(F && F.home) F.home(); }, 60); } });
       return out;
     }
   };
@@ -258,10 +282,10 @@
       });
     });
     if(wide) WORK.forEach(function(id){ var row = side.querySelector('.m-nav-item[data-item="' + id + '"]'); if(row) work.appendChild(row); });
-    // Sentence case on the wide menu (DESIGN.md); the drawer keeps its labels.
+    // One name per page, in Title Case (DESIGN.md), on the wide menu and in the drawer alike.
     NAV.forEach(function(g){ g[1].forEach(function(it){
       var b = side.querySelector('.m-nav-item[data-item="' + it[1] + '"] > button[data-go]'); if(!b) return;
-      var t = wide ? sentenceLabel(it[2]) : it[2], sp = b.querySelector('.hh-desktop-icon + span');
+      var t = it[2], sp = b.querySelector('.hh-desktop-icon + span');
       if(sp && sp.textContent !== t){ sp.textContent = t; b.setAttribute('title', t); b.removeAttribute('aria-label'); }
     }); });
     side.querySelector('.m-nav-work').hidden = !wide;
@@ -386,7 +410,7 @@
     });
     var sb = btn.querySelector('.m-nav-sec-badge');
     sb.hidden = !total; if(total && sb.textContent !== badgeText(total)) sb.textContent = badgeText(total);
-    var lbl = 'More pages' + (total ? ', ' + total + ' waiting inside' : '') + (here && !saved ? ', has the page you’re on' : '');
+    var lbl = 'More Pages' + (total ? ', ' + total + ' waiting inside' : '') + (here && !saved ? ', has the page you’re on' : '');
     if(btn.getAttribute('aria-label') !== lbl) btn.setAttribute('aria-label', lbl);
   }
   window.hhPaintNav = function(){ try{ paintNav(); }catch(e){} };
@@ -443,7 +467,7 @@
         html += '</div></div>';
         if(sec === 'Home') html += '<div class="m-nav-sec m-nav-pins" data-section="Pinned" hidden><div class="m-nav-label m-nav-pins-h" data-section="Pinned"><span>Pinned</span></div><div class="m-nav-items" id="m-nav-sec-pinned"></div></div>' +
           '<div class="m-nav-sec m-nav-work" data-section="Work" hidden><div class="m-nav-label" data-section="Work"><span>Work</span></div><div class="m-nav-items" id="m-nav-sec-work"></div></div>' +
-          '<button type="button" class="m-nav-morepages" aria-expanded="false" aria-controls="m-nav-morebox" title="More pages" hidden><span class="hh-desktop-icon">' + icon('apps', 20) + '</span><span class="m-nav-more-t">More pages</span><b class="m-nav-sec-badge" aria-hidden="true" hidden></b><span class="m-nav-chev" aria-hidden="true">' + icon('chevron-down', 16) + '</span></button>' +
+          '<button type="button" class="m-nav-morepages" aria-expanded="false" aria-controls="m-nav-morebox" title="More Pages" hidden><span class="hh-desktop-icon">' + icon('apps', 20) + '</span><span class="m-nav-more-t">More Pages</span><b class="m-nav-sec-badge" aria-hidden="true" hidden></b><span class="m-nav-chev" aria-hidden="true">' + icon('chevron-down', 16) + '</span></button>' +
           '<div class="m-nav-morebox" id="m-nav-morebox">';
       });
       html += '</div></nav>';
@@ -599,7 +623,7 @@
       '<button type="button" class="mc-ib" data-mc-go="settings" aria-label="Settings">' + icon('settings', 20) + '</button></div>';
     var needs = mcNeeds();
     if(needs.length){
-      html += '<div class="mc-lbl">Needs you</div>' + needs.map(function(x){
+      html += '<div class="mc-lbl">Needs You</div>' + needs.map(function(x){
         return '<button type="button" class="mc-need' + (x.urgent ? ' is-urgent' : '') + '" data-mc-go="' + h(x.it[1]) + '"><span class="mc-need-ic">' + icon(x.it[3], 20) + '</span>' +
           '<span class="mc-need-t"><b>' + h(x.it[2]) + '</b><small>' + x.n + ' ' + h(COUNT_WORDS[x.it[1]] || 'new') + '</small></span><b class="mc-n">' + badgeText(x.n) + '</b></button>';
       }).join('');
@@ -608,8 +632,8 @@
     // "Edit" sits beside the Pinned heading, so a full set of pins doesn't push a lone tile onto its own row.
     html += '<div class="mc-lbl mc-lbl-row"><span>Pinned</span>' + (pins.length ? '<button type="button" class="mc-edit" data-mc-act="pin" aria-label="Edit pins">' + icon('edit', 14) + '<span>Edit</span></button>' : '') + '</div><div class="mc-pins">' + pins.map(function(id){ var it = navItem(id);
       return '<button type="button" class="mc-pin" data-mc-go="' + h(id) + '"><span class="mc-pin-ic">' + icon(it[3], 20) + '</span><span>' + h(SCREEN_LABELS[id] || it[2]) + '</span></button>'; }).join('') +
-      (pins.length ? '' : '<button type="button" class="mc-pin is-add" data-mc-act="pin"><span class="mc-pin-ic">' + icon('pin', 18) + '</span><span>Pin a page</span></button>') + '</div>';
-    html += '<button type="button" class="mc-sbar" data-mc-act="search">' + icon('search', 18) + '<span>Search or browse all pages</span></button>';
+      (pins.length ? '' : '<button type="button" class="mc-pin is-add" data-mc-act="pin"><span class="mc-pin-ic">' + icon('pin', 18) + '</span><span>Pin a Page</span></button>') + '</div>';
+    html += '<button type="button" class="mc-sbar" data-mc-act="search">' + icon('search', 18) + '<span>Search or Browse All Pages</span></button>';
     return html;
   }
   function mcBrowseHtml(){
@@ -734,12 +758,14 @@
     mc.hidden = false; mcPaint();
     document.body.classList.add('mc-open');
     if(anchor){ anchor.setAttribute('aria-expanded', 'true'); anchor.classList.add('is-mc'); }
+    if(window.hhM3Apply) try{ window.hhM3Apply(); }catch(e){}   // More becomes the highlighted tab while the card is open (js/m3.js)
     requestAnimationFrame(function(){ mc.classList.add('is-open'); var f = mc.querySelector('.mc-card button'); if(f) try{ f.focus({ preventScroll: true }); }catch(e){} });
   }
   function mcClose(silent){
     if(!mc || mc.hidden) return;
     mc.classList.remove('is-open'); mc.hidden = true;
     document.body.classList.remove('mc-open');
+    if(window.hhM3Apply) try{ window.hhM3Apply(); }catch(e){}
     if(mcAnchor){ mcAnchor.setAttribute('aria-expanded', 'false'); mcAnchor.classList.remove('is-mc'); if(!silent) try{ mcAnchor.focus({ preventScroll: true }); }catch(e){} }
   }
   // Swipe the card shut: it follows your thumb back toward the tab bar (down) or toward the side dock (sideways).
@@ -856,12 +882,12 @@
             '<div class="m-menu" id="m-account-menu" role="menu" hidden>' +
               '<div class="m-menu-title">User Profile</div>' +
               '<div class="m-menu-head"><span class="m-avatar is-xl" id="m-menu-initials"></span><div><strong id="m-menu-name"></strong><span id="m-menu-role"></span><span class="m-menu-mail">' + icon('mail', 18) + '<span id="m-menu-meta"></span></span></div></div>' +
-              '<button type="button" role="menuitem" data-go="profiles"><span class="m-menu-ic">' + icon('users', 24) + '</span><span class="m-menu-item-text"><strong>Team directory</strong><span>Everyone\'s contact details</span></span></button>' +
-              '<button type="button" role="menuitem" id="m-menu-dash"><span class="m-menu-ic is-primary">' + icon('layout-grid', 24) + '</span><span class="m-menu-item-text"><strong>Edit dashboard</strong><span>Add, remove and move widgets</span></span></button>' +
+              '<button type="button" role="menuitem" data-go="profiles"><span class="m-menu-ic">' + icon('users', 24) + '</span><span class="m-menu-item-text"><strong>Team Directory</strong><span>Everyone\'s contact details</span></span></button>' +
+              '<button type="button" role="menuitem" id="m-menu-dash"><span class="m-menu-ic is-primary">' + icon('layout-grid', 24) + '</span><span class="m-menu-item-text"><strong>Edit Dashboard</strong><span>Add, remove and move sections</span></span></button>' +
               '<button type="button" role="menuitem" id="m-menu-settings"><span class="m-menu-ic is-secondary">' + icon('settings', 24) + '</span><span class="m-menu-item-text"><strong>Settings</strong><span>Theme, notifications, profile, version</span></span></button>' +
               '<button type="button" role="menuitem" id="m-menu-notify"></button>' +
               '<button type="button" role="menuitem" id="m-menu-theme"></button>' +
-              '<button type="button" role="menuitem" class="m-menu-logout" id="m-menu-signout">Logout</button>' +
+              '<button type="button" role="menuitem" class="m-menu-logout" id="m-menu-signout">Sign Out</button>' +
               '<p class="m-menu-credit">Icons: Solar by 480 Design, CC BY 4.0</p>' +
             '</div></div>' +
         '</div>';
@@ -883,7 +909,15 @@
       document.getElementById('m-menu-signout').onclick = function(){ closeMenu(); if(typeof authSignOut === 'function') authSignOut(); };
       bar.querySelector('[data-go="profiles"]').onclick = function(){ closeMenu(); window.goTo('profiles'); };
       document.getElementById('m-menu-settings').onclick = function(){ closeMenu(); window.goTo('settings'); };
-      document.getElementById('m-menu-dash').onclick = function(){ closeMenu(); window.goTo('home'); setTimeout(function(){ if(window.hhDashEdit) window.hhDashEdit(true); }, 120); };
+      // Phones and the Duo (under 1024px) have their own Home (js/mob-dash.js): there it opens Edit Home. Wide screens
+      // put the desktop grid in customize mode.
+      document.getElementById('m-menu-dash').onclick = function(){
+        closeMenu(); goHome();
+        setTimeout(function(){
+          if(window.innerWidth < 1024 && window.hqMobDash && window.hqMobDash.edit && document.body.classList.contains('mdash-on')) window.hqMobDash.edit();
+          else if(window.hhDashEdit) window.hhDashEdit(true);
+        }, 160);
+      };
       var btn = document.getElementById('m-account-btn'), menu = document.getElementById('m-account-menu');
       btn.onclick = function(e){ e.stopPropagation(); if(menu.hidden) openMenuAt(btn); else closeMenu(); };
       document.addEventListener('click', function(e){ if(!menu.hidden && !menu.contains(e.target) && !e.target.closest('[data-md="account"], #m-acct-pop')) closeMenu(); });
@@ -902,6 +936,9 @@
   // (the top bar is hidden there). It stays clear of a side status bar and scrolls when the screen is short.
   function openMenuAt(anchor){
     var menu = document.getElementById('m-account-menu'); if(!menu || !anchor) return;
+    // The menu item is named after what it edits: Home (the phone and Duo Home, whose sheet is "Edit Home") under
+    // 1024 px, the Dashboard on wide screens.
+    var dn = document.querySelector('#m-menu-dash strong'); if(dn) dn.textContent = window.innerWidth < 1024 ? 'Edit Home' : 'Edit Dashboard';
     if(anchor.matches && anchor.matches('[data-md="account"]')) return openPop(menu, anchor);
     menu.classList.remove('is-pop'); menu.style.borderTopLeftRadius = '';
     if(menu.parentNode !== document.body) document.body.appendChild(menu);
@@ -956,19 +993,21 @@
     menuAnchor = anchor; anchor.setAttribute('aria-expanded', 'true');
     var first = menu.querySelector('[role="menuitem"]'); if(first) first.focus({ preventScroll: true });
   }
+  window.hhCloseAccountMenu = function(){ closeMenu(); };
   window.hhAccountMenu = function(anchor){ var m = document.getElementById('m-account-menu'); if(!m) return; if(!m.hidden) closeMenu(); else { if(typeof paintTopbar === 'function') paintTopbar(); openMenuAt(anchor); } };
   function paintTopbar(){
     var u = me(); if(!u) return;
     var dark = theme() === 'dark';
     var tb = document.getElementById('m-theme-btn');
     if(tb){ tb.innerHTML = icon(dark ? 'sun' : 'moon', 22); tb.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode'); }
-    var mt = document.getElementById('m-menu-theme'); if(mt) mt.innerHTML = '<span class="m-menu-ic is-secondary">' + icon(dark ? 'sun' : 'moon', 24) + '</span><span class="m-menu-item-text"><strong data-pop="Dark mode">' + (dark ? 'Light mode' : 'Dark mode') + '</strong><span>Switch the colour theme</span></span>';
+    var mt = document.getElementById('m-menu-theme'); if(mt) mt.innerHTML = '<span class="m-menu-ic is-secondary">' + icon(dark ? 'sun' : 'moon', 24) + '</span><span class="m-menu-item-text"><strong data-pop="Dark Mode">' + (dark ? 'Light Mode' : 'Dark Mode') + '</strong><span>Switch the color theme</span></span>';
     ['m-account-initials', 'm-menu-initials'].forEach(function(id){ var e = document.getElementById(id); if(e) e.textContent = initials(u.username); });
     var n = document.getElementById('m-menu-name'); if(n) n.textContent = u.username;
-    var m = document.getElementById('m-menu-meta'); if(m) m.textContent = u.email || '';
+    // The email may wrap only before the @ (never mid-word): the line under the name on the phone menu is narrow.
+    var m = document.getElementById('m-menu-meta'), mh = h(u.email || '').replace('@', '<wbr>@');
+    if(m && m.__mh !== mh){ m.innerHTML = mh; m.__mh = mh; }
     var r = document.getElementById('m-menu-role'); if(r) r.textContent = ROLE_LABELS[u.role] || '';
-    var items = window.annItems || [], last = parseInt(localStorage.getItem('wh-ann-last') || '0', 10);
-    var unread = items.filter(function(a){ return (a.ts || 0) > last; }).length;
+    var unread = 0; try{ unread = annUnread(); }catch(e){}
     var bell = document.getElementById('m-bell-top');
     if(bell){
       var dot = bell.querySelector('.m-dot');
@@ -1147,9 +1186,9 @@
       var activeP = projects.filter(function(pj){ return pj.status === 'active' || pj.id === cur; });
       archived = projects.length - projects.filter(function(pj){ return pj.status === 'active'; }).length;
       (list.__arch ? projects : activeP).forEach(function(pj){
-        if(pj.status === 'active') pjUnread += pj.id === cur ? 0 : pj.unread;
+        if(pj.status === 'active') pjUnread += (pj.id === cur && !listOnly) ? 0 : pj.unread;
         if(q && (pj.name + ' ' + pj.location + ' ' + (pj.last ? pv(pj.last) : '')).toLowerCase().indexOf(q) < 0) return;
-        pjRows += rowHtml('data-ch', pj.id, pj.id === cur, tile('building-skyscraper'),
+        pjRows += rowHtml('data-ch', pj.id, pj.id === cur && !listOnly, tile('building-skyscraper'),
           pj.name + (pj.status === 'archived' ? ' (archived)' : ''), pj.last ? esc(who(pj.last, myName) + ': ' + pv(pj.last)) : esc(pj.location || 'No messages yet'), pj.last && pj.last.ts, pj.status === 'active' ? pj.unread : 0);
       });
       if(!pjRows) pjRows = '<li class="m-chat-dm-empty">' + (q ? 'No projects match.' : isMgr() ? 'Make a channel for a big job: everyone on the team can follow it and post photos.' : 'Channels for big jobs show up here when a manager makes one.') + '</li>';
@@ -1160,18 +1199,18 @@
       // Groups
       var groups = window.tcGroupList ? window.tcGroupList() : [], grRows = '', grUnread = 0;
       groups.forEach(function(g){
-        grUnread += g.id === cur ? 0 : g.unread;
+        grUnread += (g.id === cur && !listOnly) ? 0 : g.unread;
         if(q && (g.name + ' ' + (g.last ? g.last.text : '')).toLowerCase().indexOf(q) < 0) return;
-        grRows += rowHtml('data-ch', g.id, g.id === cur, groupAv(), g.name, g.last ? esc(who(g.last, myName) + ': ' + pv(g.last)) : g.members.length + ' people', g.last && g.last.ts, g.unread);
+        grRows += rowHtml('data-ch', g.id, g.id === cur && !listOnly, groupAv(), g.name, g.last ? esc(who(g.last, myName) + ': ' + pv(g.last)) : g.members.length + ' people', g.last && g.last.ts, g.unread);
       });
       if(!grRows) grRows = '<li class="m-chat-dm-empty">' + (q ? 'No groups match.' : 'Make a group to chat with a few people at once. Only its members can read it.') + '</li>';
       if(!heroOn || q || groups.length) html += sectionHtml('groups', 'Groups', groups.length, grUnread, isCollapsed('groups', cur, q, heroOn), '<button type="button" class="m-chat-dm-new" data-new="group" aria-label="New group" title="New group">' + icon('plus', 16) + 'New</button>', grRows);
       // Direct messages
       var dms = window.tcDmList ? window.tcDmList() : [], dmRows = '', dmUnread = 0;
       dms.forEach(function(d){
-        dmUnread += d.id === cur ? 0 : d.unread;
+        dmUnread += (d.id === cur && !listOnly) ? 0 : d.unread;
         if(q && (d.name + ' ' + (d.last ? d.last.text : '')).toLowerCase().indexOf(q) < 0) return;
-        dmRows += rowHtml('data-ch', d.id, d.id === cur, personAv(d.name, d.uid), d.name, d.last ? esc((d.last.sender === myName ? 'You: ' : '') + pv(d.last)) : 'No messages yet', d.last && d.last.ts, d.unread);
+        dmRows += rowHtml('data-ch', d.id, d.id === cur && !listOnly, personAv(d.name, d.uid), d.name, d.last ? esc((d.last.sender === myName ? 'You: ' : '') + pv(d.last)) : 'No messages yet', d.last && d.last.ts, d.unread);
       });
       if(!dmRows) dmRows = '<li class="m-chat-dm-empty">' + (q ? 'No conversations match.' : 'Private conversations show up here. Only the two of you can read them.') + '</li>';
       html += sectionHtml('dms', 'Direct messages', dms.length, dmUnread, isCollapsed('dms', cur, q, heroOn), '<button type="button" class="m-chat-dm-new" data-new="dm" aria-label="New message" title="New message">' + icon('plus', 16) + 'New</button>', dmRows);
@@ -1496,7 +1535,7 @@
     heroclub: 'members club membership customers', upsells: 'upsell add-on extra sold commission payroll approve', pricing: 'price quote calculator estimate residential', reports: 'damage injury accident incident report callback expense receipt reimbursement', calc: 'drone calculator 3d building saved quotes commercial quote business building',
     touchup: 'touch up paint calculator', uniforms: 'uniform shirt hoodie jacket clothing order allotment', boards: 'board management tasks to do items monday work list sent', settings: 'settings preferences theme dark light mode notifications push password face id profile job title version update', touchups: 'touch-ups touch up touchup callback callbacks return visit missed redo fix complaint streaks', checks: 'checks check payment collected customer paid money turn in deposit received', forms: 'forms form waiver damage waiver sign signature customer agreement signed', digest: 'weekly summary digest last week report numbers upsells inspections repairs hours overdue tools monday', bids: 'bids bid rfp rfq proposal solicitation public government contract tender scan', admin: 'admin settings staff users roles manage'
   };
-  var SCREEN_LABELS = { home: 'Dashboard', pricing: 'Pricing', touchup: 'Touch-Up', calc: 'Drone Quote' };
+  var SCREEN_LABELS = {};   // every page goes by its menu name (NAV) everywhere: menu, crumb, search and the menu card
   var staffCache = null, staffLoading = null;
   function loadStaff(){
     if(staffCache || staffLoading || !window.HubDB || typeof window.HubDB.staff !== 'function') return staffLoading;
@@ -1516,30 +1555,31 @@
     }); });
     var mgr = role() === 'admin' || role() === 'manager';
     items.push({ group: 'Go to', label: 'Settings', icon: 'settings', words: SCREEN_WORDS.settings, run: function(){ window.goTo('settings'); } });
-    if(canSee('timeoff')) items.push({ group: 'Actions', label: 'Request time off', icon: 'calendar-event', words: 'vacation pto leave holiday new request', run: function(){ window.goTo('timeoff'); if(window.showEmployee) window.showEmployee(); afterNav(function(){ if(window.hqOpenTimeoffRequest) window.hqOpenTimeoffRequest(); }, 80); } });
-    if(canSee('uniforms')) items.push({ group: 'Actions', label: 'Order uniforms', icon: 'shirt', words: 'uniform shirt hoodie jacket clothing order allotment', run: function(){ window.goTo('uniforms'); } });
-    if(canSee('assets')) items.push({ group: 'Actions', label: 'Check out a tool', icon: 'tool', words: 'borrow take equipment asset', run: function(){ window.goTo('assets'); if(typeof window.assetTab === 'function') afterNav(function(){ window.assetTab('check-out'); }); } });
+    if(canSee('timeoff')) items.push({ group: 'Actions', label: 'Request Time Off', icon: 'calendar-event', words: 'vacation pto leave holiday new request', run: function(){ window.goTo('timeoff'); if(window.showEmployee) window.showEmployee(); afterNav(function(){ if(window.hqOpenTimeoffRequest) window.hqOpenTimeoffRequest(); }, 80); } });
+    if(canSee('uniforms')) items.push({ group: 'Actions', label: 'Order Uniforms', icon: 'shirt', words: 'uniform shirt hoodie jacket clothing order allotment', run: function(){ window.goTo('uniforms'); } });
+    if(canSee('assets')) items.push({ group: 'Actions', label: 'Check Out a Tool', icon: 'tool', words: 'borrow take equipment asset', run: function(){ window.goTo('assets'); if(typeof window.assetTab === 'function') afterNav(function(){ window.assetTab('check-out'); }); } });
     if(canSee('myday')){
-      items.push({ group: 'Actions', label: 'Start my day', icon: 'sunrise', words: 'morning begin shift truck engine hours mileage check out gear', run: function(){ if(typeof window.foOpenMyDay === 'function') window.foOpenMyDay('start'); } });
-      items.push({ group: 'Actions', label: 'End my day', icon: 'sunset', words: 'evening finish shift engine hours check in gear return', run: function(){ if(typeof window.foOpenMyDay === 'function') window.foOpenMyDay('end'); } });
+      items.push({ group: 'Actions', label: 'Start My Day', icon: 'sunrise', words: 'morning begin shift truck engine hours mileage check out gear', run: function(){ if(typeof window.foOpenMyDay === 'function') window.foOpenMyDay('start'); } });
+      items.push({ group: 'Actions', label: 'End My Day', icon: 'sunset', words: 'evening finish shift engine hours check in gear return', run: function(){ if(typeof window.foOpenMyDay === 'function') window.foOpenMyDay('end'); } });
     }
-    if(canSee('pwlog')) items.push({ group: 'Actions', label: 'Log start of day', icon: 'clock-hour-4', words: 'pressure washer hours engine morning pw', run: function(){ window.goTo('pwlog'); if(typeof window.pwTab === 'function') afterNav(function(){ window.pwTab('start'); }); } });
-    if(canSee('truckinspect')) items.push({ group: 'Actions', label: 'New inspection', icon: 'truck', words: 'truck vehicle checklist inspect', run: function(){ window.goTo('truckinspect'); } });
-    if(mgr && canSee('announcements')) items.push({ group: 'Actions', label: 'Post announcement', icon: 'speakerphone', words: 'new notice news broadcast write', run: function(){ window.goTo('announcements'); afterNav(function(){ var t = document.getElementById('ann-title'); if(t){ t.scrollIntoView({ block: 'center' }); t.focus(); } }, 250); } });
+    if(canSee('pwlog')) items.push({ group: 'Actions', label: 'Log Start of Day', icon: 'clock-hour-4', words: 'pressure washer hours engine morning pw', run: function(){ window.goTo('pwlog'); if(typeof window.pwTab === 'function') afterNav(function(){ window.pwTab('start'); }); } });
+    if(canSee('truckinspect')) items.push({ group: 'Actions', label: 'New Inspection', icon: 'truck', words: 'truck vehicle checklist inspect', run: function(){ window.goTo('truckinspect'); } });
+    if(mgr && canSee('announcements')) items.push({ group: 'Actions', label: 'Post Announcement', icon: 'speakerphone', words: 'new notice news broadcast write', run: function(){ window.goTo('announcements'); afterNav(function(){ var t = document.getElementById('ann-title'); if(t){ t.scrollIntoView({ block: 'center' }); t.focus(); } }, 250); } });
     // Boards: "Add to Dylan's board" for each other active manager (needs the staff list, loaded with the palette).
     if(mgr && canSee('boards') && staffCache){
       var uid = (me() || {}).uid;
       staffCache.filter(function(p){ return p.user_id !== uid && p.active !== false && (p.role === 'admin' || p.role === 'manager'); }).forEach(function(p){
         var first = String(p.display_name || '').trim().split(/\s+/)[0];
-        items.push({ group: 'Actions', label: 'Add to ' + first + '\u2019s board', icon: 'layout-kanban', words: 'board send item task assign ' + p.display_name + ' management',
+        items.push({ group: 'Actions', label: 'Add to ' + first + '\u2019s Board', icon: 'layout-kanban', words: 'board send item task assign ' + p.display_name + ' management',
           run: function(){ window.goTo('boards'); afterNav(function(){ if(window.hqBoards) window.hqBoards.sendTo(p.user_id); }, 150); } });
       });
     }
     var dark = theme() === 'dark';
-    items.push({ group: 'Actions', label: dark ? 'Switch to light mode' : 'Switch to dark mode', icon: dark ? 'sun' : 'moon', words: 'theme colour color appearance dark light night', keepFocus: true,
+    items.push({ group: 'Actions', label: dark ? 'Switch to Light Mode' : 'Switch to Dark Mode', icon: dark ? 'sun' : 'moon', words: 'theme colour color appearance dark light night', keepFocus: true,
       run: function(){ var b = document.getElementById('m-theme-btn'); window.hhToggleTheme(b && b.offsetParent ? b : null); } });
-    if(typeof window.hhPaletteExtras === 'function') try{ items = items.concat(window.hhPaletteExtras()); }catch(e){}
-    items.push({ group: 'Actions', label: 'Sign out', icon: 'logout', words: 'log out logout exit leave', run: function(){ if(typeof window.authSignOut === 'function') window.authSignOut(); } });
+    // Actions other files add (notifications) read in Title Case like the rest.
+    if(typeof window.hhPaletteExtras === 'function') try{ items = items.concat(window.hhPaletteExtras().map(function(x){ if(window.hqTitleCase && x && x.label) x.label = window.hqTitleCase(x.label); return x; })); }catch(e){}
+    items.push({ group: 'Actions', label: 'Sign Out', icon: 'logout', words: 'log out logout exit leave', run: function(){ if(typeof window.authSignOut === 'function') window.authSignOut(); } });
     if(canSee('profiles') && staffCache){
       staffCache.forEach(function(p){
         items.push({ group: 'People', label: p.display_name, icon: 'user', person: true, sub: ROLE_LABELS[p.role] || '', words: (p.email || '') + ' ' + (p.role || '') + ' ' + (ROLE_LABELS[p.role] || ''),

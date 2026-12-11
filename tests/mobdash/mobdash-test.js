@@ -102,8 +102,8 @@ const CASES = {
     const { page } = await open(b, 'field');
     const t = await text(page);
     check(/Morning checklist/.test(t), 'checklist hero missing');
-    check(/Start my day/.test(t), 'Start my day button missing');
-    check(/Shop meetup/.test(t) && /Jordan off/.test(t), 'timeline should show the calendar event and who is off');
+    check(/Start my day/i.test(t), 'Start my day button missing');
+    check(/Shop meetup/i.test(t) && /Jordan off/i.test(t), 'timeline should show the calendar event and who is off: ' + t.replace(/\s+/g, ' '));
     check(/\d+°/.test(t), 'weather tile missing: ' + t);
     check(/#2/.test(t) && /behind Marcus/.test(t), 'rank tile should read #2, behind Marcus: ' + t);
     check(/\$1,380/.test(t), 'my upsells total should be $1,380');
@@ -122,11 +122,11 @@ const CASES = {
     const t = await text(page);
     check(/On the clock since/.test(t), 'clock pill missing');
     check(/^3:1\d/m.test(t) || /3:1\d/.test(t), 'clock should read about 3:12: ' + t.slice(0, 200));
-    check(/End my day/.test(t), 'End my day missing');
-    check(/Up next/.test(t) && /Safety huddle/.test(t) && !/Shop meetup/.test(t), 'Up next should only list what is still ahead');
-    check(/Checks to hand in/.test(t) && /\$700/.test(t) && /2 checks/.test(t), 'checks tile should show $700, 2 checks');
+    check(/End my day/i.test(t), 'End my day missing');
+    check(/Up next/i.test(t) && /Safety huddle/i.test(t) && !/Shop meetup/i.test(t), 'Up next should only list what is still ahead');
+    check(/Checks to hand in/i.test(t) && /\$700/.test(t) && /2 checks/.test(t), 'checks tile should show $700, 2 checks');
     check(/Oldest 3 days/.test(t), 'oldest age missing');
-    check(/2\s*Shout outs this week/.test(t), 'shout outs tile should show 2');
+    check(/2\s*Shout outs this week/i.test(t), 'shout outs tile should show 2');
     await page.screenshot({ path: path.join(SHOTS, 'tech-on-clock.png'), fullPage: true });
   },
   async manager(b) {
@@ -135,8 +135,8 @@ const CASES = {
     check(/1 of 4 done/.test(t), 'board progress should read 1 of 4 done: ' + t.slice(0, 300));
     check(/Order squeegee rubber/.test(t) && /Overdue since/.test(t), 'top item should be the overdue urgent one');
     check(/\$3,240/.test(t) && /Marcus/.test(t) && /8 days/.test(t), 'checks to collect should total $3,240 and flag Marcus: ' + t);
-    check(/Gear for tomorrow/.test(t) && /Pressure washer/.test(t) && /Overdue/.test(t), 'gear for tomorrow missing');
-    check(/Recent quotes/.test(t) && /Oakridge Plaza/.test(t) && /Whitfield/.test(t), 'quotes missing');
+    check(/Gear for tomorrow/i.test(t) && /Pressure washer/.test(t) && /Overdue/.test(t), 'gear for tomorrow missing');
+    check(/Recent quotes/i.test(t) && /Oakridge Plaza/.test(t) && /Whitfield/.test(t), 'quotes missing');
     check(/\$4,860/.test(t) && /61% of goal/.test(t), 'team goal missing');
     await page.screenshot({ path: path.join(SHOTS, 'manager.png'), fullPage: true });
     await page.click('#mdash [data-md="receive"]');
@@ -146,7 +146,7 @@ const CASES = {
   },
   async manager_no_gear(b) {
     const { page } = await open(b, 'manager', { noEquip: true });
-    check(!/Gear for tomorrow/.test(await text(page)), 'Gear for tomorrow should hide when there are no requests');
+    check(!/Gear for tomorrow/i.test(await text(page)), 'Gear for tomorrow should hide when there are no requests');
   },
   async dark(b) {
     const { page } = await open(b, 'manager', { theme: 'dark' });
@@ -181,11 +181,11 @@ const CASES = {
           return { pn, cols, hero, side, tup: (document.querySelector('#mdash .md-tup') || {}).innerText || '', due: (document.querySelector('#mdash .md-pnb.is-due') || {}).textContent || '' };
         });
         const heads = w.pn.map(x => x.head).join('|');
-        check(/Checks to collect/.test(heads) && /Today.s schedule/.test(heads) && /Recent quotes/.test(heads) && /Gear for tomorrow/.test(heads), 'headed panels: ' + heads);
+        check(/Checks to collect/i.test(heads) && /Today.s schedule/i.test(heads) && /Recent quotes/i.test(heads) && /Gear for tomorrow/i.test(heads), 'headed panels: ' + heads);
         check(Math.abs(w.cols[0].r - w.hero.r) < 1.5 && Math.abs(w.cols[1].l - w.side.l) < 1.5, 'columns line up with the top cards: ' + JSON.stringify(w));
         check(Math.abs(w.cols[0].b - w.cols[1].b) < 1.5, 'columns end together: ' + JSON.stringify(w.cols));
         check(/\$3,240 out/.test(w.due), 'checks badge shows what is out: ' + w.due);
-        check(/Team upsells/.test(w.tup) && /\$1,380/.test(w.tup) && /approved/.test(w.tup), 'team upsells card: ' + w.tup);
+        check(/Team upsells/i.test(w.tup) && /\$1,380/.test(w.tup) && /approved/.test(w.tup), 'team upsells card: ' + w.tup);
         // each column scrolls on its own; the page and the top cards stay put
         const sc = await page.evaluate(() => { const c = [...document.querySelectorAll('#mdash .md-cols > .md-col')];
           return { doc: document.scrollingElement.scrollHeight, vh: innerHeight, cols: c.map(x => [x.scrollHeight, x.clientHeight, getComputedStyle(x).overflowY]) }; });

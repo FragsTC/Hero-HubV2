@@ -7,6 +7,7 @@
 (function(){
   'use strict';
   var BUCKET = 'hub-check-photos';
+  var MAX_AHEAD = 180;      // a post-dated check can be dated up to this many days ahead
   var rows = [], loaded = false, chan = null, filter = null, staffList = [], settings = null;
   var pendingDelete = {};   // id -> timer: deleted after the Undo has gone
   function $(id){ return document.getElementById(id); }
@@ -68,7 +69,21 @@
         .subscribe();
     }
   }
-  async function rpc(fn, args){ var res = await db().rpc(fn, args); if(res.error) throw res.error; return res.data; }
+  // Every write that succeeds tells the rest of the app (Home tile, nav badge) with a 'hq:checks-changed' event on
+  // document; detail.fn is the database function that ran.
+  async function rpc(fn, args){
+    var res = await db().rpc(fn, args); if(res.error) throw res.error;
+    if(fn !== 'hub_check_settings_set'){ try{ document.dispatchEvent(new CustomEvent('hq:checks-changed', { detail: { fn: fn, id: args && args.p_id || null } })); }catch(e){} }
+    return res.data;
+  }
+  // An amount typed as dollars: digits with an optional $ and commas only as thousands separators, at most two
+  // decimals. Anything else (letters, 1e5, 1,2,3, 0.001) is NaN so the form can say what is wrong.
+  function parseMoney(v){
+    var t = String(v == null ? '' : v).replace(/\s+/g, '').replace(/^\$/, '');
+    if(!/^(\d{1,3}(,\d{3})+|\d+)(\.\d{0,2})?$|^\.\d{1,2}$/.test(t)) return NaN;
+    return Math.round(parseFloat(t.replace(/,/g, '')) * 100) / 100;
+  }
+  window.hqParseMoney = window.hqParseMoney || parseMoney;
   async function staff(){
     if(staffList.length) return staffList;
     try{ var st = window.HubDB && HubDB.staffDirectory ? await HubDB.staffDirectory() : []; staffList = (st || []).filter(function(s){ return s.active !== false && s.user_id; }); }catch(e){}
@@ -125,14 +140,14 @@
     return '<div class="ck-per' + (cls ? ' ' + cls : '') + '" role="group" aria-label="Period">' + PERIODS.map(function(p){
       return '<button type="button" data-ck-period="' + p[0] + '" aria-pressed="' + (period === p[0]) + '">' + p[1] + '</button>'; }).join('') + '</div>';
   }
-  // Thin figures: received in the period (the lead), received this week or month, still out, past the reminder.
+  // Thin figures: received in the period (the lead), received this week or month, still out, overdue.
   // Only figures above zero show; when none are, one sentence says so.
   function figuresHtml(all, outs, late){
     var other = period === 'week' ? 'month' : 'week';
     if(period === '90') other = 'month';
     var f = [period, other].map(function(p){ var l = recvSince(all, periodStart(p)); return { v: sumOf(l), n: l.length, t: recvLabel(p), cls: p === period ? 'is-lead' : '' }; });
     f.push({ v: sumOf(outs), n: outs.length, t: isMgr() ? 'Still out' : 'With you', cls: '' });
-    f.push({ v: sumOf(late), n: late.length, t: 'Past the reminder', cls: 'is-late' });
+    f.push({ v: sumOf(late), n: late.length, t: 'Overdue', cls: 'is-late' });
     var on = f.filter(function(x){ return x.n > 0; });
     if(!on.length) return '<div class="ck-thin is-none"><p class="ck-none-h">' + (isMgr() ? 'No checks yet' : 'You’re not holding any checks') + '</p><p class="ck-none-s">When a tech logs a check at a job, it shows up here.</p></div>';
     return '<div class="ck-thin" aria-live="polite">' + on.map(function(x, i){
@@ -165,7 +180,7 @@
     var from = periodStart(period);
     var inPer = all.filter(function(r){ return r.status === 'out' || recvKey(r) >= from; });
     var chips = [['all', 'All'], ['out', 'Still Out'], ['overdue', 'Overdue'], ['received', 'Received']];
-    var h = '<section class="ck-card ck-listcard" aria-label="All checks"><div class="ck-head">' + periodSeg('ck-per-in') + '<div class="ck-flt" role="group" aria-label="Show">' + chips.map(function(c){
+    var h = '<section class="ck-card ck-listcard" aria-label="All Checks"><div class="ck-head">' + periodSeg('ck-per-in') + '<div class="ck-flt" role="group" aria-label="Show">' + chips.map(function(c){
       var n = c[0] === 'out' ? outs.length : c[0] === 'overdue' ? late.length : 0;
       return '<button type="button" data-ck-filter="' + c[0] + '" aria-pressed="' + (filter === c[0]) + '">' + c[1] + (n ? ' <span class="ck-fn' + (c[0] === 'overdue' ? ' is-late' : '') + '">' + n + '</span>' : '') + '</button>';
     }).join('') + '</div>';
@@ -216,7 +231,7 @@
   }
 
   // ---------- phone hero (js/page-hero.js) ----------
-  // Phones: what's still out, counted up, and how many are past the reminder; when nothing is out, one calm card.
+  // Phones: what's still out, counted up, and how many are overdue; when nothing is out, one calm card.
   // The Duo (body.hq-side, css/checks.css) shows what came in this week instead, with what is still out in the side card.
   function heroHtml(outs, mgr){
     if(!window.hqHero) return '';
@@ -224,7 +239,7 @@
     if(outs.length){
       body = '<div class="pgh-big"><span data-ck-count="' + tot + '" id="ck-hn">' + moneyShort(reduced() ? tot : 'ck-hn' in shown ? shown['ck-hn'] : animateNext ? 0 : tot) + '</span></div>' +
         '<div class="pgh-chips"><span class="pgh-chip">' + plural(outs.length, 'check', 'checks') + '</span>' +
-        (late ? '<span class="pgh-chip red">' + late + ' past the reminder</span>' : '') + '</div>' +
+        (late ? '<span class="pgh-chip red">' + late + ' Overdue</span>' : '') + '</div>' +
         (mgr ? '' : '<p class="pgh-sub pgx-ck-note">Drop ' + (outs.length === 1 ? 'it' : 'them') + ' at the office. The office marks ' + (outs.length === 1 ? 'it' : 'them') + ' received.</p>');
     } else {
       var last = visible().filter(function(r){ return r.status === 'received' && r.received_at; }).sort(function(a, b){ return String(b.received_at).localeCompare(String(a.received_at)); })[0];
@@ -239,10 +254,10 @@
     return hqHero({ icon: 'cheque', title: 'Checks', sub: sub, subHtml: '<span class="ck-hb-ph">' + esc(sub) + '</span>', body: '<div class="ck-hb-ph">' + body + '</div>' + duo, cls: 'pgx-ck' + (outs.length ? '' : ' is-calm'), aside: heroAside(outs, mgr) });
   }
   // Duo (css/page-hero.css): beside the hero on the inner screen, under it on the cover screen. What is still out, how
-  // much is past the reminder, and who is holding it (a tech: their own checks).
+  // much is overdue, and who is holding it (a tech: their own checks).
   function heroAside(outs, mgr){
     var late = outs.filter(overdue), rows = '';
-    var head = '<div class="ck-as-h"><span class="ck-as-big">' + moneyShort(sumOf(outs)) + '</span>' + (late.length ? '<span class="ck-pill is-late">' + late.length + ' past the reminder</span>' : '') + '</div>';
+    var head = '<div class="ck-as-h"><span class="ck-as-big">' + moneyShort(sumOf(outs)) + '</span>' + (late.length ? '<span class="ck-pill is-late">' + late.length + ' Overdue</span>' : '') + '</div>';
     if(!outs.length) return { title: 'Still Out', label: 'Still out', cls: 'ck-split', html: '<p class="pgh-aq">' + (mgr ? 'Every check is in.' : 'You’re not holding any checks.') + '</p>' };
     if(mgr){
       var m = {}, H = [];
@@ -306,11 +321,11 @@
   // Managers: every check still out, one row each. The check circle marks it received (with Undo in the snackbar).
   function collectHtml(outs){
     var list = outs.slice().sort(function(a, b){ return (overdue(b) - overdue(a)) || (daysOut(b) - daysOut(a)); });
-    return '<section class="pc pc-g ckp-list" aria-label="Checks to collect">' + pcTop('Checks to collect') +
+    return '<section class="pc pc-g ckp-list" aria-label="Checks to Collect">' + pcTop('Checks to Collect') +
       '<div class="pc-h">' + moneyRound(sumOf(outs)) + '</div><div class="pc-s">' + plural(outs.length, 'check', 'checks') + ' still with techs</div>' +
       '<div class="pc-rows">' + list.map(function(r){
         var who = first(r.created_by_name) || 'Someone';
-        return '<div class="pc-r ckp-r" data-no-tc><button type="button" class="ckp-open" data-ck-popen="' + esc(r.id) + '" aria-label="' + esc(r.customer + ', ' + moneyRound(r.amount) + ', ' + who + ', ' + (daysOut(r) ? plural(daysOut(r), 'day', 'days') + ' out' : 'logged today') + (overdue(r) ? ', past the reminder' : '')) + '">' +
+        return '<div class="pc-r ckp-r" data-no-tc><button type="button" class="ckp-open" data-ck-popen="' + esc(r.id) + '" aria-label="' + esc(r.customer + ', ' + moneyRound(r.amount) + ', ' + who + ', ' + (daysOut(r) ? plural(daysOut(r), 'day', 'days') + ' out' : 'logged today') + (overdue(r) ? ', overdue' : '')) + '">' +
           '<span class="pc-ic ckp-av" aria-hidden="true">' + esc(initials(r.created_by_name)) + '</span><span class="pc-t"><b>' + esc(r.customer) + '</b><span>' + esc(who) + ', ' + ageHtml(r) + '</span></span><span class="pc-amt">' + moneyRound(r.amount) + '</span></button>' +
           '<button type="button" class="ckp-chk" data-ck-receive="' + esc(r.id) + '" aria-label="Mark received: ' + esc(r.customer) + ', ' + moneyRound(r.amount) + '"><span aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></span></button></div>';
       }).join('') + '</div></section>';
@@ -331,7 +346,7 @@
       }).join('') + '</div></section>';
     } else if(outs.length){
       h += '<section class="pc pc-b ckp-list" aria-label="With you">' + pcTop('With you') + '<div class="pc-h">' + moneyRound(sumOf(outs)) + ' <small>to turn in</small></div><div class="pc-s">' + plural(outs.length, 'check', 'checks') + ' to drop at the office</div>' +
-        phoneRows(outs.slice().sort(function(a, b){ return daysOut(b) - daysOut(a); }), function(r){ return '#' + esc(r.check_no) + ', ' + (overdue(r) ? '<em>past the reminder</em>' : 'logged ' + esc(fmtShort(key(new Date(r.created_at))))); }) + '</section>';
+        phoneRows(outs.slice().sort(function(a, b){ return daysOut(b) - daysOut(a); }), function(r){ return '#' + esc(r.check_no) + ', ' + (overdue(r) ? '<em>overdue</em>' : 'logged ' + esc(fmtShort(key(new Date(r.created_at))))); }) + '</section>';
     }
     if(!outs.length || !mgr){
       var wk = addDays(today(), -6), ins = visible().filter(function(r){ return r.status === 'received' && r.received_at && key(new Date(r.received_at)) >= wk; }).sort(function(a, b){ return String(b.received_at).localeCompare(String(a.received_at)); });
@@ -339,7 +354,7 @@
         (ins.length ? '<div class="pc-h">' + moneyRound(sumOf(ins)) + ' <small>turned in</small></div><div class="pc-s">' + plural(ins.length, 'check', 'checks') + ' in the last 7 days</div>' + phoneRows(ins, function(r){ return esc(shortName(r.created_by_name)) + ', ' + esc(fmtShort(key(new Date(r.received_at)))); }, function(){ return ic('check', 20); })
           : '<div class="pc-h">None this week</div><div class="pc-s pgm-none">Nothing turned in this week.</div>') + '</section>';
     }
-    h += '<button type="button" class="pc pgm-morebtn ckp-more" data-ck-pmore aria-expanded="' + phoneMore + '"><span class="pgm-grow"><b>All checks</b><small>Filters, received checks' + (mgr ? ' and the Monday summary' : '') + '</small></span>' + ic('chevron-down', 20) + '</button>';
+    h += '<button type="button" class="pc pgm-morebtn ckp-more" data-ck-pmore aria-expanded="' + phoneMore + '"><span class="pgm-grow"><b>All Checks</b><small>Filters, received checks' + (mgr ? ' and the Monday summary' : '') + '</small></span>' + ic('chevron-down', 20) + '</button>';
     return h + '</div>';
   }
   // Dot chart: across = days out (to 21+), size = amount, colour = past its reminder (red), within 3 days of it
@@ -476,12 +491,12 @@
     var photo = { blob: null, url: '', path: edit ? edit.photo : null };
     var body = document.createElement('div'); body.className = 'ck-form';
     var f = function(id, label, v, extra){ return '<label class="m3-field"><span>' + label + '</span><input id="' + id + '" value="' + esc(v == null ? '' : v) + '"' + (extra || '') + '></label>'; };
-    body.innerHTML = f('ck-customer', 'Customer name', edit && edit.customer, ' maxlength="120" autocomplete="off" autocapitalize="words"') +
+    body.innerHTML = f('ck-customer', 'Customer Name', edit && edit.customer, ' maxlength="120" autocomplete="off" autocapitalize="words"') +
       f('ck-address', 'Address / job', edit && edit.address, ' maxlength="200" autocomplete="off"') +
       f('ck-phone', 'Phone (optional)', edit && edit.phone, ' type="tel" maxlength="40" autocomplete="off"') +
       '<div class="ck-two">' + f('ck-amount', 'Amount', edit ? Number(edit.amount).toFixed(2) : '', ' inputmode="decimal" placeholder="$0.00" autocomplete="off"') +
       f('ck-no', 'Check #', edit && edit.check_no, ' inputmode="numeric" maxlength="30" autocomplete="off"') + '</div>' +
-      f('ck-date', 'Date on the check', edit ? edit.check_date : today(), ' type="date"') +
+      f('ck-date', 'Date on the check', edit ? edit.check_date : today(), ' type="date" max="' + addDays(today(), MAX_AHEAD) + '"') +
       '<div class="ck-drop" id="ck-drop"><label class="ck-addphoto" id="ck-addphoto" tabindex="0"><input type="file" accept="image/*" capture="environment" id="ck-file" hidden><span class="ck-ph-in">' + phEmpty() + '</span></label></div>' +
       '<label class="m3-field"><span>Note (optional)</span><textarea id="ck-note" rows="2" maxlength="500">' + esc(edit ? edit.note : '') + '</textarea></label>';
     function phEmpty(){ return ic('camera', 20) + '<span><b>' + (photo.path ? 'Replace the photo' : 'Add photo of the check') + '</b><small>Tap to take one, or drop it here. Only managers see it.</small></span>'; }
@@ -511,8 +526,17 @@
     var forceNext = false;
     async function save(){
       var force = forceNext;
-      var amt = parseFloat(val('ck-amount').replace(/[$,\s]/g, ''));
-      var why = !val('ck-customer') ? 'Add the customer\'s name.' : !(amt > 0) ? 'Add the amount.' : amt >= 1000000 ? 'That amount looks too big.' : !val('ck-no') ? 'Add the check number.' : !val('ck-date') ? 'Add the date on the check.' : '';
+      var amtRaw = val('ck-amount'), amt = parseMoney(amtRaw), dt = val('ck-date');
+      var dtOk = /^\d{4}-\d{2}-\d{2}$/.test(dt) && !isNaN(new Date(dt + 'T12:00:00'));
+      var why = !val('ck-customer') ? 'Add the customer\'s name.'
+        : !amtRaw ? 'Add the amount.'
+        : isNaN(amt) ? 'Type the amount in dollars and cents, like 1,250.00.'
+        : amt < 0.01 ? 'The amount has to be at least $0.01.'
+        : amt >= 1000000 ? 'That amount looks too big.'
+        : !val('ck-no') ? 'Add the check number.'
+        : !dt ? 'Add the date on the check.'
+        : !dtOk ? 'That date doesn\'t look right.'
+        : dt > addDays(today(), MAX_AHEAD) ? 'The date on the check can\'t be more than ' + MAX_AHEAD + ' days from today.' : '';
       if(why){ snack(why, { kind: 'error' }); return false; }
       try{
         if(photo.blob){

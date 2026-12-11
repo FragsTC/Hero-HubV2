@@ -136,7 +136,7 @@
       return '<button type="button" class="fx-card fm-card" onclick="hqForms.fill(\'' + esc(t.id) + '\')">' +
         '<span class="fm-card-ic">' + icon(t.id === 'damage-waiver' ? 'shield-check' : 'document', 24) + '</span>' +
         '<span class="fm-card-t"><strong>' + esc(t.title || 'Untitled form') + '</strong><span>' + esc(t.intro || 'Customer details and a signature.') + '</span></span>' +
-        '<span class="fm-card-go">' + icon('pen-new', 18) + '<span>Fill in</span></span></button>';
+        '<span class="fm-card-go">' + icon('pen-new', 18) + '<span>Fill In</span></span></button>';
     }).join('') + '</div>' : (window.hqEmpty ? window.hqEmpty({ icon: 'document', title: 'No forms yet', text: mgr ? 'Add a form in Manage forms.' : 'A manager hasn’t added any forms yet.', card: true, compact: true }) : '');
 
     // Phones and small tablets (css/pgx-gear.css): the blue hero card (js/page-hero.js) carries the first form with
@@ -220,7 +220,7 @@
     if(!window.hqHero) return '';
     var t = live[0];
     var body = t ? '<div class="gx-ftpl"><span class="gx-ftpl-ic" aria-hidden="true">' + icon(t.id === 'damage-waiver' ? 'shield-check' : 'document', 22) + '</span><span class="gx-ftpl-t"><b>' + esc(t.title || 'Untitled form') + '</b><small>' + esc(shortIntro(t)) + '</small></span>' +
-        '<button type="button" class="gx-fill" onclick="hqForms.fill(\'' + esc(t.id) + '\')">Fill in</button></div>'
+        '<button type="button" class="gx-fill" onclick="hqForms.fill(\'' + esc(t.id) + '\')">Fill In</button></div>'
       : '<div class="pgh-sub" style="margin-top:18px">' + (isMgr() ? 'No forms yet. Add one in Manage forms.' : 'A manager hasn’t added any forms yet.') + '</div>';
     return window.hqHero({ icon: 'pen-new', title: 'Forms', sub: 'Customer signs', body: heroWeek() + body, cls: 'gx-hero fmh', aside: heroAside() });
   }
@@ -290,7 +290,7 @@
       '<div class="fm-head"><div><h2 class="fx-h2">' + esc(t.title) + '</h2><p class="fx-help">Fill in the customer’s details. They’ll check them before they sign.</p></div></div>' +
       '<div class="fx-card fm-form">' +
         '<div class="fm-grid">' +
-          input('customerName', 'Customer name', 'text', true, ' autocomplete="off" maxlength="120"') +
+          input('customerName', 'Customer Name', 'text', true, ' autocomplete="off" maxlength="120"') +
           input('address', 'Service address', 'text', true, ' autocomplete="off" maxlength="200"') +
           (f.phone ? input('phone', 'Phone', 'tel', false, ' autocomplete="off" maxlength="40"') : '') +
           (f.email ? input('email', 'Email', 'email', false, ' autocomplete="off" maxlength="120"') : '') +

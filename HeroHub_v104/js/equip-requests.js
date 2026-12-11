@@ -239,16 +239,22 @@
       if(e.target.id === 'eq-q' && e.key === 'Escape'){ e.stopPropagation(); closePick(); }
     });
     paintChips();
+    // One request per sheet: a second click while it sends (or after) does nothing.
+    var sending = false, sent = false;
     window.hhSheet({ title: edit ? 'Edit equipment request' : 'Equipment request', body: body, actions: [
       { label: 'Cancel', kind: 'text', run: function(){} },
       { label: edit ? 'Save' : 'Send request', kind: 'filled', run: function(){
+        if(sending || sent) return false;
         var job = body.querySelector('#eq-job').value.trim(), date = body.querySelector('#eq-date').value, note = body.querySelector('#eq-note').value.trim();
-        var why = !edit && !who.length ? 'Pick who it\'s for.' : !items.length ? 'Add at least one item.' : !job ? 'Add the job.' : !date ? 'Pick the date.' : (!edit && date < today()) ? 'Pick today or a later date.' : '';
+        // A new date can't be in the past (it would be overdue straight away); an edit may keep the date it already has.
+        var pastDate = date < today() && !(edit && date === edit.job_date);
+        var why = !edit && !who.length ? 'Pick who it\'s for.' : !items.length ? 'Add at least one item.' : !job ? 'Add the job.' : !date ? 'Pick the date.' : pastDate ? 'Pick today or a later date.' : '';
         if(why){ snack(why, { kind: 'error' }); return false; }
+        sending = true;
         var p = edit ? rpc('hub_equip_request_update', { p_id: edit.id, p_items: items, p_job: job, p_date: date, p_note: note })
                      : rpc('hub_equip_request_create', { p_assignees: who, p_items: items, p_job: job, p_date: date, p_note: note });
-        return p.then(function(){ load(); snack(edit ? 'Request updated' : 'Sent to ' + who.map(staffName).map(function(n){ return n.split(' ')[0]; }).join(', ')); })
-          .catch(function(err){ snack('Couldn\'t send: ' + errText(err), { kind: 'error' }); return false; });
+        return p.then(function(){ sending = false; sent = true; load(); snack(edit ? 'Request updated' : 'Sent to ' + who.map(staffName).map(function(n){ return n.split(' ')[0]; }).join(', ')); })
+          .catch(function(err){ sending = false; snack('Couldn\'t send: ' + errText(err), { kind: 'error' }); return false; });
       } }
     ] });
   }

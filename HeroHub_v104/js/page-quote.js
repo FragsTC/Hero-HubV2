@@ -151,7 +151,7 @@
     if(!ph()){ if(w) w.innerHTML = ''; return; }
     if(!w){ w = document.createElement('div'); w.id = 'rq-hero-wrap'; body.insertBefore(w, body.firstChild); }
     if(!w.querySelector('.pgh')){
-      w.innerHTML = window.hqHero({ icon: 'calculator', title: 'Quote', sub: heroSub(), cls: 'rqh', label: 'Residential quote',
+      w.innerHTML = window.hqHero({ icon: 'calculator', title: 'Residential Quote', sub: heroSub(), cls: 'rqh', label: 'Residential Quote',
         body: '<div class="pgh-big"><span id="rq-h-total" data-count="hero">$0</span></div><div class="pgh-sub"><span class="rqh-n">' + heroCount() + '</span></div>' +
           '<nav class="rqh-steps" aria-label="Quote steps">' + heroSteps() + '</nav>' });
       shown.hero = 0;
@@ -198,7 +198,7 @@
     return '<div class="rq-s1 rqp">' +
       '<section class="rq-card rq-cust-card rqp-card pc pc-b" aria-label="Who’s it for?">' + pHead('Who’s it for?', '<button type="button" class="pc-go" data-go="2">Skip to price first' + sic('chevron-right', 15) + '</button>') +
         '<div class="rqp-form">' +
-          field('rq-name', 'Customer name', 'text', Q.name, 'Customer’s name', ' autocomplete="off" data-k="name"') +
+          field('rq-name', 'Customer Name', 'text', Q.name, 'Customer’s name', ' autocomplete="off" data-k="name"') +
           field('rq-address', 'Address', 'text', Q.address, 'Street and city', ' autocomplete="off" data-k="address"') +
           field('rq-phone', 'Phone', 'tel', Q.phone, 'Phone number', ' inputmode="tel" autocomplete="off" data-k="phone"') +
           '<button type="button" class="rqp-more" data-act="more" aria-expanded="' + moreOpen + '" aria-controls="rqp-extra">' + ic('plus', 16) + '<span>Email, date and notes</span></button>' +
@@ -272,7 +272,7 @@
       '<section class="rq-card rq-cust-card pc pc-b" aria-label="Who’s it for?">' + pHead('Who’s it for?') +
         '<p class="pc-s rq-sub">Fill in what you have. You can skip this to price a job first.</p>' +
         '<div class="rq-form">' +
-          field('rq-name', 'Customer name', 'text', Q.name, 'Customer’s name', ' autocomplete="off" data-k="name"') +
+          field('rq-name', 'Customer Name', 'text', Q.name, 'Customer’s name', ' autocomplete="off" data-k="name"') +
           field('rq-phone', 'Phone', 'tel', Q.phone, 'Phone number', ' inputmode="tel" autocomplete="off" data-k="phone"') +
           '<div class="rq-wide">' + field('rq-address', 'Address', 'text', Q.address, 'Street and city', ' autocomplete="off" data-k="address"') + '</div>' +
           field('rq-email', 'Email', 'email', Q.email, 'Optional', ' inputmode="email" autocomplete="off" data-k="email"') +

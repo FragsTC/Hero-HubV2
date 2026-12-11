@@ -280,10 +280,15 @@
   }
 
   // ---------- working today: one count for the ring, the welcome card and Manager overview ----------
+  // The crew Team Today lists (js/today.js: field staff plus anyone who started today) is the one count: Manager
+  // overview's "Scheduled today" is that crew minus who's off, so the two cards agree.
   function teamToday(){
+    var tm = window.hqTodayData && window.hqTodayData.team;
+    if(tm && tm.total){ var off = (tm.off || []).length; return { ready: true, total: tm.total, working: tm.total - off, off: off }; }
     try{ if(typeof window.hhTeamToday === 'function') return window.hhTeamToday(); }catch(e){}
     return { ready: false, total: 0, working: 0, off: 0 };
   }
+  document.addEventListener('hq:today', function(){ if(typeof window.hhUpdateTeamToday === 'function') window.hhUpdateTeamToday(); });
   window.hhUpdateTeamToday = function(){
     var tt = teamToday();
     var set = function(id, v){ var el = document.getElementById(id); if(el) el.textContent = v; };

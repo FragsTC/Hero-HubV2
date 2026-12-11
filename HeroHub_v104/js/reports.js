@@ -176,20 +176,33 @@
       + (body ? '<div class="rp-body">' + body + '</div>' : '') + (side ? '<div class="rp-acts">' + side + '</div>' : '') + '</div>';
   }
   function bits(list){ return list.filter(Boolean).map(function(x){ return esc(x); }).join(', '); }
+  // Phones and the Duo: the same blue page header as every other page (js/page-hero.js), so the page starts at the top
+  // instead of under an empty top bar. Laptops keep their top bar.
+  var heroMQ = window.matchMedia ? window.matchMedia('(max-width: 1023px)') : null;
+  function paintHero(){
+    var scr = $('reports'); if(!scr || !window.hqHero) return;
+    var box = $('hq-rep-hero');
+    if(!box){ box = document.createElement('div'); box.id = 'hq-rep-hero'; scr.insertBefore(box, scr.firstChild); }
+    if(!window.hqHero.phone()){ if(box.innerHTML) box.innerHTML = ''; return; }
+    if(box.firstChild) return;
+    box.innerHTML = window.hqHero({ icon: 'clipboard-check', title: 'Field Reports', sub: 'Damage, injuries and expenses' });
+  }
+  if(heroMQ){ if(heroMQ.addEventListener) heroMQ.addEventListener('change', paintHero); else if(heroMQ.addListener) heroMQ.addListener(paintHero); }
   function render(){
+    paintHero();
     var host = $('hq-reports'); if(!host) return;
     host.classList.add('pc', 'pc-b');
     var mgr = isManager(), list = cache[tab];
     document.querySelectorAll('#reports [data-rtab]').forEach(function(b){ var on = b.getAttribute('data-rtab') === tab; b.classList.toggle('is-on', on); b.setAttribute('aria-selected', String(on)); });
-    var head = { incidents: ['Damage & injury reports', mgr ? 'Everyone’s reports, newest first.' : 'Your reports. Managers see every report.', 'Report damage or an injury', 'hqReportIncident()'],
-      callbacks: ['Touch-ups', 'Touch-ups have their own page now.', 'Open Touch-ups', 'goTo(\'touchups\')'],
+    var head = { incidents: ['Damage & Injury Reports', mgr ? 'Everyone’s reports, newest first.' : 'Your reports. Managers see every report.', 'Report damage or an injury', 'hqReportIncident()'],
+      callbacks: ['Touch-Ups', 'Touch-Ups have their own page now.', 'Open Touch-Ups', 'goTo(\'touchups\')'],
       expenses: ['Expenses', mgr ? 'Approve, then mark paid once it’s on payroll.' : 'Your expenses. Get approval before you buy, and keep the receipt.', 'Add an expense', 'hqReportExpense()'] }[tab];
     var top = '<div class="pc-top"><span class="pc-l">' + esc(head[0]) + '</span></div>';
     var btn = head[2] ? '<button type="button" class="btn-primary rp-add" onclick="' + head[3] + '">' + ic('plus', 18) + esc(head[2]) + '</button>' : '';
     var html;
     if(list === null) html = top + '<div class="pc-h">Couldn’t load these</div><div class="pc-s">Check your signal, then come back to this tab.</div>';
-    else if(!list.length) html = top + '<div class="pc-h">' + esc({ incidents: 'No damage or injuries reported', callbacks: 'Touch-ups have their own page', expenses: 'No expenses yet' }[tab]) + '</div>'
-        + '<div class="pc-s">' + esc({ incidents: 'If something breaks or someone gets hurt on a job, report it here the same day.', callbacks: 'Log them, set the return visit, give the verdict and mark them fixed on the Touch-ups page.', expenses: 'Get approval first, then send the receipt here to be paid back.' }[tab]) + '</div>' + btn;
+    else if(!list.length) html = top + '<div class="pc-h">' + esc({ incidents: 'No damage or injuries reported', callbacks: 'Touch-Ups have their own page', expenses: 'No expenses yet' }[tab]) + '</div>'
+        + '<div class="pc-s">' + esc({ incidents: 'If something breaks or someone gets hurt on a job, report it here the same day.', callbacks: 'Log them, set the return visit, give the verdict and mark them fixed on the Touch-Ups page.', expenses: 'Get approval first, then send the receipt here to be paid back.' }[tab]) + '</div>' + btn;
     else if(tab === 'incidents'){
       var open = list.filter(function(x){ return x.status !== 'resolved'; }).length, hurt = list.filter(function(x){ return x.hurt && x.status !== 'resolved'; }).length;
       html = top + '<div class="pc-h">' + (open ? open + ' <small>open</small>' : 'All resolved') + '</div>'
@@ -204,7 +217,7 @@
         }).join('') + '</div>';
     }
     else if(tab === 'callbacks'){
-      html = top + '<div class="pc-h">Touch-ups have their own page</div><div class="pc-s">Log them, set the return visit, give the verdict and mark them fixed on the Touch-ups page.</div><button type="button" class="btn-primary rp-add" onclick="goTo(\'touchups\')">' + ic('brush', 18) + 'Open Touch-ups</button>';
+      html = top + '<div class="pc-h">Touch-Ups have their own page</div><div class="pc-s">Log them, set the return visit, give the verdict and mark them fixed on the Touch-Ups page.</div><button type="button" class="btn-primary rp-add" onclick="goTo(\'touchups\')">' + ic('brush', 18) + 'Open Touch-Ups</button>';
     }
     else if(false){
       var t0 = today(), late = list.filter(function(x){ return x.status !== 'fixed' && x.due && x.due < t0; }).length, opn = list.filter(function(x){ return x.status !== 'fixed'; }).length;

@@ -285,7 +285,7 @@
     }));
   }
   function staffName(s){ return s.display_name || s.email || 'Unnamed'; }
-  var ROLE = { admin: 'Admin', manager: 'Manager', field: 'Field tech', sales: 'Sales' };
+  var ROLE = { admin: 'Admin', manager: 'Manager', field: 'Field Tech', sales: 'Sales' };
   function staffRowHtml(s){
     var id = s.user_id, row = al.rows[id] || {}, y = nyYear(), d = drafts[id] || {};
     var yearly = d.yearly != null ? d.yearly : amountText(num(row.yearly));

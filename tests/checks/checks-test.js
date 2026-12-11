@@ -103,7 +103,7 @@ const CASES = {
       check(info.vis && info.rows === 4 && info.late === 1, vp + ' list wrong ' + JSON.stringify(info));
       await wait(p, 800);
       const ov = await overview(p);
-      check(ov.figs.some(f => /^\$1,925 Still out · 3 checks$/.test(f)) && ov.figs.some(f => /^\$240 Past the reminder · 1 check$/.test(f)) && /^\$1,150 Received this week · 1 check$/.test(ov.figs[0]), vp + ' figures ' + JSON.stringify(ov.figs));
+      check(ov.figs.some(f => /^\$1,925 Still out · 3 checks$/.test(f)) && ov.figs.some(f => /^\$240 Overdue · 1 check$/.test(f)) && /^\$1,150 Received this week · 1 check$/.test(ov.figs[0]), vp + ' figures ' + JSON.stringify(ov.figs));
       check(ov.hold.length === 2 && /Ryan S\. 1 check \$1,200/.test(ov.hold[0]) && /Dylan H\. 2 checks · 1 overdue \$725/.test(ov.hold[1]), vp + ' holders ' + JSON.stringify(ov.hold));
       check(ov.weeks.length === 8 && ov.weeks[7][0] === 'is-now' && /Now/.test(ov.weeks[7][1]) && /\$1,150 · 1 check/.test(ov.weeks[7][2]), vp + ' weeks ' + JSON.stringify(ov.weeks));
       check(!ov.hscroll, vp + ' scrolls sideways');
@@ -217,8 +217,8 @@ const CASES = {
       const p = s.page; await wait(p, 1200);
       const ov = await overview(p);
       const tag = vp + ' ' + theme + ': ';
-      // Received this week: Hillcrest $900. Still out: 6 checks, $1,860. Past the reminder: 5, $1,560.
-      check(/^\$900 Received this week · 1 check$/.test(ov.figs[0]) && ov.figs.includes('$1,860 Still out · 6 checks') && ov.figs.includes('$1,560 Past the reminder · 5 checks'), tag + 'figures ' + JSON.stringify(ov.figs));
+      // Received this week: Hillcrest $900. Still out: 6 checks, $1,860. Overdue: 5, $1,560.
+      check(/^\$900 Received this week · 1 check$/.test(ov.figs[0]) && ov.figs.includes('$1,860 Still out · 6 checks') && ov.figs.includes('$1,560 Overdue · 5 checks'), tag + 'figures ' + JSON.stringify(ov.figs));
       check(ov.hold.length === 3 && /^DH Dylan H\. 3 checks · 2 overdue \$870$/.test(ov.hold[0]) && /Ryan S\. 2 checks · 2 overdue \$510/.test(ov.hold[1]) && /Daniel J\. 1 check · 1 overdue \$480/.test(ov.hold[2]) && /\$1,860 out/.test(ov.holdText), tag + 'hold ' + JSON.stringify(ov.hold));
       check(ov.holdBars.every(c => c === 'is-late'), tag + 'holder bars ' + ov.holdBars);
       check(ov.rows.length === 7 && /^DH Brooks residence Dylan H\. · #400/.test(ov.rows[0]) && /Remind/.test(ov.rows[0]), tag + 'rows ' + JSON.stringify(ov.rows));
@@ -227,7 +227,7 @@ const CASES = {
       check(await p.evaluate(() => document.documentElement.getAttribute('data-theme')) === theme, tag + 'theme');
       if (vp === 'phone') {
         const hero = await p.$eval('#checks .pgh', h => h.innerText.replace(/\s+/g, ' ')).catch(() => '');
-        check(/\$1,860/.test(hero) && /6 checks/.test(hero) && /5 past the reminder/.test(hero), tag + 'hero ' + hero);
+        check(/\$1,860/.test(hero) && /6 checks/.test(hero) && /5 Overdue/.test(hero), tag + 'hero ' + hero);
         await p.evaluate(() => document.querySelectorAll('style').forEach(st => { if (/#checks-root > \.pgm \{ display: none/.test(st.textContent)) st.remove(); }));
         await wait(p, 300);
         // The phone cards: a dot per check (red past the reminder) with the reminder line, then who holds them.
@@ -268,7 +268,7 @@ const CASES = {
       const p = s.page; await wait(p, 1200);
       const ov = await overview(p);
       // Only figures above zero: what came in. Nothing out, nothing overdue.
-      check(ov.figs.length === 2 && /^\$1,150 Received this week · 1 check$/.test(ov.figs[0]) && !/Still out|Past the reminder/.test(ov.top), 'nothing out ' + JSON.stringify(ov.figs));
+      check(ov.figs.length === 2 && /^\$1,150 Received this week · 1 check$/.test(ov.figs[0]) && !/Still out|Overdue ·/.test(ov.top), 'nothing out ' + JSON.stringify(ov.figs));
       check(/No one is holding a check/.test(ov.holdText) && ov.hold.length === 0, 'empty hold');
       await p.click('[data-ck-filter="out"]'); await wait(p, 150);
       check(/Every check is in/.test(await p.$eval('#checks-root .ck-listcard', e => e.textContent)), 'empty list');
@@ -285,7 +285,7 @@ const CASES = {
     s = await setup(browser, { viewport: VP.phone, rows: rowsFx(null).filter(r => r.id !== B) });
     await wait(s.page, 900);
     ov = await overview(s.page);
-    check(ov.figs.includes('$1,685 Still out · 2 checks') && !ov.figs.some(f => /Past the reminder/.test(f)), 'none overdue ' + JSON.stringify(ov.figs));
+    check(ov.figs.includes('$1,685 Still out · 2 checks') && !ov.figs.some(f => /Overdue/.test(f)), 'none overdue ' + JSON.stringify(ov.figs));
     await s.page.click('[data-ck-filter="overdue"]'); await wait(s.page, 150);
     check(/Nothing overdue/.test(await s.page.$eval('#checks-root', e => e.textContent)), 'overdue empty state');
     check(!s.errors.length, 'errors ' + s.errors.join('|')); await s.close();
@@ -297,7 +297,7 @@ const CASES = {
     await p.click('#checks-root .ck-row:not(.ck-th)'); await wait(p, 500);
     await p.click('.m3-sheet-f .m3-btn.is-filled'); await wait(p, 1400);
     const ov = await overview(p);
-    check(/^\$1,160 Received this week · 2 checks$/.test(ov.figs[0]) && ov.figs.includes('$1,600 Still out · 5 checks') && ov.figs.includes('$1,300 Past the reminder · 4 checks') && /Carter residence/.test(ov.rows[0]) && ov.rows.length === 4, 'after receive ' + JSON.stringify(ov));
+    check(/^\$1,160 Received this week · 2 checks$/.test(ov.figs[0]) && ov.figs.includes('$1,600 Still out · 5 checks') && ov.figs.includes('$1,300 Overdue · 4 checks') && /Carter residence/.test(ov.rows[0]) && ov.rows.length === 4, 'after receive ' + JSON.stringify(ov));
     check(/^DH Dylan H\. 2 checks · 1 overdue \$610$/.test(ov.hold[0]), 'holders after receive ' + JSON.stringify(ov.hold));
     check(!s.errors.length, 'errors ' + s.errors.join('|')); await s.close();
   },
@@ -337,7 +337,7 @@ const CASES = {
       }, inset);
       check(d.side, tag + 'not in Duo mode');
       check(/Received this week/.test(d.hero) && /\$900/.test(d.hero) && !/Still out/i.test(d.hero.split('\n').slice(0, 3).join(' ')), tag + 'hero ' + JSON.stringify(d.hero));
-      check(/Still Out/.test(d.aside) && /\$1,860/.test(d.aside) && /5 past the reminder/.test(d.aside) && /Dylan H\./.test(d.aside), tag + 'side card ' + JSON.stringify(d.aside));
+      check(/Still Out/.test(d.aside) && /\$1,860/.test(d.aside) && /5 Overdue/.test(d.aside) && /Dylan H\./.test(d.aside), tag + 'side card ' + JSON.stringify(d.aside));
       if (w === 1000) check(!d.top && d.list && d.weeks && d.twoUp && !d.pgm && !d.hold, tag + 'inner layout ' + JSON.stringify(d));
       else check(d.pgm && !d.top, tag + 'cover layout ' + JSON.stringify(d));
       check(!d.under.length && !d.hscroll, tag + 'under the dock ' + JSON.stringify(d.under));

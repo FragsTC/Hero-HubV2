@@ -15,6 +15,7 @@ const TEAM_STAFF     = []; // active staff: { id, name }
 const ALL_STAFF      = []; // everyone, active or not, for names on older records
 const DEFAULT_ANNUAL_PTO_HOURS = 40; // handbook: 5 days a year
 let selectedDates   = new Set(); // multiple dates
+const pendingCancels = new Map(); // request id -> { timer, commit }: cancels waiting out their Undo time
 let calYear, calMonth, currentEmployee = "", currentStaffId = "", currentTab = "pending";
 const today = new Date();
 loadLocalPtoBalances();
@@ -149,6 +150,10 @@ function fmtDate(dk) {
   const [y,m,d] = dk.split("-").map(Number);
   return new Date(y,m-1,d).toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"});
 }
+function fmtDateYear(dk) {
+  const [y,m,d] = dk.split("-").map(Number);
+  return new Date(y,m-1,d).toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric",year:"numeric"});
+}
 function fmtDateFull(dk) {
   const [y,m,d] = dk.split("-").map(Number);
   return new Date(y,m-1,d).toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric",year:"numeric"});
@@ -197,7 +202,8 @@ function getAnnualHours(staffId, fallbackName) {
 function getPtoBalance(staffId, fallbackName) {
   const emp = staffName(staffId, fallbackName);
   const annual = getAnnualHours(staffId, fallbackName);
-  const employeeRequests = allRequests.filter(r => staffId ? r.staff_id === staffId : (!r.staff_id && r.employee === fallbackName));
+  // A cancel waiting out its Undo time no longer counts.
+  const employeeRequests = allRequests.filter(r => (staffId ? r.staff_id === staffId : (!r.staff_id && r.employee === fallbackName)) && !pendingCancels.has(r.id));
   const used = employeeRequests.filter(r => r.status === "approved" || (r.status === "sick" && r.usePto)).reduce((sum,r)=>sum+requestHours(r),0);
   const pending = employeeRequests.filter(r => r.status === "pending").reduce((sum,r)=>sum+requestHours(r),0);
   return { employee: emp, annual, used, pending, available: Math.max(0, annual - used - pending), remainingAfterApproved: Math.max(0, annual - used) };
@@ -361,7 +367,7 @@ window.changeMonth = function(dir) {
 const MONTH_NAMES = ["January","February","March","April","May","June","July","August","September","October","November","December"];
 const HOURS_PER_DAY = 8;
 function holidayOn(dk) { try { return eventsForDate(dk).find(e => String(e.type || "").toLowerCase() === "holiday") || null; } catch(e) { return null; } }
-function myRequestsOn(dk) { return currentStaffId ? allRequests.filter(r => r.staff_id === currentStaffId && r.status !== "denied" && requestDates(r).includes(dk)) : []; }
+function myRequestsOn(dk) { return currentStaffId ? allRequests.filter(r => r.staff_id === currentStaffId && r.status !== "denied" && !pendingCancels.has(r.id) && requestDates(r).includes(dk)) : []; }
 // "appr", "sick", "pend", "hol" or "" for the person in For.
 function pickerDayState(dk) {
   const mine = myRequestsOn(dk);
@@ -477,8 +483,15 @@ function renderRequestWarnings(){
   const lines = [];
   if (flags.includes("short_notice")) lines.push("Less than 2 weeks’ notice. The handbook asks for 2 weeks. You can still send it, and a manager decides.");
   if (flags.includes("before_90_days")) lines.push(`PTO starts after 90 days (from ${fmtDate(addDaysKey(hire, 90))}). You can still send it, and a manager decides.`);
+  const over = overBalanceHours();
+  if (over > 0) lines.push(`This is ${over} hrs more than ${currentStaffId === myStaffId() ? "you have" : `${currentEmployee} has`} left. You can still send it, and a manager decides whether to allow it.`);
   box.innerHTML = lines.map(l => `<p>${escapeHtml(l)}</p>`).join("");
   box.hidden = !lines.length;
+}
+// Hours the picked days go past the PTO left (0 when they fit). Managers may allow it, so it warns and asks; it never blocks.
+function overBalanceHours() {
+  if (!currentStaffId || !selectedDates.size) return 0;
+  return Math.max(0, selectedDates.size * HOURS_PER_DAY - getPtoBalance(currentStaffId).available);
 }
 function checkSubmitEnabled() {
   renderRequestWarnings();
@@ -504,7 +517,15 @@ window.submitRequest = async function() {
   }
 
   const btn = document.getElementById("submit-btn");
+  if (btn.disabled) return;
   btn.disabled = true;
+  const over = overBalanceHours();
+  if (over > 0) {
+    const left = getPtoBalance(currentStaffId).available;
+    const ok = await hqConfirm(`This request is ${over} hrs over the PTO left. Send it anyway?\n\n${dates.length * HOURS_PER_DAY} hrs asked, ${left} hrs left. A manager decides whether to allow it.`, { ok: "Send Anyway", danger: false });
+    if (!ok) { btn.disabled = false; return; }
+  }
+  const reqStaff = currentStaffId, reqName = currentEmployee || "them";
   try {
     const id = DB.newId();
     const res = await DB.client.from("hub_time_off_requests").insert({
@@ -522,7 +543,10 @@ window.submitRequest = async function() {
     checkSubmitEnabled();
     closeRequestDialog();
     const plural = dates.length > 1 ? `${dates.length} days` : "1 day";
-    showToast(`Request for ${plural} sent. You’ll get a notification when a manager decides.`);
+    // A manager filing for someone else: no "you'll get a notification" (they're the one deciding); it waits in Review.
+    const forOther = reqStaff && reqStaff !== myStaffId();
+    showToast(forOther ? `Request for ${reqName}, ${plural}, added. It’s waiting in Review with the other requests.`
+      : `Request for ${plural} sent. You’ll get a notification when a manager decides.`);
   } catch(e) {
     console.error(e); hhNotice('Couldn’t send your request: ' + (e && e.message || ''));
     btn.disabled = false;
@@ -563,8 +587,9 @@ function setRequestKind(k) { const c = document.querySelector(`#to-kind input[va
 function kindWord(r) { return r && KIND_WORDS[r.kind] || ""; }
 // The chips above "Your time off": All / Pending / Approved / Declined.
 let myFilter = "all";
-function wireMyFilter() {
-  const box = document.getElementById("to-filter"); if (!box || box.dataset.wired) return;
+// renderMyRequests lifts the chips out of the page before it rebuilds the card, so it hands the element in.
+function wireMyFilter(box) {
+  box = box || document.getElementById("to-filter"); if (!box || box.dataset.wired) return;
   box.dataset.wired = "1";
   box.addEventListener("click", e => {
     const b = e.target.closest("[data-to-filter]"); if (!b) return;
@@ -573,8 +598,7 @@ function wireMyFilter() {
     renderMyRequests();
   });
 }
-// Cancels wait a few seconds so "Undo" can take them back; the row is hidden meanwhile.
-const pendingCancels = new Map();
+// Cancels wait a few seconds so "Undo" can take them back; the row is hidden meanwhile (pendingCancels, under State).
 function timeOffRow({ first, title, meta, pmeta, chip, chipClass, note, past, company, cancelId }) {
   const p = dkParts(first);
   const dot = '<span class="to-dot" aria-hidden="true">·</span>';
@@ -617,7 +641,7 @@ function renderMyRequests() {
   const put = html => { el.innerHTML = html; const slot = el.querySelector(".to-pc-chips"); if (chips && slot) slot.appendChild(chips); };
   if (!currentStaffId) { put(card("Sign in first", `<div class="pc-s">Sign in to see your requests</div>`)); return; }
   const tk = todayKey(), year = tk.slice(0, 4);
-  wireMyFilter();
+  wireMyFilter(chips);
   const want = r => myFilter === "all" || r.status === myFilter || (myFilter === "approved" && r.status === "sick");
   const mineAll = allRequests.filter(r => r.staff_id === currentStaffId && !r.teamOnly && requestDates(r).length && !pendingCancels.has(r.id));
   const items = mineAll.filter(want).map(r => {
@@ -673,8 +697,14 @@ function cancelRequest(id) {
   };
   const timer = setTimeout(commit, 6500);
   pendingCancels.set(id, { timer, commit });
+  afterCancelChange();
+  if (window.hhSnack) hhSnack(`Cancelled ${what}`, { action: "Undo", ms: 6000, onAction: () => { undone = true; clearTimeout(timer); pendingCancels.delete(id); afterCancelChange(); } });
+}
+// The list, the balance (its pending hours) and the picker all leave a cancelled request out straight away.
+function afterCancelChange() {
   renderMyRequests();
-  if (window.hhSnack) hhSnack(`Cancelled ${what}`, { action: "Undo", ms: 6000, onAction: () => { undone = true; clearTimeout(timer); pendingCancels.delete(id); renderMyRequests(); } });
+  renderPtoBalances();
+  renderPicker(); renderChips(); checkSubmitEnabled();
 }
 // Leaving the page sends any cancel still waiting out its Undo time.
 window.addEventListener("pagehide", () => { pendingCancels.forEach(p => { clearTimeout(p.timer); p.commit(); }); });
@@ -1245,6 +1275,7 @@ window.addCompanyEvent = function(){
     if(opener && opener.focus) try{ opener.focus(); }catch(e){}
   };
   $("#hq-ev-date").value = todayKey();
+  $("#hq-ev-date").min = `${today.getFullYear()}-01-01`; $("#hq-ev-date").max = `${today.getFullYear() + 2}-12-31`;
   d.querySelectorAll("[data-x]").forEach(b => b.onclick = close);
   d.onclick = (e) => { if(e.target === d) close(); };
   d.onkeydown = (e) => { if(e.key === "Escape") close(); };
@@ -1252,6 +1283,11 @@ window.addCompanyEvent = function(){
     e.preventDefault();
     const title = $("#hq-ev-title").value.trim(), date = $("#hq-ev-date").value;
     if(!title || !/^\d{4}-\d{2}-\d{2}$/.test(date)){ hhNotice(!title ? "Add what the event is." : "Pick the event’s date."); return; }
+    // A date in an earlier year (or years ahead) is almost always a typo in the year; a past day this year can be logged
+    // after the fact, so it only asks.
+    const yr = +date.slice(0, 4), thisYr = today.getFullYear();
+    if(yr < thisYr || yr > thisYr + 2){ hhNotice(`That date is in ${yr}. Check the year, then try again.`); $("#hq-ev-date").focus(); return; }
+    if(date < todayKey() && !(await hqConfirm(`${fmtDateYear(date)} has already passed. Add the event anyway?`, { ok: "Add Event", danger: false }))) return;
     const ev = { id: `event-${Date.now()}`, title, date, type: $("#hq-ev-type").value || "event", note: $("#hq-ev-note").value.trim() };
     const btn = $("[data-save]"); btn.disabled = true; btn.textContent = "Adding…";
     try{
@@ -1268,7 +1304,7 @@ window.addCompanyEvent = function(){
     renderBothCalendars();
     loadCompanyEventsFromDb();
     close();
-    showToast(`Added ${title} on ${fmtDate(date)}`);
+    showToast(`Added ${title} on ${fmtDateYear(date)}`);
   };
   d.hidden = false; document.body.classList.add("sa-dialog-open");
   setTimeout(() => $("#hq-ev-title").focus(), 60);
@@ -1380,8 +1416,17 @@ window.approveReq = async function(id){
   if(req){
     const cov=coverageForDates(requestDates(req), id);
     if(cov.risk!=="low"){
-      const msg=`${cov.risk==="high"?"High":"Medium"} coverage risk detected for this approval. Continue?`;
-      if(!await hqConfirm(msg.replace(/ Continue\?$/, '') + '\n\nSome days already have people off. Approve anyway?', { ok: 'Approve anyway', danger: false })) return;
+      // Say why: people already off, a company event, or both, on the days that carry the risk.
+      const risky = cov.days.filter(d=>d.risk!=="low");
+      const offN = risky.some(d=>d.total), evN = risky.some(d=>d.eventCount);
+      const why = offN && evN ? "Some days already have people off and a company event." : evN ? "Some days have a company event on the calendar." : "Some days already have people off.";
+      const lines = risky.map(d=>{
+        const bits = [];
+        if(d.total) bits.push(`${d.total} ${d.total === 1 ? "person" : "people"} off`);
+        if(d.eventCount) bits.push(eventsForDate(d.dk).map(e=>e.title || eventTypeLabel(e.type)).join(", "));
+        return `${fmtDate(d.dk)}: ${bits.join(", ")}`;
+      }).slice(0, 4).join("\n");
+      if(!await hqConfirm(`${cov.risk==="high"?"High":"Medium"} coverage risk for this approval.\n\n${why}\n${lines}\n\nApprove anyway?`, { ok: 'Approve Anyway', danger: false })) return;
     }
   }
   return hh53ApproveWithCoverage(id);
@@ -1441,7 +1486,7 @@ window.hh54RenderManagerCommandCenter = function(){
     const todayEvents=eventsForDate(start);
     const rows=[];
     todayEvents.forEach(e=>rows.push(hh54Item(e.title, e.note || eventTypeLabel(e.type), eventTypeLabel(e.type))));
-    todayReqs.forEach(r=>rows.push(hh54Item(r.employee, isSick(r) ? requestMeta(r) : `${r.status.toUpperCase()} · ${requestHours(r)} hrs`, r.status)));
+    todayReqs.forEach(r=>rows.push(hh54Item(r.employee, isSick(r) ? requestMeta(r) : `${r.status.charAt(0).toUpperCase()+r.status.slice(1)} · ${requestHours(r)} hrs`, r.status)));
     todayList.innerHTML=rows.length?rows.join(''):'No PTO or company events today.';
   }
 
@@ -1645,7 +1690,7 @@ function paintTabs(on) {
 })();
 // The phone's main button (and the tablet rail's): Request time off, while your own time off is showing.
 (function regFab() {
-  const reg = () => window.hhFab && window.hhFab("timeoff", { label: "Request", icon: "plus", run: () => window.hqOpenTimeoffRequest(), show: () => document.getElementById("view-employee").classList.contains("active") && teamPaneOn !== "team" });
+  const reg = () => window.hhFab && window.hhFab("timeoff", { label: "Request Time Off", icon: "plus", run: () => window.hqOpenTimeoffRequest(), show: () => document.getElementById("view-employee").classList.contains("active") && teamPaneOn !== "team" });
   if (window.hhFab) reg(); else document.addEventListener("DOMContentLoaded", reg);
 })();
 window.hqTeamMonth = function(dir) {

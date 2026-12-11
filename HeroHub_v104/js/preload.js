@@ -67,6 +67,16 @@ function hqPointKind(k){return (window.hqPointKinds.filter(function(x){return x[
 var CATEGORIES={jobs:{label:'jobs (not scored)'},revenue:{label:'revenue'},star5:{label:'Five-star review'},'5star':{label:'Five-star review'},upsells:{label:'upsells'},
   asked:{label:'Asked for by name'},photo:{label:'Photo or video used'},compliment:{label:'Customer compliment'}};
 
+// A YYYY-MM-DD day as people say it: "Today", "Yesterday", "Wed, Dec 9" (with the year when it isn't this year).
+// Used for wins and shout outs, which store the day as an ISO key.
+window.hqDayLabel=function(k){
+  k=String(k||'').slice(0,10);if(!/^\d{4}-\d{2}-\d{2}$/.test(k))return k;
+  var n=new Date(),key=function(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+  var y=new Date(n.getFullYear(),n.getMonth(),n.getDate()-1);
+  if(k===key(n))return 'Today';if(k===key(y))return 'Yesterday';
+  var d=new Date(k+'T12:00:00'),o={weekday:'short',month:'short',day:'numeric'};if(d.getFullYear()!==n.getFullYear())o.year='numeric';
+  return d.toLocaleDateString('en-US',o);
+};
 function lbCanManage(){var r=String((window.authUser&&authUser.role)||'').toLowerCase();return r==='admin'||r==='manager';}
 function lbEscape(v){return window.hhEsc?hhEsc(v):String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function lbMoney(v){var n=Number(v)||0;return '$'+n.toLocaleString();}
@@ -115,7 +125,10 @@ function lbAddEntry(){
     var list=rows.filter(function(x){return x.active!==false;}).sort(function(a,b){return String(a.display_name||'').localeCompare(String(b.display_name||''));});
     emp.innerHTML='<option value="">Pick a person</option>'+list.map(function(x){return '<option value="'+lbEscape(x.user_id)+'">'+lbEscape(x.display_name)+(x.user_id===me?' (you)':'')+'</option>';}).join('');
   }).catch(function(){lbSnack('Couldn\u2019t load the team list.',{kind:'error'});});
+  // One win per sheet: a second click while saving (or after) does nothing.
+  var saving=false,saved=false;
   async function save(){
+    if(saving||saved)return false;
     var staffId=emp.value,kind=cat.value,note=body.querySelector('#lb-note').value.trim().slice(0,200);
     if(!staffId){lbSnack('Pick who the win is for.',{kind:'error'});emp.focus();return false;}
     if(LB_WIN_KINDS.indexOf(kind)<0)return false;
@@ -123,8 +136,10 @@ function lbAddEntry(){
     var id=Date.now()+'-'+Math.random().toString(36).slice(2);
     var row={staff_id:staffId,employee:name,category:kind,value:1,date:new Date().toLocaleDateString('en-CA',{timeZone:HQ_TZ}),ts:Date.now()};
     if(note)row.note=note;
+    saving=true;
     try{await (HubDB.insert||HubDB.put).call(HubDB,'hub_leaderboard',id,row);}
-    catch(e){lbSnack('Couldn’t log the win. Check your signal, then try again.',{kind:'error'});return false;}
+    catch(e){saving=false;lbSnack('Couldn’t log the win. Check your signal, then try again.',{kind:'error'});return false;}
+    saving=false;saved=true;
     lbRender(true);
     lbSnack('Win logged for '+name,{action:'Undo',onAction:async function(){
       try{await HubDB.remove('hub_leaderboard',id);lbSnack('Win removed');}
@@ -268,7 +283,7 @@ function annRender(){
     +'<div class="ann-pane-head"><span class="m-avatar is-lg">'+annHtmlEscape(String(sel.author||'T').slice(0,2).toUpperCase())+'</span><div><strong>'+annHtmlEscape(sel.author||'Team')+'</strong><span>'+fmtDate(sel.ts)+'</span></div><div class="ann-badges">'+annMetaBadges(sel)+'</div></div>'
     +'<h3>'+annHtmlEscape(sel.title)+'</h3>'
     +'<div class="ann-body">'+annHtmlEscape(sel.body)+'</div>'
-    +(sel.requireAck&&!hasAck?'<button onclick="annAcknowledge(\''+annHtmlEscape(sel.id)+'\')" class="btn-primary ann-ack">I have read this</button>':(sel.requireAck?'<div class="ann-acked">✓ Acknowledged</div>':''))
+    +(sel.requireAck&&!hasAck?'<button onclick="annAcknowledge(\''+annHtmlEscape(sel.id)+'\')" class="btn-primary ann-ack">Got It</button>':(sel.requireAck?'<div class="ann-acked">✓ Acknowledged</div>':''))
     +annReceiptHtml(sel)
     +(annIsAdmin()?'<div class="ann-admin"><button class="btn-ghost" onclick="annTogglePin(\''+annHtmlEscape(sel.id)+'\')">'+(sel.pinned?'Unpin':'Pin to top')+'</button><button class="btn-ghost is-danger" onclick="annDelete(\''+annHtmlEscape(sel.id)+'\')">Delete</button></div>':'')
     +'</article>';
@@ -290,8 +305,15 @@ function annMarkVisibleRead(){
   });
 }
 
+// Unread announcements: the one count the menu, the bell, the Home tiles, Admin and this page all use. A post is
+// unread when it is newer than the last time you opened Announcements and hasn't expired.
+function annUnreadCount(){
+  var last=Math.max(annLastSeen||0,parseInt(localStorage.getItem('wh-ann-last')||'0',10)||0);
+  return annItems.filter(function(a){return a&&!annIsExpired(a)&&(a.ts||0)>last;}).length;
+}
+window.hhAnnUnread=annUnreadCount;
 function annUpdateBadge(){
-  var unread=annVisibleItems().filter(function(a){return (a.ts||0)>annLastSeen;}).length;
+  var unread=annUnreadCount();
   var badge=document.getElementById('home-ann-badge');
   if(badge){if(unread>0){badge.textContent=unread>9?'!':unread;badge.style.display='flex';}else badge.style.display='none';}
 }
@@ -300,7 +322,8 @@ async function annLoad(){
   annEnsureLive();
   annRender();
   setTimeout(annMarkVisibleRead,400);
-  if(annVisibleItems().length){annLastSeen=annVisibleItems()[0].ts||Date.now();localStorage.setItem('wh-ann-last',annLastSeen);annUpdateBadge();}
+  // Seen up to the newest post (the list starts with pinned ones, which can be older).
+  if(annVisibleItems().length){annLastSeen=Math.max(annLastSeen||0,annVisibleItems().reduce(function(m,a){return Math.max(m,a.ts||0);},0))||Date.now();localStorage.setItem('wh-ann-last',annLastSeen);annUpdateBadge();if(window.hhPaintNav)window.hhPaintNav();}
 }
 
 async function annPost(){
@@ -310,7 +333,7 @@ async function annPost(){
   var pinned=!!document.getElementById('ann-pinned').checked;
   var requireAck=!!document.getElementById('ann-ack-required').checked;
   var expiresVal=document.getElementById('ann-expires').value;
-  if(!title||!body){alert('Please fill in title and message.');return;}
+  if(!title||!body){hhNotice('Fill in the title and the message.');return;}
   var id=Date.now()+'-'+Math.random().toString(36).slice(2);
   var expiresTs=expiresVal?new Date(expiresVal+'T23:59:59').getTime():null;
   var ann={id:id,title:title,body:body,priority:priority,pinned:pinned,requireAck:requireAck,expiresTs:expiresTs,author:annCurrentUser(),target:'all',ts:Date.now()};
@@ -323,7 +346,7 @@ async function annPost(){
     document.getElementById('ann-ack-required').checked=false;
     annLoadData().catch(function(){});
     if(window.pwShowToast)pwShowToast('✓ Announcement posted','green');
-  }catch(e){alert('Could not post announcement: '+e.message);}
+  }catch(e){hhNotice('Couldn’t post the announcement: '+(e&&e.message||''));}
 }
 
 async function annAcknowledge(id){
@@ -332,12 +355,12 @@ async function annAcknowledge(id){
     await annSaveReceipt(id,{read_at:now,acked_at:now});
     annLoadData().catch(function(){});
     if(window.pwShowToast)pwShowToast('✓ Acknowledged','green');
-  }catch(e){alert('Could not acknowledge: '+e.message);}
+  }catch(e){hhNotice('Couldn’t confirm you read it: '+(e&&e.message||''));}
 }
 
 async function annTogglePin(id){
   var ann=annItems.find(function(a){return a.id===id;}); if(!ann)return;
-  try{var rec=Object.assign({},ann);delete rec.reads;delete rec.acks;rec.pinned=!ann.pinned;await HubDB.patch('hub_announcements',id,rec);await annLoadData();}catch(e){alert('Could not update pin: '+e.message);}
+  try{var rec=Object.assign({},ann);delete rec.reads;delete rec.acks;rec.pinned=!ann.pinned;await HubDB.patch('hub_announcements',id,rec);await annLoadData();}catch(e){hhNotice('Couldn’t update the pin: '+(e&&e.message||''));}
 }
 
 async function annDelete(id){
@@ -345,7 +368,7 @@ async function annDelete(id){
   try{
     await HubDB.remove('hub_announcements',id);
     await annLoadData();
-  }catch(e){alert('Could not delete: '+e.message);}
+  }catch(e){hhNotice('Couldn’t delete the announcement: '+(e&&e.message||''));}
 }
 
 function annNotifyLocal(ann){
@@ -358,16 +381,16 @@ function annNotifyLocal(ann){
 }
 
 async function annEnableNotifications(){
-  if(!('Notification' in window)){alert('This browser does not support notifications. On iPhone, install the app to the Home Screen first.');return;}
+  if(!('Notification' in window)){hhNotice('This browser does not support notifications. On iPhone, install the app to the Home Screen first.');return;}
   try{
     var perm=await Notification.requestPermission();
     if(perm==='granted'){
       if(window.pwShowToast)pwShowToast('✓ Notifications enabled','green');
-      else alert('Notifications enabled.');
+      else hhNotice('Notifications enabled.');
     }else{
-      alert('Notifications were not enabled. On iPhone, add this site to your Home Screen and open it from there.');
+      hhNotice('Notifications were not enabled. On iPhone, add this site to your Home Screen and open it from there.');
     }
-  }catch(e){alert('Notifications could not be enabled. On iPhone, add this site to your Home Screen and open it from there.');}
+  }catch(e){hhNotice('Notifications could not be enabled. On iPhone, add this site to your Home Screen and open it from there.');}
 }
 
 setInterval(function(){annEnsureLive();annUpdateBadge(); if(annIsViewing())annMarkVisibleRead();},30000);
