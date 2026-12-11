@@ -117,7 +117,7 @@
     var inb = inbox(), list = normals(), h = '<p class="bda-help">From others is pinned to the top: items other managers send you land there.</p><div class="bda-list" role="list">';
     if(inb) h += '<div class="bda-row is-pinned" role="listitem" data-bda-group="' + esc(inb.id) + '">' +
       '<input type="color" class="bda-gcolor" value="' + hex(inb.color) + '" aria-label="Colour for From others">' +
-      '<span class="bda-name-ro">' + esc(inb.name || 'From others') + '</span><span class="bda-tag">' + icon('pin', 14) + 'Pinned</span>' +
+      '<span class="bda-name-ro">' + esc(inb.name || 'From Others') + '</span><span class="bda-tag">' + icon('pin', 14) + 'Pinned</span>' +
       '<span class="bda-count">' + count(itemsOfGroup(inb.id).length) + '</span><span class="bda-acts"><span class="bda-ib-sp"></span><span class="bda-ib-sp"></span><span class="bda-ib-sp"></span></span></div>';
     list.forEach(function(g, i){
       h += '<div class="bda-row" role="listitem" data-bda-group="' + esc(g.id) + '">' +
