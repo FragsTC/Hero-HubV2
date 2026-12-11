@@ -180,7 +180,7 @@
     var from = periodStart(period);
     var inPer = all.filter(function(r){ return r.status === 'out' || recvKey(r) >= from; });
     var chips = [['all', 'All'], ['out', 'Still Out'], ['overdue', 'Overdue'], ['received', 'Received']];
-    var h = '<section class="ck-card ck-listcard" aria-label="All checks"><div class="ck-head">' + periodSeg('ck-per-in') + '<div class="ck-flt" role="group" aria-label="Show">' + chips.map(function(c){
+    var h = '<section class="ck-card ck-listcard" aria-label="All Checks"><div class="ck-head">' + periodSeg('ck-per-in') + '<div class="ck-flt" role="group" aria-label="Show">' + chips.map(function(c){
       var n = c[0] === 'out' ? outs.length : c[0] === 'overdue' ? late.length : 0;
       return '<button type="button" data-ck-filter="' + c[0] + '" aria-pressed="' + (filter === c[0]) + '">' + c[1] + (n ? ' <span class="ck-fn' + (c[0] === 'overdue' ? ' is-late' : '') + '">' + n + '</span>' : '') + '</button>';
     }).join('') + '</div>';
@@ -321,7 +321,7 @@
   // Managers: every check still out, one row each. The check circle marks it received (with Undo in the snackbar).
   function collectHtml(outs){
     var list = outs.slice().sort(function(a, b){ return (overdue(b) - overdue(a)) || (daysOut(b) - daysOut(a)); });
-    return '<section class="pc pc-g ckp-list" aria-label="Checks to collect">' + pcTop('Checks to collect') +
+    return '<section class="pc pc-g ckp-list" aria-label="Checks to Collect">' + pcTop('Checks to Collect') +
       '<div class="pc-h">' + moneyRound(sumOf(outs)) + '</div><div class="pc-s">' + plural(outs.length, 'check', 'checks') + ' still with techs</div>' +
       '<div class="pc-rows">' + list.map(function(r){
         var who = first(r.created_by_name) || 'Someone';
@@ -354,7 +354,7 @@
         (ins.length ? '<div class="pc-h">' + moneyRound(sumOf(ins)) + ' <small>turned in</small></div><div class="pc-s">' + plural(ins.length, 'check', 'checks') + ' in the last 7 days</div>' + phoneRows(ins, function(r){ return esc(shortName(r.created_by_name)) + ', ' + esc(fmtShort(key(new Date(r.received_at)))); }, function(){ return ic('check', 20); })
           : '<div class="pc-h">None this week</div><div class="pc-s pgm-none">Nothing turned in this week.</div>') + '</section>';
     }
-    h += '<button type="button" class="pc pgm-morebtn ckp-more" data-ck-pmore aria-expanded="' + phoneMore + '"><span class="pgm-grow"><b>All checks</b><small>Filters, received checks' + (mgr ? ' and the Monday summary' : '') + '</small></span>' + ic('chevron-down', 20) + '</button>';
+    h += '<button type="button" class="pc pgm-morebtn ckp-more" data-ck-pmore aria-expanded="' + phoneMore + '"><span class="pgm-grow"><b>All Checks</b><small>Filters, received checks' + (mgr ? ' and the Monday summary' : '') + '</small></span>' + ic('chevron-down', 20) + '</button>';
     return h + '</div>';
   }
   // Dot chart: across = days out (to 21+), size = amount, colour = past its reminder (red), within 3 days of it
@@ -491,7 +491,7 @@
     var photo = { blob: null, url: '', path: edit ? edit.photo : null };
     var body = document.createElement('div'); body.className = 'ck-form';
     var f = function(id, label, v, extra){ return '<label class="m3-field"><span>' + label + '</span><input id="' + id + '" value="' + esc(v == null ? '' : v) + '"' + (extra || '') + '></label>'; };
-    body.innerHTML = f('ck-customer', 'Customer name', edit && edit.customer, ' maxlength="120" autocomplete="off" autocapitalize="words"') +
+    body.innerHTML = f('ck-customer', 'Customer Name', edit && edit.customer, ' maxlength="120" autocomplete="off" autocapitalize="words"') +
       f('ck-address', 'Address / job', edit && edit.address, ' maxlength="200" autocomplete="off"') +
       f('ck-phone', 'Phone (optional)', edit && edit.phone, ' type="tel" maxlength="40" autocomplete="off"') +
       '<div class="ck-two">' + f('ck-amount', 'Amount', edit ? Number(edit.amount).toFixed(2) : '', ' inputmode="decimal" placeholder="$0.00" autocomplete="off"') +

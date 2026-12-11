@@ -290,7 +290,7 @@
       '<div class="fm-head"><div><h2 class="fx-h2">' + esc(t.title) + '</h2><p class="fx-help">Fill in the customer’s details. They’ll check them before they sign.</p></div></div>' +
       '<div class="fx-card fm-form">' +
         '<div class="fm-grid">' +
-          input('customerName', 'Customer name', 'text', true, ' autocomplete="off" maxlength="120"') +
+          input('customerName', 'Customer Name', 'text', true, ' autocomplete="off" maxlength="120"') +
           input('address', 'Service address', 'text', true, ' autocomplete="off" maxlength="200"') +
           (f.phone ? input('phone', 'Phone', 'tel', false, ' autocomplete="off" maxlength="40"') : '') +
           (f.email ? input('email', 'Email', 'email', false, ' autocomplete="off" maxlength="120"') : '') +

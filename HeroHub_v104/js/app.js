@@ -334,7 +334,7 @@ function pwRenderList(){
   var wkKey=wk.getFullYear()+'-'+String(wk.getMonth()+1).padStart(2,'0')+'-'+String(wk.getDate()).padStart(2,'0'), monthKey=assetToday().slice(0,7);
   var weekH=0, monthH=0; Object.keys(used).forEach(function(k){var d=k.split('|')[1]||'';if(d>=wkKey)weekH+=used[k];if(d.slice(0,7)===monthKey)monthH+=used[k];});
   var starts=all.filter(function(p){return p.type==='Start';}).length;
-  var tiles=[['','Total',all.length+' entries',all.length?'All trucks':'','tag','primary'],['Start','Start of day',starts+' entries','Engine hours in','sun','success'],['End','End of day',(all.length-starts)+' entries','Engine hours out','moon','secondary'],['week','This week',weekH.toFixed(1)+' hrs',monthH.toFixed(1)+' hrs this month','clock-hour-4','warning']];
+  var tiles=[['','Total',all.length+' entries',all.length?'All trucks':'','tag','primary'],['Start','Start of Day',starts+' entries','Engine hours in','sun','success'],['End','End of Day',(all.length-starts)+' entries','Engine hours out','moon','secondary'],['week','This Week',weekH.toFixed(1)+' hrs',monthH.toFixed(1)+' hrs this month','clock-hour-4','warning']];
   var sum=document.getElementById('pw-summary');
   if(sum)sum.innerHTML=tiles.map(function(t){return '<button type="button" class="sa-inv-item'+(pwFilter===t[0]?' is-active':'')+'" onclick="pwSetFilter(&quot;'+t[0]+'&quot;)"><span class="sa-inv-av is-'+t[5]+'">'+saIcon(t[4],25)+'</span><span><strong>'+t[1]+'</strong><span>'+t[2]+'</span><b>'+t[3]+'</b></span></button>';}).join('');
   if(window.pwPhoneHero)pwPhoneHero(all,used,wk);
@@ -721,7 +721,7 @@ function hcHero() {
       '<section class="pc pc-b hcp-card" aria-label="Visits a year"><div class="pc-top"><span class="pc-l">Visits a year</span></div><div class="pgx-seg is-lt" role="group" aria-label="Visits a year"><i class="pgx-th"></i>' +
         TIERS.map((t, k) => '<button type="button" data-k="' + k + '" data-hc-ptier="' + t + '" aria-pressed="false" aria-label="' + PLANS.small[t].visits + ' visits a year, ' + PLAN_META[t].label + '">' + PLANS.small[t].visits + ' visits</button>').join('') + '</div></section>' +
       '<section class="pc pc-g hcp-card" aria-label="What’s included"><div class="pc-top"><span class="pc-l" id="hc-pil">What’s included</span></div><div class="pc-h" id="hc-pih"></div><div class="pc-s" id="hc-pis"></div><div class="pc-rows" id="hc-pinc"></div></section>' +
-      '<button type="button" class="pgm-card pgm-morebtn" data-hc-pmore aria-expanded="false"><span class="pgm-grow"><b>Sales tool</b><small>Plan cards, talking points, the custom quote and printing</small></span>' + (window.hhIcon ? hhIcon('chevron-down', 20) : '') + '</button></div>');
+      '<button type="button" class="pgm-card pgm-morebtn" data-hc-pmore aria-expanded="false"><span class="pgm-grow"><b>Sales Tool</b><small>Plan cards, talking points, the custom quote and printing</small></span>' + (window.hhIcon ? hhIcon('chevron-down', 20) : '') + '</button></div>');
     const pg = document.getElementById('hc-pgm');
     pg.addEventListener('click', e => hcPick(e.target));
   }
@@ -747,7 +747,7 @@ function hcHero() {
   const pil = document.getElementById('hc-pil'), pih = document.getElementById('hc-pih'), pis = document.getElementById('hc-pis');
   if (pil) pil.textContent = tier ? 'What’s included, ' + PLAN_META[tier].label : 'What’s included';
   if (pih) pih.innerHTML = !tier ? 'Pick a home size' : prices[tier] == null ? 'Custom price' : fmt(prices[tier]) + ' <small>a month</small>';
-  if (pis) pis.textContent = !tier ? 'Each size has three plans.' : prices[tier] == null ? 'Enter its prices in the custom quote under Sales tool.' : PLANS.small[tier].visits + ' visits a year, saves ' + pct + '%';
+  if (pis) pis.textContent = !tier ? 'Each size has three plans.' : prices[tier] == null ? 'Enter its prices in the custom quote under Sales Tool.' : PLANS.small[tier].visits + ' visits a year, saves ' + pct + '%';
   if (inc) inc.innerHTML = items.map(x => '<div class="pc-r hcp-r"><span class="pc-ic" aria-hidden="true">' + (window.hhIcon ? hhIcon('tick', 20) : '') + '</span><span class="pc-t"><b>' + x.replace(/^./, c => c.toUpperCase()) + '</b></span></div>').join('');
   // No emoji on phones: the tier medals in the summary and the custom calculator's tier title.
   if (hqHero.phone()) ['summaryPlanName', 'calc-tier-title'].forEach(id => {
@@ -3661,17 +3661,22 @@ document.addEventListener('DOMContentLoaded',function(){
   function wxSaveState(){try{sessionStorage.setItem(WX_SS,JSON.stringify(WX_MEM));}catch(e){}}
   var wxInflight={};
   // source: 'om' (Open-Meteo) or 'nws'; key: the coordinates; run: makes the request. Returns the forecast or throws.
-  function wxGet(source,key,force,run){
+  // manual: someone tapped Refresh or Try Again. That one request skips the rest after a failure (unless one is
+  // already in flight, which it then shares), so a tap always really asks; automatic calls still wait it out. Taps are
+  // at most one real request per source every WX_TAP_GAP, so a stuck finger can't hammer the service.
+  var WX_TAP_GAP=10*1000;
+  function wxGet(source,key,force,run,manual){
     var st=wxLoadState(),k=source+'|'+key,hit=st.ok[k],now=Date.now();
     if(hit&&now-hit.at<(force?WX_FRESH_FORCE:HH541_WEATHER_TTL))return Promise.resolve(hit.data);
     if(wxInflight[k])return wxInflight[k];
     var f=st.fail[source];
-    if(f&&now<f.until)return Promise.reject(new Error('weather: '+source+' is resting after a failure'));
+    if(f&&now<f.until&&!(manual&&now-(f.tapAt||0)>=WX_TAP_GAP))return Promise.reject(new Error('weather: '+source+' is resting after a failure'));
+    var tapAt=manual?now:(f&&f.tapAt)||0;
     var p=Promise.resolve().then(run).then(function(data){
       st.ok={};st.ok[k]={at:Date.now(),data:data};delete st.fail[source];wxSaveState();return data;
     },function(err){
       var n=Math.min(((st.fail[source]||{}).n||0)+1,WX_BACKOFF.length);
-      st.fail[source]={n:n,until:Date.now()+WX_BACKOFF[n-1]*60*1000};wxSaveState();throw err;
+      st.fail[source]={n:n,tapAt:tapAt,until:Date.now()+WX_BACKOFF[n-1]*60*1000};wxSaveState();throw err;
     });
     wxInflight[k]=p;
     var clear=function(){if(wxInflight[k]===p)delete wxInflight[k];};
@@ -3679,8 +3684,18 @@ document.addEventListener('DOMContentLoaded',function(){
     return p;
   }
   window.hhWeatherFetchState=function(){return JSON.parse(JSON.stringify(wxLoadState()));};
-  async function wh541Load(force,askLocation){
-    var card=document.getElementById('ops-weather-card'); if(!card)return;
+  // When the next automatic try may go: the latest end of the sources' rests (both have to be resting for a call to fail).
+  function wxNextTry(){var st=wxLoadState(),t=0;Object.keys(st.fail).forEach(function(s){t=Math.max(t,st.fail[s].until||0);});return t>Date.now()?t:0;}
+  window.hhWeatherNextTry=wxNextTry;
+  // After a failure with nothing fresh on screen, one automatic try when the rest ends (not one per caller).
+  var wxRetryT=0;
+  function wxScheduleRetry(){
+    clearTimeout(wxRetryT);var t=wxNextTry();if(!t)return;
+    wxRetryT=setTimeout(function(){if(window.hh541LoadOperationsWeather)window.hh541LoadOperationsWeather(false);},t-Date.now()+1000);
+  }
+  // Returns true when fresh weather was drawn, false when it fell back to the saved forecast or the error card.
+  async function wh541Load(force,askLocation,manual){
+    var card=document.getElementById('ops-weather-card'); if(!card)return false;
     try{
       var cached=JSON.parse(localStorage.getItem('wh-ops-weather-cache')||'null');
       if(cached&&!force&&(Date.now()-(cached.savedAt||0)<HH541_WEATHER_TTL)){
@@ -3696,7 +3711,7 @@ document.addEventListener('DOMContentLoaded',function(){
             });
           }catch(e){}
         }
-        return;
+        return true;
       }
       card.dataset.status='loading'; wh541SetText('ow-summary','Loading live weather…'); wh541SetText('ow-status','Checking…');
       var c=await wh541Coords(!!askLocation);
@@ -3705,28 +3720,33 @@ document.addEventListener('DOMContentLoaded',function(){
       // Open-Meteo first; when it's down or overloaded, the National Weather Service (see weather-nws.js).
       var data=null;
       try{
-        data=await wxGet('om',key,force,async function(){var res=await fetch(url,{cache:'no-store'}); if(!res.ok)throw new Error('weather '+res.status); var d=await res.json(); if(!d||!d.current)throw new Error('weather: empty'); d.source='Open-Meteo'; return d;});
+        data=await wxGet('om',key,force,async function(){var res=await fetch(url,{cache:'no-store'}); if(!res.ok)throw new Error('weather '+res.status); var d=await res.json(); if(!d||!d.current)throw new Error('weather: empty'); d.source='Open-Meteo'; return d;},manual);
       }catch(primaryErr){
         if(!window.hqWeatherFromNws)throw primaryErr;
-        data=await wxGet('nws',key,force,function(){return window.hqWeatherFromNws(c.lat,c.lon);});
+        data=await wxGet('nws',key,force,function(){return window.hqWeatherFromNws(c.lat,c.lon);},manual);
       }
       data=JSON.parse(JSON.stringify(data));
       data.savedAt=Date.now(); data.locationLabel=(c&&c.label&&!/^current location$/i.test(String(c.label)))?c.label:(await wh541ResolveCityLabel(c));
       try{localStorage.setItem('wh-ops-weather-cache',JSON.stringify(data));}catch(e){}
       wh541RenderWeather(data,false);
+      clearTimeout(wxRetryT);
+      return true;
     }catch(err){
-      try{var last=JSON.parse(localStorage.getItem('wh-ops-weather-cache')||'null');if(last){wh541RenderWeather(last,true);return;}}catch(e){}
+      wxScheduleRetry();
+      try{var last=JSON.parse(localStorage.getItem('wh-ops-weather-cache')||'null');if(last){wh541RenderWeather(last,true);return false;}}catch(e){}
       wh541RenderWeather(null,true);
+      return false;
     }
   }
   // Every caller gets the run already going; a forced one (Refresh, a new location) waits for it, then runs itself.
   var wxRun=null;
-  window.hh541LoadOperationsWeather=function(force,askLocation){
+  // manual (a tap on Refresh / Try Again): resolves true or false, so the card can say when a retry failed too.
+  window.hh541LoadOperationsWeather=function(force,askLocation,manual){
     if(wxRun){
       if(!force)return wxRun;
-      return wxRun.then(function(){return window.hh541LoadOperationsWeather(force,askLocation);});
+      return wxRun.then(function(){return window.hh541LoadOperationsWeather(force,askLocation,manual);});
     }
-    var p=wxRun=wh541Load(force,askLocation).catch(function(){});
+    var p=wxRun=wh541Load(force,askLocation,manual).catch(function(){return false;});
     p.then(function(){if(wxRun===p)wxRun=null;});
     return p;
   };
@@ -3892,7 +3912,7 @@ document.addEventListener('DOMContentLoaded',function(){
     try{setSync('Syncing employee profiles...','loading');var data=await HubDB.getMap('hub_profiles');var priv={};try{priv=await HubDB.getMap('hub_profile_private');}catch(e){}var rows=Object.keys(data).map(function(k){var x=data[k]||{};x.id=x.id||k;var p=priv[x.id]||{};PRIVATE_FIELDS.forEach(function(f){if(p[f])x[f]=p[f];});return x;});
       // Everyone with a login shows up, even before anyone fills in their profile; Edit turns it into a full profile.
       try{var staff=await HubDB.staffDirectory();var key=function(v){return String(v||'').trim().toLowerCase();};var have={};rows.forEach(function(x){if(x.name)have['n:'+key(x.name)]=1;if(x.email)have['e:'+key(x.email)]=1;});
-        var ROLE={admin:'Admin',manager:'Manager',field:'Field tech'};
+        var ROLE={admin:'Admin',manager:'Manager',field:'Field Tech'};
         (staff||[]).forEach(function(st){if(!st.active||!st.display_name)return;var match=rows.filter(function(x){return x.staffId===st.user_id||key(x.name)===key(st.display_name)||(st.email&&key(x.email)===key(st.email));})[0];if(match){if(!match.staffId)match.staffId=st.user_id;return;}
           rows.push({id:'login-'+st.user_id,name:st.display_name,email:st.email||'',role:ROLE[st.role]||'Team member',fromLogin:true});});}catch(e){}
       rows.sort(function(a,b){return String(a.name||'').localeCompare(String(b.name||''));});window.empProfileData=rows;saveLocal(rows);setSync('Employee profiles loaded','ok');empProfileRender();}
@@ -3907,7 +3927,7 @@ document.addEventListener('DOMContentLoaded',function(){
     if(!rows.length){var filtered=(window.empProfileData||[]).length>0;grid.innerHTML=filtered?window.hqEmpty({icon:'search',title:'No one matches',text:'Try another name or location.'}):window.hqEmpty({icon:'users',title:'No employee profiles yet',text:isAdmin()?'Add a login for each person in the Admin Panel and they show up here.':'Your teammates will show up here.',action:isAdmin()?{label:'Add a person',onclick:"goTo('admin')",icon:'user-plus'}:null});return;}
     var roleTone=function(r){r=String(r||'').toLowerCase();return /manager|admin|owner/.test(r)?'pill-violet':/sales/.test(r)?'pill-amber':/field|tech/.test(r)?'pill-green':'';};
     var admin=isAdmin(), ic=function(n){return window.hhIcon?window.hhIcon(n,18):'';};
-    grid.innerHTML='<table class="m-table"><thead><tr><th>Employee</th><th>Phone</th><th>Hire date</th><th>Truck</th><th>Role</th><th class="m-actions-col">'+(admin?'Actions':'<span class="m-sr">Shout out</span>')+'</th></tr></thead><tbody>'+rows.map(function(x){
+    grid.innerHTML='<table class="m-table"><thead><tr><th>Employee</th><th>Phone</th><th>Hire Date</th><th>Truck</th><th>Role</th><th class="m-actions-col">'+(admin?'Actions':'<span class="m-sr">Shout out</span>')+'</th></tr></thead><tbody>'+rows.map(function(x){
       var extra=[];
       if(x.emergencyName||x.emergencyPhone||x.emergencyEmail)extra.push('<div><strong>Emergency:</strong> '+esc([x.emergencyName+(x.emergencyRel?' ('+x.emergencyRel+')':''),x.emergencyPhone,x.emergencyEmail].filter(Boolean).join(' · '))+'</div>');
       if(Array.isArray(x.skills)&&x.skills.length)extra.push('<div><strong>Skills:</strong> '+x.skills.map(function(k){return '<span class="emp-skill">'+esc(k)+'</span>';}).join(' ')+'</div>');if(x.shirtSize||x.jacketSize)extra.push('<div><strong>Sizes:</strong> '+esc([x.shirtSize?'Shirt '+x.shirtSize:'',x.jacketSize?'Jacket '+x.jacketSize:''].filter(Boolean).join(' \u00b7 '))+'</div>');try{var uniLine=window.hqUniformProfileLine&&hqUniformProfileLine(x);if(uniLine)extra.push(uniLine);}catch(e){}if(x.birthday)extra.push('<div><strong>Birthday:</strong> '+esc(x.birthday)+'</div>');if(x.hireDate)extra.push('<div class="emp-hire-line"><strong>Hired:</strong> '+esc(x.hireDate)+'</div>');

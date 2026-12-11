@@ -46,7 +46,7 @@
     var d = Math.floor((Date.now() - ts) / 86400000);
     return d < 1 ? 'Today' : d === 1 ? '1 day' : d + ' days';
   }
-  function title(r){ return r.label || r.note || 'Note on inspection'; }
+  function title(r){ return r.label ? (window.hqCheckName ? window.hqCheckName(r.label) : r.label) : r.note || 'Note on Inspection'; }
 
   // ---------- data ----------
   async function load(force){
@@ -195,7 +195,7 @@
     var file = (r.files || [])[0];
     return '<button type="button" class="rp-row" onclick="fiOpenRepair(this.getAttribute(\'data-id\'))" data-id="' + esc(r.id) + '">' +
       '<span class="is-ph"' + (file && file.path ? ' data-b="' + esc(file.bucket || BUCKET) + '" data-p="' + esc(file.path) + '"' : '') + '>' + ic(file ? 'camera' : (r.must ? 'alert-triangle' : 'tool'), 20) + '</span>' +
-      '<span class="rp-what"><strong>' + esc(title(r)) + '</strong><small>' + esc(r.truck) + (r.must ? ' · <b class="rp-must">Must pass</b>' : '') + (r.label && r.note ? ' · ' + esc(r.note) : '') + '</small></span>' +
+      '<span class="rp-what"><strong>' + esc(title(r)) + '</strong><small>' + esc(r.truck) + (r.must ? ' · <b class="rp-must">Must Pass</b>' : '') + (r.label && r.note ? ' · ' + esc(r.note) : '') + '</small></span>' +
       '<span class="rp-st">' + pill(r) + '</span>' +
       '<span class="rp-own">' + (r.ownerName ? '<span class="rp-av">' + esc(F().initials(r.ownerName)) + '</span><span>' + esc(r.ownerName) + '</span>' : '<span class="rp-none">No owner</span>') + '</span>' +
       '<span class="rp-age" title="Reported ' + esc(r.reportedAt ? new Date(r.reportedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '') + '">' + esc(age(r.reportedAt)) + '</span>' +
@@ -264,7 +264,7 @@
   }
   function detailHtml(r){
     var m = mgr(), open = r.status !== 'fixed';
-    return '<div class="sa-dialog-card rp-card" role="dialog" aria-modal="true" aria-labelledby="rp-d-t"><div class="sa-dialog-head"><div><h5 id="rp-d-t">' + esc(title(r)) + '</h5><p class="rp-d-sub">' + esc(r.truck) + (r.must ? ' · <b class="rp-must">Must pass</b>' : '') + ' · ' + esc(r.status === 'fixed' ? (r.must ? 'back in service ' : 'fixed ') + F().when(F().dateOf(r.fixedAt || Date.now())) : age(r.reportedAt) === 'Today' ? 'reported today' : age(r.reportedAt) + ' open') + '</p></div><button type="button" class="m-icon-btn" aria-label="Close" data-x>' + ic('x', 22) + '</button></div>' +
+    return '<div class="sa-dialog-card rp-card" role="dialog" aria-modal="true" aria-labelledby="rp-d-t"><div class="sa-dialog-head"><div><h5 id="rp-d-t">' + esc(title(r)) + '</h5><p class="rp-d-sub">' + esc(r.truck) + (r.must ? ' · <b class="rp-must">Must Pass</b>' : '') + ' · ' + esc(r.status === 'fixed' ? (r.must ? 'back in service ' : 'fixed ') + F().when(F().dateOf(r.fixedAt || Date.now())) : age(r.reportedAt) === 'Today' ? 'reported today' : age(r.reportedAt) + ' open') + '</p></div><button type="button" class="m-icon-btn" aria-label="Close" data-x>' + ic('x', 22) + '</button></div>' +
       '<div class="sa-dialog-body">' +
       '<div class="rp-d-top">' + pill(r) + (r.ownerName ? '<span class="rp-own"><span class="rp-av">' + esc(F().initials(r.ownerName)) + '</span><span>' + esc(r.ownerName) + '</span></span>' : '') + '</div>' +
       (r.must && open ? '<div class="fx-banner bad">' + ic('alert-triangle', 20) + '<div><strong>' + esc(r.truck) + ' stays out of service</strong><span>Until a manager marks this back in service.</span></div></div>' : '') +

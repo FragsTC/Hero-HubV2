@@ -251,7 +251,7 @@
       var nowHM = new Date().toTimeString().slice(0, 5);
       ev = ev.filter(function(e){ return e.time && e.time >= nowHM; });
       var gear = myGear();
-      if(gear.length) ev.push({ time: '', title: 'Return ' + plural(gear.length, 'tool'), sub: gear.slice(0, 3).map(function(g){ return g.name || g; }).join(', ') + (gear.length > 3 ? '…' : ''), tone: 'md-butter', label: 'End of day', act: 'gear' });
+      if(gear.length) ev.push({ time: '', title: 'Return ' + plural(gear.length, 'tool'), sub: gear.slice(0, 3).map(function(g){ return g.name || g; }).join(', ') + (gear.length > 3 ? '…' : ''), tone: 'md-butter', label: 'End of Day', act: 'gear' });
     }
     if(!ev.length) return '<div class="md-empty">' + (upNext ? 'Nothing else on the calendar today.' : 'Nothing on the calendar ' + (key === today() ? 'today' : 'this day') + '.') + '</div>';
     return '<div class="md-tline">' + ev.map(function(e, i){

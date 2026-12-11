@@ -274,7 +274,7 @@
     if(role() !== 'admin') return;
     var d = sheet('<div class="sa-dialog-card"><div class="sa-dialog-head"><h5>Save as a Default Layout</h5><button type="button" class="m-icon-btn" data-x aria-label="Close">' + ic('x', 22) + '</button></div><div class="sa-dialog-body">'
       + '<p class="sa-dialog-lead">People who haven’t arranged their own dashboard will see this layout. Widgets their role can’t use are skipped.</p>'
-      + '<div class="hq-def-roles"><button type="button" class="btn-secondary" data-r="field">Field techs</button><button type="button" class="btn-secondary" data-r="manager">Managers</button><button type="button" class="btn-secondary" data-r="admin">Admins</button></div></div></div>');
+      + '<div class="hq-def-roles"><button type="button" class="btn-secondary" data-r="field">Field Techs</button><button type="button" class="btn-secondary" data-r="manager">Managers</button><button type="button" class="btn-secondary" data-r="admin">Admins</button></div></div></div>');
     d.querySelectorAll('[data-r]').forEach(function(b){ b.onclick = async function(){
       var r = b.getAttribute('data-r');
       try{ await HubDB.put('hub_content', 'dash.default.' + r, { body: JSON.stringify(layout) }); roleDefaults[r] = clone(layout); closeSheet(); if(typeof pwShowToast === 'function') pwShowToast('✓ Default saved for ' + b.textContent, 'green'); }

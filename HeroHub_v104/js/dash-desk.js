@@ -61,7 +61,7 @@
       (res[4].data || []).forEach(function(s){ staffNames[s.user_id] = s.display_name; });
       var boards = {}; (res[0].data || []).forEach(function(b){ if(!b.archived) boards[b.id] = { id: b.id, name: b.name, cols: [] }; });
       (res[1].data || []).forEach(function(col){ var b = boards[col.board_id]; if(b) b.cols.push(col); });
-      var groups = {}; (res[2].data || []).forEach(function(g){ groups[g.id] = g; });
+      var groups = {}; (res[2].data || []).forEach(function(g){ groups[g.id] = g; if(typeof g.name === 'string' && window.hqTitleCase) g.name = window.hqTitleCase(g.name); });
       var t = todayYmd(), items = [];
       Object.keys(boards).forEach(function(id){
         var b = boards[id], by = function(k){ return b.cols.filter(function(x){ return x.builtin === k; })[0] || null; };

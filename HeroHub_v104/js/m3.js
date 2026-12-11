@@ -72,10 +72,13 @@
       '<div class="m3-sheet-b"></div>' + (opts.actions && opts.actions.length ? '<div class="m3-sheet-f"></div>' : '');
     var body = s.querySelector('.m3-sheet-b');
     if(typeof opts.body === 'string') body.innerHTML = opts.body; else if(opts.body) body.appendChild(opts.body);
-    var prevFocus = document.activeElement, closed = false;
-    var api = { el: s, body: body, close: close, setBusy: setBusy };
+    var prevFocus = document.activeElement, closed = false, busy = false;
+    // api.cancelled: the sheet was closed (Cancel, X, Escape, the scrim) while a save was still running. The save
+    // finishes once on its own; its result is then ignored here (it never closes or re-enables anything twice).
+    var api = { el: s, body: body, close: close, setBusy: setBusy, cancelled: false };
     function close(){
       if(closed) return; closed = true;
+      if(busy) api.cancelled = true;
       s.classList.add('is-out'); scrim.classList.add('is-out');
       setTimeout(function(){ s.remove(); scrim.remove(); }, 220);
       openSheets = openSheets.filter(function(x){ return x !== api; });
@@ -84,16 +87,23 @@
       try{ if(prevFocus && prevFocus.focus) prevFocus.focus({ preventScroll: true }); }catch(e){}
       if(opts.onClose) try{ opts.onClose(); }catch(e){}
     }
-    function setBusy(on){ s.querySelectorAll('.m3-sheet-f button').forEach(function(b){ b.disabled = !!on; }); }
+    // While a save runs every footer button is disabled except Cancel (an action marked cancel: true, or labelled
+    // Cancel / Close / Not Now), so a hung save never traps the sheet open.
+    function isCancel(a){ return !!(a && (a.cancel || /^(cancel|close|not now)$/i.test(String(a.label || '').trim()))); }
+    function setBusy(on){ busy = !!on; s.querySelectorAll('.m3-sheet-f button').forEach(function(b){ b.disabled = !!on && !b.hasAttribute('data-cancel'); }); }
     var foot = s.querySelector('.m3-sheet-f');
     (opts.actions || []).forEach(function(a){
       var b = document.createElement('button'); b.type = 'button';
       b.className = 'm3-btn is-' + (a.kind || 'filled') + (a.kind === 'danger' ? ' is-outlined' : '');
       b.textContent = a.label;
+      var cancel = isCancel(a); if(cancel) b.setAttribute('data-cancel', '');
       b.onclick = function(){
+        if(closed) return;
+        // Cancel mid-save just closes: it doesn't run its own action, and the running save can't apply twice.
+        if(busy){ if(cancel) close(); return; }
         var r = a.run ? a.run(api) : undefined;
         // On success the buttons stay disabled while the sheet closes, so a second click can't run the action again.
-        if(r && typeof r.then === 'function'){ setBusy(true); r.then(function(v){ if(v !== false) close(); else setBusy(false); }, function(){ setBusy(false); }); }
+        if(r && typeof r.then === 'function'){ setBusy(true); r.then(function(v){ if(closed) return; if(v !== false) close(); else setBusy(false); }, function(){ if(!closed) setBusy(false); }); }
         else if(r !== false) close();
       };
       foot.appendChild(b);

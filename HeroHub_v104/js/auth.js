@@ -310,7 +310,7 @@ async function adminLoad(){
   var tone = { admin: 'is-error', manager: 'is-warning', sales: 'is-secondary', field: 'is-primary' };
   // Crud table rows: avatar + name + email, role as a tonal chip (a select for everyone but yourself),
   // an on/off switch, then edit and reset-password icons.
-  list.innerHTML = '<div class="m-table-wrap"><table class="m-table sb-crud-grid"><thead><tr><th>User</th><th>Role</th><th>Job title</th><th>Hire date</th><th>Active</th><th class="m-actions-col">Actions</th></tr></thead><tbody>' + rows.map(function(u){
+  list.innerHTML = '<div class="m-table-wrap"><table class="m-table sb-crud-grid"><thead><tr><th>User</th><th>Role</th><th>Job Title</th><th>Hire Date</th><th>Active</th><th class="m-actions-col">Actions</th></tr></thead><tbody>' + rows.map(function(u){
     var me = u.user_id === authUser.uid;
     return '<tr class="admin-user-row" data-uid="' + hhEsc(u.user_id) + '" data-search="' + hhEsc((u.display_name + ' ' + u.email + ' ' + (ROLE_LABELS[u.role] || u.role) + ' ' + (u.title || '')).toLowerCase()) + '">'
       + '<td><div class="m-user-cell"><span class="m-avatar sb-crud-avatar">' + hhEsc(initials(u.display_name)) + '</span><div><strong class="admin-user-name">' + hhEsc(u.display_name) + (me ? ' (you)' : '') + '</strong><span>' + hhEsc(u.email) + '</span></div></div></td>'

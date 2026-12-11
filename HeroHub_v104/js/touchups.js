@@ -726,7 +726,7 @@
   function openForm(){
     if(!window.hhSheet || !isMgr()) return;
     var body = document.createElement('div'); body.className = 'tu-form'; wireDates(body);
-    body.innerHTML = '<label class="m3-field"><span>Customer name <i class="tu-req">*</i></span><input id="tu-customer" maxlength="120" autocomplete="off" placeholder="First and last name"></label>' +
+    body.innerHTML = '<label class="m3-field"><span>Customer Name <i class="tu-req">*</i></span><input id="tu-customer" maxlength="120" autocomplete="off" placeholder="First and last name"></label>' +
       '<label class="m3-field"><span>Address <i class="tu-req">*</i></span><input id="tu-address" maxlength="200" autocomplete="off" placeholder="Street, city"></label>' +
       '<div class="tu-lab" id="tu-miss-lab">What was missed <i class="tu-req">*</i></div>' + chipGroup('tu-miss', MISS, true) +
       '<label class="m3-field"><span>Details (optional)</span><textarea id="tu-issue" rows="2" maxlength="500" placeholder="Which windows, what the customer said"></textarea></label>' +
@@ -856,13 +856,16 @@
   function openRate(){
     if(!window.hhSheet || !isMgr()) return;
     var body = document.createElement('div'); body.className = 'tu-form';
-    body.innerHTML = '<label class="m3-field"><span>Labor rate, dollars an hour</span><input id="tu-rate" type="number" inputmode="decimal" min="0" max="500" step="0.5" placeholder="Loaded hourly cost" value="' + (laborRate || '') + '"></label>' +
+    body.innerHTML = '<label class="m3-field"><span>Labor Rate, Dollars an Hour</span><input id="tu-rate" type="number" inputmode="decimal" min="0.5" max="500" step="0.5" placeholder="Loaded hourly cost" value="' + (laborRate || '') + '"></label>' +
       '<p class="tu-quiet">Cost of a touch-up = return-visit minutes ÷ 60 × people sent × this rate, plus any refund or credit.</p>';
-    window.hhSheet({ title: 'Labor rate', body: body, wide: 440, actions: [{ label: 'Cancel', kind: 'text', run: function(){} }, { label: 'Save', kind: 'filled', run: function(){
+    window.hhSheet({ title: 'Labor Rate', body: body, wide: 440, actions: [{ label: 'Cancel', kind: 'text', run: function(){} }, { label: 'Save', kind: 'filled', run: function(){
       var inp = body.querySelector('#tu-rate'), raw = String(inp.value).trim(), r = Number(raw);
       // A blank field (or one the browser couldn't read as a number) is not a rate of 0.
       if(!raw || (inp.validity && inp.validity.badInput)){ snack('Enter the labor rate in dollars an hour.', { kind: 'error' }); inp.focus(); return false; }
-      if(!isFinite(r) || r < 0 || r > 500){ snack('Enter a rate from 0 to 500.', { kind: 'error' }); inp.focus(); return false; }
+      // 0 means "not set" everywhere on this page (no rate: refunds only, and the button reads Set Labor Rate), so it
+      // is refused like a blank rather than saved as a rate that then reads as missing.
+      if(isFinite(r) && r === 0){ snack('A labor rate can’t be 0. Enter what an hour of a tech’s time costs, from $0.50 to $500.', { kind: 'error' }); inp.focus(); return false; }
+      if(!isFinite(r) || r < 0.5 || r > 500){ snack('Enter a rate from $0.50 to $500 an hour.', { kind: 'error' }); inp.focus(); return false; }
       return db().from('app_settings').upsert({ key: 'touchup_labor_rate', value: { rate: Math.round(r * 100) / 100 }, updated_by_email: (window.authUser || {}).email || null, updated_at: new Date().toISOString() }).then(function(res){
         if(res && res.error) throw res.error; laborRate = Math.round(r * 100) / 100; paint(); snack('Labor rate saved'); return true;
       }).catch(function(e){ snack('Couldn’t save: ' + errText(e), { kind: 'error' }); return false; });

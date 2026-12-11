@@ -253,6 +253,11 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;cursor:none}
 .wi .pl span{font-size:36px;color:var(--t2);font-weight:500}
 .wi .mv2{margin-top:26px;display:inline-flex;align-items:center;gap:10px;height:56px;padding:0 26px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);font-size:24px;font-weight:600}
 .wi .mv2 svg{width:24px;height:24px;color:var(--up)}
+/* The win / personal best / shout-out card sits on a solid navy card, like the badge and champion moments, so the
+   shop goal's digits and the chase behind the overlay never show through its points. */
+#wi{position:relative;isolation:isolate;padding:60px 110px 54px;max-width:1560px}
+#wi::before{content:'';position:absolute;inset:0;z-index:-1;border-radius:36px;background:linear-gradient(180deg,#14284A,#0C1729);border:1px solid rgba(59,163,230,.35);box-shadow:0 40px 80px rgba(0,0,0,.55),0 0 120px rgba(59,163,230,.18)}
+.gold #wi::before{border-color:rgba(227,182,91,.45);box-shadow:0 40px 80px rgba(0,0,0,.55),0 0 110px rgba(227,182,91,.2)}
 
 #recap .ri{width:1540px}
 .ri>*{opacity:0;transform:translateY(24px)}

@@ -283,7 +283,7 @@ function annRender(){
     +'<div class="ann-pane-head"><span class="m-avatar is-lg">'+annHtmlEscape(String(sel.author||'T').slice(0,2).toUpperCase())+'</span><div><strong>'+annHtmlEscape(sel.author||'Team')+'</strong><span>'+fmtDate(sel.ts)+'</span></div><div class="ann-badges">'+annMetaBadges(sel)+'</div></div>'
     +'<h3>'+annHtmlEscape(sel.title)+'</h3>'
     +'<div class="ann-body">'+annHtmlEscape(sel.body)+'</div>'
-    +(sel.requireAck&&!hasAck?'<button onclick="annAcknowledge(\''+annHtmlEscape(sel.id)+'\')" class="btn-primary ann-ack">I have read this</button>':(sel.requireAck?'<div class="ann-acked">✓ Acknowledged</div>':''))
+    +(sel.requireAck&&!hasAck?'<button onclick="annAcknowledge(\''+annHtmlEscape(sel.id)+'\')" class="btn-primary ann-ack">Got It</button>':(sel.requireAck?'<div class="ann-acked">✓ Acknowledged</div>':''))
     +annReceiptHtml(sel)
     +(annIsAdmin()?'<div class="ann-admin"><button class="btn-ghost" onclick="annTogglePin(\''+annHtmlEscape(sel.id)+'\')">'+(sel.pinned?'Unpin':'Pin to top')+'</button><button class="btn-ghost is-danger" onclick="annDelete(\''+annHtmlEscape(sel.id)+'\')">Delete</button></div>':'')
     +'</article>';

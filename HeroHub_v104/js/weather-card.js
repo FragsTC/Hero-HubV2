@@ -104,7 +104,7 @@
     if(!p){
       if(!offline) return '<div class="hqw-skel" aria-hidden="true"><span></span><span></span><span></span></div><p class="hqw-sr">Loading weather</p>';
       return '<div class="hqw-empty"><b>Couldn’t load the weather</b><span>' + (navigator.onLine === false ? 'You’re offline. Weather comes back when you reconnect.' : 'The weather service didn’t answer. Check your signal, then try again.') + '</span>'
-        + '<button type="button" class="btn-secondary" data-hqw="refresh">Try again</button></div>';
+        + '<button type="button" class="btn-secondary" data-hqw="refresh">Try Again</button></div>';
     }
     var m = model(p), out = '';
     var hl = [isFinite(Math.round(num(m.hi))) ? 'High ' + deg(m.hi) : '', isFinite(Math.round(num(m.lo))) ? 'Low ' + deg(m.lo) : ''].filter(Boolean).join(' · ');
@@ -169,9 +169,17 @@
     if(a === 'loc'){ if(typeof window.hh41OpenWeatherSettings === 'function') window.hh41OpenWeatherSettings(); }
     else if(a === 'refresh'){
       if(typeof window.hh541LoadOperationsWeather !== 'function') return;
-      [].forEach.call(document.querySelectorAll('[data-hqw="refresh"]'), function(x){ x.classList.add('is-busy'); });
-      Promise.resolve(window.hh541LoadOperationsWeather(true)).catch(function(){}).then(function(){
-        [].forEach.call(document.querySelectorAll('[data-hqw="refresh"]'), function(x){ x.classList.remove('is-busy'); });
+      // A tap is a manual retry: it asks the weather service even while automatic tries are resting after a failure.
+      // If that fails too, say so, and when the next automatic try is.
+      if(b.classList.contains('is-busy')) return;
+      [].forEach.call(document.querySelectorAll('[data-hqw="refresh"]'), function(x){ x.classList.add('is-busy'); x.setAttribute('aria-busy', 'true'); });
+      Promise.resolve(window.hh541LoadOperationsWeather(true, false, true)).catch(function(){ return false; }).then(function(ok){
+        [].forEach.call(document.querySelectorAll('[data-hqw="refresh"]'), function(x){ x.classList.remove('is-busy'); x.removeAttribute('aria-busy'); });
+        if(ok !== false) return;
+        var t = typeof window.hhWeatherNextTry === 'function' ? window.hhWeatherNextTry() : 0;
+        var msg = navigator.onLine === false ? 'You’re offline. The weather updates when you reconnect.'
+          : 'Still couldn’t reach the weather service.' + (t ? ' Next automatic try at ' + new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) + '.' : ' Try again in a minute.');
+        if(typeof window.hhSnack === 'function') window.hhSnack(msg, { kind: 'error' });
       });
     }
   });

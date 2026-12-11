@@ -525,6 +525,7 @@ window.submitRequest = async function() {
     const ok = await hqConfirm(`This request is ${over} hrs over the PTO left. Send it anyway?\n\n${dates.length * HOURS_PER_DAY} hrs asked, ${left} hrs left. A manager decides whether to allow it.`, { ok: "Send Anyway", danger: false });
     if (!ok) { btn.disabled = false; return; }
   }
+  const reqStaff = currentStaffId, reqName = currentEmployee || "them";
   try {
     const id = DB.newId();
     const res = await DB.client.from("hub_time_off_requests").insert({
@@ -542,7 +543,10 @@ window.submitRequest = async function() {
     checkSubmitEnabled();
     closeRequestDialog();
     const plural = dates.length > 1 ? `${dates.length} days` : "1 day";
-    showToast(`Request for ${plural} sent. You’ll get a notification when a manager decides.`);
+    // A manager filing for someone else: no "you'll get a notification" (they're the one deciding); it waits in Review.
+    const forOther = reqStaff && reqStaff !== myStaffId();
+    showToast(forOther ? `Request for ${reqName}, ${plural}, added. It’s waiting in Review with the other requests.`
+      : `Request for ${plural} sent. You’ll get a notification when a manager decides.`);
   } catch(e) {
     console.error(e); hhNotice('Couldn’t send your request: ' + (e && e.message || ''));
     btn.disabled = false;

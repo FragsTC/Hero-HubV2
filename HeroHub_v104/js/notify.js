@@ -202,7 +202,7 @@
     b.setAttribute('aria-pressed', on ? 'true' : 'false');
   }
   window.hhPaletteExtras = function(){
-    return [{ group: 'Actions', label: 'Turn notifications on/off', icon: 'bell', words: 'notifications push alerts phone bell mute', run: function(){ toggle(); } },
+    return [{ group: 'Actions', label: 'Turn Notifications On/Off', icon: 'bell', words: 'notifications push alerts phone bell mute', run: function(){ toggle(); } },
             { group: 'Actions', label: 'Show notifications', icon: 'bell', words: 'notifications inbox alerts bell unread', run: function(){ setTimeout(openPanel, 60); } }];
   };
 

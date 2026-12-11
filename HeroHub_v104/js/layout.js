@@ -936,6 +936,9 @@
   // (the top bar is hidden there). It stays clear of a side status bar and scrolls when the screen is short.
   function openMenuAt(anchor){
     var menu = document.getElementById('m-account-menu'); if(!menu || !anchor) return;
+    // The menu item is named after what it edits: Home (the phone and Duo Home, whose sheet is "Edit Home") under
+    // 1024 px, the Dashboard on wide screens.
+    var dn = document.querySelector('#m-menu-dash strong'); if(dn) dn.textContent = window.innerWidth < 1024 ? 'Edit Home' : 'Edit Dashboard';
     if(anchor.matches && anchor.matches('[data-md="account"]')) return openPop(menu, anchor);
     menu.classList.remove('is-pop'); menu.style.borderTopLeftRadius = '';
     if(menu.parentNode !== document.body) document.body.appendChild(menu);

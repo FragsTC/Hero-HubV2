@@ -31,7 +31,7 @@
     if(box){
       var was = {}; box.querySelectorAll('.ti-check').forEach(function(c){ if(c.checked) was[c.value] = 1; });
       box.innerHTML = TRUCK_CHECKS.map(function(c){
-        return '<label class="sa-switch-row' + (c.grounding ? ' is-grounding' : '') + '"><span>' + esc(c.label) + (c.grounding ? ' <em class="fo-must">Must pass</em>' : '') + '</span><input type="checkbox" class="ti-check" value="' + esc(c.label) + '" role="switch"' + (c.grounding ? ' data-grounding="1"' : '') + (was[c.label] ? ' checked' : '') + '></label>';
+        return '<label class="sa-switch-row' + (c.grounding ? ' is-grounding' : '') + '"><span>' + esc(window.hqCheckName ? window.hqCheckName(c.label) : c.label) + (c.grounding ? ' <em class="fo-must">Must Pass</em>' : '') + '</span><input type="checkbox" class="ti-check" value="' + esc(c.label) + '" role="switch"' + (c.grounding ? ' data-grounding="1"' : '') + (was[c.label] ? ' checked' : '') + '></label>';
       }).join('');
       box.dispatchEvent(new Event('change', { bubbles: true }));
     }
@@ -103,7 +103,7 @@
       return '<li class="ti-ed-row' + (c.grounding ? ' is-must' : '') + '">' +
         '<span class="ti-ed-move"><button type="button" data-up="' + i + '" aria-label="Move ' + esc(c.label) + ' up"' + (i ? '' : ' disabled') + '>' + ic('chevron-left', 16) + '</button><button type="button" data-down="' + i + '" aria-label="Move ' + esc(c.label) + ' down"' + (i < draft.length - 1 ? '' : ' disabled') + '>' + ic('chevron-right', 16) + '</button></span>' +
         '<input class="field-input" data-label="' + i + '" maxlength="60" value="' + esc(c.label) + '" aria-label="Check ' + (i + 1) + '">' +
-        '<label class="ti-ed-must"><input type="checkbox" data-must="' + i + '"' + (c.grounding ? ' checked' : '') + '><span>Must pass</span></label>' +
+        '<label class="ti-ed-must"><input type="checkbox" data-must="' + i + '"' + (c.grounding ? ' checked' : '') + '><span>Must Pass</span></label>' +
         '<button type="button" class="ti-ed-del" data-del="' + i + '" aria-label="Remove ' + esc(c.label) + '">' + ic('trash', 18) + '</button></li>';
     }).join('') || '<li class="ti-ed-empty">No checks yet. Add one below.</li>';
     ul.querySelectorAll('[data-label]').forEach(function(inp){ inp.oninput = function(){ draft[+inp.getAttribute('data-label')].label = inp.value; }; });

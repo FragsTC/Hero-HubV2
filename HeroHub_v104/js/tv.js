@@ -28,6 +28,8 @@ const first = (n) => words(n)[0] || '';
 const pl = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
 const ord = (n) => n + (n % 10 === 1 && n % 100 !== 11 ? 'st' : n % 10 === 2 && n % 100 !== 12 ? 'nd' : n % 10 === 3 && n % 100 !== 13 ? 'rd' : 'th');
 const cap = (s) => { s = String(s || ''); return s.charAt(0).toUpperCase() + s.slice(1); };
+// Title Case for a label that comes from the data (a shop record's name): small words stay lower in the middle.
+const tcl = (s) => String(s || '').split(' ').map((w, i, a) => i && i < a.length - 1 && /^(a|an|the|and|or|of|to|in|on|at|by|for|per|with)$/i.test(w) ? w.toLowerCase() : w.replace(/(^|[-\/])([a-z])/g, (m, p, c) => p + c.toUpperCase())).join(' ');
 const andList = (a) => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
 const I = {
  up:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg>',
@@ -52,18 +54,18 @@ const I = {
 // The ways to score. Labels are window.hqPointKinds' (js/preload.js), copied because the TV loads no app scripts.
 // KIND is keyed by the tv-board event kinds; the rest is the mockup's KIND map.
 const KIND = {
-  up: { l: 'Upsell approved', ic: 'sell', c: '', t: 'upsell approved' },
-  star5: { l: 'New five-star review', ic: 'star', c: 'r', t: 'new five-star review' },
-  compliment: { l: 'Customer compliment', ic: 'chat', c: '', t: 'customer compliment' },
-  photo: { l: 'Photo or video used', ic: 'cam', c: '', t: 'photo used on social' },
-  asked: { l: 'Asked for by name', ic: 'usr', c: 'r', t: 'asked for by name' }
+  up: { l: 'Upsell Approved', ic: 'sell', c: '', t: 'upsell approved' },
+  star5: { l: 'New Five-Star Review', ic: 'star', c: 'r', t: 'new five-star review' },
+  compliment: { l: 'Customer Compliment', ic: 'chat', c: '', t: 'customer compliment' },
+  photo: { l: 'Photo or Video Used', ic: 'cam', c: '', t: 'photo used on social' },
+  asked: { l: 'Asked for by Name', ic: 'usr', c: 'r', t: 'asked for by name' }
 };
 const CHIPS = [[3, 'approved upsell, plus 1 per hundred dollars of work'], [5, 'five-star review'], [5, 'asked for by name'],
   [5, 'no touch-ups all week'], [3, 'photo or video used online'], [2, 'customer compliment']];
-const RULES = [['sell', 'Approved upsell', '3 +', 'Log it in Hero HQ. When a manager approves it you get 3, plus 1 for every hundred dollars of work.'],
-  ['usr', 'Asked for by name', '5', 'A customer asks for you when they book.'],
-  ['star', 'Five-star review', '5', 'A customer names you in a five-star review.'],
-  ['shld', 'No touch-ups all week', '5', 'None of your jobs needed a touch-up. Needs 3 or more days worked.'],
+const RULES = [['sell', 'Approved Upsell', '3 +', 'Log it in Hero HQ. When a manager approves it you get 3, plus 1 for every hundred dollars of work.'],
+  ['usr', 'Asked for by Name', '5', 'A customer asks for you when they book.'],
+  ['star', 'Five-Star Review', '5', 'A customer names you in a five-star review.'],
+  ['shld', 'No Touch-Ups All Week', '5', 'None of your jobs needed a touch-up. Needs 3 or more days worked.'],
   ['cam', 'Photo or video used', '3', 'Your before-and-after shots get posted on our socials.'],
   ['chat', 'Customer compliment', '2', 'A customer calls or writes in to thank you.']];
 
@@ -140,8 +142,8 @@ function MI(k) {
   let trail = Array.isArray(P.pace) ? P.pace.map(Number) : [];
   trail = Array.from({ length: len }, (_, i) => (i < trail.length ? trail[i] : trail.length ? trail[trail.length - 1] : 0) || 0);
   return k === 'w'
-    ? { len, today, xl, trail, sub: 'Week of ' + monthDay(s), cs: 'this week', rcs: 'Top five, Monday to today', cdl: 'Week ends in', tl: "Last week's best", pc: "last week's best pace", secs: Math.max(0, Math.floor((P.end - n) / 1000)) }
-    : { len, today, xl, trail, sub: mon + ' race', cs: 'in ' + mon, rcs: 'Top five, ' + mon + ' 1 to today', cdl: mon + ' race ends in', tl: (last ? last + ' best' : 'Last month'), pc: (last ? last + "'s best pace" : "last month's best pace"), secs: Math.max(0, Math.floor((P.end - n) / 1000)) };
+    ? { len, today, xl, trail, sub: 'Week of ' + monthDay(s), cs: 'this week', rcs: 'Top five, Monday to today', cdl: 'Week Ends In', tl: "Last Week's Best", pc: "last week's best pace", secs: Math.max(0, Math.floor((P.end - n) / 1000)) }
+    : { len, today, xl, trail, sub: mon + ' Race', cs: 'in ' + mon, rcs: 'Top five, ' + mon + ' 1 to today', cdl: mon + ' Race Ends In', tl: (last ? last + ' Best' : 'Last Month'), pc: (last ? last + "'s best pace" : "last month's best pace"), secs: Math.max(0, Math.floor((P.end - n) / 1000)) };
 }
 
 // ---------- people ----------
@@ -289,8 +291,8 @@ function firstToday() {
 function marks(p, k) {
   const v = pts(p, k), o = [], ft = firstToday(), x = p[k] || {};
   if (k === 'w' && v >= 100) o.push(['gd', '100 club', I.crown.replace('<svg ', '<svg style="width:20px;height:15px" ')]);
-  if (k === 'w' && x.best > 0 && v > x.best) o.push(['gd', 'Best week', I.star]);
-  if (ft && ft.id === p.id) o.push(['fb', 'First today', I.flag]);
+  if (k === 'w' && x.best > 0 && v > x.best) o.push(['gd', 'Best Week', I.star]);
+  if (ft && ft.id === p.id) o.push(['fb', 'First Today', I.flag]);
   if (k === 'w' && x.streak >= 2) o.push(['st', x.streak + '-day streak', I.flame]);
   return o;
 }
@@ -406,31 +408,31 @@ const SL = [
     return { gold: 1, t: 'Tech of the Month', s: srv.month.label_last || 'Last month', h: `${slideAv(p)}<div><div class="nm">${esc(p.n)}</div><div class="big g"><b>${+c.total || 0}</b><span>points</span></div></div>` };
   },
   () => { const p = list(mode).filter((x) => x[mode].streak >= 2).sort((a, b) => b[mode].streak - a[mode].streak)[0]; if (!p) return null;
-    return { t: 'Hot streak', s: 'Most days in a row with an approved upsell', h: `${slideAv(p)}<div><div class="nm">${esc(p.n)}</div><div class="big w"><b>${p[mode].streak}</b><span>days in a row</span></div></div>` }; },
+    return { t: 'Hot Streak', s: 'Most days in a row with an approved upsell', h: `${slideAv(p)}<div><div class="nm">${esc(p.n)}</div><div class="big w"><b>${p[mode].streak}</b><span>days in a row</span></div></div>` }; },
   () => { // places gained since the start of today
     const k = mode, ti = todayIdx(k); if (ti < 1) return null;
     const s = sorted(k), y = list(k).sort((a, b) => (b[k].days[ti - 1] || 0) - (a[k].days[ti - 1] || 0) || a.n.localeCompare(b.n));
     const best = s.map((p) => ({ p, c: y.indexOf(p) - s.indexOf(p) })).sort((a, b) => b.c - a.c)[0]; if (!best || best.c < 1) return null;
-    return { t: 'Biggest climber', s: 'Places gained today', h: `${slideAv(best.p)}<div><div class="nm">${esc(best.p.n)}</div><div class="big u"><b>+${best.c}</b><span>${best.c === 1 ? 'place' : 'places'}, now ${ord(s.indexOf(best.p) + 1)}</span></div></div>` };
+    return { t: 'Biggest Climber', s: 'Places gained today', h: `${slideAv(best.p)}<div><div class="nm">${esc(best.p.n)}</div><div class="big u"><b>+${best.c}</b><span>${best.c === 1 ? 'place' : 'places'}, now ${ord(s.indexOf(best.p) + 1)}</span></div></div>` };
   },
   () => { const r = races(1)[0]; if (!r) return null;
-    return { t: 'Closest race', s: `For ${ord(r.j)} ${MI(mode).cs}`, h: `<div class="duo2">${av(r.b)}${av(r.a)}</div><div><div class="nm">${esc(first(r.b.n))} is ${r.gap === 0 ? 'level with' : pl(r.gap, 'point') + ' behind'} ${esc(first(r.a.n))}</div><div class="tx">One upsell would change it.</div></div>` }; },
+    return { t: 'Closest Race', s: `For ${ord(r.j)} ${MI(mode).cs}`, h: `<div class="duo2">${av(r.b)}${av(r.a)}</div><div><div class="nm">${esc(first(r.b.n))} is ${r.gap === 0 ? 'level with' : pl(r.gap, 'point') + ' behind'} ${esc(first(r.a.n))}</div><div class="tx">One upsell would change it.</div></div>` }; },
   () => { const p = list('w').sort((a, b) => b.w.s5 - a.w.s5)[0]; if (!p || p.w.s5 < 1) return null;
-    return { t: 'Most five-star reviews', s: 'This week, 5 points each', h: `${slideAv(p)}<div><div class="nm">${esc(p.n)}</div><div class="big g"><b>${p.w.s5}</b><span>five-star reviews</span></div></div>` }; },
+    return { t: 'Most Five-Star Reviews', s: 'This week, 5 points each', h: `${slideAv(p)}<div><div class="nm">${esc(p.n)}</div><div class="big g"><b>${p.w.s5}</b><span>five-star reviews</span></div></div>` }; },
   () => { const f = firstToday(); if (!f) return null; const p = PP[f.id];
-    return { t: 'First on the board today', s: 'First approved upsell this morning', h: `${slideAv(p)}<div><div class="nm">${esc(p.n)}</div><div class="big b"><b>${esc(f.time)}</b><span>${f.ap}${f.job ? ', ' + esc(f.job) : ''}</span></div></div>` }; },
+    return { t: 'First on the Board Today', s: 'First approved upsell this morning', h: `${slideAv(p)}<div><div class="nm">${esc(p.n)}</div><div class="big b"><b>${esc(f.time)}</b><span>${f.ap}${f.job ? ', ' + esc(f.job) : ''}</span></div></div>` }; },
   // ---- from Hero HQ (hub_tv_board.hq): always has something, so the card keeps moving on a quiet day ----
-  () => ({ t: 'How to earn points', s: 'Upsells also earn +1 for every $100', h: `<div class="earn">${CHIPS.map((c, i) => `<div><b>+${c[0]}</b><span>${esc(EARN[i] || c[1])}</span></div>`).join('')}</div>` }),
+  () => ({ t: 'How to Earn Points', s: 'Upsells also earn +1 for every $100', h: `<div class="earn">${CHIPS.map((c, i) => `<div><b>+${c[0]}</b><span>${esc(EARN[i] || c[1])}</span></div>`).join('')}</div>` }),
   () => { const a = hq().announcement; if (!a || !a.title) return null;
     return { t: 'Announcement', s: [a.author ? 'From ' + a.author : '', a.ts > 1e11 ? monthDay(+a.ts) : ''].filter(Boolean).join(', ') || 'Latest from Hero HQ',
       h: `<div class="ann"><span class="ai">${MEGA}</span><div><div class="nm">${esc(a.title)}</div>${a.body ? `<div class="tx">${esc(a.body)}</div>` : ''}</div></div>` }; },
   ...[0, 1, 2].map((i) => () => { const x = (hq().shouts || [])[i]; if (!x || !x.to) return null;
     const p = who({ staff_id: x.to_id || 'shout-' + x.to, name: x.to });
-    return { t: 'Shout-out', s: x.from ? 'From ' + x.from : 'From the team', h: `${slideAv(p).replace('sav', 'sav sm')}<div class="sho"><div class="nm">${esc(x.to)}</div><div class="tx">\u201c${esc(x.reason)}\u201d</div></div>` }; }),
+    return { t: 'Shout-Out', s: x.from ? 'From ' + x.from : 'From the team', h: `${slideAv(p).replace('sav', 'sav sm')}<div class="sho"><div class="nm">${esc(x.to)}</div><div class="tx">\u201c${esc(x.reason)}\u201d</div></div>` }; }),
   () => { const u = (hq().upcoming || []).filter((e) => e && e.title && /^\d{4}-\d{2}-\d{2}$/.test(e.date)); if (!u.length) return null;
-    return { t: 'Coming up', s: 'The next seven days', h: `<div class="up${u.length === 1 ? ' one' : ''}">${u.map((e) => `<div><b>${esc(dayLabel(e.date))}</b><span>${esc(e.title)}</span></div>`).join('')}</div>` }; }
+    return { t: 'Coming Up', s: 'The next seven days', h: `<div class="up${u.length === 1 ? ' one' : ''}">${u.map((e) => `<div><b>${esc(dayLabel(e.date))}</b><span>${esc(e.title)}</span></div>`).join('')}</div>` }; }
 ];
-const EARN = ['Approved upsell', 'Five-star review', 'Asked for by name', 'No touch-ups', 'Photo or video', 'Compliment'];
+const EARN = ['Approved Upsell', 'Five-Star Review', 'Asked for by Name', 'No Touch-Ups', 'Photo or Video', 'Compliment'];
 const MEGA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 10.5v3a1 1 0 0 0 1 1H7l6 4.5V5L7 9.5H4.5a1 1 0 0 0-1 1Z"/><path d="M16.5 9a4 4 0 0 1 0 6"/><path d="M19 6.5a7.5 7.5 0 0 1 0 11"/></svg>';
 const hq = () => (srv && srv.hq && typeof srv.hq === 'object' ? srv.hq : {});
 function dayLabel(iso) {   // "Today", "Tomorrow", else "Wed, Dec 9" (calendar dates are ET days)
@@ -518,7 +520,7 @@ function winMoment(p, e, from, to, pb) {
 function shout(sh) {
   const p = who(sh);
   $('win').classList.remove('gold');
-  $('wi').innerHTML = `${p ? `<div class="wav"><span class="ring"></span>${av(p)}</div>` : ''}<div class="k">Shout-out from the managers</div>${p ? `<div class="n">${esc(p.n)}</div>` : ''}<div class="j" style="max-width:1100px">${esc(sh.text)}</div><div class="mv2" style="margin-top:40px">${I.mega.replace('<svg ', '<svg style="color:#8FCBF2" ')}Sent from Hero HQ by a manager</div>`;
+  $('wi').innerHTML = `${p ? `<div class="wav"><span class="ring"></span>${av(p)}</div>` : ''}<div class="k">Shout-Out from the Managers</div>${p ? `<div class="n">${esc(p.n)}</div>` : ''}<div class="j" style="max-width:1100px">${esc(sh.text)}</div><div class="mv2" style="margin-top:40px">${I.mega.replace('<svg ', '<svg style="color:#8FCBF2" ')}Sent from Hero HQ by a manager</div>`;
   burst($('win'), false); markBig(); show('win', 6500);
 }
 function overtake(p, q, place) {
@@ -551,9 +553,9 @@ function recapHtml() {
   const foot = s.length > 1 ? (pts(s[0], 'w') > pts(s[1], 'w') ? `Today: <b>${esc(first(s[0].n))}</b> is on top. The week resets Monday.` : `Today: <b>${esc(first(s[0].n))}</b> and <b>${esc(first(s[1].n))}</b> are level at the top. The week resets Monday.`)
     : s.length ? `Today: <b>${esc(first(s[0].n))}</b> leads. The week resets Monday.` : 'Today: the first approved upsell takes the lead.';
   return `<div class="d">${esc(date)}</div><h2>Good work ${when}, crew</h2>
-   <div class="cols"><div class="col"><small>Top seller</small>${top ? `<div class="who"><div class="wv"><span class="ring"></span>${av(top.p)}</div><div><b>${esc(top.p.n)}</b><div class="sub">${tu ? pl(tu, 'upsell') + ' approved, ' : ''}${pl(top.v, 'point')}</div></div></div>` : '<div class="sub" style="margin-top:20px">Nobody on the board</div>'}</div>
-   <div class="col"><small>Upsells approved</small><div class="big">${n(L.ups)}</div><div class="sub">${pl(L.ups.reduce((a, e) => a + (+e.points || 0), 0), 'point')} for the crew</div></div>
-   <div class="col"><small>New five-star reviews</small><div class="big">${n(L.rev)}</div><div class="sub">${pl(L.rev.length * 5, 'point')} for the crew</div></div></div>
+   <div class="cols"><div class="col"><small>Top Seller</small>${top ? `<div class="who"><div class="wv"><span class="ring"></span>${av(top.p)}</div><div><b>${esc(top.p.n)}</b><div class="sub">${tu ? pl(tu, 'upsell') + ' approved, ' : ''}${pl(top.v, 'point')}</div></div></div>` : '<div class="sub" style="margin-top:20px">Nobody on the board</div>'}</div>
+   <div class="col"><small>Upsells Approved</small><div class="big">${n(L.ups)}</div><div class="sub">${pl(L.ups.reduce((a, e) => a + (+e.points || 0), 0), 'point')} for the crew</div></div>
+   <div class="col"><small>New Five-Star Reviews</small><div class="big">${n(L.rev)}</div><div class="sub">${pl(L.rev.length * 5, 'point')} for the crew</div></div></div>
    <div class="foot">${foot}</div>`;
 }
 function nightHtml() {
@@ -583,7 +585,7 @@ function setFresh(on) {
     $('fr').innerHTML = freshHtml();
     const c = srv.week.champion_last, p = who(c);
     $('frc').style.display = p ? '' : 'none';
-    $('frc').innerHTML = p ? `${av(p)}<div><small>Last week's champion</small><b>${esc(p.n)}, ${pl(+c.total || 0, 'point')}</b></div>` : '';
+    $('frc').innerHTML = p ? `${av(p)}<div><small>Last Week's Champion</small><b>${esc(p.n)}, ${pl(+c.total || 0, 'point')}</b></div>` : '';
     if (!freshOn) { freshOn = true; show('fresh', 0); }
   } else if (freshOn) { freshOn = false; $('fresh').classList.remove('on'); }
 }
@@ -613,8 +615,8 @@ function huddle(done) {
   const rc = races(3);
   const steps = [
     [L.label, `<div class="ri" style="width:auto">${recapHtml()}</div>`],
-    ['This week', `<h2>This week's standings</h2><div class="sb">${MI('w').secs > 0 ? 'Resets Monday. ' : ''}Points this week come from:</div><div class="rules">${CHIPS.map((c) => `<span><b>${c[0]}</b> ${esc(c[1])}</span>`).join('')}</div><div style="margin-top:34px">${rows || '<div class="sb">Everyone starts at 0 this week. The first approved upsell takes the lead.</div>'}</div>`],
-    ['Races to watch', `<h2>Races to watch today</h2><div class="sb">${rc.length ? 'One upsell changes each of these.' : 'Races start with the first approved upsells.'}</div><div class="races">${rc.map((r) => `<div class="race"><div class="duo2">${av(r.b)}${av(r.a)}</div><b>${esc(first(r.b.n))} vs ${esc(first(r.a.n))}</b><span>For ${ord(r.j)} place</span><div class="g">${r.gap === 0 ? 'Level' : r.gap}<small>${r.gap === 0 ? 'on points' : r.gap === 1 ? 'point apart' : 'points apart'}</small></div></div>`).join('')}</div>`]];
+    ['This Week', `<h2>This Week's Standings</h2><div class="sb">${MI('w').secs > 0 ? 'Resets Monday. ' : ''}Points this week come from:</div><div class="rules">${CHIPS.map((c) => `<span><b>${c[0]}</b> ${esc(c[1])}</span>`).join('')}</div><div style="margin-top:34px">${rows || '<div class="sb">Everyone starts at 0 this week. The first approved upsell takes the lead.</div>'}</div>`],
+    ['Races to Watch', `<h2>Races to Watch Today</h2><div class="sb">${rc.length ? 'One upsell changes each of these.' : 'Races start with the first approved upsells.'}</div><div class="races">${rc.map((r) => `<div class="race"><div class="duo2">${av(r.b)}${av(r.a)}</div><b>${esc(first(r.b.n))} vs ${esc(first(r.a.n))}</b><span>For ${ord(r.j)} place</span><div class="g">${r.gap === 0 ? 'Level' : r.gap}<small>${r.gap === 0 ? 'on points' : r.gap === 1 ? 'point apart' : 'points apart'}</small></div></div>`).join('')}</div>`]];
   o.querySelector('.segs').innerHTML = steps.map(() => '<i></i>').join('');
   o.querySelector('#hsl').innerHTML = steps.map((st) => `<div class="hs">${st[1]}</div>`).join('');
   o.style.setProperty('--hd', D / 1000 + 's'); show('huddle', 0); busy = true;
@@ -726,11 +728,11 @@ const IC = {
 const STAR = '<svg viewBox="0 0 24 24"><path fill="currentColor" d="m12 2.8 2.8 5.7 6.3.9-4.6 4.4 1.1 6.2L12 17l-5.6 3 1.1-6.2-4.6-4.4 6.3-.9z"/></svg>';
 const CROWN = '<svg class="cwn" viewBox="0 0 46 36"><path fill="currentColor" d="M3 30 0 8l12 9L23 0l11 17 12-9-3 22z"/><rect fill="currentColor" x="3" y="31" width="40" height="5" rx="2"/></svg>';
 // Badge keys from the contract, in the order they show on a card.
-const BD = { first: { ic: 'flag', c: '#3BA3E6', t: 'First on the board', d: 'First approved upsell of the week' },
-  stars: { ic: 'star', c: '#E3B65B', t: 'Five stars', d: '5 five-star reviews in a week' },
-  streak: { ic: 'flame', c: '#F5A35C', t: 'On a roll', d: '10-day upsell streak' },
-  grand: { ic: 'usd', c: '#5EE6A8', t: 'Grand month', d: '$1,000 earned in a month' },
-  ace: { ic: 'up', c: '#4FE3C4', t: 'Upsell ace', d: '10 approved upsells in a month' } };
+const BD = { first: { ic: 'flag', c: '#3BA3E6', t: 'First on the Board', d: 'First approved upsell of the week' },
+  stars: { ic: 'star', c: '#E3B65B', t: 'Five Stars', d: '5 five-star reviews in a week' },
+  streak: { ic: 'flame', c: '#F5A35C', t: 'On a Roll', d: '10-day upsell streak' },
+  grand: { ic: 'usd', c: '#5EE6A8', t: 'Grand Month', d: '$1,000 earned in a month' },
+  ace: { ic: 'up', c: '#4FE3C4', t: 'Upsell Ace', d: '10 approved upsells in a month' } };
 // Tints of a badge colour, as custom properties (no color-mix, which an older TV browser may not have).
 function tint(hex) {
   const n = parseInt(hex.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255], a = (x) => `rgba(${c.join(',')},${x})`;
@@ -860,9 +862,9 @@ function drawHall() {
   const lw = (() => { const p = et(dayStart(dayNo(srv.week.start) - 7) + 12 * 3600e3); return MONTHS[p.m - 1].slice(0, 3) + ' ' + p.d; })();
   const ctNew = setHtml($('cts'), (srv.champions || []).slice(0, 5).map((c, k) => { const p = who(c); if (!p) return '';
     const w = words(p.n), nm = w.length > 1 ? w[0] + ' ' + w[w.length - 1][0] + '.' : p.n;
-    return `<div class="ct${k === 0 ? ' last' : ''}"><span class="cw">${k === 0 && c.label === lw ? 'Last week' : 'Week of ' + esc(c.label || '')}</span>${av(p)}<b class="cn">${esc(nm)}</b><span class="cpt">${fmtN(c.total)}<small> pts</small></span><i class="glw"></i></div>`; }).join(''));
+    return `<div class="ct${k === 0 ? ' last' : ''}"><span class="cw">${k === 0 && c.label === lw ? 'Last Week' : 'Week of ' + esc(c.label || '')}</span>${av(p)}<b class="cn">${esc(nm)}</b><span class="cpt">${fmtN(c.total)}<small> pts</small></span><i class="glw"></i></div>`; }).join(''));
   if (ctNew) $('cts').querySelectorAll('.cn').forEach((e) => fitTx(e, 14));
-  setHtml($('rcs'), (srv.records || []).slice(0, 4).map((r) => r && r.t ? `<div class="rc" data-k="${esc(r.k)}"><i class="hi"></i><div><small>${esc(r.t)}</small><b>${esc(r.name || '')}</b></div><em>${fmtN(r.v)}${r.unit ? `<small>${esc(r.unit)}</small>` : ''}</em></div>` : '').join(''));
+  setHtml($('rcs'), (srv.records || []).slice(0, 4).map((r) => r && r.t ? `<div class="rc" data-k="${esc(r.k)}"><i class="hi"></i><div><small>${esc(tcl(r.t))}</small><b>${esc(r.name || '')}</b></div><em>${fmtN(r.v)}${r.unit ? `<small>${esc(r.unit)}</small>` : ''}</em></div>` : '').join(''));
 }
 
 // ---------- countdown: split-flap tiles ----------
@@ -981,7 +983,7 @@ function reviewFly(plus, target, cb) {
 async function mBadge(it) {
   const b = BD[it.key], p = who({ staff_id: it.id }) || null; if (!b || !p) return;
   const g = G(), o = $('bgo'); Object.entries(tint(b.c)).forEach(([k, v]) => o.style.setProperty(k, v));
-  o.innerHTML = `<p class="rk">New badge</p><div class="med">${IC[b.ic]}</div><h3>${esc(b.t)}</h3><p class="sub">${esc(p.n)} · ${esc(b.d)}</p>`;
+  o.innerHTML = `<p class="rk">New Badge</p><div class="med">${IC[b.ic]}</div><h3>${esc(b.t)}</h3><p class="sub">${esc(p.n)} · ${esc(b.d)}</p>`;
   const tl = ovIn(o).from('#bgo .med', { scale: 0, rotation: -120, duration: D(.8), ease: 'back.out(1.8)' }, '<.15')
     .call(() => confetti(960, 400, 40), null, '<.35')
     .from('#bgo h3, #bgo .sub', { y: 20, opacity: 0, duration: D(.45), stagger: D(.1), ease: 'power3.out' }, '<.1');
@@ -1010,14 +1012,14 @@ async function mGoal(it) {
     const m = $('gms').querySelector(`.ms[data-v="${r.at}"]`);
     if (m) g.fromTo(m.querySelector('.pin'), { scale: L ? 1 : .4 }, { scale: 1, duration: D(.7), ease: 'back.out(3)' });
     confetti(56 + 30 + gx(r.at), 666 + 165, 50);
-    tick.push({ n: 'The crew', ms: `unlocks ${r.name}`, icon: IC[r.icon] });
+    tick.push({ n: 'The Crew', ms: `unlocks ${r.name}`, icon: IC[r.icon] });
   });
   ticker();
   await wait(2.2);
   if (!it.hit) return;
   const rw = goalRewards(), last = rw[rw.length - 1], ob = $('bgo'), pk = srv.goal.period === 'm' ? 'm' : 'w';
   Object.entries(tint('#E3B65B')).forEach(([k, v]) => ob.style.setProperty(k, v));
-  ob.innerHTML = `<p class="rk">Shop goal hit</p><div class="med">${IC[last.icon]}</div><h3>${esc(cap(last.name))} is on us</h3><p class="sub">The crew made ${fmtN(srv.goal.target)} points ${pk === 'w' ? 'this week' : 'in ' + MONTHS[et(per('m').start).m - 1]}. Nice work, everyone.</p>`;
+  ob.innerHTML = `<p class="rk">Shop Goal Hit</p><div class="med">${IC[last.icon]}</div><h3>${esc(cap(last.name))} is on us</h3><p class="sub">The crew made ${fmtN(srv.goal.target)} points ${pk === 'w' ? 'this week' : 'in ' + MONTHS[et(per('m').start).m - 1]}. Nice work, everyone.</p>`;
   const tl = ovIn(ob).from('#bgo .med', { scale: 0, rotation: -120, duration: D(.8), ease: 'back.out(1.8)' }, '<.15')
     .call(() => { confetti(700, 420, 70); confetti(1220, 420, 70); }, null, '<.35')
     .from('#bgo h3, #bgo .sub', { y: 20, opacity: 0, duration: D(.45), stagger: D(.1), ease: 'power3.out' }, '<.1');
@@ -1079,7 +1081,7 @@ async function mSpot(it) {
     <div class="sp-s">#${s.indexOf(p) + 1} this week · ${fmtN(x.total)} pts</div>
     <div class="sp-g"><div><b data-v="${x.up}">0</b><small>${x.up === 1 ? 'upsell' : 'upsells'}</small></div><div><b data-v="${x.s5}">0</b><small>5-star ${x.s5 === 1 ? 'review' : 'reviews'}</small></div><div><b class="usd" data-v="${x.usd}" data-usd="1">$0</b><small>earned</small></div><div><b data-v="${x.streak}">0</b><small>day streak</small></div></div>
     ${x.best > 0 ? `<div class="sp-best">${x.total > x.best ? `Best week yet, past ${fmtN(x.best)} pts` : `Best week ever: ${fmtN(x.best)} pts`}</div>` : ''}
-    <div class="sp-b">${bds.map((k) => `<span>${bdOne(k)}${esc(BD[k].t)}</span>`).join('') || '<span class="none">No badges yet</span>'}</div></div>`;
+    <div class="sp-b">${bds.map((k) => `<span>${bdOne(k)}${esc(BD[k].t)}</span>`).join('') || '<span class="none">No Badges Yet</span>'}</div></div>`;
   fitTx(o.querySelector('.sp-n'), 52);
   const tl = ovIn(o).from('#sp .sp-av', { scale: .6, opacity: 0, duration: D(.6), ease: 'back.out(1.6)' }, '<.15')
     .from('#sp .sp-k, #sp .sp-n, #sp .sp-s', { y: 24, opacity: 0, duration: D(.45), stagger: D(.08), ease: 'power3.out' }, '<.1')
@@ -1138,10 +1140,10 @@ async function mRecord(it) {
   cheap = false;
   const pace = paceWatch();   // how this screen is keeping up, measured on the build-up before the break
   o.innerHTML = `<i class="rays"></i>
-    <div class="win"><p class="rk">New shop record</p><h3 class="ttl">${esc(r.t)}</h3>
+    <div class="win"><p class="rk">New Shop Record</p><h3 class="ttl">${esc(tcl(r.t))}</h3>
       <div class="hero"><div class="hav">${av(p)}</div><b class="num">${fmtN(nv)}</b></div>
       <p class="who">${esc(p.n)}<small>${pv ? `Beat ${esc(first(ph.n))}'s ${fmtN(pv.v)} from ${esc(when(pv))}` : 'The first to set it'}</small></p></div>
-    ${pv ? `<div class="rglow"></div><div class="rcard"><p class="rl">Shop record</p><p class="rt">${esc(r.t)}</p><b class="rnum">${fmtN(pv.v)}</b>
+    ${pv ? `<div class="rglow"></div><div class="rcard"><p class="rl">Shop Record</p><p class="rt">${esc(tcl(r.t))}</p><b class="rnum">${fmtN(pv.v)}</b>
       <div class="rh">${av(ph)}<b>${esc(ph.n)}</b><span>· set ${esc(when(pv))}</span></div>
       <svg viewBox="0 0 560 620" aria-hidden="true"><path pathLength="1" d="${cracks(IX, IY)}"/><path pathLength="1" d="${cracks(IX + 20, IY - 10)}" style="stroke-width:2;opacity:.7"/></svg></div>
     <div class="rchip"><div>${av(p)}<p>${esc(p.n)}</p><small>${mo ? 'this month' : 'this week'}</small><b>0</b></div></div>` : ''}
@@ -1348,6 +1350,9 @@ const MOM = { rec: mRecord, badge: mBadge, goal: mGoal, check: mCheck, ignite: m
 // timer or number carries over and no real number flashes before the demo: the demo flag in localStorage starts the
 // demo straight away after that reload.
 const DEMO_URL = /[?&]demo(?:[=&]|$)/.test(location.search);
+// tv.html?demo=<beat> (big, badge, shout, check, spot, ignite, champ, huddle) starts the demo loop at that beat, to
+// check one moment without waiting for it to come round.
+const DEMO_START = (/[?&]demo=([a-z]+)/.exec(location.search) || [])[1] || '';
 // Pacing: a calm board, not a highlight reel. A beat comes at most every DEMO_STEP, and only once the board has been
 // quiet (no moment up, nothing queued, no points flying) for DEMO_REST. Big moments (an overtake or win card, a
 // shout-out, the huddle, every featured moment) start at least DEMO_GAP apart, about one every 30 seconds; in between,
@@ -1392,7 +1397,7 @@ function demoPeriods() {
 }
 // The crew as the mockup had it, with running totals by day (spread over the days so far) for the points race.
 function demoWorld() {
-  const P = demoPeriods(), W = { n: 0, beat: 0, mode: 'w', cmd: null, shout: null, events: [], badges: [], checks: [], born: Date.now() };
+  const P = demoPeriods(), W = { n: 0, beat: Math.max(0, DEMO_BEATS.indexOf(DEMO_START)), mode: 'w', cmd: null, shout: null, events: [], badges: [], checks: [], born: Date.now() };
   W.people = DEMO_RAW.map((r, i) => {
     let id = 'demo-' + (i + 1) + '-' + r[0].split(' ')[0].toLowerCase();
     while (hue(id) >= 245 && hue(id) <= 335) id += 'x';   // avatar colours: no violet or purple (DESIGN.md)
@@ -1436,7 +1441,7 @@ function demoBoard() {
   const evs = (k) => W.events.filter((e) => e.ts >= P[k].s && e.ts < P[k].e).slice(-20).reverse();
   const crew = ppl.reduce((a, q) => a + q.w.total, 0);
   const best = (f) => ppl.slice().sort((a, b) => f(b) - f(a))[0];
-  const T = { pts: ['Most points in a week', (q) => q.w.total, 'pts'], rev: ['Most 5-star reviews in a week', (q) => q.w.s5, ''], up: ['Most upsells in a week', (q) => q.w.up, ''], mpts: ['Most points in a month', (q) => q.m.total, 'pts'] };
+  const T = { pts: ['Most Points in a Week', (q) => q.w.total, 'pts'], rev: ['Most 5-Star Reviews in a Week', (q) => q.w.s5, ''], up: ['Most Upsells in a Week', (q) => q.w.up, ''], mpts: ['Most Points in a Month', (q) => q.m.total, 'pts'] };
   const records = Object.keys(T).map((k) => {
     const [t, f, unit] = T[k], h = W.rec[k], c = best(f);
     return f(c) > h.v ? { k, t, v: f(c), unit, staff_id: c.id, name: c.n, label: k === 'mpts' ? MONTHS[et(P.m.s).m - 1] : shortDay(P.w.s), this_period: true, prev: { v: h.v, staff_id: h.q.id, name: h.q.n, label: h.label } }

@@ -201,7 +201,8 @@
     // ---- Notifications for the persona: a few unread, the rest read ----
     // Links as the database's triggers write them (hub_private.notify in the migrations): a chat notification names
     // its conversation, '#teamchat:<channel>', 'dm-<sender id>', 'gr-<group id>' or 'pj-<project id>'; a board one
-    // names its item, '#boards?item=<id>'. Boards are for managers, so only they get board notifications.
+    // names its item, '#boards?item=<id>'. Boards are for managers, so only they get board notifications; the same goes
+    // for the weekly digest (hub_private.monday_digest sends it to hub_private.managers() only, the roles that can open it).
     var chat = function(conv){ return '#teamchat:' + conv; };
     var boardItem = (st.hub_board_items || []).filter(function(i){ return i.title === 'Callback About Skylight Cleaning Quote'; })[0]
       || (st.hub_board_items || []).filter(function(i){ return !i.done_at; })[0];
@@ -212,7 +213,6 @@
       ['pto_decided', 'Time off approved', 'Your request for next Friday was approved by ' + casey.display_name + '.', '#timeoff', 2, 10, true],
       ['uniform_update', 'Uniform order delivered', '2 T-shirts, 1 hat · Pick them up in the shop.', '#uniforms', 3, 11, true],
       ['group', 'New message in Saturday Crew', gOther[2].display_name + ': Weather looks clear for Saturday.', chat('gr-' + gId), 0, 6.6, true],
-      ['digest', 'Your weekly digest is ready', 'Points, reviews and upsells for the week.', '#digest', 5, 7, true],
       ['project', 'Added to Maple Ridge HOA', casey.display_name + ' added you to a project channel.', chat(m1), 9, 9.3, true]
     ] : [
       ['pto_request', 'Time off request from ' + maria.display_name, 'Friday, one day. Waiting for your review.', '#timeoff', 0, 8.2, false],

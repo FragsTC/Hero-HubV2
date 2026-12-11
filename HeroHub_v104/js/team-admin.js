@@ -167,7 +167,7 @@
 
   // ---- Phones and small tablets (under 1024 px; css/pgx-team.css): everyone's initials in the blue page hero
   // (js/page-hero.js), a coloured tag per person for their access, and a tap opens their phone, truck and status. ----
-  var TAGS = { field: ['Field tech', 'mint'], sales: ['Sales', 'butter'], manager: ['Manager', 'sky'], admin: ['Admin', 'sky'] };
+  var TAGS = { field: ['Field Tech', 'mint'], sales: ['Sales', 'butter'], manager: ['Manager', 'sky'], admin: ['Admin', 'sky'] };
   function tagOf(x){
     var uid = uidOf(x), st = uid && S.staff[uid];
     if(st && TAGS[st.role]) return TAGS[st.role];
@@ -181,7 +181,7 @@
     return n ? (window.empProfileData || []).filter(function(r){ return (r.name || '') === n; })[0] : null;
   }
   // Phones: filter by access with a row of chips (admins also get Hasn't signed in and Access off when anyone is).
-  var P = { role: '' }, ORDER = ['Field tech', 'Sales', 'Manager', 'Office', 'Admin', 'Team'];
+  var P = { role: '' }, ORDER = ['Field Tech', 'Sales', 'Manager', 'Office', 'Admin', 'Team'];
   function phoneOn(){ return !!(window.hqHero && window.hqHero.phone()); }
   function phoneChips(all){
     var card = document.querySelector('#profiles .m-table-card'), bar = card && card.querySelector('.m-table-toolbar'); if(!bar) return;
@@ -209,6 +209,22 @@
     if(f.charAt(0) === '!'){ S.filter = f.slice(1); P.role = ''; } else { S.filter = 'all'; P.role = f; }
     window.empProfileRender();
   });
+  // "Working today" is Home's Team Today count on every layout: the crew (active staff who aren't managers or admins,
+  // plus anyone who logged a Start today) minus who has approved time off today. Home's numbers (js/today.js,
+  // window.hqTodayData.team) are used when they're loaded; otherwise the same crew rule over the directory, with the
+  // same approved-time-off-today source this page already reads.
+  function crewToday(all, wk){
+    var tm = window.hqTodayData && window.hqTodayData.team;
+    if(tm && tm.total){ var o = (tm.off || []).length; return { total: tm.total, working: tm.total - o, off: o }; }
+    var crew = all.filter(function(x){
+      var uid = uidOf(x), st = uid && S.staff[uid], r = String((st && st.role) || '').toLowerCase();
+      if(r) return r !== 'admin' && r !== 'manager';
+      return tagOf(x)[1] !== 'sky';
+    });
+    var off = crew.filter(function(x){ return wk.today[keyOf(x)]; }).length;
+    return { total: crew.length, working: crew.length - off, off: off };
+  }
+  document.addEventListener('hq:today', function(){ var s = document.getElementById('profiles'); if(s && s.classList.contains('active')) try{ phoneTeam(); }catch(e){} });
   function phoneTeam(){
     var scr = document.getElementById('profiles'), body = scr && scr.querySelector('.tool-body'); if(!body) return;
     var host = document.getElementById('pgx-team-hero');
@@ -235,13 +251,13 @@
       body: '<div class="pgx-tm-eh">No one here yet</div><div class="pgx-hsub">' + (isAdmin() ? 'Add each person with Add person and they show up here.' : 'People show up here once an admin adds them.') + '</div>' })) : ''; return; }
     var online = {}; try{ (window.tcOnlineList ? window.tcOnlineList() : []).forEach(function(o){ if(o && o.uid) online[o.uid] = 1; }); }catch(e){}
     var on = all.filter(function(x){ return online[uidOf(x)]; }).length;
-    var ph = phoneOn(), wk = ph ? offWeek(all) : { today: {}, list: [], days: [] }, offNow = all.filter(function(x){ return wk.today[keyOf(x)]; });
-    var work = all.length - offNow.length, max = all.length > 7 ? 6 : 7;
+    var ph = phoneOn(), wk = offWeek(all);
+    var cc = crewToday(all, wk), work = cc.working, max = all.length > 7 ? 6 : 7;
     var faces = all.slice(0, max).map(function(x, i){ var t = tagOf(x), o = wk.today[keyOf(x)]; return '<span class="pgx-face is-' + t[1] + (o ? ' pgx-is-off' : '') + '" style="--i:' + i + '" title="' + esc(x.name || '') + (o ? ', off today' : online[uidOf(x)] ? ', online now' : '') + '">' + esc(ini(x.name)) + (online[uidOf(x)] ? '<i></i>' : '') + '</span>'; }).join('')
       + (all.length > max ? '<span class="pgx-face is-more" style="--i:' + max + '">+' + (all.length - max) + '</span>' : '');
     var big = work ? '<div class="pgh-big pgx-tm-big"><span>' + work + '</span><u>working today</u></div>' : '<div class="pgx-tm-eh">Everyone’s off today</div>';
     var line = [on ? on + ' online now' : 'No one online right now'];
-    if(work && offNow.length) line.push(offNow.length + ' off today');
+    if(work && cc.off) line.push(cc.off + ' off today');
     host.innerHTML = window.hqHero ? swap(window.hqHero({ icon: 'users', title: 'Team Directory', sub: all.length + (all.length === 1 ? ' person' : ' people'), cls: 'pgx-team-hero' + (still ? ' pgx-still' : ''),
       body: big + '<div class="pgx-faces" aria-hidden="true">' + faces + '</div><div class="pgx-hsub">' + esc(line.join(' · ')) + '</div>', aside: ph ? offAside(wk) : null })) : '';
   }
@@ -292,7 +308,7 @@
     TO.live = true; var tm = 0;
     try{ HubDB.subscribe('hub_time_off_requests', function(){ clearTimeout(tm); tm = setTimeout(function(){ TO.rows = null; repaint(); }, 700); }); }catch(e){}
   }
-  function repaint(){ var s = document.getElementById('profiles'); if(s && s.classList.contains('active') && phoneOn()) try{ phoneTeam(); }catch(e){ console.warn('team hero', e); } }
+  function repaint(){ var s = document.getElementById('profiles'); if(s && s.classList.contains('active')) try{ phoneTeam(); }catch(e){ console.warn('team hero', e); } }
   // { today: { key: true } (approved off today), list: [{ name, ds, approved, today }] sorted today first, then by date }
   function offWeek(all){
     var w = weekKeys(), inW = {}, mgr = isMgr(), byUid = {}, byName = {};
@@ -345,7 +361,7 @@
   // ---- The people list as a Home-style card (css/pp-cards.css, css/pp-cards-admin.css): "6 people" on top with a dot
   // per access level, then the rows (soft panels under 1024 px). With no one in it, a headline and one line, and Add
   // person kept for admins. ----
-  var DOT = { 'Field tech': 'is-g', 'Sales': 'is-y', 'Manager': 'is-b', 'Office': 'is-p', 'Admin': 'is-n', 'Team': 'is-m' };
+  var DOT = { 'Field Tech': 'is-g', 'Sales': 'is-y', 'Manager': 'is-b', 'Office': 'is-p', 'Admin': 'is-n', 'Team': 'is-m' };
   function teamCard(){
     var card = document.querySelector('#profiles .m-table-card'), grid = document.getElementById('emp-profile-grid'); if(!card || !grid) return;
     card.classList.add('pc', 'pc-b', 'hq-team-pc');
@@ -362,7 +378,7 @@
     }
     grid.classList.remove('hq-team-empty');
     var n = {}; all.forEach(function(x){ var t = tagOf(x)[0]; n[t] = (n[t] || 0) + 1; });
-    var lg = ORDER.filter(function(r){ return n[r]; }).map(function(r){ return '<span><i class="pc-d ' + DOT[r] + '"></i>' + n[r] + ' ' + esc(r === 'Field tech' ? (n[r] === 1 ? 'field tech' : 'field techs') : r === 'Manager' ? (n[r] === 1 ? 'manager' : 'managers') : r === 'Admin' ? (n[r] === 1 ? 'admin' : 'admins') : r === 'Sales' ? 'in sales' : r === 'Office' ? 'in the office' : r.toLowerCase()) + '</span>'; }).join('');
+    var lg = ORDER.filter(function(r){ return n[r]; }).map(function(r){ return '<span><i class="pc-d ' + DOT[r] + '"></i>' + n[r] + ' ' + esc(r === 'Field Tech' ? (n[r] === 1 ? 'field tech' : 'field techs') : r === 'Manager' ? (n[r] === 1 ? 'manager' : 'managers') : r === 'Admin' ? (n[r] === 1 ? 'admin' : 'admins') : r === 'Sales' ? 'in sales' : r === 'Office' ? 'in the office' : r.toLowerCase()) + '</span>'; }).join('');
     head.innerHTML = lead + '<div class="pc-h">' + all.length + ' <small>' + (all.length === 1 ? 'person' : 'people') + '</small></div>' + (lg ? '<div class="pc-lg">' + lg + '</div>' : '');
     // A search or filter with no match: a headline and a line in place of the empty block.
     if(empty){

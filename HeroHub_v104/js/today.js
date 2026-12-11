@@ -192,7 +192,7 @@
     var rows = d.week || [];
     if(!rows.length) return '';
     var s = d.weekSum, sub = s.need ? s.done + ' of ' + s.need + ' inspected' : 'Due Monday';
-    return '<div class="hq-tw-head"><span>Inspections this week</span><small>' + esc(sub) + '</small></div>' +
+    return '<div class="hq-tw-head"><span>Inspections This Week</span><small>' + esc(sub) + '</small></div>' +
       '<div class="hq-tw-grid">' + rows.map(function(x, i){
         var tip = x.truck + ' · ' + x.label + (x.who ? ' · ' + x.who : '');
         return '<button type="button" class="hq-tw-truck is-' + x.tone + '" data-td-go="truckinspect" data-week="' + esc(x.key) + '" style="--i:' + i + '" title="' + esc(tip + ' (' + x.detail + ')') + '" aria-label="' + esc(tip + '. ' + x.detail) + '">' +
@@ -208,7 +208,7 @@
     var tile = el.parentNode, mine = $('hq-insp-week');
     if(!mine){ mine = document.createElement('strong'); mine.id = 'hq-insp-week'; tile.insertBefore(mine, el); tile.classList.add('hq-insp-tile'); }
     mine.textContent = d.weekSum.need ? d.weekSum.done + '/' + d.weekSum.need : '0';
-    var lab = mine.parentNode.querySelector(':scope > span:not(.hh-mo-ic)'); if(lab) lab.textContent = 'Inspections this week';
+    var lab = mine.parentNode.querySelector(':scope > span:not(.hh-mo-ic)'); if(lab) lab.textContent = 'Inspections This Week';
     var bad = d.weekSum.failed + d.weekSum.missed, meta = $('hh-mo-oos-meta');
     tile.classList.toggle('hq-insp-bad', bad > 0);
     tile.setAttribute('data-hq-insp', bad ? [d.weekSum.failed ? d.weekSum.failed + ' with issues' : '', d.weekSum.missed ? d.weekSum.missed + ' missed' : ''].filter(Boolean).join(' · ') : '');

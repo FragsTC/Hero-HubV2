@@ -329,7 +329,7 @@
         appr.length ? legend([['is-g', plural(appr.length, 'upsell') + ' approved'], ['', esc(money(sum(appr, amt))) + ' sold']]) : '<div class="pc-s">Log one after a job. It counts once a manager approves it.</div>',
         appr.length ? '<div class="pc-rows">' + appr.map(function(x){ return '<button type="button" class="pc-r" data-up-plist="approved" aria-label="' + esc((x.customer || label(x)) + ', see the full list') + '"><span class="pc-ic">' + ic('check', 20) + '</span><span class="pc-t"><b>' + esc(x.customer || label(x)) + '</b><span>' + esc((x.customer ? label(x) + ', ' : '') + (x.date ? new Date(String(x.date).slice(0, 10) + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '')) + '</span></span><span class="pc-amt">+' + money2(earned(x)) + '</span>' + chev + '</button>'; }).join('') + '</div>' : '');
     }
-    return h + '<button type="button" class="pgm-card pgm-morebtn" data-up-pmore aria-expanded="' + phoneMore + '"><span class="pgm-grow"><b>All upsells</b><small>Other months, what’s selling' + (mgr ? ', payroll' : '') + ' and every upsell</small></span>' + ic('chevron-down', 20) + '</button></div>';
+    return h + '<button type="button" class="pgm-card pgm-morebtn" data-up-pmore aria-expanded="' + phoneMore + '"><span class="pgm-grow"><b>All Upsells</b><small>Other months, what’s selling' + (mgr ? ', payroll' : '') + ' and every upsell</small></span>' + ic('chevron-down', 20) + '</button></div>';
   }
   // Managers: set, change or clear the goal from the month on view onward.
   function editGoal(){
@@ -444,7 +444,7 @@
     var list = scope.filter(function(x){ return filter === 'all' || status(x) === filter; });
     if(mgr) list = list.filter(function(x){ return status(x) === 'submitted'; }).concat(list.filter(function(x){ return status(x) !== 'submitted'; }));
     var counts = { all: scope.length, submitted: 0, approved: 0, declined: 0 }; scope.forEach(function(x){ counts[status(x)] = (counts[status(x)] || 0) + 1; });
-    html += '<section class="up-card up-all" style="--i:3"><div class="up-card-head"><h3>' + (mgr ? 'All upsells' : 'Your upsells') + '</h3>'
+    html += '<section class="up-card up-all" style="--i:3"><div class="up-card-head"><h3>' + (mgr ? 'All Upsells' : 'Your Upsells') + '</h3>'
       + seg('data-up-filter', filter, [['all', 'All', counts.all], ['submitted', 'Waiting', counts.submitted], ['approved', 'Approved', counts.approved], ['declined', 'Declined', counts.declined]], 'Filter by status') + '</div>'
       + elsewhere
       + (list.length ? '<ul class="up-list">' + list.map(function(x, i){ return item(x, i); }).join('') + '</ul>'
@@ -711,7 +711,7 @@
         + '<div class="field-row" id="up-amt-row"><label class="field-label" for="up-amt">' + (hasP ? 'Service amount' : 'Upsell amount') + '</label><div class="up-amt"><span>$</span><input class="field-input" id="up-amt" type="text" inputmode="decimal" autocomplete="off" maxlength="16" placeholder="0"></div></div></div>'
       + prodHtml
       + '<p class="up-preview" id="up-preview" aria-live="polite"></p>'
-      + '<div class="row2"><div class="field-row"><label class="field-label" for="up-cust">Customer name <span class="sa-req" aria-hidden="true">*</span></label><input class="field-input" id="up-cust" type="text" maxlength="80" placeholder="Customer’s name" required aria-required="true" autocomplete="off"></div>'
+      + '<div class="row2"><div class="field-row"><label class="field-label" for="up-cust">Customer Name <span class="sa-req" aria-hidden="true">*</span></label><input class="field-input" id="up-cust" type="text" maxlength="80" placeholder="Customer’s name" required aria-required="true" autocomplete="off"></div>'
         + '<div class="field-row"><label class="field-label" for="up-date">Job date</label><input class="field-input" id="up-date" type="date" value="' + dkey(new Date()) + '" max="' + dkey(new Date()) + '"></div></div>'
       + '<div class="field-row"><label class="field-label" for="up-addr">Customer address <span class="sa-req" aria-hidden="true">*</span></label><input class="field-input" id="up-addr" type="text" maxlength="120" placeholder="Street and city" required aria-required="true" autocomplete="off"></div>'
       + '<div class="field-row"><label class="field-label" for="up-notes">Notes <span class="up-opt">(optional)</span></label><textarea class="field-input" id="up-notes" rows="2" maxlength="400" placeholder="Anything the manager should know, like the invoice number"></textarea></div>'

@@ -104,3 +104,6 @@
 #hq-settings #st-goal .stg-foot .fx-btn { min-height: 44px; }
 @media (prefers-reduced-motion: reduce) { .stg-tv-fill, .stg-mk { transition: none; } }
 @media (max-width: 1023px) { #hq-settings #st-goal .st-sec-h { margin: 0; } }
+/* Laptops and tablets: Sign Out (Exit Demo in the demo) as the Profile card's last row. */
+#hq-settings .st-signout-row { color: #C2412D; }
+html[data-theme="dark"] #hq-settings .st-signout-row { color: #FF8F7D; }

@@ -194,7 +194,7 @@
     host.classList.add('pc', 'pc-b');
     var mgr = isManager(), list = cache[tab];
     document.querySelectorAll('#reports [data-rtab]').forEach(function(b){ var on = b.getAttribute('data-rtab') === tab; b.classList.toggle('is-on', on); b.setAttribute('aria-selected', String(on)); });
-    var head = { incidents: ['Damage & injury reports', mgr ? 'Everyone’s reports, newest first.' : 'Your reports. Managers see every report.', 'Report damage or an injury', 'hqReportIncident()'],
+    var head = { incidents: ['Damage & Injury Reports', mgr ? 'Everyone’s reports, newest first.' : 'Your reports. Managers see every report.', 'Report damage or an injury', 'hqReportIncident()'],
       callbacks: ['Touch-Ups', 'Touch-Ups have their own page now.', 'Open Touch-Ups', 'goTo(\'touchups\')'],
       expenses: ['Expenses', mgr ? 'Approve, then mark paid once it’s on payroll.' : 'Your expenses. Get approval before you buy, and keep the receipt.', 'Add an expense', 'hqReportExpense()'] }[tab];
     var top = '<div class="pc-top"><span class="pc-l">' + esc(head[0]) + '</span></div>';

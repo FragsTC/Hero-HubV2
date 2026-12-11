@@ -131,7 +131,7 @@
       return { icon: 'document', title: 'Signed form', meta: first };
     }
     if(it.table === 'hub_truck_inspections') return { icon: 'clipboard-check', title: 'Truck inspection', meta: [r.truck, r.status].filter(Boolean).join(' · ') };
-    if(it.table === 'hub_pw_logs') return { icon: 'gauge', title: r.type === 'End' ? 'End of day hours' : 'Start of day hours', meta: [r.truck, (r.type === 'End' ? r.end : r.start) != null ? (r.type === 'End' ? r.end : r.start) + ' h' : ''].filter(Boolean).join(' · ') };
+    if(it.table === 'hub_pw_logs') return { icon: 'gauge', title: r.type === 'End' ? 'End of Day Hours' : 'Start of Day Hours', meta: [r.truck, (r.type === 'End' ? r.end : r.start) != null ? (r.type === 'End' ? r.end : r.start) + ' h' : ''].filter(Boolean).join(' · ') };
     if(it.table === 'hub_asset_events'){
       var t = r.type === 'Check Out' ? 'Check out' : r.type === 'Check In' ? 'Return' : r.type === 'Maintenance' ? (r.inspectionId ? 'Inspection follow-up' : 'Repair report') : (r.type || 'Tool update');
       return { icon: r.inspectionId ? 'truck' : 'tool', title: t, meta: [r.tag, r.asset && String(r.asset).toUpperCase() !== String(r.tag).toUpperCase() ? r.asset : ''].filter(Boolean).join(' · ') };
