@@ -31,11 +31,14 @@
 .ann-chip.is-important { background: var(--m-warning-light); color: var(--m-on-tint-warning, #8a5a00); }
 .ann-chip.is-pin { background: var(--m-primary-light); color: var(--m-primary-text); }
 .ann-tools { display: flex; gap: 2px; }
-.ann-card h3 { margin: 14px 0 6px; font-size: 19px; line-height: 1.3; }
-.ann-text { white-space: pre-wrap; line-height: 1.6; color: var(--m-text); font-size: 15px; }
+/* Long words and links wrap inside the card instead of running past its edge. */
+.ann-card { min-width: 0; }
+.ann-card h3 { margin: 14px 0 6px; font-size: 19px; line-height: 1.3; overflow-wrap: anywhere; }
+.ann-text { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; color: var(--m-text); font-size: 15px; }
 .ann-text.is-clamped { display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
-.ann-more-btn { margin-top: 6px; padding: 0; border: 0; background: none; color: var(--m-primary-text); font-weight: 600; }
-.ann-ack-btn { display: inline-flex; align-items: center; gap: 6px; margin-top: 14px; min-height: 42px; padding: 8px 18px; }
+/* Read More sits on its own line, so it never runs into the button under it. */
+.ann-more-btn { display: block; margin-top: 6px; padding: 4px 0; border: 0; background: none; color: var(--m-primary-text); font-weight: 600; cursor: pointer; }
+.ann-ack-btn { display: flex; width: fit-content; align-items: center; gap: 6px; margin-top: 14px; min-height: 42px; padding: 8px 18px; }
 .ann-done { display: inline-flex; align-items: center; gap: 6px; margin-top: 14px; padding: 6px 12px; border-radius: 999px; background: var(--m-success-light); color: var(--m-on-tint-success, #0b6b57); font-size: 13px; font-weight: 600; }
 .ann-exp { margin-top: 10px; font-size: 13px; color: var(--m-text-2); }
 .ann-rx { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--m-border); font-size: 13px; color: var(--m-text-2); }

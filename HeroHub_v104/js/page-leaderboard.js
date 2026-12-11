@@ -145,8 +145,8 @@
     var recent = entries.slice().sort(function(a, b){ return (b.ts || 0) - (a.ts || 0); }).slice(0, 30);
     return '<details class="lb-manage-card"><summary>Manage entries <span>' + recent.length + ' recent</span></summary>'
       + (recent.length ? '<ul class="lb-manage">' + recent.map(function(e){
-        var who = (e.staff_id && staffNames[e.staff_id]) || e.employee || 'Unknown', label = who + ' - ' + lbEntryLabel(e) + ' - ' + (e.date || 'No date');
-        return '<li><div><strong>' + esc(who) + '</strong><span>' + esc(lbEntryLabel(e)) + ' · ' + esc(e.date || 'No date') + (e.note ? ' · ' + esc(e.note) : '') + '</span></div><button class="m-icon-btn is-danger" aria-label="Remove ' + esc(label) + '" title="Remove" onclick="lbDeleteEntry(' + lbAttrArg(e.id || '') + ',' + lbAttrArg(label) + ')">' + ic('trash', 18) + '</button></li>';
+        var who = (e.staff_id && staffNames[e.staff_id]) || e.employee || 'Unknown', day = e.date ? (window.hqDayLabel ? hqDayLabel(e.date) : e.date) : 'No date', label = who + ' - ' + lbEntryLabel(e) + ' - ' + day;
+        return '<li><div><strong>' + esc(who) + '</strong><span>' + esc(lbEntryLabel(e)) + ' · ' + esc(day) + (e.note ? ' · ' + esc(e.note) : '') + '</span></div><button class="m-icon-btn is-danger" aria-label="Remove ' + esc(label) + '" title="Remove" onclick="lbDeleteEntry(' + lbAttrArg(e.id || '') + ',' + lbAttrArg(label) + ')">' + ic('trash', 18) + '</button></li>';
       }).join('') + '</ul>' : '<div class="m-empty">No entries for this period.</div>') + '</details>';
   }
   // Recent wins with a heart each (js/shop-tv.js): approved upsells and logged wins this period, newest first, for

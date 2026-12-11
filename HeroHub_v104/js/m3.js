@@ -92,7 +92,8 @@
       b.textContent = a.label;
       b.onclick = function(){
         var r = a.run ? a.run(api) : undefined;
-        if(r && typeof r.then === 'function'){ setBusy(true); r.then(function(v){ setBusy(false); if(v !== false) close(); }, function(){ setBusy(false); }); }
+        // On success the buttons stay disabled while the sheet closes, so a second click can't run the action again.
+        if(r && typeof r.then === 'function'){ setBusy(true); r.then(function(v){ if(v !== false) close(); else setBusy(false); }, function(){ setBusy(false); }); }
         else if(r !== false) close();
       };
       foot.appendChild(b);
@@ -199,7 +200,7 @@
   // The 4 destinations + More. If someone can't open one (their tiles), the next one in the list takes its place.
   var DEST = [
     ['home', 'Home', 'home'], ['teamchat', 'Chat', 'messages'], ['boards', 'Boards', 'layout-kanban'], ['timeoff', 'Time Off', 'calendar-event'],
-    ['myday', 'My Day', 'sunrise'], ['announcements', 'News', 'speakerphone'], ['upsells', 'Upsells', 'dollar'], ['truckinspect', 'Trucks', 'truck']
+    ['myday', 'My Day', 'sunrise'], ['announcements', 'Announcements', 'speakerphone'], ['upsells', 'Upsells', 'dollar'], ['truckinspect', 'Trucks', 'truck']
   ];
   // The side dock (foldable iPhone) adds Calendar; Checks sits behind your initials with the other pages, and Add
   // (in the small capsule above the dock) logs a new check.

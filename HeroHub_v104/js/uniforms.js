@@ -520,7 +520,7 @@
             + '<span class="uni-cart-line-total">' + fmt(cents(l.unit) * l.qty / 100) + '</span>'
             + '<button type="button" class="m-icon-btn uni-cart-remove" data-uni-remove="' + i + '" aria-label="Remove ' + esc(l.name) + '">' + icon('trash', 18) + '</button></li>';
         }).join('') + '</ul>'
-      : '<p class="uni-cart-empty">Your order is empty. Pick a size and tap “Add to order”.</p>';
+      : '<p class="uni-cart-empty">Your order is empty. Pick a size and tap “Add”.</p>';
     return '<button type="button" class="uni-cart-head" data-uni-sheet aria-expanded="' + (state.sheetOpen ? 'true' : 'false') + '" aria-controls="uni-cart-body">'
       +   '<span class="uni-cart-title">Your order</span><span class="uni-cart-count">' + n + (n === 1 ? ' item' : ' items') + '</span><span class="uni-cart-chev">' + icon('chevron-right', 18) + '</span></button>'
       + '<div class="uni-cart-body" id="uni-cart-body">' + body + (state.notice ? '<p class="uni-cart-notice">' + esc(state.notice) + '</p>' : '') + '</div>'

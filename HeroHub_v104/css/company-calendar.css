@@ -41,6 +41,11 @@
 .hq-cal-chip.is-holiday { background: var(--cal-holiday); }
 .hq-cal-chip.is-weather { background: var(--cal-weather); }
 .hq-cal-chip.is-out { background: color-mix(in srgb, var(--cal-out) 14%, var(--m-surface)); color: var(--cal-out); }
+/* Pending time off (managers only): the warning tint with a warning edge, never the approved pink. */
+.hq-cal-chip.is-pend { background: var(--m-warning-light); color: var(--m-on-tint-warning); box-shadow: inset 0 0 0 1px var(--m-warning); border-radius: 6px; }
+.hq-cal-chip .hq-cal-pn { flex: none; margin-left: auto; font-style: normal; font-weight: 600; color: var(--m-on-tint-warning); }
+.hq-cal-dots .is-pend, .hq-cal-legend .is-pend, .hq-cal-key .is-pend { background: var(--m-warning); }
+.hq-cal-legend span[hidden] { display: none; }
 .hq-cal-more { font-size: 13px; color: var(--m-text-2); font-weight: 600; padding-left: 4px; }
 .hq-cal-dots { display: none; gap: 3px; justify-content: center; margin-top: auto; }
 .hq-cal-dots i { width: 6px; height: 6px; border-radius: 50%; }

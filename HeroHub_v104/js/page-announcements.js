@@ -33,8 +33,8 @@
       + (annIsAdmin() ? '<div class="ann-tools"><button type="button" class="m-icon-btn" title="' + (ann.pinned ? 'Unpin' : 'Pin to top') + '" aria-label="' + (ann.pinned ? 'Unpin' : 'Pin to top') + '" onclick="annTogglePin(\'' + esc(ann.id) + '\')">' + ic('pin', 18) + '</button><button type="button" class="m-icon-btn is-danger" title="Delete" aria-label="Delete" onclick="annDelete(\'' + esc(ann.id) + '\')">' + ic('trash', 18) + '</button></div>' : '')
       + '</header><h3>' + esc(ann.title) + '</h3>'
       + '<div class="ann-text' + (long && !open[ann.id] ? ' is-clamped' : '') + '">' + esc(body) + '</div>'
-      + (long ? '<button type="button" class="ann-more-btn" onclick="annToggleMore(\'' + esc(ann.id) + '\')">' + (open[ann.id] ? 'Show less' : 'Read more') + '</button>' : '')
-      + (ann.requireAck ? (acked ? '<div class="ann-done">' + ic('check-circle', 18) + 'You confirmed you read this</div>' : '<button type="button" class="btn-primary ann-ack-btn" onclick="annAcknowledge(\'' + esc(ann.id) + '\')">' + ic('check', 18) + 'I’ve read this</button>') : '')
+      + (long ? '<button type="button" class="ann-more-btn" onclick="annToggleMore(\'' + esc(ann.id) + '\')">' + (open[ann.id] ? 'Show Less' : 'Read More') + '</button>' : '')
+      + (ann.requireAck ? (acked ? '<div class="ann-done">' + ic('check-circle', 18) + 'You confirmed you read this</div>' : '<button type="button" class="btn-primary ann-ack-btn" onclick="annAcknowledge(\'' + esc(ann.id) + '\')">' + ic('check', 18) + 'Got It</button>') : '')
       + (ann.expiresTs && !expired ? '<div class="ann-exp">Hides after ' + new Date(ann.expiresTs).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + '</div>' : '')
       + receipts(ann) + '</article>';
   }
@@ -82,7 +82,7 @@
     } else {
       row = mine ? '<span class="pgx-stk" aria-hidden="true"><span class="' + (acked[ann.id] ? 'pgx-pop' : '') + '">' + esc(initials(me)) + '</span></span><small>You’ve read this</small>' : '<small>From ' + esc(ann.author || 'the office') + '</small>';
     }
-    if(ann.requireAck && !mine) row += '<button type="button" class="pgx-gotit" data-ann-got="' + esc(ann.id) + '">Got it</button>';
+    if(ann.requireAck && !mine) row += '<button type="button" class="pgx-gotit" data-ann-got="' + esc(ann.id) + '">Got It</button>';
     // Who has seen it, when it hides, and (admins) pin and delete open under "Seen by".
     var panel = admin && more ? '<div class="pgx-seen-who"><div><b>Seen</b>' + (s.read.length ? esc(s.read.join(', ')) : 'Nobody yet') + '</div><div><b>Not yet</b>' + (s.unread.length ? esc(s.unread.join(', ')) : 'Everyone has seen it') + '</div>'
         + (ann.requireAck ? (function(c){ return '<div><b>Confirmed they read it</b>' + (c.length ? esc(c.join(', ')) : 'Nobody yet') + '</div>'; })(annAckNames(ann).filter(function(n){ return String(n).toLowerCase() !== String(ann.author || '').toLowerCase(); })) : '')
@@ -91,7 +91,7 @@
     return window.hqHero({ icon: 'speakerphone', title: 'Announcements', sub: expired ? 'Hidden (expired)' : (ann.pinned ? 'Pinned ' : 'Posted ') + dayWord(ann.ts), cls: 'pgx-ann-hero', body:
       '<div class="pgx-pin" data-key="' + esc(ann.id) + '"><span class="pgh-chip' + (ann.priority === 'urgent' ? ' red' : '') + '">' + t[0] + '</span>'
       + '<h2>' + esc(ann.title) + '</h2><p class="pgx-pin-text' + (long && !open[ann.id] ? ' is-clamped' : '') + '">' + esc(body) + '</p>'
-      + (long ? '<button type="button" class="pgx-pin-more" onclick="annToggleMore(\'' + esc(ann.id) + '\')">' + (open[ann.id] ? 'Show less' : 'Read more') + '</button>' : '')
+      + (long ? '<button type="button" class="pgx-pin-more" onclick="annToggleMore(\'' + esc(ann.id) + '\')">' + (open[ann.id] ? 'Show Less' : 'Read More') + '</button>' : '')
       + '<div class="pgx-seen">' + row + '</div>' + panel + '</div>' });
   }
   // A post: a soft panel (css/pp-cards-time.css). The row says Urgent or Important when it is, the day and who has seen
@@ -108,7 +108,7 @@
       + '<button type="button" class="pgx-nw-head" aria-expanded="' + isOpen + '" data-ann-open="' + esc(ann.id) + '"><span class="pc-ic ann-pic is-' + esc(ann.priority || 'normal') + '" aria-hidden="true">' + ic(ann.pinned ? 'pin' : 'speakerphone', 20) + '</span>'
       + '<span class="pc-t"><b>' + esc(ann.title) + '</b><span>' + sub + '</span></span>' + ic('chevron-down', 18) + '</button>'
       + (isOpen ? '<div class="pgx-nw-body"><div class="pgx-nw-text">' + esc(ann.body || '') + '</div>'
-        + (ann.requireAck ? (mine ? '<div class="ann-done">' + ic('check-circle', 18) + 'You confirmed you read this</div>' : '<button type="button" class="btn-primary ann-ack-btn" onclick="annAcknowledge(\'' + esc(ann.id) + '\')">' + ic('check', 18) + 'I’ve read this</button>') : '')
+        + (ann.requireAck ? (mine ? '<div class="ann-done">' + ic('check-circle', 18) + 'You confirmed you read this</div>' : '<button type="button" class="btn-primary ann-ack-btn" onclick="annAcknowledge(\'' + esc(ann.id) + '\')">' + ic('check', 18) + 'Got It</button>') : '')
         + '<div class="pgx-nw-foot"><small>' + esc(ann.author || 'Team') + ' · ' + when(ann.ts) + (hides(ann) ? ' · ' + hides(ann) : '') + '</small>' + adminTools(ann, 'pgx-nw-tools') + '</div>' + receipts(ann) + '</div>' : '')
       + '</article>';
   }
@@ -142,7 +142,7 @@
     host.innerHTML = heroHtml(top);
     if(!animate){ var h = host.querySelector('.pgh'); if(h) h.classList.add('pgx-still'); }
     var rest = items.filter(function(a){ return a !== top; }), list = !feed.querySelector('.pgx-nw');
-    feed.innerHTML = rest.length ? '<section class="pc pc-b ann-pc" aria-label="More news"><div class="pc-top"><span class="pc-l">More news</span></div>' + listHead(rest)
+    feed.innerHTML = rest.length ? '<section class="pc pc-b ann-pc" aria-label="More announcements"><div class="pc-top"><span class="pc-l">More announcements</span></div>' + listHead(rest)
       + '<div class="pc-rows pgx-nw-list' + (list ? ' is-in' : '') + '">' + rest.map(phoneCard).join('') + '</div></section>' : '';
     var me = annUserKey(annCurrentUser());
     Object.keys(acked).forEach(function(k){ var a = items.filter(function(x){ return x.id === k; })[0]; if(!a || (a.acks && a.acks[me])) delete acked[k]; });
@@ -186,7 +186,7 @@
     var html = (pinned.length ? '<div class="ann-group">Pinned</div>' + pinned.map(function(a){ return card(a, i++); }).join('') : '')
       + (rest.length ? (pinned.length ? '<div class="ann-group">Latest</div>' : '') + rest.map(function(a){ return card(a, i++); }).join('') : '');
     var animate = !feed.querySelector('.ann-card');
-    feed.innerHTML = '<section class="pc pc-b ann-pc" aria-label="News"><div class="pc-top"><span class="pc-l">News</span></div>' + listHead(items)
+    feed.innerHTML = '<section class="pc pc-b ann-pc" aria-label="Announcements"><div class="pc-top"><span class="pc-l">Announcements</span></div>' + listHead(items)
       + '<div class="ann-stream' + (animate ? ' is-in' : '') + '">' + html + '</div></section>';
   };
   window.annNotifyBanner = function(){
