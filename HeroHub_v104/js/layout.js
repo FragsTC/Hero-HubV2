@@ -1183,9 +1183,9 @@
       var activeP = projects.filter(function(pj){ return pj.status === 'active' || pj.id === cur; });
       archived = projects.length - projects.filter(function(pj){ return pj.status === 'active'; }).length;
       (list.__arch ? projects : activeP).forEach(function(pj){
-        if(pj.status === 'active') pjUnread += pj.id === cur ? 0 : pj.unread;
+        if(pj.status === 'active') pjUnread += (pj.id === cur && !listOnly) ? 0 : pj.unread;
         if(q && (pj.name + ' ' + pj.location + ' ' + (pj.last ? pv(pj.last) : '')).toLowerCase().indexOf(q) < 0) return;
-        pjRows += rowHtml('data-ch', pj.id, pj.id === cur, tile('building-skyscraper'),
+        pjRows += rowHtml('data-ch', pj.id, pj.id === cur && !listOnly, tile('building-skyscraper'),
           pj.name + (pj.status === 'archived' ? ' (archived)' : ''), pj.last ? esc(who(pj.last, myName) + ': ' + pv(pj.last)) : esc(pj.location || 'No messages yet'), pj.last && pj.last.ts, pj.status === 'active' ? pj.unread : 0);
       });
       if(!pjRows) pjRows = '<li class="m-chat-dm-empty">' + (q ? 'No projects match.' : isMgr() ? 'Make a channel for a big job: everyone on the team can follow it and post photos.' : 'Channels for big jobs show up here when a manager makes one.') + '</li>';
@@ -1196,18 +1196,18 @@
       // Groups
       var groups = window.tcGroupList ? window.tcGroupList() : [], grRows = '', grUnread = 0;
       groups.forEach(function(g){
-        grUnread += g.id === cur ? 0 : g.unread;
+        grUnread += (g.id === cur && !listOnly) ? 0 : g.unread;
         if(q && (g.name + ' ' + (g.last ? g.last.text : '')).toLowerCase().indexOf(q) < 0) return;
-        grRows += rowHtml('data-ch', g.id, g.id === cur, groupAv(), g.name, g.last ? esc(who(g.last, myName) + ': ' + pv(g.last)) : g.members.length + ' people', g.last && g.last.ts, g.unread);
+        grRows += rowHtml('data-ch', g.id, g.id === cur && !listOnly, groupAv(), g.name, g.last ? esc(who(g.last, myName) + ': ' + pv(g.last)) : g.members.length + ' people', g.last && g.last.ts, g.unread);
       });
       if(!grRows) grRows = '<li class="m-chat-dm-empty">' + (q ? 'No groups match.' : 'Make a group to chat with a few people at once. Only its members can read it.') + '</li>';
       if(!heroOn || q || groups.length) html += sectionHtml('groups', 'Groups', groups.length, grUnread, isCollapsed('groups', cur, q, heroOn), '<button type="button" class="m-chat-dm-new" data-new="group" aria-label="New group" title="New group">' + icon('plus', 16) + 'New</button>', grRows);
       // Direct messages
       var dms = window.tcDmList ? window.tcDmList() : [], dmRows = '', dmUnread = 0;
       dms.forEach(function(d){
-        dmUnread += d.id === cur ? 0 : d.unread;
+        dmUnread += (d.id === cur && !listOnly) ? 0 : d.unread;
         if(q && (d.name + ' ' + (d.last ? d.last.text : '')).toLowerCase().indexOf(q) < 0) return;
-        dmRows += rowHtml('data-ch', d.id, d.id === cur, personAv(d.name, d.uid), d.name, d.last ? esc((d.last.sender === myName ? 'You: ' : '') + pv(d.last)) : 'No messages yet', d.last && d.last.ts, d.unread);
+        dmRows += rowHtml('data-ch', d.id, d.id === cur && !listOnly, personAv(d.name, d.uid), d.name, d.last ? esc((d.last.sender === myName ? 'You: ' : '') + pv(d.last)) : 'No messages yet', d.last && d.last.ts, d.unread);
       });
       if(!dmRows) dmRows = '<li class="m-chat-dm-empty">' + (q ? 'No conversations match.' : 'Private conversations show up here. Only the two of you can read them.') + '</li>';
       html += sectionHtml('dms', 'Direct messages', dms.length, dmUnread, isCollapsed('dms', cur, q, heroOn), '<button type="button" class="m-chat-dm-new" data-new="dm" aria-label="New message" title="New message">' + icon('plus', 16) + 'New</button>', dmRows);
