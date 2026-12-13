@@ -1,4 +1,4 @@
--- Time off approval rules, notifications and weekends (docs/migrations/20261213120000_timeoff_approval_rules.sql).
+-- Time off approval rules, notifications and weekends (docs/migrations/20261213120300_timeoff_approval_rules.sql).
 -- Build the runnable file first: node tests/timeoff/db-test-build.js  ->  tests/timeoff/db-test.run.sql, which puts the
 -- migration's statements inside this DO block (the marker line below), so the run needs nothing applied beforehand.
 -- Run db-test.run.sql as one statement (Supabase MCP execute_sql). It always ends by raising, so everything, the

@@ -3,7 +3,7 @@
 // Run: node tests/timeoff/db-test-build.js
 const fs = require('fs');
 const path = require('path');
-const MIG = path.join(__dirname, '..', '..', 'docs', 'migrations', '20261213120000_timeoff_approval_rules.sql');
+const MIG = path.join(__dirname, '..', '..', 'docs', 'migrations', '20261213120300_timeoff_approval_rules.sql');
 const TEST = path.join(__dirname, 'db-test.sql');
 const OUT = path.join(__dirname, 'db-test.run.sql');
 

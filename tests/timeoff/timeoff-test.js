@@ -1,6 +1,6 @@
 // Time Off: who approves what, and no weekends, in demo mode (?demo is Jordan, an admin; ?demo=tech a field tech; the
 // manager cases switch the demo to Casey, a manager). Mirrors the database rules in
-// docs/migrations/20261213120000_timeoff_approval_rules.sql (tested against the live schema, rolled back, by
+// docs/migrations/20261213120300_timeoff_approval_rules.sql (tested against the live schema, rolled back, by
 // tests/timeoff/db-test.sql). Nothing reaches Supabase.
 // Run: PORT=8931 node tests/timeoff/timeoff-test.js [case,...]   SHOTS=dir also saves screenshots.
 const { chromium } = require('playwright');

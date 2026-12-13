@@ -1,4 +1,4 @@
--- Announcements edit + reactions database tests (docs/migrations/20261213120000_hub_announcement_edit_reactions.sql).
+-- Announcements edit + reactions database tests (docs/migrations/20261213120100_hub_announcement_edit_reactions.sql).
 -- Run the whole file as one statement (Supabase MCP execute_sql) against the live database: the block first applies
 -- the migration (each statement through execute, copied from the migration file without its comments), then runs the
 -- checks as made-up @hero-hub.test users, and always ends by raising, so the migration and every test row roll back.
