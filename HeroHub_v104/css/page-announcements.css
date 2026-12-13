@@ -79,3 +79,50 @@
   .ann-chips:empty { display: none; }
 }
 @media (pointer: coarse) { .ann-notify .btn-secondary, .ann-prio span, .ann-more summary { min-height: 44px; } }
+
+/* ---- Edited label and reactions (js/page-announcements.js). Chips follow Team Chat's (css/page-chat.css). ---- */
+.ann-edited { color: var(--m-text-3); font-weight: 500; }
+#announcements .ann-react { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 12px; }
+#announcements .ann-rc { display: inline-flex; align-items: stretch; height: 28px; border-radius: 14px; background: var(--m-surface); box-shadow: inset 0 0 0 1px var(--m-border); transition: box-shadow var(--hq-t-out, .12s) var(--hq-ease, ease), background-color var(--hq-t-out, .12s) var(--hq-ease, ease); }
+#announcements .ann-rc button { position: relative; display: inline-flex; align-items: center; margin: 0; border: 0; background: none; color: var(--m-text-2); font: 600 13px/1 var(--m-font, Inter, sans-serif); font-variant-numeric: tabular-nums; cursor: pointer; }
+#announcements .ann-rc-em { padding: 0 3px 0 9px; border-radius: 14px 0 0 14px; font-size: 15px !important; }
+#announcements .ann-rc-n { min-width: 22px; padding: 0 10px 0 3px; border-radius: 0 14px 14px 0; }
+#announcements .ann-rc.is-mine { background: var(--m-primary-light); box-shadow: inset 0 0 0 1px var(--m-primary); }
+#announcements .ann-rc.is-mine .ann-rc-n { color: var(--m-primary-text); }
+#announcements .ann-rc-add { display: inline-grid; place-items: center; width: 34px; height: 28px; padding: 0; border: 0; border-radius: 14px; background: none; box-shadow: inset 0 0 0 1px var(--m-border); color: var(--m-text-3); cursor: pointer; }
+@media (hover: hover) and (pointer: fine) {
+  #announcements .ann-rc:hover, #announcements .ann-rc-add:hover { box-shadow: inset 0 0 0 1px var(--m-text-3); transition-duration: var(--hq-t-in, .15s); }
+  #announcements .ann-rc-n:hover { text-decoration: underline; text-underline-offset: 2px; }
+  #announcements .ann-rc-add:hover { color: var(--m-text-2); }
+}
+#announcements :is(.ann-rc button, .ann-rc-add):focus-visible { outline: 2px solid var(--m-primary); outline-offset: 1px; }
+/* Touch: 36px chips, each half reaching 44px tall. */
+@media (pointer: coarse) {
+  #announcements .ann-rc, #announcements .ann-rc-add { height: 36px; border-radius: 18px; }
+  #announcements .ann-rc-add { width: 44px; }
+  #announcements .ann-rc button::after, #announcements .ann-rc-add::after { content: ""; position: absolute; inset: -4px 0; }
+  #announcements .ann-rc-add { position: relative; }
+  #announcements .ann-rc-em { padding-left: 11px; }
+  #announcements .ann-rc-n { padding-right: 12px; }
+}
+/* On the blue phone header (the pinned post). */
+#announcements .pgx-pin .ann-react { margin-top: 12px; }
+#announcements .pgx-pin .ann-rc, #announcements .pgx-pin .ann-rc-add { background: rgba(255, 255, 255, .16); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .3); }
+#announcements .pgx-pin .ann-rc button, #announcements .pgx-pin .ann-rc-add { color: #fff; }
+#announcements .pgx-pin .ann-rc.is-mine { background: #fff; box-shadow: none; }
+#announcements .pgx-pin .ann-rc.is-mine .ann-rc-n { color: #0B4F80; }
+#announcements .pgx-pin :is(.ann-rc button, .ann-rc-add):focus-visible { outline-color: #fff; }
+#announcements .pgx-nw-body .ann-react { margin-top: 10px; }
+/* The picker: Team Chat's .tc-react-picker look, with buttons; yours are marked. */
+#ann-react-picker { max-width: min(316px, calc(100vw - 20px)); }
+#ann-react-picker button.tc-rp-em { margin: 0; border: 0; background: none; font-family: inherit; }
+#ann-react-picker .tc-rp-em.is-mine { background: var(--m-primary-light); box-shadow: inset 0 0 0 1px var(--m-primary); }
+#ann-react-picker .tc-rp-em:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 1px; }
+@media (pointer: coarse) { #ann-react-picker .tc-rp-em { min-width: 44px; min-height: 44px; display: inline-grid; place-items: center; } }
+/* Who reacted (bottom sheet / side sheet). */
+.ann-who-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.ann-who-list li { display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; border-radius: 16px; background: var(--m-surface-2); }
+.ann-who-em { font-size: 24px; line-height: 1; }
+.ann-who-list b { display: block; font-size: 14px; color: var(--m-text); }
+.ann-who-list span { font-size: 14px; line-height: 1.45; color: var(--m-text-2); }
+@media (prefers-reduced-motion: reduce) { #announcements .ann-rc { transition: none; } }

@@ -229,9 +229,19 @@ async function annLoadData(){
     if(r.read_at)ann.reads[key]={name:r.user_name,ts:Date.parse(r.read_at)};
     if(r.acked_at)ann.acks[key]={name:r.user_name,ts:Date.parse(r.acked_at)};
   });
+  // Reactions (hub_announcement_reactions, one row per person per emoji). A read that fails (the table not there yet)
+  // leaves the posts without reactions rather than failing the whole page.
+  try{
+    var rr=await HubDB.client.from('hub_announcement_reactions').select('announcement_id, emoji, user_id, user_name, created_at').order('created_at',{ascending:true});
+    if(!rr.error)(rr.data||[]).forEach(function(r){
+      var ann=data[r.announcement_id]; if(!ann)return;
+      var by=ann.reactions=ann.reactions||{};
+      (by[r.emoji]=by[r.emoji]||[]).push({uid:r.user_id,name:r.user_name||'Someone'});
+    });
+  }catch(e){}
   {try{annKnownUsers=(await HubDB.staff()).filter(function(x){return x.active;}).map(function(x){return x.display_name;});}catch(e){}}
   var previousLatest=annItems.length?annItems[0].ts:0;
-  annItems=Object.values(data).map(function(a){a.reads=a.reads||{};a.acks=a.acks||{};return a;}).sort(function(a,b){
+  annItems=Object.values(data).map(function(a){a.reads=a.reads||{};a.acks=a.acks||{};a.reactions=a.reactions||{};return a;}).sort(function(a,b){
     if(!!b.pinned!==!!a.pinned)return b.pinned?1:-1;
     return (b.ts||0)-(a.ts||0);
   });
@@ -252,7 +262,8 @@ function annEnsureLive(){
   var reload=function(){if(annItems.length&&window.hhMarkLive)hhMarkLive('ann-feed');clearTimeout(timer);timer=setTimeout(function(){annLoadData().then(function(){annLoaded=true;},function(e){annLoaded=true;annSetStatus('Announcement sync disconnected',false);var f=document.getElementById('ann-feed');if(f&&!annItems.length)f.innerHTML='<div class="empty-state m-error-text">Announcement sync disconnected.</div>';});},250);};
   var stopA=HubDB.subscribe('hub_announcements',reload);
   var stopR=HubDB.subscribe('hub_announcement_receipts',reload);
-  annStopLive=function(){stopA();stopR();};
+  var stopX=HubDB.subscribe('hub_announcement_reactions',reload);
+  annStopLive=function(){stopA();stopR();stopX();};
   reload();
 }
 
@@ -358,10 +369,67 @@ async function annAcknowledge(id){
   }catch(e){hhNotice('Couldn’t confirm you read it: '+(e&&e.message||''));}
 }
 
+// Only the pin changes: HubDB.patch reads the saved post and keeps its words, so a stale copy here can never undo
+// someone's edit (the database refuses word changes from anyone but the poster or an admin).
 async function annTogglePin(id){
   var ann=annItems.find(function(a){return a.id===id;}); if(!ann)return;
-  try{var rec=Object.assign({},ann);delete rec.reads;delete rec.acks;rec.pinned=!ann.pinned;await HubDB.patch('hub_announcements',id,rec);await annLoadData();}catch(e){hhNotice('Couldn’t update the pin: '+(e&&e.message||''));}
+  try{await HubDB.patch('hub_announcements',id,{pinned:!ann.pinned});await annLoadData();}catch(e){hhNotice('Couldn’t update the pin: '+(e&&e.message||''));}
 }
+
+// ---- Editing: whoever can post (admins and managers) edits their own posts; admins edit any. The database decides
+// (docs/migrations/20261213120000_hub_announcement_edit_reactions.sql); this only shows the Edit button. ----
+function annSameName(a,b){return !!a&&!!b&&String(a).trim().toLowerCase()===String(b).trim().toLowerCase();}
+function annIsMine(ann){
+  if(!ann)return false;
+  if(ann.createdBy)return annSameName(ann.createdBy,annCurrentUser());
+  return annSameName(ann.author,annCurrentUser());
+}
+function annCanEdit(ann){
+  var r=(window.authUser&&authUser.role)||'';
+  return r==='admin'||(r==='manager'&&annIsMine(ann));
+}
+window.annCanEdit=annCanEdit;
+// Saves the words (and pin, priority, confirm, hide date). The post keeps its time, its read and confirmed state, and
+// nobody is notified again. Resolves true when saved.
+async function annSaveEdit(id,patch){
+  try{
+    var res=await HubDB.client.rpc('hub_announcement_edit',{p_id:id,p_patch:patch});
+    if(res.error)throw res.error;
+    await annLoadData().catch(function(){});
+    return true;
+  }catch(e){
+    var msg=(e&&e.message)||'';
+    if(window.hhSnack)hhSnack('Couldn’t save your changes. '+(/posted this|only managers/i.test(msg)?'Only the person who posted it, or an admin, can edit it.':'Check your signal, then try again.'),{kind:'error'});
+    else hhNotice('Couldn’t save your changes: '+msg);
+    return false;
+  }
+}
+window.annSaveEdit=annSaveEdit;
+
+// ---- Reactions: the Team Chat set, one per person per emoji; tap again to take yours back. ----
+var ANN_REACT_EMOJIS=['👍','👎','❤️','😂','🔥','✅','😮','🙌','💪','👀','😢','🎉'];
+function annReactEmojis(){return (window.TC_REACT_EMOJIS&&window.TC_REACT_EMOJIS.length)?window.TC_REACT_EMOJIS:ANN_REACT_EMOJIS;}
+function annIsMe(who){var u=window.authUser;return !!who&&((u&&u.uid&&who.uid)?who.uid===u.uid:annSameName(who.name,annCurrentUser()));}
+function annMyReaction(ann,emoji){return ((ann&&ann.reactions&&ann.reactions[emoji])||[]).some(annIsMe);}
+window.annMyReaction=annMyReaction;
+window.annReactEmojis=annReactEmojis;
+async function annReact(id,emoji){
+  var ann=annItems.find(function(a){return a.id===id;}); if(!ann||annReactEmojis().indexOf(emoji)<0)return;
+  var u=window.authUser||{}, had=annMyReaction(ann,emoji);
+  // Show it at once; the reload after the save (and the live update) settles it.
+  var by=ann.reactions=ann.reactions||{}, list=(by[emoji]||[]).slice();
+  if(had)list=list.filter(function(w){return !annIsMe(w);}); else list.push({uid:u.uid||'',name:annCurrentUser()});
+  if(list.length)by[emoji]=list; else delete by[emoji];
+  if(window.annRender)window.annRender();
+  var q=HubDB.client.from('hub_announcement_reactions');
+  var res=had?await q.delete().match({announcement_id:id,emoji:emoji,user_id:u.uid})
+    :await q.insert(u.uid?{announcement_id:id,emoji:emoji,user_id:u.uid,user_name:annCurrentUser()}:{announcement_id:id,emoji:emoji,user_name:annCurrentUser()});
+  if(res&&res.error&&!/duplicate/i.test(res.error.message||'')){
+    if(window.hhSnack)hhSnack('Couldn’t save your reaction. Check your signal, then try again.',{kind:'error'});
+  }
+  annLoadData().catch(function(){});
+}
+window.annReact=annReact;
 
 async function annDelete(id){
   if(!await hqConfirm('Delete this announcement? Everyone stops seeing it. This can\u2019t be undone.'))return;

@@ -34,6 +34,7 @@
     }
     function dow(n){ return new Date(ctx.now.getFullYear(), ctx.now.getMonth(), ctx.now.getDate() + n).getDay(); }
     function nextWeekday(n){ while(dow(n) === 0 || dow(n) === 6) n++; return n; }
+    function lastWeekday(n){ while(dow(n) === 0 || dow(n) === 6) n--; return n; }
     // n weekday date keys starting on or after day offset `from`
     function weekdays(from, n){ var out = [], o = nextWeekday(from); while(out.length < n){ if(dow(o) !== 0 && dow(o) !== 6) out.push(ctx.day(o)); o++; } return out; }
     function slug(s){ return String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
@@ -59,14 +60,15 @@
     request('to-4', a, 'vacation', weekdays(35, 2), 'pending', { note: 'Long weekend away.', submitted: -3 });
     request('to-5', b, 'vacation', weekdays(30, 5), 'approved', { note: 'Week at the beach with family.', managerNote: 'Enjoy it. Coverage is set.', submitted: -20, decided: -18 });
     request('to-6', a, 'personal', weekdays(18, 1), 'approved', { note: 'Car registration appointment.', managerNote: 'Approved.', submitted: -10, decided: -9 });
-    request('to-7', g, 'vacation', [ctx.day(0), ctx.day(1)], 'approved', { note: 'Out of town for a wedding.', managerNote: 'Have fun.', submitted: -25, decided: -22 });
+    request('to-7', g, 'vacation', weekdays(0, 2), 'approved', { note: 'Out of town for a wedding.', managerNote: 'Have fun.', submitted: -25, decided: -22 });
     request('to-8', e, 'vacation', weekdays(-20, 3), 'approved', { note: 'Fishing trip.', managerNote: 'Approved.', submitted: -40, decided: -38 });
     request('to-9', i9, 'personal', weekdays(-9, 1), 'approved', { note: 'Kid\'s school event.', managerNote: 'Approved.', submitted: -16, decided: -14 });
     request('to-10', i9, 'vacation', weekdays(-5, 1), 'denied', { note: 'Need a day to catch up at home.', managerNote: 'Two techs are already off that day. Can you do the following Monday instead?', submitted: -12, decided: -10 });
-    request('to-11', f, 'personal', [ctx.day(-3)], 'approved', { sick: true, note: 'Out sick.', managerNote: 'Feel better.', submitted: -3, decided: -3 });
+    request('to-11', f, 'personal', [ctx.day(lastWeekday(-3))], 'approved', { sick: true, note: 'Out sick.', managerNote: 'Feel better.', submitted: -3, decided: -3 });
     request('to-12', riley, 'vacation', weekdays(45, 4), 'approved', { note: 'Holiday trip.', managerNote: 'Approved.', submitted: -8, decided: -6 });
     request('to-13', jordan, 'vacation', weekdays(50, 3), 'approved', { note: 'Family visit.', managerNote: 'Approved.', by: jordan, submitted: -14, decided: -14 });
-    request('to-14', jordan, 'personal', weekdays(26, 1), 'pending', { note: 'Appointment.', submitted: -1 });
+    // A manager's own request: only an admin (Jordan, the demo's manager persona) can approve it.
+    request('to-14', casey, 'personal', weekdays(26, 1), 'pending', { note: 'Appointment.', submitted: -1 });
     staff.forEach(function(s, k){
       var annual = s.role === 'field' ? [40, 40, 80, 80, 40, 40, 40, 40, 40][k % 9] : (s.role === 'sales' ? 80 : 120);
       add('hub_time_off_balances', s.user_id, { staff_id: s.user_id, employee: s.display_name, annualHours: annual, updatedAt: ts(-60, 9), updatedBy: jordan.display_name }, jordan, at(-60, 9));
@@ -358,6 +360,37 @@
     });
   }
   D.seeders.push(seedOps);
+
+  // ---------- the database's time off rules (hub_private.time_off_rules; see the live migration
+  // 20261213120000_timeoff_approval_rules): weekends dropped, an admin's filing approved at once, and only an admin
+  // decides a manager's (or their own) request. ----------
+  function isWeekend(k){ var p = String(k).split('-'); return /^\d{4}-\d{2}-\d{2}$/.test(k) && new Date(+p[0], +p[1] - 1, +p[2]).getDay() % 6 === 0; }
+  function roleOf(ctx, uid){ var s = ctx.staff.filter(function(x){ return x.user_id === uid; })[0]; return s ? String(s.role || '') : ''; }
+  D.beforeWrite = D.beforeWrite || {};
+  D.beforeWrite.hub_time_off_requests = function(op, row, old, ctx){
+    var me = ctx.me || {}, myRole = String(me.role || ''), d = row.data = row.data || {}, od = (old && old.data) || {};
+    var sick = d.type === 'sick';
+    if(!/^(admin|manager)$/.test(myRole)) d.staff_id = me.user_id;   // hub_set_subject: staff ask for themselves
+    if(op === 'INSERT' || JSON.stringify(d.dates) !== JSON.stringify(od.dates) || d.date !== od.date){
+      var ds = Array.isArray(d.dates) ? d.dates : (d.date ? [d.date] : []);
+      var kept = ds.filter(function(k){ return !isWeekend(k); }).sort();
+      if(ds.length && !kept.length) throw new Error('Time off is for weekdays only. Pick Monday to Friday.');
+      if(kept.length < ds.length){ d.dates = kept; d.date = kept[0]; d.hours = Number(d.hours) === 0 ? 0 : kept.length * 8; }
+    }
+    if(op === 'INSERT'){
+      if(row.status === 'approved' && !sick && myRole !== 'admin') throw new Error('new row violates row-level security policy for table "hub_time_off_requests"');
+      if(myRole === 'admin' && row.status === 'pending' && !sick){
+        row.status = 'approved';
+        d.autoApproved = true; d.decidedBy = me.display_name || 'Admin'; d.decidedById = me.user_id; d.decidedAt = Date.now();
+      }
+      return;
+    }
+    if(row.status !== old.status && !sick && od.type !== 'sick' && myRole !== 'admin'){
+      if(d.staff_id === me.user_id || od.staff_id === me.user_id) throw new Error('You can\'t approve or decline your own time off. An admin decides it.');
+      if(/^(admin|manager)$/.test(roleOf(ctx, d.staff_id)) || /^(admin|manager)$/.test(roleOf(ctx, od.staff_id))) throw new Error('Only an admin can approve or decline a manager\'s time off.');
+      if(myRole !== 'manager') throw new Error('Only managers and admins decide time off.');
+    }
+  };
 
   // ---------- rpcs ----------
   function rowData(r){ return r && r.data ? r.data : r || {}; }

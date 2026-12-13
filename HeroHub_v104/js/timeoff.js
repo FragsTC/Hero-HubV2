@@ -76,7 +76,7 @@ async function loadBalances() {
 async function loadTeam() {
   try {
     const staff = await DB.staff();
-    ALL_STAFF.splice(0, ALL_STAFF.length, ...staff.map(x => ({ id: x.user_id, name: x.display_name || (x.email || "").split("@")[0] || "Staff", active: !!x.active })));
+    ALL_STAFF.splice(0, ALL_STAFF.length, ...staff.map(x => ({ id: x.user_id, name: x.display_name || (x.email || "").split("@")[0] || "Staff", active: !!x.active, role: String(x.role || "").toLowerCase() })));
     const active = ALL_STAFF.filter(x => x.active).sort((a,b) => a.name.localeCompare(b.name));
     TEAM_STAFF.splice(0, TEAM_STAFF.length, ...active);
     TEAM_MEMBERS.splice(0, TEAM_MEMBERS.length, ...active.map(x => x.name));
@@ -168,6 +168,27 @@ function employeeKey(name) {
 function myStaffId() { return (window.authUser && authUser.uid) || ""; }
 function isTimeOffManager() { return ["admin","manager"].includes(String((window.authUser && authUser.role) || "").toLowerCase()); }
 function staffById(id) { return id ? (ALL_STAFF.find(x => x.id === id) || null) : null; }
+// Who decides what (the database enforces the same rules: hub_private.time_off_rules, migration
+// 20261213120000_timeoff_approval_rules). An admin is the approver: what an admin files is approved at once, and an
+// admin decides anyone's request. A manager decides field techs' (and sales') requests, never their own or another
+// manager's or admin's. Sick days are a manager's mark, not a request, so nobody approves them.
+function myRole() { return String((window.authUser && authUser.role) || "").toLowerCase(); }
+function isTimeOffAdmin() { return myRole() === "admin"; }
+function staffRole(id) { const s = staffById(id); return s ? s.role || "" : ""; }
+function canDecide(r) {
+  if (!r || r.teamOnly || isSick(r)) return false;
+  const me = myRole();
+  if (me === "admin") return true;
+  if (me !== "manager") return false;
+  if (r.staff_id && r.staff_id === myStaffId()) return false;
+  return !["admin", "manager"].includes(staffRole(r.staff_id));
+}
+// Pending requests this person can approve or decline (the Review counts and the "Waiting on you" list).
+function waitingOnMe() { return allRequests.filter(r => r.status === "pending" && !pendingCancels.has(r.id) && canDecide(r)); }
+// Why a pending request has no Approve / Decline here.
+function adminDecidesText(r) { return r && r.staff_id && r.staff_id === myStaffId() ? "Waiting on an admin" : "An admin decides"; }
+// Weekends are off: never picked, never counted (the database drops them too).
+function isWeekendKey(dk) { const [y, m, d] = String(dk).split("-").map(Number); return new Date(y, m - 1, d).getDay() % 6 === 0; }
 // The person's current name, or the name saved on the record if they aren't on the staff list.
 function staffName(id, fallback) { const s = staffById(id); return (s && s.name) || fallback || ""; }
 function staffIdByName(name) {
@@ -315,7 +336,7 @@ function renderCalendar(gridId, labelId, selectable, managerView) {
       cell.onclick = () => renderTeamDayDetail(dk);
     } else if (!managerView && (status==="approved" || status==="sick")) {
       cell.classList.add("blocked");
-    } else if (!isPast && selectable && status!=="approved" && status!=="sick") {
+    } else if (!isPast && selectable && status!=="approved" && status!=="sick" && !isWeekendKey(dk)) {
       cell.classList.add("selectable");
       cell.onclick = () => toggleDate(dk);
     }
@@ -362,8 +383,9 @@ window.changeMonth = function(dir) {
 
 // ── Request picker (the month in the Request time off dialog) ──
 // Days are for the person in "For": their pending, approved or sick days and company holidays show as tinted days
-// with a status dot and can't be picked; past days can't either. Weekends can, as before. Tap a day to add or remove
-// it, or drag across a run of days (horizontal drags on touch; a vertical swipe still scrolls the sheet).
+// with a status dot and can't be picked; past days and weekends can't either (a drag across a weekend picks only the
+// weekdays, 8 hrs each). Tap a day to add or remove it, or drag across a run of days (horizontal drags on touch; a
+// vertical swipe still scrolls the sheet).
 const MONTH_NAMES = ["January","February","March","April","May","June","July","August","September","October","November","December"];
 const HOURS_PER_DAY = 8;
 function holidayOn(dk) { try { return eventsForDate(dk).find(e => String(e.type || "").toLowerCase() === "holiday") || null; } catch(e) { return null; } }
@@ -376,7 +398,7 @@ function pickerDayState(dk) {
   if (mine.some(r => r.status === "pending")) return "pend";
   return holidayOn(dk) ? "hol" : "";
 }
-function dayBlocked(dk) { return dk < todayKey() || !!pickerDayState(dk); }
+function dayBlocked(dk) { return dk < todayKey() || isWeekendKey(dk) || !!pickerDayState(dk); }
 const STATE_WORDS = { appr: "Approved time off", sick: "Out sick", pend: "Pending request", hol: "Company holiday" };
 function renderPicker() {
   const el = document.getElementById("cal-grid"), lbl = document.getElementById("cal-month-label");
@@ -387,9 +409,10 @@ function renderPicker() {
   let h = ["S","M","T","W","T","F","S"].map(x => `<div class="to-dow" aria-hidden="true">${x}</div>`).join("");
   for (let i = 0; i < first; i++) h += `<div class="to-d is-empty" aria-hidden="true"></div>`;
   for (let d = 1; d <= n; d++) {
-    const dk = dateKey(calYear, calMonth, d), wd = (first + d - 1) % 7, st = pickerDayState(dk), sel = !st && selectedDates.has(dk);
+    const dk = dateKey(calYear, calMonth, d), wd = (first + d - 1) % 7, st = pickerDayState(dk), sel = !st && selectedDates.has(dk) && !isWeekendKey(dk);
     const cls = ["to-d"], key = keyOf(d), past = dk < tk;
-    if (wd % 6 === 0) cls.push("is-wk");
+    const wk = wd % 6 === 0;
+    if (wk) cls.push("is-wk");
     if (past) cls.push("is-past");
     if (dk === tk) cls.push("is-today");
     if (st) cls.push("is-st", "is-" + st);
@@ -401,8 +424,9 @@ function renderPicker() {
     let tip = "";
     if (st === "hol") tip = `${holidayOn(dk).title || "Holiday"} (company holiday)`;
     else if (st) { const r = myRequestsOn(dk)[0]; tip = STATE_WORDS[st] + (r && r.note ? `: ${r.note}` : ""); }
-    const aria = fmtDateFull(dk) + (st ? `, ${STATE_WORDS[st]}` : past ? ", past" : "");
-    h += `<button type="button" class="${cls.join(" ")}" data-dk="${dk}"${st || past ? ' aria-disabled="true"' : ""} aria-pressed="${sel}" aria-label="${escapeHtml(aria)}"${tip ? ` title="${escapeHtml(tip)}"` : ""}><b>${d}</b></button>`;
+    if (wk && !st && !tip) tip = "Weekend (not a workday)";
+    const aria = fmtDateFull(dk) + (st ? `, ${STATE_WORDS[st]}` : past ? ", past" : wk ? ", weekend" : "");
+    h += `<button type="button" class="${cls.join(" ")}" data-dk="${dk}"${st || past || wk ? ' aria-disabled="true"' : ""} aria-pressed="${sel}" aria-label="${escapeHtml(aria)}"${tip ? ` title="${escapeHtml(tip)}"` : ""}><b>${d}</b></button>`;
   }
   el.innerHTML = h;
 }
@@ -481,10 +505,15 @@ function renderRequestWarnings(){
   const flags = currentStaffId ? requestFlags(currentStaffId, selectedDates) : [];
   const hire = hireDateFor(currentStaffId);
   const lines = [];
-  if (flags.includes("short_notice")) lines.push("Less than 2 weeks’ notice. The handbook asks for 2 weeks. You can still send it, and a manager decides.");
-  if (flags.includes("before_90_days")) lines.push(`PTO starts after 90 days (from ${fmtDate(addDaysKey(hire, 90))}). You can still send it, and a manager decides.`);
+  const admin = isTimeOffAdmin();
+  if (flags.includes("short_notice")) lines.push(admin ? "Less than 2 weeks’ notice. The handbook asks for 2 weeks." : "Less than 2 weeks’ notice. The handbook asks for 2 weeks. You can still send it, and a manager decides.");
+  if (flags.includes("before_90_days")) lines.push(admin ? `PTO starts after 90 days (from ${fmtDate(addDaysKey(hire, 90))}).` : `PTO starts after 90 days (from ${fmtDate(addDaysKey(hire, 90))}). You can still send it, and a manager decides.`);
   const over = overBalanceHours();
-  if (over > 0) lines.push(`This is ${over} hrs more than ${currentStaffId === myStaffId() ? "you have" : `${currentEmployee} has`} left. You can still send it, and a manager decides whether to allow it.`);
+  if (over > 0) lines.push(isTimeOffAdmin() ? `This is ${over} hrs more than ${currentStaffId === myStaffId() ? "you have" : `${currentEmployee} has`} left.`
+    : `This is ${over} hrs more than ${currentStaffId === myStaffId() ? "you have" : `${currentEmployee} has`} left. You can still send it, and a manager decides whether to allow it.`);
+  // Who decides, when it isn't the usual "a manager".
+  if (selectedDates.size && admin) lines.push("You’re an admin, so this is approved as soon as you add it.");
+  else if (selectedDates.size && myRole() === "manager" && ["admin", "manager"].includes(staffRole(currentStaffId))) lines.push(`An admin approves ${currentStaffId === myStaffId() ? "your" : `${currentEmployee}’s`} time off. Managers can’t approve their own.`);
   box.innerHTML = lines.map(l => `<p>${escapeHtml(l)}</p>`).join("");
   box.hidden = !lines.length;
 }
@@ -498,14 +527,16 @@ function checkSubmitEnabled() {
   const ok = currentStaffId && selectedDates.size > 0;
   document.getElementById("submit-btn").disabled = !ok;
   const n = selectedDates.size;
-  document.getElementById("submit-label").textContent = "Submit request";
-  document.getElementById("submit-btn").setAttribute("aria-label", n ? `Submit request for ${n} day${n > 1 ? "s" : ""}` : "Submit request");
+  const verb = isTimeOffAdmin() ? "Add Time Off" : "Submit Request";
+  document.getElementById("submit-label").textContent = verb;
+  document.getElementById("submit-btn").setAttribute("aria-label", n ? `${verb} for ${n} day${n > 1 ? "s" : ""}` : verb);
 }
 
 window.submitRequest = async function() {
   if (!currentStaffId || selectedDates.size === 0) return;
   const note  = document.getElementById("req-note").value.trim();
-  const dates = [...selectedDates].sort();
+  const dates = [...selectedDates].filter(dk => !isWeekendKey(dk)).sort();
+  if (!dates.length) { showToast("Pick at least one weekday. Weekends are off."); return; }
 
   // Check for conflicts
   for (const dk of dates) {
@@ -522,7 +553,9 @@ window.submitRequest = async function() {
   const over = overBalanceHours();
   if (over > 0) {
     const left = getPtoBalance(currentStaffId).available;
-    const ok = await hqConfirm(`This request is ${over} hrs over the PTO left. Send it anyway?\n\n${dates.length * HOURS_PER_DAY} hrs asked, ${left} hrs left. A manager decides whether to allow it.`, { ok: "Send Anyway", danger: false });
+    const ok = isTimeOffAdmin()
+      ? await hqConfirm(`This is ${over} hrs over the PTO left. Add it anyway?\n\n${dates.length * HOURS_PER_DAY} hrs, ${left} hrs left. It’s approved as soon as you add it.`, { ok: "Add Anyway", danger: false })
+      : await hqConfirm(`This request is ${over} hrs over the PTO left. Send it anyway?\n\n${dates.length * HOURS_PER_DAY} hrs asked, ${left} hrs left. A manager decides whether to allow it.`, { ok: "Send Anyway", danger: false });
     if (!ok) { btn.disabled = false; return; }
   }
   const reqStaff = currentStaffId, reqName = currentEmployee || "them";
@@ -543,9 +576,16 @@ window.submitRequest = async function() {
     checkSubmitEnabled();
     closeRequestDialog();
     const plural = dates.length > 1 ? `${dates.length} days` : "1 day";
-    // A manager filing for someone else: no "you'll get a notification" (they're the one deciding); it waits in Review.
+    // The database decides the status (an admin's filing is approved at once); read it back rather than guess.
+    const saved = allRequests.find(r => r.id === id);
+    const status = saved ? saved.status : (isTimeOffAdmin() ? "approved" : "pending");
     const forOther = reqStaff && reqStaff !== myStaffId();
-    showToast(forOther ? `Request for ${reqName}, ${plural}, added. It’s waiting in Review with the other requests.`
+    const adminDecides = ["admin", "manager"].includes(staffRole(reqStaff));
+    if (status === "approved") showToast(forOther ? `Time Off Approved for ${reqName}, ${plural}. They’ll get a notification.` : `Time Off Approved, ${plural}`);
+    // A manager filing for someone else: no "you'll get a notification" (they decide it), unless only an admin can.
+    else if (forOther) showToast(adminDecides ? `Request for ${reqName}, ${plural}, added. An admin decides it.`
+      : `Request for ${reqName}, ${plural}, added. It’s waiting in Review with the other requests.`);
+    else showToast(adminDecides ? `Request for ${plural} sent. An admin decides it, and you’ll get a notification.`
       : `Request for ${plural} sent. You’ll get a notification when a manager decides.`);
   } catch(e) {
     console.error(e); hhNotice('Couldn’t send your request: ' + (e && e.message || ''));
@@ -741,7 +781,10 @@ function renderManagerList() {
     const dates = requestDates(r);
     const item=document.createElement("div"); item.className="req-item is-"+r.status;
     const chips = dates.map(dk=>`<span class="req-date-chip">${fmtDate(dk)}</span>`).join("");
-    const actions=r.status==="pending"
+    const decides = r.status === "pending" && canDecide(r);
+    const actions=r.status==="pending" && !decides
+      ?`<div class="req-actions"><span class="hq-dot-badge is-warn">Pending</span><span class="req-wait">${adminDecidesText(r)}</span></div>`
+      :r.status==="pending"
       ?`<div class="req-actions">
           <button class="btn-approve" onclick="approveReq('${r.id}')"><i class="ti ti-check"></i> Approve</button>
           <button class="btn-deny"    onclick="denyReq('${r.id}')"><i class="ti ti-x"></i> Deny</button>
@@ -758,7 +801,7 @@ function renderManagerList() {
       </div>${actions}`;
     el.appendChild(item);
     // Phones: swipe right to approve, left to deny. The buttons stay for mouse, keyboard and anyone who prefers them.
-    if (r.status === "pending" && window.hqSwipe) hqSwipe(item, {
+    if (decides && window.hqSwipe) hqSwipe(item, {
       right: { label: "Approve", color: "var(--m-success)", run: () => window.approveReq(r.id) },
       left:  { label: "Deny", color: "var(--m-error)", run: () => window.denyReq(r.id) }
     });
@@ -840,7 +883,7 @@ window.hqOpenTimeoffReview = function() {
 };
 // The menu item shows how many requests are waiting.
 function paintReviewBadge() {
-  const n = allRequests.filter(r => r.status === "pending").length;
+  const n = waitingOnMe().length;
   // The menu paints the count (js/layout.js hhNavCount); it shows only for managers.
   if (typeof window.hhNavCount === "function") window.hhNavCount("timeoff-review", n);
   const tab = document.getElementById("to-tab-review"), tn = document.getElementById("to-tab-review-n");
@@ -1472,7 +1515,7 @@ window.hh54RenderManagerCommandCenter = function(){
   if(!show) return;
   const start=todayKey();
   const weekEnd=datePlusKey(7);
-  const pending=allRequests.filter(r=>r.status==='pending').length;
+  const pending=waitingOnMe().length;
   const upcomingWeek=requestsBetween(start,weekEnd,['approved','pending']).length;
   const riskDays=countRiskDays(14);
   hh54SetText('ed-admin-pto', pending);
@@ -1522,10 +1565,10 @@ window.markOutSick = function(){
     <form class="sa-dialog-body hq-event-form" novalidate>
       <div class="field-row"><label class="field-label" for="hq-sick-who">Who <span class="sa-req">*</span></label>
         <select class="field-input" id="hq-sick-who" required><option value="">Pick a person</option>${TEAM_STAFF.map(x => `<option value="${escapeHtml(x.id)}">${escapeHtml(x.name)}</option>`).join("")}</select></div>
-      <div class="row2">
-        <div class="field-row"><label class="field-label" for="hq-sick-from">From <span class="sa-req">*</span></label><input class="field-input" id="hq-sick-from" type="date" value="${t}" required></div>
-        <div class="field-row"><label class="field-label" for="hq-sick-to">Through</label><input class="field-input" id="hq-sick-to" type="date" value="${t}"></div>
-      </div>
+      <div class="field-row"><span class="field-label" id="hq-sick-days-l">Days <span class="sa-req">*</span></span>
+        <div class="hq-sick-cal" id="hq-sick-cal" aria-labelledby="hq-sick-days-l"></div>
+        <input type="hidden" id="hq-sick-from" value="${isWeekendKey(t) ? "" : t}"><input type="hidden" id="hq-sick-to" value="${isWeekendKey(t) ? "" : t}">
+        <p class="hq-sick-sum" id="hq-sick-sum" aria-live="polite"></p></div>
       <label class="hq-sick-pto"><input type="checkbox" id="hq-sick-pto"> <span>Use their PTO for this (8 hours a day)</span></label>
       <div class="field-row"><label class="field-label" for="hq-sick-note">Note <span class="m-muted">(optional)</span></label>
         <input class="field-input" id="hq-sick-note" type="text" maxlength="120" placeholder="e.g. Called in at 6:30"></div>
@@ -1537,14 +1580,27 @@ window.markOutSick = function(){
   d.querySelectorAll("[data-x]").forEach(b => b.onclick = close);
   d.onclick = (e) => { if (e.target === d) close(); };
   d.onkeydown = (e) => { if (e.key === "Escape") close(); };
-  $("#hq-sick-from").onchange = () => { if (!$("#hq-sick-to").value || $("#hq-sick-to").value < $("#hq-sick-from").value) $("#hq-sick-to").value = $("#hq-sick-from").value; };
+  // Days: a range on the app's month calendar with Saturdays and Sundays greyed out; only the weekdays in it count.
+  const sickDays = () => { const from = $("#hq-sick-from").value, to = $("#hq-sick-to").value || from; return /^\d{4}-\d{2}-\d{2}$/.test(from) && to >= from ? weekdaysBetween(from, to) : []; };
+  const paintSum = () => {
+    const ds = sickDays(), n = ds.length, pto = $("#hq-sick-pto").checked;
+    $("#hq-sick-sum").textContent = !n ? "Pick the first and last day. Weekends don’t count."
+      : `${n} weekday${n === 1 ? "" : "s"}${n > 1 ? `, ${fmtDate(ds[0])} – ${fmtDate(ds[n - 1])}` : `, ${fmtDate(ds[0])}`}${pto ? ` · ${n * HOURS_PER_DAY} hrs PTO` : ""}`;
+  };
+  if (window.hqDatePick) window.hqDatePick($("#hq-sick-cal"), { range: true, value: { from: $("#hq-sick-from").value, to: $("#hq-sick-to").value },
+    disabled: isWeekendKey, onStart: k => { $("#hq-sick-from").value = k; $("#hq-sick-to").value = k; paintSum(); },
+    onPick: r => { $("#hq-sick-from").value = r.from; $("#hq-sick-to").value = r.to; paintSum(); } });
+  $("#hq-sick-pto").onchange = paintSum;
+  paintSum();
   $("form").onsubmit = async (e) => {
     e.preventDefault();
     const sid = $("#hq-sick-who").value, from = $("#hq-sick-from").value, to = $("#hq-sick-to").value || from;
     if (!sid) { hhNotice("Pick who is out sick."); return; }
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || to < from) { hhNotice("Check the dates: Through can’t be before From."); return; }
-    const dates = []; for (let k = from, i = 0; k <= to && i < 31; i++) { dates.push(k); const nd = new Date(k + "T12:00:00"); nd.setDate(nd.getDate() + 1); k = dateKey(nd.getFullYear(), nd.getMonth(), nd.getDate()); }
-    if (dates.length > 30) { hhNotice("Mark up to 30 days at a time."); return; }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || to < from) { hhNotice("Pick the days on the calendar: tap the first day, then the last."); return; }
+    if (teamDaysBetween(from, to) > 42) { hhNotice("Mark up to 30 weekdays at a time."); return; }
+    const dates = weekdaysBetween(from, to);
+    if (!dates.length) { hhNotice("Pick at least one weekday. Weekends don’t count."); return; }
+    if (dates.length > 30) { hhNotice("Mark up to 30 weekdays at a time."); return; }
     const name = staffName(sid);
     const btn = $("[data-save]"); btn.disabled = true; btn.textContent = "Saving…";
     try {
@@ -1563,6 +1619,12 @@ window.markOutSick = function(){
   d.hidden = false; document.body.classList.add("sa-dialog-open");
   setTimeout(() => $("#hq-sick-who").focus(), 60);
 };
+// The weekdays from one date key to another, both included.
+function weekdaysBetween(from, to) {
+  const out = [];
+  for (let k = from, i = 0; k <= to && i < 400; i++) { if (!isWeekendKey(k)) out.push(k); k = addDaysKey(k, 1); }
+  return out;
+}
 // A mistake: take the sick mark back (the record stays, hidden, for the history).
 window.sickTakeBack = async function(id){
   const r = allRequests.find(x => x.id === id); if (!r) return;
@@ -1810,7 +1872,7 @@ function paintToHero() {
   const tabs = [["mine", "My requests"], ["team", "Team"]];
   if (isTimeOffManager()) tabs.push(["review", "Review"]);
   const on = toHeroTab(), idx = Math.max(0, tabs.findIndex(t => t[0] === on));
-  const waiting = allRequests.filter(r => r.status === "pending").length;
+  const waiting = waitingOnMe().length;
   const prev = toHeroPrev || { w: { u: 0, p: 0, a: 0 }, avail: 0, idx, n: tabs.length };
   const bar = k => `<i class="to-hb-${k}" style="width:${prev.w[k]}%" data-w="${w[k]}"></i>`;
   const thumb = n => `transform:translateX(${n * 100}%)`;
@@ -1920,7 +1982,10 @@ function paintToReview() {
       setTimeout(() => { (act === "approve" ? window.approveReq : window.denyReq)(id); }, card ? 300 : 0);
     });
   }
-  const pend = allRequests.filter(r => r.status === "pending").sort((a, b) => (requestDates(a)[0] || "").localeCompare(requestDates(b)[0] || ""));
+  const byDate = (a, b) => (requestDates(a)[0] || "").localeCompare(requestDates(b)[0] || "");
+  const pend = waitingOnMe().sort(byDate);
+  // Pending requests only an admin can decide (a manager's own, another manager's): listed, with no buttons.
+  const others = allRequests.filter(r => r.status === "pending" && !r.teamOnly && !isSick(r) && !canDecide(r)).sort(byDate);
   const more = mv.classList.contains("to-more");
   box.innerHTML = `<section class="pc pc-y to-p-card" aria-label="Waiting on you"><div class="pc-top"><span class="pc-l">Waiting on you</span></div>` +
     `<div class="pc-h">${pend.length ? `${pend.length} <small>request${pend.length === 1 ? "" : "s"}</small>` : "All caught up"}</div>` +
@@ -1929,6 +1994,26 @@ function paintToReview() {
       return `<div class="pc-r to-rv-req"><div class="to-rv-who"><span class="pc-ic to-pav" aria-hidden="true">${escapeHtml(toInitials(r.employee))}</span><span class="pc-t"><b>${escapeHtml(r.employee)}</b><span>${escapeHtml(runs)}, ${requestHours(r)} hrs</span></span></div>` +
         (r.note ? `<p class="to-rv-note">${escapeHtml(r.note)}</p>` : "") +
         `<div class="to-rv-acts"><button type="button" data-to-rv="deny" data-to-rv-id="${escapeHtml(r.id)}">Decline</button><button type="button" class="yes" data-to-rv="approve" data-to-rv-id="${escapeHtml(r.id)}">Approve</button></div></div>`;
-    }).join("") + `</div>` : `<div class="pc-s">Nothing waiting on you.</div>`) + `</section>` +
+    }).join("") + `</div>` : `<div class="pc-s">Nothing waiting on you.</div>`) +
+    (others.length ? `<div class="pc-rows to-rv-admin">` + others.map(r => {
+      const runs = dateRuns([...requestDates(r)].sort()).map(runTitle).join(", ");
+      return `<div class="pc-r to-rv-req is-admin"><div class="to-rv-who"><span class="pc-ic to-pav" aria-hidden="true">${escapeHtml(toInitials(r.employee))}</span><span class="pc-t"><b>${escapeHtml(r.employee)}</b><span>${escapeHtml(runs)}, ${requestHours(r)} hrs</span><em class="to-rv-wait">${adminDecidesText(r)}</em></span></div></div>`;
+    }).join("") + `</div>` : "") + `</section>` +
     `<button type="button" class="to-rv-more" data-to-rv="more" aria-expanded="${more}">All requests, sick days and balances${window.hhIcon ? hhIcon("chevron-down", 18) : ""}</button>`;
 }
+
+// ── Who may decide ───────────────────────────
+// Outermost on Approve / Decline (after the note prompt and coverage wrappers above): a request this person can't
+// decide (their own, or a manager's when they're a manager) never gets as far as a prompt. The database refuses it too.
+["approveReq", "denyReq"].forEach(k => {
+  const inner = window[k];
+  window[k] = function(id) {
+    const r = allRequests.find(x => x.id === id);
+    if (r && !canDecide(r)) {
+      const msg = r.staff_id && r.staff_id === myStaffId() ? "You can’t approve or decline your own time off. An admin decides it." : "Only an admin can approve or decline a manager’s time off.";
+      if (window.hhSnack) hhSnack(msg, { kind: "error" }); else hhNotice(msg);
+      return;
+    }
+    return inner.apply(this, arguments);
+  };
+});

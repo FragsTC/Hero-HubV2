@@ -1,5 +1,6 @@
 // A month calendar to pick a date (or a from-to range) by tapping, instead of typing into a date field.
-// window.hqDatePick(box, { value: 'YYYY-MM-DD' | { from, to }, range: false, onPick(ymd | { from, to }) })
+// window.hqDatePick(box, { value: 'YYYY-MM-DD' | { from, to }, range: false, onPick(ymd | { from, to }),
+//   disabled(ymd) -> true to grey a day out (it can't be picked), onStart(ymd) on a range's first tap })
 // Renders into box; arrows step months; arrow keys move between days (Enter picks). Range: first tap is the start,
 // second tap the end (a tap before the start restarts the range).
 (function(){
@@ -24,9 +25,9 @@
       if(focusKey.slice(0, 7) !== key(y, m, 1).slice(0, 7)) focusKey = key(y, m, Math.min(+focusKey.slice(8, 10) || 1, days));
       for(var i = 0; i < first; i++) cells += '<span class="hdp-x" aria-hidden="true"></span>';
       for(var d = 1; d <= days; d++){
-        var k = key(y, m, d), on = range ? (k === sel.from || k === sel.to) : k === sel.one;
-        var cls = 'hdp-d' + (on ? ' on' : '') + (k === t ? ' is-today' : '') + (inRange(k) ? ' in' : '') + (range && k === sel.from && sel.to ? ' rs' : '') + (range && k === sel.to && sel.from ? ' re' : '');
-        cells += '<button type="button" class="' + cls + '" data-hdp="' + k + '" tabindex="' + (k === focusKey ? 0 : -1) + '" aria-pressed="' + on + '" aria-label="' + WDL[new Date(y, m, d).getDay()] + ', ' + MONTHS[m] + ' ' + d + ', ' + y + (k === t ? ', today' : '') + '">' + d + '</button>';
+        var k = key(y, m, d), on = range ? (k === sel.from || k === sel.to) : k === sel.one, off = !!(o.disabled && o.disabled(k));
+        var cls = 'hdp-d' + (on ? ' on' : '') + (k === t ? ' is-today' : '') + (inRange(k) ? ' in' : '') + (range && k === sel.from && sel.to ? ' rs' : '') + (range && k === sel.to && sel.from ? ' re' : '') + (off ? ' is-off' : '');
+        cells += '<button type="button" class="' + cls + '" data-hdp="' + k + '" tabindex="' + (k === focusKey ? 0 : -1) + '" aria-pressed="' + on + '"' + (off ? ' aria-disabled="true"' : '') + ' aria-label="' + WDL[new Date(y, m, d).getDay()] + ', ' + MONTHS[m] + ' ' + d + ', ' + y + (k === t ? ', today' : '') + (off ? ', not available' : '') + '">' + d + '</button>';
       }
       var hint = range ? (sel.from && !sel.to ? 'Now tap the last day' : 'Tap the first day') : '';
       box.innerHTML = '<div class="hdp" role="group" aria-label="Calendar"><div class="hdp-h"><button type="button" class="hdp-nav" data-hdp-step="-1" aria-label="Previous month">' + arrow(-1) + '</button>' +
@@ -38,12 +39,12 @@
     function step(n){ m += n; if(m < 0){ m = 11; y--; } if(m > 11){ m = 0; y++; } draw(false); }
     function pick(k){
       if(!range){ sel.one = k; draw(false); if(o.onPick) o.onPick(k); return; }
-      if(!sel.from || sel.to || k < sel.from){ sel.from = k; sel.to = ''; draw(true); return; }
+      if(!sel.from || sel.to || k < sel.from){ sel.from = k; sel.to = ''; draw(true); if(o.onStart) o.onStart(k); return; }
       sel.to = k; draw(true); if(o.onPick) o.onPick({ from: sel.from, to: sel.to });
     }
     box.addEventListener('click', function(e){
       var s = e.target.closest('[data-hdp-step]'); if(s){ step(+s.getAttribute('data-hdp-step')); return; }
-      var d = e.target.closest('[data-hdp]'); if(d){ focusKey = d.getAttribute('data-hdp'); pick(focusKey); }
+      var d = e.target.closest('[data-hdp]'); if(d){ focusKey = d.getAttribute('data-hdp'); if(d.getAttribute('aria-disabled')){ draw(true); return; } pick(focusKey); }
     });
     box.addEventListener('keydown', function(e){
       var d = e.target.closest && e.target.closest('[data-hdp]'); if(!d) return;

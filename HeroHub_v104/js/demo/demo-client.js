@@ -231,11 +231,13 @@
   };
   // What the database fills in on insert, whatever the browser sent. hub_message_reactions: user_id defaults to
   // auth.uid() and the hub_stamp_reaction trigger sets it and user_name from the reacting person's staff record.
+  // hub_announcement_reactions uses the same trigger.
   var STAMP = {
-    hub_message_reactions: function(r, me){ r.user_id = me.user_id; r.user_name = me.display_name || ''; }
+    hub_message_reactions: function(r, me){ r.user_id = me.user_id; r.user_name = me.display_name || ''; },
+    hub_announcement_reactions: function(r, me){ r.user_id = me.user_id; r.user_name = me.display_name || ''; }
   };
   // The live table's primary key, where it isn't just id (a second identical row is a duplicate-key error there).
-  var PKEY = { hub_message_reactions: ['message_id', 'emoji', 'user_id'] };
+  var PKEY = { hub_message_reactions: ['message_id', 'emoji', 'user_id'], hub_announcement_reactions: ['announcement_id', 'emoji', 'user_id'] };
   function visible(client, table, row){
     var own = ALWAYS_OWN[table];
     if(own && !own(row || {}, client.me.user_id)) return false;
@@ -288,6 +290,9 @@
             return;
           }
           var row = fill(r);
+          // BEFORE INSERT triggers the live database runs (they may change the row, or refuse it by throwing).
+          var before = D.beforeWrite && D.beforeWrite[table];
+          if(before) try{ before('INSERT', row, null, client.ctx); }catch(e){ error = error || { message: String(e && e.message || e), code: 'P0001' }; return; }
           rows.push(row);
           out.push(clone(row));
           D.emit(table, 'INSERT', row, null);
@@ -297,9 +302,14 @@
         });
       }else if(st.write === 'update'){
         rows.forEach(function(x){
-          if(!matches(x)) return;
+          if(!matches(x) || error) return;
           var old = clone(x);
-          Object.assign(x, clone(st.patch));
+          var before = D.beforeWrite && D.beforeWrite[table];
+          if(before){
+            var next = Object.assign(clone(x), clone(st.patch));
+            try{ before('UPDATE', next, clone(old), client.ctx); }catch(e){ error = { message: String(e && e.message || e), code: 'P0001' }; return; }
+            Object.keys(next).forEach(function(k){ x[k] = next[k]; });
+          }else Object.assign(x, clone(st.patch));
           out.push(clone(x));
           D.emit(table, 'UPDATE', x, old);
         });
