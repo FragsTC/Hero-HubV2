@@ -1,7 +1,7 @@
 # ServiceMinder jobs in Hero HQ: design
 
 Date: 2026-12-13
-Status: waiting for approval
+Status: approved 2026-12-13
 
 ## Intent
 
