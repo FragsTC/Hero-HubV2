@@ -1,8 +1,8 @@
 // Demo mode: people, recognition, announcements, calendar and pressure washer hours (guest demo plan Task 4).
 // Tables: hub_leaderboard (the wins ledger), hub_cheers, hub_recognition, hub_pw_logs, hub_profile_private, hub_announcements,
-// hub_announcement_receipts, hub_calendar_events, hub_content (truck.fleet). It also adds a little to the hub_profiles rows
+// hub_announcement_receipts, hub_announcement_reactions, hub_calendar_events, hub_content (truck.fleet). It also adds a little to the hub_profiles rows
 // from demo-seed.js (phone, birthday, sizes) so the Team Directory has something to show.
-// Rpcs: hub_cheer_toggle (heart on a win), hub_weekly_digest and hub_pw_service_status / hub_pw_service_save (Weekly Summary).
+// Rpcs: hub_announcement_edit, hub_cheer_toggle (heart on a win), hub_weekly_digest and hub_pw_service_status / hub_pw_service_save (Weekly Summary).
 // Row shape for data tables: { id, data, created_by, created_by_name, created_at }. Readers: js/preload.js (wins and
 // announcements), js/shop-tv.js (cheers), js/app.js (shout outs, pressure washer log, profiles), js/company-calendar.js,
 // js/timeoff.js, js/weather-days.js, js/digest.js.
@@ -168,6 +168,23 @@
         put('hub_announcement_receipts', { id: ctx.id(), announcement_id: id, user_id: s.user_id, user_name: s.display_name, read_at: readAt, acked_at: acked });
       });
     });
+    // One post was fixed after it went out: the database stamps editedAt / editedBy when the words change.
+    (store.hub_announcements || []).forEach(function(r){
+      if(r.id === 'ann-2'){ r.data.editedAt = Math.min(Date.parse(r.created_at) + 40 * 60e3, now); r.data.editedBy = r.created_by_name; }
+    });
+    // Reactions (hub_announcement_reactions): one row per person per emoji, from the Team Chat set. The persona has
+    // reacted to the welcome post, so one chip shows as theirs.
+    var others = staff.filter(function(s){ return s.user_id !== (ctx.me && ctx.me.user_id); });
+    var meStaff = staff.filter(function(s){ return s.user_id === (ctx.me && ctx.me.user_id); })[0];
+    [['ann-1', '👍', 5, 0], ['ann-1', '💪', 2, 3], ['ann-2', '👍', 3, 1], ['ann-3', '🙌', 4, 2], ['ann-3', '❤️', 2, 6], ['ann-6', '🎉', 5, 4], ['ann-6', '😂', 1, 8], ['ann-4', '✅', 3, 5]].forEach(function(x){
+      var ann = (store.hub_announcements || []).filter(function(r){ return r.id === x[0]; })[0]; if(!ann) return;
+      var who = others.slice(x[3]).concat(others.slice(0, x[3])).slice(0, x[2]);
+      if(x[0] === 'ann-3' && x[1] === '🙌' && meStaff) who = who.slice(0, x[2] - 1).concat(meStaff);
+      who.forEach(function(s, j){
+        put('hub_announcement_reactions', { announcement_id: x[0], emoji: x[1], user_id: s.user_id, user_name: s.display_name,
+          created_at: new Date(Math.min(Date.parse(ann.created_at) + (j + 1) * 23 * 60e3, now)).toISOString() });
+      });
+    });
 
     // ---------- calendar (hub_calendar_events): meetings, training, a holiday, and weather calls ----------
     var CAL = [];
@@ -223,6 +240,28 @@
 
   // ---------- rpcs ----------
   // hub_cheer_toggle({ p_target }): your heart on or off for a win. Resolves true when it is now on.
+  // Announcement edits (docs/migrations/20261213120000_hub_announcement_edit_reactions.sql): managers and admins may;
+  // a manager only their own post, an admin any. Pin changes are open to every manager. When the words change the
+  // post is stamped editedAt / editedBy; created_at, ts and the read receipts stay as they were, and nobody is notified.
+  D.rpcs.hub_announcement_edit = function(args, ctx){
+    var me = ctx.me || {}, role = String(me.role || '');
+    if(role !== 'admin' && role !== 'manager') throw new Error('Only managers can edit announcements');
+    var row = (ctx.store.hub_announcements || []).filter(function(r){ return r.id === args.p_id; })[0];
+    if(!row) throw new Error('Announcement not found');
+    var p = args.p_patch || {}, clean = {};
+    ['title', 'body', 'priority', 'requireAck', 'expiresTs', 'pinned'].forEach(function(k){ if(Object.prototype.hasOwnProperty.call(p, k)) clean[k] = p[k]; });
+    if('title' in clean){ clean.title = String(clean.title || '').trim().slice(0, 200); if(!clean.title) throw new Error('Add a title'); }
+    if('body' in clean){ clean.body = String(clean.body || '').trim().slice(0, 5000); if(!clean.body) throw new Error('Add a message'); }
+    if('priority' in clean && ['normal', 'important', 'urgent'].indexOf(clean.priority) < 0) throw new Error('Priority must be normal, important or urgent');
+    var d = row.data || (row.data = {}), words = ['title', 'body', 'priority', 'requireAck', 'expiresTs'].some(function(k){ return k in clean && (clean[k] == null ? null : clean[k]) !== (d[k] == null ? null : d[k]); });
+    if(words && role !== 'admin' && row.created_by !== me.user_id) throw new Error('Only the person who posted this announcement, or an admin, can edit it');
+    var old = JSON.parse(JSON.stringify(row));
+    Object.keys(clean).forEach(function(k){ d[k] = clean[k]; });
+    if(words){ d.editedAt = Date.now(); d.editedBy = me.display_name || ''; }
+    row.updated_at = new Date().toISOString();
+    D.emit('hub_announcements', 'UPDATE', row, old);
+    return JSON.parse(JSON.stringify(d));
+  };
   D.rpcs.hub_cheer_toggle = function(args, ctx){
     var target = String(args && args.p_target || ''), me = ctx.me, list = ctx.store.hub_cheers || (ctx.store.hub_cheers = []);
     var i = -1;

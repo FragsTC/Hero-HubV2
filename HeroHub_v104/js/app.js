@@ -2366,6 +2366,7 @@ document.addEventListener('click',function(e){
 });
 
 var TC_REACT_EMOJIS=['👍','👎','❤️','😂','🔥','✅','😮','🙌','💪','👀','😢','🎉'];
+window.TC_REACT_EMOJIS=TC_REACT_EMOJIS; // Announcements reactions use the same set (js/page-announcements.js)
 var tcReactPickerMsgId=null;
 
 window._tcOpenReactPicker=function(msgId,btn){
