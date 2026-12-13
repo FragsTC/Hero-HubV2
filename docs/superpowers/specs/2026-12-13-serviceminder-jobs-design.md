@@ -70,6 +70,10 @@ Tim picked approach 1. Approach 3 stays open as a later add-on.
 - A tech sees, for each job: customer name, address (opens in maps), phone (tap to call), line items, and price.
 - A tech sees only jobs they are on or their truck is on, for today and the next 14 days.
 - Managers and admins see every truck's jobs, as far out as is practical.
+- Jobs live on their own view. They do not appear on the Home screen.
+- On a phone, Jobs takes the Time Off spot in the bottom bar. Time Off moves under More.
+- Jobs connect to tools: each job shows the tools it needs, and check out and check in tie to it. This is step 2, built after jobs show up.
+- The tools a job needs come from a kit set once per line item, not picked by a manager for every job. A manager can add or remove a tool on a single job.
 
 ## Design
 
@@ -78,7 +82,8 @@ Tim picked approach 1. Approach 3 stays open as a later add-on.
 1. **Sync function** (Supabase Edge Function, `hub-sm-sync`). Holds the ServiceMinder key as a function secret (`SERVICEMINDER_API_KEY`). Calls ServiceMinder, writes to the database with the service role, records each run. Not callable by the public: it accepts only a shared secret sent by the scheduler, or a signed-in admin for "Sync now".
 2. **Schedule** (pg_cron calling the function through pg_net, the shared secret kept in `hub_private`).
 3. **Tables and functions** in the database.
-4. **Screens**: Jobs (techs and managers), a Home card for techs, and a ServiceMinder panel in admin Settings.
+4. **Screens**: Jobs (techs and managers) and a ServiceMinder panel in admin Settings. Home does not change.
+5. **Tools on jobs** (step 2, see its own section): kits per line item, shown on each job and checked out per day.
 
 ### Sync rules
 
@@ -134,11 +139,22 @@ With you: Gus
 - Empty day: an `empty-headline` such as "Nothing booked" with one line saying jobs come from ServiceMinder.
 - Not linked yet: if the signed-in person has no linked agent and no linked truck, say that an admin needs to link them, instead of showing an empty schedule.
 
-**Home card (tech, phone).** The existing "Up next" area gains today's jobs: next job's time, customer and address, a count of the rest, and a way into Jobs. Nothing shows for people with no jobs today.
+**Home (tech, phone).** No change. Jobs are not added to the Home timeline or the "Up next" area. On a phone, Jobs replaces Time Off in the bottom bar for everyone who can open it; Time Off stays reachable under More and as a pin.
 
 **Jobs (manager and admin).** Same screen, with a wider date range (90 days each way), jobs grouped by truck for the chosen day, and canceled jobs shown struck through. Jobs whose only non-person agent is a `calendar` agent (estimates, for the most part) sit in their own group under the trucks, named after the calendar. A "Needs a look" group lists jobs on that day with no linked person, with neither a truck nor a calendar agent, with an agent whose kind is still unknown or that is a truck or person not yet linked, or with an unknown status code. Those are the jobs someone will not see.
 
 **Settings, ServiceMinder panel (admin).** Last sync time and result, a "Sync now" button (disabled while a run is in progress), and the agent list: each ServiceMinder agent with its kind (truck, person, calendar) and, for a truck or person, a picker to link it to a Hero HQ truck or person. Unlinked agents that appeared on a job in the last 30 days sort to the top. The same panel sets each person's home truck.
+
+### Step 2: tools on jobs
+
+Built after step 1 is live and agents are linked. It reuses the equipment list and the check out and check in that Hero HQ already has. It does not replace them.
+
+- **Kits.** An admin sets, once per ServiceMinder line item (part), the tools that line needs. A kit item is a kind of tool ("Extension Ladder"), not one numbered item. About two dozen line items are in real use, so this is a one-time setup. Line items with no kit are listed so they can be filled in. Kits are keyed by the ServiceMinder part ID, since part names have duplicates.
+- **On a job.** Each job card shows a "Bring" list: the kits of its line items merged, with no repeats. A manager can add or remove a tool on one job; that change stays with the job through later syncs. Estimates show no list.
+- **Per day, not per job (my call).** A tech loads the truck once in the morning, so the Jobs page for today starts with "Tools for Today": every tool today's jobs need, how many jobs need each, and whether it is checked out. "Check Out" on a row and "Check Out All" use the existing check-out, so the same items show as out everywhere else in Hero HQ. At the end of the day the same card offers check in. Future days show the list without the buttons.
+- **Job cards reflect it.** A tool on a job's "Bring" list is marked once it is checked out to that tech or their truck today.
+- **Equipment requests.** The existing "bring these items" request stays for one-off asks. When a manager creates one from a job, it carries the job, not a typed job name.
+- **Not in step 2:** blocking a job when a tool is missing, tool conflicts between trucks, or stock counts for supplies.
 
 ### Customer details on the phone
 
@@ -157,11 +173,13 @@ With you: Gus
 - Where the Edge Function source is kept in this repo and how it is deployed.
 - Whether `IncludeContact` works on `appointments/query`. Confirm with one real call before building the contact path, and confirm the meaning of status 2 and 4 if the data allows.
 - How Hero HQ truck names are normalized for linking (there is no truck table today; trucks are names).
-- Navigation placement and icon for Jobs.
+- The icon for Jobs, and where Jobs sits in the desktop menu.
+- Step 2: how a kit item (a kind of tool) maps to the numbered items in the existing equipment list, and which item a "Check Out" tap picks when several match (pick list or scan, following the existing flow).
 - Tests, following the existing `tests/` layout, using made-up data only.
 
 ## Open risks
 
+- **Kits depend on clean line items.** Duplicate and inactive parts in ServiceMinder mean one service can arrive under more than one part. Kits are per part ID, so a duplicate part with no kit shows a job with no tools. The "no kit" list is the mitigation.
 - **Bad data upstream.** About 1 in 4 appointments in the checked window was not a clean truck-plus-techs job (estimates on placeholder calendars, jobs with no tech, unassigned jobs). "Needs a look" makes these visible but does not fix them.
 - **Undocumented status codes.** If the mapping is wrong, canceled jobs could show as live. Unknown codes are flagged to managers.
 - **Freshness.** A job moved in ServiceMinder can be wrong in Hero HQ for up to 20 minutes. The "Updated" line is the mitigation.
