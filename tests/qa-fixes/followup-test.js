@@ -165,7 +165,8 @@ const CASES = {
     const dlg = await p.$('.hq-dlg'); if (dlg) { await p.click('.hq-dlg-ok'); await sleep(p, 1000); }
     const t = await p.evaluate(() => window.__toasts.join(' | ') + ' | ' + [...document.querySelectorAll('.m3-snack, .toast, #toast')].map((e) => e.textContent).join(' | '));
     check(!/You.ll get a notification when a manager decides/.test(t), 'manager-for-other toast: ' + t);
-    check(/waiting in Review/.test(t) && t.includes(other.split(' ')[0]), 'toast does not name ' + other + ': ' + t);
+    // The demo's manager persona is an admin: what an admin files is approved at once (tests/timeoff covers managers).
+    check(/Time Off Approved for/.test(t) && t.includes(other.split(' ')[0]), 'toast does not name ' + other + ': ' + t);
     await done(d);
   },
 
