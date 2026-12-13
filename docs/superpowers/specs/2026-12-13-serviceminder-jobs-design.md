@@ -72,6 +72,7 @@ Tim picked approach 1. Approach 3 stays open as a later add-on.
 - Managers and admins see every truck's jobs, as far out as is practical.
 - Jobs live on their own view. They do not appear on the Home screen.
 - On a phone, Jobs takes the Time Off spot in the bottom bar. Time Off moves under More.
+- Pilot first: the whole ServiceMinder area (Jobs, tools on jobs, the ServiceMinder panel) is visible to the owner only until he opens it to others.
 - Jobs connect to tools: each job shows the tools it needs, and check out and check in tie to it. This is step 2, built after jobs show up.
 - The tools a job needs come from a kit set once per line item, not picked by a manager for every job. A manager can add or remove a tool on a single job.
 
@@ -144,6 +145,16 @@ With you: Gus
 **Jobs (manager and admin).** Same screen, with a wider date range (90 days each way), jobs grouped by truck for the chosen day, and canceled jobs shown struck through. Jobs whose only non-person agent is a `calendar` agent (estimates, for the most part) sit in their own group under the trucks, named after the calendar. A "Needs a look" group lists jobs on that day with no linked person, with neither a truck nor a calendar agent, with an agent whose kind is still unknown or that is a truck or person not yet linked, or with an unknown status code. Those are the jobs someone will not see.
 
 **Settings, ServiceMinder panel (admin).** Last sync time and result, a "Sync now" button (disabled while a run is in progress), and the agent list: each ServiceMinder agent with its kind (truck, person, calendar) and, for a truck or person, a picker to link it to a Hero HQ truck or person. Unlinked agents that appeared on a job in the last 30 days sort to the top. The same panel sets each person's home truck.
+
+### Pilot: owner only at first
+
+Everything in this design ships hidden from the team. One admin setting, "Who can see ServiceMinder", holds a list of people. It starts with the owner's account only, and only that account can change it.
+
+- **Enforced in the database, not just the menu.** People who are not on the list get no rows from the jobs, agents, kits or sync tables and cannot call their functions, whatever their role. Hiding the menu item alone is not enough, because customer details are involved.
+- **For everyone else nothing changes.** No Jobs page, no Jobs in the bottom bar (they keep Time Off there), no ServiceMinder panel, no new notifications.
+- **The sync still runs** during the pilot, so the owner sees real data and can link agents and set kits.
+- **Preview as a tech.** While the pilot is on, the owner can view Jobs as any linked person or truck, to check what that tech would see before opening it up.
+- **Opening up** is adding people or roles to the list: one truck's crew first, then everyone. Removing someone hides it again at once.
 
 ### Step 2: tools on jobs
 
