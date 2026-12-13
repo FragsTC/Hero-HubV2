@@ -247,6 +247,13 @@ function pwLastReading(truck,date){
   return (pwEntriesCache||[]).filter(function(p){return String(p.truck||'').trim().toUpperCase()===T&&(p.date||'')<=date&&isFinite(parseFloat(p.type==='End'?p.end:p.start));})
     .sort(function(a,b){return String(b.date||'').localeCompare(String(a.date||''))||(b.ts||0)-(a.ts||0);})[0]||null;
 }
+// A reading the database refused on purpose (its guards: 0 to 99,999 hours, not below the truck's last reading, one
+// open start per truck and day) comes back as a short sentence (P0001); show it as is. Anything else keeps the old notice.
+function pwSaveError(which,e){
+  var c=e&&(e.cause||e),m=String(c&&c.message||e&&e.message||'').trim();
+  if(c&&c.code==='P0001'&&m&&m.length<160){if(window.hhSnack)hhSnack(m,{kind:'error'});else hhNotice(m,'error');return;}
+  hhNotice('Couldn’t log the '+which+' hours: '+(e&&e.message||''));
+}
 function pwSaveStart(){
   var truck=document.getElementById('pw-truck-start').value;
   var emp=document.getElementById('pw-emp-start').value.trim();
@@ -273,7 +280,7 @@ function pwSaveStart(){
   return HubDB.put('hub_pw_logs',entryId,entry).then(function(){
     ['pw-truck-start','pw-start-hours','pw-start-notes'].forEach(function(id){document.getElementById(id).value='';});
     pwShowToast('✓ Starting hours logged','green');pwTab('log');
-  }).catch(function(e){hhNotice('Couldn’t log the starting hours: '+(e&&e.message||''));})
+  }).catch(function(e){pwSaveError('starting',e);})
   .finally(function(){btn.textContent='Log Starting Hours';btn.disabled=false;});
 }
 
@@ -296,7 +303,7 @@ function pwSaveEnd(){
   return HubDB.put('hub_pw_logs',entryId,entry).then(function(){
     ['pw-truck-end','pw-end-hours','pw-end-notes'].forEach(function(id){document.getElementById(id).value='';});
     pwShowToast('✓ Ending hours logged','green');pwTab('log');
-  }).catch(function(e){hhNotice('Couldn’t log the ending hours: '+(e&&e.message||''));})
+  }).catch(function(e){pwSaveError('ending',e);})
   .finally(function(){btn.textContent='Log Ending Hours';btn.disabled=false;});
 }
 
