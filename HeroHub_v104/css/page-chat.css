@@ -197,6 +197,19 @@ html[data-theme="dark"] #teamchat, html[data-theme="dark"] .tc-more-menu { --hc-
 .tc-more-menu button { width: 100%; display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 8px 12px; border-radius: 8px; font-size: 14px; color: var(--m-text); text-align: left; }
 .tc-more-menu button svg { color: var(--m-text-2); }
 .tc-more-menu button:hover, .tc-more-menu button:focus-visible { background: var(--hc-hover); outline: none; }
+.tc-more-menu button.is-danger, .tc-more-menu button.is-danger svg { color: var(--m-on-tint-error); }
+.tc-more-menu button.is-danger:hover, .tc-more-menu button.is-danger:focus-visible { background: var(--m-error-light); }
+
+/* edit and delete */
+#teamchat .tc-msg[tabindex]:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 3px; border-radius: 20px; }
+#teamchat .tc-msg[tabindex]:focus:not(:focus-visible) { outline: none; }
+#teamchat .tc-edited { align-self: inherit; padding: 0 6px; font-size: 13px; line-height: 1.3; color: var(--m-text-3); }
+#teamchat .tc-bubble.is-deleted, #teamchat .tc-group.is-me .tc-bubble.is-deleted { display: inline-flex; align-items: center; gap: 6px; background: transparent; color: var(--m-text-3); box-shadow: inset 0 0 0 1px var(--m-border); font-size: 14px; cursor: default; }
+#teamchat .tc-bubble.is-deleted svg { flex: none; opacity: .8; }
+#teamchat .tc-msg.is-editing .tc-bubble { box-shadow: 0 0 0 3px var(--m-primary-light), inset 0 0 0 2px var(--m-primary); }
+#teamchat .tc-reply-bar.is-edit svg { color: var(--m-primary-text); }
+#teamchat #tc-inputbar.is-editing #tc-attach-btn, #teamchat #tc-inputbar.is-editing ~ #tc-attach-tray { display: none; }
+@media (hover: none) { #teamchat .tc-msg { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; } }
 
 /* read receipt */
 #teamchat .tc-seen { display: flex; align-items: center; gap: 4px; margin-top: 2px; font-size: 13px; color: var(--m-text-3); }
