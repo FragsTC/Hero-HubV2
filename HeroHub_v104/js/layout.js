@@ -1116,7 +1116,8 @@
       (collapsed ? '' : '<ul id="m-chat-sec-' + key + '">' + body + '</ul>') + '</section>';
   }
   // A message's line in the list: its text, or "Photo" / "Video" for one that's only media.
-  function pv(m){ return (m.text || '') || (window.hqChatMedia ? hqChatMedia.label(m) : ''); }
+  // A deleted one reads "Message Deleted" (its words are gone from the row; see js/app.js tcRowFlags).
+  function pv(m){ if(m.deleted) return 'Message Deleted'; return (m.text || '') || (window.hqChatMedia ? hqChatMedia.label(m) : ''); }
   function onlineUids(){ return (window.tcOnlineList ? window.tcOnlineList() : []).map(function(o){ return o.uid; }); }
   function personAv(name, uid){ return '<span class="m-chat-pav' + (uid && onlineUids().indexOf(uid) >= 0 ? ' is-on' : '') + '">' + esc(chatIni(name)) + '</span>'; }
   function tile(ic){ return '<span class="m-chat-tile">' + icon(ic, 20) + '</span>'; }
@@ -1174,7 +1175,7 @@
       chans.forEach(function(c){
         var m = lastMsg(c.id), isActive = c.id === cur && !listOnly;
         var seen = (window.tcLastSeen || {})[c.id] || 0;
-        var unread = isActive ? 0 : ((window.tcMessages || {})[c.id] || []).filter(function(x){ return x.ts > seen && x.sender !== myName; }).length;
+        var unread = isActive ? 0 : ((window.tcMessages || {})[c.id] || []).filter(function(x){ return x.ts > seen && x.sender !== myName && !x.deleted; }).length;
         chUnread += unread;
         if(q && (c.label + ' ' + (m ? m.sender + ' ' + m.text : '')).toLowerCase().indexOf(q) < 0) return;
         chRows += rowHtml('data-ch', c.id, isActive, tile(CH_ICONS[c.id] || 'messages'), c.label, m ? esc(who(m, myName) + ': ' + pv(m)) : 'No messages yet', m && m.ts, unread);

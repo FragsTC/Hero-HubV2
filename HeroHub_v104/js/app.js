@@ -1643,7 +1643,7 @@ function hubUpdateChatBadge(){
     if(onChat&&ch.id===window.tcCurrentChannel)return;
     var msgs=(window.tcMessages||{})[ch.id]||[];
     var last=(window.tcLastSeen||{})[ch.id]||0;
-    total+=msgs.filter(function(m){return m.ts>last&&m.sender!==me&&!m.pending;}).length;
+    total+=msgs.filter(function(m){return m.ts>last&&m.sender!==me&&!m.pending&&!m.deleted;}).length;
   });
   if(window.tcDmList)window.tcDmList().forEach(function(d){if(!(onChat&&d.id===window.tcCurrentChannel))total+=d.unread;});
   if(window.tcGroupList)window.tcGroupList().forEach(function(d){if(!(onChat&&d.id===window.tcCurrentChannel))total+=d.unread;});
@@ -1705,7 +1705,7 @@ window.tcGroupMembers=function(id){var g=tcGroups[tcGrId(id)];return g?g.members
 window.tcGroupList=function(){
   return Object.keys(tcGroups).map(function(gid){
     var id='gr-'+gid,g=tcGroups[gid],msgs=tcMessages[id]||[],last=msgs[msgs.length-1],seen=tcLastSeen[id]||0;
-    return {id:id,name:g.name,members:g.members,last:last,ts:last?last.ts:g.ts,unread:msgs.filter(function(m){return m.ts>seen&&m.sender!==tcUser&&!m.pending;}).length};
+    return {id:id,name:g.name,members:g.members,last:last,ts:last?last.ts:g.ts,unread:msgs.filter(function(m){return m.ts>seen&&m.sender!==tcUser&&!m.pending&&!m.deleted;}).length};
   }).sort(function(a,b){return b.ts-a.ts;});
 };
 async function tcLoadGroups(){
@@ -1750,7 +1750,7 @@ window.tcProject=tcProject;
 window.tcProjectList=function(){
   return Object.keys(tcProjects).map(function(pid){
     var id='pj-'+pid,p=tcProjects[pid],msgs=tcMessages[id]||[],last=msgs[msgs.length-1],seen=tcLastSeen[id]||0;
-    return {id:id,name:p.name,location:p.location,status:p.status,members:p.members||[],mine:(p.members||[]).indexOf(tcMyUid())>=0,last:last,ts:last?last.ts:p.ts,unread:msgs.filter(function(m){return m.ts>seen&&m.sender!==tcUser&&!m.pending;}).length};
+    return {id:id,name:p.name,location:p.location,status:p.status,members:p.members||[],mine:(p.members||[]).indexOf(tcMyUid())>=0,last:last,ts:last?last.ts:p.ts,unread:msgs.filter(function(m){return m.ts>seen&&m.sender!==tcUser&&!m.pending&&!m.deleted;}).length};
   }).sort(function(a,b){return (b.mine-a.mine)||(b.ts-a.ts);});   // your projects first
 };
 async function tcLoadProjects(){
@@ -1793,11 +1793,14 @@ function tcConvName(id){
   if(tcIsDm(id))return tcDmName(id);
   var c=TC_CHANNELS.filter(function(x){return x.id===id;})[0];return c?c.label:'the team';
 }
-function tcDmRow(r){var me=tcMyUid();return {id:r.id,sender:r.sender_id===me?tcUser:(tcStaffName(r.sender_id)||r.sender),text:r.text||'',attachments:r.attachments||[],ts:Date.parse(r.created_at),reactions:{},unread:r.recipient_id===me&&!r.read_at};}
+// Edit and delete (migration chat_edit_delete): a row carries edited_at / deleted_at; a deleted one keeps its place
+// with blank text, no photos and no reactions, and never counts as unread.
+function tcRowFlags(r){return {senderId:r.sender_id||'',edited:!!r.edited_at,deleted:!!r.deleted_at};}
+function tcDmRow(r){var me=tcMyUid();return Object.assign({id:r.id,sender:r.sender_id===me?tcUser:(tcStaffName(r.sender_id)||r.sender),text:r.deleted_at?'':(r.text||''),attachments:r.deleted_at?[]:(r.attachments||[]),ts:Date.parse(r.created_at),reactions:{},unread:r.recipient_id===me&&!r.read_at&&!r.deleted_at},tcRowFlags(r));}
 // Every conversation this person is in (the latest 500 messages), grouped by the other person.
 async function tcLoadDms(){
   var me=tcMyUid();if(!me)return;
-  var res=await HubDB.client.from('hub_direct_messages').select('id, sender_id, recipient_id, sender, text, created_at, read_at, attachments').order('created_at',{ascending:false}).limit(500);
+  var res=await HubDB.client.from('hub_direct_messages').select('*').order('created_at',{ascending:false}).limit(500);
   if(res.error){console.warn('Hero HQ: loading direct messages failed',res.error.message);return;}
   var by={};
   (res.data||[]).forEach(function(r){var other=r.sender_id===me?r.recipient_id:r.sender_id;(by[other]=by[other]||[]).push(r);});
@@ -1942,10 +1945,10 @@ function tcQueueFetch(chId){
 
 async function tcFetchChannel(chId){
   if(tcIsGr(chId)){
-    var gq=await HubDB.client.from('hub_group_messages').select('id, sender_id, sender, text, created_at, attachments').eq('group_id',tcGrId(chId)).order('created_at',{ascending:false}).limit(200);
+    var gq=await HubDB.client.from('hub_group_messages').select('*').eq('group_id',tcGrId(chId)).order('created_at',{ascending:false}).limit(200);
     if(gq.error){console.warn('Hero HQ: loading the group failed',gq.error.message);return;}
     var me0=tcMyUid();
-    var grem=(gq.data||[]).reverse().map(function(r){return {id:r.id,sender:r.sender_id===me0?tcUser:(tcStaffName(r.sender_id)||r.sender),text:r.text||'',attachments:r.attachments||[],ts:Date.parse(r.created_at),reactions:{}};});
+    var grem=(gq.data||[]).reverse().map(function(r){return Object.assign({id:r.id,sender:r.sender_id===me0?tcUser:(tcStaffName(r.sender_id)||r.sender),text:r.deleted_at?'':(r.text||''),attachments:r.deleted_at?[]:(r.attachments||[]),ts:Date.parse(r.created_at),reactions:{}},tcRowFlags(r));});
     var gids=grem.map(function(m){return m.id;});
     tcMessages[chId]=grem.concat((tcMessages[chId]||[]).filter(function(m){return m.pending&&gids.indexOf(m.id)<0;}));window.tcMessages=tcMessages;
     if(chId===tcChannel&&tcChatVisible())tcMarkRead(chId);
@@ -1957,7 +1960,7 @@ async function tcFetchChannel(chId){
   if(tcIsDm(chId)){
     var uid=tcDmUid(chId),me=tcMyUid();
     if(!tcDms[uid])tcDms[uid]={uid:uid,name:tcStaffName(uid),ts:Date.now()};
-    var dr=await HubDB.client.from('hub_direct_messages').select('id, sender_id, recipient_id, sender, text, created_at, read_at, attachments')
+    var dr=await HubDB.client.from('hub_direct_messages').select('*')
       .or('and(sender_id.eq.'+me+',recipient_id.eq.'+uid+'),and(sender_id.eq.'+uid+',recipient_id.eq.'+me+')').order('created_at',{ascending:false}).limit(200);
     if(dr.error){console.warn('Hero HQ: loading the conversation failed',dr.error.message);return;}
     var remote=(dr.data||[]).reverse().map(tcDmRow),rids=remote.map(function(m){return m.id;});
@@ -1969,7 +1972,7 @@ async function tcFetchChannel(chId){
     if(typeof hubUpdateChatBadge==='function')hubUpdateChatBadge();
     return;
   }
-  var res=await HubDB.client.from('hub_messages').select('id, sender, text, created_at, attachments').eq('channel',chId).order('created_at',{ascending:false}).limit(200);
+  var res=await HubDB.client.from('hub_messages').select('*').eq('channel',chId).order('created_at',{ascending:false}).limit(200);
   if(res.error){console.warn('Hero HQ: loading #'+chId+' failed',res.error.message);return;}
   var rows=(res.data||[]).reverse();
   var reactionsById={};
@@ -1980,7 +1983,7 @@ async function tcFetchChannel(chId){
       (byEmoji[r.emoji]=byEmoji[r.emoji]||[]).push(r.user_name);
     });
   }
-  var remoteMsgs=rows.map(function(r){return {id:r.id,sender:r.sender,text:r.text||'',attachments:r.attachments||[],ts:Date.parse(r.created_at),reactions:reactionsById[r.id]||{}};});
+  var remoteMsgs=rows.map(function(r){var gone=!!r.deleted_at;return Object.assign({id:r.id,sender:r.sender,text:gone?'':(r.text||''),attachments:gone?[]:(r.attachments||[]),ts:Date.parse(r.created_at),reactions:gone?{}:(reactionsById[r.id]||{})},tcRowFlags(r));});
   // Keep messages this device sent that the database hasn't confirmed yet.
   var local=tcMessages[chId]||[];
   var remoteIds=remoteMsgs.map(function(m){return m.id;});
@@ -1990,7 +1993,7 @@ async function tcFetchChannel(chId){
   window.tcMessages=tcMessages;
   var last=tcLastSeen[chId]||0;
   var viewing=chId===tcChannel&&tcChatVisible();
-  remoteMsgs.filter(function(m){return m.ts>last&&!tcNotified[m.id]&&m.sender!==tcUser&&m.text&&m.text.toLowerCase().indexOf('@'+tcUser.toLowerCase())>=0;})
+  remoteMsgs.filter(function(m){return m.ts>last&&!tcNotified[m.id]&&!m.deleted&&m.sender!==tcUser&&m.text&&m.text.toLowerCase().indexOf('@'+tcUser.toLowerCase())>=0;})
     .forEach(function(m){tcNotified[m.id]=1;if(!viewing)tcShowNotif(m.sender+' mentioned you in '+(tcIsPj(chId)?((tcProject(chId)||{}).name||'a project'):'#'+chId),chId,'Mention');});
   if(viewing)tcMarkRead(chId);
   if(chId===tcChannel)tcRenderMessages();
@@ -2044,6 +2047,13 @@ function tcStartPolling(){
       var g=(p.new||{}).group_id;if(!g)return;
       if(tcGroups[g])tcQueueFetch('gr-'+g);else tcLoadGroups();
     })
+    // An edit or a delete: patch the message where it sits at once, then refetch the conversation like a new message.
+    .on('postgres_changes',{event:'UPDATE',schema:'public',table:'hub_messages'},function(p){var r=p.new||{};if(r.channel&&tcApplyRowUpdate(r.channel,r))tcQueueFetch(r.channel);})
+    .on('postgres_changes',{event:'UPDATE',schema:'public',table:'hub_direct_messages'},function(p){
+      var r=p.new||{},me=tcMyUid(),other=r.sender_id===me?r.recipient_id:r.sender_id;
+      if(other&&(r.sender_id===me||r.recipient_id===me)&&tcApplyRowUpdate('dm-'+other,r))tcQueueFetch('dm-'+other);
+    })
+    .on('postgres_changes',{event:'UPDATE',schema:'public',table:'hub_group_messages'},function(p){var g=(p.new||{}).group_id;if(g&&tcGroups[g]&&tcApplyRowUpdate('gr-'+g,p.new))tcQueueFetch('gr-'+g);})
     .on('postgres_changes',{event:'*',schema:'public',table:'hub_chat_projects'},function(){clearTimeout(tcGroupsTimer);tcGroupsTimer=setTimeout(tcLoadProjects,300);})
     .on('postgres_changes',{event:'*',schema:'public',table:'hub_chat_project_members'},function(){clearTimeout(tcGroupsTimer);tcGroupsTimer=setTimeout(tcLoadProjects,300);})
     .on('postgres_changes',{event:'*',schema:'public',table:'hub_chat_group_members'},function(){clearTimeout(tcGroupsTimer);tcGroupsTimer=setTimeout(tcLoadGroups,300);})
@@ -2095,7 +2105,7 @@ function tcRenderTabs(){
   TC_CHANNELS.forEach(function(ch){
     var msgs=tcMessages[ch.id]||[];
     var last=tcLastSeen[ch.id]||0;
-    var unread=ch.isSettings?0:((ch.id===tcChannel&&tcChatVisible())?0:msgs.filter(function(m){return m.ts>last&&m.sender!==tcUser;}).length);
+    var unread=ch.isSettings?0:((ch.id===tcChannel&&tcChatVisible())?0:msgs.filter(function(m){return m.ts>last&&m.sender!==tcUser&&!m.deleted;}).length);
     var d=document.createElement('div');
     d.className='tc-ch-opt'+(ch.id===tcChannel?' tc-opt-active':'');
     var badge=unread>0?'<span class="tc-tab-badge">'+unread+'</span>':'';
@@ -2123,6 +2133,8 @@ document.addEventListener('click',function(e){
 });
 window._tcSetCh=function(id){
   var inpEl=document.getElementById('tc-input');
+  // An edit in progress belongs to its conversation: leaving it cancels the edit and brings the draft back first.
+  if(tcEditing&&tcEditing.ch!==id)tcStopEdit(false);
   // Each channel keeps its own half-typed message, so a draft never goes to the wrong channel.
   if(inpEl&&tcChannel!=='settings'){tcDrafts[tcChannel]=inpEl.value;}
   if(tcIsGr(id)&&!tcGroups[tcGrId(id)])tcLoadGroups();
@@ -2190,7 +2202,7 @@ function tcRenderMessages(){
   if(box.style.display==='none')box.style.display='block';
   var priv=tcIsPrivate(tcChannel);
   // My latest message gets the read receipt.
-  var lastMine=null;for(var i=msgs.length-1;i>=0;i--){if(msgs[i].sender===tcUser){lastMine=msgs[i];break;}}
+  var lastMine=null;for(var i=msgs.length-1;i>=0;i--){if(msgs[i].sender===tcUser&&!msgs[i].deleted){lastMine=msgs[i];break;}}
   var seen=lastMine&&!lastMine.pending?tcSeenText(lastMine):'';
   var pins=(tcPins[tcConvKey(tcChannel)]||[]).map(function(p){return p.id;});
   // Polling fetches every few seconds. If nothing on screen changed, do not rebuild the DOM (keeps scroll and hover).
@@ -2199,7 +2211,7 @@ function tcRenderMessages(){
     if(m.reactions){
       reactionSig=Object.keys(m.reactions).sort().map(function(k){return k+':'+((m.reactions[k]||[]).join(';'));}).join(',');
     }
-    return [m.id,m.ts,m.sender,m.text,reactionSig,(m.attachments||[]).length,m.uploading?1:0,m.pending?1:0].join('|');
+    return [m.id,m.ts,m.sender,m.text,reactionSig,(m.attachments||[]).length,m.uploading?1:0,m.pending?1:0,m.edited?1:0,m.deleted?1:0,tcCanEdit(m)?1:0,tcCanDelete(m)?1:0].join('|');
   }).join('~');
   if(box.dataset.tcRenderSig===renderSig){
     return;
@@ -2208,6 +2220,7 @@ function tcRenderMessages(){
   var distanceFromBottom=box.scrollHeight-box.scrollTop;
   var atBottom=box.scrollHeight-box.scrollTop-box.clientHeight<100||box.dataset.tcFor!==tcChannel;
   box.dataset.tcFor=tcChannel;
+  var tcEdM=tcEditing&&tcFindMsg(tcEditing.id);if(tcEditing&&(!tcEdM||tcEdM.deleted))tcStopEdit(false);
   if(!msgs.length){
     box.dataset.tcRenderSig=renderSig;
     if(window.hhPaintChatList)window.hhPaintChatList();
@@ -2230,18 +2243,26 @@ function tcRenderMessages(){
       html+='<div class="tc-gcol"><div class="tc-gmeta">'+(isMe?'':'<b>'+tcEsc(m.sender)+'</b>'+(title?'<span class="tc-role">'+tcEsc(title)+'</span>':''))+'<time datetime="'+new Date(m.ts).toISOString()+'">'+tcClock(m.ts)+'</time></div>';
       open=true;
     }
+    if(m.deleted){
+      // Deleted: the row keeps its place (replies above and below still read in order) with a muted placeholder.
+      html+='<div class="tc-msg is-deleted" data-msgid="'+tcEsc(m.id)+'"><div class="tc-msg-body"><div class="tc-bubble is-deleted">'+tcIco('trash',16)+'<span>Message Deleted</span></div></div></div>';
+      prev=m;return;
+    }
     var mentioned=!isMe&&m.text&&m.text.toLowerCase().indexOf('@'+tcUser.toLowerCase())>=0;
     var q=tcSplitQuote(m.text);
     var pinned=pins.indexOf(String(m.id))>=0;
     var media=window.hqChatMedia?hqChatMedia.html(m):'';
+    var editingThis=tcEditing&&String(tcEditing.id)===String(m.id);
     var bubble=q.text||q.quote?'<div class="tc-bubble'+(mentioned?' is-mention':'')+'">'+(q.quote?'<span class="tc-quote">'+tcEsc(q.quote)+'</span>':'')+tcMentionHtml(q.text)+'</div>':'';
+    var edited=m.edited?'<span class="tc-edited" title="This message was edited">Edited</span>':'';
     var tools='<div class="tc-tools" role="toolbar" aria-label="Message actions">'
       +(priv?'':'<button type="button" class="tc-react-add" data-msgid="'+tcEsc(m.id)+'" aria-label="Add reaction" title="React">'+tcIco('mood-smile')+'</button>')
       +'<button type="button" data-act="reply" aria-label="Reply" title="Reply">'+tcIco('reply')+'</button>'
       +'<button type="button" data-act="more" aria-label="More" title="More" aria-haspopup="menu">'+tcIco('menu-dots')+'</button></div>';
-    html+='<div class="tc-msg'+(pinned?' is-pinned':'')+(m.pending?' is-pending':'')+'" data-msgid="'+tcEsc(m.id)+'">'
+    var live=!(m.pending&&!m.uploading);
+    html+='<div class="tc-msg'+(pinned?' is-pinned':'')+(m.pending?' is-pending':'')+(editingThis?' is-editing':'')+'" data-msgid="'+tcEsc(m.id)+'"'+(live&&!m.pending?' tabindex="0"':'')+'>'
       +(pinned?'<span class="tc-pin-mark" title="Pinned">'+tcIco('pin',14)+'</span>':'')
-      +'<div class="tc-msg-body">'+media+bubble+'</div>'+(m.pending&&!m.uploading?'':tools)+'</div>';
+      +'<div class="tc-msg-body">'+media+bubble+edited+'</div>'+(live?tools:'')+'</div>';
     var reactions=m.reactions||{};
     var rkeys=Object.keys(reactions).filter(function(k){return (reactions[k]||[]).length>0;});
     if(rkeys.length){
@@ -2277,6 +2298,7 @@ function tcRenderMessages(){
       else tcOpenMore(id,el);
     };
   });
+  tcWireMsgMenus(box);
   box.dataset.tcRenderSig=renderSig;
   tcApplyFind(false);
   if(window.hhPaintChatList)window.hhPaintChatList();
@@ -2295,6 +2317,7 @@ function tcRenderMessages(){
 var tcReplyTo=null;
 function tcFindMsg(id){return (tcMessages[tcChannel]||[]).filter(function(m){return String(m.id)===String(id);})[0]||null;}
 function tcPaintReply(){
+  if(tcEditing){tcPaintEditBar();return;}
   var bar=document.getElementById('tc-reply-bar');if(!bar)return;
   if(!tcReplyTo){bar.hidden=true;bar.innerHTML='';return;}
   bar.hidden=false;
@@ -2302,39 +2325,211 @@ function tcPaintReply(){
   bar.querySelector('button').onclick=function(){tcReplyTo=null;tcPaintReply();var i=document.getElementById('tc-input');if(i)i.focus();};
 }
 window.tcStartReply=function(id){
-  var m=tcFindMsg(id);if(!m)return;
+  var m=tcFindMsg(id);if(!m||m.deleted)return;
+  if(tcEditing)tcStopEdit(false);
   var t=tcSplitQuote(m.text).text.replace(/\s+/g,' ').trim()||(window.hqChatMedia?hqChatMedia.label(m):'')||'Message';
   tcReplyTo={id:m.id,sender:m.sender,snip:t.length>80?t.slice(0,79)+'…':t};
   tcPaintReply();
   var i=document.getElementById('tc-input');if(i)i.focus();
 };
 
-// ── The "more" menu on a message: pin / unpin, copy text ──
-function tcOpenMore(id,btn){
+// ── The "more" menu on a message: pin / unpin, reply, copy text, edit and delete ──
+// It opens from the "…" button, a right-click, a long press on a touch screen, or the keyboard (a focused message:
+// Enter, the Menu key or Shift+F10). Arrow keys move through it, Escape closes it.
+function tcOpenMore(id,btn,at){
   var menu=document.getElementById('tc-more-menu');
-  if(!menu){menu=document.createElement('div');menu.id='tc-more-menu';menu.className='tc-more-menu';menu.setAttribute('role','menu');document.body.appendChild(menu);}
-  if(!menu.hidden&&menu.dataset.for===String(id)){menu.hidden=true;return;}
-  var m=tcFindMsg(id);if(!m)return;
+  if(!menu){menu=document.createElement('div');menu.id='tc-more-menu';menu.className='tc-more-menu';menu.setAttribute('role','menu');menu.setAttribute('aria-label','Message actions');document.body.appendChild(menu);
+    menu.addEventListener('keydown',function(e){
+      var bs=[].slice.call(menu.querySelectorAll('button')),i=bs.indexOf(document.activeElement);if(!bs.length)return;
+      if(e.key==='ArrowDown'){e.preventDefault();bs[(i+1)%bs.length].focus();}
+      else if(e.key==='ArrowUp'){e.preventDefault();bs[(i-1+bs.length)%bs.length].focus();}
+      else if(e.key==='Home'){e.preventDefault();bs[0].focus();}
+      else if(e.key==='End'){e.preventDefault();bs[bs.length-1].focus();}
+      else if(e.key==='Tab'){menu.hidden=true;}
+    });}
+  if(!menu.hidden&&menu.dataset.for===String(id)&&!at){menu.hidden=true;return;}
+  var m=tcFindMsg(id);if(!m||m.deleted)return;
   var pinned=tcIsPinned(id),txt=tcSplitQuote(m.text).text;
   menu.dataset.for=String(id);
-  menu.innerHTML='<button type="button" role="menuitem" data-m="pin">'+tcIco('pin')+(pinned?'Unpin message':'Pin message')+'</button>'
+  // Escape returns focus to the message itself (its tool buttons hide once focus leaves it).
+  var backRow=btn&&btn.closest?btn.closest('.tc-msg[tabindex]'):null;menu.__back=backRow||(btn&&btn.focus?btn:null);
+  menu.innerHTML='<button type="button" role="menuitem" data-m="pin">'+tcIco('pin')+(pinned?'Unpin Message':'Pin Message')+'</button>'
     +'<button type="button" role="menuitem" data-m="reply">'+tcIco('reply')+'Reply</button>'
-    +(txt?'<button type="button" role="menuitem" data-m="copy">'+tcIco('document')+'Copy text</button>':'');
+    +(txt?'<button type="button" role="menuitem" data-m="copy">'+tcIco('document')+'Copy Text</button>':'')
+    +(tcCanEdit(m)?'<button type="button" role="menuitem" data-m="edit">'+tcIco('edit')+'Edit Message</button>':'')
+    +(tcCanDelete(m)?'<button type="button" role="menuitem" data-m="delete" class="is-danger">'+tcIco('trash')+'Delete Message</button>':'');
   menu.hidden=false;
-  var r=btn.getBoundingClientRect(),w=menu.offsetWidth,h=menu.offsetHeight;
+  var r=at||btn.getBoundingClientRect(),w=menu.offsetWidth,h=menu.offsetHeight;
   var top=r.bottom+6;if(top+h>window.innerHeight-8)top=r.top-h-6;
   menu.style.top=Math.max(8,top)+'px';
-  menu.style.left=Math.min(Math.max(8,r.right-w),window.innerWidth-w-8)+'px';
+  menu.style.left=Math.min(Math.max(8,(at?r.left:r.right-w)),window.innerWidth-w-8)+'px';
   menu.querySelectorAll('[data-m]').forEach(function(b){b.onclick=function(e){
     e.stopPropagation();menu.hidden=true;var k=b.dataset.m;
     if(k==='pin')window.tcTogglePin(id);
     if(k==='reply')window.tcStartReply(id);
     if(k==='copy'){try{navigator.clipboard.writeText(txt).then(function(){if(typeof pwShowToast==='function')pwShowToast('Copied','green');},function(){});}catch(x){}}
+    if(k==='edit')window.tcStartEdit(id);
+    if(k==='delete')window.tcDeleteMsg(id);
   };});
   var f=menu.querySelector('button');if(f)f.focus({preventScroll:true});
 }
 document.addEventListener('click',function(e){var m=document.getElementById('tc-more-menu');if(m&&!m.hidden&&!e.target.closest('#tc-more-menu'))m.hidden=true;});
-document.addEventListener('keydown',function(e){if(e.key!=='Escape')return;var m=document.getElementById('tc-more-menu');if(m&&!m.hidden){m.hidden=true;}});
+document.addEventListener('keydown',function(e){if(e.key!=='Escape')return;var m=document.getElementById('tc-more-menu');if(m&&!m.hidden){m.hidden=true;e.stopPropagation();try{if(m.__back&&document.body.contains(m.__back))m.__back.focus({preventScroll:true});}catch(x){}}},true);
+// Right-click, long press and keyboard open the same menu, anchored at the pointer or at the message's "…" button.
+function tcWireMsgMenus(box){
+  if(box.__tcMenus)return;box.__tcMenus=true;
+  function rowOf(t){var row=t&&t.closest&&t.closest('.tc-msg[data-msgid]');return row&&!row.classList.contains('is-deleted')&&!row.classList.contains('is-pending')?row:null;}
+  function point(x,y){return {top:y,bottom:y,left:x,right:x};}
+  box.addEventListener('contextmenu',function(e){
+    var row=rowOf(e.target);if(!row||e.target.closest('a'))return;
+    e.preventDefault();
+    var more=row.querySelector('[data-act="more"]');
+    // A keyboard Menu key reports 0,0: anchor at the message instead.
+    var at=e.clientX||e.clientY?point(e.clientX,e.clientY):null;
+    tcOpenMore(row.dataset.msgid,more||row,at||(more?null:row.getBoundingClientRect()));
+  });
+  box.addEventListener('keydown',function(e){
+    var row=e.target;if(!row.classList||!row.classList.contains('tc-msg')||!rowOf(row))return;
+    if(e.key==='Enter'||e.key==='ContextMenu'||(e.key==='F10'&&e.shiftKey)){
+      e.preventDefault();var more=row.querySelector('[data-act="more"]');tcOpenMore(row.dataset.msgid,more||row,more?null:row.getBoundingClientRect());
+    }else if(e.key==='ArrowUp'||e.key==='ArrowDown'){
+      var all=[].slice.call(box.querySelectorAll('.tc-msg[tabindex="0"]')),i=all.indexOf(row),n=all[i+(e.key==='ArrowUp'?-1:1)];
+      if(n){e.preventDefault();n.focus();}
+    }
+  });
+  // Long press (half a second, finger still) on a touch screen.
+  var lp=null;
+  function cancel(){if(lp){clearTimeout(lp.t);lp=null;}}
+  box.addEventListener('touchstart',function(e){
+    cancel();if(e.touches.length!==1)return;
+    var row=rowOf(e.target);if(!row||e.target.closest('button:not(.tc-media-item),a,input,textarea'))return;
+    var t0=e.touches[0];
+    lp={x:t0.clientX,y:t0.clientY,row:row,t:setTimeout(function(){
+      if(!lp)return;var r=lp.row;lp=null;
+      box.__tcLongPress=Date.now();
+      try{if(navigator.vibrate)navigator.vibrate(10);}catch(x){}
+      var b=r.querySelector('.tc-bubble')||r.querySelector('.tc-msg-body')||r;
+      tcOpenMore(r.dataset.msgid,r.querySelector('[data-act="more"]')||r,b.getBoundingClientRect());
+    },500)};
+  },{passive:true});
+  box.addEventListener('touchmove',function(e){if(!lp)return;var t=e.touches[0];if(Math.abs(t.clientX-lp.x)>10||Math.abs(t.clientY-lp.y)>10)cancel();},{passive:true});
+  box.addEventListener('touchend',cancel,{passive:true});
+  box.addEventListener('touchcancel',cancel,{passive:true});
+  // The tap that ends a long press doesn't also toggle the tools or open a photo.
+  box.addEventListener('click',function(e){if(box.__tcLongPress&&Date.now()-box.__tcLongPress<700){e.stopPropagation();e.preventDefault();box.__tcLongPress=0;}},true);
+}
+
+// ── Edit and delete (rpcs hub_chat_edit / hub_chat_delete; the database checks the same rules) ──
+// Anyone edits or deletes their own messages; an admin can also delete anyone's.
+function tcMsgKind(chId){return tcIsDm(chId)?'dm':tcIsGr(chId)?'group':'channel';}
+function tcIsMine(m){return m.senderId?m.senderId===tcMyUid():m.sender===tcUser;}
+function tcIsAdmin(){return !!(window.authUser&&window.authUser.role==='admin');}
+function tcCanEdit(m){return !!(m&&!m.deleted&&!m.pending&&tcIsMine(m)&&!(tcIsPj(tcChannel)&&!tcProjectActive(tcChannel)));}
+function tcCanDelete(m){return !!(m&&!m.deleted&&!m.pending&&(tcIsMine(m)||tcIsAdmin()));}
+window.tcCanEdit=function(id){return tcCanEdit(tcFindMsg(id));};
+window.tcCanDelete=function(id){return tcCanDelete(tcFindMsg(id));};
+function tcSay(msg,bad){if(typeof window.hhSnack==='function')hhSnack(msg,bad?{kind:'error'}:{});else if(typeof pwShowToast==='function')pwShowToast(msg,bad?'red':'green');}
+// A live update (or our own save) changes one message where it sits. Returns true when something on screen changed.
+function tcApplyRowUpdate(chId,r){
+  var list=tcMessages[chId]||[],m=list.filter(function(x){return String(x.id)===String(r.id);})[0];if(!m)return false;
+  var gone=!!r.deleted_at,text=gone?'':(r.text!=null?r.text:m.text);
+  var changed=gone!==!!m.deleted||!!r.edited_at!==!!m.edited||text!==m.text;
+  if(!changed)return false;
+  m.text=text;m.edited=!!r.edited_at;m.deleted=gone;
+  if(gone){m.attachments=[];m.reactions={};m.unread=false;var conv=tcConvKey(chId);if(tcPins[conv])tcPins[conv]=tcPins[conv].filter(function(p){return p.id!==String(m.id);});}
+  if(chId===tcChannel)tcRenderMessages();
+  tcRenderTabs();
+  if(typeof hubUpdateChatBadge==='function')hubUpdateChatBadge();
+  return true;
+}
+window.tcApplyRowUpdate=tcApplyRowUpdate;
+var TC_MAX_LEN=4000;
+// Editing happens in the message box: a bar above it says what you're editing; Send saves, Escape or the X cancels.
+// Whatever you had half typed comes back afterwards.
+var tcEditing=null;
+function tcPaintEditBar(){
+  var bar=document.getElementById('tc-reply-bar'),inp=document.getElementById('tc-input'),ib=document.getElementById('tc-inputbar');
+  if(ib)ib.classList.toggle('is-editing',!!tcEditing);
+  if(!bar)return;
+  if(!tcEditing){if(bar.classList.contains('is-edit')){bar.classList.remove('is-edit');bar.hidden=true;bar.innerHTML='';tcPaintReply();}return;}
+  bar.hidden=false;bar.classList.add('is-edit');
+  bar.innerHTML=tcIco('edit',18)+'<div class="tc-reply-text"><b>Editing Message</b><span>'+(window.matchMedia&&matchMedia('(pointer: coarse)').matches?'Tap Send to save':'Enter to save, Escape to cancel')+'</span></div><button type="button" class="tc-icon-btn" aria-label="Cancel editing">'+tcIco('x',18)+'</button>';
+  bar.querySelector('button').onclick=function(){tcStopEdit(true);};
+  if(inp)inp.setAttribute('aria-label','Edit message');
+}
+function tcStopEdit(focus){
+  if(!tcEditing)return;
+  var e=tcEditing;tcEditing=null;
+  var inp=document.getElementById('tc-input');
+  if(inp){inp.value=e.draft||'';inp.setAttribute('aria-label','Message');inp.removeAttribute('maxlength');if(window.tcInputChange)try{tcInputChange(inp);}catch(x){}if(focus)inp.focus();}
+  if(e.reply){tcReplyTo=e.reply;}
+  tcPaintEditBar();tcPaintReply();
+  var row=document.querySelector('#tc-messages .tc-msg.is-editing');if(row)row.classList.remove('is-editing');
+}
+window.tcStopEdit=function(){tcStopEdit(true);};
+window.tcStartEdit=function(id){
+  var m=tcFindMsg(id);if(!tcCanEdit(m))return;
+  var inp=document.getElementById('tc-input');if(!inp)return;
+  if(tcEditing)tcStopEdit(false);
+  var q=tcSplitQuote(m.text);
+  tcEditing={id:m.id,ch:tcChannel,quote:q.quote,draft:inp.value,reply:tcReplyTo,orig:q.text};
+  tcReplyTo=null;
+  inp.value=q.text;
+  inp.setAttribute('maxlength',String(TC_MAX_LEN-(q.quote?q.quote.length+3:0)));
+  tcPaintEditBar();
+  if(window.tcInputChange)try{tcInputChange(inp);}catch(x){}
+  inp.focus();try{inp.setSelectionRange(inp.value.length,inp.value.length);}catch(x){}
+  var row=document.querySelector('#tc-messages .tc-msg[data-msgid="'+(window.CSS&&CSS.escape?CSS.escape(String(id)):String(id))+'"]');
+  document.querySelectorAll('#tc-messages .tc-msg.is-editing').forEach(function(r){r.classList.remove('is-editing');});
+  if(row)row.classList.add('is-editing');
+};
+window.tcEditingId=function(){return tcEditing?tcEditing.id:null;};
+async function tcSaveEdit(){
+  var e=tcEditing,inp=document.getElementById('tc-input');if(!e||!inp)return;
+  var m=(tcMessages[e.ch]||[]).filter(function(x){return String(x.id)===String(e.id);})[0];
+  if(!m||m.deleted){tcStopEdit(true);tcSay('That message was deleted.',true);return;}
+  var body=inp.value.replace(/\s+$/,'');
+  if(!body.trim()&&!(m.attachments||[]).length){tcSay('A message can’t be empty. Delete it instead.',true);return;}
+  var text=(e.quote?'> '+e.quote+'\n':'')+body;
+  if(text.length>TC_MAX_LEN){tcSay('Keep it under 4,000 characters.',true);return;}
+  tcStopEdit(true);
+  if(text===m.text)return;
+  var before={text:m.text,edited:m.edited};
+  m.text=text;m.edited=true;
+  if(e.ch===tcChannel)tcRenderMessages();
+  var res;try{res=await HubDB.client.rpc('hub_chat_edit',{p_kind:tcMsgKind(e.ch),p_id:String(m.id),p_text:text});}catch(err){res={error:err};}
+  if(res&&res.error){
+    m.text=before.text;m.edited=before.edited;if(e.ch===tcChannel)tcRenderMessages();
+    tcSay('Couldn’t save your edit: '+(res.error.message||'check your connection')+'.',true);
+    return;
+  }
+  tcSay('Message edited');
+  tcQueueFetch(e.ch);
+}
+window.tcDeleteMsg=async function(id){
+  var ch=tcChannel,m=tcFindMsg(id);if(!tcCanDelete(m))return;
+  var mine=tcIsMine(m);
+  var ok=typeof window.hqConfirm==='function'?await hqConfirm(mine?'Delete this message?':'Delete '+tcFirst(m.sender)+'’s message?',{title:mine?'Delete This Message?':'Delete '+tcFirst(m.sender)+'’s Message?',ok:'Delete',danger:true,cancel:'Cancel'}):true;
+  if(!ok)return;
+  m=(tcMessages[ch]||[]).filter(function(x){return String(x.id)===String(id);})[0];if(!m||m.deleted)return;
+  if(tcEditing&&String(tcEditing.id)===String(id))tcStopEdit(false);
+  var before={text:m.text,attachments:m.attachments,reactions:m.reactions,edited:m.edited};
+  var files=mine?(m.attachments||[]).map(function(a){return a&&a.path;}).filter(Boolean):[];
+  m.deleted=true;m.text='';m.attachments=[];m.reactions={};m.unread=false;
+  if(ch===tcChannel)tcRenderMessages();
+  tcRenderTabs();if(typeof hubUpdateChatBadge==='function')hubUpdateChatBadge();
+  var res;try{res=await HubDB.client.rpc('hub_chat_delete',{p_kind:tcMsgKind(ch),p_id:String(id)});}catch(err){res={error:err};}
+  if(res&&res.error){
+    m.deleted=false;Object.assign(m,before);if(ch===tcChannel)tcRenderMessages();tcRenderTabs();
+    tcSay('Couldn’t delete the message: '+(res.error.message||'check your connection')+'.',true);
+    return;
+  }
+  // Your own photos and videos leave the bucket too (best effort; the message no longer points at them).
+  if(files.length)try{HubDB.client.storage.from('hub-chat-media').remove(files).then(function(){},function(){});}catch(x){}
+  var conv=tcConvKey(ch);if(tcPins[conv])tcPins[conv]=tcPins[conv].filter(function(p){return p.id!==String(id);});
+  tcSay('Message deleted');
+  tcQueueFetch(ch);tcLoadPins(ch);
+};
 
 // ── Search in the open conversation: highlights matching messages; Enter / arrows step through them. ──
 var tcFindQ='',tcFindAt=-1;
@@ -2535,6 +2730,7 @@ function tcRenderTyping(){
 var tcSendChain=Promise.resolve();
 // Messages are saved one after another, so a quick burst is stored in the order it was typed.
 window.tcSend=async function(){
+  if(tcEditing){tcSaveEdit();return;}
   var inp=document.getElementById('tc-input');
   var text=(inp.value||'').trim();
   if(tcIsPj(tcChannel)&&!tcProjectActive(tcChannel)){tcShowNotif('This project is archived. A manager can reopen it.',tcChannel,'Not sent');return;}
@@ -2586,6 +2782,12 @@ window.tcSend=async function(){
 window.tcKeyDown=function(e){
   var mb=document.getElementById('tc-mention-box');
   if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();tcSend();return;}
+  if(e.key==='Escape'&&tcEditing){e.preventDefault();e.stopPropagation();tcStopEdit(true);return;}
+  // Up arrow in an empty box edits your last message, as in most chat apps.
+  if(e.key==='ArrowUp'&&!tcEditing&&!e.target.value&&!(window.hqChatMedia&&hqChatMedia.count())){
+    var ms=tcMessages[tcChannel]||[];for(var i=ms.length-1;i>=0;i--){if(tcCanEdit(ms[i])){e.preventDefault();window.tcStartEdit(ms[i].id);return;}if(tcIsMine(ms[i])&&!ms[i].deleted)return;}
+    return;
+  }
   if(e.key==='Tab'&&mb&&mb.style.display!=='none'){e.preventDefault();var first=mb.querySelector('.tc-mention-item');if(first)first.click();}
 };
 
