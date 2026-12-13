@@ -42,7 +42,8 @@ const CASES = {
   },
   // Cancelling a pending request takes its hours off the balance straight away (Undo puts them back).
   async timeoff_cancel_balance(browser, base) {
-    const d = await openDemo(browser, { base, viewport: DESK, wait: 1500 });
+    // A tech: an admin's own requests are approved at once, so they have nothing pending to cancel.
+    const d = await openDemo(browser, { base, path: '/?demo=tech', viewport: DESK, wait: 1500 });
     const p = d.page;
     await p.evaluate(() => goTo('timeoff')); await sleep(p, 1200);
     // The balance bar's label: "N used, P pending, L left of A hours".
@@ -228,7 +229,8 @@ const CASES = {
     // A day 40-80 days out with nobody off yet.
     const day = await p.evaluate(() => { const st = HQDemo.store.hub_time_off_requests || [], busy = new Set(); st.forEach(r => ((r.data || {}).dates || [(r.data || {}).date]).forEach(x => busy.add(x)));
       for (let i = 40; i < 80; i++) { const d = new Date(Date.now() + i * 864e5), k = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); if (!busy.has(k) && d.getDay() % 6) return k; } return null; });
-    await p.evaluate(async (dk) => { await HubDB.client.from('hub_time_off_requests').insert({ id: 'qa-cal-pend', status: 'pending', data: { staff_id: HQDemo.ctx.techs[0].user_id, employee: HQDemo.ctx.techs[0].display_name, dates: [dk], hours: 8, kind: 'vacation' } }); }, day);
+    // Straight into the demo store: a request the admin persona files is approved at once, so a tech's pending one is planted.
+    await p.evaluate((dk) => { const row = { id: 'qa-cal-pend', status: 'pending', created_at: new Date().toISOString(), created_by: HQDemo.ctx.techs[0].user_id, data: { staff_id: HQDemo.ctx.techs[0].user_id, employee: HQDemo.ctx.techs[0].display_name, dates: [dk], hours: 8, kind: 'vacation' } }; HQDemo.store.hub_time_off_requests.push(row); HQDemo.emit('hub_time_off_requests', 'INSERT', row, null); }, day);
     await p.evaluate(() => goTo('calendar')); await sleep(p, 1200);
     // Move the month to the test day.
     for (let i = 0; i < 3; i++) { if (await p.$('#calendar [data-cal-day="' + day + '"]')) break; await p.click('#calendar .hq-cal-card [data-cal-nav="1"], #calendar .hq-cal-card [aria-label*="Next"]').catch(() => {}); await sleep(p, 500); }

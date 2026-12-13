@@ -290,6 +290,9 @@
             return;
           }
           var row = fill(r);
+          // BEFORE INSERT triggers the live database runs (they may change the row, or refuse it by throwing).
+          var before = D.beforeWrite && D.beforeWrite[table];
+          if(before) try{ before('INSERT', row, null, client.ctx); }catch(e){ error = error || { message: String(e && e.message || e), code: 'P0001' }; return; }
           rows.push(row);
           out.push(clone(row));
           D.emit(table, 'INSERT', row, null);
@@ -299,9 +302,14 @@
         });
       }else if(st.write === 'update'){
         rows.forEach(function(x){
-          if(!matches(x)) return;
+          if(!matches(x) || error) return;
           var old = clone(x);
-          Object.assign(x, clone(st.patch));
+          var before = D.beforeWrite && D.beforeWrite[table];
+          if(before){
+            var next = Object.assign(clone(x), clone(st.patch));
+            try{ before('UPDATE', next, clone(old), client.ctx); }catch(e){ error = { message: String(e && e.message || e), code: 'P0001' }; return; }
+            Object.keys(next).forEach(function(k){ x[k] = next[k]; });
+          }else Object.assign(x, clone(st.patch));
           out.push(clone(x));
           D.emit(table, 'UPDATE', x, old);
         });

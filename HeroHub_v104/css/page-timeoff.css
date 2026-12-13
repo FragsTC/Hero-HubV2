@@ -318,3 +318,19 @@ html[data-theme="dark"] .to-kind-ic { background: var(--m-surface); }
   .to-picked-row button { width: 44px; height: 44px; }
   #timeoff .req-actions button { min-height: 44px; }
 }
+
+/* Weekends are off: greyed in the request calendar, not pickable (js/timeoff.js dayBlocked). */
+.to-d.is-wk { cursor: default; }
+.to-d.is-wk:not(.is-st) > b { opacity: .45; }
+@media (hover: hover) and (pointer: fine) { .to-d.is-wk:not(.is-st):hover > b { background: none; } }
+/* A pending request only an admin can decide: a quiet line in place of Approve / Decline. */
+#timeoff .req-wait { font-size: 13px; color: var(--m-text-3); }
+#to-rv .to-rv-admin { margin-top: 8px; }
+#to-rv .to-rv-req.is-admin .to-rv-who { align-items: center; }
+#to-rv .to-rv-req.is-admin .pc-t { flex: 1; min-width: 0; }
+#to-rv .to-rv-wait { display: inline-block; margin-top: 4px; font-style: normal; font-size: 13px; font-weight: 600; padding: 3px 10px; border-radius: var(--m-pill, 999px); background: var(--m-warning-light); color: var(--m-on-tint-warning); }
+/* The app's month calendar (js/hq-datepick.js) with days that can't be picked, e.g. weekends in Mark Out Sick. */
+.hdp-d.is-off { color: var(--m-text-3); opacity: .45; cursor: default; }
+.hdp-d.is-off:hover { background: transparent; }
+.hq-sick-cal { border: 1px solid var(--m-border); border-radius: var(--m-radius-sm, 12px); padding: 8px; background: var(--m-surface); }
+.hq-sick-sum { margin: 8px 2px 0; font-size: 13px; color: var(--m-text-2); font-variant-numeric: tabular-nums; }
