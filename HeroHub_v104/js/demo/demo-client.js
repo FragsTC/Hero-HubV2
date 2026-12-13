@@ -231,11 +231,13 @@
   };
   // What the database fills in on insert, whatever the browser sent. hub_message_reactions: user_id defaults to
   // auth.uid() and the hub_stamp_reaction trigger sets it and user_name from the reacting person's staff record.
+  // hub_announcement_reactions uses the same trigger.
   var STAMP = {
-    hub_message_reactions: function(r, me){ r.user_id = me.user_id; r.user_name = me.display_name || ''; }
+    hub_message_reactions: function(r, me){ r.user_id = me.user_id; r.user_name = me.display_name || ''; },
+    hub_announcement_reactions: function(r, me){ r.user_id = me.user_id; r.user_name = me.display_name || ''; }
   };
   // The live table's primary key, where it isn't just id (a second identical row is a duplicate-key error there).
-  var PKEY = { hub_message_reactions: ['message_id', 'emoji', 'user_id'] };
+  var PKEY = { hub_message_reactions: ['message_id', 'emoji', 'user_id'], hub_announcement_reactions: ['announcement_id', 'emoji', 'user_id'] };
   function visible(client, table, row){
     var own = ALWAYS_OWN[table];
     if(own && !own(row || {}, client.me.user_id)) return false;
