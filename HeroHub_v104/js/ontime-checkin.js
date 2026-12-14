@@ -163,13 +163,19 @@
       }
       function show(c, already){
         var s = sayResult(c);
-        hero({ ok: 'On Time', bad: c.result === 'late' ? 'Late' : 'Wrong Location', warn: 'For Review', info: 'Checked In' }[s.tone] || 'Checked In', 'Tap Continue to start your day');
+        hero({ ok: 'On Time', bad: c.result === 'late' ? 'Late' : 'Wrong Location', warn: 'For Review', info: 'Checked In' }[s.tone] || 'Checked In', c.is_test ? 'Test check-in saved' : 'Tap Continue to start your day');
         root.innerHTML = card(
           '<div class="ot-result is-' + s.tone + '" data-ot-result="' + esc(c.result) + '"><span class="ot-ric">' + ic(s.icon, 34) + '</span>' +
           '<h2 class="ot-rtitle" data-no-tc>' + esc(s.title) + '</h2><p class="ot-rsub">' + esc(s.sub) + '</p>' +
           (already ? '<p class="ot-rsub ot-muted">You had already checked in today, so this tap didn’t change it.</p>' : '') + '</div>' +
-          '<button type="button" class="m3-btn is-filled ot-go" data-ot-continue><span>Continue to Start My Day</span>' + ic('chevron-right', 20) + '</button>', s.tone);
-        root.querySelector('[data-ot-continue]').addEventListener('click', function(){ finish(c); });
+          (c.is_test
+            // Test Mode never opens the real Start My Day steps, so a test can't save real truck or engine-hour records.
+            ? '<button type="button" class="m3-btn is-filled ot-go" data-ot-continue><span>Done, Back to Test Mode</span>' + ic('chevron-right', 20) + '</button>'
+            : '<button type="button" class="m3-btn is-filled ot-go" data-ot-continue><span>Continue to Start My Day</span>' + ic('chevron-right', 20) + '</button>'), s.tone);
+        root.querySelector('[data-ot-continue]').addEventListener('click', function(){
+          if(c.is_test && typeof window.goTo === 'function'){ chip(null); window.goTo('ontime'); return; }
+          finish(c);
+        });
         try{ root.querySelector('[data-ot-continue]').focus({ preventScroll: true }); }catch(e){}
       }
       function fail(msg, retry){
