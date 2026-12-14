@@ -110,7 +110,8 @@ begin
                    (a.kind = 'calendar' or (a.kind = 'truck' and btrim(coalesce(a.truck, '')) <> '')
                     or (a.kind = 'person' and a.user_id is not null)) as linked
               from public.hub_sm_agents a) z), '[]'::jsonb),
-    'homes', coalesce((select jsonb_agg(jsonb_build_object('user_id', h.user_id, 'agent_id', h.agent_id)) from public.hub_sm_home_trucks h), '[]'::jsonb),
+    'homes', coalesce((select jsonb_agg(jsonb_build_object('user_id', h.user_id, 'agent_id', h.agent_id))
+      from public.hub_sm_home_trucks h join public.hub_sm_agents ha on ha.id = h.agent_id and ha.kind = 'truck'), '[]'::jsonb),
     'staff', coalesce((select jsonb_agg(jsonb_build_object('user_id', s.user_id, 'name', s.display_name) order by s.display_name)
       from public.hub_staff s where s.active), '[]'::jsonb),
     'trucks', fleet,
@@ -225,8 +226,8 @@ returns jsonb language plpgsql security definer set search_path = '' as $$
 declare r hub_private.sm_runs; rem int := 0; d date; lo timestamptz; hi timestamptz;
 begin
   update hub_private.sm_runs set finished_at = now(), ok = coalesce(p_ok, false), error = left(p_error, 300)
-   where id = p_run returning * into r;
-  if not found then raise exception 'No such run.'; end if;
+   where id = p_run and finished_at is null returning * into r;
+  if not found then raise exception 'No such open run.'; end if;
   if coalesce(p_ok, false) and r.kind = 'full' then
     d := (r.started_at at time zone 'America/New_York')::date;
     lo := ((d - 90)::timestamp) at time zone 'America/New_York';
@@ -269,8 +270,8 @@ end $$;
 revoke execute on function public.hub_sm_srv_begin(text, text, uuid) from public, anon, authenticated;
 revoke execute on function public.hub_sm_srv_apply(bigint, jsonb) from public, anon, authenticated;
 revoke execute on function public.hub_sm_srv_finish(bigint, boolean, text, bigint[]) from public, anon, authenticated;
-revoke execute on function hub_private.sm_tick(timestamptz) from public, anon, authenticated;
-revoke execute on function hub_private.sm_nightly() from public, anon, authenticated;
+revoke execute on function hub_private.sm_tick(timestamptz) from public, anon, authenticated, service_role;
+revoke execute on function hub_private.sm_nightly() from public, anon, authenticated, service_role;
 grant execute on function public.hub_sm_srv_begin(text, text, uuid) to service_role;
 grant execute on function public.hub_sm_srv_apply(bigint, jsonb) to service_role;
 grant execute on function public.hub_sm_srv_finish(bigint, boolean, text, bigint[]) to service_role;

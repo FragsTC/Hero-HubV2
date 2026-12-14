@@ -302,6 +302,13 @@ begin
       then 'PASS trucks_fallback ' || tn else 'FAIL trucks_fallback ' || tn || ' ' || v::text end;
   end loop;
 
+  -- setup homes lists only rows whose agent is a truck (the stale rows from above point at a calendar agent)
+  update public.hub_sm_home_trucks set agent_id = 900000007 where user_id = t;
+  v := public.hub_sm_setup()->'homes';
+  res := res || case when v @> jsonb_build_array(jsonb_build_object('user_id', t, 'agent_id', 900000007))
+    and not exists (select 1 from jsonb_array_elements(v) e where (e->>'agent_id')::bigint = 900000002)
+    then 'PASS setup_homes_trucks_only' else 'FAIL setup_homes_trucks_only ' || v::text end;
+
   -- begin: who may start a run
   w := public.hub_sm_srv_begin('incremental', 'not-the-secret', null);
   res := res || case when w = '{"denied": true}'::jsonb then 'PASS begin_denies_wrong_secret' else 'FAIL begin_denies_wrong_secret ' || w::text end;
@@ -390,6 +397,12 @@ begin
   res := res || case when (select count(*) from public.hub_sm_jobs where removed) = base_removed
     and (select q.ok is false and length(q.error) = 300 and q.finished_at is not null from hub_private.sm_runs q where q.id = (w->>'run_id')::bigint)
     then 'PASS failed_full_run_removes_nothing' else 'FAIL failed_full_run_removes_nothing' end;
+  -- a second finish on a closed run raises and changes nothing (even a good one after a failed full run)
+  msg := null;
+  begin perform public.hub_sm_srv_finish((w->>'run_id')::bigint, true, null, '{}'::bigint[]); exception when others then msg := sqlerrm; end;
+  res := res || case when msg = 'No such open run.' and (select count(*) from public.hub_sm_jobs where removed) = base_removed
+    and (select q.ok is false and q.removed = 0 from hub_private.sm_runs q where q.id = (w->>'run_id')::bigint)
+    then 'PASS finish_refuses_closed_run' else 'FAIL finish_refuses_closed_run ' || coalesce(msg, 'no error') end;
   -- good full run
   w := public.hub_sm_srv_begin('full', sec, null);
   v := public.hub_sm_srv_finish((w->>'run_id')::bigint, true, null, array[920000011]::bigint[]);
@@ -416,6 +429,19 @@ begin
     end;
     execute 'reset role';
     res := res || case when ok then 'PASS srv_begin_not_granted ' || tn else 'FAIL srv_begin_not_granted ' || tn end;
+  end loop;
+
+  -- function privileges
+  foreach tn in array array['anon', 'authenticated'] loop
+    res := res || case when not has_function_privilege(tn, 'public.hub_sm_srv_begin(text,text,uuid)', 'execute')
+      and not has_function_privilege(tn, 'public.hub_sm_srv_apply(bigint,jsonb)', 'execute')
+      and not has_function_privilege(tn, 'public.hub_sm_srv_finish(bigint,boolean,text,bigint[])', 'execute')
+      then 'PASS srv_functions_not_granted ' || tn else 'FAIL srv_functions_not_granted ' || tn end;
+  end loop;
+  foreach tn in array array['anon', 'authenticated', 'service_role'] loop
+    res := res || case when not has_function_privilege(tn, 'hub_private.sm_tick(timestamptz)', 'execute')
+      and not has_function_privilege(tn, 'hub_private.sm_nightly()', 'execute')
+      then 'PASS private_sm_functions_not_granted ' || tn else 'FAIL private_sm_functions_not_granted ' || tn end;
   end loop;
 
   -- tick_kinds (sm_sync_url empty: nothing is posted)
