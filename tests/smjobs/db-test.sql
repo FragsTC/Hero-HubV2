@@ -444,6 +444,13 @@ begin
       then 'PASS private_sm_functions_not_granted ' || tn else 'FAIL private_sm_functions_not_granted ' || tn end;
   end loop;
 
+  -- tick_timeout: the post waits long enough for a full sync, and the privileges survived the redefinition
+  res := res || case when pg_get_functiondef('hub_private.sm_tick(timestamptz)'::regprocedure) ilike '%timeout_milliseconds%'
+    and not has_function_privilege('anon', 'hub_private.sm_tick(timestamptz)', 'execute')
+    and not has_function_privilege('authenticated', 'hub_private.sm_tick(timestamptz)', 'execute')
+    and not has_function_privilege('service_role', 'hub_private.sm_tick(timestamptz)', 'execute')
+    then 'PASS tick_timeout' else 'FAIL tick_timeout' end;
+
   -- tick_kinds (sm_sync_url empty: nothing is posted)
   insert into hub_private.settings (key, value) values ('sm_sync_url', '') on conflict (key) do update set value = '';
   s := hub_private.sm_tick('2027-03-16 10:20:00-04'::timestamptz)   -- Tuesday
