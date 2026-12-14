@@ -99,6 +99,38 @@ const CASES = {
       check(navs === 1 && stillHere, 'page reloaded');
     } finally { await ctx.close(); }
   },
+  // The guest demo never shows Jobs: hub_sm_me is answered locally with { can: false } and nothing reaches the network.
+  async demo_has_no_jobs(browser, base) {
+    for (const path of ['/?demo', '/?demo=tech']) {
+      for (const vp of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+        const ctx = await browser.newContext({ viewport: vp });
+        const routed = [];
+        await ctx.route(/supabase\.co/i, r => { routed.push(r.request().url()); r.abort(); });
+        try {
+          const d = await openDemo(browser, { base, path, context: ctx, wait: 2500 });
+          const r = await d.page.evaluate(async () => {
+            const row = document.querySelector('#hh-desktop-sidebar .m-nav-item[data-item="smjobs"]');
+            const me = await HubDB.client.rpc('hub_sm_me');
+            return {
+              rowShown: !!row && row.style.display !== 'none' && row.offsetParent !== null,
+              bar: [...document.querySelectorAll('.m3-nav [data-m3-go]')].map(e => e.getAttribute('data-m3-go')),
+              me: me, can: window.hqSm ? window.hqSm.can() : null, blocked: HQDemo.blocked.slice(),
+              keys: Object.keys(localStorage).filter(k => k.indexOf('hh-smjobs:') === 0)
+            };
+          });
+          await d.close();
+          const tag = path + ' @' + vp.width;
+          check(!r.rowShown, tag + ': Jobs item shown in the menu');
+          check(!r.bar.includes('smjobs'), tag + ': Jobs in the bar ' + r.bar);
+          check(r.me && r.me.data && r.me.data.can === false && !r.me.error, tag + ': hub_sm_me not answered locally ' + JSON.stringify(r.me));
+          check(r.can === false, tag + ': hqSm.can() is ' + r.can);
+          check(!r.blocked.some(u => /hub_sm/.test(u)), tag + ': demo logged a blocked call ' + r.blocked.join(' '));
+          check(!routed.length && !supabaseHits(d.requests).length, tag + ': a request left the page: ' + routed.concat(supabaseHits(d.requests)).join(' '));
+          check(!r.keys.length, tag + ': jobs cache keys in the demo');
+        } finally { await ctx.close(); }
+      }
+    }
+  },
   // If js/demo/demo-boot.js fails to load, a demo address must fail closed: no real client, no Supabase request.
   async demo_boot_missing_fails_closed(browser, base) {
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'block' });

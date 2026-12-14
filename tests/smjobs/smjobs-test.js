@@ -19,10 +19,11 @@ const job = (o) => Object.assign({
   agents: [AG(1, 'Zz Tech Me', 'person', 'u1'), AG(2, 'Zz Tech Pal', 'person', 'u9'), AG(3, 'Zz Truck', 'truck')], look: []
 }, o || {});
 
-async function open(browser, { me = ME, jobs = [job()], role = 'field', viewport = VP.phone, tz = null, now = NOW, rpc = {}, pins = null } = {}) {
+async function open(browser, { me = ME, jobs = [job()], role = 'field', viewport = VP.phone, tz = null, now = NOW, rpc = {}, pins = null, seed = null } = {}) {
   const b = tz ? { newPage: async (o) => (await browser.newContext(Object.assign({ timezoneId: tz }, o))).newPage() } : browser;
   const fixtures = { tables: {}, rpc: Object.assign({ hub_sm_me: { data: me }, hub_sm_jobs: { data: jobs } }, rpc) };
   const s = await signedInPage(b, { role, viewport, fixtures, init: pinNow(now) + (pins ? `try { localStorage.setItem('hh-nav-pins:u1', '${JSON.stringify(pins)}'); } catch (e) {}` : '') });
+  if (seed) await s.page.evaluate((v) => localStorage.setItem('hh-smjobs:u1', v), JSON.stringify(seed));
   return s;
 }
 async function goJobs(s) { await s.page.evaluate(() => goTo('smjobs')); await s.page.waitForTimeout(500); }
@@ -334,6 +335,97 @@ Object.assign(CASES, {
   }
 });
 
+
+// ---------- device cache (Task 7) ----------
+const smKeys = (page) => page.evaluate(() => Object.keys(localStorage).filter(k => k.indexOf('hh-smjobs:') === 0));
+const smStored = (page) => page.evaluate(() => { const v = localStorage.getItem('hh-smjobs:u1'); return v ? JSON.parse(v) : null; });
+const CACHE_NOTE = 'Showing the last copy saved on this phone.';
+Object.assign(CASES, {
+  async cache_used_when_offline(browser) {
+    const s1 = await open(browser, { jobs: [job()] }); await goJobs(s1);
+    const saved = await smStored(s1.page);
+    check(saved && saved.jobs.length === 1 && typeof saved.at === 'number', 'nothing saved: ' + JSON.stringify(saved));
+    check(!(await text(s1.page)).includes(CACHE_NOTE), 'cache notice on a good load');
+    await s1.close();
+    const s2 = await open(browser, { seed: saved, rpc: { hub_sm_jobs: { error: { message: 'offline' } } } }); await goJobs(s2);
+    const t = await text(s2.page);
+    check(t.includes('Zz Pat Example') && t.includes(CACHE_NOTE), 'cache not shown: ' + t);
+    check(!/Try Again/.test(t), 'error state shown over the cache');
+    await s2.close();
+    // The same visit: a failed refresh keeps what is on screen and says so.
+    const s3 = await open(browser, { jobs: [job()] }); await goJobs(s3);
+    await s3.page.evaluate(() => { window.__bdFx.rpc.hub_sm_jobs = { error: { message: 'offline' } }; });
+    await s3.page.evaluate(() => hqSm.refresh()); await s3.page.waitForTimeout(300);
+    check((await text(s3.page)).includes(CACHE_NOTE) && (await text(s3.page)).includes('Zz Pat Example'), 'refresh failure: ' + await text(s3.page));
+    await s3.close();
+  },
+  async cache_not_read_when_gate_closed(browser) {
+    const seed = { at: Date.now(), jobs: [job()] };
+    const s = await open(browser, { seed, me: { can: false }, role: 'admin' }); await goJobs(s);
+    check(!/Zz/.test(await text(s.page)), 'cached job on a closed gate: ' + await text(s.page));
+    check((await smKeys(s.page)).length === 0, 'cache kept after can:false');
+    await s.close();
+    const e = await open(browser, { seed, rpc: { hub_sm_me: { error: { message: 'offline' } } }, role: 'admin' }); await goJobs(e);
+    check(!/Zz/.test(await text(e.page)), 'cached job shown while hub_sm_me failed: ' + await text(e.page));
+    check((await rpcs(e.page, 'hub_sm_jobs')).length === 0, 'jobs call with a closed gate');
+    await e.close();
+  },
+  async cache_only_today_tomorrow(browser) {
+    const jobs = [job({ id: 'a' }), job({ id: 'b', start: '2027-03-13T15:00:00Z' }), job({ id: 'c', start: '2027-03-15T15:00:00Z' }), job({ id: 'd', start: '2027-03-18T15:00:00Z' })];
+    const s = await open(browser, { jobs }); await goJobs(s);
+    const saved = await smStored(s.page);
+    check(saved && saved.jobs.map(j => j.id).join() === 'a,b', 'stored ' + JSON.stringify(saved && saved.jobs.map(j => j.id)));
+    check(!JSON.stringify(await smKeys(s.page)).includes('u1') || (await smKeys(s.page)).length === 1, 'keys ' + await smKeys(s.page));
+    await s.close();
+  },
+  async cache_skips_past_days(browser) {
+    const seed = { at: Date.now(), jobs: [job({ id: 'old', start: '2027-03-11T15:00:00Z', cust: { name: 'Zz Yesterday', street: '', city: '', zip: '', phone: '' } }), job({ id: 'now' })] };
+    const s = await open(browser, { seed, rpc: { hub_sm_jobs: { error: { message: 'offline' } } } }); await goJobs(s);
+    const t = await text(s.page);
+    check(t.includes('Zz Pat Example') && !t.includes('Zz Yesterday'), 'past job shown: ' + t);
+    await s.close();
+  },
+  async manager_view_not_cached(browser) {
+    const s = await mgr(browser, { jobs: MGR_JOBS() }); await goJobs(s);
+    check((await smKeys(s.page)).length === 0, 'manager view stored: ' + await smKeys(s.page));
+    await s.close();
+    const s2 = await mgr(browser, { jobs: MGR_JOBS(), seed: { at: Date.now(), jobs: [job()] } }); await goJobs(s2);
+    check((await smKeys(s2.page)).length === 0, 'old cache kept for a manager');
+    await s2.close();
+  },
+  async cache_cleared_on_sign_out(browser) {
+    let s = await open(browser); await goJobs(s);
+    check((await smKeys(s.page)).length === 1, 'nothing cached to clear');
+    const left = await s.page.evaluate(async () => { const ks = () => Object.keys(localStorage).filter(k => k.indexOf('hh-smjobs:') === 0); authSignOut(); for (let i = 0; i < 30 && ks().length; i++) await new Promise(r => setTimeout(r, 20)); return ks(); });
+    check(left.length === 0, 'cache after sign out: ' + left);
+    await s.close();
+    // the account-not-active sign-out path
+    s = await open(browser); await goJobs(s);
+    const left2 = await s.page.evaluate(async () => { HubDB.me = async () => ({ active: false }); await hhLoadStaffAndEnter(); return Object.keys(localStorage).filter(k => k.indexOf('hh-smjobs:') === 0); });
+    check(left2.length === 0, 'cache after an inactive account sign out: ' + left2);
+    await s.close();
+    // clearing the stored user (no session found)
+    s = await open(browser); await goJobs(s);
+    const left3 = await s.page.evaluate(() => { hh50ClearUser(); return Object.keys(localStorage).filter(k => k.indexOf('hh-smjobs:') === 0); });
+    check(left3.length === 0, 'cache after hh50ClearUser: ' + left3);
+    await s.close();
+  },
+  async removed_from_list_clears_cache(browser) {
+    const s = await open(browser); await goJobs(s);
+    check((await smKeys(s.page)).length === 1, 'nothing cached');
+    await s.page.evaluate(() => { window.__bdFx.rpc.hub_sm_me = { data: { can: false } }; });
+    await s.page.evaluate(() => hqSm.refresh()); await s.page.waitForTimeout(400);
+    check((await smKeys(s.page)).length === 0, 'cache kept after removal: ' + await smKeys(s.page));
+    check(!/Zz/.test(await text(s.page)), 'page still shows jobs: ' + await text(s.page));
+    await s.close();
+  },
+  async cache_clear_api(browser) {
+    const s = await open(browser); await goJobs(s);
+    await s.page.evaluate(() => { localStorage.setItem('hh-smjobs:other', '{}'); hqSm.clearCache(); });
+    check((await smKeys(s.page)).length === 0, 'clearCache left keys');
+    await s.close();
+  }
+});
 function noErr(s) { check(!s.errors.length, 'page errors: ' + s.errors.join(' | ')); }
 
 (async () => {

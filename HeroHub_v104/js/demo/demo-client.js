@@ -11,6 +11,9 @@
   D.store = D.store || null;
   D.seeders = D.seeders || [];
   D.rpcs = D.rpcs || {};
+  // ServiceMinder jobs are for the pilot list only: the demo answers locally that nobody is on it (no request leaves the page)
+  // and carries no made-up jobs.
+  D.rpcs.hub_sm_me = function(){ return { can: false }; };
   D.blocked = D.blocked || [];
 
   var NA = 'Not available in the demo';

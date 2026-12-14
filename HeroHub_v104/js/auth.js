@@ -82,7 +82,12 @@ function hh50GetUser(){
   return (u && u.username) ? hh50PersistUser(u) : null;
 }
 
+// ServiceMinder jobs kept on this phone (js/smjobs.js) go whenever a person is signed out.
+function hhSmClearCache(){
+  try{ if(window.hqSm && window.hqSm.clearCache) window.hqSm.clearCache(); else Object.keys(localStorage).forEach(function(k){ if(k.indexOf('hh-smjobs:') === 0) localStorage.removeItem(k); }); }catch(e){}
+}
 function hh50ClearUser(){
+  hhSmClearCache();
   ['heroHubUser','wh-auth','authUser','currentUser','username','wh-chat-user','hh-current-user','hh-auth','wh-user'].forEach(function(k){
     try{ localStorage.removeItem(k); }catch(e){}
     try{ sessionStorage.removeItem(k); }catch(e){}
@@ -157,6 +162,7 @@ async function hhLoadStaffAndEnter(){
     hhShowLoginScreen(); showLogin();
     var errEl = document.getElementById('login-error');
     if(errEl) errEl.textContent = 'You’re signed in, but an admin hasn’t turned on your account yet. Ask them to switch it on in the Admin Panel.';
+    hhSmClearCache();
     await HubDB.signOut();
     return false;
   }
@@ -270,6 +276,7 @@ function authBuildHomeGrid(){
 async function authSignOut(){
   // Demo mode: Sign Out (shown as Exit Demo) leaves the demo for the normal sign-in page.
   if(window.HQDemo && window.HQDemo.active){ window.location.replace(window.location.pathname); return; }
+  hhSmClearCache();
   await HubDB.signOut();
   hh50ClearUser();
   try{ document.body.classList.remove('hub-authenticated'); document.body.classList.add('hub-needs-login'); }catch(e){}

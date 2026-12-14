@@ -6,8 +6,11 @@
 // Line prices are final amounts (never multiplied) and `total` is the figure to show.
 // The gate: until hub_sm_me says can === true, nothing here fetches jobs or draws them, even when the page is opened
 // directly (an admin can goTo any page). A failed hub_sm_me counts as "no". Days and times are always Eastern time.
-// Nothing is stored on the device; the jobs live in memory for this visit only.
-// window.hqSm = { me, can(), refresh(), open(), jobsFor(fromKey, toKey, asUser) }   (keys are 'YYYY-MM-DD' Eastern days)
+// Device cache: a tech's own jobs for today and tomorrow are kept in localStorage under 'hh-smjobs:<user id>' as { at, jobs }
+// so a bad signal still shows something. It is read only while the gate is open (hub_sm_me said can === true for the person
+// signed in now) and a jobs call has failed; the manager view is never stored. It is removed when hub_sm_me says no, when
+// the person signs out (auth.js calls hqSm.clearCache()) and when a different person signs in.
+// window.hqSm = { me, can(), refresh(), open(), jobsFor(fromKey, toKey, asUser), clearCache() }   (keys are 'YYYY-MM-DD' Eastern days)
 (function(){
   'use strict';
   var TZ = 'America/New_York', DAYS = 15, MAXD = 90, STALE_MS = 2 * 3600000;
@@ -51,7 +54,29 @@
   function isAll(){ return can() && S.me.view === 'all'; }
   // The signed-in person changed (sign-out and back in, or another person): forget everything about the last one.
   function checkUser(){
-    if(S.meUid && S.meUid !== uid()){ S.me = null; S.meUid = ''; S.meErr = false; S.meLoading = null; clear(); S.day = ''; S.mday = ''; }
+    if(S.meUid && S.meUid !== uid()){ clearCache(); S.me = null; S.meUid = ''; S.meErr = false; S.meLoading = null; clear(); S.day = ''; S.mday = ''; }
+  }
+  // ---------- device cache ----------
+  var CK = 'hh-smjobs:', CACHE_NOTE = 'Showing the last copy saved on this phone.';
+  function dropOwn(){ try{ if(uid()) localStorage.removeItem(CK + uid()); }catch(e){} }
+  function clearCache(){
+    try{ var k = [], i; for(i = 0; i < localStorage.length; i++){ var n = localStorage.key(i); if(n && n.indexOf(CK) === 0) k.push(n); } k.forEach(function(n){ localStorage.removeItem(n); }); }catch(e){}
+    clear();
+  }
+  function cacheOn(){ return can() && S.me.view !== 'all' && S.me.linked !== false && !!uid(); }
+  function cacheWrite(rows){
+    if(!cacheOn()) return;
+    var lo = S.today, hi = addDays(S.today, 1);
+    var keep = rows.filter(function(j){ var d = jobDay(j); return d >= lo && d <= hi; });
+    try{ localStorage.setItem(CK + uid(), JSON.stringify({ at: now(), jobs: keep })); }catch(e){}
+  }
+  function cacheRead(){
+    if(!cacheOn()) return null;
+    try{
+      var o = JSON.parse(localStorage.getItem(CK + uid()));
+      if(o && Array.isArray(o.jobs)) return o.jobs.filter(function(j){ return j && jobDay(j) >= S.today; });
+    }catch(e){}
+    return null;
   }
   function loadMe(){
     checkUser();
@@ -61,6 +86,7 @@
     var p = rpc('hub_sm_me').then(function(d){
       if(who !== uid()) return;
       S.me = d && d.can === true ? d : { can: false }; S.meUid = who; S.meAt = now(); S.meErr = false;
+      if(S.me.can !== true) clearCache(); else if(S.me.view === 'all') dropOwn();
     }).catch(function(e){
       if(who !== uid()) return;
       if(window.console) console.warn('Hero HQ: ServiceMinder access check', e && e.message);
@@ -81,11 +107,16 @@
     if(all && (!S.mday || S.mday < addDays(S.today, -MAXD) || S.mday > addDays(S.today, MAXD))) S.mday = S.today;
     var p = (all ? jobsFor(S.mday, S.mday) : jobsFor(S.today, addDays(S.today, DAYS - 1))).then(function(rows){
       if(S.jobsLoading !== p || !can() || who !== uid()) return;
-      S.jobs = rows; S.loaded = true; S.err = false;
+      S.jobs = rows; S.loaded = true; S.err = false; S.fromCache = false;
+      if(!all) cacheWrite(rows);
     }).catch(function(e){
       if(S.jobsLoading !== p) return;
       if(window.console) console.warn('Hero HQ: ServiceMinder jobs', e && e.message);
-      S.err = true;
+      if(S.jobsLoading !== p || !can() || who !== uid()) return;
+      var c = all ? null : cacheRead();
+      if(S.loaded && !all){ S.fromCache = true; }
+      else if(c){ S.jobs = c; S.loaded = true; S.fromCache = true; S.err = false; }
+      else S.err = true;
     }).then(function(){ if(S.jobsLoading === p) S.jobsLoading = null; render(); });
     S.jobsLoading = p;
     render();
@@ -195,7 +226,7 @@
     return m;
   }
   function mainHtml(){
-    var m = byDay(), keys = dayKeys(), list = m[S.day] || [], n = list.length, note = staleNote();
+    var m = byDay(), keys = dayKeys(), list = m[S.day] || [], n = list.length, note = S.fromCache ? CACHE_NOTE : staleNote();
     var big = n ? '<div class="pgh-big">' + n + '<u>' + (n === 1 ? 'job' : 'jobs') + (S.day === S.today ? ' today' : ' that day') + '</u></div>' : '';
     var strip = '<div class="smj-strip" role="group" aria-label="Pick a day" data-no-tc>' + keys.map(function(k){
       var c = (m[k] || []).length, sel = k === S.day;
@@ -326,5 +357,5 @@
   wrap('hhAfterSignIn', signedIn);
   window.addEventListener('hh:signed-in', signedIn);
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
-  window.hqSm = { get me(){ return can() ? S.me : null; }, can: can, refresh: refresh, open: open, jobsFor: jobsFor };
+  window.hqSm = { get me(){ return can() ? S.me : null; }, can: can, refresh: refresh, open: open, jobsFor: jobsFor, clearCache: clearCache };
 })();
