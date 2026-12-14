@@ -74,9 +74,9 @@ end $$;
 -- The jobs whose descriptions and notes the running sync should fetch, most urgent first:
 --   0  never fetched, on a tech's screen (today to 14 days ahead)
 --   1  today or tomorrow, fetched more than 3 hours ago
---   2  never fetched, in the wider manager window (7 days back to 30 ahead)
+--   2  never fetched, 15 to 30 days ahead (the manager view)
 --   3  today to 14 days ahead, fetched more than a day ago
--- Canceled and removed jobs are skipped.
+-- Canceled and removed jobs are skipped, and so are past days: nothing is backfilled (Tim, 2026-12-14).
 create or replace function public.hub_sm_srv_notes_todo(p_run bigint, p_limit int)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare today date := hub_private.today_et(); out jsonb;
@@ -95,7 +95,7 @@ begin
                    case when j.notes_at is null then j.start_at else j.notes_at end as ord
               from public.hub_sm_jobs j
               cross join lateral (select (j.start_at at time zone 'America/New_York')::date as day) d
-             where not j.removed and coalesce(j.status, -1) <> 4 and d.day between today - 7 and today + 30) q
+             where not j.removed and coalesce(j.status, -1) <> 4 and d.day between today and today + 30) q
            where q.pri is not null
            order by q.pri, q.ord, q.id
            limit greatest(least(coalesce(p_limit, 60), 200), 0)) z;

@@ -538,13 +538,14 @@ begin
       'lines', jsonb_build_array(jsonb_build_object('id', 940000001, 'name', 'Zz Misc', 'price', 0),
                                  jsonb_build_object('id', 940000002, 'name', 'Zz Plain', 'price', 10)));
   perform public.hub_sm_srv_apply(rid, jsonb_build_array(v,
-      v || jsonb_build_object('id', 920000302, 'status', 4), v || jsonb_build_object('id', 920000303, 'start_local', (d0 + 60)::text || ' 09:00:00')));
+      v || jsonb_build_object('id', 920000302, 'status', 4), v || jsonb_build_object('id', 920000303, 'start_local', (d0 + 60)::text || ' 09:00:00'),
+      v || jsonb_build_object('id', 920000304, 'start_local', (d0 - 1)::text || ' 09:00:00')));
   w := public.hub_sm_srv_notes_todo(rid, 200);
   res := res || case when exists (select 1 from jsonb_array_elements(w) e where (e->>'id')::bigint = 920000301
       and (e->>'proposal_id')::bigint = 930000001 and (e->>'root_proposal_id')::bigint = 930000002)
     then 'PASS notes_todo_lists_new_job' else 'FAIL notes_todo_lists_new_job' end;
-  res := res || case when not exists (select 1 from jsonb_array_elements(w) e where (e->>'id')::bigint in (920000302, 920000303))
-    then 'PASS notes_todo_skips_canceled_and_far' else 'FAIL notes_todo_skips_canceled_and_far' end;
+  res := res || case when not exists (select 1 from jsonb_array_elements(w) e where (e->>'id')::bigint in (920000302, 920000303, 920000304))
+    then 'PASS notes_todo_skips_canceled_far_and_past' else 'FAIL notes_todo_skips_canceled_far_and_past' end;
   res := res || case when (select (e.e->>'id')::bigint from jsonb_array_elements(w) with ordinality e(e, o) order by o limit 1)
       in (select j.id from public.hub_sm_jobs j where j.notes_at is null)
     then 'PASS notes_todo_unfetched_first' else 'FAIL notes_todo_unfetched_first' end;
