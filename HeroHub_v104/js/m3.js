@@ -209,7 +209,7 @@
   // ================= navigation bar / rail =================
   // The 4 destinations + More. If someone can't open one (their tiles), the next one in the list takes its place.
   var DEST = [
-    ['home', 'Home', 'home'], ['teamchat', 'Chat', 'messages'], ['boards', 'Boards', 'layout-kanban'], ['timeoff', 'Time Off', 'calendar-event'],
+    ['home', 'Home', 'home'], ['teamchat', 'Chat', 'messages'], ['boards', 'Boards', 'layout-kanban'], ['smjobs', 'Jobs', 'calendar-event'], ['timeoff', 'Time Off', 'calendar-event'],
     ['myday', 'My Day', 'sunrise'], ['announcements', 'Announcements', 'speakerphone'], ['upsells', 'Upsells', 'dollar'], ['truckinspect', 'Trucks', 'truck']
   ];
   // The side dock (foldable iPhone) adds Calendar; Checks sits behind your initials with the other pages, and Add
@@ -374,7 +374,9 @@
       dockGestures();
       document.body.appendChild(nav);
     }
-    var picks = DEST.filter(function(d){ return allowed(d[0]); }).slice(0, 4);
+    // People on the ServiceMinder pilot get Jobs in place of Time Off (Time Off stays under More).
+    var jobsOn = allowed('smjobs');
+    var picks = DEST.filter(function(d){ return allowed(d[0]) && !(jobsOn && d[0] === 'timeoff'); }).slice(0, 4);
     // The side dock (foldable iPhone, outer screen) has room for two more: Checks and Calendar.
     if(sideNow) DOCK_EXTRA.forEach(function(d){ if(allowed(d[0]) && !picks.some(function(p){ return p[0] === d[0]; })) picks.push(d); });
     // Phones get the dark pill bar (css/mob-dash.css): plain buttons, the current one a white pill with its label.

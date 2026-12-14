@@ -28,6 +28,7 @@ const ALL_TILES = [
   {id:'heroclub',  label:'Hero Club'},
   {id:'upsells',   label:'Upsells'},
   {id:'products',  label:'Products'},
+  {id:'smjobs',    label:'Jobs'},
   {id:'pricing',   label:'Residential Quote'},
   {id:'reports',   label:'Field Reports'},
   {id:'calc',      label:'Commercial & Drone Quote'},
