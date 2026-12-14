@@ -92,6 +92,8 @@
     say('supplies', 5, 10.4, casey, 'Added. I also ordered extra extension poles.');
     say('supplies', 1, 14.0, casey, 'Supplies arrived. Everything is on the shelf by the roll up door.');
     function luisOr(){ return P('Luis Garcia', 11); }
+    // One message was corrected after it went out, so the "Edited" label shows in the demo.
+    msgs.forEach(function(m){ if(m.id === key.today) m.edited_at = at(0, 7.7); });
 
     // ---- Project channels ----
     var pMaple = ctx.id(), pOak = ctx.id(), pWillow = ctx.id();
@@ -338,6 +340,54 @@
     });
     return null;
   };
+  // Edit and delete a message, with the live rules (migration chat_edit_delete): your own message only for an edit;
+  // your own or, for an admin, anyone's for a delete; only messages you can read. A delete is soft: the row stays with
+  // blank text and no photos, its reactions and pins go, and notifications about it say "Message Deleted" and count as read.
+  var MSG_TABLE = { channel: 'hub_messages', dm: 'hub_direct_messages', group: 'hub_group_messages' };
+  function chatMsg(args, ctx){
+    var t = MSG_TABLE[args && args.p_kind]; if(!t) fail('Unknown kind of message');
+    var me = meOf(ctx), id = String(args.p_id || '');
+    var m = tbl(ctx, t).filter(function(r){ return String(r.id) === id; })[0];
+    if(m && t === 'hub_direct_messages' && m.sender_id !== me.user_id && m.recipient_id !== me.user_id) m = null;
+    if(m && t === 'hub_group_messages' && !has(ctx, m.group_id, me.user_id)) m = null;
+    if(!m) fail('That message is no longer here');
+    return { table: t, row: m };
+  }
+  function chatNotes(ctx, id, patch){
+    tbl(ctx, 'hub_notifications').forEach(function(n){
+      if(String(n.ref || '') !== id || !/^(dm|group|mention|project)$/.test(n.kind)) return;
+      var old = Object.assign({}, n); Object.assign(n, patch(n)); D.emit('hub_notifications', 'UPDATE', n, old);
+    });
+  }
+  D.rpcs.hub_chat_edit = function(args, ctx){
+    var f = chatMsg(args, ctx), m = f.row, t = String(args.p_text == null ? '' : args.p_text);
+    if(m.sender_id !== meOf(ctx).user_id) fail('You can only edit your own messages');
+    if(m.deleted_at) fail('That message was deleted');
+    if(t.length > 4000) fail('Keep it under 4,000 characters');
+    if(!t.trim() && !(m.attachments || []).length) fail('A message can\u2019t be empty. Delete it instead.');
+    if(/^pj-/.test(m.channel || '') && !tbl(ctx, 'hub_chat_projects').some(function(p){ return 'pj-' + p.id === m.channel && p.status === 'active'; })) fail('This project is archived');
+    if(m.text !== t){ var old = Object.assign({}, m); m.text = t; m.edited_at = stamp(); D.emit(f.table, 'UPDATE', m, old); }
+    chatNotes(ctx, String(m.id), function(){ return { body: (t.trim().slice(0, 200) || 'Sent a photo') }; });
+    return null;
+  };
+  D.rpcs.hub_chat_delete = function(args, ctx){
+    var f = chatMsg(args, ctx), m = f.row, me = meOf(ctx), id = String(m.id);
+    if(m.deleted_at) return null;
+    if(m.sender_id !== me.user_id && me.role !== 'admin') fail('You can only delete your own messages');
+    var old = Object.assign({}, m);
+    m.text = ''; m.attachments = []; m.deleted_at = stamp(); m.deleted_by = me.user_id;
+    if(f.table === 'hub_direct_messages' && !m.read_at) m.read_at = stamp();
+    D.emit(f.table, 'UPDATE', m, old);
+    if(f.table === 'hub_messages'){
+      var rx = tbl(ctx, 'hub_message_reactions');
+      for(var i = rx.length - 1; i >= 0; i--) if(String(rx[i].message_id) === id){ var gone = rx.splice(i, 1)[0]; D.emit('hub_message_reactions', 'DELETE', null, gone); }
+    }
+    var pins = tbl(ctx, 'hub_chat_pins');
+    for(var j = pins.length - 1; j >= 0; j--) if(String(pins[j].message_id) === id){ var p = pins.splice(j, 1)[0]; D.emit('hub_chat_pins', 'DELETE', null, p); }
+    chatNotes(ctx, id, function(n){ return { body: 'Message Deleted', read_at: n.read_at || stamp() }; });
+    return null;
+  };
+
   // ---------- triggers ----------
   // A weather call (hub_calendar_events, type 'weather') tells every active staff member but the caller, as the live
   // trigger hub_private.on_calendar_event does (migrations hub_weather_days / hub_weather_delays).
