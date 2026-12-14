@@ -19,10 +19,10 @@ const job = (o) => Object.assign({
   agents: [AG(1, 'Zz Tech Me', 'person', 'u1'), AG(2, 'Zz Tech Pal', 'person', 'u9'), AG(3, 'Zz Truck', 'truck')], look: []
 }, o || {});
 
-async function open(browser, { me = ME, jobs = [job()], role = 'field', viewport = VP.phone, tz = null, now = NOW, rpc = {} } = {}) {
+async function open(browser, { me = ME, jobs = [job()], role = 'field', viewport = VP.phone, tz = null, now = NOW, rpc = {}, pins = null } = {}) {
   const b = tz ? { newPage: async (o) => (await browser.newContext(Object.assign({ timezoneId: tz }, o))).newPage() } : browser;
   const fixtures = { tables: {}, rpc: Object.assign({ hub_sm_me: { data: me }, hub_sm_jobs: { data: jobs } }, rpc) };
-  const s = await signedInPage(b, { role, viewport, fixtures, init: pinNow(now) });
+  const s = await signedInPage(b, { role, viewport, fixtures, init: pinNow(now) + (pins ? `try { localStorage.setItem('hh-nav-pins:u1', '${JSON.stringify(pins)}'); } catch (e) {}` : '') });
   return s;
 }
 async function goJobs(s) { await s.page.evaluate(() => goTo('smjobs')); await s.page.waitForTimeout(500); }
@@ -144,6 +144,59 @@ const CASES = {
     check(/Try Again/i.test(await text(s.page)), 'no Try Again: ' + await text(s.page));
     await s.page.click('#smjobs-root [data-sj="retry"]'); await s.page.waitForTimeout(400);
     check((await text(s.page)).includes('Zz Pat Example'), 'retry did not load');
+    await s.close();
+  },
+  async map_needs_street_or_city(browser) {
+    const zipOnly = job({ id: 'zz-z', start: '2027-03-12T18:00:00Z', cust: { name: 'Zz Zip Only', street: '', city: '', zip: '27000', phone: '919-555-0103' } });
+    const cityOnly = job({ id: 'zz-c', start: '2027-03-12T19:00:00Z', cust: { name: 'Zz City Only', street: '', city: 'Zzville', zip: '', phone: '' } });
+    const s = await open(browser, { jobs: [zipOnly, cityOnly] }); await goJobs(s);
+    const maps = await s.page.$$eval('#smjobs-root .smj-card', cs => cs.map(c => !!c.querySelector('a[data-sj="map"]')));
+    check(maps[0] === false && maps[1] === true, 'map buttons ' + maps);
+    await s.close();
+  },
+  async off_list_admin_no_jobs_row(browser) {
+    const s = await open(browser, { me: { can: false }, role: 'admin', viewport: VP.desktop, pins: ['smjobs'] });
+    await s.page.waitForTimeout(1500);
+    const seen = await s.page.evaluate(() => [...document.querySelectorAll('[data-item="smjobs"], [data-pin-item="smjobs"]')].filter(e => e.offsetParent !== null && getComputedStyle(e).display !== 'none').length);
+    check(seen === 0, 'Jobs row visible: ' + seen);
+    await s.close();
+    const p = await open(browser, { me: { can: false }, role: 'admin', viewport: VP.phone, pins: ['smjobs'] });
+    await p.page.waitForTimeout(1500);
+    const bar = await barLabels(p.page);
+    check(!bar.includes('smjobs') && bar.includes('timeoff'), 'bar ' + bar);
+    await p.close();
+  },
+  async bar_waits_for_me(browser) {
+    const s = await open(browser, { rpc: { hub_sm_me: { data: ME, delay: 1500 } }, role: 'admin', viewport: VP.phone });
+    check(!(await barLabels(s.page)).includes('smjobs'), 'Jobs in the bar before hub_sm_me answered: ' + await barLabels(s.page));
+    await s.page.waitForTimeout(1800);
+    check((await barLabels(s.page)).includes('smjobs'), 'Jobs never reached the bar: ' + await barLabels(s.page));
+    await s.close();
+  },
+  async try_again_shows_loading(browser) {
+    const s = await open(browser, { role: 'admin', rpc: { hub_sm_me: { error: { message: 'down' } } } }); await goJobs(s);
+    check(/Try Again/.test(await text(s.page)), 'no Try Again');
+    await s.page.evaluate((me) => { window.__bdFx.rpc.hub_sm_me = { data: me, delay: 800 }; }, ME);
+    await s.page.click('#smjobs-root [data-sj="retry"]'); await s.page.waitForTimeout(250);
+    const t = await text(s.page);
+    check(!/aren.t available/.test(t) && !!(await s.page.$('#smjobs-root .smj-skel')), 'not loading while the retry runs: ' + t);
+    await s.page.waitForTimeout(1200);
+    check((await text(s.page)).includes('Zz Pat Example'), 'retry did not load');
+    await s.close();
+  },
+  async stale_window_sat_sun(browser) {
+    const NOTICE = 'more than 2 hours old', old = { last_ok: new Date(Date.UTC(2027, 2, 6, 10, 0, 0)).toISOString() };
+    let s = await open(browser, { now: Date.UTC(2027, 2, 13, 17, 0, 0), me: Object.assign({}, ME, { last_ok: new Date(Date.UTC(2027, 2, 13, 14, 0, 0)).toISOString() }) }); await goJobs(s);
+    check((await text(s.page)).includes(NOTICE), 'Saturday noon: no notice'); await s.close();
+    s = await open(browser, { now: Date.UTC(2027, 2, 14, 16, 0, 0), me: Object.assign({}, ME, old) }); await goJobs(s);
+    check(!(await text(s.page)).includes(NOTICE), 'Sunday noon: notice shown'); await s.close();
+    s = await open(browser, { now: Date.UTC(2027, 2, 12, 11, 30, 0), me: Object.assign({}, ME, old) }); await goJobs(s);
+    check(!(await text(s.page)).includes(NOTICE), '7:30 AM: notice shown'); await s.close();
+  },
+  async name_is_h3_under_h2(browser) {
+    const s = await open(browser); await goJobs(s);
+    const r = await s.page.evaluate(() => ({ h3: document.querySelectorAll('#smjobs-root h3.smj-name').length, h2: document.querySelectorAll('#smjobs-root h2.smj-name').length, day: !!document.querySelector('#smjobs-root h2.smj-dayh') }));
+    check(r.h3 === 1 && r.h2 === 0 && r.day, JSON.stringify(r));
     await s.close();
   },
   async home_unchanged(browser) {

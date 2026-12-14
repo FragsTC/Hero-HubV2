@@ -106,8 +106,12 @@
     if(can() && i < 0) t.push('smjobs'); else if(!can() && i >= 0) t.splice(i, 1);
   }
   function syncRow(){
-    var row = document.querySelector('#hh-desktop-sidebar .m-nav-item[data-item="smjobs"]');
-    if(row && !can()) row.style.display = 'none';
+    if(can()) return;
+    var row = document.querySelector('#hh-desktop-sidebar .m-nav-item[data-item="smjobs"]'), changed = false;
+    if(row && row.style.display !== 'none'){ row.style.display = 'none'; changed = true; }
+    // A pinned copy at the top of the menu goes too; the nav is repainted so it and the phone bar settle on the gate.
+    document.querySelectorAll('#hh-desktop-sidebar [data-pin-item="smjobs"]').forEach(function(p){ p.style.display = 'none'; changed = true; });
+    if(changed){ try{ if(window.hhPaintNav) window.hhPaintNav(); }catch(e){} try{ if(window.hhM3Apply) window.hhM3Apply(); }catch(e){} }
   }
   function applyGate(){
     if(!can()) clear();
@@ -132,7 +136,7 @@
   function staleNote(){
     var t = Date.parse(S.me && S.me.last_ok), n = now(), p = F_HM.formatToParts(new Date(n));
     var wd = part(p, 'weekday'), hr = +part(p, 'hour') % 24;
-    var work = wd !== 'Sat' && wd !== 'Sun' && hr >= 7 && hr < 19;
+    var work = wd !== 'Sun' && hr >= 8 && hr < 20;   // the sync runs Monday to Saturday, 6 AM to 8 PM Eastern
     return work && (!isFinite(t) || n - t > STALE_MS) ? 'This copy is more than 2 hours old. Check ServiceMinder for the latest.' : '';
   }
   function updatedText(){
@@ -205,10 +209,11 @@
     var lines = (Array.isArray(j.lines) ? j.lines : []).filter(function(l){ return l && l.name; });
     var hasTotal = j.total != null && isFinite(Number(j.total));
     var crew = (Array.isArray(j.agents) ? j.agents : []).filter(function(a){ return a && a.kind === 'person' && a.name && !(a.user_id && String(a.user_id) === me); }).map(function(a){ return String(a.name).trim(); });
-    var btns = (q ? '<a class="smj-btn" data-sj="map" href="https://maps.google.com/?q=' + encodeURIComponent(q) + '" target="_blank" rel="noopener">' + ic('pin', 18) + '<span>Map</span></a>' : '') +
+    var hasPlace = !!(String(c.street || '').trim() || String(c.city || '').trim());
+    var btns = (q && hasPlace ? '<a class="smj-btn" data-sj="map" href="https://maps.google.com/?q=' + encodeURIComponent(q) + '" target="_blank" rel="noopener">' + ic('pin', 18) + '<span>Map</span></a>' : '') +
       (digits ? '<a class="smj-btn is-fill" data-sj="call" href="tel:' + digits + '"><span>Call</span></a>' : '');
     return '<article class="smj-card" data-sj-job="' + esc(j.id) + '"><div class="smj-top"><span class="smj-when">' + esc(when) + '</span>' + (j.status === 3 ? '<span class="smj-chip ok">Done</span>' : '') + '</div>' +
-      '<h2 class="smj-name" data-no-tc>' + esc(c.name || 'No name') + '</h2>' +
+      '<h3 class="smj-name" data-no-tc>' + esc(c.name || 'No name') + '</h3>' +
       (addr ? '<p class="smj-addr">' + esc(addr) + '</p>' : '') +
       (j.service ? '<p class="smj-svc">' + esc(j.service) + '</p>' : '') +
       (lines.length || hasTotal ? '<div class="smj-lines">' + lines.map(function(l){ return '<div><span>' + esc(l.name) + '</span><span>' + money(l.price) + '</span></div>'; }).join('') +
@@ -221,7 +226,7 @@
   document.addEventListener('click', function(e){
     var t = e.target.closest && e.target.closest('#smjobs-root [data-sj-day], #smjobs-root [data-sj="retry"]'); if(!t) return;
     if(t.hasAttribute('data-sj-day')){ S.day = t.getAttribute('data-sj-day'); render(); return; }
-    S.meErr = false; S.err = false; render(); refresh();
+    S.meErr = false; S.err = false; S.me = null; S.meUid = ''; S.meLoading = null; clear(); render(); refresh();
   });
   document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'visible' && onPage()) refresh(); });
   function open(){ if(typeof window.goTo === 'function') window.goTo('smjobs'); }

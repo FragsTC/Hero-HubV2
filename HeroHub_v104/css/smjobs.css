@@ -19,7 +19,7 @@
 .smj-day:focus-visible, .smj-btn:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 2px; }
 .smj-card { min-width: 0; background: var(--m-surface); border: 1px solid var(--m-border); border-radius: var(--m-radius, 24px); box-shadow: var(--m-shadow); padding: 20px; display: flex; flex-direction: column; gap: 12px; }
 .smj-card.smj-plain { padding: 8px 20px; }
-.smj-card h2 { margin: 0; }
+.smj-card h2, .smj-card h3 { margin: 0; }
 .smj-card p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--m-text-2); overflow-wrap: anywhere; }
 .smj-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .smj-when { font-size: 13px; font-weight: 600; color: var(--m-text-2); font-feature-settings: 'tnum' 1; }

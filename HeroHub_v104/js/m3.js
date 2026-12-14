@@ -218,6 +218,7 @@
   function sideItem(id){ var s = document.getElementById('hh-desktop-sidebar'); return s && s.querySelector('.m-nav-item[data-item="' + id + '"]'); }
   function allowed(id){
     if(id === 'home') return true;
+    if(id === 'smjobs' && !(window.hqSm && window.hqSm.can())) return false;   // the pilot page: never before hub_sm_me said yes
     var it = sideItem(id); if(!it) return false;
     return it.style.display !== 'none' && !it.hidden;
   }
