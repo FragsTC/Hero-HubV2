@@ -62,6 +62,7 @@ var r=dm?'':sessionStorage.getItem('hq-screen')||'';if(r&&r!=='home'&&r!=='login
 <script src="js/demo/seed-ops.js?v=8.76.80-materialm" defer></script>
 <script src="js/demo/seed-uniforms.js?v=8.76.80-materialm" defer></script>
 <script src="js/demo/seed-chat.js?v=8.76.80-materialm" defer></script>
+<script src="js/demo/seed-ontime.js?v=8.76.80-materialm" defer></script>
 <script src="js/vendor/gsap.min.js?v=8.76.80-materialm" defer></script>
 <script src="js/vendor/Flip.min.js?v=8.76.80-materialm" defer></script>
 <script src="js/config.js?v=8.76.80-materialm" defer></script>
@@ -101,6 +102,7 @@ var r=dm?'':sessionStorage.getItem('hq-screen')||'';if(r&&r!=='home'&&r!=='login
 <link rel="stylesheet" href="css/hq-meniscus.css?v=8.76.80-materialm">
 <link rel="stylesheet" href="css/equip-requests.css?v=8.76.80-materialm">
 <link rel="stylesheet" href="css/checks.css?v=8.76.80-materialm">
+<link rel="stylesheet" href="css/ontime.css?v=8.76.80-materialm" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="css/ontime.css?v=8.76.80-materialm"></noscript>
 <link rel="stylesheet" href="css/bids.css?v=8.76.80-materialm" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="css/touchups.css?v=8.76.80-materialm" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="css/desk.css?v=8.76.80-materialm">
@@ -627,6 +629,17 @@ document.addEventListener("click",function(e){
   <div class="tool-body">
     <!-- Filled by js/checks.js -->
     <div id="checks-root" class="ck"></div>
+  </div>
+</div>
+
+<!-- SCREEN: ON-TIME (managers, admins): who checked in on time today, and the On-Time settings (js/ontime.js, loaded on first open) -->
+<div id="ontime" class="screen tool-screen">
+  <div class="tool-topbar">
+    <button class="back-btn" onclick="goHome()" aria-label="Back to the dashboard"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></button>
+    <span class="tool-topbar-name">On-Time</span>
+  </div>
+  <div class="tool-body">
+    <div id="ontime-root" class="ot"></div>
   </div>
 </div>
 
@@ -1891,6 +1904,7 @@ document.addEventListener("click",function(e){
 <div class="toast" id="toast"></div>
 
 <script type="module" src="js/timeoff.js?v=8.76.80-materialm"></script>
+<script src="js/ontime-checkin.js?v=8.76.80-materialm" defer></script>
 <script src="js/fieldops.js?v=8.76.80-materialm" defer></script>
 <script src="js/ui.js?v=8.76.80-materialm" defer></script>
 <script src="js/layout.js?v=8.76.80-materialm" defer></script>

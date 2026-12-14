@@ -156,6 +156,11 @@
     if(isMgr()) fieldStaffList().then(function(){ if(FO.step === 1 && !FO.done) render(); });
     if(!mode){ FO.mode = openShift() ? 'end' : 'start'; }
     if(FO.mode === 'end'){ var o = openShift(); if(o) FO.truck = o.truck; }
+    // On-Time (js/ontime-checkin.js): Start my day checks in first, when today asks for it; then the stepper as before.
+    if(FO.mode === 'start' && window.hqOnTime){
+      await window.hqOnTime.gate(root, function(){ return token === initToken; });
+      if(token !== initToken) return;
+    }
     pickUsual();
     render();
   }
@@ -524,7 +529,9 @@
   window.foGearTruck = function(tag){ gearAct(tag, 'truck'); };
 
   // ---------- actions from the markup ----------
-  window.foSetMode = function(mode){ if(mode === FO.mode && !FO.done) return; var keep = FO.person; reset(mode); if(isMgr() && keep) FO.person = keep; if(FO.mode === 'end'){ var o = openShift(); if(o) FO.truck = o.truck; } pickUsual(); render(); };
+  window.foSetMode = function(mode){ if(mode === FO.mode && !FO.done) return;
+    if(mode === 'start' && window.hqOnTime && !isMgr()){ init('start'); return; }   // through the On-Time check-in, like the Start my day button
+    var keep = FO.person; reset(mode); if(isMgr() && keep) FO.person = keep; if(FO.mode === 'end'){ var o = openShift(); if(o) FO.truck = o.truck; } pickUsual(); render(); };
   window.foSetPerson = function(uid){
     var u = me();
     if(!uid || uid === u.uid) FO.person = { employee: u.username, staff_id: u.uid };
