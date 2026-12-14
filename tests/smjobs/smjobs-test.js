@@ -211,6 +211,129 @@ const CASES = {
     check(w[0] === w[1], 'scrollWidth ' + w); noErr(s); await s.close();
   }
 };
+// ---------- manager and admin view (Task 6) ----------
+const ME_ALL = Object.assign({}, ME, { admin: true, view: 'all', linked: false, truck: '' });
+const AGT = (id, name, truck, linked = true) => ({ id, name, kind: 'truck', user_id: null, truck, linked });
+const AGC = (id, name) => ({ id, name, kind: 'calendar', user_id: null, truck: '', linked: true });
+const AGP = (id, name) => ({ id, name, kind: 'person', user_id: 'u' + id, truck: '', linked: true });
+const mj = (id, cust, start, total, agents, extra) => job(Object.assign({ id, start, total, lines: [], cust: { name: cust, street: '5 Zz Test Lane', city: 'Zzville', zip: '27000', phone: '919-555-0102' }, agents, look: [] }, extra || {}));
+const mgr = (browser, o) => open(browser, Object.assign({ me: ME_ALL, role: 'admin', viewport: { width: 1280, height: 900 } }, o || {}));
+const groupsOf = (page) => page.$$eval('#smjobs-root .smj-grp', gs => gs.map(g => ({ name: g.getAttribute('data-grp'), head: g.querySelector('.smj-ghead').innerText, rows: [...g.querySelectorAll('.smj-row')].map(r => r.innerText) })));
+const TA = AGT(11, 'ZZ TRUCK A', 'Zz Truck A'), TB = AGT(12, 'ZZ TRUCK B', 'Zz Truck B');
+const MGR_JOBS = () => [
+  mj('m1', 'Zz Late Customer', '2027-03-12T18:00:00Z', 200, [AGP(1, 'Zz Tech One'), TA]),
+  mj('m2', 'Zz Early Customer', '2027-03-12T14:00:00Z', 100.5, [TA, AGP(2, 'Zz Tech Two')]),
+  mj('m3', 'Zz Canceled Customer', '2027-03-12T16:00:00Z', 999, [TA], { status: 4 }),
+  mj('m4', 'Zz Bee Customer', '2027-03-12T15:00:00Z', 50, [TB, AGP(3, 'Zz Tech Three')]),
+  mj('m5', 'Zz Estimate Customer', '2027-03-12T13:00:00Z', 0, [AGP(4, 'Zz Tech Four'), AGC(20, 'Zz Quotes')], { service: 'Zz Estimate' })
+];
+Object.assign(CASES, {
+  async grouped_by_truck(browser) {
+    const s = await mgr(browser, { jobs: MGR_JOBS() }); await goJobs(s);
+    const g = await groupsOf(s.page);
+    check(g.length === 3 && g[0].name === 'Zz Truck A' && g[1].name === 'Zz Truck B' && g[2].name === 'Zz Quotes', 'groups: ' + g.map(x => x.name));
+    check(g[0].rows.length === 2 && g[0].rows[0].includes('Zz Early Customer') && g[0].rows[1].includes('Zz Late Customer'), 'time order: ' + g[0].rows.join(' | '));
+    check(g[0].head.includes('$300.50') && !g[0].head.includes('999'), 'truck A total leaves out canceled: ' + g[0].head);
+    check(g[1].head.includes('$50.00'), 'truck B total: ' + g[1].head);
+    check((await rpcs(s.page, 'hub_sm_jobs'))[0].args.p_from === '2027-03-12', 'first call is for today');
+    noErr(s); await s.close();
+  },
+  async calendar_group(browser) {
+    const s = await mgr(browser, { jobs: MGR_JOBS() }); await goJobs(s);
+    const g = (await groupsOf(s.page))[2];
+    check(g && g.name === 'Zz Quotes' && g.rows.length === 1 && g.rows[0].includes('Zz Estimate Customer'), 'calendar group: ' + JSON.stringify(g));
+    check(!/\$/.test(g.head), 'calendar group shows a total: ' + g.head);
+    await s.close();
+  },
+  async needs_a_look(browser) {
+    const L = (id, c, look, agents) => mj(id, c, '2027-03-12T1' + id.slice(-1) + ':00:00Z', 10, agents, { look });
+    const jobs = MGR_JOBS().concat([
+      L('l1', 'Zz Look NoTech', ['no_person'], [TA]), L('l2', 'Zz Look NoTruck', ['no_truck'], [AGP(5, 'Zz Tech Five')]),
+      L('l3', 'Zz Look Unlinked', ['unlinked'], [AGT(13, 'ZZ NEW', '', false), AGP(6, 'Zz Tech Six')]),
+      L('l4', 'Zz Look Unknown', ['unknown_kind'], [AGP(7, 'Zz Tech Seven'), TB]), L('l5', 'Zz Look Status', ['status'], [AGP(8, 'Zz Tech Eight'), TA], { status: 9 })]);
+    const s = await mgr(browser, { jobs }); await goJobs(s);
+    const card = await s.page.$eval('#smjobs-root .smj-look', c => ({ t: c.innerText, h: c.querySelector('h2').innerText, top: c.getBoundingClientRect().top }));
+    check(card.h === 'Needs a Look', 'heading ' + card.h);
+    for (const [c, chip] of [['Zz Look NoTech', 'No tech'], ['Zz Look NoTruck', 'No truck'], ['Zz Look Unlinked', 'Not linked'], ['Zz Look Unknown', 'Agent not set up'], ['Zz Look Status', 'Unknown status']]) {
+      const row = await s.page.$$eval('#smjobs-root .smj-look .smj-row', rs => rs.map(r => r.innerText));
+      const r = row.find(x => x.includes(c));
+      check(r && r.includes(chip), c + ' lacks chip ' + chip + ': ' + r);
+    }
+    const g = await groupsOf(s.page);
+    check(!g.some(x => x.rows.some(r => /Zz Look/.test(r))), 'look jobs also in a group');
+    const gridTop = await s.page.$eval('#smjobs-root .smj-grid', e => e.getBoundingClientRect().top);
+    check(card.top < gridTop, 'Needs a Look is not above the groups');
+    check(/\$300\.50/.test(g[0].head), 'look jobs counted in truck total: ' + g[0].head);
+    await s.close();
+  },
+  async no_agents_job(browser) {
+    const s = await mgr(browser, { jobs: [mj('n1', 'Zz Nobody Customer', '2027-03-12T15:00:00Z', 40, [], { look: ['no_person', 'no_truck'] }), mj('n2', 'Zz Odd Customer', '2027-03-12T16:00:00Z', 40, null, { look: null })] });
+    await goJobs(s);
+    const t = await text(s.page, '#smjobs-root .smj-look');
+    check(t.includes('Zz Nobody Customer') && t.includes('No tech') && t.includes('No truck'), 'look card: ' + t);
+    check(t.includes('Zz Odd Customer'), 'job with no agents list lost: ' + t);
+    noErr(s); await s.close();
+  },
+  async canceled_toggle(browser) {
+    const s = await mgr(browser, { jobs: MGR_JOBS() }); await goJobs(s);
+    check(!(await text(s.page)).includes('Zz Canceled Customer'), 'canceled shown at first');
+    await s.page.click('#smjobs-root [data-sj="cancel"]'); await s.page.waitForTimeout(150);
+    check((await text(s.page)).includes('Zz Canceled Customer'), 'canceled not shown after toggle');
+    const deco = await s.page.$$eval('#smjobs-root .smj-row.is-cancel .r2', es => es.map(e => getComputedStyle(e).textDecorationLine));
+    check(deco.length === 1 && deco[0] === 'line-through', 'not struck through: ' + deco);
+    check((await groupsOf(s.page))[0].head.includes('$300.50'), 'canceled leaked into the total');
+    check(await s.page.$eval('#smjobs-root [data-sj="cancel"]', b => b.getAttribute('aria-pressed')) === 'true', 'toggle not pressed');
+    await s.page.click('#smjobs-root [data-sj="cancel"]'); await s.page.waitForTimeout(150);
+    check(!(await text(s.page)).includes('Zz Canceled Customer'), 'canceled still shown');
+    await s.close();
+  },
+  async day_nav_clamped(browser) {
+    const s = await mgr(browser, { jobs: MGR_JOBS() }); await goJobs(s);
+    const date = () => s.page.$eval('#smjobs-root .smj-date', e => e.innerText);
+    const last = async () => { const c = await rpcs(s.page, 'hub_sm_jobs'); return c[c.length - 1].args; };
+    await s.page.click('#smjobs-root [data-sj-nav="1"]'); await s.page.waitForTimeout(150);
+    let a = await last(); check(a.p_from === '2027-03-13' && a.p_to === '2027-03-13', 'next day args ' + JSON.stringify(a));
+    check(/Saturday, March 13/.test(await date()), 'date ' + await date());
+    await s.page.click('#smjobs-root [data-sj-nav="0"]'); await s.page.waitForTimeout(150);
+    check((await last()).p_from === '2027-03-12', 'Today did not return');
+    await s.page.evaluate(() => { for (let i = 0; i < 100; i++) { const b = document.querySelector('#smjobs-root [data-sj-nav="1"]'); if (b) b.click(); } });
+    await s.page.waitForTimeout(300);
+    a = await last(); check(a.p_from === '2027-06-10' && a.p_to === '2027-06-10', 'forward limit ' + JSON.stringify(a));
+    check(await s.page.$eval('#smjobs-root [data-sj-nav="1"]', b => b.disabled), 'Next not disabled at the limit');
+    await s.page.click('#smjobs-root [data-sj-nav="0"]'); await s.page.waitForTimeout(150);
+    await s.page.evaluate(() => { for (let i = 0; i < 100; i++) { const b = document.querySelector('#smjobs-root [data-sj-nav="-1"]'); if (b) b.click(); } });
+    await s.page.waitForTimeout(300);
+    a = await last(); check(a.p_from === '2026-12-12' && a.p_to === '2026-12-12', 'back limit ' + JSON.stringify(a));
+    check(await s.page.$eval('#smjobs-root [data-sj-nav="-1"]', b => b.disabled), 'Back not disabled at the limit');
+    const n = (await rpcs(s.page, 'hub_sm_jobs')).filter(c => c.args.p_from < '2026-12-12' || c.args.p_from > '2027-06-10').length;
+    check(n === 0, 'asked for a day past 90');
+    await s.close();
+  },
+  async job_sheet(browser) {
+    const jobs = MGR_JOBS(); jobs[0].lines = [{ name: 'Zz Exterior windows', price: 245 }];
+    const s = await mgr(browser, { jobs }); await goJobs(s);
+    await s.page.click('#smjobs-root .smj-row[data-sj-open="m1"]'); await s.page.waitForTimeout(400);
+    const t = await s.page.$eval('.m3-sheet', e => e.innerText).catch(() => '');
+    for (const w of ['Zz Late Customer', '5 Zz Test Lane', 'Zz Exterior windows', '$245.00', 'Total', '$200.00', 'Zz Tech One', 'Zz Truck A', 'Map', 'Call']) check(t.includes(w), 'sheet lacks "' + w + '": ' + t);
+    await s.close();
+  },
+  async mgr_phone_layout(browser) {
+    const s = await mgr(browser, { viewport: VP.phone, jobs: MGR_JOBS() }); await goJobs(s);
+    const r = await s.page.evaluate(() => {
+      const gs = [...document.querySelectorAll('#smjobs-root .smj-grp')].map(g => g.getBoundingClientRect());
+      return { sw: [document.documentElement.scrollWidth, window.innerWidth], lefts: gs.map(g => Math.round(g.left)), tops: gs.map(g => Math.round(g.top)) };
+    });
+    check(r.sw[0] === r.sw[1], 'overflow ' + r.sw);
+    check(new Set(r.lefts).size === 1 && r.tops[0] < r.tops[1] && r.tops[1] < r.tops[2], 'groups not stacked: ' + JSON.stringify(r));
+    noErr(s); await s.close();
+  },
+  async tech_view_unchanged_for_mine(browser) {
+    const s = await open(browser); await goJobs(s);
+    check(!(await s.page.$('#smjobs-root .smj-grp')) && (await s.page.$('#smjobs-root [data-sj-day]')), 'tech page changed');
+    await s.close();
+  }
+});
+
 function noErr(s) { check(!s.errors.length, 'page errors: ' + s.errors.join(' | ')); }
 
 (async () => {

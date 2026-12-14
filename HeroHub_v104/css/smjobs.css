@@ -38,3 +38,30 @@
 .smj-chip { font-size: 13px; font-weight: 600; border-radius: 9999px; padding: 4px 10px; white-space: nowrap; background: var(--m-primary-light); color: var(--m-on-tint-primary); }
 .smj-chip.ok { background: var(--m-success-light); color: var(--m-on-tint-success); }
 @media (min-width: 700px) { .smj { max-width: 640px; } }
+
+/* Manager and admin view: a day bar, a Needs a Look card, then one card per truck or calendar. */
+.smj.is-mgr { max-width: none; }
+.smj-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.smj-nav, .smj-chips { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.smj-btn.is-slim { flex: none; }
+.smj-btn[disabled] { opacity: .5; cursor: default; }
+.smj-btn[aria-pressed="true"] { background: var(--m-primary-light); border-color: var(--m-primary); color: var(--m-on-tint-primary); }
+.smj-date { margin: 0; min-width: 190px; text-align: center; font-size: 18px; line-height: 1.3; font-weight: 600; color: var(--m-text); }
+.smj-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; align-items: start; }
+.smj-ghead { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.smj-ghead h2 { font-size: 18px; line-height: 1.3; font-weight: 600; color: var(--m-text); overflow-wrap: anywhere; }
+.smj-ghead b { font-size: 14px; font-weight: 600; font-feature-settings: 'tnum' 1; white-space: nowrap; color: var(--m-text); }
+.smj-look > h2 { font-size: 18px; line-height: 1.3; font-weight: 600; color: var(--m-text); }
+.smj-row { width: 100%; min-width: 0; text-align: left; border: 0; background: var(--m-surface-2); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; font: inherit; color: var(--m-text); cursor: pointer; min-height: 44px; }
+.smj-row:hover { background: var(--m-hover); }
+.smj-row:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 2px; }
+.smj-row .r1 { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.smj-row .r2 { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.smj-row .r3 { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; color: var(--m-text-2); }
+.smj-row .r3 span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.smj-row .r3 span:last-child { font-feature-settings: 'tnum' 1; white-space: nowrap; }
+.smj-row.is-cancel { opacity: .7; }
+.smj-row.is-cancel .r2 { text-decoration: line-through; }
+.smj-chip.warn { background: var(--m-warning-light); color: var(--m-on-tint-warning); }
+.smj-chip.bad { background: var(--m-error-light); color: var(--m-on-tint-error); }
+.smj-card.smj-flat { box-shadow: none; border: 0; padding: 0; }
