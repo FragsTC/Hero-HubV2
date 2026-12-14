@@ -66,3 +66,32 @@
 .smj-chip.bad { background: var(--m-error-light); color: var(--m-on-tint-error); }
 .smj-card.smj-flat { box-shadow: none; border: 0; padding: 0; }
 .smj-fail { display: block; font-weight: 400; }
+
+/* Settings panel (js/smjobs-setup.js): blocks on soft panels, rows as in the mockup's setup sheet, selects and switches only. */
+.sm-wrap { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.sm-blk { background: var(--m-surface); border: 1px solid var(--m-border); border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.sm-blk h4 { margin: 0; font-size: 16px; line-height: 1.3; font-weight: 600; color: var(--m-text); }
+.sm-blk p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--m-text-2); overflow-wrap: anywhere; }
+.sm-blk p b { color: var(--m-text); }
+.sm-note { margin: 0; font-size: 14px; color: var(--m-text-2); }
+.smj-runs { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--m-text-2); }
+.smj-runs div { display: flex; gap: 12px; flex-wrap: wrap; }
+.smj-runs b { min-width: 120px; color: var(--m-text); font-feature-settings: 'tnum' 1; }
+.smj-runs span { min-width: 0; overflow-wrap: anywhere; }
+.smj-set { background: var(--m-surface-2); border-radius: 12px; padding: 12px 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.smj-set .who { flex: 1 1 160px; min-width: 0; font-size: 14px; font-weight: 600; color: var(--m-text); overflow-wrap: anywhere; }
+.smj-set .who small { display: block; font-size: 13px; font-weight: 400; color: var(--m-text-2); }
+.smj-set label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: var(--m-text-2); }
+.smj-set select { min-height: 44px; min-width: 140px; max-width: 100%; border-radius: 8px; border: 1px solid var(--m-border-strong); background: var(--m-surface); color: var(--m-text); font: 400 14px/1.2 var(--m-font, inherit); padding: 0 10px; }
+.smj-set select:disabled { opacity: .55; }
+.smj-set select:focus-visible, .smj-set input:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 2px; }
+.smj-set.sm-check { cursor: pointer; flex-wrap: nowrap; min-height: 44px; }
+.smj-set.sm-check input { width: 22px; height: 22px; flex: none; accent-color: var(--m-primary); }
+.sm-blk .smj-btn.is-slim { align-self: flex-start; }
+/* Owner preview banner on the Jobs page. */
+.smj-prev { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 14px; margin-bottom: 12px; border-radius: 12px; background: var(--m-primary-light); color: var(--m-on-tint-primary); font-size: 14px; font-weight: 600; }
+.sm-hit { flex: none; width: 56px; min-height: 44px; border: 0; background: transparent; padding: 0; display: flex; align-items: center; justify-content: center; cursor: pointer; border-radius: 12px; }
+.sm-hit .sb-switch { display: block; }
+.sm-hit:disabled { opacity: .55; cursor: not-allowed; }
+.sm-hit:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 2px; }
+.smj-set.sm-check { width: 100%; box-sizing: border-box; }

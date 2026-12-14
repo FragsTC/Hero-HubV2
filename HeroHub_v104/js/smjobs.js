@@ -10,11 +10,13 @@
 // so a bad signal still shows something. It is read only while the gate is open (hub_sm_me said can === true for the person
 // signed in now) and a jobs call has failed; the manager view is never stored. It is removed when hub_sm_me says no, when
 // the person signs out (auth.js calls hqSm.clearCache()) and when a different person signs in.
-// window.hqSm = { me, can(), refresh(), open(), jobsFor(fromKey, toKey, asUser), clearCache() }   (keys are 'YYYY-MM-DD' Eastern days)
+// Owner preview: hqSm.previewAs(userId, name) shows the tech layout for that person (hub_sm_jobs p_as) under a "Viewing as" banner
+// with Stop; it never touches the device cache.
+// window.hqSm = { me, can(), refresh(), open(), jobsFor(fromKey, toKey, asUser), clearCache(), previewAs(), stopPreview() }   (keys are 'YYYY-MM-DD' Eastern days)
 (function(){
   'use strict';
   var TZ = 'America/New_York', DAYS = 15, MAXD = 90, STALE_MS = 2 * 3600000;
-  var S = { me: null, meUid: '', meErr: false, meLoading: null, jobs: [], loaded: false, jobsLoading: null, err: false, day: '', today: '', mday: '', showCancel: false, sheet: null };
+  var S = { me: null, meUid: '', meErr: false, meLoading: null, jobs: [], loaded: false, jobsLoading: null, err: false, day: '', today: '', mday: '', showCancel: false, sheet: null, as: null };
 
   function $(id){ return document.getElementById(id); }
   function db(){ return window.HubDB && window.HubDB.client; }
@@ -51,20 +53,21 @@
     if(S.sheet){ try{ S.sheet.close(); }catch(e){} S.sheet = null; }
   }
   // Managers and admins (hub_sm_me view 'all') see one day at a time, 90 days either way; everyone else sees their own 15 days.
-  function isAll(){ return can() && S.me.view === 'all'; }
+  function isAll(){ return can() && !S.as && S.me.view === 'all'; }
   // The signed-in person changed (sign-out and back in, or another person): forget everything about the last one.
   function checkUser(){
-    if(S.meUid && S.meUid !== uid()){ clearCache(); S.me = null; S.meUid = ''; S.meErr = false; S.meLoading = null; clear(); S.day = ''; S.mday = ''; }
+    if(S.meUid && S.meUid !== uid()){ clearCache(); S.as = null; S.me = null; S.meUid = ''; S.meErr = false; S.meLoading = null; clear(); S.day = ''; S.mday = ''; }
   }
   // ---------- device cache ----------
   var CK = 'hh-smjobs:', CACHE_NOTE = 'Showing the last copy saved on this phone.', FAIL_NOTE = 'Could not refresh. Showing the last copy loaded.';
   function failLine(){ return S.refreshFailed ? '<span class="smj-fail" role="status">' + FAIL_NOTE + '</span>' : ''; }
   function dropOwn(){ try{ if(uid()) localStorage.removeItem(CK + uid()); }catch(e){} }
   function clearCache(){
+    S.as = null;
     try{ var k = [], i; for(i = 0; i < localStorage.length; i++){ var n = localStorage.key(i); if(n && n.indexOf(CK) === 0) k.push(n); } k.forEach(function(n){ localStorage.removeItem(n); }); }catch(e){}
     clear();
   }
-  function cacheOn(){ return can() && S.me.view !== 'all' && S.me.linked !== false && !!uid(); }
+  function cacheOn(){ return can() && !S.as && S.me.view !== 'all' && S.me.linked !== false && !!uid(); }
   function cacheWrite(rows){
     if(!cacheOn()) return;
     var lo = S.today, hi = addDays(S.today, 1);
@@ -106,7 +109,7 @@
     S.today = etKey(now()); if(!S.day || dayKeys().indexOf(S.day) < 0) S.day = S.today;
     var all = isAll();
     if(all && (!S.mday || S.mday < addDays(S.today, -MAXD) || S.mday > addDays(S.today, MAXD))) S.mday = S.today;
-    var p = (all ? jobsFor(S.mday, S.mday) : jobsFor(S.today, addDays(S.today, DAYS - 1))).then(function(rows){
+    var p = (all ? jobsFor(S.mday, S.mday) : jobsFor(S.today, addDays(S.today, DAYS - 1), S.as && S.as.uid)).then(function(rows){
       if(S.jobsLoading !== p || !can() || who !== uid()) return;
       S.jobs = rows; S.loaded = true; S.err = false; S.fromCache = false; S.refreshFailed = false;
       if(!all) cacheWrite(rows);
@@ -153,7 +156,7 @@
     if(changed){ try{ if(window.hhPaintNav) window.hhPaintNav(); }catch(e){} try{ if(window.hhM3Apply) window.hhM3Apply(); }catch(e){} }
   }
   function applyGate(){
-    if(!can()) clear();
+    if(!can()){ S.as = null; clear(); }
     syncTile(user()); syncRow();
     try{ if(typeof window.hubApplyRoleTabs === 'function') window.hubApplyRoleTabs(); }catch(e){}
     try{ if(window.hhM3Apply) window.hhM3Apply(); }catch(e){}
@@ -206,11 +209,12 @@
     if(S.meErr) html = hero('', '') + emptyCard('Couldn’t load Jobs', 'Check your signal, then try again.', true);
     else if(!S.me || S.meUid !== uid()) html = '<div class="smj"><div class="smj-skel" aria-hidden="true"><i></i><i></i><i></i></div></div>';
     else if(!can()) html = hero('', '') + emptyCard('Jobs aren’t available', 'Ask an admin if you think you should see this page.');
-    else if(S.me.linked === false && S.me.view !== 'all') html = hero('', '') + emptyCard('You’re not linked yet', 'An admin needs to link you to your ServiceMinder name before jobs show here.');
+    else if(S.me.linked === false && S.me.view !== 'all' && !S.as) html = hero('', '') + emptyCard('You’re not linked yet', 'An admin needs to link you to your ServiceMinder name before jobs show here.');
     else if(isAll() && S.mday && S.today) html = mgrHtml();
     else if(S.err && !S.loaded) html = hero('', '') + emptyCard('Couldn’t load jobs', 'Check your signal, then try again.', true);
     else if(!S.loaded) html = '<div class="smj"><div class="smj-skel" aria-hidden="true"><i></i><i></i><i></i></div></div>';
     else html = isAll() ? mgrHtml() : mainHtml();
+    if(S.as && can()) html = '<div class="smj-prev" role="status"><span>Viewing as ' + esc(S.as.name) + '</span><button type="button" class="smj-btn is-slim is-fill" data-sj="stop">Stop</button></div>' + html;
     var strip = box.querySelector('.smj-strip'), left = strip ? strip.scrollLeft : null;
     var had = document.activeElement && document.activeElement.getAttribute && document.activeElement.getAttribute('data-sj-day');
     box.innerHTML = html;
@@ -241,7 +245,7 @@
       (note ? '<div class="smj-note" role="status">' + esc(note) + '</div>' : '') + strip + head + body + '</div>';
   }
   function jobHtml(j, mgrView){
-    var t = Date.parse(j.start), c = j.cust || {}, me = uid();
+    var t = Date.parse(j.start), c = j.cust || {}, me = S.as ? S.as.uid : uid();
     var when = clock(t) + (dur(j.dur) ? ' · ' + dur(j.dur) : '');
     var addr = [c.street, c.city].map(function(x){ return String(x || '').trim(); }).filter(Boolean).join(', ');
     var q = [c.street, c.city, c.zip].map(function(x){ return String(x || '').trim(); }).filter(Boolean).join(', ');
@@ -333,15 +337,27 @@
 
   // ---------- wiring ----------
   document.addEventListener('click', function(e){
-    var t = e.target.closest && e.target.closest('#smjobs-root [data-sj-day], #smjobs-root [data-sj="retry"], #smjobs-root [data-sj-nav], #smjobs-root [data-sj="cancel"], #smjobs-root [data-sj-open]'); if(!t) return;
+    var t = e.target.closest && e.target.closest('#smjobs-root [data-sj-day], #smjobs-root [data-sj="retry"], #smjobs-root [data-sj-nav], #smjobs-root [data-sj="cancel"], #smjobs-root [data-sj="stop"], #smjobs-root [data-sj-open]'); if(!t) return;
     if(!can() && !t.hasAttribute('data-sj-day') && t.getAttribute('data-sj') !== 'retry') return;
     if(t.hasAttribute('data-sj-nav')){ if(isAll()) nav(Number(t.getAttribute('data-sj-nav'))); return; }
+    if(t.getAttribute('data-sj') === 'stop'){ stopPreview(); return; }
     if(t.getAttribute('data-sj') === 'cancel'){ S.showCancel = !S.showCancel; render(); return; }
     if(t.hasAttribute('data-sj-open')){ openSheet(t.getAttribute('data-sj-open')); return; }
     if(t.hasAttribute('data-sj-day')){ S.day = t.getAttribute('data-sj-day'); render(); return; }
     S.meErr = false; S.err = false; S.me = null; S.meUid = ''; S.meLoading = null; clear(); render(); refresh();
   });
   document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'visible' && onPage()) refresh(); });
+  // Owner only (the database refuses p_as for anyone else): the Jobs page as one person sees it, in the tech layout.
+  // Nothing from a preview is written to the device cache (cacheOn is false while previewing) and a failed preview never
+  // falls back to the owner's own saved copy. Stop, signing out or the gate closing returns to the owner's own view.
+  function previewAs(who, name){
+    if(!can() || S.me.owner !== true || !who || String(who) === uid()) return false;
+    S.as = { uid: String(who), name: String(name || 'this person') };
+    clear(); S.day = '';
+    open(); render(); loadJobs();
+    return true;
+  }
+  function stopPreview(){ if(!S.as) return; S.as = null; clear(); S.day = ''; render(); loadJobs(); }
   function open(){ if(typeof window.goTo === 'function') window.goTo('smjobs'); }
   function hookGoTo(){
     var og = window.goTo; if(typeof og !== 'function' || og.__hqSm) return !!og;
@@ -359,5 +375,5 @@
   wrap('hhAfterSignIn', signedIn);
   window.addEventListener('hh:signed-in', signedIn);
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
-  window.hqSm = { get me(){ return can() ? S.me : null; }, can: can, refresh: refresh, open: open, jobsFor: jobsFor, clearCache: clearCache };
+  window.hqSm = { get me(){ return can() ? S.me : null; }, can: can, refresh: refresh, open: open, jobsFor: jobsFor, clearCache: clearCache, previewAs: previewAs, stopPreview: stopPreview, get previewing(){ return can() && S.as ? S.as.uid : null; } };
 })();
