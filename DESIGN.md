@@ -34,6 +34,7 @@ Hero HQ is the staff app for Window Hero RDU: techs clock in, check out gear, lo
 
 ## Shape and space
 
+- Toolbars (date pickers, view switches, filters, sync lines) use the toolbar kit, never pills: 10px buttons, a joined stepper for back and next, a segmented switch with a sliding white thumb, a labelled switch for any on/off setting, and one blue accent at most. See Toolbar controls under Parts.
 - Cards `m-radius` (24px); the phone page header `hq-radius-hero` (30px) with a concave notch cut in `m-bg` that holds the search and bell buttons; fields `m-radius-sm`; badges, tags, chips' counts and the tab bar `m-pill`.
 - Card padding `space-card`, `space-card-phone` under 600px. Form rows `space-row` apart, label to field `space-tight`.
 - Every tappable thing is at least `tap-min` (44px) tall on touch screens.
@@ -169,7 +170,8 @@ Inter for everything (`--m-font`). Sizes in px.
 | `m-radius` | 24px | Cards and sheets. |
 | `hq-radius-hero` | 30px | Phone page header; also .btn-primary pills (30px). |
 | `m-radius-lg` | 16px | FAB, large tiles. |
-| `m-radius-md` | 12px | Alerts, snackbar, icon chips. |
+| `m-radius-md` | 12px | Alerts, snackbar, icon chips, the segmented switch track. |
+| `hq-radius-ctl` | 10px | Toolbar buttons and the joined stepper (written directly in css/hq-ui.css); the segmented thumb is 9px. |
 | `m-radius-sm` | 8px | Fields and tag inputs. |
 | `m-pill` | 9999px | Badges, tags, tab bar, header buttons. |
 
@@ -204,6 +206,7 @@ Each part's class names and the file that styles it. Previews of all of them are
 | Menu card (phones, Duo) | `window.hhMenuCard.open(anchor)` → `#m-menu-card .mc-card`: account, Needs you (pages with a count), pins, a search bar that turns the card into search over every page and action | `js/layout.js`, `css/materialm.css` |
 | Leaderboard podium | `.pgx-pod`, `.pgx-pc(.is-open)`, `.pgx-rise`, `.pgx-seg` | `js/page-leaderboard.js`, `css/pgx-money.css` |
 | Quote steps | `.rqh-steps`, `.rqh-step.is-on/.is-done` | `js/page-quote.js`, `css/pgx-work.css` |
+| Toolbar controls | `.hq-tbtn` (Today), `.hq-step` (joined back and next arrows), `.hq-seg` with `--n` and `--i` (segmented view switch; the thumb slides when `--i` changes), `.hq-toggle[role=switch][aria-checked]` holding a `.sb-switch`, `.hq-vr` divider, `.hq-live` (sync line, `.is-stale` turns the dot amber) with an `.hq-ibtn` refresh, `.hq-flag` (count badge with a dot). 36px with a mouse, 44px on touch. First used on Jobs. | `css/hq-ui.css` |
 
 ## Shipping a change
 
