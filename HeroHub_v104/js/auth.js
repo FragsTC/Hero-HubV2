@@ -28,6 +28,7 @@ const ALL_TILES = [
   {id:'heroclub',  label:'Hero Club'},
   {id:'upsells',   label:'Upsells'},
   {id:'products',  label:'Products'},
+  {id:'smjobs',    label:'Jobs'},
   {id:'pricing',   label:'Residential Quote'},
   {id:'reports',   label:'Field Reports'},
   {id:'calc',      label:'Commercial & Drone Quote'},
@@ -73,6 +74,7 @@ function hh50PersistUser(user){
   try { localStorage.setItem('heroHubUser', JSON.stringify(clean)); } catch(e) {}
   try { localStorage.setItem('wh-chat-user', clean.username); localStorage.setItem('username', clean.username); } catch(e) {}
   try { setTimeout(hh5715RenderAccountStatus, 0); } catch(e) {}
+  try { if(window.hqSm && window.hqSm.syncTile) window.hqSm.syncTile(clean); } catch(e) {}   // Jobs tile only while the pilot gate is open
   return clean;
 }
 
@@ -81,7 +83,12 @@ function hh50GetUser(){
   return (u && u.username) ? hh50PersistUser(u) : null;
 }
 
+// ServiceMinder jobs kept on this phone (js/smjobs.js) go whenever a person is signed out.
+function hhSmClearCache(){
+  try{ if(window.hqSm && window.hqSm.clearCache) window.hqSm.clearCache(); else Object.keys(localStorage).forEach(function(k){ if(k.indexOf('hh-smjobs:') === 0) localStorage.removeItem(k); }); }catch(e){}
+}
 function hh50ClearUser(){
+  hhSmClearCache();
   ['heroHubUser','wh-auth','authUser','currentUser','username','wh-chat-user','hh-current-user','hh-auth','wh-user'].forEach(function(k){
     try{ localStorage.removeItem(k); }catch(e){}
     try{ sessionStorage.removeItem(k); }catch(e){}
@@ -156,6 +163,7 @@ async function hhLoadStaffAndEnter(){
     hhShowLoginScreen(); showLogin();
     var errEl = document.getElementById('login-error');
     if(errEl) errEl.textContent = 'You’re signed in, but an admin hasn’t turned on your account yet. Ask them to switch it on in the Admin Panel.';
+    hhSmClearCache();
     await HubDB.signOut();
     return false;
   }
@@ -269,6 +277,7 @@ function authBuildHomeGrid(){
 async function authSignOut(){
   // Demo mode: Sign Out (shown as Exit Demo) leaves the demo for the normal sign-in page.
   if(window.HQDemo && window.HQDemo.active){ window.location.replace(window.location.pathname); return; }
+  hhSmClearCache();
   await HubDB.signOut();
   hh50ClearUser();
   try{ document.body.classList.remove('hub-authenticated'); document.body.classList.add('hub-needs-login'); }catch(e){}
@@ -458,7 +467,10 @@ window.goTo = function(id){
 };
 
 // Init: a password reset link signs the person in for one purpose, setting a new password.
+// When Supabase ends the session on its own (SIGNED_OUT, for example an expired session), the ServiceMinder jobs kept
+// on this phone go, as on the sign-out paths.
 HubDB.client.auth.onAuthStateChange(function(event){
+  if(event === 'SIGNED_OUT') hhSmClearCache();
   if(event === 'PASSWORD_RECOVERY'){
     hhShowLoginScreen();
     showForceChange();

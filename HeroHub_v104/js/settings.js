@@ -7,6 +7,8 @@
 //   Profile       - your name, email and role, read-only; your job title (hub_staff.title). Only admins may update
 //                   hub_staff (its RLS policy), so an admin edits their own title here and everyone else sees it read-only.
 //   About         - the app version and "Get latest version" (asks the service worker for a new release, then reloads).
+//   ServiceMinder - admins on the pilot list only (js/smjobs-setup.js): sync status, agent links, home trucks, the pilot list
+//                   (owner) and View Jobs As (owner). Placed after App errors.
 //   App errors    - admins only: what js/error-report.js sent to hub_client_errors in the last 7 days, grouped by
 //                   fingerprint, with "Copy details" for a bug report. RLS lets only admins read the table.
 (function(){
@@ -217,6 +219,12 @@
     return section('errors', 'alert-triangle', 'error', 'App Errors', sub, body, head);
   }
 
+  // ServiceMinder (js/smjobs-setup.js): admins on the pilot list only; the section is '' for everyone else.
+  function smHtml(){
+    var b = window.hqSmSetup ? window.hqSmSetup.sectionHtml() : '';
+    return b ? section('sm', 'calendar-event', 'secondary', 'ServiceMinder', 'Jobs copied from ServiceMinder. Hero HQ never changes anything there.', b) : '';
+  }
+
   function render(){
     var root = $('hq-settings'); if(!root) return;
     if(window.HQField) window.HQField.watch(root); else root.classList.add('fd');
@@ -226,9 +234,9 @@
       root.innerHTML = heroHtml() + '<div class="st-list">' + appearanceHtml() + pushHtml() + signInHtml() + '</div>' +
         '<button type="button" class="st-signout" data-st-signout>' + ic('logout', 20) + 'Sign Out</button>' +
         '<button type="button" class="st-verline" data-st-more aria-expanded="' + !!S.more + '" aria-controls="st-more">Hero HQ ' + esc(version()) + '<span>' + (S.more ? 'Hide details' : 'Profile, version and more') + '</span></button>' +
-        '<div class="st-list" id="st-more"' + (S.more ? '' : ' hidden') + '>' + profileHtml() + aboutHtml() + errorsHtml() + '</div>';
+        '<div class="st-list" id="st-more"' + (S.more ? '' : ' hidden') + '>' + profileHtml() + aboutHtml() + errorsHtml() + smHtml() + '</div>';
     } else
-    root.innerHTML = heroHtml() + '<div class="st-grid"><div class="st-col">' + appearanceHtml() + pushHtml() + signInHtml() + '</div><div class="st-col">' + profileHtml() + aboutHtml() + '</div></div>' + errorsHtml() +
+    root.innerHTML = heroHtml() + '<div class="st-grid"><div class="st-col">' + appearanceHtml() + pushHtml() + signInHtml() + '</div><div class="st-col">' + profileHtml() + aboutHtml() + '</div></div>' + errorsHtml() + smHtml() +
       '';
     // The theme toggle's thumb slides from the last choice shown to the new one.
     var sg = root.querySelector('.st-seg');
@@ -264,7 +272,7 @@
     if(active()) render();
   }
   function active(){ var s = $('settings'); return !!(s && s.classList.contains('active')); }
-  function open(){ S.push = S.push || null; S.heroIn = false; render(); loadPush(); loadStaff(); loadErrors(); if(window.hqPasskey) window.hqPasskey.load(); }
+  function open(){ S.push = S.push || null; S.heroIn = false; render(); loadPush(); loadStaff(); loadErrors(); if(window.hqPasskey) window.hqPasskey.load(); if(window.hqSmSetup){ window.hqSmSetup.bind($('hq-settings')); window.hqSmSetup.load(); } }
 
   // ---------- actions ----------
   function passwordDialog(){
@@ -368,6 +376,7 @@
   document.addEventListener('submit', function(e){ if(e.target && e.target.matches && e.target.matches('[data-st-title-form]')){ e.preventDefault(); saveTitle(); } });
   document.addEventListener('hh-theme-change', function(){ if(active()) render(); });
   document.addEventListener('hh-notify-change', function(){ if(active()) loadPush(); });
+  document.addEventListener('hq-sm-setup-change', function(){ if(active()) render(); });
   document.addEventListener('hq-passkey-change', function(){ if(active()) render(); });
   // Crossing 1024px swaps the phone layout (hero, switches) for the laptop one and back.
   if(window.matchMedia){ var mq = window.matchMedia('(max-width: 1023px)'), onMq = function(){ if(active()) render(); }; if(mq.addEventListener) mq.addEventListener('change', onMq); else if(mq.addListener) mq.addListener(onMq); }

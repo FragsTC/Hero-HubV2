@@ -43,6 +43,7 @@ function hubApplyRoleTabs(){
       side.querySelectorAll('.m-nav-sec, .m-nav-label').forEach(function(l){l.style.display='';});
     }
     if(window.hhPaintNav)window.hhPaintNav();
+    try{if(window.hqSm&&window.hqSm.syncRow)window.hqSm.syncRow();}catch(e){}   // admins too: Jobs only while the pilot gate is open
     return;
   }
 
@@ -65,6 +66,7 @@ function hubApplyRoleTabs(){
     });
   }
   if(window.hhPaintNav)window.hhPaintNav();
+  try{if(window.hqSm&&window.hqSm.syncRow)window.hqSm.syncRow();}catch(e){}   // Jobs only while the pilot gate is open
 }
 
 
