@@ -531,6 +531,73 @@ begin
     then 'PASS agent_id_zero_not_stored' else 'FAIL agent_id_zero_not_stored' end;
   perform public.hub_sm_srv_finish((w->>'run_id')::bigint, true, null, '{}');
 
+  -- descriptions and notes (20261215100000_sm_notes.sql)
+  w := public.hub_sm_srv_begin('incremental', sec, null); rid := (w->>'run_id')::bigint;
+  v := jsonb_build_object('id', 920000301, 'service', 'Zz Notes', 'status', 1, 'start_local', (d0 + 1)::text || ' 09:00:00',
+      'cust', null, 'proposal_id', 930000001, 'root_proposal_id', 930000002, 'agents', '[]'::jsonb,
+      'lines', jsonb_build_array(jsonb_build_object('id', 940000001, 'name', 'Zz Misc', 'price', 0),
+                                 jsonb_build_object('id', 940000002, 'name', 'Zz Plain', 'price', 10)));
+  perform public.hub_sm_srv_apply(rid, jsonb_build_array(v,
+      v || jsonb_build_object('id', 920000302, 'status', 4), v || jsonb_build_object('id', 920000303, 'start_local', (d0 + 60)::text || ' 09:00:00'),
+      v || jsonb_build_object('id', 920000304, 'start_local', (d0 - 1)::text || ' 09:00:00')));
+  w := public.hub_sm_srv_notes_todo(rid, 200);
+  res := res || case when exists (select 1 from jsonb_array_elements(w) e where (e->>'id')::bigint = 920000301
+      and (e->>'proposal_id')::bigint = 930000001 and (e->>'root_proposal_id')::bigint = 930000002)
+    then 'PASS notes_todo_lists_new_job' else 'FAIL notes_todo_lists_new_job' end;
+  res := res || case when not exists (select 1 from jsonb_array_elements(w) e where (e->>'id')::bigint in (920000302, 920000303, 920000304))
+    then 'PASS notes_todo_skips_canceled_far_and_past' else 'FAIL notes_todo_skips_canceled_far_and_past' end;
+  res := res || case when (select (e.e->>'id')::bigint from jsonb_array_elements(w) with ordinality e(e, o) order by o limit 1)
+      in (select j.id from public.hub_sm_jobs j where j.notes_at is null)
+    then 'PASS notes_todo_unfetched_first' else 'FAIL notes_todo_unfetched_first' end;
+  n := public.hub_sm_srv_notes_apply(rid, jsonb_build_array(jsonb_build_object('id', 920000301, 'notes', jsonb_build_object(
+      'lines', jsonb_build_object('940000001', jsonb_build_object('desc', 'Zz snake the drain', 'notes', 'Zz line note')),
+      'cust', 'Zz customer note', 'internal', jsonb_build_array('Zz internal note'))),
+      jsonb_build_object('id', 920000302, 'notes', 'not an object')));
+  res := res || case when n = 2 and (select notes from public.hub_sm_jobs where id = 920000302) = '{}'::jsonb
+    then 'PASS notes_apply_stores' else 'FAIL notes_apply_stores ' || n end;
+  res := res || case when not exists (select 1 from jsonb_array_elements(public.hub_sm_srv_notes_todo(rid, 200)) e where (e->>'id')::bigint = 920000301)
+    then 'PASS notes_todo_drops_fetched_job' else 'FAIL notes_todo_drops_fetched_job' end;
+  perform set_config('request.jwt.claims', json_build_object('sub', o, 'role', 'authenticated')::text, true);
+  select e into w from jsonb_array_elements(public.hub_sm_jobs(d0, d0 + 2)) e where (e->>'id')::bigint = 920000301;
+  res := res || case when w #>> '{lines,0,desc}' = 'Zz snake the drain' and w #>> '{lines,0,notes}' = 'Zz line note'
+      and w #>> '{lines,0,name}' = 'Zz Misc' and not ((w #> '{lines,1}') ? 'desc') and not ((w #> '{lines,1}') ? 'notes')
+      and (w #> '{lines,1}') ? 'price' and w->>'cust_notes' = 'Zz customer note' and w->'int_notes' = '["Zz internal note"]'::jsonb
+    then 'PASS notes_on_job' else 'FAIL notes_on_job ' || coalesce(w::text, 'null') end;
+  select e into w from jsonb_array_elements(public.hub_sm_jobs(d0 + 59, d0 + 61)) e where (e->>'id')::bigint = 920000303;
+  res := res || case when w->>'cust_notes' = '' and w->'int_notes' = '[]'::jsonb and not ((w #> '{lines,0}') ? 'desc')
+    then 'PASS notes_empty_until_fetched' else 'FAIL notes_empty_until_fetched ' || coalesce(w::text, 'null') end;
+  perform public.hub_sm_srv_apply(rid, jsonb_build_array(v));
+  res := res || case when (select notes_at is not null from public.hub_sm_jobs where id = 920000301)
+    then 'PASS notes_kept_when_job_unchanged' else 'FAIL notes_kept_when_job_unchanged' end;
+  perform public.hub_sm_srv_apply(rid, jsonb_build_array(v || jsonb_build_object('lines',
+      jsonb_build_array(jsonb_build_object('id', 940000001, 'name', 'Zz Misc', 'price', 25)))));
+  res := res || case when (select notes_at is null and notes->>'cust' = 'Zz customer note' from public.hub_sm_jobs where id = 920000301)
+      and exists (select 1 from jsonb_array_elements(public.hub_sm_srv_notes_todo(rid, 200)) e where (e->>'id')::bigint = 920000301)
+    then 'PASS notes_asked_again_when_lines_change' else 'FAIL notes_asked_again_when_lines_change' end;
+  perform public.hub_sm_srv_apply(rid, jsonb_build_array((v - 'root_proposal_id') || jsonb_build_object('lines',
+      jsonb_build_array(jsonb_build_object('id', 940000001, 'name', 'Zz Misc', 'price', 25)))));
+  res := res || case when (select root_proposal_id from public.hub_sm_jobs where id = 920000301) = 930000002
+    then 'PASS root_proposal_kept_when_missing' else 'FAIL root_proposal_kept_when_missing' end;
+  foreach tn in array array['hub_sm_srv_notes_todo', 'hub_sm_srv_notes_apply'] loop
+    ok := false;
+    begin
+      execute 'set local role authenticated';
+      if tn = 'hub_sm_srv_notes_todo' then perform public.hub_sm_srv_notes_todo(rid, 5);
+      else perform public.hub_sm_srv_notes_apply(rid, '[]'::jsonb); end if;
+    exception when insufficient_privilege then ok := true; when others then ok := false;
+    end;
+    execute 'reset role';
+    res := res || case when ok then 'PASS notes_functions_closed_to_clients ' || tn else 'FAIL notes_functions_closed_to_clients ' || tn end;
+  end loop;
+  perform public.hub_sm_srv_finish(rid, true, null, '{}');
+  msg := null;
+  begin perform public.hub_sm_srv_notes_todo(rid, 5); exception when others then msg := sqlerrm; end;
+  res := res || case when msg = 'No such open run.' then 'PASS notes_need_open_run' else 'FAIL notes_need_open_run ' || coalesce(msg, 'null') end;
+  update public.hub_sm_jobs set start_at = now() - interval '100 days' where id = 920000301;
+  perform hub_private.sm_nightly();
+  res := res || case when (select notes is null from public.hub_sm_jobs where id = 920000301)
+    then 'PASS notes_dropped_after_90_days' else 'FAIL notes_dropped_after_90_days' end;
+
   -- more checks go here
 
   raise exception E'SMJOBS TEST REPORT\n%', array_to_string(res, E'\n');

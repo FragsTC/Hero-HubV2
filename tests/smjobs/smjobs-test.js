@@ -92,6 +92,35 @@ const CASES = {
     check(!/With you:[^\n]*Zz Truck/.test(t), 'lists the truck as a person');
     await s.close();
   },
+  async descriptions_and_notes_show(browser) {
+    const noted = job({
+      lines: [{ name: 'Zz Miscellaneous', price: 0, desc: 'Zz snake the drain near the **front door**\nZz second line <b>x</b>' },
+        { name: 'Zz Exterior windows', price: 245, notes: 'Zz bring the tall ladder' }, { name: 'Zz Plain line', price: 10 }],
+      cust_notes: 'Zz please knock first', int_notes: ['Zz dog in the yard', 'Zz gate code is on the fridge'] });
+    for (const mode of ['tech', 'manager']) {
+      const s = mode === 'tech' ? await open(browser, { jobs: [noted] })
+        : await open(browser, { me: Object.assign({}, ME, { view: 'all', admin: true }), jobs: [noted], role: 'admin', viewport: VP.phone });
+      await goJobs(s);
+      if (mode === 'manager') { await s.page.click('#smjobs-root [data-sj-open="zz-1"]'); await s.page.waitForTimeout(400); }
+      const scope = mode === 'tech' ? '#smjobs-root' : '.smj-flat';
+      const ld = await s.page.$$eval(scope + ' .smj-lines p.smj-ld', ps => ps.map(p => ({ t: p.innerText, prev: p.previousElementSibling.querySelector('span') ? p.previousElementSibling.querySelector('span').textContent : '', strong: [...p.querySelectorAll('strong')].map(x => x.textContent), b: p.querySelectorAll('b').length })));
+      check(ld.length === 2, mode + ': description rows ' + JSON.stringify(ld));
+      check(ld[0].prev === 'Zz Miscellaneous' && /Zz snake the drain near the front door\nZz second line <b>x<\/b>/.test(ld[0].t) && ld[0].strong.join() === 'front door' && ld[0].b === 0, mode + ': description under its line, bold kept, markup escaped: ' + JSON.stringify(ld[0]));
+      check(ld[1].prev === 'Zz Exterior windows' && ld[1].t === 'Note: Zz bring the tall ladder', mode + ': line note: ' + JSON.stringify(ld[1]));
+      const rows = await s.page.$$eval(scope + ' .smj-lines > div:not(.tot)', ds => ds.length);
+      check(rows === 3, mode + ': line rows ' + rows);
+      const cust = await text(s.page, scope + ' [data-sj-notes="cust"]'), int = await text(s.page, scope + ' [data-sj-notes="int"]');
+      check(/Customer Notes\s+Zz please knock first/.test(cust), mode + ': customer notes: ' + cust);
+      check(/Internal Notes\s+Zz dog in the yard\s+Zz gate code is on the fridge/.test(int), mode + ': internal notes: ' + int);
+      check(!s.errors.length, mode + ': page errors: ' + s.errors.join(' | '));
+      await s.close();
+    }
+    // A job with none of them looks as it did before.
+    const s = await open(browser, { jobs: [job()] });
+    await goJobs(s);
+    check((await s.page.$$('#smjobs-root .smj-ld, #smjobs-root .smj-notes')).length === 0, 'empty note blocks drawn');
+    await s.close();
+  },
   async null_price_shows_no_amount(browser) {
     const s = await open(browser, { jobs: [job({ lines: [{ name: 'Zz Mystery part', price: null }, { name: 'Zz Free check', price: 0 }, { name: 'Zz Exterior windows', price: 245 }] })] });
     await goJobs(s);

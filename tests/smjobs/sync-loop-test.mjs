@@ -122,5 +122,27 @@ const begin = { run_id: 7, from_date: '2026-09-15', through_date: '2027-03-14', 
   check('too_many_pages', f.calls.sm.length === 2 && f.calls.finish.length === 1 && f.calls.finish[0].error === 'Too many pages', f.calls.finish);
 }
 
+// notes_step runs after the pages and before finish, only on a good run, and cannot fail the run
+{
+  const order = [];
+  const f = fakes([page(1)]);
+  const fin = f.db.finish; f.db.finish = async (...a) => { order.push('finish'); return fin(...a); };
+  const r = await runPages({ kind: 'incremental', runId: 7, begin, sm: f.sm, db: f.db, take: TAKE, maxPages: 10,
+    notes: async () => { order.push('notes'); return { jobs: 2, calls: 3, error: '' }; } });
+  check('notes_step before finish', order.join() === 'notes,finish' && r.notes.jobs === 2 && f.calls.finish[0].ok === true, { order, r });
+}
+{
+  const f = fakes([page(1)]);
+  const r = await runPages({ kind: 'incremental', runId: 7, begin, sm: f.sm, db: f.db, take: TAKE, maxPages: 10,
+    notes: async () => { throw new Error('boom'); } });
+  check('notes_step throwing leaves the run ok', f.calls.finish.length === 1 && f.calls.finish[0].ok === true && r.error === '' && r.notes.error === 'Notes step failed', r);
+}
+{
+  let ran = false;
+  const f = fakes([new SmError('down')]);
+  const r = await runPages({ kind: 'incremental', runId: 7, begin, sm: f.sm, db: f.db, take: TAKE, maxPages: 10, notes: async () => { ran = true; } });
+  check('notes_step skipped on a failed run', !ran && r.notes === null && f.calls.finish[0].ok === false, r);
+}
+
 console.log(fails ? fails + ' failed' : 'all passed');
 process.exit(fails ? 1 : 0);

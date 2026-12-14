@@ -11,7 +11,9 @@
 //   probe (owner or scheduler only): one appointments/query call with Take 5. Writes nothing and returns key names and
 //   counts only, never values.
 //
-// The only ServiceMinder endpoint called is appointments/query. Nothing is ever written to ServiceMinder.
+// ServiceMinder endpoints called: appointments/query (the jobs) and proposal/details (line descriptions, line notes,
+// customer notes and internal notes for jobs that need them, at most NOTE_CALLS per run). Both only read.
+// Nothing is ever written to ServiceMinder.
 // Pacing: one request at a time, at least 1 second apart, Take 500, stop on the first error, no retries.
 //
 // Secrets (Supabase dashboard > Edge Functions > Secrets), never in code, logs, responses or tables:
@@ -21,6 +23,7 @@
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { mapAppointment } from "./sm-map.js";
 import { runPages, SmError } from "./sm-run.js";
+import { runNotes } from "./sm-notes.js";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
@@ -30,6 +33,9 @@ const SM_BASE = "https://serviceminder.com/api";
 const TAKE = 500;
 const MAX_PAGES = 40; // 20,000 appointments; the real window holds a few hundred
 const GAP_MS = 1000;
+// proposal/details calls per run. A manual run answers a person who is waiting, so it does fewer.
+const NOTE_CALLS = 40;
+const NOTE_CALLS_MANUAL = 12;
 const KINDS = new Set(["incremental", "full", "manual", "probe"]);
 // ServiceMinder echoes request fields (ApiKey among them) back in its responses. Those are never read, stored or
 // returned; the probe also leaves the field name out of its key lists.
@@ -75,7 +81,12 @@ async function sm(controller: string, action: string, params: Record<string, unk
   let data: Record<string, unknown>;
   try { data = await res.json(); } catch { throw new SmError("ServiceMinder sent a response that is not JSON"); }
   const code = Number(data?.ResultCode);
-  if (code !== 0) throw new SmError(short(data?.Message) !== "unknown error" ? short(data?.Message) : `ServiceMinder ResultCode ${data?.ResultCode}`);
+  if (code !== 0) {
+    // result: ServiceMinder answered and said no (sm-notes.js treats that as "nothing there" for one proposal).
+    const err = new SmError(short(data?.Message) !== "unknown error" ? short(data?.Message) : `ServiceMinder ResultCode ${data?.ResultCode}`);
+    (err as SmError & { result?: boolean }).result = true;
+    throw err;
+  }
   return data;
 }
 
@@ -206,6 +217,13 @@ async function run(kind: string, secret: string, user: string | null): Promise<R
       finish: (run: number, ok: boolean, err: string | null, seen: number[]) =>
         db.rpc("hub_sm_srv_finish", { p_run: run, p_ok: ok, p_error: err, p_seen: seen }),
     },
+    notes: () => runNotes({
+      runId, sm, maxCalls: kind === "manual" ? NOTE_CALLS_MANUAL : NOTE_CALLS,
+      db: {
+        todo: (run: number, limit: number) => db.rpc("hub_sm_srv_notes_todo", { p_run: run, p_limit: limit }),
+        save: (run: number, notes: unknown[]) => db.rpc("hub_sm_srv_notes_apply", { p_run: run, p_notes: notes }),
+      },
+    }),
   });
   const error: string = r.error;
   const f = r.finish;
@@ -215,7 +233,8 @@ async function run(kind: string, secret: string, user: string | null): Promise<R
   }
   const done = (f.data ?? {}) as { upserted?: number; removed?: number; skipped?: boolean };
   console.log(`hub-sm-sync run ${runId} ${kind}: ${error ? "failed: " + error : "ok"}, pages ${r.pages}, seen ${r.seen}, ` +
-    `upserted ${done.upserted ?? 0}, removed ${done.removed ?? 0}${done.skipped ? ", removal skipped" : ""}`);
+    `upserted ${done.upserted ?? 0}, removed ${done.removed ?? 0}${done.skipped ? ", removal skipped" : ""}` +
+    (r.notes ? `, notes ${r.notes.jobs} jobs in ${r.notes.calls} calls${r.notes.error ? " (" + r.notes.error + ")" : ""}` : ""));
   if (done.skipped) return json(200, { ok: false, error: "Removal skipped: too many jobs missing from ServiceMinder reply.", upserted: Number(done.upserted ?? 0), removed: 0 });
   if (error) return json(200, { ok: false, error });
   return json(200, { ok: true, upserted: Number(done.upserted ?? 0), removed: Number(done.removed ?? 0) });

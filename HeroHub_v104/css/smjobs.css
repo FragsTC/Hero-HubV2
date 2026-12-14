@@ -33,6 +33,14 @@
 .smj-lines span:first-child { min-width: 0; overflow-wrap: anywhere; }
 .smj-lines span:last-child { font-feature-settings: 'tnum' 1; white-space: nowrap; }
 .smj-lines .tot { font-weight: 600; color: var(--m-text); border-top: 1px solid var(--m-border); padding-top: 6px; }
+/* What was typed on a line in ServiceMinder sits under it; customer and internal notes follow the lines. */
+.smj-card .smj-lines p.smj-ld { margin: -2px 0 4px; padding-left: 10px; border-left: 2px solid var(--m-border-strong); font-size: 14px; line-height: 1.5; color: var(--m-text); }
+.smj-lines p.smj-ld strong, .smj-lines p.smj-ld b, .smj-notes strong { font-weight: 600; }
+.smj-notes { border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; background: var(--m-primary-light); }
+.smj-notes h4 { margin: 0; font-size: 13px; line-height: 1.4; font-weight: 600; color: var(--m-on-tint-primary); }
+.smj-card .smj-notes p { color: var(--m-text); }
+.smj-notes.is-int { background: var(--m-surface-2); }
+.smj-notes.is-int h4 { color: var(--m-text-2); }
 .smj-crew { font-size: 13px; font-weight: 600; color: var(--m-text-3); }
 .smj-card p.smj-crew { font-size: 13px; color: var(--m-text-3); }
 .smj-chip { font-size: 13px; font-weight: 600; border-radius: 9999px; padding: 4px 10px; white-space: nowrap; background: var(--m-primary-light); color: var(--m-on-tint-primary); }

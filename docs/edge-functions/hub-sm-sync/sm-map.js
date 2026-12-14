@@ -1,6 +1,7 @@
 // sm-map.js: turns one ServiceMinder appointment into one element of hub_sm_srv_apply's p_jobs array.
 // Pure ES module: no Deno or Node APIs, so the Edge Function and the Node tests import the same file.
 // Rules: names are trimmed; a line's price is its UnitPrice (never Quantity times UnitPrice); a job's total is Total.
+// A line's id is the AddOnParts Id, which is also the Id of the matching line on the job's own proposal (see mapNotes).
 
 const str = (v) => (v === null || v === undefined ? '' : String(v)).trim();
 const int = (v) => {
@@ -75,7 +76,7 @@ export function mapAppointment(a) {
 
   const lines = (Array.isArray(a.AddOnParts) ? a.AddOnParts : [])
     .filter((p) => p && typeof p === 'object')
-    .map((p) => ({ part_id: int(p.PartId), name: str(p.Name), price: num(p.UnitPrice) }));
+    .map((p) => ({ id: int(p.Id), part_id: int(p.PartId), name: str(p.Name), price: num(p.UnitPrice) }));
 
   return {
     id,
@@ -89,7 +90,64 @@ export function mapAppointment(a) {
     lines,
     agents,
     proposal_id: int(a.ProposalId),
+    root_proposal_id: int(a.RootProposalId),
     rework_of: int(a.ReworkForAppointmentId),
     cust: mapContact(a.Contact),
   };
+}
+
+// ---------- descriptions and notes (proposal/details) ----------
+// An appointment has no description or notes of its own. They live on proposals:
+//   the job's own proposal (ProposalId): ProposalLines[].LineDescription and .Notes, one line per AddOnParts line, same Id;
+//   the proposal the customer accepted (RootProposalId): CustomerNotes and ProposalNotes (internal notes).
+// Techs see internal notes on the job view (Tim's decision, 2026-12-14).
+const MAX_INTERNAL = 20;
+const MAX_TEXT = 2000;
+const text = (v) => str(v).replace(/\r\n?/g, '\n').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim().slice(0, MAX_TEXT);
+const flat = (s) => str(s).replace(/\s+/g, ' ');
+
+// What was typed on a line: its description with the part's standard catalog wording taken out.
+// 'Standard wording' -> ''; '**Driveway**\n\nStandard wording' -> '**Driveway**'; anything else is kept whole.
+export function lineDesc(lineDescription, partDescription) {
+  const d = text(lineDescription);
+  if (!d) return '';
+  const std = flat(partDescription);
+  if (!std) return d;
+  if (flat(d) === std) return '';
+  // Find the standard wording inside the description, tolerant of differences in spacing and line breaks.
+  const pattern = std.split(' ').map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('\\s+');
+  const m = new RegExp(pattern).exec(d);
+  if (!m) return d;
+  const rest = (d.slice(0, m.index) + '\n' + d.slice(m.index + m[0].length)).replace(/\n{3,}/g, '\n\n').trim();
+  return /[^\s*_\-:.]/.test(rest) ? rest : '';
+}
+
+// proposal/details replies -> what hub_sm_srv_notes_apply stores on a job:
+//   { lines: { '<line id>': { desc?, notes? } }, cust?, internal?: [text, ...] }   (empty values are left out)
+// Internal notes come oldest first, from the accepted proposal and then the job's own, without repeats.
+// own is the job's own proposal, root the proposal the customer accepted; either may be null.
+export function mapNotes(own, root) {
+  const out = { lines: {} };
+  const list = own && Array.isArray(own.ProposalLines) ? own.ProposalLines : [];
+  for (const l of list) {
+    if (!l || typeof l !== 'object') continue;
+    const id = int(l.Id);
+    if (id === null) continue;
+    const e = {};
+    const desc = lineDesc(l.LineDescription, l.Part && typeof l.Part === 'object' ? l.Part.Description : '');
+    const notes = text(l.Notes);
+    if (desc) e.desc = desc;
+    if (notes) e.notes = notes;
+    if (desc || notes) out.lines[String(id)] = e;
+  }
+  const cust = text(root && root.CustomerNotes) || text(own && own.CustomerNotes);
+  if (cust) out.cust = cust;
+  const internal = [];
+  for (const p of [root, own]) {
+    const notes = p && Array.isArray(p.ProposalNotes) ? p.ProposalNotes.filter((n) => n && typeof n === 'object') : [];
+    notes.slice().sort((a, b) => str(a.CreatedAt).localeCompare(str(b.CreatedAt)))
+      .forEach((n) => { const t = text(n.Note); if (t && !internal.includes(t)) internal.push(t); });
+  }
+  if (internal.length) out.internal = internal.slice(-MAX_INTERNAL);
+  return out;
 }
