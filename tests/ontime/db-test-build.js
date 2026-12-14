@@ -1,11 +1,14 @@
 // Builds tests/ontime/db-test.run.sql: db-test.sql with the migration's statements run inside its DO block (each
 // as an EXECUTE), so a single execute_sql call applies the migration, tests it and rolls it all back.
-// Run: node tests/ontime/db-test-build.js
+// Run: node tests/ontime/db-test-build.js          (step 1: db-test.sql -> db-test.run.sql)
+//      node tests/ontime/db-test-build.js step2    (step 2: db-test-step2.sql -> db-test-step2.run.sql, with the step 2
+//                                                  migration; step 1 is already live, so only step 2 goes in the block)
 const fs = require('fs');
 const path = require('path');
-const MIG = path.join(__dirname, '..', '..', 'docs', 'migrations', '20261214120000_ontime_step1.sql');
-const TEST = path.join(__dirname, 'db-test.sql');
-const OUT = path.join(__dirname, 'db-test.run.sql');
+const STEP2 = process.argv[2] === 'step2';
+const MIG = path.join(__dirname, '..', '..', 'docs', 'migrations', STEP2 ? '20261215120000_ontime_step2.sql' : '20261214120000_ontime_step1.sql');
+const TEST = path.join(__dirname, STEP2 ? 'db-test-step2.sql' : 'db-test.sql');
+const OUT = path.join(__dirname, STEP2 ? 'db-test-step2.run.sql' : 'db-test.run.sql');
 
 // Split on top-level semicolons (outside $tag$ bodies, quotes and -- comments).
 function statements(sql) {

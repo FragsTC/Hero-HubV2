@@ -3,6 +3,11 @@
 // The demo's clock: HQDemo.ontimeNow ('YYYY-MM-DDTHH:MM', Eastern) when a test sets it; otherwise 7:56 AM on today, or
 // on the latest office day when today isn't one, so the board and the tech's check-in always have something to show.
 // The tech persona (the first field tech) is left unchecked so the guest can check in.
+// Step 2 (docs/migrations/20261215120000_ontime_step2.sql): first jobs on Tue/Thu. Sources in the same order as the
+// database: a manager's override, the uploaded CSV, then ServiceMinder. The demo has no ServiceMinder jobs, so that
+// source is made up here per tech (DEMO_JOBS, made-up streets): one tech has no first job, one address can't be found.
+// Geocoding is a stand-in for the hub-geocode Edge Function (HQDemo.fns['hub-geocode']): made-up coordinates near the
+// office, "Unknown" or "Nowhere" addresses are not found. The 7:00 snapshot is not modelled (the made-up jobs never move).
 (function(root){
   var D = root.HQDemo;
   if(!D) return;
@@ -47,13 +52,65 @@
     else if(kind === 'none') r = 'day_off';
     else if((ctx.store.hub_calendar_events || []).some(function(e){ return e.data && String(e.data.type || '').toLowerCase() === 'holiday' && e.data.date === day; })) r = 'holiday';
     else if((ctx.store.hub_time_off_requests || []).some(function(t){ var d = t.data || {}; return t.status === 'approved' && d.staff_id === uid && ((Array.isArray(d.dates) && d.dates.indexOf(day) >= 0) || d.date === day); })) r = 'time_off';
-    else if(kind === 'first_job') r = 'first_job_pending';
-    return { day: day, expected: !r, reason: r, report_to: kind, start_time: st, grace_min: s.grace_min, min_accuracy_m: s.min_accuracy_m, shadow: s.shadow_mode,
-      target: !r && kind === 'office' ? { type: 'office', label: 'Office', address: s.office_address, lat: s.office_lat, lng: s.office_lng, radius_m: s.office_radius_m } : null };
+    var tg = null;
+    if(!r && kind === 'office') tg = { type: 'office', label: 'Office', address: s.office_address, lat: s.office_lat, lng: s.office_lng, radius_m: s.office_radius_m };
+    else if(!r && kind === 'first_job'){
+      var fj = test ? testJob(ctx, uid) : firstJob(ctx, uid, day);
+      if(!fj) r = test ? 'no_test_job' : 'no_first_job';
+      else tg = { type: 'first_job', label: 'First Job', address: fj.address, lat: fj.lat, lng: fj.lng, radius_m: s.job_radius_m, source: fj.source, geo_status: fj.geo_status, job_start: fj.start };
+    }
+    return { day: day, expected: !r, reason: r || (tg && tg.type === 'first_job' && (tg.lat == null || tg.lng == null) ? 'target_unknown' : null), report_to: kind, start_time: st,
+      grace_min: s.grace_min, min_accuracy_m: s.min_accuracy_m, shadow: s.shadow_mode, target: tg };
   }
+
+  // ---------- step 2: first jobs ----------
+  // Made-up ServiceMinder first jobs, by tech order: [street address, start]. null: no job that day.
+  var DEMO_JOBS = [['412 Oak Hollow Dr, Durham, 27703', '08:00'], ['1180 Briar Gate Ln, Durham, 27713', '08:30'], null,
+    ['77 Cedar Ridge Ct, Raleigh, 27612', '08:00'], ['1 Unknown Test Way, Durham', '09:00'], ['905 Mill Pond Rd, Cary, 27519', '08:15'],
+    ['230 Sycamore Bend, Morrisville, 27560', '08:00'], ['58 Willow Creek Dr, Durham, 27705', '08:30'], ['16 Falcon Rest Ln, Apex, 27502', '08:00']];
+  function norm(a){ return String(a || '').toLowerCase().replace(/[.,;:]+/g, ' ').replace(/\s+/g, ' ').trim(); }
+  function hash(str){ var h = 2166136261; for(var i = 0; i < str.length; i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+  // The demo geocoder: made-up points within about 12 km of the office; "unknown" / "nowhere" are not found.
+  function fakeGeocode(ctx, address){
+    if(/unknown|nowhere/i.test(address) || !/\d/.test(address)) return { status: 'not_found' };
+    var s = settings(ctx), h = hash(norm(address));
+    return { status: 'ok', lat: +(s.office_lat + ((h % 2001) - 1000) / 10000).toFixed(6), lng: +(s.office_lng + (((h >>> 11) % 2001) - 1000) / 10000).toFixed(6), matched: address.toUpperCase() };
+  }
+  function geoRow(ctx, address){ var n = norm(address); return tbl(ctx, 'hub_ontime_geocodes').filter(function(g){ return g.norm === n; })[0] || null; }
+  function geo(ctx, address){
+    if(!norm(address)) return { status: 'not_found', lat: null, lng: null, matched: null };
+    var g = geoRow(ctx, address);
+    return g ? { status: g.status, lat: g.lat, lng: g.lng, matched: g.matched || null } : { status: 'pending', lat: null, lng: null, matched: null };
+  }
+  function geoRequest(ctx, address){
+    var n = norm(address); if(!n) return null;
+    var g = geoRow(ctx, address);
+    if(!g){ g = { norm: n, address: String(address).trim(), status: 'pending', lat: null, lng: null, tries: 0, requested_at: new Date().toISOString() }; tbl(ctx, 'hub_ontime_geocodes').push(g); }
+    return g.status;
+  }
+  function withGeo(ctx, a){ if(!a) return null; var g = geo(ctx, a.address); return Object.assign({}, a, { lat: g.lat, lng: g.lng, geo_status: g.status, matched: g.matched }); }
+  function techIndex(ctx, uid){ var l = ctx.techs; for(var i = 0; i < l.length; i++) if(l[i].user_id === uid) return i; return -1; }
+  function smFirst(ctx, uid, day){
+    var i = techIndex(ctx, uid), d = dow(day); if(i < 0 || d === 0) return null;
+    var spec = DEMO_JOBS[i % DEMO_JOBS.length]; if(!spec) return null;
+    return { source: 'serviceminder', address: spec[0], start: spec[1], job_ref: String(880000 + i * 10 + d) };
+  }
+  function managerRow(ctx, uid, day, source){ return tbl(ctx, 'hub_ontime_first_jobs').filter(function(f){ return f.staff_id === uid && f.day === day && (!source || f.source === source); })
+    .sort(function(x, y){ return (y.source === 'manual') - (x.source === 'manual'); })[0] || null; }
+  function firstJob(ctx, uid, day){
+    var m = managerRow(ctx, uid, day);
+    return withGeo(ctx, m ? { source: m.source, address: m.address, start: m.start_time || null, job_ref: null, set_at: m.set_at } : smFirst(ctx, uid, day));
+  }
+  function testJob(ctx, uid){
+    var t = tbl(ctx, 'hub_ontime_test_jobs').filter(function(x){ return x.staff_id === uid; })[0];
+    if(!t) return null;
+    if(t.lat != null) return { source: 'test', address: t.address || 'Test job', start: null, lat: t.lat, lng: t.lng, geo_status: 'manual', matched: null };
+    return withGeo(ctx, { source: 'test', address: t.address, start: null });
+  }
+  function isMgr(ctx){ return /^(admin|manager)$/.test((ctx.me || {}).role || ''); }
   function dayJson(d){
     if(!d) return null;
-    return { result: d.result, source: d.source, checkin_at: d.checkin_at, at_local: d.at_local, time_label: label(d.at_local), target_type: d.target_type, target_label: d.target_label,
+    return { result: d.result, source: d.source, checkin_at: d.checkin_at, at_local: d.at_local, time_label: label(d.at_local), target_type: d.target_type, target_label: d.target_label, target_address: d.target_address || null, target_source: d.target_source || null,
       distance_m: d.distance_m, minutes_late: d.minutes_late, accuracy_m: Math.round(d.accuracy_m || 0), start_time: d.start_time, is_test: !!d.is_test, shadow: d.shadow, excuse_reason: d.excuse_reason || null };
   }
   function dayRow(ctx, uid, day, test){ return tbl(ctx, 'hub_ontime_days').filter(function(d){ return d.staff_id === uid && d.day === day && !!d.is_test === !!test; })[0] || null; }
@@ -68,21 +125,21 @@
     var day = at.slice(0, 10), t = target(ctx, uid, day, test);
     if(lat == null || lng == null || !isFinite(lat) || !isFinite(lng)) throw new Error('Your location didn’t come through. Try again.');
     if(!t.expected) return { state: 'not_expected', reason: t.reason, day: day, is_test: test };
-    var tg = t.target, dist = Math.round(meters(lat, lng, tg.lat, tg.lng));
+    var tg = t.target, unknown = t.reason === 'target_unknown', dist = unknown ? null : Math.round(meters(lat, lng, tg.lat, tg.lng));
     var startMin = +t.start_time.slice(0, 2) * 60 + +t.start_time.slice(3, 5), atMin = +at.slice(11, 13) * 60 + +at.slice(14, 16);
     var late = Math.max(0, atMin - startMin);
     var taps = tbl(ctx, 'hub_ontime_taps'), tries = taps.filter(function(x){ return x.staff_id === uid && x.day === day && !!x.is_test === test && x.result === 'retry'; }).length;
-    var res = (acc == null ? 1e9 : acc) > t.min_accuracy_m ? (tries >= 1 ? 'low_accuracy' : 'retry')
+    var res = unknown ? 'needs_review' : (acc == null ? 1e9 : acc) > t.min_accuracy_m ? (tries >= 1 ? 'low_accuracy' : 'retry')
       : dist > tg.radius_m ? 'wrong_location' : atMin <= startMin + t.grace_min ? 'on_time' : 'late';
     var prior = dayRow(ctx, uid, day, test);
     var tap = { id: ++tapId, staff_id: uid, day: day, tapped_at: new Date().toISOString(), at_local: at, lat: lat, lng: lng, accuracy_m: acc, target_type: tg.type, target_label: tg.label,
-      distance_m: dist, minutes_late: late, result: res, counted: false, is_test: test };
+      target_address: tg.address, target_source: tg.source || null, distance_m: dist, minutes_late: late, result: res, counted: false, is_test: test };
     taps.push(tap);
     if(prior) return { state: 'already', day: day, is_test: test, counted: dayJson(prior) };
     if(res === 'retry') return { state: 'try_again', day: day, is_test: test, tries: tries + 1, accuracy_m: Math.round(acc), min_accuracy_m: t.min_accuracy_m };
     tap.counted = true;
     var row = { id: tap.id, staff_id: uid, day: day, is_test: test, result: res, source: 'tap', tap_id: tap.id, checkin_at: tap.tapped_at, at_local: at, lat: lat, lng: lng, accuracy_m: acc,
-      target_type: tg.type, target_label: tg.label, target_lat: tg.lat, target_lng: tg.lng, radius_m: tg.radius_m, distance_m: dist, minutes_late: late,
+      target_type: tg.type, target_label: tg.label, target_address: tg.address, target_source: tg.source || null, target_lat: tg.lat, target_lng: tg.lng, radius_m: tg.radius_m, distance_m: dist, minutes_late: late,
       start_time: t.start_time, grace_min: t.grace_min, shadow: t.shadow };
     tbl(ctx, 'hub_ontime_days').push(row);
     if(D.emit) D.emit('hub_ontime_days', 'INSERT', row, null);
@@ -96,13 +153,16 @@
     settings(ctx);
     tbl(ctx, 'hub_ontime_days'); tbl(ctx, 'hub_ontime_taps');
     var now = demoNow(ctx), day = now.slice(0, 10), s = settings(ctx);
+    DEMO_JOBS.forEach(function(j){ if(j){ var g = geoRow(ctx, j[0]); if(!g) tbl(ctx, 'hub_ontime_geocodes').push(Object.assign({ norm: norm(j[0]), address: j[0], tries: 1 }, fakeGeocode(ctx, j[0]))); } });
     ctx.techs.forEach(function(tech, i){
       var x = SAMPLE[i % SAMPLE.length]; if(!x) return;
-      if(!target(ctx, tech.user_id, day, false).expected) return;
+      var t = target(ctx, tech.user_id, day, false);
+      if(!t.expected) return;
+      var base = t.target && t.target.lat != null ? t.target : { lat: s.office_lat, lng: s.office_lng };
       var at = day + 'T' + pad(7 + Math.floor(x[0] / 60)) + ':' + pad(x[0] % 60);
-      var lat = s.office_lat + x[1] / 111320;   // north of the office by x[1] meters
-      if(x[2] > s.min_accuracy_m) checkIn(ctx, tech.user_id, at, lat, s.office_lng, x[2], false);   // the first weak try
-      checkIn(ctx, tech.user_id, at, lat, s.office_lng, x[2], false);
+      var lat = base.lat + x[1] / 111320;   // north of the target by x[1] meters
+      if(x[2] > s.min_accuracy_m && t.reason !== 'target_unknown') checkIn(ctx, tech.user_id, at, lat, base.lng, x[2], false);   // the first weak try
+      checkIn(ctx, tech.user_id, at, lat, base.lng, x[2], false);
     });
   }
   D.seeders.push(seedOnTime);
@@ -126,11 +186,11 @@
     var today = demoNow(ctx).slice(0, 10), day = a.p_day || today, s = settings(ctx);
     var people = (ctx.store.hub_staff || []).filter(function(st){ return st.active !== false && st.role === 'field'; }).map(function(st){
       var t = target(ctx, st.user_id, day, false), d = dayRow(ctx, st.user_id, day, false);
-      return { staff_id: st.user_id, name: st.display_name, is_test: false, sort: d ? '1' : t.expected ? '0' : '2', expected: t.expected, reason: t.reason, day_row: dayJson(d) };
+      return { staff_id: st.user_id, name: st.display_name, is_test: false, sort: d ? '1' : t.expected ? '0' : '2', expected: t.expected, reason: t.reason, target: t.expected ? t.target : null, day_row: dayJson(d) };
     });
     if(a.p_show_test) tbl(ctx, 'hub_ontime_days').filter(function(d){ return d.is_test && d.day === day; }).forEach(function(d){
       var st = staffOf(ctx, d.staff_id);
-      people.push({ staff_id: d.staff_id, name: st ? st.display_name : 'Someone', is_test: true, sort: '3', expected: true, reason: null, day_row: dayJson(d) });
+      people.push({ staff_id: d.staff_id, name: st ? st.display_name : 'Someone', is_test: true, sort: '3', expected: true, reason: null, target: null, day_row: dayJson(d) });
     });
     people.sort(function(x, y){ return x.sort < y.sort ? -1 : x.sort > y.sort ? 1 : x.name < y.name ? -1 : x.name > y.name ? 1 : 0; });
     return { day: day, today: today, report_to: s.report_to[dow(day)], start_time: s.start_times[month(day) - 1], grace_min: s.grace_min, shadow: s.shadow_mode, people: people };
@@ -151,9 +211,115 @@
     ctx.store.hub_ontime_taps = tbl(ctx, 'hub_ontime_taps').filter(function(x){ return !(x.staff_id === uid && x.is_test); });
     return n;
   };
+  // ---------- step 2 rpcs ----------
+  D.rpcs.hub_ontime_first_jobs = function(a, ctx){
+    if(!isMgr(ctx)) throw new Error('Only managers can see first jobs');
+    var now = demoNow(ctx), today = now.slice(0, 10), s = settings(ctx);
+    var day = (a && a.p_day) || (+now.slice(11, 13) >= 12 ? addDays(today, 1) : today);
+    var people = ctx.techs.filter(function(st){ return st.active !== false; }).map(function(st){
+      var t = target(ctx, st.user_id, day, false), m = managerRow(ctx, st.user_id, day, 'manual'), c = managerRow(ctx, st.user_id, day, 'csv');
+      return { staff_id: st.user_id, name: st.display_name, expected: t.expected, reason: t.reason, job: firstJob(ctx, st.user_id, day),
+        manual: m ? withGeo(ctx, { address: m.address, start: m.start_time, set_at: m.set_at }) : null,
+        csv: c ? withGeo(ctx, { address: c.address, start: c.start_time, set_at: c.set_at }) : null,
+        sm: withGeo(ctx, smFirst(ctx, st.user_id, day)), frozen_at: null };
+    }).sort(function(x, y){ return x.name < y.name ? -1 : x.name > y.name ? 1 : 0; });
+    return { day: day, today: today, now_local: now, report_to: s.report_to[dow(day)], start_time: s.start_times[month(day) - 1], job_radius_m: s.job_radius_m, people: people };
+  };
+  var HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
+  D.rpcs.hub_ontime_first_job_set = function(a, ctx){
+    if(!isMgr(ctx)) throw new Error('Only managers can set first jobs');
+    a = a || {};
+    if(!a.p_day) throw new Error('Pick a day.');
+    var who = staffOf(ctx, a.p_staff);
+    if(!who || who.active === false || who.role !== 'field') throw new Error('Pick a field tech.');
+    var addr = String(a.p_address || '').replace(/\s+/g, ' ').trim().slice(0, 300), st = String(a.p_start || '').trim() || null;
+    if(st && !HHMM.test(st)) throw new Error('Start time not understood.');
+    var rows = tbl(ctx, 'hub_ontime_first_jobs');
+    ctx.store.hub_ontime_first_jobs = rows.filter(function(f){ return !(f.staff_id === a.p_staff && f.day === a.p_day && f.source === 'manual'); });
+    if(addr){
+      if(addr.length < 3) throw new Error('Add the street address.');
+      ctx.store.hub_ontime_first_jobs.push({ staff_id: a.p_staff, day: a.p_day, source: 'manual', address: addr, start_time: st, set_by: (ctx.me || {}).user_id, set_at: new Date().toISOString() });
+      geoRequest(ctx, addr);
+    }
+    return firstJob(ctx, a.p_staff, a.p_day);
+  };
+  D.rpcs.hub_ontime_first_jobs_import = function(a, ctx){
+    if(!isMgr(ctx)) throw new Error('Only managers can import first jobs');
+    var input = (a && a.p_rows) || [];
+    if(!Array.isArray(input)) throw new Error('Nothing to import.');
+    if(input.length > 2000) throw new Error('That file has too many rows (2,000 at most).');
+    var staff = (ctx.store.hub_staff || []).filter(function(x){ return x.active !== false; });
+    var rows = input.map(function(e, i){
+      var who = String(e.who || '').trim(), lw = who.toLowerCase(), addr = String(e.address || '').replace(/\s+/g, ' ').trim().slice(0, 300);
+      var st = String(e.start || '').trim() || null, day = /^\d{4}-\d{2}-\d{2}$/.test(String(e.day || '')) && !isNaN(new Date(e.day + 'T12:00:00')) ? e.day : null;
+      var ids = who ? staff.filter(function(x){ return String(x.email || '').toLowerCase() === lw || String(x.display_name || '').trim().toLowerCase() === lw; }) : [];
+      if(who && !ids.length) ids = staff.filter(function(x){ return x.role === 'field' && String(x.display_name || '').trim().toLowerCase().indexOf(lw + ' ') === 0; });
+      var one = ids.length === 1 ? ids[0] : null;
+      var err = !who ? 'Tech missing' : !ids.length ? 'No tech matches "' + who.slice(0, 60) + '"' : ids.length > 1 ? 'More than one person matches "' + who.slice(0, 60) + '"'
+        : one.role !== 'field' ? one.display_name + ' isn’t a field tech' : !day ? 'Date not understood' : st && !HHMM.test(st) ? 'Start time not understood' : addr.length < 3 ? 'Address missing' : null;
+      return { line: e.line || i + 1, ord: i + 1, who: who.slice(0, 80), staff_id: one ? one.user_id : null, name: one ? one.display_name : null, day: day, start: st, address: addr, error: err, first: false };
+    });
+    var best = {};
+    rows.forEach(function(r){ if(r.error) return; var k = r.staff_id + '|' + r.day, b = best[k];
+      if(!b || (r.start && (!b.start || r.start < b.start))) best[k] = r; });
+    Object.keys(best).forEach(function(k){ best[k].first = true; });
+    var saved = 0, days = [];
+    if(a && a.p_save){
+      rows.forEach(function(r){ if(r.first && days.indexOf(r.day) < 0) days.push(r.day); });
+      ctx.store.hub_ontime_first_jobs = tbl(ctx, 'hub_ontime_first_jobs').filter(function(f){ return !(f.source === 'csv' && days.indexOf(f.day) >= 0); });
+      rows.forEach(function(r){ if(!r.first) return; saved++;
+        ctx.store.hub_ontime_first_jobs.push({ staff_id: r.staff_id, day: r.day, source: 'csv', address: r.address, start_time: r.start, set_by: (ctx.me || {}).user_id, set_at: new Date().toISOString() });
+        geoRequest(ctx, r.address); });
+    }
+    return { rows: rows, saved: saved, days: days, errors: rows.filter(function(r){ return r.error; }).length };
+  };
+  D.rpcs.hub_ontime_geocode_set = function(a, ctx){
+    if(!isMgr(ctx)) throw new Error('Only managers can fix job locations');
+    a = a || {};
+    var n = norm(a.p_address); if(!n) throw new Error('Add the address.');
+    var g = geoRow(ctx, a.p_address);
+    if(!g){ g = { norm: n, address: String(a.p_address).trim(), tries: 0 }; tbl(ctx, 'hub_ontime_geocodes').push(g); }
+    if(a.p_lat == null && a.p_lng == null) Object.assign(g, { status: 'pending', lat: null, lng: null, matched: null, tries: 0 });
+    else {
+      var la = +a.p_lat, ln = +a.p_lng;
+      if(a.p_lat == null || a.p_lng == null || !isFinite(la) || !isFinite(ln) || la < -90 || la > 90 || ln < -180 || ln > 180) throw new Error('Latitude must be between -90 and 90 and longitude between -180 and 180.');
+      Object.assign(g, { status: 'manual', lat: la, lng: ln, matched: null });
+    }
+    return geo(ctx, a.p_address);
+  };
+  D.rpcs.hub_ontime_test_job = function(a, ctx){
+    if((ctx.me || {}).role !== 'admin') throw new Error('Only an admin can use Test Mode');
+    return testJob(ctx, (ctx.me || {}).user_id);
+  };
+  D.rpcs.hub_ontime_test_job_set = function(a, ctx){
+    if((ctx.me || {}).role !== 'admin') throw new Error('Only an admin can use Test Mode');
+    a = a || {};
+    var uid = (ctx.me || {}).user_id, addr = String(a.p_address || '').trim().slice(0, 300), la = a.p_lat, ln = a.p_lng;
+    ctx.store.hub_ontime_test_jobs = tbl(ctx, 'hub_ontime_test_jobs').filter(function(x){ return x.staff_id !== uid; });
+    if(!addr && la == null && ln == null) return null;
+    if((la == null) !== (ln == null) || (la != null && (!isFinite(+la) || !isFinite(+ln) || +la < -90 || +la > 90 || +ln < -180 || +ln > 180))) throw new Error('Latitude must be between -90 and 90 and longitude between -180 and 180.');
+    if(la == null && addr.length < 3) throw new Error('Add an address or a latitude and longitude.');
+    ctx.store.hub_ontime_test_jobs.push({ staff_id: uid, address: addr, lat: la == null ? null : +la, lng: ln == null ? null : +ln, set_at: new Date().toISOString() });
+    if(la == null) geoRequest(ctx, addr);
+    return testJob(ctx, uid);
+  };
+  // The hub-geocode Edge Function: works the pending queue (a manual location is never overwritten).
+  D.fns['hub-geocode'] = function(body, ctx){
+    if(!isMgr(ctx)) return { error: 'denied' };
+    var out = { ok: true, done: 0, found: 0, not_found: 0, errors: 0 };
+    tbl(ctx, 'hub_ontime_geocodes').forEach(function(g){
+      if(g.status !== 'pending') return;
+      var r = fakeGeocode(ctx, g.address);
+      Object.assign(g, { status: r.status, lat: r.lat == null ? null : r.lat, lng: r.lng == null ? null : r.lng, matched: r.matched || null, tries: (g.tries || 0) + 1, geocoded_at: new Date().toISOString() });
+      out.done++; out[r.status === 'ok' ? 'found' : 'not_found']++;
+    });
+    return out;
+  };
+
   // Test hook: after setting HQDemo.ontimeNow, sample check-ins for that day instead (test rows and settings kept).
   D.ontime = {
     demoNow: function(){ return demoNow(D.makeCtx(D.ensureStore(), D.me)); },
+    firstJob: function(uid, day){ return firstJob(D.makeCtx(D.ensureStore(), D.me), uid, day); },
     reseed: function(){
       var ctx = D.makeCtx(D.ensureStore(), D.me);
       ctx.store.hub_ontime_days = tbl(ctx, 'hub_ontime_days').filter(function(d){ return d.is_test; });

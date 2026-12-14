@@ -11,6 +11,7 @@
   D.store = D.store || null;
   D.seeders = D.seeders || [];
   D.rpcs = D.rpcs || {};
+  D.fns = D.fns || {};
   // ServiceMinder jobs are for the pilot list only: the demo answers locally that nobody is on it (no request leaves the page)
   // and carries no made-up jobs.
   D.rpcs.hub_sm_me = function(){ return { can: false }; };
@@ -553,7 +554,14 @@
     client.removeAllChannels = function(){ return Promise.resolve([]); };
     client.getChannels = function(){ return []; };
     client.storage = { from: bucket };
-    client.functions = { invoke: function(){ return Promise.resolve({ data: null, error: naErr() }); } };
+    // Edge Functions a demo seeder stands in for (HQDemo.fns[name](body, ctx)); any other name is unavailable.
+    client.functions = { invoke: function(name, opts){
+      var fn = D.fns && D.fns[name];
+      if(typeof fn !== 'function') return Promise.resolve({ data: null, error: naErr() });
+      return Promise.resolve().then(function(){ return fn((opts && opts.body) || {}, ctx); }).then(
+        function(data){ return { data: data === undefined ? null : data, error: null }; },
+        function(e){ return { data: null, error: { message: String(e && e.message || e) } }; });
+    } };
     client.realtime = { setAuth: function(){}, connect: function(){}, disconnect: function(){} };
     return client;
   };

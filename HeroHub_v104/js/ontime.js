@@ -1,22 +1,33 @@
-// On-Time (managers and admins; docs/superpowers/specs/2026-12-14-ontime-design.md, step 1). Loaded on first open
-// (js/lazy.js). Two tabs:
+// On-Time (managers and admins; docs/superpowers/specs/2026-12-14-ontime-design.md, steps 1 and 2). Loaded on first
+// open (js/lazy.js). Tabs:
 //   Today     every active field tech for the day as a card: green on time, red late or wrong place, amber low GPS
-//             accuracy, gray not yet; check-in time, place and distance. Techs not expected that day (time off, a
-//             holiday, a first-job day until step 2) are listed under it. Day arrows look back or ahead.
+//             accuracy or needs review, gray not yet; check-in time, place and distance. On first-job days a card not
+//             yet checked in shows that tech's first-job address. Techs not expected that day (time off, a holiday,
+//             no first job) are listed under it. Day arrows look back or ahead.
 //             "Show Test Check-Ins" (kept on this device) adds admins' Test Mode rows, marked Test.
+//   First Jobs (step 2) each tech's first job for a day (default: today in the morning, tomorrow from noon, moved on to
+//             the next first-job day): where it comes from (ServiceMinder, CSV or Manual), the address, whether the
+//             map found it. Edit sets a manual override (or clears it); Fix Location types a lat/lng for an address
+//             the map couldn't find. Upload Schedule reads a CSV of the day's jobs (tech name or email, date, start
+//             time, address; header names are matched loosely), shows a preview with each row's problem, and saves
+//             the first job per tech. Saves ask the hub-geocode Edge Function to place new addresses.
 //   Settings  every On-Time setting (hub_ontime_settings). Admins edit and save (hub_ontime_settings_set); managers
 //             read only. Admins also get a Test Mode tab: a fake date, time and location for this device
 //             (js/ontime-checkin.js reads it), and Clear My Test Check-Ins.
 // Database: hub_ontime_board, hub_ontime_settings, hub_ontime_settings_set, hub_ontime_clear_my_tests
-// (docs/migrations/20261214120000_ontime_step1.sql).
+// (docs/migrations/20261214120000_ontime_step1.sql); hub_ontime_first_jobs, hub_ontime_first_job_set,
+// hub_ontime_first_jobs_import, hub_ontime_geocode_set, hub_ontime_test_job, hub_ontime_test_job_set and the hub-geocode
+// Edge Function (docs/migrations/20261215120000_ontime_step2.sql, docs/edge-functions/hub-geocode/).
 (function(){
   'use strict';
   var SHOW_TEST_KEY = 'hh-ontime-show-test';
   var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   var REPORT = [['office', 'Office'], ['first_job', 'First Job'], ['none', 'No Check-In']];
-  var REASONS = { time_off: 'Time off', holiday: 'Company holiday', day_off: 'No check-in this day', first_job_pending: 'First-job day: check-in comes in the next update', not_field: 'Not a field tech', not_staff: 'Not active' };
-  var st = { tab: 'today', day: null, board: null, settings: null, loading: false, err: '', saving: false, draft: null };
+  var REASONS = { time_off: 'Time off', holiday: 'Company holiday', day_off: 'No check-in this day', no_first_job: 'No first job this day', first_job_pending: 'First-job day', not_field: 'Not a field tech', not_staff: 'Not active' };
+  function fresh(){ return { tab: 'today', day: null, board: null, settings: null, loading: false, err: '', saving: false, draft: null,
+    fj: { day: null, data: null, loading: false, err: '' }, testJob: undefined }; }
+  var st = fresh();
 
   function $(id){ return document.getElementById(id); }
   function db(){ return window.HubDB && window.HubDB.client; }
@@ -65,15 +76,18 @@
     var r = p.day_row;
     if(r){
       var t = OT().sayResult ? OT().sayResult(r) : { title: r.result };
-      var tone = { on_time: 'ok', late: 'bad', wrong_location: 'bad', low_accuracy: 'warn', no_checkin: 'bad' }[r.result] || 'idle';
-      var label = { on_time: 'On Time', late: 'Late', wrong_location: 'Wrong Location', low_accuracy: 'Low GPS', no_checkin: 'No Check-In' }[r.result] || r.result;
+      var tone = { on_time: 'ok', late: 'bad', wrong_location: 'bad', low_accuracy: 'warn', no_checkin: 'bad', needs_review: 'warn' }[r.result] || 'idle';
+      var label = { on_time: 'On Time', late: 'Late', wrong_location: 'Wrong Location', low_accuracy: 'Low GPS', no_checkin: 'No Check-In', needs_review: 'Needs Review' }[r.result] || r.result;
       var line = r.result === 'no_checkin' ? 'Nothing by ' + clock(r.start_time) :
         [String(r.time_label || ''), r.target_label || '', r.distance_m != null ? meters(r.distance_m) + ' away' : ''].filter(Boolean).join(' · ');
       if(r.result === 'late') line += ' · ' + r.minutes_late + ' min late';
       if(r.result === 'low_accuracy') line += ' · GPS within ' + meters(r.accuracy_m);
-      return { tone: tone, label: label, line: line, title: t.title };
+      if(r.result === 'needs_review') line += (r.minutes_late ? ' · ' + r.minutes_late + ' min late' : '') + ' · address not found on the map';
+      return { tone: tone, label: label, line: line, title: t.title, addr: r.target_type === 'first_job' ? r.target_address : '' };
     }
     if(!p.expected) return { tone: 'off', label: 'Not Expected', line: REASONS[p.reason] || '' };
+    var tg = p.target || {};
+    if(tg.type === 'first_job') return { tone: 'idle', label: 'Not Yet', line: 'No check-in yet · start ' + clock(st.board && st.board.start_time) + (p.reason === 'target_unknown' ? ' · address not found on the map' : ''), addr: tg.address || '' };
     return { tone: 'idle', label: 'Not Yet', line: 'No check-in yet · start ' + clock(st.board && st.board.start_time) };
   }
   var BADGE = { ok: 'is-ok', bad: 'is-bad', warn: 'is-warn', idle: '', off: '' };
@@ -83,12 +97,13 @@
     var root = $('ontime-root'); if(!root) return;
     var html = hero() + '<div class="ot-page">' + head() + tabs();
     if(st.tab === 'settings') html += settingsHtml();
+    else if(st.tab === 'jobs') html += jobsHtml();
     else if(st.tab === 'test' && isAdmin()) html += st.settings ? testHtml() : (st.err ? todayHtml() : '<p class="ot-mt" role="status">Loading…</p>');
     else html += todayHtml();
     root.innerHTML = html + '</div>';
   }
   function tabs(){
-    return '<div class="m3-tabs ot-tabs" role="tablist">' + [['today', 'Today'], ['settings', 'Settings']].concat(isAdmin() ? [['test', 'Test Mode']] : []).map(function(t){
+    return '<div class="m3-tabs ot-tabs" role="tablist">' + [['today', 'Today'], ['jobs', 'First Jobs'], ['settings', 'Settings']].concat(isAdmin() ? [['test', 'Test Mode']] : []).map(function(t){
       return '<button type="button" class="m3-tab" role="tab" aria-selected="' + (st.tab === t[0]) + '" data-ot-tab="' + t[0] + '">' + t[1] + '</button>';
     }).join('') + '</div>';
   }
@@ -108,9 +123,9 @@
     if(st.err) return hqHero({ icon: 'clock-hour-4', title: 'On-Time', sub: 'Not loaded', body: '<div class="pgx-say">Couldn’t load On-Time</div><p class="pgh-sub">' + esc(st.err) + '</p><button type="button" class="pgh-btn" data-ot-retry>' + ic('refresh', 20) + '<span>Try again</span></button>' });
     if(!st.board) return hqHero({ icon: 'clock-hour-4', title: 'On-Time', sub: 'Loading…', body: '<p class="pgh-sub" role="status">Loading today…</p>' });
     var c = counts(), sub = dayName(st.board.day) + ' · ' + dayWords(), body;
-    if(!c.all) body = '<div class="empty-headline ot-empty-h">' + (st.board.report_to === 'none' ? 'No check-ins today' : st.board.report_to === 'first_job' ? 'First-job day' : 'Nobody expected') + '</div><p class="pgh-sub">' + esc(st.board.report_to === 'first_job' ? 'Check-ins at first jobs come in the next update.' : 'Field techs check in on office days with Start My Day.') + '</p>';
+    if(!c.all) body = '<div class="empty-headline ot-empty-h">' + (st.board.report_to === 'none' ? 'No check-ins today' : st.board.report_to === 'first_job' ? 'No first jobs' : 'Nobody expected') + '</div><p class="pgh-sub">' + esc(st.board.report_to === 'first_job' ? 'Techs with a first job check in there with Start My Day. Set first jobs on the First Jobs tab.' : 'Field techs check in with Start My Day.') + '</p>';
     else body = '<div class="pgh-big ot-big">' + (c.all - c.idle) + ' <small>of ' + c.all + ' checked in</small></div>' +
-      '<div class="pgh-chips">' + (c.ok ? '<span class="pgh-chip">' + c.ok + ' on time</span>' : '') + (c.bad ? '<span class="pgh-chip">' + c.bad + ' late or wrong location</span>' : '') + (c.warn ? '<span class="pgh-chip">' + c.warn + ' low GPS</span>' : '') + (c.idle ? '<span class="pgh-chip">' + c.idle + ' not yet</span>' : '') + '</div>';
+      '<div class="pgh-chips">' + (c.ok ? '<span class="pgh-chip">' + c.ok + ' on time</span>' : '') + (c.bad ? '<span class="pgh-chip">' + c.bad + ' late or wrong location</span>' : '') + (c.warn ? '<span class="pgh-chip">' + c.warn + ' for review</span>' : '') + (c.idle ? '<span class="pgh-chip">' + c.idle + ' not yet</span>' : '') + '</div>';
     return hqHero({ icon: 'clock-hour-4', title: 'On-Time', sub: sub, cls: 'ot-pgh', body: body });
   }
   function head(){
@@ -133,8 +148,8 @@
     var people = b.people || [], exp = people.filter(function(p){ return p.expected || p.day_row; }), off = people.filter(function(p){ return !p.expected && !p.day_row; });
     var shadow = st.settings && st.settings.shadow_mode && window.hqHero && window.hqHero.phone() ? '<div class="hq-alert is-info ot-mt">' + ic('info') + '<span>Shadow mode is on: results are recorded and shown here, but don’t count toward bonuses yet.</span></div>' : '';
     var list = exp.length ? '<div class="ot-grid">' + exp.map(card).join('') + '</div>'
-      : '<div class="ot-none m-card">' + ic('calendar-event', 22) + '<div><b>' + esc(b.report_to === 'first_job' ? 'First-job day' : b.report_to === 'none' ? 'No check-in this day' : 'Nobody expected') + '</b><p>' +
-        esc(b.report_to === 'first_job' ? 'On first-job days techs will check in at their first job. That comes in the next update.' : b.report_to === 'none' ? 'Change where to report on the Settings tab if this day needs a check-in.' : 'No field tech is expected to check in this day.') + '</p></div></div>';
+      : '<div class="ot-none m-card">' + ic('calendar-event', 22) + '<div><b>' + esc(b.report_to === 'first_job' ? 'No first jobs this day' : b.report_to === 'none' ? 'No check-in this day' : 'Nobody expected') + '</b><p>' +
+        esc(b.report_to === 'first_job' ? 'A tech with no first job isn’t expected. Set or upload first jobs on the First Jobs tab.' : b.report_to === 'none' ? 'Change where to report on the Settings tab if this day needs a check-in.' : 'No field tech is expected to check in this day.') + '</p></div></div>';
     var offHtml = off.length && exp.length ? '<h3 class="ot-sec">Not Expected</h3><ul class="ot-off">' + off.map(function(p){ return '<li><span class="ot-av is-off">' + esc(initials(p.name)) + '</span><span><b>' + esc(p.name) + '</b><small>' + esc(REASONS[p.reason] || '') + '</small></span></li>'; }).join('') + '</ul>' : '';
     return nav + shadow + list + offHtml;
   }
@@ -143,8 +158,266 @@
     return '<article class="ot-pc is-' + s.tone + (p.is_test ? ' is-test' : '') + '" data-ot-person="' + esc(p.staff_id) + '" data-ot-tone="' + s.tone + '">' +
       '<span class="ot-av">' + esc(initials(p.name)) + '</span>' +
       '<div class="ot-pm"><div class="ot-pn"><b>' + esc(p.name) + '</b>' + (p.is_test ? '<em class="ot-testtag">Test</em>' : '') + '</div>' +
-      '<p class="ot-pl">' + esc(s.line) + '</p></div>' +
+      '<p class="ot-pl">' + esc(s.line) + '</p>' + (s.addr ? '<p class="ot-pl ot-paddr">' + ic('map-point', 16) + '<span>' + esc(s.addr) + '</span></p>' : '') + '</div>' +
       '<span class="hq-dot-badge ' + BADGE[s.tone] + '">' + esc(s.label) + '</span></article>';
+  }
+
+  // ---------- First Jobs (step 2) ----------
+  var SRC = { serviceminder: 'ServiceMinder', csv: 'CSV', manual: 'Manual', test: 'Test' };
+  var GEO = { ok: ['is-ok', 'Location OK'], manual: ['is-info', 'Set by Hand'], not_found: ['is-bad', 'Not Found'], error: ['is-bad', 'Not Found'], pending: ['is-warn', 'Finding Location'] };
+  function dow(k){ return new Date(k + 'T12:00:00').getDay(); }
+  function flagged(j){ return !!j && (j.geo_status === 'not_found' || j.geo_status === 'error'); }
+  function nextJobDay(k){
+    var rep = (st.settings || {}).report_to; if(!rep) return k;
+    for(var i = 0; i < 7; i++){ var d = addDays(k, i); if(rep[dow(d)] === 'first_job') return d; }
+    return k;
+  }
+  async function loadSettings(){
+    if(st.settings || !db()) return;
+    try{ var s = await db().from('hub_ontime_settings').select('*').eq('id', 1).maybeSingle(); if(s && s.data) st.settings = s.data; }catch(e){}
+  }
+  async function loadJobs(){
+    if(!db() || !window.authUser) return;
+    var f = st.fj; f.loading = true; f.err = ''; paint();
+    try{
+      await loadSettings();
+      var first = !f.day;
+      var r = await db().rpc('hub_ontime_first_jobs', { p_day: f.day });
+      if(r.error) throw r.error;
+      var d = r.data || null;
+      // The default day (today, or tomorrow from noon) moves on to the next first-job day.
+      if(first && d && d.report_to !== 'first_job'){
+        var nd = nextJobDay(d.day);
+        if(nd !== d.day){ r = await db().rpc('hub_ontime_first_jobs', { p_day: nd }); if(r.error) throw r.error; d = r.data || null; }
+      }
+      f.data = d; f.day = d ? d.day : f.day;
+    }catch(e){
+      if(window.console) console.warn('Hero HQ: On-Time first jobs', e);
+      f.err = /could not find the function|does not exist|schema cache/i.test(errText(e)) ? 'First jobs aren’t set up in the database yet.' : navigator.onLine === false ? 'You’re offline.' : 'Check your connection and try again.';
+    }
+    f.loading = false; paint();
+  }
+  // Ask hub-geocode to place any new addresses (it works the database's queue). Never blocks a save.
+  async function geocodeNow(){
+    try{ var r = await db().functions.invoke('hub-geocode', { body: {} }); return r && r.data; }catch(e){ return null; }
+  }
+  function dayTag(k){ var today = (st.fj.data && st.fj.data.today) || nyToday(); return k === today ? 'Today, ' : k === addDays(today, 1) ? 'Tomorrow, ' : ''; }
+  function jobsHtml(){
+    var f = st.fj, d = f.data, day = f.day || (d && d.day);
+    var nav = '<div class="ot-bar"><div class="ot-daynav" role="group" aria-label="Day">' +
+      '<button type="button" class="ot-ib" data-ot-fjday="-1" aria-label="Previous day">' + ic('chevron-left', 20) + '</button>' +
+      '<span class="ot-dayl">' + esc(day ? dayTag(day) + dayName(day) : 'Loading…') + '</span>' +
+      '<button type="button" class="ot-ib" data-ot-fjday="1" aria-label="Next day">' + ic('chevron-right', 20) + '</button></div>' +
+      '<label class="m3-btn is-outlined ot-upl">' + ic('document', 20) + '<span>Upload Schedule</span><input type="file" accept=".csv,text/csv,text/plain" data-ot-fjfile></label></div>';
+    if(f.err) return nav + '<div class="hq-alert is-bad">' + ic('alert-triangle') + '<span>Couldn’t load first jobs. ' + esc(f.err) + '</span></div><button type="button" class="m3-btn is-outlined" data-ot-fjretry>' + ic('refresh', 20) + '<span>Try Again</span></button>';
+    if(!d) return nav + '<div class="ot-grid" aria-busy="true">' + [0, 1, 2].map(function(){ return '<div class="ot-pc is-skel"></div>'; }).join('') + '</div>';
+    var hint = '<p class="ot-hint">Where each tech checks in on ' + esc(DAYS[dow(d.day)]) + ': a manual override first, then the uploaded schedule, then ServiceMinder. ' +
+      (d.day === d.today && d.now_local && d.now_local.slice(11) >= '07:00' ? 'ServiceMinder’s answer is frozen at 7:00 AM; overrides and uploads still apply.' : 'ServiceMinder’s answer is frozen at 7:00 AM that day.') + '</p>';
+    if(d.report_to !== 'first_job'){
+      return nav + '<div class="ot-none m-card">' + ic('calendar-event', 22) + '<div><b>' + esc(DAYS[dow(d.day)] + (d.report_to === 'office' ? ' is an office day' : ' has no check-in')) + '</b><p>First jobs only count on first-job days.</p>' +
+        '<button type="button" class="m3-btn is-outlined ot-mt" data-ot-fjnext>' + ic('chevron-right', 20) + '<span>Next First-Job Day</span></button></div></div>';
+    }
+    var people = d.people || [];
+    var withJob = people.filter(function(p){ return p.job && p.reason !== 'time_off' && p.reason !== 'holiday'; });
+    var without = people.filter(function(p){ return withJob.indexOf(p) < 0; });
+    var bad = withJob.filter(function(p){ return flagged(p.job); }).length;
+    var alert = bad ? '<div class="hq-alert is-warn" data-ot-fjflag>' + ic('alert-triangle') + '<span>' + bad + (bad === 1 ? ' address' : ' addresses') + ' couldn’t be found on the map. Fix the location so the check-in can be measured; until then it is saved for review.</span></div>' : '';
+    var list = withJob.length ? '<div class="ot-grid">' + withJob.map(fjCard).join('') + '</div>'
+      : '<div class="ot-none m-card">' + ic('calendar-event', 22) + '<div><b>No first jobs yet</b><p>They come from ServiceMinder, or upload the schedule, or set one for a tech below.</p></div></div>';
+    var rest = without.length ? '<h3 class="ot-sec">No First Job</h3><ul class="ot-off ot-fjoff">' + without.map(function(p){
+      return '<li data-ot-fj="' + esc(p.staff_id) + '"><span class="ot-av is-off">' + esc(initials(p.name)) + '</span><span><b>' + esc(p.name) + '</b><small>' + esc(REASONS[p.reason] || (p.job ? '' : 'No first job this day')) + '</small></span>' +
+        (p.reason === 'time_off' || p.reason === 'holiday' ? '' : '<button type="button" class="m3-btn is-text ot-fjset" data-ot-fjedit="' + esc(p.staff_id) + '">Set</button>') + '</li>';
+    }).join('') + '</ul>' : '';
+    return nav + hint + alert + list + rest;
+  }
+  function fjCard(p){
+    var j = p.job || {}, g = GEO[j.geo_status] || GEO.pending, src = j.source || 'serviceminder';
+    var meta = [j.start ? 'Job at ' + clock(j.start) : '', j.frozen_at ? 'As of 7:00 AM' : '', p.reason === 'target_unknown' ? 'Check-in saved for review until fixed' : ''].filter(Boolean).join(' · ');
+    return '<article class="ot-fj' + (flagged(j) ? ' is-flag' : '') + '" data-ot-fj="' + esc(p.staff_id) + '" data-ot-src="' + esc(src) + '" data-ot-geo="' + esc(j.geo_status || '') + '">' +
+      '<div class="ot-fjh"><span class="ot-av">' + esc(initials(p.name)) + '</span><b>' + esc(p.name) + '</b><span class="ot-src is-' + esc(src) + '">' + esc(SRC[src] || src) + '</span></div>' +
+      '<p class="ot-fjaddr">' + ic('map-point', 18) + '<span>' + esc(j.address || 'No address') + '</span></p>' +
+      (meta ? '<p class="ot-fjmeta">' + esc(meta) + '</p>' : '') +
+      '<div class="ot-fjf"><span class="hq-dot-badge ' + g[0] + '">' + esc(g[1]) + '</span><span class="ot-fjb">' +
+      (flagged(j) ? '<button type="button" class="m3-btn is-outlined" data-ot-fjfix="' + esc(p.staff_id) + '">Fix Location</button>' : '') +
+      '<button type="button" class="m3-btn is-outlined" data-ot-fjedit="' + esc(p.staff_id) + '">' + ic('edit', 18) + '<span>Edit</span></button></span></div></article>';
+  }
+  function person(uid){ return ((st.fj.data && st.fj.data.people) || []).filter(function(p){ return p.staff_id === uid; })[0] || null; }
+  function srcLine(label, a){ return a ? '<p class="ot-fjsrc"><b>' + esc(label) + ':</b> ' + esc(a.address) + (a.start ? ' · ' + esc(clock(a.start)) : '') + '</p>' : ''; }
+  function openEdit(uid){
+    var p = person(uid); if(!p || !window.hhSheet) return;
+    var day = st.fj.data.day, m = p.manual;
+    var body = document.createElement('div'); body.className = 'ot ot-sheet';
+    body.innerHTML = '<p class="ot-hint">' + esc(p.name + '’s first job on ' + dayName(day, true) + '. An address set here wins over the uploaded schedule and ServiceMinder.') + '</p>' +
+      srcLine('ServiceMinder', p.sm) + srcLine('Uploaded Schedule', p.csv) +
+      '<div class="field-row"><label class="field-label" for="ot-fj-addr">Address</label><input class="field-input" id="ot-fj-addr" type="text" autocomplete="off" value="' + esc(m ? m.address : '') + '"><small class="ot-hint">Street, city and ZIP</small></div>' +
+      '<div class="field-row"><label class="field-label" for="ot-fj-start">Job Start Time (Optional)</label><input class="field-input" id="ot-fj-start" type="time" value="' + esc(m && m.start ? m.start : '') + '"></div>';
+    function save(addr){
+      var start = body.querySelector('#ot-fj-start').value;
+      return Promise.resolve(db().rpc('hub_ontime_first_job_set', { p_staff: uid, p_day: day, p_address: addr, p_start: addr ? (start || null) : null })).then(function(res){
+        if(res.error){ snack('Couldn’t save. ' + errText(res.error), { kind: 'error' }); return false; }
+        snack(addr ? 'First job saved' : 'Override cleared');
+        (addr ? geocodeNow() : Promise.resolve()).then(loadJobs);
+        return true;
+      });
+    }
+    var actions = [{ label: 'Cancel', kind: 'text', run: function(){} }];
+    if(m) actions.push({ label: 'Clear Override', kind: 'danger', run: function(){ return save(''); } });
+    actions.push({ label: 'Save', kind: 'filled', run: function(){
+      var a = body.querySelector('#ot-fj-addr').value.trim();
+      if(a.length < 3){ snack('Add the street address.', { kind: 'error' }); return false; }
+      return save(a);
+    } });
+    window.hhSheet({ title: m ? 'Edit First Job' : 'Set First Job', body: body, wide: 480, actions: actions });
+    setTimeout(function(){ var c = body.querySelector('#ot-fj-addr'); if(c) c.focus(); }, 250);
+  }
+  function openFix(uid){
+    var p = person(uid); if(!p || !p.job || !window.hhSheet) return;
+    var addr = p.job.address;
+    var body = document.createElement('div'); body.className = 'ot ot-sheet';
+    body.innerHTML = '<p class="ot-fjaddr">' + ic('map-point', 18) + '<span>' + esc(addr) + '</span></p>' +
+      '<p class="ot-hint">The map couldn’t find this address. Type its latitude and longitude (in a map app, press and hold the spot to see them), or check the address and try the map again.</p>' +
+      '<div class="row2"><div class="field-row"><label class="field-label" for="ot-fx-lat">Latitude</label><input class="field-input" id="ot-fx-lat" type="number" step="any" inputmode="decimal"></div>' +
+      '<div class="field-row"><label class="field-label" for="ot-fx-lng">Longitude</label><input class="field-input" id="ot-fx-lng" type="number" step="any" inputmode="decimal"></div></div>';
+    function send(lat, lng){
+      return Promise.resolve(db().rpc('hub_ontime_geocode_set', { p_address: addr, p_lat: lat, p_lng: lng })).then(function(res){
+        if(res.error){ snack('Couldn’t save. ' + errText(res.error), { kind: 'error' }); return false; }
+        if(lat == null){ snack('Trying the map again'); geocodeNow().then(loadJobs); } else { snack('Location saved'); loadJobs(); }
+        return true;
+      });
+    }
+    window.hhSheet({ title: 'Fix Location', body: body, wide: 480, actions: [
+      { label: 'Cancel', kind: 'text', run: function(){} },
+      { label: 'Try the Map Again', kind: 'outlined', run: function(){ return send(null, null); } },
+      { label: 'Save Location', kind: 'filled', run: function(){
+        var la = body.querySelector('#ot-fx-lat').value, ln = body.querySelector('#ot-fx-lng').value;
+        if(la === '' || ln === '' || !isFinite(la) || !isFinite(ln) || Math.abs(+la) > 90 || Math.abs(+ln) > 180){ snack('Latitude must be between -90 and 90 and longitude between -180 and 180.', { kind: 'error' }); return false; }
+        return send(+la, +ln);
+      } }
+    ] });
+  }
+
+  // ---------- CSV upload ----------
+  // Reads the text into rows of cells: quotes, doubled quotes, CRLF, a BOM, and comma, semicolon or tab separators.
+  function parseCsv(text){
+    text = String(text || '').replace(/^﻿/, '');
+    var first = text.split(/\r?\n/)[0] || '', sep = [',', ';', '\t'].sort(function(a, b){ return first.split(b).length - first.split(a).length; })[0];
+    var rows = [], row = [], cell = '', q = false;
+    for(var i = 0; i < text.length; i++){
+      var ch = text[i];
+      if(q){ if(ch === '"'){ if(text[i + 1] === '"'){ cell += '"'; i++; } else q = false; } else cell += ch; continue; }
+      if(ch === '"') q = true;
+      else if(ch === sep){ row.push(cell); cell = ''; }
+      else if(ch === '\n' || ch === '\r'){ if(ch === '\r' && text[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; }
+      else cell += ch;
+    }
+    if(cell !== '' || row.length){ row.push(cell); rows.push(row); }
+    return rows.filter(function(r){ return r.some(function(c){ return String(c).trim() !== ''; }); });
+  }
+  // Which column is which, by forgiving header names.
+  var HEAD = {
+    email: ['email', 'emailaddress', 'techemail', 'employeeemail', 'mail'],
+    who: ['tech', 'technician', 'techname', 'name', 'employee', 'employeename', 'staff', 'worker', 'crew', 'assigned', 'assignedto', 'agent', 'serviceagent', 'who', 'person', 'technicianname', 'fullname'],
+    date: ['date', 'day', 'jobdate', 'scheduleddate', 'servicedate', 'appointmentdate', 'scheduled', 'startdate', 'datetime', 'scheduledfor', 'when'],
+    start: ['start', 'starttime', 'time', 'arrival', 'arrivaltime', 'appttime', 'appointmenttime', 'jobtime', 'scheduledtime', 'begin', 'timestart'],
+    address: ['address', 'street', 'streetaddress', 'location', 'jobaddress', 'serviceaddress', 'address1', 'addressline1', 'site', 'customeraddress', 'jobsite'],
+    city: ['city', 'town'], state: ['state', 'st'], zip: ['zip', 'zipcode', 'postalcode', 'postal', 'postcode']
+  };
+  function columns(head){
+    var keys = head.map(function(h){ return String(h || '').toLowerCase().replace(/[^a-z0-9]/g, ''); }), col = {};
+    Object.keys(HEAD).forEach(function(k){ var i = keys.findIndex(function(h){ return HEAD[k].indexOf(h) >= 0; }); if(i >= 0) col[k] = i; });
+    var loose = [['email', /email/], ['who', /tech|name|employee|staff|crew|assigned/], ['date', /date|day/], ['start', /time|start|arriv/], ['address', /address|street|location/], ['zip', /zip|postal/], ['city', /city/]];
+    loose.forEach(function(l){ if(col[l[0]] != null) return; var i = keys.findIndex(function(h, n){ return l[1].test(h) && Object.keys(col).every(function(k){ return col[k] !== n; }); }); if(i >= 0) col[l[0]] = i; });
+    return col;
+  }
+  function pad2(n){ return String(n).padStart(2, '0'); }
+  function parseDate(v, fallback){
+    v = String(v || '').trim(); if(!v) return fallback;
+    var m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(v); if(m) return m[1] + '-' + pad2(m[2]) + '-' + pad2(m[3]);
+    m = /^(\d{1,2})[\/\-.](\d{1,2})(?:[\/\-.](\d{2,4}))?/.exec(v);
+    if(m){ var y = m[3] ? (m[3].length === 2 ? '20' + m[3] : m[3]) : (fallback || nyToday()).slice(0, 4); return y + '-' + pad2(m[1]) + '-' + pad2(m[2]); }
+    var d = new Date(v); if(!isNaN(d)) return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+    return v;   // the database says "Date not understood"
+  }
+  function parseTime(v){
+    v = String(v || '').trim(); if(!v) return '';
+    var m = /(\d{1,2})(?::(\d{2}))?(?::\d{2})?\s*([AaPp])\.?[Mm]?\.?\b/.exec(v) || /(?:^|[T\s])(\d{1,2}):(\d{2})/.exec(v) || /^(\d{1,2})(\d{2})$/.exec(v);
+    if(!m) return v;
+    var h = +m[1], mi = m[2] ? +m[2] : 0, ap = m[3] ? m[3].toLowerCase() : '';
+    if(ap === 'p' && h < 12) h += 12; if(ap === 'a' && h === 12) h = 0;
+    return h < 24 && mi < 60 ? pad2(h) + ':' + pad2(mi) : v;
+  }
+  function csvRows(text){
+    var all = parseCsv(text); if(all.length < 2) return { error: 'No rows found. The file needs a header row and columns for the tech, date, start time and address.' };
+    var col = columns(all[0]);
+    if(col.who == null && col.email == null) return { error: 'Couldn’t find a column for the tech’s name or email.' };
+    if(col.address == null) return { error: 'Couldn’t find an address column.' };
+    var fallback = st.fj.day || nyToday();
+    var cell = function(r, k){ return col[k] == null ? '' : String(r[col[k]] == null ? '' : r[col[k]]).trim(); };
+    return { rows: all.slice(1).map(function(r, i){
+      var dateCell = cell(r, 'date');
+      var start = cell(r, 'start') || (/\d{1,2}:\d{2}/.test(dateCell.replace(/^\S+/, '')) ? dateCell.replace(/^\S+\s*/, '') : '');
+      var addr = [cell(r, 'address'), cell(r, 'city'), [cell(r, 'state'), cell(r, 'zip')].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+      return { line: i + 2, who: cell(r, 'email') || cell(r, 'who'), day: parseDate(dateCell, fallback), start: parseTime(start), address: addr };
+    }) };
+  }
+  async function upload(file){
+    if(!file) return;
+    if(file.size > 2 * 1024 * 1024){ snack('That file is too big (2 MB at most).', { kind: 'error' }); return; }
+    var text; try{ text = await file.text(); }catch(e){ snack('Couldn’t read that file.', { kind: 'error' }); return; }
+    var parsed = csvRows(text);
+    if(parsed.error){ snack(parsed.error, { kind: 'error' }); return; }
+    var res; try{ res = await db().rpc('hub_ontime_first_jobs_import', { p_rows: parsed.rows, p_save: false }); }catch(e){ res = { error: e }; }
+    if(res.error){ snack('Couldn’t check the file. ' + errText(res.error), { kind: 'error' }); return; }
+    preview(parsed.rows, res.data || {});
+  }
+  function preview(input, r){
+    var rows = r.rows || [], firsts = rows.filter(function(x){ return x.first; }), errs = rows.filter(function(x){ return x.error; });
+    var later = rows.length - firsts.length - errs.length;
+    var days = []; firsts.forEach(function(x){ if(days.indexOf(x.day) < 0) days.push(x.day); }); days.sort();
+    var body = document.createElement('div'); body.className = 'ot ot-sheet';
+    body.innerHTML = '<p class="ot-prevsum" data-ot-prevsum>' + esc(rows.length + (rows.length === 1 ? ' row' : ' rows') + ' · ' + firsts.length + ' first ' + (firsts.length === 1 ? 'job' : 'jobs') +
+        (later ? ' · ' + later + ' later ' + (later === 1 ? 'job' : 'jobs') : '') + (errs.length ? ' · ' + errs.length + (errs.length === 1 ? ' problem' : ' problems') : '')) + '</p>' +
+      (errs.length ? '<div class="hq-alert is-warn">' + ic('alert-triangle', 18) + '<span>Rows with a problem won’t be saved. Fix them in the file and upload it again, or save the rest.</span></div>' : '') +
+      (days.length ? '<p class="ot-hint">Saving replaces the uploaded schedule for ' + esc(days.map(function(k){ return dayName(k); }).join(', ')) + '. Manual overrides stay.</p>' : '') +
+      '<ul class="ot-prev">' + rows.slice(0, 300).map(function(x){
+        var tag = x.error ? '<span class="hq-dot-badge is-bad">' + esc(x.error) + '</span>' : x.first ? '<span class="hq-dot-badge is-ok">First Job</span>' : '<span class="hq-dot-badge">Later Job</span>';
+        return '<li class="' + (x.error ? 'is-bad' : x.first ? 'is-first' : '') + '" data-ot-prevrow="' + esc(x.line) + '"><span class="ot-prevn">' + esc(x.line) + '</span><div><b>' + esc(x.name || x.who || 'No tech') + '</b>' +
+          '<small>' + esc([x.day ? dayName(x.day) : '', x.start ? clock(x.start) : '', x.address].filter(Boolean).join(' · ')) + '</small>' + tag + '</div></li>';
+      }).join('') + '</ul>' + (rows.length > 300 ? '<p class="ot-hint">Showing the first 300 rows.</p>' : '');
+    var actions = [{ label: 'Cancel', kind: 'text', run: function(){} }];
+    if(firsts.length) actions.push({ label: 'Save ' + firsts.length + ' First ' + (firsts.length === 1 ? 'Job' : 'Jobs'), kind: 'filled', run: function(){
+      return Promise.resolve(db().rpc('hub_ontime_first_jobs_import', { p_rows: input, p_save: true })).then(function(res){
+        if(res.error){ snack('Couldn’t save. ' + errText(res.error), { kind: 'error' }); return false; }
+        var n = +(res.data && res.data.saved) || 0;
+        snack('Saved ' + n + ' first ' + (n === 1 ? 'job' : 'jobs'));
+        if(days.length && days.indexOf(st.fj.day) < 0){ st.fj.day = days[0]; st.fj.data = null; }
+        geocodeNow().then(loadJobs);
+        return true;
+      });
+    } });
+    window.hhSheet({ title: 'Check the Schedule', body: body, wide: 560, actions: actions });
+  }
+
+  // ---------- Test Mode: the tester's own first job ----------
+  async function loadTestJob(){
+    if(!isAdmin() || !db()) return;
+    var r; try{ r = await db().rpc('hub_ontime_test_job', {}); }catch(e){ r = { error: e }; }
+    st.testJob = r.error ? null : (r.data || null);
+    if(st.tab === 'test') paint();
+  }
+  async function saveTestJob(clear){
+    var root = $('ontime-root'), a = clear ? '' : (root.querySelector('#ot-tj-addr') || {}).value || '', la = clear ? '' : (root.querySelector('#ot-tj-lat') || {}).value || '', ln = clear ? '' : (root.querySelector('#ot-tj-lng') || {}).value || '';
+    a = a.trim();
+    if(!clear && !a && (la === '' || ln === '')){ snack('Add an address, or a latitude and longitude.', { kind: 'error' }); return; }
+    if((la === '') !== (ln === '')){ snack('Add both latitude and longitude.', { kind: 'error' }); return; }
+    var res; try{ res = await db().rpc('hub_ontime_test_job_set', { p_address: a, p_lat: la === '' ? null : +la, p_lng: ln === '' ? null : +ln }); }catch(e){ res = { error: e }; }
+    if(res.error){ snack('Couldn’t save. ' + errText(res.error), { kind: 'error' }); return; }
+    st.testJob = res.data || null;
+    snack(clear ? 'Test first job cleared' : 'Test first job saved');
+    if(st.testJob && st.testJob.geo_status === 'pending'){ await geocodeNow(); await loadTestJob(); }
+    var c = OT().testCfg ? OT().testCfg() : {};
+    if(c.preset === 'job' || c.preset === 'jobaway') saveTest({});
+    paint();
   }
 
   // ---------- settings ----------
@@ -167,7 +440,7 @@
         MONTHS.map(function(m, i){ return '<label class="ot-mrow"><span>' + m + '</span><input class="field-input" type="time" data-ot-month="' + i + '" value="' + esc(times[i] || '') + '"' + (ro ? ' disabled' : '') + '></label>'; }).join('') + '</div></section>' +
       '<section class="m-card ot-sc"><h3 class="m-card-title">Where to Report</h3><div class="ot-months">' +
         DAYS.map(function(d, i){ return '<label class="ot-mrow"><span>' + d + '</span><select class="field-input" data-ot-dow="' + i + '"' + (ro ? ' disabled' : '') + '>' + REPORT.map(function(r){ return '<option value="' + r[0] + '"' + (rep[i] === r[0] ? ' selected' : '') + '>' + r[1] + '</option>'; }).join('') + '</select></label>'; }).join('') +
-        '</div><p class="ot-hint">First-job check-ins arrive in the next update; until then those days are skipped.</p></section>' +
+        '</div><p class="ot-hint">On first-job days each tech checks in at their first job (see the First Jobs tab). A tech with no first job isn’t expected.</p></section>' +
       '<section class="m-card ot-sc"><h3 class="m-card-title">Office</h3>' +
         '<div class="field-row"><label class="field-label" for="ot-f-office_address">Address</label><input class="field-input" id="ot-f-office_address" type="text" data-ot-f="office_address" value="' + esc(s.office_address) + '"' + (ro ? ' disabled' : '') + '></div>' +
         '<div class="row2">' + num('office_lat', 'Latitude', s.office_lat, '', -90, 90, ro, 'any') + num('office_lng', 'Longitude', s.office_lng, '', -180, 180, ro, 'any') + '</div>' +
@@ -184,9 +457,13 @@
   }
 
   // ---------- Test Mode (admins, this device) ----------
-  var PRESETS = [['office', 'At the Office'], ['away', '500 m Away'], ['poor', 'Poor GPS'], ['custom', 'Custom']];
+  var PRESETS = [['office', 'At the Office'], ['away', '500 m Away'], ['job', 'At the First Job'], ['jobaway', '500 m Away From the Job'], ['poor', 'Poor GPS'], ['custom', 'Custom']];
   function presetLoc(k, s){
-    var lat = +s.office_lat, lng = +s.office_lng;
+    var lat = +s.office_lat, lng = +s.office_lng, tj = st.testJob;
+    if(k === 'job' || k === 'jobaway'){
+      if(!tj || tj.lat == null) return { lat: null, lng: null, acc: 12, label: 'no test first job yet' };
+      return k === 'job' ? { lat: +(+tj.lat + 0.0002).toFixed(6), lng: +tj.lng, acc: 12, label: 'at the test first job' } : { lat: +(+tj.lat + 0.0045).toFixed(6), lng: +tj.lng, acc: 12, label: '500 m from the test first job' };
+    }
     if(k === 'office') return { lat: +(lat + 0.0002).toFixed(6), lng: lng, acc: 12, label: 'at the office' };
     if(k === 'away') return { lat: +(lat + 0.0045).toFixed(6), lng: lng, acc: 12, label: '500 m away' };
     if(k === 'poor') return { lat: lat, lng: lng, acc: 250, label: 'poor GPS (250 m)' };
@@ -201,14 +478,28 @@
       '<label class="ot-switch"><input type="checkbox" data-ot-t="on"' + (c.on ? ' checked' : '') + '><span class="ot-sw" aria-hidden="true"></span><span>Test Mode On</span></label>' +
       '<div class="row2 ot-mt"><div class="field-row"><label class="field-label" for="ot-t-date">Fake Date</label><input class="field-input" id="ot-t-date" type="date" data-ot-t="date" value="' + esc(c.date) + '"></div>' +
       '<div class="field-row"><label class="field-label" for="ot-t-time">Fake Time</label><input class="field-input" id="ot-t-time" type="time" data-ot-t="time" value="' + esc(c.time) + '"></div></div>' +
-      '<div class="field-row"><span class="field-label">Fake Location</span><div class="m3-chips ot-chips">' + PRESETS.map(function(p){ return '<button type="button" class="m3-chip" aria-pressed="' + (c.preset === p[0]) + '" data-ot-preset="' + p[0] + '">' + p[1] + '</button>'; }).join('') + '</div></div>' +
+      '<div class="field-row"><span class="field-label">Fake Location</span><div class="m3-chips ot-chips">' + PRESETS.map(function(p){ return '<button type="button" class="m3-chip" data-no-tc aria-pressed="' + (c.preset === p[0]) + '" data-ot-preset="' + p[0] + '">' + p[1] + '</button>'; }).join('') + '</div></div>' +
       (c.preset === 'custom' ? '<div class="row3">' +
         '<div class="field-row"><label class="field-label" for="ot-t-lat">Latitude</label><input class="field-input" id="ot-t-lat" type="number" step="any" data-ot-t="lat" value="' + esc(c.lat == null ? '' : c.lat) + '"></div>' +
         '<div class="field-row"><label class="field-label" for="ot-t-lng">Longitude</label><input class="field-input" id="ot-t-lng" type="number" step="any" data-ot-t="lng" value="' + esc(c.lng == null ? '' : c.lng) + '"></div>' +
         '<div class="field-row"><label class="field-label" for="ot-t-acc">GPS Accuracy in Meters</label><input class="field-input" id="ot-t-acc" type="number" data-ot-t="acc" value="' + esc(c.acc == null ? 15 : c.acc) + '"></div></div>'
-        : '<p class="ot-hint">' + esc(c.lat + ', ' + c.lng + ', GPS within ' + c.acc + ' m') + '</p>') +
+        : '<p class="ot-hint">' + esc(c.lat == null ? 'Set a test first job below to use this place.' : c.lat + ', ' + c.lng + ', GPS within ' + c.acc + ' m') + '</p>') +
+      testJobHtml() +
       '<div class="ot-btns ot-mt"><button type="button" class="m3-btn is-filled" data-ot-try>' + ic('sunrise', 20) + '<span>Try the Check-In</span></button>' +
       '<button type="button" class="m3-btn is-outlined is-danger" data-ot-clear>' + ic('trash', 20) + '<span>Clear My Test Check-Ins</span></button></div></section>';
+  }
+  // An admin has no real jobs, so first-job days in Test Mode check in against this one (stored for this admin).
+  function testJobHtml(){
+    var tj = st.testJob, g = tj ? (GEO[tj.geo_status] || GEO.pending) : null;
+    if(tj === undefined) return '<div class="ot-tj ot-mt"><h4 class="ot-tjh">Test First Job</h4><p class="ot-hint" role="status">Loading…</p></div>';
+    return '<div class="ot-tj ot-mt" data-ot-testjob><h4 class="ot-tjh">Test First Job</h4>' +
+      '<p class="ot-hint">Tuesdays and Thursdays in Test Mode check in at this place. Type an address (the map finds it) or a latitude and longitude.</p>' +
+      (tj ? '<p class="ot-fjaddr">' + ic('map-point', 18) + '<span>' + esc(tj.address || 'Test job') + (tj.lat != null ? ' · ' + (+tj.lat).toFixed(5) + ', ' + (+tj.lng).toFixed(5) : '') + '</span><span class="hq-dot-badge ' + g[0] + '">' + esc(g[1]) + '</span></p>' : '') +
+      '<div class="field-row"><label class="field-label" for="ot-tj-addr">Address</label><input class="field-input" id="ot-tj-addr" type="text" autocomplete="off" value="' + esc(tj && tj.address !== 'Test job' ? tj.address : '') + '"></div>' +
+      '<div class="row2"><div class="field-row"><label class="field-label" for="ot-tj-lat">Latitude</label><input class="field-input" id="ot-tj-lat" type="number" step="any" inputmode="decimal" value="' + esc(tj && tj.geo_status === 'manual' && tj.lat != null ? tj.lat : '') + '"></div>' +
+      '<div class="field-row"><label class="field-label" for="ot-tj-lng">Longitude</label><input class="field-input" id="ot-tj-lng" type="number" step="any" inputmode="decimal" value="' + esc(tj && tj.geo_status === 'manual' && tj.lng != null ? tj.lng : '') + '"></div></div>' +
+      '<div class="ot-btns"><button type="button" class="m3-btn is-outlined" data-ot-tjsave>' + ic('check', 20) + '<span>Save Test First Job</span></button>' +
+      (tj ? '<button type="button" class="m3-btn is-text" data-ot-tjclear>Clear</button>' : '') + '</div></div>';
   }
   function saveTest(patch){
     var c = Object.assign(testDefaults(), OT().testCfg ? OT().testCfg() : {}, patch || {}), s = st.settings || {};
@@ -252,8 +543,21 @@
   // ---------- events ----------
   document.addEventListener('click', function(e){
     var root = $('ontime-root'); if(!root || !e.target.closest || !root.contains(e.target)) return;
-    var t = e.target.closest('[data-ot-tab],[data-ot-day],[data-ot-retry],[data-ot-save],[data-ot-reset],[data-ot-preset],[data-ot-try],[data-ot-clear]'); if(!t) return;
-    if(t.hasAttribute('data-ot-tab')){ if(st.tab === 'settings' && isAdmin()) st.draft = readForm(); st.tab = t.getAttribute('data-ot-tab'); paint(); return; }
+    var t = e.target.closest('[data-ot-tab],[data-ot-day],[data-ot-retry],[data-ot-save],[data-ot-reset],[data-ot-preset],[data-ot-try],[data-ot-clear],[data-ot-fjday],[data-ot-fjnext],[data-ot-fjretry],[data-ot-fjedit],[data-ot-fjfix],[data-ot-tjsave],[data-ot-tjclear]'); if(!t) return;
+    if(t.hasAttribute('data-ot-tab')){
+      if(st.tab === 'settings' && isAdmin()) st.draft = readForm();
+      st.tab = t.getAttribute('data-ot-tab'); paint();
+      if(st.tab === 'jobs' && !st.fj.data && !st.fj.loading) loadJobs();
+      if(st.tab === 'test' && st.testJob === undefined) loadTestJob();
+      return;
+    }
+    if(t.hasAttribute('data-ot-fjday')){ var base = st.fj.day || (st.fj.data && st.fj.data.day) || nyToday(); st.fj.day = addDays(base, +t.getAttribute('data-ot-fjday')); st.fj.data = null; loadJobs(); return; }
+    if(t.hasAttribute('data-ot-fjnext')){ st.fj.day = nextJobDay(addDays(st.fj.day || nyToday(), 1)); st.fj.data = null; loadJobs(); return; }
+    if(t.hasAttribute('data-ot-fjretry')){ loadJobs(); return; }
+    if(t.hasAttribute('data-ot-fjedit')){ openEdit(t.getAttribute('data-ot-fjedit')); return; }
+    if(t.hasAttribute('data-ot-fjfix')){ openFix(t.getAttribute('data-ot-fjfix')); return; }
+    if(t.hasAttribute('data-ot-tjsave')){ saveTestJob(false); return; }
+    if(t.hasAttribute('data-ot-tjclear')){ saveTestJob(true); return; }
     if(t.hasAttribute('data-ot-day')){
       var n = +t.getAttribute('data-ot-day'), today = (st.board && st.board.today) || nyToday();
       st.day = n === 0 ? today : addDays(st.day || today, n); st.board = null; load(); return;
@@ -268,6 +572,7 @@
   document.addEventListener('change', function(e){
     var root = $('ontime-root'); if(!root || !root.contains(e.target)) return;
     var el = e.target;
+    if(el.hasAttribute('data-ot-fjfile')){ var file = el.files && el.files[0]; el.value = ''; upload(file); return; }
     if(el.hasAttribute('data-ot-showtest')){ setShowTest(el.checked); load(); return; }
     if(el.hasAttribute('data-ot-t')){
       var k = el.getAttribute('data-ot-t'), patch = {};
@@ -294,16 +599,17 @@
   }
 
   // ---------- open ----------
-  function opened(){ st.board = null; st.err = ''; if(st.day && st.day !== nyToday()) st.day = null; paint(); load(); }
+  function opened(){ st.board = null; st.err = ''; if(st.day && st.day !== nyToday()) st.day = null; st.fj = { day: null, data: null, loading: false, err: '' }; paint(); load();
+    if(st.tab === 'jobs') loadJobs(); if(st.tab === 'test') loadTestJob(); }
   function watch(){
     var scr = $('ontime'); if(!scr) return;
     var was = scr.classList.contains('active');
     if(was) opened();
     new MutationObserver(function(){ var on = scr.classList.contains('active'); if(on && !was) opened(); was = on; }).observe(scr, { attributes: true, attributeFilter: ['class'] });
   }
-  window.addEventListener('hh:signed-in', function(){ st = { tab: 'today', day: null, board: null, settings: null, loading: false, err: '', saving: false, draft: null }; });
+  window.addEventListener('hh:signed-in', function(){ st = fresh(); });
   var mq = window.matchMedia ? window.matchMedia('(max-width: 1023px)') : null;
   if(mq && mq.addEventListener) mq.addEventListener('change', function(){ if($('ontime') && $('ontime').classList.contains('active')) paint(); });
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watch); else watch();
-  window.hqOnTimeBoard = { reload: load, state: function(){ return st; } };
+  window.hqOnTimeBoard = { reload: load, reloadJobs: loadJobs, state: function(){ return st; }, csvRows: csvRows };
 })();

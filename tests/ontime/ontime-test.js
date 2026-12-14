@@ -135,9 +135,10 @@ const CASES = {
     clean(d, 'low accuracy'); await d.close();
   },
 
-  // No report-to target (Tuesday first-job day until step 2, Saturday) and location off: never in the way.
+  // No report-to target (Saturday) and location off: never in the way. (Tuesday first-job days are covered by
+  // tests/ontime/firstjobs-test.js since step 2: the demo tech has a first job there.)
   async skips_and_errors(browser, base) {
-    for (const day of [APR_TUE + 'T07:50', '2027-04-17T07:50']) {
+    for (const day of ['2027-04-17T07:50']) {
       const d = await open(browser, base, { now: day, geo: AT_OFFICE });
       await startDay(d.page);
       check(!(await d.page.$('[data-ot-checkin]')) && await d.page.$('#fo-myday-root .md-steps'), day + ': check-in shown');

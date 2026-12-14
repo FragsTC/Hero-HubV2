@@ -44,6 +44,14 @@ These are settings because the company may move to a 4-day rotation with Saturda
 - If the first job changes, the target is whichever job is first as of 7:00 am that day (snapshot at 7:00 am).
 - The ServiceMinder pilot gate (owner only) must stay intact: techs never see other customers' details; the lookup runs inside the database.
 
+### Step 2 as built (2026-12-15)
+- One interface, `hub_private.ontime_first_job(uid, day)`: manager override, then the uploaded CSV, then ServiceMinder (`hub_private.ontime_fj_serviceminder`: the earliest job that day, status scheduled or completed, not removed, on the tech's own agent or their home truck, no calendar agent). A later direct ServiceMinder API connector replaces that one function.
+- 7:00 am snapshot: an hourly pg_cron tick (minute 1, so 7:01 Eastern in EST and EDT) freezes the ServiceMinder answer per tech in `hub_ontime_snapshots`; a check-in after 7:00 takes it first if missing. Overrides and CSV uploads always win, whenever made (manager intent wins); clearing an override falls back to the CSV or the frozen 7:00 job.
+- Geocoding: the `hub-geocode` Edge Function (US Census geocoder, Public_AR_Current) works a queue in `hub_ontime_geocodes`, keyed by normalized address, so each address is geocoded once. A manager can type a lat/lng for an address the map can't find.
+- No first job: not expected (reason `no_first_job`).
+- A first job whose address can't be placed (reason `target_unknown`): the tech still checks in; the tap is saved with a new result, NEEDS REVIEW, with the location and minutes late but no distance. Not WRONG LOCATION (that would blame the tech for a bad address) and not LOW ACCURACY (the GPS was fine). Step 3's excuse flow is where a manager settles it.
+- Test Mode: an admin sets a test first job (address or lat/lng); presets At the First Job and 500 m Away From the Job.
+
 ## Manager screens
 1. Today board (step 1): each expected tech as a card, green / red / gray, with check-in time, place, distance. Works on a phone.
 2. Excuse (step 3): reasons weather day, first job canceled or moved, approved appointment, GPS or app issue, other. Note required. Record who and when. Excused days don't count.

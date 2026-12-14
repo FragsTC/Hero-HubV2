@@ -4,8 +4,11 @@
 // the plain-words privacy line, one Check In button that reads the location once (high accuracy), then the result
 // (green On Time / red Late or Wrong Location / amber weak GPS) and Continue, which resolves the gate and the
 // stepper shows as before. It resolves at once (no screen) when there is nothing to check in for: not a field tech,
-// a day with no report-to target (weekend, or a first-job day until step 2), time off or a holiday, already checked
+// a day with no report-to target (weekend), time off or a holiday, a first-job day with no first job, already checked
 // in (today's result then shows small above the stepper), or the database doesn't have the On-Time functions yet.
+// Tue/Thu (step 2): the target is the tech's first job (its street address shows on the screen and the result). If
+// that address couldn't be placed on the map (reason target_unknown) the tap is still saved, as Needs Review.
+// Test Mode never opens the real Start My Day steps: every way out of a test check-in goes back to the On-Time page.
 // The location is read only inside the Check In tap and sent only with it; nothing here watches it.
 //
 // Test Mode (admins only; set on the On-Time page, js/ontime.js): a fake date, time and location kept on this device
@@ -37,10 +40,12 @@
   // What a counted result says: { tone, title, sub }.
   function sayResult(c){
     var place = c.target_label || 'Office', t = hm(c.time_label), st = clock(c.start_time);
-    if(c.result === 'on_time') return { tone: 'ok', icon: 'check-circle', title: 'On Time, ' + t + ' at ' + place, sub: 'Start time ' + st + '. You were ' + meters(c.distance_m) + ' from the ' + place.toLowerCase() + '.' };
-    if(c.result === 'late') return { tone: 'bad', icon: 'clock-hour-4', title: 'Late, ' + t, sub: c.minutes_late + ' min after ' + st + ' at the ' + place.toLowerCase() + '.' };
-    if(c.result === 'wrong_location') return { tone: 'bad', icon: 'alert-triangle', title: 'Wrong Location, ' + t, sub: 'You were ' + meters(c.distance_m) + ' from the ' + place.toLowerCase() + '. Your manager will see this.' };
+    var at = c.target_type === 'first_job' && c.target_address ? ' (' + c.target_address + ')' : '';
+    if(c.result === 'on_time') return { tone: 'ok', icon: 'check-circle', title: 'On Time, ' + t + ' at ' + place, sub: 'Start time ' + st + '. You were ' + meters(c.distance_m) + ' from the ' + place.toLowerCase() + at + '.' };
+    if(c.result === 'late') return { tone: 'bad', icon: 'clock-hour-4', title: 'Late, ' + t, sub: c.minutes_late + ' min after ' + st + ' at the ' + place.toLowerCase() + at + '.' };
+    if(c.result === 'wrong_location') return { tone: 'bad', icon: 'alert-triangle', title: 'Wrong Location, ' + t, sub: 'You were ' + meters(c.distance_m) + ' from the ' + place.toLowerCase() + at + '. Your manager will see this.' };
     if(c.result === 'low_accuracy') return { tone: 'warn', icon: 'alert-triangle', title: 'Saved for Review, ' + t, sub: 'Your GPS signal was weak (within ' + meters(c.accuracy_m) + '), so a manager will look at this one.' };
+    if(c.result === 'needs_review') return { tone: 'warn', icon: 'alert-triangle', title: 'Saved for Review, ' + t, sub: 'Your first job’s address couldn’t be found on the map, so a manager will check this one.' + (c.minutes_late ? ' Checked in ' + c.minutes_late + ' min after ' + st + '.' : '') };
     if(c.result === 'no_checkin') return { tone: 'bad', icon: 'alert-triangle', title: 'No Check-In', sub: 'Nothing was recorded by the start time.' };
     return { tone: 'info', icon: 'info', title: 'Checked In, ' + t, sub: '' };
   }
@@ -110,7 +115,11 @@
     stillCurrent = stillCurrent || function(){ return true; };
     return new Promise(function(done){
       var finished = false, today = null;
+      var testing = testOn();
       function finish(counted){ if(finished) return; finished = true; chip(counted || null); done(); }
+      // Test Mode: back to the On-Time page instead of the real Start My Day steps.
+      function leave(){ if(finished) return; finished = true; chip(null); if(typeof window.goTo === 'function') window.goTo('ontime'); }
+      function out(counted){ if(testing) return leave(); finish(counted); }
       chip(null);   // a result shown from an earlier check-in (or a cleared test) never sits over a new one
       if(!root || !db() || !me().uid){ finish(); return; }
       if(role() !== 'field' && !testOn()){ finish(); return; }   // only field techs are expected (admins test with Test Mode)
@@ -122,21 +131,33 @@
         var res = await rpc('hub_ontime_today', args());
         if(!stillCurrent()) return finish();
         if(res.error){
-          if(missingFn(res.error)) return finish();
+          if(missingFn(res.error)) return out();
           return fail('Couldn’t reach Hero HQ to check you in. Check your signal, then try again.', load);
         }
         today = res.data;
-        if(!today || typeof today !== 'object') return finish();
-        if(today.counted) return finish(today.counted);
-        if(!today.expected || !today.target) return finish();
+        if(!today || typeof today !== 'object') return out();
+        if(today.counted) return testing ? show(today.counted, true) : finish(today.counted);
+        if(!today.expected || !today.target) return testing ? testSkip() : finish();
         ask();
       }
+      // Test Mode on a day that asks nothing of the tester: say why, and go back.
+      function testSkip(){
+        var why = { no_test_job: 'This is a first-job day and you haven’t set a test first job. Set one on the Test Mode tab.', no_first_job: 'No first job this day.',
+          day_off: 'This day has no check-in.', holiday: 'This day is a company holiday.', time_off: 'You have approved time off this day.' }[today.reason] || 'Nothing to check in for this day.';
+        hero('Check In', 'Test Mode');
+        root.innerHTML = card('<div class="hq-alert is-info ot-note">' + ic('info', 18) + '<span>' + esc(why) + '</span></div>' +
+          '<button type="button" class="m3-btn is-filled ot-go" data-ot-continue><span>Back to Test Mode</span>' + ic('chevron-right', 20) + '</button>');
+        root.querySelector('[data-ot-continue]').addEventListener('click', leave);
+      }
       function ask(note){
-        var t = today.target || {};
+        var t = today.target || {}, job = t.type === 'first_job';
         hero('Check In', t.label + ' · start ' + clock(today.start_time));
         root.innerHTML = card(
           '<div class="ot-head"><span class="ot-ic">' + ic('clock-hour-4', 26) + '</span><div><h2 class="ot-title" data-no-tc>Check In First</h2>' +
-          '<p class="ot-sub">Today you report to the <b>' + esc(String(t.label || 'office').toLowerCase()) + '</b> by <b>' + esc(clock(today.start_time)) + '</b>.</p></div></div>' +
+          '<p class="ot-sub">Today you report to ' + (job ? 'your <b>first job</b>' : 'the <b>' + esc(String(t.label || 'office').toLowerCase()) + '</b>') + ' by <b>' + esc(clock(today.start_time)) + '</b>.</p></div></div>' +
+          (job ? '<div class="ot-place" data-ot-place>' + ic('map-point', 20) + '<div><b>' + esc(t.address || 'Address not set') + '</b>' +
+            (t.job_start ? '<small>Job scheduled ' + esc(clock(t.job_start)) + '</small>' : '') + '</div></div>' : '') +
+          (job && today.reason === 'target_unknown' ? '<div class="hq-alert is-info ot-note">' + ic('info', 18) + '<span>This address couldn’t be found on the map, so your check-in will be saved for a manager to review.</span></div>' : '') +
           (note ? '<div class="hq-alert is-warn ot-note">' + ic('alert-triangle', 18) + '<span>' + esc(note) + '</span></div>' : '') +
           '<p class="ot-privacy">' + ic('lock', 16) + '<span>' + esc(PRIVACY) + '</span></p>' +
           '<button type="button" class="m3-btn is-filled ot-go" data-ot-checkin>' + ic('check-circle', 20) + '<span>Check In</span></button>');
@@ -151,7 +172,7 @@
         var res = await rpc('hub_ontime_check_in', args({ p_lat: loc.lat, p_lng: loc.lng, p_accuracy: loc.acc }));
         if(!stillCurrent()) return finish();
         if(res.error){
-          if(missingFn(res.error)) return finish();
+          if(missingFn(res.error)) return out();
           return fail('Couldn’t save your check-in. Check your signal, then try again.', function(){ ask(); });
         }
         var r = res.data || {};
@@ -159,7 +180,7 @@
           return ask('Your phone’s location was only accurate to ' + meters(r.accuracy_m) + '. Step outside or away from buildings, then tap Check In again.');
         }
         if((r.state === 'saved' || r.state === 'already') && r.counted) return show(r.counted, r.state === 'already');
-        finish();
+        out();
       }
       function show(c, already){
         var s = sayResult(c);
@@ -168,12 +189,12 @@
           '<div class="ot-result is-' + s.tone + '" data-ot-result="' + esc(c.result) + '"><span class="ot-ric">' + ic(s.icon, 34) + '</span>' +
           '<h2 class="ot-rtitle" data-no-tc>' + esc(s.title) + '</h2><p class="ot-rsub">' + esc(s.sub) + '</p>' +
           (already ? '<p class="ot-rsub ot-muted">You had already checked in today, so this tap didn’t change it.</p>' : '') + '</div>' +
-          (c.is_test
+          (c.is_test || testing
             // Test Mode never opens the real Start My Day steps, so a test can't save real truck or engine-hour records.
             ? '<button type="button" class="m3-btn is-filled ot-go" data-ot-continue><span>Done, Back to Test Mode</span>' + ic('chevron-right', 20) + '</button>'
             : '<button type="button" class="m3-btn is-filled ot-go" data-ot-continue><span>Continue to Start My Day</span>' + ic('chevron-right', 20) + '</button>'), s.tone);
         root.querySelector('[data-ot-continue]').addEventListener('click', function(){
-          if(c.is_test && typeof window.goTo === 'function'){ chip(null); window.goTo('ontime'); return; }
+          if(c.is_test || testing) return leave();
           finish(c);
         });
         try{ root.querySelector('[data-ot-continue]').focus({ preventScroll: true }); }catch(e){}
@@ -186,7 +207,7 @@
           '<div class="ot-btns"><button type="button" class="m3-btn is-filled" data-ot-retry>' + ic('refresh', 20) + '<span>Try Again</span></button>' +
           '<button type="button" class="m3-btn is-outlined" data-ot-skip><span>Skip for Now</span></button></div>');
         root.querySelector('[data-ot-retry]').addEventListener('click', function(){ root.innerHTML = card('<div class="ot-wait" role="status">' + ic('clock-hour-4', 22) + '<span>Checking today…</span></div>'); retry(); });
-        root.querySelector('[data-ot-skip]').addEventListener('click', function(){ finish(); });
+        root.querySelector('[data-ot-skip]').addEventListener('click', function(){ out(); });
       }
     });
   }

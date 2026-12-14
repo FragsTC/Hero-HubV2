@@ -114,3 +114,54 @@
 .ot-save { display: flex; gap: 8px; flex-wrap: wrap; }
 .ot-test { max-width: 640px; border-style: dashed; }
 .ot-test.is-on { border-color: var(--m-warning); }
+
+/* ---------- step 2: first jobs ---------- */
+/* the check-in: the first job's address */
+.ot-place { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--m-primary-light); color: var(--m-primary-text); }
+.ot-place svg { flex: none; margin-top: 1px; }
+.ot-place b { display: block; color: var(--m-text); font-size: 15px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.ot-place small { display: block; margin-top: 2px; color: var(--m-text-2); font-size: 13px; }
+/* the board: address under a card's line */
+.ot-paddr { display: flex; gap: 4px; align-items: flex-start; color: var(--m-text-3); }
+.ot-paddr svg { flex: none; margin-top: 1px; }
+.ot-paddr span { min-width: 0; overflow-wrap: anywhere; }
+/* First Jobs tab */
+.ot-upl { position: relative; cursor: pointer; min-height: 44px; }
+.ot-upl input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
+.ot-upl:focus-within { outline: 2px solid var(--m-primary); outline-offset: 2px; }
+.ot-fj { display: flex; flex-direction: column; gap: 8px; padding: 16px; background: var(--m-surface); border: 1px solid var(--m-border); border-radius: 16px; box-shadow: var(--m-shadow); min-width: 0; }
+.ot-fj.is-flag { border-color: color-mix(in srgb, var(--m-error) 55%, var(--m-border)); }
+.ot-fjh { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.ot-fjh b { flex: 1 1 auto; min-width: 0; font-size: 15px; font-weight: 600; color: var(--m-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ot-fjh .ot-av { width: 36px; height: 36px; font-size: 13px; }
+.ot-src { flex: none; padding: 2px 10px; border-radius: 999px; font: normal 600 13px/20px var(--m-font); background: var(--m-surface-2); color: var(--m-text-2); }
+.ot-src.is-serviceminder { background: var(--m-primary-light); color: var(--m-on-tint-primary); }
+.ot-src.is-csv { background: var(--m-secondary-light); color: var(--m-on-tint-secondary); }
+.ot-src.is-manual { background: var(--m-warning-light); color: var(--m-on-tint-warning); }
+.ot-fjaddr { display: flex; align-items: flex-start; gap: 6px; margin: 0; font-size: 14px; line-height: 1.45; color: var(--m-text); }
+.ot-fjaddr svg { flex: none; margin-top: 1px; color: var(--m-text-3); }
+.ot-fjaddr span { min-width: 0; overflow-wrap: anywhere; }
+.ot-fjaddr .hq-dot-badge { margin-left: auto; flex: none; }
+.ot-fjmeta { margin: 0; font-size: 13px; color: var(--m-text-3); font-feature-settings: 'tnum' 1; }
+.ot-fjf { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: 2px; }
+.ot-fjb { display: flex; gap: 8px; flex-wrap: wrap; }
+.ot-fjb .m3-btn, .ot-fjset { min-height: 44px; }
+.ot-fjoff li { align-items: center; }
+.ot-fjoff li > span:nth-child(2) { flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0; }
+.ot-fjsrc { margin: 0; font-size: 14px; color: var(--m-text-2); overflow-wrap: anywhere; }
+.ot-fjsrc b { color: var(--m-text); font-weight: 600; }
+.ot-sheet { display: flex; flex-direction: column; gap: 12px; }
+.ot-sheet .field-row { margin: 0; }
+/* CSV preview */
+.ot-prevsum { margin: 0; font-size: 15px; font-weight: 600; color: var(--m-text); }
+.ot-prev { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.ot-prev li { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 12px; background: var(--m-surface-2); border-left: 4px solid var(--m-border-strong); }
+.ot-prev li.is-first { border-left-color: var(--m-success); }
+.ot-prev li.is-bad { border-left-color: var(--m-error); }
+.ot-prev li > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; align-items: flex-start; }
+.ot-prev b { font-size: 14px; font-weight: 600; color: var(--m-text); }
+.ot-prev small { font-size: 13px; color: var(--m-text-2); overflow-wrap: anywhere; }
+.ot-prevn { flex: none; min-width: 2.2em; font-size: 13px; color: var(--m-text-3); font-feature-settings: 'tnum' 1; }
+/* Test Mode: the test first job */
+.ot-tj { display: flex; flex-direction: column; gap: 10px; padding-top: 16px; border-top: 1px solid var(--m-border); }
+.ot-tjh { margin: 0; font-size: 15px; font-weight: 600; color: var(--m-text); }
