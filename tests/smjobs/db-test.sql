@@ -13,6 +13,7 @@ declare
   b uuid := '00000000-0000-4000-8000-0000000b0006';  -- fake second admin, on the list
   t uuid := '00000000-0000-4000-8000-0000000b0007';  -- fake technician, on the list
   v jsonb; s text; msg text; n int;
+  rid bigint; w jsonb; sec text; base_removed int; d0 date := hub_private.today_et();
 begin
   insert into auth.users (id, email, aud, role) values
     (a, 'zz-admin@smjobs.test', 'authenticated', 'authenticated'),
@@ -243,6 +244,210 @@ begin
     execute 'reset role';
     res := res || case when ok then 'PASS anon_cannot_execute ' || tn else 'FAIL anon_cannot_execute ' || tn end;
   end loop;
+
+
+  -- ===== Task 3: sync functions, schedule, and fixes carried from Task 2 =====
+  delete from hub_private.sm_runs;
+  sec := hub_private.setting('sm_sync_auth');
+
+  -- fix 1: a home truck row is honored only while its agent is a truck
+  insert into hub_private.sm_access (user_id) values (b), (t), (f) on conflict do nothing;  -- the access tests above left only the owner
+  insert into public.hub_sm_home_trucks (user_id, agent_id) values (f, 900000002), (t, 900000002);
+  perform set_config('request.jwt.claims', json_build_object('sub', f, 'role', 'authenticated')::text, true);
+  v := public.hub_sm_me();
+  res := res || case when v->>'linked' = 'true' and v->>'truck' = 'ZZ Truck 1' then 'PASS home_truck_me_while_truck' else 'FAIL home_truck_me_while_truck ' || v::text end;
+  perform set_config('request.jwt.claims', json_build_object('sub', t, 'role', 'authenticated')::text, true);
+  select coalesce(string_agg(e->>'id', ',' order by (e->>'id')::bigint), '') into s
+    from jsonb_array_elements(public.hub_sm_jobs(d0, d0 + 14)) e where (e->>'id')::bigint between 910000000 and 910000999;
+  res := res || case when s = '910000001,910000002,910000004' then 'PASS home_truck_jobs_while_truck' else 'FAIL home_truck_jobs_while_truck ' || s end;
+  perform set_config('request.jwt.claims', json_build_object('sub', o, 'role', 'authenticated')::text, true);
+  perform public.hub_sm_agent_set(900000002, 'calendar', null, null);
+  res := res || case when not exists (select 1 from public.hub_sm_home_trucks where agent_id = 900000002)
+    then 'PASS agent_set_clears_home_trucks' else 'FAIL agent_set_clears_home_trucks' end;
+  insert into public.hub_sm_home_trucks (user_id, agent_id) values (f, 900000002), (t, 900000002);  -- stale rows
+  perform set_config('request.jwt.claims', json_build_object('sub', f, 'role', 'authenticated')::text, true);
+  v := public.hub_sm_me();
+  res := res || case when v->>'linked' = 'false' and v->>'truck' = '' then 'PASS stale_home_truck_me' else 'FAIL stale_home_truck_me ' || v::text end;
+  perform set_config('request.jwt.claims', json_build_object('sub', t, 'role', 'authenticated')::text, true);
+  select coalesce(string_agg(e->>'id', ',' order by (e->>'id')::bigint), '') into s
+    from jsonb_array_elements(public.hub_sm_jobs(d0, d0 + 14)) e where (e->>'id')::bigint between 910000000 and 910000999;
+  res := res || case when s = '910000001' then 'PASS stale_home_truck_jobs' else 'FAIL stale_home_truck_jobs ' || s end;
+  perform set_config('request.jwt.claims', json_build_object('sub', o, 'role', 'authenticated')::text, true);
+
+  -- fix 2: running uses a 10 minute cutoff
+  insert into hub_private.sm_runs (started_at, kind) values (now() - interval '12 minutes', 'incremental');
+  res := res || case when (public.hub_sm_setup()->>'running') = 'false' then 'PASS setup_running_cutoff_old' else 'FAIL setup_running_cutoff_old' end;
+  delete from hub_private.sm_runs;
+  insert into hub_private.sm_runs (started_at, kind) values (now() - interval '8 minutes', 'incremental');
+  res := res || case when (public.hub_sm_setup()->>'running') = 'true' then 'PASS setup_running_cutoff_recent' else 'FAIL setup_running_cutoff_recent' end;
+  delete from hub_private.sm_runs;
+
+  -- fix 3: trucks fall back to Truck 1-5 plus profile trucks when there is no fleet row (or it yields none)
+  res := res || case when public.hub_sm_setup()->'trucks' = '["ZZ Truck 1"]'::jsonb then 'PASS trucks_from_fleet_row' else 'FAIL trucks_from_fleet_row' end;
+  insert into public.hub_profiles (id, data) values
+    ('zz-sm-prof-1', '{"truck":" Zz Truck Prof "}'::jsonb), ('zz-sm-prof-2', '{"truck":"zz truck prof"}'::jsonb),
+    ('zz-sm-prof-3', '{"truck":"  "}'::jsonb), ('zz-sm-prof-4', '{"truck":"Truck 2"}'::jsonb), ('zz-sm-prof-5', '{}'::jsonb);
+  foreach tn in array array['missing', 'empty', 'inactive'] loop
+    if tn = 'missing' then delete from public.hub_content where id = 'truck.fleet';
+    else insert into public.hub_content (id, data) values ('truck.fleet',
+           case when tn = 'empty' then '{}'::jsonb else '{"trucks":[{"name":"Zz Off","active":false}]}'::jsonb end)
+         on conflict (id) do update set data = excluded.data; end if;
+    v := public.hub_sm_setup()->'trucks';
+    select count(*) into n from jsonb_array_elements_text(v) e;
+    res := res || case when v @> '["Truck 1","Truck 2","Truck 3","Truck 4","Truck 5"]'::jsonb
+      and (select count(*) from jsonb_array_elements_text(v) e where lower(e) = 'zz truck prof') = 1
+      and v @> '["Zz Truck Prof"]'::jsonb and not v @> '[""]'::jsonb and not v @> '["Zz Off"]'::jsonb
+      and (select count(distinct e) from jsonb_array_elements_text(v) e) = n
+      and v = (select jsonb_agg(e order by e collate "C") from jsonb_array_elements_text(v) e)
+      then 'PASS trucks_fallback ' || tn else 'FAIL trucks_fallback ' || tn || ' ' || v::text end;
+  end loop;
+
+  -- begin: who may start a run
+  w := public.hub_sm_srv_begin('incremental', 'not-the-secret', null);
+  res := res || case when w = '{"denied": true}'::jsonb then 'PASS begin_denies_wrong_secret' else 'FAIL begin_denies_wrong_secret ' || w::text end;
+  w := public.hub_sm_srv_begin('incremental', null, null);
+  res := res || case when w = '{"denied": true}'::jsonb then 'PASS begin_denies_null_secret' else 'FAIL begin_denies_null_secret ' || w::text end;
+  w := public.hub_sm_srv_begin('manual', 'not-the-secret', m);   -- manager: not an admin
+  res := res || case when w = '{"denied": true}'::jsonb then 'PASS begin_denies_manager' else 'FAIL begin_denies_manager ' || w::text end;
+  w := public.hub_sm_srv_begin('manual', 'not-the-secret', a);   -- admin, but not on the list
+  res := res || case when w = '{"denied": true}'::jsonb then 'PASS begin_denies_admin_off_list' else 'FAIL begin_denies_admin_off_list ' || w::text end;
+  w := public.hub_sm_srv_begin('full', 'not-the-secret', b);     -- admin on the list: allowed, kind forced to manual
+  select kind into s from hub_private.sm_runs where id = (w->>'run_id')::bigint;
+  res := res || case when w ? 'run_id' and s = 'manual' then 'PASS begin_admin_on_list_manual' else 'FAIL begin_admin_on_list_manual ' || w::text || coalesce(s, '') end;
+  perform public.hub_sm_srv_finish((w->>'run_id')::bigint, true, null, '{}');
+
+  -- begin: dates, overlap and the running guard (no ok run yet: updated_from is null)
+  delete from hub_private.sm_runs;
+  w := public.hub_sm_srv_begin('incremental', sec, null);
+  res := res || case when w->>'from_date' = (d0 - 90)::text and w->>'through_date' = (d0 + 90)::text and w->'updated_from' = 'null'::jsonb
+    and w->>'run_id' is not null then 'PASS begin_dates_no_ok_run' else 'FAIL begin_dates_no_ok_run ' || w::text end;
+  rid := (w->>'run_id')::bigint;
+  w := public.hub_sm_srv_begin('incremental', sec, null);
+  res := res || case when w = '{"skip": "running"}'::jsonb then 'PASS begin_skips_when_running' else 'FAIL begin_skips_when_running ' || w::text end;
+  update hub_private.sm_runs set started_at = now() - interval '11 minutes' where id = rid;
+  w := public.hub_sm_srv_begin('incremental', sec, null);
+  res := res || case when w ? 'run_id' then 'PASS begin_ignores_stale_unfinished' else 'FAIL begin_ignores_stale_unfinished ' || w::text end;
+  delete from hub_private.sm_runs;
+  insert into hub_private.sm_runs (started_at, finished_at, kind, ok) values
+    ('2026-12-01 15:00:00+00', '2026-12-01 15:01:00+00', 'incremental', true),
+    ('2026-12-02 15:00:00+00', '2026-12-02 15:01:00+00', 'incremental', false);
+  w := public.hub_sm_srv_begin('incremental', sec, null);
+  res := res || case when w->>'updated_from' = '2026-12-01 09:50:00' then 'PASS begin_incremental_overlap' else 'FAIL begin_incremental_overlap ' || w::text end;
+  perform public.hub_sm_srv_finish((w->>'run_id')::bigint, true, null, '{}');
+  w := public.hub_sm_srv_begin('full', sec, null);
+  res := res || case when w->'updated_from' = 'null'::jsonb and w ? 'run_id' then 'PASS begin_full_no_updated_from' else 'FAIL begin_full_no_updated_from ' || w::text end;
+  perform public.hub_sm_srv_finish((w->>'run_id')::bigint, false, 'x', '{}');
+
+  -- apply: upsert, idempotence, local time to UTC, customer kept on null, agent guess made once
+  delete from hub_private.sm_runs;
+  w := public.hub_sm_srv_begin('incremental', sec, null);
+  rid := (w->>'run_id')::bigint;
+  n := public.hub_sm_srv_apply(rid, jsonb_build_array(
+    jsonb_build_object('id', 920000001, 'contact_id', 1, 'service_id', 2, 'service', 'Zz Service', 'status', 1,
+      'start_local', '2027-03-13 23:30:00', 'duration_min', 60, 'total', 123.45, 'lines', '[{"name":"Zz Part","price":9}]'::jsonb,
+      'agents', jsonb_build_array(jsonb_build_object('id', 920900001, 'name', ' Zz Truck 9 '),
+                                  jsonb_build_object('id', 920900002, 'name', 'Zz Person Nine')),
+      'cust', jsonb_build_object('name', 'Zz Customer', 'street', '1 Zz St', 'city', 'Zzville', 'zip', '00000', 'phone', '555-0199'),
+      'proposal_id', 7, 'rework_of', null),
+    jsonb_build_object('id', 920000002, 'service', 'Zz Service', 'status', 1, 'start_local', '2027-03-14 23:30:00',
+      'duration_min', 30, 'total', 10, 'lines', '[]'::jsonb, 'agents', '[]'::jsonb, 'cust', null)));
+  res := res || case when n = 2 and (select upserted from hub_private.sm_runs where id = rid) = 2 then 'PASS apply_returns_count' else 'FAIL apply_returns_count ' || n::text end;
+  perform public.hub_sm_srv_apply(rid, jsonb_build_array(jsonb_build_object('id', 920000001, 'service', 'Zz Service', 'status', 1,
+      'start_local', '2027-03-13 23:30:00', 'duration_min', 60, 'total', 123.45, 'lines', '[]'::jsonb,
+      'agents', jsonb_build_array(jsonb_build_object('id', 920900001, 'name', ' Zz Truck 9 ')), 'cust', null)));
+  res := res || case when (select count(*) from public.hub_sm_jobs where id = 920000001) = 1
+    and (select count(*) from public.hub_sm_agents where id in (920900001, 920900002)) = 2
+    then 'PASS apply_upserts_and_trims_nothing_twice' else 'FAIL apply_upserts_and_trims_nothing_twice' end;
+  res := res || case when (select start_at from public.hub_sm_jobs where id = 920000001) = '2027-03-14 04:30:00+00'::timestamptz
+    and (select start_at from public.hub_sm_jobs where id = 920000002) = '2027-03-15 03:30:00+00'::timestamptz
+    then 'PASS late_night_job_right_day' else 'FAIL late_night_job_right_day' end;
+  res := res || case when exists (select 1 from public.hub_sm_jobs where id = 920000001 and cust_name = 'Zz Customer'
+      and cust_phone = '555-0199' and agent_ids = array[920900001]::bigint[] and not removed and total = 123.45)
+    then 'PASS apply_null_cust_keeps_customer' else 'FAIL apply_null_cust_keeps_customer' end;
+  res := res || case when (select kind from public.hub_sm_agents where id = 920900001) = 'truck'
+    and (select name from public.hub_sm_agents where id = 920900001) = 'Zz Truck 9'
+    and (select kind from public.hub_sm_agents where id = 920900002) = 'unknown' then 'PASS agent_guess_truck_and_unknown' else 'FAIL agent_guess_truck_and_unknown' end;
+  perform public.hub_sm_agent_set(920900001, 'calendar', null, null);
+  perform public.hub_sm_srv_apply(rid, jsonb_build_array(jsonb_build_object('id', 920000001, 'service', 'Zz Service', 'status', 1,
+      'start_local', '2027-03-13 23:30:00', 'agents', jsonb_build_array(jsonb_build_object('id', 920900001, 'name', 'Zz Truck 9 Renamed')), 'cust', null)));
+  res := res || case when (select kind from public.hub_sm_agents where id = 920900001) = 'calendar'
+    and (select name from public.hub_sm_agents where id = 920900001) = 'Zz Truck 9 Renamed' then 'PASS agent_guess_once' else 'FAIL agent_guess_once' end;
+
+  -- finish: removal only after a good full run
+  perform public.hub_sm_srv_finish(rid, true, null, '{}');
+  select count(*) into base_removed from public.hub_sm_jobs where removed;
+  insert into public.hub_sm_jobs (id, service, status, start_at) values
+    (920000011, 'Zz Seen', 1, ((d0 + 5)::timestamp + time '12:00') at time zone 'America/New_York'),
+    (920000012, 'Zz Unseen', 1, ((d0 + 6)::timestamp + time '12:00') at time zone 'America/New_York'),
+    (920000013, 'Zz Outside', 1, ((d0 + 200)::timestamp + time '12:00') at time zone 'America/New_York');
+  -- incremental never removes
+  w := public.hub_sm_srv_begin('incremental', sec, null);
+  perform public.hub_sm_srv_finish((w->>'run_id')::bigint, true, null, array[920000011]::bigint[]);
+  res := res || case when (select count(*) from public.hub_sm_jobs where removed) = base_removed then 'PASS incremental_never_removes' else 'FAIL incremental_never_removes' end;
+  -- failed full run removes nothing
+  w := public.hub_sm_srv_begin('full', sec, null);
+  v := public.hub_sm_srv_finish((w->>'run_id')::bigint, false, repeat('e', 400), array[920000011]::bigint[]);
+  res := res || case when (select count(*) from public.hub_sm_jobs where removed) = base_removed
+    and (select q.ok is false and length(q.error) = 300 and q.finished_at is not null from hub_private.sm_runs q where q.id = (w->>'run_id')::bigint)
+    then 'PASS failed_full_run_removes_nothing' else 'FAIL failed_full_run_removes_nothing' end;
+  -- good full run
+  w := public.hub_sm_srv_begin('full', sec, null);
+  v := public.hub_sm_srv_finish((w->>'run_id')::bigint, true, null, array[920000011]::bigint[]);
+  res := res || case when exists (select 1 from public.hub_sm_jobs where id = 920000012 and removed)
+    and exists (select 1 from public.hub_sm_jobs where id = 920000011 and not removed)
+    and exists (select 1 from public.hub_sm_jobs where id = 920000013 and not removed)
+    and (v->>'removed')::int >= 1 and v ? 'upserted'
+    and (select removed from hub_private.sm_runs where id = (w->>'run_id')::bigint) = (v->>'removed')::int
+    then 'PASS full_run_marks_removed' else 'FAIL full_run_marks_removed ' || v::text end;
+  -- a seen job comes back
+  w := public.hub_sm_srv_begin('incremental', sec, null);
+  perform public.hub_sm_srv_apply((w->>'run_id')::bigint, jsonb_build_array(jsonb_build_object('id', 920000012, 'service', 'Zz Unseen',
+      'status', 1, 'start_local', (d0 + 6)::text || ' 12:00:00', 'agents', '[]'::jsonb, 'cust', null)));
+  res := res || case when exists (select 1 from public.hub_sm_jobs where id = 920000012 and not removed) then 'PASS apply_restores_removed' else 'FAIL apply_restores_removed' end;
+  perform public.hub_sm_srv_finish((w->>'run_id')::bigint, true, null, '{}');
+
+  -- clients and anon cannot run the sync functions
+  foreach tn in array array['authenticated', 'anon'] loop
+    ok := false;
+    begin
+      execute format('set local role %I', tn);
+      perform public.hub_sm_srv_begin('incremental', sec, null);
+    exception when insufficient_privilege then ok := true; when others then ok := false;
+    end;
+    execute 'reset role';
+    res := res || case when ok then 'PASS srv_begin_not_granted ' || tn else 'FAIL srv_begin_not_granted ' || tn end;
+  end loop;
+
+  -- tick_kinds (sm_sync_url empty: nothing is posted)
+  insert into hub_private.settings (key, value) values ('sm_sync_url', '') on conflict (key) do update set value = '';
+  s := hub_private.sm_tick('2027-03-16 10:20:00-04'::timestamptz)   -- Tuesday
+    || ',' || hub_private.sm_tick('2027-03-21 10:20:00-04'::timestamptz)   -- Sunday
+    || ',' || hub_private.sm_tick('2027-03-17 02:00:00-04'::timestamptz)   -- Wednesday 2:00
+    || ',' || hub_private.sm_tick('2027-03-21 02:10:00-04'::timestamptz)   -- Sunday 2:10
+    || ',' || hub_private.sm_tick('2027-03-16 20:20:00-04'::timestamptz)   -- Tuesday 8:20 PM
+    || ',' || hub_private.sm_tick('2027-03-16 20:00:00-04'::timestamptz)   -- Tuesday 8:00 PM
+    || ',' || hub_private.sm_tick('2027-03-16 05:40:00-04'::timestamptz)   -- Tuesday 5:40 AM
+    || ',' || hub_private.sm_tick('2027-03-20 06:00:00-04'::timestamptz)   -- Saturday 6:00 AM
+    || ',' || hub_private.sm_tick('2027-03-16 02:20:00-04'::timestamptz);  -- 2:20 is past the full window
+  res := res || case when s = 'incremental,none,full,full,none,incremental,none,incremental,none' then 'PASS tick_kinds' else 'FAIL tick_kinds ' || s end;
+
+  -- schedule
+  res := res || case when exists (select 1 from cron.job where jobname = 'hub-sm-tick' and schedule = '*/20 * * * *' and command ilike '%hub_private.sm_tick()%')
+    and exists (select 1 from cron.job where jobname = 'hub-sm-nightly' and schedule = '41 7 * * *' and command ilike '%hub_private.sm_nightly()%')
+    then 'PASS cron_jobs_scheduled' else 'FAIL cron_jobs_scheduled' end;
+
+  -- nightly
+  delete from hub_private.sm_runs;
+  insert into hub_private.sm_runs (started_at, finished_at, kind, ok) values
+    (now() - interval '40 days', now() - interval '40 days', 'full', true), (now() - interval '2 days', now() - interval '2 days', 'incremental', true);
+  insert into public.hub_sm_jobs (id, service, status, start_at, cust_phone) values
+    (920000021, 'Zz Old', 1, now() - interval '100 days', '555-0100'),
+    (920000022, 'Zz Recent', 1, now() - interval '10 days', '555-0101');
+  perform hub_private.sm_nightly();
+  res := res || case when (select cust_phone from public.hub_sm_jobs where id = 920000021) = ''
+    and (select cust_phone from public.hub_sm_jobs where id = 920000022) = '555-0101'
+    and (select count(*) from hub_private.sm_runs) = 1 then 'PASS nightly_blanks_old_phones' else 'FAIL nightly_blanks_old_phones' end;
+
 
   -- more checks go here
 
