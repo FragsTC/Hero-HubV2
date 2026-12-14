@@ -12,11 +12,15 @@
 // the person signs out (auth.js calls hqSm.clearCache()) and when a different person signs in.
 // Owner preview: hqSm.previewAs(userId, name) shows the tech layout for that person (hub_sm_jobs p_as) under a "Viewing as" banner
 // with Stop; it never touches the device cache.
+// Views (all trucks only, 900px and wider): Day (a time grid, trucks as columns), Week (trucks by days) and Month (a calendar).
+// One hub_sm_jobs call per visible range, clipped to today -90..+90. The chosen view is kept per device in localStorage under
+// 'hh-smjobs-view' (the view name only, never job data). Under 900px the switch is hidden and the one-day card list shows.
 // window.hqSm = { me, can(), refresh(), open(), jobsFor(fromKey, toKey, asUser), clearCache(), previewAs(), stopPreview(), syncTile(user), syncRow() }   (keys are 'YYYY-MM-DD' Eastern days)
 (function(){
   'use strict';
   var TZ = 'America/New_York', DAYS = 15, MAXD = 90, STALE_MS = 2 * 3600000;
-  var S = { me: null, meUid: '', meErr: false, meLoading: null, jobs: [], loaded: false, jobsLoading: null, err: false, day: '', today: '', mday: '', showCancel: false, sheet: null, as: null };
+  var VK = 'hh-smjobs-view', VIEWS = ['day', 'week', 'month'];
+  var S = { me: null, meUid: '', meErr: false, meLoading: null, jobs: [], loaded: false, jobsLoading: null, err: false, day: '', today: '', mday: '', showCancel: false, sheet: null, as: null, view: readView(), want: '' };
 
   function $(id){ return document.getElementById(id); }
   function db(){ return window.HubDB && window.HubDB.client; }
@@ -36,6 +40,7 @@
   var F_DAY = new Intl.DateTimeFormat('en-US', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' });
   var F_TIME = new Intl.DateTimeFormat('en-US', { timeZone: TZ, hour: 'numeric', minute: '2-digit' });
   var F_HM = new Intl.DateTimeFormat('en-US', { timeZone: TZ, hour: 'numeric', hour12: false, weekday: 'short' });
+  var F_MIN = new Intl.DateTimeFormat('en-US', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
   function part(parts, t){ for(var i = 0; i < parts.length; i++) if(parts[i].type === t) return parts[i].value; return ''; }
   function etKey(ms){ var p = F_DAY.formatToParts(new Date(ms)); return part(p, 'year') + '-' + part(p, 'month') + '-' + part(p, 'day'); }
   function addDays(key, n){ var a = key.split('-'), d = new Date(Date.UTC(+a[0], +a[1] - 1, +a[2] + n)); return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0'); }
@@ -47,6 +52,30 @@
   function money(n){ n = Math.round(num(n) * 100) / 100; return (n < 0 ? '-' : '') + '$' + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
   function jobDay(j){ var t = Date.parse(j && j.start); return isFinite(t) ? etKey(t) : ''; }
   function dayKeys(){ var out = [], i; for(i = 0; i < DAYS; i++) out.push(addDays(S.today, i)); return out; }
+  function etMin(ms){ var p = F_MIN.formatToParts(new Date(ms)); return (+part(p, 'hour') % 24) * 60 + (+part(p, 'minute')); }   // minutes since Eastern midnight
+  function dow(key){ return keyDate(key).getUTCDay(); }   // 0 is Sunday
+  function monthOf(key, n){ var a = key.split('-'), d = new Date(Date.UTC(+a[0], +a[1] - 1 + (n || 0), 1)); return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-01'; }
+
+  // ---------- views ----------
+  // 'list' is the one-day card list: phones and narrow windows, and anyone not in the all-trucks view.
+  var WQ = window.matchMedia ? window.matchMedia('(min-width: 900px)') : null;
+  function readView(){ try{ var v = localStorage.getItem(VK); return VIEWS.indexOf(v) >= 0 ? v : 'day'; }catch(e){ return 'day'; } }
+  function saveView(v){ try{ localStorage.setItem(VK, v); }catch(e){} }
+  function curView(){ return isAll() && WQ && WQ.matches ? S.view : 'list'; }
+  // The days a view shows around a day: from..to is what is drawn (Month shows whole weeks), lo..hi is the range itself.
+  function span(v, k){
+    if(v === 'week'){ var m = addDays(k, -((dow(k) + 6) % 7)); return { from: m, to: addDays(m, 6), lo: m, hi: addDays(m, 6) }; }
+    if(v === 'month'){ var f = monthOf(k), l = addDays(monthOf(k, 1), -1); return { from: addDays(f, -dow(f)), to: addDays(l, 6 - dow(l)), lo: f, hi: l }; }
+    return { from: k, to: k, lo: k, hi: k };
+  }
+  function winLo(){ return addDays(S.today, -MAXD); }
+  function winHi(){ return addDays(S.today, MAXD); }
+  function inWin(k){ return k >= winLo() && k <= winHi(); }
+  function fetchSpan(){ var s = span(curView(), S.mday), lo = winLo(), hi = winHi(); return { from: s.from < lo ? lo : s.from, to: s.to > hi ? hi : s.to }; }
+  function fetchKey(){ var r = fetchSpan(); return r.from + '|' + r.to; }
+  function stepKey(v, k, n){ return v === 'week' ? addDays(k, 7 * n) : v === 'month' ? monthOf(k, n) : addDays(k, n); }
+  // Back and Next stop when the range they lead to lies wholly outside the 90-day window.
+  function canStep(n){ var v = curView(), s = span(v, stepKey(v, S.mday, n)); return n < 0 ? s.hi >= winLo() : s.lo <= winHi(); }
 
   // ---------- data ----------
   function clear(){
@@ -110,7 +139,9 @@
     S.today = etKey(now()); if(!S.day || dayKeys().indexOf(S.day) < 0) S.day = S.today;
     var all = isAll();
     if(all && (!S.mday || S.mday < addDays(S.today, -MAXD) || S.mday > addDays(S.today, MAXD))) S.mday = S.today;
-    var p = (all ? jobsFor(S.mday, S.mday) : jobsFor(S.today, addDays(S.today, DAYS - 1), S.as && S.as.uid)).then(function(rows){
+    var r = all ? fetchSpan() : null;
+    S.want = all ? r.from + '|' + r.to : '';
+    var p = (all ? jobsFor(r.from, r.to) : jobsFor(S.today, addDays(S.today, DAYS - 1), S.as && S.as.uid)).then(function(rows){
       if(S.jobsLoading !== p || !can() || who !== uid()) return;
       S.jobs = rows; S.loaded = true; S.err = false; S.fromCache = false; S.refreshFailed = false;
       if(!all) cacheWrite(rows);
@@ -215,7 +246,14 @@
     if(S.as && can()) html = '<div class="smj-prev" role="status"><span>Viewing as ' + esc(S.as.name) + '</span><button type="button" class="smj-btn is-slim is-fill" data-sj="stop">Stop</button></div>' + html;
     var strip = box.querySelector('.smj-strip'), left = strip ? strip.scrollLeft : null;
     var had = document.activeElement && document.activeElement.getAttribute && document.activeElement.getAttribute('data-sj-day');
+    // Keep keyboard focus on the switch, Back, Next and Today, and the grid's scroll, across a redraw of the same range.
+    var ae = box.contains(document.activeElement) ? document.activeElement : null, keep = null;
+    ['data-sj-view', 'data-sj-nav', 'data-sj-open', 'data-sj'].some(function(a){ if(ae && ae.hasAttribute(a)){ keep = '[' + a + '="' + (window.CSS && CSS.escape ? CSS.escape(ae.getAttribute(a)) : ae.getAttribute(a)) + '"]'; return true; } return false; });
+    var sc = box.querySelector('.smj-scroll'), scKey = curView() + S.want, scAt = sc && box.getAttribute('data-sc') === scKey ? [sc.scrollLeft, sc.scrollTop] : null;
     box.innerHTML = html;
+    box.setAttribute('data-sc', scKey);
+    sc = box.querySelector('.smj-scroll'); if(sc && scAt){ sc.scrollLeft = scAt[0]; sc.scrollTop = scAt[1]; }
+    if(keep && !had){ var kb = box.querySelector(keep); if(kb && !kb.disabled) try{ kb.focus({ preventScroll: true }); }catch(e){} }
     strip = box.querySelector('.smj-strip');
     if(strip){
       if(left != null && left > 0) strip.scrollLeft = left;
@@ -287,31 +325,167 @@
       '<span class="r2" data-no-tc>' + esc(c.name || 'No name') + (c.city ? ' · ' + esc(c.city) : '') + '</span>' +
       '<span class="r3"><span>' + esc(j.service || '') + '</span><span>' + (hasTotal ? money(j.total) : '') + '</span></span></button>';
   }
-  function mgrHtml(){
-    var k = S.mday, shown = S.jobs.filter(function(j){ return jobDay(j) === k && (S.showCancel || !isCanceled(j)); });
-    shown.sort(function(a, b){ return Date.parse(a.start) - Date.parse(b.start); });
-    var look = shown.filter(function(j){ return looksOf(j).length || !groupOf(j); }), live = shown.filter(function(j){ return !looksOf(j).length && groupOf(j); });
-    var groups = {}, order = [];
-    live.forEach(function(j){ var g = groupOf(j), id = (g.cal ? 'c:' : 't:') + g.name; if(!groups[id]){ groups[id] = { name: g.name, cal: g.cal, jobs: [] }; order.push(id); } groups[id].jobs.push(j); });
+  // Jobs that cannot go on a truck or calendar column (set up wrong in ServiceMinder) go to Needs a Look.
+  function isLook(j){ return looksOf(j).length > 0 || !groupOf(j); }
+  // "Booked" dollars: not canceled, not needing a look, on a truck (calendar groups carry no dollar total).
+  function booked(j){ return !isCanceled(j) && !isLook(j) && !groupOf(j).cal ? num(j.total) : 0; }
+  function shows(j){ return S.showCancel || !isCanceled(j); }
+  function byStart(a, b){ return Date.parse(a.start) - Date.parse(b.start); }
+  function between(lo, hi){ return S.jobs.filter(function(j){ var d = jobDay(j); return d >= lo && d <= hi; }); }
+  function tally(list){ var t = { n: 0, usd: 0, look: 0, cx: 0 }; list.forEach(function(j){ if(isCanceled(j)){ t.cx++; return; } t.n++; t.usd += booked(j); if(isLook(j)) t.look++; }); return t; }
+  function nJobs(n){ return n + (n === 1 ? ' job' : ' jobs'); }
+  // Trucks first in natural order, then calendar groups (quotes, location manager) by name.
+  function groupsFor(list){
+    var look = [], groups = {}, order = [];
+    list.forEach(function(j){
+      if(isLook(j)){ look.push(j); return; }
+      var g = groupOf(j), id = (g.cal ? 'c:' : 't:') + g.name;
+      if(!groups[id]){ groups[id] = { name: g.name, cal: g.cal, jobs: [] }; order.push(id); }
+      groups[id].jobs.push(j);
+    });
     order.sort(function(a, b){ var x = groups[a], y = groups[b]; return x.cal !== y.cal ? (x.cal ? 1 : -1) : x.name.localeCompare(y.name, 'en', { numeric: true }); });
-    var booked = S.jobs.filter(function(j){ return jobDay(j) === k && !isCanceled(j) && !looksOf(j).length && groupOf(j) && !groupOf(j).cal; }).reduce(function(a, j){ return a + num(j.total); }, 0);
-    var nLive = S.jobs.filter(function(j){ return jobDay(j) === k && !isCanceled(j); }).length, nLook = S.jobs.filter(function(j){ return jobDay(j) === k && !isCanceled(j) && (looksOf(j).length || !groupOf(j)); }).length;
-    var title = (k === S.today ? 'Today, ' : '') + fmtKey(k, { weekday: 'long', month: 'long', day: 'numeric' });
-    var big = nLive ? '<div class="pgh-big">' + nLive + '<u>' + (nLive === 1 ? 'job' : 'jobs') + '</u></div><div class="pgh-chips"><span class="pgh-chip">' + money(booked) + ' booked</span>' +
-      (nLook ? '<span class="pgh-chip is-warn">' + nLook + ' to look at</span>' : '') + '</div>' : '';
-    var back = k <= addDays(S.today, -MAXD), next = k >= addDays(S.today, MAXD);
-    var bar = '<div class="smj-bar"><div class="smj-nav"><button type="button" class="smj-btn is-slim" data-sj-nav="-1"' + (back ? ' disabled' : '') + '>Back</button><h2 class="smj-date" data-no-tc>' + esc(title) + '</h2>' +
-      '<button type="button" class="smj-btn is-slim" data-sj-nav="1"' + (next ? ' disabled' : '') + '>Next</button><button type="button" class="smj-btn is-slim is-fill" data-sj-nav="0">Today</button></div>' +
+    return { look: look, list: order.map(function(id){ return groups[id]; }) };
+  }
+  function lookHtml(look){
+    return look.length ? '<section class="smj-card smj-look" aria-label="Needs a Look"><h2>Needs a Look</h2><p>These jobs are set up wrong in ServiceMinder. Fix them there.</p>' + look.map(rowHtml).join('') + '</section>' : '';
+  }
+  function titleFor(v){
+    var k = S.mday;
+    if(v === 'week') return 'Week of ' + fmtKey(span('week', k).lo, { month: 'long', day: 'numeric' });
+    if(v === 'month') return fmtKey(k, { month: 'long', year: 'numeric' });
+    return (k === S.today ? 'Today, ' : '') + fmtKey(k, { weekday: 'long', month: 'long', day: 'numeric' });
+  }
+  function mgrHtml(){
+    var v = curView(), sp = span(v, S.mday), t = tally(between(sp.lo, sp.hi)), title = titleFor(v);
+    var big = t.n ? '<div class="pgh-big">' + t.n + '<u>' + (t.n === 1 ? 'job' : 'jobs') + '</u></div><div class="pgh-chips"><span class="pgh-chip">' + money(t.usd) + ' booked</span>' +
+      (t.look ? '<span class="pgh-chip is-warn">' + t.look + ' to look at</span>' : '') + '</div>' : '';
+    var sw = v === 'list' ? '' : '<div class="smj-seg" role="group" aria-label="View">' + VIEWS.map(function(x){
+      return '<button type="button" data-sj-view="' + x + '" aria-pressed="' + (x === v) + '">' + x.charAt(0).toUpperCase() + x.slice(1) + '</button>';
+    }).join('') + '</div>';
+    var bar = '<div class="smj-bar"><div class="smj-nav"><button type="button" class="smj-btn is-slim" data-sj-nav="-1"' + (canStep(-1) ? '' : ' disabled') + '>Back</button><h2 class="smj-date" data-no-tc>' + esc(title) + '</h2>' +
+      '<button type="button" class="smj-btn is-slim" data-sj-nav="1"' + (canStep(1) ? '' : ' disabled') + '>Next</button><button type="button" class="smj-btn is-slim is-fill" data-sj-nav="0">Today</button>' + sw + '</div>' +
       '<div class="smj-chips"><button type="button" class="smj-btn is-slim" data-sj="cancel" aria-pressed="' + S.showCancel + '">Show Canceled</button><span class="smj-up">' + esc(updatedText()) + failLine() + '</span></div></div>';
     var note = staleNote();
-    if(!S.loaded) return hero('', title) + '<div class="smj is-mgr">' + bar + (S.err ? emptyCard('Couldn’t load jobs', 'Check your signal, then try again.', true) : '<div class="smj-skel" aria-hidden="true"><i></i><i></i></div>') + '</div>';
-    var lookCard = look.length ? '<section class="smj-card smj-look" aria-label="Needs a Look"><h2>Needs a Look</h2><p>These jobs are set up wrong in ServiceMinder. Fix them there.</p>' + look.map(rowHtml).join('') + '</section>' : '';
-    var cards = order.map(function(id){
-      var g = groups[id], sum = g.jobs.filter(function(j){ return !isCanceled(j); }).reduce(function(a, j){ return a + num(j.total); }, 0);
-      return '<section class="smj-card smj-grp" data-grp="' + esc(g.name) + '" aria-label="' + esc(g.name) + '"><div class="smj-ghead"><h2 data-no-tc>' + esc(g.name) + '</h2>' + (g.cal ? '' : '<b>' + money(sum) + '</b>') + '</div>' + g.jobs.map(rowHtml).join('') + '</section>';
+    if(!S.loaded) return hero('', title) + '<div class="smj is-mgr' + (v === 'list' ? '' : ' is-wide') + '">' + bar + (S.err ? emptyCard('Couldn’t load jobs', 'Check your signal, then try again.', true) : '<div class="smj-skel" aria-hidden="true"><i></i><i></i></div>') + '</div>';
+    // On laptops the phone page header is hidden, so the same numbers sit under the bar.
+    var sum = v === 'list' ? '' : t.n ? '<p class="smj-sum"><b>' + nJobs(t.n) + '</b><span>' + money(t.usd) + ' booked</span>' + (t.look ? '<span class="smj-chip warn">' + t.look + ' to look at</span>' : '') + '</p>' :
+      v === 'month' ? '<p class="smj-sum"><span>Nothing booked this month</span></p>' : '';
+    var body = v === 'day' ? dayHtml() : v === 'week' ? weekHtml() : v === 'month' ? monthHtml() : listHtml();
+    return hero(big, title) + '<div class="smj is-mgr' + (v === 'list' ? '' : ' is-wide') + '">' + bar + sum + (note ? '<div class="smj-note" role="status">' + esc(note) + '</div>' : '') + body + '</div>';
+  }
+  // Under 900px: one card per truck or calendar for the day.
+  function listHtml(){
+    var g = groupsFor(between(S.mday, S.mday).filter(shows).sort(byStart));
+    var cards = g.list.map(function(x){
+      var sum = x.jobs.reduce(function(a, j){ return a + booked(j); }, 0);
+      return '<section class="smj-card smj-grp" data-grp="' + esc(x.name) + '" aria-label="' + esc(x.name) + '"><div class="smj-ghead"><h2 data-no-tc>' + esc(x.name) + '</h2>' + (x.cal ? '' : '<b>' + money(sum) + '</b>') + '</div>' + x.jobs.map(rowHtml).join('') + '</section>';
     }).join('');
-    var empty = !look.length && !order.length ? emptyCard('Nothing booked', 'Jobs come from ServiceMinder.') : '';
-    return hero(big, title) + '<div class="smj is-mgr">' + bar + (note ? '<div class="smj-note" role="status">' + esc(note) + '</div>' : '') + lookCard + (cards ? '<div class="smj-grid">' + cards + '</div>' : '') + empty + '</div>';
+    var empty = !g.look.length && !g.list.length ? emptyCard('Nothing booked', 'Jobs come from ServiceMinder.') : '';
+    return lookHtml(g.look) + (cards ? '<div class="smj-grid">' + cards + '</div>' : '') + empty;
+  }
+  function blockLabel(j, g){
+    var c = j.cust || {}, hasTotal = j.total != null && isFinite(Number(j.total)) && !g.cal;
+    return [clock(Date.parse(j.start)), dur(j.dur), c.name || 'No name', c.city, hasTotal ? money(j.total) : '', g.name, j.status === 3 ? 'Done' : '', isCanceled(j) ? 'Canceled' : ''].filter(Boolean).join(', ');
+  }
+  // ---------- Day: a time grid, one column per truck or calendar with a job that day ----------
+  var HPX = 64, PADT = 12;   // pixels per hour; room above the first hour line for its label
+  function hourText(h){ h = h % 24; return (h % 12 || 12) + (h < 12 ? ' AM' : ' PM'); }
+  // Side by side: each job takes the first free lane in its run of overlapping jobs, and the run splits the width evenly.
+  function lanes(items){
+    var run = [], ends = [], runEnd = -1;
+    function flush(){ var n = 0; run.forEach(function(x){ n = Math.max(n, x.lane + 1); }); run.forEach(function(x){ x.n = n; }); run = []; ends = []; }
+    items.forEach(function(x){
+      if(run.length && x.s >= runEnd) flush();
+      var L = 0; while(ends[L] != null && ends[L] > x.s) L++;
+      ends[L] = x.e; x.lane = L; run.push(x); runEnd = Math.max(runEnd, x.e);
+    });
+    flush();
+  }
+  function dayHtml(){
+    var k = S.mday, g = groupsFor(between(k, k).filter(shows).sort(byStart));
+    if(!g.list.length) return lookHtml(g.look) + (g.look.length ? '' : emptyCard('Nothing booked', 'Jobs come from ServiceMinder.'));
+    var lo = 7 * 60, hi = 18 * 60;
+    var cols = g.list.map(function(x){
+      var items = x.jobs.map(function(j){ var s = etMin(Date.parse(j.start)); return { j: j, s: s, e: s + Math.max(30, Math.round(num(j.dur))) }; });
+      items.forEach(function(it){ lo = Math.min(lo, it.s); hi = Math.max(hi, it.e); });
+      lanes(items);
+      return { g: x, items: items };
+    });
+    var h0 = Math.floor(lo / 60), h1 = Math.min(24, Math.ceil(hi / 60)), height = PADT * 2 + (h1 - h0) * HPX;
+    var y = function(min){ return PADT + (min - h0 * 60) * HPX / 60; };
+    var nowAt = k === S.today ? etMin(now()) : -1, nowLine = nowAt >= h0 * 60 && nowAt <= h1 * 60 ? '<i class="smj-now" style="top:' + Math.round(y(nowAt)) + 'px" aria-hidden="true"></i>' : '';
+    var hours = ''; for(var h = h0; h <= h1; h++) hours += '<span data-hour style="top:' + y(h * 60) + 'px">' + hourText(h) + '</span>';
+    var heads = cols.map(function(c){
+      var t = tally(c.g.jobs);
+      return '<div class="smj-tg-h" data-col-head><h3 data-no-tc title="' + esc(c.g.name) + '">' + esc(c.g.name) + '</h3><span>' + nJobs(t.n) + (c.g.cal ? '' : ' · ' + money(t.usd)) + '</span></div>';
+    }).join('');
+    var bodies = cols.map(function(c){
+      return '<div class="smj-tg-c' + (c.g.cal ? ' is-cal' : '') + '" data-col="' + esc(c.g.name) + '" style="height:' + height + 'px">' + nowLine + c.items.map(function(it){
+        var j = it.j, cu = j.cust || {}, top = y(Math.min(it.s, h1 * 60)), hh = Math.max(14, Math.min(it.e, h1 * 60) * HPX / 60 - Math.min(it.s, h1 * 60) * HPX / 60 - 2);
+        var w = 100 / it.n, when = clock(Date.parse(j.start)), amt = !c.g.cal && j.total != null && isFinite(Number(j.total)) ? money(j.total) : '';
+        var lines = hh < 40 ? 1 : hh < 58 ? 2 : 3, inner;
+        if(lines === 1) inner = '<span class="r"><span class="t">' + esc(when) + '</span><span class="n">' + esc(cu.name || 'No name') + '</span>' + (amt ? '<span class="m">' + amt + '</span>' : '') + '</span>';
+        else inner = '<span class="r"><span class="t">' + esc(when) + (dur(j.dur) ? '<span class="l"> · ' + esc(dur(j.dur)) + '</span>' : '') + '</span>' + (amt ? '<span class="m">' + amt + '</span>' : '') + '</span>' +
+          '<span class="n">' + esc(cu.name || 'No name') + '</span>' + (lines === 3 && cu.city ? '<span class="c">' + esc(cu.city) + '</span>' : '');
+        return '<button type="button" class="smj-blk is-l' + lines + (isCanceled(j) ? ' is-cancel' : j.status === 3 ? ' is-done' : '') + '" data-sj-open="' + esc(j.id) + '" data-no-tc aria-label="' + esc(blockLabel(j, c.g)) + '" ' +
+          'style="top:' + (top + 1) + 'px;height:' + hh + 'px;left:calc(' + (it.lane * w) + '% + 3px);width:calc(' + w + '% - 6px)">' + inner + '</button>';
+      }).join('') + '</div>';
+    }).join('');
+    return lookHtml(g.look) + '<section class="smj-cal smj-tg" aria-label="' + esc('Jobs by truck, ' + titleFor('day')) + '"><div class="smj-scroll">' +
+      '<div class="smj-tg-in" style="grid-template-columns:64px repeat(' + cols.length + ',minmax(176px,1fr))"><div class="smj-tg-x"></div>' + heads +
+      '<div class="smj-tg-g" style="height:' + height + 'px" aria-hidden="true">' + hours + '</div>' + bodies + '</div></div></section>';
+  }
+  // ---------- Week: trucks down the side, Monday to Saturday across (Sunday when it has a job) ----------
+  function dayHead(k, label){
+    var off = !inWin(k);
+    return '<button type="button" data-sj-drill="' + k + '"' + (off ? ' disabled' : '') + ' aria-label="' + esc('Open ' + fmtKey(k, { weekday: 'long', month: 'long', day: 'numeric' }) + (k === S.today ? ', today,' : '') + ' in Day view') + '">' + label + '</button>';
+  }
+  function weekHtml(){
+    var sp = span('week', S.mday), days = [], i;
+    for(i = 0; i < 7; i++) days.push(addDays(sp.lo, i));
+    var shown = between(sp.lo, sp.hi).filter(shows).sort(byStart);
+    if(!shown.some(function(j){ return jobDay(j) === days[6]; })) days.pop();
+    var g = groupsFor(shown);
+    if(!g.list.length && !g.look.length) return emptyCard('Nothing booked', 'Jobs come from ServiceMinder.');
+    var rows = g.list.slice(); if(g.look.length) rows.push({ name: 'Needs a Look', look: true, jobs: g.look });
+    var dc = function(k){ return (k === S.today ? ' is-today' : '') + (inWin(k) ? '' : ' is-off'); };
+    var html = '<div class="smj-wk-x"></div>' + days.map(function(k){
+      return '<div class="smj-wk-h' + dc(k) + '" data-day="' + k + '">' + dayHead(k, '<span>' + fmtKey(k, { weekday: 'short' }) + '</span><b>' + (+k.slice(8)) + '</b>') + '</div>';
+    }).join('') + '<div class="smj-wk-h is-sum"><span>Week</span></div>';
+    var sumLine = function(t, cal){ return t.n ? '<span>' + nJobs(t.n) + '</span>' + (cal || !t.usd ? '' : '<span>' + money(t.usd) + '</span>') : ''; };
+    rows.forEach(function(r){
+      var truck = !r.cal && !r.look;
+      html += '<div class="smj-wk-r" data-row="' + esc(r.name) + '"><div class="smj-wk-n' + (r.look ? ' is-look' : r.cal ? ' is-cal' : '') + '"><span data-no-tc title="' + esc(r.name) + '">' + esc(r.name) + '</span></div>' + days.map(function(k){
+        var js = r.jobs.filter(function(j){ return jobDay(j) === k; }), t = tally(js);
+        var body = js.length ? js.map(function(j){
+          return '<button type="button" class="smj-wj' + (isCanceled(j) ? ' is-cancel' : '') + '" data-sj-open="' + esc(j.id) + '" data-no-tc aria-label="' + esc(blockLabel(j, r.look ? { name: 'Needs a Look', cal: true } : r)) + '"><span class="t">' + esc(clock(Date.parse(j.start))) + '</span> <span class="n">' + esc((j.cust || {}).name || 'No name') + '</span></button>';
+        }).join('') + (t.n ? '<span class="smj-wk-s">' + sumLine(t, !truck) + '</span>' : '') : truck && inWin(k) ? '<span class="smj-wk-o">Open</span>' : '';
+        return '<div class="smj-wk-c' + dc(k) + '" data-cell="' + k + '">' + body + '</div>';
+      }).join('');
+      var rt = tally(r.jobs.filter(function(j){ return days.indexOf(jobDay(j)) >= 0; }));
+      html += '<div class="smj-wk-t" data-row-total><b>' + nJobs(rt.n) + '</b>' + (truck ? '<span>' + money(rt.usd) + '</span>' : '') + '</div></div>';
+    });
+    html += '<div class="smj-wk-n is-foot"><span>Day total</span></div>' + days.map(function(k){
+      var t = tally(shown.filter(function(j){ return jobDay(j) === k; }));
+      return '<div class="smj-wk-f' + dc(k) + '" data-foot>' + (t.n ? '<b>' + nJobs(t.n) + '</b><span>' + money(t.usd) + '</span>' : '<span>No jobs</span>') + '</div>';
+    }).join('');
+    var wt = tally(shown.filter(function(j){ return days.indexOf(jobDay(j)) >= 0; }));
+    html += '<div class="smj-wk-f is-sum" data-foot><b>' + nJobs(wt.n) + '</b><span>' + money(wt.usd) + '</span></div>';
+    return '<section class="smj-cal smj-wk" aria-label="' + esc('Jobs by truck, ' + titleFor('week')) + '"><div class="smj-scroll"><div class="smj-wk-in" style="grid-template-columns:minmax(150px,180px) repeat(' + days.length + ',minmax(140px,1fr)) minmax(112px,128px)">' + html + '</div></div></section>';
+  }
+  // ---------- Month: whole weeks, Sunday to Saturday ----------
+  function monthHtml(){
+    var sp = span('month', S.mday), cells = '', k, i;
+    for(k = sp.from; k <= sp.to; k = addDays(k, 1)){
+      var t = tally(between(k, k)), out = k < sp.lo || k > sp.hi, off = !inWin(k);
+      var label = [fmtKey(k, { weekday: 'long', month: 'long', day: 'numeric' }), k === S.today ? 'today' : '', t.n ? nJobs(t.n) : 'no jobs', t.usd ? money(t.usd) + ' booked' : '',
+        t.look ? t.look + ' to look at' : '', S.showCancel && t.cx ? t.cx + ' canceled' : '', 'open in Day view'].filter(Boolean).join(', ');
+      cells += '<button type="button" class="smj-mo-d' + (out ? ' is-out' : '') + (k === S.today ? ' is-today' : '') + (off ? ' is-off' : '') + '" data-sj-drill="' + k + '" data-no-tc' + (off ? ' disabled' : '') + ' aria-label="' + esc(label) + '">' +
+        '<span class="d">' + (+k.slice(8)) + '</span>' + (t.n ? '<span class="n">' + nJobs(t.n) + '</span>' : '') + (t.usd ? '<span class="u">' + money(t.usd) + '</span>' : '') +
+        (t.look ? '<span class="smj-chip warn">' + t.look + ' to look at</span>' : '') + (S.showCancel && t.cx ? '<span class="x">' + t.cx + ' canceled</span>' : '') + '</button>';
+    }
+    var wd = ''; for(k = sp.from, i = 0; i < 7; i++, k = addDays(k, 1)) wd += '<div class="smj-mo-w" aria-hidden="true">' + fmtKey(k, { weekday: 'short' }) + '</div>';
+    return '<section class="smj-cal smj-mo" aria-label="' + esc('Jobs in ' + titleFor('month')) + '"><div class="smj-scroll"><div class="smj-mo-in">' + wd + cells + '</div></div></section>';
   }
   function openSheet(id){
     var j = null; S.jobs.forEach(function(x){ if(String(x.id) === String(id)) j = x; });
@@ -324,20 +498,40 @@
     if(S.sheet){ try{ S.sheet.close(); }catch(e){} }
     S.sheet = window.hhSheet({ title: fmtKey(jobDay(j) || S.mday, { weekday: 'long', month: 'long', day: 'numeric' }), body: el, onClose: function(){ S.sheet = null; } });
   }
-  function nav(n){
-    var k = n === 0 ? S.today : addDays(S.mday, n), lo = addDays(S.today, -MAXD), hi = addDays(S.today, MAXD);
-    k = k < lo ? lo : k > hi ? hi : k;
-    if(k === S.mday && S.loaded) return;
-    S.mday = k; S.loaded = false; S.err = false; S.jobsLoading = null; S.refreshFailed = false;
+  // A new range shows the loading state and asks once; the same range only redraws.
+  function reload(){
+    S.loaded = false; S.err = false; S.jobsLoading = null; S.refreshFailed = false;
     if(S.sheet){ try{ S.sheet.close(); }catch(e){} }
     render(); loadJobs();
   }
+  function settle(){ if(fetchKey() === S.want && (S.loaded || S.jobsLoading)) render(); else reload(); }
+  function nav(n){
+    var v = curView(), k = n === 0 ? S.today : stepKey(v, S.mday, n), lo = winLo(), hi = winHi();
+    if(n && !canStep(n)) return;
+    S.mday = k < lo ? lo : k > hi ? hi : k;
+    settle();
+  }
+  function setView(v, day){
+    if(VIEWS.indexOf(v) < 0) return;
+    S.view = v; saveView(v);
+    if(day) S.mday = day < winLo() ? winLo() : day > winHi() ? winHi() : day;
+    settle();
+  }
+  // Crossing 900px swaps the card list and the views; asks again only when the range changes.
+  function onWide(){
+    if(!isAll() || !S.mday || !S.today) return;
+    if(onPage()) settle();
+    else if(fetchKey() !== S.want){ S.loaded = false; S.jobsLoading = null; }
+  }
+  if(WQ){ if(WQ.addEventListener) WQ.addEventListener('change', onWide); else if(WQ.addListener) WQ.addListener(onWide); }
 
   // ---------- wiring ----------
   document.addEventListener('click', function(e){
-    var t = e.target.closest && e.target.closest('#smjobs-root [data-sj-day], #smjobs-root [data-sj="retry"], #smjobs-root [data-sj-nav], #smjobs-root [data-sj="cancel"], #smjobs-root [data-sj="stop"], #smjobs-root [data-sj-open]'); if(!t) return;
+    var t = e.target.closest && e.target.closest('#smjobs-root [data-sj-day], #smjobs-root [data-sj="retry"], #smjobs-root [data-sj-nav], #smjobs-root [data-sj="cancel"], #smjobs-root [data-sj="stop"], #smjobs-root [data-sj-open], #smjobs-root [data-sj-view], #smjobs-root [data-sj-drill]'); if(!t) return;
     if(!can() && !t.hasAttribute('data-sj-day') && t.getAttribute('data-sj') !== 'retry') return;
     if(t.hasAttribute('data-sj-nav')){ if(isAll()) nav(Number(t.getAttribute('data-sj-nav'))); return; }
+    if(t.hasAttribute('data-sj-view')){ if(isAll()) setView(t.getAttribute('data-sj-view')); return; }
+    if(t.hasAttribute('data-sj-drill')){ if(isAll() && !t.disabled) setView('day', t.getAttribute('data-sj-drill')); return; }
     if(t.getAttribute('data-sj') === 'stop'){ stopPreview(); return; }
     if(t.getAttribute('data-sj') === 'cancel'){ S.showCancel = !S.showCancel; render(); return; }
     if(t.hasAttribute('data-sj-open')){ openSheet(t.getAttribute('data-sj-open')); return; }

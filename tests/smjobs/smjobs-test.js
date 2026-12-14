@@ -19,10 +19,12 @@ const job = (o) => Object.assign({
   agents: [AG(1, 'Zz Tech Me', 'person', 'u1'), AG(2, 'Zz Tech Pal', 'person', 'u9'), AG(3, 'Zz Truck', 'truck')], look: []
 }, o || {});
 
-async function open(browser, { me = ME, jobs = [job()], role = 'field', viewport = VP.phone, tz = null, now = NOW, rpc = {}, pins = null, seed = null } = {}) {
+async function open(browser, { me = ME, jobs = [job()], role = 'field', viewport = VP.phone, tz = null, now = NOW, rpc = {}, pins = null, seed = null, store = null, theme = null } = {}) {
   const b = tz ? { newPage: async (o) => (await browser.newContext(Object.assign({ timezoneId: tz }, o))).newPage() } : browser;
   const fixtures = { tables: {}, rpc: Object.assign({ hub_sm_me: { data: me }, hub_sm_jobs: { data: jobs } }, rpc) };
-  const s = await signedInPage(b, { role, viewport, fixtures, init: pinNow(now) + (pins ? `try { localStorage.setItem('hh-nav-pins:u1', '${JSON.stringify(pins)}'); } catch (e) {}` : '') });
+  // store: localStorage entries written before the app loads ({ key: value }).
+  const pre = store ? `try { const o = ${JSON.stringify(store)}; Object.keys(o).forEach(k => localStorage.setItem(k, o[k])); } catch (e) {}` : '';
+  const s = await signedInPage(b, { role, viewport, fixtures, theme, init: pinNow(now) + pre + (pins ? `try { localStorage.setItem('hh-nav-pins:u1', '${JSON.stringify(pins)}'); } catch (e) {}` : '') });
   if (seed) await s.page.evaluate((v) => localStorage.setItem('hh-smjobs:u1', v), JSON.stringify(seed));
   return s;
 }
@@ -280,12 +282,14 @@ const CASES = {
   }
 };
 // ---------- manager and admin view (Task 6) ----------
+// These cases cover the one-day card list, which is what a manager sees under 900px wide (the Day, Week and Month views
+// below take over on wider screens), so they run at 860px.
 const ME_ALL = Object.assign({}, ME, { admin: true, view: 'all', linked: false, truck: '' });
 const AGT = (id, name, truck, linked = true) => ({ id, name, kind: 'truck', user_id: null, truck, linked });
 const AGC = (id, name) => ({ id, name, kind: 'calendar', user_id: null, truck: '', linked: true });
 const AGP = (id, name) => ({ id, name, kind: 'person', user_id: 'u' + id, truck: '', linked: true });
 const mj = (id, cust, start, total, agents, extra) => job(Object.assign({ id, start, total, lines: [], cust: { name: cust, street: '5 Zz Test Lane', city: 'Zzville', zip: '27000', phone: '919-555-0102' }, agents, look: [] }, extra || {}));
-const mgr = (browser, o) => open(browser, Object.assign({ me: ME_ALL, role: 'admin', viewport: { width: 1280, height: 900 } }, o || {}));
+const mgr = (browser, o) => open(browser, Object.assign({ me: ME_ALL, role: 'admin', viewport: { width: 860, height: 900 } }, o || {}));
 const groupsOf = (page) => page.$$eval('#smjobs-root .smj-grp', gs => gs.map(g => ({ name: g.getAttribute('data-grp'), head: g.querySelector('.smj-ghead').innerText, rows: [...g.querySelectorAll('.smj-row')].map(r => r.innerText) })));
 const TA = AGT(11, 'ZZ TRUCK A', 'Zz Truck A'), TB = AGT(12, 'ZZ TRUCK B', 'Zz Truck B');
 const MGR_JOBS = () => [
@@ -546,6 +550,293 @@ Object.assign(CASES, {
     await s.page.evaluate(() => { localStorage.setItem('hh-smjobs:other', '{}'); hqSm.clearCache(); });
     check((await smKeys(s.page)).length === 0, 'clearCache left keys');
     await s.close();
+  }
+});
+
+// ---------- Day, Week and Month views (wide screens, all trucks) ----------
+const WIDE = { width: 1440, height: 900 };
+const wide = (browser, o) => mgr(browser, Object.assign({ viewport: WIDE }, o || {}));
+const lastArgs = async (page) => { const c = await rpcs(page, 'hub_sm_jobs'); return c[c.length - 1].args; };
+const pickView = async (page, v) => { await page.click('#smjobs-root [data-sj-view="' + v + '"]'); await page.waitForTimeout(300); };
+const pressed = (page) => page.$$eval('#smjobs-root [data-sj-view]', bs => bs.filter(b => b.getAttribute('aria-pressed') === 'true').map(b => b.getAttribute('data-sj-view')));
+// The week of Monday 2027-03-08: MGR_JOBS on Friday plus Monday (Truck B), Wednesday (Truck A) and a Thursday job to look at.
+const WEEK_JOBS = () => MGR_JOBS().concat([
+  mj('w1', 'Zz Monday Customer', '2027-03-08T14:00:00Z', 80, [TB]),
+  mj('w2', 'Zz Wednesday Customer', '2027-03-10T15:00:00Z', 120, [TA]),
+  mj('w3', 'Zz Thursday Look', '2027-03-11T15:00:00Z', 10, [AGP(5, 'Zz Tech Five')], { look: ['no_truck'] })
+]);
+const blocks = (page) => page.$$eval('#smjobs-root .smj-tg [data-sj-open]', bs => bs.map(b => { const r = b.getBoundingClientRect(); return { id: b.getAttribute('data-sj-open'), tag: b.tagName, label: b.getAttribute('aria-label'), text: b.innerText, top: r.top, h: r.height, left: r.left, w: r.width, col: b.closest('[data-col]').getAttribute('data-col'), cancel: b.classList.contains('is-cancel') }; }));
+Object.assign(CASES, {
+  async views_switch_only_for_all_trucks_wide(browser) {
+    // a tech on a wide screen: no switch, the tech page as before
+    let s = await open(browser, { viewport: WIDE }); await goJobs(s);
+    check(!(await s.page.$('#smjobs-root [data-sj-view]')) && !!(await s.page.$('#smjobs-root [data-sj-day]')), 'tech sees the switch or lost the day strip');
+    await s.close();
+    // the owner previewing a tech: no switch
+    s = await wide(browser, { me: Object.assign({}, ME_ALL, { owner: true }), jobs: [job()] }); await goJobs(s);
+    check(!!(await s.page.$('#smjobs-root [data-sj-view]')), 'owner on a wide screen has no switch');
+    await s.page.evaluate(() => hqSm.previewAs('u9', 'Zz Tech Pal')); await s.page.waitForTimeout(400);
+    check(!(await s.page.$('#smjobs-root [data-sj-view]')) && /Viewing as Zz Tech Pal/.test(await text(s.page)), 'switch shown in a preview: ' + await text(s.page));
+    check(!!(await s.page.$('#smjobs-root [data-sj-day]')), 'preview lost the tech layout');
+    await s.close();
+    // a manager under 900px: no switch, the card list for one day
+    s = await mgr(browser, { jobs: MGR_JOBS() }); await goJobs(s);
+    check(!(await s.page.$('#smjobs-root [data-sj-view]')) && (await groupsOf(s.page)).length === 3, 'narrow manager page changed');
+    await s.close();
+    // a manager on a wide screen: Day, Week and Month, Day pressed
+    s = await wide(browser, { jobs: MGR_JOBS() }); await goJobs(s);
+    const v = await s.page.$$eval('#smjobs-root [data-sj-view]', bs => bs.map(b => b.tagName + ':' + b.innerText.trim() + ':' + b.getAttribute('aria-pressed')));
+    check(v.join() === 'BUTTON:Day:true,BUTTON:Week:false,BUTTON:Month:false', 'switch ' + v);
+    check(!(await s.page.$('#smjobs-root .smj-grp')) && !!(await s.page.$('#smjobs-root .smj-tg')), 'wide Day is not the time grid');
+    noErr(s); await s.close();
+  },
+  async day_grid_columns_and_blocks(browser) {
+    const jobs = MGR_JOBS();
+    jobs.push(mj('o1', 'Zz Overlap Customer', '2027-03-12T14:30:00Z', 40, [TA], { dur: 60 }));
+    jobs[4].dur = 20;   // the Quotes job: shorter than the 30 minute minimum
+    const s = await wide(browser, { jobs }); await goJobs(s);
+    const heads = await s.page.$$eval('#smjobs-root .smj-tg [data-col-head]', hs => hs.map(h => h.innerText.replace(/\s+/g, ' ').trim()));
+    check(heads.length === 3 && /^Zz Truck A/.test(heads[0]) && /^Zz Truck B/.test(heads[1]) && /^Zz Quotes/.test(heads[2]), 'columns ' + heads.join(' | '));
+    check(/3 jobs/.test(heads[0]) && heads[0].includes('$340.50') && !heads[0].includes('999'), 'Truck A head ' + heads[0]);
+    check(/1 job\b/.test(heads[1]) && heads[1].includes('$50.00'), 'Truck B head ' + heads[1]);
+    check(!/\$/.test(heads[2]), 'calendar column shows dollars: ' + heads[2]);
+    const b = await blocks(s.page), by = (id) => b.find(x => x.id === id);
+    check(b.length === 5 && !by('m3'), 'blocks ' + b.map(x => x.id));
+    check(b.every(x => x.tag === 'BUTTON' && x.label && x.label.length > 10), 'blocks are not labelled buttons');
+    const m2 = by('m2'), m1 = by('m1'), o1 = by('o1'), m5 = by('m5'), m4 = by('m4');
+    check(m2.col === 'Zz Truck A' && m1.col === 'Zz Truck A' && m4.col === 'Zz Truck B' && m5.col === 'Zz Quotes', 'columns of blocks');
+    check(/9:00 AM/.test(m2.label) && /Zz Early Customer/.test(m2.label) && /\$100\.50/.test(m2.label), 'm2 label ' + m2.label);
+    check(m2.text.includes('9:00 AM') && m2.text.includes('1 hr 30 min') && m2.text.includes('Zz Early Customer') && m2.text.includes('Zzville') && m2.text.includes('$100.50'), 'm2 block text ' + m2.text);
+    // 9:00 to 1:00 PM is 4 hours; a 90 minute block is three times a 30 minute one, and 20 minutes still draws as 30
+    const hour = (m1.top - m2.top) / 4;
+    check(hour > 40 && Math.abs((m4.top - m2.top) - hour) < 2 && Math.abs((m2.top - m5.top) - hour) < 2, 'times do not line up: ' + JSON.stringify({ hour, m2: m2.top, m4: m4.top, m5: m5.top }));
+    check(Math.abs(m2.h - 1.5 * hour) < 4 && Math.abs(m5.h - 0.5 * hour) < 4, 'heights ' + m2.h + ' ' + m5.h + ' hour ' + hour);
+    // overlapping jobs in one column sit side by side
+    check(Math.abs(o1.w - m2.w) < 2 && Math.abs(o1.left - m2.left) > m2.w - 4 && m1.w > m2.w * 1.6, 'overlap not side by side: ' + JSON.stringify({ m2, o1, m1 }));
+    const hours = await s.page.$$eval('#smjobs-root .smj-tg [data-hour]', hs => hs.map(h => h.textContent.trim()));
+    check(hours[0] === '7 AM' && hours[hours.length - 1] === '6 PM' && hours.includes('12 PM'), 'hours ' + hours);
+    check(!!(await s.page.$('#smjobs-root .smj-tg .smj-now')), 'no current time line on today');
+    await s.page.click('#smjobs-root .smj-tg [data-sj-open="m1"]'); await s.page.waitForTimeout(400);
+    const sheet = await s.page.$eval('.m3-sheet', e => e.innerText).catch(() => '');
+    check(sheet.includes('Zz Late Customer') && sheet.includes('Zz Truck A'), 'sheet ' + sheet);
+    noErr(s); await s.close();
+  },
+  async day_grid_look_empty_and_hours(browser) {
+    const jobs = MGR_JOBS().concat([
+      mj('e1', 'Zz Early Bird', '2027-03-12T10:30:00Z', 60, [TB], { dur: 30 }),
+      mj('e2', 'Zz Night Owl', '2027-03-12T23:00:00Z', 60, [TB], { dur: 120 }),
+      mj('l1', 'Zz Look Here', '2027-03-12T15:00:00Z', 10, [AGP(5, 'Zz Tech Five')], { look: ['no_truck'] })]);
+    const s = await wide(browser, { jobs }); await goJobs(s);
+    const hours = await s.page.$$eval('#smjobs-root .smj-tg [data-hour]', hs => hs.map(h => h.textContent.trim()));
+    check(hours[0] === '5 AM' && hours[hours.length - 1] === '8 PM', 'hours not stretched: ' + hours);
+    const look = await s.page.$eval('#smjobs-root .smj-look', c => ({ t: c.innerText, top: c.getBoundingClientRect().top }));
+    const gridTop = await s.page.$eval('#smjobs-root .smj-tg', e => e.getBoundingClientRect().top);
+    check(look.t.includes('Zz Look Here') && look.top < gridTop, 'Needs a Look card not above the grid');
+    check(!(await blocks(s.page)).some(x => x.id === 'l1'), 'look job also drawn in the grid');
+    await s.page.click('#smjobs-root [data-sj-nav="1"]'); await s.page.waitForTimeout(300);
+    const t = await text(s.page);
+    check(t.includes('Nothing booked') && !(await s.page.$('#smjobs-root .smj-tg')), 'empty day: ' + t);
+    await s.page.evaluate((d) => { window.__bdFx.rpc.hub_sm_jobs = { data: d }; }, [mj('t1', 'Zz Sunday Job', '2027-03-14T15:00:00Z', 10, [TA])]);
+    await s.page.click('#smjobs-root [data-sj-nav="1"]'); await s.page.waitForTimeout(300);
+    check(!(await s.page.$('#smjobs-root .smj-tg .smj-now')), 'current time line on a day that is not today');
+    noErr(s); await s.close();
+  },
+  async week_view(browser) {
+    const s = await wide(browser, { jobs: WEEK_JOBS() }); await goJobs(s);
+    await pickView(s.page, 'week');
+    const a = await lastArgs(s.page);
+    check(a.p_from === '2027-03-08' && a.p_to === '2027-03-14', 'week range ' + JSON.stringify(a));
+    check((await pressed(s.page)).join() === 'week', 'Week not pressed');
+    check(/Week of March 8/.test(await s.page.$eval('#smjobs-root .smj-date', e => e.innerText)), 'title');
+    const heads = await s.page.$$eval('#smjobs-root .smj-wk [data-sj-drill]', bs => bs.map(b => ({ k: b.getAttribute('data-sj-drill'), tag: b.tagName, l: b.getAttribute('aria-label'), today: b.closest('[data-day]').classList.contains('is-today') })));
+    check(heads.map(h => h.k).join() === '2027-03-08,2027-03-09,2027-03-10,2027-03-11,2027-03-12,2027-03-13', 'days ' + heads.map(h => h.k));
+    check(heads.every(h => h.tag === 'BUTTON' && /Day view/.test(h.l)) && heads.filter(h => h.today).map(h => h.k).join() === '2027-03-12', 'headings ' + JSON.stringify(heads));
+    const rows = await s.page.$$eval('#smjobs-root .smj-wk [data-row]', rs => rs.map(r => ({ name: r.getAttribute('data-row'), cells: [...r.querySelectorAll('[data-cell]')].map(c => c.innerText.replace(/\s+/g, ' ').trim()), total: (r.querySelector('[data-row-total]') || {}).innerText })));
+    check(rows.map(r => r.name).join() === 'Zz Truck A,Zz Truck B,Zz Quotes,Needs a Look', 'rows ' + rows.map(r => r.name));
+    const A = rows[0];
+    check(A.cells.length === 6 && A.cells[0] === 'Open' && A.cells[1] === 'Open' && /Zz Wednesday Customer/.test(A.cells[2]) && /\$120\.00/.test(A.cells[2]), 'Truck A cells ' + JSON.stringify(A.cells));
+    check(/9:00 AM Zz Early Customer/.test(A.cells[4]) && /2 jobs/.test(A.cells[4]) && /\$300\.50/.test(A.cells[4]) && !/Canceled/.test(A.cells[4]), 'Truck A Friday ' + A.cells[4]);
+    check(/3 jobs/.test(A.total) && /\$420\.50/.test(A.total), 'Truck A week total ' + A.total);
+    check(/Zz Monday Customer/.test(rows[1].cells[0]) && /\$130\.00/.test(rows[1].total), 'Truck B ' + JSON.stringify(rows[1]));
+    check(rows[2].cells[0] === '' && !/\$/.test(rows[2].total), 'calendar row ' + JSON.stringify(rows[2]));
+    check(/Zz Thursday Look/.test(rows[3].cells[3]) && rows[3].cells[0] === '', 'look row ' + JSON.stringify(rows[3]));
+    const foot = await s.page.$$eval('#smjobs-root .smj-wk [data-foot]', cs => cs.map(c => c.innerText.replace(/\s+/g, ' ').trim()));
+    check(foot.length === 7 && /4 jobs/.test(foot[4]) && /\$350\.50/.test(foot[4]) && /\$550\.50/.test(foot[6]) && /7 jobs/.test(foot[6]), 'day totals ' + JSON.stringify(foot));
+    const sum = await text(s.page, '#smjobs-root .smj-sum');
+    check(/7 jobs/.test(sum) && /\$550\.50 booked/.test(sum) && /1 to look at/.test(sum), 'week header numbers ' + sum);
+    // a job in a cell opens the sheet
+    await s.page.click('#smjobs-root .smj-wk [data-sj-open="w2"]'); await s.page.waitForTimeout(400);
+    check((await s.page.$eval('.m3-sheet', e => e.innerText).catch(() => '')).includes('Zz Wednesday Customer'), 'week job sheet');
+    noErr(s); await s.close();
+  },
+  async week_sunday_only_with_jobs(browser) {
+    const s = await wide(browser, { jobs: WEEK_JOBS().concat([mj('su', 'Zz Sunday Customer', '2027-03-14T15:00:00Z', 60, [TB])]), store: { 'hh-smjobs-view': 'week' } }); await goJobs(s);
+    const days = await s.page.$$eval('#smjobs-root .smj-wk [data-sj-drill]', bs => bs.map(b => b.getAttribute('data-sj-drill')));
+    check(days.length === 7 && days[6] === '2027-03-14', 'Sunday missing: ' + days);
+    noErr(s); await s.close();
+  },
+  async month_view(browser) {
+    const jobs = WEEK_JOBS().concat([mj('ap', 'Zz April Customer', '2027-04-02T15:00:00Z', 70, [TA]), mj('fe', 'Zz February Customer', '2027-02-28T16:00:00Z', 30, [TB])]);
+    const s = await wide(browser, { jobs }); await goJobs(s);
+    await pickView(s.page, 'month');
+    const a = await lastArgs(s.page);
+    check(a.p_from === '2027-02-28' && a.p_to === '2027-04-03', 'month range ' + JSON.stringify(a));
+    check(/March 2027/.test(await s.page.$eval('#smjobs-root .smj-date', e => e.innerText)), 'title');
+    const cells = await s.page.$$eval('#smjobs-root .smj-mo [data-sj-drill]', cs => cs.map(c => ({ k: c.getAttribute('data-sj-drill'), tag: c.tagName, t: c.innerText.replace(/\s+/g, ' ').trim(), l: c.getAttribute('aria-label'), out: c.classList.contains('is-out'), today: c.classList.contains('is-today'), op: getComputedStyle(c.querySelector('.d')).opacity })));
+    check(cells.length === 35 && cells[0].k === '2027-02-28' && cells[34].k === '2027-04-03', 'cells ' + cells.length + ' ' + (cells[0] || {}).k);
+    const day = (k) => cells.find(c => c.k === k);
+    const f = day('2027-03-12');
+    check(f.tag === 'BUTTON' && f.today && /4 jobs/.test(f.t) && /\$350\.50/.test(f.t) && !/999/.test(f.t), 'Friday cell ' + JSON.stringify(f));
+    check(/1 to look at/.test(day('2027-03-11').t), 'look chip ' + day('2027-03-11').t);
+    check(/Friday, March 12/.test(f.l) && /4 jobs/.test(f.l), 'cell label ' + f.l);
+    check(day('2027-02-28').out && day('2027-04-02').out && !f.out && Number(day('2027-04-02').op) < 1, 'outside days not dimmed');
+    const sum = await text(s.page, '#smjobs-root .smj-sum');
+    check(/7 jobs/.test(sum) && /\$550\.50 booked/.test(sum), 'month header numbers count days outside the month: ' + sum);
+    // a day cell opens that day in Day view
+    const before = (await rpcs(s.page, 'hub_sm_jobs')).length;
+    await s.page.click('#smjobs-root .smj-mo [data-sj-drill="2027-03-10"]'); await s.page.waitForTimeout(300);
+    check((await pressed(s.page)).join() === 'day' && /Wednesday, March 10/.test(await s.page.$eval('#smjobs-root .smj-date', e => e.innerText)), 'drill-in did not open Day');
+    const calls = await rpcs(s.page, 'hub_sm_jobs');
+    check(calls.length === before + 1 && calls[calls.length - 1].args.p_from === '2027-03-10' && calls[calls.length - 1].args.p_to === '2027-03-10', 'drill-in call ' + JSON.stringify(calls.slice(before)));
+    check(await s.page.evaluate(() => localStorage.getItem('hh-smjobs-view')) === 'day', 'drill-in view not remembered');
+    noErr(s); await s.close();
+  },
+  async week_drill_in(browser) {
+    const s = await wide(browser, { jobs: WEEK_JOBS(), store: { 'hh-smjobs-view': 'week' } }); await goJobs(s);
+    await s.page.click('#smjobs-root .smj-wk [data-sj-drill="2027-03-08"]'); await s.page.waitForTimeout(300);
+    check((await pressed(s.page)).join() === 'day', 'not Day');
+    const a = await lastArgs(s.page);
+    check(a.p_from === '2027-03-08' && a.p_to === '2027-03-08', 'drill call ' + JSON.stringify(a));
+    check((await blocks(s.page)).map(b => b.id).join() === 'w1', 'Monday blocks');
+    noErr(s); await s.close();
+  },
+  async range_nav_and_clip(browser) {
+    const s = await wide(browser, { jobs: [mj('jn', 'Zz June Customer', '2027-06-08T14:00:00Z', 60, [TA])], store: { 'hh-smjobs-view': 'week' } }); await goJobs(s);
+    const nav = async (n) => { await s.page.click('#smjobs-root [data-sj-nav="' + n + '"]'); await s.page.waitForTimeout(200); };
+    await nav(1); let a = await lastArgs(s.page);
+    check(a.p_from === '2027-03-15' && a.p_to === '2027-03-21', 'next week ' + JSON.stringify(a));
+    await nav(-1); await nav(-1); a = await lastArgs(s.page);
+    check(a.p_from === '2027-03-01' && a.p_to === '2027-03-07', 'back week ' + JSON.stringify(a));
+    await nav(0); a = await lastArgs(s.page);
+    check(a.p_from === '2027-03-08' && a.p_to === '2027-03-14', 'Today week ' + JSON.stringify(a));
+    // weeks forward to the edge: the last week is clipped at today + 90 (2027-06-10, a Thursday)
+    await s.page.evaluate(() => { for (let i = 0; i < 30; i++) { const b = document.querySelector('#smjobs-root [data-sj-nav="1"]'); if (b && !b.disabled) b.click(); } });
+    await s.page.waitForTimeout(300); a = await lastArgs(s.page);
+    check(a.p_from === '2027-06-07' && a.p_to === '2027-06-10', 'last week ' + JSON.stringify(a));
+    check(await s.page.$eval('#smjobs-root [data-sj-nav="1"]', b => b.disabled), 'Next not disabled in the last week');
+    const off = await s.page.$$eval('#smjobs-root .smj-wk [data-day]', ds => ds.map(d => d.getAttribute('data-day') + ':' + d.classList.contains('is-off')));
+    check(off.includes('2027-06-10:false') && off.includes('2027-06-11:true'), 'days past the window not dimmed: ' + off);
+    // months: back to the edge, clipped at today - 90 (2026-12-12)
+    await pickView(s.page, 'month'); await nav(0);
+    await s.page.evaluate(() => { for (let i = 0; i < 10; i++) { const b = document.querySelector('#smjobs-root [data-sj-nav="-1"]'); if (b && !b.disabled) b.click(); } });
+    await s.page.waitForTimeout(300); a = await lastArgs(s.page);
+    check(a.p_from === '2026-12-12' && a.p_to === '2027-01-02', 'first month ' + JSON.stringify(a));
+    check(await s.page.$eval('#smjobs-root [data-sj-nav="-1"]', b => b.disabled), 'Back not disabled in the first month');
+    check(/December 2026/.test(await s.page.$eval('#smjobs-root .smj-date', e => e.innerText)), 'first month title');
+    const dim = await s.page.$$eval('#smjobs-root .smj-mo [data-sj-drill]', cs => cs.map(c => c.getAttribute('data-sj-drill') + ':' + c.disabled));
+    check(dim.includes('2026-12-11:true') && dim.includes('2026-12-12:false'), 'days before the window open: ' + dim.slice(0, 16));
+    await nav(1); a = await lastArgs(s.page);
+    check(a.p_from === '2026-12-27' && a.p_to === '2027-02-06', 'January ' + JSON.stringify(a));
+    const all = await rpcs(s.page, 'hub_sm_jobs');
+    check(!all.some(c => c.args.p_from < '2026-12-12' || c.args.p_to > '2027-06-10' || c.args.p_from > c.args.p_to), 'asked past the window: ' + JSON.stringify(all.map(c => c.args)));
+    noErr(s); await s.close();
+  },
+  async canceled_in_views(browser) {
+    const s = await wide(browser, { jobs: WEEK_JOBS() }); await goJobs(s);
+    check(!(await blocks(s.page)).some(b => b.id === 'm3'), 'canceled block shown at first');
+    await s.page.click('#smjobs-root [data-sj="cancel"]'); await s.page.waitForTimeout(200);
+    const b = (await blocks(s.page)).find(x => x.id === 'm3');
+    check(b && b.cancel && /Canceled/i.test(b.label), 'canceled block ' + JSON.stringify(b));
+    const deco = await s.page.$eval('#smjobs-root .smj-tg [data-sj-open="m3"]', e => getComputedStyle(e.querySelector('.n')).textDecorationLine);
+    check(deco === 'line-through', 'block not struck through: ' + deco);
+    const headA = await s.page.$eval('#smjobs-root .smj-tg [data-col-head]', h => h.innerText);
+    check(headA.includes('$300.50') && /2 jobs/.test(headA), 'canceled counted in the column: ' + headA);
+    check(/\$350\.50 booked/.test(await text(s.page, '#smjobs-root .smj-sum')), 'canceled counted in the header');
+    await pickView(s.page, 'week');
+    const fri = await s.page.$eval('#smjobs-root .smj-wk [data-row="Zz Truck A"] [data-cell="2027-03-12"]', c => ({ t: c.innerText, d: getComputedStyle(c.querySelector('.is-cancel')).textDecorationLine }));
+    check(/Zz Canceled Customer/.test(fri.t) && fri.d.includes('line-through') && /2 jobs/.test(fri.t) && /\$300\.50/.test(fri.t), 'week canceled ' + JSON.stringify(fri));
+    await pickView(s.page, 'month');
+    const cell = await s.page.$eval('#smjobs-root .smj-mo [data-sj-drill="2027-03-12"]', c => c.innerText.replace(/\s+/g, ' '));
+    check(/4 jobs/.test(cell) && /\$350\.50/.test(cell) && /1 canceled/.test(cell), 'month canceled ' + cell);
+    await s.page.click('#smjobs-root [data-sj="cancel"]'); await s.page.waitForTimeout(200);
+    check(!/canceled/.test(await s.page.$eval('#smjobs-root .smj-mo [data-sj-drill="2027-03-12"]', c => c.innerText)), 'canceled count shown with the toggle off');
+    noErr(s); await s.close();
+  },
+  async view_remembered(browser) {
+    let s = await wide(browser, { jobs: WEEK_JOBS() }); await goJobs(s);
+    await pickView(s.page, 'month');
+    check(await s.page.evaluate(() => localStorage.getItem('hh-smjobs-view')) === 'month', 'view not saved');
+    const keys = await s.page.evaluate(() => Object.keys(localStorage).filter(k => /smjobs|sm-jobs/i.test(k)));
+    check(keys.join() === 'hh-smjobs-view', 'stored keys ' + keys);
+    await s.close();
+    s = await wide(browser, { jobs: WEEK_JOBS(), store: { 'hh-smjobs-view': 'month' } }); await goJobs(s);
+    const calls = await rpcs(s.page, 'hub_sm_jobs');
+    check(calls.length === 1 && calls[0].args.p_from === '2027-02-28' && (await pressed(s.page)).join() === 'month', 'month not remembered: ' + JSON.stringify(calls.map(c => c.args)));
+    await s.close();
+    s = await wide(browser, { jobs: WEEK_JOBS(), store: { 'hh-smjobs-view': '<b>zz</b>' } }); await goJobs(s);
+    check((await pressed(s.page)).join() === 'day' && (await rpcs(s.page, 'hub_sm_jobs'))[0].args.p_to === '2027-03-12', 'bad stored value not ignored');
+    noErr(s); await s.close();
+  },
+  async one_call_per_range(browser) {
+    const s = await wide(browser, { jobs: WEEK_JOBS() }); await goJobs(s);
+    const n = async () => (await rpcs(s.page, 'hub_sm_jobs')).length;
+    check(await n() === 1, 'calls on open ' + await n());
+    await s.page.click('#smjobs-root [data-sj="cancel"]'); await s.page.waitForTimeout(200);
+    await pickView(s.page, 'day');
+    check(await n() === 1, 'Show Canceled or the pressed view called again: ' + await n());
+    await pickView(s.page, 'week'); check(await n() === 2, 'week ' + await n());
+    await pickView(s.page, 'month'); check(await n() === 3, 'month ' + await n());
+    // narrowing the window shows the card list for the day (one call), widening returns to Month (one call)
+    await s.page.setViewportSize({ width: 860, height: 900 }); await s.page.waitForTimeout(400);
+    check(!(await s.page.$('#smjobs-root [data-sj-view]')) && (await groupsOf(s.page)).length === 3, 'narrow page is not the card list');
+    let c = await rpcs(s.page, 'hub_sm_jobs');
+    check(c.length === 4 && c[3].args.p_from === '2027-03-12' && c[3].args.p_to === '2027-03-12', 'narrow call ' + JSON.stringify(c.map(x => x.args)));
+    await s.page.setViewportSize({ width: 1100, height: 900 }); await s.page.waitForTimeout(400);
+    c = await rpcs(s.page, 'hub_sm_jobs');
+    check(c.length === 5 && c[4].args.p_from === '2027-02-28' && (await pressed(s.page)).join() === 'month', 'wide again ' + JSON.stringify(c.map(x => x.args)));
+    await s.page.setViewportSize({ width: 1300, height: 900 }); await s.page.waitForTimeout(300);
+    check(await n() === 5, 'resize inside wide called again');
+    noErr(s); await s.close();
+  },
+  async slow_old_range_never_paints(browser) {
+    const old = [mj('old', 'Zz Slow Old Customer', '2027-03-12T15:00:00Z', 10, [TA])];
+    const s = await wide(browser, { rpc: { hub_sm_jobs: { seq: [{ data: old, delay: 1200 }, { data: WEEK_JOBS() }] } } });
+    await goJobs(s);
+    await pickView(s.page, 'week');
+    await s.page.waitForTimeout(1300);
+    const t = await text(s.page);
+    check(!t.includes('Zz Slow Old Customer') && t.includes('Zz Monday Customer') && (await pressed(s.page)).join() === 'week', 'old range painted: ' + t);
+    noErr(s); await s.close();
+  },
+  async many_trucks_scroll_inside(browser) {
+    const jobs = [];
+    for (let i = 1; i <= 7; i++) jobs.push(mj('t' + i, 'Zz Customer With A Rather Long Name ' + i, '2027-03-12T1' + (3 + (i % 5)) + ':00:00Z', 100 * i, [AGT(30 + i, 'ZZ T' + i, 'Zz Truck ' + i)]));
+    for (const width of [1100, 1440]) {
+      for (const v of ['day', 'week', 'month']) {
+        const s = await wide(browser, { viewport: { width, height: 900 }, jobs, store: { 'hh-smjobs-view': v } }); await goJobs(s);
+        const r = await s.page.evaluate(() => { const g = document.querySelector('#smjobs-root .smj-scroll'); return { page: [document.documentElement.scrollWidth, window.innerWidth], g: g && [g.scrollWidth, g.clientWidth] }; });
+        check(r.page[0] === r.page[1], width + ' ' + v + ': the page scrolls sideways ' + r.page);
+        check(r.g, width + ' ' + v + ': no scroll box');
+        if (v === 'day') check(r.g[0] > r.g[1], width + ' day: 7 trucks fit without scrolling? ' + r.g);
+        // text is cut with an ellipsis, never spilling out of a block
+        const spill = await s.page.$$eval('#smjobs-root .smj-scroll [data-sj-open]', bs => bs.filter(b => b.scrollWidth > b.clientWidth + 1).length);
+        check(spill === 0, width + ' ' + v + ': ' + spill + ' blocks overflow');
+        noErr(s); await s.close();
+      }
+    }
+  },
+  async views_keyboard(browser) {
+    const s = await wide(browser, { jobs: WEEK_JOBS() }); await goJobs(s);
+    await s.page.focus('#smjobs-root [data-sj-view="week"]'); await s.page.keyboard.press('Enter'); await s.page.waitForTimeout(300);
+    check((await pressed(s.page)).join() === 'week', 'Enter on Week');
+    const f = await s.page.evaluate(() => { const a = document.activeElement; return a && a.getAttribute('data-sj-view'); });
+    check(f === 'week', 'focus lost after switching: ' + f);
+    await s.page.focus('#smjobs-root .smj-wk [data-sj-drill="2027-03-12"]');
+    const ring = await s.page.evaluate(() => { const cs = getComputedStyle(document.activeElement); return cs.outlineStyle + ' ' + cs.outlineWidth; });
+    check(/solid 2px/.test(ring), 'no visible focus ring: ' + ring);
+    await s.page.keyboard.press('Enter'); await s.page.waitForTimeout(300);
+    check((await pressed(s.page)).join() === 'day', 'Enter on a week heading');
+    noErr(s); await s.close();
   }
 });
 function noErr(s) { check(!s.errors.length, 'page errors: ' + s.errors.join(' | ')); }
