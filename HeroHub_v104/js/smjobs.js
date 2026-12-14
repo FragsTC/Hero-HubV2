@@ -1,8 +1,10 @@
 // ServiceMinder jobs (Jobs page for techs), shown only to people on the pilot access list.
 // Jobs are copied from ServiceMinder by a scheduled sync; this page only reads them through two database functions:
 //   hub_sm_me()                      -> { can, owner, admin, view, linked, truck, last_ok }  ({ can: false } for anyone not on the list)
-//   hub_sm_jobs(p_from, p_to, p_as)  -> [{ id, start, dur, status, service, total, lines: [{ name, price }], cust: { name, street,
-//                                        city, zip, phone }, agents: [{ id, name, kind, user_id, truck, linked }], look }]
+//   hub_sm_jobs(p_from, p_to, p_as)  -> [{ id, start, dur, status, service, total, lines: [{ name, price, desc?, notes? }], cust: { name, street,
+//                                        city, zip, phone }, cust_notes, int_notes: [text], agents: [{ id, name, kind, user_id, truck, linked }], look }]
+// A line's desc is what was typed on it in ServiceMinder (the part's standard wording is left out by the sync), notes its line
+// notes; cust_notes are the proposal's customer-facing notes and int_notes its internal notes. All are plain text with **bold**.
 // Line prices are final amounts (never multiplied) and `total` is the figure to show.
 // The gate: until hub_sm_me says can === true, nothing here fetches jobs or draws them, even when the page is opened
 // directly (an admin can goTo any page). A failed hub_sm_me counts as "no". Days and times are always Eastern time.
@@ -280,6 +282,19 @@
       '<div class="smj"><div class="smj-up" role="status">' + esc(updatedText()) + failLine() + '</div>' +
       (note ? '<div class="smj-note" role="status">' + esc(note) + '</div>' : '') + strip + head + body + '</div>';
   }
+  // Text typed in ServiceMinder: escaped, **bold** kept as bold, line breaks kept.
+  function rich(s){ return esc(String(s == null ? '' : s).trim()).replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>').replace(/\*\*/g, '').replace(/\n/g, '<br>'); }
+  function lineHtml(l){
+    return '<div><span>' + esc(l.name) + '</span><span>' + (hasPrice(l.price) ? money(l.price) : '') + '</span></div>' +
+      (l.desc ? '<p class="smj-ld">' + rich(l.desc) + '</p>' : '') +
+      (l.notes ? '<p class="smj-ld"><b>Note:</b> ' + rich(l.notes) + '</p>' : '');
+  }
+  function notesHtml(j){
+    var cust = String(j.cust_notes == null ? '' : j.cust_notes).trim();
+    var ints = (Array.isArray(j.int_notes) ? j.int_notes : []).map(function(x){ return String(x == null ? '' : x).trim(); }).filter(Boolean);
+    return (cust ? '<div class="smj-notes" data-sj-notes="cust"><h4>Customer Notes</h4><p>' + rich(cust) + '</p></div>' : '') +
+      (ints.length ? '<div class="smj-notes is-int" data-sj-notes="int"><h4>Internal Notes</h4>' + ints.map(function(x){ return '<p>' + rich(x) + '</p>'; }).join('') + '</div>' : '');
+  }
   function jobHtml(j, mgrView){
     var t = Date.parse(j.start), c = j.cust || {}, me = S.as ? S.as.uid : uid();
     var when = clock(t) + (dur(j.dur) ? ' · ' + dur(j.dur) : '');
@@ -296,8 +311,9 @@
       '<h3 class="smj-name" data-no-tc>' + esc(c.name || 'No name') + '</h3>' +
       (addr ? '<p class="smj-addr">' + esc(addr) + '</p>' : '') +
       (j.service ? '<p class="smj-svc">' + esc(j.service) + '</p>' : '') +
-      (lines.length || hasTotal ? '<div class="smj-lines">' + lines.map(function(l){ return '<div><span>' + esc(l.name) + '</span><span>' + (hasPrice(l.price) ? money(l.price) : '') + '</span></div>'; }).join('') +
+      (lines.length || hasTotal ? '<div class="smj-lines">' + lines.map(lineHtml).join('') +
         (hasTotal ? '<div class="tot"><span>Total</span><span>' + money(j.total) + '</span></div>' : '') + '</div>' : '') +
+      notesHtml(j) +
       (crew.length ? '<p class="smj-crew">With you: ' + esc(crew.join(', ')) + '</p>' : '') +
       (btns ? '<div class="smj-btns">' + btns + '</div>' : '') + '</article>';
   }
@@ -458,7 +474,7 @@
       html += '<div class="smj-wk-r" data-row="' + esc(r.name) + '"><div class="smj-wk-n' + (r.look ? ' is-look' : r.cal ? ' is-cal' : '') + '"><span data-no-tc title="' + esc(r.name) + '">' + esc(r.name) + '</span></div>' + days.map(function(k){
         var js = r.jobs.filter(function(j){ return jobDay(j) === k; }), t = tally(js);
         var body = js.length ? js.map(function(j){
-          return '<button type="button" class="smj-wj' + (isCanceled(j) ? ' is-cancel' : '') + '" data-sj-open="' + esc(j.id) + '" data-no-tc aria-label="' + esc(blockLabel(j, r.look ? { name: 'Needs a Look', cal: true } : r)) + '"><span class="t">' + esc(clock(Date.parse(j.start))) + '</span> <span class="n">' + esc((j.cust || {}).name || 'No name') + '</span></button>';
+          return '<button type="button" class="smj-wj' + (isCanceled(j) ? ' is-cancel' : '') + '" data-sj-open="' + esc(j.id) + '" data-no-tc aria-label="' + esc(blockLabel(j, r.look ? { name: 'Needs a Look', cal: true } : r)) + '"><span class="t">' + esc(clock(Date.parse(j.start))) + '</span> <span class="r"><span class="n">' + esc((j.cust || {}).name || 'No name') + '</span>' + (!r.cal && hasPrice(j.total) ? '<span class="p">' + money(j.total) + '</span>' : '') + '</span></button>';
         }).join('') + (t.n ? '<span class="smj-wk-s">' + sumLine(t, !truck) + '</span>' : '') : truck && inWin(k) ? '<span class="smj-wk-o">Open</span>' : '';
         return '<div class="smj-wk-c' + dc(k) + '" data-cell="' + k + '">' + body + '</div>';
       }).join('');

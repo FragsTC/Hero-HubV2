@@ -92,6 +92,35 @@ const CASES = {
     check(!/With you:[^\n]*Zz Truck/.test(t), 'lists the truck as a person');
     await s.close();
   },
+  async descriptions_and_notes_show(browser) {
+    const noted = job({
+      lines: [{ name: 'Zz Miscellaneous', price: 0, desc: 'Zz snake the drain near the **front door**\nZz second line <b>x</b>' },
+        { name: 'Zz Exterior windows', price: 245, notes: 'Zz bring the tall ladder' }, { name: 'Zz Plain line', price: 10 }],
+      cust_notes: 'Zz please knock first', int_notes: ['Zz dog in the yard', 'Zz gate code is on the fridge'] });
+    for (const mode of ['tech', 'manager']) {
+      const s = mode === 'tech' ? await open(browser, { jobs: [noted] })
+        : await open(browser, { me: Object.assign({}, ME, { view: 'all', admin: true }), jobs: [noted], role: 'admin', viewport: VP.phone });
+      await goJobs(s);
+      if (mode === 'manager') { await s.page.click('#smjobs-root [data-sj-open="zz-1"]'); await s.page.waitForTimeout(400); }
+      const scope = mode === 'tech' ? '#smjobs-root' : '.smj-flat';
+      const ld = await s.page.$$eval(scope + ' .smj-lines p.smj-ld', ps => ps.map(p => ({ t: p.innerText, prev: p.previousElementSibling.querySelector('span') ? p.previousElementSibling.querySelector('span').textContent : '', strong: [...p.querySelectorAll('strong')].map(x => x.textContent), b: p.querySelectorAll('b').length })));
+      check(ld.length === 2, mode + ': description rows ' + JSON.stringify(ld));
+      check(ld[0].prev === 'Zz Miscellaneous' && /Zz snake the drain near the front door\nZz second line <b>x<\/b>/.test(ld[0].t) && ld[0].strong.join() === 'front door' && ld[0].b === 0, mode + ': description under its line, bold kept, markup escaped: ' + JSON.stringify(ld[0]));
+      check(ld[1].prev === 'Zz Exterior windows' && ld[1].t === 'Note: Zz bring the tall ladder', mode + ': line note: ' + JSON.stringify(ld[1]));
+      const rows = await s.page.$$eval(scope + ' .smj-lines > div:not(.tot)', ds => ds.length);
+      check(rows === 3, mode + ': line rows ' + rows);
+      const cust = await text(s.page, scope + ' [data-sj-notes="cust"]'), int = await text(s.page, scope + ' [data-sj-notes="int"]');
+      check(/Customer Notes\s+Zz please knock first/.test(cust), mode + ': customer notes: ' + cust);
+      check(/Internal Notes\s+Zz dog in the yard\s+Zz gate code is on the fridge/.test(int), mode + ': internal notes: ' + int);
+      check(!s.errors.length, mode + ': page errors: ' + s.errors.join(' | '));
+      await s.close();
+    }
+    // A job with none of them looks as it did before.
+    const s = await open(browser, { jobs: [job()] });
+    await goJobs(s);
+    check((await s.page.$$('#smjobs-root .smj-ld, #smjobs-root .smj-notes')).length === 0, 'empty note blocks drawn');
+    await s.close();
+  },
   async null_price_shows_no_amount(browser) {
     const s = await open(browser, { jobs: [job({ lines: [{ name: 'Zz Mystery part', price: null }, { name: 'Zz Free check', price: 0 }, { name: 'Zz Exterior windows', price: 245 }] })] });
     await goJobs(s);
@@ -664,6 +693,11 @@ Object.assign(CASES, {
     check(foot.length === 7 && /4 jobs/.test(foot[4]) && /\$350\.50/.test(foot[4]) && /\$550\.50/.test(foot[6]) && /7 jobs/.test(foot[6]), 'day totals ' + JSON.stringify(foot));
     const sum = await text(s.page, '#smjobs-root .smj-sum');
     check(/7 jobs/.test(sum) && /\$550\.50 booked/.test(sum) && /1 to look at/.test(sum), 'week header numbers ' + sum);
+    // each job shows its own amount next to the customer name; calendar rows never do
+    const w2 = await s.page.$eval('#smjobs-root .smj-wk [data-sj-open="w2"]', b => ({ n: (b.querySelector('.r .n') || {}).innerText, p: (b.querySelector('.r .p') || {}).innerText }));
+    check(w2.n === 'Zz Wednesday Customer' && w2.p === '$120.00', 'week job price ' + JSON.stringify(w2));
+    const calP = await s.page.$$eval('#smjobs-root .smj-wk [data-row="Zz Quotes"] .smj-wj .p', ps => ps.length);
+    check(calP === 0, 'calendar row jobs show ' + calP + ' prices');
     // a job in a cell opens the sheet
     await s.page.click('#smjobs-root .smj-wk [data-sj-open="w2"]'); await s.page.waitForTimeout(400);
     check((await s.page.$eval('.m3-sheet', e => e.innerText).catch(() => '')).includes('Zz Wednesday Customer'), 'week job sheet');
