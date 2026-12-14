@@ -75,7 +75,7 @@
   var NAV = [
     ['Home', [['home', 'home', 'Dashboard', 'home']]],
     ['Apps', [['chat', 'teamchat', 'Chat', 'messages'], ['operations', 'timeoff', 'Time Off', 'calendar-event'], ['operations', 'uniforms', 'Uniforms', 'shirt'], ['operations', 'boards', 'Boards', 'layout-kanban'], ['chat', 'announcements', 'Announcements', 'speakerphone'], ['chat', 'calendar', 'Calendar', 'calendar-event']]],
-    ['Operations', [['operations', 'myday', 'My Day', 'sunrise'], ['operations', 'assets', 'Equipment', 'tool'], ['operations', 'truckinspect', 'Trucks', 'truck'], ['operations', 'reports', 'Field Reports', 'clipboard-check'], ['operations', 'forms', 'Forms', 'document'], ['operations', 'checks', 'Checks', 'cheque'], ['operations', 'touchups', 'Touch-Ups', 'squeegee'], ['tools', 'pwlog', 'Pressure Washer Hours', 'clock-hour-4']]],
+    ['Operations', [['operations', 'myday', 'My Day', 'sunrise'], ['operations', 'smjobs', 'Jobs', 'calendar-event'], ['operations', 'assets', 'Equipment', 'tool'], ['operations', 'truckinspect', 'Trucks', 'truck'], ['operations', 'reports', 'Field Reports', 'clipboard-check'], ['operations', 'forms', 'Forms', 'document'], ['operations', 'checks', 'Checks', 'cheque'], ['operations', 'touchups', 'Touch-Ups', 'squeegee'], ['tools', 'pwlog', 'Pressure Washer Hours', 'clock-hour-4']]],
     ['Team', [['operations', 'profiles', 'Team Directory', 'users'], ['operations', 'leaderboard', 'Leaderboard', 'trophy'], ['operations', 'digest', 'Weekly Summary', 'activity']]],
     ['Sales', [['tools', 'heroclub', 'Hero Club', 'star'], ['tools', 'upsells', 'Upsells', 'dollar'], ['tools', 'products', 'Products', 'box'], ['tools', 'bids', 'Bids', 'clipboard-check'], ['tools', 'pricing', 'Residential Quote', 'calculator'], ['tools', 'calc', 'Commercial & Drone Quote', 'building-skyscraper'], ['tools', 'touchup', 'Touch-Up Quote', 'brush']]],
     ['Admin', [['admin', 'admin', 'Admin Panel', 'settings']]]
@@ -84,7 +84,7 @@
   // pages people open most), then a "More pages" row that opens every other page in place, grouped as above. The rows
   // themselves move between Work and their group (the same buttons, so role rules, counts and links carry over).
   // Under 1024px (the drawer) the menu keeps its full grouped list.
-  var WORK = ['teamchat', 'calendar', 'myday', 'truckinspect', 'boards'];
+  var WORK = ['teamchat', 'smjobs', 'calendar', 'myday', 'truckinspect', 'boards'];
   function wideMenu(){ return window.innerWidth >= 1024; }
   function moreKey(){ return 'hh-nav-more-open:' + ((me() || {}).uid || ''); }
   function moreOpen(){ try{ return localStorage.getItem(moreKey()) === '1'; }catch(e){ return false; } }
@@ -1526,11 +1526,12 @@
   function canSee(id){
     if(id === 'home') return true;
     var u = me(); if(!u) return false;
+    if(id === 'smjobs') return (u.tiles || []).indexOf('smjobs') >= 0;   // pilot page: admins need the access list too (js/smjobs.js)
     if(role() === 'admin') return true;
     return (u.tiles || []).indexOf(id) >= 0;
   }
   var SCREEN_WORDS = {
-    home: 'home dashboard overview start', teamchat: 'chat messages channels talk', timeoff: 'vacation pto leave holiday days off',
+    home: 'home dashboard overview start', smjobs: 'jobs servicem service minder appointments schedule route customer address', teamchat: 'chat messages channels talk', timeoff: 'vacation pto leave holiday days off',
     myday: 'start end day morning shift truck hours gear field', announcements: 'news notices bell posts', calendar: 'company calendar events holidays meetings weather days who is out off', assets: 'tools equipment inventory check out check in', truckinspect: 'truck vehicle inspection checklist',
     pwlog: 'pressure washer hours log engine start end', profiles: 'employees team directory contacts people staff', leaderboard: 'ranking scores points top',
     heroclub: 'members club membership customers', upsells: 'upsell add-on extra sold commission payroll approve', pricing: 'price quote calculator estimate residential', reports: 'damage injury accident incident report callback expense receipt reimbursement', calc: 'drone calculator 3d building saved quotes commercial quote business building',
