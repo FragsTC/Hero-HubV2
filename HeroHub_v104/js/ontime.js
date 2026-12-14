@@ -288,6 +288,7 @@
     var res; try{ res = await db().rpc('hub_ontime_clear_my_tests', {}); }catch(e){ res = { error: e }; }
     if(res.error){ snack('Couldn’t clear them. ' + errText(res.error), { kind: 'error' }); return; }
     var n = +res.data || 0;
+    var stale = document.getElementById('ot-today-chip'); if(stale) stale.remove();
     snack(n ? 'Cleared ' + n + ' test check-in' + (n === 1 ? '' : 's') : 'No test check-ins to clear');
     load();
   }

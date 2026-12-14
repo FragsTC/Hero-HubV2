@@ -111,6 +111,7 @@
     return new Promise(function(done){
       var finished = false, today = null;
       function finish(counted){ if(finished) return; finished = true; chip(counted || null); done(); }
+      chip(null);   // a result shown from an earlier check-in (or a cleared test) never sits over a new one
       if(!root || !db() || !me().uid){ finish(); return; }
       if(role() !== 'field' && !testOn()){ finish(); return; }   // only field techs are expected (admins test with Test Mode)
 
