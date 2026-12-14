@@ -240,7 +240,7 @@
     }).join('') + '</div>';
     var head = '<h2 class="smj-dayh" data-no-tc>' + esc(S.day === S.today ? 'Today, ' + fmtKey(S.day, { month: 'long', day: 'numeric' }) : fmtKey(S.day, { weekday: 'long', month: 'long', day: 'numeric' })) + '</h2>';
     var body = n ? list.map(jobHtml).join('') : emptyCard('Nothing booked', 'Jobs come from ServiceMinder.');
-    return hero(big, S.me.truck ? 'On ' + S.me.truck : 'Next 15 days') +
+    return hero(big, S.me.truck && !S.as ? 'On ' + S.me.truck : 'Next 15 days') +
       '<div class="smj"><div class="smj-up" role="status">' + esc(updatedText()) + failLine() + '</div>' +
       (note ? '<div class="smj-note" role="status">' + esc(note) + '</div>' : '') + strip + head + body + '</div>';
   }
@@ -330,7 +330,7 @@
     var k = n === 0 ? S.today : addDays(S.mday, n), lo = addDays(S.today, -MAXD), hi = addDays(S.today, MAXD);
     k = k < lo ? lo : k > hi ? hi : k;
     if(k === S.mday && S.loaded) return;
-    S.mday = k; S.loaded = false; S.err = false; S.jobsLoading = null;
+    S.mday = k; S.loaded = false; S.err = false; S.jobsLoading = null; S.refreshFailed = false;
     if(S.sheet){ try{ S.sheet.close(); }catch(e){} }
     render(); loadJobs();
   }
@@ -375,5 +375,5 @@
   wrap('hhAfterSignIn', signedIn);
   window.addEventListener('hh:signed-in', signedIn);
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
-  window.hqSm = { get me(){ return can() ? S.me : null; }, can: can, refresh: refresh, open: open, jobsFor: jobsFor, clearCache: clearCache, previewAs: previewAs, stopPreview: stopPreview, get previewing(){ return can() && S.as ? S.as.uid : null; } };
+  window.hqSm = { get me(){ return can() ? S.me : null; }, can: can, refresh: refresh, open: open, jobsFor: jobsFor, clearCache: clearCache, previewAs: previewAs, stopPreview: stopPreview };
 })();

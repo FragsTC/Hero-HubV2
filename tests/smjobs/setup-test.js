@@ -93,6 +93,12 @@ const CASES = {
     check(t.includes('Last sync failed'), 'no failed text: ' + t);
     check(t.includes('Zz upstream said no'), 'no error text: ' + t);
     check(!/Healthy/.test(t), 'Healthy shown after a failed run: ' + t);
+    check(/smj-chip bad[^>]*>Failed</.test(await s.page.$eval('#st-sm', e => e.innerHTML)), 'failed chip missing');
+    await s.close();
+    s = await open(browser, { setup: SETUP({ runs: [RUN({ ok: null, error: null, upserted: 0 })] }) }); await goSettings(s);
+    t = await ptext(s.page);
+    const html = await s.page.$eval('#st-sm', e => e.innerHTML);
+    check(/smj-chip warn[^>]*>Did not finish</.test(html) && !/>Failed</.test(html) && t.includes('Last sync did not finish'), 'unfinished run chip: ' + t);
     await s.close();
     s = await open(browser, { setup: SETUP({ runs: [] }) }); await goSettings(s);
     check(/No syncs yet/.test(await ptext(s.page)), 'empty runs: ' + await ptext(s.page));
@@ -113,7 +119,7 @@ const CASES = {
     await settle(s.page, 700);
     const inv = await s.page.evaluate(() => window.__inv);
     check(inv.length === 1, 'invoked ' + inv.length + ' times');
-    check(inv[0].n === 'hub-sm-sync' && inv[0].o.body && inv[0].o.body.kind === 'manual', 'call: ' + JSON.stringify(inv[0]));
+    check(inv[0].n === 'hub-sm-sync' && JSON.stringify(inv[0].o.body) === '{"kind":"manual"}', 'call: ' + JSON.stringify(inv[0]));
     check((await rpcs(s.page, 'hub_sm_setup')).length === before + 1, 'setup not reloaded');
     await s.close();
     s = await open(browser, { invoke: { data: { skip: 'running' } } }); await goSettings(s);
@@ -132,7 +138,6 @@ const CASES = {
   },
   async agents_sorted_and_counted(browser) {
     let s = await open(browser); await goSettings(s);
-    check((await order(s.page)).join() === '2,3,1,4,5' || (await order(s.page)).join() === '2,3,5,1,4' || /^2,3,/.test((await order(s.page)).join()), 'order ' + await order(s.page));
     const o = await order(s.page);
     check(o[0] === '2' && o[1] === '3', 'unlinked with recent jobs not first: ' + o);
     check(o.indexOf('5') > 1, 'unlinked agent with no recent jobs jumped the queue: ' + o);
@@ -207,8 +212,9 @@ const CASES = {
     let s = await open(browser, { me: ME_ADMIN }); await goSettings(s);
     check(!(await s.page.$('#st-sm [data-sm-as]')), 'preview offered to a non-owner'); await s.close();
     // owner on the manager view: preview opens the tech layout
-    s = await open(browser); await goSettings(s);
+    s = await open(browser, { me: Object.assign({}, ME_OWNER, { truck: 'Zz Owner Truck' }) }); await goSettings(s);
     await s.page.evaluate(() => { window.__bdFx.rpc.hub_sm_jobs = { data: [{ id: 'zz-p', start: '2027-03-12T15:00:00Z', dur: 60, status: 1, service: 'Zz Preview Job', total: 50, lines: [], cust: { name: 'Zz Preview Customer', street: '', city: '', zip: '', phone: '' }, agents: [], look: [] }] }; });
+    await s.page.evaluate(() => { const h = (o) => '<div id="zz-hero">' + o.sub + '</div>'; h.phone = () => ''; window.hqHero = h; });   // the harness has no page header; stand one in to read its sub line
     await s.page.selectOption('#st-sm [data-sm-as]', 'u2'); await s.page.waitForTimeout(700);
     check(await s.page.evaluate(() => document.getElementById('smjobs').classList.contains('active')), 'Jobs page did not open');
     const a = await lastArgs(s.page, 'hub_sm_jobs');
@@ -217,6 +223,7 @@ const CASES = {
     check(!(await s.page.$('#smjobs-root .is-mgr')), 'manager layout in preview');
     let t = await s.page.$eval('#smjobs-root', e => e.innerText);
     check(t.includes('Viewing as Zz Tech Two'), 'banner: ' + t);
+    check(t.includes('Next 15 days') && !t.includes('Zz Owner Truck'), 'preview header names the owner truck: ' + t);
     check(t.includes('Zz Preview Customer'), 'previewed jobs missing: ' + t);
     check(await s.page.$('#smjobs-root [data-sj="stop"]'), 'no Stop button');
     // Stop returns to the owner's own view
@@ -292,11 +299,12 @@ const CASES = {
     noErr(s); await s.close();
   },
   async shot(browser) {
+    if(!process.env.SHOT_DIR){ console.log('  (shot skipped: SHOT_DIR is not set)'); return; }
     const s = await open(browser, { viewport: { width: 1280, height: 900 } }); await goSettings(s);
     await s.page.evaluate(() => document.getElementById('st-sm').scrollIntoView());
     await s.page.waitForTimeout(300);
     const el = await s.page.$('#st-sm');
-    await el.screenshot({ path: '/tmp/claude-0/s/461820527745/scratchpad/shots/task8-panel.png' });
+    await el.screenshot({ path: require('path').join(process.env.SHOT_DIR, 'task8-panel.png') });
     await s.close();
   }
 };

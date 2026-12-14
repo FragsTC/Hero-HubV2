@@ -292,6 +292,15 @@ Object.assign(CASES, {
     await s.page.evaluate(() => { window.__bdFx.rpc.hub_sm_jobs = { data: [] }; });
     await s.page.evaluate(() => hqSm.refresh()); await s.page.waitForTimeout(300);
     check(!(await text(s.page)).includes(FAIL_NOTE), 'notice stays after a good refresh');
+    // a failed refresh must not leak onto a later navigation (the loading skeleton and the load-failed card)
+    await s.page.evaluate(() => { window.__bdFx.rpc.hub_sm_jobs = { error: { message: 'offline' } }; });
+    await s.page.evaluate(() => hqSm.refresh()); await s.page.waitForTimeout(300);
+    check((await text(s.page)).includes(FAIL_NOTE), 'notice not shown after the failed refresh');
+    await s.page.evaluate(() => { window.__bdFx.rpc.hub_sm_jobs = { data: [] }; });
+    await s.page.click('#smjobs-root [data-sj-nav="1"]');
+    check(!(await text(s.page)).includes(FAIL_NOTE), 'notice shown over the loading skeleton after Next');
+    await s.page.waitForTimeout(400);
+    check(!(await text(s.page)).includes(FAIL_NOTE), 'notice shown after Next loaded');
     await s.close();
   },
   async no_agents_job(browser) {

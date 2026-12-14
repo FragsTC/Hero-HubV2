@@ -98,7 +98,7 @@
     else if(!r){ chip = '<span class="smj-chip">Waiting</span>'; line = '<b>No syncs yet</b>'; }
     else if(r.ok === true){ chip = '<span class="smj-chip ok">Healthy</span>'; line = '<b>Last sync ' + esc(when(r.started_at)) + '</b> (' + esc(ago(r.started_at)) + ')'; }
     else {
-      chip = '<span class="smj-chip bad">Failed</span>';
+      chip = r.ok === false ? '<span class="smj-chip bad">Failed</span>' : '<span class="smj-chip warn">Did not finish</span>';
       line = '<b>' + (r.ok === false ? 'Last sync failed' : 'Last sync did not finish') + '</b>, ' + esc(when(r.started_at)) + (r.ok === false && r.error ? '<br>' + esc(r.error) : '');
     }
     return '<div class="sm-blk"><div class="smj-top"><h4>Sync</h4>' + chip + '</div><p>' + line + '</p>' +
