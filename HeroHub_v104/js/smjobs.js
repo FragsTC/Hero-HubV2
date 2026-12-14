@@ -458,7 +458,7 @@
       html += '<div class="smj-wk-r" data-row="' + esc(r.name) + '"><div class="smj-wk-n' + (r.look ? ' is-look' : r.cal ? ' is-cal' : '') + '"><span data-no-tc title="' + esc(r.name) + '">' + esc(r.name) + '</span></div>' + days.map(function(k){
         var js = r.jobs.filter(function(j){ return jobDay(j) === k; }), t = tally(js);
         var body = js.length ? js.map(function(j){
-          return '<button type="button" class="smj-wj' + (isCanceled(j) ? ' is-cancel' : '') + '" data-sj-open="' + esc(j.id) + '" data-no-tc aria-label="' + esc(blockLabel(j, r.look ? { name: 'Needs a Look', cal: true } : r)) + '"><span class="t">' + esc(clock(Date.parse(j.start))) + '</span> <span class="n">' + esc((j.cust || {}).name || 'No name') + '</span></button>';
+          return '<button type="button" class="smj-wj' + (isCanceled(j) ? ' is-cancel' : '') + '" data-sj-open="' + esc(j.id) + '" data-no-tc aria-label="' + esc(blockLabel(j, r.look ? { name: 'Needs a Look', cal: true } : r)) + '"><span class="t">' + esc(clock(Date.parse(j.start))) + '</span> <span class="r"><span class="n">' + esc((j.cust || {}).name || 'No name') + '</span>' + (!r.cal && hasPrice(j.total) ? '<span class="p">' + money(j.total) + '</span>' : '') + '</span></button>';
         }).join('') + (t.n ? '<span class="smj-wk-s">' + sumLine(t, !truck) + '</span>' : '') : truck && inWin(k) ? '<span class="smj-wk-o">Open</span>' : '';
         return '<div class="smj-wk-c' + dc(k) + '" data-cell="' + k + '">' + body + '</div>';
       }).join('');
