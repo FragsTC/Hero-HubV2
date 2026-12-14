@@ -47,7 +47,7 @@
 
   // ---------- data ----------
   function clear(){
-    S.jobs = []; S.loaded = false; S.err = false; S.jobsLoading = null;
+    S.jobs = []; S.loaded = false; S.err = false; S.jobsLoading = null; S.refreshFailed = false; S.fromCache = false;
     if(S.sheet){ try{ S.sheet.close(); }catch(e){} S.sheet = null; }
   }
   // Managers and admins (hub_sm_me view 'all') see one day at a time, 90 days either way; everyone else sees their own 15 days.
@@ -57,7 +57,8 @@
     if(S.meUid && S.meUid !== uid()){ clearCache(); S.me = null; S.meUid = ''; S.meErr = false; S.meLoading = null; clear(); S.day = ''; S.mday = ''; }
   }
   // ---------- device cache ----------
-  var CK = 'hh-smjobs:', CACHE_NOTE = 'Showing the last copy saved on this phone.';
+  var CK = 'hh-smjobs:', CACHE_NOTE = 'Showing the last copy saved on this phone.', FAIL_NOTE = 'Could not refresh. Showing the last copy loaded.';
+  function failLine(){ return S.refreshFailed ? '<span class="smj-fail" role="status">' + FAIL_NOTE + '</span>' : ''; }
   function dropOwn(){ try{ if(uid()) localStorage.removeItem(CK + uid()); }catch(e){} }
   function clearCache(){
     try{ var k = [], i; for(i = 0; i < localStorage.length; i++){ var n = localStorage.key(i); if(n && n.indexOf(CK) === 0) k.push(n); } k.forEach(function(n){ localStorage.removeItem(n); }); }catch(e){}
@@ -107,14 +108,14 @@
     if(all && (!S.mday || S.mday < addDays(S.today, -MAXD) || S.mday > addDays(S.today, MAXD))) S.mday = S.today;
     var p = (all ? jobsFor(S.mday, S.mday) : jobsFor(S.today, addDays(S.today, DAYS - 1))).then(function(rows){
       if(S.jobsLoading !== p || !can() || who !== uid()) return;
-      S.jobs = rows; S.loaded = true; S.err = false; S.fromCache = false;
+      S.jobs = rows; S.loaded = true; S.err = false; S.fromCache = false; S.refreshFailed = false;
       if(!all) cacheWrite(rows);
     }).catch(function(e){
       if(S.jobsLoading !== p) return;
       if(window.console) console.warn('Hero HQ: ServiceMinder jobs', e && e.message);
       if(S.jobsLoading !== p || !can() || who !== uid()) return;
       var c = all ? null : cacheRead();
-      if(S.loaded && !all){ S.fromCache = true; }
+      if(S.loaded){ if(!S.fromCache) S.refreshFailed = true; }   // keep what is on screen and say so
       else if(c){ S.jobs = c; S.loaded = true; S.fromCache = true; S.err = false; }
       else S.err = true;
     }).then(function(){ if(S.jobsLoading === p) S.jobsLoading = null; render(); });
@@ -174,7 +175,7 @@
   function staleNote(){
     var t = Date.parse(S.me && S.me.last_ok), n = now(), p = F_HM.formatToParts(new Date(n));
     var wd = part(p, 'weekday'), hr = +part(p, 'hour') % 24;
-    var work = wd !== 'Sun' && hr >= 8 && hr < 20;   // the sync runs Monday to Saturday, 6 AM to 8 PM Eastern
+    var work = wd !== 'Sun' && hr >= 8 && hr < 20;   // notice only Monday to Saturday, 8 AM to 8 PM Eastern (the sync runs 6 AM to 8 PM)
     return work && (!isFinite(t) || n - t > STALE_MS) ? 'This copy is more than 2 hours old. Check ServiceMinder for the latest.' : '';
   }
   function updatedText(){
@@ -236,7 +237,7 @@
     var head = '<h2 class="smj-dayh" data-no-tc>' + esc(S.day === S.today ? 'Today, ' + fmtKey(S.day, { month: 'long', day: 'numeric' }) : fmtKey(S.day, { weekday: 'long', month: 'long', day: 'numeric' })) + '</h2>';
     var body = n ? list.map(jobHtml).join('') : emptyCard('Nothing booked', 'Jobs come from ServiceMinder.');
     return hero(big, S.me.truck ? 'On ' + S.me.truck : 'Next 15 days') +
-      '<div class="smj"><div class="smj-up" role="status">' + esc(updatedText()) + '</div>' +
+      '<div class="smj"><div class="smj-up" role="status">' + esc(updatedText()) + failLine() + '</div>' +
       (note ? '<div class="smj-note" role="status">' + esc(note) + '</div>' : '') + strip + head + body + '</div>';
   }
   function jobHtml(j, mgrView){
@@ -265,7 +266,9 @@
   // ---------- manager and admin view ----------
   var LOOK = { no_person: 'No tech', no_truck: 'No truck', unlinked: 'Not linked', unknown_kind: 'Agent not set up', status: 'Unknown status' };
   function agentsOf(j){ return Array.isArray(j.agents) ? j.agents.filter(Boolean) : []; }
-  function looksOf(j){ return Array.isArray(j.look) ? j.look.filter(function(x){ return LOOK[x]; }) : []; }
+  // Any non-empty look value routes a job to Needs a Look; values this page does not know get the chip 'Needs a look'.
+  function looksOf(j){ return Array.isArray(j.look) ? j.look.filter(function(x){ return x != null && x !== ''; }) : []; }
+  function lookChips(j){ var seen = {}; return looksOf(j).map(function(k){ return LOOK[k] || 'Needs a look'; }).filter(function(l){ if(seen[l]) return false; seen[l] = 1; return true; }).map(function(l){ return '<span class="smj-chip warn">' + l + '</span>'; }).join(''); }
   // A job's group: its first linked truck agent (by Hero HQ truck name), else its first calendar agent.
   function groupOf(j){
     var a = agentsOf(j), i;
@@ -277,7 +280,7 @@
   function rowHtml(j){
     var t = Date.parse(j.start), c = j.cust || {}, hasTotal = j.total != null && isFinite(Number(j.total)) && !(groupOf(j) || {}).cal;
     var chips = (isCanceled(j) ? '<span class="smj-chip bad">Canceled</span>' : j.status === 3 ? '<span class="smj-chip ok">Done</span>' : '') +
-      looksOf(j).map(function(k){ return '<span class="smj-chip warn">' + LOOK[k] + '</span>'; }).join('');
+      lookChips(j);
     return '<button type="button" class="smj-row' + (isCanceled(j) ? ' is-cancel' : '') + '" data-sj-open="' + esc(j.id) + '"><span class="r1"><span class="smj-when">' + esc(clock(t) + (dur(j.dur) ? ' · ' + dur(j.dur) : '')) + '</span><span class="smj-chips">' + chips + '</span></span>' +
       '<span class="r2" data-no-tc>' + esc(c.name || 'No name') + (c.city ? ' · ' + esc(c.city) : '') + '</span>' +
       '<span class="r3"><span>' + esc(j.service || '') + '</span><span>' + (hasTotal ? money(j.total) : '') + '</span></span></button>';
@@ -297,10 +300,10 @@
     var back = k <= addDays(S.today, -MAXD), next = k >= addDays(S.today, MAXD);
     var bar = '<div class="smj-bar"><div class="smj-nav"><button type="button" class="smj-btn is-slim" data-sj-nav="-1"' + (back ? ' disabled' : '') + '>Back</button><h2 class="smj-date" data-no-tc>' + esc(title) + '</h2>' +
       '<button type="button" class="smj-btn is-slim" data-sj-nav="1"' + (next ? ' disabled' : '') + '>Next</button><button type="button" class="smj-btn is-slim is-fill" data-sj-nav="0">Today</button></div>' +
-      '<div class="smj-chips"><button type="button" class="smj-btn is-slim" data-sj="cancel" aria-pressed="' + S.showCancel + '">Show Canceled</button><span class="smj-up">' + esc(updatedText()) + '</span></div></div>';
+      '<div class="smj-chips"><button type="button" class="smj-btn is-slim" data-sj="cancel" aria-pressed="' + S.showCancel + '">Show Canceled</button><span class="smj-up">' + esc(updatedText()) + failLine() + '</span></div></div>';
     var note = staleNote();
     if(!S.loaded) return hero('', title) + '<div class="smj is-mgr">' + bar + (S.err ? emptyCard('Couldn’t load jobs', 'Check your signal, then try again.', true) : '<div class="smj-skel" aria-hidden="true"><i></i><i></i></div>') + '</div>';
-    var lookCard = look.length ? '<section class="smj-card smj-look" aria-label="Needs a Look"><h2>Needs a Look</h2><p>Nobody sees these jobs on their phone until they are fixed in ServiceMinder.</p>' + look.map(rowHtml).join('') + '</section>' : '';
+    var lookCard = look.length ? '<section class="smj-card smj-look" aria-label="Needs a Look"><h2>Needs a Look</h2><p>These jobs are set up wrong in ServiceMinder. Fix them there.</p>' + look.map(rowHtml).join('') + '</section>' : '';
     var cards = order.map(function(id){
       var g = groups[id], sum = g.jobs.filter(function(j){ return !isCanceled(j); }).reduce(function(a, j){ return a + num(j.total); }, 0);
       return '<section class="smj-card smj-grp" data-grp="' + esc(g.name) + '" aria-label="' + esc(g.name) + '"><div class="smj-ghead"><h2 data-no-tc>' + esc(g.name) + '</h2>' + (g.cal ? '' : '<b>' + money(sum) + '</b>') + '</div>' + g.jobs.map(rowHtml).join('') + '</section>';
@@ -313,7 +316,7 @@
     if(!j || !can() || !window.hhSheet) return;
     var el = document.createElement('div'); el.className = 'smj';
     var names = agentsOf(j).map(function(a){ return String((a.kind === 'truck' && a.truck) || a.name || '').trim(); }).filter(Boolean);
-    var chips = looksOf(j).map(function(k){ return '<span class="smj-chip warn">' + LOOK[k] + '</span>'; }).join('');
+    var chips = lookChips(j);
     el.innerHTML = jobHtml(j, true).replace(/^<article class="smj-card"/, '<article class="smj-card smj-flat"') + (chips ? '<div class="smj-chips">' + chips + '</div>' : '') +
       '<p class="smj-crew">' + (names.length ? 'On the job: ' + esc(names.join(', ')) : 'No one is on this job in ServiceMinder') + '</p>';
     if(S.sheet){ try{ S.sheet.close(); }catch(e){} }
@@ -331,8 +334,7 @@
   // ---------- wiring ----------
   document.addEventListener('click', function(e){
     var t = e.target.closest && e.target.closest('#smjobs-root [data-sj-day], #smjobs-root [data-sj="retry"], #smjobs-root [data-sj-nav], #smjobs-root [data-sj="cancel"], #smjobs-root [data-sj-open]'); if(!t) return;
-    if(t.hasAttribute('data-sj-day') || t.getAttribute('data-sj') === 'retry'){ /* handled below */ }
-    else if(!can()) return;
+    if(!can() && !t.hasAttribute('data-sj-day') && t.getAttribute('data-sj') !== 'retry') return;
     if(t.hasAttribute('data-sj-nav')){ if(isAll()) nav(Number(t.getAttribute('data-sj-nav'))); return; }
     if(t.getAttribute('data-sj') === 'cancel'){ S.showCancel = !S.showCancel; render(); return; }
     if(t.hasAttribute('data-sj-open')){ openSheet(t.getAttribute('data-sj-open')); return; }

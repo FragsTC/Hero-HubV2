@@ -192,7 +192,11 @@ const CASES = {
     s = await open(browser, { now: Date.UTC(2027, 2, 14, 16, 0, 0), me: Object.assign({}, ME, old) }); await goJobs(s);
     check(!(await text(s.page)).includes(NOTICE), 'Sunday noon: notice shown'); await s.close();
     s = await open(browser, { now: Date.UTC(2027, 2, 12, 11, 30, 0), me: Object.assign({}, ME, old) }); await goJobs(s);
+    check(!(await text(s.page)).includes(NOTICE), '6:30 AM: notice shown'); await s.close();
+    s = await open(browser, { now: Date.UTC(2027, 2, 12, 12, 30, 0), me: Object.assign({}, ME, old) }); await goJobs(s);
     check(!(await text(s.page)).includes(NOTICE), '7:30 AM: notice shown'); await s.close();
+    s = await open(browser, { now: Date.UTC(2027, 2, 13, 1, 30, 0), me: Object.assign({}, ME, old) }); await goJobs(s);
+    check(!(await text(s.page)).includes(NOTICE), '8:30 PM: notice shown'); await s.close();
   },
   async name_is_h3_under_h2(browser) {
     const s = await open(browser); await goJobs(s);
@@ -255,6 +259,7 @@ Object.assign(CASES, {
     const s = await mgr(browser, { jobs }); await goJobs(s);
     const card = await s.page.$eval('#smjobs-root .smj-look', c => ({ t: c.innerText, h: c.querySelector('h2').innerText, top: c.getBoundingClientRect().top }));
     check(card.h === 'Needs a Look', 'heading ' + card.h);
+    check(card.t.includes('These jobs are set up wrong in ServiceMinder. Fix them there.') && !/Nobody sees/.test(card.t), 'explainer: ' + card.t);
     for (const [c, chip] of [['Zz Look NoTech', 'No tech'], ['Zz Look NoTruck', 'No truck'], ['Zz Look Unlinked', 'Not linked'], ['Zz Look Unknown', 'Agent not set up'], ['Zz Look Status', 'Unknown status']]) {
       const row = await s.page.$$eval('#smjobs-root .smj-look .smj-row', rs => rs.map(r => r.innerText));
       const r = row.find(x => x.includes(c));
@@ -265,6 +270,28 @@ Object.assign(CASES, {
     const gridTop = await s.page.$eval('#smjobs-root .smj-grid', e => e.getBoundingClientRect().top);
     check(card.top < gridTop, 'Needs a Look is not above the groups');
     check(/\$300\.50/.test(g[0].head), 'look jobs counted in truck total: ' + g[0].head);
+    await s.close();
+  },
+  async unknown_look_value(browser) {
+    const jobs = MGR_JOBS().concat([mj('u1', 'Zz Odd Look', '2027-03-12T15:00:00Z', 10, [TA], { look: ['zz_future_value'] })]);
+    const s = await mgr(browser, { jobs }); await goJobs(s);
+    const rows = await s.page.$$eval('#smjobs-root .smj-look .smj-row', rs => rs.map(r => r.innerText));
+    const r = rows.find(x => x.includes('Zz Odd Look'));
+    check(r && r.includes('Needs a look') && !/undefined/.test(r), 'unknown look value: ' + r);
+    const g = await groupsOf(s.page);
+    check(!g.some(x => x.rows.some(y => /Zz Odd Look/.test(y))), 'unknown look job also in a group');
+    await s.close();
+  },
+  async mgr_refresh_failed_line(browser) {
+    const s = await mgr(browser, { jobs: MGR_JOBS() }); await goJobs(s);
+    check(!(await text(s.page)).includes(FAIL_NOTE), 'notice on a good load');
+    await s.page.evaluate(() => { window.__bdFx.rpc.hub_sm_jobs = { error: { message: 'offline' } }; });
+    await s.page.evaluate(() => hqSm.refresh()); await s.page.waitForTimeout(300);
+    const t = await text(s.page);
+    check(t.includes(FAIL_NOTE) && /Updated /.test(t) && !t.includes('Showing the last copy saved on this phone.') && !!(await s.page.$('#smjobs-root .smj-grid')), 'manager refresh failure: ' + t);
+    await s.page.evaluate(() => { window.__bdFx.rpc.hub_sm_jobs = { data: [] }; });
+    await s.page.evaluate(() => hqSm.refresh()); await s.page.waitForTimeout(300);
+    check(!(await text(s.page)).includes(FAIL_NOTE), 'notice stays after a good refresh');
     await s.close();
   },
   async no_agents_job(browser) {
@@ -339,7 +366,7 @@ Object.assign(CASES, {
 // ---------- device cache (Task 7) ----------
 const smKeys = (page) => page.evaluate(() => Object.keys(localStorage).filter(k => k.indexOf('hh-smjobs:') === 0));
 const smStored = (page) => page.evaluate(() => { const v = localStorage.getItem('hh-smjobs:u1'); return v ? JSON.parse(v) : null; });
-const CACHE_NOTE = 'Showing the last copy saved on this phone.';
+const CACHE_NOTE = 'Showing the last copy saved on this phone.', FAIL_NOTE = 'Could not refresh. Showing the last copy loaded.';
 Object.assign(CASES, {
   async cache_used_when_offline(browser) {
     const s1 = await open(browser, { jobs: [job()] }); await goJobs(s1);
@@ -356,7 +383,8 @@ Object.assign(CASES, {
     const s3 = await open(browser, { jobs: [job()] }); await goJobs(s3);
     await s3.page.evaluate(() => { window.__bdFx.rpc.hub_sm_jobs = { error: { message: 'offline' } }; });
     await s3.page.evaluate(() => hqSm.refresh()); await s3.page.waitForTimeout(300);
-    check((await text(s3.page)).includes(CACHE_NOTE) && (await text(s3.page)).includes('Zz Pat Example'), 'refresh failure: ' + await text(s3.page));
+    const t3 = await text(s3.page);
+    check(t3.includes(FAIL_NOTE) && t3.includes('Zz Pat Example') && !t3.includes(CACHE_NOTE), 'refresh failure: ' + t3);
     await s3.close();
   },
   async cache_not_read_when_gate_closed(browser) {
@@ -375,7 +403,8 @@ Object.assign(CASES, {
     const s = await open(browser, { jobs }); await goJobs(s);
     const saved = await smStored(s.page);
     check(saved && saved.jobs.map(j => j.id).join() === 'a,b', 'stored ' + JSON.stringify(saved && saved.jobs.map(j => j.id)));
-    check(!JSON.stringify(await smKeys(s.page)).includes('u1') || (await smKeys(s.page)).length === 1, 'keys ' + await smKeys(s.page));
+    const ks = await smKeys(s.page);
+    check(ks.length === 1 && ks[0] === 'hh-smjobs:u1', 'keys ' + ks);
     await s.close();
   },
   async cache_skips_past_days(browser) {

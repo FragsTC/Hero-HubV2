@@ -65,3 +65,4 @@
 .smj-chip.warn { background: var(--m-warning-light); color: var(--m-on-tint-warning); }
 .smj-chip.bad { background: var(--m-error-light); color: var(--m-on-tint-error); }
 .smj-card.smj-flat { box-shadow: none; border: 0; padding: 0; }
+.smj-fail { display: block; font-weight: 400; }
