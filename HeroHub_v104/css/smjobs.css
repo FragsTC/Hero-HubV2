@@ -176,6 +176,10 @@
 .smj-wk-c.is-off, .smj-wk-h.is-off, .smj-wk-f.is-off { opacity: .45; }
 .smj-wj { min-width: 0; min-height: 32px; display: flex; flex-direction: column; align-items: stretch; gap: 0; padding: 4px 8px; border: 0; border-radius: 8px; background: transparent; color: var(--m-text); text-align: left; font-size: 13px; line-height: 1.3; cursor: pointer; }
 .smj-wj:hover { background: var(--m-hover); }
+.smj-wj .r { min-width: 0; display: flex; align-items: baseline; gap: 8px; }
+.smj-wj .r .n { flex: 1 1 auto; }
+.smj-wj .p { flex: none; color: var(--m-text-2); font-weight: 500; font-feature-settings: 'tnum' 1; white-space: nowrap; }
+.smj-wj.is-cancel .p { color: var(--m-text-3); }
 .smj-wj .t { color: var(--m-text-2); font-weight: 600; font-feature-settings: 'tnum' 1; white-space: nowrap; }
 .smj-wj .n { min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .smj-wj.is-cancel { color: var(--m-text-3); text-decoration: line-through; }

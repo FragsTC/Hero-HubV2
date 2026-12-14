@@ -664,6 +664,11 @@ Object.assign(CASES, {
     check(foot.length === 7 && /4 jobs/.test(foot[4]) && /\$350\.50/.test(foot[4]) && /\$550\.50/.test(foot[6]) && /7 jobs/.test(foot[6]), 'day totals ' + JSON.stringify(foot));
     const sum = await text(s.page, '#smjobs-root .smj-sum');
     check(/7 jobs/.test(sum) && /\$550\.50 booked/.test(sum) && /1 to look at/.test(sum), 'week header numbers ' + sum);
+    // each job shows its own amount next to the customer name; calendar rows never do
+    const w2 = await s.page.$eval('#smjobs-root .smj-wk [data-sj-open="w2"]', b => ({ n: (b.querySelector('.r .n') || {}).innerText, p: (b.querySelector('.r .p') || {}).innerText }));
+    check(w2.n === 'Zz Wednesday Customer' && w2.p === '$120.00', 'week job price ' + JSON.stringify(w2));
+    const calP = await s.page.$$eval('#smjobs-root .smj-wk [data-row="Zz Quotes"] .smj-wj .p', ps => ps.length);
+    check(calP === 0, 'calendar row jobs show ' + calP + ' prices');
     // a job in a cell opens the sheet
     await s.page.click('#smjobs-root .smj-wk [data-sj-open="w2"]'); await s.page.waitForTimeout(400);
     check((await s.page.$eval('.m3-sheet', e => e.innerText).catch(() => '')).includes('Zz Wednesday Customer'), 'week job sheet');
