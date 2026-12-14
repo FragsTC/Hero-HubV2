@@ -29,23 +29,26 @@ export function startLocal(s) {
   return `${y}-${pad(mo)}-${pad(d)} ${pad(h)}:${pad(mi)}:${pad(se)}`;
 }
 
-// ServiceMinder contact -> {name, street, city, zip, phone}, or null when there is no contact.
+// ServiceMinder contact -> {name, street, city, zip, phone}, or null when there is no contact or every field is blank
+// (a blank contact must not wipe the customer already stored on the job).
 // Key names as the probe found them on appointments/query with IncludeContact: Name, Company, Address1, Address2, City,
 // Zip, Phone, AltPhone. Nothing else (email, notes, payment fields) is read.
 export function mapContact(c) {
   if (!c || typeof c !== 'object') return null;
-  return {
+  const out = {
     name: str(c.Name) || str(c.Company),
     street: [str(c.Address1), str(c.Address2)].filter(Boolean).join(', '),
     city: str(c.City),
     zip: str(c.Zip),
     phone: str(c.Phone) || str(c.AltPhone),
   };
+  return Object.values(out).some(Boolean) ? out : null;
 }
 
+// An agent ID of 0 or below (or none) means no agent.
 function agent(id, name) {
   const i = int(id);
-  return i === null ? null : { id: i, name: str(name) };
+  return i === null || i <= 0 ? null : { id: i, name: str(name) };
 }
 
 // An appointment's ID: AppointmentId on real responses, Id as a fallback.

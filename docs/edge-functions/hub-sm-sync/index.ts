@@ -6,7 +6,8 @@
 //     Authorization: Bearer <user>  a signed-in user, verified here with auth.getUser. Their id goes to the database,
 //                                   which allows a manual run only for an active admin on the pilot list.
 //   Responses: 401 {"error":"denied"} | 200 {"skip":"running"} | 200 {"ok":true,"upserted":n,"removed":n}
-//              | 200 {"ok":false,"error":"<short message>"}
+//              | 200 {"ok":false,"error":"<short message>"} (a full run that would remove too many jobs removes none and
+//                says so in error)
 //   probe (owner or scheduler only): one appointments/query call with Take 5. Writes nothing and returns key names and
 //   counts only, never values.
 //
@@ -18,7 +19,8 @@
 // SUPABASE_URL, SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY are provided by Supabase.
 // Deployed with verify_jwt off: this function does its own check (the scheduler sends no JWT).
 import { createClient } from "jsr:@supabase/supabase-js@2";
-import { appointmentId, mapAppointment } from "./sm-map.js";
+import { mapAppointment } from "./sm-map.js";
+import { runPages, SmError } from "./sm-run.js";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
@@ -52,11 +54,10 @@ function short(s: unknown): string {
   return t.slice(0, 200) || "unknown error";
 }
 
-class SmError extends Error {}
-
 // One ServiceMinder call, paced: waits until at least GAP_MS after the previous one started.
 let lastCall = 0;
 async function sm(controller: string, action: string, params: Record<string, unknown>): Promise<Record<string, unknown>> {
+  if (!SM_KEY) throw new SmError("ServiceMinder key not configured");
   const wait = lastCall + GAP_MS - Date.now();
   if (wait > 0) await new Promise((r) => setTimeout(r, wait));
   lastCall = Date.now();
@@ -76,12 +77,6 @@ async function sm(controller: string, action: string, params: Record<string, unk
   const code = Number(data?.ResultCode);
   if (code !== 0) throw new SmError(short(data?.Message) !== "unknown error" ? short(data?.Message) : `ServiceMinder ResultCode ${data?.ResultCode}`);
   return data;
-}
-
-function appointmentsOf(data: Record<string, unknown>): Record<string, unknown>[] {
-  const list = data.Appointments;
-  if (!Array.isArray(list)) throw new SmError("ServiceMinder response has no Appointments list");
-  return list as Record<string, unknown>[];
 }
 
 // Today in America/New_York, plus or minus days, as YYYY-MM-DD.
@@ -203,44 +198,25 @@ async function run(kind: string, secret: string, user: string | null): Promise<R
   const runId = Number(begin.run_id);
   if (!Number.isSafeInteger(runId)) return json(200, { ok: false, error: "begin failed" });
 
-  const seen = new Set<number>();
-  let error = "";
-  let pages = 0;
-  try {
-    if (!SM_KEY) throw new SmError("ServiceMinder key not configured");
-    for (let skip = 0; ; skip += TAKE) {
-      if (++pages > MAX_PAGES) throw new SmError("Too many pages");
-      const params: Record<string, unknown> = {
-        FromDate: begin.from_date, ThroughDate: begin.through_date, IncludeContact: true, Skip: skip, Take: TAKE,
-      };
-      if (begin.updated_from) params.UpdatedFrom = begin.updated_from;
-      const list = appointmentsOf(await sm("appointments", "query", params));
-      const jobs = [];
-      for (const a of list) {
-        const id = appointmentId(a);
-        if (id !== null) seen.add(id);
-        const m = mapAppointment(a);
-        if (m) jobs.push(m);
-      }
-      if (jobs.length) {
-        const ap = await db.rpc("hub_sm_srv_apply", { p_run: runId, p_jobs: jobs });
-        if (ap.error) throw new SmError("Saving jobs failed");
-      }
-      if (list.length < TAKE) break;
-    }
-  } catch (e) {
-    error = e instanceof SmError ? e.message : "Sync failed";
-  }
-
-  // finish is called exactly once per run.
-  const f = await db.rpc("hub_sm_srv_finish", { p_run: runId, p_ok: !error, p_error: error || null, p_seen: [...seen] });
+  // The page loop lives in sm-run.js so it can be tested under Node with fake callers.
+  const r = await runPages({
+    kind, runId, begin, sm, take: TAKE, maxPages: MAX_PAGES,
+    db: {
+      apply: (run: number, jobs: unknown[]) => db.rpc("hub_sm_srv_apply", { p_run: run, p_jobs: jobs }),
+      finish: (run: number, ok: boolean, err: string | null, seen: number[]) =>
+        db.rpc("hub_sm_srv_finish", { p_run: run, p_ok: ok, p_error: err, p_seen: seen }),
+    },
+  });
+  const error: string = r.error;
+  const f = r.finish;
   if (f.error) {
     console.warn(`hub-sm-sync run ${runId}: finish failed`);
     return json(200, { ok: false, error: error || "finish failed" });
   }
-  const done = (f.data ?? {}) as { upserted?: number; removed?: number };
-  console.log(`hub-sm-sync run ${runId} ${kind}: ${error ? "failed: " + error : "ok"}, pages ${pages}, seen ${seen.size}, ` +
-    `upserted ${done.upserted ?? 0}, removed ${done.removed ?? 0}`);
+  const done = (f.data ?? {}) as { upserted?: number; removed?: number; skipped?: boolean };
+  console.log(`hub-sm-sync run ${runId} ${kind}: ${error ? "failed: " + error : "ok"}, pages ${r.pages}, seen ${r.seen}, ` +
+    `upserted ${done.upserted ?? 0}, removed ${done.removed ?? 0}${done.skipped ? ", removal skipped" : ""}`);
+  if (done.skipped) return json(200, { ok: false, error: "Removal skipped: too many jobs missing from ServiceMinder reply.", upserted: Number(done.upserted ?? 0), removed: 0 });
   if (error) return json(200, { ok: false, error });
   return json(200, { ok: true, upserted: Number(done.upserted ?? 0), removed: Number(done.removed ?? 0) });
 }

@@ -244,6 +244,15 @@ begin
     execute 'reset role';
     res := res || case when ok then 'PASS anon_cannot_execute ' || tn else 'FAIL anon_cannot_execute ' || tn end;
   end loop;
+  -- anon_cannot_execute, every public.hub_sm_* function (found by name, so new ones are covered too)
+  n := 0;
+  for tn in select p.oid::regprocedure::text from pg_proc p join pg_namespace ns on ns.oid = p.pronamespace
+             where ns.nspname = 'public' and p.proname like 'hub\_sm\_%' order by 1 loop
+    n := n + 1;
+    res := res || case when not has_function_privilege('anon', tn::regprocedure, 'execute')
+      then 'PASS anon_cannot_execute ' || tn else 'FAIL anon_cannot_execute ' || tn end;
+  end loop;
+  res := res || case when n >= 10 then 'PASS anon_cannot_execute found ' || n || ' functions' else 'FAIL anon_cannot_execute found only ' || n end;
 
 
   -- ===== Task 3: sync functions, schedule, and fixes carried from Task 2 =====
@@ -404,8 +413,10 @@ begin
     and (select q.ok is false and q.removed = 0 from hub_private.sm_runs q where q.id = (w->>'run_id')::bigint)
     then 'PASS finish_refuses_closed_run' else 'FAIL finish_refuses_closed_run ' || coalesce(msg, 'no error') end;
   -- good full run
+  -- (every other stored job counts as seen, so the removal cap below cannot stop this small removal)
   w := public.hub_sm_srv_begin('full', sec, null);
-  v := public.hub_sm_srv_finish((w->>'run_id')::bigint, true, null, array[920000011]::bigint[]);
+  v := public.hub_sm_srv_finish((w->>'run_id')::bigint, true, null,
+    array(select id from public.hub_sm_jobs where not removed and id <> 920000012));
   res := res || case when exists (select 1 from public.hub_sm_jobs where id = 920000012 and removed)
     and exists (select 1 from public.hub_sm_jobs where id = 920000011 and not removed)
     and exists (select 1 from public.hub_sm_jobs where id = 920000013 and not removed)
@@ -481,6 +492,44 @@ begin
     and (select cust_phone from public.hub_sm_jobs where id = 920000022) = '555-0101'
     and (select count(*) from hub_private.sm_runs) = 1 then 'PASS nightly_blanks_old_phones' else 'FAIL nightly_blanks_old_phones' end;
 
+
+  -- ===== Final review fixes: removal cap and agent id 0 =====
+  -- too_many_missing_skips_removal: a good full run that would remove more than 25 percent (and more than 20) of the
+  -- stored jobs in its window removes nothing, and the run is recorded as not ok with the reason.
+  insert into public.hub_sm_jobs (id, service, status, start_at)
+  select 920000100 + g, 'Zz Cap', 1, ((d0 + 3)::timestamp + time '10:00') at time zone 'America/New_York' from generate_series(1, 30) g;
+  select count(*) into base_removed from public.hub_sm_jobs where removed;
+  w := public.hub_sm_srv_begin('full', sec, null);
+  v := public.hub_sm_srv_finish((w->>'run_id')::bigint, true, null, array[920000101]::bigint[]);
+  res := res || case when (v->>'skipped')::boolean and (v->>'removed')::int = 0
+    and (select count(*) from public.hub_sm_jobs where removed) = base_removed
+    and (select q.ok is false and q.removed = 0 and q.error = 'Removal skipped: too many jobs missing from ServiceMinder reply.'
+           and q.finished_at is not null from hub_private.sm_runs q where q.id = (w->>'run_id')::bigint)
+    then 'PASS too_many_missing_skips_removal' else 'FAIL too_many_missing_skips_removal ' || v::text end;
+  -- the skipped run is closed: finishing it again still raises
+  msg := null;
+  begin perform public.hub_sm_srv_finish((w->>'run_id')::bigint, true, null, '{}'::bigint[]); exception when others then msg := sqlerrm; end;
+  res := res || case when msg = 'No such open run.' and (select count(*) from public.hub_sm_jobs where removed) = base_removed
+    then 'PASS skipped_run_cannot_finish_again' else 'FAIL skipped_run_cannot_finish_again ' || coalesce(msg, 'no error') end;
+  -- small_removal_still_works: one missing job is removed by a good full run
+  w := public.hub_sm_srv_begin('full', sec, null);
+  v := public.hub_sm_srv_finish((w->>'run_id')::bigint, true, null,
+    array(select id from public.hub_sm_jobs where not removed and id <> 920000130));
+  res := res || case when (v->>'removed')::int = 1 and not (v ? 'skipped')
+    and exists (select 1 from public.hub_sm_jobs where id = 920000130 and removed)
+    and (select q.ok and q.removed = 1 from hub_private.sm_runs q where q.id = (w->>'run_id')::bigint)
+    then 'PASS small_removal_still_works' else 'FAIL small_removal_still_works ' || v::text end;
+  -- agent_id_zero_not_stored: agent IDs of 0 or below are neither stored nor put on the job
+  w := public.hub_sm_srv_begin('incremental', sec, null);
+  perform public.hub_sm_srv_apply((w->>'run_id')::bigint, jsonb_build_array(jsonb_build_object('id', 920000201, 'service', 'Zz Agentless',
+      'status', 1, 'start_local', (d0 + 2)::text || ' 09:00:00', 'cust', null,
+      'agents', jsonb_build_array(jsonb_build_object('id', 0, 'name', ''), jsonb_build_object('id', -5, 'name', 'Zz Ghost'),
+                                  jsonb_build_object('id', 920900003, 'name', 'Zz Tech Three')))));
+  res := res || case when not exists (select 1 from public.hub_sm_agents where id in (0, -5))
+    and exists (select 1 from public.hub_sm_agents where id = 920900003)
+    and (select agent_ids from public.hub_sm_jobs where id = 920000201) = array[920900003]::bigint[]
+    then 'PASS agent_id_zero_not_stored' else 'FAIL agent_id_zero_not_stored' end;
+  perform public.hub_sm_srv_finish((w->>'run_id')::bigint, true, null, '{}');
 
   -- more checks go here
 

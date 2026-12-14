@@ -120,6 +120,28 @@ for (const bad of ['', null, undefined, 'soon', '13/40/2027 1:00:00 PM', '3/9/20
     m.cust === null, m);
 }
 
+// blank_contact_is_null: a contact with every mapped field empty must not wipe a stored customer.
+{
+  check('blank_contact_is_null', mapContact({ Name: ' ', Company: '', Address1: '', Address2: null, City: '', Zip: '',
+    Phone: '', AltPhone: '  ' }) === null, mapContact({ Name: ' ' }));
+  check('blank_contact_is_null empty object', mapContact({}) === null);
+  const a = base(); a.Contact = { Name: '', City: '' };
+  check('blank_contact_is_null on appointment', mapAppointment(a).cust === null, mapAppointment(a).cust);
+  check('contact_with_only_phone_kept', mapContact({ Phone: '555-0100' }) && mapContact({ Phone: '555-0100' }).phone === '555-0100');
+}
+
+// agent_id_zero_is_missing: ids of 0 or below, or no id, are not agents.
+{
+  const a = base();
+  a.ServiceAgentId = 0; a.ServiceAgentName = '';
+  a.AdditionalServiceAgents = [{ ServiceAgent: { Id: -1, Name: 'Zz Ghost' } }, { ServiceAgent: { Name: 'Zz No Id' } },
+    { ServiceAgent: { Id: 910300002, Name: 'Zz Tech A' } }];
+  const m = mapAppointment(a);
+  check('agent_id_zero_is_missing', JSON.stringify(m.agents.map((x) => x.id)) === JSON.stringify([910300002]), m.agents);
+  const b = base(); b.ServiceAgentId = 0; b.AdditionalServiceAgents = [];
+  check('agent_id_zero_only gives empty array', mapAppointment(b).agents.length === 0, mapAppointment(b).agents);
+}
+
 // mapContact basics
 check('map_contact_null', mapContact(null) === null && mapContact(undefined) === null);
 
