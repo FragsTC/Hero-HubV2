@@ -90,6 +90,16 @@ const CASES = {
     check(!/With you:[^\n]*Zz Truck/.test(t), 'lists the truck as a person');
     await s.close();
   },
+  async null_price_shows_no_amount(browser) {
+    const s = await open(browser, { jobs: [job({ lines: [{ name: 'Zz Mystery part', price: null }, { name: 'Zz Free check', price: 0 }, { name: 'Zz Exterior windows', price: 245 }] })] });
+    await goJobs(s);
+    const rows = await s.page.$$eval('#smjobs-root .smj-lines > div:not(.tot)', ds => ds.map(d => [...d.querySelectorAll('span')].map(x => x.textContent)));
+    const mystery = rows.find(r => r[0] === 'Zz Mystery part');
+    check(mystery && mystery[1] === '', 'null price line: ' + JSON.stringify(rows));
+    check(JSON.stringify(rows.find(r => r[0] === 'Zz Free check')) === JSON.stringify(['Zz Free check', '$0.00']), 'zero price line: ' + JSON.stringify(rows));
+    check(JSON.stringify(rows.find(r => r[0] === 'Zz Exterior windows')) === JSON.stringify(['Zz Exterior windows', '$245.00']), 'priced line: ' + JSON.stringify(rows));
+    await s.close();
+  },
   async map_and_call(browser) {
     const noPhone = job({ id: 'zz-2', start: '2027-03-12T18:00:00Z', cust: { name: 'Zz No Phone', street: '2 Zz Test Lane', city: 'Zzville', zip: '', phone: '' } });
     const noAddr = job({ id: 'zz-3', start: '2027-03-12T20:00:00Z', cust: { name: 'Zz No Address', street: '', city: '', zip: '', phone: '919-555-0101' } });
@@ -117,6 +127,30 @@ const CASES = {
     await pickDay(s.page, '2027-03-13');
     check((await text(s.page)).includes('11:30 PM'), 'time: ' + await text(s.page));
     await s.close();
+  },
+  async job_14_days_out_shows(browser) {
+    // The strip's last day is today + 14 (Friday 2027-03-26). 10:00 AM EDT there is 14:00 UTC.
+    const s = await open(browser, { jobs: [job({ id: 'zz-far', start: '2027-03-26T14:00:00Z', cust: { name: 'Zz Far Out', street: '9 Zz Test Lane', city: 'Zzville', zip: '27000', phone: '' } })] });
+    await goJobs(s);
+    const lbl = await s.page.$eval('#smjobs-root [data-sj-day="2027-03-26"]', e => e.getAttribute('aria-label'));
+    check(/1 job\b/.test(lbl), 'Mar 26 label ' + lbl);
+    await pickDay(s.page, '2027-03-26');
+    const t = await text(s.page);
+    check(t.includes('Zz Far Out') && t.includes('10:00 AM'), 'day 14 job not shown: ' + t);
+    await s.close();
+  },
+  async late_evening_job_today_shows_today(browser) {
+    // 11:30 PM Eastern today (Friday 2027-03-12, EST) is 04:30 UTC on the 13th; a phone in Tokyo must still show it today.
+    for (const tz of [null, 'Asia/Tokyo']) {
+      const s = await open(browser, { tz, jobs: [job({ id: 'zz-eve', start: '2027-03-13T04:30:00Z', dur: 60, cust: { name: 'Zz Late Evening', street: '3 Zz Test Lane', city: 'Zzville', zip: '27000', phone: '' } })] });
+      await goJobs(s);
+      const today = await s.page.$eval('#smjobs-root [data-sj-day="2027-03-12"]', e => ({ l: e.getAttribute('aria-label'), p: e.getAttribute('aria-pressed') }));
+      check(/1 job\b/.test(today.l) && today.p === 'true', (tz || 'default') + ' today label ' + JSON.stringify(today));
+      check(/No jobs/.test(await s.page.$eval('#smjobs-root [data-sj-day="2027-03-13"]', e => e.getAttribute('aria-label'))), (tz || 'default') + ': Mar 13 should be empty');
+      const t = await text(s.page);
+      check(t.includes('Zz Late Evening') && t.includes('11:30 PM'), (tz || 'default') + ': not on today: ' + t);
+      await s.close();
+    }
   },
   async empty_day(browser) {
     const s = await open(browser, { jobs: [] }); await goJobs(s);
@@ -166,6 +200,35 @@ const CASES = {
     const bar = await barLabels(p.page);
     check(!bar.includes('smjobs') && bar.includes('timeoff'), 'bar ' + bar);
     await p.close();
+  },
+  async hidden_for_off_list_manager(browser) {
+    const palette = async (page) => {
+      await page.evaluate(() => { const b = document.getElementById('m-search-pill') || document.getElementById('m-search-btn'); if (b) b.click(); });
+      await page.waitForTimeout(200);
+      await page.fill('#m-cmdk-input', 'servicem'); await page.waitForTimeout(200);
+      const t = await page.$eval('#m-cmdk-list', e => e.innerText);
+      await page.keyboard.press('Escape');
+      return t;
+    };
+    // off the list: no menu row, no pin, no tile, no palette entry, no bar button
+    const s = await open(browser, { me: { can: false }, role: 'manager', viewport: VP.desktop, pins: ['smjobs'] });
+    await s.page.waitForTimeout(1500);
+    const seen = await s.page.evaluate(() => [...document.querySelectorAll('[data-item="smjobs"], [data-pin-item="smjobs"]')].filter(e => e.offsetParent !== null && getComputedStyle(e).display !== 'none').length);
+    check(seen === 0, 'Jobs row visible: ' + seen);
+    check(await s.page.evaluate(() => authUser.tiles.indexOf('smjobs') < 0), 'manager off the list has the smjobs tile');
+    check(!/Jobs/.test(await palette(s.page)), 'Jobs in the command palette for an off-list manager');
+    await s.close();
+    const p = await open(browser, { me: { can: false }, role: 'manager', viewport: VP.phone, pins: ['smjobs'] });
+    await p.page.waitForTimeout(1500);
+    check(!(await barLabels(p.page)).includes('smjobs'), 'bar ' + await barLabels(p.page));
+    await p.close();
+    // the same manager on the list does get it (so the checks above can fail)
+    const on = await open(browser, { me: Object.assign({}, ME, { view: 'all' }), role: 'manager', viewport: VP.desktop, rpc: { hub_sm_jobs: { data: [] } } });
+    await on.page.waitForTimeout(1500);
+    check(await rowShown(on.page), 'on-list manager has no Jobs row');
+    check(await on.page.evaluate(() => authUser.tiles.indexOf('smjobs') >= 0), 'on-list manager has no smjobs tile');
+    check(/Jobs/.test(await palette(on.page)), 'Jobs missing from the palette for an on-list manager');
+    await on.close();
   },
   async bar_waits_for_me(browser) {
     const s = await open(browser, { rpc: { hub_sm_me: { data: ME, delay: 1500 } }, role: 'admin', viewport: VP.phone });
@@ -447,6 +510,27 @@ Object.assign(CASES, {
     const left3 = await s.page.evaluate(() => { hh50ClearUser(); return Object.keys(localStorage).filter(k => k.indexOf('hh-smjobs:') === 0); });
     check(left3.length === 0, 'cache after hh50ClearUser: ' + left3);
     await s.close();
+  },
+  async cache_cleared_on_expired_session(browser) {
+    // Supabase ends the session on its own (an expired session sends SIGNED_OUT): the jobs cache goes like on sign out.
+    const s = await open(browser); await goJobs(s);
+    check((await smKeys(s.page)).length === 1, 'nothing cached to clear');
+    const left = await s.page.evaluate(async () => {
+      await HubDB.client.auth._notifyAllSubscribers('SIGNED_OUT', null);
+      await new Promise(r => setTimeout(r, 50));
+      return Object.keys(localStorage).filter(k => k.indexOf('hh-smjobs:') === 0);
+    });
+    check(left.length === 0, 'cache after SIGNED_OUT: ' + left);
+    await s.close();
+    // other auth events leave it alone
+    const t = await open(browser); await goJobs(t);
+    const kept = await t.page.evaluate(async () => {
+      await HubDB.client.auth._notifyAllSubscribers('TOKEN_REFRESHED', null);
+      await new Promise(r => setTimeout(r, 50));
+      return Object.keys(localStorage).filter(k => k.indexOf('hh-smjobs:') === 0);
+    });
+    check(kept.length === 1, 'cache cleared on TOKEN_REFRESHED: ' + kept);
+    await t.close();
   },
   async removed_from_list_clears_cache(browser) {
     const s = await open(browser); await goJobs(s);

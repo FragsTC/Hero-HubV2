@@ -12,7 +12,7 @@
 // the person signs out (auth.js calls hqSm.clearCache()) and when a different person signs in.
 // Owner preview: hqSm.previewAs(userId, name) shows the tech layout for that person (hub_sm_jobs p_as) under a "Viewing as" banner
 // with Stop; it never touches the device cache.
-// window.hqSm = { me, can(), refresh(), open(), jobsFor(fromKey, toKey, asUser), clearCache(), previewAs(), stopPreview() }   (keys are 'YYYY-MM-DD' Eastern days)
+// window.hqSm = { me, can(), refresh(), open(), jobsFor(fromKey, toKey, asUser), clearCache(), previewAs(), stopPreview(), syncTile(user), syncRow() }   (keys are 'YYYY-MM-DD' Eastern days)
 (function(){
   'use strict';
   var TZ = 'America/New_York', DAYS = 15, MAXD = 90, STALE_MS = 2 * 3600000;
@@ -43,6 +43,7 @@
   function fmtKey(key, o){ return new Intl.DateTimeFormat('en-US', Object.assign({ timeZone: 'UTC' }, o)).format(keyDate(key)); }
   function clock(ms){ return F_TIME.format(new Date(ms)).replace(/[  ]/g, ' '); }
   function dur(min){ min = Math.round(num(min)); if(min <= 0) return ''; var h = Math.floor(min / 60), m = min % 60; return (h ? h + ' hr' : '') + (h && m ? ' ' : '') + (m ? m + ' min' : ''); }
+  function hasPrice(v){ return v !== null && v !== undefined && v !== '' && isFinite(Number(v)); }   // no price: show no amount, not $0.00
   function money(n){ n = Math.round(num(n) * 100) / 100; return (n < 0 ? '-' : '') + '$' + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
   function jobDay(j){ var t = Date.parse(j && j.start); return isFinite(t) ? etKey(t) : ''; }
   function dayKeys(){ var out = [], i; for(i = 0; i < DAYS; i++) out.push(addDays(S.today, i)); return out; }
@@ -142,6 +143,8 @@
 
   // ---------- menu and bar ----------
   // The page's menu row and tile exist only while can() is true. Admins normally see every page, so the row is hidden by hand.
+  // auth.js hh50PersistUser calls hqSm.syncTile and app.js hubApplyRoleTabs calls hqSm.syncRow, so every saved user and
+  // every menu pass settles on the gate.
   function syncTile(u){
     if(!u) return;
     var t = Array.isArray(u.tiles) ? u.tiles : (u.tiles = []), i = t.indexOf('smjobs');
@@ -167,11 +170,6 @@
     var w = function(){ var r = f.apply(this, arguments); try{ after(r); }catch(e){} return r; };
     w.__hqSm = true; for(var k in f) if(f.hasOwnProperty(k)) w[k] = f[k];
     window[name] = w; return true;
-  }
-  function hookGlobals(){
-    var a = wrap('hh50PersistUser', function(u){ syncTile(u); });
-    var b = wrap('hubApplyRoleTabs', function(){ syncRow(); });
-    return a && b;
   }
 
   // ---------- words ----------
@@ -260,7 +258,7 @@
       '<h3 class="smj-name" data-no-tc>' + esc(c.name || 'No name') + '</h3>' +
       (addr ? '<p class="smj-addr">' + esc(addr) + '</p>' : '') +
       (j.service ? '<p class="smj-svc">' + esc(j.service) + '</p>' : '') +
-      (lines.length || hasTotal ? '<div class="smj-lines">' + lines.map(function(l){ return '<div><span>' + esc(l.name) + '</span><span>' + money(l.price) + '</span></div>'; }).join('') +
+      (lines.length || hasTotal ? '<div class="smj-lines">' + lines.map(function(l){ return '<div><span>' + esc(l.name) + '</span><span>' + (hasPrice(l.price) ? money(l.price) : '') + '</span></div>'; }).join('') +
         (hasTotal ? '<div class="tot"><span>Total</span><span>' + money(j.total) + '</span></div>' : '') + '</div>' : '') +
       (crew.length ? '<p class="smj-crew">With you: ' + esc(crew.join(', ')) + '</p>' : '') +
       (btns ? '<div class="smj-btns">' + btns + '</div>' : '') + '</article>';
@@ -368,12 +366,13 @@
   function signedIn(){ checkUser(); if(uid() && !(S.meUid === uid() && now() - S.meAt < 3000)) loadMe(); }
   function start(){
     var tries = 0;
-    (function hook(){ var a = hookGoTo(), b = hookGlobals(); if(!(a && b) && tries++ < 40) setTimeout(hook, 100); })();
+    (function hook(){ if(!hookGoTo() && tries++ < 40) setTimeout(hook, 100); })();
     var waits = 0;
     (function wait(){ if(uid() && db()) signedIn(); else if(waits++ < 120) setTimeout(wait, 500); })();
   }
   wrap('hhAfterSignIn', signedIn);
   window.addEventListener('hh:signed-in', signedIn);
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
-  window.hqSm = { get me(){ return can() ? S.me : null; }, can: can, refresh: refresh, open: open, jobsFor: jobsFor, clearCache: clearCache, previewAs: previewAs, stopPreview: stopPreview };
+  window.hqSm = { get me(){ return can() ? S.me : null; }, can: can, refresh: refresh, open: open, jobsFor: jobsFor, clearCache: clearCache, previewAs: previewAs, stopPreview: stopPreview,
+    syncTile: syncTile, syncRow: syncRow };
 })();

@@ -74,6 +74,7 @@ function hh50PersistUser(user){
   try { localStorage.setItem('heroHubUser', JSON.stringify(clean)); } catch(e) {}
   try { localStorage.setItem('wh-chat-user', clean.username); localStorage.setItem('username', clean.username); } catch(e) {}
   try { setTimeout(hh5715RenderAccountStatus, 0); } catch(e) {}
+  try { if(window.hqSm && window.hqSm.syncTile) window.hqSm.syncTile(clean); } catch(e) {}   // Jobs tile only while the pilot gate is open
   return clean;
 }
 
@@ -466,7 +467,10 @@ window.goTo = function(id){
 };
 
 // Init: a password reset link signs the person in for one purpose, setting a new password.
+// When Supabase ends the session on its own (SIGNED_OUT, for example an expired session), the ServiceMinder jobs kept
+// on this phone go, as on the sign-out paths.
 HubDB.client.auth.onAuthStateChange(function(event){
+  if(event === 'SIGNED_OUT') hhSmClearCache();
   if(event === 'PASSWORD_RECOVERY'){
     hhShowLoginScreen();
     showForceChange();

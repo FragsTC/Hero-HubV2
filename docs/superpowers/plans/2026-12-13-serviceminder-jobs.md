@@ -28,7 +28,7 @@
 - Every new JS and CSS file is listed in `HeroHub_v104/service-worker.js`. Bump the version everywhere (`index.html`, `service-worker.js`, `tv.html`, `js/asset-scan.js`) to the next number after whatever main has.
 - Syntax-check every JS file: from `HeroHub_v104`, run `npx esbuild <file> --log-level=error >/dev/null`.
 - Migrations go in `docs/migrations/` named `YYYYMMDDHHMMSS_sm_<part>.sql`. Edge Function source goes in `docs/edge-functions/hub-sm-sync/`.
-- The mockup at `/home/user/m` (`js/smjobs-mock.js`, `css/smjobs.css`) is a throwaway reference for look and layout only. Do not copy its data, its Home timeline hook or its tool kit code.
+- The throwaway mockup (not in the repo) (`js/smjobs-mock.js`, `css/smjobs.css`) is a reference for look and layout only. Do not copy its data, its Home timeline hook or its tool kit code.
 
 ## Review Focus
 
