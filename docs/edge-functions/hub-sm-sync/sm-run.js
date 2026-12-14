@@ -9,6 +9,8 @@
 // run and finishes it with ok false (a run that is not ok never marks jobs removed). A full run whose first reply reports
 // a Count larger than the appointment IDs it saw also finishes with ok false, so a short or empty reply cannot mark the
 // missing jobs removed.
+// notes (optional): an async step run after the pages succeed and before finish, so the run's lock covers it. It gets
+// no say in the run: whatever it returns comes back as `notes`, and if it throws the run is unaffected.
 import { appointmentId, mapAppointment } from './sm-map.js';
 
 export class SmError extends Error {}
@@ -26,7 +28,7 @@ function countOf(data) {
   return Number.isFinite(n) ? n : null;
 }
 
-export async function runPages({ kind, runId, begin, sm, db, take = 500, maxPages = 40 }) {
+export async function runPages({ kind, runId, begin, sm, db, take = 500, maxPages = 40, notes = null }) {
   const seen = new Set();
   let error = '';
   let pages = 0;
@@ -59,7 +61,12 @@ export async function runPages({ kind, runId, begin, sm, db, take = 500, maxPage
     error = e instanceof SmError ? e.message : 'Sync failed';
   }
 
+  let noted = null;
+  if (!error && typeof notes === 'function') {
+    try { noted = await notes(); } catch (_e) { noted = { jobs: 0, calls: 0, error: 'Notes step failed' }; }
+  }
+
   // finish is called exactly once per run.
   const finish = await db.finish(runId, !error, error || null, [...seen]);
-  return { error, pages, seen: seen.size, finish: finish || { data: null, error: { message: 'finish failed' } } };
+  return { error, pages, seen: seen.size, notes: noted, finish: finish || { data: null, error: { message: 'finish failed' } } };
 }

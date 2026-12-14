@@ -1,6 +1,6 @@
 // Unit tests for the ServiceMinder appointment mapper (docs/edge-functions/hub-sm-sync/sm-map.js).
 // Run: node tests/smjobs/sm-map-test.mjs   Made-up data only.
-import { startLocal, mapAppointment, mapContact } from '../../docs/edge-functions/hub-sm-sync/sm-map.js';
+import { startLocal, mapAppointment, mapContact, lineDesc, mapNotes } from '../../docs/edge-functions/hub-sm-sync/sm-map.js';
 
 let fails = 0;
 function check(name, cond, detail) {
@@ -158,6 +158,51 @@ check('map_contact_null', mapContact(null) === null && mapContact(undefined) ===
   const a = base(); a.Contact = contact;
   check('contact_shape on appointment', mapAppointment(a).cust.name === 'Zz Customer One', mapAppointment(a).cust);
   check('contact_shape no extra fields', Object.keys(mapAppointment(a).cust).join() === 'name,street,city,zip,phone');
+}
+
+// line_ids_and_root_proposal
+{
+  const a = base(); a.RootProposalId = 910500002; a.ProposalId = 910500001;
+  a.AddOnParts = [{ Id: 910600001, PartId: 910700001, Name: ' Zz Misc ', Quantity: 1, UnitPrice: 0 }];
+  const m = mapAppointment(a);
+  check('line_ids_and_root_proposal', m.lines[0].id === 910600001 && m.lines[0].name === 'Zz Misc' && m.root_proposal_id === 910500002 && m.proposal_id === 910500001, m);
+  check('root_proposal null when missing', mapAppointment(base()).root_proposal_id === null);
+}
+
+// line_desc: the part's standard wording is taken out, what was typed stays
+{
+  const STD = 'Zz standard wording for the part. Second sentence.';
+  check('line_desc standard only', lineDesc(STD, STD) === '', lineDesc(STD, STD));
+  check('line_desc standard spacing differs', lineDesc(' Zz standard wording  for the part.\r\nSecond sentence. ', STD) === '');
+  check('line_desc typed before standard', lineDesc('**Zz driveway only**\n\n' + STD, STD) === '**Zz driveway only**', lineDesc('**Zz driveway only**\n\n' + STD, STD));
+  check('line_desc typed after standard', lineDesc(STD + '\n\nZz gate code on file', STD) === 'Zz gate code on file');
+  check('line_desc typed both sides', lineDesc('Zz front\n' + STD + '\nZz back', STD) === 'Zz front\n\nZz back', lineDesc('Zz front\n' + STD + '\nZz back', STD));
+  check('line_desc fully typed', lineDesc('Zz snake the drain. ', STD) === 'Zz snake the drain.');
+  check('line_desc no standard', lineDesc('Zz anything', '') === 'Zz anything' && lineDesc('Zz anything', null) === 'Zz anything');
+  check('line_desc blank', lineDesc('', STD) === '' && lineDesc(null, STD) === '' && lineDesc('   ', '') === '');
+  check('line_desc leftover punctuation only', lineDesc('** **\n' + STD, STD) === '');
+  check('line_desc regex characters in standard', lineDesc('Zz note (a+b)? [x] $5.00', '(a+b)? [x] $5.00') === 'Zz note');
+  check('line_desc is capped', lineDesc('z'.repeat(5000), STD).length === 2000);
+}
+
+// map_notes
+{
+  const STD = 'Zz standard wording.';
+  const own = { CustomerNotes: '', ProposalNotes: [{ Note: 'Zz own internal', CreatedAt: '2027-03-02T10:00:00' }], ProposalLines: [
+    { Id: 910600001, LineDescription: 'Zz snake the drain', Notes: null, Part: { Description: STD } },
+    { Id: 910600002, LineDescription: STD, Notes: ' Zz bring the tall ladder ', Part: { Description: STD } },
+    { Id: 910600003, LineDescription: STD, Notes: '', Part: { Description: STD } },
+    { LineDescription: 'Zz no id', Part: null }, null ] };
+  const root = { CustomerNotes: ' Zz please knock first ', ProposalNotes: [
+    { Note: 'Zz second', CreatedAt: '2027-03-01T10:00:00' }, { Note: 'Zz first', CreatedAt: '2027-02-01T10:00:00' }, { Note: '  ' }, null ] };
+  const n = mapNotes(own, root);
+  check('map_notes lines', JSON.stringify(n.lines) === JSON.stringify({ 910600001: { desc: 'Zz snake the drain' }, 910600002: { notes: 'Zz bring the tall ladder' } }), n.lines);
+  check('map_notes customer notes from accepted proposal', n.cust === 'Zz please knock first', n.cust);
+  check('map_notes internal notes oldest first, accepted proposal first', JSON.stringify(n.internal) === JSON.stringify(['Zz first', 'Zz second', 'Zz own internal']), n.internal);
+  check('map_notes same proposal twice has no repeats', mapNotes(root, root).internal.length === 2);
+  check('map_notes customer notes fall back to own', mapNotes({ CustomerNotes: 'Zz own' }, null).cust === 'Zz own');
+  check('map_notes nothing', JSON.stringify(mapNotes(null, null)) === '{"lines":{}}' && JSON.stringify(mapNotes({}, {})) === '{"lines":{}}');
+  check('map_notes reads nothing else', Object.keys(mapNotes({ ...own, DeliveryUri: 'zz@example.test', Contact: { Name: 'Zz' } }, root)).join() === 'lines,cust,internal');
 }
 
 console.log(fails ? `${fails} failed` : 'all passed');

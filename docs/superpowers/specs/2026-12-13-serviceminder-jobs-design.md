@@ -46,6 +46,7 @@ These come from ServiceMinder's API documentation and from a read-only check of 
 - Lines are in `AddOnParts` (`Id`, `PartId`, `Name`, `Quantity`, `UnitPrice`). `Quantity` is often the home's square footage and `UnitPrice` is the whole line price. Never multiply them. Discounts are lines with a negative price. A "Surcharge" line is the card fee and is not included in the appointment `Total`.
 - `DateTime` is a string in the organization's local time (`M/D/YYYY h:mm:ss AM/PM`). There is no end time: use `DateTime` plus `Duration` in minutes. Treat the local zone as America/New_York.
 - There is no updated timestamp and no notes field on the appointment object.
+- Added 2026-12-14: descriptions and notes live on proposals, read with `proposal/details`. The job's own proposal (`ProposalId`) has `ProposalLines` whose `Id` equals the `AddOnParts` `Id`, each with `LineDescription` and `Notes`. Customer notes (`CustomerNotes`) and internal notes (`ProposalNotes`) are on the proposal the customer accepted (`RootProposalId`). `proposal/query` does not return the job's own proposals, so there is no bulk call for line descriptions.
 - `Status` is an undocumented integer. Observed: 0 queued or unscheduled, 1 scheduled, 3 completed, 4 most likely canceled. 2 was not seen.
 - ServiceMinder asks integrators not to poll on short intervals, not to burst, to page sequentially, to use `UpdatedFrom` for incremental sync, and to back off on errors.
 - Volume is small: about 300 appointments in an eight-week window.
