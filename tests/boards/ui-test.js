@@ -206,7 +206,10 @@ async function openBoards(browser, opts = {}) {
   const s = await signedInPage(browser, { role: opts.role || 'admin', viewport: opts.viewport, fixtures: opts.fixtures || teamFixtures(), init: opts.init, theme: opts.theme });
   await s.page.evaluate(() => goTo('boards'));
   // The board is the Workspace's Projects tab (step 1 of the Workspace spec).
-  await s.page.evaluate(() => { if (window.hqWs && window.hqWs.show) window.hqWs.show('projects'); });
+  if ((opts.role || 'admin') !== 'field') {
+    await s.page.waitForSelector('#ws-root [data-ws-tab="projects"]', { timeout: 6000 }).catch(() => {});
+    await s.page.evaluate(() => { const t = document.querySelector('#ws-root [data-ws-tab="projects"]'); if (t) t.click(); });
+  }
   await s.page.waitForFunction(() => window.hqBoards && document.querySelector('#boards-root .bd-board, #boards-root .bd-cards, #boards-root .bd-kanban'), null, { timeout: 5000 });
   await s.page.waitForTimeout(150);
   return s;
@@ -290,14 +293,14 @@ const CASES = {
       // Boards is pinned by default for managers, so it shows once, in Pinned; its Apps row is the hidden copy (8.76.2).
       const btn = await s.page.$('#hh-desktop-sidebar .m-nav-item:not(.is-pin-dup) > [data-go="boards"]');
       check(btn && await btn.isVisible(), role + ': no visible Boards in the menu');
-      check(/Boards/.test(await btn.innerText()), 'button text');
+      check(/Workspace/.test(await btn.innerText()), 'button text');
       const after = await s.page.$$eval('#hh-desktop-sidebar .m-nav-item:not(.is-pinned) > button[data-go]', els => els.map(e => e.getAttribute('data-go')));
       // Wide screens (1024px and up) list Boards last in Work, after Truck inspections (premium pass).
       check(after.indexOf('boards') === after.indexOf('truckinspect') + 1, 'Boards is not last in Work: ' + after.join());
       await btn.click();
       await s.page.waitForTimeout(500);
       check(await s.page.evaluate(() => document.getElementById('boards').classList.contains('active')), role + ': #boards not active');
-      check(await s.page.$eval('#m-crumb-title', el => el.textContent.trim()) === 'Boards', 'top bar title');
+      check(await s.page.$eval('#m-crumb-title', el => el.textContent.trim()) === 'Workspace', 'top bar title');
       check(await s.page.evaluate(() => authUser.tiles.indexOf('boards') >= 0), role + ' has no boards tile');
       noErrors(s); await s.close();
     }
