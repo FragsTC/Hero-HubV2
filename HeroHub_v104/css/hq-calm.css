@@ -276,3 +276,20 @@ body { font-variant-numeric: tabular-nums; }
 
 .pgh .pw-hero .pgh-acts, .pw-hero .pgh-acts { margin-bottom: 14px; }
 .gx-fill, .fmh .gx-fill { border-radius: 10px !important; }
+
+/* No pills, round 2 (2026-12-15): every control the page sweep still found shaped like a pill.
+   Segmented switches: 12px track, 8px buttons and thumb. Buttons 10px. Tags and badges 6px. Toggle switches stay round. */
+.bd-kseg, .bd-view, .bdi-seg, .ck-per, .gx-seg, .hq-seg, .lb-ptabs, .lb-seg, .md-seg3, .md-segs, .pgx-seg, .st-seg, .to-hseg, .tu-ptabs, .tu-seg, .up-seg { border-radius: 12px !important; }
+.bd-kseg > *, .bd-kseg > * > *, .bd-view > *, .bd-view > * > *, .bdi-seg > *, .bdi-seg > * > *, .ck-per > *, .ck-per > * > *, .gx-seg > *, .gx-seg > * > *, .hq-seg > *, .hq-seg > * > *, .lb-ptabs > *, .lb-ptabs > * > *, .lb-seg > *, .lb-seg > * > *, .md-seg3 > *, .md-seg3 > * > *, .md-segs > *, .md-segs > * > *, .pgx-seg > *, .pgx-seg > * > *, .st-seg > *, .st-seg > * > *, .to-hseg > *, .to-hseg > * > *, .tu-ptabs > *, .tu-ptabs > * > *, .tu-seg > *, .tu-seg > * > *, .up-seg > *, .up-seg > * > * { border-radius: 8px !important; }
+#m-tc-search, .bd-kseg-b, .bd-tbtn, .bd-vchip, .bd-view-btn, .btn-deny, .btn-primary, .ck-btn, .dg-pwi, .fx-chip, .gx-pillb, .gx-st, .hq-wx-call, .lb-log, .m3-btn, .mt-badge, .myd-go, .pgm-pillb, .pgx-ghost, .pgx-gotit, .rp-badge, .rq-search, .rq-step, .rqp-go, .sb-btn-error, .sb-tonal, .tc-react-chip, .to-pr-x, .tu-ratebtn, .tu-sbtn, .uni-cat { border-radius: 10px !important; }
+.ann-rc, .bd-date, .bd-due, .bd-from, .bd-label, .bd-newtag, .bd-stale, .dg-pill, .fx-pill, .hq-pill, .is-wait, .lb-cd, .lb-pt, .pgx-tag, .pill, .tu-pill, .tu-tag, .up-pill { border-radius: 6px !important; }
+
+/* The shared pill radius becomes the 10px button radius, so anything still using it loses the pill shape.
+   Switches, sliders, progress bars and number counters keep a full round. */
+:root { --m-pill: 10px; }
+#boards-root .bd-bc-bar, #boards-root .bd-bc-bar i, input[type=range], .asset-progress-bar, .sa-switch-row input[type=checkbox], .sb-switch,
+.tu-ctrack, .tu-rtrack, .tu-ctrack i, .tu-rtrack i, .uni-bal-bar, .uni-bal-bar span, .ot-sw,
+.bd-tab-n, #boards-root .bd-group-head .bd-group-n, #boards-root .bd-kcol .bd-kcol-n, #boards-root .bd-kseg-n, #pending-badge:not(:empty),
+.tc-tab-badge, .hh-bell-count, .rq-bar-n, .uni-op-count { border-radius: 9999px !important; }
+.pgx-upst > span, .hq-chips button { border-radius: 10px !important; }
+#reports [data-rtab] { border-radius: 8px !important; }

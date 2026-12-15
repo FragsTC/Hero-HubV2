@@ -127,7 +127,7 @@
     return key(d);
   }
   function weekStart(k){ var wd = new Date(k + 'T12:00:00').getDay(); return addDays(k, -((wd + 6) % 7)); }
-  var PERIODS = [['week', 'This week'], ['month', 'This Month'], ['90', 'Last 90 Days']];
+  var PERIODS = [['week', 'This week'], ['month', 'This month'], ['90', 'Last 90 days']];
   var period = 'week';
   function periodStart(p){ var t = nyKey(new Date()); return p === 'week' ? weekStart(t) : p === 'month' ? t.slice(0, 8) + '01' : addDays(t, -89); }
   function recvKey(r){ return r.status === 'received' && r.received_at ? nyKey(r.received_at) : ''; }
@@ -239,7 +239,7 @@
     if(outs.length){
       body = '<div class="pgh-big"><span data-ck-count="' + tot + '" id="ck-hn">' + moneyShort(reduced() ? tot : 'ck-hn' in shown ? shown['ck-hn'] : animateNext ? 0 : tot) + '</span></div>' +
         '<div class="pgh-chips"><span class="pgh-chip">' + plural(outs.length, 'check', 'checks') + '</span>' +
-        (late ? '<span class="pgh-chip red">' + late + ' Overdue</span>' : '') + '</div>' +
+        (late ? '<span class="pgh-chip red">' + late + ' overdue</span>' : '') + '</div>' +
         (mgr ? '' : '<p class="pgh-sub pgx-ck-note">Drop ' + (outs.length === 1 ? 'it' : 'them') + ' at the office. The office marks ' + (outs.length === 1 ? 'it' : 'them') + ' received.</p>');
     } else {
       var last = visible().filter(function(r){ return r.status === 'received' && r.received_at; }).sort(function(a, b){ return String(b.received_at).localeCompare(String(a.received_at)); })[0];
@@ -257,7 +257,7 @@
   // much is overdue, and who is holding it (a tech: their own checks).
   function heroAside(outs, mgr){
     var late = outs.filter(overdue), rows = '';
-    var head = '<div class="ck-as-h"><span class="ck-as-big">' + moneyShort(sumOf(outs)) + '</span>' + (late.length ? '<span class="ck-pill is-late">' + late.length + ' Overdue</span>' : '') + '</div>';
+    var head = '<div class="ck-as-h"><span class="ck-as-big">' + moneyShort(sumOf(outs)) + '</span>' + (late.length ? '<span class="ck-pill is-late">' + late.length + ' overdue</span>' : '') + '</div>';
     if(!outs.length) return { title: 'Still out', label: 'Still out', cls: 'ck-split', html: '<p class="pgh-aq">' + (mgr ? 'Every check is in.' : 'You’re not holding any checks.') + '</p>' };
     if(mgr){
       var m = {}, H = [];

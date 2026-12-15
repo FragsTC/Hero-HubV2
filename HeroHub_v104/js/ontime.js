@@ -137,7 +137,7 @@
     root.innerHTML = html + '</div>';
   }
   function tabs(){
-    return '<div class="m3-tabs ot-tabs" role="tablist">' + [['today', 'Today'], ['score', 'Scorecard'], ['jobs', 'First Jobs'], ['settings', 'Settings']].concat(isAdmin() ? [['test', 'Test Mode']] : []).map(function(t){
+    return '<div class="m3-tabs ot-tabs" role="tablist">' + [['today', 'Today'], ['score', 'Scorecard'], ['jobs', 'First jobs'], ['settings', 'Settings']].concat(isAdmin() ? [['test', 'Test Mode']] : []).map(function(t){
       return '<button type="button" class="m3-tab" role="tab" aria-selected="' + (st.tab === t[0]) + '" data-ot-tab="' + t[0] + '">' + t[1] + '</button>';
     }).join('') + '</div>';
   }
@@ -338,7 +338,7 @@
       '<button type="button" class="ot-ib" data-ot-mon="-1" aria-label="Previous month">' + ic('chevron-left', 20) + '</button>' +
       '<span class="ot-dayl" data-ot-monl>' + esc(monthName(m)) + '</span>' +
       '<button type="button" class="ot-ib" data-ot-mon="1" aria-label="Next month">' + ic('chevron-right', 20) + '</button>' +
-      (m !== cur ? '<button type="button" class="m3-btn is-text ot-todaybtn" data-ot-mon="0">This Month</button>' : '') + '</div>' +
+      (m !== cur ? '<button type="button" class="m3-btn is-text ot-todaybtn" data-ot-mon="0">This month</button>' : '') + '</div>' +
       '<div class="ot-btns ot-csvbtns"><button type="button" class="m3-btn is-outlined" data-ot-csv="score"' + (d ? '' : ' disabled') + '>' + ic('document', 20) + '<span>Export CSV</span></button>' +
       '<button type="button" class="m3-btn is-outlined" data-ot-csv="days"' + (d ? '' : ' disabled') + '>' + ic('document', 20) + '<span>Export days</span></button></div></div>';
     if(c.err) return nav + '<div class="hq-alert is-bad">' + ic('alert-triangle') + '<span>Couldn’t load the scorecard. ' + esc(c.err) + '</span></div><button type="button" class="m3-btn is-outlined" data-ot-scretry>' + ic('refresh', 20) + '<span>Try again</span></button>';
