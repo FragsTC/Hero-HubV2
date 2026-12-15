@@ -282,6 +282,7 @@
       }).join('') + '</ul>' : '<p class="ws-empty-say">No open projects</p>') + '</section>';
   }
   var TL_MAX = 4;
+  var GRIP = '<svg viewBox="0 0 10 16" width="10" height="16" aria-hidden="true"><g fill="currentColor"><circle cx="2.5" cy="3" r="1.3"/><circle cx="7.5" cy="3" r="1.3"/><circle cx="2.5" cy="8" r="1.3"/><circle cx="7.5" cy="8" r="1.3"/><circle cx="2.5" cy="13" r="1.3"/><circle cx="7.5" cy="13" r="1.3"/></g></svg>';
   function timeline(){
     var ws = weekStart(), we = M.addDays(ws, 6), pool = S.tasks.filter(function(t){ return t.ownerUid === me() || S.mine === 'team'; });
     var lanes = M.weekLanes(pool, ws, { max: TL_MAX }), more = lanes.more || {};
@@ -292,10 +293,13 @@
     var days = [0, 1, 2, 3, 4, 5, 6].map(function(i){ var d = dateOf(M.addDays(ws, i)); return '<div class="ws-tl-d' + (i === tIdx ? ' is-today' : '') + '" style="grid-column:' + (i + 1) + '"><b>' + DAYS[d.getDay()].slice(0, 3) + '</b> ' + d.getDate() + '</div>'; }).join('');
     var lines = [0, 1, 2, 3, 4, 5, 6].map(function(i){ return '<i class="ws-tl-line' + (i === tIdx ? ' is-today' : '') + '" style="grid-column:' + (i + 1) + ';grid-row:2 / span ' + Math.max(1, nLanes) + '"></i>'; }).join('');
     var chips = lanes.map(function(l){
-      var t = l.task, isTop = top && top.id === t.id;
-      return '<button type="button" class="ws-chip' + (isTop ? ' is-top' : '') + (t.bucket === 'late' ? ' is-late' : '') + '" data-ws-open="' + esc(t.id) + '" title="' + esc(t.title) + '" style="grid-column:' + (l.day + 1) + ';grid-row:' + (l.lane + 2) + '">' +
+      var t = l.task, isTop = top && top.id === t.id, mv = canEdit(t);
+      // A chip is a box with a drag handle (tasks I can change) and a button that opens the task.
+      return '<div class="ws-chip' + (isTop ? ' is-top' : '') + (t.bucket === 'late' ? ' is-late' : '') + (mv ? '' : ' is-ro') + '" data-ws-open="' + esc(t.id) + '" title="' + esc(t.title) + '" style="grid-column:' + (l.day + 1) + ';grid-row:' + (l.lane + 2) + '">' +
+        (mv ? '<button type="button" class="ws-grip" data-ws-drag="' + esc(t.id) + '" aria-label="Move ' + esc(t.title) + ' to another day" aria-roledescription="drag handle" aria-keyshortcuts="ArrowLeft ArrowRight" title="Drag to another day, or use the left and right arrow keys">' + GRIP + '</button>' : '') +
+        '<button type="button" class="ws-chip-go" data-ws-open="' + esc(t.id) + '">' +
         (S.mine === 'team' ? avatar(t) : '') + '<span class="ws-chip-b"><span class="ws-chip-t">' + esc(t.title) + '</span><span class="ws-chip-s">' +
-        (t.bucket === 'late' ? '<span class="ws-late">' + esc(dueLabel(t)) + '</span>' : esc(t.project || '')) + (t.steps.total ? ' · ' + t.steps.done + '/' + t.steps.total : '') + '</span></span></button>';
+        (t.bucket === 'late' ? '<span class="ws-late">' + esc(dueLabel(t)) + '</span>' : esc(t.project || '')) + (t.steps.total ? ' · ' + t.steps.done + '/' + t.steps.total : '') + '</span></span></button></div>';
     }).join('') + Object.keys(more).map(function(d){
       return '<button type="button" class="ws-chip-more" data-ws-tab="tasks" style="grid-column:' + (+d + 1) + ';grid-row:' + (TL_MAX + 2) + '">' + more[d] + ' more</button>';
     }).join('');
@@ -458,6 +462,7 @@
   function wire(r){
     r.addEventListener('click', function(e){
       var el = e.target.closest('[data-ws-tab],[data-ws-mine],[data-ws-done],[data-ws-open],[data-ws-clear],[data-ws-clearall],[data-ws-movelate],[data-ws-resched],[data-ws-setdue],[data-ws-new],[data-ws-close]');
+      if(e.target.closest('[data-ws-drag]')) return;
       if(!el || el.disabled) return;
       if(el.hasAttribute('data-ws-tab')){ show(el.getAttribute('data-ws-tab')); return; }
       if(el.hasAttribute('data-ws-mine')){ S.mine = el.getAttribute('data-ws-mine'); try{ localStorage.setItem('hq-ws-mine', S.mine); }catch(x){} render(); return; }
@@ -500,7 +505,79 @@
       else if(s.dx < -80 && !s.isNew) openSheet({ kind: 'date', id: s.id });
     }
     r.addEventListener('pointerup', endSwipe);
+    wireDrag(r);
     r.addEventListener('pointercancel', function(){ if(sw){ sw.el.style.transform = ''; sw.el.classList.remove('is-swiping', 'is-go-r', 'is-go-l'); sw = null; } });
+  }
+
+  // ---------- week timeline: drag a chip to another day ----------
+  // Pointer drag from the handle only. A preview follows the pointer, the day under it is outlined with its name,
+  // the page scrolls when the pointer nears the top or bottom edge, Escape cancels. Arrow keys on the handle move a day.
+  function wireDrag(r){
+    var d = null;
+    function dayAt(x){
+      var g = r.querySelector('.ws-tl-grid'); if(!g) return -1;
+      var b = g.getBoundingClientRect(); if(x < b.left || x > b.right) return -1;
+      return Math.max(0, Math.min(6, Math.floor((x - b.left) / (b.width / 7))));
+    }
+    function indicator(day){
+      var g = r.querySelector('.ws-tl-grid'), el = r.querySelector('.ws-tl-drop');
+      [].forEach.call(r.querySelectorAll('.ws-tl-d.is-drop'), function(n){ n.classList.remove('is-drop'); });
+      if(day < 0 || !g){ if(el) el.remove(); return; }
+      if(!el){ el = document.createElement('div'); el.className = 'ws-tl-drop'; el.setAttribute('aria-hidden', 'true'); g.appendChild(el); }
+      el.style.gridColumn = String(day + 1); el.style.gridRow = '2 / -1';
+      var hd = g.querySelectorAll('.ws-tl-d')[day]; if(hd) hd.classList.add('is-drop');
+    }
+    function autoScroll(){
+      if(!d) return;
+      var sc = scroller(r), vh = sc === document.scrollingElement ? window.innerHeight : sc.getBoundingClientRect().bottom, vt = sc === document.scrollingElement ? 0 : sc.getBoundingClientRect().top, edge = 60, v = 0;
+      if(d.y > vh - edge) v = Math.ceil((d.y - (vh - edge)) / 4) + 2;
+      else if(d.y < vt + edge) v = -(Math.ceil((vt + edge - d.y) / 4) + 2);
+      if(v){ sc.scrollTop += v; d.day = dayAt(d.x); indicator(d.day); }
+      d.raf = requestAnimationFrame(autoScroll);
+    }
+    function stop(commit){
+      if(!d) return; var s = d; d = null;
+      cancelAnimationFrame(s.raf);
+      if(s.ghost) s.ghost.remove();
+      s.chip.classList.remove('is-dragging'); document.body.classList.remove('ws-dragging');
+      indicator(-1);
+      if(commit && s.on && s.day >= 0){ var day = M.addDays(weekStart(), s.day), t = taskById(s.id); if(t && t.due !== day) setDue(s.id, day); }
+    }
+    r.addEventListener('pointerdown', function(e){
+      var h = e.target.closest('[data-ws-drag]'); if(!h || e.button !== 0) return;
+      e.preventDefault();
+      var chip = h.closest('.ws-chip');
+      d = { id: h.getAttribute('data-ws-drag'), chip: chip, sx: e.clientX, sy: e.clientY, x: e.clientX, y: e.clientY, on: false, day: -1, pid: e.pointerId };
+      try{ h.setPointerCapture(e.pointerId); }catch(x){}
+    });
+    r.addEventListener('pointermove', function(e){
+      if(!d || e.pointerId !== d.pid) return;
+      d.x = e.clientX; d.y = e.clientY;
+      if(!d.on){
+        if(Math.abs(d.x - d.sx) + Math.abs(d.y - d.sy) < 4) return;
+        d.on = true;
+        var b = d.chip.getBoundingClientRect();
+        d.ox = d.sx - b.left; d.oy = d.sy - b.top;
+        d.ghost = d.chip.cloneNode(true); d.ghost.removeAttribute('data-ws-open'); d.ghost.classList.add('ws-drag-ghost');
+        [].forEach.call(d.ghost.querySelectorAll('[data-ws-open],[data-ws-drag]'), function(n){ n.removeAttribute('data-ws-open'); n.removeAttribute('data-ws-drag'); });
+        d.ghost.style.width = b.width + 'px'; d.ghost.style.height = b.height + 'px';
+        document.body.appendChild(d.ghost);
+        d.chip.classList.add('is-dragging'); document.body.classList.add('ws-dragging');
+        d.raf = requestAnimationFrame(autoScroll);
+      }
+      d.ghost.style.transform = 'translate(' + (d.x - d.ox) + 'px,' + (d.y - d.oy) + 'px)';
+      d.day = dayAt(d.x); indicator(d.day);
+    });
+    r.addEventListener('pointerup', function(e){ if(d && e.pointerId === d.pid) stop(true); });
+    r.addEventListener('pointercancel', function(){ stop(false); });
+    r.addEventListener('lostpointercapture', function(){ if(d && !d.on) d = null; });
+    document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && d){ e.preventDefault(); stop(false); } });
+    r.addEventListener('keydown', function(e){
+      var h = e.target.closest && e.target.closest('[data-ws-drag]'); if(!h || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+      e.preventDefault();
+      var t = taskById(h.getAttribute('data-ws-drag')); if(!t || !t.due) return;
+      setDue(t.id, M.addDays(t.due, e.key === 'ArrowRight' ? 1 : -1));
+    });
   }
 
   // ---------- show / hooks ----------

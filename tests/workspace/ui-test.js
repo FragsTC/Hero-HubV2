@@ -234,6 +234,44 @@ CASES.scroll = async function (browser) {
     await s.close();
   }
 };
+CASES.drag = async function (browser) {
+  const s = await openWs(browser, { viewport: { width: 1440, height: 640 } });
+  const p = s.page;
+  const h = '#ws-root .ws-chip[data-ws-open="i7"] [data-ws-drag]';
+  check(await p.$(h), 'drag handle on my chip');
+  check(!(await p.$('#ws-root .ws-chip.is-ro [data-ws-drag]')), 'no handle on a chip I cannot change');
+  const col = async (i) => p.$eval('#ws-root .ws-tl-d:nth-of-type(' + i + ')', e => { const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.bottom + 40 }; });
+  const hb = await p.$eval(h, e => { const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+  await p.mouse.move(hb.x, hb.y); await p.mouse.down();
+  const wed = await col(3);
+  await p.mouse.move(hb.x - 20, hb.y, { steps: 3 }); await p.mouse.move(wed.x, wed.y, { steps: 8 });
+  check(await p.$('.ws-drag-ghost'), 'drag preview follows the pointer');
+  check(await p.$eval('#ws-root .ws-chip[data-ws-open="i7"]', e => e.classList.contains('is-dragging')), 'original chip dims');
+  const drop = await p.$eval('#ws-root .ws-tl-drop', e => e.style.gridColumn).catch(() => null);
+  const dropDay = await p.$eval('#ws-root .ws-tl-d.is-drop', e => e.innerText).catch(() => '');
+  check(drop && /^3/.test(drop) && /Wed/.test(dropDay), 'drop indicator on Wed ' + drop + ' ' + dropDay);
+  // auto scroll near the bottom edge
+  const top0 = await p.evaluate(() => { let sc = document.scrollingElement; const r = document.getElementById('ws-root'); for (let x = r.parentElement; x && x !== document.body; x = x.parentElement) { const o = getComputedStyle(x).overflowY; if ((o === 'auto' || o === 'scroll') && x.scrollHeight > x.clientHeight) { sc = x; break; } } window.__sc = sc; return sc.scrollTop; });
+  await p.mouse.move(wed.x, 635, { steps: 4 }); await p.waitForTimeout(500);
+  const top1 = await p.evaluate(() => window.__sc.scrollTop);
+  check(top1 > top0 + 20, 'auto scroll ' + top0 + ' -> ' + top1);
+  await p.mouse.move(wed.x, 300, { steps: 4 }); await p.waitForTimeout(400);
+  await p.evaluate(() => { window.__sc.scrollTop = 0; }); await p.waitForTimeout(100);
+  const wed2 = await col(3);
+  await p.mouse.move(wed2.x, wed2.y, { steps: 4 }); await p.mouse.up(); await p.waitForTimeout(500);
+  check(!(await p.$('.ws-drag-ghost')) && !(await p.$('#ws-root .ws-tl-drop')), 'preview and indicator gone');
+  const set = await rpc(p, 'hub_board_set');
+  check(set.length === 1 && set[0].args.p_item === 'i7' && set[0].args.p_value === '2026-12-16', 'drop sets Wed ' + JSON.stringify(set.map(c => c.args)));
+  check(/Moved to/.test(await p.$eval('.m3-snack', e => e.innerText).catch(() => '')), 'snack with undo');
+  // a click on the handle does not open the task; arrows move a day
+  await p.waitForTimeout(4500);
+  await p.focus('#ws-root .ws-chip[data-ws-open="i6"] [data-ws-drag]');
+  await p.keyboard.press('ArrowRight'); await p.waitForTimeout(500);
+  const set2 = await rpc(p, 'hub_board_set');
+  check(set2.length === 2 && set2[1].args.p_item === 'i6' && set2[1].args.p_value === '2026-12-16', 'arrow right moves a day ' + JSON.stringify(set2.map(c => c.args)));
+  check(!(await p.$('#bd-panel:not([hidden])')), 'handle opened the task');
+  check(!s.errs().length, s.errs().join(' | ')); await s.close();
+};
 if (require.main === module) (async () => {
   const want = process.argv[2] || 'all';
   const names = want === 'all' ? Object.keys(CASES) : want.split(',');

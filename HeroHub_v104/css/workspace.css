@@ -182,3 +182,18 @@ html[data-theme="dark"] .ws { --ws-red: #F0676B; --ws-mark: #2A9FE0; }
 .ws-oldlate:hover { text-decoration: underline; text-underline-offset: 3px; }
 .ws-chip-more:focus-visible, .ws-oldlate:focus-visible { outline: 2px solid var(--ws-blue); outline-offset: 2px; border-radius: 6px; }
 .ws-chip { padding: 6px 8px; }
+
+/* Week timeline drag: handle, preview, drop outline */
+.ws-chip { position: relative; padding: 0; gap: 0; }
+.ws-chip-go { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: inherit; }
+.ws-chip-go:focus-visible, .ws-grip:focus-visible { outline: 2px solid var(--ws-blue); outline-offset: 1px; }
+.ws-grip { flex: none; align-self: stretch; display: grid; place-items: center; width: 18px; margin-left: 2px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--m-text-2); cursor: grab; touch-action: none; opacity: .55; }
+.ws-chip:hover .ws-grip, .ws-grip:focus-visible { opacity: 1; }
+.ws-grip:hover { color: var(--ws-blue); }
+.ws-chip.is-top .ws-grip { color: #fff; }
+.ws-chip.is-dragging { opacity: .35; }
+body.ws-dragging, body.ws-dragging * { cursor: grabbing !important; user-select: none; }
+.ws-drag-ghost { position: fixed; left: 0; top: 0; z-index: 9999; display: flex; align-items: center; margin: 0; pointer-events: none; border-color: var(--ws-blue); box-shadow: 0 10px 24px rgba(16, 24, 40, .18), 0 2px 6px rgba(16, 24, 40, .10); }
+.ws-tl-drop { z-index: 0; min-height: 56px; margin: 0 2px; border: 1.5px dashed var(--ws-blue); border-radius: 10px; background: color-mix(in srgb, var(--ws-blue) 8%, transparent); pointer-events: none; }
+.ws-tl-d.is-drop, .ws-tl-d.is-drop b { color: var(--ws-blue); }
+@media (prefers-reduced-motion: reduce) { .ws-drag-ghost { box-shadow: 0 2px 6px rgba(16, 24, 40, .2); } }
