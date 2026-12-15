@@ -1,0 +1,504 @@
+/* Workspace (the Boards page, reshaped): Today and Tasks across every manager's board, Projects = the board view.
+   Spec: docs/superpowers/specs/2026-12-15-boards-workspace-design.md. Model: js/workspace-model.js (hqWsModel).
+   Writes go through hqBoards.markDone / setDue / markSeen (js/boards.js), so the board and the Workspace agree.
+   window.hqWs = { show(tab), refresh(), state }. Managers and admins only; techs never see it. */
+(function(){
+  'use strict';
+  var M = window.hqWsModel;
+  var DESK_MQ = '(min-width: 1024px)';
+  var TABS = [['today', 'Today'], ['tasks', 'Tasks'], ['projects', 'Projects']];
+  var S = { loaded: false, loading: false, err: '', tab: 'today', mine: 'me',
+    boards: [], columns: [], groups: [], items: [], activity: [], seen: [], staff: [], jobs: null,
+    tasks: [], newItems: [], cleared: {}, sheet: null };
+  var timer = null, lastLoad = 0;
+  try{ var t0 = localStorage.getItem('hq-ws-tab'); if(t0 === 'tasks' || t0 === 'projects') S.tab = t0; var m0 = localStorage.getItem('hq-ws-mine'); if(m0 === 'team') S.mine = 'team'; }catch(e){}
+
+  // ---------- small helpers ----------
+  function me(){ return (window.authUser && window.authUser.uid) || ''; }
+  function role(){ return String((window.authUser && window.authUser.role) || '').toLowerCase(); }
+  function allowed(){ var r = role(); return r === 'admin' || r === 'manager'; }
+  function db(){ return window.HubDB && window.HubDB.client; }
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function ic(n, s){ return typeof window.hhIcon === 'function' ? window.hhIcon(n, s || 18) : ''; }
+  function desk(){ return !!(window.matchMedia && window.matchMedia(DESK_MQ).matches); }
+  function reduced(){ return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
+  function pad(n){ return String(n).padStart(2, '0'); }
+  function today(){ if(window.__hqToday) return window.__hqToday; var d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function dateOf(s){ var p = s.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  function longDate(s){ var d = dateOf(s); return DAYS[d.getDay()] + ', ' + MONTHS[d.getMonth()] + ' ' + d.getDate(); }
+  function shortDate(s){ var d = dateOf(s); return MONTHS[d.getMonth()].slice(0, 3) + ' ' + d.getDate(); }
+  function dueLabel(t){
+    if(!t.due) return 'No date';
+    if(t.bucket === 'late') return t.daysLate === 1 ? '1 day late' : t.daysLate + ' days late';
+    if(t.bucket === 'today') return 'Today';
+    if(t.due === M.addDays(today(), 1)) return 'Tomorrow';
+    if(t.bucket === 'week') return DAYS[dateOf(t.due).getDay()];
+    return shortDate(t.due);
+  }
+  function ago(iso){
+    var m = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000));
+    if(m < 1) return 'Just now'; if(m < 60) return m + 'm ago';
+    var h = Math.round(m / 60); if(h < 24) return h + 'h ago';
+    var d = Math.round(h / 24); return d === 1 ? 'Yesterday' : d + 'd ago';
+  }
+  function staffBy(uid){ return S.staff.filter(function(s){ return s.user_id === uid; })[0] || null; }
+  function nameOf(uid, fallback){ var s = staffBy(uid); return (s && s.display_name) || fallback || ''; }
+  function firstName(uid, fallback){ return String(nameOf(uid, fallback) || '').split(' ')[0]; }
+  function initials(uid, fallback){ var n = String(nameOf(uid, fallback) || '').trim(); return n.split(/\s+/).map(function(p){ return p.charAt(0); }).join('').slice(0, 2).toUpperCase() || '?'; }
+  function avatar(t){ return '<span class="ws-av" title="' + esc(nameOf(t.ownerUid, t.ownerName)) + '" aria-hidden="true">' + esc(initials(t.ownerUid, t.ownerName)) + '</span>'; }
+  function boardOf(id){ return S.boards.filter(function(b){ return b.id === id; })[0] || null; }
+  function taskById(id){ return S.tasks.filter(function(t){ return t.id === id; })[0] || null; }
+  function canEdit(t){ var b = boardOf(t.boardId); return !!b && (b.owner === me() || (t.raw && t.raw.created_by === me())); }
+  function readOnlyWhy(t){ var b = boardOf(t.boardId); return 'Only ' + (firstName(b && b.owner, b && b.owner_name) || 'the board’s owner') + ' can change this'; }
+  function hasDone(t){
+    var st = S.columns.filter(function(c){ return c.board_id === t.boardId && c.builtin === 'status'; })[0];
+    return !!(st && !st.hidden && st.settings && (st.settings.labels || []).some(function(l){ return l && l.done; }));
+  }
+  function ctxOf(t){
+    var b = boardOf(t.boardId), owner = b && staffBy(b.owner);
+    return { item: t.raw, board: b, columns: S.columns.filter(function(c){ return c.board_id === t.boardId; }),
+      groups: S.groups.filter(function(g){ return g.board_id === t.boardId; }), items: S.items.filter(function(i){ return i.board_id === t.boardId; }),
+      ownerGone: !owner || owner.active === false || (owner.role !== 'admin' && owner.role !== 'manager') };
+  }
+  function snack(msg, o){ if(window.hhSnack) return window.hhSnack(msg, o || {}); if(window.hhToast) window.hhToast(msg); }
+  function weekStart(){ return M.weekStartOf(today()); }
+
+  // ---------- data ----------
+  function rows(res){ return res && !res.error && Array.isArray(res.data) ? res.data : []; }
+  function safe(p){ return Promise.resolve(p).then(function(r){ return r || { data: null, error: null }; }, function(e){ return { data: null, error: { message: (e && e.message) || 'Could not reach the server.' } }; }); }
+  async function load(){
+    if(!allowed() || !db() || S.loading) return;
+    S.loading = true; lastLoad = Date.now();
+    var since = new Date(Date.now() - 14 * 864e5).toISOString(), c = db();
+    var res = await Promise.all([
+      safe(c.from('hub_boards').select('*').eq('archived', false)),
+      safe(c.from('hub_board_columns').select('*')),
+      safe(c.from('hub_board_groups').select('*')),
+      safe(c.from('hub_board_items').select('*')),
+      safe(c.from('hub_board_activity').select('*').gte('created_at', since).order('created_at', { ascending: false }).limit(800)),
+      safe(c.from('hub_board_item_seen').select('item_id, seen_at').eq('user_id', me())),
+      Promise.resolve(window.HubDB && HubDB.staffDirectory ? HubDB.staffDirectory() : []).catch(function(){ return []; })
+    ]);
+    S.loading = false;
+    if(res[0].error || res[3].error){ S.err = 'Couldn’t load the Workspace. Pull down or reopen to try again.'; render(); return; }
+    S.err = '';
+    S.boards = rows(res[0]).filter(function(b){ return !b.archived; });
+    var ids = {}; S.boards.forEach(function(b){ ids[b.id] = 1; });
+    S.columns = rows(res[1]).filter(function(x){ return ids[x.board_id]; });
+    S.groups = rows(res[2]).filter(function(x){ return ids[x.board_id]; });
+    // Open items, and items finished in the last 7 days (for Done this week and Done today).
+    var weekAgo = Date.now() - 7 * 864e5;
+    S.items = rows(res[3]).filter(function(x){ return ids[x.board_id]; });
+    S.activity = rows(res[4]);
+    S.seen = rows(res[5]);
+    S.staff = Array.isArray(res[6]) ? res[6] : [];
+    S.tasks = M.toTasks({ boards: S.boards, columns: S.columns, groups: S.groups, items: S.items, me: me(), today: today() })
+      .filter(function(t){ return !t.done || !t.raw.done_at || Date.parse(t.raw.done_at) >= weekAgo; });
+    S.tasks.forEach(function(t){ if(!t.ownerName) t.ownerName = nameOf(t.ownerUid); });
+    S.newItems = M.newFor({ me: me(), tasks: S.tasks, activity: S.activity, seen: S.seen, now: new Date().toISOString() })
+      .filter(function(n){ return !S.cleared[n.task.id]; });
+    S.loaded = true;
+    if(S.jobs === null) loadJobs();
+    render();
+  }
+  async function loadJobs(){
+    S.jobs = [];
+    var r = await safe(db().rpc('hub_sm_jobs', { p_from: today(), p_to: today(), p_as: null }));
+    S.jobs = rows(r);
+    if(S.tab === 'today') render();
+  }
+
+  // ---------- shell ----------
+  function screen(){ return document.getElementById('boards'); }
+  function rootEl(){
+    var scr = screen(); if(!scr) return null;
+    var r = document.getElementById('ws-root');
+    if(!r){
+      var br = document.getElementById('boards-root'); if(!br) return null;
+      r = document.createElement('div'); r.id = 'ws-root'; r.className = 'ws';
+      br.parentNode.insertBefore(r, br);
+      wire(r);
+    }
+    return r;
+  }
+  function counts(){
+    var mine = S.tasks.filter(function(t){ return !t.done && t.ownerUid === me(); });
+    return { nw: S.newItems.length, today: mine.filter(function(t){ return t.bucket === 'today'; }).length, late: mine.filter(function(t){ return t.bucket === 'late'; }).length };
+  }
+  function countLine(){ var n = counts(); return n.nw + ' new, ' + n.today + ' today, ' + n.late + ' late'; }
+  function seg(items, cur, attr, label){
+    var i = Math.max(0, items.map(function(x){ return x[0]; }).indexOf(cur));
+    return '<div class="hq-seg ws-seg" role="tablist" aria-label="' + esc(label) + '" style="--n:' + items.length + ';--i:' + i + '">' +
+      items.map(function(x){ return '<button type="button" role="tab" ' + attr + '="' + x[0] + '" aria-selected="' + (x[0] === cur) + '" aria-pressed="' + (x[0] === cur) + '">' + esc(x[1]) + '</button>'; }).join('') + '</div>';
+  }
+  function head(){
+    if(desk()){
+      return '<div class="ws-top"><nav class="ws-tabs" role="tablist" aria-label="Workspace">' +
+        TABS.map(function(x){ return '<button type="button" role="tab" data-ws-tab="' + x[0] + '" aria-selected="' + (x[0] === S.tab) + '"' + (x[0] === S.tab ? ' class="on"' : '') + '>' + x[1] + '</button>'; }).join('') +
+        '</nav><span class="ws-date">' + esc(longDate(today())) + '</span>' +
+        (S.tab !== 'projects' ? '<button type="button" class="ws-newbtn" data-ws-new>' + ic('plus', 16) + '<span>New task</span></button>' : '') + '</div>';
+    }
+    var hero = S.tab !== 'projects' && window.hqHero ? window.hqHero({ icon: 'layout-kanban', title: 'Workspace', sub: S.loaded ? countLine() : (S.err ? 'Couldn’t load' : 'Loading…'), body: '', cls: 'ws-hero', label: 'Workspace' }) : '';
+    return hero + '<div class="ws-tabrow">' + seg(TABS, S.tab, 'data-ws-tab', 'Workspace') + '</div><button type="button" hidden data-ws-new aria-label="New task"></button>';
+  }
+  function render(){
+    var r = rootEl(); if(!r) return;
+    var br = document.getElementById('boards-root');
+    if(!allowed()){ r.innerHTML = ''; r.hidden = true; if(br) br.style.display = ''; return; }
+    r.hidden = false;
+    r.classList.toggle('is-desk', desk());
+    r.classList.toggle('is-projects', S.tab === 'projects');
+    if(br) br.style.display = S.tab === 'projects' ? '' : 'none';
+    var body = '';
+    if(S.tab !== 'projects'){
+      if(S.err) body = '<div class="ws-err" role="alert">' + esc(S.err) + '</div>';
+      else if(!S.loaded) body = '<div class="ws-loading" aria-busy="true">Loading…</div>';
+      else body = S.tab === 'today' ? todayHtml() : tasksHtml();
+    }
+    var keep = r.querySelector('.ws-body') ? r.querySelector('.ws-body').scrollTop : 0;
+    r.innerHTML = head() + '<div class="ws-body" data-ws-view="' + S.tab + '">' + body + '</div>' + sheetHtml();
+    if(keep) r.querySelector('.ws-body').scrollTop = keep;
+    requestAnimationFrame(snapRows);
+  }
+
+  // ---------- row snapping (desktop Today): cards in a row share one height, tallest card up to the next 60px, min 360 ----------
+  function snapRows(){
+    var r = document.getElementById('ws-root'); if(!r || !desk()) return;
+    [].forEach.call(r.querySelectorAll('.ws-drow'), function(row){
+      var cards = row.querySelectorAll(':scope > .ws-card');
+      [].forEach.call(cards, function(c){ c.style.height = 'auto'; });
+      var h = 0; [].forEach.call(cards, function(c){ h = Math.max(h, c.scrollHeight); });
+      var snap = Math.max(360, Math.ceil(h / 60) * 60);
+      [].forEach.call(cards, function(c){ c.style.height = snap + 'px'; });
+      row.setAttribute('data-ws-h', snap);
+    });
+  }
+
+  // ---------- Today ----------
+  function myOpen(){ return S.tasks.filter(function(t){ return !t.done && t.ownerUid === me(); }); }
+  var TICK = '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 7.5l2.6 2.6L11 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  function checkBtn(t, cls){
+    if(t.done) return '<span class="ws-chk is-on" aria-hidden="true">' + TICK + '</span>';
+    var why = !hasDone(t) ? 'This board has no Done status' : !canEdit(t) ? readOnlyWhy(t) : '';
+    return '<button type="button" class="ws-chk' + (cls ? ' ' + cls : '') + '" data-ws-done="' + esc(t.id) + '"' + (why ? ' disabled title="' + esc(why) + '" aria-label="' + esc(why) + '"' : ' aria-label="Mark ' + esc(t.title) + ' done"') + '>' + TICK + '</button>';
+  }
+  function firstCard(){
+    var t = M.topTask(S.tasks, me());
+    if(!t) return '<section class="ws-card ws-first is-empty"><h3>Do this first</h3><p class="ws-empty-say">You’re clear</p><p class="ws-muted">Nothing of yours is open.</p></section>';
+    var meta = [t.project, dueLabel(t), t.priName].filter(Boolean).map(esc).join(' · ');
+    return '<section class="ws-card ws-first"><h3>Do this first</h3>' +
+      '<button type="button" class="ws-first-t" data-ws-open="' + esc(t.id) + '">' + esc(t.title) + '</button>' +
+      '<p class="ws-first-m">' + (t.stuck ? '<b>Stuck</b> · ' : '') + meta + (t.steps.total ? ' · ' + t.steps.done + '/' + t.steps.total + ' steps' : '') + '</p>' +
+      '<div class="ws-first-a">' + (canEdit(t) && hasDone(t) ? '<button type="button" class="ws-btn-on" data-ws-done="' + esc(t.id) + '">Mark done</button>' : '') +
+      '<button type="button" class="ws-btn-ghost" data-ws-open="' + esc(t.id) + '">Open</button></div></section>';
+  }
+  function row(t, o){
+    o = o || {};
+    var ro = !canEdit(t);
+    var meta = [o.noProject ? '' : t.project, o.noDue ? '' : dueLabel(t), o.owner ? firstName(t.ownerUid, t.ownerName) : ''].filter(Boolean);
+    return '<li class="ws-row' + (t.done ? ' is-done' : '') + (ro ? ' is-ro' : '') + '" data-ws-row="' + esc(t.id) + '"' + (ro ? ' title="' + esc(readOnlyWhy(t)) + '"' : '') + '>' +
+      checkBtn(t) +
+      '<button type="button" class="ws-row-main" data-ws-open="' + esc(t.id) + '"><span class="ws-row-t">' + esc(t.title) + '</span>' +
+      '<span class="ws-row-m">' + (t.stuck ? '<b class="ws-stuck">Stuck</b>' : '') + meta.map(function(m, i){ return '<span' + (i === 1 && t.bucket === 'late' && !o.noDue ? ' class="ws-late"' : (m === dueLabel(t) && t.bucket === 'late' ? ' class="ws-late"' : '')) + '>' + esc(m) + '</span>'; }).join('') +
+      (t.steps.total ? '<span>' + t.steps.done + '/' + t.steps.total + '</span>' : '') + '</span></button>' +
+      (t.pri <= 1 ? '<span class="ws-pri ws-pri-' + t.pri + '">' + esc(t.priName) + '</span>' : '') +
+      '</li>';
+  }
+  function dueCard(){
+    var list = M.sortTasks(myOpen().filter(function(t){ return t.bucket === 'late' || t.bucket === 'today'; }));
+    var late = list.filter(function(t){ return t.bucket === 'late' && canEdit(t); }).length;
+    return '<section class="ws-card ws-due"><div class="ws-card-h"><h3>Due today and late <span class="ws-n">' + list.length + '</span></h3>' +
+      (late ? '<button type="button" class="ws-link" data-ws-movelate>Move late to today</button>' : '') + '</div>' +
+      (list.length ? '<ul class="ws-list">' + list.map(function(t){ return row(t); }).join('') + '</ul>' : '<p class="ws-empty-say">Nothing else due today</p>') + '</section>';
+  }
+  function newCard(){
+    var list = S.newItems;
+    return '<section class="ws-card ws-new"><div class="ws-card-h"><h3>New for you <span class="ws-n">' + list.length + '</span></h3>' +
+      (list.length ? '<button type="button" class="ws-link" data-ws-clearall>Clear all</button>' : '') + '</div>' +
+      (list.length ? '<ul class="ws-list">' + list.map(function(n){
+        var t = n.task;
+        return '<li class="ws-row ws-nrow" data-ws-nrow="' + esc(t.id) + '"><span class="ws-dot" aria-hidden="true"></span>' +
+          '<button type="button" class="ws-row-main" data-ws-open="' + esc(t.id) + '"><span class="ws-row-t">' + esc(t.title) + '</span>' +
+          '<span class="ws-row-m"><span>' + esc(n.why) + '</span><span>' + esc(ago(n.at)) + '</span></span></button>' +
+          '<button type="button" class="ws-x" data-ws-clear="' + esc(t.id) + '" aria-label="Clear ' + esc(t.title) + '">' + ic('x', 16) + '</button></li>';
+      }).join('') + '</ul>' : '<p class="ws-empty-say">You’re caught up</p>') + '</section>';
+  }
+  function jobsCard(){
+    var j = S.jobs || [];
+    var time = function(s){ var d = new Date(s); if(isNaN(d)) return ''; var h = d.getHours(), m = d.getMinutes(); return ((h + 11) % 12 + 1) + ':' + pad(m) + ' ' + (h < 12 ? 'AM' : 'PM'); };
+    return '<section class="ws-card ws-jobs"><div class="ws-card-h"><h3>Today’s jobs <span class="ws-n">' + j.length + '</span></h3></div>' +
+      (j.length ? '<ul class="ws-list">' + j.slice(0, 30).map(function(x){
+        var c = x.cust || {};
+        return '<li class="ws-row ws-jrow"><span class="ws-time">' + esc(time(x.start)) + '</span><span class="ws-row-main is-static"><span class="ws-row-t">' + esc(c.name || 'Job') + '</span>' +
+          '<span class="ws-row-m"><span>' + esc(x.service || '') + '</span>' + (c.street ? '<span>' + esc(c.street) + '</span>' : '') + '</span></span></li>';
+      }).join('') + '</ul>' : '<p class="ws-empty-say">No jobs today</p>') + '</section>';
+  }
+  function doneWeekCard(){
+    var team = M.doneThisWeek(S.tasks, weekStart());
+    var done = team.reduce(function(a, r){ return a + r.done; }, 0), all = team.reduce(function(a, r){ return a + r.done + r.open; }, 0);
+    var pct = all ? Math.round(done * 100 / all) : 0;
+    return '<section class="ws-card ws-dw"><div class="ws-card-h"><h3>Done this week</h3></div>' +
+      '<p class="ws-inl"><b>' + pct + '% done</b>, ' + done + ' of ' + all + ' team tasks</p>' +
+      '<ul class="ws-bars">' + team.map(function(r){
+        var tot = r.done + r.open, w = tot ? Math.round(r.done * 100 / tot) : 0;
+        return '<li title="' + r.priName + ': ' + r.done + ' done, ' + r.open + ' open"><span class="ws-bar-l">' + r.priName + '</span><span class="ws-bar"><i style="width:' + w + '%"></i></span><span class="ws-bar-n">' + r.done + '/' + tot + '</span></li>';
+      }).join('') + '</ul></section>';
+  }
+  function projName(gid, name){ var g = S.groups.filter(function(x){ return x.id === gid; })[0], b = g && boardOf(g.board_id); return b && b.owner !== me() ? name + ' (' + firstName(b.owner, b.owner_name) + ')' : name; }
+  function projCard(){
+    var gs = S.groups.filter(function(g){ var b = boardOf(g.board_id); return !!b; });
+    var st = M.projectStats(gs, S.tasks.filter(function(t){ return t.groupId; })).filter(function(p){ return p.open; })
+      .sort(function(a, b){ return b.late - a.late || b.open - a.open; });
+    return '<section class="ws-card ws-proj"><div class="ws-card-h"><h3>Project progress</h3><button type="button" class="ws-link" data-ws-tab="projects">All projects</button></div>' +
+      (st.length ? '<ul class="ws-plist">' + st.slice(0, 8).map(function(p){
+        return '<li class="' + (p.late ? 'is-late' : '') + '"><span class="ws-row-t">' + esc(projName(p.groupId, p.name)) + '</span><span class="ws-bar"><i style="width:' + p.pct + '%"></i></span>' +
+          '<span class="ws-row-m"><span>' + p.pct + '%</span><span>' + p.open + ' open</span>' + (p.late ? '<span class="ws-late">Has late work</span>' : '') + '</span>' +
+          '<span class="ws-avs">' + p.ownerUids.slice(0, 3).map(function(u){ return '<span class="ws-av" title="' + esc(nameOf(u)) + '">' + esc(initials(u)) + '</span>'; }).join('') + '</span></li>';
+      }).join('') + '</ul>' : '<p class="ws-empty-say">No open projects</p>') + '</section>';
+  }
+  function timeline(){
+    var ws = weekStart(), lanes = M.weekLanes(S.tasks.filter(function(t){ return t.ownerUid === me() || S.mine === 'team'; }), ws);
+    var top = M.topTask(S.tasks, me()), nLanes = lanes.reduce(function(a, l){ return Math.max(a, l.lane + 1); }, 0);
+    var mine = myOpen(), wk = mine.filter(function(t){ return t.bucket === 'late' || t.bucket === 'today' || t.bucket === 'week'; }).length, later = mine.filter(function(t){ return t.bucket === 'later'; }).length;
+    var tIdx = M.ymd(today()) ? (Date.parse(today()) - Date.parse(ws)) / 864e5 : -1;
+    var days = [0, 1, 2, 3, 4, 5, 6].map(function(i){ var d = dateOf(M.addDays(ws, i)); return '<div class="ws-tl-d' + (i === tIdx ? ' is-today' : '') + '" style="grid-column:' + (i + 1) + '"><b>' + DAYS[d.getDay()].slice(0, 3) + '</b> ' + d.getDate() + '</div>'; }).join('');
+    var lines = [0, 1, 2, 3, 4, 5, 6].map(function(i){ return '<i class="ws-tl-line' + (i === tIdx ? ' is-today' : '') + '" style="grid-column:' + (i + 1) + ';grid-row:2 / span ' + Math.max(1, nLanes) + '"></i>'; }).join('');
+    var chips = lanes.map(function(l){
+      var t = l.task, isTop = top && top.id === t.id;
+      return '<button type="button" class="ws-chip' + (isTop ? ' is-top' : '') + (t.bucket === 'late' ? ' is-late' : '') + '" data-ws-open="' + esc(t.id) + '" style="grid-column:' + (l.day + 1) + ' / span ' + Math.min(2, 7 - l.day) + ';grid-row:' + (l.lane + 2) + '">' +
+        avatar(t) + '<span class="ws-chip-b"><span class="ws-chip-t">' + esc(t.title) + '</span><span class="ws-chip-s">' +
+        (t.bucket === 'late' ? '<span class="ws-late">' + esc(dueLabel(t)) + '</span>' : esc(t.project || '')) + (t.steps.total ? ' · ' + t.steps.done + '/' + t.steps.total : '') + '</span></span></button>';
+    }).join('');
+    var tl = '<div class="ws-tl-grid" style="--lanes:' + Math.max(1, nLanes) + '">' + days + lines + chips + '</div>';
+    return '<section class="ws-card ws-tl"><div class="ws-tl-side"><h3>This week, ' + esc(shortDate(ws)) + ' to ' + esc(shortDate(M.addDays(ws, 6))) + '</h3>' +
+      '<p class="ws-inl">' + wk + ' due this week, ' + later + ' later</p>' + firstCard() + '</div>' +
+      '<div class="ws-tl-main">' + (lanes.length ? tl : '<div class="ws-tl-grid" style="--lanes:1">' + days + '</div><p class="ws-empty-say">Nothing due this week</p>') + '</div></section>';
+  }
+  function todayHtml(){
+    if(desk()){
+      return timeline() +
+        '<div class="ws-drow">' + dueCard() + newCard() + doneWeekCard() + '</div>' +
+        '<div class="ws-drow ws-drow-2">' + jobsCard() + projCard() + '</div>';
+    }
+    return '<div class="ws-stack">' + firstCard() + newCard() + dueCard() + jobsCard() + '</div>';
+  }
+
+  // ---------- Tasks ----------
+  var GROUPS = [['late', 'Overdue'], ['today', 'Today'], ['week', 'This week'], ['later', 'Later'], ['none', 'No date']];
+  function visibleTasks(){ return S.tasks.filter(function(t){ return S.mine === 'team' || t.ownerUid === me(); }); }
+  function rowD(t){
+    var ro = !canEdit(t);
+    return '<div class="ws-trow' + (ro ? ' is-ro' : '') + (t.done ? ' is-done' : '') + '" role="row" data-ws-row="' + esc(t.id) + '"' + (ro ? ' title="' + esc(readOnlyWhy(t)) + '"' : '') + '>' +
+      '<span role="cell">' + checkBtn(t) + '</span>' +
+      '<span role="cell" class="ws-tc-t"><button type="button" class="ws-row-main" data-ws-open="' + esc(t.id) + '"><span class="ws-row-t">' + (t.stuck ? '<b class="ws-stuck">Stuck</b> ' : '') + esc(t.title) + '</span></button>' +
+      (!ro && !t.done ? '<button type="button" class="ws-hov" data-ws-resched="' + esc(t.id) + '">Change date</button>' : '') + '</span>' +
+      '<span role="cell" class="' + (t.bucket === 'late' && !t.done ? 'ws-late' : '') + '">' + esc(t.done ? 'Done' : dueLabel(t)) + '</span>' +
+      '<span role="cell">' + (t.priName ? '<span class="ws-pri ws-pri-' + t.pri + '">' + esc(t.priName) + '</span>' : '') + '</span>' +
+      '<span role="cell" class="ws-muted">' + esc(t.project) + '</span>' +
+      '<span role="cell" class="ws-own">' + avatar(t) + '<span>' + esc(firstName(t.ownerUid, t.ownerName)) + '</span></span></div>';
+  }
+  function tasksHtml(){
+    var all = visibleTasks(), open = M.sortTasks(all.filter(function(t){ return !t.done; }));
+    var doneToday = all.filter(function(t){ return t.done && t.raw.done_at && t.raw.done_at.slice(0, 10) >= today(); });
+    var team = S.mine === 'team', d = desk();
+    var out = '<div class="ws-tasks-h">' + seg([['me', 'Mine'], ['team', 'Team']], S.mine, 'data-ws-mine', 'Whose tasks') + '</div>';
+    if(d) out += '<div class="ws-table" role="table" aria-label="Tasks"><div class="ws-thead" role="row"><span role="columnheader"><span class="m-sr">Done</span></span><span role="columnheader">Task</span><span role="columnheader">Due</span><span role="columnheader">Priority</span><span role="columnheader">Project</span><span role="columnheader">Owner</span></div>';
+    var any = false;
+    GROUPS.forEach(function(g){
+      var list = open.filter(function(t){ return t.bucket === g[0]; }); if(!list.length) return; any = true;
+      var movable = g[0] === 'late' && list.some(canEdit);
+      var h = '<div class="ws-grp-h" data-ws-grp="' + g[0] + '"><h3>' + g[1] + ' <span class="ws-n">' + list.length + '</span></h3>' + (movable ? '<button type="button" class="ws-link" data-ws-movelate>Move all to today</button>' : '') + '</div>';
+      out += d ? '<div class="ws-tgrp" role="rowgroup">' + h + list.map(rowD).join('') + '</div>'
+        : '<section class="ws-grp">' + h + '<ul class="ws-list">' + list.map(function(t){ return row(t, { owner: team }); }).join('') + '</ul></section>';
+    });
+    if(doneToday.length){
+      var h2 = '<div class="ws-grp-h" data-ws-grp="done"><h3>Done today <span class="ws-n">' + doneToday.length + '</span></h3></div>';
+      out += d ? '<div class="ws-tgrp is-done" role="rowgroup">' + h2 + doneToday.map(rowD).join('') + '</div>'
+        : '<section class="ws-grp is-done">' + h2 + '<ul class="ws-list">' + doneToday.map(function(t){ return row(t, { owner: team }); }).join('') + '</ul></section>';
+    }
+    if(d) out += '</div>';
+    if(!any && !doneToday.length) out += '<p class="ws-empty-say">' + (team ? 'Nothing open on the team' : 'You’re clear') + '</p>';
+    if(!d && any) out += '<p class="ws-hint">Swipe right to finish, left to change the date.</p>';
+    return out;
+  }
+
+  // ---------- sheets: change date, new task ----------
+  function sheetHtml(){
+    var s = S.sheet; if(!s) return '';
+    var inner = '';
+    if(s.kind === 'date'){
+      var t = taskById(s.id), td = today(), fri = M.addDays(M.weekStartOf(td), 4), mon = M.addDays(M.weekStartOf(td), 7);
+      if(fri <= td) fri = M.addDays(fri, 7);
+      var opts = [['Today', td], ['Tomorrow', M.addDays(td, 1)], ['This week', fri], ['Next week', mon]];
+      inner = '<h2 id="ws-sheet-h">Change date</h2><p class="ws-muted">' + esc(t ? t.title : '') + '</p><div class="ws-opts">' +
+        opts.map(function(o){ return '<button type="button" class="ws-opt" data-ws-setdue="' + o[1] + '"><span>' + o[0] + '</span><span class="ws-muted">' + esc(shortDate(o[1])) + '</span></button>'; }).join('') +
+        '<label class="ws-opt ws-pick"><span>Pick a date</span><input type="date" data-ws-pickdue value="' + esc((t && t.due) || '') + '"></label>' +
+        (t && t.due ? '<button type="button" class="ws-opt" data-ws-setdue=""><span>No date</span></button>' : '') + '</div>';
+    } else if(s.kind === 'new'){
+      var mgrs = S.boards.map(function(b){ return { uid: b.owner, name: b.owner === me() ? 'Me' : (nameOf(b.owner, b.owner_name) || 'Board') }; })
+        .filter(function(x, i, a){ return a.map(function(y){ return y.uid; }).indexOf(x.uid) === i; })
+        .sort(function(a, b){ return (a.uid === me() ? -1 : b.uid === me() ? 1 : a.name.localeCompare(b.name)); });
+      inner = '<h2 id="ws-sheet-h">New task</h2><form data-ws-newform>' +
+        '<label class="ws-f"><span>Task</span><input name="title" required maxlength="300" autocomplete="off" placeholder="What needs doing?"></label>' +
+        '<fieldset class="ws-f"><legend>Due</legend><div class="ws-chips">' + [['today', 'Today'], ['tomorrow', 'Tomorrow'], ['week', 'This week'], ['', 'No date']].map(function(o, i){ return '<label class="ws-pickc"><input type="radio" name="due" value="' + o[0] + '"' + (i === 0 ? ' checked' : '') + '><span>' + o[1] + '</span></label>'; }).join('') +
+        '</div><input type="date" name="dueday" aria-label="Or pick a date"></fieldset>' +
+        '<fieldset class="ws-f"><legend>Priority</legend><div class="ws-chips">' + ['Urgent', 'High', 'Medium', 'Low', 'None'].map(function(p){ return '<label class="ws-pickc"><input type="radio" name="pri" value="' + (p === 'None' ? '' : p) + '"' + (p === 'None' ? ' checked' : '') + '><span>' + p + '</span></label>'; }).join('') + '</div></fieldset>' +
+        '<label class="ws-f"><span>Who’s on it</span><select name="owner">' + mgrs.map(function(m){ return '<option value="' + esc(m.uid) + '">' + esc(m.name) + '</option>'; }).join('') + '</select></label>' +
+        (s.err ? '<p class="ws-err" role="alert">' + esc(s.err) + '</p>' : '') +
+        '<div class="ws-sheet-a"><button type="button" class="ws-btn-ghost" data-ws-close>Cancel</button><button type="submit" class="ws-btn-on">Add task</button></div></form>';
+    }
+    return '<div class="ws-scrim" data-ws-close></div><div class="ws-sheet" role="dialog" aria-modal="true" aria-labelledby="ws-sheet-h">' + inner + '</div>';
+  }
+  function openSheet(s){ S.sheet = s; render(); var f = document.querySelector('#ws-root .ws-sheet input:not([type=radio]), #ws-root .ws-sheet button'); if(f) try{ f.focus(); }catch(e){} }
+  function closeSheet(){ if(!S.sheet) return; S.sheet = null; render(); }
+
+  // ---------- actions ----------
+  async function finish(id, rowEl){
+    var t = taskById(id); if(!t || t.done) return;
+    if(!hasDone(t)){ snack('This board has no Done status'); return; }
+    if(!canEdit(t)){ snack(readOnlyWhy(t)); return; }
+    if(rowEl && !reduced()){ rowEl.classList.add('is-finishing'); await new Promise(function(r){ setTimeout(r, 200); }); }
+    var r = await window.hqBoards.markDone(ctxOf(t), true);
+    if(r.error){ snack('Couldn’t finish it: ' + r.error); render(); return; }
+    await load();
+    snack('Done.' + (r.moved ? ' Moved to ' + r.moved.name + '.' : ''), { action: 'Undo', duration: 4000, onAction: async function(){ await r.undo(); load(); } });
+  }
+  async function setDue(id, day){
+    var t = taskById(id); if(!t) return;
+    var r = await window.hqBoards.setDue(ctxOf(t), day);
+    closeSheet();
+    if(r.error){ snack('Couldn’t change the date: ' + r.error); return; }
+    await load();
+    snack(day ? 'Moved to ' + (day === today() ? 'today' : shortDate(day)) + '.' : 'Date cleared.', { action: 'Undo', duration: 4000, onAction: async function(){ await r.undo(); load(); } });
+  }
+  async function moveLate(){
+    var late = myOpen().filter(function(t){ return t.bucket === 'late' && canEdit(t); });
+    if(S.tab === 'tasks') late = visibleTasks().filter(function(t){ return !t.done && t.bucket === 'late' && canEdit(t); });
+    if(!late.length) return;
+    var undos = [];
+    for(var i = 0; i < late.length; i++){ var r = await window.hqBoards.setDue(ctxOf(late[i]), today()); if(!r.error) undos.push(r.undo); }
+    await load();
+    snack('Moved ' + undos.length + (undos.length === 1 ? ' task' : ' tasks') + ' to today.', { action: 'Undo', duration: 4000, onAction: async function(){ for(var j = 0; j < undos.length; j++) await undos[j](); load(); } });
+  }
+  function clearNew(ids){
+    ids = ids.filter(Boolean); if(!ids.length) return;
+    var checkin = ids.filter(function(id){ var t = taskById(id); return t && t.raw.checkin_new && boardOf(t.boardId) && boardOf(t.boardId).owner === me(); });
+    ids.forEach(function(id){ S.cleared[id] = 1; });
+    var at = new Date().toISOString();
+    ids.forEach(function(id){ S.seen = S.seen.filter(function(s){ return s.item_id !== id; }).concat([{ item_id: id, seen_at: at }]); });
+    checkin.forEach(function(id){ var t = taskById(id); if(t) t.raw.checkin_new = false; });
+    S.newItems = S.newItems.filter(function(n){ return ids.indexOf(n.task.id) < 0; });
+    render();
+    return window.hqBoards.markSeen(ids, checkin);
+  }
+  function openTask(id){
+    var t = taskById(id); if(!t) return;
+    if(S.newItems.some(function(n){ return n.task.id === id; })) clearNew([id]);
+    if(window.hqBoards && window.hqBoards.openItem) window.hqBoards.openItem(id);
+  }
+  async function addTask(form){
+    var f = new FormData(form), title = String(f.get('title') || '').trim();
+    if(!title){ S.sheet.err = 'Give the task a name.'; render(); return; }
+    var owner = String(f.get('owner') || me()), b = S.boards.filter(function(x){ return x.owner === owner; })[0];
+    if(!b){ S.sheet.err = 'That person has no board yet.'; render(); return; }
+    var td = today(), dueKey = String(f.get('due') || ''), pick = M.ymd(String(f.get('dueday') || ''));
+    var due = pick || (dueKey === 'today' ? td : dueKey === 'tomorrow' ? M.addDays(td, 1) : dueKey === 'week' ? (function(){ var fr = M.addDays(M.weekStartOf(td), 4); return fr < td ? M.addDays(fr, 7) : fr; })() : '');
+    var cols = S.columns.filter(function(c){ return c.board_id === b.id; }), vals = {};
+    var du = cols.filter(function(c){ return c.builtin === 'due'; })[0], pr = cols.filter(function(c){ return c.builtin === 'priority'; })[0];
+    if(du && due) vals[du.id] = due;
+    var priName = String(f.get('pri') || '');
+    if(pr && priName){ var l = (pr.settings && pr.settings.labels || []).filter(function(x){ return x && String(x.name).toLowerCase() === priName.toLowerCase(); })[0]; if(l) vals[pr.id] = l.id; }
+    var mine = b.owner === me();
+    var g = mine ? S.groups.filter(function(x){ return x.board_id === b.id && x.kind !== 'inbox' && !M.isDoneGroup(x); }).sort(function(a, c){ return (a.pos || 0) - (c.pos || 0); })[0] : null;
+    var res = await safe(db().rpc('hub_board_add_item', { p_board: b.id, p_title: title, p_group: g ? g.id : null, p_vals: vals }));
+    if(res.error){ S.sheet.err = 'Couldn’t add it: ' + (res.error.message || 'try again'); render(); return; }
+    S.sheet = null;
+    await load();
+    snack(mine ? 'Added.' : 'Sent to ' + firstName(owner) + '.');
+  }
+
+  // ---------- events ----------
+  function wire(r){
+    r.addEventListener('click', function(e){
+      var el = e.target.closest('[data-ws-tab],[data-ws-mine],[data-ws-done],[data-ws-open],[data-ws-clear],[data-ws-clearall],[data-ws-movelate],[data-ws-resched],[data-ws-setdue],[data-ws-new],[data-ws-close]');
+      if(!el || el.disabled) return;
+      if(el.hasAttribute('data-ws-tab')){ show(el.getAttribute('data-ws-tab')); return; }
+      if(el.hasAttribute('data-ws-mine')){ S.mine = el.getAttribute('data-ws-mine'); try{ localStorage.setItem('hq-ws-mine', S.mine); }catch(x){} render(); return; }
+      if(el.hasAttribute('data-ws-done')){ e.preventDefault(); finish(el.getAttribute('data-ws-done'), el.closest('.ws-row, .ws-trow')); return; }
+      if(el.hasAttribute('data-ws-open')){ if(swiped){ swiped = false; return; } openTask(el.getAttribute('data-ws-open')); return; }
+      if(el.hasAttribute('data-ws-clear')){ clearNew([el.getAttribute('data-ws-clear')]); return; }
+      if(el.hasAttribute('data-ws-clearall')){ clearNew(S.newItems.map(function(n){ return n.task.id; })); return; }
+      if(el.hasAttribute('data-ws-movelate')){ moveLate(); return; }
+      if(el.hasAttribute('data-ws-resched')){ openSheet({ kind: 'date', id: el.getAttribute('data-ws-resched') }); return; }
+      if(el.hasAttribute('data-ws-setdue')){ setDue(S.sheet && S.sheet.id, el.getAttribute('data-ws-setdue')); return; }
+      if(el.hasAttribute('data-ws-new')){ openSheet({ kind: 'new' }); return; }
+      if(el.hasAttribute('data-ws-close')){ closeSheet(); return; }
+    });
+    r.addEventListener('change', function(e){ var p = e.target.closest('[data-ws-pickdue]'); if(p && M.ymd(p.value) && S.sheet) setDue(S.sheet.id, p.value); });
+    r.addEventListener('submit', function(e){ var f = e.target.closest('[data-ws-newform]'); if(!f) return; e.preventDefault(); addTask(f); });
+    r.addEventListener('keydown', function(e){ if(e.key === 'Escape' && S.sheet){ e.preventDefault(); closeSheet(); } });
+    // Phone rows: swipe right to finish (or clear a New row), left to change the date. Past 80px it commits.
+    var sw = null, swiped = false;
+    r.addEventListener('pointerdown', function(e){
+      if(desk() || e.pointerType === 'mouse' && e.button !== 0) return;
+      var rowEl = e.target.closest('.ws-row'); if(!rowEl || rowEl.classList.contains('is-ro') || rowEl.classList.contains('is-done') || rowEl.classList.contains('ws-jrow')) return;
+      sw = { el: rowEl, x: e.clientX, y: e.clientY, dx: 0, on: false, id: rowEl.getAttribute('data-ws-row') || rowEl.getAttribute('data-ws-nrow'), isNew: rowEl.hasAttribute('data-ws-nrow') };
+    });
+    r.addEventListener('pointermove', function(e){
+      if(!sw) return;
+      var dx = e.clientX - sw.x, dy = e.clientY - sw.y;
+      if(!sw.on){ if(Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)){ sw = null; return; } if(Math.abs(dx) < 10) return; sw.on = true; sw.el.classList.add('is-swiping'); }
+      var lim = 80, x = Math.abs(dx) > lim ? Math.sign(dx) * (lim + (Math.abs(dx) - lim) * 0.25) : dx;
+      if(sw.isNew && dx < 0) x = 0;
+      sw.dx = dx; sw.el.style.transform = 'translateX(' + x + 'px)';
+      sw.el.classList.toggle('is-go-r', dx > lim); sw.el.classList.toggle('is-go-l', dx < -lim && !sw.isNew);
+    });
+    function endSwipe(){
+      if(!sw) return; var s = sw; sw = null;
+      if(!s.on) return;
+      swiped = true; setTimeout(function(){ swiped = false; }, 50);
+      s.el.style.transform = ''; s.el.classList.remove('is-swiping', 'is-go-r', 'is-go-l');
+      if(s.dx > 80){ if(s.isNew) clearNew([s.id]); else finish(s.id, s.el); }
+      else if(s.dx < -80 && !s.isNew) openSheet({ kind: 'date', id: s.id });
+    }
+    r.addEventListener('pointerup', endSwipe);
+    r.addEventListener('pointercancel', function(){ if(sw){ sw.el.style.transform = ''; sw.el.classList.remove('is-swiping', 'is-go-r', 'is-go-l'); sw = null; } });
+  }
+
+  // ---------- show / hooks ----------
+  function show(tab){
+    if(tab && (tab === 'today' || tab === 'tasks' || tab === 'projects')){ S.tab = tab; try{ localStorage.setItem('hq-ws-tab', tab); }catch(e){} }
+    render();
+    if(S.tab !== 'projects' && (!S.loaded || Date.now() - lastLoad > 15000)) load();
+  }
+  function onScreen(){
+    if(!window.authUser || !allowed()){ render(); return; }
+    show();
+    clearInterval(timer);
+    timer = setInterval(function(){ var s = screen(); if(!s || !s.classList.contains('active')){ clearInterval(timer); return; } if(!document.hidden && S.tab !== 'projects') load(); }, 60000);
+  }
+  var hook = setInterval(function(){
+    if(typeof window.goTo === 'function' && window.goTo.__hqBoards && !window.goTo.__hqWs){
+      var prior = window.goTo;
+      window.goTo = function(id){
+        var r = prior.apply(this, arguments);
+        var scr = screen();
+        if(id === 'boards' && scr && scr.classList.contains('active')) onScreen();
+        else if(S.sheet) S.sheet = null;
+        return r;
+      };
+      for(var k in prior) if(Object.prototype.hasOwnProperty.call(prior, k)) window.goTo[k] = prior[k];
+      window.goTo.__hqWs = true;
+      clearInterval(hook);
+      var scr = screen(); if(scr && scr.classList.contains('active')) onScreen();
+    }
+  }, 100);
+  if(window.hqBoards && typeof window.hqBoards.onChange === 'function') window.hqBoards.onChange(function(){ var s = screen(); if(s && s.classList.contains('active') && S.tab !== 'projects' && Date.now() - lastLoad > 1500) load(); });
+  if(window.matchMedia){ var mq = window.matchMedia(DESK_MQ), onMq = function(){ var s = screen(); if(s && s.classList.contains('active')) render(); }; if(mq.addEventListener) mq.addEventListener('change', onMq); }
+  window.addEventListener('resize', function(){ requestAnimationFrame(snapRows); });
+  if(document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ requestAnimationFrame(snapRows); });
+
+  window.hqWs = { show: show, refresh: load, state: S, snapRows: snapRows };
+})();
