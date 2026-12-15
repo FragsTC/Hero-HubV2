@@ -57,6 +57,7 @@
       }
       try{ staff = (await HubDB.staffDirectory()) || []; staff.forEach(function(s){ names[s.user_id] = s.display_name; }); }catch(e){}
       await loadNames();
+      await loadMeetings(from, to);
       loaded = true;
     }catch(e){
       if(!loaded) roots().forEach(function(rt){ rt.innerHTML = '<p class="hcw-err">The calendar couldn’t load. Check your signal and try again.</p>'; });
@@ -65,6 +66,27 @@
     renderAll();
     if(!live && HubDB.subscribe){ live = true; var t = 0; var again = function(){ clearTimeout(t); t = setTimeout(load, 400); };
       HubDB.subscribe('hub_calendar_events', again); HubDB.subscribe('hub_time_off_requests', again); HubDB.subscribe('hub_calendar_settings', again); }
+  }
+  // Managers' own Outlook meetings (hub_meetings, from the workspace Schedule step). Until that table exists this
+  // quietly returns nothing and the My Outlook toggle stays hidden.
+  async function loadMeetings(from, to){
+    meetings = []; meetingsOn = false;
+    if(!isManager()) return;
+    var cols = 'id, owner, title, starts_at, ends_at, all_day, place, people, outlook_id, deleted';
+    var q = function(c){ return HubDB.client.from('hub_meetings').select(c).eq('deleted', false).gte('starts_at', from + 'T00:00:00').lte('starts_at', to + 'T23:59:59'); };
+    try{
+      var r = await q(cols + ', color');
+      if(r.error && /color/.test(r.error.message || '')) r = await q(cols);
+      if(r.error) return; // 42P01 / PGRST205: not built yet
+      meetingsOn = true;
+      meetings = (r.data || []).filter(function(m){ return m && m.starts_at && !m.all_day; }).map(function(m){
+        var a = new Date(m.starts_at), b = new Date(m.ends_at || m.starts_at);
+        var s = a.getHours() * 60 + a.getMinutes(), e = M.key(b) === M.key(a) ? b.getHours() * 60 + b.getMinutes() : 24 * 60 - 1;
+        return { id: m.id, type: 'outlook', title: m.title || 'Meeting', date: M.key(a), s: s, e: Math.max(e, s + 15), start: hm(s), end: hm(Math.max(e, s + 15)), place: m.place || '',
+          people: (m.people || []).slice(), color: m.color || null, mine: m.owner === me().uid,
+          webLink: m.outlook_id ? 'https://outlook.office.com/calendar/item/' + encodeURIComponent(m.outlook_id) : 'https://outlook.office.com/calendar/view/day/' + M.key(a).replace(/-/g, '/') };
+      });
+    }catch(e){ meetings = []; meetingsOn = false; }
   }
   async function loadNames(){
     try{
@@ -250,14 +272,14 @@
         + (e.note ? row('document', esc(e.note)) : '') + (mgr ? '<div class="hcw-acts"><button type="button" class="hcw-del" data-cal-del="' + esc(e.id) + '">Delete weather call</button></div>' : '');
     }
     var times = t.allDay || e.type === 'holiday' ? row('clock-hour-4', 'All day')
-      : (editable || (ol && mgr)) ? '<div class="hcw-tr"><select data-time="start" aria-label="Starts">' + timeOpts(t.s) + '</select><select data-time="end" aria-label="Ends">' + timeOpts(t.e) + '</select></div>'
+      : editable ? '<div class="hcw-tr"><select data-time="start" aria-label="Starts">' + timeOpts(t.s) + '</select><select data-time="end" aria-label="Ends">' + timeOpts(t.e) + '</select></div>'
       : '<div class="hcw-tr"><span class="ro">' + t12(t.s) + '</span><span class="ro">' + t12(t.e) + '</span></div>';
     var ppl = (e.people || []).filter(function(x){ return x; });
     var key = M.colorKey(e);
     return popHead(editable) + '<h4>' + esc(e.title || TYPE_LABEL[e.type] || 'Event') + '</h4>' + row('calendar-event', esc(longDate(e.date))) + times
       + (ol && e.joinUrl ? row('messages', '<a href="' + esc(e.joinUrl) + '" target="_blank" rel="noopener">Join Teams meeting</a>') : '')
       + (e.place ? row('map-point', esc(e.place)) : '') + (e.note ? row('document', esc(e.note)) : '')
-      + '<div class="hcw-tags"><span class="hcw-tag" style="background:' + M.colorOf({ type: e.type }, dark()) + '">' + esc(TYPE_LABEL[e.type] || 'Event') + '</span><span class="hcw-tag slate">' + (ol ? 'Only you' : ppl.length ? ppl.length + ' going' : 'Everyone') + '</span></div>'
+      + '<div class="hcw-tags"><span class="hcw-tag" style="background:' + M.colorOf({ type: e.type }, dark()) + '">' + esc(TYPE_LABEL[e.type] || 'Event') + '</span><span class="hcw-tag slate">' + (ol ? (e.mine ? 'Only you' : 'Shared with you') : ppl.length ? ppl.length + ' going' : 'Everyone') + '</span></div>'
       + (ppl.length ? '<div class="hcw-ppl">' + ppl.map(function(id){ return '<i style="background:' + personColor(id) + '" title="' + esc(names[id] || '') + '">' + esc(M.initials(names[id] || '?')) + '</i>'; }).join('') + '</div>' : '')
       + ((editable || (ol && mgr)) ? '<div class="hcw-cl">Color ' + (ol ? '(only you see it)' : '(everyone sees it)') + '</div><div class="hq-sws">' + Object.keys(M.PAL).map(function(k){ return '<button type="button" class="hq-sw" data-sw="' + k + '" style="--sw:' + M.PAL[k][1] + ';--swd:' + M.PAL[k][2] + '" aria-pressed="' + (k === key) + '" aria-label="' + esc(swName(k)) + '" title="' + esc(swName(k)) + '"></button>'; }).join('') + '</div><div class="hq-sw-name">' + esc(swName(key)) + '</div>' : '')
       + (editable ? '<div class="hcw-note" hidden><textarea rows="2" maxlength="200" placeholder="Add a note">' + esc(e.note || '') + '</textarea></div><button type="button" class="hcw-wide" data-cal-note>Add a note for the team</button>' : '')
@@ -278,15 +300,14 @@
     renderAll();
     if(window.hhReloadCompanyEvents) try{ window.hhReloadCompanyEvents(); }catch(x){}
   }
+  // Meeting colors are the owner's own (hub_meeting_set_color, added with the Schedule step). Times come from Outlook.
   async function saveMeeting(root, id, patch){
-    var m = meetings.filter(function(x){ return x.id === id; })[0]; if(!m) return;
-    var row0 = {}; if(patch.color) row0.color = patch.color;
-    if(patch.start || patch.end){ var s = patch.start || hm(m.s), en = patch.end || hm(m.e); row0.starts_at = new Date(m.date + 'T' + s + ':00').toISOString(); row0.ends_at = new Date(m.date + 'T' + en + ':00').toISOString(); }
-    var r = await HubDB.client.from('hub_meetings').update(row0).eq('id', id);
-    if(r && r.error){ if(window.hhNotice) hhNotice('Couldn’t save it: ' + (r.error.message || '')); return; }
-    Object.assign(m, patch); if(patch.start) m.s = M.toMin(patch.start); if(patch.end) m.e = M.toMin(patch.end);
-    renderAll();
+    var m = meetings.filter(function(x){ return x.id === id; })[0]; if(!m || !patch.color) return;
+    var r = await HubDB.client.rpc('hub_meeting_set_color', { p_id: id, p_color: patch.color });
+    if(r && r.error){ if(window.hhNotice) hhNotice('Couldn’t save the color: ' + (r.error.message || '')); return; }
+    m.color = patch.color; renderAll();
   }
+
 
   // ---------- names dialog ----------
   function namesDialog(){
@@ -410,5 +431,5 @@
       var f = window.hhReloadCompanyEvents; window.hhReloadCompanyEvents = function(){ var r = f.apply(this, arguments); setTimeout(load, 300); return r; }; window.hhReloadCompanyEvents.__cal = true; priorReload = window.hhReloadCompanyEvents;
     }
   }, 1000);
-  var api = window.hqCal = { renderAll: renderAll, reload: load, colorNames: colorNames, setMeetings: function(list){ meetings = list || []; meetingsOn = !!list; renderAll(); } };
+  var api = window.hqCal = { renderAll: renderAll, reload: load, colorNames: colorNames };
 })();

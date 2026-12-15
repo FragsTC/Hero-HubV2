@@ -323,6 +323,27 @@ Object.assign(CASES, {
     check(/Commercial walks/.test(await p.textContent(R + ' .hcw-pop')), 'swatch name in pop-out');
     noErrors(s); await s.close();
   },
+  'meetings': async (b) => {
+    const MT = [{ id: 'm1', owner: 'u1', title: 'Ops sync', starts_at: new Date(2026, 11, 16, 10, 0).toISOString(), ends_at: new Date(2026, 11, 16, 10, 30).toISOString(), all_day: false, place: 'Teams', people: ['u2'], outlook_id: 'AAMk1', deleted: false, color: null }];
+    let s = await open(b, { meetings: MT }); let p = s.page; let R = await toPage(p);
+    const m = await evBox(p, R, 'm1');
+    check(/outlook/.test(m.cls) && /Ops sync/.test(m.text), 'manager sees the Outlook block: ' + JSON.stringify(m));
+    check(await p.$eval(R + ' .hq-ev[data-ev="m1"]', (x) => x.style.background) === 'rgb(30, 127, 191)', 'sky by default');
+    check(await p.isVisible(R + ' [data-cal-src="ol"]'), 'My Outlook toggle shows');
+    await p.click(R + ' .hq-ev[data-ev="m1"]');
+    const pt = await p.textContent(R + ' .hcw-pop');
+    check(/Only you/.test(pt) && /Open in Outlook/.test(pt), 'pop-out: Only you + Open in Outlook: ' + pt);
+    await p.click(R + ' [data-cal-x]');
+    await p.click(R + ' [data-cal-src="ol"]');
+    check(!(await p.$(R + ' .hq-ev[data-ev="m1"]')), 'toggle hides meetings');
+    noErrors(s); await s.close();
+    s = await open(b, { meetings: MT, role: 'field' }); p = s.page; R = await toPage(p);
+    check(!(await p.$(R + ' .hq-ev[data-ev="m1"]')), 'tech sees no meetings');
+    noErrors(s); await s.close();
+    s = await open(b); p = s.page; R = await toPage(p);
+    check(!(await p.isVisible(R + ' [data-cal-src="ol"]')), 'no table: no toggle');
+    noErrors(s); await s.close();
+  },
   'phone': async (b) => {
     const s = await open(b, { viewport: VP.phone }); const p = s.page; const R = await toPage(p);
     check((await p.$$(R + ' .hcw-col')).length === 1, 'one day on phones');
