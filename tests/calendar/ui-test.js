@@ -19,6 +19,7 @@ const EVENTS = [
   { id: 'e-walk', title: 'Commercial walk-through, RTP', date: '2026-12-17', type: 'event', start: '14:00', end: '15:00', color: 'gold' },
   { id: 'e-short', title: 'Weekly numbers', date: '2026-12-18', type: 'meeting', start: '08:30', end: '09:15', people: ['u1', 'u2'] },
   { id: 'e-early', title: 'Early truck check', date: '2026-12-18', type: 'other', start: '06:30', end: '07:30' },
+  { id: 'e-lunch', title: 'Crew lunch', date: '2026-12-18', type: 'event', start: '12:00', end: '13:00', color: 'coral', people: ['u1', 'u2', 'u3', 'u4'] },
   { id: 'e-wx', title: 'Late start', date: '2026-12-16', type: 'weather', note: 'Work at 10 AM' }
 ];
 
@@ -36,8 +37,16 @@ async function open(browser, { role = 'admin', viewport = VP.desktop, theme = nu
     HubDB.put = async (t, id, d) => { if (!window.__cal[t]) return put0(t, id, d); const r = window.__cal[t]; const i = r.findIndex(x => x.id === id); const v = Object.assign({}, d, { id }); if (i >= 0) r[i] = v; else r.push(v); return v; };
     HubDB.remove = async (t, id) => { const r = window.__cal[t] || []; const i = r.findIndex(x => x.id === id); if (i >= 0) r.splice(i, 1); };
     window.hqConfirm = async () => true;
+    window.__calOff = [
+      { id: 'r1', status: 'approved', data: { staff_id: 'u4', employee: 'Andre Wells', type: 'pto', dates: ['2026-12-15'] } },
+      { id: 'r2', status: 'pending', data: { staff_id: 'u5', employee: 'Jo Pruitt', type: 'pto', dates: ['2026-12-16'] } }
+    ];
+    const rpc0 = HubDB.client.rpc;
+    HubDB.client.rpc = async (n, a) => n === 'hub_team_time_off'
+      ? { data: [{ kind: 'off', ref: 'r1', staff_id: 'u4', name: 'Andre Wells', dates: ['2026-12-15'] }], error: null } : rpc0(n, a);
     const from0 = HubDB.client.from;
     HubDB.client.from = (t) => {
+      if (t === 'hub_time_off_requests') { const q = {}; ['select', 'in', 'eq', 'gte', 'lte', 'order'].forEach(k => q[k] = () => q); q.then = (res) => res({ data: JSON.parse(JSON.stringify(window.__calOff)), error: null }); return q; }
       if (t !== 'hub_calendar_settings' && t !== 'hub_meetings') return from0(t);
       if (t === 'hub_meetings' && !window.__cal.hub_meetings) { const q = {}; ['select', 'eq', 'gte', 'lte', 'order', 'is', 'neq'].forEach(k => q[k] = () => q); q.then = (res) => res({ data: null, error: { code: 'PGRST205', message: 'Could not find the table' } }); return q; }
       const rows = window.__cal[t]; let upd = null; const ops = [];
@@ -151,7 +160,182 @@ const CASES = {
   }
 };
 
-(async () => {
+// ---------- grid helpers ----------
+const DASH = '#hq-cal-card';
+const PAGE = '#calendar .hq-cal-card';
+async function dash(page) { await page.waitForSelector(DASH + ' .hcw-col'); return DASH; }
+async function toPage(page) { await page.evaluate(() => goTo('calendar')); await page.waitForSelector(PAGE + ' .hcw-col, ' + PAGE + ' .hcw-mon'); await page.waitForTimeout(300); return PAGE; }
+const evBox = (page, root, id) => page.$eval(root + ' .hq-ev[data-ev="' + id + '"]', (b) => ({ top: parseFloat(b.style.top), h: b.offsetHeight, w: b.offsetWidth, cls: b.className, text: b.innerText, av: b.querySelectorAll('.av i:not(.more)').length, more: (b.querySelector('.av .more') || {}).textContent || '', bw: b.querySelector('b').scrollWidth, bcw: b.querySelector('b').clientWidth }));
+
+Object.assign(CASES, {
+  'week-grid': async (b) => {
+    for (const theme of ['light', 'dark']) {
+      const s = await open(b, { theme }); const p = s.page; const R = await dash(p);
+      const tabs = await p.$$eval(R + ' .hcw-tab', (x) => x.map(t => ({ d: t.dataset.day, sel: t.classList.contains('sel'), today: t.classList.contains('today') })));
+      check(tabs.length === 5 && tabs[0].d === '2026-12-14' && tabs[4].d === '2026-12-18', '5 tabs Mon-Fri: ' + JSON.stringify(tabs));
+      check(tabs[1].sel && tabs[1].today, 'Tuesday selected and today');
+      const hud = await evBox(p, R, 'e-huddle');
+      check(hud.top === 36 && /Safety huddle/.test(hud.text), '7:30 block at 36px: ' + JSON.stringify(hud));
+      check(/Old style event/.test(await p.textContent(R + ' .hq-cal-allday')), 'untimed event in All day');
+      check(!(await p.$(R + ' .hcw-col .hq-ev[data-ev="e-old"]')), 'untimed event not in the grid');
+      const tr = await evBox(p, R, 'e-lunch');
+      check(tr.av === 3 && tr.more === '+1', '1h event with 4 people: 3 faces + "+1": ' + JSON.stringify(tr));
+      const sh = await evBox(p, R, 'e-short');
+      check(sh.av === 0, '45 min event has no faces');
+      const early = await evBox(p, R, 'e-early');
+      check(early.top === 0 && /6:30/.test(early.text), 'early event clamped to top with real time: ' + JSON.stringify(early));
+      check(/Andre Wells/.test(await p.textContent(R + ' .hq-cal-allday')), 'who\'s out by name');
+      const sc = await p.$eval(R + ' .hcw-grid', (g) => ({ st: g.scrollTop, h: g.clientHeight }));
+      check(sc.st >= 136 && sc.st <= 152, 'scrolled to the hour before now: ' + sc.st);
+      check(sc.h <= 420, 'dashboard grid height <= 420: ' + sc.h);
+      // pop-out
+      await p.click(R + ' .hq-ev[data-ev="e-huddle"]');
+      await p.waitForSelector(R + ' .hcw-pop:not([hidden])');
+      const pt = await p.textContent(R + ' .hcw-pop');
+      check(/Safety huddle/.test(pt) && /Tuesday, December 15/.test(pt), 'pop-out has title and date');
+      check((await p.$$(R + ' .hcw-pop .hq-sw')).length === 8, 'manager sees 8 swatches');
+      await p.keyboard.press('Escape');
+      check(await p.isHidden(R + ' .hcw-pop'), 'Escape closes the pop-out');
+      await p.click(R + ' .hq-cal-allday [data-ev="e-old"]');
+      check(/All day/.test(await p.textContent(R + ' .hcw-pop')), 'old event pop-out says All day');
+      noErrors(s); await s.close();
+    }
+  },
+  'grid-edit': async (b) => {
+    const s = await open(b); const p = s.page; const R = await dash(p);
+    await p.click(R + ' .hq-ev[data-ev="e-huddle"]');
+    await p.click(R + ' .hcw-pop .hq-sw[data-sw="coral"]');
+    await p.waitForTimeout(300);
+    check((await stored(p, 'e-huddle')).color === 'coral', 'swatch recolors the event');
+    await p.selectOption(R + ' .hcw-pop select[data-time="end"]', '510');
+    await p.waitForTimeout(300);
+    check((await stored(p, 'e-huddle')).end === '08:30', 'end select saves');
+    await p.click(R + ' .hcw-pop [data-cal-note]');
+    await p.fill(R + ' .hcw-pop textarea', 'Bring vests');
+    await p.click(R + ' .hcw-pop [data-cal-note]');
+    await p.waitForTimeout(300);
+    check((await stored(p, 'e-huddle')).note === 'Bring vests', 'note saved');
+    await p.click(R + ' .hq-ev[data-ev="e-huddle"]');
+    await p.click(R + ' .hcw-pop [data-cal-edit]');
+    await p.waitForSelector('#hq-event-dlg:not([hidden])');
+    check(/Edit event/.test(await p.textContent('#hq-event-title')), 'pencil opens edit');
+    await p.click('#hq-event-dlg [data-x]');
+    // empty half hour -> "+" tile -> prefilled form
+    const col = await p.$(R + ' .hcw-col[data-col="2026-12-16"]');
+    await p.evaluate((sel) => { document.querySelector(sel).scrollTop = 72 * 5; }, R + ' .hcw-grid');
+    const bb2 = await col.boundingBox();
+    await p.mouse.click(bb2.x + bb2.width / 2, bb2.y + 72 * 6 + 40); // 1:30 PM
+    await p.waitForSelector(R + ' .hq-slot');
+    check(await p.getAttribute(R + ' .hq-slot', 'data-slot') === '2026-12-16|810', 'slot at 1:30 PM: ' + await p.getAttribute(R + ' .hq-slot', 'data-slot'));
+    await p.click(R + ' .hq-slot');
+    await p.waitForSelector('#hq-event-dlg:not([hidden])');
+    check(await p.inputValue('#hq-ev-start') === '13:30' && await p.inputValue('#hq-ev-date') === '2026-12-16', 'form prefilled from slot');
+    noErrors(s); await s.close();
+  },
+  'nav': async (b) => {
+    const s = await open(b); const p = s.page; const R = await dash(p);
+    check(/December 2026/.test(await p.textContent(R + ' .hcw-mo')), 'month label');
+    await p.click(R + ' [data-cal-step="1"]'); await p.click(R + ' [data-cal-step="1"]');
+    check(/Dec 2026 – Jan 2027/.test(await p.textContent(R + ' .hcw-mo')), 'week crossing a month: ' + await p.textContent(R + ' .hcw-mo'));
+    const days = await p.$$eval(R + ' .hcw-tab', (x) => x.map(t => t.dataset.day));
+    check(days[0] === '2026-12-28' && days[4] === '2027-01-01', 'Dec 28 - Jan 1');
+    await p.click(R + ' [data-cal-today]');
+    check((await p.$$eval(R + ' .hcw-tab', (x) => x[0].dataset.day)) === '2026-12-14', 'Today returns');
+    await p.click(R + ' [data-cal-view="day"]');
+    check((await p.$$(R + ' .hcw-col')).length === 1, 'Day view has one column');
+    await p.click(R + ' .hcw-tab[data-day="2026-12-17"]');
+    check(await p.getAttribute(R + ' .hcw-col', 'data-col') === '2026-12-17', 'tab picks the day');
+    check(!(await p.isVisible(R + ' [data-cal-view="month"]')), 'no Month on the dashboard card');
+    noErrors(s); await s.close();
+  },
+  'overlap': async (b) => {
+    const s = await open(b, { viewport: { width: 1100, height: 900 } }); const p = s.page; const R = await dash(p);
+    const a = await evBox(p, R, 'e-train'), c = await evBox(p, R, 'e-walk');
+    check(/casc/.test(c.cls) && !/casc/.test(a.cls), 'later block cascades: ' + a.cls + ' / ' + c.cls);
+    check(c.bw <= c.bcw + 1 || c.w > 120, 'cascaded title readable');
+    await p.click(R + ' .hq-ev[data-ev="e-walk"]');
+    check(/Commercial walk-through/.test(await p.textContent(R + ' .hcw-pop')), 'pop-out opens the one tapped');
+    noErrors(s); await s.close();
+  },
+  'weather': async (b) => {
+    const s = await open(b); const p = s.page; const R = await dash(p);
+    check(await p.$eval(R + ' .hcw-col[data-col="2026-12-16"]', (c) => c.classList.contains('wx')), 'weather day tinted');
+    check(!(await p.$eval(R + ' .hcw-col[data-col="2026-12-15"]', (c) => c.classList.contains('wx'))), 'other days not tinted');
+    noErrors(s); await s.close();
+  },
+  'tech': async (b) => {
+    const s = await open(b, { role: 'field' }); const p = s.page; const R = await dash(p);
+    check(!(await p.isVisible(R + ' [data-cal-add]')), 'no + Event');
+    const col = await p.$(R + ' .hcw-col[data-col="2026-12-16"]'); const bb = await col.boundingBox();
+    await p.mouse.click(bb.x + bb.width / 2, bb.y + 200);
+    check(!(await p.$(R + ' .hq-slot')), 'no slot tile for techs');
+    await p.click(R + ' .hq-ev[data-ev="e-huddle"]');
+    check((await p.$$(R + ' .hcw-pop .hq-sw, ' + R + ' .hcw-pop select, ' + R + ' .hcw-pop [data-cal-edit], ' + R + ' .hcw-pop [data-cal-note]')).length === 0, 'read-only pop-out');
+    check(/Andre Wells/.test(await p.textContent(R + ' .hq-cal-allday')), 'techs see who is out by name');
+    check(!/Jo Pruitt/.test(await p.textContent(R + ' .hq-cal-allday')), 'techs do not see pending');
+    noErrors(s); await s.close();
+  },
+  // ---------- Calendar page ----------
+  'page': async (b) => {
+    const s = await open(b); const p = s.page; const R = await toPage(p);
+    check(await p.isVisible(R + ' .hcw-side'), 'side panels');
+    const mm0 = await p.textContent(R + ' .hcw-mini-mo');
+    await p.click(R + ' [data-mini-step="1"]');
+    check(/January 2027/.test(await p.textContent(R + ' .hcw-mini-mo')) && /December 2026/.test(mm0), 'mini month steps on its own');
+    check((await p.$$eval(R + ' .hcw-tab', (x) => x[0].dataset.day)) === '2026-12-14', 'grid did not move');
+    const tl = await p.textContent(R + ' .hcw-today');
+    check(/Safety huddle/.test(tl) && /7:30 – 8 AM/.test(tl), 'Today list with ranges: ' + tl);
+    const outs = await p.textContent(R + ' .hcw-outs');
+    check(/Andre Wells/.test(outs) && /PTO/.test(outs) && /Jo Pruitt/.test(outs) && /pending/i.test(outs), 'who\'s out with tags: ' + outs);
+    check(!(await p.isVisible(R + ' [data-cal-src="ol"]')), 'My Outlook hidden without meetings');
+    await p.click(R + ' [data-cal-viewday]');
+    check((await p.$$(R + ' .hcw-col')).length === 1, 'View day opens Day view');
+    noErrors(s); await s.close();
+  },
+  'page-tech': async (b) => {
+    const s = await open(b, { role: 'field' }); const p = s.page; const R = await toPage(p);
+    const outs = await p.textContent(R + ' .hcw-outs');
+    check(/Andre Wells/.test(outs) && !/PTO|pending/i.test(outs), 'tech sees names, no tags: ' + outs);
+    check(!(await p.$(R + ' [data-cal-names]')) || !(await p.isVisible(R + ' [data-cal-names]')), 'no Name colors for techs');
+    noErrors(s); await s.close();
+  },
+  'month': async (b) => {
+    const s = await open(b); const p = s.page; const R = await toPage(p);
+    await p.click(R + ' [data-cal-view="month"]');
+    const n = await p.$$eval(R + ' .hcw-md', (x) => x.length);
+    check(n >= 20 && n % 5 === 0, 'Mon-Fri month grid: ' + n);
+    check(/Water-fed pole training/.test(await p.textContent(R + ' .hcw-md[data-mday="2026-12-17"]')), 'events in day cells');
+    await p.click(R + ' .hcw-md[data-mday="2026-12-17"]');
+    check(await p.getAttribute(R + ' .hcw-col', 'data-col') === '2026-12-17' && (await p.$$(R + ' .hcw-col')).length === 1, 'day cell opens Day view');
+    noErrors(s); await s.close();
+  },
+  'names': async (b) => {
+    const s = await open(b); const p = s.page; const R = await toPage(p);
+    check(/HOA walks/.test(await p.textContent(R + ' .hcw-key')), 'legend from color names');
+    await p.click(R + ' [data-cal-names]');
+    await p.waitForSelector('#hq-calnames-dlg:not([hidden])');
+    await p.fill('#hq-calnames-dlg [data-nk="gold"]', 'Commercial walks');
+    await p.click('#hq-calnames-dlg [data-save]');
+    await p.waitForTimeout(400);
+    check(/Commercial walks/.test(await p.textContent(R + ' .hcw-key')), 'legend updated');
+    check((await p.evaluate(() => window.__cal.hub_calendar_settings[0].color_names.gold)) === 'Commercial walks', 'saved');
+    await p.click(R + ' .hq-ev[data-ev="e-walk"]');
+    check(/Commercial walks/.test(await p.textContent(R + ' .hcw-pop')), 'swatch name in pop-out');
+    noErrors(s); await s.close();
+  },
+  'phone': async (b) => {
+    const s = await open(b, { viewport: VP.phone }); const p = s.page; const R = await toPage(p);
+    check((await p.$$(R + ' .hcw-col')).length === 1, 'one day on phones');
+    check(!(await p.isVisible(R + ' .hcw-side')), 'no side panels');
+    check(!(await p.isVisible(R + ' .hcw-views')), 'no view switch');
+    await p.click(R + ' .hcw-tab[data-day="2026-12-17"]');
+    check(await p.getAttribute(R + ' .hcw-col', 'data-col') === '2026-12-17', 'tab picks the day');
+    check(await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'no sideways scroll');
+    noErrors(s); await s.close();
+  }
+});
+
+if (require.main === module) (async () => {
   const want = (process.argv[2] || 'all').split(',');
   const names = want[0] === 'all' ? Object.keys(CASES) : want;
   const browser = await chromium.launch();

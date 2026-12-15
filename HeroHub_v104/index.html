@@ -410,16 +410,7 @@ document.addEventListener("click",function(e){
     </section>
 
     <!-- Company calendar: events, weather calls and who's out (js/company-calendar.js). -->
-    <section id="hq-cal-card" class="hq-cal-card" aria-labelledby="hq-cal-title">
-      <div class="hq-cal-head">
-        <div class="hq-cal-titles"><h3 id="hq-cal-title">Company calendar</h3>
-          <div class="hq-cal-nav"><button type="button" class="m-icon-btn" data-cal-nav="-1" aria-label="Previous month"><span data-hh-icon="chevron-left" data-hh-icon-size="20" aria-hidden="true"></span></button><strong class="hq-cal-month" aria-live="polite"></strong><button type="button" class="m-icon-btn" data-cal-nav="1" aria-label="Next month"><span data-hh-icon="chevron-right" data-hh-icon-size="20" aria-hidden="true"></span></button><button type="button" class="hq-cal-todaybtn" data-cal-nav="today" hidden>Today</button></div>
-        </div>
-        <div class="hq-cal-acts"><button type="button" class="btn-secondary" data-cal-wx data-cal-mgr hidden>Weather call</button><button type="button" class="btn-primary" data-cal-add data-cal-mgr hidden><span data-hh-icon="plus" data-hh-icon-size="18" aria-hidden="true"></span><span>Event</span></button></div>
-      </div>
-      <div class="hq-cal-legend" aria-hidden="true"><span><i class="is-event"></i>Event</span><span><i class="is-holiday"></i>Holiday</span><span><i class="is-weather"></i>Weather</span><span><i class="is-out"></i>Out</span><span data-cal-mgr hidden><i class="is-pend"></i>Pending</span></div>
-      <div id="hq-cal-body" class="hq-cal-body"><p class="hq-cal-err">Loading the calendar…</p></div>
-    </section>
+    <section id="hq-cal-card" class="hq-cal-card" aria-label="Company calendar"><p class="hcw-err">Loading the calendar…</p></section>
 
     <!-- Upsells waiting for a manager's yes or no (js/upsells.js). -->
     <section id="hq-upsell-card" class="hq-upq-card" aria-labelledby="hq-upq-title">
@@ -1953,16 +1944,7 @@ document.addEventListener("click",function(e){
     <span class="tool-topbar-name">Calendar</span>
   </div>
   <div class="tool-body">
-    <section class="hq-cal-card is-page" aria-label="Company calendar">
-      <div class="hq-cal-head">
-        <div class="hq-cal-titles"><h3>Company calendar</h3>
-          <div class="hq-cal-nav"><button type="button" class="m-icon-btn" data-cal-nav="-1" aria-label="Previous month"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button><strong class="hq-cal-month" aria-live="polite"></strong><button type="button" class="m-icon-btn" data-cal-nav="1" aria-label="Next month"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button><button type="button" class="hq-cal-todaybtn" data-cal-nav="today" hidden>Today</button></div>
-        </div>
-        <div class="hq-cal-acts"><button type="button" class="btn-secondary" data-cal-wx data-cal-mgr hidden>Weather call</button><button type="button" class="btn-primary" data-cal-add data-cal-mgr hidden><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Event</span></button></div>
-      </div>
-      <div class="hq-cal-legend" aria-hidden="true"><span><i class="is-event"></i>Event</span><span><i class="is-holiday"></i>Holiday</span><span><i class="is-weather"></i>Weather</span><span><i class="is-out"></i>Out</span><span data-cal-mgr hidden><i class="is-pend"></i>Pending</span></div>
-      <div class="hq-cal-body"><p class="hq-cal-err">Loading the calendar…</p></div>
-    </section>
+    <section class="hq-cal-card" aria-label="Company calendar"><p class="hcw-err">Loading the calendar…</p></section>
   </div>
 </div>
 

@@ -222,7 +222,7 @@ const CASES = {
     check(new RegExp(String(new Date(Date.now() + 30 * 864e5).getFullYear())).test(snack), 'snack has no year: ' + snack);
     await done(d);
   },
-  // Calendar month cells: a day with only pending time off shows "N pending", not the approved "N out".
+  // Calendar month cells: a day with only pending time off shows "Pending: name", not the approved "Out: name".
   async calendar_pending_style(browser, base) {
     const d = await openDemo(browser, { base, viewport: DESK, wait: 1500 });
     const p = d.page;
@@ -232,12 +232,12 @@ const CASES = {
     // Straight into the demo store: a request the admin persona files is approved at once, so a tech's pending one is planted.
     await p.evaluate((dk) => { const row = { id: 'qa-cal-pend', status: 'pending', created_at: new Date().toISOString(), created_by: HQDemo.ctx.techs[0].user_id, data: { staff_id: HQDemo.ctx.techs[0].user_id, employee: HQDemo.ctx.techs[0].display_name, dates: [dk], hours: 8, kind: 'vacation' } }; HQDemo.store.hub_time_off_requests.push(row); HQDemo.emit('hub_time_off_requests', 'INSERT', row, null); }, day);
     await p.evaluate(() => goTo('calendar')); await sleep(p, 1200);
-    // Move the month to the test day.
-    for (let i = 0; i < 3; i++) { if (await p.$('#calendar [data-cal-day="' + day + '"]')) break; await p.click('#calendar .hq-cal-card [data-cal-nav="1"], #calendar .hq-cal-card [aria-label*="Next"]').catch(() => {}); await sleep(p, 500); }
-    const cell = await p.$eval('#calendar [data-cal-day="' + day + '"]', b => ({ html: b.innerHTML, label: b.getAttribute('aria-label') })).catch(() => null);
+    // Month view on the test day: a day with only pending time off shows "Pending: name", not "Out: name".
+    await p.evaluate((dk) => { const c = document.querySelector('#calendar .hq-cal-card'); c.__cal.sel = dk; c.__cal.mon = hqCalModel.monday(dk); c.__cal.view = 'month'; hqCal.renderAll(); }, day);
+    await sleep(p, 300);
+    const cell = await p.$eval('#calendar .hcw-md[data-mday="' + day + '"]', b => ({ html: b.innerHTML, label: b.getAttribute('aria-label') })).catch(() => null);
     check(cell, 'day cell not found');
-    check(/is-pend/.test(cell.html) && !/is-out/.test(cell.html), 'pending day not in the pending style: ' + cell.html.slice(0, 200));
-    check(/pending time off/.test(cell.label), 'label ' + cell.label);
+    check(/hcw-mc pend/.test(cell.html) && !/hcw-mc out/.test(cell.html) && /Pending:/.test(cell.html), 'pending day not in the pending style: ' + (cell.html || '').slice(0, 200));
     await done(d);
   },
   // Announcements: one name, one confirm label, long words wrap, Read more doesn't touch the button under it.

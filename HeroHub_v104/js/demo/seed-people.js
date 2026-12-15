@@ -189,19 +189,27 @@
     // ---------- calendar (hub_calendar_events): meetings, training, a holiday, and weather calls ----------
     var CAL = [];
     var mon0 = -((weekdayOf(ctx, 0) + 6) % 7); // offset of this week's Monday
-    for(var w = -3; w <= 5; w++) CAL.push([mon0 + w * 7, 'Monday Crew Meeting', 'meeting', 'Shop, 7:30 AM. Route changes and safety topic.']);
-    CAL.push([2, 'Training: Ladder and Roof Safety', 'training', 'Bring your harness. Lunch provided.']);
-    CAL.push([9, 'Training: Gutter Guard Install', 'training', 'Hands-on in the yard.']);
-    CAL.push([-12, 'Training: Customer Walkthroughs', 'training', '']);
-    CAL.push([5, 'Crew Lunch', 'event', 'Pizza at the shop after the last job.']);
-    CAL.push([-8, 'Truck Wash Day', 'event', 'All hands, 3 PM.']);
+    // [day offset, title, type, note, start, end, color, people (staff indexes)]; no start = all day
+    for(var w = -3; w <= 5; w++) CAL.push([mon0 + w * 7, 'Monday Crew Meeting', 'meeting', 'Shop. Route changes and safety topic.', '07:30', '08:00', null, []]);
+    CAL.push([2, 'Training: Ladder and Roof Safety', 'training', 'Bring your harness. Lunch provided.', '13:00', '15:00', null, [1, 2, 3, 4]]);
+    CAL.push([9, 'Training: Gutter Guard Install', 'training', 'Hands-on in the yard.', '09:00', '11:00', null, [2, 3]]);
+    CAL.push([-12, 'Training: Customer Walkthroughs', 'training', '', '10:00', '11:30', null, []]);
+    CAL.push([5, 'Crew Lunch', 'event', 'Pizza at the shop after the last job.', '12:00', '13:00', 'coral', [0, 1, 2, 3]]);
+    CAL.push([-8, 'Truck Wash Day', 'event', 'All hands.', '15:00', '16:30', null, []]);
     CAL.push([16, 'Company Holiday: Shop Closed', 'holiday', 'Back to normal the next morning.']);
-    CAL.push([21, 'Quarterly Review', 'meeting', 'Managers only.']);
-    CAL.push([0, 'Safety Huddle', 'meeting', 'Right after trucks are loaded.']);
-    CAL.push([1, 'Truck 3 Tire Rotation', 'other', 'Shop, morning. Truck 3 stays in the yard.']);
+    CAL.push([21, 'Quarterly Review', 'meeting', 'Managers only.', '14:00', '15:30', 'gold', [0, 1]]);
+    CAL.push([0, 'Safety Huddle', 'meeting', 'Right after trucks are loaded.', '07:30', '08:00', null, []]);
+    CAL.push([1, 'Truck 3 Tire Rotation', 'other', 'Shop. Truck 3 stays in the yard.', '09:00', '11:00', null, []]);
+    CAL.push([3, 'HOA Board Walk', 'event', 'Brier Creek clubhouse.', '14:00', '15:00', 'gold', [0]]);
+    var staffIds = staff.map(function(r){ return r.user_id; }).filter(Boolean);
     CAL.forEach(function(c, i){
-      put('hub_calendar_events', row(ctx.iso(Math.min(c[0] - 7, -1), 10), { id: 'event-' + (i + 1), title: c[1], date: ctx.day(c[0]), type: c[2], note: c[3] }));
+      var rec = { id: 'event-' + (i + 1), title: c[1], date: ctx.day(c[0]), type: c[2], note: c[3] };
+      if(c[4]){ rec.start = c[4]; rec.end = c[5]; rec.allDay = false; } else rec.allDay = true;
+      if(c[6]) rec.color = c[6];
+      rec.people = (c[7] || []).map(function(k){ return staffIds[k]; }).filter(Boolean);
+      put('hub_calendar_events', row(ctx.iso(Math.min(c[0] - 7, -1), 10), rec));
     });
+    put('hub_calendar_settings', { id: 1, color_names: { blue: 'Company events', sky: 'Outlook meetings', navy: 'Huddles', teal: 'Training', gold: 'HOA and commercial walks', coral: 'Team events', slate: 'Trucks and gear' } });
     function wx(n, scope, reason, label, note, start){
       var rec = { type: 'weather', date: ctx.day(n), reason: reason, reasonLabel: label, scope: scope, note: note, calledBy: mgr.display_name,
         title: (scope === 'delay' ? 'Delayed start (' + start + '): ' : scope === 'half' ? 'Weather (rest of day): ' : 'Weather day: ') + label };
