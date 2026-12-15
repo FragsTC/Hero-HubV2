@@ -1,0 +1,145 @@
+// Workspace model: plain Node asserts. Run: node tests/workspace/model-test.js
+const assert = require('assert');
+const M = require('../../HeroHub_v104/js/workspace-model.js');
+
+const TIM = 'u-tim', RYAN = 'u-ryan';
+const boards = [
+  { id: 'b-tim', owner: TIM, owner_name: 'Tim Cook', name: 'Tim' },
+  { id: 'b-ryan', owner: RYAN, owner_name: 'Ryan Lee', name: 'Ryan' },
+];
+const lab = (id, name, extra) => Object.assign({ id, name }, extra || {});
+const statusLabels = [lab('s1', 'Not started'), lab('s2', 'Working on it'), lab('s3', 'Stuck'), lab('s4', 'Done', { done: true })];
+const priLabels = [lab('p0', 'Urgent'), lab('p1', 'High'), lab('p2', 'Medium'), lab('p3', 'Low')];
+const columns = [
+  { id: 't-st', board_id: 'b-tim', builtin: 'status', type: 'label', settings: { labels: statusLabels } },
+  { id: 't-pr', board_id: 'b-tim', builtin: 'priority', type: 'label', settings: { labels: priLabels } },
+  { id: 't-du', board_id: 'b-tim', builtin: 'due', type: 'date', settings: {} },
+  { id: 't-pp', board_id: 'b-tim', type: 'person', pos: 1, settings: {} },
+  { id: 'r-st', board_id: 'b-ryan', builtin: 'status', type: 'label', settings: { labels: statusLabels.map(l => Object.assign({}, l, { id: 'r' + l.id })) } },
+  { id: 'r-pr', board_id: 'b-ryan', builtin: 'priority', type: 'label', settings: { labels: priLabels.map(l => Object.assign({}, l, { id: 'r' + l.id })) } },
+  { id: 'r-du', board_id: 'b-ryan', builtin: 'due', type: 'date', settings: {} },
+];
+const groups = [
+  { id: 'g-in', board_id: 'b-tim', name: 'Inbox', kind: 'inbox' },
+  { id: 'g-bids', board_id: 'b-tim', name: 'Bids', kind: 'group' },
+  { id: 'g-done', board_id: 'b-tim', name: 'Done', kind: 'group' },
+  { id: 'g-r', board_id: 'b-ryan', name: 'Field crews', kind: 'group' },
+];
+const item = (id, board, vals, extra) => Object.assign({ id, board_id: board, group_id: board === 'b-tim' ? 'g-bids' : 'g-r', title: 'Item ' + id, vals: vals || {}, checklist: [] }, extra || {});
+const items = [
+  item('a', 'b-tim', { 't-pr': 'p0', 't-du': '2026-12-15' }),
+  item('b', 'b-tim', { 't-pr': 'p0', 't-st': 's3', 't-du': '2026-12-17' }),
+  item('c', 'b-tim', { 't-st': 's4' }, { group_id: 'g-done' }),
+  item('d', 'b-ryan', { 'r-pr': 'rp1', 'r-du': '2026-12-14' }),
+  item('e', 'b-tim', { 't-pp': RYAN, 't-du': '2026-12-16' }),
+  item('f', 'b-tim', {}, { checklist: [{ id: 'x', t: 'one', done: true }, { id: 'y', t: 'two', done: false }] }),
+];
+const today = '2026-12-15';
+let pass = 0;
+const t = (name, fn) => { fn(); pass++; console.log('PASS ' + name); };
+
+t('bucketOf', () => {
+  assert.strictEqual(M.bucketOf('2026-12-14', today), 'late');
+  assert.strictEqual(M.bucketOf('2026-12-15', today), 'today');
+  assert.strictEqual(M.bucketOf('2026-12-20', today), 'week');
+  assert.strictEqual(M.bucketOf('2026-12-21', today), 'later');
+  assert.strictEqual(M.bucketOf('', today), 'none');
+});
+
+const tasks = M.toTasks({ boards, columns, groups, items, me: TIM, today });
+const by = id => tasks.find(x => x.id === id);
+
+t('toTasks maps labels per board', () => {
+  assert.strictEqual(by('d').pri, 1);
+  assert.strictEqual(by('d').priName, 'High');
+  assert.strictEqual(by('d').ownerUid, RYAN);
+  assert.strictEqual(by('d').bucket, 'late');
+  assert.strictEqual(by('d').daysLate, 1);
+  assert.strictEqual(by('b').stuck, true);
+  assert.strictEqual(by('c').done, true);
+  assert.strictEqual(by('a').done, false);
+  assert.strictEqual(by('f').pri, 4);
+  assert.strictEqual(by('f').bucket, 'none');
+  assert.deepStrictEqual(by('f').steps, { done: 1, total: 2 });
+  assert.strictEqual(by('a').project, 'Bids');
+});
+
+t('toTasks owner = person column, else board owner', () => {
+  assert.strictEqual(by('e').ownerUid, RYAN);
+  assert.strictEqual(by('a').ownerUid, TIM);
+});
+
+t('sortTasks: bucket, then priority, then due', () => {
+  const ids = M.sortTasks(tasks.filter(x => !x.done)).map(x => x.id);
+  assert.deepStrictEqual(ids, ['d', 'a', 'b', 'e', 'f']);
+});
+
+t('topTask: my stuck urgent beats my plain urgent', () => {
+  assert.strictEqual(M.topTask(tasks, TIM).id, 'b');
+  assert.strictEqual(M.topTask([], TIM), null);
+});
+
+t('newFor', () => {
+  const now = '2026-12-15T12:00:00Z';
+  const activity = [
+    { item_id: 'a', actor: RYAN, actor_name: 'Ryan', kind: 'status', created_at: '2026-12-15T10:00:00Z' },
+    { item_id: 'a', actor: RYAN, actor_name: 'Ryan', kind: 'due', created_at: '2026-12-15T11:00:00Z' },
+    { item_id: 'b', actor: TIM, actor_name: 'Tim', kind: 'status', created_at: '2026-12-15T11:00:00Z' },
+    { item_id: 'f', actor: RYAN, actor_name: 'Ryan', kind: 'step_done', created_at: '2026-12-14T09:00:00Z' },
+    { item_id: 'd', actor: 'u-x', actor_name: 'X', kind: 'status', created_at: '2026-12-15T11:00:00Z' },
+    { item_id: 'a', actor: RYAN, actor_name: 'Ryan', kind: 'title', created_at: '2026-11-20T11:00:00Z' },
+  ];
+  const seen = [{ item_id: 'f', seen_at: '2026-12-14T10:00:00Z' }];
+  const withNew = tasks.map(x => x.id === 'e' ? Object.assign({}, x, { raw: Object.assign({}, x.raw, { checkin_new: true }), ownerUid: TIM }) : x);
+  const out = M.newFor({ me: TIM, tasks: withNew, activity, seen, now });
+  const ids = out.map(x => x.task.id).sort();
+  assert.deepStrictEqual(ids, ['a', 'e']);
+  const a = out.find(x => x.task.id === 'a');
+  assert.strictEqual(a.at, '2026-12-15T11:00:00Z');
+  assert.strictEqual(a.why, 'Ryan due');
+});
+
+t('weekLanes', () => {
+  const wk = [
+    { id: '1', due: '2026-12-15', done: false, bucket: 'today' },
+    { id: '2', due: '2026-12-15', done: false, bucket: 'today' },
+    { id: '3', due: '2026-12-17', done: false, bucket: 'week' },
+    { id: '4', due: '2026-12-11', done: false, bucket: 'late' },
+    { id: '5', due: '', done: false, bucket: 'none' },
+    { id: '6', due: '2026-12-30', done: false, bucket: 'later' },
+  ];
+  const lanes = M.weekLanes(wk, '2026-12-14');
+  const L = id => lanes.find(x => x.task.id === id);
+  assert.strictEqual(L('4').day, 0);
+  assert.strictEqual(L('1').day, 1);
+  assert.notStrictEqual(L('1').lane, L('2').lane);
+  assert.strictEqual(L('3').day, 3);
+  assert.strictEqual(L('3').lane, 0);
+  assert.strictEqual(L('5'), undefined);
+  assert.strictEqual(L('6'), undefined);
+});
+
+t('doneThisWeek', () => {
+  const rows = M.doneThisWeek(tasks, '2026-12-14');
+  assert.strictEqual(rows.length, 4);
+  assert.strictEqual(rows[0].priName, 'Urgent');
+  assert.strictEqual(rows[0].open, 2);
+});
+
+t('projectStats', () => {
+  const g = [{ id: 'g1', name: 'Bids', kind: 'group' }, { id: 'gi', name: 'Inbox', kind: 'inbox' }, { id: 'gd', name: 'Done', kind: 'group' }];
+  const ts = [
+    { groupId: 'g1', done: true, bucket: 'none', ownerUid: TIM },
+    { groupId: 'g1', done: false, bucket: 'late', ownerUid: RYAN },
+    { groupId: 'g1', done: false, bucket: 'week', ownerUid: TIM },
+    { groupId: 'g1', done: false, bucket: 'none', ownerUid: TIM },
+  ];
+  const s = M.projectStats(g, ts);
+  assert.strictEqual(s.length, 1);
+  assert.strictEqual(s[0].pct, 25);
+  assert.strictEqual(s[0].open, 3);
+  assert.strictEqual(s[0].late, 1);
+  assert.deepStrictEqual(s[0].ownerUids.sort(), [RYAN, TIM]);
+});
+
+console.log(pass + ' passed');
