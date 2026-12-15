@@ -415,7 +415,7 @@ Object.assign(CASES, {
     const deco = await s.page.$$eval('#smjobs-root .smj-row.is-cancel .r2', es => es.map(e => getComputedStyle(e).textDecorationLine));
     check(deco.length === 1 && deco[0] === 'line-through', 'not struck through: ' + deco);
     check((await groupsOf(s.page))[0].head.includes('$300.50'), 'canceled leaked into the total');
-    check(await s.page.$eval('#smjobs-root [data-sj="cancel"]', b => b.getAttribute('aria-pressed')) === 'true', 'toggle not pressed');
+    check(await s.page.$eval('#smjobs-root [data-sj="cancel"]', b => b.getAttribute('aria-checked')) === 'true', 'toggle not on');
     await s.page.click('#smjobs-root [data-sj="cancel"]'); await s.page.waitForTimeout(150);
     check(!(await text(s.page)).includes('Zz Canceled Customer'), 'canceled still shown');
     await s.close();
