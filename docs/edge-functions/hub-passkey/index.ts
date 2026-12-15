@@ -11,7 +11,7 @@
 //     Only active staff get one, the same rule as a password sign-in.
 // Listing and removing passkeys happens in the app through hub_passkeys' own rules.
 //
-// SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided by Supabase.
+// SUPABASE_URL and SUPABASE_SECRET_KEYS are provided by Supabase.
 import { createClient } from "npm:@supabase/supabase-js@2.119.0";
 import {
   generateAuthenticationOptions,
@@ -22,7 +22,18 @@ import {
 import { isoBase64URL } from "npm:@simplewebauthn/server@13.1.1/helpers";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
-const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+// Supabase API keys: the new ones (sb_secret_/sb_publishable_) from SUPABASE_SECRET_KEYS / SUPABASE_PUBLISHABLE_KEYS
+// (key "default"); the legacy service_role/anon keys only as a fallback until they are turned off. They are sent on
+// the apikey header only (they are not JWTs). Logs say which kind is in use, never the value.
+function newKey(name: string): string {
+  try {
+    const k = JSON.parse(Deno.env.get(name) ?? "{}")?.default;
+    return typeof k === "string" ? k : "";
+  } catch { return ""; }
+}
+const SECRET_NEW = newKey("SUPABASE_SECRET_KEYS");
+const SERVICE_KEY = SECRET_NEW || (Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "");
+console.log(`keys: ${SECRET_NEW ? "new secret" : "legacy service_role"}`);
 const HERO_HQ = [
   "https://windowherohq.vercel.app",
   "https://hero-hub-window-hero-rdu1.vercel.app",

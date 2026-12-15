@@ -9,11 +9,22 @@
 //
 // Deployed with verify_jwt = false: the TV has no login, the code is the credential. hub_tv_board is granted to
 // service_role only and returns null unless sha256(code) matches hub_tv.token_hash. The code is never logged.
-// SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided by Supabase; nothing secret lives in this file.
+// SUPABASE_URL and SUPABASE_SECRET_KEYS are provided by Supabase; nothing secret lives in this file.
 import { createClient } from "npm:@supabase/supabase-js@2.119.0";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
-const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+// Supabase API keys: the new ones (sb_secret_/sb_publishable_) from SUPABASE_SECRET_KEYS / SUPABASE_PUBLISHABLE_KEYS
+// (key "default"); the legacy service_role/anon keys only as a fallback until they are turned off. They are sent on
+// the apikey header only (they are not JWTs). Logs say which kind is in use, never the value.
+function newKey(name: string): string {
+  try {
+    const k = JSON.parse(Deno.env.get(name) ?? "{}")?.default;
+    return typeof k === "string" ? k : "";
+  } catch { return ""; }
+}
+const SECRET_NEW = newKey("SUPABASE_SECRET_KEYS");
+const SERVICE_KEY = SECRET_NEW || (Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "");
+console.log(`keys: ${SECRET_NEW ? "new secret" : "legacy service_role"}`);
 const BUCKET = "hub-profile-photos";
 const PHOTO_TTL = 3600;
 
@@ -37,7 +48,7 @@ type Board = { week?: Period; month?: Period; [k: string]: unknown };
 async function board(code: string): Promise<{ ok: boolean; status: number; data: Board | null }> {
   const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/hub_tv_board`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}` },
+    headers: { "Content-Type": "application/json", apikey: SERVICE_KEY },
     body: JSON.stringify({ p_code: code }),
   });
   const text = await res.text();

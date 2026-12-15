@@ -10,12 +10,26 @@
 // Secrets (Supabase dashboard > Edge Functions > Secrets), never in code:
 //   VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY  from `npx web-push generate-vapid-keys`
 //   VAPID_SUBJECT (optional)             mailto:you@example.com or https://your-site; defaults to the Hero HQ site
-// SUPABASE_URL, SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY are provided by Supabase.
+// SUPABASE_URL, SUPABASE_SECRET_KEYS and SUPABASE_PUBLISHABLE_KEYS are provided by Supabase.
+// Deployed with verify_jwt off (the platform check only understands the legacy keys): POST is checked by its secret in
+// the database, GET by the caller's own session through hub_is_staff.
 import webpush from "npm:web-push@3.6.7";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
-const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
+// Supabase API keys: the new ones (sb_secret_/sb_publishable_) from SUPABASE_SECRET_KEYS / SUPABASE_PUBLISHABLE_KEYS
+// (key "default"); the legacy service_role/anon keys only as a fallback until they are turned off. They are sent on
+// the apikey header only (they are not JWTs). Logs say which kind is in use, never the value.
+function newKey(name: string): string {
+  try {
+    const k = JSON.parse(Deno.env.get(name) ?? "{}")?.default;
+    return typeof k === "string" ? k : "";
+  } catch { return ""; }
+}
+const SECRET_NEW = newKey("SUPABASE_SECRET_KEYS");
+const SERVICE_KEY = SECRET_NEW || (Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "");
+const PUBLISHABLE_NEW = newKey("SUPABASE_PUBLISHABLE_KEYS");
+const PUBLISHABLE_KEY = PUBLISHABLE_NEW || (Deno.env.get("SUPABASE_ANON_KEY") ?? "");
+console.log(`keys: ${SECRET_NEW ? "new secret" : "legacy service_role"}, ${PUBLISHABLE_NEW ? "new publishable" : "legacy anon"}`);
 const VAPID_PUBLIC = (Deno.env.get("VAPID_PUBLIC_KEY") ?? "").trim();
 const VAPID_PRIVATE = (Deno.env.get("VAPID_PRIVATE_KEY") ?? "").trim();
 // The contact Apple and Google require with every push: mailto:<email> or https://<site>. It travels openly with each
@@ -61,10 +75,13 @@ const CORS = {
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 
+// bearer: a user's session JWT, or "" to act as the key alone (the new keys go on the apikey header only).
 async function rpc(fn: string, args: unknown, auth: { key: string; bearer: string }) {
+  const headers: Record<string, string> = { "Content-Type": "application/json", apikey: auth.key };
+  if (auth.bearer) headers.Authorization = `Bearer ${auth.bearer}`;
   const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", apikey: auth.key, Authorization: `Bearer ${auth.bearer}` },
+    headers,
     body: JSON.stringify(args),
   });
   const text = await res.text();
@@ -72,7 +89,7 @@ async function rpc(fn: string, args: unknown, auth: { key: string; bearer: strin
   try { data = text ? JSON.parse(text) : null; } catch { data = text; }
   return { ok: res.ok, status: res.status, data };
 }
-const service = { key: SERVICE_KEY, bearer: SERVICE_KEY };
+const service = { key: SERVICE_KEY, bearer: "" };
 
 type Job = {
   id: number; kind: string; title: string; body: string; url: string; ref: string; unread: number;
@@ -144,8 +161,8 @@ async function handlePush(req: Request) {
 // The public key, for signed-in staff only.
 async function handleKey(req: Request) {
   const auth = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
-  if (!auth) return json(401, { error: "sign in first" });
-  const staff = await rpc("hub_is_staff", {}, { key: ANON_KEY, bearer: auth });
+  if (!auth || auth.startsWith("sb_") || !auth.startsWith("eyJ")) return json(401, { error: "sign in first" });
+  const staff = await rpc("hub_is_staff", {}, { key: PUBLISHABLE_KEY, bearer: auth });
   if (!staff.ok || staff.data !== true) return json(403, { error: "staff only" });
   return json(200, { publicKey: notReady ? null : VAPID_PUBLIC, configured: !notReady });
 }

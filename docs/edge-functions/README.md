@@ -7,11 +7,11 @@ name. Keep this folder and the live functions the same: change the file here, th
 | --- | --- | --- | --- |
 | hub-sm-sync | off | pg_cron (x-sm-sync secret), admins | new keys (legacy fallback) |
 | hub-geocode | off | pg_cron (x-ontime-geo secret), managers | new keys (legacy fallback) |
-| hub-push | on | database trigger via pg_net, signed-in staff (GET key) | legacy |
-| hub-passkey | off | sign-in screen, Settings | legacy |
-| hub-calc-login | on | signed-in admins and managers | legacy |
-| hub-create-user | on | signed-in admins | legacy |
-| tv-board | off | shop TV (x-tv-code) | legacy |
+| hub-push | off | database trigger via pg_net (x-hub-push-secret), signed-in staff (GET key) | new keys (legacy fallback) |
+| hub-passkey | off | sign-in screen, Settings | new keys (legacy fallback) |
+| hub-calc-login | off | signed-in admins and managers | new keys (legacy fallback) |
+| hub-create-user | off | signed-in admins | new keys (legacy fallback) |
+| tv-board | off | shop TV (x-tv-code) | new keys (legacy fallback) |
 
 ## Moving off the legacy keys
 
@@ -24,5 +24,6 @@ const publishableKey = JSON.parse(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS") ?? "
 
 The new keys are not JWTs: send them on the `apikey` header only, and deploy with `verify_jwt` off (the built-in check
 only understands the legacy keys), authorizing in code. hub-push today relies on `verify_jwt` and on the database sending
-the legacy anon key as `Authorization: Bearer` (setting `push_auth`), so it needs both a function change and a database
-change before the legacy keys are turned off.
+the legacy anon key as `Authorization: Bearer` (setting `push_auth`) used to be how hub-push got past `verify_jwt`.
+Since docs/migrations/20261215140000_push_new_keys.sql the trigger sends only its own secret, and hub-push runs with
+`verify_jwt` off. Every function reads the new keys first; the legacy fallback can be deleted once the legacy keys are off.
