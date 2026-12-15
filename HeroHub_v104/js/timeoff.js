@@ -1191,7 +1191,8 @@ function saveCompanyEvents(){
 window.hhReloadCompanyEvents = () => loadCompanyEventsFromDb();
 async function loadCompanyEventsFromDb(){
   const rows = await DB.list("hub_calendar_events");
-  companyEvents = removeSeededHolidayEvents(rows.map(r => ({ id: r.id, title: r.title, date: r.date, type: r.type, note: r.note, scope: r.scope, startTime: r.startTime })));
+  companyEvents = removeSeededHolidayEvents(rows.map(r => ({ id: r.id, title: r.title, date: r.date, type: r.type, note: r.note, scope: r.scope, startTime: r.startTime,
+    start: r.start, end: r.end, allDay: r.allDay, color: r.color, people: r.people })));
   saveCompanyEvents();
   try { renderCompanyCalendarPanel(); renderOperationsDashboard(); renderBothCalendars(); renderMyRequests(); teamInvalidate(); } catch(e) {}
 }
@@ -1287,16 +1288,25 @@ function renderCompanyCalendarPanel(){
 // Add event: one small form (title, date, type, note) instead of a row of browser pop-ups. It saves before it closes,
 // so nothing typed is lost if the save fails.
 const EVENT_TYPES = [["meeting","Meeting"],["training","Training"],["holiday","Holiday / closed"],["event","Company event"],["other","Other"]];
-window.addCompanyEvent = function(){
+// Add or edit a company event. opts: { date, start } prefill a new one; { id } edits that event (with Delete).
+// Saved keys: id, title, date, type, note, start, end, allDay, color, people ([] = everyone).
+window.addCompanyEvent = function(opts){
+  opts = opts || {};
   const opener = document.activeElement;
+  const M = window.hqCalModel;
+  // Edit the calendar's own copy (newest, every key kept) so Save can't undo a pop-out change or drop a key.
+  const editing = opts.id ? ((window.hqCal && window.hqCal.event && window.hqCal.event(opts.id)) || companyEvents.find(e => e.id === opts.id)) : null;
+  if(opts.id && !editing){ hhNotice("That event isn’t on the calendar anymore."); return; }
   let d = document.getElementById("hq-event-dlg");
   if(!d){
     d = document.createElement("div"); d.id = "hq-event-dlg"; d.className = "sa-dialog"; d.hidden = true;
     document.body.appendChild(d);
   }
   const ic = (n, z) => (window.hhIcon ? window.hhIcon(n, z || 22) : "");
+  const names = (window.hqCal && window.hqCal.colorNames) || {};
+  const swName = (k) => M.PAL[k][0] + (names[k] ? ": " + names[k] : "");
   d.innerHTML = `<div class="sa-dialog-card" role="dialog" aria-modal="true" aria-labelledby="hq-event-title">
-    <div class="sa-dialog-head"><h5 id="hq-event-title">Add a company event</h5><button type="button" class="m-icon-btn" data-x aria-label="Close">${ic("x")}</button></div>
+    <div class="sa-dialog-head"><h5 id="hq-event-title">${editing ? "Edit event" : "Add a company event"}</h5><button type="button" class="m-icon-btn" data-x aria-label="Close">${ic("x")}</button></div>
     <form class="sa-dialog-body hq-event-form" novalidate>
       <div class="field-row"><label class="field-label" for="hq-ev-title">What is it? <span class="sa-req">*</span></label>
         <input class="field-input" id="hq-ev-title" type="text" maxlength="80" placeholder="e.g. Safety meeting" autocomplete="off" required></div>
@@ -1306,10 +1316,20 @@ window.addCompanyEvent = function(){
         <div class="field-row"><label class="field-label" for="hq-ev-type">Type</label>
           <select class="field-input" id="hq-ev-type">${EVENT_TYPES.map(([v,l])=>`<option value="${v}">${l}</option>`).join("")}</select></div>
       </div>
+      <label class="hq-ev-switch"><span>All day</span><input type="checkbox" id="hq-ev-allday" role="switch"><i aria-hidden="true"></i></label>
+      <div class="row2 hq-ev-times">
+        <div class="field-row"><label class="field-label" for="hq-ev-start">Starts</label><input class="field-input" id="hq-ev-start" type="time" step="900"></div>
+        <div class="field-row"><label class="field-label" for="hq-ev-end">Ends</label><input class="field-input" id="hq-ev-end" type="time" step="900"></div>
+      </div>
+      <div class="field-row"><span class="field-label" id="hq-ev-color-l">Color</span>
+        <div class="hq-sws" role="group" aria-labelledby="hq-ev-color-l">${Object.keys(M.PAL).map(k => `<button type="button" class="hq-sw" data-sw="${k}" style="--sw:${M.PAL[k][1]};--swd:${M.PAL[k][2]}" aria-label="${escapeHtml(swName(k))}" title="${escapeHtml(swName(k))}" aria-pressed="false"></button>`).join("")}</div>
+        <div class="hq-sw-name m-muted"></div></div>
+      <div class="field-row"><span class="field-label" id="hq-ev-ppl-l">Who’s coming</span>
+        <div class="hq-ev-people" role="group" aria-labelledby="hq-ev-ppl-l"><button type="button" class="hq-ev-chip" data-everyone aria-pressed="true">Everyone</button></div></div>
       <div class="field-row"><label class="field-label" for="hq-ev-note">Note <span class="m-muted">(optional)</span></label>
         <textarea class="field-input" id="hq-ev-note" rows="2" maxlength="200" placeholder="Where, what to bring…"></textarea></div>
       <p class="sa-help">Everyone sees it on the team calendar and the dashboard.</p>
-      <div class="sb-dialog-actions hq-event-actions"><button type="button" class="btn-secondary" data-x>Cancel</button><button type="submit" class="btn-primary" data-save>Add event</button></div>
+      <div class="sb-dialog-actions hq-event-actions">${editing ? `<button type="button" class="btn-secondary hq-ev-del" data-del>Delete</button>` : ""}<button type="button" class="btn-secondary" data-x>Cancel</button><button type="submit" class="btn-primary" data-save>${editing ? "Save" : "Add event"}</button></div>
     </form></div>`;
   const $ = (sel) => d.querySelector(sel);
   const close = () => {
@@ -1317,37 +1337,103 @@ window.addCompanyEvent = function(){
     if(!document.querySelector(".sa-dialog:not([hidden])")) document.body.classList.remove("sa-dialog-open");
     if(opener && opener.focus) try{ opener.focus(); }catch(e){}
   };
-  $("#hq-ev-date").value = todayKey();
-  $("#hq-ev-date").min = `${today.getFullYear()}-01-01`; $("#hq-ev-date").max = `${today.getFullYear() + 2}-12-31`;
+  const addHour = (t) => { const m = M.toMin(t); if(m == null) return ""; const e = Math.min(m + 60, 23 * 60 + 45); return String(Math.floor(e / 60)).padStart(2, "0") + ":" + String(e % 60).padStart(2, "0"); };
+  // color: follows the type until the user picks one
+  let color = editing && editing.color && M.PAL[editing.color] ? editing.color : null;
+  const paint = () => {
+    const k = color || M.TYPE_COLOR[$("#hq-ev-type").value] || "blue";
+    d.querySelectorAll(".hq-sw").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.sw === k)));
+    $(".hq-sw-name").textContent = swName(k);
+    return k;
+  };
+  const allDayOn = () => $("#hq-ev-allday").checked;
+  const syncAllDay = () => { $(".hq-ev-times").hidden = allDayOn(); };
+  // people
+  let people = editing && Array.isArray(editing.people) ? editing.people.slice() : [];
+  const paintPeople = () => {
+    d.querySelectorAll("[data-person]").forEach(b => b.setAttribute("aria-pressed", String(people.includes(b.dataset.person))));
+    $("[data-everyone]").setAttribute("aria-pressed", String(!people.length));
+  };
+  const dir = (window.HubDB && HubDB.staffDirectory) ? HubDB.staffDirectory() : Promise.resolve([]);
+  Promise.resolve(dir).then(list => {
+    const wrap = $(".hq-ev-people"); if(!wrap) return;
+    (list || []).filter(p => p && p.active !== false && p.user_id).sort((a, b) => String(a.display_name).localeCompare(String(b.display_name))).forEach(p => {
+      const b = document.createElement("button"); b.type = "button"; b.className = "hq-ev-chip"; b.dataset.person = p.user_id;
+      b.textContent = p.display_name || p.email || "Staff"; wrap.appendChild(b);
+    });
+    paintPeople();
+  }).catch(() => {});
+  d.onclick = (e) => {
+    if(e.target === d){ close(); return; }
+    const sw = e.target.closest(".hq-sw"); if(sw){ color = sw.dataset.sw; paint(); return; }
+    if(e.target.closest("[data-everyone]")){ people = []; paintPeople(); return; }
+    const pb = e.target.closest("[data-person]");
+    if(pb){ const id = pb.dataset.person; people = people.includes(id) ? people.filter(x => x !== id) : people.concat(id); paintPeople(); return; }
+  };
+  // fill
+  const t0 = editing ? M.evTimes(editing) : null;
+  $("#hq-ev-title").value = editing ? editing.title || "" : "";
+  $("#hq-ev-date").value = editing ? editing.date : (opts.date || todayKey());
+  $("#hq-ev-type").value = editing ? (EVENT_TYPES.some(t => t[0] === editing.type) ? editing.type : "other") : "event";
+  $("#hq-ev-note").value = editing ? editing.note || "" : "";
+  $("#hq-ev-allday").checked = editing ? t0.allDay : $("#hq-ev-type").value === "holiday";
+  $("#hq-ev-start").value = editing ? (t0.allDay ? "" : editing.start) : (opts.start || "09:00");
+  $("#hq-ev-end").value = editing ? (t0.allDay ? "" : (editing.end || addHour(editing.start))) : addHour(opts.start || "09:00");
+  $("#hq-ev-date").min = `${today.getFullYear() - 1}-01-01`; $("#hq-ev-date").max = `${today.getFullYear() + 2}-12-31`;
+  paint(); syncAllDay();
+  $("#hq-ev-type").onchange = () => { if($("#hq-ev-type").value === "holiday"){ $("#hq-ev-allday").checked = true; syncAllDay(); } paint(); };
+  $("#hq-ev-allday").onchange = syncAllDay;
+  let endTouched = !!editing;
+  $("#hq-ev-end").oninput = () => { endTouched = true; };
+  $("#hq-ev-start").oninput = () => { if(!endTouched) $("#hq-ev-end").value = addHour($("#hq-ev-start").value); };
   d.querySelectorAll("[data-x]").forEach(b => b.onclick = close);
-  d.onclick = (e) => { if(e.target === d) close(); };
   d.onkeydown = (e) => { if(e.key === "Escape") close(); };
+  const refresh = () => {
+    saveCompanyEvents();
+    try{ renderCompanyCalendarPanel(); renderOperationsDashboard(); renderBothCalendars(); }catch(e){}
+    if(window.hqCal && hqCal.reload) try{ hqCal.reload(); }catch(e){}
+    loadCompanyEventsFromDb();
+  };
+  if(editing) $("[data-del]").onclick = async () => {
+    if(!(await hqConfirm(`Delete “${editing.title || "this event"}”? It comes off everyone’s calendar.`))) return;
+    try{ await DB.remove("hub_calendar_events", editing.id); }
+    catch(err){ hhNotice(`Couldn’t delete it: ${err && err.message || ""}`); return; }
+    companyEvents = companyEvents.filter(e => e.id !== editing.id);
+    refresh(); close(); showToast(`Deleted ${editing.title || "the event"}`);
+  };
   $("form").onsubmit = async (e) => {
     e.preventDefault();
     const title = $("#hq-ev-title").value.trim(), date = $("#hq-ev-date").value;
     if(!title || !/^\d{4}-\d{2}-\d{2}$/.test(date)){ hhNotice(!title ? "Add what the event is." : "Pick the event’s date."); return; }
+    // The calendar shows Mon to Fri only, so a weekend event would never be seen.
+    if(isWeekendKey(date)){ hhNotice("That’s a weekend. The calendar shows Monday to Friday, so pick a weekday."); $("#hq-ev-date").focus(); return; }
     // A date in an earlier year (or years ahead) is almost always a typo in the year; a past day this year can be logged
     // after the fact, so it only asks.
     const yr = +date.slice(0, 4), thisYr = today.getFullYear();
-    if(yr < thisYr || yr > thisYr + 2){ hhNotice(`That date is in ${yr}. Check the year, then try again.`); $("#hq-ev-date").focus(); return; }
-    if(date < todayKey() && !(await hqConfirm(`${fmtDateYear(date)} has already passed. Add the event anyway?`, { ok: "Add event", danger: false }))) return;
-    const ev = { id: `event-${Date.now()}`, title, date, type: $("#hq-ev-type").value || "event", note: $("#hq-ev-note").value.trim() };
-    const btn = $("[data-save]"); btn.disabled = true; btn.textContent = "Adding…";
+    if(yr < thisYr || yr > thisYr + 2){ if(!(editing && editing.date === date)){ hhNotice(`That date is in ${yr}. Check the year, then try again.`); $("#hq-ev-date").focus(); return; } }
+    const type = $("#hq-ev-type").value || "event";
+    const allDay = allDayOn() || type === "holiday";
+    const start = $("#hq-ev-start").value, end = $("#hq-ev-end").value || addHour(start);
+    if(!allDay){
+      if(M.toMin(start) == null){ hhNotice("Pick a start time, or turn on All day."); $("#hq-ev-start").focus(); return; }
+      if(M.toMin(end) <= M.toMin(start)){ hhNotice("End time has to be after the start."); $("#hq-ev-end").focus(); return; }
+    }
+    if(!editing && date < todayKey() && !(await hqConfirm(`${fmtDateYear(date)} has already passed. Add the event anyway?`, { ok: "Add event", danger: false }))) return;
+    const ev = Object.assign({}, editing || {}, { id: editing ? editing.id : `event-${Date.now()}`, title, date, type,
+      note: $("#hq-ev-note").value.trim(), allDay, color: paint(), people: people.slice() });
+    if(allDay){ delete ev.start; delete ev.end; } else { ev.start = start; ev.end = end; }
+    if(!color) ev.color = null;
+    const btn = $("[data-save]"), label = btn.textContent; btn.disabled = true; btn.textContent = editing ? "Saving…" : "Adding…";
     try{
       await DB.put("hub_calendar_events", ev.id, ev);
     }catch(err){
-      btn.disabled = false; btn.textContent = "Add event";
-      hhNotice(`Couldn’t add the event: ${err && err.message || ""}`);
+      btn.disabled = false; btn.textContent = label;
+      hhNotice(`Couldn’t save the event: ${err && err.message || ""}`);
       return;
     }
-    companyEvents.push(ev);
-    saveCompanyEvents();
-    renderCompanyCalendarPanel();
-    renderOperationsDashboard();
-    renderBothCalendars();
-    loadCompanyEventsFromDb();
-    close();
-    showToast(`Added ${title} on ${fmtDateYear(date)}`);
+    companyEvents = companyEvents.filter(x => x.id !== ev.id).concat(ev);
+    refresh(); close();
+    showToast(`${editing ? "Saved" : "Added"} ${title} on ${fmtDateYear(date)}`);
   };
   d.hidden = false; document.body.classList.add("sa-dialog-open");
   setTimeout(() => $("#hq-ev-title").focus(), 60);

@@ -14,7 +14,7 @@ const PAGES = [
   ['heroclub', '.sb-hc-banner', p => p.evaluate(() => window.sbHcTab && window.sbHcTab('rec')), '@#hh-rec-list .sb-hc-post'],
   ['profiles', '.emp-row'],
   ['announcements', '#ann-feed .ann-card'],
-  ['calendar', '.hq-cal-chip'],
+  ['calendar', '#calendar .hq-ev, #calendar .hcw-ad'],
   ['pwlog', '#pw-entries tbody tr'],
   ['digest', '#digest-root .dg-tn']
 ];
