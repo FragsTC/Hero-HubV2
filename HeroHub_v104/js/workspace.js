@@ -285,7 +285,7 @@
       (j.length ? '<ul class="ws-list">' + j.slice(0, 30).map(function(x){
         var c = x.cust || {};
         return '<li class="ws-row ws-jrow"><span class="ws-time">' + esc(time(x.start)) + '</span><span class="ws-row-main is-static"><span class="ws-row-t">' + esc(c.name || 'Job') + '</span>' +
-          '<span class="ws-row-m"><span>' + esc(x.service || '') + '</span>' + (c.street ? '<span>' + esc(c.street) + '</span>' : '') + '</span></span></li>';
+          '<span class="ws-row-m">' + (x.acct === 'cary' ? '<span>Cary</span>' : '') + '<span>' + esc(x.service || '') + '</span>' + (c.street ? '<span>' + esc(c.street) + '</span>' : '') + '</span></span></li>';
       }).join('') + '</ul>' : '<p class="ws-empty-say">No jobs today</p>') + '</section>';
   }
   function doneWeekCard(){

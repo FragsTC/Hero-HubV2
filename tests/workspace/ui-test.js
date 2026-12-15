@@ -25,7 +25,8 @@ function fixtures() {
   fx.tables.hub_projects = [{ id: 'pA', name: 'Bids', owner: 'u1', members: [], status: 'active', created_by: 'u1' }];
   fx.tables.hub_goals = [];
   it('i1').project_id = 'pA'; it('i3').project_id = 'pA';
-  fx.rpc.hub_sm_jobs = { data: [{ id: 'j1', start: TODAY + 'T09:30:00', cust: { name: 'Meadowmont HOA', street: 'Meadowmont Ln' }, service: 'Window cleaning' }] };
+  fx.rpc.hub_sm_jobs = { data: [{ id: 'j1', start: TODAY + 'T09:30:00', cust: { name: 'Meadowmont HOA', street: 'Meadowmont Ln' }, service: 'Window cleaning' },
+    { id: 'j2', acct: 'cary', start: TODAY + 'T11:00:00', cust: { name: 'Zz Cary Customer', street: 'Zz Cary Ln' }, service: 'Gutter cleaning' }] };
   return fx;
 }
 async function openWs(browser, o = {}) {
@@ -93,6 +94,8 @@ const CASES = {
     const up = await p.evaluate(() => window.__bdCalls.filter(c => c.table === 'hub_board_item_seen' && c.write === 'upsert'));
     check(up.length === 1 && up[0].values.length === 2, 'seen written ' + JSON.stringify(up));
     check(await p.$eval('#ws-root .ws-jobs', e => e.innerText.includes('Meadowmont HOA')), 'jobs');
+    const cary = await p.$$eval('#ws-root .ws-jrow', rs => rs.map(r => /\bCary\b/.test(r.querySelector('.ws-row-m').innerText)));
+    check(JSON.stringify(cary) === '[false,true]', 'Cary label on the Cary job only: ' + JSON.stringify(cary));
     const dk = await openWs(browser, { viewport: VP.desktop });
     check(!(await dk.page.$('#ws-root .ws-jobs')), 'no jobs card on desktop');
     check(!(await dk.page.$('#ws-root .ws-first')) && !(await dk.page.$('#ws-root .ws-tl-side')), 'no Do this first card on desktop');

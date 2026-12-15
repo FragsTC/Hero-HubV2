@@ -1,4 +1,7 @@
-// hq-widget v5: summary for the Hero HQ iPhone widgets (Claude app widgets).
+// hq-widget v9: summary for the Hero HQ iPhone widgets (Claude app widgets).
+// v9 (Tim 2026-12-15): jobs from the Cary ServiceMinder account (hub_sm_cary_jobs) count too, same crews, trucks and
+// goal (the $27K/week goal is Durham and Cary combined). Cary agent ids are the same ids as Durham's. Cary jobs booked
+// on an agent named "(Q/L)" are left out, as in sm-widgets. Cary estimate visits use the same QUOTES agent (25668).
 // GET, public on purpose (Tim approved 2026-12-15): a Claude widget cannot hold a login.
 // Counts, times, towns, truck numbers, and month revenue vs goal (dollars approved by Tim 2026-12-15).
 // Never customer names, addresses or phones. Staff appear by first name only (Tim approved 2026-12-15, leaderboard and upsells). verify_jwt off; reads server side. Cached 5 minutes. Task rows show customers as first name + last initial only (Tim picked this 2026-12-15).
@@ -17,6 +20,7 @@ const etHour = (d: Date) => Number(new Intl.DateTimeFormat("en-US", { timeZone: 
 const ONSITE = 2, DONE = 3, CANCELLED = 4;
 const QUOTES_AGENT = 25668; // the QUOTES calendar in ServiceMinder = estimate visits
 const LEADS_FROM = "2026-12-15"; // first_seen is only real from this day (first full sync was 12-14)
+const CARY_SEEN_FROM = "2026-12-16T05:00:00Z"; // Cary first_seen starts with migration 20261215230000 (Dec 15), so earlier is not a booking day
 const DURHAM = { lat: 35.994, lng: -78.8986 };
 const UPSELL_PER_TECH = 500; // Tim 2026-12-15: monthly upsell goal is $500 per tech
 
@@ -56,8 +60,9 @@ Deno.serve(async (req) => {
     const to = new Date(Math.max(Date.parse(addDays(monday, 7) + "T12:00:00Z"), Date.parse(addDays(monthStart, 32) + "T12:00:00Z"), now.getTime() + 60 * 3600000)).toISOString();
     const startOfWeek = new Date(Date.parse(monday + "T00:00:00Z") - 86400000).toISOString();
 
-    const [jobsR, daysR, setR, agentsR, goalR, quotesR, propsR, boardR, bidsR, upsR, staffR, lbR] = await Promise.all([
+    const [jobsR, caryR, daysR, setR, agentsR, goalR, quotesR, propsR, boardR, bidsR, upsR, staffR, lbR] = await Promise.all([
       db.from("hub_sm_jobs").select("status,start_at,agent_ids,cust_city,service,total,first_seen").eq("removed", false).gte("start_at", from).lt("start_at", to),
+      db.from("hub_sm_cary_jobs").select("id,status,start_at,agent_ids,agent_names,cust_city,service,total,first_seen").gte("start_at", from).lt("start_at", to),
       db.from("hub_ontime_days").select("result,review_result,checkin_at,minutes_late").eq("day", today).eq("is_test", false),
       db.from("hub_ontime_settings").select("shadow_mode").limit(1),
       db.from("hub_sm_agents").select("id,kind,truck"),
@@ -71,10 +76,14 @@ Deno.serve(async (req) => {
       db.from("hub_leaderboard").select("data").gte("data->>date", monthStart),
     ]);
     if (jobsR.error || daysR.error) throw new Error("read failed");
+    // Cary: a read error leaves Cary out rather than failing every widget.
+    const caryRows = (caryR.error ? [] : caryR.data ?? [])
+      .filter((j) => !(j.agent_names ?? []).some((n: string) => /\(Q\/L\)/i.test(String(n))))
+      .map(({ id: _id, agent_names: _n, ...j }) => ({ ...j, first_seen: j.first_seen && j.first_seen >= CARY_SEEN_FROM ? j.first_seen : null }));
 
     const agents = new Map<number, { kind: string; truck: string | null }>();
     for (const a of agentsR.data ?? []) agents.set(Number(a.id), { kind: a.kind, truck: a.truck });
-    const all = (jobsR.data ?? []).filter((j) => j.status !== CANCELLED).map((j) => ({ ...j, d: etDay(new Date(j.start_at)) }));
+    const all = [...(jobsR.data ?? []), ...caryRows].filter((j) => j.status !== CANCELLED).map((j) => ({ ...j, d: etDay(new Date(j.start_at)) }));
     const work = all.filter((j) => !(j.agent_ids ?? []).map(Number).includes(QUOTES_AGENT)); // estimate visits are not revenue jobs
     const todayJobs = work.filter((j) => j.d === today).sort((a, b) => a.start_at.localeCompare(b.start_at));
     const crewKey = (j: typeof work[number]) => (j.agent_ids ?? []).slice().sort().join(",");
@@ -232,7 +241,8 @@ Deno.serve(async (req) => {
 
     const [wx] = await Promise.all([rain(todayJobs)]);
     const body = {
-      v: 5,
+      v: 9,
+      cary: !caryR.error,
       day: today,
       at: now.toISOString(),
       jobs: { total: todayJobs.length, done, onSite, toGo: todayJobs.length - done - onSite, crews: crews.size },

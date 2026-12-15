@@ -8,7 +8,9 @@
 //   "account": "durham" (default) or "cary" picks the ServiceMinder key. Cary rows go to hub_sm_cary_jobs.
 //   {"kind":"sync","account":"cary","from","through"}  the 20-minute Cary job (same as pull).
 // Pacing: one request at a time, 1 second apart, Take 500, stop on the first error.
-// Stores name, town, service, total, date, status, agents. Never phones or street addresses.
+// Durham history (hub_sm_history): name, town, service, total, date, status, agents. Never phones or street addresses.
+// Cary (hub_sm_cary_jobs, v6): also street, zip, phone, duration and line items, because Hero HQ's Jobs page shows
+// Cary jobs to the techs who work them. Phones are kept only for jobs in the last 90 days (as on hub_sm_jobs).
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { mapAppointment } from "./sm-map.js";
 
@@ -60,6 +62,9 @@ async function pull(from: string, through: string, account: string) {
     const rows = list.map(mapAppointment).filter(Boolean).map((m) => ({
       id: m.id, contact_id: m.contact_id, start_local: m.start_local, status: m.status, service: m.service, total: m.total,
       agents: m.agents, name: m.cust?.name ?? null, city: m.cust?.city ?? null,
+      // Cary only (v6): what the Hero HQ Jobs page shows a tech. hub_sm_cary_apply keeps phones for recent jobs only.
+      ...(cary ? { street: m.cust?.street ?? null, zip: m.cust?.zip ?? null, phone: m.cust?.phone ?? null,
+                   duration_min: m.duration_min, lines: m.lines } : {}),
     }));
     seen += list.length;
     if (cary) all.push(...rows);
