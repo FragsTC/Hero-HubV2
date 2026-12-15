@@ -159,6 +159,10 @@
   }
   // Background refreshes (timer, board changes) wait while a sheet is open, so typing and pickers aren't wiped.
   function paint(){ if(S.sheet && document.querySelector('#ws-root .ws-sheet')) return; render(); }
+  function scroller(el){
+    for(var p = el.parentElement; p && p !== document.body; p = p.parentElement){ var o = getComputedStyle(p).overflowY; if((o === 'auto' || o === 'scroll') && p.scrollHeight > p.clientHeight) return p; }
+    return document.scrollingElement;
+  }
   function render(){
     var r = rootEl(); if(!r) return;
     var br = document.getElementById('boards-root');
@@ -173,10 +177,13 @@
       else if(!S.loaded) body = '<div class="ws-loading" aria-busy="true">Loading…</div>';
       else body = S.tab === 'today' ? todayHtml() : tasksHtml();
     }
-    var keep = r.querySelector('.ws-body') ? r.querySelector('.ws-body').scrollTop : 0;
+    // Keep the page where it is: hold the old height while the content is swapped, then put the scroll back.
+    var sc = scroller(r), top = sc ? sc.scrollTop : 0, keep = r.querySelector('.ws-body') ? r.querySelector('.ws-body').scrollTop : 0;
+    r.style.minHeight = r.offsetHeight ? r.offsetHeight + 'px' : '';
     r.innerHTML = head() + '<div class="ws-body" data-ws-view="' + S.tab + '">' + body + '</div>' + sheetHtml();
     if(keep) r.querySelector('.ws-body').scrollTop = keep;
-    requestAnimationFrame(snapRows);
+    if(sc) sc.scrollTop = top;
+    requestAnimationFrame(function(){ snapRows(); r.style.minHeight = ''; if(sc && Math.abs(sc.scrollTop - top) > 1) sc.scrollTop = top; });
   }
 
   // ---------- row snapping (desktop Today): cards in a row share one height, tallest card up to the next 60px, min 360 ----------

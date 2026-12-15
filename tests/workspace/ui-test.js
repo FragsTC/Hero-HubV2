@@ -214,6 +214,26 @@ CASES.hardening = async function (browser) {
   check(!(await rpc(q, 'hub_board_set')).length, 'read-only swipe wrote');
   await m.close();
 };
+CASES.scroll = async function (browser) {
+  for (const vp of [VP.desktop, VP.phone]) {
+    const s = await openWs(browser, { viewport: vp });
+    const p = s.page;
+    if (vp === VP.phone) await tab(p, 'tasks');
+    const before = await p.evaluate(() => {
+      const r = document.getElementById('ws-root'); let sc = document.scrollingElement;
+      for (let x = r.parentElement; x && x !== document.body; x = x.parentElement) { const o = getComputedStyle(x).overflowY; if ((o === 'auto' || o === 'scroll') && x.scrollHeight > x.clientHeight) { sc = x; break; } }
+      sc.scrollTop = sc.scrollHeight; window.__sc = sc; window.__low = sc.scrollTop;
+      const t0 = performance.now(); const tick = () => { window.__low = Math.min(window.__low, sc.scrollTop); if (performance.now() - t0 < 1500) requestAnimationFrame(tick); }; requestAnimationFrame(tick);
+      return sc.scrollTop;
+    });
+    const sel = vp === VP.phone ? '#ws-root [data-ws-row="i6"] .ws-chk' : '#ws-root .ws-first [data-ws-done]';
+    await p.evaluate((q) => document.querySelector(q).click(), sel);
+    await p.waitForTimeout(1600);
+    const after = await p.evaluate(() => window.__low);   // lowest scroll seen in any frame
+    check(before > 0 && Math.abs(after - before) <= 2, (vp === VP.phone ? 'phone' : 'desktop') + ' page moved ' + before + ' -> ' + after);
+    await s.close();
+  }
+};
 if (require.main === module) (async () => {
   const want = process.argv[2] || 'all';
   const names = want === 'all' ? Object.keys(CASES) : want.split(',');
