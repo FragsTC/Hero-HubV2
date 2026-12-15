@@ -288,7 +288,7 @@
   function phoneMore(){
     var other = FO.truck === '__other';
     return '<details class="myd-more"' + (other || FO.moreOpen ? ' open' : '') + ' ontoggle="foMoreToggle(this.open)"><summary>More options' + ic('chevron-down', 18) + '</summary><div class="myd-more-b">' + modeSwitch() + personBox() +
-      '<button type="button" class="tk-other' + (other ? ' on' : '') + '" role="radio" aria-checked="' + other + '" onclick="foPickTruck(\'__other\')"><span class="tk-plus">' + ic('plus', 22) + '</span><span><strong>Other Vehicle</strong><small>Maverick, a rental, a personal truck…</small></span></button>' +
+      '<button type="button" class="tk-other' + (other ? ' on' : '') + '" role="radio" aria-checked="' + other + '" onclick="foPickTruck(\'__other\')"><span class="tk-plus">' + ic('plus', 22) + '</span><span><strong>Other vehicle</strong><small>Maverick, a rental, a personal truck…</small></span></button>' +
       (other ? '<div class="fx-field tk-other-name"><label for="fo-other-truck">Vehicle name</label><input class="fx-input" id="fo-other-truck" maxlength="40" value="' + esc(FO.otherTruck) + '" placeholder="e.g. Maverick" oninput="foSetOther(this.value)"></div>' : '') +
       (FO.mode === 'start' ? milesField() : '') + '</div></details>';
   }
@@ -401,7 +401,7 @@
     var list = trucks(), u = FO.mode === 'start' ? usual() : '';
     var other = FO.truck === '__other';
     return '<div class="tk-list" role="radiogroup" aria-label="Truck">' + list.map(function(t){ return truckRow(t, u); }).join('') +
-      '<button type="button" class="tk-other' + (other ? ' on' : '') + '" role="radio" aria-checked="' + other + '" onclick="foPickTruck(\'__other\')"><span class="tk-plus">' + ic('plus', 22) + '</span><span><strong>Other Vehicle</strong><small>Maverick, a rental, a personal truck…</small></span></button></div>' +
+      '<button type="button" class="tk-other' + (other ? ' on' : '') + '" role="radio" aria-checked="' + other + '" onclick="foPickTruck(\'__other\')"><span class="tk-plus">' + ic('plus', 22) + '</span><span><strong>Other vehicle</strong><small>Maverick, a rental, a personal truck…</small></span></button></div>' +
       (other ? '<div class="fx-field tk-other-name"><label for="fo-other-truck">Vehicle name</label><input class="fx-input" id="fo-other-truck" maxlength="40" value="' + esc(FO.otherTruck) + '" placeholder="e.g. Maverick" oninput="foSetOther(this.value)"></div>' : '');
   }
   function meterHtml(id, last){

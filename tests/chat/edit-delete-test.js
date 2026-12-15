@@ -59,7 +59,7 @@ const CASES = {
     await wait(d.page, 200);
     const st = await d.page.evaluate(() => ({ val: document.getElementById('tc-input').value, bar: (document.getElementById('tc-reply-bar') || {}).innerText || '', editing: !!document.querySelector('#tc-messages .tc-msg.is-editing') }));
     check(st.val === m.text, 'box not filled with the message: ' + st.val);
-    check(/Editing Message/.test(st.bar) && st.editing, 'edit bar / highlight missing: ' + st.bar);
+    check(/Editing message/.test(st.bar) && st.editing, 'edit bar / highlight missing: ' + st.bar);
     await d.page.fill('#tc-input', 'Team meeting moved to 8:00. Coffee is still on me.');
     await d.page.press('#tc-input', 'Enter');
     await wait(d.page, 600);

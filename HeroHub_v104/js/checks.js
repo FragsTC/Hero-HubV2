@@ -354,7 +354,7 @@
         (ins.length ? '<div class="pc-h">' + moneyRound(sumOf(ins)) + ' <small>turned in</small></div><div class="pc-s">' + plural(ins.length, 'check', 'checks') + ' in the last 7 days</div>' + phoneRows(ins, function(r){ return esc(shortName(r.created_by_name)) + ', ' + esc(fmtShort(key(new Date(r.received_at)))); }, function(){ return ic('check', 20); })
           : '<div class="pc-h">None this week</div><div class="pc-s pgm-none">Nothing turned in this week.</div>') + '</section>';
     }
-    h += '<button type="button" class="pc pgm-morebtn ckp-more" data-ck-pmore aria-expanded="' + phoneMore + '"><span class="pgm-grow"><b>All Checks</b><small>Filters, received checks' + (mgr ? ' and the Monday summary' : '') + '</small></span>' + ic('chevron-down', 20) + '</button>';
+    h += '<button type="button" class="pc pgm-morebtn ckp-more" data-ck-pmore aria-expanded="' + phoneMore + '"><span class="pgm-grow"><b>All checks</b><small>Filters, received checks' + (mgr ? ' and the Monday summary' : '') + '</small></span>' + ic('chevron-down', 20) + '</button>';
     return h + '</div>';
   }
   // Dot chart: across = days out (to 21+), size = amount, colour = past its reminder (red), within 3 days of it

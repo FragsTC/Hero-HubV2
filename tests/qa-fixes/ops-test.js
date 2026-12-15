@@ -290,7 +290,7 @@ const CASES = {
     const p = d.page;
     await p.evaluate(() => goTo('forms')); await sleep(p, 1200);
     const fill = await p.$$eval('#forms button, #forms .fm-card-go', b => b.map(x => x.textContent.trim()).filter(t => /^fill in$/i.test(t)));
-    check(fill.every(t => t === 'Fill In'), 'Fill in labels ' + fill.join(','));
+    check(fill.every(t => t === 'Fill in'), 'Fill in labels ' + fill.join(','));
     await done(d);
   },
   // Nothing in this area reaches the live project.

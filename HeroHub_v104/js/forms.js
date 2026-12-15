@@ -136,7 +136,7 @@
       return '<button type="button" class="fx-card fm-card" onclick="hqForms.fill(\'' + esc(t.id) + '\')">' +
         '<span class="fm-card-ic">' + icon(t.id === 'damage-waiver' ? 'shield-check' : 'document', 24) + '</span>' +
         '<span class="fm-card-t"><strong>' + esc(t.title || 'Untitled form') + '</strong><span>' + esc(t.intro || 'Customer details and a signature.') + '</span></span>' +
-        '<span class="fm-card-go">' + icon('pen-new', 18) + '<span>Fill In</span></span></button>';
+        '<span class="fm-card-go">' + icon('pen-new', 18) + '<span>Fill in</span></span></button>';
     }).join('') + '</div>' : (window.hqEmpty ? window.hqEmpty({ icon: 'document', title: 'No forms yet', text: mgr ? 'Add a form in Manage forms.' : 'A manager hasn’t added any forms yet.', card: true, compact: true }) : '');
 
     // Phones and small tablets (css/pgx-gear.css): the blue hero card (js/page-hero.js) carries the first form with

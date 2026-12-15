@@ -732,7 +732,7 @@ function hcHero() {
       '<section class="pc pc-b hcp-card" aria-label="Visits a year"><div class="pc-top"><span class="pc-l">Visits a year</span></div><div class="pgx-seg is-lt" role="group" aria-label="Visits a year"><i class="pgx-th"></i>' +
         TIERS.map((t, k) => '<button type="button" data-k="' + k + '" data-hc-ptier="' + t + '" aria-pressed="false" aria-label="' + PLANS.small[t].visits + ' visits a year, ' + PLAN_META[t].label + '">' + PLANS.small[t].visits + ' visits</button>').join('') + '</div></section>' +
       '<section class="pc pc-g hcp-card" aria-label="What’s included"><div class="pc-top"><span class="pc-l" id="hc-pil">What’s included</span></div><div class="pc-h" id="hc-pih"></div><div class="pc-s" id="hc-pis"></div><div class="pc-rows" id="hc-pinc"></div></section>' +
-      '<button type="button" class="pgm-card pgm-morebtn" data-hc-pmore aria-expanded="false"><span class="pgm-grow"><b>Sales Tool</b><small>Plan cards, talking points, the custom quote and printing</small></span>' + (window.hhIcon ? hhIcon('chevron-down', 20) : '') + '</button></div>');
+      '<button type="button" class="pgm-card pgm-morebtn" data-hc-pmore aria-expanded="false"><span class="pgm-grow"><b>Sales tool</b><small>Plan cards, talking points, the custom quote and printing</small></span>' + (window.hhIcon ? hhIcon('chevron-down', 20) : '') + '</button></div>');
     const pg = document.getElementById('hc-pgm');
     pg.addEventListener('click', e => hcPick(e.target));
   }
@@ -2457,7 +2457,7 @@ function tcPaintEditBar(){
   if(!bar)return;
   if(!tcEditing){if(bar.classList.contains('is-edit')){bar.classList.remove('is-edit');bar.hidden=true;bar.innerHTML='';tcPaintReply();}return;}
   bar.hidden=false;bar.classList.add('is-edit');
-  bar.innerHTML=tcIco('edit',18)+'<div class="tc-reply-text"><b>Editing Message</b><span>'+(window.matchMedia&&matchMedia('(pointer: coarse)').matches?'Tap Send to save':'Enter to save, Escape to cancel')+'</span></div><button type="button" class="tc-icon-btn" aria-label="Cancel editing">'+tcIco('x',18)+'</button>';
+  bar.innerHTML=tcIco('edit',18)+'<div class="tc-reply-text"><b>Editing message</b><span>'+(window.matchMedia&&matchMedia('(pointer: coarse)').matches?'Tap Send to save':'Enter to save, Escape to cancel')+'</span></div><button type="button" class="tc-icon-btn" aria-label="Cancel editing">'+tcIco('x',18)+'</button>';
   bar.querySelector('button').onclick=function(){tcStopEdit(true);};
   if(inp)inp.setAttribute('aria-label','Edit message');
 }

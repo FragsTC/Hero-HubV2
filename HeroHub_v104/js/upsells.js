@@ -329,7 +329,7 @@
         appr.length ? legend([['is-g', plural(appr.length, 'upsell') + ' approved'], ['', esc(money(sum(appr, amt))) + ' sold']]) : '<div class="pc-s">Log one after a job. It counts once a manager approves it.</div>',
         appr.length ? '<div class="pc-rows">' + appr.map(function(x){ return '<button type="button" class="pc-r" data-up-plist="approved" aria-label="' + esc((x.customer || label(x)) + ', see the full list') + '"><span class="pc-ic">' + ic('check', 20) + '</span><span class="pc-t"><b>' + esc(x.customer || label(x)) + '</b><span>' + esc((x.customer ? label(x) + ', ' : '') + (x.date ? new Date(String(x.date).slice(0, 10) + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '')) + '</span></span><span class="pc-amt">+' + money2(earned(x)) + '</span>' + chev + '</button>'; }).join('') + '</div>' : '');
     }
-    return h + '<button type="button" class="pgm-card pgm-morebtn" data-up-pmore aria-expanded="' + phoneMore + '"><span class="pgm-grow"><b>All Upsells</b><small>Other months, what’s selling' + (mgr ? ', payroll' : '') + ' and every upsell</small></span>' + ic('chevron-down', 20) + '</button></div>';
+    return h + '<button type="button" class="pgm-card pgm-morebtn" data-up-pmore aria-expanded="' + phoneMore + '"><span class="pgm-grow"><b>All upsells</b><small>Other months, what’s selling' + (mgr ? ', payroll' : '') + ' and every upsell</small></span>' + ic('chevron-down', 20) + '</button></div>';
   }
   // Managers: set, change or clear the goal from the month on view onward.
   function editGoal(){

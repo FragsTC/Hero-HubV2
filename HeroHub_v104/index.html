@@ -313,8 +313,8 @@ document.addEventListener("click",function(e){
     <div class="hh-v18-quick-actions hh75-action-cards" aria-label="Dashboard quick actions">
       <button class="hh75-action-card" onclick="hubSwitchTab('chat');setTimeout(function(){goTo('teamchat')},120)"><em aria-hidden="true">💬</em><span>Chat</span><b>Chat</b><small>Open team messages</small></button>
       <button class="hh75-action-card" onclick="hubSwitchTab('operations');setTimeout(function(){goTo('timeoff')},120)"><em aria-hidden="true">📅</em><span>PTO</span><b>Time Off</b><small>Request or review PTO</small></button>
-      <button class="hh75-action-card" onclick="hubSwitchTab('operations');setTimeout(function(){goTo('assets')},120)"><em aria-hidden="true">🧰</em><span>Tools</span><b>Tools &amp; Equipment</b><small>Check out, check in, your tools</small></button>
-      <button class="hh75-action-card" onclick="hubSwitchTab('tools');setTimeout(function(){goTo('pwlog')},120)"><em aria-hidden="true">⏱</em><span>Hours</span><b>Pressure Washer Hours</b><small>Log engine hours</small></button>
+      <button class="hh75-action-card" onclick="hubSwitchTab('operations');setTimeout(function(){goTo('assets')},120)"><em aria-hidden="true">🧰</em><span>Tools</span><b>Tools &amp; equipment</b><small>Check out, check in, your tools</small></button>
+      <button class="hh75-action-card" onclick="hubSwitchTab('tools');setTimeout(function(){goTo('pwlog')},120)"><em aria-hidden="true">⏱</em><span>Hours</span><b>Pressure washer hours</b><small>Log engine hours</small></button>
       <button class="hh75-action-card" onclick="hubSwitchTab('tools');setTimeout(function(){goTo('pricing')},120)"><em aria-hidden="true">🧮</em><span>Quote</span><b>Residential Quote</b><small>Price a home job</small></button>
     </div>
 
@@ -462,7 +462,7 @@ document.addEventListener("click",function(e){
     <div class="hh-v23-dashboard-grid hh-v23-secondary-grid">
       <section class="hh-v23-panel">
         <div class="hh-v23-panel-head">
-          <div><span>My Tools</span><strong>Assigned Assets</strong></div>
+          <div><span>My Tools</span><strong>Assigned assets</strong></div>
           <button onclick="hubSwitchTab('operations');setTimeout(function(){goTo('assets');if(typeof assetTab==='function')assetTab('my-tools')},120)">Open</button>
         </div>
         <div id="hh-v23-my-assets" class="hh-v23-feed-list">No assigned assets</div>
@@ -470,7 +470,7 @@ document.addEventListener("click",function(e){
 
       <section class="hh-v23-panel">
         <div class="hh-v23-panel-head">
-          <div><span>Hero Feed</span><strong>Company Activity</strong></div>
+          <div><span>Hero Feed</span><strong>Company activity</strong></div>
           <div class="hq-feed-actions"><button onclick="hubSwitchTab('operations');setTimeout(function(){goTo('leaderboard')},120)">Leaderboard</button></div>
         </div>
         <div id="hh-v23-hero-feed" class="hh-v23-feed-list">No recent activity yet</div>
@@ -479,7 +479,7 @@ document.addEventListener("click",function(e){
 
     <section id="hh-v23-cert-alerts" class="hh-v23-panel hh-v23-manager-only" style="display:none">
       <div class="hh-v23-panel-head">
-        <div><span>Certifications</span><strong>Expiring Soon</strong></div>
+        <div><span>Certifications</span><strong>Expiring soon</strong></div>
         <button onclick="hubSwitchTab('operations');setTimeout(function(){goTo('profiles')},120)">Profiles</button>
       </div>
       <div id="hh-v23-cert-list" class="hh-v23-feed-list">No certification alerts</div>
