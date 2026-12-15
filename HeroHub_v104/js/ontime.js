@@ -22,12 +22,18 @@
 //   Settings  every On-Time setting (hub_ontime_settings). Admins edit and save (hub_ontime_settings_set); managers
 //             read only. Admins also get a Test Mode tab: a fake date, time and location for this device
 //             (js/ontime-checkin.js reads it), and Clear My Test Check-Ins.
+// Step 4: auto No Check-In rows (the database marks them an hour after the start time) show as No Check-In with that
+// reason; the Scorecard shows Loses Bonus when shadow mode is off and a tech's counted late starts (days recorded with
+// shadow mode off) reach the limit, with a Bonus column on laptops, a badge on phone cards, a line in the tech's month
+// and a Loses Bonus column in Export CSV. Test Mode has Run No Check-In Check (hub_ontime_test_autocheck): the
+// marker for the fake date and time, on the admin's own test day only.
 // Database: hub_ontime_board, hub_ontime_settings, hub_ontime_settings_set, hub_ontime_clear_my_tests
 // (docs/migrations/20261214120000_ontime_step1.sql); hub_ontime_first_jobs, hub_ontime_first_job_set,
 // hub_ontime_first_jobs_import, hub_ontime_geocode_set, hub_ontime_test_job, hub_ontime_test_job_set and the hub-geocode
 // Edge Function (docs/migrations/20261215120000_ontime_step2.sql, docs/edge-functions/hub-geocode/); hub_ontime_excuse,
 // hub_ontime_unexcuse, hub_ontime_review, hub_ontime_scorecard, hub_ontime_tech_month
-// (docs/migrations/20261216120000_ontime_step3.sql).
+// (docs/migrations/20261216120000_ontime_step3.sql); hub_ontime_scorecard (replaced), hub_ontime_test_autocheck
+// (docs/migrations/20261217120000_ontime_step4.sql).
 (function(){
   'use strict';
   var SHOW_TEST_KEY = 'hh-ontime-show-test';
@@ -98,6 +104,7 @@
       if(r.result === 'low_accuracy') line += ' · GPS within ' + meters(r.accuracy_m);
       if(r.result === 'needs_review') line += (r.minutes_late ? ' · ' + r.minutes_late + ' min late' : '') + ' · address not found on the map';
       if(r.result === 'no_checkin' && r.source === 'manual') line = 'Nothing recorded · start ' + clock(r.start_time);
+      if(r.result === 'no_checkin' && r.source === 'auto') line = autoLine(r);
       if(r.review_result){ tone = r.review_result === 'on_time' ? 'ok' : 'bad'; label = RESULT[r.review_result] + ', Reviewed'; }
       if(r.excuse_reason){ tone = 'exc'; label = 'Excused'; }
       return { tone: tone, label: label, line: line, title: t.title, addr: r.target_type === 'first_job' ? r.target_address : '', note: settledLine(r) };
@@ -107,6 +114,8 @@
     if(tg.type === 'first_job') return { tone: 'idle', label: 'Not Yet', line: 'No check-in yet · start ' + clock(st.board && st.board.start_time) + (p.reason === 'target_unknown' ? ' · address not found on the map' : ''), addr: tg.address || '' };
     return { tone: 'idle', label: 'Not Yet', line: 'No check-in yet · start ' + clock(st.board && st.board.start_time) };
   }
+  // An automatic No Check-In (step 4): nothing within an hour of the start time.
+  function autoLine(r){ return 'No check-in within an hour of the ' + clock(r.start_time) + ' start · Marked Automatically'; }
   var BADGE = { ok: 'is-ok', bad: 'is-bad', warn: 'is-warn', idle: '', off: '', exc: 'is-info' };
   // "Excused: Weather Day · Ice on the roads · by Pat" / "Reviewed by Pat: note".
   function settledLine(r){
@@ -221,7 +230,7 @@
   function picked(body, attr){ var c = body.querySelector('[' + attr + '][aria-pressed="true"]'); return c ? c.getAttribute(attr) : ''; }
   function whatHappened(r){
     if(!r) return 'Nothing recorded yet.';
-    if(r.result === 'no_checkin') return r.source === 'manual' ? 'Nothing recorded (excused ahead or after the day).' : 'No check-in by the start time.';
+    if(r.result === 'no_checkin') return r.source === 'manual' ? 'Nothing recorded (excused ahead or after the day).' : r.source === 'auto' ? 'No check-in within an hour of the start time (marked automatically). If they check in later that day, the check-in replaces it and an excuse stays.' : 'No check-in by the start time.';
     return 'Recorded: ' + (RESULT[r.result] || r.result) + (r.time_label ? ', ' + r.time_label : '') + (r.distance_m != null ? ', ' + meters(r.distance_m) + ' from the ' + String(r.target_label || 'office').toLowerCase() : '') + '.';
   }
   function noteField(id, val, label){
@@ -313,8 +322,14 @@
     c.loading = false; if(st.tab === 'score') paint();
   }
   function lateBadge(p, lim){
-    var n = +p.late_starts || 0, cls = n >= lim ? 'is-bad' : n ? 'is-warn' : 'is-ok';
+    // With the bonus counting (shadow mode off), red only when the late starts that count reach the limit.
+    var n = +p.late_starts || 0, c = st.sc.data && st.sc.data.bonus_on ? +p.counted_late_starts || 0 : n, cls = c >= lim ? 'is-bad' : n ? 'is-warn' : 'is-ok';
     return '<span class="hq-dot-badge ' + cls + '" data-ot-late="' + n + '">' + n + ' Late Start' + (n === 1 ? '' : 's') + '</span>';
+  }
+  // The bonus flag (step 4): only when shadow mode is off (bonus_on) and the counted late starts reach the limit.
+  function bonusBadge(p, d){
+    if(!d.bonus_on) return '<span class="hq-dot-badge" data-ot-bonus="shadow">Not Counting</span>';
+    return p.bonus_flag ? '<span class="hq-dot-badge is-bad" data-ot-bonus="lost">Loses Bonus</span>' : '<span class="hq-dot-badge is-ok" data-ot-bonus="ok">On Track</span>';
   }
   var COLS = [['on_time', 'On Time'], ['late', 'Late'], ['wrong_location', 'Wrong Location'], ['no_checkin', 'No Check-In'], ['review', 'Needs Review'], ['excused', 'Excused']];
   function scoreHtml(){
@@ -330,35 +345,50 @@
     if(!d) return nav + '<div class="ot-grid" aria-busy="true">' + [0, 1, 2].map(function(){ return '<div class="ot-pc is-skel"></div>'; }).join('') + '</div>';
     var lim = +d.late_limit || 2;
     var shadow = d.shadow ? '<div class="hq-alert is-info ot-shadow" data-ot-shadow>' + ic('info') + '<span><b>Shadow, Not Counting.</b> Results are recorded and shown here, but don’t count toward bonuses yet.</span></div>' : '';
-    var rule = '<p class="ot-hint">Late starts are Late, Wrong Location and No Check-In days that aren’t excused (limit ' + lim + ' a month). Excused days never count. Needs Review days count once a manager sets a result. Test check-ins are left out.</p>';
+    var rule = '<p class="ot-hint">Late starts are Late, Wrong Location and No Check-In days that aren’t excused (limit ' + lim + ' a month). No Check-In is marked automatically an hour after the start time. Excused days never count. Needs Review days count once a manager sets a result. Test check-ins are left out.' +
+      (d.bonus_on ? ' A tech at ' + lim + ' or more late starts loses the bonus. Days recorded while shadow mode was on don’t count toward it.' : '') + '</p>';
+    var lost = (d.people || []).filter(function(p){ return p.bonus_flag; }).length;
+    var flagAlert = d.bonus_on && lost ? '<div class="hq-alert is-bad ot-shadow" data-ot-bonusalert>' + ic('alert-triangle') + '<span><b>' + lost + (lost === 1 ? ' tech loses' : ' techs lose') + ' the bonus this month.</b> They reached ' + lim + ' late starts.</span></div>' : '';
     var people = d.people || [];
     if(!people.length) return nav + shadow + '<div class="ot-none m-card">' + ic('calendar-event', 22) + '<div><b>No field techs</b><p>Active field techs show here with their month.</p></div></div>';
     var list;
     if(phone()){
       list = '<div class="ot-scl">' + people.map(function(p){
-        return '<button type="button" class="ot-scc" data-ot-tech="' + esc(p.staff_id) + '"><span class="ot-scch"><span class="ot-av">' + esc(initials(p.name)) + '</span><b>' + esc(p.name) + (p.active ? '' : ' (Inactive)') + '</b>' + lateBadge(p, lim) + '</span>' +
+        return '<button type="button" class="ot-scc' + (p.bonus_flag && d.bonus_on ? ' is-flag' : '') + '" data-ot-tech="' + esc(p.staff_id) + '"><span class="ot-scch"><span class="ot-av">' + esc(initials(p.name)) + '</span><b>' + esc(p.name) + (p.active ? '' : ' (Inactive)') + '</b>' + lateBadge(p, lim) + '</span>' +
+          (p.bonus_flag && d.bonus_on ? '<span class="ot-scflag">' + bonusBadge(p, d) + '</span>' : '') +
           '<span class="ot-scg">' + COLS.map(function(k){ return '<span class="ot-scs' + (+p[k[0]] ? '' : ' is-zero') + '" data-ot-n="' + k[0] + '"><b>' + (+p[k[0]] || 0) + '</b><small>' + k[1] + '</small></span>'; }).join('') + '</span></button>';
       }).join('') + '</div>';
     } else {
-      list = '<div class="ot-sctw m-card"><table class="ot-sct"><thead><tr><th scope="col">Tech</th>' + COLS.map(function(k){ return '<th scope="col" class="is-n">' + k[1] + '</th>'; }).join('') + '<th scope="col" class="is-n">Late Starts</th></tr></thead><tbody>' +
+      list = '<div class="ot-sctw m-card"><table class="ot-sct"><thead><tr><th scope="col">Tech</th>' + COLS.map(function(k){ return '<th scope="col" class="is-n">' + k[1] + '</th>'; }).join('') + '<th scope="col" class="is-n">Late Starts</th><th scope="col">Bonus</th></tr></thead><tbody>' +
         people.map(function(p){
           return '<tr data-ot-tech="' + esc(p.staff_id) + '"><th scope="row"><button type="button" class="ot-sclink" data-ot-tech="' + esc(p.staff_id) + '"><span class="ot-av">' + esc(initials(p.name)) + '</span><span>' + esc(p.name) + (p.active ? '' : ' (Inactive)') + '</span></button></th>' +
-            COLS.map(function(k){ return '<td class="is-n' + (+p[k[0]] ? '' : ' is-zero') + '" data-ot-n="' + k[0] + '">' + (+p[k[0]] || 0) + '</td>'; }).join('') + '<td class="is-n">' + lateBadge(p, lim) + '</td></tr>';
+            COLS.map(function(k){ return '<td class="is-n' + (+p[k[0]] ? '' : ' is-zero') + '" data-ot-n="' + k[0] + '">' + (+p[k[0]] || 0) + '</td>'; }).join('') + '<td class="is-n">' + lateBadge(p, lim) + '</td><td>' + bonusBadge(p, d) + '</td></tr>';
         }).join('') + '</tbody></table></div>';
     }
-    return nav + shadow + rule + list;
+    return nav + shadow + flagAlert + rule + list;
   }
   // One tech's days for the month, in a sheet; actions re-load it and the scorecard.
   function dayItem(r){
     var title = FINAL[r.final] || r.result, tone = { on_time: 'is-ok', late: 'is-bad', wrong_location: 'is-bad', no_checkin: 'is-bad', review: 'is-warn', excused: 'is-info' }[r.final] || '';
-    var line = r.result === 'no_checkin' ? (r.source === 'manual' ? 'Nothing recorded' : 'No check-in by ' + clock(r.start_time)) :
+    var line = r.result === 'no_checkin' ? (r.source === 'manual' ? 'Nothing recorded' : r.source === 'auto' ? autoLine(r) : 'No check-in by ' + clock(r.start_time)) :
       [r.time_label, r.target_label, r.distance_m != null ? meters(r.distance_m) + ' away' : '', r.minutes_late ? r.minutes_late + ' min late' : '', r.result === 'low_accuracy' ? 'GPS within ' + meters(r.accuracy_m) : ''].filter(Boolean).join(' · ');
     var orig = (r.excuse_reason || r.review_result) && r.result !== 'no_checkin' ? 'Recorded as ' + (RESULT[r.result] || r.result) : '';
     var ex = r.excuse_reason ? '<p class="ot-ddex"><b>Excused: ' + esc(EXCUSE_LABEL[r.excuse_reason] || 'Other') + '</b>' + (r.excuse_note ? '<span>' + esc(r.excuse_note) + '</span>' : '') + '<small>' + esc(['by ' + (r.excused_by_name || 'a manager'), niceWhen(r.excused_at)].filter(Boolean).join(', ')) + '</small></p>' : '';
     var rv = r.review_result && !r.excuse_reason ? '<p class="ot-ddex"><b>Set to ' + esc(RESULT[r.review_result]) + '</b>' + (r.review_note ? '<span>' + esc(r.review_note) + '</span>' : '') + '<small>' + esc(['by ' + (r.reviewed_by_name || 'a manager'), niceWhen(r.reviewed_at)].filter(Boolean).join(', ')) + '</small></p>' : '';
-    return '<li class="ot-dd" data-ot-dd="' + esc(r.day) + '" data-ot-final="' + esc(r.final) + '"><div class="ot-ddh"><b>' + esc(dayName(r.day)) + '</b><span class="hq-dot-badge ' + tone + '">' + esc(title) + '</span></div>' +
-      '<p class="ot-pl">' + esc(line) + (orig ? ' · ' + esc(orig) : '') + '</p>' + (r.target_type === 'first_job' && r.target_address ? '<p class="ot-pl ot-paddr">' + ic('map-point', 16) + '<span>' + esc(r.target_address) + '</span></p>' : '') +
+    var sh = r.late_start && r.shadow && st.sc.data && st.sc.data.bonus_on ? '<p class="ot-pl ot-pshadow" data-ot-ddshadow>Recorded in shadow mode, doesn’t count toward the bonus</p>' : '';
+    return '<li class="ot-dd" data-ot-dd="' + esc(r.day) + '" data-ot-final="' + esc(r.final) + '" data-ot-src="' + esc(r.source) + '"><div class="ot-ddh"><b>' + esc(dayName(r.day)) + '</b><span class="hq-dot-badge ' + tone + '">' + esc(title) + '</span></div>' +
+      '<p class="ot-pl">' + esc(line) + (orig ? ' · ' + esc(orig) : '') + '</p>' + sh + (r.target_type === 'first_job' && r.target_address ? '<p class="ot-pl ot-paddr">' + ic('map-point', 16) + '<span>' + esc(r.target_address) + '</span></p>' : '') +
       ex + rv + '<div class="ot-pact">' + actionsFor(r, false) + '</div></li>';
+  }
+  function detailBonus(uid){
+    var sc = st.sc.data, p = sc && (sc.people || []).filter(function(x){ return x.staff_id === uid; })[0];
+    if(!p) return '';
+    var lim = +sc.late_limit || 2;
+    if(!sc.bonus_on) return '<p class="ot-hint" data-ot-ddbonus="shadow">Shadow mode is on, so late starts don’t count toward the bonus yet.</p>';
+    var n = +p.counted_late_starts || 0;
+    return p.bonus_flag
+      ? '<div class="hq-alert is-bad" data-ot-ddbonus="lost">' + ic('alert-triangle') + '<span><b>Loses Bonus.</b> ' + n + ' late starts counted this month (limit ' + lim + ').</span></div>'
+      : '<p class="ot-hint" data-ot-ddbonus="ok">' + n + ' of ' + lim + ' late starts counted toward the bonus this month.</p>';
   }
   function detailHtml(d){
     var days = d.days || [];
@@ -373,7 +403,7 @@
     async function refresh(){
       var r = await rpc('hub_ontime_tech_month', { p_staff: uid, p_month: month });
       if(r.error){ body.innerHTML = '<div class="hq-alert is-bad">' + ic('alert-triangle') + '<span>Couldn’t load the days. ' + esc(errText(r.error)) + '</span></div>'; return; }
-      data = r.data || { days: [] }; body.innerHTML = detailHtml(data);
+      data = r.data || { days: [] }; body.innerHTML = detailBonus(uid) + detailHtml(data);
     }
     body.addEventListener('click', function(e){
       var b = e.target.closest && e.target.closest('[data-ot-act]'); if(!b || !data) return;
@@ -400,13 +430,13 @@
   }
   function scoreCsv(d){
     d = d || st.sc.data; if(!d) return '';
-    var rows = [['Tech', 'Month', 'On Time', 'Late', 'Wrong Location', 'No Check-In', 'Needs Review', 'Excused', 'Late Starts', 'Late Start Limit', 'Days Recorded', 'Shadow Mode']];
-    (d.people || []).forEach(function(p){ rows.push([p.name + (p.active ? '' : ' (Inactive)'), monthName(d.month), p.on_time, p.late, p.wrong_location, p.no_checkin, p.review, p.excused, p.late_starts, d.late_limit, p.days, d.shadow ? 'Yes, Not Counting' : 'No']); });
+    var rows = [['Tech', 'Month', 'On Time', 'Late', 'Wrong Location', 'No Check-In', 'Needs Review', 'Excused', 'Late Starts', 'Late Start Limit', 'Loses Bonus', 'Days Recorded', 'Shadow Mode']];
+    (d.people || []).forEach(function(p){ rows.push([p.name + (p.active ? '' : ' (Inactive)'), monthName(d.month), p.on_time, p.late, p.wrong_location, p.no_checkin, p.review, p.excused, p.late_starts, d.late_limit, d.bonus_on && p.bonus_flag ? 'Yes' : 'No', p.days, d.shadow ? 'Yes, Not Counting' : 'No']); });
     return csvText(rows);
   }
   async function daysCsv(d){
     d = d || st.sc.data; if(!d) return '';
-    var rows = [['Tech', 'Date', 'Recorded Result', 'Counts As', 'Late Start', 'Check-In Time', 'Place', 'First Job Address', 'Distance in Meters', 'Minutes Late', 'GPS Accuracy in Meters', 'Excuse Reason', 'Excuse Note', 'Excused By', 'Excused At', 'Result Set By Manager', 'Result Note', 'Result Set By', 'Result Set At']];
+    var rows = [['Tech', 'Date', 'Recorded Result', 'Counts As', 'Late Start', 'Check-In Time', 'Place', 'First Job Address', 'Distance in Meters', 'Minutes Late', 'GPS Accuracy in Meters', 'Excuse Reason', 'Excuse Note', 'Excused By', 'Excused At', 'Result Set By Manager', 'Result Note', 'Result Set By', 'Result Set At', 'How Recorded', 'Recorded in Shadow Mode']];
     var people = (d.people || []).filter(function(p){ return +p.days > 0; });
     for(var i = 0; i < people.length; i++){
       var r = await rpc('hub_ontime_tech_month', { p_staff: people[i].staff_id, p_month: d.month });
@@ -415,7 +445,8 @@
         rows.push([people[i].name, x.day, RESULT[x.result] || x.result, FINAL[x.final] || x.final, x.late_start ? 'Yes' : 'No', x.result === 'no_checkin' ? '' : x.time_label, x.target_label || '', x.target_type === 'first_job' ? (x.target_address || '') : '',
           x.distance_m == null ? '' : x.distance_m, x.minutes_late == null ? '' : x.minutes_late, x.accuracy_m == null || x.result === 'no_checkin' ? '' : x.accuracy_m,
           x.excuse_reason ? EXCUSE_LABEL[x.excuse_reason] : '', x.excuse_note || '', x.excused_by_name || '', x.excused_at ? niceWhen(x.excused_at) : '',
-          x.review_result ? RESULT[x.review_result] : '', x.review_note || '', x.reviewed_by_name || '', x.reviewed_at ? niceWhen(x.reviewed_at) : '']);
+          x.review_result ? RESULT[x.review_result] : '', x.review_note || '', x.reviewed_by_name || '', x.reviewed_at ? niceWhen(x.reviewed_at) : '',
+          { tap: 'Check-In', auto: 'Automatic', manual: 'Manager' }[x.source] || '', x.shadow ? 'Yes' : 'No']);
       });
     }
     return csvText(rows);
@@ -752,7 +783,11 @@
         : '<p class="ot-hint">' + esc(c.lat == null ? 'Set a test first job below to use this place.' : c.lat + ', ' + c.lng + ', GPS within ' + c.acc + ' m') + '</p>') +
       testJobHtml() +
       '<div class="ot-btns ot-mt"><button type="button" class="m3-btn is-filled" data-ot-try>' + ic('sunrise', 20) + '<span>Try the Check-In</span></button>' +
-      '<button type="button" class="m3-btn is-outlined is-danger" data-ot-clear>' + ic('trash', 20) + '<span>Clear My Test Check-Ins</span></button></div></section>';
+      '<button type="button" class="m3-btn is-outlined is-danger" data-ot-clear>' + ic('trash', 20) + '<span>Clear My Test Check-Ins</span></button></div>' +
+      '<div class="ot-tj ot-mt" data-ot-autocheck><h4 class="ot-tjh">No Check-In Check</h4>' +
+      '<p class="ot-hint">Every hour the system marks No Check-In for each expected tech with nothing recorded an hour after the start time. Run it now for the fake date and time above, on your own test day only. Real check-ins are never touched.</p>' +
+      '<div class="ot-btns"><button type="button" class="m3-btn is-outlined" data-ot-autorun>' + ic('clock-hour-4', 20) + '<span>Run No Check-In Check</span></button></div>' +
+      (st.autoRes ? '<p class="ot-fjsrc" role="status" data-ot-autores="' + esc(st.autoRes.state) + '">' + esc(st.autoRes.text) + '</p>' : '') + '</div></section>';
   }
   // An admin has no real jobs, so first-job days in Test Mode check in against this one (stored for this admin).
   function testJobHtml(){
@@ -774,6 +809,27 @@
     else c.label = 'custom location';
     if(OT().setTestCfg) OT().setTestCfg(c);
     return c;
+  }
+
+  // Test Mode: the hourly No Check-In marker, now, for the fake date and time (step 4). Test rows only.
+  function sayAuto(r){
+    var due = r.due_at ? clock(String(r.due_at).slice(11, 16)) : '';
+    if(r.state === 'marked') return 'Marked your test day No Check-In (due at ' + due + '). Try the Check-In now to see a late check-in replace it.';
+    if(r.state === 'not_yet') return 'Not yet. Your test day would be marked No Check-In at ' + due + '. Set a later fake time and run it again.';
+    if(r.state === 'already') return 'Your test day already has a result: ' + (RESULT[r.counted && r.counted.result] || 'recorded') + '. Clear My Test Check-Ins to start over.';
+    var why = { no_test_job: 'it is a first-job day and you have no test first job', day_off: 'that day has no check-in', holiday: 'that day is a company holiday', time_off: 'you have approved time off that day' }[r.reason] || 'nothing is expected that day';
+    return 'Nothing to mark: ' + why + '.';
+  }
+  async function runAutoCheck(){
+    var c = Object.assign(testDefaults(), OT().testCfg ? OT().testCfg() : {});
+    if(!c.date || !c.time){ snack('Pick a fake date and time first.', { kind: 'error' }); return; }
+    var res = await rpc('hub_ontime_test_autocheck', { p_fake_at: c.date + 'T' + c.time + ':00' });
+    if(res.error){ snack('Couldn’t run it. ' + errText(res.error), { kind: 'error' }); return; }
+    var r = res.data || {};
+    st.autoRes = { state: r.state || '', text: sayAuto(r) };
+    snack(r.state === 'marked' ? 'Test day marked No Check-In' : r.state === 'not_yet' ? 'Not due yet' : 'Nothing marked');
+    if(st.tab === 'test') paint();
+    if(r.state === 'marked' && showTest()) load();
   }
 
   // ---------- saving settings ----------
@@ -809,7 +865,8 @@
   // ---------- events ----------
   document.addEventListener('click', function(e){
     var root = $('ontime-root'); if(!root || !e.target.closest || !root.contains(e.target)) return;
-    var t = e.target.closest('[data-ot-tab],[data-ot-day],[data-ot-retry],[data-ot-save],[data-ot-reset],[data-ot-preset],[data-ot-try],[data-ot-clear],[data-ot-fjday],[data-ot-fjnext],[data-ot-fjretry],[data-ot-fjedit],[data-ot-fjfix],[data-ot-tjsave],[data-ot-tjclear],[data-ot-act],[data-ot-mon],[data-ot-tech],[data-ot-csv],[data-ot-scretry]'); if(!t) return;
+    var t = e.target.closest('[data-ot-tab],[data-ot-day],[data-ot-retry],[data-ot-save],[data-ot-reset],[data-ot-preset],[data-ot-try],[data-ot-clear],[data-ot-fjday],[data-ot-fjnext],[data-ot-fjretry],[data-ot-fjedit],[data-ot-fjfix],[data-ot-tjsave],[data-ot-tjclear],[data-ot-act],[data-ot-mon],[data-ot-tech],[data-ot-csv],[data-ot-scretry],[data-ot-autorun]'); if(!t) return;
+    if(t.hasAttribute('data-ot-autorun')){ runAutoCheck(); return; }
     if(t.hasAttribute('data-ot-act')){ var bc = boardCtx(t); if(bc) runAct(t.getAttribute('data-ot-act'), bc); return; }
     if(t.hasAttribute('data-ot-mon')){ var mn = +t.getAttribute('data-ot-mon'), base0 = st.sc.month || monthOf(nyToday()); st.sc.month = mn === 0 ? monthOf((st.sc.data && st.sc.data.today) || nyToday()) : addMonths(base0, mn); st.sc.data = null; loadScore(); return; }
     if(t.hasAttribute('data-ot-tech')){ openTech(t.getAttribute('data-ot-tech')); return; }
@@ -837,9 +894,9 @@
     if(t.hasAttribute('data-ot-retry')){ load(); return; }
     if(t.hasAttribute('data-ot-save')){ save(); return; }
     if(t.hasAttribute('data-ot-reset')){ st.draft = null; paint(); return; }
-    if(t.hasAttribute('data-ot-preset')){ st.draft = readForm(); saveTest({ preset: t.getAttribute('data-ot-preset') }); paint(); return; }
+    if(t.hasAttribute('data-ot-preset')){ st.autoRes = null; st.draft = readForm(); saveTest({ preset: t.getAttribute('data-ot-preset') }); paint(); return; }
     if(t.hasAttribute('data-ot-try')){ saveTest({ on: true }); snack('Test Mode is on'); if(window.foOpenMyDay) window.foOpenMyDay('start'); return; }
-    if(t.hasAttribute('data-ot-clear')) clearTests();
+    if(t.hasAttribute('data-ot-clear')){ st.autoRes = null; clearTests(); }
   });
   document.addEventListener('change', function(e){
     var root = $('ontime-root'); if(!root || !root.contains(e.target)) return;
@@ -848,6 +905,7 @@
     if(el.hasAttribute('data-ot-showtest')){ setShowTest(el.checked); load(); return; }
     if(el.hasAttribute('data-ot-t')){
       var k = el.getAttribute('data-ot-t'), patch = {};
+      st.autoRes = null;
       patch[k] = el.type === 'checkbox' ? el.checked : (k === 'lat' || k === 'lng' || k === 'acc') ? (el.value === '' ? null : +el.value) : el.value;
       st.draft = readForm(); saveTest(patch);
       if(k === 'on'){ paint(); snack(el.checked ? 'Test Mode is on for this device' : 'Test Mode is off'); }

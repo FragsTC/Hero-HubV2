@@ -1,7 +1,7 @@
 # On-Time module: design
 
 Date: 2026-12-14
-Status: approved by the owner 2026-12-14 (plan approved; build step by step, stopping after each step for the owner to test). Steps 1 to 3 built.
+Status: approved by the owner 2026-12-14 (plan approved; build step by step, stopping after each step for the owner to test). Steps 1 to 4 built.
 
 ## Goal
 Track whether each field tech starts the day on time, at the right place, using a one-tap phone check-in with location. Roll the results into a monthly late-start count per tech that feeds bonus eligibility on the tech career ladder.
@@ -55,7 +55,7 @@ These are settings because the company may move to a 4-day rotation with Saturda
 ## Manager screens
 1. Today board (step 1): each expected tech as a card, green / red / gray, with check-in time, place, distance. Works on a phone.
 2. Excuse (step 3): reasons weather day, first job canceled or moved, approved appointment, GPS or app issue, other. Note required. Record who and when. Excused days don't count.
-3. Monthly scorecard (step 3): per tech counts of on time, late, wrong location, no check-in, excused (and low accuracy), plus a flag when late starts reach the bonus limit. Export CSV.
+3. Monthly scorecard (step 3): per tech counts of on time, late, wrong location, no check-in, excused (and low accuracy), plus a flag when late starts reach the bonus limit (step 4: Loses Bonus, only with shadow mode off). Export CSV.
 4. Settings screen for everything above (step 1).
 
 ### Step 3 as built (2026-12-16)
@@ -70,6 +70,18 @@ Migration `docs/migrations/20261216120000_ontime_step3.sql`; UI in `js/ontime.js
 - **CSV**: Export CSV (one row per tech: Tech, Month, On Time, Late, Wrong Location, No Check-In, Needs Review, Excused, Late Starts, Late Start Limit, Days Recorded, Shadow Mode) and Export Days (one row per recorded day with the excuse and review details), as Blob downloads named `on-time-scorecard-YYYY-MM.csv` / `on-time-days-YYYY-MM.csv`. Cells that start like a formula are prefixed with an apostrophe.
 - **Privacy**: `ontime_day_json` (replaced, every old key kept) adds the counted result (`final`), `late_start`, `review_result`; the excuse note and the manager names go to managers only. A tech sees only their own excuse reason ("Excused by your manager: Weather Day." on the check-in result).
 - No notification to the tech when a day is excused (left out on purpose while shadow mode runs).
+
+### Step 4 as built (2026-12-17)
+Migration `docs/migrations/20261217120000_ontime_step4.sql` (not applied yet); UI in `js/ontime.js` (Scorecard, Test Mode) and `js/ontime-checkin.js`; demo in `js/demo/seed-ontime.js`; tests `tests/ontime/db-test-step4.sql`, `tests/ontime/autocheck-test.js`.
+- **Auto No Check-In** (`hub_private.ontime_auto_mark`, run by the hourly tick `hub_private.ontime_tick`, which keeps all of step 2's work): every active field tech who is expected that day (`ontime_target` expected; `target_unknown` counts) and has no row by start time + 60 minutes Eastern gets a row with result `no_checkin`, source `auto`, and the target, start time, grace and the current shadow setting filled in like the manual path. When the grace is longer than an hour the mark waits for start + grace. The tick runs at minute 1, so it lands at 9:01 for an 8:00 start and 10:01 for 9:00. Insert only (on conflict do nothing): idempotent, and it never touches a tap, a manual excuse or an earlier auto row. Test rows are never auto-marked.
+- **Catch-up and go-live**: each tick looks at today and the 7 days before, but never before `ontime_auto_from` in `hub_private.settings`, which the migration sets once to its own Eastern date. History is never back-filled. With the setting missing nothing is marked.
+- **Time off or a holiday approved later**: inside that 7-day window an auto row with no tap and no excuse is deleted again when the day turns out to be approved time off or a company holiday (never a No Check-In). Other later changes (a first job removed, a tech made inactive) leave the row for a manager to excuse.
+- **A late tap takes over the auto row**, like step 3's manual takeover (`ontime_check_in_at` replaced): the tap's time, place and result (normally Late or Wrong Location) go on the row, source becomes `tap`, and an excuse already on it stays. A tap that loses an insert race to the tick takes the new auto row over too. A weak-GPS first try on such a day gets the usual Try Again (step 3 answered "already" there; fixed). On the phone, Start My Day still shows the check-in on a day marked No Check-In, with a line saying why. Removing an excuse from an auto row keeps it as a No Check-In.
+- **Bonus flag rule** (`hub_ontime_scorecard` replaced, every old key kept; new `counted_late_starts`, `bonus_flag` per tech and `bonus_on` at the top): `bonus_flag` = shadow mode is off now AND the tech's late starts that month recorded with `shadow = false` (not excused, real rows) >= `late_limit`. Days recorded while shadow mode was on never count toward the bonus, even after shadow mode is turned off. While shadow mode is on the flag is always false and the "Shadow, Not Counting" label stays.
+- **Scorecard**: a Bonus column on laptops (Loses Bonus, On Track, or Not Counting while shadow mode is on), a Loses Bonus badge on phone cards, a red line at the top naming how many techs lose the bonus, a Loses Bonus line in the tech's month (or "N of L late starts counted"), and "Recorded in shadow mode, doesn't count toward the bonus" on such days. Auto days read "No check-in within an hour of the 8:00 AM start · Marked Automatically". Export CSV has a Loses Bonus column (after Late Start Limit); Export Days adds How Recorded (Check-In, Automatic, Manager) and Recorded in Shadow Mode.
+- **Test Mode**: Run No Check-In Check (`hub_ontime_test_autocheck(p_fake_at)`, admins only) runs the same check for the admin themself at the Test Mode fake date and time, against test rows only (it never reads or writes a real row, so a fake time can never create a real one). It answers Not Yet (with the time it would mark), Marked, Already, or why nothing is expected. Then Try the Check-In shows a late tap taking the test row over.
+- **No notifications**: neither managers nor techs are notified of an auto No Check-In (the Today board shows it).
+- **Demo** (`?demo`): no hourly tick. Earlier days this month carry sample auto rows and are recorded with shadow mode off, so switching Shadow Mode off in Settings shows Loses Bonus on the Scorecard.
 
 ## Shadow mode
 While on, record everything and show it to managers, but label the scorecard "Shadow, not counting" and never set the bonus flag. Run 3 to 4 weeks first.

@@ -8,6 +8,11 @@
 // source is made up here per tech (DEMO_JOBS, made-up streets): one tech has no first job, one address can't be found.
 // Geocoding is a stand-in for the hub-geocode Edge Function (HQDemo.fns['hub-geocode']): made-up coordinates near the
 // office, "Unknown" or "Nowhere" addresses are not found. The 7:00 snapshot is not modelled (the made-up jobs never move).
+// Step 4 (docs/migrations/20261217120000_ontime_step4.sql): the demo has no hourly tick. Earlier days this month carry
+// sample automatic No Check-In rows (source auto), and one tech has enough late starts to lose the bonus. The month's
+// sample days are recorded with shadow mode off, so turning Shadow Mode off in Settings shows Loses Bonus on the
+// Scorecard (with shadow mode on, as in the default settings, the flag never shows). A tap takes over an auto row like
+// the database does; Test Mode's Run No Check-In Check (hub_ontime_test_autocheck) marks the admin's own test day.
 (function(root){
   var D = root.HQDemo;
   if(!D) return;
@@ -142,7 +147,8 @@
       : dist > tg.radius_m ? 'wrong_location' : atMin <= startMin + t.grace_min ? 'on_time' : 'late';
     var prior = dayRow(ctx, uid, day, test);
     // Step 3: a manual No Check-In (excused before any tap) is taken over by the tap; the excuse stays.
-    var takeover = prior && prior.source === 'manual' && !prior.tap_id && prior.result === 'no_checkin' && res !== 'retry';
+    var open = prior && (prior.source === 'manual' || prior.source === 'auto') && !prior.tap_id && prior.result === 'no_checkin';
+    var takeover = open && res !== 'retry';
     var tap = { id: ++tapId, staff_id: uid, day: day, tapped_at: new Date().toISOString(), at_local: at, lat: lat, lng: lng, accuracy_m: acc, target_type: tg.type, target_label: tg.label,
       target_address: tg.address, target_source: tg.source || null, distance_m: dist, minutes_late: late, result: res, counted: false, is_test: test };
     taps.push(tap);
@@ -152,6 +158,7 @@
         target_address: tg.address, target_source: tg.source || null, target_lat: tg.lat, target_lng: tg.lng, radius_m: tg.radius_m, distance_m: dist, minutes_late: late, start_time: t.start_time, grace_min: t.grace_min });
       return { state: 'saved', day: day, is_test: test, counted: dayJson(prior, ctx) };
     }
+    if(res === 'retry' && (!prior || open)) return { state: 'try_again', day: day, is_test: test, tries: tries + 1, accuracy_m: Math.round(acc), min_accuracy_m: t.min_accuracy_m };
     if(prior) return { state: 'already', day: day, is_test: test, counted: dayJson(prior, ctx) };
     if(res === 'retry') return { state: 'try_again', day: day, is_test: test, tries: tries + 1, accuracy_m: Math.round(acc), min_accuracy_m: t.min_accuracy_m };
     tap.counted = true;
@@ -185,6 +192,8 @@
   }
   // Step 3: earlier days this month (before the demo day) for the scorecard: mostly on time, a few late or wrong
   // place, one review day, one excused weather day for everyone, and an admin's test row (never counted).
+  // Step 4: automatic No Check-In days, by tech order: [nth working day of the month, ...]. Tech 4 reaches the limit.
+  var AUTO = { 3: [2, 6], 6: [4] };
   var MONTH = ['on_time', 'on_time', 'late', 'on_time', 'on_time', 'wrong_location', 'on_time', 'on_time', 'low_accuracy', 'on_time', 'late', 'on_time', 'on_time'];
   function seedMonth(ctx, upTo){
     var s = settings(ctx), first = upTo.slice(0, 8) + '01', boss = ctx.manager, k = 0, weather = null;
@@ -199,9 +208,14 @@
         var stMin = +t.start_time.slice(0, 2) * 60 + +t.start_time.slice(3, 5), late = res === 'late' ? 4 + (i * 7 + k) % 20 : 0;
         var atMin = stMin - (res === 'late' ? -late : 3 + (i + k) % 9), at = day + 'T' + pad(Math.floor(atMin / 60)) + ':' + pad(atMin % 60);
         var tg = t.target || {};
+        if((AUTO[i] || []).indexOf(k) >= 0 && day !== weather){
+          tbl(ctx, 'hub_ontime_days').push({ id: ++tapId, staff_id: tech.user_id, day: day, is_test: false, result: 'no_checkin', source: 'auto', tap_id: null, target_type: tg.type || null, target_label: tg.label || null,
+            target_address: tg.address || null, target_source: tg.source || null, target_lat: tg.lat == null ? null : tg.lat, target_lng: tg.lng == null ? null : tg.lng, radius_m: tg.radius_m || null, start_time: t.start_time, grace_min: t.grace_min, shadow: false });
+          return;
+        }
         var row = { id: ++tapId, staff_id: tech.user_id, day: day, is_test: false, result: res, source: 'tap', tap_id: tapId, checkin_at: day + 'T12:00:00Z', at_local: at,
           lat: tg.lat, lng: tg.lng, accuracy_m: res === 'low_accuracy' ? 240 : 9 + i, target_type: tg.type, target_label: tg.label, target_address: tg.address || null, target_source: tg.source || null,
-          radius_m: tg.radius_m, distance_m: res === 'needs_review' ? null : res === 'wrong_location' ? 540 + i * 13 : 15 + (i * 11 + k) % 90, minutes_late: late, start_time: t.start_time, grace_min: t.grace_min, shadow: s.shadow_mode };
+          radius_m: tg.radius_m, distance_m: res === 'needs_review' ? null : res === 'wrong_location' ? 540 + i * 13 : 15 + (i * 11 + k) % 90, minutes_late: late, start_time: t.start_time, grace_min: t.grace_min, shadow: false };
         if(day === weather) Object.assign(row, { excuse_reason: 'weather', excuse_note: 'Ice on the roads, start moved to 10', excused_by: boss && boss.user_id, excused_at: day + 'T13:00:00Z' });
         tbl(ctx, 'hub_ontime_days').push(row);
       });
@@ -418,11 +432,30 @@
     var ids = (ctx.store.hub_staff || []).filter(function(x){ return x.active !== false && x.role === 'field'; }).map(function(x){ return x.user_id; });
     rows.forEach(function(d){ if(ids.indexOf(d.staff_id) < 0) ids.push(d.staff_id); });
     var people = ids.map(function(uid){
-      var st = staffOf(ctx, uid), c = { on_time: 0, late: 0, wrong_location: 0, no_checkin: 0, review: 0, excused: 0 }, n = 0;
-      rows.forEach(function(d){ if(d.staff_id !== uid) return; n++; var f = finalOf(d); if(f in c) c[f]++; });
-      return Object.assign({ staff_id: uid, name: st ? st.display_name : 'Someone', active: !!(st && st.active !== false && st.role === 'field'), days: n, late_starts: c.late + c.wrong_location + c.no_checkin }, c);
+      var st = staffOf(ctx, uid), c = { on_time: 0, late: 0, wrong_location: 0, no_checkin: 0, review: 0, excused: 0 }, n = 0, counted = 0;
+      rows.forEach(function(d){ if(d.staff_id !== uid) return; n++; var f = finalOf(d); if(f in c) c[f]++; if(!d.shadow && ['late', 'wrong_location', 'no_checkin'].indexOf(f) >= 0) counted++; });
+      return Object.assign({ staff_id: uid, name: st ? st.display_name : 'Someone', active: !!(st && st.active !== false && st.role === 'field'), days: n, late_starts: c.late + c.wrong_location + c.no_checkin,
+        counted_late_starts: counted, bonus_flag: !s.shadow_mode && counted >= s.late_limit }, c);
     }).sort(function(x, y){ return x.name < y.name ? -1 : x.name > y.name ? 1 : 0; });
-    return { month: r.from, from: r.from, to: r.to, today: demoNow(ctx).slice(0, 10), shadow: s.shadow_mode, late_limit: s.late_limit, people: people };
+    return { month: r.from, from: r.from, to: r.to, today: demoNow(ctx).slice(0, 10), shadow: s.shadow_mode, late_limit: s.late_limit, bonus_on: !s.shadow_mode, people: people };
+  };
+  // Step 4, Test Mode: the No Check-In marker for the admin's own test day at the fake time.
+  function autoDue(day, start, grace){ var m = +start.slice(0, 2) * 60 + +start.slice(3, 5) + Math.max(60, grace || 0); return day + 'T' + pad(Math.floor(m / 60)) + ':' + pad(m % 60); }
+  D.rpcs.hub_ontime_test_autocheck = function(a, ctx){
+    a = a || {};
+    if(!a.p_fake_at) throw new Error('Pick a fake date and time.');
+    var c = clockFor(ctx, { p_test: true, p_fake_at: a.p_fake_at }), uid = (ctx.me || {}).user_id, day = c.at.slice(0, 10);
+    var d = dayRow(ctx, uid, day, true);
+    if(d) return { state: 'already', day: day, counted: dayJson(d, ctx) };
+    var t = target(ctx, uid, day, true);
+    if(!t.expected) return { state: 'not_expected', day: day, reason: t.reason };
+    var due = autoDue(day, t.start_time, t.grace_min);
+    if(c.at < due) return { state: 'not_yet', day: day, due_at: due, counted: null };
+    var tg = t.target || {};
+    d = { id: ++tapId, staff_id: uid, day: day, is_test: true, result: 'no_checkin', source: 'auto', tap_id: null, target_type: tg.type || null, target_label: tg.label || null, target_address: tg.address || null,
+      target_source: tg.source || null, target_lat: tg.lat == null ? null : tg.lat, target_lng: tg.lng == null ? null : tg.lng, radius_m: tg.radius_m || null, start_time: t.start_time, grace_min: t.grace_min, shadow: t.shadow };
+    tbl(ctx, 'hub_ontime_days').push(d);
+    return { state: 'marked', day: day, due_at: due, counted: dayJson(d, ctx) };
   };
   D.rpcs.hub_ontime_tech_month = function(a, ctx){
     if(!isMgr(ctx)) throw new Error('Only managers can see the scorecard');

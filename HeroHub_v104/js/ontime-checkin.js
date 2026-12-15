@@ -9,6 +9,8 @@
 // Tue/Thu (step 2): the target is the tech's first job (its street address shows on the screen and the result). If
 // that address couldn't be placed on the map (reason target_unknown) the tap is still saved, as Needs Review.
 // Test Mode never opens the real Start My Day steps: every way out of a test check-in goes back to the On-Time page.
+// Step 4: a day already marked No Check-In (automatically an hour after the start, or by a manager's excuse set ahead)
+// still asks for the check-in; the tap takes the row over in the database (the late time is recorded, an excuse stays).
 // The location is read only inside the Check In tap and sent only with it; nothing here watches it.
 //
 // Test Mode (admins only; set on the On-Time page, js/ontime.js): a fake date, time and location kept on this device
@@ -52,7 +54,7 @@
     if(c.result === 'wrong_location') return { tone: 'bad', icon: 'alert-triangle', title: 'Wrong Location, ' + t, sub: 'You were ' + meters(c.distance_m) + ' from the ' + place.toLowerCase() + at + '. Your manager will see this.' };
     if(c.result === 'low_accuracy') return { tone: 'warn', icon: 'alert-triangle', title: 'Saved for Review, ' + t, sub: 'Your GPS signal was weak (within ' + meters(c.accuracy_m) + '), so a manager will look at this one.' };
     if(c.result === 'needs_review') return { tone: 'warn', icon: 'alert-triangle', title: 'Saved for Review, ' + t, sub: 'Your first job’s address couldn’t be found on the map, so a manager will check this one.' + (c.minutes_late ? ' Checked in ' + c.minutes_late + ' min after ' + st + '.' : '') };
-    if(c.result === 'no_checkin') return { tone: 'bad', icon: 'alert-triangle', title: 'No Check-In', sub: 'Nothing was recorded by the start time.' };
+    if(c.result === 'no_checkin') return { tone: 'bad', icon: 'alert-triangle', title: 'No Check-In', sub: c.source === 'auto' ? 'Nothing was recorded within an hour of the start time.' : 'Nothing was recorded by the start time.' };
     return { tone: 'info', icon: 'info', title: 'Checked In, ' + t, sub: '' };
   }
 
@@ -142,10 +144,12 @@
         }
         today = res.data;
         if(!today || typeof today !== 'object') return out();
-        if(today.counted) return testing ? show(today.counted, true) : finish(today.counted);
+        if(today.counted && !open(today.counted)) return testing ? show(today.counted, true) : finish(today.counted);
         if(!today.expected || !today.target) return testing ? testSkip() : finish();
         ask();
       }
+      // A No Check-In with no tap yet (auto, or a manual excuse set ahead) still takes a check-in.
+      function open(c){ return c.result === 'no_checkin' && (c.source === 'auto' || c.source === 'manual'); }
       // Test Mode on a day that asks nothing of the tester: say why, and go back.
       function testSkip(){
         var why = { no_test_job: 'This is a first-job day and you haven’t set a test first job. Set one on the Test Mode tab.', no_first_job: 'No first job this day.',
@@ -164,6 +168,7 @@
           (job ? '<div class="ot-place" data-ot-place>' + ic('map-point', 20) + '<div><b>' + esc(t.address || 'Address not set') + '</b>' +
             (t.job_start ? '<small>Job scheduled ' + esc(clock(t.job_start)) + '</small>' : '') + '</div></div>' : '') +
           (job && today.reason === 'target_unknown' ? '<div class="hq-alert is-info ot-note">' + ic('info', 18) + '<span>This address couldn’t be found on the map, so your check-in will be saved for a manager to review.</span></div>' : '') +
+          (today.counted && today.counted.source === 'auto' ? '<div class="hq-alert is-warn ot-note" data-ot-autonote>' + ic('alert-triangle', 18) + '<span>Today is marked No Check-In because nothing was recorded within an hour of the start time. Check in now to record when you got here.</span></div>' : '') +
           (note ? '<div class="hq-alert is-warn ot-note">' + ic('alert-triangle', 18) + '<span>' + esc(note) + '</span></div>' : '') +
           '<p class="ot-privacy">' + ic('lock', 16) + '<span>' + esc(PRIVACY) + '</span></p>' +
           '<button type="button" class="m3-btn is-filled ot-go" data-ot-checkin>' + ic('check-circle', 20) + '<span>Check In</span></button>');

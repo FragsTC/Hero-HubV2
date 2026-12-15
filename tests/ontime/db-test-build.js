@@ -6,8 +6,9 @@
 const fs = require('fs');
 const path = require('path');
 //      node tests/ontime/db-test-build.js step3    (step 3: db-test-step3.sql -> db-test-step3.run.sql, step 3 only)
+//      node tests/ontime/db-test-build.js step4    (step 4: db-test-step4.sql -> db-test-step4.run.sql, step 4 only)
 const STEP = process.argv[2] || 'step1';
-const MIGS = { step1: '20261214120000_ontime_step1.sql', step2: '20261215120000_ontime_step2.sql', step3: '20261216120000_ontime_step3.sql' };
+const MIGS = { step1: '20261214120000_ontime_step1.sql', step2: '20261215120000_ontime_step2.sql', step3: '20261216120000_ontime_step3.sql', step4: '20261217120000_ontime_step4.sql' };
 if (!MIGS[STEP]) throw new Error('unknown step ' + STEP);
 const MIG = path.join(__dirname, '..', '..', 'docs', 'migrations', MIGS[STEP]);
 const TEST = path.join(__dirname, STEP === 'step1' ? 'db-test.sql' : 'db-test-' + STEP + '.sql');

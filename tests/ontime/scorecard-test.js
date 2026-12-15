@@ -183,7 +183,7 @@ const CASES = {
     check(dl.suggestedFilename() === 'on-time-scorecard-2027-04.csv', 'file name ' + dl.suggestedFilename());
     let text = fs.readFileSync(await dl.path(), 'utf8').replace(/^﻿/, '');
     let lines = text.trim().split(/\r\n/);
-    check(lines[0] === 'Tech,Month,On Time,Late,Wrong Location,No Check-In,Needs Review,Excused,Late Starts,Late Start Limit,Days Recorded,Shadow Mode', 'header: ' + lines[0]);
+    check(lines[0] === 'Tech,Month,On Time,Late,Wrong Location,No Check-In,Needs Review,Excused,Late Starts,Late Start Limit,Loses Bonus,Days Recorded,Shadow Mode', 'header: ' + lines[0]);
     const exp = await expected(p, '2027-04');
     const names = await p.evaluate(() => Object.fromEntries(HQDemo.store.hub_staff.map(s => [s.user_id, s.display_name])));
     check(lines.length - 1 === Object.keys(exp).length, 'rows ' + (lines.length - 1));

@@ -213,3 +213,8 @@
 .ot-ddex b { color: var(--m-primary-text); font-weight: 600; }
 .ot-ddex small { color: var(--m-text-2); font-size: 13px; }
 .ot-dd .ot-pact { margin: 0 0 -6px -8px; }
+/* step 4: the bonus flag */
+.ot-scc.is-flag { border-color: var(--m-error); }
+.ot-scflag { display: flex; }
+.ot-sct td .hq-dot-badge { white-space: nowrap; }
+.ot-pshadow { color: var(--m-text-3); font-size: 12px; }
