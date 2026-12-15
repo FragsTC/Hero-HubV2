@@ -48,8 +48,8 @@ const CASES = {
     await rb.click(); await sleep(p, 2000);
     check(n === n1, 'a second tap within 10 s asked again (' + (n - n1) + ')');
     check(await p.evaluate(() => document.querySelectorAll('.m3-snack').length) >= 1, 'second tap said nothing');
-    // The failure card's button is Title Case.
-    check(await p.evaluate(() => !/Try again/.test(document.body.innerText)), '"Try again" on the page');
+    // The failure card's button is sentence case (design review, 2026-12-15).
+    check(await p.evaluate(() => !/Try Again/.test(document.body.innerText)), '"Try Again" on the page');
     await done(d);
   },
 

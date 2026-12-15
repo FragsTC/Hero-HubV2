@@ -199,7 +199,7 @@ const CASES = {
     const fx = busyFx();
     const s = await setup(browser, { viewport: VPX.wide, rows: fx.rows, extra: fx });
     const t = await s.page.innerText('#touchups-root');
-    ['Touch-Ups by Week', 'By cause', 'Open Touch-Ups', 'By Tech', 'Where misses cluster', 'Repeat homes', 'Problems and fixes'].forEach(h => check(new RegExp(h, 'i').test(t), 'missing ' + h));
+    ['Touch-Ups by Week', 'By cause', 'Open Touch-Ups', 'By tech', 'Where misses cluster', 'Repeat homes', 'Problems and fixes'].forEach(h => check(new RegExp(h, 'i').test(t), 'missing ' + h));
     check(await s.page.$$eval('.tu-only-desk .tu-col', l => l.length) === 26, 'chart should have 26 weeks');
     check(/open/.test(await s.page.innerText('.tu-thin')), 'thin counts missing');
     check(/Cost: \$[\d,]+, about \d+ hrs/.test(t), 'cost line missing: ' + (t.match(/Cost[^\n]*/) || [''])[0]);

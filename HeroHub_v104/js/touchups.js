@@ -154,7 +154,7 @@
   // hub_touchup_problem_save / _delete. Cost per touch-up: costMin / 60 x costPeople x labor rate + costRefund, the rate
   // in app_settings 'touchup_labor_rate'. Per $10k uses crew_days.revenue (the touch-up's crewId).
   // =====================================================================================================================
-  var RANGES = [[30, '30 Days', '30 days'], [90, '90 Days', '90 days'], [365, '12 Months', '12 months']];
+  var RANGES = [[30, '30 days', '30 days'], [90, '90 days', '90 days'], [365, '12 months', '12 months']];
   var PSTAT = { investigating: ['Investigating', 'is-warn'], measuring: ['Measuring', 'is-info'], worked: ['Worked', 'is-ok'], didnt_work: ['Didn’t work', 'is-bad'] };
   var hub = { range: 90, crew: '', our: false, measure: 'count', techBy: 'tech', pane: 'overview', probF: 'all', techAll: false };
   var crews = [], revenue = [], problems = [], laborRate = 0, extrasFor = '';
@@ -579,7 +579,7 @@
         body: '<div class="tu-gb"><div class="tu-only-desk">' + chartHtml(26) + '</div><div class="tu-only-phone">' + chartHtml(13, true) + '</div></div>' }) +
       grp({ title: 'By cause', dot: '#fdab3d', n: causeData().length, sub: 'Tick is the ' + rangeLab() + ' before', pane: 'overview', cls: 'tu-a-cause', body: causeHtml() }) +
       grp({ title: 'Open Touch-Ups', dot: '#df2f4a', n: nOpen, sub: 'Oldest first, overdue on top', pane: 'open', cls: 'tu-a-open', tools: openTabs, body: openHtml() }) +
-      grp({ title: 'By Tech', dot: '#00c875', n: techData().length, sub: 'Everyone on the crew shares a touch-up. Per $10k uses the crew’s produced revenue.', pane: 'overview', cls: 'tu-a-tech',
+      grp({ title: 'By tech', dot: '#00c875', n: techData().length, sub: 'Everyone on the crew shares a touch-up. Per $10k uses the crew’s produced revenue.', pane: 'overview', cls: 'tu-a-tech',
         tools: seg('techby', [['tech', 'Tech'], ['crew', 'Crew']], hub.techBy, 'Group by'), body: techHtml() }) +
       grp({ title: 'Where misses cluster', dot: '#0074ba', sub: 'Our misses by cause and crew, no verdict yet counts too', cls: 'tu-a-clu', body: clusterHtml() }) +
       grp({ title: 'Repeat homes', dot: '#fdab3d', n: R.length, sub: 'More than one touch-up in 12 months', pane: 'overview', cls: 'tu-a-rep', body: repeatHtml(R) }) +
