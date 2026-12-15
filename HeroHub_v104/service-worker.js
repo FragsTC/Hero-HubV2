@@ -91,6 +91,7 @@ const CORE_ASSETS = [
   '/js/products.js?v=8.76.102-materialm',
   '/js/smjobs.js?v=8.76.102-materialm',
   '/js/smjobs-setup.js?v=8.76.102-materialm',
+  '/js/cal-model.js?v=8.76.102-materialm',
   '/js/company-calendar.js?v=8.76.102-materialm',
   '/js/page-profiles.js?v=8.76.102-materialm',
   '/js/polish.js?v=8.76.102-materialm',

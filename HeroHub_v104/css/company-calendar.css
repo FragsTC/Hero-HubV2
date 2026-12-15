@@ -177,3 +177,23 @@ html[data-theme="dark"] .cal-event.is-wx { color: #7FD3EC; }
 @media (min-width: 901px) and (max-width: 1100px) {
   .hq-cal-card.is-page .hq-cal-wrap { grid-template-columns: minmax(0, 2fr) minmax(220px, 1fr); gap: 14px; }
 }
+
+/* ===== Add / edit event dialog: All day switch, color swatches, people chips ===== */
+.hq-ev-switch{display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:600;margin:4px 0 12px;cursor:pointer}
+.hq-ev-switch input{position:absolute;opacity:0;width:1px;height:1px}
+.hq-ev-switch i{width:44px;height:26px;border-radius:13px;background:var(--m-border,#d5dbe1);position:relative;transition:background .15s}
+.hq-ev-switch i::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s}
+.hq-ev-switch input:checked + i{background:var(--m-primary,#0074BA)}
+.hq-ev-switch input:checked + i::after{left:21px}
+.hq-ev-switch input:focus-visible + i{outline:2px solid var(--m-primary,#0074BA);outline-offset:2px}
+.hq-ev-times[hidden]{display:none}
+.hq-sws{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.hq-sw{width:28px;height:28px;border-radius:50%;border:0;padding:0;background:var(--sw);cursor:pointer;position:relative}
+[data-theme="dark"] .hq-sw{background:var(--swd)}
+.hq-sw[aria-pressed=true]{box-shadow:0 0 0 2px var(--m-surface,#fff),0 0 0 4px var(--m-text,#10202E)}
+.hq-sw[aria-pressed=true]::after{content:"";position:absolute;left:10px;top:6px;width:6px;height:11px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.hq-sw-name{font-size:12.5px;margin-top:6px;min-height:16px}
+.hq-ev-people{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.hq-ev-chip{min-height:32px;padding:0 12px;border-radius:8px;border:1px solid var(--m-border,#d5dbe1);background:transparent;color:inherit;font:inherit;font-size:13px;cursor:pointer}
+.hq-ev-chip[aria-pressed=true]{background:var(--m-primary,#0074BA);border-color:var(--m-primary,#0074BA);color:#fff}
+.hq-ev-del{margin-right:auto;color:var(--m-error,#C8384F)}
