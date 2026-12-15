@@ -68,6 +68,18 @@
   // ---------- data ----------
   function rows(res){ return res && !res.error && Array.isArray(res.data) ? res.data : []; }
   function safe(p){ return Promise.resolve(p).then(function(r){ return r || { data: null, error: null }; }, function(e){ return { data: null, error: { message: (e && e.message) || 'Could not reach the server.' } }; }); }
+  // The API caps rows per request (1000 by default), so page through every item, ordered by id so pages don't
+  // overlap, until a page comes back empty. Works whatever the cap is.
+  async function allItems(c){
+    var out = [], PAGE = 1000;
+    for(var from = 0; from < 50000;){
+      var r = await safe(c.from('hub_board_items').select('*').order('id', { ascending: true }).range(from, from + PAGE - 1));
+      if(r.error) return r;
+      var got = rows(r); if(!got.length) break;
+      out = out.concat(got); from += got.length;
+    }
+    return { data: out, error: null };
+  }
   async function load(){
     if(!allowed() || !db() || S.loading) return;
     S.loading = true; lastLoad = Date.now();
@@ -76,7 +88,7 @@
       safe(c.from('hub_boards').select('*').eq('archived', false)),
       safe(c.from('hub_board_columns').select('*')),
       safe(c.from('hub_board_groups').select('*')),
-      safe(c.from('hub_board_items').select('*')),
+      allItems(c),
       safe(c.from('hub_board_activity').select('*').gte('created_at', since).order('created_at', { ascending: false }).limit(800)),
       safe(c.from('hub_board_item_seen').select('item_id, seen_at').eq('user_id', me())),
       Promise.resolve(window.HubDB && HubDB.staffDirectory ? HubDB.staffDirectory() : []).catch(function(){ return []; })
@@ -94,20 +106,22 @@
     S.activity = rows(res[4]);
     S.seen = rows(res[5]);
     S.staff = Array.isArray(res[6]) ? res[6] : [];
-    S.tasks = M.toTasks({ boards: S.boards, columns: S.columns, groups: S.groups, items: S.items, me: me(), today: today() })
+    // allTasks keeps every finished item for project progress (done over all items); tasks drops ones finished over a week ago.
+    S.allTasks = M.toTasks({ boards: S.boards, columns: S.columns, groups: S.groups, items: S.items, me: me(), today: today() });
+    S.tasks = S.allTasks
       .filter(function(t){ return !t.done || !t.raw.done_at || Date.parse(t.raw.done_at) >= weekAgo; });
     S.tasks.forEach(function(t){ if(!t.ownerName) t.ownerName = nameOf(t.ownerUid); });
     S.newItems = M.newFor({ me: me(), tasks: S.tasks, activity: S.activity, seen: S.seen, now: new Date().toISOString() })
       .filter(function(n){ return !S.cleared[n.task.id]; });
     S.loaded = true;
     if(S.jobs === null) loadJobs();
-    render();
+    paint();
   }
   async function loadJobs(){
     S.jobs = [];
     var r = await safe(db().rpc('hub_sm_jobs', { p_from: today(), p_to: today(), p_as: null }));
     S.jobs = rows(r);
-    if(S.tab === 'today') render();
+    if(S.tab === 'today') paint();
   }
 
   // ---------- shell ----------
@@ -143,6 +157,8 @@
     var hero = S.tab !== 'projects' && window.hqHero ? window.hqHero({ icon: 'layout-kanban', title: 'Workspace', sub: S.loaded ? countLine() : (S.err ? 'Couldn’t load' : 'Loading…'), body: '', cls: 'ws-hero', label: 'Workspace' }) : '';
     return hero + '<div class="ws-tabrow">' + seg(TABS, S.tab, 'data-ws-tab', 'Workspace') + '</div><button type="button" hidden data-ws-new aria-label="New task"></button>';
   }
+  // Background refreshes (timer, board changes) wait while a sheet is open, so typing and pickers aren't wiped.
+  function paint(){ if(S.sheet && document.querySelector('#ws-root .ws-sheet')) return; render(); }
   function render(){
     var r = rootEl(); if(!r) return;
     var br = document.getElementById('boards-root');
@@ -182,7 +198,7 @@
   function checkBtn(t, cls){
     if(t.done) return '<span class="ws-chk is-on" aria-hidden="true">' + TICK + '</span>';
     var why = !hasDone(t) ? 'This board has no Done status' : !canEdit(t) ? readOnlyWhy(t) : '';
-    return '<button type="button" class="ws-chk' + (cls ? ' ' + cls : '') + '" data-ws-done="' + esc(t.id) + '"' + (why ? ' disabled title="' + esc(why) + '" aria-label="' + esc(why) + '"' : ' aria-label="Mark ' + esc(t.title) + ' done"') + '>' + TICK + '</button>';
+    return '<button type="button" class="ws-chk' + (cls ? ' ' + cls : '') + '" data-ws-done="' + esc(t.id) + '"' + (why ? ' aria-disabled="true" title="' + esc(why) + '" aria-label="' + esc(why) + '"' : ' aria-label="Mark ' + esc(t.title) + ' done"') + '>' + TICK + '</button>';
   }
   function firstCard(){
     var t = M.topTask(S.tasks, me());
@@ -191,7 +207,7 @@
     return '<section class="ws-card ws-first"><h3>Do this first</h3>' +
       '<button type="button" class="ws-first-t" data-ws-open="' + esc(t.id) + '">' + esc(t.title) + '</button>' +
       '<p class="ws-first-m">' + (t.stuck ? '<b>Stuck</b> · ' : '') + meta + (t.steps.total ? ' · ' + t.steps.done + '/' + t.steps.total + ' steps' : '') + '</p>' +
-      '<div class="ws-first-a">' + (canEdit(t) && hasDone(t) ? '<button type="button" class="ws-btn-on" data-ws-done="' + esc(t.id) + '">Mark done</button>' : '') +
+      '<div class="ws-first-a">' + '<button type="button" class="ws-btn-on" data-ws-done="' + esc(t.id) + '"' + (canEdit(t) && hasDone(t) ? '' : ' aria-disabled="true" title="' + esc(!hasDone(t) ? 'This board has no Done status' : readOnlyWhy(t)) + '"') + '>Mark done</button>' +
       '<button type="button" class="ws-btn-ghost" data-ws-open="' + esc(t.id) + '">Open</button></div></section>';
   }
   function row(t, o){
@@ -249,7 +265,7 @@
   function projName(gid, name){ var g = S.groups.filter(function(x){ return x.id === gid; })[0], b = g && boardOf(g.board_id); return b && b.owner !== me() ? name + ' (' + firstName(b.owner, b.owner_name) + ')' : name; }
   function projCard(){
     var gs = S.groups.filter(function(g){ var b = boardOf(g.board_id); return !!b; });
-    var st = M.projectStats(gs, S.tasks.filter(function(t){ return t.groupId; })).filter(function(p){ return p.open; })
+    var st = M.projectStats(gs, (S.allTasks || S.tasks).filter(function(t){ return t.groupId; })).filter(function(p){ return p.open; })
       .sort(function(a, b){ return b.late - a.late || b.open - a.open; });
     return '<section class="ws-card ws-proj"><div class="ws-card-h"><h3>Project progress</h3><button type="button" class="ws-link" data-ws-tab="projects">All projects</button></div>' +
       (st.length ? '<ul class="ws-plist">' + st.slice(0, 8).map(function(p){
@@ -361,7 +377,11 @@
   function closeSheet(){ if(!S.sheet) return; S.sheet = null; render(); }
 
   // ---------- actions ----------
-  async function finish(id, rowEl){
+  // One write per item at a time: a second tap while the first is saving does nothing.
+  var busy = {};
+  async function guard(key, fn){ if(busy[key]) return; busy[key] = 1; try{ return await fn(); } finally{ delete busy[key]; } }
+  function finish(id, rowEl){ return guard('t:' + id, function(){ return finishNow(id, rowEl); }); }
+  async function finishNow(id, rowEl){
     var t = taskById(id); if(!t || t.done) return;
     if(!hasDone(t)){ snack('This board has no Done status'); return; }
     if(!canEdit(t)){ snack(readOnlyWhy(t)); return; }
@@ -371,7 +391,8 @@
     await load();
     snack('Done.' + (r.moved ? ' Moved to ' + r.moved.name + '.' : ''), { action: 'Undo', duration: 4000, onAction: async function(){ await r.undo(); load(); } });
   }
-  async function setDue(id, day){
+  function setDue(id, day){ return guard('t:' + id, function(){ return setDueNow(id, day); }); }
+  async function setDueNow(id, day){
     var t = taskById(id); if(!t) return;
     var r = await window.hqBoards.setDue(ctxOf(t), day);
     closeSheet();
@@ -379,7 +400,8 @@
     await load();
     snack(day ? 'Moved to ' + (day === today() ? 'today' : shortDate(day)) + '.' : 'Date cleared.', { action: 'Undo', duration: 4000, onAction: async function(){ await r.undo(); load(); } });
   }
-  async function moveLate(){
+  function moveLate(){ return guard('late', moveLateNow); }
+  async function moveLateNow(){
     var late = myOpen().filter(function(t){ return t.bucket === 'late' && canEdit(t); });
     if(S.tab === 'tasks') late = visibleTasks().filter(function(t){ return !t.done && t.bucket === 'late' && canEdit(t); });
     if(!late.length) return;
@@ -449,15 +471,15 @@
     var sw = null, swiped = false;
     r.addEventListener('pointerdown', function(e){
       if(desk() || e.pointerType === 'mouse' && e.button !== 0) return;
-      var rowEl = e.target.closest('.ws-row'); if(!rowEl || rowEl.classList.contains('is-ro') || rowEl.classList.contains('is-done') || rowEl.classList.contains('ws-jrow')) return;
-      sw = { el: rowEl, x: e.clientX, y: e.clientY, dx: 0, on: false, id: rowEl.getAttribute('data-ws-row') || rowEl.getAttribute('data-ws-nrow'), isNew: rowEl.hasAttribute('data-ws-nrow') };
+      var rowEl = e.target.closest('.ws-row'); if(!rowEl || rowEl.classList.contains('is-done') || rowEl.classList.contains('ws-jrow')) return;
+      sw = { ro: rowEl.classList.contains('is-ro'), el: rowEl, x: e.clientX, y: e.clientY, dx: 0, on: false, id: rowEl.getAttribute('data-ws-row') || rowEl.getAttribute('data-ws-nrow'), isNew: rowEl.hasAttribute('data-ws-nrow') };
     });
     r.addEventListener('pointermove', function(e){
       if(!sw) return;
       var dx = e.clientX - sw.x, dy = e.clientY - sw.y;
       if(!sw.on){ if(Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)){ sw = null; return; } if(Math.abs(dx) < 10) return; sw.on = true; sw.el.classList.add('is-swiping'); }
       var lim = 80, x = Math.abs(dx) > lim ? Math.sign(dx) * (lim + (Math.abs(dx) - lim) * 0.25) : dx;
-      if(sw.isNew && dx < 0) x = 0;
+      if(sw.isNew && dx < 0 || sw.ro) x = 0;
       sw.dx = dx; sw.el.style.transform = 'translateX(' + x + 'px)';
       sw.el.classList.toggle('is-go-r', dx > lim); sw.el.classList.toggle('is-go-l', dx < -lim && !sw.isNew);
     });
@@ -466,6 +488,7 @@
       if(!s.on) return;
       swiped = true; setTimeout(function(){ swiped = false; }, 50);
       s.el.style.transform = ''; s.el.classList.remove('is-swiping', 'is-go-r', 'is-go-l');
+      if(s.ro){ if(Math.abs(s.dx) > 80){ var rt = taskById(s.id); if(rt) snack(readOnlyWhy(rt)); } return; }
       if(s.dx > 80){ if(s.isNew) clearNew([s.id]); else finish(s.id, s.el); }
       else if(s.dx < -80 && !s.isNew) openSheet({ kind: 'date', id: s.id });
     }

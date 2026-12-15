@@ -46,7 +46,7 @@ async function signedInPage(browser, { role = 'admin', viewport = VP.desktop, fi
       const call = { kind: 'from', table: t, ops: [] };
       window.__bdCalls.push(call);
       const q = {};
-      ['select', 'in', 'eq', 'neq', 'order', 'limit', 'is', 'gte', 'lte'].forEach(k => { q[k] = (...a) => { call.ops.push([k].concat(clone(a))); return q; }; });
+      ['select', 'in', 'eq', 'neq', 'order', 'limit', 'range', 'is', 'gte', 'lte'].forEach(k => { q[k] = (...a) => { call.ops.push([k].concat(clone(a))); return q; }; });
       ['insert', 'update', 'upsert'].forEach(k => { q[k] = (v) => { call.write = k; call.values = clone(v); call.ops.push([k, call.values]); return q; }; });
       q.delete = () => { call.write = 'delete'; call.ops.push(['delete']); return q; };
       const val = (x, c) => (x[c] === undefined ? null : x[c]);
@@ -77,6 +77,8 @@ async function signedInPage(browser, { role = 'admin', viewport = VP.desktop, fi
           out = out.slice().sort((a, b) => { const x = val(a, o[1]), y = val(b, o[1]); return (x < y ? -1 : x > y ? 1 : 0) * (asc ? 1 : -1); });
         });
         const lim = call.ops.filter(o => o[0] === 'limit')[0]; if (lim) out = out.slice(0, lim[1]);
+        const rg = call.ops.filter(o => o[0] === 'range')[0]; if (rg) out = out.slice(rg[1], rg[2] + 1);
+        const cap = window.__bdFx.maxRows && window.__bdFx.maxRows[t]; if (cap) out = out.slice(0, cap);
         return { data: clone(out), error: null };
       };
       q.maybeSingle = async () => { const r = run(); return { data: r.data ? (Array.isArray(r.data) ? r.data[0] || null : r.data) : null, error: r.error }; };

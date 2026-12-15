@@ -107,7 +107,7 @@ const CASES = {
     check(!(await p.$('#ws-root [data-ws-row="d1"]')), 'Mine hides Dylan’s');
     await p.click('#ws-root [data-ws-mine="team"]'); await p.waitForTimeout(200);
     check(await p.$('#ws-root [data-ws-row="d1"]'), 'Team shows Dylan’s');
-    const roDis = await p.$eval('#ws-root [data-ws-row="d1"] .ws-chk', e => [e.disabled, e.title]);
+    const roDis = await p.$eval('#ws-root [data-ws-row="d1"] .ws-chk', e => [e.getAttribute('aria-disabled') === 'true', e.title]);
     check(roDis[0] && /Only Dylan/.test(roDis[1]), 'read-only check ' + roDis);
     await p.click('#ws-root [data-ws-mine="me"]'); await p.waitForTimeout(200);
     const noDate = await p.$$eval('#ws-root section.ws-grp', gs => gs.map(g => [g.querySelector('[data-ws-grp]').getAttribute('data-ws-grp'), [...g.querySelectorAll('[data-ws-row]')].map(r => r.getAttribute('data-ws-row'))]));
@@ -175,6 +175,45 @@ const CASES = {
 
 };
 
+CASES.hardening = async function (browser) {
+  // I5: the server caps rows; every item still loads (paged). I1: project % counts old done items.
+  const fx = fixtures();
+  const base = fx.tables.hub_board_items.find(x => x.id === 'i2');
+  const g = base.group_id;
+  for (let k = 0; k < 9; k++) fx.tables.hub_board_items.push(Object.assign({}, base, { id: 'old' + k, title: 'Old ' + k, group_id: g, vals: { 'B1-cst': 'st-dn' }, done_at: '2026-11-01T12:00:00Z', pos: 50 + k }));
+  fx.tables.hub_board_items.push(Object.assign({}, base, { id: 'zz-last', title: 'Last page task', vals: { 'B1-cst': 'st-ns', 'B1-cdu': TODAY }, pos: 99 }));
+  fx.maxRows = { hub_board_items: 5 };
+  const s = await openWs(browser, { viewport: VP.desktop, fixtures: fx });
+  const p = s.page;
+  check(await p.evaluate(() => window.hqWs.state.tasks.some(t => t.id === 'zz-last')), 'item past the row cap is missing');
+  const pct = await p.$$eval('#ws-root .ws-proj li', ls => ls.map(l => l.innerText));
+  const hit = pct.find(t => /\d+%/.test(t) && +/(\d+)%/.exec(t)[1] >= 50);
+  check(hit, 'project % ignores old done items ' + JSON.stringify(pct));
+  // I2: a refresh keeps an open New task sheet and its text.
+  await p.click('#ws-root .ws-newbtn'); await p.waitForSelector('#ws-root [data-ws-newform]');
+  await p.fill('#ws-root [data-ws-newform] input[name=title]', 'Half typed');
+  await p.evaluate(() => window.hqWs.refresh()); await p.waitForTimeout(300);
+  check(await p.$eval('#ws-root [data-ws-newform] input[name=title]', e => e.value).catch(() => '') === 'Half typed', 'refresh wiped the sheet');
+  await p.keyboard.press('Escape'); await p.waitForTimeout(200);
+  // I3: a double tap writes once.
+  await p.evaluate(() => { const b = document.querySelector('#ws-root .ws-first [data-ws-done]'); b.click(); b.click(); });
+  await p.waitForTimeout(800);
+  const sets = await rpc(p, 'hub_board_set');
+  check(sets.filter(c => c.args.p_value === 'st-dn').length === 1, 'double tap wrote ' + JSON.stringify(sets.map(c => c.args)));
+  check(!s.errs().length, s.errs().join(' | ')); await s.close();
+  // I4: on phone, tapping a read-only check says why.
+  const m = await openWs(browser, { viewport: VP.phone });
+  const q = m.page;
+  await tab(q, 'tasks'); await q.click('#ws-root [data-ws-mine="team"]'); await q.waitForTimeout(200);
+  await q.click('#ws-root [data-ws-row="d1"] .ws-chk', { force: true }); await q.waitForTimeout(300);   // aria-disabled: Playwright would wait forever
+  check(/Only Dylan/.test(await q.$eval('.m3-snack', e => e.innerText).catch(() => '')), 'no reason shown on tap');
+  check(!(await rpc(q, 'hub_board_set')).length, 'read-only tap wrote');
+  await q.waitForTimeout(4500);
+  await swipe(q, '#ws-root [data-ws-row="d1"]', 140);
+  check(/Only Dylan/.test(await q.$eval('.m3-snack', e => e.innerText).catch(() => '')), 'no reason shown on swipe');
+  check(!(await rpc(q, 'hub_board_set')).length, 'read-only swipe wrote');
+  await m.close();
+};
 if (require.main === module) (async () => {
   const want = process.argv[2] || 'all';
   const names = want === 'all' ? Object.keys(CASES) : want.split(',');

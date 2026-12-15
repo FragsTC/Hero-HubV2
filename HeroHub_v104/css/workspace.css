@@ -59,9 +59,9 @@ html[data-theme="dark"] .ws { --ws-red: #F0676B; --ws-mark: #2A9FE0; }
 .ws-chk::after { content: ""; position: absolute; inset: -8px; }
 .ws-chk { position: relative; }
 .ws-chk svg { width: 14px; height: 14px; }
-.ws-chk:hover:not(:disabled) { border-color: var(--ws-blue); color: var(--ws-blue); }
+.ws-chk:hover:not([aria-disabled=true]) { border-color: var(--ws-blue); color: var(--ws-blue); }
 .ws-chk.is-on { background: var(--ws-blue); border-color: var(--ws-blue); color: #fff; }
-.ws-chk:disabled { opacity: .35; cursor: not-allowed; }
+.ws-chk[aria-disabled=true], .ws-btn-on[aria-disabled=true] { opacity: .35; cursor: not-allowed; }
 .ws-pri { flex: none; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 6px; background: var(--m-surface-2); color: var(--m-text-2); }
 .ws-pri-0 { background: var(--m-error-light); color: var(--m-on-tint-error); }
 .ws-pri-1 { background: var(--m-warning-light); color: var(--m-on-tint-warning); }
