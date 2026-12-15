@@ -186,7 +186,7 @@
   function setCur(id){
     if(cur === id) return;
     clearTimeout(act.timer);
-    cur = id; renaming = null; act = { item: id, rows: [], stamp: null, off: false, loading: false, local: [], timer: null }; resetAdd();
+    cur = id; renaming = null; if(Date.now() - projects.at > 30000) projects.loaded = false; act = { item: id, rows: [], stamp: null, off: false, loading: false, local: [], timer: null }; resetAdd();
   }
   function ensureShell(p){
     if($('bdi-top')) return;
@@ -254,9 +254,9 @@
       var pl = labelOf(pr, (it.vals || {})[pr.id]);
       grid += tileWrap(pr.id, ed, 'pri', 'Priority', pl ? '<span class="bdi-dot" style="background:' + color(pl.color) + '"></span><span class="bdi-tx">' + esc(pl.name || '') + '</span>' : '<span class="bdi-none">' + (ed ? 'Set priority' : 'None') + '</span>');
     } else grid += tileWrap(null, false, 'pri', 'Priority', '<span class="bdi-none">None</span>');
-    // Project (the section; the section picker moves in here when it can be changed)
+    // List (the board section; the section picker moves in here when it can be changed)
     var g = groupOf(it);
-    grid += '<div class="bdi-tilebox" data-bdi-proj><div class="bdi-tile is-ro"><span class="bdi-tile-l">Project</span><span class="bdi-tile-v"><span class="bdi-tx">' + esc(g ? g.name : 'No section') + '</span></span></div></div>';
+    grid += '<div class="bdi-tilebox" data-bdi-proj><div class="bdi-tile is-ro"><span class="bdi-tile-l">List</span><span class="bdi-tile-v"><span class="bdi-tx">' + esc(g ? g.name : 'No section') + '</span></span></div></div>';
     // Who's on it: the person column, else the board's owner
     if(pc){
       used.push(pc.id);
@@ -275,11 +275,13 @@
       var l = labelOf(st, (it.vals || {})[st.id]), stuck = l && stuckName(l.name);
       status = '<div class="bdi-status' + (stuck ? ' is-stuck' : '') + '">' + tileWrap(st.id, ed, 'status', 'Status', l ? '<span class="bdi-dot" style="background:' + (stuck ? 'var(--ws-late, #E5484D)' : color(l.color)) + '"></span><span class="bdi-tx">' + esc(l.name || '') + '</span>' : '<span class="bdi-none">' + (ed ? 'Set status' : 'None') + '</span>') + '</div>';
     }
+    grid += projTile(it, ed);
     keepFocus(box, function(){ box.innerHTML = '<div class="bdi-tiles bdi-grid">' + grid + '</div>' + status; });
+    if(!projects.loaded && !projects.loading) loadProjects();
     // The section picker (from boards.js) takes the Project tile's value.
     var sel = document.querySelector('#bd-panel-acts .bd-move-sel select, #bdi-top .bd-move-sel select');
     var pv = box.querySelector('[data-bdi-proj] .bdi-tile-v');
-    if(sel && pv){ sel.setAttribute('aria-label', 'Project'); sel.classList.add('bdi-proj-sel'); pv.innerHTML = ''; pv.appendChild(sel); box.querySelector('[data-bdi-proj] .bdi-tile').classList.remove('is-ro'); }
+    if(sel && pv){ sel.setAttribute('aria-label', 'List'); sel.classList.add('bdi-proj-sel'); pv.innerHTML = ''; pv.appendChild(sel); box.querySelector('[data-bdi-proj] .bdi-tile').classList.remove('is-ro'); }
     var oldSel = document.querySelector('#bd-panel-acts .bd-move-sel'); if(oldSel) oldSel.remove();
     var acts = $('bd-panel-acts'); if(acts) acts.hidden = !acts.querySelector('button');
     // Repeats sits in More fields.
@@ -296,6 +298,37 @@
       fields.hidden = !fields.querySelector('[data-bd-field]');
     }
   }
+  // ---------- project (hub_projects; optional, any task can belong to one) ----------
+  // Loaded once per open and cached; if the table isn't there (older database) the tile stays away.
+  var projects = { list: [], loaded: false, loading: false, at: 0 };
+  async function loadProjects(){
+    if(!db()) return;
+    projects.loading = true;
+    var res = await safe(db().from('hub_projects').select('id, name, status').neq('status', 'archived').order('name'));
+    projects.loading = false; projects.loaded = true; projects.at = Date.now();
+    projects.ok = !res.error; projects.list = res.error ? [] : (res.data || []);
+    var it = itemById(cur); if(it && $('bdi-top')) paintTiles(it);
+  }
+  function projTile(it, ed){
+    if(!projects.ok) return '';
+    var pid = it.project_id || '', on = projects.list.filter(function(x){ return x.id === pid; })[0];
+    var name = on ? on.name : '';
+    if(!ed) return '<div class="bdi-tilebox" data-bdi-project><div class="bdi-tile is-ro"><span class="bdi-tile-l">Project</span><span class="bdi-tile-v">' + (name ? '<span class="bdi-tx">' + esc(name) + '</span>' : '<span class="bdi-none">None</span>') + '</span></div></div>';
+    var opts = '<option value=""' + (pid ? '' : ' selected') + '>No project</option>' + projects.list.filter(function(x){ return x.status === 'active' || x.id === pid; }).map(function(x){
+      return '<option value="' + esc(x.id) + '"' + (x.id === pid ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('');
+    return '<div class="bdi-tilebox" data-bdi-project><div class="bdi-tile"><span class="bdi-tile-l">Project</span><span class="bdi-tile-v"><select class="bdi-proj-sel" data-bdi-setproj aria-label="Project">' + opts + '</select></span></div></div>';
+  }
+  async function setProject(id, pid){
+    var it = itemById(id); if(!it || !db()) return;
+    var prev = it.project_id || null; pid = pid || null;
+    if(prev === pid) return;
+    it.project_id = pid; if(api) api.repaintItem(id);
+    var res = await rpcSet(id, 'project', pid), e = errMsg(res);
+    if(e){ var now = itemById(id); if(now) now.project_id = prev; err(friendly('the project', e)); repaintSelf(); return; }
+    err(''); afterSave(id);
+    if(window.hqWs && window.hqWs.refresh) window.hqWs.refresh();
+  }
+
   function openRepeat(anchor){
     var it = itemById(cur); if(!it || !api || !canEdit(it)) return;
     var now = repeatOf(it);
@@ -693,6 +726,7 @@
   }
   function onChange(e){
     var t = e.target;
+    if(t.hasAttribute && t.hasAttribute('data-bdi-setproj')){ setProject(cur, t.value); return; }
     if(t.id === 'bdi-cover-file'){ var f = (t.files || [])[0]; t.value = ''; if(f) uploadCover(f); }
   }
 

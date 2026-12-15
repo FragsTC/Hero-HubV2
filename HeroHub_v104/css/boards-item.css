@@ -161,3 +161,5 @@ html[data-theme="dark"] .bdi-seg button[aria-pressed="true"] { background: var(-
 .bdi-more-in { display: flex; flex-direction: column; gap: 16px; padding: 4px 0 16px; }
 .bdi-tiles-1 { grid-template-columns: minmax(0, 1fr); }
 @media (prefers-reduced-motion: reduce) { .bdi-more > summary::after, .bdi-done-btn { transition: none; } }
+/* Project tile: fifth tile, full width so the grid stays even. */
+.bdi-grid > [data-bdi-project]:nth-child(odd):last-child { grid-column: 1 / -1; }

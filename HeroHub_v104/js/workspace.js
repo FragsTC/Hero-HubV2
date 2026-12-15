@@ -1,4 +1,5 @@
-/* Workspace (the Boards page, reshaped): Today and Tasks across every manager's board, Projects = the board view.
+/* Workspace (the Boards page, reshaped): Today, Tasks and Projects across every manager's board.
+   Projects are real records (hub_projects, step 2); any task can be tagged to one. Goals are hub_goals.
    Spec: docs/superpowers/specs/2026-12-15-boards-workspace-design.md. Model: js/workspace-model.js (hqWsModel).
    Writes go through hqBoards.markDone / setDue / markSeen (js/boards.js), so the board and the Workspace agree.
    window.hqWs = { show(tab), refresh(), state }. Managers and admins only; techs never see it. */
@@ -9,9 +10,10 @@
   var TABS = [['today', 'Today'], ['tasks', 'Tasks'], ['projects', 'Projects']];
   var S = { loaded: false, loading: false, err: '', tab: 'today', mine: 'me',
     boards: [], columns: [], groups: [], items: [], activity: [], seen: [], staff: [], jobs: null,
-    tasks: [], newItems: [], cleared: {}, sheet: null, by: 'date' };
+    tasks: [], newItems: [], cleared: {}, sheet: null, by: 'date',
+    projects: [], goals: [], projOk: false, proj: null, boardView: false };
   var timer = null, lastLoad = 0;
-  try{ var t0 = localStorage.getItem('hq-ws-tab'); if(t0 === 'tasks' || t0 === 'projects') S.tab = t0; var m0 = localStorage.getItem('hq-ws-mine'); if(m0 === 'team') S.mine = 'team'; if(localStorage.getItem('hq-ws-by') === 'list') S.by = 'list'; }catch(e){}
+  try{ var t0 = localStorage.getItem('hq-ws-tab'); if(t0 === 'tasks' || t0 === 'projects') S.tab = t0; var m0 = localStorage.getItem('hq-ws-mine'); if(m0 === 'team') S.mine = 'team'; var b0 = localStorage.getItem('hq-ws-by'); if(b0 === 'list' || b0 === 'project') S.by = b0; }catch(e){}
 
   // ---------- small helpers ----------
   function me(){ return (window.authUser && window.authUser.uid) || ''; }
@@ -91,7 +93,9 @@
       allItems(c),
       safe(c.from('hub_board_activity').select('*').gte('created_at', since).order('created_at', { ascending: false }).limit(800)),
       safe(c.from('hub_board_item_seen').select('item_id, seen_at').eq('user_id', me())),
-      Promise.resolve(window.HubDB && HubDB.staffDirectory ? HubDB.staffDirectory() : []).catch(function(){ return []; })
+      Promise.resolve(window.HubDB && HubDB.staffDirectory ? HubDB.staffDirectory() : []).catch(function(){ return []; }),
+      safe(c.from('hub_projects').select('*').neq('status', 'archived')),
+      safe(c.from('hub_goals').select('*').eq('month', today().slice(0, 8) + '01'))
     ]);
     S.loading = false;
     if(res[0].error || res[3].error){ S.err = 'Couldn’t load the Workspace. Pull down or reopen to try again.'; render(); return; }
@@ -106,6 +110,8 @@
     S.activity = rows(res[4]);
     S.seen = rows(res[5]);
     S.staff = Array.isArray(res[6]) ? res[6] : [];
+    // Projects and goals: if the tables aren't there yet (older database) the Projects tab says so and Today falls back to lists.
+    S.projOk = !res[7].error; S.projects = rows(res[7]); S.goals = rows(res[8]);
     // allTasks keeps every finished item for project progress (done over all items); tasks drops ones finished over a week ago.
     S.allTasks = M.toTasks({ boards: S.boards, columns: S.columns, groups: S.groups, items: S.items, me: me(), today: today() });
     S.tasks = S.allTasks
@@ -113,6 +119,7 @@
     S.tasks.forEach(function(t){ if(!t.ownerName) t.ownerName = nameOf(t.ownerUid); });
     S.newItems = M.newFor({ me: me(), tasks: S.tasks, activity: S.activity, seen: S.seen, now: new Date().toISOString() })
       .filter(function(n){ return !S.cleared[n.task.id]; });
+    S.newIds = {}; S.newItems.forEach(function(n){ S.newIds[n.task.id] = 1; });
     S.loaded = true;
     if(S.jobs === null) loadJobs();
     paint();
@@ -152,9 +159,9 @@
       return '<div class="ws-top"><nav class="ws-tabs" role="tablist" aria-label="Workspace">' +
         TABS.map(function(x){ return '<button type="button" role="tab" data-ws-tab="' + x[0] + '" aria-selected="' + (x[0] === S.tab) + '"' + (x[0] === S.tab ? ' class="on"' : '') + '>' + x[1] + '</button>'; }).join('') +
         '</nav><span class="ws-date">' + esc(longDate(today())) + '</span>' +
-        (S.tab !== 'projects' ? '<button type="button" class="ws-newbtn" data-ws-new>' + ic('plus', 16) + '<span>New task</span></button>' : '') + '</div>';
+        (S.tab === 'projects' ? '<button type="button" class="ws-newbtn" data-ws-newproj>' + ic('plus', 16) + '<span>New project</span></button>' : '<button type="button" class="ws-newbtn" data-ws-new>' + ic('plus', 16) + '<span>New task</span></button>') + '</div>';
     }
-    var hero = S.tab !== 'projects' && window.hqHero ? window.hqHero({ icon: 'layout-kanban', title: 'Workspace', sub: S.loaded ? countLine() : (S.err ? 'Couldn’t load' : 'Loading…'), body: '', cls: 'ws-hero', label: 'Workspace' }) : '';
+    var hero = window.hqHero ? window.hqHero({ icon: 'layout-kanban', title: 'Workspace', sub: S.loaded ? countLine() : (S.err ? 'Couldn’t load' : 'Loading…'), body: '', cls: 'ws-hero', label: 'Workspace' }) : '';
     return hero + '<div class="ws-tabrow">' + seg(TABS, S.tab, 'data-ws-tab', 'Workspace') + '</div><button type="button" hidden data-ws-new aria-label="New task"></button>';
   }
   // Background refreshes (timer, board changes) wait while a sheet is open, so typing and pickers aren't wiped.
@@ -169,20 +176,24 @@
     if(!allowed()){ r.innerHTML = ''; r.hidden = true; if(br) br.style.display = ''; return; }
     r.hidden = false;
     r.classList.toggle('is-desk', desk());
-    r.classList.toggle('is-projects', S.tab === 'projects');
-    if(br) br.style.display = S.tab === 'projects' ? '' : 'none';
+    var board = S.tab === 'projects' && S.boardView;
+    r.classList.toggle('is-projects', board);
+    if(br) br.style.display = board ? '' : 'none';
     var body = '';
-    if(S.tab !== 'projects'){
-      if(S.err) body = '<div class="ws-err" role="alert">' + esc(S.err) + '</div>';
-      else if(!S.loaded) body = '<div class="ws-loading" aria-busy="true">Loading…</div>';
-      else body = S.tab === 'today' ? todayHtml() : tasksHtml();
-    }
+    if(S.err) body = '<div class="ws-err" role="alert">' + esc(S.err) + '</div>';
+    else if(!S.loaded) body = '<div class="ws-loading" aria-busy="true">Loading…</div>';
+    else body = S.tab === 'today' ? todayHtml() : S.tab === 'tasks' ? tasksHtml() : projectsHtml();
     // Keep the page where it is: hold the old height while the content is swapped, then put the scroll back.
     var sc = scroller(r), top = sc ? sc.scrollTop : 0, keep = r.querySelector('.ws-body') ? r.querySelector('.ws-body').scrollTop : 0;
     r.style.minHeight = r.offsetHeight ? r.offsetHeight + 'px' : '';
     // Lists that scroll inside a fixed-height card keep their place too.
     var inner = {}; [].forEach.call(r.querySelectorAll('.ws-drow > .ws-card'), function(c){ var l = c.querySelector('.ws-list, .ws-bars'); if(l && l.scrollTop) inner[c.className.split(' ')[1]] = l.scrollTop; });
+    // A form in an open sheet keeps what was typed when it re-renders (an error message, a refresh).
+    var kept = null, of = r.querySelector('.ws-sheet form');
+    if(of && S.sheet && of.getAttribute('data-ws-kind') === S.sheet.kind){ kept = [].map.call(of.elements, function(el){ return el.name ? { n: el.name, v: el.value, t: el.type, c: el.checked } : null; }).filter(Boolean); }
     r.innerHTML = head() + '<div class="ws-body" data-ws-view="' + S.tab + '">' + body + '</div>' + sheetHtml();
+    var nf = kept && r.querySelector('.ws-sheet form');
+    if(nf) kept.forEach(function(k){ [].forEach.call(nf.elements, function(el){ if(el.name !== k.n) return; if(el.type === 'checkbox' || el.type === 'radio'){ if(el.value === k.v) el.checked = k.c; } else el.value = k.v; }); });
     Object.keys(inner).forEach(function(k){ var l = r.querySelector('.ws-drow > .ws-card.' + k + ' .ws-list'); if(l) l.scrollTop = inner[k]; });
     if(keep) r.querySelector('.ws-body').scrollTop = keep;
     if(sc) sc.scrollTop = top;
@@ -303,6 +314,7 @@
       '<div class="ws-ring-c"><b>' + pct + '%</b><span>done</span></div></div>';
   }
   function projCard(){
+    if(S.projOk) return realProjCard();
     var gs = S.groups.filter(function(g){ var b = boardOf(g.board_id); return !!b; });
     var st = M.projectStats(gs, (S.allTasks || S.tasks).filter(function(t){ return t.groupId; })).filter(function(p){ return p.open; })
       .sort(function(a, b){ return b.late - a.late || b.open - a.open; });
@@ -327,6 +339,165 @@
     return '<section class="ws-card ws-proj">' + head + '<div class="ws-proj-body">' + side +
       '<ul class="ws-ptable" role="table" aria-label="Open projects"><li class="ws-prow ws-prow-h" role="row"><span role="columnheader">Project</span><span role="columnheader">Progress</span><span role="columnheader">Done</span><span role="columnheader">Next</span><span role="columnheader">Team</span></li>' + rowsHtml + '</ul></div></section>';
   }
+  // ---------- Projects (step 2): real projects and this month's goals ----------
+  function projById(id){ return S.projects.filter(function(p){ return p.id === id; })[0] || null; }
+  function projStats(){ return M.toProjects(S.projects, S.allTasks || S.tasks, S.newIds || {}); }
+  function canEditProj(p){ var r = p && (p.raw || p); return !!r && (r.owner === me() || r.created_by === me() || role() === 'admin'); }
+  function managers(){
+    return S.staff.filter(function(s){ return s.active !== false && (s.role === 'admin' || s.role === 'manager'); })
+      .sort(function(a, b){ return (a.user_id === me() ? -1 : b.user_id === me() ? 1 : String(a.display_name).localeCompare(String(b.display_name))); });
+  }
+  function avs(uids, n){
+    return '<span class="ws-avs">' + uids.slice(0, n || 4).map(function(u){ return '<span class="ws-av" title="' + esc(nameOf(u)) + '">' + esc(initials(u)) + '</span>'; }).join('') +
+      (uids.length > (n || 4) ? '<span class="ws-av ws-av-more">+' + (uids.length - (n || 4)) + '</span>' : '') + '</span>';
+  }
+  function sbar(p){
+    if(!p.total) return '<span class="ws-sbar is-empty" role="img" aria-label="No tasks yet"></span>';
+    var w = function(n){ return (n * 100 / p.total).toFixed(2) + '%'; };
+    return '<span class="ws-sbar" role="img" aria-label="' + p.done + ' done, ' + p.onTrack + ' on track, ' + p.late + ' late">' +
+      (p.done ? '<i class="ws-seg-done" style="width:' + w(p.done) + '"></i>' : '') + (p.onTrack ? '<i class="ws-seg-on" style="width:' + w(p.onTrack) + '"></i>' : '') + (p.late ? '<i class="ws-seg-late" style="width:' + w(p.late) + '"></i>' : '') + '</span>';
+  }
+  function num(v, unit){
+    var n = Number(v) || 0, s = Math.round(n) === n ? n.toLocaleString('en-US') : n.toLocaleString('en-US', { maximumFractionDigits: 1 });
+    return unit === '$' ? '$' + s : s + (unit ? ' ' + unit : '');
+  }
+  function goalsHtml(){
+    var gs = M.goalRows(S.goals, today()), month = MONTHS[dateOf(today()).getMonth()];
+    var list = gs.length ? '<ul class="ws-goals">' + gs.map(function(g){
+      return '<li><button type="button" class="ws-goal" data-ws-goal="' + esc(g.id) + '" aria-label="' + esc(g.title + ': ' + num(g.current, g.unit) + ' of ' + num(g.target, g.unit) + '. Edit') + '">' +
+        '<span class="ws-goal-t">' + esc(g.title) + '</span><span class="ws-goal-n"><b>' + esc(num(g.current, g.unit)) + '</b> of ' + esc(num(g.target, g.unit)) + '</span>' +
+        '<span class="ws-goal-bar' + (g.pct >= 100 ? ' is-met' : '') + '" aria-hidden="true"><i style="width:' + g.pct + '%"></i></span><span class="ws-goal-p">' + g.pct + '%</span></button></li>';
+    }).join('') + '</ul>' : '<p class="ws-empty-say">No goals set for ' + esc(month) + '</p>';
+    return '<section class="ws-card ws-goalcard"><div class="ws-card-h"><h3>' + esc(month) + ' goals</h3><button type="button" class="ws-link" data-ws-newgoal>Add goal</button></div>' + list + '</section>';
+  }
+  function pcard(p){
+    var lead = p.owner ? firstName(p.owner) : '';
+    var meta = [lead ? 'Led by ' + lead : '', p.due ? 'Due ' + shortDate(p.due) : ''].filter(Boolean);
+    return '<li class="ws-pcard' + (p.late ? ' is-late' : '') + (p.status === 'done' ? ' is-done' : '') + '"><button type="button" class="ws-pcard-go" data-ws-proj="' + esc(p.id) + '">' +
+      '<span class="ws-pcard-h"><span class="ws-pcard-n">' + esc(p.name) + '</span>' + (p.newCount ? '<span class="ws-tag-new">' + p.newCount + ' new</span>' : '') + '</span>' +
+      (meta.length ? '<span class="ws-pcard-m">' + meta.map(function(m){ return '<span>' + esc(m) + '</span>'; }).join('') + '</span>' : '') +
+      sbar(p) +
+      '<span class="ws-pcard-f"><span class="ws-pcard-p"><b>' + p.pct + '%</b> ' + (p.total ? p.done + ' of ' + p.total + ' done' : 'No tasks yet') + '</span>' +
+      (p.late ? '<span class="ws-late">' + p.late + ' late</span>' : '') + avs(p.team, 4) + '</span></button></li>';
+  }
+  function projectsHtml(){
+    if(!S.projOk) return '<p class="ws-empty-say">Projects aren’t switched on yet. They’ll show here once the update is finished.</p>';
+    if(S.proj && projById(S.proj)) return projDetailHtml(S.proj);
+    S.proj = null;
+    var ps = projStats(), act = ps.filter(function(p){ return p.status === 'active'; }), done = ps.filter(function(p){ return p.status === 'done'; });
+    var out = goalsHtml();
+    out += '<div class="ws-ph"><h2>Projects <span class="ws-n">' + act.length + '</span></h2>' + (desk() ? '' : '<button type="button" class="ws-link" data-ws-newproj>New project</button>') + '</div>';
+    out += act.length ? '<ul class="ws-pgrid">' + act.map(pcard).join('') + '</ul>'
+      : '<div class="ws-empty-box"><p>No projects yet. Start one for anything bigger than a single task.</p><button type="button" class="ws-btn-on" data-ws-newproj>New project</button></div>';
+    if(done.length) out += '<details class="ws-pdone"><summary>Finished <span class="ws-n">' + done.length + '</span></summary><ul class="ws-pgrid">' + done.map(pcard).join('') + '</ul></details>';
+    out += '<p class="ws-boardlink"><button type="button" class="ws-link" data-ws-boardview aria-pressed="' + !!S.boardView + '">' + (S.boardView ? 'Hide the board view' : 'Show the board view') + '</button></p>';
+    return out;
+  }
+  function projDetailHtml(id){
+    var p = projStats().filter(function(x){ return x.id === id; })[0]; if(!p) return '';
+    var ts = M.sortTasks((S.allTasks || S.tasks).filter(function(t){ return t.projectId === id; }));
+    var open = ts.filter(function(t){ return !t.done; }), fin = ts.filter(function(t){ return t.done; });
+    var ed = canEditProj(p);
+    var meta = [p.owner ? 'Led by ' + nameOf(p.owner) : '', p.due ? 'Due ' + longDate(p.due) : 'No due date', p.status === 'done' ? 'Finished' : ''].filter(Boolean);
+    var out = '<div class="ws-pd"><button type="button" class="ws-back" data-ws-back>' + ic('chevron-left', 16) + '<span>All projects</span></button>' +
+      '<div class="ws-pd-h"><div><h2>' + esc(p.name) + '</h2><p class="ws-pd-m">' + meta.map(function(m){ return '<span>' + esc(m) + '</span>'; }).join('') + '</p></div>' +
+      '<div class="ws-pd-a">' + (ed ? '<button type="button" class="ws-btn-ghost" data-ws-editproj="' + esc(p.id) + '">Edit</button>' : '') +
+      '<button type="button" class="ws-btn-on" data-ws-newin="' + esc(p.id) + '">' + ic('plus', 16) + '<span>Add task</span></button></div></div>' +
+      '<div class="ws-pd-prog">' + sbar(p) + '<span class="ws-pd-n"><b>' + p.pct + '%</b> ' + p.done + ' of ' + p.total + ' done' + (p.late ? ', <span class="ws-late">' + p.late + ' late</span>' : '') + '</span>' + avs(p.team, 6) + '</div>';
+    out += open.length ? '<section class="ws-card"><div class="ws-card-h"><h3>Open <span class="ws-n">' + open.length + '</span></h3></div><ul class="ws-list">' + open.map(function(t){ return row(t, { owner: true }); }).join('') + '</ul></section>'
+      : '<div class="ws-empty-box"><p>' + (p.total ? 'Everything in this project is done.' : 'No tasks in this project yet. Add one here, or pick this project on any task.') + '</p></div>';
+    if(fin.length) out += '<details class="ws-pdone"><summary>Done <span class="ws-n">' + fin.length + '</span></summary><ul class="ws-list">' + fin.map(function(t){ return row(t, { owner: true }); }).join('') + '</ul></details>';
+    return out + '</div>';
+  }
+  // Today, desktop: the Project progress card over real projects (active ones that have tasks).
+  function realProjCard(){
+    var st = projStats().filter(function(p){ return p.status === 'active'; }).sort(function(a, b){ return b.late - a.late || b.open - a.open || a.name.localeCompare(b.name); });
+    var head = '<div class="ws-card-h"><h3>Project progress</h3><div class="ws-legend" aria-hidden="true"><span><i class="ws-seg-done"></i>Done</span><span><i class="ws-seg-on"></i>On track</span><span><i class="ws-seg-late"></i>Late</span></div><button type="button" class="ws-link" data-ws-tab="projects">All projects</button></div>';
+    if(!st.length) return '<section class="ws-card ws-proj">' + head + '<p class="ws-empty-say">No projects yet. <button type="button" class="ws-link" data-ws-newproj>Start one</button></p></section>';
+    var shown = st.slice(0, 8), sum = function(k){ return shown.reduce(function(a, p){ return a + p[k]; }, 0); };
+    var D = sum('done'), O = sum('onTrack'), L = sum('late');
+    var side = '<div class="ws-proj-sum">' + ring(D, O, L) +
+      '<dl class="ws-proj-kpi"><div><dt>Projects</dt><dd>' + st.length + '</dd></div><div><dt>Open tasks</dt><dd>' + (O + L) + '</dd></div><div><dt>Late</dt><dd class="' + (L ? 'ws-late' : '') + '">' + L + '</dd></div></dl></div>';
+    var rowsHtml = shown.map(function(p){
+      var next = p.late ? '<span class="ws-late">' + p.late + ' late</span>' : p.next ? esc(shortDate(p.next)) : '<span class="ws-muted">No date</span>';
+      return '<li class="ws-prow' + (p.late ? ' is-late' : '') + '" role="row" title="' + esc(p.name) + ': ' + p.pct + '% done">' +
+        '<span class="ws-prow-n" role="cell"><button type="button" class="ws-prow-go" data-ws-proj="' + esc(p.id) + '">' + esc(p.name) + '</button></span>' +
+        '<span class="ws-prow-b" role="cell">' + sbar(p) + '</span>' +
+        '<span class="ws-prow-p" role="cell"><b>' + p.pct + '%</b><span>' + p.done + ' of ' + p.total + '</span></span>' +
+        '<span class="ws-prow-x" role="cell">' + next + '</span>' +
+        '<span role="cell">' + avs(p.team, 3) + '</span></li>';
+    }).join('');
+    return '<section class="ws-card ws-proj">' + head + '<div class="ws-proj-body">' + side +
+      '<ul class="ws-ptable" role="table" aria-label="Projects"><li class="ws-prow ws-prow-h" role="row"><span role="columnheader">Project</span><span role="columnheader">Progress</span><span role="columnheader">Done</span><span role="columnheader">Next</span><span role="columnheader">Team</span></li>' + rowsHtml + '</ul></div></section>';
+  }
+  function projFormHtml(s){
+    var p = s.id ? projById(s.id) : null, owner = p ? p.owner : me(), members = (p && p.members) || [], ms = managers();
+    if(owner && !ms.some(function(m){ return m.user_id === owner; })) ms.unshift({ user_id: owner, display_name: nameOf(owner) || 'Lead' });
+    return '<h2 id="ws-sheet-h">' + (p ? 'Edit project' : 'New project') + '</h2><form data-ws-projform data-ws-kind="project">' +
+      '<label class="ws-f"><span>Name</span><input name="name" required maxlength="80" autocomplete="off" placeholder="What’s the project?" value="' + esc(p ? p.name : '') + '"></label>' +
+      '<label class="ws-f"><span>Lead</span><select name="owner">' + ms.map(function(m){ return '<option value="' + esc(m.user_id) + '"' + (m.user_id === owner ? ' selected' : '') + '>' + esc(m.user_id === me() ? 'Me' : m.display_name) + '</option>'; }).join('') + '</select></label>' +
+      '<fieldset class="ws-f"><legend>Team</legend><div class="ws-chips">' + ms.map(function(m){ return '<label class="ws-pickc"><input type="checkbox" name="members" value="' + esc(m.user_id) + '"' + (members.indexOf(m.user_id) >= 0 ? ' checked' : '') + '><span>' + esc(m.user_id === me() ? 'Me' : String(m.display_name).split(' ')[0]) + '</span></label>'; }).join('') + '</div></fieldset>' +
+      '<label class="ws-f"><span>Due</span><input type="date" name="due" value="' + esc((p && M.ymd(p.due)) || '') + '"></label>' +
+      (p ? '<label class="ws-f ws-f-row"><input type="checkbox" name="finished"' + (p.status === 'done' ? ' checked' : '') + '><span>Finished</span></label>' : '') +
+      (s.err ? '<p class="ws-err" role="alert">' + esc(s.err) + '</p>' : '') +
+      '<div class="ws-sheet-a">' + (p ? '<button type="button" class="ws-btn-ghost ws-btn-danger" data-ws-delproj="' + esc(p.id) + '">' + (s.confirmDel ? 'Tap again to delete' : 'Delete') + '</button>' : '') +
+      '<button type="button" class="ws-btn-ghost" data-ws-close>Cancel</button><button type="submit" class="ws-btn-on">' + (p ? 'Save' : 'Create project') + '</button></div></form>' +
+      (p && s.confirmDel ? '<p class="ws-muted ws-del-note">Its tasks stay. They just leave the project.</p>' : '');
+  }
+  function goalFormHtml(s){
+    var g = s.id ? S.goals.filter(function(x){ return x.id === s.id; })[0] : null;
+    return '<h2 id="ws-sheet-h">' + (g ? 'Edit goal' : 'New goal for ' + MONTHS[dateOf(today()).getMonth()]) + '</h2><form data-ws-goalform data-ws-kind="goal">' +
+      '<label class="ws-f"><span>Goal</span><input name="title" required maxlength="80" autocomplete="off" placeholder="Revenue, HOA renewals, quotes closed" value="' + esc(g ? g.title : '') + '"></label>' +
+      '<div class="ws-f2"><label class="ws-f"><span>Target</span><input name="target" required inputmode="decimal" autocomplete="off" value="' + esc(g ? g.target : '') + '"></label>' +
+      '<label class="ws-f"><span>So far</span><input name="current" inputmode="decimal" autocomplete="off" value="' + esc(g ? g.current : '0') + '"></label>' +
+      '<label class="ws-f"><span>Unit</span><input name="unit" maxlength="12" autocomplete="off" placeholder="$ or jobs" value="' + esc(g && g.unit ? g.unit : '') + '"></label></div>' +
+      (s.err ? '<p class="ws-err" role="alert">' + esc(s.err) + '</p>' : '') +
+      '<div class="ws-sheet-a">' + (g ? '<button type="button" class="ws-btn-ghost ws-btn-danger" data-ws-delgoal="' + esc(g.id) + '">' + (s.confirmDel ? 'Tap again to delete' : 'Delete') + '</button>' : '') +
+      '<button type="button" class="ws-btn-ghost" data-ws-close>Cancel</button><button type="submit" class="ws-btn-on">' + (g ? 'Save' : 'Add goal') + '</button></div></form>';
+  }
+  async function saveProject(form){
+    var f = new FormData(form), name = String(f.get('name') || '').trim(), s = S.sheet, p = s.id ? projById(s.id) : null;
+    if(!name){ s.err = 'Give the project a name.'; render(); return; }
+    var status = p ? (f.get('finished') ? 'done' : (p.status === 'done' ? 'active' : p.status)) : 'active';
+    var res = await safe(db().rpc('hub_project_save', { p_id: p ? p.id : null, p_name: name, p_owner: String(f.get('owner') || me()),
+      p_members: f.getAll('members').map(String), p_due: M.ymd(String(f.get('due') || '')) || null, p_status: status }));
+    if(res.error){ s.err = res.error.message || 'Couldn’t save the project. Try again.'; render(); return; }
+    S.sheet = null; if(!p && res.data) S.proj = res.data;
+    await load();
+    snack(p ? 'Saved.' : 'Project created.');
+  }
+  async function delProject(id){
+    var s = S.sheet; if(!s) return;
+    if(!s.confirmDel){ s.confirmDel = true; render(); return; }
+    var res = await safe(db().rpc('hub_project_delete', { p_id: id }));
+    if(res.error){ s.err = res.error.message || 'Couldn’t delete it. Try again.'; s.confirmDel = false; render(); return; }
+    S.sheet = null; S.proj = null;
+    await load();
+    snack('Project deleted. Its tasks are still there.');
+  }
+  function parseNum(v){ var n = Number(String(v == null ? '' : v).replace(/[$,\s]/g, '')); return isFinite(n) ? n : NaN; }
+  async function saveGoal(form){
+    var f = new FormData(form), s = S.sheet, title = String(f.get('title') || '').trim();
+    var target = parseNum(f.get('target')), cur = String(f.get('current') || '').trim() === '' ? 0 : parseNum(f.get('current'));
+    if(!title){ s.err = 'Give the goal a name.'; render(); return; }
+    if(!(target > 0)){ s.err = 'Set a target above zero.'; render(); return; }
+    if(!(cur >= 0)){ s.err = 'So far has to be a number, zero or more.'; render(); return; }
+    var res = await safe(db().rpc('hub_goal_save', { p_id: s.id || null, p_title: title, p_month: today().slice(0, 8) + '01', p_target: target, p_current: cur, p_unit: String(f.get('unit') || '').trim() || null }));
+    if(res.error){ s.err = res.error.message || 'Couldn’t save the goal. Try again.'; render(); return; }
+    S.sheet = null;
+    await load();
+    snack(s.id ? 'Saved.' : 'Goal added.');
+  }
+  async function delGoal(id){
+    var s = S.sheet; if(!s) return;
+    if(!s.confirmDel){ s.confirmDel = true; render(); return; }
+    var res = await safe(db().rpc('hub_goal_delete', { p_id: id }));
+    if(res.error){ s.err = res.error.message || 'Couldn’t delete it. Try again.'; s.confirmDel = false; render(); return; }
+    S.sheet = null;
+    await load();
+    snack('Goal deleted.');
+  }
+
   var TL_MAX = 4, TL_DAYS = 5;   // work week only: Monday to Friday
   var GRIP = '<svg viewBox="0 0 10 16" width="10" height="16" aria-hidden="true"><g fill="currentColor"><circle cx="2.5" cy="3" r="1.3"/><circle cx="7.5" cy="3" r="1.3"/><circle cx="2.5" cy="8" r="1.3"/><circle cx="7.5" cy="8" r="1.3"/><circle cx="2.5" cy="13" r="1.3"/><circle cx="7.5" cy="13" r="1.3"/></g></svg>';
   function timeline(){
@@ -376,6 +547,12 @@
   // Sections for the Tasks tab. By date: the fixed buckets. By list: each board section (the old columns), in board order,
   // tasks inside sorted the usual way (late first, then by date and priority).
   function sections(open){
+    if(S.by === 'project' && S.projOk){
+      var pj = M.toProjects(S.projects, []).map(function(p){ return p.id; }), byP = {};
+      open.forEach(function(t){ var k = t.projectId && pj.indexOf(t.projectId) >= 0 ? t.projectId : ''; (byP[k] = byP[k] || []).push(t); });
+      return pj.filter(function(id){ return byP[id]; }).map(function(id){ return ['proj-' + id, projById(id).name, byP[id]]; })
+        .concat(byP[''] ? [['proj-none', 'No project', byP['']]] : []);
+    }
     if(S.by !== 'list') return GROUPS.map(function(g){ return [g[0], g[1], open.filter(function(t){ return t.bucket === g[0]; })]; });
     var by = {}, order = [];
     open.forEach(function(t){ var k = t.project || 'No list'; if(!by[k]){ by[k] = []; order.push({ k: k, pos: t.project ? t.groupPos : 1e9 }); } by[k].push(t); });
@@ -399,7 +576,7 @@
     var doneToday = all.filter(function(t){ return t.done && t.raw.done_at && t.raw.done_at.slice(0, 10) >= today(); });
     var team = S.mine === 'team', d = desk();
     var out = '<div class="ws-tasks-h">' + seg([['me', 'Mine'], ['team', 'Team']], S.mine, 'data-ws-mine', 'Whose tasks') +
-      seg([['date', 'By date'], ['list', 'By list']], S.by, 'data-ws-by', 'Group tasks') + '</div>';
+      seg(S.projOk ? [['date', 'By date'], ['list', 'By list'], ['project', 'By project']] : [['date', 'By date'], ['list', 'By list']], S.by, 'data-ws-by', 'Group tasks') + '</div>';
     if(d) out += '<div class="ws-table" role="table" aria-label="Tasks"><div class="ws-thead" role="row"><span role="columnheader"><span class="m-sr">Done</span></span><span role="columnheader">Task</span><span role="columnheader">Status</span><span role="columnheader">Due</span><span role="columnheader">Priority</span><span role="columnheader">List</span><span role="columnheader">Owner</span></div>';
     var any = false;
     sections(open).forEach(function(g){
@@ -443,15 +620,18 @@
       var mgrs = S.boards.map(function(b){ return { uid: b.owner, name: b.owner === me() ? 'Me' : (nameOf(b.owner, b.owner_name) || 'Board') }; })
         .filter(function(x, i, a){ return a.map(function(y){ return y.uid; }).indexOf(x.uid) === i; })
         .sort(function(a, b){ return (a.uid === me() ? -1 : b.uid === me() ? 1 : a.name.localeCompare(b.name)); });
-      inner = '<h2 id="ws-sheet-h">New task</h2><form data-ws-newform>' +
+      inner = '<h2 id="ws-sheet-h">New task</h2><form data-ws-newform data-ws-kind="new">' +
         '<label class="ws-f"><span>Task</span><input name="title" required maxlength="300" autocomplete="off" placeholder="What needs doing?"></label>' +
         '<fieldset class="ws-f"><legend>Due</legend><div class="ws-chips">' + [['today', 'Today'], ['tomorrow', 'Tomorrow'], ['week', 'This week'], ['', 'No date']].map(function(o, i){ return '<label class="ws-pickc"><input type="radio" name="due" value="' + o[0] + '"' + (i === 0 ? ' checked' : '') + '><span>' + o[1] + '</span></label>'; }).join('') +
         '</div><input type="date" name="dueday" aria-label="Or pick a date"></fieldset>' +
         '<fieldset class="ws-f"><legend>Priority</legend><div class="ws-chips">' + ['Urgent', 'High', 'Medium', 'Low', 'None'].map(function(p){ return '<label class="ws-pickc"><input type="radio" name="pri" value="' + (p === 'None' ? '' : p) + '"' + (p === 'None' ? ' checked' : '') + '><span>' + p + '</span></label>'; }).join('') + '</div></fieldset>' +
         '<label class="ws-f"><span>Who’s on it</span><select name="owner">' + mgrs.map(function(m){ return '<option value="' + esc(m.uid) + '">' + esc(m.name) + '</option>'; }).join('') + '</select></label>' +
+        (S.projOk ? '<label class="ws-f"><span>Project</span><select name="project"><option value="">No project</option>' + S.projects.filter(function(p){ return p.status === 'active'; }).sort(function(a, b){ return String(a.name).localeCompare(String(b.name)); }).map(function(p){ return '<option value="' + esc(p.id) + '"' + (s.project === p.id ? ' selected' : '') + '>' + esc(p.name) + '</option>'; }).join('') + '</select></label>' : '') +
         (s.err ? '<p class="ws-err" role="alert">' + esc(s.err) + '</p>' : '') +
         '<div class="ws-sheet-a"><button type="button" class="ws-btn-ghost" data-ws-close>Cancel</button><button type="submit" class="ws-btn-on">Add task</button></div></form>';
     }
+    else if(s.kind === 'project') inner = projFormHtml(s);
+    else if(s.kind === 'goal') inner = goalFormHtml(s);
     return '<div class="ws-scrim" data-ws-close></div><div class="ws-sheet" role="dialog" aria-modal="true" aria-labelledby="ws-sheet-h">' + inner + '</div>';
   }
   function openSheet(s){ S.sheet = s; render(); var f = document.querySelector('#ws-root .ws-sheet input:not([type=radio]), #ws-root .ws-sheet button'); if(f) try{ f.focus(); }catch(e){} }
@@ -535,6 +715,8 @@
     var g = mine ? S.groups.filter(function(x){ return x.board_id === b.id && x.kind !== 'inbox' && !M.isDoneGroup(x); }).sort(function(a, c){ return (a.pos || 0) - (c.pos || 0); })[0] : null;
     var res = await safe(db().rpc('hub_board_add_item', { p_board: b.id, p_title: title, p_group: g ? g.id : null, p_vals: vals }));
     if(res.error){ S.sheet.err = 'Couldn’t add it: ' + (res.error.message || 'try again'); render(); return; }
+    var pid = String(f.get('project') || ''), newId = res.data;
+    if(pid && newId){ var pr2 = await safe(db().rpc('hub_board_set', { p_item: newId, p_field: 'project', p_value: pid })); if(pr2.error) snack('Added, but couldn’t put it in the project: ' + (pr2.error.message || 'try again')); }
     S.sheet = null;
     await load();
     snack(mine ? 'Added.' : 'Sent to ' + firstName(owner) + '.');
@@ -543,7 +725,7 @@
   // ---------- events ----------
   function wire(r){
     r.addEventListener('click', function(e){
-      var el = e.target.closest('[data-ws-tab],[data-ws-mine],[data-ws-done],[data-ws-open],[data-ws-clear],[data-ws-clearall],[data-ws-movelate],[data-ws-resched],[data-ws-setdue],[data-ws-new],[data-ws-close],[data-ws-status],[data-ws-setstatus],[data-ws-by]');
+      var el = e.target.closest('[data-ws-tab],[data-ws-mine],[data-ws-done],[data-ws-open],[data-ws-clear],[data-ws-clearall],[data-ws-movelate],[data-ws-resched],[data-ws-setdue],[data-ws-new],[data-ws-close],[data-ws-status],[data-ws-setstatus],[data-ws-by],[data-ws-newproj],[data-ws-proj],[data-ws-editproj],[data-ws-goal],[data-ws-newgoal],[data-ws-back],[data-ws-boardview],[data-ws-newin],[data-ws-delproj],[data-ws-delgoal]');
       if(e.target.closest('[data-ws-drag]')) return;
       if(!el || el.disabled) return;
       if(el.hasAttribute('data-ws-tab')){ show(el.getAttribute('data-ws-tab')); return; }
@@ -559,10 +741,24 @@
       if(el.hasAttribute('data-ws-resched')){ openSheet({ kind: 'date', id: el.getAttribute('data-ws-resched') }); return; }
       if(el.hasAttribute('data-ws-setdue')){ setDue(S.sheet && S.sheet.id, el.getAttribute('data-ws-setdue')); return; }
       if(el.hasAttribute('data-ws-new')){ openSheet({ kind: 'new' }); return; }
+      if(el.hasAttribute('data-ws-newin')){ openSheet({ kind: 'new', project: el.getAttribute('data-ws-newin') }); return; }
+      if(el.hasAttribute('data-ws-newproj')){ openSheet({ kind: 'project' }); return; }
+      if(el.hasAttribute('data-ws-editproj')){ openSheet({ kind: 'project', id: el.getAttribute('data-ws-editproj') }); return; }
+      if(el.hasAttribute('data-ws-delproj')){ delProject(el.getAttribute('data-ws-delproj')); return; }
+      if(el.hasAttribute('data-ws-proj')){ S.proj = el.getAttribute('data-ws-proj'); if(S.tab !== 'projects') show('projects'); else render(); var top = document.querySelector('#ws-root .ws-body'); if(top) try{ top.scrollIntoView({ block: 'start' }); }catch(x){} return; }
+      if(el.hasAttribute('data-ws-back')){ S.proj = null; render(); return; }
+      if(el.hasAttribute('data-ws-newgoal')){ openSheet({ kind: 'goal' }); return; }
+      if(el.hasAttribute('data-ws-goal')){ openSheet({ kind: 'goal', id: el.getAttribute('data-ws-goal') }); return; }
+      if(el.hasAttribute('data-ws-delgoal')){ delGoal(el.getAttribute('data-ws-delgoal')); return; }
+      if(el.hasAttribute('data-ws-boardview')){ S.boardView = !S.boardView; render(); return; }
       if(el.hasAttribute('data-ws-close')){ closeSheet(); return; }
     });
     r.addEventListener('change', function(e){ var p = e.target.closest('[data-ws-pickdue]'); if(p && M.ymd(p.value) && S.sheet) setDue(S.sheet.id, p.value); });
-    r.addEventListener('submit', function(e){ var f = e.target.closest('[data-ws-newform]'); if(!f) return; e.preventDefault(); addTask(f); });
+    r.addEventListener('submit', function(e){
+      var f = e.target.closest('[data-ws-newform]'); if(f){ e.preventDefault(); addTask(f); return; }
+      var pf = e.target.closest('[data-ws-projform]'); if(pf){ e.preventDefault(); saveProject(pf); return; }
+      var gf = e.target.closest('[data-ws-goalform]'); if(gf){ e.preventDefault(); saveGoal(gf); }
+    });
     r.addEventListener('keydown', function(e){ if(e.key === 'Escape' && S.sheet){ e.preventDefault(); closeSheet(); } });
     // Phone rows: swipe right to finish (or clear a New row), left to change the date. Past 80px it commits.
     var sw = null, swiped = false;
@@ -669,13 +865,13 @@
   function show(tab){
     if(tab && (tab === 'today' || tab === 'tasks' || tab === 'projects')){ S.tab = tab; try{ localStorage.setItem('hq-ws-tab', tab); }catch(e){} }
     render();
-    if(S.tab !== 'projects' && (!S.loaded || Date.now() - lastLoad > 15000)) load();
+    if(!S.loaded || Date.now() - lastLoad > 15000) load();
   }
   function onScreen(){
     if(!window.authUser || !allowed()){ render(); return; }
     show();
     clearInterval(timer);
-    timer = setInterval(function(){ var s = screen(); if(!s || !s.classList.contains('active')){ clearInterval(timer); return; } if(!document.hidden && S.tab !== 'projects') load(); }, 60000);
+    timer = setInterval(function(){ var s = screen(); if(!s || !s.classList.contains('active')){ clearInterval(timer); return; } if(!document.hidden) load(); }, 60000);
   }
   var hook = setInterval(function(){
     if(typeof window.goTo === 'function' && window.goTo.__hqBoards && !window.goTo.__hqWs){
@@ -693,7 +889,7 @@
       var scr = screen(); if(scr && scr.classList.contains('active')) onScreen();
     }
   }, 100);
-  if(window.hqBoards && typeof window.hqBoards.onChange === 'function') window.hqBoards.onChange(function(){ var s = screen(); if(s && s.classList.contains('active') && S.tab !== 'projects' && Date.now() - lastLoad > 1500) load(); });
+  if(window.hqBoards && typeof window.hqBoards.onChange === 'function') window.hqBoards.onChange(function(){ var s = screen(); if(s && s.classList.contains('active') && Date.now() - lastLoad > 1500) load(); });
   if(window.matchMedia){ var mq = window.matchMedia(DESK_MQ), onMq = function(){ var s = screen(); if(s && s.classList.contains('active')) render(); }; if(mq.addEventListener) mq.addEventListener('change', onMq); }
   window.addEventListener('resize', function(){ requestAnimationFrame(snapRows); });
   if(document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ requestAnimationFrame(snapRows); });

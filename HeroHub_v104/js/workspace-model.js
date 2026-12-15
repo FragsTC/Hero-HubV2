@@ -51,7 +51,7 @@
       return {
         id: it.id, boardId: it.board_id,
         ownerUid: pv || bb.board.owner, ownerName: pv ? '' : (bb.board.owner_name || ''),
-        groupId: it.group_id || null, project: g ? g.name : '', title: it.title || '',
+        groupId: it.group_id || null, project: g ? g.name : '', projectId: it.project_id || null, title: it.title || '',
         due: due, bucket: bucket, daysLate: bucket === 'late' ? dayNum(o.today) - dayNum(due) : 0,
         pri: pl ? priRank(pl.name) : 4, priName: pl ? (pl.name || '') : '',
         stuck: !!(sl && /stuck|blocked/i.test(sl.name || '')), done: done,
@@ -144,8 +144,35 @@
     }).filter(Boolean);
   }
 
+  // Real projects (hub_projects): each with progress over the tasks tagged to it. Active first, then done; archived hidden.
+  // newIds: { taskId: 1 } for tasks that are new for me, so a project can show how many of its tasks are new.
+  function toProjects(projects, ts, newIds){
+    newIds = newIds || {};
+    var order = { active: 0, done: 1 };
+    return (projects || []).filter(function(p){ return p && p.status !== 'archived'; }).map(function(p){
+      var rows = (ts || []).filter(function(t){ return t.projectId === p.id; });
+      var done = rows.filter(function(t){ return t.done; }).length;
+      var late = rows.filter(function(t){ return !t.done && t.bucket === 'late'; }).length;
+      var team = {}; [p.owner].concat(p.members || []).concat(rows.map(function(t){ return t.ownerUid; })).forEach(function(u){ if(u) team[u] = 1; });
+      var next = rows.filter(function(t){ return !t.done && t.due && t.bucket !== 'late'; }).map(function(t){ return t.due; }).sort()[0] || null;
+      return { id: p.id, name: p.name || '', owner: p.owner || null, members: p.members || [], due: ymd(p.due) || null, status: p.status || 'active',
+        total: rows.length, done: done, open: rows.length - done, late: late, onTrack: rows.length - done - late,
+        pct: rows.length ? Math.round(done * 100 / rows.length) : 0, next: next, team: Object.keys(team),
+        newCount: rows.filter(function(t){ return !t.done && newIds[t.id]; }).length, raw: p };
+    }).sort(function(a, b){ return (order[a.status] || 0) - (order[b.status] || 0) || (a.due || '9999').localeCompare(b.due || '9999') || a.name.localeCompare(b.name); });
+  }
+
+  // This month's goals for the bars: pct is capped at 100 for the bar; current and target stay real.
+  function goalRows(goals, today){
+    var month = String(today || '').slice(0, 7);
+    return (goals || []).filter(function(g){ return g && String(g.month || '').slice(0, 7) === month; }).map(function(g){
+      var target = Number(g.target) || 0, cur = Number(g.current) || 0;
+      return { id: g.id, title: g.title || '', target: target, current: cur, unit: g.unit || '', pct: target > 0 ? Math.min(100, Math.round(cur * 100 / target)) : 0, raw: g };
+    }).sort(function(a, b){ return a.title.localeCompare(b.title); });
+  }
+
   var api = { bucketOf: bucketOf, toTasks: toTasks, sortTasks: sortTasks, topTask: topTask, newFor: newFor,
-    weekLanes: weekLanes, lateBefore: lateBefore, doneThisWeek: doneThisWeek, projectStats: projectStats,
+    weekLanes: weekLanes, lateBefore: lateBefore, doneThisWeek: doneThisWeek, projectStats: projectStats, toProjects: toProjects, goalRows: goalRows,
     weekStartOf: weekStartOf, addDays: addDays, ymd: ymd, isDoneGroup: isDoneGroup, PRI_NAMES: PRI_NAMES };
   if(typeof module === 'object' && module.exports) module.exports = api;
   else root.hqWsModel = api;
