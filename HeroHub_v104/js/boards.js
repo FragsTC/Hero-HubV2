@@ -546,6 +546,71 @@
     await moveItem(id, g.id, endPos(g.id));
     return from;
   }
+  // ---------- Workspace writes (any board) ----------
+  // The Workspace shows items from every manager's board at once, so these take the item and its board's rows
+  // ({ item, board, columns, groups, items }) instead of the open board. They write through the same RPCs as the
+  // board (hub_board_set / hub_board_move), so repeats and activity happen exactly as when ticking on the board.
+  // Each resolves { undo } or { error }; the caller shows the motion and the Undo snackbar.
+  function wsByPos(a, b){ return (Number(a.pos) || 0) - (Number(b.pos) || 0); }
+  function wsAfterWrite(boardId){ if(state.current && state.current.id === boardId) load(); notify(); }
+  async function wsSet(id, field, value){ return errMsg(await safe(db().rpc('hub_board_set', { p_item: id, p_field: field, p_value: value }))); }
+  async function wsMove(id, g, pos){ return errMsg(await safe(db().rpc('hub_board_move', { p_item: id, p_group: g, p_pos: pos }))); }
+  async function wsMarkDone(ctx, done){
+    var it = ctx && ctx.item; if(!it) return { error: 'That item is gone.' };
+    var cols = ctx.columns || [], st = builtin(cols, 'status');
+    var dl = st && !st.hidden ? labelsOf(st).filter(function(x){ return x && x.done; })[0] : null;
+    if(!dl) return { error: 'This board has no Done status' };
+    var prev = (it.vals || {})[st.id]; if(prev === undefined) prev = null;
+    var back = it.done_prev && labelOf(st, it.done_prev) && !labelOf(st, it.done_prev).done ? it.done_prev : null;
+    var to = done ? dl.id : back;
+    if(prev === to) return { undo: async function(){} };
+    var e = await wsSet(it.id, st.id, to); if(e) return { error: e };
+    it.vals = Object.assign({}, it.vals); if(to == null) delete it.vals[st.id]; else it.vals[st.id] = to;
+    var from = { g: it.group_id, p: it.pos }, moved = false;
+    var mayMove = !!ctx.board && (ctx.board.owner === me() || (myRole() === 'admin' && ctx.ownerGone));
+    if(done && mayMove){
+      var g = (ctx.groups || []).slice().sort(wsByPos).filter(isDoneGroup)[0];
+      if(g && g.id !== it.group_id){
+        var inG = (ctx.items || []).filter(function(x){ return x.group_id === g.id; });
+        var pos = inG.length ? Math.max.apply(null, inG.map(function(x){ return Number(x.pos) || 0; })) + 1 : 1;
+        if(!(await wsMove(it.id, g.id, pos))){ moved = true; it.group_id = g.id; it.pos = pos; }
+      }
+    }
+    wsAfterWrite(it.board_id);
+    return { moved: moved ? (ctx.groups || []).filter(function(x){ return x.id === it.group_id; })[0] || null : null, undo: async function(){
+      var e1 = await wsSet(it.id, st.id, prev);
+      it.vals = Object.assign({}, it.vals); if(prev == null) delete it.vals[st.id]; else it.vals[st.id] = prev;
+      if(moved && !(await wsMove(it.id, from.g, from.p))){ it.group_id = from.g; it.pos = from.p; }
+      wsAfterWrite(it.board_id);
+      return e1 ? { error: e1 } : {};
+    } };
+  }
+  async function wsSetDue(ctx, day){
+    var it = ctx && ctx.item; if(!it) return { error: 'That item is gone.' };
+    var du = builtin(ctx.columns || [], 'due'); if(!du) return { error: 'This board has no due date' };
+    var prev = ymd((it.vals || {})[du.id]) || null, to = ymd(day) || null;
+    if(prev === to) return { undo: async function(){} };
+    var e = await wsSet(it.id, du.id, to); if(e) return { error: e };
+    it.vals = Object.assign({}, it.vals); if(to == null) delete it.vals[du.id]; else it.vals[du.id] = to;
+    wsAfterWrite(it.board_id);
+    return { undo: async function(){
+      var e1 = await wsSet(it.id, du.id, prev);
+      it.vals = Object.assign({}, it.vals); if(prev == null) delete it.vals[du.id]; else it.vals[du.id] = prev;
+      wsAfterWrite(it.board_id);
+      return e1 ? { error: e1 } : {};
+    } };
+  }
+  // Seen: one row per (me, item) in hub_board_item_seen. checkinIds are my own items Claude's check-ins added,
+  // whose New tag the board shows; hub_board_seen clears that too.
+  async function wsMarkSeen(ids, checkinIds){
+    var u = me(); ids = (ids || []).filter(Boolean); if(!u || !ids.length) return;
+    var at = new Date().toISOString();
+    await safe(db().from('hub_board_item_seen').upsert(ids.map(function(id){ return { user_id: u, item_id: id, seen_at: at }; }), { onConflict: 'user_id,item_id' }));
+    (checkinIds || []).forEach(function(id){
+      var it = itemById(id); if(it) it.checkin_new = false;
+      safe(db().rpc('hub_board_seen', { p_item: id }));
+    });
+  }
   // [key, label, count] for the filter menu. Sent to others is a view of my own board only.
   function filters(){
     var cur = state.current, inb = inbox();
@@ -3019,6 +3084,8 @@
   window.hqBoards = {
     open: open, load: load, render: render, state: state, fmtValue: fmtValue, openItem: openItem, addItem: addItem, sendTo: sendTo,
     isOwner: isOwner, setError: function(m){ setErr(m); },
+    // Workspace writes on any board (see wsMarkDone).
+    markDone: wsMarkDone, setDue: wsSetDue, markSeen: wsMarkSeen, allowed: function(){ return allowed(); },
     // Runs any delete still waiting behind its Undo snackbar now.
     flushDeletes: function(){ return commitDeletes(); },
     // The menu's "New item": opens your own board with a new item started in its first section.
