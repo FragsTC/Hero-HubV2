@@ -33,7 +33,7 @@
 -- Additive: one setting, one new private function, one new app function; replaced functions keep their signatures.
 
 insert into hub_private.settings (key, value)
-values ('ontime_auto_from', ((now() at time zone 'America/New_York')::date)::text)
+values ('ontime_auto_from', ((now() at time zone 'America/New_York')::date + 1)::text)   -- from the next day: it goes live with the app, after today's start
 on conflict do nothing;
 
 -- ---------- the marker ----------
