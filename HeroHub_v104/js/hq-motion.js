@@ -60,6 +60,7 @@
   }
   function showScreen(scr){
     if(!booted || reduced() || scr.id === 'login') return;
+    if(document.documentElement.classList.contains('hq-vt')) return; // the page crossfade (js/hq-pagefade.js) covers it
     var tab = scr.id === 'home' || Date.now() - fromBar < 800, kids = moves(scr);
     G.killTweensOf(scr); G.killTweensOf(kids);
     G.fromTo(scr, { opacity: 0 }, { opacity: 1, duration: tab ? .18 : .24, ease: 'power2.out', clearProps: 'opacity' });

@@ -75,6 +75,8 @@
   function say(msg){
     try{ if(typeof window.hhSnack === 'function') return window.hhSnack(msg, { kind: 'error' }); if(typeof window.hhToast === 'function') return window.hhToast(msg, 'error'); }catch(e){}
   }
+  // true while goTo(id) would first load the page's files (js/hq-pagefade.js waits for the real open to fade).
+  window.hqLazyPending = function(id){ var p = PAGES[id]; return !!(p && !p.loaded && !p.openNow); };
   // Called by goTo(id) once the access check has passed. true: the page opens when its files have loaded.
   var seq = 0;
   window.hqLazyGate = function(id){
