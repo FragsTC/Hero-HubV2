@@ -101,10 +101,12 @@
   // Open tasks due inside this week, one day wide, at most opts.max per day; out.more[day] counts the rest.
   // Tasks late from before the week are left out here (see lateBefore): with a real backlog they would bury Monday.
   function weekLanes(ts, weekStart, opts){
-    var end = addDays(weekStart, 6), max = (opts && opts.max) || Infinity, placed = [], per = {};
-    placed.more = {};
+    // opts.days: how many days from weekStart are shown (5 = Mon to Fri); tasks due later in the week are counted in placed.weekend.
+    var end = addDays(weekStart, 6), max = (opts && opts.max) || Infinity, nd = (opts && opts.days) || 7, placed = [], per = {};
+    placed.more = {}; placed.weekend = 0;
     var rows = (ts || []).filter(function(t){ return !t.done && t.due && t.due >= weekStart && t.due <= end; })
-      .map(function(t){ return { task: t, day: dayNum(t.due) - dayNum(weekStart) }; });
+      .map(function(t){ return { task: t, day: dayNum(t.due) - dayNum(weekStart) }; })
+      .filter(function(r){ if(r.day < nd) return true; placed.weekend++; return false; });
     rows.sort(function(a, b){ return a.day - b.day || cmp(a.task, b.task); });
     rows.forEach(function(r){
       var n = per[r.day] || 0;

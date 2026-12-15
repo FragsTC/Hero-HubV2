@@ -281,17 +281,17 @@
           '<span class="ws-avs">' + p.ownerUids.slice(0, 3).map(function(u){ return '<span class="ws-av" title="' + esc(nameOf(u)) + '">' + esc(initials(u)) + '</span>'; }).join('') + '</span></li>';
       }).join('') + '</ul>' : '<p class="ws-empty-say">No open projects</p>') + '</section>';
   }
-  var TL_MAX = 4;
+  var TL_MAX = 4, TL_DAYS = 5;   // work week only: Monday to Friday
   var GRIP = '<svg viewBox="0 0 10 16" width="10" height="16" aria-hidden="true"><g fill="currentColor"><circle cx="2.5" cy="3" r="1.3"/><circle cx="7.5" cy="3" r="1.3"/><circle cx="2.5" cy="8" r="1.3"/><circle cx="7.5" cy="8" r="1.3"/><circle cx="2.5" cy="13" r="1.3"/><circle cx="7.5" cy="13" r="1.3"/></g></svg>';
   function timeline(){
     var ws = weekStart(), we = M.addDays(ws, 6), pool = S.tasks.filter(function(t){ return t.ownerUid === me() || S.mine === 'team'; });
-    var lanes = M.weekLanes(pool, ws, { max: TL_MAX }), more = lanes.more || {};
+    var lanes = M.weekLanes(pool, ws, { max: TL_MAX, days: TL_DAYS }), more = lanes.more || {};
     var top = M.topTask(S.tasks, me()), nLanes = lanes.reduce(function(a, l){ return Math.max(a, l.lane + 1); }, 0) + (Object.keys(more).length ? 1 : 0);
-    var mine = myOpen(), wk = mine.filter(function(t){ return t.due && t.due >= ws && t.due <= we; }).length, later = mine.filter(function(t){ return t.due && t.due > we; }).length;
+    var fri = M.addDays(ws, TL_DAYS - 1), mine = myOpen(), wk = mine.filter(function(t){ return t.due && t.due >= ws && t.due <= fri; }).length, wkend = mine.filter(function(t){ return t.due && t.due > fri && t.due <= we; }).length, later = mine.filter(function(t){ return t.due && t.due > we; }).length;
     var old = M.lateBefore(mine, ws).length;
     var tIdx = M.ymd(today()) ? (Date.parse(today()) - Date.parse(ws)) / 864e5 : -1;
-    var days = [0, 1, 2, 3, 4, 5, 6].map(function(i){ var d = dateOf(M.addDays(ws, i)); return '<div class="ws-tl-d' + (i === tIdx ? ' is-today' : '') + '" style="grid-column:' + (i + 1) + '"><b>' + DAYS[d.getDay()].slice(0, 3) + '</b> ' + d.getDate() + '</div>'; }).join('');
-    var lines = [0, 1, 2, 3, 4, 5, 6].map(function(i){ return '<i class="ws-tl-line' + (i === tIdx ? ' is-today' : '') + '" style="grid-column:' + (i + 1) + ';grid-row:2 / span ' + Math.max(1, nLanes) + '"></i>'; }).join('');
+    var days = [0, 1, 2, 3, 4].map(function(i){ var d = dateOf(M.addDays(ws, i)); return '<div class="ws-tl-d' + (i === tIdx ? ' is-today' : '') + '" style="grid-column:' + (i + 1) + '"><b>' + DAYS[d.getDay()].slice(0, 3) + '</b> ' + d.getDate() + '</div>'; }).join('');
+    var lines = [0, 1, 2, 3, 4].map(function(i){ return '<i class="ws-tl-line" style="grid-column:' + (i + 1) + ';grid-row:2 / span ' + Math.max(1, nLanes) + '"></i>'; }).join('');
     var chips = lanes.map(function(l){
       var t = l.task, isTop = top && top.id === t.id, mv = canEdit(t);
       // A chip is a box with a drag handle (tasks I can change) and a button that opens the task.
@@ -304,8 +304,8 @@
       return '<button type="button" class="ws-chip-more" data-ws-tab="tasks" style="grid-column:' + (+d + 1) + ';grid-row:' + (TL_MAX + 2) + '">' + more[d] + ' more</button>';
     }).join('');
     var tl = '<div class="ws-tl-grid" style="--lanes:' + Math.max(1, nLanes) + '">' + days + lines + chips + '</div>';
-    return '<section class="ws-card ws-tl"><div class="ws-tl-side"><h3>This week, ' + esc(shortDate(ws)) + ' to ' + esc(shortDate(M.addDays(ws, 6))) + '</h3>' +
-      '<p class="ws-inl">' + wk + ' due this week, ' + later + ' later</p>' +
+    return '<section class="ws-card ws-tl"><div class="ws-tl-side"><h3>This week, ' + esc(shortDate(ws)) + ' to ' + esc(shortDate(M.addDays(ws, TL_DAYS - 1))) + '</h3>' +
+      '<p class="ws-inl">' + wk + ' due this week, ' + (wkend ? wkend + ' on the weekend, ' : '') + later + ' later</p>' +
       (old ? '<button type="button" class="ws-oldlate" data-ws-tab="tasks">' + old + ' overdue from before this week</button>' : '') + firstCard() + '</div>' +
       '<div class="ws-tl-main">' + (lanes.length ? tl : '<div class="ws-tl-grid" style="--lanes:1">' + days + '</div><p class="ws-empty-say">Nothing due this week</p>') + '</div></section>';
   }
@@ -517,7 +517,7 @@
     function dayAt(x){
       var g = r.querySelector('.ws-tl-grid'); if(!g) return -1;
       var b = g.getBoundingClientRect(); if(x < b.left || x > b.right) return -1;
-      return Math.max(0, Math.min(6, Math.floor((x - b.left) / (b.width / 7))));
+      return Math.max(0, Math.min(TL_DAYS - 1, Math.floor((x - b.left) / (b.width / TL_DAYS))));
     }
     function indicator(day){
       var g = r.querySelector('.ws-tl-grid'), el = r.querySelector('.ws-tl-drop');

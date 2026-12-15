@@ -131,6 +131,13 @@ t('weekLanes caps each day and counts the rest', () => {
   assert.strictEqual(M.lateBefore(wk.concat([{ id: 'old', due: '2026-12-01', done: false, bucket: 'late' }]), '2026-12-14').length, 1);
 });
 
+t('weekLanes workdays only: weekend tasks are counted, not placed', () => {
+  const wk = [{ id: 'f', due: '2026-12-18', done: false }, { id: 's', due: '2026-12-19', done: false }, { id: 'u', due: '2026-12-20', done: false }];
+  const out = M.weekLanes(wk, '2026-12-14', { days: 5 });
+  assert.deepStrictEqual(out.map(x => x.task.id), ['f']);
+  assert.strictEqual(out.weekend, 2);
+});
+
 t('doneThisWeek', () => {
   const rows = M.doneThisWeek(tasks, '2026-12-14');
   assert.strictEqual(rows.length, 4);
