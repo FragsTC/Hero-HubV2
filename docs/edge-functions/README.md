@@ -12,6 +12,8 @@ name. Keep this folder and the live functions the same: change the file here, th
 | hub-calc-login | off | signed-in admins and managers | new keys (legacy fallback) |
 | hub-create-user | off | signed-in admins | new keys (legacy fallback) |
 | tv-board | off | shop TV (x-tv-code) | new keys (legacy fallback) |
+| hub-sm-history | off | SQL via pg_net (x-sm-sync secret), run by hand: one-time pull of older jobs into hub_sm_history, and read-only API probes | new keys (legacy fallback) |
+| sm-board | off | not used yet: for hosting the ServiceMinder widget board outside Claude (x-board-pin = BOARD_PIN secret, not set) | new keys (legacy fallback) |
 
 ## Moving off the legacy keys
 
