@@ -1,4 +1,4 @@
-// sm-widgets v6: public, read-only numbers for the ServiceMinder iPhone widgets (Tim approved "numbers only", 2026-12-15).
+// sm-widgets v7: public, read-only numbers for the ServiceMinder iPhone widgets (Tim approved "numbers only", 2026-12-15).
 // GET, no auth (verify_jwt off). Returns dollars and counts ONLY: no customer names, towns, phones or addresses.
 // Reads Hero HQ's copy of ServiceMinder jobs (hub_sm_jobs, synced every 20 min, + hub_sm_history), Cary's jobs
 // (hub_sm_cary_jobs, synced every 20 min) and hub_sm_agents.
@@ -87,7 +87,7 @@ Deno.serve(async (req) => {
     const monday = addDays(today, -((dow(today) + 6) % 7));
     const weekDays: { date: string; booked: number; avail: number }[] = [];
     for (let i = 0; i < 12; i++) { const d = addDays(monday, i); if (dow(d) === 0 || dow(d) === 6 || closed(d)) continue; const r = dayRow(d); if (r.avail > 0) weekDays.push(r); }
-    const monthDays: { booked: number; avail: number }[] = [];
+    const monthDays: { date: string; booked: number; avail: number }[] = [];
     for (let d = month + "-01"; d.startsWith(month); d = addDays(d, 1)) { if (dow(d) === 0 || dow(d) === 6 || closed(d)) continue; const r = dayRow(d); if (r.avail > 0) monthDays.push(r); }
     const monthTotal = { month, booked: monthDays.reduce((s, x) => s + x.booked, 0), avail: monthDays.reduce((s, x) => s + x.avail, 0), workDays: monthDays.length };
 
@@ -114,9 +114,9 @@ Deno.serve(async (req) => {
     for (const j of due) { const m = j.d.slice(0, 7); byMonth[m] = (byMonth[m] ?? 0) + 1; }
 
     return json(200, {
-      v: 6, at: now.toISOString(), today,
+      v: 7, at: now.toISOString(), today,
       target: { perDay, trucks, perWeek: perDay * 5 },
-      days, weekDays, monthTotal,
+      days, weekDays, monthTotal, monthDays,
       workDone: { month, mtd: sum(doneIn(month)), lastMonthByNow: sum(doneIn(pm)), daily },
       mix: { newJobs: mJobs.filter(isNew).length, repeatJobs: mJobs.filter((j) => !isNew(j)).length, newRev: sum(mJobs.filter(isNew)), repeatRev: sum(mJobs.filter((j) => !isNew(j))) },
       repeats: { count: due.length, value: sum(due), byMonth },
