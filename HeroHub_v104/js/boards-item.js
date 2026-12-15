@@ -326,7 +326,7 @@
     var res = await rpcSet(id, 'project', pid), e = errMsg(res);
     if(e){ var now = itemById(id); if(now) now.project_id = prev; err(friendly('the project', e)); repaintSelf(); return; }
     err(''); afterSave(id);
-    if(window.hqWorkspace && window.hqWorkspace.refresh) window.hqWorkspace.refresh();
+    if(window.hqWs && window.hqWs.refresh) window.hqWs.refresh();
   }
 
   function openRepeat(anchor){

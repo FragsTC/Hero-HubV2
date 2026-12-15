@@ -22,6 +22,9 @@ function fixtures() {
     { id: 'a3', item_id: 'i1', board_id: 'B1', actor: 'u1', actor_name: 'Tim Cook', kind: 'status', data: {}, created_at: recent }
   ];
   fx.tables.hub_board_item_seen = [];
+  fx.tables.hub_projects = [{ id: 'pA', name: 'Bids', owner: 'u1', members: [], status: 'active', created_by: 'u1' }];
+  fx.tables.hub_goals = [];
+  it('i1').project_id = 'pA'; it('i3').project_id = 'pA';
   fx.rpc.hub_sm_jobs = { data: [{ id: 'j1', start: TODAY + 'T09:30:00', cust: { name: 'Meadowmont HOA', street: 'Meadowmont Ln' }, service: 'Window cleaning' }] };
   return fx;
 }
@@ -57,7 +60,10 @@ const CASES = {
     check(!(await p.$('#ws-root .pgh')), 'no greeting hero on desktop');
     check(await p.$eval('#boards-root', e => getComputedStyle(e).display === 'none'), 'board hidden on Today');
     await tab(p, 'projects');
-    check(await p.$eval('#boards-root', e => getComputedStyle(e).display !== 'none'), 'Projects shows the board');
+    check(await p.$eval('#boards-root', e => getComputedStyle(e).display === 'none'), 'Projects tab hides the old board');
+    await p.click('#ws-root [data-ws-boardview]'); await p.waitForTimeout(200);
+    check(await p.$eval('#boards-root', e => getComputedStyle(e).display !== 'none'), 'board view on request');
+    await p.click('#ws-root [data-ws-boardview]'); await p.waitForTimeout(200);
     await tab(p, 'today');
     await p.click('#ws-root [data-ws-new]'); await p.waitForSelector('#ws-root [data-ws-newform]');
     await p.fill('#ws-root [data-ws-newform] input[name=title]', 'Check the Cary bid');
@@ -158,9 +164,10 @@ const CASES = {
     // Desktop panel is 440px.
     const w = await p.$eval('#bd-panel', el => Math.round(el.getBoundingClientRect().width));
     check(Math.abs(w - 440) <= 1, 'panel width ' + w);
-    // 2x2 grid: Due, Priority, Project, Who's on it. Status below it.
+    // Grid: Due, Priority, List, Who's on it, then Project full width. Status below it.
+    await p.waitForSelector('#bd-panel [data-bdi-project]', { timeout: 3000 });
     const labels = await p.$$eval('#bd-panel .bdi-grid .bdi-tile-l', els => els.map(e => e.textContent.trim()));
-    check(labels.join('|') === 'Due|Priority|Project|Who\u2019s on it', 'grid ' + labels.join('|'));
+    check(labels.join('|') === 'Due|Priority|List|Who\u2019s on it|Project', 'grid ' + labels.join('|'));
     check(!!(await p.$('#bd-panel .bdi-status [data-bd-field="B1-cst"]')), 'status row');
     // Custom columns and repeat live in a closed "More fields".
     const more = await p.$eval('#bd-panel details.bdi-more', el => ({ open: el.open, sum: el.querySelector('summary').textContent.trim(), num: !!el.querySelector('[data-bd-field="B1-cnum"]'), rep: !!el.querySelector('[data-bdi-repeat]') }));
@@ -194,7 +201,7 @@ CASES.hardening = async function (browser) {
   const fx = fixtures();
   const base = fx.tables.hub_board_items.find(x => x.id === 'i2');
   const g = base.group_id;
-  for (let k = 0; k < 9; k++) fx.tables.hub_board_items.push(Object.assign({}, base, { id: 'old' + k, title: 'Old ' + k, group_id: g, vals: { 'B1-cst': 'st-dn' }, done_at: '2026-11-01T12:00:00Z', pos: 50 + k }));
+  for (let k = 0; k < 9; k++) fx.tables.hub_board_items.push(Object.assign({}, base, { id: 'old' + k, title: 'Old ' + k, group_id: g, vals: { 'B1-cst': 'st-dn' }, done_at: '2026-11-01T12:00:00Z', pos: 50 + k, project_id: 'pA' }));
   fx.tables.hub_board_items.push(Object.assign({}, base, { id: 'zz-last', title: 'Last page task', vals: { 'B1-cst': 'st-ns', 'B1-cdu': TODAY }, pos: 99 }));
   fx.maxRows = { hub_board_items: 5 };
   const s = await openWs(browser, { viewport: VP.desktop, fixtures: fx });
@@ -291,6 +298,96 @@ CASES.status = async function (browser) {
   check(kept > 200, 'list kept its place ' + kept);
   check(!d.errs().length, d.errs().join(' | ')); await d.close();
 };
+function projFixtures() {
+  const fx = fixtures();
+  fx.tables.hub_projects = [
+    { id: 'p1', name: 'Spring HOA push', owner: 'u1', members: ['u3'], due: '2027-03-01', status: 'active', created_by: 'u1' },
+    { id: 'p2', name: 'Van fleet refresh', owner: 'u3', members: [], due: null, status: 'active', created_by: 'u3' }
+  ];
+  fx.tables.hub_goals = [{ id: 'g1', title: 'Revenue', month: '2026-12-01', target: 60000, current: 12500, unit: '$' }];
+  fx.tables.hub_board_items.find(x => x.id === 'i1').project_id = 'p1';
+  fx.tables.hub_board_items.find(x => x.id === 'i6').project_id = 'p1';
+  fx.rpc.hub_project_save = { data: 'p-new' };
+  fx.rpc.hub_goal_save = { data: 'g-new' };
+  fx.rpc.hub_board_add_item = { data: 'i-new' };
+  return fx;
+}
+CASES.projects = async function (browser) {
+  const s = await openWs(browser, { fixtures: projFixtures() });
+  const p = s.page;
+  await tab(p, 'projects');
+  check(await p.$eval('#boards-root', e => getComputedStyle(e).display === 'none'), 'old board hidden');
+  const goal = await p.$eval('#ws-root .ws-goal', e => e.innerText.replace(/\s+/g, ' '));
+  check(/Revenue/.test(goal) && /\$12,500 of \$60,000/.test(goal) && /21%/.test(goal), 'goal bar ' + goal);
+  const cards = await p.$$eval('#ws-root .ws-pcard-n', els => els.map(e => e.textContent));
+  check(cards.join('|') === 'Spring HOA push|Van fleet refresh', 'cards ' + cards);
+  const c1 = await p.$eval('#ws-root .ws-pcard', e => e.innerText.replace(/\s+/g, ' '));
+  check(/0% 0 of 2 done/.test(c1) && /1 late/.test(c1) && /Led by Tim/.test(c1), 'card 1 ' + c1);
+  check(await p.$eval('#ws-root .ws-pcard:nth-child(2)', e => /No tasks yet/.test(e.innerText)), 'empty project says so');
+  await p.screenshot({ path: 'tests/workspace/shots/projects-desk-list.png' });
+  // one project
+  await p.click('#ws-root [data-ws-proj="p1"]'); await p.waitForTimeout(300);
+  await p.screenshot({ path: 'tests/workspace/shots/projects-desk-detail.png' });
+  check(await p.$eval('#ws-root .ws-pd-h h2', e => e.textContent) === 'Spring HOA push', 'detail title');
+  const rowsIn = await p.$$eval('#ws-root .ws-pd [data-ws-row]', els => els.map(e => e.getAttribute('data-ws-row')).sort());
+  check(rowsIn.join() === 'i1,i6', 'detail rows ' + rowsIn);
+  await p.click('#ws-root [data-ws-newin="p1"]'); await p.waitForSelector('#ws-root [data-ws-newform]');
+  check(await p.$eval('#ws-root [data-ws-newform] select[name=project]', e => e.value) === 'p1', 'project preselected');
+  await p.fill('#ws-root [data-ws-newform] input[name=title]', 'Mail the HOA flyer');
+  await p.click('#ws-root [data-ws-newform] button[type=submit]'); await p.waitForTimeout(500);
+  const set = (await rpc(p, 'hub_board_set')).filter(c => c.args.p_field === 'project');
+  check(set.length === 1 && set[0].args.p_item === 'i-new' && set[0].args.p_value === 'p1', 'new task tagged ' + JSON.stringify(set));
+  await p.click('#ws-root [data-ws-back]'); await p.waitForTimeout(200);
+  // new project
+  await p.click('#ws-root [data-ws-newproj]'); await p.waitForSelector('#ws-root [data-ws-projform]');
+  await p.click('#ws-root [data-ws-projform] button[type=submit]'); await p.waitForTimeout(200);
+  check(/name/i.test(await p.$eval('#ws-root .ws-sheet', e => e.innerText)), 'blank name stopped');
+  await p.fill('#ws-root [data-ws-projform] input[name=name]', 'Gutter guard launch');
+  await p.click('#ws-root [data-ws-projform] input[name=members][value=u2] + span');
+  await p.fill('#ws-root [data-ws-projform] input[name=due]', '2027-01-31');
+  await p.click('#ws-root [data-ws-projform] button[type=submit]'); await p.waitForTimeout(400);
+  const ps = await rpc(p, 'hub_project_save');
+  check(ps.length === 1 && ps[0].args.p_id === null && ps[0].args.p_name === 'Gutter guard launch' && ps[0].args.p_owner === 'u1' && ps[0].args.p_members.join() === 'u2' && ps[0].args.p_due === '2027-01-31' && ps[0].args.p_status === 'active', 'project save ' + JSON.stringify(ps));
+  // goal: bad target, then a good one
+  await p.evaluate(() => { hqWs.state.proj = null; hqWs.show('projects'); });
+  await p.click('#ws-root [data-ws-newgoal]'); await p.waitForSelector('#ws-root [data-ws-goalform]');
+  await p.fill('#ws-root [data-ws-goalform] input[name=title]', 'HOA renewals');
+  await p.fill('#ws-root [data-ws-goalform] input[name=target]', '0');
+  await p.click('#ws-root [data-ws-goalform] button[type=submit]'); await p.waitForTimeout(200);
+  check(/above zero/.test(await p.$eval('#ws-root .ws-sheet', e => e.innerText)), 'target 0 stopped');
+  await p.fill('#ws-root [data-ws-goalform] input[name=target]', '12');
+  await p.fill('#ws-root [data-ws-goalform] input[name=current]', '3');
+  await p.click('#ws-root [data-ws-goalform] button[type=submit]'); await p.waitForTimeout(400);
+  const gs = await rpc(p, 'hub_goal_save');
+  check(gs.length === 1 && gs[0].args.p_target === 12 && gs[0].args.p_current === 3 && gs[0].args.p_month === '2026-12-01', 'goal save ' + JSON.stringify(gs));
+  // Tasks: By project
+  await tab(p, 'tasks');
+  await p.click('#ws-root [data-ws-by="project"]'); await p.waitForTimeout(200);
+  const heads = await p.$$eval('#ws-root .ws-grp-h h3', els => els.map(e => e.firstChild.textContent.trim()));
+  check(heads[0] === 'Spring HOA push' && heads.indexOf('No project') === heads.length - (heads.indexOf('Done today') >= 0 ? 2 : 1), 'by project ' + heads);
+  await p.click('#ws-root [data-ws-by="date"]');
+  // Today: project progress is real projects
+  await tab(p, 'today');
+  const pr = await p.$$eval('#ws-root .ws-proj .ws-prow-go', els => els.map(e => e.textContent));
+  check(pr.indexOf('Spring HOA push') >= 0, 'today progress ' + pr);
+  // Task screen: Project picker
+  await p.evaluate(() => hqBoards.openItem('i1')); await p.waitForSelector('[data-bdi-setproj]', { timeout: 4000 });
+  check(await p.$eval('[data-bdi-setproj]', e => e.value) === 'p1', 'picker shows p1');
+  check(await p.$eval('[data-bdi-proj] .bdi-tile-l', e => e.textContent) === 'List', 'section tile is List');
+  await p.selectOption('[data-bdi-setproj]', ''); await p.waitForTimeout(400);
+  const clr = (await rpc(p, 'hub_board_set')).filter(c => c.args.p_field === 'project' && c.args.p_item === 'i1');
+  check(clr.length === 1 && clr[0].args.p_value === null, 'clear project ' + JSON.stringify(clr));
+  check(!s.errs().length, s.errs().join(' | '));
+  await p.screenshot({ path: 'tests/workspace/shots/projects-desk.png' });
+  await s.close();
+  // Phone: the same tab stacks
+  const m = await openWs(browser, { fixtures: projFixtures(), viewport: VP.phone });
+  await tab(m.page, 'projects');
+  check(await m.page.$$eval('#ws-root .ws-pcard', els => els.length) === 2, 'phone cards');
+  await m.page.screenshot({ path: 'tests/workspace/shots/projects-phone.png', fullPage: true });
+  check(!m.errs().length, m.errs().join(' | ')); await m.close();
+};
+
 CASES.drag = async function (browser) {
   const s = await openWs(browser, { viewport: { width: 1440, height: 640 } });
   const p = s.page;

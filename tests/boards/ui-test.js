@@ -41,7 +41,7 @@ async function signedInPage(browser, { role = 'admin', viewport = VP.desktop, fi
     const empty = { select() { return empty; }, in() { return empty; }, eq() { return empty; }, neq() { return empty; }, order() { return empty; }, limit() { return empty; }, like() { return empty; }, gte() { return empty; }, gt() { return empty; }, lte() { return empty; }, is() { return empty; },
       maybeSingle: async () => ({ data: null }), single: async () => ({ data: null }), then(r) { r({ data: [], error: null }); } };
     HubDB.client.from = (t) => {
-      if (!/^hub_board/.test(t)) return empty;
+      if (!/^hub_(board|projects$|goals$)/.test(t)) return empty;
       const rows = window.__bdFx.tables[t] = window.__bdFx.tables[t] || [];
       const call = { kind: 'from', table: t, ops: [] };
       window.__bdCalls.push(call);
