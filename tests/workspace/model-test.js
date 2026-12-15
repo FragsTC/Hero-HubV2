@@ -165,4 +165,41 @@ t('projectStats', () => {
   assert.strictEqual(s[0].next, '2026-12-17');   // earliest open date that isn't late
 });
 
+t('toProjects: real projects with progress, team, late and next date', () => {
+  const ps = [
+    { id: 'p1', name: 'Spring HOA push', owner: TIM, members: [RYAN], due: '2027-03-01', status: 'active' },
+    { id: 'p2', name: 'Empty one', owner: RYAN, members: [], due: null, status: 'active' },
+    { id: 'p3', name: 'Old', owner: TIM, members: [], status: 'done' },
+  ];
+  const ts = [
+    { id: 'a', projectId: 'p1', done: true, bucket: 'none', ownerUid: TIM },
+    { id: 'b', projectId: 'p1', done: false, bucket: 'late', ownerUid: RYAN, due: '2026-12-10' },
+    { id: 'c', projectId: 'p1', done: false, bucket: 'week', ownerUid: TIM, due: '2026-12-17' },
+    { id: 'd', projectId: 'p1', done: false, bucket: 'none', ownerUid: TIM },
+    { id: 'e', projectId: null, done: false, bucket: 'none', ownerUid: TIM },
+  ];
+  const out = M.toProjects(ps, ts, { b: 1 });
+  assert.deepStrictEqual(out.map(p => p.id), ['p1', 'p2', 'p3']);   // active first, done last
+  const p1 = out[0];
+  assert.strictEqual(p1.total, 4); assert.strictEqual(p1.done, 1); assert.strictEqual(p1.pct, 25);
+  assert.strictEqual(p1.late, 1); assert.strictEqual(p1.onTrack, 2); assert.strictEqual(p1.open, 3);
+  assert.strictEqual(p1.next, '2026-12-17');
+  assert.strictEqual(p1.newCount, 1);
+  assert.deepStrictEqual(p1.team.sort(), [RYAN, TIM].sort());   // lead + members + task owners, once each
+  assert.strictEqual(out[1].total, 0); assert.strictEqual(out[1].pct, 0);
+  assert.strictEqual(M.toProjects([{ id: 'x', status: 'archived', name: 'A' }], []).length, 0);   // archived hidden
+});
+
+t('toTasks carries projectId', () => {
+  const ts = M.toTasks({ boards: [{ id: 'b', owner: TIM }], columns: [], groups: [], items: [{ id: 'i', board_id: 'b', title: 'x', project_id: 'p1' }, { id: 'j', board_id: 'b', title: 'y' }], me: TIM, today: '2026-12-15' });
+  assert.strictEqual(ts[0].projectId, 'p1'); assert.strictEqual(ts[1].projectId, null);
+});
+
+t('goalRows: this month only, percent capped for the bar, real numbers kept', () => {
+  const gs = [{ id: 'g1', title: 'Revenue', month: '2026-12-01', target: 60000, current: 72000, unit: '$' },
+    { id: 'g2', title: 'Old', month: '2026-11-01', target: 5, current: 1 }];
+  const out = M.goalRows(gs, '2026-12-15');
+  assert.strictEqual(out.length, 1); assert.strictEqual(out[0].pct, 100); assert.strictEqual(out[0].current, 72000);
+});
+
 console.log(pass + ' passed');
