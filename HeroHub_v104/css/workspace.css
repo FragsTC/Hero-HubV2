@@ -196,3 +196,41 @@ body.ws-dragging, body.ws-dragging * { cursor: grabbing !important; user-select:
 .ws-tl-drop { z-index: 0; min-height: 56px; margin: 0 2px; border: 1.5px dashed var(--ws-blue); border-radius: 10px; background: color-mix(in srgb, var(--ws-blue) 8%, transparent); pointer-events: none; }
 .ws-tl-d.is-drop, .ws-tl-d.is-drop b { color: var(--ws-blue); }
 @media (prefers-reduced-motion: reduce) { .ws-drag-ghost { box-shadow: 0 2px 6px rgba(16, 24, 40, .2); } }
+
+/* Project progress: full width, ring + table of three-part bars */
+.ws { --ws-seg-on: color-mix(in srgb, var(--ws-blue) 26%, var(--m-surface)); }
+html[data-theme="dark"] .ws { --ws-seg-on: color-mix(in srgb, var(--ws-mark) 34%, var(--m-surface)); }
+.ws-seg-done { background: var(--ws-mark); stroke: var(--ws-mark); }
+.ws-seg-on { background: var(--ws-seg-on); stroke: var(--ws-seg-on); }
+.ws-seg-late { background: var(--ws-red); stroke: var(--ws-red); }
+.ws-proj { margin-top: 20px; }
+.ws-proj .ws-card-h { gap: 16px; }
+.ws-legend { display: flex; gap: 14px; margin-left: auto; font-size: 12.5px; color: var(--m-text-2); }
+.ws-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.ws-legend i { width: 10px; height: 10px; border-radius: 3px; }
+.ws-proj-body { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 28px; margin-top: 14px; align-items: start; }
+.ws-proj-sum { display: grid; justify-items: center; gap: 16px; padding: 8px 24px 8px 0; border-right: 1px solid var(--ws-line); }
+.ws-ring { position: relative; width: 148px; height: 148px; }
+.ws-ring svg { width: 100%; height: 100%; display: block; }
+.ws-ring circle { fill: none; stroke-width: 12; stroke-linecap: round; }
+.ws-ring .ws-seg-bg { stroke: var(--ws-line); }
+.ws-ring-c { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+.ws-ring-c b { font-size: 30px; font-weight: 700; letter-spacing: -0.02em; color: var(--m-text); font-variant-numeric: tabular-nums; line-height: 1; }
+.ws-ring-c span { font-size: 12.5px; color: var(--m-text-2); margin-top: 4px; }
+.ws-proj-kpi { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; margin: 0; }
+.ws-proj-kpi div { text-align: center; }
+.ws-proj-kpi dt { font-size: 12px; color: var(--m-text-2); }
+.ws-proj-kpi dd { margin: 2px 0 0; font-size: 18px; font-weight: 700; color: var(--m-text); font-variant-numeric: tabular-nums; }
+.ws-ptable { list-style: none; margin: 0; padding: 0; }
+.ws-prow { display: grid; grid-template-columns: minmax(160px, 1.3fr) minmax(180px, 2fr) 92px 110px 92px; align-items: center; gap: 16px; padding: 12px 0; border-top: 1px solid var(--ws-line); }
+.ws-prow-h { border-top: 0; padding: 0 0 8px; font-size: 12px; color: var(--m-text-2); }
+.ws-prow-n { font-weight: 600; color: var(--m-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ws-sbar { display: flex; gap: 2px; height: 10px; border-radius: 5px; overflow: hidden; background: var(--ws-line); }
+.ws-sbar i { display: block; height: 100%; }
+.ws-prow-p { display: flex; flex-direction: column; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.ws-prow-p b { font-size: 15px; color: var(--m-text); }
+.ws-prow-p span { font-size: 12px; color: var(--m-text-2); }
+.ws-prow-x { font-size: 13px; color: var(--m-text); font-variant-numeric: tabular-nums; }
+.ws-prow .ws-avs { justify-self: end; }
+@media (max-width: 1100px) { .ws-proj-body { grid-template-columns: 1fr; } .ws-proj-sum { border-right: 0; padding: 0; } }
+.ws-prow-h span:last-child { justify-self: end; }

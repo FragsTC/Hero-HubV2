@@ -149,8 +149,8 @@ t('projectStats', () => {
   const g = [{ id: 'g1', name: 'Bids', kind: 'group' }, { id: 'gi', name: 'Inbox', kind: 'inbox' }, { id: 'gd', name: 'Done', kind: 'group' }];
   const ts = [
     { groupId: 'g1', done: true, bucket: 'none', ownerUid: TIM },
-    { groupId: 'g1', done: false, bucket: 'late', ownerUid: RYAN },
-    { groupId: 'g1', done: false, bucket: 'week', ownerUid: TIM },
+    { groupId: 'g1', done: false, bucket: 'late', ownerUid: RYAN, due: '2026-12-10' },
+    { groupId: 'g1', done: false, bucket: 'week', ownerUid: TIM, due: '2026-12-17' },
     { groupId: 'g1', done: false, bucket: 'none', ownerUid: TIM },
   ];
   const s = M.projectStats(g, ts);
@@ -159,6 +159,10 @@ t('projectStats', () => {
   assert.strictEqual(s[0].open, 3);
   assert.strictEqual(s[0].late, 1);
   assert.deepStrictEqual(s[0].ownerUids.sort(), [RYAN, TIM]);
+  assert.strictEqual(s[0].done, 1);
+  assert.strictEqual(s[0].total, 4);
+  assert.strictEqual(s[0].onTrack, 2);   // open and not late
+  assert.strictEqual(s[0].next, '2026-12-17');   // earliest open date that isn't late
 });
 
 console.log(pass + ' passed');

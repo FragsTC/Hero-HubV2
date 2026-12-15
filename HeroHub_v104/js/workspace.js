@@ -270,16 +270,43 @@
       }).join('') + '</ul></section>';
   }
   function projName(gid, name){ var g = S.groups.filter(function(x){ return x.id === gid; })[0], b = g && boardOf(g.board_id); return b && b.owner !== me() ? name + ' (' + firstName(b.owner, b.owner_name) + ')' : name; }
+  // Project progress, full width on desktop: one ring for all open projects, then a row per project with a
+  // three-part bar (done, on track, late), the numbers beside it, the next date, and who's on it.
+  function ring(done, onTrack, late){
+    var tot = done + onTrack + late, R = 52, C = 2 * Math.PI * R, gap = tot > 1 ? 3 : 0, off = 0;
+    var segs = [[done, 'ws-seg-done'], [onTrack, 'ws-seg-on'], [late, 'ws-seg-late']].filter(function(x){ return x[0] > 0; }).map(function(x){
+      var len = Math.max(0, C * x[0] / tot - gap), el = '<circle class="' + x[1] + '" r="' + R + '" cx="64" cy="64" stroke-dasharray="' + len.toFixed(2) + ' ' + (C - len).toFixed(2) + '" stroke-dashoffset="' + (-off).toFixed(2) + '"/>';
+      off += C * x[0] / tot; return el;
+    }).join('');
+    var pct = tot ? Math.round(done * 100 / tot) : 0;
+    return '<div class="ws-ring" role="img" aria-label="' + pct + '% done across open projects: ' + done + ' done, ' + onTrack + ' on track, ' + late + ' late">' +
+      '<svg viewBox="0 0 128 128" aria-hidden="true"><circle class="ws-seg-bg" r="' + R + '" cx="64" cy="64"/><g transform="rotate(-90 64 64)">' + segs + '</g></svg>' +
+      '<div class="ws-ring-c"><b>' + pct + '%</b><span>done</span></div></div>';
+  }
   function projCard(){
     var gs = S.groups.filter(function(g){ var b = boardOf(g.board_id); return !!b; });
     var st = M.projectStats(gs, (S.allTasks || S.tasks).filter(function(t){ return t.groupId; })).filter(function(p){ return p.open; })
       .sort(function(a, b){ return b.late - a.late || b.open - a.open; });
-    return '<section class="ws-card ws-proj"><div class="ws-card-h"><h3>Project progress</h3><button type="button" class="ws-link" data-ws-tab="projects">All projects</button></div>' +
-      (st.length ? '<ul class="ws-plist">' + st.slice(0, 8).map(function(p){
-        return '<li class="' + (p.late ? 'is-late' : '') + '"><span class="ws-row-t">' + esc(projName(p.groupId, p.name)) + '</span><span class="ws-bar"><i style="width:' + p.pct + '%"></i></span>' +
-          '<span class="ws-row-m"><span>' + p.pct + '%</span><span>' + p.open + ' open</span>' + (p.late ? '<span class="ws-late">Has late work</span>' : '') + '</span>' +
-          '<span class="ws-avs">' + p.ownerUids.slice(0, 3).map(function(u){ return '<span class="ws-av" title="' + esc(nameOf(u)) + '">' + esc(initials(u)) + '</span>'; }).join('') + '</span></li>';
-      }).join('') + '</ul>' : '<p class="ws-empty-say">No open projects</p>') + '</section>';
+    var head = '<div class="ws-card-h"><h3>Project progress</h3><div class="ws-legend" aria-hidden="true"><span><i class="ws-seg-done"></i>Done</span><span><i class="ws-seg-on"></i>On track</span><span><i class="ws-seg-late"></i>Late</span></div><button type="button" class="ws-link" data-ws-tab="projects">All projects</button></div>';
+    if(!st.length) return '<section class="ws-card ws-proj">' + head + '<p class="ws-empty-say">No open projects</p></section>';
+    var shown = st.slice(0, 8), sum = function(k){ return shown.reduce(function(a, p){ return a + p[k]; }, 0); };
+    var D = sum('done'), O = sum('onTrack'), L = sum('late');
+    var side = '<div class="ws-proj-sum">' + ring(D, O, L) +
+      '<dl class="ws-proj-kpi"><div><dt>Projects</dt><dd>' + shown.length + '</dd></div><div><dt>Open tasks</dt><dd>' + (O + L) + '</dd></div><div><dt>Late</dt><dd class="' + (L ? 'ws-late' : '') + '">' + L + '</dd></div></dl></div>';
+    var rowsHtml = shown.map(function(p){
+      var w = function(n){ return (n * 100 / p.total).toFixed(2) + '%'; };
+      var bar = '<span class="ws-sbar" role="img" aria-label="' + p.done + ' done, ' + p.onTrack + ' on track, ' + p.late + ' late">' +
+        (p.done ? '<i class="ws-seg-done" style="width:' + w(p.done) + '"></i>' : '') + (p.onTrack ? '<i class="ws-seg-on" style="width:' + w(p.onTrack) + '"></i>' : '') + (p.late ? '<i class="ws-seg-late" style="width:' + w(p.late) + '"></i>' : '') + '</span>';
+      var next = p.late ? '<span class="ws-late">' + p.late + ' late</span>' : p.next ? esc(shortDate(p.next)) : '<span class="ws-muted">No date</span>';
+      return '<li class="ws-prow' + (p.late ? ' is-late' : '') + '" role="row" title="' + esc(p.name) + ': ' + p.pct + '% done">' +
+        '<span class="ws-prow-n" role="cell">' + esc(projName(p.groupId, p.name)) + '</span>' +
+        '<span class="ws-prow-b" role="cell">' + bar + '</span>' +
+        '<span class="ws-prow-p" role="cell"><b>' + p.pct + '%</b><span>' + p.done + ' of ' + p.total + '</span></span>' +
+        '<span class="ws-prow-x" role="cell">' + next + '</span>' +
+        '<span class="ws-avs" role="cell">' + p.ownerUids.slice(0, 3).map(function(u){ return '<span class="ws-av" title="' + esc(nameOf(u)) + '">' + esc(initials(u)) + '</span>'; }).join('') + '</span></li>';
+    }).join('');
+    return '<section class="ws-card ws-proj">' + head + '<div class="ws-proj-body">' + side +
+      '<ul class="ws-ptable" role="table" aria-label="Open projects"><li class="ws-prow ws-prow-h" role="row"><span role="columnheader">Project</span><span role="columnheader">Progress</span><span role="columnheader">Done</span><span role="columnheader">Next</span><span role="columnheader">Team</span></li>' + rowsHtml + '</ul></div></section>';
   }
   var TL_MAX = 4, TL_DAYS = 5;   // work week only: Monday to Friday
   var GRIP = '<svg viewBox="0 0 10 16" width="10" height="16" aria-hidden="true"><g fill="currentColor"><circle cx="2.5" cy="3" r="1.3"/><circle cx="7.5" cy="3" r="1.3"/><circle cx="2.5" cy="8" r="1.3"/><circle cx="7.5" cy="8" r="1.3"/><circle cx="2.5" cy="13" r="1.3"/><circle cx="7.5" cy="13" r="1.3"/></g></svg>';
@@ -287,8 +314,6 @@
     var ws = weekStart(), we = M.addDays(ws, 6), pool = S.tasks.filter(function(t){ return t.ownerUid === me() || S.mine === 'team'; });
     var lanes = M.weekLanes(pool, ws, { max: TL_MAX, days: TL_DAYS }), more = lanes.more || {};
     var top = M.topTask(S.tasks, me()), nLanes = lanes.reduce(function(a, l){ return Math.max(a, l.lane + 1); }, 0) + (Object.keys(more).length ? 1 : 0);
-    var fri = M.addDays(ws, TL_DAYS - 1), mine = myOpen(), wk = mine.filter(function(t){ return t.due && t.due >= ws && t.due <= fri; }).length, wkend = mine.filter(function(t){ return t.due && t.due > fri && t.due <= we; }).length, later = mine.filter(function(t){ return t.due && t.due > we; }).length;
-    var old = M.lateBefore(mine, ws).length;
     var tIdx = M.ymd(today()) ? (Date.parse(today()) - Date.parse(ws)) / 864e5 : -1;
     var days = [0, 1, 2, 3, 4].map(function(i){ var d = dateOf(M.addDays(ws, i)); return '<div class="ws-tl-d' + (i === tIdx ? ' is-today' : '') + '" style="grid-column:' + (i + 1) + '"><b>' + DAYS[d.getDay()].slice(0, 3) + '</b> ' + d.getDate() + '</div>'; }).join('');
     var lines = [0, 1, 2, 3, 4].map(function(i){ return '<i class="ws-tl-line" style="grid-column:' + (i + 1) + ';grid-row:2 / span ' + Math.max(1, nLanes) + '"></i>'; }).join('');
@@ -305,15 +330,14 @@
     }).join('');
     var tl = '<div class="ws-tl-grid" style="--lanes:' + Math.max(1, nLanes) + '">' + days + lines + chips + '</div>';
     return '<section class="ws-card ws-tl"><div class="ws-tl-side"><h3>This week, ' + esc(shortDate(ws)) + ' to ' + esc(shortDate(M.addDays(ws, TL_DAYS - 1))) + '</h3>' +
-      '<p class="ws-inl">' + wk + ' due this week, ' + (wkend ? wkend + ' on the weekend, ' : '') + later + ' later</p>' +
-      (old ? '<button type="button" class="ws-oldlate" data-ws-tab="tasks">' + old + ' overdue from before this week</button>' : '') + firstCard() + '</div>' +
+      firstCard() + '</div>' +
       '<div class="ws-tl-main">' + (lanes.length ? tl : '<div class="ws-tl-grid" style="--lanes:1">' + days + '</div><p class="ws-empty-say">Nothing due this week</p>') + '</div></section>';
   }
   function todayHtml(){
     if(desk()){
       return timeline() +
         '<div class="ws-drow">' + dueCard() + newCard() + doneWeekCard() + '</div>' +
-        '<div class="ws-drow ws-drow-2">' + jobsCard() + projCard() + '</div>';
+        projCard();
     }
     return '<div class="ws-stack">' + firstCard() + newCard() + dueCard() + jobsCard() + '</div>';
   }

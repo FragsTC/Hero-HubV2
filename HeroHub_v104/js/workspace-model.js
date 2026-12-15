@@ -135,8 +135,10 @@
       if(!rows.length) return null;
       var done = rows.filter(function(t){ return t.done; }).length, owners = {};
       rows.forEach(function(t){ if(t.ownerUid) owners[t.ownerUid] = 1; });
-      return { groupId: g.id, name: g.name, pct: Math.round(done * 100 / rows.length), open: rows.length - done,
-        late: rows.filter(function(t){ return !t.done && t.bucket === 'late'; }).length, ownerUids: Object.keys(owners) };
+      var late = rows.filter(function(t){ return !t.done && t.bucket === 'late'; }).length;
+      var next = rows.filter(function(t){ return !t.done && t.due && t.bucket !== 'late'; }).map(function(t){ return t.due; }).sort()[0] || null;
+      return { groupId: g.id, name: g.name, pct: Math.round(done * 100 / rows.length), open: rows.length - done, done: done, total: rows.length,
+        late: late, onTrack: rows.length - done - late, next: next, ownerUids: Object.keys(owners) };
     }).filter(Boolean);
   }
 

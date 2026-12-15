@@ -87,6 +87,12 @@ const CASES = {
     const up = await p.evaluate(() => window.__bdCalls.filter(c => c.table === 'hub_board_item_seen' && c.write === 'upsert'));
     check(up.length === 1 && up[0].values.length === 2, 'seen written ' + JSON.stringify(up));
     check(await p.$eval('#ws-root .ws-jobs', e => e.innerText.includes('Meadowmont HOA')), 'jobs');
+    const dk = await openWs(browser, { viewport: VP.desktop });
+    check(!(await dk.page.$('#ws-root .ws-jobs')), 'no jobs card on desktop');
+    check(!(await dk.page.$('#ws-root .ws-oldlate')) && !(await dk.page.$('#ws-root .ws-tl-side .ws-inl')), 'no count line on the week');
+    check(await dk.page.evaluate(() => document.querySelector('#ws-root .ws-proj').offsetWidth === document.querySelector('#ws-root .ws-tl').offsetWidth), 'project progress full width');
+    check(await dk.page.$('#ws-root .ws-proj .ws-ring') && (await dk.page.$$('#ws-root .ws-proj .ws-prow:not(.ws-prow-h) .ws-sbar')).length >= 1, 'ring and bars');
+    await dk.close();
     await s.close();
     // Desktop
     const d = await openWs(browser, { viewport: VP.desktop });
@@ -97,7 +103,7 @@ const CASES = {
     check(await q.$eval('#ws-root .ws-chip.is-top', e => e.getAttribute('data-ws-open')) === 'i3', 'top chip solid');
     check(await q.$eval('#ws-root .ws-chip[data-ws-open="i7"]', e => e.innerText.includes('1/3')), 'steps as text');
     const rows = await q.$$eval('#ws-root .ws-drow', rs => rs.map(r => [...r.querySelectorAll(':scope > .ws-card')].map(c => c.offsetHeight)));
-    check(rows.length === 2 && rows.every(r => r.every(h => h === r[0] && h % 60 === 0 && h >= 360)), 'rows snap ' + JSON.stringify(rows));
+    check(rows.length === 1 && rows.every(r => r.every(h => h === r[0] && h % 60 === 0 && h >= 360)), 'rows snap ' + JSON.stringify(rows));
     check(!d.errs().length, d.errs().join(' | ')); await d.close();
   },
   async tasks(browser) {
@@ -186,7 +192,7 @@ CASES.hardening = async function (browser) {
   const s = await openWs(browser, { viewport: VP.desktop, fixtures: fx });
   const p = s.page;
   check(await p.evaluate(() => window.hqWs.state.tasks.some(t => t.id === 'zz-last')), 'item past the row cap is missing');
-  const pct = await p.$$eval('#ws-root .ws-proj li', ls => ls.map(l => l.innerText));
+  const pct = await p.$$eval('#ws-root .ws-proj .ws-prow:not(.ws-prow-h)', ls => ls.map(l => l.innerText));
   const hit = pct.find(t => /\d+%/.test(t) && +/(\d+)%/.exec(t)[1] >= 50);
   check(hit, 'project % ignores old done items ' + JSON.stringify(pct));
   // I2: a refresh keeps an open New task sheet and its text.
