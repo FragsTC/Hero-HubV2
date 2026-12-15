@@ -93,6 +93,10 @@ const CASES = {
     const chipSt = await dk.page.$$eval('#ws-root .ws-chip', els => els.map(e => [e.getAttribute('data-ws-open'), (e.querySelector('.ws-st') || {}).textContent || '']));
     check(chipSt.find(x => x[0] === 'i3')[1] === 'Stuck' && chipSt.find(x => x[0] === 'i1')[1] === 'Working on it', 'week chips show status ' + JSON.stringify(chipSt));
     check(await dk.page.evaluate(() => document.querySelector('#ws-root .ws-tl-grid').offsetWidth > document.querySelector('#ws-root .ws-tl').offsetWidth - 60), 'week grid is full width');
+    const hdr = await dk.page.$$eval('#ws-root .ws-tl-d', els => els.map(e => [e.querySelector('.ws-tl-dn') && e.querySelector('.ws-tl-dn').textContent, (e.querySelector('.ws-tl-dc') || {}).textContent || '', !!e.querySelector('.ws-tl-prog'), e.classList.contains('is-today'), e.classList.contains('is-past')]));
+    check(hdr.length === 5 && hdr[1][0] === '15' && hdr[1][3] && hdr[0][4] && hdr.every(h => h[2]), 'day headers ' + JSON.stringify(hdr));
+    check(/2 open/.test(hdr[0][1]) && /late/.test(hdr[0][1]), 'Monday counts ' + hdr[0][1]);
+    check((await dk.page.$$('#ws-root .ws-tl-col')).length === 5 && !!(await dk.page.$('#ws-root .ws-tl-col.is-today')), 'day columns, today marked');
     check(!(await dk.page.$('#ws-root .ws-oldlate')) && !(await dk.page.$('#ws-root .ws-tl-side .ws-inl')), 'no count line on the week');
     check(await dk.page.evaluate(() => document.querySelector('#ws-root .ws-proj').offsetWidth === document.querySelector('#ws-root .ws-tl').offsetWidth), 'project progress full width');
     check(await dk.page.$('#ws-root .ws-proj .ws-ring') && (await dk.page.$$('#ws-root .ws-proj .ws-prow:not(.ws-prow-h) .ws-sbar')).length >= 1, 'ring and bars');

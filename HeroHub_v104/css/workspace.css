@@ -288,3 +288,39 @@ button.ws-st:focus-visible { outline: 2px solid var(--ws-blue); outline-offset: 
 .ws-st-n { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ws-chip-s > .ws-st + span::before { content: "\00b7"; margin-right: 8px; color: var(--m-text-3); }
 .ws-chip-s > span:not(.ws-st):not(.ws-late) { flex: 0 100 auto; }
+
+
+/* ---------- Week view, premium pass ----------
+   Each weekday is a soft panel; today's panel is tinted Hero blue and its date sits in a blue circle.
+   The header carries the day, a large date, what's open and late, and a thin done bar. Cards are white,
+   lifted by a soft offset shadow, with the status dot on the second line. Flat: no gradients or glows. */
+.ws-tl-grid { column-gap: 0; row-gap: 8px; grid-template-rows: auto repeat(var(--lanes), 62px); }
+.ws-tl-col { grid-row-end: span var(--lanes); margin: 0 4px; border-radius: 12px; background: var(--m-surface-2); pointer-events: none; z-index: 0; }
+.ws-tl-col.is-today { background: color-mix(in srgb, var(--ws-blue) 7%, var(--m-surface)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ws-blue) 22%, transparent); }
+.ws-tl-d { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; align-items: end; column-gap: 10px; row-gap: 8px; padding: 4px 12px 10px; color: var(--m-text-2); }
+.ws-tl-dh { display: flex; flex-direction: column; gap: 2px; line-height: 1; }
+.ws-tl-dw { font-size: 12px; font-weight: 600; color: var(--m-text-2); letter-spacing: .01em; }
+.ws-tl-dn { font-size: 26px; font-weight: 650; letter-spacing: -.02em; color: var(--m-text); font-variant-numeric: tabular-nums; }
+.ws-tl-d.is-today .ws-tl-dw { color: var(--ws-blue); }
+.ws-tl-d.is-today .ws-tl-dn { display: grid; place-items: center; width: 38px; height: 38px; margin-top: 2px; border-radius: 50%; background: var(--ws-blue); color: #fff; font-size: 19px; }
+.ws-tl-d.is-past .ws-tl-dn, .ws-tl-d.is-past .ws-tl-dw { color: var(--m-text-3); }
+.ws-tl-dc { justify-self: end; align-self: end; font-size: 12px; color: var(--m-text-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ws-tl-dc b { font-weight: 600; margin-left: 6px; }
+.ws-tl-prog { grid-column: 1 / -1; height: 3px; border-radius: 2px; background: var(--ws-line); overflow: hidden; }
+.ws-tl-prog i { display: block; height: 100%; border-radius: inherit; background: var(--ws-blue); }
+.ws-tl-d.is-drop .ws-tl-dn, .ws-tl-d.is-drop .ws-tl-dw { color: var(--ws-blue); }
+.ws-tl .ws-chip { margin: 0 10px; border-radius: 10px; border-color: color-mix(in srgb, var(--ws-line) 80%, transparent); background: var(--m-surface); box-shadow: 0 1px 2px rgba(16, 24, 40, .05), 0 1px 3px rgba(16, 24, 40, .04); transition: border-color var(--hq-t-out) var(--hq-ease), box-shadow var(--hq-t-out) var(--hq-ease), transform var(--hq-t-out) var(--hq-ease); }
+.ws-tl .ws-chip:hover { border-color: color-mix(in srgb, var(--ws-blue) 55%, var(--ws-line)); box-shadow: 0 4px 12px rgba(16, 24, 40, .08), 0 1px 3px rgba(16, 24, 40, .05); transform: translateY(-1px); }
+.ws-tl .ws-chip-go { padding: 9px 10px 9px 8px; gap: 10px; }
+.ws-tl .ws-chip-b { gap: 4px; }
+.ws-tl .ws-chip-t { font-size: 13.5px; font-weight: 600; letter-spacing: -.005em; }
+.ws-tl .ws-chip.is-top { box-shadow: 0 6px 16px color-mix(in srgb, var(--ws-blue) 28%, transparent); border-color: var(--ws-blue); }
+.ws-tl .ws-chip-more { margin: 0 10px; }
+.ws-tl-drop { margin: 0 10px; }
+html.dark .ws-tl .ws-chip, [data-theme="dark"] .ws-tl .ws-chip { box-shadow: 0 1px 2px rgba(0, 0, 0, .3); }
+html.dark .ws-tl .ws-chip:hover, [data-theme="dark"] .ws-tl .ws-chip:hover { box-shadow: 0 6px 16px rgba(0, 0, 0, .4); }
+@media (prefers-reduced-motion: reduce) { .ws-tl .ws-chip:hover { transform: none; } }
+.ws-tl .ws-chip.is-top { background: var(--ws-blue); }
+.ws-tl .ws-chip, .ws-tl .ws-chip-more, .ws-tl-drop { margin: 0 8px; }
+.ws-tl .ws-chip-go { padding-left: 4px; gap: 8px; }
+.ws-tl .ws-grip { width: 16px; }

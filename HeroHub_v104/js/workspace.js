@@ -334,8 +334,19 @@
     var lanes = M.weekLanes(pool, ws, { max: TL_MAX, days: TL_DAYS }), more = lanes.more || {};
     var top = M.topTask(S.tasks, me()), nLanes = lanes.reduce(function(a, l){ return Math.max(a, l.lane + 1); }, 0) + (Object.keys(more).length ? 1 : 0);
     var tIdx = M.ymd(today()) ? (Date.parse(today()) - Date.parse(ws)) / 864e5 : -1;
-    var days = [0, 1, 2, 3, 4].map(function(i){ var d = dateOf(M.addDays(ws, i)); return '<div class="ws-tl-d' + (i === tIdx ? ' is-today' : '') + '" style="grid-column:' + (i + 1) + '"><b>' + DAYS[d.getDay()].slice(0, 3) + '</b> ' + d.getDate() + '</div>'; }).join('');
-    var lines = [0, 1, 2, 3, 4].map(function(i){ return '<i class="ws-tl-line" style="grid-column:' + (i + 1) + ';grid-row:2 / span ' + Math.max(1, nLanes) + '"></i>'; }).join('');
+    // Day header: weekday, big date (today in a blue circle), what's open and late that day, and a thin bar of
+    // how much of that day's work is done. Each day sits on its own column panel; today's is tinted blue.
+    var days = [0, 1, 2, 3, 4].map(function(i){
+      var ymd = M.addDays(ws, i), d = dateOf(ymd), mine = pool.filter(function(t){ return t.due === ymd; });
+      var open = mine.filter(function(t){ return !t.done; }), late = open.filter(function(t){ return t.bucket === 'late'; }).length, done = mine.length - open.length;
+      var pct = mine.length ? Math.round(done * 100 / mine.length) : 0;
+      var cnt = mine.length ? (open.length ? open.length + ' open' : 'All done') + (late ? ' <b class="ws-late">' + late + ' late</b>' : '') : '<span class="ws-muted">Clear</span>';
+      return '<div class="ws-tl-d' + (i === tIdx ? ' is-today' : '') + (tIdx > i ? ' is-past' : '') + '" style="grid-column:' + (i + 1) + '">' +
+        '<div class="ws-tl-dh"><span class="ws-tl-dw">' + (i === tIdx ? 'Today' : DAYS[d.getDay()].slice(0, 3)) + '</span><span class="ws-tl-dn">' + d.getDate() + '</span></div>' +
+        '<span class="ws-tl-dc">' + cnt + '</span>' +
+        '<span class="ws-tl-prog" role="img" aria-label="' + done + ' of ' + mine.length + ' done"><i style="width:' + pct + '%"></i></span></div>';
+    }).join('');
+    var lines = [0, 1, 2, 3, 4].map(function(i){ return '<i class="ws-tl-col' + (i === tIdx ? ' is-today' : '') + '" style="grid-column:' + (i + 1) + ';grid-row:2 / span ' + Math.max(1, nLanes) + '"></i>'; }).join('');
     var chips = lanes.map(function(l){
       var t = l.task, isTop = top && top.id === t.id, mv = canEdit(t);
       // A chip is a box with a drag handle (tasks I can change) and a button that opens the task.
@@ -349,7 +360,7 @@
     }).join('');
     var tl = '<div class="ws-tl-grid" style="--lanes:' + Math.max(1, nLanes) + '">' + days + lines + chips + '</div>';
     return '<section class="ws-card ws-tl"><div class="ws-card-h"><h3>This week, ' + esc(shortDate(ws)) + ' to ' + esc(shortDate(M.addDays(ws, TL_DAYS - 1))) + '</h3></div>' +
-      '<div class="ws-tl-main">' + (lanes.length ? tl : '<div class="ws-tl-grid" style="--lanes:1">' + days + '</div><p class="ws-empty-say">Nothing due this week</p>') + '</div></section>';
+      '<div class="ws-tl-main">' + (lanes.length ? tl : '<div class="ws-tl-grid" style="--lanes:1">' + days + lines + '</div><p class="ws-empty-say">Nothing due this week</p>') + '</div></section>';
   }
   function todayHtml(){
     if(desk()){
