@@ -1,0 +1,220 @@
+/* On-Time (js/ontime-checkin.js: the check-in inside My Day; js/ontime.js: the manager page). Tokens only, so light
+   and dark both follow css/materialm.css. */
+
+/* ---------- the check-in (My Day) ---------- */
+.ot-card { max-width: 560px; margin: 0 auto 16px; padding: 24px; background: var(--m-surface); border: 1px solid var(--m-border); border-radius: var(--m-radius, 24px); box-shadow: var(--m-shadow); display: flex; flex-direction: column; gap: 16px; }
+@media (max-width: 599px) { .ot-card { padding: 20px; } }
+.ot-wait { display: flex; align-items: center; gap: 10px; color: var(--m-text-2); font-size: 14px; min-height: 44px; }
+.ot-head { display: flex; gap: 14px; align-items: flex-start; }
+.ot-ic { flex: none; width: 48px; height: 48px; border-radius: 12px; display: grid; place-items: center; background: var(--m-primary-light); color: var(--m-primary-text); }
+.ot-title { margin: 0; font-size: 18px; line-height: 1.3; font-weight: 600; color: var(--m-text); }
+.ot-sub { margin: 4px 0 0; font-size: 14px; line-height: 1.5; color: var(--m-text-2); }
+.ot-sub b { color: var(--m-text); font-weight: 600; }
+.ot-privacy { display: flex; gap: 8px; align-items: flex-start; margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--m-surface-2); color: var(--m-text-2); font-size: 14px; line-height: 1.45; }
+.ot-privacy svg { flex: none; margin-top: 2px; color: var(--m-text-3); }
+.ot-note { margin: 0; }
+.ot-go { width: 100%; min-height: 56px; font-size: 16px; }
+.ot-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.ot-btns .m3-btn { flex: 1 1 180px; }
+.ot-result { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding: 8px 0 0; }
+.ot-ric { width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center; margin-bottom: 6px; }
+.ot-result.is-ok .ot-ric { background: var(--m-success-light); color: var(--m-on-tint-success); }
+.ot-result.is-bad .ot-ric { background: var(--m-error-light); color: var(--m-on-tint-error); }
+.ot-result.is-warn .ot-ric { background: var(--m-warning-light); color: var(--m-on-tint-warning); }
+.ot-result.is-info .ot-ric { background: var(--m-primary-light); color: var(--m-primary-text); }
+.ot-rtitle { margin: 0; font-size: 24px; line-height: 1.2; font-weight: 800; letter-spacing: -.01em; color: var(--m-text); font-feature-settings: 'tnum' 1; }
+.ot-result.is-ok .ot-rtitle { color: var(--m-on-tint-success); }
+.ot-result.is-bad .ot-rtitle { color: var(--m-on-tint-error); }
+.ot-result.is-warn .ot-rtitle { color: var(--m-on-tint-warning); }
+.ot-rsub { margin: 0; max-width: 40ch; font-size: 14px; line-height: 1.5; color: var(--m-text-2); }
+.ot-muted { color: var(--m-text-3); }
+.ot-card.is-ok { border-top: 4px solid var(--m-success); }
+.ot-card.is-bad { border-top: 4px solid var(--m-error); }
+.ot-card.is-warn { border-top: 4px solid var(--m-warning); }
+.ot-testbar { display: flex; gap: 8px; align-items: flex-start; margin: -4px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--m-warning-light); color: var(--m-on-tint-warning); border: 1px dashed color-mix(in srgb, var(--m-warning) 60%, transparent); font-size: 14px; line-height: 1.4; }
+.ot-testbar svg { flex: none; margin-top: 1px; }
+.ot-testtag { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; background: var(--m-warning-light); color: var(--m-on-tint-warning); font: normal 600 12px/18px var(--m-font); vertical-align: 1px; }
+/* Today's result, small, above the stepper */
+.ot-chip { display: flex; align-items: center; gap: 8px; max-width: 980px; margin: 0 auto 12px; padding: 10px 14px; border-radius: 12px; font-size: 14px; line-height: 1.35; border: 1px solid transparent; }
+.ot-chip svg { flex: none; }
+.ot-chip b { font-weight: 600; }
+.ot-chip.is-ok { background: var(--m-success-light); color: var(--m-on-tint-success); }
+.ot-chip.is-bad { background: var(--m-error-light); color: var(--m-on-tint-error); }
+.ot-chip.is-warn { background: var(--m-warning-light); color: var(--m-on-tint-warning); }
+.ot-chip.is-info { background: var(--m-primary-light); color: var(--m-primary-text); }
+@media (max-width: 1023px) { .ot-chip { margin: 0 0 12px; } }
+
+/* ---------- the manager page ---------- */
+.ot-page { display: flex; flex-direction: column; gap: 12px; }
+.ot-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.ot-h { margin: 0; font-size: 22px; font-weight: 700; color: var(--m-text); }
+.ot-hsub { margin: 2px 0 0; color: var(--m-text-2); font-size: 14px; }
+.ot-tabs { margin: 0; }
+.ot-mt { margin-top: 12px; }
+.ot-big small { font-size: 16px; font-weight: 600; opacity: .9; letter-spacing: 0; }
+.ot-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; }
+.ot-daynav { display: flex; align-items: center; gap: 4px; }
+.ot-dayl { min-width: 9.5em; text-align: center; font-weight: 600; font-size: 15px; color: var(--m-text); font-feature-settings: 'tnum' 1; }
+.ot-ib { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--m-border-strong); background: var(--m-surface); color: var(--m-text-2); display: grid; place-items: center; cursor: pointer; }
+@media (hover: hover) and (pointer: fine) { .ot-ib:hover { background: var(--m-hover); } }
+.ot-todaybtn { min-height: 44px; }
+.ot-switch { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; font-size: 14px; font-weight: 600; color: var(--m-text-2); }
+.ot-switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.ot-sw { position: relative; flex: none; width: 40px; height: 24px; border-radius: 999px; background: var(--m-grey100); border: 1px solid var(--m-border-strong); transition: background 150ms cubic-bezier(.2,.8,.2,1); }
+.ot-sw:after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--m-surface); box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: transform 150ms cubic-bezier(.2,.8,.2,1); }
+.ot-switch input:checked + .ot-sw { background: var(--m-primary); border-color: var(--m-primary); }
+.ot-switch input:checked + .ot-sw:after { transform: translateX(16px); }
+.ot-switch input:focus-visible + .ot-sw { outline: 2px solid var(--m-primary); outline-offset: 2px; }
+.ot-switch input:disabled + .ot-sw { opacity: .5; }
+@media (prefers-reduced-motion: reduce) { .ot-sw, .ot-sw:after { transition: none; } }
+
+.ot-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 12px; }
+.ot-pc { position: relative; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; min-height: 76px; padding: 14px 16px 14px 18px; background: var(--m-surface); border: 1px solid var(--m-border); border-radius: 16px; box-shadow: var(--m-shadow); overflow: hidden; }
+.ot-pc:before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--m-border-strong); }
+.ot-pc.is-ok:before { background: var(--m-success); }
+.ot-pc.is-bad:before { background: var(--m-error); }
+.ot-pc.is-warn:before { background: var(--m-warning); }
+.ot-pc.is-test { border-style: dashed; }
+.ot-pc.is-skel { min-height: 76px; background: var(--m-surface-2); box-shadow: none; }
+.ot-av { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 14px; background: var(--m-surface-2); color: var(--m-text-2); }
+.ot-pc.is-ok .ot-av { background: var(--m-success-light); color: var(--m-on-tint-success); }
+.ot-pc.is-bad .ot-av { background: var(--m-error-light); color: var(--m-on-tint-error); }
+.ot-pc.is-warn .ot-av { background: var(--m-warning-light); color: var(--m-on-tint-warning); }
+.ot-pm { min-width: 0; }
+.ot-pn { display: flex; align-items: center; min-width: 0; }
+.ot-pn b { font-size: 15px; font-weight: 600; color: var(--m-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ot-pl { margin: 2px 0 0; font-size: 13px; line-height: 1.35; color: var(--m-text-2); font-feature-settings: 'tnum' 1; }
+.ot-pc .hq-dot-badge { white-space: nowrap; }
+.ot-none { display: flex; gap: 12px; align-items: flex-start; padding: 20px; color: var(--m-text-2); }
+.ot-none b { color: var(--m-text); }
+.ot-none p { margin: 4px 0 0; font-size: 14px; line-height: 1.5; }
+.ot-sec { margin: 8px 0 0; font-size: 15px; font-weight: 600; color: var(--m-text-2); }
+.ot-off { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; }
+.ot-off li { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; background: var(--m-surface-2); }
+.ot-off li > span:last-child { display: flex; flex-direction: column; min-width: 0; }
+.ot-off b { font-size: 14px; font-weight: 600; color: var(--m-text); }
+.ot-off small { font-size: 13px; color: var(--m-text-3); }
+.ot-av.is-off { width: 32px; height: 32px; font-size: 13px; background: var(--m-surface); }
+
+/* settings */
+.ot-set { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; align-items: start; }
+.ot-sc { padding: 24px; display: flex; flex-direction: column; gap: 12px; }
+@media (max-width: 599px) { .ot-sc { padding: 20px; } .ot-set { grid-template-columns: 1fr; } }
+.ot-sc .m-card-title { margin: 0; }
+.ot-sc .field-row { margin: 0; }
+.ot-hint { display: block; margin: 0; font-size: 13px; line-height: 1.45; color: var(--m-text-3); }
+.ot-months { display: grid; grid-template-columns: 1fr; gap: 6px; }
+.ot-mrow { display: grid; grid-template-columns: 1fr minmax(120px, 160px); align-items: center; gap: 12px; font-size: 14px; color: var(--m-text); }
+.ot-mrow .field-input { min-height: 44px; }
+.ot .row3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.ot .row2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 599px) { .ot .row3 { grid-template-columns: 1fr 1fr; } }
+.ot-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.ot-chips .m3-chip { min-height: 44px; }
+.ot-save { display: flex; gap: 8px; flex-wrap: wrap; }
+.ot-test { max-width: 640px; border-style: dashed; }
+.ot-test.is-on { border-color: var(--m-warning); }
+
+/* ---------- step 2: first jobs ---------- */
+/* the check-in: the first job's address */
+.ot-place { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--m-primary-light); color: var(--m-primary-text); }
+.ot-place svg { flex: none; margin-top: 1px; }
+.ot-place b { display: block; color: var(--m-text); font-size: 15px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.ot-place small { display: block; margin-top: 2px; color: var(--m-text-2); font-size: 13px; }
+/* the board: address under a card's line */
+.ot-paddr { display: flex; gap: 4px; align-items: flex-start; color: var(--m-text-3); }
+.ot-paddr svg { flex: none; margin-top: 1px; }
+.ot-paddr span { min-width: 0; overflow-wrap: anywhere; }
+/* First Jobs tab */
+.ot-upl { position: relative; cursor: pointer; min-height: 44px; }
+.ot-upl input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
+.ot-upl:focus-within { outline: 2px solid var(--m-primary); outline-offset: 2px; }
+.ot-fj { display: flex; flex-direction: column; gap: 8px; padding: 16px; background: var(--m-surface); border: 1px solid var(--m-border); border-radius: 16px; box-shadow: var(--m-shadow); min-width: 0; }
+.ot-fj.is-flag { border-color: color-mix(in srgb, var(--m-error) 55%, var(--m-border)); }
+.ot-fjh { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.ot-fjh b { flex: 1 1 auto; min-width: 0; font-size: 15px; font-weight: 600; color: var(--m-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ot-fjh .ot-av { width: 36px; height: 36px; font-size: 13px; }
+.ot-src { flex: none; padding: 2px 10px; border-radius: 999px; font: normal 600 13px/20px var(--m-font); background: var(--m-surface-2); color: var(--m-text-2); }
+.ot-src.is-serviceminder { background: var(--m-primary-light); color: var(--m-on-tint-primary); }
+.ot-src.is-csv { background: var(--m-secondary-light); color: var(--m-on-tint-secondary); }
+.ot-src.is-manual { background: var(--m-warning-light); color: var(--m-on-tint-warning); }
+.ot-fjaddr { display: flex; align-items: flex-start; gap: 6px; margin: 0; font-size: 14px; line-height: 1.45; color: var(--m-text); }
+.ot-fjaddr svg { flex: none; margin-top: 1px; color: var(--m-text-3); }
+.ot-fjaddr span { min-width: 0; overflow-wrap: anywhere; }
+.ot-fjaddr .hq-dot-badge { margin-left: auto; flex: none; }
+.ot-fjmeta { margin: 0; font-size: 13px; color: var(--m-text-3); font-feature-settings: 'tnum' 1; }
+.ot-fjf { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: 2px; }
+.ot-fjb { display: flex; gap: 8px; flex-wrap: wrap; }
+.ot-fjb .m3-btn, .ot-fjset { min-height: 44px; }
+.ot-fjoff li { align-items: center; }
+.ot-fjoff li > span:nth-child(2) { flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0; }
+.ot-fjsrc { margin: 0; font-size: 14px; color: var(--m-text-2); overflow-wrap: anywhere; }
+.ot-fjsrc b { color: var(--m-text); font-weight: 600; }
+.ot-sheet { display: flex; flex-direction: column; gap: 12px; }
+.ot-sheet .field-row { margin: 0; }
+/* CSV preview */
+.ot-prevsum { margin: 0; font-size: 15px; font-weight: 600; color: var(--m-text); }
+.ot-prev { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.ot-prev li { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 12px; background: var(--m-surface-2); border-left: 4px solid var(--m-border-strong); }
+.ot-prev li.is-first { border-left-color: var(--m-success); }
+.ot-prev li.is-bad { border-left-color: var(--m-error); }
+.ot-prev li > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; align-items: flex-start; }
+.ot-prev b { font-size: 14px; font-weight: 600; color: var(--m-text); }
+.ot-prev small { font-size: 13px; color: var(--m-text-2); overflow-wrap: anywhere; }
+.ot-prevn { flex: none; min-width: 2.2em; font-size: 13px; color: var(--m-text-3); font-feature-settings: 'tnum' 1; }
+/* Test Mode: the test first job */
+.ot-tj { display: flex; flex-direction: column; gap: 10px; padding-top: 16px; border-top: 1px solid var(--m-border); }
+.ot-tjh { margin: 0; font-size: 15px; font-weight: 600; color: var(--m-text); }
+
+/* ---------- step 3: excuse, review and the scorecard ---------- */
+/* Today cards: an excused day (Window Hero blue edge), the excuse line and the actions row */
+.ot-pc.is-exc:before { background: var(--m-primary); }
+.ot-pc.is-exc .ot-av { background: var(--m-primary-light); color: var(--m-primary-text); }
+.ot-pex { color: var(--m-text); overflow-wrap: anywhere; }
+.ot-pact { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 8px; margin: -4px 0 -6px -8px; }
+.ot-pact:empty { display: none; }
+.ot-pact .m3-btn { min-height: 44px; }
+/* excuse and review sheets */
+.ot-note { min-height: 88px; resize: vertical; font: inherit; }
+.ot-note[aria-invalid="true"] { border-color: var(--m-error); }
+.ot-exwho b { color: var(--m-text); font-weight: 600; }
+/* scorecard */
+.ot-csvbtns .m3-btn { flex: 0 1 auto; min-height: 44px; }
+.ot-shadow b { font-weight: 700; }
+.ot-sctw { padding: 0; overflow-x: auto; }
+.ot-sct { width: 100%; border-collapse: collapse; font-size: 14px; color: var(--m-text); font-feature-settings: 'tnum' 1; }
+.ot-sct th, .ot-sct td { padding: 10px 14px; border-bottom: 1px solid var(--m-border); text-align: left; white-space: nowrap; }
+.ot-sct thead th { font-size: 13px; font-weight: 600; color: var(--m-text-2); background: var(--m-surface-2); }
+.ot-sct .is-n { text-align: right; }
+.ot-sct td.is-zero { color: var(--m-text-3); }
+.ot-sct tbody tr { cursor: pointer; }
+.ot-sct tbody tr:last-child th, .ot-sct tbody tr:last-child td { border-bottom: 0; }
+@media (hover: hover) and (pointer: fine) { .ot-sct tbody tr:hover { background: var(--m-hover); } }
+.ot-sclink { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--m-text); font: inherit; font-weight: 600; cursor: pointer; text-align: left; }
+.ot-sclink .ot-av { width: 32px; height: 32px; font-size: 13px; }
+.ot-sclink:focus-visible, .ot-scc:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 2px; }
+.ot-scl { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 12px; }
+.ot-scc { display: flex; flex-direction: column; gap: 12px; width: 100%; padding: 14px 16px; background: var(--m-surface); border: 1px solid var(--m-border); border-radius: 16px; box-shadow: var(--m-shadow); color: var(--m-text); font: inherit; text-align: left; cursor: pointer; min-width: 0; }
+.ot-scch { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.ot-scch b { flex: 1 1 auto; min-width: 0; font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ot-scch .ot-av { width: 36px; height: 36px; font-size: 13px; flex: none; }
+.ot-scch .hq-dot-badge { flex: none; white-space: nowrap; }
+.ot-scg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.ot-scs { display: flex; flex-direction: column; align-items: flex-start; padding: 8px 10px; border-radius: 10px; background: var(--m-surface-2); min-width: 0; }
+.ot-scs b { font-size: 18px; font-weight: 700; line-height: 1.2; font-feature-settings: 'tnum' 1; }
+.ot-scs small { font-size: 12px; line-height: 1.3; color: var(--m-text-2); }
+.ot-scs.is-zero b { color: var(--m-text-3); }
+/* one tech's month */
+.ot-ddl { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.ot-dd { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: 12px; background: var(--m-surface-2); min-width: 0; }
+.ot-ddh { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ot-ddh b { font-size: 15px; font-weight: 600; color: var(--m-text); }
+.ot-ddex { display: flex; flex-direction: column; gap: 2px; margin: 4px 0 0; padding: 8px 10px; border-radius: 10px; background: var(--m-primary-light); color: var(--m-text); font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
+.ot-ddex b { color: var(--m-primary-text); font-weight: 600; }
+.ot-ddex small { color: var(--m-text-2); font-size: 13px; }
+.ot-dd .ot-pact { margin: 0 0 -6px -8px; }
+/* step 4: the bonus flag */
+.ot-scc.is-flag { border-color: var(--m-error); }
+.ot-scflag { display: flex; }
+.ot-sct td .hq-dot-badge { white-space: nowrap; }
+.ot-pshadow { color: var(--m-text-3); font-size: 12px; }

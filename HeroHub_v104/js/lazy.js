@@ -1,5 +1,6 @@
 // Pages few people open load their scripts the first time someone opens them, instead of on
-// every app start: Boards, Forms, Weekly summary (digest), Field Reports, Residential Quote (pricing), Bids and Leaderboard.
+// every app start: Boards, Forms, Weekly summary (digest), Field Reports, Residential Quote (pricing), Bids, Leaderboard
+// and On-Time.
 // goTo() (js/app.js) asks hqLazyGate(id) first: for one of these pages that isn't loaded yet it loads the files, then
 // opens the page (unless the person went somewhere else meanwhile), so each page's own "screen opened" code runs as
 // before (Boards opens at once and fills in when its script is in). Until a page's script has loaded, the names other files call (hqBoards, hqForms, hqOpenDigest,
@@ -23,7 +24,8 @@
     reports: { js: ['js/reports.js'] },
     pricing: { js: ['js/page-quote.js'] },
     bids: { js: ['js/bids.js'] },
-    leaderboard: { js: ['js/page-leaderboard.js'] }
+    leaderboard: { js: ['js/page-leaderboard.js'] },
+    ontime: { js: ['js/ontime.js'] }
   };
   var scripts = {}, needs = {};
 
