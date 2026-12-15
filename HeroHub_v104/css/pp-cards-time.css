@@ -79,11 +79,11 @@ html[data-theme="dark"] #to-rv .to-rv-acts button:not(.yes) { background: rgba(2
 html[data-theme="dark"] #calendar .hq-cal-card.is-page.pc .hq-cal-detail { background: rgba(255,255,255,.04); border-color: rgba(255,255,255,.07); }
 /* Phones and the Duo: the month is one Hero card, the day under it another. */
 #calendar .hq-cal-card.is-page.cal-split :is(.cal-pc-month, .hq-cal-detail.pc) {
-  margin: 0; padding: 16px 16px 14px; border-radius: 30px; border: 1px solid #E3EAF2; overflow: hidden;
-  background: radial-gradient(130% 120% at 100% 0%, var(--pc-glow) 0, rgba(255,255,255,0) 55%), linear-gradient(180deg, #FFFFFF, #F7FAFD);
-  box-shadow: 0 1px 0 #fff inset, 0 1px 2px rgba(17,28,45,.05), 0 14px 34px -10px rgba(17,28,45,.18); }
+  margin: 0; padding: 16px 16px 14px; border-radius: 30px; border: 1px solid var(--m-border); overflow: hidden;
+  background: var(--m-surface);
+  box-shadow: var(--m-shadow); }
 html[data-theme="dark"] #calendar .hq-cal-card.is-page.cal-split :is(.cal-pc-month, .hq-cal-detail.pc) {
-  background: radial-gradient(130% 120% at 100% 0%, var(--pc-glow) 0, rgba(0,0,0,0) 55%), linear-gradient(180deg, #213048, #1B2739); border-color: #2C3B52;
+  background: var(--m-surface); border-color: #2C3B52;
   box-shadow: 0 1px 0 rgba(255,255,255,.05) inset, 0 16px 34px -8px rgba(0,0,0,.55); }
 #calendar .hq-cal-card.is-page.cal-split .hq-cal-detail.pc { margin-top: 14px; padding: 18px 18px 16px; min-height: 0; }
 #calendar .hq-cal-card.is-page.cal-split .cal-pc-month :is(.hq-cal-head, .hq-cal-legend, .hq-cal-grid, .hq-cal-key) { background: none; border-radius: 0; }
@@ -160,9 +160,9 @@ html[data-theme="dark"] #digest .dg-pc-cup { color: #F0C35A; background: rgba(24
 html[data-theme="dark"] #digest .dg-pc-tech .pc-amt { color: #7FD8AE; }
 @media (prefers-reduced-motion: reduce) { #digest .pc.pgm-morebtn > svg, #digest .pc.pgm-morebtn > .hh-icon { transition: none; } #digest .pc.pgm-morebtn:active { transform: none; } }
 /* Every size: the summary's cards take the Hero surface (their contents stay). */
-#digest .fx-card.dg-card { border-radius: 30px; border: 1px solid #E3EAF2;
+#digest .fx-card.dg-card { border-radius: 30px; border: 1px solid var(--m-border);
   background: radial-gradient(130% 120% at 100% 0%, rgba(0,116,186,.08) 0, rgba(255,255,255,0) 55%), linear-gradient(180deg, #FFFFFF, #F7FAFD);
-  box-shadow: 0 1px 0 #fff inset, 0 1px 2px rgba(17,28,45,.05), 0 14px 34px -10px rgba(17,28,45,.18); }
+  box-shadow: var(--m-shadow); }
 html[data-theme="dark"] #digest .fx-card.dg-card { border-color: #2C3B52;
   background: radial-gradient(130% 120% at 100% 0%, rgba(90,184,240,.12) 0, rgba(0,0,0,0) 55%), linear-gradient(180deg, #213048, #1B2739);
   box-shadow: 0 1px 0 rgba(255,255,255,.05) inset, 0 16px 34px -8px rgba(0,0,0,.55); }

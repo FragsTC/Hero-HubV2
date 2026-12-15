@@ -1,0 +1,42 @@
+/* Calm layer (audit batch 1, 2026-12-15). Loads after every page stylesheet and sets the shared look the audit agreed:
+   flat cards, rows as a divided list, one big number per screen, no pill buttons, one meaning per colour.
+   The !important here outranks the page files' id selectors; when a page file is next edited, fold its rule in and
+   delete the line here. See DESIGN.md "Cards and rows". */
+
+/* Cards: the DESIGN.md card. Surface, 1px edge, m-shadow, 24px corners. No corner rings or washes. */
+.pc, #mdash > .pc, .hq-cal-card { border-radius: var(--m-radius) !important; }
+.pc::before, .pc::after { content: none !important; }
+
+/* One big number per screen: the page header keeps it; a card's figure is a strong line. Dot legends that repeat
+   the list below them go. */
+#mdash .pc-h, .pc .pc-h { font-size: 22px; letter-spacing: -.015em; }
+#mdash > .md-goal.pc .v { font-size: 22px; }
+#mdash .pc-lg, .pc .pc-lg { display: none; }
+
+/* Rows inside a card: a list with dividers, not boxes inside the box. */
+#mdash .pc-rows, .pc .pc-rows { gap: 0 !important; margin-top: 8px; }
+#mdash .pc-r, .pc .pc-r, #asset-all.fd .tl-rows > .tl-row, .pr-top-l > li {
+  background: none !important; border: 0 !important; border-top: 1px solid var(--m-border) !important;
+  border-radius: 0 !important; box-shadow: none !important; padding-left: 2px !important; padding-right: 2px !important; }
+#mdash .pc-rows > .pc-r:first-child, .pc .pc-rows > .pc-r:first-child, #asset-all.fd .tl-rows > .tl-row:first-child, .pr-top-l > li:first-child { border-top: 0 !important; }
+@media (hover: hover) and (pointer: fine) {
+  #mdash button.pc-r:hover, .pc button.pc-r:hover, #asset-all.fd .tl-rows > .tl-row:hover { background: var(--m-hover) !important; } }
+#mdash .pc-ic { box-shadow: none; background: var(--m-primary-light); }
+
+/* Tech Home tiles: standard cards; the reminder keeps a soft amber tint. */
+.md-t.md-butter { background: var(--m-surface) !important; border: 1px solid var(--m-border) !important; box-shadow: var(--m-shadow) !important; }
+.md-blk.md-butter { background: var(--m-warning-light) !important; }
+.md-week button { border-radius: 14px !important; }
+.eq-home > * { background: var(--m-surface) !important; border-color: var(--m-border) !important; }
+
+/* Buttons: the toolbar kit's 10px shape everywhere (counts, avatars and dots stay round), one height per size. */
+.btn-primary, .btn-secondary, .btn-ghost, .btn-approve, .btn-deny, .mgr-btn, .ed-refresh, .mcc-refresh, .ow-refresh,
+.company-add-btn, .timeoff-manager-shortcut, .m3-chip, .hq-btn, .pc-go, #mdash .pc-go, .md-hbtn, .tu-vchip, .uni-op-chip,
+.m3-fab.is-extended, #hq-demo-banner .hqd-b { border-radius: 10px !important; }
+.btn-primary, .btn-secondary, .btn-ghost, .btn-approve, .btn-deny, .mcc-refresh, .ow-refresh, .company-add-btn { min-height: 40px; }
+@media (pointer: coarse) { .btn-primary, .btn-secondary, .btn-ghost, .btn-approve, .btn-deny, .mcc-refresh, .ow-refresh, .company-add-btn { min-height: 44px; } }
+#mdash .pc-go, .pc-go { background: var(--m-surface); box-shadow: none; }
+.mcc-refresh { border: 1px solid var(--m-border-strong) !important; background: var(--m-surface) !important; color: var(--m-primary-text) !important; }
+
+/* Thick coloured side bars go; the status word on the row carries it. */
+.ann-card, #timeoff .req-item { border-left-width: 1px !important; }

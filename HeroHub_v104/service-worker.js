@@ -142,6 +142,7 @@ const CORE_ASSETS = [
   '/css/pp-cards-time.css?v=8.76.89-materialm',
   '/css/pp-forms.css?v=8.76.89-materialm',
   '/css/pp-desk.css?v=8.76.89-materialm',
+  '/css/hq-calm.css?v=8.76.89-materialm',
   '/css/hq-meniscus.css?v=8.76.89-materialm',
   '/js/boards-admin.js?v=8.76.89-materialm',
   '/css/page-leaderboard.css?v=8.76.89-materialm',

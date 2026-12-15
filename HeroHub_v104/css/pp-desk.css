@@ -83,7 +83,7 @@ body.hh-desktop-ui.m-mini .m-sidebar.m-side-wide:not(:hover):not(:focus-within) 
   .hq-calm-tx b { font-size: 18px; font-weight: 700; line-height: 1.25; color: var(--m-text); }
   .hq-calm-tx small { font-size: 14px; line-height: 1.4; color: var(--m-text-2); }
   .hq-calm-chips { margin-left: auto; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
-  .hq-calm-chip { display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border: 1px solid var(--m-border-strong, var(--m-border)); border-radius: 99px; background: var(--m-surface); color: var(--m-text); font: 600 13px/1 var(--m-font, Inter, sans-serif); white-space: nowrap; cursor: pointer; transition: transform 120ms cubic-bezier(.2, .8, .2, 1), border-color 120ms cubic-bezier(.2, .8, .2, 1), color 120ms cubic-bezier(.2, .8, .2, 1); }
+  .hq-calm-chip { display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border: 1px solid var(--m-border-strong, var(--m-border)); border-radius: 10px; background: var(--m-surface); color: var(--m-text); font: 600 13px/1 var(--m-font, Inter, sans-serif); white-space: nowrap; cursor: pointer; transition: transform 120ms cubic-bezier(.2, .8, .2, 1), border-color 120ms cubic-bezier(.2, .8, .2, 1), color 120ms cubic-bezier(.2, .8, .2, 1); }
   @media (hover: hover) and (pointer: fine) {
     .hq-calm-chip:hover { transform: translateY(-1px); border-color: var(--m-primary); color: var(--m-primary-text); transition-duration: 150ms; }
   }

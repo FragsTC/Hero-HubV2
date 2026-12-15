@@ -67,8 +67,8 @@
 #mdash .md-bi { display: flex; width: 100%; align-items: center; gap: 11px; padding: 11px 12px; border-radius: 16px; background: rgba(255,255,255,.07); margin-top: 14px; color: #fff; }
 .md-bi .ck { width: 22px; height: 22px; border-radius: 50%; border: 2px solid rgba(255,255,255,.45); flex: none; }
 .md-bi .t { flex: 1; min-width: 0; } .md-bi b { display: block; font-size: 14.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .md-bi span { font-size: 12.5px; opacity: .75; }
-.md-pr { font-weight: 700; font-size: 11.5px; padding: 4px 8px; border-radius: 99px; flex: none; }
-.md-pr.u { background: #FF6B55; color: #fff; } .md-pr.h { background: #FFC23D; color: #10202E; } .md-pr.m { background: rgba(255,255,255,.15); color: #fff; }
+.md-pr { font-weight: 700; font-size: 13px; padding: 4px 8px; border-radius: 7px; flex: none; }
+.md-pr.u { background: #FF6B55; color: #fff; } .md-pr.h { background: #FEF5E5; color: #9A5B00; } .md-pr.m { background: rgba(255,255,255,.15); color: #fff; }
 
 /* week strip */
 .md-week { display: flex; gap: 6px; margin: 14px 0 0; }

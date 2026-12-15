@@ -53,9 +53,9 @@ html[data-theme="dark"] #checks-root .ckp-hold .pgm-bar { background: rgba(255,2
 @media (max-width: 1023px) {
   #fi-root.fd .fx-card.fl, #fi-root .gx-more { position: relative; overflow: hidden; isolation: isolate; padding: 18px 18px 16px; margin: 0 0 14px; border-radius: 30px;
     --pc-glow: rgba(0,116,186,.10); --pc-ring: rgba(0,116,186,.14); color: var(--md-ink);
-    background: radial-gradient(130% 120% at 100% 0%, var(--pc-glow) 0, rgba(255,255,255,0) 55%), linear-gradient(180deg, #FFFFFF, #F7FAFD);
-    border: 1px solid #E3EAF2; box-shadow: 0 1px 0 #fff inset, 0 1px 2px rgba(17,28,45,.05), 0 14px 34px -10px rgba(17,28,45,.18); }
-  #fi-root.fd .fx-card.fl::before, #fi-root.fd .fx-card.fl::after, #fi-root .gx-more::before, #fi-root .gx-more::after { content: ""; position: absolute; z-index: -1; border-radius: 50%; pointer-events: none; border: 1px solid var(--pc-ring); }
+    background: var(--m-surface);
+    border: 1px solid var(--m-border); box-shadow: var(--m-shadow); }
+  #fi-root.fd .fx-card.fl::before, #fi-root.fd .fx-card.fl::after, #fi-root .gx-more::before, #fi-root .gx-more::after { content: none; }
   #fi-root.fd .fx-card.fl::before, #fi-root .gx-more::before { width: 260px; height: 260px; right: -110px; top: -150px; }
   #fi-root.fd .fx-card.fl::after, #fi-root .gx-more::after { width: 380px; height: 380px; right: -170px; top: -210px; opacity: .6; }
   #fi-root.fd .fx-card.fl { --pc-glow: rgba(31,138,91,.12); --pc-ring: rgba(31,138,91,.16); }
@@ -91,7 +91,7 @@ html[data-theme="dark"] #checks-root .ckp-hold .pgm-bar { background: rgba(255,2
   #fi-root .fi-split .fi-ar { border-radius: 18px; cursor: pointer; }
   #fi-root .fi-split .fi-ar:focus-visible { outline: 2px solid var(--m-primary, #0074BA); outline-offset: 2px; border-radius: 18px; }
   #fi-root .fi-split .fi-aav { width: 38px; height: 38px; border-radius: 12px; }
-  html[data-theme="dark"] #fi-root.fd .fx-card.fl, html[data-theme="dark"] #fi-root .gx-more { background: radial-gradient(130% 120% at 100% 0%, var(--pc-glow) 0, rgba(0,0,0,0) 55%), linear-gradient(180deg, #213048, #1B2739); border-color: #2C3B52; box-shadow: 0 1px 0 rgba(255,255,255,.05) inset, 0 16px 34px -8px rgba(0,0,0,.55); --pc-ring: rgba(255,255,255,.07); }
+  html[data-theme="dark"] #fi-root.fd .fx-card.fl, html[data-theme="dark"] #fi-root .gx-more { background: var(--m-surface); border-color: var(--m-border); box-shadow: var(--m-shadow); --pc-ring: rgba(255,255,255,.07); }
   html[data-theme="dark"] #fi-root .gx-more { --pc-glow: rgba(90,184,240,.14); }
   html[data-theme="dark"] #fi-root.fd .fx-card.fl { --pc-glow: rgba(95,209,155,.12); }
   html[data-theme="dark"] #fi-root.fd .fl-row, html[data-theme="dark"] #fi-root .gx-mrow, html[data-theme="dark"] #fi-root .gx-mrow:first-of-type { background: rgba(255,255,255,.04); border-color: rgba(255,255,255,.07); }

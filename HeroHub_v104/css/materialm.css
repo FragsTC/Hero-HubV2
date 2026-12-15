@@ -459,7 +459,7 @@ html[data-theme="dark"] .ed-card small { opacity: .7; }
 .hh-v23-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
 .hh-v23-panel-head span { display: block; font-size: 13px; color: var(--m-text-2); }
 .hh-v23-panel-head strong { display: block; font-size: 18px; font-weight: 600; }
-.hh-v23-panel-head button, .mcc-actions button { min-height: 40px; padding: 8px 18px; border-radius: var(--m-pill); background: var(--m-primary-light); color: var(--m-primary-text); font-weight: 500; }
+.hh-v23-panel-head button, .mcc-actions button { min-height: 40px; padding: 8px 16px; border-radius: 10px; border: 1px solid var(--m-border-strong); background: var(--m-surface); color: var(--m-primary-text); font-weight: 600; }
 .hh-v23-panel-head button:hover, .mcc-actions button:hover { background: var(--m-primary); color: #fff; }
 .hh-v23-feed-list { display: flex; flex-direction: column; gap: 8px; color: var(--m-text-2); }
 .hh-v23-feed-item { display: flex; justify-content: space-between; gap: 10px; padding: 12px; border-radius: var(--m-radius-sm); background: var(--m-surface-2); }
@@ -1708,7 +1708,7 @@ html[data-theme="dark"] .m-chart-tip { background: var(--m-surface-2); color: va
 .fo-oos-banner > div { flex: 1; min-width: 0; }
 .fo-oos-banner strong { display: block; font-size: 16px; font-weight: 700; }
 .fo-oos-banner span { display: block; font-size: 13px; color: var(--m-text); overflow-wrap: anywhere; }
-.fo-oos-btn { flex: 0 0 auto; min-height: 40px; padding: 8px 18px; border-radius: var(--m-pill); border: 0; background: var(--m-error); color: #fff; font-weight: 600; cursor: pointer; }
+.fo-oos-btn { flex: 0 0 auto; min-height: 40px; padding: 8px 18px; border-radius: 10px; border: 1px solid var(--hq-btn-danger-line); background: var(--m-surface); color: var(--hq-btn-danger-text); font-weight: 600; cursor: pointer; }
 .fo-mo-oos:empty { display: none; }
 .fo-mo-oos { color: var(--m-on-tint-error); font-weight: 700; }
 .fo-myday-card { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 24px; padding: 22px 24px; border-radius: var(--m-radius); background: var(--m-surface); box-shadow: var(--m-shadow); border: 1px solid var(--m-border); }

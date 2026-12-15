@@ -3,9 +3,9 @@
    pc-g green, pc-b blue, pc-p peach, pc-y amber. Used on Home (phone and Duo folded) first. */
 #mdash > .pc { display: block; position: relative; overflow: hidden; isolation: isolate; width: 100%; text-align: left; margin-top: 14px; padding: 18px 18px 16px; border-radius: 30px;
   --pc-glow: rgba(0,116,186,.10); --pc-ring: rgba(0,116,186,.14);
-  background: radial-gradient(130% 120% at 100% 0%, var(--pc-glow) 0, rgba(255,255,255,0) 55%), linear-gradient(180deg, #FFFFFF, #F7FAFD);
-  border: 1px solid #E3EAF2; box-shadow: 0 1px 0 #fff inset, 0 1px 2px rgba(17,28,45,.05), 0 14px 34px -10px rgba(17,28,45,.18); color: var(--md-ink); }
-#mdash > .pc::before, #mdash > .pc::after { content: ""; position: absolute; z-index: -1; border-radius: 50%; pointer-events: none; border: 1px solid var(--pc-ring); }
+  background: var(--m-surface);
+  border: 1px solid var(--m-border); box-shadow: var(--m-shadow); color: var(--md-ink); }
+#mdash > .pc::before, #mdash > .pc::after { content: none; }
 #mdash > .pc::before { width: 260px; height: 260px; right: -110px; top: -150px; }
 #mdash > .pc::after { width: 380px; height: 380px; right: -170px; top: -210px; opacity: .6; }
 #mdash > .pc-g { --pc-glow: rgba(31,138,91,.12); --pc-ring: rgba(31,138,91,.16); }
@@ -44,7 +44,7 @@
 #mdash > .md-goal.pc .md-bar b { background: linear-gradient(90deg, #E0A100, #F2C14E); }
 #mdash > .md-goal.pc .md-go { top: 16px; right: 16px; box-shadow: 0 6px 14px -4px rgba(0,116,186,.5); }
 /* Dark */
-html[data-theme="dark"] #mdash > .pc { background: radial-gradient(130% 120% at 100% 0%, var(--pc-glow) 0, rgba(0,0,0,0) 55%), linear-gradient(180deg, #213048, #1B2739); border-color: #2C3B52; box-shadow: 0 1px 0 rgba(255,255,255,.05) inset, 0 16px 34px -8px rgba(0,0,0,.55); --pc-ring: rgba(255,255,255,.07); }
+html[data-theme="dark"] #mdash > .pc { background: var(--m-surface); border-color: var(--m-border); box-shadow: var(--m-shadow); --pc-ring: rgba(255,255,255,.07); }
 html[data-theme="dark"] #mdash > .pc-b { --pc-glow: rgba(90,184,240,.14); }
 html[data-theme="dark"] #mdash > .pc-g { --pc-glow: rgba(95,209,155,.12); }
 html[data-theme="dark"] #mdash > .pc-p { --pc-glow: rgba(240,140,100,.12); }
@@ -61,9 +61,9 @@ html[data-theme="dark"] #mdash > .md-goal.pc .md-bar { background: rgba(255,255,
 
 .pc { box-sizing: border-box; display: block; position: relative; overflow: hidden; isolation: isolate; width: 100%; text-align: left; margin-top: 14px; padding: 18px 18px 16px; border-radius: 30px;
   --pc-glow: rgba(0,116,186,.10); --pc-ring: rgba(0,116,186,.14);
-  background: radial-gradient(130% 120% at 100% 0%, var(--pc-glow) 0, rgba(255,255,255,0) 55%), linear-gradient(180deg, #FFFFFF, #F7FAFD);
-  border: 1px solid #E3EAF2; box-shadow: 0 1px 0 #fff inset, 0 1px 2px rgba(17,28,45,.05), 0 14px 34px -10px rgba(17,28,45,.18); color: var(--md-ink); }
-.pc::before, .pc::after { content: ""; position: absolute; z-index: -1; border-radius: 50%; pointer-events: none; border: 1px solid var(--pc-ring); }
+  background: var(--m-surface);
+  border: 1px solid var(--m-border); box-shadow: var(--m-shadow); color: var(--md-ink); }
+.pc::before, .pc::after { content: none; }
 .pc::before { width: 260px; height: 260px; right: -110px; top: -150px; }
 .pc::after { width: 380px; height: 380px; right: -170px; top: -210px; opacity: .6; }
 .pc-g { --pc-glow: rgba(31,138,91,.12); --pc-ring: rgba(31,138,91,.16); }
@@ -102,7 +102,7 @@ button.pc-r:active { transform: scale(.985); }
 .md-goal.pc .md-bar b { background: linear-gradient(90deg, #E0A100, #F2C14E); }
 .md-goal.pc .md-go { top: 16px; right: 16px; box-shadow: 0 6px 14px -4px rgba(0,116,186,.5); }
 /* Dark */
-html[data-theme="dark"] .pc { background: radial-gradient(130% 120% at 100% 0%, var(--pc-glow) 0, rgba(0,0,0,0) 55%), linear-gradient(180deg, #213048, #1B2739); border-color: #2C3B52; box-shadow: 0 1px 0 rgba(255,255,255,.05) inset, 0 16px 34px -8px rgba(0,0,0,.55); --pc-ring: rgba(255,255,255,.07); }
+html[data-theme="dark"] .pc { background: var(--m-surface); border-color: var(--m-border); box-shadow: var(--m-shadow); --pc-ring: rgba(255,255,255,.07); }
 html[data-theme="dark"] .pc-b { --pc-glow: rgba(90,184,240,.14); }
 html[data-theme="dark"] .pc-g { --pc-glow: rgba(95,209,155,.12); }
 html[data-theme="dark"] .pc-p { --pc-glow: rgba(240,140,100,.12); }

@@ -39,10 +39,10 @@ html[data-theme="dark"] #asset-requests .eq-row .md-ra { filter: saturate(.9) br
 
 /* ---------- Equipment: the tools list ---------- */
 /* The card: page-field.css (.fd .fx-card) and the phone rules (css/pgx-gear.css) both restyle .tl-list. */
-#asset-all.fd .tl-list.pc { overflow: hidden; padding: 18px 18px 16px; margin: 0 0 14px; border-radius: 30px; border: 1px solid #E3EAF2;
-  background: radial-gradient(130% 120% at 100% 0%, var(--pc-glow) 0, rgba(255,255,255,0) 55%), linear-gradient(180deg, #FFFFFF, #F7FAFD);
-  box-shadow: 0 1px 0 #fff inset, 0 1px 2px rgba(17,28,45,.05), 0 14px 34px -10px rgba(17,28,45,.18); }
-html[data-theme="dark"] #asset-all.fd .tl-list.pc { background: radial-gradient(130% 120% at 100% 0%, var(--pc-glow) 0, rgba(0,0,0,0) 55%), linear-gradient(180deg, #213048, #1B2739); border-color: #2C3B52; box-shadow: 0 1px 0 rgba(255,255,255,.05) inset, 0 16px 34px -8px rgba(0,0,0,.55); }
+#asset-all.fd .tl-list.pc { overflow: hidden; padding: 18px 18px 16px; margin: 0 0 14px; border-radius: 30px; border: 1px solid var(--m-border);
+  background: var(--m-surface);
+  box-shadow: var(--m-shadow); }
+html[data-theme="dark"] #asset-all.fd .tl-list.pc { background: var(--m-surface); border-color: var(--m-border); box-shadow: var(--m-shadow); }
 #asset-all .tl-rows { margin-top: 14px; }
 /* Each tool a soft panel. Laptops keep the four columns inside it. */
 #asset-all.fd .tl-rows > .tl-row { min-height: 60px; padding: 10px 12px; border: 1px solid rgba(220,229,238,.8); border-radius: 18px; background: rgba(240,245,250,.85); transition: transform .18s cubic-bezier(.2,.8,.2,1), background-color .18s; }
@@ -78,10 +78,10 @@ html[data-theme="dark"] #asset-all .tl-mine .pc-r.tl-mi { border-color: rgba(255
 
 /* ---------- Forms ---------- */
 /* Signed forms: page-forms.css (.fm .fm-signed, .fm .fm-row grid) and the phone rules (#forms-root) restyle it. */
-#forms-root .fm-signed.pc { padding: 18px 18px 16px; margin: 14px 0 16px; border-radius: 30px; border: 1px solid #E3EAF2;
-  background: radial-gradient(130% 120% at 100% 0%, var(--pc-glow) 0, rgba(255,255,255,0) 55%), linear-gradient(180deg, #FFFFFF, #F7FAFD);
-  box-shadow: 0 1px 0 #fff inset, 0 1px 2px rgba(17,28,45,.05), 0 14px 34px -10px rgba(17,28,45,.18); }
-html[data-theme="dark"] #forms-root .fm-signed.pc { background: radial-gradient(130% 120% at 100% 0%, var(--pc-glow) 0, rgba(0,0,0,0) 55%), linear-gradient(180deg, #213048, #1B2739); border-color: #2C3B52; box-shadow: 0 1px 0 rgba(255,255,255,.05) inset, 0 16px 34px -8px rgba(0,0,0,.55); }
+#forms-root .fm-signed.pc { padding: 18px 18px 16px; margin: 14px 0 16px; border-radius: 30px; border: 1px solid var(--m-border);
+  background: var(--m-surface);
+  box-shadow: var(--m-shadow); }
+html[data-theme="dark"] #forms-root .fm-signed.pc { background: var(--m-surface); border-color: var(--m-border); box-shadow: var(--m-shadow); }
 #forms-root .fm-signed.pc > .fm-signed-h { display: flex; padding: 0; margin: 0; align-items: center; }
 #forms-root .fm-signed.pc > .fm-signed-h h3 { font-size: 13.5px; font-weight: 600; letter-spacing: 0; color: var(--m-text-2); }
 #forms-root .fm-signed.pc .fm-tools { padding: 14px 0 0; }
@@ -100,8 +100,8 @@ html[data-theme="dark"] #forms-root .fm-signed .fm-row.pc-r { background: rgba(2
 #forms-root .fm-row .gx-sig { width: 56px; height: 24px; }
 #forms-root .fm-none { margin-top: 14px; }
 /* Recently signed (beside the header on a foldable's screens): the same build inside the header's second card. */
-.kc-aside > .pgh-aside { background: radial-gradient(130% 120% at 100% 0%, rgba(31,138,91,.12) 0, rgba(255,255,255,0) 55%), linear-gradient(180deg, #FFFFFF, #F7FAFD); border: 1px solid #E3EAF2; box-shadow: 0 1px 0 #fff inset, 0 1px 2px rgba(17,28,45,.05), 0 14px 34px -10px rgba(17,28,45,.18); }
-html[data-theme="dark"] .kc-aside > .pgh-aside { background: radial-gradient(130% 120% at 100% 0%, rgba(95,209,155,.12) 0, rgba(0,0,0,0) 55%), linear-gradient(180deg, #213048, #1B2739); border-color: #2C3B52; box-shadow: 0 1px 0 rgba(255,255,255,.05) inset, 0 16px 34px -8px rgba(0,0,0,.55); }
+.kc-aside > .pgh-aside { background: radial-gradient(130% 120% at 100% 0%, rgba(31,138,91,.12) 0, rgba(255,255,255,0) 55%), linear-gradient(180deg, #FFFFFF, #F7FAFD); border: 1px solid var(--m-border); box-shadow: var(--m-shadow); }
+html[data-theme="dark"] .kc-aside > .pgh-aside { background: radial-gradient(130% 120% at 100% 0%, rgba(95,209,155,.12) 0, rgba(0,0,0,0) 55%), linear-gradient(180deg, #213048, #1B2739); border-color: var(--m-border); box-shadow: var(--m-shadow); }
 .kc-aside > .pgh-aside > .pgh-ah h2 { font-size: 13.5px; font-weight: 600; color: var(--m-text-2); letter-spacing: 0; }
 .kc-aside > .pgh-aside .pc-h { margin-top: 2px; }
 .kc-aside > .pgh-aside .pc-rows { margin-top: 12px; }
@@ -122,19 +122,19 @@ html[data-theme="dark"] body.hq-side .kc-aside > .pgh-aside { box-shadow: inset 
 html[data-theme="dark"] #uni-root .uni-balance .uni-bal-bar { background: rgba(255,255,255,.1); }
 #uni-root .uni-balance .uni-bal-bar.is-over > span { background: linear-gradient(90deg, #F5A524, #FFC83D); }
 /* Items: the card surface, its photo in a soft panel. */
-#uni-root .uni-item.kc-item { border-radius: 24px; border: 1px solid #E3EAF2; background: linear-gradient(180deg, #FFFFFF, #F7FAFD); box-shadow: 0 1px 0 #fff inset, 0 1px 2px rgba(17,28,45,.05), 0 14px 34px -14px rgba(17,28,45,.18); }
+#uni-root .uni-item.kc-item { border-radius: 24px; border: 1px solid var(--m-border); background: linear-gradient(180deg, #FFFFFF, #F7FAFD); box-shadow: 0 1px 0 #fff inset, 0 1px 2px rgba(17,28,45,.05), 0 14px 34px -14px rgba(17,28,45,.18); }
 #uni-root .uni-item.kc-item .uni-item-media { margin: 8px 8px 0; border-radius: 18px; overflow: hidden; }
 html[data-theme="dark"] #uni-root .uni-item.kc-item { background: linear-gradient(180deg, #213048, #1B2739); border-color: #2C3B52; box-shadow: 0 1px 0 rgba(255,255,255,.05) inset, 0 16px 34px -12px rgba(0,0,0,.55); }
 @media (max-width: 1023px) {
-  #uni-root .uni-item.kc-item { border: 1px solid #E3EAF2; background: linear-gradient(180deg, #FFFFFF, #F7FAFD); box-shadow: 0 1px 0 #fff inset, 0 1px 2px rgba(17,28,45,.05), 0 10px 24px -12px rgba(17,28,45,.16); }
+  #uni-root .uni-item.kc-item { border: 1px solid var(--m-border); background: linear-gradient(180deg, #FFFFFF, #F7FAFD); box-shadow: 0 1px 0 #fff inset, 0 1px 2px rgba(17,28,45,.05), 0 10px 24px -12px rgba(17,28,45,.16); }
   #uni-root .uni-item.kc-item .uni-item-media { margin: 0 0 8px; border-radius: 16px; }
   html[data-theme="dark"] #uni-root .uni-item.kc-item { background: linear-gradient(180deg, #213048, #1B2739); border-color: #2C3B52; box-shadow: none; }
 }
 /* My orders: one card, each order a soft panel. uniforms.css and the phone rules restyle .uni-orders / .uni-order. */
-#uni-root .uni-orders.pc { display: block; gap: 0; margin-top: 24px; padding: 18px 18px 16px; border-radius: 30px; border: 1px solid #E3EAF2;
-  background: radial-gradient(130% 120% at 100% 0%, var(--pc-glow) 0, rgba(255,255,255,0) 55%), linear-gradient(180deg, #FFFFFF, #F7FAFD);
-  box-shadow: 0 1px 0 #fff inset, 0 1px 2px rgba(17,28,45,.05), 0 14px 34px -10px rgba(17,28,45,.18); }
-html[data-theme="dark"] #uni-root .uni-orders.pc { background: radial-gradient(130% 120% at 100% 0%, var(--pc-glow) 0, rgba(0,0,0,0) 55%), linear-gradient(180deg, #213048, #1B2739); border-color: #2C3B52; box-shadow: 0 1px 0 rgba(255,255,255,.05) inset, 0 16px 34px -8px rgba(0,0,0,.55); }
+#uni-root .uni-orders.pc { display: block; gap: 0; margin-top: 24px; padding: 18px 18px 16px; border-radius: 30px; border: 1px solid var(--m-border);
+  background: var(--m-surface);
+  box-shadow: var(--m-shadow); }
+html[data-theme="dark"] #uni-root .uni-orders.pc { background: var(--m-surface); border-color: var(--m-border); box-shadow: var(--m-shadow); }
 #uni-root .uni-orders.pc .pc-l { font-size: 13.5px; font-weight: 600; letter-spacing: 0; color: var(--m-text-2); }
 #uni-root .uni-orders .uni-order.pc-r { display: flex; flex-direction: column; align-items: stretch; gap: 8px; margin: 0; padding: 10px 12px; border: 1px solid rgba(220,229,238,.8); border-radius: 18px; background: rgba(240,245,250,.85); box-shadow: none; }
 html[data-theme="dark"] #uni-root .uni-orders .uni-order.pc-r { background: rgba(255,255,255,.04); border-color: rgba(255,255,255,.07); }
@@ -172,10 +172,10 @@ html[data-theme="dark"] #uni-root .uni-order .uni-order-note { background: rgba(
 
 /* ---------- Bids: the list card ---------- */
 /* bids.css sizes .bq-card (24px corners, 20/24px padding) and lays the rows out as a table; the card takes the Home build. */
-#bids-root .bq-listcard.pc { padding: 18px 18px 16px; border-radius: 30px; border: 1px solid #E3EAF2;
-  background: radial-gradient(130% 120% at 100% 0%, var(--pc-glow) 0, rgba(255,255,255,0) 55%), linear-gradient(180deg, #FFFFFF, #F7FAFD);
-  box-shadow: 0 1px 0 #fff inset, 0 1px 2px rgba(17,28,45,.05), 0 14px 34px -10px rgba(17,28,45,.18); }
-html[data-theme="dark"] #bids-root .bq-listcard.pc { background: radial-gradient(130% 120% at 100% 0%, var(--pc-glow) 0, rgba(0,0,0,0) 55%), linear-gradient(180deg, #213048, #1B2739); border-color: #2C3B52; box-shadow: 0 1px 0 rgba(255,255,255,.05) inset, 0 16px 34px -8px rgba(0,0,0,.55); }
+#bids-root .bq-listcard.pc { padding: 18px 18px 16px; border-radius: 30px; border: 1px solid var(--m-border);
+  background: var(--m-surface);
+  box-shadow: var(--m-shadow); }
+html[data-theme="dark"] #bids-root .bq-listcard.pc { background: var(--m-surface); border-color: var(--m-border); box-shadow: var(--m-shadow); }
 #bids-root .bq-listcard.pc { margin-top: 0; }
 /* The tabs: a soft segmented track under the headline. */
 #bids-root .bq-listcard.pc > .bq-head { margin: 14px 0 0; padding: 0; border: 0; gap: 10px; }
