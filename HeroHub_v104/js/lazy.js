@@ -15,7 +15,7 @@
   var V = m ? m[1] : '';
   function url(p){ return p + (V ? '?v=' + V : ''); }
   var PAGES = {
-    boards: { js: ['js/boards.js', 'js/boards-item.js', 'js/boards-admin.js'],
+    boards: { js: ['js/boards.js', 'js/boards-item.js', 'js/boards-admin.js', 'js/workspace-model.js', 'js/workspace.js'],
       // The page opens at once, as before; js/boards.js fills it when it loads (its goTo hook, added within 100 ms,
       // starts a page that is already open). Stand-in calls wait for that hook.
       openNow: true, ready: function(){ return !!(window.goTo && window.goTo.__hqBoards); } },
@@ -123,7 +123,7 @@
 
   // Boards (js/layout.js menu links, js/notify.js links). No onChange here: js/dash-desk.js asks for it at startup,
   // when js/boards.js used to be not loaded yet either, so its listener was never added; keep it that way.
-  stubObj('boards', 'hqBoards', ['open', 'openItem', 'newItem', 'sendTo', 'load', 'render', 'addItem', 'flushDeletes'], {
+  stubObj('boards', 'hqBoards', ['open', 'openItem', 'newItem', 'sendTo', 'load', 'render', 'addItem', 'flushDeletes', 'markDone', 'setDue', 'markSeen'], {
     state: { boards: [], items: [], loaded: false, loading: false }
   });
 

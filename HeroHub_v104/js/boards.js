@@ -546,6 +546,88 @@
     await moveItem(id, g.id, endPos(g.id));
     return from;
   }
+  // ---------- Workspace writes (any board) ----------
+  // The Workspace shows items from every manager's board at once, so these take the item and its board's rows
+  // ({ item, board, columns, groups, items }) instead of the open board. They write through the same RPCs as the
+  // board (hub_board_set / hub_board_move), so repeats and activity happen exactly as when ticking on the board.
+  // Each resolves { undo } or { error }; the caller shows the motion and the Undo snackbar.
+  function wsByPos(a, b){ return (Number(a.pos) || 0) - (Number(b.pos) || 0); }
+  function wsAfterWrite(boardId){ if(state.current && state.current.id === boardId) load(); notify(); }
+  async function wsSet(id, field, value){ return errMsg(await safe(db().rpc('hub_board_set', { p_item: id, p_field: field, p_value: value }))); }
+  async function wsMove(id, g, pos){ return errMsg(await safe(db().rpc('hub_board_move', { p_item: id, p_group: g, p_pos: pos }))); }
+  async function wsMarkDone(ctx, done){
+    var it = ctx && ctx.item; if(!it) return { error: 'That item is gone.' };
+    var cols = ctx.columns || [], st = builtin(cols, 'status');
+    var dl = st && !st.hidden ? labelsOf(st).filter(function(x){ return x && x.done; })[0] : null;
+    if(!dl) return { error: 'This board has no Done status' };
+    var prev = (it.vals || {})[st.id]; if(prev === undefined) prev = null;
+    var back = it.done_prev && labelOf(st, it.done_prev) && !labelOf(st, it.done_prev).done ? it.done_prev : null;
+    var to = done ? dl.id : back;
+    if(prev === to) return { undo: async function(){} };
+    var e = await wsSet(it.id, st.id, to); if(e) return { error: e };
+    it.vals = Object.assign({}, it.vals); if(to == null) delete it.vals[st.id]; else it.vals[st.id] = to;
+    var from = { g: it.group_id, p: it.pos }, moved = false;
+    var mayMove = !!ctx.board && (ctx.board.owner === me() || (myRole() === 'admin' && ctx.ownerGone));
+    if(done && mayMove){
+      var g = (ctx.groups || []).slice().sort(wsByPos).filter(isDoneGroup)[0];
+      if(g && g.id !== it.group_id){
+        var inG = (ctx.items || []).filter(function(x){ return x.group_id === g.id; });
+        var pos = inG.length ? Math.max.apply(null, inG.map(function(x){ return Number(x.pos) || 0; })) + 1 : 1;
+        if(!(await wsMove(it.id, g.id, pos))){ moved = true; it.group_id = g.id; it.pos = pos; }
+      }
+    }
+    wsAfterWrite(it.board_id);
+    return { moved: moved ? (ctx.groups || []).filter(function(x){ return x.id === it.group_id; })[0] || null : null, undo: async function(){
+      var e1 = await wsSet(it.id, st.id, prev);
+      it.vals = Object.assign({}, it.vals); if(prev == null) delete it.vals[st.id]; else it.vals[st.id] = prev;
+      if(moved && !(await wsMove(it.id, from.g, from.p))){ it.group_id = from.g; it.pos = from.p; }
+      wsAfterWrite(it.board_id);
+      return e1 ? { error: e1 } : {};
+    } };
+  }
+  async function wsSetDue(ctx, day){
+    var it = ctx && ctx.item; if(!it) return { error: 'That item is gone.' };
+    var du = builtin(ctx.columns || [], 'due'); if(!du) return { error: 'This board has no due date' };
+    var prev = ymd((it.vals || {})[du.id]) || null, to = ymd(day) || null;
+    if(prev === to) return { undo: async function(){} };
+    var e = await wsSet(it.id, du.id, to); if(e) return { error: e };
+    it.vals = Object.assign({}, it.vals); if(to == null) delete it.vals[du.id]; else it.vals[du.id] = to;
+    wsAfterWrite(it.board_id);
+    return { undo: async function(){
+      var e1 = await wsSet(it.id, du.id, prev);
+      it.vals = Object.assign({}, it.vals); if(prev == null) delete it.vals[du.id]; else it.vals[du.id] = prev;
+      wsAfterWrite(it.board_id);
+      return e1 ? { error: e1 } : {};
+    } };
+  }
+  // Status from the workspace row: any label but Done (the check circle does Done, with its own move to the Done section).
+  async function wsSetStatus(ctx, labelId){
+    var it = ctx && ctx.item; if(!it) return { error: 'That item is gone.' };
+    var st = builtin(ctx.columns || [], 'status'); if(!st || st.hidden) return { error: 'This board has no status' };
+    var l = labelOf(st, labelId); if(!l || l.done) return { error: 'Pick a status' };
+    var prev = (it.vals || {})[st.id]; if(prev === undefined) prev = null;
+    if(prev === labelId) return { undo: async function(){} };
+    var e = await wsSet(it.id, st.id, labelId); if(e) return { error: e };
+    it.vals = Object.assign({}, it.vals); it.vals[st.id] = labelId;
+    wsAfterWrite(it.board_id);
+    return { undo: async function(){
+      var e1 = await wsSet(it.id, st.id, prev);
+      it.vals = Object.assign({}, it.vals); if(prev == null) delete it.vals[st.id]; else it.vals[st.id] = prev;
+      wsAfterWrite(it.board_id);
+      return e1 ? { error: e1 } : {};
+    } };
+  }
+  // Seen: one row per (me, item) in hub_board_item_seen. checkinIds are my own items Claude's check-ins added,
+  // whose New tag the board shows; hub_board_seen clears that too.
+  async function wsMarkSeen(ids, checkinIds){
+    var u = me(); ids = (ids || []).filter(Boolean); if(!u || !ids.length) return;
+    var at = new Date().toISOString();
+    await safe(db().from('hub_board_item_seen').upsert(ids.map(function(id){ return { user_id: u, item_id: id, seen_at: at }; }), { onConflict: 'user_id,item_id' }));
+    (checkinIds || []).forEach(function(id){
+      var it = itemById(id); if(it) it.checkin_new = false;
+      safe(db().rpc('hub_board_seen', { p_item: id }));
+    });
+  }
   // [key, label, count] for the filter menu. Sent to others is a view of my own board only.
   function filters(){
     var cur = state.current, inb = inbox();
@@ -2311,7 +2393,7 @@
     panelReturn = from || document.activeElement;
     paintPanel();
     p.hidden = false; $('bd-panel-back').hidden = false;
-    markSeen(it);
+    markSeen(it); wsMarkSeen([id], []);
     document.body.classList.add('bd-panel-open');
     var ht = $('bd-panel-h'); if(ht && ht.tagName === 'TEXTAREA') autoGrow(ht);
     panelErr('');
@@ -2328,6 +2410,7 @@
     document.body.classList.remove('bd-panel-open');
     var id = panelItem; panelItem = null;
     itemHook('close');
+    wsRefresh();
     if(silent) return;
     var back = panelReturn; panelReturn = null;
     if(back && document.body.contains(back)) try{ back.focus({ preventScroll: true }); }catch(e){}
@@ -2363,12 +2446,33 @@
     if(canMove() && (state.groups.length > 1 || g.kind === 'none')){
       acts += '<label class="bd-move-sel"><span>Section</span><select data-bd-panel-move>' + (g.kind === 'none' ? '<option value="" selected disabled>No section</option>' : '') + sortedGroups().map(function(x){ return '<option value="' + esc(x.id) + '"' + (g && g.id === x.id ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '</select></label>';
     }
+    acts += markDoneBtn(it, ed);
     if(canDidIt(it)) acts += '<button type="button" class="btn-primary bd-did-btn" data-bd-panel-didit>' + icon('check', 18) + '<span>I Did This</span></button>';
     if(canDelete(it)) acts += '<button type="button" class="btn-secondary bd-del-btn" data-bd-panel-delete>' + icon('trash', 18) + '<span>Delete</span></button>';
     $('bd-panel-acts').innerHTML = acts;
     $('bd-panel-acts').hidden = !acts;
     paintComments();
     itemHook('paint', p, it);
+  }
+  // Task screen: one flat Mark done / Reopen, through the same write the Workspace uses (Done-section move, repeats, Undo).
+  function wsRefresh(){ var r = document.getElementById('ws-root'); if(window.hqWs && r && !r.classList.contains('is-projects')) try{ window.hqWs.refresh(); }catch(e){} }
+  function panelCtx(it){ return { item: it, board: state.current, columns: state.columns, groups: state.groups, items: state.items, ownerGone: ownerGone() }; }
+  function markDoneBtn(it, ed){
+    if(!ed || canDidIt(it)) return '';
+    var st = builtin(state.columns, 'status'), dl = st && !st.hidden && labelsOf(st).filter(function(x){ return x && x.done; })[0];
+    if(!dl) return '<button type="button" class="bdi-done-btn" data-bdi-markdone disabled title="This board has no Done status">' + icon('check', 18) + '<span>Mark done</span></button><span class="bdi-done-why">This board has no Done status</span>';
+    var done = isDoneVal(state.columns, it);
+    return '<button type="button" class="bdi-done-btn' + (done ? ' is-done' : '') + '" data-bdi-markdone>' + icon(done ? 'refresh' : 'check', 18) + '<span>' + (done ? 'Reopen' : 'Mark done') + '</span></button>';
+  }
+  async function panelMarkDone(it, btn){
+    var done = !isDoneVal(state.columns, it);
+    if(btn) btn.disabled = true;
+    var r = await wsMarkDone(panelCtx(it), done);
+    if(r.error){ if(btn) btn.disabled = false; panelErr((done ? 'Couldn’t mark it done: ' : 'Couldn’t reopen it: ') + r.error); return; }
+    if(done) closePanel();
+    else paintPanel();
+    wsRefresh();
+    snack(done ? 'Marked done' + (r.moved ? ', moved to ' + r.moved.name : '') : 'Reopened', { action: 'Undo', onAction: async function(){ var u = await r.undo(); if(u && u.error) snack('Couldn’t undo: ' + u.error, { kind: 'error' }); wsRefresh(); } });
   }
   function fieldHtml(it, c, ed){
     var v = (it.vals || {})[c.id], t = c.type, ctl;
@@ -2391,6 +2495,7 @@
     else if(t.hasAttribute('data-bd-edit')){ var f = t.closest('[data-bd-field]'); if(f) editField(it.id, f.getAttribute('data-bd-field'), t); }
     else if(t.hasAttribute('data-bd-panel-delete')){ lastTrigger = t; confirmDelete(it); }
     else if(t.hasAttribute('data-bd-panel-didit')) didIt(it);
+    else if(t.hasAttribute('data-bdi-markdone')) panelMarkDone(it, t);
     else if(t.hasAttribute('data-bd-panel-undo')) undoDone(it.id);
     else if(t.hasAttribute('data-bd-cmt-del')) deleteComment(t.getAttribute('data-bd-cmt-del'));
     else if(t.hasAttribute('data-bd-cmt-edit')) editComment(t.getAttribute('data-bd-cmt-edit'));
@@ -3019,6 +3124,8 @@
   window.hqBoards = {
     open: open, load: load, render: render, state: state, fmtValue: fmtValue, openItem: openItem, addItem: addItem, sendTo: sendTo,
     isOwner: isOwner, setError: function(m){ setErr(m); },
+    // Workspace writes on any board (see wsMarkDone).
+    markDone: wsMarkDone, setDue: wsSetDue, setStatus: wsSetStatus, markSeen: wsMarkSeen, allowed: function(){ return allowed(); },
     // Runs any delete still waiting behind its Undo snackbar now.
     flushDeletes: function(){ return commitDeletes(); },
     // The menu's "New item": opens your own board with a new item started in its first section.

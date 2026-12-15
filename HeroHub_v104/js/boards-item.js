@@ -194,12 +194,18 @@
     var top = document.createElement('div'); top.id = 'bdi-top'; top.className = 'bdi-top';
     fields.parentNode.insertBefore(top, fields);
     var check = document.createElement('section'); check.id = 'bdi-check'; check.className = 'bdi-check'; check.setAttribute('aria-labelledby', 'bdi-check-h');
-    check.innerHTML = '<div class="bdi-sec-head"><h3 id="bdi-check-h" class="bdi-h">Checklist</h3><span class="bdi-count" id="bdi-count"></span></div>' +
+    check.innerHTML = '<div class="bdi-sec-head"><h3 id="bdi-check-h" class="bdi-h">Steps</h3><span class="bdi-count" id="bdi-count"></span></div>' +
       '<span class="bdi-bar" id="bdi-bar" aria-hidden="true"><span></span></span><ul class="bdi-steps" id="bdi-steps"></ul>' +
       '<div class="bdi-add" id="bdi-add"></div><p class="bdi-hint" id="bdi-full" hidden>That’s the most steps one item can hold (' + MAX_STEPS + ').</p>';
     fields.parentNode.insertBefore(check, fields.nextSibling);
     var cov = document.createElement('section'); cov.id = 'bdi-cover'; cov.className = 'bdi-cover'; cov.setAttribute('aria-labelledby', 'bdi-cover-h');
-    check.parentNode.insertBefore(cov, check.nextSibling);
+    // Task screen: custom columns, repeat, cover and photos fold into one closed "More fields" under the actions.
+    var more = document.createElement('details'); more.id = 'bdi-more'; more.className = 'bdi-more';
+    more.innerHTML = '<summary>More fields</summary><div class="bdi-more-in"><div id="bdi-rep"></div></div>';
+    var acts = $('bd-panel-acts'), anchor = acts && acts.parentNode === check.parentNode ? acts : check;
+    anchor.parentNode.insertBefore(more, anchor.nextSibling);
+    var inner = more.querySelector('.bdi-more-in'); inner.appendChild(fields); inner.appendChild(cov);
+    if(acts && acts.parentNode === check.parentNode) check.parentNode.insertBefore(acts, check.nextSibling);
     // The mockup's one-line comment field.
     var ta = $('bd-cmt-input'); if(ta){ ta.rows = 1; ta.placeholder = 'Write a comment'; }
     p.addEventListener('click', onClick);
@@ -222,41 +228,68 @@
     if(!ed) return '<div class="bdi-tilebox"' + (colId ? ' data-bd-field="' + esc(colId) + '"' : '') + '><div class="' + cls + ' is-ro">' + inner + '</div></div>';
     return '<div class="bdi-tilebox"' + (colId ? ' data-bd-field="' + esc(colId) + '"' : '') + '><button type="button" class="' + cls + '" data-bdi-key="' + key + '"' + (colId ? ' data-bd-edit' : ' data-bdi-repeat') + '>' + inner + '</button></div>';
   }
+  function stuckName(n){ return /stuck|blocked/i.test(String(n || '')); }
+  function groupOf(it){ return (bstate().groups || []).filter(function(g){ return g.id === it.group_id; })[0] || null; }
   function paintTiles(it){
     var box = $('bdi-top'); if(!box) return;
-    var ed = canEdit(it), st = builtin('status'), du = builtin('due'), pc = personCol(), html = '', used = [];
-    if(st){
-      used.push(st.id);
-      var l = labelOf(st, (it.vals || {})[st.id]);
-      html += tileWrap(st.id, ed, 'status', st.title || 'Status', l ? '<span class="bdi-dot" style="background:' + color(l.color) + '"></span><span class="bdi-tx">' + esc(l.name || '') + '</span>' : '<span class="bdi-none">' + (ed ? 'Set status' : 'None') + '</span>');
-    }
+    var ed = canEdit(it), st = builtin('status'), du = builtin('due'), pr = builtin('priority'), pc = personCol(), grid = '', used = [];
+    // Due
     if(du){
       used.push(du.id);
       var v = ymd((it.vals || {})[du.id]), t = todayYmd(), cls = '', txt = '';
       if(v){
         var dd = dateOf(v), td = dateOf(t), diff = Math.round((dd - td) / 864e5);
         if(isDone(it)) cls = 'is-day';
-        else if(diff < 0) { cls = 'is-late'; }
+        else if(diff < 0) cls = 'is-late';
         else if(diff === 0) cls = 'is-today';
         else cls = 'is-day';
         txt = diff === 0 ? 'Today' : diff === 1 ? 'Tomorrow' : diff === -1 ? 'Yesterday' : (diff > 1 && diff < 7 ? dd.toLocaleDateString('en-US', { weekday: 'short' }) : fmtDay(v));
         if(diff < 0 && !isDone(it)) txt = 'Overdue, ' + txt;
       }
-      html += tileWrap(du.id, ed, 'due', du.title || 'Due', v ? '<span class="bdi-pill ' + cls + '">' + esc(txt) + '</span>' : '<span class="bdi-none">' + (ed ? 'Set a date' : 'None') + '</span>');
-    }
+      grid += tileWrap(du.id, ed, 'due', 'Due', v ? '<span class="bdi-when ' + cls + '">' + esc(txt) + '</span>' : '<span class="bdi-none">' + (ed ? 'Set a date' : 'None') + '</span>');
+    } else grid += tileWrap(null, false, 'due', 'Due', '<span class="bdi-none">None</span>');
+    // Priority
+    if(pr){
+      used.push(pr.id);
+      var pl = labelOf(pr, (it.vals || {})[pr.id]);
+      grid += tileWrap(pr.id, ed, 'pri', 'Priority', pl ? '<span class="bdi-dot" style="background:' + color(pl.color) + '"></span><span class="bdi-tx">' + esc(pl.name || '') + '</span>' : '<span class="bdi-none">' + (ed ? 'Set priority' : 'None') + '</span>');
+    } else grid += tileWrap(null, false, 'pri', 'Priority', '<span class="bdi-none">None</span>');
+    // Project (the section; the section picker moves in here when it can be changed)
+    var g = groupOf(it);
+    grid += '<div class="bdi-tilebox" data-bdi-proj><div class="bdi-tile is-ro"><span class="bdi-tile-l">Project</span><span class="bdi-tile-v"><span class="bdi-tx">' + esc(g ? g.name : 'No section') + '</span></span></div></div>';
+    // Who's on it: the person column, else the board's owner
     if(pc){
       used.push(pc.id);
       var raw = (it.vals || {})[pc.id], ids = Array.isArray(raw) ? raw : (raw ? [raw] : []);
       var faces = ids.map(function(uid){ var s = staffBy(uid); return s ? '<span class="bdi-face" style="background:' + avColor(uid) + '" title="' + esc(s.display_name) + '">' + esc(initials(s.display_name)) + '</span>' : ''; }).join('');
       var one = ids.length === 1 && staffBy(ids[0]);
-      html += tileWrap(pc.id, ed, 'people', pc.title || 'People', faces ? '<span class="bdi-faces">' + faces + '</span>' + (one ? '<span class="bdi-tx bdi-name">' + esc(firstName(one.display_name)) + '</span>' : '') : '<span class="bdi-none">' + (ed ? 'Add someone' : 'Nobody') + '</span>');
+      grid += tileWrap(pc.id, ed, 'people', 'Who’s on it', faces ? '<span class="bdi-faces">' + faces + '</span>' + (one ? '<span class="bdi-tx bdi-name">' + esc(firstName(one.display_name)) + '</span>' : '') : '<span class="bdi-none">' + (ed ? 'Add someone' : 'Nobody') + '</span>');
+    } else {
+      var cb = bstate().current, ow = cb && staffBy(cb.owner);
+      grid += tileWrap(null, false, 'people', 'Who’s on it', ow ? '<span class="bdi-faces"><span class="bdi-face" style="background:' + avColor(ow.user_id) + '">' + esc(initials(ow.display_name)) + '</span></span><span class="bdi-tx bdi-name">' + esc(firstName(ow.display_name)) + '</span>' : '<span class="bdi-none">Nobody</span>');
     }
-    var every = repeatOf(it);
-    html += tileWrap(null, ed, 'repeat', 'Repeats', (every ? icon('refresh', 16) : '') + '<span class="bdi-tx">' + esc(repeatName(every)) + '</span>', every ? ' is-on' : '');
-    var note = '';
-    if(every && !isDone(it)){ var nx = nextDue(dueOf(it), every); if(nx) note = '<p class="bdi-note-next">Next one lands on ' + esc(fmtLong(nx)) + ' when you mark this done.</p>'; }
-    keepFocus(box, function(){ box.innerHTML = '<div class="bdi-tiles">' + html + '</div>' + note; });
-    // The tiles stand in for these rows of the field list.
+    // Status, Stuck in red
+    var status = '';
+    if(st){
+      used.push(st.id);
+      var l = labelOf(st, (it.vals || {})[st.id]), stuck = l && stuckName(l.name);
+      status = '<div class="bdi-status' + (stuck ? ' is-stuck' : '') + '">' + tileWrap(st.id, ed, 'status', 'Status', l ? '<span class="bdi-dot" style="background:' + (stuck ? 'var(--ws-late, #E5484D)' : color(l.color)) + '"></span><span class="bdi-tx">' + esc(l.name || '') + '</span>' : '<span class="bdi-none">' + (ed ? 'Set status' : 'None') + '</span>') + '</div>';
+    }
+    keepFocus(box, function(){ box.innerHTML = '<div class="bdi-tiles bdi-grid">' + grid + '</div>' + status; });
+    // The section picker (from boards.js) takes the Project tile's value.
+    var sel = document.querySelector('#bd-panel-acts .bd-move-sel select, #bdi-top .bd-move-sel select');
+    var pv = box.querySelector('[data-bdi-proj] .bdi-tile-v');
+    if(sel && pv){ sel.setAttribute('aria-label', 'Project'); sel.classList.add('bdi-proj-sel'); pv.innerHTML = ''; pv.appendChild(sel); box.querySelector('[data-bdi-proj] .bdi-tile').classList.remove('is-ro'); }
+    var oldSel = document.querySelector('#bd-panel-acts .bd-move-sel'); if(oldSel) oldSel.remove();
+    var acts = $('bd-panel-acts'); if(acts) acts.hidden = !acts.querySelector('button');
+    // Repeats sits in More fields.
+    var rep = $('bdi-rep');
+    if(rep){
+      var every = repeatOf(it), note = '';
+      if(every && !isDone(it)){ var nx = nextDue(dueOf(it), every); if(nx) note = '<p class="bdi-note-next">Next one lands on ' + esc(fmtLong(nx)) + ' when you mark this done.</p>'; }
+      keepFocus(rep, function(){ rep.innerHTML = '<div class="bdi-tiles bdi-tiles-1">' + tileWrap(null, ed, 'repeat', 'Repeats', (every ? icon('refresh', 16) : '') + '<span class="bdi-tx">' + esc(repeatName(every)) + '</span>', every ? ' is-on' : '') + '</div>' + note; });
+    }
+    // The grid stands in for these rows of the field list.
     var fields = $('bd-fields');
     if(fields){
       used.forEach(function(id){ var r = fields.querySelector('[data-bd-field="' + id + '"]'); if(r) r.remove(); });

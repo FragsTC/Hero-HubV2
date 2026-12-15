@@ -209,7 +209,7 @@
   // ================= navigation bar / rail =================
   // The 4 destinations + More. If someone can't open one (their tiles), the next one in the list takes its place.
   var DEST = [
-    ['home', 'Home', 'home'], ['teamchat', 'Chat', 'messages'], ['boards', 'Boards', 'layout-kanban'], ['smjobs', 'Jobs', 'calendar-event'], ['timeoff', 'Time Off', 'calendar-event'],
+    ['home', 'Home', 'home'], ['teamchat', 'Chat', 'messages'], ['boards', 'Workspace', 'layout-kanban'], ['smjobs', 'Jobs', 'calendar-event'], ['timeoff', 'Time Off', 'calendar-event'],
     ['myday', 'My Day', 'sunrise'], ['announcements', 'Announcements', 'speakerphone'], ['upsells', 'Upsells', 'dollar'], ['truckinspect', 'Trucks', 'truck']
   ];
   // The side dock (foldable iPhone) adds Calendar; Checks sits behind your initials with the other pages, and Add
@@ -576,7 +576,7 @@
   var FABS = {
     upsells: { label: 'Log upsell', icon: 'plus', run: function(){ if(window.hqUpsellLog) window.hqUpsellLog(); } },
     announcements: { label: 'New post', icon: 'pen-new', show: function(){ var b = document.getElementById('ann-new-btn'); return !!(b && !b.hidden); }, run: function(){ if(window.annOpenComposer) window.annOpenComposer(); } },
-    boards: { label: 'New item', icon: 'plus', show: function(){ return !!document.querySelector('#boards [data-bd-new]'); }, run: function(){ var b = document.querySelector('#boards [data-bd-new]'); if(b) b.click(); } }
+    boards: { label: 'New task', icon: 'plus', show: function(){ return !!document.querySelector('#boards [data-ws-new], #boards [data-bd-new]'); }, run: function(){ var b = document.querySelector('#ws-root:not(.is-projects) [data-ws-new]') || document.querySelector('#boards [data-bd-new]'); if(b) b.click(); } }
   };
   window.hhFab = function(screen, o){ if(o) FABS[screen] = o; else delete FABS[screen]; paintFab(); };
   var fab = null;

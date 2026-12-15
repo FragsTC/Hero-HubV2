@@ -46,7 +46,7 @@ async function signedInPage(browser, { role = 'admin', viewport = VP.desktop, fi
       const call = { kind: 'from', table: t, ops: [] };
       window.__bdCalls.push(call);
       const q = {};
-      ['select', 'in', 'eq', 'neq', 'order', 'limit', 'is', 'gte', 'lte'].forEach(k => { q[k] = (...a) => { call.ops.push([k].concat(clone(a))); return q; }; });
+      ['select', 'in', 'eq', 'neq', 'order', 'limit', 'range', 'is', 'gte', 'lte'].forEach(k => { q[k] = (...a) => { call.ops.push([k].concat(clone(a))); return q; }; });
       ['insert', 'update', 'upsert'].forEach(k => { q[k] = (v) => { call.write = k; call.values = clone(v); call.ops.push([k, call.values]); return q; }; });
       q.delete = () => { call.write = 'delete'; call.ops.push(['delete']); return q; };
       const val = (x, c) => (x[c] === undefined ? null : x[c]);
@@ -77,6 +77,8 @@ async function signedInPage(browser, { role = 'admin', viewport = VP.desktop, fi
           out = out.slice().sort((a, b) => { const x = val(a, o[1]), y = val(b, o[1]); return (x < y ? -1 : x > y ? 1 : 0) * (asc ? 1 : -1); });
         });
         const lim = call.ops.filter(o => o[0] === 'limit')[0]; if (lim) out = out.slice(0, lim[1]);
+        const rg = call.ops.filter(o => o[0] === 'range')[0]; if (rg) out = out.slice(rg[1], rg[2] + 1);
+        const cap = window.__bdFx.maxRows && window.__bdFx.maxRows[t]; if (cap) out = out.slice(0, cap);
         return { data: clone(out), error: null };
       };
       q.maybeSingle = async () => { const r = run(); return { data: r.data ? (Array.isArray(r.data) ? r.data[0] || null : r.data) : null, error: r.error }; };
@@ -205,6 +207,11 @@ function teamFixtures({ b1Items, b2Items, extra = {} } = {}) {
 async function openBoards(browser, opts = {}) {
   const s = await signedInPage(browser, { role: opts.role || 'admin', viewport: opts.viewport, fixtures: opts.fixtures || teamFixtures(), init: opts.init, theme: opts.theme });
   await s.page.evaluate(() => goTo('boards'));
+  // The board is the Workspace's Projects tab (step 1 of the Workspace spec).
+  if ((opts.role || 'admin') !== 'field') {
+    await s.page.waitForSelector('#ws-root [data-ws-tab="projects"]', { timeout: 6000 }).catch(() => {});
+    await s.page.evaluate(() => { const t = document.querySelector('#ws-root [data-ws-tab="projects"]'); if (t) t.click(); });
+  }
   await s.page.waitForFunction(() => window.hqBoards && document.querySelector('#boards-root .bd-board, #boards-root .bd-cards, #boards-root .bd-kanban'), null, { timeout: 5000 });
   await s.page.waitForTimeout(150);
   return s;
@@ -288,14 +295,14 @@ const CASES = {
       // Boards is pinned by default for managers, so it shows once, in Pinned; its Apps row is the hidden copy (8.76.2).
       const btn = await s.page.$('#hh-desktop-sidebar .m-nav-item:not(.is-pin-dup) > [data-go="boards"]');
       check(btn && await btn.isVisible(), role + ': no visible Boards in the menu');
-      check(/Boards/.test(await btn.innerText()), 'button text');
+      check(/Workspace/.test(await btn.innerText()), 'button text');
       const after = await s.page.$$eval('#hh-desktop-sidebar .m-nav-item:not(.is-pinned) > button[data-go]', els => els.map(e => e.getAttribute('data-go')));
       // Wide screens (1024px and up) list Boards last in Work, after Truck inspections (premium pass).
       check(after.indexOf('boards') === after.indexOf('truckinspect') + 1, 'Boards is not last in Work: ' + after.join());
       await btn.click();
       await s.page.waitForTimeout(500);
       check(await s.page.evaluate(() => document.getElementById('boards').classList.contains('active')), role + ': #boards not active');
-      check(await s.page.$eval('#m-crumb-title', el => el.textContent.trim()) === 'Boards', 'top bar title');
+      check(await s.page.$eval('#m-crumb-title', el => el.textContent.trim()) === 'Workspace', 'top bar title');
       check(await s.page.evaluate(() => authUser.tiles.indexOf('boards') >= 0), role + ' has no boards tile');
       noErrors(s); await s.close();
     }
