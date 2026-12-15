@@ -218,6 +218,12 @@
     return canEdit(t) ? '<button type="button" class="' + cls + '" data-ws-status="' + esc(t.id) + '" aria-label="Status: ' + esc(name) + '. Change status">' + inner + '</button>'
       : '<span class="' + cls + '">' + inner + '</span>';
   }
+  // The same status, read-only, for places inside another button (week cards).
+  function stDot(t){
+    if(!t.hasStatus || t.done || !t.status) return '';
+    var c = /^#[0-9a-f]{3,8}$/i.test(t.status.color) ? t.status.color : '';
+    return '<span class="ws-st' + (t.stuck ? ' is-stuck' : '') + '"><i aria-hidden="true"' + (c ? ' style="background:' + c + '"' : '') + '></i><span class="ws-st-n">' + esc(t.status.name) + '</span></span>';
+  }
   function firstCard(){
     var t = M.topTask(S.tasks, me());
     if(!t) return '<section class="ws-card ws-first is-empty"><h3>Do this first</h3><p class="ws-empty-say">You’re clear</p><p class="ws-muted">Nothing of yours is open.</p></section>';
@@ -337,13 +343,12 @@
         (mv ? '<button type="button" class="ws-grip" data-ws-drag="' + esc(t.id) + '" aria-label="Move ' + esc(t.title) + ' to another day" aria-roledescription="drag handle" aria-keyshortcuts="ArrowLeft ArrowRight" title="Drag to another day, or use the left and right arrow keys">' + GRIP + '</button>' : '') +
         '<button type="button" class="ws-chip-go" data-ws-open="' + esc(t.id) + '">' +
         (S.mine === 'team' ? avatar(t) : '') + '<span class="ws-chip-b"><span class="ws-chip-t">' + esc(t.title) + '</span><span class="ws-chip-s">' +
-        (t.bucket === 'late' ? '<span class="ws-late">' + esc(dueLabel(t)) + '</span>' : esc(t.project || '')) + (t.steps.total ? ' · ' + t.steps.done + '/' + t.steps.total : '') + '</span></span></button></div>';
+        stDot(t) + (t.bucket === 'late' ? '<span class="ws-late">' + esc(dueLabel(t)) + '</span>' : (t.status ? '' : '<span>' + esc(t.project || '') + '</span>')) + (t.steps.total ? '<span>' + t.steps.done + '/' + t.steps.total + '</span>' : '') + '</span></span></button></div>';
     }).join('') + Object.keys(more).map(function(d){
       return '<button type="button" class="ws-chip-more" data-ws-tab="tasks" style="grid-column:' + (+d + 1) + ';grid-row:' + (TL_MAX + 2) + '">' + more[d] + ' more</button>';
     }).join('');
     var tl = '<div class="ws-tl-grid" style="--lanes:' + Math.max(1, nLanes) + '">' + days + lines + chips + '</div>';
-    return '<section class="ws-card ws-tl"><div class="ws-tl-side"><h3>This week, ' + esc(shortDate(ws)) + ' to ' + esc(shortDate(M.addDays(ws, TL_DAYS - 1))) + '</h3>' +
-      firstCard() + '</div>' +
+    return '<section class="ws-card ws-tl"><div class="ws-card-h"><h3>This week, ' + esc(shortDate(ws)) + ' to ' + esc(shortDate(M.addDays(ws, TL_DAYS - 1))) + '</h3></div>' +
       '<div class="ws-tl-main">' + (lanes.length ? tl : '<div class="ws-tl-grid" style="--lanes:1">' + days + '</div><p class="ws-empty-say">Nothing due this week</p>') + '</div></section>';
   }
   function todayHtml(){

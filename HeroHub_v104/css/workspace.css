@@ -270,3 +270,21 @@ button.ws-st:focus-visible { outline: 2px solid var(--ws-blue); outline-offset: 
 /* Task rows: status, date and list sit apart by space alone, so a narrow card wraps them cleanly instead of cutting the list name. */
 .ws-row:not(.ws-nrow) .ws-row-m { flex-wrap: wrap; gap: 2px 12px; }
 .ws-row:not(.ws-nrow) .ws-row-m > span + span::before, .ws-row:not(.ws-nrow) .ws-row-m .ws-st + span::before { content: none; }
+
+/* Week view: full width (no Do this first card on desktop); each card shows its status. */
+.ws-tl { display: block; }
+.ws-tl .ws-card-h { margin-bottom: 10px; }
+.ws-tl .ws-card-h h3 { font-size: 15px; }
+.ws-tl-grid { grid-template-rows: 30px repeat(var(--lanes), 60px); }
+.ws-chip-s { display: flex; align-items: center; gap: 0 8px; min-width: 0; }
+.ws-chip-s > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ws-chip-s > .ws-st, .ws-chip-s > .ws-late { flex: none; }
+.ws-chip-s > span + span::before { content: "\00b7"; margin-right: 8px; color: var(--m-text-3); }
+.ws-chip-s .ws-st { font-size: 12px; gap: 5px; }
+.ws-chip-s .ws-st i { width: 7px; height: 7px; }
+.ws-chip.is-top .ws-chip-s .ws-st, .ws-chip.is-top .ws-chip-s > span::before { color: #fff; }
+.ws-chip.is-top .ws-chip-s .ws-st i { box-shadow: 0 0 0 1.5px rgba(255,255,255,.9); }
+.ws-chip-s > .ws-st { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.ws-st-n { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ws-chip-s > .ws-st + span::before { content: "\00b7"; margin-right: 8px; color: var(--m-text-3); }
+.ws-chip-s > span:not(.ws-st):not(.ws-late) { flex: 0 100 auto; }

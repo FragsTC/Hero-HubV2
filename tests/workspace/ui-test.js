@@ -89,6 +89,10 @@ const CASES = {
     check(await p.$eval('#ws-root .ws-jobs', e => e.innerText.includes('Meadowmont HOA')), 'jobs');
     const dk = await openWs(browser, { viewport: VP.desktop });
     check(!(await dk.page.$('#ws-root .ws-jobs')), 'no jobs card on desktop');
+    check(!(await dk.page.$('#ws-root .ws-first')) && !(await dk.page.$('#ws-root .ws-tl-side')), 'no Do this first card on desktop');
+    const chipSt = await dk.page.$$eval('#ws-root .ws-chip', els => els.map(e => [e.getAttribute('data-ws-open'), (e.querySelector('.ws-st') || {}).textContent || '']));
+    check(chipSt.find(x => x[0] === 'i3')[1] === 'Stuck' && chipSt.find(x => x[0] === 'i1')[1] === 'Working on it', 'week chips show status ' + JSON.stringify(chipSt));
+    check(await dk.page.evaluate(() => document.querySelector('#ws-root .ws-tl-grid').offsetWidth > document.querySelector('#ws-root .ws-tl').offsetWidth - 60), 'week grid is full width');
     check(!(await dk.page.$('#ws-root .ws-oldlate')) && !(await dk.page.$('#ws-root .ws-tl-side .ws-inl')), 'no count line on the week');
     check(await dk.page.evaluate(() => document.querySelector('#ws-root .ws-proj').offsetWidth === document.querySelector('#ws-root .ws-tl').offsetWidth), 'project progress full width');
     check(await dk.page.$('#ws-root .ws-proj .ws-ring') && (await dk.page.$$('#ws-root .ws-proj .ws-prow:not(.ws-prow-h) .ws-sbar')).length >= 1, 'ring and bars');
@@ -202,7 +206,7 @@ CASES.hardening = async function (browser) {
   check(await p.$eval('#ws-root [data-ws-newform] input[name=title]', e => e.value).catch(() => '') === 'Half typed', 'refresh wiped the sheet');
   await p.keyboard.press('Escape'); await p.waitForTimeout(200);
   // I3: a double tap writes once.
-  await p.evaluate(() => { const b = document.querySelector('#ws-root .ws-first [data-ws-done]'); b.click(); b.click(); });
+  await p.evaluate(() => { const b = document.querySelector('#ws-root .ws-due [data-ws-row="i3"] [data-ws-done]'); b.click(); b.click(); });
   await p.waitForTimeout(800);
   const sets = await rpc(p, 'hub_board_set');
   check(sets.filter(c => c.args.p_value === 'st-dn').length === 1, 'double tap wrote ' + JSON.stringify(sets.map(c => c.args)));
@@ -232,7 +236,7 @@ CASES.scroll = async function (browser) {
       const t0 = performance.now(); const tick = () => { window.__low = Math.min(window.__low, sc.scrollTop); if (performance.now() - t0 < 1500) requestAnimationFrame(tick); }; requestAnimationFrame(tick);
       return sc.scrollTop;
     });
-    const sel = vp === VP.phone ? '#ws-root [data-ws-row="i6"] .ws-chk' : '#ws-root .ws-first [data-ws-done]';
+    const sel = vp === VP.phone ? '#ws-root [data-ws-row="i6"] .ws-chk' : '#ws-root .ws-due [data-ws-row="i3"] [data-ws-done]';
     await p.evaluate((q) => document.querySelector(q).click(), sel);
     await p.waitForTimeout(1600);
     const after = await p.evaluate(() => window.__low);   // lowest scroll seen in any frame
