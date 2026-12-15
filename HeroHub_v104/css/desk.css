@@ -26,17 +26,17 @@
 .hq-prio-seg button[aria-pressed="true"] { background: var(--m-surface); color: var(--m-text); box-shadow: 0 1px 2px rgba(0,0,0,.1); }
 .hq-prio-list { display: flex; flex-direction: column; }
 .hq-prio-row { display: grid; grid-template-columns: minmax(0, 1fr) auto 72px 30px 16px; align-items: center; gap: 12px; width: 100%; min-height: 54px; padding: 8px 16px 8px 18px; border: 0; border-top: 1px solid var(--m-border); background: none; text-align: left; color: var(--m-text); font: inherit; cursor: pointer; position: relative; transition: background .12s ease; }
-.hq-prio-row::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 4px; border-radius: 0 3px 3px 0; background: var(--bar); }
+.hq-prio-row::before { content: none; }
 .hq-prio-row:hover { background: var(--m-hover); }
 .hq-prio-row:focus-visible { outline: 2px solid var(--m-primary); outline-offset: -2px; }
 .hq-prio-main { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .hq-prio-main strong { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hq-prio-main small { font-size: 13px; color: var(--m-text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hq-prio-main small b { font-weight: 600; }
-.hq-prio-st span { display: inline-block; padding: 4px 10px; border-radius: 7px; font-size: 13px; font-weight: 600; white-space: nowrap; color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); }
+.hq-prio-st span { display: inline-block; padding: 4px 10px; border-radius: 7px; font-size: 13px; font-weight: 600; white-space: nowrap; color: color-mix(in srgb, var(--c) 45%, var(--m-text)); background: color-mix(in srgb, var(--c) 14%, transparent); }
 .hq-prio-due { font-size: 13px; font-weight: 600; color: var(--m-text-2); text-align: right; white-space: nowrap; }
-.hq-prio-due.is-late { color: var(--m-error); }
-.hq-prio-due.is-today { color: var(--m-warning); }
+.hq-prio-due.is-late { color: var(--m-on-tint-error); }
+.hq-prio-due.is-today { color: var(--m-on-tint-warning); }
 .hq-prio-av { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 700; background: var(--m-primary-light); color: var(--m-primary-text); }
 .hq-prio-av:empty { background: none; border: 1px dashed var(--m-border-strong, var(--m-border)); }
 .hq-prio-go { color: var(--m-text-3, var(--m-text-2)); display: flex; }

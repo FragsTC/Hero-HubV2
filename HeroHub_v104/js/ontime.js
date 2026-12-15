@@ -184,7 +184,7 @@
     var list = exp.length ? '<div class="ot-grid">' + exp.map(card).join('') + '</div>'
       : '<div class="ot-none m-card">' + ic('calendar-event', 22) + '<div><b>' + esc(b.report_to === 'first_job' ? 'No first jobs this day' : b.report_to === 'none' ? 'No check-in this day' : 'Nobody expected') + '</b><p>' +
         esc(b.report_to === 'first_job' ? 'A tech with no first job isn’t expected. Set or upload first jobs on the First Jobs tab.' : b.report_to === 'none' ? 'Change where to report on the Settings tab if this day needs a check-in.' : 'No field tech is expected to check in this day.') + '</p></div></div>';
-    var offHtml = off.length && exp.length ? '<h3 class="ot-sec">Not Expected</h3><ul class="ot-off">' + off.map(function(p){ return '<li><span class="ot-av is-off">' + esc(initials(p.name)) + '</span><span><b>' + esc(p.name) + '</b><small>' + esc(REASONS[p.reason] || '') + '</small></span></li>'; }).join('') + '</ul>' : '';
+    var offHtml = off.length && exp.length ? '<h3 class="ot-sec">Not expected</h3><ul class="ot-off">' + off.map(function(p){ return '<li><span class="ot-av is-off">' + esc(initials(p.name)) + '</span><span><b>' + esc(p.name) + '</b><small>' + esc(REASONS[p.reason] || '') + '</small></span></li>'; }).join('') + '</ul>' : '';
     return nav + shadow + list + offHtml;
   }
   function card(p){
@@ -203,8 +203,8 @@
   function actionsFor(r, canNew){
     var b = [];
     if(r && r.excuse_reason){
-      b.push('<button type="button" class="m3-btn is-text" data-ot-act="excuse">' + ic('edit', 18) + '<span>Change Excuse</span></button>');
-      b.push('<button type="button" class="m3-btn is-text" data-ot-act="unexcuse">Remove Excuse</button>');
+      b.push('<button type="button" class="m3-btn is-text" data-ot-act="excuse">' + ic('edit', 18) + '<span>Change excuse</span></button>');
+      b.push('<button type="button" class="m3-btn is-text" data-ot-act="unexcuse">Remove excuse</button>');
     } else if((r && r.final !== 'on_time') || canNew){   // an On Time day has nothing to excuse
       b.push('<button type="button" class="m3-btn is-text" data-ot-act="excuse">' + ic('check', 18) + '<span>Excuse</span></button>');
     }
@@ -340,8 +340,8 @@
       '<button type="button" class="ot-ib" data-ot-mon="1" aria-label="Next month">' + ic('chevron-right', 20) + '</button>' +
       (m !== cur ? '<button type="button" class="m3-btn is-text ot-todaybtn" data-ot-mon="0">This Month</button>' : '') + '</div>' +
       '<div class="ot-btns ot-csvbtns"><button type="button" class="m3-btn is-outlined" data-ot-csv="score"' + (d ? '' : ' disabled') + '>' + ic('document', 20) + '<span>Export CSV</span></button>' +
-      '<button type="button" class="m3-btn is-outlined" data-ot-csv="days"' + (d ? '' : ' disabled') + '>' + ic('document', 20) + '<span>Export Days</span></button></div></div>';
-    if(c.err) return nav + '<div class="hq-alert is-bad">' + ic('alert-triangle') + '<span>Couldn’t load the scorecard. ' + esc(c.err) + '</span></div><button type="button" class="m3-btn is-outlined" data-ot-scretry>' + ic('refresh', 20) + '<span>Try Again</span></button>';
+      '<button type="button" class="m3-btn is-outlined" data-ot-csv="days"' + (d ? '' : ' disabled') + '>' + ic('document', 20) + '<span>Export days</span></button></div></div>';
+    if(c.err) return nav + '<div class="hq-alert is-bad">' + ic('alert-triangle') + '<span>Couldn’t load the scorecard. ' + esc(c.err) + '</span></div><button type="button" class="m3-btn is-outlined" data-ot-scretry>' + ic('refresh', 20) + '<span>Try again</span></button>';
     if(!d) return nav + '<div class="ot-grid" aria-busy="true">' + [0, 1, 2].map(function(){ return '<div class="ot-pc is-skel"></div>'; }).join('') + '</div>';
     var lim = +d.late_limit || 2;
     var shadow = d.shadow ? '<div class="hq-alert is-info ot-shadow" data-ot-shadow>' + ic('info') + '<span><b>Shadow, Not Counting.</b> Results are recorded and shown here, but don’t count toward bonuses yet.</span></div>' : '';
@@ -359,7 +359,7 @@
           '<span class="ot-scg">' + COLS.map(function(k){ return '<span class="ot-scs' + (+p[k[0]] ? '' : ' is-zero') + '" data-ot-n="' + k[0] + '"><b>' + (+p[k[0]] || 0) + '</b><small>' + k[1] + '</small></span>'; }).join('') + '</span></button>';
       }).join('') + '</div>';
     } else {
-      list = '<div class="ot-sctw m-card"><table class="ot-sct"><thead><tr><th scope="col">Tech</th>' + COLS.map(function(k){ return '<th scope="col" class="is-n">' + k[1] + '</th>'; }).join('') + '<th scope="col" class="is-n">Late Starts</th><th scope="col">Bonus</th></tr></thead><tbody>' +
+      list = '<div class="ot-sctw m-card"><table class="ot-sct"><thead><tr><th scope="col">Tech</th>' + COLS.map(function(k){ return '<th scope="col" class="is-n">' + k[1] + '</th>'; }).join('') + '<th scope="col" class="is-n">Late starts</th><th scope="col">Bonus</th></tr></thead><tbody>' +
         people.map(function(p){
           return '<tr data-ot-tech="' + esc(p.staff_id) + '"><th scope="row"><button type="button" class="ot-sclink" data-ot-tech="' + esc(p.staff_id) + '"><span class="ot-av">' + esc(initials(p.name)) + '</span><span>' + esc(p.name) + (p.active ? '' : ' (Inactive)') + '</span></button></th>' +
             COLS.map(function(k){ return '<td class="is-n' + (+p[k[0]] ? '' : ' is-zero') + '" data-ot-n="' + k[0] + '">' + (+p[k[0]] || 0) + '</td>'; }).join('') + '<td class="is-n">' + lateBadge(p, lim) + '</td><td>' + bonusBadge(p, d) + '</td></tr>';
@@ -506,13 +506,13 @@
       '<span class="ot-dayl">' + esc(day ? dayTag(day) + dayName(day) : 'Loading…') + '</span>' +
       '<button type="button" class="ot-ib" data-ot-fjday="1" aria-label="Next day">' + ic('chevron-right', 20) + '</button></div>' +
       '<label class="m3-btn is-outlined ot-upl">' + ic('document', 20) + '<span>Upload Schedule</span><input type="file" accept=".csv,text/csv,text/plain" data-ot-fjfile></label></div>';
-    if(f.err) return nav + '<div class="hq-alert is-bad">' + ic('alert-triangle') + '<span>Couldn’t load first jobs. ' + esc(f.err) + '</span></div><button type="button" class="m3-btn is-outlined" data-ot-fjretry>' + ic('refresh', 20) + '<span>Try Again</span></button>';
+    if(f.err) return nav + '<div class="hq-alert is-bad">' + ic('alert-triangle') + '<span>Couldn’t load first jobs. ' + esc(f.err) + '</span></div><button type="button" class="m3-btn is-outlined" data-ot-fjretry>' + ic('refresh', 20) + '<span>Try again</span></button>';
     if(!d) return nav + '<div class="ot-grid" aria-busy="true">' + [0, 1, 2].map(function(){ return '<div class="ot-pc is-skel"></div>'; }).join('') + '</div>';
     var hint = '<p class="ot-hint">Where each tech checks in on ' + esc(DAYS[dow(d.day)]) + ': a manual override first, then the uploaded schedule, then ServiceMinder. ' +
       (d.day === d.today && d.now_local && d.now_local.slice(11) >= '07:00' ? 'ServiceMinder’s answer is frozen at 7:00 AM; overrides and uploads still apply.' : 'ServiceMinder’s answer is frozen at 7:00 AM that day.') + '</p>';
     if(d.report_to !== 'first_job'){
       return nav + '<div class="ot-none m-card">' + ic('calendar-event', 22) + '<div><b>' + esc(DAYS[dow(d.day)] + (d.report_to === 'office' ? ' is an office day' : ' has no check-in')) + '</b><p>First jobs only count on first-job days.</p>' +
-        '<button type="button" class="m3-btn is-outlined ot-mt" data-ot-fjnext>' + ic('chevron-right', 20) + '<span>Next First-Job Day</span></button></div></div>';
+        '<button type="button" class="m3-btn is-outlined ot-mt" data-ot-fjnext>' + ic('chevron-right', 20) + '<span>Next first-job day</span></button></div></div>';
     }
     var people = d.people || [];
     var withJob = people.filter(function(p){ return p.job && p.reason !== 'time_off' && p.reason !== 'holiday'; });
@@ -521,7 +521,7 @@
     var alert = bad ? '<div class="hq-alert is-warn" data-ot-fjflag>' + ic('alert-triangle') + '<span>' + bad + (bad === 1 ? ' address' : ' addresses') + ' couldn’t be found on the map. Fix the location so the check-in can be measured; until then it is saved for review.</span></div>' : '';
     var list = withJob.length ? '<div class="ot-grid">' + withJob.map(fjCard).join('') + '</div>'
       : '<div class="ot-none m-card">' + ic('calendar-event', 22) + '<div><b>No first jobs yet</b><p>They come from ServiceMinder, or upload the schedule, or set one for a tech below.</p></div></div>';
-    var rest = without.length ? '<h3 class="ot-sec">No First Job</h3><ul class="ot-off ot-fjoff">' + without.map(function(p){
+    var rest = without.length ? '<h3 class="ot-sec">No first job</h3><ul class="ot-off ot-fjoff">' + without.map(function(p){
       return '<li data-ot-fj="' + esc(p.staff_id) + '"><span class="ot-av is-off">' + esc(initials(p.name)) + '</span><span><b>' + esc(p.name) + '</b><small>' + esc(REASONS[p.reason] || (p.job ? '' : 'No first job this day')) + '</small></span>' +
         (p.reason === 'time_off' || p.reason === 'holiday' ? '' : '<button type="button" class="m3-btn is-text ot-fjset" data-ot-fjedit="' + esc(p.staff_id) + '">Set</button>') + '</li>';
     }).join('') + '</ul>' : '';
@@ -535,7 +535,7 @@
       '<p class="ot-fjaddr">' + ic('map-point', 18) + '<span>' + esc(j.address || 'No address') + '</span></p>' +
       (meta ? '<p class="ot-fjmeta">' + esc(meta) + '</p>' : '') +
       '<div class="ot-fjf"><span class="hq-dot-badge ' + g[0] + '">' + esc(g[1]) + '</span><span class="ot-fjb">' +
-      (flagged(j) ? '<button type="button" class="m3-btn is-outlined" data-ot-fjfix="' + esc(p.staff_id) + '">Fix Location</button>' : '') +
+      (flagged(j) ? '<button type="button" class="m3-btn is-outlined" data-ot-fjfix="' + esc(p.staff_id) + '">Fix location</button>' : '') +
       '<button type="button" class="m3-btn is-outlined" data-ot-fjedit="' + esc(p.staff_id) + '">' + ic('edit', 18) + '<span>Edit</span></button></span></div></article>';
   }
   function person(uid){ return ((st.fj.data && st.fj.data.people) || []).filter(function(p){ return p.staff_id === uid; })[0] || null; }
@@ -733,9 +733,9 @@
     var times = s.start_times || [], rep = s.report_to || [];
     var h = (ro ? '<div class="hq-alert is-info ot-mt">' + ic('lock') + '<span>Only an admin can change these settings.</span></div>' : '') +
       '<div class="ot-set">' +
-      '<section class="m-card ot-sc"><h3 class="m-card-title">Start Time</h3><p class="ot-hint">' + esc(ranges(times)) + '</p><div class="ot-months">' +
+      '<section class="m-card ot-sc"><h3 class="m-card-title">Start time</h3><p class="ot-hint">' + esc(ranges(times)) + '</p><div class="ot-months">' +
         MONTHS.map(function(m, i){ return '<label class="ot-mrow"><span>' + m + '</span><input class="field-input" type="time" data-ot-month="' + i + '" value="' + esc(times[i] || '') + '"' + (ro ? ' disabled' : '') + '></label>'; }).join('') + '</div></section>' +
-      '<section class="m-card ot-sc"><h3 class="m-card-title">Where to Report</h3><div class="ot-months">' +
+      '<section class="m-card ot-sc"><h3 class="m-card-title">Where to report</h3><div class="ot-months">' +
         DAYS.map(function(d, i){ return '<label class="ot-mrow"><span>' + d + '</span><select class="field-input" data-ot-dow="' + i + '"' + (ro ? ' disabled' : '') + '>' + REPORT.map(function(r){ return '<option value="' + r[0] + '"' + (rep[i] === r[0] ? ' selected' : '') + '>' + r[1] + '</option>'; }).join('') + '</select></label>'; }).join('') +
         '</div><p class="ot-hint">On first-job days each tech checks in at their first job (see the First Jobs tab). A tech with no first job isn’t expected.</p></section>' +
       '<section class="m-card ot-sc"><h3 class="m-card-title">Office</h3>' +
@@ -749,7 +749,7 @@
         num('late_limit', 'Late Starts per Month Before Losing Bonus', s.late_limit, '', 1, 31, ro) +
         '<label class="ot-switch ot-mt"><input type="checkbox" data-ot-f="shadow_mode"' + (s.shadow_mode ? ' checked' : '') + (ro ? ' disabled' : '') + '><span class="ot-sw" aria-hidden="true"></span><span>Shadow Mode: Record Only, Don’t Count</span></label></section>' +
       '</div>' +
-      (ro ? '' : '<div class="ot-save"><button type="button" class="m3-btn is-filled" data-ot-save' + (st.saving ? ' disabled' : '') + '>' + ic('check', 20) + '<span>' + (st.saving ? 'Saving…' : 'Save Settings') + '</span></button>' + (st.draft ? '<button type="button" class="m3-btn is-outlined" data-ot-reset>Discard Changes</button>' : '') + '</div>');
+      (ro ? '' : '<div class="ot-save"><button type="button" class="m3-btn is-filled" data-ot-save' + (st.saving ? ' disabled' : '') + '>' + ic('check', 20) + '<span>' + (st.saving ? 'Saving…' : 'Save Settings') + '</span></button>' + (st.draft ? '<button type="button" class="m3-btn is-outlined" data-ot-reset>Discard changes</button>' : '') + '</div>');
     return h;
   }
 
@@ -770,11 +770,11 @@
   function testHtml(){
     var c = Object.assign(testDefaults(), OT().testCfg ? OT().testCfg() : {}), s = st.settings || {};
     if(c.preset !== 'custom'){ var p = presetLoc(c.preset, s); if(p){ c.lat = p.lat; c.lng = p.lng; c.acc = p.acc; } }
-    return '<section class="m-card ot-sc ot-test' + (c.on ? ' is-on' : '') + '"><h3 class="m-card-title">Test Mode</h3>' +
+    return '<section class="m-card ot-sc ot-test' + (c.on ? ' is-on' : '') + '"><h3 class="m-card-title">Test mode</h3>' +
       '<p class="ot-hint">Try the check-in with a fake date, time and place. Only on this device, only for you. Test check-ins are marked Test, hidden from the Today board unless Show Test Check-Ins is on, and never counted.</p>' +
       '<label class="ot-switch"><input type="checkbox" data-ot-t="on"' + (c.on ? ' checked' : '') + '><span class="ot-sw" aria-hidden="true"></span><span>Test Mode On</span></label>' +
-      '<div class="row2 ot-mt"><div class="field-row"><label class="field-label" for="ot-t-date">Fake Date</label><input class="field-input" id="ot-t-date" type="date" data-ot-t="date" value="' + esc(c.date) + '"></div>' +
-      '<div class="field-row"><label class="field-label" for="ot-t-time">Fake Time</label><input class="field-input" id="ot-t-time" type="time" data-ot-t="time" value="' + esc(c.time) + '"></div></div>' +
+      '<div class="row2 ot-mt"><div class="field-row"><label class="field-label" for="ot-t-date">Fake date</label><input class="field-input" id="ot-t-date" type="date" data-ot-t="date" value="' + esc(c.date) + '"></div>' +
+      '<div class="field-row"><label class="field-label" for="ot-t-time">Fake time</label><input class="field-input" id="ot-t-time" type="time" data-ot-t="time" value="' + esc(c.time) + '"></div></div>' +
       '<div class="field-row"><span class="field-label">Fake Location</span><div class="m3-chips ot-chips">' + PRESETS.map(function(p){ return '<button type="button" class="m3-chip" data-no-tc aria-pressed="' + (c.preset === p[0]) + '" data-ot-preset="' + p[0] + '">' + p[1] + '</button>'; }).join('') + '</div></div>' +
       (c.preset === 'custom' ? '<div class="row3">' +
         '<div class="field-row"><label class="field-label" for="ot-t-lat">Latitude</label><input class="field-input" id="ot-t-lat" type="number" step="any" data-ot-t="lat" value="' + esc(c.lat == null ? '' : c.lat) + '"></div>' +
@@ -782,24 +782,24 @@
         '<div class="field-row"><label class="field-label" for="ot-t-acc">GPS Accuracy in Meters</label><input class="field-input" id="ot-t-acc" type="number" data-ot-t="acc" value="' + esc(c.acc == null ? 15 : c.acc) + '"></div></div>'
         : '<p class="ot-hint">' + esc(c.lat == null ? 'Set a test first job below to use this place.' : c.lat + ', ' + c.lng + ', GPS within ' + c.acc + ' m') + '</p>') +
       testJobHtml() +
-      '<div class="ot-btns ot-mt"><button type="button" class="m3-btn is-filled" data-ot-try>' + ic('sunrise', 20) + '<span>Try the Check-In</span></button>' +
-      '<button type="button" class="m3-btn is-outlined is-danger" data-ot-clear>' + ic('trash', 20) + '<span>Clear My Test Check-Ins</span></button></div>' +
-      '<div class="ot-tj ot-mt" data-ot-autocheck><h4 class="ot-tjh">No Check-In Check</h4>' +
+      '<div class="ot-btns ot-mt"><button type="button" class="m3-btn is-filled" data-ot-try>' + ic('sunrise', 20) + '<span>Try the check-in</span></button>' +
+      '<button type="button" class="m3-btn is-outlined is-danger" data-ot-clear>' + ic('trash', 20) + '<span>Clear my test check-ins</span></button></div>' +
+      '<div class="ot-tj ot-mt" data-ot-autocheck><h4 class="ot-tjh">No check-in check</h4>' +
       '<p class="ot-hint">Every hour the system marks No Check-In for each expected tech with nothing recorded an hour after the start time. Run it now for the fake date and time above, on your own test day only. Real check-ins are never touched.</p>' +
-      '<div class="ot-btns"><button type="button" class="m3-btn is-outlined" data-ot-autorun>' + ic('clock-hour-4', 20) + '<span>Run No Check-In Check</span></button></div>' +
+      '<div class="ot-btns"><button type="button" class="m3-btn is-outlined" data-ot-autorun>' + ic('clock-hour-4', 20) + '<span>Run no check-in check</span></button></div>' +
       (st.autoRes ? '<p class="ot-fjsrc" role="status" data-ot-autores="' + esc(st.autoRes.state) + '">' + esc(st.autoRes.text) + '</p>' : '') + '</div></section>';
   }
   // An admin has no real jobs, so first-job days in Test Mode check in against this one (stored for this admin).
   function testJobHtml(){
     var tj = st.testJob, g = tj ? (GEO[tj.geo_status] || GEO.pending) : null;
-    if(tj === undefined) return '<div class="ot-tj ot-mt"><h4 class="ot-tjh">Test First Job</h4><p class="ot-hint" role="status">Loading…</p></div>';
-    return '<div class="ot-tj ot-mt" data-ot-testjob><h4 class="ot-tjh">Test First Job</h4>' +
+    if(tj === undefined) return '<div class="ot-tj ot-mt"><h4 class="ot-tjh">Test first job</h4><p class="ot-hint" role="status">Loading…</p></div>';
+    return '<div class="ot-tj ot-mt" data-ot-testjob><h4 class="ot-tjh">Test first job</h4>' +
       '<p class="ot-hint">Tuesdays and Thursdays in Test Mode check in at this place. Type an address (the map finds it) or a latitude and longitude.</p>' +
       (tj ? '<p class="ot-fjaddr">' + ic('map-point', 18) + '<span>' + esc(tj.address || 'Test job') + (tj.lat != null ? ' · ' + (+tj.lat).toFixed(5) + ', ' + (+tj.lng).toFixed(5) : '') + '</span><span class="hq-dot-badge ' + g[0] + '">' + esc(g[1]) + '</span></p>' : '') +
       '<div class="field-row"><label class="field-label" for="ot-tj-addr">Address</label><input class="field-input" id="ot-tj-addr" type="text" autocomplete="off" value="' + esc(tj && tj.address !== 'Test job' ? tj.address : '') + '"></div>' +
       '<div class="row2"><div class="field-row"><label class="field-label" for="ot-tj-lat">Latitude</label><input class="field-input" id="ot-tj-lat" type="number" step="any" inputmode="decimal" value="' + esc(tj && tj.geo_status === 'manual' && tj.lat != null ? tj.lat : '') + '"></div>' +
       '<div class="field-row"><label class="field-label" for="ot-tj-lng">Longitude</label><input class="field-input" id="ot-tj-lng" type="number" step="any" inputmode="decimal" value="' + esc(tj && tj.geo_status === 'manual' && tj.lng != null ? tj.lng : '') + '"></div></div>' +
-      '<div class="ot-btns"><button type="button" class="m3-btn is-outlined" data-ot-tjsave>' + ic('check', 20) + '<span>Save Test First Job</span></button>' +
+      '<div class="ot-btns"><button type="button" class="m3-btn is-outlined" data-ot-tjsave>' + ic('check', 20) + '<span>Save test first job</span></button>' +
       (tj ? '<button type="button" class="m3-btn is-text" data-ot-tjclear>Clear</button>' : '') + '</div></div>';
   }
   function saveTest(patch){
@@ -914,7 +914,7 @@
     if(isAdmin() && (el.hasAttribute('data-ot-f') || el.hasAttribute('data-ot-month') || el.hasAttribute('data-ot-dow'))){
       var had = !!st.draft; st.draft = readForm();
       if(el.hasAttribute('data-ot-month')){ var h = root.querySelector('.ot-sc .ot-hint'); if(h) h.textContent = ranges(st.draft.start_times); }
-      if(!had){ var sv = root.querySelector('.ot-save'); if(sv && !sv.querySelector('[data-ot-reset]')) sv.insertAdjacentHTML('beforeend', '<button type="button" class="m3-btn is-outlined" data-ot-reset>Discard Changes</button>'); }
+      if(!had){ var sv = root.querySelector('.ot-save'); if(sv && !sv.querySelector('[data-ot-reset]')) sv.insertAdjacentHTML('beforeend', '<button type="button" class="m3-btn is-outlined" data-ot-reset>Discard changes</button>'); }
     }
   });
   async function clearTests(){

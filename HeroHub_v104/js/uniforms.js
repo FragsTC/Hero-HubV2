@@ -437,7 +437,7 @@
     return '<select data-uni-size aria-label="Size for ' + esc(item.name) + '" tabindex="-1" aria-hidden="true"><option value="">Size</option>'
       + sz.map(function(z){
         var pr = priceFor(item, z.label);
-        return '<option value="' + esc(z.label) + '"' + (z.label === p.size ? ' selected' : '') + '>' + esc(z.label) + (cents(pr) !== cents(base) ? ' · ' + fmt(pr) : '') + '</option>';
+        return '<option value="' + esc(z.label) + '"' + (z.label === p.size ? ' selected' : '') + '>' + esc(z.label) + (cents(pr) !== cents(base) ? ', ' + fmt(pr) : '') + '</option>';
       }).join('') + '</select>';
   }
   // The sizes as buttons (phones and laptops); a tap sets the card's hidden size menu, which stays the source of truth.
@@ -515,7 +515,7 @@
     var b = state.bal, sp = b ? split(total, b.remaining) : null;
     var body = lines.length
       ? '<ul class="uni-cart-lines">' + lines.map(function(l, i){
-          return '<li class="uni-cart-line" data-flip-id="' + esc(l.item_id + '|' + (l.size || '')) + '"><div class="uni-cart-line-main"><strong>' + esc(l.name) + '</strong><span>' + (l.size ? esc(l.size) + ' · ' : '') + fmt(l.unit) + ' each</span></div>'
+          return '<li class="uni-cart-line" data-flip-id="' + esc(l.item_id + '|' + (l.size || '')) + '"><div class="uni-cart-line-main"><strong>' + esc(l.name) + '</strong><span>' + (l.size ? esc(l.size) + ', ' : '') + fmt(l.unit) + ' each</span></div>'
             + '<div class="uni-qty is-small" role="group" aria-label="Quantity of ' + esc(l.name) + '"><button type="button" class="m-icon-btn" data-uni-cart-step="-1" data-i="' + i + '" aria-label="One fewer"' + (l.qty <= 1 ? ' disabled' : '') + '>−</button><span>' + l.qty + '</span><button type="button" class="m-icon-btn" data-uni-cart-step="1" data-i="' + i + '" aria-label="One more"' + (l.qty >= MAX_QTY ? ' disabled' : '') + '>+</button></div>'
             + '<span class="uni-cart-line-total">' + fmt(cents(l.unit) * l.qty / 100) + '</span>'
             + '<button type="button" class="m-icon-btn uni-cart-remove" data-uni-remove="' + i + '" aria-label="Remove ' + esc(l.name) + '">' + icon('trash', 18) + '</button></li>';

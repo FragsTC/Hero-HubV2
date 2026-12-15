@@ -161,9 +161,9 @@
       }
       function ask(note){
         var t = today.target || {}, job = t.type === 'first_job';
-        hero('Check In', t.label + ' · start ' + clock(today.start_time));
+        hero('Check In', t.label + ', start ' + clock(today.start_time));
         root.innerHTML = card(
-          '<div class="ot-head"><span class="ot-ic">' + ic('clock-hour-4', 26) + '</span><div><h2 class="ot-title" data-no-tc>Check In First</h2>' +
+          '<div class="ot-head"><span class="ot-ic">' + ic('clock-hour-4', 26) + '</span><div><h2 class="ot-title" data-no-tc>Check in first</h2>' +
           '<p class="ot-sub">Today you report to ' + (job ? 'your <b>first job</b>' : 'the <b>' + esc(String(t.label || 'office').toLowerCase()) + '</b>') + ' by <b>' + esc(clock(today.start_time)) + '</b>.</p></div></div>' +
           (job ? '<div class="ot-place" data-ot-place>' + ic('map-point', 20) + '<div><b>' + esc(t.address || 'Address not set') + '</b>' +
             (t.job_start ? '<small>Job scheduled ' + esc(clock(t.job_start)) + '</small>' : '') + '</div></div>' : '') +
@@ -171,7 +171,7 @@
           (today.counted && today.counted.source === 'auto' ? '<div class="hq-alert is-warn ot-note" data-ot-autonote>' + ic('alert-triangle', 18) + '<span>Today is marked No Check-In because nothing was recorded within an hour of the start time. Check in now to record when you got here.</span></div>' : '') +
           (note ? '<div class="hq-alert is-warn ot-note">' + ic('alert-triangle', 18) + '<span>' + esc(note) + '</span></div>' : '') +
           '<p class="ot-privacy">' + ic('lock', 16) + '<span>' + esc(PRIVACY) + '</span></p>' +
-          '<button type="button" class="m3-btn is-filled ot-go" data-ot-checkin>' + ic('check-circle', 20) + '<span>Check In</span></button>');
+          '<button type="button" class="m3-btn is-filled ot-go" data-ot-checkin>' + ic('check-circle', 20) + '<span>Check in</span></button>');
         root.querySelector('[data-ot-checkin]').addEventListener('click', tap);
       }
       async function tap(){
@@ -215,8 +215,8 @@
         root.innerHTML = card(
           '<div class="hq-alert is-bad ot-note">' + ic('alert-triangle', 18) + '<span>' + esc(msg) + '</span></div>' +
           '<p class="ot-privacy">' + ic('lock', 16) + '<span>' + esc(PRIVACY) + '</span></p>' +
-          '<div class="ot-btns"><button type="button" class="m3-btn is-filled" data-ot-retry>' + ic('refresh', 20) + '<span>Try Again</span></button>' +
-          '<button type="button" class="m3-btn is-outlined" data-ot-skip><span>Skip for Now</span></button></div>');
+          '<div class="ot-btns"><button type="button" class="m3-btn is-filled" data-ot-retry>' + ic('refresh', 20) + '<span>Try again</span></button>' +
+          '<button type="button" class="m3-btn is-outlined" data-ot-skip><span>Skip for now</span></button></div>');
         root.querySelector('[data-ot-retry]').addEventListener('click', function(){ root.innerHTML = card('<div class="ot-wait" role="status">' + ic('clock-hour-4', 22) + '<span>Checking today…</span></div>'); retry(); });
         root.querySelector('[data-ot-skip]').addEventListener('click', function(){ out(); });
       }

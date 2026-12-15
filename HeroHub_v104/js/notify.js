@@ -255,7 +255,7 @@
     var annN = annUnread();
     panel.innerHTML = '<div class="hh-np-head"><strong>Notifications</strong>' +
       // Opening the list already marks it read on the server; the button stays while rows are still highlighted.
-      (unread() || Object.keys(shownUnread).length ? '<button type="button" class="hh-np-readall">Mark All Read</button>' : '') + '</div>' +
+      (unread() || Object.keys(shownUnread).length ? '<button type="button" class="hh-np-readall">Mark all read</button>' : '') + '</div>' +
       (items.length ? '<ul class="hh-np-list">' + items.map(function(n){
         return '<li><button type="button" class="hh-np-item' + (n.read_at && !shownUnread[n.id] ? '' : ' is-unread') + '" data-id="' + esc(n.id) + '">' +
           '<span class="hh-np-ic ' + (KIND_TONE[n.kind] || 'is-primary') + '">' + icon(KIND_ICON[n.kind] || 'bell', 20) + '</span>' +
@@ -263,7 +263,7 @@
           '<time>' + esc(when(n.created_at)) + '</time></span></button></li>';
       }).join('') + '</ul>'
       : '<div class="hh-np-empty">' + icon('bell', 28) + '<span>You’re all caught up.</span></div>') +
-      '<button type="button" class="hh-np-foot">' + icon('speakerphone', 18) + '<span>Announcements' + (annN ? ' · ' + annN + ' new' : '') + '</span></button>';
+      '<button type="button" class="hh-np-foot">' + icon('speakerphone', 18) + '<span>Announcements' + (annN ? ', ' + annN + ' new' : '') + '</span></button>';
     var all = panel.querySelector('.hh-np-readall'); if(all) all.onclick = function(e){ e.stopPropagation(); shownUnread = {}; markRead(null); };
     panel.querySelectorAll('.hh-np-item').forEach(function(b){
       b.onclick = function(){
@@ -365,7 +365,7 @@
     try{ if(typeof window.hhSnack === 'function') return window.hhSnack(msg, { kind: 'info' }); }catch(e){}
     toast(msg, false);
   }
-  var PAGE_NAME = { boards: 'Boards', bids: 'Bids', reports: 'Reports', profiles: 'Profiles', products: 'Products', upsells: 'Upsells', touchups: 'Touch-Ups', checks: 'Checks', truckinspect: 'Truck Inspections', assets: 'Tools & Equipment', digest: 'Digest' };
+  var PAGE_NAME = { boards: 'Boards', bids: 'Bids', reports: 'Reports', profiles: 'Profiles', products: 'Products', upsells: 'Upsells', touchups: 'Touch-Ups', checks: 'Checks', truckinspect: 'Truck inspections', assets: 'Tools & equipment', digest: 'Digest' };
   function go(url){
     var m = ROUTE.exec(url || ''); if(!m || typeof window.goTo !== 'function') return;
     if(m[1] === 'home'){ window.goTo('home'); return; }

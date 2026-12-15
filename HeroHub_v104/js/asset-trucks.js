@@ -34,8 +34,8 @@
     var opener = document.activeElement;
     d.innerHTML = '<div class="sa-dialog-card at-card" role="dialog" aria-modal="true" aria-labelledby="at-t"><div class="sa-dialog-head"><h5 id="at-t">Assign to truck</h5><button type="button" class="m-icon-btn" data-x aria-label="Close">' + ic('x', 22) + '</button></div>'
       + '<form class="sa-dialog-body hq-event-form" novalidate>'
-      + '<div class="at-tool"><span class="sa-avatar is-primary">' + ic('tool', 22) + '</span><div><strong>' + esc(item.asset || 'Unnamed tool') + '</strong><span>' + esc(tag) + ' · ' + esc(item.category || 'Other')
-        + (item.status === 'Checked Out' && item.employee ? ' · out with ' + esc(item.employee) : cur ? ' · on ' + esc(cur) : '') + '</span></div></div>'
+      + '<div class="at-tool"><span class="sa-avatar is-primary">' + ic('tool', 22) + '</span><div><strong>' + esc(item.asset || 'Unnamed tool') + '</strong><span>' + esc(tag) + ', ' + esc(item.category || 'Other')
+        + (item.status === 'Checked Out' && item.employee ? ', out with ' + esc(item.employee) : cur ? ', on ' + esc(cur) : '') + '</span></div></div>'
       + '<fieldset class="at-trucks"><legend class="field-label">Which truck?</legend><div class="at-grid">'
         + names.map(function(t){ var dr = who[t.toLowerCase()];
             return '<label class="at-truck' + (t === cur ? ' is-current' : '') + '"><input type="radio" name="at-truck" value="' + esc(t) + '"' + (t === cur ? ' checked' : '') + '><span class="at-ic">' + ic('truck', 22) + '</span><strong>' + esc(t) + '</strong><small>' + (t === cur ? 'On it now' : dr ? esc(dr.join(', ')) : ' ') + '</small></label>'; }).join('')

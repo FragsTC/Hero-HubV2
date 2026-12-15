@@ -72,37 +72,37 @@ const CASES = {
       check(!d.errors.length, name + ': errors ' + d.errors.join(' | '));
     }
   },
-  // View as Tech reloads to ?demo=tech (tech dashboard), the button flips; Shop TV opens tv.html?demo; Exit Demo leaves for the normal sign-in page.
+  // View as Tech reloads to ?demo=tech (tech dashboard), the button flips; Shop TV opens tv.html?demo; Exit demo leaves for the normal sign-in page.
   async persona_switch(browser, base) {
     const d = await openDemo(browser, { base, path: '/?demo', viewport: { width: 390, height: 844 }, wait: 1800 });
     const p = d.page;
-    check(await p.evaluate(() => { const b = document.querySelector('#hq-demo-banner [data-demo-persona]'); return b && b.textContent.trim(); }) === 'View as Tech', 'button should read View as Tech');
+    check(await p.evaluate(() => { const b = document.querySelector('#hq-demo-banner [data-demo-persona]'); return b && b.textContent.trim(); }) === 'View as tech', 'button should read View as Tech');
     const tv = await p.evaluate(() => { const a = document.querySelector('#hq-demo-banner a[href*="tv.html"]'); return a && { href: a.getAttribute('href'), target: a.target, text: a.textContent.trim() }; });
     check(tv && tv.href === 'tv.html?demo' && tv.target === '_blank' && tv.text === 'Shop TV', 'Shop TV link wrong ' + JSON.stringify(tv));
     await Promise.all([p.waitForNavigation(), p.click('#hq-demo-banner [data-demo-persona]')]);
     await p.waitForTimeout(2200);
     check(await p.evaluate(() => location.search) === '?demo=tech', 'URL search not ?demo=tech');
-    check(await p.evaluate(() => document.querySelector('#hq-demo-banner [data-demo-persona]').textContent.trim()) === 'View as Manager', 'button should read View as Manager');
+    check(await p.evaluate(() => document.querySelector('#hq-demo-banner [data-demo-persona]').textContent.trim()) === 'View as manager', 'button should read View as manager');
     await p.screenshot({ path: require('path').join(__dirname, 'shots', 'persona-tech-390.png') });
     // Depends on the sample crew (Task 2): the tech phone dashboard has the day button ("Start My Day", or "End My Day" while the sample tech is clocked in).
     check(/(start|end) my day/i.test(await p.evaluate(() => document.body.innerText)), 'tech phone dashboard lacks the day button ("Start/End My Day"): ' + (await p.evaluate(() => document.body.innerText)).slice(0, 200).replace(/\n/g, '/'));
-    // Exit Demo: relabelled, and every way out (Sign Out, the banner button) leaves for the normal sign-in page.
+    // Exit demo: relabelled, and every way out (Sign out, the banner button) leaves for the normal sign-in page.
     check(await p.evaluate(() => { const b = document.querySelector('.m3-nav'); return !!b; }), 'no bottom nav');
     // A sign-out control drawn later is relabelled after a click.
     await p.evaluate(() => { const b = document.createElement('button'); b.className = 'm-menu-logout'; b.id = 'x-logout'; b.textContent = 'Logout'; document.body.appendChild(b); });
     await p.mouse.click(5, 300); await p.waitForTimeout(600);
-    check(await p.evaluate(() => document.getElementById('x-logout').textContent) === 'Exit Demo', 'Logout control not relabelled');
+    check(await p.evaluate(() => document.getElementById('x-logout').textContent) === 'Exit demo', 'Logout control not relabelled');
     check(!supabaseHits(d.requests).length, 'contacted Supabase');
     await Promise.all([p.waitForNavigation(), p.evaluate(() => window.authSignOut())]);
     await p.waitForTimeout(1200);
-    check(await p.evaluate(() => location.search) === '' && await p.evaluate(() => !window.HQDemo), 'Sign Out did not leave the demo: ' + await p.evaluate(() => location.href));
-    check(await p.evaluate(() => !document.getElementById('hq-demo-banner')), 'banner still shown after Exit Demo');
+    check(await p.evaluate(() => location.search) === '' && await p.evaluate(() => !window.HQDemo), 'Sign out did not leave the demo: ' + await p.evaluate(() => location.href));
+    check(await p.evaluate(() => !document.getElementById('hq-demo-banner')), 'banner still shown after Exit demo');
     await d.close();
-    // The banner's Exit Demo button leaves too.
+    // The banner's Exit demo button leaves too.
     const e = await openDemo(browser, { base, path: '/?demo', viewport: { width: 1440, height: 900 }, wait: 1800 });
     await Promise.all([e.page.waitForNavigation(), e.page.click('#hq-demo-banner [data-demo-exit]')]);
     await e.page.waitForTimeout(1200);
-    check(await e.page.evaluate(() => location.search) === '' && await e.page.evaluate(() => !window.HQDemo), 'banner Exit Demo did not leave: ' + await e.page.evaluate(() => location.href));
+    check(await e.page.evaluate(() => location.search) === '' && await e.page.evaluate(() => !window.HQDemo), 'banner Exit demo did not leave: ' + await e.page.evaluate(() => location.href));
     await e.close();
   },
   // The pricing calculator page shows a card, no iframe request.

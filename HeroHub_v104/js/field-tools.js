@@ -4,7 +4,7 @@
 // assetCheckIn in app.js) stay reachable for scans and old links; this writes the same Check Out / Check In events
 // to hub_asset_events, plus:
 //   Check Out: condition as it leaves (Good / Fair / Poor / Needs Repair) and goingOn (the truck it rides on today).
-//   Edit Asset: location (where the tool is kept, e.g. "Shop · rack B"); managers set it from the panel or row menu.
+//   Edit Asset: location (where the tool is kept, e.g. "Shop, rack B"); managers set it from the panel or row menu.
 // Location reads the newest event that carries one (window.hqAssetLocation).
 (function(){
   'use strict';
@@ -87,8 +87,8 @@
     var f = F(), co = lastOf(i, ['Check Out']);
     if(i.status === 'On Truck') return '<span class="tk">' + ic('pickup', 20) + '</span><span><b>' + esc(i.truck || 'A truck') + '</b><small>Lives on the truck</small></span>';
     if(i.status === 'Checked Out'){
-      var you = isMe(i.employee, co && co.staff_id), since = co && co.ts ? 'Since ' + f.clock(co.ts) + (co.date === assetToday() ? ' today' : ' · ' + f.when(co.date)) : '';
-      return '<span class="fx-av sm' + (you ? '' : ' t2') + '">' + esc(f.initials(you ? me().username : i.employee)) + '</span><span><b>' + (you ? 'You' : esc(i.employee || 'Someone')) + '</b><small>' + esc(since) + (co && co.goingOn ? ' · ' + esc(co.goingOn) : '') + '</small></span>';
+      var you = isMe(i.employee, co && co.staff_id), since = co && co.ts ? 'Since ' + f.clock(co.ts) + (co.date === assetToday() ? ' today' : ', ' + f.when(co.date)) : '';
+      return '<span class="fx-av sm' + (you ? '' : ' t2') + '">' + esc(f.initials(you ? me().username : i.employee)) + '</span><span><b>' + (you ? 'You' : esc(i.employee || 'Someone')) + '</b><small>' + esc(since) + (co && co.goingOn ? ', ' + esc(co.goingOn) : '') + '</small></span>';
     }
     if(i.status === 'Needs Repair'){
       var r = lastOf(i, ['Maintenance', 'Check In', 'Edit Asset']) || {};
@@ -105,7 +105,7 @@
     if(i.status === 'Needs Repair') return '<button type="button" class="fx-btn ghost" aria-expanded="' + !!FT.open[i.tag] + '" onclick="event.stopPropagation();fdToolsDetail(\'' + t + '\')">Details</button>';
     return menu;
   }
-  // Phones (css/pgx-gear.css): a coloured tile per tool and one status line (status tag · who or where · tag).
+  // Phones (css/pgx-gear.css): a coloured tile per tool and one status line (status tag, who or where, tag).
   var TILE = { washer: 'peach', ladder: 'butter', pole: 'sky', generator: 'peach', hose: 'mint', squeegee: 'mint', gutter: 'sky', harness: 'butter', tool: 'sky' };
   var TAG = { 'Available': ['ok', 'In the yard'], 'Checked Out': ['warn', 'Out'], 'On Truck': ['pri', 'On a truck'], 'Needs Repair': ['r', 'Needs repair'] };
   function tileHtml(i){ var g = F().itemIcon(i); return '<span class="gx-tl gx-' + (TILE[g] || 'sky') + '" aria-hidden="true">' + ic(g, 22) + '</span>'; }
@@ -123,7 +123,7 @@
     else if(i.status === 'On Truck') where = i.truck || 'A truck';
     else if(i.status === 'Needs Repair') where = ((lastOf(i, ['Maintenance', 'Check In', 'Edit Asset']) || {}).notes || '');
     else where = window.hqAssetLocation(i) || i.tag;
-    return '<small class="gx-ln"><em class="' + EM[p[0]] + '">' + esc(p[1]) + '</em>' + (where ? '<span class="gx-wh">, ' + esc(where) + '</span>' : '') + '</small>';
+    return '<small class="gx-ln"><em class="' + EM[p[0]] + '">' + esc(p[1]) + '</em>' + (where ? '<span class="gx-wh">, ' + (i.status === 'On Truck' && i.truck ? '<span class="hq-plate">' + esc(where) + '</span>' : esc(where)) + '</span>' : '') + '</small>';
   }
   // Phones: the blue hero card (js/page-hero.js) with the tool count, what's out or broken, and the All / My tools /
   // Requests switch. The long tab row, scan, search and filters move into the More card under the list.
@@ -141,12 +141,17 @@
       return '<button type="button" role="tab" aria-selected="' + (on === i) + '" class="' + (on === i ? 'on' : '') + '" onclick="fdToolsSeg(\'' + x[0] + '\',this)">' + x[1] + '</button>'; }).join('') +
       '<i class="gx-th" style="' + (on < 0 ? 'opacity:0' : 'transform:translateX(' + (on * 100) + '%)') + '"></i></div>';
     h.innerHTML = window.hqHero({ icon: 'tool', title: 'Equipment', sub: 'Tools and supplies', cls: 'gx-hero',
-      body: (n ? '<div class="pgh-big"><span id="gx-eq-n">' + n + '</span><u>tool' + (n === 1 ? '' : 's') + '</u></div>' +
-        '<div class="pgh-chips"><span class="pgh-chip">' + out + ' checked out</span>' + (fix ? '<span class="pgh-chip red">' + fix + ' need' + (fix === 1 ? 's' : '') + ' repair</span>' : '') + '</div>'
+      // Lead with the job: what needs fixing first, then the plain count.
+      body: (n ? (fix ? '<div class="pgh-big"><span id="gx-eq-n">' + fix + '</span><u>tool' + (fix === 1 ? ' needs' : 's need') + ' repair</u></div>' +
+          '<div class="pgh-sub">' + n + ' tool' + (n === 1 ? '' : 's') + (out ? ', ' + out + ' checked out' : '') + '</div>'
+        : '<div class="pgh-big"><span id="gx-eq-n">' + n + '</span><u>tool' + (n === 1 ? '' : 's') + ', all working</u></div>' +
+          '<div class="pgh-sub">' + (out ? out + ' checked out right now' : 'Nothing checked out') + '</div>') +
+        '<div class="pgh-acts">' + (window.HHScan ? '<button type="button" onclick="HHScan.open(\'sheet\')">' + ic('qr-code', 18) + 'Scan a tool</button>' : '') +
+          (fix && mgr() ? '<button type="button" onclick="assetTab(\'maintenance\')">See repairs</button>' : '') + '</div>'
         // No tools at all: a sentence in place of "0 tools" and the "0 checked out" pill.
         : '<div class="gx-none"><div class="gx-say">No tools added yet</div><div class="pgh-sub">Add each tool once, then the team checks it out and back in here.</div></div>') + seg });
-    if(n && from !== n && window.hqHero.phone()) window.hqHero.count($('gx-eq-n'), n, function(x){ return String(Math.round(x)); }, from);
-    heroLast = n;
+    var big = fix || n; if(n && from !== big && window.hqHero.phone()) window.hqHero.count($('gx-eq-n'), big, function(x){ return String(Math.round(x)); }, from);
+    heroLast = fix || n;
   }
   window.fdToolsSeg = function(k, btn){
     var th = btn && btn.parentNode.querySelector('.gx-th'), i = k === 'mine' ? 1 : k === 'requests' ? 2 : 0;
@@ -192,7 +197,7 @@
   function detailHtml(i){
     var h = (i.history || []).slice(-6).reverse();
     return '<div class="tl-detail" id="fd-tl-d-' + esc(i.tag) + '">' + (i.notes ? '<div>' + esc(i.notes) + '</div>' : '') +
-      '<ul>' + h.map(function(e){ return '<li><strong>' + esc(e.type || 'Update') + '</strong> <span>' + esc(F().when(e.date, e.ts, true)) + (e.employee ? ' · ' + esc(e.employee) : '') + (e.condition ? ' · ' + esc(e.condition) : '') + (e.location ? ' · kept at ' + esc(e.location) : '') + (e.notes ? ' · ' + esc(e.notes) : '') + '</span></li>'; }).join('') + '</ul>' +
+      '<ul>' + h.map(function(e){ return '<li><strong>' + esc(e.type || 'Update') + '</strong> <span>' + esc(F().when(e.date, e.ts, true)) + (e.employee ? ', ' + esc(e.employee) : '') + (e.condition ? ', ' + esc(e.condition) : '') + (e.location ? ', kept at ' + esc(e.location) : '') + (e.notes ? ', ' + esc(e.notes) : '') + '</span></li>'; }).join('') + '</ul>' +
       (typeof assetFileLinks === 'function' ? assetFileLinks(i.files) : '') + '</div>';
   }
   // The list card (Home style, css/pp-cards.css): a label, one headline (what needs attention), a dot legend of where
@@ -219,7 +224,7 @@
       (list.length ? '<div class="pc-rows tl-rows">' + list.map(function(i){
         var t = esc(i.tag);
         return '<div class="tl-row' + (FT.sel === i.tag ? ' sel' : '') + '" data-tag="' + t + '" role="button" tabindex="0" aria-label="' + esc((i.asset || i.tag) + ', ' + (PILL[i.status] || [0, i.status])[1]) + '" onclick="fdToolsRow(\'' + t + '\')" onkeydown="if(event.key===\'Enter\'&&event.target===this)fdToolsRow(\'' + t + '\')">' +
-          '<span class="tl-item">' + tileHtml(i) + '<span class="gl">' + ic(F().itemIcon(i), 22) + '</span><span><strong>' + esc(i.asset || 'Unnamed tool') + '</strong><small>' + t + ' · ' + esc(i.category || 'Other') + '</small>' + lineHtml(i) + '</span></span>' +
+          '<span class="tl-item">' + tileHtml(i) + '<span class="gl">' + ic(F().itemIcon(i), 22) + '</span><span><strong>' + esc(i.asset || 'Unnamed tool') + '</strong><small>' + t + ', ' + esc(i.category || 'Other') + '</small>' + lineHtml(i) + '</span></span>' +
           '<span class="tl-st">' + pill(i.status) + '</span><span class="tl-where">' + whereHtml(i) + '</span><span class="tl-act">' + actHtml(i) + '</span><span class="gx-act">' + phActHtml(i) + '</span></div>' + (FT.open[i.tag] ? detailHtml(i) : '');
       }).join('') + '</div>' : FT.mine && !FT.q && !FT.status && !FT.cat ? '' : '<div class="pc-s tl-none"><b>Nothing matches.</b> Try another search or filter.</div>') +
       '<div class="tl-foot"><span>Showing ' + list.length + ' of ' + total + '</span><span>Tap a row for details' + (mgr() ? '; ⋯ for edit, truck and QR' : '') + '</span></div>';
@@ -244,8 +249,8 @@
     var f = F(), t = esc(i.tag), ret = lastOf(i, ['Check In']), month = assetToday().slice(0, 7);
     var outs = (i.history || []).filter(function(e){ return e.type === 'Check Out' && String(e.date || '').slice(0, 7) === month; }).length;
     var loc = window.hqAssetLocation(i);
-    var head = '<div class="tl-p-h"><span class="gl">' + ic(f.itemIcon(i), 26) + '</span><div><strong id="fd-tl-p-t">' + esc(i.asset || 'Unnamed tool') + '</strong><small>' + t + ' · ' + esc(i.category || 'Other') + '</small></div><button type="button" class="fx-btn ghost" aria-label="Close" onclick="fdToolsClose()">' + ic('x', 18) + '</button></div>' +
-      '<div class="tl-facts"><div><span>Last returned</span><b>' + (ret ? esc(f.when(ret.date)) + (ret.employee ? ' · ' + esc(f.first(ret.employee)) : '') : '—') + '</b></div><div><span>Condition</span><b>' + esc(i.condition || 'Good') + '</b></div>' +
+    var head = '<div class="tl-p-h"><span class="gl">' + ic(f.itemIcon(i), 26) + '</span><div><strong id="fd-tl-p-t">' + esc(i.asset || 'Unnamed tool') + '</strong><small>' + t + ', ' + esc(i.category || 'Other') + '</small></div><button type="button" class="fx-btn ghost" aria-label="Close" onclick="fdToolsClose()">' + ic('x', 18) + '</button></div>' +
+      '<div class="tl-facts"><div><span>Last returned</span><b>' + (ret ? esc(f.when(ret.date)) + (ret.employee ? ', ' + esc(f.first(ret.employee)) : '') : '—') + '</b></div><div><span>Condition</span><b>' + esc(i.condition || 'Good') + '</b></div>' +
       '<div><span>Out this month</span><b>' + outs + ' time' + (outs === 1 ? '' : 's') + '</b></div><div><span>Location</span><b>' + esc(loc || 'Shop') + '</b>' + (mgr() ? '<button type="button" class="fx-link" onclick="fdToolsLocation(\'' + t + '\')">Edit</button>' : '') + '</div></div>';
     var cond = function(){ return '<div class="fx-field"><span class="lbl" id="fd-tl-cond-l">' + (FT.mode === 'out' ? 'Condition as it leaves' : 'Condition coming back') + '</span><div class="fx-seg tl-cond" role="radiogroup" aria-labelledby="fd-tl-cond-l">' + [['Good', 'Good'], ['Fair', 'Fair'], ['Poor', 'Poor'], ['Needs Repair', 'Repair']].map(function(c){ var on = FT.cond === c[0]; return '<button type="button" role="radio" aria-checked="' + on + '" class="' + (on ? 'on' : '') + '" onclick="fdToolsCond(\'' + c[0] + '\')">' + c[1] + '</button>'; }).join('') + '</div></div>'; };
     var photo = function(need){ return '<label class="tl-drop">' + (FT.photo ? '<img src="' + esc(FT.photoUrl || '') + '" alt="">' : ic('camera', 22)) + '<span>' + (FT.photo ? esc(FT.photo.name || 'Photo added') + '<small>Tap to change</small>' : 'Add a photo<small>' + (need ? 'Needed when something’s off' : 'Optional unless something’s off') + '</small>') + '</span><input type="file" id="fd-tl-file" accept="image/*" capture="environment" aria-label="Add a photo" onchange="fdToolsPhoto(this)"></label>'; };
@@ -264,7 +269,7 @@
       foot = '<button type="button" class="fx-btn primary lg" id="fd-tl-go" onclick="fdToolsSubmit()">Return ' + t + '</button><p class="tl-rule">Damaged or poor-condition tools need a note and photo.</p>';
     }else{
       var h = (i.history || []).slice(-5).reverse();
-      body = '<div class="fx-field"><span class="lbl">Status</span><div>' + pill(i.status) + '</div></div><div class="fx-field"><span class="lbl">Recent history</span><ul class="tl-p-hist">' + h.map(function(e){ return '<li>' + esc(e.type || 'Update') + ' <span>· ' + esc(f.when(e.date, e.ts, true)) + (e.employee ? ' · ' + esc(e.employee) : '') + (e.notes ? ' · ' + esc(e.notes) : '') + '</span></li>'; }).join('') + '</ul></div>';
+      body = '<div class="fx-field"><span class="lbl">Status</span><div>' + pill(i.status) + '</div></div><div class="fx-field"><span class="lbl">Recent history</span><ul class="tl-p-hist">' + h.map(function(e){ return '<li>' + esc(e.type || 'Update') + ' <span>· ' + esc(f.when(e.date, e.ts, true)) + (e.employee ? ', ' + esc(e.employee) : '') + (e.notes ? ', ' + esc(e.notes) : '') + '</span></li>'; }).join('') + '</ul></div>';
       foot = mgr() ? '<button type="button" class="fx-btn" onclick="assetLogMaintenanceFor(\'' + t + '\')">' + ic('settings', 18) + 'Log maintenance</button>' : '';
     }
     return '<div class="tl-panel-scrim" onclick="fdToolsClose()"></div><aside class="fx-card tl-panel" role="dialog" aria-labelledby="fd-tl-p-t">' + head + '<div class="tl-p-b">' + body + '</div>' + (foot ? '<div class="tl-p-f">' + foot + '</div>' : '') + '</aside>';
@@ -373,7 +378,7 @@
       }
       if($('fd-tl-file') && $('fd-tl-file').files && $('fd-tl-file').files.length) e.files = await assetUploadFiles('fd-tl-file', e.id, i.tag, '');
       await assetSaveEntry(e);
-      (window.pwShowToast || hhToast)(FT.mode === 'out' ? '✓ ' + i.tag + ' checked out to ' + e.employee + (e.goingOn ? ' · ' + e.goingOn : '') : '✓ ' + i.tag + ' returned' + (e.status === 'Needs Repair' ? ', flagged for repair' : ''), 'green');
+      (window.pwShowToast || hhToast)(FT.mode === 'out' ? '✓ ' + i.tag + ' checked out to ' + e.employee + (e.goingOn ? ', ' + e.goingOn : '') : '✓ ' + i.tag + ' returned' + (e.status === 'Needs Repair' ? ', flagged for repair' : ''), 'green');
       FT.sel = ''; FT.busy = false;
       try{ assetRenderAll(); }catch(x){ render(); }
     }catch(err){
@@ -389,7 +394,7 @@
     if(!d){ d = document.createElement('div'); d.id = 'fd-loc-dlg'; d.className = 'sa-dialog fd-view'; d.hidden = true; document.body.appendChild(d); d.addEventListener('click', function(e){ if(e.target === d) truckCloseDialog(d); }); }
     var known = {}; items().forEach(function(x){ var l = window.hqAssetLocation(x); if(l) known[l] = 1; });
     d.innerHTML = '<div class="sa-dialog-card" role="dialog" aria-modal="true" aria-labelledby="fd-loc-t"><div class="sa-dialog-head"><h5 id="fd-loc-t">Where is ' + esc(i.tag) + ' kept?</h5><button type="button" class="m-icon-btn" aria-label="Close" data-x>' + ic('x', 22) + '</button></div>' +
-      '<form class="sa-dialog-body" novalidate><div class="fx-field"><label for="fd-loc-in">Location</label><input class="fx-input field-input" id="fd-loc-in" list="fd-loc-list" maxlength="60" placeholder="e.g. Shop · rack B" value="' + esc(window.hqAssetLocation(i)) + '"><datalist id="fd-loc-list">' + Object.keys(known).sort().map(function(l){ return '<option value="' + esc(l) + '">'; }).join('') + '</datalist></div>' +
+      '<form class="sa-dialog-body" novalidate><div class="fx-field"><label for="fd-loc-in">Location</label><input class="fx-input field-input" id="fd-loc-in" list="fd-loc-list" maxlength="60" placeholder="e.g. Shop, rack B" value="' + esc(window.hqAssetLocation(i)) + '"><datalist id="fd-loc-list">' + Object.keys(known).sort().map(function(l){ return '<option value="' + esc(l) + '">'; }).join('') + '</datalist></div>' +
       '<div class="fo-dialog-actions"><button type="button" class="btn-secondary" data-x>Cancel</button><button type="submit" class="btn-primary">Save location</button></div></form></div>';
     d.querySelectorAll('[data-x]').forEach(function(b){ b.onclick = function(){ truckCloseDialog(d); }; });
     d.querySelector('form').onsubmit = async function(ev){

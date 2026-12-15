@@ -236,7 +236,7 @@
     else if(!S.list.length) list = '<p class="pk-none">None yet. You sign in with your password everywhere.</p>';
     else list = S.list.map(function(r){
       var me = r.credential_id === mine();
-      return '<div class="pk-dev"><span class="pk-dev-ic" aria-hidden="true">' + devIcon(r.device_name) + '</span><div class="pk-dev-l"><strong>' + esc(r.device_name) + (me ? ' <em>This device</em>' : '') + '</strong><span>Added ' + esc(day(r.created_at)) + (r.last_used_at ? ' · used ' + esc(day(r.last_used_at)) : '') + '</span></div>' +
+      return '<div class="pk-dev"><span class="pk-dev-ic" aria-hidden="true">' + devIcon(r.device_name) + '</span><div class="pk-dev-l"><strong>' + esc(r.device_name) + (me ? ' <em>This device</em>' : '') + '</strong><span>Added ' + esc(day(r.created_at)) + (r.last_used_at ? ', used ' + esc(day(r.last_used_at)) : '') + '</span></div>' +
         '<button type="button" class="pk-rm" data-pk-rm="' + esc(r.id) + '" aria-label="Remove ' + esc(r.device_name) + '">Remove</button></div>';
     }).join('');
     return row('Sign In with ' + esc(bio().replace(/^[a-z]/, function(c){ return c.toUpperCase(); })), help, sw) +

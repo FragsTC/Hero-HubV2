@@ -337,7 +337,7 @@ const CASES = {
       }, inset);
       check(d.side, tag + 'not in Duo mode');
       check(/Received this week/.test(d.hero) && /\$900/.test(d.hero) && !/Still out/i.test(d.hero.split('\n').slice(0, 3).join(' ')), tag + 'hero ' + JSON.stringify(d.hero));
-      check(/Still Out/.test(d.aside) && /\$1,860/.test(d.aside) && /5 Overdue/.test(d.aside) && /Dylan H\./.test(d.aside), tag + 'side card ' + JSON.stringify(d.aside));
+      check(/Still out/.test(d.aside) && /\$1,860/.test(d.aside) && /5 Overdue/.test(d.aside) && /Dylan H\./.test(d.aside), tag + 'side card ' + JSON.stringify(d.aside));
       if (w === 1000) check(!d.top && d.list && d.weeks && d.twoUp && !d.pgm && !d.hold, tag + 'inner layout ' + JSON.stringify(d));
       else check(d.pgm && !d.top, tag + 'cover layout ' + JSON.stringify(d));
       check(!d.under.length && !d.hscroll, tag + 'under the dock ' + JSON.stringify(d.under));

@@ -24,9 +24,9 @@
       '<span class="hqd-act">' +
       '<button type="button" class="hqd-b" data-demo-persona></button>' +
       '<a class="hqd-b" href="tv.html?demo" target="_blank" rel="noopener">Shop TV</a>' +
-      '<button type="button" class="hqd-b" data-demo-exit>Exit Demo</button></span>';
+      '<button type="button" class="hqd-b" data-demo-exit>Exit demo</button></span>';
     var pb = b.querySelector('[data-demo-persona]');
-    pb.textContent = tech ? 'View as Manager' : 'View as Tech';
+    pb.textContent = tech ? 'View as manager' : 'View as tech';
     pb.onclick = function(){ location.href = location.pathname + (tech ? '?demo' : '?demo=tech'); };
     b.querySelector('[data-demo-exit]').onclick = exitDemo;
     document.body.insertBefore(b, document.body.firstChild);
@@ -41,8 +41,8 @@
       var el = els[i];
       if(el.closest && el.closest('#hq-demo-banner')) continue;
       for(var n = el.firstChild; n; n = n.nextSibling){
-        if(n.nodeType === 3 && LABEL.test(n.nodeValue.trim())) n.nodeValue = n.nodeValue.replace(LABEL, 'Exit Demo');
-        else if(n.nodeType === 1 && !n.children.length && LABEL.test((n.textContent || '').trim()) && !n.querySelector('svg')) n.textContent = 'Exit Demo';
+        if(n.nodeType === 3 && LABEL.test(n.nodeValue.trim())) n.nodeValue = n.nodeValue.replace(LABEL, 'Exit demo');
+        else if(n.nodeType === 1 && !n.children.length && LABEL.test((n.textContent || '').trim()) && !n.querySelector('svg')) n.textContent = 'Exit demo';
       }
     }
   }

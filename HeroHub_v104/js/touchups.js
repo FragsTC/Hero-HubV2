@@ -260,15 +260,15 @@
     return '<div class="tu-hhead"><h2 class="tu-title">Touch-Ups</h2>' +
       (thin.length ? '<div class="tu-thin">' + thin.join('') + '</div>' : '<div class="tu-thin is-none">' + esc(none) + '</div>') +
       seg('range', RANGES, hub.range, 'Range') + '<span class="tu-gsp"></span>' +
-      '<button type="button" class="btn-primary tu-log" data-tu-new>' + ic('plus', 20) + '<span>Log a Touch-Up</span></button></div>';
+      '<button type="button" class="btn-primary tu-log" data-tu-new>' + ic('plus', 20) + '<span>Log a touch-up</span></button></div>';
   }
   function toolsHtml(K){
-    var chips = [['', 'All Crews']].concat(crews.map(function(c){ return [c.id, c.name]; }));
+    var chips = [['', 'All crews']].concat(crews.map(function(c){ return [c.id, c.name]; }));
     var costTx = K.costN ? (laborRate ? 'Cost: <b>' + money(K.cost) + '</b>, about ' + Math.round(K.hrs) + ' hrs' : 'Refunds: <b>' + money(K.cost) + '</b>, ' + Math.round(K.hrs) + ' hrs (no labor rate)') : 'No cost logged in ' + rangeLab();
     return '<div class="tu-tools"><div class="tu-chips" role="group" aria-label="Crew">' + chips.map(function(c){
         var on = hub.crew === c[0]; return '<button type="button" class="tu-vchip" aria-pressed="' + on + '" data-tu-crew="' + esc(c[0]) + '">' + esc(c[1]) + '</button>'; }).join('') +
-      '<button type="button" class="tu-vchip" aria-pressed="' + hub.our + '" data-tu-our>Our Misses</button></div><span class="tu-gsp"></span>' +
-      '<span class="tu-cost">' + costTx + '</span><button type="button" class="tu-ratebtn" data-tu-rate data-no-tc>' + (laborRate ? 'Labor ' + money(laborRate) + '/hr' : 'Set Labor Rate') + '</button></div>';
+      '<button type="button" class="tu-vchip" aria-pressed="' + hub.our + '" data-tu-our>Our misses</button></div><span class="tu-gsp"></span>' +
+      '<span class="tu-cost">' + costTx + '</span><button type="button" class="tu-ratebtn" data-tu-rate data-no-tc>' + (laborRate ? 'Labor ' + money(laborRate) + '/hr' : 'Set labor rate') + '</button></div>';
   }
 
   // ---------- Touch-Ups by Week ----------
@@ -362,8 +362,8 @@
       }).join('') + '</div>';
     var shown = hub.techAll ? T : T.slice(0, 3);
     var phone = '<div class="tu-plist">' + shown.map(function(t){
-      return '<div class="tu-prow">' + (hub.techBy === 'crew' ? '' : av(t.name, true)) + '<div class="tu-pm"><b>' + esc(t.name) + '</b><span>' + plural(t.n, 'touch-up', 'touch-ups') + (t.top ? ' · ' + esc(t.top) : '') + '</span></div><b class="tu-pv">' + (t.rate == null ? t.n : num(t.rate, 2)) + '</b></div>';
-    }).join('') + (T.length > 3 ? '<button type="button" class="tu-more" data-tu-techall>' + (hub.techAll ? 'Show Fewer' : 'See All ' + T.length) + '</button>' : '') + '</div>';
+      return '<div class="tu-prow">' + (hub.techBy === 'crew' ? '' : av(t.name, true)) + '<div class="tu-pm"><b>' + esc(t.name) + '</b><span>' + plural(t.n, 'touch-up', 'touch-ups') + (t.top ? ', ' + esc(t.top) : '') + '</span></div><b class="tu-pv">' + (t.rate == null ? t.n : num(t.rate, 2)) + '</b></div>';
+    }).join('') + (T.length > 3 ? '<button type="button" class="tu-more" data-tu-techall>' + (hub.techAll ? 'Show fewer' : 'See All ' + T.length) + '</button>' : '') + '</div>';
     return desk + phone;
   }
 
@@ -397,7 +397,7 @@
     }).join('');
     var B = C.best, say = B ? B.x.c.name + ' has ' + B.x.n + ' of the ' + B.tot + ' ' + lc(name(MISS, B.k)) + ' misses.' : 'No cause stands out on one ' + (C.byCrew ? 'crew' : 'tech') + ' yet.';
     return '<div class="tu-gb"><div class="tu-heat" style="' + g + '">' + head + body + '</div><div class="tu-heatf"><span>' + esc(say) + '</span>' +
-      (B ? '<button type="button" class="tu-sbtn" data-tu-cluster>Open a Problem</button>' : '') + '</div></div>';
+      (B ? '<button type="button" class="tu-sbtn" data-tu-cluster>Open a problem</button>' : '') + '</div></div>';
   }
 
   // ---------- Open Touch-Ups ----------
@@ -416,7 +416,7 @@
     var desk = '<div class="tu-tbl tu-open-tbl"><div class="tu-th"><span>Customer</span><span class="tu-c-addr">Address</span><span>Cause</span><span class="tu-c-crew">Crew</span><span>Status</span><span>Return visit</span><span>Verdict</span></div>' +
       list.map(function(r){
         var s = st(r), date = s === 'fixed' ? (r.fixedOn ? fmtDate(r.fixedOn) : 'Fixed') : r.schedDate ? fmtDate(r.schedDate) : 'No date';
-        return '<button type="button" class="tu-tr" data-tu-open="' + esc(r.id) + '"><span class="tu-cust"><b>' + esc(r.customer || 'Touch-Up') + '</b><small>' + esc([name(SRC, r.source), ago(reportedOn(r))].filter(Boolean).join(' · ')) + '</small><small class="tu-c-addr2">' + esc(r.address || '') + '</small></span>' +
+        return '<button type="button" class="tu-tr" data-tu-open="' + esc(r.id) + '"><span class="tu-cust"><b>' + esc(r.customer || 'Touch-Up') + '</b><small>' + esc([name(SRC, r.source), ago(reportedOn(r))].filter(Boolean).join(', ')) + '</small><small class="tu-c-addr2">' + esc(r.address || '') + '</small></span>' +
           '<span class="tu-c-addr">' + esc(r.address || '') + '</span><span class="tu-labs">' + (r.miss || []).slice(0, 2).map(function(k){ return lab(name(MISS, k) || k); }).join('') + '</span>' +
           '<span class="tu-c-crew">' + avs(r) + '</span><span>' + statusLab(r) + '</span><span class="tu-date' + (s === 'open' ? ' is-none' : '') + '">' + esc(date) + '</span><span>' + verdictLab(r) + '</span></button>';
       }).join('') + '</div>';
@@ -439,7 +439,7 @@
   function repeatHtml(R){
     if(!R.length) return '<div class="tu-gb"><p class="tu-empty">No home has needed a second touch-up in 12 months.</p></div>';
     return '<div class="tu-tbl tu-rep-tbl"><div class="tu-th"><span>Home</span><span class="r">Visits</span></div>' + R.slice(0, 6).map(function(h){
-      return '<div class="tu-tr"><span class="tu-home-c"><b>' + esc(h.addr) + '</b><span>' + (h.same.length ? lab('Same cause twice', 'is-bad') : '') + '<small>' + esc([h.causes, h.crew].filter(Boolean).join(' · ')) + '</small></span></span><b class="r tu-big">' + h.n + '</b></div>';
+      return '<div class="tu-tr"><span class="tu-home-c"><b>' + esc(h.addr) + '</b><span>' + (h.same.length ? lab('Same cause twice', 'is-bad') : '') + '<small>' + esc([h.causes, h.crew].filter(Boolean).join(', ')) + '</small></span></span><b class="r tu-big">' + h.n + '</b></div>';
     }).join('') + '</div><p class="tu-say tu-pad">Add a note in ServiceMinder so the next crew knows what went wrong last time.</p>';
   }
 
@@ -500,7 +500,7 @@
   function patternsHtml(list){
     if(!list.length) return '';
     return '<div class="tu-pats">' + list.slice(0, 3).map(function(p, i){
-      return '<div class="tu-pat is-' + p.tone + '"><i class="tu-gdot"></i><div><b>' + esc(p.title) + '</b><p>' + esc(p.body) + '</p><div class="tu-pat-a"><button type="button" class="tu-sbtn is-pri" data-tu-pat="' + i + '">Open a Problem</button><button type="button" class="tu-sbtn is-quiet" data-tu-dismiss="' + esc(p.key) + '">Dismiss</button></div></div></div>';
+      return '<div class="tu-pat is-' + p.tone + '"><i class="tu-gdot"></i><div><b>' + esc(p.title) + '</b><p>' + esc(p.body) + '</p><div class="tu-pat-a"><button type="button" class="tu-sbtn is-pri" data-tu-pat="' + i + '">Open a problem</button><button type="button" class="tu-sbtn is-quiet" data-tu-dismiss="' + esc(p.key) + '">Dismiss</button></div></div></div>';
     }).join('') + '</div>';
   }
 
@@ -530,7 +530,7 @@
       return '<button type="button" class="tu-tr tu-prob" data-tu-prob="' + esc(p.id) + '"><span class="tu-pt"><span class="tu-ptl"><b>' + esc(p.title) + '</b>' + scope.map(function(x){ return lab(x); }).join('') + '<small>' + plural(S.linked, 'touch-up', 'touch-ups') + '</small></span>' +
         '<span class="tu-why"><b>Why: </b>' + esc(p.why || 'Not found yet.') + '</span><span class="tu-why"><b>Fix: </b>' + esc(p.fix || 'Not set') + '</span></span>' +
         '<span class="tu-who">' + (p.owner_name ? av(p.owner_name) : '') + '<span><b>' + esc(p.owner_name || 'No owner') + '</b><small>' + esc(fd ? 'Since ' + shortDate(fd) : 'Opened ' + shortDate(String(p.created_at || today()).slice(0, 10))) + '</small></span></span>' +
-        '<span class="tu-bas">' + bar('Before', S.b, 'is-neu') + bar(S.al, S.a, S.a > S.b ? 'is-high' : '') + '<span>a week · <b class="' + (S.d == null ? '' : S.d > 0 ? 'is-up' : S.d < 0 ? 'is-down' : '') + '">' + esc(S.dt) + '</b></span></span>' +
+        '<span class="tu-bas">' + bar('Before', S.b, 'is-neu') + bar(S.al, S.a, S.a > S.b ? 'is-high' : '') + '<span>a week, <b class="' + (S.d == null ? '' : S.d > 0 ? 'is-up' : S.d < 0 ? 'is-down' : '') + '">' + esc(S.dt) + '</b></span></span>' +
         '<span class="tu-res">' + lab(sl[0], sl[1]) + '<small>' + esc(S.note) + '</small></span>' +
         '<span class="tu-pcard"><span class="tu-pch"><b>' + esc(p.title) + '</b>' + lab(sl[0], sl[1]) + '</span><span class="tu-why"><b>Fix: </b>' + esc(p.fix || 'Not set yet.') + '</span><span class="tu-pba">' + num(S.b, 2) + ic('chevron-right', 16) + '<b>' + num(S.a, 2) + '</b> a week <b class="' + (S.d == null ? '' : S.d > 0 ? 'is-up' : S.d < 0 ? 'is-down' : '') + '">' + esc(S.dt) + '</b></span></span></button>';
     }).join('');
@@ -538,11 +538,11 @@
     var tabs = seg('probf', [['all', 'All'], ['investigating', 'Investigating'], ['measuring', 'Measuring'], ['done', 'Done']], hub.probF, 'Filter problems', true);
     var empty = problems.length ? '<div class="tu-gb tu-none"><b>None here</b><p>No problems with that result.</p></div>'
       : '<div class="tu-gb tu-none"><b>No problems logged yet</b><p>When a pattern shows up, open a problem: say why it happens, the fix you’re trying and who owns it. The weekly rate before and after the fix tells you if it worked.</p></div>';
-    return grp({ title: 'Problems and Fixes', dot: '#579bfc', n: counts_.all, sub: 'Before is the 8 weeks ahead of the fix', pane: 'problems', cls: 'tu-a-prob',
-      tools: tabs + '<button type="button" class="btn-primary tu-log is-sm" data-tu-newprob>' + ic('plus', 18) + '<span>Log a Problem</span></button>',
+    return grp({ title: 'Problems and fixes', dot: '#579bfc', n: counts_.all, sub: 'Before is the 8 weeks ahead of the fix', pane: 'problems', cls: 'tu-a-prob',
+      tools: tabs + '<button type="button" class="btn-primary tu-log is-sm" data-tu-newprob>' + ic('plus', 18) + '<span>Log a problem</span></button>',
       body: (pats.length ? '<div class="tu-pats-h">Patterns to Look At</div>' + patternsHtml(pats) : '') +
         (list.length ? '<div class="tu-tbl tu-prob-tbl"><div class="tu-th"><span>Problem, why and fix</span><span>Owner</span><span>Rate before and after</span><span>Result</span></div>' + tableRows + '</div>' : empty) +
-        '<button type="button" class="btn-secondary tu-log-p" data-tu-newprob>' + ic('plus', 18) + '<span>Log a Problem</span></button>' });
+        '<button type="button" class="btn-secondary tu-log-p" data-tu-newprob>' + ic('plus', 18) + '<span>Log a problem</span></button>' });
   }
 
   // ---------- the hub ----------
@@ -557,12 +557,12 @@
   function teachHtml(){
     var bars = [3, 5, 2, 4, 6, 3, 4, 2, 5, 3, 2, 4, 3, 1, 2, 3].map(function(v){ return '<i style="height:' + (v * 14) + '%"></i>'; }).join('');
     var step = function(icn, t, s){ return '<li><span class="tu-teach-i">' + ic(icn, 20) + '</span><span><b>' + t + '</b><small>' + s + '</small></span></li>'; };
-    return '<section class="tu-grp tu-teach" aria-label="How Touch-Ups Work"><div class="tu-teach-in"><div class="tu-teach-tx"><h3 class="tu-teach-h">Every return visit, in one place</h3>' +
+    return '<section class="tu-grp tu-teach" aria-label="How Touch-Ups work"><div class="tu-teach-in"><div class="tu-teach-tx"><h3 class="tu-teach-h">Every return visit, in one place</h3>' +
       '<p>Log a touch-up whenever the call center, a text, an email or a customer reports a miss. Give it a verdict and a return date, and mark it fixed when the crew has been back.</p><ul>' +
       step('calendar-event', 'Touch-Ups by Week', 'Split into our miss, not our fault and goodwill, with the cost of each return visit.') +
       step('users', 'Causes, crews and repeat homes', 'Which misses keep coming back, on which crew, and the homes that needed a second visit.') +
       step('activity', 'Problems and fixes', 'Name a problem, try a fix, and see the weekly rate before and after.') +
-      '</ul><button type="button" class="btn-primary tu-log" data-tu-new>' + ic('plus', 20) + '<span>Log a Touch-Up</span></button></div>' +
+      '</ul><button type="button" class="btn-primary tu-log" data-tu-new>' + ic('plus', 20) + '<span>Log a touch-up</span></button></div>' +
       '<div class="tu-ghost" aria-hidden="true"><div class="tu-ghost-b">' + bars + '</div><span>Your weekly chart fills in here</span></div></div></section>';
   }
   function hubHtml(){
@@ -572,17 +572,17 @@
     var ptabs = '<div class="tu-ptabs" role="tablist" aria-label="Show">' + [['overview', 'Overview', ''], ['open', 'Open', nOpen], ['problems', 'Problems', problems.length]].map(function(t){
       var on = hub.pane === t[0]; return '<button type="button" role="tab" aria-selected="' + on + '" data-tu-pane-b="' + t[0] + '">' + t[1] + (t[2] ? ' <span class="tu-ptn">' + t[2] + '</span>' : '') + '</button>'; }).join('') + '</div>';
     var phoneTools = '<div class="tu-ptools" data-tu-pane="overview">' + seg('range', RANGES, hub.range, 'Range') + toolsHtml(K) + '</div>';
-    var openTabs = seg('filter', [['open', 'Open'], ['date', 'No Date'], ['scheduled', 'Scheduled'], ['fixed', 'Fixed']], filter, 'Show', true);
+    var openTabs = seg('filter', [['open', 'Open'], ['date', 'No date'], ['scheduled', 'Scheduled'], ['fixed', 'Fixed']], filter, 'Show', true);
     return head + ptabs + '<div class="tu-hub" data-pane="' + hub.pane + '">' + phoneTools + kpiCardHtml(K) +
       grp({ title: 'Touch-Ups by Week', dot: '#579bfc', n: K.n, sub: 'In ' + rangeLab() + ', 26 weeks shown', pane: 'overview', cls: 'tu-a-week',
         tools: seg('measure', [['count', 'Count'], ['per', 'Per $10k'], ['cost', 'Cost']], hub.measure, 'Measure'),
         body: '<div class="tu-gb"><div class="tu-only-desk">' + chartHtml(26) + '</div><div class="tu-only-phone">' + chartHtml(13, true) + '</div></div>' }) +
-      grp({ title: 'By Cause', dot: '#fdab3d', n: causeData().length, sub: 'Tick is the ' + rangeLab() + ' before', pane: 'overview', cls: 'tu-a-cause', body: causeHtml() }) +
+      grp({ title: 'By cause', dot: '#fdab3d', n: causeData().length, sub: 'Tick is the ' + rangeLab() + ' before', pane: 'overview', cls: 'tu-a-cause', body: causeHtml() }) +
       grp({ title: 'Open Touch-Ups', dot: '#df2f4a', n: nOpen, sub: 'Oldest first, overdue on top', pane: 'open', cls: 'tu-a-open', tools: openTabs, body: openHtml() }) +
       grp({ title: 'By Tech', dot: '#00c875', n: techData().length, sub: 'Everyone on the crew shares a touch-up. Per $10k uses the crew’s produced revenue.', pane: 'overview', cls: 'tu-a-tech',
         tools: seg('techby', [['tech', 'Tech'], ['crew', 'Crew']], hub.techBy, 'Group by'), body: techHtml() }) +
-      grp({ title: 'Where Misses Cluster', dot: '#0074ba', sub: 'Our misses by cause and crew, no verdict yet counts too', cls: 'tu-a-clu', body: clusterHtml() }) +
-      grp({ title: 'Repeat Homes', dot: '#fdab3d', n: R.length, sub: 'More than one touch-up in 12 months', pane: 'overview', cls: 'tu-a-rep', body: repeatHtml(R) }) +
+      grp({ title: 'Where misses cluster', dot: '#0074ba', sub: 'Our misses by cause and crew, no verdict yet counts too', cls: 'tu-a-clu', body: clusterHtml() }) +
+      grp({ title: 'Repeat homes', dot: '#fdab3d', n: R.length, sub: 'More than one touch-up in 12 months', pane: 'overview', cls: 'tu-a-rep', body: repeatHtml(R) }) +
       problemsHtml(pats) + '</div>';
   }
 
@@ -651,7 +651,7 @@
     }
     var actions = !mgr ? [{ label: 'Close', kind: 'text', run: function(){} }]
       : s === 'fixed' ? [{ label: 'Delete', kind: 'text', run: function(){ remove(r, sheet); return false; } }, { label: 'Reopen', kind: 'outlined', run: function(){ return save(r, { status: r.schedDate ? 'scheduled' : 'open', fixedOn: '', fixedBy: '' }).then(function(){ snack('Reopened'); return true; }); } }, { label: 'Save', kind: 'filled', run: function(){ return saveDetail(false); } }]
-      : [{ label: 'Delete', kind: 'text', run: function(){ remove(r, sheet); return false; } }, { label: 'Mark Fixed', kind: 'outlined', run: function(){ return saveDetail(true); } }, { label: 'Save', kind: 'filled', run: function(){ return saveDetail(false); } }];
+      : [{ label: 'Delete', kind: 'text', run: function(){ remove(r, sheet); return false; } }, { label: 'Mark fixed', kind: 'outlined', run: function(){ return saveDetail(true); } }, { label: 'Save', kind: 'filled', run: function(){ return saveDetail(false); } }];
     var sheet = window.hhSheet({ title: 'Touch-Up', body: body, wide: 520, actions: actions });
   }
   // Manager-only fields on one touch-up: the crew (team) it was, the cost of the return visit, the problem it belongs to.
@@ -764,7 +764,7 @@
         });
       }).catch(function(e){ snack('Couldn’t log it: ' + errText(e), { kind: 'error' }); return false; });
     }
-    window.hhSheet({ title: 'Log a Touch-Up', body: body, wide: 520, actions: [{ label: 'Cancel', kind: 'text', run: function(){} }, { label: 'Log Touch-Up', kind: 'filled', run: submit }] });
+    window.hhSheet({ title: 'Log a touch-up', body: body, wide: 520, actions: [{ label: 'Cancel', kind: 'text', run: function(){} }, { label: 'Log touch-up', kind: 'filled', run: submit }] });
     setTimeout(function(){ var c = body.querySelector('#tu-customer'); if(c) c.focus(); }, 250);
   }
 
@@ -839,7 +839,7 @@
         return Promise.all([loadProblems(true), d.link ? load() : null]).then(function(){ paint(); return true; });
       }).catch(function(e){ snack('Couldn’t save: ' + errText(e), { kind: 'error' }); return false; });
     }
-    var actions = [{ label: 'Cancel', kind: 'text', run: function(){} }, { label: p ? 'Save' : 'Log Problem', kind: 'filled', run: submit }];
+    var actions = [{ label: 'Cancel', kind: 'text', run: function(){} }, { label: p ? 'Save' : 'Log problem', kind: 'filled', run: submit }];
     if(p) actions.unshift({ label: 'Delete', kind: 'text', run: function(){ removeProblem(p, sheet); return false; } });
     var sheet = window.hhSheet({ title: p ? 'Problem' : 'Log a problem', body: body, wide: 560, actions: actions });
     setTimeout(function(){ var c = body.querySelector('#tp-title'); if(c && !p) c.focus(); }, 250);
@@ -858,7 +858,7 @@
     var body = document.createElement('div'); body.className = 'tu-form';
     body.innerHTML = '<label class="m3-field"><span>Labor Rate, Dollars an Hour</span><input id="tu-rate" type="number" inputmode="decimal" min="0.5" max="500" step="0.5" placeholder="Loaded hourly cost" value="' + (laborRate || '') + '"></label>' +
       '<p class="tu-quiet">Cost of a touch-up = return-visit minutes ÷ 60 × people sent × this rate, plus any refund or credit.</p>';
-    window.hhSheet({ title: 'Labor Rate', body: body, wide: 440, actions: [{ label: 'Cancel', kind: 'text', run: function(){} }, { label: 'Save', kind: 'filled', run: function(){
+    window.hhSheet({ title: 'Labor rate', body: body, wide: 440, actions: [{ label: 'Cancel', kind: 'text', run: function(){} }, { label: 'Save', kind: 'filled', run: function(){
       var inp = body.querySelector('#tu-rate'), raw = String(inp.value).trim(), r = Number(raw);
       // A blank field (or one the browser couldn't read as a number) is not a rate of 0.
       if(!raw || (inp.validity && inp.validity.badInput)){ snack('Enter the labor rate in dollars an hour.', { kind: 'error' }); inp.focus(); return false; }
@@ -892,7 +892,7 @@
   }
   function start(){
     var fabTries = 0;
-    (function fab(){ if(window.hhFab) window.hhFab('touchups', { label: 'Log a Touch-Up', icon: 'plus', show: isMgr, run: openForm }); else if(fabTries++ < 40) setTimeout(fab, 100); })();
+    (function fab(){ if(window.hhFab) window.hhFab('touchups', { label: 'Log a touch-up', icon: 'plus', show: isMgr, run: openForm }); else if(fabTries++ < 40) setTimeout(fab, 100); })();
     var tries = 0;
     (function wait(){ if(window.authUser && db()){ load(); } else if(tries++ < 120) setTimeout(wait, 500); })();
   }

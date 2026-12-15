@@ -99,7 +99,7 @@
     var mx = list[0].amt || 1, tot = sum(list, function(t){ return t.amt; }) || 1, top = list[0];
     var pct = Math.round(top.amt / tot * 100), now = month === monthKey(new Date());
     return '<div class="up-types">' + list.map(function(t, i){
-        return '<div class="up-tr" title="' + esc(t.name + ' · ' + plural(t.n, 'upsell') + ' · ' + money(t.amt)) + '"><span class="up-tn">' + esc(t.name) + '<span> · ' + t.n + '</span></span>'
+        return '<div class="up-tr" title="' + esc(t.name + ', ' + plural(t.n, 'upsell') + ', ' + money(t.amt)) + '"><span class="up-tn">' + esc(t.name) + '<span>, ' + t.n + '</span></span>'
           + '<span class="up-track"><i style="--w:' + (t.amt / mx).toFixed(4) + ';--i:' + Math.min(i, 10) + '"></i></span><b>' + money(t.amt) + '</b></div>';
       }).join('') + '</div>'
       + (list.length > 1 || appr.length > 1 ? '<p class="up-vnote"><span class="up-pill is-ok">Top seller</span><span>' + esc(top.name) + ' is ' + (pct >= 100 ? 'all' : pct + '%') + ' of ' + esc(longMonth(month)) + (now ? ' so far' : '') + '.</span></p>' : '');
@@ -122,13 +122,13 @@
     }
     return '<div class="up-months">' + vals.map(function(v, i){
         return '<button type="button" class="up-mc' + (i === 5 ? ' is-now' : '') + (v === best ? ' is-best' : '') + '" data-up-goto="' + v.k + '"'
-          + ' aria-label="' + esc(monthName(v.k) + ': ' + money(v.amt) + ' from ' + plural(v.n, 'approved upsell')) + '" title="' + esc(monthName(v.k) + ' · ' + money(v.amt) + ' · ' + plural(v.n, 'upsell')) + '">'
+          + ' aria-label="' + esc(monthName(v.k) + ': ' + money(v.amt) + ' from ' + plural(v.n, 'approved upsell')) + '" title="' + esc(monthName(v.k) + ', ' + money(v.amt) + ', ' + plural(v.n, 'upsell')) + '">'
           + '<span class="up-mbp"><i style="--h:' + Math.max(v.amt / mx * 100, v.amt ? 4 : 0).toFixed(2) + '%;--i:' + i + '"></i>'
           + (gl[i] ? '<s class="up-gtick' + (v.amt >= gl[i] ? ' is-hit' : '') + '" style="bottom:' + (gl[i] / mx * 100).toFixed(2) + '%" title="Goal ' + esc(money(gl[i])) + '"></s>' : '') + '</span>'
           + '<b>' + kMoney(v.amt) + '</b><span>' + esc(shortMonth(v.k)) + '</span></button>';
       }).join('') + '</div>'
       + '<p class="up-vnote"><span class="up-pill">Best month</span><span>' + esc(longMonth(best.k)) + ', ' + money(best.amt) + '.' + esc(tail) + '</span></p>'
-      + (gl.some(Boolean) ? '<p class="up-vnote up-gnote"><s class="up-gtick is-key" aria-hidden="true"></s><span>Dashes mark each month’s team goal · goal hit in ' + plural(vals.filter(function(v, i){ return gl[i] && v.amt >= gl[i]; }).length, 'month') + ' of these 6.</span></p>' : '');
+      + (gl.some(Boolean) ? '<p class="up-vnote up-gnote"><s class="up-gtick is-key" aria-hidden="true"></s><span>Dashes mark each month’s team goal, goal hit in ' + plural(vals.filter(function(v, i){ return gl[i] && v.amt >= gl[i]; }).length, 'month') + ' of these 6.</span></p>' : '');
   }
   function vizHtml(){ return view === 'month' ? vizMonth() : vizType(); }
 
@@ -194,18 +194,18 @@
       appr.forEach(function(x){ var k = x.staff_id || who(x); var t = by[k] || (by[k] = { name: who(x), amt: 0 }); t.amt += amt(x); });
       var list = Object.keys(by).map(function(k){ return by[k]; }).sort(function(a, b){ return b.amt - a.amt; });
       var top = list.slice(0, 4), rest = sum(list.slice(4), function(t){ return t.amt; });
-      top.forEach(function(t, i){ segs.push({ amt: t.amt, cls: 'k' + (i + 1), tip: t.name + ' · ' + money(t.amt) }); legend.push('<span><i class="k' + (i + 1) + '"></i>' + esc(String(t.name).split(/\s+/)[0]) + '</span>'); });
-      if(rest > 0){ segs.push({ amt: rest, cls: 'kx', tip: 'Everyone else · ' + money(rest) }); legend.push('<span><i class="kx"></i>Everyone else</span>'); }
+      top.forEach(function(t, i){ segs.push({ amt: t.amt, cls: 'k' + (i + 1), tip: t.name + ', ' + money(t.amt) }); legend.push('<span><i class="k' + (i + 1) + '"></i>' + esc(String(t.name).split(/\s+/)[0]) + '</span>'); });
+      if(rest > 0){ segs.push({ amt: rest, cls: 'kx', tip: 'Everyone else, ' + money(rest) }); legend.push('<span><i class="kx"></i>Everyone else</span>'); }
     } else {
       var mineAmt = sum(appr.filter(mine), amt), others = Math.max(sold - mineAmt, 0);
-      if(mineAmt > 0){ segs.push({ amt: mineAmt, cls: 'k1', tip: 'You · ' + money(mineAmt) }); legend.push('<span><i class="k1"></i>You ' + money(mineAmt) + '</span>'); }
-      if(others > 0){ segs.push({ amt: others, cls: 'kx', tip: 'Rest of the team · ' + money(others) }); legend.push('<span><i class="kx"></i>Rest of the team</span>'); }
+      if(mineAmt > 0){ segs.push({ amt: mineAmt, cls: 'k1', tip: 'You, ' + money(mineAmt) }); legend.push('<span><i class="k1"></i>You ' + money(mineAmt) + '</span>'); }
+      if(others > 0){ segs.push({ amt: others, cls: 'kx', tip: 'Rest of the team, ' + money(others) }); legend.push('<span><i class="kx"></i>Rest of the team</span>'); }
     }
     var scale = Math.max(goal, sold) || 1, x = 0;
     var bar = segs.map(function(sg, i){ var w = sg.amt / scale * 100, h = '<i class="' + sg.cls + '" style="left:' + x.toFixed(3) + '%;width:' + w.toFixed(3) + '%;--i:' + i + '" title="' + esc(sg.tip) + '"></i>'; x += w; return h; }).join('');
     var dl = daysLeft(month);
     var status_ = hit ? '<span class="up-pill is-ok">Goal hit</span><span>' + (sold > goal ? money(sold - goal) + ' over' : 'Right on target') + '</span>'
-      : '<b>' + money(left) + '</b><span> to go' + (now && dl ? ' · ' + dl + ' day' + (dl === 1 ? '' : 's') + ' left' : now ? '' : ' · ended') + '</span>';
+      : '<b>' + money(left) + '</b><span> to go' + (now && dl ? ', ' + dl + ' day' + (dl === 1 ? '' : 's') + ' left' : now ? '' : ', ended') + '</span>';
     return '<div class="up-goal' + (hit ? ' is-hit' : '') + '" id="up-goal">'
       + '<div class="up-goal-h"><span class="up-lbl">' + esc(longMonth(month)) + ' team goal</span>'
       + (mgr ? '<button type="button" class="rq-link up-goal-edit" data-up-goal-edit aria-label="Edit the ' + esc(longMonth(month)) + ' goal">Edit</button>' : '') + '</div>'
@@ -230,8 +230,8 @@
     // The goal's state in one line (it used to sit in the summary card under the hero): what's left and the days to do it,
     // or the goal hit. With no goal the bar's own "Set a goal" says it, so nothing more is added.
     var now = month === monthKey(new Date()), dl = daysLeft(month), st = '';
-    if(g.goal != null) st = sold >= g.goal ? 'Goal hit · ' + (sold > g.goal ? money(sold - g.goal) + ' over' : 'right on target')
-      : money(Math.max(g.goal - sold, 0)) + ' to go' + (now && dl ? ' · ' + dl + ' day' + (dl === 1 ? '' : 's') + ' left' : now ? '' : ' · ended');
+    if(g.goal != null) st = sold >= g.goal ? 'Goal hit, ' + (sold > g.goal ? money(sold - g.goal) + ' over' : 'right on target')
+      : money(Math.max(g.goal - sold, 0)) + ' to go' + (now && dl ? ', ' + dl + ' day' + (dl === 1 ? '' : 's') + ' left' : now ? '' : ', ended');
     var inner = '<span class="pgx-bar"><i style="--w:' + pct.toFixed(2) + '%"></i></span>'
       + '<span class="pgx-barl"><span>' + (mgr ? '' : 'Team ') + money(sold) + ' sold</span><span>' + (g.goal != null ? 'Goal ' + money(g.goal) : mgr ? 'Set a goal' : 'No goal set') + '</span></span>'
       + (st ? '<span class="pgx-gst">' + esc(st) + '</span>' : '');
@@ -275,17 +275,17 @@
           return row('<span class="pgh-aav' + (you ? ' is-me' : '') + '" aria-hidden="true">' + esc(initials(t.name)) + '</span>', esc(firstName(t.name)) + (you ? ' <em class="up-ha-you">You</em>' : ''),
             money(t.amt) + ' approved', ordinal(i + 1), 'up-ha-r' + (you ? ' is-me' : ''), i === 0 ? 'up-ha-1' : '');
         }).join('') + '</div>'
-          + (myI > 2 ? '<p class="up-ha-me">You’re ' + ordinal(myI + 1) + ' · ' + esc(money(list[myI].amt)) + ' approved</p>' : '');
+          + (myI > 2 ? '<p class="up-ha-me">You’re ' + ordinal(myI + 1) + ', ' + esc(money(list[myI].amt)) + ' approved</p>' : '');
       }
       return { title: 'Top sellers', meta: mo, label: 'Top sellers, ' + mo, cls: 'up-split', html: html };
     }
     var wait = inMonth.filter(function(x){ return status(x) === 'submitted'; });
     var rowsH = [];
-    if(appr.length) rowsH.push(row('<span class="pgh-aav is-me" aria-hidden="true">' + ic('check', 16) + '</span>', 'Approved', money(sum(appr, amt)) + ' · ' + plural(appr.length, 'upsell'), '+' + money2(sum(appr, earned)), '', 'is-ok'));
-    if(wait.length) rowsH.push(row('<span class="pgh-aav" aria-hidden="true">' + ic('clock-hour-4', 16) + '</span>', 'Waiting on a manager', money(sum(wait, amt)) + ' · ' + plural(wait.length, 'upsell'), 'earns ' + money2(sum(wait, earnsOf)), '', 'is-amber'));
+    if(appr.length) rowsH.push(row('<span class="pgh-aav is-me" aria-hidden="true">' + ic('check', 16) + '</span>', 'Approved', money(sum(appr, amt)) + ', ' + plural(appr.length, 'upsell'), '+' + money2(sum(appr, earned)), '', 'is-ok'));
+    if(wait.length) rowsH.push(row('<span class="pgh-aav" aria-hidden="true">' + ic('clock-hour-4', 16) + '</span>', 'Waiting on a manager', money(sum(wait, amt)) + ', ' + plural(wait.length, 'upsell'), 'earns ' + money2(sum(wait, earnsOf)), '', 'is-amber'));
     if(appr.length){
       var top = byType(appr)[0];
-      rowsH.push(row('<span class="pgh-aav" aria-hidden="true">' + ic('activity', 16) + '</span>', esc(top.name), money(top.amt) + ' · ' + plural(top.n, 'upsell'), 'Top', '', ''));
+      rowsH.push(row('<span class="pgh-aav" aria-hidden="true">' + ic('activity', 16) + '</span>', esc(top.name), money(top.amt) + ', ' + plural(top.n, 'upsell'), 'Top', '', ''));
     }
     return { title: 'Your month', meta: mo, label: 'Your upsells, ' + mo, cls: 'up-split',
       html: appr.length || wait.length ? '<div class="pgh-al">' + rowsH.slice(0, 3).join('') + '</div>'
@@ -329,7 +329,7 @@
         appr.length ? legend([['is-g', plural(appr.length, 'upsell') + ' approved'], ['', esc(money(sum(appr, amt))) + ' sold']]) : '<div class="pc-s">Log one after a job. It counts once a manager approves it.</div>',
         appr.length ? '<div class="pc-rows">' + appr.map(function(x){ return '<button type="button" class="pc-r" data-up-plist="approved" aria-label="' + esc((x.customer || label(x)) + ', see the full list') + '"><span class="pc-ic">' + ic('check', 20) + '</span><span class="pc-t"><b>' + esc(x.customer || label(x)) + '</b><span>' + esc((x.customer ? label(x) + ', ' : '') + (x.date ? new Date(String(x.date).slice(0, 10) + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '')) + '</span></span><span class="pc-amt">+' + money2(earned(x)) + '</span>' + chev + '</button>'; }).join('') + '</div>' : '');
     }
-    return h + '<button type="button" class="pgm-card pgm-morebtn" data-up-pmore aria-expanded="' + phoneMore + '"><span class="pgm-grow"><b>All Upsells</b><small>Other months, what’s selling' + (mgr ? ', payroll' : '') + ' and every upsell</small></span>' + ic('chevron-down', 20) + '</button></div>';
+    return h + '<button type="button" class="pgm-card pgm-morebtn" data-up-pmore aria-expanded="' + phoneMore + '"><span class="pgm-grow"><b>All upsells</b><small>Other months, what’s selling' + (mgr ? ', payroll' : '') + ' and every upsell</small></span>' + ic('chevron-down', 20) + '</button></div>';
   }
   // Managers: set, change or clear the goal from the month on view onward.
   function editGoal(){
@@ -430,7 +430,7 @@
       appr.forEach(function(x){ var k = x.staff_id || who(x); var t = byTech[k] || (byTech[k] = { name: who(x), n: 0, sold: 0, earn: 0 }); t.n++; t.sold += amt(x); t.earn += earned(x); });
       var techs = Object.keys(byTech).map(function(k){ return byTech[k]; }).sort(function(a, b){ return b.earn - a.earn; });
       var top = techs.length ? techs[0].sold || 1 : 1;
-      html += '<section class="up-card up-pay" style="--i:2"><div class="up-card-head"><h3>Payroll · ' + esc(longMonth(month)) + '</h3>' + (techs.length ? '<button type="button" class="btn-secondary up-copy" data-up-copy>' + ic('document', 16) + '<span>Copy for payroll</span></button>' : '') + '</div>'
+      html += '<section class="up-card up-pay" style="--i:2"><div class="up-card-head"><h3>Payroll, ' + esc(longMonth(month)) + '</h3>' + (techs.length ? '<button type="button" class="btn-secondary up-copy" data-up-copy>' + ic('document', 16) + '<span>Copy for payroll</span></button>' : '') + '</div>'
         + (techs.length ? '<div class="up-table-wrap"><table class="up-table"><thead><tr><th>Tech</th><th class="up-share">Share</th><th class="m-num">Sold</th><th class="m-num">Commission</th></tr></thead><tbody>'
           + techs.map(function(t, i){ return '<tr><td><span class="up-who"><span class="rq-av">' + esc(initials(t.name)) + '</span><span><span class="up-who-n">' + esc(t.name) + '</span><small>' + plural(t.n, 'upsell') + '</small></span></span></td>'
             + '<td class="up-share"><span class="up-track is-p"><i style="--w:' + (t.sold / top).toFixed(4) + ';--i:' + Math.min(i, 10) + '"></i></span></td>'
@@ -444,7 +444,7 @@
     var list = scope.filter(function(x){ return filter === 'all' || status(x) === filter; });
     if(mgr) list = list.filter(function(x){ return status(x) === 'submitted'; }).concat(list.filter(function(x){ return status(x) !== 'submitted'; }));
     var counts = { all: scope.length, submitted: 0, approved: 0, declined: 0 }; scope.forEach(function(x){ counts[status(x)] = (counts[status(x)] || 0) + 1; });
-    html += '<section class="up-card up-all" style="--i:3"><div class="up-card-head"><h3>' + (mgr ? 'All Upsells' : 'Your Upsells') + '</h3>'
+    html += '<section class="up-card up-all" style="--i:3"><div class="up-card-head"><h3>' + (mgr ? 'All upsells' : 'Your upsells') + '</h3>'
       + seg('data-up-filter', filter, [['all', 'All', counts.all], ['submitted', 'Waiting', counts.submitted], ['approved', 'Approved', counts.approved], ['declined', 'Declined', counts.declined]], 'Filter by status') + '</div>'
       + elsewhere
       + (list.length ? '<ul class="up-list">' + list.map(function(x, i){ return item(x, i); }).join('') + '</ul>'
@@ -489,7 +489,7 @@
     return '<li class="up-item is-' + st + '" style="--i:' + Math.min(i, 12) + '">'
       + (mgr || !own ? '<span class="rq-av up-av" aria-hidden="true">' + esc(initials(who(x))) + '</span>' : '<span class="up-item-ic" aria-hidden="true">' + ic('dollar', 18) + '</span>')
       + '<div class="up-item-main"><strong>' + esc(x.service || (lines(x).length ? 'Products' : 'Upsell')) + (x.customer ? ' <span class="up-for">· for ' + esc(x.customer) + '</span>' : '') + '</strong>'
-        + '<span class="up-meta">' + esc(fmtDay(x.date)) + (mgr || !own ? ' · ' + esc(who(x)) : '') + (x.address ? ' · ' + esc(x.address) : '') + '</span>'
+        + '<span class="up-meta">' + esc(fmtDay(x.date)) + (mgr || !own ? ', ' + esc(who(x)) : '') + (x.address ? ', ' + esc(x.address) : '') + '</span>'
         + prodLinesHtml(x)
         + (x.notes ? '<p class="up-note">' + esc(x.notes) + '</p>' : '')
         + (x.managerNote ? '<p class="up-note is-mgr">' + ic('info', 14) + esc(x.managerNote) + '</p>' : '')

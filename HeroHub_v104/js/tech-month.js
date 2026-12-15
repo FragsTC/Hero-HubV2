@@ -37,7 +37,7 @@
     host.hidden = false;
     host.setAttribute('data-month', cur ? String(cur.month || '') : '');   // js/hq-motion.js plays a reveal once per month
     host.innerHTML = cur
-      ? '<div class="hq-tom-medal" aria-hidden="true">' + ic('medal', 26) + '</div><div class="hq-tom-main"><span class="hq-tom-label">Tech of the Month · ' + esc(monthName(cur.month)) + '</span><strong>' + esc(cur.to || '') + '</strong>' + (cur.reason ? '<p>' + esc(cur.reason) + '</p>' : '') + '</div>'
+      ? '<div class="hq-tom-medal" aria-hidden="true">' + ic('medal', 26) + '</div><div class="hq-tom-main"><span class="hq-tom-label">Tech of the Month, ' + esc(monthName(cur.month)) + '</span><strong>' + esc(cur.to || '') + '</strong>' + (cur.reason ? '<p>' + esc(cur.reason) + '</p>' : '') + '</div>'
         + (isManager() ? '<button type="button" class="btn-secondary" onclick="hqTechOfMonth()">' + (cur.month === lastMonth() ? 'Change' : 'Name ' + esc(monthName(lastMonth()).split(' ')[0])) + '</button>' : '')
       : '<div class="hq-tom-medal" aria-hidden="true">' + ic('medal', 26) + '</div><div class="hq-tom-main"><span class="hq-tom-label">Tech of the Month</span><strong>No one named yet</strong><p>Name last month’s Tech of the Month. The whole team gets a notification.</p></div><button type="button" class="btn-primary" onclick="hqTechOfMonth()">Name Tech of the Month</button>';
   }

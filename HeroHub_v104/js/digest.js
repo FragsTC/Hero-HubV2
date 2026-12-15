@@ -151,7 +151,7 @@
     else if(c === 'none') inner = '<b>—</b><small>no hours</small>';
     else { var left = Math.round((iv - s) * 10) / 10; frac = s / iv; inner = '<b>' + hrs(Math.abs(left)) + '</b><small>' + (left > 0 ? 'to service' : 'over') + '</small>'; }
     var meta = w.meter == null ? 'No hours logged yet' :
-      'Meter ' + hrs(w.meter) + ' · ' + (w.has_service && w.serviced_on ? 'serviced ' + short(w.serviced_on) : 'no service logged');
+      'Meter ' + hrs(w.meter) + ', ' + (w.has_service && w.serviced_on ? 'serviced ' + short(w.serviced_on) : 'no service logged');
     var tone = c === 'err' ? 'err' : c === 'warn' ? 'warn' : c === 'ok' ? 'ok' : 'n';
     var svc = (c === 'err' || c === 'warn') ? '<button type="button" class="fx-btn sm ' + (c === 'err' ? 'primary' : '') + ' dg-svc" data-dg="svc" data-k="' + esc(w.truck) + '"' + (state.pwBusy ? ' disabled' : '') + '>' + ic('check', 16) + 'Log service</button>' : '';
     var status = c === 'err' ? 'Overdue' : c === 'warn' ? 'Due soon' : c === 'n' ? 'Needs an interval' : c === 'none' ? 'No hours logged yet' : 'OK';
@@ -237,7 +237,7 @@
   };
   var SQ = { passed: 'Passed', late: 'Late', failed: 'Failed', missed: 'Missed', idle: 'Didn’t run', due: 'Not inspected yet' };
   function chipSub(t){
-    var by = t.by ? ' · ' + t.by : '';
+    var by = t.by ? ', ' + t.by : '';
     if(t.status === 'passed' || t.status === 'failed') return (t.date ? wd(t.date) : 'This week') + by;
     if(t.status === 'late') return (t.date ? wd(t.date) + ', ' : '') + 'was due Monday' + by;
     if(t.status === 'missed') return 'Ran with no inspection';
@@ -256,7 +256,7 @@
         return '<span class="dg-tn">' + esc(t.truck) + '</span>' +
           '<span class="dg-tst ' + s.t + '">' + (s.ic === 'minus' ? '<span class="dg-dash" aria-hidden="true"></span>' : ic(s.ic, 16)) + '<span><b>' + s.l + '</b><span class="dg-mut">' + esc(chipSub(t)) + '</span></span></span>' +
           '<span class="dg-tih dg-h8" role="img" aria-label="' + esc(t.truck + ', 8 weeks before: ' + hist.map(function(h){ return SQ[h] || h; }).join(', ')) + '">' +
-          hist.map(function(h, i){ var wk = addDays(w, -7 * (8 - i)); return '<i class="' + esc(h) + '" style="--i:' + (r * 8 + i) + '" title="' + esc(t.truck + ' · week of ' + short(wk) + ' · ' + (SQ[h] || h)) + '"></i>'; }).join('') + '</span>';
+          hist.map(function(h, i){ var wk = addDays(w, -7 * (8 - i)); return '<i class="' + esc(h) + '" style="--i:' + (r * 8 + i) + '" title="' + esc(t.truck + ', week of ' + short(wk) + ', ' + (SQ[h] || h)) + '"></i>'; }).join('') + '</span>';
       }).join('') + '</div>' +
       '<div class="dg-legend dg-mut"><span><i class="dg-lg passed"></i>Passed</span><span><i class="dg-lg late"></i>Late</span><span><i class="dg-lg failed"></i>Failed</span><span><i class="dg-lg missed"></i>Missed</span><span><i class="dg-lg idle"></i>Didn’t run</span></div>';
     return '<section class="fx-card dg-card dg-c7 dg-wide dg-rise" style="--i:4"><div class="dg-ch"><span class="dg-ico">' + ic('clipboard-check', 18) + '</span><h3>Truck inspections</h3><span class="dg-sub">Once a week, due Monday</span>' +
@@ -271,7 +271,7 @@
         var rs = runs(p.dates).filter(function(r){ var a = daysBetween(ns, r[0]); return a >= 0 && a < 7; });
         return '<div class="dg-lane"><span class="dg-who"><span class="dg-av">' + esc(initials(p.name)) + '</span><span class="dg-nm">' + esc(p.name) + '</span></span><div class="dg-bars">' +
           rs.map(function(r){ var a = daysBetween(ns, r[0]), n = Math.min(r.length, 7 - a);
-            return '<i class="dg-bar" style="--i:' + (i + 2) + ';left:calc(' + a + ' * 100% / 7 + 2px);width:calc(' + n + ' * 100% / 7 - 4px)" title="' + esc(p.name + ' · ' + runLabel(r)) + '"><span>' + (n > 1 ? esc(runLabel(r)) : 'Off') + '</span></i>'; }).join('') +
+            return '<i class="dg-bar" style="--i:' + (i + 2) + ';left:calc(' + a + ' * 100% / 7 + 2px);width:calc(' + n + ' * 100% / 7 - 4px)" title="' + esc(p.name + ', ' + runLabel(r)) + '"><span>' + (n > 1 ? esc(runLabel(r)) : 'Off') + '</span></i>'; }).join('') +
           '</div></div>';
       }).join('');
       var list = off.map(function(p){
@@ -288,7 +288,7 @@
     var body = !list.length ? (window.hqEmpty ? window.hqEmpty({ icon: 'tool', compact: true, title: 'Every tool is back', text: 'Nothing checked out is still out.' }) : '<p class="dg-empty">Every tool was checked back in.</p>') :
       '<ul class="dg-list">' + list.map(function(t){
         var n = t.since ? Math.max(0, daysBetween(t.since, t0)) : null;
-        return '<li><span class="dg-av">' + esc(t.employee ? initials(t.employee) : '?') + '</span><div class="dg-li"><div class="dg-tt">' + esc([t.tag, t.asset].filter(Boolean).join(' · ')) + '</div><div class="dg-mut">' + esc((t.employee || 'No one named') + (t.since ? ' · since ' + short(t.since) : '')) + '</div></div>' +
+        return '<li><span class="dg-av">' + esc(t.employee ? initials(t.employee) : '?') + '</span><div class="dg-li"><div class="dg-tt">' + esc([t.tag, t.asset].filter(Boolean).join(', ')) + '</div><div class="dg-mut">' + esc((t.employee || 'No one named') + (t.since ? ', since ' + short(t.since) : '')) + '</div></div>' +
           (n != null ? pill(n >= 7 ? 'err' : 'warn', plural(n, 'day')) : '') + '</li>';
       }).join('') + '</ul>';
     return '<section class="fx-card dg-card dg-c5 dg-rise" style="--i:7"><div class="dg-ch"><span class="dg-ico warn">' + ic('tool', 18) + '</span><h3>Tools still out</h3><span class="dg-r dg-mut">Checked out before ' + esc(short(d.next_start)) + '</span></div>' + body + '</section>';
@@ -300,7 +300,7 @@
   // washer service, time off and tools open from the last row.
   var phoneMore = false;
   function shortName(n){ var p = String(n || '').trim().split(/\s+/).filter(Boolean); return p.length > 1 ? p[0] + ' ' + p[p.length - 1][0] + '.' : (p[0] || 'Someone'); }
-  function heroHtml(w, we, d){
+  function heroHtml(w, we, d, kt){
     if(!window.hqHero) return '';
     var up = (d && d.upsells) || {}, u = upDays[w], days = u && u.days ? u.days.slice(0, 5) : [0, 0, 0, 0, 0], mx = Math.max.apply(null, days.concat([1]));
     var fresh = u && u.days && !u.shown; if(fresh) u.shown = true;
@@ -312,7 +312,9 @@
       return hqHero({ icon: 'activity', title: 'Weekly Summary', sub: 'Sent Mondays 8:00', label: 'Weekly Summary', cls: 'pgx-dg is-quiet',
         body: '<div class="pgx-small">' + esc(range(w, we)) + '</div><div class="pgx-say">A quiet week</div><p class="pgh-sub">No upsells were approved, so there’s nothing to chart.</p>' + flat });
     }
-    var body = '<div class="pgh-sub pgx-lbl">' + esc(range(w, we)) + ' · upsells</div>' +
+    // Lead with what needs someone this week (red first, then amber), then the upsells chart.
+    var need = (kt || []).filter(function(k){ return k.dot === 'is-r'; }).concat((kt || []).filter(function(k){ return k.dot === 'is-y'; }))[0];
+    var body = (need ? '<div class="pgx-need">' + esc(need.lg) + '</div>' : '') + '<div class="pgh-sub pgx-lbl">' + esc(range(w, we)) + ', upsells</div>' +
       (d ? '<div class="pgh-big pgx-tight"><span id="dg-hn">' + money(Number(up.amount) || 0) + '</span></div>' : '<div class="pgh-big pgx-tight pgx-wait" aria-hidden="true">&nbsp;</div>') + bars;
     return hqHero({ icon: 'activity', title: 'Weekly Summary', sub: 'Sent Mondays 8:00', label: 'Weekly Summary', cls: 'pgx-dg', body: body });
   }
@@ -331,7 +333,7 @@
       if(u && u.top) h += '<section class="pc pc-g dg-pc-tech" aria-label="Tech of the week"><div class="pc-top"><span class="pc-l">Tech of the week</span></div>'
         + '<div class="pc-rows"><div class="pc-r"><span class="pc-ic dg-pc-av" aria-hidden="true">' + esc(initials(u.top.name)) + '</span><span class="pc-t"><b>' + esc(shortName(u.top.name)) + '</b><span>Most in upsells</span></span><span class="pc-amt">' + esc(money(u.top.amt)) + '</span><span class="dg-pc-cup" aria-hidden="true">' + ic('trophy', 20) + '</span></div></div></section>';
     }
-    return h + '<button type="button" class="pc pc-b pgm-morebtn" data-dg="pmore" aria-expanded="' + phoneMore + '"><span class="pc-ic" aria-hidden="true">' + ic('activity', 20) + '</span><span class="pc-t"><b>More This Week</b><span>Other weeks, truck inspections, washer service, time off and tools</span></span>' + ic('chevron-down', 20) + '</button></div>';
+    return h + '<button type="button" class="pc pc-b pgm-morebtn" data-dg="pmore" aria-expanded="' + phoneMore + '"><span class="pc-ic" aria-hidden="true">' + ic('activity', 20) + '</span><span class="pc-t"><b>More this week</b><span>Other weeks, truck inspections, washer service, time off and tools</span></span>' + ic('chevron-down', 20) + '</button></div>';
   }
 
   // ---------------- page ----------------
@@ -371,7 +373,7 @@
       kt.push({ t: 'butter', icon: 'gauge', v: num(kw.overdue + kw.soon), l: 'Oil changes', e: kw.overdue ? ['dn', kw.overdue + ' overdue'] : kw.soon ? ['dn', kw.soon + ' due soon'] : ['up', 'All good'],
         dot: kw.overdue ? 'is-r' : kw.soon ? 'is-y' : 'is-g', lg: kw.overdue ? plural(kw.overdue, 'oil change') + ' overdue' + (kw.soon ? ', ' + kw.soon + ' due soon' : '') : kw.soon ? plural(kw.soon, 'oil change') + ' due soon' : 'Oil changes all good' });
     }
-    head = heroHtml(w, we, d) + phoneHtml(w, d, kt) + head;
+    head = heroHtml(w, we, d, kt) + phoneHtml(w, d, kt) + head;
     el.classList.toggle('pgm-open', phoneMore);
     var fresh = state.anim; state.anim = false;
     el.classList.toggle('dg-anim', fresh && !reduced());
@@ -396,12 +398,12 @@
         sub: esc(plural(up.approved, 'upsell')),
         pill: Number(up.pending) ? ['warn', num(up.pending) + ' waiting'] : Number(up.approved) ? ['ok', 'All decided'] : ['n', 'None yet'] },
       { cls: 'dg-kt', icon: 'truck', tone: '', label: 'Trucks inspected', value: done,
-        sub: needed ? esc('of ' + plural(needed, 'truck') + (notDone.length ? ' · ' + and(notDone) + ' not done' : failed ? ' · ' + plural(failed, 'failed', 'failed') : '')) : 'No trucks ran',
+        sub: needed ? esc('of ' + plural(needed, 'truck') + (notDone.length ? ', ' + and(notDone) + ' not done' : failed ? ', ' + plural(failed, 'failed', 'failed') : '')) : 'No trucks ran',
         pill: !needed ? ['n', 'None needed'] : done < needed ? ['warn', (needed - done) + ' left'] : failed ? ['err', failed + ' failed'] : ['ok', 'All done'] },
       rep ? { cls: 'dg-kt', icon: 'tool', tone: 'warn', label: 'Open truck repairs', value: Number(rep.open) || 0,
         sub: Number(rep.open) ? 'Not marked fixed yet' : 'Nothing open', pill: Number(rep.open) ? ['warn', 'To fix'] : ['ok', 'None open'] } : null,
       { cls: 'dg-kt', icon: 'gauge', tone: wc.overdue ? 'err' : 'warn', label: 'Washer oil changes due', value: wc.overdue + wc.soon,
-        sub: esc(wc.overdue + wc.soon ? num(wc.overdue) + ' overdue · ' + num(wc.soon) + ' due soon' : wc.unset ? plural(wc.unset, 'washer') + ' with no interval' : noWashers ? 'No washers yet' : 'None due'),
+        sub: esc(wc.overdue + wc.soon ? num(wc.overdue) + ' overdue, ' + num(wc.soon) + ' due soon' : wc.unset ? plural(wc.unset, 'washer') + ' with no interval' : noWashers ? 'No washers yet' : 'None due'),
         pill: wc.overdue ? ['err', wc.overdue + ' overdue'] : wc.soon ? ['warn', wc.soon + ' due soon'] : wc.unset ? ['n', 'Needs setup'] : noWashers ? ['n', 'No washers'] : ['ok', 'All good'] }
     ].filter(Boolean);
     el.innerHTML = head +

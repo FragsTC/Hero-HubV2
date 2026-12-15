@@ -1,4 +1,4 @@
-// Demo mode (?demo): the operations area (Time Off, Truck Inspections, Tools & Equipment, Forms, My Day) in a real browser.
+// Demo mode (?demo): the operations area (Time Off, Truck inspections, Tools & equipment, Forms, My Day) in a real browser.
 // Run: node tests/demo/ops-test.js [case,...]   (PORT defaults to 8844)
 const { chromium } = require('playwright');
 const lib = require('./lib.js');

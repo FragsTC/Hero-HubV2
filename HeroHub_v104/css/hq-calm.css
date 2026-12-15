@@ -1,0 +1,278 @@
+/* Calm layer (audit batch 1, 2026-12-15). Loads after every page stylesheet and sets the shared look the audit agreed:
+   flat cards, rows as a divided list, one big number per screen, no pill buttons, one meaning per colour.
+   The !important here outranks the page files' id selectors; when a page file is next edited, fold its rule in and
+   delete the line here. See DESIGN.md "Cards and rows". */
+
+/* Cards: the DESIGN.md card. Surface, 1px edge, m-shadow, 24px corners. No corner rings or washes. */
+.pc, #mdash > .pc, .hq-cal-card { border-radius: var(--m-radius) !important; }
+.pc::before, .pc::after { content: none !important; }
+
+/* One big number per screen: the page header keeps it; a card's figure is a strong line. Dot legends that repeat
+   the list below them go. */
+#mdash .pc-h, .pc .pc-h { font-size: 22px; letter-spacing: -.015em; }
+#mdash > .md-goal.pc .v { font-size: 22px; }
+#mdash .pc-lg, .pc .pc-lg { display: none; }
+
+/* Rows inside a card: a list with dividers, not boxes inside the box. */
+#mdash .pc-rows, .pc .pc-rows { gap: 0 !important; margin-top: 8px; }
+#mdash .pc-r, .pc .pc-r, #asset-all.fd .tl-rows > .tl-row, .pr-top-l > li {
+  background: none !important; border: 0 !important; border-top: 1px solid var(--m-border) !important;
+  border-radius: 0 !important; box-shadow: none !important; padding-left: 2px !important; padding-right: 2px !important; }
+#mdash .pc-rows > .pc-r:first-child, .pc .pc-rows > .pc-r:first-child, #asset-all.fd .tl-rows > .tl-row:first-child, .pr-top-l > li:first-child { border-top: 0 !important; }
+@media (hover: hover) and (pointer: fine) {
+  #mdash button.pc-r:hover, .pc button.pc-r:hover, #asset-all.fd .tl-rows > .tl-row:hover { background: var(--m-hover) !important; } }
+#mdash .pc-ic { box-shadow: none; background: var(--m-primary-light); }
+
+/* Tech Home tiles: standard cards; the reminder keeps a soft amber tint. */
+.md-t.md-butter { background: var(--m-surface) !important; border: 1px solid var(--m-border) !important; box-shadow: var(--m-shadow) !important; }
+.md-blk.md-butter { background: var(--m-warning-light) !important; }
+.md-week button { border-radius: 14px !important; }
+.eq-home > * { background: var(--m-surface) !important; border-color: var(--m-border) !important; }
+
+/* Buttons: the toolbar kit's 10px shape everywhere (counts, avatars and dots stay round), one height per size. */
+.btn-primary, .btn-secondary, .btn-ghost, .btn-approve, .btn-deny, .mgr-btn, .ed-refresh, .mcc-refresh, .ow-refresh,
+.company-add-btn, .timeoff-manager-shortcut, .m3-chip, .hq-btn, .pc-go, #mdash .pc-go, .md-hbtn, .tu-vchip, .uni-op-chip,
+.m3-fab.is-extended, #hq-demo-banner .hqd-b { border-radius: 10px !important; }
+.btn-primary, .btn-secondary, .btn-ghost, .btn-approve, .btn-deny, .mcc-refresh, .ow-refresh, .company-add-btn { min-height: 40px; }
+@media (pointer: coarse) { .btn-primary, .btn-secondary, .btn-ghost, .btn-approve, .btn-deny, .mcc-refresh, .ow-refresh, .company-add-btn { min-height: 44px; } }
+#mdash .pc-go, .pc-go { background: var(--m-surface); box-shadow: none; }
+.mcc-refresh { border: 1px solid var(--m-border-strong) !important; background: var(--m-surface) !important; color: var(--m-primary-text) !important; }
+
+/* Thick coloured side bars go; the status word on the row carries it. */
+.ann-card, #timeoff .req-item { border-left-width: 1px !important; }
+
+
+/* ===== Review build 2026-12-15: taste, motion (Emil Kowalski), frontend design and Unslop passes ===== */
+
+/* Taste: Inspections tiles in even rows of 4 as plain cards; quote and action lists as divided rows;
+   the truck week strip wraps its status instead of cutting it off. */
+.hh-mo-grid { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+.hh-mo-tile { background: var(--m-surface) !important; border: 1px solid var(--m-border) !important; box-shadow: none !important; }
+.mcc-list-block { background: none !important; padding-left: 0 !important; padding-right: 0 !important; }
+.mcc-item { background: none !important; border: 0 !important; border-top: 1px solid var(--m-border) !important; border-radius: 0 !important; box-shadow: none !important; }
+.hq-tw-grid { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)) !important; }
+.hq-tw-truck .hq-tw-s { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; }
+
+/* Motion: one strong ease-out for everything that enters or moves (Emil's standard curve). */
+:root { --hq-ease: cubic-bezier(.23, 1, .32, 1); }
+#lb-board { --lb-ease: var(--hq-ease); --lb-out: var(--hq-ease); }
+#upsells { --up-enter: var(--hq-ease); }
+
+/* Motion: pages are ready in about a quarter second. No row-by-row entrances, bars and rings fill in 250ms. */
+#admin .pgx-admin-body .pgx-card,
+#admin .pgx-gl,
+#admin .pgx-row,
+#admin .pgx-tline > div,
+#announcements .pgx-nw-list.is-in .pgx-nw,
+#announcements .pgx-seen-who,
+#announcements .pgx-stk span,
+#asset-all.fd .gx-in .tl-row,
+#calendar .hq-cal-detail.pc .cal-p-row,
+#calendar .hq-cal-grid.is-casc .hq-cal-day:not(.is-empty),
+#fi-root .fi-htrack i,
+#fi-root .gx-fleet i,
+#m-tc-list .m-chat-pill,
+#profiles .pgx-face,
+#profiles.pgx-find .m-table-card .m-table-toolbar,
+#to-team-pane > .to-wk-card .pc-r,
+#uni-root .gx-ring .fg,
+#uni-root .uni-grid > .uni-item,
+.lb-animate .lb-pa,
+.lb-animate .lb-pbk,
+.m-rise,
+.pgh:not(.pgx-still) .pgx-bar i,
+.pgh:not(.pgx-still) .pgx-pod .pgx-rise, .pgm-hb.is-in .pgx-rise,
+.pgm-dot,
+.pgm-rem,
+.pw-hero .pw-hb i,
+.to-bar i,
+.up-anim .up-flow em:not(.n),
+.up-anim .up-goal-bar > i, .up-goal-bar > i,
+.up-anim .up-track i, .up-viz .up-track i,
+html body #profiles #emp-profile-grid tr.emp-row.is-open > :is(td.emp-c-phone, td.emp-c-truck, td.emp-c-sign),
+html body #profiles #emp-profile-grid tr.emp-row.is-open > td.m-actions-col:not(:empty),
+html body #profiles #emp-profile-grid tr.emp-row.is-open:not(:has(td.emp-c-sign)) > td.emp-c-hire { animation-delay: 0s !important; animation-duration: .25s !important; }
+
+/* Motion: the desktop Home intro plays once when the app opens, then Home shows instantly (js/hq-motion.js sets the class). */
+html.hq-home-seen .screen.active #hq-dash > .hq-w, html.hq-home-seen .hq-tw-truck,
+html.hq-home-seen .hq-team-card.is-enter .hq-tm-people li, html.hq-home-seen .hq-tm-stack .hq-av,
+html.hq-home-seen #home .m-feed li { animation: none !important; }
+
+/* Motion: nothing loops unless it is loading. The live dot holds still, the welcome logo stays put, step dots don't breathe. */
+.m-live::before, .m-hq3d-svg, .m-hq3d-tilt, .m-hq3d-spark, .md-hsteps .cur i::after, #pricing .rqh-step.is-on i::after { animation: none !important; }
+
+/* Motion: cards and buttons no longer jump on hover (phones fired it on every tap). A real mouse gets a darker edge,
+   and a press sinks in slightly. */
+.bd-kcard:hover, .bd-card:hover,
+#boards-root .bd-bc:hover,
+.ck-btn:hover,
+#hq-demo-banner .hqd-b:hover,
+.hq-tile:hover,
+.hq-tw-truck:hover,
+:is(.btn-primary, .btn-secondary, .btn-ghost, .btn-approve, .btn-deny, .mgr-btn, .company-add-btn, .hq-btn):not(:disabled):hover,
+.hh-mo-tile:hover, .hq-lift:hover,
+.hh75-action-card:hover,
+.ed-card:hover,
+.size-card:hover,
+.admin-stat-card:hover,
+.hh-mo-tile:hover,
+.sa-tile:hover,
+.fo-big-btn:hover,
+.fo-qr-btn:hover:not(:disabled),
+.hq-on-stk:hover .hq-on-av,
+#teamchat #tc-send-btn.is-ready:hover,
+.fd .dg-kpi:hover,
+.fd .tk-row:not(.off):hover,
+.lb-lr:hover,
+.rq-svc:not(.is-on):hover,
+.rq-add:hover,
+.rq-round:hover,
+.rq-send-btn:hover,
+.to-kind .m3-radio.to-opt:hover,
+.ed-card:hover, .hh75-action-card:hover, .hh-mo-tile:hover,
+html body .m3-fab:hover,
+html body.m3-rail .m3-nav-fab:hover,
+.hq-calm-chip:hover,
+.pr-cnt:hover,
+#emp-profile-grid tr.emp-row:hover,
+#step1 .size-card.hc-sz:hover { transform: none !important; }
+@media (hover: hover) and (pointer: fine) {
+  .hq-tile:hover, .hh-mo-tile:hover, .ed-card:hover, .size-card:hover, .admin-stat-card:hover, .sa-tile:hover,
+  .hh75-action-card:hover, .fo-big-btn:hover, .bd-card:hover, .bd-kcard:hover, .hq-tw-truck:hover { border-color: var(--m-border-strong) !important; } }
+.hq-tile:active, .hh-mo-tile:active, .ed-card:active, .size-card:active, .admin-stat-card:active, .sa-tile:active,
+.hh75-action-card:active, .fo-big-btn:active, .fo-qr-btn:active, .bd-card:active, .bd-kcard:active, .ck-btn:active,
+.hq-tw-truck:active { transform: scale(.98) !important; transition: transform 120ms var(--hq-ease) !important; }
+
+/* Motion: nothing appears from nothing (was scale 0). */
+@keyframes pgx-popin { from { opacity: 0; transform: translateY(-6px) scale(.9); } to { opacity: 1; transform: none; } }
+@keyframes pgx-pop2 { from { opacity: 0; transform: scale(.9); } }
+
+/* Motion: bars grow with a transform, not their width, so older phones don't stutter. */
+@keyframes pgx-fill { from { transform: scaleX(0); } }
+.pgh:not(.pgx-still) .pgx-bar i { transform-origin: left center; }
+
+/* Motion: toasts glide in with a transition, so two close together don't jump. */
+.m-toast:not(.is-leaving) { animation: none !important; transition: opacity .25s ease, transform .25s ease; }
+@starting-style { .m-toast:not(.is-leaving) { opacity: 0; transform: translateY(-8px); } }
+
+/* Words: no small ALL CAPS labels. Sentence case at the same size, a little stronger. */
+.bd-pop-h,
+.eq-gh,
+.m-cmdk-group,
+.fo-must,
+.fo-myday-kicker,
+.m-auth-tag,
+.hq-supply-head,
+.hq-text-preview-label,
+.emp-ed-sec-title,
+.admin-new-profile-title,
+.mc-grp,
+.ann-group,
+.fm-doc h4,
+.lb-lbl,
+.hq-shout-kicker,
+.rq-cap,
+.to-tile small,
+#timeoff .to-pd small,
+.hq-access .emp-ed-sec-title small { text-transform: none !important; letter-spacing: 0 !important; font-weight: 600; }
+
+/* Type (Unslop): no 800 or 900 weights. Hierarchy comes from size; 600 at most for emphasis. */
+.bq-big,
+.bq-zero,
+.pgx-bq .bq-calm,
+.bq-tiles b,
+.ck-none-h,
+.emp-ed-avatar,
+.md-htitle.is-calm,
+#mdash .md-pnh h3,
+#mdash .md-tup-v .v,
+body.hq-side #boards-root .bdh-big,
+body.hq-side #boards-root .bdh-big b,
+.ot-rtitle,
+.fm-doc-void,
+.pgh-big,
+.pgh-aside .ckw-big,
+#fi-root .fi-hsay,
+#fi-root .fi-aav,
+#profiles .pgx-tm-eh,
+#forms-root .fmh-zero,
+.pgx-hc .hc-htp,
+.lb-yb,
+body.rq-printing .rq-print-brand,
+.pk-hi,
+#fi-root .gx-tl,
+#gx-eq-hero .gx-say,
+#uni-root .gx-uerr-h,
+.pgx-pa,
+.pgh .pgx-say,
+.pgx-rise em,
+.pgm-pts b,
+.pgm-kp b,
+#admin .pgx-gl-say,
+#myday .myd-tc b,
+#pwlog .pw-hero .pgh-big.pw-none,
+#boards-root .bdh .pgh-title,
+#boards-root .bdh-cnt b,
+#hq-settings .st-me-av,
+#boards-root .bdh .pgh-title,
+#boards-root .bdh-say,
+#checks-root .ckp-hold .pgm-amt,
+#uni-root .uni-order .uni-order-total,
+#uni-admin-root .uni-op-order .uni-op-total,
+#leaderboard .lbp-mv,
+#leaderboard .lbp-pts,
+#timeoff .to-pd b,
+#timeoff .to-bal.pc .to-bal-fig strong,
+#digest .fx-card.dg-card .dg-big,
+#mdash .pc-h,
+#mdash .pc-amt,
+#mdash > .md-goal.pc .v,
+.pc-h,
+.pc-amt,
+.md-goal.pc .v,
+.pgx-pr .pr-calm,
+.pr-tot b,
+.pr-on b,
+.pr-top-l li > b,
+.tu-none b { font-weight: 600 !important; }
+
+/* Type: numbers line up in columns everywhere. */
+body { font-variant-numeric: tabular-nums; }
+
+/* Unslop signature: a truck shows as a small plate wherever a truck is named. */
+.hq-plate { display: inline-block; font: 600 11px/1 var(--m-font, Inter, system-ui, sans-serif); padding: 3px 5px 2px; border-radius: 4px;
+  background: var(--m-surface); color: var(--m-text); box-shadow: inset 0 0 0 1.5px currentColor; letter-spacing: .02em; vertical-align: 1px; white-space: nowrap; }
+
+/* Layout shift: on phones Forms keeps the page-header padding while it loads, so the page doesn't jump up when the header arrives. */
+@media (max-width: 1023px) { html body.m-topbar-on #forms.screen.active { padding-top: calc(env(safe-area-inset-top, 0px) + 10px) !important; } }
+
+/* Home hero: one progress bar for done, and the rest as plain words with no zero counts. */
+.md-lg.is-text { display: block; font-size: 13px; color: rgba(255, 255, 255, .72); margin-top: 8px; }
+.md-lg.is-text .is-stuck { color: #FF8F80; }
+.md-lg.is-text span { display: inline; }
+
+/* No pills: the last pill-shaped buttons, chips and tags. Buttons 10px, chips and tags 6px.
+   Segmented switches stay on their own rollout (.hq-seg kit). */
+.pgh .pgh-btn, #mdash .md-eq-slot .eq-hcard .btn-primary, #mdash .md-act, #mdash .md-rcv,
+#mdash .pr-top .btn-primary.pr-top-b { border-radius: 10px !important; }
+.ck-pill, .hh-mo-lists .mcc-pill, .eq-pill, .md-spill, .md-trend .tag, .md-pill, #mdash .md-tchip, #mdash .md-tup-tag,
+.ot-testtag, .ann-chip, .pgh-chip, .pgh-tag, #boards-root .bd-ptag, .hq-sup-badge, .smj-chip { border-radius: 6px !important; }
+
+/* Hero actions: the page's next step, two buttons side by side under the headline. */
+.pgh .pgh-acts { display: flex; gap: 8px; margin-top: 14px; }
+.pgh .pgh-acts button { flex: 1; min-height: 44px; border: 0; border-radius: 10px; font: 600 15px var(--m-font, Inter, sans-serif);
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; background: #fff; color: #0074BA; }
+.pgh .pgh-acts button + button { background: rgba(255,255,255,.16); color: #fff; }
+.pgh .pgh-acts button:active { transform: scale(.98); }
+.pgh .pgh-acts svg { width: 18px; height: 18px; }
+.pgh .bq-next { margin-top: 14px; }
+.pgh .bq-next small { display: block; font: 600 14px var(--m-font, Inter, sans-serif); opacity: .85; }
+.pgh .bq-nx { all: unset; cursor: pointer; display: block; margin-top: 4px; font: 600 22px/1.25 var(--m-font, Inter, sans-serif); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.pgh .bq-nx:focus-visible { outline: 2px solid #fff; outline-offset: 2px; border-radius: 4px; }
+.pgh #rq-h-total.is-empty { font-size: 24px; font-weight: 600; }
+.pgh .pgx-need { font: 600 20px/1.25 var(--m-font, Inter, sans-serif); color: #fff; margin: 2px 0 8px; }
+/* Plates inside bigger names keep the row's size; on the dark hero strip they read on white. */
+.myd-trm b .hq-plate, .pc-t b .hq-plate { font-size: 13px; padding: 4px 6px 3px; }
+
+.pgh .pw-hero .pgh-acts, .pw-hero .pgh-acts { margin-bottom: 14px; }
+.gx-fill, .fmh .gx-fill { border-radius: 10px !important; }

@@ -135,7 +135,7 @@ const CASES = {
     await wait(p, 400);
     const form = await p.evaluate(() => ({ open: !document.getElementById('ann-post-form').hidden, head: document.getElementById('ann-compose-title').textContent, btn: document.querySelector('#ann-post-form .ann-post-btn').textContent,
       title: document.getElementById('ann-title').value, body: document.getElementById('ann-body').value, prio: document.querySelector('input[name="ann-prio"]:checked').value }));
-    check(form.open && form.head === 'Edit Announcement' && form.btn === 'Save Changes' && form.title === 'Welcome Our Newest Crew Members' && /Pair up/.test(form.body) && form.prio === 'normal', 'prefilled ' + JSON.stringify(form));
+    check(form.open && form.head === 'Edit announcement' && form.btn === 'Save changes' && form.title === 'Welcome Our Newest Crew Members' && /Pair up/.test(form.body) && form.prio === 'normal', 'prefilled ' + JSON.stringify(form));
     await p.screenshot({ path: path.join(SHOTS, 'edit-sheet-1440.png') });
     await p.fill('#ann-title', 'Welcome Our Three Newest Crew Members');
     await p.click('#ann-post-form .ann-post-btn');

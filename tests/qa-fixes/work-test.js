@@ -135,7 +135,7 @@ const CASES = {
     }
   },
 
-  // Boards: status and section names are Title Case in Table and Cards on every board; From Others.
+  // Boards: status and section names are Title Case in Table and Cards on every board; From others.
   async boards_title_case(browser, base) {
     const d = await openDemo(browser, { base, wait: 1500 });
     const p = d.page;
@@ -148,7 +148,7 @@ const CASES = {
     for (const view of ['table', 'cards']) {
       await p.click('#boards-root [data-bd-view="' + view + '"]'); await wait(p, 700);
       check(!(await lower()).length, view + ': lower case names ' + JSON.stringify(await lower()));
-      check(/Working on It|Not Started/.test(await p.evaluate(() => document.getElementById('boards-root').innerText)), view + ': no status shown');
+      check(/Working on it|Not Started/.test(await p.evaluate(() => document.getElementById('boards-root').innerText)), view + ': no status shown');
     }
     // Casey's board, every row.
     const other = await p.evaluate(() => { const o = [...document.querySelectorAll('#bd-switch option')].find((x) => /Casey/.test(x.textContent)); return o ? o.value : null; });

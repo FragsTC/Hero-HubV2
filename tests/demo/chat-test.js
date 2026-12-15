@@ -1,4 +1,4 @@
-// Demo mode, Team Chat / notifications / Admin Panel seed (guest demo Task 9). Run: node tests/demo/chat-test.js [case,...]
+// Demo mode, Team Chat / notifications / Admin panel seed (guest demo Task 9). Run: node tests/demo/chat-test.js [case,...]
 const { chromium } = require('playwright');
 const { startServer, openDemo, supabaseHits } = require('./lib.js');
 function check(c, m) { if (!c) throw new Error(m); }
@@ -140,7 +140,7 @@ const CASES = {
     await clean(d, 'notifications_bell');
   },
 
-  // Admin Panel: the staff table lists the whole crew and loads without error.
+  // Admin panel: the staff table lists the whole crew and loads without error.
   async admin_page(browser, base) {
     const d = await openDemo(browser, { base });
     await go(d.page, 'admin');

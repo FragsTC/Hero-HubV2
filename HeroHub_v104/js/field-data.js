@@ -129,7 +129,7 @@
     var k = norm(name), hit = (fleet || []).filter(function(t){ return norm(t.name) === k; })[0];
     return hit || { name: String(name || ''), model: '', plate: '', kind: 'pickup', active: true };
   }
-  function subtitle(d){ return [d.model, d.plate].filter(Boolean).join(' · '); }
+  function subtitle(d){ return [d.model, d.plate].filter(Boolean).join(', '); }
 
   // ---------- what's happening with a truck ----------
   function sameTruck(a, b){ return tag(a) === tag(b); }

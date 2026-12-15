@@ -103,7 +103,7 @@
     }
     return '<div class="sm-blk"><div class="smj-top"><h4>Sync</h4>' + chip + '</div><p>' + line + '</p>' +
       '<p>Runs every 20 minutes, 6 AM to 8 PM, Monday to Saturday, and a full check runs each night. Hero HQ never changes anything in ServiceMinder.</p>' +
-      '<div class="smj-btns"><button type="button" class="smj-btn is-slim is-fill" data-sm-sync' + (busy ? ' disabled' : '') + '>' + (S.sync ? 'Syncing' : 'Sync Now') + '</button></div>' +
+      '<div class="smj-btns"><button type="button" class="smj-btn is-slim is-fill" data-sm-sync' + (busy ? ' disabled' : '') + '>' + (S.sync ? 'Syncing' : 'Sync now') + '</button></div>' +
       (runs.length ? '<div class="smj-runs">' + runs.slice(0, 4).map(function(x){ return '<div><b>' + esc(when(x.started_at)) + '</b><span>' + esc((KIND[x.kind] || 'Run') + ': ' + runLine(x)) + '</span></div>'; }).join('') + '</div>' : '') + '</div>';
   }
   function agentRow(a){
@@ -126,13 +126,13 @@
   }
   function agentsHtml(){
     var n = agents().filter(needsLink).length;
-    var head = n === 0 ? 'Every Agent Is Linked' : n === 1 ? '1 Agent Needs Linking' : n + ' Agents Need Linking';
+    var head = n === 0 ? 'Every agent is linked' : n === 1 ? '1 Agent Needs Linking' : n + ' Agents Need Linking';
     return '<div class="sm-blk"><h4>' + head + '</h4><p>Tell Hero HQ what each ServiceMinder agent is. A job reaches a tech’s phone once its truck and people are linked.</p>' +
       (agents().length ? sorted().map(agentRow).join('') : '<p>No agents yet. They appear after the first sync.</p>') + '</div>';
   }
   function homesHtml(){
     var trucks = truckAgents();
-    return '<div class="sm-blk"><h4>Home Trucks</h4><p>A tech also sees every job on their home truck, even one they were not added to.</p>' +
+    return '<div class="sm-blk"><h4>Home trucks</h4><p>A tech also sees every job on their home truck, even one they were not added to.</p>' +
       (staff().length ? staff().map(function(p){
         var cur = homeOf(p.user_id), b = !!S.busy['h' + p.user_id];
         return '<div class="smj-set"><div class="who" data-no-tc>' + esc(p.name) + '</div><label data-no-tc>Home truck<select data-sm-home="' + esc(p.user_id) + '"' + (b ? ' disabled' : '') + '>' + opt('', 'No home truck', cur) +
@@ -141,7 +141,7 @@
   }
   function accessHtml(){
     var d = S.draft || { everyone: false, users: {} }, own = (S.data && S.data.owner) || uid(), b = !!S.busy.access;
-    return '<div class="sm-blk"><h4>Who Can See ServiceMinder</h4><p>Only people on this list get the Jobs page. You always stay on it.</p>' +
+    return '<div class="sm-blk"><h4>Who can see ServiceMinder</h4><p>Only people on this list get the Jobs page. You always stay on it.</p>' +
       '<div class="smj-set sm-switch"><div class="who">Everyone<small>Turn on to give every signed-in person the Jobs page.</small></div>' +
       '<button type="button" role="switch" class="sm-hit" aria-checked="' + !!d.everyone + '" aria-label="Everyone" data-sm-everyone' + (b ? ' disabled' : '') + '><span class="sb-switch' + (d.everyone ? ' is-on' : '') + '"><span></span></span></button></div>' +
       staff().map(function(p){
@@ -152,11 +152,11 @@
   }
   function previewHtml(){
     var me = uid();
-    return '<div class="sm-blk"><h4>View Jobs As</h4><p>Open the Jobs page the way one person sees it. Nothing is saved on this device, and Stop brings you back to your own view.</p>' +
+    return '<div class="sm-blk"><h4>View Jobs as</h4><p>Open the Jobs page the way one person sees it. Nothing is saved on this device, and Stop brings you back to your own view.</p>' +
       '<div class="smj-set"><label data-no-tc>Person<select data-sm-as>' + opt('', 'Pick a person', '') + staff().filter(function(p){ return String(p.user_id) !== me; }).map(function(p){ return opt(p.user_id, p.name, ''); }).join('') + '</select></label></div></div>';
   }
   function bodyHtml(){
-    if(S.err && !S.data) return '<p class="sm-note">Couldn’t load the ServiceMinder setup. <button type="button" class="fx-link" data-sm-reload>Try Again</button></p>';
+    if(S.err && !S.data) return '<p class="sm-note">Couldn’t load the ServiceMinder setup. <button type="button" class="fx-link" data-sm-reload>Try again</button></p>';
     if(!S.data) return '<p class="sm-note fx-muted">Loading…</p>';
     return '<div class="sm-wrap">' + syncHtml() + agentsHtml() + homesHtml() + (owner() ? accessHtml() + previewHtml() : '') + '</div>';
   }

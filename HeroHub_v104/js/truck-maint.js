@@ -134,7 +134,7 @@
   }
   function lastText(r){
     if(!isDate(r.lastDate) && !pos(r.lastMiles)) return 'Not logged';
-    return [isDate(r.lastDate) ? shortDate(r.lastDate) + (r.lastDate.slice(0, 4) !== today().slice(0, 4) ? ', ' + r.lastDate.slice(0, 4) : '') : '', pos(r.lastMiles) ? miles(pos(r.lastMiles)) + ' mi' : ''].filter(Boolean).join(' · ');
+    return [isDate(r.lastDate) ? shortDate(r.lastDate) + (r.lastDate.slice(0, 4) !== today().slice(0, 4) ? ', ' + r.lastDate.slice(0, 4) : '') : '', pos(r.lastMiles) ? miles(pos(r.lastMiles)) + ' mi' : ''].filter(Boolean).join(', ');
   }
   function dueText(s){
     var p = [];
@@ -150,7 +150,7 @@
     s = { daysLeft: d, milesLeft: m };
     if(s.daysLeft != null) p.push(s.daysLeft < 0 ? -s.daysLeft + ' day' + (s.daysLeft === -1 ? '' : 's') + ' late' : s.daysLeft === 0 ? 'due today' : 'in ' + s.daysLeft + ' day' + (s.daysLeft === 1 ? '' : 's'));
     if(s.milesLeft != null) p.push(s.milesLeft <= 0 ? miles(-s.milesLeft) + ' mi over' : miles(s.milesLeft) + ' mi to go');
-    return p.join(' · ');
+    return p.join(', ');
   }
   function pill(s){
     var t = { overdue: ['bad', 'Overdue'], soon: ['warn', 'Due soon'], ok: ['ok', 'OK'], none: ['', 'Not set'] }[s.state];
@@ -180,7 +180,7 @@
   }
   function attnRow(x){
     return '<div class="mt-row mt-attn"><span class="mt-ic ' + x.s.state + '">' + ic(x.r.kind === 'date' ? 'calendar-event' : 'gauge', 20) + '</span>' +
-      '<span class="mt-what"><strong>' + esc(x.r.name) + '</strong><small>' + esc(x.r.truck) + ' · due ' + esc(dueText(x.s)) + '</small></span>' +
+      '<span class="mt-what"><strong>' + esc(x.r.name) + '</strong><small>' + esc(x.r.truck) + ', due ' + esc(dueText(x.s)) + '</small></span>' +
       '<span class="mt-left">' + esc(leftText(x.s)) + '</span><span class="mt-st">' + pill(x.s) + '</span><span class="mt-act">' + actBtns(x) + '</span></div>';
   }
   function itemRow(x){
@@ -197,7 +197,7 @@
     h.sort(function(a, b){ return (a.e.date < b.e.date ? 1 : a.e.date > b.e.date ? -1 : 0) || ((b.e.at || 0) - (a.e.at || 0)); });
     return '<details class="mt-hist"><summary>' + ic('history', 16) + 'Service history <b>' + h.length + '</b></summary><ul>' + h.map(function(x){
       var e = x.e, bits = [pos(e.miles) ? miles(pos(e.miles)) + ' mi' : '', pos(e.cost) ? '$' + pos(e.cost).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '', e.by ? esc(e.by) : ''].filter(Boolean);
-      return '<li><span class="mt-h-d">' + esc(longDate(e.date)) + '</span><span class="mt-h-w"><strong>' + esc(x.r.name) + '</strong>' + (bits.length ? '<small>' + bits.join(' · ') + '</small>' : '') + (e.note ? '<p>' + esc(e.note) + '</p>' : '') +
+      return '<li><span class="mt-h-d">' + esc(longDate(e.date)) + '</span><span class="mt-h-w"><strong>' + esc(x.r.name) + '</strong>' + (bits.length ? '<small>' + bits.join(', ') + '</small>' : '') + (e.note ? '<p>' + esc(e.note) + '</p>' : '') +
         (e.files && e.files.length && typeof assetFileLinks === 'function' ? assetFileLinks(e.files) : '') + '</span></li>';
     }).join('') + '</ul></details>';
   }
@@ -313,7 +313,7 @@
       '<div class="mt-2">' + field('mt-cost', 'Cost', '<span class="fx-suffix mt-cost"><input class="fx-input" id="mt-cost" inputmode="decimal" placeholder="Optional"><span>$</span></span>') + '<div></div></div>' +
       field('mt-note', 'Note', '<textarea class="fx-input" id="mt-note" rows="2" maxlength="400" placeholder="' + (r.kind === 'date' ? 'Renewed online, sticker on' : 'Shop, oil type, anything else') + '"></textarea>', 'optional') +
       '<label class="rp-file"><input type="file" accept="image/*,application/pdf" id="mt-file" multiple>' + ic('camera', 18) + '<span id="mt-file-l">Add a photo or receipt</span></label></div>';
-    show('Log service: ' + r.name, r.truck + ' · ' + every(r), body, 'Log service', async function(){
+    show('Log service: ' + r.name, r.truck + ', ' + every(r), body, 'Log service', async function(){
       var date = val('mt-date') || t, mi = readNum('mt-miles'), cost = readNum('mt-cost'), note = val('mt-note'), next = val('mt-next');
       if(!isDate(date)){ err('Pick the date it was done.'); return false; }
       if(date > t){ err('The date can’t be in the future.'); return false; }

@@ -167,7 +167,7 @@
         h += '<button type="button" class="' + cls + '" data-day="' + s + '"' + (off ? ' disabled' : '') + ' aria-label="' + esc(fmt(s)) + '" aria-pressed="' + (s >= start && s <= e2 && !!start) + '"><i>' + d + '</i></button>';
       }
       h += '</div>';
-      if(!o.single) h += '<div class="m3-cal-sum">' + (start ? fmt(start) + (end && end !== start ? ' – ' + fmt(end) : '') + ' · ' + days() + (days() === 1 ? ' day' : ' days') : 'Tap the first day, then the last day') + '</div>';
+      if(!o.single) h += '<div class="m3-cal-sum">' + (start ? fmt(start) + (end && end !== start ? ' – ' + fmt(end) : '') + ', ' + days() + (days() === 1 ? ' day' : ' days') : 'Tap the first day, then the last day') + '</div>';
       el.innerHTML = h;
     }
     el.classList.add('m3-cal');
@@ -460,7 +460,7 @@
       window.goTo('timeoff'); if(window.showEmployee) window.showEmployee();
       setTimeout(function(){ if(window.hqOpenTimeoffRequest) window.hqOpenTimeoffRequest(); }, 80); } });
     if(allowed('checks') && window.hqLogCheck) out.push({ key: 'check', label: 'Log a check', icon: 'cheque', run: function(){ window.hqLogCheck(); } });
-    if(isMgr() && allowed('touchups') && window.hqLogTouchup && curScreen() !== 'touchups') out.push({ key: 'touchup', label: 'Log a Touch-Up', icon: 'squeegee', run: function(){ window.hqLogTouchup(); } });
+    if(isMgr() && allowed('touchups') && window.hqLogTouchup && curScreen() !== 'touchups') out.push({ key: 'touchup', label: 'Log a touch-up', icon: 'squeegee', run: function(){ window.hqLogTouchup(); } });
     if(isMgr() && allowed('assets') && window.hqEquipRequest) out.push({ key: 'equip', label: 'Equipment request', icon: 'tool', run: function(){ window.hqEquipRequest(); } });
     var seen = {};
     return out.filter(function(i){ var k = i.label.toLowerCase(); if(seen[k]) return false; seen[k] = 1; return true; });

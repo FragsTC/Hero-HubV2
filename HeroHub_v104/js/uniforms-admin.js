@@ -1,4 +1,4 @@
-// Hero HQ Uniforms (admins): tabs under the staff view, Orders · Catalog · Deductions · Allotments. Only the
+// Hero HQ Uniforms (admins): tabs under the staff view, Orders, Catalog, Deductions, Allotments. Only the
 // Catalog tab is built here (add, edit, hide, reorder and delete items, with front and optional back mockup images); the other tabs are
 // placeholders. To add one, give its entry in TABS a render(panel) function.
 // Writes go straight to hub_uniform_items (admins only, under RLS). Mockups are resized in the browser (max 1200 px

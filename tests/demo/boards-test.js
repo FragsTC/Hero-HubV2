@@ -108,7 +108,7 @@ const CASES = {
     await d.close();
     check(!d.errors.length, 'errors ' + d.errors.join(' | '));
   },
-  // "I Did This": Mark Done for someone on their board, then Undo, in the store and in the page.
+  // "I Did This": Mark done for someone on their board, then Undo, in the store and in the page.
   async boards_i_did_this(browser, base) {
     const d = await openBoards(browser, base);
     const p = d.page;
@@ -118,7 +118,7 @@ const CASES = {
       const it = s.hub_board_items.find(i => i.board_id === other.id && !i.done_at);
       return { board: other.id, item: it.id, status: st.id, before: it.vals[st.id] || null };
     });
-    // The page: open that board, the item row offers Mark Done for the owner.
+    // The page: open that board, the item row offers Mark done for the owner.
     await p.evaluate(b => hqBoards.open(b), t.board); await p.waitForTimeout(900);
     const r = await rpc(p, 'hub_board_done_for', { p_item: t.item, p_note: 'Finished it on the way back to the shop' });
     check(!r.error, 'done_for ' + JSON.stringify(r));

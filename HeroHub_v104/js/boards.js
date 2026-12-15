@@ -87,7 +87,7 @@
   function managers(){ return state.staff.filter(function(s){ return s && s.active !== false && (s.role === 'admin' || s.role === 'manager'); }); }
   // Section names and label names (Status, Priority, label columns) are names on screen, so every view (Table, Cards,
   // phone list, item sheet, filters, Sent to others) shows them in Title Case: they are mapped once as they load,
-  // whatever case they were typed or seeded in ("Working on it" shows as "Working on It").
+  // whatever case they were typed or seeded in ("Working on it" shows as "Working on it").
   function tcName(s){ return typeof s === 'string' && s && window.hqTitleCase ? window.hqTitleCase(s) : s; }
   function titled(groups){ groups.forEach(function(g){ if(g) g.name = tcName(g.name); }); return groups; }
   function titledCols(cols){ cols.forEach(function(c){ labelsOf(c).forEach(function(l){ if(l) l.name = tcName(l.name); }); }); return cols; }
@@ -461,7 +461,7 @@
     var rows = need.slice(0, 3).map(function(it){
       var late = isOverdue(it), g = groupOfItem(it);
       return '<div class="pgh-ar bdn-row">' + (tickable && canEdit(it) ? '<button type="button" class="bdn-tick" data-bd-ntick="' + esc(it.id) + '" aria-label="Mark ' + esc(it.title) + ' done"></button>' : '<span class="bdn-tick is-off" aria-hidden="true"></span>') +
-        '<button type="button" class="pgh-am bdn-open" data-bd-need="' + esc(it.id) + '"><b>' + esc(it.title || 'Untitled') + '</b><small>' + esc((g && g.name) || '') + (late ? ' · due ' + esc(fmtDay(dueOf(it))) : '') + '</small></button>' +
+        '<button type="button" class="pgh-am bdn-open" data-bd-need="' + esc(it.id) + '"><b>' + esc(it.title || 'Untitled') + '</b><small>' + esc((g && g.name) || '') + (late ? ', due ' + esc(fmtDay(dueOf(it))) : '') + '</small></button>' +
         '<span class="pgh-tag ' + (late ? 'is-red' : 'is-amber') + '">' + (late ? 'Overdue' : 'Today') + '</span></div>';
     }).join('');
     return { title: 'Needs you today', meta: need.length > 3 ? '3 of ' + need.length : '', label: 'Needs you today', cls: 'bdh-split',
@@ -549,8 +549,8 @@
   // [key, label, count] for the filter menu. Sent to others is a view of my own board only.
   function filters(){
     var cur = state.current, inb = inbox();
-    var t = [['all', 'All', state.items.length], ['inbox', 'From Others', inb ? itemsIn(inb).length : 0]];
-    if(cur && cur.id === state.mine) t.push(['sent', 'Sent to Others', state.sent.length]);
+    var t = [['all', 'All', state.items.length], ['inbox', 'From others', inb ? itemsIn(inb).length : 0]];
+    if(cur && cur.id === state.mine) t.push(['sent', 'Sent to others', state.sent.length]);
     return t;
   }
   // ---------- quick filter chips ----------
@@ -615,7 +615,7 @@
   // Everything that narrows the board, for the Filter button's count and the removable chips.
   function activeFilters(){
     var out = [];
-    if(state.filter === 'inbox') out.push(['view', 'From Others']);
+    if(state.filter === 'inbox') out.push(['view', 'From others']);
     if(quick.mine) out.push(['q:mine', 'Mine']);
     if(quick.today) out.push(['q:today', 'Due today']);
     if(quick.overdue) out.push(['q:overdue', 'Overdue']);
@@ -659,7 +659,7 @@
   // The search box narrows the board by item name (and notes). The view chips: All, My overdue (assigned to me and past
   // due), This week (due in the next 7 days, overdue included, not done), Urgent. "Save view" keeps the search, the view
   // and the filters under a name, in localStorage per user per board.
-  var VIEWS = [['all', 'All', 'Every item on this board'], ['overdue', 'My Overdue', 'Past due and assigned to you (the counts at the top are the whole board)'], ['week', 'This Week', 'Due in the next 7 days, overdue included'], ['urgent', 'Urgent', 'Urgent priority, not done']];
+  var VIEWS = [['all', 'All', 'Every item on this board'], ['overdue', 'My overdue', 'Past due and assigned to you (the counts at the top are the whole board)'], ['week', 'This week', 'Due in the next 7 days, overdue included'], ['urgent', 'Urgent', 'Urgent priority, not done']];
   function passSearch(it){
     var q = search.trim().toLowerCase(); if(!q) return true;
     var no = builtin(state.columns, 'notes'), nv = no ? (it.vals || {})[no.id] : '';
@@ -1112,7 +1112,7 @@
   function ownerFirst(){ var o = state.current && state.current.owner, s = (state.staff || []).filter(function(x){ return x.user_id === o; })[0]; var n = s && (s.display_name || s.name) || ''; return n.split(' ')[0] || 'their'; }
   function canDidIt(it){ return !!it && !!state.current && !isOwner() && !it.done_at && !isDoneVal(state.columns, it) && !!builtin(state.columns, 'status'); }
   function canUndoDone(it){ return !!it && !!it.done_by && (isOwner() || it.done_by === me()); }
-  function doneByTxt(it){ if(!it || !it.done_by_name) return ''; var t = it.done_at ? new Date(it.done_at) : null; return 'Done by ' + it.done_by_name + (t && !isNaN(t) ? ' · ' + t.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : ''); }
+  function doneByTxt(it){ if(!it || !it.done_by_name) return ''; var t = it.done_at ? new Date(it.done_at) : null; return 'Done by ' + it.done_by_name + (t && !isNaN(t) ? ', ' + t.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : ''); }
   function didIt(it){
     if(!window.hhSheet || !canDidIt(it)) return;
     var who = ownerFirst();
@@ -1122,7 +1122,7 @@
       '<p class="bd-did-hint">' + esc(who) + ' gets a notification and can undo it. Your note goes in the item’s comments.</p>';
     window.hhSheet({ title: 'Mark Done for ' + who, body: body, wide: 480, actions: [
       { label: 'Cancel', kind: 'text', run: function(){} },
-      { label: 'Mark Done', kind: 'filled', run: async function(){
+      { label: 'Mark done', kind: 'filled', run: async function(){
         var note = body.querySelector('#bd-did-note').value.trim();
         var res = await safe(db().rpc('hub_board_done_for', { p_item: it.id, p_note: note || null }));
         var e = errMsg(res);

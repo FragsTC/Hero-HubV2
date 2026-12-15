@@ -9,14 +9,14 @@ const PHONE = { width: 390, height: 844 }, DUO_F = { width: 453, height: 667 }, 
 const num = (s) => +(String(s || '').match(/\d+/) || [0])[0];
 
 const CASES = {
-  // Phone and Duo folded: Edit Dashboard opens the Edit Home sheet; remove and Done change #mdash.
+  // Phone and Duo folded: Edit dashboard opens the Edit home sheet; remove and Done change #mdash.
   async edit_home_phone(browser, base) {
     for (const viewport of [PHONE, DUO_F]) {
       const d = await openDemo(browser, { base, viewport, wait: 3500 });
       const p = d.page;
       await p.evaluate(() => { document.getElementById('m-menu-dash').click(); });
       await p.waitForTimeout(700);
-      check(await p.locator('.hh-sheet, [role=dialog]').filter({ hasText: 'Edit Home' }).count() > 0, 'Edit Home sheet did not open at ' + viewport.width);
+      check(await p.locator('.hh-sheet, [role=dialog]').filter({ hasText: 'Edit home' }).count() > 0, 'Edit home sheet did not open at ' + viewport.width);
       const before = await p.evaluate(() => window.hqMobDash.layout().hidden.length);
       await p.locator('.hq-tp-x').first().click(); await p.waitForTimeout(300);
       check(await p.evaluate(() => window.hqMobDash.layout().hidden.length) === before + 1, 'remove did not hide a section');
@@ -66,22 +66,22 @@ const CASES = {
     await d.close();
   },
 
-  // Sign Out reads Exit Demo after navigating, not only after a click.
+  // Sign out reads Exit demo after navigating, not only after a click.
   async exit_demo_label(browser, base) {
     const d = await openDemo(browser, { base, viewport: DESK, wait: 3000 });
     const p = d.page;
     await p.evaluate(() => window.goTo('settings')); await p.waitForTimeout(1200);
-    const bad = await p.evaluate(() => [...document.querySelectorAll('button, [role=menuitem], a')].filter((e) => e.offsetParent && /^\s*Sign Out\s*$/i.test(e.textContent)).length);
-    check(bad === 0, bad + ' visible Sign Out controls in the demo');
+    const bad = await p.evaluate(() => [...document.querySelectorAll('button, [role=menuitem], a')].filter((e) => e.offsetParent && /^\s*Sign out\s*$/i.test(e.textContent)).length);
+    check(bad === 0, bad + ' visible Sign out controls in the demo');
     await d.close();
   },
 
-  // Settings > Get Latest Version in the demo says so and keeps the demo.
+  // Settings > Get latest version in the demo says so and keeps the demo.
   async latest_version_demo(browser, base) {
     const d = await openDemo(browser, { base, viewport: DESK, wait: 3000 });
     const p = d.page;
     await p.evaluate(() => window.goTo('settings')); await p.waitForTimeout(1200);
-    await p.getByRole('button', { name: /Get Latest Version/ }).first().click();
+    await p.getByRole('button', { name: /Get latest version/ }).first().click();
     await p.waitForTimeout(700);
     check(/Not Available in the Demo/i.test(await p.evaluate(() => document.body.innerText)), 'no demo snack');
     check(/[?&]demo/.test(p.url()) || await p.evaluate(() => document.body.classList.contains('hq-demo-on')), 'left the demo');
@@ -99,7 +99,7 @@ const CASES = {
     await d.close();
   },
 
-  // Recent Quotes: desktop widget, phone card and the quote page share the newest quote.
+  // Recent quotes: desktop widget, phone card and the quote page share the newest quote.
   async recent_quotes_agree(browser, base) {
     const d = await openDemo(browser, { base, viewport: DESK, wait: 4500 });
     const first = await d.page.evaluate(async () => (await window.hqRecentQuotes(5))[0]);

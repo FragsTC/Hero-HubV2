@@ -146,7 +146,7 @@
     if(!window.hhSheet) return;
     var forMe = r.assignee === me();
     var body = document.createElement('div'); body.className = 'eq-detail';
-    body.innerHTML = '<p class="eq-sub">' + esc(fmtDate(r.job_date)) + ' · ' + (forMe ? 'from ' + esc(r.created_by_name || 'a manager') : 'for ' + esc(r.assignee_name)) + '</p>' +
+    body.innerHTML = '<p class="eq-sub">' + esc(fmtDate(r.job_date)) + ', ' + (forMe ? 'from ' + esc(r.created_by_name || 'a manager') : 'for ' + esc(r.assignee_name)) + '</p>' +
       '<div class="eq-items">' + (r.items || []).map(function(it, i){
         return '<label class="eq-ck"><input type="checkbox" data-eq-pack="' + i + '"' + (it.packed ? ' checked' : '') + (forMe && r.status !== 'cancelled' ? '' : ' disabled') + '><span>' + esc(it.name) + '</span>' + (it.asset ? '<small>' + esc(it.asset) + '</small>' : '') + '</label>';
       }).join('') + '</div>' +
@@ -169,7 +169,7 @@
     } else if(isMgr() && forMe){
       actions.push({ label: 'Edit', kind: 'text', run: function(){ setTimeout(function(){ openForm(r); }, 50); } });
     }
-    window.hhSheet({ title: forMe ? 'Bring for ' + r.job : r.assignee_name + ' · ' + r.job, body: body, actions: actions });
+    window.hhSheet({ title: forMe ? 'Bring for ' + r.job : r.assignee_name + ', ' + r.job, body: body, actions: actions });
   }
   function cancel(r){
     var was = r.status;
@@ -195,7 +195,7 @@
     body.innerHTML = (edit ? '<p class="eq-sub">For ' + esc(edit.assignee_name) + '</p>' : '<div class="eq-lab">For</div><div class="eq-chips" id="eq-who"></div>') +
       '<div class="eq-lab">Bring</div><div class="eq-chips" id="eq-items"></div>' +
       '<div class="eq-pick" id="eq-pick" hidden><input type="search" id="eq-q" placeholder="Search equipment, or type something else" autocomplete="off" aria-label="Search equipment"><div class="eq-opts" id="eq-opts" role="listbox"></div></div>' +
-      '<label class="m3-field"><span>Job</span><input id="eq-job" maxlength="120" placeholder="e.g. Johnson HOA · 412 Oak St" value="' + esc(edit ? edit.job : '') + '"></label>' +
+      '<label class="m3-field"><span>Job</span><input id="eq-job" maxlength="120" placeholder="e.g. Johnson HOA, 412 Oak St" value="' + esc(edit ? edit.job : '') + '"></label>' +
       '<label class="m3-field"><span>Date</span><input id="eq-date" type="date" min="' + minDate + '" value="' + esc(edit ? edit.job_date : addDays(minDate, 1)) + '"></label>' +
       '<label class="m3-field"><span>Note (optional)</span><textarea id="eq-note" rows="2" maxlength="500">' + esc(edit ? edit.note : '') + '</textarea></label>';
     var picking = null; // 'who' | 'item'
@@ -269,7 +269,7 @@
     box.innerHTML = mineWaiting.map(function(r){
       var n = (r.items || []).length;
       return '<div class="eq-hcard' + (overdue(r) ? ' is-late' : '') + '"><span class="eq-hic" aria-hidden="true">' + ic('tool', 20) + '</span>' +
-        '<span class="eq-tx"><b>Bring ' + n + (n === 1 ? ' item' : ' items') + ' for ' + esc(r.job) + '</b><small>' + esc(fmtDate(r.job_date)) + ' · from ' + esc((r.created_by_name || 'a manager').split(' ')[0]) + '</small></span>' +
+        '<span class="eq-tx"><b>Bring ' + n + (n === 1 ? ' item' : ' items') + ' for ' + esc(r.job) + '</b><small>' + esc(fmtDate(r.job_date)) + ', from ' + esc((r.created_by_name || 'a manager').split(' ')[0]) + '</small></span>' +
         '<button type="button" class="btn-primary" data-eq-home="' + esc(r.id) + '">Open</button></div>';
     }).join('');
     box.hidden = !mineWaiting.length;

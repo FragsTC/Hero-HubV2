@@ -240,7 +240,7 @@
         else if(diff === 0) cls = 'is-today';
         else cls = 'is-day';
         txt = diff === 0 ? 'Today' : diff === 1 ? 'Tomorrow' : diff === -1 ? 'Yesterday' : (diff > 1 && diff < 7 ? dd.toLocaleDateString('en-US', { weekday: 'short' }) : fmtDay(v));
-        if(diff < 0 && !isDone(it)) txt = 'Overdue · ' + txt;
+        if(diff < 0 && !isDone(it)) txt = 'Overdue, ' + txt;
       }
       html += tileWrap(du.id, ed, 'due', du.title || 'Due', v ? '<span class="bdi-pill ' + cls + '">' + esc(txt) + '</span>' : '<span class="bdi-none">' + (ed ? 'Set a date' : 'None') + '</span>');
     }

@@ -1,6 +1,6 @@
 // Regression checks for the follow-up QA pass (8.76.74): weather manual retry, Team Directory "working today",
-// the tech demo's notifications, the Shop TV win and champion cards, Title Case labels, Edit Home / Edit Dashboard,
-// time off filed for someone else, the labor rate of 0, desktop Sign Out, and hhSheet's Cancel during a hung save.
+// the tech demo's notifications, the Shop TV win and champion cards, Title Case labels, Edit home / Edit dashboard,
+// time off filed for someone else, the labor rate of 0, desktop Sign out, and hhSheet's Cancel during a hung save.
 // All in demo mode against the demo store; nothing reaches Supabase.
 // Run: PORT=8962 node tests/qa-fixes/followup-test.js [case,...]   (PORT defaults to 8962)
 const { chromium } = require('playwright');
@@ -53,13 +53,13 @@ const CASES = {
     await done(d);
   },
 
-  // N2: Team Directory "working today" is Home's Team Today count (crew minus off today) on desktop and phone.
+  // N2: Team Directory "working today" is Home's Team today count (crew minus off today) on desktop and phone.
   async directory_working_today(browser, base) {
     for (const viewport of [DESK, PHONE]) {
       const d = await openDemo(browser, { base, viewport, wait: 4000 });
       const p = d.page;
       const home = await p.evaluate(() => { const t = window.hqTodayData && window.hqTodayData.team; return t ? t.total - (t.off || []).length : -1; });
-      check(home > 0, 'no Team Today count on Home');
+      check(home > 0, 'no Team today count on Home');
       await p.evaluate(() => goTo('profiles')); await sleep(p, 1500);
       const dir = await p.evaluate(() => { const b = document.querySelector('#pgx-team-hero .pgx-tm-big span'); return b ? +b.textContent : -1; });
       check(dir === home, viewport.width + ': directory says ' + dir + ' working today, Home ' + home);
@@ -108,21 +108,22 @@ const CASES = {
     check(!errs.length, 'errors ' + errs.join(' | '));
   },
 
-  // N5: labels the QA pass listed are Title Case at the source, and the runtime rule handles "On/Off".
+  // N5, revised 2026-12-15 (design review): labels are sentence case; the page-wide Title Case observer is off.
+  // hqTitleCase stays for the few places that still call it, and still handles "On/Off".
   async title_case_labels(browser, base) {
     const d = await openDemo(browser, { base, viewport: DESK, wait: 3000 });
     const p = d.page;
     check(await p.evaluate(() => window.hqTitleCase('Turn notifications on/off')) === 'Turn Notifications On/Off', 'On/Off');
     const txt = async (id) => { await p.evaluate((i) => goTo(i), id); await sleep(p, 1500); return p.evaluate(() => document.querySelector('.screen.active').innerText); };
-    const want = { settings: ['In the App', 'Number on the Icon', 'Job Title'], upsells: ['All Upsells'], pwlog: ['Start of Day', 'End of Day', 'This Week'], profiles: ['Hire Date'], truckinspect: [] };
+    const want = { settings: ['In the app', 'Number on the icon', 'Job title'], upsells: ['All upsells'], pwlog: ['Start of day', 'End of day', 'This week'], profiles: ['Hire date'], truckinspect: [] };
     for (const id of Object.keys(want)) { const t = await txt(id); want[id].forEach((s) => check(t.includes(s), id + ': no "' + s + '"')); }
     const all = await p.evaluate(() => document.body.innerHTML);
     check(!/>Field tech</.test(all), '"Field tech" on the page');
     await d.close();
     const ph = await openDemo(browser, { base, viewport: PHONE, wait: 3500 });
     const q = ph.page;
-    check((await q.evaluate(() => document.getElementById('mdash').innerText)).includes('Checks to Collect'), 'Home: no "Checks to Collect"');
-    for (const [id, s] of [['checks', 'All Checks'], ['upsells', 'All Upsells'], ['digest', 'More This Week']]) {
+    check((await q.evaluate(() => document.getElementById('mdash').innerText)).includes('Checks to collect'), 'Home: no "Checks to collect"');
+    for (const [id, s] of [['checks', 'All checks'], ['upsells', 'All upsells'], ['digest', 'More this week']]) {
       await q.evaluate((i) => goTo(i), id); await sleep(q, 1500);
       check((await q.evaluate(() => document.querySelector('.screen.active').innerText)).includes(s), id + ': no "' + s + '"');
     }
@@ -135,18 +136,18 @@ const CASES = {
     await done(ph);
   },
 
-  // The account menu item and the sheet it opens share one name: Edit Home on phones, Edit Dashboard on wide screens.
+  // The account menu item and the sheet it opens share one name: Edit home on phones, Edit dashboard on wide screens.
   async edit_home_name(browser, base) {
     const d = await openDemo(browser, { base, viewport: PHONE, wait: 3500 });
     const p = d.page;
     const label = await p.evaluate(() => { const b = document.getElementById('m-account-btn') || document.querySelector('[data-md="account"]'); if (b) b.click(); const s = document.querySelector('#m-menu-dash strong'); return s && s.textContent; });
-    check(label === 'Edit Home', 'phone menu says ' + label);
+    check(label === 'Edit home', 'phone menu says ' + label);
     await p.evaluate(() => document.getElementById('m-menu-dash').click()); await sleep(p, 700);
-    check(await p.locator('[role=dialog]').filter({ hasText: 'Edit Home' }).count() > 0, 'sheet is not Edit Home');
+    check(await p.locator('[role=dialog]').filter({ hasText: 'Edit home' }).count() > 0, 'sheet is not Edit home');
     await d.close();
     const w = await openDemo(browser, { base, viewport: DESK, wait: 3000 });
     const l2 = await w.page.evaluate(() => { document.getElementById('m-account-btn').click(); return document.querySelector('#m-menu-dash strong').textContent; });
-    check(l2 === 'Edit Dashboard', 'desktop menu says ' + l2);
+    check(l2 === 'Edit dashboard', 'desktop menu says ' + l2);
     await done(w);
   },
 
@@ -184,7 +185,7 @@ const CASES = {
     await done(d);
   },
 
-  // Desktop Settings has a visible Exit Demo (Sign Out) row, not under the demo banner.
+  // Desktop Settings has a visible Exit demo (Sign out) row, not under the demo banner.
   async desktop_sign_out_row(browser, base) {
     const d = await openDemo(browser, { base, viewport: DESK, wait: 2500 });
     const p = d.page;
@@ -194,7 +195,7 @@ const CASES = {
       b.scrollIntoView({ block: 'center' }); const q = b.getBoundingClientRect(); const top = document.elementFromPoint(q.x + q.width / 2, q.y + q.height / 2);
       return { t: b.textContent.trim(), hit: b.contains(top) };
     });
-    check(r && r.t === 'Exit Demo' && r.hit, 'desktop sign out row: ' + JSON.stringify(r));
+    check(r && r.t === 'Exit demo' && r.hit, 'desktop sign out row: ' + JSON.stringify(r));
     await done(d);
   },
 

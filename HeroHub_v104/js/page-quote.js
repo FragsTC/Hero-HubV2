@@ -63,6 +63,8 @@
   function esc(v){ return window.hhEsc ? window.hhEsc(v) : String(v == null ? '' : v).replace(/[&<>"']/g, function(c){ return '&#' + c.charCodeAt(0) + ';'; }); }
   function $(id){ return document.getElementById(id); }
   function cents(n){ return Math.round((Number(n) || 0) * 100) / 100; }
+  // Lists and totals of many quotes read in whole dollars, so $1,628 sits next to $408, not $1,627.50.
+  function moneyW(n){ return '$' + Math.round(Number(n) || 0).toLocaleString('en-US'); }
   function money(n){ n = cents(n); return '$' + n.toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }); }
   function num(n){ return (Number(n) || 0).toLocaleString('en-US'); }
   function rateText(s){ return s.sqft ? '$' + s.rate + ' per sq ft' : s.flat ? money(s.rate) + ' flat' : money(s.rate) + ' per ' + s.per; }
@@ -137,7 +139,7 @@
   // The total leads and counts up as services go in; the three steps run across the card (tap one to jump to it).
   // Built once and then updated in place, so it doesn't replay its entrance on every step.
   function ph(){ return !!(window.hqHero && window.hqHero.phone && window.hqHero.phone()); }
-  function heroSub(){ return 'Residential'; }   // the customer's name heads the review card
+  function heroSub(){ return Q.name ? 'For ' + Q.name : 'New quote'; }   // who it's for leads the header
   function heroCount(){ var n = lines().length; return n === 1 ? '1 service' : n + ' services'; }
   function heroSteps(){
     return STEPS.map(function(x){
@@ -162,7 +164,9 @@
     }
     var nav2 = w.querySelector('.rqh-steps'); if(nav2) nav2.setAttribute('data-s', String(step));
     if(shown.hero == null) shown.hero = Number(String((w.querySelector('#rq-h-total') || {}).textContent || '').replace(/[^\d.]/g, '')) || 0;
-    countTo($('rq-h-total'), total());
+    var tt = total(), te = $('rq-h-total');
+    // No price to show yet: say what to do, not "$0".
+    if(te){ te.classList.toggle('is-empty', !tt); if(!tt){ shown.hero = 0; te.textContent = 'Pick the services'; } else countTo(te, tt); }
   }
   function go(n, opts){
     n = Math.min(3, Math.max(1, n));
@@ -198,7 +202,7 @@
     return '<div class="rq-s1 rqp">' +
       '<section class="rq-card rq-cust-card rqp-card pc pc-b" aria-label="Who’s it for?">' + pHead('Who’s it for?', '<button type="button" class="pc-go" data-go="2">Skip to price first' + sic('chevron-right', 15) + '</button>') +
         '<div class="rqp-form">' +
-          field('rq-name', 'Customer Name', 'text', Q.name, 'Customer’s name', ' autocomplete="off" data-k="name"') +
+          field('rq-name', 'Customer name', 'text', Q.name, 'Customer’s name', ' autocomplete="off" data-k="name"') +
           field('rq-address', 'Address', 'text', Q.address, 'Street and city', ' autocomplete="off" data-k="address"') +
           field('rq-phone', 'Phone', 'tel', Q.phone, 'Phone number', ' inputmode="tel" autocomplete="off" data-k="phone"') +
           '<button type="button" class="rqp-more" data-act="more" aria-expanded="' + moreOpen + '" aria-controls="rqp-extra">' + ic('plus', 16) + '<span>Email, date and notes</span></button>' +
@@ -235,7 +239,7 @@
       : '<li class="rq-r-empty">No services yet. <button type="button" class="rq-link" data-go="2">Add services</button></li>';
     return '<div class="rq-s3 rqp">' +
       '<div class="rq-sheet" id="rq-sheet">' +
-        '<div class="rq-hero"><div class="rq-print-brand">Window Hero · Estimate</div>' +
+        '<div class="rq-hero"><div class="rq-print-brand">Window Hero, Estimate</div>' +
           '<small>' + (Q.name ? 'Estimate for ' + esc(Q.name) : 'Estimate') + '</small><b>' + money(total()) + '</b>' +
           (Q.address ? '<span class="rq-hero-addr">' + esc(Q.address) + '</span>' : '') +
           '<div class="rq-hero-pills"><span>' + (ls.length === 1 ? '1 service' : ls.length + ' services') + '</span><span>' + esc(niceDate(Q.date)) + '</span>' + (me() ? '<span>' + esc(me()) + '</span>' : '') + '</div></div>' +
@@ -272,7 +276,7 @@
       '<section class="rq-card rq-cust-card pc pc-b" aria-label="Who’s it for?">' + pHead('Who’s it for?') +
         '<p class="pc-s rq-sub">Fill in what you have. You can skip this to price a job first.</p>' +
         '<div class="rq-form">' +
-          field('rq-name', 'Customer Name', 'text', Q.name, 'Customer’s name', ' autocomplete="off" data-k="name"') +
+          field('rq-name', 'Customer name', 'text', Q.name, 'Customer’s name', ' autocomplete="off" data-k="name"') +
           field('rq-phone', 'Phone', 'tel', Q.phone, 'Phone number', ' inputmode="tel" autocomplete="off" data-k="phone"') +
           '<div class="rq-wide">' + field('rq-address', 'Address', 'text', Q.address, 'Street and city', ' autocomplete="off" data-k="address"') + '</div>' +
           field('rq-email', 'Email', 'email', Q.email, 'Optional', ' inputmode="email" autocomplete="off" data-k="email"') +
@@ -298,7 +302,7 @@
     var rows = saved.filter(function(s){ return !q || ((s.name || '') + ' ' + (s.address || '')).toLowerCase().indexOf(q) >= 0; });
     var sum = saved.reduce(function(t, s){ return t + (Number(s.total) || 0); }, 0);
     var h = $('rq-saved-h'), c = $('rq-saved-count');
-    if(h){ h.hidden = false; h.innerHTML = saved.length ? esc(money(sum)) + ' <small>quoted</small>' : 'No saved quotes yet'; }
+    if(h){ h.hidden = false; h.innerHTML = saved.length ? esc(moneyW(sum)) + ' <small>quoted</small>' : 'No saved quotes yet'; }
     if(c) c.textContent = saved.length ? (saved.length === 1 ? '1 saved quote' : saved.length + ' saved quotes') : 'Quotes you save show up here, so anyone on the sales team can pick one back up.';
     // Search shows once the list is long (or while a search is on).
     var sr = $('rqp-search'); if(sr) sr.hidden = !(saved.length > 6 || savedQuery);
@@ -308,7 +312,7 @@
       var when = s.savedAt ? new Date(s.savedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : niceDate(s.date);
       return '<li><button type="button" class="pc-r rqs-row' + (s.id === Q.id ? ' is-current' : '') + '" data-open="' + esc(s.id) + '"' + (s.id === Q.id ? ' aria-current="true"' : '') + '>' +
         '<span class="pc-ic">' + sic('calculator', 20) + '</span><span class="pc-t"><b>' + esc(s.name || s.address || 'No name') + '</b><span>' + (when ? 'Saved ' + esc(when) : 'Saved') + (s.textedAt ? ', texted' : '') + '</span></span>' +
-        '<span class="pc-amt">' + money(s.total || 0) + '</span>' + chev + '</button></li>';
+        '<span class="pc-amt">' + moneyW(s.total || 0) + '</span>' + chev + '</button></li>';
     }).join('');
   }
   async function openSaved(id){
@@ -339,7 +343,7 @@
     var has = Q.name || Q.address || Q.phone;
     return '<div class="rq-cust">' +
       '<span class="rq-av is-lg">' + (has ? esc(initials(Q.name || Q.address)) : ic('pencil', 18)) + '</span>' +
-      '<div class="rq-cust-txt">' + (has ? '<strong>' + esc(Q.name || 'No name yet') + '</strong><span>' + esc([Q.address, phoneFmt(Q.phone)].filter(Boolean).join(' · ') || 'No address yet') + '</span>' : '<strong>No customer yet</strong><span>Add their details any time before you send it.</span>') + '</div>' +
+      '<div class="rq-cust-txt">' + (has ? '<strong>' + esc(Q.name || 'No name yet') + '</strong><span>' + esc([Q.address, phoneFmt(Q.phone)].filter(Boolean).join(', ') || 'No address yet') + '</span>' : '<strong>No customer yet</strong><span>Add their details any time before you send it.</span>') + '</div>' +
       '<button type="button" class="rq-link" data-go="1">' + (has ? 'Edit' : 'Add customer') + '</button></div>';
   }
   function tabs(){
@@ -367,7 +371,7 @@
   function viewServices(){
     return custStrip() + '<div class="rq-s2"><div class="rq-s2-main">' + tabs() + grid() + '</div>' +
       '<aside class="rq-side"><div class="rq-receipt" aria-live="polite">' +
-        '<div class="rq-r-head"><span>ESTIMATE · ' + esc(niceDate(Q.date).toUpperCase()) + '</span><span>' + esc(Q.name || '') + '</span></div>' +
+        '<div class="rq-r-head"><span>ESTIMATE, ' + esc(niceDate(Q.date).toUpperCase()) + '</span><span>' + esc(Q.name || '') + '</span></div>' +
         '<ul class="rq-r-lines" id="rq-r-lines"></ul>' +
         '<div class="rq-r-total"><span>TOTAL</span><b id="rq-r-total" data-count="side">$0</b></div>' +
         clubLine() +
@@ -457,7 +461,7 @@
       : '<li class="rq-r-empty">No services yet. <button type="button" class="rq-link" data-go="2">Add services</button></li>';
     return '<div class="rq-s3">' +
       '<div class="rq-sheet" id="rq-sheet">' +
-        '<div class="rq-hero"><div class="rq-print-brand">Window Hero · Estimate</div>' +
+        '<div class="rq-hero"><div class="rq-print-brand">Window Hero, Estimate</div>' +
           '<small>' + (Q.name ? 'Estimate for ' + esc(Q.name) : 'Estimate') + '</small>' +
           '<b id="rq-rev-total" data-count="rev">' + money(total()) + '</b>' +
           (Q.address ? '<span class="rq-hero-addr">' + esc(Q.address) + '</span>' : '') +

@@ -110,15 +110,15 @@
   }
   function lbEnter(board){
     var rows = rowsOf(board); if(!rows.length) return;
-    G.from(rows, { opacity: 0, y: 14, duration: .4, ease: EASE, stagger: .05, delay: .2, clearProps: 'opacity,transform' });
+    G.from(rows, { opacity: 0, y: 8, duration: .25, ease: EASE, clearProps: 'opacity,transform' });
     rows.forEach(function(r, i){
       var b = r.querySelector('.lbp-bar i'), a = r.querySelector('.pc-amt');
-      if(b) G.from(b, { width: 0, duration: .9, ease: EASE, delay: .3 + i * .05, clearProps: 'width' });
+      if(b) G.from(b, { scaleX: 0, transformOrigin: '0 50%', duration: .25, ease: EASE, clearProps: 'transform' });
       if(a){ var to = num(a); a.textContent = '0'; countTo(a, 0, to, .3 + i * .05); }
     });
-    G.from(board.querySelectorAll('.lbp-every .lbp-mv'), { opacity: 0, x: -6, duration: .3, ease: 'power2.out', delay: .7, stagger: .04, clearProps: 'opacity,transform' });
+    G.from(board.querySelectorAll('.lbp-every .lbp-mv'), { opacity: 0, x: -6, duration: .2, ease: 'power2.out', delay: .1, clearProps: 'opacity,transform' });
     var cr = board.querySelector('.pgx-crown');
-    if(cr) G.from(cr, { y: -16, opacity: 0, duration: .55, ease: 'bounce.out', delay: .75, clearProps: 'opacity,transform' });
+    if(cr) G.from(cr, { y: -6, opacity: 0, duration: .25, ease: EASE, delay: .1, clearProps: 'opacity,transform' });
   }
   function lbUpdate(board, mo){
     var rows = rowsOf(board);
@@ -128,7 +128,7 @@
     rows.forEach(function(r){
       var k = r.getAttribute('data-k'), b = r.querySelector('.lbp-bar i'), a = r.querySelector('.pc-amt');
       if(!(k in mo.vals)) return;
-      if(b && mo.bars[k]) G.fromTo(b, { width: mo.bars[k] }, { width: b.style.getPropertyValue('--w'), duration: .7, ease: EASE, clearProps: 'width' });
+      if(b && mo.bars[k]) G.fromTo(b, { width: mo.bars[k] }, { width: b.style.getPropertyValue('--w'), duration: .25, ease: EASE, clearProps: 'width' });
       if(a){ var to = num(a); a.textContent = mo.vals[k].toLocaleString(); countTo(a, mo.vals[k], to); }
     });
     board.querySelectorAll('.pgx-pc[data-k]').forEach(function(p){
@@ -142,10 +142,10 @@
       var gain = num(me.querySelector('.pc-amt')) - mo.vals[k];
       if(gain > 0) setTimeout(function(){ floatUp(me.querySelector('.pc-amt'), '+' + gain); burstIfFirst(board, mo); }, 60);
     }
-    G.from(board.querySelectorAll('.lbp-every .lbp-mv'), { opacity: 0, x: -6, duration: .3, ease: 'power2.out', delay: .45, stagger: .03, clearProps: 'opacity,transform' });
+    G.from(board.querySelectorAll('.lbp-every .lbp-mv'), { opacity: 0, x: -6, duration: .2, ease: 'power2.out', delay: .1, clearProps: 'opacity,transform' });
     // A new leader: the crown drops onto them.
     var cr = board.querySelector('.pgx-crown');
-    if(cr && mo.leader && cr.parentNode.getAttribute('data-k') !== mo.leader) G.fromTo(cr, { y: -26, opacity: 0, rotate: 12 }, { y: 0, opacity: 1, rotate: 0, duration: .6, delay: .25, ease: 'bounce.out', clearProps: 'opacity,transform' });
+    if(cr && mo.leader && cr.parentNode.getAttribute('data-k') !== mo.leader) G.fromTo(cr, { y: -6, opacity: 0 }, { y: 0, opacity: 1, duration: .25, delay: .1, ease: EASE, clearProps: 'opacity,transform' });
     var h = board.querySelector('.lbp-every .pc-h');
     if(h && h.textContent !== mo.head) G.fromTo(h, { scale: 1.06 }, { scale: 1, duration: .45, ease: 'back.out(3)', transformOrigin: '0 70%', clearProps: 'transform' });
   }
@@ -265,4 +265,10 @@
   var tries = 0, t = setInterval(function(){ watchBar(); watchScreens(); watchTom(); if(++tries > 40 || document.querySelector('.m3-nav.md-pillnav')) clearInterval(t); }, 500);
 
   window.hqMotion = { lbBefore: lbBefore, lbAfter: lbAfter, boardBefore: boardBefore, boardAfter: boardAfter, chatBefore: chatBefore, chatAfter: chatAfter, mydayStep: mydayStep, burst: burst, reduced: reduced };
+})();
+
+// Home plays its entrance once per visit to the app; after that, coming back to Home shows it settled.
+(function(){
+  function seen(){ setTimeout(function(){ document.documentElement.classList.add('hq-home-seen'); }, 2000); }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', seen); else seen();
 })();

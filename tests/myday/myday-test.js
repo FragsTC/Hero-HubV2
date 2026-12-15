@@ -1,7 +1,7 @@
 // Start my day (js/fieldops.js) tests, against a faked database. Run from the repo root:
 //   BASE=http://127.0.0.1:8791/ node tests/myday/myday-test.js [case,...|all]
 // Start my day is Truck -> Engine hours -> Gear -> Submit. It has no pre-trip checklist and never writes a truck
-// inspection (managers inspect weekly on the Truck Inspection page); it writes the PW Hours "Start" entry, with the
+// inspection (managers inspect weekly on the Truck inspection page); it writes the PW Hours "Start" entry, with the
 // optional truck mileage, which the maintenance schedule (js/truck-maint.js) reads.
 // SHOTS=<dir> saves a phone screenshot (390x844, light) of each step.
 const path = require('path');
