@@ -25,13 +25,28 @@ Any active `hub_staff` with role `admin` or `manager` (Tim, 2026-12-15). Techs a
   3. **Due today and late** (mine), with "Move late to today".
   4. **Today's schedule**: today's jobs and meetings.
 - **Tasks**: one switch, **Mine / Team**. Fixed order: Overdue, Today, This week, Later; most urgent first inside each group. "Move all to today" on Overdue. No other sort or filter (Tim: "we don't need that many ways to filter").
-- **Projects**: this month's goals (rings) on top, projects below with progress, people, late count and new count. Tap a project to see its tasks.
+- **Projects**: this month's goals (bars, same as on Today) on top, projects below with progress, people, late count and new count. Tap a project to see its tasks.
 - **Schedule**: a 6-day strip and the day's agenda: ServiceMinder jobs, meetings, and items due that day.
 - **One task screen** (bottom sheet) that opens from everywhere: title, Due, Priority, Project, Who's on it, Steps (checklist), Comments, Mark done.
 - **The existing + (m3 FAB)** opens New task directly; "or add a meeting, project, goal" links sit under the Add task button.
 - **Gestures with visible alternatives**: swipe right to finish, swipe left to change the date (Today, Tomorrow, This week, Next week). Swipe a New item to clear it. The check circle and the task screen do the same things without swiping.
 - **Feel**: finishing pops the check, fades the row, closes the gap and shows Undo for 4 s. One motion curve, 200 ms (Hero HQ page fade). Sheet drags down to close. Reduced motion turns it off.
-- Works on phone, iPad and desktop. Desktop: same four sections as tabs at the top of the page, the side menu stays, the task screen opens as a right-side panel.
+- Works on phone, iPad and desktop. Desktop: the side menu stays, the task screen opens as a right-side panel, and the page is laid out as below.
+
+## Desktop (approved by Tim, 2026-12-15)
+
+Mockup: https://claude.ai/artifact/Q5mM4cQf3e2hKQqZYSTDWY (switch to Desktop).
+
+- **Page head is one slim row:** Today, Tasks, Projects, Schedule as plain text tabs with a 2px blue underline on the current one; the date on the right, bold. No greeting, no counts next to the date, no pill or gradient tab switch.
+- **New task** is a flat Hero blue button in the top bar.
+- **Today**, top to bottom:
+  1. **This week** timeline, full width. Mon to Sun columns with thin day lines, today's date filled blue with a line down its column. Each open item sits on its due day as a chip: owner avatar, title, project (or "2 days late" in red), and its steps done. The Do this first item is the one blue chip. Meetings and jobs show as grey chips. Left of the grid: "7 due this week, 2 later" and the Do this first card. Chips stack in lanes; the timeline grows to fit.
+  2. Row of three: **Due today and late** (all of them, count matches the header), **New for you**, **Done this week** (one inline "59% done, 13 of 22 team tasks" and a bar per priority).
+  3. Row of three: **December goals** (a bar per goal), **Today's schedule**, **Project progress** (each project: percent, bar, people, open count or "Has late work", due date).
+- **Card rows never stagger:** cards in a row share one height. A row grows to its tallest card, rounded up to the next 60px step, 360px minimum. Cards never scroll inside.
+- **Tasks** on desktop is a table: check, task (+ New), due, priority, project, owner; "Change date" shows on row hover. No swipe hint on desktop.
+- **One number per thing:** project percent and goal progress come from one function each and show the same on Today and Projects.
+- **Look:** flat. No gradients (except the phone header card Tim likes), no glow shadows, no dot grids, no big-number tiles, no thick colored side bars, one card radius. Chart colors: Hero blue (#0074BA light, #2A9FE0 dark) and red for late (#E5484D / #F0676B), both checked for color-blind separation.
 
 ## Non-goals (this version)
 
@@ -55,11 +70,12 @@ Any active `hub_staff` with role `admin` or `manager` (Tim, 2026-12-15). Techs a
 
 ## Decided (by Tim in this thread)
 
-- Follow the app theme, Hero blue accents (#0074BA, sky #33B5F5 gradient), no green from the reference prompts, no gold except recognition (DESIGN.md).
+- Follow the app theme, Hero blue accents (#0074BA, flat; sky #33B5F5 gradient only on the phone header card), no green from the reference prompts, no gold except recognition (DESIGN.md).
 - Workspace sits in the Boards slot of the existing pill dock; the existing + is the add button.
 - Four sections, not five (Team folded in: goals live in Projects, people are the Mine/Team switch and avatars).
 - Tasks: Mine / Team only, no sort button.
 - Users: managers and admins only.
+- Desktop layout and look as in the Desktop section (approved 2026-12-15).
 
 ## Calls I made (Tim can overrule)
 
@@ -74,8 +90,8 @@ Any active `hub_staff` with role `admin` or `manager` (Tim, 2026-12-15). Techs a
 
 ## Build order (test on Tim's phone after each)
 
-1. **Today, Tasks and the task screen** on the existing Boards data: Mine/Team, New for you, Do this first, Stuck flag, Steps, swipe and Undo, quick add through the +.
-2. **Projects and goals**: sections as projects, progress, goal rings (manual first, then counters).
+1. **Today (phone and desktop, including the week timeline), Tasks and the task screen** on the existing Boards data: Mine/Team, New for you, Do this first, Stuck flag, Steps, swipe and Undo, quick add through the +.
+2. **Projects and goals**: sections as projects, progress, goal bars (manual first, then counters).
 3. **Schedule**: day strip, ServiceMinder jobs, meetings with reminders.
 
 Each step: plan first, Tim's OK, migrations reviewed before they touch the live database, version bump, tests in `tests/boards/`.
@@ -83,9 +99,10 @@ Each step: plan first, Tim's OK, migrations reviewed before they touch the live 
 ## Left to the builder
 
 - Exact empty, loading and offline states (follow the patterns in the prototype: "You're caught up", "Nothing scheduled, tap + to add a meeting").
-- Desktop panel width and breakpoints, within DESIGN.md.
+- Desktop panel width and breakpoints (the mockup is 1280 wide), within DESIGN.md.
 - Index and RLS details for the new tables, following the existing `hub_board_*` policies.
 
 ## Open
 
-- Tim wants to be sure it really works and looks good before approving (see spike).
+- Tim approved the mockup's look on 2026-12-15. Building waits for his "go" on this doc, then a plan per build step.
+- Meetings: Hero HQ only for now (Outlook sync is a non-goal), unless Tim says otherwise.
