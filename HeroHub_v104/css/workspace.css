@@ -234,3 +234,39 @@ html[data-theme="dark"] .ws { --ws-seg-on: color-mix(in srgb, var(--ws-mark) 34%
 .ws-prow .ws-avs { justify-self: end; }
 @media (max-width: 1100px) { .ws-proj-body { grid-template-columns: 1fr; } .ws-proj-sum { border-right: 0; padding: 0; } }
 .ws-prow-h span:last-child { justify-self: end; }
+
+/* Status on each task: a dot in the board's own color plus the word. Tap to change it. */
+.ws-row-main { display: flex; flex-direction: column; gap: 2px; padding: 4px 0; cursor: default; }
+.ws-row-go { display: block; min-width: 0; border: 0; background: none; padding: 0; text-align: left; cursor: pointer; color: inherit; font: inherit; }
+.ws-row-go::after { content: ""; position: absolute; inset: 0; }
+.ws-row .ws-chk, .ws-row .ws-st, .ws-row .ws-pri { position: relative; z-index: 1; }
+.ws-st { display: inline-flex; align-items: center; gap: 6px; flex: none; max-width: 100%; border: 0; background: none; padding: 0; font: inherit; font-size: 13px; color: var(--m-text-2); white-space: nowrap; }
+button.ws-st { cursor: pointer; border-radius: 6px; }
+button.ws-st:hover { color: var(--m-text); text-decoration: underline; text-underline-offset: 3px; }
+button.ws-st:focus-visible { outline: 2px solid var(--ws-blue); outline-offset: 2px; }
+.ws-st i, .ws-opt-st i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--m-text-3); }
+.ws-st.is-none { color: var(--m-text-3); }
+.ws-st.is-stuck { color: var(--ws-red); font-weight: 600; }
+.ws-row-m .ws-st + span::before { content: "\00b7"; margin-right: 8px; color: var(--m-text-3); }
+.ws-row-m .ws-st { margin-right: 0; }
+.ws-first-m .ws-st { color: #fff; font-size: 13.5px; margin-right: 8px; }
+.ws-first-m .ws-st i { box-shadow: 0 0 0 1.5px rgba(255,255,255,.9); }
+.ws-tc-st { overflow: hidden; }
+.ws-thead, .ws-trow { grid-template-columns: 52px minmax(0, 1fr) 150px 110px 90px 150px 140px; }
+.ws-opt-st > span:first-child { display: inline-flex; align-items: center; gap: 10px; }
+.ws-opt-st.is-on { border-color: var(--ws-blue); }
+.ws-tasks-h { flex-wrap: wrap; }
+
+/* Desktop Today: cards in a row are one fixed height; the list scrolls inside, the header stays put. */
+.ws.is-desk .ws-drow > .ws-card { display: flex; flex-direction: column; }
+.ws.is-desk .ws-drow > .ws-card > .ws-list, .ws.is-desk .ws-drow > .ws-card > .ws-bars { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; margin-right: -8px; padding-right: 8px; }
+.ws.is-desk .ws-drow > .ws-card { height: 540px; }
+.ws-row-m { flex-wrap: nowrap; }
+.ws-row-m > span { flex: 0 1 auto; min-width: 0; }
+.ws-row-m > span.ws-late, .ws-row-m > .ws-st { flex: none; }
+.ws-first-m .ws-st.is-stuck { color: #fff; }
+.ws.is-desk .ws-drow > .ws-card > .ws-bars { align-content: start; }
+.ws-row-m > span.ws-due-l { flex: none; }
+/* Task rows: status, date and list sit apart by space alone, so a narrow card wraps them cleanly instead of cutting the list name. */
+.ws-row:not(.ws-nrow) .ws-row-m { flex-wrap: wrap; gap: 2px 12px; }
+.ws-row:not(.ws-nrow) .ws-row-m > span + span::before, .ws-row:not(.ws-nrow) .ws-row-m .ws-st + span::before { content: none; }

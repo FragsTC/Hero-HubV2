@@ -600,6 +600,23 @@
       return e1 ? { error: e1 } : {};
     } };
   }
+  // Status from the workspace row: any label but Done (the check circle does Done, with its own move to the Done section).
+  async function wsSetStatus(ctx, labelId){
+    var it = ctx && ctx.item; if(!it) return { error: 'That item is gone.' };
+    var st = builtin(ctx.columns || [], 'status'); if(!st || st.hidden) return { error: 'This board has no status' };
+    var l = labelOf(st, labelId); if(!l || l.done) return { error: 'Pick a status' };
+    var prev = (it.vals || {})[st.id]; if(prev === undefined) prev = null;
+    if(prev === labelId) return { undo: async function(){} };
+    var e = await wsSet(it.id, st.id, labelId); if(e) return { error: e };
+    it.vals = Object.assign({}, it.vals); it.vals[st.id] = labelId;
+    wsAfterWrite(it.board_id);
+    return { undo: async function(){
+      var e1 = await wsSet(it.id, st.id, prev);
+      it.vals = Object.assign({}, it.vals); if(prev == null) delete it.vals[st.id]; else it.vals[st.id] = prev;
+      wsAfterWrite(it.board_id);
+      return e1 ? { error: e1 } : {};
+    } };
+  }
   // Seen: one row per (me, item) in hub_board_item_seen. checkinIds are my own items Claude's check-ins added,
   // whose New tag the board shows; hub_board_seen clears that too.
   async function wsMarkSeen(ids, checkinIds){
@@ -3108,7 +3125,7 @@
     open: open, load: load, render: render, state: state, fmtValue: fmtValue, openItem: openItem, addItem: addItem, sendTo: sendTo,
     isOwner: isOwner, setError: function(m){ setErr(m); },
     // Workspace writes on any board (see wsMarkDone).
-    markDone: wsMarkDone, setDue: wsSetDue, markSeen: wsMarkSeen, allowed: function(){ return allowed(); },
+    markDone: wsMarkDone, setDue: wsSetDue, setStatus: wsSetStatus, markSeen: wsMarkSeen, allowed: function(){ return allowed(); },
     // Runs any delete still waiting behind its Undo snackbar now.
     flushDeletes: function(){ return commitDeletes(); },
     // The menu's "New item": opens your own board with a new item started in its first section.

@@ -55,6 +55,8 @@
         due: due, bucket: bucket, daysLate: bucket === 'late' ? dayNum(o.today) - dayNum(due) : 0,
         pri: pl ? priRank(pl.name) : 4, priName: pl ? (pl.name || '') : '',
         stuck: !!(sl && /stuck|blocked/i.test(sl.name || '')), done: done,
+        status: sl ? { id: sl.id, name: sl.name || '', color: sl.color || '', done: !!sl.done } : null, hasStatus: !!st && !st.hidden,
+        groupPos: g ? (Number(g.pos) || 0) : 1e9,
         steps: { done: steps.filter(function(s){ return s && s.done; }).length, total: steps.length },
         repeat: it.repeat || null, raw: it
       };

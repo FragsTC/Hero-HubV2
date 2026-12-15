@@ -103,7 +103,7 @@ const CASES = {
     check(await q.$eval('#ws-root .ws-chip.is-top', e => e.getAttribute('data-ws-open')) === 'i3', 'top chip solid');
     check(await q.$eval('#ws-root .ws-chip[data-ws-open="i7"]', e => e.innerText.includes('1/3')), 'steps as text');
     const rows = await q.$$eval('#ws-root .ws-drow', rs => rs.map(r => [...r.querySelectorAll(':scope > .ws-card')].map(c => c.offsetHeight)));
-    check(rows.length === 1 && rows.every(r => r.every(h => h === r[0] && h % 60 === 0 && h >= 360)), 'rows snap ' + JSON.stringify(rows));
+    check(rows.length === 1 && rows.every(r => r.every(h => h === 540)), 'rows fixed at 540 ' + JSON.stringify(rows));
     check(!d.errs().length, d.errs().join(' | ')); await d.close();
   },
   async tasks(browser) {
@@ -133,7 +133,7 @@ const CASES = {
     await s.close();
     const d = await openWs(browser, { viewport: VP.desktop });
     await tab(d.page, 'tasks');
-    check((await d.page.$$('#ws-root .ws-thead [role=columnheader]')).length === 6, '6 header cells');
+    check((await d.page.$$('#ws-root .ws-thead [role=columnheader]')).length === 7, '7 header cells');
     check(!(await d.page.$('#ws-root .ws-hint')), 'no swipe hint on desktop');
     check(!d.errs().length, d.errs().join(' | ')); await d.close();
   },
@@ -239,6 +239,49 @@ CASES.scroll = async function (browser) {
     check(before > 0 && Math.abs(after - before) <= 2, (vp === VP.phone ? 'phone' : 'desktop') + ' page moved ' + before + ' -> ' + after);
     await s.close();
   }
+};
+CASES.status = async function (browser) {
+  // Phone Today: every open row shows its status; Stuck is red; tap to change, Done is not offered, Undo puts it back.
+  const s = await openWs(browser, { viewport: VP.phone });
+  const p = s.page;
+  const st = await p.$$eval('#ws-root .ws-row[data-ws-row] .ws-st', els => els.map(e => [e.closest('[data-ws-row]').getAttribute('data-ws-row'), e.textContent, e.tagName, e.classList.contains('is-stuck')]));
+  const i6 = st.find(x => x[0] === 'i6'), i3 = st.find(x => x[0] === 'i3');
+  check(i6 && i6[1] === 'Not started' && i6[2] === 'BUTTON', 'i6 status ' + JSON.stringify(st));
+  check(i3 && i3[3], 'stuck is marked ' + JSON.stringify(i3));
+  await p.click('#ws-root [data-ws-row="i6"] [data-ws-status]');
+  await p.waitForSelector('#ws-root .ws-sheet [data-ws-setstatus]');
+  const opts = await p.$$eval('#ws-root .ws-sheet [data-ws-setstatus]', els => els.map(e => e.getAttribute('data-ws-setstatus')));
+  check(!opts.includes('st-dn') && opts.includes('st-wo'), 'options ' + opts);
+  check(!(await p.$('#bd-panel:not([hidden])')), 'status tap did not open the task');
+  await p.click('#ws-root .ws-sheet [data-ws-setstatus="st-wo"]'); await p.waitForTimeout(400);
+  const set = await rpc(p, 'hub_board_set');
+  check(set.length === 1 && set[0].args.p_item === 'i6' && set[0].args.p_field === 'B1-cst' && set[0].args.p_value === 'st-wo', 'set ' + JSON.stringify(set));
+  check(/Working on it/.test(await p.$eval('.m3-snack', e => e.textContent)), 'snack names the new status');
+  await p.click('.m3-snack-a'); await p.waitForTimeout(400);
+  const set2 = await rpc(p, 'hub_board_set');
+  check(set2.length === 2 && set2[1].args.p_value === 'st-ns', 'undo ' + JSON.stringify(set2));
+  // Tasks: someone else's row shows status but cannot change it; By list groups by the board's sections and is remembered.
+  await tab(p, 'tasks');
+  await p.click('#ws-root [data-ws-mine="team"]'); await p.waitForTimeout(200);
+  check(await p.$eval('#ws-root [data-ws-row="d1"] .ws-st', e => e.tagName) === 'SPAN', 'read-only status is not a button');
+  await p.click('#ws-root [data-ws-by="list"]'); await p.waitForTimeout(200);
+  const grps = await p.$$eval('#ws-root section.ws-grp [data-ws-grp]', els => els.map(e => e.getAttribute('data-ws-grp')));
+  check(grps.length >= 2 && grps.filter(g => g !== 'done').every(g => /^list-/.test(g)), 'by list sections ' + grps);
+  check(await p.evaluate(() => localStorage.getItem('hq-ws-by')) === 'list', 'by list remembered');
+  await s.close();
+  // Desktop: cards stay 540 tall with a long list; the list scrolls inside the card and keeps its place after a finish.
+  const fx = fixtures();
+  for (let i = 0; i < 30; i++) fx.tables.hub_board_items.push({ id: 'z' + i, board_id: 'B1', group_id: 'B1-g1', title: 'Late task ' + i, vals: { 'B1-cst': 'st-ns', 'B1-cdu': '2026-12-1' + (i % 4) }, pos: 100 + i });
+  const d = await openWs(browser, { viewport: VP.desktop, fixtures: fx });
+  const q = d.page;
+  const hs = await q.$$eval('#ws-root .ws-drow > .ws-card', cs => cs.map(c => c.offsetHeight));
+  check(hs.length === 3 && hs.every(h => h === 540), 'fixed height ' + hs);
+  const sc = await q.$eval('#ws-root .ws-due .ws-list', l => { l.scrollTop = 300; return [l.scrollHeight > l.clientHeight, l.scrollTop]; });
+  check(sc[0] && sc[1] > 0, 'due list scrolls ' + sc);
+  await q.evaluate(() => document.querySelector('#ws-root .ws-due [data-ws-row="z5"] .ws-chk').click()); await q.waitForTimeout(800);
+  const kept = await q.$eval('#ws-root .ws-due .ws-list', l => l.scrollTop);
+  check(kept > 200, 'list kept its place ' + kept);
+  check(!d.errs().length, d.errs().join(' | ')); await d.close();
 };
 CASES.drag = async function (browser) {
   const s = await openWs(browser, { viewport: { width: 1440, height: 640 } });
