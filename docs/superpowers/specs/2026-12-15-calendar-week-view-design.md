@@ -11,7 +11,7 @@ The Company Calendar (dashboard card and Calendar page) is a month grid of trunc
 - Company events get a start and end time, and can still be all day.
 - Managers' own Outlook meetings show on the same grid once workspace step 3 (Schedule, Outlook sync, `hub_meetings`) is live. Techs never see meetings.
 - Any event or meeting can have one of 8 colors, picked by a manager; managers can name the colors and the names are the legend.
-- People shown on blocks (who is coming), as photos when staff have one, colored initials until then. Staff can add a profile photo.
+- People shown on blocks (who is coming) as colored initials. Profile photos are a later, separate piece (Tim, 2026-12-15: "I'll do it later"); the avatar code should take a photo URL when one exists so photos drop in later.
 - Matches the mockup in light and dark, desktop and phone.
 
 ## Non-goals
@@ -41,7 +41,7 @@ The Company Calendar (dashboard card and Calendar page) is a month grid of trunc
 - Legend under the grid: named colors, plus the Outlook mail icon for managers.
 
 ### Calendar page
-Same as the card plus the left column: mini month with its own arrows (selected week banded, today filled), Today list (time ranges, "View day"), Who's out this week (managers: names + PTO/sick; techs: "1 person out"), Calendars toggles (Company events, My Outlook + "Synced N min ago", managers only). Week / Day / Month.
+Same as the card plus the left column: mini month with its own arrows (selected week banded, today filled), Today list (time ranges, "View day"), Who's out this week (names for everyone, as today; managers also see PTO/sick and pending), Calendars toggles (Company events, My Outlook + "Synced N min ago", managers only). Week / Day / Month.
 
 ### Phone
 Day tabs pick one day; one-day timeline; no side panels; Week/Day switch hidden. "+ Event" managers only (existing FAB rule).
@@ -67,7 +67,7 @@ Title; pencil (edit) and close. Date row. Start / end dropdowns (15-minute steps
 - `hub_calendar_events` is `id` + `data` jsonb. Add keys, no column change: `start` and `end` ("HH:MM", Eastern, optional; missing = all day), `allDay` bool, `color` (swatch key), `people` (staff user ids, optional; "Everyone" when empty for company events). Old events without times keep working as all day. Check every reader of `hub_calendar_events` (mob-dash.js, weather-days.js, timeoff.js, TV spotlight SQL in 20261207190000_tv_hq_spotlight.sql, On-Time migrations) still works with the new keys.
 - `hub_meetings` (from workspace step 3): add `color` text null. Until step 3 ships, the My Outlook toggle and Outlook blocks are hidden.
 - Color names: one company-wide record managers can write and everyone can read. Builder's call where (a small settings table or row following the hub_ontime_settings pattern).
-- Profile photo: new. A photo per staff member, stored in Supabase Storage, uploaded from the person's own profile ("Add your photo"), shown wherever avatars are drawn. Builder decides bucket name and size limits (resize client-side to ~256px).
+- Profile photos: not in this build.
 
 ## Constraints
 - Vanilla JS PWA, files in HeroHub_v104; follow DESIGN.md tokens and the toolbar kit; Inter; nothing under 13px except the avatar initials and 11-12px labels already used in the mockup.
@@ -79,6 +79,7 @@ Title; pencil (edit) and close. Date row. Start / end dropdowns (15-minute steps
 ## Calls made while writing (Claude's, check these)
 - "Add a note for the team" edits the event's existing `note` (one note per event, no thread, no notification). Readers of `note` are unchanged.
 - Pending time off keeps showing to managers in the pending style, as today.
+- Techs keep seeing who's out by name everywhere, as today (Tim, 2026-12-15: "keep names"). The mockup's "1 person out" for techs is dropped.
 
 ## Left to the builder
 - Exact pixel sizes beyond the mockup, animation, how the grid is virtualized (if at all).
