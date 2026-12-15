@@ -19,6 +19,7 @@ Hero HQ is the staff app for Window Hero RDU: techs clock in, check out gear, lo
 ## Colour
 
 - Hero HQ blue `m-primary` (#0074BA) is the brand. It fills the phone page header, primary buttons, the FAB and selected states. No violet or purple, anywhere.
+- Gold `hq-gold` (#F5C542) is allowed, and it means recognition: points, wins, shout outs, 1st place, the crown, goal progress. Use it as a fill, bar, icon or mark, with `m-text` (dark) text on it; never as text on a light surface, where it can't be read. Gold is not a warning: amber `m-warning` stays the needs-attention colour, so the two never sit side by side meaning different things.
 - One button rule. Primary (the main thing to do on a row or card, Approve included): filled `m-primary`, white text. Secondary: outlined, `m-border-strong` edge, `m-primary-text` label. Destructive (Decline, Deny, Delete): outlined with `m-on-tint-error` text, never filled. No black or navy filled buttons; only the white and blue buttons inside the page headers differ. Page-local buttons take the `--hq-btn-*` tokens in `css/materialm.css`.
 - Pages sit on `m-bg`; content sits on `m-surface` cards with a 1px `m-border` edge and `m-shadow`. Rows inside a card use `m-surface-2`.
 - Text: `m-text` for headings and key figures, `m-text-2` for body copy, `m-text-3` for hints and timestamps. Blue text is always `m-primary-text`, never `m-primary`.
@@ -99,6 +100,7 @@ Light values on `:root`, dark values under `html[data-theme="dark"]`. Tokens nam
 | `m-secondary-light` | `#edfbf7` | `#0c4339` | Teal tint behind m-on-tint-secondary text. |
 | `m-success` | `#00ceb6` | `#13deb9` | Success fill (done dots, ok marks). Text on success tints is m-on-tint-success. |
 | `m-success-light` | `#e6fffa` | `#1b3c48` | Success tint: ok badges and alerts. |
+| `hq-gold` | `#f5c542` | `#f5c542` | Recognition: points, wins, shout outs, 1st place, goal progress. Fills and marks only; `m-text` on it. Not a warning colour. |
 | `m-warning` | `#ffae1f` | `#ffae1f` | Warning fill for dots and bars; never text. |
 | `m-warning-light` | `#fef5e5` | `#4d3a2a` | Warning tint: warn badges and alerts. |
 | `m-error` | `#ff6692` | `#ff6692` | Error fill: tab count bubbles, chart marks (never a button fill). Text on error tints is m-on-tint-error. |
