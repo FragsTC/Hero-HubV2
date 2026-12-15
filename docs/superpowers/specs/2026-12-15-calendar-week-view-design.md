@@ -76,6 +76,10 @@ Title; pencil (edit) and close. Date row. Start / end dropdowns (15-minute steps
 - Version bump in the usual 4 files; draft PR; Tim tests on the Vercel preview on his phone.
 - Days and times are Eastern.
 
+## Calls made while writing (Claude's, check these)
+- "Add a note for the team" edits the event's existing `note` (one note per event, no thread, no notification). Readers of `note` are unchanged.
+- Pending time off keeps showing to managers in the pending style, as today.
+
 ## Left to the builder
 - Exact pixel sizes beyond the mockup, animation, how the grid is virtualized (if at all).
 - How the pop-out edit (pencil) view looks, following the existing add-event dialog.
