@@ -26,7 +26,7 @@
 .smj-name { font-size: 18px; line-height: 1.3; font-weight: 600; color: var(--m-text); overflow-wrap: anywhere; }
 .smj-svc { font-weight: 600; }
 .smj-btns { display: flex; gap: 8px; flex-wrap: wrap; }
-.smj-btn { flex: 1 1 0; min-height: 44px; padding: 0 18px; border-radius: 9999px; border: 1px solid var(--m-border-strong); background: var(--m-surface); color: var(--m-primary-text); font: 600 15px/1 var(--m-font, inherit); display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; cursor: pointer; white-space: nowrap; }
+.smj-btn { flex: 1 1 0; min-height: 44px; padding: 0 18px; border-radius: 12px; border: 1px solid var(--m-border-strong); background: var(--m-surface); color: var(--m-primary-text); font: 600 15px/1 var(--m-font, inherit); display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; cursor: pointer; white-space: nowrap; }
 .smj-btn.is-fill { background: var(--m-primary); border-color: var(--m-primary); color: #fff; }
 .smj-lines { background: var(--m-surface-2); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 1.5; color: var(--m-text-2); }
 .smj-lines div { display: flex; justify-content: space-between; gap: 12px; }
@@ -54,7 +54,7 @@
 .smj-btn.is-slim { flex: none; }
 .smj-btn[disabled] { opacity: .5; cursor: default; }
 .smj-btn[aria-pressed="true"] { background: var(--m-primary-light); border-color: var(--m-primary); color: var(--m-on-tint-primary); }
-.smj-date { margin: 0; min-width: 190px; text-align: center; font-size: 18px; line-height: 1.3; font-weight: 600; color: var(--m-text); }
+.smj-date { margin: 0 4px; min-width: 190px; font-size: 18px; line-height: 1.3; font-weight: 600; color: var(--m-text); }
 .smj-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; align-items: start; }
 .smj-ghead { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .smj-ghead h2 { font-size: 18px; line-height: 1.3; font-weight: 600; color: var(--m-text); overflow-wrap: anywhere; }
@@ -106,13 +106,14 @@
 /* Day, Week and Month views (all trucks, 900px and wider). Grids sit in one card each and scroll inside it, never the
    page; hour labels and column heads stay put while the grid scrolls. */
 .smj.is-wide .smj-date { min-width: 230px; }
-.smj-seg { display: inline-flex; gap: 2px; margin-left: 8px; padding: 0; border-radius: 9999px; background: var(--m-surface); box-shadow: inset 0 0 0 1px var(--m-border-strong); }
-.smj-seg button { min-height: 44px; min-width: 76px; padding: 0 18px; border: 0; border-radius: 9999px; background: transparent; color: var(--m-text-2); font: 600 15px/1 var(--m-font, inherit); cursor: pointer; }
-.smj-seg button:hover { color: var(--m-text); background: var(--m-hover); }
-.smj-seg button[aria-pressed="true"] { background: var(--m-primary); color: #fff; }
-.smj-seg button:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 2px; }
-.smj-sum { margin: -4px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; font-size: 14px; line-height: 1.3; color: var(--m-text-2); font-feature-settings: 'tnum' 1; }
-.smj-sum b { font-size: 18px; font-weight: 600; color: var(--m-text); }
+.smj-nav { gap: 10px; }
+.smj-chips .hq-vr { margin: 0 4px; }
+@container (max-width: 599px) { .smj-nav .smj-date { order: -1; flex: 1 1 100%; margin: 0; } }
+.smj-chips .hq-live { gap: 4px; }
+.smj-bar > .smj-chips .smj-fail { flex-basis: 100%; text-align: right; font-size: 13px; color: var(--m-text-3); }
+.smj-seg { margin-left: 4px; }   /* the view switch is the shared .hq-seg (css/hq-ui.css) */
+.smj-sum { margin: -2px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; font-size: 15px; line-height: 1.3; color: var(--m-text-2); font-feature-settings: 'tnum' 1; }
+.smj-sum b { font-size: 22px; font-weight: 700; letter-spacing: -.015em; color: var(--m-text); }
 @media (max-width: 1023px) { .smj-sum { display: none; } }   /* the phone page header shows these numbers there */
 .smj-cal { min-width: 0; background: var(--m-surface); border: 1px solid var(--m-border); border-radius: var(--m-radius, 24px); box-shadow: var(--m-shadow); overflow: hidden; }
 .smj-scroll { overflow: auto; overscroll-behavior: contain; }

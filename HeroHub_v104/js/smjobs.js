@@ -254,6 +254,7 @@
     var sc = box.querySelector('.smj-scroll'), scKey = curView() + S.want, scAt = sc && box.getAttribute('data-sc') === scKey ? [sc.scrollLeft, sc.scrollTop] : null;
     box.innerHTML = html;
     box.setAttribute('data-sc', scKey);
+    var sg = box.querySelector('.hq-seg[data-to]'); if(sg && sg.style.getPropertyValue('--i') !== sg.getAttribute('data-to')){ sg.getBoundingClientRect(); sg.style.setProperty('--i', sg.getAttribute('data-to')); }
     sc = box.querySelector('.smj-scroll'); if(sc && scAt){ sc.scrollLeft = scAt[0]; sc.scrollTop = scAt[1]; }
     if(keep && !had){ var kb = box.querySelector(keep); if(kb && !kb.disabled) try{ kb.focus({ preventScroll: true }); }catch(e){} }
     strip = box.querySelector('.smj-strip');
@@ -375,16 +376,23 @@
     var v = curView(), sp = span(v, S.mday), t = tally(between(sp.lo, sp.hi)), title = titleFor(v);
     var big = t.n ? '<div class="pgh-big">' + t.n + '<u>' + (t.n === 1 ? 'job' : 'jobs') + '</u></div><div class="pgh-chips"><span class="pgh-chip">' + money(t.usd) + ' booked</span>' +
       (t.look ? '<span class="pgh-chip is-warn">' + t.look + ' to look at</span>' : '') + '</div>' : '';
-    var sw = v === 'list' ? '' : '<div class="smj-seg" role="group" aria-label="View">' + VIEWS.map(function(x){
+    // The view switch draws its thumb at the last view, and render() slides it to this one (data-to).
+    var vi = VIEWS.indexOf(v), from = S.segAt == null || S.segAt < 0 || vi < 0 ? vi : S.segAt; S.segAt = vi;
+    var sw = v === 'list' ? '' : '<div class="smj-seg hq-seg" role="group" aria-label="View" style="--n:' + VIEWS.length + ';--i:' + from + '" data-to="' + vi + '">' + VIEWS.map(function(x){
       return '<button type="button" data-sj-view="' + x + '" aria-pressed="' + (x === v) + '">' + x.charAt(0).toUpperCase() + x.slice(1) + '</button>';
     }).join('') + '</div>';
-    var bar = '<div class="smj-bar"><div class="smj-nav"><button type="button" class="smj-btn is-slim" data-sj-nav="-1"' + (canStep(-1) ? '' : ' disabled') + '>Back</button><h2 class="smj-date" data-no-tc>' + esc(title) + '</h2>' +
-      '<button type="button" class="smj-btn is-slim" data-sj-nav="1"' + (canStep(1) ? '' : ' disabled') + '>Next</button><button type="button" class="smj-btn is-slim is-fill" data-sj-nav="0">Today</button>' + sw + '</div>' +
-      '<div class="smj-chips"><button type="button" class="smj-btn is-slim" data-sj="cancel" aria-pressed="' + S.showCancel + '">Show Canceled</button><span class="smj-up">' + esc(updatedText()) + failLine() + '</span></div></div>';
+    var unit = v === 'week' ? 'week' : v === 'month' ? 'month' : 'day', here = sp.lo <= S.today && S.today <= sp.hi;
+    var bar = '<div class="smj-bar"><div class="smj-nav"><button type="button" class="hq-tbtn" data-sj-nav="0"' + (here ? ' disabled' : '') + '>Today</button>' +
+      '<div class="hq-step" role="group" aria-label="Change ' + unit + '"><button type="button" data-sj-nav="-1" aria-label="Previous ' + unit + '"' + (canStep(-1) ? '' : ' disabled') + '>' + ic('chevron-left', 18) + '</button>' +
+      '<button type="button" data-sj-nav="1" aria-label="Next ' + unit + '"' + (canStep(1) ? '' : ' disabled') + '>' + ic('chevron-right', 18) + '</button></div>' +
+      '<h2 class="smj-date" data-no-tc>' + esc(title) + '</h2>' + sw + '</div>' +
+      '<div class="smj-chips"><button type="button" class="hq-toggle" role="switch" data-sj="cancel" aria-checked="' + S.showCancel + '">Show Canceled<span class="sb-switch" aria-hidden="true"><span></span></span></button>' +
+      '<i class="hq-vr" aria-hidden="true"></i><span class="smj-up hq-live' + (staleNote() ? ' is-stale' : '') + '">' + esc(updatedText()) +
+      '<button type="button" class="hq-ibtn" data-sj="sync" aria-label="Refresh"' + (S.refreshing ? ' disabled' : '') + '>' + ic('refresh', 18) + '</button></span>' + failLine() + '</div></div>';
     var note = staleNote();
     if(!S.loaded) return hero('', title) + '<div class="smj is-mgr' + (v === 'list' ? '' : ' is-wide') + '">' + bar + (S.err ? emptyCard('Couldn’t load jobs', 'Check your signal, then try again.', true) : '<div class="smj-skel" aria-hidden="true"><i></i><i></i></div>') + '</div>';
     // On laptops the phone page header is hidden, so the same numbers sit under the bar.
-    var sum = v === 'list' ? '' : t.n ? '<p class="smj-sum"><b>' + nJobs(t.n) + '</b><span>' + money(t.usd) + ' booked</span>' + (t.look ? '<span class="smj-chip warn">' + t.look + ' to look at</span>' : '') + '</p>' :
+    var sum = v === 'list' ? '' : t.n ? '<p class="smj-sum"><b>' + nJobs(t.n) + '</b><span>' + money(t.usd) + ' booked</span>' + (t.look ? '<span class="hq-flag">' + t.look + ' to look at</span>' : '') + '</p>' :
       v === 'month' ? '<p class="smj-sum"><span>Nothing booked this month</span></p>' : '';
     var body = v === 'day' ? dayHtml() : v === 'week' ? weekHtml() : v === 'month' ? monthHtml() : listHtml();
     return hero(big, title) + '<div class="smj is-mgr' + (v === 'list' ? '' : ' is-wide') + '">' + bar + sum + (note ? '<div class="smj-note" role="status">' + esc(note) + '</div>' : '') + body + '</div>';
@@ -543,12 +551,13 @@
 
   // ---------- wiring ----------
   document.addEventListener('click', function(e){
-    var t = e.target.closest && e.target.closest('#smjobs-root [data-sj-day], #smjobs-root [data-sj="retry"], #smjobs-root [data-sj-nav], #smjobs-root [data-sj="cancel"], #smjobs-root [data-sj="stop"], #smjobs-root [data-sj-open], #smjobs-root [data-sj-view], #smjobs-root [data-sj-drill]'); if(!t) return;
+    var t = e.target.closest && e.target.closest('#smjobs-root [data-sj-day], #smjobs-root [data-sj="retry"], #smjobs-root [data-sj-nav], #smjobs-root [data-sj="cancel"], #smjobs-root [data-sj="sync"], #smjobs-root [data-sj="stop"], #smjobs-root [data-sj-open], #smjobs-root [data-sj-view], #smjobs-root [data-sj-drill]'); if(!t) return;
     if(!can() && !t.hasAttribute('data-sj-day') && t.getAttribute('data-sj') !== 'retry') return;
     if(t.hasAttribute('data-sj-nav')){ if(isAll()) nav(Number(t.getAttribute('data-sj-nav'))); return; }
     if(t.hasAttribute('data-sj-view')){ if(isAll()) setView(t.getAttribute('data-sj-view')); return; }
     if(t.hasAttribute('data-sj-drill')){ if(isAll() && !t.disabled) setView('day', t.getAttribute('data-sj-drill')); return; }
     if(t.getAttribute('data-sj') === 'stop'){ stopPreview(); return; }
+    if(t.getAttribute('data-sj') === 'sync'){ if(!t.disabled){ refresh().then(render); render(); } return; }
     if(t.getAttribute('data-sj') === 'cancel'){ S.showCancel = !S.showCancel; render(); return; }
     if(t.hasAttribute('data-sj-open')){ openSheet(t.getAttribute('data-sj-open')); return; }
     if(t.hasAttribute('data-sj-day')){ S.day = t.getAttribute('data-sj-day'); render(); return; }
