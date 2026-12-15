@@ -18,7 +18,7 @@
 //
 // Secrets (Supabase dashboard > Edge Functions > Secrets), never in code, logs, responses or tables:
 //   SERVICEMINDER_API_KEY
-// SUPABASE_URL, SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY are provided by Supabase.
+// SUPABASE_URL, SUPABASE_SECRET_KEYS and SUPABASE_PUBLISHABLE_KEYS are provided by Supabase (see newKey below).
 // Deployed with verify_jwt off: this function does its own check (the scheduler sends no JWT).
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { mapAppointment } from "./sm-map.js";
@@ -26,8 +26,21 @@ import { runPages, SmError } from "./sm-run.js";
 import { runNotes } from "./sm-notes.js";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
-const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
+// Supabase API keys. The new keys (sb_secret_..., sb_publishable_...) come as JSON maps in SUPABASE_SECRET_KEYS and
+// SUPABASE_PUBLISHABLE_KEYS; the key named "default" is used. The legacy service_role/anon keys are only a fallback
+// while both kinds are on, so nothing breaks before the new ones are confirmed; once the legacy keys are turned off in
+// Settings > API Keys, only the new ones remain. Logs say which kind is in use, never the value.
+function newKey(name: string): string {
+  try {
+    const k = JSON.parse(Deno.env.get(name) ?? "{}")?.default;
+    return typeof k === "string" ? k : "";
+  } catch { return ""; }
+}
+const SECRET_NEW = newKey("SUPABASE_SECRET_KEYS");
+const PUBLISHABLE_NEW = newKey("SUPABASE_PUBLISHABLE_KEYS");
+const SERVICE_KEY = SECRET_NEW || (Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "");
+const PUBLISHABLE_KEY = PUBLISHABLE_NEW || (Deno.env.get("SUPABASE_ANON_KEY") ?? "");
+console.log(`keys: ${SECRET_NEW ? "new secret" : "legacy service_role"}, ${PUBLISHABLE_NEW ? "new publishable" : "legacy anon"}`);
 const SM_KEY = (Deno.env.get("SERVICEMINDER_API_KEY") ?? "").trim();
 const SM_BASE = "https://serviceminder.com/api";
 const TAKE = 500;
@@ -100,7 +113,7 @@ function etDate(offsetDays: number): string {
 
 // The signed-in user's id from a token, verified with Supabase Auth. Never taken from the request body.
 async function userFrom(token: string): Promise<string | null> {
-  if (!token || token === ANON_KEY || token.startsWith("sb_")) return null;
+  if (!token || token === PUBLISHABLE_KEY || token.startsWith("sb_") || !token.startsWith("eyJ")) return null;
   try {
     const { data, error } = await db.auth.getUser(token);
     if (error || !data?.user?.id) return null;
@@ -121,7 +134,7 @@ async function probeAllowed(secret: string, token: string, user: string | null):
     return false;
   }
   if (!user) return false;
-  const asUser = createClient(SUPABASE_URL, ANON_KEY, {
+  const asUser = createClient(SUPABASE_URL, PUBLISHABLE_KEY, {
     auth: { persistSession: false, autoRefreshToken: false },
     global: { headers: { Authorization: `Bearer ${token}` } },
   });
