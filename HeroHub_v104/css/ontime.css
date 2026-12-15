@@ -165,3 +165,51 @@
 /* Test Mode: the test first job */
 .ot-tj { display: flex; flex-direction: column; gap: 10px; padding-top: 16px; border-top: 1px solid var(--m-border); }
 .ot-tjh { margin: 0; font-size: 15px; font-weight: 600; color: var(--m-text); }
+
+/* ---------- step 3: excuse, review and the scorecard ---------- */
+/* Today cards: an excused day (Window Hero blue edge), the excuse line and the actions row */
+.ot-pc.is-exc:before { background: var(--m-primary); }
+.ot-pc.is-exc .ot-av { background: var(--m-primary-light); color: var(--m-primary-text); }
+.ot-pex { color: var(--m-text); overflow-wrap: anywhere; }
+.ot-pact { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 8px; margin: -4px 0 -6px -8px; }
+.ot-pact:empty { display: none; }
+.ot-pact .m3-btn { min-height: 44px; }
+/* excuse and review sheets */
+.ot-note { min-height: 88px; resize: vertical; font: inherit; }
+.ot-note[aria-invalid="true"] { border-color: var(--m-error); }
+.ot-exwho b { color: var(--m-text); font-weight: 600; }
+/* scorecard */
+.ot-csvbtns .m3-btn { flex: 0 1 auto; min-height: 44px; }
+.ot-shadow b { font-weight: 700; }
+.ot-sctw { padding: 0; overflow-x: auto; }
+.ot-sct { width: 100%; border-collapse: collapse; font-size: 14px; color: var(--m-text); font-feature-settings: 'tnum' 1; }
+.ot-sct th, .ot-sct td { padding: 10px 14px; border-bottom: 1px solid var(--m-border); text-align: left; white-space: nowrap; }
+.ot-sct thead th { font-size: 13px; font-weight: 600; color: var(--m-text-2); background: var(--m-surface-2); }
+.ot-sct .is-n { text-align: right; }
+.ot-sct td.is-zero { color: var(--m-text-3); }
+.ot-sct tbody tr { cursor: pointer; }
+.ot-sct tbody tr:last-child th, .ot-sct tbody tr:last-child td { border-bottom: 0; }
+@media (hover: hover) and (pointer: fine) { .ot-sct tbody tr:hover { background: var(--m-hover); } }
+.ot-sclink { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--m-text); font: inherit; font-weight: 600; cursor: pointer; text-align: left; }
+.ot-sclink .ot-av { width: 32px; height: 32px; font-size: 13px; }
+.ot-sclink:focus-visible, .ot-scc:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 2px; }
+.ot-scl { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 12px; }
+.ot-scc { display: flex; flex-direction: column; gap: 12px; width: 100%; padding: 14px 16px; background: var(--m-surface); border: 1px solid var(--m-border); border-radius: 16px; box-shadow: var(--m-shadow); color: var(--m-text); font: inherit; text-align: left; cursor: pointer; min-width: 0; }
+.ot-scch { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.ot-scch b { flex: 1 1 auto; min-width: 0; font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ot-scch .ot-av { width: 36px; height: 36px; font-size: 13px; flex: none; }
+.ot-scch .hq-dot-badge { flex: none; white-space: nowrap; }
+.ot-scg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.ot-scs { display: flex; flex-direction: column; align-items: flex-start; padding: 8px 10px; border-radius: 10px; background: var(--m-surface-2); min-width: 0; }
+.ot-scs b { font-size: 18px; font-weight: 700; line-height: 1.2; font-feature-settings: 'tnum' 1; }
+.ot-scs small { font-size: 12px; line-height: 1.3; color: var(--m-text-2); }
+.ot-scs.is-zero b { color: var(--m-text-3); }
+/* one tech's month */
+.ot-ddl { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.ot-dd { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: 12px; background: var(--m-surface-2); min-width: 0; }
+.ot-ddh { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ot-ddh b { font-size: 15px; font-weight: 600; color: var(--m-text); }
+.ot-ddex { display: flex; flex-direction: column; gap: 2px; margin: 4px 0 0; padding: 8px 10px; border-radius: 10px; background: var(--m-primary-light); color: var(--m-text); font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
+.ot-ddex b { color: var(--m-primary-text); font-weight: 600; }
+.ot-ddex small { color: var(--m-text-2); font-size: 13px; }
+.ot-dd .ot-pact { margin: 0 0 -6px -8px; }

@@ -37,8 +37,14 @@
   }
   function meters(n){ n = Math.round(+n || 0); return n >= 1000 ? (n / 1609.34).toFixed(1) + ' mi' : n + ' m'; }
   var PRIVACY = 'Hero HQ reads your location once, only when you tap Check In. It doesn’t track you during the day.';
-  // What a counted result says: { tone, title, sub }.
+  // What a counted result says: { tone, title, sub }. An excused day (step 3) says so after the result.
+  var EXCUSE_WORDS = { weather: 'Weather Day', job_changed: 'First Job Canceled or Moved', appointment: 'Approved Appointment', gps_issue: 'GPS or App Issue', other: 'Other' };
   function sayResult(c){
+    var r = sayPlain(c);
+    if(c && c.excuse_reason) r.sub = (r.sub ? r.sub + ' ' : '') + 'Excused by your manager: ' + (EXCUSE_WORDS[c.excuse_reason] || 'Other') + '.';
+    return r;
+  }
+  function sayPlain(c){
     var place = c.target_label || 'Office', t = hm(c.time_label), st = clock(c.start_time);
     var at = c.target_type === 'first_job' && c.target_address ? ' (' + c.target_address + ')' : '';
     if(c.result === 'on_time') return { tone: 'ok', icon: 'check-circle', title: 'On Time, ' + t + ' at ' + place, sub: 'Start time ' + st + '. You were ' + meters(c.distance_m) + ' from the ' + place.toLowerCase() + at + '.' };
@@ -212,5 +218,5 @@
     });
   }
 
-  window.hqOnTime = { gate: gate, testCfg: testCfg, setTestCfg: setTestCfg, testOn: testOn, sayResult: sayResult, clock: clock, meters: meters, PRIVACY: PRIVACY };
+  window.hqOnTime = { gate: gate, testCfg: testCfg, setTestCfg: setTestCfg, testOn: testOn, sayResult: sayResult, EXCUSE_WORDS: EXCUSE_WORDS, clock: clock, meters: meters, PRIVACY: PRIVACY };
 })();

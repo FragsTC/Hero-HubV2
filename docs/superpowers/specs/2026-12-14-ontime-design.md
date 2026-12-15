@@ -1,7 +1,7 @@
 # On-Time module: design
 
 Date: 2026-12-14
-Status: approved by the owner 2026-12-14 (plan approved; build step by step, stopping after each step for the owner to test)
+Status: approved by the owner 2026-12-14 (plan approved; build step by step, stopping after each step for the owner to test). Steps 1 to 3 built.
 
 ## Goal
 Track whether each field tech starts the day on time, at the right place, using a one-tap phone check-in with location. Roll the results into a monthly late-start count per tech that feeds bonus eligibility on the tech career ladder.
@@ -57,6 +57,19 @@ These are settings because the company may move to a 4-day rotation with Saturda
 2. Excuse (step 3): reasons weather day, first job canceled or moved, approved appointment, GPS or app issue, other. Note required. Record who and when. Excused days don't count.
 3. Monthly scorecard (step 3): per tech counts of on time, late, wrong location, no check-in, excused (and low accuracy), plus a flag when late starts reach the bonus limit. Export CSV.
 4. Settings screen for everything above (step 1).
+
+### Step 3 as built (2026-12-16)
+Migration `docs/migrations/20261216120000_ontime_step3.sql`; UI in `js/ontime.js` (Today cards, new Scorecard tab); demo in `js/demo/seed-ontime.js`; tests `tests/ontime/db-test-step3.sql`, `tests/ontime/scorecard-test.js`.
+- **Excuse** (`hub_ontime_excuse`): managers only. Reasons exactly Weather Day, First Job Canceled or Moved, Approved Appointment, GPS or App Issue, Other (stored as weather, job_changed, appointment, gps_issue, other in the step 1 `excuse_reason` column). A note is required (refused when blank, 500 characters at most). Who and when go in `excused_by` / `excused_at`. Changing an excuse overwrites it. The original result is never changed. A manager can't excuse or review their own real day.
+- **Remove Excuse** (`hub_ontime_unexcuse`): clears the excuse. Every excuse, removal and review is also written to a new log, `hub_ontime_day_log` (who, when, reason, note, result; managers read it), so who removed an excuse and when is kept.
+- **A day with no row** (nobody checked in, or an appointment known ahead): Excuse creates the row with source `manual`, result `no_checkin`, excused. Only for a tech expected that day (not a day off, time off or holiday) and up to 31 days ahead. If the tech then checks in that day, the tap takes over the row (time, place, result) and the excuse stays (`ontime_check_in_at` replaced for only that). Removing the excuse from a manual row with no tap deletes it when the day is today or later (nothing happened yet) and keeps it as a No Check-In for a past day. Step 4's auto No Check-In will skip days that already have a row.
+- **Needs Review and Low GPS** (`hub_ontime_review`): a manager can excuse the day, or set the result it counts as, On Time or Late, with a required note (`review_result`, `review_note`, `reviewed_by`, `reviewed_at`). The original result stays in `result`. Clear Result puts it back to Needs Review. Only these two results take a review; Late or Wrong Location can only be excused.
+- **Test check-ins** (is_test, admin Test Mode) can be excused and reviewed from the Today board with Show Test Check-Ins on (only rows that exist; no manual test rows). They never count and never appear on the scorecard.
+- **Counting rule** (scorecard, per tech per calendar month, real rows only): an excused day counts only as Excused. Otherwise, by the counted result (`coalesce(review_result, result)`): On Time, Late, Wrong Location, No Check-In, or Needs Review (needs_review and low_accuracy not yet settled, shown as one column). **Late starts = Late + Wrong Location + No Check-In, not excused.** Needs Review days are not late starts until a manager settles them. The bonus flag (late starts at or over the limit, default 2) is step 4; the scorecard shows the count and colors it red at the limit.
+- **Scorecard tab**: month arrows and This Month; one row per active field tech (plus anyone with days that month, marked Inactive); a table on laptops, cards on phones. "Shadow, Not Counting" banner while shadow mode is on. Tap a tech for their days (date, result, time, place, distance, minutes late, excuse with note, who and when) with Excuse, Change Excuse, Remove Excuse and Set Result. A day with nothing recorded is excused from the Today tab (day arrows).
+- **CSV**: Export CSV (one row per tech: Tech, Month, On Time, Late, Wrong Location, No Check-In, Needs Review, Excused, Late Starts, Late Start Limit, Days Recorded, Shadow Mode) and Export Days (one row per recorded day with the excuse and review details), as Blob downloads named `on-time-scorecard-YYYY-MM.csv` / `on-time-days-YYYY-MM.csv`. Cells that start like a formula are prefixed with an apostrophe.
+- **Privacy**: `ontime_day_json` (replaced, every old key kept) adds the counted result (`final`), `late_start`, `review_result`; the excuse note and the manager names go to managers only. A tech sees only their own excuse reason ("Excused by your manager: Weather Day." on the check-in result).
+- No notification to the tech when a day is excused (left out on purpose while shadow mode runs).
 
 ## Shadow mode
 While on, record everything and show it to managers, but label the scorecard "Shadow, not counting" and never set the bonus flag. Run 3 to 4 weeks first.

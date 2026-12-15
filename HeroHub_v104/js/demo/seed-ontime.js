@@ -108,10 +108,19 @@
     return withGeo(ctx, { source: 'test', address: t.address, start: null });
   }
   function isMgr(ctx){ return /^(admin|manager)$/.test((ctx.me || {}).role || ''); }
-  function dayJson(d){
+  // ontime_day_json (step 3): the step 1/2 keys, plus the excuse and review, the counted result and late_start. The
+  // note and who only for managers (pass ctx).
+  function finalOf(d){ if(d.excuse_reason) return 'excused'; var r = d.review_result || d.result; return r === 'needs_review' || r === 'low_accuracy' ? 'review' : r; }
+  function nameOf(ctx, uid){ var s = ctx && uid ? staffOf(ctx, uid) : null; return s ? s.display_name : null; }
+  function dayJson(d, ctx){
     if(!d) return null;
-    return { result: d.result, source: d.source, checkin_at: d.checkin_at, at_local: d.at_local, time_label: label(d.at_local), target_type: d.target_type, target_label: d.target_label, target_address: d.target_address || null, target_source: d.target_source || null,
-      distance_m: d.distance_m, minutes_late: d.minutes_late, accuracy_m: Math.round(d.accuracy_m || 0), start_time: d.start_time, is_test: !!d.is_test, shadow: d.shadow, excuse_reason: d.excuse_reason || null };
+    var f = finalOf(d);
+    var o = { result: d.result, source: d.source, checkin_at: d.checkin_at || null, at_local: d.at_local || null, time_label: d.at_local ? label(d.at_local) : null, target_type: d.target_type || null, target_label: d.target_label || null, target_address: d.target_address || null, target_source: d.target_source || null,
+      distance_m: d.distance_m == null ? null : d.distance_m, minutes_late: d.minutes_late == null ? null : d.minutes_late, accuracy_m: d.accuracy_m == null ? null : Math.round(d.accuracy_m), start_time: d.start_time, is_test: !!d.is_test, shadow: d.shadow, excuse_reason: d.excuse_reason || null,
+      day: d.day, review_result: d.review_result || null, final: f, late_start: !d.is_test && ['late', 'wrong_location', 'no_checkin'].indexOf(f) >= 0 };
+    if(ctx && isMgr(ctx)) Object.assign(o, { excuse_note: d.excuse_note || null, excused_at: d.excused_at || null, excused_by_name: nameOf(ctx, d.excused_by),
+      review_note: d.review_note || null, reviewed_at: d.reviewed_at || null, reviewed_by_name: nameOf(ctx, d.reviewed_by) });
+    return o;
   }
   function dayRow(ctx, uid, day, test){ return tbl(ctx, 'hub_ontime_days').filter(function(d){ return d.staff_id === uid && d.day === day && !!d.is_test === !!test; })[0] || null; }
   function clockFor(ctx, a){
@@ -132,10 +141,18 @@
     var res = unknown ? 'needs_review' : (acc == null ? 1e9 : acc) > t.min_accuracy_m ? (tries >= 1 ? 'low_accuracy' : 'retry')
       : dist > tg.radius_m ? 'wrong_location' : atMin <= startMin + t.grace_min ? 'on_time' : 'late';
     var prior = dayRow(ctx, uid, day, test);
+    // Step 3: a manual No Check-In (excused before any tap) is taken over by the tap; the excuse stays.
+    var takeover = prior && prior.source === 'manual' && !prior.tap_id && prior.result === 'no_checkin' && res !== 'retry';
     var tap = { id: ++tapId, staff_id: uid, day: day, tapped_at: new Date().toISOString(), at_local: at, lat: lat, lng: lng, accuracy_m: acc, target_type: tg.type, target_label: tg.label,
       target_address: tg.address, target_source: tg.source || null, distance_m: dist, minutes_late: late, result: res, counted: false, is_test: test };
     taps.push(tap);
-    if(prior) return { state: 'already', day: day, is_test: test, counted: dayJson(prior) };
+    if(takeover){
+      tap.counted = true;
+      Object.assign(prior, { result: res, source: 'tap', tap_id: tap.id, checkin_at: tap.tapped_at, at_local: at, lat: lat, lng: lng, accuracy_m: acc, target_type: tg.type, target_label: tg.label,
+        target_address: tg.address, target_source: tg.source || null, target_lat: tg.lat, target_lng: tg.lng, radius_m: tg.radius_m, distance_m: dist, minutes_late: late, start_time: t.start_time, grace_min: t.grace_min });
+      return { state: 'saved', day: day, is_test: test, counted: dayJson(prior, ctx) };
+    }
+    if(prior) return { state: 'already', day: day, is_test: test, counted: dayJson(prior, ctx) };
     if(res === 'retry') return { state: 'try_again', day: day, is_test: test, tries: tries + 1, accuracy_m: Math.round(acc), min_accuracy_m: t.min_accuracy_m };
     tap.counted = true;
     var row = { id: tap.id, staff_id: uid, day: day, is_test: test, result: res, source: 'tap', tap_id: tap.id, checkin_at: tap.tapped_at, at_local: at, lat: lat, lng: lng, accuracy_m: acc,
@@ -143,7 +160,7 @@
       start_time: t.start_time, grace_min: t.grace_min, shadow: t.shadow };
     tbl(ctx, 'hub_ontime_days').push(row);
     if(D.emit) D.emit('hub_ontime_days', 'INSERT', row, null);
-    return { state: 'saved', day: day, is_test: test, counted: dayJson(row) };
+    return { state: 'saved', day: day, is_test: test, counted: dayJson(row, ctx) };
   }
 
   // ---------- sample check-ins for the demo day ----------
@@ -164,6 +181,33 @@
       if(x[2] > s.min_accuracy_m && t.reason !== 'target_unknown') checkIn(ctx, tech.user_id, at, lat, base.lng, x[2], false);   // the first weak try
       checkIn(ctx, tech.user_id, at, lat, base.lng, x[2], false);
     });
+    seedMonth(ctx, day);
+  }
+  // Step 3: earlier days this month (before the demo day) for the scorecard: mostly on time, a few late or wrong
+  // place, one review day, one excused weather day for everyone, and an admin's test row (never counted).
+  var MONTH = ['on_time', 'on_time', 'late', 'on_time', 'on_time', 'wrong_location', 'on_time', 'on_time', 'low_accuracy', 'on_time', 'late', 'on_time', 'on_time'];
+  function seedMonth(ctx, upTo){
+    var s = settings(ctx), first = upTo.slice(0, 8) + '01', boss = ctx.manager, k = 0, weather = null;
+    for(var day = first; day < upTo; day = addDays(day, 1)){
+      var kind = s.report_to[dow(day)]; if(kind === 'none') continue;
+      k++;
+      if(k === 3 && !weather) weather = day;
+      ctx.techs.forEach(function(tech, i){
+        if(tech.active === false || dayRow(ctx, tech.user_id, day, false)) return;
+        var t = target(ctx, tech.user_id, day, false); if(!t.expected) return;
+        var res = t.reason === 'target_unknown' ? 'needs_review' : MONTH[(k * 3 + i * 5) % MONTH.length];
+        var stMin = +t.start_time.slice(0, 2) * 60 + +t.start_time.slice(3, 5), late = res === 'late' ? 4 + (i * 7 + k) % 20 : 0;
+        var atMin = stMin - (res === 'late' ? -late : 3 + (i + k) % 9), at = day + 'T' + pad(Math.floor(atMin / 60)) + ':' + pad(atMin % 60);
+        var tg = t.target || {};
+        var row = { id: ++tapId, staff_id: tech.user_id, day: day, is_test: false, result: res, source: 'tap', tap_id: tapId, checkin_at: day + 'T12:00:00Z', at_local: at,
+          lat: tg.lat, lng: tg.lng, accuracy_m: res === 'low_accuracy' ? 240 : 9 + i, target_type: tg.type, target_label: tg.label, target_address: tg.address || null, target_source: tg.source || null,
+          radius_m: tg.radius_m, distance_m: res === 'needs_review' ? null : res === 'wrong_location' ? 540 + i * 13 : 15 + (i * 11 + k) % 90, minutes_late: late, start_time: t.start_time, grace_min: t.grace_min, shadow: s.shadow_mode };
+        if(day === weather) Object.assign(row, { excuse_reason: 'weather', excuse_note: 'Ice on the roads, start moved to 10', excused_by: boss && boss.user_id, excused_at: day + 'T13:00:00Z' });
+        tbl(ctx, 'hub_ontime_days').push(row);
+      });
+    }
+    var admin = ctx.manager;
+    if(admin && weather && !dayRow(ctx, admin.user_id, weather, true)) tbl(ctx, 'hub_ontime_days').push({ id: ++tapId, staff_id: admin.user_id, day: weather, is_test: true, result: 'late', source: 'tap', at_local: weather + 'T08:40', target_type: 'office', target_label: 'Office', distance_m: 20, minutes_late: 40, start_time: s.start_times[month(weather) - 1], shadow: s.shadow_mode });
   }
   D.seeders.push(seedOnTime);
 
@@ -172,7 +216,7 @@
     var c = clockFor(ctx, a || {}), uid = (ctx.me || {}).user_id, day = c.at.slice(0, 10), t = target(ctx, uid, day, c.test);
     t.now_local = c.at; t.is_test = c.test;
     t.tries = tbl(ctx, 'hub_ontime_taps').filter(function(x){ return x.staff_id === uid && x.day === day && !!x.is_test === c.test && x.result === 'retry'; }).length;
-    t.counted = dayJson(dayRow(ctx, uid, day, c.test));
+    t.counted = dayJson(dayRow(ctx, uid, day, c.test), ctx);
     return t;
   };
   D.rpcs.hub_ontime_check_in = function(a, ctx){
@@ -186,11 +230,11 @@
     var today = demoNow(ctx).slice(0, 10), day = a.p_day || today, s = settings(ctx);
     var people = (ctx.store.hub_staff || []).filter(function(st){ return st.active !== false && st.role === 'field'; }).map(function(st){
       var t = target(ctx, st.user_id, day, false), d = dayRow(ctx, st.user_id, day, false);
-      return { staff_id: st.user_id, name: st.display_name, is_test: false, sort: d ? '1' : t.expected ? '0' : '2', expected: t.expected, reason: t.reason, target: t.expected ? t.target : null, day_row: dayJson(d) };
+      return { staff_id: st.user_id, name: st.display_name, is_test: false, sort: d ? '1' : t.expected ? '0' : '2', expected: t.expected, reason: t.reason, target: t.expected ? t.target : null, day_row: dayJson(d, ctx) };
     });
     if(a.p_show_test) tbl(ctx, 'hub_ontime_days').filter(function(d){ return d.is_test && d.day === day; }).forEach(function(d){
       var st = staffOf(ctx, d.staff_id);
-      people.push({ staff_id: d.staff_id, name: st ? st.display_name : 'Someone', is_test: true, sort: '3', expected: true, reason: null, target: null, day_row: dayJson(d) });
+      people.push({ staff_id: d.staff_id, name: st ? st.display_name : 'Someone', is_test: true, sort: '3', expected: true, reason: null, target: null, day_row: dayJson(d, ctx) });
     });
     people.sort(function(x, y){ return x.sort < y.sort ? -1 : x.sort > y.sort ? 1 : x.name < y.name ? -1 : x.name > y.name ? 1 : 0; });
     return { day: day, today: today, report_to: s.report_to[dow(day)], start_time: s.start_times[month(day) - 1], grace_min: s.grace_min, shadow: s.shadow_mode, people: people };
@@ -314,6 +358,79 @@
       out.done++; out[r.status === 'ok' ? 'found' : 'not_found']++;
     });
     return out;
+  };
+
+  // ---------- step 3 rpcs (docs/migrations/20261216120000_ontime_step3.sql) ----------
+  var EXCUSES = ['weather', 'job_changed', 'appointment', 'gps_issue', 'other'];
+  function settle(ctx, a){
+    if(!isMgr(ctx)) throw new Error('Only managers can excuse or review a day');
+    if(!a.p_staff || !a.p_day) throw new Error('Pick a tech and a day.');
+    if(!a.p_test && a.p_staff === (ctx.me || {}).user_id) throw new Error('Someone else has to excuse or review your own day.');
+    return demoNow(ctx).slice(0, 10);
+  }
+  function logIt(ctx, a, action, extra){ tbl(ctx, 'hub_ontime_day_log').push(Object.assign({ staff_id: a.p_staff, day: a.p_day, is_test: !!a.p_test, action: action, by_user: (ctx.me || {}).user_id, at: new Date().toISOString() }, extra || {})); }
+  D.rpcs.hub_ontime_excuse = function(a, ctx){
+    a = a || {};
+    var today = settle(ctx, a), test = !!a.p_test, note = String(a.p_note || '').trim().slice(0, 500);
+    if(EXCUSES.indexOf(a.p_reason) < 0) throw new Error('Pick a reason.');
+    if(!note) throw new Error('Add a note.');
+    var d = dayRow(ctx, a.p_staff, a.p_day, test), now = new Date().toISOString(), me = (ctx.me || {}).user_id;
+    if(!d){
+      if(test) throw new Error('There is no test check-in on that day.');
+      if(a.p_day > addDays(today, 31)) throw new Error('You can excuse a day up to 31 days ahead.');
+      var t = target(ctx, a.p_staff, a.p_day, false), tg = t.target || {};
+      if(!t.expected) throw new Error('That tech isn’t expected to check in that day.');
+      d = { id: ++tapId, staff_id: a.p_staff, day: a.p_day, is_test: false, result: 'no_checkin', source: 'manual', tap_id: null, target_type: tg.type || null, target_label: tg.label || null,
+        target_address: tg.address || null, target_source: tg.source || null, start_time: t.start_time, grace_min: t.grace_min, shadow: settings(ctx).shadow_mode };
+      tbl(ctx, 'hub_ontime_days').push(d);
+    }
+    Object.assign(d, { excuse_reason: a.p_reason, excuse_note: note, excused_by: me, excused_at: now });
+    logIt(ctx, a, 'excuse', { reason: a.p_reason, note: note, result: d.result });
+    return dayJson(d, ctx);
+  };
+  D.rpcs.hub_ontime_unexcuse = function(a, ctx){
+    a = a || {};
+    var today = settle(ctx, a), d = dayRow(ctx, a.p_staff, a.p_day, !!a.p_test);
+    if(!d || !d.excuse_reason) throw new Error('That day isn’t excused.');
+    logIt(ctx, a, 'unexcuse', { reason: d.excuse_reason, result: d.result });
+    if(d.source === 'manual' && !d.tap_id && a.p_day >= today){ ctx.store.hub_ontime_days = tbl(ctx, 'hub_ontime_days').filter(function(x){ return x !== d; }); return null; }
+    Object.assign(d, { excuse_reason: null, excuse_note: null, excused_by: null, excused_at: null });
+    return dayJson(d, ctx);
+  };
+  D.rpcs.hub_ontime_review = function(a, ctx){
+    a = a || {};
+    settle(ctx, a);
+    var d = dayRow(ctx, a.p_staff, a.p_day, !!a.p_test), note = String(a.p_note || '').trim().slice(0, 500);
+    if(!d) throw new Error('Nothing to review on that day.');
+    if(d.result !== 'needs_review' && d.result !== 'low_accuracy') throw new Error('Only a Needs Review or Low GPS day can be given a result.');
+    if(a.p_result == null){ Object.assign(d, { review_result: null, review_note: null, reviewed_by: null, reviewed_at: null }); logIt(ctx, a, 'clear_review', { result: d.result }); return dayJson(d, ctx); }
+    if(a.p_result !== 'on_time' && a.p_result !== 'late') throw new Error('Pick On Time or Late.');
+    if(!note) throw new Error('Add a note.');
+    Object.assign(d, { review_result: a.p_result, review_note: note, reviewed_by: (ctx.me || {}).user_id, reviewed_at: new Date().toISOString() });
+    logIt(ctx, a, 'review', { note: note, result: a.p_result });
+    return dayJson(d, ctx);
+  };
+  function monthRange(ctx, m){ var from = String(m || demoNow(ctx)).slice(0, 8) + '01'; var n = new Date(from + 'T12:00:00'); n.setMonth(n.getMonth() + 1); n.setDate(0); return { from: from, to: n.getFullYear() + '-' + pad(n.getMonth() + 1) + '-' + pad(n.getDate()) }; }
+  D.rpcs.hub_ontime_scorecard = function(a, ctx){
+    if(!isMgr(ctx)) throw new Error('Only managers can see the scorecard');
+    var r = monthRange(ctx, a && a.p_month), s = settings(ctx);
+    var rows = tbl(ctx, 'hub_ontime_days').filter(function(d){ return !d.is_test && d.day >= r.from && d.day <= r.to; });
+    var ids = (ctx.store.hub_staff || []).filter(function(x){ return x.active !== false && x.role === 'field'; }).map(function(x){ return x.user_id; });
+    rows.forEach(function(d){ if(ids.indexOf(d.staff_id) < 0) ids.push(d.staff_id); });
+    var people = ids.map(function(uid){
+      var st = staffOf(ctx, uid), c = { on_time: 0, late: 0, wrong_location: 0, no_checkin: 0, review: 0, excused: 0 }, n = 0;
+      rows.forEach(function(d){ if(d.staff_id !== uid) return; n++; var f = finalOf(d); if(f in c) c[f]++; });
+      return Object.assign({ staff_id: uid, name: st ? st.display_name : 'Someone', active: !!(st && st.active !== false && st.role === 'field'), days: n, late_starts: c.late + c.wrong_location + c.no_checkin }, c);
+    }).sort(function(x, y){ return x.name < y.name ? -1 : x.name > y.name ? 1 : 0; });
+    return { month: r.from, from: r.from, to: r.to, today: demoNow(ctx).slice(0, 10), shadow: s.shadow_mode, late_limit: s.late_limit, people: people };
+  };
+  D.rpcs.hub_ontime_tech_month = function(a, ctx){
+    if(!isMgr(ctx)) throw new Error('Only managers can see the scorecard');
+    a = a || {};
+    var r = monthRange(ctx, a.p_month), st = staffOf(ctx, a.p_staff);
+    var days = tbl(ctx, 'hub_ontime_days').filter(function(d){ return d.staff_id === a.p_staff && !d.is_test && d.day >= r.from && d.day <= r.to; })
+      .sort(function(x, y){ return x.day < y.day ? -1 : 1; }).map(function(d){ return dayJson(d, ctx); });
+    return { staff_id: a.p_staff, name: st ? st.display_name : 'Someone', month: r.from, today: demoNow(ctx).slice(0, 10), days: days };
   };
 
   // Test hook: after setting HQDemo.ontimeNow, sample check-ins for that day instead (test rows and settings kept).

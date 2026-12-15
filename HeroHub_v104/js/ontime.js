@@ -1,10 +1,18 @@
-// On-Time (managers and admins; docs/superpowers/specs/2026-12-14-ontime-design.md, steps 1 and 2). Loaded on first
+// On-Time (managers and admins; docs/superpowers/specs/2026-12-14-ontime-design.md, steps 1 to 3). Loaded on first
 // open (js/lazy.js). Tabs:
 //   Today     every active field tech for the day as a card: green on time, red late or wrong place, amber low GPS
 //             accuracy or needs review, gray not yet; check-in time, place and distance. On first-job days a card not
 //             yet checked in shows that tech's first-job address. Techs not expected that day (time off, a holiday,
 //             no first job) are listed under it. Day arrows look back or ahead.
 //             "Show Test Check-Ins" (kept on this device) adds admins' Test Mode rows, marked Test.
+//             Step 3: each card has Excuse (or Remove Excuse); a Needs Review or Low GPS card also has Set Result
+//             (On Time or Late, with a note). A card with nothing recorded yet can be excused too (the database makes
+//             a manual No Check-In row; a later check-in takes it over and keeps the excuse).
+//   Scorecard (step 3) one month per tech: On Time, Late, Wrong Location, No Check-In, Needs Review (Needs Review and
+//             Low GPS not yet settled), Excused, and Late Starts (Late + Wrong Location + No Check-In, not excused).
+//             Test check-ins never appear. "Shadow, Not Counting" while shadow mode is on. Tap a tech for their days
+//             with the same Excuse / Remove Excuse / Set Result actions. Export CSV (one row per tech) and Export Days
+//             (one row per day) download as files.
 //   First Jobs (step 2) each tech's first job for a day (default: today in the morning, tomorrow from noon, moved on to
 //             the next first-job day): where it comes from (ServiceMinder, CSV or Manual), the address, whether the
 //             map found it. Edit sets a manual override (or clears it); Fix Location types a lat/lng for an address
@@ -17,16 +25,22 @@
 // Database: hub_ontime_board, hub_ontime_settings, hub_ontime_settings_set, hub_ontime_clear_my_tests
 // (docs/migrations/20261214120000_ontime_step1.sql); hub_ontime_first_jobs, hub_ontime_first_job_set,
 // hub_ontime_first_jobs_import, hub_ontime_geocode_set, hub_ontime_test_job, hub_ontime_test_job_set and the hub-geocode
-// Edge Function (docs/migrations/20261215120000_ontime_step2.sql, docs/edge-functions/hub-geocode/).
+// Edge Function (docs/migrations/20261215120000_ontime_step2.sql, docs/edge-functions/hub-geocode/); hub_ontime_excuse,
+// hub_ontime_unexcuse, hub_ontime_review, hub_ontime_scorecard, hub_ontime_tech_month
+// (docs/migrations/20261216120000_ontime_step3.sql).
 (function(){
   'use strict';
   var SHOW_TEST_KEY = 'hh-ontime-show-test';
   var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   var REPORT = [['office', 'Office'], ['first_job', 'First Job'], ['none', 'No Check-In']];
+  var EXCUSES = [['weather', 'Weather Day'], ['job_changed', 'First Job Canceled or Moved'], ['appointment', 'Approved Appointment'], ['gps_issue', 'GPS or App Issue'], ['other', 'Other']];
+  var EXCUSE_LABEL = {}; EXCUSES.forEach(function(x){ EXCUSE_LABEL[x[0]] = x[1]; });
+  var FINAL = { on_time: 'On Time', late: 'Late', wrong_location: 'Wrong Location', no_checkin: 'No Check-In', review: 'Needs Review', excused: 'Excused' };
+  var RESULT = { on_time: 'On Time', late: 'Late', wrong_location: 'Wrong Location', low_accuracy: 'Low GPS', no_checkin: 'No Check-In', needs_review: 'Needs Review' };
   var REASONS = { time_off: 'Time off', holiday: 'Company holiday', day_off: 'No check-in this day', no_first_job: 'No first job this day', first_job_pending: 'First-job day', not_field: 'Not a field tech', not_staff: 'Not active' };
   function fresh(){ return { tab: 'today', day: null, board: null, settings: null, loading: false, err: '', saving: false, draft: null,
-    fj: { day: null, data: null, loading: false, err: '' }, testJob: undefined }; }
+    fj: { day: null, data: null, loading: false, err: '' }, sc: { month: null, data: null, loading: false, err: '' }, testJob: undefined }; }
   var st = fresh();
 
   function $(id){ return document.getElementById(id); }
@@ -83,14 +97,24 @@
       if(r.result === 'late') line += ' · ' + r.minutes_late + ' min late';
       if(r.result === 'low_accuracy') line += ' · GPS within ' + meters(r.accuracy_m);
       if(r.result === 'needs_review') line += (r.minutes_late ? ' · ' + r.minutes_late + ' min late' : '') + ' · address not found on the map';
-      return { tone: tone, label: label, line: line, title: t.title, addr: r.target_type === 'first_job' ? r.target_address : '' };
+      if(r.result === 'no_checkin' && r.source === 'manual') line = 'Nothing recorded · start ' + clock(r.start_time);
+      if(r.review_result){ tone = r.review_result === 'on_time' ? 'ok' : 'bad'; label = RESULT[r.review_result] + ', Reviewed'; }
+      if(r.excuse_reason){ tone = 'exc'; label = 'Excused'; }
+      return { tone: tone, label: label, line: line, title: t.title, addr: r.target_type === 'first_job' ? r.target_address : '', note: settledLine(r) };
     }
     if(!p.expected) return { tone: 'off', label: 'Not Expected', line: REASONS[p.reason] || '' };
     var tg = p.target || {};
     if(tg.type === 'first_job') return { tone: 'idle', label: 'Not Yet', line: 'No check-in yet · start ' + clock(st.board && st.board.start_time) + (p.reason === 'target_unknown' ? ' · address not found on the map' : ''), addr: tg.address || '' };
     return { tone: 'idle', label: 'Not Yet', line: 'No check-in yet · start ' + clock(st.board && st.board.start_time) };
   }
-  var BADGE = { ok: 'is-ok', bad: 'is-bad', warn: 'is-warn', idle: '', off: '' };
+  var BADGE = { ok: 'is-ok', bad: 'is-bad', warn: 'is-warn', idle: '', off: '', exc: 'is-info' };
+  // "Excused: Weather Day · Ice on the roads · by Pat" / "Reviewed by Pat: note".
+  function settledLine(r){
+    if(!r) return '';
+    if(r.excuse_reason) return 'Excused: ' + (EXCUSE_LABEL[r.excuse_reason] || 'Other') + (r.excuse_note ? ' · ' + r.excuse_note : '') + (r.excused_by_name ? ' · by ' + r.excused_by_name : '');
+    if(r.review_result) return 'Set to ' + RESULT[r.review_result] + (r.review_note ? ' · ' + r.review_note : '') + (r.reviewed_by_name ? ' · by ' + r.reviewed_by_name : '');
+    return '';
+  }
 
   // ---------- paint ----------
   function paint(){
@@ -98,17 +122,18 @@
     var html = hero() + '<div class="ot-page">' + head() + tabs();
     if(st.tab === 'settings') html += settingsHtml();
     else if(st.tab === 'jobs') html += jobsHtml();
+    else if(st.tab === 'score') html += scoreHtml();
     else if(st.tab === 'test' && isAdmin()) html += st.settings ? testHtml() : (st.err ? todayHtml() : '<p class="ot-mt" role="status">Loading…</p>');
     else html += todayHtml();
     root.innerHTML = html + '</div>';
   }
   function tabs(){
-    return '<div class="m3-tabs ot-tabs" role="tablist">' + [['today', 'Today'], ['jobs', 'First Jobs'], ['settings', 'Settings']].concat(isAdmin() ? [['test', 'Test Mode']] : []).map(function(t){
+    return '<div class="m3-tabs ot-tabs" role="tablist">' + [['today', 'Today'], ['score', 'Scorecard'], ['jobs', 'First Jobs'], ['settings', 'Settings']].concat(isAdmin() ? [['test', 'Test Mode']] : []).map(function(t){
       return '<button type="button" class="m3-tab" role="tab" aria-selected="' + (st.tab === t[0]) + '" data-ot-tab="' + t[0] + '">' + t[1] + '</button>';
     }).join('') + '</div>';
   }
   function counts(){
-    var c = { all: 0, ok: 0, bad: 0, warn: 0, idle: 0, off: 0 };
+    var c = { all: 0, ok: 0, bad: 0, warn: 0, idle: 0, off: 0, exc: 0 };
     ((st.board && st.board.people) || []).forEach(function(p){ if(p.is_test) return; var s = stateOf(p); c[s.tone]++; if(s.tone !== 'off') c.all++; });
     return c;
   }
@@ -125,7 +150,7 @@
     var c = counts(), sub = dayName(st.board.day) + ' · ' + dayWords(), body;
     if(!c.all) body = '<div class="empty-headline ot-empty-h">' + (st.board.report_to === 'none' ? 'No check-ins today' : st.board.report_to === 'first_job' ? 'No first jobs' : 'Nobody expected') + '</div><p class="pgh-sub">' + esc(st.board.report_to === 'first_job' ? 'Techs with a first job check in there with Start My Day. Set first jobs on the First Jobs tab.' : 'Field techs check in with Start My Day.') + '</p>';
     else body = '<div class="pgh-big ot-big">' + (c.all - c.idle) + ' <small>of ' + c.all + ' checked in</small></div>' +
-      '<div class="pgh-chips">' + (c.ok ? '<span class="pgh-chip">' + c.ok + ' on time</span>' : '') + (c.bad ? '<span class="pgh-chip">' + c.bad + ' late or wrong location</span>' : '') + (c.warn ? '<span class="pgh-chip">' + c.warn + ' for review</span>' : '') + (c.idle ? '<span class="pgh-chip">' + c.idle + ' not yet</span>' : '') + '</div>';
+      '<div class="pgh-chips">' + (c.ok ? '<span class="pgh-chip">' + c.ok + ' on time</span>' : '') + (c.bad ? '<span class="pgh-chip">' + c.bad + ' late or wrong location</span>' : '') + (c.warn ? '<span class="pgh-chip">' + c.warn + ' for review</span>' : '') + (c.exc ? '<span class="pgh-chip">' + c.exc + ' excused</span>' : '') + (c.idle ? '<span class="pgh-chip">' + c.idle + ' not yet</span>' : '') + '</div>';
     return hqHero({ icon: 'clock-hour-4', title: 'On-Time', sub: sub, cls: 'ot-pgh', body: body });
   }
   function head(){
@@ -158,8 +183,249 @@
     return '<article class="ot-pc is-' + s.tone + (p.is_test ? ' is-test' : '') + '" data-ot-person="' + esc(p.staff_id) + '" data-ot-tone="' + s.tone + '">' +
       '<span class="ot-av">' + esc(initials(p.name)) + '</span>' +
       '<div class="ot-pm"><div class="ot-pn"><b>' + esc(p.name) + '</b>' + (p.is_test ? '<em class="ot-testtag">Test</em>' : '') + '</div>' +
-      '<p class="ot-pl">' + esc(s.line) + '</p>' + (s.addr ? '<p class="ot-pl ot-paddr">' + ic('map-point', 16) + '<span>' + esc(s.addr) + '</span></p>' : '') + '</div>' +
-      '<span class="hq-dot-badge ' + BADGE[s.tone] + '">' + esc(s.label) + '</span></article>';
+      '<p class="ot-pl">' + esc(s.line) + '</p>' + (s.addr ? '<p class="ot-pl ot-paddr">' + ic('map-point', 16) + '<span>' + esc(s.addr) + '</span></p>' : '') +
+      (s.note ? '<p class="ot-pl ot-pex">' + esc(s.note) + '</p>' : '') + '</div>' +
+      '<span class="hq-dot-badge ' + BADGE[s.tone] + '">' + esc(s.label) + '</span>' + cardActions(p) + '</article>';
+  }
+
+  // ---------- Excuse and review (step 3) ----------
+  // A day's actions: Excuse (or Change Excuse and Remove Excuse); Set Result for a Needs Review or Low GPS day. An On
+  // Time day (or one a manager set to On Time) has none.
+  function actionsFor(r, canNew){
+    var b = [];
+    if(r && r.excuse_reason){
+      b.push('<button type="button" class="m3-btn is-text" data-ot-act="excuse">' + ic('edit', 18) + '<span>Change Excuse</span></button>');
+      b.push('<button type="button" class="m3-btn is-text" data-ot-act="unexcuse">Remove Excuse</button>');
+    } else if((r && r.final !== 'on_time') || canNew){   // an On Time day has nothing to excuse
+      b.push('<button type="button" class="m3-btn is-text" data-ot-act="excuse">' + ic('check', 18) + '<span>Excuse</span></button>');
+    }
+    if(r && !r.excuse_reason && (r.result === 'needs_review' || r.result === 'low_accuracy')) b.push('<button type="button" class="m3-btn is-text" data-ot-act="review">' + (r.review_result ? 'Change Result' : 'Set Result') + '</button>');
+    return b.join('');
+  }
+  function cardActions(p){
+    var b = actionsFor(p.day_row, !p.day_row && p.expected && !p.is_test);
+    return b ? '<div class="ot-pact">' + b + '</div>' : '';
+  }
+  function niceWhen(iso){ if(!iso) return ''; var d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ', ' + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); }
+  function rpc(fn, args){ return Promise.resolve(db().rpc(fn, args)).then(null, function(e){ return { error: e }; }); }
+  // c: { staff_id, name, day, is_test, row, after }
+  function chipsHtml(list, cur, attr){
+    return '<div class="m3-chips ot-chips" role="radiogroup">' + list.map(function(x){ return '<button type="button" class="m3-chip" data-no-tc role="radio" aria-checked="' + (cur === x[0]) + '" aria-pressed="' + (cur === x[0]) + '" ' + attr + '="' + x[0] + '">' + esc(x[1]) + '</button>'; }).join('') + '</div>';
+  }
+  function bindChips(body, attr){
+    body.addEventListener('click', function(e){
+      var c = e.target.closest && e.target.closest('[' + attr + ']'); if(!c) return;
+      body.querySelectorAll('[' + attr + ']').forEach(function(x){ var on = x === c; x.setAttribute('aria-pressed', on); x.setAttribute('aria-checked', on); });
+    });
+  }
+  function picked(body, attr){ var c = body.querySelector('[' + attr + '][aria-pressed="true"]'); return c ? c.getAttribute(attr) : ''; }
+  function whatHappened(r){
+    if(!r) return 'Nothing recorded yet.';
+    if(r.result === 'no_checkin') return r.source === 'manual' ? 'Nothing recorded (excused ahead or after the day).' : 'No check-in by the start time.';
+    return 'Recorded: ' + (RESULT[r.result] || r.result) + (r.time_label ? ', ' + r.time_label : '') + (r.distance_m != null ? ', ' + meters(r.distance_m) + ' from the ' + String(r.target_label || 'office').toLowerCase() : '') + '.';
+  }
+  function noteField(id, val, label){
+    return '<div class="field-row"><label class="field-label" for="' + id + '">' + label + '</label><textarea class="field-input ot-note" id="' + id + '" rows="3" maxlength="500" aria-required="true">' + esc(val || '') + '</textarea><small class="ot-hint">Required. Managers see it; the tech doesn’t.</small></div>';
+  }
+  function needNote(body, id){
+    var el = body.querySelector('#' + id), v = el ? el.value.trim() : '';
+    if(!v){ if(el){ el.setAttribute('aria-invalid', 'true'); el.focus(); } snack('Add a note.', { kind: 'error' }); return null; }
+    if(el) el.removeAttribute('aria-invalid');
+    return v;
+  }
+  function openExcuse(c){
+    if(!window.hhSheet) return;
+    var r = c.row, body = document.createElement('div'); body.className = 'ot ot-sheet';
+    body.innerHTML = '<p class="ot-hint ot-exwho"><b>' + esc(c.name) + '</b> · ' + esc(dayName(c.day, true)) + (c.is_test ? ' · Test' : '') + '</p>' +
+      '<p class="ot-fjsrc">' + esc(whatHappened(r)) + '</p>' +
+      (!r ? '<p class="ot-hint">Excusing saves this day as excused. If they check in later that day, the check-in is kept with the excuse.</p>' : '') +
+      '<div class="field-row"><span class="field-label">Reason</span>' + chipsHtml(EXCUSES, r && r.excuse_reason, 'data-ot-reason') + '</div>' +
+      noteField('ot-ex-note', r && r.excuse_note, 'Note') +
+      '<p class="ot-hint">Excused days don’t count toward late starts.' + (c.is_test ? ' Test check-ins never count either way.' : '') + '</p>';
+    bindChips(body, 'data-ot-reason');
+    window.hhSheet({ title: r && r.excuse_reason ? 'Change Excuse' : 'Excuse This Day', body: body, wide: 520, actions: [
+      { label: 'Cancel', kind: 'text', run: function(){} },
+      { label: 'Save Excuse', kind: 'filled', run: function(){
+        var reason = picked(body, 'data-ot-reason');
+        if(!reason){ snack('Pick a reason.', { kind: 'error' }); return false; }
+        var note = needNote(body, 'ot-ex-note'); if(note == null) return false;
+        return rpc('hub_ontime_excuse', { p_staff: c.staff_id, p_day: c.day, p_reason: reason, p_note: note, p_test: !!c.is_test }).then(function(res){
+          if(res.error){ snack('Couldn’t save. ' + errText(res.error), { kind: 'error' }); return false; }
+          snack('Day excused'); if(c.after) c.after(); return true;
+        });
+      } }
+    ] });
+    setTimeout(function(){ var f = body.querySelector('[data-ot-reason]'); if(f && !r) f.focus(); }, 250);
+  }
+  async function unexcuse(c){
+    var ok = window.hqConfirm ? await window.hqConfirm('Remove the excuse for ' + c.name + ' on ' + dayName(c.day) + '? The day will count again.', { title: 'Remove Excuse?', ok: 'Remove Excuse', danger: true, cancel: 'Cancel' }) : true;
+    if(!ok) return;
+    var res = await rpc('hub_ontime_unexcuse', { p_staff: c.staff_id, p_day: c.day, p_test: !!c.is_test });
+    if(res.error){ snack('Couldn’t remove it. ' + errText(res.error), { kind: 'error' }); return; }
+    snack('Excuse removed'); if(c.after) c.after();
+  }
+  function openReview(c){
+    if(!window.hhSheet || !c.row) return;
+    var r = c.row, body = document.createElement('div'); body.className = 'ot ot-sheet';
+    body.innerHTML = '<p class="ot-hint ot-exwho"><b>' + esc(c.name) + '</b> · ' + esc(dayName(c.day, true)) + (c.is_test ? ' · Test' : '') + '</p>' +
+      '<p class="ot-fjsrc">' + esc(whatHappened(r) + (r.result === 'needs_review' ? ' The first job’s address wasn’t found on the map.' : ' The GPS signal was weak (within ' + meters(r.accuracy_m) + ').')) + '</p>' +
+      '<div class="field-row"><span class="field-label">Count This Day As</span>' + chipsHtml([['on_time', 'On Time'], ['late', 'Late']], r.review_result, 'data-ot-res') + '</div>' +
+      noteField('ot-rv-note', r.review_note, 'Note') +
+      '<p class="ot-hint">The original result stays on record. Or close this and excuse the day instead.</p>';
+    bindChips(body, 'data-ot-res');
+    function send(result, note){
+      return rpc('hub_ontime_review', { p_staff: c.staff_id, p_day: c.day, p_result: result, p_note: note, p_test: !!c.is_test }).then(function(res){
+        if(res.error){ snack('Couldn’t save. ' + errText(res.error), { kind: 'error' }); return false; }
+        snack(result ? 'Result saved' : 'Result cleared'); if(c.after) c.after(); return true;
+      });
+    }
+    var actions = [{ label: 'Cancel', kind: 'text', run: function(){} }];
+    if(r.review_result) actions.push({ label: 'Clear Result', kind: 'danger', run: function(){ return send(null, null); } });
+    actions.push({ label: 'Save Result', kind: 'filled', run: function(){
+      var v = picked(body, 'data-ot-res');
+      if(!v){ snack('Pick On Time or Late.', { kind: 'error' }); return false; }
+      var note = needNote(body, 'ot-rv-note'); if(note == null) return false;
+      return send(v, note);
+    } });
+    window.hhSheet({ title: 'Set Result', body: body, wide: 520, actions: actions });
+  }
+  function runAct(act, c){ if(act === 'excuse') openExcuse(c); else if(act === 'unexcuse') unexcuse(c); else if(act === 'review') openReview(c); }
+  function boardCtx(btn){
+    var card = btn.closest('.ot-pc'); if(!card || !st.board) return null;
+    var uid = card.getAttribute('data-ot-person'), test = card.classList.contains('is-test');
+    var p = (st.board.people || []).filter(function(x){ return x.staff_id === uid && !!x.is_test === test; })[0]; if(!p) return null;
+    return { staff_id: uid, name: p.name, day: st.board.day, is_test: test, row: p.day_row, after: function(){ load(); if(st.sc.data) loadScore(); } };
+  }
+
+  // ---------- Scorecard (step 3) ----------
+  function monthOf(k){ return String(k || nyToday()).slice(0, 7) + '-01'; }
+  function addMonths(k, n){ var d = new Date(monthOf(k) + 'T12:00:00'); d.setMonth(d.getMonth() + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-01'; }
+  function monthName(k){ return new Date(monthOf(k) + 'T12:00:00').toLocaleDateString('en-US', { month: 'long', year: 'numeric' }); }
+  function phone(){ return window.hqHero && window.hqHero.phone ? window.hqHero.phone() : !!(mq && mq.matches); }
+  async function loadScore(){
+    if(!db() || !window.authUser) return;
+    var c = st.sc; c.loading = true; c.err = ''; if(st.tab === 'score') paint();
+    var r = await rpc('hub_ontime_scorecard', { p_month: c.month });
+    if(r.error){
+      if(window.console) console.warn('Hero HQ: On-Time scorecard', r.error);
+      c.err = /could not find the function|does not exist|schema cache/i.test(errText(r.error)) ? 'The scorecard isn’t set up in the database yet.' : navigator.onLine === false ? 'You’re offline.' : 'Check your connection and try again.';
+    } else { c.data = r.data || null; if(c.data) c.month = c.data.month; }
+    c.loading = false; if(st.tab === 'score') paint();
+  }
+  function lateBadge(p, lim){
+    var n = +p.late_starts || 0, cls = n >= lim ? 'is-bad' : n ? 'is-warn' : 'is-ok';
+    return '<span class="hq-dot-badge ' + cls + '" data-ot-late="' + n + '">' + n + ' Late Start' + (n === 1 ? '' : 's') + '</span>';
+  }
+  var COLS = [['on_time', 'On Time'], ['late', 'Late'], ['wrong_location', 'Wrong Location'], ['no_checkin', 'No Check-In'], ['review', 'Needs Review'], ['excused', 'Excused']];
+  function scoreHtml(){
+    var c = st.sc, d = c.data, m = c.month || (d && d.month) || monthOf(nyToday()), cur = monthOf((d && d.today) || nyToday());
+    var nav = '<div class="ot-bar"><div class="ot-daynav" role="group" aria-label="Month">' +
+      '<button type="button" class="ot-ib" data-ot-mon="-1" aria-label="Previous month">' + ic('chevron-left', 20) + '</button>' +
+      '<span class="ot-dayl" data-ot-monl>' + esc(monthName(m)) + '</span>' +
+      '<button type="button" class="ot-ib" data-ot-mon="1" aria-label="Next month">' + ic('chevron-right', 20) + '</button>' +
+      (m !== cur ? '<button type="button" class="m3-btn is-text ot-todaybtn" data-ot-mon="0">This Month</button>' : '') + '</div>' +
+      '<div class="ot-btns ot-csvbtns"><button type="button" class="m3-btn is-outlined" data-ot-csv="score"' + (d ? '' : ' disabled') + '>' + ic('document', 20) + '<span>Export CSV</span></button>' +
+      '<button type="button" class="m3-btn is-outlined" data-ot-csv="days"' + (d ? '' : ' disabled') + '>' + ic('document', 20) + '<span>Export Days</span></button></div></div>';
+    if(c.err) return nav + '<div class="hq-alert is-bad">' + ic('alert-triangle') + '<span>Couldn’t load the scorecard. ' + esc(c.err) + '</span></div><button type="button" class="m3-btn is-outlined" data-ot-scretry>' + ic('refresh', 20) + '<span>Try Again</span></button>';
+    if(!d) return nav + '<div class="ot-grid" aria-busy="true">' + [0, 1, 2].map(function(){ return '<div class="ot-pc is-skel"></div>'; }).join('') + '</div>';
+    var lim = +d.late_limit || 2;
+    var shadow = d.shadow ? '<div class="hq-alert is-info ot-shadow" data-ot-shadow>' + ic('info') + '<span><b>Shadow, Not Counting.</b> Results are recorded and shown here, but don’t count toward bonuses yet.</span></div>' : '';
+    var rule = '<p class="ot-hint">Late starts are Late, Wrong Location and No Check-In days that aren’t excused (limit ' + lim + ' a month). Excused days never count. Needs Review days count once a manager sets a result. Test check-ins are left out.</p>';
+    var people = d.people || [];
+    if(!people.length) return nav + shadow + '<div class="ot-none m-card">' + ic('calendar-event', 22) + '<div><b>No field techs</b><p>Active field techs show here with their month.</p></div></div>';
+    var list;
+    if(phone()){
+      list = '<div class="ot-scl">' + people.map(function(p){
+        return '<button type="button" class="ot-scc" data-ot-tech="' + esc(p.staff_id) + '"><span class="ot-scch"><span class="ot-av">' + esc(initials(p.name)) + '</span><b>' + esc(p.name) + (p.active ? '' : ' (Inactive)') + '</b>' + lateBadge(p, lim) + '</span>' +
+          '<span class="ot-scg">' + COLS.map(function(k){ return '<span class="ot-scs' + (+p[k[0]] ? '' : ' is-zero') + '" data-ot-n="' + k[0] + '"><b>' + (+p[k[0]] || 0) + '</b><small>' + k[1] + '</small></span>'; }).join('') + '</span></button>';
+      }).join('') + '</div>';
+    } else {
+      list = '<div class="ot-sctw m-card"><table class="ot-sct"><thead><tr><th scope="col">Tech</th>' + COLS.map(function(k){ return '<th scope="col" class="is-n">' + k[1] + '</th>'; }).join('') + '<th scope="col" class="is-n">Late Starts</th></tr></thead><tbody>' +
+        people.map(function(p){
+          return '<tr data-ot-tech="' + esc(p.staff_id) + '"><th scope="row"><button type="button" class="ot-sclink" data-ot-tech="' + esc(p.staff_id) + '"><span class="ot-av">' + esc(initials(p.name)) + '</span><span>' + esc(p.name) + (p.active ? '' : ' (Inactive)') + '</span></button></th>' +
+            COLS.map(function(k){ return '<td class="is-n' + (+p[k[0]] ? '' : ' is-zero') + '" data-ot-n="' + k[0] + '">' + (+p[k[0]] || 0) + '</td>'; }).join('') + '<td class="is-n">' + lateBadge(p, lim) + '</td></tr>';
+        }).join('') + '</tbody></table></div>';
+    }
+    return nav + shadow + rule + list;
+  }
+  // One tech's days for the month, in a sheet; actions re-load it and the scorecard.
+  function dayItem(r){
+    var title = FINAL[r.final] || r.result, tone = { on_time: 'is-ok', late: 'is-bad', wrong_location: 'is-bad', no_checkin: 'is-bad', review: 'is-warn', excused: 'is-info' }[r.final] || '';
+    var line = r.result === 'no_checkin' ? (r.source === 'manual' ? 'Nothing recorded' : 'No check-in by ' + clock(r.start_time)) :
+      [r.time_label, r.target_label, r.distance_m != null ? meters(r.distance_m) + ' away' : '', r.minutes_late ? r.minutes_late + ' min late' : '', r.result === 'low_accuracy' ? 'GPS within ' + meters(r.accuracy_m) : ''].filter(Boolean).join(' · ');
+    var orig = (r.excuse_reason || r.review_result) && r.result !== 'no_checkin' ? 'Recorded as ' + (RESULT[r.result] || r.result) : '';
+    var ex = r.excuse_reason ? '<p class="ot-ddex"><b>Excused: ' + esc(EXCUSE_LABEL[r.excuse_reason] || 'Other') + '</b>' + (r.excuse_note ? '<span>' + esc(r.excuse_note) + '</span>' : '') + '<small>' + esc(['by ' + (r.excused_by_name || 'a manager'), niceWhen(r.excused_at)].filter(Boolean).join(', ')) + '</small></p>' : '';
+    var rv = r.review_result && !r.excuse_reason ? '<p class="ot-ddex"><b>Set to ' + esc(RESULT[r.review_result]) + '</b>' + (r.review_note ? '<span>' + esc(r.review_note) + '</span>' : '') + '<small>' + esc(['by ' + (r.reviewed_by_name || 'a manager'), niceWhen(r.reviewed_at)].filter(Boolean).join(', ')) + '</small></p>' : '';
+    return '<li class="ot-dd" data-ot-dd="' + esc(r.day) + '" data-ot-final="' + esc(r.final) + '"><div class="ot-ddh"><b>' + esc(dayName(r.day)) + '</b><span class="hq-dot-badge ' + tone + '">' + esc(title) + '</span></div>' +
+      '<p class="ot-pl">' + esc(line) + (orig ? ' · ' + esc(orig) : '') + '</p>' + (r.target_type === 'first_job' && r.target_address ? '<p class="ot-pl ot-paddr">' + ic('map-point', 16) + '<span>' + esc(r.target_address) + '</span></p>' : '') +
+      ex + rv + '<div class="ot-pact">' + actionsFor(r, false) + '</div></li>';
+  }
+  function detailHtml(d){
+    var days = d.days || [];
+    if(!days.length) return '<p class="ot-hint" data-ot-ddnone>Nothing recorded this month. To excuse a missed day, open it on the Today tab with the day arrows.</p>';
+    return '<ul class="ot-ddl">' + days.map(dayItem).join('') + '</ul><p class="ot-hint">To excuse a day with nothing recorded, open it on the Today tab with the day arrows.</p>';
+  }
+  async function openTech(uid){
+    if(!window.hhSheet) return;
+    var month = st.sc.month, person = ((st.sc.data && st.sc.data.people) || []).filter(function(p){ return p.staff_id === uid; })[0] || { name: 'Tech' };
+    var body = document.createElement('div'); body.className = 'ot ot-sheet ot-detail'; body.innerHTML = '<p class="ot-hint" role="status">Loading…</p>';
+    var data = null;
+    async function refresh(){
+      var r = await rpc('hub_ontime_tech_month', { p_staff: uid, p_month: month });
+      if(r.error){ body.innerHTML = '<div class="hq-alert is-bad">' + ic('alert-triangle') + '<span>Couldn’t load the days. ' + esc(errText(r.error)) + '</span></div>'; return; }
+      data = r.data || { days: [] }; body.innerHTML = detailHtml(data);
+    }
+    body.addEventListener('click', function(e){
+      var b = e.target.closest && e.target.closest('[data-ot-act]'); if(!b || !data) return;
+      var li = b.closest('[data-ot-dd]'), day = li && li.getAttribute('data-ot-dd');
+      var row = (data.days || []).filter(function(x){ return x.day === day; })[0]; if(!row) return;
+      runAct(b.getAttribute('data-ot-act'), { staff_id: uid, name: data.name || person.name, day: day, is_test: false, row: row, after: function(){ refresh(); loadScore(); if(st.board && st.board.day === day) load(); } });
+    });
+    window.hhSheet({ title: person.name + ', ' + monthName(month), body: body, wide: 600, actions: [{ label: 'Close', kind: 'text', run: function(){} }] });
+    refresh();
+  }
+
+  // ---------- CSV export (a Blob download) ----------
+  function csvCell(v){
+    v = v == null ? '' : String(v);
+    if(/^[=+@\t\r]/.test(v) || /^-[^\d]/.test(v)) v = '\'' + v;   // never a spreadsheet formula
+    return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+  }
+  function csvText(rows){ return rows.map(function(r){ return r.map(csvCell).join(','); }).join('\r\n') + '\r\n'; }
+  function downloadCsv(name, text){
+    var blob = new Blob(['﻿' + text], { type: 'text/csv;charset=utf-8' }), a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name; a.style.display = 'none';
+    document.body.appendChild(a); a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+  }
+  function scoreCsv(d){
+    d = d || st.sc.data; if(!d) return '';
+    var rows = [['Tech', 'Month', 'On Time', 'Late', 'Wrong Location', 'No Check-In', 'Needs Review', 'Excused', 'Late Starts', 'Late Start Limit', 'Days Recorded', 'Shadow Mode']];
+    (d.people || []).forEach(function(p){ rows.push([p.name + (p.active ? '' : ' (Inactive)'), monthName(d.month), p.on_time, p.late, p.wrong_location, p.no_checkin, p.review, p.excused, p.late_starts, d.late_limit, p.days, d.shadow ? 'Yes, Not Counting' : 'No']); });
+    return csvText(rows);
+  }
+  async function daysCsv(d){
+    d = d || st.sc.data; if(!d) return '';
+    var rows = [['Tech', 'Date', 'Recorded Result', 'Counts As', 'Late Start', 'Check-In Time', 'Place', 'First Job Address', 'Distance in Meters', 'Minutes Late', 'GPS Accuracy in Meters', 'Excuse Reason', 'Excuse Note', 'Excused By', 'Excused At', 'Result Set By Manager', 'Result Note', 'Result Set By', 'Result Set At']];
+    var people = (d.people || []).filter(function(p){ return +p.days > 0; });
+    for(var i = 0; i < people.length; i++){
+      var r = await rpc('hub_ontime_tech_month', { p_staff: people[i].staff_id, p_month: d.month });
+      if(r.error) throw r.error;
+      ((r.data && r.data.days) || []).forEach(function(x){
+        rows.push([people[i].name, x.day, RESULT[x.result] || x.result, FINAL[x.final] || x.final, x.late_start ? 'Yes' : 'No', x.result === 'no_checkin' ? '' : x.time_label, x.target_label || '', x.target_type === 'first_job' ? (x.target_address || '') : '',
+          x.distance_m == null ? '' : x.distance_m, x.minutes_late == null ? '' : x.minutes_late, x.accuracy_m == null || x.result === 'no_checkin' ? '' : x.accuracy_m,
+          x.excuse_reason ? EXCUSE_LABEL[x.excuse_reason] : '', x.excuse_note || '', x.excused_by_name || '', x.excused_at ? niceWhen(x.excused_at) : '',
+          x.review_result ? RESULT[x.review_result] : '', x.review_note || '', x.reviewed_by_name || '', x.reviewed_at ? niceWhen(x.reviewed_at) : '']);
+      });
+    }
+    return csvText(rows);
+  }
+  async function exportCsv(kind){
+    var d = st.sc.data; if(!d) return;
+    var ym = String(d.month).slice(0, 7);
+    if(kind === 'score'){ downloadCsv('on-time-scorecard-' + ym + '.csv', scoreCsv(d)); snack('Scorecard downloaded'); return; }
+    try{ var t = await daysCsv(d); downloadCsv('on-time-days-' + ym + '.csv', t); snack('Days downloaded'); }
+    catch(e){ snack('Couldn’t export the days. ' + errText(e), { kind: 'error' }); }
   }
 
   // ---------- First Jobs (step 2) ----------
@@ -543,12 +809,18 @@
   // ---------- events ----------
   document.addEventListener('click', function(e){
     var root = $('ontime-root'); if(!root || !e.target.closest || !root.contains(e.target)) return;
-    var t = e.target.closest('[data-ot-tab],[data-ot-day],[data-ot-retry],[data-ot-save],[data-ot-reset],[data-ot-preset],[data-ot-try],[data-ot-clear],[data-ot-fjday],[data-ot-fjnext],[data-ot-fjretry],[data-ot-fjedit],[data-ot-fjfix],[data-ot-tjsave],[data-ot-tjclear]'); if(!t) return;
+    var t = e.target.closest('[data-ot-tab],[data-ot-day],[data-ot-retry],[data-ot-save],[data-ot-reset],[data-ot-preset],[data-ot-try],[data-ot-clear],[data-ot-fjday],[data-ot-fjnext],[data-ot-fjretry],[data-ot-fjedit],[data-ot-fjfix],[data-ot-tjsave],[data-ot-tjclear],[data-ot-act],[data-ot-mon],[data-ot-tech],[data-ot-csv],[data-ot-scretry]'); if(!t) return;
+    if(t.hasAttribute('data-ot-act')){ var bc = boardCtx(t); if(bc) runAct(t.getAttribute('data-ot-act'), bc); return; }
+    if(t.hasAttribute('data-ot-mon')){ var mn = +t.getAttribute('data-ot-mon'), base0 = st.sc.month || monthOf(nyToday()); st.sc.month = mn === 0 ? monthOf((st.sc.data && st.sc.data.today) || nyToday()) : addMonths(base0, mn); st.sc.data = null; loadScore(); return; }
+    if(t.hasAttribute('data-ot-tech')){ openTech(t.getAttribute('data-ot-tech')); return; }
+    if(t.hasAttribute('data-ot-csv')){ exportCsv(t.getAttribute('data-ot-csv')); return; }
+    if(t.hasAttribute('data-ot-scretry')){ loadScore(); return; }
     if(t.hasAttribute('data-ot-tab')){
       if(st.tab === 'settings' && isAdmin()) st.draft = readForm();
       st.tab = t.getAttribute('data-ot-tab'); paint();
       if(st.tab === 'jobs' && !st.fj.data && !st.fj.loading) loadJobs();
       if(st.tab === 'test' && st.testJob === undefined) loadTestJob();
+      if(st.tab === 'score' && !st.sc.data && !st.sc.loading) loadScore();
       return;
     }
     if(t.hasAttribute('data-ot-fjday')){ var base = st.fj.day || (st.fj.data && st.fj.data.day) || nyToday(); st.fj.day = addDays(base, +t.getAttribute('data-ot-fjday')); st.fj.data = null; loadJobs(); return; }
@@ -599,8 +871,8 @@
   }
 
   // ---------- open ----------
-  function opened(){ st.board = null; st.err = ''; if(st.day && st.day !== nyToday()) st.day = null; st.fj = { day: null, data: null, loading: false, err: '' }; paint(); load();
-    if(st.tab === 'jobs') loadJobs(); if(st.tab === 'test') loadTestJob(); }
+  function opened(){ st.board = null; st.err = ''; if(st.day && st.day !== nyToday()) st.day = null; st.fj = { day: null, data: null, loading: false, err: '' }; st.sc = { month: null, data: null, loading: false, err: '' }; paint(); load();
+    if(st.tab === 'jobs') loadJobs(); if(st.tab === 'score') loadScore(); if(st.tab === 'test') loadTestJob(); }
   function watch(){
     var scr = $('ontime'); if(!scr) return;
     var was = scr.classList.contains('active');
@@ -611,5 +883,5 @@
   var mq = window.matchMedia ? window.matchMedia('(max-width: 1023px)') : null;
   if(mq && mq.addEventListener) mq.addEventListener('change', function(){ if($('ontime') && $('ontime').classList.contains('active')) paint(); });
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watch); else watch();
-  window.hqOnTimeBoard = { reload: load, reloadJobs: loadJobs, state: function(){ return st; }, csvRows: csvRows };
+  window.hqOnTimeBoard = { reload: load, reloadJobs: loadJobs, reloadScore: loadScore, state: function(){ return st; }, csvRows: csvRows, scoreCsv: scoreCsv, daysCsv: daysCsv };
 })();
