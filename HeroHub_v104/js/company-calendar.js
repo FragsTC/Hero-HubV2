@@ -174,7 +174,7 @@
         + L.map(function(l){ return block(byId[l.id], l, casc); }).join('') + '</div>';
     }).join('');
     var empty = any ? '' : '<p class="hcw-empty">' + (S.view === 'day' ? 'Nothing planned this day.' : 'Nothing planned this week.') + ' Everyone’s working.</p>';
-    return tabs + ad + '<div class="hcw-grid" style="grid-template-columns:' + cols + '"><div class="hcw-hrs">' + hrs + '</div>' + body + empty + '</div>';
+    return tabs + ad + empty + '<div class="hcw-grid" style="grid-template-columns:' + cols + '"><div class="hcw-hrs">' + hrs + '</div>' + body + '</div>';
   }
   function adChip(a, k){
     if(a.kind === 'wx') return '<button type="button" class="hcw-ad wx" data-ev="' + esc(a.e.id) + '">' + esc(weatherLine(a.e)) + '</button>';

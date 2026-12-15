@@ -4,7 +4,7 @@
   'use strict';
   var PAL = {
     blue:  ['Hero blue', '#0074BA', '#0a84d0'],
-    sky:   ['Sky',       '#1E7FBF', '#2A9FE0'],
+    sky:   ['Sky',       '#3A9BDC', '#5CB3EE'],
     navy:  ['Navy',      '#10202E', '#5A6F8A'],
     teal:  ['Teal',      '#0B7A65', '#14907a'],
     green: ['Green',     '#2F7D3E', '#3f9a50'],

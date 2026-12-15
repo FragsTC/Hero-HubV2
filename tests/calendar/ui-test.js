@@ -303,6 +303,13 @@ Object.assign(CASES, {
     check(tops.length === 3 && tops[1] - tops[0] >= 18 && tops[2] - tops[1] >= 18, 'each title row shows: ' + tops.join(','));
     noErrors(s); await s.close();
   },
+  'empty-week': async (b) => {
+    const s = await open(b, { events: [] }); const p = s.page; const R = await dash(p);
+    const r = await p.evaluate((R) => { const g = document.querySelector(R + ' .hcw-grid'); const h = g.querySelector('.hcw-hrs').offsetTop; return [...g.querySelectorAll('.hcw-col')].map(c => c.offsetTop - h); }, R);
+    check(r.length === 5 && r.every(x => x === 0), 'day columns sit beside the hours: ' + r.join(','));
+    check(/Nothing planned this week/.test(await p.textContent(R)), 'empty note shows');
+    noErrors(s); await s.close();
+  },
   'weather': async (b) => {
     const s = await open(b); const p = s.page; const R = await dash(p);
     check(await p.$eval(R + ' .hcw-col[data-col="2026-12-16"]', (c) => c.classList.contains('wx')), 'weather day tinted');
@@ -374,7 +381,7 @@ Object.assign(CASES, {
     let s = await open(b, { meetings: MT }); let p = s.page; let R = await toPage(p);
     const m = await evBox(p, R, 'm1');
     check(/outlook/.test(m.cls) && /Ops sync/.test(m.text), 'manager sees the Outlook block: ' + JSON.stringify(m));
-    check(await p.$eval(R + ' .hq-ev[data-ev="m1"]', (x) => x.style.background) === 'rgb(30, 127, 191)', 'sky by default');
+    check(await p.$eval(R + ' .hq-ev[data-ev="m1"]', (x) => x.style.background) === 'rgb(58, 155, 220)', 'sky by default');
     check(await p.isVisible(R + ' [data-cal-src="ol"]'), 'My Outlook toggle shows');
     await p.click(R + ' .hq-ev[data-ev="m1"]');
     const pt = await p.textContent(R + ' .hcw-pop');
