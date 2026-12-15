@@ -148,7 +148,7 @@ const CASES = {
     check((await ptext(s.page)).includes('1 Agent Needs Linking'), '1 headline: ' + await ptext(s.page)); await s.close();
     const none = SETUP({ agents: [AG(1, 'Zz Combo 1', 'truck', { truck: 'Zz Truck 1', jobs_30d: 4 }), AG(2, 'Zz Quotes', 'calendar'), AG(3, 'Zz Person A', 'person', { user_id: 'u2', jobs_30d: 2 })] });
     s = await open(browser, { setup: none }); await goSettings(s);
-    check((await ptext(s.page)).includes('Every Agent Is Linked'), 'zero headline: ' + await ptext(s.page)); await s.close();
+    check((await ptext(s.page)).includes('Every agent is linked'), 'zero headline: ' + await ptext(s.page)); await s.close();
   },
   async agent_set(browser) {
     const s = await open(browser); await goSettings(s);
@@ -170,7 +170,7 @@ const CASES = {
     a = await lastArgs(s.page, 'hub_sm_agent_set');
     check(a.p_id === 3 && a.p_kind === 'calendar' && a.p_user === null && a.p_truck === null, 'calendar call ' + JSON.stringify(a));
     check(await s.page.$eval('#st-sm [data-sm-link="3"]', e => e.disabled), 'link picker enabled for a calendar');
-    check((await ptext(s.page)).includes('Every Agent Is Linked'), 'headline did not follow the saves: ' + await ptext(s.page));
+    check((await ptext(s.page)).includes('Every agent is linked'), 'headline did not follow the saves: ' + await ptext(s.page));
     noErr(s); await s.close();
   },
   async home_truck(browser) {
@@ -284,7 +284,7 @@ const CASES = {
   async setup_load_error(browser) {
     const s = await open(browser, { rpc: { hub_sm_setup: { error: { message: 'Zz nope' } } } }); await goSettings(s);
     const t = await ptext(s.page);
-    check(/Couldn’t load the ServiceMinder setup/.test(t) && /Try Again/.test(t), 'error state: ' + t);
+    check(/Couldn’t load the ServiceMinder setup/.test(t) && /Try again/.test(t), 'error state: ' + t);
     check(!(await s.page.$('#st-sm [data-sm-sync]')), 'controls shown without data');
     await s.close();
   },

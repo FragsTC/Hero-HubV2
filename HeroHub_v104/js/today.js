@@ -34,7 +34,7 @@
   function sameTruck(a, b){ return String(a || '').trim().toUpperCase() === String(b || '').trim().toUpperCase(); }
   // One entry per truck for the Monday–Sunday week holding `t`:
   //   ok   "Done Mon"        inspected on Monday, nothing failed
-  //   warn "Late · Wed"      first inspected after Monday, nothing failed
+  //   warn "Late, Wed"      first inspected after Monday, nothing failed
   //   bad  "Failed"          an inspection this week is still Needs Review / Out of Service
   //   bad  "Missed"          Monday has passed, the truck ran this week (a Start was logged) and has no inspection
   //   pri  "Due Mon"         it's Monday and the truck isn't inspected yet
@@ -55,7 +55,7 @@
         // Inspected, but a check failed: named the way the Truck Inspections page names it.
         if(bad){ out.key = 'failed'; out.tone = 'bad'; out.label = bad.status === 'Out of Service' ? 'Out of service' : 'Needs review'; out.detail = 'Inspected ' + DAYS[dow(bad.date)] + ', ' + out.label.toLowerCase(); }
         else if(firstI.date === w.mon){ out.key = 'done'; out.tone = 'ok'; out.label = 'Done Mon'; out.detail = 'Inspected Monday'; }
-        else { out.key = 'late'; out.tone = 'warn'; out.label = 'Late · ' + DAYS[dow(firstI.date)]; out.detail = 'Inspected ' + DAYS[dow(firstI.date)] + ', due Monday'; }
+        else { out.key = 'late'; out.tone = 'warn'; out.label = 'Late, ' + DAYS[dow(firstI.date)]; out.detail = 'Inspected ' + DAYS[dow(firstI.date)] + ', due Monday'; }
       } else if(w.today === w.mon){
         out.key = 'due'; out.tone = 'pri'; out.label = 'Due Mon'; out.detail = 'Due today'; out.who = ran[0] ? ran[0].employee || '' : '';
       } else if(ran.length){
@@ -192,11 +192,11 @@
     var rows = d.week || [];
     if(!rows.length) return '';
     var s = d.weekSum, sub = s.need ? s.done + ' of ' + s.need + ' inspected' : 'Due Monday';
-    return '<div class="hq-tw-head"><span>Inspections This Week</span><small>' + esc(sub) + '</small></div>' +
+    return '<div class="hq-tw-head"><span>Inspections this week</span><small>' + esc(sub) + '</small></div>' +
       '<div class="hq-tw-grid">' + rows.map(function(x, i){
-        var tip = x.truck + ' · ' + x.label + (x.who ? ' · ' + x.who : '');
+        var tip = x.truck + ', ' + x.label + (x.who ? ', ' + x.who : '');
         return '<button type="button" class="hq-tw-truck is-' + x.tone + '" data-td-go="truckinspect" data-week="' + esc(x.key) + '" style="--i:' + i + '" title="' + esc(tip + ' (' + x.detail + ')') + '" aria-label="' + esc(tip + '. ' + x.detail) + '">' +
-          '<span class="hq-tw-n"><i class="hq-tw-dot" aria-hidden="true"></i>' + esc(x.truck) + '</span>' +
+          '<span class="hq-tw-n"><i class="hq-tw-dot" aria-hidden="true"></i><span class="hq-plate">' + esc(x.truck) + '</span></span>' +
           '<span class="hq-tw-s">' + esc(x.label) + '</span>' +
           (x.who ? '<span class="hq-av" aria-hidden="true">' + esc(initials(x.who)) + '</span>' : '<span class="hq-av is-none" aria-hidden="true">—</span>') + '</button>';
       }).join('') + '</div>';
@@ -208,10 +208,10 @@
     var tile = el.parentNode, mine = $('hq-insp-week');
     if(!mine){ mine = document.createElement('strong'); mine.id = 'hq-insp-week'; tile.insertBefore(mine, el); tile.classList.add('hq-insp-tile'); }
     mine.textContent = d.weekSum.need ? d.weekSum.done + '/' + d.weekSum.need : '0';
-    var lab = mine.parentNode.querySelector(':scope > span:not(.hh-mo-ic)'); if(lab) lab.textContent = 'Inspections This Week';
+    var lab = mine.parentNode.querySelector(':scope > span:not(.hh-mo-ic)'); if(lab) lab.textContent = 'Inspections this week';
     var bad = d.weekSum.failed + d.weekSum.missed, meta = $('hh-mo-oos-meta');
     tile.classList.toggle('hq-insp-bad', bad > 0);
-    tile.setAttribute('data-hq-insp', bad ? [d.weekSum.failed ? d.weekSum.failed + ' with issues' : '', d.weekSum.missed ? d.weekSum.missed + ' missed' : ''].filter(Boolean).join(' · ') : '');
+    tile.setAttribute('data-hq-insp', bad ? [d.weekSum.failed ? d.weekSum.failed + ' with issues' : '', d.weekSum.missed ? d.weekSum.missed + ' missed' : ''].filter(Boolean).join(', ') : '');
     if(meta && !meta.textContent && bad) meta.textContent = tile.getAttribute('data-hq-insp');
   }
 
@@ -231,7 +231,7 @@
     var parts = [{ v: tm.working.length, c: 'var(--m-primary)', l: 'Working' }, { v: tm.off.length, c: 'var(--m-warning)', l: 'Off' }, { v: tm.idle.length, c: 'var(--hq-idle)', l: 'Not started' }];
     var MAX = 7, shown = tm.working.slice(0, MAX), more = tm.working.length - shown.length;
     var stack = tm.working.length ? '<span class="hq-tm-stack">' + shown.map(function(p, i){
-      var tip = p.name + ' · started ' + clock(p.start) + (p.ended ? ', done for the day' : '');
+      var tip = p.name + ', started ' + clock(p.start) + (p.ended ? ', done for the day' : '');
       return '<span class="hq-av" tabindex="0" role="img" style="--i:' + i + '" aria-label="' + esc(tip) + '" data-tip="' + esc(tip) + '">' + esc(initials(p.name)) + '</span>';
     }).join('') + (more > 0 ? '<span class="hq-av is-more" title="' + esc(tm.working.slice(MAX).map(function(p){ return p.name; }).join(', ')) + '">+' + more + '</span>' : '') + '</span>'
       : '<span class="hq-tm-none">Nobody yet</span>';

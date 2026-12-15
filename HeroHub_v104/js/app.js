@@ -181,7 +181,7 @@ function tuCalc(){
 // Touch-Up cards in the Home look (css/pp-cards-field.css): each section card takes the pc surface, its title becomes
 // the small label at the top (sentence case).
 (function tuCards(){
-  var LABEL={'Touch-Up Visit Details':'Touch-up visit details','Service Type Tracker':'Service type tracker'};
+  var LABEL={'Touch-Up Visit Details':'Touch-up visit details','Service type tracker':'Service type tracker'};
   function go(){
     document.querySelectorAll('#touchup .sb-inv').forEach(function(c,i){
       if(c.classList.contains('pc'))return;
@@ -283,7 +283,7 @@ function pwSaveStart(){
     ['pw-truck-start','pw-start-hours','pw-start-notes'].forEach(function(id){document.getElementById(id).value='';});
     pwShowToast('✓ Starting hours logged','green');pwTab('log');
   }).catch(function(e){pwSaveError('starting',e);})
-  .finally(function(){btn.textContent='Log Starting Hours';btn.disabled=false;});
+  .finally(function(){btn.textContent='Log starting hours';btn.disabled=false;});
 }
 
 function pwSaveEnd(){
@@ -306,7 +306,7 @@ function pwSaveEnd(){
     ['pw-truck-end','pw-end-hours','pw-end-notes'].forEach(function(id){document.getElementById(id).value='';});
     pwShowToast('✓ Ending hours logged','green');pwTab('log');
   }).catch(function(e){pwSaveError('ending',e);})
-  .finally(function(){btn.textContent='Log Ending Hours';btn.disabled=false;});
+  .finally(function(){btn.textContent='Log ending hours';btn.disabled=false;});
 }
 
 var pwEntriesCache=null, pwFilter='';
@@ -343,7 +343,7 @@ function pwRenderList(){
   var wkKey=wk.getFullYear()+'-'+String(wk.getMonth()+1).padStart(2,'0')+'-'+String(wk.getDate()).padStart(2,'0'), monthKey=assetToday().slice(0,7);
   var weekH=0, monthH=0; Object.keys(used).forEach(function(k){var d=k.split('|')[1]||'';if(d>=wkKey)weekH+=used[k];if(d.slice(0,7)===monthKey)monthH+=used[k];});
   var starts=all.filter(function(p){return p.type==='Start';}).length;
-  var tiles=[['','Total',all.length+' entries',all.length?'All trucks':'','tag','primary'],['Start','Start of Day',starts+' entries','Engine hours in','sun','success'],['End','End of Day',(all.length-starts)+' entries','Engine hours out','moon','secondary'],['week','This Week',weekH.toFixed(1)+' hrs',monthH.toFixed(1)+' hrs this month','clock-hour-4','warning']];
+  var tiles=[['','Total',all.length+' entries',all.length?'All trucks':'','tag','primary'],['Start','Start of day',starts+' entries','Engine hours in','sun','success'],['End','End of day',(all.length-starts)+' entries','Engine hours out','moon','secondary'],['week','This week',weekH.toFixed(1)+' hrs',monthH.toFixed(1)+' hrs this month','clock-hour-4','warning']];
   var sum=document.getElementById('pw-summary');
   if(sum)sum.innerHTML=tiles.map(function(t){return '<button type="button" class="sa-inv-item'+(pwFilter===t[0]?' is-active':'')+'" onclick="pwSetFilter(&quot;'+t[0]+'&quot;)"><span class="sa-inv-av is-'+t[5]+'">'+saIcon(t[4],25)+'</span><span><strong>'+t[1]+'</strong><span>'+t[2]+'</span><b>'+t[3]+'</b></span></button>';}).join('');
   if(window.pwPhoneHero)pwPhoneHero(all,used,wk);
@@ -388,12 +388,14 @@ function pwPhoneHero(all,used,wk){
   // Latest readings as a Home card: how many trucks are on the road as the headline, then a soft panel per reading.
   var road=rows.filter(function(r){return r.e==null;}).length;
   var list=rows.slice(0,3).map(function(r){
-    return '<div class="pc-r pw-lr"><span class="pc-ic" aria-hidden="true">'+(window.hhIcon?hhIcon('pickup',20):'')+'</span><span class="pc-t"><b>'+hhEsc(r.t)+'</b><span>'+(r.s!=null&&isFinite(r.s)?r.s.toFixed(1):'—')+' → '+(r.e!=null?r.e.toFixed(1):'on the road')+'</span></span><span class="pc-amt pw-lr-h">'+(r.s!=null&&r.e!=null&&r.e>=r.s?(r.e-r.s).toFixed(1)+' hrs':'—')+'</span></div>';}).join('');
+    return '<div class="pc-r pw-lr"><span class="pc-ic" aria-hidden="true">'+(window.hhIcon?hhIcon('pickup',20):'')+'</span><span class="pc-t"><b>'+hhEsc(r.t)+'</b><span>'+(r.e!=null?(r.s!=null&&isFinite(r.s)?r.s.toFixed(1):'—')+' to '+r.e.toFixed(1):'Started at '+(r.s!=null&&isFinite(r.s)?r.s.toFixed(1):'—')+', on the road')+'</span></span><span class="pc-amt pw-lr-h">'+(r.s!=null&&r.e!=null&&r.e>=r.s?(r.e-r.s).toFixed(1)+' hrs':'—')+'</span></div>';}).join('');
   var lhead=!rows.length?'<div class="pc-h">No readings yet</div><div class="pc-s">Log the hour meter at the start and end of the day.</div>'
     :road?'<div class="pc-h">'+road+' <small>'+(road===1?'truck':'trucks')+' on the road</small></div>'
     :'<div class="pc-h">All trucks in</div>';
-  box.innerHTML=hqHero({icon:'gauge',title:'Engine hours',sub:'This week',cls:'pw-hero',body:(none?'<div class="pgh-big pw-none">No hours logged yet</div><div class="pgh-sub">Log the hour meter at the start and end of each day.</div>':'<div class="pgh-big"><span class="pw-hn">'+pwHeroPrev.toFixed(1)+'</span><u>hrs</u></div>')+bars})+
-    '<section class="pc pc-b pw-latest" aria-labelledby="pw-lr-t"><div class="pc-top"><h2 class="pc-l" id="pw-lr-t">Latest readings</h2><span class="pw-lr-k">start → end</span></div>'+lhead+(list?'<div class="pc-rows">'+list+'</div>':'')+(all.length?'<button type="button" class="pw-lr-all" aria-expanded="'+scr.classList.contains('pw-all')+'" onclick="pwToggleAll(this)"><span>'+(scr.classList.contains('pw-all')?'Hide entries':'See all entries')+'</span><small>'+all.length+'</small>'+(window.hhIcon?hhIcon('chevron-down',18):'')+'</button>':'')+'</section>';
+  // Lead with the next reading to log: a truck still out needs its end reading; otherwise the week's hours.
+  var pwActs='<div class="pgh-acts">'+(road?'<button type="button" onclick="pwTab(\'end\')">Log end of day</button><button type="button" onclick="pwTab(\'start\')">Log start</button>':'<button type="button" onclick="pwTab(\'start\')">Log start of day</button>')+'</div>';
+  box.innerHTML=hqHero({icon:'gauge',title:'Engine hours',sub:road?road+(road===1?' truck':' trucks')+' still out':'All trucks in',cls:'pw-hero',body:(none?'<div class="pgh-big pw-none">No hours logged yet</div><div class="pgh-sub">Log the hour meter at the start and end of each day.</div>':'<div class="pgh-big"><span class="pw-hn">'+pwHeroPrev.toFixed(1)+'</span><u>hrs this week</u></div>')+pwActs+bars})+
+    '<section class="pc pc-b pw-latest" aria-labelledby="pw-lr-t"><div class="pc-top"><h2 class="pc-l" id="pw-lr-t">Latest readings</h2><span class="pw-lr-k">Start and end</span></div>'+lhead+(list?'<div class="pc-rows">'+list+'</div>':'')+(all.length?'<button type="button" class="pw-lr-all" aria-expanded="'+scr.classList.contains('pw-all')+'" onclick="pwToggleAll(this)"><span>'+(scr.classList.contains('pw-all')?'Hide entries':'See all entries')+'</span><small>'+all.length+'</small>'+(window.hhIcon?hhIcon('chevron-down',18):'')+'</button>':'')+'</section>';
   var n=box.querySelector('.pw-hn');
   if(!n){pwHeroPrev=0;return;}
   if(Math.abs(pwHeroPrev-tot)>.05)hqHero.count(n,tot,function(v){return v.toFixed(1);},pwHeroPrev);else n.textContent=tot.toFixed(1);
@@ -891,7 +893,7 @@ async function assetCheckOut(){
     pwShowToast('✓ Check-out logged for '+tag+(files.length?' with '+files.length+' file(s)':''),'green');
     assetSetSyncStatus('Live asset sync active','ok');
   }catch(e){console.error(e);hhNotice('Couldn’t log the check-out: '+(e&&e.message||''));assetSetSyncStatus('Save failed','error');}
-  btn.textContent='Log Check-Out';btn.disabled=false;
+  btn.textContent='Log check-out';btn.disabled=false;
 }
 
 async function assetCheckIn(){
@@ -919,7 +921,7 @@ async function assetCheckIn(){
     pwShowToast('✓ Check-in logged for '+tag+(files.length?' with '+files.length+' file(s)':''),'green');
     assetSetSyncStatus('Live asset sync active','ok');
   }catch(e){console.error(e);hhNotice('Couldn’t log the check-in: '+(e&&e.message||''));assetSetSyncStatus('Save failed','error');}
-  btn.textContent='Log Check-In';btn.disabled=false;
+  btn.textContent='Log check-in';btn.disabled=false;
 }
 
 async function assetAddNew(){
@@ -1123,7 +1125,7 @@ function assetEnsureAssignModal(){
     +'<div class="asset-assignment-head"><div><div class="section-label">Assign Tool</div><strong id="asset-assign-modal-title">Select an asset</strong><span id="asset-assign-modal-meta">Assign scanned inventory to an employee profile.</span></div><button class="btn-secondary asset-mini-btn" onclick="assetCloseAssignPanel()">Close</button></div>'
     +'<input type="hidden" id="asset-assign-modal-tag">'
     +'<div class="row2"><div class="field-row"><label class="field-label">Employee profile</label><select class="field-input" id="asset-assign-modal-employee"><option value="">Select employee...</option></select></div><div class="field-row"><label class="field-label">Assignment note</label><input class="field-input" id="asset-assign-modal-note" placeholder="Optional note, truck, or job context"></div></div>'
-    +'<button class="btn-primary" onclick="assetSaveAssignment()">Assign to Employee</button>'
+    +'<button class="btn-primary" onclick="assetSaveAssignment()">Assign to employee</button>'
     +'<div class="log-meta asset-assignment-help">This uses the existing asset log path, marks the item Checked Out, and makes it appear in that employee\'s My Tools list when their profile/name matches.</div>'
     +'</div>';
   document.body.appendChild(panel);
@@ -1141,8 +1143,8 @@ async function assetOpenAssignPanel(tag){
   var sel=document.getElementById('asset-assign-modal-employee');
   var note=document.getElementById('asset-assign-modal-note');
   if(!panel||!sel)return;
-  if(title)title.textContent=item.tag+' — '+(item.asset||'Unnamed Asset');
-  if(meta)meta.textContent=(item.category||'Other')+(item.status?(' · Current status: '+item.status):'')+(item.employee?(' · Assigned to '+item.employee):'');
+  if(title)title.textContent=item.tag+' — '+(item.asset||'Unnamed asset');
+  if(meta)meta.textContent=(item.category||'Other')+(item.status?(', Current status: '+item.status):'')+(item.employee?(', Assigned to '+item.employee):'');
   if(tagInput)tagInput.value=item.tag;
   if(note)note.value='';
   sel.innerHTML='<option value="">Loading employee profiles...</option>';
@@ -1175,7 +1177,7 @@ async function assetSaveAssignment(){
     assetCloseAssignPanel();
     assetRenderAll();
   }catch(e){console.error(e);hhNotice('Couldn’t save the assignment: '+(e&&e.message||''));}
-  finally{if(btn){btn.disabled=false;btn.textContent='Assign to Employee';}}
+  finally{if(btn){btn.disabled=false;btn.textContent='Assign to employee';}}
 }
 
 function assetEnsureEditPanel(){
@@ -1191,7 +1193,7 @@ function assetEnsureEditPanel(){
     +'<div class="row2"><div class="field-row"><label class="field-label">Asset Tag #</label><input class="field-input" id="asset-edit-tag" type="text" style="text-transform:uppercase" placeholder="WFP-001"></div><div class="field-row"><label class="field-label">Category</label><select class="field-input" id="asset-edit-category"><option>Pressure Washer</option><option>Water Fed Pole</option><option>Ladder</option><option>Drone</option><option>Vehicle</option><option>Safety Gear</option><option>Surface Cleaner</option><option>Other</option></select></div></div>'
     +'<div class="field-row"><label class="field-label">Equipment Name / Description</label><input class="field-input" id="asset-edit-name" type="text" placeholder="Equipment name or description"></div>'
     +'<div class="row2"><div class="field-row"><label class="field-label">Condition</label><select class="field-input" id="asset-edit-condition"><option>New</option><option>Good</option><option>Fair</option><option>Needs Repair</option><option>Damaged</option><option>Missing Parts</option><option>Retired</option></select></div><div class="field-row"><label class="field-label">Notes</label><input class="field-input" id="asset-edit-notes" type="text" placeholder="Storage location, truck, serial number, repair note..."></div></div>'
-    +'<button class="btn-primary" onclick="assetSaveEdit()">Save Asset Changes</button>'
+    +'<button class="btn-primary" onclick="assetSaveEdit()">Save asset changes</button>'
     +'<div class="log-meta asset-assignment-help">Edits are written as an asset audit entry so history is preserved. If the tag number changes, the old tag is superseded by the new tag in inventory views.</div>'
     +'</div>';
   document.body.appendChild(panel);
@@ -1210,8 +1212,8 @@ function assetOpenEditPanel(tag){
   var name=document.getElementById('asset-edit-name');
   var cond=document.getElementById('asset-edit-condition');
   var notes=document.getElementById('asset-edit-notes');
-  if(title)title.textContent=item.tag+' — '+(item.asset||'Unnamed Asset');
-  if(meta)meta.textContent=(item.category||'Other')+(item.status?(' · '+item.status):'')+(item.employee?(' · Assigned to '+item.employee):'');
+  if(title)title.textContent=item.tag+' — '+(item.asset||'Unnamed asset');
+  if(meta)meta.textContent=(item.category||'Other')+(item.status?(', '+item.status):'')+(item.employee?(', Assigned to '+item.employee):'');
   if(original)original.value=item.tag;
   if(tagInput)tagInput.value=item.tag;
   if(cat)cat.value=item.category||'Other';
@@ -1245,7 +1247,7 @@ async function assetSaveEdit(){
     assetCloseEditPanel();
     assetRenderAll();
   }catch(e){console.error(e);hhNotice('Couldn’t save the tool changes: '+(e&&e.message||''));}
-  finally{if(btn){btn.disabled=false;btn.textContent='Save Asset Changes';}}
+  finally{if(btn){btn.disabled=false;btn.textContent='Save asset changes';}}
 }
 
 function assetRenderInventory(){
@@ -1298,7 +1300,7 @@ function assetRenderLog(){
   var tones={'Check Out':'warning','Check In':'success','Assign Truck':'primary','New Asset':'primary','Edit Asset':'secondary','Maintenance':'secondary','Consumable':'primary'};
   el.innerHTML='<div class="m-table-wrap"><table class="m-table sa-table"><thead><tr><th>Asset</th><th>Event</th><th>Employee</th><th>Date</th><th>Condition</th></tr></thead><tbody>'+shown.map(function(p){
     var ic=saCatIcon(p.category);
-    return '<tr data-key="'+assetHtml(String(p.id||p.ts||''))+'"><td><div class="sa-prod is-sm"><span class="sa-avatar '+ic[1]+'">'+saIcon(ic[0],20)+'</span><div><strong>'+assetHtml(p.tag||'—')+'</strong><span>'+assetHtml([p.asset,p.createdBy?('by '+p.createdBy):''].filter(Boolean).join(' · '))+'</span>'
+    return '<tr data-key="'+assetHtml(String(p.id||p.ts||''))+'"><td><div class="sa-prod is-sm"><span class="sa-avatar '+ic[1]+'">'+saIcon(ic[0],20)+'</span><div><strong>'+assetHtml(p.tag||'—')+'</strong><span>'+assetHtml([p.asset,p.createdBy?('by '+p.createdBy):''].filter(Boolean).join(', '))+'</span>'
       +(p.notes?'<span>'+assetHtml(p.notes)+'</span>':'')+assetFileLinks(p.files)+'</div></div></td>'
       +'<td>'+saChip(p.type||'Update',p.status==='Needs Repair'?'error':(tones[p.type]||'primary'))+'</td>'
       +'<td>'+assetHtml(p.employee||p.truck||'—')+'</td><td class="sa-nowrap">'+assetHtml(saShortDate(p.date))+'</td><td>'+assetHtml(p.condition||'—')+'</td></tr>';
@@ -1354,7 +1356,7 @@ function assetRenderConsumables(){
   if(summaryEl){summaryEl.innerHTML='<div class="asset-summary-grid"><div><strong>'+items.length+'</strong><span>Items</span></div><div><strong>'+low+'</strong><span>Reorder</span></div><div><strong>'+(items.length-low)+'</strong><span>Stock OK</span></div><div><strong>'+assetEntriesNewest().filter(function(e){return e.type==='Consumable';}).length+'</strong><span>Updates</span></div></div>';}
   if(!listEl)return;
   listEl.innerHTML=items.length?items.map(function(i){
-    return '<div class="asset-card hh-v18-consumable-card"><div class="asset-card-main"><div><div class="log-truck">'+assetHtml(i.item||'Consumable')+'</div><div class="log-meta">Qty: '+assetHtml(i.qty)+' '+assetHtml(i.unit||'')+' · Reorder at '+assetHtml(i.threshold)+' '+assetHtml(i.unit||'')+(i.date?' · Updated '+assetHtml(i.date):'')+'</div>'+(i.notes?'<div class="log-meta">'+assetHtml(i.notes)+'</div>':'')+'</div><div class="asset-card-side"><span class="pill '+assetConsumableClass(i)+'">'+(Number(i.qty)<=Number(i.threshold)?'Reorder':'Stock OK')+'</span></div></div></div>';
+    return '<div class="asset-card hh-v18-consumable-card"><div class="asset-card-main"><div><div class="log-truck">'+assetHtml(i.item||'Consumable')+'</div><div class="log-meta">Qty: '+assetHtml(i.qty)+' '+assetHtml(i.unit||'')+', Reorder at '+assetHtml(i.threshold)+' '+assetHtml(i.unit||'')+(i.date?', Updated '+assetHtml(i.date):'')+'</div>'+(i.notes?'<div class="log-meta">'+assetHtml(i.notes)+'</div>':'')+'</div><div class="asset-card-side"><span class="pill '+assetConsumableClass(i)+'">'+(Number(i.qty)<=Number(i.threshold)?'Reorder':'Stock OK')+'</span></div></div></div>';
   }).join(''):'<div class="empty-state hh-v18-empty"><strong>No consumables tracked yet.</strong><span>Add SH, soap, PPE, hoses, or other shop supplies to start reorder visibility.</span></div>';
 }
 
@@ -1384,9 +1386,9 @@ function saAssetRows(items,opts){
   return '<div class="m-table-wrap"><table class="m-table sa-table"><thead><tr><th>Asset</th><th>Assigned to</th><th>Updated</th><th>Condition</th><th>Status</th><th class="m-actions-col">Actions</th></tr></thead><tbody>'+items.map(function(item){
     var ic=saCatIcon(item.category), tag=assetHtml(item.tag);
     var hist=item.history.slice(-6).reverse().map(function(h){
-      return '<li><strong>'+assetHtml(h.type||'Update')+'</strong> <span>'+assetHtml(saShortDate(h.date))+(h.employee?' · '+assetHtml(h.employee):'')+(h.createdBy?' · by '+assetHtml(h.createdBy):'')+'</span></li>';
+      return '<li><strong>'+assetHtml(h.type||'Update')+'</strong> <span>'+assetHtml(saShortDate(h.date))+(h.employee?', '+assetHtml(h.employee):'')+(h.createdBy?', by '+assetHtml(h.createdBy):'')+'</span></li>';
     }).join('');
-    return '<tr class="sa-row" data-tag="'+tag+'"><td><div class="sa-prod"><span class="sa-avatar '+ic[1]+'">'+saIcon(ic[0],24)+'</span><div><strong>'+assetHtml(item.asset||'Unnamed Asset')+'</strong><span>'+tag+' · '+assetHtml(item.category||'Other')+'</span></div></div></td>'
+    return '<tr class="sa-row" data-tag="'+tag+'"><td><div class="sa-prod"><span class="sa-avatar '+ic[1]+'">'+saIcon(ic[0],24)+'</span><div><strong>'+assetHtml(item.asset||'Unnamed asset')+'</strong><span>'+tag+', '+assetHtml(item.category||'Other')+'</span></div></div></td>'
       +'<td>'+(item.truck&&item.status==='On Truck'?'<span class="sa-person sa-on-truck"><span class="m-avatar">'+saIcon('truck',16)+'</span>'+assetHtml(item.truck)+'</span>':item.employee?'<span class="sa-person"><span class="m-avatar">'+assetHtml(String(item.employee).trim().charAt(0).toUpperCase())+'</span>'+assetHtml(item.employee)+'</span>':'<span class="m-muted">—</span>')+'</td>'
       +'<td class="sa-nowrap">'+assetHtml(saShortDate(item.lastDate))+'</td>'
       +'<td>'+assetHtml(item.condition||'—')+'</td>'
@@ -1427,7 +1429,7 @@ function saRenderInventorySummary(){
 function saFilterStatus(v){var s=document.getElementById('asset-status-filter');if(s){s.value=v;assetRenderInventory();}}
 function saPopulateTags(){
   var dl=document.getElementById('sa-tag-options'); if(!dl)return;
-  dl.innerHTML=Object.values(assetBuildInventory()).sort(function(a,b){return a.tag.localeCompare(b.tag);}).map(function(i){return '<option value="'+assetHtml(i.tag)+'">'+assetHtml((i.asset||'')+(i.status?' · '+i.status:''))+'</option>';}).join('');
+  dl.innerHTML=Object.values(assetBuildInventory()).sort(function(a,b){return a.tag.localeCompare(b.tag);}).map(function(i){return '<option value="'+assetHtml(i.tag)+'">'+assetHtml((i.asset||'')+(i.status?', '+i.status:''))+'</option>';}).join('');
 }
 function saUpdateDots(){
   document.querySelectorAll('[data-sa-dot-for]').forEach(function(dot){
@@ -1538,16 +1540,16 @@ async function adminDashboardLoad(){
 
     var checkedEl=document.getElementById('ad-checked-list');
     if(checkedEl){
-      checkedEl.innerHTML=checked.length?checked.slice(0,6).map(function(i){return adminDashMiniRow(i.tag+' — '+(i.asset||'Asset'), 'Held by '+(i.employee||'not recorded')+(i.lastDate?' · '+i.lastDate:''), {text:'Out',cls:'pill-amber'});}).join(''):adminDashEmpty('No assets are currently checked out.');
+      checkedEl.innerHTML=checked.length?checked.slice(0,6).map(function(i){return adminDashMiniRow(i.tag+' — '+(i.asset||'Asset'), 'Held by '+(i.employee||'not recorded')+(i.lastDate?', '+i.lastDate:''), {text:'Out',cls:'pill-amber'});}).join(''):adminDashEmpty('No assets are currently checked out.');
     }
     var repairEl=document.getElementById('ad-repair-list');
     if(repairEl){
-      repairEl.innerHTML=repair.length?repair.slice(0,6).map(function(i){return adminDashMiniRow(i.tag+' — '+(i.asset||'Asset'), (i.notes||i.condition||'Needs review')+(i.lastDate?' · '+i.lastDate:''), {text:'Repair',cls:'pill-red'});}).join(''):adminDashEmpty('No assets currently need repair.');
+      repairEl.innerHTML=repair.length?repair.slice(0,6).map(function(i){return adminDashMiniRow(i.tag+' — '+(i.asset||'Asset'), (i.notes||i.condition||'Needs review')+(i.lastDate?', '+i.lastDate:''), {text:'Repair',cls:'pill-red'});}).join(''):adminDashEmpty('No assets currently need repair.');
     }
     var activityEl=document.getElementById('ad-activity-list');
     if(activityEl){
       var recent=assetEntriesNewest().filter(function(e){return e.type!=='Debug';}).slice(0,7);
-      activityEl.innerHTML=recent.length?recent.map(function(e){return adminDashMiniRow((e.type||'Update')+' · '+(e.tag||'No tag'), (e.employee||e.createdBy||'Unknown')+(e.date?' · '+e.date:''), {text:e.status||'',cls:assetStatusClass(e.status||'Available')});}).join(''):adminDashEmpty('No asset activity yet.');
+      activityEl.innerHTML=recent.length?recent.map(function(e){return adminDashMiniRow((e.type||'Update')+', '+(e.tag||'No tag'), (e.employee||e.createdBy||'Unknown')+(e.date?', '+e.date:''), {text:e.status||'',cls:assetStatusClass(e.status||'Available')});}).join(''):adminDashEmpty('No asset activity yet.');
     }
   }catch(e){console.error('Admin dashboard failed',e);adminDashSet('ad-assets-out','—');adminDashSet('ad-assets-repair','—');}
 }
@@ -1673,7 +1675,7 @@ const today=new Date().toISOString().split('T')[0];
 (function(){
 // Names offered for @mentions: everyone on the staff list, loaded when chat opens.
 let TC_NAMES=[];
-const TC_CHANNELS=[{id:'general',label:'General',icon:'💬'},{id:'jobs',label:'Jobs',icon:'🪟'},{id:'scheduling',label:'Scheduling',icon:'📅'},{id:'sales',label:'Sales',icon:'💰'},{id:'touchup',label:'Touch Up',icon:'🔧'},{id:'supplies',label:'Supplies',icon:'📦'},{id:'settings',label:'Settings',icon:'⚙️',isSettings:true}];
+const TC_CHANNELS=[{id:'general',label:'General',icon:'💬'},{id:'jobs',label:'Jobs',icon:'🪟'},{id:'scheduling',label:'Scheduling',icon:'📅'},{id:'sales',label:'Sales',icon:'💰'},{id:'touchup',label:'Touch up',icon:'🔧'},{id:'supplies',label:'Supplies',icon:'📦'},{id:'settings',label:'Settings',icon:'⚙️',isSettings:true}];
 const TC_EMOJIS=['👍','❤️','😂','🔥','✅','👀','💪','🙌'];
 const TC_COLORS=['#0074BA','#6A4BC4','#0B7A65','#9A5B00','#C9306A','#3F51B5','#00639F','#0E6E7A'];
 
@@ -2355,11 +2357,11 @@ function tcOpenMore(id,btn,at){
   menu.dataset.for=String(id);
   // Escape returns focus to the message itself (its tool buttons hide once focus leaves it).
   var backRow=btn&&btn.closest?btn.closest('.tc-msg[tabindex]'):null;menu.__back=backRow||(btn&&btn.focus?btn:null);
-  menu.innerHTML='<button type="button" role="menuitem" data-m="pin">'+tcIco('pin')+(pinned?'Unpin Message':'Pin Message')+'</button>'
+  menu.innerHTML='<button type="button" role="menuitem" data-m="pin">'+tcIco('pin')+(pinned?'Unpin message':'Pin message')+'</button>'
     +'<button type="button" role="menuitem" data-m="reply">'+tcIco('reply')+'Reply</button>'
-    +(txt?'<button type="button" role="menuitem" data-m="copy">'+tcIco('document')+'Copy Text</button>':'')
-    +(tcCanEdit(m)?'<button type="button" role="menuitem" data-m="edit">'+tcIco('edit')+'Edit Message</button>':'')
-    +(tcCanDelete(m)?'<button type="button" role="menuitem" data-m="delete" class="is-danger">'+tcIco('trash')+'Delete Message</button>':'');
+    +(txt?'<button type="button" role="menuitem" data-m="copy">'+tcIco('document')+'Copy text</button>':'')
+    +(tcCanEdit(m)?'<button type="button" role="menuitem" data-m="edit">'+tcIco('edit')+'Edit message</button>':'')
+    +(tcCanDelete(m)?'<button type="button" role="menuitem" data-m="delete" class="is-danger">'+tcIco('trash')+'Delete message</button>':'');
   menu.hidden=false;
   var r=at||btn.getBoundingClientRect(),w=menu.offsetWidth,h=menu.offsetHeight;
   var top=r.bottom+6;if(top+h>window.innerHeight-8)top=r.top-h-6;
@@ -2955,7 +2957,7 @@ function assetMaintenanceHtml(item){
   if(!parts.length)return '';
   var cls='service-pill';
   try{if(item.nextService){var due=new Date(item.nextService+'T23:59:59').getTime();var now=Date.now();if(due<now)cls+=' maintenance-overdue';else if(due-now<14*24*60*60*1000)cls+=' maintenance-due';}}catch(e){}
-  return '<div class="'+cls+'">🔧 '+parts.join(' · ')+'</div>';
+  return '<div class="'+cls+'">🔧 '+parts.join(', ')+'</div>';
 }
 
 function assetMaintenanceDueItems(){
@@ -2970,7 +2972,7 @@ function assetMaintenanceDueItems(){
 function assetRenderMaintenance(){
   var el=document.getElementById('asset-maint-due-list'); if(!el)return;
   var list=assetMaintenanceDueItems();
-  el.innerHTML=list.length?list.map(function(i){return '<div class="admin-mini-row '+(new Date(i.nextService+'T23:59:59').getTime()<Date.now()?'maintenance-overdue':'maintenance-due')+'"><strong>'+assetHtml(i.tag)+' · '+assetHtml(i.asset||'Asset')+'</strong><span>Next service: '+assetHtml(i.nextService||'Not set')+(i.hours?' · '+assetHtml(i.hours):'')+'</span></div>';}).join(''):'<div class="empty-state" style="padding:16px">No service due in the next 14 days.</div>';
+  el.innerHTML=list.length?list.map(function(i){return '<div class="admin-mini-row '+(new Date(i.nextService+'T23:59:59').getTime()<Date.now()?'maintenance-overdue':'maintenance-due')+'"><strong>'+assetHtml(i.tag)+', '+assetHtml(i.asset||'Asset')+'</strong><span>Next service: '+assetHtml(i.nextService||'Not set')+(i.hours?', '+assetHtml(i.hours):'')+'</span></div>';}).join(''):'<div class="empty-state" style="padding:16px">No service due in the next 14 days.</div>';
 }
 
 async function assetLogMaintenance(){
@@ -3044,7 +3046,7 @@ function hh572MilestoneSummary(){
     }
   });
   items.sort(function(a,b){return a.days-b.days;});
-  return {count:items.length,meta:items.length?items.slice(0,2).map(function(i){return i.label;}).join(' · '):'No milestones this week'};
+  return {count:items.length,meta:items.length?items.slice(0,2).map(function(i){return i.label;}).join(', '):'No milestones this week'};
 }
 
 
@@ -3076,7 +3078,7 @@ function hh23UpdateWeatherSnapshot(){
   hh23DashSet('hh-v23-work',(document.getElementById('ow-work-metric')||{}).textContent||'—');
   var st=(document.getElementById('ow-status')||{}).textContent||'Live';
   hh23DashSet('hh-v23-weather-badge',st);
-  var sum=(document.getElementById('ow-summary')||{}).textContent||'Weather Snapshot';
+  var sum=(document.getElementById('ow-summary')||{}).textContent||'Weather snapshot';
   hh23DashSet('hh-v23-weather-title',sum.length>32?sum.slice(0,32)+'…':sum);
 }
 
@@ -3149,13 +3151,13 @@ function hh23RenderDashboardOps(ctx){
   hh23DashSet('hh-v23-working',working);hh23DashSet('hh-v23-pto',pendingPto);hh23DashSet('hh-v23-training',0);hh23DashSet('hh-v23-unavailable',0);
   var attention=[];
   if(ack>0)attention.push(hh23DashItem('Acknowledgments',ack+' announcement'+(ack===1?'':'s')+' pending','danger'));
-  if(urgent>0)attention.push(hh23DashItem('Urgent Announcement',urgent+' urgent announcement'+(urgent===1?'':'s')+' active','danger'));
-  if(needsRepair>0)attention.push(hh23DashItem('Assets Need Repair',needsRepair+' asset'+(needsRepair===1?'':'s')+' marked needs repair','warn'));
-  if(inspectionNeedsReview>0)attention.push(hh23DashItem('Inspection Needs Review',inspectionNeedsReview+' inspection'+(inspectionNeedsReview===1?'':'s')+' flagged','warn'));
+  if(urgent>0)attention.push(hh23DashItem('Urgent announcement',urgent+' urgent announcement'+(urgent===1?'':'s')+' active','danger'));
+  if(needsRepair>0)attention.push(hh23DashItem('Assets need repair',needsRepair+' asset'+(needsRepair===1?'':'s')+' marked needs repair','warn'));
+  if(inspectionNeedsReview>0)attention.push(hh23DashItem('Inspection needs review',inspectionNeedsReview+' inspection'+(inspectionNeedsReview===1?'':'s')+' flagged','warn'));
   if(pendingPto>0&&isAdmin)attention.push(hh23DashItem('PTO Request Pending',pendingPto+' request'+(pendingPto===1?'':'s')+' waiting','warn'));
-  var at=document.getElementById('hh-v23-attention-list');if(at)at.innerHTML=attention.length?attention.join(''):hh23DashItem('All Clear','No pending dashboard actions','good');
+  var at=document.getElementById('hh-v23-attention-list');if(at)at.innerHTML=attention.length?attention.join(''):hh23DashItem('All clear','No pending dashboard actions','good');
   var mine=inv.filter(function(i){return norm(i.employee)===norm(name)&&i.status==='Checked Out';});
-  var ma=document.getElementById('hh-v23-my-assets');if(ma)ma.innerHTML=mine.length?mine.slice(0,4).map(function(i){return hh23DashItem(i.tag||i.asset||'Assigned Asset',(i.asset||'Tool')+(i.lastDate?' · '+i.lastDate:''),'');}).join(''):hh23DashItem('No assigned assets','Nothing is currently checked out to you','good');
+  var ma=document.getElementById('hh-v23-my-assets');if(ma)ma.innerHTML=mine.length?mine.slice(0,4).map(function(i){return hh23DashItem(i.tag||i.asset||'Assigned asset',(i.asset||'Tool')+(i.lastDate?', '+i.lastDate:''),'');}).join(''):hh23DashItem('No assigned assets','Nothing is currently checked out to you','good');
   var hero=[];
   try{var ms=hh572MilestoneSummary(); if(ms.count>0)hero.push(hh23DashItem('Milestones this week',ms.meta,'good'));}catch(e){}
   try{(window.annItems||[]).slice(0,2).forEach(function(a){hero.push(hh23DashItem(a.priority==='urgent'?'Urgent announcement':'Announcement',a.title||'Company update',a.priority==='urgent'?'danger':''));});}catch(e){}
@@ -3165,7 +3167,7 @@ function hh23RenderDashboardOps(ctx){
   var certCount=certs.filter(function(c){return c.days<=60;}).length;
   hh23DashSet('hh-v23-kpi-certs',certCount);
   var certCard=document.getElementById('hh-v23-cert-alerts');if(certCard)certCard.style.display=isAdmin?'block':'none';
-  var cl=document.getElementById('hh-v23-cert-list');if(cl)cl.innerHTML=certs.length?certs.slice(0,5).map(function(c){return hh23DashItem(c.title,c.name+' · '+(c.days<0?Math.abs(c.days)+' days overdue':c.days+' days left')+' · '+c.date,c.days<0?'danger':'warn');}).join(''):hh23DashItem('No certification alerts','No expiring certifications found in employee profiles','good');
+  var cl=document.getElementById('hh-v23-cert-list');if(cl)cl.innerHTML=certs.length?certs.slice(0,5).map(function(c){return hh23DashItem(c.title,c.name+', '+(c.days<0?Math.abs(c.days)+' days overdue':c.days+' days left')+', '+c.date,c.days<0?'danger':'warn');}).join(''):hh23DashItem('No certification alerts','No expiring certifications found in employee profiles','good');
   hh23UpdateWeatherSnapshot();
 }
 // Manager overview is for managers and admins only (role from auth.js on <html data-role>). Returns whether it shows.
@@ -3236,7 +3238,7 @@ async function employeeDashboardLoad(){
     var oosBox=document.getElementById('fo-oos-banner');
     if(oosBox){
       oosBox.hidden=!trucksOut.length;
-      oosBox.innerHTML=trucksOut.length?'<span class="fo-oos-ic">'+(window.hhIcon?hhIcon('alert-triangle',24):'')+'</span><div><strong>'+trucksOut.length+' truck'+(trucksOut.length===1?'':'s')+' out of service</strong><span>'+trucksOut.map(function(x){return esc(x.truck)+': '+esc((x.groundingFailed||x.failedItems||[]).join(', ')||'failed inspection');}).join(' · ')+'</span></div><button type="button" class="fo-oos-btn" onclick="goTo(\'truckinspect\');setTimeout(function(){truckSetFilter(\'oos\')},300)">Review</button>':'';
+      oosBox.innerHTML=trucksOut.length?'<span class="fo-oos-ic">'+(window.hhIcon?hhIcon('alert-triangle',24):'')+'</span><div><strong>'+trucksOut.length+' truck'+(trucksOut.length===1?'':'s')+' out of service</strong><span>'+trucksOut.map(function(x){return esc(x.truck)+': '+esc((x.groundingFailed||x.failedItems||[]).join(', ')||'failed inspection');}).join(', ')+'</span></div><button type="button" class="fo-oos-btn" onclick="goTo(\'truckinspect\');setTimeout(function(){truckSetFilter(\'oos\')},300)">Review</button>':'';
     }
     if(window.foRenderMyDayCard)try{window.foRenderMyDayCard();}catch(e){}
 
@@ -3272,16 +3274,16 @@ async function employeeDashboardLoad(){
     }
 
     var actions=[];
-    if(trucksOut.length)actions.push(item('Truck Out of Service',trucksOut.map(function(x){return x.truck;}).join(', ')+' failed a must-pass check','danger'));
+    if(trucksOut.length)actions.push(item('Truck out of service',trucksOut.map(function(x){return x.truck;}).join(', ')+' failed a must-pass check','danger'));
     if(ack>0)actions.push(item('Acknowledgments',ack+' announcement'+(ack===1?'':'s')+' pending','danger'));
-    if(urgent>0)actions.push(item('Urgent Announcement',urgent+' urgent announcement'+(urgent===1?'':'s')+' active','danger'));
-    if(needsRepair>0)actions.push(item('Assets Need Repair',needsRepair+' asset'+(needsRepair===1?'':'s')+' marked needs repair','warn'));
-    if(inspectionNeedsReview>0)actions.push(item('Inspection Needs Review',inspectionNeedsReview+' inspection'+(inspectionNeedsReview===1?'':'s')+' flagged','warn'));
+    if(urgent>0)actions.push(item('Urgent announcement',urgent+' urgent announcement'+(urgent===1?'':'s')+' active','danger'));
+    if(needsRepair>0)actions.push(item('Assets need repair',needsRepair+' asset'+(needsRepair===1?'':'s')+' marked needs repair','warn'));
+    if(inspectionNeedsReview>0)actions.push(item('Inspection needs review',inspectionNeedsReview+' inspection'+(inspectionNeedsReview===1?'':'s')+' flagged','warn'));
     if(pendingPto>0&&isAdmin)actions.push(item('PTO Request Pending',pendingPto+' request'+(pendingPto===1?'':'s')+' waiting','warn'));
     var ar=document.getElementById('action-required');
     if(ar)ar.innerHTML=actions.length?actions.join(''):'No pending actions';
     setText('hh-v34-action-count',actions.length);
-    setText('hh-v34-action-meta',actions.length?actions.map(function(html){var m=String(html).match(/<strong>(.*?)<\/strong>/);return m?m[1]:'';}).filter(Boolean).slice(0,2).join(' · '):'No pending actions');
+    setText('hh-v34-action-meta',actions.length?actions.map(function(html){var m=String(html).match(/<strong>(.*?)<\/strong>/);return m?m[1]:'';}).filter(Boolean).slice(0,2).join(', '):'No pending actions');
 
     // Count on the Action Required card (was the Manager Action Center tile).
     var ac=document.getElementById('home-action-count');
@@ -3301,22 +3303,22 @@ async function employeeDashboardLoad(){
     });
     soon.sort(function(a,b){return new Date(a.next)-new Date(b.next);});
     var ma=document.getElementById('maintenance-alerts');
-    if(ma)ma.innerHTML=soon.length?soon.slice(0,5).map(function(x){return item((x.overdue?'Overdue: ':'Due Soon: ')+x.tag,(x.asset?x.asset+' · ':'')+'Next service '+x.next,x.overdue?'danger':'warn');}).join(''):'<span class="m-ok-line">'+(window.hhIcon?hhIcon('check-circle',18):'')+'No maintenance due</span>';
+    if(ma)ma.innerHTML=soon.length?soon.slice(0,5).map(function(x){return item((x.overdue?'Overdue: ':'Due Soon: ')+x.tag,(x.asset?x.asset+', ':'')+'Next service '+x.next,x.overdue?'danger':'warn');}).join(''):'<span class="m-ok-line">'+(window.hhIcon?hhIcon('check-circle',18):'')+'No maintenance due</span>';
     setText('hh-v34-maint-count',soon.length);
-    setText('hh-v34-maint-meta',soon.length?soon.slice(0,2).map(function(x){return (x.overdue?'Overdue: ':'Due Soon: ')+(x.tag||'Asset');}).join(' · '):'No maintenance due');
+    setText('hh-v34-maint-meta',soon.length?soon.slice(0,2).map(function(x){return (x.overdue?'Overdue: ':'Due Soon: ')+(x.tag||'Asset');}).join(', '):'No maintenance due');
 
     // Recent activity: combine announcement, asset, and inspection activity.
     var recent=[];
-    ann.slice(0,5).forEach(function(a){recent.push({ts:a.ts||0,title:'Announcement posted',meta:(a.title||'Untitled')+' · '+(a.author||'')});});
+    ann.slice(0,5).forEach(function(a){recent.push({ts:a.ts||0,title:'Announcement posted',meta:(a.title||'Untitled')+', '+(a.author||'')});});
     try{
       var ad=await hh51FetchJsonCached('assetLog','hub_asset_events',30000)||{};
       // The newest 20 events, by when they happened (HubDB.getMap is newest-first, but don't depend on key order).
-      Object.values(ad).filter(Boolean).sort(function(a,b){return (b.ts||0)-(a.ts||0);}).slice(0,20).forEach(function(x){recent.push({ts:x.ts||0,title:(x.type||'Asset Update'),meta:(x.tag||x.asset||'Asset')+(x.employee?' · '+x.employee:'')});});
+      Object.values(ad).filter(Boolean).sort(function(a,b){return (b.ts||0)-(a.ts||0);}).slice(0,20).forEach(function(x){recent.push({ts:x.ts||0,title:(x.type||'Asset update'),meta:(x.tag||x.asset||'Asset')+(x.employee?', '+x.employee:'')});});
     }catch(e){}
-    inspections.slice().sort(function(a,b){return (b.ts||0)-(a.ts||0);}).slice(0,10).forEach(function(x){recent.push({ts:x.ts||0,title:'Truck Inspection',meta:(x.truck||'Truck')+' · '+(x.employee||'')});});
+    inspections.slice().sort(function(a,b){return (b.ts||0)-(a.ts||0);}).slice(0,10).forEach(function(x){recent.push({ts:x.ts||0,title:'Truck inspection',meta:(x.truck||'Truck')+', '+(x.employee||'')});});
     recent.sort(function(a,b){return (b.ts||0)-(a.ts||0);});
     var ra=document.getElementById('recent-activity');
-    if(ra)ra.innerHTML=recent.length?recent.slice(0,6).map(function(x){return item(x.title,(x.meta||'')+(x.ts?' · '+whTimeAgo(x.ts):''),'');}).join(''):'No recent activity yet';
+    if(ra)ra.innerHTML=recent.length?recent.slice(0,6).map(function(x){return item(x.title,(x.meta||'')+(x.ts?', '+whTimeAgo(x.ts):''),'');}).join(''):'No recent activity yet';
 
     // Section-level badge counts.
     showBadge('home-comm-badge',unread+ack);
@@ -3507,7 +3509,7 @@ async function truckSubmitInspection(){
     truckOutcomeToast(saved);truckSetStatus('Inspection saved','ok');truckStep('go',1);truckLoadInspections();
   }
   catch(e){truckSetStatus('Inspection save failed','error');alert('Could not save inspection: '+e.message);}
-  finally{if(btn){btn.disabled=false;btn.textContent='Submit Inspection';}}
+  finally{if(btn){btn.disabled=false;btn.textContent='Submit inspection';}}
 }
 async function truckLoadInspections(){
   var el=document.getElementById('truck-inspection-list'); if(!el)return;
@@ -3542,7 +3544,7 @@ function truckRenderInspections(){
     if(x.notes)sub+='<span class="sa-trunc">'+assetHtml(x.notes)+'</span>';
     if(Array.isArray(x.leadMissing)&&x.leadMissing.length)sub+='<span class="fo-failed">Lead checks not done: '+assetHtml(x.leadMissing.join(', '))+'</span>';
     if(!sub)sub='<span class="sa-trunc">'+assetHtml(x.odometer?'Odometer / hours: '+x.odometer:'No issues noted')+'</span>';
-    if(st==='Resolved')sub+='<span class="fo-resolved-by">Resolved'+(x.resolvedBy?' by '+assetHtml(x.resolvedBy):'')+(x.resolvedAt?' · '+assetHtml(whTimeAgo(x.resolvedAt)):'')+(x.resolutionNote?' · '+assetHtml(x.resolutionNote):'')+'</span>';
+    if(st==='Resolved')sub+='<span class="fo-resolved-by">Resolved'+(x.resolvedBy?' by '+assetHtml(x.resolvedBy):'')+(x.resolvedAt?', '+assetHtml(whTimeAgo(x.resolvedAt)):'')+(x.resolutionNote?', '+assetHtml(x.resolutionNote):'')+'</span>';
     var act=mgr?'<td class="m-actions-col">'+(truckOpenStatus(st)?'<button type="button" class="btn-secondary sa-small-btn fo-resolve-btn" aria-label="Mark '+assetHtml(x.truck)+' inspection resolved" title="Mark resolved" onclick="truckOpenResolve(&quot;'+assetHtml(String(x.id))+'&quot;)">Resolve</button>':'')+'</td>':'';
     return '<tr data-key="'+assetHtml(String(x.id||x.ts||''))+'" class="'+(st==='Out of Service'?'fo-row-oos':st==='Needs Review'?'fo-row-review':'')+'"><td><div class="sa-prod is-sm"><span class="sa-avatar">'+saIcon('truck',20)+'</span><div><strong>'+assetHtml(x.truck)+'</strong>'+sub+'</div></div></td>'
       +'<td><span class="sa-person"><span class="m-avatar">'+assetHtml(String(x.employee||'?').trim().charAt(0).toUpperCase())+'</span>'+assetHtml(x.employee||'—')+'</span></td>'
@@ -3562,7 +3564,7 @@ function truckOpenResolve(id){
     d.addEventListener('click',function(e){if(e.target===d)truckCloseDialog(d);});}
   d.dataset.id=String(x.id);
   d.innerHTML='<div class="sa-dialog-card" role="dialog" aria-modal="true" aria-labelledby="fo-resolve-title"><div class="sa-dialog-head"><h5 id="fo-resolve-title">Mark resolved</h5><button type="button" class="m-icon-btn" aria-label="Close" data-fo-close>'+saIcon('x',22)+'</button></div>'
-    +'<div class="sa-dialog-body"><div class="fo-resolve-sum"><strong>'+assetHtml(x.truck)+'</strong> '+saChip(x.status,TRUCK_STATUS_TONE[x.status]||'primary')+'<span>'+assetHtml(x.employee||'')+' · '+assetHtml(saShortDate(x.date))+'</span>'
+    +'<div class="sa-dialog-body"><div class="fo-resolve-sum"><strong>'+assetHtml(x.truck)+'</strong> '+saChip(x.status,TRUCK_STATUS_TONE[x.status]||'primary')+'<span>'+assetHtml(x.employee||'')+', '+assetHtml(saShortDate(x.date))+'</span>'
     +((x.failedItems||[]).length?'<span class="fo-failed">Not checked: '+assetHtml(x.failedItems.join(', '))+'</span>':'')+(x.notes?'<span>'+assetHtml(x.notes)+'</span>':'')+'</div>'
     +'<div class="field-row"><label class="field-label" for="fo-resolve-note">What was done? (optional)</label><input class="field-input" id="fo-resolve-note" placeholder="Replaced brake light bulb"></div>'
     +(x.status==='Out of Service'?'<p class="sa-help">This puts '+assetHtml(x.truck)+' back in service.</p>':'')
@@ -3765,7 +3767,7 @@ document.addEventListener('DOMContentLoaded',function(){
     var droneUnsafe=rainRisk>=70||storm||wind>=22||gust>=30;
     var droneCaution=!droneUnsafe&&(rainRisk>=40||wind>=16||gust>=24);
     var droneOk=!droneUnsafe&&!droneCaution;
-    var droneLabel=droneOk?'Safe to fly':(droneCaution?'Caution Flying':'Not safe to fly');
+    var droneLabel=droneOk?'Safe to fly':(droneCaution?'Caution flying':'Not safe to fly');
     var workLabel=risk.state==='good'?'Yes':(risk.state==='caution'?'Caution':'No');
     card.dataset.status=offline?'offline':risk.state;
     wh541SetText('ow-temp',isFinite(temp)?temp+'°F':'—');
@@ -3774,7 +3776,7 @@ document.addEventListener('DOMContentLoaded',function(){
     wh541SetText('ow-work-metric',workLabel);
     wh541SetText('ow-summary',risk.summary);
     wh541SetText('ow-status',offline?'Cached weather':risk.status);
-    wh541SetText('ow-updated',offline?'Using last saved weather · '+wh541FormatAge(payload.savedAt):wh541FormatAge(payload.savedAt));
+    wh541SetText('ow-updated',offline?'Using last saved weather, '+wh541FormatAge(payload.savedAt):wh541FormatAge(payload.savedAt));
     wh541SetText('ow-risk-score',score+' / 100');
     wh541SetText('ow-rain',Math.round(rainRisk)+'%');
     wh541SetText('ow-wind',Math.round(wind)+' mph');
@@ -3784,10 +3786,10 @@ document.addEventListener('DOMContentLoaded',function(){
     HH541_LAST_EXPLANATIONS={
       condition:wh541MetricHtml('Overcast / Cloud Cover',cloud+'%',cloud>=80?'Cloud cover is high, so Hero HQ labels the current condition as heavily overcast. Overcast can reduce glare and surface heat, but it can also signal changing weather.':(cloud>=50?'Cloud cover is moderate. Crews should expect mixed sun and shade, with normal exterior work visibility.':'Cloud cover is low. Expect more direct sun, glare, and faster drying on glass or siding.'),baseSource),
       work:wh541MetricHtml('Good To Work',workLabel,workLabel==='Yes'?'Overall conditions are inside the normal exterior work range: low weather risk, manageable wind, and no storm signal.':(workLabel==='Caution'?'Hero HQ sees a moderate weather factor. Work may continue, but managers should monitor timing, wind, and rain before committing crews.':'Weather is outside normal working limits. Review safety and consider delaying exterior work.'), 'Calculated by Hero HQ from rain risk, wind, gusts, temperature, and weather code. '+baseSource),
-      risk:wh541MetricHtml('Risk Score',score+' / 100','This score combines rain probability, sustained wind, gusts, storm/precipitation weather codes, and temperature extremes. 0-39 is low, 40-69 is caution, and 70+ is delay/review.','Calculated locally in Hero HQ from Open-Meteo fields. Nothing is stored.'),
-      rain:wh541MetricHtml('Rain Risk',Math.round(rainRisk)+'%','Hero HQ uses the highest hourly precipitation probability over the next 12 hours, not just the current moment. This helps managers judge whether crews can complete exterior work before rain arrives.','Source field: hourly precipitation_probability from Open-Meteo.'),
+      risk:wh541MetricHtml('Risk score',score+' / 100','This score combines rain probability, sustained wind, gusts, storm/precipitation weather codes, and temperature extremes. 0-39 is low, 40-69 is caution, and 70+ is delay/review.','Calculated locally in Hero HQ from Open-Meteo fields. Nothing is stored.'),
+      rain:wh541MetricHtml('Rain risk',Math.round(rainRisk)+'%','Hero HQ uses the highest hourly precipitation probability over the next 12 hours, not just the current moment. This helps managers judge whether crews can complete exterior work before rain arrives.','Source field: hourly precipitation_probability from Open-Meteo.'),
       wind:wh541MetricHtml('Wind',Math.round(wind)+' mph','This is sustained 10-meter wind speed. Hero HQ also checks forecast gusts; current max gust in the next 12 hours is '+Math.round(gust)+' mph. Wind affects ladder stability, overspray, chemical drift, and drone handling.','Source fields: current wind_speed_10m and hourly wind_gusts_10m from Open-Meteo.'),
-      drone:wh541MetricHtml('Drone Flight',droneLabel,droneOk?'Drone Flight is marked Safe to fly because sustained wind is below 16 mph, gusts are below 24 mph, rain risk is below 40%, and no thunderstorm code is present. This means conditions are generally acceptable for drone-assisted washing, subject to operator judgment and site conditions.':(droneCaution?'Drone Flight is marked Caution Flying because wind, gusts, or rain risk are approaching Hero HQ caution thresholds. The operator or manager should review site conditions before launching.':'Drone Flight is marked Not safe to fly because wind, gusts, rain risk, or storm conditions exceed the Hero HQ threshold. Drone work should wait or be reviewed by the operator/manager.'), 'Thresholds: Safe to fly when wind < 16 mph, gusts < 24 mph, rain risk < 40%, and no thunderstorm weather code. Caution Flying begins at 16+ mph wind, 24+ mph gusts, or 40%+ rain risk. Not safe to fly begins at 22+ mph wind, 30+ mph gusts, 70%+ rain risk, or storm weather code. '+baseSource)
+      drone:wh541MetricHtml('Drone flight',droneLabel,droneOk?'Drone Flight is marked Safe to fly because sustained wind is below 16 mph, gusts are below 24 mph, rain risk is below 40%, and no thunderstorm code is present. This means conditions are generally acceptable for drone-assisted washing, subject to operator judgment and site conditions.':(droneCaution?'Drone Flight is marked Caution Flying because wind, gusts, or rain risk are approaching Hero HQ caution thresholds. The operator or manager should review site conditions before launching.':'Drone Flight is marked Not safe to fly because wind, gusts, rain risk, or storm conditions exceed the Hero HQ threshold. Drone work should wait or be reviewed by the operator/manager.'), 'Thresholds: Safe to fly when wind < 16 mph, gusts < 24 mph, rain risk < 40%, and no thunderstorm weather code. Caution Flying begins at 16+ mph wind, 24+ mph gusts, or 40%+ rain risk. Not safe to fly begins at 22+ mph wind, 30+ mph gusts, 70%+ rain risk, or storm weather code. '+baseSource)
     };
     if(HH541_ACTIVE_EXPLANATION){var panel=document.getElementById('ow-explain-panel');if(panel&&panel.style.display!=='none')panel.innerHTML=HH541_LAST_EXPLANATIONS[HH541_ACTIVE_EXPLANATION]||panel.innerHTML;}
     try{ if(typeof window.hh23UpdateWeatherSnapshot==='function') window.hh23UpdateWeatherSnapshot(); else if(typeof hh23UpdateWeatherSnapshot==='function') hh23UpdateWeatherSnapshot(); }catch(e){}
@@ -4139,9 +4141,9 @@ document.addEventListener('DOMContentLoaded',function(){
     if(!rows.length){var filtered=(window.empProfileData||[]).length>0;grid.innerHTML=filtered?window.hqEmpty({icon:'search',title:'No one matches',text:'Try another name or location.'}):window.hqEmpty({icon:'users',title:'No employee profiles yet',text:isAdmin()?'Add a login for each person in the Admin Panel and they show up here.':'Your teammates will show up here.',action:isAdmin()?{label:'Add a person',onclick:"goTo('admin')",icon:'user-plus'}:null});return;}
     var roleTone=function(r){r=String(r||'').toLowerCase();return /manager|admin|owner/.test(r)?'pill-violet':/sales/.test(r)?'pill-amber':/field|tech/.test(r)?'pill-green':'';};
     var admin=isAdmin(), ic=function(n){return window.hhIcon?window.hhIcon(n,18):'';};
-    grid.innerHTML='<table class="m-table"><thead><tr><th>Employee</th><th>Phone</th><th>Hire Date</th><th>Truck</th><th>Role</th><th class="m-actions-col">'+(admin?'Actions':'<span class="m-sr">Shout out</span>')+'</th></tr></thead><tbody>'+rows.map(function(x){
+    grid.innerHTML='<table class="m-table"><thead><tr><th>Employee</th><th>Phone</th><th>Hire date</th><th>Truck</th><th>Role</th><th class="m-actions-col">'+(admin?'Actions':'<span class="m-sr">Shout out</span>')+'</th></tr></thead><tbody>'+rows.map(function(x){
       var extra=[];
-      if(x.emergencyName||x.emergencyPhone||x.emergencyEmail)extra.push('<div><strong>Emergency:</strong> '+esc([x.emergencyName+(x.emergencyRel?' ('+x.emergencyRel+')':''),x.emergencyPhone,x.emergencyEmail].filter(Boolean).join(' · '))+'</div>');
+      if(x.emergencyName||x.emergencyPhone||x.emergencyEmail)extra.push('<div><strong>Emergency:</strong> '+esc([x.emergencyName+(x.emergencyRel?' ('+x.emergencyRel+')':''),x.emergencyPhone,x.emergencyEmail].filter(Boolean).join(', '))+'</div>');
       if(Array.isArray(x.skills)&&x.skills.length)extra.push('<div><strong>Skills:</strong> '+x.skills.map(function(k){return '<span class="emp-skill">'+esc(k)+'</span>';}).join(' ')+'</div>');if(x.shirtSize||x.jacketSize)extra.push('<div><strong>Sizes:</strong> '+esc([x.shirtSize?'Shirt '+x.shirtSize:'',x.jacketSize?'Jacket '+x.jacketSize:''].filter(Boolean).join(' \u00b7 '))+'</div>');try{var uniLine=window.hqUniformProfileLine&&hqUniformProfileLine(x);if(uniLine)extra.push(uniLine);}catch(e){}if(x.birthday)extra.push('<div><strong>Birthday:</strong> '+esc(x.birthday)+'</div>');if(x.hireDate)extra.push('<div class="emp-hire-line"><strong>Hired:</strong> '+esc(x.hireDate)+'</div>');
       extra.push('<div><strong>Notes:</strong> '+esc(x.notes||(x.fromLogin?'No profile details yet. A manager can add phone, hire date and emergency contact with Edit.':'No profile notes yet.'))+'</div>');
       return '<tr class="emp-row" tabindex="0" aria-expanded="false" onclick="this.classList.toggle(\'is-open\');this.setAttribute(\'aria-expanded\',this.classList.contains(\'is-open\'))" onkeydown="if(event.key===\'Enter\')this.click()">'
@@ -4253,7 +4255,7 @@ function hhV18RenderRecognition(data){
   var all=Object.values(data||{}).filter(function(r){return r&&r.kind!=='tech_of_month';});
   var cnt=document.getElementById('hc-shout-count'); if(cnt)cnt.textContent=all.length.toLocaleString();
   var init=function(n){return String(n||'?').trim().split(/\s+/).slice(0,2).map(function(x){return x[0]||'';}).join('').toUpperCase();};
-  el.innerHTML=rows.length?rows.map(function(r){var d=r.date?(window.hqDayLabel?hqDayLabel(r.date):r.date):'';return '<article class="sb-hc-post"><div class="sb-hc-post-head"><span class="m-avatar">'+hhV18Html(init(r.to||'Teammate'))+'</span><div><strong>'+hhV18Html(r.to||'Teammate')+'</strong><small>'+hhV18Html((r.from?'From '+r.from:'Hero HQ')+(d?' · '+d:''))+'</small></div><span class="sb-hc-post-star" aria-hidden="true">'+(window.hhIcon?window.hhIcon('star',18):'★')+'</span></div><p>'+hhV18Html(r.reason||'Great job')+'</p></article>';}).join(''):'<div class="m-empty"><strong>No shout outs yet.</strong><span>Recognize a teammate for helping, leading, safety, or customer care.</span></div>';
+  el.innerHTML=rows.length?rows.map(function(r){var d=r.date?(window.hqDayLabel?hqDayLabel(r.date):r.date):'';return '<article class="sb-hc-post"><div class="sb-hc-post-head"><span class="m-avatar">'+hhV18Html(init(r.to||'Teammate'))+'</span><div><strong>'+hhV18Html(r.to||'Teammate')+'</strong><small>'+hhV18Html((r.from?'From '+r.from:'Hero HQ')+(d?', '+d:''))+'</small></div><span class="sb-hc-post-star" aria-hidden="true">'+(window.hhIcon?window.hhIcon('star',18):'★')+'</span></div><p>'+hhV18Html(r.reason||'Great job')+'</p></article>';}).join(''):'<div class="m-empty"><strong>No shout outs yet.</strong><span>Recognize a teammate for helping, leading, safety, or customer care.</span></div>';
   if(typeof window.hhShoutRenderDash==='function')window.hhShoutRenderDash(data);
 }
 // Hero Club tabs (profile-style): the sales tool, or the recognition feed.

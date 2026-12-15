@@ -68,7 +68,7 @@
   }
 
   // ---------- pieces ----------
-  // short: the overview cards' rows, where the title needs the room ("Mon, Dec 7" instead of "Due Mon, Dec 7 · 2 days").
+  // short: the overview cards' rows, where the title needs the room ("Mon, Dec 7" instead of "Due Mon, Dec 7, 2 days").
   function duePill(r, short){
     if(!r.due_date) return '<span class="hq-dot-badge bq-pill">No due date</span>';
     var d = daysTo(r.due_date);
@@ -76,11 +76,11 @@
     if(d < 0) return '<span class="hq-dot-badge bq-pill is-bad">Closed ' + esc(fmtDate(r.due_date)) + '</span>';
     if(short === true) return '<span class="hq-dot-badge bq-pill ' + (d <= 2 ? 'is-bad' : d <= 7 ? 'is-warn' : '') + '">' + esc(d === 0 ? 'Today' : d === 1 ? 'Tomorrow' : fmtDate(r.due_date)) + '</span>';
     var when = d === 0 ? 'Due today' : d === 1 ? 'Due tomorrow' : 'Due ' + fmtDate(r.due_date);
-    return '<span class="hq-dot-badge bq-pill ' + (d <= 2 ? 'is-bad' : d <= 7 ? 'is-warn' : '') + '">' + esc(when) + (d > 1 ? ' · ' + d + ' days' : '') + '</span>';
+    return '<span class="hq-dot-badge bq-pill ' + (d <= 2 ? 'is-bad' : d <= 7 ? 'is-warn' : '') + '">' + esc(when) + (d > 1 ? ', ' + d + ' days' : '') + '</span>';
   }
   function statusPill(r){ return '<span class="hq-dot-badge bq-pill bq-st ' + (TONE[r.status] || '') + '">' + esc(label(r.status)) + '</span>'; }
   function tags(r){ return (r.services || []).map(function(s){ return '<span class="bq-tag">' + esc(svcName(s)) + '</span>'; }).join(''); }
-  function sub(r){ return [r.agency, r.area && r.area.toLowerCase() !== String(r.agency || '').toLowerCase() ? r.area : ''].filter(Boolean).join(' · ') || 'No agency listed'; }
+  function sub(r){ return [r.agency, r.area && r.area.toLowerCase() !== String(r.agency || '').toLowerCase() ? r.area : ''].filter(Boolean).join(', ') || 'No agency listed'; }
   function money(n){ return '$' + Math.round(Number(n || 0)).toLocaleString('en-US'); }
   function miniRows(list, right){
     return '<div class="bq-mini">' + list.map(function(r){
@@ -112,7 +112,12 @@
     var act = rows.filter(open), soon = rows.filter(dueSoon).length, body;
     if(act.length){
       var n = [0, 0, 0, 0, 0]; act.forEach(function(r){ n[stageOf(r)]++; });
-      body = '<div class="pgh-big">' + act.length + '<u>' + (act.length === 1 ? 'open bid' : 'open bids') + '</u></div>' +
+      // Lead with the next deadline, then the count by stage.
+      var nx = rows.filter(function(r){ return todo(r) && r.due_date && daysTo(r.due_date) >= 0; }).sort(byDue)[0], nd = nx ? daysTo(nx.due_date) : 0;
+      body = (nx ? '<div class="bq-next"><small>Next due ' + esc(nd === 0 ? 'today' : nd === 1 ? 'tomorrow' : fmtDate(nx.due_date)) + '</small>' +
+          '<button type="button" class="bq-nx" data-bq-open="' + esc(nx.id) + '">' + esc(nx.title) + '</button></div>' +
+          '<p class="pgh-sub">' + act.length + (act.length === 1 ? ' open bid' : ' open bids') + '</p>'
+        : '<div class="pgh-big">' + act.length + '<u>' + (act.length === 1 ? 'open bid' : 'open bids') + '</u></div>') +
         '<div class="bq-segs" aria-hidden="true">' + STAGES.map(function(s, i){ return n[i] ? '<b class="' + s[0] + '" style="flex-grow:' + n[i] + '"></b>' : ''; }).join('') + '</div>' +
         '<div class="bq-lg">' + STAGES.map(function(s, i){ return n[i] ? '<span><i class="' + s[0] + '"></i>' + s[1] + ' ' + n[i] + '</span>' : ''; }).join('') + '</div>' +
         // wide phones show the same counts as tiles, which fill the taller card (css/bids.css)
@@ -136,7 +141,7 @@
     var d = daysTo(r.due_date);
     if(closed(r) || r.status === 'submitted') return [(d < 0 ? 'Was due ' : 'Due ') + fmtDate(r.due_date), 'is-m'];
     if(d < 0) return ['Closed ' + fmtDate(r.due_date), ''];
-    return [(d === 0 ? 'Due today' : d === 1 ? 'Due tomorrow' : 'Due ' + fmtDate(r.due_date)) + (d > 1 ? ' · ' + d + ' days' : ''), d <= 2 ? '' : d <= 7 ? 'is-y' : 'is-m'];
+    return [(d === 0 ? 'Due today' : d === 1 ? 'Due tomorrow' : 'Due ' + fmtDate(r.due_date)) + (d > 1 ? ', ' + d + ' days' : ''), d <= 2 ? '' : d <= 7 ? 'is-y' : 'is-m'];
   }
   // One soft row per bid (css/pp-cards.css): title, then the due date in colour, the agency and who's on it; the
   // stage at the right. The whole row opens the bid.
@@ -203,12 +208,12 @@
   function openBid(r){
     if(!window.hhSheet || !r) return;
     var url = safeUrl(r.url), body = document.createElement('div'); body.className = 'bq-detail';
-    var kv = '<dt>Due</dt><dd>' + (r.due_date ? esc(fmtDate(r.due_date)) + (open(r) && r.status !== 'submitted' ? ' · ' + (daysTo(r.due_date) < 0 ? 'closed' : daysTo(r.due_date) === 0 ? 'today' : plural(daysTo(r.due_date), 'day', 'days') + ' left') : '') : 'Not stated') + '</dd>' +
-      (r.site_visit || r.site_visit_note ? '<dt>Site visit</dt><dd>' + esc([r.site_visit ? fmtDate(r.site_visit) : '', r.site_visit_note].filter(Boolean).join(' · ')) + '</dd>' : '') +
+    var kv = '<dt>Due</dt><dd>' + (r.due_date ? esc(fmtDate(r.due_date)) + (open(r) && r.status !== 'submitted' ? ', ' + (daysTo(r.due_date) < 0 ? 'closed' : daysTo(r.due_date) === 0 ? 'today' : plural(daysTo(r.due_date), 'day', 'days') + ' left') : '') : 'Not stated') + '</dd>' +
+      (r.site_visit || r.site_visit_note ? '<dt>Site visit</dt><dd>' + esc([r.site_visit ? fmtDate(r.site_visit) : '', r.site_visit_note].filter(Boolean).join(', ')) + '</dd>' : '') +
       (r.solicitation_no ? '<dt>Number</dt><dd>' + esc(r.solicitation_no) + '</dd>' : '') +
       ((r.services || []).length ? '<dt>Work</dt><dd><span class="bq-tags">' + tags(r) + '</span></dd>' : '') +
       (r.area ? '<dt>Where</dt><dd>' + esc(r.area) + '</dd>' : '') +
-      '<dt>Found</dt><dd>' + esc(r.found_by === 'scan' ? 'By the scan' + (r.source ? ' on ' + r.source : '') : (r.source || 'Added by hand')) + ' · ' + esc(fmtDate(key(new Date(r.created_at)))) + '</dd>';
+      '<dt>Found</dt><dd>' + esc(r.found_by === 'scan' ? 'By the scan' + (r.source ? ' on ' + r.source : '') : (r.source || 'Added by hand')) + ', ' + esc(fmtDate(key(new Date(r.created_at)))) + '</dd>';
     body.innerHTML = '<div class="bq-dh"><h3>' + esc(r.title) + '</h3><p>' + esc(r.agency || 'No agency listed') + '</p></div>' +
       (r.scan_note ? '<div class="hq-alert is-warn bq-change" role="note">' + ic('alert-triangle', 20) + '<span>' + esc(r.scan_note) + '</span></div>' : '') +
       '<dl class="bq-kv">' + kv + '</dl>' +

@@ -17,7 +17,7 @@
   // "Edited" beside the time: the database stamps editedAt / editedBy whenever the words of a post change.
   function edited(ann){
     if(!ann.editedAt) return '';
-    return ' · <span class="ann-edited" title="' + esc('Edited' + (ann.editedBy ? ' by ' + ann.editedBy : '') + ', ' + when(ann.editedAt)) + '">Edited</span>';
+    return ', <span class="ann-edited" title="' + esc('Edited' + (ann.editedBy ? ' by ' + ann.editedBy : '') + ', ' + when(ann.editedAt)) + '">Edited</span>';
   }
   // Reactions under a post: the Team Chat set and chip look. The emoji toggles yours; the count shows who (a hover
   // lists them, a tap opens the list).
@@ -32,7 +32,7 @@
       var who = by[em], names = who.map(function(w){ return w.name; }), mine = !!(window.annMyReaction && window.annMyReaction(ann, em));
       return '<span class="ann-rc' + (mine ? ' is-mine' : '') + '"><button type="button" class="ann-rc-em" data-ann-react="' + id + '" data-em="' + esc(em) + '" aria-pressed="' + mine + '" aria-label="' + (mine ? 'Take back your ' : 'React with ') + esc(em) + '">' + esc(em) + '</button>'
         + '<button type="button" class="ann-rc-n" data-ann-who="' + id + '" data-em="' + esc(em) + '" title="' + esc(names.join(', ')) + '" aria-label="' + who.length + ' ' + esc(em) + ': ' + esc(names.join(', ')) + '">' + who.length + '</button></span>';
-    }).join('') + (expired ? '' : '<button type="button" class="ann-rc-add" data-ann-react-add="' + id + '" aria-label="Add Reaction" title="Add Reaction">' + ic('mood-smile', 18) + '</button>') + '</div>';
+    }).join('') + (expired ? '' : '<button type="button" class="ann-rc-add" data-ann-react-add="' + id + '" aria-label="Add reaction" title="Add reaction">' + ic('mood-smile', 18) + '</button>') + '</div>';
   }
   function editBtn(ann, label){
     if(!canEdit(ann)) return '';
@@ -45,7 +45,7 @@
     var expected = annExpectedUsers().filter(not), read = annReadNames(ann).filter(not), ack = annAckNames(ann).filter(not);
     var unread = expected.filter(function(n){ return read.indexOf(n) < 0; });
     var pct = expected.length ? Math.round(read.length / expected.length * 100) : 0;
-    return '<details class="ann-rx"><summary><span class="ann-rx-bar"><i style="width:' + pct + '%"></i></span>Seen by ' + read.length + ' of ' + expected.length + (ann.requireAck ? ' · confirmed ' + ack.length : '') + '</summary>'
+    return '<details class="ann-rx"><summary><span class="ann-rx-bar"><i style="width:' + pct + '%"></i></span>Seen by ' + read.length + ' of ' + expected.length + (ann.requireAck ? ', confirmed ' + ack.length : '') + '</summary>'
       + '<div class="ann-rx-body"><div><b>Seen</b>' + (read.length ? esc(read.join(', ')) : 'Nobody yet') + '</div><div><b>Not yet</b>' + (unread.length ? esc(unread.join(', ')) : 'Everyone has seen it') + '</div></div></details>';
   }
   function card(ann, i){
@@ -53,13 +53,13 @@
     var acked = !!(ann.acks && ann.acks[key]), expired = annIsExpired(ann), body = String(ann.body || ''), long = body.length > 280 || body.split('\n').length > 5;
     var chip = pr === 'urgent' ? '<span class="ann-chip is-urgent">Urgent</span>' : pr === 'important' ? '<span class="ann-chip is-important">Important</span>' : '';
     return '<article class="ann-card is-' + esc(pr) + (ann.pinned ? ' is-pinned' : '') + (expired ? ' is-expired' : '') + '" style="--i:' + i + '" data-key="' + esc(ann.id) + '">'
-      + '<header><span class="m-avatar ann-av">' + esc(initials(ann.author)) + '</span><div class="ann-who"><strong>' + esc(ann.author || 'Team') + '</strong><span>' + when(ann.ts) + edited(ann) + (isNew ? ' · <b class="ann-new-dot">New</b>' : '') + '</span></div>'
+      + '<header><span class="m-avatar ann-av">' + esc(initials(ann.author)) + '</span><div class="ann-who"><strong>' + esc(ann.author || 'Team') + '</strong><span>' + when(ann.ts) + edited(ann) + (isNew ? ', <b class="ann-new-dot">New</b>' : '') + '</span></div>'
       + '<div class="ann-chips">' + chip + (ann.pinned ? '<span class="ann-chip is-pin">' + ic('pin', 14) + 'Pinned</span>' : '') + (expired ? '<span class="ann-chip">Hidden (expired)</span>' : '') + '</div>'
       + (annIsAdmin() ? '<div class="ann-tools">' + editBtn(ann) + '<button type="button" class="m-icon-btn" title="' + (ann.pinned ? 'Unpin' : 'Pin to top') + '" aria-label="' + (ann.pinned ? 'Unpin' : 'Pin to top') + '" onclick="annTogglePin(\'' + esc(ann.id) + '\')">' + ic('pin', 18) + '</button><button type="button" class="m-icon-btn is-danger" title="Delete" aria-label="Delete" onclick="annDelete(\'' + esc(ann.id) + '\')">' + ic('trash', 18) + '</button></div>' : '')
       + '</header><h3>' + esc(ann.title) + '</h3>'
       + '<div class="ann-text' + (long && !open[ann.id] ? ' is-clamped' : '') + '">' + esc(body) + '</div>'
-      + (long ? '<button type="button" class="ann-more-btn" onclick="annToggleMore(\'' + esc(ann.id) + '\')">' + (open[ann.id] ? 'Show Less' : 'Read More') + '</button>' : '')
-      + (ann.requireAck ? (acked ? '<div class="ann-done">' + ic('check-circle', 18) + 'You confirmed you read this</div>' : '<button type="button" class="btn-primary ann-ack-btn" onclick="annAcknowledge(\'' + esc(ann.id) + '\')">' + ic('check', 18) + 'Got It</button>') : '')
+      + (long ? '<button type="button" class="ann-more-btn" onclick="annToggleMore(\'' + esc(ann.id) + '\')">' + (open[ann.id] ? 'Show less' : 'Read more') + '</button>' : '')
+      + (ann.requireAck ? (acked ? '<div class="ann-done">' + ic('check-circle', 18) + 'You confirmed you read this</div>' : '<button type="button" class="btn-primary ann-ack-btn" onclick="annAcknowledge(\'' + esc(ann.id) + '\')">' + ic('check', 18) + 'Got it</button>') : '')
       + reactRow(ann)
       + (ann.expiresTs && !expired ? '<div class="ann-exp">Hides after ' + new Date(ann.expiresTs).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + '</div>' : '')
       + receipts(ann) + '</article>';
@@ -108,16 +108,16 @@
     } else {
       row = mine ? '<span class="pgx-stk" aria-hidden="true"><span class="' + (acked[ann.id] ? 'pgx-pop' : '') + '">' + esc(initials(me)) + '</span></span><small>You’ve read this</small>' : '<small>From ' + esc(ann.author || 'the office') + '</small>';
     }
-    if(ann.requireAck && !mine) row += '<button type="button" class="pgx-gotit" data-ann-got="' + esc(ann.id) + '">Got It</button>';
+    if(ann.requireAck && !mine) row += '<button type="button" class="pgx-gotit" data-ann-got="' + esc(ann.id) + '">Got it</button>';
     // Who has seen it, when it hides, and (admins) pin and delete open under "Seen by".
     var panel = admin && more ? '<div class="pgx-seen-who"><div><b>Seen</b>' + (s.read.length ? esc(s.read.join(', ')) : 'Nobody yet') + '</div><div><b>Not yet</b>' + (s.unread.length ? esc(s.unread.join(', ')) : 'Everyone has seen it') + '</div>'
         + (ann.requireAck ? (function(c){ return '<div><b>Confirmed they read it</b>' + (c.length ? esc(c.join(', ')) : 'Nobody yet') + '</div>'; })(annAckNames(ann).filter(function(n){ return String(n).toLowerCase() !== String(ann.author || '').toLowerCase(); })) : '')
-        + '<div><b>Posted</b>' + esc(ann.author || 'Team') + ' · ' + when(ann.ts) + (hides(ann) ? ' · ' + hides(ann) : '') + '</div>'
+        + '<div><b>Posted</b>' + esc(ann.author || 'Team') + ', ' + when(ann.ts) + (hides(ann) ? ', ' + hides(ann) : '') + '</div>'
         + '<div class="pgx-pin-acts">' + editBtn(ann, true) + '<button type="button" onclick="annTogglePin(\'' + esc(ann.id) + '\')">' + ic('pin', 16) + (ann.pinned ? 'Unpin' : 'Pin to top') + '</button><button type="button" onclick="annDelete(\'' + esc(ann.id) + '\')">' + ic('trash', 16) + 'Delete</button></div></div>' : '';
-    return window.hqHero({ icon: 'speakerphone', title: 'Announcements', sub: (expired ? 'Hidden (expired)' : (ann.pinned ? 'Pinned ' : 'Posted ') + dayWord(ann.ts)) + (ann.editedAt ? ' · Edited' : ''), cls: 'pgx-ann-hero', body:
+    return window.hqHero({ icon: 'speakerphone', title: 'Announcements', sub: (expired ? 'Hidden (expired)' : (ann.pinned ? 'Pinned ' : 'Posted ') + dayWord(ann.ts)) + (ann.editedAt ? ', Edited' : ''), cls: 'pgx-ann-hero', body:
       '<div class="pgx-pin" data-key="' + esc(ann.id) + '"><span class="pgh-chip' + (ann.priority === 'urgent' ? ' red' : '') + '">' + t[0] + '</span>'
       + '<h2>' + esc(ann.title) + '</h2><p class="pgx-pin-text' + (long && !open[ann.id] ? ' is-clamped' : '') + '">' + esc(body) + '</p>'
-      + (long ? '<button type="button" class="pgx-pin-more" onclick="annToggleMore(\'' + esc(ann.id) + '\')">' + (open[ann.id] ? 'Show Less' : 'Read More') + '</button>' : '')
+      + (long ? '<button type="button" class="pgx-pin-more" onclick="annToggleMore(\'' + esc(ann.id) + '\')">' + (open[ann.id] ? 'Show less' : 'Read more') + '</button>' : '')
       + reactRow(ann) + '<div class="pgx-seen">' + row + '</div>' + panel + '</div>' });
   }
   // A post: a soft panel (css/pp-cards-time.css). The row says Urgent or Important when it is, the day and who has seen
@@ -134,9 +134,9 @@
       + '<button type="button" class="pgx-nw-head" aria-expanded="' + isOpen + '" data-ann-open="' + esc(ann.id) + '"><span class="pc-ic ann-pic is-' + esc(ann.priority || 'normal') + '" aria-hidden="true">' + ic(ann.pinned ? 'pin' : 'speakerphone', 20) + '</span>'
       + '<span class="pc-t"><b>' + esc(ann.title) + '</b><span>' + sub + '</span></span>' + ic('chevron-down', 18) + '</button>'
       + (isOpen ? '<div class="pgx-nw-body"><div class="pgx-nw-text">' + esc(ann.body || '') + '</div>'
-        + (ann.requireAck ? (mine ? '<div class="ann-done">' + ic('check-circle', 18) + 'You confirmed you read this</div>' : '<button type="button" class="btn-primary ann-ack-btn" onclick="annAcknowledge(\'' + esc(ann.id) + '\')">' + ic('check', 18) + 'Got It</button>') : '')
+        + (ann.requireAck ? (mine ? '<div class="ann-done">' + ic('check-circle', 18) + 'You confirmed you read this</div>' : '<button type="button" class="btn-primary ann-ack-btn" onclick="annAcknowledge(\'' + esc(ann.id) + '\')">' + ic('check', 18) + 'Got it</button>') : '')
         + reactRow(ann)
-        + '<div class="pgx-nw-foot"><small>' + esc(ann.author || 'Team') + ' · ' + when(ann.ts) + edited(ann) + (hides(ann) ? ' · ' + hides(ann) : '') + '</small>' + adminTools(ann, 'pgx-nw-tools') + '</div>' + receipts(ann) + '</div>' : '')
+        + '<div class="pgx-nw-foot"><small>' + esc(ann.author || 'Team') + ', ' + when(ann.ts) + edited(ann) + (hides(ann) ? ', ' + hides(ann) : '') + '</small>' + adminTools(ann, 'pgx-nw-tools') + '</div>' + receipts(ann) + '</div>' : '')
       + '</article>';
   }
   // The news list as one Hero card: a headline (how many need you to confirm, or are new), a dot legend by priority.
@@ -220,7 +220,7 @@
   function picker(){
     var p = $('ann-react-picker'); if(p) return p;
     p = document.createElement('div'); p.id = 'ann-react-picker'; p.className = 'tc-react-picker ann-react-picker';
-    p.setAttribute('role', 'group'); p.setAttribute('aria-label', 'Pick a Reaction'); p.setAttribute('data-no-tc', '');
+    p.setAttribute('role', 'group'); p.setAttribute('aria-label', 'Pick a reaction'); p.setAttribute('data-no-tc', '');
     document.body.appendChild(p); return p;
   }
   function closePicker(){ var p = $('ann-react-picker'); if(p) p.classList.remove('open'); pickFor = null; }
@@ -295,8 +295,8 @@
     var h = $('ann-compose-title'), btn = document.querySelector('#ann-post-form .ann-post-btn');
     if(h && NEW_HEAD == null) NEW_HEAD = h.textContent;
     if(btn && NEW_BTN == null) NEW_BTN = btn.textContent;
-    if(h) h.textContent = edit ? 'Edit Announcement' : NEW_HEAD;
-    if(btn) btn.textContent = edit ? 'Save Changes' : NEW_BTN;
+    if(h) h.textContent = edit ? 'Edit announcement' : NEW_HEAD;
+    if(btn) btn.textContent = edit ? 'Save changes' : NEW_BTN;
     var d = $('ann-post-form'); if(d) d.classList.toggle('is-editing', !!edit);
   }
   function clearForm(){

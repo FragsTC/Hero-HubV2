@@ -21,8 +21,8 @@ const ALL_TILES = [
   {id:'dashboard', label:'Dashboard'},
   {id:'teamchat',  label:'Chat'},
   {id:'timeoff',   label:'PTO'},
-  {id:'assets',    label:'Tools & Equipment'},
-  {id:'truckinspect', label:'Truck Inspections'},
+  {id:'assets',    label:'Tools & equipment'},
+  {id:'truckinspect', label:'Truck inspections'},
   {id:'profiles',  label:'Team Directory'},
   {id:'leaderboard', label:'Leaderboard'},
   {id:'heroclub',  label:'Hero Club'},
@@ -32,10 +32,10 @@ const ALL_TILES = [
   {id:'pricing',   label:'Residential Quote'},
   {id:'reports',   label:'Field Reports'},
   {id:'calc',      label:'Commercial & Drone Quote'},
-  {id:'admin',     label:'Admin Panel'},
+  {id:'admin',     label:'Admin panel'},
   {id:'announcements', label:'Announcements'},
   {id:'calendar', label:'Calendar'},
-  {id:'pwlog',     label:'Pressure Washer Hours'},
+  {id:'pwlog',     label:'Pressure washer hours'},
   {id:'touchup',   label:'Touch-Up Quote'},
   {id:'uniforms',   label:'Uniforms'},
   {id:'boards',     label:'Boards'},
@@ -188,7 +188,7 @@ async function authLogin(){
   }catch(e){
     errEl.textContent = hhFriendlyAuthError(e);
   }
-  btn.textContent = 'Sign In'; btn.disabled = false;
+  btn.textContent = 'Sign in'; btn.disabled = false;
 }
 
 async function authSendReset(){
@@ -206,7 +206,7 @@ async function authSendReset(){
     var f = hhFriendlyAuthError(e);
     msg.textContent = /^Sign-in failed/.test(f) ? 'Couldn’t send the reset email. Check the address, or ask an admin to send one.' : f;
   }
-  btn.disabled = false; btn.textContent = 'Email Me a Reset Link';
+  btn.disabled = false; btn.textContent = 'Email me a reset link';
 }
 
 // Shown after opening a password reset link: set a new password, then go in.
@@ -228,7 +228,7 @@ async function authForceChangePassword(){
   }catch(e){
     errEl.textContent = 'Couldn’t save that password: ' + ((e && e.message) || 'try again') + '.';
   }
-  btn.textContent = 'Set Password & Continue'; btn.disabled = false;
+  btn.textContent = 'Set password & continue'; btn.disabled = false;
 }
 
 function authEnterHub(){
@@ -320,7 +320,7 @@ async function adminLoad(){
   var tone = { admin: 'is-error', manager: 'is-warning', sales: 'is-secondary', field: 'is-primary' };
   // Crud table rows: avatar + name + email, role as a tonal chip (a select for everyone but yourself),
   // an on/off switch, then edit and reset-password icons.
-  list.innerHTML = '<div class="m-table-wrap"><table class="m-table sb-crud-grid"><thead><tr><th>User</th><th>Role</th><th>Job Title</th><th>Hire Date</th><th>Active</th><th class="m-actions-col">Actions</th></tr></thead><tbody>' + rows.map(function(u){
+  list.innerHTML = '<div class="m-table-wrap"><table class="m-table sb-crud-grid"><thead><tr><th>User</th><th>Role</th><th>Job title</th><th>Hire date</th><th>Active</th><th class="m-actions-col">Actions</th></tr></thead><tbody>' + rows.map(function(u){
     var me = u.user_id === authUser.uid;
     return '<tr class="admin-user-row" data-uid="' + hhEsc(u.user_id) + '" data-search="' + hhEsc((u.display_name + ' ' + u.email + ' ' + (ROLE_LABELS[u.role] || u.role) + ' ' + (u.title || '')).toLowerCase()) + '">'
       + '<td><div class="m-user-cell"><span class="m-avatar sb-crud-avatar">' + hhEsc(initials(u.display_name)) + '</span><div><strong class="admin-user-name">' + hhEsc(u.display_name) + (me ? ' (you)' : '') + '</strong><span>' + hhEsc(u.email) + '</span></div></div></td>'

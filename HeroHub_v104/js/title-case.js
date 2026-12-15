@@ -66,5 +66,9 @@
       if(queue.length && !raf) raf = requestAnimationFrame(flush);
     }).observe(document.body, { childList: true, subtree: true, characterData: true });
   }
-  if(document.body) start(); else document.addEventListener('DOMContentLoaded', start);
+  // 2026-12-15: the review moved Hero HQ to sentence case (Tim approved the whole before and after review), so the
+  // page-wide pass is off and labels show as written. hqTitleCase stays for names typed as data (board names, checks).
+  // To bring Title Case back, restore the line below.
+  // if(document.body) start(); else document.addEventListener('DOMContentLoaded', start);
+  void start;
 })();

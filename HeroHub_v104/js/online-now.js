@@ -55,7 +55,7 @@
     var body = l.length ? '<div class="hq-on-list">' + rows(l, true) + '</div>' : '<p class="hq-on-empty">No one else has Hero HQ open right now.</p>';
     if(sheet) try{ sheet.close(); }catch(e){}
     if(!window.hhSheet) return;
-    sheet = window.hhSheet({ title: 'Online now' + (l.length ? ' · ' + l.length : ''), body: body, onClose: function(){ sheet = null; } });
+    sheet = window.hhSheet({ title: 'Online now' + (l.length ? ', ' + l.length : ''), body: body, onClose: function(){ sheet = null; } });
     sheet.body.addEventListener('click', function(e){
       var b = e.target.closest('[data-hq-msg]'); if(!b) return;
       var uid = b.getAttribute('data-hq-msg'); sheet.close(); message(uid);
@@ -74,7 +74,7 @@
   function togglePop(btn){
     var pop = document.getElementById('hq-on-pop'); if(!pop) return;
     var l = list(), show = pop.hidden;
-    if(show) pop.innerHTML = '<b class="hq-on-pt">Online now · ' + l.length + '</b>' + rows(l, true);
+    if(show) pop.innerHTML = '<b class="hq-on-pt">Online now, ' + l.length + '</b>' + rows(l, true);
     pop.hidden = !show; btn.setAttribute('aria-expanded', String(show));
   }
   document.addEventListener('click', function(e){

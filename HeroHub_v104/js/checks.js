@@ -127,7 +127,7 @@
     return key(d);
   }
   function weekStart(k){ var wd = new Date(k + 'T12:00:00').getDay(); return addDays(k, -((wd + 6) % 7)); }
-  var PERIODS = [['week', 'This Week'], ['month', 'This Month'], ['90', 'Last 90 Days']];
+  var PERIODS = [['week', 'This week'], ['month', 'This Month'], ['90', 'Last 90 Days']];
   var period = 'week';
   function periodStart(p){ var t = nyKey(new Date()); return p === 'week' ? weekStart(t) : p === 'month' ? t.slice(0, 8) + '01' : addDays(t, -89); }
   function recvKey(r){ return r.status === 'received' && r.received_at ? nyKey(r.received_at) : ''; }
@@ -151,14 +151,14 @@
     var on = f.filter(function(x){ return x.n > 0; });
     if(!on.length) return '<div class="ck-thin is-none"><p class="ck-none-h">' + (isMgr() ? 'No checks yet' : 'You’re not holding any checks') + '</p><p class="ck-none-s">When a tech logs a check at a job, it shows up here.</p></div>';
     return '<div class="ck-thin" aria-live="polite">' + on.map(function(x, i){
-      return '<div class="ck-fig' + (x.cls ? ' ' + x.cls : '') + (i === 0 && x.cls !== 'is-lead' ? ' is-first' : '') + '"><b>' + moneyShort(x.v) + '</b><small>' + esc(x.t) + ' · ' + plural(x.n, 'check', 'checks') + '</small></div>';
+      return '<div class="ck-fig' + (x.cls ? ' ' + x.cls : '') + (i === 0 && x.cls !== 'is-lead' ? ' is-first' : '') + '"><b>' + moneyShort(x.v) + '</b><small>' + esc(x.t) + ', ' + plural(x.n, 'check', 'checks') + '</small></div>';
     }).join('') + '</div>';
   }
   function topHtml(all, outs, late, mgr){
     var to = mgr && settings ? (settings.summary_to || []).map(function(u){ return staffName(u) || 'someone'; }).join(', ') : '';
     return '<section class="ck-top" aria-label="Checks summary"><div class="ck-bar"><h1 class="ck-title">Checks</h1>' + periodSeg() +
-      (mgr ? '<button type="button" class="ck-btn ck-btn-o" data-ck-summary' + (settings ? ' title="' + esc('Goes to ' + (to || 'nobody')) + '"' : '') + '>Monday Summary</button>' : '') +
-      '<button type="button" class="ck-btn ck-btn-p ck-new-btn" data-ck-new>' + ic('plus', 18) + '<span>Log a Check</span></button></div>' +
+      (mgr ? '<button type="button" class="ck-btn ck-btn-o" data-ck-summary' + (settings ? ' title="' + esc('Goes to ' + (to || 'nobody')) + '"' : '') + '>Monday summary</button>' : '') +
+      '<button type="button" class="ck-btn ck-btn-p ck-new-btn" data-ck-new>' + ic('plus', 18) + '<span>Log a check</span></button></div>' +
       figuresHtml(all, outs, late) + '</section>';
   }
   function chipOf(r){
@@ -169,18 +169,18 @@
   }
   function rowHtml(r){
     var mgr = isMgr();
-    var sub = [mgr ? shortName(r.created_by_name) : '', '#' + r.check_no, r.address || ''].filter(Boolean).join(' · ');
+    var sub = [mgr ? shortName(r.created_by_name) : '', '#' + r.check_no, r.address || ''].filter(Boolean).join(', ');
     var logged = dayLabel(key(new Date(r.created_at)));
     return '<button type="button" class="ck-row" data-no-tc data-ck-open="' + esc(r.id) + '" aria-label="' + esc([r.customer, money(r.amount), sub, 'logged ' + logged.toLowerCase(), stateOf(r) === 'received' ? 'received' : stateOf(r) === 'overdue' ? 'overdue' : 'still out'].join(', ')) + '">' +
       '<span class="ck-av" aria-hidden="true">' + esc(initials(r.created_by_name)) + '</span>' +
-      '<span class="ck-tx"><b>' + esc(r.customer) + '</b><small>' + esc(sub) + '<span class="ck-subw"> · ' + esc(logged) + '</span></small></span>' +
+      '<span class="ck-tx"><b>' + esc(r.customer) + '</b><small>' + esc(sub) + '<span class="ck-subw">, ' + esc(logged) + '</span></small></span>' +
       '<span class="ck-when">' + esc(logged) + '</span><span class="ck-amt">' + money(r.amount) + '</span><span class="ck-st">' + chipOf(r) + '</span></button>';
   }
   function listHtml(all, outs, late, mgr){
     var from = periodStart(period);
     var inPer = all.filter(function(r){ return r.status === 'out' || recvKey(r) >= from; });
-    var chips = [['all', 'All'], ['out', 'Still Out'], ['overdue', 'Overdue'], ['received', 'Received']];
-    var h = '<section class="ck-card ck-listcard" aria-label="All Checks"><div class="ck-head">' + periodSeg('ck-per-in') + '<div class="ck-flt" role="group" aria-label="Show">' + chips.map(function(c){
+    var chips = [['all', 'All'], ['out', 'Still out'], ['overdue', 'Overdue'], ['received', 'Received']];
+    var h = '<section class="ck-card ck-listcard" aria-label="All checks"><div class="ck-head">' + periodSeg('ck-per-in') + '<div class="ck-flt" role="group" aria-label="Show">' + chips.map(function(c){
       var n = c[0] === 'out' ? outs.length : c[0] === 'overdue' ? late.length : 0;
       return '<button type="button" data-ck-filter="' + c[0] + '" aria-pressed="' + (filter === c[0]) + '">' + c[1] + (n ? ' <span class="ck-fn' + (c[0] === 'overdue' ? ' is-late' : '') + '">' + n + '</span>' : '') + '</button>';
     }).join('') + '</div>';
@@ -206,10 +206,10 @@
     var past = W.slice(0, 7), avg = sumOf(past.map(function(w){ return { amount: w.v }; })) / 7;
     var md = function(k){ return new Date(k + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); };
     var bars = W.map(function(w, i){
-      var now = i === 7, tip = (now ? 'This week' : 'Week of ' + md(w.from)) + ' · ' + moneyShort(w.v) + ' · ' + plural(w.n, 'check', 'checks');
+      var now = i === 7, tip = (now ? 'This week' : 'Week of ' + md(w.from)) + ', ' + moneyShort(w.v) + ', ' + plural(w.n, 'check', 'checks');
       return '<span class="ck-wk' + (now ? ' is-now' : '') + (w.v ? '' : ' is-zero') + '" data-tip="' + esc(tip) + '"><span class="ck-wt"><i style="--h:' + (w.v ? Math.max(4, w.v / mx * 100) : 0).toFixed(1) + '%;--i:' + i + '"></i></span><small>' + (now ? 'Now' : w.from.slice(8)) + '</small></span>';
     }).join('');
-    return '<section class="ck-card ck-weeks" aria-label="Received by week"><div class="ck-ch"><h2>Received by Week</h2><span class="ck-r">' + esc(md(W[0].from)) + ' to now</span></div>' +
+    return '<section class="ck-card ck-weeks" aria-label="Received by week"><div class="ck-ch"><h2>Received by week</h2><span class="ck-r">' + esc(md(W[0].from)) + ' to now</span></div>' +
       '<p class="ck-avg">Weekly average <b>' + moneyShort(Math.round(avg)) + '</b></p>' +
       '<div class="ck-bars" role="img" aria-label="' + esc('Received by week: ' + W.map(function(w, i){ return (i === 7 ? 'this week' : md(w.from)) + ' ' + moneyShort(w.v); }).join(', ')) + '">' + bars + '</div></section>';
   }
@@ -224,7 +224,7 @@
     H.sort(function(a, b){ return b.amt - a.amt; });
     var mx = Math.max.apply(null, H.map(function(h){ return h.amt; }).concat([1]));
     var body = !H.length ? '<p class="ck-quiet">No one is holding a check.</p>' : '<div class="ck-hl">' + H.map(function(h, i){
-      return '<div class="ck-hd"><span class="ck-av" aria-hidden="true">' + esc(initials(h.name)) + '</span><span class="ck-hdm"><b>' + esc(shortName(h.name)) + '</b><small>' + plural(h.n, 'check', 'checks') + (h.od ? ' · <em>' + h.od + ' overdue</em>' : '') + '</small>' +
+      return '<div class="ck-hd"><span class="ck-av" aria-hidden="true">' + esc(initials(h.name)) + '</span><span class="ck-hdm"><b>' + esc(shortName(h.name)) + '</b><small>' + plural(h.n, 'check', 'checks') + (h.od ? ', <em>' + h.od + ' overdue</em>' : '') + '</small>' +
         '<i class="ck-hdbar"><i class="' + (h.od ? 'is-late' : '') + '" style="width:' + (h.amt / mx * 100).toFixed(1) + '%;--i:' + i + '"></i></i></span><b class="ck-hda">' + moneyShort(h.amt) + '</b></div>';
     }).join('') + '</div>';
     return '<section class="ck-card ck-holding" aria-label="Who’s holding checks"><div class="ck-ch"><h2>Who’s Holding Checks</h2><span class="ck-r">' + (H.length ? moneyShort(sumOf(outs)) + ' out' : '') + '</span></div>' + body + '</section>';
@@ -258,7 +258,7 @@
   function heroAside(outs, mgr){
     var late = outs.filter(overdue), rows = '';
     var head = '<div class="ck-as-h"><span class="ck-as-big">' + moneyShort(sumOf(outs)) + '</span>' + (late.length ? '<span class="ck-pill is-late">' + late.length + ' Overdue</span>' : '') + '</div>';
-    if(!outs.length) return { title: 'Still Out', label: 'Still out', cls: 'ck-split', html: '<p class="pgh-aq">' + (mgr ? 'Every check is in.' : 'You’re not holding any checks.') + '</p>' };
+    if(!outs.length) return { title: 'Still out', label: 'Still out', cls: 'ck-split', html: '<p class="pgh-aq">' + (mgr ? 'Every check is in.' : 'You’re not holding any checks.') + '</p>' };
     if(mgr){
       var m = {}, H = [];
       outs.forEach(function(r){
@@ -276,7 +276,7 @@
         return '<button type="button" class="ck-as-r" data-no-tc data-ck-aopen="' + esc(r.id) + '"><span class="ck-av" aria-hidden="true">' + ic('cheque', 16) + '</span><span class="ck-as-n"><b>' + esc(r.customer || 'Check') + '</b> <small>· ' + (d ? plural(d, 'day', 'days') : 'today') + '</small></span><b class="ck-as-a' + (overdue(r) ? ' is-late' : '') + '">' + esc(moneyShort(r.amount)) + '</b></button>';
       }).join('');
     }
-    return { title: 'Still Out', meta: plural(outs.length, 'check', 'checks'), label: 'Still out', cls: 'ck-split', html: head + '<div class="ck-as-l">' + rows + '</div>' };
+    return { title: 'Still out', meta: plural(outs.length, 'check', 'checks'), label: 'Still out', cls: 'ck-split', html: head + '<div class="ck-as-l">' + rows + '</div>' };
   }
 
   // Before the first load: the phone hero with a loading line or the error and Try again; laptops get a skeleton
@@ -321,7 +321,7 @@
   // Managers: every check still out, one row each. The check circle marks it received (with Undo in the snackbar).
   function collectHtml(outs){
     var list = outs.slice().sort(function(a, b){ return (overdue(b) - overdue(a)) || (daysOut(b) - daysOut(a)); });
-    return '<section class="pc pc-g ckp-list" aria-label="Checks to Collect">' + pcTop('Checks to Collect') +
+    return '<section class="pc pc-g ckp-list" aria-label="Checks to collect">' + pcTop('Checks to collect') +
       '<div class="pc-h">' + moneyRound(sumOf(outs)) + '</div><div class="pc-s">' + plural(outs.length, 'check', 'checks') + ' still with techs</div>' +
       '<div class="pc-rows">' + list.map(function(r){
         var who = first(r.created_by_name) || 'Someone';
@@ -342,7 +342,7 @@
       var mx = H[0].amt || 1;
       h += '<section class="pc pc-b pgm-dup ckp-hold" aria-label="Who’s holding checks">' + pcTop('Who’s holding checks', plural(H.length, 'person', 'people')) + '<div class="pc-rows">' + H.map(function(p){
         return '<div class="pgm-hold pc-r" data-ck-phold role="button" tabindex="0" aria-expanded="false"><span class="pgm-av" aria-hidden="true">' + esc(initials(p.name)) + '</span><div><div class="pgm-nm">' + esc(shortName(p.name)) + ' <span class="pgm-muted">· ' + p.list.length + '</span></div><div class="pgm-bar"><i style="--w:' + (p.amt / mx * 100).toFixed(1) + '%"></i></div></div><span class="pgm-amt">' + moneyRound(p.amt) + '</span>' +
-          '<div class="pgm-more" data-no-tc>' + p.list.slice().sort(function(a, b){ return daysOut(b) - daysOut(a); }).map(function(r){ return '<button type="button" data-ck-popen="' + esc(r.id) + '">' + esc(r.customer) + ' · ' + moneyRound(r.amount) + ' · ' + plural(daysOut(r), 'day', 'days') + '</button>'; }).join('') + '</div></div>';
+          '<div class="pgm-more" data-no-tc>' + p.list.slice().sort(function(a, b){ return daysOut(b) - daysOut(a); }).map(function(r){ return '<button type="button" data-ck-popen="' + esc(r.id) + '">' + esc(r.customer) + ', ' + moneyRound(r.amount) + ', ' + plural(daysOut(r), 'day', 'days') + '</button>'; }).join('') + '</div></div>';
       }).join('') + '</div></section>';
     } else if(outs.length){
       h += '<section class="pc pc-b ckp-list" aria-label="With you">' + pcTop('With you') + '<div class="pc-h">' + moneyRound(sumOf(outs)) + ' <small>to turn in</small></div><div class="pc-s">' + plural(outs.length, 'check', 'checks') + ' to drop at the office</div>' +
@@ -402,15 +402,15 @@
   function canEdit(r){ return isMgr() || (r.created_by === me() && r.status === 'out'); }
   function detailHtml(r){
     var s = stateOf(r);
-    var status = s === 'received' ? '<span class="is-ok">Received' + (r.received_by_name ? ' by ' + esc(r.received_by_name) : '') + ' · ' + esc(fmtTime(r.received_at)) + '</span>'
-      : s === 'overdue' ? '<span class="is-late">Not received · overdue</span>' : '<span class="is-wait">Not received yet</span>';
-    var h = '<div class="ck-hero"><b>' + money(r.amount) + '</b><small>Check #' + esc(r.check_no) + ' · dated ' + esc(fmtDate(r.check_date)) + '</small></div>' +
+    var status = s === 'received' ? '<span class="is-ok">Received' + (r.received_by_name ? ' by ' + esc(r.received_by_name) : '') + ', ' + esc(fmtTime(r.received_at)) + '</span>'
+      : s === 'overdue' ? '<span class="is-late">Not received, overdue</span>' : '<span class="is-wait">Not received yet</span>';
+    var h = '<div class="ck-hero"><b>' + money(r.amount) + '</b><small>Check #' + esc(r.check_no) + ', dated ' + esc(fmtDate(r.check_date)) + '</small></div>' +
       '<dl class="ck-kv">' + (r.address ? '<dt>Job</dt><dd>' + esc(r.address) + '</dd>' : '') + (r.phone ? '<dt>Phone</dt><dd><a href="tel:' + esc(r.phone.replace(/[^\d+]/g, '')) + '">' + esc(r.phone) + '</a></dd>' : '') +
-      '<dt>Collected by</dt><dd>' + esc(r.created_by_name || 'Unknown') + ' · ' + esc(fmtTime(r.created_at)) + '</dd><dt>Status</dt><dd>' + status + '</dd></dl>' +
+      '<dt>Collected by</dt><dd>' + esc(r.created_by_name || 'Unknown') + ', ' + esc(fmtTime(r.created_at)) + '</dd><dt>Status</dt><dd>' + status + '</dd></dl>' +
       (r.note ? '<blockquote class="ck-note">' + esc(r.note) + '</blockquote>' : '') +
       (r.photo ? '<button type="button" class="ck-photo" data-ck-photo="' + esc(r.photo) + '" aria-label="Open the photo of the check"><span>' + ic('camera', 18) + ' Loading photo…</span></button>' : '');
     if(r.status === 'out' && isMgr()){
-      h += '<div class="ck-rem">' + ic('bell', 18) + '<span>Remind us <b>' + esc(fmtDate(r.remind_on)) + '</b> · 9 AM</span></div>' +
+      h += '<div class="ck-rem">' + ic('bell', 18) + '<span>Remind us <b>' + esc(fmtDate(r.remind_on)) + '</b>, 9 AM</span></div>' +
         '<div class="ck-remchips" role="group" aria-label="Remind us">' + [['1', 'Tomorrow'], ['2', 'In 2 days'], ['7', 'Next week']].map(function(o){
           var d = addDays(today(), +o[0]); return '<button type="button" class="m3-chip" data-ck-remind="' + d + '" aria-pressed="' + (r.remind_on === d) + '">' + o[1] + '</button>';
         }).join('') + '<label class="m3-chip ck-pick">Pick date<input type="date" min="' + today() + '" data-ck-remind-pick aria-label="Pick a reminder date"></label></div>' +
@@ -491,7 +491,7 @@
     var photo = { blob: null, url: '', path: edit ? edit.photo : null };
     var body = document.createElement('div'); body.className = 'ck-form';
     var f = function(id, label, v, extra){ return '<label class="m3-field"><span>' + label + '</span><input id="' + id + '" value="' + esc(v == null ? '' : v) + '"' + (extra || '') + '></label>'; };
-    body.innerHTML = f('ck-customer', 'Customer Name', edit && edit.customer, ' maxlength="120" autocomplete="off" autocapitalize="words"') +
+    body.innerHTML = f('ck-customer', 'Customer name', edit && edit.customer, ' maxlength="120" autocomplete="off" autocapitalize="words"') +
       f('ck-address', 'Address / job', edit && edit.address, ' maxlength="200" autocomplete="off"') +
       f('ck-phone', 'Phone (optional)', edit && edit.phone, ' type="tel" maxlength="40" autocomplete="off"') +
       '<div class="ck-two">' + f('ck-amount', 'Amount', edit ? Number(edit.amount).toFixed(2) : '', ' inputmode="decimal" placeholder="$0.00" autocomplete="off"') +
@@ -546,7 +546,7 @@
         }
         var a = { p_customer: val('ck-customer'), p_address: val('ck-address'), p_phone: val('ck-phone'), p_amount: Math.round(amt * 100) / 100, p_check_no: val('ck-no'), p_check_date: val('ck-date'), p_photo: photo.path || null, p_note: val('ck-note') };
         if(edit){ a.p_id = edit.id; await rpc('hub_check_update', a); snack('Check updated'); }
-        else { a.p_force = !!force; await rpc('hub_check_create', a); snack(isMgr() ? 'Check logged' : 'Check logged · the office knows it\'s coming'); }
+        else { a.p_force = !!force; await rpc('hub_check_create', a); snack(isMgr() ? 'Check logged' : 'Check logged, the office knows it\'s coming'); }
         load(); return true;
       }catch(err){
         if(/DUPLICATE/.test(err && err.message || '')){
@@ -590,7 +590,7 @@
     if(!box){ box = document.createElement('div'); box.id = 'ck-home'; box.className = 'ck-home'; var h = dash.querySelector('.ed-head'); dash.insertBefore(box, h ? h.nextSibling : dash.firstChild); }
     var late = mine().filter(function(r){ return overdue(r) && !pendingDelete[r.id]; });
     var total = late.reduce(function(t, r){ return t + Number(r.amount || 0); }, 0);
-    box.innerHTML = late.length ? '<div class="ck-notice is-late"><span class="ck-lead">' + ic('cheque', 20) + '</span><span class="ck-tx"><b>Turn in ' + late.length + (late.length === 1 ? ' check' : ' checks') + ' at the office</b><small>' + money(total) + ' · ' + esc(late.map(function(r){ return r.customer; }).join(', ')) + '</small></span><button type="button" class="btn-primary" data-ck-go>Open</button></div>' : '';
+    box.innerHTML = late.length ? '<div class="ck-notice is-late"><span class="ck-lead">' + ic('cheque', 20) + '</span><span class="ck-tx"><b>Turn in ' + late.length + (late.length === 1 ? ' check' : ' checks') + ' at the office</b><small>' + money(total) + ', ' + esc(late.map(function(r){ return r.customer; }).join(', ')) + '</small></span><button type="button" class="btn-primary" data-ck-go>Open</button></div>' : '';
     box.hidden = !late.length;
   }
 
@@ -603,7 +603,7 @@
     var d = e.target.closest('.pgm-dot');
     if(d){ var r = rows.filter(function(x){ return x.id === d.getAttribute('data-id'); })[0]; if(!r) return;
       root.querySelectorAll('.pgm-dot.sel').forEach(function(x){ x.classList.remove('sel'); }); d.classList.add('sel');
-      var tip = $('ck-ptip'); if(tip){ tip.setAttribute('data-ck-popen', r.id); tip.innerHTML = '<span><b>' + esc(r.customer) + '</b> · ' + esc(shortName(r.created_by_name)) + '</span><span><b>' + moneyRound(r.amount) + '</b> · ' + daysOut(r) + 'd</span>'; }
+      var tip = $('ck-ptip'); if(tip){ tip.setAttribute('data-ck-popen', r.id); tip.innerHTML = '<span><b>' + esc(r.customer) + '</b>, ' + esc(shortName(r.created_by_name)) + '</span><span><b>' + moneyRound(r.amount) + '</b>, ' + daysOut(r) + 'd</span>'; }
       return; }
     var rc = e.target.closest('[data-ck-receive]');
     if(rc){ var rr = rows.filter(function(x){ return x.id === rc.getAttribute('data-ck-receive'); })[0]; if(rr && rr.status === 'out' && isMgr()){ rc.disabled = true; receive(rr); } return; }

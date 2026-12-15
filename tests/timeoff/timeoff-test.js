@@ -188,7 +188,7 @@ const CASES = {
     await p.click('#cal-grid .to-d[data-dk="' + dk + '"]'); await sleep(p, 150);
     const warn = await p.$eval('#req-warnings', (e) => e.innerText);
     check(/An admin approves your time off/.test(warn), 'sheet note ' + warn);
-    check(/Submit Request/i.test(await p.textContent('#submit-label')), 'label');
+    check(/Submit request/i.test(await p.textContent('#submit-label')), 'label');
     await p.evaluate(() => submitRequest()); await sleep(p, 1000);
     if (await p.$('.hq-dlg')) { await p.click('.hq-dlg-ok'); await sleep(p, 800); }
     const row = await p.evaluate((dk) => HQDemo.store.hub_time_off_requests.find((r) => (r.data.dates || []).includes(dk) && r.data.staff_id === authUser.uid), dk);

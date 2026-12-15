@@ -75,10 +75,10 @@
   var NAV = [
     ['Home', [['home', 'home', 'Dashboard', 'home']]],
     ['Apps', [['chat', 'teamchat', 'Chat', 'messages'], ['operations', 'timeoff', 'Time Off', 'calendar-event'], ['operations', 'uniforms', 'Uniforms', 'shirt'], ['operations', 'boards', 'Boards', 'layout-kanban'], ['chat', 'announcements', 'Announcements', 'speakerphone'], ['chat', 'calendar', 'Calendar', 'calendar-event']]],
-    ['Operations', [['operations', 'myday', 'My Day', 'sunrise'], ['operations', 'ontime', 'On-Time', 'clock-hour-4'], ['operations', 'smjobs', 'Jobs', 'calendar-event'], ['operations', 'assets', 'Equipment', 'tool'], ['operations', 'truckinspect', 'Trucks', 'truck'], ['operations', 'reports', 'Field Reports', 'clipboard-check'], ['operations', 'forms', 'Forms', 'document'], ['operations', 'checks', 'Checks', 'cheque'], ['operations', 'touchups', 'Touch-Ups', 'squeegee'], ['tools', 'pwlog', 'Pressure Washer Hours', 'clock-hour-4']]],
+    ['Operations', [['operations', 'myday', 'My Day', 'sunrise'], ['operations', 'ontime', 'On-Time', 'clock-hour-4'], ['operations', 'smjobs', 'Jobs', 'calendar-event'], ['operations', 'assets', 'Equipment', 'tool'], ['operations', 'truckinspect', 'Trucks', 'truck'], ['operations', 'reports', 'Field Reports', 'clipboard-check'], ['operations', 'forms', 'Forms', 'document'], ['operations', 'checks', 'Checks', 'cheque'], ['operations', 'touchups', 'Touch-Ups', 'squeegee'], ['tools', 'pwlog', 'Pressure washer hours', 'clock-hour-4']]],
     ['Team', [['operations', 'profiles', 'Team Directory', 'users'], ['operations', 'leaderboard', 'Leaderboard', 'trophy'], ['operations', 'digest', 'Weekly Summary', 'activity']]],
     ['Sales', [['tools', 'heroclub', 'Hero Club', 'star'], ['tools', 'upsells', 'Upsells', 'dollar'], ['tools', 'products', 'Products', 'box'], ['tools', 'bids', 'Bids', 'clipboard-check'], ['tools', 'pricing', 'Residential Quote', 'calculator'], ['tools', 'calc', 'Commercial & Drone Quote', 'building-skyscraper'], ['tools', 'touchup', 'Touch-Up Quote', 'brush']]],
-    ['Admin', [['admin', 'admin', 'Admin Panel', 'settings']]]
+    ['Admin', [['admin', 'admin', 'Admin panel', 'settings']]]
   ];
   // Wide screens (1024px and up) show the menu in two short sections: Today (Dashboard and your pins) and Work (the
   // pages people open most), then a "More pages" row that opens every other page in place, grouped as above. The rows
@@ -219,11 +219,11 @@
         list.slice(0, 6).forEach(function(b){
           out.push({ key: 'board:' + b.id, label: b.name || 'Board', current: b.id === cur, run: function(){ window.goTo('boards'); later(function(){ B.open(b.id); }, 60); } });
         });
-        if(list.length > 6) out.push({ key: 'boards:all', label: 'All Boards', run: function(){ window.goTo('boards'); } });
+        if(list.length > 6) out.push({ key: 'boards:all', label: 'All boards', run: function(){ window.goTo('boards'); } });
       }
       // "New item" needs a board to put it on: hidden until there is one (unknown while loading, so it shows then).
       if(st && st.loaded && st.boards && !st.boards.length) return out;
-      out.push({ key: 'boards:new', label: 'New Item', add: true, run: function(){ window.goTo('boards'); later(function(){ if(B && B.newItem) B.newItem(); }, 80); } });
+      out.push({ key: 'boards:new', label: 'New item', add: true, run: function(){ window.goTo('boards'); later(function(){ if(B && B.newItem) B.newItem(); }, 80); } });
       return out;
     },
     truckinspect: function(){
@@ -251,7 +251,7 @@
       var F = window.hqForms, list = F && F.templates ? F.templates() : [], st = F && F.state;
       var filling = onScreen('forms') && st && st.view === 'fill' && st.tpl ? st.tpl.id : '';
       var out = list.map(function(t){ return { key: 'form:' + t.id, label: t.title || 'Form', current: t.id === filling, run: function(){ F.start(t.id); } }; });
-      out.push({ key: 'forms:start', label: 'Start a Form', add: true, run: function(){ window.goTo('forms'); later(function(){ if(F && F.home) F.home(); }, 60); } });
+      out.push({ key: 'forms:start', label: 'Start a form', add: true, run: function(){ window.goTo('forms'); later(function(){ if(F && F.home) F.home(); }, 60); } });
       return out;
     }
   };
@@ -410,7 +410,7 @@
     });
     var sb = btn.querySelector('.m-nav-sec-badge');
     sb.hidden = !total; if(total && sb.textContent !== badgeText(total)) sb.textContent = badgeText(total);
-    var lbl = 'More Pages' + (total ? ', ' + total + ' waiting inside' : '') + (here && !saved ? ', has the page you’re on' : '');
+    var lbl = 'More pages' + (total ? ', ' + total + ' waiting inside' : '') + (here && !saved ? ', has the page you’re on' : '');
     if(btn.getAttribute('aria-label') !== lbl) btn.setAttribute('aria-label', lbl);
   }
   window.hhPaintNav = function(){ try{ paintNav(); }catch(e){} };
@@ -467,7 +467,7 @@
         html += '</div></div>';
         if(sec === 'Home') html += '<div class="m-nav-sec m-nav-pins" data-section="Pinned" hidden><div class="m-nav-label m-nav-pins-h" data-section="Pinned"><span>Pinned</span></div><div class="m-nav-items" id="m-nav-sec-pinned"></div></div>' +
           '<div class="m-nav-sec m-nav-work" data-section="Work" hidden><div class="m-nav-label" data-section="Work"><span>Work</span></div><div class="m-nav-items" id="m-nav-sec-work"></div></div>' +
-          '<button type="button" class="m-nav-morepages" aria-expanded="false" aria-controls="m-nav-morebox" title="More Pages" hidden><span class="hh-desktop-icon">' + icon('apps', 20) + '</span><span class="m-nav-more-t">More Pages</span><b class="m-nav-sec-badge" aria-hidden="true" hidden></b><span class="m-nav-chev" aria-hidden="true">' + icon('chevron-down', 16) + '</span></button>' +
+          '<button type="button" class="m-nav-morepages" aria-expanded="false" aria-controls="m-nav-morebox" title="More pages" hidden><span class="hh-desktop-icon">' + icon('apps', 20) + '</span><span class="m-nav-more-t">More Pages</span><b class="m-nav-sec-badge" aria-hidden="true" hidden></b><span class="m-nav-chev" aria-hidden="true">' + icon('chevron-down', 16) + '</span></button>' +
           '<div class="m-nav-morebox" id="m-nav-morebox">';
       });
       html += '</div></nav>';
@@ -632,8 +632,8 @@
     // "Edit" sits beside the Pinned heading, so a full set of pins doesn't push a lone tile onto its own row.
     html += '<div class="mc-lbl mc-lbl-row"><span>Pinned</span>' + (pins.length ? '<button type="button" class="mc-edit" data-mc-act="pin" aria-label="Edit pins">' + icon('edit', 14) + '<span>Edit</span></button>' : '') + '</div><div class="mc-pins">' + pins.map(function(id){ var it = navItem(id);
       return '<button type="button" class="mc-pin" data-mc-go="' + h(id) + '"><span class="mc-pin-ic">' + icon(it[3], 20) + '</span><span>' + h(SCREEN_LABELS[id] || it[2]) + '</span></button>'; }).join('') +
-      (pins.length ? '' : '<button type="button" class="mc-pin is-add" data-mc-act="pin"><span class="mc-pin-ic">' + icon('pin', 18) + '</span><span>Pin a Page</span></button>') + '</div>';
-    html += '<button type="button" class="mc-sbar" data-mc-act="search">' + icon('search', 18) + '<span>Search or Browse All Pages</span></button>';
+      (pins.length ? '' : '<button type="button" class="mc-pin is-add" data-mc-act="pin"><span class="mc-pin-ic">' + icon('pin', 18) + '</span><span>Pin a page</span></button>') + '</div>';
+    html += '<button type="button" class="mc-sbar" data-mc-act="search">' + icon('search', 18) + '<span>Search or browse all pages</span></button>';
     return html;
   }
   function mcBrowseHtml(){
@@ -887,7 +887,7 @@
               '<button type="button" role="menuitem" id="m-menu-settings"><span class="m-menu-ic is-secondary">' + icon('settings', 24) + '</span><span class="m-menu-item-text"><strong>Settings</strong><span>Theme, notifications, profile, version</span></span></button>' +
               '<button type="button" role="menuitem" id="m-menu-notify"></button>' +
               '<button type="button" role="menuitem" id="m-menu-theme"></button>' +
-              '<button type="button" role="menuitem" class="m-menu-logout" id="m-menu-signout">Sign Out</button>' +
+              '<button type="button" role="menuitem" class="m-menu-logout" id="m-menu-signout">Sign out</button>' +
               '<p class="m-menu-credit">Icons: Solar by 480 Design, CC BY 4.0</p>' +
             '</div></div>' +
         '</div>';
@@ -936,9 +936,9 @@
   // (the top bar is hidden there). It stays clear of a side status bar and scrolls when the screen is short.
   function openMenuAt(anchor){
     var menu = document.getElementById('m-account-menu'); if(!menu || !anchor) return;
-    // The menu item is named after what it edits: Home (the phone and Duo Home, whose sheet is "Edit Home") under
+    // The menu item is named after what it edits: Home (the phone and Duo Home, whose sheet is "Edit home") under
     // 1024 px, the Dashboard on wide screens.
-    var dn = document.querySelector('#m-menu-dash strong'); if(dn) dn.textContent = window.innerWidth < 1024 ? 'Edit Home' : 'Edit Dashboard';
+    var dn = document.querySelector('#m-menu-dash strong'); if(dn) dn.textContent = window.innerWidth < 1024 ? 'Edit home' : 'Edit dashboard';
     if(anchor.matches && anchor.matches('[data-md="account"]')) return openPop(menu, anchor);
     menu.classList.remove('is-pop'); menu.style.borderTopLeftRadius = '';
     if(menu.parentNode !== document.body) document.body.appendChild(menu);
@@ -1000,7 +1000,7 @@
     var dark = theme() === 'dark';
     var tb = document.getElementById('m-theme-btn');
     if(tb){ tb.innerHTML = icon(dark ? 'sun' : 'moon', 22); tb.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode'); }
-    var mt = document.getElementById('m-menu-theme'); if(mt) mt.innerHTML = '<span class="m-menu-ic is-secondary">' + icon(dark ? 'sun' : 'moon', 24) + '</span><span class="m-menu-item-text"><strong data-pop="Dark Mode">' + (dark ? 'Light Mode' : 'Dark Mode') + '</strong><span>Switch the color theme</span></span>';
+    var mt = document.getElementById('m-menu-theme'); if(mt) mt.innerHTML = '<span class="m-menu-ic is-secondary">' + icon(dark ? 'sun' : 'moon', 24) + '</span><span class="m-menu-item-text"><strong data-pop="Dark mode">' + (dark ? 'Light mode' : 'Dark mode') + '</strong><span>Switch the color theme</span></span>';
     ['m-account-initials', 'm-menu-initials'].forEach(function(id){ var e = document.getElementById(id); if(e) e.textContent = initials(u.username); });
     var n = document.getElementById('m-menu-name'); if(n) n.textContent = u.username;
     // The email may wrap only before the @ (never mid-word): the line under the name on the phone menu is narrow.
@@ -1116,8 +1116,8 @@
       (collapsed ? '' : '<ul id="m-chat-sec-' + key + '">' + body + '</ul>') + '</section>';
   }
   // A message's line in the list: its text, or "Photo" / "Video" for one that's only media.
-  // A deleted one reads "Message Deleted" (its words are gone from the row; see js/app.js tcRowFlags).
-  function pv(m){ if(m.deleted) return 'Message Deleted'; return (m.text || '') || (window.hqChatMedia ? hqChatMedia.label(m) : ''); }
+  // A deleted one reads "Message deleted" (its words are gone from the row; see js/app.js tcRowFlags).
+  function pv(m){ if(m.deleted) return 'Message deleted'; return (m.text || '') || (window.hqChatMedia ? hqChatMedia.label(m) : ''); }
   function onlineUids(){ return (window.tcOnlineList ? window.tcOnlineList() : []).map(function(o){ return o.uid; }); }
   function personAv(name, uid){ return '<span class="m-chat-pav' + (uid && onlineUids().indexOf(uid) >= 0 ? ' is-on' : '') + '">' + esc(chatIni(name)) + '</span>'; }
   function tile(ic){ return '<span class="m-chat-tile">' + icon(ic, 20) + '</span>'; }
@@ -1338,7 +1338,7 @@
     } else if(k === 'project'){
       var pj = window.tcProject ? window.tcProject(cur) : null; name = pj ? pj.name : 'Project'; icHtml = icon('building-skyscraper', 20);
       var team = window.tcProjectMembers ? window.tcProjectMembers(cur) : [];
-      subHtml = pj ? esc((pj.status === 'archived' ? 'Archived · ' : '') + (pj.location ? pj.location + ' · ' : '') + (team.length ? team.length + ' on the team' : 'No team yet')) + live(on.length) : '';
+      subHtml = pj ? esc((pj.status === 'archived' ? 'Archived, ' : '') + (pj.location ? pj.location + ', ' : '') + (team.length ? team.length + ' on the team' : 'No team yet')) + live(on.length) : '';
     } else if(k === 'dm'){
       name = window.tcDmName ? window.tcDmName(cur) : ''; icHtml = esc(chatIni(name));
       var them = cur.slice(3), isOn = online.indexOf(them) >= 0, t = people.filter(function(p){ return p.uid === them; })[0];
@@ -1558,15 +1558,15 @@
     var mgr = role() === 'admin' || role() === 'manager';
     items.push({ group: 'Go to', label: 'Settings', icon: 'settings', words: SCREEN_WORDS.settings, run: function(){ window.goTo('settings'); } });
     if(canSee('timeoff')) items.push({ group: 'Actions', label: 'Request Time Off', icon: 'calendar-event', words: 'vacation pto leave holiday new request', run: function(){ window.goTo('timeoff'); if(window.showEmployee) window.showEmployee(); afterNav(function(){ if(window.hqOpenTimeoffRequest) window.hqOpenTimeoffRequest(); }, 80); } });
-    if(canSee('uniforms')) items.push({ group: 'Actions', label: 'Order Uniforms', icon: 'shirt', words: 'uniform shirt hoodie jacket clothing order allotment', run: function(){ window.goTo('uniforms'); } });
-    if(canSee('assets')) items.push({ group: 'Actions', label: 'Check Out a Tool', icon: 'tool', words: 'borrow take equipment asset', run: function(){ window.goTo('assets'); if(typeof window.assetTab === 'function') afterNav(function(){ window.assetTab('check-out'); }); } });
+    if(canSee('uniforms')) items.push({ group: 'Actions', label: 'Order uniforms', icon: 'shirt', words: 'uniform shirt hoodie jacket clothing order allotment', run: function(){ window.goTo('uniforms'); } });
+    if(canSee('assets')) items.push({ group: 'Actions', label: 'Check out a tool', icon: 'tool', words: 'borrow take equipment asset', run: function(){ window.goTo('assets'); if(typeof window.assetTab === 'function') afterNav(function(){ window.assetTab('check-out'); }); } });
     if(canSee('myday')){
       items.push({ group: 'Actions', label: 'Start My Day', icon: 'sunrise', words: 'morning begin shift truck engine hours mileage check out gear', run: function(){ if(typeof window.foOpenMyDay === 'function') window.foOpenMyDay('start'); } });
       items.push({ group: 'Actions', label: 'End My Day', icon: 'sunset', words: 'evening finish shift engine hours check in gear return', run: function(){ if(typeof window.foOpenMyDay === 'function') window.foOpenMyDay('end'); } });
     }
-    if(canSee('pwlog')) items.push({ group: 'Actions', label: 'Log Start of Day', icon: 'clock-hour-4', words: 'pressure washer hours engine morning pw', run: function(){ window.goTo('pwlog'); if(typeof window.pwTab === 'function') afterNav(function(){ window.pwTab('start'); }); } });
-    if(canSee('truckinspect')) items.push({ group: 'Actions', label: 'New Inspection', icon: 'truck', words: 'truck vehicle checklist inspect', run: function(){ window.goTo('truckinspect'); } });
-    if(mgr && canSee('announcements')) items.push({ group: 'Actions', label: 'Post Announcement', icon: 'speakerphone', words: 'new notice news broadcast write', run: function(){ window.goTo('announcements'); afterNav(function(){ var t = document.getElementById('ann-title'); if(t){ t.scrollIntoView({ block: 'center' }); t.focus(); } }, 250); } });
+    if(canSee('pwlog')) items.push({ group: 'Actions', label: 'Log start of day', icon: 'clock-hour-4', words: 'pressure washer hours engine morning pw', run: function(){ window.goTo('pwlog'); if(typeof window.pwTab === 'function') afterNav(function(){ window.pwTab('start'); }); } });
+    if(canSee('truckinspect')) items.push({ group: 'Actions', label: 'New inspection', icon: 'truck', words: 'truck vehicle checklist inspect', run: function(){ window.goTo('truckinspect'); } });
+    if(mgr && canSee('announcements')) items.push({ group: 'Actions', label: 'Post announcement', icon: 'speakerphone', words: 'new notice news broadcast write', run: function(){ window.goTo('announcements'); afterNav(function(){ var t = document.getElementById('ann-title'); if(t){ t.scrollIntoView({ block: 'center' }); t.focus(); } }, 250); } });
     // Boards: "Add to Dylan's board" for each other active manager (needs the staff list, loaded with the palette).
     if(mgr && canSee('boards') && staffCache){
       var uid = (me() || {}).uid;
@@ -1577,11 +1577,11 @@
       });
     }
     var dark = theme() === 'dark';
-    items.push({ group: 'Actions', label: dark ? 'Switch to Light Mode' : 'Switch to Dark Mode', icon: dark ? 'sun' : 'moon', words: 'theme colour color appearance dark light night', keepFocus: true,
+    items.push({ group: 'Actions', label: dark ? 'Switch to light mode' : 'Switch to dark mode', icon: dark ? 'sun' : 'moon', words: 'theme colour color appearance dark light night', keepFocus: true,
       run: function(){ var b = document.getElementById('m-theme-btn'); window.hhToggleTheme(b && b.offsetParent ? b : null); } });
     // Actions other files add (notifications) read in Title Case like the rest.
     if(typeof window.hhPaletteExtras === 'function') try{ items = items.concat(window.hhPaletteExtras().map(function(x){ if(window.hqTitleCase && x && x.label) x.label = window.hqTitleCase(x.label); return x; })); }catch(e){}
-    items.push({ group: 'Actions', label: 'Sign Out', icon: 'logout', words: 'log out logout exit leave', run: function(){ if(typeof window.authSignOut === 'function') window.authSignOut(); } });
+    items.push({ group: 'Actions', label: 'Sign out', icon: 'logout', words: 'log out logout exit leave', run: function(){ if(typeof window.authSignOut === 'function') window.authSignOut(); } });
     if(canSee('profiles') && staffCache){
       staffCache.forEach(function(p){
         items.push({ group: 'People', label: p.display_name, icon: 'user', person: true, sub: ROLE_LABELS[p.role] || '', words: (p.email || '') + ' ' + (p.role || '') + ' ' + (ROLE_LABELS[p.role] || ''),

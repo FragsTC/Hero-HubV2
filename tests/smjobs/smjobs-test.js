@@ -56,7 +56,7 @@ const CASES = {
     const t = await text(s.page);
     check(!/Zz|Total/.test(t), 'job data after failed me: ' + t);
     check((await rpcs(s.page, 'hub_sm_jobs')).length === 0, 'hub_sm_jobs called after failed me');
-    check(/Try Again/i.test(t), 'no Try Again: ' + t);
+    check(/Try again/i.test(t), 'no Try again: ' + t);
     check(!(await rowShown(s.page)), 'menu item shown after failed me');
     await s.close();
   },
@@ -207,7 +207,7 @@ const CASES = {
   },
   async rpc_error_state(browser) {
     const s = await open(browser, { rpc: { hub_sm_jobs: { seq: [{ error: { message: 'down' } }, { data: [job()] }] } } }); await goJobs(s);
-    check(/Try Again/i.test(await text(s.page)), 'no Try Again: ' + await text(s.page));
+    check(/Try again/i.test(await text(s.page)), 'no Try again: ' + await text(s.page));
     await s.page.click('#smjobs-root [data-sj="retry"]'); await s.page.waitForTimeout(400);
     check((await text(s.page)).includes('Zz Pat Example'), 'retry did not load');
     await s.close();
@@ -270,7 +270,7 @@ const CASES = {
   },
   async try_again_shows_loading(browser) {
     const s = await open(browser, { role: 'admin', rpc: { hub_sm_me: { error: { message: 'down' } } } }); await goJobs(s);
-    check(/Try Again/.test(await text(s.page)), 'no Try Again');
+    check(/Try again/.test(await text(s.page)), 'no Try again');
     await s.page.evaluate((me) => { window.__bdFx.rpc.hub_sm_me = { data: me, delay: 800 }; }, ME);
     await s.page.click('#smjobs-root [data-sj="retry"]'); await s.page.waitForTimeout(250);
     const t = await text(s.page);
@@ -305,7 +305,7 @@ const CASES = {
     await s.close();
   },
   async no_overflow_390(browser) {
-    const s = await open(browser, { jobs: [job({ cust: { name: 'Zz A Very Long Customer Name That Goes On And On Forever', street: '1234567 Zz Extraordinarily Long Street Name Boulevard', city: 'Zzville', zip: '27000', phone: '9195550100' } })] }); await goJobs(s);
+    const s = await open(browser, { jobs: [job({ cust: { name: 'Zz A Very Long Customer name That Goes On And On Forever', street: '1234567 Zz Extraordinarily Long Street Name Boulevard', city: 'Zzville', zip: '27000', phone: '9195550100' } })] }); await goJobs(s);
     const w = await s.page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
     check(w[0] === w[1], 'scrollWidth ' + w); noErr(s); await s.close();
   }
@@ -354,7 +354,7 @@ Object.assign(CASES, {
       L('l4', 'Zz Look Unknown', ['unknown_kind'], [AGP(7, 'Zz Tech Seven'), TB]), L('l5', 'Zz Look Status', ['status'], [AGP(8, 'Zz Tech Eight'), TA], { status: 9 })]);
     const s = await mgr(browser, { jobs }); await goJobs(s);
     const card = await s.page.$eval('#smjobs-root .smj-look', c => ({ t: c.innerText, h: c.querySelector('h2').innerText, top: c.getBoundingClientRect().top }));
-    check(card.h === 'Needs a Look', 'heading ' + card.h);
+    check(card.h === 'Needs a look', 'heading ' + card.h);
     check(card.t.includes('These jobs are set up wrong in ServiceMinder. Fix them there.') && !/Nobody sees/.test(card.t), 'explainer: ' + card.t);
     for (const [c, chip] of [['Zz Look NoTech', 'No tech'], ['Zz Look NoTruck', 'No truck'], ['Zz Look Unlinked', 'Not linked'], ['Zz Look Unknown', 'Agent not set up'], ['Zz Look Status', 'Unknown status']]) {
       const row = await s.page.$$eval('#smjobs-root .smj-look .smj-row', rs => rs.map(r => r.innerText));
@@ -364,7 +364,7 @@ Object.assign(CASES, {
     const g = await groupsOf(s.page);
     check(!g.some(x => x.rows.some(r => /Zz Look/.test(r))), 'look jobs also in a group');
     const gridTop = await s.page.$eval('#smjobs-root .smj-grid', e => e.getBoundingClientRect().top);
-    check(card.top < gridTop, 'Needs a Look is not above the groups');
+    check(card.top < gridTop, 'Needs a look is not above the groups');
     check(/\$300\.50/.test(g[0].head), 'look jobs counted in truck total: ' + g[0].head);
     await s.close();
   },
@@ -482,7 +482,7 @@ Object.assign(CASES, {
     const s2 = await open(browser, { seed: saved, rpc: { hub_sm_jobs: { error: { message: 'offline' } } } }); await goJobs(s2);
     const t = await text(s2.page);
     check(t.includes('Zz Pat Example') && t.includes(CACHE_NOTE), 'cache not shown: ' + t);
-    check(!/Try Again/.test(t), 'error state shown over the cache');
+    check(!/Try again/.test(t), 'error state shown over the cache');
     await s2.close();
     // The same visit: a failed refresh keeps what is on screen and says so.
     const s3 = await open(browser, { jobs: [job()] }); await goJobs(s3);
@@ -660,7 +660,7 @@ Object.assign(CASES, {
     check(hours[0] === '5 AM' && hours[hours.length - 1] === '8 PM', 'hours not stretched: ' + hours);
     const look = await s.page.$eval('#smjobs-root .smj-look', c => ({ t: c.innerText, top: c.getBoundingClientRect().top }));
     const gridTop = await s.page.$eval('#smjobs-root .smj-tg', e => e.getBoundingClientRect().top);
-    check(look.t.includes('Zz Look Here') && look.top < gridTop, 'Needs a Look card not above the grid');
+    check(look.t.includes('Zz Look Here') && look.top < gridTop, 'Needs a look card not above the grid');
     check(!(await blocks(s.page)).some(x => x.id === 'l1'), 'look job also drawn in the grid');
     await s.page.click('#smjobs-root [data-sj-nav="1"]'); await s.page.waitForTimeout(300);
     const t = await text(s.page);
@@ -681,7 +681,7 @@ Object.assign(CASES, {
     check(heads.map(h => h.k).join() === '2027-03-08,2027-03-09,2027-03-10,2027-03-11,2027-03-12,2027-03-13', 'days ' + heads.map(h => h.k));
     check(heads.every(h => h.tag === 'BUTTON' && /Day view/.test(h.l)) && heads.filter(h => h.today).map(h => h.k).join() === '2027-03-12', 'headings ' + JSON.stringify(heads));
     const rows = await s.page.$$eval('#smjobs-root .smj-wk [data-row]', rs => rs.map(r => ({ name: r.getAttribute('data-row'), cells: [...r.querySelectorAll('[data-cell]')].map(c => c.innerText.replace(/\s+/g, ' ').trim()), total: (r.querySelector('[data-row-total]') || {}).innerText })));
-    check(rows.map(r => r.name).join() === 'Zz Truck A,Zz Truck B,Zz Quotes,Needs a Look', 'rows ' + rows.map(r => r.name));
+    check(rows.map(r => r.name).join() === 'Zz Truck A,Zz Truck B,Zz Quotes,Needs a look', 'rows ' + rows.map(r => r.name));
     const A = rows[0];
     check(A.cells.length === 6 && A.cells[0] === 'Open' && A.cells[1] === 'Open' && /Zz Wednesday Customer/.test(A.cells[2]) && /\$120\.00/.test(A.cells[2]), 'Truck A cells ' + JSON.stringify(A.cells));
     check(/9:00 AM Zz Early Customer/.test(A.cells[4]) && /2 jobs/.test(A.cells[4]) && /\$300\.50/.test(A.cells[4]) && !/Canceled/.test(A.cells[4]), 'Truck A Friday ' + A.cells[4]);

@@ -748,7 +748,9 @@ html[data-role="field"] #home [onclick*="goTo('pricing')"] { display: none !impo
 
 /* =========================================================== motion preferences */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+  /* Gentler, not zero: nothing slides, grows or loops, but colours and fades still show what changed. */
+  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important;
+    transition-property: color, background-color, border-color, opacity, box-shadow, fill, stroke !important; transition-duration: .15s !important; }
 }
 
 /* small prompts made by scripts */

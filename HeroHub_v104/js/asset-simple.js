@@ -93,7 +93,7 @@
     if(!listEl) return;
     var row = function(i){
       var k = assetHtml(key(i.item)), u = assetHtml(i.unit || '');
-      return '<div class="hq-supply' + (lowF(i) ? ' is-low' : '') + '"><button type="button" class="hq-supply-name" onclick="assetConsumableEdit(&quot;' + k + '&quot;)" title="Edit details"><strong>' + assetHtml(i.item || 'Supply') + '</strong><span>Reorder at ' + assetHtml(i.threshold) + ' ' + u + (i.date ? ' · updated ' + assetHtml(i.date) : '') + (i.notes ? ' · ' + assetHtml(i.notes) : '') + '</span></button>'
+      return '<div class="hq-supply' + (lowF(i) ? ' is-low' : '') + '"><button type="button" class="hq-supply-name" onclick="assetConsumableEdit(&quot;' + k + '&quot;)" title="Edit details"><strong>' + assetHtml(i.item || 'Supply') + '</strong><span>Reorder at ' + assetHtml(i.threshold) + ' ' + u + (i.date ? ', updated ' + assetHtml(i.date) : '') + (i.notes ? ', ' + assetHtml(i.notes) : '') + '</span></button>'
         + '<div class="hq-supply-qty"><button type="button" class="m-icon-btn" aria-label="One less ' + assetHtml(i.item) + '" onclick="assetConsumableAdjust(&quot;' + k + '&quot;,-1)">−</button><span><strong>' + assetHtml(i.qty) + '</strong> ' + u + '</span><button type="button" class="m-icon-btn" aria-label="One more ' + assetHtml(i.item) + '" onclick="assetConsumableAdjust(&quot;' + k + '&quot;,1)">+</button></div></div>';
     };
     listEl.innerHTML = items.length

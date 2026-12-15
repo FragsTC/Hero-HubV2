@@ -48,7 +48,7 @@
     var mon = d0.getFullYear() + '-' + String(d0.getMonth() + 1).padStart(2, '0') + '-' + String(d0.getDate()).padStart(2, '0');
     list.forEach(function(d){
       var hit = FI.insp.filter(function(x){ return x && norm(x.truck) === norm(d.name) && x.date >= mon && x.date <= t; }).sort(function(a, b){ return String(a.date).localeCompare(String(b.date)); })[0];
-      out[norm(d.name)] = hit ? { key: hit.date === mon ? 'done' : 'late', label: hit.date === mon ? 'Done Mon' : 'Late · ' + DAY3[new Date(hit.date + 'T12:00:00').getDay()] } : { key: t === mon ? 'due' : 'idle', label: t === mon ? 'Due Mon' : '' };
+      out[norm(d.name)] = hit ? { key: hit.date === mon ? 'done' : 'late', label: hit.date === mon ? 'Done Mon' : 'Late, ' + DAY3[new Date(hit.date + 'T12:00:00').getDay()] } : { key: t === mon ? 'due' : 'idle', label: t === mon ? 'Due Mon' : '' };
     });
     return out;
   }
@@ -79,7 +79,7 @@
   function issues(){ return TRUCK_CHECKS.filter(function(c){ return FI.ck[c.label] === 'issue'; }).map(function(c){ return c.label; }); }
   function answered(){ return TRUCK_CHECKS.filter(function(c){ return FI.ck[c.label]; }).length; }
   function outcome(){ return truckInspectionOutcome(checks(), notesText()); }
-  function notesText(){ return [String(FI.notes || '').trim()].concat(issues().map(function(l){ var n = String(FI.notesBy[l] || '').trim(); return n ? l + ': ' + n : ''; })).filter(Boolean).join(' · '); }
+  function notesText(){ return [String(FI.notes || '').trim()].concat(issues().map(function(l){ var n = String(FI.notesBy[l] || '').trim(); return n ? l + ': ' + n : ''; })).filter(Boolean).join(', '); }
   var urls = new WeakMap();
   function photoUrl(f){ var u = urls.get(f); if(!u){ try{ u = URL.createObjectURL(f); urls.set(f, u); }catch(e){ u = ''; } } return u; }
   function ckRow(c, i){
@@ -113,7 +113,7 @@
       if(st.oos){ status = ['bad', 'Out of service']; }
       else if(st.inactive){ status = ['bad', 'In the shop']; }
       else if(wk && wk.key === 'done'){ status = ['ok', 'Inspected Mon']; }
-      else if(wk && wk.key === 'late'){ status = ['ok', wk.label.replace('Late · ', 'Inspected ')]; }
+      else if(wk && wk.key === 'late'){ status = ['ok', wk.label.replace('Late, ', 'Inspected ')]; }
       else if(wk && wk.key === 'failed'){ status = ['warn', 'Needs review']; }
       else if(cur){ status = ['pri', 'Inspecting now']; }
       else if(wk && wk.key === 'missed'){ status = ['bad', 'Missed Monday']; }
@@ -124,7 +124,7 @@
       var tone = { ok: 'ok', bad: 'out', warn: 'rev', pri: 'due', '': 'due' }[status[0]] || 'due'; pills.push(tone);
       var why = (st.oos || st.shop) && st.issues.length ? (st.issues[0].note || st.issues[0].label) : '';
       if(st.shop) pills.out = (pills.out || []).concat([{ name: d.name, why: why, shop: !st.oos }]);
-      var phLine = (why || (inWeek && status[0] === 'ok' ? status[1] : status[1])) + (st.hours ? ' · ' + hrsTxt(st.hours.value) + ' hrs' : '');
+      var phLine = (why || (inWeek && status[0] === 'ok' ? status[1] : status[1])) + (st.hours ? ', ' + hrsTxt(st.hours.value) + ' hrs' : '');
       var phTile = '<span class="gx-tl gx-' + tone + '" aria-hidden="true">' + esc(f.truckNo(d.name)) + '</span>';
       var lastId = st.last ? esc(String(st.last.id)) : '', phAct;
       if(st.oos || st.shop) phAct = '<button type="button" class="gx-st r" onclick="' + (st.oos && mgr() ? 'fiReview(\'' + esc(String(st.oos.id)) + '\')' : lastId ? 'fiView(\'' + lastId + '\')' : '') + '" aria-label="' + esc(d.name) + ' is ' + status[1].toLowerCase() + '">Out</button>';
@@ -142,7 +142,7 @@
       return '<div class="fl-row' + (st.shop ? ' bad' : '') + (cur ? ' me' : '') + '">' + phTile + '<span class="fl-art">' + f.truckArt(d.name, d.kind, 72) + '</span>' +
         '<span class="fl-id"><strong>' + esc(d.name) + '</strong><small>' + esc(f.subtitle(d)) + '</small><small class="gx-ln">' + esc(phLine) + '</small><span class="fx-pill ' + status[0] + '"><span class="d"></span>' + status[1] + '</span>' + (MT() ? MT().badge(d.name, FI.insp) : '') + '</span>' +
         '<span class="fl-cs"><span class="fl-c st"><span class="lbl">Status</span><span class="fx-pill ' + status[0] + '"><span class="d"></span>' + status[1] + '</span></span>' +
-        '<span class="fl-c"><span class="lbl">Last inspection</span><b><span class="fx-dot ' + lr.dot + '"></span>' + (st.last ? esc(f.when(st.last.date, st.last.date === t ? st.last.ts : 0, st.last.date === t)) : 'None') + '</b><small>' + esc(lr.text) + (who ? ' · ' + esc(who) : '') + '</small></span>' +
+        '<span class="fl-c"><span class="lbl">Last inspection</span><b><span class="fx-dot ' + lr.dot + '"></span>' + (st.last ? esc(f.when(st.last.date, st.last.date === t ? st.last.ts : 0, st.last.date === t)) : 'None') + '</b><small>' + esc(lr.text) + (who ? ', ' + esc(who) : '') + '</small></span>' +
         '<span class="fl-c"><span class="lbl">Engine hours</span>' + hrs + '</span>' +
         '<span class="fl-c"><span class="lbl">Repairs</span>' + (R() ? R().badge(reps) : iss ? '<span class="fl-iss ' + (st.oos ? 'bad' : 'warn') + '">' + ic('alert-triangle', 16) + iss + ' open</span>' : '<span class="fl-iss zero">None</span>') + '</span></span>' +
         '<span class="fl-act">' + act + '</span><span class="gx-act">' + phAct + '</span></div>';
@@ -152,7 +152,7 @@
     if(window.hqTruckWeek && window.hqTruckWeek.summary && wkList.length){ var sm = window.hqTruckWeek.summary(wkList); done = sm.done; total = sm.need; }
     else done = list.filter(function(d){ return inspectedThisWeek(wks[norm(d.name)]); }).length;
     togo = Math.max(0, total - done);
-    return heroHtml(done, total, togo, oos, pills, list.length) + '<div class="in-sec-h"><h2>Fleet this week<small class="in-due"> · Due Monday</small></h2><div><div class="in-sum"><span><span class="fx-dot ok"></span><b>' + done + '</b> inspected</span><span><span class="fx-dot idle"></span><b>' + togo + '</b> to go this week</span><span><span class="fx-dot bad"></span><b>' + oos + '</b> out of service</span></div>' +
+    return heroHtml(done, total, togo, oos, pills, list.length) + '<div class="in-sec-h"><h2>Fleet this week<small class="in-due">, Due Monday</small></h2><div><div class="in-sum"><span><span class="fx-dot ok"></span><b>' + done + '</b> inspected</span><span><span class="fx-dot idle"></span><b>' + togo + '</b> to go this week</span><span><span class="fx-dot bad"></span><b>' + oos + '</b> out of service</span></div>' +
       (F().canEditFleet() ? '<button type="button" class="fx-btn sm" onclick="HQField.editFleet()">' + ic('edit', 16) + 'Edit trucks</button>' : '') + '</div></div>' +
       '<div class="fx-card fl">' + fleetHead(done, total, togo, oos) + '<div class="fl-head" aria-hidden="true"><span></span><span>Truck</span><span>Status</span><span>Last inspection</span><span>Engine hours</span><span>Repairs</span><span></span></div>' + (rows || '<div class="fx-empty">No trucks yet.</div>') + '</div>' + moreHtml();
   }
@@ -239,7 +239,7 @@
           var s = x.s, over = s.state === 'overdue', d = s.daysLeft, m = s.milesLeft, left;
           if(over) left = d != null && d < 0 ? -d + ' day' + (d === -1 ? '' : 's') + ' late' : m != null && m <= 0 ? MT().miles(-m) + ' mi over' : 'overdue';
           else left = d != null && d <= 14 ? (d === 0 ? 'due today' : 'in ' + d + ' day' + (d === 1 ? '' : 's')) : m != null ? MT().miles(m) + ' mi to go' : 'due soon';
-          rows.push({ truck: x.r.truck, line: x.r.name + ' · ' + left, tag: over ? 'Overdue' : 'Due soon', tone: over ? 'red' : 'amber', open: 'mt' });
+          rows.push({ truck: x.r.truck, line: x.r.name + ', ' + left, tag: over ? 'Overdue' : 'Due soon', tone: over ? 'red' : 'amber', open: 'mt' });
         });
       }catch(e){}
     }
@@ -249,7 +249,7 @@
       html = '<div class="pc-h fi-ah">' + nT + ' <small>' + (nT === 1 ? 'truck' : 'trucks') + ' to sort out</small></div>' +
         '<div class="pc-rows fi-al">' + rows.slice(0, 3).map(function(r){
         return '<button type="button" class="pc-r fi-ar" data-fi-aopen="' + r.open + '" data-fi-atruck="' + esc(r.truck) + '" aria-label="' + esc(r.truck + ': ' + r.line + ', ' + r.tag.toLowerCase()) + '">' +
-          '<span class="pc-ic fi-aav is-' + r.tone + '" aria-hidden="true">' + esc(f.truckNo(r.truck)) + '</span><span class="pc-t"><b>' + esc(r.truck) + '</b><span><em' + (r.tone === 'amber' ? ' class="is-y"' : '') + '>' + esc(r.tag) + '</em>, ' + esc(r.line) + '</span></span>' +
+          '<span class="pc-ic fi-aav is-' + r.tone + '" aria-hidden="true">' + esc(f.truckNo(r.truck)) + '</span><span class="pc-t"><b><span class="hq-plate">' + esc(r.truck) + '</span></b><span><em' + (r.tone === 'amber' ? ' class="is-y"' : '') + '>' + esc(r.tag) + '</em>, ' + esc(r.line) + '</span></span>' +
           ic('chevron-right', 16) + '</button>';
       }).join('') + '</div>';
     } else {
@@ -278,7 +278,7 @@
     var must = [], rig = [];
     TRUCK_CHECKS.forEach(function(c, i){ (c.grounding ? must : rig).push(ckRow(c, i)); });
     var list = trucks(), inList = list.some(function(t){ return t.name === FI.truck; }), lm = (FI.truck && MT() ? MT().current(FI.truck, FI.insp) : null);
-    return '<section class="fx-card in-form" id="fi-form" aria-labelledby="fi-form-t"><div class="in-form-h">' + f.truckArt(FI.truck || 'Truck', d.kind, 76) + '<div><h3 id="fi-form-t">New inspection' + (FI.truck ? ' · ' + esc(FI.truck) : '') + '</h3><p>Weekly vehicle / equipment inspection</p></div><span class="fx-pill" id="fi-count">' + answered() + ' of ' + n + ' checked</span><button type="button" class="gx-x gx-only" aria-label="Close" onclick="fiSheetClose()">' + ic('x', 20) + '</button></div>' +
+    return '<section class="fx-card in-form" id="fi-form" aria-labelledby="fi-form-t"><div class="in-form-h">' + f.truckArt(FI.truck || 'Truck', d.kind, 76) + '<div><h3 id="fi-form-t">New inspection' + (FI.truck ? ', ' + esc(FI.truck) : '') + '</h3><p>Weekly vehicle / equipment inspection</p></div><span class="fx-pill" id="fi-count">' + answered() + ' of ' + n + ' checked</span><button type="button" class="gx-x gx-only" aria-label="Close" onclick="fiSheetClose()">' + ic('x', 20) + '</button></div>' +
       '<div class="in-form-b"><div class="in-fields n5">' +
       '<div class="fx-field"><label for="fi-emp">Employee</label>' + (mgr() ? staffSelect() : '<input class="fx-input" id="fi-emp" value="' + esc(FI.person.employee) + '" readonly title="Records are filed under your login">') + '</div>' +
       '<div class="fx-field"><label for="fi-truck">Truck / Vehicle</label><select class="fx-input" id="fi-truck" onchange="fiTruck(this.value)">' + list.map(function(t){ var st = state(t.name); return '<option value="' + esc(t.name) + '"' + (t.name === FI.truck ? ' selected' : '') + '>' + esc(t.name) + (st.oos ? ' (out of service)' : st.inactive ? ' (in the shop)' : '') + '</option>'; }).join('') + (FI.truck && !inList ? '<option selected>' + esc(FI.truck) + '</option>' : '') + '<option value="__other">Other Vehicle…</option></select></div>' +
@@ -286,8 +286,8 @@
       '<div class="fx-field"><label for="fi-odo">Engine hours' + (lr ? ' <span class="fx-muted">· last ' + esc(f.fmtH(lr.value)) + ' h, ' + esc(f.when(lr.date)) + '</span>' : '') + '</label><span class="fx-suffix"><input class="fx-input" id="fi-odo" inputmode="decimal" placeholder="' + (lr ? esc(f.fmtH(lr.value)) : 'Optional') + '" value="' + esc(FI.odo) + '" oninput="fiSet(\'odo\',this.value)"><span>h</span></span></div>' +
       '<div class="fx-field"><label for="fi-miles">Truck Mileage <span class="fx-muted">· ' + (lm ? 'last ' + esc(MT().miles(lm.miles)) : 'optional') + '</span></label><span class="fx-suffix"><input class="fx-input" id="fi-miles" inputmode="numeric" autocomplete="off" placeholder="' + (lm ? esc(MT().miles(lm.miles)) : 'Optional') + '" value="' + esc(FI.miles) + '" oninput="fiSet(\'miles\',this.value)"><span>mi</span></span></div></div>' +
       '<div class="in-ck-top"><h4>Pre-trip checklist</h4><div>' + (isAdmin() && window.hqTruckChecklistEdit ? '<button type="button" class="fx-btn sm ghost" onclick="hqTruckChecklistEdit()">' + ic('edit', 16) + 'Edit checklist</button>' : '') + '<button type="button" class="fx-btn sm" onclick="fiRestPassed()">' + ic('check', 16) + 'Mark the rest passed</button></div></div>' +
-      (must.length ? '<div class="ck-group-h"><h4>Must Pass</h4><span>A fail takes the truck out of service</span></div><div class="ck-list">' + must.join('') + '</div>' : '') +
-      (rig.length ? '<div class="ck-group-h"><h4>Truck &amp; Rig</h4><span>Issues go to a manager</span></div><div class="ck-list">' + rig.join('') + '</div>' : '') +
+      (must.length ? '<div class="ck-group-h"><h4>Must pass</h4><span>A fail takes the truck out of service</span></div><div class="ck-list">' + must.join('') + '</div>' : '') +
+      (rig.length ? '<div class="ck-group-h"><h4>Truck &amp; rig</h4><span>Issues go to a manager</span></div><div class="ck-list">' + rig.join('') + '</div>' : '') +
       '<div class="fx-field" style="margin-top:20px"><label for="fi-notes">Issues / Notes</label><textarea class="fx-input" id="fi-notes" rows="3" placeholder="Anything damaged, missing, low, or unsafe?" oninput="fiSet(\'notes\',this.value)">' + esc(FI.notes) + '</textarea></div></div>' +
       '<div class="in-form-f">' + bannerHtml() + '<button type="button" class="fx-btn primary lg' + (outcome().grounded && TRUCK_CHECKS.some(function(c){ return c.grounding && FI.ck[c.label] === 'issue'; }) ? ' danger' : '') + '" id="fi-submit" onclick="fiSubmit()">Submit inspection</button></div></section>';
   }
@@ -304,14 +304,14 @@
         var x = i.insp, file = (i.files || [])[0];
         var tag = x.status === 'Out of Service' && i.must ? '<span class="fx-pill bad"><span class="d"></span>Grounded</span>' : '<span class="fx-pill warn"><span class="d"></span>Open</span>';
         var by = String(x.employee || '').split(/\s+/); by = by[0] + (by[1] ? ' ' + by[1].charAt(0) + '.' : '');
-        return '<div class="is-i"><span class="is-ph"' + (file && file.path ? ' data-b="' + esc(file.bucket || 'hub-asset-uploads') + '" data-p="' + esc(file.path) + '"' : '') + '>' + ic(file ? 'camera' : 'alert-triangle', 20) + '</span><div><strong>' + esc(i.note || i.label || 'Note on inspection') + '</strong><small>' + esc(x.truck) + (i.label ? ' · ' + esc(cn(i.label)) + (i.must ? ' · must pass' : '') : ' · note on inspection') + '</small>' +
+        return '<div class="is-i"><span class="is-ph"' + (file && file.path ? ' data-b="' + esc(file.bucket || 'hub-asset-uploads') + '" data-p="' + esc(file.path) + '"' : '') + '>' + ic(file ? 'camera' : 'alert-triangle', 20) + '</span><div><strong>' + esc(i.note || i.label || 'Note on inspection') + '</strong><small>' + esc(x.truck) + (i.label ? ', ' + esc(cn(i.label)) + (i.must ? ', must pass' : '') : ', note on inspection') + '</small>' +
           '<div class="meta">' + tag + '<small>' + esc(by) + ', ' + esc(f.when(x.date)) + '</small>' + (mgr() ? '<button type="button" class="fx-link" onclick="fiReview(\'' + esc(String(x.id)) + '\')">Resolve</button>' : '') + '</div></div></div>';
       }).join('') : '<div class="fx-empty"><strong>No open issues</strong>Every truck’s last inspection passed or was resolved.</div>') + '</section>';
   }
   function recentHtml(){
     var f = F(), rows = FI.insp.slice().sort(function(a, b){ return (b.ts || 0) - (a.ts || 0); }).slice(0, 5);
     return '<section class="fx-card is" aria-labelledby="fi-rec-t"><div class="is-h"><h3 id="fi-rec-t">Recent inspections</h3><button type="button" class="fx-link" onclick="fiHistory(\'\')">History</button></div>' +
-      (rows.length ? rows.map(function(x){ var lr = f.lastResult(x); return '<button type="button" class="hs-i" onclick="fiView(\'' + esc(String(x.id)) + '\')"><span class="fx-dot ' + lr.dot + '"></span><span><strong>' + esc(x.truck) + '</strong><small>' + esc(x.employee || '—') + ' · ' + esc(lr.text) + '</small></span><span class="t">' + esc(f.when(x.date, x.ts, true)) + '</span></button>'; }).join('') : '<div class="fx-empty">No inspections yet.</div>') + '</section>';
+      (rows.length ? rows.map(function(x){ var lr = f.lastResult(x); return '<button type="button" class="hs-i" onclick="fiView(\'' + esc(String(x.id)) + '\')"><span class="fx-dot ' + lr.dot + '"></span><span><strong>' + esc(x.truck) + '</strong><small>' + esc(x.employee || '—') + ', ' + esc(lr.text) + '</small></span><span class="t">' + esc(f.when(x.date, x.ts, true)) + '</span></button>'; }).join('') : '<div class="fx-empty">No inspections yet.</div>') + '</section>';
   }
 
   // ---------- render ----------
@@ -411,9 +411,9 @@
     var f = F(), d = $('fd-insp-view');
     if(!d){ d = document.createElement('div'); d.id = 'fd-insp-view'; d.className = 'sa-dialog fd-view'; d.hidden = true; document.body.appendChild(d); d.addEventListener('click', function(e){ if(e.target === d) truckCloseDialog(d); }); }
     var issues = f.issueList(x), lr = f.lastResult(x);
-    d.innerHTML = '<div class="sa-dialog-card" role="dialog" aria-modal="true" aria-labelledby="fd-iv-t"><div class="sa-dialog-head"><h5 id="fd-iv-t">' + esc(x.truck) + ' · ' + esc(f.when(x.date, x.ts, true)) + '</h5><button type="button" class="m-icon-btn" aria-label="Close" data-x>' + ic('x', 22) + '</button></div><div class="sa-dialog-body">' +
+    d.innerHTML = '<div class="sa-dialog-card" role="dialog" aria-modal="true" aria-labelledby="fd-iv-t"><div class="sa-dialog-head"><h5 id="fd-iv-t">' + esc(x.truck) + ', ' + esc(f.when(x.date, x.ts, true)) + '</h5><button type="button" class="m-icon-btn" aria-label="Close" data-x>' + ic('x', 22) + '</button></div><div class="sa-dialog-body">' +
       '<dl><dt>Result</dt><dd><span class="fx-dot ' + lr.dot + '"></span> ' + esc(x.status || 'Complete') + '</dd><dt>Employee</dt><dd>' + esc(x.employee || '—') + '</dd><dt>Engine Hours</dt><dd>' + esc(x.odometer || '—') + '</dd>' + (x.mileage ? '<dt>Truck Mileage</dt><dd>' + esc(MT() ? MT().miles(x.mileage) : x.mileage) + ' mi</dd>' : '') +
-      '<dt>Checklist</dt><dd>' + (x.checks || []).length + ' passed' + ((x.failedItems || []).length ? ', ' + x.failedItems.length + ' not passed' : '') + '</dd>' + (x.status === 'Resolved' ? '<dt>Resolved</dt><dd>' + esc(x.resolvedBy || '') + (x.resolutionNote ? ' · ' + esc(x.resolutionNote) : '') + '</dd>' : '') + '</dl>' +
+      '<dt>Checklist</dt><dd>' + (x.checks || []).length + ' passed' + ((x.failedItems || []).length ? ', ' + x.failedItems.length + ' not passed' : '') + '</dd>' + (x.status === 'Resolved' ? '<dt>Resolved</dt><dd>' + esc(x.resolvedBy || '') + (x.resolutionNote ? ', ' + esc(x.resolutionNote) : '') + '</dd>' : '') + '</dl>' +
       (issues.length ? '<ul>' + issues.map(function(i){ return '<li>' + (i.label ? '<strong>' + esc(cn(i.label)) + '</strong>' + (i.must ? ' (must pass)' : '') + (i.note ? ': ' : '') : '') + esc(i.note) + (i.files && i.files.length && typeof assetFileLinks === 'function' ? assetFileLinks(i.files) : '') + '</li>'; }).join('') + '</ul>' : '<p class="fx-help">No issues noted.</p>') +
       '<div class="fo-dialog-actions">' + (mgr() && truckOpenStatus(x.status) ? '<button type="button" class="btn-secondary" data-r>Mark resolved</button>' : '') + '<button type="button" class="btn-primary" data-x>Close</button></div></div></div>';
     d.querySelectorAll('[data-x]').forEach(function(b){ b.onclick = function(){ truckCloseDialog(d); }; });
@@ -447,7 +447,7 @@
       var head = none ? 'Nothing is checked yet. Submit anyway?' : left.length + ' of ' + TRUCK_CHECKS.length + ' checks aren’t answered. Submit anyway?';
       var body = (none ? 'Every check' : 'Those checks') + ' will be saved as not passed' + (grounds ? ', and ' + t + ' goes out of service until a manager clears it.' : ' and sent to a manager for review.');
       FI.busy = true;
-      var go = false; try{ go = await hqConfirm(head + '\n\n' + body, { ok: 'Submit Anyway', cancel: 'Keep Checking', danger: grounds }); }finally{ FI.busy = false; }
+      var go = false; try{ go = await hqConfirm(head + '\n\n' + body, { ok: 'Submit anyway', cancel: 'Keep checking', danger: grounds }); }finally{ FI.busy = false; }
       if(!go) return;
     }
     var btn = $('fi-submit'); FI.busy = true; if(btn){ btn.disabled = true; btn.textContent = 'Saving…'; }

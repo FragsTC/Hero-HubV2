@@ -118,7 +118,7 @@ const CASES = {
     check(/Linda Johnson/.test(t) && /Oak Ridge Church/.test(t), 'open rows missing');
     const openTxt = await s.page.innerText('#touchups-root .tu-a-open');
     check(!/Hillcrest Apts/.test(openTxt), 'fixed row shows in the open tab');
-    check(/Touch-Ups by Week/i.test(t) && /Problems and Fixes/i.test(t), 'hub sections missing');
+    check(/Touch-Ups by Week/i.test(t) && /Problems and fixes/i.test(t), 'hub sections missing');
     const n = await s.page.evaluate(() => (document.querySelector('[data-go="touchups"] .m-nav-badge') || {}).textContent || '');
     check(/^\s*2\s*$/.test(n), 'nav badge should be 2 open, got "' + n + '"');
     await s.page.screenshot({ path: path.join(SHOTS, 'mgr-desktop.png') });
@@ -199,7 +199,7 @@ const CASES = {
     const fx = busyFx();
     const s = await setup(browser, { viewport: VPX.wide, rows: fx.rows, extra: fx });
     const t = await s.page.innerText('#touchups-root');
-    ['Touch-Ups by Week', 'By Cause', 'Open Touch-Ups', 'By Tech', 'Where Misses Cluster', 'Repeat Homes', 'Problems and Fixes'].forEach(h => check(new RegExp(h, 'i').test(t), 'missing ' + h));
+    ['Touch-Ups by Week', 'By cause', 'Open Touch-Ups', 'By Tech', 'Where misses cluster', 'Repeat homes', 'Problems and fixes'].forEach(h => check(new RegExp(h, 'i').test(t), 'missing ' + h));
     check(await s.page.$$eval('.tu-only-desk .tu-col', l => l.length) === 26, 'chart should have 26 weeks');
     check(/open/.test(await s.page.innerText('.tu-thin')), 'thin counts missing');
     check(/Cost: \$[\d,]+, about \d+ hrs/.test(t), 'cost line missing: ' + (t.match(/Cost[^\n]*/) || [''])[0]);
@@ -229,7 +229,7 @@ const CASES = {
     await s.page.click('[data-tu-pat="0"]'); await wait(s.page, 600);
     check((await s.page.$eval('#tp-title', e => e.value)).length > 3, 'pattern did not prefill the title');
     await s.page.fill('#tp-fix', 'Sills line on the end-of-job check');
-    await sheetBtn(s.page, 'Log Problem').click(); await wait(s.page, 800);
+    await sheetBtn(s.page, 'Log problem').click(); await wait(s.page, 800);
     const c = (await calls(s.page)).find(x => x.op === 'rpc' && x.fn === 'hub_touchup_problem_save');
     check(c && c.args.p_id === null && c.args.p.fix === 'Sills line on the end-of-job check' && c.args.p.link.length >= 2 && c.args.p.status === 'investigating', 'save rpc wrong ' + JSON.stringify(c && c.args));
     check(!(await s.page.innerText('.tu-pats').catch(() => '')).includes(title), 'pattern still shows after opening a problem');
@@ -248,7 +248,7 @@ const CASES = {
   async hub_cost(browser) {
     const fx = busyFx();
     const s = await setup(browser, { viewport: VPX.wide, rows: fx.rows, extra: Object.assign({}, fx, { rate: 0 }) });
-    check(/Set Labor Rate/i.test(await s.page.innerText('.tu-tools')), 'no rate prompt');
+    check(/Set labor rate/i.test(await s.page.innerText('.tu-tools')), 'no rate prompt');
     await s.page.click('[data-tu-rate]'); await wait(s.page, 500);
     await s.page.fill('#tu-rate', '40');
     await sheetBtn(s.page, 'Save').click(); await wait(s.page, 500);

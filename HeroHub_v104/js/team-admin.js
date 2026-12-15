@@ -259,7 +259,9 @@
     var line = [on ? on + ' online now' : 'No one online right now'];
     if(work && cc.off) line.push(cc.off + ' off today');
     host.innerHTML = window.hqHero ? swap(window.hqHero({ icon: 'users', title: 'Team Directory', sub: all.length + (all.length === 1 ? ' person' : ' people'), cls: 'pgx-team-hero' + (still ? ' pgx-still' : ''),
-      body: big + '<div class="pgx-faces" aria-hidden="true">' + faces + '</div><div class="pgx-hsub">' + esc(line.join(' · ')) + '</div>', aside: ph ? offAside(wk) : null })) : '';
+      body: big + '<div class="pgx-faces" aria-hidden="true">' + faces + '</div><div class="pgx-hsub">' + esc(line.join(', ')) + '</div>' +
+        // The page's job: find someone (or, for admins, add someone).
+        '<div class="pgh-acts"><button type="button" data-pgx-find>' + ic('search', 18) + 'Find someone</button>' + (isAdmin() ? '<button type="button" onclick="hqTeamAdd()">Add person</button>' : '') + '</div>', aside: ph ? offAside(wk) : null })) : '';
   }
 
   // ---- Who's off (Duo side card, css/page-hero.css "hero fill: team"): approved time off (and, for managers, requests
@@ -576,9 +578,9 @@
     }).join('') + '</div>' + (shown < g.length ? '<div class="pgh-sub pgx-gl-rest">Everything else is clear.</div>' : '');
     var repair = inv.filter(function(i){ return i.status === 'Needs Repair'; });
     var att = repair.slice(0, 4).map(function(i){ var h = (i.history || [])[(i.history || []).length - 1] || {}, by = h.employee || h.createdBy, d = i.lastDate || h.date;
-        return { ic: 'tool', tone: 'peach', t: (i.asset || i.tag) + ' needs repair', s: [by ? 'Reported by ' + short(by) : (i.notes || 'Needs a look'), d ? dayShort(d) : ''].filter(Boolean).join(' · '), a: 'Fix', go: 'repair' }; })
+        return { ic: 'tool', tone: 'peach', t: (i.asset || i.tag) + ' needs repair', s: [by ? 'Reported by ' + short(by) : (i.notes || 'Needs a look'), d ? dayShort(d) : ''].filter(Boolean).join(', '), a: 'Fix', go: 'repair' }; })
       .concat(reqs.slice(0, 4).map(function(r){ var w = r.submittedTs ? Math.floor((Date.now() - r.submittedTs) / 864e5) : -1;
-        return { ic: 'calendar-event', tone: 'butter', t: short(r.employee || 'Someone') + ' asked for ' + dates(r) + ' off', s: [r.hours ? r.hours + ' hrs' : 'Time off', w < 0 ? '' : w < 1 ? 'sent today' : 'waiting ' + w + (w === 1 ? ' day' : ' days')].filter(Boolean).join(' · '), a: 'Review', go: 'timeoff' }; }))
+        return { ic: 'calendar-event', tone: 'butter', t: short(r.employee || 'Someone') + ' asked for ' + dates(r) + ' off', s: [r.hours ? r.hours + ' hrs' : 'Time off', w < 0 ? '' : w < 1 ? 'sent today' : 'waiting ' + w + (w === 1 ? ' day' : ' days')].filter(Boolean).join(', '), a: 'Review', go: 'timeoff' }; }))
       .concat(trucksOut.slice(0, 4).map(function(x){ return { ic: 'truck', tone: 'peach', t: x.truck + ' is out of service', s: String(x.notes || '').trim() || (x.groundingFailed || x.failedItems || []).join(', ') || 'Failed inspection', a: 'Open', go: 'truck' }; }));
     // Needs attention and Recent activity as Home-style cards (css/pp-cards.css): a headline, a dot legend, then rows
     // in soft panels; a row that does something is the whole row, with a chevron.
@@ -591,12 +593,12 @@
         : '<div class="pc-h">Nothing needs you</div><div class="pc-s">Repairs, time off requests and trucks out of service show up here.</div>') + '</section>';
     var allToday = log.every(function(e){ return day(e.date || e.ts) === 'Today'; });
     var actHtml = log.length ? '<section class="pc pc-b pgx-pc-act" aria-label="Recent activity"><div class="pc-top"><span class="pc-l">Recent activity, ' + (allToday ? 'today' : 'latest') + '</span></div><div class="pc-rows">' + log.map(function(e, i){
-      var who = short(e.employee || e.createdBy || 'Someone'), tone = toneOf(who), v = verb(e), thing = String(e.asset || e.tag || 'equipment'), what = v ? v + (e.type === 'Assign Truck' ? ' ' + thing + (e.truck ? ' on ' + e.truck : '') : ' the ' + thing.charAt(0).toLowerCase() + thing.slice(1)) : String(e.type || 'Updated').toLowerCase() + ' · ' + thing;
+      var who = short(e.employee || e.createdBy || 'Someone'), tone = toneOf(who), v = verb(e), thing = String(e.asset || e.tag || 'equipment'), what = v ? v + (e.type === 'Assign Truck' ? ' ' + thing + (e.truck ? ' on ' + e.truck : '') : ' the ' + thing.charAt(0).toLowerCase() + thing.slice(1)) : String(e.type || 'Updated').toLowerCase() + ', ' + thing;
       return '<div class="pc-r pgx-row" style="--i:' + i + '"><span class="pgx-av is-' + tone + '">' + esc(ini(who)) + '</span><span class="pc-t"><b>' + esc(who) + '</b><span>' + esc(what.charAt(0).toUpperCase() + what.slice(1)) + '</span></span><span class="pgx-when">' + esc(e.date ? day(e.date) : e.ts ? day(e.ts) : '') + '</span></div>';
     }).join('') + '</div></section>' : '';
     host.innerHTML = window.hqHero({ icon: 'shield-check', title: 'Admin', sub: 'Today at a glance', cls: 'pgx-admin-hero' + (still ? ' pgx-still' : ''), body: glance })
       + '<div class="pgx-admin-body' + (host.__body ? ' pgx-still' : '') + '">' + (ready ? attHtml + actHtml : '')
-      + '<button type="button" class="pgx-ghost" data-pgx-team>' + ic('users', 20) + 'Open Team</button>'
+      + '<button type="button" class="pgx-ghost" data-pgx-team>' + ic('users', 20) + 'Open team</button>'
       + (document.getElementById('hq-wording') ? '<button type="button" class="pgx-ghost is-quiet" data-pgx-wording aria-expanded="' + scr.classList.contains('pgx-wording') + '">' + ic('edit', 20) + 'Edit wording</button>' : '') + '</div>';
     if(ready) host.__body = true;
     if(count && window.hqHero.phone()){

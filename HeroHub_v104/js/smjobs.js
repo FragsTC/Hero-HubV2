@@ -232,7 +232,7 @@
     return window.hqHero ? window.hqHero({ icon: 'calendar-event', title: 'Jobs', sub: sub || '', body: body || '', cls: 'pgx-smj' }) : '';
   }
   function emptyCard(title, text, retry){
-    return '<section class="smj-card smj-plain">' + window.hqEmpty({ title: title, text: text, action: retry ? { label: 'Try Again', icon: false, attrs: 'data-sj="retry"' } : null }) + '</section>';
+    return '<section class="smj-card smj-plain">' + window.hqEmpty({ title: title, text: text, action: retry ? { label: 'Try again', icon: false, attrs: 'data-sj="retry"' } : null }) + '</section>';
   }
   function render(){
     var box = root(); if(!box) return;
@@ -293,12 +293,12 @@
   function notesHtml(j){
     var cust = String(j.cust_notes == null ? '' : j.cust_notes).trim();
     var ints = (Array.isArray(j.int_notes) ? j.int_notes : []).map(function(x){ return String(x == null ? '' : x).trim(); }).filter(Boolean);
-    return (cust ? '<div class="smj-notes" data-sj-notes="cust"><h4>Customer Notes</h4><p>' + rich(cust) + '</p></div>' : '') +
-      (ints.length ? '<div class="smj-notes is-int" data-sj-notes="int"><h4>Internal Notes</h4>' + ints.map(function(x){ return '<p>' + rich(x) + '</p>'; }).join('') + '</div>' : '');
+    return (cust ? '<div class="smj-notes" data-sj-notes="cust"><h4>Customer notes</h4><p>' + rich(cust) + '</p></div>' : '') +
+      (ints.length ? '<div class="smj-notes is-int" data-sj-notes="int"><h4>Internal notes</h4>' + ints.map(function(x){ return '<p>' + rich(x) + '</p>'; }).join('') + '</div>' : '');
   }
   function jobHtml(j, mgrView){
     var t = Date.parse(j.start), c = j.cust || {}, me = S.as ? S.as.uid : uid();
-    var when = clock(t) + (dur(j.dur) ? ' · ' + dur(j.dur) : '');
+    var when = clock(t) + (dur(j.dur) ? ', ' + dur(j.dur) : '');
     var addr = [c.street, c.city].map(function(x){ return String(x || '').trim(); }).filter(Boolean).join(', ');
     var q = [c.street, c.city, c.zip].map(function(x){ return String(x || '').trim(); }).filter(Boolean).join(', ');
     var digits = String(c.phone || '').replace(/\D/g, '');
@@ -338,8 +338,8 @@
     var t = Date.parse(j.start), c = j.cust || {}, hasTotal = j.total != null && isFinite(Number(j.total)) && !(groupOf(j) || {}).cal;
     var chips = (isCanceled(j) ? '<span class="smj-chip bad">Canceled</span>' : j.status === 3 ? '<span class="smj-chip ok">Done</span>' : '') +
       lookChips(j);
-    return '<button type="button" class="smj-row' + (isCanceled(j) ? ' is-cancel' : '') + '" data-sj-open="' + esc(j.id) + '"><span class="r1"><span class="smj-when">' + esc(clock(t) + (dur(j.dur) ? ' · ' + dur(j.dur) : '')) + '</span><span class="smj-chips">' + chips + '</span></span>' +
-      '<span class="r2" data-no-tc>' + esc(c.name || 'No name') + (c.city ? ' · ' + esc(c.city) : '') + '</span>' +
+    return '<button type="button" class="smj-row' + (isCanceled(j) ? ' is-cancel' : '') + '" data-sj-open="' + esc(j.id) + '"><span class="r1"><span class="smj-when">' + esc(clock(t) + (dur(j.dur) ? ', ' + dur(j.dur) : '')) + '</span><span class="smj-chips">' + chips + '</span></span>' +
+      '<span class="r2" data-no-tc>' + esc(c.name || 'No name') + (c.city ? ', ' + esc(c.city) : '') + '</span>' +
       '<span class="r3"><span>' + esc(j.service || '') + '</span><span>' + (hasTotal ? money(j.total) : '') + '</span></span></button>';
   }
   // Jobs that cannot go on a truck or calendar column (set up wrong in ServiceMinder) go to Needs a Look.
@@ -364,7 +364,7 @@
     return { look: look, list: order.map(function(id){ return groups[id]; }) };
   }
   function lookHtml(look){
-    return look.length ? '<section class="smj-card smj-look" aria-label="Needs a Look"><h2>Needs a Look</h2><p>These jobs are set up wrong in ServiceMinder. Fix them there.</p>' + look.map(rowHtml).join('') + '</section>' : '';
+    return look.length ? '<section class="smj-card smj-look" aria-label="Needs a look"><h2>Needs a look</h2><p>These jobs are set up wrong in ServiceMinder. Fix them there.</p>' + look.map(rowHtml).join('') + '</section>' : '';
   }
   function titleFor(v){
     var k = S.mday;
@@ -441,7 +441,7 @@
     var hours = ''; for(var h = h0; h <= h1; h++) hours += '<span data-hour style="top:' + y(h * 60) + 'px">' + hourText(h) + '</span>';
     var heads = cols.map(function(c){
       var t = tally(c.g.jobs);
-      return '<div class="smj-tg-h" data-col-head><h3 data-no-tc title="' + esc(c.g.name) + '">' + esc(c.g.name) + '</h3><span>' + nJobs(t.n) + (c.g.cal ? '' : ' · ' + money(t.usd)) + '</span></div>';
+      return '<div class="smj-tg-h" data-col-head><h3 data-no-tc title="' + esc(c.g.name) + '">' + esc(c.g.name) + '</h3><span>' + nJobs(t.n) + (c.g.cal ? '' : ', ' + money(t.usd)) + '</span></div>';
     }).join('');
     var bodies = cols.map(function(c){
       return '<div class="smj-tg-c' + (c.g.cal ? ' is-cal' : '') + '" data-col="' + esc(c.g.name) + '" style="height:' + height + 'px">' + nowLine + c.items.map(function(it){
@@ -449,7 +449,7 @@
         var w = 100 / it.n, when = clock(Date.parse(j.start)), amt = !c.g.cal && j.total != null && isFinite(Number(j.total)) ? money(j.total) : '';
         var lines = hh < 40 ? 1 : hh < 58 ? 2 : 3, inner;
         if(lines === 1) inner = '<span class="r"><span class="t">' + esc(when) + '</span><span class="n">' + esc(cu.name || 'No name') + '</span>' + (amt ? '<span class="m">' + amt + '</span>' : '') + '</span>';
-        else inner = '<span class="r"><span class="t">' + esc(when) + (dur(j.dur) ? '<span class="l"> · ' + esc(dur(j.dur)) + '</span>' : '') + '</span>' + (amt ? '<span class="m">' + amt + '</span>' : '') + '</span>' +
+        else inner = '<span class="r"><span class="t">' + esc(when) + (dur(j.dur) ? '<span class="l">, ' + esc(dur(j.dur)) + '</span>' : '') + '</span>' + (amt ? '<span class="m">' + amt + '</span>' : '') + '</span>' +
           '<span class="n">' + esc(cu.name || 'No name') + '</span>' + (lines === 3 && cu.city ? '<span class="c">' + esc(cu.city) + '</span>' : '');
         return '<button type="button" class="smj-blk is-l' + lines + (isCanceled(j) ? ' is-cancel' : j.status === 3 ? ' is-done' : '') + '" data-sj-open="' + esc(j.id) + '" data-no-tc aria-label="' + esc(blockLabel(j, c.g)) + '" ' +
           'style="top:' + (top + 1) + 'px;height:' + hh + 'px;left:calc(' + (it.lane * w) + '% + 3px);width:calc(' + w + '% - 6px)">' + inner + '</button>';
@@ -471,7 +471,7 @@
     if(!shown.some(function(j){ return jobDay(j) === days[6]; })) days.pop();
     var g = groupsFor(shown);
     if(!g.list.length && !g.look.length) return emptyCard('Nothing booked', 'Jobs come from ServiceMinder.');
-    var rows = g.list.slice(); if(g.look.length) rows.push({ name: 'Needs a Look', look: true, jobs: g.look });
+    var rows = g.list.slice(); if(g.look.length) rows.push({ name: 'Needs a look', look: true, jobs: g.look });
     var dc = function(k){ return (k === S.today ? ' is-today' : '') + (inWin(k) ? '' : ' is-off'); };
     var html = '<div class="smj-wk-x"></div>' + days.map(function(k){
       return '<div class="smj-wk-h' + dc(k) + '" data-day="' + k + '">' + dayHead(k, '<span>' + fmtKey(k, { weekday: 'short' }) + '</span><b>' + (+k.slice(8)) + '</b>') + '</div>';
@@ -482,7 +482,7 @@
       html += '<div class="smj-wk-r" data-row="' + esc(r.name) + '"><div class="smj-wk-n' + (r.look ? ' is-look' : r.cal ? ' is-cal' : '') + '"><span data-no-tc title="' + esc(r.name) + '">' + esc(r.name) + '</span></div>' + days.map(function(k){
         var js = r.jobs.filter(function(j){ return jobDay(j) === k; }), t = tally(js);
         var body = js.length ? js.map(function(j){
-          return '<button type="button" class="smj-wj' + (isCanceled(j) ? ' is-cancel' : '') + '" data-sj-open="' + esc(j.id) + '" data-no-tc aria-label="' + esc(blockLabel(j, r.look ? { name: 'Needs a Look', cal: true } : r)) + '"><span class="t">' + esc(clock(Date.parse(j.start))) + '</span> <span class="r"><span class="n">' + esc((j.cust || {}).name || 'No name') + '</span>' + (!r.cal && hasPrice(j.total) ? '<span class="p">' + money(j.total) + '</span>' : '') + '</span></button>';
+          return '<button type="button" class="smj-wj' + (isCanceled(j) ? ' is-cancel' : '') + '" data-sj-open="' + esc(j.id) + '" data-no-tc aria-label="' + esc(blockLabel(j, r.look ? { name: 'Needs a look', cal: true } : r)) + '"><span class="t">' + esc(clock(Date.parse(j.start))) + '</span> <span class="r"><span class="n">' + esc((j.cust || {}).name || 'No name') + '</span>' + (!r.cal && hasPrice(j.total) ? '<span class="p">' + money(j.total) + '</span>' : '') + '</span></button>';
         }).join('') + (t.n ? '<span class="smj-wk-s">' + sumLine(t, !truck) + '</span>' : '') : truck && inWin(k) ? '<span class="smj-wk-o">Open</span>' : '';
         return '<div class="smj-wk-c' + dc(k) + '" data-cell="' + k + '">' + body + '</div>';
       }).join('');

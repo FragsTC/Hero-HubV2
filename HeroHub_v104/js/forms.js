@@ -220,9 +220,9 @@
     if(!window.hqHero) return '';
     var t = live[0];
     var body = t ? '<div class="gx-ftpl"><span class="gx-ftpl-ic" aria-hidden="true">' + icon(t.id === 'damage-waiver' ? 'shield-check' : 'document', 22) + '</span><span class="gx-ftpl-t"><b>' + esc(t.title || 'Untitled form') + '</b><small>' + esc(shortIntro(t)) + '</small></span>' +
-        '<button type="button" class="gx-fill" onclick="hqForms.fill(\'' + esc(t.id) + '\')">Fill In</button></div>'
+        '<button type="button" class="gx-fill" onclick="hqForms.fill(\'' + esc(t.id) + '\')">Fill in</button></div>'
       : '<div class="pgh-sub" style="margin-top:18px">' + (isMgr() ? 'No forms yet. Add one in Manage forms.' : 'A manager hasn’t added any forms yet.') + '</div>';
-    return window.hqHero({ icon: 'pen-new', title: 'Forms', sub: 'Customer signs', body: heroWeek() + body, cls: 'gx-hero fmh', aside: heroAside() });
+    return window.hqHero({ icon: 'pen-new', title: 'Forms', sub: 'Customer signs', body: body + heroWeek(), cls: 'gx-hero fmh', aside: heroAside() });
   }
   // The signed forms the header counts: the ones the viewer's own list shows (state.subs is already cut to a tech's
   // own forms), not voided, newest first. Search and date filters on the list don't change it.
@@ -290,7 +290,7 @@
       '<div class="fm-head"><div><h2 class="fx-h2">' + esc(t.title) + '</h2><p class="fx-help">Fill in the customer’s details. They’ll check them before they sign.</p></div></div>' +
       '<div class="fx-card fm-form">' +
         '<div class="fm-grid">' +
-          input('customerName', 'Customer Name', 'text', true, ' autocomplete="off" maxlength="120"') +
+          input('customerName', 'Customer name', 'text', true, ' autocomplete="off" maxlength="120"') +
           input('address', 'Service address', 'text', true, ' autocomplete="off" maxlength="200"') +
           (f.phone ? input('phone', 'Phone', 'tel', false, ' autocomplete="off" maxlength="40"') : '') +
           (f.email ? input('email', 'Email', 'email', false, ' autocomplete="off" maxlength="120"') : '') +
@@ -644,7 +644,7 @@
     var actions = mgr && !r.waiting ? '<div class="fm-actions"><button type="button" class="fx-btn" onclick="hqForms.print()">' + icon('document', 18) + '<span>Print / save as PDF</span></button>' +
       (isVoid ? '' : '<button type="button" class="fx-btn" onclick="hqForms.voidForm()">' + icon('x', 18) + '<span>Void</span></button>') + '</div>' : '';
     el.innerHTML = back('Forms', 'hqForms.home()') +
-      '<div class="fm-head"><div><h2 class="fx-h2">' + esc(fl.customerName || 'Signed form') + ' ' + pill + '</h2><p class="fx-help">' + esc(r.templateTitle || 'Form') + ' · signed ' + esc(fmtWhen(r.signedAt)) + '</p></div>' + actions + '</div>' +
+      '<div class="fm-head"><div><h2 class="fx-h2">' + esc(fl.customerName || 'Signed form') + ' ' + pill + '</h2><p class="fx-help">' + esc(r.templateTitle || 'Form') + ', signed ' + esc(fmtWhen(r.signedAt)) + '</p></div>' + actions + '</div>' +
       (r.waiting ? '<div class="fx-banner warn fm-msg">' + icon('w-cloud', 20) + '<div><strong>Saved on this phone</strong><span>It will send when you have signal. Keep Hero HQ installed until it does.</span></div></div>' : '') +
       (isVoid ? '<div class="fx-banner bad fm-msg">' + icon('alert-triangle', 20) + '<div><strong>Void</strong><span>Voided by ' + esc(r.voidedBy || 'a manager') + (r.voidedAt ? ' on ' + esc(fmtWhen(r.voidedAt)) : '') + '. Reason: ' + esc(r.voidReason || '') + '</span></div></div>' : '') +
       '<article class="fx-card fm-doc' + (isVoid ? ' is-void' : '') + '" id="fm-doc">' +
@@ -683,7 +683,7 @@
     var all = state.templates || [];
     var item = function(t){
       return '<li class="fm-tpl' + (t.archived ? ' is-arch' : '') + '"><span class="fm-card-ic">' + icon(t.id === 'damage-waiver' ? 'shield-check' : 'document', 22) + '</span>' +
-        '<span class="fm-tpl-t"><strong>' + esc(t.title || 'Untitled form') + '</strong><span>Version ' + esc(t.version || 1) + (t.updatedBy ? ' · edited by ' + esc(t.updatedBy) : '') + (t.archived ? ' · archived' : '') + '</span></span>' +
+        '<span class="fm-tpl-t"><strong>' + esc(t.title || 'Untitled form') + '</strong><span>Version ' + esc(t.version || 1) + (t.updatedBy ? ', edited by ' + esc(t.updatedBy) : '') + (t.archived ? ', archived' : '') + '</span></span>' +
         '<span class="fm-tpl-a"><button type="button" class="fx-btn sm" onclick="hqForms.edit(\'' + esc(t.id) + '\')">' + icon('edit', 16) + '<span>Edit</span></button>' +
         '<button type="button" class="fx-btn sm ghost" onclick="hqForms.archive(\'' + esc(t.id) + '\',' + (t.archived ? 'false' : 'true') + ')">' + (t.archived ? 'Restore' : 'Archive') + '</button></span></li>';
     };

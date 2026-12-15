@@ -133,7 +133,7 @@ const CASES = {
         pinned: window.tcPinList().some(p => p.id === id), rx: HQDemo.store.hub_message_reactions.filter(r => r.message_id === id).length, pins: HQDemo.store.hub_chat_pins.filter(p => p.message_id === id).length };
     }, m.id);
     const r = await row(d.page, m.id);
-    check(st.placeholder && st.text === 'Message Deleted' && !st.tools && !st.chips, 'placeholder: ' + JSON.stringify(st));
+    check(st.placeholder && st.text === 'Message deleted' && !st.tools && !st.chips, 'placeholder: ' + JSON.stringify(st));
     check(!st.pinned && !st.rx && !st.pins, 'pin/reactions kept: ' + JSON.stringify(st));
     check(r && r.deleted_at && r.text === '' && r.attachments.length === 0, 'row not soft deleted: ' + JSON.stringify(r));
     // A deleted message offers no menu.
@@ -202,7 +202,7 @@ const CASES = {
       return { a: q(a) && q(a).innerText, aEdited: !!(q(a) && q(a).querySelector('.tc-edited')), b: q(b) && q(b).innerText.trim() };
     }, [a, b]);
     check(/One route change/.test(st.a) && st.aEdited, 'edit not live: ' + JSON.stringify(st));
-    check(st.b === 'Message Deleted', 'delete not live: ' + JSON.stringify(st));
+    check(st.b === 'Message deleted', 'delete not live: ' + JSON.stringify(st));
     // The chat list preview for #general shows the placeholder, not the old words, when the last message is deleted.
     const last = await d.page.evaluate(() => String(window.tcMessages.general.filter(m => !m.pending).slice(-1)[0].id));
     const lastSender = await d.page.evaluate(id => window.tcMessages.general.find(m => String(m.id) === id).sender, last);
@@ -213,11 +213,11 @@ const CASES = {
     }
     await wait(d.page, 500);
     const pv = await d.page.evaluate(() => { const r = document.querySelector('.m-chat-row[data-ch="general"] .m-chat-li-pv'); return r && r.textContent; });
-    check(/Message Deleted$/.test(pv || ''), 'list preview: ' + pv);
+    check(/Message deleted$/.test(pv || ''), 'list preview: ' + pv);
     await clean(d, 'realtime');
   },
 
-  // Unread counts drop a message deleted before it was read; its notification shows "Message Deleted" and is read.
+  // Unread counts drop a message deleted before it was read; its notification shows "Message deleted" and is read.
   async unread_and_notifications(browser, base) {
     const d = await open(browser, base, { path: '/?demo=tech' });
     await conv(d.page, 'general');
@@ -239,7 +239,7 @@ const CASES = {
     const after = await unread();
     check(after === before - 1, 'deleted message still counted: ' + before + ' -> ' + after);
     const st = await d.page.evaluate(i => ({ n: HQDemo.store.hub_notifications.find(n => n.ref === i), pv: (document.querySelector('.m-chat-row[data-ch="jobs"] .m-chat-li-pv') || {}).textContent }), id);
-    check(st.n.body === 'Message Deleted' && st.n.read_at, 'notification: ' + JSON.stringify(st.n));
+    check(st.n.body === 'Message deleted' && st.n.read_at, 'notification: ' + JSON.stringify(st.n));
     check(!/secret/.test(st.pv || ''), 'list preview shows deleted text: ' + st.pv);
     // An unread DM deleted by its sender stops counting.
     const dm = await d.page.evaluate(() => { const me = HQDemo.me.user_id; const r = HQDemo.store.hub_direct_messages.find(x => x.recipient_id === me && !x.read_at); return r && { id: r.id, from: HQDemo.store.hub_staff.find(s => s.user_id === r.sender_id).display_name, conv: 'dm-' + r.sender_id }; });
@@ -264,7 +264,7 @@ const CASES = {
     await d.page.keyboard.press('Enter'); await wait(d.page, 150);
     check((await menuItems(d.page)).includes('Edit Message'), 'Enter did not open the menu');
     let focus = await d.page.evaluate(() => document.activeElement.textContent.trim());
-    check(focus === 'Pin Message' || focus === 'Unpin Message', 'first item not focused: ' + focus);
+    check(focus === 'Pin message' || focus === 'Unpin message', 'first item not focused: ' + focus);
     for (let i = 0; i < 6 && focus !== 'Edit Message'; i++) { await d.page.keyboard.press('ArrowDown'); focus = await d.page.evaluate(() => document.activeElement.textContent.trim()); }
     check(focus === 'Edit Message', 'arrows did not reach Edit');
     await d.page.keyboard.press('Escape'); await wait(d.page, 100);

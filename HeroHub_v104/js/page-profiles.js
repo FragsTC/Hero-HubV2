@@ -71,7 +71,7 @@
     LOCKED.forEach(function(id){ var el = $(id); if(el){ el.disabled = !!on; el.title = on ? 'Set by a manager' : ''; } });
     document.querySelectorAll('#emp-profile-skills input').forEach(function(c){ c.disabled = !!on; });
     var n = $('emp-ed-self-note'); if(n) n.hidden = !on;
-    var t = $('emp-profile-editor-title'); if(t) t.textContent = on ? 'My profile' : 'Employee Profile';
+    var t = $('emp-profile-editor-title'); if(t) t.textContent = on ? 'My profile' : 'Employee profile';
   };
   window.empProfileEditMine = function(){
     var u = window.authUser || {}; if(!u.uid) return;

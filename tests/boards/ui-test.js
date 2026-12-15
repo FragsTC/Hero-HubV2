@@ -989,7 +989,7 @@ const CASES = {
     await pickFilter(page, 'sent');
     await page.waitForTimeout(200);
     check(!(await page.$eval('[data-bd-sent="d3"]', el => el.classList.contains('is-done'))), 'd3 done too early');
-    check(/Working on It/.test(await page.$eval('[data-bd-sent="d3"]', el => el.innerText)), 'status not shown');
+    check(/Working on it/.test(await page.$eval('[data-bd-sent="d3"]', el => el.innerText)), 'status not shown');
     check(await page.$('.bd-sent-done [data-bd-sent="d2"] .bd-sent-tick svg'), 'done row not collapsed with a tick');
     await page.evaluate(() => {
       const d3 = window.__bdFx.tables.hub_board_items.find(i => i.id === 'd3');

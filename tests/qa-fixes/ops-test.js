@@ -83,7 +83,7 @@ const CASES = {
     check(await p.evaluate(() => HQDemo.store.hub_time_off_requests.length) === n0, 'sent although the confirm was cancelled');
     await p.evaluate(() => { submitRequest(); });
     await confirmDlg(p, true); await sleep(p, 800);
-    check(await p.evaluate(() => HQDemo.store.hub_time_off_requests.length) === n0 + 1, 'not sent after Send Anyway');
+    check(await p.evaluate(() => HQDemo.store.hub_time_off_requests.length) === n0 + 1, 'not sent after Send anyway');
     await done(d);
   },
   // Equipment request: a double click on Send request makes one request; an edit can't move the date into the past.
@@ -133,7 +133,7 @@ const CASES = {
     check(!iso, 'leaderboard shows raw ISO dates');
     await done(d);
   },
-  // Truck inspection: submitting with nothing checked asks first (Keep Checking saves nothing).
+  // Truck inspection: submitting with nothing checked asks first (Keep checking saves nothing).
   async inspection_empty_submit_confirms(browser, base) {
     const d = await openDemo(browser, { base, viewport: DESK, wait: 1500 });
     const p = d.page; const natives = await nativeDialogs(p);
@@ -143,10 +143,10 @@ const CASES = {
     await p.evaluate(() => { fiSubmit(); });
     const t = await confirmDlg(p, false);
     check(/Nothing is checked yet/i.test(t), 'confirm text ' + t);
-    check(await p.evaluate(() => HQDemo.store.hub_truck_inspections.length) === n0, 'saved although Keep Checking');
+    check(await p.evaluate(() => HQDemo.store.hub_truck_inspections.length) === n0, 'saved although Keep checking');
     await p.evaluate(() => { fiSubmit(); });
     await confirmDlg(p, true); await sleep(p, 1200);
-    check(await p.evaluate(() => HQDemo.store.hub_truck_inspections.length) === n0 + 1, 'not saved after Submit Anyway');
+    check(await p.evaluate(() => HQDemo.store.hub_truck_inspections.length) === n0 + 1, 'not saved after Submit anyway');
     // All answered: no confirm.
     await p.evaluate(() => { fiInspect('Truck 5'); TRUCK_CHECKS.forEach((c, i) => fiCheck(i, 'pass')); fiSubmit(); }); await sleep(p, 1200);
     check(!(await p.$('.hq-dlg')), 'confirm shown with every check answered');
@@ -154,7 +154,7 @@ const CASES = {
     check(!natives.length, 'native dialogs: ' + natives.join(' | '));
     await done(d);
   },
-  // Home's "Inspections this week" and the Truck Inspections page give the same count and the same words.
+  // Home's "Inspections this week" and the Truck inspections page give the same count and the same words.
   async inspections_home_matches_page(browser, base) {
     const d = await openDemo(browser, { base, viewport: DESK, wait: 2500 });
     const p = d.page;
@@ -240,7 +240,7 @@ const CASES = {
     check(/pending time off/.test(cell.label), 'label ' + cell.label);
     await done(d);
   },
-  // Announcements: one name, one confirm label, long words wrap, Read More doesn't touch the button under it.
+  // Announcements: one name, one confirm label, long words wrap, Read more doesn't touch the button under it.
   async announcements(browser, base) {
     for (const vp of [DESK, PHONE]) {
       const d = await openDemo(browser, { base, viewport: vp, wait: 1500 });
@@ -263,7 +263,7 @@ const CASES = {
         });
         check(r, 'long post not shown');
         check(!r.over, 'long text overflows the card');
-        check(r.gap >= 8, 'Read More runs into the button (gap ' + r.gap + ')');
+        check(r.gap >= 8, 'Read more runs into the button (gap ' + r.gap + ')');
         check(/^Got It$/i.test(r.ack), 'ack label ' + r.ack);
       }
       // Posting with nothing filled in: the app's notice, not alert().

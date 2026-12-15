@@ -166,8 +166,8 @@
     return '<article class="pc-r kc-stack uni-op-order uni-op-ded" data-uni-op-order="' + esc(o.id) + '">'
       + '<div class="uni-op-top">' + whoHtml(o) + '<div class="uni-op-right">' + statusPill(o) + '<strong class="uni-op-total">' + fmt(o.overage) + '</strong></div></div>'
       + '<p class="uni-order-lines">' + esc(summary(o)) + '</p>'
-      + '<p class="uni-order-meta">Order ' + fmt(o.total) + ' · ' + fmt(o.allotment_used) + ' from the allotment · ' + fmt(o.overage) + ' payroll deduction</p>'
-      + (kind === 'done' ? '<p class="uni-op-done">' + icon('check', 16) + 'Deducted ' + esc(fmtDate(o.deducted_at)) + (o.deduction_note ? ' · ' + esc(o.deduction_note) : '') + '</p>' : '')
+      + '<p class="uni-order-meta">Order ' + fmt(o.total) + ', ' + fmt(o.allotment_used) + ' from the allotment, ' + fmt(o.overage) + ' payroll deduction</p>'
+      + (kind === 'done' ? '<p class="uni-op-done">' + icon('check', 16) + 'Deducted ' + esc(fmtDate(o.deducted_at)) + (o.deduction_note ? ', ' + esc(o.deduction_note) : '') + '</p>' : '')
       + (rowErr[o.id] ? '<p class="uni-err" role="alert">' + esc(rowErr[o.id]) + '</p>' : '')
       + (kind === 'todo' ? '<div class="uni-op-actions"><button type="button" class="btn-primary uni-op-btn" data-uni-op-deduct aria-label="' + esc('Mark ' + fmt(o.overage) + ' deducted for ' + (o.employee || '')) + '">Mark deducted</button></div>' : '')
       + '</article>';
@@ -318,7 +318,7 @@
       +   (defMsg ? '<p class="uni-err" role="alert">' + esc(defMsg) + '</p>' : '')
       + '</section>'
       + '<section class="pc pc-b uni-op-people" aria-labelledby="uni-op-people-h">'
-      +   '<div class="uni-op-people-head"><h3 class="pc-l uni-op-h" id="uni-op-people-h">Per person · ' + y + '</h3><p class="uni-bal-sub"><strong>Yearly</strong> replaces the default every year. <strong>This year only</strong> replaces both for ' + y + ' and falls away on Jan 1. Leave a field blank to clear it.</p></div>'
+      +   '<div class="uni-op-people-head"><h3 class="pc-l uni-op-h" id="uni-op-people-h">Per person, ' + y + '</h3><p class="uni-bal-sub"><strong>Yearly</strong> replaces the default every year. <strong>This year only</strong> replaces both for ' + y + ' and falls away on Jan 1. Leave a field blank to clear it.</p></div>'
       +   (al.staff.length ? al.staff.map(staffRowHtml).join('') : '<p class="uni-op-none">No active staff.</p>')
       + '</section>'
       + '</div>';

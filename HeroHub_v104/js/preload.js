@@ -202,7 +202,7 @@ function annReceiptHtml(ann){
   var unread=expected.filter(function(n){return readNames.indexOf(n)<0;});
   var unacked=ann.requireAck?expected.filter(function(n){return ackNames.indexOf(n)<0;}):[];
   return '<details class="ann-receipts">'
-    +'<summary>Read receipts: '+readNames.length+'/'+expected.length+(ann.requireAck?' · Acknowledged: '+ackNames.length+'/'+expected.length:'')+'</summary>'
+    +'<summary>Read receipts: '+readNames.length+'/'+expected.length+(ann.requireAck?', Acknowledged: '+ackNames.length+'/'+expected.length:'')+'</summary>'
     +'<div><strong>Read:</strong> '+(readNames.length?annHtmlEscape(readNames.join(', ')):'None yet')+'<br>'
     +'<strong>Unread:</strong> '+(unread.length?annHtmlEscape(unread.join(', ')):'None')
     +(ann.requireAck?'<br><strong>Not acknowledged:</strong> '+(unacked.length?annHtmlEscape(unacked.join(', ')):'None'):'')
@@ -287,14 +287,14 @@ function annRender(){
     return '<li data-key="'+annHtmlEscape(ann.id)+'"><button type="button" class="ann-item is-'+annHtmlEscape(ann.priority||'normal')+(ann.id===sel.id?' is-active':'')+(isNew?' is-new':'')+'" onclick="window.annSelectedId=\''+annHtmlEscape(ann.id)+'\';annRender();if(window.innerWidth<900){var p=document.querySelector(\'.ann-pane\');if(p)p.scrollIntoView({behavior:\'smooth\'});}">'
       +'<span class="ann-item-top"><strong>'+annHtmlEscape(ann.author||'Team')+'</strong>'+annMetaBadges(ann)+'</span>'
       +'<span class="ann-item-title">'+annHtmlEscape(ann.title)+'</span>'
-      +'<span class="ann-item-meta">'+(ann.pinned?(window.hhIcon?window.hhIcon('pin',14):'')+' ':'')+(isNew?'<b>New</b> · ':'')+fmtDate(ann.ts)+'</span></button></li>';
+      +'<span class="ann-item-meta">'+(ann.pinned?(window.hhIcon?window.hhIcon('pin',14):'')+' ':'')+(isNew?'<b>New</b>, ':'')+fmtDate(ann.ts)+'</span></button></li>';
   }).join('');
   var hasAck=!!(sel.acks&&sel.acks[key]);
   var pane='<article class="ann-pane">'
     +'<div class="ann-pane-head"><span class="m-avatar is-lg">'+annHtmlEscape(String(sel.author||'T').slice(0,2).toUpperCase())+'</span><div><strong>'+annHtmlEscape(sel.author||'Team')+'</strong><span>'+fmtDate(sel.ts)+'</span></div><div class="ann-badges">'+annMetaBadges(sel)+'</div></div>'
     +'<h3>'+annHtmlEscape(sel.title)+'</h3>'
     +'<div class="ann-body">'+annHtmlEscape(sel.body)+'</div>'
-    +(sel.requireAck&&!hasAck?'<button onclick="annAcknowledge(\''+annHtmlEscape(sel.id)+'\')" class="btn-primary ann-ack">Got It</button>':(sel.requireAck?'<div class="ann-acked">✓ Acknowledged</div>':''))
+    +(sel.requireAck&&!hasAck?'<button onclick="annAcknowledge(\''+annHtmlEscape(sel.id)+'\')" class="btn-primary ann-ack">Got it</button>':(sel.requireAck?'<div class="ann-acked">✓ Acknowledged</div>':''))
     +annReceiptHtml(sel)
     +(annIsAdmin()?'<div class="ann-admin"><button class="btn-ghost" onclick="annTogglePin(\''+annHtmlEscape(sel.id)+'\')">'+(sel.pinned?'Unpin':'Pin to top')+'</button><button class="btn-ghost is-danger" onclick="annDelete(\''+annHtmlEscape(sel.id)+'\')">Delete</button></div>':'')
     +'</article>';
@@ -443,7 +443,7 @@ function annNotifyLocal(ann){
   try{
     if(window.pwShowToast)pwShowToast('📣 '+(ann.title||'New announcement'),'blue');
     if('Notification' in window&&Notification.permission==='granted'){
-      new Notification('Window Hero Announcement',{body:(ann.title||'New announcement')+'\n'+(ann.body||''),tag:'wh-announcement-'+ann.id});
+      new Notification('Window Hero announcement',{body:(ann.title||'New announcement')+'\n'+(ann.body||''),tag:'wh-announcement-'+ann.id});
     }
   }catch(e){}
 }

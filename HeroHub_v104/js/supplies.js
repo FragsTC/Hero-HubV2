@@ -158,7 +158,7 @@
         + weeks.map(function(v, i){ return '<div><span style="height:' + Math.round(v / mx * 100) + '%"></span><small>' + (i === 5 ? 'This wk' : (5 - i) + 'w') + '</small><b>' + fmtQty(v) + '</b></div>'; }).join('') + '</div>'
         + '<div class="field-label">Recent changes</div><ul class="hq-sup-log">' + s.history.slice(-8).reverse().map(function(e, i, arr){
             var d = e.delta != null ? num(e.delta) : null;
-            return '<li><span>' + esc(e.createdBy || 'Someone') + ' · ' + esc(ago(e.ts)) + '</span><b class="' + (d > 0 ? 'is-up' : d < 0 ? 'is-down' : '') + '">' + (d == null ? fmtQty(e.qty) + ' ' + esc(e.unit || '') : (d > 0 ? '+' : '') + fmtQty(d) + ' → ' + fmtQty(e.qty)) + '</b></li>';
+            return '<li><span>' + esc(e.createdBy || 'Someone') + ', ' + esc(ago(e.ts)) + '</span><b class="' + (d > 0 ? 'is-up' : d < 0 ? 'is-down' : '') + '">' + (d == null ? fmtQty(e.qty) + ' ' + esc(e.unit || '') : (d > 0 ? '+' : '') + fmtQty(d) + ', now ' + fmtQty(e.qty)) + '</b></li>';
           }).join('') + '</ul></div>';
     }
     dialog(isNew ? 'Add a supply' : s.item,
@@ -219,8 +219,8 @@
       + '<div class="hq-sup-body">'
       + '<button type="button" class="hq-sup-title" onclick="hqSupplyEdit(\'' + esc(s.key) + '\')" aria-label="' + esc(s.item) + ': details and history"><span class="hq-sup-cat">' + ic(s.cat[2], 16) + esc(s.cat[1]) + '</span><strong>' + esc(s.item) + '</strong></button>'
       + '<div class="hq-sup-count"><span class="hq-sup-num">' + fmtQty(s.qty) + '</span><span class="hq-sup-unit">' + esc(s.unit) + '</span>' + (s.state === 'low' ? '<span class="hq-sup-badge">Reorder</span>' : s.state === 'warn' ? '<span class="hq-sup-badge is-warn">Getting low</span>' : '') + '</div>'
-      + '<p class="hq-sup-meta">' + (s.threshold ? 'Reorder at ' + fmtQty(s.threshold) + ' · ' : '') + esc(left) + '</p>'
-      + (s.last && s.last.ts ? '<p class="hq-sup-meta">' + esc(s.last.createdBy || '') + (d ? ' ' + (d > 0 ? '+' : '') + fmtQty(d) : '') + ' · ' + esc(ago(s.last.ts)) + '</p>' : '')
+      + '<p class="hq-sup-meta">' + (s.threshold ? 'Reorder at ' + fmtQty(s.threshold) + ', ' : '') + esc(left) + '</p>'
+      + (s.last && s.last.ts ? '<p class="hq-sup-meta">' + esc(s.last.createdBy || '') + (d ? ' ' + (d > 0 ? '+' : '') + fmtQty(d) : '') + ', ' + esc(ago(s.last.ts)) + '</p>' : '')
       + '<div class="hq-sup-actions"><button type="button" class="hq-sup-btn" aria-label="Used one ' + esc(s.unit) + ' of ' + esc(s.item) + '" onclick="hqSupplyStep(\'' + esc(s.key) + '\',-1)"' + (s.qty <= 0 ? ' disabled' : '') + '>−</button>'
       + '<button type="button" class="hq-sup-btn" aria-label="Add one ' + esc(s.unit) + ' of ' + esc(s.item) + '" onclick="hqSupplyStep(\'' + esc(s.key) + '\',1)">+</button>'
       + '<button type="button" class="hq-sup-restock" onclick="hqSupplyRestock(\'' + esc(s.key) + '\')">Restock</button></div>'

@@ -176,8 +176,12 @@
       var low = list.filter(function(p){ return shopLow(p); }).length, todo = smTodo().length, body;
       if(S.missing) body = '<div class="pgh-big pr-calm">Not set up yet</div><p class="pgh-sub">Stock shows here once the products tables are in.</p>';
       else if(units){
-        body = '<div class="pgh-big">' + units + '<u>' + (units === 1 ? 'unit in stock' : 'units in stock') + '</u></div>' +
-          '<div class="pgh-chips">' + [low ? [low + ' to reorder', 'is-warn'] : null, todo ? [todo + ' to enter in Service Minder', ''] : null].filter(Boolean).map(function(c){ return '<span class="pgh-chip ' + c[1] + '">' + esc(c[0]) + '</span>'; }).join('') + '</div>';
+        // Lead with the job: what to reorder or enter, then the stock count.
+        body = (low ? '<div class="pgh-big">' + low + '<u>' + (low === 1 ? 'product to reorder' : 'products to reorder') + '</u></div>'
+            : todo ? '<div class="pgh-big">' + todo + '<u>' + (todo === 1 ? 'sale to enter' : 'sales to enter') + '</u></div>'
+            : '<div class="pgh-big">' + units + '<u>' + (units === 1 ? 'unit in stock' : 'units in stock') + '</u></div>') +
+          '<p class="pgh-sub">' + (low || todo ? units + (units === 1 ? ' unit' : ' units') + ' in stock' + (low && todo ? ', ' + todo + ' to enter in Service Minder' : '') : 'Nothing to reorder or enter') + '</p>' +
+          (low || todo ? '<div class="pgh-acts">' + (low ? '<button type="button" data-pr-tab="stock">Reorder</button>' : '') + (todo ? '<button type="button" data-pr-tab="sm">Enter sales</button>' : '') + '</div>' : '');
       } else body = '<div class="pgh-big pr-calm">' + (S.products.length ? 'Nothing in stock' : 'No products yet') + '</div><p class="pgh-sub">' + (S.products.length ? 'Adjust the shop count when a delivery comes in.' : 'Add the products techs sell on jobs, with their price and what techs earn.') + '</p>';
       return hqHero({ icon: 'tag', title: 'Products', sub: list.length ? plural(list.length, 'product') + ' on sale' : 'Shop and truck stock', body: body, cls: 'pgx-pr' });
     }
@@ -208,7 +212,7 @@
           return '<button type="button" class="pr-cnt' + (low ? ' is-low' : '') + (n ? '' : ' is-zero') + '" data-pr-adj="' + esc(p.id) + '" data-place="' + esc(t) + '" aria-label="' + esc(t + ': ' + n + (low ? ', low' : '') + ', adjust') + '"><span>' + esc(t) + '</span><b>' + n + '</b></button>'; }).join('');
       return '<article class="pr-prod' + (off ? ' is-off' : '') + '">' +
         '<button type="button" class="pr-ph" data-pr-edit="' + esc(p.id) + '" aria-label="' + esc('Edit ' + p.name) + '">' + thumb(p) +
-          '<span class="pr-nm"><b>' + esc(p.name) + '</b><small>' + esc(money(p.price) + ' each · tech earns ' + money(p.earn) + ' · carry ' + num(p.carry)) + (off ? ' · hidden from the form' : '') + '</small></span>' +
+          '<span class="pr-nm"><b>' + esc(p.name) + '</b><small>' + esc(money(p.price) + ' each, tech earns ' + money(p.earn) + ', carry ' + num(p.carry)) + (off ? ', hidden from the form' : '') + '</small></span>' +
           '<span class="pr-tot"><b>' + total(p.id) + '</b><small>total</small></span>' + ic('chevron-right', 16) + '</button>' +
         '<div class="pr-cnts">' + chips + '</div></article>';
     }).join('') + '<p class="pr-foot">' + ic('info', 16) + '<span>Tap a count to change it. Amber means a truck is at its low alert or the shop is at its reorder level.</span></p></section>';
@@ -238,7 +242,7 @@
             '<label class="pr-tick"><input type="checkbox" data-pr-tick="' + esc(x.id) + '"' + (done ? ' checked' : '') + ' aria-label="' + esc((done ? 'Entered: ' : 'Mark entered: ') + (x.customer || 'sale')) + '"><span aria-hidden="true">' + ic('check', 18) + '</span></label>' +
             '<div class="pr-smt"><b>' + esc(x.customer || 'Customer not given') + '</b>' +
               '<span class="pr-sml">' + esc(lineText(x)) + '</span>' +
-              '<span class="pr-smm">' + esc([x.address, x.employee || x.byName].filter(Boolean).join(' · ')) + '</span></div>' + stPill(x) + '</div>';
+              '<span class="pr-smm">' + esc([x.address, x.employee || x.byName].filter(Boolean).join(', ')) + '</span></div>' + stPill(x) + '</div>';
         }).join('') + '</div>';
       }).join('') + '</section>';
   }
@@ -259,7 +263,7 @@
     if(!list.length) return '<section class="pr-card pr-hist">' + filters + window.hqEmpty({ icon: 'history', compact: true, title: S.moves.length ? 'Nothing matches' : 'No movements yet', text: S.moves.length ? 'Pick another product or place.' : 'Every count change shows here: sales, top-ups and adjustments.' }) + '</section>';
     return '<section class="pr-card pr-hist" aria-label="History">' + filters + '<div class="pr-rows">' + list.map(function(m){
       var p = prod(m.product_id), out = m.from_place && !m.to_place, n = num(m.qty);
-      return '<div class="pr-mv">' + thumb(p, 'is-sm') + '<div class="pr-mvt"><b>' + esc((p ? p.name : 'Product') + ' · ' + moveText(m)) + '</b><span>' + esc([m.reason, m.actor_name, fmtTime(m.at)].filter(Boolean).join(' · ')) + '</span></div>' +
+      return '<div class="pr-mv">' + thumb(p, 'is-sm') + '<div class="pr-mvt"><b>' + esc((p ? p.name : 'Product') + ', ' + moveText(m)) + '</b><span>' + esc([m.reason, m.actor_name, fmtTime(m.at)].filter(Boolean).join(', ')) + '</span></div>' +
         '<span class="pr-mvn' + (out ? ' is-out' : '') + '">' + (out ? '−' : m.from_place ? '' : '+') + Math.abs(n) + '</span></div>';
     }).join('') + '</div></section>';
   }
@@ -274,7 +278,7 @@
     var card = topupHtml(t, 'page');
     return card + '<section class="pr-card pr-truck" aria-label="' + esc(t) + '"><div class="pr-ch"><span class="pr-ico" aria-hidden="true">' + ic('truck', 20) + '</span><h3 class="m-card-title">' + esc(t) + '</h3></div><div class="pr-rows">' + list.map(function(p){
       var n = qty(p.id, t), low = truckLow(p, t);
-      return '<div class="pr-tr">' + thumb(p) + '<div class="pr-nm"><b>' + esc(p.name) + '</b><small>' + esc(money(p.price) + ' each · you earn ' + money(p.earn) + ' · carry ' + num(p.carry)) + '</small></div>' +
+      return '<div class="pr-tr">' + thumb(p) + '<div class="pr-nm"><b>' + esc(p.name) + '</b><small>' + esc(money(p.price) + ' each, you earn ' + money(p.earn) + ', carry ' + num(p.carry)) + '</small></div>' +
         '<span class="pr-on' + (low ? ' is-low' : '') + '"><b>' + n + '</b><small>' + (low ? 'low' : 'on truck') + '</small></span></div>';
     }).join('') + '</div></section>';
   }
@@ -336,7 +340,7 @@
     var p = prod(pid); if(!p || !window.hhSheet || !isMgr()) return;
     var cur = qty(pid, place), name = placeName(place), reason = '';
     var body = document.createElement('div'); body.className = 'pr-form';
-    body.innerHTML = '<div class="pr-sub">' + thumb(p, 'is-sm') + '<span>' + esc(p.name) + ' · ' + esc(name) + ' has <b>' + cur + '</b></span></div>' +
+    body.innerHTML = '<div class="pr-sub">' + thumb(p, 'is-sm') + '<span>' + esc(p.name) + ', ' + esc(name) + ' has <b>' + cur + '</b></span></div>' +
       '<div class="pr-lab" id="pr-adj-l">New count</div><div class="pr-step" role="group" aria-labelledby="pr-adj-l"><button type="button" data-step="-1" aria-label="One less">−</button><input id="pr-adj-n" type="number" inputmode="numeric" min="0" step="1" value="' + cur + '" aria-labelledby="pr-adj-l"><button type="button" data-step="1" aria-label="One more">+</button></div>' +
       '<p class="pr-diff" id="pr-adj-d" aria-live="polite"></p>' +
       '<div class="pr-lab" id="pr-rs-l">Why</div><div class="m3-chips pr-reasons" role="radiogroup" aria-labelledby="pr-rs-l">' + REASONS.map(function(r){ return '<button type="button" class="m3-chip" role="radio" aria-checked="false" data-rs="' + esc(r) + '">' + esc(r) + '</button>'; }).join('') + '</div>' +

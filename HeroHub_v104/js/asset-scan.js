@@ -4,7 +4,7 @@
 // Uses the browser's BarcodeDetector where it exists; otherwise loads jsQR (js/vendor/jsqr.min.js) on first use.
 (function(){
   'use strict';
-  var V = '8.76.89-materialm';
+  var V = '8.76.90-materialm';
   var stream = null, raf = 0, mode = 'sheet', detector = null, busy = false, lastTry = 0, done = false;
   function ic(n, s){ return typeof window.hhIcon === 'function' ? window.hhIcon(n, s || 20) : ''; }
   function toast(m, c){ if(typeof pwShowToast === 'function') pwShowToast(m, c || 'green'); }
@@ -90,7 +90,7 @@
       if(f){ f.value = tag; f.dispatchEvent(new Event('input', { bubbles: true })); f.dispatchEvent(new Event('change', { bubbles: true })); }
       var item = inv[tag];
       if(mode === 'out'){ var eq = document.getElementById('a-equip-out'); if(eq && item) eq.value = item.asset || eq.value; }
-      toast(item ? '✓ ' + tag + ' · ' + (item.asset || 'tool') : 'Scanned ' + tag + ' (not in inventory yet)', item ? 'green' : 'red');
+      toast(item ? '✓ ' + tag + ', ' + (item.asset || 'tool') : 'Scanned ' + tag + ' (not in inventory yet)', item ? 'green' : 'red');
       return;
     }
     // Open the tool's panel through the same path a scanned sticker link takes.

@@ -106,7 +106,7 @@
     if(i < 0) return '<div class="lb-you is-none" id="lb-you"><span class="lb-yb">' + ic('star', 22) + '</span><div><b>No points yet' + (lbPeriod === 'all' ? '' : ' ' + WHEN[lbPeriod]) + '</b><span>' + WAYS + '</span></div></div>';
     var on = i < 3, pct = rows.length > 1 ? Math.round((rows.length - 1 - i) / (rows.length - 1) * 100) : 100;
     var gap = on ? 0 : Math.max(1, val(rows[2], c) - val(rows[i], c) + 1);
-    return '<div class="lb-you" id="lb-you"><span class="lb-yb">#' + (i + 1) + '</span><div><b>' + (on ? 'You’re on the podium!' : 'You’re doing better than ' + pct + '% of the team!') + '</b><span>'
+    return '<div class="lb-you" id="lb-you"><span class="lb-yb">#' + (i + 1) + '</span><div><b>' + (on ? 'You’re on the podium' : 'You’re doing better than ' + pct + '% of the team!') + '</b><span>'
       + (on ? 'Keep it up to hold your spot.' : n(gap) + ' more point' + (gap === 1 ? '' : 's') + ' gets you on the podium.') + '</span></div></div>';
   }
   function stats(rows, c, i, allRank){
@@ -146,7 +146,7 @@
     return '<details class="lb-manage-card"><summary>Manage entries <span>' + recent.length + ' recent</span></summary>'
       + (recent.length ? '<ul class="lb-manage">' + recent.map(function(e){
         var who = (e.staff_id && staffNames[e.staff_id]) || e.employee || 'Unknown', day = e.date ? (window.hqDayLabel ? hqDayLabel(e.date) : e.date) : 'No date', label = who + ' - ' + lbEntryLabel(e) + ' - ' + day;
-        return '<li><div><strong>' + esc(who) + '</strong><span>' + esc(lbEntryLabel(e)) + ' · ' + esc(day) + (e.note ? ' · ' + esc(e.note) : '') + '</span></div><button class="m-icon-btn is-danger" aria-label="Remove ' + esc(label) + '" title="Remove" onclick="lbDeleteEntry(' + lbAttrArg(e.id || '') + ',' + lbAttrArg(label) + ')">' + ic('trash', 18) + '</button></li>';
+        return '<li><div><strong>' + esc(who) + '</strong><span>' + esc(lbEntryLabel(e)) + ', ' + esc(day) + (e.note ? ', ' + esc(e.note) : '') + '</span></div><button class="m-icon-btn is-danger" aria-label="Remove ' + esc(label) + '" title="Remove" onclick="lbDeleteEntry(' + lbAttrArg(e.id || '') + ',' + lbAttrArg(label) + ')">' + ic('trash', 18) + '</button></li>';
       }).join('') + '</ul>' : '<div class="m-empty">No entries for this period.</div>') + '</details>';
   }
   // Recent wins with a heart each (js/shop-tv.js): approved upsells and logged wins this period, newest first, for
@@ -165,7 +165,7 @@
     return '<section class="hq-cheers" aria-labelledby="lb-cheers-t"><div class="hq-cheers-h"><h3 id="lb-cheers-t">Recent wins</h3><span>Tap the heart to cheer</span></div><ul>' + list.map(function(e){
       var t = C.target(e), who = staffNames[e.staff_id] || e.employee || 'A teammate', k = kind(WIN_KIND[e.category]);
       var what = (e.source === 'upsell' || e.category === 'upsells') ? 'Approved upsell' : k[1];
-      return '<li><span class="hq-cheers-av" aria-hidden="true">' + esc(init(who)) + '</span><div class="hq-cheers-t"><b>' + esc(e.staff_id === myId ? 'You' : who) + '</b><span>' + esc(what) + ' · ' + agoShort(e.ts || 0) + '</span>'
+      return '<li><span class="hq-cheers-av" aria-hidden="true">' + esc(init(who)) + '</span><div class="hq-cheers-t"><b>' + esc(e.staff_id === myId ? 'You' : who) + '</b><span>' + esc(what) + ', ' + agoShort(e.ts || 0) + '</span>'
         + '<span class="hq-cheer-who" data-hq-cheer-who="' + esc(t) + '">' + esc(C.who(t)) + '</span></div>'
         + (e.staff_id === myId ? '' : C.button(t, e.staff_id)) + '</li>';
     }).join('') + '</ul></section>';

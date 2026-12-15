@@ -253,7 +253,7 @@ function saveLocalPtoBalance(staffId, annualHours) {
 // Asking for "approved" means "out that day", which includes people out sick.
 function withSick(statuses){ return statuses && statuses.includes("approved") && !statuses.includes("sick") ? statuses.concat("sick") : statuses; }
 function isSick(r){ return r && r.status === "sick"; }
-function requestMeta(r){ return isSick(r) ? (r.usePto ? `Out sick · ${requestHours(r)} hrs PTO` : "Out sick") : `${requestHours(r)} hrs`; }
+function requestMeta(r){ return isSick(r) ? (r.usePto ? `Out sick, ${requestHours(r)} hrs PTO` : "Out sick") : `${requestHours(r)} hrs`; }
 function sickDaysThisYear(staffId){
   const y = String(new Date().getFullYear());
   return allRequests.filter(r => isSick(r) && r.staff_id === staffId).reduce((n, r) => n + requestDates(r).filter(dk => dk.slice(0, 4) === y).length, 0);
@@ -468,7 +468,7 @@ function renderChips() {
     : `<div class="to-picked-empty">Pick days on the calendar.</div>`;
   container.querySelectorAll("[data-rm]").forEach(b => b.onclick = () => { selectedDates.delete(b.dataset.rm); renderPicker(); renderChips(); checkSubmitEnabled(); });
   const n = sorted.length, hrs = n * HOURS_PER_DAY;
-  if (countEl) countEl.innerHTML = n ? `<b>${n} day${n > 1 ? "s" : ""}</b> · ${hrs} hrs` : "No days picked";
+  if (countEl) countEl.innerHTML = n ? `<b>${n} day${n > 1 ? "s" : ""}</b>, ${hrs} hrs` : "No days picked";
   renderAlsoOff();
   const after = document.getElementById("to-after");
   if (after) {
@@ -527,7 +527,7 @@ function checkSubmitEnabled() {
   const ok = currentStaffId && selectedDates.size > 0;
   document.getElementById("submit-btn").disabled = !ok;
   const n = selectedDates.size;
-  const verb = isTimeOffAdmin() ? "Add Time Off" : "Submit Request";
+  const verb = isTimeOffAdmin() ? "Add Time Off" : "Submit request";
   document.getElementById("submit-label").textContent = verb;
   document.getElementById("submit-btn").setAttribute("aria-label", n ? `${verb} for ${n} day${n > 1 ? "s" : ""}` : verb);
 }
@@ -554,8 +554,8 @@ window.submitRequest = async function() {
   if (over > 0) {
     const left = getPtoBalance(currentStaffId).available;
     const ok = isTimeOffAdmin()
-      ? await hqConfirm(`This is ${over} hrs over the PTO left. Add it anyway?\n\n${dates.length * HOURS_PER_DAY} hrs, ${left} hrs left. It’s approved as soon as you add it.`, { ok: "Add Anyway", danger: false })
-      : await hqConfirm(`This request is ${over} hrs over the PTO left. Send it anyway?\n\n${dates.length * HOURS_PER_DAY} hrs asked, ${left} hrs left. A manager decides whether to allow it.`, { ok: "Send Anyway", danger: false });
+      ? await hqConfirm(`This is ${over} hrs over the PTO left. Add it anyway?\n\n${dates.length * HOURS_PER_DAY} hrs, ${left} hrs left. It’s approved as soon as you add it.`, { ok: "Add anyway", danger: false })
+      : await hqConfirm(`This request is ${over} hrs over the PTO left. Send it anyway?\n\n${dates.length * HOURS_PER_DAY} hrs asked, ${left} hrs left. A manager decides whether to allow it.`, { ok: "Send anyway", danger: false });
     if (!ok) { btn.disabled = false; return; }
   }
   const reqStaff = currentStaffId, reqName = currentEmployee || "them";
@@ -688,7 +688,7 @@ function renderMyRequests() {
     const dates = [...requestDates(r)].sort(), last = dates[dates.length - 1];
     return { first: dates[0], last, upcoming: last >= tk, html: toPcRow({
       first: dates[0], past: last < tk, title: dateRuns(dates).map(runTitle).join(", "), status: r.status,
-      chip: CHIP[r.status] || r.status, bits: [isSick(r) ? requestMeta(r).replace(/^Out sick · /, "") : `${requestHours(r)} hrs`, daysText(dates)],
+      chip: CHIP[r.status] || r.status, bits: [isSick(r) ? requestMeta(r).replace(/^Out sick, /, "") : `${requestHours(r)} hrs`, daysText(dates)],
       cancelId: r.status === "pending" && !isSick(r) && last >= tk ? r.id : "",
       note: r.managerNote ? `Manager: ${r.managerNote}` : "" }) };
   });
@@ -1029,7 +1029,7 @@ function renderPtoBalances() {
       employeeCard.setAttribute("aria-label", `${currentEmployee}’s PTO balance`);
       employeeCard.innerHTML = `
         <div class="to-bal-fig"><strong>${b.available}</strong><span>hrs left</span></div>
-        <div class="to-bal-sub">${other ? `${escapeHtml(currentEmployee)} · ` : ""}About ${days} day${days === 1 ? "" : "s"} this year${sick ? ` · ${sick} sick day${sick === 1 ? "" : "s"}` : ""}</div>
+        <div class="to-bal-sub">${other ? `${escapeHtml(currentEmployee)}, ` : ""}About ${days} day${days === 1 ? "" : "s"} this year${sick ? `, ${sick} sick day${sick === 1 ? "" : "s"}` : ""}</div>
         <div class="to-bal-right">
           <div class="to-bar" role="img" aria-label="${b.used} used, ${b.pending} pending, ${b.available} left of ${b.annual} hours">${seg(b.used, "u")}${seg(b.pending, "p")}${seg(left, "a")}</div>
           <div class="to-legend">
@@ -1120,7 +1120,7 @@ function renderTeamDayDetail(dk) {
     return `<div class="team-day-row">
       <span><b>${escapeHtml(r.employee)}</b><small>${escapeHtml(r.note || (isSick(r) ? "Out sick" : "PTO"))}</small></span>
       <span class="badge badge-${r.status}">${r.status}</span>
-      <small>${isSick(r) && !r.usePto ? "Out sick · not PTO" : `${requestHours(r)} hrs${isSick(r) ? " PTO (sick)" : ""} · ${b.available} available`}</small>
+      <small>${isSick(r) && !r.usePto ? "Out sick, not PTO" : `${requestHours(r)} hrs${isSick(r) ? " PTO (sick)" : ""}, ${b.available} available`}</small>
     </div>`;
   }).join("");
 }
@@ -1330,7 +1330,7 @@ window.addCompanyEvent = function(){
     // after the fact, so it only asks.
     const yr = +date.slice(0, 4), thisYr = today.getFullYear();
     if(yr < thisYr || yr > thisYr + 2){ hhNotice(`That date is in ${yr}. Check the year, then try again.`); $("#hq-ev-date").focus(); return; }
-    if(date < todayKey() && !(await hqConfirm(`${fmtDateYear(date)} has already passed. Add the event anyway?`, { ok: "Add Event", danger: false }))) return;
+    if(date < todayKey() && !(await hqConfirm(`${fmtDateYear(date)} has already passed. Add the event anyway?`, { ok: "Add event", danger: false }))) return;
     const ev = { id: `event-${Date.now()}`, title, date, type: $("#hq-ev-type").value || "event", note: $("#hq-ev-note").value.trim() };
     const btn = $("[data-save]"); btn.disabled = true; btn.textContent = "Adding…";
     try{
@@ -1365,7 +1365,7 @@ renderTeamDayDetail = function(dk){
   }
   el.innerHTML=`<strong>${fmtDateFull(dk)}</strong>`+
     evs.map(e=>`<div class="team-day-row company-event-detail"><span><b>${escapeHtml(e.title)}</b><small>${escapeHtml(e.note || eventTypeLabel(e.type))}</small></span><span class="company-event-type">${escapeHtml(eventTypeLabel(e.type))}</span></div>`).join("")+
-    reqs.map(r=>{const b=getPtoBalance(r.staff_id, r.employee);return `<div class="team-day-row"><span><b>${escapeHtml(r.employee)}</b><small>${escapeHtml(r.note || (isSick(r) ? "Out sick" : "PTO"))}</small></span><span class="badge badge-${r.status}">${r.status}</span><small>${isSick(r) && !r.usePto ? "Not PTO" : `${requestHours(r)} hrs · ${b.available} available`}</small></div>`;}).join("");
+    reqs.map(r=>{const b=getPtoBalance(r.staff_id, r.employee);return `<div class="team-day-row"><span><b>${escapeHtml(r.employee)}</b><small>${escapeHtml(r.note || (isSick(r) ? "Out sick" : "PTO"))}</small></span><span class="badge badge-${r.status}">${r.status}</span><small>${isSick(r) && !r.usePto ? "Not PTO" : `${requestHours(r)} hrs, ${b.available} available`}</small></div>`;}).join("");
 };
 
 // Tapping a Team Calendar day opens its details in a small pop-up beside the day (a sheet from the bottom on phones)
@@ -1469,7 +1469,7 @@ window.approveReq = async function(id){
         if(d.eventCount) bits.push(eventsForDate(d.dk).map(e=>e.title || eventTypeLabel(e.type)).join(", "));
         return `${fmtDate(d.dk)}: ${bits.join(", ")}`;
       }).slice(0, 4).join("\n");
-      if(!await hqConfirm(`${cov.risk==="high"?"High":"Medium"} coverage risk for this approval.\n\n${why}\n${lines}\n\nApprove anyway?`, { ok: 'Approve Anyway', danger: false })) return;
+      if(!await hqConfirm(`${cov.risk==="high"?"High":"Medium"} coverage risk for this approval.\n\n${why}\n${lines}\n\nApprove anyway?`, { ok: 'Approve anyway', danger: false })) return;
     }
   }
   return hh53ApproveWithCoverage(id);
@@ -1493,7 +1493,7 @@ window.TEAM_MEMBERS = TEAM_MEMBERS;
 function hh54SetText(id, value){ const el=document.getElementById(id); if(el) el.textContent=value; }
 function hh54RequestLabel(r){
   const first=(requestDates(r)[0]||'');
-  return `${escapeHtml(r.employee||'Employee')} · ${escapeHtml(fmtDate(first))}${requestDates(r).length>1?` +${requestDates(r).length-1} day${requestDates(r).length===2?'':'s'}`:''}`;
+  return `${escapeHtml(r.employee||'Employee')}, ${escapeHtml(fmtDate(first))}${requestDates(r).length>1?` +${requestDates(r).length-1} day${requestDates(r).length===2?'':'s'}`:''}`;
 }
 function hh54Item(title, meta, pill){
   return `<div class="mcc-item"><div><strong>${escapeHtml(title)}</strong><small>${escapeHtml(meta||'')}</small></div>${pill?`<span class="mcc-pill">${escapeHtml(pill)}</span>`:''}</div>`;
@@ -1529,7 +1529,7 @@ window.hh54RenderManagerCommandCenter = function(){
     const todayEvents=eventsForDate(start);
     const rows=[];
     todayEvents.forEach(e=>rows.push(hh54Item(e.title, e.note || eventTypeLabel(e.type), eventTypeLabel(e.type))));
-    todayReqs.forEach(r=>rows.push(hh54Item(r.employee, isSick(r) ? requestMeta(r) : `${r.status.charAt(0).toUpperCase()+r.status.slice(1)} · ${requestHours(r)} hrs`, r.status)));
+    todayReqs.forEach(r=>rows.push(hh54Item(r.employee, isSick(r) ? requestMeta(r) : `${r.status.charAt(0).toUpperCase()+r.status.slice(1)}, ${requestHours(r)} hrs`, r.status)));
     todayList.innerHTML=rows.length?rows.join(''):'No PTO or company events today.';
   }
 
@@ -1539,7 +1539,7 @@ window.hh54RenderManagerCommandCenter = function(){
       .sort((a,b)=>String(requestDates(a)[0]||'').localeCompare(String(requestDates(b)[0]||''))).slice(0,4);
     const futureEvents=companyEvents.filter(e=>e.date>=start).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,3);
     const rows=[];
-    futureReqs.forEach(r=>rows.push(hh54Item(hh54RequestLabel(r), isSick(r) ? requestMeta(r) : `${requestHours(r)} hrs · ${r.status}`, r.status)));
+    futureReqs.forEach(r=>rows.push(hh54Item(hh54RequestLabel(r), isSick(r) ? requestMeta(r) : `${requestHours(r)} hrs, ${r.status}`, r.status)));
     futureEvents.forEach(e=>rows.push(hh54Item(e.title, fmtDateFull(e.date), eventTypeLabel(e.type))));
     nextList.innerHTML=rows.length?rows.join(''):'No upcoming PTO or events.';
   }
@@ -1585,7 +1585,7 @@ window.markOutSick = function(){
   const paintSum = () => {
     const ds = sickDays(), n = ds.length, pto = $("#hq-sick-pto").checked;
     $("#hq-sick-sum").textContent = !n ? "Pick the first and last day. Weekends don’t count."
-      : `${n} weekday${n === 1 ? "" : "s"}${n > 1 ? `, ${fmtDate(ds[0])} – ${fmtDate(ds[n - 1])}` : `, ${fmtDate(ds[0])}`}${pto ? ` · ${n * HOURS_PER_DAY} hrs PTO` : ""}`;
+      : `${n} weekday${n === 1 ? "" : "s"}${n > 1 ? `, ${fmtDate(ds[0])} – ${fmtDate(ds[n - 1])}` : `, ${fmtDate(ds[0])}`}${pto ? `, ${n * HOURS_PER_DAY} hrs PTO` : ""}`;
   };
   if (window.hqDatePick) window.hqDatePick($("#hq-sick-cal"), { range: true, value: { from: $("#hq-sick-from").value, to: $("#hq-sick-to").value },
     disabled: isWeekendKey, onStart: k => { $("#hq-sick-from").value = k; $("#hq-sick-to").value = k; paintSum(); },
@@ -1877,7 +1877,7 @@ function paintToHero() {
   const bar = k => `<i class="to-hb-${k}" style="width:${prev.w[k]}%" data-w="${w[k]}"></i>`;
   const thumb = n => `transform:translateX(${n * 100}%)`;
   box.innerHTML = window.hqHero({ icon: "calendar-days", title: "Time Off", cls: "to-hero",
-    sub: (other ? currentEmployee + " · " : "") + (currentStaffId ? `${days} day${days === 1 ? "" : "s"} left this year` : "Sign in to see your balance"),
+    sub: (other ? currentEmployee + ", " : "") + (currentStaffId ? `${days} day${days === 1 ? "" : "s"} left this year` : "Sign in to see your balance"),
     body: `<div class="pgh-big"><span class="to-hb-n">${prev.avail}</span><u>hrs left</u></div>
       <div class="to-hb" role="img" aria-label="${b.used} used, ${b.pending} pending, ${left} left of ${b.annual} hours">${bar("u")}${bar("p")}${bar("a")}</div>
       <div class="to-hb-lg"><span class="u">${b.used} used</span><span class="p">${b.pending} pending</span><span class="a">${left} left of ${b.annual}</span></div>

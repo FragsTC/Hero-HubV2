@@ -147,7 +147,7 @@
     var evs = dayEvents(t), out = dayOut(t), bits = [];
     evs.forEach(function(e){ bits.push(e.type === 'weather' ? weatherLine(e) : (e.title || (TYPES[e.type] || TYPES.other)[0])); });
     if(out.length) bits.push(out.length + ' out');
-    var line = bits.length ? 'Today: ' + bits.join(' · ') : 'Today: nothing planned. Everyone’s working.';
+    var line = bits.length ? 'Today: ' + bits.join(', ') : 'Today: nothing planned. Everyone’s working.';
     box.innerHTML = window.hqHero({ icon: 'calendar-days', title: 'Calendar', cls: 'cal-hero', sub: n.toLocaleDateString('en-US', { weekday: 'short', month: 'long', day: 'numeric' }),
       body: '<div class="cal-wstrip" role="group" aria-label="This week">' + strip + '</div><div class="pgh-sub cal-today">' + esc(line) + '</div>' });
     if(!box.__wired){ box.__wired = true; box.addEventListener('click', function(e){
@@ -177,7 +177,7 @@
     evs.forEach(function(e){
       var ty = TYPES[e.type] || TYPES.other;
       var del = mgr && e.id ? '<button type="button" class="hq-cal-del" data-cal-del="' + esc(e.id) + '" aria-label="Delete ' + esc(e.type === 'weather' ? 'this weather call' : (e.title || ty[0])) + '" title="Delete">' + ic('trash', 18) + '</button>' : '';
-      if(e.type === 'weather') h += '<li class="is-weather"><span class="hq-cal-ic">' + ic('cloud-rain', 18) + '</span><div><strong>' + esc(weatherLine(e)) + '</strong><span>' + esc(e.reasonLabel || 'Weather') + (e.calledBy ? ' · called by ' + esc(first(e.calledBy)) : '') + '</span>' + (e.note ? '<p>' + esc(e.note) + '</p>' : '') + '</div>' + del + '</li>';
+      if(e.type === 'weather') h += '<li class="is-weather"><span class="hq-cal-ic">' + ic('cloud-rain', 18) + '</span><div><strong>' + esc(weatherLine(e)) + '</strong><span>' + esc(e.reasonLabel || 'Weather') + (e.calledBy ? ', called by ' + esc(first(e.calledBy)) : '') + '</span>' + (e.note ? '<p>' + esc(e.note) + '</p>' : '') + '</div>' + del + '</li>';
       else h += '<li class="' + ty[1] + '"><span class="hq-cal-ic">' + ic(e.type === 'holiday' ? 'star' : e.type === 'training' ? 'clipboard-check' : 'calendar-event', 18) + '</span><div><strong>' + esc(e.title || ty[0]) + '</strong><span>' + esc(ty[0]) + '</span>' + (e.note ? '<p>' + esc(e.note) + '</p>' : '') + '</div>' + del + '</li>';
     });
     if(out.length){

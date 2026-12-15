@@ -7,11 +7,11 @@
   var LABELS = {
     'dash.subtitle': ['Dashboard', 'Welcome card subtitle'],
     'myday.intro': ['Start / End Day', 'Instructions'],
-    'assets.rules': ['Tools & Equipment', 'Tool rules'],
-    'assets.checkout-note': ['Tools & Equipment', 'Check-out note'],
-    'assets.checkin-note': ['Tools & Equipment', 'Check-in note'],
-    'assets.supplies-intro': ['Tools & Equipment', 'Supplies intro'],
-    'truck.intro': ['Truck Inspections', 'Instructions'],
+    'assets.rules': ['Tools & equipment', 'Tool rules'],
+    'assets.checkout-note': ['Tools & equipment', 'Check-out note'],
+    'assets.checkin-note': ['Tools & equipment', 'Check-in note'],
+    'assets.supplies-intro': ['Tools & equipment', 'Supplies intro'],
+    'truck.intro': ['Truck inspections', 'Instructions'],
     'timeoff.policy': ['Time Off', 'Policy note'],
     'heroclub.rec-intro': ['Dashboard', 'Shout outs intro']
   };
@@ -107,7 +107,7 @@
     var el = els(key)[0], lab = LABELS[key] || ['', key], isIn = el && el.hasAttribute('data-hq-inline');
     var cur = overrides[key] != null ? overrides[key] : (el ? el.__hqDefaultText : '');
     var d = dlg();
-    d.innerHTML = '<div class="sa-dialog-card"><div class="sa-dialog-head"><h5 id="hq-text-title">Edit: ' + esc(lab[0]) + ' · ' + esc(lab[1]) + '</h5><button type="button" class="m-icon-btn" data-x aria-label="Close">' + ic('x', 22) + '</button></div>'
+    d.innerHTML = '<div class="sa-dialog-card"><div class="sa-dialog-head"><h5 id="hq-text-title">Edit: ' + esc(lab[0]) + ', ' + esc(lab[1]) + '</h5><button type="button" class="m-icon-btn" data-x aria-label="Close">' + ic('x', 22) + '</button></div>'
       + '<div class="sa-dialog-body"><textarea class="field-input hq-text-area" rows="' + (isIn ? 2 : 9) + '" maxlength="' + (isIn ? 80 : 8000) + '">' + esc(cur) + '</textarea>'
       + '<p class="sa-help">' + (isIn ? 'One short line.' : 'Each new line is a paragraph. Start a line with <strong>- </strong> for a bullet. Wrap words in <strong>**two stars**</strong> to make them bold.') + ' Everyone sees the change right away.</p>'
       + '<div class="hq-text-preview-label">Preview</div><div class="hq-text-preview"></div>'
@@ -147,7 +147,7 @@
     var tg = document.getElementById('hq-wording-toggle'); if(tg) tg.checked = editMode();
     host.innerHTML = Object.keys(LABELS).map(function(k){
       var l = LABELS[k], custom = overrides[k] != null;
-      return '<div class="hq-wording-row"><div><strong>' + esc(l[1]) + '</strong><span>' + esc(l[0]) + (custom ? ' · <em>edited</em>' : ' · original') + '</span></div><button type="button" class="btn-secondary" onclick="hhEditWording(\'' + k + '\')">' + ic('pen-new', 16) + '<span>Edit</span></button></div>';
+      return '<div class="hq-wording-row"><div><strong>' + esc(l[1]) + '</strong><span>' + esc(l[0]) + (custom ? ', <em>edited</em>' : ', original') + '</span></div><button type="button" class="btn-secondary" onclick="hhEditWording(\'' + k + '\')">' + ic('pen-new', 16) + '<span>Edit</span></button></div>';
     }).join('');
   }
 

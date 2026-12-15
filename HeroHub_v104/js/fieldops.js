@@ -192,7 +192,7 @@
       '<button type="button" role="tab" class="' + (FO.mode === 'start' ? 'on' : '') + '" aria-selected="' + (FO.mode === 'start') + '" onclick="foSetMode(\'start\')">' + ic('sunrise', 18) + '<span>Start my day</span></button>' +
       '<button type="button" role="tab" class="' + (FO.mode === 'end' ? 'on' : '') + '" aria-selected="' + (FO.mode === 'end') + '" onclick="foSetMode(\'end\')">' + ic('sunset', 18) + '<span>End my day</span></button></div>';
   }
-  function nowLine(){ var d = new Date(); return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) + ' · ' + (F() ? F().clock(Date.now()) : ''); }
+  function nowLine(){ var d = new Date(); return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) + ', ' + (F() ? F().clock(Date.now()) : ''); }
   function render(){
     var root = rootEl(); if(!root) return;
     mdHero(root);
@@ -226,7 +226,7 @@
       live = (o && o.ts) || heroDoneTs;
       sub = 'On the clock';
       body = '<div class="md-hclk"><svg class="md-ring" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" transform="rotate(-90 32 32)"/><path d="m21 33 8 8 15-17"/></svg>' +
-        '<div><div class="pgh-big md-hbig" id="md-hclk" role="timer">' + clockSince(live) + '</div><div class="pgh-sub">' + esc(chosenTruck() || (o && o.truck) || '') + ' · started ' + esc(timeOf(live)) + '</div></div></div>';
+        '<div><div class="pgh-big md-hbig" id="md-hclk" role="timer">' + clockSince(live) + '</div><div class="pgh-sub">' + esc(chosenTruck() || (o && o.truck) || '') + ', started ' + esc(timeOf(live)) + '</div></div></div>';
     }else if(FO.done){
       heroDoneTs = 0;
       sub = FO.mode === 'end' ? 'Day done' : 'Day started';
@@ -260,12 +260,12 @@
     if(u && norm(u) === norm(t)) return 'Your usual';
     return 'In the yard';
   }
-  // Rows: a drawn truck, "Truck N", its status ("Your usual · in the yard") and a radio. The usual truck sorts first;
+  // Rows: a drawn truck, "Truck N", its status ("Your usual, in the yard") and a radio. The usual truck sorts first;
   // the first three show and the rest fold under "Show N more trucks" (opened for you when the pick is in there).
   var TRUCK_SVG = '<svg class="myd-trsvg" width="44" height="26" viewBox="0 0 44 26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 5h24v14H2zM26 9h9l6 6v4H26"/><circle cx="10" cy="20" r="3"/><circle cx="33" cy="20" r="3"/></svg>';
   function rowState(t, u){
     var s = tileState(t, ''), isU = u && norm(u) === norm(t);
-    return isU ? 'Your usual · ' + s.charAt(0).toLowerCase() + s.slice(1) : s;
+    return isU ? 'Your usual, ' + s.charAt(0).toLowerCase() + s.slice(1) : s;
   }
   function phoneTrucks(){
     var u = FO.mode === 'start' ? usual() : '', list = trucks().slice(), SHOW = 3;
@@ -274,7 +274,7 @@
     function row(t){
       var st = truckState(t), on = FO.truck === t, off = !!st.shop;
       return '<button type="button" class="myd-tr tk-row' + (on ? ' on' : '') + (off ? ' off' : '') + '" role="radio" aria-checked="' + on + '"' + (off ? ' aria-disabled="true"' : '') + ' data-truck="' + esc(t) + '" onclick="foPickTruck(this.getAttribute(\'data-truck\'))">' +
-        TRUCK_SVG + '<span class="myd-trm"><b>' + esc(t) + '</b><small>' + esc(rowState(t, u)) + '</small></span><span class="myd-trr" aria-hidden="true"></span></button>';
+        TRUCK_SVG + '<span class="myd-trm"><b><span class="hq-plate">' + esc(t) + '</span></b><small>' + esc(rowState(t, u)) + '</small></span><span class="myd-trr" aria-hidden="true"></span></button>';
     }
     return '<div class="myd-trk myd-trl" role="radiogroup" aria-label="Truck">' + list.slice(0, SHOW).map(row).join('') +
       (extra ? '<div class="myd-trx" id="fo-trk-more"' + (open ? '' : ' hidden') + '>' + list.slice(SHOW).map(row).join('') + '</div>' : '') + '</div>' +
@@ -303,7 +303,7 @@
     var names = STEPS[FO.mode], last = names.length, t = chosenTruck(), lr = t ? lastReading(t) : null, card;
     // Home-style card: the question as the small label, the truck you picked as the headline, then the rows.
     if(FO.step === 1) card = '<div class="pc-top myd-ch"><h3 class="pc-l">' + (FO.mode === 'start' ? 'Which truck are you taking?' : 'Which truck are you bringing back?') + '</h3></div>' +
-      '<div class="pc-h myd-pick" aria-live="polite">' + (t ? esc(t) : FO.truck === '__other' ? 'Other Vehicle' : 'Pick a Truck') + '</div>' + phoneTrucks();
+      '<div class="pc-h myd-pick" aria-live="polite">' + (t ? esc(t) : FO.truck === '__other' ? 'Other vehicle' : 'Pick a truck') + '</div>' + phoneTrucks();
     else if(FO.step === 2) card = '<div class="pc-top myd-ch"><h3 class="pc-l">Engine hours, ' + esc(t) + '</h3><span>' + (lr ? 'last ' + esc(fmtH(lr.value)) : 'no reading yet') + '</span></div>' +
       '<div class="myd-stp"><button type="button" onclick="foBumpHours(-0.5)" aria-label="Half an hour less">−</button>' +
       '<input id="fo-hours" type="text" inputmode="decimal" autocomplete="off" aria-label="' + (FO.mode === 'start' ? 'Starting' : 'Ending') + ' engine hours" value="' + esc(FO.hours) + '" placeholder="' + (lr ? esc(fmtH(lr.value)) : '0.0') + '" oninput="foSetHours(this.value)">' +
@@ -321,15 +321,15 @@
   function footSum(){
     var t = chosenTruck(), lr = t ? lastReading(t) : null, sel = selectedGear().length;
     if(FO.mode === 'end'){
-      if(FO.step === 1) return t ? '<b>' + esc(t) + '</b>' + (startToday(t) ? ' · started at ' + fmtHc(num(startToday(t).start)) + ' h' : '') : 'Pick the truck you used';
+      if(FO.step === 1) return t ? '<b>' + esc(t) + '</b>' + (startToday(t) ? ', started at ' + fmtHc(num(startToday(t).start)) + ' h' : '') : 'Pick the truck you used';
       if(FO.step === 2) return isFinite(num(FO.hours)) ? 'Reading <b>' + fmtHc(num(FO.hours)) + ' h</b>' : 'Read the hour meter';
       if(FO.step === 3){ var b = myGear().length; return b ? '<b>' + b + ' tool' + (b === 1 ? '' : 's') + '</b> still checked out' : 'All your gear is returned'; }
-      return esc(t) + ' · ' + fmtHc(num(FO.hours)) + ' h';
+      return esc(t) + ', ' + fmtHc(num(FO.hours)) + ' h';
     }
-    if(FO.step === 1) return t ? '<b>' + esc(t) + '</b>' + (lr ? ' · ' + fmtHc(lr.value) + ' h last reading' : '') : 'Pick a truck';
+    if(FO.step === 1) return t ? '<b>' + esc(t) + '</b>' + (lr ? ', ' + fmtHc(lr.value) + ' h last reading' : '') : 'Pick a truck';
     if(FO.step === 2) return isFinite(num(FO.hours)) ? 'Reading <b>' + fmtHc(num(FO.hours)) + ' h</b>' : (lr ? 'Last reading ' + fmtHc(lr.value) + ' h' : 'Read the hour meter');
     if(FO.step === 3) return '<b>' + sel + ' item' + (sel === 1 ? '' : 's') + '</b> to check out';
-    return esc(t) + ' · ' + fmtHc(num(FO.hours)) + ' h · ' + sel + ' item' + (sel === 1 ? '' : 's');
+    return esc(t) + ', ' + fmtHc(num(FO.hours)) + ' h, ' + sel + ' item' + (sel === 1 ? '' : 's');
   }
   function receipt(){
     var t = chosenTruck(), lr = t ? lastReading(t) : null;
@@ -337,19 +337,19 @@
     if(FO.mode === 'start'){
       var sel = selectedGear().length, ot = t ? onTruck(t).length : 0;
       items = [
-        ['Truck', t ? esc(t) + (plateOf(t) ? ' · ' + esc(plateOf(t)) : '') : 'Pick a truck', ''],
+        ['Truck', t ? esc(t) + (plateOf(t) ? ', ' + esc(plateOf(t)) : '') : 'Pick a truck', ''],
         ['Engine hours', hours || (lr ? 'Last: ' + fmtHc(lr.value) + ' h' : 'Read the hour meter'), ''],
         ['Gear', sel ? sel + ' item' + (sel === 1 ? '' : 's') + ' to check out' : (ot ? ot + ' on the truck, extras optional' : 'Extras optional'), '']
       ];
     }else{
       var s = t ? startToday(t) : null, still = myGear().length;
       items = [
-        ['Truck', t ? esc(t) + (plateOf(t) ? ' · ' + esc(plateOf(t)) : '') : 'Pick a truck', ''],
-        ['Engine hours', hours ? hours + (s ? ' · used ' + fmtHc(num(FO.hours) - num(s.start)) + ' h' : '') : (s ? 'Started at ' + fmtHc(num(s.start)) + ' h' : 'Read the hour meter'), ''],
+        ['Truck', t ? esc(t) + (plateOf(t) ? ', ' + esc(plateOf(t)) : '') : 'Pick a truck', ''],
+        ['Engine hours', hours ? hours + (s ? ', used ' + fmtHc(num(FO.hours) - num(s.start)) + ' h' : '') : (s ? 'Started at ' + fmtHc(num(s.start)) + ' h' : 'Read the hour meter'), ''],
         ['Gear check', still ? still + ' tool' + (still === 1 ? '' : 's') + ' still with you' : (FO.gearDone.length ? 'All returned' : 'Nothing checked out'), still && FO.step > 3 ? 'warn' : '']
       ];
     }
-    return '<aside class="md-rc fx-card" aria-label="Summary"><h3>' + (FO.mode === 'start' ? 'Today’s start' : 'Today’s end') + '</h3><p>' + esc(new Date().toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })) + ' · ' + esc(FO.person.employee || '') + '</p><ol>' + items.map(function(x, i){
+    return '<aside class="md-rc fx-card" aria-label="Summary"><h3>' + (FO.mode === 'start' ? 'Today’s start' : 'Today’s end') + '</h3><p>' + esc(new Date().toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })) + ', ' + esc(FO.person.employee || '') + '</p><ol>' + items.map(function(x, i){
       var k = i + 1, c = k < FO.step ? 'done' : k === FO.step ? 'cur' : 'todo';
       if(x[2] && k < FO.step) c = x[2];
       return '<li class="' + c + '"><span class="st">' + (c === 'done' ? ic('tick', 13) : c === 'warn' || c === 'bad' ? '!' : k) + '</span><div><strong>' + x[0] + '</strong><span>' + x[1] + '</span></div></li>';
@@ -376,7 +376,7 @@
     else if(st.inUse) today = '<b><span class="fx-dot warn"></span>On the road</b><em>With ' + esc(st.inUse.employee || 'someone') + '</em>';
     else today = '<b><span class="fx-dot idle"></span>In the yard</b><em>Available</em>';
     var tag = '';
-    if(st.oos) tag = '<span class="fx-pill bad"><span class="d"></span>Out of service' + ((st.oos.groundingFailed || [])[0] ? ' · ' + esc(String(st.oos.groundingFailed[0]).toLowerCase().replace(/ inspected$| working$/, '')) + ' failed' : '') + '</span>';
+    if(st.oos) tag = '<span class="fx-pill bad"><span class="d"></span>Out of service' + ((st.oos.groundingFailed || [])[0] ? ', ' + esc(String(st.oos.groundingFailed[0]).toLowerCase().replace(/ inspected$| working$/, '')) + ' failed' : '') + '</span>';
     else if(st.inactive) tag = '<span class="fx-pill bad"><span class="d"></span>In the shop</span>';
     else if(st.inUse && !mine(st.inUse)) tag = '<span class="fx-pill warn"><span class="d"></span>Out with ' + esc(st.inUse.employee || 'someone') + '</span>';
     else if(usualName && norm(usualName) === norm(t)) tag = '<span class="fx-pill pri">' + ic('history', 13) + 'Your usual truck</span>';
@@ -385,7 +385,7 @@
       '<span class="tk-art">' + f.truckArt(t, d.kind, 84) + '</span>' +
       '<span class="tk-id"><strong>' + esc(t) + '</strong>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + tag + '</span>' +
       '<span class="tk-sts"><span class="tk-st"><small>Engine hours</small><b>' + (st.hours ? esc(fmtHc(st.hours.value)) + ' h' : '—') + '</b><em>' + (st.hours ? esc(f.when(st.hours.date, st.hours.ts, true)) : 'No reading yet') + '</em></span>' +
-      '<span class="tk-st"><small>Last inspection</small><b><span class="fx-dot ' + lr.dot + '"></span>' + (st.last ? esc(f.when(st.last.date, st.last.date === assetToday() ? st.last.ts : 0)) : 'None') + '</b><em>' + esc(lr.text) + (lastBy ? ' · ' + esc(lastBy) : '') + '</em></span>' +
+      '<span class="tk-st"><small>Last inspection</small><b><span class="fx-dot ' + lr.dot + '"></span>' + (st.last ? esc(f.when(st.last.date, st.last.date === assetToday() ? st.last.ts : 0)) : 'None') + '</b><em>' + esc(lr.text) + (lastBy ? ', ' + esc(lastBy) : '') + '</em></span>' +
       '<span class="tk-st"><small>Today</small>' + today + '</span></span>' +
       '<span class="tk-radio">' + (on ? ic('tick', 14) : '') + '</span></button>';
   }
@@ -428,11 +428,11 @@
   }
   function hoursPane(){
     var t = chosenTruck(), f = F(), lr = lastReading(t), rd = f ? f.readings(FO.pw, FO.insp, t).slice(0, 3) : [];
-    return '<h2 class="fx-h2">Engine hours · ' + esc(t) + '</h2><p class="fx-help">' + (FO.mode === 'start' ? 'Read the hour meter on the dash before your first job. It goes on the PW Hours log as your start reading.' : 'Read the hour meter now. It goes on the PW Hours log as your end reading.') + '</p>' +
+    return '<h2 class="fx-h2">Engine hours, ' + esc(t) + '</h2><p class="fx-help">' + (FO.mode === 'start' ? 'Read the hour meter on the dash before your first job. It goes on the PW Hours log as your start reading.' : 'Read the hour meter now. It goes on the PW Hours log as your end reading.') + '</p>' +
       '<div class="eh"><div class="eh-box"><label for="fo-hours">' + ic('gauge', 18) + (FO.mode === 'start' ? 'Starting' : 'Ending') + ' engine hours</label>' + meterHtml('fo-hours', lr) +
       '<div class="eh-ok" id="fo-used">' + hoursCheck() + '</div></div>' +
-      '<div class="eh-ref"><h4>' + ic('history', 16) + 'Recent readings · ' + esc(t) + '</h4>' + (rd.length ? rd.map(function(r){
-        return '<div><span>' + esc(f.when(r.date)) + ' · ' + esc(r.kind) + '</span><b>' + esc(fmtHc(r.value)) + ' h</b><small>' + esc(r.who || '—') + (r.ts ? ', ' + esc(f.clock(r.ts)) : '') + '</small></div>';
+      '<div class="eh-ref"><h4>' + ic('history', 16) + 'Recent readings, ' + esc(t) + '</h4>' + (rd.length ? rd.map(function(r){
+        return '<div><span>' + esc(f.when(r.date)) + ', ' + esc(r.kind) + '</span><b>' + esc(fmtHc(r.value)) + ' h</b><small>' + esc(r.who || '—') + (r.ts ? ', ' + esc(f.clock(r.ts)) : '') + '</small></div>';
       }).join('') : '<p>No readings for this truck yet.</p>') + '</div></div>';
   }
   var GROUPS = { washer: 'Pressure washers', ladder: 'Ladders', pole: 'Poles', generator: 'Generators', hose: 'Hoses', squeegee: 'Squeegees', gutter: 'Gutter', harness: 'Safety', tool: 'Other', document: 'Other', pickup: 'Other' };
@@ -449,7 +449,7 @@
         Object.keys(GROUPS).filter(function(g){ return counts[g]; }).map(function(g){ return '<button type="button" class="fx-chip' + (FO.gearCat === g ? ' on' : '') + '" aria-pressed="' + (FO.gearCat === g) + '" onclick="foGearCat(\'' + g + '\')">' + ic(g === 'tool' ? 'tool' : g, 16) + esc(GROUPS[g]) + ' <b>' + counts[g] + '</b></button>'; }).join('') + '</div>' : '') +
       (gear.length ? '<div class="gr-list">' + shown.map(function(i){
         var sel = !!FO.gear[i.tag], loc = location(i);
-        return '<label class="gr-row' + (sel ? ' on' : '') + '"><input type="checkbox" class="fo-gear-cb" value="' + esc(i.tag) + '"' + (sel ? ' checked' : '') + ' onchange="foToggleGear(this.value,this.checked)"><span class="gr-cb" aria-hidden="true">' + (sel ? ic('tick', 13) : '') + '</span><span class="gr-ic">' + ic(f.itemIcon(i), 22) + '</span><span><strong>' + esc(i.asset || i.tag) + '</strong><small>' + esc(i.tag) + ' · ' + esc(i.condition || 'Good') + '</small></span><span class="r">' + esc(loc) + '</span></label>';
+        return '<label class="gr-row' + (sel ? ' on' : '') + '"><input type="checkbox" class="fo-gear-cb" value="' + esc(i.tag) + '"' + (sel ? ' checked' : '') + ' onchange="foToggleGear(this.value,this.checked)"><span class="gr-cb" aria-hidden="true">' + (sel ? ic('tick', 13) : '') + '</span><span class="gr-ic">' + ic(f.itemIcon(i), 22) + '</span><span><strong>' + esc(i.asset || i.tag) + '</strong><small>' + esc(i.tag) + ', ' + esc(i.condition || 'Good') + '</small></span><span class="r">' + esc(loc) + '</span></label>';
       }).join('') + (shown.length ? '' : '<div class="fx-empty">No gear matches.</div>') + '</div>' : '<div class="gr-list"><div class="fx-empty"><strong>No gear is available right now</strong>Everything is checked out or in repair.</div></div>');
   }
   function startPane(){
@@ -460,10 +460,10 @@
     var sel = selectedGear(), inv = inventory(), d = F() ? F().detail(t) : {};
     var row = function(k, v, step){ return '<div><span>' + k + '</span><b>' + v + '</b><button type="button" class="fx-link" onclick="foGoStep(' + step + ')">Edit</button></div>'; };
     return '<h2 class="fx-h2">Ready to roll</h2><p class="fx-help">One submit logs your start on PW Hours and checks out your gear.</p>' +
-      '<div class="rv">' + row('Truck', esc(t) + (d.plate ? ' · ' + esc(d.plate) : ''), 1) + row('Who', esc(FO.person.employee), 1) +
+      '<div class="rv">' + row('Truck', esc(t) + (d.plate ? ', ' + esc(d.plate) : ''), 1) + row('Who', esc(FO.person.employee), 1) +
       row('Starting engine hours', esc(fmtHc(num(FO.hours))) + ' h', 2) +
-      (milesValue() ? row('Truck Mileage', esc(HQMaint.miles(milesValue())) + ' mi', 1) : '') +
-      row('Gear checked out', sel.length ? sel.map(function(tg){ return esc(tg) + ' ' + esc(String((inv[tg] && inv[tg].asset) || '').split(/[ ,]/).slice(-1)[0]); }).join(' · ') : 'None', 3) + '</div>' +
+      (milesValue() ? row('Truck mileage', esc(HQMaint.miles(milesValue())) + ' mi', 1) : '') +
+      row('Gear checked out', sel.length ? sel.map(function(tg){ return esc(tg) + ' ' + esc(String((inv[tg] && inv[tg].asset) || '').split(/[ ,]/).slice(-1)[0]); }).join(', ') : 'None', 3) + '</div>' +
       '<div class="fx-field" style="margin-top:18px"><label for="fo-notes">Notes <span class="fx-muted">Optional</span></label><textarea class="fx-input" id="fo-notes" rows="2" placeholder="Saved with your PW Hours start" oninput="foSetNotes(this.value)">' + esc(FO.notes) + '</textarea></div>';
   }
   function endPane(){
@@ -496,7 +496,7 @@
     if(compact) return '<div class="gc is-compact">' + head + '<button type="button" class="fx-link" onclick="foGoStep(3)">Sort out gear</button></div>';
     return '<div class="gc">' + head + '<ul class="gc-list">' + gear.map(function(i){
       var tag = esc(i.tag).replace(/'/g, ''), busy = FO.gearBusy[i.tag], cond = FO.cond[i.tag] || 'Good';
-      return '<li class="gc-row"><span class="gr-ic">' + ic(f ? f.itemIcon(i) : 'tool', 22) + '</span><span class="gc-name"><strong>' + esc(i.asset || i.tag) + '</strong><small>' + esc(i.tag) + (i.status === 'Needs Repair' ? ' · reported for repair' : '') + '</small></span>' +
+      return '<li class="gc-row"><span class="gr-ic">' + ic(f ? f.itemIcon(i) : 'tool', 22) + '</span><span class="gc-name"><strong>' + esc(i.asset || i.tag) + '</strong><small>' + esc(i.tag) + (i.status === 'Needs Repair' ? ', reported for repair' : '') + '</small></span>' +
         '<span class="gc-acts"><select class="fx-input gc-cond" aria-label="Condition of ' + esc(i.asset || i.tag) + '" onchange="foSetCond(\'' + tag + '\',this.value)"' + (busy ? ' disabled' : '') + '>' + ['Good', 'Needs Repair', 'Damaged', 'Missing Parts'].map(function(c){ return '<option' + (c === cond ? ' selected' : '') + '>' + c + '</option>'; }).join('') + '</select>' +
         '<button type="button" class="fx-btn primary" onclick="foGearReturn(\'' + tag + '\')"' + (busy ? ' disabled' : '') + '>' + (busy === 'return' ? 'Saving…' : ic('swap', 16) + 'Return') + '</button>' +
         (t ? '<button type="button" class="fx-btn" onclick="foGearTruck(\'' + tag + '\')"' + (busy ? ' disabled' : '') + '>' + (busy === 'truck' ? 'Saving…' : ic('pickup', 16) + 'Leave on ' + esc(t)) + '</button>' : '') + '</span></li>';
@@ -517,7 +517,7 @@
         await assetSaveEntry(gearEvent('Assign Truck', item, { status: 'On Truck', truck: t, employee: '', condition: item.condition || 'Good', notes: 'Left on ' + t + ' at end of day by ' + FO.person.employee }));
       }else{
         var bad = cond !== 'Good' || item.status === 'Needs Repair';
-        await assetSaveEntry(gearEvent('Check In', item, { status: bad ? 'Needs Repair' : 'Available', condition: cond === 'Good' && item.status === 'Needs Repair' ? (item.condition || 'Damaged') : cond, notes: 'End my day · ' + (t || '') }));
+        await assetSaveEntry(gearEvent('Check In', item, { status: bad ? 'Needs Repair' : 'Available', condition: cond === 'Good' && item.status === 'Needs Repair' ? (item.condition || 'Damaged') : cond, notes: 'End my day, ' + (t || '') }));
       }
       FO.gearDone.push({ tag: tag, name: item.asset || item.tag, act: act, truck: t, cond: cond });
       if(window.hhNotice) hhNotice(act === 'truck' ? (item.asset || tag) + ' is on ' + t + '.' : (item.asset || tag) + ' returned' + (cond !== 'Good' ? ', flagged for repair.' : '.'), 'success');
@@ -636,7 +636,7 @@
     var lines = [], failed = false, t0 = Date.now(), mil = milesValue();
     try{
       var pwId = HubDB.newId();
-      var pw = { id: pwId, type: 'Start', truck: t, employee: FO.person.employee, start: n, end: null, notes: 'Start my day' + (FO.notes ? ' · ' + String(FO.notes).trim() : ''), date: today(), ts: Date.now() };
+      var pw = { id: pwId, type: 'Start', truck: t, employee: FO.person.employee, start: n, end: null, notes: 'Start my day' + (FO.notes ? ', ' + String(FO.notes).trim() : ''), date: today(), ts: Date.now() };
       if(FO.person.staff_id) pw.staff_id = FO.person.staff_id;
       if(mil) pw.mileage = mil;
       await HubDB.put('hub_pw_logs', pwId, pw);
@@ -648,11 +648,11 @@
       if(!FO.gear[tag]) continue;
       var item = inv[tag]; if(!item) continue;
       try{
-        await assetSaveEntry(gearEvent('Check Out', item, { status: 'Checked Out', condition: item.condition || 'Good', goingOn: t, notes: 'Start my day · ' + t }));
+        await assetSaveEntry(gearEvent('Check Out', item, { status: 'Checked Out', condition: item.condition || 'Good', goingOn: t, notes: 'Start my day, ' + t }));
         lines.push([true, 'Checked out ' + esc(item.asset || tag) + ' (' + esc(tag) + ')']);
       }catch(e){ failed = true; lines.push([false, 'Couldn’t check out ' + esc(tag) + ': ' + esc(e.message)]); }
     }
-    FO.done = resultHtml(failed ? 'warn' : 'ok', failed ? 'Day started, with problems' : 'You’re set. Have a good day!', lines, offlineNote(t0));
+    FO.done = resultHtml(failed ? 'warn' : 'ok', failed ? 'Day started, with problems' : 'You’re set for the day', lines, offlineNote(t0));
     render(); refreshAfterSave();
     if(!failed && window.hhConfetti) window.hhConfetti(document.querySelector('.fo-result-ic'));
   };
@@ -664,15 +664,15 @@
     var lines = [], failed = false, t0 = Date.now();
     try{
       var pwId = HubDB.newId();
-      var pw = { id: pwId, type: 'End', truck: t, employee: FO.person.employee, start: null, end: n, notes: 'End my day' + (FO.notes ? ' · ' + String(FO.notes).trim() : ''), date: today(), ts: Date.now() };
+      var pw = { id: pwId, type: 'End', truck: t, employee: FO.person.employee, start: null, end: n, notes: 'End my day' + (FO.notes ? ', ' + String(FO.notes).trim() : ''), date: today(), ts: Date.now() };
       if(FO.person.staff_id) pw.staff_id = FO.person.staff_id;
       await HubDB.put('hub_pw_logs', pwId, pw);
-      lines.push([true, 'End hours logged: <strong>' + fmtH(n) + ' h</strong>' + (s ? ' · used <strong>' + fmtH(n - num(s.start)) + ' h</strong> today' : '')]);
+      lines.push([true, 'End hours logged: <strong>' + fmtH(n) + ' h</strong>' + (s ? ', used <strong>' + fmtH(n - num(s.start)) + ' h</strong> today' : '')]);
     }catch(e){ if(btn){ btn.disabled = false; render(); } alert('Couldn’t save the end hours: ' + e.message); return; }
     FO.gearDone.forEach(function(g){ lines.push([true, (g.act === 'truck' ? 'Left ' + esc(g.name) + ' on ' + esc(g.truck) : 'Returned ' + esc(g.name) + (g.cond && g.cond !== 'Good' ? ' (' + esc(g.cond) + ')' : ''))]); });
     var still = myGear();
     lines.push(still.length ? [false, 'Still checked out to ' + (FO.person.staff_id === me().uid || !FO.person.staff_id ? 'you' : esc(FO.person.employee)) + ': ' + still.map(function(i){ return esc(i.asset || i.tag); }).join(', ')] : [true, 'All your gear is returned']);
-    FO.done = resultHtml(failed ? 'warn' : 'ok', failed ? 'Day ended, with problems' : 'Day done. Thanks!', lines, offlineNote(t0));
+    FO.done = resultHtml(failed ? 'warn' : 'ok', failed ? 'Day ended, with problems' : 'Day ended', lines, offlineNote(t0));
     render(); refreshAfterSave();
     if(!failed && window.hhConfetti) window.hhConfetti(document.querySelector('.fo-result-ic'));
   };
@@ -709,7 +709,7 @@
     card.classList.toggle('is-started', !!o);
     if(o){
       title.textContent = 'You’re on ' + o.truck;
-      meta.textContent = 'Started at ' + fmtH(num(o.start)) + ' h' + (o.ts ? ' · ' + new Date(o.ts).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '') + '. End your day when you’re back.';
+      meta.textContent = 'Started at ' + fmtH(num(o.start)) + ' h' + (o.ts ? ', ' + new Date(o.ts).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '') + '. End your day when you’re back.';
     }else if(last){
       title.textContent = 'Day done';
       meta.textContent = 'Ended on ' + last.truck + ' at ' + fmtH(num(last.end)) + ' h. Starting another shift? Tap Start my day.';
@@ -789,12 +789,12 @@
     if(!item){
       d.innerHTML = '<div class="sa-dialog-card" role="dialog" aria-modal="true" aria-labelledby="fo-qr-title">' + head + '<div class="sa-dialog-body"><div class="fo-qr-unknown">' + ic('qr-code', 40) +
         '<p>We couldn’t find an asset tagged <strong>' + esc(qrTag) + '</strong>.</p><p class="sa-help">The sticker may be from an asset that was renamed or retired. Search for it in Assets, or ask a manager to register it.</p></div>' +
-        '<div class="fo-dialog-actions"><button type="button" class="btn-secondary" onclick="foCloseSheet()">Close</button><button type="button" class="btn-primary" onclick="foCloseSheet();var s=document.getElementById(\'asset-search\');if(s){s.value=\'' + esc(qrTag).replace(/'/g, '') + '\';if(typeof assetTab===\'function\')assetTab(\'inventory\');assetRenderInventory();}">Search Assets</button></div></div></div>';
+        '<div class="fo-dialog-actions"><button type="button" class="btn-secondary" onclick="foCloseSheet()">Close</button><button type="button" class="btn-primary" onclick="foCloseSheet();var s=document.getElementById(\'asset-search\');if(s){s.value=\'' + esc(qrTag).replace(/'/g, '') + '\';if(typeof assetTab===\'function\')assetTab(\'inventory\');assetRenderInventory();}">Search assets</button></div></div></div>';
       return;
     }
     qrTag = real;
     var cat = saCatIcon(item.category), out = item.status === 'Checked Out' || (item.status === 'Needs Repair' && !!item.employee), withMe = out && norm(item.employee) === norm(u.username), retired = item.status === 'Retired';
-    var body = '<div class="fo-qr-head"><span class="sa-avatar fo-qr-av ' + cat[1] + '">' + ic(cat[0], 30) + '</span><div><strong>' + esc(item.asset || item.tag) + '</strong><span>' + esc(item.tag) + ' · ' + esc(item.category || 'Other') + '</span></div></div>' +
+    var body = '<div class="fo-qr-head"><span class="sa-avatar fo-qr-av ' + cat[1] + '">' + ic(cat[0], 30) + '</span><div><strong>' + esc(item.asset || item.tag) + '</strong><span>' + esc(item.tag) + ', ' + esc(item.category || 'Other') + '</span></div></div>' +
       '<div class="fo-qr-facts"><div><span>Status</span>' + saChip(item.status || 'Unknown', saTone(item.status)) + '</div><div><span>Who has it</span><strong>' + (out ? esc(item.employee || 'Someone') + (withMe ? ' (you)' : '') : 'Nobody') + '</strong></div>' +
       (item.condition ? '<div><span>Condition</span><strong>' + esc(item.condition) + '</strong></div>' : '') + '</div>';
     var actions = '<div class="fo-qr-actions">' +
@@ -823,14 +823,14 @@
   window.foQrCheckOut = async function(){
     var item = inventory()[qrTag]; if(!item) return;
     var prev = item.status === 'Checked Out' ? item.employee : '';
-    try{ await assetSaveEntry(qrEvent('Check Out', item, { status: 'Checked Out', condition: item.condition || 'Good', notes: 'Scanned QR' + (prev ? ' · taken over from ' + prev : '') })); }
+    try{ await assetSaveEntry(qrEvent('Check Out', item, { status: 'Checked Out', condition: item.condition || 'Good', notes: 'Scanned QR' + (prev ? ', taken over from ' + prev : '') })); }
     catch(e){ alert('Couldn’t check it out: ' + e.message); return; }
     await afterQr((item.asset || item.tag) + ' checked out to you');
   };
   window.foQrCheckIn = async function(){
     var item = inventory()[qrTag]; if(!item) return;
     var broken = item.status === 'Needs Repair';
-    try{ await assetSaveEntry(qrEvent('Check In', item, { status: broken ? 'Needs Repair' : 'Available', condition: broken ? (item.condition || 'Damaged') : (item.condition && !/repair|damaged|missing/i.test(item.condition) ? item.condition : 'Good'), employee: item.employee || me().username, notes: 'Scanned QR' + (norm(item.employee) !== norm(me().username) ? ' · checked in by ' + me().username : '') })); }
+    try{ await assetSaveEntry(qrEvent('Check In', item, { status: broken ? 'Needs Repair' : 'Available', condition: broken ? (item.condition || 'Damaged') : (item.condition && !/repair|damaged|missing/i.test(item.condition) ? item.condition : 'Good'), employee: item.employee || me().username, notes: 'Scanned QR' + (norm(item.employee) !== norm(me().username) ? ', checked in by ' + me().username : '') })); }
     catch(e){ alert('Couldn’t check it in: ' + e.message); return; }
     await afterQr((item.asset || item.tag) + ' checked in');
   };

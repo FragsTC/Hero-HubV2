@@ -97,18 +97,18 @@
   function sub(p, offline){
     if(!p) return offline ? (navigator.onLine === false ? 'You’re offline' : 'Weather unavailable') : 'Loading…';
     var a = age(p.savedAt);
-    return place(p) + (offline ? ' · Offline, saved ' + (a || 'earlier') : a ? ' · Updated ' + a : '');
+    return place(p) + (offline ? ', Offline, saved ' + (a || 'earlier') : a ? ', Updated ' + a : '');
   }
 
   function body(p, offline){
     if(!p){
       if(!offline) return '<div class="hqw-skel" aria-hidden="true"><span></span><span></span><span></span></div><p class="hqw-sr">Loading weather</p>';
       return '<div class="hqw-empty"><b>Couldn’t load the weather</b><span>' + (navigator.onLine === false ? 'You’re offline. Weather comes back when you reconnect.' : 'The weather service didn’t answer. Check your signal, then try again.') + '</span>'
-        + '<button type="button" class="btn-secondary" data-hqw="refresh">Try Again</button></div>';
+        + '<button type="button" class="btn-secondary" data-hqw="refresh">Try again</button></div>';
     }
     var m = model(p), out = '';
-    var hl = [isFinite(Math.round(num(m.hi))) ? 'High ' + deg(m.hi) : '', isFinite(Math.round(num(m.lo))) ? 'Low ' + deg(m.lo) : ''].filter(Boolean).join(' · ');
-    var wl = isFinite(m.wind) ? 'Wind ' + m.wind + ' mph' + (isFinite(m.gust) && m.gust > m.wind ? ' · gusts ' + m.gust : '') : '';
+    var hl = [isFinite(Math.round(num(m.hi))) ? 'High ' + deg(m.hi) : '', isFinite(Math.round(num(m.lo))) ? 'Low ' + deg(m.lo) : ''].filter(Boolean).join(', ');
+    var wl = isFinite(m.wind) ? 'Wind ' + m.wind + ' mph' + (isFinite(m.gust) && m.gust > m.wind ? ', gusts ' + m.gust : '') : '';
     out += '<div class="hqw-now">'
       + '<div class="hqw-temp">' + esc(deg(m.temp)) + '</div>'
       + '<div class="hqw-nowtx"><div class="hqw-cond"><span class="hqw-ic" aria-hidden="true">' + ic(m.icon, 22) + '</span><span>' + esc(m.cond) + '</span></div>'

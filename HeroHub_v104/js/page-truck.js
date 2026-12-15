@@ -42,7 +42,7 @@
     var l = $('ti-who-line'); if(!l) return;
     var d = ($('ti-date') || {}).value, name = (($('ti-employee') || {}).value || '').trim() || 'Pick who';
     var when = d ? (d === assetToday() ? 'Today' : new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })) : 'Today';
-    l.innerHTML = 'Inspector: <b>' + assetHtml(name) + '</b> · ' + when;
+    l.innerHTML = 'Inspector: <b>' + assetHtml(name) + '</b>, ' + when;
   }
   // The truck a person used most recently (trucks go home with their drivers).
   window.hhMyLastTruck = function(staffId, name){

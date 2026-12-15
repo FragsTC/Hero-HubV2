@@ -149,7 +149,7 @@
     var q = [];
     if(res[0] && !res[0].error) (res[0].data || []).forEach(function(r){
       var place = [r.city, r.st].filter(Boolean).join(', ');
-      q.push({ kind: 'c', id: r.id, title: r.name || r.customer || 'Commercial quote', sub: [r.customer && r.name ? r.customer : '', place].filter(Boolean).join(' · '), total: Number(r.price || 0), who: who(r.updated_by_email || r.created_by_email), at: Date.parse(r.updated_at) || 0 });
+      q.push({ kind: 'c', id: r.id, title: r.name || r.customer || 'Commercial quote', sub: [r.customer && r.name ? r.customer : '', place].filter(Boolean).join(', '), total: Number(r.price || 0), who: who(r.updated_by_email || r.created_by_email), at: Date.parse(r.updated_at) || 0 });
     });
     var rq = res[1]; (Array.isArray(rq) ? rq : rq ? Object.keys(rq).map(function(k){ var x = rq[k]; if(x && !x.id) x.id = k; return x; }) : []).forEach(function(r){
       if(!r) return;
@@ -176,7 +176,7 @@
       return '<button type="button" class="hq-quote-row" data-quote="' + esc(q.id) + '" data-kind="' + q.kind + '">'
         + '<span class="hq-quote-ic">' + ic(q.kind === 'r' ? 'calculator' : 'building-skyscraper', 18) + '</span>'
         + '<span class="hq-quote-main"><strong>' + esc(q.title) + '</strong><span>' + esc(q.sub || 'No address yet') + '</span></span>'
-        + '<span class="hq-quote-side"><strong>' + money(q.total) + '</strong><span>' + esc([q.who, q.at ? ago(new Date(q.at).toISOString()) : ''].filter(Boolean).join(' · ')) + '</span></span>'
+        + '<span class="hq-quote-side"><strong>' + money(q.total) + '</strong><span>' + esc([q.who, q.at ? ago(new Date(q.at).toISOString()) : ''].filter(Boolean).join(', ')) + '</span></span>'
         + '</button>';
     }).join('');
   }

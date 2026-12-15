@@ -137,14 +137,14 @@ const CASES = {
     check(await s.page.evaluate(() => document.getElementById('home').classList.contains('active')), 'chevron navigated');
     await s.page.click('#hh-desktop-sidebar [data-nav-sub="truck:maint"]');
     await wait(s.page, 700);
-    check(await s.page.evaluate(() => document.getElementById('truckinspect').classList.contains('active')), 'Maintenance did not open Truck Inspections');
+    check(await s.page.evaluate(() => document.getElementById('truckinspect').classList.contains('active')), 'Maintenance did not open Truck inspections');
     // Boards: each board from the boards list, opening that board.
     await s.page.evaluate(() => goTo('boards'));
     await wait(s.page, 900);
     const b = await subs(s.page, 'boards');
     check(b.open, 'Boards links not open on Boards');
     check(b.labels.slice(0, 4).join('|') === 'Tim’s Board|Daniel’s Board|Dylan’s Board|Ryan’s Board', 'board links: ' + b.labels.join('|'));
-    check(b.labels[b.labels.length - 1] === 'New Item', '+ row missing: ' + b.labels.join('|'));
+    check(b.labels[b.labels.length - 1] === 'New item', '+ row missing: ' + b.labels.join('|'));
     check(await s.page.$eval('[data-nav-sub="board:B1"]', el => el.classList.contains('is-current')), 'current board not marked');
     await s.page.click('#hh-desktop-sidebar [data-nav-sub="board:B2"]');
     await wait(s.page, 700);
@@ -165,7 +165,7 @@ const CASES = {
     // Forms: the damage waiver opens straight to filling it in.
     await s.page.evaluate(() => goTo('forms'));
     await wait(s.page, 500);
-    check((await subs(s.page, 'forms')).labels.join('|') === 'Damage Waiver|Start a Form', 'form links: ' + (await subs(s.page, 'forms')).labels.join('|'));
+    check((await subs(s.page, 'forms')).labels.join('|') === 'Damage Waiver|Start a form', 'form links: ' + (await subs(s.page, 'forms')).labels.join('|'));
     await s.page.click('#hh-desktop-sidebar [data-nav-sub="form:damage-waiver"]');
     await wait(s.page, 500);
     check(await s.page.evaluate(() => hqForms.state.view === 'fill' && !!document.getElementById('fm-f-customerName')), 'waiver link did not open the fill-in form');

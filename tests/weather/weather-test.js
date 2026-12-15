@@ -154,7 +154,7 @@ const CASES = {
   async down(b) {
     const { page } = await open(b, { role: 'manager', viewport: VP.desk, mode: 'down' });
     const t = await cardText(page, '#ops-weather-card');
-    check(/Couldn.t load the weather/.test(t) && /Try Again/i.test(t), 'could-not-load state: ' + t);
+    check(/Couldn.t load the weather/.test(t) && /Try again/i.test(t), 'could-not-load state: ' + t);
     await page.close();
   }
 };

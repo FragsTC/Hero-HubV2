@@ -476,7 +476,7 @@
     'ed-admin-pto', 'ed-admin-checked', 'ed-admin-repair', 'ed-admin-inspections', 'mcc-unread-msgs', 'mcc-jobs-at-risk', 'hh-v23-kpi-certs', 'home-milestone-count'];
   var TILE_SKELETONS = ['ed-urgent-ann', 'ed-ack-needed', 'ed-my-tools', 'ed-timeoff', 'm-wel-1', 'm-wel-2'];
 
-  // 06 Chart tooltip: hover, tap or arrow keys pick a day; a guide line, a ring on the point and "Thu · 7 updates".
+  // 06 Chart tooltip: hover, tap or arrow keys pick a day; a guide line, a ring on the point and "Thu, 7 updates".
   function bindChart(wrap, pts, counts, labels){
     if(!wrap) return;
     wrap.__hh = { pts: pts, counts: counts, labels: labels };
@@ -487,7 +487,7 @@
       i = Math.max(0, Math.min(d.pts.length - 1, i)); idx = i;
       var x = d.pts[i][0] / 300 * 100, y = d.pts[i][1] / 110 * 100, n = d.counts[i];
       guide.style.left = hot.style.left = x + '%'; hot.style.top = y + '%';
-      tip.textContent = d.labels[i] + ' · ' + n + ' update' + (n === 1 ? '' : 's');
+      tip.textContent = d.labels[i] + ', ' + n + ' update' + (n === 1 ? '' : 's');
       wrap.classList.add('is-hover');
       var W = wrap.clientWidth, H = wrap.clientHeight, tw = tip.offsetWidth, th = tip.offsetHeight;
       var px = x / 100 * W, py = y / 100 * H;
