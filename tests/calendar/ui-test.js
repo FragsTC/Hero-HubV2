@@ -142,6 +142,34 @@ const CASES = {
     check(ev && JSON.stringify(ev.people) === '["u3","u4"]' && ev.end === '10:00', 'people + default end: ' + JSON.stringify(ev));
     noErrors(s); await s.close();
   },
+  'add-weekend': async (b) => {
+    const s = await open(b); const p = s.page;
+    await openForm(p);
+    await p.fill('#hq-ev-title', 'Saturday picnic');
+    await p.fill('#hq-ev-date', '2026-12-19');
+    await p.fill('#hq-ev-start', '12:00');
+    await save(p);
+    check(!(await storedAll(p)).some(e => e.title === 'Saturday picnic'), 'weekend event not saved');
+    check(await p.isVisible('#hq-event-dlg'), 'dialog stays open');
+    check(/weekend/i.test(await p.evaluate(() => document.body.innerText)), 'says weekends are off');
+    await s.close();
+  },
+  'edit-fresh': async (b) => {
+    const ev = EVENTS.map(e => e.id === 'e-huddle' ? Object.assign({}, e, { place: 'Shop' }) : e);
+    const s = await open(b, { events: ev }); const p = s.page; const R = await dash(p);
+    await p.click(R + ' .hq-ev[data-ev="e-huddle"]');
+    await p.click(R + ' .hcw-pop .hq-sw[data-sw="coral"]');
+    await p.waitForTimeout(300);
+    await p.click(R + ' .hcw-pop [data-cal-edit]');
+    await p.waitForSelector('#hq-event-dlg:not([hidden])');
+    check(await p.getAttribute('#hq-event-dlg [data-sw="coral"]', 'aria-pressed') === 'true', 'edit form shows the new color');
+    await p.fill('#hq-ev-title', 'Safety huddle, vests');
+    await save(p);
+    const st = await stored(p, 'e-huddle');
+    check(st.color === 'coral', 'save kept the pop-out color: ' + st.color);
+    check(st.place === 'Shop', 'save kept other keys: ' + JSON.stringify(st));
+    noErrors(s); await s.close();
+  },
   'edit-delete': async (b) => {
     const s = await open(b); const p = s.page;
     await openForm(p, { id: 'e-train' });
@@ -255,6 +283,24 @@ Object.assign(CASES, {
     check(c.bw <= c.bcw + 1 || c.w > 120, 'cascaded title readable');
     await p.click(R + ' .hq-ev[data-ev="e-walk"]');
     check(/Commercial walk-through/.test(await p.textContent(R + ' .hcw-pop')), 'pop-out opens the one tapped');
+    noErrors(s); await s.close();
+  },
+  'theme-switch': async (b) => {
+    const s = await open(b); const p = s.page; const R = await dash(p);
+    await p.evaluate(() => { document.documentElement.setAttribute('data-theme', 'dark'); document.dispatchEvent(new CustomEvent('hh-theme-change')); });
+    await p.waitForTimeout(200);
+    const bg = await p.$eval(R + ' .hq-ev[data-ev="e-huddle"]', (x) => getComputedStyle(x).backgroundColor);
+    check(bg === 'rgb(90, 111, 138)', 'navy turns dark-mode navy: ' + bg);
+    noErrors(s); await s.close();
+  },
+  'same-start': async (b) => {
+    const ev = EVENTS.concat([
+      { id: 'x1', title: 'Bid review', date: '2026-12-16', type: 'meeting', start: '10:00', end: '11:00' },
+      { id: 'x2', title: 'Van service', date: '2026-12-16', type: 'other', start: '10:00', end: '11:00' },
+      { id: 'x3', title: 'HOA call', date: '2026-12-16', type: 'event', start: '10:00', end: '11:00' }]);
+    const s = await open(b, { events: ev, viewport: { width: 1100, height: 900 } }); const p = s.page; const R = await dash(p);
+    const tops = await p.$$eval(R + ' .hcw-col[data-col="2026-12-16"] .hq-ev', (x) => x.filter(e => /^x/.test(e.dataset.ev)).map(e => e.offsetTop).sort((a, c) => a - c));
+    check(tops.length === 3 && tops[1] - tops[0] >= 18 && tops[2] - tops[1] >= 18, 'each title row shows: ' + tops.join(','));
     noErrors(s); await s.close();
   },
   'weather': async (b) => {

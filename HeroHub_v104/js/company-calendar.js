@@ -290,10 +290,12 @@
     return popHead(false) + '<h4>' + out.length + ' out</h4>' + row('calendar-event', esc(longDate(k)))
       + '<ul class="hcw-outs">' + out.map(function(r){ return '<li><span>' + esc(who(r)) + '</span>' + (!mgr ? '' : r.status === 'pending' ? '<em class="pend">Pending</em>' : r.sick ? '<em>Sick</em>' : '<em>PTO</em>') + '</li>'; }).join('') + '</ul>';
   }
+  // HubDB.list adds createdBy and ts; they aren't part of the stored record.
+  function clean(e){ var c = Object.assign({}, e); delete c.createdBy; delete c.ts; return c; }
   async function saveEv(root, id, patch){
     var e = events.filter(function(x){ return x.id === id; })[0];
     if(!e){ return saveMeeting(root, id, patch); }
-    var next = Object.assign({}, e, patch);
+    var next = clean(Object.assign({}, e, patch));
     try{ await HubDB.put('hub_calendar_events', id, next); }
     catch(err){ if(window.hhNotice) hhNotice('Couldn’t save it: ' + (err && err.message || '')); return; }
     events = events.map(function(x){ return x.id === id ? next : x; });
@@ -431,5 +433,9 @@
       var f = window.hhReloadCompanyEvents; window.hhReloadCompanyEvents = function(){ var r = f.apply(this, arguments); setTimeout(load, 300); return r; }; window.hhReloadCompanyEvents.__cal = true; priorReload = window.hhReloadCompanyEvents;
     }
   }, 1000);
-  var api = window.hqCal = { renderAll: renderAll, reload: load, colorNames: colorNames };
+  var api = window.hqCal = { renderAll: renderAll, reload: load, colorNames: colorNames,
+    // The newest copy of a stored event (the one the pop-out writes to), for the edit form.
+    event: function(id){ var e = events.filter(function(x){ return x.id === id; })[0]; return e ? clean(e) : null; } };
+  // Block colors are set inline from the theme, so redraw when it changes.
+  document.addEventListener('hh-theme-change', function(){ if(loaded) renderAll(); });
 })();

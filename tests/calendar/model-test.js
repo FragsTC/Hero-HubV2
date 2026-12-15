@@ -34,6 +34,25 @@ t('layout top/height', () => { const r = M.layoutDay([{id:'a', s:450, e:480}], O
 t('layout clamps early start', () => { const r = M.layoutDay([{id:'a', s:390, e:450}], O)[0]; assert.strictEqual(r.top, 0); assert.strictEqual(r.clampedStart, true); });
 t('layout clamps late event', () => { const r = M.layoutDay([{id:'a', s:1140, e:1200}], O)[0]; assert.ok(r.top + r.height <= 792); assert.ok(r.height >= 18); assert.strictEqual(r.clampedEnd, true); });
 t('three-way overlap', () => { const r = M.layoutDay([{id:'a', s:600, e:660}, {id:'b', s:600, e:660}, {id:'c', s:600, e:660}], O); assert.strictEqual(r[0].cols, 3); });
+t('two after-hours events do not stack', () => {
+  const r = M.layoutDay([{id:'p', s:1140, e:1260}, {id:'d', s:1260, e:1320}], O);
+  const a = r.find(x => x.id === 'p'), b = r.find(x => x.id === 'd');
+  assert.ok(a.col !== b.col, 'same column');
+});
+t('after-hours event does not cover last block', () => {
+  const r = M.layoutDay([{id:'x', s:1020, e:1080}, {id:'p', s:1140, e:1260}], Object.assign({cascade:false}, O));
+  assert.strictEqual(r[0].cols, 2);
+});
+t('pinned block stays inside grid', () => { const r = M.layoutDay([{id:'a', s:1140, e:1170}], O)[0]; assert.ok(r.top + r.height <= 792, 'ends at ' + (r.top + r.height)); });
+t('same-start cascade steps titles down', () => {
+  const r = M.layoutDay([{id:'a', s:600, e:660}, {id:'b', s:600, e:660}, {id:'c', s:600, e:660}], Object.assign({cascade:true}, O));
+  const tops = ['a','b','c'].map(i => r.find(x => x.id === i)).sort((x, y) => x.col - y.col).map(x => x.top);
+  assert.ok(tops[1] - tops[0] >= 18 && tops[2] - tops[1] >= 18, 'tops ' + tops.join(','));
+});
+t('different-start cascade keeps real top', () => {
+  const r = M.layoutDay([{id:'a', s:780, e:900}, {id:'b', s:840, e:900}], Object.assign({cascade:true}, O));
+  assert.strictEqual(r.find(x => x.id === 'b').top, 504);
+});
 t('colorOf type default', () => assert.strictEqual(M.colorOf({type:'training'}, false), '#0B7A65'));
 t('colorOf picked dark', () => assert.strictEqual(M.colorOf({type:'event', color:'gold'}, true), '#c08a1a'));
 t('colorOf unknown falls to blue', () => assert.strictEqual(M.colorOf({type:'zzz', color:'purple'}, false), '#0074BA'));

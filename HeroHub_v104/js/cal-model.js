@@ -60,25 +60,35 @@
   function layoutDay(items, opts) {
     opts = opts || {};
     var h0 = opts.h0 != null ? opts.h0 : 420, h1 = opts.h1 != null ? opts.h1 : 1080;
-    var px = (opts.hourPx || 72) / 60, minH = 18, maxTop = (h1 - h0) * px;
-    var list = (items || []).map(function (it) { return { id: it.id, s: it.s, e: it.e }; })
-      .sort(function (a, b) { return a.s - b.s || b.e - a.e; });
+    var px = (opts.hourPx || 72) / 60, minH = 18, minM = minH / px;
+    // Group on where blocks are drawn (pinned to the grid edge), not on real times,
+    // so off-hours events never sit exactly on top of each other or an edge block.
+    var list = (items || []).map(function (it) {
+      var vs = Math.max(h0, Math.min(it.s, h1)), ve = Math.max(h0, Math.min(it.e, h1));
+      if (ve - vs < minM) ve = vs + minM;
+      if (ve > h1) { vs = Math.max(h0, h1 - (ve - vs)); ve = h1; }
+      return { id: it.id, s: it.s, e: it.e, vs: vs, ve: ve };
+    }).sort(function (a, b) { return a.vs - b.vs || b.ve - a.ve; });
     var out = [], grp = [], end = -1;
     function flush() {
       var cols = [];
       grp.forEach(function (e) {
-        var c = cols.findIndex(function (x) { return x <= e.s; });
+        var c = cols.findIndex(function (x) { return x <= e.vs; });
         if (c < 0) { c = cols.length; cols.push(0); }
-        cols[c] = e.e; e.col = c;
+        cols[c] = e.ve; e.col = c;
       });
-      grp.forEach(function (e) { e.cols = cols.length; out.push(e); });
+      grp.forEach(function (e) {
+        e.cols = cols.length;
+        // Cascade: blocks starting within 30 min of an earlier column's block step down a title's height too.
+        e.drop = opts.cascade ? grp.filter(function (o) { return o.col < e.col && Math.abs(o.vs - e.vs) < 30; }).length * minH : 0;
+        out.push(e);
+      });
       grp = [];
     }
-    list.forEach(function (e) { if (e.s >= end && grp.length) flush(); grp.push(e); end = Math.max(end, e.e); });
+    list.forEach(function (e) { if (e.vs >= end && grp.length) flush(); grp.push(e); end = Math.max(end, e.ve); });
     if (grp.length) flush();
     return out.map(function (e) {
-      var s = Math.max(h0, Math.min(e.s, h1)), en = Math.max(h0, Math.min(e.e, h1));
-      var top = (s - h0) * px, height = Math.max(minH, (en - s) * px);
+      var top = (e.vs - h0) * px + e.drop, height = Math.max(minH, (e.ve - e.vs) * px - e.drop), maxTop = (h1 - h0) * px;
       if (top + height > maxTop) top = Math.max(0, maxTop - height);
       var left, width;
       if (opts.cascade) { left = e.col ? (2 + e.col * 18) + 'px' : '0px'; width = e.col ? 'calc(100% - ' + (2 + e.col * 18) + 'px)' : '100%'; }

@@ -1294,7 +1294,8 @@ window.addCompanyEvent = function(opts){
   opts = opts || {};
   const opener = document.activeElement;
   const M = window.hqCalModel;
-  const editing = opts.id ? companyEvents.find(e => e.id === opts.id) : null;
+  // Edit the calendar's own copy (newest, every key kept) so Save can't undo a pop-out change or drop a key.
+  const editing = opts.id ? ((window.hqCal && window.hqCal.event && window.hqCal.event(opts.id)) || companyEvents.find(e => e.id === opts.id)) : null;
   if(opts.id && !editing){ hhNotice("That event isn’t on the calendar anymore."); return; }
   let d = document.getElementById("hq-event-dlg");
   if(!d){
@@ -1404,6 +1405,8 @@ window.addCompanyEvent = function(opts){
     e.preventDefault();
     const title = $("#hq-ev-title").value.trim(), date = $("#hq-ev-date").value;
     if(!title || !/^\d{4}-\d{2}-\d{2}$/.test(date)){ hhNotice(!title ? "Add what the event is." : "Pick the event’s date."); return; }
+    // The calendar shows Mon to Fri only, so a weekend event would never be seen.
+    if(isWeekendKey(date)){ hhNotice("That’s a weekend. The calendar shows Monday to Friday, so pick a weekday."); $("#hq-ev-date").focus(); return; }
     // A date in an earlier year (or years ahead) is almost always a typo in the year; a past day this year can be logged
     // after the fact, so it only asks.
     const yr = +date.slice(0, 4), thisYr = today.getFullYear();
