@@ -293,3 +293,13 @@ body { font-variant-numeric: tabular-nums; }
 .tc-tab-badge, .hh-bell-count, .rq-bar-n, .uni-op-count { border-radius: 9999px !important; }
 .pgx-upst > span, .hq-chips button { border-radius: 10px !important; }
 #reports [data-rtab] { border-radius: 8px !important; }
+
+/* Motion: page changes are one crossfade (View Transitions, js/hq-pagefade.js). While html.hq-vt is set the old
+   layered entrances stay off: the screen fade, the page header rise and the desktop page rise. */
+html.hq-vt .screen.active, html.hq-vt .pgh, html.hq-vt .bq-top,
+html.hq-vt .screen.active > .tool-body, html.hq-vt .screen.active #employee-dashboard > * { animation: none !important; }
+html.hq-vt-nav::view-transition-old(root), html.hq-vt-nav::view-transition-new(root) {
+  animation-duration: 200ms; animation-timing-function: var(--hq-ease, cubic-bezier(.2, .8, .2, 1));
+}
+/* Taps during the fade go to the page, not the overlay. */
+html.hq-vt-nav::view-transition { pointer-events: none; }

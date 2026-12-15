@@ -43,6 +43,7 @@ Hero HQ is the staff app for Window Hero RDU: techs clock in, check out gear, lo
 
 - Calm and quick: hover in 150ms, out 120ms, press 90ms, panels 200ms, sliding indicators 240ms, easing `cubic-bezier(.2,.8,.2,1)`. Only transform and opacity move; no bounce or overshoot. (The shop TV has its own motion rules; see Shop TV.)
 - Buttons step up 1px on hover and sink 1px on press; hover effects only for a mouse.
+- Changing page is one 200ms crossfade on `--hq-ease` (View Transitions, `js/hq-pagefade.js`). The header, menu and tab bar hold still. No slide, rise or card stagger on top of it. Reduced motion, or a browser without View Transitions, switches at once.
 - Focus rings never animate. Respect `prefers-reduced-motion`.
 
 ## Layout

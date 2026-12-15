@@ -578,7 +578,8 @@
         document.querySelectorAll('.screen').forEach(function(s){ if(s !== target || !real) s.classList.add('m-no-enter'); });
         if(real) target.classList.remove('m-no-enter');
         var r = prior.apply(this, arguments);
-        if(real) requestAnimationFrame(function(){ if(target.classList.contains('active')) stagger(target); });
+        // With the page crossfade (js/hq-pagefade.js) the cards don't also rise in.
+        if(real && !document.documentElement.classList.contains('hq-vt')) requestAnimationFrame(function(){ if(target.classList.contains('active')) stagger(target); });
         return r;
       };
       for(var k in prior) if(Object.prototype.hasOwnProperty.call(prior, k)) w[k] = prior[k];
