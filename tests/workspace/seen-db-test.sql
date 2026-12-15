@@ -22,7 +22,7 @@ begin
   res := res || case when n = 1 then 'PASS A writes and reads own seen row (user_id defaults to A)' else 'FAIL A own row: ' || n end;
   insert into public.hub_board_item_seen (item_id, seen_at) values (it, now() + interval '1 minute')
     on conflict (user_id, item_id) do update set seen_at = excluded.seen_at;
-  res := res || 'PASS A upserts own row';
+  res := res || 'PASS A upserts own row'::text;
   execute 'reset role';
 
   perform set_config('request.jwt.claims', json_build_object('sub', b, 'role', 'authenticated')::text, true);

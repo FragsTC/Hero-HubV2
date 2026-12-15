@@ -24,5 +24,5 @@ drop policy if exists hub_board_item_seen_update on public.hub_board_item_seen;
 create policy hub_board_item_seen_update on public.hub_board_item_seen
   for update to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
 
-revoke all on public.hub_board_item_seen from anon;
+revoke all on public.hub_board_item_seen from anon, authenticated;
 grant select, insert, update on public.hub_board_item_seen to authenticated;
