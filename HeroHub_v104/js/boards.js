@@ -2376,7 +2376,7 @@
     panelReturn = from || document.activeElement;
     paintPanel();
     p.hidden = false; $('bd-panel-back').hidden = false;
-    markSeen(it);
+    markSeen(it); wsMarkSeen([id], []);
     document.body.classList.add('bd-panel-open');
     var ht = $('bd-panel-h'); if(ht && ht.tagName === 'TEXTAREA') autoGrow(ht);
     panelErr('');
@@ -2393,6 +2393,7 @@
     document.body.classList.remove('bd-panel-open');
     var id = panelItem; panelItem = null;
     itemHook('close');
+    wsRefresh();
     if(silent) return;
     var back = panelReturn; panelReturn = null;
     if(back && document.body.contains(back)) try{ back.focus({ preventScroll: true }); }catch(e){}
@@ -2428,12 +2429,33 @@
     if(canMove() && (state.groups.length > 1 || g.kind === 'none')){
       acts += '<label class="bd-move-sel"><span>Section</span><select data-bd-panel-move>' + (g.kind === 'none' ? '<option value="" selected disabled>No section</option>' : '') + sortedGroups().map(function(x){ return '<option value="' + esc(x.id) + '"' + (g && g.id === x.id ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '</select></label>';
     }
+    acts += markDoneBtn(it, ed);
     if(canDidIt(it)) acts += '<button type="button" class="btn-primary bd-did-btn" data-bd-panel-didit>' + icon('check', 18) + '<span>I Did This</span></button>';
     if(canDelete(it)) acts += '<button type="button" class="btn-secondary bd-del-btn" data-bd-panel-delete>' + icon('trash', 18) + '<span>Delete</span></button>';
     $('bd-panel-acts').innerHTML = acts;
     $('bd-panel-acts').hidden = !acts;
     paintComments();
     itemHook('paint', p, it);
+  }
+  // Task screen: one flat Mark done / Reopen, through the same write the Workspace uses (Done-section move, repeats, Undo).
+  function wsRefresh(){ var r = document.getElementById('ws-root'); if(window.hqWs && r && !r.classList.contains('is-projects')) try{ window.hqWs.refresh(); }catch(e){} }
+  function panelCtx(it){ return { item: it, board: state.current, columns: state.columns, groups: state.groups, items: state.items, ownerGone: ownerGone() }; }
+  function markDoneBtn(it, ed){
+    if(!ed || canDidIt(it)) return '';
+    var st = builtin(state.columns, 'status'), dl = st && !st.hidden && labelsOf(st).filter(function(x){ return x && x.done; })[0];
+    if(!dl) return '<button type="button" class="bdi-done-btn" data-bdi-markdone disabled title="This board has no Done status">' + icon('check', 18) + '<span>Mark done</span></button><span class="bdi-done-why">This board has no Done status</span>';
+    var done = isDoneVal(state.columns, it);
+    return '<button type="button" class="bdi-done-btn' + (done ? ' is-done' : '') + '" data-bdi-markdone>' + icon(done ? 'refresh' : 'check', 18) + '<span>' + (done ? 'Reopen' : 'Mark done') + '</span></button>';
+  }
+  async function panelMarkDone(it, btn){
+    var done = !isDoneVal(state.columns, it);
+    if(btn) btn.disabled = true;
+    var r = await wsMarkDone(panelCtx(it), done);
+    if(r.error){ if(btn) btn.disabled = false; panelErr((done ? 'Couldn’t mark it done: ' : 'Couldn’t reopen it: ') + r.error); return; }
+    if(done) closePanel();
+    else paintPanel();
+    wsRefresh();
+    snack(done ? 'Marked done' + (r.moved ? ', moved to ' + r.moved.name : '') : 'Reopened', { action: 'Undo', onAction: async function(){ var u = await r.undo(); if(u && u.error) snack('Couldn’t undo: ' + u.error, { kind: 'error' }); wsRefresh(); } });
   }
   function fieldHtml(it, c, ed){
     var v = (it.vals || {})[c.id], t = c.type, ctl;
@@ -2456,6 +2478,7 @@
     else if(t.hasAttribute('data-bd-edit')){ var f = t.closest('[data-bd-field]'); if(f) editField(it.id, f.getAttribute('data-bd-field'), t); }
     else if(t.hasAttribute('data-bd-panel-delete')){ lastTrigger = t; confirmDelete(it); }
     else if(t.hasAttribute('data-bd-panel-didit')) didIt(it);
+    else if(t.hasAttribute('data-bdi-markdone')) panelMarkDone(it, t);
     else if(t.hasAttribute('data-bd-panel-undo')) undoDone(it.id);
     else if(t.hasAttribute('data-bd-cmt-del')) deleteComment(t.getAttribute('data-bd-cmt-del'));
     else if(t.hasAttribute('data-bd-cmt-edit')) editComment(t.getAttribute('data-bd-cmt-edit'));

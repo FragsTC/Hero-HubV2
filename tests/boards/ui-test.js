@@ -205,6 +205,8 @@ function teamFixtures({ b1Items, b2Items, extra = {} } = {}) {
 async function openBoards(browser, opts = {}) {
   const s = await signedInPage(browser, { role: opts.role || 'admin', viewport: opts.viewport, fixtures: opts.fixtures || teamFixtures(), init: opts.init, theme: opts.theme });
   await s.page.evaluate(() => goTo('boards'));
+  // The board is the Workspace's Projects tab (step 1 of the Workspace spec).
+  await s.page.evaluate(() => { if (window.hqWs && window.hqWs.show) window.hqWs.show('projects'); });
   await s.page.waitForFunction(() => window.hqBoards && document.querySelector('#boards-root .bd-board, #boards-root .bd-cards, #boards-root .bd-kanban'), null, { timeout: 5000 });
   await s.page.waitForTimeout(150);
   return s;

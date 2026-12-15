@@ -130,7 +130,49 @@ const CASES = {
     check((await d.page.$$('#ws-root .ws-thead [role=columnheader]')).length === 6, '6 header cells');
     check(!(await d.page.$('#ws-root .ws-hint')), 'no swipe hint on desktop');
     check(!d.errs().length, d.errs().join(' | ')); await d.close();
+  },
+  async panel(browser) {
+    const d = await openWs(browser, { viewport: VP.desktop });
+    const p = d.page;
+    // Opening a New item clears it from New for you and records it as seen.
+    check(!!(await p.$('#ws-root [data-ws-nrow="i2"]')), 'i2 starts as new');
+    await p.click('#ws-root [data-ws-nrow="i2"] [data-ws-open]');
+    await p.waitForSelector('#bd-panel:not([hidden])', { timeout: 4000 }); await p.waitForTimeout(300);
+    check(!(await p.$('#ws-root [data-ws-nrow="i2"]')), 'i2 left New for you');
+    const seen = await p.evaluate(() => window.__bdCalls.filter(c => c.table === 'hub_board_item_seen' && JSON.stringify(c).indexOf('i2') >= 0).length);
+    check(seen >= 1, 'seen written for i2');
+    // Desktop panel is 440px.
+    const w = await p.$eval('#bd-panel', el => Math.round(el.getBoundingClientRect().width));
+    check(Math.abs(w - 440) <= 1, 'panel width ' + w);
+    // 2x2 grid: Due, Priority, Project, Who's on it. Status below it.
+    const labels = await p.$$eval('#bd-panel .bdi-grid .bdi-tile-l', els => els.map(e => e.textContent.trim()));
+    check(labels.join('|') === 'Due|Priority|Project|Who\u2019s on it', 'grid ' + labels.join('|'));
+    check(!!(await p.$('#bd-panel .bdi-status [data-bd-field="B1-cst"]')), 'status row');
+    // Custom columns and repeat live in a closed "More fields".
+    const more = await p.$eval('#bd-panel details.bdi-more', el => ({ open: el.open, sum: el.querySelector('summary').textContent.trim(), num: !!el.querySelector('[data-bd-field="B1-cnum"]'), rep: !!el.querySelector('[data-bdi-repeat]') }));
+    check(!more.open && more.sum === 'More fields' && more.num && more.rep, 'more fields ' + JSON.stringify(more));
+    // Mark done: status to Done, moved to the Done section, panel closes, Undo offered.
+    check((await p.$eval('#bd-panel [data-bdi-markdone]', b => b.textContent.trim())) === 'Mark done', 'mark done label');
+    await p.click('#bd-panel [data-bdi-markdone]'); await p.waitForTimeout(500);
+    const set = (await rpc(p, 'hub_board_set')).filter(c => c.args.p_item === 'i2');
+    check(set.length && set[set.length - 1].args.p_field === 'B1-cst' && set[set.length - 1].args.p_value === 'st-dn', 'set done ' + JSON.stringify(set));
+    const mv = (await rpc(p, 'hub_board_move')).filter(c => c.args.p_item === 'i2');
+    check(mv.length && mv[mv.length - 1].args.p_group === 'B1-g3', 'moved to Done ' + JSON.stringify(mv));
+    check(await p.$eval('#bd-panel', el => el.hidden), 'panel closed');
+    check((await p.$eval('.m3-snack-a', b => b.textContent.trim())) === 'Undo', 'undo offered');
+    // A done item offers Reopen.
+    await p.evaluate(() => window.hqBoards.openItem('i4')); await p.waitForSelector('#bd-panel:not([hidden])'); await p.waitForTimeout(200);
+    check((await p.$eval('#bd-panel [data-bdi-markdone]', b => b.textContent.trim())) === 'Reopen', 'reopen label');
+    check(!d.errs().length, d.errs().join(' | ')); await d.close();
+    // Phone: still a bottom sheet.
+    const s = await openWs(browser, { viewport: VP.phone });
+    await tab(s.page, 'tasks');
+    await s.page.click('#ws-root [data-ws-open="i6"]'); await s.page.waitForSelector('#bd-panel:not([hidden])'); await s.page.waitForTimeout(400);
+    const r = await s.page.$eval('#bd-panel', el => { const b = el.getBoundingClientRect(); return { w: b.width, bottom: b.bottom }; });
+    check(r.w >= VP.phone.width - 1 && Math.abs(r.bottom - VP.phone.height) <= 2, 'phone sheet ' + JSON.stringify(r));
+    check(!s.errs().length, s.errs().join(' | ')); await s.close();
   }
+
 };
 
 if (require.main === module) (async () => {
