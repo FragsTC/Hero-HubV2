@@ -1,6 +1,7 @@
-// sm-widgets v4: public, read-only numbers for the ServiceMinder iPhone widgets (Tim approved "numbers only", 2026-12-15).
+// sm-widgets v5: public, read-only numbers for the ServiceMinder iPhone widgets (Tim approved "numbers only", 2026-12-15).
 // GET, no auth (verify_jwt off). Returns dollars and counts ONLY: no customer names, towns, phones or addresses.
-// Reads Hero HQ's copy of ServiceMinder jobs (hub_sm_jobs, synced every 20 min, + hub_sm_history) and hub_sm_agents.
+// Reads Hero HQ's copy of ServiceMinder jobs (hub_sm_jobs, synced every 20 min, + hub_sm_history), Cary's jobs
+// (hub_sm_cary_jobs, synced every 20 min) and hub_sm_agents.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 function newKey(name: string): string {
@@ -27,10 +28,10 @@ const json = (status: number, body: unknown) => new Response(JSON.stringify(body
 type Row = { id: number; contact_id: number | null; status: number | null; start_at: string; agent_ids: number[] | null; total: number | null };
 const COLS = "id,contact_id,status,start_at,agent_ids,total";
 
-async function all(table: string, filter: (q: any) => any): Promise<Row[]> {
+async function all(table: string, filter: (q: any) => any, cols = COLS): Promise<Row[]> {
   const out: Row[] = [];
   for (let from = 0; from < 20000; from += 1000) {
-    const r = await filter(db.from(table).select(COLS)).order("id").range(from, from + 999);
+    const r = await filter(db.from(table).select(cols)).order("id").range(from, from + 999);
     if (r.error) throw new Error("read failed");
     out.push(...(r.data ?? []));
     if ((r.data ?? []).length < 1000) break;
@@ -44,9 +45,10 @@ Deno.serve(async (req) => {
   try {
     const now = new Date(), today = etDay(now), month = today.slice(0, 7), dom = Number(today.slice(8, 10));
     const pm = (() => { const d = new Date(month + "-15T12:00:00Z"); d.setUTCMonth(d.getUTCMonth() - 1); return d.toISOString().slice(0, 7); })();
-    const [jobs, hist, agentsR, offR, staffR] = await Promise.all([
+    const [jobs, hist, caryRaw, agentsR, offR, staffR] = await Promise.all([
       all("hub_sm_jobs", (q) => q.eq("removed", false)),
       all("hub_sm_history", (q) => q),
+      all("hub_sm_cary_jobs", (q) => q, COLS + ",agent_names"),
       db.from("hub_sm_agents").select("truck"),
       db.from("hub_time_off_requests").select("data").eq("status", "approved"),
       db.from("hub_staff").select("user_id,role"),
@@ -62,7 +64,12 @@ Deno.serve(async (req) => {
     }
     const ids = new Set(jobs.map((j) => j.id));
     const isEst = (a: number[] | null) => (a ?? []).map(Number).includes(QUOTES_AGENT);
-    const w = [...jobs, ...hist.filter((h) => !ids.has(h.id))].filter((j) => j.status !== CANCELLED && !isEst(j.agent_ids)).map((j) => ({ ...j, d: etDay(new Date(j.start_at)), t: Number(j.total) || 0 }));
+    // Cary's ServiceMinder account (Tim 2026-12-15): same trucks and targets, more jobs. Its estimate calendar is found by
+    // name ("QUOTES", "Q/L"); its contact ids get an offset so they never match a Durham contact.
+    const cary = (caryRaw as (Row & { agent_names?: string[] })[])
+      .filter((j) => !(j.agent_names ?? []).some((n) => /quote|\(q\/l\)/i.test(String(n))))
+      .map((j) => ({ ...j, agent_ids: [], contact_id: j.contact_id ? j.contact_id + 1e12 : null }));
+    const w = [...jobs, ...hist.filter((h) => !ids.has(h.id)), ...cary].filter((j) => j.status !== CANCELLED && !isEst(j.agent_ids)).map((j) => ({ ...j, d: etDay(new Date(j.start_at)), t: Number(j.total) || 0 }));
     const sum = (xs: typeof w) => Math.round(xs.reduce((s, j) => s + j.t, 0));
 
     // capacity: next 10 weekdays, booked job dollars vs the trucks' daily targets
@@ -98,7 +105,7 @@ Deno.serve(async (req) => {
     for (const j of due) { const m = j.d.slice(0, 7); byMonth[m] = (byMonth[m] ?? 0) + 1; }
 
     return json(200, {
-      v: 4, at: now.toISOString(), today,
+      v: 5, at: now.toISOString(), today,
       target: { perDay, trucks, perWeek: perDay * 5 },
       days,
       workDone: { month, mtd: sum(doneIn(month)), lastMonthByNow: sum(doneIn(pm)), daily },

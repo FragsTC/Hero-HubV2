@@ -5,6 +5,8 @@
 //   {"kind":"pull","from":"YYYY-MM-DD","through":"YYYY-MM-DD"}  pages appointments/query for that window (max 200 days)
 //   {"kind":"probe", "paths"?: [...], "params"?: {...}}  tries a short list of read endpoints for invoices, proposals and leads with Take 1 and returns
 //                     only whether each answered, its ResultCode, its top-level key names and list lengths. No values.
+//   "account": "durham" (default) or "cary" picks the ServiceMinder key. Cary rows go to hub_sm_cary_jobs.
+//   {"kind":"sync","account":"cary","from","through"}  the 20-minute Cary job (same as pull).
 // Pacing: one request at a time, 1 second apart, Take 500, stop on the first error.
 // Stores name, town, service, total, date, status, agents. Never phones or street addresses.
 import { createClient } from "jsr:@supabase/supabase-js@2";
@@ -15,11 +17,15 @@ function newKey(name: string): string {
 }
 const KEY = newKey("SUPABASE_SECRET_KEYS") || (Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "");
 const db = createClient(Deno.env.get("SUPABASE_URL") ?? "", KEY, { auth: { persistSession: false, autoRefreshToken: false } });
-const SM_KEY = (Deno.env.get("SERVICEMINDER_API_KEY") ?? "").trim();
+const KEYS: Record<string, string> = {
+  durham: (Deno.env.get("SERVICEMINDER_API_KEY") ?? "").trim(),
+  cary: (Deno.env.get("SERVICEMINDER_API_KEY_CARY") ?? "").trim(),
+};
+let SM_KEY = KEYS.durham; // set per request by "account" (durham default)
 const SM_BASE = "https://serviceminder.com/api";
 const TAKE = 500, MAX_PAGES = 30, GAP_MS = 1000;
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
-const short = (s: unknown) => { let t = String(s ?? "").replace(/\s+/g, " ").trim(); if (SM_KEY) t = t.split(SM_KEY).join("***"); return t.slice(0, 160); };
+const short = (s: unknown) => { let t = String(s ?? "").replace(/\s+/g, " ").trim(); for (const k of Object.values(KEYS)) if (k) t = t.split(k).join("***"); return t.slice(0, 160); };
 const keysOf = (o: unknown) => o && typeof o === "object" && !Array.isArray(o) ? Object.keys(o as object).filter((k) => k !== "ApiKey").sort() : [];
 
 let lastCall = 0;
@@ -39,10 +45,12 @@ async function sm(path: string, params: Record<string, unknown>) {
 
 const isDay = (s: unknown) => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s);
 
-async function pull(from: string, through: string) {
+async function pull(from: string, through: string, account: string) {
+  const cary = account === "cary";
   if (!isDay(from) || !isDay(through) || from > through) return json(400, { error: "bad window" });
   if ((Date.parse(through) - Date.parse(from)) / 86400000 > 200) return json(400, { error: "window over 200 days" });
-  let skip = 0, pages = 0, seen = 0, stored = 0;
+  let skip = 0, pages = 0, seen = 0, stored = 0, done = false;
+  const all: Record<string, unknown>[] = [];
   while (pages < MAX_PAGES) {
     const { http, data } = await sm("appointments/query", { FromDate: from, ThroughDate: through, IncludeContact: true, Skip: skip, Take: TAKE });
     pages++;
@@ -54,15 +62,22 @@ async function pull(from: string, through: string) {
       agents: m.agents, name: m.cust?.name ?? null, city: m.cust?.city ?? null,
     }));
     seen += list.length;
-    if (rows.length) {
+    if (cary) all.push(...rows);
+    else if (rows.length) {
       const r = await db.rpc("hub_sm_history_apply", { p_jobs: rows });
       if (r.error) return json(200, { ok: false, error: "store failed", pages, seen, stored });
       stored += Number(r.data ?? 0);
     }
-    if (list.length < TAKE) break;
+    if (list.length < TAKE) { done = true; break; }
     skip += TAKE;
   }
-  console.log(`hub-sm-history pull ${from}..${through}: pages ${pages}, seen ${seen}, stored ${stored}`);
+  if (cary) {
+    // Cary: one write for the whole window; only a complete window may delete jobs ServiceMinder no longer returns.
+    const r = await db.rpc("hub_sm_cary_apply", done ? { p_jobs: all, p_from: from, p_through: through } : { p_jobs: all });
+    if (r.error) return json(200, { ok: false, error: "store failed", pages, seen, stored });
+    stored = Number(r.data ?? 0);
+  }
+  console.log(`hub-sm-history ${account} pull ${from}..${through}: pages ${pages}, seen ${seen}, stored ${stored}`);
   return json(200, { ok: true, from, through, pages, seen, stored });
 }
 
@@ -90,10 +105,12 @@ Deno.serve(async (req) => {
   const secret = (req.headers.get("x-sm-sync") ?? "").trim();
   const ok = secret ? await db.rpc("hub_sm_history_ok", { p_secret: secret }) : { data: false };
   if (ok.data !== true) return json(401, { error: "denied" });
-  if (!SM_KEY) return json(200, { ok: false, error: "ServiceMinder key not configured" });
   let body: Record<string, unknown> = {};
   try { body = await req.json(); } catch { /* empty */ }
+  const account = body.account === "cary" ? "cary" : "durham";
+  SM_KEY = KEYS[account];
+  if (!SM_KEY) return json(200, { ok: false, error: `ServiceMinder key not configured (${account})` });
   if (body.kind === "probe") return await probe(body.paths, body.params);
-  if (body.kind === "pull") return await pull(String(body.from ?? ""), String(body.through ?? ""));
+  if (body.kind === "pull" || (body.kind === "sync" && account === "cary")) return await pull(String(body.from ?? ""), String(body.through ?? ""), account);
   return json(400, { error: "unknown kind" });
 });
