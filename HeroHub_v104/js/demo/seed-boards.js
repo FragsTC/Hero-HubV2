@@ -268,6 +268,15 @@
     return out;
   };
 
+  // Workspace Today: a few of today's jobs (the real one reads ServiceMinder).
+  D.rpcs.hub_sm_jobs = function(args, ctx){
+    var d = ctx.day(0);
+    return [
+      { id: 'dj1', start: d + 'T08:30:00', cust: { name: 'Meadowmont HOA', street: 'Meadowmont Ln' }, service: 'Window cleaning' },
+      { id: 'dj2', start: d + 'T11:00:00', cust: { name: 'Southpoint Dental', street: 'Fayetteville Rd' }, service: 'Soft wash' },
+      { id: 'dj3', start: d + 'T14:15:00', cust: { name: 'Hope Valley Office Park', street: 'University Dr' }, service: 'Gutter cleaning' }
+    ];
+  };
   D.rpcs.hub_board_seen = function(args, ctx){
     var m = me(ctx), it = find(ctx, T.i, args.p_item), b = it && find(ctx, T.b, it.board_id);
     if(it && it.checkin_new && b && b.owner === m.user_id) save(ctx, it, function(x){ x.checkin_new = false; });

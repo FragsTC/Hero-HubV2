@@ -208,6 +208,15 @@ Each part's class names and the file that styles it. Previews of all of them are
 | Leaderboard podium | `.pgx-pod`, `.pgx-pc(.is-open)`, `.pgx-rise`, `.pgx-seg` | `js/page-leaderboard.js`, `css/pgx-money.css` |
 | Quote steps | `.rqh-steps`, `.rqh-step.is-on/.is-done` | `js/page-quote.js`, `css/pgx-work.css` |
 | Toolbar controls | `.hq-tbtn` (Today), `.hq-step` (joined back and next arrows), `.hq-seg` with `--n` and `--i` (segmented view switch; the thumb slides when `--i` changes), `.hq-toggle[role=switch][aria-checked]` holding a `.sb-switch`, `.hq-vr` divider, `.hq-live` (sync line, `.is-stale` turns the dot amber) with an `.hq-ibtn` refresh, `.hq-flag` (count badge with a dot). 36px with a mouse, 44px on touch. First used on Jobs. | `css/hq-ui.css` |
+| Workspace (Today, Tasks) | `#ws-root.ws`, tabs `.ws-tabs [data-ws-tab]`, cards `.ws-card`, rows `.ws-row` / `.ws-nrow`, week timeline `.ws-tl` with `.ws-chip(.is-top/.is-late)`, desktop table `.ws-table`, sheets `.ws-sheet` | `js/workspace.js`, `css/workspace.css` |
+| Task screen | `#bd-panel` (440px on desktop, bottom sheet under 700px): `.bdi-grid` (Due, Priority, Project, Who's on it), `.bdi-status(.is-stuck)`, Steps, `.bdi-done-btn` (Mark done / Reopen), `details.bdi-more` (More fields) | `js/boards-item.js`, `css/boards-item.css` |
+
+### Workspace rules
+
+- Late and Stuck are red `#E5484D` (dark `#F0676B`). Hero blue `#0074BA` marks today and the one "Do this first" card; chart marks in dark use `#2A9FE0`.
+- No pills, no big-number tiles, no coloured side bars over 1px. Counts sit inline after a card title.
+- Desktop cards in one row share one height. Heights snap to 60px steps with a 360px minimum (`hqWs.snapRows`), so rows never stagger; a card's content scrolls inside it only past that height.
+- Every task opens the same task screen, from Today, Tasks or a board.
 
 ## Shipping a change
 
