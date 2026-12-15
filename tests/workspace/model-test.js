@@ -110,13 +110,25 @@ t('weekLanes', () => {
   ];
   const lanes = M.weekLanes(wk, '2026-12-14');
   const L = id => lanes.find(x => x.task.id === id);
-  assert.strictEqual(L('4').day, 0);
+  assert.strictEqual(L('4'), undefined); // late from before this week: summarised, not on the grid
   assert.strictEqual(L('1').day, 1);
   assert.notStrictEqual(L('1').lane, L('2').lane);
   assert.strictEqual(L('3').day, 3);
   assert.strictEqual(L('3').lane, 0);
   assert.strictEqual(L('5'), undefined);
   assert.strictEqual(L('6'), undefined);
+});
+
+t('weekLanes caps each day and counts the rest', () => {
+  const wk = [];
+  for (let i = 0; i < 7; i++) wk.push({ id: 'm' + i, due: '2026-12-14', done: false, bucket: 'late' });
+  wk.push({ id: 'w', due: '2026-12-16', done: false, bucket: 'week' });
+  const out = M.weekLanes(wk, '2026-12-14', { max: 3 });
+  assert.strictEqual(out.filter(x => x.day === 0).length, 3);
+  assert.ok(out.every(x => x.lane < 3));
+  assert.strictEqual(out.more[0], 4);
+  assert.strictEqual(out.find(x => x.task.id === 'w').lane, 0); // one-day chips: Wed is free
+  assert.strictEqual(M.lateBefore(wk.concat([{ id: 'old', due: '2026-12-01', done: false, bucket: 'late' }]), '2026-12-14').length, 1);
 });
 
 t('doneThisWeek', () => {

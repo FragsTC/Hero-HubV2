@@ -175,3 +175,10 @@ html[data-theme="dark"] .ws { --ws-red: #F0676B; --ws-mark: #2A9FE0; }
   .ws-row, .ws-chk, .ws-chip, .ws-sheet { transition: none !important; animation: none !important; }
   .ws-row.is-finishing { opacity: 1; transform: none; }
 }
+/* Week timeline: one-day chips, at most 4 a day, then "N more"; older late work sits in the side as one red line. */
+.ws-chip-more { z-index: 1; margin: 0 4px; min-height: 32px; align-self: start; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; color: var(--ws-blue); font-family: inherit; font-size: 13px; font-weight: 600; text-align: left; cursor: pointer; }
+.ws-chip-more:hover { text-decoration: underline; text-underline-offset: 3px; }
+.ws-oldlate { display: block; margin: 2px 0 14px; padding: 0; border: 0; background: none; color: var(--ws-red); font-family: inherit; font-size: 14px; font-weight: 600; line-height: 1.4; text-align: left; cursor: pointer; }
+.ws-oldlate:hover { text-decoration: underline; text-underline-offset: 3px; }
+.ws-chip-more:focus-visible, .ws-oldlate:focus-visible { outline: 2px solid var(--ws-blue); outline-offset: 2px; border-radius: 6px; }
+.ws-chip { padding: 6px 8px; }

@@ -258,22 +258,28 @@
           '<span class="ws-avs">' + p.ownerUids.slice(0, 3).map(function(u){ return '<span class="ws-av" title="' + esc(nameOf(u)) + '">' + esc(initials(u)) + '</span>'; }).join('') + '</span></li>';
       }).join('') + '</ul>' : '<p class="ws-empty-say">No open projects</p>') + '</section>';
   }
+  var TL_MAX = 4;
   function timeline(){
-    var ws = weekStart(), lanes = M.weekLanes(S.tasks.filter(function(t){ return t.ownerUid === me() || S.mine === 'team'; }), ws);
-    var top = M.topTask(S.tasks, me()), nLanes = lanes.reduce(function(a, l){ return Math.max(a, l.lane + 1); }, 0);
-    var mine = myOpen(), wk = mine.filter(function(t){ return t.bucket === 'late' || t.bucket === 'today' || t.bucket === 'week'; }).length, later = mine.filter(function(t){ return t.bucket === 'later'; }).length;
+    var ws = weekStart(), we = M.addDays(ws, 6), pool = S.tasks.filter(function(t){ return t.ownerUid === me() || S.mine === 'team'; });
+    var lanes = M.weekLanes(pool, ws, { max: TL_MAX }), more = lanes.more || {};
+    var top = M.topTask(S.tasks, me()), nLanes = lanes.reduce(function(a, l){ return Math.max(a, l.lane + 1); }, 0) + (Object.keys(more).length ? 1 : 0);
+    var mine = myOpen(), wk = mine.filter(function(t){ return t.due && t.due >= ws && t.due <= we; }).length, later = mine.filter(function(t){ return t.due && t.due > we; }).length;
+    var old = M.lateBefore(mine, ws).length;
     var tIdx = M.ymd(today()) ? (Date.parse(today()) - Date.parse(ws)) / 864e5 : -1;
     var days = [0, 1, 2, 3, 4, 5, 6].map(function(i){ var d = dateOf(M.addDays(ws, i)); return '<div class="ws-tl-d' + (i === tIdx ? ' is-today' : '') + '" style="grid-column:' + (i + 1) + '"><b>' + DAYS[d.getDay()].slice(0, 3) + '</b> ' + d.getDate() + '</div>'; }).join('');
     var lines = [0, 1, 2, 3, 4, 5, 6].map(function(i){ return '<i class="ws-tl-line' + (i === tIdx ? ' is-today' : '') + '" style="grid-column:' + (i + 1) + ';grid-row:2 / span ' + Math.max(1, nLanes) + '"></i>'; }).join('');
     var chips = lanes.map(function(l){
       var t = l.task, isTop = top && top.id === t.id;
-      return '<button type="button" class="ws-chip' + (isTop ? ' is-top' : '') + (t.bucket === 'late' ? ' is-late' : '') + '" data-ws-open="' + esc(t.id) + '" style="grid-column:' + (l.day + 1) + ' / span ' + Math.min(2, 7 - l.day) + ';grid-row:' + (l.lane + 2) + '">' +
-        avatar(t) + '<span class="ws-chip-b"><span class="ws-chip-t">' + esc(t.title) + '</span><span class="ws-chip-s">' +
+      return '<button type="button" class="ws-chip' + (isTop ? ' is-top' : '') + (t.bucket === 'late' ? ' is-late' : '') + '" data-ws-open="' + esc(t.id) + '" title="' + esc(t.title) + '" style="grid-column:' + (l.day + 1) + ';grid-row:' + (l.lane + 2) + '">' +
+        (S.mine === 'team' ? avatar(t) : '') + '<span class="ws-chip-b"><span class="ws-chip-t">' + esc(t.title) + '</span><span class="ws-chip-s">' +
         (t.bucket === 'late' ? '<span class="ws-late">' + esc(dueLabel(t)) + '</span>' : esc(t.project || '')) + (t.steps.total ? ' · ' + t.steps.done + '/' + t.steps.total : '') + '</span></span></button>';
+    }).join('') + Object.keys(more).map(function(d){
+      return '<button type="button" class="ws-chip-more" data-ws-tab="tasks" style="grid-column:' + (+d + 1) + ';grid-row:' + (TL_MAX + 2) + '">' + more[d] + ' more</button>';
     }).join('');
     var tl = '<div class="ws-tl-grid" style="--lanes:' + Math.max(1, nLanes) + '">' + days + lines + chips + '</div>';
     return '<section class="ws-card ws-tl"><div class="ws-tl-side"><h3>This week, ' + esc(shortDate(ws)) + ' to ' + esc(shortDate(M.addDays(ws, 6))) + '</h3>' +
-      '<p class="ws-inl">' + wk + ' due this week, ' + later + ' later</p>' + firstCard() + '</div>' +
+      '<p class="ws-inl">' + wk + ' due this week, ' + later + ' later</p>' +
+      (old ? '<button type="button" class="ws-oldlate" data-ws-tab="tasks">' + old + ' overdue from before this week</button>' : '') + firstCard() + '</div>' +
       '<div class="ws-tl-main">' + (lanes.length ? tl : '<div class="ws-tl-grid" style="--lanes:1">' + days + '</div><p class="ws-empty-say">Nothing due this week</p>') + '</div></section>';
   }
   function todayHtml(){

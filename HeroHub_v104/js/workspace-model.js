@@ -98,19 +98,24 @@
     return out.sort(function(a, b){ return String(b.at).localeCompare(String(a.at)); });
   }
 
-  function weekLanes(ts, weekStart){
-    var end = addDays(weekStart, 6), placed = [], used = [];
-    var open = (ts || []).filter(function(t){ return !t.done && t.due && (t.bucket === 'late' || (t.due >= weekStart && t.due <= end)); });
-    var rows = open.map(function(t){ return { task: t, day: t.due < weekStart ? 0 : dayNum(t.due) - dayNum(weekStart) }; });
+  // Open tasks due inside this week, one day wide, at most opts.max per day; out.more[day] counts the rest.
+  // Tasks late from before the week are left out here (see lateBefore): with a real backlog they would bury Monday.
+  function weekLanes(ts, weekStart, opts){
+    var end = addDays(weekStart, 6), max = (opts && opts.max) || Infinity, placed = [], per = {};
+    placed.more = {};
+    var rows = (ts || []).filter(function(t){ return !t.done && t.due && t.due >= weekStart && t.due <= end; })
+      .map(function(t){ return { task: t, day: dayNum(t.due) - dayNum(weekStart) }; });
     rows.sort(function(a, b){ return a.day - b.day || cmp(a.task, b.task); });
     rows.forEach(function(r){
-      var span = [r.day, Math.min(6, r.day + 1)], lane = 0;
-      while(used[lane] && span.some(function(d){ return used[lane][d]; })) lane++;
-      used[lane] = used[lane] || [];
-      span.forEach(function(d){ used[lane][d] = true; });
-      placed.push({ task: r.task, day: r.day, lane: lane });
+      var n = per[r.day] || 0;
+      if(n >= max){ placed.more[r.day] = (placed.more[r.day] || 0) + 1; return; }
+      per[r.day] = n + 1;
+      placed.push({ task: r.task, day: r.day, lane: n });
     });
     return placed;
+  }
+  function lateBefore(ts, weekStart){
+    return (ts || []).filter(function(t){ return !t.done && t.due && t.due < weekStart; }).sort(cmp);
   }
 
   function doneThisWeek(ts, weekStart){
@@ -134,7 +139,7 @@
   }
 
   var api = { bucketOf: bucketOf, toTasks: toTasks, sortTasks: sortTasks, topTask: topTask, newFor: newFor,
-    weekLanes: weekLanes, doneThisWeek: doneThisWeek, projectStats: projectStats,
+    weekLanes: weekLanes, lateBefore: lateBefore, doneThisWeek: doneThisWeek, projectStats: projectStats,
     weekStartOf: weekStartOf, addDays: addDays, ymd: ymd, isDoneGroup: isDoneGroup, PRI_NAMES: PRI_NAMES };
   if(typeof module === 'object' && module.exports) module.exports = api;
   else root.hqWsModel = api;
