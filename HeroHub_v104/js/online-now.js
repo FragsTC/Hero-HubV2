@@ -46,7 +46,7 @@
     }).join('');
   }
   function message(uid){
-    try{ if(window.goTo) window.goTo('chat'); }catch(e){}
+    try{ if(window.goTo) window.goTo('teamchat'); }catch(e){}
     setTimeout(function(){ try{ if(window._tcSetCh) window._tcSetCh('dm-' + uid); }catch(e){} }, 60);
   }
   var sheet = null;

@@ -537,6 +537,7 @@
     laySaveT = setTimeout(async function(){
       var c = db(); if(!c || !me().uid) return;
       try{
+        if(window.hqPrefs){ await window.hqPrefs.set('mdash', out); return; }
         var cur = await c.from('hub_user_prefs').select('data').eq('user_id', me().uid).maybeSingle();
         var data = (cur.data && cur.data.data) || {};
         if(out) data.mdash = out; else delete data.mdash;
@@ -548,8 +549,9 @@
   async function loadLay(){
     if(layLoaded || !db() || !me().uid) return; layLoaded = true;
     try{
-      var r = await db().from('hub_user_prefs').select('data').eq('user_id', me().uid).maybeSingle();
-      var saved = r.data && r.data.data && r.data.data.mdash;
+      var saved;
+      if(window.hqPrefs) saved = await window.hqPrefs.get('mdash', true);
+      else { var r = await db().from('hub_user_prefs').select('data').eq('user_id', me().uid).maybeSingle(); saved = r.data && r.data.data && r.data.data.mdash; }
       if(saved && !editor){ L = cleanLay(saved); L.uid = me().uid; try{ localStorage.setItem(layKey(), JSON.stringify(saved)); }catch(e){} render(); }
     }catch(e){}
   }

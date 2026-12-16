@@ -289,6 +289,8 @@
     saveT = setTimeout(async function(){
       if(!window.HubDB || !me().uid) return;
       try{
+        // window.hqPrefs (src/lib/prefs.js) is the one owner of hub_user_prefs: it saves one key at a time, in order.
+        if(window.hqPrefs){ await window.hqPrefs.set('dash', reset ? null : layout); return; }
         var cur = await HubDB.client.from('hub_user_prefs').select('data').eq('user_id', me().uid).maybeSingle();
         var data = (cur.data && cur.data.data) || {};
         if(reset) delete data.dash; else data.dash = layout;
@@ -304,8 +306,9 @@
     try{
       var defs = await HubDB.client.from('hub_content').select('id, data').like('id', 'dash.default.%');
       (defs.data || []).forEach(function(row){ try{ roleDefaults[row.id.split('.').pop()] = JSON.parse(row.data.body); }catch(e){} });
-      var mine = await HubDB.client.from('hub_user_prefs').select('data').eq('user_id', me().uid).maybeSingle();
-      var saved = mine.data && mine.data.data && mine.data.data.dash;
+      var saved;
+      if(window.hqPrefs) saved = await window.hqPrefs.get('dash', true);
+      else { var mine = await HubDB.client.from('hub_user_prefs').select('data').eq('user_id', me().uid).maybeSingle(); saved = mine.data && mine.data.data && mine.data.data.dash; }
       if(!editing){ var next = saved ? clean(saved) : defaultFor(role()); if(JSON.stringify(next) !== JSON.stringify(layout)){ layout = next; apply(); } try{ localStorage.setItem(cacheKey(), JSON.stringify(saved || null)); localStorage.setItem('hq-dash-last', JSON.stringify(saved || layout)); }catch(e){} }
     }catch(e){ console.warn('Hero HQ: could not load your dashboard layout', e); }
   }

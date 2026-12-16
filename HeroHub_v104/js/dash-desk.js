@@ -119,8 +119,9 @@
   function myTiles(){ if(tiles) return tiles; try{ var c = JSON.parse(localStorage.getItem(tilesKey()) || 'null'); if(c){ tiles = cleanTiles(c); return tiles; } }catch(e){} return defaultTiles(); }
   async function loadTiles(){
     try{
-      var r = await db().from('hub_user_prefs').select('data').eq('user_id', me().uid).maybeSingle();
-      var t = r.data && r.data.data && r.data.data.tiles;
+      var t;
+      if(window.hqPrefs) t = await window.hqPrefs.get('tiles', true);
+      else { var r = await db().from('hub_user_prefs').select('data').eq('user_id', me().uid).maybeSingle(); t = r.data && r.data.data && r.data.data.tiles; }
       tiles = Array.isArray(t) ? cleanTiles(t) : null;
       try{ localStorage.setItem(tilesKey(), JSON.stringify(tiles)); }catch(e){}
       paintTiles();
@@ -131,6 +132,7 @@
     try{ localStorage.setItem(tilesKey(), JSON.stringify(list)); }catch(e){}
     paintTiles();
     try{
+      if(window.hqPrefs){ await window.hqPrefs.set('tiles', list || null); return; }
       var c = db(), cur = await c.from('hub_user_prefs').select('data').eq('user_id', me().uid).maybeSingle();
       var data = (cur.data && cur.data.data) || {};
       if(list) data.tiles = list; else delete data.tiles;

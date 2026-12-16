@@ -1,172 +1,17 @@
 // Bump the cache name with every release so phones fetch the new files. Matches HERO_HUB_VERSION in index.html.
-const CACHE_NAME = 'hero-hub-8.76.110-materialm';
-const CORE_ASSETS = [
-  '/',
-  '/index.html',
-  '/manifest.json',
-  '/css/materialm.css?v=8.76.110-materialm',
-  '/js/error-report.js?v=8.76.110-materialm',
-  '/js/vendor/supabase.min.js?v=8.76.110-materialm',
-  '/js/vendor/gsap.min.js?v=8.76.110-materialm',
-  '/js/vendor/Flip.min.js?v=8.76.110-materialm',
-  '/js/hq-motion.js?v=8.76.110-materialm',
-  '/js/hq-pagefade.js?v=8.76.110-materialm',
-  '/js/config.js?v=8.76.110-materialm',
-  '/js/preload.js?v=8.76.110-materialm',
-  '/js/lazy.js?v=8.76.110-materialm',   // loads the pages below that few people open on first open; they stay precached
-  '/js/app.js?v=8.76.110-materialm',
-  '/js/weather-nws.js?v=8.76.110-materialm',
-  '/js/auth.js?v=8.76.110-materialm',
-  '/js/passkey.js?v=8.76.110-materialm',
-  '/js/page-hero.js?v=8.76.110-materialm',
-  '/js/timeoff.js?v=8.76.110-materialm',
-  '/js/hub-db.js?v=8.76.110-materialm',
-  '/js/outbox.js?v=8.76.110-materialm',
-  '/js/icons.js?v=8.76.110-materialm',
-  '/js/title-case.js?v=8.76.110-materialm',
-  '/js/notice.js?v=8.76.110-materialm',
-  '/js/ui.js?v=8.76.110-materialm',
-  '/js/layout.js?v=8.76.110-materialm',
-  '/js/hq-meniscus.js?v=8.76.110-materialm',
-  '/js/m3.js?v=8.76.110-materialm',
-  '/js/hq-ui.js?v=8.76.110-materialm',
-  '/js/chat-media.js?v=8.76.110-materialm',
-  '/js/truck-checklist.js?v=8.76.110-materialm',
-  '/js/uniforms.js?v=8.76.110-materialm',
-  '/js/team-admin.js?v=8.76.110-materialm',
-  '/js/weather-card.js?v=8.76.110-materialm',
-  '/js/uniforms-admin.js?v=8.76.110-materialm',
-  '/js/uniforms-admin-ops.js?v=8.76.110-materialm',
-  '/js/topbar-align.js?v=8.76.110-materialm',
-  '/js/notify.js?v=8.76.110-materialm',
-  '/js/hq-touch.js?v=8.76.110-materialm',
-  '/js/hq-datepick.js?v=8.76.110-materialm',
-  '/js/shop.js?v=8.76.110-materialm',
-  '/js/fieldops.js?v=8.76.110-materialm',
-  '/js/vendor/qrcode.js?v=8.76.110-materialm',
-  '/js/asset-labels.js?v=8.76.110-materialm',
-  '/js/asset-scan.js?v=8.76.110-materialm',
-  '/js/shoutout.js?v=8.76.110-materialm',
-  '/js/asset-simple.js?v=8.76.110-materialm',
-  '/js/equip-requests.js?v=8.76.110-materialm',
-  '/js/checks.js?v=8.76.110-materialm',
-  '/js/ontime.js?v=8.76.110-materialm',
-  '/js/ontime-checkin.js?v=8.76.110-materialm',
-  '/js/demo/demo-boot.js?v=8.76.110-materialm',
-  '/js/demo/demo-client.js?v=8.76.110-materialm',
-  '/js/demo/demo-seed.js?v=8.76.110-materialm',
-  '/js/demo/seed-people.js?v=8.76.110-materialm',
-  '/js/demo/seed-boards.js?v=8.76.110-materialm',
-  '/js/demo/seed-money.js?v=8.76.110-materialm',
-  '/js/demo/seed-ops.js?v=8.76.110-materialm',
-  '/js/demo/seed-uniforms.js?v=8.76.110-materialm',
-  '/js/demo/seed-chat.js?v=8.76.110-materialm',
-  '/js/demo/seed-ontime.js?v=8.76.110-materialm',
-  '/js/demo/demo-ui.js?v=8.76.110-materialm',
-  '/css/demo.css?v=8.76.110-materialm',
-  '/js/bids.js?v=8.76.110-materialm',
-  '/js/touchups.js?v=8.76.110-materialm',
-  '/js/asset-trucks.js?v=8.76.110-materialm',
-  '/js/supplies.js?v=8.76.110-materialm',
-  '/js/content.js?v=8.76.110-materialm',
-  '/js/calc.js?v=8.76.110-materialm',
-  '/js/weather-days.js?v=8.76.110-materialm',
-  '/js/reports.js?v=8.76.110-materialm',
-  '/js/tech-month.js?v=8.76.110-materialm',
-  '/js/dashboard.js?v=8.76.110-materialm',
-  '/js/dash-desk.js?v=8.76.110-materialm',
-  '/js/online-now.js?v=8.76.110-materialm',
-  '/js/mob-dash.js?v=8.76.110-materialm',
-  '/js/page-leaderboard.js?v=8.76.110-materialm',
-  '/js/page-points.js?v=8.76.110-materialm',
-  '/js/page-announcements.js?v=8.76.110-materialm',
-  '/js/page-truck.js?v=8.76.110-materialm',
-  '/js/field-data.js?v=8.76.110-materialm',
-  '/js/field-tools.js?v=8.76.110-materialm',
-  '/js/truck-repairs.js?v=8.76.110-materialm',
-  '/js/truck-maint.js?v=8.76.110-materialm',
-  '/js/field-inspect.js?v=8.76.110-materialm',
-  '/js/page-quote.js?v=8.76.110-materialm',
-  '/js/upsells.js?v=8.76.110-materialm',
-  '/js/products.js?v=8.76.110-materialm',
-  '/js/smjobs.js?v=8.76.110-materialm',
-  '/js/smjobs-setup.js?v=8.76.110-materialm',
-  '/js/cal-model.js?v=8.76.110-materialm',
-  '/js/company-calendar.js?v=8.76.110-materialm',
-  '/js/page-profiles.js?v=8.76.110-materialm',
-  '/js/polish.js?v=8.76.110-materialm',
-  '/js/settings.js?v=8.76.110-materialm',
-  '/js/shop-tv.js?v=8.76.110-materialm',
-  '/js/tv.js?v=8.76.110-materialm',     // the shop TV page's script and styles; tv.html itself is never cached (see fetch)
-  '/css/tv.css?v=8.76.110-materialm',
-  '/js/today.js?v=8.76.110-materialm',
-  '/css/page-settings.css?v=8.76.110-materialm',
-  '/css/passkey.css?v=8.76.110-materialm',
-  '/css/page-hero.css?v=8.76.110-materialm',
-  '/css/pgx-money.css?v=8.76.110-materialm',
-  '/css/pgx-time.css?v=8.76.110-materialm',
-  '/css/pgx-team.css?v=8.76.110-materialm',
-  '/css/pgx-gear.css?v=8.76.110-materialm',
-  '/css/pgx-work.css?v=8.76.110-materialm',
-  '/css/polish.css?v=8.76.110-materialm',
-  '/css/m3.css?v=8.76.110-materialm',
-  '/css/equip-requests.css?v=8.76.110-materialm',
-  '/css/checks.css?v=8.76.110-materialm',
-  '/css/ontime.css?v=8.76.110-materialm',
-  '/css/bids.css?v=8.76.110-materialm',
-  '/css/touchups.css?v=8.76.110-materialm',
-  '/css/desk.css?v=8.76.110-materialm',
-  '/css/mob-dash.css?v=8.76.110-materialm',
-  '/css/online-now.css?v=8.76.110-materialm',
-  '/css/team.css?v=8.76.110-materialm',
-  '/css/weather-card.css?v=8.76.110-materialm',
-  '/css/uniforms.css?v=8.76.110-materialm',
-  '/css/boards.css?v=8.76.110-materialm',
-  '/js/boards.js?v=8.76.110-materialm',
-  '/js/boards-item.js?v=8.76.110-materialm',
-  '/css/boards-item.css?v=8.76.110-materialm',
-  '/js/digest.js?v=8.76.110-materialm',
-  '/css/page-digest.css?v=8.76.110-materialm',
-  '/js/forms.js?v=8.76.110-materialm',
-  '/css/page-forms.css?v=8.76.110-materialm',
-  '/css/hq-ui.css?v=8.76.110-materialm',
-  '/css/pgx-polish.css?v=8.76.110-materialm',
-  '/css/pp-header-tabs.css?v=8.76.110-materialm',
-  '/css/pp-fab.css?v=8.76.110-materialm',
-  '/css/pp-lists.css?v=8.76.110-materialm',
-  '/css/pp-rows.css?v=8.76.110-materialm',
-  '/css/pp-cards.css?v=8.76.110-materialm',
-  '/css/shop.css?v=8.76.110-materialm',
-  '/css/pp-cards-admin.css?v=8.76.110-materialm',
-  '/css/pp-cards-kit.css?v=8.76.110-materialm',
-  '/css/pp-cards-field.css?v=8.76.110-materialm',
-  '/css/pp-cards-score.css?v=8.76.110-materialm',
-  '/css/pp-cards-time.css?v=8.76.110-materialm',
-  '/css/pp-forms.css?v=8.76.110-materialm',
-  '/css/pp-desk.css?v=8.76.110-materialm',
-  '/css/hq-calm.css?v=8.76.110-materialm',
-  '/css/hq-audit.css?v=8.76.110-materialm',
-  '/css/hq-meniscus.css?v=8.76.110-materialm',
-  '/js/boards-admin.js?v=8.76.110-materialm',
-  '/js/workspace-model.js?v=8.76.110-materialm',
-  '/js/workspace.js?v=8.76.110-materialm',
-  '/css/workspace.css?v=8.76.110-materialm',
-  '/css/page-leaderboard.css?v=8.76.110-materialm',
-  '/css/page-announcements.css?v=8.76.110-materialm',
-  '/css/page-timeoff.css?v=8.76.110-materialm',
-  '/css/page-truck.css?v=8.76.110-materialm',
-  '/css/page-field.css?v=8.76.110-materialm',
-  '/css/page-quote.css?v=8.76.110-materialm',
-  '/css/page-chat.css?v=8.76.110-materialm',
-  '/css/upsells.css?v=8.76.110-materialm',
-  '/css/products.css?v=8.76.110-materialm',
-  '/css/smjobs.css?v=8.76.110-materialm',
-  '/css/company-calendar.css?v=8.76.110-materialm',
-  '/assets/window-hero-monogram.svg', '/assets/fonts/inter-latin-var.woff2',
-  '/assets/hero-hq-icon.svg', '/assets/hero-hq-mark-white.svg', '/assets/window-hero-wordmark-white.svg', '/assets/favicon.svg', '/assets/apple-touch-icon.png', '/assets/icon-192.png', '/assets/icon-512.png',
-  '/assets/splash-640x1136.png', '/assets/splash-750x1334.png', '/assets/splash-828x1792.png', '/assets/splash-1125x2436.png', '/assets/splash-1170x2532.png', '/assets/splash-1179x2556.png', '/assets/splash-1242x2688.png', '/assets/splash-1284x2778.png', '/assets/splash-1290x2796.png', '/assets/splash-1536x2048.png', '/assets/splash-1620x2160.png', '/assets/splash-1668x2224.png', '/assets/splash-1668x2388.png', '/assets/splash-2048x2732.png',
-  '/manifest.json?v=8.76.110-materialm'
-];
+const CACHE_NAME = 'hero-hub-8.77.0-materialm';
+// What a phone keeps for offline use. The build writes the list in here (vite-plugin-pwa fills in
+// self.__WB_MANIFEST with every file in dist/ that matches vite.config.js globPatterns), so a new file is never
+// forgotten. Scripts and styles are stored under the same ?v= address the page and js/lazy.js ask for.
+// Served straight from the source folder (no build, as the browser tests do) there is no list: only the page is kept.
+const VERSION = CACHE_NAME.slice('hero-hub-'.length);
+const BUILD_FILES = self.__WB_MANIFEST;
+const CORE_ASSETS = !BUILD_FILES ? ['/', '/index.html', '/manifest.json'] : ['/', '/manifest.json?v=' + VERSION].concat(
+  BUILD_FILES.map(f => {
+    const path = '/' + String(f.url).replace(/^\//, '');
+    return /^\/(js|css)\//.test(path) ? path + '?v=' + VERSION : path;
+  })
+);
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(CORE_ASSETS)).catch(err => console.warn('Hero HQ cache install skipped:', err)));
@@ -206,6 +51,8 @@ self.addEventListener('fetch', event => {
   const request = event.request;
   // Only this site's own files are cached. Database and other services' responses (Supabase, weather) always go to
   // the network, so nobody is shown stale or someone else's data from the cache.
+  // That covers every Supabase request (sign-in, password recovery, tables, functions, storage): the worker never
+  // answers or stores them, so offline saves (js/outbox.js) see a real network failure and queue as they should.
   if (new URL(request.url).origin !== self.location.origin) return;
   // The shop TV page (tv.html) always comes from the network and is never cached: it is a different page from the
   // app, so the cached index.html must not stand in for it, and its HTML must never be stored as the app's page.
@@ -241,9 +88,11 @@ self.addEventListener('fetch', event => {
   }
 
   const url = new URL(request.url);
-  // Versioned files (js/app.js?v=8.76.110-materialm) never change under the same name: a release gives them a new one.
+  // Versioned files (js/app.js?v=8.77.0-materialm) never change under the same name: a release gives them a new one.
   // So they come straight from the phone once downloaded, instead of being downloaded again on every launch.
-  if (url.searchParams.has('v')) {
+  // The React shell's files (/app/main-<hash>.js) carry a hash of their contents in the name, so they are the same:
+  // a copy on the phone is always the right one and is never downloaded again.
+  if (url.searchParams.has('v') || url.pathname.indexOf('/app/') === 0) {
     event.respondWith(
       caches.match(request).then(hit => hit || fetch(request).then(response => {
         if (response && response.status === 200) { const copy = response.clone(); caches.open(CACHE_NAME).then(cache => cache.put(request, copy)).catch(() => null); }
