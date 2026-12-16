@@ -115,10 +115,10 @@
 /* market switch on the navy band */
 .hub-top { flex-wrap: wrap; }
 .hub-top .hub-pace-tag { margin-left: auto; }
-#hq-hub .hub-mkt { background: rgba(255,255,255,.07); box-shadow: inset 0 0 0 1px var(--hub-line); }
-#hq-hub .hub-mkt::before { background: rgba(255,255,255,.16); box-shadow: none; }
-#hq-hub .hub-mkt button { height: 30px; min-width: 64px; color: var(--hub-mute); font-size: 13px; }
-#hq-hub .hub-mkt button[aria-pressed="true"] { color: #fff; }
+#hq-hub .hub-mkt, #mdash .hub-m .hub-mkt { background: rgba(255,255,255,.07); box-shadow: inset 0 0 0 1px var(--hub-line); }
+#hq-hub .hub-mkt::before, #mdash .hub-m .hub-mkt::before { background: rgba(255,255,255,.16); box-shadow: none; }
+#hq-hub .hub-mkt button, #mdash .hub-m .hub-mkt button { height: 30px; min-width: 64px; color: var(--hub-mute); font-size: 13px; }
+#hq-hub .hub-mkt button[aria-pressed="true"], #mdash .hub-m .hub-mkt button[aria-pressed="true"] { color: #fff; }
 .hub-pace .hov { fill: transparent; cursor: default; }
 .hub-pace .hov:hover { fill: rgba(255,255,255,.04); }
 
@@ -137,3 +137,30 @@
 .hub-tbl tbody tr:hover td { background: var(--m-hover); }
 .hub-st { font-weight: 600; } .hub-st.is-3 { color: var(--m-on-tint-success); } .hub-st.is-2 { color: var(--m-primary-text); } .hub-st.is-1 { color: var(--m-text-3); }
 .hub-jobs .hub-link { margin-top: 10px; }
+
+/* Phone Home (managers, under 1024 px): the hub sits under the phone header in js/mob-dash.js. One column. */
+#mdash .hub-m { gap: 14px; margin-top: 14px; }
+#mdash .hub-m .hub-band { grid-template-columns: 1fr; gap: 16px; padding: 18px 18px 16px; border-radius: 24px; }
+#mdash .hub-m .hub-top { font-size: 14px; flex-wrap: wrap; }
+#mdash .hub-m .hub-top b.hub-pace-tag { display: inline-flex; font-size: 14px; }
+#mdash .hub-m .hub-big b { font-size: 40px; }
+#mdash .hub-m .hub-big span { font-size: 15px; }
+#mdash .hub-m .hub-kpis > div { padding: 12px 14px; gap: 2px; }
+#mdash .hub-m .hub-kpis b { font-size: 22px; }
+#mdash .hub-m .hub-kpis b em { font-size: 14px; }
+#mdash .hub-m .hub-kpis span, #mdash .hub-m .hub-kpis small { font-size: 12.5px; }
+#mdash .hub-m .hub-card { border-radius: 24px; padding: 16px 18px; }
+#mdash .hub-m .hub-needs { grid-template-columns: 1fr; margin: 0 -18px -16px; }
+#mdash .hub-m .hub-need { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "a btn" "b btn" "c btn"; align-items: center; column-gap: 12px; row-gap: 2px; padding: 12px 18px; border-right: 0; }
+#mdash .hub-m .hub-need > :nth-child(1) { grid-area: a; } #mdash .hub-m .hub-need > :nth-child(2) { grid-area: b; } #mdash .hub-m .hub-need > :nth-child(3) { grid-area: c; min-height: 0; margin: 0; }
+#mdash .hub-m .hub-need .hq-tbtn { grid-area: btn; margin: 0; min-height: 44px; }
+#mdash .hub-m .hub-need:last-child { border-bottom: 0; }
+#mdash .hub-m .hub-nb b { font-size: 22px; }
+#mdash .hub-m .hub-mkt button { min-height: 36px; }
+#mdash .hub-m .hub-kpis > div:nth-child(4) b em { display: block; font-size: 14px; }
+#mdash .hub-m .hub-need .hq-tbtn { border: 1px solid var(--m-border); background: var(--m-surface); color: var(--m-text); border-radius: 12px; padding: 0 14px; font-weight: 600; }
+#mdash .hub-m .hub-need .hq-tbtn.is-primary { background: var(--m-primary); border-color: var(--m-primary); color: #fff; }
+#mdash .hub-m .hub-needs-more { display: block; width: 100%; padding: 12px 18px; text-align: left; border-top: 1px solid var(--m-border); }
+@media (max-width: 719px) { #mdash .hub-m .hub-pace text { font-size: 22px; } #mdash .hub-m .hub-weeks text { font-size: 19px; } }
+@media (min-width: 720px) { #mdash .hub-m .hub-band { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 20px; } #mdash .hub-m .hub-pace text, #mdash .hub-m .hub-weeks text { font-size: 13px; } }
+#mdash .hub-m .hub-mkt button[aria-pressed="true"] { color: #fff !important; opacity: 1 !important; }

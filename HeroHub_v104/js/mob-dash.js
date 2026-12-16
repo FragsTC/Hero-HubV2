@@ -603,6 +603,8 @@
     if(!host || !host.isConnected){ host = document.createElement('div'); host.id = 'mdash'; host.setAttribute('aria-label', 'Dashboard'); dash.insertBefore(host, dash.firstChild); host.addEventListener('click', onClick); }
     return host;
   }
+  // Managers: this week's money, what needs them, trucks and the last 8 weeks (js/hq-hub.js), under the header.
+  function hub(){ try{ return window.hqHub && window.hqHub.phone ? window.hqHub.phone() : ''; }catch(e){ return ''; } }
   function render(){
     if(!me().uid || !phone()){ document.body.classList.remove('mdash-on'); return; }
     var h = ensureHost(); if(!h) return;
@@ -642,11 +644,11 @@
         var gr = shows('gear') ? wGear() : '';   // gear sits under quotes; when it's there the left column has room for more of the day
         var WM = { checks: wChecks, schedule: function(){ return wSchedule(gr ? 5 : ckOut ? 2 : 3); }, quotes: wQuotes, gear: function(){ return gr; } };
         var col = function(ids){ return arrange(ids).map(function(id){ return WM[id](); }).join(''); };
-        html = two(heroMgr(sh0), shows('goal') ? wTeamUps() : '', col(['checks', 'schedule']), col(['quotes', 'gear'])); }
+        html = two(heroMgr(sh0), shows('goal') ? wTeamUps() : '', col(['checks', 'schedule']), col(['quotes', 'gear'])).replace('<div class="md-cols">', hub() + '<div class="md-cols">'); }
       else html = two(on ? heroClock(sh0) : heroTechBefore(sh0), shows('upsells') ? upsellTrend() : '', slot + (shows('day') ? dayHtml : ''),
         techBody(techIds.filter(function(id){ return id !== 'day' && id !== 'upsells'; }), ''));
     } else if(isMgr()){
-      html = heroMgr(sh0) + arrange(['checks', 'gear', 'quotes', 'goal']).map(function(id){ return MG[id](); }).join('');
+      html = heroMgr(sh0) + hub() + arrange(['checks', 'gear', 'quotes', 'goal']).map(function(id){ return MG[id](); }).join('');
     } else {
       html = (on ? heroClock(sh0) : heroTechBefore(sh0)) + slot + techBody(techIds, dayHtml);
     }

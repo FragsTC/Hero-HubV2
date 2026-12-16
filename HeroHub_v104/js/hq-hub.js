@@ -44,7 +44,11 @@
   function inMkt(j){ return S.mkt === 'all' || (S.mkt === 'cary' ? j.acct === 'cary' : j.acct !== 'cary'); }
   function goal(){ return S.mkt === 'all' ? S.goal : 0; }
   function wanted(){ try{ return localStorage.getItem('hq-hub') !== '0'; }catch(e){ return true; } }
-  function on(){ return wanted() && isMgr() && window.matchMedia && matchMedia(DESK).matches; }
+  function desk(){ return !!(window.matchMedia && matchMedia(DESK).matches); }
+  function on(){ return wanted() && isMgr() && desk(); }
+  // Phones and tablets under 1024 px: the same numbers go in the phone Home (js/mob-dash.js), under its header.
+  function phoneOn(){ return wanted() && isMgr() && !desk(); }
+  function mobRender(){ if(phoneOn() && window.hqMobDash && window.hqMobDash.render) try{ window.hqMobDash.render(); }catch(e){} }
 
   var S = { all: null, jobs: null, weeks: null, goal: 27000, mkt: readMkt(), sort: { k: 'day', dir: 1 }, more: false, quotes: null, ups: null, shout: null, loadedAt: 0, jobsErr: false };
 
@@ -96,10 +100,10 @@
     var sh = rows(res[3])[0]; S.shout = sh ? Object.assign({}, sh.data || {}, sh) : null;
   }
   async function load(){
-    if(!on()) return;
+    if(!on() && !phoneOn()) return;
     await Promise.all([loadJobs(), loadSide()]);
     S.loadedAt = Date.now();
-    paint();
+    paint(); mobRender();
   }
 
   // ---------- pieces ----------
@@ -154,7 +158,7 @@
       '<path d="' + area + '" class="area"></path><polyline points="' + pts.slice(0, -1).join(' ') + '" class="line"></polyline>' +
       '<polyline points="' + pts.slice(-2).join(' ') + '" class="line is-now"></polyline>' +
       ws.map(function(w, i){ var over = G && w.sum >= G, now = i === ws.length - 1; return '<circle cx="' + x(i) + '" cy="' + y(w.sum).toFixed(1) + '" r="' + (now ? 5 : 4.5) + '" class="pt' + (over ? ' is-over' : '') + (now ? ' is-now' : '') + '"><title>' + esc('Week of ' + dayOf(w.mon).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ': ' + money(w.sum)) + '</title></circle>'; }).join('') +
-      ws.map(function(w, i){ if(i % 2 || i === ws.length - 2) { if(i !== ws.length - 1) return ''; } return '<text x="' + x(i) + '" y="' + (H - 8) + '" text-anchor="' + (i === ws.length - 1 ? 'end' : 'middle') + '">' + (i === ws.length - 1 ? 'This week so far' : esc(dayOf(w.mon).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }))) + '</text>'; }).join('') + '</svg>';
+      ws.map(function(w, i){ if(i % 2 || i === ws.length - 2) { if(i !== ws.length - 1) return ''; } return '<text x="' + x(i) + '" y="' + (H - 8) + '" text-anchor="' + (i === ws.length - 1 ? 'end' : 'middle') + '">' + (i === ws.length - 1 ? 'This week' : esc(dayOf(w.mon).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }))) + '</text>'; }).join('') + '</svg>';
   }
   // One Activity-style ring: a faint track and a rounded arc; green once it passes 100%.
   function ring(pct, size, color, label){
@@ -293,14 +297,43 @@
         '<article class="hub-card hub-shout"><header><h2>Latest shout out</h2><button type="button" class="hub-link" data-hub-go="shout">Send one</button></header>' + shoutHtml() + '</article></div>' +
       (S.jobs && S.jobs.length ? '<article class="hub-card hub-jobs"><header><h2>This week’s jobs</h2><span class="hub-ns">' + esc(plural(S.jobs.length, 'job') + ', ' + mk + ', ' + money(w.booked)) + '</span></header>' + jobsTable() + '</article>' : '');
   }
+  // Phone Home: this week's money with the pace line, four numbers, what needs you, trucks and the last 8 weeks.
+  function phoneHtml(){
+    if(!phoneOn()) return '';
+    var w = week(), G = goal(), pct = G ? w.booked / G : 0, open = Math.max(0, G - w.booked), mk = { all: 'Durham and Cary', durham: 'Durham', cary: 'Cary' }[S.mkt];
+    var tj = (w.days.filter(function(d){ return d.isToday; })[0] || { jobs: [] }).jobs, tDone = tj.filter(function(j){ return j.status === 3; }).length, tOn = tj.filter(function(j){ return j.status === 2; }).length;
+    var tm = (window.hqTodayData || {}).team;
+    // Checks to collect has its own card on the phone Home, right under this.
+    lastNeeds = needs().filter(function(n){ return n.k !== 'checks'; });
+    var hasJobs = S.jobs && S.jobs.length;
+    return '<div class="hub hub-m">' +
+      '<section class="hub-band' + (S.jobs ? '' : ' is-loading') + '" aria-label="This week"><div class="hub-money">' +
+        '<div class="hub-top"><span>This week' + (G && hasJobs ? ', <b class="hub-pace-tag ' + (w.ahead ? 'is-ok' : 'is-behind') + '"><i></i>' + (w.ahead ? 'on pace' : 'behind pace') + '</b>' : '') + '</span>' +
+          '<div class="hq-seg hub-mkt" style="--n:3;--i:' + ['all', 'durham', 'cary'].indexOf(S.mkt) + '" role="group" aria-label="Market">' + ['all', 'durham', 'cary'].map(function(k){ return '<button type="button" data-mkt="' + k + '" aria-pressed="' + (S.mkt === k) + '">' + { all: 'All', durham: 'Durham', cary: 'Cary' }[k] + '</button>'; }).join('') + '</div></div>' +
+        '<div class="hub-big"><b>' + esc(money(w.booked)) + '</b><span>' + (G ? 'of ' + esc(money(G)) + (pct >= 1 ? ', goal hit' : '') : esc(mk) + ', ' + Math.round(w.both ? w.booked / w.both * 100 : 0) + '% of the total') + '</span></div>' +
+        (hasJobs ? paceChart(w) : '<p class="hub-band-msg">' + (S.jobsErr === 'no-access' ? 'Money and jobs show once you’re on the ServiceMinder jobs list.' : S.jobsErr ? 'Couldn’t load jobs from ServiceMinder.' : 'Loading this week’s jobs…') + '</p>') +
+      '</div><div class="hub-kpis">' +
+        (G ? '<div><span>Open to book</span><b class="' + (open ? 'is-gold' : 'is-ok') + '">' + (open ? esc(kmoney(open)) : 'Goal met') + '</b><small>' + (open ? 'by Friday' : esc(kmoney(w.booked - G)) + ' over') + '</small></div>'
+          : '<div><span>Done so far</span><b>' + esc(kmoney(w.done)) + '</b><small>' + esc(kmoney(w.booked - w.done)) + ' booked</small></div>') +
+        '<div><span>Jobs today</span><b>' + tDone + ' <em>of ' + tj.length + '</em></b><small>' + (tOn ? tOn + ' on site now' : tj.length - tDone ? (tj.length - tDone) + ' to go' : 'All done') + '</small></div>' +
+        '<div><span>Crew</span><b>' + (tm ? tm.working.length + ' <em>of ' + tm.total + '</em>' : '–') + '</b><small class="' + (tm && tm.idle.length ? 'is-warn' : '') + '">' + (tm ? (tm.idle.length ? tm.idle.length + ' not started' : 'Everyone’s in') : '') + '</small></div>' +
+        '<div><span>Durham · Cary</span><b>' + esc(kmoney(w.durham)) + ' <em>· ' + esc(kmoney(w.cary)) + '</em></b><small>' + (w.avg ? 'Avg job ' + esc(money(w.avg)) : 'This week') + '</small></div>' +
+      '</div></section>' +
+      '<article class="hub-card"><header><h2>Needs you</h2><span class="hub-ns">' + (lastNeeds.length ? plural(lastNeeds.length, 'thing') : '') + '</span></header>' +
+        needsHtml(S.mMore ? lastNeeds : lastNeeds.slice(0, 4)) + (lastNeeds.length > 4 ? '<button type="button" class="hub-link hub-needs-more" data-hub-go="mmore">' + (S.mMore ? 'Show less' : 'Show ' + (lastNeeds.length - 4) + ' more') + '</button>' : '') + '</article>' +
+      (hasJobs ? '<article class="hub-card"><header><h2>Trucks right now</h2><button type="button" class="hub-link" data-hub-go="jobs">Jobs</button></header>' + trucksHtml(w) + '</article>' : '') +
+      (S.weeks && hasJobs ? '<article class="hub-card"><header><h2>Last 8 weeks</h2><span class="hub-ns">' + esc(mk) + '</span></header>' + weeksChart() + '</article>' : '') +
+    '</div>';
+  }
   function click(e){
     var b = e.target.closest('[data-need]'); if(b){ var n = lastNeeds[+b.getAttribute('data-need')]; if(n && n.go) n.go(); return; }
-    var m = e.target.closest('[data-mkt]'); if(m){ S.mkt = m.getAttribute('data-mkt'); try{ localStorage.setItem('hq-hub-mkt', S.mkt); }catch(x){} filterJobs(); paint(); return; }
+    var m = e.target.closest('[data-mkt]'); if(m){ S.mkt = m.getAttribute('data-mkt'); try{ localStorage.setItem('hq-hub-mkt', S.mkt); }catch(x){} filterJobs(); paint(); mobRender(); return; }
     var so = e.target.closest('[data-sort]'); if(so){ var sk = so.getAttribute('data-sort'); S.sort = { k: sk, dir: S.sort.k === sk ? -S.sort.dir : (sk === 'amt' ? -1 : 1) }; paint(); return; }
     var g = e.target.closest('[data-hub-go]'); if(!g) return;
     var k = g.getAttribute('data-hub-go');
     if(k === 'jobs') go('smjobs');
     if(k === 'more'){ S.more = !S.more; paint(); }
+    if(k === 'mmore'){ S.mMore = !S.mMore; mobRender(); }
     if(k === 'shout'){ var s = document.querySelector('#hq-shoutouts button, #hq-shoutouts .btn-primary'); if(s) s.click(); else go('leaderboard'); }
   }
 
@@ -312,11 +345,12 @@
     // The counts other cards load arrive over the first seconds: repaint as they come, then every half minute.
     var n = 0, fast = setInterval(function(){ paint(); if(++n > 12) clearInterval(fast); }, 1500);
     setInterval(function(){ if(document.hidden) return; if(Date.now() - S.loadedAt > 5 * 60000) load(); else paint(); }, 30000);
-    document.addEventListener('hq:today', function(){ paint(); });
-    if(window.matchMedia) matchMedia(DESK).addEventListener('change', function(){ paint(); if(on() && !S.loadedAt) load(); });
+    document.addEventListener('hq:today', function(){ paint(); mobRender(); });
+    document.addEventListener('click', function(e){ if(e.target.closest && e.target.closest('#mdash .hub-m')) click(e); });
+    if(window.matchMedia) matchMedia(DESK).addEventListener('change', function(){ paint(); if((on() || phoneOn()) && !S.loadedAt) load(); });
   }
   var prior = window.hhAfterSignIn;
   window.hhAfterSignIn = function(){ if(prior) try{ prior(); }catch(e){} setTimeout(start, 400); };
   if(me().uid) setTimeout(start, 400);
-  window.hqHub = { refresh: load, paint: paint, data: function(){ return S; } };
+  window.hqHub = { refresh: load, paint: paint, phone: phoneHtml, data: function(){ return S; } };
 })();
