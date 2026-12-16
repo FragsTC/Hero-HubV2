@@ -5,7 +5,7 @@ Derived from `DESIGN.md` (source of truth) and the tokens in `HeroHub_v104/css/m
 
 ## Product
 
-Hero HQ is the staff app for Window Hero RDU (window cleaning). Techs use it on a phone in the truck (clock in, gear,
+Hero HQ is the staff app for Window Hero Triangle (window cleaning). Techs use it on a phone in the truck (clock in, gear,
 hours, their board); managers run the day from it. Every screen is a tool used mid-job: it reads at a glance and says
 plainly what is going on. Jobs and customers live in ServiceMinder; Hero HQ never shows a job list.
 

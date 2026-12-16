@@ -4,7 +4,7 @@ How Hero HQ looks, reads and behaves. Use it when you change or add any screen i
 
 The browsable version, with live previews of every part, the icon set and the logos, is the Hero HQ design system: https://claude.ai/artifact/UT1LJLWRuVVMTLGnX7mU2C
 
-Hero HQ is the staff app for Window Hero RDU: techs clock in, check out gear, log hours and see their board on a phone in the truck; managers run the day from a laptop. Every screen is a tool someone uses mid-job, so it reads at a glance, says plainly what is going on, and never makes anyone guess.
+Hero HQ is the staff app for Window Hero Triangle: techs clock in, check out gear, log hours and see their board on a phone in the truck; managers run the day from a laptop. Every screen is a tool someone uses mid-job, so it reads at a glance, says plainly what is going on, and never makes anyone guess.
 
 ## Voice and copy
 
