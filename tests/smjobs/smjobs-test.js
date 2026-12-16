@@ -690,9 +690,10 @@ Object.assign(CASES, {
     check(rows[2].cells[0] === '' && !/\$/.test(rows[2].total), 'calendar row ' + JSON.stringify(rows[2]));
     check(/Zz Thursday Look/.test(rows[3].cells[3]) && rows[3].cells[0] === '', 'look row ' + JSON.stringify(rows[3]));
     const foot = await s.page.$$eval('#smjobs-root .smj-wk [data-foot]', cs => cs.map(c => c.innerText.replace(/\s+/g, ' ').trim()));
-    check(foot.length === 7 && /4 jobs/.test(foot[4]) && /\$350\.50/.test(foot[4]) && /\$550\.50/.test(foot[6]) && /7 jobs/.test(foot[6]), 'day totals ' + JSON.stringify(foot));
+    check(foot.length === 7 && /4 jobs/.test(foot[4]) && /\$350\.50/.test(foot[4]) && /\$560\.50/.test(foot[6]) && /7 jobs/.test(foot[6]), 'day totals ' + JSON.stringify(foot));
     const sum = await text(s.page, '#smjobs-root .smj-sum');
-    check(/7 jobs/.test(sum) && /\$550\.50 booked/.test(sum) && /1 to look at/.test(sum), 'week header numbers ' + sum);
+    // Booked counts look jobs too (same as the widgets, Tim 2026-12-15); their dollars also show on the look line.
+    check(/7 jobs/.test(sum) && /\$560\.50 booked/.test(sum) && /1 to look at, \$10\.00/.test(sum), 'week header numbers ' + sum);
     // each job shows its own amount next to the customer name; calendar rows never do
     const w2 = await s.page.$eval('#smjobs-root .smj-wk [data-sj-open="w2"]', b => ({ n: (b.querySelector('.r .n') || {}).innerText, p: (b.querySelector('.r .p') || {}).innerText }));
     check(w2.n === 'Zz Wednesday Customer' && w2.p === '$120.00', 'week job price ' + JSON.stringify(w2));
@@ -725,7 +726,7 @@ Object.assign(CASES, {
     check(/Friday, March 12/.test(f.l) && /4 jobs/.test(f.l), 'cell label ' + f.l);
     check(day('2027-02-28').out && day('2027-04-02').out && !f.out && Number(day('2027-04-02').op) < 1, 'outside days not dimmed');
     const sum = await text(s.page, '#smjobs-root .smj-sum');
-    check(/7 jobs/.test(sum) && /\$550\.50 booked/.test(sum), 'month header numbers count days outside the month: ' + sum);
+    check(/7 jobs/.test(sum) && /\$560\.50 booked/.test(sum), 'month header numbers count days outside the month: ' + sum);
     // a day cell opens that day in Day view
     const before = (await rpcs(s.page, 'hub_sm_jobs')).length;
     await s.page.click('#smjobs-root .smj-mo [data-sj-drill="2027-03-10"]'); await s.page.waitForTimeout(300);
@@ -893,6 +894,18 @@ Object.assign(CASES, {
     await w.page.click('#smjobs-root [data-sj-open="zz-2"]'); await w.page.waitForTimeout(400);
     check(!!(await w.page.$('[data-sj-job="zz-2"] [data-sj-acct="cary"]')), 'no Cary tag in the wide detail panel');
     noErr(w); await w.close();
+  }
+});
+// ---------- Header numbers match the widgets (Tim, 2026-12-15) ----------
+Object.assign(CASES, {
+  async estimates_and_look_in_header(browser) {
+    const jobs = [job(),
+      job({ id: 'zz-e', start: '2027-03-12T16:00:00Z', service: 'Zz Estimate', total: 75, agents: [AG(9, 'QUOTES', 'truck')] }),
+      job({ id: 'zz-l', start: '2027-03-12T18:00:00Z', total: 30, agents: [AG(3, 'Zz Truck', 'truck')], look: ['no_person'] })];
+    const s = await wide(browser, { jobs }); await goJobs(s);
+    const sum = await text(s.page, '#smjobs-root .smj-sum');
+    check(/^2 jobs/.test(sum) && /\$250\.50 booked/.test(sum) && /1 estimate\b/.test(sum) && /1 to look at, \$30\.00/.test(sum), 'header ' + sum);
+    noErr(s); await s.close();
   }
 });
 function noErr(s) { check(!s.errors.length, 'page errors: ' + s.errors.join(' | ')); }
