@@ -16,8 +16,10 @@ async function pickDay(page, ymd) {
   }
   await page.click('#bd-pop [data-hdp="' + ymd + '"]');
 }
-async function signedInPage(browser, { role = 'admin', viewport = VP.desktop, fixtures = null, init = null, theme = null } = {}) {
+async function signedInPage(browser, { role = 'admin', viewport = VP.desktop, fixtures = null, init = null, theme = null, hub = false } = {}) {
   const page = await browser.newPage({ viewport });
+  // The manager hub (js/hq-hub.js) hides the old dashboard cards on desktop; tests of those cards turn it off.
+  if (!hub) await page.addInitScript(() => { try { localStorage.setItem('hq-hub', '0'); } catch (e) {} });
   if (init) await page.addInitScript(init);
   if (theme) await page.addInitScript((t) => { try { localStorage.setItem('hh-theme', t); } catch (e) {} }, theme);
   const errors = [];

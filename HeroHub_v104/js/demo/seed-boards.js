@@ -268,14 +268,39 @@
     return out;
   };
 
-  // Workspace Today: a few of today's jobs (the real one reads ServiceMinder).
+  // ServiceMinder jobs for any range (Workspace Today and the dashboard hub). Made up the same way every time from the
+  // day's date: past days are done, today follows the clock, later days hold only what is booked so far.
+  var SMJ = {
+    cust: [['Meadowmont HOA', 'Meadowmont Ln', 'Chapel Hill'], ['Southpoint Dental', 'Fayetteville Rd', 'Durham'], ['Hope Valley Office Park', 'University Dr', 'Durham'],
+      ['Priya Wallace', 'Oak Hollow Ln', 'Cary'], ['Neil Hale', 'Fox Run Cir', 'Raleigh'], ['Ellen Finley', 'Sunset Lake Rd', 'Cary'], ['Beth Ito', 'Pine Hollow Dr', 'Durham'],
+      ['Tom Barnes', 'Lakeview Ct', 'Chapel Hill'], ['Faye Grant', 'Sunset Lake Rd', 'Raleigh'], ['Marcy Wallace', 'Weaver Dairy Rd', 'Chapel Hill'], ['Brightleaf Lofts', 'Main St', 'Durham'],
+      ['Kim Tran', 'Kildaire Farm Rd', 'Cary'], ['Woodcroft HOA', 'Woodcroft Pkwy', 'Durham'], ['Ray Cole', 'Hillsborough St', 'Raleigh']],
+    svc: [['Window cleaning', 480], ['Soft wash', 620], ['Gutter cleaning', 340], ['Pressure washing', 410], ['Solar panel cleaning', 290], ['Window cleaning', 760], ['Drain jetting', 380]],
+    hrs: [8, 8.5, 9.5, 10, 11, 12.5, 13, 14, 14.5, 15.5]
+  };
+  function smjRand(key, i){ var h = 2166136261; String(key + ':' + i).split('').forEach(function(c){ h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); }); return ((h >>> 0) % 10000) / 10000; }
+  function smjDay(key, ctx){
+    var d = new Date(key + 'T12:00:00'), wd = d.getDay(); if(wd === 0 || wd === 6) return [];
+    var t = ctx.day(0), now = new Date(), out = [];
+    var n = key < t ? 8 + Math.floor(smjRand(key, 'n') * 4) : key === t ? 11 : key <= ctx.day(2) ? (key === ctx.day(1) ? 5 : 3) : Math.floor(smjRand(key, 'n') * 3);
+    for(var i = 0; i < n; i++){
+      var c = SMJ.cust[Math.floor(smjRand(key, 'c' + i) * SMJ.cust.length)], sv = SMJ.svc[Math.floor(smjRand(key, 's' + i) * SMJ.svc.length)];
+      var hr = SMJ.hrs[i % SMJ.hrs.length], hh = Math.floor(hr), mm = hr % 1 ? '30' : '00', start = key + 'T' + String(hh).padStart(2, '0') + ':' + mm + ':00';
+      var total = Math.round(sv[1] * (0.7 + smjRand(key, 't' + i) * 0.7) / 5) * 5, truck = 'Truck ' + (1 + (i % 8));
+      var st = 1; if(key < t) st = 3; else if(key === t){ var at = new Date(start).getTime(); st = at + 5400000 < now.getTime() ? 3 : at <= now.getTime() ? 2 : 1; }
+      out.push({ id: 'dj-' + key + '-' + i, start: start, dur: 90, status: st, service: sv[0], total: total, acct: c[2] === 'Cary' ? 'cary' : 'durham',
+        lines: [{ name: sv[0], price: total }], cust: { name: c[0], street: c[1], city: c[2] }, agents: [{ id: 'a' + (i % 8), name: truck, truck: truck }] });
+    }
+    return out;
+  }
   D.rpcs.hub_sm_jobs = function(args, ctx){
-    var d = ctx.day(0);
-    return [
-      { id: 'dj1', start: d + 'T08:30:00', cust: { name: 'Meadowmont HOA', street: 'Meadowmont Ln' }, service: 'Window cleaning' },
-      { id: 'dj2', start: d + 'T11:00:00', cust: { name: 'Southpoint Dental', street: 'Fayetteville Rd' }, service: 'Soft wash' },
-      { id: 'dj3', start: d + 'T14:15:00', cust: { name: 'Hope Valley Office Park', street: 'University Dr' }, service: 'Gutter cleaning' }
-    ];
+    var from = args.p_from || ctx.day(0), to = args.p_to || from, out = [], d = new Date(from + 'T12:00:00');
+    for(var k = 0; k < 120; k++){
+      var key = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      if(key > to) break;
+      out = out.concat(smjDay(key, ctx)); d.setDate(d.getDate() + 1);
+    }
+    return out;
   };
   D.rpcs.hub_board_seen = function(args, ctx){
     var m = me(ctx), it = find(ctx, T.i, args.p_item), b = it && find(ctx, T.b, it.board_id);
