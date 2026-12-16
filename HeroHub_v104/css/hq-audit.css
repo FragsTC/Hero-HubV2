@@ -9,7 +9,7 @@
 /* Initials on coloured avatar circles: the person colours are mid tones, too light for white letters.
    A 28% shade over any colour brings them past 4.5:1 without changing which colour is whose. */
 .tu-av, .hq-ev .av i:not(.more), #profiles .pgh .pgx-faces .pgx-face.pgx-is-off {
-  background-image: linear-gradient(rgba(0, 0, 0, .28), rgba(0, 0, 0, .28));
+  background-image: linear-gradient(rgba(0, 0, 0, .28), rgba(0, 0, 0, .28)) !important;  /* over the inline person colour */
 }
 /* Red count bubbles and the Urgent chip: same shade over the pink fill. */
 .m3-tab-n, .ann-chip.is-urgent { background-image: linear-gradient(rgba(0, 0, 0, .28), rgba(0, 0, 0, .28)); }
@@ -26,7 +26,7 @@ html[data-theme="dark"] .tu-rs em.is-g { color: var(--m-on-tint-success); }
 .pr-cnt.is-low b { background: var(--m-surface); }
 
 /* Blue text on blue tints takes the darker text blue. */
-.hq-chip.is-on, .md-sh > button, #heroclub button em { color: var(--m-primary-text); }
+.hq-chip.is-on, html body .md-sh > button, #heroclub button em { color: var(--m-primary-text) !important; }
 
 /* White text on the blue "Do this first" card at full strength. */
 .ws-first h3, .ws-first-m { color: #fff; }
@@ -36,18 +36,18 @@ html[data-theme="dark"] .tu-rs em.is-g { color: var(--m-on-tint-success); }
   /* Plain buttons and chips that were 28 to 41px tall. */
   .pr-cnt, .uni-add, .pc-go, .gx-fill, .eq-hcard .btn-primary, .rp-acts .btn-ghost, .toggle-btn, .sb-tonal, .sb-btn-error,
   .ws-btn-on, .ws-btn-ghost, .pgx-gotit, .m3-chip, .pgx-chips > button, .pgm-chips > button, .uni-op-chip, .tu-seg > button,
-  .pgh-chip, .rqp-more, .gx-pillb, .hcw-btn2, .pr-btn, .hq-cheer { min-height: 44px; }
-  .hq-cheer { min-width: 44px; }
-  .hcw-step button { width: 44px; height: 44px; }
+  .pgh-chip, .rqp-more, .gx-pillb, .hcw-btn2, .pr-btn, .hq-cheer, .pr-top-b, .to-pr-x { min-height: 44px !important; }
+  .hq-cheer { min-width: 44px !important; }
+  .hcw-step button { width: 44px !important; height: 44px !important; }
 
   /* Uniform sizes: wrap to rows of 44px squares instead of squeezing five into a narrow card. */
   #uni-root .gx-sz, .uni-sz { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; }
   #uni-root .gx-sz button, .uni-sz button { height: 44px; }
 
   /* Small marks that keep their look but get a 44px hit area around them. */
-  button.gx-st, .ws-st, .ws-first-t, .ws-link, .hcw-link, .pgm-dot, #teamchat .m-chat-arch, .pgx-seen-n { position: relative; }
+  button.gx-st, .ws-st, .ws-first-t, .ws-link, .hcw-link, .pgm-dot, #teamchat .m-chat-arch, .pgx-seen-n, .md-sh > button { position: relative; }
   button.gx-st::after, .ws-st::after, .ws-first-t::after, .ws-link::after,
-  .hcw-link::after, .pgm-dot::after, #teamchat .m-chat-arch::after, .pgx-seen-n::after {
+  .hcw-link::after, .pgm-dot::after, #teamchat .m-chat-arch::after, .pgx-seen-n::after, .md-sh > button::after {
     content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%);
   }
   .hcw-ad { padding-top: 9px; padding-bottom: 9px; }
@@ -63,7 +63,7 @@ html[data-theme="dark"] .tu-rs em.is-g { color: var(--m-on-tint-success); }
 .tu-av { font-size: 12px; }
 .tu-avs .tu-av, .tu-who .tu-av { width: 26px; height: 26px; }
 .hq-av, .dg-who .dg-av { font-size: 12px; }
-.dg-ring-in small, .pc-ic.to-pd small, .uni-onesize, .pgm-tick, .pgm-rem span, .md-tlx > span, .lb-lbl, .lb-mvb, .pgx-stk > span { font-size: 12px; }
+html body :is(.dg-ring-in small, .pc-ic.to-pd small, .uni-onesize, .pgm-tick, .pgm-rem span, .md-tlx > span, .lb-lbl, .lb-mvb, .pgx-stk > span, .popular-badge) { font-size: 12px !important; }
 #myday li > small { font-size: 12px; }
 
 /* ---------- Weekly Summary: inspection history reads without colour ---------- */
@@ -126,3 +126,12 @@ html body .pgh .hq-daynums > div.is-today small, html body .pgh .hq-daynums > di
   .tu-filt-b .tu-chips { margin: -3px -14px; padding: 3px 14px; max-width: calc(100% + 28px); }
 }
 @media (prefers-reduced-motion: reduce) { .tu-filt > summary svg { transition: none; } }
+
+/* Dashboard High priority list: the board's label colour is a dot; the word stays readable text. */
+.hq-prio-tag { display: inline-flex; align-items: center; gap: 5px; color: var(--m-text-2); font-weight: 600; }
+.hq-prio-tag i { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+
+/* Hero Club desktop summary (blue card): full-white text on a deeper tint instead of 85% white on a light one. */
+.summary-monthly, .summary-sub, .sd-label, .sd-sub { color: #fff !important; }
+.sd-item { background: rgba(0, 0, 0, .14) !important; }
+.tier-badge { background: rgba(0, 0, 0, .2) !important; color: #fff; }
