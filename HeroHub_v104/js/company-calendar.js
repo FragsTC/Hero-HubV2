@@ -114,7 +114,27 @@
   function findEv(id){ return events.filter(function(e){ return e.id === id; })[0] || meetings.filter(function(m){ return m.id === id; })[0] || null; }
 
   // ---------- render ----------
-  function renderAll(){ roots().forEach(render); }
+  function renderAll(){ roots().forEach(render); paintHero(); }
+  // Phones: the Calendar page opens on the blue page header like every other page (js/page-hero.js):
+  // today's date and the next company event still to come today.
+  function paintHero(){
+    var scr = document.getElementById('calendar'), body = scr && scr.querySelector('.tool-body');
+    if(!body || !window.hqHero) return;
+    var old = body.querySelector(':scope > .pgh.hcw-hero');
+    if(!window.hqHero.phone()){ if(old) old.remove(); return; }
+    var k = today(), now = new Date(), nowMin = now.getHours() * 60 + now.getMinutes(), next = null;
+    events.forEach(function(e){
+      if(e.date !== k || e.type === 'weather' || e.type === 'holiday') return;
+      var t = M.evTimes(e); if(t.allDay || t.e <= nowMin) return;
+      if(!next || t.s < next.s) next = { s: t.s, title: e.title || 'Event' };
+    });
+    var line = next ? 'Next: ' + next.title + ', ' + (next.s <= nowMin ? 'now' : t12(next.s)) : 'Nothing else on the calendar today';
+    var tmp = document.createElement('div');
+    tmp.innerHTML = window.hqHero({ icon: 'calendar-days', title: 'Calendar', sub: M.parse(k).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }), cls: 'hcw-hero', body: '<p class="pgh-sub">' + esc(line) + '</p>' });
+    var h = tmp.firstElementChild;
+    if(old){ h.classList.add('pgh-still'); body.replaceChild(h, old); } else body.insertBefore(h, body.firstChild);
+  }
+  if(window.matchMedia) try{ window.matchMedia('(max-width: 1023px)').addEventListener('change', paintHero); }catch(e){}
   function render(root){
     if(!loaded) return;
     var S = st(root), ph = phone(), page = S.mode === 'page', mgr = isManager();

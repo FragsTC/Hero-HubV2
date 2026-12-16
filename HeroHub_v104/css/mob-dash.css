@@ -8,7 +8,7 @@
 }
 
 #mdash {
-  --md-blue: #0074BA; --md-ink: #10202E; --md-ink2: #4B5B6B; --md-ink3: #6B7A88; --md-bg: var(--m-bg, #EEF2F6);
+  --md-blue: #0074BA; --md-ink: #10202E; --md-ink2: #4B5B6B; --md-ink3: #57636E; --md-bg: var(--m-bg, #EEF2F6);
   --md-card: #fff; --md-sky: #DCEBF7; --md-mint: #DCF2E8; --md-peach: #FBE4D6; --md-butter: #FAF0CC; --md-line: #E3E8EE;
   --md-bad: #E0533D;
   padding: 12px 14px calc(120px + env(safe-area-inset-bottom, 0px)); color: var(--md-ink);

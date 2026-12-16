@@ -196,7 +196,7 @@
     if(!box){ box = document.createElement('div'); box.id = 'hq-calc-hero'; scr.insertBefore(box, scr.firstChild); }
     if(!window.hqHero.phone()){ if(box.innerHTML) box.innerHTML = ''; fit(); return; }
     if(box.firstChild) { fit(); return; }   // already drawn
-    box.innerHTML = window.hqHero({ icon: 'building-skyscraper', title: 'Commercial & Drone Quote', sub: 'Saved quotes and the 3D drone measure', label: 'Commercial & Drone Quote', cls: 'hq-calc-pgh',
+    box.innerHTML = window.hqHero({ icon: 'building-skyscraper', title: 'Commercial Quote', sub: 'Saved quotes and the 3D drone measure', label: 'Commercial & Drone Quote', cls: 'hq-calc-pgh',
       body: '<div class="pgh-chips"><button type="button" class="pgh-chip" onclick="hqCalcFull(true)">Full screen</button>' +
         '<button type="button" class="pgh-chip" onclick="hqCalcNewTab()">Open in new tab</button></div>' });
     fit();
@@ -208,7 +208,7 @@
     if(!box){ box = document.createElement('div'); box.id = 'hq-tu-hero'; scr.insertBefore(box, scr.firstChild); }
     if(!window.hqHero.phone()){ if(box.innerHTML) box.innerHTML = ''; return; }
     if(box.firstChild) return;
-    box.innerHTML = window.hqHero({ icon: 'brush', title: 'Touch-Up Quote', sub: 'What a return visit really costs' });
+    box.innerHTML = window.hqHero({ icon: 'brush', title: 'Touch-Up Cost', sub: 'What a return visit really costs', label: 'Touch-Up Quote' });
   }
   function init(){
     wire();

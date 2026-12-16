@@ -1,7 +1,7 @@
 /* Phone page redesign (gear pages): see js/page-hero.js. Phones and small tablets only. */
 /* Mockup tokens (docs/hero-pages-mockup.html .ph / .ph.dk): tiles, tags, cards. */
 :root { --gx-sky: #DCEBF7; --gx-skyk: #0B4F80; --gx-mint: #DCF2E8; --gx-mintk: #0F6143; --gx-peach: #FBE4D6; --gx-peachk: #8A3A17; --gx-butter: #FAF0CC; --gx-butterk: #7A4D06;
-  --gx-card: #fff; --gx-ink: #10202E; --gx-ink2: #4B5B6B; --gx-ink3: #6B7A88; --gx-line: #E3E8EE; --gx-bg: #EEF2F6; --gx-pill: #10202E; --gx-pon: #fff;
+  --gx-card: #fff; --gx-ink: #10202E; --gx-ink2: #4B5B6B; --gx-ink3: #57636E; --gx-line: #E3E8EE; --gx-bg: #EEF2F6; --gx-pill: #10202E; --gx-pon: #fff;
   --gx-ok-bg: #D5F0E3; --gx-ok-tx: #0F6143; --gx-am-bg: #FBEBCB; --gx-am-tx: #7A4D06; --gx-rd-bg: #FFE1DB; --gx-rd-tx: #9B2C1C; }
 html[data-theme="dark"] { --gx-sky: #21405F; --gx-skyk: #9CCBF0; --gx-mint: #17402F; --gx-mintk: #8FD9B6; --gx-peach: #4A2A1C; --gx-peachk: #F2B89A; --gx-butter: #463A16; --gx-butterk: #EBCF84;
   --gx-card: #1B2737; --gx-ink: #E8EEF4; --gx-ink2: #B3C0CC; --gx-ink3: #93A2B0; --gx-line: #2A3747; --gx-bg: #0E1823; --gx-pill: #fff; --gx-pon: #10202E; }

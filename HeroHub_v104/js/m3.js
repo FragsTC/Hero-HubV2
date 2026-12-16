@@ -209,7 +209,7 @@
   // ================= navigation bar / rail =================
   // The 4 destinations + More. If someone can't open one (their tiles), the next one in the list takes its place.
   var DEST = [
-    ['home', 'Home', 'home'], ['teamchat', 'Chat', 'messages'], ['boards', 'Workspace', 'layout-kanban'], ['smjobs', 'Jobs', 'calendar-event'], ['timeoff', 'Time Off', 'calendar-event'],
+    ['home', 'Home', 'home'], ['teamchat', 'Chat', 'messages'], ['boards', 'Boards', 'layout-kanban'], ['smjobs', 'Jobs', 'calendar-event'], ['timeoff', 'Time Off', 'calendar-event'],
     ['myday', 'My Day', 'sunrise'], ['announcements', 'Announcements', 'speakerphone'], ['upsells', 'Upsells', 'dollar'], ['truckinspect', 'Trucks', 'truck']
   ];
   // The side dock (foldable iPhone) adds Calendar; Checks sits behind your initials with the other pages, and Add

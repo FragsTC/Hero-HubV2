@@ -254,7 +254,7 @@
   #boards-root .bd-kcol-acts { display: none; }
   #boards-root .bd-kanban { align-items: stretch; }
   #boards-root [data-bd-tone="sky"] { --bdd: #0074BA; } #boards-root [data-bd-tone="butter"] { --bdd: #C99A1E; }
-  #boards-root [data-bd-tone="peach"] { --bdd: #E07A45; } #boards-root [data-bd-tone="mint"] { --bdd: #1F9D6B; } #boards-root [data-bd-tone="grey"] { --bdd: #6B7A88; }
+  #boards-root [data-bd-tone="peach"] { --bdd: #E07A45; } #boards-root [data-bd-tone="mint"] { --bdd: #1F9D6B; } #boards-root [data-bd-tone="grey"] { --bdd: #57636E; }
   #boards-root [data-bd-tone] .bd-group-name::before { background: var(--bdd); }
   #boards-root [data-bd-tone] .bd-kadd-btn { height: 44px; min-height: 0; border-width: 1.5px; border-radius: 16px; font-size: 14px; font-weight: 700; }
   #boards-root [data-bd-tone] .bd-kadd-btn svg { width: 14px; height: 14px; }
@@ -264,7 +264,7 @@
   #boards-root .bd-pcard { display: block; padding: 12px; border: 0; border-radius: 18px; background: var(--m-surface); box-shadow: 0 1px 2px rgba(16, 32, 46, .06); }
   #boards-root .bd-pitem.has-tick .bd-pcard { padding-left: 50px; }
   #boards-root .bd-pitem .bd-ktitle { display: block; padding: 0 !important; font-size: 15px; font-weight: 600; line-height: 1.3; color: var(--m-text); }
-  #boards-root .bd-pmeta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; margin-top: 6px; font-size: 12px; line-height: 1.5; color: var(--m-text-3, #6B7A88); }
+  #boards-root .bd-pmeta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; margin-top: 6px; font-size: 12px; line-height: 1.5; color: var(--m-text-3, #57636E); }
   /* Status and priority are short words: show them whole and let the row wrap rather than cut them to "Workin...". Only the note line may trim. */
   #boards-root .bd-pmeta > span { flex: 0 0 auto; max-width: 100%; white-space: nowrap; }
   #boards-root .bd-pmeta > .bd-pctx { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -281,9 +281,9 @@
   #boards-root .bd-pav.t-peach { background: var(--bdt-peach); color: var(--bdk-peach); }
   #boards-root .bd-pav.t-butter { background: var(--bdt-butter); color: var(--bdk-butter); }
   #boards-root .bd-pcard.is-done { opacity: 1; }
-  #boards-root .bd-pcard.is-done .bd-card-title { color: var(--m-text-3, #6B7A88); }
+  #boards-root .bd-pcard.is-done .bd-card-title { color: var(--m-text-3, #57636E); }
   #boards-root .bd-pitem .bd-tick { left: 3px; top: 3px; }
-  #boards-root .bd-pitem .bd-tick::before { left: 9px; top: 9px; width: 26px; height: 26px; border-color: var(--m-text-3, #6B7A88); }
+  #boards-root .bd-pitem .bd-tick::before { left: 9px; top: 9px; width: 26px; height: 26px; border-color: var(--m-text-3, #57636E); }
   #boards-root .bd-pitem .bd-tick svg { width: 16px; height: 16px; }
   /* Keep the title clear of the select box in the top corner. */
   #boards-root .bd-pitem.has-sel .bd-ktitle { padding-right: 32px !important; }
@@ -317,8 +317,8 @@
   #pricing .rqp-card { margin: 0 0 12px; padding: 16px; border-radius: 24px; box-shadow: none; }
   #pricing .rqp-ch { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
   #pricing .rqp-ch .rq-h { margin: 0; font-size: 17px; font-weight: 700; line-height: 1.5; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  #pricing .rqp-ch > span { flex: none; max-width: 55%; font-size: 13px; color: var(--m-text-3, #6B7A88); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  #pricing .rqp-skip { flex: none; min-height: 32px; margin: -6px -4px; padding: 6px 4px; border: 0; background: none; font: 400 13px var(--m-font, Inter, sans-serif); color: var(--m-text-3, #6B7A88); cursor: pointer; }
+  #pricing .rqp-ch > span { flex: none; max-width: 55%; font-size: 13px; color: var(--m-text-3, #57636E); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #pricing .rqp-skip { flex: none; min-height: 32px; margin: -6px -4px; padding: 6px 4px; border: 0; background: none; font: 400 13px var(--m-font, Inter, sans-serif); color: var(--m-text-3, #57636E); cursor: pointer; }
   #pricing .rqp-skip:focus-visible { outline: 2px solid #0074BA; border-radius: 8px; }
   #pricing .rqp-form .field-row { gap: 4px; margin-bottom: 10px; }
   #pricing .rqp-form .field-label { font-size: 13px; font-weight: 600; color: var(--m-text-2); }
@@ -352,7 +352,7 @@
   html[data-theme="dark"] #pricing .rqp-svc.is-on { background: #21405F; }
   #pricing .rqp-svc-t { flex: 1 1 auto; min-width: 0; }
   #pricing .rqp-svc-t b { display: block; font-size: 15px; font-weight: 700; line-height: 1.5; color: var(--m-text); }
-  #pricing .rqp-svc-t small { display: block; font-size: 12px; line-height: 1.5; color: var(--m-text-3, #6B7A88); }
+  #pricing .rqp-svc-t small { display: block; font-size: 12px; line-height: 1.5; color: var(--m-text-3, #57636E); }
   #pricing .rqp-qty { flex: none; gap: 6px; }
   #pricing .rqp-qty .rq-round { width: 34px; height: 34px; border: 0; background: var(--m-surface); color: var(--m-text); }
   #pricing .rqp-qty .rq-round svg { width: 16px; height: 16px; stroke-width: 2.4; }
@@ -363,7 +363,7 @@
   #pricing .rqp-items li { align-items: center; padding: 10px 0; border-bottom: 0; border-top: 1px solid var(--m-border); }
   #pricing .rqp-items li > span { display: block; min-width: 0; }
   #pricing .rqp-items li > span b { display: block; font-size: 15px; font-weight: 700; color: var(--m-text); }
-  #pricing .rqp-items li small { display: block; font-size: 13px; color: var(--m-text-3, #6B7A88); }
+  #pricing .rqp-items li small { display: block; font-size: 13px; color: var(--m-text-3, #57636E); }
   #pricing .rqp-items li > b { flex: none; font-size: 15px; font-weight: 700; }
   #pricing .rqp .rq-items-total { border-top: 1px solid var(--m-border); padding-top: 10px; font-size: 15px; }
   #pricing .rqp-acts { display: flex; gap: 8px; margin: 0 -16px 12px; padding: 0 16px; overflow-x: auto; scrollbar-width: none; }
@@ -382,7 +382,7 @@
   html[data-theme="dark"] #pricing .rqp-tile { background: #21405F; color: #9CCBF0; }
   #pricing .rqp-row-t { flex: 1 1 auto; min-width: 0; }
   #pricing .rqp-row-t b { display: block; font-size: 15px; font-weight: 700; line-height: 1.5; color: var(--m-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  #pricing .rqp-row-t small { display: block; font-size: 13px; line-height: 1.5; color: var(--m-text-3, #6B7A88); }
+  #pricing .rqp-row-t small { display: block; font-size: 13px; line-height: 1.5; color: var(--m-text-3, #57636E); }
   #pricing .rqp-amt { flex: none; font-size: 15px; font-weight: 700; color: var(--m-text); }
   #pricing .rqp-saved .rq-saved-empty { padding: 10px 0 2px; border-top: 1px solid var(--m-border); font-size: 14px; color: var(--m-text-2); text-align: left; }
   #pricing .rqp-card .rq-search { margin: 0 0 10px; }
