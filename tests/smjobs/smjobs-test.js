@@ -873,6 +873,28 @@ Object.assign(CASES, {
     noErr(s); await s.close();
   }
 });
+// ---------- Cary account (jobs from the second ServiceMinder account carry acct 'cary') ----------
+Object.assign(CASES, {
+  async cary_tag(browser) {
+    const jobs = [job(), job({ id: 'zz-2', acct: 'cary', start: '2027-03-12T16:00:00Z', service: 'Zz Cary Wash' }), job({ id: 'zz-3', acct: 'durham', start: '2027-03-12T18:00:00Z' })];
+    const s = await open(browser, { jobs }); await goJobs(s);
+    const tags = await s.page.$$eval('#smjobs-root .smj-card', cs => cs.map(c => [c.getAttribute('data-sj-job'), !!c.querySelector('[data-sj-acct="cary"]')]));
+    check(JSON.stringify(tags) === JSON.stringify([['zz-1', false], ['zz-2', true], ['zz-3', false]]), 'tech cards: ' + JSON.stringify(tags));
+    check(/Cary/.test(await s.page.$eval('#smjobs-root [data-sj-job="zz-2"] .smj-top', e => e.innerText)), 'no Cary text on the card');
+    noErr(s); await s.close();
+    // Manager list rows (narrow) carry the tag; on a wide screen it shows in the job's detail panel.
+    const m = await mgr(browser, { jobs });
+    await goJobs(m);
+    const rows = await m.page.$$eval('#smjobs-root .smj-row[data-sj-open]', rs => rs.map(r => [r.getAttribute('data-sj-open'), !!r.querySelector('[data-sj-acct="cary"]')]));
+    check(rows.some(r => r[0] === 'zz-2' && r[1]) && rows.filter(r => r[1]).every(r => r[0] === 'zz-2'), 'manager rows: ' + JSON.stringify(rows));
+    noErr(m); await m.close();
+    const w = await wide(browser, { jobs });
+    await goJobs(w);
+    await w.page.click('#smjobs-root [data-sj-open="zz-2"]'); await w.page.waitForTimeout(400);
+    check(!!(await w.page.$('[data-sj-job="zz-2"] [data-sj-acct="cary"]')), 'no Cary tag in the wide detail panel');
+    noErr(w); await w.close();
+  }
+});
 function noErr(s) { check(!s.errors.length, 'page errors: ' + s.errors.join(' | ')); }
 
 (async () => {

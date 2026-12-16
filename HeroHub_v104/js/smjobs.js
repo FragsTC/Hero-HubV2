@@ -296,6 +296,8 @@
     return (cust ? '<div class="smj-notes" data-sj-notes="cust"><h4>Customer notes</h4><p>' + rich(cust) + '</p></div>' : '') +
       (ints.length ? '<div class="smj-notes is-int" data-sj-notes="int"><h4>Internal notes</h4>' + ints.map(function(x){ return '<p>' + rich(x) + '</p>'; }).join('') + '</div>' : '');
   }
+  // Jobs from the Cary ServiceMinder account carry acct 'cary', so the office knows which account to open.
+  function acctChip(j){ return j && j.acct === 'cary' ? '<span class="smj-chip" data-sj-acct="cary">Cary</span>' : ''; }
   function jobHtml(j, mgrView){
     var t = Date.parse(j.start), c = j.cust || {}, me = S.as ? S.as.uid : uid();
     var when = clock(t) + (dur(j.dur) ? ', ' + dur(j.dur) : '');
@@ -308,7 +310,7 @@
     var hasPlace = !!(String(c.street || '').trim() || String(c.city || '').trim());
     var btns = (q && hasPlace ? '<a class="smj-btn" data-sj="map" href="https://maps.google.com/?q=' + encodeURIComponent(q) + '" target="_blank" rel="noopener">' + ic('pin', 18) + '<span>Map</span></a>' : '') +
       (digits ? '<a class="smj-btn is-fill" data-sj="call" href="tel:' + digits + '"><span>Call</span></a>' : '');
-    return '<article class="smj-card" data-sj-job="' + esc(j.id) + '"><div class="smj-top"><span class="smj-when">' + esc(when) + '</span>' + (j.status === 3 ? '<span class="smj-chip ok">Done</span>' : '') + '</div>' +
+    return '<article class="smj-card" data-sj-job="' + esc(j.id) + '"><div class="smj-top"><span class="smj-when">' + esc(when) + '</span>' + ((j.acct === 'cary' || j.status === 3) ? '<span class="smj-chips">' + acctChip(j) + (j.status === 3 ? '<span class="smj-chip ok">Done</span>' : '') + '</span>' : '') + '</div>' +
       '<h3 class="smj-name" data-no-tc>' + esc(c.name || 'No name') + '</h3>' +
       (addr ? '<p class="smj-addr">' + esc(addr) + '</p>' : '') +
       (j.service ? '<p class="smj-svc">' + esc(j.service) + '</p>' : '') +
@@ -336,7 +338,7 @@
   function isCanceled(j){ return j.status === 4; }
   function rowHtml(j){
     var t = Date.parse(j.start), c = j.cust || {}, hasTotal = j.total != null && isFinite(Number(j.total)) && !(groupOf(j) || {}).cal;
-    var chips = (isCanceled(j) ? '<span class="smj-chip bad">Canceled</span>' : j.status === 3 ? '<span class="smj-chip ok">Done</span>' : '') +
+    var chips = acctChip(j) + (isCanceled(j) ? '<span class="smj-chip bad">Canceled</span>' : j.status === 3 ? '<span class="smj-chip ok">Done</span>' : '') +
       lookChips(j);
     return '<button type="button" class="smj-row' + (isCanceled(j) ? ' is-cancel' : '') + '" data-sj-open="' + esc(j.id) + '"><span class="r1"><span class="smj-when">' + esc(clock(t) + (dur(j.dur) ? ', ' + dur(j.dur) : '')) + '</span><span class="smj-chips">' + chips + '</span></span>' +
       '<span class="r2" data-no-tc>' + esc(c.name || 'No name') + (c.city ? ', ' + esc(c.city) : '') + '</span>' +
