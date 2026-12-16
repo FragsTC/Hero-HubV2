@@ -461,21 +461,8 @@ html .md-hero:is(*, .is-dark.is-dark) { background-image: url("data:image/svg+xm
   .hq-dk-cl { height: 135px; }
 }
 
-/* Inner screen: the page stays put and each column scrolls on its own (8.68.0). The top cards stay in view; drag the
-   left column and only the left column moves. The page itself no longer scrolls on the Home. */
-@media (min-width: 720px) and (max-width: 1023px) {
-  html body.mdash-wide.mdash-home #home.screen { padding-bottom: 0 !important; }
-  body.mdash-wide.mdash-home #mdash { height: calc(100dvh - env(safe-area-inset-top, 0px) - 10px); display: flex; flex-direction: column; overflow: hidden; padding-bottom: 0; }
-  body.mdash-wide.mdash-home #mdash > .md-top { flex: none; }
-  body.mdash-wide.mdash-home #mdash > .md-cols { flex: 1; min-height: 0; }
-  body.mdash-wide.mdash-home #mdash .md-col { min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
-    scrollbar-width: none; padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px)); border-radius: 24px 24px 0 0; }
-  body.mdash-wide.mdash-home #mdash .md-col::-webkit-scrollbar { display: none; }
-  body.mdash-wide.mdash-home #mdash .md-col > * { flex-shrink: 0; }
-  body.mdash-wide.mdash-home #mdash .md-pn.md-grow { flex: 1 0 auto; }
-  /* the columns no longer stretch to match each other's content, they fill the space left on screen */
-  body.mdash-wide.mdash-home #mdash .md-cols:has(.md-pn) { align-items: stretch; }
-}
+/* Inner screen (720 to 1023 px wide): the page scrolls as one, like every other width (8.76.109). Before, the page was
+   locked to the screen and each column scrolled on its own, which left a short window with two small scrolling cards. */
 
 /* Duo, Boards (option C): the hero shows "9 open" over a bar of the board's statuses, with the view switch, filter
    and menu at its bottom left; "Needs you today" sits beside it on the inner screen and under it on the cover screen.
