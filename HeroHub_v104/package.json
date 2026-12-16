@@ -1,11 +1,22 @@
 {
   "name": "hero-hub",
   "private": true,
-  "description": "Hero HQ static app. `npm run build` writes a minified copy to dist/ for Vercel; the source files run as they are too.",
+  "description": "Hero HQ. `npm run build` (Vite) writes dist/ for Vercel. The legacy files in js/ and css/ are copied as they are; the React shell in src/ is bundled. The source folder still runs without a build.",
   "scripts": {
-    "build": "node _tools/build.js"
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
   },
   "devDependencies": {
-    "esbuild": "0.28.2"
-  }
+    "@vitejs/plugin-react": "^6.3.1",
+    "esbuild": "0.28.2",
+    "vite": "^8.4.4",
+    "vite-plugin-pwa": "^2.0.0"
+  },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router": "^8.5.5"
+  },
+  "type": "module"
 }
