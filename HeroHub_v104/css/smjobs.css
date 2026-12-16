@@ -220,3 +220,15 @@
 .smj-mo-d.is-out > *, .smj-mo-d.is-off > * { opacity: .55; }
 .smj-mo-d.is-off { background: var(--m-surface-2); cursor: default; }
 @media (pointer: coarse) { .smj-wj { min-height: 44px; } }
+
+/* 900 to 1179 px (iPad, the Duo's inner screen): Week fits the width. The Week column moves under each truck's name and
+   a job reads as time, then name, then price on their own lines (js/smjobs.js weekHtml, compact()). */
+.smj-wk.is-compact .smj-wk-in { min-width: 0; }
+.smj-wk.is-compact .smj-wk-n { padding: 10px; display: flex; flex-direction: column; gap: 2px; }
+.smj-wk.is-compact .smj-wk-n span { overflow-wrap: anywhere; }
+.smj-wk.is-compact .smj-wk-n small { font-size: 12px; font-weight: 500; color: var(--m-text-2); font-feature-settings: 'tnum' 1; }
+.smj-wk.is-compact .smj-wk-c, .smj-wk.is-compact .smj-wk-h { padding: 4px; }
+.smj-wk.is-compact .smj-wj { padding: 4px 6px; font-size: 12px; }
+.smj-wk.is-compact .smj-wj .r { flex-direction: column; align-items: flex-start; gap: 0; }
+.smj-wk.is-compact .smj-wj .n { max-width: 100%; }
+.smj-wk.is-compact .smj-wk-f, .smj-wk.is-compact .smj-wk-s { padding-left: 6px; padding-right: 6px; white-space: normal; font-size: 12px; }

@@ -852,7 +852,9 @@ Object.assign(CASES, {
         const r = await s.page.evaluate(() => { const g = document.querySelector('#smjobs-root .smj-scroll'); return { page: [document.documentElement.scrollWidth, window.innerWidth], g: g && [g.scrollWidth, g.clientWidth] }; });
         check(r.page[0] === r.page[1], width + ' ' + v + ': the page scrolls sideways ' + r.page);
         check(r.g, width + ' ' + v + ': no scroll box');
-        if (v === 'day') check(r.g[0] > r.g[1], width + ' day: 7 trucks fit without scrolling? ' + r.g);
+        // 1440: 7 trucks scroll inside the box. Under 1180 (iPad, Duo inner screen) Day and Week fit the width instead.
+        if (v === 'day' && width >= 1180) check(r.g[0] > r.g[1], width + ' day: 7 trucks fit without scrolling? ' + r.g);
+        if (width < 1180 && v !== 'month') check(r.g[0] <= r.g[1] + 1, width + ' ' + v + ': scrolls sideways at a compact width ' + r.g);
         // text is cut with an ellipsis, never spilling out of a block
         const spill = await s.page.$$eval('#smjobs-root .smj-scroll [data-sj-open]', bs => bs.filter(b => b.scrollWidth > b.clientWidth + 1).length);
         check(spill === 0, width + ' ' + v + ': ' + spill + ' blocks overflow');

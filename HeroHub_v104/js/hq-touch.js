@@ -120,7 +120,7 @@
     ptr.style.transform = ''; ptr.style.opacity = '';
   }
   // Refresh in place: the open page loads its data again without tearing the app down (a full reload blanked the
-  // screen, flashed other pages and jumped back). Only a newer version of the app waiting to install reloads.
+  // screen, flashed other pages and jumped back).
   function curScreen(){ var a = document.querySelector('.screen.active'); return a ? a.id : ''; }
   function reloadPage(){
     var id = curScreen(), y = window.scrollY || 0;
@@ -132,30 +132,27 @@
     try{ if(window.hhNotify && window.hhNotify.reload) window.hhNotify.reload(); }catch(e){}
     try{ document.dispatchEvent(new CustomEvent('hq-refresh', { detail: { screen: id } })); }catch(e){}
   }
-  function newVersion(){
-    return new Promise(function(res){
-      try{
-        if(!navigator.serviceWorker || !navigator.serviceWorker.getRegistration) return res(false);
-        var t = setTimeout(function(){ res(false); }, 1500);
-        navigator.serviceWorker.getRegistration().then(function(r){
-          if(!r) { clearTimeout(t); return res(false); }
-          return r.update().then(function(){ clearTimeout(t); res(!!(r.waiting || r.installing)); });
-        }).catch(function(){ clearTimeout(t); res(false); });
-      }catch(e){ res(false); }
-    });
+  // A pull also checks for a new version in the background. It never reloads: if one is ready, the Update ready bar shows.
+  function checkVersion(){
+    try{
+      if(!navigator.serviceWorker || !navigator.serviceWorker.getRegistration) return;
+      navigator.serviceWorker.getRegistration().then(function(r){ return r && r.update(); }).then(function(){ if(typeof window.hhOfferUpdate === 'function') window.hhOfferUpdate(); }).catch(function(){});
+    }catch(e){}
   }
   function refresh(){
     busy = true;
     ptr.classList.add('is-busy');
     ptr.style.transform = 'translate(-50%, ' + Math.round(THRESH * 0.6) + 'px)';
     var t0 = Date.now();
-    newVersion().then(function(fresh){
-      if(fresh){ try{ sessionStorage.setItem('hq-ptr', '1'); }catch(e){} location.reload(); return; }
+    // Pull to refresh only reloads the open page's data, never the whole app (a full reload flashed the page).
+    // New versions come through the Update ready bar and Settings > Get latest version instead.
+    Promise.resolve().then(function(){
       reloadPage();
       // Keep the ring turning a moment so the refresh reads as one calm step.
       setTimeout(function(){
         hide(); busy = false;
         if(typeof window.hhSnack === 'function') window.hhSnack('Up to date');
+        checkVersion();
       }, Math.max(0, 700 - (Date.now() - t0)));
     });
   }
