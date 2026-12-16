@@ -40,10 +40,13 @@
 
   // On unless turned off on this device.
   (function(){ var m = /[?&]hub=(0|1)/.exec(location.search); if(m) try{ localStorage.setItem('hq-hub', m[1]); }catch(e){} })();
+  function readMkt(){ try{ var v = localStorage.getItem('hq-hub-mkt'); return v === 'durham' || v === 'cary' ? v : 'all'; }catch(e){ return 'all'; } }
+  function inMkt(j){ return S.mkt === 'all' || (S.mkt === 'cary' ? j.acct === 'cary' : j.acct !== 'cary'); }
+  function goal(){ return S.mkt === 'all' ? S.goal : 0; }
   function wanted(){ try{ return localStorage.getItem('hq-hub') !== '0'; }catch(e){ return true; } }
   function on(){ return wanted() && isMgr() && window.matchMedia && matchMedia(DESK).matches; }
 
-  var S = { jobs: null, weeks: null, goal: 27000, quotes: null, ups: null, shout: null, loadedAt: 0, jobsErr: false };
+  var S = { all: null, jobs: null, weeks: null, goal: 27000, mkt: readMkt(), sort: { k: 'day', dir: 1 }, more: false, quotes: null, ups: null, shout: null, loadedAt: 0, jobsErr: false };
 
   // ---------- data ----------
   async function weekGoal(){
@@ -66,6 +69,12 @@
     S.jobsErr = false;
     var all = rows(r).filter(function(j){ return j && j.status !== 4; });
     all.forEach(function(j){ j.day = String(j.start || '').slice(0, 10); j.amt = Number(j.total || 0); });
+    S.all = all; filterJobs();
+  }
+  // The market switch (All, Durham, Cary) filters every money figure; the week goal is for both together.
+  function filterJobs(){
+    if(!S.all) return;
+    var t = today(), mon = monday(t), all = S.all.filter(inMkt);
     S.jobs = all.filter(function(j){ return j.day >= mon; });
     S.weeks = [];
     for(var i = 7; i >= 0; i--){
@@ -103,16 +112,16 @@
       days.push({ key: k, done: done, booked: all, jobs: js, isToday: k === t, past: k < t });
     }
     var done = days.reduce(function(s, d){ return s + d.done; }, 0), booked = days.reduce(function(s, d){ return s + d.booked; }, 0);
-    var cary = jobs.filter(function(j){ return j.acct === 'cary'; }).reduce(function(s, j){ return s + j.amt; }, 0);
+    var wk = (S.all || []).filter(function(j){ return j.day >= mon && j.day <= addDays(mon, 4); }), cary = wk.filter(function(j){ return j.acct === 'cary'; }).reduce(function(s, j){ return s + j.amt; }, 0), both = wk.reduce(function(s, j){ return s + j.amt; }, 0);
     var nDone = jobs.filter(function(j){ return j.status === 3; });
     var idx = days.findIndex(function(d){ return d.isToday; }); if(idx < 0) idx = t > addDays(mon, 4) ? 5 : 0;
-    var paceNow = S.goal * (idx + (idx < 5 ? 0.5 : 0)) / 5;
-    return { days: days, done: done, booked: booked, cary: cary, durham: booked - cary, nDone: nDone.length, avg: nDone.length ? nDone.reduce(function(s, j){ return s + j.amt; }, 0) / nDone.length : 0,
+    var paceNow = goal() * (idx + (idx < 5 ? 0.5 : 0)) / 5;
+    return { days: days, done: done, booked: booked, cary: cary, durham: both - cary, both: both, nDone: nDone.length, avg: nDone.length ? nDone.reduce(function(s, j){ return s + j.amt; }, 0) / nDone.length : 0,
       ahead: done >= paceNow * 0.97, idx: idx };
   }
   // Money through the week as a line: solid for done, dotted for booked, dashed for the goal pace.
   function paceChart(w){
-    var W = 560, H = 170, top = 14, base = 140, max = Math.max(S.goal, w.booked) * 1.05;
+    var W = 560, H = 170, top = 14, base = 140, G = goal(), max = Math.max(G, w.booked, 1) * 1.05;
     function y(v){ return base - (v / max) * (base - top); }
     function x(i){ return 20 + i * (W - 40) / 5; }
     var cd = [0], cb = [0], sd = 0, sb = 0;
@@ -122,29 +131,30 @@
     var dotted = cb.slice(last).map(function(v, i){ return x(i + last) + ',' + y(v).toFixed(1); }).join(' ');
     var area = 'M' + x(0) + ' ' + base + ' L' + solid.split(' ').join(' L') + ' L' + x(last) + ' ' + base + ' Z';
     var labels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'].map(function(l, i){ var d = w.days[i], cx = (x(i) + x(i + 1)) / 2; return '<text x="' + cx + '" y="' + (H - 6) + '" text-anchor="middle" class="' + (d.isToday ? 'is-today' : '') + '">' + (d.isToday ? 'Today' : l) + '</text>'; }).join('');
-    var gy = y(S.goal);
-    return '<svg class="hub-pace" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(money(w.done) + ' done and ' + money(w.booked) + ' booked against a goal of ' + money(S.goal)) + '">' +
+    var gy = y(G);
+    var hov = w.days.map(function(d, i){ return '<rect x="' + x(i) + '" y="0" width="' + (x(i + 1) - x(i)) + '" height="' + base + '" class="hov"><title>' + esc(dayOf(d.key).toLocaleDateString('en-US', { weekday: 'long' }) + ': ' + money(d.done) + ' done' + (d.booked > d.done ? ', ' + money(d.booked - d.done) + ' still booked' : '') + ', ' + plural(d.jobs.length, 'job')) + '</title></rect>'; }).join('');
+    return '<svg class="hub-pace" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(money(w.done) + ' done and ' + money(w.booked) + ' booked' + (G ? ' against a goal of ' + money(G) : '')) + '">' +
       '<line x1="20" x2="' + (W - 20) + '" y1="' + base + '" y2="' + base + '" class="ax"></line>' +
-      '<line x1="20" x2="' + (W - 20) + '" y1="' + gy + '" y2="' + gy + '" class="goal-l"></line><text x="' + (W - 20) + '" y="' + (gy - 6) + '" text-anchor="end" class="goal-t">Goal ' + esc(kmoney(S.goal)) + '</text>' +
-      '<line x1="' + x(0) + '" y1="' + base + '" x2="' + x(5) + '" y2="' + gy + '" class="pace"></line>' +
+      (G ? '<line x1="20" x2="' + (W - 20) + '" y1="' + gy + '" y2="' + gy + '" class="goal-l"></line><text x="' + (W - 20) + '" y="' + (gy - 6) + '" text-anchor="end" class="goal-t">Goal ' + esc(kmoney(G)) + '</text>' +
+      '<line x1="' + x(0) + '" y1="' + base + '" x2="' + x(5) + '" y2="' + gy + '" class="pace"></line>' : '') +
       '<path d="' + area + '" class="area"></path><polyline points="' + solid + '" class="done"></polyline>' +
       (last < 5 ? '<polyline points="' + dotted + '" class="booked"></polyline>' : '') +
-      '<circle cx="' + x(last) + '" cy="' + y(cd[last]).toFixed(1) + '" r="5.5" class="now"></circle>' + labels + '</svg>';
+      '<circle cx="' + x(last) + '" cy="' + y(cd[last]).toFixed(1) + '" r="5.5" class="now"></circle>' + labels + hov + '</svg>';
   }
   // Weekly money for the last 8 weeks against the goal: a line with dots, this week hollow (still filling).
   function weeksChart(){
     var ws = S.weeks || []; if(!ws.length) return '';
-    var W = 520, H = 170, top = 16, base = 136, max = Math.max(S.goal, Math.max.apply(null, ws.map(function(w){ return w.sum; }))) * 1.1;
+    var W = 520, H = 170, top = 16, base = 136, G = goal(), max = Math.max(G, 1, Math.max.apply(null, ws.map(function(w){ return w.sum; }))) * 1.1;
     function y(v){ return base - (v / max) * (base - top); }
     function x(i){ return 24 + i * (W - 48) / (ws.length - 1); }
     var pts = ws.map(function(w, i){ return x(i) + ',' + y(w.sum).toFixed(1); });
-    var area = 'M' + x(0) + ' ' + base + ' L' + pts.slice(0, -1).join(' L') + ' L' + x(ws.length - 2) + ' ' + base + ' Z', gy = y(S.goal);
+    var area = 'M' + x(0) + ' ' + base + ' L' + pts.slice(0, -1).join(' L') + ' L' + x(ws.length - 2) + ' ' + base + ' Z', gy = y(G);
     return '<svg class="hub-weeks" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Money each week for the last 8 weeks">' +
-      '<line x1="24" x2="' + (W - 24) + '" y1="' + gy + '" y2="' + gy + '" class="goal-l"></line><text x="' + (W - 24) + '" y="' + (gy - 7) + '" text-anchor="end" class="goal-t">Goal ' + esc(kmoney(S.goal)) + '</text>' +
+      (G ? '<line x1="24" x2="' + (W - 24) + '" y1="' + gy + '" y2="' + gy + '" class="goal-l"></line><text x="' + (W - 24) + '" y="' + (gy - 7) + '" text-anchor="end" class="goal-t">Goal ' + esc(kmoney(G)) + '</text>' : '') +
       '<path d="' + area + '" class="area"></path><polyline points="' + pts.slice(0, -1).join(' ') + '" class="line"></polyline>' +
       '<polyline points="' + pts.slice(-2).join(' ') + '" class="line is-now"></polyline>' +
-      ws.map(function(w, i){ var over = w.sum >= S.goal, now = i === ws.length - 1; return '<circle cx="' + x(i) + '" cy="' + y(w.sum).toFixed(1) + '" r="' + (now ? 5 : 4.5) + '" class="pt' + (over ? ' is-over' : '') + (now ? ' is-now' : '') + '"><title>' + esc('Week of ' + dayOf(w.mon).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ': ' + money(w.sum)) + '</title></circle>'; }).join('') +
-      ws.map(function(w, i){ if(i % 2 && i !== ws.length - 1) return ''; return '<text x="' + x(i) + '" y="' + (H - 8) + '" text-anchor="middle">' + (i === ws.length - 1 ? 'This week so far' : esc(dayOf(w.mon).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }))) + '</text>'; }).join('') + '</svg>';
+      ws.map(function(w, i){ var over = G && w.sum >= G, now = i === ws.length - 1; return '<circle cx="' + x(i) + '" cy="' + y(w.sum).toFixed(1) + '" r="' + (now ? 5 : 4.5) + '" class="pt' + (over ? ' is-over' : '') + (now ? ' is-now' : '') + '"><title>' + esc('Week of ' + dayOf(w.mon).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ': ' + money(w.sum)) + '</title></circle>'; }).join('') +
+      ws.map(function(w, i){ if(i % 2 || i === ws.length - 2) { if(i !== ws.length - 1) return ''; } return '<text x="' + x(i) + '" y="' + (H - 8) + '" text-anchor="' + (i === ws.length - 1 ? 'end' : 'middle') + '">' + (i === ws.length - 1 ? 'This week so far' : esc(dayOf(w.mon).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }))) + '</text>'; }).join('') + '</svg>';
   }
   // One Activity-style ring: a faint track and a rounded arc; green once it passes 100%.
   function ring(pct, size, color, label){
@@ -224,6 +234,25 @@
     return '<p class="hub-quote">' + esc(msg) + '</p><span class="hub-ns">' + esc([to ? 'For ' + to : '', from ? 'from ' + from : ''].filter(Boolean).join(', ')) + '</span>';
   }
 
+  // This week's jobs: a sortable table (click a heading), 12 rows until "Show all".
+  var STN = { 1: 'Booked', 2: 'On site', 3: 'Done' };
+  var COLS = [['day', 'Day'], ['cust', 'Customer'], ['service', 'Service'], ['truck', 'Truck'], ['mkt', 'Market'], ['status', 'Status'], ['amt', 'Amount']];
+  function jv(j, k){
+    if(k === 'day') return String(j.start || '');
+    if(k === 'cust') return (j.cust && j.cust.name) || '';
+    if(k === 'truck') return ((j.agents || []).map(function(a){ return a.truck; }).filter(Boolean)[0]) || '';
+    if(k === 'mkt') return j.acct === 'cary' ? 'Cary' : 'Durham';
+    if(k === 'amt') return j.amt; if(k === 'status') return j.status;
+    return j[k] || '';
+  }
+  function jobsTable(){
+    var k = S.sort.k, dir = S.sort.dir, list = (S.jobs || []).slice().sort(function(a, b){ var x = jv(a, k), y = jv(b, k); return (typeof x === 'number' ? x - y : String(x).localeCompare(String(y), 'en', { numeric: true })) * dir; });
+    var show = S.more ? list : list.slice(0, 12);
+    return '<div class="hub-tbl-wrap"><table class="hub-tbl"><thead><tr>' + COLS.map(function(c){ var on = c[0] === k; return '<th' + (c[0] === 'amt' ? ' class="num"' : '') + ' aria-sort="' + (on ? (dir > 0 ? 'ascending' : 'descending') : 'none') + '"><button type="button" data-sort="' + c[0] + '">' + c[1] + (on ? ic(dir > 0 ? 'chevron-down' : 'chevron-down', 14).replace('<svg', '<svg class="' + (dir > 0 ? 'up' : '') + '"') : '') + '</button></th>'; }).join('') + '</tr></thead><tbody>' +
+      show.map(function(j){ return '<tr><td>' + esc(dayOf(j.day).toLocaleDateString('en-US', { weekday: 'short' }) + ' ' + clock(j.start)) + '</td><td>' + esc(jv(j, 'cust')) + '</td><td>' + esc(j.service || '') + '</td><td>' + esc(jv(j, 'truck')) + '</td><td>' + esc(jv(j, 'mkt')) + '</td><td><span class="hub-st is-' + j.status + '">' + esc(STN[j.status] || '') + '</span></td><td class="num">' + esc(money(j.amt)) + '</td></tr>'; }).join('') +
+      '</tbody></table></div>' + (list.length > 12 ? '<button type="button" class="hub-link" data-hub-go="more">' + (S.more ? 'Show fewer' : 'Show all ' + list.length) + '</button>' : '');
+  }
+
   // ---------- paint ----------
   var lastNeeds = [];
   function root(){
@@ -237,7 +266,7 @@
     if(!on()){ html.classList.remove('hq-hub-on'); var old = $('hq-hub'); if(old) old.hidden = true; return; }
     var r = root(); if(!r) return;
     html.classList.add('hq-hub-on'); r.hidden = false;
-    var t = today(), w = week(), pct = S.goal ? w.booked / S.goal : 0, open = Math.max(0, S.goal - w.booked);
+    var t = today(), w = week(), G = goal(), pct = G ? w.booked / G : 0, open = Math.max(0, G - w.booked), mk = { all: 'Durham and Cary', durham: 'Durham', cary: 'Cary' }[S.mkt];
     var tj = (w.days.filter(function(d){ return d.isToday; })[0] || { jobs: [] }).jobs, tDone = tj.filter(function(j){ return j.status === 3; }).length, tOn = tj.filter(function(j){ return j.status === 2; }).length;
     var tm = (window.hqTodayData || {}).team;
     var dateTx = dayOf(t).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
@@ -245,27 +274,33 @@
     var loading = !S.jobs;
     r.innerHTML =
       '<div class="hub-band' + (loading ? ' is-loading' : '') + '"><div class="hub-money">' +
-        '<div class="hub-top"><span>' + esc(dateTx) + '</span>' + (S.jobs && S.jobs.length ? '<span class="hub-pace-tag ' + (w.ahead ? 'is-ok' : 'is-behind') + '"><i></i>' + (w.ahead ? 'On pace' : 'Behind pace') + '</span>' : '') + '</div>' +
-        '<div class="hub-big"><b>' + esc(money(w.booked)) + '</b><span>of ' + esc(money(S.goal)) + ' this week' + (pct >= 1 ? ', goal hit' : '') + '</span></div>' +
+        '<div class="hub-top"><span>' + esc(dateTx) + '</span>' + (G && S.jobs && S.jobs.length ? '<span class="hub-pace-tag ' + (w.ahead ? 'is-ok' : 'is-behind') + '"><i></i>' + (w.ahead ? 'On pace' : 'Behind pace') + '</span>' : '') +
+          '<div class="hq-seg hub-mkt" style="--n:3;--i:' + ['all', 'durham', 'cary'].indexOf(S.mkt) + '" role="group" aria-label="Market">' + ['all', 'durham', 'cary'].map(function(k){ return '<button type="button" data-mkt="' + k + '" aria-pressed="' + (S.mkt === k) + '">' + { all: 'All', durham: 'Durham', cary: 'Cary' }[k] + '</button>'; }).join('') + '</div></div>' +
+        '<div class="hub-big"><b>' + esc(money(w.booked)) + '</b><span>' + (G ? 'of ' + esc(money(G)) + ' this week' + (pct >= 1 ? ', goal hit' : '') : esc(mk) + ' this week, ' + Math.round(w.both ? w.booked / w.both * 100 : 0) + '% of the total') + '</span></div>' +
         (S.jobs && S.jobs.length ? paceChart(w) : '<p class="hub-band-msg">' + (S.jobsErr === 'no-access' ? 'Money and jobs show once you’re on the ServiceMinder jobs list.' : S.jobsErr ? 'Couldn’t load jobs from ServiceMinder. They’ll try again in a few minutes.' : 'Loading this week’s jobs…') + '</p>') +
       '</div><div class="hub-kpis">' +
-        '<div><span>Open to book</span><b class="' + (open ? 'is-gold' : 'is-ok') + '">' + (open ? esc(money(open)) : 'Goal met') + '</b><small>' + (open ? 'to reach ' + esc(kmoney(S.goal)) + ' by Friday' : esc(money(w.booked - S.goal)) + ' over') + '</small></div>' +
+        (G ? '<div><span>Open to book</span><b class="' + (open ? 'is-gold' : 'is-ok') + '">' + (open ? esc(money(open)) : 'Goal met') + '</b><small>' + (open ? 'to reach ' + esc(kmoney(G)) + ' by Friday' : esc(money(w.booked - G)) + ' over') + '</small></div>'
+          : '<div><span>Done so far</span><b>' + esc(money(w.done)) + '</b><small>' + esc(money(w.booked - w.done)) + ' still booked</small></div>') +
         '<div><span>Jobs today</span><b>' + tDone + ' <em>of ' + tj.length + ' done</em></b><small>' + (tOn ? tOn + ' on site now' : tj.length - tDone ? plural(tj.length - tDone, 'job') + ' to go' : 'All done') + '</small></div>' +
         '<div><span>Crew</span><b>' + (tm ? tm.working.length + ' <em>of ' + tm.total + ' working</em>' : '–') + '</b><small class="' + (tm && tm.idle.length ? 'is-warn' : '') + '">' + (tm ? (tm.idle.length ? tm.idle.length + ' haven’t started' : 'Everyone’s in') : '') + '</small></div>' +
         '<div><span>Durham · Cary</span><b>' + esc(kmoney(w.durham)) + ' <em>· ' + esc(kmoney(w.cary)) + '</em></b><small>' + (w.avg ? 'Average job ' + esc(money(w.avg)) : 'This week') + '</small></div>' +
       '</div></div>' +
       '<div class="hub-row"><article class="hub-card hub-span2"><header><h2>Needs you</h2><span class="hub-ns">' + (lastNeeds.length ? plural(lastNeeds.length, 'thing') + ', most urgent first' : '') + '</span></header>' + needsHtml(lastNeeds) + '</article>' +
         '<article class="hub-card"><header><h2>Trucks right now</h2><button type="button" class="hub-link" data-hub-go="jobs">Jobs</button></header>' + trucksHtml(w) + '</article></div>' +
-      '<div class="hub-row"><article class="hub-card hub-span2"><header><h2>Last 8 weeks</h2><span class="hub-ns">Jobs done and booked, Durham and Cary</span></header>' + (S.weeks ? weeksChart() : '<p class="hub-empty">Loading…</p>') + '</article>' +
+      '<div class="hub-row"><article class="hub-card hub-span2"><header><h2>Last 8 weeks</h2><span class="hub-ns">Jobs done and booked, ' + esc(mk) + '</span></header>' + (S.weeks ? weeksChart() : '<p class="hub-empty">Loading…</p>') + '</article>' +
         '<article class="hub-card"><header><h2>Team today</h2><span class="hub-ns">' + (tm && tm.working[0] ? 'First in ' + esc(new Date(tm.working[0].start).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })) : '') + '</span></header>' + teamHtml() + '</article></div>' +
       '<div class="hub-row"><article class="hub-card hub-span2 hub-pipe">' + pipeHtml(w) + '</article>' +
-        '<article class="hub-card hub-shout"><header><h2>Latest shout out</h2><button type="button" class="hub-link" data-hub-go="shout">Send one</button></header>' + shoutHtml() + '</article></div>';
+        '<article class="hub-card hub-shout"><header><h2>Latest shout out</h2><button type="button" class="hub-link" data-hub-go="shout">Send one</button></header>' + shoutHtml() + '</article></div>' +
+      (S.jobs && S.jobs.length ? '<article class="hub-card hub-jobs"><header><h2>This week’s jobs</h2><span class="hub-ns">' + esc(plural(S.jobs.length, 'job') + ', ' + mk + ', ' + money(w.booked)) + '</span></header>' + jobsTable() + '</article>' : '');
   }
   function click(e){
     var b = e.target.closest('[data-need]'); if(b){ var n = lastNeeds[+b.getAttribute('data-need')]; if(n && n.go) n.go(); return; }
+    var m = e.target.closest('[data-mkt]'); if(m){ S.mkt = m.getAttribute('data-mkt'); try{ localStorage.setItem('hq-hub-mkt', S.mkt); }catch(x){} filterJobs(); paint(); return; }
+    var so = e.target.closest('[data-sort]'); if(so){ var sk = so.getAttribute('data-sort'); S.sort = { k: sk, dir: S.sort.k === sk ? -S.sort.dir : (sk === 'amt' ? -1 : 1) }; paint(); return; }
     var g = e.target.closest('[data-hub-go]'); if(!g) return;
     var k = g.getAttribute('data-hub-go');
     if(k === 'jobs') go('smjobs');
+    if(k === 'more'){ S.more = !S.more; paint(); }
     if(k === 'shout'){ var s = document.querySelector('#hq-shoutouts button, #hq-shoutouts .btn-primary'); if(s) s.click(); else go('leaderboard'); }
   }
 
