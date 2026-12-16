@@ -87,3 +87,42 @@ html[data-theme="dark"] .tu-rs em.is-g { color: var(--m-on-tint-success); }
 @media (max-width: 359px) {
   html body.m3-bnav.md-pill-on.m3-has-fab:not(.hq-side):not(.bd-selecting) .m3-nav.md-pillnav { right: 10px; }
 }
+
+/* ---------- Phone headers: the week as numbers, not unlabelled bars ---------- */
+/* Weekly Summary (upsells per day) and Engine hours (hours per day) show each weekday's figure; today or the best day is marked. */
+html body .pgh .hq-daynums, html body #pwlog .pw-hero .hq-daynums, html body #pwlog .pw-hero .hq-daynums.is-empty { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 6px; height: auto; margin: 14px 0 0; align-items: stretch; }
+html body .pgh .hq-daynums > div { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 2px; height: auto; min-width: 0;
+  padding: 8px 2px; border-radius: 12px; background: rgba(255, 255, 255, .12); text-align: center; }
+html body .pgh .hq-daynums b { font: 700 15px/1.2 var(--m-font); font-variant-numeric: tabular-nums; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+html body .pgh .hq-daynums small { font-size: 12px; margin: 0; opacity: 1; color: rgba(255, 255, 255, .9); }
+html body .pgh .hq-daynums > div.is-today, html body .pgh .hq-daynums > div.is-top { background: #fff; }
+html body .pgh .hq-daynums > div.is-today b, html body .pgh .hq-daynums > div.is-top b { color: #0067A6; }
+html body .pgh .hq-daynums > div.is-today small, html body .pgh .hq-daynums > div.is-top small { color: #0067A6; }
+
+/* ---------- Hero Club on desktop: the plan picker first ---------- */
+/* The profile-style banner (blue-to-teal cover, trophy avatar, four stats) pushed the picker below the fold and repeated
+   what the size cards already say. Desktop now opens straight on Step 1, like the phone opens on the plans. */
+@media (min-width: 1024px) {
+  #heroclub .sb-hc-banner { display: none; }
+  #heroclub #hc-tab-plans { padding-top: 4px; }
+}
+
+/* ---------- Team Directory: delete sits in the edit screen, left of Cancel and Save ---------- */
+.emp-profile-modal-actions .emp-ed-del { width: auto; margin: 0 auto 0 0; }
+
+/* ---------- Touch-Ups on phones: filters behind one line ---------- */
+@media (max-width: 1023px) {
+  .tu-hub[data-pane="overview"] > .tu-ptools.tu-filt { display: block; }
+  .tu-filt { border: 1px solid var(--m-border); border-radius: 14px; background: var(--m-surface); }
+  .tu-filt > summary { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 14px; cursor: pointer; list-style: none; font-size: 14px; color: var(--m-text-2); }
+  .tu-filt > summary::-webkit-details-marker { display: none; }
+  .tu-filt > summary b { flex: 1 1 auto; min-width: 0; color: var(--m-text); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tu-filt > summary svg { flex: none; transition: transform .2s cubic-bezier(.2, .8, .2, 1); }
+  .tu-filt[open] > summary svg { transform: rotate(180deg); }
+  .tu-filt > summary:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 2px; border-radius: 14px; }
+  .tu-filt-b { display: flex; flex-direction: column; gap: 12px; padding: 4px 14px 14px; min-width: 0; }
+  .tu-filt-b > .tu-seg { align-self: stretch; min-width: 0; }
+  #touchups-root .tu-filt-b > .tu-seg button { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0 8px; }
+  .tu-filt-b .tu-chips { margin: -3px -14px; padding: 3px 14px; max-width: calc(100% + 28px); }
+}
+@media (prefers-reduced-motion: reduce) { .tu-filt > summary svg { transition: none; } }

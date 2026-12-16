@@ -590,8 +590,10 @@
     if(Array.isArray(rows)){ var inRows = rows.filter(function(r){ return r.id === id; })[0]; if(inRows && inRows !== x) Object.assign(inRows, data); }
     queue = (queue || []).filter(function(r){ return r.id !== id; }).concat(st === 'submitted' ? [x] : []);
     setTimeout(renderWidget, wli ? 320 : 0);
-    if(st === 'approved') hhNotice('Approved. ' + who(x) + ' earns ' + money2(earned(x)) + '.', 'success');
-    else if(st === 'declined') hhNotice('Declined. ' + who(x) + ' has been told.', 'success');
+    // Approve and Decline are one tap from a list, so each says what happened with an Undo (back to waiting).
+    var said = st === 'approved' ? 'Approved. ' + who(x) + ' earns ' + money2(earned(x)) + '.' : st === 'declined' ? 'Declined. ' + who(x) + ' has been told.' : '';
+    if(said && typeof window.hhSnack === 'function') window.hhSnack(said, { action: 'Undo', ms: 6000, onAction: function(){ setStatus(id, 'submitted'); } });
+    else if(said) hhNotice(said, 'success');
     if($('up-body') && document.querySelector('#upsells.active')) setTimeout(render, li || pli ? 320 : 0);
   }
   // After hub_upsell_status: who decided, when, and the decline note, merged into the record as it is now on the
