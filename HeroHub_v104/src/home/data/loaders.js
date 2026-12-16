@@ -1,0 +1,248 @@
+// What each Home widget reads. Every loader goes through the one HubDB client (src/lib/hubdb.js), so sign-in, row
+// level security and demo mode behave exactly as they do for the legacy screens. The three tables the offline outbox
+// overlays (hub_pw_logs, hub_truck_inspections, hub_asset_events) are only ever read with HubDB.getMap().
+import { hubdb, supabase } from '../../lib/hubdb.js';
+import { ymd, addDays } from '../util.js';
+
+function rows(r) { if (r && r.error) throw r.error; return (r && r.data) || []; }
+function one(r) { if (r && r.error) throw r.error; return r ? r.data : null; }
+const isMgr = u => { const r = String((u && u.role) || '').toLowerCase(); return r === 'admin' || r === 'manager'; };
+
+// ---------- Upsells ----------
+// Same read as js/upsells.js. status missing = submitted (waiting for a manager).
+export const upsells = {
+  key: 'upsells', tables: ['hub_upsells'],
+  async load() {
+    const list = rows(await supabase().from('hub_upsells').select('id, data, created_by, created_by_name, created_at')
+      .order('created_at', { ascending: false }).limit(600));
+    return list.map(r => {
+      const d = r.data || {};
+      return {
+        id: r.id, staffId: d.staff_id || r.created_by || '', who: d.employee || r.created_by_name || '', service: d.service || '',
+        amount: Number(d.amount || 0), customer: d.customer || '', address: d.address || '', notes: d.notes || '',
+        date: String(d.date || r.created_at || '').slice(0, 10), status: d.status || 'submitted',
+        products: Array.isArray(d.products) ? d.products.map(p => ({ name: p.name, qty: p.qty })) : []
+      };
+    });
+  }
+};
+// { goal, sold } for the month, worked out on the server ($500 x active field techs unless a goal is set).
+export const upsellGoal = {
+  key: 'upsell-goal', tables: ['hub_upsells'],
+  async load() {
+    const g = one(await supabase().rpc('hub_upsell_goal', { p_month: ymd().slice(0, 7) })) || {};
+    const v = Array.isArray(g) ? g[0] || {} : g;
+    return { goal: Number(v.goal || 0), sold: Number(v.sold || 0) };
+  }
+};
+export async function setUpsellStatus(id, status) {
+  one(await supabase().rpc('hub_upsell_status', { p_id: id, p_status: status, p_note: null }));
+}
+
+// ---------- Checks ----------
+export const checksOut = {
+  key: 'checks-out', tables: ['hub_checks'], events: ['hq:checks-changed'],
+  async load() {
+    const list = rows(await supabase().from('hub_checks')
+      .select('id, created_by, created_by_name, customer, amount, check_no, check_date, note, status, remind_on, created_at')
+      .eq('status', 'out').order('created_at', { ascending: true }).limit(300));
+    return list.map(r => ({
+      id: r.id, by: r.created_by, byName: r.created_by_name || '', customer: r.customer || '', amount: Number(r.amount || 0),
+      no: r.check_no || '', date: String(r.check_date || r.created_at || '').slice(0, 10), note: r.note || '', remindOn: r.remind_on || ''
+    }));
+  }
+};
+export async function receiveCheck(id, undo) {
+  one(await supabase().rpc('hub_check_receive', undo ? { p_id: id, p_undo: true } : { p_id: id }));
+  try { document.dispatchEvent(new CustomEvent('hq:checks-changed')); } catch (e) { /* the menu count catches up on its own */ }
+}
+
+// ---------- Needs you ----------
+export const timeOffPending = {
+  key: 'timeoff-pending', tables: ['hub_time_off_requests'],
+  async load(user) {
+    if (!isMgr(user)) return [];
+    const list = rows(await supabase().from('hub_time_off_requests').select('id, data, created_by_name, created_at, status').eq('status', 'pending').limit(100));
+    return list.map(r => {
+      const d = r.data || {}, dates = Array.isArray(d.dates) && d.dates.length ? d.dates.slice().sort() : (d.date ? [d.date] : []);
+      return { id: r.id, who: d.employee || r.created_by_name || '', from: dates[0] || '', to: dates[dates.length - 1] || '', days: dates.length, kind: d.kind || '' };
+    });
+  }
+};
+export const equipWaiting = {
+  key: 'equip-waiting', tables: ['hub_equipment_requests'],
+  async load(user) {
+    const list = rows(await supabase().from('hub_equipment_requests')
+      .select('id, assignee, assignee_name, created_by_name, items, job, job_date, status').eq('status', 'waiting').limit(100));
+    return list.filter(r => isMgr(user) || r.assignee === user.uid).map(r => ({
+      id: r.id, who: r.assignee_name || '', from: r.created_by_name || '', job: r.job || '', date: r.job_date || '',
+      items: Array.isArray(r.items) ? r.items.map(i => i.name || i.asset).filter(Boolean) : []
+    }));
+  }
+};
+// What the High priority card shows, set once for everyone by a manager (hub_content 'dash.priority').
+const PRIO_DEFAULT = { title: 'High priority', boards: 'all', pri: ['urgent', 'high'], overdue: true, soon: false, stuck: false, max: 5 };
+const PRI_ORDER = ['urgent', 'high', 'medium', 'low'];
+const priRank = p => { const i = PRI_ORDER.indexOf(String(p || '').toLowerCase()); return i < 0 ? 4 : i; };
+// Open board items that match the shared High priority rules. Managers and admins only (as on the legacy dashboard).
+export const boardPriority = {
+  key: 'board-priority', tables: ['hub_board_items'],
+  async load(user) {
+    if (!isMgr(user)) return { items: [], settings: PRIO_DEFAULT };
+    const c = supabase();
+    const res = await Promise.all([
+      c.from('hub_boards').select('id, name, archived'),
+      c.from('hub_board_columns').select('id, board_id, builtin, type, settings, pos'),
+      c.from('hub_board_groups').select('id, name, board_id'),
+      c.from('hub_board_items').select('id, board_id, group_id, title, vals, done_at, updated_at').is('done_at', null).limit(3000),
+      c.from('hub_staff').select('user_id, display_name'),
+      c.from('hub_content').select('data').eq('id', 'dash.priority').maybeSingle()
+    ]);
+    res.slice(0, 5).forEach(r => { if (r.error) throw r.error; });
+    let settings = PRIO_DEFAULT;
+    try { const b = res[5].data && res[5].data.data && res[5].data.data.body; if (b) settings = Object.assign({}, PRIO_DEFAULT, JSON.parse(b)); } catch (e) { /* keep the default */ }
+    const names = {}; (res[4].data || []).forEach(s => { names[s.user_id] = s.display_name; });
+    const boards = {}; (res[0].data || []).forEach(b => { if (!b.archived) boards[b.id] = { id: b.id, name: b.name, cols: [] }; });
+    (res[1].data || []).forEach(col => { const b = boards[col.board_id]; if (b) b.cols.push(col); });
+    const groups = {}; (res[2].data || []).forEach(g => { groups[g.id] = g; });
+    Object.keys(boards).forEach(id => {
+      const b = boards[id], by = k => b.cols.filter(x => x.builtin === k)[0] || null;
+      b.st = by('status'); b.pr = by('priority'); b.du = by('due');
+      b.person = b.cols.filter(x => x.type === 'person').sort((x, y) => (x.pos || 0) - (y.pos || 0))[0] || null;
+    });
+    const label = (col, v) => ((col && col.settings && col.settings.labels) || []).filter(l => l.id === v)[0] || null;
+    const t = ymd(), soon = ymd(addDays(3)), want = (settings.pri || []).map(x => String(x).toLowerCase());
+    const items = [];
+    (res[3].data || []).forEach(it => {
+      const b = boards[it.board_id]; if (!b) return;
+      if (settings.boards !== 'all' && Array.isArray(settings.boards) && settings.boards.indexOf(b.id) < 0) return;
+      const v = it.vals || {}, st = label(b.st, b.st && v[b.st.id]);
+      if (st && st.done) return;
+      const pr = label(b.pr, b.pr && v[b.pr.id]);
+      let due = b.du ? v[b.du.id] : null;
+      if (due && typeof due === 'object') due = due.date || due.value || null;
+      due = typeof due === 'string' ? due.slice(0, 10) : null;
+      let who = b.person ? v[b.person.id] : null; if (Array.isArray(who)) who = who[0];
+      who = typeof who === 'string' ? who : null;
+      const pri = pr ? String(pr.name || '') : '', status = st ? String(st.name || '') : '', late = !!(due && due < t);
+      const hit = want.indexOf(pri.toLowerCase()) >= 0 || (settings.overdue && late) || (settings.soon && due && due >= t && due <= soon) || (settings.stuck && /stuck/i.test(status));
+      if (!hit) return;
+      const g = groups[it.group_id];
+      items.push({ id: it.id, title: it.title || 'Untitled', boardName: b.name, group: g ? g.name : '', pri, priColor: pr && pr.color, status, stColor: st && st.color,
+        due, late, who, whoName: who ? names[who] || '' : '' });
+    });
+    items.sort((x, y) => priRank(x.pri) - priRank(y.pri) || (y.late - x.late) || String(x.due || '9999').localeCompare(String(y.due || '9999')) || String(x.title).localeCompare(String(y.title)));
+    return { items, settings };
+  }
+};
+
+// ---------- Schedule ----------
+// The work week on show: this one, or next week once it is the weekend (as the company calendar does).
+export function workWeek() {
+  const d = new Date(); const dow = d.getDay();
+  const mon = addDays(dow === 0 ? 1 : dow === 6 ? 2 : 1 - dow, d);
+  return [0, 1, 2, 3, 4].map(i => ymd(addDays(i, mon)));
+}
+// Company calendar events and who is off, for each day of the work week. Managers see pending requests too; everyone
+// else gets approved time off by name only (hub_team_time_off), exactly as on the Calendar page.
+export const weekSchedule = {
+  key: 'week-schedule', tables: ['hub_calendar_events', 'hub_time_off_requests'],
+  async load(user) {
+    const days = workWeek(), from = days[0], to = days[4];
+    const M = window.hqCalModel, dark = document.documentElement.getAttribute('data-theme') === 'dark';
+    const color = e => { try { const k = M.colorKey(e); return M.PAL[k][dark ? 2 : 1]; } catch (x) { return ''; } };
+    const ev = (await hubdb().list('hub_calendar_events')) || [];
+    let off = [];
+    if (isMgr(user)) {
+      const r = rows(await supabase().from('hub_time_off_requests').select('id, status, data').in('status', ['approved', 'pending']));
+      off = r.map(x => { const d = x.data || {}; return { name: d.employee || '', pending: x.status === 'pending', sick: d.type === 'sick', dates: Array.isArray(d.dates) ? d.dates : (d.date ? [d.date] : []) }; })
+        .filter(x => !(x.sick && x.pending));
+    } else {
+      const r = rows(await supabase().rpc('hub_team_time_off', { p_from: from, p_to: to }));
+      off = r.filter(x => x.kind === 'off').map(x => ({ name: x.name || '', pending: false, dates: (x.dates || []).map(String) }));
+    }
+    return days.map(date => ({
+      date,
+      events: ev.filter(e => e && e.date === date).map(e => ({
+        id: e.id, title: e.type === 'weather' ? (e.scope === 'delay' ? 'Late start' : e.scope === 'half' ? 'Weather, rest of day' : 'Weather day') : (e.title || 'Event'),
+        type: e.type || 'event', start: e.allDay ? '' : (e.start || ''), end: e.allDay ? '' : (e.end || ''), note: e.note || '', color: color(e),
+        people: Array.isArray(e.people) ? e.people.length : 0
+      })).sort((a, b) => String(a.start || '00').localeCompare(String(b.start || '00'))),
+      off: off.filter(o => o.dates.indexOf(date) >= 0).map(o => ({ name: o.name, pending: o.pending })).sort((a, b) => a.name.localeCompare(b.name))
+    }));
+  }
+};
+
+// ---------- ServiceMinder jobs (pilot list only) ----------
+// hub_sm_me is the gate, checked on the server; anyone not on the list gets { can: false } and no jobs call is made.
+// keep:false: job totals and customer details are never stored on the device by Home (the rule in js/smjobs.js).
+const ET_DAY = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' });
+const ET_TIME = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' });
+const agents = j => (Array.isArray(j.agents) ? j.agents.filter(Boolean) : []);
+function groupOf(j) {
+  const a = agents(j);
+  const t = a.filter(x => x.kind === 'truck' && String(x.truck || '').trim())[0]; if (t) return { name: String(t.truck).trim(), cal: false };
+  const c = a.filter(x => x.kind === 'calendar' && String(x.name || '').trim())[0]; if (c) return { name: String(c.name).trim(), cal: true };
+  return null;
+}
+const isEstimate = j => agents(j).some(a => { const n = String(a.name || '').trim(); return /^quotes$/i.test(n) || /\(q\/l\)/i.test(n); });
+// "Booked" dollars, counted the way the Jobs page and the phone widgets count them (Tim, 2026-12-15): every job that
+// is not canceled and not an estimate visit; calendar groups carry no dollar total.
+function booked(j) { const g = groupOf(j); return j.status !== 4 && !isEstimate(j) && !(g && g.cal) ? Number(j.total || 0) || 0 : 0; }
+export const weekJobs = {
+  key: 'week-jobs', keep: false, maxAge: 300000,
+  async load() {
+    const me = one(await supabase().rpc('hub_sm_me'));
+    if (!me || me.can !== true) return { can: false };
+    const days = workWeek();
+    const list = rows(await supabase().rpc('hub_sm_jobs', { p_from: days[0], p_to: days[4], p_as: null }));
+    const by = {}; days.forEach(d => { by[d] = { date: d, n: 0, est: 0, done: 0, usd: 0, doneUsd: 0, jobs: [] }; });
+    (Array.isArray(list) ? list : []).forEach(j => {
+      const t = Date.parse(j.start); if (!isFinite(t) || j.status === 4) return;
+      const d = by[ET_DAY.format(new Date(t))]; if (!d) return;
+      const est = isEstimate(j), usd = booked(j), g = groupOf(j);
+      d.n++; if (est) d.est++; d.usd += usd; if (j.status === 3) { d.done++; d.doneUsd += usd; }
+      d.jobs.push({ id: j.id, at: t, time: ET_TIME.format(new Date(t)), service: j.service || (est ? 'Estimate visit' : 'Job'), city: (j.cust && j.cust.city) || '', who: g ? g.name : '', est, done: j.status === 3, onSite: j.status === 2 });
+    });
+    days.forEach(d => by[d].jobs.sort((a, b) => a.at - b.at));
+    return { can: true, all: me.view === 'all' || me.admin === true || me.owner === true, days: days.map(d => by[d]) };
+  }
+};
+
+// ---------- My Day ----------
+const norm = s => String(s || '').trim().toLowerCase();
+function listOf(map) { return map ? Object.keys(map).map(k => { const r = map[k]; if (r && !r.id) r.id = k; return r; }).filter(Boolean) : []; }
+// Reads one of the offline-outbox tables. With signal this is HubDB.getMap, which already adds saves still waiting to
+// send. After a cold start with no signal getMap has nothing to fall back on, so the copy Home kept is used and the
+// waiting saves are added here the same way.
+async function outboxRows(table, opts, kept) {
+  try { return listOf(await hubdb().getMap(table, opts)); } catch (e) {
+    const ob = window.HQOutbox;
+    if (!ob || !ob.isNetworkError(e) || !Array.isArray(kept)) throw e;
+    const by = {}; kept.forEach(r => { by[r.id] = r; });
+    ob.items().forEach(it => { if ((it.kind === 'put' || it.kind === 'insert') && it.table === table) by[it.id] = Object.assign({ id: it.id }, it.record); });
+    return Object.keys(by).map(k => by[k]);
+  }
+}
+// The signed-in person's shift today, from the pump and mileage log: the newest Start today with no End after it on
+// the same truck (the rule in js/mob-dash.js). Also their truck and whether it has been inspected this week.
+export const myDay = {
+  key: 'my-day', tables: ['hub_pw_logs', 'hub_truck_inspections'], events: ['hh-outbox-changed'],
+  async load(user, prev) {
+    const t = ymd(), mine = r => (r.staff_id && r.staff_id === user.uid) || (!r.staff_id && norm(r.employee) === norm(user.username));
+    const pwAll = await outboxRows('hub_pw_logs', { limit: 120 }, prev && prev.pw);
+    const pw = pwAll.filter(r => r && mine(r)).sort((a, b) => (b.ts || 0) - (a.ts || 0)).slice(0, 20)
+      .map(r => ({ id: r.id, type: r.type, truck: r.truck || '', date: r.date, ts: r.ts || 0, staff_id: r.staff_id || '', employee: r.employee || '', start: r.start }));
+    let truck = '';
+    try { const mt = typeof window.hhMyTruck === 'function' ? window.hhMyTruck(user.uid, user.username) : null; if (mt && mt.truck) truck = mt.truck; } catch (e) { /* fall back to the log */ }
+    if (!truck) truck = (pw.filter(r => r.truck)[0] || {}).truck || '';
+    const inspAll = await outboxRows('hub_truck_inspections', { limit: 200 }, prev && prev.insp).catch(() => (prev && prev.insp) || []);
+    const insp = inspAll.filter(r => r && r.truck === truck).sort((a, b) => (b.ts || 0) - (a.ts || 0)).slice(0, 12);
+    let inspected = false;
+    try { const w = window.hqTruckWeek.compute([{ name: truck }], insp, pwAll, t)[0]; inspected = !!w && ['done', 'late', 'failed'].indexOf(w.key) >= 0; } catch (e) { /* unknown = not yet */ }
+    const today = pw.filter(r => r.date === t);
+    const start = today.filter(r => r.type === 'Start')[0] || null;
+    const end = start ? today.filter(r => r.type === 'End' && r.ts > start.ts && (!r.truck || !start.truck || r.truck === start.truck))[0] || null : null;
+    return { pw, insp, truck, inspected, state: !start ? 'none' : end ? 'ended' : 'on', startTs: start ? start.ts : 0, endTs: end ? end.ts : 0, startTruck: start ? start.truck : '' };
+  }
+};
