@@ -88,7 +88,14 @@ const CASES = {
     const rows = await d.page.evaluate(() => { const o = {}; document.querySelectorAll('[data-shell-row]').forEach(r => o[r.getAttribute('data-shell-row')] = r.textContent); return o; });
     check(Object.keys(rows).length >= 6, 'status rows ' + JSON.stringify(rows));
     await d.page.screenshot({ path: path.join(__dirname, 'shots', 'shell-status.png') });
-    await d.page.click('[data-shell-status] button');
+    // Live checks run as the demo person against the demo data: every row answers, and the test preference is gone after.
+    await d.page.click('[data-shell-run]');
+    await d.page.waitForFunction(() => /Run again/.test(document.querySelector('[data-shell-run]').textContent), null, { timeout: 30000 });
+    const live = await d.page.evaluate(async () => { const o = {}; document.querySelectorAll('[data-shell-row]').forEach(r => o[r.getAttribute('data-shell-row')] = r.lastChild.textContent); o._left = await hqPrefs.get('_shellcheck', true); return o; });
+    await d.page.screenshot({ path: path.join(__dirname, 'shots', 'shell-status-live.png') });
+    check(/Saved, read back, removed/.test(live['Save a preference']), 'prefs check: ' + live['Save a preference']);
+    check(/rows$/.test(live['Start My Day, inspections, tool scans']) && live._left === undefined, 'live rows ' + JSON.stringify(live));
+    await d.page.click('[data-shell-close]');
     await d.page.waitForTimeout(400);
     const after = await d.page.evaluate(() => ({ hash: location.hash, hidden: document.getElementById('hq-react-root').hidden, search: location.search }));
     await d.close();

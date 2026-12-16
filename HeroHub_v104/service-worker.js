@@ -90,7 +90,9 @@ self.addEventListener('fetch', event => {
   const url = new URL(request.url);
   // Versioned files (js/app.js?v=8.77.0-materialm) never change under the same name: a release gives them a new one.
   // So they come straight from the phone once downloaded, instead of being downloaded again on every launch.
-  if (url.searchParams.has('v')) {
+  // The React shell's files (/app/main-<hash>.js) carry a hash of their contents in the name, so they are the same:
+  // a copy on the phone is always the right one and is never downloaded again.
+  if (url.searchParams.has('v') || url.pathname.indexOf('/app/') === 0) {
     event.respondWith(
       caches.match(request).then(hit => hit || fetch(request).then(response => {
         if (response && response.status === 200) { const copy = response.clone(); caches.open(CACHE_NAME).then(cache => cache.put(request, copy)).catch(() => null); }
