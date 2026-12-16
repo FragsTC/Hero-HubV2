@@ -346,12 +346,19 @@
   }
   // Jobs that cannot go on a truck or calendar column (set up wrong in ServiceMinder) go to Needs a Look.
   function isLook(j){ return looksOf(j).length > 0 || !groupOf(j); }
-  // "Booked" dollars: not canceled, not needing a look, on a truck (calendar groups carry no dollar total).
-  function booked(j){ return !isCanceled(j) && !isLook(j) && !groupOf(j).cal ? num(j.total) : 0; }
+  // Estimate visits: the QUOTES calendar (or a "(Q/L)" agent) in either ServiceMinder account. Not revenue.
+  function isEstimate(j){ return agentsOf(j).some(function(a){ var n = String(a.name || '').trim(); return /^quotes$/i.test(n) || /\(q\/l\)/i.test(n); }); }
+  // "Booked" dollars, counted the same way as the Hero HQ widgets (Tim, 2026-12-15): every job that is not canceled
+  // and not an estimate visit, including jobs that need a look (calendar groups carry no dollar total).
+  function booked(j){ return !isCanceled(j) && !isEstimate(j) && !(groupOf(j) || {}).cal ? num(j.total) : 0; }
   function shows(j){ return S.showCancel || !isCanceled(j); }
   function byStart(a, b){ return Date.parse(a.start) - Date.parse(b.start); }
   function between(lo, hi){ return S.jobs.filter(function(j){ var d = jobDay(j); return d >= lo && d <= hi; }); }
-  function tally(list){ var t = { n: 0, usd: 0, look: 0, cx: 0 }; list.forEach(function(j){ if(isCanceled(j)){ t.cx++; return; } t.n++; t.usd += booked(j); if(isLook(j)) t.look++; }); return t; }
+  // n: jobs not canceled (estimate visits included, so day and truck cells list every visit); est: estimate visits;
+  // look / lookUsd: work jobs that need a look, and their dollars (already inside usd).
+  function tally(list){ var t = { n: 0, usd: 0, look: 0, lookUsd: 0, est: 0, cx: 0 }; list.forEach(function(j){ if(isCanceled(j)){ t.cx++; return; } t.n++; t.usd += booked(j); if(isEstimate(j)){ t.est++; return; } if(isLook(j)){ t.look++; t.lookUsd += booked(j); } }); return t; }
+  // Header numbers: work jobs, then estimate visits and jobs to look at on their own lines.
+  function headNums(t){ var w = t.n - t.est; return { w: w, est: t.est ? t.est + (t.est === 1 ? ' estimate' : ' estimates') : '', look: t.look ? t.look + ' to look at' + (t.lookUsd ? ', ' + money(t.lookUsd) : '') : '' }; }
   function nJobs(n){ return n + (n === 1 ? ' job' : ' jobs'); }
   // Trucks first in natural order, then calendar groups (quotes, location manager) by name.
   function groupsFor(list){
@@ -376,8 +383,10 @@
   }
   function mgrHtml(){
     var v = curView(), sp = span(v, S.mday), t = tally(between(sp.lo, sp.hi)), title = titleFor(v);
-    var big = t.n ? '<div class="pgh-big">' + t.n + '<u>' + (t.n === 1 ? 'job' : 'jobs') + '</u></div><div class="pgh-chips"><span class="pgh-chip">' + money(t.usd) + ' booked</span>' +
-      (t.look ? '<span class="pgh-chip is-warn">' + t.look + ' to look at</span>' : '') + '</div>' : '';
+    var hn = headNums(t);
+    var big = t.n ? '<div class="pgh-big">' + hn.w + '<u>' + (hn.w === 1 ? 'job' : 'jobs') + '</u></div><div class="pgh-chips"><span class="pgh-chip">' + money(t.usd) + ' booked</span>' +
+      (hn.est ? '<span class="pgh-chip">' + hn.est + '</span>' : '') +
+      (hn.look ? '<span class="pgh-chip is-warn">' + hn.look + '</span>' : '') + '</div>' : '';
     // The view switch draws its thumb at the last view, and render() slides it to this one (data-to).
     var vi = VIEWS.indexOf(v), from = S.segAt == null || S.segAt < 0 || vi < 0 ? vi : S.segAt; S.segAt = vi;
     var sw = v === 'list' ? '' : '<div class="smj-seg hq-seg" role="group" aria-label="View" style="--n:' + VIEWS.length + ';--i:' + from + '" data-to="' + vi + '">' + VIEWS.map(function(x){
@@ -394,7 +403,7 @@
     var note = staleNote();
     if(!S.loaded) return hero('', title) + '<div class="smj is-mgr' + (v === 'list' ? '' : ' is-wide') + '">' + bar + (S.err ? emptyCard('Couldn’t load jobs', 'Check your signal, then try again.', true) : '<div class="smj-skel" aria-hidden="true"><i></i><i></i></div>') + '</div>';
     // On laptops the phone page header is hidden, so the same numbers sit under the bar.
-    var sum = v === 'list' ? '' : t.n ? '<p class="smj-sum"><b>' + nJobs(t.n) + '</b><span>' + money(t.usd) + ' booked</span>' + (t.look ? '<span class="hq-flag">' + t.look + ' to look at</span>' : '') + '</p>' :
+    var sum = v === 'list' ? '' : t.n ? '<p class="smj-sum"><b>' + nJobs(hn.w) + '</b><span>' + money(t.usd) + ' booked</span>' + (hn.est ? '<span>' + hn.est + '</span>' : '') + (hn.look ? '<span class="hq-flag">' + hn.look + '</span>' : '') + '</p>' :
       v === 'month' ? '<p class="smj-sum"><span>Nothing booked this month</span></p>' : '';
     var body = v === 'day' ? dayHtml() : v === 'week' ? weekHtml() : v === 'month' ? monthHtml() : listHtml();
     return hero(big, title) + '<div class="smj is-mgr' + (v === 'list' ? '' : ' is-wide') + '">' + bar + sum + (note ? '<div class="smj-note" role="status">' + esc(note) + '</div>' : '') + body + '</div>';
