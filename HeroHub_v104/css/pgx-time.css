@@ -138,7 +138,7 @@
 /* ---- Second pass: the approved mockup's cards, rows, chips and pills (phones). Shared tokens first. ---- */
 .to-row-pmeta, .to-wk-card, #to-rv { display: none; }
 @media (max-width: 1023px) {
-  #timeoff, #calendar, #myday, #pwlog { --tp-card: var(--m-surface, #fff); --tp-bg: var(--m-bg, #EEF2F6); --tp-ink: var(--m-text, #10202E); --tp-ink2: var(--m-text-2, #4B5B6B); --tp-ink3: var(--m-text-3, #6B7A88); --tp-line: var(--m-border, #E3E8EE);
+  #timeoff, #calendar, #myday, #pwlog { --tp-card: var(--m-surface, #fff); --tp-bg: var(--m-bg, #EEF2F6); --tp-ink: var(--m-text, #10202E); --tp-ink2: var(--m-text-2, #4B5B6B); --tp-ink3: var(--m-text-3, #57636E); --tp-line: var(--m-border, #E3E8EE);
     --tp-sky: #DCEBF7; --tp-mint: #DCF2E8; --tp-peach: #FBE4D6; --tp-butter: #FAF0CC; --tp-skyk: #0B4F80; --tp-mintk: #0F6143; --tp-peachk: #8A3A17; --tp-butterk: #7A4D06; --tp-bad: #E0533D; }
   html[data-theme="dark"] #timeoff, html[data-theme="dark"] #calendar, html[data-theme="dark"] #myday, html[data-theme="dark"] #pwlog {
     --tp-sky: #21405F; --tp-mint: #17402F; --tp-peach: #4A2A1C; --tp-butter: #463A16; --tp-skyk: #9CCBF0; --tp-mintk: #8FD9B6; --tp-peachk: #F2B89A; --tp-butterk: #EBCF84; }

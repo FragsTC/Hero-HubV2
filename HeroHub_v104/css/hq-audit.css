@@ -1,0 +1,89 @@
+/* UI/UX audit fixes, Dec 2026 (audit: https://claude.ai/artifact/RKjVQQ6qGDSbVSJfQ8Sx9w).
+   Loads last so it wins over the page files. Three parts:
+   1. Readable text: every text colour reaches 4.5:1 on its ground (DESIGN.md Colour).
+   2. Tap targets: 44px on phones and touch screens (DESIGN.md tap-min).
+   3. Small text: nothing under 12px. */
+
+/* ---------- 1. Readable text ---------- */
+
+/* Initials on coloured avatar circles: the person colours are mid tones, too light for white letters.
+   A 28% shade over any colour brings them past 4.5:1 without changing which colour is whose. */
+.tu-av, .hq-ev .av i:not(.more), #profiles .pgh .pgx-faces .pgx-face.pgx-is-off {
+  background-image: linear-gradient(rgba(0, 0, 0, .28), rgba(0, 0, 0, .28));
+}
+/* Red count bubbles and the Urgent chip: same shade over the pink fill. */
+.m3-tab-n, .ann-chip.is-urgent { background-image: linear-gradient(rgba(0, 0, 0, .28), rgba(0, 0, 0, .28)); }
+.uni-op-chip.on .uni-op-count { background: rgba(0, 0, 0, .22); }
+
+/* State text uses the on-tint shades, never the saturated fills (DESIGN.md Colour). */
+.hq-signin.is-active { color: var(--m-on-tint-success); }
+.hq-signin.is-never { color: var(--m-on-tint-warning); }
+.pgm-rem span { color: var(--m-on-tint-error); }
+.tu-rs em.is-g { color: #007A6A; }
+html[data-theme="dark"] .tu-rs em.is-g { color: var(--m-on-tint-success); }
+
+/* Products: the low-stock count sat on a beige mix; a white chip keeps the amber number readable. */
+.pr-cnt.is-low b { background: var(--m-surface); }
+
+/* Blue text on blue tints takes the darker text blue. */
+.hq-chip.is-on, .md-sh > button, #heroclub button em { color: var(--m-primary-text); }
+
+/* White text on the blue "Do this first" card at full strength. */
+.ws-first h3, .ws-first-m { color: #fff; }
+
+/* ---------- 2. Tap targets ---------- */
+@media (max-width: 1023px), (pointer: coarse) {
+  /* Plain buttons and chips that were 28 to 41px tall. */
+  .pr-cnt, .uni-add, .pc-go, .gx-fill, .eq-hcard .btn-primary, .rp-acts .btn-ghost, .toggle-btn, .sb-tonal, .sb-btn-error,
+  .ws-btn-on, .ws-btn-ghost, .pgx-gotit, .m3-chip, .pgx-chips > button, .pgm-chips > button, .uni-op-chip, .tu-seg > button,
+  .pgh-chip, .rqp-more, .gx-pillb, .hcw-btn2, .pr-btn, .hq-cheer { min-height: 44px; }
+  .hq-cheer { min-width: 44px; }
+  .hcw-step button { width: 44px; height: 44px; }
+
+  /* Uniform sizes: wrap to rows of 44px squares instead of squeezing five into a narrow card. */
+  #uni-root .gx-sz, .uni-sz { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; }
+  #uni-root .gx-sz button, .uni-sz button { height: 44px; }
+
+  /* Small marks that keep their look but get a 44px hit area around them. */
+  button.gx-st, .ws-st, .ws-first-t, .ws-link, .hcw-link, .pgm-dot, #teamchat .m-chat-arch, .pgx-seen-n { position: relative; }
+  button.gx-st::after, .ws-st::after, .ws-first-t::after, .ws-link::after,
+  .hcw-link::after, .pgm-dot::after, #teamchat .m-chat-arch::after, .pgx-seen-n::after {
+    content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%);
+  }
+  .hcw-ad { padding-top: 9px; padding-bottom: 9px; }
+
+  /* Inputs under 16px make iOS zoom the page when tapped. */
+  #touchup input, #touchup select { font-size: 16px; }
+}
+
+/* ---------- 3. Small text ---------- */
+.hq-plate { font-size: 12px; }
+.hq-ev .av i { width: 24px; height: 24px; font-size: 12px; letter-spacing: -.4px; }
+.hq-ev .av i.more { font-size: 12px; min-width: 24px; }
+.tu-av { font-size: 12px; }
+.tu-avs .tu-av, .tu-who .tu-av { width: 26px; height: 26px; }
+.hq-av, .dg-who .dg-av { font-size: 12px; }
+.dg-ring-in small, .pc-ic.to-pd small, .uni-onesize, .pgm-tick, .pgm-rem span, .md-tlx > span, .lb-lbl, .lb-mvb, .pgx-stk > span { font-size: 12px; }
+#myday li > small { font-size: 12px; }
+
+/* ---------- Weekly Summary: inspection history reads without colour ---------- */
+/* Each state gets a mark as well as a colour: solid = passed, ring = late, cross = failed, ! = missed, outline = didn't run. */
+.dg-h8 i, .dg-lg { position: relative; }
+.dg-h8 .failed::after, .dg-lg.failed::after, .dg-h8 .missed::after, .dg-lg.missed::after {
+  position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font: 800 11px/1 var(--m-font); content: "\00D7";
+}
+.dg-h8 .missed::after, .dg-lg.missed::after { content: "!"; color: #10202E; }
+.dg-h8 .failed, .dg-lg.failed { background-image: linear-gradient(rgba(0, 0, 0, .28), rgba(0, 0, 0, .28)); }
+
+/* ---------- Phone tab bar: the same size on every page ---------- */
+/* The bar used to shrink (and its names drop to 11px, "Worksp...") on pages with a + button, so every tab moved
+   between pages. Now the bar keeps its full width and size everywhere; the + sits just above its right end. */
+@media (max-width: 1023px) {
+  html body.m3-bnav.md-pill-on.m3-has-fab:not(.hq-side):not(.bd-selecting) .m3-nav.md-pillnav { right: 16px; }
+  html body.m3-bnav.md-pill-on.m3-has-fab:not(.hq-side):not(.bd-selecting) .m3-nav.md-pillnav .m3-nav-i > span:not(.m3-nav-ic) { font-size: 12px; letter-spacing: 0; }
+  body.m3-bnav.md-pill-on:not(.hq-side) .m3-fab { right: 16px; bottom: calc(14px + 66px + 12px + env(safe-area-inset-bottom, 0px)); width: 56px; height: 56px; }
+  body.m3-bnav.md-pill-on.m3-has-fab:not(.hq-side) .m3-snack-host { bottom: calc(14px + 66px + 12px + 56px + 12px + env(safe-area-inset-bottom, 0px)); }
+}
+@media (max-width: 359px) {
+  html body.m3-bnav.md-pill-on.m3-has-fab:not(.hq-side):not(.bd-selecting) .m3-nav.md-pillnav { right: 10px; }
+}
