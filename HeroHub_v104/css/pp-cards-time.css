@@ -1,7 +1,7 @@
 /* Hero-style cards: page group "time" (Time Off, Calendar, News, Summary, Field Reports). */
 
 /* The card ink (pp-cards.css reads --md-ink*, which Home sets on #mdash only). */
-#timeoff, #calendar, #announcements, #digest, #reports { --md-ink: #10202E; --md-ink2: #4B5B6B; --md-ink3: #6B7A88; }
+#timeoff, #calendar, #announcements, #digest, #reports { --md-ink: #10202E; --md-ink2: #4B5B6B; --md-ink3: #57636E; }
 html[data-theme="dark"] :is(#timeoff, #calendar, #announcements, #digest, #reports) { --md-ink: #E8EEF4; --md-ink2: #B3C0CC; --md-ink3: #93A2B0; }
 :is(#timeoff, #calendar, #announcements, #digest, #reports) .pc { font-family: var(--m-font, Inter, system-ui, sans-serif); }
 :is(#timeoff, #calendar, #announcements, #digest, #reports) :is(.pc, .pc-r, .pc-go):focus-visible { outline: 2px solid var(--m-primary, #0074BA); outline-offset: 2px; }

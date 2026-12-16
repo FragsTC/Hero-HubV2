@@ -571,7 +571,12 @@
     if(!rows.length) return head + '<div class="tu-hub is-empty">' + teachHtml() + (problems.length ? problemsHtml([]) : '') + '</div>';
     var ptabs = '<div class="tu-ptabs" role="tablist" aria-label="Show">' + [['overview', 'Overview', ''], ['open', 'Open', nOpen], ['problems', 'Problems', problems.length]].map(function(t){
       var on = hub.pane === t[0]; return '<button type="button" role="tab" aria-selected="' + on + '" data-tu-pane-b="' + t[0] + '">' + t[1] + (t[2] ? ' <span class="tu-ptn">' + t[2] + '</span>' : '') + '</button>'; }).join('') + '</div>';
-    var phoneTools = '<div class="tu-ptools" data-tu-pane="overview">' + seg('range', RANGES, hub.range, 'Range') + toolsHtml(K) + '</div>';
+    // Phones: the period, crew and labor-rate controls fold behind one line that says what's showing, so the
+    // numbers come first. It stays open across redraws while you change them.
+    var crewName = hub.crew ? ((crews.filter(function(c){ return c.id === hub.crew; })[0] || {}).name || 'One crew') : 'All crews';
+    var filtSay = rangeLab() + ', ' + crewName.toLowerCase().replace(/^all crews$/, 'all crews') + (hub.our ? ', our misses' : '');
+    var phoneTools = '<details class="tu-ptools tu-filt" data-tu-pane="overview"' + (window.__tuFiltOpen ? ' open' : '') + ' ontoggle="window.__tuFiltOpen=this.open">' +
+      '<summary><span>Showing</span><b>' + esc(filtSay) + '</b>' + ic('chevron-down', 18) + '</summary><div class="tu-filt-b">' + seg('range', RANGES, hub.range, 'Range') + toolsHtml(K) + '</div></details>';
     var openTabs = seg('filter', [['open', 'Open'], ['date', 'No date'], ['scheduled', 'Scheduled'], ['fixed', 'Fixed']], filter, 'Show', true);
     return head + ptabs + '<div class="tu-hub" data-pane="' + hub.pane + '">' + phoneTools + kpiCardHtml(K) +
       grp({ title: 'Touch-Ups by Week', dot: '#579bfc', n: K.n, sub: 'In ' + rangeLab() + ', 26 weeks shown', pane: 'overview', cls: 'tu-a-week',

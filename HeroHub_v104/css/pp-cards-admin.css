@@ -2,7 +2,7 @@
    Team (js/team-admin.js over app.js's people table) and Admin (js/team-admin.js, phones). The card classes live in
    css/pp-cards.css; this file supplies the ink colours outside Home, the soft panels for settings rows and people,
    and beats the older page rules (page-settings.css, pgx-work.css, pgx-team.css) where they flatten the cards. */
-#settings, #profiles, #admin { --md-ink: #10202E; --md-ink2: #4B5B6B; --md-ink3: #6B7A88; }
+#settings, #profiles, #admin { --md-ink: #10202E; --md-ink2: #4B5B6B; --md-ink3: #57636E; }
 html[data-theme="dark"] :is(#settings, #profiles, #admin) { --md-ink: #E8EEF4; --md-ink2: #B3C0CC; --md-ink3: #93A2B0; }
 #admin .pc-d.is-p, #profiles .pc-d.is-p { background: #E08A5E; }
 #profiles .pc-d.is-n { background: #10202E; } #profiles .pc-d.is-m { background: #93A2B0; }

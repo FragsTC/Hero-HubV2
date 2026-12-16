@@ -132,7 +132,9 @@
       tr.setAttribute('data-team', x ? x.id : '');
       var act = tr.querySelector('.m-actions-col');
       var a = document.createElement('td'); a.className = 'emp-c-access'; a.setAttribute('data-label', 'Access');
-      a.innerHTML = st ? '<span class="pill ' + (ROLE_TONE[st.role] || '') + '">' + esc(ROLE_NAME[st.role] || st.role) + '</span>' : '<span class="hq-muted">—</span>';
+      // Access only when it says something the Role column doesn't (a Field Tech with Field Tech access reads "Same").
+      var accName = st ? (ROLE_NAME[st.role] || st.role) : '', roleName = x && x.role ? String(x.role) : '';
+      a.innerHTML = !st ? '<span class="hq-muted">—</span>' : accName.toLowerCase() === roleName.toLowerCase() ? '<span class="hq-muted" title="Same as the role">Same</span>' : '<span class="pill ' + (ROLE_TONE[st.role] || '') + '">' + esc(accName) + '</span>';
       var s = document.createElement('td'); s.className = 'emp-c-sign'; s.setAttribute('data-label', 'Sign-in');
       s.innerHTML = stt.key === 'none' ? '<span class="hq-muted">No login</span>' : '<span class="hq-signin ' + stt.tone + '"><i aria-hidden="true"></i>' + esc(stt.label) + (stt.sub ? ' <small>' + esc(stt.sub) + '</small>' : '') + '</span>';
       tr.insertBefore(a, act); tr.insertBefore(s, act);

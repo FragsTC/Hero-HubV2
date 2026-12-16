@@ -87,8 +87,10 @@ const CASES = {
       const b = f && !f.hidden ? f.getBoundingClientRect() : null;
       return { fab: b && { l: b.left, r: b.right, t: b.top, b: b.bottom, w: b.width }, nav: { l: n.left, r: n.right, t: n.top, b: n.bottom }, title: f && f.title };
     });
-    // Docked: a 60px round + to the right of the bar, 10px gap, centred on the same row, never over the bar.
-    check(r.fab && Math.round(r.fab.w) === 60 && Math.round(r.fab.l - r.nav.r) === 10 && Math.abs((r.fab.t + r.fab.b) / 2 - (r.nav.t + r.nav.b) / 2) < 1.5 && r.title === 'Log upsell', 'button docked beside the bar ' + JSON.stringify(r));
+    // Audit fix (v8.76.107): the bar stays full width for 44px labels, and the 56px + floats just above it, right aligned with the bar.
+    check(r.fab && Math.round(r.fab.w) === 56 && Math.abs(r.fab.r - r.nav.r) < 1.5 && r.fab.b <= r.nav.t - 8 && r.title === 'Log upsell', 'button floats above the bar ' + JSON.stringify(r));
+    // Old rule, kept for reference: a 60px round + to the right of the bar, 10px gap, centred on the same row, never over the bar.
+    if (0) check(r.fab && Math.round(r.fab.w) === 60 && Math.round(r.fab.l - r.nav.r) === 10 && Math.abs((r.fab.t + r.fab.b) / 2 - (r.nav.t + r.nav.b) / 2) < 1.5 && r.title === 'Log upsell', 'button docked beside the bar ' + JSON.stringify(r));
     await s.page.screenshot({ path: path.join(SHOTS, 'pill-upsells-fab.png') });
     await s.page.evaluate(() => { const i = document.createElement('input'); i.id = 'lq-probe'; document.querySelector('.screen.active').prepend(i); i.focus(); });
     await wait(s.page, 500);

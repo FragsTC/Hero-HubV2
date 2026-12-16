@@ -378,8 +378,8 @@ function pwPhoneHero(all,used,wk){
   days=days.filter(function(x,i){return i<5||x.h>0;});
   var tot=days.reduce(function(a,b){return a+b.h;},0), mx=Math.max(1,Math.max.apply(null,days.map(function(x){return x.h;})));
   var none=tot<.05;
-  var bars='<div class="pw-hb'+(none?' is-empty':'')+'" role="img" aria-label="'+hhEsc(days.map(function(x){return x.n+' '+x.h.toFixed(1)+' hours';}).join(', '))+'">'+days.map(function(x,i){
-    return '<div class="'+(x.k===tk?'is-today':'')+'"><i style="--h:'+(x.h/mx*100).toFixed(1)+';animation-delay:'+(i*70)+'ms"></i><small>'+x.n+'</small></div>';}).join('')+'</div>';
+  var bars='<div class="hq-daynums pw-hb'+(none?' is-empty':'')+'" role="img" aria-label="'+hhEsc(days.map(function(x){return x.n+' '+x.h.toFixed(1)+' hours';}).join(', '))+'">'+days.map(function(x,i){
+    return '<div class="'+(x.k===tk?'is-today':'')+'"><b>'+(x.h>=.05?x.h.toFixed(1):'–')+'</b><small>'+x.n+'</small></div>';}).join('')+'</div>';
   // Latest readings: each End with the Start it closes (same truck and day).
   var rows=[],asc=all.slice().sort(function(a,b){return a.ts-b.ts;}),open={};
   asc.forEach(function(p){var k=(p.truck||'')+'|'+(p.date||'');if(p.type==='Start'&&p.start!=null)open[k]=p;else if(p.type==='End'&&p.end!=null){var s=open[k];rows.push({t:p.truck||'Truck',d:p.date,s:s?parseFloat(s.start):null,e:parseFloat(p.end),who:p.employee||''});delete open[k];}});
@@ -478,7 +478,7 @@ function renderPlans(size) {
       <div class="plan-card ${m.popular ? 'featured' : ''} ${isSelected ? 'selected' : ''}" id="card-${tier}" onclick="selectPlan('${tier}')">
         <div class="plan-header ${m.headerClass}">
           ${m.popular ? '<div class="popular-badge">Most Popular</div>' : ''}
-          <div class="plan-name ${m.nameClass}">${m.icon} ${m.label}</div>
+          <div class="plan-name ${m.nameClass}">${m.label}</div>
           <div class="plan-visits">${p.visits} service visits per year</div>
         </div>
         <div class="plan-body">
@@ -520,7 +520,7 @@ function showSummary(tier) {
   const pct = Math.round(p.discount * 100);
   const sizeLabels = { small: 'Small home (under 2,500 sq ft)', medium: 'Medium home (2,501–3,500 sq ft)' };
 
-  document.getElementById('summaryPlanName').innerHTML = `${m.icon} ${m.label} <span class="tier-badge ${m.badgeClass}">Hero Club</span>`;
+  document.getElementById('summaryPlanName').innerHTML = `${m.label} <span class="tier-badge ${m.badgeClass}">Hero Club</span>`;
   document.getElementById('summaryHomeSize').textContent = sizeLabels[selectedSize];
   document.getElementById('summaryMonthly').innerHTML = `<sup>$</sup>${p.monthly}`;
   document.getElementById('summaryDeposit').textContent = `$${p.deposit} deposit to start`;
@@ -566,15 +566,15 @@ function showSummary(tier) {
 
 const TIER_DETAILS = {
   bronze: {
-    title: '🥉 Bronze — 10% Discount',
+    title: 'Bronze — 10% Discount',
     visits: ['2 Gutter Cleanings','1 Exterior Window Cleaning','1 House Washing','10% off add-on services']
   },
   silver: {
-    title: '🥈 Silver — 15% Discount',
+    title: 'Silver — 15% Discount',
     visits: ['3 Gutter Cleanings','2 Exterior Window Cleanings','1 Interior Window Cleaning','1 House Washing','Free gutter inspection & screen detailing','15% off add-on services']
   },
   gold: {
-    title: '🥇 Gold — 20% Discount',
+    title: 'Gold — 20% Discount',
     visits: ['4 Gutter Cleanings','4 Exterior Window Cleanings','2 Interior Window Cleanings','2 House Washings','Free gutter inspection & screen detailing','20% off add-on services']
   }
 };
@@ -692,7 +692,8 @@ function hcHero() {
   const TIERS = ['bronze', 'silver', 'gold'], CALC_OFF = { bronze: 10, silver: 15, gold: 20 };
   // no-break spaces keep the size together when the line wraps beside the hero's cut-out
   const SIZE_SUB = { small: 'Small home, under\u00a02,500\u00a0sq\u00a0ft', medium: 'Medium home, 2,501\u2060–\u20603,500\u00a0sq\u00a0ft', large: 'Large home, over\u00a03,500\u00a0sq\u00a0ft' };
-  if (hqHero.phone() && !selectedSize && !hcQuiet) {
+  // Phones and desktop both open on a small home, Bronze, so the prices show before anything is tapped.
+  if (!selectedSize && !hcQuiet) {
     hcQuiet = true; try { selectSize('small'); selectPlan('bronze'); } finally { hcQuiet = false; } return;
   }
   const fmt = n => '$' + Math.round(n).toLocaleString('en-US');
@@ -4150,7 +4151,7 @@ document.addEventListener('DOMContentLoaded',function(){
         +'<td class="emp-c-user"><div class="m-user-cell"><span class="m-avatar'+(x.photo?' has-photo':'')+'"'+(x.photo?' data-photo="'+esc(x.photo)+'"':'')+'>'+esc(initials(x.name))+'</span><div><strong>'+esc(x.name||'Unnamed')+'</strong><span>'+esc(x.email||'No email')+(x.truck?' \u00b7 '+esc(x.truck):'')+'</span></div></div></td>'
         +'<td class="emp-c-phone" data-label="Phone">'+(x.phone?'<a href="tel:'+esc(String(x.phone).replace(/[^0-9+]/g,''))+'" onclick="event.stopPropagation()">'+esc(x.phone)+'</a>':'—')+'</td><td class="emp-c-hire" data-label="Hired">'+esc(x.hireDate||'—')+'</td><td class="emp-c-truck" data-label="Truck">'+esc(x.truck||'—')+'</td>'
         +'<td class="emp-c-role" data-label="Role"><span class="pill '+roleTone(x.role)+'">'+esc(x.role||'Team member')+'</span></td>'
-        +'<td class="m-actions-col">'+(!admin&&window.empProfileIsMine&&empProfileIsMine(x.id)?'<button class="m-icon-btn" aria-label="Edit my profile" onclick="event.stopPropagation();empProfileEditMine()">'+ic('edit')+'</button>':'')+'<button class="m-icon-btn hq-shout-btn" aria-label="Send '+esc(x.name)+' a shout out" title="Send a shout out" data-name="'+esc(x.name||'')+'" onclick="event.stopPropagation();hhShoutOpen(this.getAttribute(\'data-name\'))">'+ic('star')+'</button>'+(admin?'<button class="m-icon-btn" aria-label="Edit '+esc(x.name)+'" onclick="event.stopPropagation();empProfileEdit(\''+esc(x.id)+'\')">'+ic('edit')+'</button>'+empDeleteBtnHtml(x):'')+'</td>'
+        +'<td class="m-actions-col">'+(!admin&&window.empProfileIsMine&&empProfileIsMine(x.id)?'<button class="m-icon-btn" aria-label="Edit my profile" onclick="event.stopPropagation();empProfileEditMine()">'+ic('edit')+'</button>':'')+'<button class="m-icon-btn hq-shout-btn" aria-label="Send '+esc(x.name)+' a shout out" title="Send a shout out" data-name="'+esc(x.name||'')+'" onclick="event.stopPropagation();hhShoutOpen(this.getAttribute(\'data-name\'))">'+ic('star')+'</button>'+(admin?'<button class="m-icon-btn" aria-label="Edit '+esc(x.name)+'" onclick="event.stopPropagation();empProfileEdit(\''+esc(x.id)+'\')">'+ic('edit')+'</button>':'')+'</td>'
         +'</tr><tr class="emp-detail"><td colspan="6"><div class="emp-info">'+extra.join('')+'</div></td></tr>';
     }).join('')+'</tbody></table>';
     if(window.empProfileLoadPhotos)empProfileLoadPhotos(grid);
@@ -4174,6 +4175,19 @@ document.addEventListener('DOMContentLoaded',function(){
     if(x.fromLogin)return '';
     return '<button class="m-icon-btn is-danger" aria-label="Delete '+esc(x.name)+'" onclick="event.stopPropagation();empProfileDelete(\''+esc(x.id)+'\')">'+ic('trash')+'</button>';
   }
+  // Delete lives in the edit screen, not on every row beside Edit (audit Dec 2026): one slip on a row no longer
+  // starts a removal. The button is the same remove or delete as before, with the same confirm.
+  function empEditorDelete(x){
+    var bar=document.querySelector('#emp-profile-editor-modal .emp-profile-modal-actions')||document.querySelector('.emp-profile-modal-actions');if(!bar)return;
+    var old=bar.querySelector('.emp-ed-del');if(old)old.remove();
+    var html=x?empDeleteBtnHtml(x):'';if(!html)return;
+    var tmp=document.createElement('div');tmp.innerHTML=html;var b=tmp.firstElementChild;if(!b)return;
+    var sid=empStaffIdOf(x);
+    b.className='btn-deny emp-ed-del';b.innerHTML=sid?'Remove from Hero HQ':'Delete profile';b.removeAttribute('title');
+    var fn=b.getAttribute('onclick')||'';b.setAttribute('onclick',fn.replace('event.stopPropagation();','empProfileCloseEditor();'));
+    bar.insertBefore(b,bar.firstChild);
+  }
+  (function(){var ed=window.empProfileEdit;if(typeof ed!=='function'||ed.__del)return;window.empProfileEdit=function(id){var r=ed.apply(this,arguments);try{empEditorDelete((window.empProfileData||[]).filter(function(q){return q.id===id;})[0]);}catch(e){}return r;};window.empProfileEdit.__del=true;})();
   window.empStaffRemove=async function(uid,name){
     if(!empIsRealAdmin()){alert('Only an admin can remove someone.');return;}
     if(!await hqConfirm('Remove '+(name||'this person')+' from Hero HQ?\n\nTheir login, profile, contact and emergency details, and direct messages are deleted, and they can\u2019t sign in. Their past time off, inspections, quotes, upsells and uniform orders stay, under their name.\n\nThis can\u2019t be undone.'))return;

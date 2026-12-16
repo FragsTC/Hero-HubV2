@@ -1,0 +1,137 @@
+/* UI/UX audit fixes, Dec 2026 (audit: https://claude.ai/artifact/RKjVQQ6qGDSbVSJfQ8Sx9w).
+   Loads last so it wins over the page files. Three parts:
+   1. Readable text: every text colour reaches 4.5:1 on its ground (DESIGN.md Colour).
+   2. Tap targets: 44px on phones and touch screens (DESIGN.md tap-min).
+   3. Small text: nothing under 12px. */
+
+/* ---------- 1. Readable text ---------- */
+
+/* Initials on coloured avatar circles: the person colours are mid tones, too light for white letters.
+   A 28% shade over any colour brings them past 4.5:1 without changing which colour is whose. */
+.tu-av, .hq-ev .av i:not(.more), #profiles .pgh .pgx-faces .pgx-face.pgx-is-off {
+  background-image: linear-gradient(rgba(0, 0, 0, .28), rgba(0, 0, 0, .28)) !important;  /* over the inline person colour */
+}
+/* Red count bubbles and the Urgent chip: same shade over the pink fill. */
+.m3-tab-n, .ann-chip.is-urgent { background-image: linear-gradient(rgba(0, 0, 0, .28), rgba(0, 0, 0, .28)); }
+.uni-op-chip.on .uni-op-count { background: rgba(0, 0, 0, .22); }
+
+/* State text uses the on-tint shades, never the saturated fills (DESIGN.md Colour). */
+.hq-signin.is-active { color: var(--m-on-tint-success); }
+.hq-signin.is-never { color: var(--m-on-tint-warning); }
+.pgm-rem span { color: var(--m-on-tint-error); }
+.tu-rs em.is-g { color: #007A6A; }
+html[data-theme="dark"] .tu-rs em.is-g { color: var(--m-on-tint-success); }
+
+/* Products: the low-stock count sat on a beige mix; a white chip keeps the amber number readable. */
+.pr-cnt.is-low b { background: var(--m-surface); }
+
+/* Blue text on blue tints takes the darker text blue. */
+.hq-chip.is-on, html body .md-sh > button, #heroclub button em { color: var(--m-primary-text) !important; }
+
+/* White text on the blue "Do this first" card at full strength. */
+.ws-first h3, .ws-first-m { color: #fff; }
+
+/* ---------- 2. Tap targets ---------- */
+@media (max-width: 1023px), (pointer: coarse) {
+  /* Plain buttons and chips that were 28 to 41px tall. */
+  .pr-cnt, .uni-add, .pc-go, .gx-fill, .eq-hcard .btn-primary, .rp-acts .btn-ghost, .toggle-btn, .sb-tonal, .sb-btn-error,
+  .ws-btn-on, .ws-btn-ghost, .pgx-gotit, .m3-chip, .pgx-chips > button, .pgm-chips > button, .uni-op-chip, .tu-seg > button,
+  .pgh-chip, .rqp-more, .gx-pillb, .hcw-btn2, .pr-btn, .hq-cheer, .pr-top-b, .to-pr-x { min-height: 44px !important; }
+  .hq-cheer { min-width: 44px !important; }
+  .hcw-step button { width: 44px !important; height: 44px !important; }
+
+  /* Uniform sizes: wrap to rows of 44px squares instead of squeezing five into a narrow card. */
+  #uni-root .gx-sz, .uni-sz { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; }
+  #uni-root .gx-sz button, .uni-sz button { height: 44px; }
+
+  /* Small marks that keep their look but get a 44px hit area around them. */
+  button.gx-st, .ws-st, .ws-first-t, .ws-link, .hcw-link, .pgm-dot, #teamchat .m-chat-arch, .pgx-seen-n, .md-sh > button { position: relative; }
+  button.gx-st::after, .ws-st::after, .ws-first-t::after, .ws-link::after,
+  .hcw-link::after, .pgm-dot::after, #teamchat .m-chat-arch::after, .pgx-seen-n::after, .md-sh > button::after {
+    content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%);
+  }
+  .hcw-ad { padding-top: 9px; padding-bottom: 9px; }
+
+  /* Inputs under 16px make iOS zoom the page when tapped. */
+  #touchup input, #touchup select { font-size: 16px; }
+}
+
+/* ---------- 3. Small text ---------- */
+.hq-plate { font-size: 12px; }
+.hq-ev .av i { width: 24px; height: 24px; font-size: 12px; letter-spacing: -.4px; }
+.hq-ev .av i.more { font-size: 12px; min-width: 24px; }
+.tu-av { font-size: 12px; }
+.tu-avs .tu-av, .tu-who .tu-av { width: 26px; height: 26px; }
+.hq-av, .dg-who .dg-av { font-size: 12px; }
+html body :is(.dg-ring-in small, .pc-ic.to-pd small, .uni-onesize, .pgm-tick, .pgm-rem span, .md-tlx > span, .lb-lbl, .lb-mvb, .pgx-stk > span, .popular-badge) { font-size: 12px !important; }
+#myday li > small { font-size: 12px; }
+
+/* ---------- Weekly Summary: inspection history reads without colour ---------- */
+/* Each state gets a mark as well as a colour: solid = passed, ring = late, cross = failed, ! = missed, outline = didn't run. */
+.dg-h8 i, .dg-lg { position: relative; }
+.dg-h8 .failed::after, .dg-lg.failed::after, .dg-h8 .missed::after, .dg-lg.missed::after {
+  position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font: 800 11px/1 var(--m-font); content: "\00D7";
+}
+.dg-h8 .missed::after, .dg-lg.missed::after { content: "!"; color: #10202E; }
+.dg-h8 .failed, .dg-lg.failed { background-image: linear-gradient(rgba(0, 0, 0, .28), rgba(0, 0, 0, .28)); }
+
+/* ---------- Phone tab bar: the same size on every page ---------- */
+/* The bar used to shrink (and its names drop to 11px, "Worksp...") on pages with a + button, so every tab moved
+   between pages. Now the bar keeps its full width and size everywhere; the + sits just above its right end. */
+@media (max-width: 1023px) {
+  html body.m3-bnav.md-pill-on.m3-has-fab:not(.hq-side):not(.bd-selecting) .m3-nav.md-pillnav { right: 16px; }
+  html body.m3-bnav.md-pill-on.m3-has-fab:not(.hq-side):not(.bd-selecting) .m3-nav.md-pillnav .m3-nav-i > span:not(.m3-nav-ic) { font-size: 12px; letter-spacing: 0; }
+  body.m3-bnav.md-pill-on:not(.hq-side) .m3-fab { right: 16px; bottom: calc(14px + 66px + 12px + env(safe-area-inset-bottom, 0px)); width: 56px; height: 56px; }
+  body.m3-bnav.md-pill-on.m3-has-fab:not(.hq-side) .m3-snack-host { bottom: calc(14px + 66px + 12px + 56px + 12px + env(safe-area-inset-bottom, 0px)); }
+}
+@media (max-width: 359px) {
+  html body.m3-bnav.md-pill-on.m3-has-fab:not(.hq-side):not(.bd-selecting) .m3-nav.md-pillnav { right: 10px; }
+}
+
+/* ---------- Phone headers: the week as numbers, not unlabelled bars ---------- */
+/* Weekly Summary (upsells per day) and Engine hours (hours per day) show each weekday's figure; today or the best day is marked. */
+html body .pgh .hq-daynums, html body #pwlog .pw-hero .hq-daynums, html body #pwlog .pw-hero .hq-daynums.is-empty { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 6px; height: auto; margin: 14px 0 0; align-items: stretch; }
+html body .pgh .hq-daynums > div { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 2px; height: auto; min-width: 0;
+  padding: 8px 2px; border-radius: 12px; background: rgba(255, 255, 255, .12); text-align: center; }
+html body .pgh .hq-daynums b { font: 700 15px/1.2 var(--m-font); font-variant-numeric: tabular-nums; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+html body .pgh .hq-daynums small { font-size: 12px; margin: 0; opacity: 1; color: rgba(255, 255, 255, .9); }
+html body .pgh .hq-daynums > div.is-today, html body .pgh .hq-daynums > div.is-top { background: #fff; }
+html body .pgh .hq-daynums > div.is-today b, html body .pgh .hq-daynums > div.is-top b { color: #0067A6; }
+html body .pgh .hq-daynums > div.is-today small, html body .pgh .hq-daynums > div.is-top small { color: #0067A6; }
+
+/* ---------- Hero Club on desktop: the plan picker first ---------- */
+/* The profile-style banner (blue-to-teal cover, trophy avatar, four stats) pushed the picker below the fold and repeated
+   what the size cards already say. Desktop now opens straight on Step 1, like the phone opens on the plans. */
+@media (min-width: 1024px) {
+  #heroclub .sb-hc-banner { display: none; }
+  #heroclub #hc-tab-plans { padding-top: 4px; }
+}
+
+/* ---------- Team Directory: delete sits in the edit screen, left of Cancel and Save ---------- */
+.emp-profile-modal-actions .emp-ed-del { width: auto; margin: 0 auto 0 0; }
+
+/* ---------- Touch-Ups on phones: filters behind one line ---------- */
+@media (max-width: 1023px) {
+  .tu-hub[data-pane="overview"] > .tu-ptools.tu-filt { display: block; }
+  .tu-filt { border: 1px solid var(--m-border); border-radius: 14px; background: var(--m-surface); }
+  .tu-filt > summary { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 14px; cursor: pointer; list-style: none; font-size: 14px; color: var(--m-text-2); }
+  .tu-filt > summary::-webkit-details-marker { display: none; }
+  .tu-filt > summary b { flex: 1 1 auto; min-width: 0; color: var(--m-text); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tu-filt > summary svg { flex: none; transition: transform .2s cubic-bezier(.2, .8, .2, 1); }
+  .tu-filt[open] > summary svg { transform: rotate(180deg); }
+  .tu-filt > summary:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 2px; border-radius: 14px; }
+  .tu-filt-b { display: flex; flex-direction: column; gap: 12px; padding: 4px 14px 14px; min-width: 0; }
+  .tu-filt-b > .tu-seg { align-self: stretch; min-width: 0; }
+  #touchups-root .tu-filt-b > .tu-seg button { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0 8px; }
+  .tu-filt-b .tu-chips { margin: -3px -14px; padding: 3px 14px; max-width: calc(100% + 28px); }
+}
+@media (prefers-reduced-motion: reduce) { .tu-filt > summary svg { transition: none; } }
+
+/* Dashboard High priority list: the board's label colour is a dot; the word stays readable text. */
+.hq-prio-tag { display: inline-flex; align-items: center; gap: 5px; color: var(--m-text-2); font-weight: 600; }
+.hq-prio-tag i { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+
+/* Hero Club desktop summary (blue card): full-white text on a deeper tint instead of 85% white on a light one. */
+.summary-monthly, .summary-sub, .sd-label, .sd-sub { color: #fff !important; }
+.sd-item { background: rgba(0, 0, 0, .14) !important; }
+.tier-badge { background: rgba(0, 0, 0, .2) !important; color: #fff; }

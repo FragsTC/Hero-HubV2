@@ -326,7 +326,7 @@
     list.innerHTML = items.slice(0, max).map(function(i){
       var bar = i.priColor || (i.late ? '#D1345B' : '#8696AA'), who = i.who && staffNames[i.who];
       return '<button type="button" class="hq-prio-row" data-prio-item="' + esc(i.id) + '" style="--bar:' + esc(bar) + '">' +
-        '<span class="hq-prio-main"><strong>' + esc(i.title) + '</strong><small>' + esc(i.boardName + (i.group ? ', ' + i.group : '')) + (i.pri ? ', <b style="color:' + esc(bar) + '">' + esc(i.pri) + '</b>' : '') + '</small></span>' +
+        '<span class="hq-prio-main"><strong>' + esc(i.title) + '</strong><small>' + esc(i.boardName + (i.group ? ', ' + i.group : '')) + (i.pri ? ', <b class="hq-prio-tag"><i aria-hidden="true" style="background:' + esc(bar) + '"></i>' + esc(i.pri) + '</b>' : '') + '</small></span>' +
         '<span class="hq-prio-st">' + (i.status ? '<span style="--c:' + esc(i.stColor || '#757575') + '">' + esc(i.status) + '</span>' : '') + '</span>' +
         '<span class="hq-prio-due' + (i.late ? ' is-late' : i.due === todayYmd() ? ' is-today' : '') + '">' + esc(fmtDue(i.due)) + '</span>' +
         '<span class="hq-prio-av" title="' + esc(who || 'Unassigned') + '">' + (who ? esc(initials(who)) : '') + '</span>' +
