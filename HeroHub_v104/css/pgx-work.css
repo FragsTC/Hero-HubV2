@@ -172,6 +172,12 @@
   #hq-settings .pk-none { font-size: 14px; color: var(--m-text-2); }
   #hq-settings .st-signout { min-height: 50px; margin: 12px 0 0; box-shadow: none; color: #E0533D; }
   #hq-settings .st-signout svg { width: 20px; height: 20px; }
+  #hq-settings .st-update { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; margin: 20px 0 0; padding: 0 16px; border: 0; border-radius: 12px; background: var(--m-surface); color: #0074BA; font: 700 16px var(--m-font, Inter, sans-serif); cursor: pointer; }
+  #hq-settings .st-update svg { width: 20px; height: 20px; flex: none; }
+  #hq-settings .st-update small { margin-left: auto; font: 500 13px var(--m-font, Inter, sans-serif); color: var(--m-text-2); }
+  #hq-settings .st-update:disabled { opacity: .6; cursor: default; }
+  #hq-settings .st-update:focus-visible { outline: 2px solid #0074BA; outline-offset: 2px; }
+  html[data-theme="dark"] #hq-settings .st-update { color: #6CC4F5; }
   #hq-settings .st-verline { display: block; margin: 0 auto 12px; padding: 10px 12px; min-height: 0; border: 0; background: transparent; font: 500 12px/1.5 var(--m-font, Inter, sans-serif); color: var(--m-text-2); cursor: pointer; }
   #hq-settings .st-verline span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   #hq-settings .st-verline:focus-visible { outline: 2px solid #0074BA; outline-offset: 2px; border-radius: 8px; }

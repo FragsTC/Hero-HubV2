@@ -232,6 +232,8 @@
     if(ph()){
       // Phones: the mockup's order. Profile, About and App errors open from the version line under Sign out.
       root.innerHTML = heroHtml() + '<div class="st-list">' + appearanceHtml() + pushHtml() + signInHtml() + '</div>' +
+        // Get the latest version is out in the open on phones and the Duo: it was buried under the version line.
+        '<button type="button" class="st-update" data-st-update' + (S.updating ? ' disabled' : '') + '>' + ic('refresh', 20) + '<span>' + (S.updating ? 'Getting the latest…' : 'Get latest version') + '</span><small>' + esc(version()) + '</small></button>' +
         '<button type="button" class="st-signout" data-st-signout>' + ic('logout', 20) + 'Sign out</button>' +
         '<button type="button" class="st-verline" data-st-more aria-expanded="' + !!S.more + '" aria-controls="st-more">Hero HQ ' + esc(version()) + '<span>' + (S.more ? 'Hide details' : 'Profile, version and more') + '</span></button>' +
         '<div class="st-list" id="st-more"' + (S.more ? '' : ' hidden') + '>' + profileHtml() + aboutHtml() + errorsHtml() + smHtml() + '</div>';

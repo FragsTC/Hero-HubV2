@@ -61,6 +61,9 @@
   // ---------- views ----------
   // 'list' is the one-day card list: phones and narrow windows, and anyone not in the all-trucks view.
   var WQ = window.matchMedia ? window.matchMedia('(min-width: 900px)') : null;
+  // 900 to 1179 px (iPad, the Duo's inner screen, split screen): Day and Week fit the width instead of scrolling sideways.
+  var CQ = window.matchMedia ? window.matchMedia('(max-width: 1179px)') : null;
+  function compact(){ return !!(CQ && CQ.matches); }
   function readView(){ try{ var v = localStorage.getItem(VK); return VIEWS.indexOf(v) >= 0 ? v : 'day'; }catch(e){ return 'day'; } }
   function saveView(v){ try{ localStorage.setItem(VK, v); }catch(e){} }
   function curView(){ return isAll() && WQ && WQ.matches ? S.view : 'list'; }
@@ -467,7 +470,7 @@
       }).join('') + '</div>';
     }).join('');
     return lookHtml(g.look) + '<section class="smj-cal smj-tg" aria-label="' + esc('Jobs by truck, ' + titleFor('day')) + '"><div class="smj-scroll">' +
-      '<div class="smj-tg-in" style="grid-template-columns:64px repeat(' + cols.length + ',minmax(176px,1fr))"><div class="smj-tg-x"></div>' + heads +
+      '<div class="smj-tg-in" style="grid-template-columns:' + (compact() ? '56px repeat(' + cols.length + ',minmax(100px,1fr))' : '64px repeat(' + cols.length + ',minmax(176px,1fr))') + '"><div class="smj-tg-x"></div>' + heads +
       '<div class="smj-tg-g" style="height:' + height + 'px" aria-hidden="true">' + hours + '</div>' + bodies + '</div></div></section>';
   }
   // ---------- Week: trucks down the side, Monday to Saturday across (Sunday when it has a job) ----------
@@ -484,29 +487,32 @@
     if(!g.list.length && !g.look.length) return emptyCard('Nothing booked', 'Jobs come from ServiceMinder.');
     var rows = g.list.slice(); if(g.look.length) rows.push({ name: 'Needs a look', look: true, jobs: g.look });
     var dc = function(k){ return (k === S.today ? ' is-today' : '') + (inWin(k) ? '' : ' is-off'); };
+    var cw = compact();
     var html = '<div class="smj-wk-x"></div>' + days.map(function(k){
       return '<div class="smj-wk-h' + dc(k) + '" data-day="' + k + '">' + dayHead(k, '<span>' + fmtKey(k, { weekday: 'short' }) + '</span><b>' + (+k.slice(8)) + '</b>') + '</div>';
-    }).join('') + '<div class="smj-wk-h is-sum"><span>Week</span></div>';
+    }).join('') + (cw ? '' : '<div class="smj-wk-h is-sum"><span>Week</span></div>');
     var sumLine = function(t, cal){ return t.n ? '<span>' + nJobs(t.n) + '</span>' + (cal || !t.usd ? '' : '<span>' + money(t.usd) + '</span>') : ''; };
     rows.forEach(function(r){
       var truck = !r.cal && !r.look;
-      html += '<div class="smj-wk-r" data-row="' + esc(r.name) + '"><div class="smj-wk-n' + (r.look ? ' is-look' : r.cal ? ' is-cal' : '') + '"><span data-no-tc title="' + esc(r.name) + '">' + esc(r.name) + '</span></div>' + days.map(function(k){
+      var rt = tally(r.jobs.filter(function(j){ return days.indexOf(jobDay(j)) >= 0; }));
+      var under = cw ? '<small data-row-total>' + nJobs(rt.n) + (truck && rt.usd ? ', ' + money(rt.usd) : '') + '</small>' : '';
+      html += '<div class="smj-wk-r" data-row="' + esc(r.name) + '"><div class="smj-wk-n' + (r.look ? ' is-look' : r.cal ? ' is-cal' : '') + '"><span data-no-tc title="' + esc(r.name) + '">' + esc(r.name) + '</span>' + under + '</div>' + days.map(function(k){
         var js = r.jobs.filter(function(j){ return jobDay(j) === k; }), t = tally(js);
         var body = js.length ? js.map(function(j){
           return '<button type="button" class="smj-wj' + (isCanceled(j) ? ' is-cancel' : '') + '" data-sj-open="' + esc(j.id) + '" data-no-tc aria-label="' + esc(blockLabel(j, r.look ? { name: 'Needs a look', cal: true } : r)) + '"><span class="t">' + esc(clock(Date.parse(j.start))) + '</span> <span class="r"><span class="n">' + esc((j.cust || {}).name || 'No name') + '</span>' + (!r.cal && hasPrice(j.total) ? '<span class="p">' + money(j.total) + '</span>' : '') + '</span></button>';
         }).join('') + (t.n ? '<span class="smj-wk-s">' + sumLine(t, !truck) + '</span>' : '') : truck && inWin(k) ? '<span class="smj-wk-o">Open</span>' : '';
         return '<div class="smj-wk-c' + dc(k) + '" data-cell="' + k + '">' + body + '</div>';
       }).join('');
-      var rt = tally(r.jobs.filter(function(j){ return days.indexOf(jobDay(j)) >= 0; }));
-      html += '<div class="smj-wk-t" data-row-total><b>' + nJobs(rt.n) + '</b>' + (truck ? '<span>' + money(rt.usd) + '</span>' : '') + '</div></div>';
+      html += (cw ? '' : '<div class="smj-wk-t" data-row-total><b>' + nJobs(rt.n) + '</b>' + (truck ? '<span>' + money(rt.usd) + '</span>' : '') + '</div>') + '</div>';
     });
     html += '<div class="smj-wk-n is-foot"><span>Day total</span></div>' + days.map(function(k){
       var t = tally(shown.filter(function(j){ return jobDay(j) === k; }));
       return '<div class="smj-wk-f' + dc(k) + '" data-foot>' + (t.n ? '<b>' + nJobs(t.n) + '</b><span>' + money(t.usd) + '</span>' : '<span>No jobs</span>') + '</div>';
     }).join('');
     var wt = tally(shown.filter(function(j){ return days.indexOf(jobDay(j)) >= 0; }));
-    html += '<div class="smj-wk-f is-sum" data-foot><b>' + nJobs(wt.n) + '</b><span>' + money(wt.usd) + '</span></div>';
-    return '<section class="smj-cal smj-wk" aria-label="' + esc('Jobs by truck, ' + titleFor('week')) + '"><div class="smj-scroll"><div class="smj-wk-in" style="grid-template-columns:minmax(150px,180px) repeat(' + days.length + ',minmax(140px,1fr)) minmax(112px,128px)">' + html + '</div></div></section>';
+    if(!cw) html += '<div class="smj-wk-f is-sum" data-foot><b>' + nJobs(wt.n) + '</b><span>' + money(wt.usd) + '</span></div>';
+    var cols = cw ? 'minmax(92px,120px) repeat(' + days.length + ',minmax(0,1fr))' : 'minmax(150px,180px) repeat(' + days.length + ',minmax(140px,1fr)) minmax(112px,128px)';
+    return '<section class="smj-cal smj-wk' + (cw ? ' is-compact' : '') + '" aria-label="' + esc('Jobs by truck, ' + titleFor('week')) + '"><div class="smj-scroll"><div class="smj-wk-in" style="grid-template-columns:' + cols + '">' + html + '</div></div></section>';
   }
   // ---------- Month: whole weeks, Sunday to Saturday ----------
   function monthHtml(){
@@ -559,6 +565,7 @@
     else if(fetchKey() !== S.want){ S.loaded = false; S.jobsLoading = null; }
   }
   if(WQ){ if(WQ.addEventListener) WQ.addEventListener('change', onWide); else if(WQ.addListener) WQ.addListener(onWide); }
+  if(CQ){ var onCompact = function(){ if(onPage() && isAll()) render(); }; if(CQ.addEventListener) CQ.addEventListener('change', onCompact); else if(CQ.addListener) CQ.addListener(onCompact); }
 
   // ---------- wiring ----------
   document.addEventListener('click', function(e){
