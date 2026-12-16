@@ -9,7 +9,7 @@ export default defineConfig({
   // Legacy files are copied by _tools/vite-legacy.js, not from a public/ folder.
   publicDir: false,
   plugins: [
-    heroLegacy({ shell: false }),
+    heroLegacy(),
     react(),
     VitePWA({
       // Our own service worker (service-worker.js) with the build's file list written into it. The page registers

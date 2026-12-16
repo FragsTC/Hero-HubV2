@@ -1,0 +1,56 @@
+// Entry for the React shell. The build adds this file to index.html's <head> (_tools/vite-legacy.js), so it runs
+// before the deferred legacy scripts: window.hqPrefs and window.hqShell exist by the time they execute. The shell
+// itself starts once they have all run. If anything here fails, the legacy app carries on without it.
+import React from 'react';
+import { createRoot } from 'react-dom/client';
+import { whenLegacyReady, emit, HOME_REFRESH } from './lib/events.js';
+import { installAuthBridge, syncAuth, getUser } from './lib/auth-store.js';
+import { hubdbReady, outboxWrapped } from './lib/hubdb.js';
+import { prefs } from './lib/prefs.js';
+import { ensurePresence, getOnline } from './lib/presence.js';
+import { classifyHash, isDemo } from './lib/deep-links.js';
+import { installGoToBridge, goToBridgeInstalled, openScreen, leaveReact } from './lib/navigation.js';
+import { getRouter, preRoute, registerScreen, isReactScreen, SCREENS } from './shell/router.jsx';
+import { Shell } from './shell/Shell.jsx';
+
+const shell = window.hqShell = {
+  ready: false,
+  error: null,
+  // For legacy code and for checks from the console or tests.
+  user: getUser,
+  syncAuth,
+  prefs,
+  online: getOnline,
+  ensurePresence,
+  classifyHash,
+  openScreen,
+  leaveReact,
+  outboxWrapped,
+  goToBridged: goToBridgeInstalled,
+  isReactScreen,
+  // Another screen changed something Home shows.
+  refreshHome: () => emit(HOME_REFRESH),
+  // Adds a React page for a screen id after start-up, and makes goTo('<id>') open it.
+  registerScreen(id, Component) { const r = registerScreen(id, Component); installGoToBridge(); return r; }
+};
+
+function start() {
+  try {
+    if (!hubdbReady()) console.warn('Hero HQ: the React shell started before HubDB was ready');
+    else if (!outboxWrapped() && !isDemo()) console.warn('Hero HQ: HubDB is not wrapped by the offline outbox');
+    installAuthBridge();
+    const first = preRoute();
+    let el = document.getElementById('hq-react-root');
+    if (!el) { el = document.createElement('div'); el.id = 'hq-react-root'; document.body.appendChild(el); }
+    el.hidden = first.kind !== 'react';
+    // goTo only needs the bridge once a screen has a React page.
+    if (Object.keys(SCREENS).length) installGoToBridge();
+    getRouter();
+    createRoot(el).render(<Shell />);
+    shell.ready = true;
+  } catch (e) {
+    shell.error = e;
+    console.warn('Hero HQ: the React shell did not start; the rest of the app keeps running', e);
+  }
+}
+whenLegacyReady(start);
