@@ -150,6 +150,35 @@ const CASES = {
     check(/On the clock/.test(before), 'the demo tech should start on the clock: ' + before);
     check(queued === 1, 'the save was not queued (' + queued + ')');
     check(/Day ended/.test(after), 'the queued End did not show: ' + after);
+  },
+  // Week Pulse only exists once the server says this person's Jobs access covers the whole company. The demo has no
+  // ServiceMinder access, so the two calls are acted out here. Booked leaves out canceled jobs and estimate visits.
+  async week_pulse(browser, base) {
+    const d = await open(browser, base + '?demo');
+    const hidden = (await cards(d.page)).indexOf('pulse') < 0;
+    await d.page.evaluate(() => {
+      const c = window.HubDB.client, real = c.rpc.bind(c), n = new Date(); n.setHours(15, 0, 0, 0);
+      const dow = n.getDay(); if (dow === 0) n.setDate(n.getDate() + 1); if (dow === 6) n.setDate(n.getDate() + 2);
+      const job = (id, total, status, agent) => ({ id, start: n.toISOString(), status, service: 'Window cleaning', total, cust: { city: 'Durham' }, agents: [agent] });
+      const truck = { kind: 'truck', truck: 'Truck 1' };
+      const jobs = [job('a', 1000, 3, truck), job('b', 500, 1, truck), job('c', 900, 4, truck), job('d', 700, 1, { kind: 'calendar', name: 'QUOTES' })];
+      c.rpc = (name, args) => name === 'hub_sm_me' ? Promise.resolve({ data: { can: true, view: 'all' }, error: null })
+        : name === 'hub_sm_jobs' ? Promise.resolve({ data: jobs, error: null }) : real(name, args);
+      window.hqShell.refreshHome();
+    });
+    await d.page.waitForTimeout(3500);
+    const card = d.page.locator('[data-rh-card="pulse"]');
+    const booked = await card.locator('.rh-big').innerText();
+    await card.locator('.rh-pill', { hasText: 'Done' }).click();
+    await d.page.waitForTimeout(2500);
+    const done = await card.locator('.rh-big').innerText();
+    const kept = await d.page.evaluate(() => Object.keys(localStorage).filter(k => /week-jobs/.test(k)).length);
+    await shot(d.page, 'pulse');
+    await d.close();
+    check(hidden, 'Week Pulse showed before the server said yes');
+    check(booked === '$1,500' && done === '$1,000', 'booked ' + booked + ', done ' + done);
+    check(kept === 0, 'job totals were stored on the device');
+    check(!d.errors.length, d.errors.join(' | '));
   }
 };
 

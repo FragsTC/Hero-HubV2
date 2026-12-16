@@ -1,0 +1,76 @@
+// Week Pulse: the week's ServiceMinder revenue against the weekly goal. Only for people whose Jobs access covers the
+// whole company (hub_sm_me view "all"); nobody else gets this card, and the dollars are never stored on the device.
+// Booked = every job that is not canceled and not an estimate visit, the same count as the Jobs page.
+import React, { useState } from 'react';
+import * as m from 'motion/react-m';
+import { mutate, useResource } from '../data/resource.js';
+import { saveWeekGoal, weekGoal, weekJobs } from '../data/loaders.js';
+import { go, snack } from '../data/legacy.js';
+import { Button, Card, Icon, Pills, Reveal, Ring, SPRING, Ticker } from '../ui/index.jsx';
+import { errText, fromYmd, money, ymd } from '../util.js';
+
+export function WeekPulse({ area }) {
+  const jobs = useResource(weekJobs);
+  const goal = useResource(weekGoal);
+  const [view, setView] = useState('booked');
+  const [edit, setEdit] = useState(false);
+  const [draft, setDraft] = useState('');
+  const [busy, setBusy] = useState(false);
+  const days = (jobs.data && jobs.data.days) || [];
+  const target = (goal.data && goal.data.amount) || 0, perDay = target / 5, today = ymd();
+  const booked = days.reduce((a, d) => a + d.usd, 0), done = days.reduce((a, d) => a + d.doneUsd, 0);
+  const shown = view === 'booked' ? booked : done;
+  const pct = target > 0 ? Math.round((shown / target) * 100) : 0;
+  const gap = target - booked;
+  const next = days.length && days[0].date > today;
+
+  async function save() {
+    const n = Math.round(Number(String(draft).replace(/[^\d.]/g, '')));
+    if (!(n > 0)) { snack('Type the weekly goal in dollars.', { kind: 'error' }); return; }
+    setBusy(true);
+    try { await saveWeekGoal(n); mutate(weekGoal, () => ({ amount: n, set: true })); setEdit(false); snack('Weekly goal set to ' + money(n) + ' for everyone.'); }
+    catch (e) { snack('That didn\u2019t save. ' + errText(e), { kind: 'error' }); }
+    finally { setBusy(false); }
+  }
+
+  return (
+    <Card area={area} className="rh-pulse" label="Week pulse">
+      <header className="rh-card-head">
+        <div className="rh-card-title"><Icon name="activity" size={20} /><h2>{next ? 'Next week' : 'This week'}</h2></div>
+        <Pills id="pulse" label="Which dollars" value={view} onChange={setView} options={[{ id: 'booked', label: 'Booked' }, { id: 'done', label: 'Done' }]} />
+      </header>
+      <div className="rh-hero">
+        <Ring value={shown} max={target || 1} size={148} stroke={13} label={pct + ' percent of the weekly goal ' + view}>
+          <b className="rh-ring-n">{pct}%</b><small>{view}</small>
+        </Ring>
+        <div className="rh-hero-text">
+          <Ticker value={shown} format={n => money(n)} className="rh-big" />
+          <small>of {money(target)} weekly goal
+            <button type="button" className="rh-pencil" onClick={() => { setDraft(String(target)); setEdit(!edit); }} aria-label="Change the weekly goal" aria-expanded={edit}><Icon name="edit" size={15} /></button></small>
+          <small className="rh-dim">{gap > 0 ? money(gap) + ' still open to book' : 'Booked ' + money(-gap) + ' over goal'}{view === 'booked' && done > 0 ? ' \u00b7 ' + money(done) + ' done so far' : ''}</small>
+        </div>
+      </div>
+      <Reveal open={edit}>
+        <div className="rh-goal-edit">
+          <label>Weekly goal<input type="text" inputMode="numeric" value={draft} onChange={e => setDraft(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') save(); }} /></label>
+          <Button busy={busy} onClick={save}>Save</Button><Button kind="ghost" onClick={() => setEdit(false)}>Cancel</Button>
+        </div>
+      </Reveal>
+      <ul className="rh-pulse-days">
+        {days.map((d, i) => {
+          const v = view === 'booked' ? d.usd : d.doneUsd, all = d.n > 0 && d.done === d.n;
+          return (
+            <m.li key={d.date} className={(d.date === today ? 'is-today' : '') + (all ? ' is-done' : '')} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={Object.assign({}, SPRING, { delay: 0.05 * i })}>
+              <Ring value={v} max={perDay || 1} size={46} stroke={5} label={money(v) + ' ' + view + ' on ' + fromYmd(d.date).toLocaleDateString('en-US', { weekday: 'long' })}>
+                {all ? <Icon name="check" size={16} /> : <b>{fromYmd(d.date).toLocaleDateString('en-US', { weekday: 'narrow' })}</b>}
+              </Ring>
+              <b>{money(v)}</b>
+              <small>{d.n - d.est} {d.n - d.est === 1 ? 'job' : 'jobs'}</small>
+            </m.li>
+          );
+        })}
+      </ul>
+      <button type="button" className="rh-pulse-open" onClick={() => go('smjobs')}>Open Jobs<Icon name="chevron-right" size={16} /></button>
+    </Card>
+  );
+}

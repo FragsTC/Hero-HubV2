@@ -11,6 +11,9 @@ import { Checks } from './widgets/Checks.jsx';
 import { Schedule } from './widgets/Schedule.jsx';
 import { Weather } from './widgets/Weather.jsx';
 import { MyDay } from './widgets/MyDay.jsx';
+import { WeekPulse } from './widgets/WeekPulse.jsx';
+import { useResource } from './data/resource.js';
+import { weekJobs } from './data/loaders.js';
 import { firstName, greeting } from './util.js';
 
 const stagger = { hidden: {}, show: { transition: { staggerChildren: 0.06, delayChildren: 0.04 } } };
@@ -37,14 +40,18 @@ function Top() {
 
 export function Home() {
   const { signedIn, isManager } = useAuth();
+  // Week Pulse is revenue, so it only exists for people whose Jobs access covers the whole company.
+  const jobs = useResource(signedIn && isManager ? weekJobs : null);
+  const pulse = !!(isManager && jobs.data && jobs.data.can && jobs.data.all);
   if (!signedIn) return null;
   return (
     <LazyMotion features={domMax} strict>
       <MotionConfig reducedMotion="user">
         <LayoutGroup id="rh">
-          <div className={'rh ' + (isManager ? 'rh-mgr no-pulse' : 'rh-tech')}>
+          <div className={'rh ' + (isManager ? 'rh-mgr' + (pulse ? '' : ' no-pulse') : 'rh-tech')}>
             <Top />
             <m.div className="rh-grid" variants={stagger} initial="hidden" animate="show">
+              {pulse && <WeekPulse area="pulse" />}
               {!isManager && <MyDay area="myday" />}
               <NeedsYou area="needs" />
               {isManager && <Upsells area="ups" />}

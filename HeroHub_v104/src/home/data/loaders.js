@@ -246,3 +246,21 @@ export const myDay = {
     return { pw, insp, truck, inspected, state: !start ? 'none' : end ? 'ended' : 'on', startTs: start ? start.ts : 0, endTs: end ? end.ts : 0, startTruck: start ? start.truck : '' };
   }
 };
+
+// ---------- Week Pulse ----------
+// The weekly revenue goal, set by a manager from the card (app_settings 'home_week_goal', managers only by row level
+// security). Until someone sets one it is the figure Tim gave on 2026-12-15: $27,000 a week, Durham and Cary together.
+export const WEEK_GOAL_DEFAULT = 27000;
+export const weekGoal = {
+  key: 'week-goal',
+  async load(user) {
+    if (!isMgr(user)) return { amount: WEEK_GOAL_DEFAULT, set: false };
+    const r = one(await supabase().from('app_settings').select('value').eq('key', 'home_week_goal').maybeSingle());
+    const n = Number(r && r.value && r.value.amount);
+    return n > 0 ? { amount: n, set: true } : { amount: WEEK_GOAL_DEFAULT, set: false };
+  }
+};
+export async function saveWeekGoal(amount) {
+  const r = await supabase().from('app_settings').upsert({ key: 'home_week_goal', value: { amount }, updated_at: new Date().toISOString() }, { onConflict: 'key' });
+  if (r.error) throw r.error;
+}

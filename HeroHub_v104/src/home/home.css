@@ -200,7 +200,7 @@ button.rh-row-top:hover { background: var(--m-hover, var(--m-grey100)); }
 .rh-ring-s { font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .rh-ev { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 4px; border-top: 1px solid var(--rh-line); }
 .rh-ev:first-child { border-top: 0; }
-.rh-ev time { flex: none; width: 68px; font-size: 12.5px; font-weight: 600; color: var(--m-text-3); font-variant-numeric: tabular-nums; }
+.rh-ev time { flex: none; width: 68px; white-space: nowrap; font-size: 12.5px; font-weight: 600; color: var(--m-text-3); font-variant-numeric: tabular-nums; }
 .rh-ev > i { flex: none; width: 4px; align-self: stretch; margin: 4px 0; border-radius: 2px; }
 .rh-ev > i.is-off { width: 4px; }
 .rh-ev.is-more { min-height: 0; padding: 0; }
@@ -255,7 +255,45 @@ html[data-theme="dark"] .rh-card.rh-myday { background: #16283B; border-color: #
   .rh-myday-row { gap: 16px; }
   .rh-myday .rh-ring { transform: scale(.86); transform-origin: left center; margin-right: -18px; }
   .rh-myday-text h2 { font-size: 20px; }
-  .rh-ev time { width: 58px; }
+  .rh-ev time { width: 62px; font-size: 12px; }
 }
 .rh-wx-none { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
 .rh-wx-none p { margin: 0; font-size: 14px; color: var(--m-text-3); }
+
+/* ---------- Week pulse (navy, gold ring; green once over goal) ---------- */
+.rh-card.rh-pulse { background: #10202E; border-color: #10202E; color: #fff; --rh-gold: #E7B844; --rh-ok: #47D7BC; }
+html[data-theme="dark"] .rh-card.rh-pulse { background: #16283B; border-color: #24384F; }
+.rh .rh-pulse .rh-card-title, .rh .rh-pulse .rh-card-title h2, .rh-pulse .rh-card-title .rh-ic { color: #fff; }
+.rh-pulse .rh-ring-track { stroke: rgba(255, 255, 255, .14); }
+.rh-pulse .rh-ring-mid small { font-size: 12px; color: rgba(255, 255, 255, .7); }
+.rh-pulse .rh-hero .rh-ring-n { font-size: 30px; }
+.rh-pulse .rh-big { font-size: 44px; }
+.rh-pulse .rh-hero-text small { color: rgba(255, 255, 255, .86); display: inline-flex; align-items: center; gap: 4px; }
+.rh-pulse .rh-hero-text small.rh-dim { color: rgba(255, 255, 255, .66); }
+.rh-pulse .rh-pills { background: rgba(255, 255, 255, .1); }
+.rh-pulse .rh-pill { color: rgba(255, 255, 255, .72); }
+.rh-pulse .rh-pill.is-on { color: #10202E; }
+.rh-pulse .rh-pill-bg { background: #fff; }
+.rh-pencil { width: 32px; height: 32px; margin: -6px 0; border: 0; background: none; border-radius: 50%; color: inherit; opacity: .8; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+.rh-pencil:hover { background: rgba(255, 255, 255, .12); opacity: 1; }
+.rh-pulse .rh-reveal-in { padding: 0 0 4px; }
+.rh-goal-edit { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
+.rh-goal-edit label { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: rgba(255, 255, 255, .8); }
+.rh-goal-edit input { width: 150px; min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, .3); background: rgba(255, 255, 255, .08); color: #fff; font: 600 16px var(--m-font); }
+.rh-pulse .rh-btn.is-primary { background: #fff; color: #10202E; }
+.rh-pulse .rh-btn.is-ghost { border-color: rgba(255, 255, 255, .3); color: #fff; }
+.rh-pulse-days { list-style: none; margin: 0; padding: 14px 0 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; border-top: 1px solid rgba(255, 255, 255, .12); }
+.rh-pulse-days li { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.rh-pulse-days li > b { font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.rh-pulse-days li > small { font-size: 11.5px; color: rgba(255, 255, 255, .62); }
+.rh-pulse-days .rh-ring-mid b { font-size: 13px; font-weight: 700; color: rgba(255, 255, 255, .8); }
+.rh-pulse-days li.is-today .rh-ring-mid b { color: #fff; }
+.rh-pulse-days li.is-done .rh-ring-mid { color: var(--rh-ok); }
+.rh-pulse-open { align-self: flex-start; display: inline-flex; align-items: center; gap: 2px; min-height: 36px; margin: -4px 0 -6px -8px; padding: 0 6px 0 8px; border: 0; background: none;
+  border-radius: 10px; color: rgba(255, 255, 255, .86); font: 600 13.5px var(--m-font); cursor: pointer; }
+.rh-pulse-open:hover { background: rgba(255, 255, 255, .1); }
+.rh-pulse button:focus-visible { outline-color: #fff; }
+@media (max-width: 719px) {
+  .rh-pulse .rh-hero .rh-ring { transform: scale(.8); transform-origin: left center; margin: -12px -30px -12px 0; }
+  .rh-pulse .rh-big { font-size: 34px; }
+}
