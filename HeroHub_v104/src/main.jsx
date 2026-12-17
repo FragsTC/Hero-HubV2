@@ -14,6 +14,7 @@ import { getRouter, preRoute, registerScreen, isReactScreen, SCREENS } from './s
 import { Shell } from './shell/Shell.jsx';
 import { startUpsells } from './upsells/switch.js';
 import { startChecks } from './checks/start.js';
+import { startAnnouncements } from './announcements/start.js';
 
 const shell = window.hqShell = {
   ready: false,
@@ -95,6 +96,7 @@ function start() {
     shell.upsells = startUpsells();
     startCal();
     startJobs();
+    startAnnouncements(shell);
   } catch (e) {
     shell.error = e;
     console.warn('Hero HQ: the React shell did not start; the rest of the app keeps running', e);
