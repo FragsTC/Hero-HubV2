@@ -1,0 +1,31 @@
+/* Form parts for the pricing pages' sheets (src/lib/SheetParts.jsx). Square controls, 6 to 10px corners, no pills,
+   the app's --m-* tokens so dark mode and the Christmas theme follow. */
+.sp-fl { display: block; font-size: 13px; font-weight: 600; color: var(--m-text-2); }
+.sp-req { color: var(--rh-bad); font-style: normal; }
+.sp-hint { font-size: 12.5px; line-height: 1.4; color: var(--m-text-3); }
+.sp-field select { width: 100%; box-sizing: border-box; min-height: 44px; padding: 10px 12px; border-radius: var(--m-radius-sm, 10px); border: 1px solid var(--m-border-strong);
+  font: 15px var(--m-font, inherit); color: var(--m-text); background: var(--m-surface); background-image: none; }
+.sp-field input[type="date"] { font: 15px var(--m-font, inherit); color: var(--m-text); background: var(--m-surface); }
+.sp-field select:focus { outline: 2px solid var(--m-primary); outline-offset: -1px; border-color: transparent; }
+.sp-money { position: relative; display: block; }
+.sp-money i { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font-style: normal; color: var(--m-text-3); pointer-events: none; }
+.sp-field .sp-money input { padding-left: 26px; }
+.sp-opts { display: flex; flex-wrap: wrap; gap: 6px; }
+.sp-opt { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--m-border-strong); background: var(--m-surface);
+  color: var(--m-text); font: 500 14px var(--m-font, inherit); cursor: pointer; }
+.sp-opt .rh-ic { color: var(--m-text-3); }
+.sp-opt.is-on { border-color: var(--m-primary); background: var(--m-primary-light); color: var(--m-on-tint-primary, var(--m-primary-text)); font-weight: 600; }
+.sp-opt.is-on .rh-ic { color: inherit; }
+.sp-opt:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 2px; }
+.sp-checks { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 12px; }
+@media (max-width: 420px) { .sp-checks { grid-template-columns: 1fr; } }
+.sp-check { position: relative; display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 14.5px; color: var(--m-text); cursor: pointer; }
+.sp-check input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.sp-box { flex: none; width: 22px; height: 22px; border-radius: 6px; border: 1.5px solid var(--m-border-strong); display: inline-grid; place-items: center; background: var(--m-surface); }
+.sp-check input:checked + .sp-box { background: var(--m-primary); border-color: var(--m-primary); color: #fff; }
+.sp-check input:focus-visible + .sp-box { outline: 2px solid var(--m-primary); outline-offset: 2px; }
+.sp-tick { display: inline-grid; place-items: center; }
+.sp-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 520px) { .sp-two { grid-template-columns: 1fr; } }
+.sp-form { display: flex; flex-direction: column; gap: 14px; }
+.sp-danger.rh-btn { color: var(--m-on-tint-error, var(--rh-bad)); }

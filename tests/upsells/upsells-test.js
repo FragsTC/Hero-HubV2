@@ -380,7 +380,8 @@ const CASES = {
   async heroclub_sizes(browser) {
     for (const [vp, theme] of [[VP.phone, 'light'], [WIDE, 'light'], [VP.phone, 'dark'], [WIDE, 'dark']]) {
       const tag = vp.width + ' ' + theme;
-      const s = await signedInPage(browser, { viewport: vp, theme, fixtures: { staff: STAFF, tables: {}, rpc: {} } });
+      // The previous Hero Club page (?heroclub=old); tests/heroclub/rheroclub-test.js tests the React one.
+      const s = await signedInPage(browser, { viewport: vp, theme, init: () => { try { localStorage.setItem('hq-heroclub', 'old'); } catch (e) {} }, fixtures: { staff: STAFF, tables: {}, rpc: {} } });
       const p = s.page;
       await p.evaluate(() => { goTo('heroclub'); }); await wait(p, 700);
       // Phones: the sales tool opens from the last row, under the mockup's Home size and Visits a year cards.

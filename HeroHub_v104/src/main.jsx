@@ -27,6 +27,10 @@ import { startBoards } from './boards/start.js';
 import { startLogin } from './login/start.js';
 import { startPwLog } from './pwlog/start.js';
 import { startUniforms } from './uniforms/start.js';
+import { startBids } from './bids/start.js';
+import { startQuote } from './quote/start.js';
+import { startHeroClub } from './heroclub/start.js';
+import { startCalc } from './calc/start.js';
 
 const shell = window.hqShell = {
   ready: false,
@@ -128,6 +132,10 @@ function start() {
     startLogin(shell);
     startPwLog(shell);
     startUniforms(shell);
+    startBids(shell);
+    startQuote(shell);
+    startHeroClub(shell);
+    startCalc(shell);
   } catch (e) {
     shell.error = e;
     console.warn('Hero HQ: the React shell did not start; the rest of the app keeps running', e);
