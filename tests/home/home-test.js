@@ -37,9 +37,11 @@ const CASES = {
     const d = await open(browser, base + '?demo');
     const got = await cards(d.page);
     const legacy = await d.page.evaluate(() => [...document.querySelectorAll('#employee-dashboard > :not(#hq-home-root)')].filter(e => e.offsetParent !== null).length);
+    const surfaces = await d.page.evaluate(() => new Set([...document.querySelectorAll('#hq-home-root .rh-card')].map(c => getComputedStyle(c).backgroundColor)).size);
     await shot(d.page, 'manager');
     await d.close();
-    check(got.join() === 'needs,ups,checks,sched,weather', 'cards: ' + got.join());
+    check(got.join() === 'needs,weather,ups,checks,sched', 'cards: ' + got.join());
+    check(surfaces === 1, 'cards do not share one surface colour (' + surfaces + ' different)');
     check(legacy === 0, legacy + ' legacy cards still showing');
     check(!d.errors.length, d.errors.join(' | '));
   },
@@ -89,22 +91,107 @@ const CASES = {
     check(before > 1 && after === before - 1, 'checks out ' + before + ' -> ' + after);
     check(!d.errors.length, d.errors.join(' | '));
   },
-  // Everyone / Mine narrows the list and is remembered; picking a day moves the highlight and changes the agenda.
-  async pills_and_days(browser, base) {
+  // Needs you: Everyone / Mine narrows the list and is remembered; the Trucks tab shows only truck items, grouped
+  // under one heading per urgency, and no row repeats an "Overdue" badge.
+  async needs_filters(browser, base) {
     const d = await open(browser, base + '?demo');
-    const n = () => d.page.locator('[data-rh-card="needs"] .rh-count').innerText().then(Number);
+    const card = d.page.locator('[data-rh-card="needs"]');
+    const n = () => card.locator('.rh-count').innerText().then(Number);
     const all = await n();
-    await d.page.locator('[data-rh-card="needs"] .rh-pill', { hasText: 'Mine' }).click();
+    await card.locator('.rh-pill', { hasText: 'Mine' }).click();
     await d.page.waitForTimeout(700);
     const mine = await n(), saved = await d.page.evaluate(() => localStorage.getItem('hq-prio-who'));
-    const days = d.page.locator('[data-rh-card="sched"] .rh-day');
-    const was = await d.page.locator('[data-rh-card="sched"] .rh-day.is-on b').innerText();
-    await days.nth(4).click();
+    await card.locator('.rh-pill', { hasText: 'Trucks' }).click();
     await d.page.waitForTimeout(700);
-    const now = await d.page.locator('[data-rh-card="sched"] .rh-day.is-on b').innerText(), bg = await d.page.locator('[data-rh-card="sched"] .rh-day-bg').count();
+    const r = await d.page.evaluate(() => { const c = document.querySelector('[data-rh-card="needs"]'); return {
+      ids: [...c.querySelectorAll('[data-rh-row]')].map(x => x.getAttribute('data-rh-row')), heads: [...c.querySelectorAll('.rh-group-h')].map(h => h.textContent),
+      badges: c.querySelectorAll('.rh-chip').length, go: c.querySelectorAll('.rh-go').length }; });
     await d.close();
     check(mine < all && saved === 'me', 'needs ' + all + ' -> ' + mine + ', saved ' + saved);
-    check(bg === 1 && (now !== was || (await days.count()) === 5), 'day highlight ' + was + ' -> ' + now + ', ' + bg + ' highlights');
+    check(r.ids.length > 0 && r.ids.every(i => /^(truck-|insp|repair)/.test(i)), 'Trucks tab rows: ' + r.ids.join());
+    check(r.heads.length >= 1 && r.badges === 0 && r.go === r.ids.length, 'groups ' + r.heads.join(' / ') + ', badges ' + r.badges + ', open arrows ' + r.go);
+    check(!d.errors.length, d.errors.join(' | '));
+  },
+  // The calendar card is the team calendar: company events in their calendar colours, no ServiceMinder jobs even for
+  // someone with Jobs access. Next week loads, a picked event opens its details, and This week comes back.
+  async team_calendar(browser, base) {
+    const d = await open(browser, base + '?demo');
+    await d.page.evaluate(() => {
+      const c = window.HubDB.client, real = c.rpc.bind(c), n = new Date(); n.setHours(15, 0, 0, 0);
+      c.rpc = (name, args) => name === 'hub_sm_me' ? Promise.resolve({ data: { can: true, view: 'all' }, error: null })
+        : name === 'hub_sm_jobs' ? Promise.resolve({ data: [{ id: 'a', start: n.toISOString(), status: 1, service: '*Residential Appointment', total: 500, cust: { city: 'Durham' }, agents: [{ kind: 'truck', truck: 'Truck 1' }] }], error: null }) : real(name, args);
+      window.hqShell.refreshHome();
+    });
+    await d.page.waitForTimeout(3000);
+    const card = d.page.locator('[data-rh-card="sched"]');
+    const text = await card.innerText(), label = await card.locator('.rh-cal-bar b').innerText();
+    const evs = await card.locator('.rh-cal-ev').count(), legend = await card.locator('.rh-cal-legend li').count();
+    const tints = await d.page.evaluate(() => new Set([...document.querySelectorAll('[data-rh-card="sched"] .rh-cal-legend i')].map(e => getComputedStyle(e).backgroundColor)).size);
+    await card.locator('.rh-cal-ev').first().click();
+    await d.page.waitForTimeout(600);
+    const detail = await card.locator('[data-rh-detail]').count();
+    await card.getByRole('button', { name: 'Week after' }).click();
+    await d.page.waitForTimeout(1800);
+    const next = await card.locator('.rh-cal-bar b').innerText(), back = await card.getByRole('button', { name: 'This week' }).count();
+    await card.getByRole('button', { name: 'This week' }).click();
+    await d.page.waitForTimeout(1500);
+    const again = await card.locator('.rh-cal-bar b').innerText();
+    await shot(d.page, 'calendar');
+    await d.close();
+    check(/Team calendar/.test(text) && !/Appointment|\bjobs?\b/i.test(text), 'the calendar card still shows jobs: ' + text.slice(0, 200));
+    check(evs >= 1 && legend > 1 && tints > 1, evs + ' events, ' + legend + ' legend entries, ' + tints + ' colours');
+    check(detail === 1, 'picking an event did not open its details');
+    check(next !== label && back === 1 && again === label, 'weeks: ' + label + ' -> ' + next + ' -> ' + again);
+    check(!d.errors.length, d.errors.join(' | '));
+  },
+  // Card sizes: pick Large for Needs you. The card takes the full row, shows more rows, and the choice is saved under
+  // the "home" key of the person's preferences (hub_user_prefs). Reset puts the defaults back.
+  async card_sizes(browser, base) {
+    const d = await open(browser, base + '?demo');
+    const info = () => d.page.evaluate(() => { const c = document.querySelector('[data-rh-card="needs"]'), g = c.parentElement.getBoundingClientRect();
+      return { size: c.dataset.rhSize, share: Math.round(c.getBoundingClientRect().width / g.width * 100), rows: c.querySelectorAll('[data-rh-row]').length, pref: (window.hqPrefs.peek('home') || {}).sizes || null }; });
+    const before = await info();
+    await d.page.locator('[data-rh-sizes]').click();
+    await d.page.waitForTimeout(400);
+    const controls = await d.page.locator('#hq-home-root .rh-card .rh-pills[aria-label^="Size of"]').count(), cardsN = (await cards(d.page)).length;
+    await d.page.locator('[data-rh-card="needs"] .rh-pill', { hasText: /^L$/ }).click();
+    await d.page.waitForTimeout(1200);
+    const after = await info();
+    await shot(d.page, 'sizes');
+    await d.page.getByRole('button', { name: 'Reset' }).click();
+    await d.page.waitForTimeout(1000);
+    const reset = await info();
+    await d.close();
+    check(before.size === 'm' && before.share < 75, 'before ' + JSON.stringify(before));
+    check(controls === cardsN, controls + ' size controls for ' + cardsN + ' cards');
+    check(after.size === 'l' && after.share > 95 && after.rows > before.rows && after.pref && after.pref.needs === 'l', 'after ' + JSON.stringify(after));
+    check(reset.size === 'm' && reset.pref && !reset.pref.needs, 'reset ' + JSON.stringify(reset));
+    check(!d.errors.length, d.errors.join(' | '));
+  },
+  // Work weather takes its panel from the sky, and Upsells / Checks never show a bare dash or an empty card.
+  async weather_and_rings(browser, base) {
+    const d = await open(browser, base + '?demo', { reduce: true });
+    const paint = code => d.page.evaluate(code => {
+      const now = new Date(); now.setMinutes(0, 0, 0);
+      const iso = x => new Date(x.getTime() - x.getTimezoneOffset() * 60000).toISOString().slice(0, 16), time = [], c = [], t = [], pop = [], g = [];
+      for (let i = 0; i < 12; i++) { time.push(iso(new Date(now.getTime() + i * 3600000))); c.push(code); t.push(50); pop.push(code >= 51 ? 80 : 5); g.push(10); }
+      window.hqWeatherCard.paint({ savedAt: Date.now(), locationLabel: 'Durham, NC', current: { temperature_2m: 50, weather_code: code, wind_speed_10m: 8 },
+        hourly: { time, weather_code: c, temperature_2m: t, precipitation_probability: pop, wind_gusts_10m: g },
+        daily: { time: [0, 1, 2].map(i => iso(new Date(now.getTime() + i * 86400000)).slice(0, 10)), weather_code: [code, 61, 0], temperature_2m_max: [55, 50, 60], temperature_2m_min: [40, 38, 37] } }, false);
+    }, code);
+    const sky = () => d.page.evaluate(() => { const e = document.querySelector('[data-rh-sky]'); return e ? { s: e.getAttribute('data-rh-sky'), bg: getComputedStyle(e).backgroundImage, anim: getComputedStyle(e.querySelector('.rh-wx-sheen')).animationName,
+      hi: document.querySelectorAll('.rh-wx-hours li.is-hi').length } : null; });
+    // The legacy loader can repaint "no forecast" while its own fetch fails here, so paint until the card has it.
+    const until = async (code, word) => { for (let i = 0; i < 8; i++) { await paint(code); await d.page.waitForTimeout(600); const v = await sky(); if (v && v.s.indexOf(word) === 0) return v; } return sky(); };
+    const clear = await until(0, 'clear'), storm = await until(95, 'storm');
+    const rings = await d.page.evaluate(() => ({ ups: document.querySelector('[data-rh-card="ups"] .rh-ring-mid').textContent, chk: document.querySelector('[data-rh-card="checks"] .rh-ring-mid').textContent,
+      key: document.querySelectorAll('[data-rh-card="checks"] .rh-key li').length, month: document.querySelectorAll('[data-rh-card="ups"] .rh-month-day').length, say: document.querySelector('[data-rh-card="ups"] .rh-month-say').textContent }));
+    await d.close();
+    check(clear && /^clear /.test(clear.s) && storm && /^storm /.test(storm.s) && clear.bg !== storm.bg, 'sky ' + JSON.stringify([clear && clear.s, storm && storm.s]));
+    check(clear.hi === 0 && storm.hi > 0, 'rain hours highlighted: clear ' + clear.hi + ', storm ' + storm.hi);
+    check(storm.anim === 'none', 'the sheen still moves with reduce motion on: ' + storm.anim);
+    check(!/\u2014/.test(rings.ups) && /\d/.test(rings.ups) && /\d/.test(rings.chk), 'ring middles: ' + JSON.stringify(rings));
+    check(rings.key === 3 && rings.month >= 28 && rings.say.length > 10, 'labels: ' + JSON.stringify(rings));
     check(!d.errors.length, d.errors.join(' | '));
   },
   // ?home=old shows the previous Home on this device; the switch brings the new one back without a reload.

@@ -7,7 +7,8 @@ import { useAuth } from '../../shell/AuthContext.jsx';
 import { mutate, reload, useResource } from '../data/resource.js';
 import { checksOut, receiveCheck } from '../data/loaders.js';
 import { go, snack } from '../data/legacy.js';
-import { Button, Calm, Card, LinkButton, Loading, Row, SPRING, Stale, Ticker } from '../ui/index.jsx';
+import { Button, Card, Icon, LinkButton, Loading, Ring, Row, SPRING, Stale, Ticker } from '../ui/index.jsx';
+import { useSize } from '../sizes.jsx';
 import { daysBetween, errText, firstName, money, plural, shortDate, ymd } from '../util.js';
 
 function age(c, t) { return Math.max(0, daysBetween(c.date || t, t)); }
@@ -15,6 +16,7 @@ function tone(c, t) { return c.remindOn && c.remindOn < t ? 'bad' : age(c, t) >=
 
 export function Checks({ area }) {
   const { user, isManager } = useAuth();
+  const size = useSize(area), max = size === 's' ? 3 : size === 'm' ? 4 : 7;
   const state = useResource(checksOut);
   const [open, setOpen] = useState(null);
   const [busy, setBusy] = useState(null);
@@ -22,7 +24,7 @@ export function Checks({ area }) {
   const rows = useMemo(() => (state.data || []).filter(c => isManager || c.by === user.uid)
     .sort((a, b) => (tone(b, t) === 'bad') - (tone(a, t) === 'bad') || age(b, t) - age(a, t)), [state.data, isManager, user.uid, t]);
   const sum = rows.reduce((a, c) => a + c.amount, 0);
-  const late = rows.filter(c => tone(c, t) === 'bad').length;
+  const late = rows.filter(c => tone(c, t) === 'bad').length, aging = rows.filter(c => tone(c, t) === 'warn').length, fresh = rows.length - late - aging;
 
   async function receive(c) {
     setBusy(c.id);
@@ -42,45 +44,68 @@ export function Checks({ area }) {
   const first = state.data === undefined;
   return (
     <Card area={area} title={isManager ? 'Checks' : 'My checks'} icon="cheque" count={late} tone={late ? 'alert' : ''} action={<LinkButton onClick={() => go('checks')}>Open</LinkButton>}>
-      {first ? <Loading /> : !rows.length ? <Calm sub={isManager ? 'Every check logged has been received.' : 'Nothing to bring to the office.'}>{isManager ? 'No checks waiting' : 'No checks to turn in'}</Calm> : (
-        <>
-          <div className="rh-hero is-flat">
-            <div className="rh-hero-text">
-              <Ticker value={sum} format={n => money(n)} className="rh-big" />
-              <small>{plural(rows.length, 'check')} {isManager ? 'not received' : 'to turn in'}{late ? ' \u00b7 ' + late + ' overdue' : ''}</small>
+      {first ? <Loading /> : !rows.length ? (
+        // Nothing out: a closed green ring and one line, so the card still reads as a finished state.
+        <div className="rh-hero is-done">
+          <Ring value={1} max={1} size={104} stroke={10} label="Every check has been received"><Icon name="tick" size={34} /></Ring>
+          <div className="rh-hero-text">
+            <span className="rh-big">$0</span>
+            <small>{isManager ? 'No checks waiting' : 'No checks to turn in'}</small>
+            <small className="rh-dim">{isManager ? 'Every check logged has been received.' : 'Nothing to bring to the office.'}</small>
+          </div>
+        </div>
+      ) : (
+        <div className="rh-split">
+          <div className="rh-split-a">
+            <div className="rh-hero">
+              {/* The ring is the share of checks that are not overdue; the middle is how many are out. */}
+              <Ring value={rows.length - late} max={rows.length} size={104} stroke={10} color="var(--rh-ok)" label={plural(rows.length, 'check') + ' out, ' + late + ' overdue'}>
+                <b className="rh-ring-n">{rows.length}</b><small className="rh-ring-l">{rows.length === 1 ? 'check' : 'checks'}</small>
+              </Ring>
+              <div className="rh-hero-text">
+                <Ticker value={sum} format={n => money(n)} className="rh-big" />
+                <small>{isManager ? 'not received yet' : 'to turn in'}</small>
+                {late ? <small className="rh-bad-t">{late} overdue</small> : <small className="rh-dim">None overdue</small>}
+              </div>
             </div>
-          </div>
-          <div className="rh-dots is-checks" role="img" aria-label={plural(rows.length, 'check') + ' out, ' + late + ' overdue'}>
-            {rows.slice(0, 40).map((c, i) => (
-              <m.button type="button" key={c.id} className={'rh-checkdot is-' + tone(c, t) + (open === c.id ? ' is-on' : '')} aria-label={money(c.amount) + ' from ' + c.customer + ', out ' + plural(age(c, t), 'day')}
-                onClick={() => setOpen(open === c.id ? null : c.id)} layout initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }} whileTap={{ scale: 0.85 }}
-                transition={Object.assign({}, SPRING, { delay: Math.min(0.3, i * 0.02) })} />
-            ))}
-          </div>
-          <ul className="rh-list">
-            <AnimatePresence initial={false} mode="popLayout">
-              {rows.slice(0, 4).concat(rows.slice(4).filter(c => c.id === open)).map(c => (
-                <Row key={c.id} id={c.id} open={open === c.id} onToggle={() => setOpen(open === c.id ? null : c.id)} tone={tone(c, t) === 'bad' ? 'bad' : ''}
-                  lead={<span className={'rh-dot is-' + tone(c, t)} />} title={c.customer || 'Check'}
-                  meta={(tone(c, t) === 'bad' ? 'Overdue \u00b7 ' : '') + (isManager && c.byName ? firstName(c.byName) + ' \u00b7 ' : '') + (age(c, t) === 0 ? 'Today' : 'Out ' + plural(age(c, t), 'day'))}
-                  end={<b className="rh-amt">{money(c.amount)}</b>}>
-                  <dl className="rh-facts">
-                    <div><dt>Amount</dt><dd>{money(c.amount, true)}</dd></div>
-                    {c.no && <div><dt>Check number</dt><dd>{c.no}</dd></div>}
-                    {c.date && <div><dt>Collected</dt><dd>{shortDate(c.date)}{c.byName ? ' by ' + c.byName : ''}</dd></div>}
-                    {c.remindOn && <div><dt>Remind on</dt><dd>{shortDate(c.remindOn)}</dd></div>}
-                    {c.note && <div><dt>Note</dt><dd>{c.note}</dd></div>}
-                  </dl>
-                  <div className="rh-acts">
-                    {isManager && <Button icon="check" busy={busy === c.id} onClick={() => receive(c)}>Mark received</Button>}
-                    <Button kind="ghost" onClick={() => go('checks', () => { if (window.hqChecks && window.hqChecks.open) window.hqChecks.open(c.id); })}>Open check</Button>
-                  </div>
-                </Row>
+            <div className="rh-dots is-checks" role="group" aria-label={plural(rows.length, 'check') + ' out. Pick one to open it.'}>
+              {rows.slice(0, 40).map((c, i) => (
+                <m.button type="button" key={c.id} className={'rh-checkdot is-' + tone(c, t) + (open === c.id ? ' is-on' : '')} aria-label={money(c.amount) + ' from ' + c.customer + ', out ' + plural(age(c, t), 'day')}
+                  title={(c.customer || 'Check') + ', ' + money(c.amount) + ', out ' + plural(age(c, t), 'day')}
+                  onClick={() => setOpen(open === c.id ? null : c.id)} layout initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }} whileTap={{ scale: 0.85 }}
+                  transition={Object.assign({}, SPRING, { delay: Math.min(0.3, i * 0.02) })} />
               ))}
-            </AnimatePresence>
-          </ul>
-          {rows.length > 4 && <button type="button" className="rh-more" onClick={() => go('checks')}>{rows.length - 4} more on the Checks page</button>}
-        </>
+            </div>
+            <ul className="rh-key" aria-label="What the dots mean">
+              {[['ok', 'Under a week', fresh], ['warn', '7 days or more', aging], ['bad', 'Overdue', late]].map(k => <li key={k[0]} className={k[2] ? '' : 'is-none'}><i className={'rh-dot is-' + k[0]} />{k[1]}<b>{k[2]}</b></li>)}
+            </ul>
+          </div>
+          <div className="rh-split-b">
+            <ul className="rh-list">
+              <AnimatePresence initial={false} mode="popLayout">
+                {rows.slice(0, max).concat(rows.slice(max).filter(c => c.id === open)).map(c => (
+                  <Row key={c.id} id={c.id} open={open === c.id} onToggle={() => setOpen(open === c.id ? null : c.id)} tone={tone(c, t) === 'bad' ? 'bad' : ''}
+                    lead={<span className={'rh-dot is-' + tone(c, t)} />} title={c.customer || 'Check'}
+                    meta={(isManager && c.byName ? firstName(c.byName) + ' \u00b7 ' : '') + (age(c, t) === 0 ? 'Today' : 'Out ' + plural(age(c, t), 'day'))}
+                    end={<b className="rh-amt">{money(c.amount)}</b>}>
+                    <dl className="rh-facts">
+                      <div><dt>Amount</dt><dd>{money(c.amount, true)}</dd></div>
+                      {c.no && <div><dt>Check number</dt><dd>{c.no}</dd></div>}
+                      {c.date && <div><dt>Collected</dt><dd>{shortDate(c.date)}{c.byName ? ' by ' + c.byName : ''}</dd></div>}
+                      {c.remindOn && <div><dt>Remind on</dt><dd>{shortDate(c.remindOn)}</dd></div>}
+                      {c.note && <div><dt>Note</dt><dd>{c.note}</dd></div>}
+                    </dl>
+                    <div className="rh-acts">
+                      {isManager && <Button icon="check" busy={busy === c.id} onClick={() => receive(c)}>Mark received</Button>}
+                      <Button kind="ghost" onClick={() => go('checks', () => { if (window.hqChecks && window.hqChecks.open) window.hqChecks.open(c.id); })}>Open check</Button>
+                    </div>
+                  </Row>
+                ))}
+              </AnimatePresence>
+            </ul>
+            {rows.length > max && <button type="button" className="rh-more" onClick={() => go('checks')}>{rows.length - max} more on the Checks page</button>}
+          </div>
+        </div>
       )}
       <Stale state={state} />
     </Card>

@@ -6,6 +6,7 @@
 import React, { useEffect, useRef } from 'react';
 import { AnimatePresence, useReducedMotion, useSpring } from 'motion/react';
 import * as m from 'motion/react-m';
+import { useSizes } from '../sizes.jsx';
 
 export const SPRING = { type: 'spring', stiffness: 380, damping: 32, mass: 0.9 };
 export const SOFT = { type: 'spring', stiffness: 170, damping: 24 };
@@ -16,22 +17,24 @@ export function Icon({ name, size = 20, className }) {
 }
 
 const cardIn = { hidden: { opacity: 0, y: 14 }, show: { opacity: 1, y: 0, transition: SOFT } };
-// One bento card. `area` places it on the grid (home.css); `note` is the small line under the title.
+// One bento card. `area` names it: that sets where it sits, and which size (S / M / L) the person chose for it.
+// While sizes are being changed, the header shows the three sizes; the highlight slides between them.
 export function Card({ area, title, icon, count, tone, note, action, children, className, label }) {
+  const { size, setSize, edit } = useSizes();
+  const sz = size(area);
   return (
-    <m.section className={'rh-card rh-a-' + area + (tone ? ' is-' + tone : '') + (className ? ' ' + className : '')} variants={cardIn} aria-label={label || title} data-rh-card={area}>
-      {(title || action) && (
-        <header className="rh-card-head">
-          <div className="rh-card-title">
-            {icon && <Icon name={icon} size={20} />}
-            <h2>{title}</h2>
-            <AnimatePresence initial={false}>
-              {count > 0 && <m.span key="n" className="rh-count" initial={{ scale: 0.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.5, opacity: 0 }} transition={SPRING}>{count}</m.span>}
-            </AnimatePresence>
-          </div>
-          {action}
-        </header>
-      )}
+    <m.section layout="position" className={'rh-card rh-a-' + area + ' rh-s-' + sz + (tone ? ' is-' + tone : '') + (className ? ' ' + className : '')} variants={cardIn}
+      transition={SPRING} aria-label={label || title} data-rh-card={area} data-rh-size={sz}>
+      <header className="rh-card-head">
+        <div className="rh-card-title">
+          {icon && <Icon name={icon} size={20} />}
+          <h2>{title}</h2>
+          <AnimatePresence initial={false}>
+            {count > 0 && <m.span key="n" className="rh-count" initial={{ scale: 0.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.5, opacity: 0 }} transition={SPRING}>{count}</m.span>}
+          </AnimatePresence>
+        </div>
+        {edit ? <Pills id={'size-' + area} label={'Size of ' + (label || title)} value={sz} onChange={s => setSize(area, s)} options={[{ id: 's', label: 'S' }, { id: 'm', label: 'M' }, { id: 'l', label: 'L' }]} /> : action}
+      </header>
       {note && <p className="rh-card-note">{note}</p>}
       {children}
     </m.section>

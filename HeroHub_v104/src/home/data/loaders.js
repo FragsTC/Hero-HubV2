@@ -143,35 +143,86 @@ export function workWeek() {
   const mon = addDays(dow === 0 ? 1 : dow === 6 ? 2 : 1 - dow, d);
   return [0, 1, 2, 3, 4].map(i => ymd(addDays(i, mon)));
 }
-// Company calendar events and who is off, for each day of the work week. Managers see pending requests too; everyone
-// else gets approved time off by name only (hub_team_time_off), exactly as on the Calendar page.
-export const weekSchedule = {
-  key: 'week-schedule', tables: ['hub_calendar_events', 'hub_time_off_requests'],
-  async load(user) {
-    const days = workWeek(), from = days[0], to = days[4];
-    const M = window.hqCalModel, dark = document.documentElement.getAttribute('data-theme') === 'dark';
-    const color = e => { try { const k = M.colorKey(e); return M.PAL[k][dark ? 2 : 1]; } catch (x) { return ''; } };
-    const ev = (await hubdb().list('hub_calendar_events')) || [];
-    let off = [];
-    if (isMgr(user)) {
-      const r = rows(await supabase().from('hub_time_off_requests').select('id, status, data').in('status', ['approved', 'pending']));
-      off = r.map(x => { const d = x.data || {}; return { name: d.employee || '', pending: x.status === 'pending', sick: d.type === 'sick', dates: Array.isArray(d.dates) ? d.dates : (d.date ? [d.date] : []) }; })
-        .filter(x => !(x.sick && x.pending));
-    } else {
-      const r = rows(await supabase().rpc('hub_team_time_off', { p_from: from, p_to: to }));
-      off = r.filter(x => x.kind === 'off').map(x => ({ name: x.name || '', pending: false, dates: (x.dates || []).map(String) }));
+// The Monday of the week the Schedule card opens on, and the Monday `n` weeks either side of one.
+export function thisMonday() { return workWeek()[0]; }
+export function shiftWeek(mon, n) { return ymd(addDays(n * 7, new Date(mon + 'T12:00:00'))); }
+const TYPE_LABEL = { meeting: 'Meeting', training: 'Training', holiday: 'Holiday', event: 'Company event', other: 'Other', weather: 'Weather', outlook: 'Outlook meeting' };
+// The team calendar for one week (Monday to Sunday), the same four sources the Calendar page reads:
+//   hub_calendar_events (company events, training, holidays, weather calls), hub_calendar_settings (what each colour
+//   means), hub_meetings (a manager's own Outlook meetings, managers only) and time off (managers read the requests,
+//   everyone else gets approved time off by name through the hub_team_time_off rpc). No ServiceMinder jobs here.
+// Each item: { id, kind, type, label, title, date, s, e (minutes, null = all day), note, place, ck (colour key) }.
+const weeks = new Map();
+export function teamWeek(mon) {
+  if (weeks.has(mon)) return weeks.get(mon);
+  const current = mon === thisMonday();
+  const res = {
+    key: 'team-week-' + mon, tables: ['hub_calendar_events', 'hub_time_off_requests', 'hub_meetings'], keep: current, maxAge: 120000,
+    async load(user) {
+      const days = [0, 1, 2, 3, 4, 5, 6].map(i => ymd(addDays(i, new Date(mon + 'T12:00:00')))), from = days[0], to = days[6];
+      const M = window.hqCalModel, mgr = isMgr(user);
+      const ck = e => { try { return M.colorKey(e); } catch (x) { return 'blue'; } };
+      const mins = v => { try { return M.toMin(v); } catch (x) { return null; } };
+      const items = [];
+      ((await hubdb().list('hub_calendar_events')) || []).forEach(e => {
+        if (!e || !e.date || e.date < from || e.date > to) return;
+        const wx = e.type === 'weather', hol = e.type === 'holiday';
+        let s = e.allDay ? null : mins(e.start), en = e.allDay ? null : mins(e.end);
+        if (wx && e.scope === 'delay' && e.startTime) { s = null; en = null; }
+        if (s != null && (en == null || en <= s)) en = s + 60;
+        items.push({
+          id: 'ev-' + e.id, kind: wx ? 'weather' : hol ? 'holiday' : 'event', type: e.type || 'event', label: TYPE_LABEL[e.type] || 'Company event',
+          title: wx ? (e.scope === 'delay' ? 'Late start' + (mins(e.startTime) != null ? ', ' + minClock(mins(e.startTime)) : '') : e.scope === 'half' ? 'Weather, rest of day' : 'Weather day') + (e.reasonLabel ? ': ' + e.reasonLabel : '') : (e.title || TYPE_LABEL[e.type] || 'Event'),
+          date: e.date, s, e: en, note: e.note || '', place: '', ck: wx ? 'wx' : hol ? 'hol' : ck(e), people: Array.isArray(e.people) ? e.people.length : 0
+        });
+      });
+      // What each colour means, as set on the Calendar page. Missing = the built-in names.
+      let names = {};
+      try { const r = await supabase().from('hub_calendar_settings').select('color_names').eq('id', 1).maybeSingle(); if (r && !r.error && r.data && r.data.color_names) names = r.data.color_names; } catch (x) { /* built-in names */ }
+      if (mgr) {
+        // A manager's own Outlook meetings. Until that table exists (or if it errors) the card simply has none.
+        try {
+          const cols = 'id, owner, title, starts_at, ends_at, all_day, place, people, outlook_id, deleted';
+          const q = c => supabase().from('hub_meetings').select(c).eq('deleted', false).gte('starts_at', from + 'T00:00:00').lte('starts_at', to + 'T23:59:59');
+          let r = await q(cols + ', color');
+          if (r && r.error && /color/.test(r.error.message || '')) r = await q(cols);
+          ((r && !r.error && r.data) || []).forEach(x => {
+            if (!x || !x.starts_at) return;
+            const a = new Date(x.starts_at), b = new Date(x.ends_at || x.starts_at), s = a.getHours() * 60 + a.getMinutes();
+            const e = ymd(b) === ymd(a) ? b.getHours() * 60 + b.getMinutes() : 24 * 60 - 1;
+            items.push({ id: 'mt-' + x.id, kind: 'meeting', type: 'outlook', label: 'Outlook meeting', title: x.title || 'Meeting', date: ymd(a), s: x.all_day ? null : s, e: x.all_day ? null : Math.max(e, s + 15),
+              note: '', place: x.place || '', ck: x.color && M.PAL[x.color] ? x.color : 'sky', people: Array.isArray(x.people) ? x.people.length : 0 });
+          });
+        } catch (x) { /* no meetings table yet */ }
+      }
+      let off = [];
+      if (mgr) {
+        const r = rows(await supabase().from('hub_time_off_requests').select('id, status, data').in('status', ['approved', 'pending']));
+        off = r.map(x => { const d = x.data || {}; return { name: d.employee || '', pending: x.status === 'pending', sick: d.type === 'sick', dates: Array.isArray(d.dates) ? d.dates : (d.date ? [d.date] : []) }; })
+          .filter(x => !(x.sick && x.pending));
+      } else {
+        const r = rows(await supabase().rpc('hub_team_time_off', { p_from: from, p_to: to }));
+        off = r.filter(x => x.kind === 'off').map(x => ({ name: x.name || '', pending: false, dates: (x.dates || []).map(String) }));
+      }
+      const order = (a, b) => (a.s == null ? -1 : a.s) - (b.s == null ? -1 : b.s) || a.title.localeCompare(b.title);
+      if (current) { // one week is kept on the device; drop copies of weeks gone by
+        try { Object.keys(localStorage).filter(k => /^hq-rhome:.*:team-week-/.test(k) && k.slice(-10) !== mon).forEach(k => localStorage.removeItem(k)); } catch (x) { /* nothing kept */ }
+      }
+      return {
+        mon, names,
+        days: days.map(date => ({
+          date, items: items.filter(i => i.date === date).sort(order),
+          off: off.filter(o => o.dates.indexOf(date) >= 0).map(o => ({ name: o.name, pending: o.pending })).sort((a, b) => a.name.localeCompare(b.name))
+        }))
+      };
     }
-    return days.map(date => ({
-      date,
-      events: ev.filter(e => e && e.date === date).map(e => ({
-        id: e.id, title: e.type === 'weather' ? (e.scope === 'delay' ? 'Late start' : e.scope === 'half' ? 'Weather, rest of day' : 'Weather day') : (e.title || 'Event'),
-        type: e.type || 'event', start: e.allDay ? '' : (e.start || ''), end: e.allDay ? '' : (e.end || ''), note: e.note || '', color: color(e),
-        people: Array.isArray(e.people) ? e.people.length : 0
-      })).sort((a, b) => String(a.start || '00').localeCompare(String(b.start || '00'))),
-      off: off.filter(o => o.dates.indexOf(date) >= 0).map(o => ({ name: o.name, pending: o.pending })).sort((a, b) => a.name.localeCompare(b.name))
-    }));
-  }
-};
+  };
+  weeks.set(mon, res);
+  return res;
+}
+// "9:00 AM" from minutes after midnight, and "9 – 10:30 AM" for a span.
+export function minClock(n) { const h = Math.floor(n / 60), m = n % 60; return (h % 12 || 12) + (m ? ':' + String(m).padStart(2, '0') : '') + (h >= 12 ? ' PM' : ' AM'); }
+export function minRange(a, b) { try { return window.hqCalModel.range(a, b); } catch (x) { return minClock(a) + ' \u2013 ' + minClock(b); } }
 
 // ---------- ServiceMinder jobs (pilot list only) ----------
 // hub_sm_me is the gate, checked on the server; anyone not on the list gets { can: false } and no jobs call is made.

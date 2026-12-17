@@ -45,14 +45,14 @@ export function MyDay({ area }) {
   if (d.state === 'on') {
     const hours = (Date.now() - d.startTs) / 3600000;
     return (
-      <Card area={area} className="rh-myday is-on" label="My day">
+      <Card area={area} className="rh-myday is-on" title="My day" icon="sunrise">
         <div className="rh-myday-row">
-          <Ring value={Math.min(hours, 8)} max={8} size={132} stroke={10} color="#fff" label={'On the clock ' + Math.floor(hours) + ' hours'}>
+          <Ring value={Math.min(hours, 8)} max={8} size={132} stroke={10} color="var(--rh-ok)" label={'On the clock ' + Math.floor(hours) + ' hours'}>
             <Clock since={d.startTs} />
           </Ring>
           <div className="rh-myday-text">
             <span className="rh-live"><i />On the clock since {hm(d.startTs)}</span>
-            <h2>{truck ? truck : firstName(user.username)}</h2>
+            <h3>{truck ? truck : firstName(user.username)}</h3>
             <m.button type="button" className="rh-hbtn" whileTap={{ scale: 0.96 }} transition={SPRING} onClick={() => openForm('end')}><Icon name="sunset" size={20} />End my day</m.button>
           </div>
         </div>
@@ -64,14 +64,14 @@ export function MyDay({ area }) {
   const done = steps.filter(s => s[1]).length;
   const ended = d.state === 'ended';
   return (
-    <Card area={area} className="rh-myday" label="My day">
+    <Card area={area} className="rh-myday" title="My day" icon="sunrise">
       <div className="rh-myday-row">
-        <Ring value={ended ? 3 : done} max={3} size={132} stroke={10} color="#fff" label={ended ? 'Day ended' : done + ' of 3 done'}>
-          <b className="rh-ring-n">{ended ? <Icon name="check" size={34} /> : done + '/3'}</b>
+        <Ring value={ended ? 3 : done} max={3} size={132} stroke={10} color="var(--rh-navy)" label={ended ? 'Day ended' : done + ' of 3 done'}>
+          <b className="rh-ring-n">{ended ? <Icon name="tick" size={34} /> : done + '/3'}</b>
         </Ring>
         <div className="rh-myday-text">
           <span className="rh-live is-idle"><i />{ended ? 'Day ended at ' + hm(d.endTs) : 'Not started yet'}</span>
-          <h2>{ended ? 'Nice work, ' + firstName(user.username) : truck ? truck + ' today' : 'Morning checklist'}</h2>
+          <h3>{ended ? 'Nice work, ' + firstName(user.username) : truck ? truck + ' today' : 'Morning checklist'}</h3>
           {!ended && <ul className="rh-steps">{steps.map((s, i) => <Step key={s[0]} done={s[1]} i={i}>{s[0]}</Step>)}</ul>}
           {ended && <p className="rh-myday-sum">On the clock {hm(d.startTs)} to {hm(d.endTs)}, {parts(d.endTs - d.startTs)[0]} h {Number(parts(d.endTs - d.startTs)[1])} min.</p>}
           <m.button type="button" className={'rh-hbtn' + (ended ? ' is-quiet' : '')} whileTap={{ scale: 0.96 }} transition={SPRING} onClick={() => openForm('start')}><Icon name="sunrise" size={20} />{ended ? 'Start again' : 'Start my day'}</m.button>

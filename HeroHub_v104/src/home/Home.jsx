@@ -15,12 +15,14 @@ import { WeekPulse } from './widgets/WeekPulse.jsx';
 import { useResource } from './data/resource.js';
 import { weekJobs } from './data/loaders.js';
 import { firstName, greeting } from './util.js';
+import { SizeProvider, useSizes } from './sizes.jsx';
 
 const stagger = { hidden: {}, show: { transition: { staggerChildren: 0.06, delayChildren: 0.04 } } };
 
 function Top() {
   const { user } = useAuth();
   const [spin, setSpin] = useState(false);
+  const { edit, setEdit, reset, changed } = useSizes();
   const today = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
   function refresh() {
     setSpin(true); refreshAll();
@@ -31,11 +33,20 @@ function Top() {
     <header className="rh-top">
       <div><small>{today}</small><h1>{greeting()}{user.username ? ', ' + firstName(user.username) : ''}</h1></div>
       <div className="rh-top-acts">
-        <button type="button" className="rh-icon-btn" onClick={() => { if (window.HHScan) window.HHScan.open('sheet'); }}><Icon name="qr-code" size={18} /><span className="rh-hide-sm">Scan tool</span></button>
+        {edit && changed && <button type="button" className="rh-icon-btn" onClick={reset}>Reset</button>}
+        <button type="button" className={'rh-icon-btn' + (edit ? ' is-on' : '')} onClick={() => setEdit(!edit)} aria-pressed={edit} data-rh-sizes>
+          <Icon name={edit ? 'check' : 'layout-grid'} size={18} /><span className="rh-hide-sm">{edit ? 'Done' : 'Card sizes'}</span></button>
+        {!edit && <button type="button" className="rh-icon-btn" onClick={() => { if (window.HHScan) window.HHScan.open('sheet'); }}><Icon name="qr-code" size={18} /><span className="rh-hide-sm">Scan tool</span></button>}
         <button type="button" className={'rh-icon-btn is-round' + (spin ? ' is-spin' : '')} onClick={refresh} aria-label="Refresh Home"><Icon name="refresh" size={18} /></button>
       </div>
     </header>
   );
+}
+
+function Hint() {
+  const { edit } = useSizes();
+  if (!edit) return null;
+  return <p className="rh-hint" role="status">Pick Small, Medium or Large on each card. Your choices are saved to your account and follow you to every device.</p>;
 }
 
 export function Home() {
@@ -48,20 +59,27 @@ export function Home() {
     <LazyMotion features={domMax} strict>
       <MotionConfig reducedMotion="user">
         <LayoutGroup id="rh">
-          <div className={'rh ' + (isManager ? 'rh-mgr' + (pulse ? '' : ' no-pulse') : 'rh-tech')}>
-            <Top />
-            <m.div className="rh-grid" variants={stagger} initial="hidden" animate="show">
-              {pulse && <WeekPulse area="pulse" />}
-              {!isManager && <MyDay area="myday" />}
-              <NeedsYou area="needs" />
-              {isManager && <Upsells area="ups" />}
-              {isManager && <Checks area="checks" />}
-              <Schedule area="sched" />
-              <Weather area="weather" />
-              {!isManager && <Upsells area="ups" />}
-              {!isManager && <Checks area="checks" />}
-            </m.div>
-          </div>
+          <SizeProvider role={isManager ? (pulse ? 'manager' : 'manager-lite') : 'tech'}>
+            <div className={'rh ' + (isManager ? 'rh-mgr' : 'rh-tech')}>
+              <Top />
+              <Hint />
+              {/* Source order is the reading order on a phone. On wider screens each card takes 4, 8 or 12 of 12 columns. */}
+              <m.div className="rh-grid" variants={stagger} initial="hidden" animate="show">
+                {pulse && <WeekPulse area="pulse" />}
+                {isManager && pulse && <Weather area="weather" />}
+                {!isManager && <MyDay area="myday" />}
+                <NeedsYou area="needs" />
+                {isManager && !pulse && <Weather area="weather" />}
+                {isManager && <Upsells area="ups" />}
+                {isManager && pulse && <Schedule area="sched" />}
+                {isManager && <Checks area="checks" />}
+                {!pulse && <Schedule area="sched" />}
+                {!isManager && <Weather area="weather" />}
+                {!isManager && <Upsells area="ups" />}
+                {!isManager && <Checks area="checks" />}
+              </m.div>
+            </div>
+          </SizeProvider>
         </LayoutGroup>
       </MotionConfig>
     </LazyMotion>
