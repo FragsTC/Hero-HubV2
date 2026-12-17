@@ -14,6 +14,7 @@ import { getRouter, preRoute, registerScreen, isReactScreen, SCREENS } from './s
 import { Shell } from './shell/Shell.jsx';
 import { startUpsells } from './upsells/switch.js';
 import { startChecks } from './checks/start.js';
+import { startTrucks } from './trucks/start.js';
 import { startPoints } from './points/start.js';
 import { startAnnouncements } from './announcements/start.js';
 
@@ -92,6 +93,7 @@ function start() {
     startHome();
     startFlow();
     startChecks(shell);
+    startTrucks(shell);
     startPoints(shell);
     startSide();
     startTimeOff();

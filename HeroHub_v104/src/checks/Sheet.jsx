@@ -10,7 +10,7 @@ import { useMedia } from './useMedia.js';
 
 const SLIDE = { type: 'spring', stiffness: 420, damping: 40, mass: 0.9 };
 
-export function Sheet({ open, title, onClose, children, footer, label, wide }) {
+export function Sheet({ open, title, onClose, children, footer, label, wide, className }) {
   const phone = useMedia('(max-width: 1023px)');
   const box = useRef(null), back = useRef(null);
   useEffect(() => {
@@ -33,7 +33,7 @@ export function Sheet({ open, title, onClose, children, footer, label, wide }) {
   return createPortal(
     <AnimatePresence>
       {open && (
-        <div className={'rh rc-layer' + (phone ? ' is-phone' : ' is-side') + (wide ? ' is-wide' : '')} data-no-tc key="layer">
+        <div className={'rh rc-layer' + (phone ? ' is-phone' : ' is-side') + (wide ? ' is-wide' : '') + (className ? ' ' + className : '')} data-no-tc key="layer">
           <m.div className="rc-scrim" onClick={onClose} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }} />
           <m.section ref={box} className="rc-sheet" role="dialog" aria-modal="true" aria-label={label || title}
             initial={from} animate={{ x: 0, y: 0 }} exit={Object.assign({ transition: { duration: 0.18, ease: 'easeIn' } }, from)} transition={SLIDE}>
