@@ -663,6 +663,16 @@ html[data-theme="dark"] .rh-hbtn { background: #E8EEF6; color: #10202E; }
   .rh-rev-rail { padding-left: 28px; border-left: 1px solid var(--rh-line); }
   .rh-rev .rh-big { font-size: 54px; }
 }
+/* Large: the ledger is a compact stack that sits right on its total, not four tall bands. Labels step back, figures
+   step forward; nothing gets bigger, so the headline stays the only loud number. */
+@container rhcard (min-width: 900px) {
+  .rh-rev-rail dl { flex: 0 0 auto; margin-top: auto; border-top: 1px solid var(--rev-line); }
+  .rh-rev-rail dl > div, .rh-rev-rail dl > div:first-child { flex: none; min-height: 0; padding: 9px 0; }
+  .rh-rev-rail dl > div:last-child { border-bottom: 0; }
+  .rh-rev-rail dt { font-size: 12.5px; font-weight: 400; color: var(--m-text-3); }
+  .rh-rev-rail dd { font-size: 16px; font-weight: 700; color: var(--m-text); }
+  .rh-rev-foot { margin-top: 0; }
+}
 /* Narrow (Small, and phones): the ledger becomes a 2 x 2 of label-over-value cells so all four numbers stay. */
 @container rhcard (max-width: 599px) {
   .rh-rev-rail { padding-top: 12px; border-top: 1px solid var(--rh-line); }
