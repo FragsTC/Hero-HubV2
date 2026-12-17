@@ -139,3 +139,9 @@ html[data-season="christmas"] body.hq-demo-on.hh-desktop-ui .sd { top: calc(var(
   html[data-season="christmas"] body.hq-side .hq-dk-dot { background: #F5C542; box-shadow: 0 0 0 2px #0F3B27; }
   html[data-season="christmas"] body.hq-side .hq-dk-av { background: #B3122E; box-shadow: 0 0 0 1.5px #F5C542; }
 }
+
+/* Phones and the Duo: the status bar sits on top of the band, so the page clears whichever is taller, not both. */
+@media (max-width: 1023px) {
+  html[data-season="christmas"] body { padding-top: max(0px, calc(var(--xm-frame) - env(safe-area-inset-top, 0px))) !important; }
+  html[data-season="christmas"] body:not(.hq-demo-on) #m-topbar { top: max(0px, calc(var(--xm-frame) - env(safe-area-inset-top, 0px))); }
+}
