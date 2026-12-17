@@ -1,5 +1,5 @@
 // Bump the cache name with every release so phones fetch the new files. Matches HERO_HUB_VERSION in index.html.
-const CACHE_NAME = 'hero-hub-8.86.0-materialm';
+const CACHE_NAME = 'hero-hub-8.86.1-materialm';
 // What a phone keeps for offline use. The build writes the list in here (vite-plugin-pwa fills in
 // self.__WB_MANIFEST with every file in dist/ that matches vite.config.js globPatterns), so a new file is never
 // forgotten. Scripts and styles are stored under the same ?v= address the page and js/lazy.js ask for.
@@ -88,7 +88,7 @@ self.addEventListener('fetch', event => {
   }
 
   const url = new URL(request.url);
-  // Versioned files (js/app.js?v=8.86.0-materialm) never change under the same name: a release gives them a new one.
+  // Versioned files (js/app.js?v=8.86.1-materialm) never change under the same name: a release gives them a new one.
   // So they come straight from the phone once downloaded, instead of being downloaded again on every launch.
   // The React shell's files (/app/main-<hash>.js) carry a hash of their contents in the name, so they are the same:
   // a copy on the phone is always the right one and is never downloaded again.
