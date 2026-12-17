@@ -17,6 +17,12 @@ html.hq-rside.hq-rside-on body.hh-desktop-ui #m-search-btn,
 html.hq-rside.hq-rside-on body.hh-desktop-ui #m-theme-btn,
 html.hq-rside.hq-rside-on body.hh-desktop-ui #m-bell-top,
 html.hq-rside.hq-rside-on body.hh-desktop-ui #m-menu-btn { display: none !important; }
+/* On Home the top bar then holds nothing (no page name, no page buttons), so it stops being a strip: it turns
+   see-through, lets clicks pass, and Home starts at the top of the window. Every other page keeps its bar, because it
+   carries that page's name and buttons. The "saves waiting for signal" pill still shows, top right. */
+html.hq-rside.hq-rside-on body.hh-desktop-ui #m-topbar:not(.has-crumb) { background: transparent; border-bottom-color: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; pointer-events: none; }
+html.hq-rside.hq-rside-on body.hh-desktop-ui #m-topbar:not(.has-crumb) #m-outbox { pointer-events: auto; }
+html.hq-rside.hq-rside-on body.hh-desktop-ui #home.screen { padding-top: calc(var(--m-topbar-h) - 70px + 20px); }   /* --m-topbar-h = 70px + status bar inset (+ the demo banner in demo mode) */
 
 .sd { --sd-bg: #F8FAFD; --sd-line: #E3E9F1; --sd-hover: #EDF2F8; --sd-well: #FFFFFF; --sd-on: var(--m-primary, #0B6FB8); --sd-text: #1C2B3F; --sd-muted: #8593A7;
   --sd-chip: #E9EEF5; --sd-red: #EF5350; --sd-green: #37B24D; --sd-ring: #FFFFFF; --sd-shadow: 0 18px 40px rgba(28, 43, 63, .10);
