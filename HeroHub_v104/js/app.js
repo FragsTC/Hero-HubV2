@@ -406,6 +406,8 @@ function pwToggleAll(btn){var scr=document.getElementById('pwlog');if(!scr)retur
 (function pwFab(n){if(window.hhFab)window.hhFab('pwlog',{label:'Log hours',icon:'plus',run:function(){pwTab('end');}});else if(n<40)setTimeout(function(){pwFab(n+1);},100);})(0);
 
 function pwShowToast(msg,color){
+  // With the React chrome on (src/chrome), this old toast is the same snackbar as every other message.
+  if(window.hqChromeReact&&typeof window.hhSnack==='function'&&window.hhSnack.react)return void window.hhSnack(msg,{kind:color==='red'?'error':'ok'});
   var t=document.getElementById('pw-toast');
   if(!t){t=document.createElement('div');t.id='pw-toast';t.style.cssText='position:fixed;bottom:80px;left:50%;transform:translateX(-50%);padding:10px 20px;border-radius:8px;font-size:13px;font-weight:600;z-index:999;transition:opacity 0.3s';document.body.appendChild(t);}
   t.textContent=msg;t.className='m-snack '+(color==='green'?'is-success':'is-error');t.style.opacity='1';
@@ -1699,7 +1701,7 @@ function hubUpdateChatBadge(){
   // The menu paints the count (js/layout.js hhNavCount).
   if(window.hhNavCount)window.hhNavCount('teamchat',total);
   var mb=document.getElementById('m-menu-btn');
-  if(mb)mb.classList.toggle('has-unread',total>0);
+  if(mb&&!window.hqChromeReact)mb.classList.toggle('has-unread',total>0);   // the React top bar reads the count itself
   var legacy=document.getElementById('home-chat-badge');
   if(legacy){legacy.textContent=label;legacy.style.display=total?'flex':'none';}
 }

@@ -3022,7 +3022,7 @@
     // Escape clears the selection when nothing else (picker, menu, panel, dialog) is open.
     document.addEventListener('keydown', function(e){
       if(e.key !== 'Escape' || e.defaultPrevented || !selIds().length || busy()) return;
-      if((tmenu && !tmenu.hidden) || panelItem || document.querySelector('.sa-dialog:not([hidden]), .m3-sheet')) return;
+      if((tmenu && !tmenu.hidden) || panelItem || document.querySelector('.sa-dialog:not([hidden]), .m3-sheet, .rc-layer')) return;
       var scr = document.getElementById('boards'); if(!scr || !scr.classList.contains('active')) return;
       e.preventDefault(); clearSel();
     });

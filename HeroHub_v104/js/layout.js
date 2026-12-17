@@ -7,6 +7,10 @@
   var icon = function(n, s){ return window.hhIcon ? window.hhIcon(n, s) : ''; };
   var esc = window.hhEsc || function(v){ return String(v == null ? '' : v); };
   function me(){ return window.authUser || null; }
+  // The React chrome (src/chrome) draws the top bar, account menu and search while html.hq-rchrome is set (?chrome=old
+  // turns it off per device). This file then keeps the data and the rules, and draws none of those parts.
+  function rc(){ return !!window.hqChromeReact; }
+  function emitChrome(){ try{ document.dispatchEvent(new CustomEvent('hq:chrome')); }catch(e){} }
   function signedIn(){ return !!me() && document.body.classList.contains('hub-authenticated'); }
   function desktop(){ return window.innerWidth >= 1180; }
   function initials(name){ return String(name || '?').trim().split(/\s+/).slice(0, 2).map(function(p){ return p[0] || ''; }).join('').toUpperCase() || '?'; }
@@ -517,7 +521,8 @@
     back.hidden = false;
     requestAnimationFrame(function(){ side.classList.add('is-open'); back.classList.add('is-open'); });
     document.body.classList.add('m-drawer-open');
-    if(btn) btn.setAttribute('aria-expanded', 'true');
+    if(btn && !rc()) btn.setAttribute('aria-expanded', 'true');
+    emitChrome();
     var first = side.querySelector('button[data-go].active') || side.querySelector('button[data-go]');
     setTimeout(function(){ if(first) first.focus(); }, 60);
   }
@@ -528,7 +533,8 @@
     if(back){ back.classList.remove('is-open'); setTimeout(function(){ if(!back.classList.contains('is-open')) back.hidden = true; }, 260); }
     document.body.classList.remove('m-drawer-open');
     if(!desktop()){ side.inert = true; side.setAttribute('aria-hidden', 'true'); }
-    if(btn){ btn.setAttribute('aria-expanded', 'false'); if(!silent) btn.focus(); }
+    if(btn){ if(!rc()) btn.setAttribute('aria-expanded', 'false'); if(!silent) btn.focus(); }
+    emitChrome();
   }
   // Phones and tablets: swipe right from the left edge opens the menu; swipe left closes it. Only swipes that start
   // within a thumb's width of the edge count, so swiping a carousel or a row on the page never opens it. (In Safari the
@@ -555,7 +561,7 @@
     document.body.classList.toggle('m-mini', !!on);
     try{ localStorage.setItem('hh-mini-sidebar', on ? '1' : '0'); }catch(e){}
     var btn = document.getElementById('m-menu-btn');
-    if(btn && desktop()){ btn.setAttribute('aria-expanded', on ? 'false' : 'true'); btn.setAttribute('aria-label', on ? 'Show menu' : 'Hide menu'); }
+    if(btn && desktop() && !rc()){ btn.setAttribute('aria-expanded', on ? 'false' : 'true'); btn.setAttribute('aria-label', on ? 'Show menu' : 'Hide menu'); }
   }
   try{ if(localStorage.getItem('hh-mini-sidebar') === '1') document.body.classList.add('m-mini'); }catch(e){}
   window.ensureDesktopShell = ensureDesktopShell;
@@ -863,6 +869,12 @@
 
   // ---------- top bar ----------
   function buildTopbar(){
+    if(rc()){
+      document.body.classList.toggle('m-topbar-on', signedIn());
+      if(signedIn()){ paintCrumb(); if(window.HQOutbox) window.HQOutbox.paint(); }
+      emitChrome();
+      return;
+    }
     var bar = document.getElementById('m-topbar');
     if(!signedIn()){ if(bar) bar.hidden = true; document.body.classList.remove('m-topbar-on'); return; }
     if(!bar){
@@ -931,7 +943,7 @@
     if(window.HQOutbox) window.HQOutbox.paint();
   }
   var menuAnchor = null;
-  function closeMenu(){ var m = document.getElementById('m-account-menu'), b = document.getElementById('m-account-btn'), pop = document.getElementById('m-acct-pop'); if(m) m.hidden = true; if(pop){ pop.hidden = true; pop.classList.remove('is-open'); } if(b) b.setAttribute('aria-expanded', 'false'); if(menuAnchor){ menuAnchor.setAttribute('aria-expanded', 'false'); menuAnchor = null; } }
+  function closeMenu(){ if(rc()){ try{ if(window.hqChrome && window.hqChrome.account) window.hqChrome.account.close(); }catch(e){} return; } var m = document.getElementById('m-account-menu'), b = document.getElementById('m-account-btn'), pop = document.getElementById('m-acct-pop'); if(m) m.hidden = true; if(pop){ pop.hidden = true; pop.classList.remove('is-open'); } if(b) b.setAttribute('aria-expanded', 'false'); if(menuAnchor){ menuAnchor.setAttribute('aria-expanded', 'false'); menuAnchor = null; } }
   // The account menu floats under whichever avatar opened it: the top bar's, or the phone Home screen's own
   // (the top bar is hidden there). It stays clear of a side status bar and scrolls when the screen is short.
   function openMenuAt(anchor){
@@ -991,9 +1003,10 @@
     var first = menu.querySelector('[role="menuitem"]'); if(first) first.focus({ preventScroll: true });
   }
   window.hhCloseAccountMenu = function(){ closeMenu(); };
-  window.hhAccountMenu = function(anchor){ var m = document.getElementById('m-account-menu'); if(!m) return; if(!m.hidden) closeMenu(); else { if(typeof paintTopbar === 'function') paintTopbar(); openMenuAt(anchor); } };
+  window.hhAccountMenu = function(anchor){ if(rc()){ if(window.hqChrome && window.hqChrome.account) window.hqChrome.account.toggle(anchor); return; } var m = document.getElementById('m-account-menu'); if(!m) return; if(!m.hidden) closeMenu(); else { if(typeof paintTopbar === 'function') paintTopbar(); openMenuAt(anchor); } };
   function paintTopbar(){
     var u = me(); if(!u) return;
+    if(rc()){ emitChrome(); return; }
     var dark = theme() === 'dark';
     var tb = document.getElementById('m-theme-btn');
     if(tb){ tb.innerHTML = icon(dark ? 'sun' : 'moon', 22); tb.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode'); }
@@ -1454,13 +1467,23 @@
 
   // The top bar names the screen that is showing (each screen's own title row is hidden, see .tool-topbar in
   // css/materialm.css). The name and icon come from the menu (NAV); the dashboard shows the Hero HQ logo instead.
+  // What the page name in the top bar says (the React top bar reads it through hqTopbar.crumb()).
+  var crumbNow = { hidden: true, id: 'home', label: '', icon: '' }, crumbKey = '';
   function paintCrumb(){
-    var crumb = document.getElementById('m-crumb'), bar = document.getElementById('m-topbar'); if(!crumb || !bar) return;
+    var crumb = document.getElementById('m-crumb'), bar = document.getElementById('m-topbar'); if(!rc() && (!crumb || !bar)) return;
     var cur = document.querySelector('.screen.active'), id = cur ? cur.id : 'home';
     var home = !cur || id === 'home' || id === 'login';
     var label = '', ic = '';
     NAV.forEach(function(g){ g[1].forEach(function(it){ if(it[1] === id){ label = it[2]; ic = it[3]; } }); });
     if(!label && cur){ var n = cur.querySelector('.tool-topbar-name'); label = n ? n.textContent.trim() : ''; }
+    if(rc()){
+      var hid = home || !label, key = hid ? '' : id + '|' + label + '|' + ic;
+      if(key !== crumbKey){ crumbKey = key; crumbNow = { hidden: hid, id: id, label: label, icon: ic }; emitChrome(); }
+      if(crumb) placePageActions(hid || window.innerWidth < 900 ? null : cur);
+      var want = hid ? 'Hero HQ \u2014 Window Hero' : label + ' \u2014 Hero HQ';
+      if(document.title !== want) document.title = want;
+      return;
+    }
     bar.classList.toggle('has-crumb', !home && !!label);
     crumb.hidden = home || !label;
     placePageActions(crumb.hidden || window.innerWidth < 900 ? null : cur);   // tablets in landscape have room too
@@ -1530,7 +1553,7 @@
     staffLoading = Promise.resolve().then(function(){ return window.HubDB.staff(); }).then(function(rows){
       staffCache = (rows || []).filter(function(r){ return r && r.display_name && r.active !== false; })
         .sort(function(a, b){ return String(a.display_name).localeCompare(String(b.display_name)); });
-    }).catch(function(){ staffCache = []; }).then(function(){ staffLoading = null; if(pal && !pal.hidden) renderPalette(); });
+    }).catch(function(){ staffCache = []; }).then(function(){ staffLoading = null; if(pal && !pal.hidden) renderPalette(); emitChrome(); });
     return staffLoading;
   }
   function afterNav(fn, wait){ setTimeout(function(){ try{ fn(); }catch(e){} }, wait || 120); }
@@ -1572,6 +1595,34 @@
     },
     account: function(anchor){ if(window.hhAccountMenu) window.hhAccountMenu(anchor); },
     isManager: isMgrRole
+  };
+  // What the React top bar (src/chrome/TopBar.jsx) reads and does. The rules stay here: the page name, the role names,
+  // what the menu button does on a laptop (folds the sidebar) or a phone (opens the drawer).
+  window.hqTopbar = {
+    crumb: function(){ return crumbNow; },
+    roleLabel: function(r){ return ROLE_LABELS[r] || ''; },
+    initials: initials,
+    signedIn: signedIn,
+    desktop: desktop,
+    isMac: isMac,
+    goHome: goHome,
+    revealPoint: revealPoint,
+    menuOpen: function(){
+      if(desktop()) return !document.body.classList.contains('m-mini');
+      var side = document.getElementById('hh-desktop-sidebar'); return !!(side && side.classList.contains('is-open'));
+    },
+    menu: function(){
+      if(desktop()){ setMini(!document.body.classList.contains('m-mini')); emitChrome(); return; }
+      ensureDesktopShell();
+      var side = document.getElementById('hh-desktop-sidebar'); if(side && side.classList.contains('is-open')) closeDrawer(); else openDrawer();
+      emitChrome();
+    },
+    // Opens Home with its Card sizes mode on (the same button as in Home's header, src/home/Home.jsx).
+    homeSizes: function(){
+      goHome();
+      setTimeout(function(){ var b = document.querySelector('#hq-home-root [data-rh-sizes]'); if(b && b.getAttribute('aria-pressed') !== 'true') b.click(); }, 160);
+    },
+    closeDrawer: function(){ closeDrawer(true); }
   };
   function paletteItems(){
     var items = [];
@@ -1715,6 +1766,7 @@
   }
   function openPalette(){
     if(!signedIn()) return;
+    if(rc()){ if(window.hqChrome && window.hqChrome.palette) window.hqChrome.palette.open(); return; }
     buildPalette();
     clearTimeout(palCloseTimer);
     if(!pal.hidden && !pal.classList.contains('is-closing')){ palInput.focus(); palInput.select(); return; }
@@ -1730,6 +1782,7 @@
     ['m-search-btn', 'm-search-pill'].forEach(function(id){ var b = document.getElementById(id); if(b) b.setAttribute('aria-expanded', 'true'); });
   }
   function closePalette(restoreFocus){
+    if(rc()){ if(window.hqChrome && window.hqChrome.palette) window.hqChrome.palette.close(restoreFocus); return; }
     if(!pal || pal.hidden) return;
     var reduce = false; try{ reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){}
     pal.classList.add('is-closing');
@@ -1741,19 +1794,33 @@
     else if(restoreFocus !== false && document.activeElement && pal.contains(document.activeElement)) document.activeElement.blur();
   }
   window.hhOpenPalette = openPalette;
+  function palOpen(){
+    if(rc()) return !!(window.hqChrome && window.hqChrome.palette && window.hqChrome.palette.isOpen());
+    return !!(pal && !pal.hidden && !pal.classList.contains('is-closing'));
+  }
+  // What the React search (src/chrome/Palette.jsx) reads: the same items, matching, ranking and people as this one.
+  window.hqPalette = {
+    match: function(q){ return matchItems(String(q || '').trim()); },
+    loadStaff: function(){ return loadStaff(); },
+    loading: function(){ return !!staffLoading && canSee('profiles'); },
+    initials: initials,
+    // Before an item runs: the account menu and the drawer close, as they do for the old search.
+    beforeRun: function(){ closeMenu(); closeDrawer(true); },
+    isMac: isMac
+  };
   function typingIn(el){
     if(!el || el === document.body) return false;
     var tag = (el.tagName || '').toLowerCase();
     return tag === 'input' || tag === 'textarea' || tag === 'select' || el.isContentEditable;
   }
   document.addEventListener('keydown', function(e){
-    if(e.defaultPrevented && !(pal && !pal.hidden)) return;
+    if(e.defaultPrevented && !palOpen()) return;
     var k = (e.key || '').toLowerCase();
     if(k === 'k' && (e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey){
       if(!signedIn()) return;
       e.preventDefault();
-      if(pal && !pal.hidden && !pal.classList.contains('is-closing')) closePalette(); else openPalette();
-    } else if(e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey && signedIn() && !typingIn(e.target) && !(pal && !pal.hidden)){
+      if(palOpen()) closePalette(); else openPalette();
+    } else if(e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey && signedIn() && !typingIn(e.target) && !palOpen()){
       e.preventDefault(); openPalette();
     }
   });

@@ -24,6 +24,7 @@ import { startTouchups } from './touchups/start.js';
 import { startReports } from './reports/start.js';
 import { startAssets } from './assets/start.js';
 import { startBoards } from './boards/start.js';
+import { startChrome } from './chrome/start.js';
 
 const shell = window.hqShell = {
   ready: false,
@@ -104,6 +105,7 @@ function start() {
     createRoot(el).render(<Shell />);
     startConfirm();
     shell.ready = true;
+    startChrome(shell);
     startHome();
     startFlow();
     startChecks(shell);

@@ -23,6 +23,10 @@
   var pendingRoute = ROUTE.test(location.hash || '') ? location.hash : '';
 
   function db(){ return window.HubDB && window.HubDB.client; }
+  // The React chrome (src/chrome) draws the bell's list, the "Turn on notifications" card and the account menu row
+  // while it is on; this file then keeps the list, the counts and the push wiring and draws none of them.
+  function rc(){ return !!window.hqChromeReact; }
+  function react(){ return rc() && window.hqChrome && window.hqChrome.notify; }
   function esc(v){ return window.hhEsc ? window.hhEsc(v) : String(v == null ? '' : v); }
   function icon(n, s){ return window.hhIcon ? window.hhIcon(n, s) : ''; }
   function toast(msg, ok){ if(window.pwShowToast) window.pwShowToast(msg, ok === false ? 'red' : 'green'); }
@@ -152,10 +156,12 @@
   async function toggle(){ if(await isOn()) return disable(); return enable(); }
 
   // ---------- "Turn on notifications" card ----------
-  var card = null;
-  function hideCard(){ if(card){ card.remove(); card = null; } }
+  var card = null, cardMode = '';
+  function hideCard(){ if(cardMode){ cardMode = ''; changed(); } if(card){ card.remove(); card = null; } }
+  function dismissCard(){ store(DISMISS_KEY, String(Date.now())); hideCard(); }
   function showCard(mode){
     hideCard();
+    if(rc()){ cardMode = mode; changed(); return; }
     card = document.createElement('div');
     card.className = 'hh-notify-card'; card.setAttribute('role', 'region'); card.setAttribute('aria-label', 'Notifications');
     var ios = mode === 'ios';
@@ -195,6 +201,7 @@
 
   // ---------- account menu and command palette ----------
   async function paintToggle(){
+    if(rc()) return changed();
     var b = document.getElementById('m-menu-notify'); if(!b) return;
     var on = await isOn(), denied = permission() === 'denied';
     b.innerHTML = '<span class="m-menu-ic is-warning">' + icon('bell', 24) + '</span><span class="m-menu-item-text"><strong data-pop="Notifications">Notifications: ' + (on ? 'On' : 'Off') + '</strong><span>' +
@@ -215,7 +222,13 @@
   }
   function paintBell(){
     try{ document.dispatchEvent(new CustomEvent('hq:nav')); }catch(e){}
-    var bell = document.getElementById('m-bell-top'); if(!bell) return;
+    var bell = rc() ? null : document.getElementById('m-bell-top');
+    if(!bell){
+      var c = unread();
+      if(loaded && c !== lastBadge){ lastBadge = c; setIconNumber(c); }
+      if(c !== lastN){ lastN = c; changed(); }
+      return;
+    }
     var n = unread(), badge = bell.querySelector('.hh-bell-count');
     if(n && !badge){ badge = document.createElement('span'); badge.className = 'hh-bell-count'; bell.appendChild(badge); }
     if(badge){ if(n) badge.textContent = n > 9 ? '9+' : String(n); else badge.remove(); }
@@ -285,6 +298,7 @@
   }
   function openPanel(anchor){
     if(sidePanel('open', anchor)) return;
+    if(react()) return window.hqChrome.notify.open(anchor);
     var bell = anchor && anchor.getBoundingClientRect ? anchor : document.getElementById('m-bell-top');
     if(bell && !bell.getClientRects().length) bell = document.querySelector('[data-md="bell"]') || bell;
     if(!bell) return; anchorEl = bell;
@@ -320,8 +334,8 @@
     if(ids.length) markRead(ids, true);
     var first = panel.querySelector('button'); if(first) first.focus({ preventScroll: true });
   }
-  function closePanel(){ if(panel && !panel.hidden){ panel.hidden = true; shownUnread = {}; paintBell(); } }
-  function togglePanel(anchor){ if(sidePanel('toggle', anchor)) return; if(panel && !panel.hidden) closePanel(); else openPanel(anchor); }
+  function closePanel(){ if(react()) window.hqChrome.notify.close(); if(panel && !panel.hidden){ panel.hidden = true; shownUnread = {}; paintBell(); } }
+  function togglePanel(anchor){ if(sidePanel('toggle', anchor)) return; if(react()) return window.hqChrome.notify.toggle(anchor); if(panel && !panel.hidden) closePanel(); else openPanel(anchor); }
 
   async function markRead(ids, quiet){
     var now = new Date().toISOString(), set = ids ? ids.map(String) : null;
@@ -448,5 +462,8 @@
     // For the sidebar's list: the rows, how a kind looks, mark read, open one, and the announcements count.
     list: function(){ return items.slice(); }, look: function(kind){ return { icon: KIND_ICON[kind] || 'bell', tone: (KIND_TONE[kind] || 'is-primary').replace('is-', '') }; },
     read: function(ids, quiet){ return markRead(ids || null, quiet); }, annUnread: annUnread, when: when,
+    // For the React chrome: the "Turn on notifications" card ('' | 'offer' | 'ios'), and its two buttons.
+    card: function(){ return cardMode; }, dismissCard: dismissCard,
+    needsHomeScreen: needsHomeScreen, permission: permission, kinds: function(){ return { tone: KIND_TONE, icon: KIND_ICON }; },
     openItem: function(id){ var n = items.find(function(x){ return String(x.id) === String(id); }); if(!n) return; markRead([n.id]); go(n.kind === 'pto_request' && n.url === '#timeoff' ? '#timeoff:review' : n.url); }, reload: function(){ try{ return load(); }catch(e){} } };
 })();
