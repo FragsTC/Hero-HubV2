@@ -82,18 +82,8 @@ export function Ticker({ value, format, className }) {
 }
 
 // Segmented choice. The highlight is one element that slides between the options (a shared layoutId).
-export function Pills({ id, options, value, onChange, label }) {
-  return (
-    <div className="rh-pills" role="tablist" aria-label={label}>
-      {options.map(o => (
-        <button key={o.id} type="button" role="tab" aria-selected={value === o.id} className={'rh-pill' + (value === o.id ? ' is-on' : '')} onClick={() => onChange(o.id)}>
-          {value === o.id && <m.span layoutId={'rh-pill-' + id} className="rh-pill-bg" transition={SPRING} />}
-          <span className="rh-pill-t">{o.label}{o.n > 0 && <i>{o.n}</i>}</span>
-        </button>
-      ))}
-    </div>
-  );
-}
+export { HaloToggleGroup, HaloToggleGroup as Pills } from './HaloToggleGroup.jsx';
+import { HaloToggleGroup as Pills } from './HaloToggleGroup.jsx';
 
 // The part of a row that opens underneath it.
 // It fades and settles in (opacity and transform); the rows below slide down by their own layout transform, so no
