@@ -45,8 +45,12 @@
   // A sentence the server raised on purpose (raise exception ... P0001), like "Pick where the products came from."
   function serverSays(err){ var m = String(err && err.message || '').trim(); return err && err.code === 'P0001' && m && m.length < 160 ? m : ''; }
 
+  // The React page (src/upsells, on unless this device has ?upsells=old) draws #up-body. This file then only keeps the
+  // menu's waiting count and the log dialog (window.hqUpsellLog).
+  function reactOn(){ try{ return !!(window.hqUpsells && window.hqUpsells.on()); }catch(e){ return false; } }
+
   async function load(){
-    if(!window.HubDB || !me().uid || loading) return;
+    if(!window.HubDB || !me().uid || loading || reactOn()) return;
     loading = true;
     try{
       var r = await HubDB.client.from(TABLE).select('id, data, created_by, created_by_name, created_at').order('created_at', { ascending: false }).limit(1000);
@@ -371,7 +375,7 @@
   }
 
   function render(){
-    var host = $('up-body'); if(!host) return;
+    var host = $('up-body'); if(!host || reactOn()) return;
     if(rows === null){ host.innerHTML = '<div class="up-loading">' + (window.hhSkeleton ? '' : 'Loading…') + '</div>'; if(window.hhSkeleton) hhSkeleton(host.firstChild, 4); return; }
     if(rows === 'error'){ host.innerHTML = '<div class="empty-state">Upsells couldn’t load. Check your signal and reopen this page.</div>'; return; }
     var mgr = isManager(), thisMonth = monthKey(new Date());
@@ -804,6 +808,8 @@
         if(Array.isArray(rows)) rows.unshift(data);
         month = String(data.date).slice(0, 7); filter = 'all';
         close(); render(); refreshGoal(data);
+        // The React page and Home read again; the React page opens the month it was logged in.
+        try{ document.dispatchEvent(new CustomEvent('hq:upsells-changed', { detail: { month: month, id: id } })); document.dispatchEvent(new CustomEvent('hq:home-refresh')); }catch(e){}
         if(picked.length) setTimeout(load, 800);
         hhNotice(mgr ? 'Saved and approved. ' + staffName + ' earns ' + money2(earnsOf(data)) + '.' : 'Sent to a manager for approval. You’ll get a notification when it’s decided.', 'success');
         var first = document.querySelector('#up-body .up-item'); if(first) first.classList.add('is-new');
@@ -846,11 +852,16 @@
       loadQueue();
       if(!liveQ && window.HubDB && HubDB.subscribe){ liveQ = true; var qt = 0; HubDB.subscribe(TABLE, function(){ clearTimeout(qt); qt = setTimeout(loadQueue, 500); }); }
     }
-    var s = $('upsells'); if(!(s && s.classList.contains('active'))) return;
+    var s = $('upsells'); if(!(s && s.classList.contains('active')) || reactOn()) return;
     load();
     if(!live && window.HubDB && HubDB.subscribe){ live = true; HubDB.subscribe(TABLE, function(){ clearTimeout(liveT); liveT = setTimeout(function(){ var s = $('upsells'), on = s && s.classList.contains('active'); Object.keys(goals).forEach(function(k){ if((k !== month || !on) && goals[k] !== 'loading') delete goals[k]; }); if(on){ load(); loadGoal(month, true); } else rows = rows && rows !== 'error' ? rows : null; }, 400); }); }
   }
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire); else wire();
+  // The React page approved, declined, deleted or logged something: the menu count reads the queue again.
+  var qT = 0;
+  document.addEventListener('hq:upsells-changed', function(){ clearTimeout(qT); qT = setTimeout(loadQueue, 300); });
+  // The React page could not load on this device: this page draws after all.
+  document.addEventListener('hq:upsells-fallback', function(){ if(window.authUser) signedIn(); });
   var prior = window.hhAfterSignIn;
   window.hhAfterSignIn = function(){ if(prior) try{ prior(); }catch(e){} setTimeout(signedIn, 1000); };
   if(window.authUser) setTimeout(signedIn, 1000);

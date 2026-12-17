@@ -12,6 +12,7 @@ import { classifyHash, isDemo } from './lib/deep-links.js';
 import { installGoToBridge, goToBridgeInstalled, openScreen, leaveReact } from './lib/navigation.js';
 import { getRouter, preRoute, registerScreen, isReactScreen, SCREENS } from './shell/router.jsx';
 import { Shell } from './shell/Shell.jsx';
+import { startUpsells } from './upsells/switch.js';
 
 const shell = window.hqShell = {
   ready: false,
@@ -69,6 +70,7 @@ function start() {
     startHome();
     startFlow();
     startSide();
+    shell.upsells = startUpsells();
   } catch (e) {
     shell.error = e;
     console.warn('Hero HQ: the React shell did not start; the rest of the app keeps running', e);
