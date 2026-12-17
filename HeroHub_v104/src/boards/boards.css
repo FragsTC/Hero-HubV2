@@ -33,7 +33,7 @@ html[data-theme="dark"] .rb-seg .rb-thumb { box-shadow: 0 1px 3px rgba(0, 0, 0, 
 .rb-layer .rc-sheet-body { display: flex; flex-direction: column; gap: 14px; }
 .rb-form { gap: 14px; }
 .rb-foot { display: flex; flex-direction: column; gap: 10px; width: 100%; }
-.rb-layer .rc-field select, .rb-layer select { width: 100%; box-sizing: border-box; min-height: 44px; padding: 8px 10px; border-radius: var(--m-radius-sm, 10px); border: 1px solid var(--m-border-strong); background: var(--m-surface); color: var(--m-text); font: 15px var(--m-font, inherit); }
+.rb-layer .rc-field select, .rb-layer select { width: 100%; box-sizing: border-box; min-height: 44px; padding: 8px 38px 8px 10px; border-radius: var(--m-radius-sm, 10px); border: 1px solid var(--m-border-strong); background-color: var(--m-surface); background-repeat: no-repeat; background-position: right 12px center; color: var(--m-text); font: 15px var(--m-font, inherit); }
 .rb-layer .rc-field small { font-size: 12.5px; }
 .rb-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .rb-three { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
@@ -67,7 +67,8 @@ html[data-theme="dark"] .rb-seg .rb-thumb { box-shadow: 0 1px 3px rgba(0, 0, 0, 
 .rb-item .bd-panel-meta > span { display: inline-flex; align-items: center; gap: 6px; }
 .rb-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .rb-acts .rh-btn { min-height: 44px; }
-.rb-item .bdi-proj-sel { min-height: 0; width: 100%; padding: 0; border: 0; background: none; font: 600 14px var(--m-font, inherit); color: var(--m-text); }
+/* the List and Project pickers read as plain values with a small chevron; the app's select arrow (materialm.css) must not tile */
+.rb-item .bdi-proj-sel { min-height: 0; width: 100%; padding: 0 22px 0 0; border: 0; border-radius: 0; background-color: transparent; background-repeat: no-repeat; background-position: right 2px center; text-overflow: ellipsis; cursor: pointer; font: 600 14px var(--m-font, inherit); color: var(--m-text); }
 .rb-item .bdi-check, .rb-activity, .rb-cover { display: flex; flex-direction: column; gap: 10px; }
 .rb-item .bdi-step { gap: 10px; }
 .rb-item .bdi-step-t { flex: 1; }
@@ -76,8 +77,8 @@ html[data-theme="dark"] .rb-seg .rb-thumb { box-shadow: 0 1px 3px rgba(0, 0, 0, 
 .rb-item .bdi-rename { flex: 1; min-height: 36px; padding: 4px 8px; border: 1px solid var(--m-primary); border-radius: 8px; background: var(--m-surface); color: var(--m-text); font: inherit; }
 .rb-step-acts { display: inline-flex; }
 .rb-stepadd { display: flex; gap: 8px; }
-.rb-stepadd input, .rb-badd input, .rb-sin, .rb-badd select { flex: 1; min-width: 0; min-height: 40px; padding: 6px 10px; border: 1px solid var(--m-border-strong); border-radius: 8px; background: var(--m-surface); color: var(--m-text); font: 15px var(--m-font, inherit); }
-.rb-badd select { flex: none; width: auto; }
+.rb-stepadd input, .rb-badd input, .rb-sin, .rb-badd select { flex: 1; min-width: 0; min-height: 40px; padding: 6px 10px; border: 1px solid var(--m-border-strong); border-radius: 8px; background-color: var(--m-surface); background-repeat: no-repeat; background-position: right 12px center; color: var(--m-text); font: 15px var(--m-font, inherit); }
+.rb-badd select { flex: none; width: auto; padding-right: 38px; }
 .rb-fields { display: flex; flex-direction: column; gap: 10px; }
 .rb-fields .bd-field { display: grid; grid-template-columns: 120px minmax(0, 1fr); align-items: center; gap: 10px; }
 .rb-fields .bd-fbtn { min-height: 40px; width: 100%; padding: 6px 10px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; border: 1px solid var(--m-border); border-radius: 8px; background: var(--m-surface); color: var(--m-text); text-align: left; cursor: pointer; }
@@ -108,7 +109,7 @@ html[data-theme="dark"] .rb-seg .rb-thumb { box-shadow: 0 1px 3px rgba(0, 0, 0, 
 /* board view */
 .rb-board { display: flex; flex-direction: column; gap: 12px; padding: 14px 16px; }
 .rb-bbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.rb-bpick select { min-height: 40px; padding: 6px 10px; border: 1px solid var(--m-border-strong); border-radius: 8px; background: var(--m-surface); color: var(--m-text); font: 600 15px var(--m-font, inherit); }
+.rb-bpick select { min-height: 40px; padding: 6px 38px 6px 10px; border: 1px solid var(--m-border-strong); border-radius: 8px; background-color: var(--m-surface); background-repeat: no-repeat; background-position: right 12px center; color: var(--m-text); font: 600 15px var(--m-font, inherit); }
 .rb-bbar .rb-seg { width: auto; }
 .rb-menuwrap { position: relative; }
 .rb-menu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 20; list-style: none; margin: 0; padding: 4px; min-width: 200px; border: 1px solid var(--m-border); border-radius: 10px; background: var(--m-surface); box-shadow: 0 8px 24px rgba(10, 18, 30, .18); }
