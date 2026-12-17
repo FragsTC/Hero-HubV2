@@ -71,14 +71,17 @@ export function ProjectFlow({ data }) {
 }
 
 // ---------- the board ----------
+const HOLD = 220; // ms a finger rests on a card before it lifts
 const STEP = 0.17; // seconds between one thing appearing and the next: a connector draws, then its card shows
+
+const coarse = () => { try { return window.matchMedia('(pointer: coarse)').matches; } catch (e) { return false; } };
 
 function Board({ data, pos, onPos, sel, onSel, narrow, moved, toList }) {
   const auto = useMemo(() => autoLayout(data), [data]);
   const laid = useMemo(() => place(auto, pos), [auto, pos]);
   const byId = useMemo(() => { const o = {}; laid.nodes.forEach(n => { o[n.id] = n; }); return o; }, [laid]);
   const live = useRef({}), els = useRef({}), wires = useRef({});
-  const view = useRef(null), drag = useRef(null), raf = useRef(0), glide = useRef(0), first = useRef(true);
+  const view = useRef(null), drag = useRef(null), hold = useRef(0), raf = useRef(0), glide = useRef(0), first = useRef(true);
   const off = id => !!(byId[id] && byId[id].moved) || !!(drag.current && drag.current.moved && drag.current.id === id);
 
   // Puts one card and its connectors where `live` says, without a render: this is what a drag and a glide both call.
@@ -113,19 +116,31 @@ function Board({ data, pos, onPos, sel, onSel, narrow, moved, toList }) {
     step(t0);
     return () => cancelAnimationFrame(glide.current);
   }, [laid, paint]);
-  useEffect(() => () => { cancelAnimationFrame(raf.current); if (window.hqFlow) window.hqFlow.dragging = false; }, []);
+  // While a held card is being moved by a finger, the page must not scroll under it.
+  useEffect(() => {
+    const v = view.current; if (!v) return undefined;
+    const stop = e => { const d = drag.current; if (d && d.touch && d.armed && e.cancelable) e.preventDefault(); };
+    v.addEventListener('touchmove', stop, { passive: false });
+    return () => v.removeEventListener('touchmove', stop);
+  }, []);
+  useEffect(() => () => { clearTimeout(hold.current); cancelAnimationFrame(raf.current); if (window.hqFlow) window.hqFlow.dragging = false; }, []);
 
   // ----- dragging a card: it lifts and tilts a little, and its connector loosens into a dashed curve -----
   const down = (e, id) => {
     if (e.button > 0 || e.target.closest('[data-pf-act]')) return;
     const b = live.current[id]; if (!b) return;
     const task = e.target.closest('[data-pf-task]');
-    drag.current = { id, x: e.clientX, y: e.clientY, bx: b.x, by: b.y, moved: false, el: e.currentTarget, task: task ? task.getAttribute('data-pf-task') : null };
+    const touch = e.pointerType === 'touch', el = e.currentTarget;
+    clearTimeout(hold.current);
+    const d = drag.current = { id, x: e.clientX, y: e.clientY, bx: b.x, by: b.y, moved: false, el, touch, armed: !touch, task: task ? task.getAttribute('data-pf-task') : null };
+    // A finger scrolls the page as usual. Holding still on a card for a moment picks it up instead.
+    if (touch) hold.current = setTimeout(() => { if (drag.current === d) { d.armed = true; el.classList.add('is-drag'); } }, HOLD);
     try { e.currentTarget.setPointerCapture(e.pointerId); } catch (x) { /* the drag still works while the pointer stays over the card */ }
   };
   const move = e => {
     const d = drag.current; if (!d) return;
     const dx = e.clientX - d.x, dy = e.clientY - d.y;
+    if (!d.armed) { if (Math.abs(dx) + Math.abs(dy) > 8) { clearTimeout(hold.current); drag.current = null; } return; }
     if (!d.moved) {
       if (Math.abs(dx) + Math.abs(dy) < 6) return;
       d.moved = true; d.el.classList.add('is-drag'); if (window.hqFlow) window.hqFlow.dragging = true;
@@ -136,8 +151,9 @@ function Board({ data, pos, onPos, sel, onSel, narrow, moved, toList }) {
   };
   const up = e => {
     const d = drag.current; if (!d) return;
+    clearTimeout(hold.current);
     try { d.el.releasePointerCapture(e.pointerId); } catch (x) { /* already released */ }
-    if (!d.moved) { drag.current = null; if (e.type === 'pointerup') onSel(d.task ? 't:' + d.task : d.id); return; }
+    if (!d.moved) { d.el.classList.remove('is-drag'); drag.current = null; if (e.type === 'pointerup') onSel(d.task ? 't:' + d.task : d.id); return; }
     d.el.classList.remove('is-drag');
     cancelAnimationFrame(raf.current); paint([d.id]);
     drag.current = null;
@@ -176,7 +192,7 @@ function Board({ data, pos, onPos, sel, onSel, narrow, moved, toList }) {
     <div className={'pf-body' + (selNode ? ' has-sel' : '')}>
       <div className="pf-stage">
         <p className="pf-hint">
-          <span>Drag a card to move it. {narrow ? 'Tap' : 'Click'} one for details.</span>
+          <span>{coarse() ? 'Tap a card for details. Hold one, then drag to move it.' : 'Drag a card to move it. Click one for details.'}</span>
           {moved && <button type="button" className="pf-reset" onClick={() => onPos(null)}>Reset layout</button>}
         </p>
         <div className="pf-view" ref={view} data-pf-scroll onScroll={scrolled} onPointerDown={bgDown} onPointerMove={bgMove} onPointerUp={bgUp} onPointerCancel={() => { pan.current = null; }}>

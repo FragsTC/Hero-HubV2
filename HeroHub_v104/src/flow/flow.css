@@ -22,7 +22,8 @@ html[data-theme="dark"] .pf { --pf-lit: #5AA9F0; --pf-lit-on: #8CC8FF; --pf-lit-
   font-size: 12.5px; color: var(--m-text-3); background: var(--m-surface); }
 .pf-reset { border: 0; background: none; padding: 4px 2px; font: 500 12.5px var(--m-font); color: var(--m-primary-text); cursor: pointer; border-radius: 4px; }
 .pf-reset:hover { text-decoration: underline; text-underline-offset: 3px; }
-.pf-view { overflow: auto; max-height: max(420px, calc(100vh - 300px)); cursor: grab; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+/* The board is as tall as its cards, so the page scrolls up and down as usual; only sideways scrolls inside it. */
+.pf-view { overflow-x: auto; overflow-y: hidden; cursor: grab; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
 .pf-view:active { cursor: grabbing; }
 .pf-world { position: relative; min-width: 100%; min-height: 100%; }
 .pf-edges { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; color: var(--pf-wire); }
@@ -38,7 +39,7 @@ html[data-theme="dark"] .pf { --pf-lit: #5AA9F0; --pf-lit-on: #8CC8FF; --pf-lit-
 .pf-edge.is-on .pf-wire { stroke-width: 2; stroke: var(--pf-lit-on); }
 .pf-edge.is-on { color: var(--pf-lit-on); }
 
-.pf-node { position: absolute; left: 0; top: 0; box-sizing: border-box; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; will-change: transform; }
+.pf-node { position: absolute; left: 0; top: 0; box-sizing: border-box; touch-action: pan-x pan-y; -webkit-touch-callout: none; cursor: grab; user-select: none; -webkit-user-select: none; will-change: transform; }
 .pf-node.is-drag { cursor: grabbing; z-index: 3; }
 .pf-tilt { width: 100%; height: 100%; transition: transform .16s ease-out; transform-origin: 50% 0; }
 .pf-node.is-drag .pf-tilt { transform: rotate(-2.5deg) scale(1.015); }
@@ -163,7 +164,9 @@ button.pf-row-t { cursor: pointer; }
 @media (max-width: 699px) {
   .pf-head-a { width: 100%; }
   .pf-head-a .rh-pills { margin-right: auto; }
-  .pf-view { max-height: 68vh; }
   .pf-hint span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
 @media (prefers-reduced-motion: reduce) { .pf-node { will-change: auto; } }
+
+/* On phones and the Duo the project page gets the whole screen: no page header above it. */
+#ws-root:has(.ws-pd-flow) .ws-hero { display: none; }
