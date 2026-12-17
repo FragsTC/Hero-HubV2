@@ -12,6 +12,8 @@ import { Schedule } from './widgets/Schedule.jsx';
 import { Weather } from './widgets/Weather.jsx';
 import { MyDay } from './widgets/MyDay.jsx';
 import { WeekPulse } from './widgets/WeekPulse.jsx';
+import { Pipeline } from './widgets/Pipeline.jsx';
+import { QuickLaunch } from './widgets/QuickLaunch.jsx';
 import { useResource } from './data/resource.js';
 import { weekJobs } from './data/loaders.js';
 import { firstName, greeting } from './util.js';
@@ -69,8 +71,11 @@ export function Home() {
                 {isManager && pulse && <Weather area="weather" />}
                 {!isManager && <MyDay area="myday" />}
                 <NeedsYou area="needs" />
+                {!isManager && <QuickLaunch area="launch" />}
                 {isManager && !pulse && <Weather area="weather" />}
                 {isManager && <Upsells area="ups" />}
+                {isManager && <Pipeline area="pipe" />}
+                {isManager && <QuickLaunch area="launch" />}
                 {isManager && pulse && <Schedule area="sched" />}
                 {isManager && <Checks area="checks" />}
                 {!pulse && <Schedule area="sched" />}

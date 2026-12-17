@@ -40,7 +40,7 @@ const CASES = {
     const surfaces = await d.page.evaluate(() => new Set([...document.querySelectorAll('#hq-home-root .rh-card')].map(c => getComputedStyle(c).backgroundColor)).size);
     await shot(d.page, 'manager');
     await d.close();
-    check(got.join() === 'needs,weather,ups,checks,sched', 'cards: ' + got.join());
+    check(got.join() === 'needs,weather,ups,pipe,launch,checks,sched', 'cards: ' + got.join());
     check(surfaces === 1, 'cards do not share one surface colour (' + surfaces + ' different)');
     check(legacy === 0, legacy + ' legacy cards still showing');
     check(!d.errors.length, d.errors.join(' | '));
@@ -295,6 +295,37 @@ const CASES = {
   },
   // Week Pulse only exists once the server says this person's Jobs access covers the whole company. The demo has no
   // ServiceMinder access, so the two calls are acted out here. Booked leaves out canceled jobs and estimate visits.
+  // Pipeline lists saved quotes by what to do next and opens one in place; Quick launch saves the picked shortcuts.
+  async pipeline_and_launch(browser, base) {
+    const d = await open(browser, base + '?demo');
+    const pipe = d.page.locator('[data-rh-card="pipe"]');
+    const fig = await pipe.locator('[data-rh-fig] .rh-big').getAttribute('aria-label');
+    const heads = await pipe.locator('.rh-group-h').allInnerTexts();
+    await pipe.locator('.rh-nrow-main').first().click();
+    await d.page.waitForTimeout(500);
+    const drawer = await pipe.locator('[data-rh-drawer]').innerText();
+    const kept = await d.page.evaluate(() => Object.keys(localStorage).filter(k => /pipeline/.test(k)).length);
+    const launch = d.page.locator('[data-rh-card="launch"]');
+    const before = await launch.locator('[data-rh-go]').evaluateAll(a => a.map(b => b.dataset.rhGo));
+    await launch.locator('[data-rh-launch-edit]').click();
+    await d.page.waitForTimeout(300);
+    await launch.locator('.rh-launch-opt.is-on').first().click();
+    await d.page.waitForTimeout(500);
+    await launch.locator('[data-rh-launch-edit]').click();
+    await d.page.waitForTimeout(500);
+    const after = await launch.locator('[data-rh-go]').evaluateAll(a => a.map(b => b.dataset.rhGo));
+    const saved = await d.page.evaluate(() => (window.hqPrefs.peek('home') || {}).launch || null);
+    await launch.locator('[data-rh-go]').first().click();
+    await d.page.waitForTimeout(900);
+    const went = await d.page.evaluate(() => { const s = document.querySelector('.screen.active'); return s ? s.id : ''; });
+    await shot(d.page, 'pipeline');
+    await d.close();
+    check(/\$[\d,]+/.test(fig || '') && heads.length >= 1 && /Total/.test(drawer) && /Open quote/.test(drawer), 'pipeline: ' + fig + ' | ' + heads.join(' / ') + ' | ' + drawer.replace(/\n/g, ' '));
+    check(kept === 0, 'quotes were kept on the device (' + kept + ')');
+    check(before.length >= 3 && after.length === before.length - 1 && saved && saved.join() === after.join(), 'launch ' + before.join() + ' -> ' + after.join() + ', saved ' + saved);
+    check(went && went !== 'home' && went !== 'employee-dashboard', 'shortcut opened: ' + went);
+    check(!d.errors.length, d.errors.join(' | '));
+  },
   async week_pulse(browser, base) {
     const d = await open(browser, base + '?demo');
     const hidden = (await cards(d.page)).indexOf('pulse') < 0;

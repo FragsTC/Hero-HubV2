@@ -20,6 +20,8 @@ export function WeekPulse({ area }) {
   const [busy, setBusy] = useState(false);
   const days = (jobs.data && jobs.data.days) || [];
   const target = (goal.data && goal.data.amount) || 0, perDay = target / 5, today = ymd();
+  // The day whose visits are listed under the week: today, or the next work day with anything on it.
+  const focus = days.filter(d => d.date >= today && d.jobs && d.jobs.length)[0] || null;
   const booked = days.reduce((a, d) => a + d.usd, 0), done = days.reduce((a, d) => a + d.doneUsd, 0);
   const shown = view === 'booked' ? booked : done;
   const pct = target > 0 ? Math.round((shown / target) * 100) : 0;
@@ -81,6 +83,22 @@ export function WeekPulse({ area }) {
             );
           })}
         </ul>
+      )}
+      {size !== 's' && focus && focus.jobs.length > 0 && (
+        <div className="rh-pulse-jobs" data-rh-pulse-jobs>
+          <h3>{focus.date === today ? 'Today' : fromYmd(focus.date).toLocaleDateString('en-US', { weekday: 'long' })}<span>{plural(focus.jobs.length, 'visit')}</span></h3>
+          <ul>
+            {focus.jobs.slice(0, size === 'l' ? 6 : 4).map(j => (
+              <li key={j.id}>
+                <span className="rh-pj-time">{j.time}</span>
+                <b>{j.est ? 'Estimate visit' : String(j.service).replace(/^\*/, '')}</b>
+                <small>{[j.city, j.who].filter(Boolean).join(' \u00b7 ')}</small>
+                {(j.done || j.onSite) && <em className={j.done ? 'is-done' : ''}>{j.done ? 'Done' : 'On site'}</em>}
+              </li>
+            ))}
+          </ul>
+          {focus.jobs.length > (size === 'l' ? 6 : 4) && <small className="rh-dim">{focus.jobs.length - (size === 'l' ? 6 : 4)} more on the Jobs page</small>}
+        </div>
       )}
       <button type="button" className="rh-more" onClick={() => go('smjobs')}>Open Jobs</button>
     </Card>

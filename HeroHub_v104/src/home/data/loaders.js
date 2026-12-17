@@ -260,6 +260,46 @@ export const weekJobs = {
   }
 };
 
+// ---------- Pipeline (sales) ----------
+// Saved quotes from the last 60 days: commercial and drone quotes (quotes) and residential quotes (hub_res_quotes),
+// read the same way as the legacy "Recent quotes" list in js/calc.js. Quotes carry no won or lost status, so the
+// card sorts them by age and by whether a residential quote was texted to the customer. Estimate visits for the
+// next two weeks come from ServiceMinder for people on the Jobs list.
+// keep:false: customer names and dollar totals are never stored on the device by Home.
+export const pipeline = {
+  key: 'pipeline', keep: false, maxAge: 300000,
+  async load() {
+    const since = Date.now() - 60 * 86400000, out = [];
+    const c = await supabase().from('quotes').select('id,name,customer,city,st,price,annual,updated_by_email,created_by_email,updated_at').order('updated_at', { ascending: false }).limit(100).then(r => r, e => ({ error: e }));
+    let res = null, resErr = null;
+    try { res = await hubdb().list('hub_res_quotes', { limit: 200 }); } catch (e) { resErr = e; }
+    if (c && c.error && resErr) throw c.error;
+    const who = e => { const n = String(e || '').split('@')[0]; return n ? n.charAt(0).toUpperCase() + n.slice(1) : ''; };
+    ((c && !c.error && c.data) || []).forEach(r => {
+      const at = Date.parse(r.updated_at) || 0; if (at < since) return;
+      out.push({ id: 'c-' + r.id, ref: r.id, kind: 'c', title: r.name || r.customer || 'Commercial quote', place: [r.city, r.st].filter(Boolean).join(', '), total: Number(r.price || 0), annual: Number(r.annual || 0), who: who(r.updated_by_email || r.created_by_email), at, sent: null });
+    });
+    (Array.isArray(res) ? res : res ? Object.keys(res).map(k => { const x = res[k]; if (x && !x.id) x.id = k; return x; }) : []).forEach(r => {
+      if (!r) return;
+      const at = Number(r.savedAt || r.ts || 0) || Date.parse(r.savedAt) || 0; if (at < since) return;
+      out.push({ id: 'r-' + r.id, ref: r.id, kind: 'r', title: r.name || 'Residential quote', place: r.address || '', total: Number(r.total || 0), annual: 0, who: r.seller || r.createdBy || '', at, sent: !!r.textedAt });
+    });
+    out.sort((a, b) => b.at - a.at);
+    // Estimate visits ahead, only for people the server lets see Jobs.
+    let visits = null;
+    try {
+      const me = one(await supabase().rpc('hub_sm_me'));
+      if (me && me.can === true) {
+        const list = rows(await supabase().rpc('hub_sm_jobs', { p_from: ymd(), p_to: ymd(addDays(13)), p_as: null }));
+        visits = (Array.isArray(list) ? list : []).filter(j => j.status !== 4 && isEstimate(j) && isFinite(Date.parse(j.start)))
+          .map(j => ({ id: j.id, at: Date.parse(j.start), day: ET_DAY.format(new Date(Date.parse(j.start))), time: ET_TIME.format(new Date(Date.parse(j.start))), city: (j.cust && j.cust.city) || '', service: j.service || 'Estimate visit' }))
+          .sort((a, b) => a.at - b.at);
+      }
+    } catch (e) { visits = null; }
+    return { quotes: out, visits };
+  }
+};
+
 // ---------- My Day ----------
 const norm = s => String(s || '').trim().toLowerCase();
 function listOf(map) { return map ? Object.keys(map).map(k => { const r = map[k]; if (r && !r.id) r.id = k; return r; }).filter(Boolean) : []; }
