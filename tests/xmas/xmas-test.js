@@ -73,6 +73,22 @@ const CASES = {
       await ctx.close();
     }
   },
+  // Settings > Appearance: the Christmas switch turns the theme off and on right away, and remembers it.
+  async settings_switch(browser, base) {
+    const o = await open(browser, base);
+    await o.page.evaluate(() => window.goTo('settings')); await o.page.waitForTimeout(1200);
+    const sw = o.page.locator('[data-st-xmas]').first();
+    check(await sw.getAttribute('aria-checked') === 'true', 'switch not shown as on');
+    await sw.click(); await o.page.waitForTimeout(500);
+    let s = await state(o.page);
+    check(!s.season && !s.frame && s.pad === '0px', 'switch did not turn it off: ' + JSON.stringify(s));
+    check(await o.page.evaluate(() => localStorage.getItem('hq-xmas')) === 'off', 'off not remembered');
+    await o.page.locator('[data-st-xmas]').first().click(); await o.page.waitForTimeout(500);
+    s = await state(o.page);
+    check(s.season === 'christmas' && s.frame && s.layers === 4, 'switch did not turn it back on: ' + JSON.stringify(s));
+    check(!o.errors.length, 'page errors: ' + o.errors.join(' | '));
+    await o.close();
+  },
   async phone_frame(browser, base) {
     const o = await open(browser, base, { vp: { width: 390, height: 844 } });
     const s = await state(o.page);
