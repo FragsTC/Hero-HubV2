@@ -32,8 +32,18 @@ function placeSettings(root) {
   else if (!after && el.parentNode !== col) col.appendChild(el);
 }
 
+// ?quick=off (or ?quick=on) per device: off brings back the old + button instead of the Quick button.
+function quickOff() {
+  try {
+    const v = new URLSearchParams(location.search).get('quick');
+    if (v === 'off' || v === 'on') localStorage.setItem('hq-quick', v);
+    return localStorage.getItem('hq-quick') === 'off';
+  } catch (e) { return false; }
+}
+
 function mount() {
   if (started) return;
+  if (quickOff()) return;
   if (!window.hqNav) { if (tries++ < 80) setTimeout(mount, 250); return; }
   started = true;
   const el = document.createElement('div'); el.id = 'hq-quick-root';
