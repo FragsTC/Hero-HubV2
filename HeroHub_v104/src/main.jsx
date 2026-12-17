@@ -34,6 +34,14 @@ const shell = window.hqShell = {
   registerScreen(id, Component) { const r = registerScreen(id, Component); installGoToBridge(); return r; }
 };
 
+// The React Home loads as its own file after the shell is up, so a problem in it can never stop the shell or sign-in.
+function startHome() {
+  import('./home/index.jsx').then(home => {
+    shell.home = { mode: home.homeMode, set: home.setHomeMode };
+    home.mountHome();
+  }).catch(e => console.warn('Hero HQ: the new Home did not load; the previous Home is showing', e));
+}
+
 function start() {
   try {
     if (!hubdbReady()) console.warn('Hero HQ: the React shell started before HubDB was ready');
@@ -48,6 +56,7 @@ function start() {
     getRouter();
     createRoot(el).render(<Shell />);
     shell.ready = true;
+    startHome();
   } catch (e) {
     shell.error = e;
     console.warn('Hero HQ: the React shell did not start; the rest of the app keeps running', e);

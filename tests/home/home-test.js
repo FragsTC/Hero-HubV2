@@ -1,0 +1,341 @@
+// The React Home (HeroHub_v104/src/home), on the built app in demo mode. Step 2 of the React move.
+// Run:  (cd HeroHub_v104 && npm run build) && node tests/home/home-test.js [case,...]
+const { chromium } = require('playwright');
+const http = require('http'), fs = require('fs'), path = require('path');
+const DIST = path.join(__dirname, '..', '..', 'HeroHub_v104', 'dist');
+const PORT = +(process.env.PORT || 8872);
+const TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', svg: 'image/svg+xml', png: 'image/png', woff2: 'font/woff2', map: 'application/json' };
+function check(c, m) { if (!c) throw new Error(m); }
+function serve(port, root) {
+  const s = http.createServer((req, res) => {
+    let p = decodeURIComponent(req.url.split('?')[0]);
+    if (!/\.[^/]*$/.test(p)) p = '/index.html';
+    const f = path.join(root, p);
+    if (!f.startsWith(root) || !fs.existsSync(f)) { res.writeHead(404); return res.end('not found'); }
+    res.writeHead(200, { 'Content-Type': TYPES[f.split('.').pop()] || 'application/octet-stream', 'Cache-Control': 'no-store' });
+    fs.createReadStream(f).pipe(res);
+  });
+  return new Promise(r => s.listen(port, '127.0.0.1', () => r(s)));
+}
+async function open(browser, url, opts = {}) {
+  const ctx = await browser.newContext({ viewport: opts.viewport || { width: 1440, height: 1000 }, serviceWorkers: 'block', reducedMotion: opts.reduce ? 'reduce' : 'no-preference' });
+  const page = await ctx.newPage(), errors = [];
+  page.on('pageerror', e => errors.push('pageerror: ' + e.message));
+  page.on('console', m => { if (/Hero HQ: the new Home did not load|React shell did not start|Hero HQ demo: blocked/.test(m.text())) errors.push('console: ' + m.text()); });
+  await page.goto(url);
+  await page.waitForFunction(() => window.hqShell && window.hqShell.home, null, { timeout: 15000 }).catch(() => {});
+  await page.waitForTimeout(opts.wait || 3000);
+  return { ctx, page, errors, close: () => ctx.close() };
+}
+const cards = page => page.evaluate(() => [...document.querySelectorAll('#hq-home-root [data-rh-card]')].filter(c => c.offsetParent !== null).map(c => c.getAttribute('data-rh-card')));
+const rowsIn = (page, card) => page.locator('[data-rh-card="' + card + '"] [data-rh-row]').count();
+const shot = (page, name) => page.screenshot({ path: path.join(__dirname, 'shots', name + '.png') });
+
+const CASES = {
+  // A manager gets the five cards, the legacy cards underneath are hidden, and nothing breaks.
+  async manager_cards(browser, base) {
+    const d = await open(browser, base + '?demo');
+    const got = await cards(d.page);
+    const legacy = await d.page.evaluate(() => [...document.querySelectorAll('#employee-dashboard > :not(#hq-home-root)')].filter(e => e.offsetParent !== null).length);
+    const surfaces = await d.page.evaluate(() => new Set([...document.querySelectorAll('#hq-home-root .rh-card')].map(c => getComputedStyle(c).backgroundColor)).size);
+    await shot(d.page, 'manager');
+    await d.close();
+    check(got.join() === 'needs,weather,ups,checks,sched', 'cards: ' + got.join());
+    check(surfaces === 1, 'cards do not share one surface colour (' + surfaces + ' different)');
+    check(legacy === 0, legacy + ' legacy cards still showing');
+    check(!d.errors.length, d.errors.join(' | '));
+  },
+  // A tech gets My Day first, no manager buttons, and only their own checks.
+  async tech_cards(browser, base) {
+    const d = await open(browser, base + '?demo=tech');
+    const got = await cards(d.page);
+    const myday = await d.page.locator('[data-rh-card="myday"]').innerText();
+    await d.page.locator('[data-rh-card="checks"] [data-rh-row]').first().click();
+    await d.page.waitForTimeout(600);
+    const acts = await d.page.locator('[data-rh-card="checks"] .rh-acts').innerText();
+    await shot(d.page, 'tech');
+    await d.close();
+    check(got[0] === 'myday' && got.indexOf('needs') > 0, 'cards: ' + got.join());
+    check(/End my day|Start my day|Start again/.test(myday), 'My Day has no button: ' + myday);
+    check(!/Mark received/.test(acts) && /Open check/.test(acts), 'tech check actions: ' + acts);
+    check(!d.errors.length, d.errors.join(' | '));
+  },
+  // Open a waiting upsell in place, approve it: it leaves the list and the count drops by one.
+  async approve_upsell(browser, base) {
+    const d = await open(browser, base + '?demo');
+    const count = () => d.page.locator('[data-rh-card="ups"] .rh-count').innerText().then(Number).catch(() => 0);
+    const before = await count();
+    const first = d.page.locator('[data-rh-card="ups"] [data-rh-row]').first(), id = await first.getAttribute('data-rh-row');
+    await first.locator('.rh-row-top').click();
+    await d.page.waitForTimeout(500);
+    await first.getByRole('button', { name: /^Approve/ }).click();
+    await d.page.waitForTimeout(1500);
+    const after = await count(), still = await d.page.locator('[data-rh-card="ups"] [data-rh-row="' + id + '"]').count();
+    await d.close();
+    check(before > 0 && after === before - 1, 'count ' + before + ' -> ' + after);
+    check(still === 0, 'the approved upsell is still listed');
+    check(!d.errors.length, d.errors.join(' | '));
+  },
+  // Mark a check received from Home: it leaves the card and the total drops.
+  async receive_check(browser, base) {
+    const d = await open(browser, base + '?demo');
+    const card = d.page.locator('[data-rh-card="checks"]');
+    const dots = () => card.locator('[data-rh-out]').getAttribute('data-rh-out').then(Number);
+    const before = await dots();
+    // Pick the second check: the highlight moves to it and the inspector shows that check.
+    const second = card.locator('[data-rh-row]').nth(1), id = await second.getAttribute('data-rh-row');
+    await second.click();
+    await d.page.waitForTimeout(500);
+    const picked = await card.evaluate((c, id) => ({ on: c.querySelectorAll('.rh-crow.is-on').length, row: (c.querySelector('.rh-crow.is-on') || {}).dataset.rhRow === id, insp: (c.querySelector('[data-rh-insp]') || {}).dataset.rhInsp === id }), id);
+    await card.getByRole('button', { name: 'Mark received' }).click();
+    await d.page.waitForTimeout(1500);
+    const after = await dots(), undo = await card.locator('.rh-insp.is-done').getByRole('button', { name: /^Undo/ }).count();
+    await d.close();
+    check(picked.on === 1 && picked.row && picked.insp, 'picking a check: ' + JSON.stringify(picked));
+    check(undo === 1, 'no Undo in the inspector after marking received');
+    check(before > 1 && after === before - 1, 'checks out ' + before + ' -> ' + after);
+    check(!d.errors.length, d.errors.join(' | '));
+  },
+  // Needs you: Everyone / Mine narrows the list and is remembered; the Trucks tab shows only truck items, grouped
+  // under one heading per urgency, and no row repeats an "Overdue" badge.
+  async needs_filters(browser, base) {
+    const d = await open(browser, base + '?demo');
+    const card = d.page.locator('[data-rh-card="needs"]');
+    const n = () => card.locator('.rh-count').innerText().then(Number);
+    const all = await n();
+    await card.locator('.rh-pill', { hasText: 'Mine' }).click();
+    await d.page.waitForTimeout(700);
+    const mine = await n(), saved = await d.page.evaluate(() => localStorage.getItem('hq-prio-who'));
+    await card.locator('.rh-pill', { hasText: 'Trucks' }).click();
+    await d.page.waitForTimeout(700);
+    const r = await d.page.evaluate(() => { const c = document.querySelector('[data-rh-card="needs"]'); return {
+      ids: [...c.querySelectorAll('[data-rh-row]')].map(x => x.getAttribute('data-rh-row')), heads: [...c.querySelectorAll('.rh-group-h')].map(h => h.textContent),
+      badges: c.querySelectorAll('.rh-chip').length, go: c.querySelectorAll('.rh-go').length }; });
+    await card.locator('.rh-pill', { hasText: 'Team' }).click();
+    await d.page.waitForTimeout(500);
+    await card.locator('[data-rh-row^="pto-"] .rh-nrow-main').first().click();
+    await d.page.waitForTimeout(500);
+    const tl = await d.page.evaluate(() => { const c = document.querySelector('[data-rh-card="needs"]'), dr = c.querySelector('[data-rh-drawer]'); return {
+      dots: c.querySelectorAll('.rh-tl-dot').length, rows: c.querySelectorAll('[data-rh-row]').length, tags: c.querySelectorAll('.rh-tag').length, drawers: c.querySelectorAll('[data-rh-drawer]').length,
+      acts: dr ? [...dr.querySelectorAll('button')].map(b => b.textContent) : [], under: dr ? dr.closest('[data-rh-row]').getAttribute('data-rh-row') : '',
+      lit: [...c.querySelectorAll('.rh-nrow.is-open')].length, mono: /mono/i.test(getComputedStyle(c.querySelector('.rh-nrow-age')).fontFamily), radius: getComputedStyle(dr.querySelector('.rh-btn')).borderRadius }; });
+    // Pin the open row: it moves into a Pinned group at the top and the choice is saved with the Home preferences.
+    await card.locator('[data-rh-pin]').click();
+    await d.page.waitForTimeout(700);
+    const pin = await d.page.evaluate(() => { const c = document.querySelector('[data-rh-card="needs"]'); return {
+      first: c.querySelector('.rh-group-h').textContent, row: (c.querySelector('.rh-group.is-pin [data-rh-row]') || { getAttribute() { return ''; } }).getAttribute('data-rh-row'),
+      saved: ((window.hqPrefs.peek('home') || {}).pins || []).join() }; });
+    await d.close();
+    check(tl.dots === tl.rows && tl.tags === tl.rows && tl.drawers === 1 && tl.lit === 1 && tl.mono && parseFloat(tl.radius) <= 8 && /^pto-/.test(tl.under) && tl.acts.join() === 'Approve,Review,Pin to top', 'timeline: ' + JSON.stringify(tl));
+    check(/^Pinned/.test(pin.first) && pin.row === tl.under && pin.saved === tl.under, 'pin: ' + JSON.stringify(pin));
+    check(mine < all && saved === 'me', 'needs ' + all + ' -> ' + mine + ', saved ' + saved);
+    check(r.ids.length > 0 && r.ids.every(i => /^(truck-|insp|repair)/.test(i)), 'Trucks tab rows: ' + r.ids.join());
+    check(r.heads.length >= 1 && r.badges === 0 && r.go === r.ids.length, 'groups ' + r.heads.join(' / ') + ', badges ' + r.badges + ', open arrows ' + r.go);
+    check(!d.errors.length, d.errors.join(' | '));
+  },
+  // The calendar card is the team calendar: company events in their calendar colours, no ServiceMinder jobs even for
+  // someone with Jobs access. Next week loads, a picked event opens its details, and This week comes back.
+  async team_calendar(browser, base) {
+    const d = await open(browser, base + '?demo');
+    await d.page.evaluate(() => {
+      const c = window.HubDB.client, real = c.rpc.bind(c), n = new Date(); n.setHours(15, 0, 0, 0);
+      c.rpc = (name, args) => name === 'hub_sm_me' ? Promise.resolve({ data: { can: true, view: 'all' }, error: null })
+        : name === 'hub_sm_jobs' ? Promise.resolve({ data: [{ id: 'a', start: n.toISOString(), status: 1, service: '*Residential Appointment', total: 500, cust: { city: 'Durham' }, agents: [{ kind: 'truck', truck: 'Truck 1' }] }], error: null }) : real(name, args);
+      window.hqShell.refreshHome();
+    });
+    await d.page.waitForTimeout(3000);
+    const card = d.page.locator('[data-rh-card="sched"]');
+    const text = await card.innerText(), label = await card.locator('.rh-cal-bar b').innerText();
+    const evs = await card.locator('.rh-cal-ev').count(), legend = await card.locator('.rh-cal-legend li').count();
+    const tints = await d.page.evaluate(() => new Set([...document.querySelectorAll('[data-rh-card="sched"] .rh-cal-legend i')].map(e => getComputedStyle(e).backgroundColor)).size);
+    await card.locator('.rh-cal-ev').first().click();
+    await d.page.waitForTimeout(600);
+    const detail = await card.locator('[data-rh-detail]').count();
+    await card.getByRole('button', { name: 'Week after' }).click();
+    await d.page.waitForTimeout(1800);
+    const next = await card.locator('.rh-cal-bar b').innerText(), back = await card.getByRole('button', { name: 'This week' }).count();
+    await card.getByRole('button', { name: 'This week' }).click();
+    await d.page.waitForTimeout(1500);
+    const again = await card.locator('.rh-cal-bar b').innerText();
+    await shot(d.page, 'calendar');
+    await d.close();
+    check(/Team calendar/.test(text) && !/Appointment|\bjobs?\b/i.test(text), 'the calendar card still shows jobs: ' + text.slice(0, 200));
+    check(evs >= 1 && legend > 1 && tints > 1, evs + ' events, ' + legend + ' legend entries, ' + tints + ' colours');
+    check(detail === 1, 'picking an event did not open its details');
+    check(next !== label && back === 1 && again === label, 'weeks: ' + label + ' -> ' + next + ' -> ' + again);
+    check(!d.errors.length, d.errors.join(' | '));
+  },
+  // Card sizes: pick Large for Needs you. The card takes the full row, shows more rows, and the choice is saved under
+  // the "home" key of the person's preferences (hub_user_prefs). Reset puts the defaults back.
+  async card_sizes(browser, base) {
+    const d = await open(browser, base + '?demo');
+    const info = () => d.page.evaluate(() => { const c = document.querySelector('[data-rh-card="needs"]'), g = c.parentElement.getBoundingClientRect();
+      return { size: c.dataset.rhSize, share: Math.round(c.getBoundingClientRect().width / g.width * 100), rows: c.querySelectorAll('[data-rh-row]').length, pref: (window.hqPrefs.peek('home') || {}).sizes || null }; });
+    const before = await info();
+    await d.page.locator('[data-rh-sizes]').click();
+    await d.page.waitForTimeout(400);
+    const controls = await d.page.locator('#hq-home-root .rh-card .rh-pills[aria-label^="Size of"]').count(), cardsN = (await cards(d.page)).length;
+    await d.page.locator('[data-rh-card="needs"] .rh-pill', { hasText: /^L$/ }).click();
+    await d.page.waitForTimeout(1200);
+    const after = await info();
+    await shot(d.page, 'sizes');
+    await d.page.getByRole('button', { name: 'Reset' }).click();
+    await d.page.waitForTimeout(1000);
+    const reset = await info();
+    await d.close();
+    check(before.size === 'm' && before.share < 75, 'before ' + JSON.stringify(before));
+    check(controls === cardsN, controls + ' size controls for ' + cardsN + ' cards');
+    check(after.size === 'l' && after.share > 95 && after.rows > before.rows && after.pref && after.pref.needs === 'l', 'after ' + JSON.stringify(after));
+    check(reset.size === 'm' && reset.pref && !reset.pref.needs, 'reset ' + JSON.stringify(reset));
+    check(!d.errors.length, d.errors.join(' | '));
+  },
+  // Work weather takes its panel from the sky, and Upsells / Checks never show a bare dash or an empty card.
+  async weather_and_rings(browser, base) {
+    const d = await open(browser, base + '?demo', { reduce: true });
+    const paint = code => d.page.evaluate(code => {
+      const now = new Date(); now.setMinutes(0, 0, 0);
+      const iso = x => new Date(x.getTime() - x.getTimezoneOffset() * 60000).toISOString().slice(0, 16), time = [], c = [], t = [], pop = [], g = [];
+      for (let i = 0; i < 12; i++) { time.push(iso(new Date(now.getTime() + i * 3600000))); c.push(code); t.push(50); pop.push(code >= 51 ? 80 : 5); g.push(10); }
+      window.hqWeatherCard.paint({ savedAt: Date.now(), locationLabel: 'Durham, NC', current: { temperature_2m: 50, weather_code: code, wind_speed_10m: 8 },
+        hourly: { time, weather_code: c, temperature_2m: t, precipitation_probability: pop, wind_gusts_10m: g },
+        daily: { time: [0, 1, 2].map(i => iso(new Date(now.getTime() + i * 86400000)).slice(0, 10)), weather_code: [code, 61, 0], temperature_2m_max: [55, 50, 60], temperature_2m_min: [40, 38, 37] } }, false);
+    }, code);
+    const sky = () => d.page.evaluate(() => { const e = document.querySelector('[data-rh-sky]'); return e ? { s: e.getAttribute('data-rh-sky'), bg: getComputedStyle(e).backgroundImage, anim: getComputedStyle(e).animationName, days: document.querySelectorAll('.rh-wx-days li').length, bars: document.querySelectorAll('.rh-wx-range span').length, places: document.querySelectorAll('.rh-wx-bar .rh-pill').length, now: document.querySelectorAll('.rh-wx-hours li.is-now').length, cues: document.querySelectorAll('.rh-wx-cues li').length,
+      hi: document.querySelectorAll('.rh-wx-hours li.is-hi').length } : null; });
+    // The legacy loader can repaint "no forecast" while its own fetch fails here, so paint until the card has it.
+    const until = async (code, word) => { for (let i = 0; i < 8; i++) { await paint(code); await d.page.waitForTimeout(600); const v = await sky(); if (v && v.s.indexOf(word) === 0) return v; } return sky(); };
+    const clear = await until(0, 'clear'), storm = await until(95, 'storm');
+    // Upsells: a big figure, a period switch and a ranked race. Scrubbing back to the first step lowers the figure and
+    // the bars; nothing is animating while it sits still, and Play is off until it is pressed.
+    const ups = () => d.page.evaluate(() => { const c = document.querySelector('[data-rh-card="ups"]'); const n = t => Number(String(t).replace(/[^0-9.]/g, ''));
+      return { fig: n(c.querySelector('[data-rh-fig] .rh-big').getAttribute('aria-label')), racers: [...c.querySelectorAll('[data-rh-racer]')].map(e => e.dataset.rhRacer),
+        vals: [...c.querySelectorAll('.rh-race-val')].map(e => n(e.getAttribute('aria-label'))), max: Number(c.querySelector('.rh-scrub input').max), at: Number(c.querySelector('.rh-scrub input').value),
+        playing: c.querySelector('.rh-scrub-play').getAttribute('aria-pressed'), loops: [...c.querySelectorAll('*')].filter(e => getComputedStyle(e).animationIterationCount === 'infinite').length }; });
+    const month = await ups();
+    await d.page.locator('[data-rh-card="ups"] .rh-scrub input').fill('0');
+    await d.page.waitForTimeout(600);
+    const start = await ups();
+    await d.page.locator('[data-rh-card="ups"]').getByRole('tab', { name: 'Week' }).click();
+    await d.page.waitForTimeout(600);
+    const week = await ups();
+    // Skip forward and back move one step and show it on the frame counter.
+    const frame = () => d.page.locator('[data-rh-card="ups"] [data-rh-frame]').innerText();
+    await d.page.locator('[data-rh-card="ups"] .rh-scrub input').fill('0'); await d.page.waitForTimeout(300);
+    await d.page.locator('[data-rh-card="ups"] [data-rh-skip="next"]').click(); await d.page.waitForTimeout(300);
+    const f1 = await frame();
+    await d.page.locator('[data-rh-card="ups"] [data-rh-skip="back"]').click(); await d.page.waitForTimeout(300);
+    const f0 = await frame(), backOff = await d.page.locator('[data-rh-card="ups"] [data-rh-skip="back"]').isDisabled();
+    check(/^2 \/ \d+$/.test(f1) && /^1 \/ \d+$/.test(f0) && backOff, 'skip: ' + f1 + ' then ' + f0 + ', back disabled ' + backOff);
+    // Play walks the scrubber from the start to today and then stops by itself.
+    await d.page.locator('[data-rh-card="ups"] .rh-scrub-play').click();
+    await d.page.waitForTimeout(400);
+    const mid = await ups();
+    for (let i = 0; i < 12 && (await ups()).playing === 'true'; i++) await d.page.waitForTimeout(800);
+    const played = await ups();
+    // Picking another service area saves it as this device's weather place.
+    await d.page.locator('.rh-wx-bar .rh-pill', { hasText: 'Cary' }).click();
+    await d.page.waitForTimeout(600);
+    const place = await d.page.evaluate(() => (JSON.parse(localStorage.getItem('wh-ops-weather-manual-coords') || '{}').label || ''));
+    await d.close();
+    check(clear && /^clear /.test(clear.s) && storm && /^storm /.test(storm.s) && clear.bg !== storm.bg, 'sky ' + JSON.stringify([clear && clear.s, storm && storm.s]));
+    check(clear.hi === 0 && storm.hi > 0, 'rain hours highlighted: clear ' + clear.hi + ', storm ' + storm.hi);
+    check(storm.anim === 'none', 'the weather panel animates: ' + storm.anim);
+    check(storm.places >= 4 && storm.bars === storm.days && storm.now === 1, 'weather parts: ' + JSON.stringify(storm));
+    check(storm.days >= 2 && storm.cues === 3, 'weather layout: ' + JSON.stringify(storm));
+    check(month.fig > 0 && month.racers.length >= 2 && month.vals.every((v, k) => k === 0 || v <= month.vals[k - 1]) && month.at === month.max, 'upsell race: ' + JSON.stringify(month));
+    check(start.at === 0 && start.fig < month.fig && start.vals[0] <= month.vals[0], 'scrubbed to the start: ' + JSON.stringify([start.fig, month.fig]));
+    check((week.max === 0 || (mid.playing === 'true' && mid.at < week.max)) && played.playing === 'false' && played.at === played.max, 'play: ' + JSON.stringify([mid.at, mid.playing, played.at, played.playing]));
+    check(/^Cary/.test(place), 'weather place saved: ' + place);
+    check(week.at === week.max && week.max <= 6 && month.playing === 'false' && month.loops === 0, 'week / idle: ' + JSON.stringify(week));
+    check(!d.errors.length, d.errors.join(' | '));
+  },
+  // ?home=old shows the previous Home on this device; the switch brings the new one back without a reload.
+  async previous_home(browser, base) {
+    const d = await open(browser, base + '?demo&home=old');
+    const off = await d.page.evaluate(() => ({ cls: document.documentElement.classList.contains('hq-rhome'), mode: window.hqShell.home.mode(), root: !!document.getElementById('hq-home-root'),
+      legacy: [...document.querySelectorAll('#employee-dashboard > *')].filter(e => e.offsetParent !== null).length }));
+    await d.page.evaluate(() => window.hqShell.home.set('new'));
+    await d.page.waitForTimeout(2500);
+    const on = await cards(d.page);
+    await d.close();
+    check(!off.cls && off.mode === 'old' && !off.root && off.legacy > 0, 'old mode ' + JSON.stringify(off));
+    check(on.length >= 5, 'new Home did not come back: ' + on.join());
+    check(!d.errors.length, d.errors.join(' | '));
+  },
+  // A phone-width screen: one column, nothing wider than the screen. With "reduce motion" numbers land at once.
+  async phone_reduced_motion(browser, base) {
+    const d = await open(browser, base + '?demo', { viewport: { width: 390, height: 844 }, reduce: true, wait: 1200 });
+    const r = await d.page.evaluate(() => ({ over: document.documentElement.scrollWidth - window.innerWidth,
+      wide: [...document.querySelectorAll('#hq-home-root .rh-card')].filter(c => c.getBoundingClientRect().right > window.innerWidth + 1).length,
+      big: (document.querySelector('[data-rh-card="checks"] .rh-big') || {}).textContent, n: document.querySelectorAll('#hq-home-root .rh-card').length }));
+    await d.page.screenshot({ path: path.join(__dirname, 'shots', 'phone.png'), fullPage: true });
+    await d.close();
+    check(r.n >= 5 && r.over <= 0 && r.wide === 0, 'layout ' + JSON.stringify(r));
+    check(/^\$[1-9]/.test(r.big || ''), 'the total is still counting with reduce motion on: ' + r.big);
+    check(!d.errors.length, d.errors.join(' | '));
+  },
+  // No signal: an End My Day saved with the phone offline sits in the outbox. Home reads the pump log through
+  // HubDB.getMap, which includes saves still waiting, so My Day says "Day ended" before anything reaches the server.
+  async myday_reads_outbox(browser, base) {
+    const d = await open(browser, base + '?demo=tech');
+    const before = await d.page.locator('[data-rh-card="myday"]').innerText();
+    await d.ctx.setOffline(true);
+    const queued = await d.page.evaluate(async () => {
+      const u = window.authUser, t = new Date(), ymd = t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0');
+      const n0 = window.HQOutbox.count();
+      await window.HubDB.put('hub_pw_logs', 'queued-end-' + Date.now(), { type: 'End', staff_id: u.uid, employee: u.username, date: ymd, ts: Date.now(), truck: 'Truck 1' });
+      return window.HQOutbox.count() - n0;
+    });
+    await d.page.waitForTimeout(2500);
+    const after = await d.page.locator('[data-rh-card="myday"]').innerText();
+    await d.close();
+    check(/On the clock/.test(before), 'the demo tech should start on the clock: ' + before);
+    check(queued === 1, 'the save was not queued (' + queued + ')');
+    check(/Day ended/.test(after), 'the queued End did not show: ' + after);
+  },
+  // Week Pulse only exists once the server says this person's Jobs access covers the whole company. The demo has no
+  // ServiceMinder access, so the two calls are acted out here. Booked leaves out canceled jobs and estimate visits.
+  async week_pulse(browser, base) {
+    const d = await open(browser, base + '?demo');
+    const hidden = (await cards(d.page)).indexOf('pulse') < 0;
+    await d.page.evaluate(() => {
+      const c = window.HubDB.client, real = c.rpc.bind(c), n = new Date(); n.setHours(15, 0, 0, 0);
+      const dow = n.getDay(); if (dow === 0) n.setDate(n.getDate() + 1); if (dow === 6) n.setDate(n.getDate() + 2);
+      const job = (id, total, status, agent) => ({ id, start: n.toISOString(), status, service: 'Window cleaning', total, cust: { city: 'Durham' }, agents: [agent] });
+      const truck = { kind: 'truck', truck: 'Truck 1' };
+      const jobs = [job('a', 1000, 3, truck), job('b', 500, 1, truck), job('c', 900, 4, truck), job('d', 700, 1, { kind: 'calendar', name: 'QUOTES' })];
+      c.rpc = (name, args) => name === 'hub_sm_me' ? Promise.resolve({ data: { can: true, view: 'all' }, error: null })
+        : name === 'hub_sm_jobs' ? Promise.resolve({ data: jobs, error: null }) : real(name, args);
+      window.hqShell.refreshHome();
+    });
+    await d.page.waitForTimeout(3500);
+    const card = d.page.locator('[data-rh-card="pulse"]');
+    const booked = await card.locator('.rh-big').innerText();
+    await card.locator('.rh-pill', { hasText: 'Done' }).click();
+    await d.page.waitForTimeout(2500);
+    const done = await card.locator('.rh-big').innerText();
+    const kept = await d.page.evaluate(() => Object.keys(localStorage).filter(k => /week-jobs/.test(k)).length);
+    await shot(d.page, 'pulse');
+    await d.close();
+    check(hidden, 'Week Pulse showed before the server said yes');
+    check(booked === '$1,500' && done === '$1,000', 'booked ' + booked + ', done ' + done);
+    check(kept === 0, 'job totals were stored on the device');
+    check(!d.errors.length, d.errors.join(' | '));
+  }
+};
+
+(async () => {
+  check(fs.existsSync(path.join(DIST, 'index.html')), 'build first: cd HeroHub_v104 && npm run build');
+  fs.mkdirSync(path.join(__dirname, 'shots'), { recursive: true });
+  const want = (process.argv[2] || '').split(',').filter(Boolean);
+  const server = await serve(PORT, DIST), base = 'http://127.0.0.1:' + PORT + '/';
+  const browser = await chromium.launch();
+  let failed = 0;
+  for (const name of Object.keys(CASES)) {
+    if (want.length && !want.includes(name)) continue;
+    try { await CASES[name](browser, base); console.log('ok   ' + name); }
+    catch (e) { failed++; console.log('FAIL ' + name + ': ' + e.message.split('\n')[0]); }
+  }
+  await browser.close(); server.close();
+  process.exit(failed ? 1 : 0);
+})();
