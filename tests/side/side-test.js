@@ -56,7 +56,7 @@ const CASES = {
     await p.click('[data-sd-row="teamchat"] .sd-row-b'); await p.waitForTimeout(800);
     check((await state(p)).on === 'teamchat' && await p.evaluate(() => window.hqNav.current() === 'teamchat'), 'Chat opens and is marked');
     await p.click('[data-sd-row="boards"] .sd-add'); await p.waitForTimeout(1500);
-    check(await p.evaluate(() => !!document.querySelector('#ws-root .ws-sheet')), 'the + on Workspace opens a new task');
+    check(await p.evaluate(() => !!document.querySelector('.rb-layer [data-rb-form="new"], #ws-root .ws-sheet')), 'the + on Workspace opens a new task');
     await p.keyboard.press('Escape'); await p.click('.sd-search'); await p.waitForTimeout(400);
     check(await p.evaluate(() => { const c = document.getElementById('m-cmdk'); return !!c && !c.hidden; }), 'Search opens the search box');
     await p.keyboard.press('Escape'); await p.click('[data-sd-row="__bell"] .sd-row-b'); await p.waitForTimeout(400);

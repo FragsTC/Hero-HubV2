@@ -36,8 +36,8 @@ async function project(browser, base, opts) {
   await d.page.waitForFunction(() => window.hqWs, null, { timeout: 15000 }); // the Workspace loads on first use
   await d.page.waitForTimeout(800);
   await d.page.evaluate(() => window.hqWs.show('projects'));
-  await d.page.waitForSelector('#ws-root [data-ws-proj]', { timeout: 15000 });
-  await d.page.locator('#ws-root [data-ws-proj]').first().click();
+  await d.page.waitForSelector('#hq-boards-root [data-ws-proj]', { timeout: 15000 });
+  await d.page.locator('#hq-boards-root [data-ws-proj]').first().click();
   await d.page.waitForSelector('.pf', { timeout: 8000 });
   await d.page.waitForTimeout(3000); // the board builds branch by branch
   return d;
@@ -153,9 +153,9 @@ const CASES = {
     await d.page.waitForTimeout(1200);
     const hidden = await d.page.evaluate(() => [...document.querySelectorAll('.pf-node-in, .pf-wire, .pf-dot')].filter(e => +getComputedStyle(e).opacity < 1).length);
     await d.page.evaluate(() => window.hqFlow.set('old')); await d.page.waitForTimeout(400);
-    const old = await d.page.evaluate(() => ({ legacy: document.querySelectorAll('.ws-pd-h').length, flow: document.querySelectorAll('#ws-root .pf').length }));
+    const old = await d.page.evaluate(() => ({ legacy: document.querySelectorAll('.ws-pd-h').length, flow: document.querySelectorAll('#hq-boards-root .pf').length }));
     await d.page.evaluate(() => window.hqFlow.set('new')); await d.page.waitForTimeout(400);
-    const back = await d.page.locator('#ws-root .pf').count();
+    const back = await d.page.locator('#hq-boards-root .pf').count();
     await d.close();
     check(hidden === 0, hidden + ' parts stayed faded with reduced motion');
     check(old.legacy === 1 && old.flow === 0 && back === 1, 'fallback switch: ' + JSON.stringify(old) + ' back ' + back);

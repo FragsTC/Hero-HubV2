@@ -730,7 +730,44 @@
     if(t.id === 'bdi-cover-file'){ var f = (t.files || [])[0]; t.value = ''; if(f) uploadCover(f); }
   }
 
+  // ---------- data-only functions for the React item panel (src/boards) ----------
+  // Raw hub_board_set for checklist / repeat / cover / project; resolves '' or the server's message.
+  async function setRaw(id, field, value){ if(!db()) return 'Not connected.'; var res = await rpcSet(id, field, value); var e = errMsg(res); if(!e){ var it = itemById(id); if(it){ if(field === 'project') it.project_id = value; else it[field] = value; } } return e; }
+  // History lines for one item, oldest first; { off: true } when the table isn't there.
+  async function activityOf(id){
+    if(!db()) return { off: true, rows: [] };
+    var res = await safe(db().from('hub_board_activity').select('id,item_id,actor,actor_name,kind,data,created_at').eq('item_id', id).order('created_at', { ascending: false }).limit(200));
+    if(res.error) return { off: true, rows: [] };
+    return { off: false, rows: (Array.isArray(res.data) ? res.data : []).reverse() };
+  }
+  async function projectList(){
+    if(!db()) return { ok: false, list: [] };
+    var res = await safe(db().from('hub_projects').select('id, name, status').neq('status', 'archived').order('name'));
+    return { ok: !res.error, list: res.error ? [] : (res.data || []) };
+  }
+  // Uploads a cover photo and points the item at it; removes the old uploaded cover. Resolves '' or the error.
+  async function uploadCoverData(id, file){
+    var it = itemById(id); if(!it || !file || !db()) return 'That item is gone.';
+    if(!/^image\//.test(file.type || '') && !/\.(heic|heif)$/i.test(file.name || '')) return (file.name || 'That file') + ' isn’t a photo.';
+    var sh = window.hqBoards && window.hqBoards.data && window.hqBoards.data.shrink;
+    var r = sh ? await sh(file) : { blob: file, type: file.type || 'image/jpeg' };
+    var ext = r.type === 'image/jpeg' ? 'jpg' : ((String(file.name || '').split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 5) || 'jpg');
+    var path = String(it.id).toLowerCase() + '/cover-' + Date.now() + '.' + ext;
+    var res = await safe(db().storage.from(BUCKET).upload(path, r.blob, { contentType: r.type, upsert: false, cacheControl: '3600' }));
+    var e = errMsg(res);
+    if(e) return 'Couldn’t upload the photo: ' + e.replace(/\.?\s*$/, '') + '. Check your signal, then try again.';
+    try{ signed[path] = { url: URL.createObjectURL(r.blob), until: Date.now() + 36e5, local: true }; }catch(x){}
+    var old = it.cover;
+    var e2 = await setRaw(it.id, 'cover', path);
+    if(e2){ safe(db().storage.from(BUCKET).remove([path])); return 'Couldn’t save the cover photo: ' + e2; }
+    if(typeof old === 'string' && /\/cover-\d+\.[a-z0-9]+$/i.test(old) && old !== path) safe(db().storage.from(BUCKET).remove([old]));
+    return '';
+  }
+
   window.hqBoardsItem = {
+    // for the React item panel
+    setRaw: setRaw, activityOf: activityOf, projectList: projectList, uploadCover: uploadCoverData,
+    describe: function(row){ return describe(row); }, actorName: function(row){ return nameOf(row); }, ago: ago, fmtLong: fmtLong, dueOf: dueOf, isDone: isDone, avColor: avColor, MAX_STEPS: MAX_STEPS, MAX_STEP: MAX_STEP,
     // hooks called by js/boards.js
     paint: paint, comments: comments, close: close,
     // for the board's cards

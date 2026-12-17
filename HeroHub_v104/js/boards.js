@@ -28,6 +28,11 @@
   function myRole(){ return String((window.authUser && window.authUser.role) || '').toLowerCase(); }
   function allowed(){ var r = myRole(); return r === 'admin' || r === 'manager'; }
   function $(id){ return document.getElementById(id); }
+  // While html.hq-rboards is set (src/boards/mode.js) the React page draws Boards, the item panel and every dialog.
+  // This file keeps loading, keeps `state`, and does every save; render() draws nothing and sends hq:boards-changed.
+  function reactOn(){ return document.documentElement.classList.contains('hq-rboards'); }
+  function ui(){ return reactOn() ? window.hqBoardsUI || null : null; }
+  function emitB(){ try{ document.dispatchEvent(new CustomEvent('hq:boards-changed')); }catch(e){} }
 
   var state = {
     boards: [], mine: null, current: null, groups: [], columns: [], items: [], comments: [],
@@ -109,7 +114,7 @@
   function itemsIn(g){ return state.items.filter(function(i){ var x = groupOfItem(i); return x && x.id === g.id; }).sort(byPos); }
   function isDoneVal(cols, it){ var st = builtin(cols, 'status'), l = st && labelOf(st, (it.vals || {})[st.id]); return !!(l && l.done) || !!it.done_at && !st; }
   function commentsOf(id){ return state.comments.filter(function(c){ return c.item_id === id; }).sort(function(a, b){ return String(a.created_at || '').localeCompare(String(b.created_at || '')); }); }
-  function notify(){ listeners.slice().forEach(function(fn){ try{ fn(state); }catch(e){} }); }
+  function notify(){ listeners.slice().forEach(function(fn){ try{ fn(state); }catch(e){} }); if(reactOn()) emitB(); }
 
   // ---------- permissions (the server decides; these only shape the page) ----------
   function isOwner(){ return !!(state.current && state.current.owner && state.current.owner === me()); }
@@ -286,6 +291,7 @@
   function phone(){ return !!(window.matchMedia && window.matchMedia(PHONE_MQ).matches); }
   function busy(){ return !!(editing || (pop && !pop.hidden) || (menu && !menu.hidden) || (tmenu && !tmenu.hidden && !tmenuLive) || dd || (sw && sw.on)); }
   function render(){
+    if(reactOn()){ var r0 = root(); if(r0 && r0.firstChild) r0.innerHTML = ''; emitB(); return; }
     var r = root(); if(!r) return;
     if(!allowed()){ r.innerHTML = ''; return; }
     if(busy()){ pendingRender = true; return; }
@@ -1897,6 +1903,7 @@
   // ---------- writes ----------
   function setErr(msg){
     state.err = msg || '';
+    if(reactOn()) emitB();
     var el = $('bd-err'); if(el){ el.hidden = !state.err; el.querySelector('span').textContent = state.err; }
   }
   function panelErr(msg){ var el = $('bd-panel-err'); if(el){ el.textContent = msg || ''; el.hidden = !msg; } }
@@ -2868,6 +2875,7 @@
     await ensureLoaded();
     var person = staffBy(uid), b = boardOf(uid);
     if(!b || uid === me()){ setErr(!person ? 'Pick a manager to add to.' : (state.archivedOwners || []).indexOf(uid) >= 0 ? person.display_name + '\u2019s board is archived, so there\u2019s nowhere to add it.' : person.display_name + ' hasn\u2019t opened Boards yet, so there\u2019s no board to add to.'); render(); return; }
+    if(ui()){ ui().sendTo(uid); return; }
     var d = $('bd-send');
     if(!d){
       d = document.createElement('div'); d.id = 'bd-send'; d.className = 'sa-dialog bd-dialog bd-send'; d.hidden = true;
@@ -2949,6 +2957,7 @@
     }
     if(!it){ if(window.hhToast) try{ window.hhToast('That item isn\u2019t available.'); }catch(e){} setErr('That item isn\u2019t available.'); return; }
     if(state.filter === 'sent'){ state.filter = 'all'; render(); }
+    if(ui()){ markSeen(it); wsMarkSeen([id], []); ui().openItem(id); return; }
     openPanel(id);
   }
   function handleHash(){
@@ -3121,7 +3130,133 @@
     }
   }, 100);
 
+  // ---------- data-only functions for the React page (src/boards) ----------
+  // The same writes the legacy page makes, without drawing. Each resolves a plain result; the page shows it.
+  async function postCommentData(itemId, body, files, mentionUids){
+    var it = itemById(itemId); if(!it) return { error: 'That item is gone.' };
+    body = String(body || '').trim(); files = files || [];
+    if(!body && !files.length) return { error: '' };
+    if(body.length > MAX_BODY) return { error: 'Updates can be up to ' + MAX_BODY + ' characters.' };
+    var keep = staged; staged = files.map(function(f, i){ return { id: 'r' + i, file: f, url: URL.createObjectURL(f) }; });
+    var att = [];
+    try{ att = await uploadPhotos(it.id); }
+    catch(e){ staged = keep; return { error: 'Couldn’t upload the photo: ' + e.message }; }
+    staged = keep;
+    var mentions = (mentionUids || []).filter(function(uid){ var s = staffBy(uid); return s && body.indexOf('@' + s.display_name) >= 0; });
+    var row = { item_id: it.id, author: me(), author_name: myName(), body: body, attachments: att, mentions: mentions };
+    var res = await safe(db().from('hub_board_comments').insert(row).select());
+    var e = errMsg(res);
+    if(e){ if(att.length) safe(db().storage.from(BUCKET).remove(att.map(function(a){ return a.path; }))); return { error: 'Couldn’t post it: ' + e }; }
+    var saved = rows(res)[0] || Object.assign({ id: 'tmp-' + Date.now(), created_at: new Date().toISOString() }, row);
+    if(!state.comments.some(function(c){ return c.id === saved.id; })) state.comments.push(saved);
+    if(counts && counts[it.id]) counts[it.id].comments += 1;
+    notify();
+    return { ok: true };
+  }
+  async function editCommentData(cid, v){
+    var c = state.comments.filter(function(x){ return x.id === cid; })[0]; if(!c) return { error: 'That update is gone.' };
+    v = String(v || '').trim();
+    if(!v && !(c.attachments || []).length) return { error: 'Write something, or delete the update.' };
+    var mentions = managers().filter(function(m){ return m.user_id !== me() && v.indexOf('@' + m.display_name) >= 0; }).map(function(m){ return m.user_id; });
+    var res = await safe(db().from('hub_board_comments').update({ body: v, mentions: mentions }).eq('id', cid).select());
+    var e = errMsg(res); if(e) return { error: 'Couldn’t save it: ' + e };
+    var row = rows(res)[0];
+    c.body = v; c.mentions = mentions; c.edited_at = (row && row.edited_at) || new Date().toISOString();
+    notify();
+    return { ok: true };
+  }
+  async function deleteCommentData(cid){
+    var c = state.comments.filter(function(x){ return x.id === cid; })[0]; if(!c) return { ok: true };
+    var res = await safe(db().from('hub_board_comments').delete().eq('id', cid));
+    var er = errMsg(res); if(er) return { error: 'Couldn’t delete it: ' + er };
+    var paths = (c.attachments || []).map(function(a){ return a.path; }).filter(Boolean);
+    if(paths.length) safe(db().storage.from(BUCKET).remove(paths));
+    state.comments = state.comments.filter(function(x){ return x.id !== cid; });
+    notify();
+    return { ok: true };
+  }
+  // Signed URLs for comment photos (cached an hour).
+  async function signPhotos(paths){
+    var now = Date.now(), need = (paths || []).filter(function(p, i, a){ var c = signedCache[p]; return p && a.indexOf(p) === i && (!c || c.until < now + 6e5); });
+    if(need.length){
+      var res = await safe(db().storage.from(BUCKET).createSignedUrls(need, 3600));
+      rows(res).forEach(function(d){ if(d && d.signedUrl && d.path) signedCache[d.path] = { url: d.signedUrl, until: Date.now() + 36e5 }; });
+    }
+    var out = {}; (paths || []).forEach(function(p){ if(signedCache[p]) out[p] = signedCache[p].url; });
+    return out;
+  }
+  async function didItData(id, note){
+    var it = itemById(id); if(!canDidIt(it)) return { error: 'You can’t mark this one done.' };
+    var res = await safe(db().rpc('hub_board_done_for', { p_item: id, p_note: note || null }));
+    var e = errMsg(res); if(e) return { error: 'Couldn’t mark it done: ' + e };
+    var who = ownerFirst();
+    snack('Marked done on ' + who + '’s board', { action: 'Undo', onAction: function(){ undoDone(id); } });
+    load();
+    return { ok: true };
+  }
+  // Mark done / Reopen from the item panel, with the Done-section move and the Undo snackbar.
+  async function markDoneData(id, done){
+    var it = itemById(id); if(!it) return { error: 'That item is gone.' };
+    var r = await wsMarkDone(panelCtx(it), done);
+    if(r.error) return { error: (done ? 'Couldn’t mark it done: ' : 'Couldn’t reopen it: ') + r.error };
+    wsRefresh(); render();
+    snack(done ? 'Marked done' + (r.moved ? ', moved to ' + r.moved.name : '') : 'Reopened', { action: 'Undo', onAction: async function(){ var u = await r.undo(); if(u && u.error) snack('Couldn’t undo: ' + u.error, { kind: 'error' }); wsRefresh(); render(); } });
+    return { ok: true };
+  }
+  // Status picked from a list: Done also moves the item to the Done section (when you may), with Undo.
+  async function setStatusData(id, colId, val){
+    var it = itemById(id), col = state.columns.filter(function(c){ return c.id === colId; })[0]; if(!it || !col) return false;
+    var before = (it.vals || {})[col.id]; if(before === undefined) before = null;
+    if(before === val) return true;
+    var ok = await setField(id, col.id, val); if(!ok) return false;
+    var l = labelOf(col, val), back = l && l.done ? await toDone(id) : null;
+    snack(back ? 'Done. Moved to ' + back.to + '.' : l ? 'Status set to ' + (l.name || '') : 'Status cleared', { action: 'Undo', onAction: function(){ setField(id, col.id, before); if(back) moveItem(id, back.g, back.p); } });
+    wsRefresh();
+    return true;
+  }
+  async function sendColsData(boardId){
+    var res = await safe(db().from('hub_board_columns').select('*').eq('board_id', boardId));
+    if(res.error) return { error: errMsg(res) };
+    var cols = rows(res);
+    return { cols: cols, pri: builtin(cols, 'priority'), due: builtin(cols, 'due'), notes: builtin(cols, 'notes') };
+  }
+  async function sendData(uid, o){
+    var b = boardOf(uid); if(!b) return { error: 'There’s no board to add to.' };
+    var title = String(o.title || '').replace(/\s+/g, ' ').trim();
+    if(!title) return { error: 'Give the item a title.' };
+    if(!o.cols) return { error: 'Still reading their board. Try again in a moment.' };
+    var vals = {}, pr = builtin(o.cols, 'priority'), du = builtin(o.cols, 'due'), no = builtin(o.cols, 'notes');
+    if(pr && o.pri) vals[pr.id] = o.pri;
+    if(du && ymd(o.due)) vals[du.id] = o.due;
+    if(no && String(o.notes || '').trim()) vals[no.id] = String(o.notes).trim();
+    var res = await safe(db().rpc('hub_board_add_item', { p_board: b.id, p_title: title, p_group: null, p_vals: vals }));
+    var e = errMsg(res); if(e) return { error: 'Couldn’t add it: ' + e };
+    snack('Added to ' + (b.name || 'their board'));
+    load();
+    return { ok: true };
+  }
+  var data = {
+    reactOn: reactOn, open: open, load: load, ensureLoaded: ensureLoaded,
+    setFilter: function(f){ state.filter = f; render(); },
+    setField: setField, setStatus: setStatusData, moveItem: moveItem, endPos: endPos, createItem: createItem,
+    deleteItem: function(id){ var it = itemById(id); if(it && canDelete(it)) hideItems([it]); },
+    markDone: markDoneData, didIt: didItData, undoDone: undoDone, markSeen: function(id){ var it = itemById(id); if(it) markSeen(it); wsMarkSeen([id], []); },
+    postComment: postCommentData, editComment: editCommentData, deleteComment: deleteCommentData, signPhotos: signPhotos, shrink: shrink,
+    sendCols: sendColsData, send: sendData, setErr: setErr,
+    counts: function(){ return counts; },
+    // what the page needs to know (the server decides; these only shape the page)
+    isOwner: isOwner, canEdit: canEdit, canMove: canMove, canDelete: canDelete, canAddTo: canAddTo, canDidIt: canDidIt, canUndoDone: canUndoDone,
+    doneByTxt: doneByTxt, ownerFirst: ownerFirst, sentBySomeoneElse: sentBySomeoneElse, ownerGone: ownerGone, isNew: isNew,
+    // values
+    itemById: itemById, groupById: groupById, groupOfItem: groupOfItem, sortedGroups: sortedGroups, itemsIn: itemsIn, isDoneGroup: isDoneGroup,
+    visibleCols: visibleCols, builtin: builtin, labelsOf: labelsOf, labelOf: labelOf, isDoneVal: isDoneVal, doneLabel: doneLabel,
+    commentsOf: commentsOf, managers: managers, otherManagers: otherManagers, boardOf: boardOf, staffBy: staffBy,
+    fmtDay: fmtDay, fmtWhen: fmtWhen, ymd: ymd, todayYmd: todayYmd, color: color, ink: ink, initials: initials, firstName: firstName,
+    TITLE_MAX: TITLE_MAX, MAX_BODY: MAX_BODY, MAX_PHOTOS: MAX_PHOTOS, NONE: NONE
+  };
+
   window.hqBoards = {
+    data: data,
     open: open, load: load, render: render, state: state, fmtValue: fmtValue, openItem: openItem, addItem: addItem, sendTo: sendTo,
     isOwner: isOwner, setError: function(m){ setErr(m); },
     // Workspace writes on any board (see wsMarkDone).
