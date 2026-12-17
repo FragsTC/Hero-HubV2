@@ -28,8 +28,8 @@ async function newDemo(browser, base, o = {}) {
 }
 
 const CASES = {
-  // N1: Refresh during the failure rest really asks once (a manual retry); when that fails too, a snack says when the
-  // next automatic try is. A second tap within 10 s makes no request.
+  // N1: Refresh during the failure rest really asks once (a manual retry); when that fails too, the loader says so
+  // and knows when the next automatic try is. A second tap within 10 s makes no request.
   async weather_manual_retry(browser, base) {
     let n = 0;
     const d = await newDemo(browser, base, { wait: 6000, route: async (ctx) => {
@@ -40,14 +40,14 @@ const CASES = {
     const p = d.page; await spySnacks(p);
     const n0 = n;
     check(n0 >= 1, 'no weather request on load');
-    const rb = p.locator('#ops-weather-card [data-hqw=refresh]').first();
-    await rb.scrollIntoViewIfNeeded(); await rb.click(); await sleep(p, 2500);
+    // The Work weather card's Refresh (src/home/widgets/Weather.jsx) makes this same manual call.
+    const tap = () => p.evaluate(() => window.hh541LoadOperationsWeather(true, false, true));
+    const ok1 = await tap(); await sleep(p, 500);
     check(n > n0, 'Refresh during the rest made no request');
-    check(/couldn.t reach the weather service/i.test(await lastSnack(p)) && /Next automatic try at \d/.test(await lastSnack(p)), 'snack: ' + await lastSnack(p));
+    check(ok1 === false && await p.evaluate(() => window.hhWeatherNextTry() > Date.now()), 'a failed manual retry should say false and leave a next automatic try');
     const n1 = n;
-    await rb.click(); await sleep(p, 2000);
+    await tap(); await sleep(p, 500);
     check(n === n1, 'a second tap within 10 s asked again (' + (n - n1) + ')');
-    check(await p.evaluate(() => document.querySelectorAll('.m3-snack').length) >= 1, 'second tap said nothing');
     // The failure card's button is sentence case (design review, 2026-12-15).
     check(await p.evaluate(() => !/Try Again/.test(document.body.innerText)), '"Try Again" on the page');
     await done(d);
@@ -122,7 +122,6 @@ const CASES = {
     await d.close();
     const ph = await openDemo(browser, { base, viewport: PHONE, wait: 3500 });
     const q = ph.page;
-    check((await q.evaluate(() => document.getElementById('mdash').innerText)).includes('Checks to collect'), 'Home: no "Checks to collect"');
     for (const [id, s] of [['checks', 'All checks'], ['upsells', 'All upsells'], ['digest', 'More this week']]) {
       await q.evaluate((i) => goTo(i), id); await sleep(q, 1500);
       check((await q.evaluate(() => document.querySelector('.screen.active').innerText)).includes(s), id + ': no "' + s + '"');
@@ -136,19 +135,14 @@ const CASES = {
     await done(ph);
   },
 
-  // The account menu item and the sheet it opens share one name: Edit home on phones, Edit dashboard on wide screens.
+  // The account menu names the Home entry the same on phone and desktop.
   async edit_home_name(browser, base) {
-    const d = await openDemo(browser, { base, viewport: PHONE, wait: 3500 });
-    const p = d.page;
-    const label = await p.evaluate(() => { const b = document.getElementById('m-account-btn') || document.querySelector('[data-md="account"]'); if (b) b.click(); const s = document.querySelector('#m-menu-dash strong'); return s && s.textContent; });
-    check(label === 'Edit home', 'phone menu says ' + label);
-    await p.evaluate(() => document.getElementById('m-menu-dash').click()); await sleep(p, 700);
-    check(await p.locator('[role=dialog]').filter({ hasText: 'Edit home' }).count() > 0, 'sheet is not Edit home');
-    await d.close();
-    const w = await openDemo(browser, { base, viewport: DESK, wait: 3000 });
-    const l2 = await w.page.evaluate(() => { document.getElementById('m-account-btn').click(); return document.querySelector('#m-menu-dash strong').textContent; });
-    check(l2 === 'Edit dashboard', 'desktop menu says ' + l2);
-    await done(w);
+    for (const viewport of [PHONE, DESK]) {
+      const d = await openDemo(browser, { base, viewport, wait: 3200 });
+      const label = await d.page.evaluate(() => { const s = document.querySelector('#m-menu-dash strong'); return s ? s.textContent : ''; });
+      check(label === 'Home card sizes', viewport.width + ': menu says ' + label);
+      await done(d);
+    }
   },
 
   // A manager filing time off for someone else isn't told they'll get a notification when a manager decides.

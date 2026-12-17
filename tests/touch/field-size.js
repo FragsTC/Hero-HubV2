@@ -2,7 +2,7 @@
 // 16px touch rule. Lists fields under 16px (iOS zooms on those) and fields the rule would shrink. No screenshots.
 // Run: BASE=http://127.0.0.1:8821/ node touch/field-size.js
 const { chromium } = require('playwright');
-const { open } = require('../mobdash/mobdash-test.js');
+const { open } = require('../mobdash/open.js');
 const SCREENS = 'home,touchup,uniforms,digest,forms,checks,bids,boards,pwlog,pricing,heroclub,assets,calc,teamchat,settings,profiles,admin,timeoff,calendar,upsells,reports,truckinspect,myday,leaderboard,points,announcements'.split(',');
 (async () => {
   const browser = await chromium.launch();

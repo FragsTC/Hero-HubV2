@@ -89,8 +89,8 @@
   function moreKey(){ return 'hh-nav-more-open:' + ((me() || {}).uid || ''); }
   function moreOpen(){ try{ return localStorage.getItem(moreKey()) === '1'; }catch(e){ return false; } }
   function setMoreOpen(on){ try{ localStorage.setItem(moreKey(), on ? '1' : '0'); }catch(e){} }
-  // Counts only the wide menu shows (managers): checks waiting and overdue board items, from the numbers the desktop
-  // Home already loads (js/dash-desk.js). Kept apart from hhNavCount so the phone menu card stays as it is.
+  // Counts only the wide menu shows (managers): checks waiting and overdue board items, from the lists Home already
+  // loads (src/home/Home.jsx useMenuCounts). Kept apart from hhNavCount so the phone menu card stays as it is.
   var deskCounts = {};
   var DESK_WORDS = { checks: 'waiting', boards: 'overdue' };
   window.hhNavDeskCount = function(key, n){
@@ -884,7 +884,7 @@
               '<div class="m-menu-title">User Profile</div>' +
               '<div class="m-menu-head"><span class="m-avatar is-xl" id="m-menu-initials"></span><div><strong id="m-menu-name"></strong><span id="m-menu-role"></span><span class="m-menu-mail">' + icon('mail', 18) + '<span id="m-menu-meta"></span></span></div></div>' +
               '<button type="button" role="menuitem" data-go="profiles"><span class="m-menu-ic">' + icon('users', 24) + '</span><span class="m-menu-item-text"><strong>Team Directory</strong><span>Everyone\'s contact details</span></span></button>' +
-              '<button type="button" role="menuitem" id="m-menu-dash"><span class="m-menu-ic is-primary">' + icon('layout-grid', 24) + '</span><span class="m-menu-item-text"><strong>Edit dashboard</strong><span>Add, remove and move sections</span></span></button>' +
+              '<button type="button" role="menuitem" id="m-menu-dash"><span class="m-menu-ic is-primary">' + icon('layout-grid', 24) + '</span><span class="m-menu-item-text"><strong>Home card sizes</strong><span>Make each Home card small, medium or large</span></span></button>' +
               '<button type="button" role="menuitem" id="m-menu-settings"><span class="m-menu-ic is-secondary">' + icon('settings', 24) + '</span><span class="m-menu-item-text"><strong>Settings</strong><span>Theme, notifications, profile, version</span></span></button>' +
               '<button type="button" role="menuitem" id="m-menu-notify"></button>' +
               '<button type="button" role="menuitem" id="m-menu-theme"></button>' +
@@ -910,13 +910,12 @@
       document.getElementById('m-menu-signout').onclick = function(){ closeMenu(); if(typeof authSignOut === 'function') authSignOut(); };
       bar.querySelector('[data-go="profiles"]').onclick = function(){ closeMenu(); window.goTo('profiles'); };
       document.getElementById('m-menu-settings').onclick = function(){ closeMenu(); window.goTo('settings'); };
-      // Phones and the Duo (under 1024px) have their own Home (js/mob-dash.js): there it opens Edit Home. Wide screens
-      // put the desktop grid in customize mode.
+      // Opens Home with its Card sizes mode on (the same button as in Home's header, src/home/Home.jsx).
       document.getElementById('m-menu-dash').onclick = function(){
         closeMenu(); goHome();
         setTimeout(function(){
-          if(window.innerWidth < 1024 && window.hqMobDash && window.hqMobDash.edit && document.body.classList.contains('mdash-on')) window.hqMobDash.edit();
-          else if(window.hhDashEdit) window.hhDashEdit(true);
+          var b = document.querySelector('#hq-home-root [data-rh-sizes]');
+          if(b && b.getAttribute('aria-pressed') !== 'true') b.click();
         }, 160);
       };
       var btn = document.getElementById('m-account-btn'), menu = document.getElementById('m-account-menu');
@@ -937,9 +936,6 @@
   // (the top bar is hidden there). It stays clear of a side status bar and scrolls when the screen is short.
   function openMenuAt(anchor){
     var menu = document.getElementById('m-account-menu'); if(!menu || !anchor) return;
-    // The menu item is named after what it edits: Home (the phone and Duo Home, whose sheet is "Edit home") under
-    // 1024 px, the Dashboard on wide screens.
-    var dn = document.querySelector('#m-menu-dash strong'); if(dn) dn.textContent = window.innerWidth < 1024 ? 'Edit home' : 'Edit dashboard';
     if(anchor.matches && anchor.matches('[data-md="account"]')) return openPop(menu, anchor);
     menu.classList.remove('is-pop'); menu.style.borderTopLeftRadius = '';
     if(menu.parentNode !== document.body) document.body.appendChild(menu);
@@ -1037,17 +1033,6 @@
       crumbs.querySelector('a').onclick = function(e){ e.preventDefault(); goHome(); };
       crumbs.querySelector('.m-crumb-here').textContent = label;
       bar.appendChild(crumbs);
-    });
-  }
-
-  // ---------- dashboard stat cards: tinted icon chips ----------
-  function paintStatCards(){
-    var tones = ['is-error', 'is-secondary', 'is-success', 'is-primary'], icons = ['alert-triangle', 'check', 'tool', 'calendar-event'];
-    document.querySelectorAll('#employee-dashboard .ed-card').forEach(function(card, i){
-      if(card.dataset.mTone) return;
-      card.dataset.mTone = tones[i % 4]; card.classList.add('m-pastel', tones[i % 4]);
-      var chip = document.createElement('span'); chip.className = 'm-pastel-icon'; chip.innerHTML = icon(icons[i % 4], 22);
-      card.insertBefore(chip, card.firstChild);
     });
   }
 
@@ -1774,15 +1759,15 @@
   });
 
   // ---------- wiring ----------
-  function tick(){ ensureDesktopShell(); buildTopbar(); buildBreadcrumbs(); markNav(); if(me()){ paintStatCards(); buildChatList(); } }
-  window.hhLayoutTick = function(){ try{ tick(); if(window.hhFillDashIcons) window.hhFillDashIcons(); if(window.hhPlaceWidgets) window.hhPlaceWidgets(); if(window.hhPrimeNumbers) window.hhPrimeNumbers(); }catch(e){} };
+  function tick(){ ensureDesktopShell(); buildTopbar(); buildBreadcrumbs(); markNav(); if(me()) buildChatList(); }
+  window.hhLayoutTick = function(){ try{ tick(); }catch(e){} };
   var prior = window.hhAfterSignIn;
   window.hhAfterSignIn = function(){ if(prior) try{ prior(); }catch(e){} setTimeout(tick, 300); setTimeout(tick, 1500); };
   document.addEventListener('DOMContentLoaded', function(){ applyTheme(theme()); tick(); setTimeout(tick, 600); });
   if(document.readyState !== 'loading') setTimeout(tick, 600);
   // If the hub opened before this file loaded, build the shell right away instead of waiting.
   if(signedIn()) tick();
-  setInterval(function(){ if(me()){ paintTopbar(); paintChatList(); paintStatCards(); buildBreadcrumbs(); markNav(); } }, 1000);
+  setInterval(function(){ if(me()){ paintTopbar(); paintChatList(); buildBreadcrumbs(); markNav(); } }, 1000);
   window.addEventListener('resize', function(){ ensureDesktopShell(); buildTopbar(); });
   // After sign-out the shell goes away with the session.
   setInterval(function(){ if(!signedIn()){ ensureDesktopShell(); buildTopbar(); if(pal && !pal.hidden) closePalette(false); staffCache = null; } }, 1000);

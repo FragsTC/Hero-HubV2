@@ -1,5 +1,5 @@
-// Company calendar: a Mon to Fri week time grid (7 AM to 6 PM) on the dashboard card (#hq-cal-card, "dash" mode) and
-// on the Calendar page (#calendar .hq-cal-card, "page" mode: mini month, Today, Who's out, Calendars, Month view).
+// Company calendar: a Mon to Fri week time grid (7 AM to 6 PM) on the Calendar page (#calendar .hq-cal-card: mini
+// month, Today, Who's out, Calendars, Month view). Home's Team calendar card is React (src/home) with its own loader.
 // Data: hub_calendar_events (timed events have start/end; old ones with no time and holidays sit in the All day row,
 // weather calls are type "weather"), time off (hub_time_off_requests for managers, hub_team_time_off for everyone else:
 // approved only, by name), hub_calendar_settings.color_names (the legend), and later the manager's own Outlook meetings.
@@ -27,7 +27,7 @@
   function first(n){ return String(n || '').trim().split(/\s+/)[0] || 'Someone'; }
   function roots(){ return Array.prototype.slice.call(document.querySelectorAll('.hq-cal-card')); }
   function st(root){
-    if(!root.__cal){ var t = workday(today()); root.__cal = { mode: root.id === 'hq-cal-card' ? 'dash' : 'page', view: 'week', mon: M.monday(t), sel: t, mm: null, co: true, ol: true }; }
+    if(!root.__cal){ var t = workday(today()); root.__cal = { mode: 'page', view: 'week', mon: M.monday(t), sel: t, mm: null, co: true, ol: true }; }
     return root.__cal;
   }
   function weatherLine(e){ return e.scope === 'delay' ? 'Late start' + (e.startTime ? ', work at ' + t12(M.toMin(e.startTime) || 0) : '') : e.scope === 'half' ? 'Weather, rest of day' : 'Weather day'; }

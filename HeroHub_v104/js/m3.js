@@ -231,7 +231,7 @@
     try{ window.scrollTo({ top: 0 }); }catch(err){}
     setTimeout(paintNav, 0);
   }
-  // ---------- Side dock (foldable iPhone, outer screen; css/mob-dash.css) ----------
+  // ---------- Side dock (foldable iPhone, outer screen; css/dock.css) ----------
   // Glass dock, icons only. A white pill marks the current page and stretches as it glides to the next one.
   // Ticker: hold an icon (or slide off it) and the dock's own glass grows out sideways at that row, just wide enough
   // for its name. Slide and the bump follows the thumb, the name rolling up or down; lift to open, slide off to cancel.
@@ -346,7 +346,7 @@
   }
   // The dock stays put while scrolling (it used to tuck off the edge); it still steps aside while typing (m3-nav-hide).
   // a badge that appears pops in; one that clears shrinks away
-  // Duo dock: a few soft pulses when a count arrives or goes up (css/mob-dash.css .is-pulse), then still.
+  // Duo dock: a few soft pulses when a count arrives or goes up (css/dock.css .is-pulse), then still.
   function pulse(el){
     if(!el || RM.matches) return;
     el.classList.remove('is-pulse'); void el.offsetWidth; el.classList.add('is-pulse');
@@ -380,7 +380,7 @@
     var picks = DEST.filter(function(d){ return allowed(d[0]) && !(jobsOn && d[0] === 'timeoff'); }).slice(0, 4);
     // The side dock (foldable iPhone, outer screen) has room for two more: Checks and Calendar.
     if(sideNow) DOCK_EXTRA.forEach(function(d){ if(allowed(d[0]) && !picks.some(function(p){ return p[0] === d[0]; })) picks.push(d); });
-    // Phones get the dark pill bar (css/mob-dash.css): plain buttons, the current one a white pill with its label.
+    // Phones get the dark pill bar (css/dock.css): plain buttons, the current one a white pill with its label.
     // The liquid bar (js/hq-meniscus.js) stays available but is no longer used; the tablet rail keeps plain buttons.
     var pill = mode() === 'phone';
     var useLiquid = false;

@@ -23,7 +23,7 @@ async function open(browser, url, opts = {}) {
   page.on('pageerror', e => errors.push('pageerror: ' + e.message));
   page.on('console', m => { if (/Hero HQ: the new Home did not load|React shell did not start|Hero HQ demo: blocked/.test(m.text())) errors.push('console: ' + m.text()); });
   await page.goto(url);
-  await page.waitForFunction(() => window.hqShell && window.hqShell.home, null, { timeout: 15000 }).catch(() => {});
+  await page.waitForFunction(() => window.hqShell && document.getElementById('hq-home-root'), null, { timeout: 15000 }).catch(() => {});
   await page.waitForTimeout(opts.wait || 3000);
   return { ctx, page, errors, close: () => ctx.close() };
 }
@@ -271,17 +271,15 @@ const CASES = {
     check(week.at === week.max && week.max <= 6 && month.playing === 'false' && month.loops === 0, 'week / idle: ' + JSON.stringify(week));
     check(!d.errors.length, d.errors.join(' | '));
   },
-  // ?home=old shows the previous Home on this device; the switch brings the new one back without a reload.
-  async previous_home(browser, base) {
+  // The old Home is gone: ?home=old no longer switches anything, and no old Home cards are left in the page.
+  async no_previous_home(browser, base) {
     const d = await open(browser, base + '?demo&home=old');
-    const off = await d.page.evaluate(() => ({ cls: document.documentElement.classList.contains('hq-rhome'), mode: window.hqShell.home.mode(), root: !!document.getElementById('hq-home-root'),
-      legacy: [...document.querySelectorAll('#employee-dashboard > *')].filter(e => e.offsetParent !== null).length }));
-    await d.page.evaluate(() => window.hqShell.home.set('new'));
-    await d.page.waitForTimeout(2500);
     const on = await cards(d.page);
+    const r = await d.page.evaluate(() => ({ sw: !!(window.hqShell && window.hqShell.home), kids: [...document.querySelectorAll('#employee-dashboard > *')].map(e => e.id),
+      old: ['mdash', 'hq-dash', 'hq-prio-card', 'ops-weather-card', 'ed-ack-needed'].filter(id => document.getElementById(id)), key: localStorage.getItem('hq-home') }));
     await d.close();
-    check(!off.cls && off.mode === 'old' && !off.root && off.legacy > 0, 'old mode ' + JSON.stringify(off));
-    check(on.length >= 5, 'new Home did not come back: ' + on.join());
+    check(on.length >= 5, 'Home did not draw: ' + on.join());
+    check(!r.sw && !r.old.length && r.key === null && r.kids.join() === 'hq-home-root', JSON.stringify(r));
     check(!d.errors.length, d.errors.join(' | '));
   },
   // A phone-width screen: one column, nothing wider than the screen. With "reduce motion" numbers land at once.

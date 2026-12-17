@@ -17,7 +17,7 @@
 html[data-theme="dark"], body.dark-mode { --hq-lift: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px rgba(0, 0, 0, .4); }
 
 /* ---------- buttons ---------- */
-.btn-primary, .btn-secondary, .btn-ghost, .btn-approve, .btn-deny, .mgr-btn, .ed-refresh, .mcc-refresh, .ow-refresh, .company-add-btn, .timeoff-manager-shortcut, .m3-chip, .hq-btn {
+.btn-primary, .btn-secondary, .btn-ghost, .btn-approve, .btn-deny, .mgr-btn, .ow-refresh, .company-add-btn, .timeoff-manager-shortcut, .m3-chip, .hq-btn {
   box-shadow: none; filter: none;
   transition: background-color var(--hq-t-out) var(--hq-ease), color var(--hq-t-out) var(--hq-ease), border-color var(--hq-t-out) var(--hq-ease), transform var(--hq-t-out) var(--hq-ease);
 }
@@ -25,7 +25,7 @@ html[data-theme="dark"], body.dark-mode { --hq-lift: 0 1px 2px rgba(0, 0, 0, .3)
 /* Outlined buttons tint on hover instead of flooding with blue. */
 .btn-secondary:hover, .btn-ghost:hover, .mgr-btn:hover, .timeoff-manager-shortcut:hover { background: var(--m-primary-light); color: var(--m-primary-text); }
 .btn-ghost.is-danger:hover { background: var(--m-error-light); color: var(--m-on-tint-error); }
-.ed-refresh:hover, .mcc-refresh:hover, .ow-refresh:hover, .company-add-btn:hover { background: color-mix(in srgb, var(--m-primary) 16%, var(--m-primary-light)); color: var(--m-primary-text); }
+.ow-refresh:hover, .company-add-btn:hover { background: color-mix(in srgb, var(--m-primary) 16%, var(--m-primary-light)); color: var(--m-primary-text); }
 .btn-approve:hover, .btn-deny:hover { filter: none; }
 .btn-approve:hover { background: var(--hq-btn-primary-hover); }
 .btn-deny:hover { background: var(--m-error-light); color: var(--hq-btn-danger-text); }
@@ -72,7 +72,7 @@ html[data-theme="dark"], body.dark-mode { --hq-lift: 0 1px 2px rgba(0, 0, 0, .3)
 .m3-chip[aria-pressed="true"] .m3-chip-ck { animation: hq-fade var(--hq-t-panel) var(--hq-ease) both; }
 
 /* ---------- badges and pills ---------- */
-.pill, .badge, .m-tag { font-size: 13px; }
+.pill, .badge { font-size: 13px; }
 .hq-dot-badge { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 999px; font-size: 13px; font-weight: 600; background: var(--m-surface-2); color: var(--m-text-2); }
 .hq-dot-badge:before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
 .hq-dot-badge.is-ok { background: var(--m-success-light); color: var(--m-on-tint-success); }

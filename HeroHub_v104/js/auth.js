@@ -242,7 +242,6 @@ function authEnterHub(){
   try{ document.body.classList.add('hub-authenticated'); document.body.classList.remove('hub-needs-login'); }catch(e){}
   // Build the sidebar and top bar now, in the same frame the dashboard shows, so nothing jumps in later.
   try{ if(typeof window.hhLayoutTick==='function') window.hhLayoutTick(); }catch(e){}
-  try{ if(typeof window.foRenderMyDayCard==='function') window.foRenderMyDayCard(); }catch(e){}
   hhEndBoot();
   setTimeout(function(){
     if(typeof ensureDesktopShell==='function') ensureDesktopShell();
@@ -254,9 +253,7 @@ function authEnterHub(){
       goTo('home');
       authBuildHomeGrid();
       if(typeof hubApplyRoleTabs==='function') hubApplyRoleTabs();
-      if(typeof hubGreeting==='function') hubGreeting();
     }
-    if(typeof hubGreeting==='function') { hubGreeting(); setTimeout(hubGreeting,700); }
     if(typeof hubApplyRoleTabs==='function') { hubApplyRoleTabs(); setTimeout(hubApplyRoleTabs,250); }
     if(typeof employeeDashboardLoad==='function') setTimeout(employeeDashboardLoad,80);
     if(typeof hh541LoadOperationsWeather==='function') setTimeout(function(){hh541LoadOperationsWeather(false);},250);

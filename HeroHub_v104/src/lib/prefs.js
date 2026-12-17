@@ -1,7 +1,7 @@
 // The single owner of a person's hub_user_prefs row.
 //
 // The row is one JSON object (`data`) that several features keep a key in: `dash` (desktop Home layout), `tiles`
-// (At a glance tiles), `mdash` (phone Home layout). Each of those used to read the whole object and write it back on
+// (At a glance tiles), the phone Home layout key. Each of those used to read the whole object and write it back on
 // its own, so two saves close together could undo each other. Now every read and write goes through here: writes
 // run one at a time, and each one re-reads the row first and changes only its own key.
 //

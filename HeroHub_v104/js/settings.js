@@ -150,9 +150,7 @@
   function aboutHtml(){
     return section('about', 'info', 'primary', 'About', 'Hero HQ for Window Hero staff.',
       row('Version', 'New versions install on their own when the app opens. Get it now if someone told you about a fix.', '<span class="st-ver">' + esc(version()) + '</span>') +
-      '<div class="st-row st-row-act"><button type="button" class="fx-btn" data-st-update' + (S.updating ? ' disabled' : '') + '>' + ic('refresh', 18) + (S.updating ? 'Getting the Latest…' : 'Get latest version') + '</button></div>' +
-      // The React Home (src/home) can be turned off on this device for one release, in case it misbehaves on a phone.
-      (window.hqShell && window.hqShell.home ? '<div class="st-row st-row-act"><button type="button" class="fx-btn" data-st-home>' + ic('home', 18) + (window.hqShell.home.mode() === 'old' ? 'Use the new Home' : 'Use the previous Home') + '</button></div>' : ''));
+      '<div class="st-row st-row-act"><button type="button" class="fx-btn" data-st-update' + (S.updating ? ' disabled' : '') + '>' + ic('refresh', 18) + (S.updating ? 'Getting the Latest…' : 'Get latest version') + '</button></div>');
   }
 
   // ---------- app errors (admins) ----------
@@ -371,7 +369,6 @@
     if(b.hasAttribute('data-st-bell')){ if(window.hhNotify){ e.stopPropagation(); window.hhNotify.open(); } return; }
     if(b.hasAttribute('data-st-pass')){ passwordDialog(); return; }
     if(b.hasAttribute('data-st-update')){ getLatest(); return; }
-    if(b.hasAttribute('data-st-home')){ var hm = window.hqShell && window.hqShell.home; if(hm){ hm.set(hm.mode() === 'old' ? 'new' : 'old'); if(window.hhSnack) window.hhSnack(hm.mode() === 'old' ? 'The previous Home is back on this device.' : 'The new Home is on.'); render(); } return; }
     if(b.hasAttribute('data-st-dir')){ window.goTo('profiles'); return; }
     if(b.hasAttribute('data-st-more')){ S.more = !S.more; render(); if(S.more){ var mo = $('st-more'); if(mo && mo.scrollIntoView) mo.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); } return; }
     if(b.hasAttribute('data-st-signout')){ if(typeof window.authSignOut === 'function') window.authSignOut(); return; }

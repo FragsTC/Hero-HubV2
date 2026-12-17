@@ -59,26 +59,6 @@
       });
     });
   }
-  // Distill: show only what needs attention.
-  var OPTIONAL_TILES = ['mcc-upcoming-pto', 'mcc-unread-msgs', 'mcc-jobs-at-risk', 'hh-v23-kpi-certs', 'home-milestone-count'];
-  var EMPTY_WIDGETS = { action: /no pending actions/i, maint: /no maintenance due/i, herofeed: /no recent activity/i, certs: /no certification alerts|no expiring/i };
-  function distill(){
-    // Manager overview: five core tiles always; the rest only when they have something.
-    OPTIONAL_TILES.forEach(function(id){
-      var v = document.getElementById(id), tile = v && v.closest('.hh-mo-tile'); if(!tile) return;
-      var n = parseInt(String(v.textContent).replace(/[^0-9]/g, ''), 10);
-      tile.hidden = !(n > 0);
-    });
-    var t = document.getElementById('mcc-today-list'), nx = document.getElementById('mcc-next-list'), lists = t && t.closest('.hh-mo-lists');
-    if(lists) lists.hidden = /^\s*no\b/i.test(t.textContent) && (!nx || /^\s*no\b/i.test(nx.textContent));
-    // Dashboard widgets with nothing in them get an is-empty class (styling hook only; they stay visible, see polish.css).
-    Object.keys(EMPTY_WIDGETS).forEach(function(id){
-      var w = document.querySelector('.hq-w[data-w="' + id + '"]'); if(!w) return;
-      var txt = w.textContent || '', items = w.querySelectorAll('li, .ed-alert, .hh-feed-item, .hh-v23-row, .cert-row').length;
-      w.classList.toggle('is-empty', EMPTY_WIDGETS[id].test(txt) && !items);
-    });
-    // (Intro tip cards were removed from every page; see the .hq-text-intro rule in css/materialm.css.)
-  }
   // A refresh (pulling down on a phone) keeps your place: the page you were on reopens instead of the dashboard.
   // Startup can send the app to the dashboard more than once and at different times, so for a few seconds after
   // sign-in any jump to another page is put back, until the person taps or types something themselves.
@@ -124,7 +104,7 @@
   // Signed in before this file loaded: start now.
   if(window.authUser) setTimeout(armRestore, 0);
   var queued = false;
-  new MutationObserver(function(){ if(queued) return; queued = true; requestAnimationFrame(function(){ queued = false; labelTables(); distill(); }); })
+  new MutationObserver(function(){ if(queued) return; queued = true; requestAnimationFrame(function(){ queued = false; labelTables(); }); })
     .observe(document.documentElement, { childList: true, subtree: true });
-  labelTables(); distill(); watchScreens();
+  labelTables(); watchScreens();
 })();

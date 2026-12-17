@@ -4,8 +4,8 @@ import { prefs } from '../lib/prefs.js';
 import { ensurePresence, getOnline, subscribe as subscribeOnline } from '../lib/presence.js';
 import { useAuth } from './AuthContext.jsx';
 
-// One key of the person's saved preferences: const [layout, saveLayout] = usePref('mdash');
-// `value` is undefined until the first read finishes. saveLayout(next) returns a promise that rejects if it fails.
+// One key of the person's saved preferences: const [home, saveHome] = usePref('home');
+// `value` is undefined until the first read finishes. saveHome(next) returns a promise that rejects if it fails.
 export function usePref(key) {
   const { user } = useAuth();
   const uid = user && user.uid;

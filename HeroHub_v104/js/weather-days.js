@@ -106,22 +106,17 @@
   };
 
   function render(){
-    // Banner on the day itself: dashboard and Start my day.
+    // Banner on the day itself, at the top of Start my day. (Home is React now and does not show it yet.)
     var t = onDay(today());
-    [['employee-dashboard', 'hq-wx-banner-dash'], ['myday', 'hq-wx-banner-myday']].forEach(function(p){
-      var host = $(p[0]); if(!host) return;
-      var b = $(p[1]);
+    (function(){
+      var host = $('myday'); if(!host) return;
+      var b = $('hq-wx-banner-myday');
       if(!t){ if(b) b.remove(); return; }
-      // On the dashboard it's one line inside the welcome card; elsewhere a slim banner at the top.
-      var welcome = p[0] === 'employee-dashboard' ? host.querySelector('.m-welcome > div:first-child') : null;
-      var cls = welcome ? 'hq-wx-pill' : 'hq-wx-banner';
-      if(b && b.className !== cls){ b.remove(); b = null; }
-      if(!b){ b = document.createElement('div'); b.id = p[1]; b.className = cls; b.setAttribute('role', 'status');
-        if(welcome) welcome.appendChild(b);
-        else { var anchor = p[0] === 'myday' ? host.querySelector('.tool-body') || host : host; anchor.insertBefore(b, anchor.firstChild); } }
+      if(!b){ b = document.createElement('div'); b.id = 'hq-wx-banner-myday'; b.className = 'hq-wx-banner'; b.setAttribute('role', 'status');
+        var anchor = host.querySelector('.tool-body') || host; anchor.insertBefore(b, anchor.firstChild); }
       var head = isDelay(t) ? 'Delayed start: work at ' + t12(t.startTime) : t.scope === 'half' ? 'Work called off for the rest of today' : 'Weather day: work called off today';
-      b.innerHTML = ic('cloud-rain', welcome ? 28 : 20) + '<span class="hq-wx-t"><strong>' + head + '</strong><span>, ' + esc(t.reasonLabel || LABEL[t.reason] || 'Weather') + (t.note ? ', ' + esc(t.note) : '') + '</span></span>';
-    });
+      b.innerHTML = ic('cloud-rain', 20) + '<span class="hq-wx-t"><strong>' + head + '</strong><span>, ' + esc(t.reasonLabel || LABEL[t.reason] || 'Weather') + (t.note ? ', ' + esc(t.note) : '') + '</span></span>';
+    })();
     // Tracker for managers (Time Off, manager view).
     var tr = $('hq-weather-days'); if(!tr) return;
     var y = String(new Date().getFullYear()), m = today().slice(0, 7);
@@ -139,16 +134,8 @@
         }).join('') + '</ul>' : '<p class="sa-help">No weather calls yet. A rest-of-day call counts as ½; delayed starts are counted on their own.</p>');
   }
 
-  // A manager button on the Weather card.
-  function weatherCardButton(){
-    var card = $('ops-weather-card'); if(!card || !isManager() || card.querySelector('.hq-wx-call')) return;
-    var upd = card.querySelector('[data-hqw="refresh"]') || [].filter.call(card.querySelectorAll('button'), function(b){ return /update/i.test(b.textContent); })[0];
-    var b = document.createElement('button'); b.type = 'button'; b.className = 'hq-wx-call'; b.textContent = 'Weather call'; b.onclick = window.callWeatherDay;
-    if(upd && upd.parentNode) upd.parentNode.insertBefore(b, upd); else card.appendChild(b);
-  }
-
   var prior = window.hhAfterSignIn;
-  window.hhAfterSignIn = function(){ if(prior) try{ prior(); }catch(e){} try{ weatherCardButton(); if(days.length) render(); }catch(e){} setTimeout(function(){ load(); weatherCardButton(); }, 800); };
-  if(window.authUser) setTimeout(function(){ load(); weatherCardButton(); }, 800);
+  window.hhAfterSignIn = function(){ if(prior) try{ prior(); }catch(e){} try{ if(days.length) render(); }catch(e){} setTimeout(load, 800); };
+  if(window.authUser) setTimeout(load, 800);
   setInterval(function(){ if(window.authUser) load(); }, 5 * 60 * 1000);
 })();

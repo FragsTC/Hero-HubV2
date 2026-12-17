@@ -1,8 +1,11 @@
-/* The React Home (src/home). It draws inside #employee-dashboard and hides the legacy cards there while
-   html.hq-rhome is set. The legacy cards keep running underneath: they feed the menu counts. */
-html.hq-rhome #employee-dashboard > :not(#hq-home-root) { display: none !important; }
-html:not(.hq-rhome) #hq-home-root { display: none !important; }
-html.hq-rhome body.mdash-on #employee-dashboard { padding: 0 14px 24px !important; }
+/* Home (React, src/home). It draws inside #employee-dashboard, in #hq-home-root. */
+/* Phones and the Duo (src/home/index.jsx sets body.rh-phone and body.rh-at-home): Home has its own header, so the
+   top bar steps aside while Home is open, and the page keeps a slim gutter. */
+@media (max-width: 1023px) {
+  body.rh-phone #employee-dashboard { padding: 0 14px 24px !important; background: transparent !important; }
+  body.rh-phone.rh-at-home #m-topbar { display: none !important; }
+  html body.rh-phone.rh-at-home #home.screen { padding-top: calc(env(safe-area-inset-top, 0px) + 10px) !important; padding-left: 0 !important; padding-right: 0 !important; }
+}
 
 .rh {
   --rh-gold: #B4841A; --rh-gold-soft: #FBF3DF;

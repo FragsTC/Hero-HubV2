@@ -1,7 +1,7 @@
 // Tapping a button inside a page's blue header must not replay the header's slide-in (it flashed on every tap).
 // Run: BASE=http://127.0.0.1:8821/ node nav/hero-flash-test.js
 const { chromium } = require('playwright');
-const { open } = require('../mobdash/mobdash-test.js');
+const { open } = require('../mobdash/open.js');
 let fails = 0; const check = (ok, m) => { console.log((ok ? 'ok   ' : 'FAIL ') + m); if (!ok) fails++; };
 (async () => {
   const browser = await chromium.launch();

@@ -1,5 +1,5 @@
-// Hero HQ shout outs from anywhere: a small "Send a shout out" pop-up (dashboard Hero Feed, Team profiles, Hero Club),
-// and the newest shout outs on the dashboard's Hero Feed card. Shout outs live in hub_recognition; the database
+// Hero HQ shout outs from anywhere: a small "Send a shout out" pop-up (Team profiles, Hero Club).
+// Shout outs live in hub_recognition; the database
 // notifies the teammate (bell + push) from data.to_id, or from an exact staff-name match on data.to.
 (function(){
   'use strict';
@@ -23,8 +23,7 @@
     var payload = { id: id, to: to, to_id: toId || '', reason: reason, from: typeof assetCurrentUserName === 'function' ? assetCurrentUserName() : '',
       date: typeof assetToday === 'function' ? assetToday() : new Date().toISOString().slice(0, 10), ts: Date.now() };
     await HubDB.put('hub_recognition', id, payload);
-    try{ window.hhV18RecognitionCache = null; }catch(e){}
-    if(typeof hhV18LoadRecognition === 'function') hhV18LoadRecognition(true);
+    try{ document.dispatchEvent(new CustomEvent('hq:home-refresh')); }catch(e){}
     note('Shout out sent to ' + to);
   }
 
@@ -88,17 +87,7 @@
     setTimeout(function(){ var f = d.querySelector(name && (found || name) ? '#hq-shout-why' : '#hq-shout-to'); if(f) f.focus(); }, 60);
   }
 
-  // Dashboard Hero Feed: the three newest shout outs, above the other company activity.
-  function renderDash(data){
-    var el = document.getElementById('hh-hero-shouts'); if(!el) return;
-    var rows = Object.values(data || {}).filter(function(r){ return r && r.kind !== 'tech_of_month'; }).sort(function(a, b){ return (b.ts || 0) - (a.ts || 0); }).slice(0, 3);
-    el.innerHTML = rows.map(function(r){
-      return '<div class="hh-v23-feed-item good hq-shout-item"><span class="hq-shout-star">' + ic('star', 18) + '</span><div><strong>' + esc((r.from || 'A teammate') + ' \u2192 ' + (r.to || 'a teammate')) + '</strong><span>' + esc(r.reason || 'Great work') + '</span></div></div>';
-    }).join('');
-  }
-
   window.hhShoutOpen = open;
   window.hhShoutSave = save;
   window.hhShoutIdForName = idForName;
-  window.hhShoutRenderDash = renderDash;
 })();

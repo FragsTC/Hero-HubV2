@@ -1,152 +1,20 @@
-/* Hero HQ phone dashboard (js/mob-dash.js). Phones only (under 1024 px): the old phone home sections are hidden while
-   #mdash is showing; laptops and desktops keep the desktop dashboard (css/desk.css). Also the dark pill tab bar. */
-#mdash { display: none; }
-@media (max-width: 1023px) {
-  body.mdash-on #mdash { display: block; }
-  body.mdash-on #employee-dashboard > :not(#mdash):not(.mdash-keep) { display: none !important; }
-  body.mdash-on #employee-dashboard { padding: 0 !important; background: transparent !important; }
-}
+/* Hero HQ phone and Duo dock (js/m3.js): the dark pill bar on phones, the side dock on the Duo, its counts and
+   pulses, plus the Boards header on the Duo (js/boards.js). These rules lived in css/mob-dash.css with the old
+   phone Home; the old Home is gone and this is what is still used. */
 
-#mdash {
-  --md-blue: #0074BA; --md-ink: #10202E; --md-ink2: #4B5B6B; --md-ink3: #57636E; --md-bg: var(--m-bg, #EEF2F6);
-  --md-card: #fff; --md-sky: #DCEBF7; --md-mint: #DCF2E8; --md-peach: #FBE4D6; --md-butter: #FAF0CC; --md-line: #E3E8EE;
-  --md-bad: #E0533D;
-  padding: 12px 14px calc(120px + env(safe-area-inset-bottom, 0px)); color: var(--md-ink);
-  font-family: var(--m-font, Inter, system-ui, sans-serif); font-feature-settings: 'tnum' 1, 'cv11' 1;
-}
-[data-theme="dark"] #mdash, .dark #mdash {
-  --md-ink: #E8EEF4; --md-ink2: #B3C0CC; --md-ink3: #93A2B0; --md-card: #1B2737; --md-line: #2A3747;
-  --md-sky: #2B5280; --md-mint: #1F5C47; --md-peach: #73402B; --md-butter: #66531C;
-}
-#mdash * { box-sizing: border-box; }
-#mdash .md-eq-slot:empty, #mdash .md-eq-slot:has(> .eq-home[hidden]) { display: none; }
-#mdash .md-eq-slot { margin: 14px 0 0; }
-#mdash .md-eq-slot .eq-home { display: grid; gap: 10px; }
-#mdash .md-eq-slot .eq-hcard .btn-primary { background: var(--m-primary, #0074BA); color: #fff; padding: 10px 16px; border-radius: 99px; font-weight: 700; text-align: center; flex: 0 0 auto; }
-#mdash button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; text-align: left; -webkit-tap-highlight-color: transparent; }
-#mdash button:focus-visible { outline: 2px solid var(--md-blue); outline-offset: 2px; }
-#mdash .i svg, #mdash svg.i { width: 20px; height: 20px; display: block; }
-
-/* hero with the cut-out corner for search and the bell */
-.md-hero { position: relative; background: var(--md-blue); color: #fff; border-radius: 30px; padding: 16px; }
-.md-hero.is-dark { background: #10202E; }
-[data-theme="dark"] .md-hero.is-dark, .dark .md-hero.is-dark { background: #0B1520; box-shadow: inset 0 0 0 1px #24344A; }
 .md-notch { position: absolute; top: 0; right: 0; width: 118px; height: 62px; background: var(--md-bg); border-bottom-left-radius: 26px;
   display: flex; gap: 8px; justify-content: flex-end; padding: 0 0 8px 10px; }
 .md-notch::before, .md-notch::after { content: ''; position: absolute; width: 26px; height: 26px;
   background: radial-gradient(circle at 0 100%, transparent 25.5px, var(--md-bg) 26px); }
 .md-notch::before { top: 0; left: -26px; } .md-notch::after { bottom: -26px; right: 0; }
-#mdash .md-rb { width: 52px; height: 52px; border-radius: 50%; background: var(--md-card); display: grid; place-items: center; color: var(--md-ink); position: relative; flex: none; }
-.md-rb .md-dot { position: absolute; top: 13px; right: 14px; width: 9px; height: 9px; border-radius: 50%; background: var(--md-bad); border: 2px solid var(--md-card); }
 .md-who { display: flex; align-items: center; gap: 11px; padding-right: 120px; min-height: 46px; }
-#mdash .md-av { width: 44px; height: 44px; border-radius: 50%; background: rgba(255,255,255,.2); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 15px; flex: none; overflow: hidden; }
-.md-av img { width: 100%; height: 100%; object-fit: cover; }
 .md-who b { display: block; font-size: 19px; font-weight: 700; letter-spacing: -.01em; line-height: 1.2; }
 .md-who span { font-size: 13px; opacity: .8; }
-.md-spill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 99px; font-weight: 600; font-size: 12.5px; background: rgba(255,255,255,.16); margin-top: 18px; }
-.md-spill i { width: 7px; height: 7px; border-radius: 50%; background: #FFD166; }
-.md-spill.is-live i { background: #5EE3A1; box-shadow: 0 0 0 3px rgba(94,227,161,.3); }
-.md-htitle { font-size: 30px; font-weight: 700; letter-spacing: -.025em; line-height: 1.05; margin: 14px 0 6px; }
-.md-htitle.is-calm { font-size: 27px; font-weight: 800; letter-spacing: -.02em; line-height: 1.08; margin: 4px 0 6px; }
-.md-hsub { font-size: 14px; opacity: .88; margin: 0; }
-.md-segs { display: flex; gap: 5px; margin: 16px 0 8px; } .md-segs b { flex: 1; height: 10px; border-radius: 99px; background: rgba(255,255,255,.22); } .md-segs b.on { background: #fff; }
-.md-segl { display: flex; justify-content: space-between; gap: 10px; font-size: 12.5px; opacity: .9; }
-#mdash .md-hbtn { display: flex; width: 100%; align-items: center; justify-content: center; gap: 9px; height: 54px; border-radius: 99px; background: #fff; color: var(--md-blue); font-weight: 700; font-size: 16px; margin-top: 16px; text-align: center; }
-#mdash .md-hbtn.is-blue { background: var(--md-blue); color: #fff; }
-#mdash .md-hbtns { display: flex; gap: 8px; margin-top: 16px; } #mdash .md-hbtns .md-hbtn { margin-top: 0; width: auto; flex: 1 1 0; padding: 0 12px; white-space: nowrap; } #mdash .md-hbtns .md-hbtn:first-child { color: #10202E; flex-grow: 1.15; }
-.md-clock { font-size: 62px; font-weight: 650; letter-spacing: -.045em; line-height: 1; margin: 18px 0 4px; } .md-clock span { font-size: 24px; opacity: .6; margin-left: 3px; }
-.md-tl { position: relative; height: 22px; margin: 14px 0 6px; border-radius: 7px; background: rgba(255,255,255,.2); overflow: hidden; }
-.md-tl b { position: absolute; top: 0; bottom: 0; background: rgba(255,255,255,.85); border-radius: 7px; }
-.md-tl .now { position: absolute; top: 0; bottom: 0; width: 3px; background: #FFD166; border-radius: 2px; }
-.md-tlx { display: flex; justify-content: space-between; font-size: 11px; opacity: .75; }
 
-/* board progress (managers) */
-.md-blabel { margin-top: 22px; font-size: 14px; opacity: .8; }
-.md-sbar { display: flex; height: 14px; border-radius: 99px; overflow: hidden; gap: 3px; margin: 14px 0 8px; background: rgba(255,255,255,.08); } .md-sbar b { height: 100%; border-radius: 99px; }
-.md-lg { display: flex; gap: 6px 12px; font-size: 12.5px; opacity: .9; flex-wrap: wrap; } .md-lg span { display: flex; align-items: center; gap: 5px; } .md-lg i { width: 8px; height: 8px; border-radius: 50%; }
-#mdash .md-bi { display: flex; width: 100%; align-items: center; gap: 11px; padding: 11px 12px; border-radius: 16px; background: rgba(255,255,255,.07); margin-top: 14px; color: #fff; }
-.md-bi .ck { width: 22px; height: 22px; border-radius: 50%; border: 2px solid rgba(255,255,255,.45); flex: none; }
-.md-bi .t { flex: 1; min-width: 0; } .md-bi b { display: block; font-size: 14.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .md-bi span { font-size: 12.5px; opacity: .75; }
-.md-pr { font-weight: 700; font-size: 13px; padding: 4px 8px; border-radius: 7px; flex: none; }
-.md-pr.u { background: #FF6B55; color: #fff; } .md-pr.h { background: #FEF5E5; color: #9A5B00; } .md-pr.m { background: rgba(255,255,255,.15); color: #fff; }
-
-/* week strip */
-.md-week { display: flex; gap: 6px; margin: 14px 0 0; }
-#mdash .md-week button { flex: 1; min-width: 0; height: 66px; border-radius: 99px; background: var(--md-card); display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 12px; color: var(--md-ink2); position: relative; text-align: center; }
-.md-week b { font-size: 18px; color: var(--md-ink); font-weight: 650; }
-#mdash .md-week button.on { background: #10202E; color: rgba(255,255,255,.75); } .md-week .on b { color: #fff; }
-[data-theme="dark"] #mdash .md-week button.on, .dark #mdash .md-week button.on { background: var(--md-blue); }
-.md-week i { position: absolute; bottom: 7px; width: 5px; height: 5px; border-radius: 50%; background: var(--md-blue); } .md-week .on i { background: #FFD166; }
-
-/* section heads */
-.md-sh { display: flex; justify-content: space-between; align-items: baseline; margin: 22px 6px 10px; }
-.md-sh h3 { font-size: 19px; font-weight: 700; letter-spacing: -.01em; margin: 0; color: var(--md-ink); }
-#mdash .md-sh button { font-size: 14px; color: var(--md-blue); font-weight: 600; }
-[data-theme="dark"] #mdash .md-sh button, .dark #mdash .md-sh button { color: #6CB8EC; }
-
-/* timeline */
-.md-tline { display: grid; grid-template-columns: 54px 1fr; gap: 8px 10px; }
-.md-tline .tm { font-size: 13px; font-weight: 600; color: var(--md-ink2); padding-top: 14px; text-align: right; }
-#mdash .md-blk { display: block; width: 100%; border-radius: 20px; padding: 13px 14px; }
-.md-blk b { display: block; font-size: 15.5px; font-weight: 650; } .md-blk span { font-size: 13px; color: var(--md-ink2); }
-#mdash .md-blk.now { background: var(--md-card); box-shadow: inset 0 0 0 2px var(--md-blue); }
-.md-empty { background: var(--md-card); border-radius: 20px; padding: 14px; font-size: 14px; color: var(--md-ink2); }
-
-/* tiles */
-.md-bento { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-#mdash .md-t { border-radius: 24px; padding: 14px; min-height: 132px; display: flex; flex-direction: column; position: relative; width: 100%; }
-.md-ic { width: 40px; height: 40px; border-radius: 50%; background: var(--md-card); display: grid; place-items: center; color: var(--md-ink); }
-.md-t .n { margin-top: auto; font-size: 30px; font-weight: 650; letter-spacing: -.03em; line-height: 1; } .md-t .n small { font-size: 14px; font-weight: 500; color: var(--md-ink2); margin-left: 3px; letter-spacing: 0; }
-.md-t .m { font-size: 13px; color: var(--md-ink2); margin-top: 4px; padding-right: 32px; }
-.md-t .ttl { font-size: 13px; font-weight: 600; } .md-t .sub { font-size: 12px; color: var(--md-ink2); }
-.md-go { position: absolute; right: 12px; bottom: 12px; width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid color-mix(in srgb, var(--md-ink) 25%, transparent); display: grid; place-items: center; }
-.md-go svg { width: 15px !important; height: 15px !important; }
-.md-ckshape { display: flex; align-items: center; gap: 4px; margin-top: 8px; padding-right: 32px; font-size: 12px; color: var(--md-ink2); }
-.md-ckshape i { width: 26px; height: 16px; border-radius: 4px; background: var(--md-card); border: 1.5px solid color-mix(in srgb, var(--md-ink) 25%, transparent); flex: none; }
-.md-rankbars { position: absolute; right: 14px; top: 16px; display: flex; align-items: flex-end; gap: 4px; }
-.md-rankbars b { width: 9px; border-radius: 4px; background: color-mix(in srgb, var(--md-ink) 22%, transparent); } .md-rankbars b.me { background: var(--md-ink); }
-#mdash .md-trend { background: #10202E; color: #fff; overflow: hidden; padding: 14px 0 0; grid-row: span 2; }
-[data-theme="dark"] #mdash .md-trend, .dark #mdash .md-trend { background: #0B1520; box-shadow: inset 0 0 0 1px #24344A; }
-.md-trend .l { padding: 0 14px; font-size: 15px; font-weight: 600; } .md-trend .s { padding: 0 14px; font-size: 13px; opacity: .7; }
-.md-trend .big { padding: 0 14px; font-size: 30px; font-weight: 650; letter-spacing: -.03em; margin-top: 10px; }
-.md-trend .tag { display: inline-block; margin: 8px 14px 0; background: #fff; color: #10202E; font-weight: 700; font-size: 12px; padding: 4px 8px; border-radius: 99px; align-self: flex-start; }
-.md-trend svg.area { width: 100%; height: 120px; margin-top: auto; display: block; }
-
-/* cards and rows */
-.md-card { background: var(--md-card); border-radius: 24px; padding: 4px 14px; }
-.md-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--md-line); }
-.md-row:first-child { border-top: 0; }
-.md-ri { width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; flex: none; color: #10202E; }
-.md-rt { flex: 1; min-width: 0; } .md-rt b { display: block; font-size: 15px; font-weight: 600; } .md-rt span { font-size: 13px; color: var(--md-ink2); }
 .md-ra { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 12px; color: #10202E; flex: none; }
-/* A row's main action (Open, Mark received): the app's primary button, filled Hero HQ blue (css/materialm.css tokens). */
-#mdash .md-act, #mdash .md-rcv { padding: 8px 14px; border-radius: 99px; background: var(--hq-btn-primary, #0074BA); color: var(--hq-btn-on-primary, #fff); font-weight: 600; font-size: 13px; flex: none; white-space: nowrap; }
-/* Open only opens a page, so it is the outlined secondary button; Mark received stays filled. */
-#mdash .md-act { padding: 7px 14px; background: transparent; color: var(--hq-btn-text, #0067A6); border: 1px solid var(--hq-btn-line, #C9D3DE); }
-@media (hover: hover) and (pointer: fine) { #mdash .md-rcv:not(:disabled):hover { background: var(--hq-btn-primary-hover, #00639F); } #mdash .md-act:not(:disabled):hover { background: var(--m-primary-light, #E5F1F8); } }
-#mdash .md-act:disabled, #mdash .md-rcv:disabled { opacity: .5; }
-.md-pill { white-space: nowrap; display: inline-block; font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 99px; margin-left: 6px; vertical-align: 1px; }
-.md-pill.r { background: #FBE0DA; color: #9A2F1E; } .md-pill.y { background: #FBEFD0; color: #7A5600; } .md-pill.g { background: #DCF2E8; color: #11603F; } .md-pill.b { background: #DCEBF7; color: #0A4F80; }
+
 .md-ck { background: var(--md-card); border-radius: 26px; padding: 16px; }
 .md-ck .l { font-size: 14px; color: var(--md-ink2); } .md-ck .v { font-size: 32px; font-weight: 650; letter-spacing: -.03em; margin-top: 2px; } .md-ck .v small { font-size: 15px; font-weight: 500; color: var(--md-ink2); letter-spacing: 0; }
-.md-ck .md-row { padding: 11px 0; }
-.md-seg3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 0 0 8px; }
-.md-seg3 div { border-radius: 16px; padding: 10px 12px; } .md-seg3 b { display: block; font-size: 22px; font-weight: 650; letter-spacing: -.02em; } .md-seg3 span { font-size: 12px; color: var(--md-ink2); }
-.md-seg3 .is-bad { background: #FBE0DA; } [data-theme="dark"] .md-seg3 .is-bad, .dark .md-seg3 .is-bad { background: #7A3328; }
-/* dark tints are mid-tone, so their small grey labels go a step lighter to stay readable */
-[data-theme="dark"] #mdash :is(.md-sky, .md-mint, .md-peach, .md-butter, .md-seg3 .is-bad), .dark #mdash :is(.md-sky, .md-mint, .md-peach, .md-butter, .md-seg3 .is-bad) { --md-ink2: #D6DEE6; }
-
-/* team goal */
-#mdash .md-goal { display: block; width: 100%; background: var(--md-butter); border-radius: 26px; padding: 16px; position: relative; margin-top: 12px; }
-.md-goal .l { font-size: 14px; color: var(--md-ink2); } .md-goal .v { font-size: 30px; font-weight: 650; letter-spacing: -.03em; margin-top: 4px; } .md-goal .v small { font-size: 15px; color: var(--md-ink2); font-weight: 500; letter-spacing: 0; }
-.md-bar { height: 10px; border-radius: 99px; background: color-mix(in srgb, var(--md-ink) 12%, transparent); margin: 14px 0 7px; overflow: hidden; } .md-bar b { display: block; height: 100%; border-radius: 99px; background: var(--md-ink); }
-.md-barl { display: flex; justify-content: space-between; font-size: 13px; color: var(--md-ink2); }
-.md-goal .md-go { top: 14px; bottom: auto; background: var(--hq-btn-primary, #0074BA); border: 0; color: var(--hq-btn-on-primary, #fff); width: 40px; height: 40px; }
-
-#mdash .md-sky { background: var(--md-sky); } #mdash .md-mint { background: var(--md-mint); } #mdash .md-peach { background: var(--md-peach); } #mdash .md-butter { background: var(--md-butter); }
-.md-sky, .md-mint, .md-peach, .md-butter { color: var(--md-ink); }
-.md-skel { min-height: 120px; border-radius: 24px; background: color-mix(in srgb, var(--md-ink) 6%, transparent); }
-@media (prefers-reduced-motion: no-preference) { #mdash .md-act:active, #mdash .md-rcv:active, #mdash .md-hbtn:active, #mdash .md-t:active { transform: scale(.98); } }
 
 /* ===== dark pill tab bar (phones) ===== */
 @media (max-width: 1023px) {
@@ -186,10 +54,6 @@
 }
 
 /* On the phone home the hero carries search, the bell and the account button, so the top bar steps aside. */
-@media (max-width: 1023px) {
-  body.mdash-on.mdash-home #m-topbar { display: none !important; }
-  html body.mdash-on.mdash-home #home.screen { padding-top: calc(env(safe-area-inset-top, 0px) + 10px) !important; padding-left: 0 !important; padding-right: 0 !important; }
-}
 
 /* ---------- Side dock (foldable iPhone, outer screen) ----------
    When the status bar runs down one side (body.hq-side-r / hq-side-l, set by js/m3.js), the bar stands up in that strip
@@ -326,123 +190,16 @@
    The left card has its top-left corner cut out for the account button, the right card its top-right corner for search
    and the bell, so neither sits under the status bar. The page keeps clear of the screen's curved or notched edge. */
 @media (min-width: 720px) and (max-width: 1023px) {
-  body.mdash-wide #mdash { padding-left: max(18px, env(safe-area-inset-left, 0px)); padding-right: max(18px, env(safe-area-inset-right, 0px)); padding-top: 4px; }
-  body.mdash-wide .md-top { display: grid; grid-template-columns: 1.1fr 1fr; gap: 14px; align-items: stretch; }
-  body.mdash-wide .md-top > .md-hero { min-width: 0; display: flex; flex-direction: column; }
-  body.mdash-wide .md-top > .md-hero > .md-spill { align-self: flex-start; }
-  body.mdash-wide .md-top > .md-hero > :last-child { margin-top: auto; padding-top: 0; }
-  body.mdash-wide .md-top > .md-hero > :nth-last-child(2) { margin-bottom: 16px; }
-  /* dark mode: the thin outline on the navy cards can't follow the cut-out corners, so it goes */
-  [data-theme="dark"] body.mdash-wide #mdash :is(.md-top > .md-hero.is-dark, .md-side > .md-trend), .dark body.mdash-wide #mdash :is(.md-top > .md-hero.is-dark, .md-side > .md-trend) { box-shadow: none; }
+
   /* the left cut-out, a mirror of the right one */
   .md-lnotch { position: absolute; top: 0; left: 0; width: 66px; height: 66px; background: var(--md-bg); border-bottom-right-radius: 26px; padding: 0 10px 10px 0; display: grid; }
   .md-lnotch::before, .md-lnotch::after { content: ''; position: absolute; width: 26px; height: 26px;
     background: radial-gradient(circle at 100% 100%, transparent 25.5px, var(--md-bg) 26px); }
   .md-lnotch::before { top: 0; right: -26px; } .md-lnotch::after { bottom: -26px; left: 0; }
-  #mdash .md-lnotch .md-av { width: 56px; height: 56px; background: #10202E; color: #fff; font-size: 16px; }
-  [data-theme="dark"] #mdash .md-lnotch .md-av, .dark #mdash .md-lnotch .md-av { background: var(--md-card); color: var(--md-ink); }
+
   .md-who.is-w { padding: 0 0 0 64px; min-height: 40px; margin-top: -4px; }
-  /* the right card: the team goal (managers) or My upsells (techs), with search and the bell in its corner */
-  .md-side { position: relative; display: flex; min-width: 0; }
-  .md-side .md-notch { z-index: 2; }
-  #mdash .md-side > .md-goal { margin-top: 0; border-radius: 30px; padding: 20px; display: flex; flex-direction: column; flex: 1; }
-  #mdash .md-side > .md-goal .l { padding-right: 120px; }
-  #mdash .md-side > .md-goal .v { font-size: 46px; margin-top: auto; padding-top: 16px; }
-  #mdash .md-side > .md-goal > .md-go { display: none; }
-  #mdash .md-side > .md-trend { border-radius: 30px; flex: 1; min-height: 236px; padding-top: 20px; }
-  #mdash .md-side > .md-trend :is(.l, .s) { padding-left: 20px; padding-right: 130px; }
-  #mdash .md-side > .md-trend .big { padding-left: 20px; font-size: 40px; }
-  #mdash .md-side > .md-trend .tag { margin-left: 20px; }
-  body.mdash-wide .md-cols { display: grid; grid-template-columns: 1.1fr 1fr; gap: 0 14px; align-items: start; }
-  body.mdash-wide .md-col { min-width: 0; }
-  body.mdash-wide .md-col > .md-sh:first-child { margin-top: 20px; }
-  body.mdash-wide .md-col > .md-eq-slot:first-child + .md-week, body.mdash-wide .md-col > .md-week:first-child { margin-top: 16px; }
-  body.mdash-wide .md-col .md-bento .md-t { min-height: 150px; }
-}
 
-/* Window Hero sparkles on the Home hero (the stars are defined in css/page-hero.css as --hq-sparkles). */
-/* Home's own cluster sits beside the big "1 of 4 done" line, below the Online now faces, so the two never overlap. */
-html .md-hero:is(*, .is-dark.is-dark) { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='144' height='48' viewBox='0 0 144 48'%3E%3Cpath fill='%23fff' fill-opacity='0.13' d='M92 5Q94.28 21.72 111 24Q94.28 26.28 92 43Q89.72 26.28 73 24Q89.72 21.72 92 5Z'/%3E%3Cpath fill='%23fff' fill-opacity='0.16' d='M126 1Q126.96 8.04 134 9Q126.96 9.96 126 17Q125.04 9.96 118 9Q125.04 8.04 126 1Z'/%3E%3Cpath fill='%23fff' fill-opacity='0.12' d='M52 6Q52.72 11.28 58 12Q52.72 12.72 52 18Q51.28 12.72 46 12Q51.28 11.28 52 6Z'/%3E%3Cpath fill='%23fff' fill-opacity='0.11' d='M132 33Q132.60 37.40 137 38Q132.60 38.60 132 43Q131.40 38.60 127 38Q131.40 37.40 132 33Z'/%3E%3Cpath fill='%23fff' fill-opacity='0.1' d='M22 28Q22.48 31.52 26 32Q22.48 32.48 22 36Q21.52 32.48 18 32Q21.52 31.52 22 28Z'/%3E%3Cpath fill='%23fff' fill-opacity='0.12' d='M66 37Q66.36 39.64 69 40Q66.36 40.36 66 43Q65.64 40.36 63 40Q65.64 39.64 66 37Z'/%3E%3C/svg%3E"); background-position: right 12px top 104px; background-size: 144px 48px; background-repeat: no-repeat; }
-
-/* ---------- Inner screen, manager Home (8.67.0): headed panels and the team upsells card ----------
-   Approved mockup: docs/mockups/duo-dock/inner-dock.html. Each section is one card whose top is a band in its own
-   colour, so the sections stand out; the two columns share the top row's split, so the gutter runs straight down. */
-@media (min-width: 720px) and (max-width: 1023px) {
-  /* the page already keeps clear of the status strip (css/m3.css body.hq-side .screen), so only the usual 18px here */
-  body.hq-side.mdash-wide #mdash { padding-left: 18px; padding-right: 18px; }
-  body.mdash-wide .md-cols:has(.md-pn) { align-items: stretch; margin-top: 14px; }
-  body.mdash-wide .md-col:has(.md-pn) { display: flex; flex-direction: column; gap: 14px; }
-  body.mdash-wide .md-col:has(.md-pn) > .md-sh:first-child { margin-top: 0; }
-  #mdash .md-pn { --pc: #1F9D62; --pt: var(--md-mint); --pk: #0F6143;
-    background: var(--md-card); border: 1px solid var(--md-line); border-radius: 24px; padding: 0 14px 2px; display: flex; flex-direction: column; overflow: hidden; }
-  #mdash .md-pn.is-b { --pc: #0074BA; --pt: var(--md-sky); --pk: #0A5F96; }
-  #mdash .md-pn.is-y { --pc: #C98A0B; --pt: var(--md-butter); --pk: #7A5600; }
-  [data-theme="dark"] #mdash .md-pn, .dark #mdash .md-pn { --pk: #8FE3B8; } [data-theme="dark"] #mdash .md-pn.is-b, .dark #mdash .md-pn.is-b { --pk: #9CCFF2; }
-  [data-theme="dark"] #mdash .md-pn.is-y, .dark #mdash .md-pn.is-y { --pk: #F3D27A; }
-  #mdash .md-pn.md-grow { flex: 1; }
-  #mdash .md-pnh { display: flex; align-items: center; gap: 10px; margin: 0 -14px 6px; padding: 9px 14px; background: var(--pt); }
-  #mdash .md-pnh h3 { margin: 0; font-size: 16.5px; font-weight: 800; letter-spacing: -.01em; color: var(--pk); white-space: nowrap; }
-  #mdash .md-pni { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; flex: none; background: var(--pc); color: #fff; }
-  #mdash .md-pnb { min-width: 22px; height: 22px; padding: 0 7px; border-radius: 99px; display: grid; place-items: center; font-size: 11.5px; font-weight: 700; background: var(--md-card); color: var(--pk); white-space: nowrap; }
-  #mdash .md-pnb.is-due { background: #FFE1DB; color: #9B2C1C; }
-  /* A narrow panel (iPad portrait two-column) has no room for the money badge beside the title and link: drop it, the list shows the amounts. */
-  #mdash .md-pnh { container-type: inline-size; }
-  @container (max-width: 380px) { #mdash .md-pnh .md-pnb.is-due { display: none; } }
-  #mdash .md-pnl { margin-left: auto; display: inline-flex; align-items: center; gap: 2px; min-height: 32px; padding: 0 8px 0 12px; border-radius: 99px; background: var(--md-card); color: var(--pk); font-size: 13px; font-weight: 600; flex: none; }
-  #mdash .md-pnlist > .md-pr2:not(:first-child) { border-top: 1px solid var(--md-line); }
-  #mdash .md-pr2 { width: 100%; display: flex; align-items: center; gap: 12px; padding: 8px 0; text-align: left; color: inherit; background: none; }
-  #mdash .md-pr2 .md-rt b { display: flex; align-items: center; gap: 6px; font-size: 14.5px; min-width: 0; }
-  #mdash .md-pr2 .md-rt b i { font-style: normal; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  #mdash .md-pr2 .md-rt b .md-pill { margin-left: auto; flex: none; font-size: 11px; }
-  #mdash .md-pr2 .md-rt > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  #mdash .md-pr2 .md-ri { width: 38px; height: 38px; border-radius: 12px; }
-  #mdash .md-pra { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; flex: none; }
-  #mdash .md-pra b { font-size: 14.5px; font-weight: 700; }
-  #mdash .md-age { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 99px; background: color-mix(in srgb, var(--md-ink) 7%, transparent); color: var(--md-ink2); }
-  #mdash .md-age.is-old { background: #FFE1DB; color: #9B2C1C; }
-  #mdash .md-tchip { font-size: 12px; font-weight: 600; padding: 5px 10px; border-radius: 99px; background: color-mix(in srgb, var(--md-ink) 7%, transparent); flex: none; white-space: nowrap; }
-  #mdash .md-pnm { width: 100%; padding: 8px 0 9px; border-top: 1px solid var(--md-line); font-size: 12.5px; font-weight: 600; color: var(--md-ink2); background: none; }
-  #mdash .md-pne { display: flex; align-items: center; gap: 8px; padding: 10px 12px; margin: 4px 0 12px; border-radius: 14px; background: color-mix(in srgb, var(--md-ink) 5%, transparent); font-size: 13.5px; font-weight: 500; }
-  #mdash .md-pne svg { color: #1F9D62; flex: none; }
-  #mdash .md-pn .md-seg3 { margin: 4px 0 6px; } #mdash .md-pn .md-seg3 b { font-size: 20px; }
-  #mdash .md-pnf { margin: auto 0 12px; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; border-radius: 14px; border: 1.5px dashed color-mix(in srgb, var(--md-blue) 35%, var(--md-line)); background: none; color: var(--pk); font-size: 13.5px; font-weight: 600; }
-  #mdash .md-pnlist + .md-pnf { margin-top: auto; }
-  /* team upsells, the right top card */
-  #mdash .md-side > .md-tup { position: relative; flex: 1; display: flex; flex-direction: column; background: var(--md-card); border-radius: 30px; padding: 18px 20px 14px; overflow: hidden; color: var(--md-ink); }
-  #mdash .md-tup-hit { position: absolute; inset: 0; z-index: 0; background: none; border-radius: inherit; }
-  #mdash .md-tup > :not(.md-tup-hit) { position: relative; z-index: 1; pointer-events: none; } #mdash .md-tup button:not(.md-tup-hit) { pointer-events: auto; }
-  #mdash .md-tup .l { font-size: 14px; font-weight: 600; color: var(--md-ink2); padding-right: 120px; }
-  #mdash .md-tup-m { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-top: auto; padding-top: 10px; }
-  #mdash .md-tup-v { display: flex; align-items: center; gap: 8px; } #mdash .md-tup-v .v { font-size: 40px; font-weight: 800; letter-spacing: -.03em; line-height: 1; }
-  #mdash .md-tup-tag { display: inline-flex; align-items: center; gap: 2px; padding: 3px 8px; border-radius: 99px; background: var(--md-mint); color: #0F6143; font-size: 12px; font-weight: 700; }
-  #mdash .md-tup-tag.is-down { background: #FFE1DB; color: #9B2C1C; }
-  [data-theme="dark"] #mdash .md-tup-tag:not(.is-down), .dark #mdash .md-tup-tag:not(.is-down) { color: #DCF2E8; }
-  #mdash .md-tup-s { font-size: 13px; color: var(--md-ink2); margin-top: 6px; }
-  #mdash .md-tup-w { font: inherit; font-weight: 700; color: #7A5600; background: none; padding: 0; }
-  [data-theme="dark"] #mdash .md-tup-w, .dark #mdash .md-tup-w { color: #F3D27A; }
-  #mdash .md-tup-c { width: 172px; height: 54px; flex: none; margin-right: -21px; display: block; }
-  #mdash .md-tup-p { display: flex; align-items: center; gap: 6px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--md-line); min-height: 30px; }
-  #mdash .md-tup-who { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 3px; border-radius: 99px; background: color-mix(in srgb, var(--md-ink) 5%, transparent); font-size: 12.5px; font-weight: 700; }
-  #mdash .md-tup-who i { font-style: normal; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 10px; font-weight: 700; color: #10202E; }
-  #mdash .md-tup-none { font-size: 12.5px; color: var(--md-ink2); }
-  #mdash .md-tup-vs { margin-left: auto; font-size: 12px; color: var(--md-ink2); white-space: nowrap; }
-  #mdash .md-tup .md-bar { margin: 12px 0 0; height: 8px; }
-  #mdash .md-tup-f { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-size: 13px; color: var(--md-ink2); min-height: 32px; }
-  #mdash .md-tup-goal { padding: 6px 12px; border-radius: 99px; border: 1px solid var(--md-line); background: none; color: var(--md-ink); font-size: 12px; font-weight: 600; }
-  @media (prefers-reduced-motion: no-preference) { #mdash .md-pr2:active, #mdash .md-pnl:active, #mdash .md-pnf:active { transform: scale(.98); } }
 }
-@media (min-width: 720px) and (max-width: 1023px) {
-  #mdash .md-pn.is-p { --pc: #D4693A; --pt: var(--md-peach); --pk: #8A3B17; }
-  [data-theme="dark"] #mdash .md-pn.is-p, .dark #mdash .md-pn.is-p { --pk: #F7B58F; }
-  #mdash .md-pn .md-card { background: none; padding: 0; border-radius: 0; box-shadow: none; }
-  #mdash .md-pnm { text-align: center; }
-}
-@media (min-width: 720px) and (max-width: 1023px) {
-  /* when the board card makes the top row tall, the upsell line grows into the space instead of leaving a gap */
-  #mdash .md-tup-m { flex: 1; align-items: flex-end; min-height: 0; }
-  #mdash .md-tup-c { width: min(230px, 52%); height: auto; min-height: 54px; max-height: 150px; align-self: stretch; }
-}
-@media (min-width: 720px) and (max-width: 1023px) { #mdash .md-tup-m { padding-top: 30px; } }
 
 /* Ticker at the dock's ends (8.68.0): holding the first or last item no longer leaves a fillet hanging past the
    dock; the bump runs flush to that end and the dock's corner on the bump's side squares off to meet it. */
@@ -558,7 +315,7 @@ html .md-hero:is(*, .is-dark.is-dark) { background-image: url("data:image/svg+xm
   .hq-dk-dot { position: absolute; top: 10px; right: 10px; width: 10px; height: 10px; border-radius: 50%; background: #E0533D; box-shadow: 0 0 0 2px #18283A; }
   /* on the Duo the dock's Add and bell stand in for the floating button and the header's bell */
   body.hq-side .m3-fab { display: none !important; }
-  body.hq-side .pgh-rb[data-pgh="bell"], body.hq-side #mdash .md-rb[data-md="bell"] { display: none !important; }
+  body.hq-side .pgh-rb[data-pgh="bell"] { display: none !important; }
   body.hq-side .pgh-notch, body.hq-side .md-notch { width: auto; }
   /* the Add list */
   .hq-dk-add { display: grid; gap: 6px; padding-bottom: 6px; }

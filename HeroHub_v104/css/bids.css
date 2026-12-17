@@ -3,7 +3,7 @@
    alert (.hq-alert), chips (.m3-chip) and fields (.m3-field). Three layouts:
    laptops (1024px and up): three overview cards in a row, the list under them;
    wide phones (a foldable's inner screen, 720 to 1023px): the page header and "Due in the next 7 days" across the top,
-     then the list and the other two cards in two columns on the same 1.1 : 1 split as Home (css/mob-dash.css);
+     then the list and the other two cards in two columns on the same 1.1 : 1 split as Home (css/dock.css);
    phones (under 720px, a foldable's outer screen included): the page header, then the list. */
 #bids-root { container-type: inline-size; }
 .bq-page { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; align-items: start; }

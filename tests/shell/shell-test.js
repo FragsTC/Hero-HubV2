@@ -135,15 +135,6 @@ const CASES = {
     check(r.two && !('tiles' in r.two) && r.two.dash.t === 1 && r.peek.t === 1, 'remove ' + JSON.stringify(r.two));
     check(!d.errors.length, d.errors.join(' | '));
   },
-  // Message from the "online now" list opens Team Chat.
-  async online_message(browser, base) {
-    const d = await open(browser, base + '?demo');
-    await d.page.evaluate(() => { const b = document.createElement('div'); b.id = 'hq-on-pop'; b.innerHTML = '<button data-hq-msg="u-test">Message</button>'; document.body.appendChild(b); b.firstChild.click(); });
-    await d.page.waitForTimeout(1500);
-    const screen = await visibleScreen(d.page);
-    await d.close();
-    check(screen === 'teamchat', 'Message opened ' + screen);
-  },
   // Shop TV loads from the build with its own scripts and no shell.
   async tv_page(browser, base) {
     const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 }, serviceWorkers: 'block' });

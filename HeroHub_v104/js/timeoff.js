@@ -32,8 +32,6 @@ function afterRequestsChanged() {
   if (document.getElementById("view-manager").classList.contains("active")) renderManagerView();
   paintReviewBadge();
   if (typeof window.employeeDashboardLoad === "function") window.employeeDashboardLoad();
-  if (typeof window.hh54RenderManagerCommandCenter === "function") window.hh54RenderManagerCommandCenter();
-  if (typeof window.hhUpdateTeamToday === "function") window.hhUpdateTeamToday();
   if (document.getElementById("admin") && document.getElementById("admin").classList.contains("active") && typeof window.adminDashboardLoad === "function") window.adminDashboardLoad();
 }
 
@@ -80,7 +78,6 @@ async function loadTeam() {
     const active = ALL_STAFF.filter(x => x.active).sort((a,b) => a.name.localeCompare(b.name));
     TEAM_STAFF.splice(0, TEAM_STAFF.length, ...active);
     TEAM_MEMBERS.splice(0, TEAM_MEMBERS.length, ...active.map(x => x.name));
-    if (typeof window.hhUpdateTeamToday === "function") window.hhUpdateTeamToday();
   } catch(e) { console.warn("Hero HQ: staff list unavailable", e); }
   renderEmployeePicker();
 }
@@ -132,7 +129,6 @@ function afterBalancesChanged() {
   renderPtoBalances();
   renderMyRequests();
   if (document.getElementById("view-manager").classList.contains("active")) renderManagerView();
-  if (typeof window.hh54RenderManagerCommandCenter === "function") window.hh54RenderManagerCommandCenter();
 }
 
 function setSyncStatus(online) {
@@ -1574,64 +1570,7 @@ window.whTimeOffStats = function(){
 renderOperationsDashboard();
 renderCompanyCalendarPanel();
 
-// Hero HQ 5.4 - Manager Home Command Center
 window.TEAM_MEMBERS = TEAM_MEMBERS;
-function hh54SetText(id, value){ const el=document.getElementById(id); if(el) el.textContent=value; }
-function hh54RequestLabel(r){
-  const first=(requestDates(r)[0]||'');
-  return `${escapeHtml(r.employee||'Employee')}, ${escapeHtml(fmtDate(first))}${requestDates(r).length>1?` +${requestDates(r).length-1} day${requestDates(r).length===2?'':'s'}`:''}`;
-}
-function hh54Item(title, meta, pill){
-  return `<div class="mcc-item"><div><strong>${escapeHtml(title)}</strong><small>${escapeHtml(meta||'')}</small></div>${pill?`<span class="mcc-pill">${escapeHtml(pill)}</span>`:''}</div>`;
-}
-// Who is working today: active staff minus anyone with approved time off today. The one count used by the welcome
-// card, the Team today ring (ui.js) and Manager overview, so they always agree.
-window.hhTeamToday = function(){
-  const now=new Date();
-  const dk=dateKey(now.getFullYear(), now.getMonth(), now.getDate());
-  const off=new Set(requestsForDate(dk,['approved']).map(r=>r.staff_id||r.employee));
-  const total=TEAM_STAFF.length;
-  const working=TEAM_STAFF.filter(x=>!off.has(x.id)&&!off.has(x.name)).length;
-  return { ready: total>0, total, working, off: total-working };
-};
-window.hh54RenderManagerCommandCenter = function(){
-  const panel=document.getElementById('hh-manager-overview');
-  if(!panel) return;
-  const show=typeof window.hhApplyManagerOverview==='function' ? window.hhApplyManagerOverview() : !!(window.authUser && ['admin','manager'].includes(window.authUser.role));
-  if(!show) return;
-  const start=todayKey();
-  const weekEnd=datePlusKey(7);
-  const pending=waitingOnMe().length;
-  const upcomingWeek=requestsBetween(start,weekEnd,['approved','pending']).length;
-  const riskDays=countRiskDays(14);
-  hh54SetText('ed-admin-pto', pending);
-  if (typeof window.hhUpdateTeamToday === "function") window.hhUpdateTeamToday();
-  hh54SetText('mcc-upcoming-pto', upcomingWeek);
-  hh54SetText('mcc-jobs-at-risk', riskDays);
-
-  const todayList=document.getElementById('mcc-today-list');
-  if(todayList){
-    const todayReqs=requestsForDate(start,['approved','pending']).sort((a,b)=>String(a.employee).localeCompare(String(b.employee)));
-    const todayEvents=eventsForDate(start);
-    const rows=[];
-    todayEvents.forEach(e=>rows.push(hh54Item(e.title, e.note || eventTypeLabel(e.type), eventTypeLabel(e.type))));
-    todayReqs.forEach(r=>rows.push(hh54Item(r.employee, isSick(r) ? requestMeta(r) : `${r.status.charAt(0).toUpperCase()+r.status.slice(1)}, ${requestHours(r)} hrs`, r.status)));
-    todayList.innerHTML=rows.length?rows.join(''):'No PTO or company events today.';
-  }
-
-  const nextList=document.getElementById('mcc-next-list');
-  if(nextList){
-    const futureReqs=requestsBetween(start,datePlusKey(14),['approved','pending'])
-      .sort((a,b)=>String(requestDates(a)[0]||'').localeCompare(String(requestDates(b)[0]||''))).slice(0,4);
-    const futureEvents=companyEvents.filter(e=>e.date>=start).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,3);
-    const rows=[];
-    futureReqs.forEach(r=>rows.push(hh54Item(hh54RequestLabel(r), isSick(r) ? requestMeta(r) : `${requestHours(r)} hrs, ${r.status}`, r.status)));
-    futureEvents.forEach(e=>rows.push(hh54Item(e.title, fmtDateFull(e.date), eventTypeLabel(e.type))));
-    nextList.innerHTML=rows.length?rows.join(''):'No upcoming PTO or events.';
-  }
-};
-window.hh54RenderManagerCommandCenter();
-
 // Start once someone is signed in (auth.js calls hhAfterSignIn); also try now in case they already are.
 setTimeout(startTimeOff, 0);
 

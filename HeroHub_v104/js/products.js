@@ -5,19 +5,19 @@
 //    the product to edit it; top up any truck), Service Minder (product sales still to type into the work order, tick
 //    when entered, with Undo) and History (every movement, filtered by product and place).
 //  Techs: their truck's counts only.
-//  Home (phones, js/mob-dash.js calls homeCard): a tech with a truck sees "Top up Truck 2" from midnight until he taps
-//    Loaded or it's noon; Loaded moves what the shop has, and the card then shows anything the shop was short of.
+//  A tech with a truck sees "Top up Truck 2" on the Products page from midnight until he taps Loaded or it's noon;
+//    Loaded moves what the shop has, and the card then shows anything the shop was short of.
 // Database (docs/superpowers/plans/2026-12-08-product-upsells.md, Task 1): hub_products, hub_stock, hub_stock_moves,
 // hub_upsells.data.products; hub_product_save, hub_stock_adjust, hub_stock_topup, hub_upsell_sm_tick.
 // If a table or function isn't there yet, the page shows an empty state instead of failing.
-// window.hqProducts = { open(), homeCard(el), refresh(), photoUrl(path) -> Promise<signed URL | null> }
+// window.hqProducts = { open(), refresh(), photoUrl(path) -> Promise<signed URL | null> }
 (function(){
   'use strict';
   var BUCKET = 'hub-asset-uploads', PHOTO_DIR = 'products/', MAX_SIDE = 1200;
   var REASONS = ['Delivery came in', 'Counted the shelf', 'Damaged', 'Other'];
   var S = { products: [], stock: [], moves: [], sales: [], loaded: false, loading: null, err: '', missing: false,
     movesLoaded: false, salesLoaded: false, tab: 'stock', smView: 'todo', hProduct: '', hPlace: '', urls: {} };
-  var chan = null, homeEl = null;
+  var chan = null;
 
   function $(id){ return document.getElementById(id); }
   function db(){ return window.HubDB && window.HubDB.client; }
@@ -158,7 +158,7 @@
     r = document.createElement('div'); r.id = 'products-root'; body.appendChild(r);
     return r;
   }
-  function paint(){ render(); paintHome(); refreshFab(); }
+  function paint(){ render(); refreshFab(); }
   function render(){
     var box = root(); if(!box) return;
     if(!S.loaded){ box.innerHTML = '<div class="pr-page"><div class="pr-skel" aria-hidden="true"><i></i><i></i><i></i></div></div>'; return; }
@@ -299,23 +299,6 @@
       '<ul class="pr-top-l">' + list.map(function(x){ return '<li><b>' + x.n + '</b><span>' + esc((short ? '' : 'Add ') + x.n + ' ' + pluralName(x.p.name, x.n)) + (short ? ' still missing' : '') + '</span></li>'; }).join('') + '</ul>' +
       '<button type="button" class="' + (short ? 'btn-secondary' : 'btn-primary') + ' pr-top-b" data-pr-load="' + esc(truck) + '">' + (short ? 'Load again' : 'Loaded') + '</button></section>';
   }
-  function paintHome(){
-    var el = homeEl;
-    if(el && !el.isConnected) el = homeEl = document.querySelector('#mdash .md-eq-slot');
-    if(!el) return;
-    var old = el.querySelector(':scope > .pr-home');
-    var html = isMgr() ? '' : topupHtml(myTruck(), 'home');
-    if(!html){ if(old) old.remove(); return; }
-    if(!old){ old = document.createElement('div'); old.className = 'pr-home'; el.insertBefore(old, el.firstChild); }
-    if(old.__h !== html){ old.innerHTML = html; old.__h = html; }
-  }
-  function homeCard(el){
-    if(!el || isMgr()) { if(el){ var o = el.querySelector(':scope > .pr-home'); if(o) o.remove(); } return; }
-    homeEl = el;
-    if(!el.__prClick){ el.__prClick = 1; el.addEventListener('click', onClick); }
-    if(S.loaded) paintHome();
-    if(!S.loaded || Date.now() - (homeCard.at || 0) > 60000){ homeCard.at = Date.now(); load(); }
-  }
   async function loadTruck(btn, truck){
     if(btn) btn.disabled = true;
     try{
@@ -324,7 +307,6 @@
       rows.forEach(function(r){ moved += num(r.moved); missing += num(r.missing); });
       setTopState(missing > 0 ? { truck: truck, short: true } : { truck: truck, full: true });
       await load(true);
-      if(window.hqMobDash && window.hqMobDash.render) try{ window.hqMobDash.render(); }catch(e){}
       if(missing > 0) snack((moved ? 'Loaded ' + plural(moved, 'unit') + '. ' : '') + 'The shop is short ' + plural(missing, 'unit') + '; managers have been told.', { kind: 'info' });
       else snack(moved ? 'Loaded ' + plural(moved, 'unit') + ' onto ' + truck : truck + ' is already full');
       return true;
@@ -508,7 +490,7 @@
     load(true);
   });
   // The Home card goes at noon without a database change.
-  setInterval(function(){ if(S.loaded){ paintHome(); if(onPage()) render(); } }, 60000);
+  setInterval(function(){ if(S.loaded && onPage()) render(); }, 60000);
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
-  window.hqProducts = { open: open, homeCard: homeCard, refresh: function(){ return load(true); }, photoUrl: signedPhoto };
+  window.hqProducts = { open: open, refresh: function(){ return load(true); }, photoUrl: signedPhoto };
 })();

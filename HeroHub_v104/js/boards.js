@@ -432,7 +432,7 @@
         ? '<div class="bdh-cnts bdh-thin" aria-live="polite">' + tile('open', n.open, 'open') + tile('today', n.today, 'due today') + tile('late', n.late, 'overdue', n.late ? 'is-late' : '') + '</div>'
         : '<div class="bdh-none" aria-live="polite"><div class="bdh-say">Nothing open</div><div class="pgh-sub">Items you add, or that others send you, show up here.</div></div>';
     }
-    // On the Duo (css/mob-dash.css) the hero shows "9 open" over a bar of the board's statuses instead of the three
+    // On the Duo (css/dock.css) the hero shows "9 open" over a bar of the board's statuses instead of the three
     // tiles, and a "Needs you today" card joins it: beside it on the inner screen, under it on the cover screen.
     var aside = null;
     // The Duo used to add a status bar and a "Needs you today" card here; dropped so the board shows first.

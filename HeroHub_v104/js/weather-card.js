@@ -1,20 +1,11 @@
-// Hero HQ Weather card (css/weather-card.css). One plain card, drawn from the forecast the weather loader already
-// keeps (js/app.js hh541LoadOperationsWeather: Open-Meteo, or the National Weather Service via js/weather-nws.js,
-// cached as 'wh-ops-weather-cache'):
-//   - now: a big thin temperature, the condition with its Solar w-* icon, today's high and low, wind and gusts;
-//   - an amber strip only when rain (or snow, or storms) is likely in the next 12 hours: "Rain likely from 2 PM";
-//   - the next 8 hours: time, icon, temperature and rain chance (blue at 50% or more). Swipes sideways on phones,
-//     two rows of four in a narrow dashboard tile, one row when there's room;
-//   - the next 4 days.
-// The dashboard widget (#ops-weather-card in index.html) is painted by paint(); the phone dashboard (js/mob-dash.js)
-// puts the same card in At a glance with html(). Rain risk, drone and Good to work are still worked out in js/app.js
-// but not shown here.
+// Hero HQ weather data for Home. The weather loader (js/app.js hh541LoadOperationsWeather: Open-Meteo, or the National
+// Weather Service via js/weather-nws.js, cached as 'wh-ops-weather-cache') hands each forecast to paint(); this file
+// keeps the latest one, turns it into a plain model (now, an alert when rain, snow or storms are likely in the next
+// 12 hours, the next 8 hours, the next 4 days) and says hq:weather. The Work weather card (React, src/home) reads it
+// through hqWeatherCard.current(), model() and sub(). Nothing is drawn here.
 (function(){
   'use strict';
-  function ic(n, s){ return typeof window.hhIcon === 'function' ? window.hhIcon(n, s || 22) : ''; }
-  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function num(v){ v = Number(v); return v === v && v != null && isFinite(v) ? v : NaN; }
-  function deg(v){ v = Math.round(num(v)); return isFinite(v) ? v + '°' : '—°'; }
   function iconName(code){
     if(typeof window.hh36WeatherIconName === 'function') return window.hh36WeatherIconName(code);
     var n = Number(code);
@@ -100,95 +91,18 @@
     return place(p) + (offline ? ', Offline, saved ' + (a || 'earlier') : a ? ', Updated ' + a : '');
   }
 
-  function body(p, offline){
-    if(!p){
-      if(!offline) return '<div class="hqw-skel" aria-hidden="true"><span></span><span></span><span></span></div><p class="hqw-sr">Loading weather</p>';
-      return '<div class="hqw-empty"><b>Couldn’t load the weather</b><span>' + (navigator.onLine === false ? 'You’re offline. Weather comes back when you reconnect.' : 'The weather service didn’t answer. Check your signal, then try again.') + '</span>'
-        + '<button type="button" class="btn-secondary" data-hqw="refresh">Try again</button></div>';
-    }
-    var m = model(p), out = '';
-    var hl = [isFinite(Math.round(num(m.hi))) ? 'High ' + deg(m.hi) : '', isFinite(Math.round(num(m.lo))) ? 'Low ' + deg(m.lo) : ''].filter(Boolean).join(', ');
-    var wl = isFinite(m.wind) ? 'Wind ' + m.wind + ' mph' + (isFinite(m.gust) && m.gust > m.wind ? ', gusts ' + m.gust : '') : '';
-    out += '<div class="hqw-now">'
-      + '<div class="hqw-temp">' + esc(deg(m.temp)) + '</div>'
-      + '<div class="hqw-nowtx"><div class="hqw-cond"><span class="hqw-ic" aria-hidden="true">' + ic(m.icon, 22) + '</span><span>' + esc(m.cond) + '</span></div>'
-      + (hl ? '<div class="hqw-meta">' + hl + '</div>' : '') + (wl ? '<div class="hqw-meta">' + wl + '</div>' : '') + '</div></div>';
-    if(m.alert) out += '<div class="hqw-alert" role="status"><i aria-hidden="true"></i><span>' + esc(m.alert) + '</span></div>';
-    if(m.hours.length){
-      var pk = m.peak && m.peak.pop >= 20 ? 'Peak ' + m.peak.pop + '% ' + m.peak.at : 'No rain expected';
-      out += '<div class="hqw-hrs"><div class="hqw-hrs-head"><span>Next ' + m.hours.length + ' hours</span><span>' + esc(pk) + '</span></div>'
-        + '<ul class="hqw-strip" aria-label="Next ' + m.hours.length + ' hours" tabindex="0">' + m.hours.map(function(h, n){
-          var hi = isFinite(h.pop) && h.pop >= 50, pop = isFinite(h.pop) ? h.pop + '%' : '—';
-          return '<li class="hqw-h' + (n === 0 ? ' is-now' : '') + '" aria-label="' + esc(h.lab + ', ' + deg(h.temp) + ', ' + condition(h.code) + ', ' + (isFinite(h.pop) ? h.pop + '% chance of rain' : 'rain chance unknown')) + '">'
-            + '<span class="t" aria-hidden="true">' + esc(h.lab) + '</span><span class="i" aria-hidden="true">' + ic(h.icon, 22) + '</span>'
-            + '<span class="v" aria-hidden="true">' + esc(deg(h.temp)) + '</span><span class="p' + (hi ? ' is-hi' : '') + '" aria-hidden="true">' + pop + '</span></li>';
-        }).join('') + '</ul></div>';
-    }
-    if(m.days.length){
-      out += '<ul class="hqw-days" aria-label="Next ' + m.days.length + ' days">' + m.days.map(function(d){
-        return '<li aria-label="' + esc(d.name + ', ' + condition(d.code) + ', high ' + deg(d.hi) + ', low ' + deg(d.lo)) + '">'
-          + '<span class="t" aria-hidden="true">' + esc(d.name) + '</span><span class="i" aria-hidden="true">' + ic(d.icon, 22) + '</span>'
-          + '<span class="v" aria-hidden="true">' + esc(deg(d.hi)) + '</span><span class="l" aria-hidden="true">' + esc(deg(d.lo)) + '</span></li>';
-      }).join('') + '</ul>';
-    }
-    return out;
-  }
-
-  function head(p, offline, id){
-    return '<div class="hqw-head"><div class="hqw-title"><h3' + (id ? ' id="' + id + '"' : '') + '>Weather</h3><p class="hqw-sub">' + esc(sub(p, offline)) + '</p></div>'
-      + '<div class="hqw-actions"><button type="button" class="hqw-btn" data-hqw="loc" aria-label="Change weather location" title="Change weather location">' + ic('settings', 20) + '</button>'
-      + '<button type="button" class="hqw-btn is-tint" data-hqw="refresh" aria-label="Update weather" title="Update weather">' + ic('refresh', 20) + '</button></div></div>';
-  }
-
-  // The whole card as markup (the phone dashboard). opts.strip: the hours scroll sideways.
-  function html(p, opts){
-    opts = opts || {};
-    return '<section class="hqw' + (opts.strip ? ' is-strip' : '') + (opts.cls ? ' ' + opts.cls : '') + '" aria-labelledby="' + (opts.id || 'hqw-m-title') + '">'
-      + head(p, opts.offline, opts.id || 'hqw-m-title') + '<div class="hqw-body">' + body(p, opts.offline) + '</div></section>';
-  }
-
-  // The dashboard widget: its header is in index.html (a manager's Weather call button sits in it).
+  // The latest forecast the loader handed over (null with offline: true when it could not load).
   var last = { p: null, offline: false, set: false };
   function paint(p, offline){
     last = { p: p || null, offline: !!offline, set: true };
-    var card = document.getElementById('ops-weather-card'); if(!card) return;
-    var s = card.querySelector('.hqw-sub'), b = card.querySelector('.hqw-body');
-    if(s) s.textContent = sub(p, offline);
-    if(b){
-      var strip = b.querySelector('.hqw-strip'), x = strip ? strip.scrollLeft : 0;
-      b.innerHTML = body(p, offline);
-      var ns = b.querySelector('.hqw-strip'); if(ns && x) ns.scrollLeft = x;
-    }
-    b = card.querySelector('.hqw-body'); if(b) b.setAttribute('aria-busy', p || offline ? 'false' : 'true');
     try{ document.dispatchEvent(new CustomEvent('hq:weather')); }catch(e){}
   }
 
-  document.addEventListener('click', function(e){
-    var b = e.target.closest && e.target.closest('[data-hqw]'); if(!b) return;
-    var a = b.getAttribute('data-hqw');
-    if(a === 'loc'){ if(typeof window.hh41OpenWeatherSettings === 'function') window.hh41OpenWeatherSettings(); }
-    else if(a === 'refresh'){
-      if(typeof window.hh541LoadOperationsWeather !== 'function') return;
-      // A tap is a manual retry: it asks the weather service even while automatic tries are resting after a failure.
-      // If that fails too, say so, and when the next automatic try is.
-      if(b.classList.contains('is-busy')) return;
-      [].forEach.call(document.querySelectorAll('[data-hqw="refresh"]'), function(x){ x.classList.add('is-busy'); x.setAttribute('aria-busy', 'true'); });
-      Promise.resolve(window.hh541LoadOperationsWeather(true, false, true)).catch(function(){ return false; }).then(function(ok){
-        [].forEach.call(document.querySelectorAll('[data-hqw="refresh"]'), function(x){ x.classList.remove('is-busy'); x.removeAttribute('aria-busy'); });
-        if(ok !== false) return;
-        var t = typeof window.hhWeatherNextTry === 'function' ? window.hhWeatherNextTry() : 0;
-        var msg = navigator.onLine === false ? 'You’re offline. The weather updates when you reconnect.'
-          : 'Still couldn’t reach the weather service.' + (t ? ' Next automatic try at ' + new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) + '.' : ' Try again in a minute.');
-        if(typeof window.hhSnack === 'function') window.hhSnack(msg, { kind: 'error' });
-      });
-    }
-  });
-
-  // What the dashboard card last showed (the phone dashboard draws the same), else the saved forecast.
+  // The latest forecast, else the one saved on this device.
   function current(){
     if(last.set) return last;
     var w = null; try{ w = JSON.parse(localStorage.getItem('wh-ops-weather-cache') || 'null'); }catch(e){}
     return { p: w && w.current ? w : null, offline: false };
   }
-  window.hqWeatherCard = { model: model, html: html, paint: paint, sub: sub, current: current };
+  window.hqWeatherCard = { model: model, paint: paint, sub: sub, current: current };
 })();

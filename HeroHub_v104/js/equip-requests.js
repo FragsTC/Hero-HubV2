@@ -260,33 +260,17 @@
   }
   window.hqEquipRequest = function(){ return openForm(null); };
 
-  // ---------- Home: a card for each request I haven't acknowledged ----------
-  function renderHome(){
-    var dash = $('employee-dashboard'); if(!dash) return;
-    var box = $('eq-home');
-    if(!box){ box = document.createElement('div'); box.id = 'eq-home'; box.className = 'eq-home'; var h = dash.querySelector('.ed-head'); dash.insertBefore(box, h ? h.nextSibling : dash.firstChild); }
-    var mineWaiting = mine().filter(function(r){ return r.status === 'waiting'; });
-    box.innerHTML = mineWaiting.map(function(r){
-      var n = (r.items || []).length;
-      return '<div class="eq-hcard' + (overdue(r) ? ' is-late' : '') + '"><span class="eq-hic" aria-hidden="true">' + ic('tool', 20) + '</span>' +
-        '<span class="eq-tx"><b>Bring ' + n + (n === 1 ? ' item' : ' items') + ' for ' + esc(r.job) + '</b><small>' + esc(fmtDate(r.job_date)) + ', from ' + esc((r.created_by_name || 'a manager').split(' ')[0]) + '</small></span>' +
-        '<button type="button" class="btn-primary" data-eq-home="' + esc(r.id) + '">Open</button></div>';
-    }).join('');
-    box.hidden = !mineWaiting.length;
-    if(!box.hidden && box.parentNode === dash && window.hqMobDash && document.body.classList.contains('mdash-on')) window.hqMobDash.render();   // phones show it inside the phone dashboard
-  }
-
   function refreshFab(){
     if(!window.hhFab) return;
     window.hhFab('assets', onTab ? (isMgr() ? { label: 'Request', icon: 'plus', run: function(){ openForm(null); } } : null) : (window.hqAssetsFab ? window.hqAssetsFab() : null));
   }
-  function paint(){ ensureTab(); renderList(); renderHome(); }
+  function paint(){ ensureTab(); renderList(); }
 
   document.addEventListener('click', function(e){
-    var t = e.target.closest('[data-eq-open],[data-eq-home],[data-eq-new],[data-eq-filter]'); if(!t) return;
+    var t = e.target.closest('[data-eq-open],[data-eq-new],[data-eq-filter]'); if(!t) return;
     if(t.hasAttribute('data-eq-filter')){ filter = t.getAttribute('data-eq-filter'); renderList(); return; }
     if(t.hasAttribute('data-eq-new')){ openForm(null); return; }
-    var id = t.getAttribute('data-eq-open') || t.getAttribute('data-eq-home');
+    var id = t.getAttribute('data-eq-open');
     var r = rows.filter(function(x){ return x.id === id; })[0]; if(r) openRequest(r);
   });
 

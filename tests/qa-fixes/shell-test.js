@@ -9,25 +9,7 @@ const PHONE = { width: 390, height: 844 }, DUO_F = { width: 453, height: 667 }, 
 const num = (s) => +(String(s || '').match(/\d+/) || [0])[0];
 
 const CASES = {
-  // Phone and Duo folded: Edit dashboard opens the Edit home sheet; remove and Done change #mdash.
-  async edit_home_phone(browser, base) {
-    for (const viewport of [PHONE, DUO_F]) {
-      const d = await openDemo(browser, { base, viewport, wait: 3500 });
-      const p = d.page;
-      await p.evaluate(() => { document.getElementById('m-menu-dash').click(); });
-      await p.waitForTimeout(700);
-      check(await p.locator('.hh-sheet, [role=dialog]').filter({ hasText: 'Edit home' }).count() > 0, 'Edit home sheet did not open at ' + viewport.width);
-      const before = await p.evaluate(() => window.hqMobDash.layout().hidden.length);
-      await p.locator('.hq-tp-x').first().click(); await p.waitForTimeout(300);
-      check(await p.evaluate(() => window.hqMobDash.layout().hidden.length) === before + 1, 'remove did not hide a section');
-      await p.getByRole('button', { name: 'Done' }).click(); await p.waitForTimeout(400);
-      check(!(await p.evaluate(() => document.body.classList.contains('mdash-editing'))), 'Done did not close the editor');
-      check(!d.errors.length, 'errors ' + d.errors.join(' | '));
-      await d.close();
-    }
-  },
-
-  // One unread announcement count: sidebar, bell footer and Overview tile agree, and all go to 0 after a visit.
+  // One unread announcement count: sidebar and bell footer agree, and all go to 0 after a visit.
   async ann_unread_one_count(browser, base) {
     const d = await openDemo(browser, { base, viewport: DESK, wait: 3500 });
     const p = d.page;
@@ -35,8 +17,6 @@ const CASES = {
     check(n > 0, 'demo should start with unread announcements');
     const side = await p.evaluate(() => { const b = document.querySelector('[data-go="announcements"] .m-nav-badge'); return b ? b.textContent : ''; });
     if (side) check(num(side) === n, 'sidebar ' + side + ' vs ' + n);
-    const tile = await p.evaluate(() => (document.getElementById('mcc-unread-msgs') || {}).textContent || '');
-    if (tile) check(num(tile) === n, 'Overview tile ' + tile + ' vs ' + n);
     await p.evaluate(() => window.goTo('announcements')); await p.waitForTimeout(1500);
     check(await p.evaluate(() => window.hhAnnUnread()) === 0, 'visiting Announcements did not clear the count');
     check(!d.errors.length, 'errors ' + d.errors.join(' | '));
@@ -48,21 +28,6 @@ const CASES = {
     const d = await openDemo(browser, { base, viewport: DESK, wait: 4500 });
     const c = await d.page.evaluate(() => { const b = document.querySelector('[data-go="truckinspect"] .m-nav-badge'); return b ? b.textContent : ''; });
     check(num(c) > 0, 'no Trucks badge on load');
-    await d.close();
-  },
-
-  // hq:checks-changed refreshes the phone Checks card right away.
-  async checks_refresh_event(browser, base) {
-    const d = await openDemo(browser, { base, viewport: PHONE, wait: 3500 });
-    const p = d.page;
-    const read = () => p.evaluate(() => { const t = document.getElementById('mdash').innerText; const m = t.match(/(\d+) checks? still with techs/); return m ? +m[1] : -1; });
-    const before = await read();
-    check(before > 0, 'no Checks card count');
-    const id = await p.evaluate(() => HQDemo.store.hub_checks.find((r) => r.status === 'out').id);
-    await p.evaluate((id) => HubDB.client.rpc('hub_check_receive', { p_id: id }), id);
-    await p.evaluate(() => document.dispatchEvent(new CustomEvent('hq:checks-changed')));
-    await p.waitForTimeout(1500);
-    check(await read() === before - 1, 'Checks card did not refresh (' + before + ' -> ' + (await read()) + ')');
     await d.close();
   },
 
@@ -97,18 +62,6 @@ const CASES = {
     const cur = await p.evaluate(() => [...document.querySelectorAll('.m3-nav [aria-current="page"]')].map((e) => e.textContent.trim()));
     check(cur.length === 1 && /More/.test(cur[0]), 'current tab is ' + JSON.stringify(cur));
     await d.close();
-  },
-
-  // Recent quotes: desktop widget, phone card and the quote page share the newest quote.
-  async recent_quotes_agree(browser, base) {
-    const d = await openDemo(browser, { base, viewport: DESK, wait: 4500 });
-    const first = await d.page.evaluate(async () => (await window.hqRecentQuotes(5))[0]);
-    check(first && first.title, 'no recent quotes');
-    check((await d.page.evaluate(() => document.getElementById('hq-quotes-card').innerText)).includes(first.title), 'desktop widget is missing ' + first.title);
-    await d.close();
-    const m = await openDemo(browser, { base, viewport: PHONE, wait: 4500 });
-    check((await m.page.evaluate(() => document.getElementById('mdash').innerText)).includes(first.title), 'phone card is missing ' + first.title);
-    await m.close();
   },
 
   // Truck form: warn before starting a truck someone else has out; reject absurd engine hours.

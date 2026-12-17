@@ -88,7 +88,7 @@ const priRank = p => { const i = PRI_ORDER.indexOf(String(p || '').toLowerCase()
 export const boardPriority = {
   key: 'board-priority', tables: ['hub_board_items'],
   async load(user) {
-    if (!isMgr(user)) return { items: [], settings: PRIO_DEFAULT };
+    if (!isMgr(user)) return { items: [], settings: PRIO_DEFAULT, lateAll: 0 };
     const c = supabase();
     const res = await Promise.all([
       c.from('hub_boards').select('id, name, archived'),
@@ -113,15 +113,18 @@ export const boardPriority = {
     const label = (col, v) => ((col && col.settings && col.settings.labels) || []).filter(l => l.id === v)[0] || null;
     const t = ymd(), soon = ymd(addDays(3)), want = (settings.pri || []).map(x => String(x).toLowerCase());
     const items = [];
+    // lateAll: every open item past its due date on any board, whatever the card's own rules. The menu's Workspace count.
+    let lateAll = 0;
     (res[3].data || []).forEach(it => {
       const b = boards[it.board_id]; if (!b) return;
-      if (settings.boards !== 'all' && Array.isArray(settings.boards) && settings.boards.indexOf(b.id) < 0) return;
       const v = it.vals || {}, st = label(b.st, b.st && v[b.st.id]);
       if (st && st.done) return;
       const pr = label(b.pr, b.pr && v[b.pr.id]);
       let due = b.du ? v[b.du.id] : null;
       if (due && typeof due === 'object') due = due.date || due.value || null;
       due = typeof due === 'string' ? due.slice(0, 10) : null;
+      if (due && due < t) lateAll++;
+      if (settings.boards !== 'all' && Array.isArray(settings.boards) && settings.boards.indexOf(b.id) < 0) return;
       let who = b.person ? v[b.person.id] : null; if (Array.isArray(who)) who = who[0];
       who = typeof who === 'string' ? who : null;
       const pri = pr ? String(pr.name || '') : '', status = st ? String(st.name || '') : '', late = !!(due && due < t);
@@ -132,7 +135,7 @@ export const boardPriority = {
         due, late, who, whoName: who ? names[who] || '' : '' });
     });
     items.sort((x, y) => priRank(x.pri) - priRank(y.pri) || (y.late - x.late) || String(x.due || '9999').localeCompare(String(y.due || '9999')) || String(x.title).localeCompare(String(y.title)));
-    return { items, settings };
+    return { items, settings, lateAll };
   }
 };
 
@@ -381,7 +384,7 @@ async function outboxRows(table, opts, kept) {
   }
 }
 // The signed-in person's shift today, from the pump and mileage log: the newest Start today with no End after it on
-// the same truck (the rule in js/mob-dash.js). Also their truck and whether it has been inspected this week.
+// the same truck (the rule the old phone Home used). Also their truck and whether it has been inspected this week.
 export const myDay = {
   key: 'my-day', tables: ['hub_pw_logs', 'hub_truck_inspections'], events: ['hh-outbox-changed'],
   async load(user, prev) {
