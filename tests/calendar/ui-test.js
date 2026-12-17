@@ -189,9 +189,9 @@ const CASES = {
 };
 
 // ---------- grid helpers ----------
-const DASH = '#hq-cal-card';
 const PAGE = '#calendar .hq-cal-card';
-async function dash(page) { await page.waitForSelector(DASH + ' .hcw-col'); return DASH; }
+// The old Home calendar card is gone (Home has its own React card); these grid cases run on the Calendar page.
+async function dash(page) { return toPage(page); }
 async function toPage(page) { await page.evaluate(() => goTo('calendar')); await page.waitForSelector(PAGE + ' .hcw-col, ' + PAGE + ' .hcw-mon'); await page.waitForTimeout(300); return PAGE; }
 const evBox = (page, root, id) => page.$eval(root + ' .hq-ev[data-ev="' + id + '"]', (b) => ({ top: parseFloat(b.style.top), h: b.offsetHeight, w: b.offsetWidth, cls: b.className, text: b.innerText, av: b.querySelectorAll('.av i:not(.more)').length, more: (b.querySelector('.av .more') || {}).textContent || '', bw: b.querySelector('b').scrollWidth, bcw: b.querySelector('b').clientWidth }));
 
@@ -215,7 +215,6 @@ Object.assign(CASES, {
       check(/Andre Wells/.test(await p.textContent(R + ' .hq-cal-allday')), 'who\'s out by name');
       const sc = await p.$eval(R + ' .hcw-grid', (g) => ({ st: g.scrollTop, h: g.clientHeight }));
       check(sc.st >= 136 && sc.st <= 152, 'scrolled to the hour before now: ' + sc.st);
-      check(sc.h <= 420, 'dashboard grid height <= 420: ' + sc.h);
       // pop-out
       await p.click(R + ' .hq-ev[data-ev="e-huddle"]');
       await p.waitForSelector(R + ' .hcw-pop:not([hidden])');
@@ -273,7 +272,6 @@ Object.assign(CASES, {
     check((await p.$$(R + ' .hcw-col')).length === 1, 'Day view has one column');
     await p.click(R + ' .hcw-tab[data-day="2026-12-17"]');
     check(await p.getAttribute(R + ' .hcw-col', 'data-col') === '2026-12-17', 'tab picks the day');
-    check(!(await p.isVisible(R + ' [data-cal-view="month"]')), 'no Month on the dashboard card');
     noErrors(s); await s.close();
   },
   'overlap': async (b) => {

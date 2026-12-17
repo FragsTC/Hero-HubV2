@@ -4,7 +4,7 @@
 // Live pill, countdown, podium (from hub_points) and ticker only in Shop, picking Light removes everything, the Duo dock
 // looks the same in Shop as in Dark, and desktop gets the row above the dashboard grid.
 const { chromium } = require('playwright');
-const { open } = require('../mobdash/mobdash-test.js');
+const { open } = require('../mobdash/open.js');
 function check(c, m) { if (!c) throw new Error(m); }
 const dock = (p) => p.evaluate(() => [...document.querySelectorAll('.m3-nav.md-pillnav, .hq-dk-act, .hq-dk-base')].map(e => { const s = getComputedStyle(e); return [e.className.toString().split(' ')[0], s.backgroundColor, s.backgroundImage, s.right, s.bottom, s.width].join('|'); }).join('\n'));
 const CASES = {
@@ -23,24 +23,6 @@ const CASES = {
     check(off === 'light,false,', 'picking Light should drop Shop: ' + off);
     check(!errors.length, 'errors: ' + errors.join(' | '));
   },
-  async home_parts(b) {
-    const { page, errors } = await open(b, 'manager', { theme: 'dark' });
-    check(!(await page.$('.shop-block')), 'no Shop parts in Dark');
-    await page.evaluate(() => window.hhSetThemeMode('shop')); await page.waitForTimeout(1200);
-    const t = await page.evaluate(() => (document.querySelector('#mdash .shop-block') || {}).innerText || '');
-    check(/Live/.test(t) && /Week ends in/.test(t), 'Live + countdown missing: ' + t);
-    check(/Marcus L\.[\s\S]*30/.test(t) && /Tim C\.[\s\S]*18/.test(t) && /Kevin R\.[\s\S]*6/.test(t), 'podium should show Marcus 30, Tim 18, Kevin 6: ' + t);
-    check(/leads the week with 30 points/.test(t), 'ticker missing');
-    const order = await page.evaluate(() => { const h = document.querySelector('#mdash > .md-hero'); return h && h.nextElementSibling && h.nextElementSibling.classList.contains('shop-block'); });
-    check(order, 'Shop parts should sit right under the header');
-    await page.evaluate(() => window.hqMobDash.refresh()); await page.waitForTimeout(800);
-    check((await page.$$('#mdash .shop-block')).length === 1, 'a Home refresh should keep one copy of the Shop parts');
-    await page.click('#mdash [data-shop-go="leaderboard"]'); await page.waitForTimeout(800);
-    check(await page.evaluate(() => (document.querySelector('.screen.active') || {}).id === 'leaderboard'), 'Leaderboard link should open the Leaderboard');
-    await page.evaluate(() => window.hhSetThemeMode('dark')); await page.waitForTimeout(500);
-    check(!(await page.$('.shop-block')), 'leaving Shop should remove the parts');
-    check(!errors.length, 'errors: ' + errors.join(' | '));
-  },
   async duo_dock_unchanged(b) {
     const { page } = await open(b, 'manager', { theme: 'dark', viewport: { width: 453, height: 667 } });
     const cdp = await page.context().newCDPSession(page);
@@ -52,13 +34,6 @@ const CASES = {
     const after = await dock(page);
     check(before === after, 'Duo dock should look the same in Shop:\n' + before + '\n---\n' + after);
   },
-  async desktop_row(b) {
-    const { page, errors } = await open(b, 'manager', { theme: 'dark', viewport: { width: 1440, height: 900 } });
-    await page.evaluate(() => window.hhSetThemeMode('shop')); await page.waitForTimeout(1200);
-    const ok = await page.evaluate(() => { const d = document.querySelector('.shop-desk'), g = document.getElementById('hq-dash'); return !!d && d.nextElementSibling === g && /Spotlight/.test(d.innerText) && /Marcus Lee/.test(d.innerText); });
-    check(ok, 'desktop row (podium, Live, Spotlight, ticker) should sit above the dashboard grid');
-    check(!errors.length, 'errors: ' + errors.join(' | '));
-  }
 };
 (async () => {
   const browser = await chromium.launch(); let fail = 0;

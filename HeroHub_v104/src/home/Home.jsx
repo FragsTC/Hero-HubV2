@@ -1,5 +1,5 @@
 // The Home screen. Which cards show, and where, is decided by role here; each card looks after its own data.
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { LayoutGroup, LazyMotion, MotionConfig, domMax } from 'motion/react';
 import * as m from 'motion/react-m';
 import { useAuth } from '../shell/AuthContext.jsx';
@@ -16,7 +16,7 @@ import { WeekPulse } from './widgets/WeekPulse.jsx';
 import { Pipeline } from './widgets/Pipeline.jsx';
 import { QuickLaunch } from './widgets/QuickLaunch.jsx';
 import { useResource } from './data/resource.js';
-import { weekJobs } from './data/loaders.js';
+import { boardPriority, checksOut, weekJobs } from './data/loaders.js';
 import { firstName, greeting } from './util.js';
 import { SizeProvider, useSizes } from './sizes.jsx';
 
@@ -29,7 +29,7 @@ function Top() {
   const today = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
   function refresh() {
     setSpin(true); refreshAll();
-    try { if (typeof window.refreshEmployeeDashboard === 'function') window.refreshEmployeeDashboard(); } catch (e) { /* legacy counts catch up on their own */ }
+    try { if (typeof window.employeeDashboardLoad === 'function') window.employeeDashboardLoad('tick'); } catch (e) { /* weather and counts catch up on their own */ }
     setTimeout(() => setSpin(false), 900);
   }
   return (
@@ -52,8 +52,23 @@ function Hint() {
   return <p className="rh-hint" role="status">Pick Small, Medium or Large on each card. Your choices are saved to your account and follow you to every device.</p>;
 }
 
+// The wide menu's red counts for managers: checks waiting at the office and overdue Workspace items. Home already
+// loads both lists for its cards, so the menu (js/layout.js hhNavDeskCount) is fed from the same data.
+function useMenuCounts(on) {
+  const checks = useResource(on ? checksOut : null);
+  const board = useResource(on ? boardPriority : null);
+  const nChecks = checks.data ? checks.data.length : null;
+  const nLate = board.data && typeof board.data.lateAll === 'number' ? board.data.lateAll : null;
+  useEffect(() => {
+    if (!on || typeof window.hhNavDeskCount !== 'function') return;
+    if (nChecks != null) window.hhNavDeskCount('checks', nChecks);
+    if (nLate != null) window.hhNavDeskCount('boards', nLate);
+  }, [on, nChecks, nLate]);
+}
+
 export function Home() {
   const { signedIn, isManager } = useAuth();
+  useMenuCounts(signedIn && isManager);
   // Week Pulse is revenue, so it only exists for people whose Jobs access covers the whole company.
   const jobs = useResource(signedIn && isManager ? weekJobs : null);
   const pulse = !!(isManager && jobs.data && jobs.data.can && jobs.data.all);

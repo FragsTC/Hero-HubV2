@@ -2,7 +2,7 @@
 // is a solid colour that isn't part of the Shop palette (old dark-mode navy, light greys, white). No screenshots.
 // Run: BASE=http://127.0.0.1:8821/ node shop/shop-audit.js [screens]
 const { chromium } = require('playwright');
-const { open } = require('../mobdash/mobdash-test.js');
+const { open } = require('../mobdash/open.js');
 const SCREENS = (process.argv[2] || 'home,touchup,uniforms,digest,forms,checks,bids,boards,pwlog,pricing,heroclub,assets,calc,teamchat,settings,profiles,admin,timeoff,calendar,upsells,reports,truckinspect,myday,leaderboard,points,announcements').split(',');
 (async () => {
   const browser = await chromium.launch();

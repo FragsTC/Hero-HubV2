@@ -2,7 +2,7 @@
 // Run: BASE=http://127.0.0.1:8821/ node nav/chat-head-test.js
 const { chromium } = require('playwright');
 const path = require('path');
-const { open } = require('../mobdash/mobdash-test.js');
+const { open } = require('../mobdash/open.js');
 let fails = 0; const check = (ok, m) => { console.log((ok ? 'ok   ' : 'FAIL ') + m); if (!ok) fails++; };
 async function run(browser, name, vp, inset) {
   const s = await open(browser, 'manager', { viewport: vp }); const p = s.page || s;

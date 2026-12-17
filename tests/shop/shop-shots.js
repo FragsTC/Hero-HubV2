@@ -2,7 +2,7 @@
 // Run: BASE=http://127.0.0.1:8821/ node shop/shop-shots.js [skin=shop|dark] [pages=home,leaderboard,settings]
 const { chromium } = require('playwright');
 const path = require('path');
-const { open } = require('../mobdash/mobdash-test.js');
+const { open } = require('../mobdash/open.js');
 const SHOTS = path.join(__dirname, 'shots');
 const skin = process.argv[2] || 'shop';
 const pages = (process.argv[3] || 'home').split(',');
@@ -17,7 +17,6 @@ const only = process.env.VP ? process.env.VP.split(',') : null;
     if (inset) { const cdp = await page.context().newCDPSession(page); await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 0, right: inset, bottom: 0, left: 0 } }); }
     if (skin === 'shop') await page.evaluate(() => window.hhSetThemeMode('shop'));
     await page.evaluate(() => window.dispatchEvent(new Event('resize'))); await page.waitForTimeout(400);
-    await page.evaluate(() => window.hqMobDash && window.hqMobDash.refresh()); await page.waitForTimeout(900);
     for (const pg of pages) {
       if (pg !== 'home') { await page.evaluate((p) => window.goTo(p), pg); await page.waitForTimeout(1200); }
       await page.screenshot({ path: path.join(SHOTS, skin + '-' + pg + '-' + name + '.png') });

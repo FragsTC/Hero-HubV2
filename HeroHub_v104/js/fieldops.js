@@ -677,7 +677,6 @@
     if(!failed && window.hhConfetti) window.hhConfetti(document.querySelector('.fo-result-ic'));
   };
   function refreshAfterSave(){
-    dashCache = null;
     if(typeof hh51DashCache !== 'undefined') hh51DashCache.assetLogTs = 0;
     if(window.HQMaint) HQMaint.load(true).catch(function(){});
     if(typeof pwEntriesCache !== 'undefined') pwEntriesCache = null;
@@ -685,41 +684,6 @@
     loadData().catch(function(){});
   }
   if(window.HQField) HQField.onChange(function(){ var s = document.getElementById('myday'); if(s && s.classList.contains('active') && !FO.done && FO.loaded) render(); });
-
-  // ---------- the dashboard card ----------
-  var dashCache = null, dashTs = 0, dashBusy = false;
-  window.foRenderMyDayCard = async function(){
-    var card = document.getElementById('fo-myday-card'); if(!card) return;
-    if(!canSee('myday')){ card.hidden = true; return; }
-    card.hidden = false;
-    if(window.hhFillDashIcons) window.hhFillDashIcons();
-    if(dashBusy) return;
-    if(!dashCache || Date.now() - dashTs > 30000){
-      dashBusy = true;
-      try{ dashCache = Object.values(await HubDB.getMap('hub_pw_logs', { limit: 80 })).filter(Boolean).sort(function(a, b){ return (a.ts || 0) - (b.ts || 0); }); dashTs = Date.now(); }
-      catch(e){ dashCache = dashCache || []; }
-      dashBusy = false;
-    }
-    var saved = FO.pw, person = { employee: me().username, staff_id: me().uid };
-    FO.pw = dashCache;
-    var o = openShift(person), last = lastShiftToday(person);
-    FO.pw = saved;
-    var title = document.getElementById('fo-myday-title'), meta = document.getElementById('fo-myday-meta');
-    var bs = document.getElementById('fo-dash-start'), be = document.getElementById('fo-dash-end');
-    card.classList.toggle('is-started', !!o);
-    if(o){
-      title.textContent = 'You’re on ' + o.truck;
-      meta.textContent = 'Started at ' + fmtH(num(o.start)) + ' h' + (o.ts ? ', ' + new Date(o.ts).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '') + '. End your day when you’re back.';
-    }else if(last){
-      title.textContent = 'Day done';
-      meta.textContent = 'Ended on ' + last.truck + ' at ' + fmtH(num(last.end)) + ' h. Starting another shift? Tap Start my day.';
-    }else{
-      title.textContent = 'Start your day';
-      meta.textContent = 'Truck, engine hours and gear in one go.';
-    }
-    if(bs) bs.classList.toggle('is-quiet', !!o);
-    if(be) be.classList.toggle('is-quiet', !o);
-  };
 
   // Opening the My Day screen (from the sidebar, palette or dashboard) starts the flow.
   document.addEventListener('DOMContentLoaded', function(){
@@ -849,9 +813,7 @@
   remember();
   window.addEventListener('hashchange', function(){ if(remember()) handleQr(); });
   var prior = window.hhAfterSignIn;
-  window.hhAfterSignIn = function(){ if(prior) try{ prior(); }catch(e){} setTimeout(handleQr, 400); setTimeout(function(){ window.foRenderMyDayCard(); }, 600); };
+  window.hhAfterSignIn = function(){ if(prior) try{ prior(); }catch(e){} setTimeout(handleQr, 400); };
   // Already signed in when the page opened (or the sign-in hook ran earlier): keep checking until handled.
   var tries = 0, poll = setInterval(function(){ if(!pendingTag() || ++tries > 600){ if(!pendingTag()) clearInterval(poll); return; } handleQr(); }, 700);
-  // Signed in before this file loaded: show the My Day card now so it doesn't push the dashboard down later.
-  if(window.authUser && document.body.classList.contains('hub-authenticated')) try{ window.foRenderMyDayCard(); }catch(e){}
 })();

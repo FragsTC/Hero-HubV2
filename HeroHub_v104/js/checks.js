@@ -583,18 +583,7 @@
     ] });
   }
 
-  // ---------- Home: a card when my checks are overdue ----------
-  function renderHome(){
-    var dash = $('employee-dashboard'); if(!dash) return;
-    var box = $('ck-home');
-    if(!box){ box = document.createElement('div'); box.id = 'ck-home'; box.className = 'ck-home'; var h = dash.querySelector('.ed-head'); dash.insertBefore(box, h ? h.nextSibling : dash.firstChild); }
-    var late = mine().filter(function(r){ return overdue(r) && !pendingDelete[r.id]; });
-    var total = late.reduce(function(t, r){ return t + Number(r.amount || 0); }, 0);
-    box.innerHTML = late.length ? '<div class="ck-notice is-late"><span class="ck-lead">' + ic('cheque', 20) + '</span><span class="ck-tx"><b>Turn in ' + late.length + (late.length === 1 ? ' check' : ' checks') + ' at the office</b><small>' + money(total) + ', ' + esc(late.map(function(r){ return r.customer; }).join(', ')) + '</small></span><button type="button" class="btn-primary" data-ck-go>Open</button></div>' : '';
-    box.hidden = !late.length;
-  }
-
-  function paint(){ renderList(); renderHome(); }
+  function paint(){ renderList(); }
 
   // Phone blocks: a dot shows its check in the tip (tap the tip to open it); a holder row opens their checks; the
   // last row shows the full list, its filters and the Monday summary setting.

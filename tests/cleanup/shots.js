@@ -4,7 +4,7 @@ const { chromium } = require('playwright');
 const path = require('path');
 const { signedInPage } = require('../boards/ui-test.js');
 const ups = require('../upsells/upsells-test.js');
-const md = require('../mobdash/mobdash-test.js');
+const md = require('../mobdash/open.js');
 const ck = require('../checks/checks-test.js');
 const SHOTS = path.join(__dirname, 'shots');
 require('fs').mkdirSync(SHOTS, { recursive: true });

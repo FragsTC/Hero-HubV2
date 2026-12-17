@@ -275,15 +275,6 @@ const CASES = {
       await done(d);
     }
   },
-  // Shout outs on Home and in Hero Club show friendly days, not ISO dates.
-  async shoutout_dates(browser, base) {
-    const d = await openDemo(browser, { base, viewport: DESK, wait: 2500 });
-    const p = d.page;
-    const txt = await p.evaluate(() => (document.getElementById('hh-rec-list') || {}).innerText || '');
-    check(txt, 'no shout outs on Home');
-    check(!/\b20\d\d-\d\d-\d\d\b/.test(txt), 'ISO dates in shout outs: ' + txt.slice(0, 200));
-    await done(d);
-  },
   // Copy: Fill In (Forms), Add (Uniforms empty cart).
   async copy(browser, base) {
     const d = await openDemo(browser, { base, path: '/?demo=tech', viewport: PHONE, wait: 1500 });

@@ -4,7 +4,7 @@
 // Run: BASE=http://127.0.0.1:8821/ node review/duo-audit.js [themes=shop,dark] [screens]
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
-const { open } = require('../mobdash/mobdash-test.js');
+const { open } = require('../mobdash/open.js');
 const OUT = process.env.OUT || path.join(__dirname, 'out');
 const THEMES = (process.argv[2] || 'shop,dark').split(',');
 const SCREENS = (process.argv[3] || 'home,touchup,uniforms,digest,forms,checks,bids,boards,pwlog,pricing,heroclub,assets,calc,teamchat,settings,profiles,admin,timeoff,calendar,upsells,reports,truckinspect,myday,leaderboard,points,announcements').split(',');

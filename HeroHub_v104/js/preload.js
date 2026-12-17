@@ -323,8 +323,31 @@ function annUnreadCount(){
   return annItems.filter(function(a){return a&&!annIsExpired(a)&&(a.ts||0)>last;}).length;
 }
 window.hhAnnUnread=annUnreadCount;
+// Announcement counts for Home (src/home reads them with useAnnCounts): how many are unread, how many are urgent, and
+// how many still need this person's acknowledgement. One place works them out; the 'hq:ann-count' event fires
+// whenever one of the three numbers changes, so nothing has to read them off another card.
+function annCounts(){
+  var key=annUserKey(annCurrentUser());
+  var live=annItems.filter(function(a){return a&&!annIsExpired(a);});
+  return {
+    unread:annUnreadCount(),
+    urgent:live.filter(function(a){return a.priority==='urgent';}).length,
+    ack:live.filter(function(a){return a.requireAck&&(!a.acks||!a.acks[key]);}).length
+  };
+}
+window.hhAnnCounts=annCounts;
+var annCountsSig='';
+function annCountsChanged(){
+  var c=annCounts(), sig=c.unread+'|'+c.urgent+'|'+c.ack;
+  if(sig===annCountsSig)return c;
+  annCountsSig=sig;
+  try{document.dispatchEvent(new CustomEvent('hq:ann-count',{detail:c}));}catch(e){}
+  return c;
+}
+window.hhAnnCountsRefresh=annCountsChanged;
 function annUpdateBadge(){
   var unread=annUnreadCount();
+  annCountsChanged();
   var badge=document.getElementById('home-ann-badge');
   if(badge){if(unread>0){badge.textContent=unread>9?'!':unread;badge.style.display='flex';}else badge.style.display='none';}
 }

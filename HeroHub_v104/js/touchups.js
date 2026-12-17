@@ -607,22 +607,12 @@
     box.innerHTML = isMgr() ? '<div class="tu-page is-mgr">' + heroHtml() + hubHtml() + '</div>' : '<div class="tu-page">' + heroHtml() + listHtml() + '</div>';
     if(Math.abs(window.scrollY - y) > 2) window.scrollTo(0, y);
   }
-  function paint(){ render(); renderHome(); navCount(); }
+  function paint(){ render(); navCount(); }
   function navCount(){
     if(!window.hhNavCount) return;
     var n = isMgr() ? rows.filter(function(r){ return st(r) === 'open'; }).length : rows.filter(function(r){ return mine(r) && st(r) !== 'fixed'; }).length;
     try{ window.hhNavCount('touchups', n); }catch(e){}
   }
-  // Home: a card for managers while touch-ups are open (red when one is overdue for a date).
-  function renderHome(){
-    var dash = $('employee-dashboard'); if(!dash) return;
-    var box = $('tu-home');
-    if(!box){ box = document.createElement('div'); box.id = 'tu-home'; box.className = 'tu-home'; var h = dash.querySelector('.ed-head'); dash.insertBefore(box, h ? h.nextSibling : dash.firstChild); }
-    var op = isMgr() ? rows.filter(function(r){ return st(r) !== 'fixed'; }) : [], lt = op.filter(late).length;
-    box.hidden = !op.length;
-    box.innerHTML = op.length ? '<div class="tu-notice' + (lt ? ' is-late' : '') + '"><span class="tu-lead">' + ic('squeegee', 20) + '</span><span class="tu-tx"><b>' + plural(op.length, 'open touch-up', 'open touch-ups') + (lt ? ', ' + lt + ' overdue' : '') + '</b><small>' + esc(op.slice(0, 3).map(function(r){ return r.customer; }).join(', ')) + '</small></span><button type="button" class="btn-primary" data-tu-go>Open</button></div>' : '';
-  }
-
   // ---------- one touch-up ----------
   function openOne(r){
     if(!window.hhSheet || !r) return;

@@ -2,7 +2,7 @@
 // Run: BASE=http://127.0.0.1:8821/ node nav/touch-test.js
 const { chromium } = require('playwright');
 const path = require('path');
-const { open } = require('../mobdash/mobdash-test.js');
+const { open } = require('../mobdash/open.js');
 let fails = 0; const check = (ok, m) => { console.log((ok ? 'ok   ' : 'FAIL ') + m); if (!ok) fails++; };
 
 // A one-finger drag from (x0,y0) to (x1,y1) in a few steps, as touch events on whatever is under the finger.

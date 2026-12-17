@@ -514,9 +514,8 @@
       + (from.length ? '<span class="up-pfrom">' + ic('truck', 14) + 'From ' + esc(from.map(placeName).join(', ')) + '</span>' : '');
   }
 
-  // ---------- dashboard widget: upsells waiting for approval (managers) ----------
+  // ---------- upsells waiting for approval (managers): the count on the menu's Upsells item ----------
   var queue = null;
-  // The waiting list for managers: the dashboard card and the count on the menu's Upsells item.
   async function loadQueue(){
     if(!isManager() || !window.HubDB) return;
     try{
@@ -524,7 +523,7 @@
       if(r.error) throw r.error;
       queue = (r.data || []).map(function(x){ return Object.assign({}, x.data || {}, { id: x.id, by: x.created_by, byName: x.created_by_name, at: x.created_at }); })
         .filter(function(x){ return status(x) === 'submitted'; });
-    }catch(e){ if(!queue){ var ul = $('hq-upq-list'); if(ul) ul.innerHTML = '<li class="hq-upq-empty">Upsells couldn\u2019t load. Check your signal and tap Refresh on the dashboard.</li>'; } return; }
+    }catch(e){ return; }
     renderWidget();
   }
   // Crossing the phone / laptop line (rotating a tablet, the Duo unfolding) redraws, so the summary card comes and goes
@@ -536,25 +535,7 @@
   }catch(e){}
   function renderWidget(){
     if(queue && window.hhNavCount) window.hhNavCount('upsells', queue.length);
-    var ul = $('hq-upq-list'), count = $('hq-upq-count'); if(!ul || !queue) return;
-    var n = queue.length;
-    if(count){ var was = count.textContent; count.textContent = n; count.hidden = !n; if(n && String(n) !== was){ count.classList.remove('rq-bump'); void count.offsetWidth; count.classList.add('rq-bump'); } }
-    var card = $('hq-upsell-card'); if(card) card.classList.toggle('has-waiting', n > 0);
-    if(!n){ ul.innerHTML = '<li class="hq-upq-empty"><span class="hq-upq-done">' + ic('check-circle', 22) + '</span><span><strong>All caught up</strong>No upsells waiting for approval.</span></li>'; return; }
-    var show = queue.slice(0, 4);
-    ul.innerHTML = show.map(function(x){
-      return '<li><span class="rq-av">' + esc(initials(who(x))) + '</span>'
-        + '<div class="hq-upq-main"><strong>' + esc(label(x)) + (x.customer ? ' <span>for ' + esc(x.customer) + '</span>' : '') + '</strong>'
-        + '<small>' + esc(who(x)) + ' \u00b7 ' + esc(fmtDay(x.date)) + (x.notes ? ' \u00b7 ' + esc(String(x.notes).slice(0, 60)) : '') + '</small></div>'
-        + '<div class="hq-upq-side"><b>' + money(x.amount) + '</b><small>earns ' + money2(earnsOf(x)) + '</small></div>'
-        + '<div class="hq-upq-acts"><button type="button" class="btn-primary hq-upq-yes" data-upq-set="approved" data-id="' + esc(x.id) + '" aria-label="Approve ' + esc(label(x) + ' from ' + who(x)) + '">' + ic('check', 16) + '<span>Approve</span></button>'
-        + '<button type="button" class="btn-deny hq-upq-no" data-upq-set="declined" data-id="' + esc(x.id) + '" aria-label="Decline ' + esc(label(x) + ' from ' + who(x)) + '">Decline</button></div></li>';
-    }).join('') + (n > show.length ? '<li class="hq-upq-more"><button type="button" class="rq-link" onclick="goTo(\'upsells\')">' + (n - show.length) + ' more waiting ' + ic('chevron-right', 16) + '</button></li>' : '');
   }
-  document.addEventListener('click', function(e){
-    var t = e.target.closest && e.target.closest('#hq-upq-list [data-upq-set]'); if(!t) return;
-    setStatus(t.getAttribute('data-id'), t.getAttribute('data-upq-set'));
-  });
 
   // ---------- actions ----------
   async function setStatus(id, st){
@@ -571,8 +552,6 @@
     if(st === 'approved' && data.rate == null) data.rate = RATE;
     var li = document.querySelector('#up-body .up-item [data-id="' + CSS.escape(id) + '"]'); li = li && li.closest('.up-item');
     var pli = document.querySelector('#up-body [data-up-prow="' + CSS.escape(id) + '"]'); if(pli) pli.classList.add('pgm-out');
-    var wli = document.querySelector('#hq-upq-list [data-id="' + CSS.escape(id) + '"]'); wli = wli && wli.closest('li');
-    if(wli) wli.classList.add(st === 'approved' ? 'is-leaving-ok' : 'is-leaving');
     if(li) li.classList.add(st === 'approved' ? 'is-leaving-ok' : 'is-leaving');
     try{
       // Every status change goes through hub_upsell_status, which also moves product units (a decline puts them back
@@ -584,12 +563,12 @@
         if(r.error) throw r.error;
       } else if(r.error) throw r.error;
       // hub_upsell_status writes who decided (decidedBy uid, decidedByName, decidedAt, managerNote) itself.
-    }catch(e){ if(pli) pli.classList.remove('pgm-out'); if(li) li.classList.remove('is-leaving', 'is-leaving-ok'); if(wli) wli.classList.remove('is-leaving', 'is-leaving-ok'); hhNotice(serverSays(e) || 'That didn’t save. Check your signal and try again.', 'error'); return; }
+    }catch(e){ if(pli) pli.classList.remove('pgm-out'); if(li) li.classList.remove('is-leaving', 'is-leaving-ok'); hhNotice(serverSays(e) || 'That didn’t save. Check your signal and try again.', 'error'); return; }
     Object.assign(x, data);
     refreshGoal(x);
     if(Array.isArray(rows)){ var inRows = rows.filter(function(r){ return r.id === id; })[0]; if(inRows && inRows !== x) Object.assign(inRows, data); }
     queue = (queue || []).filter(function(r){ return r.id !== id; }).concat(st === 'submitted' ? [x] : []);
-    setTimeout(renderWidget, wli ? 320 : 0);
+    renderWidget();
     // Approve and Decline are one tap from a list, so each says what happened with an Undo (back to waiting).
     var said = st === 'approved' ? 'Approved. ' + who(x) + ' earns ' + money2(earned(x)) + '.' : st === 'declined' ? 'Declined. ' + who(x) + ' has been told.' : '';
     if(said && typeof window.hhSnack === 'function') window.hhSnack(said, { action: 'Undo', ms: 6000, onAction: function(){ setStatus(id, 'submitted'); } });

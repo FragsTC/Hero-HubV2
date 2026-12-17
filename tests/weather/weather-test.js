@@ -1,13 +1,10 @@
-// Weather card (js/weather-card.js, css/weather-card.css) against a canned Open-Meteo forecast (network stubbed).
+// Weather data for Home (js/weather-card.js) against a canned Open-Meteo forecast (network stubbed).
 // Run: BASE=http://127.0.0.1:8812/ node tests/weather/weather-test.js [case,...|all]
-// Covers: the desktop dashboard widget (now, rain strip, 8 hours, 4 days, no Good to work / Drone rows), the phone
-// At a glance card (hours swipe sideways), the NWS fallback when Open-Meteo is down, the could-not-load state, and
-// screenshots at phone 390 (Light, Dark, Shop), Duo folded and unfolded, iPad and desktop 1440.
-const path = require('path');
+// Covers what the loader hands to Home: the model (now, rain alert, 8 hours, 4 days), the hq:weather event, the
+// National Weather Service fallback when Open-Meteo is down, and the could-not-load state. The card itself is the
+// React Work weather card; how it looks is covered by tests/home/home-test.js.
 const { chromium } = require('playwright');
 const { signedInPage } = require('../boards/ui-test.js');
-const SHOTS = path.join(__dirname, 'shots');
-require('fs').mkdirSync(SHOTS, { recursive: true });
 function check(c, m) { if (!c) throw new Error(m); }
 const VP = { phone: { width: 390, height: 844 }, duoF: { width: 453, height: 667 }, duoU: { width: 1000, height: 703 },
   ipad: { width: 820, height: 1180 }, ipadL: { width: 1180, height: 820 }, desk: { width: 1440, height: 1000 } };
@@ -55,106 +52,37 @@ async function open(browser, { role = 'field', viewport = VP.desk, theme = 'ligh
   await page.waitForTimeout(900);
   return { s, page };
 }
-// No text cut off inside the card, no sideways page scroll.
-async function layoutOk(page, sel) {
-  return page.evaluate((sel) => {
-    const card = document.querySelector(sel); if (!card) return 'no card ' + sel;
-    const r = card.getBoundingClientRect(); if (r.width < 10) return 'card not shown';
-    const bad = [];
-    card.querySelectorAll('.hqw-h span, .hqw-days span, .hqw-sub, .hqw-cond span, .hqw-meta, .hqw-alert span, .hqw-hrs-head span, .hqw-temp, h3').forEach((e) => {
-      if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).textOverflow !== 'ellipsis') bad.push((e.className || e.tagName) + ':' + e.textContent);
-      const er = e.getBoundingClientRect(), strip = e.closest('.hqw-strip');
-      if (!strip && er.width && (er.right > r.right + 1 || er.left < r.left - 1)) bad.push('outside card: ' + e.textContent);
-    });
-    if (document.scrollingElement.scrollWidth > document.documentElement.clientWidth + 1) bad.push('page scrolls sideways ' + document.scrollingElement.scrollWidth);
-    return bad.join(' | ');
-  }, sel);
-}
-const cardText = (p, sel) => p.$eval(sel, (e) => e.innerText);
+// What Home reads: the latest forecast as a plain model.
+const read = (page) => page.evaluate(() => { const c = window.hqWeatherCard.current(); return { has: !!c.p, offline: !!c.offline, sub: window.hqWeatherCard.sub(c.p, c.offline), m: c.p ? window.hqWeatherCard.model(c.p) : null }; });
 
 const CASES = {
-  async desktop(b) {
-    for (const theme of ['light', 'dark', 'shop']) {
-      const { s, page } = await open(b, { role: 'manager', viewport: VP.desk, theme });
-      await page.evaluate(() => { const c = document.getElementById('ops-weather-card'); c.scrollIntoView({ block: 'center' }); });
-      await page.waitForTimeout(300);
-      const t = await cardText(page, '#ops-weather-card');
-      check(/Raleigh/.test(t) && /Updated/.test(t), 'place and age: ' + t);
-      check(/52°/.test(t) && /Overcast/.test(t) && /High 56°/.test(t) && /Low 41°/.test(t), 'now row: ' + t);
-      check(/Wind 9 mph · gusts 21/.test(t), 'wind line: ' + t);
-      check(/Rain likely from/.test(t), 'rain strip: ' + t);
-      check(/Peak 80%/.test(t), 'peak: ' + t);
-      check(!/Good to work|Drone|Risk score/i.test(t), 'hidden rows showing: ' + t);
-      const n = await page.$$eval('#ops-weather-card .hqw-h', (x) => [x.length, x[0].innerText.split('\n')[0], x.filter(e => e.querySelector('.p.is-hi')).length]);
-      check(n[0] === 8 && n[1] === 'Now' && n[2] === 3, '8 hours from Now, 3 at 50%+: ' + n);
-      check(await page.$$eval('#ops-weather-card .hqw-days li', (x) => x.length) === 4, '4 days');
-      check(await page.$$eval('#ops-weather-card .hqw-h svg', (x) => x.length) === 8, 'hour icons');
-      const lay = await layoutOk(page, '#ops-weather-card'); check(!lay, theme + ' layout: ' + lay);
-      const sz = await page.$eval('#ops-weather-card', (e) => { const w = e.closest('.hq-w'); return [w && w.className, Math.round(e.getBoundingClientRect().width)]; });
-      console.log('  desktop', theme, 'tile', sz.join(' '));
-      await page.locator('#ops-weather-card').screenshot({ path: path.join(SHOTS, 'desktop-1440-card-' + theme + '.png') });
-      if (theme === 'light') {
-        check(await page.$('#ops-weather-card .hq-wx-call'), 'manager Weather call button');
-        await page.screenshot({ path: path.join(SHOTS, 'desktop-1440-light.png') });
-        // Medium (field default) as well: a narrower tile
-      }
-      check(!s.errors.length, 'errors: ' + s.errors.join('\n'));
-      await page.close();
-    }
-    const { page } = await open(b, { role: 'field', viewport: VP.desk });
-    await page.evaluate(() => document.getElementById('ops-weather-card').scrollIntoView({ block: 'center' }));
-    const lay = await layoutOk(page, '#ops-weather-card'); check(!lay, 'field tile layout: ' + lay);
-    console.log('  desktop field tile', await page.$eval('#ops-weather-card', (e) => (e.closest('.hq-w') || {}).className + ' ' + Math.round(e.getBoundingClientRect().width)));
-    await page.locator('#ops-weather-card').screenshot({ path: path.join(SHOTS, 'desktop-1440-card-field.png') });
-    // a half-width (Medium beside another card) and a third-width tile: the hours go two rows of four
-    for (const span of [3, 2]) {
-      await page.evaluate((n) => { const w = document.querySelector('.hq-w[data-w="weather"]'); w.style.gridColumn = 'span ' + n; }, span);
-      await page.waitForTimeout(250);
-      const cols = await page.$eval('#ops-weather-card .hqw-strip', (e) => getComputedStyle(e).gridTemplateColumns.split(' ').length);
-      check(cols === 4, 'narrow tile should show two rows of four, got ' + cols);
-      const l2 = await layoutOk(page, '#ops-weather-card'); check(!l2, 'span ' + span + ' layout: ' + l2);
-      await page.locator('#ops-weather-card').screenshot({ path: path.join(SHOTS, 'desktop-1440-card-span' + span + '.png') });
-    }
+  async model(b) {
+    const { page } = await open(b, { role: 'manager', viewport: VP.desk });
+    const r = await read(page);
+    check(r.has && !r.offline, 'no forecast: ' + JSON.stringify(r).slice(0, 200));
+    check(r.m.place === 'Raleigh' && Math.round(r.m.temp) === 52 && r.m.hi === 56 && r.m.lo === 41, 'now: ' + JSON.stringify([r.m.place, r.m.temp, r.m.hi, r.m.lo]));
+    check(r.m.hours.length === 8 && r.m.hours[0].lab === 'Now' && r.m.days.length === 4, 'hours / days: ' + r.m.hours.length + ' / ' + r.m.days.length);
+    check(/^Rain likely from /.test(r.m.alert) && r.m.peak && r.m.peak.pop === 80, 'alert: ' + r.m.alert + ' peak ' + JSON.stringify(r.m.peak));
+    check(/^Raleigh, Updated /.test(r.sub), 'sub: ' + r.sub);
     await page.close();
   },
-  async phone(b) {
-    for (const theme of ['light', 'dark', 'shop']) {
-      const { s, page } = await open(b, { role: 'field', viewport: VP.phone, theme });
-      await page.evaluate(() => window.hqMobDash && window.hqMobDash.refresh(true)); await page.waitForTimeout(900);
-      const sel = '#mdash .hqw';
-      check(await page.$(sel), 'phone card missing');
-      const t = await cardText(page, sel);
-      check(/52°/.test(t) && /Rain likely from/.test(t) && /Wind 9 mph/.test(t), 'phone card text: ' + t);
-      const sc = await page.$eval(sel + ' .hqw-strip', (e) => [e.scrollWidth, e.clientWidth, getComputedStyle(e).overflowX]);
-      check(sc[0] > sc[1] && sc[2] === 'auto', 'hours should scroll sideways: ' + sc);
-      const lay = await layoutOk(page, sel); check(!lay, theme + ' phone layout: ' + lay);
-      await page.evaluate((sel) => document.querySelector(sel).scrollIntoView({ block: 'start' }), sel); await page.waitForTimeout(200);
-      await page.screenshot({ path: path.join(SHOTS, 'phone-390-' + theme + '.png') });
-      check(!s.errors.length, 'errors: ' + s.errors.join('\n'));
-      await page.close();
-    }
-  },
-  async sizes(b) {
-    for (const [name, vp, duo] of [['duo-folded', VP.duoF, false], ['duo-unfolded', VP.duoU, true], ['ipad', VP.ipad, false], ['ipad-landscape', VP.ipadL, false]]) {
-      const { page } = await open(b, { role: 'field', viewport: vp, duo });
-      await page.evaluate(() => window.hqMobDash && window.hqMobDash.refresh(true)); await page.waitForTimeout(900);
-      const sel = vp.width >= 1024 ? '#ops-weather-card' : '#mdash .hqw';
-      const lay = await layoutOk(page, sel); check(!lay, name + ' layout: ' + lay);
-      await page.evaluate((sel) => document.querySelector(sel).scrollIntoView({ block: 'center' }), sel); await page.waitForTimeout(200);
-      await page.screenshot({ path: path.join(SHOTS, name + '.png') });
-      await page.close();
-    }
+  async event(b) {
+    const { page } = await open(b, { role: 'field', viewport: VP.phone });
+    const n = await page.evaluate(async () => { let n = 0; document.addEventListener('hq:weather', () => n++); await window.hh541LoadOperationsWeather(true); await new Promise(r => setTimeout(r, 600)); return n; });
+    check(n >= 1, 'no hq:weather after a reload of the forecast');
+    check(!(await page.$('#ops-weather-card')) && !(await page.$('.hqw')), 'the old weather card is still in the page');
+    await page.close();
   },
   async nws(b) {
     const { page } = await open(b, { role: 'manager', viewport: VP.desk, mode: 'nws' });
-    const t = await cardText(page, '#ops-weather-card');
-    check(/Rain likely from/.test(t) && /Now/.test(t) && /\d+°/.test(t), 'NWS fallback should draw the card: ' + t);
+    const r = await read(page);
+    check(r.has && r.m && /Rain likely from/.test(r.m.alert || '') && r.m.hours.length === 8 && isFinite(r.m.temp), 'NWS fallback should give a forecast: ' + JSON.stringify(r).slice(0, 300));
     await page.close();
   },
   async down(b) {
     const { page } = await open(b, { role: 'manager', viewport: VP.desk, mode: 'down' });
-    const t = await cardText(page, '#ops-weather-card');
-    check(/Couldn.t load the weather/.test(t) && /Try again/i.test(t), 'could-not-load state: ' + t);
+    const r = await read(page);
+    check(!r.has && r.offline && /unavailable|offline/i.test(r.sub), 'could-not-load state: ' + JSON.stringify(r).slice(0, 200));
     await page.close();
   }
 };

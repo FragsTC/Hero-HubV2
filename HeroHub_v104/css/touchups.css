@@ -44,15 +44,6 @@
 .tu-note { display: flex; gap: 8px; align-items: center; margin: 6px 0 10px; padding: 12px 14px; border-radius: 14px; background: var(--m-success-light); color: var(--m-on-tint-success); font-size: 14px; font-weight: 600; }
 .tu-note svg { flex: none; }
 
-/* Home card */
-.tu-home[hidden] { display: none; }
-.tu-notice { display: flex; align-items: center; gap: 12px; margin: 0 0 16px; padding: 14px 16px; border-radius: var(--m-radius); background: var(--m-surface); border: 1px solid var(--m-border); box-shadow: var(--m-shadow); }
-.tu-notice .tu-lead { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--m-warning-light); color: var(--m-on-tint-warning); }
-.tu-notice.is-late .tu-lead { background: var(--m-error-light); color: var(--m-on-tint-error); }
-.tu-notice .tu-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.tu-notice .tu-tx b { font-size: 15px; font-weight: 600; color: var(--m-text); }
-.tu-notice .tu-tx small { font-size: 13px; color: var(--m-text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
 /* Sheets: one touch-up, and the log form */
 .tu-detail, .tu-form { display: flex; flex-direction: column; gap: 14px; }
 .tu-dh { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }

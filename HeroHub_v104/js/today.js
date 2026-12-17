@@ -1,28 +1,20 @@
-// Hero HQ dashboard "Today" card (the "today" widget in js/dashboard.js) and "Team today" card (the "team" widget).
+// Hero HQ "today" data: one shared answer to "what is going on today", worked out once for the whole app.
+// Home (React, src/home) and the Team page read it as window.hqTodayData and hear about changes through hq:today.
 // Managers and admins: truck inspections this week (one a week, due Monday; see truckWeek below), trucks out (a Start
 // my day / PW Hours start today with no end after it, the same rule as the field screens' truck status in
 // js/field-data.js), who's off (approved time off covering today; names only, never the type or reason), open truck
-// issues (failed checks on inspections still Needs Review / Out of Service) and tools that need repair (Tools &
-// Equipment status). Field and sales staff: who's off and the gear checked out to them.
-// Team today (managers): who's working (a Start logged today; start time on hover), who's off and who hasn't started.
-// Jobs aren't tracked in Hero HQ (they live in ServiceMinder), so neither card shows any.
-// Each row opens its screen. Everything is read from tables the screens already use; nothing new is stored.
+// issues (failed checks on inspections still Needs Review / Out of Service), tools that need repair, and the crew
+// (who's working, off, or hasn't started). Field and sales staff: who's off and the gear checked out to them.
+// Everything is read from tables the screens already use; nothing new is stored. Nothing is drawn here.
 (function(){
   'use strict';
   function $(id){ return document.getElementById(id); }
-  function esc(v){ return String(v == null ? '' : v).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function ic(n, s){ return window.hhIcon ? window.hhIcon(n, s || 20) : ''; }
   function me(){ return window.authUser || {}; }
   function norm(v){ return String(v || '').trim().toLowerCase(); }
   function mgr(){ var r = String(me().role || '').toLowerCase(); return r === 'admin' || r === 'manager'; }
   function today(){ if(typeof assetToday === 'function') return assetToday(); var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
   function F(){ return window.HQField; }
-  function plural(n, one, many){ return n + ' ' + (n === 1 ? one : (many || one + 's')); }
-  function list(names, max){ max = max || 3; var shown = names.slice(0, max).join(', '); return names.length > max ? shown + ' and ' + (names.length - max) + ' more' : shown; }
   function first(n){ return String(n || '').trim().split(/\s+/)[0] || ''; }
-  function initials(n){ return String(n || '').trim().split(/\s+/).map(function(p){ return p.charAt(0); }).join('').slice(0, 2).toUpperCase() || '?'; }
-  function clock(ts){ return ts ? new Date(ts).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : ''; }
-  function reduced(){ return !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); }
 
   // ---------- truck inspections: once a week, due Monday ----------
   // Dates are the app's YYYY-MM-DD day keys (assetToday), so the week is worked out on those strings.
@@ -161,153 +153,32 @@
     return { total: crew.length, working: working, off: offL, idle: idle };
   }
 
-  // tone: ok | warn | bad | pri | idle
-  function row(go, icon, tone, title, detail, count){
-    return '<li><button type="button" class="hq-td-row" data-td-go="' + esc(go) + '"><span class="hq-td-ic is-' + tone + '" aria-hidden="true">' + ic(icon, 20) + '</span>' +
-      '<span class="hq-td-main"><strong>' + esc(title) + '</strong>' + (detail ? '<small>' + esc(detail) + '</small>' : '') + '</span>' +
-      (count ? '<span class="hq-td-n is-' + tone + '">' + esc(count) + '</span>' : '') + '<span class="hq-td-go" aria-hidden="true">' + ic('chevron-right', 18) + '</span></button></li>';
-  }
-  function offRow(d){
-    return d.off.length ? row('calendar', 'calendar-event', 'pri', plural(d.off.length, 'person', 'people') + ' off today', list(d.off, 4), String(d.off.length))
-      : row('calendar', 'calendar-event', 'ok', 'Everyone’s working', 'No approved time off today.', '');
-  }
-  function html(d){
-    if(!d.full){
-      return offRow(d) + (d.mine.length ? row('assets', 'tool', 'warn', 'You have ' + plural(d.mine.length, 'tool') + ' out', list(d.mine), String(d.mine.length))
-        : row('assets', 'tool', 'ok', 'All your gear is returned', 'Nothing checked out to you.', ''));
-    }
-    var r = d.rolling, trucksRow = r.length
-      ? row('truckinspect', 'truck', 'pri', plural(r.length, 'truck') + ' out', list(r.map(function(t){ return t.name + (t.who ? ' (' + first(t.who) + ')' : ''); })), String(r.length))
-      : row('truckinspect', 'truck', 'idle', 'All trucks in the yard', d.shop.length ? list(d.shop) + (d.shop.length === 1 ? ' is' : ' are') + ' in the shop.' : 'Nobody has started a truck yet today.', '');
-    var issueTrucks = {}; d.issues.forEach(function(i){ (issueTrucks[i.truck] = issueTrucks[i.truck] || []).push(i.label); });
-    var issueDetail = Object.keys(issueTrucks).map(function(t){ return t + ': ' + issueTrucks[t].join(', '); });
-    var issuesRow = d.issues.length ? row('truckinspect', 'alert-triangle', 'bad', plural(d.issues.length, 'open truck issue'), list(issueDetail, 2), String(d.issues.length))
-      : row('truckinspect', 'check-circle', 'ok', 'No open truck issues', 'Every inspection passed or is resolved.', '');
-    var repairRow = d.repair.length ? row('assets:repair', 'tool', 'warn', plural(d.repair.length, 'tool needs', 'tools need') + ' repair', list(d.repair), String(d.repair.length))
-      : row('assets:repair', 'tool', 'ok', 'No tools need repair', 'Every tool is in working order.', '');
-    return trucksRow + offRow(d) + issuesRow + repairRow;
-  }
-  // The week's inspections, one tile per truck, above the rows (managers).
-  function weekHtml(d){
-    var rows = d.week || [];
-    if(!rows.length) return '';
-    var s = d.weekSum, sub = s.need ? s.done + ' of ' + s.need + ' inspected' : 'Due Monday';
-    return '<div class="hq-tw-head"><span>Inspections this week</span><small>' + esc(sub) + '</small></div>' +
-      '<div class="hq-tw-grid">' + rows.map(function(x, i){
-        var tip = x.truck + ', ' + x.label + (x.who ? ', ' + x.who : '');
-        return '<button type="button" class="hq-tw-truck is-' + x.tone + '" data-td-go="truckinspect" data-week="' + esc(x.key) + '" style="--i:' + i + '" title="' + esc(tip + ' (' + x.detail + ')') + '" aria-label="' + esc(tip + '. ' + x.detail) + '">' +
-          '<span class="hq-tw-n"><i class="hq-tw-dot" aria-hidden="true"></i><span class="hq-plate">' + esc(x.truck) + '</span></span>' +
-          '<span class="hq-tw-s">' + esc(x.label) + '</span>' +
-          (x.who ? '<span class="hq-av" aria-hidden="true">' + esc(initials(x.who)) + '</span>' : '<span class="hq-av is-none" aria-hidden="true">—</span>') + '</button>';
-      }).join('') + '</div>';
-  }
-  // Manager overview's "Inspections today" tile becomes "Inspections this week" (done / trucks that needed one).
-  // app.js keeps writing today's count into #ed-admin-inspections; that number is hidden (css/desk.css) and this one shown.
-  function patchOverview(d){
-    var el = $('ed-admin-inspections'); if(!el || !d.weekSum) return;
-    var tile = el.parentNode, mine = $('hq-insp-week');
-    if(!mine){ mine = document.createElement('strong'); mine.id = 'hq-insp-week'; tile.insertBefore(mine, el); tile.classList.add('hq-insp-tile'); }
-    mine.textContent = d.weekSum.need ? d.weekSum.done + '/' + d.weekSum.need : '0';
-    var lab = mine.parentNode.querySelector(':scope > span:not(.hh-mo-ic)'); if(lab) lab.textContent = 'Inspections this week';
-    var bad = d.weekSum.failed + d.weekSum.missed, meta = $('hh-mo-oos-meta');
-    tile.classList.toggle('hq-insp-bad', bad > 0);
-    tile.setAttribute('data-hq-insp', bad ? [d.weekSum.failed ? d.weekSum.failed + ' with issues' : '', d.weekSum.missed ? d.weekSum.missed + ' missed' : ''].filter(Boolean).join(', ') : '');
-    if(meta && !meta.textContent && bad) meta.textContent = tile.getAttribute('data-hq-insp');
-  }
-
-  // ---------- Team today card ----------
-  function donut(parts, total){
-    var s = 112, w = 14, rr = (s - w) / 2, C = 2 * Math.PI * rr, off = 0, gap = total > 1 ? 2 : 0;
-    var arcs = parts.filter(function(p){ return p.v > 0; }).map(function(p){
-      var len = Math.max(0, p.v / total * C - (parts.filter(function(q){ return q.v > 0; }).length > 1 ? gap : 0));
-      var a = '<circle class="hq-tm-arc" cx="' + s / 2 + '" cy="' + s / 2 + '" r="' + rr + '" fill="none" style="stroke:' + p.c + '" stroke-width="' + w + '" stroke-dasharray="' + (reduced() ? len : 0) + ' ' + C + '" data-len="' + len.toFixed(2) + '" data-c="' + C.toFixed(2) + '" stroke-dashoffset="' + (-off).toFixed(2) + '"><title>' + esc(p.l + ': ' + p.v) + '</title></circle>';
-      off += p.v / total * C; return a;
-    }).join('');
-    return '<div class="hq-tm-donut"><svg width="' + s + '" height="' + s + '" viewBox="0 0 ' + s + ' ' + s + '" aria-hidden="true"><circle cx="' + s / 2 + '" cy="' + s / 2 + '" r="' + rr + '" fill="none" style="stroke:var(--hq-track)" stroke-width="' + w + '"/>' + arcs + '</svg>' +
-      '<div class="hq-tm-mid"><b>' + parts[0].v + '</b><span>working</span></div></div>';
-  }
-  function teamHtml(tm){
-    if(!tm.total) return window.hqEmpty ? window.hqEmpty({ icon: 'users', compact: true, title: 'No crew yet', text: 'People added in Team show up here.' }) : '<p class="hq-td-err">No crew yet.</p>';
-    var parts = [{ v: tm.working.length, c: 'var(--m-primary)', l: 'Working' }, { v: tm.off.length, c: 'var(--m-warning)', l: 'Off' }, { v: tm.idle.length, c: 'var(--hq-idle)', l: 'Not started' }];
-    var MAX = 7, shown = tm.working.slice(0, MAX), more = tm.working.length - shown.length;
-    var stack = tm.working.length ? '<span class="hq-tm-stack">' + shown.map(function(p, i){
-      var tip = p.name + ', started ' + clock(p.start) + (p.ended ? ', done for the day' : '');
-      return '<span class="hq-av" tabindex="0" role="img" style="--i:' + i + '" aria-label="' + esc(tip) + '" data-tip="' + esc(tip) + '">' + esc(initials(p.name)) + '</span>';
-    }).join('') + (more > 0 ? '<span class="hq-av is-more" title="' + esc(tm.working.slice(MAX).map(function(p){ return p.name; }).join(', ')) + '">+' + more + '</span>' : '') + '</span>'
-      : '<span class="hq-tm-none">Nobody yet</span>';
-    var firstIn = tm.working.length ? '<span class="hq-tm-first">First in ' + esc(clock(tm.working[0].start).replace(/\s?[AP]M$/, '')) + '</span>' : '';
-    var rest = tm.off.map(function(p){ return [p, 'Off', 'warn']; }).concat(tm.idle.map(function(p){ return [p, 'Not started', 'n']; }));
-    var LIM = 6, restShown = rest.slice(0, LIM);
-    return '<div class="hq-tm-body"><div class="hq-tm-sum">' + donut(parts, tm.total) +
-      '<div class="hq-tm-legend">' + parts.map(function(p){ return '<span><i style="background:' + p.c + '"></i>' + esc(p.l) + '<b>' + p.v + '</b></span>'; }).join('') + '</div></div>' +
-      '<div class="hq-tm-lists"><div class="hq-tm-work"><span class="hq-tm-lbl">Working</span>' + stack + firstIn + '</div>' +
-      (rest.length ? '<ul class="hq-tm-people">' + restShown.map(function(x, i){
-        return '<li style="--i:' + i + '"><span class="hq-av" aria-hidden="true">' + esc(initials(x[0].name)) + '</span><b>' + esc(x[0].name) + '</b><span class="hq-pill is-' + x[2] + '">' + x[1] + '</span></li>';
-      }).join('') + (rest.length > LIM ? '<li class="hq-tm-more">and ' + (rest.length - LIM) + ' more</li>' : '') + '</ul>'
-        : '<p class="hq-tm-all">' + ic('check-circle', 18) + '<span>Everyone has started.</span></p>') + '</div></div>';
-  }
-  function paintTeam(d){
-    var card = $('hq-team-card'); if(!card) return;
-    card.hidden = !d.full;
-    if(!d.full) return;
-    var sub = $('hq-team-sub'); if(sub) sub.textContent = d.team.total ? plural(d.team.total, 'person', 'people') : '';
-    var box = $('hq-team-body'); if(!box) return;
-    var h = teamHtml(d.team); if(box.__html === h) return;
-    var firstPaint = !box.__html; box.__html = h; box.innerHTML = h; box.removeAttribute('aria-busy');
-    card.classList.toggle('is-enter', firstPaint && !reduced());
-    requestAnimationFrame(function(){ requestAnimationFrame(function(){
-      box.querySelectorAll('.hq-tm-arc').forEach(function(a){ a.setAttribute('stroke-dasharray', a.getAttribute('data-len') + ' ' + a.getAttribute('data-c')); });
-    }); });
-  }
-
-  async function render(){
-    var ul = $('hq-today-list'); if(!ul || !window.HubDB || !me().uid) return;
+  // Work the day out again: at sign-in, when Home opens, and a moment after any of its tables change.
+  async function refresh(){
+    if(!window.HubDB || !me().uid) return;
     if(busy){ again = true; return; }
     busy = true;
-    var dt = $('hq-today-date'); if(dt) dt.textContent = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
-    var card = $('hq-today-card'); if(card) card.classList.toggle('is-light', !mgr());
-    var wk = $('hq-today-week');
-    if(!wk && card){ wk = document.createElement('div'); wk.id = 'hq-today-week'; wk.className = 'hq-tw'; card.insertBefore(wk, ul); }
-    var tc = $('hq-team-card'); if(tc) tc.hidden = !mgr();
-    try{
-      var d = await data();
-      ul.innerHTML = html(d);
-      ul.removeAttribute('aria-busy');
-      if(wk){ var wh = d.full ? weekHtml(d) : ''; if(wk.__html !== wh){ wk.__html = wh; wk.innerHTML = wh; } wk.hidden = !wh; }
-      if(d.full){ patchOverview(d); paintTeam(d); } else paintTeam(d);
-    }catch(e){
-      console.warn('Hero HQ: Today card', e);
-      ul.innerHTML = '<li class="hq-td-err">Couldn’t load today’s summary. Check your signal, then tap Refresh.</li>';
-      ul.removeAttribute('aria-busy');
-      var tb = $('hq-team-body'); if(tb && !tb.__html) tb.innerHTML = '<p class="hq-td-err">Couldn’t load the team. Check your signal.</p>';
-    }finally{
+    try{ await data(); }
+    catch(e){ console.warn('Hero HQ: today data', e); }
+    finally{
       busy = false;
-      if(again){ again = false; setTimeout(render, 50); }
+      if(again){ again = false; setTimeout(refresh, 50); }
     }
     if(!live && HubDB.subscribe){
       live = true;
-      var soon = function(){ clearTimeout(timer); timer = setTimeout(render, 600); };
+      var soon = function(){ clearTimeout(timer); timer = setTimeout(refresh, 600); };
       ['hub_time_off_requests', 'hub_asset_events', 'hub_pw_logs', 'hub_truck_inspections'].forEach(function(t){ try{ HubDB.subscribe(t, soon); }catch(e){} });
     }
   }
-  window.hqTodayRender = render;
-
-  document.addEventListener('click', function(e){
-    var b = e.target.closest && e.target.closest('#hq-today-card [data-td-go]'); if(!b) return;
-    if(document.querySelector('.hq-dash.is-editing')) return;
-    var go = b.getAttribute('data-td-go'), id = go.split(':')[0];
-    window.goTo(id);
-    if(go === 'assets:repair') setTimeout(function(){ if(typeof assetTab === 'function') try{ assetTab('all'); }catch(x){} if(typeof window.fdToolsStatus === 'function') window.fdToolsStatus('Needs Repair'); }, 250);
-  });
 
   var prior = window.hhAfterSignIn;
-  window.hhAfterSignIn = function(){ if(prior) try{ prior(); }catch(e){} setTimeout(render, 300); };
-  // Refresh when the dashboard is opened again (goHome / goTo('home')).
+  window.hhAfterSignIn = function(){ if(prior) try{ prior(); }catch(e){} setTimeout(refresh, 300); };
+  // Refresh when Home is opened again (goHome / goTo('home')).
   function watch(){
     var h = $('home'); if(!h || h.__tdWatch) return; h.__tdWatch = 1;
     var was = h.classList.contains('active');
-    new MutationObserver(function(){ var now = h.classList.contains('active'); if(now && !was) render(); was = now; }).observe(h, { attributes: true, attributeFilter: ['class'] });
+    new MutationObserver(function(){ var now = h.classList.contains('active'); if(now && !was) refresh(); was = now; }).observe(h, { attributes: true, attributeFilter: ['class'] });
   }
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watch); else watch();
-  if(me().uid) setTimeout(render, 400);
+  if(me().uid) setTimeout(refresh, 400);
 })();
