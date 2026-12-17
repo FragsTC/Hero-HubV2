@@ -1,0 +1,43 @@
+/* Commercial & Drone Quote in React (src/calc). js/calc.js keeps the iframe and the sign-in; these hide its own cover,
+   card and buttons while html.hq-rcalc is set and style the React ones. No blur, no looping motion, no pills. */
+html.hq-rcalc #hq-calc-hero,
+html.hq-rcalc .hq-calc-actions > .hq-calc-act:not(.rcalc-act),
+html.hq-rcalc .hq-calc-loading,
+html.hq-rcalc .hq-calc-fail,
+html.hq-rcalc .hq-calc-exit { display: none !important; }
+html.hq-rcalc body.hq-demo-on #hq-calc-frame { display: none; }
+@media (max-width: 1023px) {
+  html.hq-rcalc #calc:has(.rcalc-hero .pgh) > .tool-topbar { display: none !important; }
+  .rcalc-hero .pgh { margin-bottom: 12px; }
+  .rcalc-hero .pgh-chip { min-height: 36px; padding: 6px 14px; border-radius: 10px; cursor: pointer; }
+  body.hq-calc-full .rcalc-hero { display: none; }
+}
+html.hq-rcalc .hq-calc-act.rcalc-act { border-radius: 10px; }
+html.hq-rcalc .m-crumb-actions .hq-calc-act.rcalc-act { border-radius: 10px; }
+
+.rcalc-layer { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+.rcalc-layer > * { pointer-events: auto; }
+.rcalc-cover, .rcalc-fail { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 12px;
+  background: var(--m-surface); color: var(--m-text-2); font-size: 15px; }
+.rcalc-dots { display: inline-flex; gap: 5px; }
+.rcalc-dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--m-primary); opacity: .35; }
+.rcalc-dots i:nth-child(2) { opacity: .6; }
+.rcalc-dots i:nth-child(3) { opacity: .9; }
+.rcalc-fail { padding: 24px; }
+.rcalc-fail-card { display: flex; flex-direction: column; align-items: center; gap: 8px; max-width: 420px; text-align: center; }
+.rcalc-fail-card strong { font-size: 18px; color: var(--m-text); }
+.rcalc-fail-ic, .rcalc-demo-ic { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 12px;
+  background: var(--m-grey50, rgba(0,0,0,.04)); color: var(--m-primary); margin-bottom: 4px; }
+.rcalc-fail-ic { color: var(--m-warning, #b45309); }
+.rcalc-fail-acts { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 8px; }
+.rcalc-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 16px; border-radius: 10px; font: inherit; font-size: 14px; font-weight: 600;
+  border: 1px solid var(--m-border, rgba(0,0,0,.12)); background: var(--m-surface); color: var(--m-text); cursor: pointer; }
+.rcalc-btn.is-primary { background: var(--m-primary); border-color: var(--m-primary); color: #fff; }
+.rcalc-btn:focus-visible, .rcalc-exit:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 2px; }
+.rcalc-exit { position: absolute; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom)); margin-left: -84px; width: 168px; justify-content: center;
+  display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 10px 16px; border: 0; border-radius: 12px;
+  background: rgba(17,28,45,.9); color: #fff; font: inherit; font-size: 14px; font-weight: 600; box-shadow: 0 8px 24px rgba(0,0,0,.3); cursor: pointer; }
+.rcalc-demo { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 24px; text-align: center;
+  background: var(--m-surface); }
+.rcalc-demo h3 { margin: 0; font-size: 18px; color: var(--m-text); }
+.rcalc-demo p { margin: 0; max-width: 420px; color: var(--m-text-2); font-size: 15px; }

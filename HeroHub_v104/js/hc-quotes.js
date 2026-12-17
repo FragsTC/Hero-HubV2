@@ -45,9 +45,15 @@
     return { size: size, plans: plans, visit: null };
   }
 
+  // The React Hero Club page (html.hq-rheroclub) draws this card; this file keeps the sums, the list and the saves.
+  function reactOn() { return document.documentElement.classList.contains('hq-rheroclub'); }
+  function say() { try { document.dispatchEvent(new CustomEvent('hq:heroclub-changed')); } catch (e) { /* no listeners yet */ } }
+  var rowsCache = null, rowsErr = '';
+
   function msg(text, err) { var m = $('hcq-msg'); if (!m) return; m.textContent = text || ''; m.classList.toggle('err', !!err); }
 
   window.hcqRender = function () {
+    if (reactOn()) { if (!loaded && isManager() && client()) { loaded = true; load(); } say(); return; }
     var card = $('hcq'); if (!card) return;
     var q = current();
     card.hidden = !q || !isManager();
@@ -65,13 +71,35 @@
     if (!loaded) { loaded = true; load(); }
   };
 
+  function smsHref(url, name) {
+    var first = String(name || '').trim().split(/\s+/)[0] || '';
+    return 'sms:?&body=' + encodeURIComponent((first ? 'Hi ' + first + ', h' : 'H') + 'ere are your Hero Club options from Window Hero, priced for your home: ' + url);
+  }
   function showMade(code, name) {
-    var url = SITE + code, first = String(name || '').trim().split(/\s+/)[0] || '';
+    var url = SITE + code;
     made = url;
     $('hcq-link').textContent = url;
     $('hcq-open').href = url;
-    $('hcq-text').href = 'sms:?&body=' + encodeURIComponent((first ? 'Hi ' + first + ', h' : 'H') + 'ere are your Hero Club options from Window Hero, priced for your home: ' + url);
+    $('hcq-text').href = smsHref(url, name);
     $('hcq-made').hidden = false;
+  }
+  // Saves a personal page for the plans on screen. f: { name, phone, email, address, city, state, zip, note }.
+  // Resolves to the saved row ({ code, name, ... }); rejects with the message to show.
+  async function createQuote(f) {
+    var q = current(), c = client();
+    if (!q || !q.plans) throw new Error('Enter the per-visit prices above to make a link.');
+    var name = String(f.name || '').replace(/\s+/g, ' ').trim();
+    if (!name) throw new Error("Enter the customer's name.");
+    if (!c) throw new Error("Couldn't reach Hero HQ. Check your signal, then try again.");
+    var res = await c.rpc('hero_club_quote_create', {
+      p_name: name, p_size: q.size, p_plans: q.plans, p_visit_prices: q.visit,
+      p_phone: f.phone || '', p_email: f.email || '', p_address: f.address || '',
+      p_city: f.city || '', p_state: f.state || '', p_zip: f.zip || '', p_note: f.note || ''
+    });
+    if (res.error) throw new Error("Couldn't make the link: " + ((res.error && res.error.message) || 'try again') + '.');
+    var row = Array.isArray(res.data) ? res.data[0] : res.data;
+    load();
+    return row;
   }
 
   function copy(text, btn) {
@@ -81,26 +109,18 @@
   }
 
   async function make() {
-    var q = current(), c = client();
+    var q = current();
     if (busy || !q || !q.plans) return;
-    var name = $('hcq-name').value.replace(/\s+/g, ' ').trim();
-    if (!name) { msg("Enter the customer's name.", true); $('hcq-name').focus(); return; }
-    if (!c) { msg("Couldn't reach Hero HQ. Check your signal, then try again.", true); return; }
+    if (!$('hcq-name').value.replace(/\s+/g, ' ').trim()) { msg("Enter the customer's name.", true); $('hcq-name').focus(); return; }
     busy = true; $('hcq-make').disabled = true; msg('Making the link…');
     try {
-      var res = await c.rpc('hero_club_quote_create', {
-        p_name: name, p_size: q.size, p_plans: q.plans, p_visit_prices: q.visit,
-        p_phone: $('hcq-phone').value, p_email: $('hcq-email').value, p_address: $('hcq-address').value,
-        p_city: $('hcq-city').value, p_state: $('hcq-state').value, p_zip: $('hcq-zip').value, p_note: $('hcq-note').value
-      });
-      if (res.error) throw res.error;
-      var row = Array.isArray(res.data) ? res.data[0] : res.data;
+      var row = await createQuote({ name: $('hcq-name').value, phone: $('hcq-phone').value, email: $('hcq-email').value, address: $('hcq-address').value,
+        city: $('hcq-city').value, state: $('hcq-state').value, zip: $('hcq-zip').value, note: $('hcq-note').value });
       showMade(row.code, row.name);
       msg('Link ready for ' + row.name + '.');
       ['hcq-name', 'hcq-phone', 'hcq-email', 'hcq-address', 'hcq-city', 'hcq-state', 'hcq-zip', 'hcq-note'].forEach(function (id) { $(id).value = ''; });
-      load();
     } catch (e) {
-      msg("Couldn't make the link: " + ((e && e.message) || 'try again') + '.', true);
+      msg(e.message, true);
     } finally {
       busy = false; window.hcqRender();
     }
@@ -114,6 +134,8 @@
   async function load() {
     var c = client(), list = $('hcq-list'); if (!c || !list) return;
     var res = await c.from('hub_hc_quotes').select('id, code, name, created_at, expires_at, active, opened_at, open_count, submitted_at, submitted_plan').order('created_at', { ascending: false }).limit(25);
+    rowsErr = res.error ? "Couldn't load sent pages." : ''; rowsCache = res.error ? rowsCache : (res.data || []);
+    if (reactOn()) { say(); return; }
     if (res.error) { list.innerHTML = '<li class="hcq-empty">Couldn\'t load sent pages.</li>'; return; }
     var rows = res.data || [];
     if (!rows.length) { list.innerHTML = '<li class="hcq-empty">Nothing sent yet</li>'; return; }
@@ -130,9 +152,26 @@
     }).join('');
   }
 
+  function setActive(id, on) {
+    var c = client(); if (!c) return Promise.reject(new Error("Couldn't reach Hero HQ."));
+    return c.rpc('hero_club_quote_set_active', { p_id: id, p_active: !!on }).then(function (res) {
+      if (res.error) throw new Error("Couldn't change that link. Try again.");
+      load();
+    });
+  }
+  // Data only, for the React Hero Club page (src/heroclub).
+  window.hqHcQuotes = {
+    SITE: SITE,
+    current: current, split: split, manager: isManager,
+    rows: function () { return rowsCache; }, error: function () { return rowsErr; },
+    create: createQuote, setActive: setActive, reload: load,
+    url: function (code) { return SITE + code; }, smsHref: smsHref
+  };
+
   document.addEventListener('click', async function (e) {
     var t = e.target;
     if (!(t instanceof Element)) return;
+    if (reactOn()) return;
     if (t.id === 'hcq-make') { make(); return; }
     if (t.id === 'hcq-copy' && made) { copy(made, t); return; }
     var cp = t.closest('[data-hcq-copy]'); if (cp) { copy(SITE + cp.getAttribute('data-hcq-copy'), cp); return; }

@@ -23,6 +23,11 @@
   function plural(n, one, many){ return n + ' ' + (n === 1 ? one : many); }
   function label(st){ var s = STATUS.filter(function(x){ return x[0] === st; })[0]; return s ? s[1] : st; }
   function svcName(k){ var s = SERVICES.filter(function(x){ return x[0] === k; })[0]; return s ? s[1] : k; }
+  // The React page (src/bids, html.hq-rbids) draws this page and its sheets; this file keeps the data and the saves
+  // (window.hqBids below) and says hq:bids-changed whenever there is something new to draw.
+  function reactOn(){ return document.documentElement.classList.contains('hq-rbids'); }
+  function ui(){ return reactOn() && window.hqBidsUI ? window.hqBidsUI : null; }
+  function say(){ try{ document.dispatchEvent(new CustomEvent('hq:bids-changed')); }catch(e){} }
   function closed(r){ return r.status === 'won' || r.status === 'lost' || r.status === 'passed'; }
   function open(r){ return !closed(r); }
   // Still ours to act on: not yet sent in and not closed.
@@ -171,6 +176,7 @@
 
   // ---------- the page ----------
   function paintStatus(){
+    if(reactOn()){ say(); return; }
     var box = $('bids-root'); if(!box || loaded) return;
     var err = !loading && loadErr, hero = '';
     if(window.hqHero) hero = err
@@ -182,6 +188,7 @@
     box.innerHTML = '<div class="bq-page">' + hero + desk + '</div>';
   }
   function render(){
+    if(reactOn()){ say(); return; }
     var box = $('bids-root'); if(!box || !loaded) return;
     var nNew = rows.filter(function(r){ return r.status === 'new'; }).length;
     // Four tabs across the top of the list (the shared Tabs part): they share the width on phones, so nothing scrolls or wraps.
@@ -204,8 +211,29 @@
     box.innerHTML = '<div class="bq-page">' + html + '</div>';
   }
 
+  // ---------- saves (the legacy sheets below and the React page both use these) ----------
+  // Status, owner, amount and notes. Rejects with the message to show when the amount doesn't look right.
+  function saveStatus(id, f){
+    var amt = String(f.amount == null ? '' : f.amount).replace(/[$,\s]/g, '');
+    if(amt && !(parseFloat(amt) >= 0 && parseFloat(amt) < 1e9)) return Promise.reject(new Error('That amount doesn’t look right.'));
+    var p = { status: f.status, owner: f.owner || '', amount: amt ? String(Math.round(parseFloat(amt) * 100) / 100) : '', notes: f.notes || '' };
+    return rpc('hub_bid_save', { p_id: id, p: p }).then(function(){ load(); });
+  }
+  // Add (id null) or edit the posting details. Rejects with the message to show when something is missing.
+  function saveDetails(id, f){
+    var v = function(k){ return String(f[k] == null ? '' : f[k]).trim(); }, u = v('url');
+    var why = !v('title') ? 'Say what the work is.' : u && !safeUrl(u) ? 'The link must start with http:// or https://' : '';
+    if(why) return Promise.reject(new Error(why));
+    var p = { title: v('title'), agency: v('agency'), solicitation_no: v('solicitation_no'), area: v('area'), due_date: v('due_date'), site_visit: v('site_visit'), site_visit_note: v('site_visit_note'), url: u, summary: v('summary'),
+      services: (f.services || []).slice() };
+    if(!id) p.status = 'reviewing';
+    return rpc('hub_bid_save', { p_id: id || null, p: p }).then(function(){ if(!id && filter !== 'all') filter = 'open'; load(); });
+  }
+  function deleteBid(id){ return rpc('hub_bid_delete', { p_id: id }).then(function(){ load(); }); }
+
   // ---------- one bid ----------
   function openBid(r){
+    if(r && ui()){ ui().open(r.id); return; }
     if(!window.hhSheet || !r) return;
     var url = safeUrl(r.url), body = document.createElement('div'); body.className = 'bq-detail';
     var kv = '<dt>Due</dt><dd>' + (r.due_date ? esc(fmtDate(r.due_date)) + (open(r) && r.status !== 'submitted' ? ', ' + (daysTo(r.due_date) < 0 ? 'closed' : daysTo(r.due_date) === 0 ? 'today' : plural(daysTo(r.due_date), 'day', 'days') + ' left') : '') : 'Not stated') + '</dd>' +
@@ -236,11 +264,9 @@
       if(r.owner && !have){ var o = document.createElement('option'); o.value = r.owner; o.textContent = r.owner_name || 'Someone'; o.selected = true; sel.appendChild(o); }
     });
     function save(){
-      var amt = body.querySelector('#bq-amount').value.replace(/[$,\s]/g, '');
-      if(amt && !(parseFloat(amt) >= 0 && parseFloat(amt) < 1e9)){ snack('That amount doesn’t look right.', { kind: 'error' }); return false; }
-      var p = { status: st, owner: body.querySelector('#bq-owner').value, amount: amt ? String(Math.round(parseFloat(amt) * 100) / 100) : '', notes: body.querySelector('#bq-notes').value };
-      return rpc('hub_bid_save', { p_id: r.id, p: p }).then(function(){ snack(st !== r.status ? 'Marked ' + label(st).toLowerCase() : 'Bid saved'); load(); return true; })
-        .catch(function(e){ snack('Couldn’t save: ' + errText(e), { kind: 'error' }); return false; });
+      return saveStatus(r.id, { status: st, owner: body.querySelector('#bq-owner').value, amount: body.querySelector('#bq-amount').value, notes: body.querySelector('#bq-notes').value })
+        .then(function(){ snack(st !== r.status ? 'Marked ' + label(st).toLowerCase() : 'Bid saved'); return true; })
+        .catch(function(e){ snack(/look right/.test(e.message) ? e.message : 'Couldn’t save: ' + errText(e), { kind: 'error' }); return false; });
     }
     var sheet = window.hhSheet({ title: 'Bid', body: body, wide: 520, actions: [
       { label: 'Delete', kind: 'text', run: function(){ remove(r, sheet); return false; } },
@@ -257,6 +283,7 @@
 
   // ---------- add / edit the posting details ----------
   function openForm(edit){
+    if(ui()){ ui().form(edit ? edit.id : null); return; }
     if(!window.hhSheet) return;
     var body = document.createElement('div'); body.className = 'bq-form';
     var f = function(id, lab, v, extra){ return '<label class="m3-field"><span>' + lab + '</span><input id="' + id + '" value="' + esc(v == null ? '' : v) + '"' + (extra || '') + '></label>'; };
@@ -271,14 +298,10 @@
       '<label class="m3-field"><span>Summary</span><textarea id="bq-summary" maxlength="1500" rows="4">' + esc(edit && edit.summary || '') + '</textarea></label>';
     function val(id){ return body.querySelector('#' + id).value.trim(); }
     function save(){
-      var u = val('bq-url');
-      var why = !val('bq-title') ? 'Say what the work is.' : u && !safeUrl(u) ? 'The link must start with http:// or https://' : '';
-      if(why){ snack(why, { kind: 'error' }); return false; }
-      var p = { title: val('bq-title'), agency: val('bq-agency'), solicitation_no: val('bq-sol'), area: val('bq-area'), due_date: val('bq-due'), site_visit: val('bq-visit'), site_visit_note: val('bq-visitnote'), url: u, summary: val('bq-summary'),
+      var f = { title: val('bq-title'), agency: val('bq-agency'), solicitation_no: val('bq-sol'), area: val('bq-area'), due_date: val('bq-due'), site_visit: val('bq-visit'), site_visit_note: val('bq-visitnote'), url: val('bq-url'), summary: val('bq-summary'),
         services: Array.prototype.map.call(body.querySelectorAll('.bq-svc input:checked'), function(i){ return i.value; }) };
-      if(!edit) p.status = 'reviewing';
-      return rpc('hub_bid_save', { p_id: edit ? edit.id : null, p: p }).then(function(){ snack(edit ? 'Bid updated' : 'Bid added'); if(!edit && filter !== 'all') filter = 'open'; load(); return true; })
-        .catch(function(e){ snack('Couldn’t save: ' + errText(e), { kind: 'error' }); return false; });
+      return saveDetails(edit ? edit.id : null, f).then(function(){ snack(edit ? 'Bid updated' : 'Bid added'); return true; })
+        .catch(function(e){ snack(/^(Say what|The link)/.test(e.message) ? e.message : 'Couldn’t save: ' + errText(e), { kind: 'error' }); return false; });
     }
     window.hhSheet({ title: edit ? 'Edit bid details' : 'Add a bid', body: body, wide: 520, actions: [
       { label: 'Cancel', kind: 'text', run: function(){} },
@@ -311,5 +334,13 @@
   // "Due in 3 days" moves on at midnight without a database change.
   setInterval(function(){ if(loaded && $('bids') && $('bids').classList.contains('active')) render(); }, 600000);
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
-  window.hqBids = { reload: load, open: openId, add: function(){ openForm(null); }, rows: function(){ return rows; } };
+  window.hqBids = { reload: load, open: openId, add: function(){ openForm(null); }, rows: function(){ return rows; },
+    // Data only, for the React page (src/bids): what to draw, and the saves.
+    state: function(){ return { rows: rows, loaded: loaded, loading: loading, error: loadErr, filter: filter, mgr: isMgr(), signedIn: !!window.authUser }; },
+    setFilter: function(f){ filter = f; say(); },
+    saveStatus: saveStatus, saveDetails: saveDetails, remove: deleteBid, staff: staff,
+    STATUS: STATUS, SERVICES: SERVICES,
+    // The legacy drawing, for the per-device fallback when the React page cannot load.
+    drawLegacy: function(){ if(loaded) render(); else paintStatus(); } };
+  say();
 })();

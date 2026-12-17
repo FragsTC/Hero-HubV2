@@ -24,6 +24,10 @@ import { startTouchups } from './touchups/start.js';
 import { startReports } from './reports/start.js';
 import { startAssets } from './assets/start.js';
 import { startBoards } from './boards/start.js';
+import { startBids } from './bids/start.js';
+import { startQuote } from './quote/start.js';
+import { startHeroClub } from './heroclub/start.js';
+import { startCalc } from './calc/start.js';
 
 const shell = window.hqShell = {
   ready: false,
@@ -122,6 +126,10 @@ function start() {
     startReports(shell);
     startAssets(shell);
     startBoards(shell);
+    startBids(shell);
+    startQuote(shell);
+    startHeroClub(shell);
+    startCalc(shell);
   } catch (e) {
     shell.error = e;
     console.warn('Hero HQ: the React shell did not start; the rest of the app keeps running', e);

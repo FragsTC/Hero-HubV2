@@ -11,6 +11,11 @@
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
   function ic(n, s){ return typeof window.hhIcon === 'function' ? window.hhIcon(n, s || 18) : ''; }
   var current = '/';
+  // The React page (src/calc) draws the cover, the failure card, the exit button, the phone header and the demo card
+  // while html.hq-rcalc is set; this file keeps the sign-in, the iframe and the messages, and tells it what changed.
+  var view = { phase: 'loading', msg: 'Opening the calculator\u2026', why: '', demo: false };
+  function reactOn(){ return document.documentElement.classList.contains('hq-rcalc'); }
+  function say(){ try{ document.dispatchEvent(new CustomEvent('hq:calc-changed')); }catch(e){} }
 
   var tries = 0, coverT = 0, answered = false;
   // The page you're on inside the calculator: reopened after a refresh and by "New tab". Its sign-in page never is.
@@ -21,6 +26,8 @@
   function cover(text){
     var wrap = $('hq-calc-wrap'), msg = $('hq-calc-msg'); if(!wrap) return;
     clearTimeout(coverT);
+    if(text){ view.phase = 'loading'; view.msg = text; } else if(view.phase === 'loading') view.phase = 'ready';
+    say();
     if(text){ wrap.classList.add('is-loading'); if(msg) msg.textContent = text;
       // A calculator that never answers (an older version) is shown as it is after a while.
       coverT = setTimeout(function(){ if(!answered) failed('The calculator didn\u2019t answer. Check your signal and try again, or open it in a new tab.'); else wrap.classList.remove('is-loading'); }, 12000); }
@@ -28,6 +35,7 @@
   }
   function failed(why){
     cover('');
+    view.phase = 'failed'; view.why = why || 'Hero HQ couldn\u2019t sign you in to the calculator.'; say();
     var box = $('hq-calc-fail'); if(!box) return;
     box.hidden = false;
     $('hq-calc-fail-why').textContent = why || 'Hero HQ couldn\u2019t sign you in to the calculator.';
@@ -70,6 +78,7 @@
     current = path || '/';
     if(!keepTries) tries = 0;
     var fb = $('hq-calc-fail'); if(fb) fb.hidden = true;
+    view.why = '';
     cover('Opening the calculator\u2026');
     answered = false;
     var url = CALC_URL + current + (current.indexOf('?') < 0 ? '?' : '&') + 'hqtheme=' + theme();
@@ -94,7 +103,8 @@
   // Full screen: Hero HQ's menu and header step aside; Exit (or Esc) brings them back.
   window.hqCalcFull = function(on){
     document.body.classList.toggle('hq-calc-full', !!on);
-    fit();
+    fit(); say();
+    if(reactOn()) return;   // the React page moves the focus once its buttons have drawn
     var b = on ? document.querySelector('.hq-calc-exit') : document.querySelector('.hq-calc-act'); if(b) b.focus();
   };
   document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && document.body.classList.contains('hq-calc-full')) hqCalcFull(false); });
@@ -107,6 +117,8 @@
     if(window.HQDemo){
       f.__wired = true;
       var wrap = $('hq-calc-wrap');
+      view.demo = true; view.phase = 'ready'; say();
+      if(reactOn()){ if(wrap) wrap.classList.remove('is-loading'); return; }
       if(wrap){ wrap.classList.remove('is-loading'); wrap.innerHTML = '<div class="hqd-card"><h3>The Pricing Calculator Isn\u2019t Part of the Demo</h3><p>It runs as its own app with its own sign-in. Everything else in Hero HQ is open to try.</p></div>'; }
       return;
     }
@@ -129,6 +141,7 @@
   var heroMQ = window.matchMedia ? window.matchMedia('(max-width: 1023px)') : null;
   function paintHero(){
     var scr = $('calc'); if(!scr || !window.hqHero) return;
+    if(reactOn()){ fit(); return; }
     var box = $('hq-calc-hero');
     if(!box){ box = document.createElement('div'); box.id = 'hq-calc-hero'; scr.insertBefore(box, scr.firstChild); }
     if(!window.hqHero.phone()){ if(box.innerHTML) box.innerHTML = ''; fit(); return; }
@@ -147,6 +160,22 @@
     if(box.firstChild) return;
     box.innerHTML = window.hqHero({ icon: 'brush', title: 'Touch-Up Cost', sub: 'What a return visit really costs', label: 'Touch-Up Quote' });
   }
+  // Data for the React page: what the frame is doing, and the same actions as the buttons.
+  window.hqCalc = {
+    state: function(){ return { phase: view.phase, msg: view.msg, why: view.why, demo: view.demo, full: document.body.classList.contains('hq-calc-full') }; },
+    retry: function(){ window.hqCalcRetry(); },
+    newTab: function(){ window.hqCalcNewTab(); },
+    full: function(on){ window.hqCalcFull(on); },
+    fit: fit,
+    drawLegacy: function(){
+      var wrap = $('hq-calc-wrap');
+      if(view.demo && wrap && !wrap.querySelector('.hqd-card')) wrap.innerHTML = '<div class="hqd-card"><h3>The Pricing Calculator Isn\u2019t Part of the Demo</h3><p>It runs as its own app with its own sign-in. Everything else in Hero HQ is open to try.</p></div>';
+      if(view.phase === 'failed'){ var box = $('hq-calc-fail'); if(box){ box.hidden = false; $('hq-calc-fail-why').textContent = view.why; } }
+      if(wrap) wrap.classList.toggle('is-loading', view.phase === 'loading' && !view.demo);
+      var m = $('hq-calc-msg'); if(m) m.textContent = view.msg;
+      paintHero();
+    }
+  };
   function init(){
     wire();
     paintHero(); paintTuHero();

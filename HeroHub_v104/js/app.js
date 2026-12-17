@@ -443,6 +443,10 @@ const PLAN_META = {
 let selectedSize = null;
 let selectedPlan = null;
 let calcPlan = 'bronze';
+// The React page (src/heroclub, html.hq-rheroclub) draws Hero Club; this code keeps the plans, the picks, the custom
+// quote's sums and the saves (window.hqHeroClub below) and says hq:heroclub-changed whenever there is something new.
+function hcReactOn() { return document.documentElement.classList.contains('hq-rheroclub'); }
+function hcSay() { try { document.dispatchEvent(new CustomEvent('hq:heroclub-changed')); } catch (e) { /* no listeners yet */ } }
 
 function selectSize(size) {
   selectedSize = size;
@@ -465,7 +469,7 @@ function selectSize(size) {
     renderPlans(size);
   }
   hcHero();
-  if (!hcQuiet) document.getElementById('step2').scrollIntoView({behavior:'smooth', block:'start'});
+  if (!hcQuiet && !hcReactOn()) document.getElementById('step2').scrollIntoView({behavior:'smooth', block:'start'});
 }
 
 function renderPlans(size) {
@@ -514,6 +518,30 @@ function selectPlan(tier) {
   showSummary(tier);
 }
 
+// The talking points for one plan (a home size's plan from PLANS).
+function hcPitch(p, tier) {
+  return {
+    bronze: [
+      `$${p.monthly}/month after the $${p.deposit} down payment covers gutters, windows and a house wash for the year.`,
+      `Gutters done twice a year, no reminders needed. We handle the scheduling.`,
+      `First-in-line scheduling when the calendar fills up.`,
+      `${p.addonDiscount} off any extras they add during the year.`
+    ],
+    silver: [
+      `Most popular plan: $${p.monthly}/month covers ${p.visits} full service visits.`,
+      `Free gutter inspection and screen detailing are included.`,
+      `Interior and exterior windows covered, plus a $100 gift certificate to give a friend or family member.`,
+      `${p.addonDiscount} off any extras, and first-in-line scheduling.`
+    ],
+    gold: [
+      `Full coverage, four times a year. Their home always looks its best.`,
+      `Two interior cleanings, two house washings, four gutter cleanings. Nothing gets missed.`,
+      `A $100 gift certificate to give, first-in-line scheduling and ${p.addonDiscount} off extras.`,
+      `At $${p.monthly}/month that's about $${Math.round(p.monthly * 12 / 52)} a week for a fully maintained home.`
+    ]
+  }[tier];
+}
+
 function showSummary(tier) {
   const p = PLANS[selectedSize][tier];
   const m = PLAN_META[tier];
@@ -535,32 +563,13 @@ function showSummary(tier) {
       <span>${s}</span>
     </div>`).join('');
 
-  const pitchMap = {
-    bronze: [
-      `$${p.monthly}/month after the $${p.deposit} down payment covers gutters, windows and a house wash for the year.`,
-      `Gutters done twice a year, no reminders needed. We handle the scheduling.`,
-      `First-in-line scheduling when the calendar fills up.`,
-      `${p.addonDiscount} off any extras they add during the year.`
-    ],
-    silver: [
-      `Most popular plan: $${p.monthly}/month covers ${p.visits} full service visits.`,
-      `Free gutter inspection and screen detailing are included.`,
-      `Interior and exterior windows covered, plus a $100 gift certificate to give a friend or family member.`,
-      `${p.addonDiscount} off any extras, and first-in-line scheduling.`
-    ],
-    gold: [
-      `Full coverage, four times a year. Their home always looks its best.`,
-      `Two interior cleanings, two house washings, four gutter cleanings. Nothing gets missed.`,
-      `A $100 gift certificate to give, first-in-line scheduling and ${p.addonDiscount} off extras.`,
-      `At $${p.monthly}/month that's about $${Math.round(p.monthly * 12 / 52)} a week for a fully maintained home.`
-    ]
-  };
+  const pitchMap = { [tier]: hcPitch(p, tier) };
 
   document.getElementById('pitchPoints').innerHTML = pitchMap[tier].map(pt => `<li>${pt}</li>`).join('');
 
   document.getElementById('step3').classList.add('visible');
   hcHero();
-  if (!hcQuiet) document.getElementById('step3').scrollIntoView({behavior:'smooth', block:'start'});
+  if (!hcQuiet && !hcReactOn()) document.getElementById('step3').scrollIntoView({behavior:'smooth', block:'start'});
 }
 
 const TIER_DETAILS = {
@@ -596,7 +605,9 @@ function setCalcPlan(plan) {
   calcCustom();
 }
 
-function calcCustom() {
+// The custom quote's sums for one tier, from the per-visit prices in the custom quote's fields (#cc-*). Both the
+// previous page and the React page show these numbers.
+function hcCustomQuote(tier) {
   const gutters = parseFloat(document.getElementById('cc-gutters').value) || 0;
   const ext = parseFloat(document.getElementById('cc-ext').value) || 0;
   const interior = parseFloat(document.getElementById('cc-int').value) || 0;
@@ -604,13 +615,18 @@ function calcCustom() {
 
   const multipliers = { bronze: { g:2, e:1, i:0, h:1 }, silver: { g:3, e:2, i:1, h:1 }, gold: { g:4, e:4, i:2, h:2 } };
   const discounts = { bronze:0, silver:0, gold:0 }; // no plan discount: the 5/10/15% is for add-ons only
-  const m = multipliers[calcPlan];
+  const m = multipliers[tier];
   const annual = m.g * gutters + m.e * ext + m.i * interior + m.h * hw;
-  const disc = discounts[calcPlan];
+  const disc = discounts[tier];
   const cost = Math.round(annual * (1 - disc));
   // 10% down, the rest over 12 months; the down payment takes the rounding so down + 12 x monthly = the year exactly
   const monthly = Math.round((cost - Math.round(cost * 0.10)) / 12);
   const deposit = cost - 12 * monthly;
+  return { annual, cost, deposit, monthly };
+}
+
+function calcCustom() {
+  const { annual, cost, deposit, monthly } = hcCustomQuote(calcPlan);
 
   updateTierDetail(calcPlan);
   document.getElementById('cr-annual').textContent = annual > 0 ? '$' + annual.toLocaleString() : '—';
@@ -697,6 +713,7 @@ function hcHero() {
   if (!selectedSize && !hcQuiet) {
     hcQuiet = true; try { selectSize('small'); selectPlan('bronze'); } finally { hcQuiet = false; } return;
   }
+  if (hcReactOn()) { hcSay(); return; }
   const fmt = n => '$' + Math.round(n).toLocaleString('en-US');
   // tiles: each tier's monthly price (null = not priced yet) and whether it's a "from" price (no home size yet)
   let sub, pct, tier, items, prices = {}, from = false;
@@ -768,6 +785,25 @@ function hcHero() {
     n.childNodes.forEach(c => { if (c.nodeType === 3) c.textContent = c.textContent.replace(/[\u{1F947}-\u{1F949}]\uFE0F?\s*/gu, ''); });
   });
 }
+// Data only, for the React page (src/heroclub). The plan prices are PLANS; the custom quote's sums are hcCustomQuote;
+// the per-visit prices live in the custom quote's fields (#cc-*), so the personal page maker (js/hc-quotes.js) reads
+// the same numbers whichever page is drawn.
+window.hqHeroClub = {
+  PLANS, PLAN_META, TIER_DETAILS,
+  state() {
+    const v = id => { const n = document.getElementById(id); return n ? n.value : ''; };
+    return { size: selectedSize, plan: selectedPlan, calcPlan, custom: { gutters: v('cc-gutters'), ext: v('cc-ext'), int: v('cc-int'), hw: v('cc-hw') } };
+  },
+  setSize(size) { if (size === selectedSize) return; const keep = selectedSize === 'large' ? calcPlan : (selectedPlan || calcPlan); hcQuiet = true; try { selectSize(size); if (size === 'large') { if (calcPlan !== keep) setCalcPlan(keep); } else selectPlan(keep); } finally { hcQuiet = false; } hcSay(); },
+  setPlan(tier) { hcQuiet = true; try { if (selectedSize === 'large') setCalcPlan(tier); else if (selectedSize) selectPlan(tier); } finally { hcQuiet = false; } hcSay(); },
+  setCustom(k, val) { const n = document.getElementById({ gutters: 'cc-gutters', ext: 'cc-ext', int: 'cc-int', hw: 'cc-hw' }[k]); if (!n) return; n.value = val; calcCustom(); hcSay(); },
+  customQuote: tier => hcCustomQuote(tier),
+  largeMonthly: tier => hcLargeMonthly(tier),
+  pitch(tier) { const p = selectedSize && PLANS[selectedSize] && PLANS[selectedSize][tier]; return p ? hcPitch(p, tier) : []; },
+  startOver() { startOver(); hcQuiet = true; try { selectSize('small'); selectPlan('bronze'); } finally { hcQuiet = false; } hcSay(); },
+  // The legacy drawing, for the per-device fallback when the React page cannot load.
+  drawLegacy() { hcHero(); }
+};
 function hcOpenMore(on) {
   hcMore = on; const sc = document.getElementById('heroclub'); if (sc) sc.classList.toggle('pgm-open', on);
   const b = document.querySelector('#hc-pgm [data-hc-pmore]'); if (b) b.setAttribute('aria-expanded', String(on));
