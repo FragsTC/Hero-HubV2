@@ -78,6 +78,7 @@
       });
     });
     renderAdminList();
+    try{ document.dispatchEvent(new CustomEvent('hq:wording-changed')); }catch(e){}
   }
   async function load(){
     if(!window.HubDB || !window.authUser) return;
@@ -103,6 +104,8 @@
   function close(){ var d = document.getElementById('hq-text-dlg'); if(d) d.hidden = true; if(!document.querySelector('.sa-dialog:not([hidden])')) document.body.classList.remove('sa-dialog-open'); }
   function open(key){
     if(!isAdmin()) return;
+    // The React Admin page (src/admin) has its own Edit sheet; the page's Edit buttons open it while it is on.
+    if(window.hqWordingUI && window.hqWordingUI.open){ window.hqWordingUI.open(key); return; }
     init();
     var el = els(key)[0], lab = LABELS[key] || ['', key], isIn = el && el.hasAttribute('data-hq-inline');
     var cur = overrides[key] != null ? overrides[key] : (el ? el.__hqDefaultText : '');
@@ -135,6 +138,7 @@
 
   // Admin Panel: every editable block in one list.
   function renderAdminList(){
+    if(document.documentElement.classList.contains('hq-radmin')) return;   // the React Admin page lists them itself
     var host = document.getElementById('hq-wording-list');
     if(!host){
       var anchor = document.getElementById('admin-dashboard-section'); if(!anchor || !isAdmin()) return;
@@ -152,6 +156,22 @@
   }
 
   window.hhEditWording = open;
+  // For the React Admin page: the list, the saved text and the saves. Read again on 'hq:wording-changed'.
+  async function save(key, body){ body = String(body || '').replace(/\r/g, '').trim(); await HubDB.put('hub_content', key, { body: body }); overrides[key] = body; apply(); }
+  async function reset(key){ await HubDB.remove('hub_content', key); delete overrides[key]; apply(); }
+  window.hqWording = {
+    labels: function(){ return Object.keys(LABELS).map(function(k){ return { key: k, page: LABELS[k][0], name: LABELS[k][1], custom: overrides[k] != null }; }); },
+    text: function(key){ init(); var el = els(key)[0]; return overrides[key] != null ? overrides[key] : (el ? el.__hqDefaultText || '' : ''); },
+    custom: function(key){ return overrides[key] != null; },
+    inline: function(key){ var el = els(key)[0]; return !!(el && el.hasAttribute('data-hq-inline')); },
+    // Safe HTML for the preview: every character of the text is escaped first.
+    preview: function(body, isInline){ return render(body, isInline); },
+    editMode: editMode,
+    setEditMode: function(on){ window.hhWordingMode(on); },
+    isAdmin: isAdmin,
+    save: save,
+    reset: reset
+  };
   window.hhWordingMode = function(on){ try{ on ? localStorage.setItem('hq-wording-mode', '1') : localStorage.removeItem('hq-wording-mode'); }catch(e){} apply(); };
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
   var prior = window.hhAfterSignIn;

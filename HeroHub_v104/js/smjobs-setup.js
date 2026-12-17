@@ -254,6 +254,7 @@
     delete S.busy.access; paint();
   }
   function accessInPlace(){
+    try{ document.dispatchEvent(new CustomEvent('hq-sm-setup-change')); }catch(e){}
     var b = document.querySelector('#st-sm [data-sm-access-save]'); if(b) b.disabled = !dirty();
     var sw = document.querySelector('#st-sm [data-sm-everyone]');
     if(sw && S.draft){ var tr = sw.querySelector('.sb-switch'); if(tr) tr.classList.toggle('is-on', S.draft.everyone); sw.setAttribute('aria-checked', String(S.draft.everyone)); }
@@ -294,5 +295,29 @@
     root.addEventListener('change', onChange);
   }
 
-  window.hqSmSetup = { sectionHtml: sectionHtml, bind: bind, load: load };
+  // For the React Settings page (src/settings/ServiceMinder.jsx): the same state and saves, read again on
+  // 'hq-sm-setup-change' (paint() fires it whenever there is no legacy section on the page).
+  var api = {
+    allowed: function(){ checkUser(); return allowed(); },
+    owner: owner,
+    state: function(){ return { data: S.data, err: S.err, sync: S.sync, busy: Object.assign({}, S.busy), draft: S.draft ? { everyone: S.draft.everyone, users: Object.assign({}, S.draft.users) } : null, dirty: dirty() }; },
+    load: load,
+    reload: function(){ S.err = false; S.data = null; paint(); return load(); },
+    syncNow: syncNow,
+    setKind: function(id, kind){ return setAgent(id, kind, null, null); },
+    setLink: function(id, value){
+      var a = agents().filter(function(x){ return String(x.id) === String(id); })[0]; if(!a) return Promise.resolve();
+      if(a.kind === 'truck') return setAgent(id, 'truck', null, value || null);
+      if(a.kind === 'person') return setAgent(id, 'person', value || null, null);
+      return Promise.resolve();
+    },
+    setHome: setHome,
+    setEveryone: function(on){ if(owner() && S.draft && !S.busy.access){ S.draft.everyone = !!on; accessInPlace(); } },
+    setUser: function(id, on){ if(owner() && S.draft){ S.draft.users[id] = !!on; accessInPlace(); } },
+    saveAccess: saveAccess,
+    previewAs: function(who){ if(!who || !owner()) return; var p = staff().filter(function(x){ return String(x.user_id) === String(who); })[0]; if(sm() && sm().previewAs) sm().previewAs(who, p ? p.name : 'this person'); },
+    sorted: sorted, needsLink: needsLink, isLinked: isLinked, homeOf: homeOf, truckAgents: truckAgents, agents: agents, staff: staff,
+    when: when, ago: ago, runLine: runLine, plural: plural, KIND: KIND, me: uid
+  };
+  window.hqSmSetup = { sectionHtml: sectionHtml, bind: bind, load: load, api: api };
 })();

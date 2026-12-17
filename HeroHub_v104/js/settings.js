@@ -11,6 +11,8 @@
 //                   (owner) and View Jobs As (owner). Placed after App errors.
 //   App errors    - admins only: what js/error-report.js sent to hub_client_errors in the last 7 days, grouped by
 //                   fingerprint, with "Copy details" for a bug report. RLS lets only admins read the table.
+// While html.hq-rsettings is set (src/settings, the React page; ?settings=old turns it off per device) this file draws
+// nothing: it keeps the data and the saves (window.hqSettings) and fires 'hq:settings-changed' where it used to redraw.
 (function(){
   'use strict';
   function $(id){ return document.getElementById(id); }
@@ -225,7 +227,10 @@
     return b ? section('sm', 'calendar-event', 'secondary', 'ServiceMinder', 'Jobs copied from ServiceMinder. Hero HQ never changes anything there.', b) : '';
   }
 
+  function reactOn(){ return document.documentElement.classList.contains('hq-rsettings'); }
+  function changed(){ try{ document.dispatchEvent(new CustomEvent('hq:settings-changed')); }catch(e){} }
   function render(){
+    if(reactOn()){ changed(); return; }
     var root = $('hq-settings'); if(!root) return;
     if(window.HQField) window.HQField.watch(root); else root.classList.add('fd');
     var focusId = document.activeElement && root.contains(document.activeElement) ? document.activeElement.getAttribute('data-st-theme') : null;
@@ -252,7 +257,7 @@
   async function loadPush(){
     try{ S.push = window.hhNotify && window.hhNotify.status ? await window.hhNotify.status() : { supported: false }; }
     catch(e){ S.push = { supported: false }; }
-    if(active()) render();
+    if(active() || reactOn()) render();
   }
   async function loadStaff(){
     var u = me(); if(!u.uid || !window.HubDB){ S.staffLoaded = true; return; }
@@ -261,7 +266,7 @@
       S.staff = (res && res.data) || {};
     }catch(e){ S.staff = {}; }
     S.staffLoaded = true;
-    if(active()) render();
+    if(active() || reactOn()) render();
   }
   async function loadErrors(){
     if(role() !== 'admin' || !window.HubDB){ S.errs = null; return; }
@@ -273,7 +278,7 @@
       if(res && res.error) throw res.error;
       S.errs = { groups: groupErrors((res && res.data) || []) };
     }catch(e){ S.errs = { error: true, groups: [] }; }
-    if(active()) render();
+    if(active() || reactOn()) render();
   }
   function active(){ var s = $('settings'); return !!(s && s.classList.contains('active')); }
   function open(){ S.push = S.push || null; S.heroIn = false; render(); loadPush(); loadStaff(); loadErrors(); if(window.hqPasskey) window.hqPasskey.load(); if(window.hqSmSetup){ window.hqSmSetup.bind($('hq-settings')); window.hqSmSetup.load(); } }
@@ -320,14 +325,17 @@
     try{ if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback); else fallback(); }catch(e){ fallback(); }
   }
 
-  async function saveTitle(){
-    if(role() !== 'admin' || S.titleBusy) return;
-    var v = String(($('st-title') || {}).value || '').trim().slice(0, 60);
-    if(v === String((S.staff || {}).title || '')){ toast('Job title saved'); return; }
+  // value: the new title (the React page passes it); the legacy page reads its own field.
+  async function saveTitle(value){
+    if(role() !== 'admin' || S.titleBusy) return false;
+    var v = String((value != null ? value : ($('st-title') || {}).value) || '').trim().slice(0, 60);
+    if(v === String((S.staff || {}).title || '')){ toast('Job title saved'); return true; }
     S.titleBusy = true; render();
+    var ok = true;
     try{ await HubDB.updateStaff(me().uid, { title: v || null }); S.staff = Object.assign({}, S.staff, { title: v }); toast('Job title saved'); }
-    catch(e){ toast('Couldn’t save your job title: ' + ((e && e.message) || 'try again'), false); }
+    catch(e){ ok = false; toast('Couldn’t save your job title: ' + ((e && e.message) || 'try again'), false); }
     S.titleBusy = false; render();
+    return ok;
   }
 
   // Ask the service worker for the newest release; when one is waiting, switch to it, then reload either way.
@@ -358,7 +366,7 @@
   document.addEventListener('click', function(e){
     var root = $('hq-settings'); if(!root || !root.contains(e.target)) return;
     var b = e.target.closest('button'); if(!b) return;
-    if(b.hasAttribute('data-st-theme')){ S.pick = b.getAttribute('data-st-theme'); var pt = { x: e.clientX || 0, y: e.clientY || 0 }; render(); if(window.hhSetThemeMode) window.hhSetThemeMode(S.pick, pt.x || pt.y ? pt : null); clearTimeout(S.pickT); S.pickT = setTimeout(function(){ S.pick = null; if(active()) render(); }, 900); return; }
+    if(b.hasAttribute('data-st-theme')){ S.pick = b.getAttribute('data-st-theme'); var pt = { x: e.clientX || 0, y: e.clientY || 0 }; render(); if(window.hhSetThemeMode) window.hhSetThemeMode(S.pick, pt.x || pt.y ? pt : null); clearTimeout(S.pickT); S.pickT = setTimeout(function(){ S.pick = null; if(active() || reactOn()) render(); }, 900); return; }
     if(b.hasAttribute('data-st-push')){
       if(!window.hhNotify) return;
       b.disabled = true;
@@ -378,12 +386,36 @@
     if(b.hasAttribute('data-st-err-copy')){ copyError(b); return; }
   });
   document.addEventListener('submit', function(e){ if(e.target && e.target.matches && e.target.matches('[data-st-title-form]')){ e.preventDefault(); saveTitle(); } });
-  document.addEventListener('hh-theme-change', function(){ if(active()) render(); });
+
+  // ---------- data for the React page (src/settings) ----------
+  // state() is a fresh copy each time something changed, so the page can compare it.
+  var snap = null;
+  document.addEventListener('hq:settings-changed', function(){ snap = null; });
+  window.hqSettings = {
+    state: function(){ return snap || (snap = { staff: S.staff, staffLoaded: S.staffLoaded, push: S.push, titleBusy: S.titleBusy, updating: S.updating, errs: S.errs, badgeMsg: S.badgeMsg || '' }); },
+    open: open,
+    version: version,
+    roleLabel: function(r){ return ROLE_LABELS[String(r || '').toLowerCase()] || 'Team member'; },
+    demo: demoOn,
+    saveTitle: saveTitle,
+    getLatest: getLatest,
+    testBadge: testBadge,
+    badgeHelp: badgeHelp,
+    // on: true / false. Resolves once the device answered and the status is read again.
+    push: function(on){ if(!window.hhNotify) return Promise.resolve(); return (on ? window.hhNotify.enable() : window.hhNotify.disable()).then(loadPush, loadPush); },
+    openBell: function(){ if(window.hhNotify && window.hhNotify.open) window.hhNotify.open(); },
+    setPassword: function(p){ return HubDB.setPassword(p); },
+    reloadErrors: function(){ S.errs = null; render(); return loadErrors(); },
+    errorDetails: errorDetails,
+    ago: ago,
+    signOut: function(){ if(typeof window.authSignOut === 'function') window.authSignOut(); }
+  };
+  document.addEventListener('hh-theme-change', function(){ if(active() || reactOn()) render(); });
   document.addEventListener('hh-notify-change', function(){ if(active()) loadPush(); });
-  document.addEventListener('hq-sm-setup-change', function(){ if(active()) render(); });
-  document.addEventListener('hq-passkey-change', function(){ if(active()) render(); });
+  document.addEventListener('hq-sm-setup-change', function(){ if(active() || reactOn()) render(); });
+  document.addEventListener('hq-passkey-change', function(){ if(active() || reactOn()) render(); });
   // Crossing 1024px swaps the phone layout (hero, switches) for the laptop one and back.
-  if(window.matchMedia){ var mq = window.matchMedia('(max-width: 1023px)'), onMq = function(){ if(active()) render(); }; if(mq.addEventListener) mq.addEventListener('change', onMq); else if(mq.addListener) mq.addListener(onMq); }
+  if(window.matchMedia){ var mq = window.matchMedia('(max-width: 1023px)'), onMq = function(){ if(active() || reactOn()) render(); }; if(mq.addEventListener) mq.addEventListener('change', onMq); else if(mq.addListener) mq.addListener(onMq); }
 
   // Open: render whenever the Settings screen becomes the active one, however it was reached.
   function watch(){
