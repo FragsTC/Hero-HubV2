@@ -1,4 +1,5 @@
 // Sidebar: the person, search, the main pages with their counts, the rest of the pages, and the team.
+// The look follows Tim's reference: a floating rounded panel, round avatars, tall rounded rows, one solid blue row.
 // Expanded (270px) or a 75px icon rail; which one is the same per-device setting the top bar's menu button flips.
 // Motion: transform and opacity only. The blue highlight is one element that springs between rows (layoutId).
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -61,19 +62,24 @@ function Row({ id, icon, label, count, active, mini, onGo, add, addLabel, onAdd,
     <div className={'sd-row' + (active ? ' is-on' : '')} data-sd-row={id}>
       {active && <m.span layoutId="sd-active" className="sd-row-bg" transition={SPRING} />}
       <m.button type="button" className="sd-row-b" onClick={onGo} aria-current={active ? 'page' : undefined} aria-label={say} whileTap={{ scale: 0.97 }} transition={SPRING} {...tip(label, n ? n + ' ' + (count.words || '') : '')}>
-        <Icon name={icon} size={20} />
+        <span className="sd-ic" aria-hidden="true"><Icon name={icon} size={22} />{n > 0 && count.urgent && <i className="sd-ping" />}</span>
         {!mini && <span className="sd-row-t">{label}</span>}
         {n > 0 && <b className={'sd-n' + (count.urgent ? ' is-urgent' : '')} aria-hidden="true">{short(n)}</b>}
       </m.button>
       {!mini && onPin && <m.button type="button" className={'sd-mini-b sd-pin' + (pinned ? ' is-on' : '')} onClick={onPin} aria-pressed={!!pinned} aria-label={(pinned ? 'Unpin ' : 'Pin ') + label} title={(pinned ? 'Unpin ' : 'Pin ') + label} whileTap={{ scale: 0.9 }} transition={SPRING}><Icon name="pin" size={14} /></m.button>}
-      {!mini && add && <m.button type="button" className="sd-mini-b sd-add" onClick={onAdd} aria-label={addLabel} title={addLabel} whileTap={{ scale: 0.9 }} transition={SPRING}><Icon name="plus" size={15} /></m.button>}
+      {!mini && add && <m.button type="button" className="sd-mini-b sd-add" onClick={onAdd} aria-label={addLabel} title={addLabel} whileTap={{ scale: 0.9 }} transition={SPRING}><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M8 3.5v9M3.5 8h9" /></svg></m.button>}
     </div>
   );
 }
 
 export function Sidebar() {
-  const { user, signedIn } = useAuth();
+  const auth = useAuth();
   useNavTick();
+  // The legacy sign-in is the source of truth; read it directly too, so a late or missed auth event can't leave
+  // this menu empty.
+  const legacy = window.authUser && (window.authUser.uid || window.authUser.username) ? window.authUser : null;
+  const user = auth.user || legacy;
+  const signedIn = !!(user && (auth.signedIn || legacy));
   const online = usePresence();
   const staff = useStaff(user && user.uid);
   const [all, setAll] = useState(false);
@@ -83,7 +89,13 @@ export function Sidebar() {
   const who = useRef(null);
 
   const onlineIds = useMemo(() => { const o = {}; (online || []).forEach(p => { o[p.uid] = true; }); return o; }, [online]);
-  if (!signedIn || !user || !N) return null;
+  const ready = !!(signedIn && user && N);
+  // The old menu is hidden only while this one is really drawn.
+  useEffect(() => {
+    document.documentElement.classList.toggle('hq-rside-on', ready);
+    return () => document.documentElement.classList.remove('hq-rside-on');
+  }, [ready]);
+  if (!ready) return null;
 
   const cur = N.current();
   const pages = N.pages(), byId = {}; pages.forEach(p => { byId[p.id] = p; });
@@ -94,15 +106,15 @@ export function Sidebar() {
   const MAIN = ['boards', 'teamchat', 'announcements'];
   const lead = [{ id: 'home', label: 'Dashboard', icon: 'home', go: go('home') }];
   if (byId.boards) lead.push({ id: 'boards', label: byId.boards.label, icon: byId.boards.icon, go: go('boards'), add: true, addLabel: 'New task', onAdd: () => N.newTask() });
-  lead.push({ id: '__bell', label: 'Notifications', icon: 'bell', go: () => { if (window.hhNotify) window.hhNotify.togglePanel(); }, count: { n: bellN, words: 'unread' } });
+  lead.push({ id: '__bell', label: 'Notifications', icon: 'bell', go: () => { if (window.hhNotify) window.hhNotify.togglePanel(); }, count: { n: bellN, words: 'unread', urgent: bellN > 0 } });
   if (byId.teamchat) lead.push({ id: 'teamchat', label: byId.teamchat.label, icon: byId.teamchat.icon, go: go('teamchat'), add: true, addLabel: 'New message', onAdd: () => N.newMessage() });
   if (byId.announcements) lead.push({ id: 'announcements', label: byId.announcements.label, icon: byId.announcements.icon, go: go('announcements') });
 
-  // Then the person's pins and the everyday work pages, once each.
+  // Then the pages the person pinned. Everything else is one click away under All pages.
   const seen = {}; MAIN.forEach(k => { seen[k] = 1; });
   const pins = N.pins();
   const quick = [];
-  pins.concat(N.work()).forEach(id => { if (byId[id] && !seen[id]) { seen[id] = 1; quick.push(byId[id]); } });
+  pins.forEach(id => { if (byId[id] && !seen[id]) { seen[id] = 1; quick.push(byId[id]); } });
   const rest = pages.filter(p => !seen[p.id]);
   const groups = []; rest.forEach(p => { let g = groups.filter(x => x.name === p.group)[0]; if (!g) { g = { name: p.group, list: [] }; groups.push(g); } g.list.push(p); });
   const restN = rest.reduce((s, p) => s + (N.count(p.id).n || 0), 0);
@@ -124,23 +136,23 @@ export function Sidebar() {
           {!mini && <span className="sd-me-t"><b>{user.username}</b><small>{roleWord(user.role)}</small></span>}
         </button>
         <m.button type="button" className="sd-fold" onClick={() => N.setMini(!mini)} aria-label={mini ? 'Expand menu' : 'Collapse menu'} aria-expanded={!mini} whileTap={{ scale: 0.92 }} transition={SPRING} {...bindTip('Expand menu')}>
-          <m.span className="sd-fold-i" animate={{ rotate: mini ? 180 : 0 }} transition={SPRING}><Icon name="chevron-left" size={16} /></m.span>
+          <m.span className="sd-fold-i" animate={{ rotate: mini ? 180 : 0 }} transition={SPRING}><Icon name="chevron-left" size={18} /></m.span>
         </m.button>
       </header>
 
       <m.button type="button" className="sd-search" onClick={() => N.search()} aria-label="Search" whileTap={{ scale: 0.98 }} transition={SPRING} {...bindTip('Search', 'Ctrl K')}>
-        <Icon name="search" size={18} />{!mini && <><span>Search</span><kbd>Ctrl K</kbd></>}
+        <Icon name="search" size={20} />{!mini && <span>Search</span>}
       </m.button>
 
       <div className="sd-scroll">
         <nav className="sd-nav" aria-label="Pages">
           {lead.map(row)}
-          {quick.length > 0 && <p className="sd-cap">{mini ? <i /> : 'Pinned and work'}</p>}
+          {quick.length > 0 && <p className="sd-cap">{mini ? <i /> : 'Pinned'}</p>}
           {quick.map(p => row({ id: p.id, label: p.label, icon: p.icon, pinned: pins.indexOf(p.id) >= 0, onPin: () => N.togglePin(p.id) }))}
           {rest.length > 0 && (
             <div className={'sd-row sd-all' + (all ? ' is-open' : '')}>
               <m.button type="button" className="sd-row-b" onClick={() => (mini ? N.search() : setAll(v => !v))} aria-expanded={mini ? undefined : all} whileTap={{ scale: 0.97 }} transition={SPRING} {...bindTip('All pages')}>
-                <Icon name="apps" size={20} />
+                <Icon name="apps" size={22} />
                 {!mini && <span className="sd-row-t">All pages</span>}
                 {!all && restN > 0 && <b className="sd-n" aria-hidden="true">{short(restN)}</b>}
                 {!mini && <m.span className="sd-chev" animate={{ rotate: all ? 180 : 0 }} transition={SPRING}><Icon name="chevron-down" size={16} /></m.span>}
@@ -169,11 +181,11 @@ export function Sidebar() {
             </div>
             <ul>
               {team.map(p => (
-                <li key={p.uid} className="sd-person" data-sd-person={p.uid}>
-                  <m.button type="button" className="sd-person-b" onClick={() => N.message(p.uid)} aria-label={'Message ' + p.name + ', ' + (p.on ? 'online' : 'offline')} whileTap={{ scale: 0.97 }} transition={SPRING} {...bindTip(p.name, p.on ? 'Online' : 'Offline')}>
+                <li key={p.uid} className={'sd-person' + (p.on ? ' is-on' : '')} data-sd-person={p.uid}>
+                  <m.button type="button" className="sd-person-b" onClick={() => N.message(p.uid)} aria-label={'Message ' + p.name + ', ' + (p.on ? 'online' : 'offline')} whileTap={{ scale: 0.97 }} transition={SPRING} title={mini ? undefined : (p.on ? 'Online' : 'Offline') + '. Message ' + p.name} {...bindTip(p.name, p.on ? 'Online' : 'Offline')}>
                     <span className="sd-av">{initials(p.name)}<i className={'sd-dot' + (p.on ? ' is-on' : '')} /></span>
-                    {!mini && <span className="sd-person-t"><b>{p.name}</b><small>{p.on ? 'Online' : p.role || 'Offline'}</small></span>}
-                    {!mini && <span className="sd-act" aria-hidden="true"><Icon name="messages" size={15} /></span>}
+                    {!mini && <span className="sd-person-t">{p.name}</span>}
+                    {!mini && <span className="sd-act" aria-hidden="true"><Icon name="messages" size={18} /></span>}
                   </m.button>
                 </li>
               ))}

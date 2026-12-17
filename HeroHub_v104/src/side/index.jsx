@@ -10,7 +10,7 @@ import { Sidebar } from './Sidebar.jsx';
 import './side.css';
 
 const KEY = 'hq-nav';
-let root = null;
+let root = null, tries = 0;
 
 function mode() {
   try {
@@ -21,7 +21,9 @@ function mode() {
 }
 function apply(m) {
   document.documentElement.classList.toggle('hq-rside', m === 'new');
-  if (m !== 'new' || root || !window.hqNav) return;
+  if (m !== 'new' || root) return;
+  // js/layout.js can still be starting: look again shortly rather than give up (the old menu stays until then).
+  if (!window.hqNav) { if (tries++ < 80) setTimeout(() => apply(mode()), 250); return; }
   const el = document.createElement('div'); el.id = 'hq-side-root';
   document.body.appendChild(el);
   root = createRoot(el);
