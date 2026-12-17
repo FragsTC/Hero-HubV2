@@ -240,6 +240,8 @@
     } else
     root.innerHTML = heroHtml() + '<div class="st-grid"><div class="st-col">' + appearanceHtml() + pushHtml() + signInHtml() + '</div><div class="st-col">' + profileHtml() + aboutHtml() + '</div></div>' + errorsHtml() + smHtml() +
       '';
+    // The Quick button's card is React (src/quick): put its element back after each redraw.
+    if(window.hqQuick && window.hqQuick.placeSettings) try{ window.hqQuick.placeSettings(root); }catch(e){}
     // The theme toggle's thumb slides from the last choice shown to the new one.
     var sg = root.querySelector('.st-seg');
     if(sg){ var to = +sg.getAttribute('data-i'); if(S.segShown != null && S.segShown !== to){ sg.style.setProperty('--i', S.segShown); void sg.offsetWidth; sg.style.setProperty('--i', to); } S.segShown = to; }

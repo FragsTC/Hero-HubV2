@@ -65,10 +65,10 @@ function startSide() {
     .catch(e => console.warn('Hero HQ: the new sidebar did not load; the previous menu is showing', e));
 }
 
-// The floating toolbar dock and the W / C / U / T / K page keys, on their own like the sidebar.
-function startDock() {
-  import('./dock/index.jsx').then(dock => { shell.dock = dock.startDock(); })
-    .catch(e => console.warn('Hero HQ: the toolbar dock did not load', e));
+// The floating Quick button and its Settings card, on their own like the sidebar.
+function startQuick() {
+  import('./quick/index.jsx').then(q => { shell.quick = q.startQuick(); })
+    .catch(e => console.warn('Hero HQ: the Quick button did not load', e));
 }
 
 // The Time off page draws inside its legacy screen the same way, with ?timeoff=old as the per-device way back.
@@ -112,7 +112,7 @@ function start() {
     startTrucks(shell);
     startPoints(shell);
     startSide();
-    startDock();
+    startQuick();
     startTimeOff();
     shell.upsells = startUpsells();
     startCal();
