@@ -50,7 +50,7 @@ const CASES = {
     const d = await open(browser, base + '?demo=tech');
     const got = await cards(d.page);
     const myday = await d.page.locator('[data-rh-card="myday"]').innerText();
-    await d.page.locator('[data-rh-card="checks"] [data-rh-row] .rh-row-top').first().click();
+    await d.page.locator('[data-rh-card="checks"] [data-rh-row]').first().click();
     await d.page.waitForTimeout(600);
     const acts = await d.page.locator('[data-rh-card="checks"] .rh-acts').innerText();
     await shot(d.page, 'tech');
@@ -79,15 +79,20 @@ const CASES = {
   // Mark a check received from Home: it leaves the card and the total drops.
   async receive_check(browser, base) {
     const d = await open(browser, base + '?demo');
-    const dots = () => d.page.locator('[data-rh-card="checks"] .rh-checkdot').count();
+    const card = d.page.locator('[data-rh-card="checks"]');
+    const dots = () => card.locator('[data-rh-out]').getAttribute('data-rh-out').then(Number);
     const before = await dots();
-    const first = d.page.locator('[data-rh-card="checks"] [data-rh-row]').first();
-    await first.locator('.rh-row-top').click();
+    // Pick the second check: the highlight moves to it and the inspector shows that check.
+    const second = card.locator('[data-rh-row]').nth(1), id = await second.getAttribute('data-rh-row');
+    await second.click();
     await d.page.waitForTimeout(500);
-    await first.getByRole('button', { name: 'Mark received' }).click();
+    const picked = await card.evaluate((c, id) => ({ on: c.querySelectorAll('.rh-crow.is-on').length, row: (c.querySelector('.rh-crow.is-on') || {}).dataset.rhRow === id, insp: (c.querySelector('[data-rh-insp]') || {}).dataset.rhInsp === id }), id);
+    await card.getByRole('button', { name: 'Mark received' }).click();
     await d.page.waitForTimeout(1500);
-    const after = await dots();
+    const after = await dots(), undo = await card.locator('.rh-insp.is-done').getByRole('button', { name: /^Undo/ }).count();
     await d.close();
+    check(picked.on === 1 && picked.row && picked.insp, 'picking a check: ' + JSON.stringify(picked));
+    check(undo === 1, 'no Undo in the inspector after marking received');
     check(before > 1 && after === before - 1, 'checks out ' + before + ' -> ' + after);
     check(!d.errors.length, d.errors.join(' | '));
   },
@@ -179,19 +184,26 @@ const CASES = {
         hourly: { time, weather_code: c, temperature_2m: t, precipitation_probability: pop, wind_gusts_10m: g },
         daily: { time: [0, 1, 2].map(i => iso(new Date(now.getTime() + i * 86400000)).slice(0, 10)), weather_code: [code, 61, 0], temperature_2m_max: [55, 50, 60], temperature_2m_min: [40, 38, 37] } }, false);
     }, code);
-    const sky = () => d.page.evaluate(() => { const e = document.querySelector('[data-rh-sky]'); return e ? { s: e.getAttribute('data-rh-sky'), bg: getComputedStyle(e).backgroundImage, anim: getComputedStyle(e.querySelector('.rh-wx-sheen')).animationName,
+    const sky = () => d.page.evaluate(() => { const e = document.querySelector('[data-rh-sky]'); return e ? { s: e.getAttribute('data-rh-sky'), bg: getComputedStyle(e).backgroundImage, anim: getComputedStyle(e).animationName, days: document.querySelectorAll('.rh-wx-days li').length, cues: document.querySelectorAll('.rh-wx-cues li').length,
       hi: document.querySelectorAll('.rh-wx-hours li.is-hi').length } : null; });
     // The legacy loader can repaint "no forecast" while its own fetch fails here, so paint until the card has it.
     const until = async (code, word) => { for (let i = 0; i < 8; i++) { await paint(code); await d.page.waitForTimeout(600); const v = await sky(); if (v && v.s.indexOf(word) === 0) return v; } return sky(); };
     const clear = await until(0, 'clear'), storm = await until(95, 'storm');
-    const rings = await d.page.evaluate(() => ({ ups: document.querySelector('[data-rh-card="ups"] .rh-ring-mid').textContent, chk: document.querySelector('[data-rh-card="checks"] .rh-ring-mid').textContent,
-      key: document.querySelectorAll('[data-rh-card="checks"] .rh-bands > div').length, month: document.querySelectorAll('[data-rh-card="ups"] .rh-month-day').length, say: document.querySelector('[data-rh-card="ups"] .rh-month-say').textContent }));
+    // Upsells: a big figure, a period switch, and columns with exactly one picked out; switching period redraws them.
+    const ups = () => d.page.evaluate(() => { const c = document.querySelector('[data-rh-card="ups"]'); return { fig: c.querySelector('[data-rh-fig] .rh-big').textContent, cols: c.querySelectorAll('.rh-col').length,
+      on: c.querySelectorAll('.rh-col.is-on').length, tag: (c.querySelector('.rh-col-tag') || {}).textContent || '', say: c.querySelector('.rh-cols-say').textContent,
+      loops: [...c.querySelectorAll('*')].filter(e => getComputedStyle(e).animationIterationCount === 'infinite').length }; });
+    const month = await ups();
+    await d.page.locator('[data-rh-card="ups"]').getByRole('tab', { name: 'Week' }).click();
+    await d.page.waitForTimeout(500);
+    const week = await ups();
     await d.close();
     check(clear && /^clear /.test(clear.s) && storm && /^storm /.test(storm.s) && clear.bg !== storm.bg, 'sky ' + JSON.stringify([clear && clear.s, storm && storm.s]));
     check(clear.hi === 0 && storm.hi > 0, 'rain hours highlighted: clear ' + clear.hi + ', storm ' + storm.hi);
-    check(storm.anim === 'none', 'the sheen still moves with reduce motion on: ' + storm.anim);
-    check(!/\u2014/.test(rings.ups) && /\d/.test(rings.ups) && /\d/.test(rings.chk), 'ring middles: ' + JSON.stringify(rings));
-    check(rings.key === 3 && rings.month >= 28 && rings.say.length > 10, 'labels: ' + JSON.stringify(rings));
+    check(storm.anim === 'none', 'the weather panel animates: ' + storm.anim);
+    check(storm.days >= 2 && storm.cues === 3, 'weather layout: ' + JSON.stringify(storm));
+    check(/\$\d/.test(month.fig) && month.cols >= 4 && month.cols <= 6 && week.cols === 7, 'upsell columns: ' + JSON.stringify([month, week]));
+    check(month.on <= 1 && (month.on === 0 || /\$\d/.test(month.tag)) && month.say.length > 10 && month.loops === 0, 'upsell highlight: ' + JSON.stringify(month));
     check(!d.errors.length, d.errors.join(' | '));
   },
   // ?home=old shows the previous Home on this device; the switch brings the new one back without a reload.

@@ -1,36 +1,46 @@
-// Checks collected at jobs that the office has not received yet. One dot per check, coloured by how long it has been
-// out. Managers mark one received from here (with Undo); a tech sees the checks they still have to turn in.
-import React, { useMemo, useState } from 'react';
+// Checks collected at jobs that the office has not received yet, as a list and an inspector: pick a check on the left,
+// read it and act on it on the right (underneath on a narrow card). Managers mark one received in one tap, with Undo
+// in the same place; a tech sees the checks they still have to turn in.
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence } from 'motion/react';
 import * as m from 'motion/react-m';
 import { useAuth } from '../../shell/AuthContext.jsx';
 import { mutate, reload, useResource } from '../data/resource.js';
 import { checksOut, receiveCheck } from '../data/loaders.js';
 import { go, snack } from '../data/legacy.js';
-import { Button, Card, Icon, LinkButton, Loading, Ring, Row, SPRING, Stale, Ticker } from '../ui/index.jsx';
+import { Avatar, Button, Card, Icon, LinkButton, Loading, Pills, Ring, SPRING, Stale, Ticker } from '../ui/index.jsx';
 import { useSize } from '../sizes.jsx';
 import { daysBetween, errText, firstName, money, plural, shortDate, ymd } from '../util.js';
 
 function age(c, t) { return Math.max(0, daysBetween(c.date || t, t)); }
 function tone(c, t) { return c.remindOn && c.remindOn < t ? 'bad' : age(c, t) >= 7 ? 'warn' : 'ok'; }
+const out = (c, t) => (age(c, t) === 0 ? 'Today' : age(c, t) === 1 ? '1 day out' : age(c, t) + ' days out');
+const BADGE = { bad: 'Overdue', warn: '7+ days', ok: 'Recent' };
+const FADE = { duration: 0.16, ease: 'easeOut' };
 
 export function Checks({ area }) {
   const { user, isManager } = useAuth();
-  const size = useSize(area), max = size === 's' ? 3 : size === 'm' ? 4 : 7;
+  const size = useSize(area);
+  const phone = typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 719px)').matches;
+  const max = size === 's' ? 3 : phone ? 4 : size === 'm' ? 5 : 6;   // a phone is one column whatever the size, so keep the list short there
   const state = useResource(checksOut);
-  const [open, setOpen] = useState(null);
+  const [pick, setPick] = useState(null);
+  const [filter, setFilter] = useState('all');
   const [busy, setBusy] = useState(null);
+  const [done, setDone] = useState(null);      // the check just marked received, kept in the inspector so Undo is right there
+  const doneTimer = useRef(0);
+  useEffect(() => () => clearTimeout(doneTimer.current), []);
   const t = ymd();
-  const rows = useMemo(() => (state.data || []).filter(c => isManager || c.by === user.uid)
+  const all = useMemo(() => (state.data || []).filter(c => isManager || c.by === user.uid)
     .sort((a, b) => (tone(b, t) === 'bad') - (tone(a, t) === 'bad') || age(b, t) - age(a, t)), [state.data, isManager, user.uid, t]);
-  const sum = rows.reduce((a, c) => a + c.amount, 0);
-  const late = rows.filter(c => tone(c, t) === 'bad').length;
-  const band = k => rows.filter(c => tone(c, t) === k);
-  const bands = [['ok', '0 to 6 days'], ['warn', '7+ days'], ['bad', 'Overdue']].map(k => k.concat([band(k[0]).length, band(k[0]).reduce((a, c) => a + c.amount, 0)]));
-  const oldest = rows.reduce((a, c) => Math.max(a, age(c, t)), 0);
-  // Who is holding checks, most money first (managers only).
-  const holders = useMemo(() => { const by = {}; rows.forEach(c => { const k = c.byName || ''; const h = by[k] = by[k] || { name: k, n: 0, sum: 0, late: 0 }; h.n++; h.sum += c.amount; if (tone(c, t) === 'bad') h.late++; });
-    return Object.values(by).sort((a, b) => b.sum - a.sum); }, [rows, t]);
+  const n = k => all.filter(c => tone(c, t) === k).length;
+  const late = n('bad');
+  const rows = filter === 'all' ? all : all.filter(c => tone(c, t) === filter);
+  const shown = rows.slice(0, max).concat(rows.slice(max).filter(c => c.id === pick));
+  const sel = done ? null : rows.find(c => c.id === pick) || rows[0] || null;
+  const sum = all.reduce((a, c) => a + c.amount, 0);
+  // A filter that has emptied (its last check was received) falls back to All.
+  useEffect(() => { if (filter !== 'all' && all.length && !rows.length) setFilter('all'); }, [filter, all.length, rows.length]);
 
   async function receive(c) {
     setBusy(c.id);
@@ -38,19 +48,28 @@ export function Checks({ area }) {
     mutate(checksOut, d => d.filter(x => x.id !== c.id));
     try {
       await receiveCheck(c.id);
-      snack('Marked ' + money(c.amount) + ' from ' + (c.customer || 'the customer') + ' received', { action: 'Undo', ms: 6000, onAction: () => {
-        receiveCheck(c.id, true).then(() => reload(checksOut)).catch(e => snack('Couldn\u2019t undo. ' + errText(e), { kind: 'error' }));
-      } });
+      setDone(c); setPick(null);
+      clearTimeout(doneTimer.current);
+      doneTimer.current = setTimeout(() => setDone(null), 8000);
+      snack('Marked ' + money(c.amount) + ' from ' + (c.customer || 'the customer') + ' received', { action: 'Undo', ms: 6000, onAction: () => undo(c) });
     } catch (e) {
       mutate(checksOut, () => before);
       snack('That didn\u2019t save. ' + errText(e), { kind: 'error' });
     } finally { setBusy(null); }
   }
+  function undo(c) {
+    clearTimeout(doneTimer.current); setDone(null); setBusy(c.id);
+    receiveCheck(c.id, true).then(() => { setPick(c.id); return reload(checksOut); }).catch(e => snack('Couldn\u2019t undo. ' + errText(e), { kind: 'error' })).then(() => setBusy(null));
+  }
+  const choose = id => { clearTimeout(doneTimer.current); setDone(null); setPick(id); };
+  const openCheck = c => go('checks', () => { if (window.hqChecks && window.hqChecks.open) window.hqChecks.open(c.id); });
 
   const first = state.data === undefined;
+  const filters = [{ id: 'all', label: 'All', n: all.length }, { id: 'bad', label: 'Overdue', n: n('bad') }, { id: 'warn', label: '7+ days', n: n('warn') }, { id: 'ok', label: 'Recent', n: n('ok') }]
+    .filter(f => f.id === 'all' || f.n > 0);
   return (
     <Card area={area} title={isManager ? 'Checks' : 'My checks'} icon="cheque" count={late} tone={late ? 'alert' : ''} action={<LinkButton onClick={() => go('checks')}>Open</LinkButton>}>
-      {first ? <Loading /> : !rows.length ? (
+      {first ? <Loading /> : !all.length && !done ? (
         // Nothing out: a closed green ring and one line, so the card still reads as a finished state.
         <div className="rh-hero is-done">
           <Ring value={1} max={1} size={104} stroke={10} label="Every check has been received"><Icon name="tick" size={34} /></Ring>
@@ -61,65 +80,79 @@ export function Checks({ area }) {
           </div>
         </div>
       ) : (
-        <div className="rh-split">
-          <div className="rh-split-a">
-            <div className="rh-hero">
-              {/* The ring is the share of checks that are not overdue; the middle is how many are out. */}
-              <Ring value={rows.length - late} max={rows.length} size={104} stroke={10} color="var(--rh-ok)" label={plural(rows.length, 'check') + ' out, ' + late + ' overdue'}>
-                <b className="rh-ring-n">{rows.length}</b><small className="rh-ring-l">{rows.length === 1 ? 'check' : 'checks'}</small>
-              </Ring>
-              <div className="rh-hero-text">
-                <Ticker value={sum} format={n => money(n)} className="rh-big" />
-                <small>{isManager ? 'not received yet' : 'to turn in'}</small>
-                {late ? <small className="rh-bad-t">{late} overdue</small> : <small className="rh-dim">None overdue</small>}
+        <div className="rh-md" data-rh-out={all.length}>
+          <div className="rh-md-list">
+            <div className="rh-fig-row">
+              <div className="rh-fig">
+                <Ticker value={sum} format={v => money(v)} className="rh-big" />
+                <small>{plural(all.length, 'check')} {isManager ? 'not received yet' : 'to turn in'}{late ? <b className="rh-bad-t"> · {late} overdue</b> : null}</small>
               </div>
+              {filters.length > 2 && <Pills id={'checks-' + area} label="Show checks by age" options={filters} value={filter} onChange={f => { setFilter(f); choose(null); }} />}
             </div>
-            <div className="rh-dots is-checks" role="group" aria-label={plural(rows.length, 'check') + ' out. Pick one to open it.'}>
-              {rows.slice(0, 40).map((c, i) => (
-                <m.button type="button" key={c.id} className={'rh-checkdot is-' + tone(c, t) + (open === c.id ? ' is-on' : '')} aria-label={money(c.amount) + ' from ' + c.customer + ', out ' + plural(age(c, t), 'day')}
-                  title={(c.customer || 'Check') + ', ' + money(c.amount) + ', out ' + plural(age(c, t), 'day')}
-                  onClick={() => setOpen(open === c.id ? null : c.id)} layout initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }} whileTap={{ scale: 0.85 }}
-                  transition={Object.assign({}, SPRING, { delay: Math.min(0.3, i * 0.02) })} />
-              ))}
-            </div>
-            {/* How old the money is: one tile per age band, with the count and the dollars in it. */}
-            <dl className="rh-bands" aria-label="Checks by age">
-              {bands.map(k => (
-                <div key={k[0]} className={'is-' + k[0] + (k[2] ? '' : ' is-none')}><dt><i className={'rh-dot is-' + k[0]} />{k[1]}</dt><dd>{k[2]}</dd><small>{k[2] ? money(k[3]) : 'None'}</small></div>
-              ))}
-            </dl>
-          </div>
-          <div className="rh-split-b">
-            <ul className="rh-list">
+            <ul className="rh-crows" aria-label="Checks out. Pick one to see it.">
               <AnimatePresence initial={false} mode="popLayout">
-                {rows.slice(0, max).concat(rows.slice(max).filter(c => c.id === open)).map(c => (
-                  <Row key={c.id} id={c.id} open={open === c.id} onToggle={() => setOpen(open === c.id ? null : c.id)} tone={tone(c, t) === 'bad' ? 'bad' : ''}
-                    lead={<span className={'rh-dot is-' + tone(c, t)} />} title={c.customer || 'Check'}
-                    meta={(isManager && c.byName ? firstName(c.byName) + ' \u00b7 ' : '') + (age(c, t) === 0 ? 'Today' : 'Out ' + plural(age(c, t), 'day'))}
-                    end={<b className="rh-amt">{money(c.amount)}</b>}>
-                    <dl className="rh-facts">
-                      <div><dt>Amount</dt><dd>{money(c.amount, true)}</dd></div>
-                      {c.no && <div><dt>Check number</dt><dd>{c.no}</dd></div>}
-                      {c.date && <div><dt>Collected</dt><dd>{shortDate(c.date)}{c.byName ? ' by ' + c.byName : ''}</dd></div>}
-                      {c.remindOn && <div><dt>Remind on</dt><dd>{shortDate(c.remindOn)}</dd></div>}
-                      {c.note && <div><dt>Note</dt><dd>{c.note}</dd></div>}
-                    </dl>
-                    <div className="rh-acts">
-                      {isManager && <Button icon="check" busy={busy === c.id} onClick={() => receive(c)}>Mark received</Button>}
-                      <Button kind="ghost" onClick={() => go('checks', () => { if (window.hqChecks && window.hqChecks.open) window.hqChecks.open(c.id); })}>Open check</Button>
-                    </div>
-                  </Row>
-                ))}
+                {shown.map(c => {
+                  const on = !!sel && sel.id === c.id, k = tone(c, t);
+                  return (
+                    <m.li key={c.id} layout="position" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, x: 24 }} transition={SPRING}>
+                      <button type="button" aria-pressed={on} data-rh-row={c.id} className={'rh-crow' + (on ? ' is-on' : '')} onClick={() => choose(c.id)}>
+                        {on && <m.span layoutId={'rh-crow-' + area} className="rh-crow-bg" transition={SPRING} />}
+                        <Avatar name={isManager ? c.byName : c.customer} />
+                        <span className="rh-crow-text"><b>{c.customer || 'Check'}</b><small>{(isManager && c.byName ? firstName(c.byName) + ' \u00b7 ' : '') + out(c, t)}</small></span>
+                        <span className={'rh-badge is-' + k}><i />{BADGE[k]}</span>
+                        <b className="rh-amt">{money(c.amount)}</b>
+                      </button>
+                    </m.li>
+                  );
+                })}
               </AnimatePresence>
             </ul>
-            {rows.length > max && <button type="button" className="rh-more" onClick={() => go('checks')}>{rows.length - max} more on the Checks page</button>}
-            {isManager && holders.length > 0 && (size !== 's' || rows.length <= 2) && (
-              <div className="rh-holders">
-                <h3 className="rh-sub">Who has them<span>Oldest out {plural(oldest, 'day')}</span></h3>
-                <ul>{holders.slice(0, size === 's' ? 3 : 5).map(h => <li key={h.name}><b>{firstName(h.name) || 'Unknown'}</b><span>{plural(h.n, 'check')}{h.late ? <em> · {h.late} overdue</em> : null}</span><i>{money(h.sum)}</i></li>)}</ul>
-              </div>
-            )}
-            {!isManager && <p className="rh-note"><Icon name="info" size={15} />Hand these in at the office. A manager marks each one received.</p>}
+            {rows.length > shown.length && <button type="button" className="rh-more" onClick={() => go('checks')}>{rows.length - shown.length} more on the Checks page</button>}
+          </div>
+          <div className="rh-md-pane" aria-live="polite">
+            <AnimatePresence mode="wait" initial={false}>
+              {done ? (
+                <m.div key="done" className="rh-insp is-done" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={FADE}>
+                  <span className="rh-insp-tick"><Icon name="tick" size={26} /></span>
+                  <b>{money(done.amount, true)} received</b>
+                  <small>{done.customer || 'Check'}{done.no ? ' \u00b7 check ' + done.no : ''}</small>
+                  <div className="rh-acts"><Button kind="ghost" busy={busy === done.id} onClick={() => undo(done)} label={'Undo marking ' + (done.customer || 'this check') + ' received'}>Undo</Button></div>
+                </m.div>
+              ) : sel ? (
+                <m.div key={sel.id} className="rh-insp" data-rh-insp={sel.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={FADE}>
+                  <div className="rh-insp-head">
+                    <div><small>Check{sel.no ? ' ' + sel.no : ''}</small><b>{sel.customer || 'Check'}</b></div>
+                    <span className={'rh-badge is-solid is-' + tone(sel, t)}><i />{BADGE[tone(sel, t)]}</span>
+                  </div>
+                  <dl className="rh-tiles">
+                    <div><dt>Collected</dt><dd>{sel.date ? shortDate(sel.date) : 'No date'}</dd><small>{sel.byName ? 'by ' + firstName(sel.byName) : '\u00a0'}</small></div>
+                    <div><dt>Out</dt><dd>{plural(age(sel, t), 'day')}</dd><small>{age(sel, t) >= 7 ? 'Over a week' : 'Under a week'}</small></div>
+                    <div className={tone(sel, t) === 'bad' ? 'is-bad' : ''}><dt>Remind on</dt><dd>{sel.remindOn ? shortDate(sel.remindOn) : 'Not set'}</dd><small>{sel.remindOn ? (sel.remindOn < t ? 'Passed' : 'Coming up') : '\u00a0'}</small></div>
+                  </dl>
+                  {sel.note && <p className="rh-insp-note">{sel.note}</p>}
+                  {isManager && sel.byName && (() => {
+                    const also = all.filter(c => c.byName === sel.byName && c.id !== sel.id);
+                    return (
+                      <div className="rh-insp-also">
+                        <h3 className="rh-sub">{also.length ? 'Also with ' + firstName(sel.byName) : firstName(sel.byName) + ' has no other checks out'}{also.length > 0 && <span>{money(also.reduce((x, c) => x + c.amount, 0))}</span>}</h3>
+                        {also.length > 0 && <ul>{also.slice(0, 3).map(c => (
+                          <li key={c.id}><button type="button" onClick={() => { setFilter('all'); choose(c.id); }}><i className={'rh-dot is-' + tone(c, t)} /><b>{c.customer || 'Check'}</b><span>{out(c, t)}</span><em>{money(c.amount)}</em></button></li>
+                        ))}</ul>}
+                      </div>
+                    );
+                  })()}
+                  {!isManager && <p className="rh-insp-note"><Icon name="info" size={15} />Hand this in at the office. A manager marks it received.</p>}
+                  {isManager && <button type="button" className="rh-more rh-insp-open" onClick={() => openCheck(sel)}>Open this check</button>}
+                  <div className="rh-insp-foot">
+                    <div><small>Amount</small><b>{money(sel.amount, true)}</b></div>
+                    <div className="rh-acts">
+                      {isManager ? <Button icon="check" busy={busy === sel.id} onClick={() => receive(sel)}>Mark received</Button>
+                        : <Button kind="ghost" onClick={() => openCheck(sel)}>Open check</Button>}
+                    </div>
+                  </div>
+                </m.div>
+              ) : null}
+            </AnimatePresence>
           </div>
         </div>
       )}

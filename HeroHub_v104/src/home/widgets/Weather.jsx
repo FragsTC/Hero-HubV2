@@ -1,8 +1,9 @@
 // Work weather: what the sky means for outside work. The forecast itself is still fetched and cached by the legacy
 // weather code (so it works with no signal); this card reads that and draws it.
-// The panel at the top takes its colour from the sky right now: clear, partly cloudy, cloudy, fog, rain, snow or
-// storms, by day, around sunrise and sunset, and at night. Two still layers sit on the colour: a soft glow and a fine
-// texture (stars at night, rain lines, a dot grid by day). Nothing loops; the glow slides once when the sky changes.
+// One compact module at the top: place, temperature and conditions, the cues that matter outside (wind, rain, high
+// and low) and the next hours from Now. A plain list of days sits under it, or beside it on a wide card.
+// The module takes one calm colour from the sky right now (clear, cloudy, rain, storms; day, dusk or night). Nothing
+// loops, and there is no glow or texture on it any more.
 import React, { useEffect, useState } from 'react';
 import * as m from 'motion/react-m';
 import { useWeather } from '../data/legacy.js';
@@ -56,6 +57,15 @@ function calls(w) {
   return out;
 }
 
+// Small line icons for the cues, drawn here so they match the thin moon.
+const Cue = ({ d, children }) => (
+  <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>{children}</li>
+);
+const WIND = 'M3 9h10.5a2.5 2.5 0 1 0-2.4-3.2M3 14h15a2.5 2.5 0 1 1-2.4 3.2M3 19h6';
+const DROP = 'M12 3.5c3.2 3.6 5.5 6.6 5.5 9.6a5.5 5.5 0 0 1-11 0c0-3 2.3-6 5.5-9.6Z';
+const TEMP = 'M12 4v9.5M9.5 6.5a2.5 2.5 0 0 1 5 0v7.2a4 4 0 1 1-5 0Z';
+const wetWord = c => { const n = Number(c); return n >= 95 ? 'Storms' : (n >= 71 && n <= 77) || n === 85 || n === 86 ? 'Snow' : 'Rain'; };
+
 export function Weather({ area }) {
   const wx = useWeather();
   const size = useSize(area);
@@ -69,9 +79,15 @@ export function Weather({ area }) {
     setBusy(true);
     Promise.resolve(window.hh541LoadOperationsWeather(true, false, true)).catch(() => false).then(() => setBusy(false));
   }
+  const settings = () => { if (typeof window.hh41OpenWeatherSettings === 'function') window.hh41OpenWeatherSettings(); };
   const sc = w ? scene(w.code) : ['cloudy', 'day'];
-  const hours = w ? w.hours.slice(0, size === 'l' ? 8 : 6) : [];
-  const wind = w && isFinite(w.wind) ? 'Wind ' + w.wind + ' mph' + (isFinite(w.gust) && w.gust > w.wind ? ', gusts ' + w.gust : '') : '';
+  const hours = w ? w.hours.slice(0, size === 's' ? 4 : size === 'm' ? 6 : 8) : [];
+  const days = w ? [{ name: 'Today', code: w.code, icon: sc[1] === 'day' ? (w.icon === 'moon' ? 'w-clear' : w.icon) : (w.icon === 'w-clear' ? 'moon' : w.icon), hi: w.hi, lo: w.lo, cond: w.cond }]
+    .concat(w.days).slice(0, size === 's' ? 3 : 5) : [];
+  const top = w ? Math.max(0, ...w.hours.map(h => (isFinite(h.pop) ? h.pop : 0))) : 0;
+  const call = w ? calls(w)[0] : null;
+  const anyPop = hours.some(h => isFinite(h.pop) && h.pop >= 30);
+  const icon = w ? (sc[1] === 'day' && w.icon === 'moon' ? 'w-clear' : sc[1] !== 'day' && w.icon === 'w-clear' ? 'moon' : (w.icon || 'weather')) : '';
   return (
     <Card area={area} title="Work weather" icon="weather"
       action={w ? <button type="button" className={'rh-mini' + (busy ? ' is-spin' : '')} onClick={refresh} aria-label="Refresh the forecast"><Icon name="refresh" size={16} /></button> : null}>
@@ -83,45 +99,47 @@ export function Weather({ area }) {
       ) : <Loading rows={3} />) : (
         <div className="rh-wx">
           <div className={'rh-wx-sky is-' + sc[0] + ' is-' + sc[1]} data-rh-sky={sc.join(' ')}>
-            <span className="rh-wx-sheen" aria-hidden="true" /><span className="rh-wx-tex" aria-hidden="true" />
+            <div className="rh-wx-place">
+              <button type="button" onClick={settings} aria-label={'Forecast for ' + (w.place || 'your area') + '. Change the location.'}><Icon name="map-point" size={15} />{w.place || 'Your area'}</button>
+              <m.span className="rh-wx-big" key={icon} initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} transition={SPRING}><Wx name={icon} size={40} stars /></m.span>
+            </div>
             <div className="rh-wx-now">
               <span className="rh-wx-temp"><Ticker value={num(w.temp) || 0} format={n => Math.round(n) + '\u00b0'} /></span>
-              <m.span className="rh-wx-big" initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} transition={SPRING}><Wx name={sc[1] === 'day' && w.icon === 'moon' ? 'w-clear' : sc[1] !== 'day' && w.icon === 'w-clear' ? 'moon' : (w.icon || 'weather')} size={56} stars /></m.span>
+              <div className="rh-wx-cond"><b>{w.cond}</b>{call && <small className={'is-' + call[1]}><i />{call[0]}</small>}</div>
             </div>
-            <div className="rh-wx-cond"><b>{w.cond}</b><small>{['High ' + deg(w.hi), 'Low ' + deg(w.lo), wind].filter(Boolean).join(' \u00b7 ')}</small></div>
-            <ul className="rh-wx-calls">{calls(w).map(c => <li key={c[0]} className={'is-' + c[1]}><i />{c[0]}</li>)}</ul>
-          </div>
-          <div className="rh-wx-more">
-            {hours.length > 0 && (
-              <section aria-label={'Next ' + hours.length + ' hours'}>
-                <h3 className="rh-sub">Next {hours.length} hours<span>Rain chance</span></h3>
-                <ul className="rh-wx-hours" style={{ '--n': hours.length }}>
+            <div className="rh-wx-mid">
+              <ul className="rh-wx-cues" aria-label="Right now">
+                <Cue d={WIND}>{isFinite(w.wind) ? w.wind + ' mph' : 'No wind data'}{isFinite(w.gust) && w.gust > w.wind + 4 ? <em> gusts {w.gust}</em> : null}</Cue>
+                <Cue d={DROP}>{top}% rain{w.peak && top >= 30 ? <em> {w.peak.at}</em> : null}</Cue>
+                <Cue d={TEMP}>{deg(w.hi)} / {deg(w.lo)}</Cue>
+              </ul>
+              {hours.length > 0 && (
+                <ul className="rh-wx-hours" style={{ '--n': hours.length }} aria-label={'Next ' + hours.length + ' hours'}>
                   {hours.map((h, i) => {
                     const pop = isFinite(h.pop) ? h.pop : 0, risk = pop >= 50 ? 'hi' : pop >= 30 ? 'mid' : 'lo';
                     return (
                       <m.li key={h.at} className={'is-' + risk + (i === 0 ? ' is-now' : '')} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={Object.assign({}, SPRING, { delay: 0.03 * i })}
                         aria-label={h.lab + ', ' + deg(h.temp) + ', ' + pop + ' percent chance of rain'}>
-                        <small>{h.lab}</small><Wx name={h.icon} size={22} /><b>{deg(h.temp)}</b><em>{pop}%</em>
+                        <small>{h.lab}</small><Wx name={h.icon} size={22} /><b>{deg(h.temp)}</b>{anyPop && <em>{pop >= 30 ? pop + '%' : '\u00a0'}</em>}
                       </m.li>
                     );
                   })}
                 </ul>
-              </section>
-            )}
-            {size !== 's' && w.days.length > 0 && (
-              <section aria-label={'Next ' + w.days.length + ' days'}>
-                <h3 className="rh-sub">Next {w.days.length} days</h3>
-                <ul className="rh-wx-days">
-                  {w.days.map(d => (
-                    <li key={d.name} className={wetCode(d.code) ? 'is-wet' : ''}><small>{d.name}</small><Icon name={d.icon || 'w-cloud'} size={22} />
-                      <span>{wetCode(d.code) ? <em>{Number(d.code) >= 95 ? 'Storms' : (Number(d.code) >= 71 && Number(d.code) <= 77) || Number(d.code) === 85 || Number(d.code) === 86 ? 'Snow' : 'Rain'}</em> : null}</span>
-                      <b>{deg(d.hi)}</b><i>{deg(d.lo)}</i></li>
-                  ))}
-                </ul>
-              </section>
-            )}
+              )}
+            </div>
           </div>
-          <button type="button" className="rh-textbtn rh-wx-foot" onClick={() => { if (typeof window.hh41OpenWeatherSettings === 'function') window.hh41OpenWeatherSettings(); }}>{wx.sub}</button>
+          <div className="rh-wx-more">
+            <ul className="rh-wx-days" aria-label="The days ahead">
+              {days.map((d, i) => (
+                <li key={d.name} className={wetCode(d.code) ? 'is-wet' : ''}>
+                  <span><b>{d.name}</b><small>{i === 0 ? d.cond : wetCode(d.code) ? wetWord(d.code) : Number(d.code) === 3 ? 'Cloudy' : Number(d.code) === 0 ? 'Clear' : 'Some cloud'}</small></span>
+                  <Wx name={d.icon || 'w-cloud'} size={24} />
+                  <b>{deg(d.hi)}</b><i>{deg(d.lo)}</i>
+                </li>
+              ))}
+            </ul>
+            <button type="button" className="rh-textbtn rh-wx-foot" onClick={settings}>{wx.sub}</button>
+          </div>
         </div>
       )}
     </Card>
