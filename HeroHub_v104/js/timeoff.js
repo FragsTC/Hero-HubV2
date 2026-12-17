@@ -1284,6 +1284,65 @@ function renderCompanyCalendarPanel(){
 // Add event: one small form (title, date, type, note) instead of a row of browser pop-ups. It saves before it closes,
 // so nothing typed is lost if the save fails.
 const EVENT_TYPES = [["meeting","Meeting"],["training","Training"],["holiday","Holiday / closed"],["event","Company event"],["other","Other"]];
+// The event rules and saves with no drawing, shared by the form below and the React event sheet (src/cal/EventSheet.jsx).
+// f: { title, date, type, note, allDay, start, end, color (null = follow the type), people ([] = everyone) }.
+// check() returns { msg, field } for the first problem, or null. save() throws an Error with that message (and .field)
+// so either form can show it. The "date has passed" question is the form's to ask (pastNeedsOk), not the save's.
+window.hqEventData = {
+  TYPES: EVENT_TYPES,
+  addHour(t){ const M = window.hqCalModel, m = M.toMin(t); if(m == null) return ""; const e = Math.min(m + 60, 23 * 60 + 45); return String(Math.floor(e / 60)).padStart(2, "0") + ":" + String(e % 60).padStart(2, "0"); },
+  // The newest stored copy (every key kept) so a save can't undo a pop-out change or drop a key.
+  get(id){ return id ? ((window.hqCal && window.hqCal.event && window.hqCal.event(id)) || companyEvents.find(e => e.id === id) || null) : null; },
+  today(){ return todayKey(); },
+  dateRange(){ return { min: `${today.getFullYear() - 1}-01-01`, max: `${today.getFullYear() + 2}-12-31` }; },
+  check(f, editing){
+    const M = window.hqCalModel, title = String(f.title || "").trim(), date = String(f.date || "");
+    if(!title) return { msg: "Add what the event is.", field: "title" };
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(date)) return { msg: "Pick the event’s date.", field: "date" };
+    // The calendar shows Mon to Fri only, so a weekend event would never be seen.
+    if(isWeekendKey(date)) return { msg: "That’s a weekend. The calendar shows Monday to Friday, so pick a weekday.", field: "date" };
+    // A date in an earlier year (or years ahead) is almost always a typo in the year.
+    const yr = +date.slice(0, 4), thisYr = today.getFullYear();
+    if((yr < thisYr || yr > thisYr + 2) && !(editing && editing.date === date)) return { msg: `That date is in ${yr}. Check the year, then try again.`, field: "date" };
+    const allDay = !!f.allDay || f.type === "holiday";
+    if(!allDay){
+      const end = f.end || this.addHour(f.start);
+      if(M.toMin(f.start) == null) return { msg: "Pick a start time, or turn on All day.", field: "start" };
+      if(M.toMin(end) <= M.toMin(f.start)) return { msg: "End time has to be after the start.", field: "end" };
+    }
+    return null;
+  },
+  // A past day this year can be logged after the fact, so the form only asks.
+  pastNeedsOk(f, editing){ return !editing && String(f.date || "") < todayKey(); },
+  pastQuestion(date){ return `${fmtDateYear(date)} has already passed. Add the event anyway?`; },
+  async save(f, id){
+    const editing = id ? this.get(id) : null;
+    if(id && !editing) throw new Error("That event isn’t on the calendar anymore.");
+    const bad = this.check(f, editing);
+    if(bad){ const err = new Error(bad.msg); err.field = bad.field; throw err; }
+    const M = window.hqCalModel, type = f.type || "event", allDay = !!f.allDay || type === "holiday";
+    const color = f.color && M.PAL[f.color] ? f.color : null;
+    const ev = Object.assign({}, editing || {}, { id: editing ? editing.id : `event-${Date.now()}`, title: String(f.title).trim(), date: f.date, type,
+      note: String(f.note || "").trim(), allDay, color, people: Array.isArray(f.people) ? f.people.slice() : [] });
+    if(allDay){ delete ev.start; delete ev.end; } else { ev.start = f.start; ev.end = f.end || this.addHour(f.start); }
+    await DB.put("hub_calendar_events", ev.id, ev);
+    companyEvents = companyEvents.filter(x => x.id !== ev.id).concat(ev);
+    hqEventRefresh();
+    return ev;
+  },
+  async remove(id){
+    await DB.remove("hub_calendar_events", id);
+    companyEvents = companyEvents.filter(e => e.id !== id);
+    hqEventRefresh();
+  },
+  doneText(ev, edited){ return `${edited ? "Saved" : "Added"} ${ev.title} on ${fmtDateYear(ev.date)}`; }
+};
+function hqEventRefresh(){
+  saveCompanyEvents();
+  try{ renderCompanyCalendarPanel(); renderOperationsDashboard(); renderBothCalendars(); }catch(e){}
+  if(window.hqCal && hqCal.reload) try{ hqCal.reload(); }catch(e){}
+  loadCompanyEventsFromDb().catch(() => {});
+}
 // Add or edit a company event. opts: { date, start } prefill a new one; { id } edits that event (with Delete).
 // Saved keys: id, title, date, type, note, start, end, allDay, color, people ([] = everyone).
 window.addCompanyEvent = function(opts){
@@ -1291,7 +1350,7 @@ window.addCompanyEvent = function(opts){
   const opener = document.activeElement;
   const M = window.hqCalModel;
   // Edit the calendar's own copy (newest, every key kept) so Save can't undo a pop-out change or drop a key.
-  const editing = opts.id ? ((window.hqCal && window.hqCal.event && window.hqCal.event(opts.id)) || companyEvents.find(e => e.id === opts.id)) : null;
+  const editing = opts.id ? hqEventData.get(opts.id) : null;
   if(opts.id && !editing){ hhNotice("That event isn’t on the calendar anymore."); return; }
   let d = document.getElementById("hq-event-dlg");
   if(!d){
@@ -1333,7 +1392,7 @@ window.addCompanyEvent = function(opts){
     if(!document.querySelector(".sa-dialog:not([hidden])")) document.body.classList.remove("sa-dialog-open");
     if(opener && opener.focus) try{ opener.focus(); }catch(e){}
   };
-  const addHour = (t) => { const m = M.toMin(t); if(m == null) return ""; const e = Math.min(m + 60, 23 * 60 + 45); return String(Math.floor(e / 60)).padStart(2, "0") + ":" + String(e % 60).padStart(2, "0"); };
+  const addHour = (t) => hqEventData.addHour(t);
   // color: follows the type until the user picks one
   let color = editing && editing.color && M.PAL[editing.color] ? editing.color : null;
   const paint = () => {
@@ -1384,52 +1443,30 @@ window.addCompanyEvent = function(opts){
   $("#hq-ev-start").oninput = () => { if(!endTouched) $("#hq-ev-end").value = addHour($("#hq-ev-start").value); };
   d.querySelectorAll("[data-x]").forEach(b => b.onclick = close);
   d.onkeydown = (e) => { if(e.key === "Escape") close(); };
-  const refresh = () => {
-    saveCompanyEvents();
-    try{ renderCompanyCalendarPanel(); renderOperationsDashboard(); renderBothCalendars(); }catch(e){}
-    if(window.hqCal && hqCal.reload) try{ hqCal.reload(); }catch(e){}
-    loadCompanyEventsFromDb();
-  };
   if(editing) $("[data-del]").onclick = async () => {
     if(!(await hqConfirm(`Delete “${editing.title || "this event"}”? It comes off everyone’s calendar.`))) return;
-    try{ await DB.remove("hub_calendar_events", editing.id); }
+    try{ await hqEventData.remove(editing.id); }
     catch(err){ hhNotice(`Couldn’t delete it: ${err && err.message || ""}`); return; }
-    companyEvents = companyEvents.filter(e => e.id !== editing.id);
-    refresh(); close(); showToast(`Deleted ${editing.title || "the event"}`);
+    close(); showToast(`Deleted ${editing.title || "the event"}`);
   };
+  const fieldId = { title: "#hq-ev-title", date: "#hq-ev-date", start: "#hq-ev-start", end: "#hq-ev-end" };
   $("form").onsubmit = async (e) => {
     e.preventDefault();
-    const title = $("#hq-ev-title").value.trim(), date = $("#hq-ev-date").value;
-    if(!title || !/^\d{4}-\d{2}-\d{2}$/.test(date)){ hhNotice(!title ? "Add what the event is." : "Pick the event’s date."); return; }
-    // The calendar shows Mon to Fri only, so a weekend event would never be seen.
-    if(isWeekendKey(date)){ hhNotice("That’s a weekend. The calendar shows Monday to Friday, so pick a weekday."); $("#hq-ev-date").focus(); return; }
-    // A date in an earlier year (or years ahead) is almost always a typo in the year; a past day this year can be logged
-    // after the fact, so it only asks.
-    const yr = +date.slice(0, 4), thisYr = today.getFullYear();
-    if(yr < thisYr || yr > thisYr + 2){ if(!(editing && editing.date === date)){ hhNotice(`That date is in ${yr}. Check the year, then try again.`); $("#hq-ev-date").focus(); return; } }
-    const type = $("#hq-ev-type").value || "event";
-    const allDay = allDayOn() || type === "holiday";
-    const start = $("#hq-ev-start").value, end = $("#hq-ev-end").value || addHour(start);
-    if(!allDay){
-      if(M.toMin(start) == null){ hhNotice("Pick a start time, or turn on All day."); $("#hq-ev-start").focus(); return; }
-      if(M.toMin(end) <= M.toMin(start)){ hhNotice("End time has to be after the start."); $("#hq-ev-end").focus(); return; }
-    }
-    if(!editing && date < todayKey() && !(await hqConfirm(`${fmtDateYear(date)} has already passed. Add the event anyway?`, { ok: "Add event", danger: false }))) return;
-    const ev = Object.assign({}, editing || {}, { id: editing ? editing.id : `event-${Date.now()}`, title, date, type,
-      note: $("#hq-ev-note").value.trim(), allDay, color: paint(), people: people.slice() });
-    if(allDay){ delete ev.start; delete ev.end; } else { ev.start = start; ev.end = end; }
-    if(!color) ev.color = null;
+    const f = { title: $("#hq-ev-title").value, date: $("#hq-ev-date").value, type: $("#hq-ev-type").value || "event", note: $("#hq-ev-note").value,
+      allDay: allDayOn(), start: $("#hq-ev-start").value, end: $("#hq-ev-end").value, color, people };
+    const bad = hqEventData.check(f, editing);
+    if(bad){ hhNotice(bad.msg); if(bad.field !== "title" && fieldId[bad.field]) $(fieldId[bad.field]).focus(); return; }
+    if(hqEventData.pastNeedsOk(f, editing) && !(await hqConfirm(hqEventData.pastQuestion(f.date), { ok: "Add event", danger: false }))) return;
     const btn = $("[data-save]"), label = btn.textContent; btn.disabled = true; btn.textContent = editing ? "Saving…" : "Adding…";
-    try{
-      await DB.put("hub_calendar_events", ev.id, ev);
-    }catch(err){
+    let ev;
+    try{ ev = await hqEventData.save(f, editing && editing.id); }
+    catch(err){
       btn.disabled = false; btn.textContent = label;
       hhNotice(`Couldn’t save the event: ${err && err.message || ""}`);
       return;
     }
-    companyEvents = companyEvents.filter(x => x.id !== ev.id).concat(ev);
-    refresh(); close();
-    showToast(`${editing ? "Saved" : "Added"} ${title} on ${fmtDateYear(date)}`);
+    close();
+    showToast(hqEventData.doneText(ev, !!editing));
   };
   d.hidden = false; document.body.classList.add("sa-dialog-open");
   setTimeout(() => $("#hq-ev-title").focus(), 60);
@@ -1468,7 +1505,7 @@ renderTeamDayDetail = function(dk){
   }
   const mgr = ["admin","manager"].includes(String((window.authUser||{}).role||"").toLowerCase());
   p.innerHTML = `<button type="button" class="hq-daypop-x" aria-label="Close" onclick="hqCloseDayPop()">&times;</button><div class="hq-daypop-body">${src.innerHTML}</div>`
-    + (mgr ? `<div class="hq-daypop-acts"><button type="button" class="btn-secondary" onclick="hqCloseDayPop();addCompanyEvent();setTimeout(()=>{const d=document.getElementById('hq-ev-date');if(d)d.value='${dk}';},80)">Add event on this day</button></div>` : "");
+    + (mgr ? `<div class="hq-daypop-acts"><button type="button" class="btn-secondary" onclick="hqCloseDayPop();addCompanyEvent({date:'${dk}'})">Add event on this day</button></div>` : "");
   p.setAttribute("aria-label", "Details for " + fmtDateFull(dk));
   p.hidden = false; p.classList.remove("is-in"); void p.offsetWidth; p.classList.add("is-in");
   const phone = window.innerWidth < 640;

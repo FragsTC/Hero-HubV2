@@ -19,7 +19,7 @@ function serve(port, root) {
 }
 // Opens the Calendar page with one known event on the page's own "today" (the next working day at weekends).
 async function open(browser, url, opts = {}) {
-  const ctx = await browser.newContext({ viewport: opts.viewport || { width: 1440, height: 1000 }, serviceWorkers: 'block', hasTouch: !!opts.touch, isMobile: !!opts.touch });
+  const ctx = await browser.newContext({ viewport: opts.viewport || { width: 1440, height: 1000 }, serviceWorkers: 'block', hasTouch: !!opts.touch, isMobile: !!opts.touch, reducedMotion: opts.reduce ? 'reduce' : 'no-preference' });
   const page = await ctx.newPage(), errors = [];
   page.on('pageerror', e => errors.push('pageerror: ' + e.message));
   page.on('console', m => { if (/new Calendar page did not load|React shell did not start/.test(m.text())) errors.push('console: ' + m.text()); });
@@ -35,6 +35,7 @@ async function open(browser, url, opts = {}) {
   return { ctx, page, errors, day, close: () => ctx.close() };
 }
 const shot = (page, name) => { fs.mkdirSync(path.join(__dirname, 'shots'), { recursive: true }); return page.screenshot({ path: path.join(__dirname, 'shots', name + '.png') }); };
+const SHEET = '.ce-layer .rc-sheet';
 const count = (page, sel) => page.evaluate(s => document.querySelectorAll(s).length, sel);
 const text = (page, sel) => page.evaluate(s => { const e = document.querySelector(s); return e ? e.textContent : ''; }, sel);
 
@@ -67,7 +68,9 @@ const CASES = {
     await d.page.waitForFunction(() => (window.hqCal.event('cal-test-1') || {}).color === 'coral', null, { timeout: 4000 });
     await shot(d.page, 'details');
     await d.page.locator('#calendar .rh-sv-pop footer button', { hasText: 'Edit' }).click();
-    await d.page.waitForFunction(() => { const x = document.getElementById('hq-event-dlg'); return x && !x.hidden; }, null, { timeout: 4000 });
+    await d.page.waitForSelector(SHEET + ' #ce-title', { timeout: 4000 });
+    check(await d.page.inputValue('#ce-title') === 'Test planning' && /Edit event/.test(await text(d.page, SHEET + ' h2')), 'Edit opens the React sheet with the event in it');
+    check(await count(d.page, '#hq-event-dlg:not([hidden])') === 0, 'not the legacy dialog');
     check(!d.errors.length, d.errors.join(' | ')); await d.close();
   },
   // Delete asks first, then the event leaves the grid.
@@ -89,7 +92,10 @@ const CASES = {
     await col.click({ position: { x: box.width / 2, y: box.height - 20 } });
     await d.page.waitForSelector('#calendar .rh-sv-slot', { timeout: 3000 });
     await d.page.click('#calendar .rh-sv-slot');
-    await d.page.waitForFunction(() => { const x = document.getElementById('hq-event-dlg'); return x && !x.hidden; }, null, { timeout: 4000 });
+    await d.page.waitForSelector(SHEET + ' #ce-title', { timeout: 4000 });
+    const want = await d.page.evaluate(() => window.hqCalModel.weekDays(window.hqCalModel.monday(window.hqCal.sel))[2]);
+    check(await d.page.inputValue('#ce-date') === want, 'the sheet opens on the tapped day: ' + await d.page.inputValue('#ce-date') + ' vs ' + want);
+    check(/^\d{2}:\d{2}$/.test(await d.page.inputValue('#ce-start')), 'and at the tapped time');
     check(!d.errors.length, d.errors.join(' | ')); await d.close();
   },
   // Month shows the whole month; a day in it opens that day; the arrows then step days and skip the weekend.
@@ -135,11 +141,148 @@ const CASES = {
     await shot(d.page, 'phone');
     check(!d.errors.length, d.errors.join(' | ')); await d.close();
   },
+  // Event button: fill the React sheet, save, and the event is stored with its times, colour and people and drawn.
+  async event_add(browser, base) {
+    const d = await open(browser, base + '?demo');
+    await d.page.locator('#calendar .cp-acts button', { hasText: 'Event' }).click();
+    await d.page.waitForSelector(SHEET + ' #ce-title', { timeout: 4000 });
+    await d.page.waitForFunction(() => document.activeElement && document.activeElement.id === 'ce-title', null, { timeout: 2000 }).catch(() => {});
+    check(await d.page.evaluate(() => document.activeElement && document.activeElement.id) === 'ce-title', 'focus starts in the title');
+    check(await d.page.inputValue('#ce-date') === d.day && await d.page.inputValue('#ce-start') === '09:00' && await d.page.inputValue('#ce-end') === '10:00', 'prefilled day, 9 to 10');
+    await d.page.fill('#ce-title', 'Ladder safety');
+    await d.page.fill('#ce-start', '13:00');
+    check(await d.page.inputValue('#ce-end') === '14:00', 'end follows the start until it is changed');
+    await d.page.fill('#ce-end', '14:30');
+    await d.page.click(SHEET + ' .cp-sw button[aria-label^="Coral"]');
+    await d.page.fill('#ce-note', 'Bring harnesses.');
+    await shot(d.page, 'event-sheet');
+    await d.page.click(SHEET + ' [data-ce-save]');
+    await d.page.waitForFunction(() => !document.querySelector('.ce-layer'), null, { timeout: 4000 });
+    const ev = await d.page.evaluate(() => (window.hqCal.data().events || []).find(e => e.title === 'Ladder safety'));
+    check(ev && ev.start === '13:00' && ev.end === '14:30' && ev.color === 'coral' && ev.note === 'Bring harnesses.' && ev.allDay === false && Array.isArray(ev.people) && !ev.people.length, 'stored: ' + JSON.stringify(ev));
+    await d.page.waitForSelector('#calendar [data-rh-ev="ev-' + ev.id + '"]', { timeout: 4000 });
+    check(!d.errors.length, d.errors.join(' | ')); await d.close();
+  },
+  // The sheet keeps the legacy rules: no title, a weekend, an end before the start all stop the save with a message.
+  async event_rules(browser, base) {
+    const d = await open(browser, base + '?demo');
+    await d.page.evaluate(() => window.addCompanyEvent({ date: '2026-12-19', start: '09:00' }));
+    await d.page.waitForSelector(SHEET + ' #ce-title', { timeout: 4000 });
+    await d.page.click(SHEET + ' [data-ce-save]');
+    check(/Add what the event is/.test(await text(d.page, SHEET + ' .rc-err')), 'needs a title');
+    await d.page.fill('#ce-title', 'Weekend thing');
+    await d.page.click(SHEET + ' [data-ce-save]');
+    check(/weekend/i.test(await text(d.page, SHEET + ' .rc-err')) && await d.page.getAttribute('#ce-date', 'aria-invalid') === 'true', 'refuses a weekend and marks the date');
+    await d.page.fill('#ce-date', d.day);
+    await d.page.fill('#ce-end', '08:00');
+    await d.page.click(SHEET + ' [data-ce-save]');
+    check(/End time has to be after the start/.test(await text(d.page, SHEET + ' .rc-err')), 'end after start');
+    // All day hides the times; Holiday turns All day on and locks it.
+    await d.page.click(SHEET + ' .ce-switch');
+    await d.page.waitForFunction(() => !document.getElementById('ce-start'), null, { timeout: 3000 });
+    await d.page.selectOption('#ce-type', 'holiday');
+    check(await d.page.isChecked('.ce-switch input') && await d.page.isDisabled('.ce-switch input'), 'holiday is all day');
+    await d.page.click(SHEET + ' [data-ce-save]');
+    await d.page.waitForFunction(() => !document.querySelector('.ce-layer'), null, { timeout: 4000 });
+    const ev = await d.page.evaluate(() => (window.hqCal.data().events || []).find(e => e.title === 'Weekend thing'));
+    check(ev && ev.allDay === true && ev.type === 'holiday' && ev.start === undefined && ev.end === undefined, 'stored all day with no times: ' + JSON.stringify(ev));
+    check(!d.errors.length, d.errors.join(' | ')); await d.close();
+  },
+  // Edit in the sheet saves over the same event; Delete there asks first and removes it. Escape closes without saving.
+  async event_edit_delete(browser, base) {
+    const d = await open(browser, base + '?demo');
+    await d.page.evaluate(() => window.addCompanyEvent({ id: 'cal-test-1' }));
+    await d.page.waitForSelector(SHEET + ' #ce-title', { timeout: 4000 });
+    await d.page.fill('#ce-title', 'Not saved');
+    await d.page.keyboard.press('Escape');
+    await d.page.waitForFunction(() => !document.querySelector('.ce-layer'), null, { timeout: 4000 });
+    check((await d.page.evaluate(() => window.hqCal.event('cal-test-1').title)) === 'Test planning', 'Escape did not save');
+    await d.page.evaluate(() => window.addCompanyEvent({ id: 'cal-test-1' }));
+    await d.page.waitForSelector(SHEET + ' #ce-title', { timeout: 4000 });
+    check(await d.page.inputValue('#ce-start') === '10:00' && await d.page.inputValue('#ce-end') === '11:30' && /Bring the route sheet/.test(await d.page.inputValue('#ce-note')), 'the form holds the stored event');
+    await d.page.fill('#ce-title', 'Route planning');
+    await d.page.click(SHEET + ' [data-ce-save]');
+    await d.page.waitForFunction(() => (window.hqCal.event('cal-test-1') || {}).title === 'Route planning', null, { timeout: 4000 });
+    const ev = await d.page.evaluate(() => window.hqCal.event('cal-test-1'));
+    check(ev.place === 'Shop' && ev.start === '10:00' && ev.end === '11:30', 'keys the form does not show are kept: ' + JSON.stringify(ev));
+    await d.page.evaluate(() => window.addCompanyEvent({ id: 'cal-test-1' }));
+    await d.page.waitForSelector(SHEET + ' .ce-del', { timeout: 4000 });
+    await d.page.click(SHEET + ' .ce-del');
+    await d.page.locator('.hq-dlg .hq-dlg-ok').click({ timeout: 4000 });
+    await d.page.waitForFunction(() => !window.hqCal.event('cal-test-1'), null, { timeout: 4000 });
+    await d.page.waitForFunction(() => !document.querySelector('.ce-layer') && !document.querySelector('#calendar [data-rh-ev="ev-cal-test-1"]'), null, { timeout: 4000 });
+    check(!d.errors.length, d.errors.join(' | ')); await d.close();
+  },
+  // Weather call: the React sheet, a delayed start with a reason and a note, stored as a weather event and drawn.
+  async weather(browser, base) {
+    const d = await open(browser, base + '?demo');
+    await d.page.locator('#calendar .cp-acts button', { hasText: 'Weather call' }).click();
+    await d.page.waitForSelector(SHEET + ' #wx-date', { timeout: 4000 });
+    check(await count(d.page, '#hq-wx-dlg:not([hidden])') === 0, 'not the legacy dialog');
+    check(await count(d.page, SHEET + ' .ce-chips [role="radio"]') === 6 && await count(d.page, SHEET + ' .ce-chips [aria-checked="true"]') === 1, 'six reasons, one picked');
+    await d.page.fill('#wx-date', d.day);
+    await d.page.locator(SHEET + ' [data-rh-toggle="wx-scope"] button', { hasText: 'Delayed start' }).click();
+    await d.page.waitForSelector('#wx-start', { timeout: 3000 });
+    await d.page.fill('#wx-start', '10:30');
+    await d.page.click(SHEET + ' .ce-chip[data-r="cold"]');
+    await d.page.fill('#wx-note', 'Icy until mid-morning');
+    await shot(d.page, 'weather-sheet');
+    await d.page.click(SHEET + ' [data-wx-save]');
+    await d.page.waitForFunction(() => !document.querySelector('.ce-layer'), null, { timeout: 5000 });
+    await d.page.waitForFunction(k => (window.hqCal.data().events || []).some(e => e.type === 'weather' && e.date === k), d.day, { timeout: 5000 }).catch(() => {});
+    const wx = await d.page.evaluate(k => (window.hqCal.data().events || []).find(e => e.type === 'weather' && e.date === k), d.day);
+    check(wx && wx.scope === 'delay' && wx.startTime === '10:30' && wx.reason === 'cold' && wx.note === 'Icy until mid-morning' && /Delayed start \(10:30 AM\)/.test(wx.title), 'stored: ' + JSON.stringify(wx));
+    check(await count(d.page, '.hq-notice') >= 1, 'a done line shows');
+    // A second call on the same day is refused in the sheet. (The done line can sit over the footer; clear it first.)
+    await d.page.evaluate(() => document.querySelectorAll('.hq-notice').forEach(n => n.remove()));
+    await d.page.evaluate(() => window.callWeatherDay());
+    await d.page.waitForSelector(SHEET + ' #wx-date', { timeout: 4000 });
+    await d.page.fill('#wx-date', d.day);
+    await d.page.click(SHEET + ' [data-wx-save]');
+    check(/already has a weather call/.test(await text(d.page, SHEET + ' .rc-err')), 'one call a day');
+    check(!d.errors.length, d.errors.join(' | ')); await d.close();
+  },
+  // A phone gets the sheets from the bottom; the floating Event button opens the React sheet too.
+  async phone_sheet(browser, base) {
+    const d = await open(browser, base + '?demo', { viewport: { width: 390, height: 844 }, touch: true });
+    await d.page.evaluate(() => window.addCompanyEvent({ date: undefined }));
+    await d.page.waitForSelector('.ce-layer.is-phone .rc-sheet #ce-title', { timeout: 4000 });
+    await d.page.waitForTimeout(500);
+    const box = await d.page.locator('.ce-layer .rc-sheet').boundingBox();
+    check(box && Math.abs(box.y + box.height - 844) < 2 && box.width === 390, 'a bottom sheet: ' + JSON.stringify(box));
+    await shot(d.page, 'event-sheet-phone');
+    check(await d.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'no sideways scroll');
+    check(!d.errors.length, d.errors.join(' | ')); await d.close();
+  },
+  // Reduced motion: the sheet still opens and saves (motion jumps instead of sliding).
+  async reduced_motion(browser, base) {
+    const d = await open(browser, base + '?demo', { reduce: true });
+    await d.page.evaluate(() => window.callWeatherDay());
+    await d.page.waitForSelector(SHEET + ' #wx-date', { timeout: 4000 });
+    await d.page.waitForTimeout(120);
+    const t = await d.page.evaluate(() => getComputedStyle(document.querySelector('.ce-layer .rc-sheet')).transform);
+    check(t === 'none' || /matrix\(1, 0, 0, 1, 0, 0\)/.test(t), 'no slide left over: ' + t);
+    await d.page.click(SHEET + ' .rh-btn.is-ghost');
+    await d.page.waitForFunction(() => !document.querySelector('.ce-layer'), null, { timeout: 4000 });
+    check(!d.errors.length, d.errors.join(' | ')); await d.close();
+  },
+  // A tech cannot call a weather day.
+  async tech_weather(browser, base) {
+    const d = await open(browser, base + '?demo=tech');
+    await d.page.evaluate(() => window.callWeatherDay());
+    await d.page.waitForTimeout(400);
+    check(await count(d.page, '.ce-layer') === 0, 'no sheet for a tech');
+    check(!d.errors.length, d.errors.join(' | ')); await d.close();
+  },
   // ?cal=old gives the page back to the legacy drawing, and ?cal=new returns it.
   async old_switch(browser, base) {
     const d = await open(browser, base + '?demo&cal=old');
     await d.page.waitForSelector('#calendar .hcw-head', { timeout: 6000 });
     check(await count(d.page, '#calendar .cp') === 0, 'React stayed out');
+    // The old page keeps the old dialogs.
+    await d.page.evaluate(() => window.addCompanyEvent());
+    await d.page.waitForSelector('#hq-event-dlg:not([hidden]) #hq-ev-title', { timeout: 4000 });
+    check(await count(d.page, '.ce-layer') === 0 && !(await d.page.evaluate(() => !!window.addCompanyEventLegacy)), 'legacy form, no React sheet');
     await d.page.goto(base + '?demo&cal=new'); await d.page.waitForFunction(() => window.hqShell && window.hqShell.cal, null, { timeout: 15000 });
     await d.page.evaluate(() => window.goTo('calendar'));
     await d.page.waitForSelector('#calendar .cp', { timeout: 8000 });
