@@ -296,6 +296,7 @@
     if(!first && typeof hubApplyRoleTabs === 'function') setTimeout(function(){ try{ hubApplyRoleTabs(); }catch(e){} }, 0);
   }
   function paintNav(){
+    try{ document.dispatchEvent(new CustomEvent('hq:nav')); }catch(e){}   // the React desktop sidebar (src/side) follows this
     var side = document.getElementById('hh-desktop-sidebar'); if(!side || !me()) return;
     placeRows(side);
     var cur = curScreen(), folded = foldedMap();
@@ -1554,6 +1555,38 @@
     var out = [];
     NAV.forEach(function(group){ group[1].forEach(function(it){ if(it[1] !== 'home' && canSee(it[1])) out.push({ id: it[1], label: SCREEN_LABELS[it[1]] || it[2], icon: it[3], group: group[0] }); }); });
     return out;
+  };
+  // What the React desktop sidebar (src/side) reads and does. It owns no rules of its own: pages, role checks, counts,
+  // pins and where a row goes are all answered here, so the drawer, the search and that sidebar always agree.
+  window.hqNav = {
+    pages: function(){ return window.hqNavPages(); },
+    work: function(){ return WORK.slice(); },
+    pins: function(){ return pinList(); },
+    togglePin: function(id){ togglePin(id); paintNav(); },
+    canSee: canSee,
+    current: function(){ return onReviewView() ? 'timeoff' : curScreen(); },
+    // { n, urgent, words }: urgent means someone is waiting on this person.
+    count: function(id){
+      var n = COUNT_WORDS[id] ? countFor(id) : 0, words = COUNT_WORDS[id] || '', urgent = !!URGENT[id];
+      if(!COUNT_WORDS[id] && DESK_WORDS[id] && isMgrRole()){ n = deskCounts[id] || 0; words = DESK_WORDS[id]; urgent = true; }
+      return { n: n, urgent: urgent, words: words };
+    },
+    go: function(id){
+      if(id === 'home') goHome();
+      else if(typeof window.goTo === 'function'){ window.goTo(id); if(id === 'timeoff' && window.showEmployee) window.showEmployee(); }
+    },
+    mini: function(){ return document.body.classList.contains('m-mini'); },
+    setMini: function(on){ setMini(on); try{ document.dispatchEvent(new CustomEvent('hq:nav')); }catch(e){} },
+    search: function(){ openPalette(); },
+    newMessage: function(){ window.goTo('teamchat'); afterNav(function(){ startPick('dm'); }, 150); },
+    newTask: function(){ window.goTo('boards'); afterNav(function(){ var b = document.querySelector('#ws-root [data-ws-new]'); if(b) b.click(); else if(window.hqBoards && window.hqBoards.newItem) window.hqBoards.newItem(); }, 400); },
+    message: function(uid){
+      window.goTo('teamchat');
+      afterNav(function(){ if(window._tcSetCh) window._tcSetCh('dm-' + uid); var t = document.getElementById('teamchat'); if(t) t.classList.add('m-chat-reading'); setTimeout(paintChatList, 50);
+        setTimeout(function(){ var i = document.getElementById('tc-input'); if(i) i.focus(); }, 120); }, 200);
+    },
+    account: function(anchor){ if(window.hhAccountMenu) window.hhAccountMenu(anchor); },
+    isManager: isMgrRole
   };
   function paletteItems(){
     var items = [];

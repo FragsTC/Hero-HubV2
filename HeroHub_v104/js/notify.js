@@ -214,6 +214,7 @@
     return list.filter(function(a){ return (a.ts || 0) > last; }).length;
   }
   function paintBell(){
+    try{ document.dispatchEvent(new CustomEvent('hq:nav')); }catch(e){}
     var bell = document.getElementById('m-bell-top'); if(!bell) return;
     var n = unread(), badge = bell.querySelector('.hh-bell-count');
     if(n && !badge){ badge = document.createElement('span'); badge.className = 'hh-bell-count'; bell.appendChild(badge); }
@@ -276,7 +277,14 @@
   }
   // anchor: the bell that was tapped (the phone Home screen has its own; the top bar's is hidden there)
   var anchorEl = null;
+  // The desktop sidebar (src/side) draws its own list beside its Notifications row. While it is on, anything that
+  // opens the list without naming a bell (search's "Show notifications", the top bar) goes there instead.
+  function sidePanel(what, anchor){
+    if(anchor && anchor.getBoundingClientRect && anchor.id !== 'm-bell-top') return false;
+    try{ return typeof window.hqSideNotify === 'function' && window.hqSideNotify(what) === true; }catch(e){ return false; }
+  }
   function openPanel(anchor){
+    if(sidePanel('open', anchor)) return;
     var bell = anchor && anchor.getBoundingClientRect ? anchor : document.getElementById('m-bell-top');
     if(bell && !bell.getClientRects().length) bell = document.querySelector('[data-md="bell"]') || bell;
     if(!bell) return; anchorEl = bell;
@@ -285,7 +293,7 @@
       panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', 'Notifications');
       document.body.appendChild(panel);
       document.addEventListener('click', function(e){
-        if(panel && !panel.hidden && !panel.contains(e.target) && !e.target.closest('#m-bell-top, [data-md="bell"]')) closePanel();
+        if(panel && !panel.hidden && !panel.contains(e.target) && !e.target.closest('#m-bell-top, [data-md="bell"], [data-sd-row="__bell"]')) closePanel();
       });
       document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && panel && !panel.hidden) closePanel(); });
     }
@@ -313,7 +321,7 @@
     var first = panel.querySelector('button'); if(first) first.focus({ preventScroll: true });
   }
   function closePanel(){ if(panel && !panel.hidden){ panel.hidden = true; shownUnread = {}; paintBell(); } }
-  function togglePanel(anchor){ if(panel && !panel.hidden) closePanel(); else openPanel(anchor); }
+  function togglePanel(anchor){ if(sidePanel('toggle', anchor)) return; if(panel && !panel.hidden) closePanel(); else openPanel(anchor); }
 
   async function markRead(ids, quiet){
     var now = new Date().toISOString(), set = ids ? ids.map(String) : null;
@@ -435,5 +443,9 @@
     if(e.target.closest && e.target.closest('#m-account-btn, [data-md="account"]')) setTimeout(paintToggle, 0);
   }, true);
 
-  window.hhNotify = { setIconNumber: setIconNumber, status: status, start: start, togglePanel: togglePanel, paint: paintBell, enable: enable, disable: disable, toggle: toggle, isOn: isOn, open: openPanel, close: closePanel, unread: unread, go: go, reload: function(){ try{ return load(); }catch(e){} } };
+  window.hhNotify = { count: unread, setIconNumber: setIconNumber, status: status, start: start, togglePanel: togglePanel, paint: paintBell, enable: enable, disable: disable, toggle: toggle, isOn: isOn, open: openPanel, close: closePanel, unread: unread, go: go,
+    // For the sidebar's list: the rows, how a kind looks, mark read, open one, and the announcements count.
+    list: function(){ return items.slice(); }, look: function(kind){ return { icon: KIND_ICON[kind] || 'bell', tone: (KIND_TONE[kind] || 'is-primary').replace('is-', '') }; },
+    read: function(ids, quiet){ return markRead(ids || null, quiet); }, annUnread: annUnread, when: when,
+    openItem: function(id){ var n = items.find(function(x){ return String(x.id) === String(id); }); if(!n) return; markRead([n.id]); go(n.kind === 'pto_request' && n.url === '#timeoff' ? '#timeoff:review' : n.url); }, reload: function(){ try{ return load(); }catch(e){} } };
 })();
