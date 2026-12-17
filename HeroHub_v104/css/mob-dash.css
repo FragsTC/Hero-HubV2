@@ -169,6 +169,9 @@
   body.m3-bnav.md-pill-on { --m3-bnav-h: 80px; }
   body.md-pill-on.m3-nav-hide .m3-nav.md-pillnav { transform: translateY(120px); }
   .m3-nav.md-pillnav { transition: transform .25s ease; }
+  /* No colour fade on the tabs: the tab you leave went from dark (on the white pill) to light, so it was dark on the
+     dark bar and vanished for a moment. */
+  html body .m3-nav.md-pillnav .m3-nav-i, html body .m3-nav.md-pillnav .m3-nav-i > span { transition: none; }
   @media (max-width: 359px){ html body .m3-nav.md-pillnav { left: 10px; right: 10px; padding: 0 6px; gap: 0; } .m3-nav.md-pillnav .m3-nav-i { width: 44px; height: 44px; } html body .m3-nav.md-pillnav .m3-nav-i[aria-current="page"] { padding: 0 12px; } .m3-nav.md-pillnav .m3-nav-i > span { font-size: 13px; } }
 }
 
