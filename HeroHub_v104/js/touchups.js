@@ -13,6 +13,11 @@
   var SRC = [['cc', 'Call center', 'users'], ['call', 'Customer call', 'chat'], ['text', 'Text', 'messages'], ['mail', 'Email', 'mail']];
   var VERDICT = [['our', 'Our miss'], ['not', 'Not our fault'], ['good', 'Goodwill']];
   function $(id){ return document.getElementById(id); }
+  // While html.hq-rtouchups is set (src/touchups/mode.js), the React page draws Touch-Ups and the Touch-Up Quote. This
+  // file still loads the data, follows the live channel and does every save; it tells the React page when to draw.
+  function reactOn(){ return document.documentElement.classList.contains('hq-rtouchups'); }
+  function ui(){ return reactOn() && window.hqTouchupsUI ? window.hqTouchupsUI : null; }
+  function changed(){ try{ document.dispatchEvent(new CustomEvent('hq:touchups-changed')); }catch(e){} }
   function db(){ return window.HubDB && window.HubDB.client; }
   function me(){ var a = window.authUser || {}; return a.uid || a.id || a.user_id || ''; }
   function myName(){ var a = window.authUser || {}; return a.username || a.displayName || a.email || ''; }
@@ -593,6 +598,7 @@
 
   // ---------- painting ----------
   function paintStatus(){
+    if(reactOn()){ changed(); return; }
     var box = $('touchups-root'); if(!box || loaded) return;
     var err = !loading && loadErr;
     var hero = window.hqHero ? (err
@@ -602,6 +608,7 @@
       : '<section class="tu-card m-skel-card tu-state" aria-busy="true"><span class="m-skel m-skel-line" style="width:40%"></span><span class="m-skel m-skel-block"></span></section>') + '</div>';
   }
   function render(){
+    if(reactOn()){ changed(); return; }
     var box = $('touchups-root'); if(!box || !loaded) return;
     var y = window.scrollY;
     box.innerHTML = isMgr() ? '<div class="tu-page is-mgr">' + heroHtml() + hubHtml() + '</div>' : '<div class="tu-page">' + heroHtml() + listHtml() + '</div>';
@@ -615,6 +622,7 @@
   }
   // ---------- one touch-up ----------
   function openOne(r){
+    if(ui()){ if(r) ui().open(r.id); return; }
     if(!window.hhSheet || !r) return;
     var mgr = isMgr(), s = st(r), body = document.createElement('div'); body.className = 'tu-detail'; wireDates(body);
     var step = function(lab, cls){ return '<div class="' + cls + '"><i></i>' + esc(lab) + '</div>'; };
@@ -671,9 +679,13 @@
   async function remove(r, sheet){
     var ok = window.hqConfirm ? await window.hqConfirm('Delete this touch-up?\n\n' + (r.customer || '')) : window.confirm('Delete this touch-up?');
     if(!ok) return;
+    try{ await removeNow(r); }catch(e){ snack('Couldn’t delete: ' + errText(e), { kind: 'error' }); return; }
+    if(sheet) sheet.close(); snack('Touch-up deleted');
+  }
+  async function removeNow(r){
     var res = await db().from('hub_callbacks').delete().eq('id', r.id);
-    if(res.error){ snack('Couldn’t delete: ' + errText(res.error), { kind: 'error' }); return; }
-    rows = rows.filter(function(x){ return x !== r; }); paint(); if(sheet) sheet.close(); snack('Touch-up deleted');
+    if(res.error) throw res.error;
+    rows = rows.filter(function(x){ return x !== r; }); paint();
   }
 
 
@@ -719,6 +731,7 @@
       return '<button type="button" class="m3-chip" role="' + (multi ? 'checkbox' : 'radio') + '" data-v="' + esc(x[0]) + '" aria-checked="false">' + (icons && x[2] ? ic(x[2], 16) : '') + esc(x[1]) + '</button>'; }).join('') + '</div>';
   }
   function openForm(){
+    if(ui()){ ui().add(); return; }
     if(!window.hhSheet || !isMgr()) return;
     var body = document.createElement('div'); body.className = 'tu-form'; wireDates(body);
     body.innerHTML = '<label class="m3-field"><span>Customer Name <i class="tu-req">*</i></span><input id="tu-customer" maxlength="120" autocomplete="off" placeholder="First and last name"></label>' +
@@ -746,21 +759,31 @@
     function submit(){
       var customer = body.querySelector('#tu-customer').value.trim(), address = body.querySelector('#tu-address').value.trim(), miss = on('tu-miss').map(function(b){ return b.getAttribute('data-v'); });
       if(!customer || !address || !miss.length){ snack(!customer ? 'Add the customer’s name.' : !address ? 'Add the address.' : 'Pick what was missed.', { kind: 'error' }); var f = body.querySelector(!customer ? '#tu-customer' : !address ? '#tu-address' : '#tu-miss [data-v]'); if(f) f.focus(); return false; }
-      var crew = on('tu-crew'), src = on('tu-src')[0], files = body.querySelector('#tu-photos').files;
-      return uploadPhotos(files).then(function(photos){
-        var data = { customer: customer, address: address, miss: miss, missNames: miss.map(function(k){ return name(MISS, k); }), issue: body.querySelector('#tu-issue').value.trim(),
+      var crew = on('tu-crew'), src = on('tu-src')[0], files = body.querySelector('#tu-photos').files, team = on('tu-team')[0];
+      return createNow({ customer: customer, address: address, miss: miss, issue: body.querySelector('#tu-issue').value.trim(),
           source: src ? src.getAttribute('data-v') : '', smJob: body.querySelector('#tu-sm').value.trim(), jobDate: body.querySelector('#tu-job').value,
-          reported: today(), crew: crew.map(function(b){ return b.getAttribute('data-v'); }), crewNames: crew.map(function(b){ return b.getAttribute('data-name'); }),
-          status: 'open', verdict: '', photos: photos };
-        var team = on('tu-team')[0]; if(team) data.crewId = team.getAttribute('data-v');
-        return db().from('hub_callbacks').insert({ id: HubDB.newId(), data: data }).then(function(res){
-          if(res.error) throw res.error;
-          snack('Touch-up logged' + (crew.length ? '. The crew has been told.' : '')); filter = 'open'; hub.pane = 'open'; load(); return true;
-        });
+          crew: crew.map(function(b){ return b.getAttribute('data-v'); }), crewNames: crew.map(function(b){ return b.getAttribute('data-name'); }),
+          crewId: team ? team.getAttribute('data-v') : '' }, files).then(function(){
+        snack('Touch-up logged' + (crew.length ? '. The crew has been told.' : '')); filter = 'open'; hub.pane = 'open'; return true;
       }).catch(function(e){ snack('Couldn’t log it: ' + errText(e), { kind: 'error' }); return false; });
     }
     window.hhSheet({ title: 'Log a touch-up', body: body, wide: 520, actions: [{ label: 'Cancel', kind: 'text', run: function(){} }, { label: 'Log touch-up', kind: 'filled', run: submit }] });
     setTimeout(function(){ var c = body.querySelector('#tu-customer'); if(c) c.focus(); }, 250);
+  }
+
+  // The insert behind "Log a touch-up" (this page's form and the React one). f: customer, address, miss[], issue,
+  // source, smJob, jobDate, crew[], crewNames[], crewId. Photos upload first; the row is read back with load().
+  function createNow(f, files){
+    return uploadPhotos(files || []).then(function(photos){
+      var data = { customer: f.customer, address: f.address, miss: f.miss, missNames: f.miss.map(function(k){ return name(MISS, k); }), issue: f.issue || '',
+        source: f.source || '', smJob: f.smJob || '', jobDate: f.jobDate || '', reported: today(), crew: f.crew || [], crewNames: f.crewNames || [],
+        status: 'open', verdict: '', photos: photos };
+      if(f.crewId) data.crewId = f.crewId;
+      return db().from('hub_callbacks').insert({ id: HubDB.newId(), data: data }).then(function(res){
+        if(res.error) throw res.error;
+        return load();
+      });
+    });
   }
 
   // ---------- hub controls ----------
@@ -793,6 +816,7 @@
   // ---------- one problem (log or edit) ----------
   function selectHtml(id, label, opts, val){ return '<label class="m3-field"><span>' + esc(label) + '</span><select id="' + id + '">' + opts.map(function(o){ return '<option value="' + esc(o[0]) + '"' + (String(o[0]) === String(val || '') ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select></label>'; }
   function openProblem(p, pre, patKey){
+    if(ui()){ ui().problem(p ? p.id : '', pre || {}, patKey || ''); return; }
     if(!window.hhSheet || !isMgr()) return;
     var v = p || Object.assign({ title: '', cause: '', scope_crew: '', scope_tech: '', why: '', fix: '', owner: me(), status: 'investigating', fix_date: '', review_date: '', result_note: '' }, pre || {});
     var body = document.createElement('div'); body.className = 'tu-form'; wireDates(body);
@@ -827,11 +851,8 @@
         status: picked('tp-st') || 'investigating', fix_date: val('tp-fixd'), review_date: val('tp-rev'), result_note: val('tp-note') };
       if(!d.title){ snack('Give the problem a short title.', { kind: 'error' }); body.querySelector('#tp-title').focus(); return false; }
       if(!p && pre && pre.link) d.link = pre.link;
-      return db().rpc('hub_touchup_problem_save', { p_id: p ? p.id : null, p: d }).then(function(res){
-        if(res.error) throw res.error;
-        if(patKey) dismiss(patKey);
-        snack(p ? 'Problem saved' : 'Problem logged'); hub.pane = 'problems';
-        return Promise.all([loadProblems(true), d.link ? load() : null]).then(function(){ paint(); return true; });
+      return saveProblemNow(p ? p.id : null, d, patKey).then(function(){
+        snack(p ? 'Problem saved' : 'Problem logged'); hub.pane = 'problems'; return true;
       }).catch(function(e){ snack('Couldn’t save: ' + errText(e), { kind: 'error' }); return false; });
     }
     var actions = [{ label: 'Cancel', kind: 'text', run: function(){} }, { label: p ? 'Save' : 'Log problem', kind: 'filled', run: submit }];
@@ -839,16 +860,28 @@
     var sheet = window.hhSheet({ title: p ? 'Problem' : 'Log a problem', body: body, wide: 560, actions: actions });
     setTimeout(function(){ var c = body.querySelector('#tp-title'); if(c && !p) c.focus(); }, 250);
   }
+  function saveProblemNow(id, d, patKey){
+    return db().rpc('hub_touchup_problem_save', { p_id: id || null, p: d }).then(function(res){
+      if(res.error) throw res.error;
+      if(patKey) dismiss(patKey);
+      return Promise.all([loadProblems(true), d.link ? load() : null]).then(function(){ paint(); });
+    });
+  }
   async function removeProblem(p, sheet){
     var ok = window.hqConfirm ? await window.hqConfirm('Delete this problem?\n\n' + p.title) : window.confirm('Delete this problem?');
     if(!ok) return;
+    try{ await removeProblemNow(p); }catch(e){ snack('Couldn’t delete: ' + errText(e), { kind: 'error' }); return; }
+    if(sheet) sheet.close(); snack('Problem deleted');
+  }
+  async function removeProblemNow(p){
     var res = await db().rpc('hub_touchup_problem_delete', { p_id: p.id });
-    if(res.error){ snack('Couldn’t delete: ' + errText(res.error), { kind: 'error' }); return; }
+    if(res.error) throw res.error;
     problems = problems.filter(function(x){ return x !== p; }); rows.forEach(function(r){ if(r.problemId === p.id) delete r.problemId; });
-    paint(); if(sheet) sheet.close(); snack('Problem deleted');
+    paint();
   }
   // The labor rate behind touch-up cost (app_settings 'touchup_labor_rate', managers only).
   function openRate(){
+    if(ui()){ ui().rate(); return; }
     if(!window.hhSheet || !isMgr()) return;
     var body = document.createElement('div'); body.className = 'tu-form';
     body.innerHTML = '<label class="m3-field"><span>Labor Rate, Dollars an Hour</span><input id="tu-rate" type="number" inputmode="decimal" min="0.5" max="500" step="0.5" placeholder="Loaded hourly cost" value="' + (laborRate || '') + '"></label>' +
@@ -861,11 +894,16 @@
       // is refused like a blank rather than saved as a rate that then reads as missing.
       if(isFinite(r) && r === 0){ snack('A labor rate can’t be 0. Enter what an hour of a tech’s time costs, from $0.50 to $500.', { kind: 'error' }); inp.focus(); return false; }
       if(!isFinite(r) || r < 0.5 || r > 500){ snack('Enter a rate from $0.50 to $500 an hour.', { kind: 'error' }); inp.focus(); return false; }
-      return db().from('app_settings').upsert({ key: 'touchup_labor_rate', value: { rate: Math.round(r * 100) / 100 }, updated_by_email: (window.authUser || {}).email || null, updated_at: new Date().toISOString() }).then(function(res){
-        if(res && res.error) throw res.error; laborRate = Math.round(r * 100) / 100; paint(); snack('Labor rate saved'); return true;
-      }).catch(function(e){ snack('Couldn’t save: ' + errText(e), { kind: 'error' }); return false; });
+      return saveRateNow(r).then(function(){ snack('Labor rate saved'); return true; })
+        .catch(function(e){ snack('Couldn’t save: ' + errText(e), { kind: 'error' }); return false; });
     } }] });
     setTimeout(function(){ var c = body.querySelector('#tu-rate'); if(c) c.focus(); }, 250);
+  }
+
+  function saveRateNow(r){
+    return db().from('app_settings').upsert({ key: 'touchup_labor_rate', value: { rate: Math.round(r * 100) / 100 }, updated_by_email: (window.authUser || {}).email || null, updated_at: new Date().toISOString() }).then(function(res){
+      if(res && res.error) throw res.error; laborRate = Math.round(r * 100) / 100; paint();
+    });
   }
 
   // ---------- wiring ----------
@@ -895,6 +933,21 @@
   // "Reported 2 days ago" and overdue move on at midnight without a database change.
   setInterval(function(){ if(loaded) paint(); }, 600000);
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
-  window.hqTouchups = { reload: function(){ extrasFor = ''; return load().then(function(){ return loadExtras(); }); }, open: openId, add: openForm, addProblem: function(pre){ openProblem(null, pre); }, rows: function(){ return rows; }, problems: function(){ return problems; } };
+  window.hqTouchups = { reload: function(){ extrasFor = ''; return load().then(function(){ return loadExtras(); }); }, open: openId, add: openForm, addProblem: function(pre){ openProblem(null, pre); }, rows: function(){ return rows; }, problems: function(){ return problems; },
+    // For the React page (src/touchups/data.js): what this file loaded, and the saves. Each save redraws through
+    // hq:touchups-changed and rejects with the database error, so the page can say what failed.
+    state: function(){ return { rows: rows, loaded: loaded, loading: loading, loadErr: loadErr, crews: crews, revenue: revenue, problems: problems, laborRate: laborRate, extras: extrasFor === me() && !!extrasP }; },
+    save: function(id, changes){ var r = rows.filter(function(x){ return x.id === id; })[0]; return r ? save(r, changes) : Promise.reject(new Error('That touch-up is gone.')); },
+    create: createNow,
+    remove: function(id){ var r = rows.filter(function(x){ return x.id === id; })[0]; return r ? removeNow(r) : Promise.resolve(); },
+    saveProblem: saveProblemNow,
+    removeProblem: function(id){ var p = problems.filter(function(x){ return x.id === id; })[0]; return p ? removeProblemNow(p) : Promise.resolve(); },
+    saveRate: saveRateNow,
+    staff: staff,
+    photoUrl: function(p){ return HubDB.fileUrl(BUCKET, p); },
+    dismiss: function(k){ dismiss(k); changed(); },
+    dismissed: dismissed,
+    retry: function(){ if(!loading) load(); }
+  };
   window.hqLogTouchup = function(){ if(window.goTo) window.goTo('touchups'); setTimeout(openForm, 120); };
 })();
