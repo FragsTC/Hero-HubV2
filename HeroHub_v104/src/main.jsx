@@ -18,6 +18,7 @@ import { startTrucks } from './trucks/start.js';
 import { startPoints } from './points/start.js';
 import { startAnnouncements } from './announcements/start.js';
 import { startOnTime } from './ontime/start.js';
+import { startMyDay } from './myday/start.js';
 
 const shell = window.hqShell = {
   ready: false,
@@ -103,6 +104,7 @@ function start() {
     startJobs();
     startAnnouncements(shell);
     startOnTime(shell);
+    startMyDay(shell);
   } catch (e) {
     shell.error = e;
     console.warn('Hero HQ: the React shell did not start; the rest of the app keeps running', e);

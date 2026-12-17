@@ -144,7 +144,11 @@
   };
   var initToken = 0;
   function rootEl(){ var r = document.getElementById('fo-myday-root'); if(r && F()) F().watch(r); return r; }
+  // While the React My Day page is on (src/myday, html.hq-rmyday) it owns the screen; this file only keeps the data
+  // and the saves (window.foApi below).
+  function reactOn(){ return document.documentElement.classList.contains('hq-rmyday'); }
   async function init(mode){
+    if(reactOn()) return;
     var root = rootEl(); if(!root) return;
     var token = ++initToken;
     pendingMode = null;
@@ -172,9 +176,10 @@
     var hit = trucks().filter(function(t){ return norm(t) === norm(u); })[0];
     if(hit && !truckState(hit).shop) FO.truck = hit;
   }
-  function usual(){
-    var u = F() ? F().usualTruck(FO.pw, FO.person) : '';
-    if(!u && window.hhMyTruck) u = window.hhMyTruck(FO.person && FO.person.staff_id, FO.person && FO.person.employee).truck || '';
+  function usual(person){
+    person = person || FO.person;
+    var u = F() ? F().usualTruck(FO.pw, person) : '';
+    if(!u && window.hhMyTruck) u = window.hhMyTruck(person && person.staff_id, person && person.employee).truck || '';
     return u;
   }
 
@@ -316,7 +321,7 @@
       '<div class="myd-foot">' + (FO.step > 1 ? '<button type="button" class="myd-back" onclick="foStep(-1)" aria-label="Back">' + ic('chevron-left', 22) + '</button>' : '') + next + '</div>' +
       (FO.step === 1 ? phoneMore() : '') + '</div>';
   }
-  if(window.matchMedia){ var mqP = window.matchMedia('(max-width: 1023px)'), reP = function(){ var s = document.getElementById('myday'); if(s && s.classList.contains('active') && FO.loaded) render(); }; mqP.addEventListener ? mqP.addEventListener('change', reP) : mqP.addListener(reP); }
+  if(window.matchMedia){ var mqP = window.matchMedia('(max-width: 1023px)'), reP = function(){ var s = document.getElementById('myday'); if(s && s.classList.contains('active') && FO.loaded && !reactOn()) render(); }; mqP.addEventListener ? mqP.addEventListener('change', reP) : mqP.addListener(reP); }
   function plateOf(t){ var d = F() ? F().detail(t) : {}; return d.plate || ''; }
   function footSum(){
     var t = chosenTruck(), lr = t ? lastReading(t) : null, sel = selectedGear().length;
@@ -507,20 +512,13 @@
     return '<ul class="gc-done" aria-label="Done today">' + FO.gearDone.map(function(g){ return '<li>' + ic('tick', 14) + '<span>' + (g.act === 'truck' ? esc(g.name) + ' left on ' + esc(g.truck) : esc(g.name) + ' returned' + (g.cond && g.cond !== 'Good' ? ' (' + esc(g.cond) + ')' : '')) + '</span></li>'; }).join('') + '</ul>';
   }
   async function gearAct(tag, act){
-    var item = myGear().filter(function(i){ return i.tag === tag; })[0], t = chosenTruck();
-    if(!item || FO.gearBusy[tag]) return;
-    if(act === 'truck' && !t){ hhToast('Pick the truck first.', 'error'); return; }
-    var cond = FO.cond[tag] || 'Good';
+    if(FO.gearBusy[tag]) return;
+    if(act === 'truck' && !chosenTruck()){ hhToast('Pick the truck first.', 'error'); return; }
     FO.gearBusy[tag] = act; render();
     try{
-      if(act === 'truck'){
-        await assetSaveEntry(gearEvent('Assign Truck', item, { status: 'On Truck', truck: t, employee: '', condition: item.condition || 'Good', notes: 'Left on ' + t + ' at end of day by ' + FO.person.employee }));
-      }else{
-        var bad = cond !== 'Good' || item.status === 'Needs Repair';
-        await assetSaveEntry(gearEvent('Check In', item, { status: bad ? 'Needs Repair' : 'Available', condition: cond === 'Good' && item.status === 'Needs Repair' ? (item.condition || 'Damaged') : cond, notes: 'End my day, ' + (t || '') }));
-      }
-      FO.gearDone.push({ tag: tag, name: item.asset || item.tag, act: act, truck: t, cond: cond });
-      if(window.hhNotice) hhNotice(act === 'truck' ? (item.asset || tag) + ' is on ' + t + '.' : (item.asset || tag) + ' returned' + (cond !== 'Good' ? ', flagged for repair.' : '.'), 'success');
+      var g = await saveGear({ person: FO.person, tag: tag, act: act, truck: chosenTruck(), cond: FO.cond[tag] || 'Good' });
+      FO.gearDone.push(g);
+      if(window.hhNotice) hhNotice(act === 'truck' ? g.name + ' is on ' + g.truck + '.' : g.name + ' returned' + (g.cond !== 'Good' ? ', flagged for repair.' : '.'), 'success');
     }catch(e){ hhToast('Couldn’t save ' + tag + ': ' + ((e && e.message) || 'check your signal'), 'error'); }
     delete FO.gearBusy[tag];
     if(!FO.done) render();
@@ -619,62 +617,88 @@
     return n ? '<p class="fo-offline-note">' + ic('w-cloud', 18) + '<span>Saved on this phone. It will send when you have signal.</span></p>' : '';
   }
   window.foRestart = function(){ FO.done = null; if(FO.mode === 'end'){ goHome(); return; } init('start'); };
-  function gearEvent(type, item, extra){
-    var e = Object.assign({ id: HubDB.newId(), type: type, tag: item.tag, asset: item.asset || '', category: item.category || 'Other', employee: FO.person.employee,
+  function gearEvent(type, item, extra, person){
+    person = person || FO.person;
+    var e = Object.assign({ id: HubDB.newId(), type: type, tag: item.tag, asset: item.asset || '', category: item.category || 'Other', employee: person.employee,
       date: today(), lastService: item.lastService || '', nextService: item.nextService || '', serviceInterval: item.serviceInterval || '', hours: item.hours || '', ts: Date.now(), files: [] }, extra || {});
-    if(FO.person.staff_id) e.staff_id = FO.person.staff_id;
+    if(person.staff_id) e.staff_id = person.staff_id;
     return e;
   }
   // Start my day logs the PW Hours Start entry (with the truck mileage, if given) and checks out the gear. It never
   // files a truck inspection: managers do those weekly on the Truck Inspection page.
+  // The saves, shared by this page and the React page (src/myday). A result line is [ok, parts]; parts are plain
+  // strings and { b: text } for the bold bits. The PW Hours entry failing throws (nothing was saved); a tool that
+  // couldn't be checked out is a failed line.
+  function linesHtml(lines){ return lines.map(function(l){ return [l[0], l[1].map(function(x){ return typeof x === 'string' ? esc(x) : '<strong>' + esc(x.b) + '</strong>'; }).join('')]; }); }
+  async function saveStart(o){
+    var person = o.person, t = o.truck, n = num(o.hours), mil = window.HQMaint ? HQMaint.parseMileage(o.miles || '') : null;
+    var lines = [], failed = false, t0 = Date.now();
+    var pwId = HubDB.newId();
+    var pw = { id: pwId, type: 'Start', truck: t, employee: person.employee, start: n, end: null, notes: 'Start my day' + (o.notes ? ', ' + String(o.notes).trim() : ''), date: today(), ts: Date.now() };
+    if(person.staff_id) pw.staff_id = person.staff_id;
+    if(mil) pw.mileage = mil;
+    await HubDB.put('hub_pw_logs', pwId, pw);
+    lines.push([true, ['Start hours logged: ', { b: fmtH(n) + ' h' }, ' on ' + t]]);
+    if(mil) lines.push([true, ['Truck mileage: ', { b: HQMaint.miles(mil) + ' mi' }]]);
+    var inv = inventory();
+    for(var i = 0; i < (o.gear || []).length; i++){
+      var tag = o.gear[i], item = inv[tag]; if(!item) continue;
+      try{
+        await assetSaveEntry(gearEvent('Check Out', item, { status: 'Checked Out', condition: item.condition || 'Good', goingOn: t, notes: 'Start my day, ' + t }, person));
+        lines.push([true, ['Checked out ' + (item.asset || tag) + ' (' + tag + ')']]);
+      }catch(e){ failed = true; lines.push([false, ['Couldn’t check out ' + tag + ': ' + e.message]]); }
+    }
+    return { lines: lines, failed: failed, offline: !!(window.HQOutbox && HQOutbox.queuedSince(t0)), pw: pw };
+  }
+  async function saveEnd(o){
+    var person = o.person, t = o.truck, n = num(o.hours), s = startToday(t), t0 = Date.now(), lines = [];
+    var pwId = HubDB.newId();
+    var pw = { id: pwId, type: 'End', truck: t, employee: person.employee, start: null, end: n, notes: 'End my day' + (o.notes ? ', ' + String(o.notes).trim() : ''), date: today(), ts: Date.now() };
+    if(person.staff_id) pw.staff_id = person.staff_id;
+    await HubDB.put('hub_pw_logs', pwId, pw);
+    lines.push([true, ['End hours logged: ', { b: fmtH(n) + ' h' }].concat(s ? [', used ', { b: fmtH(n - num(s.start)) + ' h' }, ' today'] : [])]);
+    (o.gearDone || []).forEach(function(g){ lines.push([true, [g.act === 'truck' ? 'Left ' + g.name + ' on ' + g.truck : 'Returned ' + g.name + (g.cond && g.cond !== 'Good' ? ' (' + g.cond + ')' : '')]]); });
+    var still = myGear(person), you = !person.staff_id || person.staff_id === me().uid;
+    lines.push(still.length ? [false, ['Still checked out to ' + (you ? 'you' : person.employee) + ': ' + still.map(function(i){ return i.asset || i.tag; }).join(', ')]] : [true, ['All your gear is returned']]);
+    return { lines: lines, failed: false, offline: !!(window.HQOutbox && HQOutbox.queuedSince(t0)), pw: pw };
+  }
+  // One tool at End my day: Return it (a Check In with its condition) or leave it on the truck (Assign Truck).
+  async function saveGear(o){
+    var person = o.person, item = myGear(person).filter(function(i){ return i.tag === o.tag; })[0], t = o.truck, cond = o.cond || 'Good';
+    if(!item) throw new Error('That tool is no longer checked out');
+    if(o.act === 'truck'){
+      if(!t) throw new Error('Pick the truck first');
+      await assetSaveEntry(gearEvent('Assign Truck', item, { status: 'On Truck', truck: t, employee: '', condition: item.condition || 'Good', notes: 'Left on ' + t + ' at end of day by ' + person.employee }, person));
+    }else{
+      var bad = cond !== 'Good' || item.status === 'Needs Repair';
+      await assetSaveEntry(gearEvent('Check In', item, { status: bad ? 'Needs Repair' : 'Available', condition: cond === 'Good' && item.status === 'Needs Repair' ? (item.condition || 'Damaged') : cond, notes: 'End my day, ' + (t || '') }, person));
+    }
+    return { tag: o.tag, name: item.asset || item.tag, act: o.act, truck: t, cond: cond };
+  }
   window.foStartSubmit = async function(){
     var t = chosenTruck(), n = num(FO.hours);
     if(!t || !isFinite(n) || n < 0){ hhToast('Truck and engine hours are needed.', 'error'); return; }
     if(n > HOURS_MAX){ hhToast('That reading looks too high. Check the hour meter and enter it again.', 'error'); FO.step = 2; render(); return; }
     if(FO.truck !== '__other' && truckState(t).shop){ hhToast(t + ' is out of service. Pick another truck.', 'error'); FO.step = 1; render(); return; }
     var btn = document.getElementById('fo-submit'); if(btn){ btn.disabled = true; btn.innerHTML = 'Saving…'; }
-    var lines = [], failed = false, t0 = Date.now(), mil = milesValue();
-    try{
-      var pwId = HubDB.newId();
-      var pw = { id: pwId, type: 'Start', truck: t, employee: FO.person.employee, start: n, end: null, notes: 'Start my day' + (FO.notes ? ', ' + String(FO.notes).trim() : ''), date: today(), ts: Date.now() };
-      if(FO.person.staff_id) pw.staff_id = FO.person.staff_id;
-      if(mil) pw.mileage = mil;
-      await HubDB.put('hub_pw_logs', pwId, pw);
-      lines.push([true, 'Start hours logged: <strong>' + fmtH(n) + ' h</strong> on ' + esc(t)]);
-      if(mil) lines.push([true, 'Truck mileage: <strong>' + esc(HQMaint.miles(mil)) + ' mi</strong>']);
-    }catch(e){ if(btn){ btn.disabled = false; render(); } alert('Couldn’t save the start hours: ' + e.message); return; }
-    var inv = inventory();
-    for(var tag in FO.gear){
-      if(!FO.gear[tag]) continue;
-      var item = inv[tag]; if(!item) continue;
-      try{
-        await assetSaveEntry(gearEvent('Check Out', item, { status: 'Checked Out', condition: item.condition || 'Good', goingOn: t, notes: 'Start my day, ' + t }));
-        lines.push([true, 'Checked out ' + esc(item.asset || tag) + ' (' + esc(tag) + ')']);
-      }catch(e){ failed = true; lines.push([false, 'Couldn’t check out ' + esc(tag) + ': ' + esc(e.message)]); }
-    }
-    FO.done = resultHtml(failed ? 'warn' : 'ok', failed ? 'Day started, with problems' : 'You’re set for the day', lines, offlineNote(t0));
+    var t0 = Date.now(), r;
+    try{ r = await saveStart({ person: FO.person, truck: t, hours: FO.hours, miles: FO.miles, notes: FO.notes, gear: selectedGear() }); }
+    catch(e){ if(btn){ btn.disabled = false; render(); } alert('Couldn’t save the start hours: ' + e.message); return; }
+    FO.done = resultHtml(r.failed ? 'warn' : 'ok', r.failed ? 'Day started, with problems' : 'You’re set for the day', linesHtml(r.lines), offlineNote(t0));
     render(); refreshAfterSave();
-    if(!failed && window.hhConfetti) window.hhConfetti(document.querySelector('.fo-result-ic'));
+    if(!r.failed && window.hhConfetti) window.hhConfetti(document.querySelector('.fo-result-ic'));
   };
   window.foEndSubmit = async function(){
     var t = chosenTruck(), n = num(FO.hours), s = startToday(t);
     if(!t || !isFinite(n) || n < 0){ hhToast('Truck and engine hours are needed.', 'error'); return; }
     if(s && n < num(s.start)){ hhToast('Ending hours are lower than today’s start. Check the meter.', 'error'); return; }
     var btn = document.getElementById('fo-submit'); if(btn){ btn.disabled = true; btn.innerHTML = 'Saving…'; }
-    var lines = [], failed = false, t0 = Date.now();
-    try{
-      var pwId = HubDB.newId();
-      var pw = { id: pwId, type: 'End', truck: t, employee: FO.person.employee, start: null, end: n, notes: 'End my day' + (FO.notes ? ', ' + String(FO.notes).trim() : ''), date: today(), ts: Date.now() };
-      if(FO.person.staff_id) pw.staff_id = FO.person.staff_id;
-      await HubDB.put('hub_pw_logs', pwId, pw);
-      lines.push([true, 'End hours logged: <strong>' + fmtH(n) + ' h</strong>' + (s ? ', used <strong>' + fmtH(n - num(s.start)) + ' h</strong> today' : '')]);
-    }catch(e){ if(btn){ btn.disabled = false; render(); } alert('Couldn’t save the end hours: ' + e.message); return; }
-    FO.gearDone.forEach(function(g){ lines.push([true, (g.act === 'truck' ? 'Left ' + esc(g.name) + ' on ' + esc(g.truck) : 'Returned ' + esc(g.name) + (g.cond && g.cond !== 'Good' ? ' (' + esc(g.cond) + ')' : ''))]); });
-    var still = myGear();
-    lines.push(still.length ? [false, 'Still checked out to ' + (FO.person.staff_id === me().uid || !FO.person.staff_id ? 'you' : esc(FO.person.employee)) + ': ' + still.map(function(i){ return esc(i.asset || i.tag); }).join(', ')] : [true, 'All your gear is returned']);
-    FO.done = resultHtml(failed ? 'warn' : 'ok', failed ? 'Day ended, with problems' : 'Day ended', lines, offlineNote(t0));
+    var t0 = Date.now(), r;
+    try{ r = await saveEnd({ person: FO.person, truck: t, hours: FO.hours, notes: FO.notes, gearDone: FO.gearDone }); }
+    catch(e){ if(btn){ btn.disabled = false; render(); } alert('Couldn’t save the end hours: ' + e.message); return; }
+    FO.done = resultHtml(r.failed ? 'warn' : 'ok', r.failed ? 'Day ended, with problems' : 'Day ended', linesHtml(r.lines), offlineNote(t0));
     render(); refreshAfterSave();
-    if(!failed && window.hhConfetti) window.hhConfetti(document.querySelector('.fo-result-ic'));
+    if(!r.failed && window.hhConfetti) window.hhConfetti(document.querySelector('.fo-result-ic'));
   };
   function refreshAfterSave(){
     if(typeof hh51DashCache !== 'undefined') hh51DashCache.assetLogTs = 0;
@@ -683,7 +707,22 @@
     if(typeof assetRender === 'function') assetRender().catch(function(){});
     loadData().catch(function(){});
   }
-  if(window.HQField) HQField.onChange(function(){ var s = document.getElementById('myday'); if(s && s.classList.contains('active') && !FO.done && FO.loaded) render(); });
+  if(window.HQField) HQField.onChange(function(){ var s = document.getElementById('myday'); if(s && s.classList.contains('active') && !FO.done && FO.loaded && !reactOn()) render(); });
+
+  // For the React My Day page (src/myday): the data and the rules, read after load(). Person = { employee, staff_id }.
+  window.foApi = {
+    load: function(){ return loadData().then(function(){ return { pw: FO.pw, insp: FO.insp }; }); },
+    insp: function(){ return FO.insp; },
+    loaded: function(){ return FO.loaded; },
+    trucks: trucks, truckState: truckState, lastReading: lastReading, startToday: startToday, openShift: openShift,
+    onTruck: onTruck, availableGear: availableGear, myGear: myGear, inventory: inventory, usual: usual, location: location,
+    readings: function(t){ return F() ? F().readings(FO.pw, FO.insp, t) : []; },
+    plate: plateOf, groupOf: groupOf, GROUPS: GROUPS, HOURS_MAX: HOURS_MAX, isMgr: isMgr,
+    mine: function(rec, person){ return mine(rec, person); },
+    saveStart: saveStart, saveEnd: saveEnd, saveGear: saveGear, refresh: refreshAfterSave
+  };
+  // The React page could not load: draw this page after all.
+  window.foStartLegacy = function(){ var s = document.getElementById('myday'); if(s && s.classList.contains('active')) init(pendingMode); };
 
   // Opening the My Day screen (from the sidebar, palette or dashboard) starts the flow.
   document.addEventListener('DOMContentLoaded', function(){
