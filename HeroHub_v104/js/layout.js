@@ -1548,6 +1548,13 @@
     return staffLoading;
   }
   function afterNav(fn, wait){ setTimeout(function(){ try{ fn(); }catch(e){} }, wait || 120); }
+  // The pages this person can open, by their menu names: [{ id, label, icon, group }]. Read by the React Home's
+  // Quick launch card so its shortcuts always match the menu and the role rules.
+  window.hqNavPages = function(){
+    var out = [];
+    NAV.forEach(function(group){ group[1].forEach(function(it){ if(it[1] !== 'home' && canSee(it[1])) out.push({ id: it[1], label: SCREEN_LABELS[it[1]] || it[2], icon: it[3], group: group[0] }); }); });
+    return out;
+  };
   function paletteItems(){
     var items = [];
     NAV.forEach(function(group){ group[1].forEach(function(it){

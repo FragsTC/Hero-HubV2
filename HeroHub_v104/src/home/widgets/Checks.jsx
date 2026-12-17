@@ -8,7 +8,7 @@ import { useAuth } from '../../shell/AuthContext.jsx';
 import { mutate, reload, useResource } from '../data/resource.js';
 import { checksOut, receiveCheck } from '../data/loaders.js';
 import { go, snack } from '../data/legacy.js';
-import { Avatar, Button, Card, Icon, LinkButton, Loading, Pills, Ring, SPRING, Stale, Ticker } from '../ui/index.jsx';
+import { Button, Card, Icon, LinkButton, Loading, Pills, Ring, SPRING, Stale, Ticker } from '../ui/index.jsx';
 import { useSize } from '../sizes.jsx';
 import { daysBetween, errText, firstName, money, plural, shortDate, ymd } from '../util.js';
 
@@ -97,7 +97,6 @@ export function Checks({ area }) {
                     <m.li key={c.id} layout="position" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, x: 24 }} transition={SPRING}>
                       <button type="button" aria-pressed={on} data-rh-row={c.id} className={'rh-crow' + (on ? ' is-on' : '')} onClick={() => choose(c.id)}>
                         {on && <m.span layoutId={'rh-crow-' + area} className="rh-crow-bg" transition={SPRING} />}
-                        <Avatar name={isManager ? c.byName : c.customer} />
                         <span className="rh-crow-text"><b>{c.customer || 'Check'}</b><small>{(isManager && c.byName ? firstName(c.byName) + ' \u00b7 ' : '') + out(c, t)}</small></span>
                         <span className={'rh-badge is-' + k}><i />{BADGE[k]}</span>
                         <b className="rh-amt">{money(c.amount)}</b>

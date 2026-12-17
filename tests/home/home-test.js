@@ -40,7 +40,7 @@ const CASES = {
     const surfaces = await d.page.evaluate(() => new Set([...document.querySelectorAll('#hq-home-root .rh-card')].map(c => getComputedStyle(c).backgroundColor)).size);
     await shot(d.page, 'manager');
     await d.close();
-    check(got.join() === 'needs,weather,ups,checks,sched', 'cards: ' + got.join());
+    check(got.join() === 'needs,weather,ups,pipe,launch,checks,sched', 'cards: ' + got.join());
     check(surfaces === 1, 'cards do not share one surface colour (' + surfaces + ' different)');
     check(legacy === 0, legacy + ' legacy cards still showing');
     check(!d.errors.length, d.errors.join(' | '));
@@ -145,24 +145,46 @@ const CASES = {
     });
     await d.page.waitForTimeout(3000);
     const card = d.page.locator('[data-rh-card="sched"]');
-    const text = await card.innerText(), label = await card.locator('.rh-cal-bar b').innerText();
-    const evs = await card.locator('.rh-cal-ev').count(), legend = await card.locator('.rh-cal-legend li').count();
-    const tints = await d.page.evaluate(() => new Set([...document.querySelectorAll('[data-rh-card="sched"] .rh-cal-legend i')].map(e => getComputedStyle(e).backgroundColor)).size);
-    await card.locator('.rh-cal-ev').first().click();
+    const text = await card.innerText(), label = await card.locator('.rh-sv-label').innerText();
+    const evs = await card.locator('.rh-sv-ev').count(), legend = await card.locator('.rh-sv-legend li').count();
+    const tints = await d.page.evaluate(() => new Set([...document.querySelectorAll('[data-rh-card="sched"] .rh-sv-legend i')].map(e => getComputedStyle(e).backgroundColor)).size);
+    await card.locator('.rh-sv-ev').first().click();
     await d.page.waitForTimeout(600);
     const detail = await card.locator('[data-rh-detail]').count();
     await card.getByRole('button', { name: 'Week after' }).click();
     await d.page.waitForTimeout(1800);
-    const next = await card.locator('.rh-cal-bar b').innerText(), back = await card.getByRole('button', { name: 'This week' }).count();
+    const next = await card.locator('.rh-sv-label').innerText(), back = await card.getByRole('button', { name: 'This week' }).count();
     await card.getByRole('button', { name: 'This week' }).click();
     await d.page.waitForTimeout(1500);
-    const again = await card.locator('.rh-cal-bar b').innerText();
+    const again = await card.locator('.rh-sv-label').innerText();
+    // The Jobs calendar is the same grid fed by ServiceMinder: one job from the stub, its popover, nothing kept on the device.
+    const jobs = d.page.locator('[data-rh-card="jobs"]');
+    const jobEvs = await jobs.locator('.rh-sv-col .rh-sv-ev').count();
+    const grid = await d.page.evaluate(() => { const q = s => document.querySelector('[data-rh-card="jobs"] ' + s), e = q('.rh-sv-col .rh-sv-ev'), c = e.parentElement.getBoundingClientRect(), r = e.getBoundingClientRect();
+      return { inside: r.left >= c.left - 1 && r.right <= c.right + 1 && r.bottom <= c.bottom + 1, hours: document.querySelectorAll('[data-rh-card="jobs"] .rh-sv-gut time').length, radius: parseFloat(getComputedStyle(e).borderTopLeftRadius) }; });
+    await jobs.locator('.rh-sv-col .rh-sv-ev').first().click();
+    await d.page.waitForTimeout(600);
+    const pop = await jobs.locator('[data-rh-detail]').innerText();
+    const before = await d.page.evaluate(() => document.querySelector('[data-rh-card="jobs"] .rh-sv-grid').getBoundingClientRect().height);
+    await d.page.keyboard.press('Escape');
+    await d.page.waitForTimeout(400);
+    const shut = await jobs.locator('[data-rh-detail]').count();
+    const after = await d.page.evaluate(() => document.querySelector('[data-rh-card="jobs"] .rh-sv-grid').getBoundingClientRect().height);
+    const dayLabel = await jobs.locator('.rh-sv-label').innerText();
+    await jobs.locator('.rh-pill', { hasText: 'Week' }).click();
+    await d.page.waitForTimeout(900);
+    const weekCols = await jobs.locator('.rh-sv-head').count();
+    const kept = await d.page.evaluate(() => Object.keys(localStorage).filter(k => /jobs-week/.test(k)).length);
     await shot(d.page, 'calendar');
     await d.close();
     check(/Team calendar/.test(text) && !/Appointment|\bjobs?\b/i.test(text), 'the calendar card still shows jobs: ' + text.slice(0, 200));
     check(evs >= 1 && legend > 1 && tints > 1, evs + ' events, ' + legend + ' legend entries, ' + tints + ' colours');
     check(detail === 1, 'picking an event did not open its details');
     check(next !== label && back === 1 && again === label, 'weeks: ' + label + ' -> ' + next + ' -> ' + again);
+    check(jobEvs === 1 && grid.inside && grid.hours >= 9 && grid.radius >= 6 && grid.radius <= 8, 'jobs grid: ' + jobEvs + ' blocks ' + JSON.stringify(grid));
+    check(/Durham/.test(pop) && /Starts/.test(pop) && /Open Jobs/.test(pop), 'job popover: ' + pop.slice(0, 160));
+    check(shut === 0 && before === after, 'the popover moved the grid or stayed open: ' + before + ' -> ' + after);
+    check(/day,/i.test(dayLabel) && weekCols >= 5 && kept === 0, 'day view label "' + dayLabel + '", ' + weekCols + ' week columns, ' + kept + ' job weeks kept on the device');
     check(!d.errors.length, d.errors.join(' | '));
   },
   // Card sizes: pick Large for Needs you. The card takes the full row, shows more rows, and the choice is saved under
@@ -295,6 +317,37 @@ const CASES = {
   },
   // Week Pulse only exists once the server says this person's Jobs access covers the whole company. The demo has no
   // ServiceMinder access, so the two calls are acted out here. Booked leaves out canceled jobs and estimate visits.
+  // Pipeline lists saved quotes by what to do next and opens one in place; Quick launch saves the picked shortcuts.
+  async pipeline_and_launch(browser, base) {
+    const d = await open(browser, base + '?demo');
+    const pipe = d.page.locator('[data-rh-card="pipe"]');
+    const fig = await pipe.locator('[data-rh-fig] .rh-big').getAttribute('aria-label');
+    const heads = await pipe.locator('.rh-group-h').allInnerTexts();
+    await pipe.locator('.rh-nrow-main').first().click();
+    await d.page.waitForTimeout(500);
+    const drawer = await pipe.locator('[data-rh-drawer]').innerText();
+    const kept = await d.page.evaluate(() => Object.keys(localStorage).filter(k => /pipeline/.test(k)).length);
+    const launch = d.page.locator('[data-rh-card="launch"]');
+    const before = await launch.locator('[data-rh-go]').evaluateAll(a => a.map(b => b.dataset.rhGo));
+    await launch.locator('[data-rh-launch-edit]').click();
+    await d.page.waitForTimeout(300);
+    await launch.locator('.rh-launch-opt.is-on').first().click();
+    await d.page.waitForTimeout(500);
+    await launch.locator('[data-rh-launch-edit]').click();
+    await d.page.waitForTimeout(500);
+    const after = await launch.locator('[data-rh-go]').evaluateAll(a => a.map(b => b.dataset.rhGo));
+    const saved = await d.page.evaluate(() => (window.hqPrefs.peek('home') || {}).launch || null);
+    await launch.locator('[data-rh-go]').first().click();
+    await d.page.waitForTimeout(900);
+    const went = await d.page.evaluate(() => { const s = document.querySelector('.screen.active'); return s ? s.id : ''; });
+    await shot(d.page, 'pipeline');
+    await d.close();
+    check(/\$[\d,]+/.test(fig || '') && heads.length >= 1 && /Total/.test(drawer) && /Open quote/.test(drawer), 'pipeline: ' + fig + ' | ' + heads.join(' / ') + ' | ' + drawer.replace(/\n/g, ' '));
+    check(kept === 0, 'quotes were kept on the device (' + kept + ')');
+    check(before.length >= 3 && after.length === before.length - 1 && saved && saved.join() === after.join(), 'launch ' + before.join() + ' -> ' + after.join() + ', saved ' + saved);
+    check(went && went !== 'home' && went !== 'employee-dashboard', 'shortcut opened: ' + went);
+    check(!d.errors.length, d.errors.join(' | '));
+  },
   async week_pulse(browser, base) {
     const d = await open(browser, base + '?demo');
     const hidden = (await cards(d.page)).indexOf('pulse') < 0;
@@ -314,12 +367,21 @@ const CASES = {
     await card.locator('.rh-pill', { hasText: 'Done' }).click();
     await d.page.waitForTimeout(2500);
     const done = await card.locator('.rh-big').innerText();
-    const kept = await d.page.evaluate(() => Object.keys(localStorage).filter(k => /week-jobs/.test(k)).length);
+    // The card is one split layout: rows by day beside a summary rail, both the same height, and no rings.
+    const lay = await d.page.evaluate(() => { const c = document.querySelector('[data-rh-card="pulse"]'), a = c.querySelector('.rh-rev-main').getBoundingClientRect(), b = c.querySelector('.rh-rev-rail').getBoundingClientRect(), box = c.getBoundingClientRect();
+      return { title: c.querySelector('h2').textContent, rows: c.querySelectorAll('[data-rh-rev-row]').length, rings: c.querySelectorAll('.rh-ring').length, share: Math.round(a.width / (a.width + b.width) * 100),
+        same: Math.abs(a.bottom - b.bottom) < 2, hole: Math.round(box.bottom - Math.max(a.bottom, b.bottom)), rail: c.querySelectorAll('.rh-rev-rail dl > div').length }; });
+    await card.locator('.rh-pill', { hasText: 'Month' }).click();
+    await d.page.waitForTimeout(2500);
+    const mon = await d.page.evaluate(() => { const c = document.querySelector('[data-rh-card="pulse"]'); return { rows: [...c.querySelectorAll('[data-rh-rev-row] .rh-rev-lab b')].map(e => e.textContent), goal: c.querySelector('.rh-rev-goal').textContent, big: c.querySelector('.rh-big').textContent }; });
+    const kept = await d.page.evaluate(() => Object.keys(localStorage).filter(k => /week-jobs|month-jobs/.test(k)).length);
     await shot(d.page, 'pulse');
     await d.close();
     check(hidden, 'Week Pulse showed before the server said yes');
     check(booked === '$1,500' && done === '$1,000', 'booked ' + booked + ', done ' + done);
     check(kept === 0, 'job totals were stored on the device');
+    check(lay.title === 'Revenue' && lay.rows === 5 && lay.rings === 0 && lay.rail === 4 && lay.share >= 55 && lay.share <= 66 && lay.same && lay.hole < 40, 'revenue layout: ' + JSON.stringify(lay));
+    check(mon.rows.length >= 4 && mon.rows[0] === 'W1' && /month goal/.test(mon.goal) && mon.big === '$1,000', 'month: ' + JSON.stringify(mon));
     check(!d.errors.length, d.errors.join(' | '));
   }
 };

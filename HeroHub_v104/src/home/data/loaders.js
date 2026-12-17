@@ -252,11 +252,116 @@ export const weekJobs = {
       const t = Date.parse(j.start); if (!isFinite(t) || j.status === 4) return;
       const d = by[ET_DAY.format(new Date(t))]; if (!d) return;
       const est = isEstimate(j), usd = booked(j), g = groupOf(j);
-      d.n++; if (est) d.est++; d.usd += usd; if (j.status === 3) { d.done++; d.doneUsd += usd; }
+      d.n++; if (est) d.est++; d.usd += usd; if (j.status === 3) { if (!est) d.done++; d.doneUsd += usd; }
       d.jobs.push({ id: j.id, at: t, time: ET_TIME.format(new Date(t)), service: j.service || (est ? 'Estimate visit' : 'Job'), city: (j.cust && j.cust.city) || '', who: g ? g.name : '', est, done: j.status === 3, onSite: j.status === 2 });
     });
     days.forEach(d => by[d].jobs.sort((a, b) => a.at - b.at));
     return { can: true, all: me.view === 'all' || me.admin === true || me.owner === true, days: days.map(d => by[d]) };
+  }
+};
+
+// One week of jobs for the Jobs calendar: Monday to Sunday, each job with the minutes it starts and ends (Eastern), who
+// it is for, where, which crew and its status. Whoever is asking gets the jobs their own Jobs access covers (p_as
+// null), so a tech sees their own and a manager sees the company. keep:false: customer details stay off the device.
+const ET_HM = new Intl.DateTimeFormat('en-GB', { timeZone: 'America/New_York', hour: '2-digit', minute: '2-digit', hour12: false });
+const plain = v => String((Array.isArray(v) ? v[0] : v) || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+const jobWeeks = new Map();
+export function jobsWeek(mon) {
+  if (jobWeeks.has(mon)) return jobWeeks.get(mon);
+  const res = {
+    key: 'jobs-week-' + mon, keep: false, maxAge: 300000,
+    async load() {
+      const me = one(await supabase().rpc('hub_sm_me'));
+      if (!me || me.can !== true) return { can: false, mon };
+      const days = [0, 1, 2, 3, 4, 5, 6].map(i => ymd(addDays(i, new Date(mon + 'T12:00:00'))));
+      const list = rows(await supabase().rpc('hub_sm_jobs', { p_from: days[0], p_to: days[6], p_as: null }));
+      const all = me.view === 'all' || me.admin === true || me.owner === true;
+      const jobs = [];
+      (Array.isArray(list) ? list : []).forEach(j => {
+        const t = Date.parse(j.start); if (!isFinite(t) || j.status === 4) return;
+        const date = ET_DAY.format(new Date(t)); if (days.indexOf(date) < 0) return;
+        const hm = ET_HM.format(new Date(t)).split(':'), s = (Number(hm[0]) % 24) * 60 + Number(hm[1]), len = Math.max(15, Number(j.dur) || 60);
+        const c = j.cust || {}, g = groupOf(j), est = isEstimate(j);
+        const note = plain(j.int_notes) || plain(j.cust_notes);
+        jobs.push({ id: String(j.id), date, s, e: Math.min(1439, s + len), len, name: String(c.name || '').trim(), service: String(j.service || '').replace(/^\*/, '').trim() || (est ? 'Estimate visit' : 'Job'),
+          city: String(c.city || '').trim(), street: String(c.street || '').trim(), zip: String(c.zip || '').trim(), crew: g ? g.name : '', est, status: j.status,
+          total: all && !est && j.total != null && isFinite(Number(j.total)) ? Number(j.total) : null, cary: j.acct === 'cary', note: note.length > 180 ? note.slice(0, 177) + '\u2026' : note });
+      });
+      jobs.sort((a, b) => a.s - b.s || a.name.localeCompare(b.name));
+      return { can: true, all, mon, days: days.map(date => ({ date, jobs: jobs.filter(x => x.date === date) })) };
+    }
+  };
+  jobWeeks.set(mon, res);
+  return res;
+}
+
+// The month's jobs for the Revenue card, added up by week (Monday to Sunday, cut off at the ends of the month).
+// Same gate and the same "booked" rule as weekJobs; only read when someone picks Month. Nothing is kept on the device.
+export const monthJobs = {
+  key: 'month-jobs', keep: false, maxAge: 300000,
+  async load() {
+    const me = one(await supabase().rpc('hub_sm_me'));
+    if (!me || me.can !== true) return { can: false };
+    const now = new Date(), y = now.getFullYear(), mo = now.getMonth();
+    const first = new Date(y, mo, 1, 12), last = new Date(y, mo + 1, 0, 12);
+    const weeks = []; let workDays = 0;
+    for (let d = new Date(first); d <= last; d = addDays(1, d)) {
+      const dow = d.getDay(); if (dow >= 1 && dow <= 5) workDays++;
+      if (!weeks.length || dow === 1) weeks.push({ from: ymd(d), to: ymd(d), n: 0, est: 0, done: 0, usd: 0, doneUsd: 0, workDays: 0 });
+      const w = weeks[weeks.length - 1]; w.to = ymd(d); if (dow >= 1 && dow <= 5) w.workDays++;
+    }
+    const list = rows(await supabase().rpc('hub_sm_jobs', { p_from: ymd(first), p_to: ymd(last), p_as: null }));
+    (Array.isArray(list) ? list : []).forEach(j => {
+      const t = Date.parse(j.start); if (!isFinite(t) || j.status === 4) return;
+      const day = ET_DAY.format(new Date(t)), w = weeks.filter(x => day >= x.from && day <= x.to)[0]; if (!w) return;
+      const est = isEstimate(j), usd = booked(j);
+      w.n++; if (est) w.est++; w.usd += usd; if (j.status === 3) { if (!est) w.done++; w.doneUsd += usd; }
+    });
+    // A week with no work days in this month (a lone weekend) folds into its neighbour so the rows read W1..W5.
+    const out = [];
+    weeks.forEach(w => { const prev = out[out.length - 1]; if (!w.workDays && prev) { prev.to = w.to; ['n', 'est', 'done', 'usd', 'doneUsd'].forEach(k => { prev[k] += w[k]; }); } else out.push(w); });
+    if (out.length > 1 && !out[0].workDays) { const a = out.shift(); out[0].from = a.from; ['n', 'est', 'done', 'usd', 'doneUsd'].forEach(k => { out[0][k] += a[k]; }); }
+    return { can: true, all: me.view === 'all' || me.admin === true || me.owner === true, weeks: out, workDays, month: first.toLocaleDateString('en-US', { month: 'long' }) };
+  }
+};
+
+// ---------- Pipeline (sales) ----------
+// Saved quotes from the last 60 days: commercial and drone quotes (quotes) and residential quotes (hub_res_quotes),
+// read the same way as the legacy "Recent quotes" list in js/calc.js. Quotes carry no won or lost status, so the
+// card sorts them by age and by whether a residential quote was texted to the customer. Estimate visits for the
+// next two weeks come from ServiceMinder for people on the Jobs list.
+// keep:false: customer names and dollar totals are never stored on the device by Home.
+export const pipeline = {
+  key: 'pipeline', keep: false, maxAge: 300000,
+  async load() {
+    const since = Date.now() - 60 * 86400000, out = [];
+    const c = await supabase().from('quotes').select('id,name,customer,city,st,price,annual,updated_by_email,created_by_email,updated_at').order('updated_at', { ascending: false }).limit(100).then(r => r, e => ({ error: e }));
+    let res = null, resErr = null;
+    try { res = await hubdb().list('hub_res_quotes', { limit: 200 }); } catch (e) { resErr = e; }
+    if (c && c.error && resErr) throw c.error;
+    const who = e => { const n = String(e || '').split('@')[0]; return n ? n.charAt(0).toUpperCase() + n.slice(1) : ''; };
+    ((c && !c.error && c.data) || []).forEach(r => {
+      const at = Date.parse(r.updated_at) || 0; if (at < since) return;
+      out.push({ id: 'c-' + r.id, ref: r.id, kind: 'c', title: r.name || r.customer || 'Commercial quote', place: [r.city, r.st].filter(Boolean).join(', '), total: Number(r.price || 0), annual: Number(r.annual || 0), who: who(r.updated_by_email || r.created_by_email), at, sent: null });
+    });
+    (Array.isArray(res) ? res : res ? Object.keys(res).map(k => { const x = res[k]; if (x && !x.id) x.id = k; return x; }) : []).forEach(r => {
+      if (!r) return;
+      const at = Number(r.savedAt || r.ts || 0) || Date.parse(r.savedAt) || 0; if (at < since) return;
+      out.push({ id: 'r-' + r.id, ref: r.id, kind: 'r', title: r.name || 'Residential quote', place: r.address || '', total: Number(r.total || 0), annual: 0, who: r.seller || r.createdBy || '', at, sent: !!r.textedAt });
+    });
+    out.sort((a, b) => b.at - a.at);
+    // Estimate visits ahead, only for people the server lets see Jobs.
+    let visits = null;
+    try {
+      const me = one(await supabase().rpc('hub_sm_me'));
+      if (me && me.can === true) {
+        const list = rows(await supabase().rpc('hub_sm_jobs', { p_from: ymd(), p_to: ymd(addDays(13)), p_as: null }));
+        visits = (Array.isArray(list) ? list : []).filter(j => j.status !== 4 && isEstimate(j) && isFinite(Date.parse(j.start)))
+          .map(j => ({ id: j.id, at: Date.parse(j.start), day: ET_DAY.format(new Date(Date.parse(j.start))), time: ET_TIME.format(new Date(Date.parse(j.start))), city: (j.cust && j.cust.city) || '', service: j.service || 'Estimate visit' }))
+          .sort((a, b) => a.at - b.at);
+      }
+    } catch (e) { visits = null; }
+    return { quotes: out, visits };
   }
 };
 
