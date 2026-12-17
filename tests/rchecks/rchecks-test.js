@@ -170,6 +170,26 @@ const CASES = {
     check(hidden === 0 && back === 1, 'hidden ' + hidden + ', back ' + back);
     check(!d.errors.length, d.errors.join(' | '));
   },
+  // Who's holding checks: one entry per tech with checks out, totals add up, a click narrows the list to that tech.
+  async holders(browser, base) {
+    const d = await open(browser, base + '?demo');
+    const s = await d.page.evaluate(() => {
+      const outs = window.hqChecks.rows().filter(r => r.status === 'out');
+      const techs = new Set(outs.map(r => r.created_by || r.created_by_name));
+      const sum = outs.reduce((a, r) => a + Number(r.amount || 0), 0);
+      const shown = [...document.querySelectorAll('#hq-checks-root [data-rc-holder] strong')].map(e => +e.textContent.replace(/[$,]/g, ''));
+      return { techs: techs.size, n: shown.length, sum, shownSum: shown.reduce((a, b) => a + b, 0) };
+    });
+    await shot(d.page, 'holders');
+    const h = d.page.locator('#hq-checks-root [data-rc-holder]').first(), k = await h.getAttribute('data-rc-holder');
+    await h.click(); await d.page.waitForTimeout(500);
+    const only = await d.page.evaluate(k => { const rows = window.hqChecks.rows(); return [...document.querySelectorAll('#hq-checks-root [data-rc-group="out"] [data-rc-row], #hq-checks-root [data-rc-group="overdue"] [data-rc-row]')]
+      .map(e => rows.find(r => r.id === e.getAttribute('data-rc-row'))).every(r => (r.created_by || r.created_by_name) === k); }, k);
+    await d.close();
+    check(s.n === s.techs && Math.abs(s.sum - s.shownSum) < 0.01, 'holders: ' + JSON.stringify(s));
+    check(only, 'clicking a tech did not narrow the list');
+    check(!d.errors.length, d.errors.join(' | '));
+  },
   // The drawer: it pushes the list narrower (not over it), keeps tabs for checks opened lately, folds groups, and closes on Escape.
   async drawer(browser, base) {
     const d = await open(browser, base + '?demo');
@@ -232,7 +252,7 @@ const CASES = {
   for (const name of Object.keys(CASES)) {
     if (want.length && !want.includes(name)) continue;
     try { await CASES[name](browser, base); console.log('ok   ' + name); }
-    catch (e) { failed++; console.log('FAIL ' + name + ': ' + e.message.split('\n')[0]); }
+    catch (e) { failed++; console.log("FAIL " + name + ": " + e.message.split("\n").filter(l => /intercepts|waiting for|FAIL|Timeout/.test(l)).slice(-3).join(" | ")); }
   }
   await browser.close(); server.close();
   process.exit(failed ? 1 : 0);

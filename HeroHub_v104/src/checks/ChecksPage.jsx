@@ -189,6 +189,7 @@ export function ChecksPage() {
               {!phone && <Button icon="plus" onClick={() => setForm({ edit: null })}>Log a Check</Button>}
             </div>
           </header>
+          {mgr && !first_ && !failed && <Holders outs={outs} t={t} tech={tech} onTech={setTech} />}
 
           {failed ? (
             <div className="rc-state" role="alert">
@@ -261,6 +262,35 @@ export function ChecksPage() {
       <CheckForm open={!!form} edit={form && form.edit} uid={uid} mgr={mgr} onClose={() => setForm(null)} onSaved={() => reload(checksAll)} snack={snack} />
       {mgr && <SummarySheet open={summary} staff={people.data} chosen={summaryTo} onClose={() => setSummary(false)} snack={snack}
         onSaved={ids => mutate(checkSettings, d => Object.assign({}, d, { summary_to: ids }))} />}
+    </div>
+  );
+}
+
+// Who is holding checks that are not turned in: one plain entry per tech (name, count, total, overdue in red),
+// largest total first. Clicking one narrows the list to that tech; clicking it again shows everyone.
+function Holders({ outs, t, tech, onTech }) {
+  const H = useMemo(() => {
+    const by = {}, out = [];
+    outs.forEach(r => {
+      const k = r.created_by || r.created_by_name;
+      if (!by[k]) { by[k] = { k, name: r.created_by_name || 'Unknown', amt: 0, n: 0, od: 0 }; out.push(by[k]); }
+      by[k].amt += Number(r.amount || 0); by[k].n++; if (overdue(r, t)) by[k].od++;
+    });
+    return out.sort((a, b) => b.amt - a.amt);
+  }, [outs, t]);
+  if (!H.length) return null;
+  return (
+    <div className="rc-holders" role="group" aria-label="Who’s holding checks">
+      <span className="rc-holders-h">Holding checks</span>
+      {H.map(h => (
+        <button key={h.k} type="button" className={'rc-holder' + (tech === h.k ? ' is-on' : '') + (h.od ? ' has-late' : '')} aria-pressed={tech === h.k}
+          onClick={() => onTech(tech === h.k ? '' : h.k)} data-rc-holder={h.k}
+          aria-label={shortName(h.name) + ', ' + plural(h.n, 'check') + ', ' + moneyShort(h.amt) + (h.od ? ', ' + h.od + ' overdue' : '')}>
+          <b>{shortName(h.name)}</b>
+          <span>{plural(h.n, 'check')}{h.od ? <em>, {h.od} overdue</em> : null}</span>
+          <strong>{moneyShort(h.amt)}</strong>
+        </button>
+      ))}
     </div>
   );
 }
