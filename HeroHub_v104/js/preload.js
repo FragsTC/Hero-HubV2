@@ -362,6 +362,19 @@ async function annLoad(){
   if(annVisibleItems().length){annLastSeen=Math.max(annLastSeen||0,annVisibleItems().reduce(function(m,a){return Math.max(m,a.ts||0);},0))||Date.now();localStorage.setItem('wh-ann-last',annLastSeen);annUpdateBadge();if(window.hhPaintNav)window.hhPaintNav();}
 }
 
+// Saves a new post. Both pages call this: the legacy form through annPost, the React page (src/announcements) with
+// its own fields. Resolves the saved post, or throws.
+async function annCreate(f){
+  var title=String(f.title||'').trim(), body=String(f.body||'').trim();
+  if(!title||!body)throw new Error('Fill in the title and the message.');
+  var id=Date.now()+'-'+Math.random().toString(36).slice(2);
+  var ann={id:id,title:title,body:body,priority:f.priority||'normal',pinned:!!f.pinned,requireAck:!!f.requireAck,expiresTs:f.expiresTs||null,author:annCurrentUser(),target:'all',ts:Date.now()};
+  await HubDB.put('hub_announcements',id,ann);
+  annLoadData().catch(function(){});
+  return ann;
+}
+window.annCreate=annCreate;
+
 async function annPost(){
   var title=document.getElementById('ann-title').value.trim();
   var body=document.getElementById('ann-body').value.trim();
@@ -370,17 +383,14 @@ async function annPost(){
   var requireAck=!!document.getElementById('ann-ack-required').checked;
   var expiresVal=document.getElementById('ann-expires').value;
   if(!title||!body){hhNotice('Fill in the title and the message.');return;}
-  var id=Date.now()+'-'+Math.random().toString(36).slice(2);
   var expiresTs=expiresVal?new Date(expiresVal+'T23:59:59').getTime():null;
-  var ann={id:id,title:title,body:body,priority:priority,pinned:pinned,requireAck:requireAck,expiresTs:expiresTs,author:annCurrentUser(),target:'all',ts:Date.now()};
   try{
-    await HubDB.put('hub_announcements',id,ann);
+    await annCreate({title:title,body:body,priority:priority,pinned:pinned,requireAck:requireAck,expiresTs:expiresTs});
     document.getElementById('ann-title').value='';
     document.getElementById('ann-body').value='';
     document.getElementById('ann-expires').value='';
     document.getElementById('ann-pinned').checked=false;
     document.getElementById('ann-ack-required').checked=false;
-    annLoadData().catch(function(){});
     if(window.pwShowToast)pwShowToast('✓ Announcement posted','green');
   }catch(e){hhNotice('Couldn’t post the announcement: '+(e&&e.message||''));}
 }

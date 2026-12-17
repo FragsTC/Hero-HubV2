@@ -11,7 +11,7 @@ html[data-theme="dark"] #profiles .pc-d.is-n { background: #9CCBF0; }
 /* ================= Settings ================= */
 /* The card surface for every section, Shop TV included (its markup is shop-tv.js's: .st-sec without .pc). */
 #hq-settings .st-sec { box-sizing: border-box; position: relative; overflow: hidden; isolation: isolate; min-width: 0; margin: 0; padding: 18px 18px 16px; border-radius: 30px;
-  --pc-glow: rgba(0,116,186,.10); --pc-ring: rgba(0,116,186,.14);
+  --pc-glow: rgb(var(--hq-blue-rgb, 0 116 186) / .10); --pc-ring: rgb(var(--hq-blue-rgb, 0 116 186) / .14);
   background: var(--m-surface);
   border: 1px solid var(--m-border); box-shadow: var(--m-shadow); color: var(--md-ink); }
 #hq-settings .st-sec::before, #hq-settings .st-sec::after { content: none; }
