@@ -12,6 +12,7 @@ import { classifyHash, isDemo } from './lib/deep-links.js';
 import { installGoToBridge, goToBridgeInstalled, openScreen, leaveReact } from './lib/navigation.js';
 import { getRouter, preRoute, registerScreen, isReactScreen, SCREENS } from './shell/router.jsx';
 import { Shell } from './shell/Shell.jsx';
+import { startConfirm } from './shell/confirm.jsx';
 import { startUpsells } from './upsells/switch.js';
 import { startChecks } from './checks/start.js';
 import { startTrucks } from './trucks/start.js';
@@ -92,6 +93,7 @@ function start() {
     if (Object.keys(SCREENS).length) installGoToBridge();
     getRouter();
     createRoot(el).render(<Shell />);
+    startConfirm();
     shell.ready = true;
     startHome();
     startFlow();
