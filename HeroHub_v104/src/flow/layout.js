@@ -1,39 +1,42 @@
-// Project flow: where each node sits when nobody has moved it, and the connector between two nodes.
+// Project flow: where each card sits when nobody has moved it, and the connector between two cards.
 // Pure functions (no DOM), so the layout and the paths can be checked on their own.
+//
+// The shape follows the reference board: a small chip on top, the project under it, a note chip beside it, then a
+// bracket that splits to the task list on the left and the team on the right, where the people hang in a chain.
 
-export const SIZE = {
-  root: [300, 112], notes: [264, 158], label: [132, 30], task: [264, 88], person: [236, 58], more: [264, 40]
-};
-export const MAX_TASKS = 7;
-const PAD = 32, INDENT = 28;
+export const SIZE = { chip: [250, 30], root: [300, 118], notes: [232, 34], group: [312, 0], label: [112, 26], person: [248, 82] };
+export const MAX_TASKS = 5;
+export const TASK_H = 90;
+const PAD = 32;
 
-// data = window.hqWs.flow(projectId). Returns { nodes: [{ id, kind, x, y, w, h, ... }], edges: [{ id, from, to, type }], w, h }.
+// How tall the task list card is: its header, the tasks it shows, and one line each for "more" and "done".
+export function groupHeight(shown, extras) { return 62 + (shown ? shown * (TASK_H + 8) : 44) + extras * 30 + 8; }
+
+// data = window.hqWs.flow(projectId). Returns { nodes: [{ id, kind, x, y, w, h, step }], edges: [{ id, from, to, type, step }], w, h }.
+// `step` is the order things appear in: a connector draws, then the card it leads to shows.
 export function autoLayout(data) {
   const nodes = [], edges = [];
-  const add = (id, kind, x, y, more) => { const [w, h] = SIZE[kind]; const n = Object.assign({ id, kind, x, y, w, h }, more); nodes.push(n); return n; };
-  const link = (from, to, type) => edges.push({ id: from + '>' + to, from, to, type });
+  const add = (id, kind, x, y, step, more) => { const [w, h] = SIZE[kind]; const n = Object.assign({ id, kind, x: Math.round(x), y: Math.round(y), w, h, step }, more); nodes.push(n); return n; };
+  const link = (from, to, type, step) => edges.push({ id: from + '>' + to, from, to, type, step });
 
-  // The project sits centred over its two branches, so both connectors leave it as matching curves.
-  const teamX = PAD + INDENT + SIZE.task[0] + 72;
-  const mid = (PAD + teamX + SIZE.label[0]) / 2;
-  const root = add('root', 'root', Math.round(mid - SIZE.root[0] / 2), PAD);
-  add('notes', 'notes', root.x + root.w + 64, PAD);
-  link('root', 'notes', 'side');
+  const open = data.tasks.filter(t => !t.done), done = data.tasks.length - open.length;
+  const shown = open.slice(0, MAX_TASKS), extras = (open.length > shown.length ? 1 : 0) + (done ? 1 : 0);
+  const groupX = PAD, teamX = PAD + SIZE.group[0] + 88;
+  const mid = (groupX + SIZE.group[0] / 2 + teamX + SIZE.person[0] / 2) / 2;
 
-  const rowY = root.y + root.h + 64;
-  const open = data.tasks.filter(t => !t.done), done = data.tasks.filter(t => t.done);
-  const tl = add('tasks', 'label', PAD, rowY, { text: 'Tasks', n: open.length });
-  link('root', 'tasks', 'branch');
-  let y = tl.y + tl.h + 18;
-  open.slice(0, MAX_TASKS).forEach(t => { add('t:' + t.id, 'task', PAD + INDENT, y, { task: t }); link('tasks', 't:' + t.id, 'trunk'); y += SIZE.task[1] + 14; });
-  if (open.length > MAX_TASKS) { add('more', 'more', PAD + INDENT, y, { text: (open.length - MAX_TASKS) + ' more open', list: 'open' }); link('tasks', 'more', 'trunk'); y += SIZE.more[1] + 14; }
-  if (done.length) { add('done', 'more', PAD + INDENT, y, { text: done.length + ' done', list: 'done' }); link('tasks', 'done', 'trunk'); y += SIZE.more[1] + 14; }
-  if (!data.tasks.length) { add('empty', 'more', PAD + INDENT, y, { text: 'No tasks yet', list: 'add' }); link('tasks', 'empty', 'trunk'); y += SIZE.more[1] + 14; }
+  const top = add('top', 'chip', mid - SIZE.chip[0] / 2, PAD - 4, 0);
+  const root = add('root', 'root', mid - SIZE.root[0] / 2, top.y + top.h + 34, 2);
+  link('top', 'root', 'drop', 1);
+  add('notes', 'notes', root.x + root.w + 52, root.y + (root.h - SIZE.notes[1]) / 2, 4);
+  link('root', 'notes', 'side', 3);
 
-  const pl = add('team', 'label', teamX, rowY, { text: 'Team', n: data.team.length });
-  link('root', 'team', 'branch');
-  let py = pl.y + pl.h + 18;
-  data.team.forEach(p => { add('p:' + p.uid, 'person', teamX + INDENT, py, { person: p }); link('team', 'p:' + p.uid, 'trunk'); py += SIZE.person[1] + 12; });
+  const rowY = root.y + root.h + 72;
+  add('tasks', 'group', groupX, rowY, 4, { h: groupHeight(shown.length, extras), shown, more: open.length - shown.length, done });
+  link('root', 'tasks', 'bracket', 3);
+  const label = add('team', 'label', teamX + (SIZE.person[0] - SIZE.label[0]) / 2, rowY - 14, 4, { n: data.team.length });
+  link('root', 'team', 'bracket', 3);
+  let prev = 'team', y = label.y + label.h + 22, step = 5;
+  data.team.forEach(p => { add('p:' + p.uid, 'person', teamX, y, step + 1, { person: p }); link(prev, 'p:' + p.uid, 'drop', step); prev = 'p:' + p.uid; y += SIZE.person[1] + 26; step += 2; });
 
   return { nodes, edges, ...extent(nodes) };
 }
@@ -46,32 +49,39 @@ export function extent(nodes) {
 
 const r1 = n => Math.round(n * 10) / 10;
 
-// The connector from box a to box b: { d, tip: [x, y], from: [x, y] }. Types:
-//   trunk   down the parent's left edge, then a rounded turn into the child's left side (a list of children)
-//   branch  an S-curve from the parent's bottom edge to the child's top edge
-//   side    a short curve between facing sides (a note beside its task)
-// A node that has been dragged somewhere the tidy route cannot reach falls back to a plain curve between the nearest sides.
-export function edgePath(type, a, b) {
-  if (type === 'trunk') {
-    const sx = a.x + 14, sy = a.y + a.h, ex = b.x, ey = b.y + b.h / 2;
-    if (ex >= sx + 12 && ey >= sy + 12) return { d: `M${r1(sx)} ${r1(sy)}V${r1(ey - 10)}Q${r1(sx)} ${r1(ey)} ${r1(sx + 10)} ${r1(ey)}H${r1(ex)}`, from: [sx, sy], tip: [ex, ey] };
+// The connector from box a to box b: { d, from: [x, y], tip: [x, y] }.
+//   drop     straight down from the bottom of one card to the top of the next
+//   bracket  down from the parent, a rounded turn sideways, and a rounded turn down into the child
+//   side     straight across between facing sides (the note chip)
+// `loose` is a card that has been dragged off its place: its connector becomes a plain curve between the nearest
+// sides. The tidy routes also fall back to that curve when the two cards are not where the route needs them.
+export function edgePath(type, a, b, loose) {
+  if (!loose) {
+    const sx = a.x + a.w / 2, sy = a.y + a.h, ex = b.x + b.w / 2, ey = b.y;
+    if (type === 'drop' && Math.abs(ex - sx) < 1.5 && ey > sy) return { d: `M${r1(sx)} ${r1(sy)}V${r1(ey)}`, from: [sx, sy], tip: [ex, ey] };
+    if (type === 'bracket' && ey - sy >= 40 && Math.abs(ex - sx) >= 28) {
+      const r = 12, my = sy + Math.min(30, (ey - sy) / 2), s = ex < sx ? -1 : 1;
+      return { d: `M${r1(sx)} ${r1(sy)}V${r1(my - r)}Q${r1(sx)} ${r1(my)} ${r1(sx + s * r)} ${r1(my)}H${r1(ex - s * r)}Q${r1(ex)} ${r1(my)} ${r1(ex)} ${r1(my + r)}V${r1(ey)}`, from: [sx, sy], tip: [ex, ey] };
+    }
+    if (type === 'side') {
+      const y1 = a.y + a.h / 2, y2 = b.y + b.h / 2;
+      if (Math.abs(y1 - y2) < 1.5 && b.x > a.x + a.w) return { d: `M${r1(a.x + a.w)} ${r1(y1)}H${r1(b.x)}`, from: [a.x + a.w, y1], tip: [b.x, y2] };
+    }
   }
-  const below = b.y >= a.y + a.h, above = b.y + b.h <= a.y;
+  const below = b.y >= a.y + a.h + 8, above = b.y + b.h <= a.y - 8;
   if (type !== 'side' && (below || above)) {
-    const sx = type === 'branch' ? clamp(b.x + b.w / 2, a.x + 24, a.x + a.w - 24) : a.x + a.w / 2;
-    const sy = below ? a.y + a.h : a.y, ex = b.x + b.w / 2, ey = below ? b.y : b.y + b.h;
-    const k = Math.max(18, Math.abs(ey - sy) / 2) * (below ? 1 : -1);
+    const sx = a.x + a.w / 2, sy = below ? a.y + a.h : a.y, ex = b.x + b.w / 2, ey = below ? b.y : b.y + b.h;
+    const k = Math.max(22, Math.abs(ey - sy) * 0.55) * (below ? 1 : -1);
     return { d: `M${r1(sx)} ${r1(sy)}C${r1(sx)} ${r1(sy + k)} ${r1(ex)} ${r1(ey - k)} ${r1(ex)} ${r1(ey)}`, from: [sx, sy], tip: [ex, ey] };
   }
   const right = b.x + b.w / 2 >= a.x + a.w / 2;
   const sx = right ? a.x + a.w : a.x, ex = right ? b.x : b.x + b.w;
-  const sy = a.y + Math.min(a.h / 2, 36), ey = b.y + Math.min(b.h / 2, 36);
-  const k = Math.max(18, Math.abs(ex - sx) / 2) * (right ? 1 : -1);
+  const sy = a.y + Math.min(a.h / 2, 40), ey = b.y + Math.min(b.h / 2, 40);
+  const k = Math.max(22, Math.abs(ex - sx) / 2) * (right ? 1 : -1);
   return { d: `M${r1(sx)} ${r1(sy)}C${r1(sx + k)} ${r1(sy)} ${r1(ex - k)} ${r1(ey)} ${r1(ex)} ${r1(ey)}`, from: [sx, sy], tip: [ex, ey] };
 }
-function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
 
-// Saved positions ({ id: [x, y] }) laid over the automatic ones. Positions for nodes that no longer exist are ignored.
+// Saved positions ({ id: [x, y] }) laid over the automatic ones. Positions for cards that no longer exist are ignored.
 export function place(layout, saved) {
   const nodes = layout.nodes.map(n => { const p = saved && saved[n.id]; return Array.isArray(p) && isFinite(p[0]) && isFinite(p[1]) ? Object.assign({}, n, { x: Math.max(0, p[0]), y: Math.max(0, p[1]), moved: true }) : n; });
   return { nodes, edges: layout.edges, ...extent(nodes) };

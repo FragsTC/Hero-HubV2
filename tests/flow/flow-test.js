@@ -39,7 +39,7 @@ async function project(browser, base, opts) {
   await d.page.waitForSelector('#ws-root [data-ws-proj]', { timeout: 15000 });
   await d.page.locator('#ws-root [data-ws-proj]').first().click();
   await d.page.waitForSelector('.pf', { timeout: 8000 });
-  await d.page.waitForTimeout(900);
+  await d.page.waitForTimeout(3000); // the board builds branch by branch
   return d;
 }
 const shot = (page, name) => page.screenshot({ path: path.join(__dirname, 'shots', name + '.png') });
@@ -51,10 +51,12 @@ const CASES = {
   async board(browser, base) {
     const d = await project(browser, base);
     const s = await d.page.evaluate(() => {
-      const kinds = {}; document.querySelectorAll('.pf-node').forEach(n => { const k = n.className.match(/is-(root|task|person|notes|label|more)/)[1]; kinds[k] = (kinds[k] || 0) + 1; });
-      const paths = [...document.querySelectorAll('.pf-edges [data-pf-edge] path')];
+      const kinds = {}; document.querySelectorAll('.pf-node').forEach(n => { const k = n.className.match(/is-(chip|root|group|person|notes|label)/)[1]; kinds[k] = (kinds[k] || 0) + 1; });
+      const paths = [...document.querySelectorAll('.pf-edges [data-pf-edge] .pf-wire')];
       const f = window.hqWs.flow(document.querySelector('.pf').dataset.pfProject);
-      return { kinds, edges: paths.length, curved: paths.filter(p => /[CQ]/.test(p.getAttribute('d'))).length, arrows: paths.filter(p => p.getAttribute('marker-end')).length,
+      return { kinds, edges: paths.length, curved: paths.filter(p => /Q/.test(p.getAttribute('d'))).length, dots: document.querySelectorAll('.pf-edge .pf-dot').length, loose: document.querySelectorAll('.pf-edge.is-loose').length,
+        subs: document.querySelectorAll('.pf-sub').length, badges: document.querySelectorAll('.pf-sub .pf-badge').length, inis: document.querySelectorAll('.pf-node .pf-ini').length,
+        drawn: paths.filter(p => getComputedStyle(p).display !== 'none' && +getComputedStyle(p).opacity === 1).length,
         view: document.querySelector('.pf').dataset.pfView, open: f.tasks.filter(t => !t.done).length, team: f.team.length, name: f.name,
         title: document.querySelector('.pf-head h2').textContent, legacy: document.querySelectorAll('.ws-pd-h').length,
         blur: [...document.querySelectorAll('.pf *')].filter(e => { const c = getComputedStyle(e); return c.backdropFilter !== 'none' || c.filter !== 'none'; }).length,
@@ -63,8 +65,10 @@ const CASES = {
     await shot(d.page, 'board');
     await d.close();
     check(s.view === 'flow' && s.title === s.name && s.legacy === 0, 'the flow did not take the project page: ' + JSON.stringify(s));
-    check(s.kinds.root === 1 && s.kinds.notes === 1 && s.kinds.label === 2 && s.kinds.task === Math.min(7, s.open) && s.kinds.person === s.team && s.team >= 2, 'nodes: ' + JSON.stringify(s));
-    check(s.edges === s.kinds.task + s.kinds.person + (s.kinds.more || 0) + 3 && s.curved === s.edges && s.arrows === s.edges - 1, 'connectors: ' + JSON.stringify(s));
+    check(s.kinds.chip === 1 && s.kinds.root === 1 && s.kinds.notes === 1 && s.kinds.group === 1 && s.kinds.label === 1 && s.kinds.person === s.team && s.team >= 2, 'nodes: ' + JSON.stringify(s));
+    check(s.subs === Math.min(5, s.open) && s.badges >= s.subs && s.inis > s.subs, 'task cards: ' + JSON.stringify(s));
+    // chip to project, project to notes, the bracket to tasks and to team, then one per person down the chain
+    check(s.edges === 4 + s.team && s.curved === 2 && s.dots === s.edges && s.loose === 0 && s.drawn === s.edges, 'connectors: ' + JSON.stringify(s));
     check(s.blur === 0 && s.loops === 0, 'blur or a looping animation on the board');
     check(!d.errors.length, d.errors.join(' | '));
   },
@@ -75,13 +79,16 @@ const CASES = {
     const id = await d.page.evaluate(() => document.querySelector('.pf-node.is-person').getAttribute('data-pf-node'));
     const a = await box(d.page, id), edge = 'team>' + id;
     const d0 = await d.page.evaluate(e => document.querySelector('[data-pf-edge="' + e + '"] path').getAttribute('d'), edge);
+    let tilt = '';
     await d.page.mouse.move(a.sx + a.w / 2, a.sy + a.h / 2); await d.page.mouse.down();
     await d.page.mouse.move(a.sx + a.w / 2 + 60, a.sy + a.h / 2 + 40, { steps: 6 });
     const mid = await d.page.evaluate(() => window.hqFlow.dragging);
+    await d.page.waitForTimeout(250);
+    tilt = await d.page.evaluate(i => getComputedStyle(document.querySelector('[data-pf-node="' + i + '"] .pf-tilt')).transform, id);
     await d.page.mouse.move(a.sx + a.w / 2 + 120, a.sy + a.h / 2 + 90, { steps: 6 }); await d.page.mouse.up();
     await d.page.waitForTimeout(500);
     const b = await box(d.page, id);
-    const after = await d.page.evaluate(async e => ({ d: document.querySelector('[data-pf-edge="' + e + '"] path').getAttribute('d'), dragging: window.hqFlow.dragging,
+    const after = await d.page.evaluate(async e => ({ d: document.querySelector('[data-pf-edge="' + e + '"] path').getAttribute('d'), loose: document.querySelector('[data-pf-edge="' + e + '"]').classList.contains('is-loose'), dragging: window.hqFlow.dragging,
       saved: ((await window.hqPrefs.get('flow')) || {}).pos, sel: document.querySelectorAll('.pf-insp').length, reset: !!document.querySelector('.pf-reset') }), edge);
     await d.page.evaluate(() => window.hqWs.repaint()); await d.page.waitForTimeout(400);
     const c = await box(d.page, id);
@@ -91,7 +98,8 @@ const CASES = {
     await d.close();
     check(mid === true && after.dragging === false, 'the Workspace was not told about the drag');
     check(Math.abs(b.x - a.x - 120) < 3 && Math.abs(b.y - a.y - 90) < 3, 'the card did not follow the pointer: ' + JSON.stringify([a, b]));
-    check(after.d !== d0 && after.sel === 0, 'the connector did not follow, or a drag opened the details');
+    check(after.d !== d0 && after.sel === 0 && after.loose && /C/.test(after.d), 'the connector did not follow as a loose curve, or a drag opened the details');
+    check(tilt !== 'none' && !/^matrix\(1, 0, 0, 1,/.test(tilt), 'the card did not tilt while it was dragged: ' + tilt);
     const pid = Object.keys(after.saved || {})[0];
     check(pid && Array.isArray(after.saved[pid][id]) && after.reset, 'the place was not saved: ' + JSON.stringify(after.saved));
     check(Math.abs(c.x - b.x) < 2 && Math.abs(c.y - b.y) < 2, 'a redraw of the Workspace moved the card back');
@@ -104,7 +112,7 @@ const CASES = {
     const before = await d.page.evaluate(() => { const f = window.hqWs.flow(document.querySelector('.pf').dataset.pfProject); return { done: f.done, id: (f.tasks.filter(t => !t.done && t.canDone)[0] || {}).id }; });
     check(before.id, 'the demo project has no task this person can finish');
     await d.page.evaluate(() => window.hqWs.show('projects')); // still on the project
-    const node = '[data-pf-node="t:' + before.id + '"]';
+    const node = '.pf-sub[data-pf-task="' + before.id + '"]';
     await d.page.locator('[data-rh-toggle="pf-view"] [data-rh-opt="list"]').click();
     await d.page.locator('[data-pf-row="' + before.id + '"] .pf-row-t').click();
     const inline = await d.page.locator('[data-pf-row="' + before.id + '"] .pf-insp.is-inline').count();
@@ -120,7 +128,7 @@ const CASES = {
     } else { await d.page.locator('[data-rh-toggle="pf-view"] [data-rh-opt="list"]').click(); await d.page.locator('[data-pf-row="' + before.id + '"] .pf-check').click(); }
     await d.page.waitForFunction(n => window.hqWs.flow(document.querySelector('.pf').dataset.pfProject).done === n + 1, before.done, { timeout: 8000 });
     await d.page.waitForTimeout(500);
-    const after = await d.page.evaluate(() => ({ pct: document.querySelector('.pf-mono b').textContent, still: !!document.getElementById('hq-flow-root') && !!document.querySelector('#hq-flow-slot .pf') }));
+    const after = await d.page.evaluate(() => ({ pct: document.querySelector('.pf-node.is-root .pf-mono b').textContent, still: !!document.getElementById('hq-flow-root') && !!document.querySelector('#hq-flow-slot .pf') }));
     await d.close();
     check(inline === 1, 'the list row did not open its details');
     check(!onBoard || (insp === 1 && closed === 0), 'details on the board: opened ' + insp + ', left open ' + closed);
@@ -143,7 +151,7 @@ const CASES = {
   async calm_and_fallback(browser, base) {
     const d = await project(browser, base, { reduce: true });
     await d.page.waitForTimeout(1200);
-    const hidden = await d.page.evaluate(() => [...document.querySelectorAll('.pf-node-in, .pf-edges')].filter(e => +getComputedStyle(e).opacity < 1).length);
+    const hidden = await d.page.evaluate(() => [...document.querySelectorAll('.pf-node-in, .pf-wire, .pf-dot')].filter(e => +getComputedStyle(e).opacity < 1).length);
     await d.page.evaluate(() => window.hqFlow.set('old')); await d.page.waitForTimeout(400);
     const old = await d.page.evaluate(() => ({ legacy: document.querySelectorAll('.ws-pd-h').length, flow: document.querySelectorAll('#ws-root .pf').length }));
     await d.page.evaluate(() => window.hqFlow.set('new')); await d.page.waitForTimeout(400);

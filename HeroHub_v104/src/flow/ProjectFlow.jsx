@@ -49,11 +49,13 @@ export function ProjectFlow({ data }) {
       <header className="pf-head">
         <div className="pf-head-t">
           <h2>{data.name}</h2>
-          <p className="pf-meta">
-            {data.lead && <span>Led by {data.lead}</span>}
-            <span>{data.dueText ? 'Due ' + data.dueText : 'No due date'}</span>
-            {data.status === 'done' && <span>Finished</span>}
-          </p>
+          {view === 'list' && (
+            <p className="pf-meta">
+              {data.lead && <span>Led by {data.lead}</span>}
+              <span>{data.dueText ? 'Due ' + data.dueText : 'No due date'}</span>
+              {data.status === 'done' && <span>Finished</span>}
+            </p>
+          )}
         </div>
         <div className="pf-head-a">
           <HaloToggleGroup id="pf-view" label="View" value={view} onChange={setView} options={[{ id: 'flow', label: 'Flow' }, { id: 'list', label: 'List' }]} />
@@ -69,12 +71,15 @@ export function ProjectFlow({ data }) {
 }
 
 // ---------- the board ----------
+const STEP = 0.17; // seconds between one thing appearing and the next: a connector draws, then its card shows
+
 function Board({ data, pos, onPos, sel, onSel, narrow, moved, toList }) {
   const auto = useMemo(() => autoLayout(data), [data]);
   const laid = useMemo(() => place(auto, pos), [auto, pos]);
   const byId = useMemo(() => { const o = {}; laid.nodes.forEach(n => { o[n.id] = n; }); return o; }, [laid]);
-  const live = useRef({}), els = useRef({}), paths = useRef({}), dots = useRef({});
+  const live = useRef({}), els = useRef({}), wires = useRef({});
   const view = useRef(null), drag = useRef(null), raf = useRef(0), glide = useRef(0), first = useRef(true);
+  const off = id => !!(byId[id] && byId[id].moved) || !!(drag.current && drag.current.moved && drag.current.id === id);
 
   // Puts one card and its connectors where `live` says, without a render: this is what a drag and a glide both call.
   const paint = useCallback(ids => {
@@ -82,13 +87,13 @@ function Board({ data, pos, onPos, sel, onSel, narrow, moved, toList }) {
     ids.forEach(id => { const el = els.current[id], b = L[id]; if (el && b) el.style.transform = 'translate3d(' + b.x + 'px,' + b.y + 'px,0)'; });
     laid.edges.forEach(e => {
       if (ids.indexOf(e.from) < 0 && ids.indexOf(e.to) < 0) return;
-      const a = L[e.from], b = L[e.to], p = paths.current[e.id]; if (!a || !b || !p) return;
-      const g = edgePath(e.type, a, b);
-      p.setAttribute('d', g.d);
-      const d = dots.current[e.id];
-      if (d) { d[0].setAttribute('cx', g.from[0]); d[0].setAttribute('cy', g.from[1]); d[1].setAttribute('cx', g.tip[0]); d[1].setAttribute('cy', g.tip[1]); }
+      const a = L[e.from], b = L[e.to], g = wires.current[e.id]; if (!a || !b || !g) return;
+      const lo = off(e.from) || off(e.to), p = edgePath(e.type, a, b, lo);
+      g.classList.toggle('is-loose', lo);
+      [].forEach.call(g.querySelectorAll('path'), el => el.setAttribute('d', p.d));
+      const dot = g.querySelector('circle'); if (dot) { dot.setAttribute('cx', p.from[0]); dot.setAttribute('cy', p.from[1]); }
     });
-  }, [laid.edges]);
+  }, [laid.edges, byId]);
 
   // When the layout changes on its own (a task was finished, the layout was reset) the cards glide to their new
   // places instead of jumping. A drag that just ended is already where it should be, so nothing moves then.
@@ -100,7 +105,7 @@ function Board({ data, pos, onPos, sel, onSel, narrow, moved, toList }) {
     const t0 = performance.now(), start = {}; ids.forEach(id => { start[id] = from[id]; });
     live.current = Object.assign({}, to);
     const step = now => {
-      const k = Math.min(1, (now - t0) / 240), e = 1 - Math.pow(1 - k, 3);
+      const k = Math.min(1, (now - t0) / 260), e = 1 - Math.pow(1 - k, 3);
       ids.forEach(id => { live.current[id] = Object.assign({}, to[id], { x: start[id].x + (to[id].x - start[id].x) * e, y: start[id].y + (to[id].y - start[id].y) * e }); });
       paint(ids);
       if (k < 1) glide.current = requestAnimationFrame(step); else { live.current = to; paint(ids); }
@@ -110,11 +115,12 @@ function Board({ data, pos, onPos, sel, onSel, narrow, moved, toList }) {
   }, [laid, paint]);
   useEffect(() => () => { cancelAnimationFrame(raf.current); if (window.hqFlow) window.hqFlow.dragging = false; }, []);
 
-  // ----- dragging a card -----
+  // ----- dragging a card: it lifts and tilts a little, and its connector loosens into a dashed curve -----
   const down = (e, id) => {
     if (e.button > 0 || e.target.closest('[data-pf-act]')) return;
     const b = live.current[id]; if (!b) return;
-    drag.current = { id, x: e.clientX, y: e.clientY, bx: b.x, by: b.y, moved: false, el: e.currentTarget };
+    const task = e.target.closest('[data-pf-task]');
+    drag.current = { id, x: e.clientX, y: e.clientY, bx: b.x, by: b.y, moved: false, el: e.currentTarget, task: task ? task.getAttribute('data-pf-task') : null };
     try { e.currentTarget.setPointerCapture(e.pointerId); } catch (x) { /* the drag still works while the pointer stays over the card */ }
   };
   const move = e => {
@@ -130,20 +136,15 @@ function Board({ data, pos, onPos, sel, onSel, narrow, moved, toList }) {
   };
   const up = e => {
     const d = drag.current; if (!d) return;
-    drag.current = null;
     try { d.el.releasePointerCapture(e.pointerId); } catch (x) { /* already released */ }
-    if (!d.moved) { if (e.type === 'pointerup') tap(d.id); return; }
+    if (!d.moved) { drag.current = null; if (e.type === 'pointerup') onSel(d.task ? 't:' + d.task : d.id); return; }
     d.el.classList.remove('is-drag');
     cancelAnimationFrame(raf.current); paint([d.id]);
+    drag.current = null;
     const b = live.current[d.id];
     onPos(Object.assign({}, pos, { [d.id]: [b.x, b.y] }));
     // The Workspace held its refresh while the card was in the air; let it catch up now.
     if (window.hqFlow) { window.hqFlow.dragging = false; if (window.hqFlow.missed) { window.hqFlow.missed = false; setTimeout(() => window.hqWs && window.hqWs.repaint && window.hqWs.repaint(), 0); } }
-  };
-  const tap = id => {
-    const n = byId[id]; if (!n) return;
-    if (n.kind === 'more') { if (n.list === 'add') act().addTask(data.id); else toList(n.list); return; }
-    onSel(id);
   };
 
   // ----- dragging the background pans the board (a mouse; a finger scrolls it the usual way) -----
@@ -168,7 +169,9 @@ function Board({ data, pos, onPos, sel, onSel, narrow, moved, toList }) {
     return () => document.removeEventListener('keydown', esc);
   }, [sel, onSel]);
 
-  const selNode = sel && byId[sel];
+  const selTask = sel && sel.indexOf('t:') === 0 ? data.tasks.filter(t => 't:' + t.id === sel)[0] : null;
+  const selNode = sel ? (byId[sel] || (selTask ? { id: sel, kind: 'task', task: selTask } : null)) : null;
+  const lit = id => sel === id || (selTask && id === 'tasks');
   return (
     <div className={'pf-body' + (selNode ? ' has-sel' : '')}>
       <div className="pf-stage">
@@ -178,34 +181,35 @@ function Board({ data, pos, onPos, sel, onSel, narrow, moved, toList }) {
         </p>
         <div className="pf-view" ref={view} data-pf-scroll onScroll={scrolled} onPointerDown={bgDown} onPointerMove={bgMove} onPointerUp={bgUp} onPointerCancel={() => { pan.current = null; }}>
           <div className="pf-world" style={{ width: laid.w, height: laid.h }}>
-            <m.svg className="pf-edges" width={laid.w} height={laid.h} aria-hidden="true" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.3, delay: 0.28 }}>
+            <svg className="pf-edges" width={laid.w} height={laid.h} aria-hidden="true">
               <defs>
-                <marker id="pf-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+                <marker id="pf-arrow" viewBox="0 0 8 8" refX="6.5" refY="4" markerWidth="8" markerHeight="8" orient="auto">
                   <path d="M1.5 1.5L6.5 4L1.5 6.5" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
                 </marker>
               </defs>
               {laid.edges.map(e => {
                 const a = byId[e.from], b = byId[e.to]; if (!a || !b) return null;
-                const g = edgePath(e.type, a, b);
+                const lo = off(e.from) || off(e.to), p = edgePath(e.type, a, b, lo), at = e.step * STEP;
                 return (
-                  <g key={e.id} data-pf-edge={e.id} className={sel && (sel === e.from || sel === e.to) ? 'is-on' : undefined}>
-                    <path ref={el => { paths.current[e.id] = el; }} d={g.d} markerEnd={e.type === 'side' ? undefined : 'url(#pf-arrow)'} />
-                    {e.type === 'side' && (
-                      <g ref={el => { dots.current[e.id] = el ? el.querySelectorAll('circle') : null; }}>
-                        <circle cx={g.from[0]} cy={g.from[1]} r="2.5" /><circle cx={g.tip[0]} cy={g.tip[1]} r="2.5" />
-                      </g>
-                    )}
+                  <g key={e.id} ref={el => { wires.current[e.id] = el; }} data-pf-edge={e.id} className={'pf-edge' + (lo ? ' is-loose' : '') + (lit(e.from) || lit(e.to) ? ' is-on' : '')}>
+                    {/* The lit line draws itself from the parent's dot to the child. */}
+                    <m.path className="pf-wire" d={p.d} initial={{ pathLength: 0, opacity: 0 }} animate={{ pathLength: 1, opacity: 1 }}
+                      transition={{ pathLength: { duration: 0.42, ease: 'easeInOut', delay: at }, opacity: { duration: 0.01, delay: at } }} />
+                    <m.path className="pf-dash" d={p.d} markerEnd="url(#pf-arrow)" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.25, delay: at }} />
+                    <m.circle className="pf-dot" cx={p.from[0]} cy={p.from[1]} r="3" initial={{ opacity: 0, scale: 0.4 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.2, delay: Math.max(0, at - 0.06) }} />
                   </g>
                 );
               })}
-            </m.svg>
-            {laid.nodes.map((n, i) => (
+            </svg>
+            {laid.nodes.map(n => (
               <div key={n.id} ref={el => { els.current[n.id] = el; }} className={'pf-node is-' + n.kind + (sel === n.id ? ' is-sel' : '')} data-pf-node={n.id}
-                style={{ width: n.w, height: n.h, transform: 'translate3d(' + n.x + 'px,' + n.y + 'px,0)' }}
+                style={{ width: n.w, height: n.kind === 'group' ? undefined : n.h, transform: 'translate3d(' + n.x + 'px,' + n.y + 'px,0)' }}
                 onPointerDown={e => down(e, n.id)} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
-                <m.div className="pf-node-in" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={Object.assign({}, SOFT, { delay: Math.min(i, 14) * 0.035 })}>
-                  <NodeBody n={n} data={data} onSel={() => tap(n.id)} />
-                </m.div>
+                <div className="pf-tilt">
+                  <m.div className="pf-node-in" initial={{ opacity: 0, y: 6, scale: 0.985 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={Object.assign({}, SOFT, { delay: n.step * STEP })}>
+                    <NodeBody n={n} data={data} sel={sel} onSel={onSel} toList={toList} />
+                  </m.div>
+                </div>
               </div>
             ))}
           </div>
@@ -216,62 +220,93 @@ function Board({ data, pos, onPos, sel, onSel, narrow, moved, toList }) {
   );
 }
 
-// What a card shows. The title is a real button so the keyboard can open the details too.
-function NodeBody({ n, data, onSel }) {
+const initials = name => String(name || '').trim().split(/\s+/).map(w => w.charAt(0)).join('').slice(0, 2).toUpperCase() || '?';
+// A tiny square with someone's initials: who a card is assigned to, at a glance.
+function Ini({ name, big }) { return <span className={'pf-ini' + (big ? ' is-big' : '')} title={name}>{initials(name)}</span>; }
+function Assigned({ names, word = 'Assigned to', text }) {
+  return <p className="pf-assigned"><span>{word}</span>{names.slice(0, 5).map(n => <Ini key={n} name={n} />)}{names.length > 5 && <i>+{names.length - 5}</i>}{text && <b>{text}</b>}</p>;
+}
+// A small square badge: an icon and, when there is something to say, a short figure beside it.
+function Badge({ icon, text, tone, label }) {
+  return <span className={'pf-badge' + (tone ? ' is-' + tone : '')} title={label} aria-label={label}><Icon name={icon} size={12} />{text && <i>{text}</i>}</span>;
+}
+function TaskBadges({ t }) {
+  return (
+    <>
+      {t.dueText && <Badge icon="calendar-days" text={t.dueText} tone={t.late ? 'bad' : ''} label={'Due: ' + t.dueText} />}
+      {t.steps.total > 0 && <Badge icon="checks" text={t.steps.done + '/' + t.steps.total} label={t.steps.done + ' of ' + t.steps.total + ' steps done'} />}
+      {t.priName && t.pri <= 1 && <Badge icon="alert-triangle" text={t.priName} tone="warn" label={'Priority: ' + t.priName} />}
+    </>
+  );
+}
+
+// What a card shows. Titles are real buttons so the keyboard can open the details too.
+function NodeBody({ n, data, sel, onSel, toList }) {
+  const pick = () => onSel(n.id);
+  if (n.kind === 'chip') {
+    return <button type="button" className="pf-chip" onClick={pick}><span>Lead:</span>{data.lead ? <><Ini name={data.lead} /><b>{data.lead}</b></> : <b>Nobody yet</b>}<em>{data.dueText ? 'Due ' + data.dueText : 'No due date'}</em></button>;
+  }
   if (n.kind === 'root') {
     return (
       <>
-        <div className="pf-n-top"><button type="button" className="pf-title is-big" onClick={onSel}>{data.name}</button>{data.status === 'done' && <Tag tone="ok">Finished</Tag>}</div>
+        <button type="button" className="pf-title is-big" onClick={pick}>{data.name}</button>
+        <Assigned names={data.team.map(p => p.name)} />
         <Track value={data.done} max={data.total} />
-        <p className="pf-mono"><b>{data.pct}%</b><span>{data.done} of {data.total} done</span>{data.late > 0 && <span className="is-bad">{data.late} late</span>}</p>
-      </>
-    );
-  }
-  if (n.kind === 'label') return <button type="button" className="pf-label" onClick={onSel}><span>{n.text}</span><i>{n.n}</i></button>;
-  if (n.kind === 'more') return <button type="button" className="pf-more" onClick={onSel}><span>{n.text}</span><Icon name={n.list === 'add' ? 'plus' : 'chevron-right'} size={15} /></button>;
-  if (n.kind === 'person') {
-    const p = n.person;
-    return (
-      <>
-        <div className="pf-who"><button type="button" className="pf-title" onClick={onSel}>{p.name}</button><small>{p.role}</small></div>
-        <p className="pf-mono is-end">{p.open > 0 ? <span>{p.open} open</span> : <span>Clear</span>}{p.late > 0 && <span className="is-bad">{p.late} late</span>}</p>
+        <div className="pf-tags">
+          <Tag tone={data.status === 'done' ? 'ok' : data.late ? 'bad' : 'gold'}>{data.status === 'done' ? 'Finished' : data.late ? data.late + ' late' : 'On track'}</Tag>
+          <Badge icon="checks" text={data.done + '/' + data.total} label={data.done + ' of ' + data.total + ' tasks done'} />
+          <Badge icon="users" text={String(data.team.length)} label={plural(data.team.length, 'person', 'people')} />
+          <span className="pf-mono is-end"><b>{data.pct}%</b></span>
+        </div>
       </>
     );
   }
   if (n.kind === 'notes') {
-    const u = data.updates.slice(0, 3);
+    const u = data.updates[0];
+    return <button type="button" className="pf-chip" onClick={pick}><Badge icon="document" /><b>Notes</b><em>{u ? 'Updated ' + u.when.toLowerCase() : 'Nothing new'}</em></button>;
+  }
+  if (n.kind === 'label') return <button type="button" className="pf-label" onClick={pick}><span>Assigned roles</span></button>;
+  if (n.kind === 'person') {
+    const p = n.person;
     return (
       <>
-        <div className="pf-n-top"><button type="button" className="pf-title" onClick={onSel}><Icon name="document" size={15} />Notes</button><span className="pf-mono"><span>{data.updates.length || ''}</span></span></div>
-        {u.length ? <ul className="pf-notes">{u.map(x => <li key={x.id}><span>{x.text}</span><i>{x.when}</i></li>)}</ul> : <p className="pf-quiet">Nothing new on this project in the last two weeks.</p>}
+        <div className="pf-who"><Ini name={p.name} big /><div><button type="button" className="pf-title" onClick={pick}>{p.name}</button><small>{p.role}</small></div></div>
+        <div className="pf-tags"><Tag tone={p.late ? 'bad' : p.open ? 'gold' : 'ok'}>{p.late ? p.late + ' late' : p.open ? 'Working' : 'Clear'}</Tag><Badge icon="clipboard-check" text={String(p.open)} label={plural(p.open, 'open task')} /></div>
       </>
     );
   }
-  const t = n.task;
+  // The task list: one card that holds the open tasks, the way the reference nests subtasks under "list below".
+  const owners = []; data.tasks.forEach(t => { if (!t.done && t.ownerName && owners.indexOf(t.ownerName) < 0) owners.push(t.ownerName); });
   return (
     <>
-      <div className="pf-task-top">
-        <Check t={t} />
-        <button type="button" className="pf-title" onClick={onSel}>{t.title}</button>
+      <div className="pf-group-h">
+        <button type="button" className="pf-title" onClick={pick}>Tasks: {n.shown.length ? 'list below' : 'none open'}</button>
+        {owners.length > 0 && <Assigned names={owners} />}
       </div>
-      <div className="pf-task-foot">
-        <StatusTag t={t} />
-        <p className="pf-mono is-end">{t.ownerName && <span>{short(t.ownerName)}</span>}{t.dueText && <span className={t.late ? 'is-bad' : undefined}>{t.dueText}</span>}{t.steps.total > 0 && <span>{t.steps.done}/{t.steps.total}</span>}</p>
-      </div>
+      {n.shown.map(t => (
+        <div key={t.id} className={'pf-sub' + (sel === 't:' + t.id ? ' is-sel' : '')} data-pf-task={t.id}>
+          <div className="pf-sub-top"><Check t={t} /><button type="button" className="pf-title" onClick={() => onSel('t:' + t.id)}>{t.title}</button></div>
+          <Assigned names={t.ownerName ? [t.ownerName] : []} text={t.ownerName ? short(t.ownerName) : 'nobody yet'} />
+          <div className="pf-tags"><StatusTag t={t} /><TaskBadges t={t} /></div>
+        </div>
+      ))}
+      {!n.shown.length && <p className="pf-quiet">{data.total ? 'Everything in this project is done.' : 'No tasks yet. Add the first one.'}</p>}
+      {n.more > 0 && <button type="button" className="pf-more" data-pf-act onClick={() => toList('open')}><span>{n.more} more open</span><Icon name="chevron-right" size={14} /></button>}
+      {n.done > 0 && <button type="button" className="pf-more" data-pf-act onClick={() => toList('done')}><span>{n.done} done</span><Icon name="chevron-right" size={14} /></button>}
     </>
   );
 }
 
 function Track({ value, max }) {
   const k = max > 0 ? Math.min(1, value / max) : 0;
-  return <span className="pf-track" role="img" aria-label={Math.round(k * 100) + '% done'}><m.i initial={{ scaleX: 0 }} animate={{ scaleX: k }} transition={{ duration: 0.5, ease: 'easeOut', delay: 0.2 }} /></span>;
+  return <span className="pf-track" role="img" aria-label={Math.round(k * 100) + '% done'}><m.i initial={{ scaleX: 0 }} animate={{ scaleX: k }} transition={{ duration: 0.5, ease: 'easeOut', delay: 0.5 }} /></span>;
 }
 function Tag({ children, tone, onClick, label }) {
   const cls = 'pf-tag' + (tone ? ' is-' + tone : '');
   return onClick ? <button type="button" className={cls + ' is-btn'} data-pf-act onClick={onClick} aria-label={label}>{children}</button> : <span className={cls}>{children}</span>;
 }
 function StatusTag({ t }) {
-  const tone = t.done ? 'ok' : t.stuck ? 'bad' : '';
+  const tone = t.done ? 'ok' : t.stuck ? 'bad' : /work|progress|doing/i.test(t.status) ? 'gold' : '';
   const name = t.status || (t.done ? 'Done' : 'No status');
   return <Tag tone={tone} onClick={!t.done && t.canEdit && t.hasStatus ? () => act().status(t.id) : null} label={'Status: ' + name + '. Change it'}>{name}</Tag>;
 }
@@ -312,7 +347,7 @@ function Inspector({ n, data, onClose, onSel, toList, inline }) {
     kind = 'Team'; title = plural(data.team.length, 'person', 'people');
     body = <ul className="pf-i-list">{data.team.map(p => <li key={p.uid}><button type="button" onClick={() => onSel('p:' + p.uid)}><span>{p.name}<small>{p.role}</small></span><i>{p.open} open</i></button></li>)}</ul>;
     actions = data.canEdit ? <Button icon="user-plus" onClick={() => act().edit(data.id)}>Add someone</Button> : null;
-  } else if (n.kind === 'label') {
+  } else if (n.kind === 'group') {
     kind = 'Tasks'; title = plural(data.open, 'open task');
     rows = [['Open', String(data.open)], data.late > 0 && ['Late', String(data.late), true], ['Done', String(data.done)]];
     actions = <><Button icon="plus" onClick={() => act().addTask(data.id)}>Add task</Button><Button kind="link" onClick={() => toList('open')}>See as a list</Button></>;
