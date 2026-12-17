@@ -1,14 +1,15 @@
-// Upsells. One big number for the period you pick (week, month or six months), a row of columns for the days, weeks
-// or months inside it with the best one picked out, and underneath or beside it the rows that need you: the queue to
-// approve for managers (one tap each, with Undo) and who sold what; a tech sees their own total and where each stands.
-import React, { useMemo, useState } from 'react';
+// Upsells. One big number for the period you pick (week, month or six months) and a ranked bar race under it: who has
+// sold the most so far, with bars that grow and swap places as the period, the data or the scrubber changes. The
+// scrubber steps through the days, weeks or months of the period; Play walks it from the start to today and stops.
+// Managers also get the queue to approve (one tap each, with Undo). A tech sees their own sales ranked by service.
+import React, { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence } from 'motion/react';
 import * as m from 'motion/react-m';
 import { useAuth } from '../../shell/AuthContext.jsx';
 import { mutate, reload, useResource } from '../data/resource.js';
 import { setUpsellStatus, upsellGoal, upsells } from '../data/loaders.js';
 import { go, snack } from '../data/legacy.js';
-import { Avatar, Button, Calm, Card, Chip, LinkButton, Loading, Pills, Row, SOFT, Stale, Ticker } from '../ui/index.jsx';
+import { Avatar, Button, Calm, Card, Chip, LinkButton, Loading, Pills, Row, SOFT, SPRING, Stale, Ticker } from '../ui/index.jsx';
 import { useSize } from '../sizes.jsx';
 import { addDays, errText, firstName, money, plural, shortDate, ymd } from '../util.js';
 
@@ -43,33 +44,41 @@ function buckets(period) {
   return { cols: out, prev: [ymd(new Date(y, mo - 11, 1)), ymd(new Date(y, mo - 5, 0))] };
 }
 
-// The columns. Each is a rounded track with a fill that rises to its share of the best one. The best is gold, the one
-// you pick (or point at) is solid blue and carries its figure on a tag. Only transform and opacity move.
-function Columns({ cols, period, pick, setPick }) {
-  const top = Math.max(1, ...cols.map(c => c.sum));
-  const best = cols.reduce((a, c) => (c.sum > 0 && (!a || c.sum > a.sum) ? c : a), null);
-  const shown = cols.find(c => c.key === pick) || best;
-  const text = c => c.say + ': ' + (c.future ? 'still to come' : c.n ? money(c.sum) + ' from ' + plural(c.n, 'upsell') : 'nothing sold');
+// The race: one row per person (or service), best first. A row keeps its place in the DOM by name, so when the order
+// changes it slides to its new rank (layout, a transform) instead of jumping. The bar is a full-width block that
+// slides in from the left inside its track, so only transform moves.
+function Race({ rows, top, first }) {
   return (
-    <div className="rh-cols-wrap">
-      <div className={'rh-cols is-' + period} role="group" aria-label={'Upsells sold, by ' + (period === 'week' ? 'day' : period === 'month' ? 'week' : 'month')} style={{ '--n': cols.length }}>
-        {cols.map((c, i) => {
-          const r = c.sum / top, on = !!shown && shown.key === c.key && c.sum > 0;
-          return (
-            <button type="button" key={period + c.key} className={'rh-col' + (best && best.key === c.key ? ' is-best' : '') + (on ? ' is-on' : '') + (c.future ? ' is-future' : '') + (c.now ? ' is-now' : '')}
-              aria-label={text(c)} aria-pressed={pick === c.key} onClick={() => setPick(pick === c.key ? null : c.key)}
-              onMouseEnter={() => setPick(c.key)} onMouseLeave={() => setPick(null)} onFocus={() => setPick(c.key)} onBlur={() => setPick(null)}>
-              <span className="rh-col-track">
-                {c.sum > 0 && <m.span className="rh-col-fill" initial={{ y: '100%' }} animate={{ y: (1 - Math.max(0.12, r)) * 100 + '%' }} transition={Object.assign({}, SOFT, { delay: Math.min(0.25, i * 0.03) })} />}
-                {on && <span className="rh-col-line" style={{ height: 'calc(' + (1 - Math.max(0.12, r)) * 100 + '% - 4px)' }} />}
-              </span>
-              {on && <m.span className={'rh-col-tag' + (i === 0 ? ' is-first' : i === cols.length - 1 ? ' is-last' : '')} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.14 }}>{money(c.sum)}</m.span>}
-              <small>{c.lab}</small>
-            </button>
-          );
-        })}
-      </div>
-      <p className="rh-cols-say" aria-live="polite">{pick && cols.find(c => c.key === pick) ? text(cols.find(c => c.key === pick)) : best ? 'Best ' + (period === 'week' ? 'day' : period === 'month' ? 'week' : 'month') + ': ' + best.say + ', ' + money(best.sum) : 'Nothing sold ' + WORD[period] + ' yet'}</p>
+    <ol className="rh-race" aria-label="Ranking">
+      <AnimatePresence initial={false} mode="popLayout">
+        {rows.map((r, i) => (
+          <m.li key={r.name} layout="position" className={i === 0 && r.sum > 0 ? 'is-lead' : ''} data-rh-racer={r.name}
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={SPRING}>
+            <span className="rh-race-rank">{i + 1}</span>
+            <Avatar name={r.name} />
+            <span className="rh-race-mid">
+              <span className="rh-race-name"><b>{first ? firstName(r.name) : r.name}</b><small>{plural(r.n, 'upsell')}</small></span>
+              <span className="rh-race-track"><m.span className="rh-race-fill" initial={{ x: '-100%' }} animate={{ x: -(1 - (top > 0 ? Math.max(0.03, r.sum / top) : 0)) * 100 + '%' }} transition={SOFT} /></span>
+            </span>
+            <Ticker value={r.sum} format={n => money(n)} className="rh-race-val" />
+          </m.li>
+        ))}
+      </AnimatePresence>
+    </ol>
+  );
+}
+// Play / pause and a scrubber over the steps of the period (days, weeks or months up to today).
+function Scrub({ cols, last, cur, setStep, playing, setPlaying, period }) {
+  const c = cols[cur] || cols[0];
+  const label = cur >= last ? (period === 'week' ? 'Through today' : 'To date') : 'Through ' + (period === 'month' ? shortDate(c.to) : c.say);
+  return (
+    <div className="rh-scrub">
+      <button type="button" className="rh-scrub-play" onClick={() => setPlaying(!playing)} aria-label={playing ? 'Pause' : 'Play the ' + (period === 'half' ? '6 months' : period) + ' from the start'} aria-pressed={playing}>
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">{playing ? <path d="M4 3h3v10H4zM9 3h3v10H9z" /> : <path d="M5 3l8 5-8 5z" />}</svg>
+      </button>
+      <input type="range" min="0" max={Math.max(1, last)} step="1" value={cur} disabled={last < 1} aria-label="Step through the period" aria-valuetext={label}
+        style={{ '--p': (last > 0 ? cur / last : 1) * 100 + '%' }} onChange={e => { setPlaying(false); setStep(Number(e.target.value)); }} />
+      <span className="rh-scrub-lab">{label}</span>
     </div>
   );
 }
@@ -82,25 +91,37 @@ export function Upsells({ area }) {
   const [open, setOpen] = useState(null);
   const [busy, setBusy] = useState(null);
   const [period, setPeriod] = useState('month');
-  const [pick, setPick] = useState(null);
+  const [step, setStep] = useState(null);        // null follows today; a number is where the scrubber was left
+  const [playing, setPlaying] = useState(false);
   const rows = list.data || [];
   const mine = useMemo(() => rows.filter(r => r.status !== 'declined' && (isManager || r.staffId === user.uid)), [rows, isManager, user.uid]);
+  const b = useMemo(() => buckets(period), [period]);
+  const last = Math.max(0, b.cols.reduce((a, c, i) => (c.future ? a : i), 0));
+  const cur = step === null ? last : Math.min(step, last);
+  // Play walks the scrubber from the start to today, one step at a time, then stops. It never starts on its own.
+  useEffect(() => {
+    if (!playing) return undefined;
+    if (cur >= last) { setStep(0); }
+    const t = setInterval(() => setStep(v => { const n = (v === null ? last : v) + 1; if (n >= last) { setPlaying(false); return null; } return n; }), 1100);
+    return () => clearInterval(t);
+  }, [playing, last]);   // eslint-disable-line react-hooks/exhaustive-deps
   const view = useMemo(() => {
-    const b = buckets(period), inR = (r, a, z) => r.date >= a && r.date <= z;
-    const cols = b.cols.map(c => { const rs = mine.filter(r => inR(r, c.from, c.to)); return Object.assign({}, c, { sum: rs.reduce((a, r) => a + r.amount, 0), n: rs.length }); });
-    const cur = mine.filter(r => inR(r, b.cols[0].from, b.cols[b.cols.length - 1].to));
+    const inR = (r, a, z) => r.date >= a && r.date <= z;
+    const cur0 = mine.filter(r => inR(r, b.cols[0].from, b.cols[cur].to));
     const by = {};
-    cur.forEach(r => { const k = r.who || 'Unknown'; const h = by[k] = by[k] || { name: k, n: 0, sum: 0 }; h.n++; h.sum += r.amount; });
-    return { cols, n: cur.length, sum: cols.reduce((a, c) => a + c.sum, 0), prev: mine.filter(r => inR(r, b.prev[0], b.prev[1])).reduce((a, r) => a + r.amount, 0),
-      people: Object.values(by).sort((a, z) => z.sum - a.sum) };
-  }, [mine, period]);
+    // Managers race the people; a tech races their own services.
+    cur0.forEach(r => { const k = (isManager ? r.who : r.service) || (isManager ? 'Unknown' : 'Upsell'); const h = by[k] = by[k] || { name: k, n: 0, sum: 0 }; h.n++; h.sum += r.amount; });
+    const ranked = Object.values(by).sort((a, z) => z.sum - a.sum || a.name.localeCompare(z.name));
+    return { n: cur0.length, sum: cur0.reduce((a, r) => a + r.amount, 0), prev: mine.filter(r => inR(r, b.prev[0], b.prev[1])).reduce((a, r) => a + r.amount, 0), ranked };
+  }, [mine, b, cur, isManager]);
   const queue = useMemo(() => rows.filter(r => r.status === 'submitted').sort((a, b) => a.date.localeCompare(b.date)), [rows]);
   const mineAll = useMemo(() => rows.filter(r => r.staffId === user.uid).slice(0, 7), [rows, user.uid]);
   // The month figure comes from the server for managers (it is the one the goal is measured against).
-  const sold = period === 'month' && isManager && goal.data ? goal.data.sold : view.sum;
-  const target = period !== 'month' ? 0 : isManager ? (goal.data ? goal.data.goal : 0) : TECH_GOAL;
+  const atEnd = cur >= last;
+  const sold = atEnd && period === 'month' && isManager && goal.data ? goal.data.sold : view.sum;
+  const target = !atEnd || period !== 'month' ? 0 : isManager ? (goal.data ? goal.data.goal : 0) : TECH_GOAL;
   const pct = target > 0 ? Math.round((sold / target) * 100) : 0;
-  const delta = view.prev > 0 ? Math.round(((sold - view.prev) / view.prev) * 100) : null;
+  const delta = atEnd && view.prev > 0 ? Math.round(((sold - view.prev) / view.prev) * 100) : null;
 
   async function decide(x, status) {
     setBusy(x.id);
@@ -120,7 +141,7 @@ export function Upsells({ area }) {
   }
 
   const first = list.data === undefined;
-  const people = isManager && view.people.length > 0 && (size === 'l' || !queue.length || (size === 'm' && queue.length <= 2));
+  const racers = view.ranked.slice(0, size === 's' ? 4 : size === 'm' ? 5 : 6);
   return (
     <Card area={area} title="Upsells" icon="tag" count={isManager ? queue.length : 0} action={<LinkButton onClick={() => go('upsells')}>Open</LinkButton>}>
       {first ? <Loading /> : (
@@ -131,11 +152,15 @@ export function Upsells({ area }) {
                 <span className="rh-fig-n"><Ticker value={sold} format={n => money(n)} className="rh-big" />
                   {delta !== null && <span className={'rh-delta' + (delta >= 0 ? ' is-up' : '')} title={'Compared with ' + BEFORE[period]}>{delta >= 0 ? '\u25B2' : '\u25BC'} {Math.abs(delta)}%<i> vs {BEFORE[period]}</i></span>}</span>
                 <small>{target > 0 ? <><b className={pct >= 100 ? 'rh-ok-t' : ''}>{pct}%</b> of the {money(target)}{isManager ? ' team' : ''} goal{sold >= target ? ' \u00b7 goal met' : ' \u00b7 ' + money(target - sold) + ' to go'}</>
-                  : view.n ? 'from ' + plural(view.n, 'upsell') + ' ' + WORD[period] : 'sold ' + WORD[period]}</small>
+                  : !atEnd ? 'from ' + plural(view.n, 'upsell') + ' by ' + (period === 'half' ? 'the end of ' + b.cols[cur].say : shortDate(b.cols[cur].to)) : view.n ? 'from ' + plural(view.n, 'upsell') + ' ' + WORD[period] : 'sold ' + WORD[period]}</small>
               </div>
-              <Pills id={'ups-' + area} label="Period" options={PERIODS} value={period} onChange={p => { setPeriod(p); setPick(null); }} />
+              <Pills id={'ups-' + area} label="Period" options={PERIODS} value={period} onChange={p => { setPlaying(false); setStep(null); setPeriod(p); }} />
             </div>
-            <Columns cols={view.cols} period={period} pick={pick} setPick={setPick} />
+            <div className="rh-race-wrap">
+              <h3 className="rh-sub">{isManager ? 'Team ranking' : 'My upsells by service'}<span>{view.ranked.length > racers.length ? 'Top ' + racers.length + ' of ' + view.ranked.length : plural(view.n, 'upsell')}</span></h3>
+              {racers.length ? <Race rows={racers} top={racers[0].sum} first={isManager} /> : <p className="rh-race-none">Nothing sold {atEnd ? WORD[period] + ' yet' : 'by then'}</p>}
+              <Scrub cols={b.cols} last={last} cur={cur} setStep={setStep} playing={playing} setPlaying={setPlaying} period={period} />
+            </div>
           </div>
           <div className="rh-split-b">
             {isManager ? (
@@ -165,12 +190,6 @@ export function Upsells({ area }) {
                     {queue.length > max && <button type="button" className="rh-more" onClick={() => go('upsells')}>{queue.length - max} more on the Upsells page</button>}
                   </>
                 ) : <Calm sub="New ones show here as techs log them.">No upsells to approve</Calm>}
-                {people && (
-                  <div className="rh-who">
-                    <h3 className="rh-sub">Who sold {WORD[period]}<span>{plural(view.n, 'upsell')}</span></h3>
-                    <ul>{view.people.slice(0, size === 's' ? 3 : 4).map(p => <li key={p.name}><Avatar name={p.name} /><b>{firstName(p.name)}</b><span>{plural(p.n, 'upsell')}</span><i>{money(p.sum)}</i></li>)}</ul>
-                  </div>
-                )}
               </>
             ) : mineAll.length ? (
               <>

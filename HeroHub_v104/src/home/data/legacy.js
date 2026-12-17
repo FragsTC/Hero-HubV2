@@ -58,8 +58,43 @@ function readWeather() {
   const p = cur && cur.p, key = p ? String(p.savedAt || '') + '|' + (cur.offline ? 1 : 0) + '|' + Math.floor(Date.now() / 600000) : '';
   if (key !== wxKey) {
     wxKey = key;
-    try { wxVal = p ? { model: window.hqWeatherCard.model(p), sub: window.hqWeatherCard.sub(p, cur.offline), offline: !!cur.offline } : null; } catch (e) { wxVal = null; }
+    try { wxVal = p ? { model: window.hqWeatherCard.model(p), sub: window.hqWeatherCard.sub(p, cur.offline), offline: !!cur.offline, humidity: Math.round(Number((p.current || {}).relative_humidity_2m)) } : null; } catch (e) { wxVal = null; }
   }
   return wxVal;
 }
 export function useWeather() { return useSyncExternalStore(subWeather, readWeather); }
+
+// The service areas the weather card can switch between. Picking one uses the same per-device setting as the
+// weather settings sheet (a saved place), so the legacy weather code keeps fetching and caching as before.
+export const WX_PLACES = [
+  { id: 'Durham', lat: 35.994, lon: -78.8986 }, { id: 'Chapel Hill', lat: 35.9132, lon: -79.0558 },
+  { id: 'Cary', lat: 35.7915, lon: -78.7811 }, { id: 'Raleigh', lat: 35.7796, lon: -78.6382 }
+];
+const WX_CACHE = 'wh-ops-weather-cache', wxStash = id => 'hq-rhome-wx:' + id;
+// Switch the forecast to another place. The forecast on screen is put aside under its own place first, and the last
+// forecast saved for the new place (if there is one) is shown straight away, so switching also works with no signal.
+export function setWeatherPlace(place) {
+  try {
+    const cur = JSON.parse(localStorage.getItem(WX_CACHE) || 'null');
+    const from = cur && String(cur.locationLabel || '').split(',')[0].trim();
+    if (cur && WX_PLACES.some(x => x.id === from)) localStorage.setItem(wxStash(from), JSON.stringify(cur));
+    const kept = localStorage.getItem(wxStash(place.id));
+    if (!kept && navigator.onLine === false) { snack('No signal, and no forecast saved for ' + place.id + ' on this device yet.'); return Promise.resolve(false); }
+    const c = { lat: place.lat, lon: place.lon, label: place.id + ', NC', manual: true, savedAt: Date.now() };
+    localStorage.setItem('wh-ops-weather-manual-coords', JSON.stringify(c));
+    localStorage.setItem('wh-ops-weather-location-label', JSON.stringify({ lat: c.lat, lon: c.lon, label: c.label, savedAt: Date.now() }));
+    // With nothing saved for the new place the forecast on screen stays until the new one arrives.
+    if (kept) { localStorage.setItem(WX_CACHE, kept); window.hqWeatherCard.paint(JSON.parse(kept), navigator.onLine === false); }
+  } catch (e) { /* storage is full or blocked: the fetch below still runs */ }
+  if (typeof window.hh541LoadOperationsWeather !== 'function') return Promise.resolve(false);
+  return Promise.resolve(window.hh541LoadOperationsWeather(true, false, true)).catch(() => false);
+}
+
+// Approve a time off request with the Time Off screen's own code (same rules, same notification, same Undo bar).
+// Resolves true when that code was there to run.
+export async function approveTimeOff(id) {
+  if (typeof window.approveReq !== 'function') return false;
+  try { if (typeof window.loadRequests === 'function') await window.loadRequests(); } catch (e) { /* approveReq reports what it cannot do */ }
+  await window.approveReq(id);
+  return true;
+}

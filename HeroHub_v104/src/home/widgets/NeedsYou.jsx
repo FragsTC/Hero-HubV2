@@ -1,24 +1,24 @@
-// Needs you: everything waiting on the person looking at it, built to be cleared fast.
+// Needs you: everything waiting on the person looking at it, as a timeline built to be cleared fast.
 //  - Tabs across the top filter by kind (Team, Trucks, Boards), each with its count.
-//  - The list is grouped by urgency: Overdue, Waiting on you, Coming up. Each group has its count once, so rows do
-//    not repeat a badge. A board's name is said once in the group heading when every row shares it.
-//  - One line per row. The right edge says the one thing that matters ("6d late", "Due Fri", "2 days").
-//  - Tap a row to open the details in place; the arrow at the end goes straight to the real screen in one tap.
+//  - A rail runs down the left. Groups hang off it by urgency (Overdue, Due today, Pending, Coming up), each with its
+//    count once; every row is a dot on the rail, one line of title, a small type tag and the one fact that matters.
+//  - Tap a row and a drawer opens right under it with the details and the actions (approve time off, open the item).
+//    The rows below slide down to make room (a transform), nothing else on the page moves.
 // Managers see time off to review, equipment requests, open truck issues and the shared High priority board items;
 // a tech sees equipment requests for them and announcements to read.
 import React, { useMemo, useState } from 'react';
 import { AnimatePresence } from 'motion/react';
 import * as m from 'motion/react-m';
 import { useAuth } from '../../shell/AuthContext.jsx';
-import { useResource } from '../data/resource.js';
+import { reload, useResource } from '../data/resource.js';
 import { boardPriority, equipWaiting, timeOffPending } from '../data/loaders.js';
-import { go, useLegacyCount, useToday } from '../data/legacy.js';
-import { Button, Calm, Card, Icon, Loading, Pills, Reveal, SPRING, Stale } from '../ui/index.jsx';
+import { approveTimeOff, go, snack, useLegacyCount, useToday } from '../data/legacy.js';
+import { Button, Calm, Card, Icon, Loading, Pills, SPRING, Stale } from '../ui/index.jsx';
 import { useSize } from '../sizes.jsx';
-import { dayPart, daysBetween, dueWord, plural, shortDate, ymd } from '../util.js';
+import { dayPart, daysBetween, dueWord, errText, plural, shortDate, ymd } from '../util.js';
 
 const LIMIT = { s: 4, m: 8, l: 12 };
-const GROUPS = [['late', 'Overdue'], ['wait', 'Waiting on you'], ['next', 'Coming up']];
+const GROUPS = [['late', 'Overdue'], ['today', 'Due today'], ['wait', 'Pending'], ['next', 'Coming up']];
 const CATS = [['team', 'Team'], ['fleet', 'Trucks'], ['boards', 'Boards']];
 function readWho() { try { return localStorage.getItem('hq-prio-who') === 'me' ? 'me' : 'all'; } catch (e) { return 'all'; } }
 // "6d late", "Today", "Due Fri": short enough to sit at the end of a one-line row.
@@ -30,21 +30,29 @@ function dueShort(due, late, today) {
 }
 
 function Item({ x, open, onToggle }) {
+  const [busy, setBusy] = useState(false);
+  const run = a => { if (!a.wait) return a.run(); setBusy(true); return Promise.resolve(a.run()).catch(e => snack('That didn\u2019t save. ' + errText(e), { kind: 'error' })).then(() => setBusy(false)); };
+  const acts = x.acts || [{ label: x.cta, run: x.open }];
   return (
     <m.li className={'rh-nrow' + (open ? ' is-open' : '') + (x.tone ? ' is-' + x.tone : '')} layout="position" transition={SPRING} data-rh-row={x.id}
       initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 24, transition: { duration: 0.16 } }}>
+      <i className="rh-tl-dot" style={x.dot ? { background: x.dot } : undefined} aria-hidden="true" />
       <div className="rh-nrow-top">
         <button type="button" className="rh-nrow-main" onClick={onToggle} aria-expanded={open}>
-          {x.dot ? <span className="rh-dot" style={{ background: x.dot }} /> : <Icon name={x.icon} size={18} className="rh-row-ic" />}
-          <span className="rh-nrow-text"><b>{x.title}</b>{x.sub && <small>{x.sub}</small>}</span>
+          <span className="rh-nrow-text"><b>{x.title}</b></span>
+          <span className="rh-tag">{x.kind}</span>
           {x.end && <span className={'rh-nrow-end' + (x.endTone ? ' is-' + x.endTone : '')}>{x.end}</span>}
         </button>
         <button type="button" className="rh-go" onClick={x.open} aria-label={x.cta + ': ' + x.title} title={x.cta}><Icon name="chevron-right" size={18} /></button>
       </div>
-      <Reveal open={open}>
-        {x.detail && x.detail.length > 0 && <dl className="rh-facts">{x.detail.map(d => <div key={d[0]}><dt>{d[0]}</dt><dd>{d[1]}</dd></div>)}</dl>}
-        <div className="rh-acts"><Button onClick={x.open}>{x.cta}</Button></div>
-      </Reveal>
+      <AnimatePresence initial={false}>
+        {open && (
+          <m.div className="rh-drawer" data-rh-drawer initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.08 } }} transition={{ duration: 0.18, ease: 'easeOut' }}>
+            {x.detail && x.detail.length > 0 && <dl className="rh-facts">{x.detail.map(d => <div key={d[0]}><dt>{d[0]}</dt><dd>{d[1]}</dd></div>)}</dl>}
+            <div className="rh-acts">{acts.map((a, i) => <Button key={a.label} kind={i === 0 ? 'primary' : 'ghost'} icon={a.icon} busy={busy} onClick={() => run(a)}>{a.label}</Button>)}</div>
+          </m.div>
+        )}
+      </AnimatePresence>
     </m.li>
   );
 }
@@ -66,42 +74,44 @@ export function NeedsYou({ area }) {
 
   const boardItems = (board.data && board.data.items) || [];
   const mine = boardItems.filter(i => i.who === user.uid);
+  const openTimeOff = () => go('timeoff', () => { if (typeof window.showManagerEntry === 'function') window.showManagerEntry(); });
   const list = useMemo(() => {
     const out = [];
     (pto.data || []).forEach(r => out.push({
-      id: 'pto-' + r.id, cat: 'team', grp: 'wait', icon: 'calendar-event', tone: 'warn', title: (r.who || 'Someone') + ' asked for time off',
+      id: 'pto-' + r.id, cat: 'team', grp: 'wait', kind: 'Time off', tone: 'warn', title: (r.who || 'Someone') + ' asked for time off',
       end: r.from ? (r.from === r.to ? shortDate(r.from) : shortDate(r.from) + ' \u2013 ' + shortDate(r.to)) : '',
       detail: [r.from ? ['Dates', (r.from === r.to ? shortDate(r.from) : shortDate(r.from) + ' to ' + shortDate(r.to)) + (r.days > 1 ? ', ' + r.days + ' days' : '')] : null, r.kind ? ['Type', r.kind] : null].filter(Boolean),
-      cta: 'Review', open: () => go('timeoff', () => { if (typeof window.showManagerEntry === 'function') window.showManagerEntry(); })
+      cta: 'Review', open: () => openTimeOff(),
+      acts: [{ label: 'Approve', icon: 'check', wait: true, run: () => approveTimeOff(r.id).then(ok => (ok ? reload(timeOffPending) : openTimeOff())) }, { label: 'Review', run: () => openTimeOff() }]
     }));
     (equip.data || []).forEach(r => out.push({
-      id: 'eq-' + r.id, cat: 'team', grp: 'wait', icon: 'clipboard-check', tone: 'info', title: 'Equipment' + (r.job ? ' for ' + r.job : ' request'),
+      id: 'eq-' + r.id, cat: 'team', grp: r.date && r.date < t ? 'late' : r.date === t ? 'today' : 'wait', kind: 'Equipment', tone: r.date && r.date < t ? 'bad' : 'info', title: 'Equipment' + (r.job ? ' for ' + r.job : ' request'),
       end: r.date ? dueWord(r.date) : '',
       detail: [r.from ? ['From', r.from] : null, isManager && r.who ? ['Packing', r.who] : null, r.date ? ['Needed', shortDate(r.date)] : null,
         r.items.length ? ['Items', r.items.slice(0, 6).join(', ') + (r.items.length > 6 ? ' and ' + (r.items.length - 6) + ' more' : '')] : null].filter(Boolean),
       cta: 'Open request', open: () => go('assets', () => { if (typeof window.assetTab === 'function') window.assetTab('requests'); })
     }));
-    if (ack > 0) out.push({ id: 'ack', cat: 'team', grp: 'wait', icon: 'speakerphone', tone: 'info', title: plural(ack, 'announcement') + ' to read', end: 'Unread',
+    if (ack > 0) out.push({ id: 'ack', cat: 'team', grp: 'wait', kind: 'News', tone: 'info', title: plural(ack, 'announcement') + ' to read', end: 'Unread',
       detail: [['What to do', 'Mark each one read when you have.']], cta: 'Open announcements', open: () => go('announcements') });
     if (isManager && today && today.issues) {
       const byTruck = {};
       today.issues.forEach(i => { (byTruck[i.truck] = byTruck[i.truck] || []).push(i.label); });
       Object.keys(byTruck).forEach(k => out.push({
-        id: 'truck-' + k, cat: 'fleet', grp: 'late', icon: 'truck', tone: 'bad', title: k, end: plural(byTruck[k].length, 'issue'), endTone: 'bad',
+        id: 'truck-' + k, cat: 'fleet', grp: 'late', kind: 'Truck', tone: 'bad', title: k, end: plural(byTruck[k].length, 'issue'), endTone: 'bad',
         detail: [['Open issues', byTruck[k].join(', ')]], cta: 'Open inspections', open: () => go('truckinspect')
       }));
     }
     if (isManager && today && today.weekSum && (today.weekSum.failed + today.weekSum.missed) > 0) {
       const w = today.weekSum;
-      out.push({ id: 'insp', cat: 'fleet', grp: 'wait', icon: 'clipboard-check', tone: 'warn', title: 'Inspections to look at', end: [w.failed ? w.failed + ' with issues' : '', w.missed ? w.missed + ' missed' : ''].filter(Boolean).join(', '),
+      out.push({ id: 'insp', cat: 'fleet', grp: 'wait', kind: 'Inspections', tone: 'warn', title: 'Inspections to look at', end: [w.failed ? w.failed + ' with issues' : '', w.missed ? w.missed + ' missed' : ''].filter(Boolean).join(', '),
         detail: [['This week', [w.failed ? plural(w.failed, 'inspection') + ' with issues' : '', w.missed ? w.missed + ' missed' : ''].filter(Boolean).join(', ')]], cta: 'Open inspections', open: () => go('truckinspect') });
     }
     if (isManager && today && today.repair && today.repair.length) {
-      out.push({ id: 'repair', cat: 'fleet', grp: 'wait', icon: 'tool', tone: 'warn', title: 'Tools needing repair', end: String(today.repair.length),
+      out.push({ id: 'repair', cat: 'fleet', grp: 'wait', kind: 'Tools', tone: 'warn', title: 'Tools needing repair', end: String(today.repair.length),
         detail: [['Tools', today.repair.join(', ')]], cta: 'Open tools', open: () => go('assets') });
     }
     (who === 'me' ? mine : boardItems).forEach(i => out.push({
-      id: 'bd-' + i.id, cat: 'boards', grp: i.late ? 'late' : 'next', dot: i.priColor || 'var(--m-primary)', tone: i.late ? 'bad' : '', title: i.title, board: i.boardName || '',
+      id: 'bd-' + i.id, cat: 'boards', grp: i.late ? 'late' : i.due === t ? 'today' : 'next', kind: 'Board', dot: i.priColor || 'var(--m-primary)', tone: i.late ? 'bad' : '', title: i.title, board: i.boardName || '',
       end: dueShort(i.due, i.late, t) || i.status || '', endTone: i.late ? 'bad' : '', sortKey: i.due || '9999',
       detail: [i.boardName ? ['Board', i.boardName] : null, i.status ? ['Status', i.status] : null, i.group ? ['Group', i.group] : null, i.whoName ? ['Owner', i.whoName] : null, i.due ? ['Due', shortDate(i.due)] : null].filter(Boolean),
       cta: 'Open item', open: () => go('boards', () => { if (window.hqBoards && window.hqBoards.openItem) window.hqBoards.openItem(i.id); })
@@ -143,20 +153,20 @@ export function NeedsYou({ area }) {
             </div>
           )}
           {!seen.length ? <Calm>Nothing here</Calm> : (
-            <div className="rh-groups">
+            <div className="rh-groups rh-tl">
               {shown.map(g => (
-                <section key={g.id} className={'rh-group is-' + g.id} aria-label={g.name}>
+                <m.section key={g.id} layout="position" transition={SPRING} className={'rh-group is-' + g.id} aria-label={g.name}>
                   <h3 className="rh-group-h"><i />{g.name}<span>{g.rows.length}</span>{g.note && <em>{g.note}</em>}</h3>
                   <ul className="rh-list">
                     <AnimatePresence initial={false} mode="popLayout">
                       {g.shown.map(x => <Item key={x.id} x={g.showBoard && x.board ? Object.assign({}, x, { sub: x.board }) : x} open={open === x.id} onToggle={() => setOpen(open === x.id ? null : x.id)} />)}
                     </AnimatePresence>
                   </ul>
-                </section>
+                </m.section>
               ))}
             </div>
           )}
-          {(hidden > 0 || all) && seen.length > (LIMIT[size] || LIMIT.m) && <button type="button" className="rh-more" onClick={() => setAll(!all)}>{all ? 'Show fewer' : 'Show ' + hidden + ' more'}</button>}
+          {(hidden > 0 || all) && seen.length > (LIMIT[size] || LIMIT.m) && <m.button layout="position" transition={SPRING} type="button" className="rh-more" onClick={() => setAll(!all)}>{all ? 'Show fewer' : 'Show ' + hidden + ' more'}</m.button>}
         </>
       )}
       <Stale state={bad} />

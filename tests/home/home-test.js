@@ -111,7 +111,15 @@ const CASES = {
     const r = await d.page.evaluate(() => { const c = document.querySelector('[data-rh-card="needs"]'); return {
       ids: [...c.querySelectorAll('[data-rh-row]')].map(x => x.getAttribute('data-rh-row')), heads: [...c.querySelectorAll('.rh-group-h')].map(h => h.textContent),
       badges: c.querySelectorAll('.rh-chip').length, go: c.querySelectorAll('.rh-go').length }; });
+    await card.locator('.rh-pill', { hasText: 'Team' }).click();
+    await d.page.waitForTimeout(500);
+    await card.locator('[data-rh-row^="pto-"] .rh-nrow-main').first().click();
+    await d.page.waitForTimeout(500);
+    const tl = await d.page.evaluate(() => { const c = document.querySelector('[data-rh-card="needs"]'), dr = c.querySelector('[data-rh-drawer]'); return {
+      dots: c.querySelectorAll('.rh-tl-dot').length, rows: c.querySelectorAll('[data-rh-row]').length, tags: c.querySelectorAll('.rh-tag').length, drawers: c.querySelectorAll('[data-rh-drawer]').length,
+      acts: dr ? [...dr.querySelectorAll('button')].map(b => b.textContent) : [], under: dr ? dr.closest('[data-rh-row]').getAttribute('data-rh-row') : '' }; });
     await d.close();
+    check(tl.dots === tl.rows && tl.tags === tl.rows && tl.drawers === 1 && /^pto-/.test(tl.under) && tl.acts.join() === 'Approve,Review', 'timeline: ' + JSON.stringify(tl));
     check(mine < all && saved === 'me', 'needs ' + all + ' -> ' + mine + ', saved ' + saved);
     check(r.ids.length > 0 && r.ids.every(i => /^(truck-|insp|repair)/.test(i)), 'Trucks tab rows: ' + r.ids.join());
     check(r.heads.length >= 1 && r.badges === 0 && r.go === r.ids.length, 'groups ' + r.heads.join(' / ') + ', badges ' + r.badges + ', open arrows ' + r.go);
@@ -184,26 +192,45 @@ const CASES = {
         hourly: { time, weather_code: c, temperature_2m: t, precipitation_probability: pop, wind_gusts_10m: g },
         daily: { time: [0, 1, 2].map(i => iso(new Date(now.getTime() + i * 86400000)).slice(0, 10)), weather_code: [code, 61, 0], temperature_2m_max: [55, 50, 60], temperature_2m_min: [40, 38, 37] } }, false);
     }, code);
-    const sky = () => d.page.evaluate(() => { const e = document.querySelector('[data-rh-sky]'); return e ? { s: e.getAttribute('data-rh-sky'), bg: getComputedStyle(e).backgroundImage, anim: getComputedStyle(e).animationName, days: document.querySelectorAll('.rh-wx-days li').length, cues: document.querySelectorAll('.rh-wx-cues li').length,
+    const sky = () => d.page.evaluate(() => { const e = document.querySelector('[data-rh-sky]'); return e ? { s: e.getAttribute('data-rh-sky'), bg: getComputedStyle(e).backgroundImage, anim: getComputedStyle(e).animationName, days: document.querySelectorAll('.rh-wx-days li').length, bars: document.querySelectorAll('.rh-wx-range span').length, places: document.querySelectorAll('.rh-wx-bar .rh-pill').length, now: document.querySelectorAll('.rh-wx-hours li.is-now').length, cues: document.querySelectorAll('.rh-wx-cues li').length,
       hi: document.querySelectorAll('.rh-wx-hours li.is-hi').length } : null; });
     // The legacy loader can repaint "no forecast" while its own fetch fails here, so paint until the card has it.
     const until = async (code, word) => { for (let i = 0; i < 8; i++) { await paint(code); await d.page.waitForTimeout(600); const v = await sky(); if (v && v.s.indexOf(word) === 0) return v; } return sky(); };
     const clear = await until(0, 'clear'), storm = await until(95, 'storm');
-    // Upsells: a big figure, a period switch, and columns with exactly one picked out; switching period redraws them.
-    const ups = () => d.page.evaluate(() => { const c = document.querySelector('[data-rh-card="ups"]'); return { fig: c.querySelector('[data-rh-fig] .rh-big').textContent, cols: c.querySelectorAll('.rh-col').length,
-      on: c.querySelectorAll('.rh-col.is-on').length, tag: (c.querySelector('.rh-col-tag') || {}).textContent || '', say: c.querySelector('.rh-cols-say').textContent,
-      loops: [...c.querySelectorAll('*')].filter(e => getComputedStyle(e).animationIterationCount === 'infinite').length }; });
+    // Upsells: a big figure, a period switch and a ranked race. Scrubbing back to the first step lowers the figure and
+    // the bars; nothing is animating while it sits still, and Play is off until it is pressed.
+    const ups = () => d.page.evaluate(() => { const c = document.querySelector('[data-rh-card="ups"]'); const n = t => Number(String(t).replace(/[^0-9.]/g, ''));
+      return { fig: n(c.querySelector('[data-rh-fig] .rh-big').getAttribute('aria-label')), racers: [...c.querySelectorAll('[data-rh-racer]')].map(e => e.dataset.rhRacer),
+        vals: [...c.querySelectorAll('.rh-race-val')].map(e => n(e.getAttribute('aria-label'))), max: Number(c.querySelector('.rh-scrub input').max), at: Number(c.querySelector('.rh-scrub input').value),
+        playing: c.querySelector('.rh-scrub-play').getAttribute('aria-pressed'), loops: [...c.querySelectorAll('*')].filter(e => getComputedStyle(e).animationIterationCount === 'infinite').length }; });
     const month = await ups();
+    await d.page.locator('[data-rh-card="ups"] .rh-scrub input').fill('0');
+    await d.page.waitForTimeout(600);
+    const start = await ups();
     await d.page.locator('[data-rh-card="ups"]').getByRole('tab', { name: 'Week' }).click();
-    await d.page.waitForTimeout(500);
+    await d.page.waitForTimeout(600);
     const week = await ups();
+    // Play walks the scrubber from the start to today and then stops by itself.
+    await d.page.locator('[data-rh-card="ups"] .rh-scrub-play').click();
+    await d.page.waitForTimeout(400);
+    const mid = await ups();
+    for (let i = 0; i < 12 && (await ups()).playing === 'true'; i++) await d.page.waitForTimeout(800);
+    const played = await ups();
+    // Picking another service area saves it as this device's weather place.
+    await d.page.locator('.rh-wx-bar .rh-pill', { hasText: 'Cary' }).click();
+    await d.page.waitForTimeout(600);
+    const place = await d.page.evaluate(() => (JSON.parse(localStorage.getItem('wh-ops-weather-manual-coords') || '{}').label || ''));
     await d.close();
     check(clear && /^clear /.test(clear.s) && storm && /^storm /.test(storm.s) && clear.bg !== storm.bg, 'sky ' + JSON.stringify([clear && clear.s, storm && storm.s]));
     check(clear.hi === 0 && storm.hi > 0, 'rain hours highlighted: clear ' + clear.hi + ', storm ' + storm.hi);
     check(storm.anim === 'none', 'the weather panel animates: ' + storm.anim);
+    check(storm.places >= 4 && storm.bars === storm.days && storm.now === 1, 'weather parts: ' + JSON.stringify(storm));
     check(storm.days >= 2 && storm.cues === 3, 'weather layout: ' + JSON.stringify(storm));
-    check(/\$\d/.test(month.fig) && month.cols >= 4 && month.cols <= 6 && week.cols === 7, 'upsell columns: ' + JSON.stringify([month, week]));
-    check(month.on <= 1 && (month.on === 0 || /\$\d/.test(month.tag)) && month.say.length > 10 && month.loops === 0, 'upsell highlight: ' + JSON.stringify(month));
+    check(month.fig > 0 && month.racers.length >= 2 && month.vals.every((v, k) => k === 0 || v <= month.vals[k - 1]) && month.at === month.max, 'upsell race: ' + JSON.stringify(month));
+    check(start.at === 0 && start.fig < month.fig && start.vals[0] <= month.vals[0], 'scrubbed to the start: ' + JSON.stringify([start.fig, month.fig]));
+    check((week.max === 0 || (mid.playing === 'true' && mid.at < week.max)) && played.playing === 'false' && played.at === played.max, 'play: ' + JSON.stringify([mid.at, mid.playing, played.at, played.playing]));
+    check(/^Cary/.test(place), 'weather place saved: ' + place);
+    check(week.at === week.max && week.max <= 6 && month.playing === 'false' && month.loops === 0, 'week / idle: ' + JSON.stringify(week));
     check(!d.errors.length, d.errors.join(' | '));
   },
   // ?home=old shows the previous Home on this device; the switch brings the new one back without a reload.
