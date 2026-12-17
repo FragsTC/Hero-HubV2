@@ -32,6 +32,7 @@
   }
   function render(){
     var host = $('hq-tom'); if(!host) return;
+    if(window.hqPointsReact && window.hqPointsReact()){ host.hidden = true; return; }   // the React Leaderboard shows it
     var cur = picks[0];
     if(!cur && !isManager()){ host.hidden = true; return; }
     host.hidden = false;
@@ -70,6 +71,7 @@
         if(r.error) throw r.error;
       }catch(err){ btn.disabled = false; btn.textContent = 'Name them'; hhNotice('Couldn’t save: ' + (err && err.message || '')); return; }
       close(); await load();
+      document.dispatchEvent(new CustomEvent('hq:tom-changed'));   // the React Leaderboard reads it again
       hhNotice(name + ' is Tech of the Month for ' + monthName(m) + '. The team has been notified.', 'success');
     };
     d.hidden = false; document.body.classList.add('sa-dialog-open');
