@@ -260,6 +260,36 @@ export const weekJobs = {
   }
 };
 
+// The month's jobs for the Revenue card, added up by week (Monday to Sunday, cut off at the ends of the month).
+// Same gate and the same "booked" rule as weekJobs; only read when someone picks Month. Nothing is kept on the device.
+export const monthJobs = {
+  key: 'month-jobs', keep: false, maxAge: 300000,
+  async load() {
+    const me = one(await supabase().rpc('hub_sm_me'));
+    if (!me || me.can !== true) return { can: false };
+    const now = new Date(), y = now.getFullYear(), mo = now.getMonth();
+    const first = new Date(y, mo, 1, 12), last = new Date(y, mo + 1, 0, 12);
+    const weeks = []; let workDays = 0;
+    for (let d = new Date(first); d <= last; d = addDays(1, d)) {
+      const dow = d.getDay(); if (dow >= 1 && dow <= 5) workDays++;
+      if (!weeks.length || dow === 1) weeks.push({ from: ymd(d), to: ymd(d), n: 0, est: 0, done: 0, usd: 0, doneUsd: 0, workDays: 0 });
+      const w = weeks[weeks.length - 1]; w.to = ymd(d); if (dow >= 1 && dow <= 5) w.workDays++;
+    }
+    const list = rows(await supabase().rpc('hub_sm_jobs', { p_from: ymd(first), p_to: ymd(last), p_as: null }));
+    (Array.isArray(list) ? list : []).forEach(j => {
+      const t = Date.parse(j.start); if (!isFinite(t) || j.status === 4) return;
+      const day = ET_DAY.format(new Date(t)), w = weeks.filter(x => day >= x.from && day <= x.to)[0]; if (!w) return;
+      const est = isEstimate(j), usd = booked(j);
+      w.n++; if (est) w.est++; w.usd += usd; if (j.status === 3) { w.done++; w.doneUsd += usd; }
+    });
+    // A week with no work days in this month (a lone weekend) folds into its neighbour so the rows read W1..W5.
+    const out = [];
+    weeks.forEach(w => { const prev = out[out.length - 1]; if (!w.workDays && prev) { prev.to = w.to; ['n', 'est', 'done', 'usd', 'doneUsd'].forEach(k => { prev[k] += w[k]; }); } else out.push(w); });
+    if (out.length > 1 && !out[0].workDays) { const a = out.shift(); out[0].from = a.from; ['n', 'est', 'done', 'usd', 'doneUsd'].forEach(k => { out[0][k] += a[k]; }); }
+    return { can: true, all: me.view === 'all' || me.admin === true || me.owner === true, weeks: out, workDays, month: first.toLocaleDateString('en-US', { month: 'long' }) };
+  }
+};
+
 // ---------- Pipeline (sales) ----------
 // Saved quotes from the last 60 days: commercial and drone quotes (quotes) and residential quotes (hub_res_quotes),
 // read the same way as the legacy "Recent quotes" list in js/calc.js. Quotes carry no won or lost status, so the

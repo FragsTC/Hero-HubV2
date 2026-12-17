@@ -345,12 +345,21 @@ const CASES = {
     await card.locator('.rh-pill', { hasText: 'Done' }).click();
     await d.page.waitForTimeout(2500);
     const done = await card.locator('.rh-big').innerText();
-    const kept = await d.page.evaluate(() => Object.keys(localStorage).filter(k => /week-jobs/.test(k)).length);
+    // The card is one split layout: rows by day beside a summary rail, both the same height, and no rings.
+    const lay = await d.page.evaluate(() => { const c = document.querySelector('[data-rh-card="pulse"]'), a = c.querySelector('.rh-rev-main').getBoundingClientRect(), b = c.querySelector('.rh-rev-rail').getBoundingClientRect(), box = c.getBoundingClientRect();
+      return { title: c.querySelector('h2').textContent, rows: c.querySelectorAll('[data-rh-rev-row]').length, rings: c.querySelectorAll('.rh-ring').length, share: Math.round(a.width / (a.width + b.width) * 100),
+        same: Math.abs(a.bottom - b.bottom) < 2, hole: Math.round(box.bottom - Math.max(a.bottom, b.bottom)), rail: c.querySelectorAll('.rh-rev-rail dl > div').length }; });
+    await card.locator('.rh-pill', { hasText: 'Month' }).click();
+    await d.page.waitForTimeout(2500);
+    const mon = await d.page.evaluate(() => { const c = document.querySelector('[data-rh-card="pulse"]'); return { rows: [...c.querySelectorAll('[data-rh-rev-row] .rh-rev-lab b')].map(e => e.textContent), goal: c.querySelector('.rh-rev-goal').textContent, big: c.querySelector('.rh-big').textContent }; });
+    const kept = await d.page.evaluate(() => Object.keys(localStorage).filter(k => /week-jobs|month-jobs/.test(k)).length);
     await shot(d.page, 'pulse');
     await d.close();
     check(hidden, 'Week Pulse showed before the server said yes');
     check(booked === '$1,500' && done === '$1,000', 'booked ' + booked + ', done ' + done);
     check(kept === 0, 'job totals were stored on the device');
+    check(lay.title === 'Revenue' && lay.rows === 5 && lay.rings === 0 && lay.rail === 4 && lay.share >= 55 && lay.share <= 66 && lay.same && lay.hole < 40, 'revenue layout: ' + JSON.stringify(lay));
+    check(mon.rows.length >= 4 && mon.rows[0] === 'W1' && /month goal/.test(mon.goal) && mon.big === '$1,000', 'month: ' + JSON.stringify(mon));
     check(!d.errors.length, d.errors.join(' | '));
   }
 };

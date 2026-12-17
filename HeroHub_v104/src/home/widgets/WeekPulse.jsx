@@ -1,32 +1,65 @@
-// Week Pulse (a light card like the rest; gold ring, green once over goal): the week's ServiceMinder revenue against the weekly goal. Only for people whose Jobs access covers the
+// Revenue: ServiceMinder dollars against the goal, by week or by month. Only for people whose Jobs access covers the
 // whole company (hub_sm_me view "all"); nobody else gets this card, and the dollars are never stored on the device.
 // Booked = every job that is not canceled and not an estimate visit, the same count as the Jobs page.
+//  - Left: the figure, the goal line with its pencil, a goal bar with a tick where today should be, then one row per
+//    day (Week) or per week (Month): label, a quiet track, job count, dollars.
+//  - Right: a ledger of the numbers behind it (done, jobs, remaining, pace) with a total row and the link to Jobs.
+// Both columns stretch to the card's height and their last rows sit on the same line, so no size leaves a hole.
+// The month goal is the weekly goal times the month's work days over 5; there is one saved goal, not two.
 import React, { useState } from 'react';
 import * as m from 'motion/react-m';
 import { mutate, useResource } from '../data/resource.js';
-import { saveWeekGoal, weekGoal, weekJobs } from '../data/loaders.js';
+import { monthJobs, saveWeekGoal, weekGoal, weekJobs } from '../data/loaders.js';
 import { go, snack } from '../data/legacy.js';
-import { Button, Card, Icon, Pills, Reveal, Ring, SPRING, Ticker } from '../ui/index.jsx';
+import { Button, Card, Icon, LinkButton, Loading, Pills, Reveal, SOFT, Stale, Ticker } from '../ui/index.jsx';
 import { useSize } from '../sizes.jsx';
-import { errText, fromYmd, money, plural, ymd } from '../util.js';
+import { errText, fromYmd, money, plural, shortDate, ymd } from '../util.js';
+
+// A track whose fill slides in by transform (no width is animated). `at` is 0..1.
+function Track({ at, tone, mark }) {
+  return (
+    <span className={'rh-rev-track' + (tone ? ' is-' + tone : '')}>
+      <m.span className="rh-rev-fill" initial={{ x: '-100%' }} animate={{ x: -(1 - Math.max(0, Math.min(1, at))) * 100 + '%' }} transition={SOFT} />
+      {mark > 0 && mark < 1 && <i style={{ left: mark * 100 + '%' }} />}
+    </span>
+  );
+}
 
 export function WeekPulse({ area }) {
   const size = useSize(area);
-  const jobs = useResource(weekJobs);
-  const goal = useResource(weekGoal);
+  const [span, setSpan] = useState('week');
   const [view, setView] = useState('booked');
+  const week = useResource(weekJobs);
+  const month = useResource(span === 'month' ? monthJobs : null);
+  const goal = useResource(weekGoal);
   const [edit, setEdit] = useState(false);
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
-  const days = (jobs.data && jobs.data.days) || [];
-  const target = (goal.data && goal.data.amount) || 0, perDay = target / 5, today = ymd();
-  // The day whose visits are listed under the week: today, or the next work day with anything on it.
-  const focus = days.filter(d => d.date >= today && d.jobs && d.jobs.length)[0] || null;
-  const booked = days.reduce((a, d) => a + d.usd, 0), done = days.reduce((a, d) => a + d.doneUsd, 0);
+  const today = ymd(), isMonth = span === 'month';
+  const weekly = (goal.data && goal.data.amount) || 0;
+
+  // One shape for both spans: rows of { key, label, sub, n, done, usd, doneUsd, now, past, share }.
+  const days = (week.data && week.data.days) || [];
+  const mdata = month.data && month.data.weeks ? month.data : null;
+  const rows = isMonth
+    ? (mdata ? mdata.weeks.map((w, i) => ({ key: w.from, label: 'W' + (i + 1), sub: shortDate(w.from) + ' \u2013 ' + (w.from.slice(5, 7) === w.to.slice(5, 7) ? fromYmd(w.to).getDate() : shortDate(w.to)), n: w.n - w.est, done: w.done, usd: w.usd, doneUsd: w.doneUsd,
+        now: today >= w.from && today <= w.to, past: w.to < today, share: mdata.workDays ? w.workDays / mdata.workDays : 0 })) : [])
+    : days.map(d => ({ key: d.date, label: fromYmd(d.date).toLocaleDateString('en-US', { weekday: 'short' }), sub: shortDate(d.date), n: d.n - d.est, done: d.done, usd: d.usd, doneUsd: d.doneUsd, now: d.date === today, past: d.date < today, share: 0.2 }));
+  const target = isMonth ? (mdata ? Math.round(weekly * mdata.workDays / 5 / 100) * 100 : 0) : weekly;
+  const booked = rows.reduce((a, r) => a + r.usd, 0), done = rows.reduce((a, r) => a + r.doneUsd, 0);
+  const jobsN = rows.reduce((a, r) => a + r.n, 0), doneN = rows.reduce((a, r) => a + r.done, 0);
   const shown = view === 'booked' ? booked : done;
+  const val = r => (view === 'booked' ? r.usd : r.doneUsd);
   const pct = target > 0 ? Math.round((shown / target) * 100) : 0;
   const gap = target - booked;
-  const next = days.length && days[0].date > today;
+  // Where the bar should be by now if the goal came in evenly: the share of the span that is behind us.
+  const paceAt = rows.reduce((a, r) => a + (r.past ? r.share : r.now ? r.share / 2 : 0), 0);
+  const left = Math.max(1, rows.filter(r => !r.past).length);
+  const top = Math.max.apply(null, rows.map(r => Math.max(val(r), target * r.share)).concat([1]));
+  const unit = isMonth ? 'week' : 'day';
+  const next = !isMonth && days.length && days[0].date > today;
+  const title = isMonth ? (mdata ? mdata.month : 'This month') : next ? 'Next week' : 'This week';
+  const range = !isMonth && days.length ? shortDate(days[0].date) + ' \u2013 ' + fromYmd(days[days.length - 1].date).getDate() : '';
 
   async function save() {
     const n = Math.round(Number(String(draft).replace(/[^\d.]/g, '')));
@@ -37,70 +70,64 @@ export function WeekPulse({ area }) {
     finally { setBusy(false); }
   }
 
-  const jobsN = days.reduce((a, d) => a + (d.n - d.est), 0), doneN = days.reduce((a, d) => a + d.done, 0);
-  const left = days.filter(d => d.date >= today).length || 1;
+  const waiting = isMonth && month.data === undefined;
+  const toggles = (
+    <div className="rh-rev-toggles">
+      <Pills id={'rev-span-' + area} label="Period" value={span} onChange={setSpan} options={[{ id: 'week', label: 'Week' }, { id: 'month', label: 'Month' }]} />
+      <Pills id={'rev-view-' + area} label="Which dollars" value={view} onChange={setView} options={[{ id: 'booked', label: 'Booked' }, { id: 'done', label: 'Done' }]} />
+    </div>
+  );
   return (
-    <Card area={area} className="rh-pulse" title={next ? 'Next week' : 'This week'} icon="activity" label="Week pulse"
-      action={<Pills id="pulse" label="Which dollars" value={view} onChange={setView} options={[{ id: 'booked', label: 'Booked' }, { id: 'done', label: 'Done' }]} />}>
-      <div className="rh-pulse-top">
-        <div className="rh-hero">
-          <Ring value={shown} max={target || 1} size={size === 's' ? 112 : 148} stroke={size === 's' ? 11 : 13} label={pct + ' percent of the weekly goal ' + view}>
-            <b className="rh-ring-n">{pct}%</b><small className="rh-ring-l">{view}</small>
-          </Ring>
-          <div className="rh-hero-text">
-            <Ticker value={shown} format={n => money(n)} className="rh-big" />
-            <small>of {money(target)} weekly goal
-              <button type="button" className="rh-pencil" onClick={() => { setDraft(String(target)); setEdit(!edit); }} aria-label="Change the weekly goal" aria-expanded={edit}><Icon name="edit" size={15} /></button></small>
-            <small className={gap > 0 ? 'rh-dim' : 'rh-ok-t'}>{gap > 0 ? money(gap) + ' still open to book' : 'Booked ' + money(-gap) + ' over goal'}</small>
+    <Card area={area} className="rh-pulse rh-rev" title="Revenue" icon="activity" label="Revenue" action={toggles}>
+      {waiting ? <Loading rows={5} /> : (
+        <div className="rh-rev-body" data-rh-rev={span}>
+          <div className="rh-rev-main">
+            <div className="rh-fig" data-rh-fig>
+              <small className="rh-rev-when"><b>{title}</b>{range && <span>{range}</span>}</small>
+              <Ticker value={shown} format={n => money(n)} className="rh-big" />
+              <small className="rh-rev-goal">of {money(target)} {isMonth ? 'month' : 'weekly'} goal
+                <button type="button" className="rh-pencil" onClick={() => { setDraft(String(weekly)); setEdit(!edit); }} aria-label="Change the weekly goal" aria-expanded={edit}><Icon name="edit" size={15} /></button>
+                <span className={gap > 0 ? '' : 'rh-ok-t'}>{' \u00b7 '}{gap > 0 ? money(gap) + ' open to book' : money(-gap) + ' over goal'}</span></small>
+            </div>
+            <Reveal open={edit}>
+              <div className="rh-goal-edit">
+                <label>Weekly goal<input type="text" inputMode="numeric" value={draft} onChange={e => setDraft(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') save(); }} /></label>
+                <Button busy={busy} onClick={save}>Save</Button><Button kind="ghost" onClick={() => setEdit(false)}>Cancel</Button>
+              </div>
+            </Reveal>
+            <div className="rh-rev-bar" role="img" aria-label={pct + ' percent of the goal ' + view}>
+              <Track at={target > 0 ? shown / target : 0} tone={pct >= 100 ? 'ok' : 'gold'} mark={paceAt} />
+              <span><b>{pct}%</b> {view}</span><span>{paceAt > 0 && paceAt < 1 ? 'Even pace would be ' + Math.round(paceAt * 100) + '%' : ''}</span>
+            </div>
+            <ul className="rh-rev-rows" aria-label={isMonth ? 'By week' : 'By day'}>
+              {rows.map(r => {
+                const v = val(r), hit = target > 0 && v >= target * r.share;
+                return (
+                  <li key={r.key} className={(r.now ? 'is-now' : '') + (r.past ? ' is-past' : '')} data-rh-rev-row={r.key}>
+                    <span className="rh-rev-lab"><b>{r.label}</b><small>{r.sub}</small></span>
+                    <Track at={v / top} tone={hit ? 'ok' : ''} mark={target > 0 ? (target * r.share) / top : 0} />
+                    <small className="rh-rev-n">{plural(r.n, 'job')}</small>
+                    <b className="rh-rev-amt">{money(v)}</b>
+                  </li>
+                );
+              })}
+            </ul>
           </div>
-        </div>
-        {size !== 's' && (
-          <dl className="rh-stats">
-            <div><dt>Done so far</dt><dd>{money(done)}</dd><small>{doneN} of {jobsN} jobs</small></div>
-            <div><dt>Jobs booked</dt><dd>{jobsN}</dd><small>{jobsN ? money(booked / jobsN) + ' average' : 'None yet'}</small></div>
-            {size === 'l' && <div><dt>{gap > 0 ? 'Needed per day' : 'Over goal by'}</dt><dd>{gap > 0 ? money(gap / left) : money(-gap)}</dd><small>{gap > 0 ? plural(left, 'work day') + ' left' : 'Nice week'}</small></div>}
-          </dl>
-        )}
-      </div>
-      <Reveal open={edit}>
-        <div className="rh-goal-edit">
-          <label>Weekly goal<input type="text" inputMode="numeric" value={draft} onChange={e => setDraft(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') save(); }} /></label>
-          <Button busy={busy} onClick={save}>Save</Button><Button kind="ghost" onClick={() => setEdit(false)}>Cancel</Button>
-        </div>
-      </Reveal>
-      {size !== 's' && (
-        <ul className="rh-pulse-days">
-          {days.map((d, i) => {
-            const v = view === 'booked' ? d.usd : d.doneUsd, all = d.n > 0 && d.done === d.n;
-            return (
-              <m.li key={d.date} className={(d.date === today ? 'is-today' : '') + (all ? ' is-done' : '')} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={Object.assign({}, SPRING, { delay: 0.05 * i })}>
-                <Ring value={v} max={perDay || 1} size={46} stroke={5} label={money(v) + ' ' + view + ' on ' + fromYmd(d.date).toLocaleDateString('en-US', { weekday: 'long' })}>
-                  {all ? <Icon name="tick" size={16} /> : <b>{fromYmd(d.date).toLocaleDateString('en-US', { weekday: 'narrow' })}</b>}
-                </Ring>
-                <b>{money(v)}</b>
-                <small>{d.n - d.est} {d.n - d.est === 1 ? 'job' : 'jobs'}</small>
-              </m.li>
-            );
-          })}
-        </ul>
-      )}
-      {size !== 's' && focus && focus.jobs.length > 0 && (
-        <div className="rh-pulse-jobs" data-rh-pulse-jobs>
-          <h3>{focus.date === today ? 'Today' : fromYmd(focus.date).toLocaleDateString('en-US', { weekday: 'long' })}<span>{plural(focus.jobs.length, 'visit')}</span></h3>
-          <ul>
-            {focus.jobs.slice(0, size === 'l' ? 6 : 4).map(j => (
-              <li key={j.id}>
-                <span className="rh-pj-time">{j.time}</span>
-                <b>{j.est ? 'Estimate visit' : String(j.service).replace(/^\*/, '')}</b>
-                <small>{[j.city, j.who].filter(Boolean).join(' \u00b7 ')}</small>
-                {(j.done || j.onSite) && <em className={j.done ? 'is-done' : ''}>{j.done ? 'Done' : 'On site'}</em>}
-              </li>
-            ))}
-          </ul>
-          {focus.jobs.length > (size === 'l' ? 6 : 4) && <small className="rh-dim">{focus.jobs.length - (size === 'l' ? 6 : 4)} more on the Jobs page</small>}
+          <aside className="rh-rev-rail" aria-label="Summary">
+            <dl>
+              <div><dt>Done so far</dt><dd>{money(done)}</dd><small>{doneN} of {plural(jobsN, 'job')}</small></div>
+              <div><dt>Jobs booked</dt><dd>{jobsN}</dd><small>{jobsN ? money(booked / jobsN) + ' average' : 'None yet'}</small></div>
+              <div><dt>{gap > 0 ? 'Remaining to goal' : 'Over goal by'}</dt><dd className={gap > 0 ? '' : 'rh-ok-t'}>{money(Math.abs(gap))}</dd><small>{gap > 0 ? (target > 0 ? Math.round((booked / target) * 100) : 0) + '% booked' : 'Goal met'}</small></div>
+              <div><dt>{gap > 0 ? 'Needed per ' + unit : 'Still to finish'}</dt><dd>{gap > 0 ? money(gap / left) : money(Math.max(0, booked - done))}</dd><small>{gap > 0 ? plural(left, 'work ' + unit) + ' left' : plural(Math.max(0, jobsN - doneN), 'job') + ' to go'}</small></div>
+            </dl>
+            <div className="rh-rev-foot">
+              <div className="rh-rev-total"><span>Total {view}</span><b>{money(shown)}</b></div>
+              <LinkButton onClick={() => go('smjobs')}>Open Jobs</LinkButton>
+            </div>
+          </aside>
         </div>
       )}
-      <button type="button" className="rh-more" onClick={() => go('smjobs')}>Open Jobs</button>
+      <Stale state={isMonth ? month : week} />
     </Card>
   );
 }
