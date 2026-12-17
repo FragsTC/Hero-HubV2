@@ -9,6 +9,7 @@ import { NeedsYou } from './widgets/NeedsYou.jsx';
 import { Upsells } from './widgets/Upsells.jsx';
 import { Checks } from './widgets/Checks.jsx';
 import { Schedule } from './widgets/Schedule.jsx';
+import { JobsCal } from './widgets/JobsCal.jsx';
 import { Weather } from './widgets/Weather.jsx';
 import { MyDay } from './widgets/MyDay.jsx';
 import { WeekPulse } from './widgets/WeekPulse.jsx';
@@ -77,8 +78,10 @@ export function Home() {
                 {isManager && <Pipeline area="pipe" />}
                 {isManager && <QuickLaunch area="launch" />}
                 {isManager && pulse && <Schedule area="sched" />}
+                {isManager && pulse && <JobsCal area="jobs" />}
                 {isManager && <Checks area="checks" />}
                 {!pulse && <Schedule area="sched" />}
+                {!pulse && <JobsCal area="jobs" />}
                 {!isManager && <Weather area="weather" />}
                 {!isManager && <Upsells area="ups" />}
                 {!isManager && <Checks area="checks" />}

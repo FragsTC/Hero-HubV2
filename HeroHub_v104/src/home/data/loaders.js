@@ -260,6 +260,41 @@ export const weekJobs = {
   }
 };
 
+// One week of jobs for the Jobs calendar: Monday to Sunday, each job with the minutes it starts and ends (Eastern), who
+// it is for, where, which crew and its status. Whoever is asking gets the jobs their own Jobs access covers (p_as
+// null), so a tech sees their own and a manager sees the company. keep:false: customer details stay off the device.
+const ET_HM = new Intl.DateTimeFormat('en-GB', { timeZone: 'America/New_York', hour: '2-digit', minute: '2-digit', hour12: false });
+const plain = v => String((Array.isArray(v) ? v[0] : v) || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+const jobWeeks = new Map();
+export function jobsWeek(mon) {
+  if (jobWeeks.has(mon)) return jobWeeks.get(mon);
+  const res = {
+    key: 'jobs-week-' + mon, keep: false, maxAge: 300000,
+    async load() {
+      const me = one(await supabase().rpc('hub_sm_me'));
+      if (!me || me.can !== true) return { can: false, mon };
+      const days = [0, 1, 2, 3, 4, 5, 6].map(i => ymd(addDays(i, new Date(mon + 'T12:00:00'))));
+      const list = rows(await supabase().rpc('hub_sm_jobs', { p_from: days[0], p_to: days[6], p_as: null }));
+      const all = me.view === 'all' || me.admin === true || me.owner === true;
+      const jobs = [];
+      (Array.isArray(list) ? list : []).forEach(j => {
+        const t = Date.parse(j.start); if (!isFinite(t) || j.status === 4) return;
+        const date = ET_DAY.format(new Date(t)); if (days.indexOf(date) < 0) return;
+        const hm = ET_HM.format(new Date(t)).split(':'), s = (Number(hm[0]) % 24) * 60 + Number(hm[1]), len = Math.max(15, Number(j.dur) || 60);
+        const c = j.cust || {}, g = groupOf(j), est = isEstimate(j);
+        const note = plain(j.int_notes) || plain(j.cust_notes);
+        jobs.push({ id: String(j.id), date, s, e: Math.min(1439, s + len), len, name: String(c.name || '').trim(), service: String(j.service || '').replace(/^\*/, '').trim() || (est ? 'Estimate visit' : 'Job'),
+          city: String(c.city || '').trim(), street: String(c.street || '').trim(), zip: String(c.zip || '').trim(), crew: g ? g.name : '', est, status: j.status,
+          total: all && !est && j.total != null && isFinite(Number(j.total)) ? Number(j.total) : null, cary: j.acct === 'cary', note: note.length > 180 ? note.slice(0, 177) + '\u2026' : note });
+      });
+      jobs.sort((a, b) => a.s - b.s || a.name.localeCompare(b.name));
+      return { can: true, all, mon, days: days.map(date => ({ date, jobs: jobs.filter(x => x.date === date) })) };
+    }
+  };
+  jobWeeks.set(mon, res);
+  return res;
+}
+
 // The month's jobs for the Revenue card, added up by week (Monday to Sunday, cut off at the ends of the month).
 // Same gate and the same "booked" rule as weekJobs; only read when someone picks Month. Nothing is kept on the device.
 export const monthJobs = {
