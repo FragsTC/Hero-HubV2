@@ -140,10 +140,12 @@ html[data-theme="dark"] .sd-act { color: #6DB1F2; }
 html[data-theme="dark"] .sd-tip { background: #EEF3F9; color: #0B1626; }
 .sd-tip small { font-size: 12.5px; font-weight: 500; opacity: .7; }
 
-/* ----- folded rail: a quiet handle in the top corner that brings the menu back ----- */
-.sd-unfold { position: absolute; top: 3px; right: 3px; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--sd-muted); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; opacity: .16; transition: opacity .16s, background-color .16s, color .16s, transform .16s; }
-.sd:hover .sd-unfold { opacity: .6; }
-.sd .sd-unfold:hover, .sd .sd-unfold:focus-visible { opacity: 1; background: var(--sd-on); color: #fff; transform: scale(1.1); }
+/* ----- folded rail: nothing shows until the mouse is over the rail; then a small arrow tab slides out of its right
+   edge, level with the person. It sits outside the rail (fixed), so the rounded corner can't clip it. ----- */
+.sd-unfold { position: fixed; z-index: 1240; top: 40px; left: calc(var(--m-sidebar-w) - 7px); width: 16px; height: 30px; padding: 0; border: 1px solid var(--sd-line); border-left: 0; border-radius: 0 9px 9px 0; background: var(--sd-bg); color: var(--sd-muted) !important; box-shadow: 4px 2px 10px rgba(28, 43, 63, .08); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; opacity: 0; transform: translateX(-8px); pointer-events: none; transition: opacity .16s ease, transform .22s cubic-bezier(.2, .9, .3, 1.2), background-color .12s, color .12s; }
+.sd:hover .sd-unfold, .sd .sd-unfold:focus-visible { opacity: 1; transform: none; pointer-events: auto; }
+.sd .sd-unfold:hover, .sd .sd-unfold:focus-visible { background: var(--sd-on); border-color: var(--sd-on); color: #fff !important; }
+@media (prefers-reduced-motion: reduce) { .sd-unfold { transition: opacity .1s; transform: none; } }
 .sd-row.is-open:not(.is-on) .sd-row-b { background: var(--sd-hover); }
 
 /* ----- notifications, opening from the row ----- */

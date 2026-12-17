@@ -153,7 +153,7 @@ export function Sidebar() {
         <m.button type="button" className="sd-fold" onClick={() => N.setMini(!mini)} aria-label={mini ? 'Expand menu' : 'Collapse menu'} aria-expanded={!mini} whileTap={{ scale: 0.92 }} transition={SPRING} {...bindTip('Expand menu')}>
           <m.span className="sd-fold-i" animate={{ rotate: mini ? 180 : 0 }} transition={SPRING}><Icon name="chevron-left" size={18} /></m.span>
         </m.button>
-        {mini && <button type="button" className="sd-unfold" onClick={() => N.setMini(false)} aria-label="Expand menu" title="Expand menu"><Icon name="chevron-right" size={14} /></button>}
+        {mini && <button type="button" className="sd-unfold" onClick={() => N.setMini(false)} aria-label="Expand menu" title="Expand menu"><Icon name="chevron-right" size={12} /></button>}
       </header>
 
       <m.button type="button" className="sd-search" onClick={() => N.search()} aria-label="Search" whileTap={{ scale: 0.98 }} transition={SPRING} {...bindTip('Search', 'Ctrl K')}>
