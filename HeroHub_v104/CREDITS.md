@@ -10,3 +10,6 @@
 - **Animation:** GSAP 3.15.1 by GreenSock, free under the [GSAP Standard License](https://gsap.com/standard-license), served from `js/vendor/gsap.min.js`, with its Flip plugin in `js/vendor/Flip.min.js`. The motion itself is in `js/hq-motion.js`.
 - **Holiday Rush card font:** Lilita One by Juan Montoreano, SIL Open Font License 1.1 (latin subset from
   @fontsource/lilita-one 5.3.1), bundled with the card in `src/home/holiday/`. Used only on that temporary card.
+
+- Toolbar dock (src/dock/ToolbarDock.jsx): ported from Ruixen UI's toolbar-dock, MIT License, Copyright (c) 2025 Ruixen UI, https://github.com/raycanvas-ai/ruixen.com
+- Icons in the toolbar dock: Hugeicons free set (@hugeicons/core-free-icons), MIT.
