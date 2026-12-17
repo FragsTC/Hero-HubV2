@@ -52,6 +52,12 @@ function startSide() {
     .catch(e => console.warn('Hero HQ: the new sidebar did not load; the previous menu is showing', e));
 }
 
+// The Time off page draws inside its legacy screen the same way, with ?timeoff=old as the per-device way back.
+function startTimeOff() {
+  import('./timeoff/index.jsx').then(t => { shell.timeoff = t.startTimeOff(); })
+    .catch(e => console.warn('Hero HQ: the new Time off page did not load; the previous page is showing', e));
+}
+
 function start() {
   try {
     if (!hubdbReady()) console.warn('Hero HQ: the React shell started before HubDB was ready');
@@ -69,6 +75,7 @@ function start() {
     startHome();
     startFlow();
     startSide();
+    startTimeOff();
   } catch (e) {
     shell.error = e;
     console.warn('Hero HQ: the React shell did not start; the rest of the app keeps running', e);
