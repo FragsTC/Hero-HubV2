@@ -33,10 +33,23 @@
   function rnd(i) { var x = Math.sin(i * 12.9898) * 43758.5453; return x - Math.floor(x); }
   function f1(n) { return n.toFixed(1); }
 
+  // Foldable iPhone (body.hq-side-r/-l, js/m3.js): the side dock lives in the status-bar strip, so the garland wraps
+  // only the page and leaves that strip outside it. Returns [left, right] strip widths.
+  var probe = null;
+  function strip() {
+    var b = document.body;
+    if (!b || !b.classList.contains('hq-side')) return [0, 0];
+    if (!probe) { probe = document.createElement('div'); probe.setAttribute('aria-hidden', 'true');
+      probe.style.cssText = 'position:fixed;top:0;left:0;width:0;height:0;visibility:hidden;pointer-events:none;padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)';
+      b.appendChild(probe); }
+    var cs = getComputedStyle(probe);
+    return [b.classList.contains('hq-side-l') ? parseFloat(cs.paddingLeft) || 0 : 0, b.classList.contains('hq-side-r') ? parseFloat(cs.paddingRight) || 0 : 0];
+  }
+  function key() { var s = strip(); return (root.clientWidth || innerWidth) + 'x' + innerHeight + ':' + s.join(','); }
   function draw() {
     [].slice.call(document.querySelectorAll('#xm-frame, .xm-bulbs')).forEach(function (n) { n.remove(); });
     if (root.getAttribute('data-season') !== 'christmas') return;
-    var W = root.clientWidth || innerWidth, H = innerHeight;
+    var S = strip(), W = (root.clientWidth || innerWidth) - S[0] - S[1], H = innerHeight;
     var F = parseFloat(getComputedStyle(root).getPropertyValue('--xm-frame')) || 38, phone = F < 30;
     var R = phone ? 30 : 22, inset = phone ? 6 : 12, gap = phone ? 30 : 44, sag = phone ? 3 : 5, bl = phone ? .55 : .88;
     var dark = root.getAttribute('data-theme') === 'dark';
@@ -117,25 +130,26 @@
       g.appendChild(el('ellipse', { cx: -2.2, cy: 10, rx: 1.4, ry: 3.2, fill: '#fff', 'fill-opacity': .55 }));
       layers[li].appendChild(g);
     }
-    document.body.appendChild(svg);
-    layers.forEach(function (s) { document.body.appendChild(s); });
+    [svg].concat(layers).forEach(function (n) { n.style.left = S[0] + 'px'; n.style.width = W + 'px'; document.body.appendChild(n); });
   }
 
-  var raf = 0, lastW = 0, lastH = 0;
+  var raf = 0, last = '';
   function soon() {
     cancelAnimationFrame(raf);
     raf = requestAnimationFrame(function () {
-      var W = root.clientWidth || innerWidth, H = innerHeight;
-      if (W === lastW && H === lastH && document.getElementById('xm-frame')) return;
-      lastW = W; lastH = H; draw();
+      var k = key();
+      if (k === last && document.getElementById('xm-frame')) return;
+      last = k; draw();
     });
   }
   function start() {
-    draw(); lastW = root.clientWidth || innerWidth; lastH = innerHeight;
+    draw(); last = key();
     addEventListener('resize', soon);
     // Light and dark draw the band in different greens.
-    new MutationObserver(function () { lastW = 0; soon(); }).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+    new MutationObserver(function () { last = ''; soon(); }).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+    // The Duo folding or unfolding moves the status-bar strip (js/m3.js toggles body.hq-side*).
+    new MutationObserver(soon).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
-  window.hqXmas = { end: XMAS_END, redraw: function () { lastW = 0; soon(); } };
+  window.hqXmas = { end: XMAS_END, redraw: function () { last = ''; soon(); } };
 })();

@@ -65,9 +65,10 @@ const CASES = {
       await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 0, right: 54, bottom: 0, left: 0 } });
       await page.goto(base + '?demo&xmas=1'); await page.waitForTimeout(1800);
       const d = await page.evaluate(() => { const n = document.querySelector('.m3-nav').getBoundingClientRect();
-        return { side: document.body.classList.contains('hq-side-r'), season: document.documentElement.dataset.season, right: Math.round(n.right), z: +getComputedStyle(document.querySelector('.m3-nav')).zIndex }; });
+        return { side: document.body.classList.contains('hq-side-r'), season: document.documentElement.dataset.season, right: Math.round(n.right), left: Math.round(n.left), frameR: Math.round(document.getElementById('xm-frame').getBoundingClientRect().right), z: +getComputedStyle(document.querySelector('.m3-nav')).zIndex }; });
       check(d.side && d.season === 'christmas', vp.width + ': not a Duo with the theme on: ' + JSON.stringify(d));
       check(d.right >= vp.width - 4, vp.width + ': dock left the right strip: ' + JSON.stringify(d));
+      check(d.frameR <= d.left + 2, vp.width + ': garland runs under the dock: ' + JSON.stringify(d));
       check(d.z > 940, vp.width + ': dock under the frame: ' + JSON.stringify(d));
       await ctx.close();
     }
