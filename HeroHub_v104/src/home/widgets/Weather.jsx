@@ -1,8 +1,8 @@
 // Work weather: what the sky means for outside work. The forecast itself is still fetched and cached by the legacy
 // weather code (so it works with no signal); this card reads that and draws it.
 // The panel at the top takes its colour from the sky right now: clear, partly cloudy, cloudy, fog, rain, snow or
-// storms, by day, around sunrise and sunset, and at night. A slow sheen drifts across it (transform only, so the
-// phone's graphics chip does the work); people who ask for less motion get a still panel.
+// storms, by day, around sunrise and sunset, and at night. Two still layers sit on the colour: a soft glow and a fine
+// texture (stars at night, rain lines, a dot grid by day). Nothing loops; the glow slides once when the sky changes.
 import React, { useEffect, useState } from 'react';
 import * as m from 'motion/react-m';
 import { useWeather } from '../data/legacy.js';
@@ -13,14 +13,35 @@ const num = n => (n == null || n === '' ? NaN : Number(n));
 const deg = n => (isFinite(num(n)) ? Math.round(num(n)) + '\u00b0' : '\u2014');
 const wetCode = c => { const n = Number(c); return (n >= 51 && n <= 67) || (n >= 80 && n <= 82) || (n >= 71 && n <= 77) || n === 85 || n === 86 || n >= 95; };
 
-// Which sky to paint: [what it is doing, time of day].
+// Roughly when the sun comes up and goes down today, in clock hours, for the Triangle (36 N). The forecast feed has
+// no sunrise or sunset in it, and this only picks a colour, so a formula good to a quarter hour is plenty.
+function sunTimes(d) {
+  const doy = Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 86400000);
+  const light = 12 + 2.45 * Math.sin((2 * Math.PI * (doy - 80)) / 365);
+  const std = Math.max(new Date(d.getFullYear(), 0, 1).getTimezoneOffset(), new Date(d.getFullYear(), 6, 1).getTimezoneOffset());
+  const noon = 12.25 + (d.getTimezoneOffset() < std ? 1 : 0);
+  return [noon - light / 2, noon + light / 2];
+}
+// Which sky to paint: [what it is doing, time of day]. "edge" is the 40 minutes either side of sunrise and sunset.
 export function scene(code, at) {
-  const n = Number(code), h = (at || new Date()).getHours();
+  const n = Number(code), d = at || new Date(), h = d.getHours() + d.getMinutes() / 60, sun = sunTimes(d);
   const sky = n >= 95 ? 'storm' : ((n >= 71 && n <= 77) || n === 85 || n === 86) ? 'snow' : ((n >= 51 && n <= 67) || (n >= 80 && n <= 82)) ? 'rain'
     : (n === 45 || n === 48) ? 'fog' : n === 3 ? 'cloudy' : (n === 1 || n === 2) ? 'partly' : n === 0 ? 'clear' : 'cloudy';
-  const tod = h >= 20 || h < 6 ? 'night' : h < 8 || h >= 17 ? 'edge' : 'day';
-  return [sky, tod];
+  const edge = Math.abs(h - sun[0]) <= 0.67 || Math.abs(h - sun[1]) <= 0.67;
+  return [sky, edge ? 'edge' : h < sun[0] || h > sun[1] ? 'night' : 'day'];
 }
+// A thin crescent with two small stars, drawn here so the night icon is as light as the rest of the panel.
+function Moon({ size = 22, stars }) {
+  return (
+    <span className="rh-ic rh-moon" aria-hidden="true">
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={size > 30 ? 1.1 : 1.5} strokeLinecap="round" strokeLinejoin="round">
+        <path d="M19.6 14.9A8.2 8.2 0 0 1 9.1 4.4a8.2 8.2 0 1 0 10.5 10.5Z" fill="currentColor" fillOpacity=".14" />
+        {stars && <><path d="M17.2 4.2v2.2M16.1 5.3h2.2" /><circle cx="20.4" cy="9.3" r=".5" fill="currentColor" stroke="none" /></>}
+      </svg>
+    </span>
+  );
+}
+const Wx = ({ name, size, stars }) => (name === 'moon' ? <Moon size={size} stars={stars} /> : <Icon name={name || 'w-cloud'} size={size} />);
 // What matters for outside work in the next few hours, worst first: [text, tone].
 function calls(w) {
   const out = [];
@@ -62,10 +83,10 @@ export function Weather({ area }) {
       ) : <Loading rows={3} />) : (
         <div className="rh-wx">
           <div className={'rh-wx-sky is-' + sc[0] + ' is-' + sc[1]} data-rh-sky={sc.join(' ')}>
-            <span className="rh-wx-sheen" aria-hidden="true" />
+            <span className="rh-wx-sheen" aria-hidden="true" /><span className="rh-wx-tex" aria-hidden="true" />
             <div className="rh-wx-now">
               <span className="rh-wx-temp"><Ticker value={num(w.temp) || 0} format={n => Math.round(n) + '\u00b0'} /></span>
-              <m.span className="rh-wx-big" initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} transition={SPRING}><Icon name={w.icon || 'weather'} size={56} /></m.span>
+              <m.span className="rh-wx-big" initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} transition={SPRING}><Wx name={sc[1] === 'day' && w.icon === 'moon' ? 'w-clear' : sc[1] !== 'day' && w.icon === 'w-clear' ? 'moon' : (w.icon || 'weather')} size={56} stars /></m.span>
             </div>
             <div className="rh-wx-cond"><b>{w.cond}</b><small>{['High ' + deg(w.hi), 'Low ' + deg(w.lo), wind].filter(Boolean).join(' \u00b7 ')}</small></div>
             <ul className="rh-wx-calls">{calls(w).map(c => <li key={c[0]} className={'is-' + c[1]}><i />{c[0]}</li>)}</ul>
@@ -80,7 +101,7 @@ export function Weather({ area }) {
                     return (
                       <m.li key={h.at} className={'is-' + risk + (i === 0 ? ' is-now' : '')} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={Object.assign({}, SPRING, { delay: 0.03 * i })}
                         aria-label={h.lab + ', ' + deg(h.temp) + ', ' + pop + ' percent chance of rain'}>
-                        <small>{h.lab}</small><Icon name={h.icon || 'w-cloud'} size={22} /><b>{deg(h.temp)}</b><em>{pop}%</em>
+                        <small>{h.lab}</small><Wx name={h.icon} size={22} /><b>{deg(h.temp)}</b><em>{pop}%</em>
                       </m.li>
                     );
                   })}

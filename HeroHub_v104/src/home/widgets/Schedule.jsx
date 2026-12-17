@@ -20,10 +20,16 @@ const swap = {
   exit: dir => ({ opacity: 0, x: dir * -24, transition: { duration: 0.12 } })
 };
 const isDark = () => document.documentElement.getAttribute('data-theme') === 'dark';
-// Weather calls and holidays have fixed colours; everything else uses the calendar's own palette.
-const FIXED = { wx: ['var(--rh-warn)', 'Weather call'], hol: ['var(--rh-ok)', 'Holiday'] };
-function hex(ck) { if (FIXED[ck]) return FIXED[ck][0]; try { return window.hqCalModel.PAL[ck][isDark() ? 2 : 1]; } catch (e) { return 'var(--m-primary)'; } }
-function colourName(ck, names) { if (FIXED[ck]) return FIXED[ck][1]; try { return (names && names[ck]) || window.hqCalModel.PAL[ck][0]; } catch (e) { return 'Event'; } }
+// One clearly different accent per calendar colour, [light, dark]. The keys are the Calendar page's own palette, so a
+// category keeps its name and its family; the shades are spread further apart here because a small tinted block needs
+// more separation than a solid one (navy and slate, or teal and green, read as the same block otherwise).
+const ACCENT = {
+  blue: ['#0074BA', '#4FB0EE'], sky: ['#0891B2', '#3CC8E0'], navy: ['#3443A8', '#96A4FF'], teal: ['#0B7A65', '#3FD0B4'], green: ['#4D7C0F', '#A3D14F'],
+  gold: ['#A86E00', '#F0BC4E'], coral: ['#C8384F', '#FF8C9E'], slate: ['#6B5B4B', '#C9B8A4'], wx: ['#B45309', '#FFB45C'], hol: ['#15803D', '#5FD98A']
+};
+const FIXED = { wx: 'Weather call', hol: 'Holiday' };
+function hex(ck) { const a = ACCENT[ck] || ACCENT.blue; return a[isDark() ? 1 : 0]; }
+function colourName(ck, names) { if (FIXED[ck]) return FIXED[ck]; try { return (names && names[ck]) || window.hqCalModel.PAL[ck][0]; } catch (e) { return 'Event'; } }
 const when = i => (i.s == null ? 'All day' : minRange(i.s, i.e));
 const wk = d => fromYmd(d).toLocaleDateString('en-US', { weekday: 'short' });
 function weekLabel(mon) {
@@ -44,11 +50,12 @@ function useWide(min) {
 }
 
 // One colour-coded block. `compact` is the column view: time over title, nothing else.
-function Block({ i, on, onPick, compact }) {
+function Block({ i, on, onPick, compact, names, lead }) {
   return (
     <button type="button" className={'rh-cal-ev is-' + i.kind + (on ? ' is-on' : '') + (compact ? ' is-compact' : '')} style={{ '--ev': hex(i.ck) }} onClick={onPick} aria-pressed={on} data-rh-ev={i.id}>
-      <time>{i.s == null ? 'All day' : compact ? minClock(i.s) : when(i)}</time>
+      <time>{lead ? lead + ' \u00b7 ' + (i.s == null ? 'All day' : minClock(i.s)) : i.s == null ? 'All day' : compact ? minClock(i.s) : when(i)}</time>
       <b>{i.title}</b>
+      {!compact && names && <em>{colourName(i.ck, names)}</em>}
       {!compact && (i.place || i.note) && <small>{[i.place, i.note].filter(Boolean).join(' \u00b7 ')}</small>}
     </button>
   );
@@ -111,7 +118,7 @@ export function Schedule({ area }) {
           <>
             <p className="rh-cal-daytitle"><b>Today</b><span>{fromYmd(today).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}</span></p>
             {todayDay && (todayDay.items.length || todayDay.off.length) ? (
-              <div className="rh-cal-list">{todayDay.items.slice(0, 4).map(i => <Block key={i.id} i={i} on={pick === i.id} onPick={() => setPick(pick === i.id ? null : i.id)} />)}<Off off={todayDay.off} /></div>
+              <div className="rh-cal-list">{todayDay.items.slice(0, 4).map(i => <Block key={i.id} i={i} names={names} on={pick === i.id} onPick={() => setPick(pick === i.id ? null : i.id)} />)}<Off off={todayDay.off} /></div>
             ) : <Calm>Nothing on the calendar today</Calm>}
             {upcoming.length > 0 && (
               <>
@@ -154,12 +161,12 @@ export function Schedule({ area }) {
                     <AnimatePresence mode="wait" initial={false} custom={dir.current}>
                       <m.div key={day ? day.date : 'none'} custom={dir.current} variants={swap} initial="enter" animate="center" exit="exit">
                         {!day || (!day.items.length && !day.off.length) ? <Calm sub="No events and no one off.">{day && day.date === today ? 'Nothing on the calendar today' : 'Nothing on the calendar'}</Calm> : (
-                          <div className="rh-cal-list">{day.items.map(i => <Block key={i.id} i={i} on={pick === i.id} onPick={() => setPick(pick === i.id ? null : i.id)} />)}<Off off={day.off} /></div>
+                          <div className="rh-cal-list">{day.items.map(i => <Block key={i.id} i={i} names={names} on={pick === i.id} onPick={() => setPick(pick === i.id ? null : i.id)} />)}<Off off={day.off} /></div>
                         )}
                         {later.length > 0 && (
                           <>
                             <h3 className="rh-sub rh-cal-later">Later this week</h3>
-                            <ul className="rh-cal-next">{later.map(i => <li key={i.id} style={{ '--ev': hex(i.ck) }}><i /><span>{i.day}</span><b>{i.title}</b><time>{i.s == null ? 'All day' : minClock(i.s)}</time></li>)}</ul>
+                            <div className="rh-cal-list">{later.map(i => <Block key={i.id} i={i} names={names} lead={i.day} on={pick === i.id} onPick={() => setPick(pick === i.id ? null : i.id)} />)}</div>
                           </>
                         )}
                       </m.div>

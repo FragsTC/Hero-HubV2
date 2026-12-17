@@ -25,6 +25,9 @@ export function Card({ area, title, icon, count, tone, note, action, children, c
   return (
     <m.section layout="position" className={'rh-card rh-a-' + area + ' rh-s-' + sz + (tone ? ' is-' + tone : '') + (className ? ' ' + className : '')} variants={cardIn}
       transition={SPRING} aria-label={label || title} data-rh-card={area} data-rh-size={sz}>
+      <span className="rh-card-tex" aria-hidden="true" />
+      {/* Sweeps across once when the card changes size or its count changes; never on a loop. */}
+      <m.span key={sz + ':' + (count || 0)} className="rh-card-flash" aria-hidden="true" initial={{ opacity: 0.55, x: '-40%' }} animate={{ opacity: 0, x: '60%' }} transition={{ duration: 0.7, ease: 'easeOut' }} />
       <header className="rh-card-head">
         <div className="rh-card-title">
           {icon && <Icon name={icon} size={20} />}

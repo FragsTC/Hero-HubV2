@@ -185,7 +185,7 @@ const CASES = {
     const until = async (code, word) => { for (let i = 0; i < 8; i++) { await paint(code); await d.page.waitForTimeout(600); const v = await sky(); if (v && v.s.indexOf(word) === 0) return v; } return sky(); };
     const clear = await until(0, 'clear'), storm = await until(95, 'storm');
     const rings = await d.page.evaluate(() => ({ ups: document.querySelector('[data-rh-card="ups"] .rh-ring-mid').textContent, chk: document.querySelector('[data-rh-card="checks"] .rh-ring-mid').textContent,
-      key: document.querySelectorAll('[data-rh-card="checks"] .rh-key li').length, month: document.querySelectorAll('[data-rh-card="ups"] .rh-month-day').length, say: document.querySelector('[data-rh-card="ups"] .rh-month-say').textContent }));
+      key: document.querySelectorAll('[data-rh-card="checks"] .rh-bands > div').length, month: document.querySelectorAll('[data-rh-card="ups"] .rh-month-day').length, say: document.querySelector('[data-rh-card="ups"] .rh-month-say').textContent }));
     await d.close();
     check(clear && /^clear /.test(clear.s) && storm && /^storm /.test(storm.s) && clear.bg !== storm.bg, 'sky ' + JSON.stringify([clear && clear.s, storm && storm.s]));
     check(clear.hi === 0 && storm.hi > 0, 'rain hours highlighted: clear ' + clear.hi + ', storm ' + storm.hi);

@@ -24,7 +24,13 @@ export function Checks({ area }) {
   const rows = useMemo(() => (state.data || []).filter(c => isManager || c.by === user.uid)
     .sort((a, b) => (tone(b, t) === 'bad') - (tone(a, t) === 'bad') || age(b, t) - age(a, t)), [state.data, isManager, user.uid, t]);
   const sum = rows.reduce((a, c) => a + c.amount, 0);
-  const late = rows.filter(c => tone(c, t) === 'bad').length, aging = rows.filter(c => tone(c, t) === 'warn').length, fresh = rows.length - late - aging;
+  const late = rows.filter(c => tone(c, t) === 'bad').length;
+  const band = k => rows.filter(c => tone(c, t) === k);
+  const bands = [['ok', '0 to 6 days'], ['warn', '7+ days'], ['bad', 'Overdue']].map(k => k.concat([band(k[0]).length, band(k[0]).reduce((a, c) => a + c.amount, 0)]));
+  const oldest = rows.reduce((a, c) => Math.max(a, age(c, t)), 0);
+  // Who is holding checks, most money first (managers only).
+  const holders = useMemo(() => { const by = {}; rows.forEach(c => { const k = c.byName || ''; const h = by[k] = by[k] || { name: k, n: 0, sum: 0, late: 0 }; h.n++; h.sum += c.amount; if (tone(c, t) === 'bad') h.late++; });
+    return Object.values(by).sort((a, b) => b.sum - a.sum); }, [rows, t]);
 
   async function receive(c) {
     setBusy(c.id);
@@ -76,9 +82,12 @@ export function Checks({ area }) {
                   transition={Object.assign({}, SPRING, { delay: Math.min(0.3, i * 0.02) })} />
               ))}
             </div>
-            <ul className="rh-key" aria-label="What the dots mean">
-              {[['ok', 'Under a week', fresh], ['warn', '7 days or more', aging], ['bad', 'Overdue', late]].map(k => <li key={k[0]} className={k[2] ? '' : 'is-none'}><i className={'rh-dot is-' + k[0]} />{k[1]}<b>{k[2]}</b></li>)}
-            </ul>
+            {/* How old the money is: one tile per age band, with the count and the dollars in it. */}
+            <dl className="rh-bands" aria-label="Checks by age">
+              {bands.map(k => (
+                <div key={k[0]} className={'is-' + k[0] + (k[2] ? '' : ' is-none')}><dt><i className={'rh-dot is-' + k[0]} />{k[1]}</dt><dd>{k[2]}</dd><small>{k[2] ? money(k[3]) : 'None'}</small></div>
+              ))}
+            </dl>
           </div>
           <div className="rh-split-b">
             <ul className="rh-list">
@@ -104,6 +113,13 @@ export function Checks({ area }) {
               </AnimatePresence>
             </ul>
             {rows.length > max && <button type="button" className="rh-more" onClick={() => go('checks')}>{rows.length - max} more on the Checks page</button>}
+            {isManager && holders.length > 0 && (size !== 's' || rows.length <= 2) && (
+              <div className="rh-holders">
+                <h3 className="rh-sub">Who has them<span>Oldest out {plural(oldest, 'day')}</span></h3>
+                <ul>{holders.slice(0, size === 's' ? 3 : 5).map(h => <li key={h.name}><b>{firstName(h.name) || 'Unknown'}</b><span>{plural(h.n, 'check')}{h.late ? <em> · {h.late} overdue</em> : null}</span><i>{money(h.sum)}</i></li>)}</ul>
+              </div>
+            )}
+            {!isManager && <p className="rh-note"><Icon name="info" size={15} />Hand these in at the office. A manager marks each one received.</p>}
           </div>
         </div>
       )}

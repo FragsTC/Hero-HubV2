@@ -47,7 +47,8 @@ html[data-theme="dark"] .rh { --rh-gold: #E7B844; --rh-gold-soft: #3F3520; --rh-
 .rh-icon-btn.is-on { background: var(--m-primary); border-color: transparent; color: #fff; }
 
 /* ---------- card ---------- */
-.rh-card { container: rhcard / inline-size; min-width: 0; display: flex; flex-direction: column; gap: 14px; padding: 20px; border-radius: 22px; background: var(--m-surface);
+.rh-card { container: rhcard / inline-size; position: relative; isolation: isolate; overflow: hidden; min-width: 0; display: flex; flex-direction: column; gap: 14px; padding: 20px; border-radius: 22px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--rh-acc, var(--m-primary)) 5%, var(--m-surface)), var(--m-surface) 150px);
   border: 1px solid var(--rh-line); box-shadow: var(--m-shadow, 0 1px 2px rgba(17,28,45,.06)); }
 .rh-card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 32px; }
 .rh-card-title { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--m-text); }
@@ -188,6 +189,47 @@ button.rh-row-top:hover { background: var(--m-hover, var(--m-grey100)); }
   .rh-loading span, .rh-icon-btn.is-spin .rh-ic { animation: none; }
 }
 
+/* ---------- layered card surface ----------
+   Three light layers on the one card surface, all still: a faint wash of the card's accent at the top (above), a fine
+   dot texture fading out from the top right, and an inner top highlight. .rh-card-flash sweeps across once when the
+   card changes size or its count changes (transform and opacity only). No blur, nothing loops. */
+.rh-a-pulse, .rh-a-ups { --rh-acc: var(--rh-gold); }
+.rh-a-checks, .rh-a-myday { --rh-acc: var(--rh-ok); }
+.rh-a-checks.is-alert { --rh-acc: var(--rh-bad); }
+.rh-a-weather { --rh-acc: #2F78B4; }
+.rh-card::after { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8); }
+html[data-theme="dark"] .rh-card::after { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07); }
+.rh-card-tex { position: absolute; z-index: -1; top: 0; right: 0; width: min(300px, 70%); height: 170px; pointer-events: none; opacity: .55;
+  background-image: radial-gradient(circle, color-mix(in srgb, var(--rh-acc, var(--m-primary)) 46%, transparent) 1px, transparent 1.4px); background-size: 13px 13px;
+  -webkit-mask-image: radial-gradient(ellipse at top right, #000, transparent 70%); mask-image: radial-gradient(ellipse at top right, #000, transparent 70%); }
+.rh-card-flash { position: absolute; z-index: -1; inset: 0; pointer-events: none;
+  background: linear-gradient(100deg, transparent 32%, color-mix(in srgb, var(--rh-acc, var(--m-primary)) 16%, transparent) 50%, transparent 68%); }
+.rh-hero > .rh-ring::before { content: ''; position: absolute; inset: 14%; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--rh-acc, var(--m-primary)) 12%, transparent), transparent 72%); }
+.rh-month, .rh-holders, .rh-stats { border-radius: 14px; }
+.rh-month { padding: 12px; background: color-mix(in srgb, var(--rh-acc, var(--m-primary)) 7%, var(--m-surface)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rh-acc, var(--m-primary)) 14%, transparent); }
+.rh-month .rh-daydot:not(.l1):not(.l2):not(.l3):not(.l4):not(.is-future) { background: color-mix(in srgb, var(--m-text) 10%, var(--m-surface)); }
+.rh-month .rh-daydot.is-future { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--m-text) 16%, transparent); }
+
+/* ---------- Checks: age bands and who has them ---------- */
+.rh-bands { margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.rh-bands > div { --b: var(--rh-ok); display: flex; flex-direction: column; gap: 1px; padding: 9px 10px; border-radius: 12px; background: color-mix(in srgb, var(--b) 9%, var(--m-surface)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--b) 18%, transparent); }
+.rh-bands > div.is-warn { --b: var(--m-warning); }
+.rh-bands > div.is-bad { --b: var(--rh-bad); }
+.rh-bands > div.is-none { --b: var(--m-text-3); opacity: .7; }
+.rh-bands dt { display: flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 600; color: var(--m-text-2, var(--m-text-3)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rh-bands dt .rh-dot { margin: 0; width: 7px; height: 7px; }
+.rh-bands dd { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.rh-bands small { font-size: 12px; color: var(--m-text-2, var(--m-text-3)); font-variant-numeric: tabular-nums; }
+.rh-holders { margin-top: auto; padding: 12px; display: flex; flex-direction: column; gap: 6px; background: var(--m-surface-2, var(--m-grey100)); }
+.rh-holders ul { list-style: none; margin: 0; padding: 0; }
+.rh-holders li { display: flex; align-items: baseline; gap: 8px; min-height: 28px; font-size: 13px; }
+.rh-holders li b { font-weight: 600; }
+.rh-holders li span { flex: 1; min-width: 0; color: var(--m-text-3); font-size: 12.5px; }
+.rh-holders li em { font-style: normal; color: var(--rh-bad); font-weight: 600; }
+.rh-holders li i { font-style: normal; font-weight: 700; font-variant-numeric: tabular-nums; }
+.rh-note { margin: auto 0 0; display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; border-radius: 12px; background: var(--m-surface-2, var(--m-grey100)); font-size: 12.5px; color: var(--m-text-2, var(--m-text-3)); }
+.rh-split-b { flex: 1; }
+
 /* ---------- Needs you ---------- */
 .rh-filter { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; }
 .rh-groups { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px 28px; align-content: start; }
@@ -262,11 +304,14 @@ button.rh-row-top:hover { background: var(--m-hover, var(--m-grey100)); }
 .rh-cal-week { display: flex; flex-direction: column; gap: 12px; }
 .rh-cal-list, .rh-cal-stack { display: flex; flex-direction: column; gap: 6px; }
 /* One event: a tinted block in its calendar colour with a solid edge. */
-.rh-cal-ev { display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 1px 12px; align-items: baseline; width: 100%; padding: 10px 12px; border: 0; border-left: 3px solid var(--ev);
-  border-radius: 4px 10px 10px 4px; background: color-mix(in srgb, var(--ev) 9%, var(--m-surface)); color: var(--m-text); font: inherit; text-align: left; cursor: pointer; }
-.rh-cal-ev:hover { background: color-mix(in srgb, var(--ev) 16%, var(--m-surface)); }
-.rh-cal-ev.is-on { box-shadow: inset 0 0 0 1.5px var(--ev); background: color-mix(in srgb, var(--ev) 16%, var(--m-surface)); }
-.rh-cal-ev time { font-size: 12.5px; font-weight: 600; color: color-mix(in srgb, var(--ev) 55%, var(--m-text)); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rh-cal-ev { display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 1px 12px; align-items: baseline; width: 100%; padding: 10px 12px; border: 0; border-left: 4px solid var(--ev);
+  border-radius: 4px 10px 10px 4px; background: color-mix(in srgb, var(--ev) 13%, var(--m-surface)); color: var(--m-text); font: inherit; text-align: left; cursor: pointer; }
+.rh-cal-ev:hover { background: color-mix(in srgb, var(--ev) 20%, var(--m-surface)); }
+.rh-cal-ev.is-on { box-shadow: inset 0 0 0 1.5px var(--ev); background: color-mix(in srgb, var(--ev) 20%, var(--m-surface)); }
+.rh-cal-ev { grid-template-columns: 116px minmax(0, 1fr) auto; }
+.rh-cal-ev em { font-style: normal; font-size: 11.5px; font-weight: 700; color: color-mix(in srgb, var(--ev) 78%, var(--m-text)); white-space: nowrap; }
+.rh-cal.is-day .rh-cal-ev em { display: none; }
+.rh-cal-ev time { font-size: 12.5px; font-weight: 700; color: color-mix(in srgb, var(--ev) 78%, var(--m-text)); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .rh-cal-ev b { font-size: 14px; font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
 .rh-cal-ev small { grid-column: 2; font-size: 12.5px; color: var(--m-text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rh-cal-ev.is-compact { display: flex; flex-direction: column; gap: 1px; padding: 7px 9px; }
@@ -283,7 +328,10 @@ button.rh-row-top:hover { background: var(--m-hover, var(--m-grey100)); }
 .rh-cal-none { font-size: 12px; color: var(--m-text-3); padding: 4px 2px; }
 .rh-cal-off { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; padding: 4px 2px; font-size: 12px; }
 .rh-cal-off span { font-weight: 600; color: var(--m-text-3); margin-right: 2px; }
-.rh-cal-off i { font-style: normal; font-weight: 600; padding: 2px 8px; border-radius: 8px; border: 1px dashed var(--m-border-strong, var(--m-text-3)); color: var(--m-text); }
+/* Time off is told apart by texture, not another hue: fine diagonal stripes. */
+.rh-cal-off i { font-style: normal; font-weight: 600; padding: 3px 9px; border-radius: 8px; border: 1px solid var(--m-border-strong, var(--m-text-3)); color: var(--m-text);
+  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--m-text) 9%, transparent) 0 2px, transparent 2px 6px); }
+.rh-cal-legend i.is-off { border-radius: 2px; width: 10px; box-shadow: inset 0 0 0 1px var(--m-text-3); background: repeating-linear-gradient(135deg, var(--m-text-3) 0 1px, transparent 1px 3px); }
 .rh-cal-off i.is-asked { color: var(--rh-warn); border-color: currentColor; }
 .rh-cal-detail { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 14px 16px; border-radius: 4px 14px 14px 4px; border: 1px solid var(--rh-line); border-left: 3px solid var(--ev); }
 .rh-cal-detail > div { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
@@ -307,7 +355,7 @@ button.rh-row-top:hover { background: var(--m-hover, var(--m-grey100)); }
 .rh-cal-next span { width: 30px; flex: none; font-size: 12.5px; font-weight: 600; color: var(--m-text-3); }
 .rh-cal-next b { flex: 1; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rh-cal-next time { flex: none; font-size: 12.5px; color: var(--m-text-3); font-variant-numeric: tabular-nums; }
-@container rhcard (max-width: 420px) { .rh-cal-ev { grid-template-columns: minmax(0, 1fr); } .rh-cal-ev small { grid-column: 1; } .rh-cal-detail { flex-direction: column; } }
+@container rhcard (max-width: 420px) { .rh-cal-ev { grid-template-columns: minmax(0, 1fr); } .rh-cal-ev em { display: none; } .rh-cal-ev small { grid-column: 1; } .rh-cal-detail { flex-direction: column; } }
 
 /* ---------- Work weather ---------- */
 .rh-wx { display: grid; gap: 14px 24px; flex: 1; grid-template-rows: minmax(0, 1fr); grid-auto-rows: auto; }
@@ -326,20 +374,34 @@ button.rh-row-top:hover { background: var(--m-hover, var(--m-grey100)); }
 .rh-wx-sky.is-rain { --a: #3F5B7A; --b: #22364F; }
 .rh-wx-sky.is-snow { --a: #50739A; --b: #385678; }
 .rh-wx-sky.is-storm { --a: #3B4063; --b: #1C1F36; }
-.rh-wx-sky.is-edge.is-clear, .rh-wx-sky.is-edge.is-partly { --a: #A85626; --b: #643A6B; }
-.rh-wx-sky.is-night { --a: #33425A; --b: #172132; }
-.rh-wx-sky.is-night.is-clear, .rh-wx-sky.is-night.is-partly { --a: #1C2C50; --b: #0C142B; }
+/* Sunrise and sunset: twilight blue with a warm glow low in the panel (the glow is the .rh-wx-sheen layer). */
+.rh-wx-sky.is-edge { --a: #3C4F74; --b: #232C4A; }
+.rh-wx-sky.is-edge.is-clear, .rh-wx-sky.is-edge.is-partly { --a: #33558F; --b: #27305C; }
+/* Night: deep navy that stays in the app's blue family, with stars. */
+.rh-wx-sky.is-night { --a: #2A3A55; --b: #131C2E; }
+.rh-wx-sky.is-night.is-clear, .rh-wx-sky.is-night.is-partly { --a: #18305C; --b: #0B152E; }
 .rh-wx-sky.is-night.is-storm { --a: #2A2D49; --b: #101223; }
-.rh-wx-sheen { position: absolute; z-index: -1; left: -30%; top: -60%; width: 110%; height: 180%; border-radius: 50%; pointer-events: none;
-  background: radial-gradient(closest-side, rgba(255, 255, 255, .24), rgba(255, 255, 255, 0) 70%); transform: translate3d(-12%, -8%, 0); will-change: transform; animation: rh-drift 18s ease-in-out infinite alternate; }
-.rh-wx-sky.is-night .rh-wx-sheen, .rh-wx-sky.is-storm .rh-wx-sheen, .rh-wx-sky.is-rain .rh-wx-sheen { opacity: .5; }
-@keyframes rh-drift { to { transform: translate3d(38%, 14%, 0); } }
+/* Two still layers over the colour. The glow slides once when the sky changes (a transition, not a loop). */
+.rh-wx-sheen { position: absolute; z-index: -1; left: -30%; top: -70%; width: 120%; height: 190%; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(255, 255, 255, .22), rgba(255, 255, 255, 0) 70%); transform: translate3d(-10%, -6%, 0); transition: transform .9s cubic-bezier(.2, .7, .2, 1), opacity .6s; }
+.rh-wx-sky.is-night .rh-wx-sheen { transform: translate3d(48%, -18%, 0); opacity: .45; }
+.rh-wx-sky.is-edge .rh-wx-sheen { transform: translate3d(20%, 46%, 0); background: radial-gradient(closest-side, rgba(255, 190, 120, .42), rgba(255, 190, 120, 0) 70%); }
+.rh-wx-sky.is-rain .rh-wx-sheen, .rh-wx-sky.is-storm .rh-wx-sheen, .rh-wx-sky.is-fog .rh-wx-sheen { opacity: .4; }
+.rh-wx-tex { position: absolute; z-index: -1; inset: 0; pointer-events: none; opacity: .5;
+  background-image: radial-gradient(circle, rgba(255, 255, 255, .34) 1px, transparent 1.4px); background-size: 14px 14px;
+  -webkit-mask-image: linear-gradient(200deg, #000, transparent 62%); mask-image: linear-gradient(200deg, #000, transparent 62%); }
+.rh-wx-sky.is-night .rh-wx-tex { opacity: .9; background-image: radial-gradient(circle, rgba(255, 255, 255, .85) .7px, transparent 1.1px), radial-gradient(circle, rgba(255, 255, 255, .5) .6px, transparent 1px);
+  background-size: 47px 41px, 29px 37px; background-position: 7px 9px, 19px 3px; }
+.rh-wx-sky.is-rain .rh-wx-tex, .rh-wx-sky.is-storm .rh-wx-tex { opacity: .55; background-image: repeating-linear-gradient(108deg, rgba(255, 255, 255, .2) 0 1px, transparent 1px 11px); background-size: auto;
+  -webkit-mask-image: linear-gradient(180deg, #000, transparent 85%); mask-image: linear-gradient(180deg, #000, transparent 85%); }
+.rh-wx-sky.is-fog .rh-wx-tex, .rh-wx-sky.is-cloudy .rh-wx-tex { background-image: repeating-linear-gradient(0deg, rgba(255, 255, 255, .12) 0 1px, transparent 1px 9px); background-size: auto; }
 .rh-wx-now { display: flex; align-items: center; gap: 14px; }
 .rh-wx-temp { font-size: 60px; line-height: .95; font-weight: 300; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
 .rh-wx-cond { display: flex; flex-direction: column; gap: 2px; min-width: 0; margin-top: -6px; }
 .rh-wx-cond b { font-size: 16px; font-weight: 700; }
 .rh-wx-cond small { font-size: 12.5px; color: rgba(255, 255, 255, .9); }
 .rh-wx-big { margin-left: auto; display: inline-flex; opacity: .95; }
+.rh-moon svg { display: block; }
 .rh-wx-calls { list-style: none; margin: auto 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .rh-wx-calls li { display: inline-flex; align-items: center; gap: 7px; min-height: 28px; padding: 0 11px; border-radius: 10px; background: rgba(255, 255, 255, .16); font-size: 12.5px; font-weight: 600; }
 .rh-wx-calls i { width: 8px; height: 8px; border-radius: 50%; background: #8FF0CE; }
@@ -435,4 +497,4 @@ html[data-theme="dark"] .rh-hbtn { background: #E8EEF6; color: #10202E; }
   .rh-pulse .rh-big { font-size: 34px; }
   .rh-wx-temp { font-size: 52px; }
 }
-@media (prefers-reduced-motion: reduce) { .rh-wx-sheen { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .rh-wx-sheen { transition: none; } .rh-card-flash { display: none; } }
