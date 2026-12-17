@@ -75,27 +75,10 @@
   function watchScreens(){ document.querySelectorAll('.screen').forEach(function(s){ if(s.__hqm) return; s.__hqm = 1; screenObs.observe(s, { attributes: true, attributeFilter: ['class'], attributeOldValue: true }); }); }
 
   // ---------- phone tab bar ----------
-  // The current tab is a white pill wider than the rest. Keep the bar's last layout so that when aria-current moves,
-  // Flip can grow the new pill out of the old one.
-  var barState = null, barTimer = 0;
-  function barButtons(){ return document.querySelectorAll('.m3-nav.md-pillnav .m3-nav-i'); }
-  function keepBar(){ var bs = barButtons(); if(!F || !bs.length) return; bs.forEach(function(x){ x.setAttribute('data-flip-id', 'nav-' + x.getAttribute('data-m3-go')); }); barState = F.getState(bs); }
-  // paintNav rewrites aria-current often with the same value; only a real change of tab animates.
-  var barCur = null, barBusy = false;
-  function curTab(){ var c = document.querySelector('.m3-nav.md-pillnav .m3-nav-i[aria-current="page"]'); return c ? c.getAttribute('data-m3-go') : null; }
-  var barObs = new MutationObserver(function(){
-    var now = curTab(); if(now === barCur) return;
-    var was = barCur; barCur = now;
-    if(!F || !barState || !was || !now || barBusy || reduced()){ if(!barBusy) keepBar(); return; }
-    var bs = barButtons(), st = barState; barBusy = true;
-    G.set(bs, { overflow: 'hidden' });
-    F.from(st, { targets: bs, duration: .32, ease: 'power3.inOut', onComplete: function(){ G.set(bs, { clearProps: 'overflow' }); barBusy = false; keepBar(); } });
-  });
-  function watchBar(){
-    var nav = document.querySelector('.m3-nav'); if(!nav || nav.__hqm) return;
-    nav.__hqm = 1; barObs.observe(nav, { attributes: true, subtree: true, attributeFilter: ['aria-current'] }); barCur = curTab(); keepBar();
-  }
-  addEventListener('resize', function(){ clearTimeout(barTimer); barTimer = setTimeout(keepBar, 200); });
+  // The tab bar's white pill used to grow out of the last tab with a Flip tween. Flip scales each button while it
+  // runs, so for a third of a second the icons, labels and red counts were squashed and clipped, and a tab could
+  // drop out of sight. The pill now moves at once, with the page.
+  function watchBar(){}
 
   // ---------- leaderboard (phones) ----------
   function rowsOf(board){ return board.querySelectorAll('.lbp-every .lbp-row[data-k]'); }

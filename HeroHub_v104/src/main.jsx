@@ -48,6 +48,12 @@ function startFlow() {
     .catch(e => console.warn('Hero HQ: the project flow did not load; the project list is showing', e));
 }
 
+// The desktop sidebar is its own file too. If it fails to load, the menu that was always there is still in the page.
+function startSide() {
+  import('./side/index.jsx').then(side => { shell.side = side.startSide(); })
+    .catch(e => console.warn('Hero HQ: the new sidebar did not load; the previous menu is showing', e));
+}
+
 function start() {
   try {
     if (!hubdbReady()) console.warn('Hero HQ: the React shell started before HubDB was ready');
@@ -64,6 +70,7 @@ function start() {
     shell.ready = true;
     startHome();
     startFlow();
+    startSide();
   } catch (e) {
     shell.error = e;
     console.warn('Hero HQ: the React shell did not start; the rest of the app keeps running', e);

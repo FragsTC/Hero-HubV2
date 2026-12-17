@@ -2,6 +2,7 @@
 //   every page each persona can open, phone and desktop: goTo runs one view transition, the page lands, no page
 //   errors, html.hq-vt-nav is cleared after; reports pages that still add many nodes after the fade ends (late paint).
 //   reduced motion: no html.hq-vt and goTo switches at once, with no transition.
+//   phones and the Duo (the dock): goTo switches at once, with no transition, and the dock is not tweened.
 const { chromium } = require('playwright');
 const { startServer, ERR_RE } = require('./lib.js');
 const PORT = +(process.env.PORT || 8851);
@@ -59,6 +60,7 @@ const RUNS = [
           if (await page.evaluate(() => document.documentElement.classList.contains('hq-vt-nav'))) problems.push(tag + ' ' + id + ': hq-vt-nav left on');
         }
         if (motion === 'reduce' && res.vts) problems.push(tag + ' ' + id + ': transition ran with reduced motion');
+        if (viewport.width < 700 && res.vts) problems.push(tag + ' ' + id + ': transition ran on a phone (pages switch at once there)');
         if (res.vts > 1) problems.push(tag + ' ' + id + ': ' + res.vts + ' transitions for one tap');
         if (res.added > 20) late.push(tag + ' ' + id + ': ' + res.added + ' nodes after fade');
         if (res.now !== id && !(id === 'home' && res.now === 'home')) {

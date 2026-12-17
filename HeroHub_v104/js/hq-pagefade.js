@@ -3,6 +3,7 @@
 // It replaces the old layered entrances (screen fade, GSAP slide, page header rise, card stagger): css/hq-calm.css
 // turns those off while html.hq-vt is set, and js/ui.js and js/hq-motion.js skip them.
 // No View Transitions, or reduced motion on: no class, no fade, pages switch at once as before.
+// Phones and the Duo also switch at once (see worth()); the old layered entrances stay off there too.
 // Turn off for one browser: localStorage.setItem('hq-no-pagefade', '1').
 (function(){
   var root = document.documentElement;
@@ -19,6 +20,9 @@
     if(inside || !able() || document.visibilityState !== 'visible') return false;
     if(Date.now() - loadT < 4000) return false;            // start-up code showing the first page: no fade
     if(root.classList.contains('m-theme-reveal')) return false;
+    // Phones and the Duo (the dock at the bottom or side): no crossfade. Each page has its own header there, so the
+    // two pictures showed through each other mid-fade and the dock ghosted. Pages switch at once, like a native tab bar.
+    if(document.body.classList.contains('md-pill-on')) return false;
     var to = name === 'hubSwitchTab' ? (id === 'home' || !id ? 'home' : '') : id;
     if(!to || to === 'login') return false;
     var target = document.getElementById(to), now = current();
