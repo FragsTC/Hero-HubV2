@@ -3,6 +3,7 @@
 // service) and "Truck & rig" (issues go to a manager). Each check is Pass or Issue; an issue asks for a note or a photo.
 // The footer says what will happen when it is sent. Saving is truckSaveInspection, so it works with no signal (the
 // outbox keeps it on the phone and sends it later), and the must-pass rule, repairs and maintenance entry all apply.
+import { openDialog } from './dialogs.js';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon, Button } from '../home/ui/index.jsx';
 import { Sheet } from '../checks/Sheet.jsx';
@@ -200,7 +201,7 @@ export function InspectForm({ open, start, list, states, pw, insp, mgr, admin, m
         <div className="rk-ck-top">
           <h3>Pre-trip checklist <span className="rk-gn">{C.length - left.length} of {C.length}</span></h3>
           <span className="rk-ck-b">
-            {admin && typeof window.hqTruckChecklistEdit === 'function' && <button type="button" className="rh-btn rk-btn is-ghost" onClick={() => window.hqTruckChecklistEdit()}><Icon name="edit" size={15} /><span>Edit checklist</span></button>}
+            {admin && window.hqTruckChecklist && <button type="button" className="rh-btn rk-btn is-ghost" onClick={() => openDialog('checklist')} data-rk-edit-checklist><Icon name="edit" size={15} /><span>Edit checklist</span></button>}
             {left.length > 0 && <button type="button" className="rh-btn rk-btn is-ghost" onClick={markRest}><Icon name="check" size={15} /><span>Mark the rest passed</span></button>}
           </span>
         </div>

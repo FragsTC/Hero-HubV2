@@ -10,6 +10,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../shell/AuthContext.jsx';
 import { mutate, reload, useResource } from '../home/data/resource.js';
+import { Dialogs, openDialog } from './Dialogs.jsx';
 import { snack } from '../home/data/legacy.js';
 import { Icon } from '../home/ui/index.jsx';
 import { useMedia } from '../checks/useMedia.js';
@@ -122,11 +123,17 @@ export function TrucksPage() {
   function openRepairs(t) { setRepTruck(t || ''); unfold('rep'); scrollTo('rk-sec-rep'); }
   function openMaint(t) { if (t) setMtTruck(t); unfold('mt'); scrollTo('rk-sec-mt'); }
   function openHistory(f) { setFilter(f || ''); unfold('hist'); scrollTo('rk-sec-hist'); }
-  // The resolve dialog in js/app.js finds the inspection in truckRows; it also closes the repairs that came from it.
+  // The save (truckResolveData in js/app.js) finds the inspection in truckRows; it also closes the repairs that came from it.
   function resolve(id) {
     setView(null);
     try { if (!(window.truckRows || []).some(r => String(r.id) === String(id))) window.truckRows = insp.slice(); } catch (e) { /* not there */ }
-    if (typeof window.truckOpenResolve === 'function') window.truckOpenResolve(id);
+    openDialog('resolve', { id });
+  }
+  // After any dialog saves: read again, and let Home and the menu counts catch up.
+  function changed() {
+    say({});
+    reload(trucksRes);
+    try { if (window.hqShell && window.hqShell.refreshHome) window.hqShell.refreshHome(); } catch (e) { /* Home catches up */ }
   }
   function saved(rec) {
     setForm(null);
@@ -141,7 +148,7 @@ export function TrucksPage() {
   useEffect(() => {
     bridge.attach({
       inspect, view: id => setView(id), review: resolve, repairs: openRepairs, maint: openMaint, history: openHistory,
-      repair: id => { try { R().open(id); } catch (e) { /* not loaded */ } }
+      repair: id => openDialog('repair', { id })
     });
   });
   useEffect(() => { if (ready) bridge.ready(); }, [ready]);
@@ -164,7 +171,7 @@ export function TrucksPage() {
             </p>
           ) : <p className="rk-sum">{failed ? 'Couldn’t load the fleet. Check your signal.' : 'Loading the fleet…'}</p>}
           <span className="rk-gap" />
-          {admin && F() && <button type="button" className="rh-btn rk-btn is-ghost" onClick={() => F().editFleet()}><Icon name="edit" size={15} /><span>Edit trucks</span></button>}
+          {admin && F() && <button type="button" className="rh-btn rk-btn is-ghost" onClick={() => openDialog('fleet')} data-rk-edit-fleet><Icon name="edit" size={15} /><span>Edit trucks</span></button>}
           <button type="button" className="rh-btn is-primary" onClick={() => inspect('')} disabled={!d}><Icon name="plus" size={15} /><span>New inspection</span></button>
         </div>
       </header>
@@ -209,6 +216,7 @@ export function TrucksPage() {
       <InspectForm open={!!form} start={form ? form.truck : ''} list={d ? d.list : []} states={d ? d.states : {}} pw={pw} insp={insp}
         mgr={mgr} admin={admin} me={me} staff={staff} onClose={() => setForm(null)} onSaved={saved} snack={snack} />
       <View x={x} mgr={mgr} onClose={() => setView(null)} onResolve={resolve} />
+      <Dialogs insp={insp} mgr={mgr} me={{ uid, username: me.username, role: (user && user.role) || '' }} staff={staff} snack={snack} onDone={changed} onSetup={t => setMtTruck(t)} />
     </div>
   );
 }

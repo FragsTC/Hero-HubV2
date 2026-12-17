@@ -309,46 +309,86 @@
     setTimeout(function(){ var b = d.querySelector('[data-x]'); if(b) try{ b.focus(); }catch(e){} }, 30);
   }
   function err(m){ var e = $('rp-err'); if(e){ e.textContent = m || ''; e.hidden = !m; } }
-  async function act(kind){
-    if(D.busy || !mgr()) return;
-    var insp = window.fiInspections ? window.fiInspections() : [], r = find(D.id, insp); if(!r) return;
-    var u = me(), note = (($('rp-note') || {}).value || '').trim(), now = Date.now();
+  function plain(m){ var e = new Error(m); e.plain = true; return e; }
+  // One step on a repair, with no screen attached (the old dialog below and the React Trucks page both use it).
+  // kind: 'assign' | 'ordered' | 'fixed'; f: { ownerId, ownerName, part: { part, vendor, expected }, note, files }.
+  // A problem with what was typed throws an error marked plain; anything else is a save that failed.
+  async function apply(id, kind, f){
+    f = f || {};
+    if(!mgr()) throw plain('A manager updates repairs.');
+    var insp = window.fiInspections ? window.fiInspections() : [], r = find(id, insp);
+    if(!r) throw plain('That repair isn’t here any more.');
+    var u = me(), note = String(f.note || '').trim(), now = Date.now();
     var next = Object.assign({}, r), ev = { step: kind, by: u.username || '', byId: u.uid || '', at: now };
     if(kind === 'assign'){
-      var sel = $('rp-owner'), oid = sel && sel.value;
-      if(!oid){ err('Pick who owns this repair.'); return; }
-      var opt = sel.options[sel.selectedIndex];
-      next.ownerId = oid; next.ownerName = String(opt.textContent || '').replace(/ \(manager\)$/, '');
+      if(!f.ownerId) throw plain('Pick who owns this repair.');
+      next.ownerId = f.ownerId; next.ownerName = String(f.ownerName || '').replace(/ \(manager\)$/, '');
       if(r.status === 'reported') next.status = 'assigned';
       ev.step = 'assigned'; ev.owner = next.ownerName;
     } else if(kind === 'ordered'){
-      var part = { part: (($('rp-part') || {}).value || '').trim(), vendor: (($('rp-vendor') || {}).value || '').trim(), expected: ($('rp-exp') || {}).value || '' };
-      if(!part.part && !part.vendor && !part.expected && !note){ err('Add the part, vendor, expected date or a note.'); return; }
+      var q = f.part || {}, part = { part: String(q.part || '').trim(), vendor: String(q.vendor || '').trim(), expected: q.expected || '' };
+      if(!part.part && !part.vendor && !part.expected && !note) throw plain('Add the part, vendor, expected date or a note.');
       next.part = part; next.status = 'ordered';
     } else if(kind === 'fixed'){
       next.status = 'fixed'; next.fixedAt = now; next.fixedBy = u.username || ''; next.fixedById = u.uid || '';
-    } else return;
+    } else throw plain('Unknown step.');
     if(note) ev.note = note;
+    var files = Array.from(f.files || []).slice(0, 4);
+    if(files.length) ev.files = await uploadFiles(next, files);
+    next.events = (r.events || []).concat([ev]);
+    var saved = await save(next);
+    if(kind === 'fixed') await settleInspections(saved, insp, note);
+    changed();
+    if(kind === 'fixed' && typeof truckLoadInspections === 'function') try{ truckLoadInspections(); }catch(e){ console.warn(e); }
+    return { saved: saved, was: r, message: kind === 'assign' ? 'Assigned to ' + next.ownerName : kind === 'ordered' ? 'Part order saved' : (r.must ? r.truck + ' is back in service' : 'Repair marked fixed') };
+  }
+  async function act(kind){
+    if(D.busy || !mgr()) return;
+    var sel = $('rp-owner'), opt = sel && sel.options[sel.selectedIndex];
+    var f = { ownerId: sel && sel.value, ownerName: opt ? opt.textContent : '', note: ($('rp-note') || {}).value || '', files: D.files,
+      part: { part: ($('rp-part') || {}).value || '', vendor: ($('rp-vendor') || {}).value || '', expected: ($('rp-exp') || {}).value || '' } };
     var btns = document.querySelectorAll('#fd-repair [data-act]'); D.busy = true; btns.forEach(function(b){ b.disabled = true; }); err('');
     try{
-      if(D.files.length) ev.files = await uploadFiles(next, D.files);
-      next.events = (r.events || []).concat([ev]);
-      var saved = await save(next);
-      if(kind === 'fixed') await settleInspections(saved, insp, note);
+      var res = await apply(D.id, kind, f);
       D.files = []; D.busy = false;
-      toast(kind === 'assign' ? 'Assigned to ' + next.ownerName : kind === 'ordered' ? 'Part order saved' : (r.must ? r.truck + ' is back in service' : 'Repair marked fixed'), 'success');
-      changed();
+      toast(res.message, 'success');
       if(kind === 'fixed') close(); else { var cur = find(D.id, window.fiInspections ? window.fiInspections() : []); if(cur) paint(cur); }
-      if(kind === 'fixed' && typeof truckLoadInspections === 'function') truckLoadInspections();
     }catch(e){
       D.busy = false; btns.forEach(function(b){ b.disabled = false; });
-      err('Couldn’t save: ' + (e && e.message || e));
+      err(e && e.plain ? e.message : 'Couldn’t save: ' + (e && e.message || e));
     }
+  }
+  // The steps of a repair as plain data, for a timeline: [{ step, label, state: 'done' | 'skip' | 'todo', cur, by, at, note, files, owner, part, repeats }].
+  function steps(r){
+    var cur = STEPS.indexOf(r.status);
+    return STEPS.map(function(s, i){
+      var e = eventFor(r, s), done = !!(i <= cur && (e || i === 0 || s === r.status));
+      return { step: s, label: s === 'ordered' ? 'Part ordered' : s === 'fixed' ? (r.must ? 'Back in service' : 'Fixed') : s === 'assigned' ? 'Assigned' : 'Reported',
+        state: done ? 'done' : i < cur ? 'skip' : 'todo', cur: s === r.status,
+        by: s === 'reported' ? (r.reportedBy || '') : (e && e.by) || '', at: s === 'reported' ? (r.reportedAt || 0) : (e && e.at) || 0,
+        note: s === 'reported' ? (r.note || '') : (e && e.note) || '', files: s === 'reported' ? (r.files || []) : (e && e.files) || [],
+        owner: s === 'assigned' && done ? (r.ownerName || '') : '', part: s === 'ordered' && done ? (r.part || null) : null,
+        repeats: s === 'reported' ? (r.repeats || []) : [] };
+    });
+  }
+  // A manager marks a whole inspection resolved (no screen attached): closes the repairs that came only from it.
+  async function resolveInspection(id, note){
+    if(typeof window.truckResolveData !== 'function') throw new Error('the resolve step is not loaded');
+    note = String(note || '').trim();
+    var before = items(window.fiInspections ? window.fiInspections() : []).filter(function(r){ return !r.lazy && isOpen(r) && r.inspIds.indexOf(String(id)) >= 0 && r.inspIds.length === 1; });
+    var x = await window.truckResolveData(id, note), u = me();
+    for(var i = 0; i < before.length; i++){
+      var r = before[i];
+      try{ await save(Object.assign({}, r, { status: 'fixed', fixedAt: Date.now(), fixedBy: u.username || '', fixedById: u.uid || '', events: (r.events || []).concat([{ step: 'fixed', by: u.username || '', byId: u.uid || '', at: Date.now(), note: note || 'Resolved with the inspection' }]) })); }catch(e){ console.warn(e); }
+    }
+    if(before.length) changed();
+    return x;
   }
 
   window.HQRepairs = {
     load: load, items: items, openItems: openItems, forTruck: forTruck, myTrucks: myTrucks, listHtml: listHtml, badge: badge,
     open: open, fillPhotos: fillPhotos, repairId: repairId, stepName: stepName,
+    find: function(id){ return find(id, window.fiInspections ? window.fiInspections() : []); }, apply: apply, steps: steps, resolveInspection: resolveInspection,
     onChange: function(fn){ R.listeners.push(fn); }, get loaded(){ return R.loaded; }
   };
 })();

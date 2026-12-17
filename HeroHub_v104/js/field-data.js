@@ -236,6 +236,17 @@
     d.hidden = false; document.body.classList.add('sa-dialog-open');
     setTimeout(function(){ var f = d.querySelector('[data-f="model"]'); if(f) f.focus(); }, 50);
   }
+  // Saves the truck list with no screen attached (the React Trucks page uses it). A problem with the list throws an
+  // error marked plain.
+  async function saveFleet(list){
+    function plain(m){ var e = new Error(m); e.plain = true; return e; }
+    if(!isAdmin()) throw plain('Only an admin can edit the truck list.');
+    var items = clean(list);
+    if(!items.length) throw plain('Keep at least one truck.');
+    if(items.length < (list || []).filter(function(t){ return String((t && t.name) || '').trim(); }).length) throw plain('Two trucks have the same name.');
+    await HubDB.put('hub_content', KEY, { trucks: items }); fleet = items; fleetLoaded = true; notify();
+    return items;
+  }
   function err(m){ var e = document.getElementById('fd-fleet-err'); if(e){ e.textContent = m; e.hidden = !m; } }
   function paint(){
     var ul = document.getElementById('fd-fleet-list'); if(!ul) return;
@@ -276,6 +287,6 @@
     catIcon: catIcon, itemIcon: itemIcon, truckArt: truckArt, truckNo: truckNo,
     loadFleet: loadFleet, onChange: onChange, trucks: trucks, detail: detail, subtitle: subtitle,
     state: state, lastResult: lastResult, readings: readings, openIssues: openIssues, issueList: issueList, usualTruck: usualTruck, inspFor: inspFor,
-    canEditFleet: isAdmin, editFleet: openEditor
+    canEditFleet: isAdmin, editFleet: openEditor, saveFleet: saveFleet, FLEET_MAX: MAX
   };
 })();
