@@ -565,15 +565,15 @@ function showSummary(tier) {
 
 const TIER_DETAILS = {
   bronze: {
-    title: 'Bronze, 5% off',
+    title: 'Bronze',
     visits: ['2 Gutter Cleanings','1 Exterior Window Cleaning','1 House Washing','First-in-line scheduling','5% off add-on services']
   },
   silver: {
-    title: 'Silver, 10% off',
+    title: 'Silver',
     visits: ['3 Gutter Cleanings','2 Exterior Window Cleanings','1 Interior Window Cleaning','1 House Washing','Free gutter inspection & screen detailing','$100 gift certificate to give','First-in-line scheduling','10% off add-on services']
   },
   gold: {
-    title: 'Gold, 15% off',
+    title: 'Gold',
     visits: ['4 Gutter Cleanings','4 Exterior Window Cleanings','2 Interior Window Cleanings','2 House Washings','Free gutter inspection & screen detailing','$100 gift certificate to give','First-in-line scheduling','15% off add-on services']
   }
 };
@@ -603,7 +603,7 @@ function calcCustom() {
   const hw = parseFloat(document.getElementById('cc-hw').value) || 0;
 
   const multipliers = { bronze: { g:2, e:1, i:0, h:1 }, silver: { g:3, e:2, i:1, h:1 }, gold: { g:4, e:4, i:2, h:2 } };
-  const discounts = { bronze:0.05, silver:0.10, gold:0.15 };
+  const discounts = { bronze:0, silver:0, gold:0 }; // no plan discount: the 5/10/15% is for add-ons only
   const m = multipliers[calcPlan];
   const annual = m.g * gutters + m.e * ext + m.i * interior + m.h * hw;
   const disc = discounts[calcPlan];
@@ -668,7 +668,7 @@ var hcHeroLast = {}, hcQuiet = false, hcMore = false;
 // Large homes: each tier's monthly price from the custom quote's per-visit prices (same sums as calcCustom).
 function hcLargeMonthly(tier) {
   const v = id => { const n = document.getElementById(id); return n ? parseFloat(n.value) || 0 : 0; };
-  const m = { bronze: [2, 1, 0, 1], silver: [3, 2, 1, 1], gold: [4, 4, 2, 2] }[tier], d = { bronze: .05, silver: .10, gold: .15 }[tier];
+  const m = { bronze: [2, 1, 0, 1], silver: [3, 2, 1, 1], gold: [4, 4, 2, 2] }[tier], d = 0; // no plan discount
   const annual = m[0] * v('cc-gutters') + m[1] * v('cc-ext') + m[2] * v('cc-int') + m[3] * v('cc-hw');
   if (!(annual > 0)) return null;
   const cost = Math.round(annual * (1 - d)); return Math.round((cost - Math.round(cost * 0.10)) / 12);
@@ -701,7 +701,7 @@ function hcHero() {
   if (selectedSize === 'large') {
     tier = calcPlan; pct = CALC_OFF[tier];
     TIERS.forEach(t => { prices[t] = hcLargeMonthly(t); });
-    sub = prices[tier] == null ? 'Large home: enter its prices in the custom quote below' : PLAN_META[tier].label + ' saves ' + pct + '% vs. booking each visit';
+    sub = prices[tier] == null ? 'Large home: enter its prices in the custom quote below' : PLAN_META[tier].label + ': ' + pct + '% off add-ons';
     items = TIER_DETAILS[tier].visits;
   } else if (selectedSize) {
     tier = selectedPlan || 'bronze';
@@ -758,7 +758,7 @@ function hcHero() {
   const pil = document.getElementById('hc-pil'), pih = document.getElementById('hc-pih'), pis = document.getElementById('hc-pis');
   if (pil) pil.textContent = tier ? 'What’s included, ' + PLAN_META[tier].label : 'What’s included';
   if (pih) pih.innerHTML = !tier ? 'Pick a home size' : prices[tier] == null ? 'Custom price' : fmt(prices[tier]) + ' <small>a month</small>';
-  if (pis) pis.textContent = !tier ? 'Each size has three plans.' : prices[tier] == null ? 'Enter its prices in the custom quote under Sales Tool.' : PLANS.small[tier].visits + ' visits a year, ' + (selectedSize === 'large' ? 'saves ' + pct + '%' : pct + '% off add-ons');
+  if (pis) pis.textContent = !tier ? 'Each size has three plans.' : prices[tier] == null ? 'Enter its prices in the custom quote under Sales Tool.' : PLANS.small[tier].visits + ' visits a year, ' + pct + '% off add-ons';
   if (inc) inc.innerHTML = items.map(x => '<div class="pc-r hcp-r"><span class="pc-ic" aria-hidden="true">' + (window.hhIcon ? hhIcon('tick', 20) : '') + '</span><span class="pc-t"><b>' + x.replace(/^./, c => c.toUpperCase()) + '</b></span></div>').join('');
   // No emoji on phones: the tier medals in the summary and the custom calculator's tier title.
   if (hqHero.phone()) ['summaryPlanName', 'calc-tier-title'].forEach(id => {
