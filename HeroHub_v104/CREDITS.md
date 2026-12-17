@@ -11,5 +11,3 @@
 - **Holiday Rush card font:** Lilita One by Juan Montoreano, SIL Open Font License 1.1 (latin subset from
   @fontsource/lilita-one 5.3.1), bundled with the card in `src/home/holiday/`. Used only on that temporary card.
 
-- Toolbar dock (src/dock/ToolbarDock.jsx): ported from Ruixen UI's toolbar-dock, MIT License, Copyright (c) 2025 Ruixen UI, https://github.com/raycanvas-ai/ruixen.com
-- Icons in the toolbar dock: Hugeicons free set (@hugeicons/core-free-icons), MIT.

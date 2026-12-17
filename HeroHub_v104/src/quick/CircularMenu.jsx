@@ -14,8 +14,10 @@ function useCtx() {
   if (!c) throw new Error('CircularMenu parts must be used inside CircularMenu.Root');
   return c;
 }
-function pointsFor(placement, count, radius, spread) {
-  const dir = ANGLES[placement];
+// `angle` (radians, 0 = right, down is positive) overrides `placement`: the arc can face any way, e.g. toward the
+// middle of the screen from wherever the anchor sits.
+function pointsFor(placement, count, radius, spread, angle) {
+  const dir = typeof angle === 'number' ? angle : ANGLES[placement];
   return Array.from({ length: count }, (_, i) => {
     const t = count <= 1 ? 0.5 : i / (count - 1);
     const a = dir + (t - 0.5) * (spread * Math.PI / 180);
@@ -66,7 +68,7 @@ function Anchor({ children, className = '', onClick, onKeyDown, ...props }) {
   );
 }
 
-function Content({ children, radius = 96, spread = 115, placement = 'left', 'aria-label': ariaLabel = 'Context actions', className = '' }) {
+function Content({ children, radius = 96, spread = 115, placement = 'left', angle, stack, 'aria-label': ariaLabel = 'Context actions', className = '' }) {
   const { anchorRef, contentId, contentRef, open, itemRefs } = useCtx();
   const [anchor, setAnchor] = useState(null);
   const reduce = useReducedMotion();
@@ -87,13 +89,17 @@ function Content({ children, radius = 96, spread = 115, placement = 'left', 'ari
     return () => { ro.disconnect(); window.removeEventListener('resize', measure); window.removeEventListener('scroll', measure, true); };
   }, [measure, open, anchorRef]);
 
-  const points = pointsFor(placement, items.length, radius, spread);
+  // `stack` ({ dir: -1 up | 1 down, gap, first, label: 'l' | 'r' }) lines the items up in a column instead of an arc,
+  // each label on the same side, so on a phone every label can show at once without covering another.
+  const points = stack
+    ? items.map((_, i) => ({ x: 0, y: stack.dir * (stack.first + i * stack.gap) }))
+    : pointsFor(placement, items.length, radius, spread, angle);
   if (typeof document === 'undefined') return null;
   return createPortal(
     <AnimatePresence initial={false}>
       {open && anchor && (
         <m.div key="ccm" ref={contentRef} id={contentId} role="menu" aria-label={ariaLabel} className={'ccm ' + className}>
-          {items.map((item, i) => cloneElement(item, { __anchor: anchor, __index: i, __point: points[i], __reduce: reduce }))}
+          {items.map((item, i) => cloneElement(item, { __anchor: anchor, __index: i, __point: points[i], __reduce: reduce, __label: stack ? stack.label : undefined }))}
         </m.div>
       )}
     </AnimatePresence>,
@@ -101,11 +107,13 @@ function Content({ children, radius = 96, spread = 115, placement = 'left', 'ari
   );
 }
 
-function Item({ children, className = '', destructive = false, label, onClick, onKeyDown, onSelect,
-  __index = 0, __anchor = { x: 0, y: 0 }, __point = { x: 0, y: 0 }, __reduce = false, ...props }) {
+function Item({ children, className = '', destructive = false, label, showLabel = false, onClick, onKeyDown, onSelect,
+  __index = 0, __anchor = { x: 0, y: 0 }, __point = { x: 0, y: 0 }, __reduce = false, __label, ...props }) {
   const { anchorRef, itemRefs, setOpen } = useCtx();
   const [hovered, setHovered] = useState(false);
   const half = 22, i = __index, reduce = __reduce;
+  // The label pill sits on the item's far side from the anchor, so it never covers a neighbour in the arc.
+  const dir = __label || (Math.abs(__point.x) > Math.abs(__point.y) * 0.6 ? (__point.x < 0 ? 'l' : 'r') : (__point.y < 0 ? 't' : 'b'));
   return (
     <m.button ref={node => { itemRefs.current[i] = node; }} type="button" role="menuitem"
       className={'ccm-item' + (destructive ? ' is-danger' : '') + (className ? ' ' + className : '')}
@@ -128,8 +136,8 @@ function Item({ children, className = '', destructive = false, label, onClick, o
       {...props}>
       {children}
       {label && (
-        <span className="ccm-label-box"><AnimatePresence>
-          {hovered && (
+        <span className={'ccm-label-box is-' + dir}><AnimatePresence>
+          {(hovered || showLabel) && (
             <m.span className="ccm-label" initial={reduce ? false : { opacity: 0, y: 4, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={reduce ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, y: 3, scale: 0.96 }}
               transition={reduce ? { duration: 0 } : { duration: 0.14, ease: [0.22, 1, 0.36, 1] }}>{label}</m.span>
@@ -141,5 +149,7 @@ function Item({ children, className = '', destructive = false, label, onClick, o
   );
 }
 
+// For an anchor drawn by the caller (the Quick button is a draggable motion button): { anchorRef, open, setOpen, contentId }.
+export const useCircularMenu = useCtx;
 export const CircularMenu = { Root, Anchor, Content, Item };
 export default CircularMenu;
