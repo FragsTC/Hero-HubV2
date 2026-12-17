@@ -165,7 +165,9 @@ function lbStartLive(){
   HubDB.subscribe('hub_upsells',again);
 }
 // The board itself is drawn by js/page-leaderboard.js (it replaces this), from hqPoints().
-async function lbRender(){var b=document.getElementById('lb-board');if(b&&!b.innerHTML)b.innerHTML='<div class="lb-loading">Loading…</div>';}
+// While the React Leaderboard is on (src/points, html.hq-rpoints), a redraw is a 'read again' for it instead.
+function lbReactOn(){if(window.hqPointsReact&&window.hqPointsReact()){document.dispatchEvent(new CustomEvent('hq:points-changed'));return true;}return false;}
+async function lbRender(){if(lbReactOn())return;var b=document.getElementById('lb-board');if(b&&!b.innerHTML)b.innerHTML='<div class="lb-loading">Loading…</div>';}
 
 // ══════════════════════════════════════════
 var annLastSeen=parseInt(localStorage.getItem('wh-ann-last')||'0');
