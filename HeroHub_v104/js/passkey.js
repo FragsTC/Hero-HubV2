@@ -272,7 +272,9 @@
     var row = (S.list || []).find(function(x){ return x.id === t.getAttribute('data-pk-rm'); }); if(row) confirmRemove(row);
   });
 
-  window.hqPasskey = { supported: supported, bio: bio, local: local, signIn: signIn, enrol: enrol, offerAfterPassword: offerAfterPassword, openEnrol: openEnrol, load: load, settingsHtml: settingsHtml, loginBlock: loginBlock, addBackLink: addBackLink };
+  window.hqPasskey = { supported: supported, bio: bio, local: local, signIn: signIn, enrol: enrol, offerAfterPassword: offerAfterPassword, openEnrol: openEnrol, load: load, settingsHtml: settingsHtml, loginBlock: loginBlock, addBackLink: addBackLink,
+    // For the React sign-in screen (src/login): what this device is called, and fetching the challenge before the tap.
+    deviceName: deviceName, prefetch: function(){ return prefetch('signin').catch(function(){}); }, forget: function(){ write(LS, null); } };
   function boot(){ loginBlock(); addBackLink(); }
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();

@@ -120,11 +120,21 @@ function hh5715RenderAccountStatus(){
 window.hh5715RenderAccountStatus = hh5715RenderAccountStatus;
 
 // ── LOGIN SCREEN PANELS ──
+// The React sign-in screen (src/login) follows the same panel and note through these, and hqAuth below.
+var hhLoginPanelNow = 'login-form-wrap', hhLoginNoteNow = '';
+function hhLoginTell(){ try{ document.dispatchEvent(new CustomEvent('hq:login-state', { detail: { panel: hhLoginPanelNow, note: hhLoginNoteNow } })); }catch(e){} }
 function hhShowLoginPanel(id){
   ['login-form-wrap','login-forgot','login-setup','login-force-change'].forEach(function(p){
     var el = document.getElementById(p);
     if(el) el.style.display = (p === id) ? '' : 'none';
   });
+  hhLoginPanelNow = id; hhLoginTell();
+}
+// A note on the sign-in form that isn't a typing mistake (an account that isn't on yet).
+function hhLoginNote(msg){
+  hhLoginNoteNow = msg || '';
+  var errEl = document.getElementById('login-error'); if(errEl) errEl.textContent = hhLoginNoteNow;
+  hhLoginTell();
 }
 function showLogin(){ hhShowLoginPanel('login-form-wrap'); }
 function showForgot(){
@@ -162,8 +172,7 @@ async function hhLoadStaffAndEnter(){
   if(!staff) return false;
   if(!staff.active){
     hhShowLoginScreen(); showLogin();
-    var errEl = document.getElementById('login-error');
-    if(errEl) errEl.textContent = 'You’re signed in, but an admin hasn’t turned on your account yet. Ask them to switch it on in the Admin Panel.';
+    hhLoginNote('You’re signed in, but an admin hasn’t turned on your account yet. Ask them to switch it on in the Admin Panel.');
     hhSmClearCache();
     await HubDB.signOut();
     return false;
@@ -173,61 +182,90 @@ async function hhLoadStaffAndEnter(){
   return true;
 }
 
+// ── SIGN-IN STEPS ──
+// The work behind each sign-in form, with no drawing: each returns '' when it worked, or the message to show. The
+// legacy form below and the React sign-in screen (src/login, through window.hqAuth) both call these.
+function hqAuthCheck(email, pass){
+  if(!email || !pass) return 'Enter your email and password.';
+  if(email.indexOf('@') < 0) return 'Sign in with your work email address.';
+  return '';
+}
+async function hqAuthSignIn(email, pass){
+  email = String(email || '').trim(); pass = String(pass || '');
+  var bad = hqAuthCheck(email, pass); if(bad) return bad;
+  try{
+    await HubDB.signIn(email, pass);
+  }catch(e){ return hhFriendlyAuthError(e); }
+  try{
+    hhLoginNoteNow = '';
+    var entered = await hhLoadStaffAndEnter();
+    if(entered && window.hqPasskey) window.hqPasskey.offerAfterPassword();
+    return entered ? '' : hhLoginNoteNow;
+  }catch(e){ return hhFriendlyAuthError(e); }
+}
+async function hqAuthSendReset(email){
+  email = String(email || '').trim();
+  if(email.indexOf('@') < 0) return { ok: false, msg: 'Enter the email you sign in with.' };
+  try{
+    await HubDB.sendPasswordReset(email);
+    return { ok: true, msg: 'If that email has a Hero HQ login, a reset link is on its way. Open it on this device.' };
+  }catch(e){
+    var f = hhFriendlyAuthError(e);
+    return { ok: false, msg: /^Sign-in failed/.test(f) ? 'Couldn’t send the reset email. Check the address, or ask an admin to send one.' : f };
+  }
+}
+async function hqAuthSetPassword(pass1, pass2){
+  pass1 = String(pass1 || ''); pass2 = String(pass2 || '');
+  if(!pass1 || !pass2) return 'Fill in both fields.';
+  if(pass1.length < 8) return 'Use at least 8 characters.';
+  if(pass1 !== pass2) return 'The two passwords don’t match.';
+  try{
+    await HubDB.setPassword(pass1);
+    await hhLoadStaffAndEnter();
+  }catch(e){ return 'Couldn’t save that password: ' + ((e && e.message) || 'try again') + '.'; }
+  return '';
+}
+window.hqAuth = {
+  signIn: hqAuthSignIn, sendReset: hqAuthSendReset, setPassword: hqAuthSetPassword,
+  // After a passkey sign-in (js/passkey.js): load the staff record and open the hub. True once in.
+  enterAfterPasskey: function(){ return hhLoadStaffAndEnter(); },
+  panel: function(){ return hhLoginPanelNow; }, note: function(){ return hhLoginNoteNow; },
+  show: function(id){ if(id === 'login-forgot') showForgot(); else hhShowLoginPanel(id); }
+};
+
 async function authLogin(){
   var email = (document.getElementById('login-user').value || '').trim();
   var pass = document.getElementById('login-pass').value || '';
   var errEl = document.getElementById('login-error');
   var btn = document.getElementById('login-btn');
-  if(!email || !pass){ errEl.textContent = 'Enter your email and password.'; return; }
-  if(email.indexOf('@') < 0){ errEl.textContent = 'Sign in with your work email address.'; return; }
+  var bad = hqAuthCheck(email, pass);
+  if(bad){ errEl.textContent = bad; return; }
   btn.textContent = 'Signing in…'; btn.disabled = true; errEl.textContent = '';
-  try{
-    await HubDB.signIn(email, pass);
-    document.getElementById('login-pass').value = '';
-    if(await hhLoadStaffAndEnter() && window.hqPasskey) window.hqPasskey.offerAfterPassword();
-  }catch(e){
-    errEl.textContent = hhFriendlyAuthError(e);
-  }
+  var msg = await hqAuthSignIn(email, pass);
+  if(!msg || msg === hhLoginNoteNow) document.getElementById('login-pass').value = '';
+  if(msg) errEl.textContent = msg;
   btn.textContent = 'Sign in'; btn.disabled = false;
 }
 
 async function authSendReset(){
-  var email = ((document.getElementById('forgot-email') || {}).value || '').trim();
   var msg = document.getElementById('forgot-msg');
   var btn = document.getElementById('forgot-btn');
-  if(email.indexOf('@') < 0){ msg.style.color = 'var(--red)'; msg.textContent = 'Enter the email you sign in with.'; return; }
   btn.disabled = true; btn.textContent = 'Sending…';
-  try{
-    await HubDB.sendPasswordReset(email);
-    msg.style.color = 'var(--green, #2e9e64)';
-    msg.textContent = 'If that email has a Hero HQ login, a reset link is on its way. Open it on this device.';
-  }catch(e){
-    msg.style.color = 'var(--red)';
-    var f = hhFriendlyAuthError(e);
-    msg.textContent = /^Sign-in failed/.test(f) ? 'Couldn’t send the reset email. Check the address, or ask an admin to send one.' : f;
-  }
+  var r = await hqAuthSendReset((document.getElementById('forgot-email') || {}).value);
+  msg.style.color = r.ok ? 'var(--green, #2e9e64)' : 'var(--red)';
+  msg.textContent = r.msg;
   btn.disabled = false; btn.textContent = 'Email me a reset link';
 }
 
 // Shown after opening a password reset link: set a new password, then go in.
 async function authForceChangePassword(){
-  var pass1 = document.getElementById('force-change-pass').value || '';
-  var pass2 = document.getElementById('force-change-confirm').value || '';
   var errEl = document.getElementById('force-change-error');
   var btn = document.getElementById('force-change-btn');
   errEl.textContent = '';
-  if(!pass1 || !pass2){ errEl.textContent = 'Fill in both fields.'; return; }
-  if(pass1.length < 8){ errEl.textContent = 'Use at least 8 characters.'; return; }
-  if(pass1 !== pass2){ errEl.textContent = 'The two passwords don’t match.'; return; }
+  var p1 = document.getElementById('force-change-pass'), p2 = document.getElementById('force-change-confirm');
   btn.textContent = 'Saving…'; btn.disabled = true;
-  try{
-    await HubDB.setPassword(pass1);
-    document.getElementById('force-change-pass').value = '';
-    document.getElementById('force-change-confirm').value = '';
-    await hhLoadStaffAndEnter();
-  }catch(e){
-    errEl.textContent = 'Couldn’t save that password: ' + ((e && e.message) || 'try again') + '.';
-  }
+  var msg = await hqAuthSetPassword(p1.value, p2.value);
+  if(msg) errEl.textContent = msg; else { p1.value = ''; p2.value = ''; }
   btn.textContent = 'Set password & continue'; btn.disabled = false;
 }
 
