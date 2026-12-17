@@ -1,0 +1,15 @@
+/* The React Forms page (src/forms). The page keeps css/page-forms.css and css/pgx-gear.css; these are the few
+   additions: icons sit in the layout as the legacy svg did, skeletons hold still (no looping pulse), the void sheet,
+   and the signature on a phone row draws in with motion instead of the CSS keyframe. */
+.rfm-i { display: contents; }
+#forms-root .is-skel.rfm-still { animation: none; opacity: .7; }
+#forms-root .gx-sig.rfm-drawn i { animation: none; }
+#forms-root .r-hero { display: block; }
+.rfm-void { display: grid; gap: 14px; }
+.rfm-void .fm-dlg-msg { margin: 0; color: var(--rh-ink-2, var(--m-text-2)); }
+.rfm-layer .rh-btn.is-danger { background: var(--rh-bad, #C8234F); border-color: var(--rh-bad, #C8234F); color: #fff; }
+.rfm-layer .rh-btn.is-danger:disabled { opacity: .6; }
+/* Rules the legacy CSS writes for an icon that is a direct child (parent > .hh-icon / > svg), for the same icon in .rfm-i. */
+.fd .fx-search > .rfm-i > .hh-icon { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--m-text-3); pointer-events: none; }
+.fm .fm-msg > .rfm-i > .hh-icon { margin-top: 1px; }
+#forms-root .fm-row > .rfm-i > svg, .pc-r > .rfm-i > .hh-icon, .pc-r > .rfm-i > svg { flex: none; color: var(--md-ink2, var(--m-text-2)); }
