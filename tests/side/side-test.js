@@ -100,6 +100,7 @@ const CASES = {
     check((await uf()).o < 0.05, 'hovering lower on the rail does not show it');
     await p.hover('.sd-me'); await p.waitForTimeout(500);
     u = await uf();
+    check(await p.evaluate(() => !document.querySelector('.sd-tip')), 'the person\'s own button shows no hover label');
     check(u.o > 0.95 && u.gap <= 0 && u.clear, 'hovering the top of the rail pops the arrow out, touching the rail and clear of the person: ' + JSON.stringify(u));
     await p.hover('.sd-unfold'); await p.waitForTimeout(300);
     check((await uf()).o > 0.95, 'it stays while the pointer moves onto it');

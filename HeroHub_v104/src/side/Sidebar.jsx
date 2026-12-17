@@ -176,7 +176,7 @@ export function Sidebar() {
     <aside ref={side} className={'m-sidebar sd' + (mini ? ' is-mini' : '')} aria-label="Main menu"
       onMouseMove={mini ? e => { const t = e.clientY < e.currentTarget.getBoundingClientRect().top + 92; if (t !== top) setTop(t); } : undefined} onMouseLeave={mini ? () => setTop(false) : undefined} data-sd={mini ? 'mini' : 'full'}>
       <header className="sd-head">
-        <button type="button" className="sd-me" ref={who} onClick={() => N.account(who.current)} aria-label={user.username + ', ' + roleWord(user.role) + '. Account menu'} {...bindTip(user.username, roleWord(user.role))}>
+        <button type="button" className="sd-me" ref={who} onClick={() => N.account(who.current)} aria-label={user.username + ', ' + roleWord(user.role) + '. Account menu'}>
           <span className="sd-av is-me">{initials(user.username)}<i className="sd-dot is-on" /></span>
           {!mini && <span className="sd-me-t"><b>{user.username}</b><small>{roleWord(user.role)}</small></span>}
         </button>
@@ -245,7 +245,7 @@ export function Sidebar() {
       </AnimatePresence>
       <AnimatePresence>
         {tip && mini && !bell && (
-          <m.div key={tip.text + tip.y} className="sd-tip" role="tooltip" style={{ left: tip.x + (top ? 26 : 0), top: tip.y }} initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, transition: { duration: 0.08 } }} transition={{ duration: 0.12 }}>
+          <m.div key={tip.text + tip.y} className="sd-tip" role="tooltip" style={{ left: tip.x, top: tip.y }} initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, transition: { duration: 0.08 } }} transition={{ duration: 0.12 }}>
             <b>{tip.text}</b>{tip.sub && <small>{tip.sub}</small>}
           </m.div>
         )}
