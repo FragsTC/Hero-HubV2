@@ -123,7 +123,12 @@ export function QuickButton() {
   useEffect(() => { setOpen(false); }, [cur]);
 
   const on = signedIn && ready && !q.hidden;
-  useEffect(() => { document.body.classList.toggle('hq-qb-on', !!on); return () => document.body.classList.remove('hq-qb-on'); }, [on]);
+  useEffect(() => {
+    // The old + button (js/m3.js) and the side dock's + step aside while this shows (quick.css, paintFab).
+    const paint = () => { try { if (window.hhFabPaint) window.hhFabPaint(); } catch (e) { /* m3 not loaded */ } };
+    document.body.classList.toggle('hq-qb-on', !!on); paint();
+    return () => { document.body.classList.remove('hq-qb-on'); paint(); };
+  }, [on]);
   if (!on) return null;
 
   const byId = {}; allPages().forEach(p => { byId[p.id] = p; });

@@ -94,10 +94,26 @@ const CASES = {
     check(labels.length === 6 && /Log a check/i.test(labels[0]), 'all six labels show: ' + labels);
     const overlap = await p.evaluate(() => { const b = [...document.querySelectorAll('.ccm-label')].map(l => l.getBoundingClientRect()); return b.some((a, i) => b.some((c, j) => i !== j && a.left < c.right && c.left < a.right && a.top < c.bottom && c.top < a.bottom)); });
     check(!overlap, 'no two labels overlap');
+    check(await p.evaluate(() => { const f = document.querySelector('.m3-fab'); return !f || f.hidden || !f.getClientRects().length; }), 'no + button while the Quick button shows');
     await shot(p, 'phone-checks');
     await p.tap('[data-qb="upsells"]'); await p.waitForTimeout(900);
     check(await cur(p) === 'upsells', 'a tap on Upsells opens it');
     check(!d.errors.length, d.errors.join(' | ')); await d.close();
+  },
+  // The + comes back when the Quick button is hidden in Settings, or per device with ?quick=off.
+  async plus(browser, base) {
+    const d = await open(browser, base + '?demo', PHONE), p = d.page; await clean(p);
+    await p.evaluate(() => window.hqNav.go('checks')); await p.waitForTimeout(1200);
+    const fab = () => p.evaluate(() => { const f = document.querySelector('.m3-fab'); return !!(f && !f.hidden && f.getClientRects().length); });
+    const dk = () => p.evaluate(() => { const b = document.querySelector('[data-dk-act="add"]'); return !!(b && b.getClientRects().length); });
+    check(!(await fab()) && !(await dk()), 'no + while the Quick button shows');
+    await p.evaluate(() => window.hqPrefs.set('quick', Object.assign({}, window.hqPrefs.peek('quick') || {}, { hidden: true }))); await p.waitForTimeout(800);
+    check(!(await box(p)) && await fab(), 'hiding the Quick button brings the + back');
+    await d.close();
+    const o = await open(browser, base + '?demo&quick=off', PHONE), q = o.page; await clean(q);
+    await q.evaluate(() => window.hqNav.go('checks')); await q.waitForTimeout(1200);
+    check(!(await box(q)) && await q.evaluate(() => { const f = document.querySelector('.m3-fab'); return !!(f && !f.hidden); }), '?quick=off shows the + instead');
+    check(!o.errors.length, o.errors.join(' | ')); await o.close();
   },
   // Settings: remove, add, reorder (drag the grip), reset, and hide; the button follows each change.
   async settings(browser, base) {

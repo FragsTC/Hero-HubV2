@@ -589,11 +589,12 @@
   function curFab(){ var f = FABS[curScreen()]; if(!f) return null; try{ if(f.show && !f.show()) return null; }catch(e){ return null; } return f; }
   // The open page's action ({ label, icon, run }) for the React Quick button (src/quick), which offers it in its arc.
   window.hhFabCurrent = function(){ return signedIn() ? curFab() : null; };
+  window.hhFabPaint = function(){ if(sd) closeDial(true); paintFab(); };
   function runFab(){ var f = curFab(); if(f) try{ f.run(); }catch(e){ if(window.console) console.error(e); } }
   function paintFab(){
-    var f = signedIn() && mode() !== 'desk' ? curFab() : null;
-    // React chrome on: no + button (the Quick button starts things); hhFab still records each page's action for it.
-    if(rcBar()){ if(fab){ fab.remove(); fab = null; } document.body.classList.remove('m3-has-fab'); return; }
+    // The React Quick button (src/quick, body.hq-qb-on) carries the page's action, so the + steps aside while it shows.
+    var qb = document.body.classList.contains('hq-qb-on');
+    var f = signedIn() && mode() !== 'desk' && !qb ? curFab() : null;
     if(!fab){ fab = document.createElement('button'); fab.type = 'button'; fab.className = 'm3-fab'; fab.hidden = true; fab.onclick = function(){ if(sd) closeDial(); else if(addItems().length > 1 && !(curFab() || {}).direct) openAdd(fab); else runFab(); }; fab.setAttribute('aria-haspopup', 'dialog'); document.body.appendChild(fab); }
     // Phones dock it beside the tab bar as a round + (css/pp-fab.css); the label stays as its accessible name and tip.
     var ic = !f ? '' : !f.icon || f.icon === 'plus' ? '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>' : icon(f.icon, 24);

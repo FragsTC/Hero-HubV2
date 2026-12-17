@@ -87,11 +87,20 @@ const CASES = {
   },
   // No + button with the React chrome (the Quick button starts things); hhFab still records the page's action for it.
   async no_plus_button(browser, base) {
-    const d = await open(browser, base + '?demo', PHONE), p = d.page;
+    const vis = () => ({ fab: [...document.querySelectorAll('.m3-fab, #m3-rail-fab, .hq-sd')].filter(e => !e.hidden && e.getClientRects().length).length, has: document.body.classList.contains('m3-has-fab'), cur: window.hhFabCurrent && (window.hhFabCurrent() || {}).label });
+    let d = await open(browser, base + '?demo', PHONE), p = d.page;
     await p.evaluate(() => window.goTo('upsells')); await p.waitForTimeout(1500);
-    const f = await p.evaluate(() => ({ fab: document.querySelectorAll('.m3-fab, #m3-rail-fab, .hq-sd').length, has: document.body.classList.contains('m3-has-fab'), cur: window.hhFabCurrent && (window.hhFabCurrent() || {}).label }));
+    const f = await p.evaluate(vis);
     await d.close();
     check(f.fab === 0 && !f.has && f.cur === 'Log upsell', 'plus: ' + JSON.stringify(f));
+    check(!d.errors.length, d.errors.join(' | '));
+    // With the Quick button turned off the + comes back beside the React tab bar (main's rule, PR 215).
+    d = await open(browser, base + '?demo&quick=off', PHONE); p = d.page;
+    await p.evaluate(() => window.goTo('upsells')); await p.waitForTimeout(1500);
+    const g = await p.evaluate(vis);
+    await shot(p, 'phone-quick-off-plus');
+    await d.close();
+    check(g.fab === 1 && g.has, 'quick off: ' + JSON.stringify(g));
     check(!d.errors.length, d.errors.join(' | '));
   },
   // Search: Ctrl K and "/" open it, typing filters, arrows move, Enter goes to the page, Escape closes. No blur.
