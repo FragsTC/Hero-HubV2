@@ -1,0 +1,25 @@
+/* The shared "Are you sure?" (src/shell/confirm.jsx). Flat card, hairline border, no blur. */
+.rh.hqc, .hqc { max-width: none; margin: 0; position: fixed; inset: 0; z-index: 9600; display: grid; place-items: center; padding: 20px; font-family: var(--m-font, 'Plus Jakarta Sans', system-ui, sans-serif); }
+.hqc-scrim { position: absolute; inset: 0; background: rgba(16, 24, 32, .45); }
+.hqc-box { position: relative; width: min(420px, 100%); padding: 22px 22px 18px; border-radius: 16px; background: var(--m-surface, #fff); color: var(--m-text, #1B2733);
+  border: 1px solid var(--m-border, rgba(16, 24, 32, .1)); box-shadow: 0 18px 48px rgba(16, 24, 32, .22); }
+.hqc-box h2 { margin: 0; font-size: 18px; line-height: 1.3; font-weight: 700; letter-spacing: -.01em; color: inherit; }
+.hqc-box p { margin: 8px 0 0; font-size: 15px; line-height: 1.5; color: var(--m-text-2, #3A4754); white-space: pre-line; }
+.hqc-box footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+.hqc-btn { appearance: none; min-height: 40px; padding: 0 16px; border-radius: 8px; border: 1px solid var(--m-border, rgba(16, 24, 32, .14)); background: transparent; color: var(--m-text, #1B2733);
+  font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.hqc-btn:hover { background: rgba(16, 24, 32, .05); }
+.hqc-btn.is-ok { background: var(--rh-navy, #0F2A44); border-color: var(--rh-navy, #0F2A44); color: var(--m-surface, #fff); }
+.hqc-btn.is-ok:hover { opacity: .92; }
+/* Destructive: outlined with red text, never filled (the app's button rule). */
+.hqc .hqc-box.is-danger .hqc-btn.is-ok { background: transparent; border-color: var(--rh-bad, #C8234F); color: var(--rh-bad, #C8234F); }
+.hqc .hqc-box.is-danger .hqc-btn.is-ok:hover { background: color-mix(in srgb, var(--rh-bad, #C8234F) 10%, transparent); opacity: 1; }
+/* The old class names ride along as hooks; their old look and CSS animation are switched off here. */
+.rh.hqc.hq-dlg-scrim { background: none; animation: none; padding: 20px; }
+.hqc .hqc-box.hq-dlg { animation: none; max-width: none; width: min(420px, 100%); border-radius: 16px; box-shadow: 0 18px 48px rgba(16, 24, 32, .22); }
+.hqc-btn:focus-visible { outline: 2px solid var(--m-primary, #1F6FEB); outline-offset: 2px; }
+@media (max-width: 599px) {
+  .rh.hqc, .rh.hqc.hq-dlg-scrim { place-items: end stretch; padding: 0; }
+  .hqc .hqc-box, .hqc .hqc-box.hq-dlg { width: 100%; border-radius: 20px 20px 0 0; border-bottom: 0; padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px)); }
+  .hqc-btn { flex: 1; min-height: 48px; }
+}
