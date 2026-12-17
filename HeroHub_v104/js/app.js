@@ -565,15 +565,15 @@ function showSummary(tier) {
 
 const TIER_DETAILS = {
   bronze: {
-    title: 'Bronze — 10% Discount',
+    title: 'Bronze, 5% off',
     visits: ['2 Gutter Cleanings','1 Exterior Window Cleaning','1 House Washing','First-in-line scheduling','5% off add-on services']
   },
   silver: {
-    title: 'Silver — 15% Discount',
+    title: 'Silver, 10% off',
     visits: ['3 Gutter Cleanings','2 Exterior Window Cleanings','1 Interior Window Cleaning','1 House Washing','Free gutter inspection & screen detailing','$100 gift certificate to give','First-in-line scheduling','10% off add-on services']
   },
   gold: {
-    title: 'Gold — 20% Discount',
+    title: 'Gold, 15% off',
     visits: ['4 Gutter Cleanings','4 Exterior Window Cleanings','2 Interior Window Cleanings','2 House Washings','Free gutter inspection & screen detailing','$100 gift certificate to give','First-in-line scheduling','15% off add-on services']
   }
 };
@@ -603,7 +603,7 @@ function calcCustom() {
   const hw = parseFloat(document.getElementById('cc-hw').value) || 0;
 
   const multipliers = { bronze: { g:2, e:1, i:0, h:1 }, silver: { g:3, e:2, i:1, h:1 }, gold: { g:4, e:4, i:2, h:2 } };
-  const discounts = { bronze:0.10, silver:0.15, gold:0.20 };
+  const discounts = { bronze:0.05, silver:0.10, gold:0.15 };
   const m = multipliers[calcPlan];
   const annual = m.g * gutters + m.e * ext + m.i * interior + m.h * hw;
   const disc = discounts[calcPlan];
@@ -668,7 +668,7 @@ var hcHeroLast = {}, hcQuiet = false, hcMore = false;
 // Large homes: each tier's monthly price from the custom quote's per-visit prices (same sums as calcCustom).
 function hcLargeMonthly(tier) {
   const v = id => { const n = document.getElementById(id); return n ? parseFloat(n.value) || 0 : 0; };
-  const m = { bronze: [2, 1, 0, 1], silver: [3, 2, 1, 1], gold: [4, 4, 2, 2] }[tier], d = { bronze: .10, silver: .15, gold: .20 }[tier];
+  const m = { bronze: [2, 1, 0, 1], silver: [3, 2, 1, 1], gold: [4, 4, 2, 2] }[tier], d = { bronze: .05, silver: .10, gold: .15 }[tier];
   const annual = m[0] * v('cc-gutters') + m[1] * v('cc-ext') + m[2] * v('cc-int') + m[3] * v('cc-hw');
   if (!(annual > 0)) return null;
   const cost = Math.round(annual * (1 - d)); return Math.round((cost - Math.round(cost * 0.10)) / 12);
@@ -688,7 +688,7 @@ function hcPick(target) {
 }
 function hcHero() {
   const inner = document.getElementById('hc-inner'); if (!inner || !window.hqHero) return;
-  const TIERS = ['bronze', 'silver', 'gold'], CALC_OFF = { bronze: 10, silver: 15, gold: 20 };
+  const TIERS = ['bronze', 'silver', 'gold'], CALC_OFF = { bronze: 5, silver: 10, gold: 15 };
   // no-break spaces keep the size together when the line wraps beside the hero's cut-out
   const SIZE_SUB = { small: 'Small home, under\u00a02,500\u00a0sq\u00a0ft', medium: 'Medium home, 2,501\u2060–\u20603,500\u00a0sq\u00a0ft', large: 'Large home, over\u00a03,500\u00a0sq\u00a0ft' };
   // Phones and desktop both open on a small home, Bronze, so the prices show before anything is tapped.
