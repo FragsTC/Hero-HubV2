@@ -9,7 +9,7 @@ import { useAuth } from '../../shell/AuthContext.jsx';
 import { mutate, reload, useResource } from '../data/resource.js';
 import { setUpsellStatus, upsellGoal, upsells } from '../data/loaders.js';
 import { go, snack } from '../data/legacy.js';
-import { Avatar, Button, Calm, Card, Chip, LinkButton, Loading, Pills, Row, SOFT, SPRING, Stale, Ticker } from '../ui/index.jsx';
+import { Button, Calm, Card, Chip, LinkButton, Loading, Pills, Row, SOFT, SPRING, Stale, Ticker } from '../ui/index.jsx';
 import { useSize } from '../sizes.jsx';
 import { addDays, errText, firstName, money, plural, shortDate, ymd } from '../util.js';
 
@@ -55,7 +55,6 @@ function Race({ rows, top, first }) {
           <m.li key={r.name} layout="position" className={i === 0 && r.sum > 0 ? 'is-lead' : ''} data-rh-racer={r.name}
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={SPRING}>
             <span className="rh-race-rank">{i + 1}</span>
-            <Avatar name={r.name} />
             <span className="rh-race-mid">
               <span className="rh-race-name"><b>{first ? firstName(r.name) : r.name}</b><small>{plural(r.n, 'upsell')}</small></span>
               <span className="rh-race-track"><m.span className="rh-race-fill" initial={{ x: '-100%' }} animate={{ x: -(1 - (top > 0 ? Math.max(0.03, r.sum / top) : 0)) * 100 + '%' }} transition={SOFT} /></span>
@@ -71,14 +70,25 @@ function Race({ rows, top, first }) {
 function Scrub({ cols, last, cur, setStep, playing, setPlaying, period }) {
   const c = cols[cur] || cols[0];
   const label = cur >= last ? (period === 'week' ? 'Through today' : 'To date') : 'Through ' + (period === 'month' ? shortDate(c.to) : c.say);
+  const stop = n => { setPlaying(false); setStep(Math.max(0, Math.min(last, n))); };
+  const what = period === 'half' ? 'month' : period === 'month' ? 'week' : 'day';
   return (
-    <div className="rh-scrub">
-      <button type="button" className="rh-scrub-play" onClick={() => setPlaying(!playing)} aria-label={playing ? 'Pause' : 'Play the ' + (period === 'half' ? '6 months' : period) + ' from the start'} aria-pressed={playing}>
-        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">{playing ? <path d="M4 3h3v10H4zM9 3h3v10H9z" /> : <path d="M5 3l8 5-8 5z" />}</svg>
-      </button>
+    <div className="rh-scrub" role="group" aria-label="Step through the period">
+      <div className="rh-scrub-btns">
+        <button type="button" className="rh-scrub-btn" data-rh-skip="back" onClick={() => stop(cur - 1)} disabled={cur <= 0} aria-label={'Back one ' + what}>
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M3 3h2v10H3zM14 3v10L6 8z" /></svg>
+        </button>
+        <button type="button" className="rh-scrub-btn rh-scrub-play" onClick={() => setPlaying(!playing)} disabled={last < 1} aria-label={playing ? 'Pause' : 'Play the ' + (period === 'half' ? '6 months' : period) + ' from the start'} aria-pressed={playing}>
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">{playing ? <path d="M4 3h3v10H4zM9 3h3v10H9z" /> : <path d="M5 3l8 5-8 5z" />}</svg>
+        </button>
+        <button type="button" className="rh-scrub-btn" data-rh-skip="next" onClick={() => stop(cur + 1)} disabled={cur >= last} aria-label={'Forward one ' + what}>
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M11 3h2v10h-2zM2 3v10l8-5z" /></svg>
+        </button>
+      </div>
       <input type="range" min="0" max={Math.max(1, last)} step="1" value={cur} disabled={last < 1} aria-label="Step through the period" aria-valuetext={label}
-        style={{ '--p': (last > 0 ? cur / last : 1) * 100 + '%' }} onChange={e => { setPlaying(false); setStep(Number(e.target.value)); }} />
+        style={{ '--p': (last > 0 ? cur / last : 1) * 100 + '%' }} onChange={e => stop(Number(e.target.value))} />
       <span className="rh-scrub-lab">{label}</span>
+      <span className="rh-scrub-count" data-rh-frame aria-hidden="true">{cur + 1} / {last + 1}</span>
     </div>
   );
 }
@@ -141,7 +151,7 @@ export function Upsells({ area }) {
   }
 
   const first = list.data === undefined;
-  const racers = view.ranked.slice(0, size === 's' ? 4 : size === 'm' ? 5 : 6);
+  const racers = view.ranked.slice(0, size === 's' ? 4 : 6);
   return (
     <Card area={area} title="Upsells" icon="tag" count={isManager ? queue.length : 0} action={<LinkButton onClick={() => go('upsells')}>Open</LinkButton>}>
       {first ? <Loading /> : (
@@ -171,7 +181,7 @@ export function Upsells({ area }) {
                     <ul className="rh-list">
                       <AnimatePresence initial={false} mode="popLayout">
                         {queue.slice(0, max).map(x => (
-                          <Row key={x.id} id={x.id} open={open === x.id} onToggle={() => setOpen(open === x.id ? null : x.id)} lead={<Avatar name={x.who} />}
+                          <Row key={x.id} id={x.id} open={open === x.id} onToggle={() => setOpen(open === x.id ? null : x.id)}
                             title={x.service || 'Upsell'} meta={[firstName(x.who), shortDate(x.date)].filter(Boolean).join(' \u00b7 ')} end={<b className="rh-amt">{money(x.amount)}</b>}>
                             <dl className="rh-facts">
                               {x.customer && <div><dt>Customer</dt><dd>{x.customer}</dd></div>}
@@ -180,7 +190,7 @@ export function Upsells({ area }) {
                               {x.notes && <div><dt>Notes</dt><dd>{x.notes}</dd></div>}
                             </dl>
                             <div className="rh-acts">
-                              <Button icon="check" busy={busy === x.id} onClick={() => decide(x, 'approved')} label={'Approve ' + (x.service || 'upsell') + ' from ' + x.who}>Approve</Button>
+                              <Button busy={busy === x.id} onClick={() => decide(x, 'approved')} label={'Approve ' + (x.service || 'upsell') + ' from ' + x.who}>Approve</Button>
                               <Button kind="ghost" busy={busy === x.id} onClick={() => decide(x, 'declined')} label={'Decline ' + (x.service || 'upsell') + ' from ' + x.who}>Decline</Button>
                             </div>
                           </Row>

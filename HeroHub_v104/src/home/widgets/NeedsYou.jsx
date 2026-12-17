@@ -1,24 +1,25 @@
 // Needs you: everything waiting on the person looking at it, as a timeline built to be cleared fast.
 //  - Tabs across the top filter by kind (Team, Trucks, Boards), each with its count.
-//  - A rail runs down the left. Groups hang off it by urgency (Overdue, Due today, Pending, Coming up), each with its
-//    count once; every row is a dot on the rail, one line of title, a small type tag and the one fact that matters.
-//  - Tap a row and a drawer opens right under it with the details and the actions (approve time off, open the item).
-//    The rows below slide down to make room (a transform), nothing else on the page moves.
+//  - The list itself is the shared Timeline (ui/Timeline.jsx): this file only builds the entries and owns which one
+//    is open (`expanded`) and which are pinned (`pinned`, saved with the person's other Home choices).
+//  - Groups hang off the rail by urgency (Pinned, Overdue, Due today, Pending, Coming up), each with its count once.
+//  - Tap a row and its details open right under it with the actions (approve time off, open the item, pin).
 // Managers see time off to review, equipment requests, open truck issues and the shared High priority board items;
 // a tech sees equipment requests for them and announcements to read.
 import React, { useMemo, useState } from 'react';
-import { AnimatePresence } from 'motion/react';
 import * as m from 'motion/react-m';
 import { useAuth } from '../../shell/AuthContext.jsx';
 import { reload, useResource } from '../data/resource.js';
 import { boardPriority, equipWaiting, timeOffPending } from '../data/loaders.js';
 import { approveTimeOff, go, snack, useLegacyCount, useToday } from '../data/legacy.js';
-import { Button, Calm, Card, Icon, Loading, Pills, SPRING, Stale } from '../ui/index.jsx';
+import { Calm, Card, Loading, Pills, SPRING, Stale } from '../ui/index.jsx';
+import { Timeline } from '../ui/Timeline.jsx';
+import { usePref } from '../../shell/hooks.js';
 import { useSize } from '../sizes.jsx';
 import { dayPart, daysBetween, dueWord, errText, plural, shortDate, ymd } from '../util.js';
 
 const LIMIT = { s: 4, m: 8, l: 12 };
-const GROUPS = [['late', 'Overdue'], ['today', 'Due today'], ['wait', 'Pending'], ['next', 'Coming up']];
+const GROUPS = [['pin', 'Pinned'], ['late', 'Overdue'], ['today', 'Due today'], ['wait', 'Pending'], ['next', 'Coming up']];
 const CATS = [['team', 'Team'], ['fleet', 'Trucks'], ['boards', 'Boards']];
 function readWho() { try { return localStorage.getItem('hq-prio-who') === 'me' ? 'me' : 'all'; } catch (e) { return 'all'; } }
 // "6d late", "Today", "Due Fri": short enough to sit at the end of a one-line row.
@@ -27,34 +28,6 @@ function dueShort(due, late, today) {
   if (late) { const n = Math.max(1, daysBetween(due, today)); return n + 'd late'; }
   const w = dueWord(due);
   return /^(today|tomorrow)$/i.test(w) ? w : 'Due ' + w.replace(/^due\s+/i, '');
-}
-
-function Item({ x, open, onToggle }) {
-  const [busy, setBusy] = useState(false);
-  const run = a => { if (!a.wait) return a.run(); setBusy(true); return Promise.resolve(a.run()).catch(e => snack('That didn\u2019t save. ' + errText(e), { kind: 'error' })).then(() => setBusy(false)); };
-  const acts = x.acts || [{ label: x.cta, run: x.open }];
-  return (
-    <m.li className={'rh-nrow' + (open ? ' is-open' : '') + (x.tone ? ' is-' + x.tone : '')} layout="position" transition={SPRING} data-rh-row={x.id}
-      initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 24, transition: { duration: 0.16 } }}>
-      <i className="rh-tl-dot" style={x.dot ? { background: x.dot } : undefined} aria-hidden="true" />
-      <div className="rh-nrow-top">
-        <button type="button" className="rh-nrow-main" onClick={onToggle} aria-expanded={open}>
-          <span className="rh-nrow-text"><b>{x.title}</b></span>
-          <span className="rh-tag">{x.kind}</span>
-          {x.end && <span className={'rh-nrow-end' + (x.endTone ? ' is-' + x.endTone : '')}>{x.end}</span>}
-        </button>
-        <button type="button" className="rh-go" onClick={x.open} aria-label={x.cta + ': ' + x.title} title={x.cta}><Icon name="chevron-right" size={18} /></button>
-      </div>
-      <AnimatePresence initial={false}>
-        {open && (
-          <m.div className="rh-drawer" data-rh-drawer initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.08 } }} transition={{ duration: 0.18, ease: 'easeOut' }}>
-            {x.detail && x.detail.length > 0 && <dl className="rh-facts">{x.detail.map(d => <div key={d[0]}><dt>{d[0]}</dt><dd>{d[1]}</dd></div>)}</dl>}
-            <div className="rh-acts">{acts.map((a, i) => <Button key={a.label} kind={i === 0 ? 'primary' : 'ghost'} icon={a.icon} busy={busy} onClick={() => run(a)}>{a.label}</Button>)}</div>
-          </m.div>
-        )}
-      </AnimatePresence>
-    </m.li>
-  );
 }
 
 export function NeedsYou({ area }) {
@@ -67,7 +40,15 @@ export function NeedsYou({ area }) {
   const ack = useLegacyCount('ed-ack-needed');
   const [who, setWhoState] = useState(readWho);
   const [cat, setCat] = useState('all');
-  const [open, setOpen] = useState(null);
+  const [expanded, setExpanded] = useState(null);
+  const [saved, save] = usePref('home');
+  const [localPins, setLocalPins] = useState(null);
+  const pinned = localPins || (saved && saved.pins) || [];
+  // Shown straight away; the save follows. Pins for things that are gone are dropped on the next save.
+  const setPinned = next => {
+    setLocalPins(next);
+    Promise.resolve(save(Object.assign({}, saved || {}, { pins: next }))).catch(() => snack('Couldn\u2019t save that pin. It\u2019ll stay until you close the app.', { kind: 'error' }));
+  };
   const [all, setAll] = useState(false);
   const setWho = w => { setWhoState(w); try { localStorage.setItem('hq-prio-who', w); } catch (e) { /* this device only */ } };
   const t = ymd();
@@ -79,7 +60,7 @@ export function NeedsYou({ area }) {
     const out = [];
     (pto.data || []).forEach(r => out.push({
       id: 'pto-' + r.id, cat: 'team', grp: 'wait', kind: 'Time off', tone: 'warn', title: (r.who || 'Someone') + ' asked for time off',
-      end: r.from ? (r.from === r.to ? shortDate(r.from) : shortDate(r.from) + ' \u2013 ' + shortDate(r.to)) : '',
+      end: r.from ? shortDate(r.from) : '', age: r.from ? shortDate(r.from) : 'New',
       detail: [r.from ? ['Dates', (r.from === r.to ? shortDate(r.from) : shortDate(r.from) + ' to ' + shortDate(r.to)) + (r.days > 1 ? ', ' + r.days + ' days' : '')] : null, r.kind ? ['Type', r.kind] : null].filter(Boolean),
       cta: 'Review', open: () => openTimeOff(),
       acts: [{ label: 'Approve', icon: 'check', wait: true, run: () => approveTimeOff(r.id).then(ok => (ok ? reload(timeOffPending) : openTimeOff())) }, { label: 'Review', run: () => openTimeOff() }]
@@ -91,7 +72,7 @@ export function NeedsYou({ area }) {
         r.items.length ? ['Items', r.items.slice(0, 6).join(', ') + (r.items.length > 6 ? ' and ' + (r.items.length - 6) + ' more' : '')] : null].filter(Boolean),
       cta: 'Open request', open: () => go('assets', () => { if (typeof window.assetTab === 'function') window.assetTab('requests'); })
     }));
-    if (ack > 0) out.push({ id: 'ack', cat: 'team', grp: 'wait', kind: 'News', tone: 'info', title: plural(ack, 'announcement') + ' to read', end: 'Unread',
+    if (ack > 0) out.push({ id: 'ack', cat: 'team', grp: 'wait', kind: 'News', tone: 'info', title: plural(ack, 'announcement') + ' to read', end: 'Unread', age: 'Unread',
       detail: [['What to do', 'Mark each one read when you have.']], cta: 'Open announcements', open: () => go('announcements') });
     if (isManager && today && today.issues) {
       const byTruck = {};
@@ -103,11 +84,11 @@ export function NeedsYou({ area }) {
     }
     if (isManager && today && today.weekSum && (today.weekSum.failed + today.weekSum.missed) > 0) {
       const w = today.weekSum;
-      out.push({ id: 'insp', cat: 'fleet', grp: 'wait', kind: 'Inspections', tone: 'warn', title: 'Inspections to look at', end: [w.failed ? w.failed + ' with issues' : '', w.missed ? w.missed + ' missed' : ''].filter(Boolean).join(', '),
+      out.push({ id: 'insp', cat: 'fleet', grp: 'wait', kind: 'Inspections', tone: 'warn', title: 'Inspections to look at', end: '', age: (w.failed + w.missed) + ' open',
         detail: [['This week', [w.failed ? plural(w.failed, 'inspection') + ' with issues' : '', w.missed ? w.missed + ' missed' : ''].filter(Boolean).join(', ')]], cta: 'Open inspections', open: () => go('truckinspect') });
     }
     if (isManager && today && today.repair && today.repair.length) {
-      out.push({ id: 'repair', cat: 'fleet', grp: 'wait', kind: 'Tools', tone: 'warn', title: 'Tools needing repair', end: String(today.repair.length),
+      out.push({ id: 'repair', cat: 'fleet', grp: 'wait', kind: 'Tools', tone: 'warn', title: plural(today.repair.length, 'tool') + ' needing repair', end: '', age: 'Repair',
         detail: [['Tools', today.repair.join(', ')]], cta: 'Open tools', open: () => go('assets') });
     }
     (who === 'me' ? mine : boardItems).forEach(i => out.push({
@@ -126,7 +107,7 @@ export function NeedsYou({ area }) {
   const seen = view === 'all' ? list : list.filter(x => x.cat === view);
   // Grouped by urgency; inside a group the oldest due date comes first.
   const groups = GROUPS.map(g => {
-    const rows = seen.filter(x => x.grp === g[0]).sort((a, b) => String(a.sortKey || '').localeCompare(String(b.sortKey || '')));
+    const rows = seen.filter(x => (pinned.indexOf(x.id) >= 0 ? 'pin' : x.grp) === g[0]).sort((a, b) => String(a.sortKey || '').localeCompare(String(b.sortKey || '')));
     const names = Array.from(new Set(rows.filter(x => x.cat === 'boards').map(x => x.board).filter(Boolean)));
     const oneBoard = names.length === 1 && rows.every(x => x.cat === 'boards');
     return { id: g[0], name: g[1], rows, note: oneBoard ? names[0] : '', showBoard: names.length > 1 };
@@ -153,18 +134,11 @@ export function NeedsYou({ area }) {
             </div>
           )}
           {!seen.length ? <Calm>Nothing here</Calm> : (
-            <div className="rh-groups rh-tl">
-              {shown.map(g => (
-                <m.section key={g.id} layout="position" transition={SPRING} className={'rh-group is-' + g.id} aria-label={g.name}>
-                  <h3 className="rh-group-h"><i />{g.name}<span>{g.rows.length}</span>{g.note && <em>{g.note}</em>}</h3>
-                  <ul className="rh-list">
-                    <AnimatePresence initial={false} mode="popLayout">
-                      {g.shown.map(x => <Item key={x.id} x={g.showBoard && x.board ? Object.assign({}, x, { sub: x.board }) : x} open={open === x.id} onToggle={() => setOpen(open === x.id ? null : x.id)} />)}
-                    </AnimatePresence>
-                  </ul>
-                </m.section>
-              ))}
-            </div>
+            <Timeline expanded={expanded} onExpandedChange={setExpanded} pinned={pinned}
+              onPinnedChange={next => setPinned(next.filter(id => list.some(x => x.id === id)))}
+              onError={e => snack('That didn\u2019t save. ' + errText(e), { kind: 'error' })}
+              groups={shown.map(g => ({ id: g.id, name: g.name, note: g.note, total: g.rows.length, entries: g.shown.map(x => ({
+                id: x.id, date: x.age || x.end, dateTone: x.endTone, tag: x.kind, title: x.title, meta: x.detail, actions: x.acts, openLabel: x.cta, onOpen: x.open })) }))} />
           )}
           {(hidden > 0 || all) && seen.length > (LIMIT[size] || LIMIT.m) && <m.button layout="position" transition={SPRING} type="button" className="rh-more" onClick={() => setAll(!all)}>{all ? 'Show fewer' : 'Show ' + hidden + ' more'}</m.button>}
         </>

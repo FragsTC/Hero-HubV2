@@ -117,9 +117,17 @@ const CASES = {
     await d.page.waitForTimeout(500);
     const tl = await d.page.evaluate(() => { const c = document.querySelector('[data-rh-card="needs"]'), dr = c.querySelector('[data-rh-drawer]'); return {
       dots: c.querySelectorAll('.rh-tl-dot').length, rows: c.querySelectorAll('[data-rh-row]').length, tags: c.querySelectorAll('.rh-tag').length, drawers: c.querySelectorAll('[data-rh-drawer]').length,
-      acts: dr ? [...dr.querySelectorAll('button')].map(b => b.textContent) : [], under: dr ? dr.closest('[data-rh-row]').getAttribute('data-rh-row') : '' }; });
+      acts: dr ? [...dr.querySelectorAll('button')].map(b => b.textContent) : [], under: dr ? dr.closest('[data-rh-row]').getAttribute('data-rh-row') : '',
+      lit: [...c.querySelectorAll('.rh-nrow.is-open')].length, mono: /mono/i.test(getComputedStyle(c.querySelector('.rh-nrow-age')).fontFamily), radius: getComputedStyle(dr.querySelector('.rh-btn')).borderRadius }; });
+    // Pin the open row: it moves into a Pinned group at the top and the choice is saved with the Home preferences.
+    await card.locator('[data-rh-pin]').click();
+    await d.page.waitForTimeout(700);
+    const pin = await d.page.evaluate(() => { const c = document.querySelector('[data-rh-card="needs"]'); return {
+      first: c.querySelector('.rh-group-h').textContent, row: (c.querySelector('.rh-group.is-pin [data-rh-row]') || { getAttribute() { return ''; } }).getAttribute('data-rh-row'),
+      saved: ((window.hqPrefs.peek('home') || {}).pins || []).join() }; });
     await d.close();
-    check(tl.dots === tl.rows && tl.tags === tl.rows && tl.drawers === 1 && /^pto-/.test(tl.under) && tl.acts.join() === 'Approve,Review', 'timeline: ' + JSON.stringify(tl));
+    check(tl.dots === tl.rows && tl.tags === tl.rows && tl.drawers === 1 && tl.lit === 1 && tl.mono && parseFloat(tl.radius) <= 8 && /^pto-/.test(tl.under) && tl.acts.join() === 'Approve,Review,Pin to top', 'timeline: ' + JSON.stringify(tl));
+    check(/^Pinned/.test(pin.first) && pin.row === tl.under && pin.saved === tl.under, 'pin: ' + JSON.stringify(pin));
     check(mine < all && saved === 'me', 'needs ' + all + ' -> ' + mine + ', saved ' + saved);
     check(r.ids.length > 0 && r.ids.every(i => /^(truck-|insp|repair)/.test(i)), 'Trucks tab rows: ' + r.ids.join());
     check(r.heads.length >= 1 && r.badges === 0 && r.go === r.ids.length, 'groups ' + r.heads.join(' / ') + ', badges ' + r.badges + ', open arrows ' + r.go);
@@ -210,6 +218,14 @@ const CASES = {
     await d.page.locator('[data-rh-card="ups"]').getByRole('tab', { name: 'Week' }).click();
     await d.page.waitForTimeout(600);
     const week = await ups();
+    // Skip forward and back move one step and show it on the frame counter.
+    const frame = () => d.page.locator('[data-rh-card="ups"] [data-rh-frame]').innerText();
+    await d.page.locator('[data-rh-card="ups"] .rh-scrub input').fill('0'); await d.page.waitForTimeout(300);
+    await d.page.locator('[data-rh-card="ups"] [data-rh-skip="next"]').click(); await d.page.waitForTimeout(300);
+    const f1 = await frame();
+    await d.page.locator('[data-rh-card="ups"] [data-rh-skip="back"]').click(); await d.page.waitForTimeout(300);
+    const f0 = await frame(), backOff = await d.page.locator('[data-rh-card="ups"] [data-rh-skip="back"]').isDisabled();
+    check(/^2 \/ \d+$/.test(f1) && /^1 \/ \d+$/.test(f0) && backOff, 'skip: ' + f1 + ' then ' + f0 + ', back disabled ' + backOff);
     // Play walks the scrubber from the start to today and then stops by itself.
     await d.page.locator('[data-rh-card="ups"] .rh-scrub-play').click();
     await d.page.waitForTimeout(400);

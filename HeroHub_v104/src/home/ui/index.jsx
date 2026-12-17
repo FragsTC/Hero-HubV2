@@ -48,8 +48,8 @@ export function LinkButton({ children, onClick, icon }) {
 }
 export function Button({ children, onClick, kind = 'primary', busy, icon, label }) {
   return (
-    <m.button type="button" className={'rh-btn is-' + kind} onClick={onClick} disabled={busy} aria-label={label} whileTap={{ scale: 0.96 }} transition={SPRING}>
-      {icon && <Icon name={icon} size={16} />}<span>{children}</span>
+    <m.button type="button" className={'rh-btn is-' + kind} onClick={onClick} disabled={busy} aria-label={label} whileTap={{ scale: 0.97 }} transition={SPRING}>
+      {icon && <Icon name={icon} size={15} />}<span>{children}</span>{kind === 'link' && <Icon name="chevron-right" size={15} />}
     </m.button>
   );
 }
@@ -96,13 +96,13 @@ export function Pills({ id, options, value, onChange, label }) {
 }
 
 // The part of a row that opens underneath it.
+// It fades and settles in (opacity and transform); the rows below slide down by their own layout transform, so no
+// height is animated.
 export function Reveal({ open, children }) {
-  const reduce = useReducedMotion();
   return (
     <AnimatePresence initial={false}>
       {open && (
-        <m.div className="rh-reveal" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }}
-          transition={reduce ? { duration: 0 } : { height: SPRING, opacity: { duration: 0.18 } }}>
+        <m.div className="rh-reveal" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.08 } }} transition={{ duration: 0.18, ease: 'easeOut' }}>
           <div className="rh-reveal-in">{children}</div>
         </m.div>
       )}
@@ -110,7 +110,6 @@ export function Reveal({ open, children }) {
   );
 }
 
-// A list row that opens in place. `lead` is the dot, avatar or icon on the left; `end` sits on the right.
 export function Row({ id, open, onToggle, lead, title, meta, end, tone, children }) {
   return (
     <m.li className={'rh-row' + (open ? ' is-open' : '') + (tone ? ' is-' + tone : '')} layout="position" transition={SPRING}
