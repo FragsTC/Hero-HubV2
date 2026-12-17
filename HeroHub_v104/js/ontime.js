@@ -126,8 +126,10 @@
   }
 
   // ---------- paint ----------
+  // The React page (src/ontime) owns #ontime while html.hq-rontime is set; this file then only serves window.hqOnTimeApi.
+  function reactOn(){ return document.documentElement.classList.contains('hq-rontime'); }
   function paint(){
-    var root = $('ontime-root'); if(!root) return;
+    var root = $('ontime-root'); if(!root || reactOn()) return;
     var html = hero() + '<div class="ot-page">' + head() + tabs();
     if(st.tab === 'settings') html += settingsHtml();
     else if(st.tab === 'jobs') html += jobsHtml();
@@ -648,7 +650,7 @@
     var col = columns(all[0]);
     if(col.who == null && col.email == null) return { error: 'Couldn’t find a column for the tech’s name or email.' };
     if(col.address == null) return { error: 'Couldn’t find an address column.' };
-    var fallback = st.fj.day || nyToday();
+    var fallback = (arguments.length > 1 && arguments[1]) || st.fj.day || nyToday();
     var cell = function(r, k){ return col[k] == null ? '' : String(r[col[k]] == null ? '' : r[col[k]]).trim(); };
     return { rows: all.slice(1).map(function(r, i){
       var dateCell = cell(r, 'date');
@@ -929,7 +931,7 @@
   }
 
   // ---------- open ----------
-  function opened(){ st.board = null; st.err = ''; if(st.day && st.day !== nyToday()) st.day = null; st.fj = { day: null, data: null, loading: false, err: '' }; st.sc = { month: null, data: null, loading: false, err: '' }; paint(); load();
+  function opened(){ if(reactOn()) return; st.board = null; st.err = ''; if(st.day && st.day !== nyToday()) st.day = null; st.fj = { day: null, data: null, loading: false, err: '' }; st.sc = { month: null, data: null, loading: false, err: '' }; paint(); load();
     if(st.tab === 'jobs') loadJobs(); if(st.tab === 'score') loadScore(); if(st.tab === 'test') loadTestJob(); }
   function watch(){
     var scr = $('ontime'); if(!scr) return;
@@ -941,5 +943,33 @@
   var mq = window.matchMedia ? window.matchMedia('(max-width: 1023px)') : null;
   if(mq && mq.addEventListener) mq.addEventListener('change', function(){ if($('ontime') && $('ontime').classList.contains('active')) paint(); });
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watch); else watch();
+
+  // The data and saves, for the React page (src/ontime/data.js). Every call answers { data, error } and never throws.
+  // The legacy drawing above keeps its own calls; both reach the same rpcs.
+  function call(p){ return Promise.resolve(p).then(function(r){ return r || { data: null, error: null }; }, function(e){ return { data: null, error: e }; }); }
+  function need(){ if(!db()) throw new Error('Not signed in'); return db(); }
+  function safe(fn){ return function(){ try{ return call(fn.apply(null, arguments)); }catch(e){ return Promise.resolve({ data: null, error: e }); } }; }
+  window.hqOnTimeApi = {
+    board: safe(function(day, test){ return need().rpc('hub_ontime_board', { p_day: day || null, p_show_test: !!test }); }),
+    settings: safe(function(){ return need().from('hub_ontime_settings').select('*').eq('id', 1).maybeSingle(); }),
+    saveSettings: safe(function(p){ return need().rpc('hub_ontime_settings_set', { p: p }); }),
+    scorecard: safe(function(month){ return need().rpc('hub_ontime_scorecard', { p_month: month || null }); }),
+    techMonth: safe(function(uid, month){ return need().rpc('hub_ontime_tech_month', { p_staff: uid, p_month: month }); }),
+    excuse: safe(function(c){ return need().rpc('hub_ontime_excuse', { p_staff: c.staff_id, p_day: c.day, p_reason: c.reason, p_note: c.note, p_test: !!c.is_test }); }),
+    unexcuse: safe(function(c){ return need().rpc('hub_ontime_unexcuse', { p_staff: c.staff_id, p_day: c.day, p_test: !!c.is_test }); }),
+    review: safe(function(c){ return need().rpc('hub_ontime_review', { p_staff: c.staff_id, p_day: c.day, p_result: c.result, p_note: c.note, p_test: !!c.is_test }); }),
+    firstJobs: safe(function(day){ return need().rpc('hub_ontime_first_jobs', { p_day: day || null }); }),
+    setFirstJob: safe(function(uid, day, addr, start){ return need().rpc('hub_ontime_first_job_set', { p_staff: uid, p_day: day, p_address: addr, p_start: addr ? (start || null) : null }); }),
+    setLocation: safe(function(addr, lat, lng){ return need().rpc('hub_ontime_geocode_set', { p_address: addr, p_lat: lat, p_lng: lng }); }),
+    geocodeNow: function(){ return db() ? geocodeNow() : Promise.resolve(null); },
+    importJobs: safe(function(rows, save){ return need().rpc('hub_ontime_first_jobs_import', { p_rows: rows, p_save: !!save }); }),
+    testJob: safe(function(){ return need().rpc('hub_ontime_test_job', {}); }),
+    setTestJob: safe(function(a, lat, lng){ return need().rpc('hub_ontime_test_job_set', { p_address: a, p_lat: lat, p_lng: lng }); }),
+    clearMyTests: safe(function(){ return need().rpc('hub_ontime_clear_my_tests', {}); }),
+    autoCheck: safe(function(fakeAt){ return need().rpc('hub_ontime_test_autocheck', { p_fake_at: fakeAt }); }),
+    csvRows: csvRows, scoreCsv: scoreCsv, daysCsv: daysCsv, downloadCsv: downloadCsv, ranges: ranges
+  };
+  // The React page could not start: draw this page after all.
+  window.otStartLegacy = function(){ if($('ontime') && $('ontime').classList.contains('active')) opened(); };
   window.hqOnTimeBoard = { reload: load, reloadJobs: loadJobs, reloadScore: loadScore, state: function(){ return st; }, csvRows: csvRows, scoreCsv: scoreCsv, daysCsv: daysCsv };
 })();
