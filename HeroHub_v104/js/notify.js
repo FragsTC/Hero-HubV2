@@ -214,6 +214,7 @@
     return list.filter(function(a){ return (a.ts || 0) > last; }).length;
   }
   function paintBell(){
+    try{ document.dispatchEvent(new CustomEvent('hq:nav')); }catch(e){}
     var bell = document.getElementById('m-bell-top'); if(!bell) return;
     var n = unread(), badge = bell.querySelector('.hh-bell-count');
     if(n && !badge){ badge = document.createElement('span'); badge.className = 'hh-bell-count'; bell.appendChild(badge); }
@@ -285,7 +286,7 @@
       panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', 'Notifications');
       document.body.appendChild(panel);
       document.addEventListener('click', function(e){
-        if(panel && !panel.hidden && !panel.contains(e.target) && !e.target.closest('#m-bell-top, [data-md="bell"]')) closePanel();
+        if(panel && !panel.hidden && !panel.contains(e.target) && !e.target.closest('#m-bell-top, [data-md="bell"], [data-sd-row="__bell"]')) closePanel();
       });
       document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && panel && !panel.hidden) closePanel(); });
     }
@@ -435,5 +436,5 @@
     if(e.target.closest && e.target.closest('#m-account-btn, [data-md="account"]')) setTimeout(paintToggle, 0);
   }, true);
 
-  window.hhNotify = { setIconNumber: setIconNumber, status: status, start: start, togglePanel: togglePanel, paint: paintBell, enable: enable, disable: disable, toggle: toggle, isOn: isOn, open: openPanel, close: closePanel, unread: unread, go: go, reload: function(){ try{ return load(); }catch(e){} } };
+  window.hhNotify = { count: unread, setIconNumber: setIconNumber, status: status, start: start, togglePanel: togglePanel, paint: paintBell, enable: enable, disable: disable, toggle: toggle, isOn: isOn, open: openPanel, close: closePanel, unread: unread, go: go, reload: function(){ try{ return load(); }catch(e){} } };
 })();
