@@ -10,7 +10,7 @@ import { useTick } from '../lib/use-tick.js';
 import { sectionsFor } from './sections.js';
 import { Ic, initialsOf } from './parts.jsx';
 
-const EVENTS = ['hq:settings-changed', 'hh-theme-change', 'hh-notify-change', 'hq-passkey-change', 'hq-sm-setup-change', 'hq:shoptv-changed', 'hq:quick-changed'];
+const EVENTS = ['hq:settings-changed', 'hh-theme-change', 'hh-notify-change', 'hq-passkey-change', 'hq-sm-setup-change', 'hq:shoptv-changed', 'hq:quick-changed', 'hq-xmas-change'];
 const isPhone = () => !!(window.hqHero && window.hqHero.phone && window.hqHero.phone());
 
 function usePhone() {

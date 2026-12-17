@@ -154,6 +154,24 @@ const CASES = {
     check(l.all.includes('look') && l.all.includes('quick'), 'staff sections: ' + l.all);
     check(!d.errors.length, d.errors.join(' | '));
   },
+  // The Christmas theme switch shows only in season (js/hq-xmas.js), and flips it through window.hqXmas.set.
+  async xmas_switch(browser, base) {
+    const d = await open(browser, base + '?demo'), p = d.page;
+    const before = await p.evaluate(() => !!document.querySelector('#st-look [aria-label="Christmas theme on this device"]'));
+    await p.evaluate(() => {
+      let on = false;
+      window.hqXmas = Object.assign({}, window.hqXmas, { inSeason: true, on: () => on, set: v => { on = v; window.__xmasSet = v; document.dispatchEvent(new CustomEvent('hq-xmas-change')); } });
+      document.dispatchEvent(new CustomEvent('hq-xmas-change'));
+    });
+    await p.waitForTimeout(300);
+    const sw = p.locator('#st-look [aria-label="Christmas theme on this device"]');
+    const shown = await sw.count();
+    await sw.click(); await p.waitForTimeout(300);
+    const s = await p.evaluate(() => ({ set: window.__xmasSet, checked: document.querySelector('#st-look [aria-label="Christmas theme on this device"]').getAttribute('aria-checked') }));
+    await d.close();
+    check(shown === 1 && s.set === true && s.checked === 'true', 'xmas switch: ' + JSON.stringify({ shown, s }));
+    check(!d.errors.length, d.errors.join(' | '));
+  },
   // ?settings=old brings back the previous page on this device; ?settings=new turns React back on.
   async old_switch(browser, base) {
     const d = await open(browser, base + '?demo&settings=old'), p = d.page;
