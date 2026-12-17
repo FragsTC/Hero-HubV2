@@ -8,3 +8,5 @@
 - **Font:** Inter by Rasmus Andersson, SIL Open Font License 1.1. The latin subset is served from `assets/fonts/`.
 - **Supabase client:** supabase-js 2.49.4 (MIT), served from `js/vendor/supabase.min.js`.
 - **Animation:** GSAP 3.15.1 by GreenSock, free under the [GSAP Standard License](https://gsap.com/standard-license), served from `js/vendor/gsap.min.js`, with its Flip plugin in `js/vendor/Flip.min.js`. The motion itself is in `js/hq-motion.js`.
+- **Holiday Rush card font:** Lilita One by Juan Montoreano, SIL Open Font License 1.1 (latin subset from
+  @fontsource/lilita-one 5.3.1), bundled with the card in `src/home/holiday/`. Used only on that temporary card.

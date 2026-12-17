@@ -123,6 +123,25 @@
     ];
     bs1.forEach(function(x){ addItem(ctx, b1, c1, g1, x); });
 
+    // Hero Club gift orders, the way the Hero Club site sends them (Home's Holiday Rush card reads these).
+    [
+      { h: 3, t: 'Gift: Bronze for Wayne Martin (from Margaret Martin)', who: 'Margaret Martin, 919-555-0142, margaret@example.com',
+        n: 'GIFT ORDER. Do not contact the recipient before 2026-12-25.\nNext: confirm we can service the home, then send the buyer an invoice for $733.50 one-time (10% holiday offer, regularly $815).\nFor: Wayne Martin\nTheir home: 1623 Park Drive, Raleigh, NC 27605\nPlan: Bronze, home up to 2,500 sq ft\nDeliver on: 2026-12-25' },
+      { h: 27, t: 'Gift: Silver for Michael Fath (from Kim)', who: 'Kim, 847-555-0102, kim@example.com', steps: [['hr-verified', 'Verified', true]],
+        n: 'GIFT ORDER. Do not contact the recipient before 2026-12-25.\nNext: confirm we can service the home, then send the buyer an invoice for $1,485 one-time (10% holiday offer, regularly $1,650).\nFor: Michael Fath\nTheir home: 1008 Staffield Lane, Chapel Hill, NC 27516\nPlan: Silver, home 2,501 to 3,500 sq ft\nDeliver on: 2026-12-25' },
+      { h: 50, t: 'Holiday plan: Bronze for Marc E Roth (own home)', who: 'Marc E Roth, 919-555-0140, marc@example.com', steps: [['hr-verified', 'Verified', true], ['hr-invoice', 'Invoice sent', true]],
+        n: "HOLIDAY OFFER ORDER FOR THE BUYER'S OWN HOME. Not a gift: no certificate and no surprise.\nNext: confirm we can service the home, then send the buyer an invoice for $900 one-time (10% holiday offer, regularly $1,000).\nHome: 106 Millingport Court, Chapel Hill, NC 27517\nPlan: Bronze, home 2,501 to 3,500 sq ft\nStart on or after: 2026-12-15" }
+    ].forEach(function(o){
+      var vals = {}; vals[c1.notes.id] = o.n; vals[c1.status.id] = UP;
+      var at = hoursAgo(ctx, o.h);
+      var it = { id: ctx.id(), board_id: b1.id, group_id: g1.inbox.id, title: o.t, vals: vals, pos: -o.h, created_by: null, created_by_name: 'Hero Club site',
+        done_at: null, created_at: at, updated_at: at, updated_by: null, checklist: (o.steps || []).map(function(x){ return { id: x[0], t: x[1], done: x[2] }; }),
+        repeat: null, cover: null, checkin_new: o.h < 24, done_by: null, done_by_name: null, done_prev: null };
+      rows(ctx, T.i).push(it);
+      rows(ctx, T.a).push({ id: ctx.id(), item_id: it.id, actor: null, actor_name: 'Hero Club site', kind: 'created', data: { section: g1.inbox.name }, created_at: at });
+      (o.steps || []).forEach(function(x, k){ rows(ctx, T.a).push({ id: ctx.id(), item_id: it.id, actor: mgrA.user_id, actor_name: mgrA.display_name, kind: 'step_done', data: { step: x[1] }, created_at: hoursAgo(ctx, o.h - 2 - k * 3) }); });
+    });
+
     // --- Board 2: the other manager's board (the signed-in manager can add to it and mark things done for them) ---
     var b2 = addBoard(ctx, firstName(mgrB) + '’s Board', mgrB.user_id, mgrB.display_name, 55);
     var g2 = { inbox: addGroup(ctx, b2, 'From others', '#a25ddc', 'inbox', 0), ops: addGroup(ctx, b2, 'Field Ops', '#579bfc', 'normal', 1), cust: addGroup(ctx, b2, 'Customers & Sales', '#fdab3d', 'normal', 2), done: addGroup(ctx, b2, 'Done', '#00c875', 'normal', 3) };

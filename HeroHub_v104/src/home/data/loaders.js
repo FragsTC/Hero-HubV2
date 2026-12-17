@@ -423,3 +423,85 @@ export async function saveWeekGoal(amount) {
   const r = await supabase().from('app_settings').upsert({ key: 'home_week_goal', value: { amount }, updated_at: new Date().toISOString() }, { onConflict: 'key' });
   if (r.error) throw r.error;
 }
+
+// ---------- Hero Club Holiday Rush (temporary, managers only, until HOLIDAY_END) ----------
+// Gift orders from the Hero Club site (heroclub-membership, form "hero-club-gift") already land as items on Tim's board,
+// sent by "Hero Club site", titled "Gift: ..." or "Holiday plan: ..." with the order written into the notes. The card
+// reads those items and parses the notes. The four steps are the item's own checklist, saved with hub_board_set like
+// the Boards page does, so the board shows the same progress; who ticked each step and when comes from the item's
+// history (hub_board_activity, written by the server). The server lets only the board's owner tick them.
+// keep:false: buyer names, addresses and dollars are never stored on the device by Home.
+export const HOLIDAY_START = '2026-12-01';
+export const HOLIDAY_END = '2027-01-05';
+export const HOLIDAY_STEPS = ['Verified', 'Invoice sent', 'Paid', 'Certificate sent'];
+const HOLIDAY_IDS = ['hr-verified', 'hr-invoice', 'hr-paid', 'hr-cert'];
+function pick(text, re) { const m = re.exec(text); return m ? m[1].trim() : ''; }
+export function parseHolidayItem(it) {
+  const vals = it.vals || {}, strs = Object.keys(vals).map(k => vals[k]).filter(v => typeof v === 'string');
+  const notes = strs.filter(v => /\nNext:|GIFT ORDER|HOLIDAY OFFER/i.test(v))[0] || '';
+  const contact = strs.filter(v => v !== notes && /@|\d{3}/.test(v) && v.indexOf(',') > 0)[0] || '';
+  const title = String(it.title || '');
+  const gift = /^gift:/i.test(title) || /^GIFT ORDER/i.test(notes);
+  const amt = Number(pick(notes, /invoice for \$([\d,]+(?:\.\d+)?)/i).replace(/,/g, '')) || 0;
+  const plan = pick(notes, /Plan:\s*(Bronze|Silver|Gold)/i) || pick(title, /(Bronze|Silver|Gold)/i) || 'Plan';
+  const home = pick(notes, /(?:Their home|Home):\s*([^\n]+)/i);
+  const city = (home.split(',')[1] || '').trim();
+  const buyer = contact.split(',')[0].trim() || pick(title, /\(from ([^)]+)\)/i);
+  const to = gift ? (pick(notes, /For:\s*([^\n(]+)/i) || pick(title, /for (.+?) \(/i)) : (buyer || pick(title, /for (.+?) \(/i));
+  const giveOn = gift ? pick(notes, /Deliver on:\s*(\d{4}-\d{2}-\d{2})/i) : '';
+  const steps = gift ? HOLIDAY_STEPS : HOLIDAY_STEPS.slice(0, 3);
+  const list = Array.isArray(it.checklist) ? it.checklist : [];
+  const done = steps.map((name, i) => list.some(s => s && s.done === true && (s.id === HOLIDAY_IDS[i] || s.t === name)));
+  return {
+    id: it.id, boardId: it.board_id, gift, plan: plan.charAt(0).toUpperCase() + plan.slice(1).toLowerCase(), to: to || 'Hero Club order',
+    from: gift ? (buyer ? 'from ' + buyer : '') : 'for their own home', city, home, amt, giveOn, at: Date.parse(it.created_at) || 0,
+    steps, done, checklist: list
+  };
+}
+export const holidayRush = {
+  key: 'holiday-rush', keep: false, tables: ['hub_board_items', 'hub_board_activity'],
+  async load(user) {
+    if (!isMgr(user)) return { orders: [] };
+    const c = supabase();
+    const items = rows(await c.from('hub_board_items').select('id, board_id, title, vals, checklist, created_at, done_at, created_by_name')
+      .eq('created_by_name', 'Hero Club site').gte('created_at', HOLIDAY_START + 'T00:00:00Z').order('created_at', { ascending: false }).limit(200))
+      .filter(it => /^(gift|holiday plan):/i.test(String(it.title || '')));
+    if (!items.length) return { orders: [] };
+    const ids = items.map(it => it.id), boards = [...new Set(items.map(it => it.board_id))];
+    const [owners, acts] = await Promise.all([
+      c.from('hub_boards').select('id, owner, owner_name').in('id', boards).then(rows, () => []),
+      c.from('hub_board_activity').select('item_id, actor, actor_name, kind, data, created_at').in('item_id', ids).in('kind', ['step_done', 'step_undone'])
+        .order('created_at', { ascending: true }).limit(2000).then(rows, () => [])
+    ]);
+    const owner = {}; owners.forEach(b => { owner[b.id] = { uid: b.owner, name: b.owner_name || '' }; });
+    // The newest tick of each step wins; an untick clears it.
+    const who = {};
+    acts.forEach(a => {
+      const k = a.item_id + '|' + String((a.data && a.data.step) || '');
+      if (a.kind === 'step_done') who[k] = { name: a.actor_name || '', at: Date.parse(a.created_at) || 0 }; else delete who[k];
+    });
+    return {
+      orders: items.map(it => {
+        const o = parseHolidayItem(it), b = owner[it.board_id] || {};
+        return Object.assign(o, { owner: b.uid || '', ownerName: b.name || '', by: o.steps.map((s, i) => (o.done[i] ? who[it.id + '|' + s] || null : null)) });
+      })
+    };
+  }
+};
+// Ticks step i (and every step before it) or, when it is already ticked, unticks it and every step after it.
+// Writes the whole checklist back, keeping any steps someone added on the board by hand.
+export async function setHolidayStep(order, i) {
+  const ticking = !order.done[i];
+  const done = order.steps.map((s, k) => (ticking ? k <= i || order.done[k] : k < i && order.done[k]));
+  const mine = order.steps.map((t, k) => ({ id: HOLIDAY_IDS[k], t, done: done[k] }));
+  const names = new Set(order.steps), keys = new Set(HOLIDAY_IDS);
+  const others = (order.checklist || []).filter(s => s && !keys.has(s.id) && !names.has(s.t)).map(s => ({ id: String(s.id), t: String(s.t), done: s.done === true }));
+  // The server's history only records a tick for a step that already existed, so a fresh order gets its steps first.
+  const have = new Set((order.checklist || []).filter(Boolean).map(s => s.id));
+  if (HOLIDAY_IDS.slice(0, order.steps.length).some(id => !have.has(id))) {
+    const blank = order.steps.map((t, k) => ({ id: HOLIDAY_IDS[k], t, done: !!order.done[k] }));
+    one(await supabase().rpc('hub_board_set', { p_item: order.id, p_field: 'checklist', p_value: blank.concat(others).slice(0, 30) }));
+  }
+  one(await supabase().rpc('hub_board_set', { p_item: order.id, p_field: 'checklist', p_value: mine.concat(others).slice(0, 30) }));
+  return done;
+}

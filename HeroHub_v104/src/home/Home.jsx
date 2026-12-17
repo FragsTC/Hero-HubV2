@@ -15,9 +15,10 @@ import { MyDay } from './widgets/MyDay.jsx';
 import { WeekPulse } from './widgets/WeekPulse.jsx';
 import { Pipeline } from './widgets/Pipeline.jsx';
 import { QuickLaunch } from './widgets/QuickLaunch.jsx';
+import { HolidayRush } from './widgets/HolidayRush.jsx';
 import { useResource } from './data/resource.js';
-import { boardPriority, checksOut, weekJobs } from './data/loaders.js';
-import { firstName, greeting } from './util.js';
+import { HOLIDAY_END, boardPriority, checksOut, weekJobs } from './data/loaders.js';
+import { firstName, greeting, ymd } from './util.js';
 import { SizeProvider, useSizes } from './sizes.jsx';
 import { useFill } from './fill.js';
 
@@ -86,6 +87,8 @@ export function Home() {
               <Hint />
               {/* Source order is the reading order on a phone. On wider screens each card takes 4, 8 or 12 of 12 columns; wide monitors fit more per row (home.css, fill.js). */}
               <m.div ref={setGrid} className="rh-grid" variants={stagger} initial="hidden" animate="show">
+                {/* Hero Club Holiday Rush: managers only, gone on its own after Jan 5, 2027. */}
+                {isManager && ymd() <= HOLIDAY_END && <HolidayRush area="holiday" />}
                 {pulse && <WeekPulse area="pulse" />}
                 {isManager && pulse && <Weather area="weather" />}
                 {!isManager && <MyDay area="myday" />}
