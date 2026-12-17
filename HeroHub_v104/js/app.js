@@ -256,30 +256,49 @@ function pwSaveError(which,e){
   if(c&&c.code==='P0001'&&m&&m.length<160){if(window.hhSnack)hhSnack(m,{kind:'error'});else hhNotice(m,'error');return;}
   hhNotice('Couldn’t log the '+which+' hours: '+(e&&e.message||''));
 }
+// The rules for a new reading, shared by the legacy dialog and the React page (window.hqPw.save): '' when it can be
+// saved, otherwise the sentence to show. kind is 'Start' or 'End'; hours is a number (NaN when not filled in).
+function pwCheck(kind,truck,emp,hours,date){
+  var isStart=kind==='Start',word=isStart?'starting':'ending',Word=isStart?'Starting':'Ending';
+  if(!truck||!emp||isNaN(hours))return 'Fill in the truck, your name and the '+word+' hours.';
+  if(hours<0)return Word+' hours can\u2019t be negative. Check the engine hour meter.';
+  if(isStart){
+    // One start per truck per shift: a second start the same day needs an end logged after the first.
+    var T=truck.trim().toUpperCase(),same=function(p){return String(p.truck||'').trim().toUpperCase()===T&&p.date===date;};
+    var open=(pwEntriesCache||[]).filter(function(p){return p.type==='Start'&&same(p);}).sort(function(a,b){return (b.ts||0)-(a.ts||0);})[0];
+    if(open&&!(pwEntriesCache||[]).some(function(p){return p.type==='End'&&same(p)&&(p.ts||0)>(open.ts||0);}))
+      return truck+' already has starting hours for '+saShortDate(date)+' ('+open.start+' h'+(open.employee?', '+open.employee:'')+'). Log the end of day first.';
+    // The meter only goes up: a start below the truck's last reading is a misread.
+    var last=pwLastReading(truck,date),lastV=last?parseFloat(last.type==='End'?last.end:last.start):NaN;
+    if(isFinite(lastV)&&hours<lastV)return 'Starting hours ('+hours+') are lower than '+truck+'\u2019s last reading ('+lastV+' h on '+saShortDate(last.date)+'). Check the engine hour meter.';
+    return '';
+  }
+  var lastStart=(pwEntriesCache||[]).filter(function(p){return p.type==='Start'&&p.truck===truck&&p.date===date;}).sort(function(a,b){return b.ts-a.ts;})[0];
+  if(lastStart&&hours<parseFloat(lastStart.start))return 'Ending hours ('+hours+') are lower than this truck\u2019s starting hours today ('+lastStart.start+'). Check the reading.';
+  return '';
+}
+// Writes one reading through HubDB (the offline outbox queues it with no signal). Answers the saved entry.
+function pwPut(kind,truck,emp,hours,date,notes){
+  var entryId=Date.now()+'-'+Math.random().toString(36).slice(2);
+  var who=fieldPerson(emp);
+  var entry={id:entryId,type:kind,truck:truck,employee:who.employee,start:kind==='Start'?hours:null,end:kind==='End'?hours:null,notes:notes,date:date,ts:Date.now()};
+  if(who.staff_id)entry.staff_id=who.staff_id;
+  return HubDB.put('hub_pw_logs',entryId,entry).then(function(){
+    if(pwEntriesCache)pwEntriesCache=[entry].concat(pwEntriesCache.filter(function(p){return p.id!==entryId;}));
+    pwChanged();return entry;
+  });
+}
+function pwChanged(){try{document.dispatchEvent(new CustomEvent('hq:pwlog-changed'));}catch(e){}}
 function pwSaveStart(){
   var truck=document.getElementById('pw-truck-start').value;
   var emp=document.getElementById('pw-emp-start').value.trim();
   var start=parseFloat(document.getElementById('pw-start-hours').value);
   var date=document.getElementById('pw-start-date').value||assetToday();
   var notes=document.getElementById('pw-start-notes').value.trim();
-  if(!truck||!emp||isNaN(start)){hhNotice('Fill in the truck, your name and the starting hours.');return;}
-  if(start<0){hhNotice('Starting hours can\u2019t be negative. Check the engine hour meter.');return;}
-  // One start per truck per shift: a second start the same day needs an end logged after the first.
-  var T=truck.trim().toUpperCase(),same=function(p){return String(p.truck||'').trim().toUpperCase()===T&&p.date===date;};
-  var open=(pwEntriesCache||[]).filter(function(p){return p.type==='Start'&&same(p);}).sort(function(a,b){return (b.ts||0)-(a.ts||0);})[0];
-  if(open&&!(pwEntriesCache||[]).some(function(p){return p.type==='End'&&same(p)&&(p.ts||0)>(open.ts||0);})){
-    hhNotice(truck+' already has starting hours for '+saShortDate(date)+' ('+open.start+' h'+(open.employee?', '+open.employee:'')+'). Log the end of day first.');return;
-  }
-  // The meter only goes up: a start below the truck's last reading is a misread.
-  var last=pwLastReading(truck,date),lastV=last?parseFloat(last.type==='End'?last.end:last.start):NaN;
-  if(isFinite(lastV)&&start<lastV){hhNotice('Starting hours ('+start+') are lower than '+truck+'\u2019s last reading ('+lastV+' h on '+saShortDate(last.date)+'). Check the engine hour meter.');return;}
+  var bad=pwCheck('Start',truck,emp,start,date);if(bad){hhNotice(bad);return;}
   var btn=document.getElementById('pw-start-btn');
   btn.textContent='Saving…';btn.disabled=true;
-  var entryId=Date.now()+'-'+Math.random().toString(36).slice(2);
-  var who=fieldPerson(emp);
-  var entry={id:entryId,type:'Start',truck:truck,employee:who.employee,start:start,end:null,notes:notes,date:date,ts:Date.now()};
-  if(who.staff_id)entry.staff_id=who.staff_id;
-  return HubDB.put('hub_pw_logs',entryId,entry).then(function(){
+  return pwPut('Start',truck,emp,start,date,notes).then(function(){
     ['pw-truck-start','pw-start-hours','pw-start-notes'].forEach(function(id){document.getElementById(id).value='';});
     pwShowToast('✓ Starting hours logged','green');pwTab('log');
   }).catch(function(e){pwSaveError('starting',e);})
@@ -292,17 +311,10 @@ function pwSaveEnd(){
   var end=parseFloat(document.getElementById('pw-end-hours').value);
   var date=document.getElementById('pw-end-date').value||assetToday();
   var notes=document.getElementById('pw-end-notes').value.trim();
-  if(!truck||!emp||isNaN(end)){hhNotice('Fill in the truck, your name and the ending hours.');return;}
-  if(end<0){hhNotice('Ending hours can\u2019t be negative. Check the engine hour meter.');return;}
-  var lastStart=(pwEntriesCache||[]).filter(function(p){return p.type==='Start'&&p.truck===truck&&p.date===date;}).sort(function(a,b){return b.ts-a.ts;})[0];
-  if(lastStart&&end<parseFloat(lastStart.start)){hhNotice('Ending hours ('+end+') are lower than this truck\u2019s starting hours today ('+lastStart.start+'). Check the reading.');return;}
+  var bad=pwCheck('End',truck,emp,end,date);if(bad){hhNotice(bad);return;}
   var btn=document.getElementById('pw-end-btn');
   btn.textContent='Saving…';btn.disabled=true;
-  var entryId=Date.now()+'-'+Math.random().toString(36).slice(2);
-  var who=fieldPerson(emp);
-  var entry={id:entryId,type:'End',truck:truck,employee:who.employee,start:null,end:end,notes:notes,date:date,ts:Date.now()};
-  if(who.staff_id)entry.staff_id=who.staff_id;
-  return HubDB.put('hub_pw_logs',entryId,entry).then(function(){
+  return pwPut('End',truck,emp,end,date,notes).then(function(){
     ['pw-truck-end','pw-end-hours','pw-end-notes'].forEach(function(id){document.getElementById(id).value='';});
     pwShowToast('✓ Ending hours logged','green');pwTab('log');
   }).catch(function(e){pwSaveError('ending',e);})
@@ -311,6 +323,8 @@ function pwSaveEnd(){
 
 var pwEntriesCache=null, pwFilter='';
 async function pwRender(){
+  // The React page (src/pwlog) draws this screen while html.hq-rpwlog is set; it reads the entries itself.
+  if(pwReactOn()){pwChanged();return;}
   var el=document.getElementById('pw-entries'); if(!el)return;
   saFillIcons(document.getElementById('pwlog'));
   if(!pwEntriesCache){if(window.hhSkeleton)hhSkeleton(el,6);else el.innerHTML='<div class="m-empty">Loading…</div>';}
@@ -401,6 +415,38 @@ function pwPhoneHero(all,used,wk){
   if(Math.abs(pwHeroPrev-tot)>.05)hqHero.count(n,tot,function(v){return v.toFixed(1);},pwHeroPrev);else n.textContent=tot.toFixed(1);
   pwHeroPrev=tot;
 }
+// A reading the database refused on purpose, as the sentence to show; anything else as the old notice's text.
+function pwErrText(which,e){
+  var c=e&&(e.cause||e),m=String(c&&c.message||e&&e.message||'').trim();
+  if(c&&c.code==='P0001'&&m&&m.length<160)return m;
+  return 'Couldn\u2019t log the '+which+' hours: '+(e&&e.message||'');
+}
+function pwReactOn(){return document.documentElement.classList.contains('hq-rpwlog');}
+// Data only, for the React page (src/pwlog): the entries (HubDB.getMap, so a reading still waiting in the offline
+// outbox shows), the fleet, who the reading is filed under, and the save with the same rules as the legacy dialog.
+// It fires hq:pwlog-changed after a save and whenever the legacy code would have redrawn.
+window.hqPw={
+  load:function(){return HubDB.getMap('hub_pw_logs').then(function(v){pwEntriesCache=Object.values(v||{}).filter(Boolean).sort(function(a,b){return (b.ts||0)-(a.ts||0);});return pwEntriesCache.slice();});},
+  entries:function(){return pwEntriesCache?pwEntriesCache.slice():null;},
+  usedMap:pwUsedMap,
+  lastReading:pwLastReading,
+  trucks:function(){var F=window.HQField,list=[];try{list=F?F.trucks([]):[];}catch(e){}
+    if(!list.length)list=(window.TRUCK_DEFAULTS||['Truck 1','Truck 2','Truck 3','Truck 4','Truck 5']).map(function(n){return {name:n};});
+    return list.map(function(t){return {name:t.name,active:t.active!==false};});},
+  loadFleet:function(){var F=window.HQField;return F&&F.loadFleet?Promise.resolve(F.loadFleet()).catch(function(){}):Promise.resolve();},
+  canPick:function(){return !!assetCanManageAssignments();},
+  me:function(){return fieldMe().username||'';},
+  staff:function(){return fieldStaffList().then(function(r){return (r||[]).map(function(s){return s.display_name;});});},
+  today:function(){return assetToday();},
+  check:function(kind,f){f=f||{};return pwCheck(kind,String(f.truck||''),String(f.employee||'').trim(),parseFloat(f.hours),f.date||assetToday());},
+  // Answers the saved entry, or fails with an Error whose message is the sentence to show.
+  save:function(kind,f){
+    f=f||{};var truck=String(f.truck||''),emp=String(f.employee||'').trim(),h=parseFloat(f.hours),date=f.date||assetToday(),notes=String(f.notes||'').trim();
+    var go=function(){var bad=pwCheck(kind,truck,emp,h,date);if(bad)return Promise.reject(new Error(bad));
+      return pwPut(kind,truck,emp,h,date,notes).catch(function(e){throw new Error(pwErrText(kind==='Start'?'starting':'ending',e));});};
+    return pwEntriesCache?go():window.hqPw.load().then(go,go);
+  }
+};
 // Phones: the tiles, search and table sit behind "See all entries" under the latest readings.
 function pwToggleAll(btn){var scr=document.getElementById('pwlog');if(!scr)return;var on=scr.classList.toggle('pw-all');btn.setAttribute('aria-expanded',on);btn.querySelector('span').textContent=on?'Hide entries':'See all entries';if(on){var c=scr.querySelector('.tool-body > .sa-card');if(c&&c.scrollIntoView)c.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});}}
 (function pwFab(n){if(window.hhFab)window.hhFab('pwlog',{label:'Log hours',icon:'plus',run:function(){pwTab('end');}});else if(n<40)setTimeout(function(){pwFab(n+1);},100);})(0);
