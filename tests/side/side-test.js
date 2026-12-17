@@ -120,6 +120,17 @@ const CASES = {
     await p.hover('.sd-me'); await p.waitForTimeout(400); await p.click('.sd-unfold'); await p.waitForTimeout(500);
     check((await state(p)).w > 240, 'the top bar menu button expands it again');
     check(await p.evaluate(() => ['m-account-btn', 'm-search-pill', 'm-theme-btn'].every(id => { const e = document.getElementById(id); return !e || getComputedStyle(e).display === 'none'; })), 'the top bar copies of profile, search and theme are hidden');
+    // The person's button opens the account menu (settings, light or dark, Home card sizes), on Home and elsewhere.
+    for (const where of ['home', 'calendar']) {
+      if (where !== 'home') { await p.evaluate(w => window.goTo(w), where); await p.waitForTimeout(700); }
+      await p.click('.sd-me'); await p.waitForTimeout(500);
+      const m = await p.evaluate(() => { const e = document.getElementById('m-account-menu'), r = e.getBoundingClientRect(), s = document.getElementById('m-menu-settings').getBoundingClientRect(); const top = document.elementFromPoint(s.left + 30, s.top + 12); return { open: !e.hidden, h: Math.round(r.height), hit: !!(top && top.closest('#m-menu-settings')) }; });
+      check(m.open && m.h > 150 && m.hit, 'the account menu opens from the sidebar on ' + where + ' and its rows can be clicked: ' + JSON.stringify(m));
+      await p.click('.sd-me'); await p.waitForTimeout(300);
+      check(await p.evaluate(() => document.getElementById('m-account-menu').hidden), 'a second click closes it (' + where + ')');
+    }
+    await p.click('.sd-me'); await p.waitForTimeout(400); await p.click('#m-menu-settings'); await p.waitForTimeout(700);
+    check(await p.evaluate(() => document.getElementById('settings').classList.contains('active') && document.getElementById('m-account-menu').hidden), 'Settings opens from the menu');
     check(!d.errors.length, d.errors.join(' | '));
     await d.close();
   },
