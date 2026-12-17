@@ -104,10 +104,10 @@ export function WeekPulse({ area }) {
                 const v = val(r), hit = target > 0 && v >= target * r.share;
                 return (
                   <li key={r.key} className={(r.now ? 'is-now' : '') + (r.past ? ' is-past' : '')} data-rh-rev-row={r.key}>
-                    <span className="rh-rev-lab"><b>{r.label}</b><small>{r.sub}</small></span>
-                    <Track at={v / top} tone={hit ? 'ok' : ''} mark={target > 0 ? (target * r.share) / top : 0} />
+                    <span className="rh-rev-lab"><b>{r.label}</b><small>{r.sub}</small>{r.now && <em>{isMonth ? 'This week' : 'Today'}</em>}</span>
                     <small className="rh-rev-n">{plural(r.n, 'job')}</small>
                     <b className="rh-rev-amt">{money(v)}</b>
+                    <Track at={v / top} tone={hit ? 'ok' : ''} mark={target > 0 ? (target * r.share) / top : 0} />
                   </li>
                 );
               })}
