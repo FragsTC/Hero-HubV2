@@ -47,6 +47,33 @@
     return 'rain';
   }
 
+  // The weather-call rules and save with no drawing, shared by the dialog below and the React sheet
+  // (src/cal/WeatherSheet.jsx). f: { date, scope: full|half|delay, reason, start (delay only), note }.
+  // call() throws an Error with the message to show; it resolves to { rec, done } where done is the line to show after.
+  window.hqWeatherData = {
+    REASONS: REASONS, label: LABEL, guess: guessReason, today: today, isManager: isManager,
+    check: function(f){
+      if(!isManager()) return 'Only managers can call a weather day.';
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(f.date || '')) return 'Pick the day.';
+      if(f.scope === 'delay' && !/^\d{2}:\d{2}$/.test(f.start || '')) return 'Pick the time work starts.';
+      if(onDay(f.date)) return fmt(f.date) + ' already has a weather call. Remove it in Time Off → Weather days to change it.';
+      return '';
+    },
+    call: async function(f){
+      var bad = this.check(f); if(bad) throw new Error(bad);
+      var scope = f.scope === 'half' || f.scope === 'delay' ? f.scope : 'full', r = LABEL[f.reason] ? f.reason : 'other', date = f.date, start = f.start;
+      var rec = { type: 'weather', date: date, reason: r, reasonLabel: LABEL[r], scope: scope,
+        title: (scope === 'delay' ? 'Delayed start (' + t12(start) + '): ' : scope === 'half' ? 'Weather (rest of day): ' : 'Weather day: ') + LABEL[r], note: String(f.note || '').trim(),
+        calledBy: (window.authUser || {}).username || '' };
+      if(scope === 'delay') rec.startTime = start;
+      await HubDB.put('hub_calendar_events', 'weather-' + date + '-' + Date.now().toString(36), rec);
+      await load();
+      if(window.hhReloadCompanyEvents) try{ window.hhReloadCompanyEvents(); }catch(e2){}
+      var done = scope === 'delay' ? 'Delayed start set: work starts at ' + t12(start) + (date === today() ? ' today' : ' on ' + fmt(date)) + '. The team has been notified.' : (date === today() ? 'Today' : fmt(date)) + ' is a weather day. The team has been notified.';
+      return { rec: rec, done: done };
+    }
+  };
+
   window.callWeatherDay = function(){
     if(!isManager()){ hhNotice('Only managers can call a weather day.'); return; }
     var opener = document.activeElement, d = $('hq-wx-dlg');
@@ -75,22 +102,15 @@
     d.querySelectorAll('.hq-wx-reason').forEach(function(b){ b.onclick = function(){ pick('.hq-wx-reason', b); }; });
     q('form').onsubmit = async function(e){
       e.preventDefault();
-      var date = q('#hq-wx-date').value, scope = q('[data-mode].is-on').getAttribute('data-mode'), r = q('.hq-wx-reason.is-on').getAttribute('data-r');
-      if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){ hhNotice('Pick the day.'); return; }
-      var start = q('#hq-wx-start').value;
-      if(scope === 'delay' && !/^\d{2}:\d{2}$/.test(start)){ hhNotice('Pick the time work starts.'); return; }
-      if(onDay(date)){ hhNotice(fmt(date) + ' already has a weather call. Remove it in Time Off → Weather days to change it.'); return; }
+      var f = { date: q('#hq-wx-date').value, scope: q('[data-mode].is-on').getAttribute('data-mode'), reason: q('.hq-wx-reason.is-on').getAttribute('data-r'),
+        start: q('#hq-wx-start').value, note: q('#hq-wx-note').value };
+      var bad = window.hqWeatherData.check(f); if(bad){ hhNotice(bad); return; }
       var btn = q('[data-save]'); btn.disabled = true; btn.textContent = 'Saving…';
-      var rec = { type: 'weather', date: date, reason: r, reasonLabel: LABEL[r], scope: scope,
-        title: (scope === 'delay' ? 'Delayed start (' + t12(start) + '): ' : scope === 'half' ? 'Weather (rest of day): ' : 'Weather day: ') + LABEL[r], note: q('#hq-wx-note').value.trim(),
-        calledBy: (window.authUser || {}).username || '' };
-      if(scope === 'delay') rec.startTime = start;
-      try{ await HubDB.put('hub_calendar_events', 'weather-' + date + '-' + Date.now().toString(36), rec); }
+      var res;
+      try{ res = await window.hqWeatherData.call(f); }
       catch(err){ btn.disabled = false; btn.textContent = 'Call it'; hhNotice('Couldn’t call the weather day: ' + (err && err.message || '')); return; }
       close();
-      await load();
-      if(window.hhReloadCompanyEvents) try{ window.hhReloadCompanyEvents(); }catch(e2){}
-      hhNotice(scope === 'delay' ? 'Delayed start set: work starts at ' + t12(start) + (date === today() ? ' today' : ' on ' + fmt(date)) + '. The team has been notified.' : (date === today() ? 'Today' : fmt(date)) + ' is a weather day. The team has been notified.', 'success');
+      hhNotice(res.done, 'success');
     };
     d.hidden = false; document.body.classList.add('sa-dialog-open');
     setTimeout(function(){ q('.hq-wx-reason.is-on').focus(); }, 60);
