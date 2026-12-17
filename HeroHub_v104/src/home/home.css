@@ -13,7 +13,7 @@
   --rh-warn: #B26A00; --rh-warn-soft: var(--m-warning-light);
   --rh-bad: #C8234F; --rh-bad-soft: var(--m-error-light);
   --rh-line: var(--m-border, #DFE6EE);
-  font-family: var(--m-font); color: var(--m-text); max-width: 1440px; margin: 0 auto;
+  font-family: var(--m-font); color: var(--m-text); max-width: 1440px; margin: 0 auto; container: rhhome / inline-size;
 }
 html[data-theme="dark"] .rh { --rh-gold: #E7B844; --rh-gold-soft: #3F3520; --rh-ok: #4FE3D0; --rh-warn: #FFC45C; --rh-bad: #FF8FAF; }
 
@@ -40,10 +40,26 @@ html[data-theme="dark"] .rh { --rh-gold: #E7B844; --rh-gold-soft: #3F3520; --rh-
   .rh-card.rh-s-s { grid-column: span 3; }
 }
 @media (min-width: 1180px) {
-  .rh-grid { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 20px; }
-  .rh-card.rh-s-s { grid-column: span 4; }
-  .rh-card.rh-s-m { grid-column: span 8; }
-  .rh-card.rh-s-l { grid-column: span 12; }
+  /* The spans live in custom properties so src/home/fill.js reads the same numbers the grid uses. */
+  .rh-grid { --rh-cols: 12; --rh-s: 4; --rh-m: 8; --rh-l: 12; grid-template-columns: repeat(var(--rh-cols), minmax(0, 1fr)); gap: 20px; }
+  .rh-card.rh-s-s { grid-column: span var(--rh-fill, var(--rh-s)); }
+  .rh-card.rh-s-m { grid-column: span var(--rh-fill, var(--rh-m)); }
+  .rh-card.rh-s-l { grid-column: span var(--rh-fill, var(--rh-l)); }
+  /* Desktop: Home runs the width of the window beside the menu, with a gutter that grows a little with the screen. */
+  body.hh-desktop-ui #employee-dashboard { max-width: none; }
+  body.hh-desktop-ui .rh { max-width: none; margin: 0; }
+  html body.hh-desktop-ui #home.screen { padding-left: clamp(16px, 2vw, 32px) !important; padding-right: clamp(16px, 2vw, 32px) !important; }
+}
+/* Wide monitors (windows 1600px and up; laptops keep the layout above). Past that the steps follow the room Home
+   really has, since the menu can be open or folded:
+   - a Small is a quarter of the row and a Medium half, so three or four cards sit side by side;
+   - from 1560px of room (a 1920 monitor) a Large shares its row with a Small;
+   - from 2100px (ultrawide) there are 16 columns and two Large cards sit side by side.
+   A row that still comes up short is topped up by src/home/fill.js (--rh-fill on its widest card). */
+@media (min-width: 1600px) {
+  @container rhhome (min-width: 1250px) { .rh-grid { --rh-s: 3; --rh-m: 6; --rh-l: 12; } }
+  @container rhhome (min-width: 1560px) { .rh-grid { --rh-l: 9; gap: 22px; } }
+  @container rhhome (min-width: 2100px) { .rh-grid { --rh-cols: 16; --rh-s: 4; --rh-m: 6; --rh-l: 8; gap: 24px; } }
 }
 .rh-hint { margin: -6px 0 14px; padding: 10px 14px; border-radius: 12px; background: var(--m-primary-light); color: var(--m-text); font-size: 13.5px; }
 .rh-hint ~ .rh-grid .rh-card { outline: 1.5px dashed var(--m-border-strong, var(--rh-line)); outline-offset: 3px; }
@@ -61,7 +77,7 @@ html[data-theme="dark"] .rh { --rh-gold: #E7B844; --rh-gold-soft: #3F3520; --rh-
   background: var(--m-primary); color: #fff; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .rh-card.is-alert .rh-count { background: var(--rh-bad); }
 html[data-theme="dark"] .rh-card.is-alert .rh-count { color: #2A0F18; }
-.rh-card-note { margin: -8px 0 0; font-size: 13px; color: var(--m-text-3); }
+.rh-card-note { margin: -8px 0 0; font-size: 13px; color: var(--m-text-3); max-width: 72ch; }
 .rh-ic { display: inline-flex; flex: none; }
 .rh-link { display: inline-flex; align-items: center; gap: 2px; min-height: 36px; padding: 0 4px 0 10px; margin-right: -6px; border: 0; background: none; border-radius: 6px;
   color: var(--m-primary-text); font: 600 14px var(--m-font); cursor: pointer; }
@@ -279,7 +295,7 @@ html[data-theme="dark"] .rh-card::after { box-shadow: inset 0 1px 0 rgba(255, 25
 .rh-filter { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; }
 .rh-groups { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px 28px; align-content: start; align-items: start; }
 .rh-group, .rh-nrow, .rh-filter > * { min-width: 0; }
-@container rhcard (min-width: 900px) { .rh-groups { grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); } }
+@container rhcard (min-width: 900px) { .rh-groups { grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); } .rh-groups > * { max-width: 720px; } }   /* rows stay readable when the card is very wide */
 .rh .rh-group-h { display: flex; align-items: center; gap: 8px; margin: 0 0 2px; padding: 0 4px; font-size: 12.5px; font-weight: 700; color: var(--m-text-2, var(--m-text-3)); }
 .rh-group-h i { width: 8px; height: 8px; border-radius: 50%; background: var(--m-primary); flex: none; }
 .rh-group.is-late .rh-group-h i { background: var(--rh-bad); }

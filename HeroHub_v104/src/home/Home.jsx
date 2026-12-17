@@ -20,6 +20,7 @@ import { useResource } from './data/resource.js';
 import { HOLIDAY_END, boardPriority, checksOut, weekJobs } from './data/loaders.js';
 import { firstName, greeting, ymd } from './util.js';
 import { SizeProvider, useSizes } from './sizes.jsx';
+import { useFill } from './fill.js';
 
 const stagger = { hidden: {}, show: { transition: { staggerChildren: 0.06, delayChildren: 0.04 } } };
 
@@ -73,6 +74,8 @@ export function Home() {
   // Week Pulse is revenue, so it only exists for people whose Jobs access covers the whole company.
   const jobs = useResource(signedIn && isManager ? weekJobs : null);
   const pulse = !!(isManager && jobs.data && jobs.data.can && jobs.data.all);
+  const [grid, setGrid] = useState(null);   // a state, not a ref: the grid only exists once someone is signed in
+  useFill(grid);
   if (!signedIn) return null;
   return (
     <LazyMotion features={domMax} strict>
@@ -82,8 +85,8 @@ export function Home() {
             <div className={'rh ' + (isManager ? 'rh-mgr' : 'rh-tech')}>
               <Top />
               <Hint />
-              {/* Source order is the reading order on a phone. On wider screens each card takes 4, 8 or 12 of 12 columns. */}
-              <m.div className="rh-grid" variants={stagger} initial="hidden" animate="show">
+              {/* Source order is the reading order on a phone. On wider screens each card takes 4, 8 or 12 of 12 columns; wide monitors fit more per row (home.css, fill.js). */}
+              <m.div ref={setGrid} className="rh-grid" variants={stagger} initial="hidden" animate="show">
                 {/* Hero Club Holiday Rush: managers only, gone on its own after Jan 5, 2027. */}
                 {isManager && ymd() <= HOLIDAY_END && <HolidayRush area="holiday" />}
                 {pulse && <WeekPulse area="pulse" />}
