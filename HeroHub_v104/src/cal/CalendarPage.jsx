@@ -8,6 +8,8 @@ import { go } from '../home/data/legacy.js';
 import { Button, Icon, Pills } from '../home/ui/index.jsx';
 import { ScheduleView, accent, lengthText, longDay, spanText, startsWord, useScheduleNav, useWidth } from '../home/ui/ScheduleView.jsx';
 import { firstName, fromYmd, plural } from '../home/util.js';
+import { Swatches } from './Swatches.jsx';
+import { openEvent, openWeather } from './sheets.js';
 
 const M = () => window.hqCalModel;
 const cal = () => window.hqCal;
@@ -44,18 +46,6 @@ function dayOf(k, d, show, mgr, src) {
     top.push({ id, title: (r.status === 'pending' ? 'Pending: ' : 'Out: ') + firstName(who), color: accent('off'), tone: r.status === 'pending' ? 'dashed' : 'off' });
   });
   return { top, items };
-}
-
-function Swatches({ value, onPick, hint }) {
-  const P = M().PAL, names = cal().colorNames || {};
-  return (
-    <div className="cp-sw">
-      <small>Color {hint}</small>
-      <div role="group" aria-label="Color">
-        {Object.keys(P).map(k => <button key={k} type="button" aria-pressed={k === value} aria-label={P[k][0] + (names[k] ? ': ' + names[k] : '')} title={P[k][0] + (names[k] ? ': ' + names[k] : '')} style={{ '--c': accent(k) }} onClick={() => onPick(k)} />)}
-      </div>
-    </div>
-  );
 }
 
 // What a manager can change without opening the full form: the times, the colour and the note.
@@ -192,7 +182,7 @@ export function CalendarPage() {
       note: e.note || '',
       extra: edit ? <QuickEdit key={e.id} e={e} timed={timed} /> : ol && mgr ? <div className="cp-edit"><Swatches value={ck} hint="(only you see it)" onPick={k => cal().save(e.id, { color: k })} /></div> : null,
       actions: ol ? [e.webLink && { label: 'Open in Outlook', href: e.webLink }].filter(Boolean)
-        : edit ? [{ label: 'Delete', kind: 'ghost', run: () => del(e, '\u201c' + (e.title || 'this event') + '\u201d') }, { label: 'Edit', run: () => window.addCompanyEvent && window.addCompanyEvent({ id: e.id }) }] : []
+        : edit ? [{ label: 'Delete', kind: 'ghost', run: () => del(e, '\u201c' + (e.title || 'this event') + '\u201d') }, { label: 'Edit', run: () => openEvent({ id: e.id }) }] : []
     };
   }
   async function del(e, what) {
@@ -213,9 +203,9 @@ export function CalendarPage() {
           onToday={nav.toToday} onStep={step} stepName={month ? 'Month' : nav.stepName} todayName={month ? 'This month' : nav.todayName}
           swapKey={nav.view + (month ? nav.sel.slice(0, 7) : nav.view === 'week' ? nav.mon : nav.sel)} cols={cols} detail={detail} hour={wide ? 58 : 52} nowMin={nav.nowMin}
           body={month ? <Month d={d} nav={nav} show={show} mgr={mgr} onDay={onDay} /> : null}
-          onSlot={mgr ? (k, min) => window.addCompanyEvent && window.addCompanyEvent({ date: k, start: hm(min) }) : null} slotName="Add an event"
+          onSlot={mgr ? (k, min) => openEvent({ date: k, start: hm(min) }) : null} slotName="Add an event"
           tabs={!wide && <Pills id="cal-days" label="Day" value={nav.sel} onChange={nav.pickDay} options={week.map(k => ({ id: k, label: fromYmd(k).toLocaleDateString('en-US', { weekday: 'narrow' }) + ' ' + fromYmd(k).getDate() }))} />}
-          actions={mgr && wide ? <span className="cp-acts"><Button kind="ghost" onClick={() => window.callWeatherDay && window.callWeatherDay()}>Weather call</Button><Button icon="plus" onClick={() => window.addCompanyEvent && window.addCompanyEvent({ date: nav.sel, start: '09:00' })}>Event</Button></span> : null} />
+          actions={mgr && wide ? <span className="cp-acts"><Button kind="ghost" onClick={() => openWeather()}>Weather call</Button><Button icon="plus" onClick={() => openEvent({ date: nav.sel, start: '09:00' })}>Event</Button></span> : null} />
         {(legend.length > 0 || mgr) && (
           <ul className="rh-sv-legend" aria-label="What the colors mean">
             {legend.map(k => <li key={k}><i style={{ background: accent(k) }} />{names[k]}</li>)}

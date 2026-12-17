@@ -290,8 +290,8 @@ const CASES = {
     const milesOpen = await p.locator('[data-rk-dialog="miles"]').count();
     // Add an item, then remove it (two presses).
     await p.getByRole('button', { name: 'Add item' }).first().click();
-    await p.waitForSelector('[data-rk-dialog="item"]', { timeout: 5000 });
-    await p.locator('[data-rk-dialog="item"] input').first().fill('Brake check');
+    await p.waitForSelector('[data-rk-dialog="item"]', { timeout: 5000 }); await p.waitForTimeout(400);
+    await p.locator('[data-rk-dialog="item"] input').first().fill('Brake check'); await p.waitForTimeout(400);
     await p.locator('[data-rk-dialog="item"] input[inputmode], [data-rk-dialog="item"] input[type=number]').first().fill('5000');
     await p.locator('.rk-dlg [data-rk-ok]').click(); await p.waitForTimeout(900);
     const added = await p.evaluate(() => { const r = [...document.querySelectorAll('#hq-trucks-root .rk-mtruck *')].find(e => e.children.length === 0 && e.textContent === 'Brake check'); return { open: !!document.querySelector('[data-rk-dialog="item"]'), shown: !!r, err: (document.querySelector('.rk-dlg [role=alert]') || {}).innerText || '' }; });

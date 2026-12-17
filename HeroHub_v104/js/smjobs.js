@@ -543,7 +543,43 @@
     var wd = ''; for(k = sp.from, i = 0; i < 7; i++, k = addDays(k, 1)) wd += '<div class="smj-mo-w" aria-hidden="true">' + fmtKey(k, { weekday: 'short' }) + '</div>';
     return '<section class="smj-cal smj-mo" aria-label="' + esc('Jobs in ' + titleFor('month')) + '"><div class="smj-scroll"><div class="smj-mo-in">' + wd + cells + '</div></div></section>';
   }
+  // The job sheet's content as plain data, no DOM: the React sheet (src/jobs/JobSheet.jsx) draws it. Text typed in
+  // ServiceMinder comes back raw (the sheet keeps **bold** and line breaks itself). Null when the job is not loaded.
+  function jobView(id){
+    var j = null; S.jobs.forEach(function(x){ if(String(x.id) === String(id)) j = x; });
+    if(!j || !can()) return null;
+    var t = Date.parse(j.start), c = j.cust || {}, str = function(x){ return String(x == null ? '' : x).trim(); };
+    var q = [c.street, c.city, c.zip].map(str).filter(Boolean).join(', ');
+    var hasPlace = !!(str(c.street) || str(c.city));
+    var hasTotal = j.total != null && isFinite(Number(j.total));
+    var seen = {}, looks = looksOf(j).map(function(k){ return LOOK[k] || 'Needs a look'; }).filter(function(l){ if(seen[l]) return false; seen[l] = 1; return true; });
+    return {
+      id: String(j.id),
+      title: fmtKey(jobDay(j) || S.mday, { weekday: 'long', month: 'long', day: 'numeric' }),
+      when: isFinite(t) ? clock(t) + (dur(j.dur) ? ', ' + dur(j.dur) : '') : '',
+      name: str(c.name) || 'No name',
+      addr: [c.street, c.city].map(str).filter(Boolean).join(', '),
+      map: q && hasPlace ? 'https://maps.google.com/?q=' + encodeURIComponent(q) : '',
+      tel: String(c.phone || '').replace(/\D/g, ''),
+      service: str(j.service),
+      lines: (Array.isArray(j.lines) ? j.lines : []).filter(function(l){ return l && l.name; }).map(function(l){ return { name: String(l.name), price: hasPrice(l.price) ? money(l.price) : '', desc: str(l.desc), notes: str(l.notes) }; }),
+      total: hasTotal ? money(j.total) : '',
+      custNotes: str(j.cust_notes),
+      intNotes: (Array.isArray(j.int_notes) ? j.int_notes : []).map(str).filter(Boolean),
+      cary: j.acct === 'cary', done: j.status === 3, canceled: isCanceled(j), looks: looks,
+      crew: agentsOf(j).map(function(a){ return str((a.kind === 'truck' && a.truck) || a.name); }).filter(Boolean)
+    };
+  }
+  // The React sheet when the Jobs page is on React (?jobs=new, the default); ?jobs=old keeps the sheet below.
+  function reactSheet(){ var g = window.hqJobsGrid; return g && g.openSheet && g.on && g.on() ? g : null; }
   function openSheet(id){
+    var g = reactSheet();
+    if(g && can() && jobView(id)){
+      if(S.sheet && !S.sheet.react){ try{ S.sheet.close(); }catch(e){} }
+      g.openSheet(String(id));
+      S.sheet = { react: true, close: function(){ g.closeSheet(); } };
+      return;
+    }
     var j = null; S.jobs.forEach(function(x){ if(String(x.id) === String(id)) j = x; });
     if(!j || !can() || !window.hhSheet) return;
     var el = document.createElement('div'); el.className = 'smj';
@@ -628,5 +664,5 @@
   window.hqSm = { get me(){ return can() ? S.me : null; }, can: can, refresh: refresh, open: open, jobsFor: jobsFor, clearCache: clearCache, previewAs: previewAs, stopPreview: stopPreview,
     syncTile: syncTile, syncRow: syncRow,
     // For the React day grid (src/jobs): open a job's sheet, and redraw the page once the grid has loaded.
-    openJob: function(id){ if(can()) openSheet(id); }, repaint: function(){ if(onPage()) render(); } };
+    openJob: function(id){ if(can()) openSheet(id); }, jobView: jobView, sheetClosed: function(){ if(S.sheet && S.sheet.react) S.sheet = null; }, repaint: function(){ if(onPage()) render(); } };
 })();

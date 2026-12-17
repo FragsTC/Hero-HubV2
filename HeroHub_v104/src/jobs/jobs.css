@@ -11,3 +11,32 @@
 .rh-sv-ev.is-cancel { background: color-mix(in srgb, var(--m-text) 4%, var(--m-surface)); box-shadow: inset 3px 0 0 color-mix(in srgb, var(--m-text) 30%, transparent); }
 .rh-sv-ev.is-cancel b { text-decoration: line-through; font-weight: 500; color: var(--m-text-3); }
 @media (max-width: 1179px) { .sj .rh-sv-grid { min-width: calc(var(--sv-gut) + var(--n) * 104px); } .sj .rh-sv { --sv-gut: 58px; } }
+
+/* Job sheet (React, src/jobs/JobSheet.jsx) on the shared sheet from src/checks/Sheet.jsx. sjs = sheet; not smj (legacy). */
+.sjs-layer .rc-x { display: inline-grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 8px; background: none; color: var(--m-text-2); cursor: pointer; }
+.sjs-layer .rc-x:hover { background: color-mix(in srgb, var(--m-text) 6%, transparent); }
+.sjs-layer .rc-sheet-foot a.rh-btn { text-decoration: none; }
+.sjs { display: flex; flex-direction: column; gap: 14px; }
+.sjs p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--m-text-2); overflow-wrap: anywhere; }
+.sjs-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.sjs-when { font-size: 14px; font-weight: 600; color: var(--m-text-2); font-variant-numeric: tabular-nums; }
+.sjs-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.sjs-chip { font-size: 12.5px; font-weight: 600; border-radius: 6px; padding: 3px 9px; white-space: nowrap; background: var(--m-primary-light); color: var(--m-on-tint-primary); }
+.sjs-chip.is-ok { background: var(--m-success-light); color: var(--m-on-tint-success); }
+.sjs-chip.is-warn { background: var(--m-warning-light); color: var(--m-on-tint-warning); }
+.sjs-chip.is-bad { background: var(--m-error-light); color: var(--m-on-tint-error); }
+.sjs-name { margin: 0 0 2px; font-size: 18px; font-weight: 700; letter-spacing: -.01em; color: var(--m-text); overflow-wrap: anywhere; }
+.sjs .sjs-svc { color: var(--m-text); font-weight: 500; }
+.sjs-lines { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border-radius: 10px; background: var(--m-surface-2); font-size: 14px; line-height: 1.5; color: var(--m-text-2); }
+.sjs-lr { display: flex; justify-content: space-between; gap: 12px; }
+.sjs-lr span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.sjs-lr span:last-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sjs .sjs-ld { margin: 2px 0 4px; padding-left: 10px; border-left: 2px solid var(--m-border-strong); color: var(--m-text); }
+.sjs-ld strong, .sjs-ld b, .sjs-notes strong { font-weight: 600; }
+.sjs-tot { font-weight: 600; color: var(--m-text); border-top: 1px solid var(--m-border); padding-top: 6px; }
+.sjs-notes { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border-radius: 10px; background: var(--m-primary-light); }
+.sjs-notes h4 { margin: 0; font-size: 13px; font-weight: 600; color: var(--m-on-tint-primary); }
+.sjs .sjs-notes p { color: var(--m-text); }
+.sjs-notes.is-int { background: var(--m-surface-2); }
+.sjs-notes.is-int h4 { color: var(--m-text-2); }
+.sjs .sjs-crew { font-size: 13px; color: var(--m-text-3); }

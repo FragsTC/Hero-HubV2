@@ -656,11 +656,65 @@
   var MINUS = '<svg class="hh-icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 12h12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
   var PLUS = '<svg class="hh-icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 6v12M6 12h12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
 
+  // ---------- saving an upsell (no DOM) ----------
+  // Used by the legacy dialog below and by the React log sheet (src/upsells/LogSheet.jsx through window.hqUpsellData).
+  // data: the record as the form built it (staff_id, employee, service, amount = the service part, customer, address,
+  // date, notes, rate, status, ...). picked: the products with qty > 0 ({ id, name, price, earn, qty }). place: where
+  // the units came from when the form asked ('' otherwise). Resolves with the record as stored (id, by, byName, at,
+  // product lines filled, amount = service + products); throws with a sentence to show when it can't save.
+  async function saveUpsell(data, picked, place){
+    data = Object.assign({}, data); picked = picked || [];
+    var uid = me().uid, name = me().username || '';
+    var amount = Number(data.amount) || 0;
+    var pTot = picked.reduce(function(t, p){ return t + (Number(p.qty) || 0) * (Number(p.price) || 0); }, 0);
+    if(picked.length){ data.products = picked.map(function(p){ return { product_id: p.id, qty: p.qty }; }); if(place) data.place = place; }
+    var id = null;
+    try{
+      // hub_upsell_log saves it, fills each product's name, price and pay as they are now, adds them to the amount
+      // and takes the units off the truck. Before the products migration has run, a service-only upsell is
+      // inserted directly as it always was.
+      var r = await HubDB.client.rpc('hub_upsell_log', { p_data: data });
+      if(r.error && rpcMissing(r.error) && !picked.length){
+        id = HubDB.newId();
+        r = await HubDB.client.from(TABLE).insert({ id: id, data: data });
+        if(r.error) throw r.error;
+      } else if(r.error) throw r.error;
+      else id = typeof r.data === 'string' ? r.data : (r.data && (r.data.id || r.data.hub_upsell_log)) || HubDB.newId();
+    }catch(ex){
+      var e = new Error(serverSays(ex) || (rpcMissing(ex) ? 'Products can’t be logged yet. Log the service on its own for now.' : 'That didn’t save. Check your signal and try again.'));
+      e.cause = ex; throw e;
+    }
+    // What the server stored, drawn now; the next load brings the record exactly as saved.
+    var pl = place || truckOf(data.staff_id) || '';
+    if(picked.length){
+      data.products = picked.map(function(p){ return { product_id: p.id, name: p.name, qty: p.qty, price: Number(p.price) || 0, earn: Number(p.earn) || 0, place: pl }; });
+      data.amount = Math.round((amount + pTot) * 100) / 100;
+      delete data.place;
+    }
+    data.id = id; data.by = uid; data.byName = name; data.at = new Date().toISOString();
+    // The React page and Home read again; the React page opens the month it was logged in.
+    try{ document.dispatchEvent(new CustomEvent('hq:upsells-changed', { detail: { month: String(data.date).slice(0, 7), id: id } })); document.dispatchEvent(new CustomEvent('hq:home-refresh')); }catch(e){}
+    return data;
+  }
+  // What the React log sheet needs from this file: the service list, products, trucks and the save above.
+  window.hqUpsellData = {
+    SERVICES: SERVICES.slice(), RATE: RATE, MAX_AMOUNT: MAX_AMOUNT,
+    loadProducts: loadProducts, photoUrl: photoUrl, truckOf: truckOf, truckNames: truckNames, parseMoney: parseMoney,
+    staff: function(){ return window.HubDB && HubDB.staffDirectory ? HubDB.staffDirectory().then(function(l){ return (l || []).filter(function(s){ return s.active !== false; }); }).catch(function(){ return []; }) : Promise.resolve([]); },
+    save: saveUpsell
+  };
+
   // ---------- log dialog ----------
   // What was sold: a service (with its amount) and / or products at their set price, picked with a stepper. The total
   // is the service plus the products. Products come off the truck of the person it's for; when they have no truck in
   // the Team Directory, or a manager logs it for someone else, "Came from" asks which truck (or the shop).
-  window.hqUpsellLog = async function(){
+  // With the React page on, the React sheet opens instead (window.hqUpsellLogSheet, set by src/upsells); this dialog
+  // stays for ?upsells=old and for the moment before the React page has loaded.
+  window.hqUpsellLog = function(){
+    if(reactOn() && typeof window.hqUpsellLogSheet === 'function') return window.hqUpsellLogSheet();
+    return legacyLog();
+  };
+  async function legacyLog(){
     var mgr = isManager(), uid = me().uid, name = me().username || '';
     var d = document.getElementById('up-dialog');
     if(!d){ d = document.createElement('div'); d.id = 'up-dialog'; d.className = 'sa-dialog'; d.hidden = true; document.body.appendChild(d); }
@@ -784,41 +838,22 @@
       var data = { staff_id: staff, employee: staffName, service: service, amount: amount, customer: customer, address: $('up-addr').value.trim(),
         date: $('up-date').value || dkey(new Date()), notes: $('up-notes').value.trim(), rate: RATE, status: mgr ? 'approved' : 'submitted', ts: Date.now() };
       if(mgr){ data.decidedBy = name; data.decidedAt = Date.now(); }
-      if(picked.length){ data.products = picked.map(function(p){ return { product_id: p.id, qty: qty[p.id] }; }); if(place) data.place = place; }
       var btn = d.querySelector('[data-save]'), label_ = btn.textContent; btn.disabled = true; btn.textContent = 'Saving…';
       try{
-        // hub_upsell_log saves it, fills each product's name, price and pay as they are now, adds them to the amount
-        // and takes the units off the truck. Before the products migration has run, a service-only upsell is
-        // inserted directly as it always was.
-        var id = null, r = await HubDB.client.rpc('hub_upsell_log', { p_data: data });
-        if(r.error && rpcMissing(r.error) && !picked.length){
-          id = HubDB.newId();
-          r = await HubDB.client.from(TABLE).insert({ id: id, data: data });
-          if(r.error) throw r.error;
-        } else if(r.error) throw r.error;
-        else id = typeof r.data === 'string' ? r.data : (r.data && (r.data.id || r.data.hub_upsell_log)) || HubDB.newId();
-        // What the server stored, drawn now; the next load brings the record exactly as saved.
-        var truck = truckOf(staff), pl = place || truck || '';
-        if(picked.length){
-          data.products = picked.map(function(p){ return { product_id: p.id, name: p.name, qty: qty[p.id], price: Number(p.price) || 0, earn: Number(p.earn) || 0, place: pl }; });
-          data.amount = Math.round((amount + pTotal()) * 100) / 100;
-          delete data.place;
-        }
-        data.id = id; data.by = uid; data.byName = name; data.at = new Date().toISOString();
-        if(Array.isArray(rows)) rows.unshift(data);
-        month = String(data.date).slice(0, 7); filter = 'all';
-        close(); render(); refreshGoal(data);
-        // The React page and Home read again; the React page opens the month it was logged in.
-        try{ document.dispatchEvent(new CustomEvent('hq:upsells-changed', { detail: { month: month, id: id } })); document.dispatchEvent(new CustomEvent('hq:home-refresh')); }catch(e){}
+        var sel = picked.map(function(p){ return { id: p.id, name: p.name, price: p.price, earn: p.earn, qty: qty[p.id] }; });
+        var saved = await saveUpsell(data, sel, place);
+        if(Array.isArray(rows)) rows.unshift(saved);
+        month = String(saved.date).slice(0, 7); filter = 'all';
+        close(); render(); refreshGoal(saved);
         if(picked.length) setTimeout(load, 800);
-        hhNotice(mgr ? 'Saved and approved. ' + staffName + ' earns ' + money2(earnsOf(data)) + '.' : 'Sent to a manager for approval. You’ll get a notification when it’s decided.', 'success');
+        hhNotice(mgr ? 'Saved and approved. ' + staffName + ' earns ' + money2(earnsOf(saved)) + '.' : 'Sent to a manager for approval. You’ll get a notification when it’s decided.', 'success');
         var first = document.querySelector('#up-body .up-item'); if(first) first.classList.add('is-new');
-      }catch(ex){ fail(serverSays(ex) || (rpcMissing(ex) ? 'Products can’t be logged yet. Log the service on its own for now.' : 'That didn’t save. Check your signal and try again.')); }
+      }catch(ex){ fail(ex.message); }
       btn.disabled = false; btn.textContent = label_;
     };
     d.hidden = false; document.body.classList.add('sa-dialog-open');
     setTimeout(function(){ var f = mgr ? $('up-staff') : $('up-svc'); if(f) f.focus(); }, 60);
-  };
+  }
 
   // ---------- events and wiring ----------
   document.addEventListener('click', function(e){

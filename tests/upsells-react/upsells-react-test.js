@@ -127,31 +127,126 @@ const CASES = {
     check(h1 === prev && !next, 'opened ' + h1 + ' (wanted ' + prev + '), next disabled ' + next);
     check(!d.errors.length, d.errors.join(' | '));
   },
-  // Managers set the team goal from the page; the goal block shows it.
+  // Managers set the team goal in a React sheet (no legacy sheet); the goal block shows it. A bad amount is refused in
+  // the sheet itself.
   async edit_goal(browser, base) {
     const d = await open(browser, base + '?demo');
-    await d.page.locator('[data-ru-goal-edit]').first().click(); await d.page.waitForTimeout(500);
+    await d.page.locator('[data-ru-goal-edit]').first().click(); await d.page.waitForTimeout(600);
+    const sheet = d.page.locator('.rc-layer.ru-goal-sheet');
+    const r0 = await d.page.evaluate(() => ({ legacy: document.querySelectorAll('.m3-sheet-f').length, focus: document.activeElement && document.activeElement.id }));
+    await d.page.locator('#ru-goal-amt').fill('abc');
+    await sheet.locator('button', { hasText: 'Save goal' }).click(); await d.page.waitForTimeout(300);
+    const bad = await sheet.locator('.rc-err').innerText().catch(() => '');
     await d.page.locator('#ru-goal-amt').fill('12345');
-    await d.page.locator('.m3-sheet-f button', { hasText: 'Save goal' }).click(); await d.page.waitForTimeout(1500);
+    await sheet.locator('button', { hasText: 'Save goal' }).click(); await d.page.waitForTimeout(1500);
     const txt = await d.page.locator('[data-ru-goal] .ru-goal-n').innerText();
+    const gone = await d.page.locator('.rc-layer.ru-goal-sheet').count();
     await d.close();
-    check(/of \$12,345/.test(txt), 'goal: ' + txt);
+    check(r0.legacy === 0 && r0.focus === 'ru-goal-amt', JSON.stringify(r0));
+    check(/dollars, like 3000/.test(bad), 'bad amount message: ' + bad);
+    check(/of \$12,345/.test(txt) && gone === 0, 'goal: ' + txt + ', sheet still open ' + gone);
     check(!d.errors.length, d.errors.join(' | '));
   },
-  // The log dialog (legacy) still opens from the top bar; a new upsell shows on the React page in its month.
+  // A tech logs an upsell from the top bar in the React sheet (the legacy dialog stays closed); it shows on the page in
+  // its month as waiting, and the stored record has the same fields the legacy dialog wrote.
   async log_upsell(browser, base) {
     const d = await open(browser, base + '?demo=tech');
     const w0 = await count(d.page, 'submitted');
-    await d.page.locator('button:visible', { hasText: 'Log an upsell' }).first().click(); await d.page.waitForTimeout(800);
-    await d.page.selectOption('#up-svc', 'Gutter cleaning');
-    await d.page.fill('#up-amt', '275');
-    await d.page.fill('#up-cust', 'Test Customer');
-    await d.page.fill('#up-addr', '1 Main St, Durham');
-    await d.page.locator('#up-dialog [data-save]').click(); await d.page.waitForTimeout(2000);
+    await d.page.locator('button:visible', { hasText: 'Log an upsell' }).first().click(); await d.page.waitForTimeout(700);
+    const legacy = await d.page.evaluate(() => { const x = document.getElementById('up-dialog'); return !!(x && !x.hidden); });
+    const sheet = d.page.locator('.rc-layer.ru-log');
+    check(await sheet.count() === 1 && !legacy, 'React log sheet open ' + await sheet.count() + ', legacy ' + legacy);
+    // Required fields are checked in order, in the sheet.
+    await sheet.locator('button', { hasText: 'Send for approval' }).click(); await d.page.waitForTimeout(200);
+    const e1 = await sheet.locator('[data-ru-log-err]').innerText();
+    await d.page.selectOption('#ru-log-svc', 'Gutter cleaning');
+    await d.page.fill('#ru-log-amt', '27x');
+    await sheet.locator('button', { hasText: 'Send for approval' }).click(); await d.page.waitForTimeout(200);
+    const e2 = await sheet.locator('[data-ru-log-err]').innerText();
+    await d.page.fill('#ru-log-amt', '275');
+    const pv = await sheet.locator('[data-ru-preview]').innerText();
+    await d.page.fill('#ru-log-cust', 'Test Customer');
+    await d.page.fill('#ru-log-addr', '1 Main St, Durham');
+    await sheet.locator('button', { hasText: 'Send for approval' }).click(); await d.page.waitForTimeout(2000);
     const w1 = await count(d.page, 'submitted');
-    const shown = await d.page.locator('#hq-up-root [data-ru-item]', { hasText: 'Gutter cleaning' }).filter({ hasText: 'Test Customer' }).count();
+    const row = d.page.locator('#hq-up-root [data-ru-item]', { hasText: 'Gutter cleaning' }).filter({ hasText: 'Test Customer' });
+    const shown = await row.count(), id = shown ? await row.first().getAttribute('data-ru-item') : '';
+    const data = id ? await d.page.evaluate(id => window.HubDB.client.from('hub_upsells').select('data').eq('id', id).then(r => r.data[0].data), id) : {};
+    const closed = await d.page.locator('.rc-layer.ru-log').count();
     await d.close();
-    check(w1 === w0 + 1 && shown === 1, 'waiting ' + w0 + '->' + w1 + ', shown ' + shown);
+    check(/Pick what you sold/.test(e1) && /dollars and cents/.test(e2), 'errors: ' + e1 + ' / ' + e2);
+    check(/You earn \$27\.50 \(10%\) once a manager approves it/.test(pv), 'preview: ' + pv);
+    check(w1 === w0 + 1 && shown === 1 && closed === 0, 'waiting ' + w0 + '->' + w1 + ', shown ' + shown + ', sheet open ' + closed);
+    check(data.status === 'submitted' && data.amount === 275 && data.service === 'Gutter cleaning' && data.address === '1 Main St, Durham' && data.rate === 0.1 && data.staff_id, JSON.stringify(data));
+    check(!d.errors.length, d.errors.join(' | '));
+  },
+  // A manager logs for someone else: "Who sold it?" lists the team, and it's saved approved for that person.
+  async log_for_someone(browser, base) {
+    const d = await open(browser, base + '?demo');
+    await d.page.evaluate(() => window.hqUpsellLog()); await d.page.waitForTimeout(900);
+    const sheet = d.page.locator('.rc-layer.ru-log');
+    const opts = await d.page.locator('#ru-log-staff option').allInnerTexts();
+    const other = await d.page.locator('#ru-log-staff option').evaluateAll(o => { const x = o.find(e => !/\(you\)/.test(e.textContent)); return x ? { v: x.value, t: x.textContent } : null; });
+    check(opts.length > 1 && other, 'staff options: ' + opts.join(', '));
+    await d.page.selectOption('#ru-log-staff', other.v);
+    await d.page.selectOption('#ru-log-svc', 'House washing');
+    await d.page.fill('#ru-log-amt', '400');
+    const pv = await sheet.locator('[data-ru-preview]').innerText();
+    await d.page.fill('#ru-log-cust', 'Mgr Customer');
+    await d.page.fill('#ru-log-addr', '2 Oak Ave, Cary');
+    await sheet.locator('button', { hasText: 'Save upsell' }).click(); await d.page.waitForTimeout(2000);
+    const row = d.page.locator('#hq-up-root [data-ru-item]', { hasText: 'Mgr Customer' });
+    const id = await row.first().getAttribute('data-ru-item');
+    const data = await d.page.evaluate(id => window.HubDB.client.from('hub_upsells').select('data').eq('id', id).then(r => r.data[0].data), id);
+    await d.close();
+    check(/They earn \$40\.00/.test(pv), 'preview: ' + pv);
+    check(data.status === 'approved' && data.staff_id === other.v && data.employee === other.t && data.amount === 400, JSON.stringify(data));
+    check(!d.errors.length, d.errors.join(' | '));
+  },
+  // The log sheet opens from another screen too (the quick action and the Leaderboard call window.hqUpsellLog), and
+  // Escape closes it.
+  async log_from_home(browser, base) {
+    const d = await open(browser, base + '?demo=tech');
+    await d.page.evaluate(() => window.goTo('dashboard')); await d.page.waitForTimeout(800);
+    await d.page.evaluate(() => window.hqUpsellLog()); await d.page.waitForTimeout(700);
+    const open1 = await d.page.locator('.rc-layer.ru-log').count();
+    const focus = await d.page.evaluate(() => document.activeElement && document.activeElement.id);
+    await d.page.keyboard.press('Escape'); await d.page.waitForTimeout(600);
+    const open2 = await d.page.locator('.rc-layer.ru-log').count();
+    await d.close();
+    check(open1 === 1 && open2 === 0, 'open ' + open1 + ', after Escape ' + open2);
+    check(focus === 'ru-log-svc', 'focus went to ' + focus);
+    check(!d.errors.length, d.errors.join(' | '));
+  },
+  // Products: the stepper adds units, the preview adds them to the total, and "None, products only" hides the amount.
+  async log_products(browser, base) {
+    const d = await open(browser, base + '?demo=tech');
+    await d.page.evaluate(() => window.hqUpsellLog()); await d.page.waitForTimeout(1200);
+    const n = await d.page.locator('.rc-layer.ru-log .ru-p').count();
+    if (!n) { await d.close(); console.log('     (demo has no products; skipped)'); return; }
+    await d.page.selectOption('#ru-log-svc', '__none');
+    const amtGone = await d.page.locator('#ru-log-amt').count();
+    const p = d.page.locator('.rc-layer.ru-log .ru-p').first();
+    await p.locator('[data-ru-inc]').click(); await p.locator('[data-ru-inc]').click(); await d.page.waitForTimeout(300);
+    const r = await p.evaluate(li => ({ on: li.classList.contains('is-on'), n: li.querySelector('.ru-step-n').textContent.trim() }));
+    const pv = await d.page.locator('[data-ru-preview]').innerText();
+    await d.close();
+    check(amtGone === 0 && r.on && r.n === '2' && /Total \$/.test(pv), JSON.stringify({ amtGone, r, pv }));
+    check(!d.errors.length, d.errors.join(' | '));
+  },
+  // When the clipboard is refused, "Copy for payroll" shows the text in a React sheet, selected, with no browser prompt.
+  async copy_fallback(browser, base) {
+    const d = await open(browser, base + '?demo');
+    let dialog = false; d.page.on('dialog', g => { dialog = true; g.dismiss(); });
+    await d.page.evaluate(() => { Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error('no')) }, configurable: true }); });
+    await d.page.locator('[data-ru-copy]').click(); await d.page.waitForTimeout(700);
+    const r = await d.page.evaluate(() => { const t = document.getElementById('ru-copy-text'); return t ? { text: t.value, sel: t.selectionEnd - t.selectionStart, len: t.value.length } : null; });
+    await d.page.locator('.rc-layer.ru-copy-sheet button', { hasText: 'Done' }).click(); await d.page.waitForTimeout(500);
+    const gone = await d.page.locator('.rc-layer.ru-copy-sheet').count();
+    await d.close();
+    check(!dialog, 'a browser prompt opened');
+    check(r && /^Upsell commission, /.test(r.text) && /Total: \$/.test(r.text) && r.sel === r.len, JSON.stringify(r));
+    check(gone === 0, 'copy sheet did not close');
     check(!d.errors.length, d.errors.join(' | '));
   },
   // Phones: one column, summary first, then the list; nothing wider than the screen.
@@ -167,12 +262,15 @@ const CASES = {
     check(!r.wide, 'the page scrolls sideways on a phone');
     check(!d.errors.length, d.errors.join(' | '));
   },
-  // ?upsells=old brings back the legacy page on this device, and ?upsells=new turns the React page on again.
+  // ?upsells=old brings back the legacy page on this device, and its legacy log dialog (no React sheet).
   async fallback_old(browser, base) {
     const d = await open(browser, base + '?demo&upsells=old');
     const old = await d.page.evaluate(() => ({ react: !!document.getElementById('hq-up-root'), legacy: document.querySelectorAll('#up-body .up-grid, #up-body .pgm').length, saved: localStorage.getItem('hq-upsells') }));
+    await d.page.evaluate(() => window.hqUpsellLog()); await d.page.waitForTimeout(900);
+    const dlg = await d.page.evaluate(() => { const x = document.getElementById('up-dialog'); return { legacy: !!(x && !x.hidden), sheet: document.querySelectorAll('.rc-layer.ru-log').length }; });
     await d.close();
     check(!old.react && old.legacy > 0 && old.saved === 'old', JSON.stringify(old));
+    check(dlg.legacy && !dlg.sheet, 'log dialog: ' + JSON.stringify(dlg));
     check(!d.errors.length, d.errors.join(' | '));
   }
 };

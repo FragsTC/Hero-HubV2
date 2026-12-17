@@ -1,0 +1,39 @@
+/* Calendar sheets (src/cal/EventSheet.jsx, WeatherSheet.jsx). The sheet, fields and buttons are the shared ones in
+   checks.css; this adds the select, the All day switch, the chips and the colour row. */
+.ce-form .rc-field select { width: 100%; box-sizing: border-box; min-height: 44px; padding: 0 12px; border-radius: var(--m-radius-sm, 10px); border: 1px solid var(--m-border-strong);
+  background: var(--m-surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23778194' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center;
+  appearance: none; -webkit-appearance: none; padding-right: 38px; color: var(--m-text); font: 15px var(--m-font); }
+.ce-form .rc-field select:focus { outline: 2px solid var(--m-primary); outline-offset: -1px; border-color: transparent; }
+.ce-form .rc-field [aria-invalid="true"] { border-color: var(--rh-bad); }
+.ce-form .ce-opt { font-style: normal; font-weight: 500; color: var(--m-text-3); }
+.ce-help { margin: 0; font-size: 12.5px; color: var(--m-text-3); }
+.ce-form .rh-reveal-in { padding: 0; gap: 0; }
+
+/* All day: a switch row. The knob moves with transform only. */
+.ce-switch { position: relative; display: flex; align-items: center; justify-content: space-between; min-height: 44px; font-size: 14px; font-weight: 600; color: var(--m-text-2); cursor: pointer; }
+.ce-switch input { position: absolute; right: 0; width: 44px; height: 26px; margin: 0; opacity: 0; cursor: pointer; }
+.ce-switch i { position: relative; flex: none; width: 44px; height: 26px; border-radius: 13px; background: color-mix(in srgb, var(--m-text) 18%, var(--m-surface)); transition: background-color .18s; pointer-events: none; }
+.ce-switch i::after { content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(10, 18, 30, .25); transition: transform .2s cubic-bezier(.2, .8, .2, 1); }
+.ce-switch input:checked + i { background: var(--m-primary); }
+.ce-switch input:checked + i::after { transform: translateX(18px); }
+.ce-switch input:focus-visible + i { outline: 2px solid var(--m-primary); outline-offset: 2px; }
+.ce-switch input:disabled, .ce-switch input:disabled + i { cursor: default; opacity: .6; }
+
+/* Chips: people on an event, reasons for a weather call. */
+.ce-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.ce-chip { position: relative; isolation: isolate; display: inline-flex; align-items: center; min-height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--m-border-strong);
+  background: var(--m-surface); color: var(--m-text); font: 500 13.5px var(--m-font); cursor: pointer; transition: background-color .15s, border-color .15s, color .15s; }
+.ce-chip:hover { background: color-mix(in srgb, var(--m-text) 4%, var(--m-surface)); }
+.ce-chip:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 1px; }
+.ce-chip[aria-pressed="true"] { border-color: var(--m-primary); background: var(--m-primary-light); color: var(--m-primary-text); font-weight: 600; }
+.ce-chip[aria-checked="true"] { border-color: var(--m-primary); color: var(--m-primary-text); font-weight: 600; }
+.ce-chip-on { position: absolute; inset: -1px; z-index: -1; border-radius: 8px; background: var(--m-primary-light); }
+
+/* Colours */
+.ce-color .cp-sw small { font-size: 13px; font-weight: 600; color: var(--m-text-2); }
+.ce-color .cp-sw button { width: 30px; height: 30px; border-radius: 8px; }
+.ce-color .cp-sw div { gap: 8px; }
+
+/* Delete sits on the left, away from Save. */
+.ce-layer .rc-sheet-foot .ce-del { margin-right: auto; color: var(--m-on-tint-error, var(--rh-bad)); }
+@media (prefers-reduced-motion: reduce) { .ce-switch i, .ce-switch i::after, .ce-chip { transition: none; } }
