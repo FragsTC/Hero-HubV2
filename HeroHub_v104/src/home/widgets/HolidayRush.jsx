@@ -73,6 +73,8 @@ const DRIFT = svgUrl('<svg xmlns="http://www.w3.org/2000/svg" width="1120" heigh
   '<path d="M0 672 C 140 642, 260 692, 420 667 S 700 642, 860 672 S 1040 687, 1120 662 L1120 740 L0 740 Z" fill="url(#d)"/>' +
   '<path d="M0 708 C 160 692, 300 726, 480 706 S 780 696, 1120 710 L1120 740 L0 740 Z" fill="url(#d2)" opacity=".8"/>' +
   '<path d="M0 672 C 140 642, 260 692, 420 667 S 700 642, 860 672 S 1040 687, 1120 662" fill="none" stroke="#FFF" stroke-width="2" opacity=".9" vector-effect="non-scaling-stroke"/></svg>');
+// The red field sits on .hr-bg, which stops above the snow, so no red shows at the card's rounded bottom corners.
+const FIELD = 'radial-gradient(120% 95% at 28% 8%, #C8183A 0%, #9A0E27 38%, #5E0716 78%, #3A030C 100%)';
 // Twine looped through the tag's grommet, hanging with gravity.
 const TWINE = svgUrl('<svg xmlns="http://www.w3.org/2000/svg" width="80" height="110" viewBox="0 0 80 110">' +
   '<path d="M9 4 C 22 2, 34 8, 38 26 C 42 46, 36 66, 42 92" fill="none" stroke="#C9A36A" stroke-width="2.2" stroke-linecap="round"/>' +
@@ -182,7 +184,7 @@ export function HolidayRush({ area }) {
 
   return (
     <Card area={area} title="Holiday Rush" label="Hero Club Holiday Rush" className={'hr' + (edit ? ' is-edit' : '') + (live ? '' : ' is-still')}>
-      <div className="hr-bg" aria-hidden="true" style={{ backgroundImage: GLOW }} />
+      <div className="hr-bg" aria-hidden="true" style={{ backgroundImage: GLOW + ', ' + FIELD }} />
       <div className="hr-snow hr-anim" aria-hidden="true">
         {FAR.map((f, j) => (
           <span key={j} className="hr-fall" style={{ left: f.left + '%', animationDuration: f.dur + 's', animationDelay: f.delay + 's' }}>

@@ -13,7 +13,7 @@
 @keyframes hr-sway { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
 
 .rh-card.hr { --hr-h: 900px; padding: 0; gap: 0; color: #FFFFFF; border: 0; min-height: 560px; font-family: Inter, system-ui, sans-serif;
-  background: radial-gradient(120% 95% at 28% 8%, #C8183A 0%, #9A0E27 38%, #5E0716 78%, #3A030C 100%);
+  background: none;
   box-shadow: 0 2px 0 rgba(255, 255, 255, .08) inset, 0 24px 48px rgba(60, 0, 12, .32), 0 6px 14px rgba(60, 0, 12, .22); }
 .rh-card.hr::after, .rh-card.hr > .rh-card-tex, .rh-card.hr > .rh-card-flash { display: none; }
 /* The usual card header only shows while sizes are being picked. */
@@ -22,7 +22,8 @@
 .rh-card.hr.is-edit > .rh-card-head h2 { color: #2A1114; }
 .rh-card.hr > .rh-stale { position: relative; z-index: 6; margin: 0 24px 12px; color: #FFE3E8; }
 
-.hr-bg { position: absolute; inset: 0; background-size: 100% 100%; pointer-events: none; }
+/* Stops 50px above the bottom: the snow drift (solid from about 70px up) is the only layer at the bottom edge and corners. */
+.hr-bg { position: absolute; inset: 0 0 50px 0; background-size: 100% 100%; pointer-events: none; }
 .hr-drift { position: absolute; left: 0; right: 0; bottom: 0; height: 110px; background-size: 100% 100%; pointer-events: none; z-index: 1; }
 
 /* Snow */
