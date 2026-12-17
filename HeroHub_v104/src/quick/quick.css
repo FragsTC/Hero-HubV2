@@ -47,3 +47,6 @@ body.fm-print .qb, body.hq-calc-full .qb { display: none !important; }
   color: var(--m-text, #1C2B3F); font: 500 14px var(--m-font, inherit); }
 .qs .qs-reset:disabled { opacity: .5; cursor: default; }
 .qs .qs-pages { border-bottom: 0; padding-bottom: 6px; }
+
+/* The Quick button replaces the + : the side dock's + steps aside too (js/m3.js hides the phone + and the rail +). */
+body.hq-qb-on .hq-dk-act [data-dk-act="add"] { display: none; }
