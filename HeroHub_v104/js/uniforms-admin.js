@@ -17,6 +17,11 @@
   var toast = function(m, k){ if(typeof window.hhToast === 'function') window.hhToast(m, k); };
   var fmt = function(n){ return window.hqUniforms ? window.hqUniforms.fmt(n) : '$' + Number(n || 0).toFixed(2); };
   function isAdmin(){ return !!(window.authUser && window.authUser.role === 'admin'); }
+  // The React page (src/uniforms, html.hq-runiforms) draws the admin tabs and dialogs; this file keeps the catalog data
+  // and its saves (window.hqUniformAdmin below) and says hq:uniforms-changed when there is something new to draw.
+  function reactOn(){ return document.documentElement.classList.contains('hq-runiforms'); }
+  var sayT = null;
+  function say(){ if(sayT) return; sayT = setTimeout(function(){ sayT = null; try{ document.dispatchEvent(new CustomEvent('hq:uniforms-changed')); }catch(e){} }, 0); }
   function root(){ return document.getElementById('uni-admin-root'); }
   async function safe(p){ try{ return await p; }catch(e){ return { data: null, error: { message: e && e.message || 'Could not reach the server.' } }; } }
   function errText(res){ return res && res.error ? (res.error.message || 'Something went wrong') : ''; }
@@ -57,6 +62,7 @@
   })();
 
   function render(){
+    if(reactOn()){ say(); return; }
     var r = root(); if(!r) return;
     if(!isAdmin()){ r.innerHTML = ''; mountedFor = null; return; }
     bind(r);
@@ -72,6 +78,7 @@
     renderPanel();
   }
   function renderPanel(){
+    if(reactOn()){ say(); return; }
     var p = document.getElementById('uni-admin-panel'); if(!p) return;
     p.setAttribute('aria-labelledby', 'uni-tab-' + current);
     var t = tabById(current) || TABS[0]; current = t.id;
@@ -120,6 +127,7 @@
       else { cat.items = sortItems(res.data || []); cat.err = ''; }
       cat.loaded = true;
       if(current === 'catalog') renderPanel();
+      say();
       loadThumbs();
     })().finally(function(){
       cat.loading = null;
@@ -136,7 +144,7 @@
   async function signed(path){
     if(thumbUrl(path)) return thumbUrl(path);
     var url = ''; try{ url = await HubDB.fileUrl(BUCKET, path); }catch(e){}
-    if(url) thumbs[path] = { url: url, exp: Date.now() + 50 * 60 * 1000 };
+    if(url){ thumbs[path] = { url: url, exp: Date.now() + 50 * 60 * 1000 }; say(); }
     return url;
   }
   function loadThumbs(){
@@ -261,7 +269,9 @@
     renderPanel(); refresh();
   }
   async function removeItem(it){
-    var ok = await confirmAsk({ title: 'Delete item', message: 'Delete ' + it.name + '? Past orders keep their details.', ok: 'Delete', danger: true });
+    var ok = reactOn() && typeof window.hqConfirm === 'function'
+      ? await window.hqConfirm('Delete ' + it.name + '? Past orders keep their details.', { title: 'Delete item', ok: 'Delete', danger: true })
+      : await confirmAsk({ title: 'Delete item', message: 'Delete ' + it.name + '? Past orders keep their details.', ok: 'Delete', danger: true });
     if(!ok) return;
     cat.busy[it.id] = true; renderPanel();
     var res = await safe(HubDB.client.from(TABLE).delete().eq('id', it.id)), err = errText(res);
@@ -415,6 +425,20 @@
     if(isNewOpt(sel)){ row.hidden = false; var n = document.getElementById('uni-f-cat-name'); if(n){ n.value = ''; n.focus(); } }
     else { row.hidden = true; ed.cat = sel.value; }
   }
+  // Adds a name to the managed list (saved to settings). Resolves { name } (the stored spelling) or { error }.
+  async function addCategory(name){
+    name = String(name || '').trim();
+    var list = catList(), err = catNameError(name), existing = list.filter(function(c){ return sameCat(c, name); })[0];
+    if(!err && !existing && list.length >= MAX_CATS) err = 'You can have up to ' + MAX_CATS + ' categories.';
+    if(err) return { error: err };
+    if(existing) return { name: existing };
+    var next = list.concat([name]), res = await saveCatList(next), e2 = errText(res);
+    if(e2) return { error: 'Couldn’t add the category: ' + e2 };
+    cats.list = next; say();
+    toast(name + ' added to categories');
+    if(window.hqUniforms && typeof hqUniforms.load === 'function') hqUniforms.load().catch(function(){});
+    return { name: name };
+  }
   // Adds the typed name to the managed list (saved to settings) and selects it.
   async function addNewCat(){
     var sel = document.getElementById('uni-f-category'), input = document.getElementById('uni-f-cat-name'), btn = document.getElementById('uni-f-cat-add');
@@ -525,6 +549,28 @@
     mine.saving = true;
     btn.disabled = true; btn.classList.add('m-busy');
     d.querySelectorAll('[data-uni-item-close]').forEach(function(b){ b.disabled = true; });
+    try{
+      await saveCore(mine, v);
+      closeEditor();
+      toast(mine.isNew ? v.name + ' added' : v.name + ' saved');
+      renderPanel();
+      refresh();
+    }catch(e){
+      if(ed === mine){
+        errEl.textContent = 'Couldn’t save: ' + (e && e.message || 'Something went wrong'); errEl.hidden = false;
+      } else toast('Couldn’t save ' + v.name + ': ' + (e && e.message), 'error');
+    }finally{
+      mine.saving = false;
+      if(ed === mine){
+        btn.disabled = false; btn.classList.remove('m-busy');
+        d.querySelectorAll('[data-uni-item-close]').forEach(function(b){ b.disabled = false; });
+      }
+    }
+  }
+  // Uploads the picked mockups, writes the row and removes files no longer used. Throws on failure (after removing what
+  // it uploaded). mine = { id, isNew, front: side, back: side } as in the editor; v = the checked row values.
+  // Used by the dialog above and by the React page (hqUniformAdmin.saveItem).
+  async function saveCore(mine, v){
     var uploaded = null, uploadedBack = null, fr = mine.front, bk = mine.back;
     try{
       var blob = fr.blobP ? await fr.blobP : null, backBlob = bk.blobP ? await bk.blobP : null;
@@ -557,24 +603,35 @@
       // Previews are kept as the thumbnails until signed links replace them.
       if(uploaded && fr.preview){ thumbs[uploaded] = { url: fr.preview, exp: Date.now() + 50 * 60 * 1000 }; fr.preview = null; }
       if(uploadedBack && bk.preview){ thumbs[uploadedBack] = { url: bk.preview, exp: Date.now() + 50 * 60 * 1000 }; bk.preview = null; }
-      closeEditor();
-      toast(mine.isNew ? v.name + ' added' : v.name + ' saved');
       if(mine.isNew) cat.items.push(Object.assign({ image_path: uploaded, back_image_path: uploadedBack }, row));
       else Object.assign(itemById(mine.id) || {}, v);
-      renderPanel();
-      refresh();
+      say();
     }catch(e){
       removeFiles([uploaded, uploadedBack]);   // the row doesn't point at them
-      if(ed === mine){
-        errEl.textContent = 'Couldn’t save: ' + (e && e.message || 'Something went wrong'); errEl.hidden = false;
-      } else toast('Couldn’t save ' + v.name + ': ' + (e && e.message), 'error');
-    }finally{
-      mine.saving = false;
-      if(ed === mine){
-        btn.disabled = false; btn.classList.remove('m-busy');
-        d.querySelectorAll('[data-uni-item-close]').forEach(function(b){ b.disabled = false; });
-      }
+      throw e;
     }
+  }
+  // The React item sheet's save. o = { item (null for a new one), name, category, description, price, sizes (text),
+  // front: Blob | null, back: Blob | null, clearBack: bool }. Checks the values the same way as the dialog; resolves
+  // { errors: { field: message } } when something is wrong, else saves (throws when the save fails) and resolves {}.
+  async function saveItemData(o){
+    var errors = {}, name = String(o.name || '').trim(), category = String(o.category || '').trim(), desc = String(o.description || '').trim();
+    var priceRaw = String(o.price == null ? '' : o.price).trim(), price = Number(priceRaw), sz = parseSizes(o.sizes);
+    if(!name) errors.name = 'Enter a name.'; else if(name.length > 80) errors.name = 'Keep the name to 80 characters or fewer.';
+    if(category.length > MAX_CAT) errors.category = 'Keep the category to ' + MAX_CAT + ' characters or fewer.';
+    if(desc.length > 300) errors.desc = 'Keep the description to 300 characters or fewer.';
+    if(priceRaw === '' || !isFinite(price) || price < 0) errors.price = 'Enter a price of $0.00 or more.';
+    else if(price > MAX_PRICE) errors.price = 'That price is too high.';
+    if(sz.error) errors.sizes = sz.error;
+    if(Object.keys(errors).length) return { errors: errors };
+    var it = o.item || null;
+    var mine = { id: it ? it.id : newId(), isNew: !it,
+      front: { old: it ? it.image_path || null : null, blobP: o.front ? Promise.resolve(o.front) : null, preview: o.front ? URL.createObjectURL(o.front) : null, cleared: false },
+      back: { old: it ? it.back_image_path || null : null, blobP: o.back ? Promise.resolve(o.back) : null, preview: o.back ? URL.createObjectURL(o.back) : null, cleared: !o.back && !!o.clearBack } };
+    try{ await saveCore(mine, { name: name, category: category, description: desc, price: Math.round(price * 100) / 100, sizes: sz.sizes }); }
+    catch(e){ ['front', 'back'].forEach(function(k){ if(mine[k].preview) URL.revokeObjectURL(mine[k].preview); }); throw e; }
+    refresh();
+    return {};
   }
 
   // ---------- category manager ----------
@@ -689,31 +746,11 @@
     });
     if(errs.length){ mgrList('.uni-catm-name[aria-invalid="true"]'); mgrError(errs[0]); return; }
     var names = m.rows.map(function(r){ return r.name.trim(); });
-    // Item updates: earlier failures first, then renames and deletions.
-    var ops = m.retry.slice();
-    m.rows.forEach(function(r){ if(r.orig && r.orig !== r.name.trim()) ops.push({ from: r.orig, to: r.name.trim() }); });
-    m.deleted.forEach(function(c){ ops.push({ from: c, to: '' }); });
-    // A rename onto a name another rename/delete is moving away from would merge them: move those through a temporary name first.
-    var froms = ops.map(function(o){ return o.from; }), staged = [], finals = [];
-    ops.forEach(function(o, k){
-      if(o.to && froms.indexOf(o.to) >= 0){ var tmp = '\u2060' + o.to.slice(0, MAX_CAT - 8) + '~' + k; staged.push({ from: o.from, to: tmp }); finals.push({ from: tmp, to: o.to }); }
-      else staged.push(o);
-    });
-    ops = staged.concat(finals);
+    var ops = catOps(m);
     var d = document.getElementById('uni-cat-dialog'), btn = d.querySelector('#uni-catm-save');
     m.saving = true; btn.disabled = true; btn.classList.add('m-busy'); mgrError('');
     d.querySelectorAll('[data-uni-cat-close]').forEach(function(b){ b.disabled = true; });
-    var res = await saveCatList(names), err = errText(res), failed = [];
-    if(!err){
-      cats.list = names;
-      // The list is saved: rows now start from their new names; only failed item updates are kept for a retry.
-      m.rows.forEach(function(r){ r.orig = r.name.trim(); }); m.deleted = [];
-      for(var k = 0; k < ops.length; k++){
-        var o = ops[k], r2 = await safe(HubDB.client.from(TABLE).update({ category: o.to }).eq('category', o.from)), e2 = errText(r2);
-        if(e2) failed.push({ op: o, msg: e2 });
-      }
-      m.retry = failed.map(function(f){ return f.op; });
-    }
+    var out = await saveCatsCore(m, names, ops), err = out.err, failed = out.failed;
     m.saving = false;
     if(mgr === m){
       btn.disabled = false; btn.classList.remove('m-busy');
@@ -724,6 +761,55 @@
     if(failed.length){ if(mgr === m) mgrError('The list is saved, but some items weren’t updated: ' + failed[0].msg + ' Press Save to try again.'); return; }
     toast('Categories saved');
     if(mgr === m) closeMgr();
+  }
+  // Renames and deletions as item updates, earlier failures first. A rename onto a name another rename/delete is moving
+  // away from would merge them: those move through a temporary name first.
+  function catOps(m){
+    var ops = m.retry.slice();
+    m.rows.forEach(function(r){ if(r.orig && r.orig !== r.name.trim()) ops.push({ from: r.orig, to: r.name.trim() }); });
+    m.deleted.forEach(function(c){ ops.push({ from: c, to: '' }); });
+    var froms = ops.map(function(o){ return o.from; }), staged = [], finals = [];
+    ops.forEach(function(o, k){
+      if(o.to && froms.indexOf(o.to) >= 0){ var tmp = '\u2060' + o.to.slice(0, MAX_CAT - 8) + '~' + k; staged.push({ from: o.from, to: tmp }); finals.push({ from: tmp, to: o.to }); }
+      else staged.push(o);
+    });
+    return staged.concat(finals);
+  }
+  // Saves the list, then updates the items. m = { rows: [{ orig, name }], deleted: [names], retry: [ops] }; on return
+  // the rows start from their new names and m.retry holds only the item updates that failed. -> { err, failed }
+  async function saveCatsCore(m, names, ops){
+    var res = await saveCatList(names), err = errText(res), failed = [];
+    if(!err){
+      cats.list = names;
+      // The list is saved: rows now start from their new names; only failed item updates are kept for a retry.
+      m.rows.forEach(function(r){ r.orig = r.name.trim(); }); m.deleted = [];
+      for(var k = 0; k < ops.length; k++){
+        var o = ops[k], r2 = await safe(HubDB.client.from(TABLE).update({ category: o.to }).eq('category', o.from)), e2 = errText(r2);
+        if(e2) failed.push({ op: o, msg: e2 });
+      }
+      m.retry = failed.map(function(f){ return f.op; });
+      say();
+    }
+    return { err: err, failed: failed };
+  }
+  // The React categories sheet's save. m as above (the sheet keeps it between tries). Resolves { error } or
+  // { failed: message } (the list saved, some items not: Save again retries them) or {} when all is done.
+  async function saveCategories(m){
+    var seen = {}, errs = [];
+    m.rows.forEach(function(r){
+      var name = String(r.name || '').trim(), e = catNameError(name);
+      if(!e && seen[name.toLowerCase()]) e = name + ' is in the list twice.';
+      r.bad = !!e; if(e) errs.push(e);
+      seen[name.toLowerCase()] = true;
+    });
+    if(errs.length) return { error: errs[0] };
+    var names = m.rows.map(function(r){ return r.name.trim(); });
+    var out = await saveCatsCore(m, names, catOps(m));
+    if(!out.err) refresh();
+    if(out.err) return { error: 'Couldn’t save the categories: ' + out.err };
+    if(out.failed.length) return { failed: 'The list is saved, but some items weren’t updated: ' + out.failed[0].msg + ' Press Save to try again.' };
+    toast('Categories saved');
+    return {};
   }
 
   // ---------- events ----------
@@ -765,6 +851,7 @@
 
   // The staff view tells us when it (re)loads: mount for admins, clear for everyone else, refresh the catalog.
   function onStaffChange(){
+    if(reactOn()){ if(isAdmin() && cat.loaded) loadItems(); say(); return; }
     var r = root(); if(!r) return;
     if(!isAdmin()){ if(r.innerHTML) r.innerHTML = ''; mountedFor = null; return; }
     if(mountedFor !== (window.authUser.uid || 'admin') || !r.querySelector('.uni-admin')) render();
@@ -789,6 +876,18 @@
     addItem: function(){ selectTab('catalog'); openEditor(null); },
     get categories(){ return catList(); },
     reloadCatalog: loadItems,
-    parseSizes: parseSizes
+    parseSizes: parseSizes,
+    // For the React page (src/uniforms): data and saves only, no drawing.
+    isAdmin: isAdmin,
+    catalog: function(){ return { items: cat.items, loaded: cat.loaded && cat.uid === (window.authUser && window.authUser.uid), err: cat.err, busy: Object.assign({}, cat.busy) }; },
+    loadCatalog: function(){ var u = window.authUser && window.authUser.uid; if(cat.uid !== u){ cat.uid = u; cat.items = []; cat.loaded = false; } return loadItems(); },
+    thumb: thumbUrl, sign: signed,
+    sizesText: sizesText, sizesSummary: sizesSummary,
+    shrink: shrink, saveItem: saveItemData,
+    setActive: function(id, active){ var it = itemById(id); return it ? setActive(it, active) : Promise.resolve(); },
+    move: function(id, dir){ var it = itemById(id); return it ? move(it, dir) : Promise.resolve(); },
+    remove: function(id){ var it = itemById(id); return it ? removeItem(it) : Promise.resolve(); },
+    addCategory: addCategory, saveCategories: saveCategories, catNameError: catNameError,
+    MAX_CAT: MAX_CAT, MAX_CATS: MAX_CATS
   };
 })();
