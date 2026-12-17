@@ -70,7 +70,7 @@ html[data-season="christmas"] body.hh-desktop-ui .sd.is-mini { left: calc(var(--
 /* Phones and the Duo: the left edge and the dark tab bar move in too. */
 @media (max-width: 1023px) {
   html[data-season="christmas"] body { padding-left: var(--xm-frame) !important; }
-  html[data-season="christmas"] body .m3-nav.md-pillnav { bottom: calc(14px + var(--xm-frame) + env(safe-area-inset-bottom, 0px)); left: calc(12px + var(--xm-frame)); right: calc(12px + var(--xm-frame)); }
+  html[data-season="christmas"] body:not(.hq-side) .m3-nav.md-pillnav { bottom: calc(14px + var(--xm-frame) + env(safe-area-inset-bottom, 0px)); left: calc(12px + var(--xm-frame)); right: calc(12px + var(--xm-frame)); }
 }
 
 /* ---------- sidebar: red velvet with a gold edge ---------- */
@@ -100,8 +100,8 @@ html[data-season="christmas"] .m-avatar { background: #0F3B27; color: #F5C542; }
 
 /* ---------- phone tab bar: evergreen with a gold edge ---------- */
 @media (max-width: 1023px) {
-  html[data-season="christmas"] body .m3-nav.md-pillnav, html[data-season="christmas"][data-theme="dark"] body .m3-nav.md-pillnav { background: #0F3B27; box-shadow: 0 0 0 2px #F5C542 inset, 0 12px 30px rgba(15, 59, 39, .35); }
-  html[data-season="christmas"] body .m3-nav.md-pillnav .m3-nav-badge { background: #C8183A; box-shadow: 0 0 0 2px #0F3B27; }
+  html[data-season="christmas"] body:not(.hq-side) .m3-nav.md-pillnav, html[data-season="christmas"][data-theme="dark"] body:not(.hq-side) .m3-nav.md-pillnav { background: #0F3B27; box-shadow: 0 0 0 2px #F5C542 inset, 0 12px 30px rgba(15, 59, 39, .35); }
+  html[data-season="christmas"] body:not(.hq-side) .m3-nav.md-pillnav .m3-nav-badge { background: #C8183A; box-shadow: 0 0 0 2px #0F3B27; }
 }
 
 /* ---------- Home: the greeting in the Holiday Rush title font; status colours ---------- */
@@ -121,3 +121,27 @@ html[data-season="christmas"] body.hq-demo-on { padding-top: calc(var(--hq-demo-
 html[data-season="christmas"] body.hq-demo-on #m-topbar { top: calc(var(--hq-demo-h) + var(--xm-frame)); }
 html[data-season="christmas"] body.hq-demo-on.hh-desktop-ui .sd { top: calc(var(--hq-demo-h) + var(--xm-frame) + 10px); }
 @media (min-width: 1024px) { html[data-season="christmas"] body.hq-demo-on:not(.hh-desktop-ui) .m3-nav { top: calc(var(--hq-demo-h) + var(--xm-frame)); } }
+
+/* Foldable iPhone (body.hq-side): the side dock keeps its own spot in the status-bar strip and sits above the frame. */
+@media (max-width: 1023px) {
+  html[data-season="christmas"] body.hq-side .m3-nav.md-pillnav, html[data-season="christmas"] body.hq-side .hq-dk-act { z-index: 945; }
+}
+
+/* Foldable iPhone side dock: pine green with a gold edge, a red marker on the current page. */
+@media (max-width: 1023px) {
+  html[data-season="christmas"] body.hq-side, html[data-season="christmas"]:not([data-theme="dark"]) body.hq-side {
+    --dk-cap: linear-gradient(180deg, #1D6243, #0F3B27 45%, #0A2E1E); --dk-solid: #0F3B27; --dk-pill: #B3122E; --dk-on: #fff; }
+  html[data-season="christmas"] body.hq-side .hq-dk-base, html[data-season="christmas"][data-theme="dark"] body.hq-side .hq-dk-base,
+  html[data-season="christmas"] body.m3-bnav.hq-side .hq-dk-act, html[data-season="christmas"][data-theme="dark"] body.m3-bnav.hq-side .hq-dk-act {
+    box-shadow: inset 0 0 0 1.5px #F5C542, inset 0 1px 0 rgba(255,255,255,.18), 0 10px 24px rgba(0,0,0,.35) !important; }
+  html[data-season="christmas"] body.hq-side .hq-dk-pill { box-shadow: inset 0 0 0 1px rgba(245,197,66,.7), inset 0 1px 3px rgba(0,0,0,.35) !important; }
+  html[data-season="christmas"] body.hq-side .m3-nav.md-pillnav .m3-nav-badge { background: #C8183A !important; box-shadow: 0 0 0 2px #0F3B27 !important; }
+  html[data-season="christmas"] body.hq-side .hq-dk-dot { background: #F5C542; box-shadow: 0 0 0 2px #0F3B27; }
+  html[data-season="christmas"] body.hq-side .hq-dk-av { background: #B3122E; box-shadow: 0 0 0 1.5px #F5C542; }
+}
+
+/* Phones and the Duo: the status bar sits on top of the band, so the page clears whichever is taller, not both. */
+@media (max-width: 1023px) {
+  html[data-season="christmas"] body { padding-top: max(0px, calc(var(--xm-frame) - env(safe-area-inset-top, 0px))) !important; }
+  html[data-season="christmas"] body:not(.hq-demo-on) #m-topbar { top: max(0px, calc(var(--xm-frame) - env(safe-area-inset-top, 0px))); }
+}

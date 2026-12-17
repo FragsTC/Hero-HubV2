@@ -199,7 +199,8 @@ button.rh-row-top:hover { background: var(--m-hover, var(--m-grey100)); }
 
 .rh button:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 2px; }
 @media (max-width: 719px) {
-  .rh-top { padding: calc(env(safe-area-inset-top, 0px) + 6px) 2px 14px; align-items: center; }
+  /* #home.screen already clears the status bar (body.rh-at-home rule above), so the header adds no second inset. */
+  .rh-top { padding: 6px 2px 14px; align-items: center; }
   .rh-top h1 { font-size: 24px; }
   .rh-card { padding: 16px; border-radius: 20px; }
   .rh-reveal-in { padding-left: 4px; }
