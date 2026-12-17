@@ -83,8 +83,8 @@ function Unfold({ show, y, onExpand }) {
   return (
     <m.button type="button" className="sd-unfold" onClick={onExpand} onFocus={e => setFocus(e.target.matches(':focus-visible'))} onBlur={() => setFocus(false)}
       aria-label="Expand sidebar" aria-expanded={false} aria-keyshortcuts={MAC ? 'Meta+\\' : 'Control+\\'} title="Expand sidebar"
-      initial={false} animate={on ? { opacity: 1, scaleX: 1, x: 0 } : { opacity: 0, scaleX: 0.3, x: -6 }} whileTap={{ scale: 0.92 }}
-      transition={on ? { type: 'spring', stiffness: 560, damping: 26 } : { duration: 0.12, ease: 'easeIn' }} style={{ top: y, pointerEvents: on ? 'auto' : 'none' }}>
+      initial={false} animate={on ? { opacity: 1, x: 0 } : { opacity: 0, x: -12 }} whileTap={{ scale: 0.94 }}
+      transition={on ? { x: { type: 'spring', stiffness: 210, damping: 26, mass: 1 }, opacity: { duration: 0.28, ease: [0.22, 1, 0.36, 1] } } : { duration: 0.24, ease: [0.4, 0, 0.6, 1] }} style={{ top: y, pointerEvents: on ? 'auto' : 'none' }}>
       <svg viewBox="0 0 12 12" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4.5 2.5 8 6l-3.5 3.5" /></svg>
     </m.button>
   );
