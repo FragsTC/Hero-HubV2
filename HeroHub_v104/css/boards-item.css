@@ -136,7 +136,7 @@ html[data-theme="dark"] .bdi-seg button[aria-pressed="true"] { background: var(-
 /* ---------- task screen (Workspace step 1): 440px panel, 2x2 grid, status, Mark done, More fields ---------- */
 @media (min-width: 700px) { .bd-panel { width: min(440px, 100vw); } }
 .bdi-when { font-size: 14px; font-weight: 600; white-space: nowrap; color: var(--m-text); }
-.bdi-when.is-today { color: var(--m-primary-text, #0074BA); }
+.bdi-when.is-today { color: var(--m-primary-text, var(--hq-blue, #0074BA)); }
 .bdi-when.is-late { color: #E5484D; }
 .dark .bdi-when.is-late, [data-theme="dark"] .bdi-when.is-late { color: #F0676B; }
 .bdi-status .bdi-tilebox { width: 100%; }
@@ -146,7 +146,7 @@ html[data-theme="dark"] .bdi-seg button[aria-pressed="true"] { background: var(-
 .bdi-proj-sel { max-width: 100%; min-height: 28px; margin: 0; padding: 0 22px 0 0; border: 0; background-color: transparent; color: var(--m-text); font: 600 14px/1.3 var(--m-font, Inter, sans-serif); text-overflow: ellipsis; cursor: pointer; }
 .bdi-proj-sel:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 2px; border-radius: 6px; }
 #bd-panel .bd-panel-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.bdi-done-btn { min-height: 44px; padding: 0 18px; display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: 12px; background: var(--m-primary, #0074BA); color: #fff; font: 600 15px/1 var(--m-font, Inter, sans-serif); cursor: pointer; transition: background-color 200ms cubic-bezier(.2, .8, .2, 1); }
+.bdi-done-btn { min-height: 44px; padding: 0 18px; display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: 12px; background: var(--m-primary, var(--hq-blue, #0074BA)); color: #fff; font: 600 15px/1 var(--m-font, Inter, sans-serif); cursor: pointer; transition: background-color 200ms cubic-bezier(.2, .8, .2, 1); }
 .bdi-done-btn.is-done { background: var(--m-surface-2); color: var(--m-text); }
 @media (hover: hover) { .bdi-done-btn:not(:disabled):hover { filter: brightness(.94); } }
 .bdi-done-btn:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 2px; }

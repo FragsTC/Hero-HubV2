@@ -22,7 +22,7 @@ html[data-theme="dark"] .hq-cal-card { --hcw-tab: #0b1520; --hcw-tabtx: #cfd9e6;
 .hcw-views { display: inline-flex; background: var(--m-surface-2); border: 1px solid var(--m-border); border-radius: 10px; padding: 3px; }
 .hcw-views button { border: 0; background: none; padding: 0 12px; min-height: 28px; border-radius: 7px; font-size: 13px; font-weight: 600; color: var(--m-text-2) !important; }
 .hcw-views button[aria-pressed="true"] { background: var(--m-surface); color: var(--m-text) !important; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
-@media (hover: hover) { .hcw-step button:hover, .hcw-btn2:hover { background: var(--m-hover); } .hcw-btn1:hover { background: var(--m-primary-dark, #00639f); } }
+@media (hover: hover) { .hcw-step button:hover, .hcw-btn2:hover { background: var(--m-hover); } .hcw-btn1:hover { background: var(--m-primary-dark, var(--hq-blue-deep, #00639f)); } }
 
 /* side panels (Calendar page) */
 .hcw-side { display: flex; flex-direction: column; gap: 14px; }
@@ -166,9 +166,9 @@ html[data-theme="dark"] .hq-cal-card { --hcw-tab: #0b1520; --hcw-tabtx: #cfd9e6;
 .hq-ev-switch input{position:absolute;opacity:0;width:1px;height:1px}
 .hq-ev-switch i{width:44px;height:26px;border-radius:13px;background:var(--m-border,#d5dbe1);position:relative;transition:background .15s}
 .hq-ev-switch i::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s}
-.hq-ev-switch input:checked + i{background:var(--m-primary,#0074BA)}
+.hq-ev-switch input:checked + i{background:var(--m-primary,var(--hq-blue, #0074BA))}
 .hq-ev-switch input:checked + i::after{left:21px}
-.hq-ev-switch input:focus-visible + i{outline:2px solid var(--m-primary,#0074BA);outline-offset:2px}
+.hq-ev-switch input:focus-visible + i{outline:2px solid var(--m-primary,var(--hq-blue, #0074BA));outline-offset:2px}
 .hq-ev-times[hidden]{display:none}
 .hq-sws{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .hq-sw{width:28px;height:28px;border-radius:50%;border:0;padding:0;background:var(--sw);cursor:pointer;position:relative}
@@ -178,5 +178,5 @@ html[data-theme="dark"] .hq-cal-card { --hcw-tab: #0b1520; --hcw-tabtx: #cfd9e6;
 .hq-sw-name{font-size:12.5px;margin-top:6px;min-height:16px}
 .hq-ev-people{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .hq-ev-chip{min-height:32px;padding:0 12px;border-radius:8px;border:1px solid var(--m-border,#d5dbe1);background:transparent;color:inherit;font:inherit;font-size:13px;cursor:pointer}
-.hq-ev-chip[aria-pressed=true]{background:var(--m-primary,#0074BA);border-color:var(--m-primary,#0074BA);color:#fff}
+.hq-ev-chip[aria-pressed=true]{background:var(--m-primary,var(--hq-blue, #0074BA));border-color:var(--m-primary,var(--hq-blue, #0074BA));color:#fff}
 .hq-ev-del{margin-right:auto;color:var(--m-error,#C8384F)}

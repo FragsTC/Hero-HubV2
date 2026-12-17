@@ -95,8 +95,8 @@ html body .pgh .hq-daynums > div { display: flex; flex-direction: column; justif
 html body .pgh .hq-daynums b { font: 700 15px/1.2 var(--m-font); font-variant-numeric: tabular-nums; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 html body .pgh .hq-daynums small { font-size: 12px; margin: 0; opacity: 1; color: rgba(255, 255, 255, .9); }
 html body .pgh .hq-daynums > div.is-today, html body .pgh .hq-daynums > div.is-top { background: #fff; }
-html body .pgh .hq-daynums > div.is-today b, html body .pgh .hq-daynums > div.is-top b { color: #0067A6; }
-html body .pgh .hq-daynums > div.is-today small, html body .pgh .hq-daynums > div.is-top small { color: #0067A6; }
+html body .pgh .hq-daynums > div.is-today b, html body .pgh .hq-daynums > div.is-top b { color: var(--hq-blue-text, #0067A6); }
+html body .pgh .hq-daynums > div.is-today small, html body .pgh .hq-daynums > div.is-top small { color: var(--hq-blue-text, #0067A6); }
 
 /* ---------- Hero Club on desktop: the plan picker first ---------- */
 /* The profile-style banner (blue-to-teal cover, trophy avatar, four stats) pushed the picker below the fold and repeated

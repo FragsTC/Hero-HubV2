@@ -265,7 +265,7 @@ html[data-theme="dark"] .up-seg button.is-on { background: var(--m-hover); box-s
 .up-goal-bar > i:first-child { border-radius: 6px 0 0 6px; }
 .up-anim .up-goal-bar > i, .up-goal-bar > i { animation: up-grow-x .7s var(--up-enter) both; animation-delay: calc(var(--i, 0) * 90ms + 120ms); }
 .up-goal-mark { position: absolute; top: -2px; bottom: -2px; width: 2px; margin-left: -1px; background: var(--m-text); opacity: .55; }
-.up-goal .k1, .up-goal-lg .k1 { background: #0074BA; } .up-goal .k2, .up-goal-lg .k2 { background: #4FA3E0; }
+.up-goal .k1, .up-goal-lg .k1 { background: var(--hq-blue, #0074BA); } .up-goal .k2, .up-goal-lg .k2 { background: #4FA3E0; }
 .up-goal .k3, .up-goal-lg .k3 { background: #13A89E; } .up-goal .k4, .up-goal-lg .k4 { background: #8CC9EC; }
 .up-goal .kx, .up-goal-lg .kx { background: color-mix(in srgb, var(--m-text-3) 55%, var(--up-track)); }
 [data-theme="dark"] .up-goal .k1, [data-theme="dark"] .up-goal-lg .k1 { background: #2E93D6; }

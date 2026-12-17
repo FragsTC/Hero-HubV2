@@ -10,8 +10,8 @@
   body.m3-bnav.md-pill-on:not(.hq-side) .m3-fab {
     right: 16px; bottom: calc(17px + env(safe-area-inset-bottom, 0px)); /* bar: 66px tall at 14px, so centre = 14 + 3 */
     width: 60px; height: 60px; padding: 0; gap: 0; border-radius: 50%;
-    justify-content: center; background: var(--m-primary, #0074BA); color: #fff;
-    box-shadow: 0 8px 20px -6px color-mix(in srgb, var(--m-primary, #0074BA) 60%, transparent);
+    justify-content: center; background: var(--m-primary, var(--hq-blue, #0074BA)); color: #fff;
+    box-shadow: 0 8px 20px -6px color-mix(in srgb, var(--m-primary, var(--hq-blue, #0074BA)) 60%, transparent);
     transition: transform .22s cubic-bezier(.2, .8, .2, 1), opacity .2s ease;
   }
   html[data-theme="dark"] body.m3-bnav.md-pill-on:not(.hq-side) .m3-fab { box-shadow: 0 8px 20px -6px rgba(0, 0, 0, .6), inset 0 0 0 1px rgba(255, 255, 255, .08); }
@@ -21,7 +21,7 @@
   body.m3-bnav.md-pill-on:not(.hq-side) .m3-fab.is-mini,
   body.m3-bnav.md-pill-on:not(.hq-side) .m3-fab.is-sd { padding: 0; gap: 0; }
   body.m3-bnav.md-pill-on:not(.hq-side) .m3-fab:active { transform: scale(.94); }
-  body.m3-bnav.md-pill-on:not(.hq-side) .m3-fab:focus-visible { outline: 2px solid var(--m-primary, #0074BA); outline-offset: 3px; }
+  body.m3-bnav.md-pill-on:not(.hq-side) .m3-fab:focus-visible { outline: 2px solid var(--m-primary, var(--hq-blue, #0074BA)); outline-offset: 3px; }
   /* keyboard up: it steps aside with the bar */
   body.m3-bnav.md-pill-on.m3-nav-hide:not(.hq-side) .m3-fab { transform: translateY(120px); opacity: 0; pointer-events: none; }
   /* snackbars no longer need to clear a floating button */
