@@ -620,25 +620,25 @@ html[data-theme="dark"] .rh-hbtn { background: #E8EEF6; color: #10202E; }
 .rh-rev-when { display: flex; align-items: baseline; gap: 8px; }
 .rh-rev .rh-rev-when b { font-size: 12px; font-weight: 600; letter-spacing: .01em; color: var(--m-text-2, var(--m-text-3)); }
 .rh-rev-when span { font-family: var(--mono); font-size: 11.5px; color: var(--m-text-3); }
-.rh-rev-goal { display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; }
+.rh-rev .rh-rev-goal { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; font-size: 13px; color: var(--m-text-2, var(--m-text-3)); font-variant-numeric: tabular-nums; }
+.rh-rev-goal b { margin-right: 4px; font-weight: 700; color: var(--m-text); }
+.rh-rev-goal > span { display: inline-flex; align-items: center; white-space: nowrap; }
+.rh-rev-goal .rh-pencil { margin-left: 2px; }
 .rh-rev-track { position: relative; display: block; height: 4px; border-radius: 2px; overflow: hidden; background: color-mix(in srgb, var(--m-text) 8%, transparent); }
 .rh-rev-fill { position: absolute; inset: 0; border-radius: 2px; background: color-mix(in srgb, var(--m-primary) 80%, var(--m-surface)); will-change: transform; }
 .rh-rev-track.is-gold .rh-rev-fill { background: var(--rh-gold); }
 .rh-rev-track.is-ok .rh-rev-fill { background: var(--rh-ok); }
 .rh-rev-track i { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--m-surface); box-shadow: 0 0 0 .5px color-mix(in srgb, var(--m-text) 45%, transparent); }
-.rh-rev-bar { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; font-size: 12px; color: var(--m-text-3); }
-.rh-rev-bar .rh-rev-track { grid-column: 1 / -1; height: 8px; border-radius: 4px; }
-.rh-rev-bar b { color: var(--m-text); font-weight: 700; font-variant-numeric: tabular-nums; }
+.rh-rev-bar .rh-rev-track { height: 8px; border-radius: 4px; }
 /* One row = one tight group: label, date and job count on the left, dollars on the right, its bar right under
    them. Nothing floats in the middle, however wide the card is. */
 .rh-rev-rows { flex: 1; list-style: none; margin: 0 -8px; padding: 6px 0 0; display: flex; flex-direction: column; gap: 2px; border-top: 1px solid var(--rev-line); }
-.rh-rev-rows li { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-content: center; align-items: baseline; gap: 6px 14px; min-height: 44px; padding: 6px 8px; border-radius: 8px; }
+.rh-rev-rows li { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: center; align-items: baseline; gap: 7px 14px; min-height: 44px; padding: 6px 8px; border-radius: 8px; }
 .rh-rev-rows .rh-rev-track { grid-column: 1 / -1; }
-.rh-rev-lab { display: flex; align-items: baseline; gap: 8px; min-width: 0; white-space: nowrap; }
+.rh-rev-lab { display: flex; align-items: baseline; gap: 10px; min-width: 0; white-space: nowrap; }
 .rh-rev-lab b { min-width: 30px; font-size: 13.5px; font-weight: 600; color: var(--m-text); }
-.rh-rev-lab small, .rh-rev-n { font-family: var(--mono); font-size: 11px; color: var(--m-text-3); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.rh-rev-lab small { font-size: 12px; color: var(--m-text-3); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .rh-rev-lab em { font-style: normal; height: 18px; padding: 0 6px; border-radius: 4px; display: inline-flex; align-items: center; font-size: 10.5px; font-weight: 600; color: var(--m-primary-text); border: 1px solid color-mix(in srgb, var(--m-primary) 35%, transparent); }
-.rh-rev-n { text-align: right; }
 .rh-rev-amt { min-width: 68px; text-align: right; font-size: 14.5px; font-weight: 700; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
 .rh-rev-rows li.is-past .rh-rev-lab b { color: var(--m-text-2, var(--m-text)); font-weight: 500; }
 /* Today, or this week: a quiet tint across the whole row with a short accent bar at its left edge. */
@@ -648,11 +648,10 @@ html[data-theme="dark"] .rh-hbtn { background: #E8EEF6; color: #10202E; }
 /* The ledger: every label on one left edge, every value on one right edge, the same height per row. */
 .rh-rev-rail { min-width: 0; display: flex; flex-direction: column; }
 .rh-rev-rail dl { flex: 1; margin: 0; display: flex; flex-direction: column; }
-.rh-rev-rail dl > div { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: center; gap: 2px 12px; min-height: 52px; padding: 8px 0; border-bottom: 1px solid var(--rev-line); }
+.rh-rev-rail dl > div { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 46px; padding: 8px 0; border-bottom: 1px solid var(--rev-line); }
 .rh-rev-rail dl > div:first-child { padding-top: 0; }
-.rh-rev-rail dt { grid-column: 1; grid-row: 1; font-size: 13px; font-weight: 500; color: var(--m-text); }
-.rh-rev-rail dl small { grid-column: 1; grid-row: 2; font-family: var(--mono); font-size: 11px; color: var(--m-text-3); }
-.rh-rev-rail dd { grid-column: 2; grid-row: 1 / 3; align-self: center; margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.rh-rev-rail dt { font-size: 13px; font-weight: 500; color: var(--m-text); }
+.rh-rev-rail dd { margin: 0; white-space: nowrap; font-size: 18px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 .rh-rev-foot { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
 /* The total: grounded by a heavier rule and a faint tint so it reads as the sum, not one more row. */
 .rh-rev-total { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 -10px; padding: 12px 10px; border-top: 2px solid var(--m-text); border-radius: 0 0 8px 8px;
@@ -671,12 +670,10 @@ html[data-theme="dark"] .rh-hbtn { background: #E8EEF6; color: #10202E; }
   .rh-rev-rail dl > div, .rh-rev-rail dl > div:first-child { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-height: 0; padding: 0; border-bottom: 0; }
   .rh-rev-rail dt { order: 1; font-size: 12px; color: var(--m-text-2, var(--m-text-3)); }
   .rh-rev-rail dd { order: 2; font-size: 19px; }
-  .rh-rev-rail dl small { order: 3; }
   .rh-rev-total { margin: 4px 0 0; }
 }
 @container rhcard (max-width: 420px) {
   .rh-rev .rh-big { font-size: 38px; }
-  .rh-rev-lab small { display: none; }
   .rh-rev-rows li { min-height: 40px; }
 }
 

@@ -51,9 +51,13 @@ export function WeekPulse({ area }) {
   const shown = view === 'booked' ? booked : done;
   const val = r => (view === 'booked' ? r.usd : r.doneUsd);
   const pct = target > 0 ? Math.round((shown / target) * 100) : 0;
-  const gap = target - booked;
+  // Every goal number on the card follows the Booked / Done switch, so the percent, the amount to go and the pace
+  // always describe the same figure as the headline.
+  const gap = target - shown;
   // Where the bar should be by now if the goal came in evenly: the share of the span that is behind us.
   const paceAt = rows.reduce((a, r) => a + (r.past ? r.share : r.now ? r.share / 2 : 0), 0);
+  const behind = Math.round(target * paceAt - shown);
+  const pace = !(target > 0) || gap <= 0 || !(paceAt > 0 && paceAt < 1) ? '' : behind > 0 ? money(behind) + ' behind pace' : 'on pace';
   const left = Math.max(1, rows.filter(r => !r.past).length);
   const top = Math.max.apply(null, rows.map(r => Math.max(val(r), target * r.share)).concat([1]));
   const unit = isMonth ? 'week' : 'day';
@@ -85,9 +89,12 @@ export function WeekPulse({ area }) {
             <div className="rh-fig" data-rh-fig>
               <small className="rh-rev-when"><b>{title}</b>{range && <span>{range}</span>}</small>
               <Ticker value={shown} format={n => money(n)} className="rh-big" />
-              <small className="rh-rev-goal">of {money(target)} {isMonth ? 'month' : 'weekly'} goal
-                <button type="button" className="rh-pencil" onClick={() => { setDraft(String(weekly)); setEdit(!edit); }} aria-label="Change the weekly goal" aria-expanded={edit}><Icon name="edit" size={15} /></button>
-                <span className={gap > 0 ? '' : 'rh-ok-t'}>{' \u00b7 '}{gap > 0 ? money(gap) + ' open to book' : money(-gap) + ' over goal'}</span></small>
+              <small className="rh-rev-goal" data-rh-rev-goal>
+                <span><b>{pct}%</b> of {money(target)} {isMonth ? 'month' : 'weekly'} goal
+                  <button type="button" className="rh-pencil" onClick={() => { setDraft(String(weekly)); setEdit(!edit); }} aria-label="Change the weekly goal" aria-expanded={edit}><Icon name="edit" size={15} /></button></span>
+                <span className={gap > 0 ? '' : 'rh-ok-t'}>{gap > 0 ? money(gap) + ' to go' : money(-gap) + ' over'}</span>
+                {pace && <span className={behind > 0 ? '' : 'rh-ok-t'}>{pace}</span>}
+              </small>
             </div>
             <Reveal open={edit}>
               <div className="rh-goal-edit">
@@ -97,15 +104,15 @@ export function WeekPulse({ area }) {
             </Reveal>
             <div className="rh-rev-bar" role="img" aria-label={pct + ' percent of the goal ' + view}>
               <Track at={target > 0 ? shown / target : 0} tone={pct >= 100 ? 'ok' : 'gold'} mark={paceAt} />
-              <span><b>{pct}%</b> {view}</span><span>{paceAt > 0 && paceAt < 1 ? 'Even pace would be ' + Math.round(paceAt * 100) + '%' : ''}</span>
             </div>
             <ul className="rh-rev-rows" aria-label={isMonth ? 'By week' : 'By day'}>
               {rows.map(r => {
                 const v = val(r), hit = target > 0 && v >= target * r.share;
                 return (
                   <li key={r.key} className={(r.now ? 'is-now' : '') + (r.past ? ' is-past' : '')} data-rh-rev-row={r.key}>
-                    <span className="rh-rev-lab"><b>{r.label}</b><small>{r.sub}</small>{r.now && <em>{isMonth ? 'This week' : 'Today'}</em>}</span>
-                    <small className="rh-rev-n">{plural(r.n, 'job')}</small>
+                    <span className="rh-rev-lab"><b>{r.label}</b>
+                      <small>{isMonth ? r.sub + ' \u00b7 ' : ''}{!r.n ? 'No jobs' : view === 'done' ? r.done + ' of ' + r.n + ' done' : plural(r.n, 'job')}</small>
+                      {r.now && <em>{isMonth ? 'This week' : 'Today'}</em>}</span>
                     <b className="rh-rev-amt">{money(v)}</b>
                     <Track at={v / top} tone={hit ? 'ok' : ''} mark={target > 0 ? (target * r.share) / top : 0} />
                   </li>
@@ -115,10 +122,10 @@ export function WeekPulse({ area }) {
           </div>
           <aside className="rh-rev-rail" aria-label="Summary">
             <dl>
-              <div><dt>Done so far</dt><dd>{money(done)}</dd><small>{doneN} of {plural(jobsN, 'job')}</small></div>
-              <div><dt>Jobs booked</dt><dd>{jobsN}</dd><small>{jobsN ? money(booked / jobsN) + ' average' : 'None yet'}</small></div>
-              <div><dt>{gap > 0 ? 'Remaining to goal' : 'Over goal by'}</dt><dd className={gap > 0 ? '' : 'rh-ok-t'}>{money(Math.abs(gap))}</dd><small>{gap > 0 ? (target > 0 ? Math.round((booked / target) * 100) : 0) + '% booked' : 'Goal met'}</small></div>
-              <div><dt>{gap > 0 ? 'Needed per ' + unit : 'Still to finish'}</dt><dd>{gap > 0 ? money(gap / left) : money(Math.max(0, booked - done))}</dd><small>{gap > 0 ? plural(left, 'work ' + unit) + ' left' : plural(Math.max(0, jobsN - doneN), 'job') + ' to go'}</small></div>
+              <div><dt>{view === 'done' ? 'Booked' : 'Done so far'}</dt><dd>{money(view === 'done' ? booked : done)}</dd></div>
+              <div><dt>{view === 'done' ? 'Jobs done' : 'Jobs booked'}</dt><dd>{view === 'done' ? doneN + ' of ' + jobsN : jobsN}</dd></div>
+              <div><dt>Average job</dt><dd>{jobsN ? money(booked / jobsN) : '\u2013'}</dd></div>
+              <div><dt>{gap > 0 ? 'Needed per ' + unit : 'Still to finish'}</dt><dd>{gap > 0 ? money(gap / left) : money(Math.max(0, booked - done))}</dd></div>
             </dl>
             <div className="rh-rev-foot">
               <div className="rh-rev-total"><span>Total {view}</span><b>{money(shown)}</b></div>

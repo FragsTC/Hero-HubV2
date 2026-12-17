@@ -252,7 +252,7 @@ export const weekJobs = {
       const t = Date.parse(j.start); if (!isFinite(t) || j.status === 4) return;
       const d = by[ET_DAY.format(new Date(t))]; if (!d) return;
       const est = isEstimate(j), usd = booked(j), g = groupOf(j);
-      d.n++; if (est) d.est++; d.usd += usd; if (j.status === 3) { d.done++; d.doneUsd += usd; }
+      d.n++; if (est) d.est++; d.usd += usd; if (j.status === 3) { if (!est) d.done++; d.doneUsd += usd; }
       d.jobs.push({ id: j.id, at: t, time: ET_TIME.format(new Date(t)), service: j.service || (est ? 'Estimate visit' : 'Job'), city: (j.cust && j.cust.city) || '', who: g ? g.name : '', est, done: j.status === 3, onSite: j.status === 2 });
     });
     days.forEach(d => by[d].jobs.sort((a, b) => a.at - b.at));
@@ -280,7 +280,7 @@ export const monthJobs = {
       const t = Date.parse(j.start); if (!isFinite(t) || j.status === 4) return;
       const day = ET_DAY.format(new Date(t)), w = weeks.filter(x => day >= x.from && day <= x.to)[0]; if (!w) return;
       const est = isEstimate(j), usd = booked(j);
-      w.n++; if (est) w.est++; w.usd += usd; if (j.status === 3) { w.done++; w.doneUsd += usd; }
+      w.n++; if (est) w.est++; w.usd += usd; if (j.status === 3) { if (!est) w.done++; w.doneUsd += usd; }
     });
     // A week with no work days in this month (a lone weekend) folds into its neighbour so the rows read W1..W5.
     const out = [];
