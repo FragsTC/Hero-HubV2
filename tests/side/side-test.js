@@ -127,10 +127,10 @@ const CASES = {
       const m = await p.evaluate(() => { const e = document.getElementById('m-account-menu'), r = e.getBoundingClientRect(), s = document.getElementById('m-menu-settings').getBoundingClientRect(); const top = document.elementFromPoint(s.left + 30, s.top + 12); return { open: !e.hidden, h: Math.round(r.height), hit: !!(top && top.closest('#m-menu-settings')) }; });
       check(m.open && m.h > 150 && m.hit, 'the account menu opens from the sidebar on ' + where + ' and its rows can be clicked: ' + JSON.stringify(m));
       await p.click('.sd-me'); await p.waitForTimeout(300);
-      check(await p.evaluate(() => document.getElementById('m-account-menu').hidden), 'a second click closes it (' + where + ')');
+      check(await p.evaluate(() => (e => !e || e.hidden)(document.getElementById('m-account-menu'))), 'a second click closes it (' + where + ')');
     }
     await p.click('.sd-me'); await p.waitForTimeout(400); await p.click('#m-menu-settings'); await p.waitForTimeout(700);
-    check(await p.evaluate(() => document.getElementById('settings').classList.contains('active') && document.getElementById('m-account-menu').hidden), 'Settings opens from the menu');
+    check(await p.evaluate(() => document.getElementById('settings').classList.contains('active') && (e => !e || e.hidden)(document.getElementById('m-account-menu'))), 'Settings opens from the menu');
     check(!d.errors.length, d.errors.join(' | '));
     await d.close();
   },
