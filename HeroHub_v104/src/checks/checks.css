@@ -31,6 +31,20 @@ html:not(.hq-rchecks) #hq-checks-root { display: none; }
 .rc-select:focus-within { outline: 2px solid var(--m-primary); outline-offset: 1px; }
 .rc-select .rh-ic { color: var(--m-text-3); }
 
+/* ---------- who's holding checks (managers) ---------- */
+.rc-holders { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 0 0 12px; }
+.rc-holders-h { font-size: 12.5px; font-weight: 500; color: var(--m-text-3); margin-right: 4px; }
+.rc-holder { display: inline-flex; align-items: baseline; gap: 8px; height: 34px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--rh-line);
+  background: var(--m-surface); color: var(--m-text); font: 13px var(--m-font); cursor: pointer; white-space: nowrap; line-height: 32px; }
+.rc-holder:hover { background: color-mix(in srgb, var(--m-text) 3%, var(--m-surface)); }
+.rc-holder:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 1px; }
+.rc-holder b { font-weight: 600; }
+.rc-holder span { color: var(--m-text-3); font-size: 12.5px; }
+.rc-holder em { font-style: normal; color: var(--rh-bad); font-weight: 600; }
+.rc-holder strong { font-weight: 600; font-variant-numeric: tabular-nums; }
+.rc-holder.has-late { border-color: color-mix(in srgb, var(--rh-bad) 35%, var(--rh-line)); }
+.rc-holder.is-on { border-color: var(--m-primary); background: var(--m-primary-light); }
+
 /* ---------- table ---------- */
 .rc-table { display: flex; flex-direction: column; }
 .rc-row { position: relative; display: grid; grid-template-columns: 132px minmax(150px, 1fr) 136px 92px 64px; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 6px 12px;
