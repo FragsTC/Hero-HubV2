@@ -59,7 +59,11 @@
   }
 
   // ---------- Tools & Equipment: the Requests tab ----------
+  // While the React Equipment page is on (html.hq-rassets, src/assets/mode.js) this file keeps the data and the saves
+  // (window.hqEquip) and draws nothing.
+  function reactOn(){ return document.documentElement.classList.contains('hq-rassets'); }
   function ensureTab(){
+    if(reactOn()) return;
     var tabs = $('asset-tabs'); if(!tabs) return;
     var b = tabs.querySelector('[data-at="requests"]');
     if(!b){
@@ -106,7 +110,7 @@
   function tint(s){ var h = 0; s = String(s || ''); for(var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return TINTS[h % TINTS.length]; }
   function first(n){ return String(n || '').trim().split(/\s+/)[0] || ''; }
   function renderList(){
-    var box = $('asset-requests'); if(!box || !onTab) return;
+    var box = $('asset-requests'); if(!box || !onTab || reactOn()) return;
     var list = visible().filter(function(r){ var s = stateOf(r); return filter === 'all' || s === filter; });
     var counts = { waiting: 0, seen: 0, overdue: 0 }; visible().forEach(function(r){ counts[stateOf(r)]++; });
     var t = today();
@@ -261,10 +265,11 @@
   window.hqEquipRequest = function(){ return openForm(null); };
 
   function refreshFab(){
-    if(!window.hhFab) return;
+    if(!window.hhFab || reactOn()) return;
     window.hhFab('assets', onTab ? (isMgr() ? { label: 'Request', icon: 'plus', run: function(){ openForm(null); } } : null) : (window.hqAssetsFab ? window.hqAssetsFab() : null));
   }
-  function paint(){ ensureTab(); renderList(); }
+  var watchers = [];
+  function paint(){ ensureTab(); renderList(); watchers.slice().forEach(function(fn){ try{ fn(); }catch(e){} }); }
 
   document.addEventListener('click', function(e){
     var t = e.target.closest('[data-eq-open],[data-eq-new],[data-eq-filter]'); if(!t) return;
@@ -283,5 +288,30 @@
   // Overdue flips at 6 PM without a database change.
   setInterval(function(){ if(loaded) paint(); }, 60000);
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
-  window.hqEquip = { reload: load, rows: function(){ return rows; } };
+  // The data and saves with no screen attached (the React Equipment page uses these). Each save throws on failure.
+  function cancelData(id){ return rpc('hub_equip_request_cancel', { p_id: id }).then(function(){ rows = rows.filter(function(x){ return x.id !== id; }); paint(); }); }
+  function undoCancel(id){ return rpc('hub_equip_request_cancel', { p_id: id, p_undo: true }).then(load); }
+  function ack(id){
+    return rpc('hub_equip_request_ack', { p_id: id }).then(function(){ rows.forEach(function(r){ if(r.id === id){ r.status = 'seen'; r.seen_at = new Date().toISOString(); } }); paint(); });
+  }
+  function pack(id, i, on){
+    var r = rows.filter(function(x){ return x.id === id; })[0];
+    var was = r && r.items && r.items[i] ? !!r.items[i].packed : !on;
+    if(r && r.items && r.items[i]){ r.items[i].packed = !!on; paint(); }
+    return rpc('hub_equip_request_pack', { p_id: id, p_index: i, p_packed: !!on }).catch(function(err){ if(r && r.items && r.items[i]){ r.items[i].packed = was; paint(); } throw err; });
+  }
+  // o: { assignees: [user id], items: [{ name, asset, packed }], job, date, note }; with id it edits that request.
+  function saveRequest(o, id){
+    var p = id ? rpc('hub_equip_request_update', { p_id: id, p_items: o.items, p_job: o.job, p_date: o.date, p_note: o.note })
+               : rpc('hub_equip_request_create', { p_assignees: o.assignees, p_items: o.items, p_job: o.job, p_date: o.date, p_note: o.note });
+    return p.then(function(res){ load(); return res; });
+  }
+  async function staff(){
+    try{ var st = window.HubDB && HubDB.staffDirectory ? await HubDB.staffDirectory() : []; staffList = (st || []).filter(function(s){ return s.active !== false && s.user_id; }); }catch(e){ staffList = staffList || []; }
+    return staffList;
+  }
+  window.hqEquip = { reload: load, rows: function(){ return rows; }, loaded: function(){ return loaded; }, me: me, isMgr: isMgr,
+    stateOf: stateOf, overdue: overdue, today: today, addDays: addDays, fmtDate: fmtDate, fmtTime: fmtTime, errText: errText,
+    ack: ack, pack: pack, cancel: cancelData, undoCancel: undoCancel, save: saveRequest, staff: staff,
+    onChange: function(fn){ watchers.push(fn); return function(){ watchers = watchers.filter(function(x){ return x !== fn; }); }; } };
 })();

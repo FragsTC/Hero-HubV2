@@ -1,0 +1,88 @@
+/* Field Reports page (React, src/reports). Draws inside #reports > .tool-body (#hq-reports-root). Laid out like Checks
+   and Touch-Ups: straight on the page, a one-line summary, hairline rows, no cards inside cards, no blur, nothing that
+   moves on its own, no bar graphs. Colours are the app's --m-* tokens and Home's --rh-* tones, so dark mode and the
+   Christmas theme follow. Buttons, tags and file links are 6 to 10px rectangles (no pills). */
+html.hq-rreports #reports .tool-body > :not(#hq-reports-root) { display: none !important; }
+html:not(.hq-rreports) #hq-reports-root { display: none; }
+@media (max-width: 1023px) {
+  html.hq-rreports #reports:has(#hq-reports-root .pgh) > .tool-topbar { display: none !important; }
+}
+.rrp { max-width: 980px; color: var(--m-text); font-family: var(--m-font, Inter, system-ui, sans-serif); }
+.rrp-h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; margin: 0; }
+.rrp-hero { margin: 0 0 12px; }
+.rrp-top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 0 0 8px; }
+.rrp-gap { flex: 1; }
+.rrp-add .rh-btn { min-height: 40px; padding: 0 14px; }
+.rrp-sub { margin: 0 0 6px; font-size: 13.5px; color: var(--m-text-3); }
+.rrp-sum { margin: 4px 0 6px; display: flex; align-items: baseline; gap: 6px 18px; flex-wrap: wrap; font-size: 13.5px; color: var(--m-text-3); }
+.rrp-sum-c { display: inline-flex; align-items: center; gap: 4px; }
+.rrp-sum-c b { font-size: 18px; font-weight: 700; color: var(--m-text); font-variant-numeric: tabular-nums; margin-right: 2px; }
+.rrp-sum-c.is-ok, .rrp-sum-c.is-ok b { color: var(--m-on-tint-success, var(--rh-ok)); }
+.rrp-sum-c.is-bad, .rrp-sum-c.is-bad b { color: var(--rh-bad); }
+.rrp-sum-c.is-warn, .rrp-sum-c.is-warn b { color: var(--m-on-tint-warning, var(--rh-warn)); }
+.rrp-wait { margin: 0; padding: 28px 4px; font-size: 14px; color: var(--m-text-3); }
+.rrp-empty .rh-btn { margin-top: 10px; min-height: 40px; }
+
+/* rows */
+.rrp-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rh-line); }
+.rrp-row { position: relative; display: flex; gap: 12px; padding: 14px 4px 14px 2px; border-bottom: 1px solid var(--rh-line); }
+.rrp-row.is-warn::before, .rrp-row.is-bad::before { content: ''; position: absolute; left: -10px; top: 14px; bottom: 14px; width: 3px; border-radius: 2px; background: var(--rh-warn); }
+.rrp-row.is-bad::before { background: var(--rh-bad); }
+.rrp-ic { flex: none; width: 36px; height: 36px; border-radius: 8px; display: inline-grid; place-items: center; color: var(--m-text-2);
+  background: color-mix(in srgb, var(--m-text) 5%, var(--m-surface)); }
+.rrp-main { flex: 1; min-width: 0; }
+.rrp-head { display: flex; align-items: baseline; gap: 12px; }
+.rrp-title { flex: 1; min-width: 0; font-size: 15px; font-weight: 600; color: var(--m-text); overflow-wrap: anywhere; }
+.rrp-amt { flex: none; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--m-text); }
+.rrp-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; margin-top: 4px; font-size: 13px; color: var(--m-text-3); }
+.rrp-text { margin: 8px 0 0; font-size: 14px; line-height: 1.45; color: var(--m-text); overflow-wrap: anywhere; }
+.rrp-mut { margin: 6px 0 0; font-size: 13px; line-height: 1.4; color: var(--m-text-2); overflow-wrap: anywhere; }
+.rrp-acts { display: flex; justify-content: flex-start; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.rrp-acts .rh-btn { min-height: 40px; padding: 0 16px; }
+
+/* tags: a small square dot plus text */
+.rrp-st { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; border-radius: 6px; font-size: 12px; font-weight: 500; white-space: nowrap;
+  background: color-mix(in srgb, var(--m-text) 5%, var(--m-surface)); color: var(--m-text-2); }
+.rrp-st i { width: 6px; height: 6px; border-radius: 2px; background: currentColor; flex: none; }
+.rrp-st.is-ok { background: var(--m-success-light); color: var(--m-on-tint-success, var(--rh-ok)); }
+.rrp-st.is-warn { background: var(--rh-warn-soft); color: var(--m-on-tint-warning, var(--rh-warn)); }
+.rrp-st.is-bad { background: var(--rh-bad-soft); color: var(--rh-bad); }
+.rrp-st.is-pri { background: var(--m-primary-light); color: var(--m-on-tint-primary, var(--m-primary-text)); }
+
+/* photo and receipt links */
+.rrp-files { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.rrp-file { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--rh-line); background: var(--m-surface);
+  color: var(--m-primary-text, var(--m-primary)); font: 600 13px var(--m-font, inherit); cursor: pointer; }
+.rrp-file:hover { background: color-mix(in srgb, var(--m-text) 3%, var(--m-surface)); }
+.rrp-file:focus-visible, .rrp-opt:focus-visible, .rrp-link:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 2px; }
+
+/* sheets */
+.rrp-help { margin: 0; font-size: 13px; line-height: 1.45; color: var(--m-text-3); }
+.rrp-fl { display: block; font-size: 13px; font-weight: 600; color: var(--m-text-2); }
+.rrp-req { color: var(--rh-bad); font-style: normal; }
+.rrp-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 520px) { .rrp-two { grid-template-columns: 1fr; } }
+.rrp-field select, .rrp-field input[type="date"], .rrp-field input[type="datetime-local"] { font: 15px var(--m-font, inherit); color: var(--m-text); background: var(--m-surface); }
+.rrp-money { position: relative; display: block; }
+.rrp-money i { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font-style: normal; color: var(--m-text-3); pointer-events: none; }
+.rrp-field .rrp-money input { padding-left: 26px; }
+.rrp-opts { display: flex; flex-wrap: wrap; gap: 6px; }
+.rrp-opt { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--m-border-strong); background: var(--m-surface);
+  color: var(--m-text); font: 500 14px var(--m-font, inherit); cursor: pointer; }
+.rrp-opt .rh-ic { color: var(--m-text-3); }
+.rrp-opt.is-on { border-color: var(--m-primary); background: var(--m-primary-light); color: var(--m-on-tint-primary, var(--m-primary-text)); font-weight: 600; }
+.rrp-opt.is-on .rh-ic { color: inherit; }
+.rrp-checks { display: flex; flex-direction: column; gap: 4px; }
+.rrp-check { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 14.5px; color: var(--m-text); cursor: pointer; }
+.rrp-check input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.rrp-box { flex: none; width: 22px; height: 22px; border-radius: 6px; border: 1.5px solid var(--m-border-strong); display: inline-grid; place-items: center; background: var(--m-surface); }
+.rrp-check input:checked + .rrp-box { background: var(--m-primary); border-color: var(--m-primary); color: #fff; }
+.rrp-check input:focus-visible + .rrp-box { outline: 2px solid var(--m-primary); outline-offset: 2px; }
+.rrp-tick { display: inline-grid; place-items: center; }
+.rrp-pick { position: relative; }
+.rrp-file-in { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
+.rrp-pick:focus-within { outline: 2px solid var(--m-primary); outline-offset: 2px; }
+.rrp-link { align-self: flex-start; padding: 4px 2px; border: 0; background: none; color: var(--m-primary-text, var(--m-primary)); font: 600 13px var(--m-font, inherit); cursor: pointer; }
+.rrp-quote { margin: 0; padding: 10px 12px; border-left: 3px solid var(--rh-line); font-size: 14px; line-height: 1.45; color: var(--m-text-2); }
+/* The app's global select chevron and transitions stay out of this page: motion does the moving. */
+#hq-reports-root *, .rrp-layer * { transition: none; }

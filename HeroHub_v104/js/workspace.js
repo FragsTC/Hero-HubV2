@@ -25,6 +25,11 @@
   function desk(){ return !!(window.matchMedia && window.matchMedia(DESK_MQ).matches); }
   function reduced(){ return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
   function pad(n){ return String(n).padStart(2, '0'); }
+  // While html.hq-rboards is set (src/boards/mode.js) the React page (src/boards) draws the Workspace: this file
+  // keeps loading the data, keeps the state in S and does the saves, draws nothing, and tells the page to redraw
+  // with the hq:ws-changed event. Sheets this file would open go to the React page (window.hqBoardsUI).
+  function reactOn(){ return document.documentElement.classList.contains('hq-rboards'); }
+  function emit(){ try{ document.dispatchEvent(new CustomEvent('hq:ws-changed')); }catch(e){} }
   function today(){ if(window.__hqToday) return window.__hqToday; var d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
   function dateOf(s){ var p = s.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
   var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -165,12 +170,13 @@
     return hero + '<div class="ws-tabrow">' + seg(TABS, S.tab, 'data-ws-tab', 'Workspace') + '</div><button type="button" hidden data-ws-new aria-label="New task"></button>';
   }
   // Background refreshes (timer, board changes) wait while a sheet is open, so typing and pickers aren't wiped.
-  function paint(){ if(S.sheet && document.querySelector('#ws-root .ws-sheet')) return; if(window.hqFlow && window.hqFlow.dragging){ window.hqFlow.missed = true; return; } render(); }
+  function paint(){ if(reactOn()){ if(window.hqFlow && window.hqFlow.dragging){ window.hqFlow.missed = true; return; } emit(); return; } if(S.sheet && document.querySelector('#ws-root .ws-sheet')) return; if(window.hqFlow && window.hqFlow.dragging){ window.hqFlow.missed = true; return; } render(); }
   function scroller(el){
     for(var p = el.parentElement; p && p !== document.body; p = p.parentElement){ var o = getComputedStyle(p).overflowY; if((o === 'auto' || o === 'scroll') && p.scrollHeight > p.clientHeight) return p; }
     return document.scrollingElement;
   }
   function render(){
+    if(reactOn()){ var r0 = document.getElementById('ws-root'); if(r0) r0.hidden = true; emit(); return; }
     var r = rootEl(); if(!r) return;
     var br = document.getElementById('boards-root');
     if(!allowed()){ r.innerHTML = ''; r.hidden = true; if(br) br.style.display = ''; return; }
@@ -459,46 +465,72 @@
       '<button type="button" class="ws-btn-ghost" data-ws-close>Cancel</button><button type="submit" class="ws-btn-on">' + (g ? 'Save' : 'Add goal') + '</button></div></form>';
   }
   async function saveProject(form){
-    var f = new FormData(form), name = String(f.get('name') || '').trim(), s = S.sheet, p = s.id ? projById(s.id) : null;
-    if(!name){ s.err = 'Give the project a name.'; render(); return; }
-    var status = p ? (f.get('finished') ? 'done' : (p.status === 'done' ? 'active' : p.status)) : 'active';
-    var res = await safe(db().rpc('hub_project_save', { p_id: p ? p.id : null, p_name: name, p_owner: String(f.get('owner') || me()),
-      p_members: f.getAll('members').map(String), p_due: M.ymd(String(f.get('due') || '')) || null, p_status: status }));
-    if(res.error){ s.err = res.error.message || 'Couldn’t save the project. Try again.'; render(); return; }
-    S.sheet = null; if(!p && res.data) S.proj = res.data;
+    var f = new FormData(form), s = S.sheet;
+    var r = await saveProjectData({ id: s.id, name: f.get('name'), owner: f.get('owner'), members: f.getAll('members'), due: f.get('due'), finished: !!f.get('finished') });
+    if(r.error){ s.err = r.error; render(); return; }
+    S.sheet = null; render();
+  }
+  // Shared with the React page. { id (to edit) , name, owner, members [uid], due, finished }. Resolves { id } or { error }.
+  async function saveProjectData(o){
+    var name = String(o.name || '').trim(), p = o.id ? projById(o.id) : null;
+    if(!name) return { error: 'Give the project a name.' };
+    var status = p ? (o.finished ? 'done' : (p.status === 'done' ? 'active' : p.status)) : 'active';
+    var res = await safe(db().rpc('hub_project_save', { p_id: p ? p.id : null, p_name: name, p_owner: String(o.owner || me()),
+      p_members: (o.members || []).map(String), p_due: M.ymd(String(o.due || '')) || null, p_status: status }));
+    if(res.error) return { error: res.error.message || 'Couldn’t save the project. Try again.' };
+    if(!p && res.data) S.proj = res.data;
     await load();
     snack(p ? 'Saved.' : 'Project created.');
+    return { id: p ? p.id : res.data };
   }
   async function delProject(id){
     var s = S.sheet; if(!s) return;
     if(!s.confirmDel){ s.confirmDel = true; render(); return; }
+    var r = await delProjectData(id);
+    if(r.error){ s.err = r.error; s.confirmDel = false; render(); return; }
+    S.sheet = null; render();
+  }
+  async function delProjectData(id){
     var res = await safe(db().rpc('hub_project_delete', { p_id: id }));
-    if(res.error){ s.err = res.error.message || 'Couldn’t delete it. Try again.'; s.confirmDel = false; render(); return; }
-    S.sheet = null; S.proj = null;
+    if(res.error) return { error: res.error.message || 'Couldn’t delete it. Try again.' };
+    S.proj = null;
     await load();
     snack('Project deleted. Its tasks are still there.');
+    return {};
   }
   function parseNum(v){ var n = Number(String(v == null ? '' : v).replace(/[$,\s]/g, '')); return isFinite(n) ? n : NaN; }
   async function saveGoal(form){
-    var f = new FormData(form), s = S.sheet, title = String(f.get('title') || '').trim();
-    var target = parseNum(f.get('target')), cur = String(f.get('current') || '').trim() === '' ? 0 : parseNum(f.get('current'));
-    if(!title){ s.err = 'Give the goal a name.'; render(); return; }
-    if(!(target > 0)){ s.err = 'Set a target above zero.'; render(); return; }
-    if(!(cur >= 0)){ s.err = 'So far has to be a number, zero or more.'; render(); return; }
-    var res = await safe(db().rpc('hub_goal_save', { p_id: s.id || null, p_title: title, p_month: today().slice(0, 8) + '01', p_target: target, p_current: cur, p_unit: String(f.get('unit') || '').trim() || null }));
-    if(res.error){ s.err = res.error.message || 'Couldn’t save the goal. Try again.'; render(); return; }
-    S.sheet = null;
+    var f = new FormData(form), s = S.sheet;
+    var r = await saveGoalData({ id: s.id, title: f.get('title'), target: f.get('target'), current: f.get('current'), unit: f.get('unit') });
+    if(r.error){ s.err = r.error; render(); return; }
+    S.sheet = null; render();
+  }
+  // Shared with the React page. { id, title, target, current, unit } as typed. Resolves {} or { error }.
+  async function saveGoalData(o){
+    var title = String(o.title || '').trim();
+    var target = parseNum(o.target), cur = String(o.current == null ? '' : o.current).trim() === '' ? 0 : parseNum(o.current);
+    if(!title) return { error: 'Give the goal a name.' };
+    if(!(target > 0)) return { error: 'Set a target above zero.' };
+    if(!(cur >= 0)) return { error: 'So far has to be a number, zero or more.' };
+    var res = await safe(db().rpc('hub_goal_save', { p_id: o.id || null, p_title: title, p_month: today().slice(0, 8) + '01', p_target: target, p_current: cur, p_unit: String(o.unit || '').trim() || null }));
+    if(res.error) return { error: res.error.message || 'Couldn’t save the goal. Try again.' };
     await load();
-    snack(s.id ? 'Saved.' : 'Goal added.');
+    snack(o.id ? 'Saved.' : 'Goal added.');
+    return {};
   }
   async function delGoal(id){
     var s = S.sheet; if(!s) return;
     if(!s.confirmDel){ s.confirmDel = true; render(); return; }
+    var r = await delGoalData(id);
+    if(r.error){ s.err = r.error; s.confirmDel = false; render(); return; }
+    S.sheet = null; render();
+  }
+  async function delGoalData(id){
     var res = await safe(db().rpc('hub_goal_delete', { p_id: id }));
-    if(res.error){ s.err = res.error.message || 'Couldn’t delete it. Try again.'; s.confirmDel = false; render(); return; }
-    S.sheet = null;
+    if(res.error) return { error: res.error.message || 'Couldn’t delete it. Try again.' };
     await load();
     snack('Goal deleted.');
+    return {};
   }
 
   var TL_MAX = 4, TL_DAYS = 5;   // work week only: Monday to Friday
@@ -637,8 +669,8 @@
     else if(s.kind === 'goal') inner = goalFormHtml(s);
     return '<div class="ws-scrim" data-ws-close></div><div class="ws-sheet" role="dialog" aria-modal="true" aria-labelledby="ws-sheet-h">' + inner + '</div>';
   }
-  function openSheet(s){ S.sheet = s; render(); var f = document.querySelector('#ws-root .ws-sheet input:not([type=radio]), #ws-root .ws-sheet button'); if(f) try{ f.focus(); }catch(e){} }
-  function closeSheet(){ if(!S.sheet) return; S.sheet = null; render(); }
+  function openSheet(s){ if(reactOn()){ S.sheet = null; if(window.hqBoardsUI) window.hqBoardsUI.wsSheet(s); return; } S.sheet = s; render(); var f = document.querySelector('#ws-root .ws-sheet input:not([type=radio]), #ws-root .ws-sheet button'); if(f) try{ f.focus(); }catch(e){} }
+  function closeSheet(){ if(!S.sheet) return; S.sheet = null; if(!reactOn()) render(); }
 
   // ---------- actions ----------
   // One write per item at a time: a second tap while the first is saving does nothing.
@@ -703,26 +735,34 @@
     if(window.hqBoards && window.hqBoards.openItem) window.hqBoards.openItem(id);
   }
   async function addTask(form){
-    var f = new FormData(form), title = String(f.get('title') || '').trim();
-    if(!title){ S.sheet.err = 'Give the task a name.'; render(); return; }
-    var owner = String(f.get('owner') || me()), b = S.boards.filter(function(x){ return x.owner === owner; })[0];
-    if(!b){ S.sheet.err = 'That person has no board yet.'; render(); return; }
-    var td = today(), dueKey = String(f.get('due') || ''), pick = M.ymd(String(f.get('dueday') || ''));
+    var f = new FormData(form);
+    var r = await addTaskData({ title: f.get('title'), owner: f.get('owner'), due: f.get('due'), dueDay: f.get('dueday'), pri: f.get('pri'), project: f.get('project') });
+    if(r.error){ S.sheet.err = r.error; render(); return; }
+    S.sheet = null; render();
+  }
+  // The save itself, shared with the React page: { title, owner, due ('today' | 'tomorrow' | 'week' | ''), dueDay
+  // (a picked yyyy-mm-dd, wins over due), pri ('Urgent' ... or ''), project (id or '') }. Resolves {} or { error }.
+  async function addTaskData(o){
+    var title = String(o.title || '').trim();
+    if(!title) return { error: 'Give the task a name.' };
+    var owner = String(o.owner || me()), b = S.boards.filter(function(x){ return x.owner === owner; })[0];
+    if(!b) return { error: 'That person has no board yet.' };
+    var td = today(), dueKey = String(o.due || ''), pick = M.ymd(String(o.dueDay || ''));
     var due = pick || (dueKey === 'today' ? td : dueKey === 'tomorrow' ? M.addDays(td, 1) : dueKey === 'week' ? (function(){ var fr = M.addDays(M.weekStartOf(td), 4); return fr < td ? M.addDays(fr, 7) : fr; })() : '');
     var cols = S.columns.filter(function(c){ return c.board_id === b.id; }), vals = {};
     var du = cols.filter(function(c){ return c.builtin === 'due'; })[0], pr = cols.filter(function(c){ return c.builtin === 'priority'; })[0];
     if(du && due) vals[du.id] = due;
-    var priName = String(f.get('pri') || '');
+    var priName = String(o.pri || '');
     if(pr && priName){ var l = (pr.settings && pr.settings.labels || []).filter(function(x){ return x && String(x.name).toLowerCase() === priName.toLowerCase(); })[0]; if(l) vals[pr.id] = l.id; }
     var mine = b.owner === me();
     var g = mine ? S.groups.filter(function(x){ return x.board_id === b.id && x.kind !== 'inbox' && !M.isDoneGroup(x); }).sort(function(a, c){ return (a.pos || 0) - (c.pos || 0); })[0] : null;
     var res = await safe(db().rpc('hub_board_add_item', { p_board: b.id, p_title: title, p_group: g ? g.id : null, p_vals: vals }));
-    if(res.error){ S.sheet.err = 'Couldn’t add it: ' + (res.error.message || 'try again'); render(); return; }
-    var pid = String(f.get('project') || ''), newId = res.data;
+    if(res.error) return { error: 'Couldn’t add it: ' + (res.error.message || 'try again') };
+    var pid = String(o.project || ''), newId = res.data;
     if(pid && newId){ var pr2 = await safe(db().rpc('hub_board_set', { p_item: newId, p_field: 'project', p_value: pid })); if(pr2.error) snack('Added, but couldn’t put it in the project: ' + (pr2.error.message || 'try again')); }
-    S.sheet = null;
     await load();
     snack(mine ? 'Added.' : 'Sent to ' + firstName(owner) + '.');
+    return {};
   }
 
   // ---------- events ----------
@@ -936,5 +976,26 @@
     edit: function(pid){ openSheet({ kind: 'project', id: pid }); }
   };
 
-  window.hqWs = { show: show, refresh: load, state: S, snapRows: snapRows, repaint: render, flow: flowData, act: flowActs };
+  // For the React page (src/boards): the same state, the same saves, and small UI-state setters that remember
+  // the choice the way the legacy page does.
+  function setUi(k, v){
+    if(k === 'mine'){ S.mine = v === 'team' ? 'team' : 'me'; try{ localStorage.setItem('hq-ws-mine', S.mine); }catch(x){} }
+    else if(k === 'by'){ S.by = v === 'list' || v === 'project' ? v : 'date'; try{ localStorage.setItem('hq-ws-by', S.by); }catch(x){} }
+    else if(k === 'proj'){ S.proj = v || null; if(v && S.tab !== 'projects'){ show('projects'); return; } }
+    else if(k === 'boardView'){ S.boardView = !!v; }
+    render();
+  }
+  var data = {
+    show: show, set: setUi, load: load,
+    finish: function(id){ return finish(id, null); }, setDue: setDue, setStatus: setStatus, moveLate: moveLate, clearNew: clearNew, openTask: openTask,
+    addTask: addTaskData, saveProject: saveProjectData, delProject: delProjectData, saveGoal: saveGoalData, delGoal: delGoalData
+  };
+  var helpers = {
+    me: me, today: today, dueLabel: dueLabel, ago: ago, nameOf: nameOf, firstName: firstName, initials: initials, boardOf: boardOf,
+    taskById: taskById, canEdit: canEdit, readOnlyWhy: readOnlyWhy, hasDone: hasDone, projStats: projStats, projById: projById,
+    canEditProj: canEditProj, managers: managers, weekStart: weekStart, longDate: longDate, shortDate: shortDate, myOpen: myOpen,
+    visibleTasks: visibleTasks, sections: sections, counts: counts, countLine: countLine, projName: projName, num: num, dateOf: dateOf,
+    DAYS: DAYS, MONTHS: MONTHS, allowed: allowed, role: role, TL_DAYS: TL_DAYS, TL_MAX: TL_MAX
+  };
+  window.hqWs = { show: show, refresh: load, state: S, snapRows: snapRows, repaint: render, flow: flowData, act: flowActs, data: data, h: helpers, reactOn: reactOn };
 })();

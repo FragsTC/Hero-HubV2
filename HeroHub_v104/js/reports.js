@@ -18,6 +18,13 @@
   function fmt(k){ return k ? new Date(String(k).slice(0, 10) + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : ''; }
   function money(n){ return '$' + (Number(n) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
   function table(t){ return 'hub_' + t; }
+  // The React page (src/reports, html.hq-rreports) draws this page and its dialogs; this file keeps the data and the
+  // saves (window.hqReports below) and says hq:reports-changed whenever there is something new to draw.
+  // ?reports=old turns the React page off on this device and this file draws again.
+  function reactOn(){ return document.documentElement.classList.contains('hq-rreports'); }
+  function ui(){ return reactOn() && window.hqReportsUI ? window.hqReportsUI : null; }
+  var loaded = { incidents: false, callbacks: false, expenses: false };
+  function say(){ try{ document.dispatchEvent(new CustomEvent('hq:reports-changed')); }catch(e){} }
 
   async function load(t){
     if(!window.HubDB || !me().uid) return;
@@ -26,10 +33,12 @@
       if(r.error) throw r.error;
       cache[t] = (r.data || []).map(function(x){ return Object.assign({}, x.data || {}, { id: x.id, by: x.created_by, byName: x.created_by_name, at: x.created_at }); });
     }catch(e){ cache[t] = null; }
+    loaded[t] = true;
     if(t === tab) render();
+    say();
   }
   function loadAll(){ ['incidents', 'callbacks', 'expenses'].forEach(load); }
-  window.hqReportsTab = function(t){ tab = t; try{ sessionStorage.setItem('hq-reports-tab', t); }catch(e){} render(); load(t); };
+  window.hqReportsTab = function(t){ if(!cache.hasOwnProperty(t)) return; tab = t; try{ sessionStorage.setItem('hq-reports-tab', t); }catch(e){} render(); say(); load(t); };
 
   // ---------- a small dialog helper ----------
   function dialog(id, title, body, saveLabel, onSave){
@@ -79,7 +88,16 @@
   window.hqReportOpenFile = async function(path){ var u = await HubDB.fileUrl(BUCKET, path); if(u) window.open(u, '_blank', 'noopener'); else hhNotice('That file couldn’t be opened. Refresh and try again.'); };
 
   // ---------- damage and injury ----------
+  async function addIncident(f, files){
+    var photos = await uploadAll(files || [], 'incidents/' + today());
+    await insert('incidents', { kind: f.kind || 'damage', where: f.where, when: f.when || '', what: f.what, hurt: !!f.hurt, customerTold: !!f.customerTold, photos: photos, status: 'open' });
+    window.hqReportsTab('incidents');
+  }
+  async function resolveIncident(id, note){
+    await patch('incidents', id, { status: 'resolved', resolvedBy: me().username || '', resolvedAt: new Date().toISOString(), resolution: String(note || '').trim() });
+  }
   window.hqReportIncident = function(){
+    if(ui()) return ui().incident();
     var now = new Date(); now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
     dialog('hq-inc-dlg', 'Report damage or an injury',
       '<p class="sa-help">Report it the same day. Being honest about damage is never punished; hiding it is.</p>'
@@ -94,16 +112,15 @@
       'Send report', async function(d){
         var where = d.querySelector('#hq-inc-where').value.trim(), what = d.querySelector('#hq-inc-what').value.trim();
         if(!where || !what){ hhNotice('Add where it happened and what happened.'); return false; }
-        var photos = await uploadAll(d.querySelector('#hq-inc-photos').files, 'incidents/' + today());
-        await insert('incidents', { kind: chipVal(d, 'kind'), where: where, when: d.querySelector('#hq-inc-when').value, what: what,
-          hurt: d.querySelector('#hq-inc-hurt').checked, customerTold: d.querySelector('#hq-inc-customer').checked, photos: photos, status: 'open' });
+        await addIncident({ kind: chipVal(d, 'kind'), where: where, when: d.querySelector('#hq-inc-when').value, what: what,
+          hurt: d.querySelector('#hq-inc-hurt').checked, customerTold: d.querySelector('#hq-inc-customer').checked }, d.querySelector('#hq-inc-photos').files);
         hhNotice('Report sent. Managers have been notified.', 'success');
-        window.hqReportsTab('incidents');
       });
   };
   window.hqIncidentResolve = async function(id){
+    if(ui()) return ui().resolve(id);
     var note = window.prompt('How was it resolved? (optional)', ''); if(note === null) return;
-    try{ await patch('incidents', id, { status: 'resolved', resolvedBy: me().username || '', resolvedAt: new Date().toISOString(), resolution: note.trim() }); }
+    try{ await resolveIncident(id, note); }
     catch(e){ hhNotice('Couldn’t update the report: ' + (e && e.message || '')); }
   };
 
@@ -138,7 +155,20 @@
   };
 
   // ---------- expenses ----------
+  async function addExpense(f, files){
+    var receipt = await uploadAll(files || [], 'receipts/' + today());
+    if(!receipt.length) throw new Error('The receipt needs to be a photo or a PDF.');
+    await insert('expenses', { amount: Math.round(Number(f.amount) * 100) / 100, what: f.what, date: f.date || today(), category: f.category || 'supplies',
+      approvedBy: String(f.approvedBy || '').trim(), receipt: receipt, status: 'submitted' });
+    window.hqReportsTab('expenses');
+  }
+  async function setExpense(id, status, note){
+    var extra = { status: status, decidedBy: me().username || '', decidedAt: new Date().toISOString() };
+    if(status === 'declined') extra.managerNote = String(note || '').trim();
+    await patch('expenses', id, extra);
+  }
   window.hqReportExpense = function(){
+    if(ui()) return ui().expense();
     dialog('hq-exp-dlg', 'Add an expense',
       '<div class="row2"><div class="field-row"><label class="field-label" for="hq-exp-amount">Amount <span class="sa-req">*</span></label><input class="field-input" id="hq-exp-amount" type="number" inputmode="decimal" min="0.01" max="5000" step="0.01" placeholder="0.00" required></div>'
       + '<div class="field-row"><label class="field-label" for="hq-exp-date">Date</label><input class="field-input" id="hq-exp-date" type="date" value="' + today() + '"></div></div>'
@@ -152,18 +182,15 @@
         if(!(amt > 0) || amt > 5000){ hhNotice('Enter the amount (up to $5,000).'); return false; }
         if(!what){ hhNotice('Add what the expense was for.'); return false; }
         if(!f.length){ hhNotice('Add a photo of the receipt.'); return false; }
-        var receipt = await uploadAll(f, 'receipts/' + today());
-        if(!receipt.length){ hhNotice('The receipt needs to be a photo or a PDF.'); return false; }
-        await insert('expenses', { amount: Math.round(amt * 100) / 100, what: what, date: d.querySelector('#hq-exp-date').value || today(), category: chipVal(d, 'cat'),
-          approvedBy: d.querySelector('#hq-exp-ok').value.trim(), receipt: receipt, status: 'submitted' });
+        try{ await addExpense({ amount: amt, what: what, date: d.querySelector('#hq-exp-date').value, category: chipVal(d, 'cat'), approvedBy: d.querySelector('#hq-exp-ok').value }, f); }
+        catch(e){ if(/photo or a PDF/.test(e && e.message || '')){ hhNotice(e.message); return false; } throw e; }
         hhNotice('Expense sent for approval.', 'success');
-        window.hqReportsTab('expenses');
       });
   };
   window.hqExpenseSet = async function(id, status){
-    var extra = { status: status, decidedBy: me().username || '', decidedAt: new Date().toISOString() };
-    if(status === 'declined'){ var n = window.prompt('Why is it declined? They’ll see this.', ''); if(n === null) return; extra.managerNote = n.trim(); }
-    try{ await patch('expenses', id, extra); hhNotice({ approved: 'Approved. It goes on the next payroll.', paid: 'Marked paid.', declined: 'Declined.' }[status], 'success'); }
+    var n = '';
+    if(status === 'declined'){ if(ui()) return ui().decline(id); n = window.prompt('Why is it declined? They’ll see this.', ''); if(n === null) return; }
+    try{ await setExpense(id, status, n); hhNotice({ approved: 'Approved. It goes on the next payroll.', paid: 'Marked paid.', declined: 'Declined.' }[status], 'success'); }
     catch(e){ hhNotice('Couldn’t update the expense: ' + (e && e.message || '')); }
   };
 
@@ -189,6 +216,7 @@
   }
   if(heroMQ){ if(heroMQ.addEventListener) heroMQ.addEventListener('change', paintHero); else if(heroMQ.addListener) heroMQ.addListener(paintHero); }
   function render(){
+    if(reactOn()) return;
     paintHero();
     var host = $('hq-reports'); if(!host) return;
     host.classList.add('pc', 'pc-b');
@@ -251,6 +279,20 @@
     if(!Array.isArray(paths) || !paths.length) return '';
     return '<div class="hq-rep-files">' + paths.map(function(p, i){ return '<button type="button" class="hq-rep-file" onclick="hqReportOpenFile(\'' + esc(p) + '\')">' + ic('camera', 16) + esc(label || 'Photo') + (paths.length > 1 ? ' ' + (i + 1) : '') + '</button>'; }).join('') + '</div>';
   }
+
+  // The data and saves the React page uses (src/reports/data.js). The saves throw on failure; the page shows the error.
+  window.hqReports = {
+    KINDS: KINDS, CATS: CATS,
+    state: function(){ return { tab: tab, mgr: isManager(), uid: me().uid || '', incidents: cache.incidents, callbacks: cache.callbacks, expenses: cache.expenses, loaded: Object.assign({}, loaded) }; },
+    setTab: function(t){ window.hqReportsTab(t); },
+    reload: function(t){ return load(t || tab); },
+    addIncident: addIncident, resolveIncident: resolveIncident,
+    addExpense: addExpense, setExpense: setExpense,
+    fileUrl: function(path){ return HubDB.fileUrl(BUCKET, path); },
+    // The legacy page draws again (the React page could not); used by src/reports/start.js.
+    drawLegacy: function(){ render(); }
+  };
+  say();
 
   // Open the right tab from a notification link (#reports:expenses) or the last visit; refresh when the page opens.
   function wire(){

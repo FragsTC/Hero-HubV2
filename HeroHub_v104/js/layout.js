@@ -1564,7 +1564,7 @@
     setMini: function(on){ setMini(on); try{ document.dispatchEvent(new CustomEvent('hq:nav')); }catch(e){} },
     search: function(){ openPalette(); },
     newMessage: function(){ window.goTo('teamchat'); afterNav(function(){ startPick('dm'); }, 150); },
-    newTask: function(){ window.goTo('boards'); afterNav(function(){ var b = document.querySelector('#ws-root [data-ws-new]'); if(b) b.click(); else if(window.hqBoards && window.hqBoards.newItem) window.hqBoards.newItem(); }, 400); },
+    newTask: function(){ window.goTo('boards'); afterNav(function(){ var b = document.querySelector('#hq-boards-root [data-ws-new], #ws-root [data-ws-new]'); if(b) b.click(); else if(window.hqBoards && window.hqBoards.newItem) window.hqBoards.newItem(); }, 400); },
     message: function(uid){
       window.goTo('teamchat');
       afterNav(function(){ if(window._tcSetCh) window._tcSetCh('dm-' + uid); var t = document.getElementById('teamchat'); if(t) t.classList.add('m-chat-reading'); setTimeout(paintChatList, 50);

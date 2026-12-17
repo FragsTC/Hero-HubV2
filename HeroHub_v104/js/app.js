@@ -811,16 +811,25 @@ async function assetUploadFiles(inputId, entryId, tag, progressId){
   var files=input&&input.files?Array.from(input.files):[];
   if(progressEl)progressEl.innerHTML='';
   if(!files.length)return [];
+  var uploads=await assetUploadList(files,entryId,tag,function(file,i,n){
+    if(progressEl)progressEl.innerHTML='<div class="asset-progress-row"><span>Uploading '+assetHtml(file.name)+' ('+(i+1)+'/'+n+')</span></div>';
+  });
+  if(progressEl)progressEl.innerHTML='<div class="asset-progress-done">Upload complete</div>';
+  input.value='';
+  return uploads;
+}
+// The same upload with no screen attached: a list of File objects in, the saved file records out (the React
+// Equipment page calls this). onEach(file, index, count) runs before each file goes up.
+async function assetUploadList(files, entryId, tag, onEach){
+  files=Array.prototype.slice.call(files||[]);
   var uploads=[];
   for(var i=0;i<files.length;i++){
     var file=files[i];
-    if(progressEl)progressEl.innerHTML='<div class="asset-progress-row"><span>Uploading '+assetHtml(file.name)+' ('+(i+1)+'/'+files.length+')</span></div>';
+    if(onEach)try{onEach(file,i,files.length);}catch(e){}
     var path=(tag||'untagged').replace(/[^A-Za-z0-9_-]+/g,'-')+'/'+entryId+'/'+Date.now()+'-'+i+'-'+assetSafeName(file.name);
     var saved=await HubDB.upload('hub-asset-uploads',path,file);
     uploads.push({name:file.name,type:file.type||'',size:file.size,bucket:'hub-asset-uploads',path:saved,uploadedAt:Date.now()});
   }
-  if(progressEl)progressEl.innerHTML='<div class="asset-progress-done">Upload complete</div>';
-  input.value='';
   return uploads;
 }
 
@@ -870,6 +879,66 @@ async function assetSaveEntry(entry){
   try{await HubDB.put('hub_asset_events',entry.id,entry);}
   catch(e){delete assetPending[entry.id];throw e;}
 }
+
+// ── Tools & Equipment saves with no screen attached ──
+// The React Equipment page (src/assets) calls these; the forms below call them too, so both write the same records.
+// Each takes plain values, writes one hub_asset_events row through assetSaveEntry (the offline outbox) and returns it.
+// A mistake in what was typed throws an Error with .plain = true and a sentence for the person.
+function assetPlainError(msg){var e=new Error(msg);e.plain=true;return e;}
+function assetNewId(){return Date.now()+'-'+Math.random().toString(36).slice(2);}
+function assetServiceFields(item){item=item||{};return {lastService:item.lastService||'',nextService:item.nextService||'',serviceInterval:item.serviceInterval||'',hours:item.hours||''};}
+window.assetData={
+  // A new tool. f: { tag, name, category, condition, status, notes, date, usedFor, files: [File] }
+  addNew:async function(f){
+    f=f||{};
+    var tag=String(f.tag||'').trim().toUpperCase(), name=String(f.name||'').trim();
+    if(!tag&&window.HHLabels){var line=HHLabels.lineFor(f.usedFor);if(line)tag=HHLabels.nextTag(line.prefix,HHLabels.knownTags());}
+    if(!name)throw assetPlainError('Add the tool’s name.');
+    if(!tag)throw assetPlainError('Add a tag number.');
+    var id=assetNewId(), files=f.files&&f.files.length?await assetUploadList(f.files,id,tag):[];
+    var entry=Object.assign({id:id,type:'New Asset',status:f.status||'Available',tag:tag,usedFor:f.usedFor||'',asset:name,category:f.category||'Other',condition:f.condition||'New',notes:String(f.notes||'').trim(),date:f.date||assetToday()},
+      {lastService:'',nextService:'',serviceInterval:'',hours:''},{ts:Date.now(),createdBy:assetCurrentUserName(),files:files});
+    await assetSaveEntry(entry);
+    return entry;
+  },
+  // Service done on a tool. f: { tag, date, hours, next, work, notes }
+  logMaintenance:async function(f){
+    f=f||{};
+    var tag=String(f.tag||'').trim().toUpperCase(), work=String(f.work||'').trim(), notes=String(f.notes||'').trim(), date=f.date||assetToday();
+    if(!tag)throw assetPlainError('Pick the tool.');
+    if(!work)throw assetPlainError('Say what was done.');
+    var entry={id:assetNewId(),type:'Maintenance',status:'Available',tag:tag,asset:'',date:date,lastService:date,nextService:String(f.next||'').trim(),hours:String(f.hours||'').trim(),notes:work+(notes?' — '+notes:''),ts:Date.now(),createdBy:assetCurrentUserName()};
+    var item=assetBuildInventory()[tag];
+    if(item&&item.status==='Needs Repair')entry.backInService=!!f.backInService;
+    await assetSaveEntry(entry);
+    return entry;
+  },
+  // Managers: change a tool's details. f: { original, tag, name, category, condition, notes }
+  saveEdit:async function(f){
+    f=f||{};
+    if(!assetCanManageAssignments())throw assetPlainError('Only managers can edit tools.');
+    var original=String(f.original||'').trim().toUpperCase(), tag=String(f.tag||'').trim().toUpperCase(), name=String(f.name||'').trim();
+    if(!tag||!name)throw assetPlainError('The tag and the name are both needed.');
+    var item=assetBuildInventory()[original]||{};
+    var entry=Object.assign({id:'asset-edit-'+Date.now(),type:'Edit Asset',status:item.status||'Available',tag:tag,previousTag:(tag!==original?original:''),asset:name,category:String(f.category||'Other').trim(),employee:item.employee||'',condition:String(f.condition||'Good').trim(),notes:String(f.notes||'').trim(),date:assetToday()},
+      assetServiceFields(item),{ts:Date.now(),createdBy:assetCurrentUserName()});
+    await assetSaveEntry(entry);
+    return entry;
+  },
+  // Managers: hand a tool to someone (it shows in their My tools). note is optional.
+  assign:async function(tag,employee,note){
+    if(!assetCanManageAssignments())throw assetPlainError('Only managers can assign tools.');
+    tag=String(tag||'').toUpperCase(); employee=String(employee||'').trim(); note=String(note||'').trim();
+    if(!employee)throw assetPlainError('Pick who gets it.');
+    var item=assetBuildInventory()[tag]; if(!item)throw assetPlainError('That tool wasn’t found. Refresh and try again.');
+    var entry=Object.assign({id:'asset-assign-'+Date.now(),type:'Check Out',status:'Checked Out',tag:tag,asset:item.asset||'',category:item.category||'Other',employee:employee,condition:item.condition||'Good',notes:note||('Assigned to '+employee+' from inventory manager'),date:assetToday()},
+      assetServiceFields(item),{ts:Date.now(),createdBy:assetCurrentUserName()});
+    var hit=(window.fieldStaffCache||[]).filter(function(s){return assetNormalize(s.display_name)===assetNormalize(employee);})[0];
+    if(hit)entry.staff_id=hit.user_id;
+    await assetSaveEntry(entry);
+    return entry;
+  }
+};
 
 async function assetCheckOut(){
   var emp=document.getElementById('a-emp-out').value.trim();
@@ -2957,9 +3026,7 @@ async function assetLogMaintenance(){
   var work=(document.getElementById('a-maint-work').value||'').trim();
   var notes=(document.getElementById('a-maint-notes').value||'').trim();
   if(!tag||!work){alert('Please enter Asset Tag and Service Performed.');return;}
-  var entryId=Date.now()+'-'+Math.random().toString(36).slice(2);
-  var entry={id:entryId,type:'Maintenance',status:'Available',tag:tag,asset:'',date:date,lastService:date,nextService:next,hours:hours,notes:work+(notes?' — '+notes:''),ts:Date.now(),createdBy:assetCurrentUserName()};
-  await assetSaveEntry(entry);
+  await window.assetData.logMaintenance({tag:tag,date:date,hours:hours,next:next,work:work,notes:notes});
   ['a-maint-tag','a-maint-hours','a-maint-next','a-maint-work','a-maint-notes'].forEach(function(id){var el=document.getElementById(id);if(el)el.value='';});
   pwShowToast('✓ Maintenance saved for '+tag,'green');
   assetRenderAll();
