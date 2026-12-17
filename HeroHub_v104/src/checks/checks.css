@@ -12,10 +12,15 @@ html:not(.hq-rchecks) #hq-checks-root { display: none; }
 .rc-danger { color: var(--m-on-tint-error, var(--rh-bad)) !important; }
 
 /* ---------- layout: list card + drawer card ---------- */
-.rc-shell { display: flex; align-items: flex-start; gap: 12px; }
-.rc-list { flex: 1 1 520px; min-width: 0; container: rclist / inline-size; }
-.rc-drawer { flex: 0 0 380px; position: sticky; top: 12px; max-height: calc(100dvh - 24px); display: flex; flex-direction: column; padding: 0 !important; overflow: hidden; }
-@container rcpage (min-width: 1240px) { .rc-drawer { flex-basis: 420px; } }
+.rc-shell { display: block; transition: padding-right .28s cubic-bezier(.2, .8, .2, 1); }
+/* The list sits straight on the page, no card. */
+.rc .rc-list { padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; container: rclist / inline-size; }
+/* The drawer is a real drawer: pinned to the right edge of the screen, full height, sliding in from off-screen.
+   On laptops the list moves over to make room, so nothing is covered. */
+.rc .rc-drawer { position: fixed; top: var(--hq-demo-h, 0px); right: 0; bottom: 0; z-index: 950; width: 420px; max-width: 100vw; display: flex; flex-direction: column; padding: 0;
+  border: 0; border-left: 1px solid var(--rh-line); border-radius: 0; box-shadow: -12px 0 32px rgba(17, 28, 45, .08); overflow: hidden; }
+.rc-shell.has-drawer { padding-right: 432px; }
+@media (prefers-reduced-motion: reduce) { .rc-shell { transition: none; } }
 
 /* ---------- toolbar ---------- */
 .rc-top { padding: 0 0 12px; }
@@ -105,7 +110,7 @@ html:not(.hq-rchecks) #hq-checks-root { display: none; }
 .rc-empty small { font-size: 13.5px; max-width: 42ch; }
 
 /* ---------- drawer ---------- */
-.rc-tabs { display: flex; align-items: flex-end; gap: 2px; padding: 8px 8px 0 10px; border-bottom: 1px solid var(--rh-line); min-width: 0; }
+.rc-tabs { display: flex; align-items: flex-end; gap: 2px; padding: calc(env(safe-area-inset-top, 0px) + 14px) 10px 0 12px; border-bottom: 1px solid var(--rh-line); min-width: 0; }
 .rc-tab { display: flex; align-items: center; min-width: 0; max-width: 150px; border-radius: 8px 8px 0 0; color: var(--m-text-3); }
 .rc-tab > button:first-child { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 8px 4px 8px 10px; border: 0; background: none; color: inherit; font: 500 12.5px var(--m-font); cursor: pointer; }
 .rc-tab > button:first-child span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

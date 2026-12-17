@@ -1,9 +1,9 @@
-// Laptops: the picked check opens in a card that slides in from the right and pushes the list narrower (it never
-// covers it). Along the top, tabs for the checks opened lately; under them a row of icon actions; then the check.
+// Laptops: the picked check opens in a drawer that slides out from the right edge of the screen, full height; the
+// list moves over to make room (it is never covered). Along the top, tabs for the checks opened lately; under them a row of icon actions; then the check.
 // Escape or the panel button closes it.
 import React, { useEffect, useRef } from 'react';
 import * as m from 'motion/react-m';
-import { Icon, SPRING } from '../home/ui/index.jsx';
+import { Icon } from '../home/ui/index.jsx';
 import { Detail } from './Detail.jsx';
 
 const PhoneIc = () => (
@@ -30,7 +30,7 @@ export function Drawer({ sel, tabs, t, mgr, busy, canEdit, onPick, onCloseTab, o
   const jump = id => { const el = document.getElementById(id); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); };
   return (
     <m.aside className="rc-card rc-drawer" aria-label={'Check from ' + sel.customer} data-rc-drawer={sel.id}
-      initial={{ opacity: 0, x: 28 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 28, transition: { duration: 0.14 } }} transition={SPRING}>
+      initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%', transition: { duration: 0.2, ease: 'easeIn' } }} transition={{ type: 'spring', stiffness: 420, damping: 40 }}>
       <div className="rc-tabs" role="tablist" aria-label="Checks you opened">
         {tabs.map(r => (
           <div key={r.id} className={'rc-tab' + (r.id === sel.id ? ' is-on' : '')}>

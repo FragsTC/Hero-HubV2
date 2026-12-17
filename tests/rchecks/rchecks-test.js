@@ -252,7 +252,7 @@ const CASES = {
   for (const name of Object.keys(CASES)) {
     if (want.length && !want.includes(name)) continue;
     try { await CASES[name](browser, base); console.log('ok   ' + name); }
-    catch (e) { failed++; console.log('FAIL ' + name + ': ' + e.message.split('\n')[0]); }
+    catch (e) { failed++; console.log("FAIL " + name + ": " + e.message.split("\n").filter(l => /intercepts|waiting for|FAIL|Timeout/.test(l)).slice(-3).join(" | ")); }
   }
   await browser.close(); server.close();
   process.exit(failed ? 1 : 0);
