@@ -556,7 +556,8 @@
     return Object.keys(S.staff).filter(function(k){ return S.staff[k].role === 'admin' && S.staff[k].active; }).length <= 1;
   }
   window.hqTeamData = {
-    loadAdmin: loadAdmin, statusOf: statusOf, uidOf: uidOf, tagOf: tagOf, keyOf: keyOf, isAdmin: isAdmin, isMgr: isMgr, myUid: myUid,
+    loadAdmin: loadAdmin, statusOf: statusOf,
+    staffOf: function(uid){ return (uid && S.staff[uid]) || null; }, signinOf: function(uid){ return (uid && S.signins[uid]) || null; }, uidOf: uidOf, tagOf: tagOf, keyOf: keyOf, isAdmin: isAdmin, isMgr: isMgr, myUid: myUid,
     // Admin filter: 'all' | 'field' | 'mgr' | 'admin' | 'never' | 'off'.
     passes: function(x, f){ var keep = S.filter; S.filter = f || 'all'; try{ return passes(x); } finally { S.filter = keep; } },
     offWeek: function(all){ return offWeek(all); },
