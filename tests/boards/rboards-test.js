@@ -26,7 +26,7 @@ function serve(port, root) {
 }
 const R = '#hq-boards-root';
 async function openWs(browser, o = {}) {
-  const s = await signedInPage(browser, { role: o.role || 'admin', viewport: o.viewport || VP.desktop, fixtures: o.fixtures || fixtures(),
+  const s = await signedInPage(browser, { role: o.role || 'admin', viewport: o.viewport || VP.desktop, fixtures: o.fixtures || fixtures(), theme: o.theme,
     init: () => { window.__hqToday = '2026-12-15'; try { localStorage.removeItem('hq-ws-tab'); localStorage.removeItem('hq-ws-mine'); localStorage.removeItem('hq-boards'); } catch (e) {} } });
   await s.page.waitForFunction(() => window.hqShell && window.hqShell.ready, null, { timeout: 10000 }).catch(() => {});
   await s.page.evaluate(() => goTo('boards'));
@@ -199,6 +199,25 @@ const CASES = {
     if (!(await p.$('.rb-item'))) console.log('  debug', await p.evaluate(() => [document.querySelectorAll('.rb-layer').length, location.hash, window.hqBoards.state.err, !!window.hqBoardsUI]));
     check(await p.$('.rb-layer.is-phone.rb-item'), 'item sheet from the bottom');
     check(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'no sideways scroll');
+    check(!s.errs().length, s.errs().join(' | '));
+    await s.close();
+  },
+
+  // Dark mode: the List and Project pickers in the item sheet show one chevron (the app's dark select arrow used to
+  // tile across them), and nothing in the sheet spills past its right edge.
+  async dark_item(browser) {
+    const s = await openWs(browser, { theme: 'dark', viewport: { width: 1440, height: 900 } }), p = s.page;
+    await p.evaluate(() => window.hqBoards.openItem('i1'));
+    await p.waitForSelector('.rb-item [data-rb-project]', { timeout: 5000 });
+    const r = await p.evaluate(() => {
+      const sel = [...document.querySelectorAll('.rb-layer select')].map(e => getComputedStyle(e).backgroundRepeat);
+      const sh = document.querySelector('.rb-item .rc-sheet'), body = sh.querySelector('.rc-sheet-body'), right = sh.getBoundingClientRect().right;
+      const out = [...sh.querySelectorAll('*')].filter(e => e.getBoundingClientRect().width && e.getBoundingClientRect().right > right + 1 && !e.closest('select')).map(e => e.className).slice(0, 5);
+      return { sel, over: body.scrollWidth - body.clientWidth, out, dark: document.documentElement.getAttribute('data-theme') };
+    });
+    check(r.dark === 'dark', 'not dark: ' + r.dark);
+    check(r.sel.length >= 2 && r.sel.every(x => x === 'no-repeat'), 'select arrows tile: ' + r.sel);
+    check(r.over <= 0 && !r.out.length, 'spills right: ' + r.over + ' ' + r.out);
     check(!s.errs().length, s.errs().join(' | '));
     await s.close();
   },

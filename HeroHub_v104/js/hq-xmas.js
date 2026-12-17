@@ -5,7 +5,8 @@
 //   2. draws the frame: a pine garland band around the window with ONE string of lights laid on it. The garland, the
 //      wire and the bulb caps are one SVG; the glass of the bulbs is split over four more SVGs that twinkle at their own
 //      pace (opacity on whole layers, so the phone only fades layers and never repaints them). Redrawn on resize.
-// One device can turn it off with ?xmas=0 (and back on with ?xmas=1); the browser tests use that.
+// Settings > Appearance has a Christmas switch (js/settings.js, via window.hqXmas.set). It is per device, kept in
+// localStorage 'hq-xmas'. ?xmas=0 / ?xmas=1 do the same from the address bar; the browser tests use them.
 (function () {
   'use strict';
   var XMAS_END = '2027-01-05';
@@ -23,8 +24,11 @@
   }
   // Automated browsers (the test suite) get the normal app unless the URL asks for ?xmas=1.
   var forced = /[?&]xmas=1(&|$)/.test(location.search);
-  if ((navigator.webdriver && !forced) || ymd(new Date()) > XMAS_END || pref() === 'off' || /(^|\/)tv(\.html)?$/.test(location.pathname)) return;
-  root.setAttribute('data-season', 'christmas');
+  if ((navigator.webdriver && !forced) || ymd(new Date()) > XMAS_END || /(^|\/)tv(\.html)?$/.test(location.pathname)) {
+    window.hqXmas = { end: XMAS_END, inSeason: false, on: function () { return false; }, set: function () {} };
+    return;
+  }
+  if (pref() !== 'off') root.setAttribute('data-season', 'christmas');
 
   var NS = 'http://www.w3.org/2000/svg';
   var COLS = ['#E8263F', '#F7C948', '#2BB368', '#3D9BEB', '#FF8A1F'];
@@ -151,5 +155,13 @@
     new MutationObserver(soon).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
-  window.hqXmas = { end: XMAS_END, redraw: function () { last = ''; soon(); } };
+  // The Settings switch: on or off on this device, right away.
+  function set(on) {
+    try { if (on) localStorage.removeItem(KEY); else localStorage.setItem(KEY, 'off'); } catch (e) {}
+    if (on) root.setAttribute('data-season', 'christmas'); else root.removeAttribute('data-season');
+    last = ''; if (document.body) draw();
+    try { document.dispatchEvent(new CustomEvent('hq-xmas-change', { detail: { on: !!on } })); } catch (e) {}
+  }
+  window.hqXmas = { end: XMAS_END, inSeason: true, on: function () { return root.getAttribute('data-season') === 'christmas'; }, set: set,
+    redraw: function () { last = ''; soon(); } };
 })();
