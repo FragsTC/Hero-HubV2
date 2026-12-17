@@ -9,7 +9,7 @@
   var M = window.hqCalModel;
   var H0 = 7, H1 = 18, HPX = 72;
   var TYPE_LABEL = { meeting: 'Meeting', training: 'Training', holiday: 'Holiday', event: 'Company event', other: 'Other', weather: 'Weather', outlook: 'Outlook meeting' };
-  var events = [], reqs = [], meetings = [], names = {}, staff = [], colorNames = {}, loaded = false, live = false, meetingsOn = false;
+  var events = [], reqs = [], meetings = [], names = {}, staff = [], colorNames = {}, loaded = false, live = false, meetingsOn = false, failed = false;
 
   function $(id){ return document.getElementById(id); }
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
@@ -58,9 +58,10 @@
       try{ staff = (await HubDB.staffDirectory()) || []; staff.forEach(function(s){ names[s.user_id] = s.display_name; }); }catch(e){}
       await loadNames();
       await loadMeetings(from, to);
-      loaded = true;
+      loaded = true; failed = false;
     }catch(e){
-      if(!loaded) roots().forEach(function(rt){ rt.innerHTML = '<p class="hcw-err">The calendar couldn’t load. Check your signal and try again.</p>'; });
+      failed = true; ping();
+      if(!loaded) roots().forEach(function(rt){ if(rt.__react) return; rt.innerHTML = '<p class="hcw-err">The calendar couldn’t load. Check your signal and try again.</p>'; });
       return;
     }
     renderAll();
@@ -114,7 +115,10 @@
   function findEv(id){ return events.filter(function(e){ return e.id === id; })[0] || meetings.filter(function(m){ return m.id === id; })[0] || null; }
 
   // ---------- render ----------
-  function renderAll(){ roots().forEach(render); paintHero(); }
+  // The Calendar page itself is React (src/cal): it reads hqCal.data() and redraws on 'hq:cal'. A root it has taken
+  // (root.__react) is left alone here; ?cal=old gives the page back to this file.
+  function ping(){ try{ document.dispatchEvent(new CustomEvent('hq:cal')); }catch(e){} }
+  function renderAll(){ roots().forEach(render); paintHero(); ping(); }
   // Phones: the Calendar page opens on the blue page header like every other page (js/page-hero.js):
   // today's date and the next company event still to come today.
   function paintHero(){
@@ -136,7 +140,7 @@
   }
   if(window.matchMedia) try{ window.matchMedia('(max-width: 1023px)').addEventListener('change', paintHero); }catch(e){}
   function render(root){
-    if(!loaded) return;
+    if(!loaded || root.__react) return;
     var S = st(root), ph = phone(), page = S.mode === 'page', mgr = isManager();
     if(ph || (!page && S.view === 'month')) S.view = ph ? 'day' : S.view === 'month' ? 'week' : S.view;
     root.classList.toggle('hcw-phone', ph); root.classList.toggle('hcw-dash', !page); root.classList.toggle('hcw-page', page); root.classList.toggle('hcw-mgr', mgr);
@@ -322,6 +326,12 @@
     renderAll();
     if(window.hhReloadCompanyEvents) try{ window.hhReloadCompanyEvents(); }catch(x){}
   }
+  async function removeEv(id){
+    try{ await HubDB.remove('hub_calendar_events', id); }catch(err){ if(window.hhNotice) hhNotice('Couldn’t delete it: ' + (err && err.message || '')); return false; }
+    events = events.filter(function(x){ return x.id !== id; }); renderAll();
+    if(window.hhReloadCompanyEvents) try{ window.hhReloadCompanyEvents(); }catch(x){}
+    return true;
+  }
   // Meeting colors are the owner's own (hub_meeting_set_color, added with the Schedule step). Times come from Outlook.
   async function saveMeeting(root, id, patch){
     var m = meetings.filter(function(x){ return x.id === id; })[0]; if(!m || !patch.color) return;
@@ -392,9 +402,8 @@
         var what = ev.type === 'weather' ? 'the weather call on ' + longDate(ev.date) : '“' + (ev.title || 'this event') + '”';
         if(!await hqConfirm('Delete ' + what + '? It comes off everyone’s calendar.')) return;
         b.disabled = true;
-        try{ await HubDB.remove('hub_calendar_events', a); }catch(err){ b.disabled = false; if(window.hhNotice) hhNotice('Couldn’t delete it: ' + (err && err.message || '')); return; }
-        events = events.filter(function(x){ return x.id !== a; }); closePops(); renderAll();
-        if(window.hhReloadCompanyEvents) try{ window.hhReloadCompanyEvents(); }catch(x){}
+        if(!await removeEv(a)){ b.disabled = false; return; }
+        closePops();
         return;
       }
       return;
@@ -442,7 +451,7 @@
   }
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watchPage); else watchPage();
   // Phones: managers add an event from the main button on the Calendar page.
-  (function fab(n){ if(window.hhFab) window.hhFab('calendar', { label: 'Event', icon: 'plus', show: isManager, run: function(){ var c = document.querySelector('#calendar .hq-cal-card'), S = c && st(c); if(window.addCompanyEvent) window.addCompanyEvent({ date: S ? S.sel : today(), start: '09:00' }); } }); else if(n < 40) setTimeout(function(){ fab(n + 1); }, 100); })(0);
+  (function fab(n){ if(window.hhFab) window.hhFab('calendar', { label: 'Event', icon: 'plus', show: isManager, run: function(){ var c = document.querySelector('#calendar .hq-cal-card'), S = c && !c.__react && st(c); if(window.addCompanyEvent) window.addCompanyEvent({ date: api.sel || (S ? S.sel : today()), start: '09:00' }); } }); else if(n < 40) setTimeout(function(){ fab(n + 1); }, 100); })(0);
   var prior = window.hhAfterSignIn;
   window.hhAfterSignIn = function(){ if(prior) try{ prior(); }catch(e){} setTimeout(load, 300); };
   if(window.authUser) setTimeout(load, 300);
@@ -455,7 +464,11 @@
   }, 1000);
   var api = window.hqCal = { renderAll: renderAll, reload: load, colorNames: colorNames,
     // The newest copy of a stored event (the one the pop-out writes to), for the edit form.
-    event: function(id){ var e = events.filter(function(x){ return x.id === id; })[0]; return e ? clean(e) : null; } };
+    event: function(id){ var e = events.filter(function(x){ return x.id === id; })[0]; return e ? clean(e) : null; },
+    // For the React page: what is loaded right now (read only), and the same saves the pop-out here makes.
+    data: function(){ return { loaded: loaded, failed: failed && !loaded, events: events, reqs: reqs, meetings: meetings, meetingsOn: meetingsOn, names: names, colorNames: colorNames }; },
+    save: function(id, patch){ return saveEv(null, id, patch); }, remove: removeEv, nameColors: function(){ if(isManager()) namesDialog(); },
+    weatherLine: weatherLine, typeLabel: TYPE_LABEL, sel: '' };
   // Block colors are set inline from the theme, so redraw when it changes.
   document.addEventListener('hh-theme-change', function(){ if(loaded) renderAll(); });
 })();

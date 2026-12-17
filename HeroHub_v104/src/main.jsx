@@ -52,6 +52,13 @@ function startSide() {
     .catch(e => console.warn('Hero HQ: the new sidebar did not load; the previous menu is showing', e));
 }
 
+// The Calendar page: the legacy file keeps the data and the saves, this draws it. If it fails to load, the legacy
+// drawing is still there.
+function startCal() {
+  import('./cal/index.jsx').then(cal => { shell.cal = cal.startCal(); })
+    .catch(e => console.warn('Hero HQ: the new Calendar page did not load; the previous one is showing', e));
+}
+
 function start() {
   try {
     if (!hubdbReady()) console.warn('Hero HQ: the React shell started before HubDB was ready');
@@ -69,6 +76,7 @@ function start() {
     startHome();
     startFlow();
     startSide();
+    startCal();
   } catch (e) {
     shell.error = e;
     console.warn('Hero HQ: the React shell did not start; the rest of the app keeps running', e);
