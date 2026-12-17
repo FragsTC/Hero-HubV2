@@ -1,0 +1,78 @@
+/* Calendar page (React, src/cal). The grid itself is the shared one in home.css (.rh-sv); this is the page around it. */
+.hq-cal-card.cp-host { display: block; padding: 20px; }
+.cp { display: block; max-width: none; margin: 0; }
+.cp.has-side { display: grid; grid-template-columns: 252px minmax(0, 1fr); gap: 24px; align-items: start; }
+.cp-main { min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+.cp-msg { margin: 0; padding: 24px 4px; font-size: 14px; color: var(--m-text-3); }
+.cp .cp-link, .cp-msg .cp-link { padding: 0; border: 0; background: none; font: 600 12.5px var(--m-font); color: var(--m-primary-text); cursor: pointer; }
+.cp .cp-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.cp-acts { display: inline-flex; gap: 8px; margin-left: 10px; }
+.cp .rh-sv-label { font-size: 17px; }
+.cp .rh-sv { --sv-gut: 66px; }
+
+/* ---------- side panel: flat sections split by hairlines, no boxes inside the card ---------- */
+.cp-side { display: flex; flex-direction: column; min-width: 0; }
+.cp-side section { padding: 16px 0; border-top: 1px solid color-mix(in srgb, var(--m-text) 8%, transparent); }
+.cp-side section:first-child { padding-top: 2px; border-top: 0; }
+.cp-side header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.cp-side header b { font-size: 13.5px; font-weight: 700; letter-spacing: -.01em; }
+.cp-side header span { display: inline-flex; gap: 2px; }
+.cp-side .rh-mini { width: 28px; height: 28px; border-radius: 8px; }
+.cp-mini { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; }
+.cp-mini i { font-style: normal; text-align: center; font-size: 11px; font-weight: 600; color: var(--m-text-3); padding-bottom: 4px; }
+.cp-mini button { position: relative; height: 32px; border: 0; border-radius: 8px; background: none; font: 500 12.5px var(--m-font); font-variant-numeric: tabular-nums; color: var(--m-text); cursor: pointer; }
+.cp-mini button:hover { background: color-mix(in srgb, var(--m-text) 6%, transparent); }
+.cp-mini button.is-out { color: var(--m-text-3); opacity: .6; }
+.cp-mini button.is-week { background: color-mix(in srgb, var(--m-primary) 9%, transparent); border-radius: 0; }
+.cp-mini button.is-week:nth-child(5n + 1) { border-radius: 8px 0 0 8px; }
+.cp-mini button.is-week:nth-child(5n + 5) { border-radius: 0 8px 8px 0; }
+.cp-mini button.is-today { background: var(--m-primary); color: #fff; font-weight: 700; border-radius: 8px; }
+.cp-mini button.has::after { content: ''; position: absolute; left: 50%; bottom: 4px; width: 3px; height: 3px; margin-left: -1.5px; border-radius: 50%; background: currentColor; opacity: .55; }
+.cp-mini button:focus-visible, .cp-month button:focus-visible, .cp-sw button:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 1px; }
+.cp-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
+.cp-list li { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.cp-list li i { flex: none; width: 7px; height: 7px; border-radius: 2px; transform: translateY(-1px); }
+.cp-list li b { flex: 1; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cp-list li span, .cp-list li time { flex: none; font-size: 12px; color: var(--m-text-3); font-variant-numeric: tabular-nums; }
+.cp-list li time { width: 52px; }
+.cp-list li.is-none { color: var(--m-text-3); }
+.cp-check { display: flex; align-items: center; gap: 9px; min-height: 30px; font-size: 13px; cursor: pointer; }
+.cp-check input { width: 16px; height: 16px; accent-color: var(--m-primary); }
+
+/* ---------- month ---------- */
+.rh-sv-body { min-width: 0; }
+.cp-month { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border: 1px solid var(--sv-line); border-radius: 10px; overflow: hidden; background: var(--m-surface); }
+.cp-month > i { font-style: normal; padding: 9px 10px; font-size: 12px; font-weight: 500; color: var(--m-text-3); border-bottom: 1px solid var(--sv-line); }
+.cp-month button { display: flex; flex-direction: column; align-items: stretch; gap: 3px; min-height: 108px; padding: 8px; border: 0; border-top: 1px solid var(--sv-line); border-left: 1px solid var(--sv-line); background: none; text-align: left; font-family: var(--m-font); color: var(--m-text); cursor: pointer; min-width: 0; }
+.cp-month button:nth-of-type(5n + 1) { border-left: 0; }
+.cp-month button:nth-of-type(-n + 5) { border-top: 0; }
+.cp-month button:hover { background: color-mix(in srgb, var(--m-text) 3%, transparent); }
+.cp-month button b { font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.cp-month button.is-out b { color: var(--m-text-3); font-weight: 500; }
+.cp-month button.is-today b { align-self: flex-start; min-width: 22px; padding: 1px 6px; border-radius: 6px; background: var(--m-primary); color: #fff; text-align: center; }
+.cp-month button span { padding: 2px 6px 2px 8px; border-radius: 5px; font-size: 11.5px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: color-mix(in srgb, var(--ev) 12%, var(--m-surface)); box-shadow: inset 3px 0 0 var(--ev); }
+.cp-month button small { font-size: 11px; color: var(--m-text-3); }
+
+/* ---------- tap an empty time to add ---------- */
+.rh-sv-col.can-add { cursor: cell; }
+.rh-sv-slot { position: absolute; left: 2px; right: 2px; z-index: 1; display: flex; align-items: center; justify-content: center; border: 1px dashed color-mix(in srgb, var(--m-primary) 60%, transparent); border-radius: 7px; background: color-mix(in srgb, var(--m-primary) 7%, var(--m-surface)); color: var(--m-primary-text); cursor: pointer; }
+.rh-sv-slot:hover { background: color-mix(in srgb, var(--m-primary) 13%, var(--m-surface)); }
+
+/* ---------- quick edit inside the pop-out ---------- */
+.cp-edit { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding-top: 12px; border-top: 1px solid var(--sv-line); }
+.cp-times { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
+.cp-times label, .cp-sw { display: flex; flex-direction: column; gap: 5px; }
+.cp-edit small { font-size: 11px; color: var(--m-text-3); }
+.cp-times select { min-height: 36px; padding: 0 8px; border: 1px solid color-mix(in srgb, var(--m-text) 16%, transparent); border-radius: 8px; background: var(--m-surface); color: var(--m-text); font: 500 13px var(--m-font); }
+.cp-sw div { display: flex; flex-wrap: wrap; gap: 6px; }
+.cp-sw button { width: 24px; height: 24px; padding: 0; border: 0; border-radius: 6px; background: var(--c); cursor: pointer; }
+.cp-sw button[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--m-surface), 0 0 0 4px var(--c); }
+.cp-note { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; width: 100%; }
+.cp-note textarea { width: 100%; padding: 8px 10px; border: 1px solid color-mix(in srgb, var(--m-text) 16%, transparent); border-radius: 8px; background: var(--m-surface); color: var(--m-text); font: 13px/1.4 var(--m-font); resize: vertical; }
+
+@media (max-width: 699px) {
+  .hq-cal-card.cp-host { padding: 14px 12px; }
+  .cp .rh-sv-label { font-size: 15px; }
+  /* The round add button sits bottom right on phones; keep the pop-out's buttons clear of it. */
+  .cp .rh-sv-pop footer { justify-content: flex-start; }
+}

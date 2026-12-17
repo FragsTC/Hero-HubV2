@@ -60,7 +60,7 @@ function Popover({ item, info, at, root, onClose }) {
   }, [item.id, at.left, at.top]);
   useEffect(() => {
     const key = e => { if (e.key === 'Escape') onClose(); };
-    const out = e => { if (ref.current && !ref.current.contains(e.target) && !(e.target.closest && e.target.closest('[data-rh-ev]'))) onClose(); };
+    const out = e => { if (ref.current && !ref.current.contains(e.target) && !(e.target.closest && e.target.closest('[data-rh-ev], .sa-dialog, .hq-confirm, [role="dialog"]'))) onClose(); };
     document.addEventListener('keydown', key); document.addEventListener('pointerdown', out);
     if (ref.current) ref.current.focus({ preventScroll: true });
     return () => { document.removeEventListener('keydown', key); document.removeEventListener('pointerdown', out); };
@@ -78,10 +78,11 @@ function Popover({ item, info, at, root, onClose }) {
       )}
       {info.rows && info.rows.length > 0 && <dl className="rh-sv-rows">{info.rows.map(r => <div key={r[0]}><dt>{r[0]}</dt><dd>{r[1]}</dd></div>)}</dl>}
       {info.note && <p>{info.note}</p>}
+      {info.extra}
       {info.actions && info.actions.length > 0 && (
         <footer>{info.actions.map((a, n) => a.href
           ? <a key={a.label} className="rh-btn is-ghost" href={a.href} target="_blank" rel="noopener"><span>{a.label}</span></a>
-          : <Button key={a.label} kind={n === info.actions.length - 1 ? 'primary' : 'ghost'} onClick={a.run}>{a.label}</Button>)}</footer>
+          : <Button key={a.label} kind={a.kind || (n === info.actions.length - 1 ? 'primary' : 'ghost')} onClick={a.run}>{a.label}</Button>)}</footer>
       )}
     </m.div>
   );
@@ -93,10 +94,12 @@ const swap = {
   exit: dir => ({ opacity: 0, x: dir * -20, transition: { duration: 0.1 } })
 };
 
-export function ScheduleView({ id, label, note, view, views, onView, atHome, onToday, onStep, stepName = 'Week', todayName, cols, detail, loading, hour = 46, swapKey, tabs, nowMin }) {
+export function ScheduleView({ id, label, note, view, views, onView, atHome, onToday, onStep, stepName = 'Week', todayName, cols, detail, loading, hour = 46, swapKey, tabs, nowMin, actions, body, onSlot, slotName, bare, onPick }) {
   const root = useRef(null), dir = useRef(1);
   const [open, setOpen] = useState(null);
-  useEffect(() => { setOpen(null); }, [swapKey, view]);
+  // A tap on empty time (pages that can add things) leaves a faint tile there; tapping the tile is the add.
+  const [slot, setSlot] = useState(null);
+  useEffect(() => { setOpen(null); setSlot(null); }, [swapKey, view]);
   const all = useMemo(() => cols.reduce((a, c) => a.concat(c.items), []), [cols]);
   // Working hours by default, stretched to whole hours around anything earlier or later.
   const from = Math.max(5, Math.min(8, Math.floor(all.reduce((a, i) => Math.min(a, i.s), 480) / 60)));
@@ -107,26 +110,37 @@ export function ScheduleView({ id, label, note, view, views, onView, atHome, onT
   const picked = open && all.concat(cols.reduce((a, c) => a.concat(c.top || []), [])).filter(i => i.id === open.id)[0];
   const step = n => { dir.current = n; onStep(n); };
   const pick = (i, e) => {
+    setSlot(null);
+    if (onPick) { onPick(i); return; }
     if (open && open.id === i.id) { setOpen(null); return; }
     const b = e.currentTarget.getBoundingClientRect(), r = root.current.getBoundingClientRect();
     setOpen({ id: i.id, at: { left: b.left - r.left, right: b.right - r.left, top: b.top - r.top } });
   };
+  const empty = (c, e) => {
+    if (!onSlot || e.target !== e.currentTarget) return;
+    setOpen(null);
+    const r = e.currentTarget.getBoundingClientRect();
+    const min = from * 60 + Math.floor((e.clientY - r.top) / (hour / 2)) * 30;
+    setSlot({ col: c.key, min: Math.max(from * 60, Math.min(min, to * 60 - 60)) });
+  };
   return (
     <div ref={root} className={'rh-sv is-' + view} data-rh-sv={id}>
-      <div className="rh-sv-bar">
+      {!bare && <div className="rh-sv-bar">
         {views && views.length > 1 && <Pills id={'sv-view-' + id} label="View" value={view} onChange={onView} options={views} />}
         <b className="rh-sv-label">{label}</b>{note && <small>{note}</small>}
         <span className="rh-sv-nav">
           {!atHome && <button type="button" className="rh-sv-today" onClick={() => { dir.current = -1; onToday(); }}>{todayName || 'Today'}</button>}
           <button type="button" className="rh-mini" onClick={() => step(-1)} aria-label={stepName + ' before'}><Icon name="chevron-left" size={18} /></button>
           <button type="button" className="rh-mini" onClick={() => step(1)} aria-label={stepName + ' after'}><Icon name="chevron-right" size={18} /></button>
+          {actions}
         </span>
-      </div>
+      </div>}
       {tabs}
       <AnimatePresence mode="wait" initial={false} custom={dir.current}>
+        {body ? <m.div key={swapKey} custom={dir.current} variants={swap} initial="enter" animate="center" exit="exit" className="rh-sv-body">{body}</m.div> : (
         <m.div key={swapKey} custom={dir.current} variants={swap} initial="enter" animate="center" exit="exit" className={'rh-sv-grid' + (loading ? ' is-loading' : '')} style={{ '--n': cols.length, '--h': hour + 'px' }} aria-busy={loading || undefined}>
           {cols.length > 1 && <span className="rh-sv-corner" />}
-          {cols.length > 1 && cols.map(c => <div key={c.key} className={'rh-sv-head' + (c.now ? ' is-now' : '')}><small>{c.small}</small>{c.big && <b>{c.big}</b>}</div>)}
+          {cols.length > 1 && cols.map(c => <div key={c.key} className={'rh-sv-head' + (c.now ? ' is-now' : '')}><small>{c.small}</small>{c.big && <b>{c.big}</b>}{c.note && <span>{c.note}</span>}</div>)}
           {anyTop && <span className="rh-sv-gut is-top">All day</span>}
           {anyTop && cols.map(c => (
             <div key={c.key} className={'rh-sv-top' + (c.now ? ' is-now' : '')}>
@@ -141,7 +155,11 @@ export function ScheduleView({ id, label, note, view, views, onView, atHome, onT
             {hours.map((h, n) => <time key={h} style={{ top: n * hour }}>{(h % 12 || 12) + ':00'}<i>{h >= 12 ? 'PM' : 'AM'}</i></time>)}
           </div>
           {cols.map(c => (
-            <div key={c.key} className={'rh-sv-col' + (c.now ? ' is-now' : '')} style={{ height: hours.length * hour }} aria-label={c.name}>
+            <div key={c.key} className={'rh-sv-col' + (c.now ? ' is-now' : '') + (onSlot ? ' can-add' : '')} style={{ height: hours.length * hour }} aria-label={c.name} onClick={e => empty(c, e)}>
+              {slot && slot.col === c.key && (
+                <button type="button" className="rh-sv-slot" style={{ top: y(slot.min), height: hour - 3 }} aria-label={(slotName || 'Add') + ' at ' + clock(slot.min) + ' ' + ap(slot.min)}
+                  onClick={() => { const at = slot; setSlot(null); onSlot(at.col, at.min); }}><Icon name="plus" size={16} /></button>
+              )}
               {(c.now || c.line) && nowMin > from * 60 && nowMin < to * 60 && <i className="rh-sv-nowline" style={{ top: y(nowMin) }} />}
               {lanes(c.items).map(({ i, lane, of }) => {
                 const top = y(i.s), h = Math.max(22, y(i.e) - top - 2);
@@ -150,9 +168,9 @@ export function ScheduleView({ id, label, note, view, views, onView, atHome, onT
                   <button key={i.id} type="button" data-rh-ev={i.id} data-lines={lines}
                     className={'rh-sv-ev' + (lines === 1 ? ' is-line' : '') + (i.tone ? ' is-' + i.tone : '') + (open && open.id === i.id ? ' is-on' : '')}
                     style={{ '--ev': i.color, top, height: h, left: 'calc(' + (lane / of) * 100 + '% + 2px)', width: 'calc(' + 100 / of + '% - 4px)' }}
-                    onClick={e => pick(i, e)} aria-label={i.title + ', ' + spanText(i.s, i.e)}>
+                    onClick={e => pick(i, e)} aria-label={i.label || i.title + ', ' + spanText(i.s, i.e)}>
                     <b>{i.title}</b>
-                    {lines === 1 ? <time>{clock(i.s)}</time> : <time>{spanText(i.s, i.e)}</time>}
+                    {lines === 1 ? <time>{clock(i.s)}{i.amt && <u>{i.amt}</u>}</time> : <time>{spanText(i.s, i.e)}{i.amt && <u>{i.amt}</u>}</time>}
                     {lines >= 4 && i.sub && <small>{i.sub}</small>}
                     {lines >= 5 && i.chip && <em>{i.chip}</em>}
                   </button>
@@ -161,6 +179,7 @@ export function ScheduleView({ id, label, note, view, views, onView, atHome, onT
             </div>
           ))}
         </m.div>
+        )}
       </AnimatePresence>
       <AnimatePresence>{picked && <Popover key={picked.id} item={picked} info={detail(picked)} at={open.at} root={root} onClose={() => setOpen(null)} />}</AnimatePresence>
     </div>

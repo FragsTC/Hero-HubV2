@@ -28,7 +28,8 @@ function clocked(browser) {
   return { newPage: async (o) => { const p = await browser.newPage(o); await p.clock.install({ time: NOW }); await p.clock.resume(); return p; } };
 }
 async function open(browser, { role = 'admin', viewport = VP.desktop, theme = null, events = EVENTS, meetings = null, names = null } = {}) {
-  const s = await signedInPage(clocked(browser), { role, viewport, theme, fixtures: { tables: {}, rpc: {}, staff: STAFF } });
+  // This suite covers the legacy drawing, which stays as the ?cal=old fallback. The React page has tests/cal/cal-test.js.
+  const s = await signedInPage(clocked(browser), { role, viewport, theme, init: () => { try { localStorage.setItem('hq-cal-page', 'old'); } catch (e) {} }, fixtures: { tables: {}, rpc: {}, staff: STAFF } });
   await s.page.evaluate(({ events, meetings, names, role }) => {
     window.__cal = { hub_calendar_events: events.map(e => Object.assign({}, e)), hub_calendar_settings: [{ id: 1, color_names: names || { blue: 'Company events', gold: 'HOA walks' } }] };
     if (meetings) window.__cal.hub_meetings = meetings;

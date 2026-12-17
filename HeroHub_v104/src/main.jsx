@@ -12,6 +12,8 @@ import { classifyHash, isDemo } from './lib/deep-links.js';
 import { installGoToBridge, goToBridgeInstalled, openScreen, leaveReact } from './lib/navigation.js';
 import { getRouter, preRoute, registerScreen, isReactScreen, SCREENS } from './shell/router.jsx';
 import { Shell } from './shell/Shell.jsx';
+import { startUpsells } from './upsells/switch.js';
+import { startChecks } from './checks/start.js';
 
 const shell = window.hqShell = {
   ready: false,
@@ -58,6 +60,19 @@ function startTimeOff() {
     .catch(e => console.warn('Hero HQ: the new Time off page did not load; the previous page is showing', e));
 }
 
+// The Calendar page: the legacy file keeps the data and the saves, this draws it. If it fails to load, the legacy
+// drawing is still there.
+function startCal() {
+  import('./cal/index.jsx').then(cal => { shell.cal = cal.startCal(); })
+    .catch(e => console.warn('Hero HQ: the new Calendar page did not load; the previous one is showing', e));
+}
+
+// The Jobs page's Day view: the legacy page hands the day to this grid. If it fails to load, the legacy grid draws.
+function startJobs() {
+  import('./jobs/index.jsx').then(jobs => { shell.jobs = jobs.startJobs(); })
+    .catch(e => console.warn('Hero HQ: the new Jobs day grid did not load; the previous one is showing', e));
+}
+
 function start() {
   try {
     if (!hubdbReady()) console.warn('Hero HQ: the React shell started before HubDB was ready');
@@ -74,8 +89,12 @@ function start() {
     shell.ready = true;
     startHome();
     startFlow();
+    startChecks(shell);
     startSide();
     startTimeOff();
+    shell.upsells = startUpsells();
+    startCal();
+    startJobs();
   } catch (e) {
     shell.error = e;
     console.warn('Hero HQ: the React shell did not start; the rest of the app keeps running', e);
