@@ -14,6 +14,7 @@ import { getRouter, preRoute, registerScreen, isReactScreen, SCREENS } from './s
 import { Shell } from './shell/Shell.jsx';
 import { startUpsells } from './upsells/switch.js';
 import { startChecks } from './checks/start.js';
+import { startTrucks } from './trucks/start.js';
 
 const shell = window.hqShell = {
   ready: false,
@@ -90,6 +91,7 @@ function start() {
     startHome();
     startFlow();
     startChecks(shell);
+    startTrucks(shell);
     startSide();
     startTimeOff();
     shell.upsells = startUpsells();
