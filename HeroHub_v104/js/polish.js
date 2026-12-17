@@ -40,7 +40,7 @@
       var set = function(id, v){ var el = document.getElementById(id); if(el) el.textContent = v; };
       var vis = all.map(function(p){ return p.visits; }), lo = Math.min.apply(null, vis), hi = Math.max.apply(null, vis);
       set('hc-stat-tiers', Object.keys(tiers).length);
-      set('hc-stat-save', 'Up to ' + Math.round(Math.max.apply(null, all.map(function(p){ return p.discount || 0; })) * 100) + '%');
+      set('hc-stat-save', 'Up to ' + Math.max.apply(null, all.map(function(p){ return parseFloat(p.addonDiscount) || 0; })) + '%');
       set('hc-stat-from', 'From $' + Math.min.apply(null, all.map(function(p){ return p.monthly; })));
       set('hc-stat-visits', lo === hi ? String(lo) : lo + ' to ' + hi);
     }catch(e){}
