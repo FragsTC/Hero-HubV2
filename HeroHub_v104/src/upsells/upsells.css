@@ -165,3 +165,40 @@
   .ru-acts { padding-left: 16px; }
   .ru-card > .rh-card-head .rh-pills { max-width: 100%; }
 }
+
+/* ---------- sheets: log an upsell, team goal, copy for payroll (they open on document.body, outside .ru) ---------- */
+.ru-log .rc-field select, .ru-log .rc-field input[type="date"] { width: 100%; box-sizing: border-box; min-height: 44px; padding: 10px 12px; border-radius: var(--m-radius-sm, 10px);
+  border: 1px solid var(--m-border-strong); background: var(--m-surface); color: var(--m-text); font: 15px var(--m-font); }
+.ru-log .rc-field select { appearance: none; -webkit-appearance: none; padding-right: 36px; background-repeat: no-repeat; background-position: right 12px center; background-size: 16px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23778' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
+.ru-log .rc-field select:focus { outline: 2px solid var(--m-primary); outline-offset: -1px; border-color: transparent; }
+.ru-log .rc-field #ru-log-other { margin-top: 6px; }
+.ru-amt { position: relative; display: block; }
+.ru-amt > i { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); font-style: normal; font-weight: 600; color: var(--m-text-3); pointer-events: none; }
+.ru-amt > input { padding-left: 26px !important; font-weight: 700 !important; font-variant-numeric: tabular-nums; }
+.ru-help { margin: 0; font-size: 12.5px; line-height: 1.45; color: var(--m-text-3); }
+.ru-prods { margin: 0; padding: 0; border: 0; min-width: 0; }
+.ru-prods legend { padding: 0; margin: 0 0 6px; font-size: 13px; font-weight: 600; color: var(--m-text-2); }
+.ru-prods legend small { font-weight: 500; color: var(--m-text-3); }
+.ru-pl { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.ru-p { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px; border-radius: 12px; background: var(--m-surface-2); box-shadow: inset 0 0 0 1px transparent;
+  transition: box-shadow .12s ease, background-color .12s ease; }
+.ru-p.is-on { background: var(--m-primary-light); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--m-primary) 40%, transparent); }
+.ru-p-img { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 10px; overflow: hidden; background: var(--m-surface); color: var(--m-text-3); }
+.ru-p-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ru-p.is-on .ru-p-img { color: var(--m-primary-text, var(--m-primary)); }
+.ru-p-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ru-p-t b { font-size: 14px; line-height: 1.3; overflow-wrap: anywhere; }
+.ru-p-t small { font-size: 12.5px; color: var(--m-text-3); font-variant-numeric: tabular-nums; }
+.ru-step { flex: none; display: inline-flex; align-items: center; gap: 2px; padding: 2px; border-radius: 9999px; background: var(--m-surface); box-shadow: inset 0 0 0 1px var(--m-border-strong); }
+.ru-step-b { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--m-primary-text, var(--m-primary)); cursor: pointer; }
+.ru-step-b:disabled { color: var(--m-text-3); opacity: .45; cursor: default; }
+@media (hover: hover) and (pointer: fine) { .ru-step-b:not(:disabled):hover { background: var(--m-hover); } }
+@media (pointer: coarse) { .ru-step-b { width: 44px; height: 44px; } }
+.ru-step-b:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 1px; }
+.ru-step-n { display: inline-grid; place-items: center; width: 30px; height: 40px; overflow: hidden; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ru-preview b { font-weight: 700; }
+.ru-preview { display: flex; align-items: center; gap: 8px; margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--m-success-light); color: var(--m-on-tint-success); font-size: 13.5px; }
+.ru-goal-sheet .rc-field.is-bad input { border-color: var(--rh-bad); }
+.ru-copy-sheet textarea { font: 13.5px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important; white-space: pre; }
+@media (prefers-reduced-motion: reduce) { .ru-p { transition: none; } }

@@ -7,7 +7,8 @@
 //   What's selling: approved dollars by service for the month, or the last 6 months side by side;
 //   the month's upsells (waiting ones first for managers, Approve / Decline on each row, Undo after);
 //   Payroll by tech with "Copy for payroll" (managers).
-// The "Log an upsell" button stays in the screen's top bar and opens the legacy dialog (window.hqUpsellLog).
+// The "Log an upsell" button stays in the screen's top bar; window.hqUpsellLog opens the React log sheet (LogSheet.jsx,
+// mounted by index.jsx) while this page is on. The goal and the payroll copy box are React sheets too (GoalSheet, CopySheet).
 import React, { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence } from 'motion/react';
 import * as m from 'motion/react-m';
@@ -15,9 +16,11 @@ import { useAuth } from '../shell/AuthContext.jsx';
 import { on } from '../lib/events.js';
 import { mutate, useResource } from '../home/data/resource.js';
 import { Icon, Pills, SOFT, SPRING, Stale, Ticker } from '../home/ui/index.jsx';
+import { GoalSheet } from './GoalSheet.jsx';
+import { CopySheet } from './CopySheet.jsx';
 import {
   CHANGED, RATE, amt, anyProducts, byTech, byType, daysLeft, earned, earnsOf, fmtDay, goalFor, kMoney, label, lineText, lines,
-  longMonth, money, money2, monthKey, monthName, monthOf, placeName, plural, removeUpsell, saveGoal, serverSays,
+  longMonth, money, money2, monthKey, monthName, monthOf, placeName, plural, removeUpsell, serverSays,
   setStatus, shiftMonth, shortMonth, status, sum, svcAmt, upsellRows, who
 } from './data.js';
 
@@ -125,44 +128,6 @@ function Goal({ month, goal, appr, mgr, uid, onEdit }) {
   );
 }
 
-// Managers: set, change or clear the goal from the month on view onward. Uses the app's own sheet, like the legacy page.
-function editGoal(month, g, onSaved) {
-  if (typeof window.hhSheet !== 'function') return;
-  const from = longMonth(month);
-  const body = document.createElement('div');
-  body.className = 'up-goal-form';
-  const field = document.createElement('label'); field.className = 'm3-field';
-  const cap = document.createElement('span'); cap.textContent = 'Team goal for ' + from;
-  const input = document.createElement('input'); input.id = 'ru-goal-amt'; input.inputMode = 'decimal'; input.autocomplete = 'off'; input.placeholder = '$3,000';
-  input.value = g && g.goal ? String(g.goal) : '';
-  field.append(cap, input); body.append(field);
-  const help = document.createElement('p'); help.className = 'up-goal-help';
-  help.textContent = 'Approved upsells from the whole team count toward it. It stays the goal for the months after ' + from + ' until you change it.';
-  body.append(help);
-  if (g && g.setIn && g.setIn !== month && g.goal) { const p = document.createElement('p'); p.className = 'up-goal-help'; p.textContent = 'Right now the goal comes from ' + monthName(g.setIn) + '.'; body.append(p); }
-  input.addEventListener('input', () => field.classList.remove('is-bad'));
-  const save = async amount => {
-    try {
-      const d = await saveGoal(month, amount);
-      onSaved(d);
-      snack(amount == null ? from + ' goal cleared' : from + ' goal set to ' + money(amount));
-      return true;
-    } catch (err) {
-      snack('Couldn’t save the goal: ' + String((err && err.message) || err).replace(/^.*?:\s*/, ''), { kind: 'error' });
-      return false;
-    }
-  };
-  const actions = [{ label: 'Cancel', kind: 'text', run() {} }];
-  if (g && g.goal && g.setIn === month) actions.unshift({ label: 'Clear goal', kind: 'text', run: () => save(null) });
-  actions.push({ label: 'Save goal', kind: 'filled', run() {
-    const v = parseFloat(String(input.value).replace(/[$,\s]/g, ''));
-    if (!(v >= 1) || v >= 10000000) { field.classList.add('is-bad'); snack('Enter a goal in dollars, like 3000.', { kind: 'error' }); input.focus(); return false; }
-    return save(Math.round(v * 100) / 100);
-  } });
-  window.hhSheet({ title: g && g.goal ? 'Edit team goal' : 'Set a team goal', body, actions });
-  setTimeout(() => { input.focus(); input.select(); }, 250);
-}
-
 // ---------- summary ----------
 function Summary({ mgr, earn, sold, nAppr, nWait, prods, children }) {
   return (
@@ -246,23 +211,28 @@ function ByMonth({ rows, month, goals, mgr, setMonth }) {
 }
 
 // ---------- payroll ----------
-function copyPayroll(month, appr) {
+// The text for payroll. On the clipboard straight away when the browser allows it; otherwise CopySheet shows it.
+function payrollText(month, appr) {
   const t = {};
   appr.forEach(x => { const k = who(x); const r = t[k] || (t[k] = { n: 0, sold: 0, earn: 0, units: 0 }); r.n++; r.sold += amt(x); r.earn += earned(x); r.units += lines(x).reduce((u, p) => u + (Number(p.qty) || 0), 0); });
   const out = ['Upsell commission, ' + monthName(month) + ' (' + Math.round(RATE * 100) + (anyProducts(appr) ? '% of approved services, plus the set pay per product' : '% of approved upsells') + ')'];
   Object.keys(t).sort().forEach(k => { const r = t[k]; out.push(k + ': ' + money2(r.earn) + ' (' + plural(r.n, 'upsell') + ', ' + money2(r.sold) + ' sold' + (r.units ? ', ' + plural(r.units, 'product') : '') + ')'); });
   out.push('Total: ' + money2(sum(appr, earned)));
-  const text = out.join('\n');
-  (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(
-    () => snack('Copied. Paste it into payroll or a message.'),
-    () => { window.prompt('Copy this for payroll:', text); });
+  return out.join('\n');
 }
 function Payroll({ month, appr }) {
+  const [copyText, setCopyText] = useState(null);
+  const copy = () => {
+    const text = payrollText(month, appr);
+    (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(
+      () => snack('Copied. Paste it into payroll or a message.'),
+      () => setCopyText(text));
+  };
   const techs = byTech(appr).sort((a, b) => b.earn - a.earn || (a.name < b.name ? -1 : 1));
   const top = techs.length ? Math.max(...techs.map(t => t.sold)) || 1 : 1;
   return (
     <Section className="ru-pay" title={'Payroll, ' + longMonth(month)} icon="document"
-      end={techs.length ? <button type="button" className="rh-btn is-ghost" onClick={() => copyPayroll(month, appr)} data-ru-copy><Icon name="document" size={15} /><span>Copy for payroll</span></button> : null}>
+      end={techs.length ? <button type="button" className="rh-btn is-ghost" onClick={copy} data-ru-copy><Icon name="document" size={15} /><span>Copy for payroll</span></button> : null}>
       {techs.length ? (
         <table className="ru-table">
           <thead><tr><th>Tech</th><th className="ru-share">Share</th><th className="ru-num">Sold</th><th className="ru-num">Commission</th></tr></thead>
@@ -279,6 +249,7 @@ function Payroll({ month, appr }) {
           <tfoot><tr><td>Total</td><td className="ru-share" /><td className="ru-num">{money(sum(appr, amt))}</td><td className="ru-num"><b>{money2(sum(appr, earned))}</b></td></tr></tfoot>
         </table>
       ) : <Empty title={'No approved upsells in ' + monthName(month) + ' yet'} text="Commission per tech shows here once upsells are approved." />}
+      <CopySheet open={copyText != null} text={copyText || ''} onClose={() => setCopyText(null)} />
     </Section>
   );
 }
@@ -436,6 +407,7 @@ export function UpsellsPage() {
   const uid = (user && user.uid) || '';
   const [month, setMonth] = useState(() => monthKey(new Date()));
   const [filter, setFilter] = useState('all');
+  const [goalOpen, setGoalOpen] = useState(false);
   const [view, setViewState] = useState(() => { try { return localStorage.getItem(VIEW_KEY) === 'month' ? 'month' : 'type'; } catch (e) { return 'type'; } });
   const setView = v => { setViewState(v); try { localStorage.setItem(VIEW_KEY, v); } catch (e) { /* this visit only */ } };
   const data = useResource(upsellRows);
@@ -447,7 +419,7 @@ export function UpsellsPage() {
   const g3 = useResource(want ? goalFor(six[3]) : null), g4 = useResource(want ? goalFor(six[4]) : null);
   const goals = [g0.data, g1.data, g2.data, g3.data, g4.data, goal.data];
 
-  // A new upsell from the log dialog (legacy) opens its month, with every status showing.
+  // A new upsell from the log sheet opens its month, with every status showing.
   useEffect(() => on(CHANGED, e => { const k = e && e.detail && e.detail.month; if (k) { setMonth(k); setFilter('all'); } }), []);
 
   const rows = Array.isArray(data.data) ? data.data : null;
@@ -475,7 +447,7 @@ export function UpsellsPage() {
   }
   const { vis, scope, appr, teamAppr, waiting, prods } = derived;
   const earn = sum(appr, earned), sold = sum(appr, amt);
-  const onEdit = () => editGoal(month, goal.data, d => { mutate(goalFor(month), () => d); });
+  const onEdit = () => setGoalOpen(true);
   return (
     <div className={'rh ru' + (mgr ? ' is-mgr' : ' is-me')} data-ru-page>
       <MonthBar month={month} setMonth={setMonth} />
@@ -491,6 +463,7 @@ export function UpsellsPage() {
         {mgr && <Payroll month={month} appr={appr} />}
       </m.div>
       <Stale state={data} />
+      {mgr && <GoalSheet open={goalOpen} month={month} goal={goal.data} onClose={() => setGoalOpen(false)} onSaved={d => { mutate(goalFor(month), () => d); }} />}
     </div>
   );
 }
