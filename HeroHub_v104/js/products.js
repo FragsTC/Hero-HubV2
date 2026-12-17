@@ -18,6 +18,11 @@
   var S = { products: [], stock: [], moves: [], sales: [], loaded: false, loading: null, err: '', missing: false,
     movesLoaded: false, salesLoaded: false, tab: 'stock', smView: 'todo', hProduct: '', hPlace: '', urls: {} };
   var chan = null;
+  // The React page (src/products, html.hq-rproducts) draws this page and its sheets; this file keeps the data and the
+  // saves (window.hqProducts below) and says hq:products-changed whenever there is something new to draw.
+  // ?products=old turns the React page off on this device and this file draws again.
+  function reactOn(){ return document.documentElement.classList.contains('hq-rproducts') && !!window.hqProductsUI; }
+  function say(){ try{ document.dispatchEvent(new CustomEvent('hq:products-changed')); }catch(e){} }
 
   function $(id){ return document.getElementById(id); }
   function db(){ return window.HubDB && window.HubDB.client; }
@@ -160,6 +165,7 @@
   }
   function paint(){ render(); refreshFab(); }
   function render(){
+    if(reactOn()){ say(); return; }
     var box = root(); if(!box) return;
     if(!S.loaded){ box.innerHTML = '<div class="pr-page"><div class="pr-skel" aria-hidden="true"><i></i><i></i><i></i></div></div>'; return; }
     var html;
@@ -460,14 +466,15 @@
     else if(a === 'new') openEditor(null);
     else if(a === 'topup') openTopup();
   }
-  document.addEventListener('click', function(e){ if(e.target.closest && e.target.closest('#products-root')) onClick(e); });
+  document.addEventListener('click', function(e){ if(!reactOn() && e.target.closest && e.target.closest('#products-root')) onClick(e); });
   document.addEventListener('change', function(e){
+    if(reactOn()) return;
     var c = e.target;
     if(c.matches && c.matches('#products-root [data-pr-tick]')){ tick(c.getAttribute('data-pr-tick'), c.checked); return; }
     if(c.matches && c.matches('#products-root [data-pr-hf]')){ if(c.getAttribute('data-pr-hf') === 'product') S.hProduct = c.value; else S.hPlace = c.value; render(); var n = document.querySelector('#products-root [data-pr-hf="' + c.getAttribute('data-pr-hf') + '"]'); if(n) n.focus(); }
   });
   function refreshFab(){
-    if(!window.hhFab) return;
+    if(!window.hhFab || reactOn()) return;
     window.hhFab('products', { label: 'Add product', icon: 'plus', show: function(){ return isMgr() && S.tab === 'stock' && !S.missing; }, run: function(){ openEditor(null); } });
   }
   function open(){ if(typeof window.goTo === 'function') window.goTo('products'); }
@@ -492,5 +499,50 @@
   // The Home card goes at noon without a database change.
   setInterval(function(){ if(S.loaded && onPage()) render(); }, 60000);
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
-  window.hqProducts = { open: open, refresh: function(){ return load(true); }, photoUrl: signedPhoto };
+  // Saves for the React page's sheets. Each resolves true when it saved (and has reloaded), false when it showed why not.
+  function adjust(pid, place, v, reason, note){
+    var p = prod(pid), name = placeName(place), cur = qty(pid, place);
+    if(!p) return Promise.resolve(false);
+    if(v === cur) return Promise.resolve(true);
+    return rpc('hub_stock_adjust', { p_product: pid, p_place: place, p_qty: v, p_reason: reason === 'Other' ? note : (note ? reason + ': ' + note : reason) })
+      .then(function(){ snack(name + ' now has ' + v + ' ' + pluralName(p.name, v).toLowerCase()); S.movesLoaded = false; return load(true).then(function(){ return true; }); })
+      .catch(function(e){ snack('Couldn’t save the count: ' + errText(e), { kind: 'error' }); return false; });
+  }
+  async function saveProduct(p, vals, file){
+    var edit = !!(p && p.id), name = vals.name, photo = (p && p.photo) || null;
+    try{
+      if(file){
+        var r = await shrink(file), path = PHOTO_DIR + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.jpg';
+        var up = await db().storage.from(BUCKET).upload(path, r.blob, { contentType: r.type || 'image/jpeg', upsert: false, cacheControl: '3600' });
+        if(up.error) throw up.error;
+        photo = (up.data && up.data.path) || path;
+      }
+      var pos = edit ? num(p.pos) : S.products.reduce(function(m, x){ return Math.max(m, num(x.pos)); }, 0) + 1;
+      await rpc('hub_product_save', { p_id: edit ? p.id : null, p: { name: name, photo: photo, price: num(vals.price), earn: num(vals.earn), carry: num(vals.carry), low_at: num(vals.low_at), reorder_at: num(vals.reorder_at), active: !!vals.active, pos: pos } });
+      snack(edit ? 'Saved ' + name : 'Added ' + name);
+      await load(true);
+      return true;
+    }catch(e){ snack((isMissing(e) ? 'Products aren’t set up yet. ' : 'Couldn’t save ' + (name || 'the product') + ': ') + errText(e), { kind: 'error' }); return false; }
+  }
+  function setTab(t){
+    S.tab = t; say();
+    if(t === 'history' && !S.movesLoaded) loadMoves().then(say);
+    if(t === 'sm' && !S.salesLoaded) loadSales().then(say);
+  }
+  window.hqProducts = { open: open, refresh: function(){ return load(true); }, photoUrl: signedPhoto,
+    // The data and saves the React page uses (src/products/data.js).
+    state: function(){ return { loaded: S.loaded, err: S.err, missing: S.missing, products: S.products, stock: S.stock, moves: S.moves, sales: S.sales,
+      movesLoaded: S.movesLoaded, salesLoaded: S.salesLoaded, tab: S.tab, smView: S.smView, hProduct: S.hProduct, hPlace: S.hPlace, mgr: isMgr() }; },
+    fn: { trucks: trucks, drivers: drivers, myTruck: myTruck, active: active, prod: prod, qty: qty, total: total, truckLow: truckLow, shopLow: shopLow, needs: needs,
+      thumbUrl: photoUrl, smTodo: smTodo, smDone: smDone, lines: lines, lineText: lineText, placeName: placeName, moveText: moveText, topState: topState, morning: morning },
+    setTab: setTab,
+    setView: function(v){ S.smView = v; say(); },
+    setFilter: function(k, v){ if(k === 'product') S.hProduct = v; else S.hPlace = v; say(); },
+    retry: function(){ S.err = ''; S.loaded = false; say(); return load(true); },
+    tick: tick, loadTruck: function(truck){ return loadTruck(null, truck); }, adjust: adjust, saveProduct: saveProduct,
+    REASONS: REASONS,
+    // The legacy page draws again (the React page could not); used by src/products/start.js.
+    drawLegacy: function(){ paint(); }
+  };
+  say();
 })();

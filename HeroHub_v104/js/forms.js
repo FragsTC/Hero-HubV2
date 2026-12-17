@@ -54,6 +54,11 @@
     tpl: null, draft: null, detail: null, detailErr: '', editing: null, busy: false, loaded: false
   };
   window.hqForms = { state: state };
+  // The React page (src/forms, html.hq-rforms) draws this page, the customer view and every dialog; this file keeps the
+  // data and the saves (window.hqForms below) and says hq:forms-changed whenever there is something new to draw.
+  // ?forms=old turns the React page off on this device and this file draws again.
+  function reactOn(){ return document.documentElement.classList.contains('hq-rforms') && !!window.hqFormsUI; }
+  function say(){ try{ document.dispatchEvent(new CustomEvent('hq:forms-changed')); }catch(e){} }
 
   // ---------- helpers ----------
   function pad(n){ return (n < 10 ? '0' : '') + n; }
@@ -84,6 +89,7 @@
     if(!list || !list.length) list = readCache() || [Object.assign({}, DEFAULT_WAIVER)];
     list.sort(function(a, b){ return (a.id === 'damage-waiver' ? -1 : 0) - (b.id === 'damage-waiver' ? -1 : 0) || String(a.title || '').localeCompare(String(b.title || '')); });
     state.templates = list;
+    if(reactOn()) say();
   }
   // The list reads only what the list shows (not the signatures), newest first.
   var LIST_COLS = 'id, created_at, created_by, created_by_name, templateTitle:data->>templateTitle, customerName:data->fields->>customerName, address:data->fields->>address, signedAt:data->>signedAt, status:data->>status, collectedBy:data->>collectedBy, collectedById:data->>collectedById, photos:data->photos';
@@ -100,6 +106,7 @@
     if(!isMgr()){ var uid = myId(); rows = rows.filter(function(r){ return !r.collectedById || r.collectedById === uid; }); }
     rows.sort(function(a, b){ return String(b.signedAt || '').localeCompare(String(a.signedAt || '')); });
     state.subs = rows;
+    if(reactOn()) say();
   }
   function queued(){
     if(!window.HQOutbox) return [];
@@ -115,6 +122,7 @@
 
   // ---------- rendering ----------
   function render(){
+    if(reactOn()){ say(); return; }
     var el = root(); if(!el) return;
     var v = state.view;
     if(v !== 'home' && window.hhFab) window.hhFab('forms', null);
@@ -202,6 +210,7 @@
         await Promise.all(ids.map(function(id){ return db().get(SUB, id).then(function(r){ SIGS[id] = (r && r.signature) || ''; }); }));
       }
     }catch(e){ ids.forEach(function(id){ if(!SIGS[id]) delete SIGS[id]; }); return; }
+    if(reactOn()){ say(); return; }
     var box = root(); if(!box) return;
     ids.forEach(function(id){ var u = SIGS[id], el = box.querySelector('.gx-sig[data-sig="' + id + '"]'); if(u && el && !el.firstChild){ el.innerHTML = sigInk(u); el.classList.add('gx-drawn'); } });
   }
@@ -220,7 +229,7 @@
     if(!window.hqHero) return '';
     var t = live[0];
     var body = t ? '<div class="gx-ftpl"><span class="gx-ftpl-ic" aria-hidden="true">' + icon(t.id === 'damage-waiver' ? 'shield-check' : 'document', 22) + '</span><span class="gx-ftpl-t"><b>' + esc(t.title || 'Untitled form') + '</b><small>' + esc(shortIntro(t)) + '</small></span>' +
-        '<button type="button" class="gx-fill" onclick="hqForms.fill(\'' + esc(t.id) + '\')">Fill in</button></div>'
+        '<button type="button" class="gx-fill" onclick="hqForms.fill(\'' + esc(t.id) + '\')">Fill In</button></div>'
       : '<div class="pgh-sub" style="margin-top:18px">' + (isMgr() ? 'No forms yet. Add one in Manage forms.' : 'A manager hasn’t added any forms yet.') + '</div>';
     return window.hqHero({ icon: 'pen-new', title: 'Forms', sub: 'Customer signs', body: body + heroWeek(), cls: 'gx-hero fmh', aside: heroAside() });
   }
@@ -260,6 +269,7 @@
     }).join('') + '</div>' });
   }
   document.addEventListener('click', function(e){
+    if(reactOn()) return;
     var b = e.target.closest && e.target.closest('#forms-root [data-fm-aopen]'); if(!b) return;
     e.preventDefault(); openDetail(b.getAttribute('data-fm-aopen'));
   });
@@ -539,41 +549,53 @@
     };
   }
 
-  async function sign(){
-    if(!ready() || state.busy) return;
+  // Saves the signed form: uploads the photos, then adds the record (both through the outbox when there's no signal).
+  // Resolves the saved record (with waiting: true when it is still on this phone); throws when it couldn't be saved.
+  async function submit(printedName, sig){
     var t = state.tpl, d = state.draft, f = fieldsOf(t);
-    var btn = kiosk.querySelector('#fm-k-sign'), err = kiosk.querySelector('#fm-k-err');
-    var sig = sigPad.toDataURL();
-    if(!sig || sig.length > SIG_MAX * 1.5){ err.textContent = 'Couldn’t save the signature. Clear it and sign again.'; err.hidden = false; return; }
-    state.busy = true; btn.disabled = true; btn.querySelector('span').textContent = 'Saving…'; err.hidden = true;
     var id = d.id, uid = myId();
     var rec = {
       templateId: t.id, templateTitle: t.title, templateVersion: t.version || 1, intro: t.intro || '', clause: t.clause || '',
       fields: { customerName: d.fields.customerName.trim(), address: d.fields.address.trim(), phone: f.phone ? String(d.fields.phone || '').trim() : '', email: f.email ? String(d.fields.email || '').trim() : '', date: d.fields.date, notes: f.notes ? String(d.fields.notes || '').trim() : '' },
-      shownFields: f, photos: [], agreeText: agreeText(f.photos && d.photos.length), printedName: kiosk.querySelector('#fm-k-name').value.trim(), signature: sig, agreed: true,
+      shownFields: f, photos: [], agreeText: agreeText(f.photos && d.photos.length), printedName: printedName, signature: sig, agreed: true,
       signedAt: new Date().toISOString(), collectedBy: myName(), collectedById: uid, device: device(), status: 'signed'
     };
     var since = Date.now();
-    try{
-      if(f.photos){
-        for(var i = 0; i < d.photos.length; i++){
-          var path = (uid || 'unknown') + '/' + id + '/' + (i + 1) + '.jpg';
-          var file; try{ file = new File([d.photos[i].blob], (i + 1) + '.jpg', { type: 'image/jpeg' }); }catch(e){ file = d.photos[i].blob; }
-          if(!d.photos[i].path){ await db().upload(BUCKET, path, file); d.photos[i].path = path; }
-          rec.photos.push({ path: d.photos[i].path, label: String(d.photos[i].label || '').trim().slice(0, 120), takenAt: d.photos[i].takenAt || rec.signedAt });
-        }
+    if(f.photos){
+      for(var i = 0; i < d.photos.length; i++){
+        var path = (uid || 'unknown') + '/' + id + '/' + (i + 1) + '.jpg';
+        var file; try{ file = new File([d.photos[i].blob], (i + 1) + '.jpg', { type: 'image/jpeg' }); }catch(e){ file = d.photos[i].blob; }
+        if(!d.photos[i].path){ await db().upload(BUCKET, path, file); d.photos[i].path = path; }
+        rec.photos.push({ path: d.photos[i].path, label: String(d.photos[i].label || '').trim().slice(0, 120), takenAt: d.photos[i].takenAt || rec.signedAt });
       }
-      await db().insert(SUB, id, rec);
-    }catch(e){
+    }
+    await db().insert(SUB, id, rec);
+    rec.id = id; rec.waiting = !!(window.HQOutbox && window.HQOutbox.queuedSince(since));
+    state.detail = rec; state.lastSaved = rec;
+    return rec;
+  }
+  async function sign(){
+    if(!ready() || state.busy) return;
+    var btn = kiosk.querySelector('#fm-k-sign'), err = kiosk.querySelector('#fm-k-err');
+    var sig = sigPad.toDataURL();
+    if(!sig || sig.length > SIG_MAX * 1.5){ err.textContent = 'Couldn’t save the signature. Clear it and sign again.'; err.hidden = false; return; }
+    state.busy = true; btn.disabled = true; btn.querySelector('span').textContent = 'Saving…'; err.hidden = true;
+    var rec;
+    try{ rec = await submit(kiosk.querySelector('#fm-k-name').value.trim(), sig); }
+    catch(e){
       state.busy = false; btn.querySelector('span').textContent = 'Sign'; refreshSign();
       err.textContent = 'Couldn’t save the form. ' + errText(e) + ' Try again.'; err.hidden = false;
       return;
     }
     state.busy = false;
-    var waiting = !!(window.HQOutbox && window.HQOutbox.queuedSince(since));
-    rec.id = id; rec.waiting = waiting;
-    state.detail = rec; state.lastSaved = rec;
     showDone(rec);
+  }
+  // After the customer hands the phone back: the signed form opens, and the list catches up.
+  function finish(rec){
+    state.draft = null; state.view = 'detail'; state.detailErr = '';
+    render();
+    loadSubs().then(function(){ if(state.view === 'home') render(); });
+    toast(rec.waiting ? 'Saved on this phone. It will send when you have signal.' : 'Signed form saved');
   }
   function showDone(rec){
     if(sigPad) sigPad.destroy(); sigPad = null;
@@ -585,13 +607,7 @@
       '<button type="button" class="fx-btn primary lg" id="fm-k-cont">' + icon('chevron-right', 20) + '<span>Continue</span></button></div>';
     kiosk.scrollTop = 0;
     page.querySelector('h1').focus({ preventScroll: true });
-    page.querySelector('#fm-k-cont').onclick = function(){
-      closeKiosk();
-      state.draft = null; state.view = 'detail'; state.detailErr = '';
-      render();
-      loadSubs().then(function(){ if(state.view === 'home') render(); });
-      toast(rec.waiting ? 'Saved on this phone. It will send when you have signal.' : 'Signed form saved');
-    };
+    page.querySelector('#fm-k-cont').onclick = function(){ closeKiosk(); finish(rec); };
   }
 
   // ---------- small dialog (confirm / reason) ----------
@@ -663,10 +679,7 @@
     var ph = document.getElementById('fm-doc-photos');
     if(ph){
       var plist = photoList(r);
-      Promise.all(plist.map(function(p, i){
-        var local = state.lastSaved && state.lastSaved.id === r.id && state.draftPhotos && state.draftPhotos[i];
-        return local ? local : Promise.resolve(db().fileUrl(BUCKET, p.path)).catch(function(){ return ''; });
-      })).then(function(urls){
+      photoUrls(r).then(function(urls){
         if(state.detail !== r || !document.getElementById('fm-doc-photos')) return;
         var full = plist.map(function(p, i){ return { url: urls[i], label: p.label }; });
         ph.innerHTML = photoTiles(full); wireZoom(ph, full);
@@ -674,6 +687,13 @@
     }
   }
 
+  // The signed form's photo links: the copies still on this phone right after signing, otherwise signed links.
+  function photoUrls(r){
+    return Promise.all(photoList(r).map(function(p, i){
+      var local = state.lastSaved && state.lastSaved.id === r.id && state.draftPhotos && state.draftPhotos[i];
+      return local ? local : Promise.resolve(db().fileUrl(BUCKET, p.path)).catch(function(){ return ''; });
+    }));
+  }
   // Photos are { path, label, takenAt }; a bare path string is read as an unlabelled photo.
   function photoList(r){ return (r.photos || []).map(function(p){ return typeof p === 'string' ? { path: p, label: '', takenAt: '' } : { path: p.path, label: p.label || '', takenAt: p.takenAt || '' }; }); }
 
@@ -712,42 +732,66 @@
       '<p class="fm-err" id="fm-t-err" role="alert" hidden></p>' +
       '<div class="fm-foot"><button type="button" class="fx-btn ghost" onclick="hqForms.manage()">Cancel</button><button type="button" class="fx-btn primary lg" id="fm-t-save" onclick="hqForms.saveTemplate()">' + icon('check', 20) + '<span>' + (isNew ? 'Add form' : 'Save version ' + nextV) + '</span></button></div>';
   }
+  // Saves a form's wording: a new form, or the next version of one (the old wording is kept in previous).
+  // vals: { title, intro, clause, fields }. Resolves the saved record; throws when it couldn't be saved.
+  async function putTemplate(t, vals){
+    var isNew = !t.id, rec;
+    if(isNew) rec = { title: vals.title, intro: vals.intro, clause: vals.clause, fields: vals.fields, version: 1, archived: false, updatedBy: myName(), updatedAt: new Date().toISOString() };
+    else{
+      var prev = (t.previous || []).slice();
+      if(!t.builtin) prev.push({ version: t.version || 1, title: t.title, intro: t.intro || '', clause: t.clause, fields: t.fields || {}, savedAt: t.updatedAt || '', savedBy: t.updatedBy || '' });
+      rec = Object.assign({}, t, { title: vals.title, intro: vals.intro, clause: vals.clause, fields: vals.fields, version: t.builtin ? (t.version || 1) : (t.version || 1) + 1, previous: prev.slice(-20), updatedBy: myName(), updatedAt: new Date().toISOString() });
+      delete rec.builtin; delete rec.createdBy;
+    }
+    var id = t.id || ('form-' + db().newId());
+    var saved = await db().put(TPL, id, rec);
+    var list = (state.templates || []).filter(function(x){ return x.id !== id && !x.builtin; });
+    list.push(Object.assign({}, saved, { id: id })); state.templates = list; writeCache(list);
+    toast(isNew ? 'Form added' : 'Saved version ' + rec.version);
+    state.view = 'manage'; render();
+    loadTemplates().then(function(){ if(state.view === 'manage') render(); });
+    return rec;
+  }
   async function saveTemplate(){
-    var t = state.editing, isNew = !t.id;
+    var t = state.editing;
     var title = document.getElementById('fm-t-title').value.trim(), intro = document.getElementById('fm-t-intro').value.trim(), clause = document.getElementById('fm-t-clause').value.replace(/\r/g, '').trim();
     var bad = false;
     [['title', title, 'Enter a title.'], ['clause', clause, 'Enter the wording.']].forEach(function(p){ var e = document.getElementById('fm-t-e-' + p[0]); e.hidden = !!p[1]; e.textContent = p[2]; if(!p[1]) bad = true; });
     if(bad) return;
     var fields = {}; document.querySelectorAll('[data-opt]').forEach(function(c){ fields[c.getAttribute('data-opt')] = c.checked; });
     var btn = document.getElementById('fm-t-save'); btn.disabled = true;
-    var rec;
-    if(isNew) rec = { title: title, intro: intro, clause: clause, fields: fields, version: 1, archived: false, updatedBy: myName(), updatedAt: new Date().toISOString() };
-    else{
-      var prev = (t.previous || []).slice();
-      if(!t.builtin) prev.push({ version: t.version || 1, title: t.title, intro: t.intro || '', clause: t.clause, fields: t.fields || {}, savedAt: t.updatedAt || '', savedBy: t.updatedBy || '' });
-      rec = Object.assign({}, t, { title: title, intro: intro, clause: clause, fields: fields, version: t.builtin ? (t.version || 1) : (t.version || 1) + 1, previous: prev.slice(-20), updatedBy: myName(), updatedAt: new Date().toISOString() });
-      delete rec.builtin; delete rec.createdBy;
-    }
-    try{
-      var id = t.id || ('form-' + db().newId());
-      var saved = await db().put(TPL, id, rec);
-      var list = (state.templates || []).filter(function(x){ return x.id !== id && !x.builtin; });
-      list.push(Object.assign({}, saved, { id: id })); state.templates = list; writeCache(list);
-      toast(isNew ? 'Form added' : 'Saved version ' + rec.version);
-      state.view = 'manage'; render();
-      loadTemplates().then(function(){ if(state.view === 'manage') render(); });
-    }catch(e){ btn.disabled = false; var er = document.getElementById('fm-t-err'); er.textContent = 'Couldn’t save. ' + errText(e); er.hidden = false; }
+    try{ await putTemplate(t, { title: title, intro: intro, clause: clause, fields: fields }); }
+    catch(e){ btn.disabled = false; var er = document.getElementById('fm-t-err'); er.textContent = 'Couldn’t save. ' + errText(e); er.hidden = false; }
+  }
+  async function setArchived(id, on){
+    var t = (state.templates || []).filter(function(x){ return x.id === id; })[0]; if(!t) return;
+    var rec = Object.assign({}, t, { archived: !!on, updatedBy: myName(), updatedAt: new Date().toISOString() }); delete rec.builtin; delete rec.createdBy;
+    await db().put(TPL, id, rec);
+    t.archived = !!on; delete t.builtin; writeCache(state.templates);
+    toast(on ? 'Form archived' : 'Form restored'); render();
   }
   async function archive(id, on){
     var t = (state.templates || []).filter(function(x){ return x.id === id; })[0]; if(!t) return;
-    var go = async function(){
-      var rec = Object.assign({}, t, { archived: !!on, updatedBy: myName(), updatedAt: new Date().toISOString() }); delete rec.builtin; delete rec.createdBy;
-      await db().put(TPL, id, rec);
-      t.archived = !!on; delete t.builtin; writeCache(state.templates);
-      toast(on ? 'Form archived' : 'Form restored'); render();
-    };
+    var go = function(){ return setArchived(id, on); };
     if(!on) return go().catch(function(e){ toast('Couldn’t restore. ' + errText(e), 'error'); });
+    if(reactOn() && window.hqConfirm){
+      var yes = await window.hqConfirm('Techs won’t see it in the list. Forms already signed stay as they are. You can restore it later.', { title: 'Archive ' + (t.title || 'this form') + '?', ok: 'Archive' });
+      if(yes) return go().catch(function(e){ toast('Couldn’t archive. ' + errText(e), 'error'); });
+      return;
+    }
     confirmDlg('Archive ' + (t.title || 'this form') + '?', 'Techs won’t see it in the list. Forms already signed stay as they are. You can restore it later.', 'Archive', false, go);
+  }
+
+  // Voids the open signed form with a reason. Throws when the database refuses.
+  async function voidSub(reason){
+    var r = state.detail; if(!r || !isMgr()) return;
+    var next = Object.assign({}, r, { status: 'void', voidReason: reason, voidedBy: myName(), voidedById: myId(), voidedAt: new Date().toISOString() });
+    delete next.createdBy; delete next.waiting; delete next.ts;
+    // An update, never an upsert: the database only lets a manager change the status to void (with a reason).
+    var res = await db().client.from(SUB).update({ data: next }).eq('id', r.id);
+    if(res && res.error) throw res.error;
+    state.detail = next; render(); toast('Form voided');
+    loadSubs();
   }
 
   // ---------- actions ----------
@@ -774,15 +818,8 @@
     },
     voidForm: function(){
       var r = state.detail; if(!r || !isMgr()) return;
-      confirmDlg('Void this form?', 'The form stays in Hero HQ, marked void with your reason. It can’t be undone.', 'Void form', true, async function(reason){
-        var next = Object.assign({}, r, { status: 'void', voidReason: reason, voidedBy: myName(), voidedById: myId(), voidedAt: new Date().toISOString() });
-        delete next.createdBy; delete next.waiting; delete next.ts;
-        // An update, never an upsert: the database only lets a manager change the status to void (with a reason).
-        var res = await db().client.from(SUB).update({ data: next }).eq('id', r.id);
-        if(res && res.error) throw res.error;
-        state.detail = next; render(); toast('Form voided');
-        loadSubs();
-      }, 'Reason');
+      if(reactOn()) return window.hqFormsUI.voidForm();
+      confirmDlg('Void this form?', 'The form stays in Hero HQ, marked void with your reason. It can’t be undone.', 'Void form', true, voidSub, 'Reason');
     },
     manage: function(){ if(!isMgr()) return; state.view = 'manage'; render(); if(!state.templates) loadAll(); },
     edit: function(id){
@@ -811,6 +848,36 @@
     }
   });
 
+  // The data and saves the React page uses (src/forms/data.js).
+  window.hqForms.fn = {
+    isMgr: isMgr, fieldsOf: fieldsOf, agreeText: agreeText, filtered: filtered, heroHtml: heroHtml, weekStart: weekStart, today: today,
+    fmtDate: fmtDate, fmtWhen: fmtWhen, shortDay: shortDay, paras: paras, first: first, photoList: photoList, queued: queued,
+    errText: errText, FIELD_LABELS: FIELD_LABELS, MAX_PHOTOS: MAX_PHOTOS, SIG_MAX: SIG_MAX,
+    // The phone list's signature for a row (a data URL, or '' until loadSigs has fetched it).
+    sigOf: function(r){ return r.waiting ? (queued().filter(function(q){ return q.id === r.id; })[0] || {}).signature || '' : SIGS[r.id] || ''; },
+    loadSigs: loadSigs
+  };
+  Object.assign(window.hqForms, {
+    setFilter: function(k, v){ state[k] = v || ''; say(); },
+    setField: function(k, v){ if(state.draft){ state.draft.fields[k] = v; say(); } },
+    addPhotos: async function(files){
+      files = Array.prototype.slice.call(files || []).slice(0, MAX_PHOTOS - state.draft.photos.length);
+      for(var i = 0; i < files.length; i++){
+        var lm = files[i].lastModified, taken = lm && Date.now() - lm < 864e5 && lm <= Date.now() ? lm : Date.now();
+        try{ var b = await shrink(files[i]); state.draft.photos.push({ blob: b, url: URL.createObjectURL(b), label: '', takenAt: new Date(taken).toISOString() }); }
+        catch(e){ toast('Couldn’t read that photo.', 'error'); }
+      }
+      say();
+    },
+    removePhoto: function(i){ var p = state.draft && state.draft.photos.splice(i, 1)[0]; if(p) try{ URL.revokeObjectURL(p.url); }catch(e){} say(); },
+    setPhotoLabel: function(i, v){ var p = state.draft && state.draft.photos[i]; if(p){ p.label = v; say(); } },
+    // Before the customer view opens: the draft's photo links, so the signed form can show them at once.
+    handedOver: function(){ state.draftPhotos = state.draft.photos.map(function(p){ return p.url; }); },
+    submit: submit, finish: finish, photoUrls: photoUrls, putTemplate: putTemplate, setArchived: setArchived, voidSub: voidSub,
+    // The legacy page draws again (the React page could not); used by src/forms/start.js.
+    drawLegacy: function(){ render(); }
+  });
+
   // Load when the screen opens, however it was opened; follow changes while it's open.
   var unsub = [];
   function watch(){
@@ -832,4 +899,5 @@
     window.addEventListener('hh-outbox-sent', function(){ if(scr.classList.contains('active') && state.view === 'home') loadSubs().then(render); });
   }
   watch();
+  say();
 })();
