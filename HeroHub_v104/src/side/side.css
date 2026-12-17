@@ -9,6 +9,12 @@
 html.hq-rside.hq-rside-on body.hh-desktop-ui #hh-desktop-sidebar { display: none; }
 html.hq-rside.hq-rside-on body.hh-desktop-ui .sd { display: flex; }
 body.fm-print .sd, body.hq-calc-full .sd { display: none !important; }
+/* The sidebar now holds the person (same account menu), search and, in that menu, the light and dark switch, so the
+   top bar's copies step aside while it is on screen. Ctrl K still opens search. */
+html.hq-rside.hq-rside-on body.hh-desktop-ui #m-account-btn,
+html.hq-rside.hq-rside-on body.hh-desktop-ui #m-search-pill,
+html.hq-rside.hq-rside-on body.hh-desktop-ui #m-search-btn,
+html.hq-rside.hq-rside-on body.hh-desktop-ui #m-theme-btn { display: none !important; }
 
 .sd { --sd-bg: #F8FAFD; --sd-line: #E3E9F1; --sd-hover: #EDF2F8; --sd-well: #FFFFFF; --sd-on: var(--m-primary, #0B6FB8); --sd-text: #1C2B3F; --sd-muted: #8593A7;
   --sd-chip: #E9EEF5; --sd-red: #EF5350; --sd-green: #37B24D; --sd-ring: #FFFFFF; --sd-shadow: 0 18px 40px rgba(28, 43, 63, .10);
@@ -37,8 +43,8 @@ html[data-theme="dark"] .sd-dot { background: #4A5B73; }
 .sd-me:hover .sd-me-t b { color: var(--sd-on); }
 html[data-theme="dark"] .sd-me:hover .sd-me-t b { color: #7DBBF5; }
 /* the fold tab hugs the panel's right edge */
-.sd-fold { flex: none; width: 46px; height: 42px; border: 0; border-radius: 21px 0 0 21px; background: var(--sd-green); color: #fff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: background-color .12s; }
-.sd-fold:hover { background: color-mix(in srgb, var(--sd-green) 86%, #000); }
+.sd-fold { flex: none; width: 46px; height: 42px; border: 0; border-radius: 21px 0 0 21px; background: var(--sd-on); color: #fff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: background-color .12s; }
+.sd-fold:hover { background: color-mix(in srgb, var(--sd-on) 86%, #000); }
 .sd-fold-i { display: inline-flex; }
 
 /* ----- search ----- */
@@ -105,13 +111,15 @@ html[data-theme="dark"] .sd-act { color: #6DB1F2; }
 .sd.is-mini .sd-head { flex-direction: column; gap: 12px; margin: 0 0 14px; }
 .sd.is-mini .sd-me { flex: none; margin: 0; padding: 0; }
 .sd.is-mini .sd-av.is-me { width: 42px; height: 42px; font-size: 14px; }
-.sd.is-mini .sd-fold { width: 32px; height: 26px; border-radius: 13px; }
+/* No expand button on the rail (the reference has none): the menu button in the top bar opens it again. */
+.sd.is-mini .sd-fold { display: none; }
 .sd.is-mini .sd-search { width: 44px; height: 44px; padding: 0; gap: 0; justify-content: center; border-radius: 50%; }
 .sd.is-mini .sd-scroll { width: 100%; margin: 0; padding: 4px 0 18px; box-sizing: border-box; }
 .sd.is-mini .sd-nav, .sd.is-mini .sd-team ul { align-items: center; }
 .sd.is-mini .sd-row, .sd.is-mini .sd-row-bg, .sd.is-mini .sd-row-b { width: 44px; height: 44px; border-radius: 50%; }
 .sd.is-mini .sd-row-b { justify-content: center; padding: 0; gap: 0; flex: none; }
-.sd.is-mini .sd-n { position: absolute; right: -6px; top: -6px; min-width: 18px; height: 18px; padding: 0 4px; font-size: 10.5px; border-radius: 9px; box-shadow: 0 0 0 2px var(--sd-bg); color: var(--sd-text); background: var(--sd-chip); }
+/* counts sit on the icon's top right corner, the way the status dot sits on a teammate's avatar */
+.sd.is-mini .sd-n { position: absolute; left: 24px; right: auto; top: 3px; min-width: 16px; height: 16px; padding: 0 4px; font-size: 10px; border-radius: 8px; box-shadow: 0 0 0 2px var(--sd-bg); color: var(--sd-text); background: var(--sd-chip); }
 .sd.is-mini .sd-n.is-urgent { color: #fff; background: var(--sd-red); }
 .sd.is-mini .sd-row.is-on .sd-n { color: var(--sd-text); background: var(--sd-well); }
 .sd.is-mini .sd-ping { display: none; }

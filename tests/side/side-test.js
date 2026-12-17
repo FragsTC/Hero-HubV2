@@ -81,8 +81,10 @@ const CASES = {
     await p.focus('[data-sd-person] .sd-person-b'); await p.waitForTimeout(300);
     check(await p.evaluate(() => /Online|Offline/.test((document.querySelector('.sd-tip') || {}).textContent || '')), 'a focused teammate shows their name and status');
     await shot(p, 'rail');
-    await p.click('.sd-fold'); await p.waitForTimeout(500);
-    check((await state(p)).w > 240, 'it expands again');
+    check(await p.evaluate(() => getComputedStyle(document.querySelector('.sd-fold')).display === 'none'), 'the rail has no expand button of its own');
+    await p.click('#m-menu-btn'); await p.waitForTimeout(500);
+    check((await state(p)).w > 240, 'the top bar menu button expands it again');
+    check(await p.evaluate(() => ['m-account-btn', 'm-search-pill', 'm-theme-btn'].every(id => { const e = document.getElementById(id); return !e || getComputedStyle(e).display === 'none'; })), 'the top bar copies of profile, search and theme are hidden');
     check(!d.errors.length, d.errors.join(' | '));
     await d.close();
   },
