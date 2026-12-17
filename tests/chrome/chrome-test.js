@@ -2,7 +2,7 @@
 // Run:  (cd HeroHub_v104 && npm run build) && node tests/chrome/chrome-test.js [case,case]
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
-const DIST = path.join(__dirname, '..', '..', 'HeroHub_v104', 'dist');
+const DIST = process.env.DIST || path.join(__dirname, '..', '..', 'HeroHub_v104', 'dist');
 const PORT = +(process.env.PORT || 8881);
 const TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', svg: 'image/svg+xml', png: 'image/png', woff2: 'font/woff2', map: 'application/json' };
 function check(c, m) { if (!c) throw new Error(m); }
@@ -244,6 +244,22 @@ const CASES = {
     check(m1.items.join() === 'Edit,Delete' && m1.danger && m1.focus === 'Edit' && m1.exp === 'true', 'menu: ' + JSON.stringify(m1));
     check(ran.m === 'del' && ran.gone && toggled, 'run: ' + JSON.stringify(ran) + ' toggled ' + toggled);
     check(tb.n === 2 && tb.centred && tgone.t === 1 && tgone.gone, 'toolbar: ' + JSON.stringify([tb, tgone]));
+    check(!d.errors.length, d.errors.join(' | '));
+  },
+  // Phones: the React pages draw the blue page header in React (src/chrome/PageHero.jsx): same look, the bell in its
+  // corner opens the list, search opens the palette.
+  async page_hero(browser, base) {
+    const d = await open(browser, base + '?demo', PHONE), p = d.page;
+    await p.evaluate(() => window.goTo('checks')); await p.locator('.screen.active [data-hq-hero]').waitFor();
+    const h = await p.evaluate(() => { const e = document.querySelector('.screen.active [data-hq-hero]'); return { title: e.querySelector('.pgh-title').textContent, svgs: e.querySelectorAll('.pgh-rb svg').length, big: !!e.querySelector('.pgh-big') }; });
+    await p.locator('.screen.active [data-hq-hero] [data-pgh="bell"]').click(); await p.waitForTimeout(500);
+    const bell = await p.evaluate(() => !!document.querySelector('#hh-notify-panel'));
+    await p.keyboard.press('Escape'); await p.waitForTimeout(400);
+    await p.locator('.screen.active [data-hq-hero] [data-pgh="search"]').click(); await p.waitForTimeout(500);
+    const pal = await p.evaluate(() => !!document.querySelector('#m-cmdk[data-hq-palette]'));
+    await d.close();
+    check(h.title === 'Checks' && h.svgs === 2 && h.big, 'hero: ' + JSON.stringify(h));
+    check(bell && pal, 'bell ' + bell + ', search ' + pal);
     check(!d.errors.length, d.errors.join(' | '));
   },
   // Deep links still land (the hash router is untouched) and the menu button folds the desktop sidebar.

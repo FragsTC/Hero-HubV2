@@ -9,6 +9,7 @@
 //
 // No idle or looping animation and no blur. Motion only marks something that happened (a row arriving, a sheet).
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { HeroFrom } from '../chrome/PageHero.jsx';
 import { AnimatePresence } from 'motion/react';
 import * as m from 'motion/react-m';
 import { useAuth } from '../shell/AuthContext.jsx';
@@ -88,8 +89,7 @@ export function TouchupsPage() {
 
 // Phones: the blue page header every phone page opens on (js/page-hero.js).
 function Hero({ o }) {
-  if (typeof window.hqHero !== 'function') return null;
-  return <div className="rtu-hero" dangerouslySetInnerHTML={{ __html: window.hqHero(o) }} />;
+  return <HeroFrom o={o} className="rtu-hero" />;
 }
 
 // ---------- one row (phones, and the tech list) ----------

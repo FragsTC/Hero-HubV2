@@ -8,6 +8,7 @@
 //
 // No idle or looping animation and no blur. Motion only marks something that happened (a row arriving, a sheet).
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { HeroFrom } from '../chrome/PageHero.jsx';
 import { useAuth } from '../shell/AuthContext.jsx';
 import { mutate, reload, useResource } from '../home/data/resource.js';
 import { Dialogs, openDialog } from './Dialogs.jsx';
@@ -223,7 +224,6 @@ export function TrucksPage() {
 
 // Phones: the blue page header every phone page opens on (js/page-hero.js), with this week's count.
 function PhoneHero({ d, failed }) {
-  if (typeof window.hqHero !== 'function') return null;
   let o;
   if (failed) o = { icon: 'pickup', title: 'Trucks', sub: 'Not loaded', cls: 'gx-hero fi-hero', body: '<div class="pgh-big">Couldn’t load</div>' };
   else if (!d) o = { icon: 'pickup', title: 'Trucks', sub: 'Due Monday', cls: 'gx-hero fi-hero', body: '<p class="pgh-sub" role="status">Loading the fleet…</p>' };
@@ -238,5 +238,5 @@ function PhoneHero({ d, failed }) {
         '<div class="fi-htrack" role="progressbar" aria-label="Inspected this week" aria-valuemin="0" aria-valuemax="' + need + '" aria-valuenow="' + done + '"><i style="width:' + pct + '%"></i></div>' +
         '<div class="pgh-chips fi-hchips">' + chips.join('') + '</div></div>' };
   }
-  return <div className="rk-hero" dangerouslySetInnerHTML={{ __html: window.hqHero(o) }} />;
+  return <HeroFrom o={o} className="rk-hero" />;
 }

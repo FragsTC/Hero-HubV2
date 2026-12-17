@@ -6,6 +6,7 @@
 // counts and the main actions, a row of tabs, then the tab. Phones get the blue page header (window.hqHero).
 // No idle or looping animation and no blur. Motion only marks something that happened (a row arriving, a sheet).
 import React, { useEffect, useMemo, useState } from 'react';
+import { HeroFrom } from '../chrome/PageHero.jsx';
 import { AnimatePresence } from 'motion/react';
 import * as m from 'motion/react-m';
 import { useAuth } from '../shell/AuthContext.jsx';
@@ -169,7 +170,6 @@ function RulesPanel() {
 
 // Phones: the blue page header every phone page opens on (js/page-hero.js), with what needs fixing first.
 function PhoneHero({ list, ready }) {
-  if (typeof window.hqHero !== 'function') return null;
   const n = list.length; let out = 0, fix = 0;
   list.forEach(i => { if (i.status === 'Checked Out') out++; else if (i.status === 'Needs Repair') fix++; });
   const o = { icon: 'tool', title: 'Equipment', sub: 'Tools and supplies', cls: 'gx-hero',
@@ -177,7 +177,7 @@ function PhoneHero({ list, ready }) {
       : !n ? '<div class="gx-none"><div class="gx-say">No tools added yet</div></div>'
       : fix ? '<div class="pgh-big"><span>' + fix + '</span><u>tool' + (fix === 1 ? ' needs' : 's need') + ' repair</u></div><div class="pgh-sub">' + n + ' tools' + (out ? ', ' + out + ' checked out' : '') + '</div>'
       : '<div class="pgh-big"><span>' + n + '</span><u>tool' + (n === 1 ? '' : 's') + ', all working</u></div><div class="pgh-sub">' + (out ? out + ' checked out right now' : 'Nothing checked out') + '</div>' };
-  return <div className="rx-hero" dangerouslySetInnerHTML={{ __html: window.hqHero(o) }} />;
+  return <HeroFrom o={o} className="rx-hero" />;
 }
 
 export function AssetsPage() {
