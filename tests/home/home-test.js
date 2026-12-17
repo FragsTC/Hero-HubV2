@@ -4,7 +4,7 @@ const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
 const DIST = path.join(__dirname, '..', '..', 'HeroHub_v104', 'dist');
 const PORT = +(process.env.PORT || 8872);
-const TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', svg: 'image/svg+xml', png: 'image/png', woff2: 'font/woff2', map: 'application/json' };
+const TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', svg: 'image/svg+xml', png: 'image/png', webp: 'image/webp', woff2: 'font/woff2', map: 'application/json' };
 function check(c, m) { if (!c) throw new Error(m); }
 function serve(port, root) {
   const s = http.createServer((req, res) => {
@@ -40,7 +40,8 @@ const CASES = {
     const surfaces = await d.page.evaluate(() => new Set([...document.querySelectorAll('#hq-home-root .rh-card')].map(c => getComputedStyle(c).backgroundColor)).size);
     await shot(d.page, 'manager');
     await d.close();
-    check(got.join() === 'needs,weather,ups,pipe,launch,checks,sched', 'cards: ' + got.join());
+    const want = (new Date() <= new Date('2027-01-05T23:59:59') ? 'holiday,' : '') + 'needs,weather,ups,pipe,launch,checks,sched';
+    check(got.join() === want, 'cards: ' + got.join());
     check(surfaces === 1, 'cards do not share one surface colour (' + surfaces + ' different)');
     check(legacy === 0, legacy + ' legacy cards still showing');
     check(!d.errors.length, d.errors.join(' | '));
@@ -380,6 +381,41 @@ const CASES = {
     check(kept === 0, 'job totals were stored on the device');
     check(lay.title === 'Revenue' && lay.rows === 5 && lay.rings === 0 && lay.rail === 4 && lay.share >= 55 && lay.share <= 66 && lay.same && lay.hole < 40, 'revenue layout: ' + JSON.stringify(lay));
     check(mon.rows.length >= 4 && mon.rows[0] === 'W1' && /month goal/.test(mon.goal) && mon.big === '$1,000', 'month: ' + JSON.stringify(mon));
+    check(!d.errors.length, d.errors.join(' | '));
+  },
+  // Hero Club Holiday Rush (until Jan 5, 2027): managers see every gift order from the Hero Club site as a tag, a step
+  // tick saves to the board item's checklist with who and when, finished orders sink, and techs never see the card.
+  async holiday_rush(browser, base) {
+    if (new Date() > new Date('2027-01-05T23:59:59')) return;
+    const d = await open(browser, base + '?demo');
+    const card = d.page.locator('[data-rh-card="holiday"]');
+    const orders = await card.locator('[data-hr-order]').count();
+    const first = card.locator('[data-hr-order]').first(), id = await first.getAttribute('data-hr-order');
+    const name = await first.locator('.hr-name b').innerText();
+    const price = await first.locator('.hr-price').innerText();
+    const stats = await card.locator('.hr-stat b').allInnerTexts();
+    for (let i = 0; i < 4; i++) { await card.locator('[data-hr-order="' + id + '"] [data-hr-step="' + i + '"]').click(); await d.page.waitForTimeout(700); }
+    await d.page.waitForTimeout(1200);
+    const ticks = await card.locator('[data-hr-order="' + id + '"] [data-hr-step][aria-pressed="true"]').count();
+    const stamp = await card.locator('[data-hr-order="' + id + '"] .hr-stamp').innerText().catch(() => '');
+    const last = await card.locator('[data-hr-order]').last().getAttribute('data-hr-order');
+    const kept = await d.page.evaluate(() => Object.keys(localStorage).filter(k => /holiday/.test(k)).length);
+    await shot(d.page, 'holiday');
+    await d.close();
+    const t = await open(browser, base + '?demo=tech');
+    const techSees = await t.page.locator('[data-rh-card="holiday"]').count();
+    await t.close();
+    const r = await open(browser, base + '?demo', { reduce: true });
+    const snow = await r.page.locator('[data-rh-card="holiday"] .hr-snow').first().isVisible();
+    await r.close();
+    check(orders === 3, orders + ' orders');
+    check(name === 'Wayne Martin' && price === '$733.50', 'first order ' + name + ' ' + price);
+    check(stats[0] === '3' && stats[1] === '$3,119', 'stats ' + stats.join());
+    check(ticks === 4 && /^Certificate sent by /.test(stamp), 'ticks ' + ticks + ', stamp ' + stamp);
+    check(last === id, 'the finished order did not sink to the bottom');
+    check(kept === 0, 'gift orders were stored on the device');
+    check(techSees === 0, 'a tech sees the Holiday Rush card');
+    check(!snow, 'snow falls for someone who asked for less motion');
     check(!d.errors.length, d.errors.join(' | '));
   }
 };
