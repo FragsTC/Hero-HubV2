@@ -20,7 +20,7 @@ function serve(port, root) {
 }
 // Opens Jobs as someone with the all-trucks view and four jobs today (the page's own Eastern "today").
 async function open(browser, url, opts = {}) {
-  const ctx = await browser.newContext({ viewport: opts.viewport || { width: 1440, height: 1000 }, serviceWorkers: 'block', timezoneId: 'America/New_York' });
+  const ctx = await browser.newContext({ viewport: opts.viewport || { width: 1440, height: 1000 }, serviceWorkers: 'block', timezoneId: 'America/New_York', reducedMotion: opts.reduced ? 'reduce' : 'no-preference' });
   const page = await ctx.newPage(), errors = [];
   page.on('pageerror', e => errors.push('pageerror: ' + e.message));
   page.on('console', m => { if (/new Jobs day grid did not load|React shell did not start/.test(m.text())) errors.push('console: ' + m.text()); });
@@ -31,7 +31,9 @@ async function open(browser, url, opts = {}) {
     const at = (h, m) => { const d = new Date(); d.setHours(h, m || 0, 0, 0); return d.toISOString(); };
     const job = (id, h, dur, total, status, agent, name, city) => ({ id, start: at(h), dur, status, service: 'Window cleaning', total, lines: [], cust: { name, city, street: '1 Main St', zip: '27701' }, agents: [agent] });
     const t1 = { kind: 'truck', truck: 'Truck 1', name: 'Truck 1' }, t2 = { kind: 'truck', truck: 'Truck 2', name: 'Truck 2' };
-    window.__jobs = [job('j1', 8, 120, 480, 3, t1, 'Avery Home', 'Durham'), job('j2', 11, 90, 320, 1, t1, 'Baker Dental', 'Cary'), job('j3', 9, 180, 950, 1, t2, 'Cole HOA', 'Chapel Hill'), job('j4', 13, 60, 200, 4, t2, 'Dunn Residence', 'Raleigh')];
+    const rich = { lines: [{ name: 'Windows, outside', price: 600, desc: 'All **first floor** panes\nSkip the sunroom' }, { name: 'Gutters', price: 350, notes: 'Bring the tall ladder' }],
+      cust_notes: 'Gate code **4412**', int_notes: ['Pays by check'], cust: { name: 'Cole HOA', city: 'Chapel Hill', street: '9 Oak Ln', zip: '27514', phone: '(919) 555-0101' } };
+    window.__jobs = [job('j1', 8, 120, 480, 3, t1, 'Avery Home', 'Durham'), job('j2', 11, 90, 320, 1, t1, 'Baker Dental', 'Cary'), Object.assign(job('j3', 9, 180, 950, 1, t2, 'Cole HOA', 'Chapel Hill'), rich, { acct: 'cary' }), job('j4', 13, 60, 200, 4, t2, 'Dunn Residence', 'Raleigh')];
     c.rpc = (name, args) => name === 'hub_sm_me' ? Promise.resolve({ data: { can: true, view: 'all', owner: false, admin: true, linked: true, last_ok: new Date().toISOString() }, error: null })
       : name === 'hub_sm_jobs' ? Promise.resolve({ data: window.__jobs, error: null }) : real(name, args);
     try { localStorage.setItem('hh-smjobs-view', 'day'); } catch (e) {}
@@ -67,6 +69,51 @@ const CASES = {
     check(await count(d.page, '#smjobs-root .rh-sv-pop') === 0, 'no second pop-out from the grid');
     check(!d.errors.length, d.errors.join(' | ')); await d.close();
   },
+  // The React sheet carries the whole job: lines with **bold** kept, notes, chips, crew, Map and Call. Escape closes it.
+  async sheet_content(browser, base) {
+    const d = await open(browser, base + '?demo');
+    await d.page.click('#smjobs-root [data-rh-ev="j3"]');
+    await d.page.waitForSelector('.sjs-layer [data-sjs-job="j3"]', { timeout: 4000 });
+    check(await count(d.page, '.smj-sheet, .hh-sheet') === 0, 'no legacy sheet');
+    const t = await text(d.page, '.sjs-layer .rc-sheet');
+    check(/Cole HOA/.test(t) && /9 Oak Ln, Chapel Hill/.test(t) && /Windows, outside/.test(t) && /\$600\.00/.test(t) && /Total\$950\.00/.test(t), 'name, address, lines and total: ' + t.slice(0, 200));
+    check(await text(d.page, '.sjs-layer .sjs-ld strong') === 'first floor' && !/\*\*/.test(t), 'bold kept, no stray stars');
+    check(/Bring the tall ladder/.test(t) && /Gate code 4412/.test(t) && /Pays by check/.test(t), 'line note, customer and internal notes');
+    check(/Cary/.test(await text(d.page, '.sjs-layer .sjs-chips')) && /On the job: Truck 2/.test(t), 'Cary chip and crew');
+    check(await d.page.getAttribute('.sjs-layer [data-sjs="call"]', 'href') === 'tel:9195550101' && /maps\.google\.com/.test(await d.page.getAttribute('.sjs-layer [data-sjs="map"]', 'href')), 'Call and Map links');
+    check(await d.page.waitForFunction(() => document.activeElement && !!document.activeElement.closest('.rc-sheet'), null, { timeout: 2000 }).then(() => true, () => false), 'focus moved into the sheet');
+    await d.page.waitForTimeout(700); await shot(d.page, 'sheet');
+    await d.page.keyboard.press('Escape');
+    await d.page.waitForSelector('.sjs-layer', { state: 'detached', timeout: 4000 });
+    // Opening another job after closing works (the legacy side forgot the closed sheet).
+    await d.page.click('#smjobs-root [data-rh-ev="j1"]');
+    await d.page.waitForSelector('.sjs-layer [data-sjs-job="j1"]', { timeout: 4000 });
+    check(/Done/.test(await text(d.page, '.sjs-layer .sjs-chips')), 'done chip on a finished job');
+    await d.page.click('.sjs-layer .rc-scrim');
+    await d.page.waitForSelector('.sjs-layer', { state: 'detached', timeout: 4000 });
+    check(!d.errors.length, d.errors.join(' | ')); await d.close();
+  },
+  // A Week row opens the React sheet too, and a new range closes it.
+  async week_sheet(browser, base) {
+    const d = await open(browser, base + '?demo');
+    await d.page.click('#smjobs-root [data-sj-view="week"]');
+    await d.page.waitForSelector('#smjobs-root [data-sj-open="j2"]', { timeout: 4000 });
+    await d.page.click('#smjobs-root [data-sj-open="j2"]');
+    await d.page.waitForSelector('.sjs-layer [data-sjs-job="j2"]', { timeout: 4000 });
+    check(/Baker Dental/.test(await text(d.page, '.sjs-layer .rc-sheet')), 'Week row job in the React sheet');
+    await d.page.evaluate(() => { const b = document.querySelector('#smjobs-root [data-sj-nav="1"]'); if (b) b.click(); });
+    await d.page.waitForSelector('.sjs-layer', { state: 'detached', timeout: 4000 });
+    check(!d.errors.length, d.errors.join(' | ')); await d.close();
+  },
+  // Reduced motion: the sheet still opens and closes.
+  async reduced_motion(browser, base) {
+    const d = await open(browser, base + '?demo', { reduced: true });
+    await d.page.click('#smjobs-root [data-rh-ev="j3"]');
+    await d.page.waitForSelector('.sjs-layer [data-sjs-job="j3"]', { timeout: 4000 });
+    await d.page.click('.sjs-layer .rc-sheet-foot .rh-btn.is-ghost:not(a)');
+    await d.page.waitForSelector('.sjs-layer', { state: 'detached', timeout: 4000 });
+    check(!d.errors.length, d.errors.join(' | ')); await d.close();
+  },
   // Show Canceled brings the canceled job in, struck through; the grid follows the page's redraw.
   async canceled(browser, base) {
     const d = await open(browser, base + '?demo');
@@ -90,6 +137,9 @@ const CASES = {
   async old_switch(browser, base) {
     const d = await open(browser, base + '?demo&jobs=old', { old: true });
     check(await count(d.page, '#smjobs-root .smj-tg-in') === 1 && await count(d.page, '#smjobs-root .rh-sv-col') === 0, 'legacy day grid, no React grid');
+    await d.page.click('#smjobs-root [data-sj-open="j3"]');
+    await d.page.waitForFunction(() => /Cole HOA/.test(document.body.innerText) && !!document.querySelector('[role="dialog"]'), null, { timeout: 4000 });
+    check(await count(d.page, '.sjs-layer') === 0, 'old switch keeps the legacy job sheet');
     check(!d.errors.length, d.errors.join(' | ')); await d.close();
   }
 };

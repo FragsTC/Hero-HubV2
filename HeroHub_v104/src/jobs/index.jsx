@@ -2,12 +2,15 @@
 // Jobs calendar card. The legacy file (js/smjobs.js) still owns the page: the access gate, the fetch, the bar, Week,
 // Month and the job sheet. Each time it draws a day it leaves an empty slot (#hq-sj-grid) and calls
 // hqJobsGrid.attach(data) with plain columns; the same React root is moved into the new slot. Nothing is stored here.
-// One switch per device turns it off: add ?jobs=old to the address (?jobs=new turns it back on).
+// A job click (grid, Week row, Month) opens the React job sheet (JobSheet.jsx) with the content hqSm.jobView gives.
+// One switch per device turns both off: add ?jobs=old to the address (?jobs=new turns it back on).
 import React, { useSyncExternalStore } from 'react';
 import { createRoot } from 'react-dom/client';
 import { LazyMotion, MotionConfig, domMax } from 'motion/react';
 import { ScheduleView, accent } from '../home/ui/ScheduleView.jsx';
+import { JobSheet } from './JobSheet.jsx';
 import '../home/home.css';
+import '../checks/checks.css';
 import './jobs.css';
 
 const KEY = 'hq-jobs-grid', CREW = ['blue', 'teal', 'gold', 'coral', 'navy', 'green', 'slate', 'sky'];
@@ -51,8 +54,28 @@ function attach(data) {
   return true;
 }
 
+// The job sheet has its own root (the sheet itself portals into <body>). The job is read again on each draw, so a
+// refresh while it is open shows the new data; a job that drops out of the loaded range closes the sheet.
+let sheetHost = null, sheetSnap = { id: null, v: 0 };
+const sheetSubs = new Set();
+function setSheet(id) { sheetSnap = { id, v: sheetSnap.v + 1 }; sheetSubs.forEach(fn => fn()); }
+function SheetRoot() {
+  const s = useSyncExternalStore(fn => { sheetSubs.add(fn); return () => sheetSubs.delete(fn); }, () => sheetSnap);
+  const job = s.id && window.hqSm && window.hqSm.jobView ? window.hqSm.jobView(s.id) : null;
+  const close = () => { setSheet(null); if (window.hqSm && window.hqSm.sheetClosed) window.hqSm.sheetClosed(); };
+  return <JobSheet job={job} onClose={close} />;
+}
+function openSheet(id) {
+  if (!sheetHost) {
+    sheetHost = document.createElement('div'); sheetHost.id = 'hq-sj-sheet'; document.body.appendChild(sheetHost);
+    createRoot(sheetHost).render(<LazyMotion features={domMax} strict><MotionConfig reducedMotion="user"><SheetRoot /></MotionConfig></LazyMotion>);
+  }
+  setSheet(String(id));
+}
+function closeSheet() { if (sheetSnap.id) setSheet(null); }
+
 export function startJobs() {
-  const api = window.hqJobsGrid = { on: () => mode() === 'new', mode, attach };
+  const api = window.hqJobsGrid = { on: () => mode() === 'new', mode, attach, openSheet, closeSheet };
   // A day that was already showing when this file finished loading is redrawn so the grid takes it.
   try { if (api.on() && window.hqSm && window.hqSm.repaint) window.hqSm.repaint(); } catch (e) { /* the legacy day stays */ }
   return api;
