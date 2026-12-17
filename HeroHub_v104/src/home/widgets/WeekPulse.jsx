@@ -1,29 +1,17 @@
 // Revenue: ServiceMinder dollars against the goal, by week or by month. Only for people whose Jobs access covers the
 // whole company (hub_sm_me view "all"); nobody else gets this card, and the dollars are never stored on the device.
 // Booked = every job that is not canceled and not an estimate visit, the same count as the Jobs page.
-//  - Left: the figure, the goal line with its pencil, a goal bar with a tick where today should be, then one row per
-//    day (Week) or per week (Month): label, a quiet track, job count, dollars.
-//  - Right: a ledger of the numbers behind it (done, jobs, remaining, pace) with a total row and the link to Jobs.
-// Both columns stretch to the card's height and their last rows sit on the same line, so no size leaves a hole.
+// This file loads and works out the numbers; RevenueWidget.jsx draws them (Tim's Dec 17 layout): figure, goal line
+// with its pencil, goal bar, one row per day (Week) or per week (Month), four metric tiles, total and Open Jobs.
 // The month goal is the weekly goal times the month's work days over 5; there is one saved goal, not two.
 import React, { useState } from 'react';
-import * as m from 'motion/react-m';
 import { mutate, useResource } from '../data/resource.js';
 import { monthJobs, saveWeekGoal, weekGoal, weekJobs } from '../data/loaders.js';
 import { go, snack } from '../data/legacy.js';
-import { Button, Card, Icon, LinkButton, Loading, Pills, Reveal, SOFT, Stale, Ticker } from '../ui/index.jsx';
+import { Button, Card, Loading, Reveal, Stale } from '../ui/index.jsx';
+import { RevenueControls, RevenueWidget } from './RevenueWidget.jsx';
 import { useSize } from '../sizes.jsx';
 import { errText, fromYmd, money, plural, shortDate, ymd } from '../util.js';
-
-// A track whose fill slides in by transform (no width is animated). `at` is 0..1.
-function Track({ at, tone, mark }) {
-  return (
-    <span className={'rh-rev-track' + (tone ? ' is-' + tone : '')}>
-      <m.span className="rh-rev-fill" initial={{ x: '-100%' }} animate={{ x: -(1 - Math.max(0, Math.min(1, at))) * 100 + '%' }} transition={SOFT} />
-      {mark > 0 && mark < 1 && <i style={{ left: mark * 100 + '%' }} />}
-    </span>
-  );
-}
 
 export function WeekPulse({ area }) {
   const size = useSize(area);
@@ -75,64 +63,48 @@ export function WeekPulse({ area }) {
   }
 
   const waiting = isMonth && month.data === undefined;
-  const toggles = (
-    <div className="rh-rev-toggles">
-      <Pills id={'rev-span-' + area} label="Period" value={span} onChange={setSpan} options={[{ id: 'week', label: 'Week' }, { id: 'month', label: 'Month' }]} />
-      <Pills id={'rev-view-' + area} label="Which dollars" value={view} onChange={setView} options={[{ id: 'booked', label: 'Booked' }, { id: 'done', label: 'Done' }]} />
-    </div>
-  );
+  const pick = rows.find(r => r.now) || rows.find(r => !r.past) || rows[rows.length - 1];
+  // The shape RevenueWidget takes. Every number follows the Booked / Done switch, as before.
+  const data = {
+    periodLabel: title,
+    dateRange: range,
+    headlineAmount: shown,
+    goalAmount: target,
+    goalPercent: pct,
+    goalLabel: isMonth ? 'month goal' : 'weekly goal',
+    toGoAmount: gap,
+    paceLabel: !(target > 0) ? '' : gap <= 0 ? 'Goal hit' : pace ? (behind > 0 ? pace : 'On pace') : '',
+    paceTone: gap > 0 && behind > 0 ? 'warn' : 'ok',
+    doneSoFar: done,
+    jobsBooked: jobsN,
+    averageJob: jobsN ? booked / jobsN : 0,
+    neededPerDay: gap > 0 ? gap / left : 0,
+    unitLabel: unit,
+    totalLabel: 'Total ' + view,
+    totalBooked: shown,
+    activeDayId: pick ? pick.key : null,
+    days: rows.map(r => ({ id: r.key, label: r.label, sub: isMonth ? r.sub : '', jobs: r.n, amount: val(r), isToday: r.now, isPast: r.past,
+      todayLabel: isMonth ? 'This week' : 'Today', jobsText: !r.n ? 'No jobs' : view === 'done' ? r.done + ' of ' + r.n + ' done' : plural(r.n, 'job') })),
+  };
+  data.kpis = [
+    { id: 'other', label: view === 'done' ? 'Booked' : 'Done so far', value: money(view === 'done' ? booked : done), note: view === 'done' ? 'Every job that is not canceled' : 'Finished visits' },
+    { id: 'jobs', label: view === 'done' ? 'Jobs done' : 'Jobs booked', value: view === 'done' ? doneN + ' of ' + jobsN : String(jobsN), note: '' },
+    { id: 'avg', label: 'Average job', value: jobsN ? money(booked / jobsN) : '\u2013', note: 'Booked dollars over booked jobs' },
+    gap > 0 ? { id: 'need', label: 'Needed per ' + unit, value: money(gap / left), note: money(gap) + ' to go over ' + plural(left, unit) }
+      : { id: 'need', label: 'Still to finish', value: money(Math.max(0, booked - done)), note: 'Booked but not done yet' },
+  ];
   return (
-    <Card area={area} className="rh-pulse rh-rev" title="Revenue" icon="activity" label="Revenue" action={toggles}>
-      {waiting ? <Loading rows={5} /> : (
-        <div className="rh-rev-body" data-rh-rev={span}>
-          <div className="rh-rev-main">
-            <div className="rh-fig" data-rh-fig>
-              <small className="rh-rev-when"><b>{title}</b>{range && <span>{range}</span>}</small>
-              <Ticker value={shown} format={n => money(n)} className="rh-big" />
-              <small className="rh-rev-goal" data-rh-rev-goal>
-                <span><b>{pct}%</b> of {money(target)} {isMonth ? 'month' : 'weekly'} goal
-                  <button type="button" className="rh-pencil" onClick={() => { setDraft(String(weekly)); setEdit(!edit); }} aria-label="Change the weekly goal" aria-expanded={edit}><Icon name="edit" size={15} /></button></span>
-                <span className={gap > 0 ? '' : 'rh-ok-t'}>{gap > 0 ? money(gap) + ' to go' : money(-gap) + ' over'}</span>
-                {pace && <span className={behind > 0 ? '' : 'rh-ok-t'}>{pace}</span>}
-              </small>
-            </div>
-            <Reveal open={edit}>
-              <div className="rh-goal-edit">
-                <label>Weekly goal<input type="text" inputMode="numeric" value={draft} onChange={e => setDraft(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') save(); }} /></label>
-                <Button busy={busy} onClick={save}>Save</Button><Button kind="ghost" onClick={() => setEdit(false)}>Cancel</Button>
-              </div>
-            </Reveal>
-            <div className="rh-rev-bar" role="img" aria-label={pct + ' percent of the goal ' + view}>
-              <Track at={target > 0 ? shown / target : 0} tone={pct >= 100 ? 'ok' : 'gold'} mark={paceAt} />
-            </div>
-            <ul className="rh-rev-rows" aria-label={isMonth ? 'By week' : 'By day'}>
-              {rows.map(r => {
-                const v = val(r), hit = target > 0 && v >= target * r.share;
-                return (
-                  <li key={r.key} className={(r.now ? 'is-now' : '') + (r.past ? ' is-past' : '')} data-rh-rev-row={r.key}>
-                    <span className="rh-rev-lab"><b>{r.label}</b>
-                      <small>{isMonth ? r.sub + ' \u00b7 ' : ''}{!r.n ? 'No jobs' : view === 'done' ? r.done + ' of ' + r.n + ' done' : plural(r.n, 'job')}</small>
-                      {r.now && <em>{isMonth ? 'This week' : 'Today'}</em>}</span>
-                    <b className="rh-rev-amt">{money(v)}</b>
-                    <Track at={v / top} tone={hit ? 'ok' : ''} mark={target > 0 ? (target * r.share) / top : 0} />
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-          <aside className="rh-rev-rail" aria-label="Summary">
-            <dl>
-              <div><dt>{view === 'done' ? 'Booked' : 'Done so far'}</dt><dd>{money(view === 'done' ? booked : done)}</dd></div>
-              <div><dt>{view === 'done' ? 'Jobs done' : 'Jobs booked'}</dt><dd>{view === 'done' ? doneN + ' of ' + jobsN : jobsN}</dd></div>
-              <div><dt>Average job</dt><dd>{jobsN ? money(booked / jobsN) : '\u2013'}</dd></div>
-              <div><dt>{gap > 0 ? 'Needed per ' + unit : 'Still to finish'}</dt><dd>{gap > 0 ? money(gap / left) : money(Math.max(0, booked - done))}</dd></div>
-            </dl>
-            <div className="rh-rev-foot">
-              <div className="rh-rev-total"><span>Total {view}</span><b>{money(shown)}</b></div>
-              <LinkButton onClick={() => go('smjobs')}>Open Jobs</LinkButton>
-            </div>
-          </aside>
+    <Card area={area} className="rh-pulse rh-rev" title="Revenue" icon="activity" label="Revenue"
+      action={<RevenueControls id={'rev-' + area} size={size} timeframe={span} onTimeframeChange={setSpan} mode={view} onModeChange={setView} />}>
+      <Reveal open={edit}>
+        <div className="rh-goal-edit">
+          <label>Weekly goal<input type="text" inputMode="numeric" value={draft} onChange={e => setDraft(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') save(); }} /></label>
+          <Button busy={busy} onClick={save}>Save</Button><Button kind="ghost" onClick={() => setEdit(false)}>Cancel</Button>
         </div>
+      </Reveal>
+      {waiting ? <Loading rows={5} /> : (
+        <RevenueWidget embedded size="auto" id={'rev-' + area} data={data} timeframe={span} mode={view}
+          onOpenJobs={() => go('smjobs')} onEditGoal={() => { setDraft(String(weekly)); setEdit(!edit); }} />
       )}
       <Stale state={isMonth ? month : week} />
     </Card>
