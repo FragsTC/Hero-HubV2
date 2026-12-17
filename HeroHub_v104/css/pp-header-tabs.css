@@ -94,7 +94,7 @@ html[data-theme="dark"] {
   /* on the blue page header: a translucent track, a white thumb, a blue label */
   html body :is(.pgh .to-hseg, .pgh .pgx-seg:not(.is-lt), #gx-eq-hero .gx-seg) { background: rgba(255, 255, 255, .14); box-shadow: none; }
   html body :is(.pgh .to-hseg, .pgh .pgx-seg:not(.is-lt), #gx-eq-hero .gx-seg) > :is(button, [role="tab"]) { color: rgba(255, 255, 255, .85) !important; }
-  html body :is(.pgh .to-hseg, .pgh .pgx-seg:not(.is-lt), #gx-eq-hero .gx-seg) > :is(button, [role="tab"]):is(.on, [aria-selected="true"]) { color: #0067a6 !important; }
+  html body :is(.pgh .to-hseg, .pgh .pgx-seg:not(.is-lt), #gx-eq-hero .gx-seg) > :is(button, [role="tab"]):is(.on, [aria-selected="true"]) { color: var(--hq-blue-text, #0067a6) !important; }
   html body :is(.pgh .to-hseg .to-hseg-th, .pgh .pgx-seg:not(.is-lt) .pgx-th, #gx-eq-hero .gx-seg .gx-th) {
     background: #fff; box-shadow: 0 1px 2px rgba(0, 30, 60, .18), 0 2px 8px rgba(0, 30, 60, .12); }
   html body .pgh .to-hseg :is(em, .m3-tab-n) { color: rgba(255, 255, 255, .72) !important; }

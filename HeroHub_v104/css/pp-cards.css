@@ -3,7 +3,7 @@
 /* Same cards on any page (no #mdash): the classes every page uses. Home keeps the rules above. */
 
 .pc { box-sizing: border-box; display: block; position: relative; overflow: hidden; isolation: isolate; width: 100%; text-align: left; margin-top: 14px; padding: 18px 18px 16px; border-radius: 30px;
-  --pc-glow: rgba(0,116,186,.10); --pc-ring: rgba(0,116,186,.14);
+  --pc-glow: rgb(var(--hq-blue-rgb, 0 116 186) / .10); --pc-ring: rgb(var(--hq-blue-rgb, 0 116 186) / .14);
   background: var(--m-surface);
   border: 1px solid var(--m-border); box-shadow: var(--m-shadow); color: var(--md-ink); }
 .pc::before, .pc::after { content: none; }
@@ -14,14 +14,14 @@
 .pc-y { --pc-glow: rgba(224,161,0,.14); --pc-ring: rgba(224,161,0,.18); }
 .pc-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 36px; }
 .pc-l { font-size: 13.5px; font-weight: 600; color: var(--md-ink2); }
-.pc-go { display: inline-flex; align-items: center; gap: 2px; min-height: 36px; padding: 0 9px 0 14px; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--m-primary-text, #0067A6); background: rgba(255,255,255,.8); border: 1px solid #DCE5EE; box-shadow: 0 1px 2px rgba(17,28,45,.06); flex: none; position: relative; }
+.pc-go { display: inline-flex; align-items: center; gap: 2px; min-height: 36px; padding: 0 9px 0 14px; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--m-primary-text, var(--hq-blue-text, #0067A6)); background: rgba(255,255,255,.8); border: 1px solid #DCE5EE; box-shadow: 0 1px 2px rgba(17,28,45,.06); flex: none; position: relative; }
 .pc-go::after { content: ""; position: absolute; inset: -4px; }
 .pc-go .hh-icon, .pc-go svg { width: 15px; height: 15px; }
 .pc-h { margin-top: 4px; font-size: 28px; line-height: 1.12; font-weight: 800; letter-spacing: -.025em; font-variant-numeric: tabular-nums; }
 .pc-h small { font-size: 15px; font-weight: 600; color: var(--md-ink2); letter-spacing: 0; margin-left: 2px; }
 .pc-s { margin-top: 4px; font-size: 14px; color: var(--md-ink2); }
 .pc-lg { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 10px; font-size: 13px; font-weight: 600; color: var(--md-ink2); font-variant-numeric: tabular-nums; }
-.pc-d { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; background: #0074BA; }
+.pc-d { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; background: var(--hq-blue, #0074BA); }
 .pc-d.is-g { background: #2FAE74; } .pc-d.is-y { background: #E0A100; } .pc-d.is-r { background: #E5533D; }
 .pc-rows { display: flex; flex-direction: column; gap: 6px; margin-top: 14px; }
 .pc-r { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 10px 12px; border-radius: 18px; text-align: left; color: inherit; font: inherit;
@@ -29,7 +29,7 @@
 button.pc-r:active { transform: scale(.985); }
 @media (hover: hover) and (pointer: fine) { button.pc-r:hover { background: rgba(232,240,248,.95); } }
 .pc-r .md-ra { width: 38px; height: 38px; }
-.pc-ic { width: 38px; height: 38px; border-radius: 12px; flex: none; display: grid; place-items: center; color: var(--m-primary-text, #0067A6); background: #fff; box-shadow: 0 1px 2px rgba(17,28,45,.08); }
+.pc-ic { width: 38px; height: 38px; border-radius: 12px; flex: none; display: grid; place-items: center; color: var(--m-primary-text, var(--hq-blue-text, #0067A6)); background: #fff; box-shadow: 0 1px 2px rgba(17,28,45,.08); }
 .pc-t { flex: 1; min-width: 0; display: block; }
 .pc-t b { display: block; font-size: 15px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pc-t > span { display: block; font-size: 12.5px; color: var(--md-ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

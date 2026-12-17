@@ -9,7 +9,7 @@
   html[data-theme="dark"] { --pgx-mint: #17402F; --pgx-mintk: #8FD9B6; --pgx-sky: #21405F; --pgx-skyk: #9CCBF0; --pgx-butter: #463A16; --pgx-butterk: #EBCF84; --pgx-peach: #4A2A1C; --pgx-peachk: #F2B89A; }
 
   /* ---------- the mockup's phone blocks (.pgm): cards, rows, bars ---------- */
-  :root { --pgm-bg: #EEF2F6; --pgm-c: #fff; --pgm-i: #10202E; --pgm-i2: #4B5B6B; --pgm-i3: #57636E; --pgm-l: #E3E8EE; --pgm-bad: #E0533D; --pgm-amb: #E8A33A; --pgm-ok: #1F9D6B; --pgm-blue: #0074BA; }
+  :root { --pgm-bg: #EEF2F6; --pgm-c: #fff; --pgm-i: #10202E; --pgm-i2: #4B5B6B; --pgm-i3: #57636E; --pgm-l: #E3E8EE; --pgm-bad: #E0533D; --pgm-amb: #E8A33A; --pgm-ok: #1F9D6B; --pgm-blue: var(--hq-blue, #0074BA); }
   html[data-theme="dark"] { --pgm-bg: #0E1823; --pgm-c: #1B2737; --pgm-i: #E8EEF4; --pgm-i2: #B3C0CC; --pgm-i3: #93A2B0; --pgm-l: #2A3747; }
   .pgm { display: block; color: var(--pgm-i); font-family: var(--m-font, Inter, sans-serif); }
   .pgm-card { display: block; width: 100%; background: var(--pgm-c); border-radius: 24px; padding: 16px; margin: 0 0 12px; border: 0; color: var(--pgm-i); text-align: left; font: inherit; }
@@ -101,7 +101,7 @@
   .pgx-up .pgx-upst span { display: inline-flex; align-items: baseline; gap: 5px; padding: 6px 12px; border-radius: 9999px; background: rgba(255,255,255,.16); font-size: 13px; font-weight: 600; }
   .pgx-up .pgx-upst b { font-size: 15px; font-weight: 700; font-feature-settings: 'tnum' 1; }
   .pgx-up .pgx-upst .is-wait { background: rgba(255,255,255,.26); }
-  .pgm-pillb { height: 36px; padding: 0 14px; border-radius: 18px; border: 0; background: var(--hq-btn-primary, #0074BA); color: var(--hq-btn-on-primary, #fff); font: 700 13px var(--m-font, Inter, sans-serif); flex: none; cursor: pointer; }
+  .pgm-pillb { height: 36px; padding: 0 14px; border-radius: 18px; border: 0; background: var(--hq-btn-primary, var(--hq-blue, #0074BA)); color: var(--hq-btn-on-primary, #fff); font: 700 13px var(--m-font, Inter, sans-serif); flex: none; cursor: pointer; }
   .pgm-pillb:active { transform: scale(.96); }
   .pgm-rowb { border: 0; background: none; padding: 0; margin: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
   div.pgm-row { cursor: default; }

@@ -1,8 +1,8 @@
 /* Workspace (js/workspace.js): Today and Tasks on the Boards page. Follows DESIGN.md: flat Hero blue, no pills,
    no gradients (the phone hero card is the shared .pgh), no glow, no coloured side bars, one motion curve.
-   Late red: #E5484D light, #F0676B dark. Chart marks in dark: #2A9FE0. */
-.ws { --ws-blue: #0074BA; --ws-red: #E5484D; --ws-mark: #0074BA; --ws-card: var(--m-surface); --ws-line: var(--m-border); }
-html[data-theme="dark"] .ws { --ws-red: #F0676B; --ws-mark: #2A9FE0; }
+   Late red: #E5484D light, #F0676B dark. Chart marks in dark: var(--hq-blue-mark-dk, #2A9FE0). */
+.ws { --ws-blue: var(--hq-blue, #0074BA); --ws-red: #E5484D; --ws-mark: var(--hq-blue, #0074BA); --ws-card: var(--m-surface); --ws-line: var(--m-border); }
+html[data-theme="dark"] .ws { --ws-red: #F0676B; --ws-mark: var(--hq-blue-mark-dk, #2A9FE0); }
 .ws[hidden] { display: none; }
 :where(.ws) button { font-family: inherit; font-size: inherit; color: inherit; }
 .ws h3 { margin: 0; font: 600 15px/1.3 var(--m-font, inherit); color: var(--m-text); }

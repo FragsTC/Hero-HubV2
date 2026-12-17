@@ -123,7 +123,7 @@ body { font-variant-numeric: tabular-nums; }
 /* Hero actions: the page's next step, two buttons side by side under the headline. */
 .pgh .pgh-acts { display: flex; gap: 8px; margin-top: 14px; }
 .pgh .pgh-acts button { flex: 1; min-height: 44px; border: 0; border-radius: 10px; font: 600 15px var(--m-font, Inter, sans-serif);
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; background: #fff; color: #0074BA; }
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; background: #fff; color: var(--hq-blue, #0074BA); }
 .pgh .pgh-acts button + button { background: rgba(255,255,255,.16); color: #fff; }
 .pgh .pgh-acts button:active { transform: scale(.98); }
 .pgh .pgh-acts svg { width: 18px; height: 18px; }
