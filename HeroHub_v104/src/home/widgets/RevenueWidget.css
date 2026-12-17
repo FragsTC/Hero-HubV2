@@ -138,3 +138,10 @@
 /* Small: rows take the spare height so the footer sits right under them. */
 .rev-widget--s .rev-body { display: flex; flex-direction: column; }
 .rev-widget--s .rev-primary-col { flex: 1; }
+/* Medium and Large: the top-left block (period, figure, badge, goal line) one step bigger. Small stays as is. */
+.rev-widget--m .rev-date-line, .rev-widget--l .rev-date-line { margin-bottom: 6px; font-size: clamp(.92rem, 1.7cqi, 1.05rem); font-weight: 600; color: var(--rev-ink-muted); }
+.rev-widget--m .rev-hero-amount, .rev-widget--l .rev-hero-amount { font-size: clamp(2.6rem, 7.2cqi, 4rem); }
+.rev-widget--m .rev-pace-badge, .rev-widget--l .rev-pace-badge { height: 28px; padding: 0 10px; font-size: .8rem; }
+.rev-widget--m .rev-goal-meta, .rev-widget--l .rev-goal-meta { margin-top: 10px; font-size: clamp(.92rem, 1.9cqi, 1.08rem); }
+.rev-widget--m .rev-progress-track, .rev-widget--l .rev-progress-track { height: 10px; border-radius: 5px; margin-top: 14px; }
+.rev-widget--m .rev-progress-fill, .rev-widget--l .rev-progress-fill { border-radius: 5px; }
