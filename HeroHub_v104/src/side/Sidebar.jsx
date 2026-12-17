@@ -73,6 +73,39 @@ function Row({ id, icon, label, count, active, open, mini, onGo, add, addLabel, 
   );
 }
 
+const MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || '');
+
+// Folded rail only: a small arrow tab on the rail's top right edge. Hovering or focusing it shows a card beside it;
+// either one expands the menu. The tab and the card share one wrapper, so the pointer never crosses a gap.
+function Unfold({ onExpand }) {
+  const [hover, setHover] = useState(false);
+  const [focus, setFocus] = useState(false);
+  const on = hover || focus;
+  const btn = useRef(null);
+  useEffect(() => {
+    if (!on) return undefined;
+    const key = e => { if (e.key === 'Escape') { setHover(false); setFocus(false); } };
+    document.addEventListener('keydown', key);
+    return () => document.removeEventListener('keydown', key);
+  }, [on]);
+  return (
+    <div className="sd-unfold-w" onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}>
+      <m.button ref={btn} type="button" className={'sd-unfold' + (on ? ' is-on' : '')} onClick={onExpand} onFocus={() => setFocus(true)} onBlur={() => setFocus(false)}
+        aria-label="Expand sidebar" aria-expanded={false} aria-keyshortcuts={MAC ? 'Meta+\\' : 'Control+\\'} whileTap={{ scale: 0.9 }} transition={SPRING}>
+        <svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4.5 2.5 8 6l-3.5 3.5" /></svg>
+      </m.button>
+      <AnimatePresence>
+        {on && (
+          <m.button key="card" type="button" className="sd-unfold-card" tabIndex={-1} aria-hidden="true" onMouseDown={e => e.preventDefault()} onClick={onExpand}
+            initial={{ opacity: 0, x: -6, scale: 0.97 }} animate={{ opacity: 1, x: 0, scale: 1 }} exit={{ opacity: 0, x: -4, transition: { duration: 0.09 } }} transition={{ type: 'spring', stiffness: 520, damping: 34 }} whileTap={{ scale: 0.97 }}>
+            <b>Expand sidebar</b><small>{MAC ? '⌘ \\' : 'Ctrl \\'}</small>
+          </m.button>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
 export function Sidebar() {
   const auth = useAuth();
   useNavTick();
@@ -99,6 +132,17 @@ export function Sidebar() {
   useEffect(() => {
     document.documentElement.classList.toggle('hq-rside-on', ready);
     return () => document.documentElement.classList.remove('hq-rside-on');
+  }, [ready]);
+  // Ctrl or Cmd + backslash folds and expands the menu on the desktop layout.
+  useEffect(() => {
+    if (!ready) return undefined;
+    const key = e => {
+      if (e.key !== '\\' || !(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
+      if (!document.body.classList.contains('hh-desktop-ui') || !window.hqNav) return;
+      e.preventDefault(); window.hqNav.setMini(!window.hqNav.mini());
+    };
+    document.addEventListener('keydown', key);
+    return () => document.removeEventListener('keydown', key);
   }, [ready]);
   // While this menu is on screen, the notifications list opens from its row (js/notify.js asks here first).
   useEffect(() => {
@@ -153,7 +197,7 @@ export function Sidebar() {
         <m.button type="button" className="sd-fold" onClick={() => N.setMini(!mini)} aria-label={mini ? 'Expand menu' : 'Collapse menu'} aria-expanded={!mini} whileTap={{ scale: 0.92 }} transition={SPRING} {...bindTip('Expand menu')}>
           <m.span className="sd-fold-i" animate={{ rotate: mini ? 180 : 0 }} transition={SPRING}><Icon name="chevron-left" size={18} /></m.span>
         </m.button>
-        {mini && <button type="button" className="sd-unfold" onClick={() => N.setMini(false)} aria-label="Expand menu" title="Expand menu"><Icon name="chevron-right" size={12} /></button>}
+        {mini && <Unfold onExpand={() => N.setMini(false)} />}
       </header>
 
       <m.button type="button" className="sd-search" onClick={() => N.search()} aria-label="Search" whileTap={{ scale: 0.98 }} transition={SPRING} {...bindTip('Search', 'Ctrl K')}>
