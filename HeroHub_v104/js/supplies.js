@@ -230,6 +230,8 @@
   // turns low; the low-first order applies again the next time Supplies is opened.
   var order = [];
   function render(keepFocus){
+    // While the React Equipment page is on (html.hq-rassets) it draws Supplies from window.hqSupplyData instead.
+    if(document.documentElement.classList.contains('hq-rassets')) return;
     var host = $('asset-consumables-list'); if(!host) return;
     // Busy tapping (or a save still going): redraw a moment later instead of under the person's finger.
     if(keepFocus !== true && host.firstChild && (pressing || Date.now() - lastTap < 1500 || anyPending())){
@@ -263,6 +265,8 @@
     if(filledOnce) host.querySelectorAll('.hq-sup-fill').forEach(function(f){ f.classList.add('is-in'); });
     else { filledOnce = true; requestAnimationFrame(function(){ host.querySelectorAll('.hq-sup-fill').forEach(function(f){ f.classList.add('is-in'); }); }); }
   }
+  // The supplies and the save with no screen attached (the React Equipment page uses these).
+  window.hqSupplyData = { list: supplies, find: find, save: save, keyOf: keyOf, catOf: catOf, guessCat: guessCat, fmtQty: fmtQty, num: num, ago: ago, CATS: CATS, UNITS: UNITS };
   window.assetRenderConsumables = function(){ render(); };
   window.assetConsumableEdit = function(k){ window.hqSupplyEdit(k); };
   window.assetConsumableAdjust = function(k, d){ return window.hqSupplyStep(k, d); };

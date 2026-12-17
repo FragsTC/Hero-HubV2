@@ -46,6 +46,7 @@
   // ---------- dialog ----------
   function open(){
     if(!B() || !board() || !B().isOwner()) return;
+    if(document.documentElement.classList.contains('hq-rboards') && window.hqBoardsUI){ window.hqBoardsUI.settings(); return; }
     var d = $('bda');
     if(!d){
       d = document.createElement('div'); d.id = 'bda'; d.className = 'sa-dialog bd-dialog bda'; d.hidden = true;
@@ -428,7 +429,69 @@
     });
   }
 
-  window.hqBoardsAdmin = { open: open, close: close };
+  // ---------- data-only functions for the React settings sheet (src/boards) ----------
+  // Same rules and writes as the dialog above, one at a time; each resolves '' (saved, board reloaded) or the message.
+  function run(task){ return save(async function(){ try{ return await task(); }catch(e){ return (e && e.message) || 'Something went wrong'; } }); }
+  async function done(res){ var e = errMsg(res); if(e) return e; await B().load(); return ''; }
+  var data = {
+    TYPES: TYPES, COLORS: COLORS, hex: hex, uuid: uuid,
+    renameBoard: function(v){ v = norm(v); if(!v) return Promise.resolve('Give the board a name.'); if(v.length > 60) return Promise.resolve('Board names can be up to 60 characters.');
+      return run(async function(){ return done(await safe(db().from('hub_boards').update({ name: v }).eq('id', board().id))); }); },
+    renameGroup: function(id, v){ var g = st().groups.filter(function(x){ return x.id === id; })[0]; if(!g || g.kind === 'inbox') return Promise.resolve(''); v = norm(v);
+      if(!v) return Promise.resolve('A section needs a name.'); if(v === g.name) return Promise.resolve('');
+      if(taken(st().groups, 'name', v, id)) return Promise.resolve('There’s already a section called “' + v + '”.');
+      return run(async function(){ return done(await safe(db().from('hub_board_groups').update({ name: v }).eq('id', id))); }); },
+    groupColor: function(id, c){ return run(async function(){ return done(await safe(db().from('hub_board_groups').update({ color: hex(c) }).eq('id', id))); }); },
+    addGroup: function(v){ v = norm(v); if(!v) return Promise.resolve('Type a name for the new section.'); if(taken(st().groups, 'name', v)) return Promise.resolve('There’s already a section called “' + v + '”.');
+      return run(async function(){ var list = normals(), pos = list.length ? Math.max.apply(null, list.map(function(g){ return Number(g.pos) || 0; })) + 1 : 1;
+        return done(await safe(db().from('hub_board_groups').insert({ board_id: board().id, name: v, color: nextColor(st().groups.map(function(g){ return g.color; })), kind: 'normal', pos: pos }).select())); }); },
+    moveGroup: function(id, dir){ return run(async function(){ var list = normals(), i = list.map(function(x){ return x.id; }).indexOf(id); if(i < 0) return ''; var p = stepPos(list, i, dir); if(p == null) return '';
+      return done(await safe(db().from('hub_board_groups').update({ pos: p }).eq('id', id))); }); },
+    // What deleting a section would do: { msg } to confirm, or { error } when its items have nowhere to go.
+    deleteGroupPlan: function(id){ var g = normals().filter(function(x){ return x.id === id; })[0]; if(!g) return { error: 'That section is gone.' };
+      var items = itemsOfGroup(g.id), target = normals().filter(function(x){ return x.id !== g.id; })[0] || null;
+      if(items.length && !target) return { error: 'Add another section first: “' + g.name + '” still has ' + count(items.length) + ' and they need somewhere to go.' };
+      return { msg: 'Delete the “' + g.name + '” section?' + (items.length ? ' Its ' + count(items.length) + ' move' + (items.length === 1 ? 's' : '') + ' to “' + target.name + '”.' : '') }; },
+    deleteGroup: function(id){ return run(async function(){
+      var g = normals().filter(function(x){ return x.id === id; })[0]; if(!g) return '';
+      var items = itemsOfGroup(g.id), target = normals().filter(function(x){ return x.id !== g.id; })[0] || null;
+      if(items.length && !target) return 'Add another section first.';
+      var pos = itemsOfGroup(target ? target.id : '').reduce(function(m, it){ return Math.max(m, Number(it.pos) || 0); }, 0);
+      for(var k = 0; k < items.length; k++){
+        pos += 1;
+        var r = await safe(db().rpc('hub_board_move', { p_item: items[k].id, p_group: target.id, p_pos: pos }));
+        var me = errMsg(r); if(me){ await B().load(); return 'Couldn’t move “' + items[k].title + '”: ' + me + ' The section wasn’t deleted.'; }
+      }
+      var res = await safe(db().from('hub_board_groups').delete().eq('id', g.id));
+      var e = errMsg(res); if(e){ await B().load(); return e; }
+      return done(res); }); },
+    renameColumn: function(id, v){ var c = colById(id); if(!c) return Promise.resolve(''); v = norm(v);
+      if(!v) return Promise.resolve('A column needs a name.'); if(v === c.title) return Promise.resolve('');
+      if(taken(st().columns, 'title', v, id)) return Promise.resolve('There’s already a column called “' + v + '”.');
+      return run(async function(){ return done(await safe(db().from('hub_board_columns').update({ title: v }).eq('id', id))); }); },
+    showColumn: function(id, on){ return run(async function(){ return done(await safe(db().from('hub_board_columns').update({ hidden: !on }).eq('id', id))); }); },
+    moveColumn: function(id, dir){ return run(async function(){ var list = cols(), i = list.map(function(x){ return x.id; }).indexOf(id); if(i < 0) return ''; var p = stepPos(list, i, dir); if(p == null) return '';
+      return done(await safe(db().from('hub_board_columns').update({ pos: p }).eq('id', id))); }); },
+    addColumn: function(v, type){ v = norm(v); if(!v) return Promise.resolve('Type a name for the new column.'); if(taken(st().columns, 'title', v)) return Promise.resolve('There’s already a column called “' + v + '”.');
+      if(!TYPES.some(function(t){ return t[0] === type; })) type = 'text';
+      return run(async function(){ var list = cols(), pos = list.length ? Math.max.apply(null, list.map(function(c){ return Number(c.pos) || 0; })) + 1 : 1;
+        var settings = (type === 'label' || type === 'dropdown') ? { labels: [] } : {};
+        return done(await safe(db().from('hub_board_columns').insert({ board_id: board().id, title: v, type: type, settings: settings, pos: pos, hidden: false }).select())); }); },
+    deleteColumn: function(id){ var c = colById(id); if(!c || c.builtin) return Promise.resolve('Built-in columns can’t be deleted.');
+      return run(async function(){ return done(await safe(db().from('hub_board_columns').delete().eq('id', id))); }); },
+    usage: function(colId, labelId){ var c = colById(colId); return c ? usage(c, labelId) : 0; },
+    // labels: [{ id, name, color, done? }] in order.
+    saveLabels: function(colId, labels){ var c = colById(colId); if(!c) return Promise.resolve('That column is gone.');
+      var clean = (labels || []).map(function(l){ var o = { id: String(l.id || uuid()), name: norm(l.name), color: hex(l.color) }; if(c.builtin === 'status') o.done = !!l.done; return o; });
+      if(clean.some(function(l){ return !l.name; })) return Promise.resolve('Every label needs a name (or delete the empty one).');
+      var seen = {}, dup = clean.filter(function(l){ var k = l.name.toLowerCase(); if(seen[k]) return true; seen[k] = 1; return false; })[0];
+      if(dup) return Promise.resolve('“' + dup.name + '” is in the list twice.');
+      var settings = Object.assign({}, c.settings || {}, { labels: clean });
+      return run(async function(){ return done(await safe(db().from('hub_board_columns').update({ settings: settings }).eq('id', colId))); }); },
+    nextColor: nextColor
+  };
+
+  window.hqBoardsAdmin = { open: open, close: close, data: data };
   // The board header was drawn before this file loaded: draw it again so the owner gets the button.
   if(window.hqBoards && window.hqBoards.state && window.hqBoards.state.loaded) try{ window.hqBoards.render(); }catch(e){}
 })();

@@ -4,7 +4,7 @@
 // Uses the browser's BarcodeDetector where it exists; otherwise loads jsQR (js/vendor/jsqr.min.js) on first use.
 (function(){
   'use strict';
-  var V = '8.88.2-materialm';
+  var V = '8.89.0-materialm';
   var stream = null, raf = 0, mode = 'sheet', detector = null, busy = false, lastTry = 0, done = false;
   function ic(n, s){ return typeof window.hhIcon === 'function' ? window.hhIcon(n, s || 20) : ''; }
   function toast(m, c){ if(typeof pwShowToast === 'function') pwShowToast(m, c || 'green'); }
@@ -107,5 +107,26 @@
     if(!document.querySelector('.sa-dialog:not([hidden])')) document.body.classList.remove('sa-dialog-open');
   }
   document.addEventListener('visibilitychange', function(){ if(document.hidden && stream) close(); });
-  window.HHScan = { open: open, close: close, tagFrom: tagFrom };
+  // The reading with no screen attached (the React Equipment page draws its own camera view): resolves to
+  // { read(video) -> Promise<string> }, using BarcodeDetector where it exists and jsQR otherwise.
+  async function reader(){
+    var det = null;
+    if('BarcodeDetector' in window){
+      try{ var f = await window.BarcodeDetector.getSupportedFormats(); if(f.indexOf('qr_code') >= 0) det = new window.BarcodeDetector({ formats: ['qr_code'] }); }catch(e){ det = null; }
+    }
+    if(!det) await loadJsQR();
+    var c = null;
+    return { read: async function(v){
+      if(!v || v.readyState < 2 || !v.videoWidth) return '';
+      if(det){ var r = await det.detect(v); return r && r[0] ? r[0].rawValue : ''; }
+      if(!window.jsQR) return '';
+      c = c || document.createElement('canvas');
+      var scale = Math.min(1, 720 / Math.max(v.videoWidth, v.videoHeight)), w = Math.round(v.videoWidth * scale), h = Math.round(v.videoHeight * scale);
+      c.width = w; c.height = h; var ctx = c.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(v, 0, 0, w, h);
+      var q = window.jsQR(ctx.getImageData(0, 0, w, h).data, w, h, { inversionAttempts: 'dontInvert' });
+      return q ? q.data : '';
+    } };
+  }
+  window.HHScan = { open: open, close: close, tagFrom: tagFrom, reader: reader };
 })();
