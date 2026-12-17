@@ -6,9 +6,6 @@ html.hq-rchrome .hq-menu, html.hq-rchrome .m3-ftb,
 html.hq-rchrome .m-menu, html.hq-rchrome .hh-notify-panel, html.hq-rchrome .hh-notify-card,
 html.hq-rchrome .m-cmdk, html.hq-rchrome .m-cmdk-panel { animation: none !important; }
 html.hq-rchrome .m-cmdk { -webkit-backdrop-filter: none; backdrop-filter: none; }
-html.hq-rchrome .m3-fab { transition: none; }
-html.hq-rchrome .m3-fab > span { transition: max-width .2s cubic-bezier(.2, .8, .2, 1), opacity .15s ease; }
-html.hq-rchrome .hq-sd-scrim, html.hq-rchrome .hq-sd-i { transition: none; opacity: 1; transform: none; }
 
 /* Phone tab bar: the white pill is one piece that glides from tab to tab. */
 html.hq-rchrome body .m3-nav.md-pillnav .m3-nav-i[aria-current="page"] { background: none; position: relative; }

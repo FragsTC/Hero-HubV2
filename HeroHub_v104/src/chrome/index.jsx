@@ -1,4 +1,4 @@
-// The React app chrome: one root for the top bar, the phone tab bar and + button, search, the bell's list, the
+// The React app chrome: one root for the top bar, the phone tab bar, search, the bell's list, the
 // snackbar, sheets and small menus. It takes over the window.* calls every page already uses (hhSnack, hhSheet,
 // hhToolbar, hqMenu) so no caller changes, and tells js/layout.js, js/m3.js and js/notify.js where to send the rest
 // (window.hqChrome). Routing is untouched: every button here calls window.goTo / hqNav.go / hqTabs.go as before.
@@ -9,7 +9,7 @@ import { takeOver } from './store.js';
 import { Toasts, snack } from './Toasts.jsx';
 import { Sheets, openSheet } from './Sheets.jsx';
 import { ActionMenu, Toolbar, openMenu, setToolbar } from './Menus.jsx';
-import { TabBar, toggleDial, closeDial } from './TabBar.jsx';
+import { TabBar } from './TabBar.jsx';
 import { TopBar, account } from './TopBar.jsx';
 import { Palette, palette } from './Palette.jsx';
 import { Notify, notify } from './Notify.jsx';
@@ -44,7 +44,7 @@ function guarded(name, draw) {
 let mounted = false;
 export function mountChrome() {
   if (mounted) return true;
-  window.hqChrome = { account, palette, notify, dial: { toggle: toggleDial, close: closeDial } };
+  window.hqChrome = { account, palette, notify };
   const el = document.createElement('div'); el.id = 'hq-chrome-root';
   document.body.appendChild(el);
   createRoot(el).render(<Chrome />);

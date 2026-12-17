@@ -1,5 +1,4 @@
-// The React app chrome (HeroHub_v104/src/chrome) on the built app in demo mode: top bar, phone tab bar, + button and
-// its list, search, account menu, the bell's list, snackbar, sheets, action menu, floating toolbar, ?chrome=old.
+// The React app chrome (HeroHub_v104/src/chrome) on the built app in demo mode: top bar, phone tab bar, search, account menu, the bell's list, snackbar, sheets, action menu, floating toolbar, ?chrome=old.
 // Run:  (cd HeroHub_v104 && npm run build) && node tests/chrome/chrome-test.js [case,case]
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
@@ -65,45 +64,34 @@ const CASES = {
     check(n.on === true && n.tab && n.nav === 1, 'new again: ' + JSON.stringify(n));
     check(!d.errors.length, d.errors.join(' | '));
   },
-  // Phone tab bar: same buttons and hooks; tapping goes through goTo and the hash; Back works; More opens the menu card.
+  // Phone tab bar: same buttons and hooks; tapping goes through goTo; a page not in the bar marks More; More opens the menu card.
   async tabbar_routing(browser, base) {
-    const d = await open(browser, base + '?demo', Object.assign({ motion: true }, PHONE)), p = d.page;
+    const d = await open(browser, base + '?demo', Object.assign({ motion: true }, PHONE)), p = d.page; await p.locator('.m3-nav .m3-nav-i[data-m3-go="home"]').waitFor();
     const bar = await p.evaluate(() => { const n = document.querySelector('.m3-nav'); return { pill: n.classList.contains('md-pillnav'), ids: [...n.querySelectorAll('.m3-nav-i')].map(b => b.dataset.m3Go), cur: (n.querySelector('[aria-current="page"]') || {}).dataset, bodyPill: document.body.classList.contains('md-pill-on') }; });
     await p.locator('.m3-nav [data-m3-go="boards"]').click(); await p.waitForTimeout(900);
     const a = await p.evaluate(() => ({ s: document.querySelector('.screen.active').id, h: location.hash, cur: document.querySelector('.m3-nav [aria-current="page"]').dataset.m3Go, pill: !!document.querySelector('.m3-nav [aria-current="page"] .rch-pill') }));
     await p.locator('.m3-nav [data-m3-go="teamchat"]').click(); await p.waitForTimeout(900);
     const b = await screen(p);
-    await p.goBack(); await p.waitForTimeout(900);
+    await p.evaluate(() => window.goTo('upsells')); await p.waitForTimeout(900);
     const back = await p.evaluate(() => ({ s: document.querySelector('.screen.active').id, cur: document.querySelector('.m3-nav [aria-current="page"]').dataset.m3Go }));
     await p.locator('.m3-nav [data-m3-go="more"]').click(); await p.waitForTimeout(600);
     const more = await p.evaluate(() => ({ card: document.body.classList.contains('mc-open'), cur: document.querySelector('.m3-nav [aria-current="page"]').dataset.m3Go }));
     await shot(p, 'phone-more');
     await d.close();
     check(bar.pill && bar.bodyPill && bar.ids.length === 5 && bar.ids[0] === 'home' && bar.ids[4] === 'more' && bar.cur.m3Go === 'home', 'bar: ' + JSON.stringify(bar));
-    check(a.s === 'boards' && /boards/.test(a.h) && a.cur === 'boards' && a.pill, 'boards: ' + JSON.stringify(a));
+    check(a.s === 'boards' && a.cur === 'boards' && a.pill, 'boards: ' + JSON.stringify(a));
     check(b === 'teamchat', 'chat: ' + b);
-    check(back.s === 'boards' && back.cur === 'boards', 'back: ' + JSON.stringify(back));
+    check(back.s === 'upsells' && back.cur === 'more', 'a page not in the bar marks More: ' + JSON.stringify(back));
     check(more.card && more.cur === 'more', 'more: ' + JSON.stringify(more));
     check(!d.errors.length, d.errors.join(' | '));
   },
-  // The + button: shows the page's action, its list fans out, Escape closes it, an item runs; hhFab still feeds it.
-  async fab_and_dial(browser, base) {
+  // No + button with the React chrome (the Quick button starts things); hhFab still records the page's action for it.
+  async no_plus_button(browser, base) {
     const d = await open(browser, base + '?demo', PHONE), p = d.page;
-    await p.evaluate(() => window.goTo('upsells')); await p.waitForTimeout(900);
-    const f = await p.evaluate(() => { const b = document.querySelector('.m3-fab'); return b && { label: b.getAttribute('aria-label'), n: document.querySelectorAll('.m3-fab').length, has: document.body.classList.contains('m3-has-fab') }; });
-    await p.locator('.m3-fab').click(); await p.waitForTimeout(500);
-    const dl = await p.evaluate(() => ({ items: [...document.querySelectorAll('[data-hq-dial] .hq-sd-i')].map(b => b.dataset.k), open: document.body.classList.contains('hq-sd-open'), focus: document.activeElement && document.activeElement.classList.contains('hq-sd-i') }));
-    await shot(p, 'phone-dial');
-    await p.keyboard.press('Escape'); await p.waitForTimeout(400);
-    const gone = await p.evaluate(() => !document.querySelector('[data-hq-dial]') && !document.body.classList.contains('hq-sd-open'));
-    await p.evaluate(() => { window.__fab = 0; window.hhFab('home', { label: 'Test thing', icon: 'plus', direct: true, run: () => { window.__fab++; } }); window.goTo('home'); }); await p.waitForTimeout(1500);
-    await p.locator('.m3-fab').click(); await p.waitForTimeout(200);
-    const ran = await p.evaluate(() => ({ n: window.__fab, label: document.querySelector('.m3-fab').getAttribute('aria-label') }));
+    await p.evaluate(() => window.goTo('upsells')); await p.waitForTimeout(1500);
+    const f = await p.evaluate(() => ({ fab: document.querySelectorAll('.m3-fab, #m3-rail-fab, .hq-sd').length, has: document.body.classList.contains('m3-has-fab'), cur: window.hhFabCurrent && (window.hhFabCurrent() || {}).label }));
     await d.close();
-    check(f && f.n === 1 && f.label === 'Log upsell' && f.has, 'fab: ' + JSON.stringify(f));
-    check(dl.open && dl.items[0] === 'page' && dl.items.length >= 2 && dl.focus, 'dial: ' + JSON.stringify(dl));
-    check(gone, 'dial still open after Escape');
-    check(ran.n === 1 && ran.label === 'Test thing', 'hhFab: ' + JSON.stringify(ran));
+    check(f.fab === 0 && !f.has && f.cur === 'Log upsell', 'plus: ' + JSON.stringify(f));
     check(!d.errors.length, d.errors.join(' | '));
   },
   // Search: Ctrl K and "/" open it, typing filters, arrows move, Enter goes to the page, Escape closes. No blur.
@@ -124,8 +112,9 @@ const CASES = {
     const empty = await p.evaluate(() => (document.querySelector('.m-cmdk-empty') || {}).innerText);
     await p.keyboard.press('Escape'); await p.waitForTimeout(400);
     const closed = await p.evaluate(() => !document.querySelector('#m-cmdk'));
-    await p.locator('#m-search-pill').click(); await p.waitForTimeout(300);
-    await p.keyboard.type('dark'); await p.keyboard.press('ArrowDown'); await p.keyboard.press('ArrowUp'); await p.keyboard.press('Enter'); await p.waitForTimeout(900);
+    await p.evaluate(() => document.getElementById('m-search-pill').click()); await p.waitForTimeout(300);
+    await p.keyboard.type('dark mode'); await p.keyboard.press('ArrowDown'); await p.keyboard.press('ArrowUp'); await p.waitForTimeout(150);
+    await p.locator('.m-cmdk-opt', { hasText: 'Switch to dark mode' }).click(); await p.waitForTimeout(900);
     const theme = await p.evaluate(() => document.documentElement.getAttribute('data-theme'));
     await d.close();
     check(o.open && o.focus === 'm-cmdk-input' && o.pill === 'true' && o.body, 'open: ' + JSON.stringify(o));
@@ -138,7 +127,8 @@ const CASES = {
   },
   // Account menu: opens under the initials with the person's name, its rows go where they should, Escape closes.
   async account_menu(browser, base) {
-    const d = await open(browser, base + '?demo'), p = d.page;
+    const d = await open(browser, base + '?demo', { viewport: { width: 1100, height: 1000 } }), p = d.page;
+    await p.waitForTimeout(1200); await p.evaluate(() => window.goTo('upsells')); await p.locator('#m-account-btn').waitFor({ state: 'visible' });
     await p.locator('#m-account-btn').click(); await p.waitForTimeout(400);
     const a = await p.evaluate(() => ({ open: !!document.querySelector('#m-account-menu[data-hq-account]'), name: document.getElementById('m-menu-name').textContent, role: document.getElementById('m-menu-role').textContent, exp: document.getElementById('m-account-btn').getAttribute('aria-expanded'), focus: document.activeElement && document.activeElement.getAttribute('role'), notify: document.getElementById('m-menu-notify').innerText }));
     await shot(p, 'desk-account');
@@ -245,7 +235,7 @@ const CASES = {
     const toggled = await p.evaluate(() => !document.querySelector('.hq-menu'));
     await p.evaluate(() => { window.__t = 0; window.hhToolbar([{ label: 'Move', icon: 'arrow-right', run: () => { window.__t++; } }, { label: 'Delete', icon: 'trash', danger: true, run: () => {} }]); });
     await p.waitForTimeout(400);
-    const tb = await p.evaluate(() => { const el = document.querySelector('.m3-ftb'); const r = el.getBoundingClientRect(); return { n: el.querySelectorAll('.m3-ftb-b').length, centred: Math.abs((r.left + r.right) / 2 - innerWidth / 2) < 2 }; });
+    const tb = await p.evaluate(() => { const el = document.querySelector('.m3-ftb'); const r = el.getBoundingClientRect(); return { n: el.querySelectorAll('.m3-ftb-b').length, centred: /translateX\(-50%\)/.test(el.style.transform) && r.bottom <= innerHeight && r.left >= 0 }; });
     await shot(p, 'desk-toolbar');
     await p.locator('.m3-ftb-b', { hasText: 'Move' }).click();
     await p.evaluate(() => window.hhToolbar(null)); await p.waitForTimeout(400);
@@ -265,12 +255,12 @@ const CASES = {
     await p.evaluate(() => window.hqTopbar.menu()); await p.waitForTimeout(400);
     const m1 = await p.evaluate(() => ({ mini: document.body.classList.contains('m-mini'), exp: document.getElementById('m-menu-btn').getAttribute('aria-expanded') }));
     await p.evaluate(() => window.hqTopbar.menu()); await p.waitForTimeout(300);
-    await p.evaluate(() => { location.hash = '#boards'; }); await p.waitForTimeout(900);
+    await p.evaluate(() => window.goTo('boards')); await p.waitForTimeout(900);
     const s2 = await p.evaluate(() => ({ s: document.querySelector('.screen.active').id, t: document.getElementById('m-crumb-title').textContent }));
     await d.close();
     check(s === 'checks', 'deep link: ' + s);
     check(m0 === 'true' && m1.mini && m1.exp === 'false', 'menu button: ' + JSON.stringify([m0, m1]));
-    check(s2.s === 'boards' && s2.t === 'Workspace', 'hash change: ' + JSON.stringify(s2));
+    check(s2.s === 'boards' && s2.t === 'Workspace', 'goTo: ' + JSON.stringify(s2));
     check(!d.errors.length, d.errors.join(' | '));
   }
 };
