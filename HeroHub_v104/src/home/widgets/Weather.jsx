@@ -6,7 +6,7 @@
 // The banner colour follows the sky and the time of day (scene()). Nothing loops.
 import React, { useEffect, useState } from 'react';
 import * as m from 'motion/react-m';
-import { setWeatherPlace, useWeather, WX_PLACES } from '../data/legacy.js';
+import { setWeatherPlace, snack, useWeather, WX_PLACES } from '../data/legacy.js';
 import { Button, Card, Icon, Loading, Pills, SPRING, Ticker } from '../ui/index.jsx';
 import { useSize } from '../sizes.jsx';
 
@@ -80,7 +80,15 @@ export function Weather({ area }) {
   function refresh() {
     if (busy || typeof window.hh541LoadOperationsWeather !== 'function') return;
     setBusy(true);
-    Promise.resolve(window.hh541LoadOperationsWeather(true, false, true)).catch(() => false).then(() => setBusy(false));
+    // A tap is a manual retry: it asks the weather service even while automatic tries are resting after a failure.
+    // If that fails too, say so, and when the next automatic try is.
+    Promise.resolve(window.hh541LoadOperationsWeather(true, false, true)).catch(() => false).then((ok) => {
+      setBusy(false);
+      if (ok !== false) return;
+      const t = typeof window.hhWeatherNextTry === 'function' ? window.hhWeatherNextTry() : 0;
+      snack(navigator.onLine === false ? 'You’re offline. The weather updates when you reconnect.'
+        : 'Still couldn’t reach the weather service.' + (t ? ' Next automatic try at ' + new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) + '.' : ' Try again in a minute.'), { kind: 'error' });
+    });
   }
   function pickPlace(id) {
     const place = WX_PLACES.find(x => x.id === id);

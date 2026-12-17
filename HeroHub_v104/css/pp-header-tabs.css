@@ -26,27 +26,22 @@ html[data-theme="dark"] {
 
 @media (max-width: 1023px) {
   /* ---------- 1. Page header ornament ---------- */
-  html body .pgh:is(*, .is-dark.is-dark),
-  html body.hq-side .pgh-split > .pgh:is(*, .is-dark.is-dark),
-  html body .md-hero:is(*, .is-dark.is-dark) {
+  html body .pgh:is(*, .is-dark.is-dark), html body.hq-side .pgh-split > .pgh:is(*, .is-dark.is-dark) {
     background-image: var(--pp-hero-orn); background-position: 0 0; background-size: 100% 100%; background-repeat: no-repeat;
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22);
   }
-  html[data-theme="dark"] body .pgh.is-dark.is-dark, html[data-theme="dark"] body .md-hero.is-dark.is-dark {
+  html[data-theme="dark"] body .pgh.is-dark.is-dark {
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), inset 0 0 0 1px #24344A;
   }
-  /* the wide manager Home drops its navy edge there; keep only the top light */
-  [data-theme="dark"] body.mdash-wide #mdash .md-top > .md-hero.is-dark { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14); }
 
-  .pgh .pgh-big, .md-hero :is(.md-htitle, .md-clock) { font-variant-numeric: tabular-nums; font-feature-settings: 'tnum' 1; }
+  .pgh .pgh-big { font-variant-numeric: tabular-nums; font-feature-settings: 'tnum' 1; }
 
   /* count pills: outlined glass instead of a solid chip (the red and green status chips keep their tint) */
-  .pgh .pgh-chip:not(.red):not(.ok), .pgh.pgx-up .pgx-upst span, .pgx-up .pgx-upst span, .md-hero .md-spill {
+  .pgh .pgh-chip:not(.red):not(.ok), .pgh.pgx-up .pgx-upst span, .pgx-up .pgx-upst span {
     background: transparent; border: 1px solid rgba(255, 255, 255, .32); color: #fff; }
   .pgh .pgh-chip:not(.red):not(.ok) { padding: 4px 10px; }
   .pgx-up .pgx-upst span { padding: 5px 11px; }
   .pgx-up .pgx-upst .is-wait { background: rgba(255, 255, 255, .1); border-color: rgba(255, 255, 255, .5); }
-  .md-hero .md-spill { padding: 4px 9px; }
 
   /* ---------- 2. One segmented control ---------- */
   /* the track */

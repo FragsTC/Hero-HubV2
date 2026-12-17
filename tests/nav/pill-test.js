@@ -1,4 +1,4 @@
-// Dark pill phone tab bar tests (js/m3.js builds it, css/mob-dash.css styles it). Replaced the liquid bar.
+// Dark pill phone tab bar tests (js/m3.js builds it, css/dock.css styles it). Replaced the liquid bar.
 // Run from the repo root:  node tests/nav/liquid-test.js <case>   (or "all"). Needs the app served at BASE.
 const fs = require('fs');
 const path = require('path');

@@ -2,7 +2,7 @@
 // and puts a 3 on the icon where the API exists. Run: BASE=http://127.0.0.1:8821/ node nav/badge-test.js
 const { chromium } = require('playwright');
 const path = require('path');
-const { open } = require('../mobdash/mobdash-test.js');
+const { open } = require('../mobdash/open.js');
 let fails = 0; const check = (ok, m) => { console.log((ok ? 'ok   ' : 'FAIL ') + m); if (!ok) fails++; };
 (async () => {
   const browser = await chromium.launch();

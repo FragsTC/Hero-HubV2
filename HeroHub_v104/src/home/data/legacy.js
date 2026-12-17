@@ -20,19 +20,19 @@ export function snack(msg, o) {
 function subToday(fn) { document.addEventListener('hq:today', fn); return () => document.removeEventListener('hq:today', fn); }
 export function useToday() { return useSyncExternalStore(subToday, () => window.hqTodayData || null); }
 
-// A number the legacy Home still works out and writes into its (now hidden) markup, e.g. announcements to read.
-export function useLegacyCount(id) {
-  const read = () => { const el = document.getElementById(id); const n = el ? parseInt(String(el.textContent || '').replace(/[^\d-]/g, ''), 10) : NaN; return isNaN(n) ? null : n; };
-  const [n, setN] = useState(read);
-  useEffect(() => {
-    const el = document.getElementById(id); if (!el) return undefined;
-    const mo = new MutationObserver(() => setN(read()));
-    mo.observe(el, { childList: true, characterData: true, subtree: true });
-    setN(read());
-    return () => mo.disconnect();
-  }, [id]);
-  return n;
+// Announcement counts (js/preload.js works them out): { unread, urgent, ack }. ack = posts that still need this
+// person's acknowledgement. The 'hq:ann-count' event fires whenever one of the three changes.
+const NO_COUNTS = { unread: 0, urgent: 0, ack: 0 };
+let annSnap = NO_COUNTS;
+function readAnn() {
+  let c = null;
+  try { c = typeof window.hhAnnCounts === 'function' ? window.hhAnnCounts() : null; } catch (e) { c = null; }
+  if (!c) return annSnap;
+  if (c.unread !== annSnap.unread || c.urgent !== annSnap.urgent || c.ack !== annSnap.ack) annSnap = { unread: c.unread || 0, urgent: c.urgent || 0, ack: c.ack || 0 };
+  return annSnap;
 }
+function subAnn(fn) { document.addEventListener('hq:ann-count', fn); return () => document.removeEventListener('hq:ann-count', fn); }
+export function useAnnCounts() { return useSyncExternalStore(subAnn, readAnn); }
 // True while the Home screen is the one showing. Widgets stop animating and refreshing when it is not.
 export function useHomeVisible() {
   const read = () => { const h = document.getElementById('home'); return !!h && h.style.display !== 'none' && document.visibilityState === 'visible'; };

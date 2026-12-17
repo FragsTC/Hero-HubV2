@@ -2,7 +2,7 @@
 // page could slide sideways? Lists the widest offenders. Also checks the zoom guards are on. No screenshots.
 // Run: BASE=http://127.0.0.1:8821/ node touch/overflow.js
 const { chromium } = require('playwright');
-const { open } = require('../mobdash/mobdash-test.js');
+const { open } = require('../mobdash/open.js');
 const SCREENS = 'home,touchup,uniforms,digest,forms,checks,bids,boards,pwlog,pricing,heroclub,assets,calc,teamchat,settings,profiles,admin,timeoff,calendar,upsells,reports,truckinspect,myday,leaderboard,points,announcements'.split(',');
 (async () => {
   const browser = await chromium.launch(); let bad = 0;

@@ -300,7 +300,7 @@ const CASES = {
   },
   async home_unchanged(browser) {
     const s = await open(browser); await s.page.waitForTimeout(800);
-    const n = await s.page.evaluate(() => document.querySelectorAll('#home [class*="smj"], #mdash [class*="smj"]').length);
+    const n = await s.page.evaluate(() => document.querySelectorAll('#home [class*="smj"]').length);
     check(n === 0, 'smjobs elements on Home: ' + n);
     await s.close();
   },

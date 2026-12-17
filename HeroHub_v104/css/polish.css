@@ -26,9 +26,6 @@
 .sb-dialog-actions .sb-btn-error { background: transparent; color: var(--m-primary-text); border: 1px solid var(--m-primary); }
 .sb-dialog-actions .sb-btn-error:hover { background: var(--m-primary-light); }
 
-/* No labels above headings */
-.fo-myday-kicker, .hq-shout-kicker { display: none !important; }
-
 /* No thick coloured side edges: status is shown by chips and the top strip instead */
 .ann-card { border-left: 1px solid var(--m-border) !important; }
 .ann-card.is-urgent { border-color: color-mix(in srgb, var(--m-error) 45%, var(--m-border)) !important; }
@@ -47,12 +44,10 @@
   .hq-topbar-action .hq-act-label::after { content: ""; }
   .lb-ptabs { width: 100%; } .lb-ptab { flex: 1; padding: 6px 8px; white-space: nowrap; font-size: 13px; }
 }
-/* Card titles line up left everywhere (Shout outs was centred) */
-.hq-shout-head, .hq-shout-head > div { text-align: left; }
+
 /* Admin Edit chip on intro notes sits in its own space instead of over the text */
 .hq-text-intro[data-hq-text]:has(> .hq-text-edit) { padding-right: 76px !important; padding-top: 12px !important; }
 .hq-text-intro > .hq-text-edit { top: 50%; right: 10px; transform: translateY(-50%); }
-.hq-shout-head > div:first-child { align-self: flex-start !important; text-align: left !important; }
 
 /* Clarify: in-app notices replace browser alert boxes */
 .hq-notices{position:fixed;z-index:9999;right:16px;bottom:16px;display:flex;flex-direction:column;gap:8px;width:min(380px,calc(100vw - 32px));pointer-events:none}
@@ -140,7 +135,7 @@ input.is-invalid,select.is-invalid,textarea.is-invalid{border-color:var(--m-erro
 /* Distill */
 #admin-dashboard-section{display:none!important}
 /* Empty widgets stay on the dashboard (showing their "nothing right now" line): someone who added a widget expects to see it after Done. */
-.hh-mo-tile[hidden],.hh-mo-lists[hidden]{display:none!important}
+.hh-mo-tile[hidden] {display:none!important}
 .hq-text-intro.is-folded{display:none!important}
 .hq-text-intro{position:relative}
 .hq-intro-got{display:inline-flex;margin-top:10px;padding:6px 14px;min-height:32px;border:1px solid currentColor;border-radius:999px;background:transparent;color:var(--m-primary-text,var(--m-primary));font:inherit;font-size:13px;font-weight:600;cursor:pointer}
@@ -180,26 +175,10 @@ body.hq-calc-full .hq-calc-wrap{position:fixed;inset:0;z-index:10000;height:100d
 body.hq-calc-full .hq-calc-exit{display:inline-flex;align-items:center;gap:8px;position:absolute;z-index:2;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);padding:10px 16px;min-height:44px;border:0;border-radius:999px;background:rgba(17,28,45,.88);color:#fff;font:inherit;font-size:14px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.3);cursor:pointer}
 body.hq-calc-full .hq-calc-exit:focus-visible{outline:2px solid #fff;outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.hq-calc-spin{animation-duration:2.4s}}
-/* Recent quotes widget */
-.hq-quotes-card{background:var(--m-surface);border-radius:var(--m-radius,18px);box-shadow:var(--m-shadow);padding:24px}
-.hq-quotes-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}
-.hq-quotes-head h3{margin:0;font-size:18px;font-weight:600;color:var(--m-text)}
-.hq-quotes-head p{margin:2px 0 0;font-size:13px;color:var(--m-text-2)}
-.hq-quotes-actions{display:flex;gap:8px;align-items:center;flex:none}
-.hq-quotes-actions .btn-primary{min-height:36px;padding:6px 14px;font-size:14px}
-.hq-quotes-list{display:flex;flex-direction:column;gap:6px}
-.hq-quote-row{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border:0;border-radius:12px;background:var(--m-surface-2);color:var(--m-text);font:inherit;text-align:left;cursor:pointer;transition:background-color var(--hq-t-out,120ms) var(--hq-ease,ease)}
-.hq-quote-row:hover,.hq-quote-row:focus-visible{background:var(--m-hover)}
-.hq-quote-ic{flex:none;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--m-primary-light);color:var(--m-primary-text,var(--m-primary))}
-.hq-quote-main,.hq-quote-side{display:flex;flex-direction:column;min-width:0}
-.hq-quote-main{flex:1}
-.hq-quote-main strong,.hq-quote-side strong{font-size:14px;font-weight:600}
-.hq-quote-main span,.hq-quote-side span{font-size:13px;color:var(--m-text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hq-quote-side{align-items:flex-end;text-align:right;flex:none}
-.hq-quote-side strong{font-variant-numeric:tabular-nums}
+
 .hq-quotes-empty{display:flex;flex-direction:column;gap:2px;padding:14px;border-radius:12px;background:var(--m-surface-2);font-size:14px;color:var(--m-text-2)}
 .hq-quotes-empty strong{color:var(--m-text)}
-@media (max-width:420px){.hq-quotes-head{flex-direction:column}.hq-quote-side span{display:none}}
+
 .hq-calc-fail{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:24px;text-align:center;background:var(--m-surface);color:var(--m-text-2);font-size:15px}
 .hq-calc-fail[hidden]{display:none}
 .hq-calc-fail strong{font-size:18px;color:var(--m-text)}
@@ -213,7 +192,7 @@ body.hq-calc-full .hq-calc-exit:focus-visible{outline:2px solid #fff;outline-off
 /* search (Ctrl K) always shows above the full-screen calculator */
 body.hq-calc-full .m-cmdk{z-index:10001}
 /* Out sick */
-.badge-sick,.mcc-pill:is([data-sick]){background:var(--m-warning-light);color:var(--m-on-tint-warning,#8a5206)}
+.badge-sick {background:var(--m-warning-light);color:var(--m-on-tint-warning,#8a5206)}
 #timeoff .cal-event.is-sick{background:var(--m-warning-light);color:var(--m-on-tint-warning,#8a5206)}
 #timeoff .cal-day.sick{background:color-mix(in srgb,var(--m-warning) 16%,var(--m-surface))}
 .hq-sick-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:4px 0 16px}
@@ -237,7 +216,6 @@ body.hq-calc-full .m-cmdk{z-index:10001}
 .hq-wx-list li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border-radius:12px;background:var(--m-surface-2)}
 .hq-wx-list li>div{display:flex;flex-direction:column;min-width:0}
 .hq-wx-list span{font-size:13px;color:var(--m-text-2);overflow-wrap:anywhere}
-.hq-wx-call{min-height:36px;padding:6px 14px;margin-right:8px;border-radius:999px;border:1px solid var(--m-primary);background:transparent;color:var(--m-primary-text,var(--m-primary));font:inherit;font-size:14px;font-weight:600;cursor:pointer}
 #hq-wx-dlg .hq-seg [data-mode]{white-space:nowrap;padding-inline:14px}
 #hq-wx-dlg .hq-seg{flex-wrap:wrap}
 /* the "How much" choices look like the "Why" choices: separate buttons that wrap cleanly */
@@ -418,14 +396,8 @@ html[data-theme="dark"] .m-topbar.is-scrolled { box-shadow: 0 8px 18px -12px rgb
 .hq-login-send-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
 .hq-login-send-acts .btn-primary, .hq-login-send-acts .btn-secondary { width: auto; margin: 0; min-height: 40px; padding: 0 18px; display: inline-flex; align-items: center; text-decoration: none; }
 
-/* weather call: an alert, so it's in the warning yellow: a solid chip inside the dashboard's welcome card, a slim
-   yellow banner elsewhere (wraps like a sentence). Dark text on yellow: about 10:1 contrast. */
-.hq-wx-pill{order:2;display:inline-flex;align-items:center;gap:12px;max-width:100%;margin-top:18px;padding:14px 22px 14px 16px;border-radius:18px;background:var(--m-warning,#FFAE1F);color:#2B1A00;font-size:17px;line-height:1.35;box-shadow:0 4px 14px rgba(17,28,45,.2)}
-.hq-wx-pill>svg{width:28px;height:28px}
-@media (max-width:600px){.hq-wx-pill{font-size:15px;padding:12px 16px 12px 12px;gap:10px}.hq-wx-pill>svg{width:24px;height:24px}}
-.hq-wx-pill>svg,.hq-wx-banner>svg{flex:none;margin-top:1px}
+.hq-wx-banner>svg {flex:none;margin-top:1px}
 .hq-wx-t strong{font-weight:700}
-.hq-wx-pill .hq-wx-t>span{font-weight:500}
 .hq-wx-banner{display:flex;align-items:flex-start;gap:10px;margin:0 0 12px;padding:9px 14px;border-radius:var(--m-radius-sm,12px);background:var(--m-warning-light,#FEF5E5);color:var(--m-text);border:1px solid var(--m-warning,#FFAE1F);font-size:14px;line-height:1.4}
 .hq-wx-banner>svg{color:var(--m-on-tint-warning,#9A5B00)}
 .hq-wx-banner .hq-wx-t>span{color:var(--m-text-2)}
@@ -499,31 +471,8 @@ html[data-theme="dark"] .m-topbar.is-scrolled { box-shadow: 0 8px 18px -12px rgb
 .m-tick { animation: none; }
 .m-tick-num { animation-duration: .6s; animation-timing-function: var(--hq-ease, ease); }
 
-/* Goal ring (Team today): fills once on load, no overshoot. */
-.m-ring .m-ring-fill { transition: stroke-dashoffset .9s var(--hq-ease-enter, cubic-bezier(.22, 1, .36, 1)); }
-
-/* Welcome card: the HQ building holds still (no float, sway, twinkle or shine loop). */
-.m-hq3d-svg, .m-hq3d-spark, .m-hq3d-tilt { animation: none; }
-.m-hq3d-shine { display: none; }
-
 /* Widgets: entries rise on the tokens; edit mode shows the dashed outline without the wiggle. */
 .m-rise { animation-duration: var(--hq-t-panel, 200ms); animation-timing-function: var(--hq-ease-enter, cubic-bezier(.22, 1, .36, 1)); }
-.hq-dash.is-editing .hq-w { animation: none; }
-.hq-w-ctl .hq-w-name, .hq-w-ctl .hq-w-sizes button, .hq-dash-key { font-size: 13px; }
-.hq-w-ctl .hq-w-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.hq-w-ctl button { transition: background-color var(--hq-t-out, 120ms) var(--hq-ease, ease), color var(--hq-t-out, 120ms) var(--hq-ease, ease); }
-.hq-dash-def { display: inline-flex; align-items: center; gap: 2px; }
-@media (pointer: coarse) {
-  .hq-w-ctl { max-width: calc(100% - 12px); }
-  .hq-w-ctl button, .hq-w-ctl .hq-w-sizes button { min-width: 44px; height: 44px; }
-}
-/* Empty widgets: the standard empty state, sized for a card. */
-.hq-w .ed-list > .hq-empty, .hq-w .hh-v23-feed-list > .hq-empty, #m-feed-box > .hq-empty { padding: 18px 12px; }
-
-/* Alerts on the dashboard: the out-of-service banner uses the .hq-alert look (soft fill, thin tinted border). */
-.fo-oos-banner { gap: 12px; padding: 12px 10px 12px 14px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--m-error) 30%, transparent); background: var(--m-error-light); color: var(--m-on-tint-error); font-size: 14px; line-height: 1.45; }
-.fo-oos-banner strong { font-size: 15px; font-weight: 600; }
-.fo-oos-banner span { font-size: 14px; }
 
 /* Phone bottom bar: the active pill fades and widens in on the slide token; no bounce, no icon pop. */
 html body .m3-nav-ic { isolation: isolate; transition: none; }
@@ -556,11 +505,11 @@ html body .m3-fab:active, html body.m3-rail .m3-nav-fab:active { transform: tran
 @media (pointer: coarse) { .m-cmdk-opt { min-height: 48px; } .m-cmdk-esc { min-width: 44px; min-height: 44px; } }
 
 /* Loading: skeleton shimmer and spinners stay; the live feed's new rows slide in on the tokens. */
-#m-feed-box.is-settled .m-feed li.m-live-in, .m-live-in { animation-duration: var(--hq-t-slide, 240ms); animation-timing-function: var(--hq-ease, ease); }
+.m-live-in { animation-duration: var(--hq-t-slide, 240ms); animation-timing-function: var(--hq-ease, ease); }
 
 @media (prefers-reduced-motion: reduce) {
   .m-cmdk, .m-cmdk-panel, .m-cmdk.is-closing, .m-cmdk.is-closing .m-cmdk-panel, .m-rise, .m-tick-num { animation: none; }
-  .ed-card, .hh75-action-card, .hh-mo-tile, .m3-nav-i, .m3-nav-ic::before, .m-ring .m-ring-fill, .m-cmdk-opt { transition: none; }
+  .ed-card, .hh75-action-card, .hh-mo-tile, .m3-nav-i, .m3-nav-ic::before, .m-cmdk-opt { transition: none; }
   html body .m3-fab, html body.m3-rail .m3-nav-fab:not([hidden]) { transition: none; }
   .ed-card:hover, .hh75-action-card:hover, .hh-mo-tile:hover, .ed-card:active, .hh75-action-card:active, .hh-mo-tile:active, html body .m3-fab:active { transform: none; }
 }

@@ -11,7 +11,7 @@ import * as m from 'motion/react-m';
 import { useAuth } from '../../shell/AuthContext.jsx';
 import { reload, useResource } from '../data/resource.js';
 import { boardPriority, equipWaiting, timeOffPending } from '../data/loaders.js';
-import { approveTimeOff, go, snack, useLegacyCount, useToday } from '../data/legacy.js';
+import { approveTimeOff, go, snack, useAnnCounts, useToday } from '../data/legacy.js';
 import { Calm, Card, Loading, Pills, SPRING, Stale } from '../ui/index.jsx';
 import { Timeline } from '../ui/Timeline.jsx';
 import { usePref } from '../../shell/hooks.js';
@@ -37,7 +37,7 @@ export function NeedsYou({ area }) {
   const pto = useResource(isManager ? timeOffPending : null);
   const equip = useResource(equipWaiting);
   const today = useToday();
-  const ack = useLegacyCount('ed-ack-needed');
+  const ack = useAnnCounts().ack;
   const [who, setWhoState] = useState(readWho);
   const [cat, setCat] = useState('all');
   const [expanded, setExpanded] = useState(null);

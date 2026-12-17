@@ -10,8 +10,6 @@ const BAD = /Couldn.t|Not signed in|Try again/;
 const PAGES = [
   ['leaderboard', '.lb-lr', null, '.hq-cheers li'], // the ranked rows (hub_points) and the Recent Wins list (hub_leaderboard)
   ['points', '.pp-grid > *'],
-  // The Hero Club recognition feed (#hh-rec-list) sits in the Hero Club tab set; its posts are read after the tab opens.
-  ['heroclub', '.sb-hc-banner', p => p.evaluate(() => window.sbHcTab && window.sbHcTab('rec')), '@#hh-rec-list .sb-hc-post'],
   ['profiles', '.emp-row'],
   ['announcements', '#ann-feed .ann-card'],
   ['calendar', '#calendar .hq-ev, #calendar .hcw-ad'],

@@ -165,21 +165,6 @@ html[data-theme="dark"] .lb-seg button.on { background: var(--m-hover, #2E3D5A);
   .lb-lr, .lb-lr.is-moving, .lb-seg button { transition: none !important; }
 }
 
-/* Dashboard: Shout outs widget (moved from Hero Club) */
-.hq-shout-card { padding: 22px; border-radius: var(--m-radius); background: var(--m-surface); box-shadow: var(--m-shadow); position: relative; overflow: hidden; }
-.hq-shout-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
-.hq-shout-kicker { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--m-warning, #FFAE1F); }
-.hq-shout-head h3 { margin: 2px 0 0; font-size: 20px; }
-.hq-shout-new { display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 8px 18px; }
-.hq-shout-intro { color: var(--m-text-2); font-size: 14px; margin-bottom: 14px; }
-.hq-shout-intro p { margin: 0; }
-.hq-shout-list { gap: 12px !important; }
-.hq-shout-list .sb-hc-post { padding: 14px 16px; border: 1px solid var(--m-border); border-radius: 14px; box-shadow: none; }
-.hq-shout-list:not(.is-all) > :nth-child(n+5) { display: none; }
-.hq-shout-more { display: block; margin: 12px auto 0; padding: 6px 14px; border: 0; background: none; color: var(--m-primary-text); font-weight: 600; }
-.hq-shout-more { display: none; }
-.hq-shout-list:has(> :nth-child(5)) + .hq-shout-more { display: block; }
-@media (max-width: 640px) { .hq-shout-card { padding: 16px; } .hq-shout-new { width: 100%; justify-content: center; } }
 /* Log a win sheet (lbAddEntry in js/preload.js) */
 .lb-win { display: grid; gap: 16px; }
 .lb-win .field-row { margin: 0; }

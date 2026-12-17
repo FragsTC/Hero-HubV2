@@ -1,5 +1,5 @@
 // Hero HQ page hero (phones and small tablets, under 1024 px; css/page-hero.css): the blue card each page opens on,
-// with the page's key number and the search and bell cut-out in its top corner, like the phone Home (js/mob-dash.js).
+// with the page's key number and the search and bell cut-out in its top corner, like the phone Home.
 // While the open page has one, the top bar steps aside (CSS only). Laptops and desktops never show it.
 //
 //   window.hqHero({ icon, title, sub, body, tone, label })  -> HTML string

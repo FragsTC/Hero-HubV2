@@ -91,11 +91,6 @@
 .pr-on small { font-size: 13px; color: var(--m-text-3); }
 .pr-on.is-low b, .pr-on.is-low small { color: var(--m-on-tint-warning); }
 
-/* The morning top-up card (Home, and the top of a tech's page) */
-/* css/mob-dash.css hides the Home slot while the equipment card in it is hidden; the top-up card keeps it open. */
-#mdash .md-eq-slot.md-eq-slot:has(> .pr-home > .pr-top) { display: block; }
-.pr-home { margin: 0 0 10px; }
-.pr-home:last-child { margin-bottom: 0; }
 .pr-top.pc { margin-top: 0; }
 .pr-top-h { display: flex; align-items: center; gap: 12px; }
 .pr-top-ic { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--m-primary-light); color: var(--m-primary-text); }
@@ -109,7 +104,6 @@
 .pr-top-l li em { font-style: normal; font-size: 13px; font-weight: 600; color: var(--m-on-tint-warning); margin-left: 4px; }
 .pr-top.is-short .pr-top-l li > b { color: var(--m-on-tint-warning); }
 .pr-top-b { width: 100%; min-height: 48px; margin-top: 14px; justify-content: center; font-size: 15px; }
-#mdash .pr-top .btn-primary.pr-top-b { background: var(--m-primary, #0074BA); color: #fff; border-radius: 99px; font-weight: 700; }
 html[data-theme="dark"] .pr-top-l li { background: rgba(255,255,255,.05); }
 html[data-theme="dark"] .pr-top-l li > b { background: rgba(255,255,255,.08); color: var(--m-primary-text); }
 html[data-skin="shop"] .pr-top-l li { background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.06); }

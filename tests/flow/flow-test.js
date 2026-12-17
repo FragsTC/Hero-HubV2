@@ -23,7 +23,7 @@ async function open(browser, url, opts = {}) {
   page.on('pageerror', e => errors.push('pageerror: ' + e.message));
   page.on('console', m => { if (/Hero HQ: the project flow did not load|React shell did not start|Hero HQ demo: blocked/.test(m.text())) errors.push('console: ' + m.text()); });
   await page.goto(url);
-  await page.waitForFunction(() => window.hqShell && window.hqShell.home, null, { timeout: 15000 }).catch(() => {});
+  await page.waitForFunction(() => window.hqShell && document.getElementById('hq-home-root'), null, { timeout: 15000 }).catch(() => {});
   await page.waitForTimeout(opts.wait || 3000);
   return { ctx, page, errors, close: () => ctx.close() };
 }

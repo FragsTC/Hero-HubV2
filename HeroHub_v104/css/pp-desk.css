@@ -75,23 +75,11 @@ body.hh-desktop-ui.m-mini .m-sidebar.m-side-wide:not(:hover):not(:focus-within) 
 
 /* ---------- Home "At a glance": one calm card (js/dash-desk.js paints .hq-calm once the tiles load) ---------- */
 @media (min-width: 1024px) {
-  .hq-glance-tiles.is-calm { display: block; }
+
   .hq-calm { display: flex; align-items: center; gap: 14px; min-height: 78px; padding: 16px 20px; border: 1px solid var(--m-border); border-radius: var(--m-radius); background: var(--m-surface); box-shadow: var(--m-shadow); color: var(--m-text); animation: pp-desk-in .2s cubic-bezier(.2, .8, .2, 1) both; }
-  .hq-calm-ok { flex: none; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: var(--m-success-light); color: var(--m-on-tint-success); }
-  .hq-calm-ok svg { width: 22px; height: 22px; }
-  .hq-calm-tx { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-  .hq-calm-tx b { font-size: 18px; font-weight: 700; line-height: 1.25; color: var(--m-text); }
-  .hq-calm-tx small { font-size: 14px; line-height: 1.4; color: var(--m-text-2); }
-  .hq-calm-chips { margin-left: auto; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
-  .hq-calm-chip { display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border: 1px solid var(--m-border-strong, var(--m-border)); border-radius: 10px; background: var(--m-surface); color: var(--m-text); font: 600 13px/1 var(--m-font, Inter, sans-serif); white-space: nowrap; cursor: pointer; transition: transform 120ms cubic-bezier(.2, .8, .2, 1), border-color 120ms cubic-bezier(.2, .8, .2, 1), color 120ms cubic-bezier(.2, .8, .2, 1); }
-  @media (hover: hover) and (pointer: fine) {
-    .hq-calm-chip:hover { transform: translateY(-1px); border-color: var(--m-primary); color: var(--m-primary-text); transition-duration: 150ms; }
-  }
-  .hq-calm-chip:active { transform: translateY(1px); transition-duration: 90ms; }
-  .hq-calm-chip:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 2px; }
-  @media (pointer: coarse) { .hq-calm-chip { min-height: 44px; } }
+
 }
 @media (prefers-reduced-motion: reduce) {
   .hq-calm { animation: none; }
-  .hq-calm-chip, .hq-calm-chip:hover, .hq-calm-chip:active { transition: none; transform: none; }
+
 }

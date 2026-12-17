@@ -121,7 +121,7 @@
     stubs[page] = [];
   }
 
-  // Boards (js/layout.js menu links, js/notify.js links). No onChange here: js/dash-desk.js asks for it at startup,
+  // Boards (js/layout.js menu links, js/notify.js links). No onChange here: the old Home asked for it at startup,
   // when js/boards.js used to be not loaded yet either, so its listener was never added; keep it that way.
   stubObj('boards', 'hqBoards', ['open', 'openItem', 'newItem', 'sendTo', 'load', 'render', 'addItem', 'flushDeletes', 'markDone', 'setDue', 'markSeen'], {
     state: { boards: [], items: [], loaded: false, loading: false }

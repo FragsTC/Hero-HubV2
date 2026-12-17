@@ -200,14 +200,6 @@ html[data-skin="shop"] .ck-btn-o { background: transparent; }
 .ck-pill.is-late { background: var(--m-error-light); color: var(--m-on-tint-error, var(--m-error)); }
 .ck-av { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--m-primary-light); color: var(--m-on-tint-primary, var(--m-primary)); font-size: 13px; font-weight: 700; }
 .ck-av.sm { width: 28px; height: 28px; font-size: 13px; }
-.ck-lead { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--m-primary-light); color: var(--m-primary); }
-.ck-notice { display: flex; align-items: center; gap: 12px; margin: 4px 0 14px; padding: 14px; border-radius: 16px; background: var(--m-warning-light); color: var(--m-text); }
-.ck-notice.is-late { background: var(--m-error-light); }
-.ck-notice .ck-lead { background: rgba(0,0,0,.08); color: inherit; }
-.ck-notice .ck-tx { flex: 1; }
-.ck-notice .ck-tx small { color: var(--m-text-2); }
-.ck-notice .btn-primary { flex: none; }
-.ck-home .ck-notice { margin: 0 0 14px; }
 .ck-setting { display: flex; align-items: center; gap: 8px; margin: 16px 2px 8px; color: var(--m-text-2); font-size: 13.5px; }
 .ck-setting span { flex: 1; }
 .ck-setting b { color: var(--m-text); font-weight: 600; }
