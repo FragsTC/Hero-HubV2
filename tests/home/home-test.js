@@ -282,6 +282,27 @@ const CASES = {
     check(!r.sw && !r.old.length && r.key === null && r.kids.join() === 'hq-home-root', JSON.stringify(r));
     check(!d.errors.length, d.errors.join(' | '));
   },
+  // Wide monitors: Home runs edge to edge beside the menu, more cards share a row, and no row ends short.
+  // A laptop keeps its 4 / 8 / 12 layout exactly.
+  async wide_monitors(browser, base) {
+    const look = page => page.evaluate(() => { const g = document.querySelector('.rh-grid'), gr = g.getBoundingClientRect(), menu = parseFloat(getComputedStyle(document.getElementById('home')).marginLeft) || 0;
+      const cs = getComputedStyle(g), rows = {};
+      [...g.children].filter(c => c.dataset.rhCard).forEach(c => { const r = c.getBoundingClientRect(), k = Math.round(r.top + scrollY); (rows[k] = rows[k] || []).push(r); });
+      const short = Object.values(rows).filter(rs => Math.max(...rs.map(r => r.right)) < gr.right - 2).length;
+      return { cols: +cs.getPropertyValue('--rh-cols'), s: +cs.getPropertyValue('--rh-s'), left: Math.round(gr.left - menu), right: Math.round(innerWidth - gr.right),
+        perRow: Math.max(...Object.values(rows).map(rs => rs.length)), short, over: document.documentElement.scrollWidth - innerWidth, filled: g.querySelectorAll('[style*="--rh-fill"]').length }; });
+    for (const [w, want] of [[1440, { cols: 12, s: 4 }], [1920, { cols: 12, s: 3 }], [2560, { cols: 16, s: 4 }]]) {
+      const d = await open(browser, base + '?demo', { viewport: { width: w, height: 1100 }, wait: 2200 });
+      const r = await look(d.page);
+      await d.page.screenshot({ path: path.join(__dirname, 'shots', 'wide-' + w + '.png'), fullPage: true });
+      check(r.cols === want.cols && r.s === want.s, w + 'px grid: ' + JSON.stringify(r));
+      check(r.over <= 0 && r.right >= 16 && r.right <= 34 && r.left >= 16 && r.left <= 34, w + 'px runs edge to edge with a gutter: ' + JSON.stringify(r));
+      if (w === 1440) check(r.filled === 0 && r.perRow === 2, 'the laptop layout is unchanged: ' + JSON.stringify(r));
+      else check(r.short === 0 && r.perRow >= 3, w + 'px has no short rows and three or more cards in a row: ' + JSON.stringify(r));
+      check(!d.errors.length, d.errors.join(' | '));
+      await d.close();
+    }
+  },
   // A phone-width screen: one column, nothing wider than the screen. With "reduce motion" numbers land at once.
   async phone_reduced_motion(browser, base) {
     const d = await open(browser, base + '?demo', { viewport: { width: 390, height: 844 }, reduce: true, wait: 1200 });
