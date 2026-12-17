@@ -27,7 +27,8 @@
   }
   function soon(){ requestAnimationFrame(align); clearTimeout(timer); timer = setTimeout(align, 260); }
   // A line and a soft shadow under the top bar once the page has scrolled, so content doesn't run into it.
-  function edge(){ var bar = document.getElementById('m-topbar'); if(bar) bar.classList.toggle('is-scrolled', (window.scrollY || document.documentElement.scrollTop) > 4); }
+  // The React top bar (src/chrome) keeps its own scrolled edge.
+  function edge(){ if(window.hqChromeReact) return; var bar = document.getElementById('m-topbar'); if(bar) bar.classList.toggle('is-scrolled', (window.scrollY || document.documentElement.scrollTop) > 4); }
   window.addEventListener('scroll', edge, { passive: true });
   document.addEventListener('click', function(){ setTimeout(edge, 60); }, true);
   setTimeout(edge, 500);

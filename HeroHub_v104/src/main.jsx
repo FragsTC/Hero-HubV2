@@ -37,6 +37,7 @@ import { startForms } from './forms/start.js';
 import { startSettings } from './settings/start.js';
 import { startProfiles } from './profiles/start.js';
 import { startAdmin } from './admin/start.js';
+import { startChrome } from './chrome/start.js';
 
 const shell = window.hqShell = {
   ready: false,
@@ -117,6 +118,7 @@ function start() {
     createRoot(el).render(<Shell />);
     startConfirm();
     shell.ready = true;
+    startChrome(shell);
     startHome();
     startFlow();
     startChecks(shell);

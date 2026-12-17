@@ -14,6 +14,12 @@
   // so the inner screen keeps the same dock as the outer one instead of switching to the rail.
   function mode(){ var w = window.innerWidth; return w >= DESK ? 'desk' : (w >= PHONE && !sideNow) ? 'rail' : 'phone'; }
   function curScreen(){ var s = document.querySelector('.screen.active'); return s ? s.id : 'home'; }
+  // The React chrome (src/chrome, html.hq-rchrome) draws the snackbar, sheets, the floating toolbar, the phone tab bar
+  // and the tablet rail. This file then keeps the rules and the data (which pages, badges) and draws only the foldable
+  // iPhone's side dock, which stays here. No + button is drawn while it is on: the Quick button (src/quick) does that job.
+  function rc(){ return !!window.hqChromeReact; }
+  function rcBar(){ return rc() && !sideNow; }
+  function emitChrome(){ try{ document.dispatchEvent(new CustomEvent('hq:chrome')); }catch(e){} }
 
   // ================= snackbar =================
   var host = null, live = null;
@@ -637,8 +643,14 @@
     var on = signedIn(), m = mode();
     document.body.classList.toggle('m3-bnav', on && m === 'phone');
     document.body.classList.toggle('m3-rail', on && m === 'rail');
-    if(on && m !== 'desk') buildNav(); else if(nav) paintNav();
+    if(rcBar()){
+      // The React tab bar is on: the side dock built before a fold goes away.
+      if(nav){ nav.remove(); nav = null; lastKey = ''; dk = null; actDock(false); }
+      document.body.classList.toggle('md-pill-on', on && m === 'phone');
+    }
+    else if(on && m !== 'desk') buildNav(); else if(nav) paintNav();
     paintFab(); placeAct();
+    if(rc()) emitChrome();
   }
   // Phones: the bar steps aside while the keyboard is up, so the field you're typing in has room.
   document.addEventListener('focusin', function(e){
@@ -654,4 +666,11 @@
     if(typeof window.goTo === 'function' && !window.goTo.__m3){ var prior = window.goTo; window.goTo = function(){ var r = prior.apply(this, arguments); setTimeout(apply, 60); return r; }; for(var k in prior) if(prior.hasOwnProperty(k)) window.goTo[k] = prior[k]; window.goTo.__m3 = true; }
   }, 500);
   window.hhM3Apply = apply;
+  // What the React tab bar (src/chrome/TabBar.jsx) reads and does. The rules stay here.
+  window.hqTabs = {
+    mode: mode, side: function(){ return sideNow; }, signedIn: signedIn, current: navCur,
+    // The 4 pages in the bar (+ More), after role rules; Jobs in place of Time Off for the ServiceMinder pilot.
+    picks: function(){ var jobsOn = allowed('smjobs'); return DEST.filter(function(d){ return allowed(d[0]) && !(jobsOn && d[0] === 'timeoff'); }).slice(0, 4).map(function(d){ return { id: d[0], label: d[1], icon: d[2] }; }); },
+    badge: badge, go: navGo, allowed: allowed
+  };
 })();

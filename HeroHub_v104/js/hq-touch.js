@@ -91,8 +91,8 @@
   function blocked(t){
     var b = document.body;
     if(b.classList.contains('mc-open') || b.classList.contains('m-drawer-open')) return true;
-    if(topModal() || document.querySelector('.m3-sheet.is-open, .m3-scrim.is-open, .hq-dlg-scrim')) return true;
-    if(t && t.closest && t.closest('input, textarea, select, [contenteditable="true"], .mc, .m3-sheet, .bd-kanban, canvas, video, [data-no-ptr]')) return true;
+    if(topModal() || document.querySelector('.m3-sheet.is-open, .m3-scrim.is-open, .hq-dlg-scrim, .rc-layer, .m-cmdk')) return true;
+    if(t && t.closest && t.closest('input, textarea, select, [contenteditable="true"], .mc, .m3-sheet, .rc-sheet, .hh-notify-panel, .bd-kanban, canvas, video, [data-no-ptr]')) return true;
     return scrolledInside(t);
   }
   var ptr = null, ring = null, sx = 0, sy = 0, dist = 0, on = false, busy = false;
