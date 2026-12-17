@@ -23,7 +23,8 @@ function settingsHost() {
 }
 // Puts the card in the Settings page: the first column on laptops, after Appearance on phones.
 function placeSettings(root) {
-  if (!root) return;
+  // The React Settings page (src/settings) draws this card itself from its section list.
+  if (!root || document.documentElement.classList.contains('hq-rsettings')) return;
   const col = root.querySelector('.st-grid .st-col') || root.querySelector('.st-list');
   if (!col) return;
   const el = settingsHost();

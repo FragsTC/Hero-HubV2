@@ -424,6 +424,41 @@ async function adminUpdate(uid, fields){
   adminLoad();
 }
 
+// Data only, for the React Add person sheet (src/profiles): makes the login, sets name and access, and saves their
+// Team Directory profile. f = { name, email, role, pass, title, phone, truck, hire }. Resolves { user, note } where note
+// says the profile part failed; throws when the login itself couldn't be made.
+async function adminCreatePerson(f){
+  var name = String(f.name || '').trim(), email = String(f.email || '').trim().toLowerCase(), role = f.role || 'field', pass = String(f.pass || '');
+  if(!name || email.indexOf('@') < 0) throw new Error('Enter their full name and email.');
+  if(pass.length < 8) throw new Error('Give them a temporary password of at least 8 characters.');
+  var user = await HubDB.createLogin(email, pass), note = '';
+  if(user && user.id){
+    await HubDB.updateStaff(user.id, { display_name: name.slice(0, 60), role: ROLE_TILES[role] ? role : 'field', active: true });
+    var title = String(f.title || '').trim() || { field: 'Field Tech', sales: 'Sales', manager: 'Manager', admin: 'Manager' }[role] || 'Team Member';
+    var pid = 'login-' + user.id;
+    try{
+      await HubDB.put('hub_profiles', pid, { id: pid, name: name.slice(0, 60), email: email, role: title, phone: String(f.phone || '').trim(), truck: String(f.truck || '').trim(),
+        hireDate: String(f.hire || ''), staffId: user.id, homeVisibility: 'show', location: '', notes: '', updatedAt: Date.now() });
+    }catch(e){ note = 'Their Team Directory profile couldn’t be saved: ' + e.message + '. You can add it from Team Directory.'; }
+  }
+  return { user: user, note: note };
+}
+// The welcome message an admin sends a new person (Hero HQ doesn't email anyone): { body, subject, sms, mail }.
+function adminLoginMessage(name, email, pass, phone){
+  var url = location.origin + '/';
+  var first = String(name || '').trim().split(/\s+/)[0] || 'there';
+  var body = 'Hi ' + first + ', welcome to Hero HQ, the Window Hero team app.\n\n'
+    + 'Open: ' + url + '\nEmail: ' + email + '\nTemporary password: ' + pass + '\n\n'
+    + 'On your phone, add it to your home screen so it works like an app. After you sign in, set your own password with \u201cForgot password?\u201d on the sign-in screen.';
+  var subject = 'Your Hero HQ login';
+  var digits = String(phone || '').replace(/[^\d+]/g, '');
+  return { body: body, subject: subject,
+    sms: 'sms:' + digits + (/iPhone|iPad|Macintosh/.test(navigator.userAgent) ? '&' : '?') + 'body=' + encodeURIComponent(body),
+    mail: 'mailto:' + encodeURIComponent(email) + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body) };
+}
+window.adminCreatePerson = adminCreatePerson;
+window.adminLoginMessage = adminLoginMessage;
+
 async function adminAddUser(){
   var nameEl = document.getElementById('admin-new-user');
   var emailEl = document.getElementById('admin-new-email');

@@ -253,14 +253,23 @@
       body: '<p class="pk-msg">' + (me ? 'You’ll type your password to sign in on this device. Your other devices keep ' + esc(bio()) + '.' : esc(r.device_name) + ' will need your password next time. You can turn ' + esc(bio()) + ' back on from that device.') + '</p>',
       actions: [
         { label: 'Keep', kind: 'text', run: function(){} },
-        { label: me ? 'Turn off' : 'Remove', kind: 'danger', run: async function(){
-          var res = await db().from('hub_passkeys').delete().eq('id', r.id);
-          if(res.error){ toast('Couldn’t remove it. Try again.', false); return false; }
-          if(me) write(LS, null);
-          S.list = (S.list || []).filter(function(x){ return x.id !== r.id; }); changed();
-          toast(me ? bio() + ' is off on this device.' : r.device_name + ' removed.');
-        } }
+        { label: me ? 'Turn off' : 'Remove', kind: 'danger', run: async function(){ return remove(r); } }
       ] });
+  }
+  // Deletes one device's passkey. Resolves false (and says so) when it couldn't.
+  async function remove(r){
+    var me = r.credential_id === mine();
+    var res = await db().from('hub_passkeys').delete().eq('id', r.id);
+    if(res.error){ toast('Couldn’t remove it. Try again.', false); return false; }
+    if(me) write(LS, null);
+    S.list = (S.list || []).filter(function(x){ return x.id !== r.id; }); changed();
+    toast(me ? bio() + ' is off on this device.' : r.device_name + ' removed.');
+    return true;
+  }
+  // For the React Settings page (src/settings): what the Sign-in section shows. Read again on 'hq-passkey-change'.
+  function state(){
+    var id = mine();
+    return { list: S.list, err: S.err, avail: S.avail !== false && supported(), on: !!id && (S.list || []).some(function(r){ return r.credential_id === id; }), mine: id };
   }
   document.addEventListener('click', function(e){
     var t = e.target.closest && e.target.closest('[data-pk-toggle],[data-pk-rm]'); if(!t || t.disabled) return;
@@ -273,8 +282,10 @@
   });
 
   window.hqPasskey = { supported: supported, bio: bio, local: local, signIn: signIn, enrol: enrol, offerAfterPassword: offerAfterPassword, openEnrol: openEnrol, load: load, settingsHtml: settingsHtml, loginBlock: loginBlock, addBackLink: addBackLink,
-    // For the React sign-in screen (src/login): what this device is called, and fetching the challenge before the tap.
-    deviceName: deviceName, prefetch: function(){ return prefetch('signin').catch(function(){}); }, forget: function(){ write(LS, null); } };
+    // For the React pages: what this device is called, the saved-passkey list (Settings), and fetching the challenge
+    // before the tap. prefetch() is for sign-in (src/login); prefetch('register') is for adding one (src/settings).
+    state: state, remove: remove, day: day, deviceName: deviceName,
+    prefetch: function(kind){ return prefetch(kind === 'register' ? 'register' : 'signin').catch(function(){}); }, forget: function(){ write(LS, null); } };
   function boot(){ loginBlock(); addBackLink(); }
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();

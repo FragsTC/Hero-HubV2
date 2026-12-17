@@ -213,6 +213,10 @@
   // ---------- Settings > Shop TV (managers and admins) ----------
   var TV_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2.5"/><path d="M8 21h8" opacity=".5"/><path d="M12 17v4" opacity=".5"/></svg>';
   var S = { sec: null, status: null, statusErr: false, staff: null, link: '', busy: {} };
+  // The React Settings page (src/settings, html.hq-rsettings) draws Shop TV and Crew goal itself: then this file keeps
+  // the data and the saves (window.hqShopTvData) and fires 'hq:shoptv-changed' where it used to paint.
+  function reactOn(){ return document.documentElement.classList.contains('hq-rsettings'); }
+  function emit(){ try{ document.dispatchEvent(new CustomEvent('hq:shoptv-changed')); }catch(e){} }
   function ph(){ return !!(window.hqHero && window.hqHero.phone && window.hqHero.phone()); }
   function row(l, help, ctl, extra){
     return '<div class="st-row' + (extra ? ' ' + extra : '') + '"><div class="st-row-l"><strong>' + l + '</strong>' + (help ? '<span>' + help + '</span>' : '') + '</div>' + (ctl ? '<div class="st-row-c">' + ctl + '</div>' : '') + '</div>';
@@ -270,9 +274,9 @@
       + '<div id="stv-code-box">' + codeBox() + '</div>';
   }
   function codeBox(){ return connHtml(); }
-  function paintCode(){ var b = S.sec && S.sec.querySelector('#stv-code-box'); if(b) b.innerHTML = codeBox(); }
-  function paintMode(){ var c = S.sec && S.sec.querySelector('.stv-mode'); if(c) c.outerHTML = modeHtml(); }
-  function paintDemo(){ var c = S.sec && S.sec.querySelector('.stv-demo-c'); if(c) c.outerHTML = demoHtml(); }
+  function paintCode(){ emit(); var b = S.sec && S.sec.querySelector('#stv-code-box'); if(b) b.innerHTML = codeBox(); }
+  function paintMode(){ emit(); var c = S.sec && S.sec.querySelector('.stv-mode'); if(c) c.outerHTML = modeHtml(); }
+  function paintDemo(){ emit(); var c = S.sec && S.sec.querySelector('.stv-demo-c'); if(c) c.outerHTML = demoHtml(); }
 
   // js/settings.js redraws #hq-settings whenever something changes; put the section back each time, after Sign-in on
   // phones and in the second column on laptops.
@@ -288,6 +292,11 @@
     addCss();
     gOpen();
     S.status = null; S.statusErr = false;
+    if(reactOn()){
+      emit(); loadStatus();
+      HubDB.staffDirectory().then(function(l){ S.staff = l || []; emit(); }).catch(function(){});
+      return;
+    }
     if(!S.sec){ S.sec = document.createElement('section'); S.sec.className = 'fx-card st-sec stv'; S.sec.id = 'st-shoptv'; S.sec.setAttribute('aria-labelledby', 'st-shoptv-t'); }
     S.sec.innerHTML = sectionHtml(); place();
     loadStatus();
@@ -492,12 +501,14 @@
     return gHeadHtml() + '<div class="st-row"><div class="st-row-l"><strong>Loading the goal…</strong></div></div>';
   }
   function gDraw(){
+    emit();
     if(!G.sec) return;
     if(!G.loaded){ G.sec.innerHTML = gStateHtml(); return; }
     G.sec.innerHTML = gFormHtml(); gPreview();
   }
   // The TV preview bar, the add button and the Save / Discard state follow every keystroke.
   function gPreview(){
+    emit();
     if(!G.sec || !G.loaded) return;
     var p = G.st.p, c = gCur(), t = c.target || 0, have = G.have[p], n = c.r.length;
     var now = new Date(), mon = now.toLocaleDateString('en-US', { month: 'long', timeZone: 'America/New_York' });
@@ -561,6 +572,7 @@
   }
   function gOpen(){
     if(!isMgr()){ if(G.sec && G.sec.parentNode) G.sec.parentNode.removeChild(G.sec); G.sec = null; return; }
+    if(reactOn()){ if(G.loaded && gDirty()){ emit(); return; } emit(); gLoad(); return; }
     if(!G.sec){ G.sec = document.createElement('section'); G.sec.className = 'fx-card st-sec stg'; G.sec.id = 'st-goal'; G.sec.setAttribute('aria-labelledby', 'st-goal-t'); }
     // A half-edited goal survives leaving Settings and coming back; otherwise read it fresh.
     if(G.loaded && gDirty()){ gDraw(); return; }
@@ -663,4 +675,61 @@
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watch); else watch();
 
   window.hqShopTv = { canUse: isMgr, sendShout: sendShout, maxShout: SHOUT_MAX, hint: SHOUT_HINT };
+
+  // ---------- data for the React Settings page (src/settings/ShopTv.jsx) ----------
+  // Every action resolves when done and reports with the same snack as before; state() is read again on
+  // 'hq:shoptv-changed'. Disconnect asks nothing here: the page confirms first.
+  window.hqShopTvData = {
+    tvAddr: tvAddr,
+    state: function(){ return { status: S.status, statusErr: S.statusErr, staff: S.staff, busy: Object.assign({}, S.busy) }; },
+    open: open,
+    retry: function(){ S.statusErr = false; emit(); return loadStatus(); },
+    setMode: setMode,
+    setDemo: setDemo,
+    huddle: async function(){
+      if(S.busy.huddle) return; S.busy.huddle = 1; emit();
+      try{ await rpc('hub_tv_command', { p_kind: 'huddle', p_staff_id: null, p_text: null }); snack('Huddle started on the TV'); }
+      catch(e){ snack('Couldn’t start the huddle: ' + reason(e), 'error'); }
+      S.busy.huddle = 0; emit();
+    },
+    // Resolves true when sent.
+    shout: async function(id, text){
+      text = String(text || '').trim();
+      if(!id){ snack('Choose a teammate.', 'error'); return false; }
+      if(!text){ snack('Say what they did.', 'error'); return false; }
+      if(S.busy.shout) return false; S.busy.shout = 1; emit();
+      var ok = true;
+      try{ await sendShout(id, text); snack('Shout-out sent to the TV'); }
+      catch(e){ ok = false; snack('Couldn’t send the shout-out: ' + reason(e), 'error'); }
+      S.busy.shout = 0; emit();
+      return ok;
+    },
+    okChar: function(c){ return OK.test(c); },
+    // Throws with the reason when the code is wrong.
+    claim: async function(code){
+      S.status = (await rpc('hub_tv_pair_claim', { p_code: String(code || '').toUpperCase() })) || S.status; S.statusErr = false;
+      emit(); snack('TV connected');
+    },
+    disconnect: async function(){
+      if(S.busy.disc) return; S.busy.disc = 1; emit();
+      try{ S.status = (await rpc('hub_tv_disconnect')) || S.status; snack('TV disconnected'); }
+      catch(e){ snack('Couldn’t disconnect the TV: ' + reason(e), 'error'); }
+      S.busy.disc = 0; emit();
+    },
+    reason: reason,
+    goal: {
+      MIN: GOAL_MIN, MAX: GOAL_MAX, NAME: GOAL_NAME, REWARDS: GOAL_REWARDS,
+      state: function(){ return { loaded: G.loaded, err: G.err, busy: G.busy, st: G.st ? gClone(G.st) : null, have: Object.assign({}, G.have), hint: Object.assign({}, G.hint), dirty: G.loaded ? gDirty() : false, check: G.loaded ? gCheck() : null }; },
+      // fn(editable state): change the draft (st.on, st.p, st[st.p].target, st[st.p].r[i]); the last reward follows the target.
+      edit: function(fn){ if(!G.st) return; fn(G.st); var c = gCur(); if(c.r.length) c.r[c.r.length - 1].at = c.target; emit(); },
+      // A reward's name; its icon follows the name, as on the legacy page.
+      rename: function(i, name){ var c = gCur(), x = c && c.r[i]; if(!x) return; x.name = String(name || '').slice(0, GOAL_NAME); x.icon = gIcon(x.name, i === c.r.length - 1); emit(); },
+      addReward: function(){ var r = gCur().r; if(r.length >= GOAL_REWARDS) return -1; var prev = r.length > 1 ? r[r.length - 2].at : 0, at = Math.round((prev + gCur().target) / 2 / 10) * 10; r.splice(r.length - 1, 0, { at: at, name: '', icon: '' }); emit(); return r.length - 2; },
+      removeReward: function(i){ var c = gCur(); if(i >= c.r.length - 1) return; c.r.splice(i, 1); emit(); },
+      save: gSave,
+      discard: function(){ G.st = gClone(G.saved); emit(); snack('Changes discarded'); },
+      retry: function(){ G.err = false; emit(); return gLoad(); },
+      fmt: gFmt
+    }
+  };
 })();

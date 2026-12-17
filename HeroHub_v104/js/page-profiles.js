@@ -27,6 +27,17 @@
       img.src = u;
     });
   }
+  // Shrinks a picked photo and uploads it. Resolves { path, url } (url: a local preview). Throws with a plain message.
+  async function upload(f, idOrName){
+    if(!/^image\//.test(f.type || '') && !/\.(heic|heif|jpe?g|png|webp)$/i.test(f.name)) throw new Error('Please choose a photo.');
+    var blob = await shrink(f);
+    var base = String(idOrName || 'profile').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'profile';
+    var me = window.authUser || {}, mgr = /^(admin|manager)$/i.test(me.role || '');
+    var path = mgr ? 'profiles/' + base + '-' + Date.now() + '.jpg' : 'profiles/self-' + me.uid + '-' + Date.now() + '.jpg';
+    await HubDB.upload(BUCKET, path, new File([blob], 'photo.jpg', { type: 'image/jpeg' }));
+    return { path: path, url: URL.createObjectURL(blob) };
+  }
+  window.hqProfilePhoto = { url: signed, upload: upload };
   window.empProfilePhotoPreview = async function(path, name, localUrl){
     var box = $('emp-profile-photo-preview'), rm = $('emp-profile-photo-remove'); if(!box) return;
     if(rm) rm.hidden = !path;
@@ -42,13 +53,9 @@
     if(!/^image\//.test(f.type || '') && !/\.(heic|heif|jpe?g|png|webp)$/i.test(f.name)){ alert('Please choose a photo.'); return; }
     try{
       if(st) st.textContent = 'Uploading…';
-      var blob = await shrink(f);
-      var base = (($('emp-profile-id') || {}).value || ($('emp-profile-name') || {}).value || 'profile').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'profile';
-      var me = window.authUser || {}, mgr = /^(admin|manager)$/i.test(me.role || '');
-      var path = mgr ? 'profiles/' + base + '-' + Date.now() + '.jpg' : 'profiles/self-' + me.uid + '-' + Date.now() + '.jpg';
-      await HubDB.upload(BUCKET, path, new File([blob], 'photo.jpg', { type: 'image/jpeg' }));
-      $('emp-profile-photo').value = path;
-      await window.empProfilePhotoPreview(path, null, URL.createObjectURL(blob));
+      var up = await upload(f, ($('emp-profile-id') || {}).value || ($('emp-profile-name') || {}).value);
+      $('emp-profile-photo').value = up.path;
+      await window.empProfilePhotoPreview(up.path, null, up.url);
       if(st) st.textContent = 'Photo ready — tap Save profile to keep it.';
     }catch(e){ if(st) st.textContent = 'JPG or PNG. Square photos look best.'; alert('Couldn’t upload the photo: ' + e.message); }
   };

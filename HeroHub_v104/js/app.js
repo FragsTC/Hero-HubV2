@@ -1665,31 +1665,46 @@ function hhAdminStartAssetLive(){
   });
 }
 try{window.hhAdminStopAssetLive=hhAdminStopAssetLive;}catch(e){}
+// The Admin Panel's numbers and lists as data (the React Admin page, src/admin, draws them while html.hq-radmin is
+// set; adminDashboardLoad below draws the legacy panel otherwise). Counts are numbers, or null when not known.
+async function adminDashboardData(){
+  if(!assetLatestData){await assetRender();}
+  var inventory=Object.values(assetBuildInventory());
+  var checked=inventory.filter(function(i){return i.status==='Checked Out';});
+  var repair=inventory.filter(function(i){return i.status==='Needs Repair';});
+  var unread=0;
+  try{
+    if(typeof window.hhAnnUnread==='function'&&window.annItems&&window.annItems.length)unread=+window.hhAnnUnread()||0;
+    else{
+    var ann=await hh51FetchJsonCached('ann','hub_announcements',30000);
+    var last=parseInt(localStorage.getItem('wh-ann-last')||'0');
+    unread=Object.values(ann||{}).filter(function(a){return (a.ts||0)>last&&!(a.expiresTs&&a.expiresTs<Date.now());}).length;
+    }
+  }catch(e){unread=null;}
+  var pending=null;
+  try{ if(typeof window.whTimeOffStats==='function'){pending=+window.whTimeOffStats().pending;} }catch(e){}
+  var activity=[];
+  try{activity=assetEntriesNewest().filter(function(e){return e.type!=='Debug';}).slice(0,7);}catch(e){}
+  return {checked:checked,repair:repair,unread:unread,pending:isNaN(pending)?null:pending,activity:activity,at:Date.now()};
+}
+window.adminDashboardData=adminDashboardData;
 async function adminDashboardLoad(){
+  if(document.documentElement.classList.contains('hq-radmin')){
+    if(hhAdminScreenOpen())hhAdminStartAssetLive();
+    try{window.hqAdminDash=await adminDashboardData();window.hqAdminDash.error=false;}
+    catch(e){console.error('Admin dashboard failed',e);window.hqAdminDash=Object.assign({},window.hqAdminDash||{},{error:true});}
+    try{document.dispatchEvent(new CustomEvent('hq:admin-changed'));}catch(e){}
+    return;
+  }
   if(!document.getElementById('admin-dashboard-section'))return;
   if(hhAdminScreenOpen())hhAdminStartAssetLive();
   try{
-    if(!assetLatestData){await assetRender();}
-    var inventory=Object.values(assetBuildInventory());
-    var checked=inventory.filter(function(i){return i.status==='Checked Out';});
-    var repair=inventory.filter(function(i){return i.status==='Needs Repair';});
+    var d=await adminDashboardData();
+    var checked=d.checked, repair=d.repair;
     adminDashSet('ad-assets-out',checked.length);
     adminDashSet('ad-assets-repair',repair.length);
-
-    var unread='0';
-    try{
-      if(typeof window.hhAnnUnread==='function'&&window.annItems&&window.annItems.length)unread=window.hhAnnUnread();
-      else{
-      var ann=await hh51FetchJsonCached('ann','hub_announcements',30000);
-      var last=parseInt(localStorage.getItem('wh-ann-last')||'0');
-      unread=Object.values(ann||{}).filter(function(a){return (a.ts||0)>last&&!(a.expiresTs&&a.expiresTs<Date.now());}).length;
-      }
-    }catch(e){unread='—';}
-    adminDashSet('ad-announcements',unread);
-
-    var pending='—';
-    try{ if(typeof window.whTimeOffStats==='function'){pending=window.whTimeOffStats().pending;} }catch(e){}
-    adminDashSet('ad-timeoff',pending);
+    adminDashSet('ad-announcements',d.unread==null?'—':d.unread);
+    adminDashSet('ad-timeoff',d.pending==null?'—':d.pending);
 
     var checkedEl=document.getElementById('ad-checked-list');
     if(checkedEl){
@@ -1701,7 +1716,7 @@ async function adminDashboardLoad(){
     }
     var activityEl=document.getElementById('ad-activity-list');
     if(activityEl){
-      var recent=assetEntriesNewest().filter(function(e){return e.type!=='Debug';}).slice(0,7);
+      var recent=d.activity;
       activityEl.innerHTML=recent.length?recent.map(function(e){return adminDashMiniRow((e.type||'Update')+', '+(e.tag||'No tag'), (e.employee||e.createdBy||'Unknown')+(e.date?', '+e.date:''), {text:e.status||'',cls:assetStatusClass(e.status||'Available')});}).join(''):adminDashEmpty('No asset activity yet.');
     }
   }catch(e){console.error('Admin dashboard failed',e);adminDashSet('ad-assets-out','—');adminDashSet('ad-assets-repair','—');}
@@ -3896,14 +3911,19 @@ document.addEventListener('DOMContentLoaded',function(){
   // that only managers and the employee themselves can read.
   function isAdmin(){try{var u=(typeof hh50GetUser==='function'?hh50GetUser():null)||window.authUser;var r=String((u&&u.role)||'').toLowerCase();return r==='admin'||r==='manager';}catch(e){return false;}}
   var PRIVATE_FIELDS=['emergencyName','emergencyPhone','emergencyRel','emergencyEmail'];
-  function setSync(txt,cls){var l=document.getElementById('emp-profile-sync-label'),d=document.getElementById('emp-profile-sync-dot');if(l)l.textContent=txt;if(d){d.className='sync-dot '+(cls||'loading');}}
+  // The React Team Directory (src/profiles) is on while html.hq-rprofiles is set: then empProfileRender draws nothing
+  // and fires 'hq:profiles-changed', and the page reads window.hqProfiles.
+  function reactOn(){return document.documentElement.classList.contains('hq-rprofiles');}
+  function changed(){try{document.dispatchEvent(new CustomEvent('hq:profiles-changed'));}catch(e){}}
+  var sync={text:'Loading employee profiles...',kind:'loading'};
+  function setSync(txt,cls){sync={text:txt,kind:cls||'loading'};var l=document.getElementById('emp-profile-sync-label'),d=document.getElementById('emp-profile-sync-dot');if(l)l.textContent=txt;if(d){d.className='sync-dot '+(cls||'loading');}if(reactOn())changed();}
   function initials(n){return String(n||'?').trim().split(/\s+/).slice(0,2).map(function(x){return x[0]||'';}).join('').toUpperCase()||'?';}
   function saveLocal(rows){try{localStorage.setItem('wh-employee-profiles',JSON.stringify(rows||[]));}catch(e){}}
   function loadLocal(){try{return JSON.parse(localStorage.getItem('wh-employee-profiles')||'[]')||[];}catch(e){return [];}}
   window.empProfileLoad=async function(){
     var local=loadLocal(); window.empProfileData=local.length?local:seed.slice();
     var grid=document.getElementById('emp-profile-grid');
-    if(!local.length&&window.authUser&&grid&&window.hhSkeleton)hhSkeleton(grid,6);else empProfileRender();
+    if(!local.length&&window.authUser&&grid&&window.hhSkeleton&&!reactOn())hhSkeleton(grid,6);else empProfileRender();
     if(!window.authUser)return;
     try{setSync('Syncing employee profiles...','loading');var data=await HubDB.getMap('hub_profiles');var priv={};try{priv=await HubDB.getMap('hub_profile_private');}catch(e){}var rows=Object.keys(data).map(function(k){var x=data[k]||{};x.id=x.id||k;var p=priv[x.id]||{};PRIVATE_FIELDS.forEach(function(f){if(p[f])x[f]=p[f];});return x;});
       // Everyone with a login shows up, even before anyone fills in their profile; Edit turns it into a full profile.
@@ -3915,6 +3935,7 @@ document.addEventListener('DOMContentLoaded',function(){
     catch(e){setSync('Offline profile cache loaded','error');empProfileRender();}
   };
   window.empProfileRender=function(){
+    if(reactOn()){changed();return;}
     var grid=document.getElementById('emp-profile-grid'); if(!grid)return;
     var q=(document.getElementById('emp-profile-search')||{}).value||''; q=q.toLowerCase().trim();
     var loc=(document.getElementById('emp-profile-location')||{}).value||'';
@@ -3941,7 +3962,14 @@ document.addEventListener('DOMContentLoaded',function(){
   window.empProfileOpenEditor=function(){var m=empProfilePromoteModal();if(m)m.style.display='flex';document.body.classList.add('emp-profile-modal-open');var e=document.getElementById('emp-profile-editor');if(e)e.style.display='block';if(window.hhFillTruckList)hhFillTruckList();['id','name','truck','hire','birthday','phone','email','emergency-name','emergency-phone','emergency-rel','emergency-email','photo','shirt','jacket','notes'].forEach(function(k){var el=document.getElementById('emp-profile-'+k);if(el)el.value='';});var rl=document.getElementById('emp-profile-role');if(rl)rl.value='Field Tech';if(window.empProfilePhotoPreview)empProfilePhotoPreview('','');document.querySelectorAll('#emp-profile-skills input').forEach(function(c){c.checked=false;});if(window.empProfileSelfMode)empProfileSelfMode(false);var loc=document.getElementById('emp-profile-loc');if(loc)loc.value='';var hv=document.getElementById('emp-profile-home-visibility');if(hv)hv.value='show';setTimeout(function(){var n=document.getElementById('emp-profile-name');if(n)n.focus();},50);};
   window.empProfileCloseEditor=function(){var e=document.getElementById('emp-profile-editor');if(e)e.style.display='none';var m=document.getElementById('emp-profile-editor-modal');if(m)m.style.display='none';document.body.classList.remove('emp-profile-modal-open');};
   window.empProfileEdit=function(id){var x=(window.empProfileData||[]).filter(function(r){return r.id===id;})[0];if(!x)return;empProfileOpenEditor();function v(k,val){var el=document.getElementById('emp-profile-'+k);if(el)el.value=val||'';}v('id',x.id);v('name',x.name);(function(){var sel=document.getElementById('emp-profile-role'),r=String(x.role||'').trim()||'Team Member';if(sel&&r&&![].some.call(sel.options,function(o){return o.value.toLowerCase()===r.toLowerCase();})){var o=document.createElement('option');o.value=r;o.textContent=r;sel.appendChild(o);}if(sel){var hit=[].filter.call(sel.options,function(o){return o.value.toLowerCase()===r.toLowerCase();})[0];sel.value=hit?hit.value:r;}})();v('truck',x.truck);if(window.hhFillTruckList)hhFillTruckList();v('hire',x.hireDate);v('birthday',x.birthday);v('phone',x.phone);v('email',x.email);v('emergency-name',x.emergencyName);v('emergency-phone',x.emergencyPhone);v('emergency-rel',x.emergencyRel);v('emergency-email',x.emergencyEmail);v('photo',x.photo);v('shirt',x.shirtSize);v('jacket',x.jacketSize);var sk=Array.isArray(x.skills)?x.skills:[];document.querySelectorAll('#emp-profile-skills input').forEach(function(c){c.checked=sk.indexOf(c.value)>=0;});if(window.empProfilePhotoPreview)empProfilePhotoPreview(x.photo,x.name);v('notes',x.notes);var loc=document.getElementById('emp-profile-loc');if(loc)loc.value=x.location||'';var hv=document.getElementById('emp-profile-home-visibility');if(hv)hv.value=x.homeVisibility||'show';};
-  window.empProfileSave=async function(){if(!isAdmin()&&!(window.empProfileIsMine&&empProfileIsMine((document.getElementById('emp-profile-id')||{}).value))){alert('You can only edit your own profile.');return;}var name=(document.getElementById('emp-profile-name')||{}).value||'';name=name.trim();if(!name){alert('Name is required.');return;}var id=(document.getElementById('emp-profile-id')||{}).value||'';id=id||name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')+'-'+Date.now();var rec={id:id,name:name,role:(document.getElementById('emp-profile-role')||{}).value||'Team Member',location:(document.getElementById('emp-profile-loc')||{}).value||'',truck:((document.getElementById('emp-profile-truck')||{}).value||'').trim(),staffId:(id.indexOf('login-')===0?id.slice(6):(((window.empProfileData||[]).filter(function(r){return r.id===id;})[0]||{}).staffId||'')),hireDate:(document.getElementById('emp-profile-hire')||{}).value||'',birthday:(document.getElementById('emp-profile-birthday')||{}).value||'',homeVisibility:(document.getElementById('emp-profile-home-visibility')||{}).value||'show',phone:(document.getElementById('emp-profile-phone')||{}).value||'',email:(document.getElementById('emp-profile-email')||{}).value||'',emergencyName:(document.getElementById('emp-profile-emergency-name')||{}).value||'',emergencyPhone:(document.getElementById('emp-profile-emergency-phone')||{}).value||'',emergencyRel:(document.getElementById('emp-profile-emergency-rel')||{}).value||'',emergencyEmail:((document.getElementById('emp-profile-emergency-email')||{}).value||'').trim(),photo:(document.getElementById('emp-profile-photo')||{}).value||'',skills:[].map.call(document.querySelectorAll('#emp-profile-skills input:checked'),function(c){return c.value;}),shirtSize:(document.getElementById('emp-profile-shirt')||{}).value||'',jacketSize:(document.getElementById('emp-profile-jacket')||{}).value||'',notes:(document.getElementById('emp-profile-notes')||{}).value||'',updatedAt:Date.now()};try{setSync('Saving profile...','loading');var pub=Object.assign({},rec);var pr={id:id};PRIVATE_FIELDS.forEach(function(f){pr[f]=pub[f]||'';delete pub[f];});await HubDB.put('hub_profiles',id,pub);await HubDB.put('hub_profile_private',id,pr);var rows=(window.empProfileData||[]).filter(function(x){return x.id!==id;});rows.push(rec);rows.sort(function(a,b){return String(a.name||'').localeCompare(String(b.name||''));});window.empProfileData=rows;saveLocal(rows);setSync('Profile saved','ok');empProfileCloseEditor();empProfileRender();}catch(e){alert('Could not save profile: '+e.message);setSync('Profile save failed','error');}};
+  window.empProfileSave=async function(){if(!isAdmin()&&!(window.empProfileIsMine&&empProfileIsMine((document.getElementById('emp-profile-id')||{}).value))){alert('You can only edit your own profile.');return;}var name=(document.getElementById('emp-profile-name')||{}).value||'';name=name.trim();if(!name){alert('Name is required.');return;}var id=(document.getElementById('emp-profile-id')||{}).value||'';id=id||name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')+'-'+Date.now();var rec={id:id,name:name,role:(document.getElementById('emp-profile-role')||{}).value||'Team Member',location:(document.getElementById('emp-profile-loc')||{}).value||'',truck:((document.getElementById('emp-profile-truck')||{}).value||'').trim(),staffId:(id.indexOf('login-')===0?id.slice(6):(((window.empProfileData||[]).filter(function(r){return r.id===id;})[0]||{}).staffId||'')),hireDate:(document.getElementById('emp-profile-hire')||{}).value||'',birthday:(document.getElementById('emp-profile-birthday')||{}).value||'',homeVisibility:(document.getElementById('emp-profile-home-visibility')||{}).value||'show',phone:(document.getElementById('emp-profile-phone')||{}).value||'',email:(document.getElementById('emp-profile-email')||{}).value||'',emergencyName:(document.getElementById('emp-profile-emergency-name')||{}).value||'',emergencyPhone:(document.getElementById('emp-profile-emergency-phone')||{}).value||'',emergencyRel:(document.getElementById('emp-profile-emergency-rel')||{}).value||'',emergencyEmail:((document.getElementById('emp-profile-emergency-email')||{}).value||'').trim(),photo:(document.getElementById('emp-profile-photo')||{}).value||'',skills:[].map.call(document.querySelectorAll('#emp-profile-skills input:checked'),function(c){return c.value;}),shirtSize:(document.getElementById('emp-profile-shirt')||{}).value||'',jacketSize:(document.getElementById('emp-profile-jacket')||{}).value||'',notes:(document.getElementById('emp-profile-notes')||{}).value||'',updatedAt:Date.now()};try{await saveRec(rec);empProfileCloseEditor();empProfileRender();}catch(e){alert('Could not save profile: '+e.message);}};
+  // Saves one profile (public part to hub_profiles, emergency contact to hub_profile_private) and puts it in the list.
+  // Throws when it couldn't. Used by the legacy editor above and the React one.
+  async function saveRec(rec){
+    var id=rec.id;
+    try{setSync('Saving profile...','loading');var pub=Object.assign({},rec);var pr={id:id};PRIVATE_FIELDS.forEach(function(f){pr[f]=pub[f]||'';delete pub[f];});await HubDB.put('hub_profiles',id,pub);await HubDB.put('hub_profile_private',id,pr);var rows=(window.empProfileData||[]).filter(function(x){return x.id!==id;});rows.push(rec);rows.sort(function(a,b){return String(a.name||'').localeCompare(String(b.name||''));});window.empProfileData=rows;saveLocal(rows);setSync('Profile saved','ok');if(reactOn())changed();return rec;}
+    catch(e){setSync('Profile save failed','error');throw e;}
+  }
   // Trash on a Team Directory row. Someone with a login: admins remove the person completely (login, profile, private
   // details, direct messages, group and project memberships; work records and uniform orders keep their name), via
   // the hub_delete_staff database function (admins only; not yourself, not the last admin). A profile with no login:
@@ -3969,18 +3997,43 @@ document.addEventListener('DOMContentLoaded',function(){
     bar.insertBefore(b,bar.firstChild);
   }
   (function(){var ed=window.empProfileEdit;if(typeof ed!=='function'||ed.__del)return;window.empProfileEdit=function(id){var r=ed.apply(this,arguments);try{empEditorDelete((window.empProfileData||[]).filter(function(q){return q.id===id;})[0]);}catch(e){}return r;};window.empProfileEdit.__del=true;})();
-  window.empStaffRemove=async function(uid,name){
-    if(!empIsRealAdmin()){alert('Only an admin can remove someone.');return;}
-    if(!await hqConfirm('Remove '+(name||'this person')+' from Hero HQ?\n\nTheir login, profile, contact and emergency details, and direct messages are deleted, and they can\u2019t sign in. Their past time off, inspections, quotes, upsells and uniform orders stay, under their name.\n\nThis can\u2019t be undone.'))return;
+  var REMOVE_TEXT=function(name){return 'Remove '+(name||'this person')+' from Hero HQ?\n\nTheir login, profile, contact and emergency details, and direct messages are deleted, and they can\u2019t sign in. Their past time off, inspections, quotes, upsells and uniform orders stay, under their name.\n\nThis can\u2019t be undone.';};
+  // Data only (no confirm, no alert): removes someone with a login completely. Throws when it couldn't.
+  async function removeStaff(uid,name){
     try{setSync('Removing '+(name||'person')+'...','loading');
       var res=await HubDB.client.rpc('hub_delete_staff',{p_user:uid});
       if(res.error)throw new Error(res.error.message||'Could not remove them.');
       window.empProfileData=(window.empProfileData||[]).filter(function(x){return empStaffIdOf(x)!==uid;});saveLocal(window.empProfileData);
       try{await HubDB.staff();}catch(e){}   // refresh the cached staff list so they don't reappear from it
       setSync((name||'Person')+' removed','ok');empProfileRender();
-    }catch(e){alert('Could not remove '+(name||'them')+': '+e.message);setSync('Remove failed','error');}
+    }catch(e){setSync('Remove failed','error');throw e;}
+  }
+  // Data only: deletes a profile that has no login. Throws when it couldn't.
+  async function removeProfile(id){
+    try{setSync('Deleting profile...','loading');await HubDB.remove('hub_profile_private',id);await HubDB.remove('hub_profiles',id);window.empProfileData=(window.empProfileData||[]).filter(function(x){return x.id!==id;});saveLocal(window.empProfileData);setSync('Profile deleted','ok');empProfileRender();}
+    catch(e){setSync('Profile delete failed','error');throw e;}
+  }
+  window.empStaffRemove=async function(uid,name){
+    if(!empIsRealAdmin()){alert('Only an admin can remove someone.');return;}
+    if(!await hqConfirm(REMOVE_TEXT(name)))return;
+    try{await removeStaff(uid,name);}catch(e){alert('Could not remove '+(name||'them')+': '+e.message);}
   };
-  window.empProfileDelete=async function(id){if(!isAdmin()){alert('Only admins and managers can delete profiles.');return;}if(!await hqConfirm('Delete this profile? Their contact and emergency details go too. This can\u2019t be undone.'))return;try{setSync('Deleting profile...','loading');await HubDB.remove('hub_profile_private',id);await HubDB.remove('hub_profiles',id);window.empProfileData=(window.empProfileData||[]).filter(function(x){return x.id!==id;});saveLocal(window.empProfileData);setSync('Profile deleted','ok');empProfileRender();}catch(e){alert('Could not delete profile: '+e.message);setSync('Profile delete failed','error');}};
+  window.empProfileDelete=async function(id){if(!isAdmin()){alert('Only admins and managers can delete profiles.');return;}if(!await hqConfirm('Delete this profile? Their contact and emergency details go too. This can\u2019t be undone.'))return;try{await removeProfile(id);}catch(e){alert('Could not delete profile: '+e.message);}};
+  // For the React Team Directory (src/profiles): the list, the sync line and the saves, read again on 'hq:profiles-changed'.
+  window.hqProfiles={
+    rows:function(){return window.empProfileData||[];},
+    sync:function(){return sync;},
+    load:function(){return window.empProfileLoad();},
+    save:saveRec,
+    removeStaff:removeStaff,
+    removeProfile:removeProfile,
+    removeText:REMOVE_TEXT,
+    staffIdOf:empStaffIdOf,
+    // What the delete button in the editor does for this row: 'staff' (remove the login too), 'profile', or ''.
+    deleteKind:function(x){if(!x)return '';var sid=empStaffIdOf(x);if(sid)return empIsRealAdmin()&&sid!==empMyUid()?'staff':'';return x.fromLogin?'':(isAdmin()?'profile':'');},
+    isMgr:isAdmin,
+    privateFields:PRIVATE_FIELDS.slice()
+  };
   document.addEventListener('DOMContentLoaded',function(){setTimeout(function(){if(document.getElementById('profiles'))empProfileLoad();},900);});
 document.addEventListener('keydown',function empProfileEscapeClose(ev){if(ev.key==='Escape'){var m=document.getElementById('emp-profile-editor-modal');if(m&&m.style.display!=='none'&&typeof empProfileCloseEditor==='function')empProfileCloseEditor();}});
   var hook=setInterval(function(){if(typeof window.goTo==='function'&&!window.goTo.__hh570Profiles){var prior=window.goTo;window.goTo=function(id){var res=prior.apply(this,arguments);if(id==='profiles')setTimeout(function(){empProfileLoad();empProfileRender();},80);return res;};window.goTo.__hh570Profiles=true;clearInterval(hook);}},100);
