@@ -608,8 +608,9 @@ function calcCustom() {
   const annual = m.g * gutters + m.e * ext + m.i * interior + m.h * hw;
   const disc = discounts[calcPlan];
   const cost = Math.round(annual * (1 - disc));
-  const deposit = Math.round(cost * 0.10);
-  const monthly = Math.round((cost - deposit) / 12);
+  // 10% down, the rest over 12 months; the down payment takes the rounding so down + 12 x monthly = the year exactly
+  const monthly = Math.round((cost - Math.round(cost * 0.10)) / 12);
+  const deposit = cost - 12 * monthly;
 
   updateTierDetail(calcPlan);
   document.getElementById('cr-annual').textContent = annual > 0 ? '$' + annual.toLocaleString() : '—';
@@ -617,6 +618,7 @@ function calcCustom() {
   document.getElementById('cr-deposit').textContent = annual > 0 ? '$' + deposit.toLocaleString() : '—';
   document.getElementById('cr-monthly').textContent = annual > 0 ? '$' + monthly.toLocaleString() : '—';
   if (typeof hcHero === 'function') hcHero();
+  if (typeof hcqRender === 'function') hcqRender();
 }
 
 function startOver() {
