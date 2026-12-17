@@ -124,8 +124,9 @@
       .sort(function(a, b){ return String(a.asset || a.tag).localeCompare(String(b.asset || b.tag)); });
   }
   function chosenTruck(){ return FO.truck === '__other' ? String(FO.otherTruck || '').trim() : FO.truck; }
-  // Where a tool is kept (the newest asset event with a location; js/field-tools.js sets it).
-  function location(item){ return window.hqAssetLocation ? window.hqAssetLocation(item) : ''; }
+  // Where a tool is kept (the newest asset event with a location; js/field-tools.js sets it). Not named `location`:
+  // that would hide window.location from this whole file, and the #asset=TAG sticker links read location.hash.
+  function toolLocation(item){ return window.hqAssetLocation ? window.hqAssetLocation(item) : ''; }
 
   // ---------- open / reset ----------
   function reset(mode){
@@ -453,7 +454,7 @@
       (gear.length ? '<div class="gr-chips" role="group" aria-label="Filter gear"><button type="button" class="fx-chip' + (!FO.gearCat ? ' on' : '') + '" aria-pressed="' + !FO.gearCat + '" onclick="foGearCat(\'\')">All <b>' + gear.length + '</b></button>' +
         Object.keys(GROUPS).filter(function(g){ return counts[g]; }).map(function(g){ return '<button type="button" class="fx-chip' + (FO.gearCat === g ? ' on' : '') + '" aria-pressed="' + (FO.gearCat === g) + '" onclick="foGearCat(\'' + g + '\')">' + ic(g === 'tool' ? 'tool' : g, 16) + esc(GROUPS[g]) + ' <b>' + counts[g] + '</b></button>'; }).join('') + '</div>' : '') +
       (gear.length ? '<div class="gr-list">' + shown.map(function(i){
-        var sel = !!FO.gear[i.tag], loc = location(i);
+        var sel = !!FO.gear[i.tag], loc = toolLocation(i);
         return '<label class="gr-row' + (sel ? ' on' : '') + '"><input type="checkbox" class="fo-gear-cb" value="' + esc(i.tag) + '"' + (sel ? ' checked' : '') + ' onchange="foToggleGear(this.value,this.checked)"><span class="gr-cb" aria-hidden="true">' + (sel ? ic('tick', 13) : '') + '</span><span class="gr-ic">' + ic(f.itemIcon(i), 22) + '</span><span><strong>' + esc(i.asset || i.tag) + '</strong><small>' + esc(i.tag) + ', ' + esc(i.condition || 'Good') + '</small></span><span class="r">' + esc(loc) + '</span></label>';
       }).join('') + (shown.length ? '' : '<div class="fx-empty">No gear matches.</div>') + '</div>' : '<div class="gr-list"><div class="fx-empty"><strong>No gear is available right now</strong>Everything is checked out or in repair.</div></div>');
   }
@@ -715,7 +716,7 @@
     insp: function(){ return FO.insp; },
     loaded: function(){ return FO.loaded; },
     trucks: trucks, truckState: truckState, lastReading: lastReading, startToday: startToday, openShift: openShift,
-    onTruck: onTruck, availableGear: availableGear, myGear: myGear, inventory: inventory, usual: usual, location: location,
+    onTruck: onTruck, availableGear: availableGear, myGear: myGear, inventory: inventory, usual: usual, location: toolLocation,
     readings: function(t){ return F() ? F().readings(FO.pw, FO.insp, t) : []; },
     plate: plateOf, groupOf: groupOf, GROUPS: GROUPS, HOURS_MAX: HOURS_MAX, isMgr: isMgr,
     mine: function(rec, person){ return mine(rec, person); },
@@ -760,7 +761,9 @@
       if(!canSee('assets')){ hhToast('That’s an asset sticker, but your role can’t open Assets. Ask a manager.', 'error'); return; }
       window.goTo('assets');
       if(!assetLatestData || !Object.keys(assetLatestData).length){ try{ assetLatestData = await HubDB.getMap('hub_asset_events'); }catch(e){} }
-      openSheet(tag);
+      // The React Equipment page (src/assets) opens the tool in its own sheet.
+      if(document.documentElement.classList.contains('hq-rassets') && typeof window.hqAssetsQr === 'function') window.hqAssetsQr(tag);
+      else openSheet(tag);
     }finally{ qrBusy = false; }
   }
   function resolveTag(tag){
@@ -823,17 +826,40 @@
     renderSheet(false);
     pwShowToast('✓ ' + msg, 'green');
   }
+  // The scanned-sticker saves with no screen attached (the React Equipment page calls these too):
+  //   foQrData.checkOut(tag) · foQrData.checkIn(tag) · foQrData.damage(tag, notes, files)
+  // Each resolves to the saved event; a missing note throws an Error with .plain = true.
+  function plain(m){ var e = new Error(m); e.plain = true; return e; }
+  function qrItem(tag){ var t = resolveTag(String(tag || '').toUpperCase()), item = t ? inventory()[t] : null; if(!item) throw plain('That tool wasn’t found. Refresh and try again.'); return item; }
+  window.foQrData = {
+    resolve: resolveTag,
+    checkOut: async function(tag){
+      var item = qrItem(tag), prev = item.status === 'Checked Out' ? item.employee : '';
+      var e = qrEvent('Check Out', item, { status: 'Checked Out', condition: item.condition || 'Good', notes: 'Scanned QR' + (prev ? ', taken over from ' + prev : '') });
+      await assetSaveEntry(e); return e;
+    },
+    checkIn: async function(tag){
+      var item = qrItem(tag), broken = item.status === 'Needs Repair';
+      var e = qrEvent('Check In', item, { status: broken ? 'Needs Repair' : 'Available', condition: broken ? (item.condition || 'Damaged') : (item.condition && !/repair|damaged|missing/i.test(item.condition) ? item.condition : 'Good'), employee: item.employee || me().username, notes: 'Scanned QR' + (norm(item.employee) !== norm(me().username) ? ', checked in by ' + me().username : '') });
+      await assetSaveEntry(e); return e;
+    },
+    damage: async function(tag, notes, files){
+      var item = qrItem(tag); notes = String(notes || '').trim();
+      if(!notes) throw plain('Say what’s wrong so it can be fixed.');
+      var id = HubDB.newId(), up = files && files.length ? await assetUploadList(files, id, item.tag) : [];
+      var e = qrEvent('Maintenance', item, { id: id, status: 'Needs Repair', condition: 'Damaged', notes: 'Damage reported: ' + notes, files: up, employee: item.employee || me().username, damageReport: true });
+      await assetSaveEntry(e); return e;
+    }
+  };
   window.foQrCheckOut = async function(){
     var item = inventory()[qrTag]; if(!item) return;
-    var prev = item.status === 'Checked Out' ? item.employee : '';
-    try{ await assetSaveEntry(qrEvent('Check Out', item, { status: 'Checked Out', condition: item.condition || 'Good', notes: 'Scanned QR' + (prev ? ', taken over from ' + prev : '') })); }
+    try{ await window.foQrData.checkOut(qrTag); }
     catch(e){ alert('Couldn’t check it out: ' + e.message); return; }
     await afterQr((item.asset || item.tag) + ' checked out to you');
   };
   window.foQrCheckIn = async function(){
     var item = inventory()[qrTag]; if(!item) return;
-    var broken = item.status === 'Needs Repair';
-    try{ await assetSaveEntry(qrEvent('Check In', item, { status: broken ? 'Needs Repair' : 'Available', condition: broken ? (item.condition || 'Damaged') : (item.condition && !/repair|damaged|missing/i.test(item.condition) ? item.condition : 'Good'), employee: item.employee || me().username, notes: 'Scanned QR' + (norm(item.employee) !== norm(me().username) ? ', checked in by ' + me().username : '') })); }
+    try{ await window.foQrData.checkIn(qrTag); }
     catch(e){ alert('Couldn’t check it in: ' + e.message); return; }
     await afterQr((item.asset || item.tag) + ' checked in');
   };
@@ -841,11 +867,11 @@
     var item = inventory()[qrTag]; if(!item) return;
     var notes = ((document.getElementById('fo-dmg-notes') || {}).value || '').trim();
     if(!notes){ alert('Say what’s wrong so it can be fixed.'); return; }
-    var id = HubDB.newId(), files = [];
-    try{ files = await assetUploadFiles('fo-dmg-photo', id, item.tag, 'fo-dmg-progress'); }
-    catch(e){ alert('Couldn’t upload the photo: ' + e.message); return; }
-    try{ await assetSaveEntry(qrEvent('Maintenance', item, { id: id, status: 'Needs Repair', condition: 'Damaged', notes: 'Damage reported: ' + notes, files: files, employee: item.employee || me().username, damageReport: true })); }
-    catch(e){ alert('Couldn’t save the report: ' + e.message); return; }
+    var input = document.getElementById('fo-dmg-photo'), files = input && input.files ? Array.from(input.files) : [];
+    var prog = document.getElementById('fo-dmg-progress'); if(prog && files.length) prog.textContent = 'Uploading…';
+    try{ await window.foQrData.damage(qrTag, notes, files); }
+    catch(e){ if(prog) prog.textContent = ''; alert('Couldn’t save the report: ' + e.message); return; }
+    if(prog) prog.textContent = '';
     await afterQr('Damage reported for ' + (item.asset || item.tag));
   };
 

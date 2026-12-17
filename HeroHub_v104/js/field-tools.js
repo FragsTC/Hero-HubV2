@@ -130,7 +130,7 @@
   var heroLast = null;
   function segOn(){ var rq = $('asset-requests'); if(rq && rq.style.display === 'block') return 2; var a = $('asset-all'); if(a && a.style.display === 'none') return -1; return FT.mine ? 1 : 0; }
   function heroRender(){
-    if(!window.hqHero) return;
+    if(!window.hqHero || document.documentElement.classList.contains('hq-rassets')) return;
     var body = document.querySelector('#assets .tool-body'), tabs = $('asset-tabs'); if(!body) return;
     var h = $('gx-eq-hero');
     if(!h){ h = document.createElement('div'); h.id = 'gx-eq-hero'; body.insertBefore(h, tabs || body.firstChild); }
@@ -193,7 +193,7 @@
     return window.HHScan ? { label: 'Scan tool', icon: 'qr-code', run: function(){ HHScan.open('sheet'); } } : null;
   };
   var fabSet = '';
-  function fabPaint(){ var f = window.hqAssetsFab(), k = f ? f.label : ''; if(k === fabSet || !window.hhFab) return; fabSet = k; var rq = $('asset-requests'); if(rq && rq.style.display === 'block') return; window.hhFab('assets', f); }
+  function fabPaint(){ if(document.documentElement.classList.contains('hq-rassets')) return; var f = window.hqAssetsFab(), k = f ? f.label : ''; if(k === fabSet || !window.hhFab) return; fabSet = k; var rq = $('asset-requests'); if(rq && rq.style.display === 'block') return; window.hhFab('assets', f); }
   function detailHtml(i){
     var h = (i.history || []).slice(-6).reverse();
     return '<div class="tl-detail" id="fd-tl-d-' + esc(i.tag) + '">' + (i.notes ? '<div>' + esc(i.notes) + '</div>' : '') +
@@ -278,7 +278,7 @@
   // ---------- render ----------
   function root(){ return $('asset-all'); }
   function render(){
-    var r = root(); if(!r || !F()) return;
+    var r = root(); if(!r || !F() || reactOn()) return;
     F().watch(r);
     heroRender(); fabPaint();
     if(!$('fd-tl-grid')) shell(r);
@@ -356,6 +356,43 @@
     return Object.assign({ id: Date.now() + '-' + Math.random().toString(36).slice(2), tag: i.tag, asset: i.asset || '', category: i.category || 'Other', date: assetToday(),
       lastService: i.lastService || '', nextService: i.nextService || '', serviceInterval: i.serviceInterval || '', hours: i.hours || '', ts: Date.now(), createdBy: assetCurrentUserName() }, extra);
   }
+  // Check a tool out or back in, with no screen attached (the React Equipment page calls this too).
+  // o: { tag, mode: 'out' | 'return', who, cond, truck, note, files: [File] }. Returns the saved event.
+  function plain(m){ var e = new Error(m); e.plain = true; return e; }
+  async function saveMove(o){
+    var i = inv()[String(o.tag || '').toUpperCase()]; if(!i) throw plain('That tool wasn’t found. Refresh and try again.');
+    var cond = o.cond || 'Good', note = String(o.note || '').trim();
+    if(o.mode === 'return' && cond !== 'Good' && !note) throw plain('Add a note about what’s wrong.');
+    if(o.mode === 'out' && i.status !== 'Available' && i.status !== 'On Truck') throw plain(i.tag + ' isn’t available right now.');
+    var e;
+    if(o.mode === 'out'){
+      var who = mgr() ? (o.who || me().username) : me().username, sid = '';
+      if(norm(who) === norm(me().username)) sid = me().uid || '';
+      else { var s = (window.fieldStaffCache || []).filter(function(r){ return norm(r.display_name) === norm(who); })[0]; if(s) sid = s.user_id; }
+      e = baseEvent(i, { type: 'Check Out', status: 'Checked Out', employee: who, condition: cond, notes: note, files: [] });
+      if(sid) e.staff_id = sid;
+      if(o.truck) e.goingOn = o.truck;
+    }else{
+      var bad = cond === 'Poor' || cond === 'Needs Repair';
+      e = baseEvent(i, { type: 'Check In', status: bad ? 'Needs Repair' : 'Available', employee: i.employee || '', condition: cond, notes: note, files: [] });
+    }
+    if(o.files && o.files.length) e.files = await assetUploadList(o.files, e.id, i.tag);
+    await assetSaveEntry(e);
+    return e;
+  }
+  // Managers: where a tool is kept (an Edit Asset entry that repeats its details and adds location).
+  async function saveLocation(tag, v){
+    if(!mgr()) throw plain('Only managers can change where a tool is kept.');
+    var i = inv()[String(tag || '').toUpperCase()]; if(!i) throw plain('That tool wasn’t found. Refresh and try again.');
+    v = String(v || '').trim(); if(!v) throw plain('Type where it’s kept.');
+    var e = baseEvent(i, { id: 'asset-edit-' + Date.now(), type: 'Edit Asset', status: i.status || 'Available', employee: i.employee || '', condition: i.condition || 'Good', notes: i.notes || '', location: v });
+    await assetSaveEntry(e);
+    return e;
+  }
+  window.fdToolsData = { save: saveMove, setLocation: saveLocation, lastOf: lastOf, isMe: isMe, mine: function(){ return mine(); }, items: function(){ return items(); },
+    todaysTruck: function(pw){ var keep = FT.pw; FT.pw = pw || []; try{ return todaysTruck(); } finally { FT.pw = keep; } } };
+  // While the React Equipment page is on (html.hq-rassets, src/assets/mode.js) this file draws nothing.
+  function reactOn(){ return document.documentElement.classList.contains('hq-rassets'); }
   window.fdToolsSubmit = async function(){
     if(FT.busy) return;
     var i = inv()[FT.sel]; if(!i) return;
@@ -364,20 +401,8 @@
     if(FT.mode === 'out' && i.status !== 'Available' && i.status !== 'On Truck'){ hhToast(i.tag + ' isn’t available right now.', 'error'); return; }
     FT.busy = true; if(btn){ btn.disabled = true; btn.textContent = 'Saving…'; }
     try{
-      var e;
-      if(FT.mode === 'out'){
-        var who = mgr() ? (FT.who || me().username) : me().username, sid = '';
-        if(norm(who) === norm(me().username)) sid = me().uid || '';
-        else { var s = (window.fieldStaffCache || []).filter(function(r){ return norm(r.display_name) === norm(who); })[0]; if(s) sid = s.user_id; }
-        e = baseEvent(i, { type: 'Check Out', status: 'Checked Out', employee: who, condition: FT.cond, notes: FT.note || '', files: [] });
-        if(sid) e.staff_id = sid;
-        if(FT.truck) e.goingOn = FT.truck;
-      }else{
-        var bad = FT.cond === 'Poor' || FT.cond === 'Needs Repair';
-        e = baseEvent(i, { type: 'Check In', status: bad ? 'Needs Repair' : 'Available', employee: i.employee || '', condition: FT.cond, notes: String(FT.note || '').trim(), files: [] });
-      }
-      if($('fd-tl-file') && $('fd-tl-file').files && $('fd-tl-file').files.length) e.files = await assetUploadFiles('fd-tl-file', e.id, i.tag, '');
-      await assetSaveEntry(e);
+      var fl = $('fd-tl-file') && $('fd-tl-file').files ? Array.from($('fd-tl-file').files) : [];
+      var e = await saveMove({ tag: i.tag, mode: FT.mode, who: FT.who, cond: FT.cond, truck: FT.truck, note: FT.note, files: fl });
       (window.pwShowToast || hhToast)(FT.mode === 'out' ? '✓ ' + i.tag + ' checked out to ' + e.employee + (e.goingOn ? ', ' + e.goingOn : '') : '✓ ' + i.tag + ' returned' + (e.status === 'Needs Repair' ? ', flagged for repair' : ''), 'green');
       FT.sel = ''; FT.busy = false;
       try{ assetRenderAll(); }catch(x){ render(); }
@@ -402,7 +427,7 @@
       var v = $('fd-loc-in').value.trim(); if(!v){ $('fd-loc-in').focus(); return; }
       var sb = d.querySelector('[type=submit]'); sb.disabled = true;
       try{
-        await assetSaveEntry(baseEvent(i, { id: 'asset-edit-' + Date.now(), type: 'Edit Asset', status: i.status || 'Available', employee: i.employee || '', condition: i.condition || 'Good', notes: i.notes || '', location: v }));
+        await saveLocation(i.tag, v);
         truckCloseDialog(d); (window.pwShowToast || hhToast)('✓ ' + i.tag + ' is kept at ' + v, 'green'); assetRenderAll();
       }catch(err){ sb.disabled = false; hhNotice('Couldn’t save the location: ' + (err && err.message || '')); }
     };

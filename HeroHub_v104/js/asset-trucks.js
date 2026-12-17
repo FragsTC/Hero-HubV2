@@ -24,6 +24,35 @@
     return m;
   }
 
+  // With no screen attached (the React Equipment page calls these): the truck list, who drives each, and the two saves.
+  function base(item, tag){ return { tag: tag, asset: item.asset || '', category: item.category || 'Other', condition: item.condition || 'Good', date: assetToday(),
+    lastService: item.lastService || '', nextService: item.nextService || '', serviceInterval: item.serviceInterval || '', hours: item.hours || '', ts: Date.now(), createdBy: assetCurrentUserName() }; }
+  function plain(m){ var e = new Error(m); e.plain = true; return e; }
+  function find(tag){
+    if(typeof assetCanManageAssignments === 'function' && !assetCanManageAssignments()) throw plain('Only managers can assign tools to trucks.');
+    var item = assetBuildInventory()[tag]; if(!item) throw plain('That tool wasn’t found. Refresh and try again.');
+    return item;
+  }
+  window.assetTruckData = {
+    names: function(){ return truckNames(assetBuildInventory()); },
+    drivers: drivers,
+    // Puts the tool on a truck. Returns the saved event.
+    assign: async function(tag, truck, note){
+      tag = String(tag || '').toUpperCase(); truck = String(truck || '').trim(); note = String(note || '').trim();
+      var item = find(tag); if(!truck) throw plain('Pick a truck.');
+      var e = Object.assign(base(item, tag), { id: 'asset-truck-' + Date.now(), type: 'Assign Truck', status: 'On Truck', truck: truck, employee: '',
+        notes: note || ('Assigned to ' + truck + (item.status === 'Checked Out' && item.employee ? ' (checked in from ' + item.employee + ')' : '')) });
+      await assetSaveEntry(e); return e;
+    },
+    // Takes it off its truck, back to Available.
+    takeOff: async function(tag, note){
+      tag = String(tag || '').toUpperCase(); note = String(note || '').trim();
+      var item = find(tag), cur = item.truck || 'the truck';
+      var e = Object.assign(base(item, tag), { id: 'asset-truck-' + Date.now(), type: 'Check In', status: 'Available', employee: '', truck: '', notes: 'Taken off ' + cur + (note ? ': ' + note : '') });
+      await assetSaveEntry(e); return e;
+    }
+  };
+
   window.assetOpenTruckPanel = function(tag){
     if(typeof assetCanManageAssignments === 'function' && !assetCanManageAssignments()){ hhNotice('Only managers can assign tools to trucks.'); return; }
     tag = String(tag || '').toUpperCase();
@@ -55,14 +84,12 @@
       d.querySelectorAll('.at-truck').forEach(function(l){ l.classList.toggle('is-on', l.querySelector('input').checked); });
       var o = $('at-other'); o.hidden = r.value !== '__other' || !r.checked; if(!o.hidden) o.focus();
     }; });
-    var base = function(){ return { tag: tag, asset: item.asset || '', category: item.category || 'Other', condition: item.condition || 'Good', date: assetToday(),
-      lastService: item.lastService || '', nextService: item.nextService || '', serviceInterval: item.serviceInterval || '', hours: item.hours || '', ts: Date.now(), createdBy: assetCurrentUserName() }; };
     var busy = function(b, on, label){ if(!b) return; b.disabled = on; if(label) b.textContent = label; };
     var off = d.querySelector('[data-off]');
     if(off) off.onclick = async function(){
       busy(off, true, 'Saving…');
       try{
-        await assetSaveEntry(Object.assign(base(), { id: 'asset-truck-' + Date.now(), type: 'Check In', status: 'Available', employee: '', truck: '', notes: 'Taken off ' + cur + ($('at-note').value.trim() ? ': ' + $('at-note').value.trim() : '') }));
+        await window.assetTruckData.takeOff(tag, $('at-note').value);
         close(); assetRenderAll(); hhNotice(tag + ' is off ' + cur + ' and back to Available.', 'success');
       }catch(e){ busy(off, false, 'Take off ' + cur); var er = $('at-err'); er.textContent = 'That didn’t save. Check your signal and try again.'; er.hidden = false; }
     };
@@ -76,8 +103,7 @@
       var btn = d.querySelector('[data-save]'); busy(btn, true, 'Saving…');
       var note = $('at-note').value.trim();
       try{
-        await assetSaveEntry(Object.assign(base(), { id: 'asset-truck-' + Date.now(), type: 'Assign Truck', status: 'On Truck', truck: truck, employee: '',
-          notes: note || ('Assigned to ' + truck + (item.status === 'Checked Out' && item.employee ? ' (checked in from ' + item.employee + ')' : '')) }));
+        await window.assetTruckData.assign(tag, truck, note);
         close(); assetRenderAll(); hhNotice(tag + ' is now on ' + truck + '.', 'success');
       }catch(ex){ busy(btn, false, 'Assign to truck'); er.textContent = 'That didn’t save. Check your signal and try again.'; er.hidden = false; }
     };
