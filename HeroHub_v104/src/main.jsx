@@ -42,6 +42,12 @@ function startHome() {
   }).catch(e => console.warn('Hero HQ: the new Home did not load; the previous Home is showing', e));
 }
 
+// The project flow (Workspace > Projects) loads the same way: on its own, after the shell.
+function startFlow() {
+  import('./flow/index.jsx').then(flow => { shell.flow = flow.startFlow(); })
+    .catch(e => console.warn('Hero HQ: the project flow did not load; the project list is showing', e));
+}
+
 function start() {
   try {
     if (!hubdbReady()) console.warn('Hero HQ: the React shell started before HubDB was ready');
@@ -57,6 +63,7 @@ function start() {
     createRoot(el).render(<Shell />);
     shell.ready = true;
     startHome();
+    startFlow();
   } catch (e) {
     shell.error = e;
     console.warn('Hero HQ: the React shell did not start; the rest of the app keeps running', e);

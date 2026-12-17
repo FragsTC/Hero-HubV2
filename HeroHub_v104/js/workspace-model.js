@@ -171,7 +171,7 @@
     }).sort(function(a, b){ return a.title.localeCompare(b.title); });
   }
 
-  var api = { bucketOf: bucketOf, toTasks: toTasks, sortTasks: sortTasks, topTask: topTask, newFor: newFor,
+  var api = { bucketOf: bucketOf, toTasks: toTasks, sortTasks: sortTasks, topTask: topTask, newFor: newFor, describe: describe,
     weekLanes: weekLanes, lateBefore: lateBefore, doneThisWeek: doneThisWeek, projectStats: projectStats, toProjects: toProjects, goalRows: goalRows,
     weekStartOf: weekStartOf, addDays: addDays, ymd: ymd, isDoneGroup: isDoneGroup, PRI_NAMES: PRI_NAMES };
   if(typeof module === 'object' && module.exports) module.exports = api;

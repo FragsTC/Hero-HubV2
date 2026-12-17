@@ -317,6 +317,13 @@
   // Create (p_id null) or update a project channel; returns its id.
   D.rpcs.hub_project_save = function(args, ctx){
     args = args || {}; var name = String(args.p_name || '').trim(); if(!name) fail('Give the project a name.');
+    // The Workspace's projects (hub_projects) share this name on the server; that call carries an owner.
+    if('p_owner' in args){
+      var wp = tbl(ctx, 'hub_projects'), w = args.p_id ? wp.filter(function(x){ return x.id === args.p_id; })[0] : null;
+      if(!w){ w = { id: ctx.id(), created_by: meOf(ctx).user_id, created_at: stamp() }; wp.push(w); }
+      w.name = name.slice(0, 80); w.owner = args.p_owner || meOf(ctx).user_id; w.members = args.p_members || []; w.due = args.p_due || null; w.status = args.p_status || 'active'; w.updated_at = stamp();
+      return w.id;
+    }
     var status = args.p_status === 'archived' ? 'archived' : 'active', rows = tbl(ctx, 'hub_chat_projects');
     var p = args.p_id ? rows.filter(function(x){ return x.id === args.p_id; })[0] : null;
     if(p){
