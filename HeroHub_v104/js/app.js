@@ -418,16 +418,19 @@ function pwShowToast(msg,color){
 // HERO CLUB (from sales tool)
 // ═══════════════════════════
 
+// Current prices, from the Hero Club door hanger and the sign-up site (heroclub-membership.netlify.app, Dec 2026).
+// Each plan is a 12-month agreement: a down payment, then 12 monthly payments; yearly = down payment + 12 x monthly.
+const HC_EXTRAS = ['Free gutter inspection', 'Free screen detailing', '$100 gift certificate to give a friend or family member', 'First-in-line scheduling'];
 const PLANS = {
   small: {
-    bronze: { visits:2, value:815, discount:0.12, discountedValue:718, monthly:54, deposit:70, services:['2 gutter cleanings','1 exterior window cleaning','1 house washing'], extras:[], addonDiscount:'10%' },
-    silver: { visits:3, value:1240, discount:0.14, discountedValue:1068, monthly:80, deposit:108, services:['3 gutter cleanings','2 exterior window cleanings','1 interior window cleaning','1 house washing'], extras:['Free gutter inspection','Free screen detailing'], addonDiscount:'15%' },
-    gold:   { visits:4, value:2130, discount:0.22, discountedValue:1668, monthly:125, deposit:168, services:['4 gutter cleanings','4 exterior window cleanings','2 interior window cleanings','2 house washings'], extras:['Free gutter inspection','Free screen detailing'], addonDiscount:'20%' }
+    bronze: { visits:2, yearly:815,  monthly:61,  deposit:83,  services:['2 gutter cleanings','1 exterior window cleaning','1 house washing'], extras:['First-in-line scheduling'], addonDiscount:'5%' },
+    silver: { visits:3, yearly:1240, monthly:93,  deposit:124, services:['3 gutter cleanings','2 exterior window cleanings','1 interior window cleaning','1 house washing'], extras:HC_EXTRAS, addonDiscount:'10%' },
+    gold:   { visits:4, yearly:2130, monthly:160, deposit:210, services:['4 gutter cleanings','4 exterior window cleanings','2 interior window cleanings','2 house washings'], extras:HC_EXTRAS, addonDiscount:'15%' }
   },
   medium: {
-    bronze: { visits:2, value:1000, discount:0.05, discountedValue:948, monthly:71, deposit:96, services:['2 gutter cleanings','1 exterior window cleaning','1 house washing'], extras:[], addonDiscount:'10%' },
-    silver: { visits:3, value:1650, discount:0.13, discountedValue:1428, monthly:107, deposit:144, services:['3 gutter cleanings','2 exterior window cleanings','1 interior window cleaning','1 house washing'], extras:['Free gutter inspection','Free screen detailing'], addonDiscount:'15%' },
-    gold:   { visits:4, value:2900, discount:0.22, discountedValue:2268, monthly:170, deposit:228, services:['4 gutter cleanings','4 exterior window cleanings','2 interior window cleanings','2 house washings'], extras:['Free gutter inspection','Free screen detailing'], addonDiscount:'20%' }
+    bronze: { visits:2, yearly:1000, monthly:75,  deposit:100, services:['2 gutter cleanings','1 exterior window cleaning','1 house washing'], extras:['First-in-line scheduling'], addonDiscount:'5%' },
+    silver: { visits:3, yearly:1650, monthly:124, deposit:162, services:['3 gutter cleanings','2 exterior window cleanings','1 interior window cleaning','1 house washing'], extras:HC_EXTRAS, addonDiscount:'10%' },
+    gold:   { visits:4, yearly:2900, monthly:218, deposit:284, services:['4 gutter cleanings','4 exterior window cleanings','2 interior window cleanings','2 house washings'], extras:HC_EXTRAS, addonDiscount:'15%' }
   }
 };
 
@@ -471,8 +474,6 @@ function renderPlans(size) {
   ['bronze','silver','gold'].forEach(tier => {
     const p = PLANS[size][tier];
     const m = PLAN_META[tier];
-    const savings = p.value - p.discountedValue;
-    const pct = Math.round(p.discount * 100);
     const isSelected = selectedPlan === tier;
     grid.innerHTML += `
       <div class="plan-card ${m.popular ? 'featured' : ''} ${isSelected ? 'selected' : ''}" id="card-${tier}" onclick="selectPlan('${tier}')">
@@ -485,19 +486,19 @@ function renderPlans(size) {
           <div class="price-block">
             <div class="monthly-label">Monthly payment</div>
             <div class="monthly-price"><sup>$</sup>${p.monthly}</div>
-            <div class="after-deposit">after $${p.deposit} deposit</div>
+            <div class="after-deposit">after $${p.deposit} down payment</div>
           </div>
           <div class="divider"></div>
           <div class="price-details">
-            <div class="price-row"><span class="lbl">Retail value</span><span class="val muted">$${p.value.toLocaleString()}</span></div>
-            <div class="price-row"><span class="lbl">Plan discount</span><span class="val green">–${pct}% ($${savings})</span></div>
-            <div class="price-row"><span class="lbl">Annual cost</span><span class="val">$${p.discountedValue.toLocaleString()}</span></div>
+            <div class="price-row"><span class="lbl">Down payment</span><span class="val">$${p.deposit}</span></div>
+            <div class="price-row"><span class="lbl">12 monthly payments</span><span class="val">$${p.monthly}</span></div>
+            <div class="price-row"><span class="lbl">Year total</span><span class="val">$${p.yearly.toLocaleString()}</span></div>
           </div>
           <div class="divider"></div>
           <ul class="services-list">
             ${p.services.map(s => `<li>${s}</li>`).join('')}
             ${p.extras.map(e => `<li class="extra">${e}</li>`).join('')}
-            <li class="extra">${m.label === 'Bronze' ? '10' : m.label === 'Silver' ? '15' : '20'}% off add-on services</li>
+            <li class="extra">${p.addonDiscount} off add-on services</li>
           </ul>
           <div class="select-check">
             <button class="select-btn">${isSelected ? '✓ Selected' : 'Select this plan'}</button>
@@ -516,18 +517,16 @@ function selectPlan(tier) {
 function showSummary(tier) {
   const p = PLANS[selectedSize][tier];
   const m = PLAN_META[tier];
-  const savings = p.value - p.discountedValue;
-  const pct = Math.round(p.discount * 100);
   const sizeLabels = { small: 'Small home (under 2,500 sq ft)', medium: 'Medium home (2,501–3,500 sq ft)' };
 
   document.getElementById('summaryPlanName').innerHTML = `${m.label} <span class="tier-badge ${m.badgeClass}">Hero Club</span>`;
   document.getElementById('summaryHomeSize').textContent = sizeLabels[selectedSize];
   document.getElementById('summaryMonthly').innerHTML = `<sup>$</sup>${p.monthly}`;
-  document.getElementById('summaryDeposit').textContent = `$${p.deposit} deposit to start`;
+  document.getElementById('summaryDeposit').textContent = `after the $${p.deposit} down payment`;
   document.getElementById('summaryVisits').textContent = p.visits;
-  document.getElementById('summaryRetail').textContent = `$${p.value.toLocaleString()}`;
-  document.getElementById('summarySavings').textContent = `$${savings}`;
-  document.getElementById('summaryDiscount').textContent = `${pct}% savings`;
+  document.getElementById('summaryRetail').textContent = `$${p.yearly.toLocaleString()}`;
+  document.getElementById('summarySavings').textContent = p.addonDiscount;
+  document.getElementById('summaryDiscount').textContent = 'off add-on services';
 
   const allServices = [...p.services, ...p.extras, `${p.addonDiscount} off any add-on service`];
   document.getElementById('servicesList').innerHTML = allServices.map((s, i) => `
@@ -538,22 +537,22 @@ function showSummary(tier) {
 
   const pitchMap = {
     bronze: [
-      `At $${p.monthly}/month, that's less than a single service call every 6 months.`,
-      `They save $${savings} compared to booking everything separately.`,
-      `Gutters done twice a year — no reminders needed, it's all handled.`,
-      `10% off any extras they want to add throughout the year.`
+      `$${p.monthly}/month after the $${p.deposit} down payment covers gutters, windows and a house wash for the year.`,
+      `Gutters done twice a year, no reminders needed. We handle the scheduling.`,
+      `First-in-line scheduling when the calendar fills up.`,
+      `${p.addonDiscount} off any extras they add during the year.`
     ],
     silver: [
-      `Best value plan — $${p.monthly}/month covers ${p.visits} full service visits.`,
-      `Saves $${savings} a year off retail, plus free gutter inspection and screen detailing.`,
-      `Interior and exterior windows included — covered inside and out.`,
-      `15% discount any time they want something extra done.`
+      `Most popular plan: $${p.monthly}/month covers ${p.visits} full service visits.`,
+      `Free gutter inspection and screen detailing are included.`,
+      `Interior and exterior windows covered, plus a $100 gift certificate to give a friend or family member.`,
+      `${p.addonDiscount} off any extras, and first-in-line scheduling.`
     ],
     gold: [
-      `Full coverage, four times a year — their home is always looking its best.`,
-      `They're saving $${savings} compared to booking everything individually.`,
-      `Two interior cleanings, two house washings, four gutter cleanings — nothing gets missed.`,
-      `At $${p.monthly}/month that's roughly $${Math.round(p.monthly / 4)} a week for a fully maintained home.`
+      `Full coverage, four times a year. Their home always looks its best.`,
+      `Two interior cleanings, two house washings, four gutter cleanings. Nothing gets missed.`,
+      `A $100 gift certificate to give, first-in-line scheduling and ${p.addonDiscount} off extras.`,
+      `At $${p.monthly}/month that's about $${Math.round(p.monthly * 12 / 52)} a week for a fully maintained home.`
     ]
   };
 
@@ -566,16 +565,16 @@ function showSummary(tier) {
 
 const TIER_DETAILS = {
   bronze: {
-    title: 'Bronze — 10% Discount',
-    visits: ['2 Gutter Cleanings','1 Exterior Window Cleaning','1 House Washing','10% off add-on services']
+    title: 'Bronze, 5% off',
+    visits: ['2 Gutter Cleanings','1 Exterior Window Cleaning','1 House Washing','First-in-line scheduling','5% off add-on services']
   },
   silver: {
-    title: 'Silver — 15% Discount',
-    visits: ['3 Gutter Cleanings','2 Exterior Window Cleanings','1 Interior Window Cleaning','1 House Washing','Free gutter inspection & screen detailing','15% off add-on services']
+    title: 'Silver, 10% off',
+    visits: ['3 Gutter Cleanings','2 Exterior Window Cleanings','1 Interior Window Cleaning','1 House Washing','Free gutter inspection & screen detailing','$100 gift certificate to give','First-in-line scheduling','10% off add-on services']
   },
   gold: {
-    title: 'Gold — 20% Discount',
-    visits: ['4 Gutter Cleanings','4 Exterior Window Cleanings','2 Interior Window Cleanings','2 House Washings','Free gutter inspection & screen detailing','20% off add-on services']
+    title: 'Gold, 15% off',
+    visits: ['4 Gutter Cleanings','4 Exterior Window Cleanings','2 Interior Window Cleanings','2 House Washings','Free gutter inspection & screen detailing','$100 gift certificate to give','First-in-line scheduling','15% off add-on services']
   }
 };
 
@@ -604,7 +603,7 @@ function calcCustom() {
   const hw = parseFloat(document.getElementById('cc-hw').value) || 0;
 
   const multipliers = { bronze: { g:2, e:1, i:0, h:1 }, silver: { g:3, e:2, i:1, h:1 }, gold: { g:4, e:4, i:2, h:2 } };
-  const discounts = { bronze:0.10, silver:0.15, gold:0.20 };
+  const discounts = { bronze:0.05, silver:0.10, gold:0.15 };
   const m = multipliers[calcPlan];
   const annual = m.g * gutters + m.e * ext + m.i * interior + m.h * hw;
   const disc = discounts[calcPlan];
@@ -669,7 +668,7 @@ var hcHeroLast = {}, hcQuiet = false, hcMore = false;
 // Large homes: each tier's monthly price from the custom quote's per-visit prices (same sums as calcCustom).
 function hcLargeMonthly(tier) {
   const v = id => { const n = document.getElementById(id); return n ? parseFloat(n.value) || 0 : 0; };
-  const m = { bronze: [2, 1, 0, 1], silver: [3, 2, 1, 1], gold: [4, 4, 2, 2] }[tier], d = { bronze: .10, silver: .15, gold: .20 }[tier];
+  const m = { bronze: [2, 1, 0, 1], silver: [3, 2, 1, 1], gold: [4, 4, 2, 2] }[tier], d = { bronze: .05, silver: .10, gold: .15 }[tier];
   const annual = m[0] * v('cc-gutters') + m[1] * v('cc-ext') + m[2] * v('cc-int') + m[3] * v('cc-hw');
   if (!(annual > 0)) return null;
   const cost = Math.round(annual * (1 - d)); return Math.round((cost - Math.round(cost * 0.10)) / 12);
@@ -689,7 +688,7 @@ function hcPick(target) {
 }
 function hcHero() {
   const inner = document.getElementById('hc-inner'); if (!inner || !window.hqHero) return;
-  const TIERS = ['bronze', 'silver', 'gold'], CALC_OFF = { bronze: 10, silver: 15, gold: 20 };
+  const TIERS = ['bronze', 'silver', 'gold'], CALC_OFF = { bronze: 5, silver: 10, gold: 15 };
   // no-break spaces keep the size together when the line wraps beside the hero's cut-out
   const SIZE_SUB = { small: 'Small home, under\u00a02,500\u00a0sq\u00a0ft', medium: 'Medium home, 2,501\u2060–\u20603,500\u00a0sq\u00a0ft', large: 'Large home, over\u00a03,500\u00a0sq\u00a0ft' };
   // Phones and desktop both open on a small home, Bronze, so the prices show before anything is tapped.
@@ -707,9 +706,9 @@ function hcHero() {
   } else if (selectedSize) {
     tier = selectedPlan || 'bronze';
     const p = PLANS[selectedSize][tier];
-    pct = Math.round(p.discount * 100);
+    pct = parseFloat(p.addonDiscount);
     TIERS.forEach(t => { prices[t] = PLANS[selectedSize][t].monthly; });
-    sub = PLAN_META[tier].label + ' saves ' + pct + '% vs. booking each visit';
+    sub = PLAN_META[tier].label + ': ' + fmt(p.yearly) + ' for the year, ' + p.addonDiscount + ' off add-ons';
     items = [...p.services, ...p.extras, p.addonDiscount + ' off any add-on service'];
   } else {
     tier = null; from = true;
@@ -759,7 +758,7 @@ function hcHero() {
   const pil = document.getElementById('hc-pil'), pih = document.getElementById('hc-pih'), pis = document.getElementById('hc-pis');
   if (pil) pil.textContent = tier ? 'What’s included, ' + PLAN_META[tier].label : 'What’s included';
   if (pih) pih.innerHTML = !tier ? 'Pick a home size' : prices[tier] == null ? 'Custom price' : fmt(prices[tier]) + ' <small>a month</small>';
-  if (pis) pis.textContent = !tier ? 'Each size has three plans.' : prices[tier] == null ? 'Enter its prices in the custom quote under Sales Tool.' : PLANS.small[tier].visits + ' visits a year, saves ' + pct + '%';
+  if (pis) pis.textContent = !tier ? 'Each size has three plans.' : prices[tier] == null ? 'Enter its prices in the custom quote under Sales Tool.' : PLANS.small[tier].visits + ' visits a year, ' + (selectedSize === 'large' ? 'saves ' + pct + '%' : pct + '% off add-ons');
   if (inc) inc.innerHTML = items.map(x => '<div class="pc-r hcp-r"><span class="pc-ic" aria-hidden="true">' + (window.hhIcon ? hhIcon('tick', 20) : '') + '</span><span class="pc-t"><b>' + x.replace(/^./, c => c.toUpperCase()) + '</b></span></div>').join('');
   // No emoji on phones: the tier medals in the summary and the custom calculator's tier title.
   if (hqHero.phone()) ['summaryPlanName', 'calc-tier-title'].forEach(id => {
