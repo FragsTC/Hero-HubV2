@@ -12,6 +12,7 @@ import { classifyHash, isDemo } from './lib/deep-links.js';
 import { installGoToBridge, goToBridgeInstalled, openScreen, leaveReact } from './lib/navigation.js';
 import { getRouter, preRoute, registerScreen, isReactScreen, SCREENS } from './shell/router.jsx';
 import { Shell } from './shell/Shell.jsx';
+import { startChecks } from './checks/start.js';
 
 const shell = window.hqShell = {
   ready: false,
@@ -68,6 +69,7 @@ function start() {
     shell.ready = true;
     startHome();
     startFlow();
+    startChecks(shell);
     startSide();
   } catch (e) {
     shell.error = e;
