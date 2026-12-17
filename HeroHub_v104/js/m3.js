@@ -581,6 +581,8 @@
   window.hhFab = function(screen, o){ if(o) FABS[screen] = o; else delete FABS[screen]; paintFab(); };
   var fab = null;
   function curFab(){ var f = FABS[curScreen()]; if(!f) return null; try{ if(f.show && !f.show()) return null; }catch(e){ return null; } return f; }
+  // The open page's action ({ label, icon, run }) for the React Quick button (src/quick), which offers it in its arc.
+  window.hhFabCurrent = function(){ return signedIn() ? curFab() : null; };
   function runFab(){ var f = curFab(); if(f) try{ f.run(); }catch(e){ if(window.console) console.error(e); } }
   function paintFab(){
     var f = signedIn() && mode() !== 'desk' ? curFab() : null;
