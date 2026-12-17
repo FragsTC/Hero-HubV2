@@ -1,31 +1,32 @@
 // The Checks page (More > Checks) in React. Techs log checks collected at jobs; the office marks them received.
 //
-// Laptops: a header with the period switch, Monday summary and Log a Check; thin figures for what came in and what is
-// still out; every check in one list, and beside it either the picked check (inspector) or who is holding checks
-// and what came in by week. Phones and the Duo: the blue page header (window.hqHero, like every phone page) with
-// what is still out, then the same list; a check opens in a bottom sheet.
+// Laid out like an inbox. One card holds a toolbar (tech, period, what is still out, Monday Summary, Log a Check) and
+// every check in three groups you can fold: Overdue, Still out, Received. On a laptop a picked check opens in a
+// second card that slides in on the right and pushes the list narrower (Drawer.jsx), with tabs for the checks opened
+// lately. Phones and the Duo: the blue page header (window.hqHero) with what is still out, the same groups, and a
+// check opens in a bottom sheet.
 //
 // One light card surface, hairlines, no idle or looping animation and no blur (Home's rules). Motion only marks
-// something that happened: a row arriving or leaving, the picked row's tint, the lead figure counting once.
+// something that happened: a row arriving or leaving, the drawer coming in.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence } from 'motion/react';
 import * as m from 'motion/react-m';
 import { useAuth } from '../shell/AuthContext.jsx';
 import { mutate, reload, useResource } from '../home/data/resource.js';
 import { snack } from '../home/data/legacy.js';
-import { Button, Icon, Pills, SPRING, Ticker } from '../home/ui/index.jsx';
+import { Button, Icon, SPRING } from '../home/ui/index.jsx';
 import { Sheet } from './Sheet.jsx';
-import { Detail, Status } from './Detail.jsx';
+import { Avatar, Detail, Status } from './Detail.jsx';
+import { Drawer } from './Drawer.jsx';
 import { CheckForm } from './CheckForm.jsx';
 import { SummarySheet } from './SummarySheet.jsx';
 import { useMedia } from './useMedia.js';
 import { bridge } from './bridge.js';
 import {
-  PERIODS, addDays, cap, checkSettings, checksAll, daysOut, errText, first, fmtDate, fmtShort, key, money, moneyRound, moneyShort,
-  nyKey, overdue, periodStart, plural, receive, recvKey, recvLabel, remind, remove, shortName, staff as staffRes, stateOf, sumOf, today, weekStart
+  PERIODS, cap, checkSettings, checksAll, errText, first, fmtDate, fmtShort, key, money, moneyShort,
+  overdue, periodStart, plural, receive, recvKey, remind, remove, shortName, staff as staffRes, stateOf, sumOf, today
 } from './data.js';
 
-const FILTERS = [{ id: 'all', label: 'All' }, { id: 'out', label: 'Still out' }, { id: 'overdue', label: 'Overdue' }, { id: 'received', label: 'Received' }];
 const UNDO_MS = 6500;
 const deleting = new Map();   // id -> timer: deleted for real once its Undo has gone
 function flushDeletes() { deleting.forEach((tm, id) => { clearTimeout(tm); remove(id).catch(() => {}); }); deleting.clear(); }
@@ -47,7 +48,9 @@ export function ChecksPage() {
   const settings = useResource(uid && mgr ? checkSettings : null);
   const people = useResource(uid && mgr ? staffRes : null);
   const [period, setPeriod] = useState('week');
-  const [filter, setFilter] = useState('all');
+  const [tech, setTech] = useState('');            // managers: one tech's checks, '' for everyone
+  const [folded, setFolded] = useState({});        // group id -> folded
+  const [tabs, setTabs] = useState([]);            // laptops: checks opened lately, newest first (drawer tabs)
   const [pick, setPick] = useState(null);
   const [sheet, setSheet] = useState(false);       // phones: the picked check is open in a sheet
   const [form, setForm] = useState(null);          // null closed, { edit } open
@@ -57,19 +60,28 @@ export function ChecksPage() {
 
   // New user on this device: start from scratch.
   const who = useRef(uid);
-  useEffect(() => { if (who.current !== uid) { who.current = uid; setPeriod('week'); setFilter('all'); setPick(null); setSheet(false); setForm(null); } }, [uid]);
+  useEffect(() => { if (who.current !== uid) { who.current = uid; setPeriod('week'); setTech(''); setFolded({}); setTabs([]); setPick(null); setSheet(false); setForm(null); } }, [uid]);
 
   const rows = state.data;
   const all = useMemo(() => (rows || []).filter(r => (mgr || r.created_by === uid) && !gone.has(r.id)), [rows, mgr, uid, gone]);
   const outs = useMemo(() => all.filter(r => r.status === 'out'), [all]);
   const late = useMemo(() => outs.filter(r => overdue(r, t)), [outs, t]);
   const from = periodStart(period);
-  const inPer = all.filter(r => r.status === 'out' || recvKey(r) >= from);
-  const counts = { all: inPer.length, out: outs.length, overdue: late.length, received: inPer.filter(r => r.status === 'received').length };
-  let list = inPer.filter(r => filter === 'all' || (filter === 'out' ? r.status === 'out' : stateOf(r, t) === filter));
-  list = list.slice().sort(filter === 'out' || filter === 'overdue'
-    ? (a, b) => (overdue(b, t) - overdue(a, t)) || String(a.created_at).localeCompare(String(b.created_at))
-    : (a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+  // Managers can narrow to one tech; the groups then hold only that tech's checks.
+  const techs = useMemo(() => {
+    const seen = {}, out = [];
+    all.forEach(r => { const k = r.created_by || r.created_by_name; if (k && !seen[k]) { seen[k] = 1; out.push({ k, name: r.created_by_name || 'Unknown' }); } });
+    return out.sort((a, b) => a.name.localeCompare(b.name));
+  }, [all]);
+  const mine = r => !tech || (r.created_by || r.created_by_name) === tech;
+  const byNew = (a, b) => String(b.created_at).localeCompare(String(a.created_at));
+  // Three groups, like an inbox you can fold: what needs the office now, what is still with a tech, what came in.
+  const groups = [
+    { id: 'overdue', label: 'Overdue', empty: 'Nothing overdue.', rows: outs.filter(r => mine(r) && overdue(r, t)).sort((a, b) => String(a.remind_on).localeCompare(String(b.remind_on)) || byNew(a, b)) },
+    { id: 'out', label: mgr ? 'Still out' : 'With you', empty: mgr ? 'No other checks are out.' : 'Nothing else with you.', rows: outs.filter(r => mine(r) && !overdue(r, t)).sort(byNew) },
+    { id: 'received', label: 'Received', empty: 'Nothing received ' + (period === 'week' ? 'this week.' : period === 'month' ? 'this month.' : 'in 90 days.'), rows: all.filter(r => mine(r) && r.status === 'received' && recvKey(r) >= from).sort((a, b) => String(b.received_at).localeCompare(String(a.received_at))) }
+  ];
+  const shown = groups.reduce((n, g) => n.concat(g.rows), []);
   const sel = pick ? all.find(r => r.id === pick) || null : null;
 
   // Outside asks (notification '#checks:<id>', the phone FAB, the Add sheet, Home's "Open this check").
@@ -79,8 +91,8 @@ export function ChecksPage() {
       open(id) {
         const r = (state.data || []).find(x => x.id === id);
         if (!r) return false;
-        if (r.status === 'received') { setFilter('all'); setPeriod('90'); }
-        setPick(id); setSheet(true);
+        if (r.status === 'received' && recvKey(r) < periodStart(period)) setPeriod('90');
+        setTech(''); setFolded({}); open_(id);
         return true;
       },
       form() { setForm({ edit: null }); },
@@ -90,7 +102,14 @@ export function ChecksPage() {
   useEffect(() => { if (ready) bridge.ready(); }, [ready]);
   useEffect(() => () => bridge.detach(), []);
 
-  function choose(r) { setPick(r.id); if (phone) setSheet(true); }
+  // Opening a check: on a laptop it joins the drawer's tabs (newest first, four at most); on a phone it opens a sheet.
+  function open_(id) { setPick(id); setSheet(true); setTabs(x => [id].concat(x.filter(y => y !== id)).slice(0, 4)); }
+  function choose(r) { open_(r.id); }
+  function closeTab(id) {
+    const n = tabs.filter(y => y !== id);
+    setTabs(n);
+    if (pick === id) setPick(n[0] || null);
+  }
   function close() { setSheet(false); if (phone) setPick(null); }
 
   async function doReceive(r) {
@@ -118,7 +137,7 @@ export function ChecksPage() {
   }
   function doDelete(r) {
     const hide = on => setGone(g => { const n = new Set(g); if (on) n.add(r.id); else n.delete(r.id); return n; });
-    hide(true); setPick(null); setSheet(false);
+    hide(true); setPick(null); setSheet(false); setTabs(x => x.filter(y => y !== r.id));
     deleting.set(r.id, setTimeout(() => {
       remove(r.id).then(() => { deleting.delete(r.id); return reload(checksAll); }).then(() => hide(false))
         .catch(e => { deleting.delete(r.id); hide(false); snack('Couldn\u2019t delete: ' + errText(e), { kind: 'error' }); });
@@ -142,87 +161,101 @@ export function ChecksPage() {
 
   const first_ = rows === undefined;
   const failed = first_ && state.error;
+  const drawer = !phone && !!sel;
   return (
     <div className={'rh rc' + (mgr ? ' is-mgr' : ' is-tech')} data-no-tc data-rc-page>
       {phone && <PhoneHero outs={outs} late={late} mgr={mgr} all={all} loading={first_ && !failed} failed={failed} t={t} />}
-      <header className="rc-top">
-        <h1 className="rc-title">Checks</h1>
-        <div className="rc-top-r">
-          <Pills id="rc-period" label="Period" options={PERIODS} value={period} onChange={setPeriod} />
-          {mgr && !phone && <button type="button" className="rh-btn is-ghost" onClick={() => setSummary(true)} title={'Goes to ' + summaryNames}><Icon name="bell" size={15} /><span>Monday Summary</span></button>}
-          {!phone && <Button icon="plus" onClick={() => setForm({ edit: null })}>Log a Check</Button>}
-        </div>
-      </header>
-
-      {failed ? (
-        <section className="rc-card rc-state" role="alert">
-          <Icon name="alert-triangle" size={22} />
-          <div><b>Couldn’t load checks</b><small>{navigator.onLine === false ? 'You’re offline. Checks will load when you’re back online.' : 'Check your connection and try again.'}</small></div>
-          <Button kind="ghost" icon="refresh" onClick={() => reload(checksAll)}>Try Again</Button>
-        </section>
-      ) : first_ ? (
-        <section className="rc-card rc-state" aria-busy="true"><div className="rh-loading" aria-label="Loading checks"><span style={{ width: '60%' }} /><span style={{ width: '80%' }} /><span style={{ width: '45%' }} /></div></section>
-      ) : (
-        <>
-          {!phone && <Figures all={all} outs={outs} late={late} period={period} mgr={mgr} />}
-          <div className={'rc-grid' + (sel && !phone ? ' has-sel' : '')}>
-            <section className="rc-card rc-list" aria-label="All checks">
-              <div className="rc-list-head">
-                <Pills id="rc-filter" label="Show" value={filter} onChange={f => { setFilter(f); }} options={FILTERS.map(f => ({ id: f.id, label: f.label, n: f.id === 'all' ? 0 : counts[f.id] }))} />
-                <span className="rc-count">{list.length === all.length ? plural(all.length, 'check') : 'Showing ' + list.length + ' of ' + all.length}</span>
-              </div>
-              {!list.length ? <Empty filter={filter} period={period} mgr={mgr} /> : (
-                <div className="rc-table" role="list">
-                  <div className="rc-row rc-th" aria-hidden="true"><span>Customer</span><span className="rc-when">Logged</span><span className="rc-amt">Amount</span><span className="rc-stc">Status</span></div>
-                  <AnimatePresence initial={false}>
-                    {list.map(r => {
-                      const on = !!sel && sel.id === r.id && !phone;
-                      const logged = cap(fmtShort(key(new Date(r.created_at))));
-                      const sub = [mgr ? shortName(r.created_by_name) : '', '#' + r.check_no, r.address || ''].filter(Boolean).join(', ');
-                      return (
-                        <m.div key={r.id} role="listitem" layout="position" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, x: 24, transition: { duration: 0.16 } }} transition={SPRING}>
-                          <button type="button" className={'rc-row' + (on ? ' is-on' : '') + ' is-' + stateOf(r, t)} data-rc-row={r.id} aria-pressed={on}
-                            onClick={() => choose(r)} aria-label={[r.customer, money(r.amount), sub, 'logged ' + logged.toLowerCase(), stateOf(r, t) === 'out' ? 'still out' : stateOf(r, t)].join(', ')}>
-                            <span className="rc-tx"><b>{r.customer}</b><small>{sub}<span className="rc-subw">, {logged}</span></small></span>
-                            <span className="rc-when">{logged}</span>
-                            <span className="rc-amt">{money(r.amount)}</span>
-                            <span className="rc-stc"><Status r={r} t={t} mgr={mgr} /></span>
-                          </button>
-                        </m.div>
-                      );
-                    })}
-                  </AnimatePresence>
-                </div>
+      <div className={'rc-shell' + (drawer ? ' has-drawer' : '')}>
+        <section className="rc-card rc-list" aria-label="Checks">
+          <header className="rc-top">
+            <h1 className="rc-title">Checks</h1>
+            <div className="rc-tools">
+              {mgr && techs.length > 1 && (
+                <label className="rc-select"><Icon name="users" size={16} />
+                  <select value={tech} onChange={e => setTech(e.target.value)} aria-label="Collected by">
+                    <option value="">All techs</option>
+                    {techs.map(x => <option key={x.k} value={x.k}>{x.name}</option>)}
+                  </select><Icon name="chevron-down" size={14} />
+                </label>
               )}
-            </section>
-            <div className="rc-side">
-              {sel && !phone ? (
-                <section className="rc-card rc-insp" aria-label={'Check from ' + sel.customer} key={sel.id}>
-                  <div className="rc-insp-head">
-                    <h2>{sel.customer}</h2>
-                    <button type="button" className="rc-x" onClick={() => setPick(null)} aria-label="Close this check"><Icon name="x" size={18} /></button>
-                  </div>
-                  <Detail r={sel} t={t} mgr={mgr} busy={busy === sel.id} onRemind={d => doRemind(sel, d)} />
-                  {actions(sel)}
-                </section>
-              ) : (
-                <>
-                  {mgr && <Holding outs={outs} t={t} onPick={choose} />}
-                  <Weeks all={all} />
-                </>
-              )}
+              <label className="rc-select is-soft"><Icon name="filter" size={16} />
+                <select id="rc-period" value={period} onChange={e => setPeriod(e.target.value)} aria-label="Received in">
+                  {PERIODS.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
+                </select><Icon name="chevron-down" size={14} />
+              </label>
+              <span className="rc-tools-gap" />
+              {!first_ && !failed && <span className="rc-outline" data-rc-out={outs.length}>{outs.length ? moneyShort(sumOf(outs)) + (mgr ? ' still out' : ' with you') : 'Every check is in'}</span>}
+              {mgr && !phone && <button type="button" className="rh-btn is-ghost rc-sum" onClick={() => setSummary(true)} title={'Monday Summary goes to ' + summaryNames} aria-label="Monday Summary"><Icon name="bell" size={15} /><span>Monday Summary</span></button>}
+              {!phone && <Button icon="plus" onClick={() => setForm({ edit: null })}>Log a Check</Button>}
             </div>
-          </div>
-          {mgr && phone && (
+          </header>
+
+          {failed ? (
+            <div className="rc-state" role="alert">
+              <Icon name="alert-triangle" size={22} />
+              <div><b>Couldn’t load checks</b><small>{navigator.onLine === false ? 'You’re offline. Checks will load when you’re back online.' : 'Check your connection and try again.'}</small></div>
+              <Button kind="ghost" icon="refresh" onClick={() => reload(checksAll)}>Try Again</Button>
+            </div>
+          ) : first_ ? (
+            <div className="rc-state" aria-busy="true"><div className="rh-loading" aria-label="Loading checks"><span style={{ width: '60%' }} /><span style={{ width: '80%' }} /><span style={{ width: '45%' }} /></div></div>
+          ) : !shown.length ? <Empty mgr={mgr} period={period} /> : (
+            <div className="rc-table">
+              <div className={'rc-row rc-th' + (mgr ? '' : ' no-by')} aria-hidden="true">{mgr && <span>Collected by</span>}<span>Check</span><span>Status</span><span className="rc-amt">Amount</span><span className="rc-when">Logged</span></div>
+              {groups.map(g => (
+                <div key={g.id} className={'rc-group is-' + g.id} data-rc-group={g.id} role="group" aria-label={g.label}>
+                  <button type="button" className="rc-gh" aria-expanded={!folded[g.id]} onClick={() => setFolded(f => Object.assign({}, f, { [g.id]: !f[g.id] }))}>
+                    <Icon name="chevron-down" size={16} className="rc-chev" />
+                    <i className="rc-gdot" />
+                    <b>{g.label}</b>
+                    <span className="rc-gn">{g.rows.length}</span>
+                    <span className="rc-gt">{moneyShort(sumOf(g.rows))}</span>
+                  </button>
+                  {!folded[g.id] && (
+                    <div role="list">
+                      {!g.rows.length && <p className="rc-gempty">{g.empty}</p>}
+                      <AnimatePresence initial={false}>
+                        {g.rows.map(r => {
+                          const on = !!sel && sel.id === r.id && !phone;
+                          const logged = cap(fmtShort(key(new Date(r.created_at))));
+                          const sub = ['#' + r.check_no, r.address || ''].filter(Boolean).join(', ');
+                          return (
+                            <m.div key={r.id} role="listitem" layout="position" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, x: 24, transition: { duration: 0.16 } }} transition={SPRING}>
+                              <button type="button" className={'rc-row' + (mgr ? '' : ' no-by') + (on ? ' is-on' : '') + ' is-' + stateOf(r, t)} data-rc-row={r.id} aria-pressed={on}
+                                onClick={() => choose(r)} aria-label={[r.customer, money(r.amount), mgr ? shortName(r.created_by_name) : '', sub, 'logged ' + logged.toLowerCase(), stateOf(r, t) === 'out' ? 'still out' : stateOf(r, t)].filter(Boolean).join(', ')}>
+                                {mgr && <span className="rc-by"><Avatar name={r.created_by_name} /><span>{shortName(r.created_by_name)}</span></span>}
+                                <span className="rc-tx"><b>{r.customer}</b> <small>{sub}</small></span>
+                                <span className="rc-stc"><Status r={r} t={t} mgr={mgr} /></span>
+                                <span className="rc-amt">{money(r.amount)}</span>
+                                <span className="rc-when">{logged}</span>
+                              </button>
+                            </m.div>
+                          );
+                        })}
+                      </AnimatePresence>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+          {mgr && phone && !first_ && (
             <p className="rc-setting"><Icon name="bell" size={16} /><span>Monday summary of checks not turned in goes to <b>{summaryNames}</b></span>
               <button type="button" className="rh-link" onClick={() => setSummary(true)}>Change</button></p>
           )}
-        </>
-      )}
+        </section>
+
+        <AnimatePresence>
+          {drawer && (
+            <Drawer key="drawer" sel={sel} tabs={tabs.map(id => all.find(r => r.id === id)).filter(Boolean)} t={t} mgr={mgr} busy={busy === sel.id}
+              canEdit={canEdit(sel)} onPick={id => setPick(id)} onCloseTab={closeTab} onClose={() => { setPick(null); setTabs([]); }}
+              onReceive={() => doReceive(sel)} onRemind={d => doRemind(sel, d)} onEdit={() => setForm({ edit: sel })} onDelete={() => doDelete(sel)} />
+          )}
+        </AnimatePresence>
+      </div>
 
       {phone && (
         <Sheet open={sheet && !!sel} title={sel ? sel.customer : ''} onClose={close} footer={sel ? actions(sel) : null}>
-          {sel && <Detail r={sel} t={t} mgr={mgr} busy={busy === sel.id} onRemind={d => doRemind(sel, d)} />}
+          {sel && <Detail r={sel} t={t} mgr={mgr} busy={busy === sel.id} onRemind={d => doRemind(sel, d)} onReceive={() => doReceive(sel)} phone />}
         </Sheet>
       )}
       <CheckForm open={!!form} edit={form && form.edit} uid={uid} mgr={mgr} onClose={() => setForm(null)} onSaved={() => reload(checksAll)} snack={snack} />
@@ -232,93 +265,10 @@ export function ChecksPage() {
   );
 }
 
-// Thin figures: received in the period (the lead, counted up once), the other period, still out, overdue. Only
-// figures above zero show; when none are, one sentence says so.
-function Figures({ all, outs, late, period, mgr }) {
-  const other = period === 'week' ? 'month' : 'week';
-  const f = [period, other].map(p => { const l = all.filter(r => { const k = recvKey(r); return k && k >= periodStart(p); }); return { id: 'r-' + p, v: sumOf(l), n: l.length, t: recvLabel(p), lead: p === period }; });
-  f.push({ id: 'out', v: sumOf(outs), n: outs.length, t: mgr ? 'Still out' : 'With you' });
-  f.push({ id: 'late', v: sumOf(late), n: late.length, t: 'Overdue', bad: true });
-  const on = f.filter(x => x.n > 0);
-  if (!on.length) return (
-    <section className="rc-figs is-none"><p className="rc-none-h">{mgr ? 'No checks yet' : 'You’re not holding any checks'}</p><p className="rc-none-s">When a tech logs a check at a job, it shows up here.</p></section>
-  );
-  return (
-    <section className="rc-figs" aria-live="polite" aria-label="Checks summary">
-      {on.map(x => (
-        <div key={x.id} className={'rc-fig' + (x.lead ? ' is-lead' : '') + (x.bad ? ' is-bad' : '')} data-rc-fig={x.id}>
-          {x.lead ? <Ticker value={x.v} format={moneyShort} className="rc-fig-n" /> : <b className="rc-fig-n">{moneyShort(x.v)}</b>}
-          <small>{x.t}, {plural(x.n, 'check')}</small>
-        </div>
-      ))}
-    </section>
-  );
-}
-
-function Empty({ filter, period, mgr }) {
-  const per = period === 'week' ? 'this week' : period === 'month' ? 'this month' : 'in 90 days';
-  const title = filter === 'received' ? 'Nothing received ' + per : filter === 'overdue' ? 'Nothing overdue' : filter === 'out' ? (mgr ? 'Every check is in' : 'You’re not holding any checks') : 'No checks';
-  const text = filter === 'overdue' ? 'Every check is still inside its reminder.' : filter === 'received' ? 'Pick a longer period to see more.'
-    : mgr ? 'When a tech logs a check at a job, you’ll get a notification and it shows up here.' : 'Got a check at a job? Tap Log a check so the office knows it’s coming.';
-  return <div className="rc-empty"><Icon name={filter === 'received' ? 'cheque' : 'check-circle'} size={24} /><b>{title}</b><small>{text}</small></div>;
-}
-
-// Who's holding checks: one row per tech with checks out, a thin track for their share, red while any is overdue.
-function Holding({ outs, t, onPick }) {
-  const H = useMemo(() => {
-    const m_ = {}, out = [];
-    outs.forEach(r => {
-      const k = r.created_by || r.created_by_name;
-      if (!m_[k]) { m_[k] = { k, name: r.created_by_name || 'Unknown', amt: 0, n: 0, od: 0, oldest: r }; out.push(m_[k]); }
-      const h = m_[k]; h.amt += Number(r.amount || 0); h.n++; if (overdue(r, t)) h.od++; if (daysOut(r, t) > daysOut(h.oldest, t)) h.oldest = r;
-    });
-    return out.sort((a, b) => b.amt - a.amt);
-  }, [outs, t]);
-  const mx = Math.max(1, ...H.map(h => h.amt));
-  return (
-    <section className="rc-card rc-hold" aria-label="Who’s holding checks">
-      <div className="rc-ch"><h2>Who’s Holding Checks</h2>{H.length > 0 && <span>{moneyShort(sumOf(outs))} out</span>}</div>
-      {!H.length ? <p className="rc-quiet">No one is holding a check.</p> : (
-        <ul className="rc-hl">
-          {H.map(h => (
-            <li key={h.k}>
-              <button type="button" className="rc-hd" onClick={() => onPick(h.oldest)} aria-label={shortName(h.name) + ', ' + plural(h.n, 'check') + ', ' + moneyShort(h.amt) + (h.od ? ', ' + h.od + ' overdue' : '') + '. Open the oldest.'}>
-                <span className="rc-hd-t"><b>{shortName(h.name)}</b><small>{plural(h.n, 'check')}{h.od ? <em>, {h.od} overdue</em> : null}</small></span>
-                <b className="rc-hd-a">{moneyShort(h.amt)}</b>
-                <i className="rc-track"><i className={h.od ? 'is-bad' : ''} style={{ width: (h.amt / mx * 100).toFixed(1) + '%' }} /></i>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
-  );
-}
-
-// Received by week: the last 8 weeks (Monday on) as a ledger with thin tracks; this week tinted.
-function Weeks({ all }) {
-  const cur = weekStart(nyKey(new Date()));
-  const W = [];
-  for (let i = 7; i >= 0; i--) W.push({ from: addDays(cur, -7 * i), v: 0, n: 0 });
-  all.forEach(r => { const k = recvKey(r); if (!k) return; const w = W.find(x => k >= x.from && k < addDays(x.from, 7)); if (w) { w.v += Number(r.amount || 0); w.n++; } });
-  const mx = Math.max(1, ...W.map(w => w.v));
-  const avg = W.slice(0, 7).reduce((s, w) => s + w.v, 0) / 7;
-  const md = k => new Date(k + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-  return (
-    <section className="rc-card rc-weeks" aria-label="Received by week">
-      <div className="rc-ch"><h2>Received by Week</h2><span>Average {moneyRound(avg)}</span></div>
-      <ul className="rc-wl">
-        {W.slice().reverse().map((w, i) => (
-          <li key={w.from} className={i === 0 ? 'is-now' : ''}>
-            <span className="rc-wl-l">{i === 0 ? 'This week' : 'Week of ' + md(w.from)}</span>
-            <span className="rc-wl-n">{w.n ? plural(w.n, 'check') : ''}</span>
-            <b className="rc-wl-v">{moneyShort(w.v)}</b>
-            <i className="rc-track"><i style={{ width: (w.v / mx * 100).toFixed(1) + '%' }} /></i>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
+function Empty({ mgr, period }) {
+  const per = period === 'week' ? 'this week' : period === 'month' ? 'this month' : 'in the last 90 days';
+  return <div className="rc-empty"><Icon name="cheque" size={24} /><b>{mgr ? 'No checks ' + per : 'You’re not holding any checks'}</b>
+    <small>{mgr ? 'When a tech logs a check at a job, you’ll get a notification and it shows up here.' : 'Got a check at a job? Tap Log a check so the office knows it’s coming.'}</small></div>;
 }
 
 // Phones: the blue page header every phone page opens on (js/page-hero.js), with what is still out.
