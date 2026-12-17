@@ -60,7 +60,15 @@ const CASES = {
     await p.keyboard.press('Escape'); await p.click('.sd-search'); await p.waitForTimeout(400);
     check(await p.evaluate(() => { const c = document.getElementById('m-cmdk'); return !!c && !c.hidden; }), 'Search opens the search box');
     await p.keyboard.press('Escape'); await p.click('[data-sd-row="__bell"] .sd-row-b'); await p.waitForTimeout(400);
-    check(await p.evaluate(() => { const n = document.getElementById('hh-notify-panel'); return !!n && !n.hidden; }), 'Notifications opens the list');
+    const np = await p.evaluate(() => { const n = document.querySelector('.sd-np'), r = n && n.getBoundingClientRect(), s = document.querySelector('.sd').getBoundingClientRect(), old = document.getElementById('hh-notify-panel');
+      return { on: !!n, beside: !!r && r.left >= s.right, rows: n ? n.querySelectorAll('.np-item').length : 0, old: !!old && !old.hidden, unread: window.hhNotify.count() }; });
+    check(np.on && np.beside && np.rows > 0 && !np.old, 'Notifications opens its list beside the sidebar row: ' + JSON.stringify(np));
+    check(np.unread === 0, 'opening the list reads it');
+    await p.keyboard.press('Escape'); await p.waitForTimeout(400);
+    check(await p.evaluate(() => !document.querySelector('.sd-np')), 'Escape closes the list');
+    await p.evaluate(() => window.hhNotify.open()); await p.waitForTimeout(400);
+    check(await p.evaluate(() => !!document.querySelector('.sd-np')), 'search\'s "Show notifications" opens the same list');
+    await p.keyboard.press('Escape'); await p.waitForTimeout(300);
     await p.keyboard.press('Escape'); await p.click('.sd-all .sd-row-b'); await p.waitForTimeout(400);
     check(await p.locator('.sd-allbox [data-sd-row]').count() > 5, 'All pages lists the rest');
     const uid = await p.getAttribute('[data-sd-person]', 'data-sd-person');
@@ -82,7 +90,8 @@ const CASES = {
     check(await p.evaluate(() => /Online|Offline/.test((document.querySelector('.sd-tip') || {}).textContent || '')), 'a focused teammate shows their name and status');
     await shot(p, 'rail');
     check(await p.evaluate(() => getComputedStyle(document.querySelector('.sd-fold')).display === 'none'), 'the rail has no expand button of its own');
-    await p.click('#m-menu-btn'); await p.waitForTimeout(500);
+    check(await p.evaluate(() => ['m-menu-btn', 'm-bell-top'].every(id => getComputedStyle(document.getElementById(id)).display === 'none')), 'the top bar menu button and bell are hidden');
+    await p.hover('.sd-unfold'); await p.click('.sd-unfold'); await p.waitForTimeout(500);
     check((await state(p)).w > 240, 'the top bar menu button expands it again');
     check(await p.evaluate(() => ['m-account-btn', 'm-search-pill', 'm-theme-btn'].every(id => { const e = document.getElementById(id); return !e || getComputedStyle(e).display === 'none'; })), 'the top bar copies of profile, search and theme are hidden');
     check(!d.errors.length, d.errors.join(' | '));

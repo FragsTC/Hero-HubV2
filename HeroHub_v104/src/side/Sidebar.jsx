@@ -7,6 +7,7 @@ import { AnimatePresence } from 'motion/react';
 import * as m from 'motion/react-m';
 import { useAuth } from '../shell/AuthContext.jsx';
 import { usePresence } from '../shell/hooks.js';
+import { NotifyPanel } from './NotifyPanel.jsx';
 
 const SPRING = { type: 'spring', stiffness: 420, damping: 36, mass: 0.9 };
 const nav = () => window.hqNav;
@@ -55,13 +56,13 @@ function useTip(on) {
   return [tip, bind];
 }
 
-function Row({ id, icon, label, count, active, mini, onGo, add, addLabel, onAdd, pinned, onPin, tip }) {
+function Row({ id, icon, label, count, active, open, mini, onGo, add, addLabel, onAdd, pinned, onPin, tip }) {
   const n = count && count.n ? count.n : 0;
   const say = label + (n ? ', ' + n + ' ' + (count.words || '') : '');
   return (
-    <div className={'sd-row' + (active ? ' is-on' : '')} data-sd-row={id}>
+    <div className={'sd-row' + (active ? ' is-on' : '') + (open ? ' is-open' : '')} data-sd-row={id}>
       {active && <m.span layoutId="sd-active" className="sd-row-bg" transition={SPRING} />}
-      <m.button type="button" className="sd-row-b" onClick={onGo} aria-current={active ? 'page' : undefined} aria-label={say} whileTap={{ scale: 0.97 }} transition={SPRING} {...tip(label, n ? n + ' ' + (count.words || '') : '')}>
+      <m.button type="button" className="sd-row-b" onClick={onGo} aria-current={active ? 'page' : undefined} aria-expanded={open == null ? undefined : !!open} aria-label={say} whileTap={{ scale: 0.97 }} transition={SPRING} {...tip(label, n ? n + ' ' + (count.words || '') : '')}>
         <span className="sd-ic" aria-hidden="true"><Icon name={icon} size={22} />{n > 0 && count.urgent && <i className="sd-ping" />}</span>
         {!mini && <span className="sd-row-t">{label}</span>}
         {n > 0 && <b className={'sd-n' + (count.urgent ? ' is-urgent' : '')} aria-hidden="true">{short(n)}</b>}
@@ -87,6 +88,10 @@ export function Sidebar() {
   const mini = !!(N && N.mini());
   const [tip, bindTip] = useTip(mini);
   const who = useRef(null);
+  const side = useRef(null);
+  const [bell, setBell] = useState(false);
+  const bellRow = useCallback(() => (side.current ? side.current.querySelector('[data-sd-row="__bell"]') : null), []);
+  const closeBell = useCallback(back => { setBell(false); if (back) { const b = bellRow() && bellRow().querySelector('button'); if (b) b.focus({ preventScroll: true }); } }, [bellRow]);
 
   const onlineIds = useMemo(() => { const o = {}; (online || []).forEach(p => { o[p.uid] = true; }); return o; }, [online]);
   const ready = !!(signedIn && user && N);
@@ -94,6 +99,16 @@ export function Sidebar() {
   useEffect(() => {
     document.documentElement.classList.toggle('hq-rside-on', ready);
     return () => document.documentElement.classList.remove('hq-rside-on');
+  }, [ready]);
+  // While this menu is on screen, the notifications list opens from its row (js/notify.js asks here first).
+  useEffect(() => {
+    if (!ready) return undefined;
+    const fn = what => {
+      if (!document.body.classList.contains('hh-desktop-ui') || !side.current || !side.current.getClientRects().length) return false;
+      setBell(v => (what === 'toggle' ? !v : true)); return true;
+    };
+    window.hqSideNotify = fn;
+    return () => { if (window.hqSideNotify === fn) delete window.hqSideNotify; };
   }, [ready]);
   if (!ready) return null;
 
@@ -106,7 +121,7 @@ export function Sidebar() {
   const MAIN = ['boards', 'teamchat', 'announcements'];
   const lead = [{ id: 'home', label: 'Dashboard', icon: 'home', go: go('home') }];
   if (byId.boards) lead.push({ id: 'boards', label: byId.boards.label, icon: byId.boards.icon, go: go('boards'), add: true, addLabel: 'New task', onAdd: () => N.newTask() });
-  lead.push({ id: '__bell', label: 'Notifications', icon: 'bell', go: () => { if (window.hhNotify) window.hhNotify.togglePanel(); }, count: { n: bellN, words: 'unread', urgent: bellN > 0 } });
+  lead.push({ id: '__bell', label: 'Notifications', icon: 'bell', go: () => setBell(v => !v), open: bell, count: { n: bellN, words: 'unread', urgent: bellN > 0 } });
   if (byId.teamchat) lead.push({ id: 'teamchat', label: byId.teamchat.label, icon: byId.teamchat.icon, go: go('teamchat'), add: true, addLabel: 'New message', onAdd: () => N.newMessage() });
   if (byId.announcements) lead.push({ id: 'announcements', label: byId.announcements.label, icon: byId.announcements.icon, go: go('announcements') });
 
@@ -124,12 +139,12 @@ export function Sidebar() {
   const onCount = team.filter(p => p.on).length;
 
   const row = (r) => (
-    <Row key={r.id} id={r.id} icon={r.icon} label={r.label} mini={mini} active={cur === r.id} onGo={r.go || go(r.id)} count={r.count || N.count(r.id)}
+    <Row key={r.id} id={r.id} icon={r.icon} label={r.label} mini={mini} active={cur === r.id} open={r.open} onGo={r.go || go(r.id)} count={r.count || N.count(r.id)}
       add={r.add} addLabel={r.addLabel} onAdd={r.onAdd} pinned={r.pinned} onPin={r.onPin} tip={bindTip} />
   );
 
   return (
-    <aside className={'m-sidebar sd' + (mini ? ' is-mini' : '')} aria-label="Main menu" data-sd={mini ? 'mini' : 'full'}>
+    <aside ref={side} className={'m-sidebar sd' + (mini ? ' is-mini' : '')} aria-label="Main menu" data-sd={mini ? 'mini' : 'full'}>
       <header className="sd-head">
         <button type="button" className="sd-me" ref={who} onClick={() => N.account(who.current)} aria-label={user.username + ', ' + roleWord(user.role) + '. Account menu'} {...bindTip(user.username, roleWord(user.role))}>
           <span className="sd-av is-me">{initials(user.username)}<i className="sd-dot is-on" /></span>
@@ -138,6 +153,7 @@ export function Sidebar() {
         <m.button type="button" className="sd-fold" onClick={() => N.setMini(!mini)} aria-label={mini ? 'Expand menu' : 'Collapse menu'} aria-expanded={!mini} whileTap={{ scale: 0.92 }} transition={SPRING} {...bindTip('Expand menu')}>
           <m.span className="sd-fold-i" animate={{ rotate: mini ? 180 : 0 }} transition={SPRING}><Icon name="chevron-left" size={18} /></m.span>
         </m.button>
+        {mini && <button type="button" className="sd-unfold" onClick={() => N.setMini(false)} aria-label="Expand menu" title="Expand menu"><Icon name="chevron-right" size={14} /></button>}
       </header>
 
       <m.button type="button" className="sd-search" onClick={() => N.search()} aria-label="Search" whileTap={{ scale: 0.98 }} transition={SPRING} {...bindTip('Search', 'Ctrl K')}>
@@ -195,7 +211,10 @@ export function Sidebar() {
       </div>
 
       <AnimatePresence>
-        {tip && mini && (
+        {bell && <NotifyPanel key="np" anchor={bellRow} onClose={closeBell} />}
+      </AnimatePresence>
+      <AnimatePresence>
+        {tip && mini && !bell && (
           <m.div key={tip.text + tip.y} className="sd-tip" role="tooltip" style={{ left: tip.x, top: tip.y }} initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, transition: { duration: 0.08 } }} transition={{ duration: 0.12 }}>
             <b>{tip.text}</b>{tip.sub && <small>{tip.sub}</small>}
           </m.div>
