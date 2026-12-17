@@ -496,11 +496,17 @@
     })();
     return loading;
   }
+  // While the React Trucks page is on (html.hq-rtrucks, src/trucks/mode.js) this file draws nothing; the React page
+  // calls fiStartLegacy if it cannot load, so the old page still shows.
+  var watching = false;
   function watchScreen(){
+    if(document.documentElement.classList.contains('hq-rtrucks') || watching) return;
     var s = $('truckinspect'); if(!s) return;
+    watching = true;
     var was = s.classList.contains('active');
     new MutationObserver(function(){ var now = s.classList.contains('active'); if(now && !was) open(); was = now; }).observe(s, { attributes: true, attributeFilter: ['class'] });
     if(was) open();
   }
+  window.fiStartLegacy = watchScreen;
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watchScreen); else watchScreen();
 })();

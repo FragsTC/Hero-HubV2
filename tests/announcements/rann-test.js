@@ -1,0 +1,275 @@
+// The React Announcements page (HeroHub_v104/src/announcements), on the built app in demo mode.
+// Run:  (cd HeroHub_v104 && npm run build) && node tests/announcements/rann-test.js [case,...]
+// The legacy page's own test (ann-test.js) serves the unbuilt source folder, where the React page never loads.
+const { chromium } = require('playwright');
+const http = require('http'), fs = require('fs'), path = require('path');
+const DIST = path.join(__dirname, '..', '..', 'HeroHub_v104', 'dist');
+const PORT = +(process.env.PORT || 8876);
+const SHOTS = path.join(__dirname, 'shots');
+fs.mkdirSync(SHOTS, { recursive: true });
+const TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', svg: 'image/svg+xml', png: 'image/png', woff2: 'font/woff2', map: 'application/json' };
+const PHONE = { width: 390, height: 844 };
+function check(c, m) { if (!c) throw new Error(m); }
+function serve(port, root) {
+  const s = http.createServer((req, res) => {
+    let p = decodeURIComponent(req.url.split('?')[0]);
+    if (!/\.[^/]*$/.test(p)) p = '/index.html';
+    const f = path.join(root, p);
+    if (!f.startsWith(root) || !fs.existsSync(f)) { res.writeHead(404); return res.end('not found'); }
+    res.writeHead(200, { 'Content-Type': TYPES[f.split('.').pop()] || 'application/octet-stream', 'Cache-Control': 'no-store' });
+    fs.createReadStream(f).pipe(res);
+  });
+  return new Promise(r => s.listen(port, '127.0.0.1', () => r(s)));
+}
+// Opens the app in demo mode and goes to Announcements the way the menu does (goTo).
+async function open(browser, url, opts = {}) {
+  const phone = !!opts.phone;
+  const ctx = await browser.newContext({ viewport: phone ? PHONE : { width: 1440, height: 1000 }, serviceWorkers: 'block', reducedMotion: 'reduce', isMobile: phone, hasTouch: phone });
+  const page = await ctx.newPage(), errors = [];
+  page.on('pageerror', e => errors.push('pageerror: ' + e.message));
+  page.on('console', m => { if (/Announcements page did not load|React shell did not start|Hero HQ demo: blocked/.test(m.text())) errors.push('console: ' + m.text()); });
+  await page.goto(url);
+  await page.waitForFunction(() => window.hqShell && window.hqShell.ready && window.authUser && typeof window.goTo === 'function', null, { timeout: 20000 });
+  await page.waitForTimeout(1200);
+  await page.evaluate(() => window.goTo('announcements'));
+  await page.waitForFunction(() => window.annLoaded && (document.querySelector('#hq-ann-root [data-ra-post]') || document.querySelector('#ann-feed .ann-card, #ann-feed .pgx-nw')), null, { timeout: 15000 }).catch(() => {});
+  await page.waitForTimeout(500);
+  return { ctx, page, errors, close: () => ctx.close() };
+}
+const shot = (page, name) => page.screenshot({ path: path.join(SHOTS, 'react-' + name + '.png'), fullPage: true });
+const post = id => '#hq-ann-root [data-ra-post="' + id + '"]';
+const chips = (page, id) => page.$$eval(post(id) + ' .ra-rc', els => els.map(e => ({ em: e.querySelector('.ra-rc-em').textContent, n: +e.querySelector('.ra-rc-n').textContent, mine: e.classList.contains('is-mine') })));
+
+const CASES = {
+  // A manager gets the React page: pinned first, priority tags, seeded reactions, Edited, receipts, tools on every
+  // post; the legacy feed draws nothing that shows.
+  async manager_page(browser, base) {
+    const d = await open(browser, base + '?demo');
+    const r = await d.page.evaluate(() => {
+      const root = document.getElementById('hq-ann-root');
+      const posts = [...root.querySelectorAll('[data-ra-post]')];
+      const vis = el => !!el && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
+      return {
+        ids: posts.map(p => p.getAttribute('data-ra-post')),
+        groups: [...root.querySelectorAll('.ra-group')].map(g => g.textContent),
+        legacyShown: vis(document.getElementById('ann-feed')) || vis(document.querySelector('#announcements .ann-top')),
+        newBtn: !document.getElementById('ann-new-btn').hidden,
+        tools: root.querySelectorAll('[data-ra-post] .ra-tools').length,
+        edits: root.querySelectorAll('[data-ra-post] [aria-label="Edit"]').length,
+        seen: root.querySelectorAll('.ra-seen').length,
+        urgentTag: !!root.querySelector('[data-ra-post="ann-1"] .ra-tag.is-urgent'),
+        edited: /edited/.test(root.querySelector('[data-ra-post="ann-2"] .ra-by small').textContent),
+        hidden: !!root.querySelector('[data-ra-post="ann-7"].is-expired'),
+        filter: [...root.querySelectorAll('[data-rh-toggle="ra-filter"] [data-rh-opt]')].map(b => b.getAttribute('data-rh-opt')),
+        pills: [...root.querySelectorAll('.ra-tag, .rh-btn, .ra-rc')].filter(e => parseFloat(getComputedStyle(e).borderTopLeftRadius) >= 16).length
+      };
+    });
+    const c1 = await chips(d.page, 'ann-1'), c3 = await chips(d.page, 'ann-3');
+    await shot(d.page, 'manager-desktop');
+    await d.close();
+    check(r.ids[0] === 'ann-1' && r.ids.length === 7, 'posts ' + r.ids.join());
+    check(r.groups.join() === 'Pinned,Latest', 'groups ' + r.groups.join());
+    check(!r.legacyShown, 'the legacy feed is showing');
+    check(r.newBtn, 'New announcement button hidden for a manager');
+    check(r.tools === 7 && r.edits === 7 && r.seen === 7, 'manager tools ' + JSON.stringify(r));
+    check(r.urgentTag && r.edited && r.hidden, 'tags ' + JSON.stringify(r));
+    check(r.filter.join() === 'all,confirm,urgent,hidden', 'filters ' + r.filter.join());
+    check(r.pills === 0, r.pills + ' pill-shaped controls');
+    check(c1[0].em === '👍' && c1[0].n === 5 && !c1[0].mine, 'ann-1 chips ' + JSON.stringify(c1));
+    check(c3.some(c => c.em === '🙌' && c.mine), 'own reaction ' + JSON.stringify(c3));
+    check(!d.errors.length, d.errors.join(' | '));
+  },
+
+  // The top bar button opens the React composer; an urgent post is saved through the legacy annCreate and shows.
+  async post_new(browser, base) {
+    const d = await open(browser, base + '?demo');
+    await d.page.click('#ann-new-btn');
+    await d.page.waitForSelector('.rc-sheet #ra-title');
+    // Empty fields are refused in the sheet.
+    await d.page.click('.rc-sheet .rh-btn.is-primary');
+    const err = await d.page.textContent('.rc-sheet .rc-err');
+    await d.page.fill('#ra-title', 'Truck wash Saturday');
+    await d.page.fill('#ra-body', 'All trucks at the shop by 9.');
+    await d.page.click('.rc-sheet [data-rh-toggle="ra-prio"] [data-rh-opt="urgent"]');
+    await d.page.click('.rc-sheet .ra-more-opts');
+    await d.page.check('.rc-sheet .ra-check input >> nth=1');
+    await shot(d.page, 'composer');
+    await d.page.click('.rc-sheet .rh-btn.is-primary');
+    await d.page.waitForTimeout(900);
+    const r = await d.page.evaluate(() => {
+      const row = HQDemo.store.hub_announcements.find(x => x.data && x.data.title === 'Truck wash Saturday');
+      const el = row && document.querySelector('#hq-ann-root [data-ra-post="' + row.id + '"]');
+      return { saved: row && row.data, shown: !!el, urgent: !!(el && el.classList.contains('is-urgent')), sheet: !!document.querySelector('.rc-sheet') };
+    });
+    await d.close();
+    check(/title and the message/.test(err), 'empty refused: ' + err);
+    check(r.saved && r.saved.priority === 'urgent' && r.saved.requireAck === true && !r.saved.pinned, 'saved ' + JSON.stringify(r.saved));
+    check(r.shown && r.urgent && !r.sheet, JSON.stringify(r));
+    check(!d.errors.length, d.errors.join(' | '));
+  },
+
+  // Edit fills the sheet with the post; only what changed is sent (hub_announcement_edit), and Edited shows.
+  async edit(browser, base) {
+    const d = await open(browser, base + '?demo');
+    await d.page.click(post('ann-3') + ' [aria-label="Edit"]');
+    await d.page.waitForSelector('.rc-sheet #ra-title');
+    const before = await d.page.inputValue('#ra-title');
+    const head = await d.page.textContent('.rc-sheet h2');
+    await d.page.fill('#ra-title', 'Welcome our newest crew');
+    await d.page.click('.rc-sheet .rh-btn.is-primary');
+    await d.page.waitForTimeout(900);
+    const r = await d.page.evaluate(() => ({
+      h: document.querySelector('#hq-ann-root [data-ra-post="ann-3"] h3').textContent,
+      by: document.querySelector('#hq-ann-root [data-ra-post="ann-3"] .ra-by small').textContent,
+      data: HQDemo.store.hub_announcements.find(x => x.id === 'ann-3').data
+    }));
+    await d.close();
+    check(head === 'Edit announcement' && before === 'Welcome Our Newest Crew Members', 'sheet ' + head + ' / ' + before);
+    check(r.h === 'Welcome our newest crew' && /edited/.test(r.by), JSON.stringify(r));
+    check(r.data.body.indexOf('Please say hello') === 0 && r.data.priority === 'normal', 'other fields kept ' + JSON.stringify(r.data));
+    check(!d.errors.length, d.errors.join(' | '));
+  },
+
+  // Tap a chip to add yours, tap again to take it back; the picker adds a new emoji; the count opens who reacted.
+  async reactions(browser, base) {
+    const d = await open(browser, base + '?demo');
+    await d.page.click(post('ann-1') + ' .ra-rc-em >> nth=0');
+    await d.page.waitForTimeout(600);
+    const added = (await chips(d.page, 'ann-1'))[0];
+    await d.page.click(post('ann-1') + ' .ra-rc-em >> nth=0');
+    await d.page.waitForTimeout(600);
+    const back = (await chips(d.page, 'ann-1'))[0];
+    await d.page.click(post('ann-5') + ' .ra-rc-add');
+    await d.page.waitForSelector('.ra-picker');
+    await d.page.click('.ra-picker button[aria-label="React with 🔥"]');
+    await d.page.waitForTimeout(600);
+    const c5 = await chips(d.page, 'ann-5');
+    const picker = await d.page.$('.ra-picker');
+    await d.page.click(post('ann-1') + ' .ra-rc-n >> nth=0');
+    await d.page.waitForSelector('.rc-sheet .ra-who li');
+    const who = await d.page.$$eval('.rc-sheet .ra-who li', l => l.map(x => x.innerText));
+    await d.page.keyboard.press('Escape');
+    await d.close();
+    check(added.n === 6 && added.mine, 'added ' + JSON.stringify(added));
+    check(back.n === 5 && !back.mine, 'taken back ' + JSON.stringify(back));
+    check(c5.some(c => c.em === '🔥' && c.mine && c.n === 1) && !picker, 'picker ' + JSON.stringify(c5));
+    check(who.length === 2 && /^👍/.test(who[0]) && /5 people/.test(who[0]), 'who ' + JSON.stringify(who));
+    check(!d.errors.length, d.errors.join(' | '));
+  },
+
+  // Seen by opens the receipts; pin moves a post into Pinned.
+  async receipts_and_pin(browser, base) {
+    const d = await open(browser, base + '?demo');
+    await d.page.click(post('ann-4') + ' .ra-seen');
+    await d.page.waitForSelector(post('ann-4') + ' .ra-rx');
+    const rx = await d.page.textContent(post('ann-4') + ' .ra-rx');
+    await d.page.click(post('ann-5') + ' [aria-label="Pin to top"]');
+    await d.page.waitForTimeout(900);
+    const ids = await d.page.$$eval('#hq-ann-root [data-ra-post]', l => l.map(x => x.getAttribute('data-ra-post')));
+    const pinned = await d.page.evaluate(() => HQDemo.store.hub_announcements.find(x => x.id === 'ann-5').data.pinned);
+    await d.close();
+    check(/Seen/.test(rx) && /Not yet/.test(rx) && /Haven’t confirmed/.test(rx), 'receipts ' + rx);
+    check(pinned === true && ids.indexOf('ann-5') < 3, 'pin ' + ids.join());
+    check(!d.errors.length, d.errors.join(' | '));
+  },
+
+  // A tech: no tools or receipts, expired posts hidden, Got it confirms, and the To confirm filter empties.
+  async tech_page(browser, base) {
+    const d = await open(browser, base + '?demo=tech');
+    const r = await d.page.evaluate(() => {
+      const root = document.getElementById('hq-ann-root');
+      return { n: root.querySelectorAll('[data-ra-post]').length, tools: root.querySelectorAll('.ra-tools, .ra-seen').length,
+        expired: !!root.querySelector('[data-ra-post="ann-7"]'), btn: !document.getElementById('ann-new-btn').hidden,
+        filter: [...root.querySelectorAll('[data-rh-toggle="ra-filter"] [data-rh-opt]')].map(b => b.getAttribute('data-rh-opt')),
+        head: root.querySelector('.ra-head') && root.querySelector('.ra-head').textContent };
+    });
+    await d.page.click('[data-rh-toggle="ra-filter"] [data-rh-opt="confirm"]');
+    await d.page.waitForTimeout(300);
+    const confirmIds = await d.page.$$eval('#hq-ann-root [data-ra-post]', l => l.map(x => x.getAttribute('data-ra-post')));
+    await shot(d.page, 'tech-confirm');
+    await d.page.click(post('ann-1') + ' .ra-ack');
+    await d.page.waitForTimeout(900);
+    const after = await d.page.evaluate(() => ({ left: document.querySelectorAll('#hq-ann-root [data-ra-post]').length, none: (document.querySelector('#hq-ann-root .ra-none') || {}).textContent }));
+    await d.close();
+    check(r.n === 6 && !r.tools && !r.expired && !r.btn, 'tech view ' + JSON.stringify(r));
+    check(r.filter.join() === 'all,confirm,urgent', 'filters ' + r.filter.join());
+    check(/confirm/.test(r.head || ''), 'headline ' + r.head);
+    check(confirmIds.indexOf('ann-1') >= 0, 'to confirm ' + confirmIds.join());
+    check(after.left === confirmIds.length - 1, 'after Got it ' + JSON.stringify(after));
+    check(!d.errors.length, d.errors.join(' | '));
+  },
+
+  // A notification link (#announcements:<id>) opens the page at that post.
+  async deep_link(browser, base) {
+    const d = await open(browser, base + '?demo');
+    await d.page.evaluate(() => { window.goTo('home'); });
+    await d.page.waitForTimeout(400);
+    await d.page.evaluate(() => { window.goTo('announcements'); window.hqAnn.open('ann-5'); });
+    await d.page.waitForTimeout(700);
+    const r = await d.page.evaluate(() => {
+      const el = document.querySelector('#hq-ann-root [data-ra-post="ann-5"]'), b = el.getBoundingClientRect();
+      return { inView: b.top >= 0 && b.bottom <= innerHeight, focus: document.activeElement === el.querySelector('h3') };
+    });
+    await d.close();
+    check(r.inView && r.focus, JSON.stringify(r));
+    check(!d.errors.length, d.errors.join(' | '));
+  },
+
+  // Phone: one column, no sideways scroll, the floating button opens the composer from the bottom.
+  async phone(browser, base) {
+    const d = await open(browser, base + '?demo', { phone: true });
+    const r = await d.page.evaluate(() => ({ over: document.documentElement.scrollWidth - innerWidth, posts: document.querySelectorAll('#hq-ann-root [data-ra-post]').length,
+      small: [...document.querySelectorAll('#hq-ann-root .ra-tools button, #hq-ann-root .ra-ack, #hq-ann-root .ra-rc-add')].filter(b => { const x = b.getBoundingClientRect(); return x.width && (x.height < 40 || x.width < 40); }).length }));
+    await shot(d.page, 'phone');
+    const opened = await d.page.evaluate(() => { const f = window.hhFab && document.querySelector('.m-fab, #m-fab, [data-fab]'); if (f) { f.click(); return 'fab'; } window.annOpenComposer(); return 'call'; });
+    await d.page.waitForSelector('.rc-layer.is-phone .rc-sheet #ra-title');
+    await d.close();
+    check(r.over <= 1, 'sideways scroll ' + r.over);
+    check(r.posts === 7 && r.small === 0, JSON.stringify(r) + ' via ' + opened);
+    check(!d.errors.length, d.errors.join(' | '));
+  },
+
+  // ?announce=old brings back the previous page on this device; ?announce=new turns the React one back on.
+  async fallback(browser, base) {
+    let d = await open(browser, base + '?demo&announce=old');
+    const old = await d.page.evaluate(() => ({ cls: document.documentElement.classList.contains('hq-rann'), react: !!document.querySelector('#hq-ann-root'),
+      legacy: document.querySelectorAll('#ann-feed .ann-card').length, mode: localStorage.getItem('hq-announce') }));
+    await d.page.goto(base + '?demo&announce=new');
+    await d.page.waitForFunction(() => window.hqShell && window.hqShell.ready && window.authUser, null, { timeout: 20000 });
+    await d.page.waitForTimeout(1200);
+    await d.page.evaluate(() => window.goTo('announcements'));
+    await d.page.waitForSelector('#hq-ann-root [data-ra-post]', { timeout: 10000 });
+    const back = await d.page.evaluate(() => ({ cls: document.documentElement.classList.contains('hq-rann'), mode: localStorage.getItem('hq-announce') }));
+    await d.close();
+    check(!old.cls && !old.react && old.legacy === 7 && old.mode === 'old', 'old ' + JSON.stringify(old));
+    check(back.cls && back.mode === null, 'new ' + JSON.stringify(back));
+    check(!d.errors.length, d.errors.join(' | '));
+  },
+
+  // Dark mode follows the app tokens: posts are not white on a dark page.
+  async dark(browser, base) {
+    const d = await open(browser, base + '?demo');
+    await d.page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
+    await d.page.waitForTimeout(300);
+    const bg = await d.page.$eval(post('ann-3'), el => getComputedStyle(el).backgroundColor);
+    await shot(d.page, 'manager-dark');
+    await d.close();
+    const [r, g, b] = bg.match(/\d+/g).map(Number);
+    check(r + g + b < 300, 'post background in dark mode ' + bg);
+    check(!d.errors.length, d.errors.join(' | '));
+  }
+};
+
+(async () => {
+  const only = (process.argv[2] || '').split(',').filter(Boolean);
+  if (!fs.existsSync(path.join(DIST, 'index.html'))) { console.error('Build first: (cd HeroHub_v104 && npm run build)'); process.exit(1); }
+  const server = await serve(PORT, DIST), browser = await chromium.launch();
+  const base = 'http://127.0.0.1:' + PORT + '/';
+  let failed = 0;
+  for (const [name, fn] of Object.entries(CASES)) {
+    if (only.length && !only.includes(name)) continue;
+    try { await fn(browser, base); console.log('ok   ' + name); } catch (e) { failed++; console.log('FAIL ' + name + ': ' + e.message); }
+  }
+  await browser.close(); server.close();
+  process.exit(failed ? 1 : 0);
+})();
