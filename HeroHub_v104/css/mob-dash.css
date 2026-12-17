@@ -164,8 +164,11 @@
   html body .m3-nav.md-pillnav .m3-nav-i[aria-current="page"] > span { color: #10202E !important; }
   .m3-nav.md-pillnav .m3-nav-i[aria-current="page"] > span:not(.m3-nav-ic) { display: inline; }
   .m3-nav.md-pillnav .m3-nav-i:focus-visible { outline: 2px solid #6CB8EC; outline-offset: 2px; }
+  .m3-nav.md-pillnav .m3-nav-i[aria-current="page"] .m3-nav-badge { box-shadow: 0 0 0 2px #fff; }
   html body .m3-nav.md-pillnav .m3-nav-i .m3-nav-ic { z-index: 1; }   /* each icon (and its count) paints above the next tab's pill */
-  .m3-nav.md-pillnav .m3-nav-badge { position: absolute; z-index: 3; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #FF6B55; color: #fff; font: 700 11px/18px var(--m-font, system-ui); box-shadow: 0 0 0 2px #10202E; }
+  /* left: auto — the base rule (css/m3.css) pins the count 36px from the icon's left for the old wide icon; here the
+     icon is 21px, so that left pushed the count halfway to the next tab. */
+  .m3-nav.md-pillnav .m3-nav-badge { position: absolute; z-index: 3; top: -7px; right: -10px; left: auto; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #FF6B55; color: #fff; font: 700 11px/18px var(--m-font, system-ui); box-shadow: 0 0 0 2px #10202E; }
   body.m3-bnav.md-pill-on { --m3-bnav-h: 80px; }
   body.md-pill-on.m3-nav-hide .m3-nav.md-pillnav { transform: translateY(120px); }
   .m3-nav.md-pillnav { transition: transform .25s ease; }
