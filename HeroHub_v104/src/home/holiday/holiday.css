@@ -62,8 +62,9 @@
 .hr-stat.is-green small { color: #D6F5E1; }
 
 .hr-main { position: relative; flex: 1; min-height: 0; }
-.hr-list { position: relative; max-width: 806px; max-height: 480px; overflow: hidden; padding-right: 76px; }
-.hr-list.is-many { overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(255, 230, 200, .5) transparent;
+/* Three orders or fewer: the card grows to fit them, so a row is never cut. More than three: the list scrolls. */
+.hr-list { position: relative; max-width: 806px; padding-right: 76px; }
+.hr-list.is-many { max-height: 480px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(255, 230, 200, .5) transparent;
   -webkit-mask-image: linear-gradient(180deg, #000 82%, transparent); mask-image: linear-gradient(180deg, #000 82%, transparent); }
 .hr-list ul { list-style: none; margin: 0; padding: 4px 0 30px; display: flex; flex-direction: column; gap: 12px; }
 .hr-more { position: absolute; left: 300px; bottom: 6px; z-index: 5; font-size: 13px; font-weight: 700; color: #3A030C; background: #FFF6E0; border: 1px solid #F5C542; border-radius: 8px; padding: 6px 12px; box-shadow: 0 6px 14px rgba(30, 0, 6, .35); pointer-events: none; }
@@ -141,7 +142,8 @@
   .hr-stat { flex: 1; min-width: 0; padding: 12px 14px; }
   .hr-stat b { font-size: 34px; }
   .hr-stat small { font-size: 13px; }
-  .hr-list { padding-right: 0; max-height: 470px; }
+  .hr-list { padding-right: 0; }
+  .hr-list.is-many { max-height: 470px; }
   .hr-tag { border-radius: 12px; padding: 12px 14px; max-width: none; }
   .hr-tag-top { grid-template-columns: 44px minmax(0, 1fr) auto; gap: 10px; }
   .hr-medal { width: 44px; height: 44px; font-size: 11px; }
