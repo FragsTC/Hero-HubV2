@@ -75,34 +75,18 @@ function Row({ id, icon, label, count, active, open, mini, onGo, add, addLabel, 
 
 const MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || '');
 
-// Folded rail only: a small arrow tab on the rail's top right edge. Hovering or focusing it shows a card beside it;
-// either one expands the menu. The tab and the card share one wrapper, so the pointer never crosses a gap.
-function Unfold({ onExpand }) {
-  const [hover, setHover] = useState(false);
+// Folded rail only: the expand arrow. Nothing shows until the pointer is over the top of the rail (or the button has
+// keyboard focus); then the same blue tab the open sidebar has pops out of the rail's edge, pointing right.
+function Unfold({ show, y, onExpand }) {
   const [focus, setFocus] = useState(false);
-  const on = hover || focus;
-  const btn = useRef(null);
-  useEffect(() => {
-    if (!on) return undefined;
-    const key = e => { if (e.key === 'Escape') { setHover(false); setFocus(false); } };
-    document.addEventListener('keydown', key);
-    return () => document.removeEventListener('keydown', key);
-  }, [on]);
+  const on = show || focus;
   return (
-    <div className="sd-unfold-w" onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}>
-      <m.button ref={btn} type="button" className={'sd-unfold' + (on ? ' is-on' : '')} onClick={onExpand} onFocus={() => setFocus(true)} onBlur={() => setFocus(false)}
-        aria-label="Expand sidebar" aria-expanded={false} aria-keyshortcuts={MAC ? 'Meta+\\' : 'Control+\\'} whileTap={{ scale: 0.9 }} transition={SPRING}>
-        <svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4.5 2.5 8 6l-3.5 3.5" /></svg>
-      </m.button>
-      <AnimatePresence>
-        {on && (
-          <m.button key="card" type="button" className="sd-unfold-card" tabIndex={-1} aria-hidden="true" onMouseDown={e => e.preventDefault()} onClick={onExpand}
-            initial={{ opacity: 0, x: -6, scale: 0.97 }} animate={{ opacity: 1, x: 0, scale: 1 }} exit={{ opacity: 0, x: -4, transition: { duration: 0.09 } }} transition={{ type: 'spring', stiffness: 520, damping: 34 }} whileTap={{ scale: 0.97 }}>
-            <b>Expand sidebar</b><small>{MAC ? '⌘ \\' : 'Ctrl \\'}</small>
-          </m.button>
-        )}
-      </AnimatePresence>
-    </div>
+    <m.button type="button" className="sd-unfold" onClick={onExpand} onFocus={e => setFocus(e.target.matches(':focus-visible'))} onBlur={() => setFocus(false)}
+      aria-label="Expand sidebar" aria-expanded={false} aria-keyshortcuts={MAC ? 'Meta+\\' : 'Control+\\'} title="Expand sidebar"
+      initial={false} animate={on ? { opacity: 1, scaleX: 1, x: 0 } : { opacity: 0, scaleX: 0.3, x: -6 }} whileTap={{ scale: 0.92 }}
+      transition={on ? { type: 'spring', stiffness: 560, damping: 26 } : { duration: 0.12, ease: 'easeIn' }} style={{ top: y, pointerEvents: on ? 'auto' : 'none' }}>
+      <svg viewBox="0 0 12 12" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4.5 2.5 8 6l-3.5 3.5" /></svg>
+    </m.button>
   );
 }
 
@@ -123,6 +107,7 @@ export function Sidebar() {
   const who = useRef(null);
   const side = useRef(null);
   const [bell, setBell] = useState(false);
+  const [top, setTop] = useState(false);   // folded rail: is the pointer over its top corner
   const bellRow = useCallback(() => (side.current ? side.current.querySelector('[data-sd-row="__bell"]') : null), []);
   const closeBell = useCallback(back => { setBell(false); if (back) { const b = bellRow() && bellRow().querySelector('button'); if (b) b.focus({ preventScroll: true }); } }, [bellRow]);
 
@@ -188,7 +173,8 @@ export function Sidebar() {
   );
 
   return (
-    <aside ref={side} className={'m-sidebar sd' + (mini ? ' is-mini' : '')} aria-label="Main menu" data-sd={mini ? 'mini' : 'full'}>
+    <aside ref={side} className={'m-sidebar sd' + (mini ? ' is-mini' : '')} aria-label="Main menu"
+      onMouseMove={mini ? e => { const t = e.clientY < e.currentTarget.getBoundingClientRect().top + 92; if (t !== top) setTop(t); } : undefined} onMouseLeave={mini ? () => setTop(false) : undefined} data-sd={mini ? 'mini' : 'full'}>
       <header className="sd-head">
         <button type="button" className="sd-me" ref={who} onClick={() => N.account(who.current)} aria-label={user.username + ', ' + roleWord(user.role) + '. Account menu'} {...bindTip(user.username, roleWord(user.role))}>
           <span className="sd-av is-me">{initials(user.username)}<i className="sd-dot is-on" /></span>
@@ -197,7 +183,7 @@ export function Sidebar() {
         <m.button type="button" className="sd-fold" onClick={() => N.setMini(!mini)} aria-label={mini ? 'Expand menu' : 'Collapse menu'} aria-expanded={!mini} whileTap={{ scale: 0.92 }} transition={SPRING} {...bindTip('Expand menu')}>
           <m.span className="sd-fold-i" animate={{ rotate: mini ? 180 : 0 }} transition={SPRING}><Icon name="chevron-left" size={18} /></m.span>
         </m.button>
-        {mini && <Unfold onExpand={() => N.setMini(false)} />}
+        {mini && <Unfold show={top} y={(side.current ? side.current.getBoundingClientRect().top : 8) + 18} onExpand={() => N.setMini(false)} />}
       </header>
 
       <m.button type="button" className="sd-search" onClick={() => N.search()} aria-label="Search" whileTap={{ scale: 0.98 }} transition={SPRING} {...bindTip('Search', 'Ctrl K')}>
@@ -259,7 +245,7 @@ export function Sidebar() {
       </AnimatePresence>
       <AnimatePresence>
         {tip && mini && !bell && (
-          <m.div key={tip.text + tip.y} className="sd-tip" role="tooltip" style={{ left: tip.x, top: tip.y }} initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, transition: { duration: 0.08 } }} transition={{ duration: 0.12 }}>
+          <m.div key={tip.text + tip.y} className="sd-tip" role="tooltip" style={{ left: tip.x + (top ? 26 : 0), top: tip.y }} initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, transition: { duration: 0.08 } }} transition={{ duration: 0.12 }}>
             <b>{tip.text}</b>{tip.sub && <small>{tip.sub}</small>}
           </m.div>
         )}

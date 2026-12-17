@@ -140,21 +140,12 @@ html[data-theme="dark"] .sd-act { color: #6DB1F2; }
 html[data-theme="dark"] .sd-tip { background: #EEF3F9; color: #0B1626; }
 .sd-tip small { font-size: 12.5px; font-weight: 500; opacity: .7; }
 
-/* ----- folded rail: a small arrow tab on the rail's top right edge, clear of the person and the status dot. It sits
-   outside the rail (fixed), so the rounded corner can't clip it. Hover or focus shows a card beside it; the tab and
-   the card share one wrapper with no gap, so moving from one to the other never closes it. ----- */
-.sd-unfold-w { position: fixed; z-index: 1240; top: 40px; left: calc(var(--m-sidebar-w) - 7px); height: 30px; display: flex; align-items: center; }
-.sd-unfold { flex: none; width: 18px; height: 30px; padding: 0; border: 1px solid var(--sd-line); border-left: 0; border-radius: 0 8px 8px 0; background: var(--sd-bg); color: var(--sd-muted) !important; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: background-color .12s, border-color .12s, color .12s; }
-.sd .sd-unfold:hover, .sd .sd-unfold.is-on, .sd .sd-unfold:focus-visible { background: var(--sd-on); border-color: var(--sd-on); color: #fff !important; }
+/* ----- folded rail: the expand arrow. Hidden until the pointer is over the top of the rail; then the open sidebar's
+   blue tab pops out of the rail's right edge, level with the person, touching the rail so it reads as one piece.
+   It is fixed (outside the rail's clipping) and overlaps the edge by a pixel. Motion is set in Sidebar.jsx. ----- */
+.sd-unfold { position: fixed; z-index: 1240; top: 26px; left: calc(var(--m-sidebar-w) - 7px); width: 24px; height: 42px; padding: 0 2px 0 0; border: 0; border-radius: 0 21px 21px 0; background: var(--sd-on); color: #fff !important; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transform-origin: 0 50%; opacity: 0; transition: background-color .12s; }
+.sd .sd-unfold:hover { background: color-mix(in srgb, var(--sd-on) 86%, #000); }
 .sd .sd-unfold:focus-visible { outline: 2px solid var(--sd-on); outline-offset: 2px; }
-.sd-unfold-card { position: relative; flex: none; height: 38px; margin: 0 0 0 0; padding: 0 14px; border: 0; border-left: 10px solid transparent; background-clip: padding-box; box-sizing: content-box; display: inline-flex; align-items: center; gap: 10px; border-radius: 10px; white-space: nowrap; cursor: pointer;
-  background-color: #0B1626; color: #fff !important; font: 600 13.5px/1 var(--m-font, inherit); transform-origin: 0 50%; }
-.sd-unfold-card::before { content: ""; position: absolute; left: -4px; top: 50%; width: 10px; height: 10px; margin-top: -5px; border-radius: 2px; background: #0B1626; transform: rotate(45deg); }
-.sd-unfold-card::after { content: ""; position: absolute; inset: 0; border-radius: 10px; box-shadow: 0 8px 20px rgba(11, 22, 38, .22); pointer-events: none; }
-.sd-unfold-card small { font: 500 12px/1 var(--m-font, inherit); padding: 4px 6px; border-radius: 6px; border: 1px solid rgba(255, 255, 255, .22); opacity: .85; }
-html[data-theme="dark"] .sd-unfold-card { background-color: #EEF3F9; color: #0B1626 !important; }
-html[data-theme="dark"] .sd-unfold-card::before { background: #EEF3F9; }
-html[data-theme="dark"] .sd-unfold-card small { border-color: rgba(11, 22, 38, .22); }
 .sd-row.is-open:not(.is-on) .sd-row-b { background: var(--sd-hover); }
 
 /* ----- notifications, opening from the row ----- */
