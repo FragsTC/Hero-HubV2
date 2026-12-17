@@ -91,6 +91,15 @@ const CASES = {
     await shot(p, 'rail');
     check(await p.evaluate(() => getComputedStyle(document.querySelector('.sd-fold')).display === 'none'), 'the rail has no expand button of its own');
     check(await p.evaluate(() => ['m-menu-btn', 'm-bell-top'].every(id => getComputedStyle(document.getElementById(id)).display === 'none')), 'the top bar menu button and bell are hidden');
+    // Home has nothing left in the top bar, so the bar is not a strip there; other pages keep it for their name and buttons.
+    const bar = () => p.evaluate(() => { const t = document.getElementById('m-topbar'), c = getComputedStyle(t), h = document.querySelector('#hq-home-root'); return { bg: c.backgroundColor, pe: c.pointerEvents, crumb: t.classList.contains('has-crumb'), homeTop: h ? Math.round(h.getBoundingClientRect().top) : null, barBottom: Math.round(t.getBoundingClientRect().bottom) }; });
+    await p.evaluate(() => window.goTo('home')); await p.waitForTimeout(600);
+    const b1 = await bar();
+    check(!b1.crumb && b1.bg === 'rgba(0, 0, 0, 0)' && b1.pe === 'none' && b1.homeTop < b1.barBottom, 'on Home the empty top bar is gone and Home starts where it was: ' + JSON.stringify(b1));
+    await p.evaluate(() => window.goTo('timeoff')); await p.waitForTimeout(700);
+    const b2 = await bar();
+    check(b2.crumb && b2.bg !== 'rgba(0, 0, 0, 0)' && b2.pe !== 'none', 'other pages keep the bar with their name: ' + JSON.stringify(b2));
+    await p.evaluate(() => window.goTo('home')); await p.waitForTimeout(500);
     const uf = () => p.evaluate(() => { const u = document.querySelector('.sd-unfold'), r = u.getBoundingClientRect(), s = document.querySelector('.sd').getBoundingClientRect(), a = document.querySelector('.sd-av.is-me').getBoundingClientRect();
       return { o: +getComputedStyle(u).opacity, gap: Math.round(r.left - s.right), clear: r.left >= a.right, card: !!document.querySelector('.sd-unfold-card') }; });
     await p.mouse.move(700, 500); await p.waitForTimeout(400);
@@ -111,6 +120,17 @@ const CASES = {
     await p.hover('.sd-me'); await p.waitForTimeout(400); await p.click('.sd-unfold'); await p.waitForTimeout(500);
     check((await state(p)).w > 240, 'the top bar menu button expands it again');
     check(await p.evaluate(() => ['m-account-btn', 'm-search-pill', 'm-theme-btn'].every(id => { const e = document.getElementById(id); return !e || getComputedStyle(e).display === 'none'; })), 'the top bar copies of profile, search and theme are hidden');
+    // The person's button opens the account menu (settings, light or dark, Home card sizes), on Home and elsewhere.
+    for (const where of ['home', 'calendar']) {
+      if (where !== 'home') { await p.evaluate(w => window.goTo(w), where); await p.waitForTimeout(700); }
+      await p.click('.sd-me'); await p.waitForTimeout(500);
+      const m = await p.evaluate(() => { const e = document.getElementById('m-account-menu'), r = e.getBoundingClientRect(), s = document.getElementById('m-menu-settings').getBoundingClientRect(); const top = document.elementFromPoint(s.left + 30, s.top + 12); return { open: !e.hidden, h: Math.round(r.height), hit: !!(top && top.closest('#m-menu-settings')) }; });
+      check(m.open && m.h > 150 && m.hit, 'the account menu opens from the sidebar on ' + where + ' and its rows can be clicked: ' + JSON.stringify(m));
+      await p.click('.sd-me'); await p.waitForTimeout(300);
+      check(await p.evaluate(() => document.getElementById('m-account-menu').hidden), 'a second click closes it (' + where + ')');
+    }
+    await p.click('.sd-me'); await p.waitForTimeout(400); await p.click('#m-menu-settings'); await p.waitForTimeout(700);
+    check(await p.evaluate(() => document.getElementById('settings').classList.contains('active') && document.getElementById('m-account-menu').hidden), 'Settings opens from the menu');
     check(!d.errors.length, d.errors.join(' | '));
     await d.close();
   },

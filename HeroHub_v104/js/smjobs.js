@@ -256,6 +256,7 @@
     ['data-sj-view', 'data-sj-nav', 'data-sj-open', 'data-sj'].some(function(a){ if(ae && ae.hasAttribute(a)){ keep = '[' + a + '="' + (window.CSS && CSS.escape ? CSS.escape(ae.getAttribute(a)) : ae.getAttribute(a)) + '"]'; return true; } return false; });
     var sc = box.querySelector('.smj-scroll'), scKey = curView() + S.want, scAt = sc && box.getAttribute('data-sc') === scKey ? [sc.scrollLeft, sc.scrollTop] : null;
     box.innerHTML = html;
+    if(box.querySelector('#hq-sj-grid') && window.hqJobsGrid) try{ window.hqJobsGrid.attach(S.grid); }catch(e){}
     box.setAttribute('data-sc', scKey);
     var sg = box.querySelector('.hq-seg[data-to]'); if(sg && sg.style.getPropertyValue('--i') !== sg.getAttribute('data-to')){ sg.getBoundingClientRect(); sg.style.setProperty('--i', sg.getAttribute('data-to')); }
     sc = box.querySelector('.smj-scroll'); if(sc && scAt){ sc.scrollLeft = scAt[0]; sc.scrollTop = scAt[1]; }
@@ -442,6 +443,20 @@
   function dayHtml(){
     var k = S.mday, g = groupsFor(between(k, k).filter(shows).sort(byStart));
     if(!g.list.length) return lookHtml(g.look) + (g.look.length ? '' : emptyCard('Nothing booked', 'Jobs come from ServiceMinder.'));
+    // The React grid (src/jobs) draws the day when it is on: this file hands it plain columns and keeps everything else
+    // (the gate, the fetch, the bar above, the job sheet). ?jobs=old turns it off for this device.
+    if(window.hqJobsGrid && window.hqJobsGrid.on()){
+      S.grid = { day: k, today: k === S.today, nowMin: k === S.today ? etMin(now()) : -1, label: 'Jobs by truck, ' + titleFor('day'), cols: g.list.map(function(x){
+        var t = tally(x.jobs);
+        return { name: x.name, cal: !!x.cal, note: nJobs(t.n) + (x.cal ? '' : ', ' + money(t.usd)), items: x.jobs.map(function(j){
+          var st = etMin(Date.parse(j.start)), cu = j.cust || {};
+          return { id: String(j.id), s: st, e: st + Math.max(30, Math.round(num(j.dur))), title: cu.name || 'No name', sub: [j.service, cu.city].filter(Boolean).join(' \u00b7 '),
+            amt: !x.cal && j.total != null && isFinite(Number(j.total)) ? money(j.total) : '', tone: isCanceled(j) ? 'cancel' : j.status === 3 ? 'done' : isEstimate(j) ? 'dashed' : '',
+            chip: isCanceled(j) ? 'Canceled' : j.status === 3 ? 'Done' : j.status === 2 ? 'On site' : '', label: blockLabel(j, x) };
+        }) };
+      }) };
+      return lookHtml(g.look) + '<section class="smj-cal smj-tg is-react" aria-label="' + esc(S.grid.label) + '"><div id="hq-sj-grid"></div></section>';
+    }
     var lo = 7 * 60, hi = 18 * 60;
     var cols = g.list.map(function(x){
       var items = x.jobs.map(function(j){ var s = etMin(Date.parse(j.start)); return { j: j, s: s, e: s + Math.max(30, Math.round(num(j.dur))) }; });
@@ -611,5 +626,7 @@
   window.addEventListener('hh:signed-in', signedIn);
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
   window.hqSm = { get me(){ return can() ? S.me : null; }, can: can, refresh: refresh, open: open, jobsFor: jobsFor, clearCache: clearCache, previewAs: previewAs, stopPreview: stopPreview,
-    syncTile: syncTile, syncRow: syncRow };
+    syncTile: syncTile, syncRow: syncRow,
+    // For the React day grid (src/jobs): open a job's sheet, and redraw the page once the grid has loaded.
+    openJob: function(id){ if(can()) openSheet(id); }, repaint: function(){ if(onPage()) render(); } };
 })();

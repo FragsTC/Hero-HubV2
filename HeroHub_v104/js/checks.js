@@ -298,7 +298,7 @@
     var b = e.target.closest && e.target.closest('[data-ck-retry]'); if(!b || loading) return;
     b.disabled = true; load();
   });
-  window.addEventListener('online', function(){ if(!loaded && !loading && loadErr) load(); });
+  window.addEventListener('online', function(){ if(!reactOwns() && !loaded && !loading && loadErr) load(); });
 
   // ---------- phone blocks (css/pgx-money.css, .pgm): as the approved mockup ----------
   var phoneMore = false;
@@ -563,7 +563,7 @@
     ] });
     if(!edit) setTimeout(function(){ var c = body.querySelector('#ck-customer'); if(c) c.focus(); }, 250);
   }
-  window.hqLogCheck = function(){ return openForm(null); };
+  window.hqLogCheck = function(){ return openForm(null); };   // src/checks/index.jsx points this at the React form while that page is on
 
   // Who gets the Monday summary.
   async function openSummary(){
@@ -626,15 +626,19 @@
     (function go(){ var r = rows.filter(function(x){ return x.id === id; })[0]; if(r) openCheck(r); else if(tries++ < 20) setTimeout(go, 300); })();
   }
 
+  // The React Checks page (src/checks) owns this screen while <html> has hq-rchecks (set by src/checks/mode.js before
+  // this file runs). Then this file loads nothing and draws nothing; ?checks=old brings it back on that device.
+  function reactOwns(){ return document.documentElement.classList.contains('hq-rchecks'); }
   function start(){
+    if(reactOwns()) return;
     var fabTries = 0;
     (function fab(){ if(window.hhFab) window.hhFab('checks', { label: 'Log a check', icon: 'plus', run: function(){ openForm(null); } }); else if(fabTries++ < 40) setTimeout(fab, 100); })();
     var tries = 0;
     (function wait(){ if(window.authUser && db()){ if(isMgr()) staff().then(renderList); load(); } else if(tries++ < 120) setTimeout(wait, 500); })();
   }
-  window.addEventListener('hh:signed-in', function(){ rows = []; loaded = false; shown = {}; animateNext = true; settings = null; filter = null; period = 'week'; if(chan && db()){ try{ db().removeChannel(chan); }catch(e){} chan = null; } if(isMgr()) staff().then(renderList); load(); });
+  window.addEventListener('hh:signed-in', function(){ if(reactOwns()) return; rows = []; loaded = false; shown = {}; animateNext = true; settings = null; filter = null; period = 'week'; if(chan && db()){ try{ db().removeChannel(chan); }catch(e){} chan = null; } if(isMgr()) staff().then(renderList); load(); });
   // Overdue flips at midnight without a database change.
-  setInterval(function(){ if(loaded) paint(); }, 60000);
+  setInterval(function(){ if(loaded && !reactOwns()) paint(); }, 60000);
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
-  window.hqChecks = { reload: load, open: open, rows: function(){ return rows; } };
+  window.hqChecks = { reload: load, open: open, rows: function(){ return rows; }, startLegacy: start };
 })();

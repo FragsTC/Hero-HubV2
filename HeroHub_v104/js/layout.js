@@ -920,7 +920,7 @@
       };
       var btn = document.getElementById('m-account-btn'), menu = document.getElementById('m-account-menu');
       btn.onclick = function(e){ e.stopPropagation(); if(menu.hidden) openMenuAt(btn); else closeMenu(); };
-      document.addEventListener('click', function(e){ if(!menu.hidden && !menu.contains(e.target) && !e.target.closest('[data-md="account"], #m-acct-pop')) closeMenu(); });
+      document.addEventListener('click', function(e){ if(!menu.hidden && !menu.contains(e.target) && !(menuAnchor && menuAnchor.contains(e.target)) && !e.target.closest('[data-md="account"], #m-acct-pop')) closeMenu(); });
       document.addEventListener('keydown', function(e){ if(e.key === 'Escape'){ closeMenu(); closeDrawer(); } });
     }
     bar.hidden = false;

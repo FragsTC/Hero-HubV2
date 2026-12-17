@@ -1,0 +1,13 @@
+/* Jobs page, Day view (React, src/jobs). The grid is the shared one in home.css (.rh-sv); this fits it to the page. */
+.smj-tg.is-react { padding: 0; border: 0; background: none; box-shadow: none; overflow: visible; }
+.sj { max-width: none; margin: 0; overflow-x: auto; overscroll-behavior-x: contain; }
+.sj .rh-sv { --sv-gut: 66px; }
+/* Many trucks: columns keep a readable width and the grid scrolls sideways inside the page. */
+.sj .rh-sv-grid { min-width: calc(var(--sv-gut) + var(--n) * 168px); }
+.sj .rh-sv-head { flex-direction: column; align-items: flex-start; gap: 1px; padding: 9px 10px; }
+.sj .rh-sv-head small { font-size: 13px; font-weight: 700; color: var(--m-text); max-width: 100%; }
+.sj .rh-sv-head span { font-size: 11.5px; color: var(--m-text-3); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.rh-sv-ev time u { text-decoration: none; margin-left: 8px; font-weight: 700; color: var(--m-text); }
+.rh-sv-ev.is-cancel { background: color-mix(in srgb, var(--m-text) 4%, var(--m-surface)); box-shadow: inset 3px 0 0 color-mix(in srgb, var(--m-text) 30%, transparent); }
+.rh-sv-ev.is-cancel b { text-decoration: line-through; font-weight: 500; color: var(--m-text-3); }
+@media (max-width: 1179px) { .sj .rh-sv-grid { min-width: calc(var(--sv-gut) + var(--n) * 104px); } .sj .rh-sv { --sv-gut: 58px; } }
