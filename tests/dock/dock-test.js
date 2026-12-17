@@ -35,7 +35,7 @@ const press = async (page, key) => { await page.keyboard.press(key); await page.
 const CASES = {
   // Desktop: the dock floats at the bottom of the page area with Tim's six buttons, the open page marked.
   async desktop(browser, base) {
-    const d = await open(browser, base + '?demo'), p = d.page;
+    const d = await open(browser, base + '?demo&dock=new'), p = d.page;
     const s = await p.evaluate(() => {
       const r = document.querySelector('.tdk-pill').getBoundingClientRect();
       return { ids: [...document.querySelectorAll('[data-dock]')].map(b => b.getAttribute('data-dock')), top: r.top, h: innerHeight, left: r.left, w: r.width,
@@ -55,7 +55,7 @@ const CASES = {
   },
   // The five keys jump to their pages from anywhere.
   async keys(browser, base) {
-    const d = await open(browser, base + '?demo'), p = d.page;
+    const d = await open(browser, base + '?demo&dock=new'), p = d.page;
     for (const [k, id] of [['w', 'boards'], ['c', 'calendar'], ['u', 'upsells'], ['t', 'timeoff'], ['k', 'truckinspect'], ['Shift+W', 'boards']]) {
       await home(p); check(await press(p, k) === id, k + ' opens ' + id + ', got ' + await cur(p));
     }
@@ -63,7 +63,7 @@ const CASES = {
   },
   // Typing, key combinations and open dialogs keep their keys.
   async ignores(browser, base) {
-    const d = await open(browser, base + '?demo'), p = d.page;
+    const d = await open(browser, base + '?demo&dock=new'), p = d.page;
     await p.evaluate(() => window.hqNav.go('teamchat')); await p.waitForTimeout(900);
     await p.click('#tc-input'); await p.keyboard.type('wcutk');
     check(await cur(p) === 'teamchat' && /wcutk/.test(await p.evaluate(() => document.getElementById('tc-input').value || document.getElementById('tc-input').textContent)), 'typing in the chat box stays in chat');
@@ -80,7 +80,7 @@ const CASES = {
   },
   // Quick Nav fans out the circular menu; an item opens its page; Escape and a click outside close it.
   async quicknav(browser, base) {
-    const d = await open(browser, base + '?demo'), p = d.page;
+    const d = await open(browser, base + '?demo&dock=new'), p = d.page;
     await p.click('[data-dock="menu"]'); await p.waitForTimeout(700);
     const ids = await p.evaluate(() => [...document.querySelectorAll('[data-dock-menu]')].map(b => b.getAttribute('data-dock-menu')));
     const ok = await p.evaluate(l => l.every(id => window.hqNav.canSee(id)), ids);
@@ -98,22 +98,22 @@ const CASES = {
   },
   // Phones keep their own tab bar: no floating dock under the desktop layout. The keys still work.
   async phone(browser, base) {
-    const d = await open(browser, base + '?demo', { viewport: { width: 390, height: 844 } }), p = d.page;
+    const d = await open(browser, base + '?demo&dock=new', { viewport: { width: 390, height: 844 } }), p = d.page;
     check(await p.evaluate(() => { const e = document.querySelector('.tdk-dock'); return !e || getComputedStyle(e).display === 'none'; }), 'no dock on phones');
     check(!d.errors.length, d.errors.join(' | ')); await d.close();
   },
-  // ?dock=old turns the dock and the keys off on this device; ?dock=new brings them back.
+  // The dock and the keys are off unless a device turns them on with ?dock=new (off for everyone since v8.89.0).
   async off(browser, base) {
-    const d = await open(browser, base + '?demo&dock=old'), p = d.page;
-    check(await p.evaluate(() => getComputedStyle(document.querySelector('.tdk-dock') || document.body).display === 'none' || !document.querySelector('.tdk-dock')), 'dock hidden with ?dock=old');
-    check(await press(p, 'c') === 'home', 'keys off with ?dock=old');
+    const d = await open(browser, base + '?demo'), p = d.page;
+    check(await p.evaluate(() => getComputedStyle(document.querySelector('.tdk-dock') || document.body).display === 'none' || !document.querySelector('.tdk-dock')), 'dock hidden by default');
+    check(await press(p, 'c') === 'home', 'keys off by default');
     await p.evaluate(() => window.hqShell.dock.set('new')); await p.waitForTimeout(800);
     check(await press(p, 'c') === 'calendar', 'back on after set(new)');
     check(!d.errors.length, d.errors.join(' | ')); await d.close();
   },
   // Dark theme and reduced motion: still works, the menu items just appear.
   async dark(browser, base) {
-    const d = await open(browser, base + '?demo', { reduce: true }), p = d.page;
+    const d = await open(browser, base + '?demo&dock=new', { reduce: true }), p = d.page;
     await p.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark')); await p.waitForTimeout(300);
     await p.click('[data-dock="menu"]'); await p.waitForTimeout(300);
     check(await p.evaluate(() => document.querySelectorAll('.ccm-item').length >= 3), 'menu opens with reduced motion');
