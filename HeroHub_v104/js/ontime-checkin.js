@@ -223,5 +223,12 @@
     });
   }
 
-  window.hqOnTime = { gate: gate, testCfg: testCfg, setTestCfg: setTestCfg, testOn: testOn, sayResult: sayResult, EXCUSE_WORDS: EXCUSE_WORDS, clock: clock, meters: meters, PRIVACY: PRIVACY };
+  // For the React My Day page (src/myday), which draws this same check-in: the database calls and the location read,
+  // without the drawing. today() / checkIn() resolve to { data, error }; missing(error) is true when the database
+  // doesn't have the On-Time functions yet (then nothing is asked).
+  window.hqOnTime = { gate: gate, testCfg: testCfg, setTestCfg: setTestCfg, testOn: testOn, sayResult: sayResult, EXCUSE_WORDS: EXCUSE_WORDS, clock: clock, meters: meters, PRIVACY: PRIVACY,
+    ready: function(){ return !!(db() && me().uid); }, role: role,
+    today: function(){ return rpc('hub_ontime_today', args()); },
+    checkIn: function(loc){ return rpc('hub_ontime_check_in', args({ p_lat: loc.lat, p_lng: loc.lng, p_accuracy: loc.acc })); },
+    readLocation: readLocation, locError: locError, missing: missingFn };
 })();

@@ -1,0 +1,52 @@
+/* The React My Day page (src/myday). It wears the classes the previous page used (css/page-field.css, css/pgx-time.css,
+   css/pp-cards-field.css, css/pp-rows.css, css/hq-calm.css, the Christmas theme), so it looks the same. This file
+   hides the previous drawing and hands every animation to Motion: no CSS transitions, keyframes or loops here. */
+html.hq-rmyday #fo-myday-root, html.hq-rmyday #myd-hero, html.hq-rmyday #ot-today-chip { display: none !important; }
+#hq-myday-root.fd { max-width: none; }
+#hq-myday-root .myr, #hq-myday-root .myr * { transition: none !important; animation: none !important; }
+
+/* Step bars: a child bar Motion scales, in place of the old ::after fill (and its breathing loop). */
+#hq-myday-root .md-seg li i { position: relative; overflow: hidden; background: var(--m-grey100); }
+#hq-myday-root .md-seg li.done i, #hq-myday-root .md-seg li.cur i { background: var(--m-grey100); }
+#hq-myday-root .md-seg li i b { position: absolute; inset: 0; background: var(--m-primary); transform-origin: left center; border-radius: inherit; }
+#hq-myday-root .myr-hsteps i::after { content: none; display: none; }
+#hq-myday-root .myr-hsteps i b { position: absolute; inset: 0; background: #fff; transform-origin: left center; border-radius: inherit; }
+
+/* Phones: the ring after Start my day (Motion draws it with pathLength, not dash offsets). */
+#hq-myday-root .myr-ring circle, #hq-myday-root .myr-ring path { stroke-dasharray: none; stroke-dashoffset: 0; }
+
+/* Picked marks. */
+#hq-myday-root .myr-tick { display: inline-grid; place-items: center; }
+#hq-myday-root .myd-trr { display: grid; place-items: center; }
+#hq-myday-root .myr-dot { display: block; width: 12px; height: 12px; border-radius: 50%; background: var(--m-primary, #0074BA); }
+
+/* Inline message in place of the old toasts. */
+#hq-myday-root .myr-err { display: flex; align-items: flex-start; gap: 8px; margin: 0 20px 12px; padding: 10px 12px; border-radius: 10px;
+  background: var(--m-error-light, #FDEDE8); color: var(--m-error-text, #B42318); font-size: 14px; font-weight: 500; line-height: 1.4; }
+@media (max-width: 1023px) { #hq-myday-root .myr-err { margin: 0 0 12px; } }
+#hq-myday-root .myr-err .rh-ic { flex: none; margin-top: 1px; }
+#hq-myday-root .myr-notes { margin-top: 18px; }
+#hq-myday-root .myr-state { padding: 24px; display: grid; gap: 14px; justify-items: start; }
+
+/* Phones: "More options" (was a <details>). */
+#hq-myday-root .myr-more-h { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 44px; border: 0; background: none;
+  color: var(--tp-ink2, var(--m-text-2)); font: 600 14px var(--m-font, Inter, sans-serif); cursor: pointer; }
+#hq-myday-root .myr-chev { display: inline-grid; }
+#hq-myday-root .myr-more .myd-more-b { margin-top: 4px; }
+
+/* The "are you sure" card. */
+.myr-ask { position: fixed; inset: 0; z-index: 1200; display: grid; place-items: center; padding: 20px; }
+.myr-ask-scrim { position: absolute; inset: 0; background: rgba(16, 24, 32, .45); }
+.myr-ask-box { position: relative; width: min(420px, 100%); padding: 22px 22px 18px; border-radius: 16px; background: var(--m-surface, #fff); color: var(--m-text, #1B2733);
+  box-shadow: 0 24px 60px rgba(16, 24, 32, .25); }
+.myr-ask-box h2 { margin: 0 0 8px; font-size: 18px; font-weight: 700; letter-spacing: -.01em; }
+.myr-ask-msg { margin: 0; font-size: 15px; line-height: 1.5; color: var(--m-text-2, #3A4754); }
+.myr-ask-box footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+@media (max-width: 1023px) {
+  .myr-ask { place-items: end stretch; padding: 0; }
+  .myr-ask-box { width: auto; border-radius: 20px 20px 0 0; padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px)); }
+  .myr-ask-box footer .rh-btn { flex: 1; justify-content: center; min-height: 48px; }
+}
+
+/* No blur anywhere (iPhone and the Duo): the sticky footer gets a solid surface instead of a frosted one. */
+#hq-myday-root .md-foot { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--m-surface, #fff); }
