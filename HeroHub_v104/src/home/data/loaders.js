@@ -465,7 +465,8 @@ export const holidayRush = {
     const c = supabase();
     const items = rows(await c.from('hub_board_items').select('id, board_id, title, vals, checklist, created_at, done_at, created_by_name')
       .eq('created_by_name', 'Hero Club site').gte('created_at', HOLIDAY_START + 'T00:00:00Z').order('created_at', { ascending: false }).limit(200))
-      .filter(it => /^(gift|holiday plan):/i.test(String(it.title || '')));
+      // Test orders ("TEST" in caps, "please ignore", "connection check") are left out.
+      .filter(it => /^(gift|holiday plan):/i.test(String(it.title || '')) && !/\bTEST\b|please ignore|connection check/.test(String(it.title || '')));
     if (!items.length) return { orders: [] };
     const ids = items.map(it => it.id), boards = [...new Set(items.map(it => it.board_id))];
     const [owners, acts] = await Promise.all([
