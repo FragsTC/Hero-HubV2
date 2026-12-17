@@ -101,7 +101,7 @@ const CASES = {
       snack: (document.querySelector('.m-snack, .hh-snack, [role="status"]') || { innerText: '' }).innerText }));
     const saves = await rpcs(p, 'hub_pw_service_save');
     // Escape closes the editor without saving.
-    await p.click(ROOT + ' .dg-pwi[data-k="Truck 1"]'); await p.keyboard.press('Escape'); await p.waitForTimeout(150);
+    await p.click(ROOT + ' .dg-pwi[data-k="Truck 1"]'); await p.waitForTimeout(150); await p.keyboard.press('Escape'); await p.waitForTimeout(150);
     const esc = await p.evaluate(() => !!document.querySelector('#digest-root .dg-pwin'));
     await d.close();
     check(focused === 'Truck 4', 'input not focused: ' + focused);
