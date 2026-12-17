@@ -1,0 +1,123 @@
+/* Hero HQ Christmas theme. Temporary: on while html[data-season="christmas"] is set by js/hq-xmas.js, which stops
+   setting it after Jan 5, 2027 (the Holiday Rush card's last day). Delete this file and js/hq-xmas.js after that.
+   Everything here hangs off that one attribute, so without it nothing in this file applies.
+   - Colours: blue becomes Christmas red, the page goes snow white (light) or deep pine (dark), gold trims.
+     Red is now the brand colour, so errors / late / overdue move to orange and stay loud; good news stays green.
+     The app's hard-coded blues read --hq-blue* (with the old blue as fallback), set here.
+   - The frame: the app sits inside a pine garland band (--xm-frame wide) with one string of lights on it, drawn by
+     js/hq-xmas.js. The layout is pulled in by the band so nothing hides under it.
+   - Motion: the frame lights twinkle (opacity only, on their own layers); off under prefers-reduced-motion. */
+@font-face { font-family: 'Lilita One'; font-style: normal; font-weight: 400; font-display: swap; src: url('../assets/fonts/lilita-one.woff2') format('woff2'); }
+
+/* ---------- colours, light ---------- */
+html[data-season="christmas"]:not([data-theme="dark"]) {
+  --hq-blue: #B3122E; --hq-blue-text: #A3102A; --hq-blue-deep: #8E0E24; --hq-blue-rgb: 179 18 46;
+  --m-bg: #F7EFE4; --m-surface: #FFFDF9; --m-surface-2: #FBF3EA; --m-hover: #F6E6E2;
+  --m-border: #EADCCB; --m-border-strong: #DCC8B2;
+  --m-text: #2A1114; --m-text-2: #5E4146; --m-text-3: #7A5D61; --m-icon: rgba(42, 17, 20, .55);
+  --m-primary: #B3122E; --m-primary-dark: #8E0E24; --m-primary-light: #FBE5E8; --m-primary-text: #A3102A; --m-on-tint-primary: #A3102A;
+  --m-secondary: #1F7A4D; --m-secondary-light: #E3F3EA; --m-on-tint-secondary: #17633D;
+  --m-success: #1F8A55; --m-success-light: #E3F3EA; --m-on-tint-success: #17703F;
+  --m-error: #E8620C; --m-error-light: #FFEBDD; --m-on-tint-error: #B44A06;
+  --m-warning: #E0A100; --m-warning-light: #FFF5D6; --m-on-tint-warning: #855E00;
+  --m-shadow: 0 1px 2px rgba(60, 0, 12, .06), 0 6px 18px rgba(60, 0, 12, .07);
+  --xm-band: #0F3B27;
+}
+/* ---------- colours, dark ---------- */
+html[data-season="christmas"][data-theme="dark"] {
+  --hq-blue: #D7263D; --hq-blue-text: #FF8C99; --hq-blue-deep: #B3122E; --hq-blue-text-dk: #FF8C99; --hq-blue-dk: #C8183A; --hq-blue-mark-dk: #FF6B7D; --hq-blue-rgb: 215 38 61;
+  --m-bg: #0C1A13; --m-surface: #13261C; --m-surface-2: #1A3125; --m-hover: #213B2D;
+  --m-border: #24412F; --m-border-strong: #2E5039;
+  --m-text: #F6EFE6; --m-text-2: #C9BBA9; --m-text-3: #A8998A; --m-icon: rgba(246, 239, 230, .55);
+  --m-primary: #D7263D; --m-primary-dark: #B3122E; --m-primary-light: #3A1419; --m-primary-text: #FF8C99; --m-on-tint-primary: #FF9DA8;
+  --m-secondary: #4FBF86; --m-secondary-light: #173A28; --m-on-tint-secondary: #7FD8A8;
+  --m-success: #4FBF86; --m-success-light: #173A28; --m-on-tint-success: #7FD8A8;
+  --m-error: #FF8A3D; --m-error-light: #3D2412; --m-on-tint-error: #FFA866;
+  --m-warning: #F5C542; --m-warning-light: #3A3012; --m-on-tint-warning: #F5C542;
+  --m-shadow: 0 1px 0 rgba(255, 255, 255, .04) inset, 0 8px 22px rgba(0, 0, 0, .42);
+  --xm-band: #071209;
+}
+
+/* ---------- page background: faint snowflakes ---------- */
+html[data-season="christmas"]:not([data-theme="dark"]) body {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cg stroke-linecap='round' stroke-width='1.4'%3E%3Cg stroke='%23B3122E' stroke-opacity='.1'%3E%3Cpath d='M32 50h16M36 43l8 14M36 57l8-14M114 140h12M117 135l6 10M117 145l6-10M184 190h12M187 185l6 10M187 195l6-10'/%3E%3C/g%3E%3Cg stroke='%23C9962A' stroke-opacity='.28'%3E%3Cpath d='M145 30h10M147.5 25.7l5 8.6M147.5 34.3l5-8.6M26 170h8M28 166.5l4 7M28 173.5l4-7'/%3E%3C/g%3E%3C/g%3E%3Cg fill='%23C9962A' fill-opacity='.28'%3E%3Ccircle cx='90' cy='95' r='2'/%3E%3Ccircle cx='75' cy='205' r='1.6'/%3E%3C/g%3E%3C/svg%3E") repeat 0 0 / 220px fixed,
+    radial-gradient(120% 80% at 50% 0%, #FFF8EF 0%, #F6E8D8 70%, #EFD9C4 100%) fixed;
+}
+html[data-season="christmas"][data-theme="dark"] body {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cg stroke-linecap='round' stroke-width='1.4'%3E%3Cg stroke='%23FFFFFF' stroke-opacity='.1'%3E%3Cpath d='M32 50h16M36 43l8 14M36 57l8-14M114 140h12M117 135l6 10M117 145l6-10M184 190h12M187 185l6 10M187 195l6-10'/%3E%3C/g%3E%3Cg stroke='%23F5C542' stroke-opacity='.22'%3E%3Cpath d='M145 30h10M147.5 25.7l5 8.6M147.5 34.3l5-8.6M26 170h8M28 166.5l4 7M28 173.5l4-7'/%3E%3C/g%3E%3C/g%3E%3Cg fill='%23F5C542' fill-opacity='.22'%3E%3Ccircle cx='90' cy='95' r='2'/%3E%3Ccircle cx='75' cy='205' r='1.6'/%3E%3C/g%3E%3C/svg%3E") repeat 0 0 / 220px fixed,
+    radial-gradient(120% 80% at 50% 0%, #163A28 0%, #0C1F15 60%, #07140D 100%) fixed;
+}
+html[data-season="christmas"] :is(.screen, main) { background: transparent; }
+
+/* ---------- the frame: everything sits inside the garland band ---------- */
+html[data-season="christmas"] { --xm-frame: 38px; }
+@media (max-width: 1023px) { html[data-season="christmas"] { --xm-frame: 22px; } }
+#xm-frame, .xm-bulbs { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 940; pointer-events: none; }
+html[data-season="christmas"] body { padding: var(--xm-frame) var(--xm-frame) var(--xm-frame) 0 !important; }
+html[data-season="christmas"] #m-topbar { top: var(--xm-frame); left: var(--xm-frame); right: var(--xm-frame); }
+/* Desktop (new sidebar): the panel and the top bar move in by the band. */
+@media (min-width: 1024px) { html[data-season="christmas"] { --m-sidebar-w: 316px; } }
+html[data-season="christmas"] body.hh-desktop-ui .sd { left: calc(var(--xm-frame) + 10px); top: calc(var(--xm-frame) + 10px); bottom: calc(var(--xm-frame) + 10px); width: calc(var(--m-sidebar-w) - 24px - var(--xm-frame)); }
+html[data-season="christmas"] body.hh-desktop-ui #m-topbar { left: var(--m-sidebar-w); }
+html[data-season="christmas"] body.hh-desktop-ui.m-mini #m-topbar { left: calc(var(--m-mini-w) + var(--xm-frame)); }
+html[data-season="christmas"] body.hh-desktop-ui .sd.is-mini { left: calc(var(--xm-frame) + 6px); }
+/* Small laptops and tablets (1024-1179px) use the side rail: it moves in by the band too. */
+@media (min-width: 1024px) {
+  html[data-season="christmas"] body:not(.hh-desktop-ui) { padding-left: var(--xm-frame) !important; }
+  html[data-season="christmas"] body:not(.hh-desktop-ui) .m3-nav { left: var(--xm-frame); top: var(--xm-frame); bottom: var(--xm-frame); border-radius: 18px 0 0 18px; }
+  html[data-season="christmas"] body:not(.hh-desktop-ui) #m-topbar { left: calc(var(--xm-frame) + 88px); }
+}
+/* Phones and the Duo: the left edge and the dark tab bar move in too. */
+@media (max-width: 1023px) {
+  html[data-season="christmas"] body { padding-left: var(--xm-frame) !important; }
+  html[data-season="christmas"] body .m3-nav.md-pillnav { bottom: calc(14px + var(--xm-frame) + env(safe-area-inset-bottom, 0px)); left: calc(12px + var(--xm-frame)); right: calc(12px + var(--xm-frame)); }
+}
+
+/* ---------- sidebar: red velvet with a gold edge ---------- */
+html[data-season="christmas"] .sd { --sd-bg: #8E0E24; --sd-text: #FFFFFF; --sd-muted: #FFD0D8; --sd-line: rgba(255, 255, 255, .18); --sd-hover: rgba(255, 255, 255, .10);
+  --sd-well: rgba(255, 255, 255, .10); --sd-chip: rgba(255, 255, 255, .16); --sd-ring: #8E0E24; --sd-on: #FFF6E6; --sd-red: #F5C542; --sd-green: #5BE08F;
+  background: radial-gradient(130% 70% at 20% 0%, #D41A3E 0%, #A10F2B 40%, #6E0A1B 85%, #4E0613 100%);
+  border: 2px solid #F5C542; box-shadow: 0 0 0 4px rgba(245, 197, 66, .18), 0 24px 48px rgba(60, 0, 12, .35); }
+html[data-season="christmas"][data-theme="dark"] .sd { --sd-bg: #6E0A1B; --sd-ring: #6E0A1B; --sd-on: #FFF6E6; --sd-text: #FFFFFF; --sd-muted: #FFC2CC; --sd-line: rgba(255, 255, 255, .16); --sd-hover: rgba(255, 255, 255, .08); --sd-well: rgba(0, 0, 0, .22); --sd-chip: rgba(255, 255, 255, .14); }
+html[data-season="christmas"] .sd-row-bg { background: linear-gradient(180deg, #FFFDF8, #FBEFD9); box-shadow: 0 0 0 2px #F5C542 inset, 0 8px 18px rgba(30, 0, 6, .35); }
+html[data-season="christmas"] .sd-row.is-on .sd-row-b, html[data-season="christmas"] .sd-row.is-on .sd-row-b > .sd-ic { color: #8E0E24; }
+html[data-season="christmas"] .sd-row:not(.is-on) .sd-row-b:hover > .sd-ic { color: #FFE7A3; }
+html[data-season="christmas"] .sd-row.is-on .sd-n { color: #FFFFFF; background: #B3122E; }
+html[data-season="christmas"] .sd-row.is-on .sd-ping { box-shadow: 0 0 0 2px #FFF6E6; }
+html[data-season="christmas"] .sd-row.is-on .sd-mini-b { background: #B3122E; color: #FFFFFF; }
+html[data-season="christmas"] .sd-mini-b, html[data-season="christmas"][data-theme="dark"] .sd-mini-b { color: #FFE7A3; border-color: rgba(255, 231, 163, .7); }
+html[data-season="christmas"] .sd-pin.is-on { color: #F5C542; }
+html[data-season="christmas"] :is(.sd-link, .sd-act), html[data-season="christmas"][data-theme="dark"] :is(.sd-link, .sd-act) { color: #FFE7A3 !important; }
+html[data-season="christmas"] .sd-me:hover .sd-me-t b, html[data-season="christmas"][data-theme="dark"] .sd-me:hover .sd-me-t b { color: #FFE7A3; }
+html[data-season="christmas"] .sd-search { color: #FFE3E8; }
+html[data-season="christmas"] .sd-search:hover { border-color: rgba(255, 231, 163, .6); color: #FFFFFF; }
+html[data-season="christmas"] .sd-fold { background: #F5C542; color: #8E0E24; }
+html[data-season="christmas"] .sd-cap { color: #F5C542; }
+html[data-season="christmas"] .sd :focus-visible { outline-color: #F5C542; }
+html[data-season="christmas"] .sd-team-h h3 { font-family: 'Lilita One', Inter, sans-serif; font-weight: 400; font-size: 19px; }
+html[data-season="christmas"] .sd-av.is-me, html[data-season="christmas"][data-theme="dark"] .sd-av.is-me { background: #0F3B27; color: #F5C542; box-shadow: 0 0 0 3px #F5C542, 0 0 0 5px rgba(245, 197, 66, .3); }
+html[data-season="christmas"] .m-avatar { background: #0F3B27; color: #F5C542; }
+
+/* ---------- phone tab bar: evergreen with a gold edge ---------- */
+@media (max-width: 1023px) {
+  html[data-season="christmas"] body .m3-nav.md-pillnav, html[data-season="christmas"][data-theme="dark"] body .m3-nav.md-pillnav { background: #0F3B27; box-shadow: 0 0 0 2px #F5C542 inset, 0 12px 30px rgba(15, 59, 39, .35); }
+  html[data-season="christmas"] body .m3-nav.md-pillnav .m3-nav-badge { background: #C8183A; box-shadow: 0 0 0 2px #0F3B27; }
+}
+
+/* ---------- Home: the greeting in the Holiday Rush title font; status colours ---------- */
+html[data-season="christmas"] .rh .rh-top h1 { font-family: 'Lilita One', Inter, sans-serif; font-weight: 400; font-size: 34px; letter-spacing: .005em; color: var(--m-primary-text); }
+html[data-season="christmas"] .rh { --rh-bad: #D9560A; --rh-ok: #1F8A55; --rh-gold: #B8860B; --rh-navy: #0F3B27; }
+html[data-season="christmas"][data-theme="dark"] .rh { --rh-bad: #FF9A52; --rh-ok: #7FD8A8; --rh-gold: #F5C542; --rh-navy: #F6EFE6; }
+html[data-season="christmas"] :focus-visible { outline-color: #B8860B; }
+
+/* ---------- frame lights twinkle like the Holiday Rush card (opacity only) ---------- */
+@keyframes xm-twinkle { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+.xm-bulbs { animation: xm-twinkle var(--xm-d, 1.6s) ease-in-out var(--xm-delay, 0s) infinite; will-change: opacity; }
+@media (prefers-reduced-motion: reduce) { .xm-bulbs { animation: none; } }
+@media print { #xm-frame, .xm-bulbs { display: none; } html[data-season="christmas"] body { padding: 0 !important; } }
+
+/* Demo mode: its banner sits on top, so everything starts below it. */
+html[data-season="christmas"] body.hq-demo-on { padding-top: calc(var(--hq-demo-h) + var(--xm-frame)) !important; }
+html[data-season="christmas"] body.hq-demo-on #m-topbar { top: calc(var(--hq-demo-h) + var(--xm-frame)); }
+html[data-season="christmas"] body.hq-demo-on.hh-desktop-ui .sd { top: calc(var(--hq-demo-h) + var(--xm-frame) + 10px); }
+@media (min-width: 1024px) { html[data-season="christmas"] body.hq-demo-on:not(.hh-desktop-ui) .m3-nav { top: calc(var(--hq-demo-h) + var(--xm-frame)); } }

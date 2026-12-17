@@ -387,6 +387,7 @@
     if(m[1] === 'assets' && m[2]) setTimeout(function(){ try{ if(typeof assetTab === 'function') assetTab(m[2]); }catch(e){} }, 300);
     if(m[1] === 'reports' && m[2]) setTimeout(function(){ try{ if(window.hqReportsTab) window.hqReportsTab(m[2]); }catch(e){} }, 250);
     if(m[1] === 'touchups' && m[2]) setTimeout(function(){ try{ if(window.hqTouchups) window.hqTouchups.open(m[2]); }catch(e){} }, 50);
+    if(m[1] === 'announcements' && m[2]) setTimeout(function(){ try{ if(window.hqAnn) window.hqAnn.open(m[2]); }catch(e){} }, 50);
     if(m[1] === 'checks' && m[2]) setTimeout(function(){ try{ if(window.hqChecks) window.hqChecks.open(m[2]); }catch(e){} }, 50);
     if(m[1] === 'boards' && m[3]) setTimeout(function(){ try{ if(window.hqBoards) window.hqBoards.openItem(m[3]); }catch(e){} }, 50);
     // '#truckinspect:maint' is the maintenance reminder; any other id is a repair.

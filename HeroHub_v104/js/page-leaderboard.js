@@ -259,6 +259,7 @@
   function placeTom(board){ var t = document.getElementById('hq-tom'); if(t && board.parentNode && t.nextElementSibling === board) board.parentNode.insertBefore(t, board.nextSibling); }
 
   window.lbRender = async function(quiet){
+    if(typeof lbReactOn === 'function' && lbReactOn()) return;   // the React page (src/points) draws instead
     var board = document.getElementById('lb-board'); if(!board) return;
     lbStartLive(); placeTom(board);
     if(sortKey() !== lbSort) lbSort = 'overall';

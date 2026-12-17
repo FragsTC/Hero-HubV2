@@ -2,10 +2,10 @@
    the app theme. The bead is Hero HQ blue. */
 .mn-dock {
   --mn-bead: 44px; --mn-rise: 28px; --mn-r: 18px;
-  --mn-blue: var(--m-primary, #0074BA); --mn-blue-hi: #4FA3E0;
-  --mn-plate-hi: var(--m-surface, #fff); --mn-plate-lo: color-mix(in srgb, var(--m-surface, #fff) 92%, var(--m-primary, #0074BA));
+  --mn-blue: var(--m-primary, var(--hq-blue, #0074BA)); --mn-blue-hi: #4FA3E0;
+  --mn-plate-hi: var(--m-surface, #fff); --mn-plate-lo: color-mix(in srgb, var(--m-surface, #fff) 92%, var(--m-primary, var(--hq-blue, #0074BA)));
   --mn-rim-hi: rgba(255,255,255,.95); --mn-rim-lo: rgba(17,28,45,.06);
-  --mn-off: var(--m-text-2, #4A6172); --mn-on-label: var(--m-primary-text, #0067A6);
+  --mn-off: var(--m-text-2, #4A6172); --mn-on-label: var(--m-primary-text, var(--hq-blue-text, #0067A6));
   --mn-shadow: rgba(17,28,45,.16); --mn-cast: rgba(17,28,45,.22);
   position: relative; height: 72px; user-select: none; -webkit-user-select: none; touch-action: pan-y;
   -webkit-tap-highlight-color: transparent;

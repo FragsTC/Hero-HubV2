@@ -5,7 +5,7 @@
 
 /* hero */
 .lb-hero { position: relative; isolation: isolate; overflow: hidden; color: #fff; border-radius: 24px 24px 0 0;
-  background: radial-gradient(120% 90% at 75% 110%, #0A8BD6 0%, transparent 60%), linear-gradient(160deg, #0B7FC7 0%, #0067A6 55%, #00507F 100%); }
+  background: radial-gradient(120% 90% at 75% 110%, #0A8BD6 0%, transparent 60%), linear-gradient(160deg, #0B7FC7 0%, var(--hq-blue-text, #0067A6) 55%, #00507F 100%); }
 html[data-theme="dark"] .lb-hero { background: radial-gradient(120% 90% at 75% 110%, #0D4E7C 0%, transparent 60%), linear-gradient(160deg, #0F4C76 0%, #0C3857 55%, #0A2A42 100%); }
 .lb-hero::before { content: ""; position: absolute; inset: 0; z-index: -1; background: repeating-radial-gradient(circle at 72% 100%, rgba(255,255,255,.07) 0 1px, transparent 1px 90px); }
 .lb-hero-in { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.05fr); gap: 28px; padding: 26px 28px 0; align-items: end; }
@@ -77,7 +77,7 @@ html[data-theme="dark"] .lb-seg button.on { background: var(--m-hover, #2E3D5A);
 .lb-pc.is-open .lb-nm, .lb-pc.is-open .lb-pt { opacity: .75; }
 .lb-crown { position: absolute; left: 50%; top: -24px; transform: translateX(-50%); width: 34px; height: 32px; display: grid; place-items: center; background: var(--lb-gold); color: #8A5A00; clip-path: polygon(25% 4%,75% 4%,100% 50%,75% 96%,25% 96%,0 50%); z-index: 2; }
 .lb-mvb { position: absolute; right: -6px; bottom: -2px; font-size: 10.5px; font-weight: 700; padding: 2px 6px; border-radius: 99px; background: #fff; color: #4A6172; box-shadow: 0 2px 6px rgba(0,0,0,.2); white-space: nowrap; }
-.lb-mvb.up { color: #00806F; } .lb-mvb.dn { color: #C9306A; } .lb-mvb.is-new { color: #0067A6; }
+.lb-mvb.up { color: #00806F; } .lb-mvb.dn { color: #C9306A; } .lb-mvb.is-new { color: var(--hq-blue-text, #0067A6); }
 .lb-nm { max-width: 100%; margin-top: 6px; font-weight: 700; font-size: 14.5px; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 4px; }
 .lb-pt { font-size: 12.5px; font-weight: 600; padding: 3px 10px; border-radius: 99px; background: rgba(255,255,255,.18); color: #fff; white-space: nowrap; font-variant-numeric: tabular-nums; }
 

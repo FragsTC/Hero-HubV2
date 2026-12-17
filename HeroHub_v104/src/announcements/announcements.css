@@ -1,0 +1,141 @@
+/* Announcements (React, src/announcements). It draws inside #announcements > .tool-body, in #hq-ann-root. One light
+   card surface with hairline edges, priority shown by a thin rule on the left plus a word, square-cornered tags (no
+   pills), no blur, nothing that moves on its own. Colours are the app's --m-* tokens, so dark mode follows. */
+html.hq-rann #announcements .tool-body > :not(#hq-ann-root) { display: none !important; }
+html:not(.hq-rann) #hq-ann-root { display: none; }
+#hq-ann-root { container: rapage / inline-size; }
+#hq-ann-root .rh.ra { max-width: 880px; margin: 0; }
+.ra .ra-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; margin: 0; }
+
+/* ---------- toolbar ---------- */
+.ra-top { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; padding: 0 0 14px; }
+.ra-gap { flex: 1; }
+.ra-live { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--m-text-3); white-space: nowrap; }
+.ra-live::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--rh-warn); }
+.ra-live.is-live::before { background: var(--rh-ok); }
+.ra-live.is-off::before { background: var(--rh-bad); }
+.ra-head { font-size: 14px; font-weight: 600; color: var(--m-text); }
+.ra-top .rh-pill i { font-style: normal; margin-left: 6px; font-size: 12px; font-weight: 700; color: var(--m-text-3); font-variant-numeric: tabular-nums; }
+.ra-top .rh-pill.is-on i { color: inherit; }
+
+/* ---------- notifications offer ---------- */
+.ra-banner { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; padding: 8px 8px 8px 14px; border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--m-primary) 22%, transparent); background: var(--m-primary-light); color: var(--m-primary-text); font-size: 14px; }
+.ra-banner > span:nth-child(2) { flex: 1; color: var(--m-text); line-height: 1.4; }
+.ra-banner .rh-icon-btn { width: 36px; min-height: 36px; padding: 0; justify-content: center; border-color: transparent; background: none; }
+
+/* ---------- the feed ---------- */
+.ra-feed { display: flex; flex-direction: column; gap: 12px; }
+.ra .ra-group { margin: 8px 0 0; font-size: 13px; font-weight: 600; color: var(--m-text-3); letter-spacing: .01em; }
+.ra .ra-group:first-child { margin-top: 0; }
+.ra-post { position: relative; min-width: 0; padding: 16px 18px 14px 20px; border-radius: 14px; background: var(--m-surface); border: 1px solid var(--rh-line);
+  box-shadow: var(--m-shadow, 0 1px 2px rgba(17, 28, 45, .06)); overflow: hidden; }
+/* Priority: a thin rule down the left edge. */
+.ra-post::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: transparent; }
+.ra-post.is-pinned::before { background: var(--rh-navy); }
+.ra-post.is-important::before { background: var(--rh-warn); }
+.ra-post.is-urgent::before { background: var(--rh-bad); }
+.ra-post.is-expired { opacity: .62; }
+.ra-post.needs-me { border-color: color-mix(in srgb, var(--m-primary) 35%, var(--rh-line)); }
+
+.ra-post-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.ra-av { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 50%;
+  background: color-mix(in srgb, var(--m-text) 8%, var(--m-surface)); color: var(--m-text-2, var(--m-text)); font-size: 12.5px; font-weight: 700; letter-spacing: .02em; }
+.ra-by { display: flex; flex-direction: column; min-width: 0; flex: 1; line-height: 1.3; }
+.ra-by b { font-size: 14px; font-weight: 600; color: var(--m-text); }
+.ra-by small { font-size: 12.5px; color: var(--m-text-3); }
+.ra-new { font-weight: 700; color: var(--m-primary-text); }
+.ra-tags { display: flex; gap: 6px; flex-wrap: wrap; }
+.ra-tag { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px; border-radius: 6px; font-size: 12.5px; font-weight: 600;
+  background: color-mix(in srgb, var(--m-text) 6%, var(--m-surface)); color: var(--m-text-2, var(--m-text)); }
+.ra-tag.is-urgent { background: var(--rh-bad-soft); color: var(--m-on-tint-error, var(--rh-bad)); }
+.ra-tag.is-important { background: var(--rh-warn-soft); color: var(--m-on-tint-warning, #7A4800); }
+.ra-tag.is-pin { background: var(--m-primary-light); color: var(--m-primary-text); }
+.ra-tools { display: flex; gap: 2px; margin-right: -6px; }
+.ra-tools .rh-icon-btn { width: 36px; min-height: 36px; padding: 0; justify-content: center; border-color: transparent; background: none; color: var(--m-text-3); }
+.ra-tools .rh-icon-btn:hover { color: var(--m-text); background: color-mix(in srgb, var(--m-text) 6%, transparent); }
+.ra-tools .rh-icon-btn.is-on { color: var(--m-primary-text); background: var(--m-primary-light); }
+.ra-tools .rh-icon-btn.is-danger:hover { color: var(--m-on-tint-error, var(--rh-bad)); }
+
+.ra .ra-post h3 { margin: 12px 0 4px; font-size: 17px; line-height: 1.35; font-weight: 700; letter-spacing: -.01em; color: var(--m-text); overflow-wrap: anywhere; outline: none; }
+.ra-text { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 15px; line-height: 1.6; color: var(--m-text); }
+.ra-text.is-clamped { display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
+.ra .ra-more { margin-top: 4px; min-height: 32px; }
+.ra .ra-ack { margin-top: 12px; min-height: 40px; padding: 0 16px; }
+.ra-done { display: inline-flex; align-items: center; gap: 6px; margin: 12px 0 0; font-size: 13.5px; font-weight: 600; color: var(--rh-ok); }
+
+/* ---------- reactions ---------- */
+.ra-react { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 12px; }
+.ra-rc { display: inline-flex; align-items: stretch; height: 32px; border-radius: 8px; border: 1px solid var(--rh-line); background: var(--m-surface); overflow: hidden; }
+.ra-rc.is-mine { border-color: color-mix(in srgb, var(--m-primary) 45%, transparent); background: var(--m-primary-light); }
+.ra-rc button { border: 0; background: none; color: var(--m-text); font: inherit; cursor: pointer; }
+.ra-rc-em { padding: 0 4px 0 8px; font-size: 16px; line-height: 1; }
+.ra-rc-n { padding: 0 9px 0 3px; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--m-text-2, var(--m-text)); }
+.ra-rc.is-mine .ra-rc-n { color: var(--m-primary-text); }
+.ra-rc button:hover { background: color-mix(in srgb, var(--m-text) 5%, transparent); }
+.ra-rc-add { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 8px; border: 1px dashed color-mix(in srgb, var(--m-text) 20%, transparent);
+  background: none; color: var(--m-text-3); cursor: pointer; }
+.ra-rc-add:hover { color: var(--m-text); border-style: solid; }
+.ra-picker { position: fixed; z-index: 9100; display: grid; grid-template-columns: repeat(6, 40px); gap: 2px; padding: 6px; border-radius: 12px; background: var(--m-surface);
+  border: 1px solid var(--rh-line); box-shadow: 0 10px 30px rgba(10, 18, 30, .18); transform-origin: 50% 100%; }
+.ra-picker button { width: 40px; height: 40px; border: 0; border-radius: 8px; background: none; font-size: 20px; cursor: pointer; }
+.ra-picker button:hover, .ra-picker button:focus-visible { background: color-mix(in srgb, var(--m-text) 7%, transparent); outline: none; }
+.ra-picker button.is-mine { background: var(--m-primary-light); }
+.ra-who { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.ra-who li { display: flex; gap: 12px; align-items: flex-start; padding: 12px 0; border-bottom: 1px solid var(--rh-line); }
+.ra-who li:last-child { border-bottom: 0; }
+.ra-who-em { font-size: 22px; line-height: 1.2; }
+.ra-who div { display: flex; flex-direction: column; gap: 2px; font-size: 14px; }
+.ra-who div span { color: var(--m-text-3); line-height: 1.45; }
+
+/* ---------- footer: hide date, who has seen it ---------- */
+.ra-foot { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 12px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--rh-line); }
+.ra-foot small { font-size: 12.5px; color: var(--m-text-3); }
+.ra-seen { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; margin-left: auto; padding: 0 4px; border: 0; background: none; color: var(--m-text-2, var(--m-text));
+  font: 500 13px var(--m-font); cursor: pointer; font-variant-numeric: tabular-nums; }
+.ra-seen:hover { color: var(--m-text); }
+.ra-bar { position: relative; width: 64px; height: 6px; border-radius: 3px; overflow: hidden; background: color-mix(in srgb, var(--m-text) 9%, transparent); }
+.ra-bar i { position: absolute; inset: 0; border-radius: inherit; background: var(--rh-ok); transform-origin: 0 50%; }
+.ra .rh-ic.is-up { transform: rotate(180deg); }
+.ra-rx { display: grid; gap: 8px; margin: 10px 0 2px; font-size: 13.5px; }
+.ra-rx div { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 10px; }
+.ra-rx dt { font-weight: 600; color: var(--m-text); }
+.ra-rx dd { margin: 0; color: var(--m-text-3); line-height: 1.45; }
+@container rapage (max-width: 520px) { .ra-rx div { grid-template-columns: minmax(0, 1fr); gap: 0; } }
+
+/* ---------- empty, nothing for this filter, loading ---------- */
+.ra-empty { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 48px 16px; border-radius: 14px; border: 1px dashed var(--rh-line); text-align: center; color: var(--m-text-3); }
+.ra-empty b { font-size: 16px; color: var(--m-text); }
+.ra-empty .rh-btn { margin-top: 10px; min-height: 40px; }
+.ra-none { margin: 0; padding: 28px 4px; font-size: 14px; color: var(--m-text-3); }
+.ra-skel span { display: block; height: 12px; margin: 8px 0; border-radius: 6px; background: color-mix(in srgb, var(--m-text) 7%, transparent); }
+.ra-skel span:nth-child(1) { width: 34%; } .ra-skel span:nth-child(2) { width: 82%; } .ra-skel span:nth-child(3) { width: 64%; }
+
+/* ---------- composer (the sheet itself is src/checks/Sheet.jsx) ---------- */
+.ra-form { display: flex; flex-direction: column; gap: 14px; }
+.ra-form .rh-pills { align-self: flex-start; }
+.ra-help { font-size: 12.5px; color: var(--m-text-3); }
+.ra .ra-more-opts, .ra-form .ra-more-opts { align-self: flex-start; min-height: 32px; }
+.ra-opts { display: flex; flex-direction: column; gap: 10px; }
+.ra-check { display: flex; align-items: center; gap: 10px; min-height: 40px; font-size: 14px; color: var(--m-text); cursor: pointer; }
+.ra-check input { width: 18px; height: 18px; margin: 0; accent-color: var(--m-primary); }
+
+/* Phones: room for thumbs. */
+@media (pointer: coarse) {
+  .ra-tools .rh-icon-btn, .ra-banner .rh-icon-btn { width: 44px; min-height: 44px; }
+  .ra-rc, .ra-rc-add { height: 40px; }
+  .ra-rc-add { width: 40px; }
+  .ra .ra-ack { min-height: 44px; }
+  .ra-seen, .ra .ra-more { min-height: 44px; }
+}
+@media (max-width: 600px) {
+  .ra-post { padding: 14px 14px 12px 16px; }
+  .ra-top .rh-pills { width: 100%; }
+}
+/* Narrow cards: the tags drop under the name, so the name never wraps beside them. */
+@container rapage (max-width: 620px) {
+  .ra-tools { order: 2; }
+  .ra-tags { order: 3; flex-basis: 100%; }
+  .ra-tags:empty { display: none; }
+}
+.ra-form .rh-reveal-in, .ra-post .rh-reveal-in { padding-left: 0; padding-right: 0; }

@@ -27,7 +27,7 @@ html[data-theme="dark"] .ck-per button[aria-pressed="true"] { background: var(--
 @media (hover: hover) and (pointer: fine) {
   .ck-btn:hover { transform: translateY(-1px); transition-duration: var(--hq-t-in, 150ms); }
   .ck-btn-o:hover { border-color: color-mix(in srgb, var(--m-primary) 55%, var(--m-border-strong)); }
-  .ck-btn-p:hover { background: var(--m-primary-dark, #00639f); }
+  .ck-btn-p:hover { background: var(--m-primary-dark, var(--hq-blue-deep, #00639f)); }
 }
 .ck-btn:active { transform: translateY(1px); transition-duration: var(--hq-t-press, 90ms); }
 /* thin figures: the lead one big, a hairline, then the rest */

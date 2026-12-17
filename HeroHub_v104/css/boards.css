@@ -627,17 +627,17 @@ body.bd-selecting .m3-fab { display: none !important; }
 .hdp-g { row-gap: 2px; }
 .hdp-d { position: relative; height: 40px; border: 0; border-radius: 50%; background: transparent; color: var(--m-text); font: 500 14px var(--m-font, Inter, sans-serif); font-variant-numeric: tabular-nums; cursor: pointer; }
 .hdp-d:hover { background: var(--m-hover); }
-.hdp-d.is-today { color: #0074BA; font-weight: 700; box-shadow: inset 0 0 0 1.5px #0074BA; }
-.hdp-d.on { background: #0074BA; color: #fff; font-weight: 700; box-shadow: none; }
-.hdp-d.in { border-radius: 0; background: color-mix(in srgb, #0074BA 14%, transparent); }
+.hdp-d.is-today { color: var(--hq-blue, #0074BA); font-weight: 700; box-shadow: inset 0 0 0 1.5px var(--hq-blue, #0074BA); }
+.hdp-d.on { background: var(--hq-blue, #0074BA); color: #fff; font-weight: 700; box-shadow: none; }
+.hdp-d.in { border-radius: 0; background: color-mix(in srgb, var(--hq-blue, #0074BA) 14%, transparent); }
 .hdp-d.rs { border-radius: 50% 0 0 50%; } .hdp-d.re { border-radius: 0 50% 50% 0; }
-.hdp-d:focus-visible, .hdp-nav:focus-visible { outline: 2px solid #0074BA; outline-offset: 1px; }
+.hdp-d:focus-visible, .hdp-nav:focus-visible { outline: 2px solid var(--hq-blue, #0074BA); outline-offset: 1px; }
 .hdp-hint { margin: 2px 0 0; font-size: 13px; color: var(--m-text-2); text-align: center; }
-html[data-theme="dark"] .hdp-d.is-today { color: #5AB8F0; box-shadow: inset 0 0 0 1.5px #5AB8F0; }
-html[data-theme="dark"] .hdp-d.on { background: #0074BA; color: #fff; }
+html[data-theme="dark"] .hdp-d.is-today { color: var(--hq-blue-text-dk, #5AB8F0); box-shadow: inset 0 0 0 1.5px var(--hq-blue-text-dk, #5AB8F0); }
+html[data-theme="dark"] .hdp-d.on { background: var(--hq-blue, #0074BA); color: #fff; }
 
 /* New tag: items Claude's check-ins added that the board's owner hasn't opened yet. */
-#boards-root .bd-newtag { flex: none; align-self: center; display: inline-flex; align-items: center; height: 20px; padding: 0 7px; margin-left: 6px; border-radius: 10px; background: #0074BA; color: #fff; font: 700 11px/20px var(--m-font); letter-spacing: .02em; vertical-align: middle; }
+#boards-root .bd-newtag { flex: none; align-self: center; display: inline-flex; align-items: center; height: 20px; padding: 0 7px; margin-left: 6px; border-radius: 10px; background: var(--hq-blue, #0074BA); color: #fff; font: 700 11px/20px var(--m-font); letter-spacing: .02em; vertical-align: middle; }
 #boards-root .bd-title-text:has(.bd-newtag) { display: flex; align-items: center; gap: 0; }
 #boards-root .bd-title-text:has(.bd-newtag) .bd-tt { min-width: 0; }
 #boards-root .bd-ktitle .bd-newtag { margin-left: 4px; }
@@ -673,7 +673,7 @@ html[data-theme="dark"] #boards-root .bd-newtag { background: #3BA3E6; color: #0
 .bd-thf:hover { background: var(--m-hover); }
 .bd-thf:focus-visible { outline: 2px solid var(--m-primary); outline-offset: -2px; }
 .bd-thf[aria-expanded="true"] { background: var(--m-hover); }
-.bd-thf.is-on { color: #0074BA; background: rgba(0, 116, 186, .1); }
+.bd-thf.is-on { color: var(--hq-blue, #0074BA); background: rgb(var(--hq-blue-rgb, 0 116 186) / .1); }
 .bd-thf.is-on svg { opacity: 1; }
 html[data-theme="dark"] #boards-root .bd-thf.is-on { color: #3BA3E6; background: rgba(59, 163, 230, .14); }
 @media (pointer: coarse) { .bd-thf { height: 36px; } }
@@ -681,11 +681,11 @@ html[data-theme="dark"] #boards-root .bd-thf.is-on { color: #3BA3E6; background:
 /* Archive line under a section: items a day past done (js/boards.js isArchived). Quiet, one tap to show or hide. */
 .bd-arch { display: flex; align-items: center; gap: 8px; width: 100%; margin: 6px 0 2px; padding: 10px 12px; border: 0; border-radius: 12px; background: none; color: var(--m-text-3, #5F6B76); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
 .bd-arch span { flex: 1; min-width: 0; }
-.bd-arch b { flex: none; color: var(--m-primary-text, #0067A6); font-weight: 700; }
+.bd-arch b { flex: none; color: var(--m-primary-text, var(--hq-blue-text, #0067A6)); font-weight: 700; }
 .bd-arch:hover { background: rgba(17, 28, 45, .04); }
-.bd-arch:focus-visible { outline: 2px solid var(--m-primary, #0074BA); outline-offset: 2px; }
+.bd-arch:focus-visible { outline: 2px solid var(--m-primary, var(--hq-blue, #0074BA)); outline-offset: 2px; }
 html[data-theme="dark"] .bd-arch:hover { background: rgba(255, 255, 255, .05); }
-html[data-theme="dark"] .bd-arch b { color: #5AB8F0; }
+html[data-theme="dark"] .bd-arch b { color: var(--hq-blue-text-dk, #5AB8F0); }
 
 /* ======================================================================================================================
    Premium board page (Card.dc.html and the board mockups). js/boards.js: bcardHtml, toolsHtml, qaHtml, kanbanHtml,
@@ -1019,8 +1019,8 @@ body.bd-dd-ptr, body.bd-dd-ptr * { cursor: grabbing !important; -webkit-user-sel
 html[data-theme="dark"] #boards-root .bd-dghost.is-card .bd-bc, html[data-theme="dark"] #boards-root .bd-dghost.is-row { box-shadow: 0 0 0 1px var(--m-border), 0 18px 32px rgba(0, 0, 0, .55); }
 /* Where it will land: a 3px Hero HQ blue line with round ends */
 #boards-root .bd-dd-probe { position: fixed; left: 0; top: 0; width: 0; height: 0; pointer-events: none; visibility: hidden; }
-#boards-root .bd-dd-line { position: fixed; left: 0; top: 0; z-index: 3001; height: 3px; margin-top: -1.5px; border-radius: 3px; background: #0074ba; box-shadow: 0 0 0 2px var(--m-surface); pointer-events: none; }
-#boards-root .bd-dd-line::before, #boards-root .bd-dd-line::after { content: ""; position: absolute; top: -2.5px; width: 8px; height: 8px; box-sizing: border-box; border: 2px solid #0074ba; border-radius: 50%; background: var(--m-surface); }
+#boards-root .bd-dd-line { position: fixed; left: 0; top: 0; z-index: 3001; height: 3px; margin-top: -1.5px; border-radius: 3px; background: var(--hq-blue, #0074ba); box-shadow: 0 0 0 2px var(--m-surface); pointer-events: none; }
+#boards-root .bd-dd-line::before, #boards-root .bd-dd-line::after { content: ""; position: absolute; top: -2.5px; width: 8px; height: 8px; box-sizing: border-box; border: 2px solid var(--hq-blue, #0074ba); border-radius: 50%; background: var(--m-surface); }
 #boards-root .bd-dd-line::before { left: -4px; } #boards-root .bd-dd-line::after { right: -4px; }
 html[data-theme="dark"] #boards-root .bd-dd-line { background: var(--m-primary-text); }
 html[data-theme="dark"] #boards-root .bd-dd-line::before, html[data-theme="dark"] #boards-root .bd-dd-line::after { border-color: var(--m-primary-text); }

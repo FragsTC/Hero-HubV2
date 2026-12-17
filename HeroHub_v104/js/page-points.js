@@ -68,6 +68,7 @@
   }
   function render(){
     var root = document.getElementById('pp-root'); if(!root) return;
+    if(window.hqPointsReact && window.hqPointsReact()) return;   // the React page (src/points) draws instead
     style();
     var hero = window.hqHero ? window.hqHero({ icon: 'star', title: 'Points', sub: 'Leaderboard', label: 'How to earn points',
       body: '<h2 class="pp-hh">How to earn points</h2><p class="pgh-sub">' + esc(SUB) + '</p>' }) : '';

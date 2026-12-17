@@ -258,10 +258,10 @@
   /* Needs you today */
   #boards-root .bdn-row { padding: 6px 0; }
   #boards-root .bdn-tick { flex: none; width: 26px; height: 26px; border-radius: 50%; border: 2px solid #9AA8B6; background: none; padding: 0; cursor: pointer; margin: 0 2px; }
-  #boards-root .bdn-tick:hover { border-color: #0074BA; background: #E6F1F9; }
+  #boards-root .bdn-tick:hover { border-color: var(--hq-blue, #0074BA); background: #E6F1F9; }
   #boards-root .bdn-tick.is-off { border-style: dashed; cursor: default; }
   #boards-root .bdn-open { cursor: pointer; padding: 6px 0; }
-  #boards-root .bdn-open:focus-visible, #boards-root .bdn-tick:focus-visible { outline: 2px solid #0074BA; outline-offset: 2px; border-radius: 10px; }
+  #boards-root .bdn-open:focus-visible, #boards-root .bdn-tick:focus-visible { outline: 2px solid var(--hq-blue, #0074BA); outline-offset: 2px; border-radius: 10px; }
 }
 @media (min-width: 720px) and (max-width: 1023px) {
   /* chat: a wider list column so the header's line and the search hint aren't cut off */
@@ -294,7 +294,7 @@
   @keyframes dk-bub { 0% { transform: scale(1); opacity: .85; } 100% { transform: scale(1.5); opacity: 0; } }
   html body.hq-side .m3-nav.md-pillnav { gap: 0; }
   /* your initials, last in the dock */
-  .hq-dk-av { position: absolute; inset: -4px; border-radius: 50%; background: #0074BA; color: #fff; display: grid; place-items: center;
+  .hq-dk-av { position: absolute; inset: -4px; border-radius: 50%; background: var(--hq-blue, #0074BA); color: #fff; display: grid; place-items: center;
     font: 700 11.5px/1 var(--m-font, system-ui); letter-spacing: .01em; box-shadow: 0 0 0 1.5px rgba(255,255,255,.85); }
   html body.hq-side .m3-nav.md-pillnav .hq-dk-me[aria-current="page"] .hq-dk-av { box-shadow: 0 0 0 2px #fff; }
   /* the small capsule: Add and the bell */
@@ -322,8 +322,8 @@
   .hq-dk-add-i { display: flex; align-items: center; gap: 14px; min-height: 56px; padding: 8px 12px; border: 0; border-radius: 16px; background: var(--m-surface-2, #F2F6FB);
     color: var(--m-text, #111C2D); font: 600 15px/1.2 var(--m-font, system-ui); text-align: left; cursor: pointer; transition: background .15s; }
   .hq-dk-add-i:active { background: var(--m-hover, #EAF1F8); }
-  .hq-dk-add-i:focus-visible { outline: 2px solid #0074BA; outline-offset: 2px; }
-  .hq-dk-add-ic { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--m-primary-light, #E5F1F8); color: var(--m-primary-text, #0067A6); }
+  .hq-dk-add-i:focus-visible { outline: 2px solid var(--hq-blue, #0074BA); outline-offset: 2px; }
+  .hq-dk-add-ic { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--m-primary-light, #E5F1F8); color: var(--m-primary-text, var(--hq-blue-text, #0067A6)); }
   .hq-dk-add-none { margin: 0; color: var(--m-text-2, #4A6172); }
 }
 

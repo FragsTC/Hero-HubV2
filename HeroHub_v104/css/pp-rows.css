@@ -18,15 +18,15 @@
   #myday .myd-trm b { display: block; font-size: 16px; font-weight: 700; line-height: 1.3; color: var(--tp-ink, var(--m-text)); }
   #myday .myd-trm small { display: block; font-size: 13px; line-height: 1.35; color: var(--tp-ink2, var(--m-text-2)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #myday .myd-trr { flex: none; width: 22px; height: 22px; box-sizing: border-box; border-radius: 50%; border: 1.5px solid var(--m-border-strong, #C3CFDB); background: var(--tp-card, var(--m-surface)); transition: border-color .18s cubic-bezier(.2,.8,.2,1); }
-  #myday .myd-trl .tk-row.myd-tr.on, #myday .fd .myd-trl .tk-row.myd-tr.on { border-color: var(--m-primary, #0074BA); background: color-mix(in srgb, var(--m-primary-light, #E5F1F8) 55%, var(--tp-card, #fff)); box-shadow: 0 0 0 3px var(--m-primary-light, #E5F1F8); }
-  #myday .myd-tr.on .myd-trsvg { color: var(--m-primary, #0074BA); }
-  #myday .myd-tr.on .myd-trr { border: 6px solid var(--m-primary, #0074BA); }
+  #myday .myd-trl .tk-row.myd-tr.on, #myday .fd .myd-trl .tk-row.myd-tr.on { border-color: var(--m-primary, var(--hq-blue, #0074BA)); background: color-mix(in srgb, var(--m-primary-light, #E5F1F8) 55%, var(--tp-card, #fff)); box-shadow: 0 0 0 3px var(--m-primary-light, #E5F1F8); }
+  #myday .myd-tr.on .myd-trsvg { color: var(--m-primary, var(--hq-blue, #0074BA)); }
+  #myday .myd-tr.on .myd-trr { border: 6px solid var(--m-primary, var(--hq-blue, #0074BA)); }
   #myday .myd-trl .tk-row.myd-tr.off, #myday .fd .myd-trl .tk-row.myd-tr.off { opacity: .5; cursor: not-allowed; background: transparent; }
   #myday .myd-tr.off .myd-trm small { color: var(--m-on-tint-error, #B8285F); }
-  #myday .myd-trl .tk-row.myd-tr:focus-visible { outline: 2px solid var(--m-primary, #0074BA); outline-offset: 2px; }
+  #myday .myd-trl .tk-row.myd-tr:focus-visible { outline: 2px solid var(--m-primary, var(--hq-blue, #0074BA)); outline-offset: 2px; }
   @media (hover: hover) and (pointer: fine) { #myday .myd-trl .tk-row.myd-tr:not(.on):not(.off):hover { background: color-mix(in srgb, var(--tp-ink, #10202E) 4%, transparent); } }
-  #myday .myd-trshow { display: flex; align-items: center; width: 100%; min-height: 44px; margin-top: 2px; padding: 0 14px; border: 0; border-radius: 14px; background: none; color: var(--m-primary-text, #0067A6); font: inherit; font-size: 14px; font-weight: 600; text-align: left; cursor: pointer; }
-  #myday .myd-trshow:focus-visible { outline: 2px solid var(--m-primary, #0074BA); outline-offset: 2px; }
+  #myday .myd-trshow { display: flex; align-items: center; width: 100%; min-height: 44px; margin-top: 2px; padding: 0 14px; border: 0; border-radius: 14px; background: none; color: var(--m-primary-text, var(--hq-blue-text, #0067A6)); font: inherit; font-size: 14px; font-weight: 600; text-align: left; cursor: pointer; }
+  #myday .myd-trshow:focus-visible { outline: 2px solid var(--m-primary, var(--hq-blue, #0074BA)); outline-offset: 2px; }
 }
 @media (max-width: 1023px) and (prefers-reduced-motion: reduce) {
   #myday .myd-trl .tk-row.myd-tr, #myday .myd-tr .myd-trsvg, #myday .myd-trr { transition: none; }
