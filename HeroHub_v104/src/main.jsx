@@ -25,6 +25,7 @@ import { startReports } from './reports/start.js';
 import { startAssets } from './assets/start.js';
 import { startBoards } from './boards/start.js';
 import { startLogin } from './login/start.js';
+import { startPwLog } from './pwlog/start.js';
 
 const shell = window.hqShell = {
   ready: false,
@@ -124,6 +125,7 @@ function start() {
     startAssets(shell);
     startBoards(shell);
     startLogin(shell);
+    startPwLog(shell);
   } catch (e) {
     shell.error = e;
     console.warn('Hero HQ: the React shell did not start; the rest of the app keeps running', e);
