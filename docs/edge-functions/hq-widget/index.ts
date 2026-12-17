@@ -1,4 +1,8 @@
-// hq-widget v9: summary for the Hero HQ iPhone widgets (Claude app widgets).
+// hq-widget v10: summary for the Hero HQ iPhone widgets (Claude app widgets).
+// v10 (Tim 2026-12-17): holiday = Hero Club Holiday Rush gift orders (until 2027-01-05) for the Holiday Rush widget.
+// Customers as first name + last initial only (Tim picked this 2026-12-17), city, plan, invoice amount, give-on date and
+// which of the steps (Verified, Invoice sent, Paid, Certificate sent) are ticked on the board item's checklist. No address.
+// Test orders ("TEST" in caps, "please ignore", "connection check" in the title) are left out.
 // v9 (Tim 2026-12-15): jobs from the Cary ServiceMinder account (hub_sm_cary_jobs) count too, same crews, trucks and
 // goal (the $27K/week goal is Durham and Cary combined). Cary agent ids are the same ids as Durham's. Cary jobs booked
 // on an agent named "(Q/L)" are left out, as in sm-widgets. Cary estimate visits use the same QUOTES agent (25668).
@@ -239,9 +243,36 @@ Deno.serve(async (req) => {
     }
     const leaderboard = [...lb.values()].filter((x) => x.name !== "?").sort((a, b) => b.points - a.points || a.name.localeCompare(b.name));
 
+    // Hero Club Holiday Rush (until 2027-01-05): gift orders the Hero Club site sends to Tim's board.
+    let holiday = null;
+    if (today <= "2027-01-05") {
+      const hr = await db.from("hub_board_items").select("id,title,vals,checklist,created_at").eq("created_by_name", "Hero Club site")
+        .gte("created_at", "2026-12-01T00:00:00Z").order("created_at", { ascending: false }).limit(100);
+      const STEPS = ["Verified", "Invoice sent", "Paid", "Certificate sent"], IDS = ["hr-verified", "hr-invoice", "hr-paid", "hr-cert"];
+      const short = (n: string) => { const ws = String(n || "").replace(/[^A-Za-z' .-]/g, " ").trim().split(/\s+/).filter(Boolean); if (!ws.length) return ""; const z = ws[ws.length - 1]; return ws.length > 1 ? `${ws[0]} ${z[0].toUpperCase()}.` : ws[0]; };
+      const pick = (t: string, re: RegExp) => (re.exec(t)?.[1] ?? "").trim();
+      const orders = (hr.data ?? []).filter((it) => /^(gift|holiday plan):/i.test(String(it.title ?? "")) && !/\bTEST\b|please ignore|connection check/.test(String(it.title ?? ""))).map((it) => {
+        const strs = Object.values((it.vals ?? {}) as Record<string, unknown>).filter((v): v is string => typeof v === "string");
+        const notes = strs.find((v) => /\nNext:|GIFT ORDER|HOLIDAY OFFER/i.test(v)) ?? "";
+        const contact = strs.find((v) => v !== notes && /@|\d{3}/.test(v) && v.indexOf(",") > 0) ?? "";
+        const title = String(it.title ?? ""), gift = /^gift:/i.test(title) || /^GIFT ORDER/i.test(notes);
+        const buyer = contact.split(",")[0].trim() || pick(title, /\(from ([^)]+)\)/i);
+        const to = gift ? (pick(notes, /For:\s*([^\n(]+)/i) || pick(title, /for (.+?) \(/i)) : (buyer || pick(title, /for (.+?) \(/i));
+        const home = pick(notes, /(?:Their home|Home):\s*([^\n]+)/i);
+        const plan = (pick(notes, /Plan:\s*(Bronze|Silver|Gold)/i) || pick(title, /(Bronze|Silver|Gold)/i) || "Plan");
+        const steps = gift ? STEPS : STEPS.slice(0, 3);
+        const list = Array.isArray(it.checklist) ? it.checklist as { id?: string; t?: string; done?: boolean }[] : [];
+        return { id: it.id, gift, plan: plan[0].toUpperCase() + plan.slice(1).toLowerCase(), to: short(to) || "Hero Club order", from: gift ? short(buyer) || null : null,
+          city: (home.split(",")[1] ?? "").trim() || null, amt: Number(pick(notes, /invoice for \$([\d,]+(?:\.\d+)?)/i).replace(/,/g, "")) || 0,
+          giveOn: gift ? pick(notes, /Deliver on:\s*(\d{4}-\d{2}-\d{2})/i) || null : null, at: Date.parse(it.created_at),
+          steps, done: steps.map((n, i) => list.some((s) => s && s.done === true && (s.id === IDS[i] || s.t === n))) };
+      });
+      holiday = { ends: "2027-01-05", count: orders.length, open: orders.filter((o) => !o.done.every(Boolean)).length, total: Math.round(orders.reduce((a, o) => a + o.amt, 0) * 100) / 100, orders };
+    }
+
     const [wx] = await Promise.all([rain(todayJobs)]);
     const body = {
-      v: 9,
+      v: 10,
       cary: !caryR.error,
       day: today,
       at: now.toISOString(),
@@ -264,6 +295,7 @@ Deno.serve(async (req) => {
       estimates: { bookedToday: bookedOn(today), onCalendarToday: est.filter((j) => j.d === today).length, last5, week: estWeek, weekTotal: estWeek.reduce((a, x) => a + x.n, 0), left: est.filter((j) => j.d >= today && j.d <= week[4] && new Date(j.start_at).getTime() >= now.getTime() - 15 * 60000).length, next: estNext ? { at: new Date(estNext.start_at).getTime(), town: estNext.cust_city || null } : null },
       tasks,
       weather: wx,
+      holiday,
     };
     return new Response(JSON.stringify(body), { headers: H });
   } catch (_e) {
