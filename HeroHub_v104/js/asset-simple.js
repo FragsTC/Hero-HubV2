@@ -126,5 +126,6 @@
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
   // Role is known only after sign-in: re-apply tab visibility then.
   var prior = window.hhAfterSignIn;
-  window.hhAfterSignIn = function(){ if(prior) try{ prior(); }catch(e){} setTimeout(function(){ try{ window.assetTab(assetCurrentTab); }catch(e){} }, 500); };
+  // (The React Equipment page, html.hq-rassets, shows tabs by role itself.)
+  window.hhAfterSignIn = function(){ if(prior) try{ prior(); }catch(e){} setTimeout(function(){ if(document.documentElement.classList.contains('hq-rassets')) return; try{ window.assetTab(assetCurrentTab); }catch(e){} }, 500); };
 })();
