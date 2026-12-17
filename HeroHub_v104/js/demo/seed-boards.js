@@ -158,6 +158,15 @@
       { g: 'done', t: 'Haul Away Old Ladders', st: DN, pr: 'pr-low', due: -9, by: mgrB, age: 16, doneH: 7 * 24 }
     ];
     bs3.forEach(function(x){ addItem(ctx, b3, c3, g3, x); });
+
+    // --- A sample project (Workspace > Projects): tasks from all three boards tagged to it, so its flow has branches to show ---
+    var proj = { id: ctx.id(), name: 'Spring Rush Prep', owner: mgrA.user_id, members: [mgrB.user_id, maria.user_id].filter(Boolean), due: ctx.day(18), status: 'active',
+      created_by: mgrA.user_id, created_at: ctx.iso(-20, 9), updated_at: ctx.iso(-1, 9) };
+    s.hub_projects = [proj];
+    var inProj = ['Sign Off Truck 4 Repair Estimate', 'Send Crew the Spring Training Dates', 'Update the Safety Checklist Form', 'Interview Two Tech Candidates', 'Renew Van Insurance',
+      'Re-Check Ladder Inspection Tags', 'Schedule Drone Roof Survey Training', 'Wash the Shop Trailer', 'Oil Change for Truck 3', 'Replace Pressure Washer Hose',
+      'Order Spring Uniform Shirts', 'Book the Pressure Washer Service', 'Restock First Aid Kits in Every Truck'];
+    rows(ctx, T.i).forEach(function(it){ if(inProj.indexOf(it.title) >= 0) it.project_id = proj.id; });
   }
   function firstName(p){ return String((p && p.display_name) || '').split(' ')[0] || 'My'; }
   D.seeders.push(seedBoards);

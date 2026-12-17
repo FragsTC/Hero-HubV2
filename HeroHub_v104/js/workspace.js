@@ -165,7 +165,7 @@
     return hero + '<div class="ws-tabrow">' + seg(TABS, S.tab, 'data-ws-tab', 'Workspace') + '</div><button type="button" hidden data-ws-new aria-label="New task"></button>';
   }
   // Background refreshes (timer, board changes) wait while a sheet is open, so typing and pickers aren't wiped.
-  function paint(){ if(S.sheet && document.querySelector('#ws-root .ws-sheet')) return; render(); }
+  function paint(){ if(S.sheet && document.querySelector('#ws-root .ws-sheet')) return; if(window.hqFlow && window.hqFlow.dragging){ window.hqFlow.missed = true; return; } render(); }
   function scroller(el){
     for(var p = el.parentElement; p && p !== document.body; p = p.parentElement){ var o = getComputedStyle(p).overflowY; if((o === 'auto' || o === 'scroll') && p.scrollHeight > p.clientHeight) return p; }
     return document.scrollingElement;
@@ -198,6 +198,8 @@
     if(keep) r.querySelector('.ws-body').scrollTop = keep;
     if(sc) sc.scrollTop = top;
     requestAnimationFrame(function(){ snapRows(); r.style.minHeight = ''; if(sc && Math.abs(sc.scrollTop - top) > 1) sc.scrollTop = top; });
+    // The project flow (src/flow) is a React view that lives in the slot projDetailHtml leaves for it.
+    if(window.hqFlow && window.hqFlow.attach) try{ window.hqFlow.attach(); }catch(e){}
   }
 
   // ---------- row height (desktop Today): the cards in a row share one fixed height; long lists scroll inside the card ----------
@@ -398,6 +400,7 @@
     var ts = M.sortTasks((S.allTasks || S.tasks).filter(function(t){ return t.projectId === id; }));
     var open = ts.filter(function(t){ return !t.done; }), fin = ts.filter(function(t){ return t.done; });
     var ed = canEditProj(p);
+    if(window.hqFlow && window.hqFlow.on && window.hqFlow.on()) return '<div class="ws-pd ws-pd-flow"><button type="button" class="ws-back" data-ws-back>' + ic('chevron-left', 16) + '<span>All projects</span></button><div id="hq-flow-slot" data-project="' + esc(p.id) + '"></div></div>';
     var meta = [p.owner ? 'Led by ' + nameOf(p.owner) : '', p.due ? 'Due ' + longDate(p.due) : 'No due date', p.status === 'done' ? 'Finished' : ''].filter(Boolean);
     var out = '<div class="ws-pd"><button type="button" class="ws-back" data-ws-back>' + ic('chevron-left', 16) + '<span>All projects</span></button>' +
       '<div class="ws-pd-h"><div><h2>' + esc(p.name) + '</h2><p class="ws-pd-m">' + meta.map(function(m){ return '<span>' + esc(m) + '</span>'; }).join('') + '</p></div>' +
@@ -894,5 +897,44 @@
   window.addEventListener('resize', function(){ requestAnimationFrame(snapRows); });
   if(document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ requestAnimationFrame(snapRows); });
 
-  window.hqWs = { show: show, refresh: load, state: S, snapRows: snapRows };
+  // ---------- project flow (src/flow): one plain object per project, and the actions its nodes can take ----------
+  function roleWord(uid, p){
+    if(uid === p.owner) return 'Project lead';
+    var s = staffBy(uid), r = String((s && s.role) || '').toLowerCase();
+    var w = r === 'admin' || r === 'manager' ? 'Manager' : r === 'sales' ? 'Sales' : r === 'office' ? 'Office' : r ? 'Tech' : 'Team';
+    return (p.members || []).indexOf(uid) >= 0 ? w : w + ', has tasks';
+  }
+  function flowData(id){
+    var p = projStats().filter(function(x){ return x.id === id; })[0]; if(!p) return null;
+    var ts = M.sortTasks((S.allTasks || S.tasks).filter(function(t){ return t.projectId === id; })), byId = {};
+    ts.forEach(function(t){ byId[t.id] = t; });
+    return {
+      id: p.id, name: p.name, status: p.status, lead: nameOf(p.owner), due: p.due || '', dueText: p.due ? shortDate(p.due) : '',
+      total: p.total, done: p.done, open: p.open, late: p.late, pct: p.pct, canEdit: canEditProj(p),
+      tasks: ts.map(function(t){
+        var b = boardOf(t.boardId);
+        return { id: t.id, title: t.title, done: t.done, late: !t.done && t.bucket === 'late', stuck: t.stuck, due: t.due || '', dueText: t.due ? dueLabel(t) : '',
+          status: t.status ? t.status.name : '', statusColor: t.status ? t.status.color : '', pri: t.pri, priName: t.priName,
+          owner: t.ownerUid || '', ownerName: nameOf(t.ownerUid, t.ownerName), steps: t.steps, list: (b && b.name) || '', section: t.project || '',
+          canEdit: canEdit(t), canDone: canEdit(t) && hasDone(t), hasStatus: t.hasStatus };
+      }),
+      team: p.team.map(function(uid){
+        var mine = ts.filter(function(t){ return t.ownerUid === uid && !t.done; });
+        return { uid: uid, name: nameOf(uid) || 'Teammate', role: roleWord(uid, p), lead: uid === p.owner, open: mine.length, late: mine.filter(function(t){ return t.bucket === 'late'; }).length };
+      }).sort(function(a, b){ return (b.lead ? 1 : 0) - (a.lead ? 1 : 0) || b.open - a.open || a.name.localeCompare(b.name); }),
+      updates: S.activity.filter(function(a){ return byId[a.item_id]; }).slice(0, 12).map(function(a){
+        return { id: a.id, task: a.item_id, title: byId[a.item_id].title, text: M.describe ? M.describe(a) : (a.actor_name || 'Someone') + ' ' + a.kind, when: ago(a.created_at) };
+      })
+    };
+  }
+  var flowActs = {
+    open: openTask,
+    done: function(id){ return finish(id, null); },
+    status: function(id){ openSheet({ kind: 'status', id: id }); },
+    date: function(id){ openSheet({ kind: 'date', id: id }); },
+    addTask: function(pid){ openSheet({ kind: 'new', project: pid }); },
+    edit: function(pid){ openSheet({ kind: 'project', id: pid }); }
+  };
+
+  window.hqWs = { show: show, refresh: load, state: S, snapRows: snapRows, repaint: render, flow: flowData, act: flowActs };
 })();

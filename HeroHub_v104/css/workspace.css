@@ -379,3 +379,7 @@ html.dark .ws-tl .ws-chip:hover, [data-theme="dark"] .ws-tl .ws-chip:hover { box
 .ws-del-note { margin: 8px 0 0; font-size: 13px; }
 @media (max-width: 420px) { .ws-pd-prog { grid-template-columns: 1fr; gap: 8px; } .ws-f2 { grid-template-columns: 1fr 1fr; } }
 @media (prefers-reduced-motion: reduce) { .ws-pcard-go { transition: none; } .ws-pcard-go:hover { transform: none; } }
+
+/* Today / Tasks / Projects on phones and the Duo: a compact switch, not a full-width bar. */
+.ws-tabrow .ws-seg { width: min(100%, 340px); min-height: 0; height: 38px; }
+.ws-tabrow .ws-seg button { min-height: 0; height: 100%; font-size: 14px; padding: 0 10px; }

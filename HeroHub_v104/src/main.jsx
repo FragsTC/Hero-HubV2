@@ -42,6 +42,12 @@ function startHome() {
   }).catch(e => console.warn('Hero HQ: the new Home did not load; the previous Home is showing', e));
 }
 
+// The project flow (Workspace > Projects) loads the same way: on its own, after the shell.
+function startFlow() {
+  import('./flow/index.jsx').then(flow => { shell.flow = flow.startFlow(); })
+    .catch(e => console.warn('Hero HQ: the project flow did not load; the project list is showing', e));
+}
+
 // The desktop sidebar is its own file too. If it fails to load, the menu that was always there is still in the page.
 function startSide() {
   import('./side/index.jsx').then(side => { shell.side = side.startSide(); })
@@ -63,6 +69,7 @@ function start() {
     createRoot(el).render(<Shell />);
     shell.ready = true;
     startHome();
+    startFlow();
     startSide();
   } catch (e) {
     shell.error = e;
