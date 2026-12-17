@@ -1,0 +1,147 @@
+/* RevenueWidget (src/home/widgets/RevenueWidget.jsx). Every --rev-* colour maps to a Hero HQ theme token (--m-* from
+   the app theme, --rh-* from Home), so light, dark and the Christmas theme all follow without extra rules. The hex
+   values after each comma are only for the widget used outside Hero HQ.
+   Rules kept from DESIGN.md and Tim's Home notes: 1px hairlines, 6-10px radii (no pill shapes), tabular figures,
+   no hover lifts, no blur, no idle animation, over goal = green. */
+.rev-widget {
+  container-type: inline-size;
+  --rev-bg: var(--m-surface, #ffffff);
+  --rev-surface: var(--m-surface, #ffffff);
+  --rev-surface-soft: color-mix(in srgb, var(--m-text, #18181b) 4%, var(--m-surface, #ffffff));
+  --rev-border: var(--rh-line, var(--m-border, #dfe6ee));
+  --rev-ink: var(--m-text, #18181b);
+  --rev-ink-muted: var(--m-text-2, var(--m-text-3, #52525b));
+  --rev-ink-subtle: var(--m-text-3, #71717a);
+  --rev-accent: var(--m-primary, #1d4ed8);
+  --rev-accent-ink: var(--m-primary-text, var(--m-primary, #1d4ed8));
+  --rev-accent-soft: color-mix(in srgb, var(--m-primary, #1d4ed8) 7%, var(--m-surface, #ffffff));
+  --rev-accent-line: color-mix(in srgb, var(--m-primary, #1d4ed8) 30%, transparent);
+  --rev-ok: var(--rh-ok, #0b8f7e);
+  --rev-ok-soft: color-mix(in srgb, var(--rh-ok, #0b8f7e) 12%, var(--m-surface, #ffffff));
+  --rev-warn: var(--rh-warn, #b26a00);
+  --rev-warn-soft: color-mix(in srgb, var(--rh-warn, #b26a00) 12%, var(--m-surface, #ffffff));
+  --rev-gold: var(--rh-gold, #b4841a);
+  --rev-gold-soft: color-mix(in srgb, var(--rh-gold, #b4841a) 9%, var(--m-surface, #ffffff));
+  --rev-progress-fill: var(--rh-gold, #b4841a);
+  --rev-radius: 10px;
+  --rev-radius-sm: 8px;
+  --rev-radius-xs: 6px;
+
+  min-width: 0;
+  background: var(--rev-bg);
+  color: var(--rev-ink);
+  border: 1px solid var(--rev-border);
+  border-radius: var(--rev-radius);
+  padding: clamp(14px, 2.2cqi, 24px);
+}
+/* Inside a Home card the card already draws the frame, the title and the switches. */
+.rev-widget--embedded { flex: 1; display: flex; flex-direction: column; padding: 0; border: 0; border-radius: 0; background: transparent; }
+.rev-widget .tabular-nums { font-variant-numeric: tabular-nums; }
+
+/* Header (standalone only) */
+.rev-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+  padding-bottom: clamp(10px, 1.5cqi, 16px); border-bottom: 1px solid var(--rev-border); }
+.rev-title-group { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.rev-title { margin: 0; font-size: clamp(1.05rem, 1.8cqi, 1.3rem); font-weight: 700; letter-spacing: -.02em; }
+.rev-subtitle-inline { font-size: .9rem; color: var(--rev-ink-subtle); }
+.rev-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+
+/* Body: one column at S; rows beside the tiles at L, and at M when they fit. */
+.rev-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(14px, 2.2cqi, 24px); }
+.rev-widget:not(.rev-widget--embedded) .rev-body { padding-top: clamp(14px, 2cqi, 20px); }
+.rev-widget--l .rev-body { grid-template-columns: minmax(0, 1.5fr) minmax(220px, 1fr); }
+@container (min-width: 560px) {
+  .rev-widget--m .rev-body { grid-template-columns: minmax(0, 1.25fr) minmax(190px, 1fr); }
+}
+.rev-primary-col { min-width: 0; display: flex; flex-direction: column; }
+
+.rev-date-line { margin-bottom: 4px; font-size: .82rem; font-weight: 500; color: var(--rev-ink-subtle); }
+.rev-hero-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
+.rev-hero-amount { font-size: clamp(2rem, 6.2cqi, 3.25rem); font-weight: 800; line-height: 1.05; letter-spacing: -.04em; color: var(--rev-ink); }
+.rev-pace-badge { display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 8px; border-radius: var(--rev-radius-xs);
+  font-size: .72rem; font-weight: 700; letter-spacing: .02em; white-space: nowrap; color: var(--rev-ok); background: var(--rev-ok-soft);
+  border: 1px solid color-mix(in srgb, var(--rev-ok) 30%, transparent); }
+.rev-pace-badge.is-warn { color: var(--rev-warn); background: var(--rev-warn-soft); border-color: color-mix(in srgb, var(--rev-warn) 30%, transparent); }
+
+.rev-goal-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 8px; margin-top: 8px;
+  font-size: clamp(.8rem, 1.6cqi, .92rem); color: var(--rev-ink-muted); }
+.rev-goal-meta strong { color: var(--rev-ink); font-weight: 700; }
+.rev-ok-t { color: var(--rev-ok); font-weight: 600; }
+.rev-edit-btn { width: 30px; height: 30px; margin: -6px 0 -6px -2px; display: inline-flex; align-items: center; justify-content: center;
+  border: 0; border-radius: var(--rev-radius-xs); background: none; color: var(--rev-ink-subtle); cursor: pointer; }
+.rev-edit-btn:hover { background: var(--rev-surface-soft); color: var(--rev-ink); }
+.rev-edit-btn:focus-visible { outline: 2px solid var(--rev-accent); outline-offset: 1px; }
+
+.rev-progress-track { width: 100%; height: 8px; margin: 12px 0 14px; overflow: hidden; border-radius: 4px;
+  background: var(--rev-surface-soft); box-shadow: inset 0 0 0 1px var(--rev-border); }
+.rev-progress-fill { width: 100%; height: 100%; border-radius: 4px; transform-origin: left center; background: var(--rev-progress-fill); will-change: transform; }
+.rev-progress-fill.is-over { background: var(--rev-ok); }
+
+/* Day (or week) rows */
+.rev-days-list { flex: 1; display: flex; flex-direction: column; gap: clamp(6px, 1cqi, 8px); }
+.rev-day-card { position: relative; flex: 1; width: 100%; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: clamp(8px, 1.4cqi, 12px) clamp(11px, 1.8cqi, 16px); overflow: hidden; text-align: left; cursor: pointer;
+  font: inherit; color: var(--rev-ink); background: var(--rev-surface); border: 1px solid var(--rev-border); border-radius: var(--rev-radius-sm);
+  transition: background-color .15s ease, border-color .15s ease; }
+.rev-day-card:hover:not(.is-selected) { background: var(--rev-surface-soft); }
+.rev-day-card:focus-visible { outline: 2px solid var(--rev-accent); outline-offset: 1px; }
+.rev-day-card.is-selected { background: var(--rev-accent-soft); border-color: var(--rev-accent-line); }
+.rev-day-card.is-past:not(.is-selected) .rev-day-name { font-weight: 500; color: var(--rev-ink-muted); }
+.rev-active-accent { position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--rev-accent); transform-origin: center; will-change: transform; }
+.rev-day-left { display: flex; align-items: center; gap: 8px; min-width: 0; white-space: nowrap; }
+.rev-day-name { min-width: 2.2em; font-size: clamp(.88rem, 1.7cqi, 1rem); font-weight: 700; }
+.rev-day-sub { font-size: .76rem; color: var(--rev-ink-subtle); }
+.rev-jobs-tag { height: 20px; padding: 0 6px; display: inline-flex; align-items: center; border-radius: 4px;
+  font-size: clamp(.7rem, 1.25cqi, .78rem); font-weight: 600; color: var(--rev-ink-muted); background: var(--rev-surface-soft); box-shadow: inset 0 0 0 1px var(--rev-border); }
+.rev-today-tag { height: 20px; padding: 0 6px; display: inline-flex; align-items: center; border-radius: 4px;
+  font-size: .68rem; font-weight: 700; letter-spacing: .02em; color: var(--rev-accent-ink); border: 1px solid var(--rev-accent-line); }
+.rev-day-amount { font-size: clamp(.95rem, 1.9cqi, 1.12rem); font-weight: 800; letter-spacing: -.01em; white-space: nowrap; }
+
+/* Metric tiles, total and Open Jobs */
+.rev-kpi-col { min-width: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; }
+.rev-kpi-stack { display: flex; flex-direction: column; gap: 8px; }
+.rev-widget--m .rev-kpi-stack { display: grid; grid-template-columns: 1fr 1fr; }
+@container (min-width: 560px) { .rev-widget--m .rev-kpi-stack { display: flex; } }
+.rev-kpi-tile { width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; cursor: pointer;
+  padding: clamp(8px, 1.4cqi, 12px) clamp(10px, 1.6cqi, 14px); font: inherit; color: var(--rev-ink);
+  background: var(--rev-surface); border: 1px solid var(--rev-border); border-radius: var(--rev-radius-sm);
+  transition: background-color .15s ease, border-color .15s ease; }
+.rev-kpi-tile:hover:not(.is-active) { background: var(--rev-surface-soft); }
+.rev-kpi-tile:focus-visible { outline: 2px solid var(--rev-accent); outline-offset: 1px; }
+.rev-kpi-tile.is-active { border-color: color-mix(in srgb, var(--rev-ink) 45%, transparent); }
+.rev-kpi-label { font-size: clamp(.74rem, 1.3cqi, .84rem); font-weight: 500; color: var(--rev-ink-muted); }
+.rev-kpi-value { font-size: clamp(1rem, 2.2cqi, 1.3rem); font-weight: 800; letter-spacing: -.02em; }
+.rev-kpi-note { margin-top: 2px; font-size: .74rem; color: var(--rev-ink-subtle); }
+
+.rev-total-box { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+  padding: 12px 14px; border-radius: var(--rev-radius-sm); background: var(--rev-gold-soft); border: 1px solid color-mix(in srgb, var(--rev-gold) 45%, transparent); }
+.rev-total-label { font-size: .8rem; font-weight: 600; color: var(--rev-ink-muted); }
+.rev-total-value { font-size: clamp(1.1rem, 2.4cqi, 1.45rem); font-weight: 800; letter-spacing: -.02em; color: var(--rev-ink); }
+.rev-open-jobs-btn { min-height: 36px; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; cursor: pointer;
+  font: inherit; font-size: .84rem; font-weight: 600; color: var(--rev-accent-ink); background: var(--rev-surface);
+  border: 1px solid var(--rev-accent-line); border-radius: var(--rev-radius-xs); transition: background-color .15s ease; }
+.rev-open-jobs-btn:hover { background: var(--rev-accent-soft); }
+.rev-open-jobs-btn:focus-visible, .rev-compact-link:focus-visible { outline: 2px solid var(--rev-accent); outline-offset: 2px; }
+.rev-arrow { display: inline-block; transition: transform .18s cubic-bezier(.23, 1, .32, 1); }
+.rev-open-jobs-btn:hover .rev-arrow, .rev-compact-link:hover .rev-arrow { transform: translateX(2px); }
+
+/* Small: one line under the rows */
+.rev-compact-footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 10px;
+  border-top: 1px solid var(--rev-border); font-size: .82rem; font-weight: 600; }
+.rev-compact-stat { display: flex; align-items: center; gap: 6px; color: var(--rev-ink-muted); }
+.rev-compact-link { min-height: 36px; padding: 0 4px; border: 0; background: none; cursor: pointer; font: inherit; font-weight: 600; color: var(--rev-accent-ink); }
+
+@media (prefers-reduced-motion: reduce) {
+  .rev-widget *, .rev-widget *::before, .rev-widget *::after { transition: none !important; }
+  .rev-progress-fill, .rev-active-accent { will-change: auto; }
+}
+/* Small: rows take the spare height so the footer sits right under them. */
+.rev-widget--s .rev-body { display: flex; flex-direction: column; }
+.rev-widget--s .rev-primary-col { flex: 1; }
+/* Medium and Large: the top-left block (period, figure, badge, goal line) one step bigger. Small stays as is. */
+.rev-widget--m .rev-date-line, .rev-widget--l .rev-date-line { margin-bottom: 6px; font-size: clamp(.92rem, 1.7cqi, 1.05rem); font-weight: 600; color: var(--rev-ink-muted); }
+.rev-widget--m .rev-hero-amount, .rev-widget--l .rev-hero-amount { font-size: clamp(2.6rem, 7.2cqi, 4rem); }
+.rev-widget--m .rev-pace-badge, .rev-widget--l .rev-pace-badge { height: 28px; padding: 0 10px; font-size: .8rem; }
+.rev-widget--m .rev-goal-meta, .rev-widget--l .rev-goal-meta { margin-top: 10px; font-size: clamp(.92rem, 1.9cqi, 1.08rem); }
+.rev-widget--m .rev-progress-track, .rev-widget--l .rev-progress-track { height: 10px; border-radius: 5px; margin-top: 14px; }
+.rev-widget--m .rev-progress-fill, .rev-widget--l .rev-progress-fill { border-radius: 5px; }

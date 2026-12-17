@@ -9,14 +9,17 @@ import { Icon } from '../home/ui/index.jsx';
 import { useMedia } from './useMedia.js';
 
 const SLIDE = { type: 'spring', stiffness: 420, damping: 40, mass: 0.9 };
+// Sheets can stack (a checklist editor over the inspection form): only the top one answers Escape.
+const stack = [];
 
-export function Sheet({ open, title, onClose, children, footer, label, wide, className }) {
+export function Sheet({ open, title, sub, onClose, children, footer, label, wide, className }) {
   const phone = useMedia('(max-width: 1023px)');
   const box = useRef(null), back = useRef(null);
   useEffect(() => {
     if (!open) return undefined;
     back.current = document.activeElement;
-    const k = e => { if (e.key === 'Escape') { e.stopPropagation(); onClose(); } };
+    const me = {}; stack.push(me);
+    const k = e => { if (e.key === 'Escape' && stack[stack.length - 1] === me) { e.stopImmediatePropagation(); onClose(); } };
     document.addEventListener('keydown', k, true);
     const t = setTimeout(() => {
       const el = box.current && (box.current.querySelector('[data-rc-autofocus]') || box.current.querySelector('h2'));
@@ -25,7 +28,8 @@ export function Sheet({ open, title, onClose, children, footer, label, wide, cla
     document.documentElement.classList.add('rc-sheet-open');
     return () => {
       clearTimeout(t); document.removeEventListener('keydown', k, true);
-      document.documentElement.classList.remove('rc-sheet-open');
+      const at = stack.indexOf(me); if (at >= 0) stack.splice(at, 1);
+      if (!stack.length) document.documentElement.classList.remove('rc-sheet-open');
       const b = back.current; if (b && b.focus && b.isConnected) try { b.focus({ preventScroll: true }); } catch (e) { /* gone */ }
     };
   }, [open]);
@@ -39,7 +43,7 @@ export function Sheet({ open, title, onClose, children, footer, label, wide, cla
             initial={from} animate={{ x: 0, y: 0 }} exit={Object.assign({ transition: { duration: 0.18, ease: 'easeIn' } }, from)} transition={SLIDE}>
             {phone && <span className="rc-grab" aria-hidden="true" />}
             <header className="rc-sheet-head">
-              <h2 tabIndex={-1}>{title}</h2>
+              <h2 tabIndex={-1}>{title}{sub ? <small className="rc-sheet-sub">{sub}</small> : null}</h2>
               <button type="button" className="rc-x" onClick={onClose} aria-label="Close"><Icon name="x" size={18} /></button>
             </header>
             <div className="rc-sheet-body">{children}</div>
