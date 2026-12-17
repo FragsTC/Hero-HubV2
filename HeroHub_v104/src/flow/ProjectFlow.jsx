@@ -41,6 +41,8 @@ export function ProjectFlow({ data }) {
     Promise.resolve(savePref(Object.assign({}, pref, { pos: all }))).catch(() => null);
   }, [pref, savePref, data.id]);
 
+  // Today / Tasks / Projects live in this header while a project is open. Projects goes back to the list of projects.
+  const goTab = tab => { const w = window.hqWs; if (!w) return; if (w.state) w.state.proj = null; w.show(tab); };
   const toList = which => { setFilter(which === 'done' ? 'done' : 'open'); setView('list'); };
   const moved = !!(pos && Object.keys(pos).length);
 
@@ -48,7 +50,10 @@ export function ProjectFlow({ data }) {
     <div className="rh pf" ref={frame} data-pf-view={view} data-pf-project={data.id}>
       <header className="pf-head">
         <div className="pf-head-t">
-          <h2>{data.name}</h2>
+          <div className="pf-crumb">
+            <button type="button" className="pf-back" onClick={() => goTab('projects')} aria-label="All projects"><Icon name="chevron-left" size={16} /><span>All projects</span></button>
+            <h2>{data.name}</h2>
+          </div>
           {view === 'list' && (
             <p className="pf-meta">
               {data.lead && <span>Led by {data.lead}</span>}
@@ -58,9 +63,10 @@ export function ProjectFlow({ data }) {
           )}
         </div>
         <div className="pf-head-a">
+          <HaloToggleGroup id="pf-tab" label="Workspace" value="projects" onChange={goTab} options={[{ id: 'today', label: 'Today' }, { id: 'tasks', label: 'Tasks' }, { id: 'projects', label: 'Projects' }]} />
           <HaloToggleGroup id="pf-view" label="View" value={view} onChange={setView} options={[{ id: 'flow', label: 'Flow' }, { id: 'list', label: 'List' }]} />
           {data.canEdit && <Button kind="ghost" onClick={() => act().edit(data.id)}>Edit</Button>}
-          <Button icon="plus" onClick={() => act().addTask(data.id)}>Add task</Button>
+          <Button icon="plus" label="Add task" onClick={() => act().addTask(data.id)}>Add task</Button>
         </div>
       </header>
       {view === 'flow'
@@ -71,9 +77,11 @@ export function ProjectFlow({ data }) {
 }
 
 // ---------- the board ----------
+const MIN_ZOOM = 0.6; // below this the cards are too small to read, so the board scrolls sideways instead
 const HOLD = 220; // ms a finger rests on a card before it lifts
 const STEP = 0.17; // seconds between one thing appearing and the next: a connector draws, then its card shows
 
+const hintSeen = () => { try { return localStorage.getItem('hq-flow-hint') === '1'; } catch (e) { return false; } };
 const coarse = () => { try { return window.matchMedia('(pointer: coarse)').matches; } catch (e) { return false; } };
 
 function Board({ data, pos, onPos, sel, onSel, narrow, moved, toList }) {
@@ -82,6 +90,17 @@ function Board({ data, pos, onPos, sel, onSel, narrow, moved, toList }) {
   const byId = useMemo(() => { const o = {}; laid.nodes.forEach(n => { o[n.id] = n; }); return o; }, [laid]);
   const live = useRef({}), els = useRef({}), wires = useRef({});
   const view = useRef(null), drag = useRef(null), hold = useRef(0), raf = useRef(0), glide = useRef(0), first = useRef(true);
+  // The whole board is shrunk to fit the width it has, so nothing scrolls sideways inside the page.
+  const [vw, setVw] = useState(0);
+  useLayoutEffect(() => {
+    const v = view.current; if (!v || typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(() => { const w = v.clientWidth; setVw(old => (Math.abs(old - w) > 1 ? w : old)); });
+    ro.observe(v); setVw(v.clientWidth);
+    return () => ro.disconnect();
+  }, []);
+  const zoom = vw && laid.w > vw ? Math.max(MIN_ZOOM, Math.floor(vw / laid.w * 100) / 100) : 1;
+  const fits = !vw || laid.w * zoom <= vw + 1;
+  const zr = useRef(1); zr.current = zoom;
   const off = id => !!(byId[id] && byId[id].moved) || !!(drag.current && drag.current.moved && drag.current.id === id);
 
   // Puts one card and its connectors where `live` says, without a render: this is what a drag and a glide both call.
@@ -139,7 +158,7 @@ function Board({ data, pos, onPos, sel, onSel, narrow, moved, toList }) {
   };
   const move = e => {
     const d = drag.current; if (!d) return;
-    const dx = e.clientX - d.x, dy = e.clientY - d.y;
+    const dx = (e.clientX - d.x) / zr.current, dy = (e.clientY - d.y) / zr.current;
     if (!d.armed) { if (Math.abs(dx) + Math.abs(dy) > 8) { clearTimeout(hold.current); drag.current = null; } return; }
     if (!d.moved) {
       if (Math.abs(dx) + Math.abs(dy) < 6) return;
@@ -158,6 +177,7 @@ function Board({ data, pos, onPos, sel, onSel, narrow, moved, toList }) {
     cancelAnimationFrame(raf.current); paint([d.id]);
     drag.current = null;
     const b = live.current[d.id];
+    try { localStorage.setItem('hq-flow-hint', '1'); } catch (x) { /* shows again next visit */ }
     onPos(Object.assign({}, pos, { [d.id]: [b.x, b.y] }));
     // The Workspace held its refresh while the card was in the air; let it catch up now.
     if (window.hqFlow) { window.hqFlow.dragging = false; if (window.hqFlow.missed) { window.hqFlow.missed = false; setTimeout(() => window.hqWs && window.hqWs.repaint && window.hqWs.repaint(), 0); } }
@@ -191,12 +211,10 @@ function Board({ data, pos, onPos, sel, onSel, narrow, moved, toList }) {
   return (
     <div className={'pf-body' + (selNode ? ' has-sel' : '')}>
       <div className="pf-stage">
-        <p className="pf-hint">
-          <span>{coarse() ? 'Tap a card for details. Hold one, then drag to move it.' : 'Drag a card to move it. Click one for details.'}</span>
-          {moved && <button type="button" className="pf-reset" onClick={() => onPos(null)}>Reset layout</button>}
-        </p>
-        <div className="pf-view" ref={view} data-pf-scroll onScroll={scrolled} onPointerDown={bgDown} onPointerMove={bgMove} onPointerUp={bgUp} onPointerCancel={() => { pan.current = null; }}>
-          <div className="pf-world" style={{ width: laid.w, height: laid.h }}>
+        {!moved && !hintSeen() && <p className="pf-hint">{coarse() ? 'Hold a card to move it' : 'Drag a card to move it'}</p>}
+        {moved && <button type="button" className="pf-reset pf-reset-c" onClick={() => onPos(null)}>Reset layout</button>}
+        <div className={'pf-view' + (fits ? ' is-fit' : '')} ref={view} data-pf-scroll onScroll={scrolled} onPointerDown={bgDown} onPointerMove={bgMove} onPointerUp={bgUp} onPointerCancel={() => { pan.current = null; }}>
+          <div className="pf-world" style={{ width: laid.w, height: laid.h, zoom: zoom === 1 ? undefined : zoom }}>
             <svg className="pf-edges" width={laid.w} height={laid.h} aria-hidden="true">
               <defs>
                 <marker id="pf-arrow" viewBox="0 0 8 8" refX="6.5" refY="4" markerWidth="8" markerHeight="8" orient="auto">

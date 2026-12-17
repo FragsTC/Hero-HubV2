@@ -7,25 +7,43 @@
   max-width: none; margin: 0; color: var(--m-text); font-family: var(--m-font); }
 html[data-theme="dark"] .pf { --pf-lit: #5AA9F0; --pf-lit-on: #8CC8FF; --pf-lit-hi: #D6ECFF; --pf-canvas: color-mix(in srgb, #000 22%, var(--m-surface)); --pf-line: color-mix(in srgb, var(--m-text) 16%, transparent); }
 
-/* ----- header ----- */
-.pf-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px 20px; flex-wrap: wrap; margin: 0 0 14px; }
-.pf-head-t { min-width: 0; flex: 1 1 240px; }
-.pf .pf-head h2 { margin: 0; font: 700 20px/1.25 var(--m-font); letter-spacing: -.01em; color: var(--m-text); }
-.pf-meta { display: flex; flex-wrap: wrap; gap: 2px 14px; margin: 4px 0 0; font-size: 13px; color: var(--m-text-3); }
+/* ----- header: one row. Back and the project name on the left, every switch and action on the right ----- */
+.pf-head { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; margin: 0 0 10px; }
+.pf-head-t { min-width: 0; flex: 1 1 0; }
+#hq-flow-root { container-type: inline-size; }
+@container (min-width: 560px) { .pf-head { flex-wrap: nowrap; } .pf-head-a { flex: none; flex-wrap: nowrap; } }
+@container (max-width: 859px) { .pf-back > span:not(.rh-ic) { display: none; } .pf-back { padding: 0 4px; } .pf .pf-head .pf-back + h2 { padding-left: 0; border-left: 0; } .pf-crumb { gap: 2px; } }
+@container (min-width: 560px) and (max-width: 719px) { .pf-head-a .rh-btn.is-primary > span:not(.rh-ic) { display: none; } .pf-head-a .rh-btn.is-primary { padding: 0 9px; } .pf-head-a { gap: 6px; } .pf .pf-head h2 { font-size: 16px; } .pf-head { gap: 8px 10px; } }
+@container (max-width: 559px) { .pf-head-t { flex-basis: 100%; } }
+.pf-crumb { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.pf-back { flex: none; display: inline-flex; align-items: center; gap: 2px; height: 34px; padding: 0 8px 0 4px; margin-left: -4px; border: 0; border-radius: 8px; background: none; cursor: pointer;
+  font: 500 13px var(--m-font); color: var(--m-text-3); white-space: nowrap; }
+.pf-back:hover { color: var(--m-primary-text); background: color-mix(in srgb, var(--m-text) 5%, transparent); }
+.pf-back + h2 { padding-left: 10px; border-left: 1px solid var(--pf-line); }
+.pf .pf-head h2 { margin: 0; min-width: 0; font: 700 18px/34px var(--m-font); letter-spacing: -.01em; color: var(--m-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pf-meta { display: flex; flex-wrap: wrap; gap: 2px 14px; margin: 2px 0 0; font-size: 13px; color: var(--m-text-3); }
 .pf-head-a { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.pf-head-a .rh-btn { min-height: 34px; }
+/* The Workspace's own tab bar, date line and back link step aside: this header carries them while a project is open. */
+#ws-root:has(.ws-pd-flow) .ws-tabrow, #ws-root:has(.ws-pd-flow) .ws-top, #ws-root:has(.ws-pd-flow) .ws-hero, .ws-pd-flow > .ws-back { display: none; }
+#ws-root:has(.ws-pd-flow) .ws-body { padding-top: 10px; }
 
 /* ----- board ----- */
 .pf-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; }
 @media (min-width: 1024px) { .pf-body.has-sel { grid-template-columns: minmax(0, 1fr) 320px; } }
 .pf-stage { min-width: 0; border: 1px solid var(--pf-line); border-radius: 12px; background: var(--pf-canvas); overflow: hidden; }
-.pf-hint { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0; padding: 8px 14px; border-bottom: 1px solid var(--pf-line);
-  font-size: 12.5px; color: var(--m-text-3); background: var(--m-surface); }
+.pf-stage { position: relative; }
+/* A quiet caption in the canvas corner until the first card is moved; it takes no room of its own. */
+.pf-hint { position: absolute; z-index: 1; left: 12px; top: 9px; margin: 0; font-size: 11.5px; line-height: 16px; color: var(--m-text-3); pointer-events: none; white-space: nowrap; }
+.pf-reset-c { position: absolute; z-index: 4; right: 8px; top: 5px; }
 .pf-reset { border: 0; background: none; padding: 4px 2px; font: 500 12.5px var(--m-font); color: var(--m-primary-text); cursor: pointer; border-radius: 4px; }
 .pf-reset:hover { text-decoration: underline; text-underline-offset: 3px; }
 /* The board is as tall as its cards, so the page scrolls up and down as usual; only sideways scrolls inside it. */
-.pf-view { overflow-x: auto; overflow-y: hidden; cursor: grab; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
+.pf-view { overflow-x: auto; overflow-y: hidden; cursor: grab; }
+/* When the board fits (the usual case) it is not a scroll box at all, so the page scroll has nothing to fight with. */
+.pf-view.is-fit { overflow: visible; }
 .pf-view:active { cursor: grabbing; }
-.pf-world { position: relative; min-width: 100%; min-height: 100%; }
+.pf-world { position: relative; }
 .pf-edges { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; color: var(--pf-wire); }
 .pf-edges path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
 /* A connector in its place is a lit line with a bright dot where it leaves the parent. */
@@ -39,7 +57,8 @@ html[data-theme="dark"] .pf { --pf-lit: #5AA9F0; --pf-lit-on: #8CC8FF; --pf-lit-
 .pf-edge.is-on .pf-wire { stroke-width: 2; stroke: var(--pf-lit-on); }
 .pf-edge.is-on { color: var(--pf-lit-on); }
 
-.pf-node { position: absolute; left: 0; top: 0; box-sizing: border-box; touch-action: pan-x pan-y; -webkit-touch-callout: none; cursor: grab; user-select: none; -webkit-user-select: none; will-change: transform; }
+.pf-node { position: absolute; left: 0; top: 0; box-sizing: border-box; touch-action: pan-x pan-y; -webkit-touch-callout: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+.pf-node.is-drag { will-change: transform; }
 .pf-node.is-drag { cursor: grabbing; z-index: 3; }
 .pf-tilt { width: 100%; height: 100%; transition: transform .16s ease-out; transform-origin: 50% 0; }
 .pf-node.is-drag .pf-tilt { transform: rotate(-2.5deg) scale(1.015); }
@@ -164,9 +183,5 @@ button.pf-row-t { cursor: pointer; }
 @media (max-width: 699px) {
   .pf-head-a { width: 100%; }
   .pf-head-a .rh-pills { margin-right: auto; }
-  .pf-hint span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
 @media (prefers-reduced-motion: reduce) { .pf-node { will-change: auto; } }
-
-/* On phones and the Duo the project page gets the whole screen: no page header above it. */
-#ws-root:has(.ws-pd-flow) .ws-hero { display: none; }
