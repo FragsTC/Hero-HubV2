@@ -1,8 +1,9 @@
 // Maintenance: what is overdue or due soon across the fleet (14 days or 500 miles), then one truck's schedule (oil,
-// tires, registration...) with its current mileage and service history. The rules and the edit dialogs stay in
-// js/truck-maint.js (window.HQMaint); managers open them from here (Log service, Edit, Add item, Set mileage, Set up).
+// tires, registration...) with its current mileage and service history. The rules stay in js/truck-maint.js
+// (window.HQMaint); the forms managers open from here (Log service, Edit, Add item, Set mileage, Set up) are in Dialogs.jsx.
 import React from 'react';
 import { Icon } from '../home/ui/index.jsx';
+import { openDialog } from './dialogs.js';
 import { MT, tag, every, lastText, dueText, leftText, MT_STATE, curSub, miles, pos, longDate, plural } from './data.js';
 
 // Photo links on a service, drawn the way the rest of the app draws attachments (assetFileLinks in js/app.js).
@@ -16,8 +17,7 @@ export function Maint({ insp, attn, trucks, truck, onTruck, mgr }) {
   const M = MT();
   if (!M) return <p className="rk-gempty">Maintenance isn’t available on this device.</p>;
   const pick = trucks.some(t => tag(t) === tag(truck)) ? truck : (attn[0] && attn[0].r.truck) || trucks[0] || '';
-  const opener = e => e && e.currentTarget;
-  const log = (id, e) => M.openLog(id, insp, opener(e));
+  const log = id => openDialog('log', { id });
   const over = attn.filter(x => x.s.state === 'overdue').length;
   let rows = [], cur = null;
   try { rows = pick ? M.rows(pick, insp) : []; cur = pick ? M.current(pick, insp) : null; } catch (e) { rows = []; }
@@ -36,7 +36,7 @@ export function Maint({ insp, attn, trucks, truck, onTruck, mgr }) {
                 <span className="rk-tx"><b>{x.r.name}</b><small>{x.r.truck}, due {dueText(x.s)}</small></span>
                 <span className="rk-left">{leftText(x.s)}</span>
                 <span className="rk-stc"><Pill s={x.s} /></span>
-                <span className="rk-act">{mgr && <button type="button" className="rh-btn rk-btn is-ghost" onClick={e => log(x.r.id, e)}><span>Log service</span></button>}</span>
+                <span className="rk-act">{mgr && <button type="button" className="rh-btn rk-btn is-ghost" onClick={() => log(x.r.id)}><span>Log service</span></button>}</span>
               </div>
             ))}
           </div>
@@ -62,8 +62,8 @@ export function Maint({ insp, attn, trucks, truck, onTruck, mgr }) {
               <span className="rk-tx"><small>Current mileage</small><b>{cur ? miles(cur.miles) + ' mi' : 'No mileage yet'}</b><small>{curSub(cur, mgr)}</small></span>
               {mgr && (
                 <span className="rk-mi-b">
-                  <button type="button" className="rh-btn rk-btn is-ghost" onClick={e => M.openMiles(pick, insp, opener(e))}><Icon name="gauge" size={15} /><span>Set mileage</span></button>
-                  {rows.length > 0 && <button type="button" className="rh-btn rk-btn is-ghost" onClick={e => M.openItem('', pick, opener(e))}><Icon name="plus" size={15} /><span>Add item</span></button>}
+                  <button type="button" className="rh-btn rk-btn is-ghost" onClick={() => openDialog('miles', { truck: pick })}><Icon name="gauge" size={15} /><span>Set mileage</span></button>
+                  {rows.length > 0 && <button type="button" className="rh-btn rk-btn is-ghost" onClick={() => openDialog('item', { id: '', truck: pick })}><Icon name="plus" size={15} /><span>Add item</span></button>}
                 </span>
               )}
             </div>
@@ -72,8 +72,8 @@ export function Maint({ insp, attn, trucks, truck, onTruck, mgr }) {
                 {mgr ? (
                   <><small>Start with oil changes, tire rotation, registration, insurance and state inspection.</small>
                     <span className="rk-empty-b">
-                      <button type="button" className="rh-btn rk-btn is-primary" onClick={e => M.openSetup(pick, insp, opener(e))}><span>Set up maintenance</span></button>
-                      <button type="button" className="rh-btn rk-btn is-ghost" onClick={e => M.openItem('', pick, opener(e))}><Icon name="plus" size={15} /><span>Add one item</span></button>
+                      <button type="button" className="rh-btn rk-btn is-primary" onClick={() => openDialog('setup', { truck: pick })}><span>Set up maintenance</span></button>
+                      <button type="button" className="rh-btn rk-btn is-ghost" onClick={() => openDialog('item', { id: '', truck: pick })}><Icon name="plus" size={15} /><span>Add one item</span></button>
                     </span></>
                 ) : <small>A manager sets it up.</small>}
               </div>
@@ -88,8 +88,8 @@ export function Maint({ insp, attn, trucks, truck, onTruck, mgr }) {
                     <span className="rk-stc"><Pill s={x.s} /></span>
                     <span className="rk-act">
                       {mgr && <>
-                        <button type="button" className="rh-btn rk-btn is-ghost" onClick={e => log(x.r.id, e)}><span>Log service</span></button>
-                        <button type="button" className="rk-icon" onClick={e => M.openItem(x.r.id, '', opener(e))} aria-label={'Edit ' + x.r.name}><Icon name="edit" size={16} /></button>
+                        <button type="button" className="rh-btn rk-btn is-ghost" onClick={() => log(x.r.id)}><span>Log service</span></button>
+                        <button type="button" className="rk-icon" onClick={() => openDialog('item', { id: x.r.id })} aria-label={'Edit ' + x.r.name}><Icon name="edit" size={16} /></button>
                       </>}
                     </span>
                   </div>

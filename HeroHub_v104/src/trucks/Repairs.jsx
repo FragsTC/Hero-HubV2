@@ -1,12 +1,13 @@
 // Open repairs: every failed check that is not fixed yet (js/truck-repairs.js works them out, including older failed
 // checks that never got a repair record). Managers see the whole fleet; a tech sees the trucks they drive. A row opens
-// the repair (its timeline, owner, part order and "Back in service"), which is still the dialog in js/truck-repairs.js.
+// the repair (its timeline, owner, part order and "Back in service") in Dialogs.jsx.
 import React, { useEffect, useState } from 'react';
 import { AnimatePresence } from 'motion/react';
 import * as m from 'motion/react-m';
 import { Icon, SPRING } from '../home/ui/index.jsx';
 import { R, F, checkName, fileUrl, plural } from './data.js';
 import { Avatar } from '../checks/Detail.jsx';
+import { openDialog } from './dialogs.js';
 
 function age(ts) {
   if (!ts) return '';
@@ -28,7 +29,7 @@ export function Thumb({ file, icon }) {
 
 export function Repairs({ list, truck, mgr, onAll }) {
   const must = list.filter(r => r.must).length;
-  const open = id => { try { R().open(id); } catch (e) { console.warn(e); } };
+  const open = id => openDialog('repair', { id });
   return (
     <div className="rk-rep">
       {(truck || must > 0) && (

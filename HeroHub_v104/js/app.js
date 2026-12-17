@@ -3300,17 +3300,25 @@ function truckOpenResolve(id){
   d.querySelectorAll('[data-fo-close]').forEach(function(b){b.onclick=function(){truckCloseDialog(d);};});
   d.hidden=false;document.body.classList.add('sa-dialog-open');
 }
+// Marks an inspection resolved, with no screen attached (the dialog below and the React Trucks page both use it).
+async function truckResolveData(id,note){
+  if(!assetCanManageAssignments())throw new Error('Manager access required.');
+  var x=truckRows.filter(function(r){return String(r.id)===String(id);})[0]; if(!x)throw new Error('That inspection isn’t here any more.');
+  note=String(note||'').trim(); var me=fieldMe();
+  await HubDB.patch('hub_truck_inspections',id,{status:'Resolved',previousStatus:x.status,resolvedBy:me.username||'',resolvedById:me.uid||'',resolvedAt:Date.now(),resolutionNote:note});
+  if(x.grounded||x.status==='Out of Service'){
+    try{await assetSaveEntry({id:'insp-ok-'+id,type:'Maintenance',status:'Available',backInService:true,tag:truckTag(x.truck),asset:x.truck,category:'Vehicle',condition:'Good',
+      notes:'Back in service'+(note?': '+note:' (inspection issues resolved)'),date:assetToday(),inspectionId:id,ts:Date.now()});}catch(e){console.warn(e);}
+  }
+  if(typeof hh51DashCache!=='undefined')hh51DashCache.inspectionsTs=0;
+  return x;
+}
+window.truckResolveData=truckResolveData;
 async function truckResolveInspection(){
   var d=document.getElementById('fo-resolve-dialog'); if(!d)return;
-  var id=d.dataset.id, x=truckRows.filter(function(r){return String(r.id)===String(id);})[0]; if(!x)return;
-  var note=((document.getElementById('fo-resolve-note')||{}).value||'').trim(), me=fieldMe();
+  var id=d.dataset.id, note=((document.getElementById('fo-resolve-note')||{}).value||'').trim();
   try{
-    await HubDB.patch('hub_truck_inspections',id,{status:'Resolved',previousStatus:x.status,resolvedBy:me.username||'',resolvedById:me.uid||'',resolvedAt:Date.now(),resolutionNote:note});
-    if(x.grounded||x.status==='Out of Service'){
-      try{await assetSaveEntry({id:'insp-ok-'+id,type:'Maintenance',status:'Available',backInService:true,tag:truckTag(x.truck),asset:x.truck,category:'Vehicle',condition:'Good',
-        notes:'Back in service'+(note?': '+note:' (inspection issues resolved)'),date:assetToday(),inspectionId:id,ts:Date.now()});}catch(e){console.warn(e);}
-    }
-    if(typeof hh51DashCache!=='undefined')hh51DashCache.inspectionsTs=0;
+    var x=await truckResolveData(id,note);
     truckCloseDialog(d);
     pwShowToast('✓ '+x.truck+' inspection resolved','green');
     await truckLoadInspections();

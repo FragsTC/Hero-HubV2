@@ -277,3 +277,78 @@ html:not(.hq-rtrucks) #hq-trucks-root { display: none; }
   .rk-seg { width: 100%; } .rk-seg button { flex: 1; justify-content: center; min-height: 44px; }
   .rk-dl { grid-template-columns: 110px 1fr; }
 }
+
+/* ---------- dialogs (Dialogs.jsx): a repair, resolve, maintenance forms, the truck list, the checklist ---------- */
+.rc-sheet-sub { display: block; margin-top: 2px; font-size: 13px; font-weight: 500; color: var(--m-text-3); }
+.rk-dlg .rk-foot .rc-err { width: 100%; box-sizing: border-box; }
+.rk-dlg .rc-acts > .rk-del { margin-right: auto; }
+.rk-del.is-sure { color: var(--rh-bad); border-color: color-mix(in srgb, var(--rh-bad) 45%, transparent); background: var(--rh-bad-soft); }
+.rk-fields.is-3 { grid-template-columns: 1.3fr 1fr 1fr; }
+.rk-rd-top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.rk-dlg .rk-note { margin: 0; font-size: 13px; color: var(--m-text-2); }
+.rk-dlg .rk-note b { color: var(--m-text); }
+.rk-tl { list-style: none; margin: 0; padding: 0; }
+.rk-tl li { position: relative; display: flex; gap: 12px; padding: 0 0 16px 0; }
+.rk-tl li:last-child { padding-bottom: 0; }
+.rk-tl li::before { content: ''; position: absolute; left: 10px; top: 22px; bottom: 0; width: 1px; background: var(--rh-line); }
+.rk-tl li:last-child::before { display: none; }
+.rk-tl-dot { flex: none; display: inline-grid; place-items: center; width: 21px; height: 21px; margin-top: 1px; border-radius: 50%; border: 1.5px solid var(--m-border-strong); background: var(--m-surface); color: #fff; box-sizing: border-box; }
+.rk-tl .is-done .rk-tl-dot { background: var(--rh-ok); border-color: var(--rh-ok); }
+.rk-tl .is-cur.is-done .rk-tl-dot { background: var(--m-primary); border-color: var(--m-primary); }
+.rk-tl li > div { display: flex; flex-direction: column; gap: 3px; min-width: 0; font-size: 14px; }
+.rk-tl li > div > b { font-weight: 600; }
+.rk-tl li > div > b em { font-style: normal; font-weight: 500; color: var(--m-text-3); }
+.rk-tl .is-todo > div > b, .rk-tl .is-skip > div > b { color: var(--m-text-3); font-weight: 500; }
+.rk-tl small { font-size: 12.5px; color: var(--m-text-3); }
+.rk-tl p { margin: 0; font-size: 13.5px; color: var(--m-text-2); }
+.rk-tl-note { padding: 6px 10px; border-left: 2px solid var(--rh-line); }
+.rk-tl-ph { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 2px; }
+.rk-rd-act { display: flex; flex-direction: column; gap: 12px; padding-top: 14px; border-top: 1px solid var(--rh-line); }
+.rk-rd-row { display: flex; gap: 10px; align-items: flex-end; }
+.rk-rd-row .rc-field { flex: 1; }
+.rk-rd-row .rh-btn, .rk-rd-part > .rh-btn { min-height: 44px; }
+.rk-rd-part { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.rk-rd-part .rk-fields { width: 100%; }
+.rk-fold { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; min-height: 36px; padding: 0; border: 0; background: none; color: var(--m-text-2); font: 600 13.5px var(--m-font); cursor: pointer; }
+.rk-fold .rh-ic, .rk-fold svg { transition: transform .16s ease; }
+.rk-fold[aria-expanded="true"] svg { transform: rotate(90deg); }
+.rk-fold:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 2px; border-radius: 6px; }
+.rk-seg-wide { display: flex; }
+.rk-seg-wide button { flex: 1; justify-content: center; }
+.rk-seg-wide .is-on { background: color-mix(in srgb, var(--m-primary) 10%, var(--m-surface)); color: var(--m-primary); font-weight: 600; }
+.rk-su, .rk-fl-ed, .rk-cl-ed { list-style: none; margin: 0; padding: 0; border: 1px solid var(--rh-line); border-radius: 12px; }
+.rk-su > li, .rk-fl-ed > li, .rk-cl-ed > li { padding: 12px; border-top: 1px solid var(--rh-line); }
+.rk-su > li:first-child, .rk-fl-ed > li:first-child, .rk-cl-ed > li:first-child { border-top: 0; }
+.rk-su > li { display: flex; flex-direction: column; gap: 10px; }
+.rk-su-h { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+.rk-su-h input, .rk-sw input { width: 20px; height: 20px; accent-color: var(--m-primary); flex: none; }
+.rk-su-h span { display: flex; flex-direction: column; }
+.rk-su-h b { font-weight: 600; font-size: 14px; }
+.rk-su-h small { font-size: 12.5px; color: var(--m-text-3); }
+.rk-su-none { font-size: 13.5px; color: var(--m-text-3); }
+.rk-fl-ed > li { display: grid; grid-template-columns: 56px 1fr auto; gap: 12px; align-items: start; }
+.rk-fl-ed > li.is-off .rk-fl-art { opacity: .45; }
+.rk-fl-art { display: inline-grid; place-items: center; width: 56px; padding-top: 22px; }
+.rk-fl-art svg { max-width: 100%; height: auto; }
+.rk-fl-side { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; padding-top: 22px; }
+.rk-sw { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; font-size: 13.5px; color: var(--m-text-2); cursor: pointer; white-space: nowrap; }
+.rk-add { align-self: flex-start; }
+.rk-cl-ed > li { display: flex; align-items: center; gap: 10px; }
+.rk-cl-ed > li.is-must { box-shadow: inset 3px 0 0 color-mix(in srgb, var(--rh-bad) 55%, transparent); }
+.rk-cl-move { display: inline-flex; flex-direction: column; }
+.rk-cl-move .rk-icon { width: 28px; height: 22px; }
+.rk-cl-move .rk-icon:disabled { opacity: .3; cursor: default; }
+.rk-flip { transform: rotate(180deg); }
+.rk-cl-in, .rk-cl-add input { flex: 1; min-width: 0; min-height: 44px; box-sizing: border-box; padding: 10px 12px; border-radius: var(--m-radius-sm, 10px); border: 1px solid var(--m-border-strong); background: var(--m-surface); color: var(--m-text); font: 14.5px var(--m-font); }
+.rk-cl-in:focus, .rk-cl-add input:focus { outline: 2px solid var(--m-primary); outline-offset: -1px; border-color: transparent; }
+.rk-cl-add { display: flex; gap: 8px; }
+.rk-cl-add .rh-btn { min-height: 44px; }
+@media (max-width: 599px) {
+  .rk-fields.is-3 { grid-template-columns: 1fr; }
+  .rk-fl-ed > li { grid-template-columns: 1fr; }
+  .rk-fl-art { display: none; }
+  .rk-fl-side { flex-direction: row; justify-content: space-between; align-items: center; padding-top: 0; }
+  .rk-cl-ed > li { flex-wrap: wrap; }
+  .rk-cl-in { flex-basis: calc(100% - 48px); }
+  .rk-rd-row { flex-direction: column; align-items: stretch; }
+}

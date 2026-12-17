@@ -431,6 +431,110 @@
     });
   }
 
+  // ---------- the same saves with no screen attached (the React Trucks page uses these) ----------
+  // What was typed is checked the same way as the dialogs above. A problem with it throws an error marked plain.
+  function plain(m, code){ var e = new Error(m); e.plain = true; if(code) e.code = code; return e; }
+  function rd(v){ var s = String(v == null ? '' : v).trim(); if(!s) return ''; var n = num(s); return isFinite(n) && n >= 0 ? n : NaN; }
+  function nextDue(r){
+    if(!r || r.kind !== 'date') return '';
+    var t = today(), d = isDate(r.dueDate) ? r.dueDate : '', m = pos(r.everyMonths);
+    if(!m) return ''; if(!d) return addMonths(t, m);
+    do{ d = addMonths(d, m); }while(d <= t);
+    return d;
+  }
+  // f: { date, miles, cost, note, next, files }
+  async function logService(id, f){
+    if(!mgr()) throw plain('A manager logs services.');
+    var r = M.recs[id]; if(!r) throw plain('That item isn’t here any more.');
+    f = f || {};
+    var t = today(), date = String(f.date || '').trim() || t, mi = rd(f.miles), cost = rd(f.cost), note = String(f.note || '').trim(), next = String(f.next || '').trim();
+    if(!isDate(date)) throw plain('Pick the date it was done.');
+    if(date > t) throw plain('The date can’t be in the future.');
+    if(mi !== '' && !isFinite(mi)) throw plain('Mileage should be a number.');
+    if(cost !== '' && !isFinite(cost)) throw plain('Cost should be a number.');
+    if(r.kind === 'date' && next && !isDate(next)) throw plain('Pick the next due date.');
+    var u = me(), now = Date.now(), list = Array.from(f.files || []).slice(0, 4), files = list.length ? await uploadFiles(r.truck, r.id, list) : [];
+    var e = { date: date, by: u.username || '', byId: u.uid || '', at: now };
+    if(mi !== '') e.miles = mi; if(cost !== '') e.cost = cost; if(note) e.note = note; if(files.length) e.files = files;
+    var o = Object.assign({}, r, { lastDate: date, lastAt: now, history: (r.history || []).concat([e]) });
+    if(mi !== '') o.lastMiles = mi; else delete o.lastMiles;
+    if(r.kind === 'date' && isDate(next)) o.dueDate = next;
+    await save(o); changed();
+    return { saved: o, message: r.name + ' logged for ' + r.truck };
+  }
+  // id '' adds to truck. f: { name, kind, everyMiles, everyMonths, lastDate, lastMiles, dueDate, repeatMonths }
+  async function saveItem(id, truck, f){
+    if(!mgr()) throw plain('A manager edits the schedule.');
+    var r = id ? M.recs[id] : null; if(id && !r) throw plain('That item isn’t here any more.');
+    truck = r ? r.truck : truck; f = f || {};
+    var k = f.kind === 'date' ? 'date' : 'interval', name = String(f.name || '').trim();
+    if(!name) throw plain('Give it a name.');
+    var o = Object.assign({}, r || { id: newId(truck), truck: truck, history: [] }, { name: name.slice(0, 60), kind: k });
+    if(k === 'interval'){
+      var em = rd(f.everyMiles), eo = rd(f.everyMonths), lm = rd(f.lastMiles), ld = String(f.lastDate || '').trim();
+      if([em, eo, lm].some(function(v){ return v !== '' && !isFinite(v); })) throw plain('Miles and months should be numbers.');
+      if(!em && !eo) throw plain('Set every how many miles or months.');
+      if(ld && !isDate(ld)) throw plain('Pick a valid last-done date.');
+      o.everyMiles = em || null; o.everyMonths = eo || null; o.lastDate = ld || ''; if(lm !== '') o.lastMiles = lm; else delete o.lastMiles;
+      delete o.dueDate;
+    } else {
+      var due = String(f.dueDate || '').trim(), rep = rd(f.repeatMonths);
+      if(!isDate(due)) throw plain('Pick the due date.');
+      if(rep !== '' && !isFinite(rep)) throw plain('Repeats every should be a number of months.');
+      o.dueDate = due; o.everyMonths = rep || null; delete o.everyMiles;
+    }
+    await save(o); changed();
+    return { saved: o, message: r ? 'Saved' : name + ' added to ' + truck };
+  }
+  async function removeItem(id){
+    if(!mgr()) throw plain('A manager edits the schedule.');
+    var r = M.recs[id]; if(!r) throw plain('That item isn’t here any more.');
+    await remove(id); changed();
+    return { message: r.name + ' removed' };
+  }
+  // The starter items a truck does not have yet.
+  function setupList(truck){
+    var have = {}; itemsOf(truck).forEach(function(r){ have[String(r.name).toLowerCase()] = 1; });
+    return DEFAULTS.filter(function(x){ return !have[x.name.toLowerCase()]; }).map(function(x){ return Object.assign({ every: every(x) }, x); });
+  }
+  // f: { miles, picks: [{ key, dueDate, lastDate, lastMiles }] }
+  async function setup(truck, f){
+    if(!mgr()) throw plain('A manager sets up maintenance.');
+    f = f || {};
+    var list = setupList(truck), c = rd(f.miles), out = [], picks = f.picks || [];
+    if(c !== '' && !isFinite(c)) throw plain('Current mileage should be a number.');
+    for(var i = 0; i < picks.length; i++){
+      var p = picks[i], x = list.filter(function(d){ return d.key === p.key; })[0]; if(!x) continue;
+      var o = { id: newId(truck) + i, truck: truck, name: x.name, kind: x.kind, everyMiles: x.everyMiles || null, everyMonths: x.everyMonths || null, history: [] };
+      if(x.kind === 'date'){
+        var due = String(p.dueDate || '').trim();
+        if(due && !isDate(due)) throw plain('Pick a valid due date for ' + x.name + '.');
+        o.dueDate = due;
+      } else {
+        var ld = String(p.lastDate || '').trim(), lm = rd(p.lastMiles);
+        if(lm !== '' && !isFinite(lm)) throw plain('Mileage for ' + x.name + ' should be a number.');
+        o.lastDate = isDate(ld) ? ld : ''; if(lm !== '') o.lastMiles = lm;
+      }
+      out.push(o);
+    }
+    if(!out.length && c === '') throw plain('Tick at least one item.');
+    if(c !== '') await saveMiles(truck, c, today());
+    for(var j = 0; j < out.length; j++) await save(out[j]);
+    M.truck = truck; changed();
+    return { message: 'Maintenance set up for ' + truck };
+  }
+  // f: { miles, date, force }. A reading lower than the last one throws code 'lower' unless force is set.
+  async function setMiles(truck, f, insp){
+    if(!mgr()) throw plain('A manager sets the mileage.');
+    f = f || {};
+    var n = rd(f.miles), d = String(f.date || '').trim() || today(), cur = current(truck, insp || (window.fiInspections ? window.fiInspections() : []));
+    if(n === '' || !isFinite(n) || n <= 0) throw plain('Type the odometer reading.');
+    if(!isDate(d) || d > today()) throw plain('Pick the date it was read.');
+    if(cur && n < cur.miles && !f.force) throw plain(miles(n) + ' mi is lower than the last reading (' + miles(cur.miles) + ' mi).', 'lower');
+    await saveMiles(truck, n, d); changed();
+    return { message: truck + ': ' + miles(n) + ' mi' };
+  }
+
   // ---------- the mileage field on inspections ----------
   // Optional, numeric; never blocks a submit. Returns a number or null.
   function parseMileage(v){ var n = num(v); return isFinite(n) && n > 0 && n < 10000000 ? Math.round(n) : null; }
@@ -440,6 +544,8 @@
     load: load, current: current, status: status, rows: rows, attention: attention, badge: badge, sectionHtml: sectionHtml, wire: wire,
     addMonths: addMonths, parseMileage: parseMileage, cleanMileage: cleanMileage, miles: miles, DEFAULTS: DEFAULTS,
     pickTruck: function(t){ M.truck = t || ''; }, openLog: openLog, openItem: openItem, openSetup: openSetup, openMiles: openMiles,
+    rec: function(id){ return M.recs[id] || null; }, every: every, nextDue: nextDue, setupList: setupList,
+    logService: logService, saveItem: saveItem, removeItem: removeItem, setup: setup, setMiles: setMiles,
     onChange: function(fn){ M.listeners.push(fn); }, get loaded(){ return M.loaded; }
   };
 })();

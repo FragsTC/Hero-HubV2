@@ -214,7 +214,7 @@ const CASES = {
     const tab = await p.locator('#hq-trucks-root [data-rh-toggle="rk-hist"] [aria-selected="true"]').innerText();
     const id = await p.evaluate(() => (HQRepairs.openItems(fiInspections())[0] || {}).id || '');
     await p.evaluate(id => window.fiOpenRepair(id), id); await p.waitForTimeout(600);
-    const rep = await p.locator('#fd-repair:not([hidden])').count();
+    const rep = await p.locator('[data-rk-dialog="repair"]').count();
     await p.keyboard.press('Escape'); await p.waitForTimeout(300);
     await p.locator('#hq-trucks-root [data-rk-insp] .rk-hmain').first().click(); await p.waitForTimeout(500);
     const view = await p.locator('.rk-layer [data-rk-view]').count();
@@ -233,6 +233,103 @@ const CASES = {
     const s = await d.page.evaluate(() => ({ assets: (document.getElementById('assets') || {}).style ? document.getElementById('assets').style.display !== 'none' : false, trucks: document.documentElement.classList.contains('hq-rtrucks') }));
     await d.close();
     check(s.trucks, 'Trucks page not on');
+    check(!d.errors.length, d.errors.join(' | '));
+  },
+
+  // Repair detail and "Mark resolved" are React sheets now: assign an owner, then mark it fixed; resolve an inspection.
+  async dialogs_repair(browser, base) {
+    const d = await open(browser, base + '?demo'), p = d.page;
+    const id = await p.locator('[data-rk-repair]').nth(1).getAttribute('data-rk-repair');
+    await p.locator('[data-rk-repair="' + id + '"]').click();
+    await p.waitForSelector('[data-rk-dialog="repair"]', { timeout: 5000 });
+    const legacy = await p.evaluate(() => !!document.querySelector('.rp-back, #rp-modal, .hh-sheet-back'));
+    const steps = await p.locator('.rk-tl > li').count();
+    const sel = p.locator('[data-rk-dialog="repair"] select').first();
+    const opt = await sel.locator('option').nth(2).getAttribute('value');
+    await sel.selectOption(opt);
+    await p.locator('[data-rk-act="assign"]').click(); await p.waitForTimeout(700);
+    const owned = await p.evaluate(i => { const r = window.HQRepairs.find(i); return { owner: r.ownerId, status: r.status }; }, id);
+    await p.locator('[data-rk-dialog="repair"] textarea').fill('Topped up and rechecked');
+    await p.locator('[data-rk-act="fixed"]').click(); await p.waitForTimeout(900);
+    const done = await p.evaluate(i => ({ status: window.HQRepairs.find(i).status, open: !!document.querySelector('[data-rk-dialog="repair"]'), row: !!document.querySelector('#hq-trucks-root [data-rk-sec="rep"] [data-rk-repair="' + i + '"]') }), id);
+    // Resolve the out-of-service inspection.
+    await p.evaluate(() => { const b = [...document.querySelectorAll('#hq-trucks-root button')].find(x => /resolve/i.test(x.innerText)); b.click(); });
+    await p.waitForSelector('[data-rk-dialog="resolve"]', { timeout: 5000 });
+    await shot(p, 'dialog-resolve');
+    await p.locator('[data-rk-dialog="resolve"] textarea, [data-rk-dialog="resolve"] input').first().fill('Replaced brake light bulb');
+    await p.locator('.rk-dlg [data-rk-ok]').click(); await p.waitForTimeout(900);
+    const res = await p.evaluate(() => ({ open: !!document.querySelector('[data-rk-dialog="resolve"]'), oos: [...document.querySelectorAll('#hq-trucks-root [data-rk-truck]')].filter(e => /Out of service/.test(e.innerText)).length }));
+    const c = await calm(p);
+    await d.close();
+    check(!legacy && steps === 4, 'repair sheet: ' + JSON.stringify({ legacy, steps }));
+    check(owned.owner === opt && owned.status !== 'fixed', 'assign: ' + JSON.stringify(owned));
+    check(done.status === 'fixed' && !done.open, 'fixed: ' + JSON.stringify(done));
+    check(!res.open && res.oos === 0, 'resolve: ' + JSON.stringify(res));
+    check(!c.blur && !c.looping, 'calm: ' + JSON.stringify(c));
+    check(!d.errors.length, d.errors.join(' | '));
+  },
+
+  // Maintenance dialogs: log a service, set mileage (with the lower-reading warning), add and remove an item.
+  async dialogs_maint(browser, base) {
+    const d = await open(browser, base + '?demo'), p = d.page;
+    await p.locator('#hq-trucks-root [data-rk-sec="mt"] .rk-gh[aria-expanded="false"]').click().catch(() => {});
+    const mid = await p.locator('[data-rk-maint]').first().getAttribute('data-rk-maint');
+    const before = await p.evaluate(i => (window.HQMaint.rec(i).history || []).length, mid);
+    await p.locator('[data-rk-maint="' + mid + '"]').getByRole('button', { name: 'Log service' }).click();
+    await p.waitForSelector('[data-rk-dialog="log"]', { timeout: 5000 });
+    await shot(p, 'dialog-log');
+    await p.locator('.rk-dlg [data-rk-ok]').click(); await p.waitForTimeout(900);
+    const logged = await p.evaluate(i => ({ n: (window.HQMaint.rec(i).history || []).length, open: !!document.querySelector('[data-rk-dialog="log"]'), err: (document.querySelector('.rk-dlg [role=alert]') || {}).innerText || '' }), mid);
+    // Mileage: a lower reading warns first, then saves on the second press.
+    await p.getByRole('button', { name: 'Set mileage' }).first().click();
+    await p.waitForSelector('[data-rk-dialog="miles"]', { timeout: 5000 });
+    await p.locator('#rk-mi-n').fill('120');
+    await p.locator('.rk-dlg [data-rk-ok]').click(); await p.waitForTimeout(600);
+    const warn = await p.evaluate(() => ({ open: !!document.querySelector('[data-rk-dialog="miles"]'), warn: !!document.querySelector('.rk-dlg .rk-banner.is-warn'), ok: document.querySelector('.rk-dlg [data-rk-ok]').innerText.trim() }));
+    await p.locator('.rk-dlg [data-rk-ok]').click(); await p.waitForTimeout(900);
+    const milesOpen = await p.locator('[data-rk-dialog="miles"]').count();
+    // Add an item, then remove it (two presses).
+    await p.getByRole('button', { name: 'Add item' }).first().click();
+    await p.waitForSelector('[data-rk-dialog="item"]', { timeout: 5000 });
+    await p.locator('[data-rk-dialog="item"] input').first().fill('Brake check');
+    await p.locator('[data-rk-dialog="item"] input[inputmode], [data-rk-dialog="item"] input[type=number]').first().fill('5000');
+    await p.locator('.rk-dlg [data-rk-ok]').click(); await p.waitForTimeout(900);
+    const added = await p.evaluate(() => { const r = [...document.querySelectorAll('#hq-trucks-root .rk-mtruck *')].find(e => e.children.length === 0 && e.textContent === 'Brake check'); return { open: !!document.querySelector('[data-rk-dialog="item"]'), shown: !!r, err: (document.querySelector('.rk-dlg [role=alert]') || {}).innerText || '' }; });
+    await d.close();
+    check(logged.n === before + 1 && !logged.open, 'log: ' + JSON.stringify(logged) + ' before ' + before);
+    check(warn.open && warn.warn && /anyway/i.test(warn.ok), 'lower warning: ' + JSON.stringify(warn));
+    check(milesOpen === 0, 'mileage did not save on the second press');
+    check(!added.open && added.shown, 'add item: ' + JSON.stringify(added));
+    check(!d.errors.length, d.errors.join(' | '));
+  },
+
+  // Truck list and checklist editors are React sheets; Escape closes only the top sheet.
+  async dialogs_editors(browser, base) {
+    const d = await open(browser, base + '?demo'), p = d.page;
+    await p.locator('[data-rk-edit-fleet]').first().click();
+    await p.waitForSelector('[data-rk-dialog="fleet"]', { timeout: 5000 });
+    const n0 = await p.locator('[data-rk-fl="name"]').count();
+    await p.locator('[data-rk-fl="name"]').first().fill('Truck 1A');
+    await p.locator('.rk-dlg [data-rk-ok]').click(); await p.waitForTimeout(1000);
+    const fleet = await p.evaluate(() => ({ open: !!document.querySelector('[data-rk-dialog="fleet"]'), row: !!document.querySelector('#hq-trucks-root [data-rk-truck="Truck 1A"]'), err: (document.querySelector('.rk-dlg [role=alert]') || {}).innerText || '' }));
+    await p.locator('#hq-trucks-root .rk-tools').getByRole('button', { name: /New inspection/ }).click();
+    await p.waitForSelector('.rk-layer [data-rk-form]', { timeout: 5000 });
+    const items0 = await p.locator('.rk-layer .rk-ck-item').count();
+    await p.locator('[data-rk-edit-checklist]').first().click();
+    await p.waitForSelector('[data-rk-dialog="checklist"]', { timeout: 5000 });
+    await shot(p, 'dialog-checklist');
+    await p.keyboard.press('Escape'); await p.waitForTimeout(500);
+    const esc = await p.evaluate(() => ({ editor: !!document.querySelector('[data-rk-dialog="checklist"]'), form: !!document.querySelector('.rk-layer [data-rk-form]') }));
+    await p.locator('[data-rk-edit-checklist]').first().click();
+    await p.waitForSelector('[data-rk-dialog="checklist"]', { timeout: 5000 });
+    await p.locator('[data-rk-dialog="checklist"] input[placeholder^="Add a check"]').fill('Ladder racks secure');
+    await p.locator('[data-rk-cl-add]').click();
+    await p.locator('.rk-dlg [data-rk-ok]').click(); await p.waitForTimeout(1000);
+    const cl = await p.evaluate(() => ({ editor: !!document.querySelector('[data-rk-dialog="checklist"]'), items: document.querySelectorAll('.rk-layer .rk-ck-item').length, has: /ladder racks secure/i.test((document.querySelector('.rk-layer [data-rk-form]') || {}).innerText || ''), err: (document.querySelector('.rk-dlg [role=alert]') || {}).innerText || '' }));
+    await d.close();
+    check(n0 > 0 && !fleet.open && fleet.row, 'fleet: ' + JSON.stringify(fleet));
+    check(!esc.editor && esc.form, 'escape should close only the editor: ' + JSON.stringify(esc));
+    check(!cl.editor && cl.has && cl.items === items0 + 1, 'checklist: ' + JSON.stringify(cl) + ' was ' + items0);
     check(!d.errors.length, d.errors.join(' | '));
   },
   // ?trucks=old brings back the previous page on this device; ?trucks=new turns React back on.

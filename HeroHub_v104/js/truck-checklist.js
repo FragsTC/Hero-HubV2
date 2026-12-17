@@ -112,6 +112,19 @@
     ul.querySelectorAll('[data-up]').forEach(function(b){ b.onclick = function(){ var i = +b.getAttribute('data-up'); var t = draft[i - 1]; draft[i - 1] = draft[i]; draft[i] = t; paint(); var f = ul.querySelector('[data-up="' + (i - 1) + '"]'); if(f && !f.disabled) f.focus(); }; });
     ul.querySelectorAll('[data-down]').forEach(function(b){ b.onclick = function(){ var i = +b.getAttribute('data-down'); var t = draft[i + 1]; draft[i + 1] = draft[i]; draft[i] = t; paint(); var f = ul.querySelector('[data-down="' + (i + 1) + '"]'); if(f && !f.disabled) f.focus(); }; });
   }
+  // The same save with no screen attached (the React Trucks page uses it).
+  window.hqTruckChecklist = {
+    MAX: MAX, clean: clean,
+    defaults: function(){ return DEFAULTS.map(function(c){ return { label: c.label, grounding: c.grounding }; }); },
+    current: function(){ return (window.TRUCK_CHECKS || []).map(function(c){ return { label: c.label, grounding: !!c.grounding }; }); },
+    save: async function(list){
+      if(!isAdmin()){ var e0 = new Error('Only an admin can edit the checklist.'); e0.plain = true; throw e0; }
+      var items = clean(list);
+      if(!items.length){ var e1 = new Error('Keep at least one check.'); e1.plain = true; throw e1; }
+      await HubDB.put('hub_content', KEY, { items: items }); apply(items);
+      return items;
+    }
+  };
   window.hqTruckChecklistEdit = openEditor;
 
   var prior = window.hhAfterSignIn;
