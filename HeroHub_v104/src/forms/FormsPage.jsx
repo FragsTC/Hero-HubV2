@@ -53,7 +53,7 @@ function Home({ S }) {
   useEffect(() => { setQv(S.q || ''); }, [S.q]);
   // Phones: the first dozen signed rows fetch their signatures.
   useEffect(() => { f.loadSigs(rows); }, [rows.map(r => r.id).join(',')]);
-  // Phones: "Start a Form" floats over the list; one form opens straight to filling it in.
+  // Phones: "Start a form" floats over the list; one form opens straight to filling it in.
   useEffect(() => {
     if (typeof window.hhFab !== 'function') return undefined;
     window.hhFab('forms', live.length ? { label: 'Start a form', icon: 'plus', show: () => snapshot() && snapshot().view === 'home', run: () => {
@@ -103,7 +103,7 @@ function Home({ S }) {
   return <>
     <PageHero html={f.heroHtml(live)} onClick={heroClick} />
     <Head title="Forms" help="Fill in the customer’s details, then hand them the phone to read and sign.">
-      {mgr && <button type="button" className="fx-btn" onClick={() => H.manage()}><Ic n="settings" s={18} /><span>Manage Forms</span></button>}
+      {mgr && <button type="button" className="fx-btn" onClick={() => H.manage()}><Ic n="settings" s={18} /><span>Manage forms</span></button>}
     </Head>
     {S.err && <Banner kind="warn" icon="alert-triangle" title="Couldn’t load the forms" text={S.err} />}
     <m.div className={'fm-start' + (live.length === 1 ? ' gx-one' : '')} {...rise(1)}>
@@ -114,7 +114,7 @@ function Home({ S }) {
             <m.button key={t.id} type="button" className="fx-card fm-card" data-fm-tpl={t.id} onClick={() => H.fill(t.id)} whileTap={{ scale: 0.99 }}>
               <span className="fm-card-ic"><Ic n={tplIcon(t)} s={24} /></span>
               <span className="fm-card-t"><strong>{t.title || 'Untitled form'}</strong><span>{t.intro || 'Customer details and a signature.'}</span></span>
-              <span className="fm-card-go"><Ic n="pen-new" s={18} /><span>Fill In</span></span>
+              <span className="fm-card-go"><Ic n="pen-new" s={18} /><span>Fill in</span></span>
             </m.button>
           ))}
         </div>
@@ -144,7 +144,7 @@ function Home({ S }) {
     {mgr && (
       <div className="gx-fm-more gx-only">
         <button type="button" className="gx-morebtn" onClick={() => H.find()}><Ic n="search" s={18} /><span>Search</span></button>
-        <button type="button" className="gx-morebtn" onClick={() => H.manage()}><Ic n="settings" s={18} /><span>Manage Forms</span></button>
+        <button type="button" className="gx-morebtn" onClick={() => H.manage()}><Ic n="settings" s={18} /><span>Manage forms</span></button>
       </div>
     )}
   </>;
@@ -213,7 +213,7 @@ function Fill({ S, onHand }) {
             ))}
           </AnimatePresence>
           {d.photos.length < f.MAX_PHOTOS && (
-            <label className="fm-ph-add"><Ic n="camera" s={22} /><span>{d.photos.length ? 'Add Another Photo' : 'Add Photo'}</span>
+            <label className="fm-ph-add"><Ic n="camera" s={22} /><span>{d.photos.length ? 'Add another photo' : 'Add photo'}</span>
               <input type="file" accept="image/*" multiple id="fm-ph-in" onChange={async e => {
                 const files = e.target.files; await H.addPhotos(files); e.target.value = '';
                 setTimeout(() => { const l = document.querySelectorAll('#fm-photos [data-lbl]'); if (l.length) l[l.length - 1].focus(); }, 50);
@@ -224,7 +224,7 @@ function Fill({ S, onHand }) {
     )}
     <m.div className="fm-foot" {...rise(3)}>
       <button type="button" className="fx-btn ghost" onClick={() => H.home()}>Cancel</button>
-      <m.button type="button" className="fx-btn primary lg" id="fm-hand" onClick={hand} whileTap={{ scale: 0.98 }}><Ic n="user" /><span>Hand to Customer</span></m.button>
+      <m.button type="button" className="fx-btn primary lg" id="fm-hand" onClick={hand} whileTap={{ scale: 0.98 }}><Ic n="user" /><span>Hand to customer</span></m.button>
     </m.div>
   </>;
 }
@@ -298,7 +298,7 @@ function VoidSheet({ open, onClose }) {
   }
   return (
     <Sheet open={open} title="Void this form?" onClose={onClose} className="rfm-layer"
-      footer={<div className="rc-acts"><Button kind="ghost" onClick={onClose}>Cancel</Button><Button kind="danger" busy={busy} onClick={go}>{busy ? 'Voiding…' : 'Void Form'}</Button></div>}>
+      footer={<div className="rc-acts"><Button kind="ghost" onClick={onClose}>Cancel</Button><Button kind="danger" busy={busy} onClick={go}>{busy ? 'Voiding…' : 'Void form'}</Button></div>}>
       {open && (
         <div className="rfm-void">
           <p className="fm-dlg-msg">The form stays in Hero HQ, marked void with your reason. It can’t be undone.</p>
@@ -329,8 +329,8 @@ function Manage({ S }) {
   );
   return <>
     <Back label="Forms" onClick={() => H.home()} />
-    <Head title="Manage Forms" help="Change the wording and which details a form asks for. Forms already signed keep the wording they were signed with.">
-      <button type="button" className="fx-btn primary" onClick={() => H.edit(null)}><Ic n="plus" s={18} /><span>New Form</span></button>
+    <Head title="Manage forms" help="Change the wording and which details a form asks for. Forms already signed keep the wording they were signed with.">
+      <button type="button" className="fx-btn primary" onClick={() => H.edit(null)}><Ic n="plus" s={18} /><span>New form</span></button>
     </Head>
     <Banner kind="warn" icon="alert-triangle" title={LEGAL} text="The Damage waiver text was drafted as a starting point, not legal advice." className="fm-legal" />
     <m.section className="fx-card fm-signed" {...rise(2)}><div className="fm-signed-h"><h3>Forms</h3></div>
@@ -358,8 +358,8 @@ function Edit({ S }) {
   }
   const E = ({ k }) => <AnimatePresence initial={false}>{err[k] && <m.small key="e" className="fm-err" id={'fm-t-e-' + k} initial={{ opacity: 0, y: -3 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }}>{err[k]}</m.small>}</AnimatePresence>;
   return <>
-    <Back label="Manage Forms" onClick={() => H.manage()} />
-    <Head title={isNew ? 'New Form' : 'Edit ' + (t.title || 'form')} help={isNew ? 'A title, the wording the customer agrees to, and the standard customer details.' : 'Saving makes version ' + nextV + '. Forms already signed keep the wording they were signed with.'} />
+    <Back label="Manage forms" onClick={() => H.manage()} />
+    <Head title={isNew ? 'New form' : 'Edit ' + (t.title || 'form')} help={isNew ? 'A title, the wording the customer agrees to, and the standard customer details.' : 'Saving makes version ' + nextV + '. Forms already signed keep the wording they were signed with.'} />
     <Banner kind="warn" icon="alert-triangle" title={LEGAL} className="fm-legal" />
     <m.div className="fx-card fm-form" {...rise(2)}>
       <div className="fx-field"><label htmlFor="fm-t-title">Title</label><input className="fx-input" id="fm-t-title" maxLength={80} value={v.title} aria-invalid={err.title ? true : undefined} onChange={e => set('title', e.target.value)} /><E k="title" /></div>
@@ -372,7 +372,7 @@ function Edit({ S }) {
     <AnimatePresence initial={false}>{err.save && <m.p key="s" className="fm-err" id="fm-t-err" role="alert" initial={{ opacity: 0, y: -3 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>{err.save}</m.p>}</AnimatePresence>
     <m.div className="fm-foot" {...rise(3)}>
       <button type="button" className="fx-btn ghost" onClick={() => H.manage()}>Cancel</button>
-      <button type="button" className="fx-btn primary lg" id="fm-t-save" disabled={busy} onClick={save}><Ic n="check" /><span>{isNew ? 'Add Form' : 'Save Version ' + nextV}</span></button>
+      <button type="button" className="fx-btn primary lg" id="fm-t-save" disabled={busy} onClick={save}><Ic n="check" /><span>{isNew ? 'Add form' : 'Save version ' + nextV}</span></button>
     </m.div>
   </>;
 }

@@ -37,7 +37,7 @@ html.hq-rpoints #lb-board, html.hq-rpoints #hq-tom, html.hq-rpoints #pp-root { d
 /* Phones log a win with the floating + button (js/page-leaderboard.js), so the header button is for laptops. */
 @media (max-width: 1023px) { .rp-log { display: none; } }
 
-.rp-lbl { font-size: 12.5px; font-weight: 600; color: var(--m-text-3); letter-spacing: .01em; }
+.rp-lbl { font-size: 13px; font-weight: 600; color: var(--m-text-3); letter-spacing: .01em; }
 .rp-note { margin: 0; font-size: 13px; color: var(--m-text-3); }
 .rp-plink { font-size: 13.5px; text-decoration: none; }
 
@@ -45,7 +45,7 @@ html.hq-rpoints #lb-board, html.hq-rpoints #hq-tom, html.hq-rpoints #pp-root { d
 .rp-av { width: 32px; height: 32px; border-radius: 50%; flex: none; display: inline-flex; align-items: center; justify-content: center;
   background: var(--m-grey100, color-mix(in srgb, var(--m-text) 8%, transparent)); color: var(--m-text-2, var(--m-text)); font-size: 12px; font-weight: 700; }
 .rp-av.is-big { width: 52px; height: 52px; font-size: 17px; }
-.rp-mv { display: inline-flex; align-items: center; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.rp-mv { display: inline-flex; align-items: center; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .rp-mv.is-up { color: var(--rh-ok); }
 .rp-mv.is-dn { color: var(--rh-bad); }
 .rp-mv.is-new { padding: 1px 6px; border-radius: 4px; background: var(--m-primary-light); color: var(--m-primary-text); font-weight: 600; }
@@ -63,7 +63,7 @@ html.hq-rpoints #lb-board, html.hq-rpoints #hq-tom, html.hq-rpoints #pp-root { d
 .rp-ledger { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; border-top: 1px solid var(--rh-line); }
 .rp-ledger > div { display: flex; flex-direction: column; gap: 2px; padding: 12px 0 0; min-width: 0; }
 .rp-ledger > div + div { padding-left: 14px; border-left: 1px solid var(--rh-line); }
-.rp-ledger dt { font-size: 12.5px; font-weight: 600; color: var(--m-text-3); }
+.rp-ledger dt { font-size: 13px; font-weight: 600; color: var(--m-text-3); }
 .rp-ledger dd { margin: 0; font-size: 20px; font-weight: 700; color: var(--m-text); font-variant-numeric: tabular-nums; }
 .rp-from { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid var(--rh-line); }
 .rp-parts { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px 16px; }
@@ -73,7 +73,7 @@ html.hq-rpoints #lb-board, html.hq-rpoints #hq-tom, html.hq-rpoints #pp-root { d
 .rp-chase { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; background: var(--m-surface); box-shadow: inset 0 0 0 1px var(--rh-line); }
 .rp-chase > span:last-child { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .rp-chase b { font-size: 14px; font-weight: 600; color: var(--m-text); }
-.rp-chase small { font-size: 12.5px; color: var(--m-text-3); }
+.rp-chase small { font-size: 13px; color: var(--m-text-3); }
 
 /* ---------- podium ---------- */
 .rp-pod { --rh-acc: var(--rh-gold); }
@@ -81,7 +81,7 @@ html.hq-rpoints #lb-board, html.hq-rpoints #hq-tom, html.hq-rpoints #pp-root { d
 .rp-place { display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; }
 .rp-who { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; max-width: 100%; text-align: center; }
 .rp-who b { max-width: 100%; font-size: 14px; font-weight: 600; color: var(--m-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rp-who small { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--m-text-3); }
+.rp-who small { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--m-text-3); }
 .rp-who small strong { font-size: 15px; color: var(--m-text); font-variant-numeric: tabular-nums; }
 .rp-place.p1 .rp-av { box-shadow: 0 0 0 3px var(--rh-gold); }
 .rp-place.is-me .rp-who b { color: var(--m-primary-text); }
@@ -104,7 +104,7 @@ html.hq-rpoints #lb-board, html.hq-rpoints #hq-tom, html.hq-rpoints #pp-root { d
 .rp-row.is-first .rp-rk { color: var(--rh-gold); }
 .rp-nm { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .rp-nm b { font-size: 14.5px; font-weight: 600; color: var(--m-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rp-you-tag { flex: none; font-style: normal; font-size: 11.5px; font-weight: 600; padding: 1px 6px; border-radius: 4px; background: var(--m-surface); color: var(--m-primary-text); }
+.rp-you-tag { flex: none; font-style: normal; font-size: 13px; font-weight: 600; padding: 1px 6px; border-radius: 4px; background: var(--m-surface); color: var(--m-primary-text); }
 .rp-pt { font-size: 13px; color: var(--m-text-3); white-space: nowrap; }
 .rp-pt b { font-size: 15px; font-weight: 700; color: var(--m-text); font-variant-numeric: tabular-nums; }
 .rp-end { display: inline-flex; justify-content: flex-end; }
@@ -115,7 +115,7 @@ html.hq-rpoints #lb-board, html.hq-rpoints #hq-tom, html.hq-rpoints #pp-root { d
 .rp-tom-in { display: flex; align-items: flex-start; gap: 12px; }
 .rp-tom-medal { width: 48px; height: 48px; border-radius: 14px; flex: none; display: inline-flex; align-items: center; justify-content: center; background: var(--rh-gold-soft); color: var(--rh-gold); }
 .rp-tom-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.rp-tom-t small { font-size: 12.5px; font-weight: 600; color: var(--rh-gold); }
+.rp-tom-t small { font-size: 13px; font-weight: 600; color: var(--rh-gold); }
 .rp-tom-t b { font-size: 18px; font-weight: 700; color: var(--m-text); }
 .rp-tom-t p { margin: 4px 0 0; font-size: 13.5px; color: var(--m-text-2, var(--m-text)); }
 .rp-acts { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -126,7 +126,7 @@ html.hq-rpoints #lb-board, html.hq-rpoints #hq-tom, html.hq-rpoints #pp-root { d
 .rp-wlist li:first-child, .rp-mlist li:first-child { border-top: 0; }
 .rp-w-t, .rp-m-t { display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1; }
 .rp-w-t b, .rp-m-t b { font-size: 14px; font-weight: 600; color: var(--m-text); }
-.rp-w-t small, .rp-m-t small { font-size: 12.5px; color: var(--m-text-3); overflow-wrap: anywhere; }
+.rp-w-t small, .rp-m-t small { font-size: 13px; color: var(--m-text-3); overflow-wrap: anywhere; }
 .rp-w-who:empty { display: none; }
 .rp-cheer { flex: none; }
 

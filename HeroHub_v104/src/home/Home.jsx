@@ -42,7 +42,7 @@ function Top() {
         <button type="button" className={'rh-icon-btn' + (edit ? ' is-on' : '')} onClick={() => setEdit(!edit)} aria-pressed={edit} data-rh-sizes>
           <Icon name={edit ? 'check' : 'layout-grid'} size={18} /><span className="rh-hide-sm">{edit ? 'Done' : 'Card sizes'}</span></button>
         {!edit && <button type="button" className="rh-icon-btn" onClick={() => { if (window.HHScan) window.HHScan.open('sheet'); }}><Icon name="qr-code" size={18} /><span className="rh-hide-sm">Scan tool</span></button>}
-        <button type="button" className={'rh-icon-btn is-round' + (spin ? ' is-spin' : '')} onClick={refresh} aria-label="Refresh Home"><Icon name="refresh" size={18} /></button>
+        <button type="button" className={'rh-icon-btn is-round' + (spin ? ' is-spin' : '')} onClick={refresh} aria-label="Refresh home"><Icon name="refresh" size={18} /></button>
       </div>
     </header>
   );

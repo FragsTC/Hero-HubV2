@@ -186,8 +186,8 @@ export function ChecksPage() {
               </label>
               <span className="rc-tools-gap" />
               {!first_ && !failed && <span className="rc-outline" data-rc-out={outs.length}>{outs.length ? moneyShort(sumOf(outs)) + (mgr ? ' still out' : ' with you') : 'Every check is in'}</span>}
-              {mgr && !phone && <button type="button" className="rh-btn is-ghost rc-sum" onClick={() => setSummary(true)} title={'Monday Summary goes to ' + summaryNames} aria-label="Monday Summary"><Icon name="bell" size={15} /><span>Monday Summary</span></button>}
-              {!phone && <Button icon="plus" onClick={() => setForm({ edit: null })}>Log a Check</Button>}
+              {mgr && !phone && <button type="button" className="rh-btn is-ghost rc-sum" onClick={() => setSummary(true)} title={'Monday summary goes to ' + summaryNames} aria-label="Monday summary"><Icon name="bell" size={15} /><span>Monday summary</span></button>}
+              {!phone && <Button icon="plus" onClick={() => setForm({ edit: null })}>Log a check</Button>}
             </div>
           </header>
           {mgr && !first_ && !failed && <Holders outs={outs} t={t} tech={tech} onTech={setTech} />}
@@ -196,7 +196,7 @@ export function ChecksPage() {
             <div className="rc-state" role="alert">
               <Icon name="alert-triangle" size={22} />
               <div><b>Couldn’t load checks</b><small>{navigator.onLine === false ? 'You’re offline. Checks will load when you’re back online.' : 'Check your connection and try again.'}</small></div>
-              <Button kind="ghost" icon="refresh" onClick={() => reload(checksAll)}>Try Again</Button>
+              <Button kind="ghost" icon="refresh" onClick={() => reload(checksAll)}>Try again</Button>
             </div>
           ) : first_ ? (
             <div className="rc-state" aria-busy="true"><div className="rh-loading" aria-label="Loading checks"><span style={{ width: '60%' }} /><span style={{ width: '80%' }} /><span style={{ width: '45%' }} /></div></div>

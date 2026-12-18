@@ -147,10 +147,10 @@ function Editor() {
   return (
     <Sheet open={open} onClose={ui.close} title={title} className="rpf-layer" wide
       footer={<>
-        {delKind && !self && <Button kind="danger" busy={!!busy} onClick={remove}>{delKind === 'staff' ? 'Remove from Hero HQ' : 'Delete Profile'}</Button>}
+        {delKind && !self && <Button kind="danger" busy={!!busy} onClick={remove}>{delKind === 'staff' ? 'Remove from Hero HQ' : 'Delete profile'}</Button>}
         <span className="rpf-gap" />
         <Button kind="ghost" onClick={ui.close}>Cancel</Button>
-        <Button busy={!!busy} onClick={save}>{busy === 'save' ? 'Saving…' : 'Save Profile'}</Button>
+        <Button busy={!!busy} onClick={save}>{busy === 'save' ? 'Saving…' : 'Save profile'}</Button>
       </>}>
       <form className="rc-form rpf-form" noValidate onSubmit={e => { e.preventDefault(); save(); }}>
         {self && <p className="rpf-note">You can update your photo, contact details, birthday, emergency contact and uniform sizes. A manager sets your role, truck, skills and notes.</p>}
@@ -159,7 +159,7 @@ function Editor() {
           <div className="rpf-photo-r">
             <b>Profile photo</b>
             <div className="rpf-photo-b">
-              <Button kind="ghost" icon="camera" onClick={() => file.current && file.current.click()}>{f.photo ? 'Change Photo' : 'Upload Photo'}</Button>
+              <Button kind="ghost" icon="camera" onClick={() => file.current && file.current.click()}>{f.photo ? 'Change photo' : 'Upload photo'}</Button>
               {f.photo && <Button kind="ghost" onClick={() => { set('photo', ''); setPhoto({ url: '', note: 'Photo removed. Save to confirm.' }); }}>Remove</Button>}
             </div>
             <small className="rpf-hint" aria-live="polite">{photo.note || 'JPG or PNG. Square photos look best.'}</small>
@@ -235,7 +235,7 @@ function Editor() {
                   : si && si.created_at ? <small>Login added {new Date(si.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</small> : null}
                 {login.email && <small>{login.email}</small>}
               </p>
-              <Button kind="ghost" icon="mail" busy={!login.email || busy === 'reset'} onClick={reset}>Send Reset Link</Button>
+              <Button kind="ghost" icon="mail" busy={!login.email || busy === 'reset'} onClick={reset}>Send reset link</Button>
             </div>
             {mineAccess && <p className="rpf-hint">You can’t change your own access. Ask another admin.</p>}
           </Sec>
@@ -279,8 +279,8 @@ function AddPerson() {
             <p className="rpf-p">Hero HQ doesn’t email anyone. Send {done.name.split(/\s+/)[0]} their login:</p>
             <pre className="rpf-msg">{done.msg.body}</pre>
             <div className="rpf-sendrow">
-              <a className="rh-btn is-ghost" href={done.msg.mail}><Icon name="mail" size={15} /><span>Email It</span></a>
-              {f.phone && <a className="rh-btn is-ghost" href={done.msg.sms}><Icon name="chat" size={15} /><span>Text It</span></a>}
+              <a className="rh-btn is-ghost" href={done.msg.mail}><Icon name="mail" size={15} /><span>Email it</span></a>
+              {f.phone && <a className="rh-btn is-ghost" href={done.msg.sms}><Icon name="chat" size={15} /><span>Text it</span></a>}
               <Button kind="ghost" icon={copied ? 'check' : 'clipboard-check'} onClick={copy}>{copied ? 'Copied' : 'Copy'}</Button>
             </div>
             {done.note && <p className="rc-err" role="alert"><Icon name="alert-triangle" size={16} />{done.note}</p>}

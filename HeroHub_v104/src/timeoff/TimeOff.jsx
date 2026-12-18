@@ -41,7 +41,7 @@ export function TimeOff() {
   return (
     <div className="rh rt" data-rt-pane={pane}>
       <header className="rh-top rt-top">
-        <div><small>{sub}</small><h1>Time Off</h1></div>
+        <div><h1>Time Off</h1><p className="rt-sub">{sub}</p></div>
         <div className="rh-top-acts">
           <button type="button" className="rh-btn is-primary rt-new" onClick={() => document.dispatchEvent(new CustomEvent(OPEN_REQUEST))} data-rt-new disabled={!S.me.uid}>
             <Icon name="plus" size={16} /><span>Request time off</span></button>

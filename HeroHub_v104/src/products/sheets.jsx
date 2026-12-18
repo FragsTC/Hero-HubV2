@@ -62,7 +62,7 @@ export function AdjustSheet({ row, onClose }) {
     if (ok) onClose();
   }
   return (
-    <Sheet open={open} title={'Adjust ' + name} onClose={onClose} className="rpr-layer" footer={<Foot onClose={onClose} busy={busy} label="Save Count" onSave={save} />}>
+    <Sheet open={open} title={'Adjust ' + name} onClose={onClose} className="rpr-layer" footer={<Foot onClose={onClose} busy={busy} label="Save count" onSave={save} />}>
       {open && (
         <form className="pr-form" noValidate onSubmit={e => { e.preventDefault(); save(); }} data-rpr-form="adjust">
           <div className="pr-sub"><Thumb p={p} cls="is-sm" /><span>{p.name}, {name} has <b>{cur}</b></span></div>
@@ -119,12 +119,12 @@ export function EditorSheet({ row, onClose }) {
   }
   const fld = (id, label, k, attrs) => <label className="m3-field"><span>{label}</span><input id={id} value={v[k] == null ? '' : v[k]} onChange={e => set(k, e.target.value)} {...attrs} /></label>;
   return (
-    <Sheet open={open} title={edit ? 'Edit ' + row.p.name : 'Add Product'} onClose={onClose} className="rpr-layer" footer={<Foot onClose={onClose} busy={busy} label={edit ? 'Save' : 'Add Product'} onSave={save} />}>
+    <Sheet open={open} title={edit ? 'Edit ' + row.p.name : 'Add product'} onClose={onClose} className="rpr-layer" footer={<Foot onClose={onClose} busy={busy} label={edit ? 'Save' : 'Add product'} onSave={save} />}>
       {open && (
         <form className="pr-form" noValidate onSubmit={e => { e.preventDefault(); save(); }} data-rpr-form="editor">
           <div className="pr-photo">
             <span className="pr-thumb is-lg" id="pr-ed-ph">{preview ? <img src={preview} alt="" /> : <Icon name="camera" size={24} />}</span>
-            <label className="btn-secondary pr-btn pr-up"><Icon name="camera" size={18} /><span>{preview ? 'Change Photo' : 'Add a Photo'}</span>
+            <label className="btn-secondary pr-btn pr-up"><Icon name="camera" size={18} /><span>{preview ? 'Change photo' : 'Add a photo'}</span>
               <input type="file" accept="image/*" id="pr-ed-file" hidden onChange={e => { const fl = e.target.files && e.target.files[0]; if (!fl) return; setFile(fl); setPreview(URL.createObjectURL(fl)); }} /></label>
           </div>
           {fld('pr-ed-name', 'Name', 'name', { maxLength: 60, placeholder: 'What the customer buys', autoComplete: 'off', 'data-rc-autofocus': edit ? undefined : true })}
@@ -164,7 +164,7 @@ export function TopupSheet({ open, onClose }) {
     if (ok) onClose();
   }
   return (
-    <Sheet open={open} title="Top Up a Truck" onClose={onClose} className="rpr-layer" footer={<Foot onClose={onClose} busy={busy} label="Load Truck" onSave={save} />}>
+    <Sheet open={open} title="Top up a truck" onClose={onClose} className="rpr-layer" footer={<Foot onClose={onClose} busy={busy} label="Load truck" onSave={save} />}>
       {open && f && (
         <div className="pr-form" data-rpr-form="topup">
           <Radios id="pr-tk-lab" label="Truck" list={ts} value={pick} onPick={x => { setErr(''); setPick(x); }} render={t => {

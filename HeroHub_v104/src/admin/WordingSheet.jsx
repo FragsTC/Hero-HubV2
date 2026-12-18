@@ -42,7 +42,7 @@ export function WordingSheet() {
   return (
     <Sheet open={open} onClose={wordingUi.close} title={'Edit: ' + lab.name} sub={lab.page} className="rad-layer" wide
       footer={<>
-        {custom && <Button kind="ghost" busy={!!busy} onClick={reset}>Reset to Original</Button>}
+        {custom && <Button kind="ghost" busy={!!busy} onClick={reset}>Reset to original</Button>}
         <span className="rpf-gap" />
         <Button kind="ghost" onClick={wordingUi.close}>Cancel</Button>
         <Button busy={!!busy} onClick={save}>{busy === 'save' ? 'Saving…' : 'Save'}</Button>

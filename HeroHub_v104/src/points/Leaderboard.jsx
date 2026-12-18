@@ -8,6 +8,7 @@
 //   Everyone: the ranking (Overall / 5★ / Upsells / Asked for), with places moved since last period;
 //   Tech of the Month, Recent wins (with cheers), and Manage entries for managers.
 // Saving stays in the legacy files (Log a win, Remove, Tech of the Month); each tells this page to read again.
+import { PageHero } from '../chrome/PageHero.jsx';
 import React, { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence } from 'motion/react';
 import * as m from 'motion/react-m';
@@ -33,6 +34,8 @@ function useClock(ms) {
 function Top({ period, setPeriod, end, mgr }) {
   const now = useClock(30000);
   return (
+    <>
+    <PageHero icon="trophy" title="Leaderboard" sub={end ? leftText(period, end, now) : ''} className="rp-hero" />
     <header className="rp-top">
       <div className="rp-top-t">
         <small data-rp-left>{end ? leftText(period, end, now) : '\u00a0'}</small>
@@ -43,6 +46,7 @@ function Top({ period, setPeriod, end, mgr }) {
         {mgr && <span className="rp-log"><Button icon="plus" onClick={logWin}>Log a win</Button></span>}
       </div>
     </header>
+    </>
   );
 }
 

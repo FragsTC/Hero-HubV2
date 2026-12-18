@@ -56,7 +56,7 @@ export function JobsCal({ area }) {
       stats: [['Starts', startsWord(j.date, j.s, j.e)], ['Length', lengthText(j.len)], ['Status', status(j), j.status === 3 ? accent('hol') : j.status === 2 ? accent('gold') : '']],
       rows: [['Service', j.service], j.crew && !j.est && ['Crew', j.crew], addr && ['Address', addr], j.total != null && ['Total', money(j.total)], j.cary && ['Account', 'Cary']].filter(Boolean),
       note: j.note || '',
-      actions: [j.street && q && { label: 'Map', href: 'https://maps.google.com/?q=' + encodeURIComponent(q) }, { label: 'Open Jobs', run: () => go('smjobs') }].filter(Boolean)
+      actions: [j.street && q && { label: 'Map', href: 'https://maps.google.com/?q=' + encodeURIComponent(q) }, { label: 'Open jobs', run: () => go('smjobs') }].filter(Boolean)
     };
   }
   return (

@@ -9,7 +9,7 @@
 .hqc-btn { appearance: none; min-height: 40px; padding: 0 16px; border-radius: 8px; border: 1px solid var(--m-border, rgba(16, 24, 32, .14)); background: transparent; color: var(--m-text, #1B2733);
   font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
 .hqc-btn:hover { background: rgba(16, 24, 32, .05); }
-.hqc-btn.is-ok { background: var(--rh-navy, #0F2A44); border-color: var(--rh-navy, #0F2A44); color: var(--m-surface, #fff); }
+.hqc-btn.is-ok { background: var(--m-primary, #0074BA); border-color: var(--m-primary, #0074BA); color: #fff; }
 .hqc-btn.is-ok:hover { opacity: .92; }
 /* Destructive: outlined with red text, never filled (the app's button rule). */
 .hqc .hqc-box.is-danger .hqc-btn.is-ok { background: transparent; border-color: var(--rh-bad, #C8234F); color: var(--rh-bad, #C8234F); }

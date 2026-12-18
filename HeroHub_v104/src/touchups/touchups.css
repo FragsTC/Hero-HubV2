@@ -18,7 +18,7 @@ html:not(.hq-rtouchups) #hq-touchups-root, html:not(.hq-rtouchups) #hq-touchup-r
 .rtu-hero { margin: 0 0 12px; }
 
 /* tags: a small square dot plus text */
-.rtu-st { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; border-radius: 6px; font-size: 12px; font-weight: 500; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis;
+.rtu-st { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; border-radius: 6px; font-size: 13px; font-weight: 500; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis;
   background: color-mix(in srgb, var(--m-text) 5%, var(--m-surface)); color: var(--m-text-2); }
 .rtu-st i { width: 6px; height: 6px; border-radius: 2px; background: currentColor; flex: none; }
 .rtu-st.is-ok { background: var(--m-success-light); color: var(--m-on-tint-success, var(--rh-ok)); }
@@ -28,10 +28,10 @@ html:not(.hq-rtouchups) #hq-touchups-root, html:not(.hq-rtouchups) #hq-touchup-r
 
 /* grey initials circles */
 .rtu-avs { display: inline-flex; align-items: center; }
-.rtu-av { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; flex: none; font-size: 10.5px; font-weight: 700; letter-spacing: .02em;
+.rtu-av { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; flex: none; font-size: 12px; font-weight: 700; letter-spacing: .02em;
   background: color-mix(in srgb, var(--m-text) 10%, var(--m-surface)); color: var(--m-text-2); border: 2px solid var(--m-surface); }
 .rtu-avs .rtu-av + .rtu-av { margin-left: -7px; }
-.rtu-av.is-more { font-size: 10px; }
+.rtu-av.is-more { font-size: 12px; }
 
 /* ---------- toolbar ---------- */
 .rtu-top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 0 0 10px; }
@@ -65,9 +65,9 @@ html:not(.hq-rtouchups) #hq-touchups-root, html:not(.hq-rtouchups) #hq-touchup-r
 .rtu-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--rh-line); border-bottom: 1px solid var(--rh-line); margin: 0 0 6px; }
 .rtu-kpi { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; min-width: 0; }
 .rtu-kpi + .rtu-kpi { border-left: 1px solid var(--rh-line); }
-.rtu-kpi > span { font-size: 12.5px; font-weight: 500; color: var(--m-text-3); }
+.rtu-kpi > span { font-size: 13px; font-weight: 500; color: var(--m-text-3); }
 .rtu-kpi b { font-size: 26px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
-.rtu-kpi small { font-size: 12.5px; color: var(--m-text-3); }
+.rtu-kpi small { font-size: 13px; color: var(--m-text-3); }
 /* fewer touch-ups is the good direction */
 .rtu-kpi small.is-down { color: var(--rh-ok); } .rtu-kpi small.is-up { color: var(--rh-bad); }
 
@@ -80,8 +80,8 @@ html:not(.hq-rtouchups) #hq-touchups-root, html:not(.hq-rtouchups) #hq-touchup-r
 .rtu-chev { display: inline-flex; color: var(--m-text-3); }
 .rtu-gdot { width: 8px; height: 8px; border-radius: 2px; flex: none; background: var(--m-primary); }
 .rtu-gdot.is-bad { background: var(--rh-bad); } .rtu-gdot.is-warn { background: var(--rh-warn); } .rtu-gdot.is-ok { background: var(--rh-ok); }
-.rtu-gn { font-size: 11.5px; font-weight: 500; padding: 1px 7px; border-radius: 6px; background: color-mix(in srgb, var(--m-text) 6%, var(--m-surface)); color: var(--m-text-3); font-variant-numeric: tabular-nums; }
-.rtu-gs { font-size: 12.5px; color: var(--m-text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.rtu-gn { font-size: 13px; font-weight: 500; padding: 1px 7px; border-radius: 6px; background: color-mix(in srgb, var(--m-text) 6%, var(--m-surface)); color: var(--m-text-3); font-variant-numeric: tabular-nums; }
+.rtu-gs { font-size: 13px; color: var(--m-text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .rtu-gtools { margin-left: auto; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .rtu-sec-body { padding: 0 0 6px; }
 .rtu .rtu-empty-l, .rtu .rtu-say { margin: 0; padding: 10px 0; font-size: 13.5px; line-height: 1.45; color: var(--m-text-2); }
@@ -103,9 +103,9 @@ html:not(.hq-rtouchups) #hq-touchups-root, html:not(.hq-rtouchups) #hq-touchup-r
 button.rtu-tr { cursor: pointer; }
 button.rtu-tr:hover { background: color-mix(in srgb, var(--m-text) 3%, transparent); border-radius: 8px; }
 button.rtu-tr:focus-visible { outline: 2px solid var(--m-primary); outline-offset: -2px; border-radius: 8px; }
-.rtu-th { min-height: 34px; border: 0; border-radius: 10px; background: color-mix(in srgb, var(--m-text) 4%, var(--m-surface)); font-size: 12.5px; font-weight: 500; color: var(--m-text-3); }
+.rtu-th { min-height: 34px; border: 0; border-radius: 10px; background: color-mix(in srgb, var(--m-text) 4%, var(--m-surface)); font-size: 13px; font-weight: 500; color: var(--m-text-3); }
 .rtu-tr b { font-weight: 600; }
-.rtu-tr small { display: block; font-size: 12.5px; color: var(--m-text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rtu-tr small { display: block; font-size: 13px; color: var(--m-text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rtu-tr > span { min-width: 0; }
 .rtu-open .rtu-tr { grid-template-columns: minmax(150px, 1.2fr) minmax(140px, 1fr) minmax(120px, .9fr) 80px 112px 110px 112px; }
 .rtu-open .rtu-tr.is-late { box-shadow: inset 3px 0 0 var(--rh-bad); }
@@ -127,11 +127,11 @@ button.rtu-tr:focus-visible { outline: 2px solid var(--m-primary); outline-offse
 .rtu-home b { display: block; }
 .rtu-home small { display: flex; align-items: center; gap: 6px; white-space: normal; margin-top: 2px; }
 .rtu-big { font-size: 18px; text-align: right; font-variant-numeric: tabular-nums; }
-.rtu-big small { display: inline; font-size: 12px; font-weight: 400; }
+.rtu-big small { display: inline; font-size: 13px; font-weight: 400; }
 
 /* heat map (cause x crew): the cell tint is the count */
 .rtu-heat { display: grid; gap: 6px; align-items: center; padding: 8px 0 0; border-top: 1px solid var(--rh-line); }
-.rtu-hx { font-size: 12.5px; font-weight: 600; color: var(--m-text-3); text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rtu-hx { font-size: 13px; font-weight: 600; color: var(--m-text-3); text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rtu-hn { font-size: 13.5px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rtu-hc { height: 38px; border-radius: 8px; display: grid; place-items: center; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums;
   background: color-mix(in srgb, var(--m-primary) calc(var(--a) * 100%), var(--m-surface)); }
@@ -202,7 +202,7 @@ button.rtu-tr:focus-visible { outline: 2px solid var(--m-primary); outline-offse
 .rtu-chart.is-phone .rtu-plot { height: 160px; }
 .rtu-plot:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 4px; border-radius: 4px; }
 .rtu-gl { position: absolute; left: 0; right: 0; border-top: 1px solid var(--rh-line); }
-.rtu-gl span { position: absolute; right: calc(100% + 8px); top: -8px; font-size: 11.5px; color: var(--m-text-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rtu-gl span { position: absolute; right: calc(100% + 8px); top: -8px; font-size: 13px; color: var(--m-text-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .rtu-lines, .rtu-lines svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .rtu-ln-all { stroke: color-mix(in srgb, var(--m-text) 40%, var(--m-surface)); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .rtu-ln-our { stroke: var(--m-primary); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
@@ -212,16 +212,16 @@ button.rtu-tr:focus-visible { outline: 2px solid var(--m-primary); outline-offse
 .rtu-dot.is-all { background: color-mix(in srgb, var(--m-text) 55%, var(--m-surface)); }
 .rtu-dot.is-our { background: var(--m-primary); }
 .rtu-fixm { position: absolute; top: 0; bottom: 0; border-left: 2px dashed var(--rh-ok); pointer-events: none; }
-.rtu-fixm span { position: absolute; top: 0; left: 6px; max-width: 140px; font-size: 11.5px; font-weight: 600; color: var(--rh-ok); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: var(--m-surface); padding: 0 4px; border-radius: 4px; }
+.rtu-fixm span { position: absolute; top: 0; left: 6px; max-width: 140px; font-size: 13px; font-weight: 600; color: var(--rh-ok); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: var(--m-surface); padding: 0 4px; border-radius: 4px; }
 .rtu-fixm.is-lane2 span { top: 20px; }
 .rtu-fixm.is-end span { left: auto; right: 6px; }
 .rtu-hits { position: absolute; inset: 0 -6px; display: grid; }
 .rtu-hits span { cursor: crosshair; }
 .rtu-xl { position: relative; height: 22px; margin: 6px 0 0 40px; }
-.rtu-xl span { position: absolute; top: 0; transform: translateX(-50%); font-size: 11.5px; color: var(--m-text-3); white-space: nowrap; }
+.rtu-xl span { position: absolute; top: 0; transform: translateX(-50%); font-size: 13px; color: var(--m-text-3); white-space: nowrap; }
 .rtu-xl span:first-child { transform: none; }
 .rtu-xl span:last-child { transform: translateX(-100%); }
-.rtu-leg { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 6px 0 0; font-size: 12.5px; color: var(--m-text-2); }
+.rtu-leg { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 6px 0 0; font-size: 13px; color: var(--m-text-2); }
 .rtu-leg i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: 3px; }
 .rtu-leg i.is-all { background: color-mix(in srgb, var(--m-text) 40%, var(--m-surface)); }
 .rtu-leg i.is-our { background: var(--m-primary); }
@@ -249,7 +249,7 @@ button.rtu-tr:focus-visible { outline: 2px solid var(--m-primary); outline-offse
 .rtu-opts { display: flex; flex-wrap: wrap; gap: 6px; }
 .rtu-opt { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--m-border-strong); background: var(--m-surface);
   color: var(--m-text); font: 500 14px var(--m-font); cursor: pointer; }
-.rtu-opt .rtu-av { width: 22px; height: 22px; font-size: 9.5px; border: 0; margin-left: -4px; }
+.rtu-opt .rtu-av { width: 22px; height: 22px; font-size: 12px; border: 0; margin-left: -4px; }
 .rtu-opt .rh-ic { color: var(--m-text-3); }
 .rtu-opt.is-on { border-color: var(--m-primary); background: var(--m-primary-light); color: var(--m-on-tint-primary, var(--m-primary-text)); font-weight: 600; }
 .rtu-opt.is-on .rh-ic { color: inherit; }
@@ -270,7 +270,7 @@ button.rtu-tr:focus-visible { outline: 2px solid var(--m-primary); outline-offse
 .rtu-icon { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 8px; border: 0; background: none; color: var(--m-text-2); cursor: pointer; }
 .rtu-icon:hover { background: color-mix(in srgb, var(--m-text) 6%, transparent); }
 .rtu-cal-wd, .rtu-cal-g { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
-.rtu-cal-wd span { text-align: center; font-size: 11.5px; font-weight: 600; color: var(--m-text-3); padding: 2px 0 4px; }
+.rtu-cal-wd span { text-align: center; font-size: 12px; font-weight: 600; color: var(--m-text-3); padding: 2px 0 4px; }
 .rtu-day { height: 38px; border-radius: 8px; border: 0; background: none; color: var(--m-text); font: 500 14px var(--m-font); cursor: pointer; font-variant-numeric: tabular-nums; }
 .rtu-day:hover:not(:disabled) { background: color-mix(in srgb, var(--m-text) 6%, transparent); }
 .rtu-day.is-today { box-shadow: inset 0 0 0 1px var(--m-border-strong); }
@@ -286,7 +286,7 @@ button.rtu-tr:focus-visible { outline: 2px solid var(--m-primary); outline-offse
 .rtu-dh p { margin: 2px 0 0; font-size: 14px; color: var(--m-text-2); }
 .rtu-dh .rtu-issue { color: var(--m-text); }
 .rtu-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-.rtu-steps li { display: flex; align-items: center; gap: 6px; padding: 8px 0 0; border-top: 3px solid var(--rh-line); font-size: 12.5px; color: var(--m-text-3); }
+.rtu-steps li { display: flex; align-items: center; gap: 6px; padding: 8px 0 0; border-top: 3px solid var(--rh-line); font-size: 13px; color: var(--m-text-3); }
 .rtu-steps li i { width: 8px; height: 8px; border-radius: 2px; background: var(--rh-line); flex: none; }
 .rtu-steps li.is-done { border-top-color: var(--rh-ok); color: var(--m-text-2); }
 .rtu-steps li.is-done i { background: var(--rh-ok); }

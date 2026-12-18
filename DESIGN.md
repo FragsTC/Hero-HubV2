@@ -9,7 +9,7 @@ Hero HQ is the staff app for Window Hero Triangle: techs clock in, check out gea
 ## Voice and copy
 
 - Write like a shift lead talking to the crew: short, plain, second person. "You're all clear", "Couldn't load checks", "Check your signal, then try again."
-- Title Case for headings, buttons, tabs, menus and navigation ("Add Item", "Log an Upsell"; small words like a, an, the, of stay lower case). Sentences, field labels, hints and status chips stay sentence case. js/title-case.js applies it on screen; mark an element data-no-tc to opt out. No ALL CAPS labels, no emoji, no exclamation marks.
+- Sentence case for everything: headings, buttons, tabs, menus, field labels and chips ("Add item", "Log an upsell", "Request time off"). Capitalise only names: page names in the menu (Time Off, Team Directory, My Day), Hero HQ, Hero Club, ServiceMinder, truck numbers, people and places. Labels show as written; js/title-case.js only tidies names typed as data. No ALL CAPS labels, no emoji, no exclamation marks.
 - Buttons name the action: "Request time off", "Start my day", "Try again", "Log hours". The snackbar that follows uses the same verb ("Request sent", with Undo).
 - A zero is a sentence, not a number. When every figure in a page header is 0, show an `empty-headline` ("Nothing open", "A quiet week", "No tools added yet") and one `body` sub line that says how things get there. When only some counts are above 0, show only those.
 - Errors say what failed and what to do next, and always offer a way back ("Try again").
@@ -19,7 +19,7 @@ Hero HQ is the staff app for Window Hero Triangle: techs clock in, check out gea
 ## Colour
 
 - Hero HQ blue `m-primary` (#0074BA) is the brand. It fills the phone page header, primary buttons, the FAB and selected states. No violet or purple, anywhere.
-- One button rule. Primary (the main thing to do on a row or card, Approve included): filled `m-primary`, white text. Secondary: outlined, `m-border-strong` edge, `m-primary-text` label. Destructive (Decline, Deny, Delete): outlined with `m-on-tint-error` text, never filled. No black or navy filled buttons; only the white and blue buttons inside the page headers differ. Page-local buttons take the `--hq-btn-*` tokens in `css/materialm.css`.
+- One button rule. Primary (the main thing to do on a row or card, Approve included): filled `m-primary`, white text. Secondary: outlined, `m-border-strong` edge, `m-primary-text` label. Destructive (Decline, Deny, Delete): outlined with `m-on-tint-error` text, never filled. No black or navy filled buttons; only the white and blue buttons inside the page headers differ. Page-local buttons take the `--hq-btn-*` tokens in `css/materialm.css`; the React pages' shared `.rh-btn.is-primary` (src/home/home.css) is the same blue fill.
 - Pages sit on `m-bg`; content sits on `m-surface` cards with a 1px `m-border` edge and `m-shadow`. Rows inside a card use `m-surface-2`.
 - Text: `m-text` for headings and key figures, `m-text-2` for body copy, `m-text-3` for hints and timestamps. Blue text is always `m-primary-text`, never `m-primary`.
 - State colours come in pairs: a tint for the ground (`m-success-light`, `m-warning-light`, `m-error-light`, `m-primary-light`) and an `m-on-tint-*` for the text on it. The saturated fills (`m-success`, `m-warning`, `m-error`, `m-secondary`, `m-info`) are for dots, bars and chart marks, never for small text.
@@ -30,14 +30,14 @@ Hero HQ is the staff app for Window Hero Triangle: techs clock in, check out gea
 
 - One family: Inter (`HeroHub_v104/assets/fonts/inter-latin-var.woff2`, weights 400–700, served from the site). Weight 800 in the display styles renders as the heaviest available.
 - Use the styles as named: `hero-number` for the one big figure in a header, `empty-headline` for the zero sentence, `page-title` for the header title, `card-title` for cards, `body` for text, `label` for field labels, `small` for badges, chips and compact buttons.
-- Nothing below 13px except `tab-bar-label` (12px). Figures in headers and tables use tabular numerals (`font-feature-settings: 'tnum' 1`).
+- Nothing below 13px except `tab-bar-label` (12px) and, where the space is fixed, 12px for calendar hour labels, month-grid chips, count bubbles and initials in small avatars. Figures in headers and tables use tabular numerals (`font-feature-settings: 'tnum' 1`).
 
 ## Shape and space
 
 - Toolbars (date pickers, view switches, filters, sync lines) use the toolbar kit, never pills: 10px buttons, a joined stepper for back and next, a segmented switch with a sliding white thumb, a labelled switch for any on/off setting, and one blue accent at most. See Toolbar controls under Parts.
 - Cards `m-radius` (24px); the phone page header `hq-radius-hero` (30px) with a concave notch cut in `m-bg` that holds the search and bell buttons; fields `m-radius-sm`; badges, tags, chips' counts and the tab bar `m-pill`.
 - Card padding `space-card`, `space-card-phone` under 600px. Form rows `space-row` apart, label to field `space-tight`.
-- Every tappable thing is at least `tap-min` (44px) tall on touch screens.
+- Every tappable thing is at least `tap-min` (44px) tall on touch screens, segmented switches and header buttons included; with a mouse, toolbar controls stay 36px. List rows carry status as a badge or dot, never as a coloured left edge (calendar and schedule blocks keep their colour edge).
 
 ## Motion
 
@@ -138,12 +138,12 @@ Inter for everything (`--m-font`). Sizes in px.
 | `empty-headline` | 27px / 1.15, -0.02em | 800 | You're all clear | The sentence that replaces zeros in a page header. |
 | `page-title` | 19px / 1.2, -0.01em | 700 | Time Off | Title row of the page header. |
 | `card-title` | 18px / 1.3 | 600 | Trucks today | Card heading (.m-card-title). |
-| `hero-button` | 16px / 1.2 | 700 | Start my day | White pill button inside the page header. |
+| `hero-button` | 16px / 1.2 | 700 | Start my day | White button inside the page header. |
 | `button` | 15px / 1 | 600 | Request time off | m3-btn and FAB labels. |
 | `tab` | 14.5px / 1 | 600 | Requests | m3-tab labels. |
 | `body` | 14px / 1.5 | 400 | Ladder 2 is due back at the shop by 5 PM. | Default text, fields, alerts. |
 | `label` | 14px / 1.3 | 600 | Customer's name | Field labels. |
-| `small` | 13px / 1.35 | 600 | Due today | Badges, chips, page-header sub line, compact buttons (.btn-primary is 13px 600). |
+| `small` | 13px / 1.35 | 600 | Due today | Badges, chips, table headers, timestamps, page-header sub line, compact buttons (.btn-primary is 13px 600). |
 | `tab-bar-label` | 12px / 1.1 | 600 | Home | Phone tab bar labels only; the smallest text in the app. |
 
 ## Spacing
@@ -169,7 +169,7 @@ Inter for everything (`--m-font`). Sizes in px.
 | Token | Value | Use |
 |---|---|---|
 | `m-radius` | 24px | Cards and sheets. |
-| `hq-radius-hero` | 30px | Phone page header; also .btn-primary pills (30px). |
+| `hq-radius-hero` | 30px | Phone page header. |
 | `m-radius-lg` | 16px | FAB, large tiles. |
 | `m-radius-md` | 12px | Alerts, snackbar, icon chips, the segmented switch track. |
 | `hq-radius-ctl` | 10px | Toolbar buttons and the joined stepper (written directly in css/hq-ui.css); the segmented thumb is 9px. |

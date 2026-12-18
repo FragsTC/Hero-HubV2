@@ -253,10 +253,10 @@ const CASES = {
         check(/Gomez residence/i.test(await p.$eval('.m3-sheet-h', h => h.innerText)), 'row did not open the check');
         await p.keyboard.press('Escape'); await wait(p, 400);
         await p.click('.ck-top [data-ck-summary]'); await wait(p, 600);
-        check(/Monday check summary/i.test(await p.$eval('.m3-sheet-h', h => h.innerText).catch(() => '')), 'Monday Summary did not open');
+        check(/Monday check summary/i.test(await p.$eval('.m3-sheet-h', h => h.innerText).catch(() => '')), 'Monday summary did not open');
         await p.keyboard.press('Escape'); await wait(p, 400);
         await p.click('.ck-top [data-ck-new]'); await wait(p, 500);
-        check(await p.$('.m3-sheet #ck-customer'), 'Log a Check did not open the form');
+        check(await p.$('.m3-sheet #ck-customer'), 'Log a check did not open the form');
       }
       check(!s.errors.length, tag + 'errors ' + s.errors.join('|')); await s.close();
     }

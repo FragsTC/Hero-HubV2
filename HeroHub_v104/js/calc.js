@@ -119,7 +119,7 @@
       var wrap = $('hq-calc-wrap');
       view.demo = true; view.phase = 'ready'; say();
       if(reactOn()){ if(wrap) wrap.classList.remove('is-loading'); return; }
-      if(wrap){ wrap.classList.remove('is-loading'); wrap.innerHTML = '<div class="hqd-card"><h3>The Pricing Calculator Isn\u2019t Part of the Demo</h3><p>It runs as its own app with its own sign-in. Everything else in Hero HQ is open to try.</p></div>'; }
+      if(wrap){ wrap.classList.remove('is-loading'); wrap.innerHTML = '<div class="hqd-card"><h3>The pricing calculator isn\u2019t part of the demo</h3><p>It runs as its own app with its own sign-in. Everything else in Hero HQ is open to try.</p></div>'; }
       return;
     }
     f.__wired = true;
@@ -169,7 +169,7 @@
     fit: fit,
     drawLegacy: function(){
       var wrap = $('hq-calc-wrap');
-      if(view.demo && wrap && !wrap.querySelector('.hqd-card')) wrap.innerHTML = '<div class="hqd-card"><h3>The Pricing Calculator Isn\u2019t Part of the Demo</h3><p>It runs as its own app with its own sign-in. Everything else in Hero HQ is open to try.</p></div>';
+      if(view.demo && wrap && !wrap.querySelector('.hqd-card')) wrap.innerHTML = '<div class="hqd-card"><h3>The pricing calculator isn\u2019t part of the demo</h3><p>It runs as its own app with its own sign-in. Everything else in Hero HQ is open to try.</p></div>';
       if(view.phase === 'failed'){ var box = $('hq-calc-fail'); if(box){ box.hidden = false; $('hq-calc-fail-why').textContent = view.why; } }
       if(wrap) wrap.classList.toggle('is-loading', view.phase === 'loading' && !view.demo);
       var m = $('hq-calc-msg'); if(m) m.textContent = view.msg;

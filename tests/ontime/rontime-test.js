@@ -56,7 +56,7 @@ const sheetOpen = p => p.evaluate(() => document.querySelectorAll('.ro-layer').l
 async function tab(p, id) { await p.click(`${ROOT} [data-ro-tab="${id}"]`); await wait(p, 900); }
 // Blur, looping animations, pills, horizontal scroll.
 const calm = p => p.evaluate(r => {
-  const els = [...document.querySelectorAll(r + ' *, .ro-layer *')];
+  const els = [...document.querySelectorAll(r + ' *, .ro-layer *')].filter(e => !e.closest('.pgh'));   // the shared phone header has its own round icon and buttons
   return {
     blur: els.some(e => /blur/.test(getComputedStyle(e).backdropFilter + getComputedStyle(e).filter)),
     looping: document.getAnimations().filter(a => a.effect && a.effect.target && a.effect.target.closest && a.effect.target.closest(r + ', .ro-layer') && a.effect.getComputedTiming().iterations === Infinity).length,

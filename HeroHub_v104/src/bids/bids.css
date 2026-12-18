@@ -45,7 +45,7 @@ button.rbq-sum-c:hover { color: var(--m-text); }
 @media (max-width: 560px) { .rbq-end .rbq-amt { display: none; } }
 
 /* tags: a small square dot plus text */
-.rbq-st { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; border-radius: 6px; font-size: 12px; font-weight: 500; white-space: nowrap;
+.rbq-st { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; border-radius: 6px; font-size: 13px; font-weight: 500; white-space: nowrap;
   background: color-mix(in srgb, var(--m-text) 5%, var(--m-surface)); color: var(--m-text-2); }
 .rbq-st i { width: 6px; height: 6px; border-radius: 2px; background: currentColor; flex: none; }
 .rbq-st.is-ok { background: var(--m-success-light); color: var(--m-on-tint-success, var(--rh-ok)); }
@@ -60,10 +60,10 @@ button.rbq-sum-c:hover { color: var(--m-text); }
 .rbq-kv dt { color: var(--m-text-3); font-weight: 500; }
 .rbq-kv dd { margin: 0; color: var(--m-text); overflow-wrap: anywhere; }
 .rbq-tags { display: flex; flex-wrap: wrap; gap: 6px; }
-.rbq-tag { display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border-radius: 6px; font-size: 12.5px; background: color-mix(in srgb, var(--m-text) 5%, var(--m-surface)); color: var(--m-text-2); }
+.rbq-tag { display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border-radius: 6px; font-size: 13px; background: color-mix(in srgb, var(--m-text) 5%, var(--m-surface)); color: var(--m-text-2); }
 .rbq-sum { margin: 0; font-size: 14px; line-height: 1.5; color: var(--m-text); white-space: pre-wrap; }
 .rbq-link { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--rh-line); color: var(--m-text); text-decoration: none; }
 .rbq-link:hover { background: color-mix(in srgb, var(--m-text) 3%, var(--m-surface)); }
 .rbq-link:focus-visible { outline: 2px solid var(--m-primary); outline-offset: 2px; }
 .rbq-link > span:nth-child(2) { flex: 1; display: flex; flex-direction: column; font-weight: 600; font-size: 14.5px; }
-.rbq-link small { font-weight: 400; font-size: 12.5px; color: var(--m-text-3); }
+.rbq-link small { font-weight: 400; font-size: 13px; color: var(--m-text-3); }

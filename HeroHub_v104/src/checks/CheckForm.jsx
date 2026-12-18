@@ -61,7 +61,7 @@ export function CheckForm({ open, edit, uid, mgr, onClose, onSaved, snack }) {
 
   const has = !!photo.url, keeps = !has && edit && edit.photo;
   return (
-    <Sheet open={open} title={edit ? 'Edit Check' : 'Log a Check'} onClose={onClose}
+    <Sheet open={open} title={edit ? 'Edit check' : 'Log a check'} onClose={onClose}
       footer={<><Button kind="ghost" onClick={onClose}>Cancel</Button><Button busy={busy} onClick={save}>{busy ? 'Saving…' : edit ? 'Save' : 'Save check'}</Button></>}>
       <form className="rc-form" onSubmit={e => { e.preventDefault(); save(); }} noValidate>
         <Field id="rc-customer" label="Customer name"><input id="rc-customer" data-rc-autofocus value={v.customer} onChange={set('customer')} maxLength={120} autoComplete="off" autoCapitalize="words" /></Field>

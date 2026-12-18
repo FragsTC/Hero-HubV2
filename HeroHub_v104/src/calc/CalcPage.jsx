@@ -70,7 +70,7 @@ function Overlay({ S }) {
     return (
       <m.div className="rcalc-demo" data-rcalc-demo {...rise}>
         <span className="rcalc-demo-ic"><Icon name="building-skyscraper" size={22} /></span>
-        <h3>The Pricing Calculator Isn{'\u2019'}t Part of the Demo</h3>
+        <h3>The pricing calculator isn{'\u2019'}t part of the demo</h3>
         <p>It runs as its own app with its own sign-in. Everything else in Hero HQ is open to try.</p>
       </m.div>
     );

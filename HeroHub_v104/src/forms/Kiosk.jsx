@@ -65,7 +65,7 @@ export function Kiosk({ S, onBack, onDone }) {
   const why = miss.length ? 'To continue, ' + miss.join(', ').replace(/, ([^,]*)$/, ' and $1') + '.' : 'Tap Sign to finish.';
 
   async function back() {
-    const yes = await window.hqConfirm('Hand the phone back to your technician. The signature will be cleared.', { title: 'Back to the form?', ok: 'Go Back' });
+    const yes = await window.hqConfirm('Hand the phone back to your technician. The signature will be cleared.', { title: 'Back to the form?', ok: 'Go back' });
     if (yes) onBack();
   }
   async function sign() {

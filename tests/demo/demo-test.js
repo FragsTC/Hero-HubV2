@@ -111,7 +111,7 @@ const CASES = {
     await d.page.evaluate(() => window.goTo('calc')); await d.page.waitForTimeout(800);
     const st = await d.page.evaluate(() => ({ text: document.getElementById('calc').innerText, frames: !!document.getElementById('hq-calc-frame'), src: (document.getElementById('hq-calc-frame') || {}).src || '' }));
     await d.close();
-    check(/The Pricing Calculator Isn.t Part of the Demo/.test(st.text), 'calc card missing: ' + st.text.slice(0, 80));
+    check(/The pricing calculator isn.t part of the demo/.test(st.text), 'calc card missing: ' + st.text.slice(0, 80));
     check(!st.src, 'calculator iframe has a src');
     check(!d.requests.some(u => /drone-quote-calculator/.test(u)), 'requested the calculator');
   },

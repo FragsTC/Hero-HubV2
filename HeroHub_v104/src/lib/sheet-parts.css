@@ -2,7 +2,7 @@
    the app's --m-* tokens so dark mode and the Christmas theme follow. */
 .sp-fl { display: block; font-size: 13px; font-weight: 600; color: var(--m-text-2); }
 .sp-req { color: var(--rh-bad); font-style: normal; }
-.sp-hint { font-size: 12.5px; line-height: 1.4; color: var(--m-text-3); }
+.sp-hint { font-size: 13px; line-height: 1.4; color: var(--m-text-3); }
 .sp-field select { width: 100%; box-sizing: border-box; min-height: 44px; padding: 10px 12px; border-radius: var(--m-radius-sm, 10px); border: 1px solid var(--m-border-strong);
   font: 15px var(--m-font, inherit); color: var(--m-text); background: var(--m-surface); background-image: none; }
 .sp-field input[type="date"] { font: 15px var(--m-font, inherit); color: var(--m-text); background: var(--m-surface); }

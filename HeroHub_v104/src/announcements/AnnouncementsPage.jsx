@@ -8,6 +8,7 @@
 //   the composer: a sheet from the right on a laptop, from the bottom on a phone.
 //
 // Nothing moves on its own: posts fade in once, the filter thumb slides, sheets slide in. Transform and opacity only.
+import { PageHero } from '../chrome/PageHero.jsx';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence } from 'motion/react';
@@ -58,10 +59,12 @@ export function AnnouncementsPage() {
   return (
     <div className={'rh ra' + (s.admin ? ' is-mgr' : ' is-tech')} data-no-tc>
       <h1 className="ra-title">Announcements</h1>
+      <PageHero icon="speakerphone" title="Announcements" sub={list.length ? list.length + (list.length === 1 ? ' post' : ' posts') : 'No posts yet'} className="ra-hero" />
       <div className="ra-top">
         <span className={'ra-live is-' + s.status} aria-live="polite">{STATUS[s.status]}</span>
         {head && <span className="ra-head">{head}</span>}
         <span className="ra-gap" />
+        {s.admin && <button type="button" className="rh-btn is-primary ra-new-ph" onClick={() => openComposer()}><Icon name="plus" size={15} /><span>New</span></button>}
         {list.length > 0 && <Pills id="ra-filter" label="Show" value={cur.id} onChange={setFilter} options={opts.map(o => ({ id: o.id, label: o.label, n: o.id === 'all' ? 0 : o.n }))} />}
       </div>
 

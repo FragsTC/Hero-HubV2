@@ -62,8 +62,8 @@ export function ShopTv({ phone }) {
           {[['w', 'Week'], ['m', 'Month']].map(o => <button key={o[0]} type="button" role="radio" aria-checked={mode === o[0]} className={mode === o[0] ? 'on' : ''} disabled={!st} onClick={() => tv.setMode(o[0])}>{o[1]}</button>)}
         </div>
       </Row>
-      <Row label="Demo Mode" help={<>Made-up people on the TV, with every feature playing on a loop. Nothing fake is saved. Turn it off to go back to the real board. <a className="stv-demo-try" href="/tv.html?demo" target="_blank" rel="noopener">Preview on this device</a></>} extra="is-stack-sm">
-        <span className="stv-demo-c"><Switch on={demo} disabled={!st || !!s.busy.demo} label="Demo Mode on the shop TV" onChange={() => tv.setDemo()} /></span>
+      <Row label="Demo mode" help={<>Made-up people on the TV, with every feature playing on a loop. Nothing fake is saved. Turn it off to go back to the real board. <a className="stv-demo-try" href="/tv.html?demo" target="_blank" rel="noopener">Preview on this device</a></>} extra="is-stack-sm">
+        <span className="stv-demo-c"><Switch on={demo} disabled={!st || !!s.busy.demo} label="Demo mode on the shop TV" onChange={() => tv.setDemo()} /></span>
       </Row>
       <Row label="Morning huddle" help="Plays the huddle on the TV now." extra="is-stack-sm"><Btn icon="users" disabled={!!s.busy.huddle} onClick={() => tv.huddle()}>Start huddle</Btn></Row>
       <Row label="Send a shout-out" help="Shows full screen on the TV for a few seconds." extra="is-stack">

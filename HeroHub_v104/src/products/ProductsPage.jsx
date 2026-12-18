@@ -48,7 +48,7 @@ function heroHtml(S, f, smTodo) {
           : todo ? '<div class="pgh-big">' + todo + '<u>' + (todo === 1 ? 'sale to enter' : 'sales to enter') + '</u></div>'
           : '<div class="pgh-big">' + units + '<u>' + (units === 1 ? 'unit in stock' : 'units in stock') + '</u></div>') +
         '<p class="pgh-sub">' + (low || todo ? units + (units === 1 ? ' unit' : ' units') + ' in stock' + (low && todo ? ', ' + todo + ' to enter in Service Minder' : '') : 'Nothing to reorder or enter') + '</p>' +
-        (low || todo ? '<div class="pgh-acts">' + (low ? '<button type="button" data-pr-tab="stock">Reorder</button>' : '') + (todo ? '<button type="button" data-pr-tab="sm">Enter Sales</button>' : '') + '</div>' : '');
+        (low || todo ? '<div class="pgh-acts">' + (low ? '<button type="button" data-pr-tab="stock">Reorder</button>' : '') + (todo ? '<button type="button" data-pr-tab="sm">Enter sales</button>' : '') + '</div>' : '');
     } else body = '<div class="pgh-big pr-calm">' + (S.products.length ? 'Nothing in stock' : 'No products yet') + '</div><p class="pgh-sub">' + (S.products.length ? 'Adjust the shop count when a delivery comes in.' : 'Add the products techs sell on jobs, with their price and what techs earn.') + '</p>';
     return window.hqHero({ icon: 'tag', title: 'Products', sub: list.length ? plural(list.length, 'product') + ' on sale' : 'Shop and truck stock', body, cls: 'pgx-pr' });
   }
@@ -61,7 +61,7 @@ function heroHtml(S, f, smTodo) {
 // ---------- Stock ----------
 function Stock({ S, f, onEdit, onAdjust, onNew }) {
   if (S.missing) return <SetupNote />;
-  if (!S.products.length) return <Card><HqEmpty title="No products yet" text="Add a product with its price, what a tech earns per unit and how many each truck carries." action={{ label: 'Add Product', onClick: onNew }} /></Card>;
+  if (!S.products.length) return <Card><HqEmpty title="No products yet" text="Add a product with its price, what a tech earns per unit and how many each truck carries." action={{ label: 'Add product', onClick: onNew }} /></Card>;
   const ts = f.trucks(), list = S.products.slice().sort((a, b) => (a.active === false) - (b.active === false) || num(a.pos) - num(b.pos) || String(a.name).localeCompare(String(b.name)));
   return (
     <Card className="pr-stock" label="Stock">
@@ -114,7 +114,7 @@ function ServiceMinder({ S, f }) {
   if (S.missing) return <SetupNote />;
   if (!S.salesLoaded) return <Skel />;
   const todo = f.smTodo(), done = S.smView === 'done', list = done ? f.smDone() : todo;
-  const head = <Chips label="Show" value={S.smView} onPick={v => P().setView(v)} list={[['todo', 'To Enter', todo.length], ['done', 'Entered', 0]]} />;
+  const head = <Chips label="Show" value={S.smView} onPick={v => P().setView(v)} list={[['todo', 'To enter', todo.length], ['done', 'Entered', 0]]} />;
   if (!list.length) return <Card>{head}<HqEmpty compact title={done ? 'Nothing ticked yet' : 'All entered'} text={done ? 'Sales you tick show here.' : 'When a tech logs a product sale, it shows here until it’s on the work order.'} /></Card>;
   const groups = {}, order = [];
   list.forEach(x => { const k = done ? String(x.sm_entered_at).slice(0, 10) : String(x.date || x.at || '').slice(0, 10); if (!groups[k]) { groups[k] = []; order.push(k); } groups[k].push(x); });
@@ -195,7 +195,7 @@ function Topup({ S, f, truck }) {
             <span className="pr-top-t"><b>{short ? truck + ' is still short' : 'Top up ' + truck}</b><small>{short ? 'The shop ran out. Managers have been told.' : 'Load these from the shop before you head out.'}</small></span></div>
           <ul className="pr-top-l">{list.map(x => <li key={x.p.id}><b>{x.n}</b><span>{(short ? '' : 'Add ') + x.n + ' ' + pluralName(x.p.name, x.n) + (short ? ' still missing' : '')}</span></li>)}</ul>
           <button type="button" className={(short ? 'btn-secondary' : 'btn-primary') + ' pr-top-b'} disabled={busy} data-pr-load={truck}
-            onClick={async () => { setBusy(true); const ok = await P().loadTruck(truck); if (!ok) setBusy(false); }}>{short ? 'Load Again' : 'Loaded'}</button>
+            onClick={async () => { setBusy(true); const ok = await P().loadTruck(truck); if (!ok) setBusy(false); }}>{short ? 'Load again' : 'Loaded'}</button>
         </m.section>
       )}
     </AnimatePresence>
@@ -267,15 +267,15 @@ export function ProductsPage({ open }) {
 
   if (!S.loaded) return <div className={'pr-page' + (mgr ? ' is-mgr' : ' is-tech')}><div className="pr-skel" aria-hidden="true"><i /><i /><i /></div>{sheets}</div>;
   let body;
-  if (S.err) body = <Card><HqEmpty title="Couldn’t load products" text={S.err} action={{ label: 'Try Again', plus: false, onClick: () => P().retry() }} /></Card>;
+  if (S.err) body = <Card><HqEmpty title="Couldn’t load products" text={S.err} action={{ label: 'Try again', plus: false, onClick: () => P().retry() }} /></Card>;
   else if (mgr) body = <>
     <div className="pr-head" ref={tabsRef}>
       <HaloToggleGroup id="pr-tab" label="Products" value={S.tab} onChange={setTab}
-        options={[{ id: 'stock', label: 'Stock' }, { id: 'sm', label: 'Service Minder', n: smTodo || undefined }, { id: 'history', label: 'History' }]} />
+        options={[{ id: 'stock', label: 'Stock' }, { id: 'sm', label: 'ServiceMinder', n: smTodo || undefined }, { id: 'history', label: 'History' }]} />
       {S.tab === 'stock' && !S.missing && (
         <div className="pr-acts">
-          <button type="button" className="btn-secondary pr-btn" onClick={() => setTopup(true)}><Icon name="truck" size={18} /><span>Top Up a Truck</span></button>
-          <button type="button" className="btn-primary pr-btn pr-add" onClick={() => setEditing({ p: null })}><Icon name="plus" size={18} /><span>Add Product</span></button>
+          <button type="button" className="btn-secondary pr-btn" onClick={() => setTopup(true)}><Icon name="truck" size={18} /><span>Top up a truck</span></button>
+          <button type="button" className="btn-primary pr-btn pr-add" onClick={() => setEditing({ p: null })}><Icon name="plus" size={18} /><span>Add product</span></button>
         </div>
       )}
     </div>
