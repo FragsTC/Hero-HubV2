@@ -92,7 +92,7 @@ export function AnnouncementsPage() {
   return (
     <div className={'rh ra' + (s.admin ? ' is-mgr' : ' is-tech') + (wide ? ' is-wide' : '')} data-no-tc>
       <h1 className="ra-title">Announcements</h1>
-      <PhoneHero list={list} mine={mine} s={s} onReview={() => goTo(mine[0].id)} />
+      <PhoneHero list={list} mine={mine} s={s} onReview={id => goTo(id)} />
 
       <AnimatePresence initial={false}>
         {mine.length > 0 && !phone && (
@@ -174,34 +174,41 @@ export function AnnouncementsPage() {
 }
 
 // ---------- phones: the blue page header, with what needs you ----------
-// Same tall card as the other phone pages (big number, chips, one white button). What needs your confirmation leads;
-// otherwise how many posts are up, with what's new.
+// Same blue card as the other phone pages, filled with the post itself rather than a lone number: the next post that
+// needs your confirmation (title, who and when, its tags, how many have confirmed) with Confirm right there; when
+// nothing needs you, the newest post with Read it. Confirming here records the same confirmation as the feed button.
 function PhoneHero({ list, mine, s, onReview }) {
   const live = list.filter(a => !isExpired(a));
   const urgent = live.filter(a => a.priority === 'urgent').length;
   const fresh = live.filter(a => isNew(a, s.lastSeen)).length;
   const loading = !s.loaded && !list.length;
+  const a = mine[0] || live.slice().sort((x, y) => (y.ts || 0) - (x.ts || 0))[0] || null;
+  const r = a ? railOf(a, s.staff, s.me) : null;
+  const [busy, setBusy] = useState(false);
+  const confirm = () => { setBusy(true); Promise.resolve(act.ack(a.id)).finally(() => { setBusy(false); bump(); }); };
+  const sub = loading ? 'Loading…' : mine.length ? (mine.length === 1 ? '1 post needs you' : mine.length + ' posts need you') : live.length ? 'You’re caught up' : 'No posts yet';
   return (
-    <PageHero icon="speakerphone" title="Announcements" sub={loading ? 'Loading…' : mine.length ? 'Needs you' : live.length ? 'All read' : 'No posts yet'} className="ra-hero" cls="pgx-ann">
-      {loading ? <p className="pgh-sub" role="status">Loading announcements…</p> : mine.length ? (
-        <>
-          <div className="pgh-big">{mine.length}<u>to confirm</u></div>
+    <PageHero icon="speakerphone" title="Announcements" sub={sub} className="ra-hero" cls="pgx-ann">
+      {loading ? <p className="pgh-sub" role="status">Loading announcements…</p> : a ? (
+        <div className="ra-hx">
+          <small className="ra-hx-k">{mine.length ? 'Confirm you read this' : 'Latest'}</small>
+          <b className="ra-hx-t">{a.title}</b>
+          <span className="ra-hx-by">{a.author || 'Team'} · {when(a.ts)}</span>
           <div className="pgh-chips">
-            {urgent > 0 && <span className="pgh-chip red">{urgent} urgent</span>}
-            {fresh > 0 && <span className="pgh-chip">{fresh} new</span>}
-            <span className="pgh-chip">{live.length} {live.length === 1 ? 'post' : 'posts'}</span>
+            {a.priority === 'urgent' && <span className="pgh-chip red">Urgent</span>}
+            {r && r.total > 0 && <span className="pgh-chip">{r.done} / {r.total} {r.ask ? 'confirmed' : 'seen'}</span>}
+            {mine.length > 1 && <span className="pgh-chip">+{mine.length - 1} more to confirm</span>}
+            {!mine.length && urgent > 0 && a.priority !== 'urgent' && <span className="pgh-chip red">{urgent} urgent</span>}
+            {!mine.length && fresh > 0 && <span className="pgh-chip">{fresh} new</span>}
           </div>
-          <m.button type="button" className="pgh-btn" onClick={onReview} whileTap={{ scale: 0.97 }} transition={PRESS}><Icon name="check" size={20} /><span>Review {mine.length > 1 ? 'next' : 'it'}</span></m.button>
-        </>
-      ) : (
-        <>
-          <div className="pgh-big">{live.length}<u>{live.length === 1 ? 'post' : 'posts'}</u></div>
-          <div className="pgh-chips">
-            {urgent > 0 && <span className="pgh-chip red">{urgent} urgent</span>}
-            {fresh > 0 ? <span className="pgh-chip">{fresh} new</span> : live.length > 0 && <span className="pgh-chip ok">You’re caught up</span>}
+          <div className="ra-hx-acts">
+            {mine.length
+              ? <m.button type="button" className="pgh-btn" onClick={confirm} disabled={busy} whileTap={{ scale: 0.97 }} transition={PRESS}><Icon name="check" size={20} /><span>{busy ? 'Confirming…' : 'Confirm & acknowledge'}</span></m.button>
+              : null}
+            <button type="button" className="ra-hx-read" onClick={() => onReview(a.id)}>Read it</button>
           </div>
-        </>
-      )}
+        </div>
+      ) : <p className="pgh-sub">Company news will show up here.</p>}
     </PageHero>
   );
 }
