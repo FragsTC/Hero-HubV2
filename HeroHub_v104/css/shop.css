@@ -78,7 +78,12 @@ html[data-skin="shop"] :is(input, select, textarea).field-input, html[data-skin=
 }
 
 /* ---------- desktop shell: rail, menu and top bar sit on the glow ---------- */
-html[data-skin="shop"] .m-sidebar { background: rgba(5,9,15,.72); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); border-right: 1px solid rgba(255,255,255,.06); }
+/* The sidebar's frosted glass sits on a ::before layer, not on the sidebar itself: a backdrop-filter on the sidebar
+   makes it the frame for its position:fixed children, so the bell's list (and the folded rail's tips), which open
+   beside the sidebar, were cut off by its overflow and never showed. */
+html[data-skin="shop"] .m-sidebar { background: transparent; border-right: 1px solid rgba(255,255,255,.06); }
+html[data-skin="shop"] .m-sidebar::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+  background: rgba(5,9,15,.72); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
 html[data-skin="shop"] .m-topbar { background: rgba(5,9,15,.55); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
 html[data-skin="shop"] #hh-desktop-sidebar button[data-go].active { background: linear-gradient(180deg, #0A80C9, #0074BA) !important; color: #fff !important; box-shadow: 0 6px 18px rgba(0,116,186,.35); }
 html[data-skin="shop"] #hh-desktop-sidebar button[data-go].active :is(svg, span, i) { color: #fff !important; }

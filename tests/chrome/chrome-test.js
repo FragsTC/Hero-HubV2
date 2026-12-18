@@ -175,6 +175,25 @@ const CASES = {
     check(closed && s === 'announcements', 'closed ' + closed + ', foot went to ' + s);
     check(!d.errors.length, d.errors.join(' | '));
   },
+  // Desktop, Shop theme: the sidebar bell's list shows and is clickable. Shop's frosted sidebar used to put the blur on
+  // the sidebar itself, which made it the frame for the list (position: fixed) and its overflow cut the list off.
+  async shop_sidebar_bell(browser, base) {
+    const d = await open(browser, base + '?demo', { viewport: { width: 1512, height: 900 } }), p = d.page;
+    await p.evaluate(() => { document.documentElement.setAttribute('data-skin', 'shop'); document.documentElement.setAttribute('data-theme', 'dark'); });
+    await p.evaluate(() => window.goTo('calendar')); await p.waitForTimeout(700);
+    await p.locator('[data-sd-row="__bell"] button').first().click(); await p.waitForTimeout(700);
+    const o = await p.evaluate(() => {
+      const el = document.querySelector('.sd-np'); if (!el) return null;
+      const r = el.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + 60);
+      const side = getComputedStyle(document.querySelector('.m-sidebar'));
+      return { w: Math.round(r.width), onTop: !!(hit && el.contains(hit)), sideBlur: side.backdropFilter, glass: getComputedStyle(document.querySelector('.m-sidebar'), '::before').backdropFilter };
+    });
+    await shot(p, 'desk-shop-notify');
+    await d.close();
+    check(o && o.w > 300 && o.onTop, 'shop list: ' + JSON.stringify(o));
+    check(o.sideBlur === 'none' && /blur/.test(o.glass), 'shop sidebar glass: ' + JSON.stringify(o));
+    check(!d.errors.length, d.errors.join(' | '));
+  },
   // Snackbar: one at a time, the action runs, errors stay until dismissed, hhToast and pwShowToast come through it.
   async snackbar(browser, base) {
     const d = await open(browser, base + '?demo', PHONE), p = d.page;
