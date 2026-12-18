@@ -38,7 +38,7 @@ const SEEN_AFTER = 1200;                                                        
 export function AnnouncementsPage() {
   const s = useAnn();
   const wide = useMedia('(min-width: 1180px)');
-  const phone = useMedia('(max-width: 1023px)');   // phones: PhoneView (slim header, card deck, feed)
+  const phone = useMedia('(max-width: 1023px)');   // phones: search and bell in the page header, no app top bar
   const list = useMemo(() => visible(s.items, s.admin), [s.items, s.admin]);
   const opts = useMemo(() => filters(list, s.me, s.admin), [list, s.me, s.admin]);
   const [filter, setFilter] = useState('all');
@@ -52,8 +52,6 @@ export function AnnouncementsPage() {
   const cur = opts.find(o => o.id === filter) || opts[0];
   useEffect(() => { if (!opts.some(o => o.id === filter)) setFilter('all'); }, [opts, filter]);
   const shown = list.filter(cur.keep);
-  const pinned = filter === 'all' ? shown.filter(a => a.pinned && !isExpired(a)) : [];
-  const rest = shown.filter(a => pinned.indexOf(a) < 0);
   const mine = list.filter(a => needsMe(a, s.me));
 
   // The selected post: what you picked, else the first that needs you, else the first one showing.
@@ -82,13 +80,6 @@ export function AnnouncementsPage() {
     return () => clearTimeout(t);
   }, [s.focusId, s.loaded, list]);
 
-  const head = headline(list, s.me, s.lastSeen);
-  let i = 0;
-  const post = a => (
-    <Post key={a.id} a={a} i={i++} s={s} open={open} toggle={toggle} selected={!!sel && sel.id === a.id}
-      onSelect={select} onWho={(id, em) => setWho({ id, em })} onPick={(id, el) => setPick(p => p && p.id === id ? null : { id, el })} />
-  );
-
   const onWho = (id, em) => setWho({ id, em });
   const onPick = (id, el) => setPick(p => p && p.id === id ? null : { id, el });
   const sheets = (
@@ -104,90 +95,31 @@ export function AnnouncementsPage() {
     </>
   );
 
-  // Phones and small tablets get their own layout (PhoneView); wider screens the feed with the docked rail. The root
-  // and the sheets stay put either way, so crossing the breakpoint (a tablet turned, a window resized) keeps a draft.
-  return (
-    <div className={'rh ra' + (phone ? ' rap' : '') + (s.admin ? ' is-mgr' : ' is-tech') + (wide ? ' is-wide' : '')} data-no-tc>
-      {phone ? (
-        <PhoneView s={s} list={list} opts={opts} cur={cur} setFilter={setFilter} shown={shown} mine={mine}
-          onSelect={select} onWho={onWho} onPick={onPick} />
-      ) : (<>
-      <h1 className="ra-title">Announcements</h1>
-
-      <AnimatePresence initial={false}>
-        {mine.length > 0 && (
-          <m.div key="strip" className="ra-strip" role="status" initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={SPRING}>
-            <span className="ra-strip-dot" aria-hidden="true" />
-            <span className="ra-strip-t"><b>{mine.length}</b> {mine.length === 1 ? 'post needs' : 'posts need'} you to confirm you read {mine.length === 1 ? 'it' : 'them'}</span>
-            <m.button type="button" className="ra-strip-go" whileTap={{ scale: 0.96 }} transition={PRESS}
-              onClick={() => goTo((mine.find(a => !sel || a.id !== sel.id) || mine[0]).id)}>
-              <span>Review{mine.length > 1 ? ' next' : ''}</span><Icon name="chevron-right" size={15} />
-            </m.button>
+  // One layout on every screen (Tim, Dec 18: the phone layout, brought to desktop): slim header, filter pills, the
+  // deck of posts that need you, the feed. Wide screens dock the accountability rail beside the feed; narrower ones
+  // open it as a sheet. The root and the sheets stay put across breakpoints, so a draft survives a resize.
+  const aside = wide ? (
+    <aside className="ra-rail" aria-label="Who has read it">
+      <AnimatePresence mode="wait" initial={false}>
+        {sel && (
+          <m.div key={sel.id} initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -6 }} transition={RAIL}>
+            <Rail a={sel} s={s} />
           </m.div>
         )}
       </AnimatePresence>
-
-      <header className="ra-top">
-        <div className="ra-top-l">
-          <h2 className="ra-h">Announcements</h2>
-          <span className={'ra-live is-' + s.status} aria-live="polite"><i aria-hidden="true" />{STATUS[s.status]}</span>
-          {head && !mine.length && <span className="ra-head">{head}</span>}
-        </div>
-        <span className="ra-gap" />
-        {list.length > 0 && <Pills id="ra-filter" label="Show" value={cur.id} onChange={setFilter} options={opts.map(o => ({ id: o.id, label: o.label, n: o.id === 'all' ? 0 : o.n }))} />}
-        {s.admin && (
-          <m.button type="button" className="ra-newbtn" onClick={() => openComposer()} whileHover={{ y: -1 }} whileTap={{ scale: 0.96 }} transition={PRESS}>
-            <Icon name="plus" size={15} /><span>New announcement</span>
-          </m.button>
-        )}
-      </header>
-
-      {s.banner && (
-        <div className="ra-banner" role="note">
-          <Icon name="bell" size={18} />
-          <span>Get a notification on this device when something urgent is posted.</span>
-          <button type="button" className="rh-btn is-ghost" onClick={enableNotifications}>Turn on</button>
-          <button type="button" className="rh-icon-btn" aria-label="Dismiss" onClick={dismissBanner}><Icon name="x" size={16} /></button>
-        </div>
-      )}
-
-      {!list.length ? (
-        !s.loaded ? <Skeleton /> : <Empty admin={s.admin} />
-      ) : (
-        <div className="ra-work">
-          <main className="ra-feed" aria-label="Announcements">
-            {!shown.length ? (
-              <p className="ra-none">{cur.id === 'confirm' ? 'Nothing to confirm. You’ve read everything that asked.' : cur.id === 'urgent' ? 'No urgent posts right now.' : 'Nothing here.'}</p>
-            ) : (
-              <>
-                {pinned.length > 0 && <h2 className="ra-group">Pinned</h2>}
-                <AnimatePresence initial={false}>{pinned.map(post)}</AnimatePresence>
-                {pinned.length > 0 && rest.length > 0 && <h2 className="ra-group">Latest</h2>}
-                <AnimatePresence initial={false}>{rest.map(post)}</AnimatePresence>
-              </>
-            )}
-          </main>
-          {wide && (
-            <aside className="ra-rail" aria-label="Who has read it">
-              <AnimatePresence mode="wait" initial={false}>
-                {sel && (
-                  <m.div key={sel.id} initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -6 }} transition={RAIL}>
-                    <Rail a={sel} s={s} />
-                  </m.div>
-                )}
-              </AnimatePresence>
-            </aside>
-          )}
-        </div>
-      )}
-      </>)}
+    </aside>
+  ) : null;
+  return (
+    <div className={'rh ra rap' + (phone ? ' is-phone' : ' is-desk') + (s.admin ? ' is-mgr' : ' is-tech') + (wide ? ' is-wide' : '')} data-no-tc>
+      <BulletinView s={s} phone={phone} list={list} opts={opts} cur={cur} setFilter={setFilter} shown={shown} mine={mine}
+        selId={sel ? sel.id : null} onSelect={select} onWho={onWho} onPick={onPick} aside={aside} />
       {sheets}
     </div>
   );
 }
 
-// ---------- phones and small tablets (up to 1023px): slim header, filter rail, the card deck, the feed ----------
-// Tim's phone spec (Dec 18): no blue header box. A slim header on the page itself (title, a live line with the urgent
+// ---------- the page: slim header, filter pills, the card deck, the feed (and the rail beside it on wide screens) ------
+// Tim's phone spec (Dec 18), then the same on desktop: no blue header box, no strip. A slim header on the page itself (title, a live line with the urgent
 // count, search and the bell), one row of filter pills, then a stacked deck of the posts that still need you to
 // confirm them. The top card is in focus and the rest peek out under it. You confirm by holding the button for about
 // half a second; it stamps "Confirmed", the count goes up, the card flies off and the next one comes forward. Once the
@@ -199,7 +131,7 @@ const FLY = { duration: 0.34, ease: [0.4, 0, 0.2, 1] };
 function unreadBell() { try { return window.hhNotify && typeof window.hhNotify.unread === 'function' ? window.hhNotify.unread() : 0; } catch (e) { return 0; } }
 const deckKey = a => a.id + ':' + (Math.max(1, +a.version || 1));
 
-function PhoneView({ s, list, opts, cur, setFilter, shown, mine, onSelect, onWho, onPick }) {
+function BulletinView({ s, phone, list, opts, cur, setFilter, shown, mine, selId, onSelect, onWho, onPick, aside }) {
   const reduce = useReducedMotion();
   const bell = useLegacy(unreadBell);
   const urgent = list.filter(a => a.priority === 'urgent' && !isExpired(a)).length;
@@ -238,11 +170,18 @@ function PhoneView({ s, list, opts, cur, setFilter, shown, mine, onSelect, onWho
           </span>
         </div>
         <div className="rap-tr">
-          {/* Managers post with the phone's floating + button, which opens the same composer. */}
-          <m.button type="button" className="rap-ib" data-pgh="search" aria-label="Search" whileTap={{ scale: 0.92 }} transition={PRESS}><Icon name="search" size={20} /></m.button>
-          <m.button type="button" className="rap-ib" data-pgh="bell" aria-label={'Notifications' + (bell ? ', ' + bell + ' unread' : '')} whileTap={{ scale: 0.92 }} transition={PRESS}>
-            <Icon name="bell" size={20} />{bell > 0 && <i className="rap-dot" aria-hidden="true" />}
-          </m.button>
+          {phone ? (<>
+            {/* Managers post with the phone's floating + button, which opens the same composer. */}
+            <m.button type="button" className="rap-ib" data-pgh="search" aria-label="Search" whileTap={{ scale: 0.92 }} transition={PRESS}><Icon name="search" size={20} /></m.button>
+            <m.button type="button" className="rap-ib" data-pgh="bell" aria-label={'Notifications' + (bell ? ', ' + bell + ' unread' : '')} whileTap={{ scale: 0.92 }} transition={PRESS}>
+              <Icon name="bell" size={20} />{bell > 0 && <i className="rap-dot" aria-hidden="true" />}
+            </m.button>
+          </>) : s.admin ? (
+            // On a computer the app's top bar has search and the bell; managers get the New button here.
+            <m.button type="button" className="ra-newbtn" onClick={() => openComposer()} whileHover={{ y: -1 }} whileTap={{ scale: 0.96 }} transition={PRESS}>
+              <Icon name="plus" size={15} /><span>New announcement</span>
+            </m.button>
+          ) : null}
         </div>
       </header>
 
@@ -251,7 +190,7 @@ function PhoneView({ s, list, opts, cur, setFilter, shown, mine, onSelect, onWho
           {opts.map(o => {
             const on = o.id === cur.id;
             return (
-              <button key={o.id} type="button" role="tab" aria-selected={on} className={'rap-f' + (on ? ' is-on' : '')} onClick={() => setFilter(o.id)}>
+              <button key={o.id} type="button" role="tab" data-rap-f={o.id} aria-selected={on} className={'rap-f' + (on ? ' is-on' : '')} onClick={() => setFilter(o.id)}>
                 {on && <m.span layoutId="rap-f-pill" className="rap-f-pill" transition={SPRING} aria-hidden="true" />}
                 <span className={'rap-f-dot is-' + (DOT[o.id] || 'mute')} aria-hidden="true" />
                 <span>{o.label}</span>
@@ -272,7 +211,8 @@ function PhoneView({ s, list, opts, cur, setFilter, shown, mine, onSelect, onWho
       )}
 
       {!list.length ? (!s.loaded ? <Skeleton /> : <Empty admin={s.admin} />) : (
-        <>
+        <div className="ra-work">
+         <main className="ra-feed rap-main" aria-label="Announcements">
           <AnimatePresence initial={false} mode="popLayout">
             {deck.length > 0 && (
               <m.section key="deck" className="rap-deck" aria-label="Needs your confirmation" layout="position"
@@ -284,7 +224,7 @@ function PhoneView({ s, list, opts, cur, setFilter, shown, mine, onSelect, onWho
                 <div className="rap-stack" style={{ paddingBottom: Math.min(deck.length - 1, 2) * 10 }}>
                   <AnimatePresence initial={false}>
                     {deck.slice(0, 3).map((a, i) => (
-                      <DeckCard key={a.id} a={a} depth={i} n={deck.length} s={s} reduce={reduce} heldAt={held[deckKey(a)]}
+                      <DeckCard key={a.id} a={a} depth={i} n={deck.length} s={s} reduce={reduce} heldAt={held[deckKey(a)]} selected={a.id === selId}
                         onConfirm={() => confirm(a)} onSelect={onSelect} onWho={onWho} onPick={onPick} />
                     ))}
                   </AnimatePresence>
@@ -299,17 +239,19 @@ function PhoneView({ s, list, opts, cur, setFilter, shown, mine, onSelect, onWho
               <p className="rap-none">{cur.id === 'confirm' ? 'Nothing to confirm. You’ve read everything that asked.' : cur.id === 'urgent' ? 'No urgent posts right now.' : 'Nothing here.'}</p>
             )}
             <AnimatePresence initial={false}>
-              {feed.map((a, i) => <FeedRow key={a.id} a={a} i={i} s={s} onSelect={onSelect} onWho={onWho} onPick={onPick} />)}
+              {feed.map((a, i) => <FeedRow key={a.id} a={a} i={i} s={s} phone={phone} selected={a.id === selId} onSelect={onSelect} onWho={onWho} onPick={onPick} />)}
             </AnimatePresence>
           </m.div>
-        </>
+         </main>
+         {aside}
+        </div>
       )}
     </>
   );
 }
 
 // One card of the deck. Only the front card has its content; the ones behind are empty shells that peek out under it.
-function DeckCard({ a, depth, n, s, reduce, heldAt, onConfirm, onSelect, onWho, onPick }) {
+function DeckCard({ a, depth, n, s, reduce, heldAt, selected, onConfirm, onSelect, onWho, onPick }) {
   const front = depth === 0;
   const r = useMemo(() => railOf(a, s.staff, s.me), [a, s.staff, s.me]);
   const done = r.done + (heldAt && !ackOf(a, s.me) ? 1 : 0);
@@ -322,7 +264,8 @@ function DeckCard({ a, depth, n, s, reduce, heldAt, onConfirm, onSelect, onWho, 
   }, [front, a.id]);
   const urgent = a.priority === 'urgent';
   return (
-    <m.article className={'rap-card' + (front ? ' is-front' : ' is-back') + (urgent ? ' is-urgent' : '')} data-ra-post={front ? a.id : undefined}
+    <m.article className={'rap-card' + (front ? ' is-front' : ' is-back') + (urgent ? ' is-urgent' : '') + (front && selected ? ' is-sel' : '')} data-ra-post={front ? a.id : undefined}
+      onClick={front ? e => { if (!e.target.closest('button, a, input, textarea, select, .ra-picker')) onSelect(a.id); } : undefined}
       aria-hidden={front ? undefined : true} style={{ zIndex: 10 - depth }}
       initial={{ opacity: 0, scale: 0.9, y: 30 }}
       animate={{ opacity: 1, scale: 1 - depth * 0.05, y: depth * 10 }}
@@ -397,9 +340,9 @@ function HoldAck({ onDone, reduce }) {
   );
 }
 
-// One post in the phone feed: who and when, tags, the headline, a short preview (tap to read it all), reactions, and
+// One post in the feed: who and when, tags, the headline, a short preview (tap to read it all), reactions, and
 // "Seen by X of Y". Tapping the count opens who has read it.
-function FeedRow({ a, i, s, onSelect, onWho, onPick }) {
+function FeedRow({ a, i, s, phone, selected, onSelect, onWho, onPick }) {
   const [open, setOpen] = useState(false);
   const r = useMemo(() => railOf(a, s.staff, s.me), [a, s.staff, s.me]);
   const seenN = r.ask ? r.confirmed.length + r.seen.length : r.seen.length;
@@ -415,6 +358,14 @@ function FeedRow({ a, i, s, onSelect, onWho, onPick }) {
     io.observe(node);
     return () => { io.disconnect(); if (t) clearTimeout(t); };
   }, [a.id]);
+  // Managers' edit, pin and delete: in the corner on a computer, under the post on a phone.
+  const tools = (
+        <div className="rap-tools">
+          {act.canEdit(a) && <button type="button" className="rh-icon-btn" title="Edit" aria-label="Edit" onClick={() => openComposer(a)}><Icon name="edit" size={17} /></button>}
+          <button type="button" className={'rh-icon-btn' + (a.pinned ? ' is-on' : '')} title={a.pinned ? 'Unpin' : 'Pin to top'} aria-label={a.pinned ? 'Unpin' : 'Pin to top'} aria-pressed={!!a.pinned} onClick={() => act.pin(a.id)}><Icon name="pin" size={17} /></button>
+          <button type="button" className="rh-icon-btn is-danger" title="Delete" aria-label="Delete" onClick={() => act.remove(a.id)}><Icon name="trash" size={17} /></button>
+        </div>
+  );
   const tap = e => {
     if (e.target.closest('button, a, input, textarea, select, .ra-picker')) return;
     setOpen(o => !o); onSelect(a.id);
@@ -422,8 +373,9 @@ function FeedRow({ a, i, s, onSelect, onWho, onPick }) {
   return (
     <m.article ref={el} layout="position" data-ra-post={a.id} onClick={tap} tabIndex={0} aria-expanded={open}
       onKeyDown={e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) { e.preventDefault(); setOpen(o => !o); onSelect(a.id); } }}
-      className={'rap-row is-' + pr + (expired ? ' is-expired' : '')}
+      className={'rap-row is-' + pr + (expired ? ' is-expired' : '') + (selected ? ' is-sel' : '')} aria-current={selected || undefined}
       initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0, transition: Object.assign({ delay: Math.min(i, 6) * 0.03 }, SPRING) }} exit={{ opacity: 0, transition: { duration: 0.15 } }}>
+      {selected && <m.span layoutId="ra-sel-bar" className="ra-sel-bar" transition={SPRING} aria-hidden="true" />}
       <header className="rap-row-h">
         <span className="ra-av is-sm" aria-hidden="true">{initials(a.author)}</span>
         <div className="rap-by"><b>{a.author || 'Team'}</b><small>{when(a.ts)}{a.editedAt ? ', edited' : ''}</small></div>
@@ -432,6 +384,7 @@ function FeedRow({ a, i, s, onSelect, onWho, onPick }) {
           {a.pinned && <span className="ra-tag is-pin"><Icon name="pin" size={12} />Pinned</span>}
           {expired && <span className="ra-tag">Hidden</span>}
         </div>
+        {s.admin && !phone && tools}
       </header>
       <h3 tabIndex={-1}>{a.title}</h3>
       <p className={'rap-prev' + (open ? ' is-open' : '')}>{a.body}</p>
@@ -445,121 +398,8 @@ function FeedRow({ a, i, s, onSelect, onWho, onPick }) {
         )}
       </div>
       {mineAck && <small className="rap-mine"><Icon name="check" size={13} />You confirmed {stamp(mineAck.ts)}</small>}
-      {s.admin && (
-        <div className="rap-tools">
-          {act.canEdit(a) && <button type="button" className="rh-icon-btn" title="Edit" aria-label="Edit" onClick={() => openComposer(a)}><Icon name="edit" size={17} /></button>}
-          <button type="button" className={'rh-icon-btn' + (a.pinned ? ' is-on' : '')} title={a.pinned ? 'Unpin' : 'Pin to top'} aria-label={a.pinned ? 'Unpin' : 'Pin to top'} aria-pressed={!!a.pinned} onClick={() => act.pin(a.id)}><Icon name="pin" size={17} /></button>
-          <button type="button" className="rh-icon-btn is-danger" title="Delete" aria-label="Delete" onClick={() => act.remove(a.id)}><Icon name="trash" size={17} /></button>
-        </div>
-      )}
+      {s.admin && phone && tools}
     </m.article>
-  );
-}
-
-// ---------- one post ----------
-function Post({ a, i, s, open, toggle, selected, onSelect, onWho, onPick }) {
-  const pr = a.priority || 'normal', expired = isExpired(a), long = isLong(a.body);
-  const fresh = isNew(a, s.lastSeen) && !expired;
-  const rail = useMemo(() => railOf(a, s.staff, s.me), [a, s.staff, s.me]);
-  const el = useRef(null);
-
-  // Passive "seen": the post has been at least 60% on screen for a moment (or you clicked it, in onSelect).
-  useEffect(() => {
-    const node = el.current; if (!node || typeof IntersectionObserver !== 'function') return undefined;
-    let t = null;
-    const io = new IntersectionObserver(([e]) => {
-      if (e.isIntersecting && document.visibilityState === 'visible') { if (!t) t = setTimeout(() => { act.seen(a.id); io.disconnect(); }, SEEN_AFTER); }
-      else if (t) { clearTimeout(t); t = null; }
-    }, { threshold: 0.6 });
-    io.observe(node);
-    return () => { io.disconnect(); if (t) clearTimeout(t); };
-  }, [a.id]);
-
-  const pickMe = e => {
-    if (e.target.closest('button, a, input, textarea, select, .ra-picker')) return;
-    onSelect(a.id);
-  };
-  return (
-    <m.article ref={el} layout="position" transition={SPRING} data-ra-post={a.id} onClick={pickMe}
-      onKeyDown={e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) { e.preventDefault(); onSelect(a.id); } }}
-      tabIndex={0} aria-current={selected || undefined}
-      className={'ra-post is-' + pr + (a.pinned ? ' is-pinned' : '') + (expired ? ' is-expired' : '') + (needsMe(a, s.me) ? ' needs-me' : '') + (selected ? ' is-sel' : '')}
-      initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0, transition: { delay: Math.min(i, 6) * 0.03 } }} exit={{ opacity: 0, transition: { duration: 0.15 } }}>
-      {selected && <m.span layoutId="ra-sel-bar" className="ra-sel-bar" transition={SPRING} aria-hidden="true" />}
-      <div className="ra-measure">
-        <header className="ra-post-head">
-          <span className="ra-av" aria-hidden="true">{initials(a.author)}</span>
-          <div className="ra-by">
-            <b>{a.author || 'Team'}</b>
-            <small>
-              {when(a.ts)}
-              {a.editedAt ? <span title={'Edited' + (a.editedBy ? ' by ' + a.editedBy : '') + ', ' + when(a.editedAt)}>, edited</span> : null}
-              {fresh ? <strong className="ra-new">, new</strong> : null}
-            </small>
-          </div>
-          <div className="ra-tags">
-            {pr !== 'normal' && <span className={'ra-tag is-' + pr}>{PRIORITY[pr]}</span>}
-            {a.requireAck && !expired && <span className="ra-tag is-ask">To confirm</span>}
-            {a.pinned && <span className="ra-tag is-pin"><Icon name="pin" size={13} />Pinned</span>}
-            {expired && <span className="ra-tag">Hidden</span>}
-          </div>
-          {s.admin && (
-            <div className="ra-tools">
-              {act.canEdit(a) && <button type="button" className="rh-icon-btn" title="Edit" aria-label="Edit" onClick={() => openComposer(a)}><Icon name="edit" size={17} /></button>}
-              <button type="button" className={'rh-icon-btn' + (a.pinned ? ' is-on' : '')} title={a.pinned ? 'Unpin' : 'Pin to top'} aria-label={a.pinned ? 'Unpin' : 'Pin to top'} aria-pressed={!!a.pinned} onClick={() => act.pin(a.id)}><Icon name="pin" size={17} /></button>
-              <button type="button" className="rh-icon-btn is-danger" title="Delete" aria-label="Delete" onClick={() => act.remove(a.id)}><Icon name="trash" size={17} /></button>
-            </div>
-          )}
-        </header>
-
-        <h3 tabIndex={-1}>{a.title}</h3>
-        <div className={'ra-text' + (long && !open[a.id] ? ' is-clamped' : '')}>{a.body}</div>
-        {long && <button type="button" className="rh-btn is-link ra-more" aria-expanded={!!open[a.id]} onClick={() => toggle(a.id)}>{open[a.id] ? 'Show less' : 'Read more'}</button>}
-
-        <div className="ra-post-foot">
-          <Reactions a={a} expired={expired} onWho={onWho} onPick={onPick} />
-          <span className="ra-gap" />
-          {rail.total > 0 && (
-            <button type="button" className={'ra-count' + (rail.ask ? ' is-ask' : '')} onClick={() => onSelect(a.id, 'rail')}
-              aria-label={(rail.ask ? rail.done + ' of ' + rail.total + ' confirmed' : 'Seen by ' + rail.done + ' of ' + rail.total) + '. Show who'}>
-              <span className="ra-bar" aria-hidden="true"><m.i initial={false} animate={{ scaleX: rail.total ? rail.done / rail.total : 0 }} transition={SPRING} /></span>
-              <span className="ra-count-n">{rail.done} / {rail.total}</span>
-              <span>{rail.ask ? 'confirmed' : 'seen'}</span>
-            </button>
-          )}
-          {a.requireAck && !expired && !isAuthor(a, s.me) && <Ack a={a} me={s.me} />}
-        </div>
-        {a.expiresTs && !expired && <small className="ra-hides">Hides after {shortDate(a.expiresTs)}</small>}
-      </div>
-    </m.article>
-  );
-}
-
-// The Confirm button, and the stamp it turns into. The swap is instant (the save follows); a failed save swaps back.
-function Ack({ a, me }) {
-  const real = ackOf(a, me);
-  const [optimistic, setOptimistic] = useState(null);
-  useEffect(() => { if (real) setOptimistic(null); }, [!!real]);
-  const done = real || optimistic;
-  const go = () => {
-    setOptimistic({ ts: Date.now() });
-    Promise.resolve(act.ack(a.id)).then(() => { bump(); }, () => setOptimistic(null));
-  };
-  return (
-    <AnimatePresence mode="wait" initial={false}>
-      {done ? (
-        <m.span key="done" className="ra-stamp" role="status" initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={STAMP}>
-          <m.span className="ra-stamp-ic" initial={{ scale: 0, rotate: -30 }} animate={{ scale: 1, rotate: 0 }} transition={Object.assign({ delay: 0.06 }, STAMP)}><Icon name="check" size={14} /></m.span>
-          <span>Confirmed</span>
-          <span className="ra-stamp-t">{stamp(done.ts)}</span>
-        </m.span>
-      ) : (
-        <m.button key="btn" type="button" className="rh-btn is-primary ra-ack" onClick={go}
-          whileHover={{ y: -1 }} whileTap={{ scale: 0.95 }} exit={{ opacity: 0, scale: 0.94, transition: { duration: 0.1 } }} transition={PRESS}>
-          <Icon name="check" size={16} /><span>Confirm &amp; acknowledge</span>
-        </m.button>
-      )}
-    </AnimatePresence>
   );
 }
 

@@ -109,11 +109,11 @@ html[data-theme="dark"] .ra-strip { -webkit-backdrop-filter: blur(8px); backdrop
 .ra-tag.is-urgent { border-color: var(--ra-rose-line); background: var(--ra-rose-soft); color: var(--ra-rose-text); }
 .ra-tag.is-important { border-color: var(--ra-amber-line); background: var(--ra-amber-soft); color: var(--ra-amber-text); }
 .ra-tag.is-ask { border-color: var(--ra-amber-line); background: var(--ra-amber-soft); color: var(--ra-amber-text); }
-.ra-tools { display: flex; gap: 2px; margin-left: auto; margin-right: -8px; }
-.ra-tools .rh-icon-btn { width: 34px; min-height: 34px; padding: 0; justify-content: center; border: 0; background: none; color: var(--ra-mute); border-radius: 6px; }
-.ra-tools .rh-icon-btn:hover { color: var(--ra-text); background: var(--ra-fill); }
-.ra-tools .rh-icon-btn.is-on { color: var(--ra-sky); background: var(--ra-sky-soft); }
-.ra-tools .rh-icon-btn.is-danger:hover { color: var(--ra-rose-text); }
+.ra-tools, .rap-row-h .rap-tools { display: flex; gap: 2px; margin-left: auto; margin-right: -8px; }
+.ra-tools .rh-icon-btn, .rap-tools .rh-icon-btn { width: 34px; min-height: 34px; padding: 0; justify-content: center; border: 0; background: none; color: var(--ra-mute); border-radius: 6px; }
+.ra-tools .rh-icon-btn:hover, .rap-tools .rh-icon-btn:hover { color: var(--ra-text); background: var(--ra-fill); }
+.ra-tools .rh-icon-btn.is-on, .rap-tools .rh-icon-btn.is-on { color: var(--ra-sky); background: var(--ra-sky-soft); }
+.ra-tools .rh-icon-btn.is-danger:hover, .rap-tools .rh-icon-btn.is-danger:hover { color: var(--ra-rose-text); }
 
 .ra .ra-post h3 { margin: 12px 0 6px; font-size: 18px; line-height: 1.35; font-weight: 700; letter-spacing: -.01em; color: var(--ra-text); overflow-wrap: anywhere; outline: none; }
 .ra-text { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14.5px; line-height: 1.65; color: var(--ra-text-2); }
@@ -372,3 +372,27 @@ html:not([data-theme="dark"]) .rap-card { background: linear-gradient(#fff, #fff
   html body.m-topbar-on .screen.active:has(#hq-ann-root .rap) { padding: env(safe-area-inset-top, 0px) 0 0 !important; }
   .screen.active:has(#hq-ann-root .rap) .tool-body { padding: 0 !important; }
 }
+
+/* ---------- computers (1024px and up): the same page, with more room ---------- */
+@media (min-width: 1024px) {
+  .rap.is-desk .rap-top { padding: 22px 28px 12px; }
+  .rap.is-desk .rap-h { font-size: 26px; }
+  .rap.is-desk .rap-filters { padding: 2px 28px 16px; }
+  .rap.is-desk .rap-banner { margin: 14px 28px 0; }
+  .rap.is-desk .rap-deck { padding: 22px 28px 12px; max-width: 820px; box-sizing: content-box; }
+  .rap.is-desk .rap-card { padding: 20px 22px; cursor: pointer; }
+  .rap.is-desk .rap-card h3 { font-size: 21px; }
+  .rap.is-desk .rap-body { -webkit-line-clamp: 5; font-size: 15px; }
+  .rap.is-desk .rap-hold { max-width: 360px; }
+  .rap.is-desk .rap-done { max-width: 360px; }
+  .rap.is-desk .rap-group { padding: 18px 28px 4px; }
+  .rap.is-desk .rap-none { padding: 40px 28px; }
+  .rap.is-desk .rap-row { padding: 20px 28px; transition: background-color .15s; }
+  .rap.is-desk .rap-row > :not(.ra-sel-bar) { max-width: 820px; }
+  .rap.is-desk .rap-row:hover { background: var(--ra-hover); }
+  .rap.is-desk .rap-row.is-sel { background: var(--ra-selbg); }
+  .rap.is-desk .rap-row h3 { font-size: 17.5px; }
+  .rap.is-desk .rap-prev { font-size: 14.5px; }
+  .rap.is-desk .ra-work { border-top: 1px solid transparent; }
+}
+@media (min-width: 1024px) { .rap.is-desk .rap-row-h .rap-tools { margin: 0 -8px 0 4px; } }
