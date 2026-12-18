@@ -36,20 +36,22 @@ const count = (page, id) => page.locator('[data-rh-toggle="ru-filter"] [data-rh-
 const pick = (page, id) => page.locator('[data-rh-toggle="ru-filter"] [data-rh-opt="' + id + '"]').click();
 
 const CASES = {
-  // A manager gets the summary, What's selling, the list and payroll on one light surface; the legacy page draws nothing.
+  // A manager gets the deck: summary, What's selling, the list and payroll on one surface; the legacy page draws nothing.
   async manager_page(browser, base) {
     const d = await open(browser, base + '?demo');
     const r = await d.page.evaluate(() => {
       const root = document.getElementById('hq-up-root');
       return { cards: [...root.querySelectorAll('.ru-card')].map(c => c.className.match(/ru-(sum|sell|all|pay)\b/)[1]),
+        ring: root.querySelectorAll('.ru-sum [data-ru-goal] .ru-gring').length, crumb: (root.querySelector('.ru-crumb') || {}).textContent,
         surfaces: new Set([...root.querySelectorAll('.ru-card')].map(c => getComputedStyle(c).backgroundColor)).size,
-        legacy: document.querySelectorAll('#up-body .up-grid, #up-body .pgm, #up-body .pgh').length,
-        h1: root.querySelector('.ru-month h1').textContent, items: root.querySelectorAll('[data-ru-item]').length,
+        legacy: document.querySelectorAll('#up-body .up-grid, #up-body .pgm, #up-body .pgh:not([data-hq-hero])').length,
+        h1: root.querySelector('[data-ru-month]').textContent, items: root.querySelectorAll('[data-ru-item]').length,
         big: root.querySelector('.ru-big').textContent };
     });
     await shot(d.page, 'manager-desktop');
     await d.close();
     check(r.cards.join() === 'sum,sell,all,pay', 'cards: ' + r.cards.join());
+    check(r.ring === 1, 'goal ring: ' + r.ring);
     check(r.surfaces === 1, 'cards do not share one surface (' + r.surfaces + ')');
     check(r.legacy === 0, 'the legacy page drew too');
     check(r.h1 === new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' }), 'month: ' + r.h1);
@@ -119,7 +121,7 @@ const CASES = {
     const r = await d.page.evaluate(() => ({ cols: document.querySelectorAll('.ru-mc').length, best: document.querySelectorAll('.ru-mc.is-best').length, ticks: document.querySelectorAll('.ru-mc .ru-tick').length, saved: localStorage.getItem('hq-up-view') }));
     await shot(d.page, 'by-month');
     await d.page.locator('.ru-mc').nth(4).click(); await d.page.waitForTimeout(600);
-    const h1 = await d.page.locator('.ru-month h1').innerText();
+    const h1 = await d.page.locator('[data-ru-month]').innerText();
     const t = new Date(), prev = new Date(t.getFullYear(), t.getMonth() - 1, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
     const next = await d.page.locator('.ru-month button[aria-label="Next month"]').isDisabled();
     await d.close();
@@ -254,12 +256,57 @@ const CASES = {
     const d = await open(browser, base + '?demo', { viewport: PHONE });
     const r = await d.page.evaluate(() => {
       const cards = [...document.querySelectorAll('#hq-up-root .ru-card')].map(c => ({ k: c.className.match(/ru-(sum|sell|all|pay)\b/)[1], top: c.getBoundingClientRect().top, w: c.getBoundingClientRect().width }));
-      return { order: cards.sort((a, b) => a.top - b.top).map(c => c.k).join(), wide: document.documentElement.scrollWidth > window.innerWidth + 1 };
+      const pills = document.querySelector('#hq-up-root .ru-all .rh-pills'), tabs = [...pills.querySelectorAll('.rh-pill')];
+      const pr = pills.getBoundingClientRect(), vis = (el) => !!el && el.offsetParent !== null;
+      return { order: cards.sort((a, b) => a.top - b.top).map(c => c.k).join(), wide: document.documentElement.scrollWidth > window.innerWidth + 1,
+        head: vis(document.querySelector('[data-ru-mhead]')), topbar: vis(document.getElementById('m-topbar')), hero: document.querySelectorAll('#hq-up-root .pgh').length,
+        ring: document.querySelectorAll('#hq-up-root .ru-mhero .ru-gring').length, tabs: tabs.length,
+        clipped: tabs.some(t => { const b = t.getBoundingClientRect(); return b.left < pr.left - 1 || b.right > pr.right + 1 || t.scrollWidth > t.clientWidth + 1; }),
+        oneRow: new Set(tabs.map(t => Math.round(t.getBoundingClientRect().top))).size === 1 };
     });
     await shot(d.page, 'manager-phone');
     await d.close();
     check(r.order === 'sum,all,sell,pay', 'phone order: ' + r.order);
+    check(r.head && !r.topbar && r.hero === 0 && r.ring === 1, 'phone header: ' + JSON.stringify(r));
+    check(r.tabs === 4 && !r.clipped && r.oneRow, 'phone tabs: ' + JSON.stringify(r));
     check(!r.wide, 'the page scrolls sideways on a phone');
+    check(!d.errors.length, d.errors.join(' | '));
+  },
+  // What's selling by type: a bubble filters the list to that service (counts follow), tapping it again clears it.
+  async bubble_filter(browser, base) {
+    const d = await open(browser, base + '?demo');
+    const all0 = await count(d.page, 'all');
+    const bub = d.page.locator('[data-ru-bub]').nth(1), name = await bub.getAttribute('data-ru-bub');
+    await bub.click(); await d.page.waitForTimeout(700);
+    const r = await d.page.evaluate(name => ({
+      titles: [...document.querySelectorAll('#hq-up-root [data-ru-item] .ru-item-h b')].map(b => b.textContent),
+      pressed: document.querySelector('[data-ru-bub="' + name + '"]').getAttribute('aria-pressed'),
+      chip: !!document.querySelector('[data-ru-clear]') }), name);
+    const all1 = await count(d.page, 'all');
+    await bub.click(); await d.page.waitForTimeout(700);
+    const all2 = await count(d.page, 'all');
+    await d.close();
+    check(name && r.titles.length > 0 && r.titles.every(t => t.toLowerCase() === name.toLowerCase()), name + ': ' + r.titles.join(', '));
+    check(r.pressed === 'true' && r.chip, JSON.stringify(r));
+    check(all1 > 0 && all1 < all0 && all2 === all0, 'all ' + all0 + ' -> ' + all1 + ' -> ' + all2);
+    check(!d.errors.length, d.errors.join(' | '));
+  },
+  // The deck: no cards, no bar tracks; the payroll rail shows a ring per tech, and Copy for payroll says Copied.
+  async deck_and_copy(browser, base) {
+    const d = await open(browser, base + '?demo');
+    await d.page.evaluate(() => { Object.defineProperty(navigator, 'clipboard', { value: { writeText: t => { window.__copied = t; return Promise.resolve(); } }, configurable: true }); });
+    const r = await d.page.evaluate(() => { const root = document.getElementById('hq-up-root'); return {
+      cards: root.querySelectorAll('.rh-card').length, bars: root.querySelectorAll('.rh-race-track, .ru-goal-bar, .ru-mbar').length,
+      rings: root.querySelectorAll('.ru-pay .ru-ring').length, techs: root.querySelectorAll('.ru-pay-row').length,
+      topbarLog: [...document.querySelectorAll('.up-log-top')].filter(b => b.offsetParent).length,
+      ribbonLog: [...root.querySelectorAll('.ru-ribbon .ru-logbtn')].filter(b => b.offsetParent).length }; });
+    await d.page.locator('[data-ru-copy]').click(); await d.page.waitForTimeout(500);
+    const label = await d.page.locator('[data-ru-copy]').innerText(), text = await d.page.evaluate(() => window.__copied || '');
+    await d.close();
+    check(r.cards === 0 && r.bars === 0, JSON.stringify(r));
+    check(r.rings > 0 && r.rings === r.techs, JSON.stringify(r));
+    check(r.topbarLog === 0 && r.ribbonLog === 1, 'Log buttons: ' + JSON.stringify(r));
+    check(/Copied/.test(label) && /^Upsell commission, /.test(text), label + ' / ' + text.slice(0, 40));
     check(!d.errors.length, d.errors.join(' | '));
   },
   // ?upsells=old brings back the legacy page on this device, and its legacy log dialog (no React sheet).
